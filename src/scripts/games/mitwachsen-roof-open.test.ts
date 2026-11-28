@@ -7,7 +7,7 @@ import { worldOf } from './test-worlds';
 const w = worldOf(1);
 
 describe('Unterstände: Dach offen, wenn die Figur zu Hause ist', () => {
-  it.each(REGION_IDS.filter((r) => w.homes[r]))(
+  it.each(REGION_IDS.filter((r) => w.homes[r] && (r === 'lichtung' || w.worlds.includes(r))))(
     '%s: ganz offen bis zum Rand der Wiese, in zwei Feldern wieder dicht; um den Unterstand dieser Gegend',
     (realm) => {
       const home = w.homes[realm];

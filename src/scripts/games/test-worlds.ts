@@ -12,6 +12,7 @@ import { pack as hoehle } from './worlds/hoehle';
 import { pack as bahn } from './worlds/bahn';
 import { pack as fahrt } from './worlds/fahrt';
 import { pack as grube } from './worlds/grube';
+import { pack as wolken } from './worlds/wolken';
 import { DIRS } from '../../lib/games/front';
 import type { GateId } from '../../data/games/mitwachsen';
 import { canStep, createWorld, type World } from './mitwachsen-world';
@@ -41,6 +42,12 @@ export const BAHN_PACK = bahn;
  * mit der Grotte herein, mit gegrabenem Gang (`worldOf(seed, [HOEHLE_PACK, GRUBE_PACK], DUG)`; ohne legt es nichts)
  */
 export const GRUBE_PACK = grube;
+/**
+ * Das Paket der Wolkenwelt (hinter `WOLKEN_LIVE`): nicht in `PACKS`, weil der Schalter aus ist und es dann nichts baut;
+ * Tests der Wolkenwelt bauen ihre Welten selbst mit eingeschaltetem Schalter (`tryWolken`), nicht über `worldOf`, dessen
+ * Zwischenspeicher den Schalter nicht kennt
+ */
+export const WOLKEN_PACK = wolken;
 /** Spielstand der Pakete mit gegrabenem Gang der Grubenbahn (`packs.fahrt.grube`, Stufe `bereit`), für `worldOf` */
 export const DUG: Readonly<Record<string, unknown>> = { fahrt: { grube: { stage: 'bereit' } } };
 /** Spielstand der Pakete mit ganz gebautem Gleis (`packs.bahn.built` 2), für `worldOf` */
@@ -80,7 +87,7 @@ export const SAMPLE_SEEDS: readonly number[] = [1, 7, 42, 2026, 123456];
  * Seeds, an denen ein Eigenschafts-Test im tiefen Lauf einmal scheiterte (die Meldung nennt den Seed): Nur anhängen, nie
  * streichen, auch wenn der Fehler behoben ist. Sie laufen in jedem Lauf mit, in jedem Eigenschafts-Test
  */
-export const REGRESSION_SEEDS: readonly number[] = [11];
+export const REGRESSION_SEEDS: readonly number[] = [11, 2];
 
 /** Die Seeds `from` bis `to` (beide eingeschlossen) */
 export const seedRange = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);

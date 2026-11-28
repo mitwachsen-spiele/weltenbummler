@@ -66,6 +66,18 @@ export const HOMES: Record<RegionId, HomePlan> = {
     lee: [4, -4], // der Pustewind weht nach rechts (+x): rechts neben dem Iglu ist es windstill
     huddle: true,
   },
+  // Kuschelwolke der Wolkenwelt: Wolkenbett, Wiese mit Wolkenklee, Wolkentrog und Wolkenschale, dahinter das
+  // Regenbogendach (vorn offen wie das Iglu, die Rückwand trägt den Bogen), daneben das Gieß-Wölkchen (worlds/wolken/)
+  wolken: {
+    wake: WAKE,
+    clear: 2,
+    portalRing: 9, // Platz für den Portal-Partner (Lieferung 4)
+    meadow: 6,
+    food: [-4, 3], // Wolkentrog
+    water: [4, 3], // Wolkenschale
+    shelter: { x0: -3, y0: -5, x1: 3, y1: -3 }, // unter dem Regenbogendach
+    shelterStem: [0, -6], // Mitte der Rückwand (x −3 … 3), sie zeichnet Bogen und Pfosten
+  },
   // Kristallgrotte: Höhlenbett unter dem ersten Lichtschacht, Mooswiese, Pilzschale und Steintrog, dahinter ein
   // Unterstand (vorn offen, wie das Iglu), dessen Rückwand die Kristallwand ist. Der Lokschuppen kommt mit dem Zug an
   // den Bahnhof (`GROTTE.shed`)

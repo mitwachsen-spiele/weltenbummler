@@ -39,7 +39,7 @@ import type { Dir, HaloAt, Part, Projection } from '../../lib/games/front';
 import {
   GAME_COLORS,
   GATES,
-  MOOD_LIGHT,
+  moodLight,
   REGIONS,
   SPECIES,
   THEME_COLORS,
@@ -129,6 +129,7 @@ const GROUND_TILES: Record<Exclude<Cell['ground'], 'water' | 'lava' | 'sky'>, [T
   basalt: ['basalt', 'basalt', 'basalt'],
   cave: ['cave', 'cave', 'cave'],
   cloud: ['cloud', 'cloud', 'cloud'],
+  rainbow: ['rainbow', 'cloud', 'cloud'], // Regenbogenbrücke der Wolkenwelt: Bänder obenauf, Seiten aus Wolke
   moss: ['mossTop', 'mossSide', 'dirt'],
   grotto: ['stone', 'stone', 'stone'], // Kristallgrotte: färbt der 3D-Teil ihres Pakets
 };
@@ -394,7 +395,7 @@ export class World3D {
     this.sun.target.position.copy(target);
     const cloud = sc.weather.cloud;
     // Licht der Richtung: Farbe und Helligkeit der Sonne, je näher am Tor, desto mehr
-    const light = MOOD_LIGHT[sc.mood.id];
+    const light = moodLight(sc.mood.id);
     const m = light ? sc.mood.strength : 0;
     this.sun.color.set('#ffffff').lerp(new Color(light?.color ?? '#ffffff'), m * 0.2);
     this.hemi.color.set(HEMI_SKY).lerp(new Color(light?.color ?? HEMI_SKY), m * 0.1);

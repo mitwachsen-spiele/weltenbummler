@@ -35,7 +35,7 @@ function at(x: number, y: number, dir: Dir): State {
 const edges = (events: readonly GameEvent[]) => events.filter((e): e is EdgeEvent => e.type === 'edge');
 
 describe('Weltrand: eigene Antwort', () => {
-  it('erkennt die drei Ränder und sonst nichts', () => {
+  it('erkennt die vier Ränder (Hecke, Eis, Fels, Wolke) und sonst nichts', () => {
     const cell = (more: Partial<Cell>): Cell => ({
       h: 3,
       ground: 'stone',
@@ -48,6 +48,10 @@ describe('Weltrand: eigene Antwort', () => {
     expect(edgeOf(cell({ h: 2, rim: true }))).toBe('hedge'); // seine innerste Reihe
     expect(edgeOf(cell({ ground: 'ice', biome: 'eis' }))).toBe('ice');
     expect(edgeOf(cell({ ground: 'grotto', region: 'hoehle', biome: 'hoehle' }))).toBe('cave');
+    const puff = { ground: 'cloud', deco: 'cloudpuff', biome: 'wolken' } as const;
+    expect(edgeOf(cell(puff))).toBe('cloud'); // Wolkenwulst am Rand einer Wolkeninsel
+    expect(edgeOf(cell({ ...puff, deco: null, ground: 'sky', solid: false, region: 'wolken' }))).toBe('cloud'); // Himmel
+    expect(edgeOf(cell({ ...puff, region: 'wild', solid: false }))).toBeNull(); // lockerer Puff der Landschaft
     expect(edgeOf(cell({ ground: 'grass', deco: 'tree', region: 'lichtung' }))).toBeNull();
     expect(edgeOf(cell({ h: 2, region: 'lichtung' }))).toBeNull(); // ein Stein auf der Wiese
     expect(edgeOf(cell({ ground: 'water', deco: null, region: 'lichtung', solid: false }))).toBeNull();

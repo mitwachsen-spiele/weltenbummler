@@ -465,3 +465,34 @@ In der Engine:
 ### Baustein aus dem Spike
 
 `src/lib/games/flight.ts`, rein, generisch, getestet (`flight.test.ts`), noch nirgends importiert und darum in keinem Bundle: `flightPath(points, hover)` Feldweg durch Wegpunkte (jedes Feld neben dem vorigen, dicht an der geraden Linie, senkrechter Aufstieg als wiederholtes erstes Feld), `flightTop(heights)` Reisehöhe `CLEAR` = 2 über dem höchsten Feld, `flightZ(pos, len, { from, top, to, rise, sink })` steigen, Bogen (`ARC` = 1), sinken. Für Drache, Trage-Wölkchen und Glitzerblase.
+
+---
+
+## Lieferung 1: Grundriss (Issue #21, 28.11.2026)
+
+Gebaut, alles hinter `WOLKEN_LIVE` (aus; Blick hinein mit `/?entwickler=wolken`, die Figur wacht im Wolkenbett auf):
+
+- **Schalter** `src/data/games/mitwachsen-live.ts` (`WOLKEN_LIVE`, `wolkenOn`, `tryWolken`). `wolken` steht in `REGION_IDS`/`REGIONS` vor `hoehle`, mit `room` und `live: 'wolken'`; `roomOf(region)` liefert ohne Schalter nichts, also keine Hülle, keine Klippe hinter dem Wolkentor, und ein geladenes Paket baut nichts (`behind`). `HOMES.wolken`, `LOADERS.wolken`, `PackId` (aus `RegionId`). Ein Fingerabdruck, gemessen vor dieser Lieferung, hält die Welt des Kindes fest (`mitwachsen-wolken-live.test.ts`, Seeds 1 und 42 mit Eis und Grotte, 7 ohne Pakete).
+- **Paket** `src/scripts/games/worlds/wolken/` (`index.ts`, `mitwachsen-wolken.ts`, `mitwachsen-wolken-look.ts`, `view-2d.ts`, `view-3d.ts`), Daten in `src/data/games/worlds/wolken/mitwachsen-wolken.ts` (`WOLKEN`, `WOLKEN_ROOM`, `WOLKEN_COLORS`): Wolkensteg vom Gang zur Ankunftswolke, Ankunftswolke und Kuschelwolke mit festem Wolkenwulst, Brücke A (`bridgeCells`, Band quer in sechs Farben), Himmel `sky` dazwischen, Zuhause (Wolkenbett, Wiese mit Wolkenklee, Wolkentrog, Wolkenschale, Regenbogendach, Gieß-Wölkchen, Klangstein `wolkenbett` mit eigener Geschichte „Am Wolkenbett“, `CLOUD_STONE`). Was man nicht erreicht, wird Wulst.
+- **Kern**: Boden `rainbow` (Atlas: eine Kachel, 2D: Band je Feld in `Cell.color`, Karte), Deko `cloudtrough`, `cloudbowl`, `raincloud`, `rainbowroof`, `cloudclover`; `BOWLS.cloudtrough = 'berries'`, Gieß-Wölkchen füllt den Eimer, Wolkenschale nimmt ihn, beide zeigen voll/leer (`SHOWS_FULL`); Rand-Antwort `cloud` (Wulst und Himmel, „boing“, Wölkchen); `moodLight('wolken')` (hell, pastell, nur mit Schalter); `CLOUD_BED`; `Kessel.portal` ist optional.
+- **Tests**: Fingerabdruck ohne Schalter, Grundriss, alles vom Bett zu Fuß erreichbar (auch zurück bis vor das Tor), niemand steht auf `sky`, jeder Wulst antwortet, kein Aktionsgold und kein `halo` an Deko, Sammeln am Gieß-Wölkchen, Rand `cloud`, Paket nie von selbst, Entwickler-Schalter; Browser-Test „Spiel: Welt wolken wird gezeichnet, ohne Fehler“ in 2D und 3D.
+
+Gemessen (Build dieser Lieferung): Kern 197,0 von 203,4 KB (3,1 % Luft, nicht angehoben), Fahrzeuge 10,6 von 11,0 KB (unverändert), Welt-Paket Wolken 8,2 KB samt 3D-Teil (Startgrenze 9,1 KB), vorab gespeichert ohne Three.js 814,2 KiB (unter 3 % Luft, Grenze nach Regel auf 896 KiB).
+
+**Abweichungen vom Plan** (bewusst):
+
+- `room` ist `{ rx: 30, ry: 37, gap: 2 }` statt `{ rx: 53, ry: 69 }`: Der Plan nennt die Fläche „48 × 64, u −24..24, v 0..64“, die Grotte rechnet aber mit Halbachsen. Alle sechs Inseln liegen in u ±23, v 0..63, also reichen Halbachsen 25 × 32 plus 5 Himmel. Kleiner heißt: Die Grotte rückt mit der Freischaltung weniger weit.
+- `rainbow` hat **eine** Kachel statt zwei: Als 24. Kachel bleibt der Atlas sechs Reihen hoch und die UV aller anderen Kacheln gleich; nur der Atlas-Fingerabdruck ist neu gesetzt. In 2D trägt jedes Feld sein Band als Farbe.
+- Die Gegend hat noch kein Portal (`Kessel.portal` optional); der Platz des Klangsteins des Tors auf der Ankunftswolke ist reserviert (`WOLKEN.gateStone`), der Stein selbst kommt mit Lieferung 4 (`openStory('wolken')` gibt es noch nicht).
+- Das Wolkenbett hat einen Rahmen aus Wolkenbausch, die Steppdecke ist noch die gewohnte (keine Pastellstreifen).
+- Der Wolkensteg ist lang (etwa 20–30 Felder): `straightCentre` legt die Mitte mindestens `ry` hinter das Ende des Gangs.
+
+**Für Lieferung 2** (erster Teil der Welt):
+
+- Inseln und Brücken sind Daten: `WOLKEN.isles` (Mitte, Radius, Höhe) und `WOLKEN.bridges`; `bridgeCells` legt Höhe vorn die der ersten, ab der Mitte die der zweiten Insel. Für den Buckel von B und den Bogen 2→3→2 von C braucht es eine Höhe je Fortschritt (Stufen höchstens 1). Die Blütenwolke „Höhe 2 (Rand 3)“ braucht einen Randring höher als den Boden.
+- Die Schleife der Glitzerblase um (0, 31) jetzt als `Cell.lane` freihalten (wie die Grotte für Funkel), Test „Blasen-`lane` bleibt frei“.
+- Tiere: Arten in einer Kern-Datei wie `mitwachsen-hoehle.ts` (Name, Ton, Gangart), `REGIONS.wolken.animals` daraus, Modelle samt `outline` im Paket (`models`, `outlines`), Wohnorte je Insel (`findSpawns` bekommt heute leere Arten). Wohnplätze (`spots`) sind heute Wolkenboden außerhalb der Wiese, ohne Brücken und Steg.
+- `SOURCES.rainbowbush = 'pick'` im Kern; der Wolkentrog nimmt schon Beeren.
+- Die Funken beim Einziehen (`SPARKS.wolken`) gibt es schon.
+- Tests bauen Wolkenwelten mit eingeschaltetem Schalter selbst (`wolkenWorld` in `worlds/wolken/mitwachsen-wolken.test.ts`), nicht über `worldOf`: dessen Zwischenspeicher kennt den Schalter nicht.
+- Für Lieferung 4: `HOMES.wolken.portalRing` ist 9, der Boden der Kuschelwolke reicht nur bis 8 vom Bett; der Portal-Partner braucht eine größere Kuschelwolke oder einen kleineren Ring.

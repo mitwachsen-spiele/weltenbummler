@@ -33,7 +33,7 @@ import type { RideRules, Vehicle } from './mitwachsen-rider';
 import { RIDES } from '../../data/games/mitwachsen-rides';
 
 /** Zuhause der Lichtung: Bett in ihrer Mitte, in jeder Welt gleich; Zuhause der Eis-Welt (im Kessel von Seed 1) */
-const { lichtung: LICHTUNG, eis: EIS_HOME, hoehle: HOEHLE_HOME } = worldOf(1).homes;
+const { lichtung: LICHTUNG, eis: EIS_HOME, hoehle: HOEHLE_HOME, wolken: WOLKEN_HOME } = worldOf(1).homes;
 // Die Welten der Tests einmal vorab bauen (Frist der Hooks: vitest.config.ts): Sonst zahlt der erste Test je Seed den Bau (`worldOf`)
 beforeAll(() => {
   [1, 2, 3, 4, 5, 7, 42, 2026].forEach((s) => worldOf(s));
@@ -46,7 +46,7 @@ function fakeWorld(cells: Record<string, Partial<Cell>> = {}, home: Partial<Home
     seed: 1,
     cell: (x, y) => ({ h: 1, ground: 'grass', deco: null, region: 'lichtung', solid: false, ...cells[`${x},${y}`] }),
     realm: () => 'lichtung',
-    homes: { lichtung: { ...LICHTUNG, ...home }, eis: EIS_HOME, hoehle: HOEHLE_HOME },
+    homes: { lichtung: { ...LICHTUNG, ...home }, eis: EIS_HOME, hoehle: HOEHLE_HOME, wolken: WOLKEN_HOME },
     worlds: [],
     gates: new Map(),
     spawns: new Map(),
@@ -1455,6 +1455,29 @@ describe('Pilzbeete, Pilzschale, Tropfquelle und Steintrog (Höhlenwelt)', () =>
     expect(r.s.bucket).toBe(false);
     r = run(r.s, w, 's');
     expect([types(r.events), r.s.player.y]).toEqual([['step'], 1]); // aufs Tropfmoos: ein Schritt, nichts geschieht
+  });
+});
+
+describe('Sammeln in der Wolkenwelt', () => {
+  it('am Gieß-Wölkchen füllt die Figur den Eimer, in die Wolkenschale leert sie ihn, Beeren kommen in den Wolkentrog', () => {
+    const w = fakeWorld({
+      '1,0': { deco: 'raincloud', solid: true, ground: 'cloud' },
+      '-1,0': { deco: 'cloudbowl', solid: true, garden: true, ground: 'cloud' },
+      '0,-1': { deco: 'cloudtrough', solid: true, garden: true, ground: 'cloud' },
+      '0,1': { deco: 'cloudclover', garden: true, ground: 'cloud' },
+    });
+    let s = awake(w, 0, 0);
+    expect(types(run(s, w, 'w').events)).toEqual(['bump']); // ohne Eimer ist die Schale ein Hindernis
+    let r = run(s, w, 'e');
+    expect(r.events).toEqual([{ type: 'fill', x: 1, y: 0 }]);
+    s = r.s;
+    r = run(s, w, 'w');
+    expect(r.events).toEqual([{ type: 'pour', ids: [], x: -1, y: 0 }]);
+    expect(r.s.picked).toEqual({ '-1,0': r.s.tick }); // die Schale zeigt Wasser, bis die Tiere sie leeren
+    r = run({ ...r.s, basket: true }, w, 'n');
+    expect(r.events).toEqual([{ type: 'feed', food: 'berries', ids: [], x: 0, y: -1 }]);
+    r = run(r.s, w, 's');
+    expect([types(r.events), r.s.player.y]).toEqual([['step'], 1]); // über den Wolkenklee: ein Schritt
   });
 });
 

@@ -31,7 +31,7 @@ import {
 import {
   GAME_COLORS,
   GATES,
-  MOOD_LIGHT,
+  moodLight,
   REGIONS,
   SPECIES,
   figureParts,
@@ -85,6 +85,7 @@ import { bigGate } from './mitwachsen-gate-look';
 import type { Guest } from './mitwachsen-guest-look';
 import { guideGate, type Hint } from './mitwachsen-guide';
 import { moodLife } from './mitwachsen-sky';
+import { CLOUD_BED } from '../../data/games/mitwachsen-wolken';
 import { turnHead } from './mitwachsen-air';
 import { Album } from './mitwachsen-album';
 import { ASK, BIRD, BIRD_EYE, HEART, NOTE, ZZZ, sprite, type Particle } from './mitwachsen-glyphs';
@@ -768,8 +769,10 @@ export class Renderer {
         for (const b of bridgeBoxes(x, y, sc.gates.get(c.gate!) ?? 0)) drawBox(ctx, P, b);
         break;
       case 'bed': {
-        // Bett aus Holz (in der Eis-Welt aus Schnee), schläft die Figur, liegt sie darin (mitwachsen-yard-look.ts)
-        const bed = bedBoxes(x, y, h, c.biome === 'eis' ? [...BED_SNOW, 'schnee'] : WOOD_BED);
+        // Bett aus Holz (in der Eis-Welt aus Schnee, in der Wolkenwelt Wolkenbausch), schläft die Figur, liegt sie darin
+        const frame =
+          c.biome === 'eis' ? ([...BED_SNOW, 'schnee'] as const) : c.biome === 'wolken' ? CLOUD_BED : WOOD_BED;
+        const bed = bedBoxes(x, y, h, frame);
         const sleeper = state.sleeping ? sleeperBoxes(x, y, h, sc.look) : [];
         for (const b of sortBoxes([...bed, ...sleeper])) drawBox(ctx, P, b);
         break;
@@ -831,7 +834,7 @@ export class Renderer {
     const { cloud, rainbow } = sc.weather;
     // Licht der Richtung, nur in der 2D-Ansicht (in 3D färbt die Sonne selbst; auf der durchsichtigen Ebene darüber
     // würde Multiplizieren zu einem flächigen Schleier): ganz leicht, je näher am Tor, desto mehr
-    const light = MOOD_LIGHT[sc.mood.id];
+    const light = moodLight(sc.mood.id);
     if (light && sc.mood.strength > 0 && !sc.lit3d) {
       ctx.globalCompositeOperation = 'multiply';
       ctx.globalAlpha = 0.08 * sc.mood.strength;

@@ -1854,6 +1854,49 @@ for (const realm of ['lichtung', 'eis'] as const)
     expect(errors).toEqual([]);
   });
 
+// Die Wolkenwelt (Plan docs/games/wolkenwelt.md, Lieferung 1) gibt es nur hinter dem Schalter `WOLKEN_LIVE`, darum über
+// den Entwickler-Schalter (`?entwickler=wolken`): Die Figur wacht im Wolkenbett auf der Kuschelwolke auf, die Welt wird
+// in 2D gezeichnet, in 3D samt den Dingen aus dem 3D-Teil ihres Pakets; gespeichert wird nichts
+test('Spiel: Welt wolken wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Game = {
+    world: { worlds: string[]; realm(x: number, y: number): string };
+    state: { player: { x: number; y: number } };
+    apply(cmd: { type: 'move'; dir: string }): void;
+    r3d: unknown;
+    gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+  };
+  const game = await openGame(page, { clock: true, dev: 'wolken' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 10);
+  await render(page, 10);
+  const where = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const { x, y } = el.state.player;
+    return { realm: el.world.realm(x, y), worlds: el.world.worlds.includes('wolken') };
+  });
+  expect(where).toEqual({ realm: 'wolken', worlds: true });
+  await expect
+    .poll(async () => {
+      await render(page);
+      return game.evaluate((node) => {
+        const el = node as unknown as Game;
+        if (el.r3d) return !!el.gl3d?.views.decos.decos.cloudtrough; // der 3D-Teil der Wolkenwelt ist da
+        const cv = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
+        const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+        const colors = new Set<number>();
+        for (let i = 0; i < data.length; i += 64) colors.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+        return colors.size > 8;
+      });
+    })
+    .toBe(true);
+  expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test(
   'Spiel: Gletscherkessel hinter dem Eistor wird gezeichnet (Tor im Test offen), alle zehn Eis-Tiere, Pustewind, ohne Fehler',
   { tag: '@3d' },

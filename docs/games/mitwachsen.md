@@ -320,6 +320,10 @@ Das Kind kann noch nicht lesen, darum erzählen die Geschichten Klangsteine. Ein
 
 > Der Maulwurf hat einen ganz schmalen Glitzergang gegraben. Der ist so eng, da passen keine Füße hinein, nur das kleine Bähnchen. Vorne und hinten steht ein Klingeltor. Kommt das Bähnchen, singt es. Drinnen funkeln die Kristalle, und ein kleiner Wasserfall rauscht. Nur für Züge! Steig ein, dann fahren wir zusammen durch.
 
+**Am Wolkenbett** (`wolkenbett`, Klangstein links vorn am Wolkenbett auf der Kuschelwolke der Wolkenwelt, kommt mit ihrem Paket, für das Kind erst mit der Freischaltung; Text wortgleich aus dem Plan docs/games/wolkenwelt.md, Teil E)
+
+> Hier oben schlafen die Wolken. Wenn du müde bist, deckt dich das Wolkenbett zu, und die Sterne sagen Gute Nacht.
+
 **Tor zum Wald** (`wald`)
 
 > Hinter diesem Tor stehen so viele Bäume, dass die Sonne nur in kleinen Flecken bis auf den Boden kommt. Dort wohnen ein Reh und ein Specht, der den ganzen Tag an die Bäume klopft: tock, tock, tock. Das Tor ist noch zu. Aber der Specht klopft schon mal an, damit es bald aufgeht.

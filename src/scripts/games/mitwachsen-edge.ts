@@ -1,5 +1,5 @@
 // Eigene Antwort am Rand einer Welt (Issue 41) – rein: Läuft die Figur gegen den Rand (die Hecke am Felsring der
-// Lichtung, die Eisklippen des Gletschertals, die Felswand der Grotte), antwortet er anders als ein Baum oder ein Stein:
+// Lichtung, die Eisklippen des Gletschertals, die Felswand der Grotte, der Wolkenwulst am Rand einer Wolkeninsel), antwortet er anders als ein Baum oder ein Stein:
 // ein weicher, tiefer Ton und je Welt etwas Kleines (Ereignis `edge`; Bild und Ton in larmic-mitwachsen.ts und sfx.ts).
 // Höchstens alle `EDGE_EVERY` Takte; dazwischen bleibt es still, die Figur bleibt einfach stehen. Nie ein Fehlerton, kein
 // Wackeln: Der Rand sagt freundlich „hier geht es nicht weiter“.
@@ -10,8 +10,8 @@ import { isRing } from './mitwachsen-rim';
 
 /** So viele Takte liegen mindestens zwischen zwei Antworten des Rands (1,5 s) */
 export const EDGE_EVERY = 15;
-/** Art des Rands: Hecke der Lichtung, Eisklippe der Eis-Welt, Felswand der Grotte */
-export type EdgeKind = 'hedge' | 'ice' | 'cave';
+/** Art des Rands: Hecke der Lichtung, Eisklippe der Eis-Welt, Felswand der Grotte, Wolkenwulst der Wolkenwelt */
+export type EdgeKind = 'hedge' | 'ice' | 'cave' | 'cloud';
 export type EdgeEvent = { type: 'edge'; kind: EdgeKind; x: number; y: number };
 
 /** Welcher Rand das Feld ist; null: keiner (Baum, Stein, Wasser, Zaun antworten wie immer) */
@@ -19,6 +19,9 @@ export function edgeOf(c: Cell): EdgeKind | null {
   if (isRing(c)) return 'hedge';
   if (c.solid && c.region === 'border' && c.biome === 'eis') return 'ice';
   if (c.solid && c.ground === 'grotto' && c.deco === 'rock') return 'cave';
+  // Wolkenwelt: der feste Wulst am Inselrand und der Himmel dahinter (nie die lockeren Puffs der Landschaft draußen)
+  if (c.biome === 'wolken' && c.region !== 'wild' && ((c.solid && c.deco === 'cloudpuff') || c.ground === 'sky'))
+    return 'cloud';
   return null;
 }
 

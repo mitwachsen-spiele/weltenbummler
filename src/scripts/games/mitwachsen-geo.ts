@@ -31,6 +31,7 @@ import {
   type Grid,
   type Palette,
 } from '../../lib/voxel/textures';
+import { RAINBOW_SOFT } from '../../data/games/mitwachsen-wolken';
 
 // ---------- Textur-Kacheln ----------
 
@@ -58,6 +59,7 @@ export type Tile =
   | 'mossTop'
   | 'mossSide'
   | 'sandstone'
+  | 'rainbow' // Regenbogenbrücke der Wolkenwelt: sechs Pastellbänder längs (`RAINBOW_SOFT`)
   | 'fur'; // feine helle Körnung für Tiere und Figur (die Farbe kommt aus dem Modell)
 const TILES: Tile[] = [
   'grassTop',
@@ -83,6 +85,7 @@ const TILES: Tile[] = [
   'mossSide',
   'sandstone',
   'fur',
+  'rainbow', // als 24. Kachel: Der Atlas bleibt sechs Reihen hoch, die UV aller anderen Kacheln bleiben gleich
 ];
 const TPX = 16; // Pixel je Kachel: 8 × 8-Raster mit feiner Körnung in 2 × 2 Unterpixeln
 const COLS = 4;
@@ -113,6 +116,9 @@ const PAL_MOSS: Palette = {
   e: [['#7f5a46', 1]],
 };
 const PAL_SANDSTONE: Palette = { A: [['#e2c78e', 1]], a: [['#d1b273', 1]], z: [['#b9965c', 1]] };
+/** Regenbogen: sechs Bänder längs über die Kachel, die äußeren doppelt breit */
+const RAINBOW_GRID: Grid = Array.from({ length: 8 }, () => '11234566');
+const PAL_RAINBOW: Palette = Object.fromEntries(RAINBOW_SOFT.map((c, i) => [`${i + 1}`, [[c, 1]]]));
 // Blätter in Grau: Die Baumart färbt sie über die Vertex-Farbe (grün, orange, rosa)
 const PAL_LEAVES_GRAY: Palette = {
   F: [['#e6e6e6', 1]],
@@ -144,6 +150,7 @@ const SOURCES: Record<Tile, [Grid, Palette] | null> = {
   mossSide: [GRASS_SIDE, PAL_MOSS],
   sandstone: [PLANKS, PAL_SANDSTONE],
   fur: [DIRT, { D: [['#ffffff', 1]], d: [['#ececec', 1]], e: [['#f6f6f6', 1]] }],
+  rainbow: [RAINBOW_GRID, PAL_RAINBOW],
 };
 
 export function atlas(): CanvasTexture {

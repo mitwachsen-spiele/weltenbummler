@@ -93,6 +93,11 @@ export class Sfx {
       this.note(146.83, 0.36, 'sine', 0.05 * gain!, 1, at! + 0.08);
     }
   }
+  /** Der Wolkenwulst am Rand einer Wolkeninsel federt zurück: weiches „boing“, hinauf und wieder hinab (C4–G4–E4) */
+  boing() {
+    this.note(261.63, 0.12, 'sine', 0.08, 1.5);
+    this.note(392, 0.16, 'sine', 0.06, 0.8, 0.1);
+  }
   call() {
     this.note(659.25, 0.14, 'sine', 0.12, 1.06);
     this.note(783.99, 0.2, 'sine', 0.12, 1.06, 0.16);

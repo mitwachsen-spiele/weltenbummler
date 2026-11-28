@@ -3,6 +3,7 @@
 
 import { FISH_SPARKS } from '../../data/games/mitwachsen-eis';
 import { SHROOM_SPARKS } from '../../data/games/mitwachsen-hoehle';
+import { WOLKEN_SPARKS } from '../../data/games/mitwachsen-wolken';
 
 /** Funke: Bildschirmpunkt, Geschwindigkeit, Lebensdauer in Bildern (bei 60 Hz), Farbe, Größe; `still` fliegt nicht */
 export type Particle = {
@@ -44,6 +45,7 @@ export const SPARKS = {
   lichtung: ['#ffd47e', '#ffffff', '#6cc46f'], // ein Tier zieht auf der Wiese der Lichtung ein
   eis: ['#7fd6ff', '#ffffff', '#3f8fd8'], // … auf der Schneewiese: eine Funkenwolke in Eisblau
   hoehle: ['#b48cf0', '#ffffff', '#a07cff'], // … in der Grotte: Lila wie ihr Portal
+  wolken: WOLKEN_SPARKS, // … auf der Kuschelwolke: Weiß und Pastell
 } as const;
 
 /** Pixel-Zeichen zeichnen: unten mittig bei (cx, bottom), jedes Pixel `px` groß */

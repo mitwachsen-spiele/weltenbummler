@@ -26,8 +26,8 @@ export const RULES: Rule[] = [
     name: 'Spiel lädt 3D erst bei Bedarf',
     pages: /^index\.html$/,
     // Kern: Regeln, Welt, 2D-Ansicht und Daten des Spiels; 3D (Three.js) und die Welt-Pakete kommen erst per import().
-    // Gemessen 194,5 KB (27.11.2026, nach Issue 13; mit feinen Flächen: Muster, Maler, Bild-Cache und Leuchten laufen im
-    // Kern), Grenze zuletzt angehoben bei 184,9 KB
+    // Gemessen 197,0 KB (28.11.2026, mit dem Grundriss der Wolkenwelt: Gegend, Schalter, Kachel `rainbow`, Rand-Antwort,
+    // Sammeln am Gieß-Wölkchen), Grenze zuletzt angehoben bei 184,9 KB
     budget: 203.4 * 1024,
     // Probe: Der Höhlenhimmel der Grotte steht nur in ihrem Welt-Paket (GROTTE_COLORS.sky)
     forbidden: /WebGLRenderer|three\.module|#4a4370/,
@@ -94,6 +94,22 @@ export const RULES: Rule[] = [
     // Gemessen 80,4 KB (mit den vier Spielorten, Issue 56: Leuchtpilze, Kristalltürmchen, Zahlen-Kristalle, Echo-Wand;
     // vorher 73,3 KB): unter 3 % Luft, darum Grenze nach gemessen + 10 %
     budget: 88.4 * 1024,
+    forbidden: /WebGLRenderer|three\.module/,
+  },
+  {
+    name: 'Welt-Paket Wolken',
+    pages: /^index\.html$/,
+    parts: [
+      // Wolkenwelt hinter dem Wolkentor (Plan docs/games/wolkenwelt.md), Lieferung 1, der Grundriss: Lage, Himmel,
+      // Ankunftswolke und Kuschelwolke mit Wolkenwulst, Regenbogenbrücke A mit Geländer, Zuhause (Wolkenbett, Wolkentrog,
+      // Wolkenschale, Regenbogendach, Gieß-Wölkchen, Wolkenklee, Klangstein) und die Zeichenteile der 2D-Ansicht; hinter
+      // `WOLKEN_LIVE` nur über den Entwickler-Schalter geholt
+      { chunks: /\/welt-wolken\.[\w-]+\.js$/ },
+      // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
+      { chunks: /\/welt-wolken-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wolken)\.[\w-]+\.js$/ },
+    ],
+    // Gemessen 8,2 KB (Lieferung 1, Grundriss): Startgrenze nach gemessen + 10 %
+    budget: 9.1 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

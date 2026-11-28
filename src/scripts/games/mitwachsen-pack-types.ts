@@ -36,7 +36,7 @@ export type KesselPlace = { bed: Point; cells: readonly Point[] };
 
 /**
  * Eine gebaute Welt: Bett, ihre Felder (`realm`, als "x,y"), Wohnplätze und Wohnorte ihrer Tiere, Klangstein und
- * Portal (als Eintrag für `world.portals`)
+ * Portal, wenn sie eins hat (als Eintrag für `world.portals`)
  */
 export type Kessel = {
   bed: Point;
@@ -46,7 +46,8 @@ export type Kessel = {
   stone: Point;
   /** weitere Klangsteine dieser Welt mit eigener Geschichte (Grotte: `lichtgeister` in der Kristallhalle) */
   more?: readonly [StoryId, Point][];
-  portal: [PortalId, Portal];
+  /** ihr Portal (die Wolkenwelt hat bis Lieferung 4 noch keins) */
+  portal?: [PortalId, Portal];
 };
 
 /**
