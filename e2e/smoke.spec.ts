@@ -1854,15 +1854,20 @@ for (const realm of ['lichtung', 'eis'] as const)
     expect(errors).toEqual([]);
   });
 
-// Die Wolkenwelt (Plan docs/games/wolkenwelt.md, Lieferung 1) gibt es nur hinter dem Schalter `WOLKEN_LIVE`, darum über
-// den Entwickler-Schalter (`?entwickler=wolken`): Die Figur wacht im Wolkenbett auf der Kuschelwolke auf, die Welt wird
-// in 2D gezeichnet, in 3D samt den Dingen aus dem 3D-Teil ihres Pakets; gespeichert wird nichts
+// Die Wolkenwelt (Plan docs/games/wolkenwelt.md, Lieferungen 1 und 2) gibt es nur hinter dem Schalter `WOLKEN_LIVE`,
+// darum über den Entwickler-Schalter (`?entwickler=wolken`): Die Figur wacht im Wolkenbett auf der Kuschelwolke auf, die
+// Welt wird in 2D gezeichnet, in 3D samt den Dingen aus dem 3D-Teil ihres Pakets; dann steht sie neben dem Ara auf der
+// Hüpfwolke und neben dem Einhornfohlen auf der Blütenwolke (Regenbogenbüsche), auch dort wird gezeichnet; gespeichert
+// wird nichts
 test('Spiel: Welt wolken wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
+  type Cell = { ground: string; solid: boolean };
+  type Animal = { id: string; x: number; y: number; realm: string };
   type Game = {
-    world: { worlds: string[]; realm(x: number, y: number): string };
-    state: { player: { x: number; y: number } };
+    world: { worlds: string[]; realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+    state: { player: { x: number; y: number; dir: string }; animals: Animal[] };
     apply(cmd: { type: 'move'; dir: string }): void;
+    lift(): void;
     r3d: unknown;
     gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
   };
@@ -1892,6 +1897,55 @@ test('Spiel: Welt wolken wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
     })
     .toBe(true);
   expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
+  // die vier Arten des ersten Teils wohnen hier (je vier), mit Modell aus dem Paket
+  const kinds = await game.evaluate((node) =>
+    [
+      ...new Set(
+        (node as unknown as Game).state.animals.filter((a) => a.realm === 'wolken').map((a) => a.id.split(':')[1]),
+      ),
+    ].sort(),
+  );
+  expect(kinds).toEqual(['ara', 'einhornfohlen', 'flamingo', 'wolkenalpaka']);
+  for (const id of ['wolken:ara', 'wolken:einhornfohlen']) {
+    // die Figur steht wach neben dem Tier auf seiner Insel
+    const at = await game.evaluate((node, who) => {
+      const el = node as unknown as Game;
+      const a = el.state.animals.find((t) => t.id === who)!;
+      const free = (x: number, y: number) => {
+        const c = el.world.cell(x, y);
+        return c.ground === 'cloud' && !c.solid && !el.state.animals.some((t) => t.x === x && t.y === y);
+      };
+      const [x, y] = (
+        [
+          [0, 1],
+          [1, 0],
+          [-1, 0],
+          [0, -1],
+        ] as const
+      )
+        .map(([dx, dy]) => [a.x + dx, a.y + dy] as const)
+        .find(([x, y]) => free(x, y))!;
+      el.state = { ...el.state, player: { x, y, dir: 's' } };
+      el.lift();
+      return el.world.realm(x, y);
+    }, id);
+    expect(at, id).toBe('wolken');
+    await ticks(page, 5);
+    await expect
+      .poll(async () => {
+        await render(page);
+        return game.evaluate((node) => {
+          const el = node as unknown as Game;
+          if (el.r3d) return !!el.gl3d?.views.decos.decos.rainbowbush; // der Busch kommt aus dem 3D-Teil
+          const cv = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
+          const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+          const colors = new Set<number>();
+          for (let i = 0; i < data.length; i += 64) colors.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+          return colors.size > 8;
+        });
+      }, id)
+      .toBe(true);
+  }
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
   expect(errors).toEqual([]);

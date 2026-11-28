@@ -1,9 +1,9 @@
 // Aussehen der Dinge der Wolkenwelt, gleich für 2D und 3D (Quader `Box`, Entwurf „Feine Grafik“): Wolkentrog und
 // Wolkenschale in Lack (leer oder voll), das Gieß-Wölkchen mit Gesicht über seiner Pfütze, das Regenbogendach am
-// Wolkenbett (Rückwand aus Wolkenbausch, Pfosten aus Holz, Dach als Bogen in den sechs Bändern von `RAINBOW_SOFT`) und
-// der Wolkenklee auf der Wiese. Fein: Lack, Holz, Blatt, Wolken mit dem Muster `schnee`; kein Leuchten (`halo` nur an
-// kompakten leuchtenden Teilen, die es hier noch nicht gibt) und kein Aktionsgold (Plan, Teil B). Rein (ohne DOM und
-// Three.js), Teil des Welt-Pakets der Wolkenwelt.
+// Wolkenbett (Rückwand aus Wolkenbausch, Pfosten aus Holz, Dach als Bogen in den sechs Bändern von `RAINBOW_SOFT`), der
+// Wolkenklee auf der Wiese und die Regenbogenbüsche der Blütenwolke (Beeren in den sechs Bändern, dazwischen Glitzer).
+// Fein: Lack, Holz, Blatt, Wolken mit dem Muster `schnee`; Leuchten (`halo`) nur am kompakten Glitzer der Beeren, in
+// Vanille, und kein Aktionsgold (Plan, Teil B). Rein (ohne DOM und Three.js), Teil des Welt-Pakets der Wolkenwelt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“)
 
 import type { Fine } from '../../../../lib/games/front';
@@ -132,8 +132,45 @@ export const cloverBoxes = (c: Cell, x: number, y: number): Box[] => [
   q(x + 0.4, y + 0.54, c.h, 0.14, 0.14, 0.04, C.clover, BLATT),
 ];
 
-/** Ein Ding der Wolkenwelt als Quader (null: keins von hier); `full`: Trog oder Schale gerade gefüllt */
-export function wolkenBoxes(world: Realms, c: Cell, x: number, y: number, full = false): readonly Box[] | null {
+/** Glitzer an den Beeren: leuchtet weich (Vanille, kompakt) */
+const GLITTER: Fine = { halo: true };
+
+/**
+ * Regenbogenbusch auf der Blütenwolke: ein runder Busch aus hellem Laub; voll (`berries`) hängen vorn und oben sechs
+ * Beeren in den Bändern des Regenbogens, zwei davon glitzern. Gepflückt (bis zum Nachwachsen, mitwachsen-chores.ts)
+ * bleibt nur das Laub
+ */
+export function rainbowBushBoxes(c: Cell, x: number, y: number, berries: boolean): Box[] {
+  const h = c.h;
+  const out: Box[] = [
+    q(x + 0.1, y + 0.16, h, 0.8, 0.68, 0.46, C.leaf, BLATT),
+    q(x + 0.2, y + 0.24, h + 0.46, 0.6, 0.52, 0.2, C.leaf, BLATT),
+    q(x + 0.32, y + 0.34, h + 0.66, 0.36, 0.32, 0.1, C.leaf, BLATT),
+  ];
+  if (!berries) return out;
+  const front = y + 0.84; // Vorderseite des Laubs: die Beeren hängen davor
+  const spots = [
+    [0.16, 0.1],
+    [0.4, 0.26],
+    [0.66, 0.1],
+    [0.26, 0.32],
+    [0.56, 0.32],
+  ] as const;
+  spots.forEach(([bx, up], i) =>
+    out.push(q(x + bx, front, h + up, 0.1, 0.05, 0.1, [C.rainbow[i]!, C.rainbow[i]!], LACK)),
+  );
+  out.push(q(x + 0.45, y + 0.45, h + 0.76, 0.1, 0.1, 0.08, [C.rainbow[5], C.rainbow[5]], LACK)); // oben auf dem Busch
+  out.push(q(x + 0.5, front + 0.05, h + 0.4, 0.04, 0.02, 0.04, [C.glitter, C.glitter], GLITTER));
+  out.push(q(x + 0.47, y + 0.48, h + 0.84, 0.04, 0.04, 0.04, [C.glitter, C.glitter], GLITTER));
+  return out;
+}
+
+/**
+ * Ein Ding der Wolkenwelt als Quader (null: keins von hier); `marked`: das Feld steht in `picked` (Trog oder Schale
+ * gerade gefüllt, Regenbogenbusch gepflückt)
+ */
+export function wolkenBoxes(world: Realms, c: Cell, x: number, y: number, marked = false): readonly Box[] | null {
+  const full = marked;
   switch (c.deco) {
     case 'cloudtrough':
     case 'cloudbowl':
@@ -144,6 +181,8 @@ export function wolkenBoxes(world: Realms, c: Cell, x: number, y: number, full =
       return roofBoxes(world, c, x, y);
     case 'cloudclover':
       return cloverBoxes(c, x, y);
+    case 'rainbowbush':
+      return rainbowBushBoxes(c, x, y, !marked);
     default:
       return null;
   }

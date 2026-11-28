@@ -1,6 +1,6 @@
 // 3D-Teil des Welt-Pakets der Wolkenwelt: Was die 3D-Ansicht nur für die Wolkenwelt baut. Wolkentrog und Wolkenschale
-// (leer oder voll; das Stück wird bei `feed`, `pour` und `regrow` neu gebaut), Gieß-Wölkchen, Regenbogendach (vor der
-// Figur durchsichtig) und Wolkenklee (Quader aus mitwachsen-wolken-look.ts, wie in 2D), das Wolkenbett aus Wolkenbausch
+// (leer oder voll; das Stück wird bei `feed`, `pour`, `pick` und `regrow` neu gebaut), Gieß-Wölkchen, Regenbogendach (vor der
+// Figur durchsichtig), Wolkenklee und Regenbogenbüsche (mit oder ohne Beeren) (Quader aus mitwachsen-wolken-look.ts, wie in 2D), das Wolkenbett aus Wolkenbausch
 // und der helle Himmel. Die Inseln schweben: Unter ihnen liegt Himmel, ihre Seiten reichen bis −4 (`sky` in der
 // 3D-Ansicht). Braucht Three.js (wie die 3D-Ansicht) und kommt darum erst, wenn die 3D-Ansicht es will (`pack.view3d`,
 // index.ts): im Build `_astro/welt-wolken-3d.<hash>.js` mit eigener Grenze (scripts/verify-bundles.ts).
@@ -17,7 +17,14 @@ const bowl: DrawDeco = (world, c, x, y, { picked }) => wolkenBoxes(world, c, x, 
 
 export const view3d: View3D = {
   gate: 'wolken',
-  decos: { cloudtrough: bowl, cloudbowl: bowl, raincloud: look, rainbowroof: look, cloudclover: look },
+  decos: {
+    cloudtrough: bowl,
+    cloudbowl: bowl,
+    raincloud: look,
+    rainbowroof: look,
+    cloudclover: look,
+    rainbowbush: bowl,
+  },
   ground: () => null, // Wolke und Regenbogen wie im Atlas (mitwachsen-geo.ts)
   bedFrame: (c) => (c.biome === 'wolken' ? CLOUD_BED : null),
   air: { realm: 'wolken', sky: WOLKEN_COLORS.sky[0], mist: WOLKEN_COLORS.mist },
