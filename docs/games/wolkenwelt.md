@@ -583,3 +583,35 @@ Gemessen (Build dieser Lieferung): Kern 199,3 von 217,6 KB (nicht angehoben), Fa
 - Das Pendel steht über `parked` an den Halten der Gegend der Figur (Lichtung: Kissen am Portalstein, Wolkenwelt: Ankunftswolke). Liegt Glitzi künftig am Bett der zuletzt beschlafenen Welt, braucht das Pendel einen Halt dort oder er fliegt zum Halt; `cushionOf(world, realm)` liefert das Kissen je Bett, `away` und `STAY`/`BACK` die Regel fürs Aufstehen.
 - `follow`, `catchUp`, `fieldTo`, `near`, `hop` sind unverändert und für jede Welt geeignet (Weltgrenze, nie auf Platte/Gleis/Portal). Im Flug sitzt die Figur im Fahrzeug, der Bote ruht (`s.ride?.id === 'wolken'`); bei anderen Fahrzeugen folgt er heute wie in Lieferung 3 (#33: nebenher fliegen, im Tunnel am Halt warten).
 - `heraldOf` ohne Art (Album, Karte) nimmt weiter den ersten Boten; mit Glitzi überall nach Gegend wählen.
+
+## Nachtrag: Glitzi bleibt als Begleiter (Issue #33, 28.11.2026)
+
+Entschieden vom Vater am 28.11.2026 (Fragen 10–16, Hub-Artefakt, Seite „Wolkenwelt öffnen“, Abschnitt „Nachtrag“): Nach dem Glitzerfeuer bleibt Glitzi, in jeder Welt, am Bett, in dem zuletzt geschlafen wurde (10); am Morgen schläft er und muss neu angetippt werden (11); in Fahrzeugen fliegt er nebenher und landet am Halt, im Tunnel (Bahn, Funkel) wartet er am Halt (12); wach und folgend führt er zu Neuem statt des Funkelfreunds (13); die Sternschnuppe bekommt ein Bild; er ist kein Tier und nicht in der Leiste; nur ein Glitzi (am Bett liegend das Fahrzeug, folgend Begleiter ohne Sattel).
+
+**Gebaut** (`worlds/wolken/mitwachsen-drache.ts`, `mitwachsen-flight.ts`, `mitwachsen-flight-look.ts`, Kern-Haken in `mitwachsen-sight.ts`, `mitwachsen-free.ts`, Ansichten):
+
+- **Stufe des Begleiters** `buddy` = gespeichert `offen` (später `fest`): kein neuer Wert im Spielstand, keine Migration, kein `VERSION`-Wechsel; ein Stand aus Lieferung 4 ist damit schon Begleiter (Test in jedem Bett). Die zwei Stellen, die ihn früher entfernten (`glowing` in mitwachsen-glitzer.ts, `dracheStep` ab `offen`), führen jetzt in `buddyStep`.
+- **Bett**: `packs.wolken.bett` wird bei jedem Einschlafen überschrieben (auch am Wolkenbett), nach dem Laden auf das Bett gesetzt, in dem die Figur aufwacht. Dort liegt er schlafend (`nap`), bis man ihn weckt (`wake`, ohne neue Stufe).
+- **Fahrzeug am Bett** (`saddled`, eine Stelle für beide Phasen): wach und höchstens `STAY` vom Kissen; der Flug `buddyRoute` ist nur hin: vom Lichtungsbett wie der erste Flug neben die Torplatte und durch Tür und Gang auf das Kissen der Ankunftswolke; aus Gletschertal und Grotte der erste Flug selbst bis neben die Torplatte; vom Wolkenbett durch Gang und Tür bis neben die Platte. Danach steht er als Begleiter neben der Figur. Das alte Pendel am Wolken-Portalstein (`pendelRoute`, `lichtungStop`) gibt es nicht mehr.
+- **Folgen** wie in Lieferung 3, ohne Sattel (`solo`, Modell `DRACHE_BARE` über `solos`), zurück am Kissen (`BACK`) wieder das Fahrzeug.
+- **Andere Fahrzeuge**: nebenher in der Luft (`Animal.aloft`: auf dem Feld der Figur, besetzt kein Feld, `occupied`, Hineinlaufen und die Fahr-Engine übergehen ihn; der Kern zeichnet ihn nicht, das Paket zeichnet ihn neben dem Fahrzeug), danach landet er auf einem freien Feld bei ihr. Tunnel (`RideSpec.tunnel`: `hoehle`, `grube`): er wartet am Halt (`bench`), bis sie höchstens `LOST` Felder weg in derselben Gegend ist.
+- **Hinführen**: `quiet` zählt einen Begleiter (`Animal.buddy`) nie; folgt er wach, trägt der Freund `by` und Glitzi fliegt an sein Feld voraus (Glitzerpuff beim Beginn), der Funkelfreund bleibt fort. Gleiche Ziele, Versuche und Ruhe wie bisher; kein Text, kein Gold. Kein neues `PackEvent`, darum kein neuer Eintrag in `SIGHT_OF`.
+- **Bild**: Flügelschlag (`FLAP`, feste Bilder) und Glitzerspur im Flug und in der Luft, bei reduzierter Bewegung ruhig und ohne Spur; Wolkenkissen unter ihm an jedem Halt; Sternschnuppe zieht in 2 s (`STAR_TICKS`) von rechts oben auf seinen Platz, bei reduzierter Bewegung nur ein ruhiger Stern.
+- **Leiste und Karte**: `heraldOf` ohne Art nimmt nie einen Begleiter (so steht Tok in der Leiste, wenn er da ist); antippen lassen sich alle Boten.
+
+Gemessen (Build dieses PR): Kern 199,6 von 217,6 KB, Fahrzeuge 10,7 von 11,8 KB, Welt-Paket Wolken 35,8 KB samt 3D-Teil (über der Grenze 35,2 KB, nach Regel auf 39,4 KB), vom Kern nachgeladen 8,2 von 9,1 KB, vorab gespeichert ohne Three.js 842,7 von 896 KiB. Seeds 1–300 lokal in Stücken zu 50: an jedem Bett (auch am Wolkenbett) ein Kissen und ein Flug höchstens 30 s, ein Stand aus Lieferung 4 liegt in jedem Bett schlafend.
+
+**Abweichungen** (bewusst):
+
+- Die „neue Stufe“ ist eine Stufe des Verhaltens, kein neuer Wert in `packs.fahrt.wolken`: So gehen Stände aus Lieferung 4 ohne Migration über, und ältere Fassungen der App lesen den Stand weiter.
+- Aus Gletschertal und Grotte fliegt er nur bis neben die Torplatte des Wolkentors (Weg bis zur Ankunftswolke bis 500 Felder, gut 45 s); durch das offene Tor geht es zu Fuß, er folgt.
+- Nebenher fliegt er im Bild, in den Regeln steht er auf dem Feld der Figur (ohne es zu besetzen); landen heißt: das nächste freie Feld nahe der Stelle, an der er war.
+- Er führt auf dem Feld des Funkelfreunds (vorne auf ihrem Weg), nicht auf einem eigenen Weg; der Klang des Funkelfreunds bleibt, dazu sein Glitzerpuff.
+
+**Für #25** (zweiter Teil der Welt):
+
+- Neue Inseln, Brücken und Trage-Wölkchen: Glitzi folgt zu Fuß über alles, worauf man stehen kann (`canStep`), nie auf Platte, Gleis oder Plattform; ein Trage-Wölkchen (`ferry`) ist ein Fahrzeug ohne Tunnel, er fliegt also nebenher. Soll er dort warten, braucht der Eintrag in `RIDES` `tunnel: true` (oder ein eigenes Merkmal).
+- Spielgeräte und Sehenswürdigkeiten der neuen Inseln führt er von selbst (über `WorldPack.sights` und `SIGHT_OF`), sobald sie eingetragen sind.
+- Ein neues Bett der Wolkenwelt gibt es nicht; liegt das Wolkenbett anders, gilt `GUEST`/`BEDSIDE` und der Seed-Test „an jedem Bett ein Kissen und ein Flug“ (`mitwachsen-begleiter.test.ts`).
+- Flugzeiten: Die Wolkenwelt liegt je Seed weit hinter dem Tor (Lichtungsbett bis Ankunftswolke bis 324 Felder, knapp 30 s). Wird sie größer oder rückt sie weiter weg, wird der Flug vom Lichtungsbett zu lang; dann wie aus Gletschertal und Grotte nur bis zur Torplatte fliegen oder das Tempo nach Messung in 3D anheben.
+- `Animal.aloft` und `Animal.buddy` sind allgemein: Ein weiterer Begleiter (etwa der Otter) kann sie nutzen.
