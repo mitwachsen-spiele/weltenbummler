@@ -103,6 +103,7 @@ export type Deco =
   | 'raincloud' // Gieß-Wölkchen über seiner Pfütze neben der Wiese: Hineinlaufen füllt den Eimer (fest)
   | 'rainbowroof' // feste Rückwand des Regenbogendachs am Wolkenbett (die Mitte zeichnet Bogen und Pfosten)
   | 'cloudclover' // Wolkenklee auf der Wiese der Kuschelwolke (begehbar, nur Zierde)
+  | 'rainbowbush' // Regenbogenbusch auf der Blütenwolke: Hineinlaufen pflückt Regenbogenbeeren in den Korb (fest wie ein Busch)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =
