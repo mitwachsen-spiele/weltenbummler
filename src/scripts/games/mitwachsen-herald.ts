@@ -114,11 +114,14 @@ export type HeraldRules = {
   hold?(s: Heralded, cmd: MoveCmd, events: HeraldEvents): boolean;
 };
 
-/** Der Bote, wenn er da ist (ein Wesen mit `mode: 'herald'`; mit `species` nur dieser, etwa Tok neben Glitzi) */
-export const heraldOf = <A extends { mode: string; species?: string }>(
+/**
+ * Der Bote, wenn er da ist (ein Wesen mit `mode: 'herald'`; mit `species` nur dieser, etwa Tok neben Glitzi). Ohne Art
+ * (Leiste, Pfeil der Karte) nur ein Bote, der etwas will: nie ein Begleiter (`buddy`, Glitzi nach dem Glitzerfeuer)
+ */
+export const heraldOf = <A extends { mode: string; species?: string; buddy?: true }>(
   s: { animals: readonly A[] },
   species?: string,
-): A | undefined => s.animals.find((a) => a.mode === 'herald' && (!species || a.species === species));
+): A | undefined => s.animals.find((a) => a.mode === 'herald' && (species ? a.species === species : !a.buddy));
 
 /** Ohne Ritual am Tor (sein Paket fehlt): Es tut nichts */
 const NONE: HeraldRules = { step: () => {}, meet: () => false };

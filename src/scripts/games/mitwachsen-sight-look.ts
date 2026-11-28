@@ -53,12 +53,13 @@ export class FriendLook {
   private at: { x: number; y: number; t: number } | null = null;
 
   /**
-   * Sein Körper in diesem Bild (leer ohne Freund): an (x, y) seines Felds, auf dem Boden dort (`h`), mit Blick in
+   * Sein Körper in diesem Bild (leer ohne Freund oder wenn ein Begleiter führt, `Friend.by`): an (x, y) seines Felds, auf dem Boden dort (`h`), mit Blick in
    * Flugrichtung; erscheint er neu, steht er gleich da
    */
   bodies(lure: Lure | undefined, h: (x: number, y: number) => number, now: number, reduced: boolean): RideBody[] {
     const f = lure?.friend;
-    if (!f) {
+    if (!f || f.by) {
+      // ohne Freund, oder ein Begleiter führt statt seiner (Glitzi, Bild aus seinem Paket)
       this.at = null;
       return [];
     }

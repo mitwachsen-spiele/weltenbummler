@@ -18,7 +18,7 @@ import type { GateId } from './mitwachsen';
  * Eis-Welt), die Schneeraupe (`'raupe'`, die Rundfahrt der Eis-Welt), die Glitzerblase (`'blase'`, die Rundfahrt der
  * Wolkenwelt: bis Lieferung 7 des Plans docs/games/wolkenwelt.md nur ihre freigehaltene Schleife `Cell.lane`), Glitzi
  * der Glitzerdrache (`'wolken'`: seit Lieferung 3 sein Spielstand `packs.fahrt.wolken` als Bote, seit Lieferung 4 das
- * Fahrzeug der Wolkenwelt: erster Flug vom Bett zum Wolkentor, nach dem Glitzerfeuer das Pendel zur Ankunftswolke)
+ * Fahrzeug der Wolkenwelt: erster Flug vom Bett zum Wolkentor, seit #33 als Begleiter vom Bett zur Ankunftswolke)
  */
 export type RideId = 'schlitten' | 'hoehle' | 'grube' | 'rodel' | 'raupe' | 'blase' | 'wolken';
 
@@ -48,6 +48,11 @@ type RideBase = {
   pace?: number;
   signal: readonly number[]; // eigenes Signal aus 2 bis 3 Tönen der C-Pentatonik (Hz)
   color: string; // Grundfarbe des Fahrzeugs (auch die Tür nach der ersten Fahrt)
+  /**
+   * Fährt durch einen Tunnel (Höhlenbahn, Grubenbähnchen Funkel): Glitzi, der Begleiter, fliegt dann nicht nebenher,
+   * sondern wartet am Halt (Plan docs/games/wolkenwelt.md, #33)
+   */
+  tunnel?: true;
 };
 
 /** Ein Fahrzeug, das zwischen dem Halt in seiner Welt und dem Halt auf der Lichtung pendelt (Schlitten, Zug) */
@@ -97,6 +102,7 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     pace: 0.8,
     signal: [880, 1046.5],
     color: '#a07cff',
+    tunnel: true,
     pennant: 'kristall',
     out: 'bereit',
   },
@@ -110,6 +116,7 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     pace: 0.8,
     signal: [587.33, 880],
     color: '#2f8f83',
+    tunnel: true,
     loop: true,
   },
   // Rodelreifen am Rodelberg der Eis-Welt: ein runder, roter Reifen; rund 28 Felder bergab in etwa 5 s (6 Felder je s);
@@ -136,11 +143,10 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     loop: true,
   },
   // Glitzi, der Glitzerdrache (Paket der Wolkenwelt, Plan docs/games/wolkenwelt.md, Teil A): Die Figur sitzt im Sattel;
-  // der erste Flug vom Bett zur Bucht des Wolkentors (nur hin, `RideRoute.oneway`), nach dem Glitzerfeuer das Pendel
-  // zwischen dem Wolkenkissen am Wolken-Portalstein der Lichtung und der Ankunftswolke; fliegt (`RideRoute.air`), Höhe
-  // nur im Bild. Höchstens 10 Felder je s (Schritte im Raster, schräg im Bild langsamer): Kurze Flüge (vom Lichtungsbett,
-  // das Pendel) dauern 15 s, die langen aus Gletschertal und Grotte bis gut 25 s (nie mehr als 10 % über dem Tempo,
-  // `rideTicks`). Signal: A5 → E6 → G6, hell wie Glitzer (sein Triller G5–A5–C6 ist sein Ruf als Wesen)
+  // der erste Flug vom Bett zur Bucht des Wolkentors (nur hin, `RideRoute.oneway`), nach dem Glitzerfeuer als Begleiter
+  // (#33) vom Kissen am Bett zur Ankunftswolke bzw. vom Wolkenbett auf die Lichtung; fliegt (`RideRoute.air`), Höhe nur
+  // im Bild. Höchstens 10 Felder je s (Schritte im Raster, schräg im Bild langsamer): Kurze Flüge (vom Lichtungsbett)
+  // dauern 15 s, die langen aus Gletschertal und Grotte bis 30 s (nie mehr als 10 % über dem Tempo, `rideTicks`). Signal: A5 → E6 → G6, hell wie Glitzer (sein Triller G5–A5–C6 ist sein Ruf als Wesen)
   {
     id: 'wolken',
     gate: 'wolken',

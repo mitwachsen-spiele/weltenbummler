@@ -290,7 +290,7 @@ function ahead(c: Ctx, s: Rider, ride: Ride, from: number, to: number): Walker[]
   const out: Walker[] = [];
   for (let i = from; i <= to; i++) {
     const [x, y] = cellOf(c.r, ride, i);
-    out.push(...s.animals.filter((a) => a.x === x && a.y === y));
+    out.push(...s.animals.filter((a) => a.x === x && a.y === y && !a.aloft)); // wer fliegt (Glitzi), hält nichts auf
   }
   const len = c.r.path.length - 1;
   if (c.r.cars && len - from < (c.r.ahead ?? AHEAD)) {

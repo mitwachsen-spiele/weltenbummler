@@ -84,6 +84,8 @@ export type Guided = Omit<Crowd, 'player' | 'animals' | 'openGates'> & {
     solo?: true; // ohne den, der auf ihm saß (Tok nach Bau 2, ohne den Maulwurf: `Species.solo`)
     wait?: number; // beim führenden Pinguin: Takte, die er mit der Figur in der Bucht wartet (nicht gespeichert)
     bench?: true; // wartet am Halt eines Fahrzeugs (mitwachsen-border.ts, `BENCH`)
+    buddy?: true; // Begleiter (Glitzi nach dem Glitzerfeuer, mitwachsen-sight.ts)
+    aloft?: true; // fliegt: besetzt kein Feld (Glitzi neben einem Fahrzeug oder voraus)
   }[];
   garden: { id: string; species: SpeciesId }[];
   met: string[]; // gefundene Tiere (wer einzieht, ohne dass die Figur ihn anlief, gilt als gefunden)

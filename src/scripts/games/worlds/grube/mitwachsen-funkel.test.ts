@@ -31,6 +31,7 @@ describe('Grubenbähnchen Funkel', () => {
       pace: 0.8,
       signal: [587.33, 880],
       color: '#2f8f83',
+      tunnel: true, // durch den Glitzergang: Glitzi wartet am Halt (#33)
       loop: true,
     });
     expect(RIDES.map((r) => r.id)).toEqual(['schlitten', 'hoehle', 'grube', 'rodel', 'raupe', 'wolken']);

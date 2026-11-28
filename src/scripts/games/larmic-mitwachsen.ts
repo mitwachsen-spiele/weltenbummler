@@ -63,7 +63,6 @@ import { CHORUS_MS, ownSeat, seatOf, withHop, type RideBody } from './mitwachsen
 import { GoodNights, endsBedtime, rideLight } from './mitwachsen-bedtime';
 import { awayIn, packScore } from './mitwachsen-view';
 import { listenTap } from './mitwachsen-tap';
-import { heraldOf } from './mitwachsen-herald';
 import { SLEEP_EVENT, type GameMoment } from './pwa-update';
 import { browserStore } from './browser-store';
 
@@ -730,13 +729,15 @@ class LarmicMitwachsen extends HTMLElement {
   }
 
   /**
-   * Was das Antippen sieht: die Körper der Fahrzeuge, den Boten (Tok, wo er gerade gezeichnet ist; es gibt ihn nur mit
-   * dem Paket der Bahn), die Projektion der Ansicht und die Figur (nicht, solange es ruht)
+   * Was das Antippen sieht: die Körper der Fahrzeuge, die Boten (Tok, Glitzi, wo sie gerade gezeichnet sind; es gibt
+   * sie nur mit dem Paket ihrer Welt), die Projektion der Ansicht und die Figur (nicht, solange es ruht)
    */
   private tapScene() {
-    const t = heraldOf(this.state);
-    const b = t && this.bodies.get(t.id);
-    const rides = b ? [...this.rides, { id: t.id, x: b.x, y: b.y, z: b.z, being: true as const }] : this.rides;
+    const beings = this.state.animals.flatMap((a) => {
+      const b = a.mode === 'herald' && this.bodies.get(a.id); // jeder Bote: Tok, Glitzi
+      return b ? [{ id: a.id, x: b.x, y: b.y, z: b.z, being: true as const }] : [];
+    });
+    const rides = [...this.rides, ...beings];
     if (this.paused() || !rides.length) return null;
     return {
       rides,
@@ -864,7 +865,7 @@ class LarmicMitwachsen extends HTMLElement {
     }
     const targets = new Map<string, { x: number; y: number }>();
     targets.set('player', this.state.player);
-    for (const a of this.state.animals) targets.set(a.id, a);
+    for (const a of this.state.animals) if (!a.aloft) targets.set(a.id, a); // wer fliegt, zeichnet sein Paket
     for (const id of this.bodies.keys()) if (!targets.has(id)) this.bodies.delete(id);
     if (seat) targets.delete('player');
     const poses = postures(this.world, this.state); // Pustewind: zusammenrücken, aufplustern; Eule auf dem Iglu
