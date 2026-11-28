@@ -343,7 +343,7 @@ Gemessen auf main (e9327eb) mit `npm run build` und `npm run verify`; KB wie in 
 | Grenze | gemessen | Grenze | Luft | angehoben ab (unter 3 % Luft) |
 |---|---|---|---|---|
 | Kern (Spielseite, `scripts/verify-bundles.ts`) | 195,4 KB (200 063 B) | 203,4 KB | 3,9 % | über 197,3 KB |
-| Welt-Paket Fahrzeuge (`scripts/verify-bundles.ts`) | 10,6 KB (10 895 B) | 11,0 KB | 3,3 % | über 10,67 KB, also schon ab etwa +70 B |
+| Welt-Paket Fahrzeuge (`scripts/verify-bundles.ts`) | 10,6 KB (10 895 B) | 11,0 KB | 3,3 % | über 10,67 KB (10 926 B), also schon ab etwa +30 B |
 | Vorab gespeichert ohne Three.js (`PRECACHE_BUDGET`, `scripts/verify-pwa.ts`) | 803,9 KiB | 834,0 KiB | 3,6 % | über 809,0 KiB |
 
 Zum Vergleich: 3D-Ansicht 95,9 von 105,1 KB, Three.js 517,7 von 544,0 KB, Eis 91,7 von 100,9 KB, Höhle 85,5 von 88,4 KB, Bahn 55,2 von 60,8 KB, Grubenbahn 24,2 von 25,3 KB, vom Kern nachgeladen 7,9 von 8,2 KB.
