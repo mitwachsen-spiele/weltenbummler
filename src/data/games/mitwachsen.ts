@@ -8,6 +8,7 @@ import { CAVE_BEINGS, CAVE_SPECIES, type CaveBeingId, type CaveSpeciesId } from 
 import { CARRY_DRESS, dress, fineBook, fineFigure, fineSpecies } from './mitwachsen-fine';
 import type { SpeciesOf } from './mitwachsen-species';
 import { wolkenOn } from './mitwachsen-live';
+import { WOLKEN_SPECIES, type WolkenSpeciesId } from './mitwachsen-wolken';
 
 /**
  * Die Gegenden, in fester Reihenfolge: zuerst die Lichtung, dann die Welten hinter ihren Toren (Eis-Welt, Wolkenwelt,
@@ -30,6 +31,7 @@ export type SpeciesId =
   | 'baer'
   | 'ziege'
   | IceSpeciesId // die Tiere der Eis-Welt stehen in mitwachsen-eis.ts
+  | WolkenSpeciesId // die Tiere der Wolkenwelt in mitwachsen-wolken.ts
   | CaveBeingId; // die Tiere der Höhlenwelt in mitwachsen-hoehle.ts, dazu Tok, ihr Bote (kein Tier der Leiste, `TOK_SPECIES`)
 export type GateTheme = 'eis' | 'sand' | 'wasser' | 'lava' | 'hoehle' | 'wald' | 'wolken' | 'pilze';
 export type GateId = GateTheme; // je Welt genau ein Tor
@@ -160,9 +162,9 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     name: 'Wolkenwelt',
     // Wolkeninseln hinter dem Wolkentor (Plan docs/games/wolkenwelt.md): Form, Gelände und Zuhause kommen mit ihrem
     // Welt-Paket (worlds/wolken/). Hinter dem Schalter `WOLKEN_LIVE`: bis dahin ohne Platz (`roomOf`), das Tor geht nie
-    // auf; zu sehen nur über den Entwickler-Schalter. Tiere kommen mit Lieferung 2
-    animals: [],
-    herd: 4, // acht Arten zu je vier (Plan, Teil C), die ersten vier mit Lieferung 2
+    // auf; zu sehen nur über den Entwickler-Schalter. Ihre Tiere wohnen nur dort (ohne ihre Welt keine Wohnorte)
+    animals: (Object.keys(WOLKEN_SPECIES) as WolkenSpeciesId[]).map((species) => ({ species })),
+    herd: 4, // acht Arten zu je vier (Plan, Teil C), die ersten vier seit Lieferung 2
     behind: 'wolken',
     room: { rx: 30, ry: 37, gap: 2 }, // `WOLKEN_ROOM`: Fläche 25 × 32 (Halbachsen), Rand 5, Abstand 2 (Test hält es gleich)
     live: 'wolken',
@@ -515,6 +517,7 @@ export const SPECIES: Record<SpeciesId, Species> = fineSpecies({
     ],
   },
   ...ICE_SPECIES,
+  ...WOLKEN_SPECIES,
   ...CAVE_BEINGS,
 });
 

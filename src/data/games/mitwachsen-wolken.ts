@@ -1,8 +1,11 @@
 // Wolkenwelt, was der Kern braucht (Plan docs/games/wolkenwelt.md, Teil B „Material, Farben, Licht, Wetter“): die eine
 // Pastell-Palette für Regenbögen `RAINBOW_SOFT` (Boden der Regenbogenbrücken im Atlas, später Riesenwolke, Drache,
-// Glitzerblase, Regenbogendach), der Rahmen des Wolkenbetts und die Funken beim Einziehen. Alles andere der Wolkenwelt
+// Glitzerblase, Regenbogendach), der Rahmen des Wolkenbetts, die Funken beim Einziehen und die Tiere (Name, Ton,
+// Gangart, ohne Modell). Alles andere der Wolkenwelt
 // (Inseln, Brücken, Zuhause, Farben der Dinge) kommt mit ihrem Welt-Paket (src/data/games/worlds/wolken/).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“)
+
+import type { SpeciesOf } from './mitwachsen-species';
 
 /** Sechs Pastellbänder ohne Rot, außen beginnend: die einzige Quelle für jeden Regenbogen der Wolkenwelt */
 export const RAINBOW_SOFT = ['#f7b3c2', '#ffcf9e', '#fff0a8', '#bfe8b0', '#a9d8f5', '#cdb8f0'] as const;
@@ -18,3 +21,51 @@ export const CLOUD_BED = ['#e4edf8', '#ffffff', 'stoff'] as const;
 
 /** Funken, wenn ein Tier auf der Wiese der Kuschelwolke einzieht: Weiß und Pastell, kein Aktionsgold */
 export const WOLKEN_SPARKS = ['#ffffff', RAINBOW_SOFT[4], RAINBOW_SOFT[0]] as const;
+
+/** Die Arten der Wolkenwelt, in der Reihenfolge der Leiste (erster Teil, Lieferung 2; die übrigen vier mit Lieferung 5) */
+export type WolkenSpeciesId = 'wolkenalpaka' | 'flamingo' | 'ara' | 'einhornfohlen';
+
+/**
+ * Name, Ton und Gangart der Tiere der Wolkenwelt wie im Plan (Teil C); ihre Modelle (`parts`, Grundform als `outline`)
+ * bringt das Welt-Paket der Wolkenwelt mit (`WOLKEN_MODELS` in worlds/wolken/mitwachsen-wolken-models.ts, eingetragen mit
+ * `addModels`), denn ein Wolken-Tier zeigt sich erst mit ihm. Alle Töne in der Pentatonik, keiner tiefer als 220 Hz und
+ * keiner leiser als das leiseste Tier der anderen Welten
+ */
+export const WOLKEN_SPECIES: { [K in WolkenSpeciesId]: SpeciesOf<K> } = {
+  wolkenalpaka: {
+    id: 'wolkenalpaka',
+    name: 'Wolkenalpaka',
+    scale: 1.3,
+    gait: 'huepfen',
+    // weiches „hmm“: C4, gleitet leicht hinauf
+    tone: { notes: [261.63], wave: 'sine', len: 0.3, gap: 0, slide: 1.12, gain: 0.16 },
+    parts: [], // Modell aus dem Welt-Paket der Wolkenwelt (WOLKEN_MODELS)
+  },
+  flamingo: {
+    id: 'flamingo',
+    name: 'Flamingo',
+    scale: 1.3,
+    gait: 'watscheln',
+    // „tröt“: G4 im Dreieck
+    tone: { notes: [392], wave: 'triangle', len: 0.2, gap: 0, gain: 0.15 },
+    parts: [],
+  },
+  ara: {
+    id: 'ara',
+    name: 'Ara',
+    scale: 1.3,
+    gait: 'huepfen',
+    // kurzes „rah“: D5, fällt ein wenig
+    tone: { notes: [587.33], wave: 'triangle', len: 0.12, gap: 0, slide: 0.88, gain: 0.13 },
+    parts: [],
+  },
+  einhornfohlen: {
+    id: 'einhornfohlen',
+    name: 'Einhornfohlen',
+    scale: 1.3,
+    gait: 'huepfen',
+    // Glöckchen-Wiehern G5–C6
+    tone: { notes: [783.99, 1046.5], wave: 'sine', len: 0.08, gap: 0.03, gain: 0.08 },
+    parts: [],
+  },
+};

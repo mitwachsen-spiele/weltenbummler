@@ -53,9 +53,12 @@ type Events = { push(e: ChoreEvent): unknown };
 const meadowAnimals = (s: Hands, world: World, x: number, y: number) =>
   s.animals.filter((a) => a.mode === 'home' && a.realm === world.realm(x, y)).map((a) => a.id);
 
-/** Was ein volles Feld beim Hineinlaufen gibt: Busch Beeren, Fischkiste Fische, Pilzbeet Leuchtpilze */
-const SOURCES = { bush: 'pick', fishcrate: 'catch', shroombed: 'gather' } as const;
-/** Trog, der Futter nimmt, und welches (Wolkentrog der Wolkenwelt: Beeren, später Regenbogenbeeren) */
+/**
+ * Was ein volles Feld beim Hineinlaufen gibt: Busch Beeren (auch der Regenbogenbusch der Wolkenwelt: Regenbogenbeeren in
+ * denselben Korb), Fischkiste Fische, Pilzbeet Leuchtpilze
+ */
+const SOURCES = { bush: 'pick', rainbowbush: 'pick', fishcrate: 'catch', shroombed: 'gather' } as const;
+/** Trog, der Futter nimmt, und welches (Wolkentrog der Wolkenwelt: Beeren, vom Regenbogenbusch) */
 const BOWLS = { trough: 'berries', icebowl: 'fish', shroombowl: 'pilze', cloudtrough: 'berries' } as const;
 /**
  * Pilzschale und Steintrog der Grotte, Wolkentrog und Wolkenschale der Wolkenwelt zeigen, ob sie voll sind: Gefüllt merkt `picked` den Takt, nach `REGROW` Takten

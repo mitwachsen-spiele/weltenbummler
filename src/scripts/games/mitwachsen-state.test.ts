@@ -1479,6 +1479,24 @@ describe('Sammeln in der Wolkenwelt', () => {
     r = run(r.s, w, 's');
     expect([types(r.events), r.s.player.y]).toEqual([['step'], 1]); // über den Wolkenklee: ein Schritt
   });
+
+  it('am Regenbogenbusch pflückt die Figur Regenbogenbeeren in den Korb, sie kommen in den Wolkentrog; der Busch wächst nach', () => {
+    const w = fakeWorld({
+      '1,0': { deco: 'rainbowbush', solid: true, ground: 'cloud' },
+      '-1,0': { deco: 'cloudtrough', solid: true, garden: true, ground: 'cloud' },
+    });
+    const s = awake(w, 0, 0, [animal('wolken:ara', 0, 1, { mode: 'home', home: { kind: 'garden' } })]);
+    let r = run(s, w, 'e');
+    expect(r.events).toEqual([{ type: 'pick', x: 1, y: 0 }]);
+    expect([r.s.basket, r.s.player.x]).toEqual([true, 0]);
+    expect(types(run({ ...r.s, basket: false }, w, 'e').events)).toEqual(['bump']); // gepflückt: nur Laub
+    r = run(r.s, w, 'w');
+    expect(r.events).toEqual([{ type: 'feed', food: 'berries', ids: ['wolken:ara'], x: -1, y: 0 }]);
+    expect(r.s.basket).toBe(false);
+    let t = r.s;
+    for (let i = 0; i < REGROW; i++) t = run(t, w, TICK).s;
+    expect(types(run(t, w, 'e').events)).toEqual(['pick']); // nachgewachsen
+  });
 });
 
 describe('Rufen', () => {
