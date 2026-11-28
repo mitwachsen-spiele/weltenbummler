@@ -496,3 +496,30 @@ Gemessen (Build dieser Lieferung): Kern 197,0 von 203,4 KB (3,1 % Luft, nicht an
 - Die Funken beim Einziehen (`SPARKS.wolken`) gibt es schon.
 - Tests bauen Wolkenwelten mit eingeschaltetem Schalter selbst (`wolkenWorld` in `worlds/wolken/mitwachsen-wolken.test.ts`), nicht über `worldOf`: dessen Zwischenspeicher kennt den Schalter nicht.
 - Für Lieferung 4: `HOMES.wolken.portalRing` ist 9, der Boden der Kuschelwolke reicht nur bis 8 vom Bett; der Portal-Partner braucht eine größere Kuschelwolke oder einen kleineren Ring.
+
+## Lieferung 2: Erster Teil der Welt (Issue #22, 28.11.2026)
+
+Gebaut, weiter alles hinter `WOLKEN_LIVE` (aus; Blick hinein mit `/?entwickler=wolken`). Für das Kind ändert sich nichts: Ohne Schalter gibt es keine Wolkenwelt und damit keine Wohnorte ihrer Tiere; der Fingerabdruck in `mitwachsen-wolken-live.test.ts` ist unverändert.
+
+- **Inseln und Brücken** (Daten in `WOLKEN`): Hüpfwolke (14, 19, r 7, Höhe 1), Blütenwolke (−15, 42, r 8, Boden 2, innerster Ring am Wulst 3, `Isle.rim`, `floorH`). `bridgeCells(a, b, { top, shift })` legt die Höhe je Fortschritt von Boden zu Boden: ohne `top` vorn die erste, ab der Mitte die zweite Insel; mit `top` liegt das mittlere Stück (`WOLKEN.peak` = 0,4) auf dieser Höhe. Brücke B eben 1 mit Buckel 2, Brücke C Bogen 2 → 3 → 2.
+- **Regenbogenbusch** `rainbowbush` (vier auf der Blütenwolke, `WOLKEN.bushes`): `SOURCES.rainbowbush = 'pick'` im Kern, Beeren in den Korb, in den Wolkentrog, Nachwachsen wie am Beerenbusch. Bild: Laub, sechs Beeren in `RAINBOW_SOFT`, zwei Glitzerpunkte mit `halo` in Vanille; gepflückt nur Laub.
+- **Schleife der Glitzerblase** `WOLKEN.lane` (`lanePath`, aus `flightPath` in `src/lib/games/flight.ts`): geschlossener Feldweg um (0, 31), Felder bleiben Himmel mit `Cell.lane` (`ride: 'blase'`, `part: 'open'`, `at` ab dem Feld nächst (−5, 25)). `RideId` kennt `'blase'` schon (nur der Typ).
+- **Tiere**: `WOLKEN_SPECIES` (Kern, `src/data/games/mitwachsen-wolken.ts`: Name, Ton, Gangart) → `REGIONS.wolken.animals`, `SPECIES`, `SpeciesId`. Modelle in `src/data/games/worlds/wolken/mitwachsen-wolken-models.ts` (`WOLKEN_MODELS` Grundform = `outlines`, `WOLKEN_FINE_MODELS` = `models`). Wohnorte je Insel (`WOLKEN.animals`, `spawnsOf`: `findSpawns` je Insel mit den Wohnplätzen ihres Bodens; der erste Flamingo an der Pfütze des Gieß-Wölkchens). Leiste und „getroffen“ wie überall.
+- **Tests** (`worlds/wolken/mitwachsen-wolken.test.ts`, Welten über `wolkenWorld`): Brücken mit Stufen ≤ 1 auch zum Inselboden, Gipfel nie am Ende; je Seed keine Brücke und kein Inselboden wird Wulst, jede Insel zu drei Vierteln erreichbar, Rand der Blütenwolke 3, Büsche fest auf ihr; Schleife geschlossen, Himmel, markiert, kein Tier darauf; alle 16 Tiere auf eigenen erreichbaren Feldern ihrer Insel; jedes Tier lässt sich treffen und folgt; Leiste; Feinheit der Modelle (Zusatzteile in der Hülle, berühren, stecken in nichts); kein Aktionsgold, `halo` nur kompakt in Vanille-Tönen. Dazu „am Regenbogenbusch pflückt die Figur …“ (`mitwachsen-state.test.ts`) und der Browser-Test „Spiel: Welt wolken wird gezeichnet“ (Hüpf- und Blütenwolke, 2D und 3D). Lokal über die Seeds 1–300 grün (in Stücken zu 50, sonst reicht der Speicher eines Workers nicht).
+
+Gemessen (Build dieser Lieferung): Kern 197,8 KB (unter 3 % Luft, Grenze nach Regel auf 217,6 KB), Fahrzeuge 10,6 von 11,0 KB (unverändert), Welt-Paket Wolken 13,2 KB samt 3D-Teil (über der Grenze, nach Regel auf 14,6 KB), vorab gespeichert ohne Three.js 820,2 von 896 KiB.
+
+**Abweichungen vom Plan** (bewusst):
+
+- Die Schleife der Glitzerblase hat Halbachsen 7 × 8 statt etwa 11 × 10: So groß schnitte sie Kuschel- und Blütenwolke und die künftige Brücke D (quer ≈ 10). Eine Runde ist damit etwa 50 Felder lang; die Dauer von 25–38 s muss Lieferung 7 über das Tempo erreichen.
+- Brücke C liegt fünf Felder außen neben der Linie der Mitten (`shift: -5`): Das Zuhause liegt im Raster der Karte (Regenbogendach immer nördlich vom Bett), die Inseln im Raster des Gangs. Zeigt „vom Tor weg“ nach Norden, landete C sonst hinter der Rückwand des Dachs und wurde Wulst.
+- Brücke B ist etwa 8 Felder lang wie im Plan, Brücke C etwa 11 (Plan: 12; die Radien der Inseln und die Verschiebung bestimmen es).
+- Pusteblumen und Papierdrache der Blütenwolke und das Trampolin der Hüpfwolke kommen mit Lieferung 6 (Spielgeräte), wie im Plan.
+
+**Für Lieferung 3** (Drache und Tor zu Fuß):
+
+- `allMet(s)` darf die Wolkenwelt nicht mitzählen: Ihre vier Arten stehen jetzt fest in `REGIONS`, sie sind „getroffen“-fähig, sobald es die Welt gibt. Gezählt werden die offenen Gegenden vor ihr (Lichtung, Eis, Höhle); sonst kommt der Drache nie.
+- Alles, was auf die Kuschelwolke kommt (`guest`, Drachenkissen, Portal-Partner), liegt im Raster der Karte, die Inseln und Brücken im Raster des Gangs: in allen vier Lagen des Gangs prüfen (die Seed-Tests über 40 Seeds treffen alle Lagen). Was man nicht erreicht, wird stillschweigend Wulst; die neuen Tests „keine Brücke und kein Inselboden wird Wulst“ fangen das.
+- Der Blasensteg (−5, 25) liegt außerhalb des Bodens der Kuschelwolke (Abstand 9,4 zur Mitte, Radius 9): Er braucht einen eigenen Steg vom Rand; die Schleife beginnt dort (`at` 0).
+- Die übrigen drei Tiere je Art wohnen zuerst auf ihrer Insel, laufen aber ab dem nächsten Morgen wie überall durch die ganze Gegend (`SCATTER.wolken`, nur das erste bleibt nah an seinem Wohnort, `haunt` 4).
+- Kernbudget hat wieder 10 % Luft (217,6 KB), das Wolkenpaket 10 % (14,6 KB); Lieferung 3 bringt den Drachen ins Paket und wird die Grenze des Pakets nach Regel wieder anheben.
