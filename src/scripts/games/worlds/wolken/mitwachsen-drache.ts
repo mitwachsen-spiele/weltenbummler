@@ -184,7 +184,8 @@ export function dracheStep(s: Heralded, world: World, cmd: Cmd, events: Events) 
 function buddyStep(s: Heralded, world: World, d: Walker | undefined, cmd: Cmd, events: Events) {
   if (events.some((e) => e.type === 'sleep')) return sleepIn(s, world, d, events);
   if (!d) {
-    if (s.sleeping) return lieDown(s, world, true); // nach dem Laden: am Bett, wo die Figur aufwacht, schlafend
+    // nach dem Laden: am Bett, wo die Figur aufwacht, schlafend (auch wenn die erste Taste sie gleich weckt)
+    if (s.sleeping || events.some((e) => e.type === 'wake')) return lieDown(s, world, true);
     if (s.ride) return; // er liegt mit Sattel auf dem Kissen, sie fährt mit einem anderen: Er bleibt dort
     return away(s, world, STAY) ? lieDown(s, world, false) : wait(s, world, cmd, events);
   }

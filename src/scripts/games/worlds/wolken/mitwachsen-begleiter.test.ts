@@ -130,6 +130,16 @@ describe('Glitzi bleibt: Stand aus Lieferung 4, Bett und Morgen', () => {
       const morning = run(wake(s, w).s, w, ticks(100)).s;
       expect(glitzi(morning)?.nap).toBe(true);
       expect(saddled(morning)).toBe(false);
+      // weckt die erste Taste nach dem Laden sofort (ohne Takt davor), schläft er trotzdem
+      const s0 = initialState(w, {
+        openGates: [...OPEN],
+        met: [...ALL_MET],
+        packs: L4('lichtung'),
+        position: [...w.homes[realm].bed],
+      });
+      const first = run(s0, w, [{ type: 'move', dir: 's' }, ...ticks(3)]).s;
+      expect(first.sleeping).toBe(false);
+      expect(glitzi(first)?.nap).toBe(true);
     },
   );
 

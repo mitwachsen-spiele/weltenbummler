@@ -75,6 +75,14 @@ function ready(w: World, realm: RegionId, packs: Record<string, unknown> = {}, o
   return run({ ...s0, player: { x: bx, y: by, dir: 's' } }, w, [{ type: 'move', dir: 's' }, ...ticks(2)]).s;
 }
 
+/** Als Begleiter schläft er morgens am Bett (#33): hineinlaufen weckt ihn, dann liegt er mit Sattel auf dem Kissen */
+function woken(s: State, w: World): State {
+  const d = glitzi(s);
+  if (!d?.nap) return s;
+  const near = beside(s, w, [d.x, d.y])!;
+  return run(near, w, [{ type: 'move', dir: near.player.dir }, ...ticks(2)]).s;
+}
+
 /** Die Figur steht auf einem Nachbarfeld von `p` und schaut dorthin; null, wenn keins frei ist */
 function beside(s: State, w: World, p: Point): State | null {
   for (const [dir, [dx, dy]] of Object.entries(DIRS) as [Dir, readonly [number, number]][]) {
@@ -234,7 +242,7 @@ describe('Glitzi fliegt: Regeln', () => {
 
   it('als Begleiter (#33): am Kissen am Lichtungsbett einsteigen, zur Ankunftswolke fliegen, dort steht er neben der Figur; vom Wolkenbett zum Wolkentor auf der Lichtung', () => {
     const w = worldFor(1);
-    const s0 = ready(w, 'lichtung', { fahrt: { wolken: { stage: 'offen' } } }, ['eis', 'hoehle', 'wolken']);
+    const s0 = woken(ready(w, 'lichtung', { fahrt: { wolken: { stage: 'offen' } } }, ['eis', 'hoehle', 'wolken']), w);
     const r = buddyRoute(w, 'lichtung')!;
     const stop = parked(WOLKEN_SPEC, r, s0, w)!;
     expect(stop.seat).toEqual(cushionOf(w, 'lichtung'));
@@ -245,7 +253,7 @@ describe('Glitzi fliegt: Regeln', () => {
     expect(there.events.some((e) => e.type === 'realm' && e.to === 'wolken')).toBe(true);
     expect(glitzi(there.s)).toBeDefined(); // gelandet: als Begleiter neben ihr
     expect(drache.route(w, there.s)).toBeUndefined();
-    const s1 = ready(w, 'wolken', { fahrt: { wolken: { stage: 'offen' } } }, ['eis', 'hoehle', 'wolken']);
+    const s1 = woken(ready(w, 'wolken', { fahrt: { wolken: { stage: 'offen' } } }, ['eis', 'hoehle', 'wolken']), w);
     const home = parked(WOLKEN_SPEC, buddyRoute(w, 'wolken')!, s1, w)!;
     expect(home.seat).toEqual(cushionOf(w, 'wolken'));
     const back = fly(s1, w, home.seat);
