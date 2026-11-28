@@ -160,6 +160,7 @@ Große, freie Wiese (gut 160 × 136 Felder) mit sanften Hügeln, Teichen, einzel
 - **Besonderes:** Wenn man hineinkann, braucht es Wolkenbrücken zwischen den Inseln. Niemand fällt hinunter.
 - **Tiere (Ideen):** Wolkenschaf, Vögel, Schmetterlinge, ein kleiner Drache (freundlich).
 - **Portal-Plattform:** Wolkenkissen, Wolkenbällchen mit bunten Knöpfen; Bild: Regenbogen über einer Wolke.
+- **Geplant (28.11.2026, Entscheidung des Vaters):** Die Wolkenwelt kommt als **vierte Welt, vor der Wasserwelt**; der Otter der Wasserwelt kommt erst danach. Schlüssel ist der Glitzerdrache Glitzi: Hat das Kind in Lichtung, Eis und Höhle jedes Tier getroffen, liegt er nach dem nächsten Schlaf am Bett und fliegt es zum Wolkentor. Plan mit Inseln, Tieren, Rundfahrt (Glitzerblase), Lieferungen 0–8, Budget-Entscheid und Spike der Fahr-Engine: [wolkenwelt.md](wolkenwelt.md). Die Ideen oben gelten nur, soweit der Plan sie nicht ersetzt.
 
 ### Pilzwald
 
