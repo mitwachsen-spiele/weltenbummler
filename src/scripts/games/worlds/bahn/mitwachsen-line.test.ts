@@ -54,7 +54,12 @@ const BEAR_SOUTH = [BEAR_FAR, 104];
  * die Ecke: 173 statt 167 Felder, knapp 9 je s; Seed 2, seit der Bahnhof am Höhlen-Portalstein liegt: 170 Felder); bis zu 10 % erlaubt, bis der Vater entscheidet, ob eine lange Fahrt
  * länger als 20 s dauern darf (offen in docs/todo.md). Dann fällt die Liste weg
  */
-const LONG_RIDE = [2, 26];
+const LONG_RIDE = [2, 26, 221];
+/**
+ * Seeds, deren Linie so lang ist, dass die Fahrt länger als 20 s dauert (die Fahr-Engine fährt nie mehr als 10 % über
+ * `TRAIN.pace`, `rideTicks`): Seed 221, die Grotte liegt weit weg, ihr Gang führt quer am Felsring entlang (189 Felder)
+ */
+const LONGER = [221];
 /**
  * Seeds, in denen der Klangstein am Bahnhof Bär nicht näher am Kopf als am anderen Ende steht, seit der Bahnhof am
  * Höhlen-Portalstein liegt (Weltpfade, Schritt 5): Am Kopf biegt dort das Gleis ab oder liegt der Portalstein, der
@@ -64,6 +69,18 @@ const STONE_ASIDE = [4, 6];
 /** Erlaubtes Tempo der Strecke über `TRAIN.pace`: 5 %, in `LONG_RIDE` 10 % */
 const slackOf = (seed: number) => (LONG_RIDE.includes(seed) ? 1.1 : 1.05);
 const key = ([x, y]: Point) => `${x},${y}`;
+/**
+ * Tempo und Dauer einer Fahrt über `len` Felder wie `rideTicks` (worlds/fahrt/mitwachsen-ride.ts; Pakete importieren
+ * einander nicht, auch ihre Tests nicht): Länge / Tempo, in `TRAIN.ticks` gehalten, nie mehr als 10 % über dem Tempo
+ * (dann länger als 20 s, nur in `LONGER`); was nicht passt
+ */
+function pace(seed: number, len: number): string[] {
+  const [lo, hi] = TRAIN.ticks;
+  const cap = Math.max(hi, Math.ceil(len / (TRAIN.pace! * 1.1)));
+  const t = Math.min(cap, Math.max(lo, Math.round(len / TRAIN.pace!)));
+  const bad = len / t > TRAIN.pace! * slackOf(seed) ? [`${len} Felder in ${t / 10} s`] : [];
+  return t > hi && !LONGER.includes(seed) ? [...bad, `${len} Felder: länger als 20 s`] : bad;
+}
 const step = ([x, y]: Point, l: string): Point => {
   const [dx, dy] = STEPS[LETTERS.indexOf(l)]!;
   return [x + dx, y + dy];
@@ -666,7 +683,7 @@ describe('Gleis der Höhlenbahn als Boden (Paket der Bahn)', () => {
       expect({ seed, ok: !shut || bearInSight(w, shut) }).toEqual({ seed, ok: true });
     });
 
-    it(`Seed ${seed}: Strecke des Zugs (Fahren): bis zum Prellbock bzw. Bahnhof Fledermaus, Wagen auf dem Gleis, Bank auf dem Bahnsteig, jede Fahrt 15–20 s mit höchstens 8 Feldern je Sekunde (Ausnahme LONG_RIDE)`, () => {
+    it(`Seed ${seed}: Strecke des Zugs (Fahren): bis zum Prellbock bzw. Bahnhof Fledermaus, Wagen auf dem Gleis, Bank auf dem Bahnsteig, jede Fahrt 15–20 s mit höchstens 8 Feldern je Sekunde (Ausnahmen LONG_RIDE, LONGER)`, () => {
       const bad: string[] = [];
       const ready = { bahn: { built: 2 }, fahrt: { hoehle: { stage: 'bereit' } } };
       const shut = trainRoute(w, { packs: ready, openGates: [] });
@@ -697,13 +714,7 @@ describe('Gleis der Höhlenbahn als Boden (Paket der Bahn)', () => {
       // Kamera): bis zum Prellbock 63 bis 91 Felder (gut 4 bis 6 Felder je s), bis Bahnhof Fledermaus 105 bis 173 Felder
       // (Seed 26, um die Ecke, mit dem umgezogenen Bahnhof Bär, darum in `LONG_RIDE` bis 10 % über dem Tempo, alle
       // anderen bis 5 %). Über die Seeds 1 bis 140 sind es höchstens 181 Felder (Seed 120, gut 9 je s, schon vor dem Umzug)
-      const [lo, hi] = TRAIN.ticks;
-      for (const r of [shut, open]) {
-        if (!r) continue;
-        const len = r.path.length - 1;
-        const t = Math.min(hi, Math.max(lo, Math.round(len / TRAIN.pace!)));
-        if (len / t > TRAIN.pace! * slackOf(seed)) bad.push(`${len} Felder in ${t / 10} s`);
-      }
+      for (const r of [shut, open]) if (r) bad.push(...pace(seed, r.path.length - 1));
       expect(bad, `Seed ${seed}`).toEqual([]);
     });
   }

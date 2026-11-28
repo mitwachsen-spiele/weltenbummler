@@ -11,6 +11,7 @@
 
 import type { Point } from '../../../../data/games/mitwachsen';
 import type { Beyond, Gang } from '../../mitwachsen-pack-types';
+import { beyondRing } from '../../mitwachsen-world';
 
 /**
  * Lage der Grotte: ihr Raster (`at`: Feld für die Lage u quer, v vorwärts von ihrer Mitte aus; `uv` umgekehrt), die
@@ -29,6 +30,8 @@ export type Site = {
 export const TURN_COST = 8;
 /** Länger wird die Verlängerung nie gesucht; dann liegt die Grotte gerade hinter dem Gang, so weit es eben braucht */
 const MAX_COST = 240;
+/** Mit zwei Ecken (`zigzag`) rückt die zweite Gerade höchstens so viele Felder neben den Gang */
+const MAX_SIDE = 120;
 
 type V = readonly [number, number];
 const add = (p: V, d: V, k: number): Point => [p[0] + d[0] * k, p[1] + d[1] * k];
@@ -43,6 +46,8 @@ function frame(c: V, a: V, f: V): Pick<Site, 'at' | 'uv'> {
 
 /** Liegt die ganze Ellipse mit den Halbachsen A (quer) und B (vorwärts) um die Mitte des Rasters in `beyond`? (am Rand geprüft) */
 function hullFree(at: Site['at'], A: number, B: number, beyond: Beyond): boolean {
+  // zuerst die vier Scheitel (sie gehören zum Rand): Meist liegt schon einer im Weg, das spart den ganzen Rand
+  if (![at(-A, 0), at(A, 0), at(0, -B), at(0, B)].every(([x, y]) => beyond(x, y))) return false;
   for (let u = -A; u <= A; u++) {
     const h = Math.ceil(B * Math.sqrt(1 - (u / A) ** 2));
     if (!beyond(...at(u, -h)) || !beyond(...at(u, h))) return false;
@@ -84,50 +89,161 @@ export function siteOf(gang: Gang, beyond: Beyond, room: { rx: number; ry: numbe
   return { ...site, at: (u, v) => site.at(-u, v), uv: (x, y) => [-site.uv(x, y)[0], site.uv(x, y)[1]] };
 }
 
-function unmirrored(gang: Gang, beyond: Beyond, { rx, ry, gap }: { rx: number; ry: number; gap: number }): Site {
-  const [A, B] = [rx + gap, ry + gap];
+/** Werkzeug der Suche: Raster des Gangs, freier Platz und was sich je Lage nicht neu rechnen muss */
+type Search = {
+  gang: Gang;
+  A: number;
+  B: number;
+  ry: number;
+  across: V;
+  out: V;
+  beyond: Beyond;
+  /** Bis zu dieser Reihe ist der Weg geradeaus frei */
+  down: number;
+  /** Quer nach der Ecke hinter `k` Feldern zur Seite `side`: bis so viele Felder neben der Mitte frei */
+  reach(k: number, side: 1 | -1): number;
+  /** Die Lage mit diesem Boden, wenn Boden und Wände frei sind */
+  site(f: Pick<Site, 'at' | 'uv'>, floor: Point[], turn: boolean): Site | null;
+};
+
+function searchOf(gang: Gang, beyond: Beyond, { rx, ry, gap }: { rx: number; ry: number; gap: number }): Search {
   const { half: h, wall, end } = gang;
   const o = gang.at(0, 0);
   const across: V = [gang.at(1, 0)[0] - o[0], gang.at(1, 0)[1] - o[1]];
   const out: V = [gang.at(0, 1)[0] - o[0], gang.at(0, 1)[1] - o[1]];
-  const free = (cells: readonly Point[]) => cells.every(([x, y]) => beyond(x, y));
-  const straight = (c: number): Site | null => {
-    const f = frame(gang.at(0, end + ry + c), across, out);
-    if (!hullFree(f.at, A, B, beyond)) return null;
-    const floor: Point[] = [];
-    for (let t = end + 1; t <= end + c; t++) for (let u = -h; u <= h; u++) floor.push(gang.at(u, t));
-    if (!free(floor)) return null; // erst der Boden, die Wände zu sammeln kostet mehr
+  const tOf = (x: number, y: number) => (x - o[0]) * out[0] + (y - o[1]) * out[1];
+  /**
+   * Wände um den Boden der Verlängerung: hinter dem Ende des Gangs alle (sie müssen frei sein); daneben, wo der Felsring
+   * schon endet (quer weiter als der Gang samt seinen Wänden, Land hinter dem Ring, auch nah am Ausgang eines anderen
+   * Gangs), ebenfalls, sonst bliebe der Weg quer am Ring entlang zum Land hin offen (Seed 221); die müssen nicht frei
+   * sein, sie schließen nur den Weg. Die Wände des Gangs im Felsring stehen schon
+   */
+  const site = (f: Pick<Site, 'at' | 'uv'>, floor: Point[], turn: boolean): Site | null => {
+    if (!floor.every(([x, y]) => beyond(x, y))) return null; // erst der Boden, die Wände zu sammeln kostet mehr
     const walls = wallsOf(floor, wall).filter(([x, y]) => {
-      const t = (x - o[0]) * out[0] + (y - o[1]) * out[1];
-      return t > end; // die Wände des Gangs im Felsring stehen schon
+      const u = (x - o[0]) * across[0] + (y - o[1]) * across[1];
+      return tOf(x, y) > end || (Math.abs(u) > h + wall && beyondRing(x, y));
     });
-    return free(walls) ? { ...f, floor, walls, turn: false } : null;
+    return walls.every(([x, y]) => tOf(x, y) <= end || beyond(x, y)) ? { ...f, floor, walls, turn } : null;
   };
-  const bent = (k: number, m: number, side: 1 | -1): Site | null => {
-    const t1 = end + 1 + h + k; // Reihe der Ecke
-    const turn = gang.at(0, t1);
-    const f: V = [across[0] * side, across[1] * side];
-    const a: V = [-out[0] * side, -out[1] * side]; // gedreht wie das Raster des Gangs
-    const site = frame(add(turn, f, h + 1 + m + ry), a, f);
-    if (!hullFree(site.at, A, B, beyond)) return null;
-    const floor: Point[] = [];
-    for (let t = end + 1; t <= t1 + h; t++) for (let u = -h; u <= h; u++) floor.push(gang.at(u, t));
-    for (let s = h + 1; s <= h + 1 + m; s++) for (let w = -h; w <= h; w++) floor.push(add(add(turn, f, s), out, w));
-    if (!free(floor)) return null;
-    const walls = wallsOf(floor, wall).filter(([x, y]) => (x - o[0]) * out[0] + (y - o[1]) * out[1] > end);
-    return free(walls) ? { ...site, floor, walls, turn: true } : null;
+  // Wie weit der Weg frei ist, je einmal gerechnet (sonst kostete die Suche den Boden jeder Lage neu)
+  const lineFree = (cells: (i: number) => Point) => {
+    for (let i = -h; i <= h; i++) if (!beyond(...cells(i))) return false;
+    return true;
   };
+  let down = end;
+  while (down < end + 2 * MAX_COST + 2 * h && lineFree((u) => gang.at(u, down + 1))) down++;
+  const reaches = new Map<number, number>();
+  const reach = (k: number, side: 1 | -1) => {
+    const t1 = end + 1 + h + k;
+    let s = reaches.get(side * (k + 1));
+    if (s === undefined) {
+      s = h;
+      while (s < h + 1 + Math.max(MAX_COST, 3 * h + 1 + MAX_SIDE) && lineFree((w) => gang.at(side * (s! + 1), t1 + w)))
+        s++;
+      reaches.set(side * (k + 1), s);
+    }
+    return s;
+  };
+  return { gang, A: rx + gap, B: ry + gap, ry, across, out, beyond, down, reach, site };
+}
+
+/** Boden geradeaus von der Reihe `from` bis `to` in den Spalten um `u0` (Feld für Feld an `floor`) */
+function strip(gang: Gang, floor: Point[], from: number, to: number, u0 = 0) {
+  for (let t = from; t <= to; t++) for (let u = u0 - gang.half; u <= u0 + gang.half; u++) floor.push(gang.at(u, t));
+}
+
+/** Gerade: die Mitte `ry + c` Felder hinter dem Ende des Gangs */
+function straightAt(S: Search, c: number): Site | null {
+  const { gang, ry } = S;
+  if (gang.end + c > S.down) return null;
+  const f = frame(gang.at(0, gang.end + ry + c), S.across, S.out);
+  if (!hullFree(f.at, S.A, S.B, S.beyond)) return null;
+  const floor: Point[] = [];
+  strip(gang, floor, gang.end + 1, gang.end + c);
+  return S.site(f, floor, false);
+}
+
+/** Um die Ecke: `k` Felder geradeaus, dann quer zur Seite `side`, `m` Felder bis an die Klippen */
+function bentAt(S: Search, k: number, m: number, side: 1 | -1): Site | null {
+  const { gang, ry, across, out } = S;
+  const { half: h, end } = gang;
+  const t1 = end + 1 + h + k; // Reihe der Ecke
+  if (t1 + h > S.down || h + 1 + m > S.reach(k, side)) return null;
+  const turn = gang.at(0, t1);
+  const f: V = [across[0] * side, across[1] * side];
+  const a: V = [-out[0] * side, -out[1] * side]; // gedreht wie das Raster des Gangs
+  const at = frame(add(turn, f, h + 1 + m + ry), a, f);
+  if (!hullFree(at.at, S.A, S.B, S.beyond)) return null;
+  const floor: Point[] = [];
+  strip(gang, floor, end + 1, t1 + h);
+  for (let s = h + 1; s <= h + 1 + m; s++) for (let w = -h; w <= h; w++) floor.push(add(add(turn, f, s), out, w));
+  return S.site(at, floor, true);
+}
+
+/**
+ * Zwei Ecken, in einer Spalte: quer zur Seite `side` bis in die Spalte `m` Felder neben dem Gang, dort die nächste freie
+ * Lage der Grotte gerade dahinter (Mitte bei `T`) mit dem kleinsten `k` (Felder geradeaus vor der ersten Ecke), mit dem
+ * der ganze Weg frei ist; nur, wenn sie günstiger ist als `best`
+ */
+function zigzagAt(S: Search, side: 1 | -1, m: number, best: number): { cost: number; site: Site } | undefined {
+  const { gang, ry } = S;
+  const { half: h, end } = gang;
+  const uc = side * (2 * h + 1 + m);
+  for (let T = end + 1 + 2 * h + ry; T <= end + MAX_COST * 2 + ry; T += 2) {
+    const cost = m + T - ry - end + 2 * TURN_COST;
+    if (cost >= best) return undefined; // weiter weg als die beste bisher
+    const f = frame(gang.at(uc, T), S.across, S.out);
+    if (!hullFree(f.at, S.A, S.B, S.beyond)) continue;
+    for (let k = 0; end + 1 + 2 * h + k <= Math.min(T - ry, S.down); k++) {
+      const t1 = end + 1 + h + k;
+      if (S.reach(k, side) < 3 * h + 1 + m) continue;
+      const floor: Point[] = [];
+      strip(gang, floor, end + 1, t1 + h);
+      for (let t = t1 - h; t <= t1 + h; t++)
+        for (let u = side * (h + 1); u !== uc + side * (h + 1); u += side) floor.push(gang.at(u, t));
+      strip(gang, floor, t1 + h + 1, T - ry, uc);
+      const site = S.site(f, floor, true);
+      if (site) return { cost, site };
+    }
+    return undefined; // die nächste freie Lage dieser Spalte hat keinen freien Weg
+  }
+  return undefined;
+}
+
+/**
+ * Zwei Ecken, nur wenn es mit einer nirgends geht (zwei Welten liegen links und rechts im Weg, Seed 221 mit der
+ * Wolkenwelt): geradeaus, quer, wieder geradeaus; die Grotte liegt dann gerade dahinter. Die günstigste über alle Spalten
+ */
+function zigzag(S: Search): Site | null {
+  let best: { cost: number; site: Site } | undefined;
+  for (const side of [1, -1] as const)
+    for (let m = 0; m <= MAX_SIDE; m++) best = zigzagAt(S, side, m, best?.cost ?? Infinity) ?? best;
+  return best?.site ?? null;
+}
+
+function unmirrored(gang: Gang, beyond: Beyond, room: { rx: number; ry: number; gap: number }): Site {
+  const S = searchOf(gang, beyond, room);
   for (let cost = 0; cost <= MAX_COST; cost++) {
-    const s = straight(cost);
+    const s = straightAt(S, cost);
     if (s) return s;
     for (let k = cost - TURN_COST; k >= 0; k--)
       for (const side of [1, -1] as const) {
-        const b = bent(k, cost - TURN_COST - k, side);
+        const b = bentAt(S, k, cost - TURN_COST - k, side);
         if (b) return b;
       }
   }
-  // Nirgends Platz in der Nähe (kommt nicht vor, Test): gerade hinter dem Gang, so weit es braucht
+  const z = zigzag(S);
+  if (z) return z;
+  // Nirgends Platz (kommt nicht vor, Test): gerade hinter dem Gang, so weit es braucht
   let c = MAX_COST;
-  while (!straight(c) && c < 600) c++;
-  return straight(c) ?? { ...frame(gang.at(0, end + ry + c), across, out), floor: [], walls: [], turn: false };
+  while (!straightAt(S, c) && c < 600) c++;
+  return (
+    straightAt(S, c) ?? {
+      ...frame(gang.at(0, gang.end + room.ry + c), S.across, S.out),
+      floor: [],
+      walls: [],
+      turn: false,
+    }
+  );
 }

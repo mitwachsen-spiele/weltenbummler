@@ -15,7 +15,8 @@ import { initialState, step, type State } from '../../mitwachsen-state';
 import { caveBoxes, patchOf } from './mitwachsen-cave-look';
 import { roundCentre } from './mitwachsen-dusk-look';
 import { DUSK_DAY, DUSK_SKY, dayOf, nightIn, nightMix, sunLevel, type Rgb } from '../../mitwachsen-dusk';
-import { beyondRing, canStep, kesselPlace, type World } from '../../mitwachsen-world';
+import { beyondRing, canStep, createWorld, kesselPlace, type World } from '../../mitwachsen-world';
+import { tryWolken } from '../../../../data/games/mitwachsen-live';
 import { HOEHLE_PACK, PACKS, REGRESSION_SEEDS, SAMPLE_SEEDS, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { GROTTE_ROOM, bedSpots, fromMouth, shedAt, shedStoneAt, stationAt } from './mitwachsen-grotte';
 import { SIDES, corridorAt, crystalOf, fillZone, tipOf, veinOf, type FillZone } from './mitwachsen-fill';
@@ -478,6 +479,38 @@ describe('Kristallgrotte: Lage', () => {
     }
     expect([...turns.keys()].sort()).toEqual(['-1,0', '0,-1', '0,1', '1,0']);
     expect(new Set(turns.values())).toEqual(new Set([1, -1]));
+  });
+
+  it('Seed 221: Wo der Gang quer am Felsring entlangführt, steht auch zum Ring hin eine Wand (vorher war der Weg dort zum Land offen)', () => {
+    const w = worldOf(221, CAVE);
+    const { site } = placeOf(221);
+    const floor = new Set(site.floor.map(key));
+    const open = site.floor.flatMap(([x, y]) =>
+      Object.values(DIRS)
+        .map(([dx, dy]): Point => [x + dx, y + dy])
+        .filter((p) => !floor.has(key(p)) && w.realm(...p) !== 'hoehle' && !w.cell(...p).solid),
+    );
+    expect(site.turn).toBe(true);
+    expect(open.map(key).slice(0, 3)).toEqual([]);
+  });
+
+  it('Seed 221 mit der Wolkenwelt: Eis-Welt und Wolkenwelt liegen links und rechts im Weg, die Grotte liegt um zwei Ecken, der Weg vom Höhlentor bis zum Bett ist ganz begehbar', () => {
+    tryWolken();
+    try {
+      const w = createWorld(221, CAVE);
+      const { site } = kesselPlace(221, HOEHLE_PACK) as Placed;
+      const home = w.homes.hoehle;
+      const steps = stepsFrom(w, home.wake[0]!);
+      const gate = w.gates.get('hoehle')!;
+      expect(site.turn).toBe(true);
+      expect(site.floor.length).toBeGreaterThan(0);
+      expect(steps.has(key([gate.mid[0] + gate.out[0], gate.mid[1] + gate.out[1]]))).toBe(true);
+      expect([...site.floor, ...site.walls].filter((p) => !beyondRing(...p)).length).toBe(0);
+      // nicht so weit wie früher (gerade hinter dem Gang, 600 Felder, ohne Weg dorthin)
+      expect(Math.abs(home.bed[0] - gate.mid[0]) + Math.abs(home.bed[1] - gate.mid[1])).toBeLessThan(250);
+    } finally {
+      tryWolken(false);
+    }
   });
 
   it('der Weg vom Felsring bis an die Klippen bleibt kurz (gerade meist ganz kurz, um die Ecke kürzer als 100 Felder)', () => {
