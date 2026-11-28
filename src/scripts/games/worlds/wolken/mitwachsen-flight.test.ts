@@ -259,3 +259,44 @@ describe('Glitzi fliegt: Regeln', () => {
     expect(flightFx({ type: 'ride', what: 'board', id: 'schlitten', x: 0, y: 0 })).toBeUndefined();
   });
 });
+
+describe('Klangstein des Tors und Portal der Wolkenwelt (Lieferung 4)', () => {
+  const SEEDS = seedsFor(seedRange(1, 20));
+  it.each(SEEDS)(
+    'Seed %i: Klangstein `wolken-offen` auf der Ankunftswolke; Portal `wolkenhimmel` auf der Ankunftswolke und 9 Felder vom Wolkenbett, alle Felder begehbar und vom Bett zu Fuß erreichbar',
+    (seed) => {
+      const w = worldFor(seed);
+      const bad: string[] = [];
+      const stone = w.stones.get('wolken-offen');
+      if (!stone || w.cell(...stone).story !== 'wolken-offen' || w.realm(...stone) !== 'wolken') bad.push('Klangstein');
+      const p = w.portals.get('wolkenhimmel');
+      const bed = w.homes.wolken.bed;
+      if (!p) bad.push('kein Portal');
+      else {
+        if (Math.round(Math.hypot(p.home[0] - bed[0], p.home[1] - bed[1])) !== 9)
+          bad.push('nicht im Kreis um das Bett');
+        const open = ['eis', 'hoehle', 'wolken'] as const;
+        const seen = new Set([key(w.homes.wolken.wake[0]!)]);
+        const queue: Point[] = [w.homes.wolken.wake[0]!];
+        for (let i = 0; i < queue.length; i++)
+          for (const [dx, dy] of Object.values(DIRS)) {
+            const [x, y] = [queue[i]![0] + dx, queue[i]![1] + dy];
+            if (seen.has(key([x, y])) || w.realm(x, y) !== 'wolken' || !canStep(w, [...open], ...queue[i]!, x, y))
+              continue;
+            seen.add(key([x, y]));
+            queue.push([x, y]);
+          }
+        const cells = (['gate', 'home'] as const).flatMap((side) =>
+          [-1, 0, 1].flatMap((dy) =>
+            [-1, 0, 1].map((dx): [string, Point] => [side, [p[side][0] + dx, p[side][1] + dy]]),
+          ),
+        );
+        for (const [side, c] of cells) {
+          if (w.cell(...c).portal?.id !== 'wolkenhimmel' || !seen.has(key(c))) bad.push(`${side} ${key(c)}`);
+          if (w.cell(...c).garden) bad.push(`${side} ${key(c)} in der Wiese`);
+        }
+      }
+      expect(bad, `Seed ${seed}`).toEqual([]);
+    },
+  );
+});

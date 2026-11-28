@@ -332,6 +332,10 @@ Das Kind kann noch nicht lesen, darum erzählen die Geschichten Klangsteine. Ein
 
 > Hinter diesem Tor geht es hinauf bis zu den Wolken. Die sind dort so dick und weich, dass man darauf hüpfen kann wie auf einem Trampolin. Ein kleiner Drache fliegt da oben herum. Er ist ganz lieb und hat vor nichts Angst, nur vor Gewitter. Wenn du größer bist, darfst du mit ihm fliegen.
 
+**Auf der Ankunftswolke** (`wolken-offen`, zweite Fassung: Klangstein vor dem offenen Wolkentor und auf der Ankunftswolke, seit Lieferung 4 der Wolkenwelt; Text wortgleich aus dem Plan docs/games/wolkenwelt.md, Teil E)
+
+> Hinter diesem Tor geht es hinauf bis zu den Wolken. Die sind dort so dick und weich, dass man darauf hüpfen kann wie auf einem Trampolin. Jetzt bist du groß genug: Der kleine Drache hat dich hinaufgetragen, und du darfst mit ihm fliegen, so oft du willst.
+
 **Tor zum Pilzwald** (`pilze`)
 
 > Hinter diesem Tor wachsen Pilze, so groß wie der bei deinem Bett, und nachts leuchten sie ein bisschen, blau und lila. Dort wohnen Schnecken, die ihr Haus immer mitnehmen und überhaupt keine Eile haben. Das Tor ist noch zu. Aber die Schnecken sagen, sie warten gern.

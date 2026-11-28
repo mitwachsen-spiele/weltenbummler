@@ -290,9 +290,9 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
     found: [],
     packs: { wolken: { gast: 1 } },
   };
-  it('`&drache=1`: holt Eis-Welt und Grotte mit, die Figur wacht im Bett aus `&bett=` auf (sonst Lichtung)', () => {
+  it('`&drache=1`: holt Eis-Welt, Grotte und Fahr-Engine mit, die Figur wacht im Bett aus `&bett=` auf (sonst Lichtung)', () => {
     expect(glimpse('?entwickler=wolken&drache=1', PACK_IDS)).toEqual({
-      packs: ['wolken', 'eis', 'hoehle'],
+      packs: ['wolken', 'eis', 'hoehle', 'fahrt'],
       home: 'lichtung',
     });
     expect(glimpse('?entwickler=wolken&drache=1&bett=hoehle', PACK_IDS).home).toBe('hoehle');
@@ -314,5 +314,15 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
     expect(late.packs.fahrt).toEqual({ wolken: { stage: 'faellig', schlaeft: true } });
     expect((late.packs.wolken as { bett: string }).bett).toBe('lichtung');
     expect(devProgress(['wolken'], '?entwickler=wolken', given)).toBe(given); // ohne `&drache=1` nichts
+  });
+
+  it('`&tor=1`: das Glitzerfeuer gemacht, Wolkentor offen, Glitzi das Pendel (Stufe `offen`); Aufwachen auf der Lichtung', () => {
+    expect(glimpse('?entwickler=wolken&tor=1', PACK_IDS)).toEqual({
+      packs: ['wolken', 'eis', 'hoehle', 'fahrt'],
+      home: 'lichtung',
+    });
+    const p = devProgress(['wolken', 'eis', 'hoehle', 'fahrt'], '?entwickler=wolken&tor=1', given);
+    expect(p.openGates).toEqual(['eis', 'hoehle', 'wolken']);
+    expect(p.packs.fahrt).toEqual({ wolken: { stage: 'offen' } });
   });
 });

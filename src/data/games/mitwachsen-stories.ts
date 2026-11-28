@@ -12,7 +12,16 @@
 import type { GateId, Point } from './mitwachsen';
 
 export type StoryId =
-  'bett' | GateId | 'eis-offen' | 'hoehle-offen' | 'lichtgeister' | 'lokschuppen' | 'bahnhof' | 'grube' | 'wolkenbett';
+  | 'bett'
+  | GateId
+  | 'eis-offen'
+  | 'hoehle-offen'
+  | 'wolken-offen'
+  | 'lichtgeister'
+  | 'lokschuppen'
+  | 'bahnhof'
+  | 'grube'
+  | 'wolkenbett';
 
 /** Melodie: Töne [Hz, Länge in s, Lautstärke?] nacheinander, alle aus der Pentatonik C–D–E–G–A */
 export type Melody = {
@@ -84,6 +93,20 @@ const CAVE_MELODY: Melody = {
     [C5, 0.3, 0.04],
     [A4, 0.6],
     [A4, 0.6, 0.03],
+  ],
+};
+
+/** Melodie der Wolken-Geschichte, beide Fassungen: langsam nach oben schwebend */
+const CLOUD_MELODY: Melody = {
+  wave: 'sine',
+  gap: 0.04,
+  notes: [
+    [C5, 0.4],
+    [D5, 0.4],
+    [E5, 0.4],
+    [G5, 0.4],
+    [A5, 0.4],
+    [C6, 0.9],
   ],
 };
 
@@ -274,19 +297,13 @@ export const STORIES: Record<StoryId, Story> = {
   },
   wolken: {
     // langsam nach oben schwebend
-    melody: {
-      wave: 'sine',
-      gap: 0.04,
-      notes: [
-        [C5, 0.4],
-        [D5, 0.4],
-        [E5, 0.4],
-        [G5, 0.4],
-        [A5, 0.4],
-        [C6, 0.9],
-      ],
-    },
+    melody: CLOUD_MELODY,
   },
+  // Zweite Fassung der Wolken-Geschichte (Glitzi hat das Kind hinaufgetragen), auf der Ankunftswolke
+  'wolken-offen': {
+    melody: CLOUD_MELODY,
+  },
+
   pilze: {
     // hüpfend und verspielt
     melody: {
@@ -307,7 +324,7 @@ export const STORIES: Record<StoryId, Story> = {
 };
 
 /**
- * Zweite Fassung der Geschichte eines Tors, „Wenn das Tor offen ist“ (`<tor>-offen`: Eis und Höhle);
+ * Zweite Fassung der Geschichte eines Tors, „Wenn das Tor offen ist“ (`<tor>-offen`: Eis, Höhle und Wolken);
  * undefined, wenn es keine gibt. Sie erzählen der Stein vor dem offenen Tor und der Stein am Bett der Welt dahinter.
  */
 export function openStory(gate: GateId): StoryId | undefined {

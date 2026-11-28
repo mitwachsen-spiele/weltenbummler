@@ -190,7 +190,7 @@ describe('Bild der Dinge', () => {
     const bad: string[] = [];
     const things = cellsOf(1).filter((p) => {
       const d = w.cell(...p).deco;
-      return d && d !== 'cloudpuff' && d !== 'bed' && d !== 'klangstein';
+      return d && d !== 'cloudpuff' && d !== 'bed' && d !== 'klangstein' && !w.cell(...p).portal; // Plattformen: Kern
     });
     expect(new Set(things.map((p) => w.cell(...p).deco))).toEqual(
       new Set(['cloudtrough', 'cloudbowl', 'raincloud', 'rainbowroof', 'cloudclover', 'rainbowbush']),

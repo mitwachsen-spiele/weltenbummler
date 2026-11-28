@@ -90,7 +90,17 @@ export const WOLKEN = {
     { species: 'ara', isle: 'huepf', at: [0, 0] },
     { species: 'einhornfohlen', isle: 'blueten', at: [0, 0] },
   ] satisfies readonly { species: WolkenSpeciesId; isle: IsleId; at: readonly [number, number] | 'rain' }[],
-  /** Platz des künftigen Klangsteins des Tors auf der Ankunftswolke (Fassung „offen“ kommt mit Lieferung 4) */
+  /**
+   * Portal der Wolkenwelt (Lieferung 4): eine Plattform auf der Ankunftswolke (`portal`, zwischen den Brücken A und B)
+   * und ihr Partner im Kreis um das Wolkenbett (`HOMES.wolken.portalRing` = 9) auf einer kleinen Ausbuchtung der
+   * Kuschelwolke (`nook`, Radius und Höhe; ihr Boden reicht sonst nur 8 Felder vom Bett), quer zum Gang neben der
+   * Kuschelwolke: außen, sonst innen, je nachdem, welche Seite nicht hinter dem Regenbogendach liegt (das Zuhause liegt im
+   * Raster der Karte, dahinter käme niemand hin). Fern von Brücke A, Brücke C (sie beginnt weiter vom Tor weg) und der
+   * Schleife der Glitzerblase
+   */
+  portal: [0, 8] as const,
+  nook: { r: 4, h: 2 },
+  /** Klangstein des Tors auf der Ankunftswolke (zweite Fassung `wolken-offen`, seit Lieferung 4) */
   gateStone: [3, 4] as const,
   /**
    * Gieß-Wölkchen über seiner Pfütze gleich neben der Wiese der Kuschelwolke: so weit vom Bett (Felder, wie `HOMES`,

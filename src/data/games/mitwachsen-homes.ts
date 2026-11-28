@@ -71,7 +71,7 @@ export const HOMES: Record<RegionId, HomePlan> = {
   wolken: {
     wake: WAKE,
     clear: 2,
-    portalRing: 9, // Platz für den Portal-Partner (Lieferung 4)
+    portalRing: 9, // Portal-Partner auf der Ausbuchtung der Kuschelwolke (`WOLKEN.nook`, Lieferung 4)
     meadow: 6,
     food: [-4, 3], // Wolkentrog
     water: [4, 3], // Wolkenschale
