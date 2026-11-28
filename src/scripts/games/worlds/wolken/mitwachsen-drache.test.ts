@@ -147,7 +147,7 @@ describe('Glitzi kann kommen: Bedingung und Paket', () => {
     expect(unmet({ openGates: [...OPEN_GATES], met: wild })).toBe(lichtung);
   });
 
-  it('Schlüssel nur mit dem Schalter, nach der Höhlenwelt; das Paket kommt schon vor dem Tor (`wolkenWanted`)', () => {
+  it('Schlüssel nach der Höhlenwelt (seit der Freischaltung immer); das Paket kommt schon vor dem Tor (`wolkenWanted`)', () => {
     const gate = GATES.find((g) => g.id === 'wolken')!;
     expect(keyOf('wolken')).toBe('drache');
     expect(gate.opens).toEqual({ key: 'drache', after: 'hoehle' });
@@ -155,10 +155,9 @@ describe('Glitzi kann kommen: Bedingung und Paket', () => {
     expect(wolkenWanted({ openGates: [...OPEN_GATES], met: ALL_MET })).toBe(true);
     expect(wolkenWanted({ openGates: [...OPEN_GATES], met: ALL_MET.slice(1) })).toBe(false);
     expect(wolkenWanted({ openGates: ['eis'], met: ALL_MET })).toBe(false);
-    tryWolken(false);
-    expect(gate.opens).toBe('never');
-    expect(keyOf('wolken')).toBeUndefined();
-    expect(wolkenWanted({ openGates: [...OPEN_GATES], met: ALL_MET })).toBe(false);
+    tryWolken(false); // der Blick hinein ist aus: Freigeschaltet bleibt es (`WOLKEN_LIVE`)
+    expect(gate.opens).toEqual({ key: 'drache', after: 'hoehle' });
+    expect(wolkenWanted({ openGates: [...OPEN_GATES], met: ALL_MET })).toBe(true);
   });
 
   it('mehrere Rituale: Das Hau-ruck übernimmt das Glitzerfeuer am Wolkentor nicht', () => {
@@ -526,8 +525,7 @@ describe('Glitzerfeuer am Wolkentor', () => {
       lacks({ openGates: [...OPEN_GATES], met: ALL_MET, packs: { fahrt: { wolken: { stage: 'bereit' } } } }, 'wolken'),
     ).toBeUndefined();
     expect(lacks({ openGates: [...OPEN_GATES], met: ALL_MET, packs: {} }, 'hoehle')).toBeUndefined();
-    tryWolken(false);
-    expect(lacks({ openGates: [...OPEN_GATES], met: ALL_MET, packs: {} }, 'wolken')).toBeUndefined();
+    expect(lacks({ openGates: ['eis'], met: ALL_MET, packs: {} }, 'wolken')).toBeUndefined(); // vor der Höhlenwelt
   });
 
   it('Öffnungsgrad: bis zum Niesen kaum, dann bis ganz offen; bei reduzierter Bewegung erst beim Öffnen', () => {

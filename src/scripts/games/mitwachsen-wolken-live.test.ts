@@ -1,10 +1,16 @@
-// Schalter der Wolkenwelt (`WOLKEN_LIVE`, src/data/games/mitwachsen-live.ts): Solange er aus ist, ändert sich für das
-// Kind nichts. Ein Fingerabdruck je Seed hält fest, was die Welt ohne den Schalter baut (Felder der Lichtung, der Gänge,
-// des Gletschertals und der Grotte, Wohnorte, Klangsteine, Portale, Betten); gemessen vor Lieferung 1 der Wolkenwelt.
-// Plan: docs/games/wolkenwelt.md (Teil F, Schritt 1; Tests „Welt“)
+// Freischaltung der Wolkenwelt (`WOLKEN_LIVE` an seit Lieferung 4, src/data/games/mitwachsen-live.ts): Damit ändert sich
+// die Welt des Kindes bewusst. Hinter dem Wolkentor liegt jetzt ihr Platz (ohne Paket eine Klippe), die Grotte rückt in
+// manchen Seeds (sie kommt nach der Wolkenwelt, gemessen über Seeds 1 bis 900: 119 von 900 Grotten liegen anders, Seed 221
+// nur um zwei Ecken, Plan docs/games/wolkenwelt.md, Lieferung 4). Ein Fingerabdruck je Seed hält ab jetzt fest, was die
+// Welt baut (Felder der Lichtung, der Gänge, des Gletschertals, der Grotte und der Wolkenwelt, Wohnorte, Klangsteine,
+// Portale, Wegsteine, Betten); bis Lieferung 3 hielt er die Welt ohne den Schalter fest (Seed 1: 6f3e3080, 42: cfbff2a5,
+// 7: 6fa7ca53). Ändert er sich, dann nur mit Absicht und Begründung.
+// Plan: docs/games/wolkenwelt.md (Teil F, Schritt 4; Tests „Welt“)
 import { describe, expect, it } from 'vitest';
-import type { World } from './mitwachsen-world';
-import { bareOf, worldOf } from './test-worlds';
+import { REGION_IDS } from '../../data/games/mitwachsen';
+import { initialState } from './mitwachsen-state';
+import { standHeight, type World } from './mitwachsen-world';
+import { PACKS, WOLKEN_PACK, bareOf, worldOf } from './test-worlds';
 
 /** FNV-1a über einen Text, als Hex */
 function fnv(text: string): string {
@@ -24,27 +30,53 @@ function printOf(world: World): string {
     for (let x = -REACH; x <= REACH; x++) row += JSON.stringify(world.cell(x, y));
     rows.push(fnv(row));
   }
-  const homes = (['lichtung', 'eis', 'hoehle'] as const).map((r) => JSON.stringify(world.homes[r]));
+  const homes = (['lichtung', 'eis', 'hoehle', 'wolken'] as const).map((r) => JSON.stringify(world.homes[r]));
   const extra = [
     [...world.spawns].sort(),
     [...world.stones].sort(),
     [...world.portals].sort(),
     [...world.waystones].sort(),
-    world.worlds.filter((r) => r !== 'wolken'),
+    world.worlds,
     homes,
   ].map((x) => JSON.stringify(x));
   return fnv([...rows, ...extra].join('|'));
 }
 
-describe('ohne WOLKEN_LIVE bleibt die Welt des Kindes, wie sie war', () => {
+describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bewusst neu gesetzt', () => {
   it.each([
-    [1, '6f3e3080'],
-    [42, 'cfbff2a5'],
+    [1, '926f2695'],
+    [42, '20ee5a17'],
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed))).toBe(print);
   });
 
-  it.each([[7, '6fa7ca53']])('Seed %i ohne Pakete', (seed, print) => {
+  it.each([[1, '41e9c811']])('Seed %i mit Eis-Welt, Grotte und Wolkenwelt', (seed, print) => {
+    expect(printOf(worldOf(seed, [...PACKS, WOLKEN_PACK]))).toBe(print);
+  });
+
+  it.each([[7, 'ab27a77d']])('Seed %i ohne Pakete', (seed, print) => {
     expect(printOf(bareOf(seed))).toBe(print);
   });
+});
+
+describe('alte Spielstände nach der Freischaltung (keine Migration, kein neues Format)', () => {
+  it.each([4, 7, 20])(
+    'Seed %i (die Grotte liegt jetzt anders): Wo die Figur auch gespeichert war, sie wacht in einem Bett auf und kann aufstehen',
+    (seed) => {
+      const w = worldOf(seed, [...PACKS, WOLKEN_PACK]);
+      const g = w.gates.get('hoehle')!;
+      const old = [20, 40, 60, 80].map((t): [number, number] => [g.mid[0] + g.out[0] * t, g.mid[1] + g.out[1] * t]);
+      const sky = w.homes.wolken.bed.map((v) => v + 9) as [number, number];
+      const bad: string[] = [];
+      for (const position of [...old, sky, [0, 300] as [number, number]]) {
+        const s = initialState(w, { openGates: ['eis', 'hoehle', 'wolken'], position });
+        const { x, y } = s.player;
+        const beds = REGION_IDS.map((r) => w.homes[r].bed.join());
+        // im Bett (das Bett selbst ist fest), mit einem Feld daneben zum Aufstehen
+        const wake = w.homes[w.realm(x, y)].wake.some(([a, b]) => standHeight(w, s.openGates, a, b) !== null);
+        if (!beds.includes(`${x},${y}`) || !s.sleeping || !wake) bad.push(position.join());
+      }
+      expect(bad, `Seed ${seed}`).toEqual([]);
+    },
+  );
 });

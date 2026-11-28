@@ -1250,9 +1250,14 @@ describe('Boten je Tor: Schlüssel, Verlaufen, fällig, was fehlt', () => {
   const lichtung = () => regionAnimalList(REGIONS[0]).map(({ id, species }) => ({ id, species }));
 
   it('der Schlüssel eines Tors steht in GATES (`opens`): das Eistor mit dem Pinguin, das Höhlentor mit Tok', () => {
-    expect(GATES.filter((g) => keyOf(g.id)).map((g) => [g.id, keyOf(g.id)])).toEqual([
+    expect(
+      GATES.filter((g) => keyOf(g.id))
+        .map((g) => [g.id, keyOf(g.id)])
+        .sort(),
+    ).toEqual([
       ['eis', 'pinguin'],
       ['hoehle', 'tok'],
+      ['wolken', 'drache'], // seit der Freischaltung der Wolkenwelt (Lieferung 4)
     ]);
     expect(GUIDE_GATE).toBe(gateOfKey('pinguin'));
     expect(keyAnimal('eis')).toBe(GUIDE); // der Bote als Tier: das erste Tier seiner Art hinter dem Tor

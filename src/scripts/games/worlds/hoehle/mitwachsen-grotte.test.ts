@@ -28,6 +28,11 @@ import type { Cell } from '../../mitwachsen-cell';
 const CAVE = [HOEHLE_PACK];
 /** Seeds, deren Grotte um eine Ecke liegt (die Eis-Welt liegt gerade dahinter im Weg) */
 const TURNED = [26, 30];
+/**
+ * Seeds, deren Grotte seit der Wolkenwelt nur um zwei Ecken passt (Eis-Welt und Wolkenwelt links und rechts im Weg,
+ * `zigzag` in mitwachsen-site.ts): Der Weg dorthin ist länger als um eine Ecke
+ */
+const TWO_CORNERS = [221];
 /** Eigenschafts-Tests, die ganze Welten bauen: wenige Seeds, im tiefen Lauf 20 */
 const SEEDS = seedsFor(seedRange(1, 20), [...SAMPLE_SEEDS, ...TURNED]);
 
@@ -514,8 +519,11 @@ describe('Kristallgrotte: Lage', () => {
   });
 
   it('der Weg vom Felsring bis an die Klippen bleibt kurz (gerade meist ganz kurz, um die Ecke kürzer als 100 Felder)', () => {
-    const lengths = PLACES.map((seed) => placeOf(seed).site.floor.length / 5);
+    const lengths = PLACES.filter((seed) => !TWO_CORNERS.includes(seed)).map(
+      (seed) => placeOf(seed).site.floor.length / 5,
+    );
     expect(Math.max(...lengths)).toBeLessThan(100);
+    for (const seed of TWO_CORNERS) expect(placeOf(seed).site.floor.length / 5, `Seed ${seed}`).toBeLessThan(200);
     expect(lengths.filter((l) => l <= 10).length).toBeGreaterThan(lengths.length / 2);
   });
 });
@@ -561,7 +569,7 @@ describe('Kristallgrotte: Gelände', () => {
       expect(mouthOf(site, home.bed)).toEqual([0, GROTTE.bed]);
       const far = Math.max(...floor.map((k) => steps.get(k)!));
       expect(far).toBeGreaterThan(110);
-      expect(far).toBeLessThan(160);
+      expect(far).toBeLessThan(TWO_CORNERS.includes(seed) ? 200 : 160); // um zwei Ecken: der lange Gang gehört dazu
       const portal = w.portals.get('hoehlensee')!;
       expect(portal.later).toBe(FIRST_MOLE);
       expect(portal.bed).toEqual(home.bed);

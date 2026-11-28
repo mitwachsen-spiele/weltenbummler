@@ -307,16 +307,17 @@ describe('Welt-Pakete laden (Packs)', () => {
     expect((await cave.view3d!()).gate).toBe('hoehle');
   });
 
-  it('das Paket der Wolkenwelt (hinter WOLKEN_LIVE) kommt nie von selbst, nur mit dem Entwickler-Schalter', async () => {
+  it('das Paket der Wolkenwelt kommt (seit der Freischaltung), sobald ihr Tor eine Rolle spielt: nach der Höhlenwelt nah am Wolkentor; vorher nicht; der Entwickler-Schalter holt es immer', async () => {
     const asked: string[] = [];
     const lazy = new Packs(
       () => {},
       (id) => (asked.push(id), Promise.resolve({ id } as LoadedPack)),
     );
     const door = gates.get('wolken')!;
-    const all: Need = { ...bed, openGates: ['eis', 'hoehle'], at: [door.mid, [door.mid[0], door.mid[1] + 30]] };
-    await lazy.want(all, gates); // alle anderen Tore offen, die Figur am Wolkentor und dahinter: trotzdem nicht
+    await lazy.want({ ...bed, openGates: ['eis'], at: [door.mid] }, gates); // vor der Höhlenwelt: Glitzi kommt noch nicht
     expect(asked).not.toContain('wolken');
+    await lazy.want({ ...bed, openGates: ['eis', 'hoehle'], at: [door.mid] }, gates);
+    expect(asked).toContain('wolken');
     const packs = new Packs(() => {});
     packs.extra = ['wolken'];
     await packs.want(bed, gates);

@@ -25,13 +25,15 @@ describe('Gegenden und Tore', () => {
     expect(realmOfAnimal('hoehle:hase')).toBe('hoehle');
   });
 
-  it('Schlüssel je Tor (`opens`): das Eistor öffnet der Pinguin, das Höhlentor Tok, alle anderen gehen nie auf', () => {
+  it('Schlüssel je Tor (`opens`): das Eistor öffnet der Pinguin, das Höhlentor Tok, das Wolkentor Glitzi, alle anderen gehen nie auf', () => {
     expect(keyOf('eis')).toBe('pinguin');
     expect(gateOfKey('pinguin')).toBe('eis');
     expect(keyOf('hoehle')).toBe('tok');
     expect(gateOfKey('tok')).toBe('hoehle');
     expect(gateOfKey('hase')).toBeUndefined();
-    for (const g of GATES.filter((t) => t.id !== 'eis' && t.id !== 'hoehle')) expect(keyOf(g.id), g.id).toBeUndefined();
+    expect(keyOf('wolken')).toBe('drache'); // seit der Freischaltung der Wolkenwelt (Lieferung 4): Glitzi
+    for (const g of GATES.filter((t) => !['eis', 'hoehle', 'wolken'].includes(t.id)))
+      expect(keyOf(g.id), g.id).toBeUndefined();
   });
 });
 

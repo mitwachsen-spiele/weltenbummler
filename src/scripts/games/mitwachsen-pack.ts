@@ -81,9 +81,10 @@ export const fahrtWanted = (s: Pick<Need, 'openGates'>): boolean => s.openGates.
 /**
  * Gehört ein Ort zur Welt hinter dem Tor `gate` oder ist ihr nah? Hinter dem Felsring im Land einer Welt (`land`, auch
  * ohne ihr Paket bekannt) nur zu ihr, so nah ein anderes Tor auch ist. Sonst ja, wenn er höchstens `NEAR_GATE` Felder
- * vom Tor entfernt ist oder hinter dem Felsring liegt und dieses Tor von allen, die aufgehen können, das nächste ist
- * (dorthin führt nur der Gang dieses Tors; so auch eine Stelle des alten Gletscherkessels, die heute neben dem Tal
- * liegt). Eine gespeicherte Position dort hält der Spielstand, solange das Paket fehlt.
+ * vom Tor entfernt ist oder hinter dem Felsring liegt und dieses Tor von allen, die aufgehen können und deren Welt kein
+ * Land hat (die Grotte, sie darf um Ecken), das nächste ist (dorthin führt nur der Gang dieses Tors). Seit der
+ * Wolkenwelt (Lieferung 4) zählen Tore mit Land dabei nicht mehr: Die Grotte reicht in manchen Seeds nah an das
+ * Eistor heran. Eine gespeicherte Position dort hält der Spielstand, solange das Paket fehlt.
  */
 export function packAt(
   [x, y]: readonly [number, number],
@@ -102,7 +103,10 @@ export function packAt(
   if (owner) return owner.id === gate;
   if (Math.max(Math.abs(x - mid[0]), Math.abs(y - mid[1])) <= NEAR_GATE) return true;
   const far = (m: Point) => (x - m[0]) ** 2 + (y - m[1]) ** 2;
-  return outside && opening.every((g) => far(mid) <= far(g.mid));
+  // außerhalb jedes Lands: zum nächsten Tor, dessen Welt kein Land hat (die Grotte darf um Ecken, ihr Weg kann weit an
+  // anderen Toren vorbeiführen); Welten mit Land (Eis-Welt, Wolkenwelt) haben ihre Felder darin, so nah ihr Tor auch ist
+  const landless = opening.filter((g) => !g.land);
+  return outside && landless.some((g) => g.id === gate) && landless.every((g) => far(mid) <= far(g.mid));
 }
 
 /**
