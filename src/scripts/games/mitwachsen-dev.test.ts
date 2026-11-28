@@ -277,3 +277,42 @@ describe('Entwickler-Schalter', () => {
     expect(keyOf('sand')).toBeUndefined();
   });
 });
+
+describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
+  const given: Progress = {
+    met: [],
+    garden: [],
+    openGates: [],
+    portals: [],
+    position: [0, 0],
+    day: 1,
+    heard: [],
+    found: [],
+    packs: { wolken: { gast: 1 } },
+  };
+  it('`&drache=1`: holt Eis-Welt und Grotte mit, die Figur wacht im Bett aus `&bett=` auf (sonst Lichtung)', () => {
+    expect(glimpse('?entwickler=wolken&drache=1', PACK_IDS)).toEqual({
+      packs: ['wolken', 'eis', 'hoehle'],
+      home: 'lichtung',
+    });
+    expect(glimpse('?entwickler=wolken&drache=1&bett=hoehle', PACK_IDS).home).toBe('hoehle');
+    expect(glimpse('?entwickler=wolken&drache=1&bett=eis', PACK_IDS).home).toBe('eis');
+    expect(glimpse('?entwickler=wolken&drache=1&bett=mond', PACK_IDS).home).toBe('lichtung');
+    expect(glimpse('?entwickler=wolken&bett=eis', PACK_IDS)).toEqual({ packs: ['wolken'], home: 'wolken' }); // ohne Glitzi
+    expect(glimpse('?entwickler=hoehle&drache=1', PACK_IDS)).toEqual({ packs: ['hoehle'], home: 'hoehle' }); // nur mit Wolken
+  });
+
+  it('spielt vor: Eis- und Höhlentor offen, alle Arten getroffen, Glitzi fällig am Bett; `&abend=1` schlafend', () => {
+    const p = devProgress(['wolken', 'eis', 'hoehle'], '?entwickler=wolken&drache=1&bett=eis', given);
+    expect(p.openGates).toEqual(['eis', 'hoehle']);
+    const all = REGIONS.filter((x) => x.id !== 'wolken').flatMap((r) => r.animals.map((a) => `${r.id}:${a.species}`));
+    expect(all.filter((id) => !p.met.includes(id))).toEqual([]);
+    expect(p.met.some((id) => id.startsWith('wolken:'))).toBe(false);
+    expect(p.packs.fahrt).toEqual({ wolken: { stage: 'faellig' } });
+    expect(p.packs.wolken).toEqual({ gast: 1, bett: 'eis' }); // andere Felder bleiben
+    const late = devProgress(['wolken'], '?entwickler=wolken&drache=1&abend=1', given);
+    expect(late.packs.fahrt).toEqual({ wolken: { stage: 'faellig', schlaeft: true } });
+    expect((late.packs.wolken as { bett: string }).bett).toBe('lichtung');
+    expect(devProgress(['wolken'], '?entwickler=wolken', given)).toBe(given); // ohne `&drache=1` nichts
+  });
+});

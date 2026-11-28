@@ -17,6 +17,7 @@ import {
   type Isle,
   type IsleId,
 } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
+import { DRACHE_FINE, DRACHE_MODEL } from '../../../../data/games/worlds/wolken/mitwachsen-drache-model';
 import {
   WOLKEN_ANIMAL_FINE,
   WOLKEN_FINE_MODELS,
@@ -420,8 +421,8 @@ describe('Tiere der Wolkenwelt', () => {
       expect(SPECIES[id].outline, id).toBe(WOLKEN_MODELS[id]);
       expect(WOLKEN_MODELS[id].length, id).toBeGreaterThan(8);
     }
-    expect(WOLKEN_PACK.models).toBe(WOLKEN_FINE_MODELS);
-    expect(WOLKEN_PACK.outlines).toBe(WOLKEN_MODELS);
+    expect(WOLKEN_PACK.models).toEqual({ ...WOLKEN_FINE_MODELS, drache: DRACHE_FINE }); // dazu Glitzi (Lieferung 3)
+    expect(WOLKEN_PACK.outlines).toEqual({ ...WOLKEN_MODELS, drache: DRACHE_MODEL });
   });
 
   it.each(SEEDS)(
