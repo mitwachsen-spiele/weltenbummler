@@ -23,6 +23,7 @@ export type Ground =
   | 'cloud'
   | 'sky' // Leere zwischen den Wolken
   | 'moss'
+  | 'rainbow' // Regenbogenbrücke der Wolkenwelt: Pastellbänder (`RAINBOW_SOFT`), das Band in `color`
   | 'grotto'; // heller, zart lila getönter Stein der Kristallgrotte (Boden und Klippen)
 export type Deco =
   | 'tree'
@@ -96,6 +97,12 @@ export type Deco =
   | 'glowmoss' // Leuchtmoos am Fuß einer Felswand (`note` die Seite der Wand, 0 n … 3 w) oder unter einem Lichtschacht (begehbar)
   | 'waterfall' // kleiner Wasserfall am stillen See: Fels, das Wasser fällt nach Süden in den See (fest, nur Zierde)
   | 'web' // Netz der Tupfspinne zwischen zwei Felsnasen statt eines Stalagmiten: Hineinlaufen spielt seine Perlen wie eine Harfe (fest)
+  // Wolkenwelt (zeichnet nur ihr Welt-Paket, solange es lädt: ein Block in Kartenfarbe)
+  | 'cloudtrough' // Wolkentrog am Wolkenbett (Futter, fest)
+  | 'cloudbowl' // Wolkenschale am Wolkenbett (Wasser, fest)
+  | 'raincloud' // Gieß-Wölkchen über seiner Pfütze neben der Wiese: Hineinlaufen füllt den Eimer (fest)
+  | 'rainbowroof' // feste Rückwand des Regenbogendachs am Wolkenbett (die Mitte zeichnet Bogen und Pfosten)
+  | 'cloudclover' // Wolkenklee auf der Wiese der Kuschelwolke (begehbar, nur Zierde)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =

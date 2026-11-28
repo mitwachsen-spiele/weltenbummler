@@ -129,6 +129,7 @@ const GROUND_TILES: Record<Exclude<Cell['ground'], 'water' | 'lava' | 'sky'>, [T
   basalt: ['basalt', 'basalt', 'basalt'],
   cave: ['cave', 'cave', 'cave'],
   cloud: ['cloud', 'cloud', 'cloud'],
+  rainbow: ['rainbow', 'cloud', 'cloud'], // Regenbogenbrücke der Wolkenwelt: Bänder obenauf, Seiten aus Wolke
   moss: ['mossTop', 'mossSide', 'dirt'],
   grotto: ['stone', 'stone', 'stone'], // Kristallgrotte: färbt der 3D-Teil ihres Pakets
 };

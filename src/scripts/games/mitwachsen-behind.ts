@@ -50,7 +50,7 @@ export function behind(
     const story = openStory(gate);
     return {
       ...rest,
-      portals: [portal],
+      portals: portal ? [portal] : [],
       stones: [...(story ? [[story, stone] as [StoryId, Point]] : []), ...more],
       built: true,
     };

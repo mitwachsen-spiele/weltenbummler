@@ -4,6 +4,7 @@
 // Kern auch, solange das Paket lädt (dann steht hinter dem Gang des Eistors eine Eisklippe), darum stehen sie hier.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt Gletscherkessel, „Bild“)
 
+import { RAINBOW_SOFT } from '../../data/games/mitwachsen-wolken';
 import type { Cell } from './mitwachsen-world';
 
 type Colors = readonly [string, string]; // Seite, Oberseite
@@ -27,8 +28,14 @@ const iceWall = (c: Cell) => c.biome === 'eis' && (c.region === 'border' || (c.g
 
 /**
  * Farben eines Bodens hinter den Toren, sonst undefined (Gras, Sand, Weg, Stein zeichnet die Ansicht mit Texturen). Eine
- * Eisklippe hat Eis an der Seite und Schnee obenauf; eine gefärbte (`color`: der Eisfall am Talende, die Stufen des
+ * Eisklippe hat Eis an der Seite und Schnee obenauf; eine Regenbogenbrücke der Wolkenwelt ihr Band (`color`) obenauf; eine gefärbte (`color`: der Eisfall am Talende, die Stufen des
  * Eisbergs) Seiten in ihrer Farbe und glattes Eis obenauf.
  */
 export const flatColors = (c: Cell): Colors | undefined =>
-  iceWall(c) ? (c.color ? [c.color, ICE[1]] : [ICE[0], SNOW_TOP]) : FLAT[c.ground];
+  iceWall(c)
+    ? c.color
+      ? [c.color, ICE[1]]
+      : [ICE[0], SNOW_TOP]
+    : c.ground === 'rainbow'
+      ? [FLAT.cloud![0], c.color ?? RAINBOW_SOFT[0]] // Regenbogenbrücke: ihr Band obenauf, Seiten aus Wolke
+      : FLAT[c.ground];

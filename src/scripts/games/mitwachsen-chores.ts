@@ -55,13 +55,22 @@ const meadowAnimals = (s: Hands, world: World, x: number, y: number) =>
 
 /** Was ein volles Feld beim Hineinlaufen gibt: Busch Beeren, Fischkiste Fische, Pilzbeet Leuchtpilze */
 const SOURCES = { bush: 'pick', fishcrate: 'catch', shroombed: 'gather' } as const;
-/** Trog, der Futter nimmt, und welches */
-const BOWLS = { trough: 'berries', icebowl: 'fish', shroombowl: 'pilze' } as const;
+/** Trog, der Futter nimmt, und welches (Wolkentrog der Wolkenwelt: Beeren, später Regenbogenbeeren) */
+const BOWLS = { trough: 'berries', icebowl: 'fish', shroombowl: 'pilze', cloudtrough: 'berries' } as const;
 /**
- * Pilzschale und Steintrog der Grotte zeigen, ob sie voll sind: Gefüllt merkt `picked` den Takt, nach `REGROW` Takten
+ * Pilzschale und Steintrog der Grotte, Wolkentrog und Wolkenschale der Wolkenwelt zeigen, ob sie voll sind: Gefüllt merkt `picked` den Takt, nach `REGROW` Takten
  * haben die Tiere sie geleert (Ereignis `regrow`), dann kann das Kind sie wieder füllen
  */
-const SHOWS_FULL: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>(['shroombowl', 'stonetrough']);
+const SHOWS_FULL: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>([
+  'shroombowl',
+  'stonetrough',
+  'cloudtrough',
+  'cloudbowl',
+]);
+/** Wo der leere Eimer voll wird: am Wasser, an der Tropfquelle der Grotte, am Gieß-Wölkchen der Wolkenwelt */
+const SPRINGS: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>(['dripspring', 'raincloud']);
+/** Wohin der volle Eimer geleert wird: Wassertrog, Steintrog der Grotte, Wolkenschale der Wolkenwelt */
+const TROUGHS: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>(['watertrough', 'stonetrough', 'cloudbowl']);
 
 /** Trägt die Figur dieses Futter (Korb mit Beeren, Netz mit Fisch, Korb mit Leuchtpilzen)? */
 const carries = (s: Hands, food: (typeof BOWLS)[keyof typeof BOWLS]) =>
@@ -106,12 +115,12 @@ function feed(s: Hands, world: World, c: Cell, x: number, y: number, events: Eve
 export function chore(s: Hands, world: World, x: number, y: number, events: Events): boolean {
   const c = world.cell(x, y);
   if (harvest(s, c, x, y, events) || feed(s, world, c, x, y, events)) return true;
-  if (!s.bucket && (c.ground === 'water' || c.deco === 'dripspring')) {
+  if (!s.bucket && (c.ground === 'water' || SPRINGS.has(c.deco))) {
     s.bucket = true;
     events.push({ type: 'fill', x, y });
     return true;
   }
-  if (!s.bucket || (c.deco !== 'watertrough' && c.deco !== 'stonetrough')) return false;
+  if (!s.bucket || !TROUGHS.has(c.deco)) return false;
   s.bucket = false;
   if (SHOWS_FULL.has(c.deco)) s.picked[`${x},${y}`] = s.tick;
   events.push({ type: 'pour', ids: meadowAnimals(s, world, x, y), x, y });

@@ -54,6 +54,7 @@ const WORLD_GROUND: Partial<Record<Cell['ground'], string>> = {
   cave: '#3c3f47',
   cloud: '#ffffff',
   sky: '#c9e6f7',
+  rainbow: '#f6d9e6', // Regenbogenbrücke der Wolkenwelt
   moss: '#8a76cc',
   grotto: '#d6d2e6',
 };

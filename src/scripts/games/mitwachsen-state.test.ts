@@ -1458,6 +1458,29 @@ describe('Pilzbeete, Pilzschale, Tropfquelle und Steintrog (Höhlenwelt)', () =>
   });
 });
 
+describe('Sammeln in der Wolkenwelt', () => {
+  it('am Gieß-Wölkchen füllt die Figur den Eimer, in die Wolkenschale leert sie ihn, Beeren kommen in den Wolkentrog', () => {
+    const w = fakeWorld({
+      '1,0': { deco: 'raincloud', solid: true, ground: 'cloud' },
+      '-1,0': { deco: 'cloudbowl', solid: true, garden: true, ground: 'cloud' },
+      '0,-1': { deco: 'cloudtrough', solid: true, garden: true, ground: 'cloud' },
+      '0,1': { deco: 'cloudclover', garden: true, ground: 'cloud' },
+    });
+    let s = awake(w, 0, 0);
+    expect(types(run(s, w, 'w').events)).toEqual(['bump']); // ohne Eimer ist die Schale ein Hindernis
+    let r = run(s, w, 'e');
+    expect(r.events).toEqual([{ type: 'fill', x: 1, y: 0 }]);
+    s = r.s;
+    r = run(s, w, 'w');
+    expect(r.events).toEqual([{ type: 'pour', ids: [], x: -1, y: 0 }]);
+    expect(r.s.picked).toEqual({ '-1,0': r.s.tick }); // die Schale zeigt Wasser, bis die Tiere sie leeren
+    r = run({ ...r.s, basket: true }, w, 'n');
+    expect(r.events).toEqual([{ type: 'feed', food: 'berries', ids: [], x: 0, y: -1 }]);
+    r = run(r.s, w, 's');
+    expect([types(r.events), r.s.player.y]).toEqual([['step'], 1]); // über den Wolkenklee: ein Schritt
+  });
+});
+
 describe('Rufen', () => {
   it('ruft, wenn weder Tier noch Bett in der Nähe sind', () => {
     const w = fakeWorld();

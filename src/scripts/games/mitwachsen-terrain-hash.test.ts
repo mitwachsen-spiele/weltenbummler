@@ -37,7 +37,7 @@ describe('Gelände bleibt Block', () => {
     vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) });
     atlas();
     expect(log.length).toBeGreaterThan(5000);
-    expect(fnv(log.join('|'))).toBe('ac9b536d');
+    expect(fnv(log.join('|'))).toBe('cb385b38'); // neu gesetzt mit der Kachel `rainbow` (Wolkenwelt, Lieferung 1)
   });
 
   /**

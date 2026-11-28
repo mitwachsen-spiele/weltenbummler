@@ -5,7 +5,7 @@ import { STORIES, melodyLength } from './mitwachsen-stories';
 import { STORY_TEXTS } from './mitwachsen-story-texts';
 
 describe('Geschichten der Klangsteine', () => {
-  it('gibt es am Bett, für jedes große Tor, am Schneebett und am Höhlenbett (zweite Fassungen), bei den Lichtgeistern, an der Bahn und am Grubenhalt', () => {
+  it('gibt es am Bett, für jedes große Tor, am Schneebett und am Höhlenbett (zweite Fassungen), bei den Lichtgeistern, an der Bahn, am Grubenhalt und am Wolkenbett', () => {
     expect(Object.keys(STORIES).sort()).toEqual(
       [
         'bett',
@@ -16,6 +16,7 @@ describe('Geschichten der Klangsteine', () => {
         'lokschuppen',
         'bahnhof',
         'grube',
+        'wolkenbett',
       ].sort(),
     );
     expect(Object.keys(STORY_TEXTS).sort()).toEqual(Object.keys(STORIES).sort());

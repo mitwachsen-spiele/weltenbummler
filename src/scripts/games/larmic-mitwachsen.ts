@@ -13,6 +13,7 @@ import { projection } from '../../lib/games/front';
 import type { World3D as World3DType } from './mitwachsen-3d';
 import { GAME_COLORS, LOOK, SPECIES, TIRED_TALK, realmOfAnimal, type GateId } from '../../data/games/mitwachsen';
 import { LANTERN_SPARKS } from '../../data/games/mitwachsen-hoehle';
+import { tryWolken } from '../../data/games/mitwachsen-live';
 import { Renderer, type Body, type Float, type Particle, type Scene } from './mitwachsen-render';
 import { SPARKS, fly, glints, sparks, BIRD_COLOR } from './mitwachsen-glyphs';
 import { Sfx } from './sfx';
@@ -212,6 +213,7 @@ class LarmicMitwachsen extends HTMLElement {
     this.sfx.muted = this.store.getItem('larmic.games.muted') === '1';
     this.tired = loadTired(this.store, Date.now());
     this.packs.extra = this.glimpse.packs; // seine Pakete holen, auch ohne Bedarf
+    if (this.glimpse.packs.includes('wolken')) tryWolken(); // Blick hinein: die Wolkenwelt hat ihren Platz (`WOLKEN_LIVE`)
     void this.openWorld(loadIndex(this.store).current).then(() => this.begin());
   }
 
@@ -784,11 +786,16 @@ class LarmicMitwachsen extends HTMLElement {
     this.dispatchEvent(new CustomEvent(SLEEP_EVENT, { bubbles: true }));
   }
 
-  /** Der Rand einer Welt antwortet: weicher Ton; aus der Hecke schaut ein Vogel, vom Eis rieselt Glitzer, die Grotte hallt */
+  /**
+   * Der Rand einer Welt antwortet: weicher Ton; aus der Hecke schaut ein Vogel, vom Eis rieselt Glitzer, die Grotte hallt,
+   * der Wolkenwulst federt mit „boing“ und lässt Wölkchen aufstieben
+   */
   private edge(e: EdgeEvent, now: number) {
-    this.sfx.edge(e.kind === 'cave');
+    if (e.kind === 'cloud') this.sfx.boing();
+    else this.sfx.edge(e.kind === 'cave');
     const at = { x: e.x, y: e.y, z: this.world.cell(e.x, e.y).h };
     if (e.kind === 'ice') this.burst('', SPARKS.eis, 6, at, true);
+    if (e.kind === 'cloud') this.burst('', SPARKS.snow, 6, at); // ein paar Wölkchen stieben auf
     // der Vogel sitzt vorn auf der Hecke (ein Zeichen schwebt 0,9 über seinem Ort), nicht oben auf dem Fels dahinter
     if (e.kind === 'hedge')
       this.floats.push({ kind: 'bird', who: 'spot', color: BIRD_COLOR, born: now, ...at, z: at.z - 1.1, age: 0 });
