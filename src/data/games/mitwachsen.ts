@@ -164,7 +164,7 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     animals: [],
     herd: 4, // acht Arten zu je vier (Plan, Teil C), die ersten vier mit Lieferung 2
     behind: 'wolken',
-    room: { rx: 53, ry: 69, gap: 2 }, // `WOLKEN`: Fläche 48 × 64, Klippen 5, Abstand 2 (Test hält es gleich)
+    room: { rx: 30, ry: 37, gap: 2 }, // `WOLKEN_ROOM`: Fläche 25 × 32 (Halbachsen), Rand 5, Abstand 2 (Test hält es gleich)
     live: 'wolken',
   },
   {

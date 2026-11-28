@@ -126,8 +126,8 @@ describe('Welt-Pakete laden (Packs)', () => {
     SPECIES.robbe.parts = robbe;
   });
 
-  it('je Paket ein Lader (Eis-Welt, Höhlenwelt, Bahn, Fahrzeuge, Grubenbahn); jedes Paket lädt für sich, nur wenn sein Tor es braucht', async () => {
-    expect(PACK_IDS).toEqual(['eis', 'hoehle', 'bahn', 'fahrt', 'grube']);
+  it('je Paket ein Lader (Eis-Welt, Höhlenwelt, Bahn, Fahrzeuge, Grubenbahn, Wolkenwelt); jedes Paket lädt für sich, nur wenn sein Tor es braucht', async () => {
+    expect(PACK_IDS).toEqual(['eis', 'hoehle', 'bahn', 'fahrt', 'grube', 'wolken']);
     const asked: string[] = [];
     const hoehle = { ...pack, id: 'hoehle', gate: 'hoehle' } as LoadedPack;
     const packs = new Packs(
@@ -305,6 +305,24 @@ describe('Welt-Pakete laden (Packs)', () => {
     expect(cave.gate).toBe('hoehle');
     expect(typeof cave.view3d).toBe('function');
     expect((await cave.view3d!()).gate).toBe('hoehle');
+  });
+
+  it('das Paket der Wolkenwelt (hinter WOLKEN_LIVE) kommt nie von selbst, nur mit dem Entwickler-Schalter', async () => {
+    const asked: string[] = [];
+    const lazy = new Packs(
+      () => {},
+      (id) => (asked.push(id), Promise.resolve({ id } as LoadedPack)),
+    );
+    const door = gates.get('wolken')!;
+    const all: Need = { ...bed, openGates: ['eis', 'hoehle'], at: [door.mid, [door.mid[0], door.mid[1] + 30]] };
+    await lazy.want(all, gates); // alle anderen Tore offen, die Figur am Wolkentor und dahinter: trotzdem nicht
+    expect(asked).not.toContain('wolken');
+    const packs = new Packs(() => {});
+    packs.extra = ['wolken'];
+    await packs.want(bed, gates);
+    const clouds = packs.get('wolken')!;
+    expect(clouds.gate).toBe('wolken');
+    expect((await clouds.view3d!()).gate).toBe('wolken');
   });
 
   it('mit der Höhlenwelt kommen die Modelle ihrer Tiere und die Fledermaus kopfüber (Ruhehaltung)', async () => {

@@ -27,6 +27,7 @@ describe('Entwickler-Schalter', () => {
   it('blickt nur in eine Welt mit Paket, und nur über die Adresse', () => {
     expect(DEV_PARAM).toBe('entwickler');
     expect(glimpse('?entwickler=hoehle', PACK_IDS)).toEqual({ packs: ['hoehle'], home: 'hoehle' });
+    expect(glimpse('?entwickler=wolken', PACK_IDS)).toEqual({ packs: ['wolken'], home: 'wolken' }); // Wolkenwelt: im Wolkenbett
     expect(glimpse('?x=1&entwickler=eis', PACK_IDS)).toEqual({ packs: ['eis'], home: 'eis' });
     const none = { packs: [], home: null };
     expect(glimpse('', PACK_IDS)).toEqual(none); // ohne Schalter
@@ -269,7 +270,7 @@ describe('Entwickler-Schalter', () => {
   });
 
   it('Höhlenpaket und Bahn gibt es (Lader); das Höhlentor hat seinen Schlüssel Tok, mit und ohne Schalter', () => {
-    expect(PACK_IDS).toEqual(['eis', 'hoehle', 'bahn', 'fahrt', 'grube']);
+    expect(PACK_IDS).toEqual(['eis', 'hoehle', 'bahn', 'fahrt', 'grube', 'wolken']);
     expect(GATES.find((g) => g.id === 'hoehle')?.opens).toEqual({ key: 'tok', after: 'eis' });
     expect(keyOf('hoehle')).toBe('tok');
     expect(keyOf('eis')).toBe('pinguin');

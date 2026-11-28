@@ -1,0 +1,233 @@
+// Wolkenwelt hinter dem Wolkentor (Gegend 'wolken') – rein und deterministisch: Derselbe Seed ergibt dieselbe Welt.
+// Grundriss (Lieferung 1 des Plans docs/games/wolkenwelt.md): Hinter dem Gang durch den Felsring führt ein Wolkensteg
+// zur Ankunftswolke; über die Regenbogenbrücke A geht es eine Stufe hinauf auf die Kuschelwolke mit dem Zuhause:
+// Wolkenbett, Wiese mit Wolkenklee, Wolkentrog und Wolkenschale, dahinter das Regenbogendach, daneben das
+// Gieß-Wölkchen über seiner Pfütze und links vorn am Bett der Klangstein `wolkenbett`. Zwischen den Inseln liegt Himmel
+// (`sky`): Darauf steht niemand, also fällt niemand hinunter. Jeder Inselrand und jedes Brückengeländer ist ein fester
+// Wolkenwulst (`cloudpuff`), der beim Dagegenlaufen zurückfedert (mitwachsen-edge.ts). Die Lage gerade hinter dem Gang
+// wie das Gletschertal (`straightCentre`), sie hängt nicht vom Seed ab. Teil des Welt-Pakets der Wolkenwelt (index.ts).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“)
+
+import { rand01 } from '../../../../lib/games/rng';
+import { REGIONS, type Point } from '../../../../data/games/mitwachsen';
+import { RAINBOW_SOFT } from '../../../../data/games/mitwachsen-wolken';
+import { CLOUD_STONE, type StoryId } from '../../../../data/games/mitwachsen-stories';
+import { WOLKEN, WOLKEN_ROOM, type Isle } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
+import type { Cell } from '../../mitwachsen-cell';
+import { placeHome, type Homestead } from '../../mitwachsen-home';
+import { straightCentre } from '../../mitwachsen-behind';
+import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
+import { findSpawns } from '../../mitwachsen-spawns';
+
+const { rx, ry } = WOLKEN.shape;
+const OUTER = { rx: rx + WOLKEN.margin, ry: ry + WOLKEN.margin };
+const key = (x: number, y: number) => `${x},${y}`;
+const NEIGHBOURS = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+const AROUND = [...NEIGHBOURS, [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
+
+/** Lage der Wolkenwelt: Mitte ihrer Fläche (t im Raster des Gangs) und die Abbildung [quer, vom Tor weg] → Feld */
+type Place = KesselPlace & { centre: number; at: (across: number, out: number) => Point };
+
+/** Liegt [quer, vom Tor weg] in der Fläche samt Rand (fester Außenrand der Welt)? */
+const inside = (u: number, o: number) => (u / OUTER.rx) ** 2 + ((o - ry) / OUTER.ry) ** 2 < 1;
+
+/** Wo die Wolkenwelt liegt: Bett und alle Felder samt Rand (ohne sie zu bauen); hängt nicht vom Seed ab */
+export function placeWolken(_seed: number, gang: Gang, beyond: Beyond): Place {
+  const centre = straightCentre(gang, beyond, WOLKEN_ROOM);
+  const at = (u: number, o: number) => gang.at(u, centre - ry + o);
+  const cells: Point[] = [];
+  for (let o = ry - OUTER.ry; o <= ry + OUTER.ry; o++)
+    for (let u = -OUTER.rx; u <= OUTER.rx; u++) if (inside(u, o)) cells.push(at(u, o));
+  return { bed: at(...WOLKEN.isles.kuschel.at), cells, centre, at };
+}
+
+const sky = (): Cell => ({ h: 0, ground: 'sky', deco: null, region: 'wolken', solid: false, biome: 'wolken' });
+const cloud = (h: number): Cell => ({
+  h,
+  ground: 'cloud',
+  deco: null,
+  region: 'wolken',
+  solid: false,
+  biome: 'wolken',
+});
+/** Wolkenwulst am Rand: fest, federt zurück (mitwachsen-edge.ts) */
+const puff = (h: number): Cell => ({ ...cloud(h), deco: 'cloudpuff', solid: true, region: 'border' });
+
+/** Was eine Insel an [quer, vom Tor weg] ist: Boden innen, Wulst am Rand (ein Feld breit, 4er-dicht), sonst nichts */
+function isleAt(isle: Isle, u: number, o: number): 'floor' | 'rim' | null {
+  const d = Math.hypot(u - isle.at[0], o - isle.at[1]);
+  return d < isle.r - 1 ? 'floor' : d < isle.r ? 'rim' : null;
+}
+
+/**
+ * Regenbogenbrücke zwischen zwei Inseln: Felder [quer, vom Tor weg] auf dem Band der Breite `WOLKEN.wide` zwischen
+ * ihren Mitten, außerhalb der Böden beider Inseln, mit Höhe (vorn die der ersten, ab der Mitte die der zweiten Insel)
+ * und Band des Regenbogens quer zur Brücke (0 … 5, `RAINBOW_SOFT`)
+ */
+export function bridgeCells(a: Isle, b: Isle): Map<string, { u: number; o: number; h: number; band: number }> {
+  const [dx, dy] = [b.at[0] - a.at[0], b.at[1] - a.at[1]];
+  const len = Math.hypot(dx, dy);
+  const half = WOLKEN.wide / 2;
+  const out = new Map<string, { u: number; o: number; h: number; band: number }>();
+  const [u0, u1] = [Math.min(a.at[0], b.at[0]) - 3, Math.max(a.at[0], b.at[0]) + 3];
+  const [o0, o1] = [Math.min(a.at[1], b.at[1]) - 3, Math.max(a.at[1], b.at[1]) + 3];
+  for (let o = o0; o <= o1; o++)
+    for (let u = u0; u <= u1; u++) {
+      const t = ((u - a.at[0]) * dx + (o - a.at[1]) * dy) / len ** 2;
+      const s = ((u - a.at[0]) * dy - (o - a.at[1]) * dx) / len; // quer zur Brücke
+      if (t < 0 || t > 1 || Math.abs(s) > half) continue;
+      if (isleAt(a, u, o) === 'floor' || isleAt(b, u, o) === 'floor') continue;
+      const band = Math.min(RAINBOW_SOFT.length - 1, Math.floor(((s + half) / (2 * half)) * RAINBOW_SOFT.length));
+      out.set(key(u, o), { u, o, h: t < 0.5 ? a.h : b.h, band });
+    }
+  return out;
+}
+
+/** Auf der vom Tor abgewandten Seite des Betts: Platz des Gieß-Wölkchens [quer, vom Tor weg] */
+export const rainAt = (): Point => {
+  const [u, o] = WOLKEN.isles.kuschel.at;
+  return [u + WOLKEN.rain.side, o + WOLKEN.rain.far];
+};
+
+/**
+ * Die Wolkenwelt in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Himmel, Wolkensteg vom Gang
+ * zur Ankunftswolke, Inseln mit Wulst, Brücke mit Geländer, Zuhause. Liefert Bett, Felder (`realm`), Wohnplätze (noch
+ * ohne Tiere), den Platz des Klangsteins des Tors und den Klangstein am Wolkenbett (`more`); ein Portal hat sie noch nicht
+ */
+export function buildWolken(
+  seed: number,
+  gang: Gang,
+  beyond: Beyond,
+  passage: (x: number, y: number) => Cell,
+  map: Map<string, Cell>,
+): Kessel {
+  const place = placeWolken(seed, gang, beyond);
+  const { at, bed } = place;
+  const realm = new Set<string>();
+  const put = (p: Point, c: Cell) => {
+    map.set(key(...p), c);
+    realm.add(key(...p));
+  };
+  for (const p of place.cells) put(p, sky());
+  steg(gang, place, passage, put);
+  // Gang ab seiner Mitte gehört zur Wolkenwelt (dort wechselt die Tieranzeige), wie bei Gletschertal und Grotte
+  for (let t = gang.depth + 1 + Math.floor((gang.end - gang.depth) / 2); t <= gang.end; t++)
+    for (let u = -gang.half - gang.wall; u <= gang.half + gang.wall; u++) realm.add(key(...gang.at(u, t)));
+  const isles = Object.values(WOLKEN.isles);
+  for (let o = ry - OUTER.ry; o <= ry + OUTER.ry; o++)
+    for (let u = -OUTER.rx; u <= OUTER.rx; u++)
+      for (const isle of isles) {
+        const z = isleAt(isle, u, o);
+        if (z && map.get(key(...at(u, o)))?.ground === 'sky')
+          put(at(u, o), z === 'floor' ? cloud(isle.h) : puff(isle.h));
+        else if (z === 'floor') put(at(u, o), cloud(isle.h)); // Boden geht vor Wulst und Steg
+      }
+  for (const { from, to } of WOLKEN.bridges) bridge(WOLKEN.isles[from], WOLKEN.isles[to], at, map, put);
+  const home = placeHome('wolken', bed);
+  homeGround(seed, home, at, put);
+  const reach = reachOf(home.wake, map);
+  // was man nicht erreichen kann (etwa der Streifen hinter der Rückwand des Regenbogendachs), wird Wolkenwulst: keine
+  // Ecke, die man sieht, aber nie betritt
+  for (const k of realm) {
+    const c = map.get(k);
+    if (c && c.region === 'wolken' && stand(c) && !reach.has(k)) map.set(k, puff(c.h));
+  }
+  const spots = [...reach].flatMap((k) => {
+    const c = map.get(k)!;
+    const [x, y] = k.split(',').map(Number) as [number, number];
+    return c.region === 'wolken' && !c.garden && c.ground === 'cloud' && !gangCell(gang, place, x, y)
+      ? [[x, y] as Point]
+      : [];
+  });
+  const region = REGIONS.find((r) => r.id === 'wolken')!; // die Gegend gibt es immer (mitwachsen.ts)
+  const stone: Point = at(...WOLKEN.gateStone); // Klangstein des Tors (Fassung „offen“ mit Lieferung 4)
+  const more: [StoryId, Point][] = [['wolkenbett', [bed[0] + CLOUD_STONE[0], bed[1] + CLOUD_STONE[1]]]];
+  return { bed, realm, spots, spawns: findSpawns(seed, region, spots, bed), stone, more };
+}
+
+/** Wolkensteg vom Ende des Gangs bis auf die Ankunftswolke: Boden wie im Gang, daneben Wulst; gehört zur Wolkenwelt */
+function steg(gang: Gang, place: Place, passage: (x: number, y: number) => Cell, put: (p: Point, c: Cell) => void) {
+  const mouth = place.centre - ry + 1; // erste Reihe auf dem Boden der Ankunftswolke
+  for (let t = gang.end + 1; t <= mouth; t++)
+    for (let u = -gang.half - 1; u <= gang.half + 1; u++) {
+      const p = gang.at(u, t);
+      // ohne die lockeren Puffs der Landschaft: auf dem Steg sieht nur der feste Wulst wie Wolkenbausch aus
+      put(p, Math.abs(u) <= gang.half ? { ...passage(...p), deco: null, region: 'wolken', biome: 'wolken' } : puff(1));
+    }
+}
+
+/** Gehört das Feld zum Steg oder Gang (dort wohnt kein Tier)? */
+function gangCell(gang: Gang, place: Place, x: number, y: number) {
+  const [ox, oy] = gang.at(0, 0);
+  const [ax, ay] = gang.at(1, 0);
+  const [tx, ty] = gang.at(0, 1);
+  const u = (x - ox) * (ax - ox) + (y - oy) * (ay - oy);
+  const t = (x - ox) * (tx - ox) + (y - oy) * (ty - oy);
+  return Math.abs(u) <= gang.half + 1 && t <= place.centre - ry + 1;
+}
+
+/** Brücke mit Geländer: Regenbogenboden auf dem Band, ringsum (auch schräg) fester Wulst, wo sonst Himmel wäre */
+function bridge(a: Isle, b: Isle, at: Place['at'], map: Map<string, Cell>, put: (p: Point, c: Cell) => void) {
+  const cells = bridgeCells(a, b);
+  for (const { u, o, h, band } of cells.values())
+    put(at(u, o), { ...cloud(h), ground: 'rainbow', color: RAINBOW_SOFT[band] });
+  for (const { u, o, h } of cells.values())
+    for (const [du, dv] of AROUND) {
+      if (cells.has(key(u + du, o + dv))) continue;
+      const p = at(u + du, o + dv);
+      if (map.get(key(...p))?.ground === 'sky') put(p, puff(h));
+    }
+}
+
+/**
+ * Zuhause auf der Kuschelwolke: Wiese (mit Wolkenklee), Wolkenbett, Wolkentrog, Wolkenschale, Klangstein, Regenbogendach
+ * mit fester Rückwand, Gieß-Wölkchen
+ */
+function homeGround(seed: number, h: Homestead, at: Place['at'], put: (p: Point, c: Cell) => void) {
+  const [bx, by] = h.bed;
+  const base = WOLKEN.isles.kuschel.h;
+  const meadow = (): Cell => ({ ...cloud(base), garden: true });
+  const fixed = (deco: Cell['deco']): Cell => ({ ...meadow(), deco, solid: true });
+  const keep = new Set([h.food, h.water, ...h.wake].map((p) => key(...p)));
+  for (let dy = -h.meadow; dy <= h.meadow; dy++)
+    for (let dx = -h.meadow; dx <= h.meadow; dx++) {
+      if (Math.hypot(dx, dy) > h.meadow + 0.5) continue;
+      const free = !keep.has(key(bx + dx, by + dy)) && Math.hypot(dx, dy) > h.clear;
+      const clover = free && rand01(seed, bx + dx, by + dy, 91) < WOLKEN.clover;
+      put([bx + dx, by + dy], clover ? { ...meadow(), deco: 'cloudclover' } : meadow());
+    }
+  put(h.bed, { ...cloud(base), deco: 'bed', solid: true });
+  put(h.food, fixed('cloudtrough'));
+  put(h.water, fixed('cloudbowl'));
+  put([bx + CLOUD_STONE[0], by + CLOUD_STONE[1]], { ...fixed('klangstein'), story: 'wolkenbett' });
+  const { x0, y0, x1, y1 } = h.shelter;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) put([x, y], { ...meadow(), roof: true });
+  for (let x = x0; x <= x1; x++) put([x, y0 - 1], fixed('rainbowroof')); // Rückwand, ihre Mitte ist `shelterStem`
+  put(at(...rainAt()), { ...cloud(base), deco: 'raincloud', solid: true });
+}
+
+const stand = (c: Cell | undefined) => !!c && !c.solid && !c.gate && c.ground !== 'water' && c.ground !== 'sky';
+
+/** Felder, die vom Bett aus zu Fuß erreichbar sind (eine Stufe hinauf, herunter immer), als "x,y" */
+export function reachOf(wake: readonly Point[], map: ReadonlyMap<string, Cell>): Set<string> {
+  const seen = new Set<string>();
+  const queue = wake.filter(([x, y]) => stand(map.get(key(x, y))));
+  for (const [x, y] of queue) seen.add(key(x, y));
+  for (let i = 0; i < queue.length; i++) {
+    const [x, y] = queue[i]!;
+    const c = map.get(key(x, y))!; // nur Felder, auf denen man steht, kommen in die Liste
+    for (const [dx, dy] of NEIGHBOURS) {
+      const k = key(x + dx, y + dy);
+      const n = map.get(k);
+      if (seen.has(k) || !stand(n) || n!.h - c.h > 1) continue;
+      seen.add(k);
+      queue.push([x + dx, y + dy]);
+    }
+  }
+  return seen;
+}
