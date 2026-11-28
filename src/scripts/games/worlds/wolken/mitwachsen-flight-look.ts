@@ -2,26 +2,37 @@
 // rein, ohne DOM und Three.js. Körper: Glitzi mit Sattel (Goldsaum bis zur ersten Fahrt, dann Vanille; im Flug sitzt die
 // Figur darin) am Halt der Gegend der Figur oder unterwegs, zwischen den Takten gleitend, bei reduzierter Bewegung in
 // ruhigen Sprüngen (`JUMP`); die Höhe kommt nur aus dem Bild (`flightZ`): steigen (am Bett erst senkrecht), Bogen über
-// der höchsten Stelle unter der Strecke, sinken. Hoch in der Luft zeichnet ihn 2D nach allen Reihen (`aloft`). Am Pendel
-// liegt an beiden Halten ein Wolkenkissen. Töne in der C-Pentatonik (sein Triller G5–A5–C6, Flügel-Fwupp), nichts lauter
-// als die Tiere. Die Regeln stehen in mitwachsen-flight.ts.
+// der höchsten Stelle unter der Strecke, sinken. Hoch in der Luft zeichnet ihn 2D nach allen Reihen (`aloft`). Am Halt
+// liegt er auf einem Wolkenkissen. Seit #33: Im Flug schlagen seine Flügel (feste Bilder `FLAP`) und hinter ihm rieselt
+// eine Glitzerspur (bei reduzierter Bewegung beides nicht); als Begleiter fliegt er neben einem Fahrzeug oder voraus zu
+// Neuem (Wesen mit `aloft`, ohne Sattel, gleitend); beim Einschlafen, wenn er fällig wird, zieht die Sternschnuppe vom
+// Himmel auf seinen Platz neben dem Bett (bei reduzierter Bewegung nur ein ruhiges Leuchten dort). Töne in der
+// C-Pentatonik (sein Triller G5–A5–C6, Flügel-Fwupp), nichts lauter als die Tiere. Die Regeln stehen in
+// mitwachsen-flight.ts und mitwachsen-drache.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Glitzi fliegt)
 
 import { flightTop, flightZ } from '../../../../lib/games/flight';
 import type { Dir, Part } from '../../../../lib/games/front';
 import type { Point } from '../../../../data/games/mitwachsen';
-import { dracheRide } from '../../../../data/games/worlds/wolken/mitwachsen-drache-model';
+import {
+  FLAP,
+  STAR_PARTS,
+  dracheFly,
+  dracheRide,
+  sparkParts,
+} from '../../../../data/games/worlds/wolken/mitwachsen-drache-model';
 import { WOLKEN_COLORS } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 import { dirTo } from '../../mitwachsen-free';
 import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import { cellOf, parked } from '../../mitwachsen-ride-kit';
-import { rank, ridden, stageOf } from '../../mitwachsen-ride-save';
+import { ridden, stageOf } from '../../mitwachsen-ride-save';
 import type { RideRoute } from '../../mitwachsen-rider';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import { standHeight, type World } from '../../mitwachsen-world';
-import { RIDE } from './mitwachsen-drache';
+import { DRACHE, RIDE, cushionOf } from './mitwachsen-drache';
 import { GLITTER, fwupp, trill, ZZZ } from './mitwachsen-drache-look';
+import { bettOf } from './mitwachsen-wolken-save';
 import { WOLKEN_SPEC, drache } from './mitwachsen-flight';
 
 /** Kennung seines Körpers (`ride:` trifft das Antippen) */
@@ -38,6 +49,19 @@ const CUSHION: readonly Part[] = [
   [-0.4, -0.4, 0, 0.8, 0.8, 0.1, ...WOLKEN_COLORS.cloud],
   [-0.3, -0.46, 0.02, 0.6, 0.92, 0.08, ...WOLKEN_COLORS.cloud],
 ];
+
+/** Ein Bild des Flügelschlags dauert so lange (ms) */
+const BEAT = 140;
+/** Glitzerspur: so viele Funken hinter ihm, je so weit auseinander (Felder) */
+const TRAIL = 4;
+const TRAIL_GAP = 0.45;
+/** Als Begleiter in der Luft: so hoch über dem Boden, neben einem Fahrzeug so weit zur Seite (Felder); Gleiten (ms) */
+const HIGH = 1.4;
+const SIDE = 0.8;
+const GLIDE = 200;
+/** Die Sternschnuppe zieht so viele Takte (2 s) nach dem Einschlafen von dort (Felder rechts oben) auf seinen Platz */
+export const STAR_TICKS = 20;
+const STAR_FROM = [7, -3, 8] as const;
 
 type Spot = { x: number; y: number; z: number; dir: Dir };
 type H = (x: number, y: number) => number;
@@ -89,22 +113,10 @@ function along(r: RideRoute, ride: Pick<Ride, 'to'>, p: number, world: World, h:
  * hinein), am Pendel dazu die Wolkenkissen an beiden Halten; leer, solange ihn das Fahrzeug nicht zeigt (`saddled`)
  */
 export function flightBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
-  const r = drache.route(world, state);
-  if (!r) return [];
   const h: H = (x, y) => standHeight(world, state.openGates, x, y) ?? world.cell(x, y).h;
-  const pendel = rank(stageOf(state.packs, RIDE)) >= rank('offen');
-  const out: RideBody[] = pendel
-    ? [r.stops.home, r.stops.out].map(([x, y], i) => ({
-        id: `wolken:kissen:${i}`,
-        key: 'wolken:kissen',
-        x,
-        y,
-        z: h(x, y),
-        dir: 's' as const,
-        parts: CUSHION,
-        foot: 0,
-      }))
-    : [];
+  const out: RideBody[] = [...star(state, world, at, h), ...aloft(state, at, h)];
+  const r = drache.route(world, state);
+  if (!r) return out;
   const ride = state.ride?.id === RIDE ? state.ride : undefined;
   const len = r.path.length - 1;
   let spot: Spot;
@@ -117,20 +129,127 @@ export function flightBodies(state: State, world: World, at: RideAt): readonly R
     if (!stop) return out;
     const back = { to: stop.end === 'home' ? ('out' as const) : ('home' as const) };
     spot = { x: stop.seat[0], y: stop.seat[1], z: h(...stop.seat), dir: heading(r, back, 0) };
+    const [x, y] = stop.seat;
+    out.push({ id: 'wolken:kissen', key: 'wolken:kissen', x, y, z: spot.z, dir: 's', parts: CUSHION, foot: 0 });
   }
   const gold = !ride && !ridden(state.packs, RIDE) && !state.dozing?.includes(RIDE);
-  const key = `${FLIGHT_ID}:${+gold}${+!!ride}`;
   const ground = h(Math.round(spot.x), Math.round(spot.y));
   const high = spot.z - ground > ALOFT;
+  const wing = ride?.phase === 'go' && !at.reduced ? flapOf(at.now) : 0; // Flügelschlag nur im Flug
+  const key = `${FLIGHT_ID}:${+gold}${+!!ride}${wing}`;
   out.push({
     id: FLIGHT_ID,
     key,
     ...spot,
-    parts: model(key, () => dracheRide({ gold, seated: !!ride })),
+    parts: model(key, () => dracheRide({ gold, seated: !!ride, wing })),
     ...(ride && { seat: true as const }),
     ...(high && { aloft: true as const, foot: 0 }),
   });
+  if (wing) out.push(...trail(spot, at.now));
   return out;
+}
+
+/** Bild des Flügelschlags zur Zeit `now` (ms) */
+const flapOf = (now: number) => FLAP[Math.floor(now / BEAT) % FLAP.length]!;
+
+/** Glitzerspur hinter ihm im Flug: Funken in Pastell, nach hinten kleiner, sie funkeln */
+function trail(at: Spot, now: number): RideBody[] {
+  const [dx, dy] = STEP[at.dir];
+  return Array.from({ length: TRAIL }, (_, i): RideBody => {
+    const k = i + 1;
+    const color = GLITTER[(i + Math.floor(now / 200)) % GLITTER.length]!;
+    const size = Math.round((0.12 - i * 0.02) * 100) / 100;
+    const key = `wolken:spur:${color}:${size}`;
+    return {
+      id: `wolken:spur:${i}`,
+      key,
+      x: at.x - dx * k * TRAIL_GAP,
+      y: at.y - dy * k * TRAIL_GAP,
+      z: at.z + 0.35 - i * 0.06,
+      dir: 's',
+      parts: model(key, () => sparkParts(color, size)),
+      foot: 0,
+      aloft: true,
+    };
+  });
+}
+const STEP: Record<Dir, readonly [number, number]> = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
+
+/** Wo er als Begleiter in der Luft zuletzt gezeichnet war (gleitet zum Feld der Regeln) */
+let flown: { x: number; y: number; t: number } | null = null;
+
+/**
+ * Glitzi als Begleiter in der Luft (Wesen mit `aloft`, mitwachsen-drache.ts): neben dem Fahrzeug der Figur oder voraus
+ * zu Neuem, ohne Sattel, mit Flügelschlag und Glitzerspur (bei reduzierter Bewegung ruhig, ohne Spur), gleitet weich
+ */
+function aloft(state: State, at: RideAt, h: H): RideBody[] {
+  const d = state.animals.find((a) => a.id === DRACHE && a.aloft);
+  if (!d) {
+    flown = null;
+    return [];
+  }
+  const side = state.ride ? SIDE : 0; // neben dem Fahrzeug, nicht darin
+  const [tx, ty] = [d.x + side, d.y - side / 2];
+  const from = flown ?? { x: tx, y: ty, t: at.now };
+  const pull = at.reduced ? 1 : 1 - Math.pow(1 / 3, Math.max(0, at.now - from.t) / GLIDE);
+  const [x, y] = [from.x + (tx - from.x) * pull, from.y + (ty - from.y) * pull];
+  flown = { x, y, t: at.now };
+  const bob = at.reduced ? 0 : Math.sin(at.now / 300) * 0.08;
+  const spot: Spot = { x, y, z: h(d.x, d.y) + HIGH + bob, dir: d.dir };
+  const wing = at.reduced ? 0 : flapOf(at.now);
+  const key = `glitzi:flug:${wing}`;
+  const body: RideBody = {
+    id: 'glitzi:flug',
+    key,
+    ...spot,
+    parts: model(key, () => dracheFly(wing)),
+    foot: 0,
+    aloft: true,
+  };
+  return [body, ...(at.reduced ? [] : trail(spot, at.now))];
+}
+
+/**
+ * Die Sternschnuppe (Plan, Teil A; #33): Ist er beim Einschlafen fällig geworden (Stufe `faellig`, noch kein Wesen), zieht
+ * sie in `STAR_TICKS` Takten von rechts oben am Himmel auf seinen Platz neben dem Bett, mit Glitzerschweif; bei
+ * reduzierter Bewegung leuchtet nur ruhig ein Stern an seinem Platz
+ */
+function star(state: State, world: World, at: RideAt, h: H): RideBody[] {
+  const t = (state.tick - state.sleptAt + at.frac) / STAR_TICKS;
+  if (!state.sleeping || t >= 1 || stageOf(state.packs, RIDE) !== 'faellig') return [];
+  if (state.animals.some((a) => a.id === DRACHE)) return [];
+  const spot = cushionOf(world, bettOf(state.packs) ?? 'lichtung');
+  if (!spot) return [];
+  const k = at.reduced ? 1 : Math.min(1, t * t * (3 - 2 * t)); // weich hinein, weich ankommen
+  const z0 = h(...spot) + 0.7;
+  const pos = (f: number): Spot => ({
+    x: spot[0] + STAR_FROM[0] * (1 - f),
+    y: spot[1] + STAR_FROM[1] * (1 - f),
+    z: z0 + STAR_FROM[2] * (1 - f),
+    dir: 's',
+  });
+  const head: RideBody = {
+    id: 'wolken:stern',
+    key: 'wolken:stern',
+    ...pos(k),
+    parts: STAR_PARTS,
+    foot: 0,
+    aloft: true,
+  };
+  if (at.reduced) return [head];
+  const tail = [1, 2, 3, 4].map((i): RideBody => {
+    const color = GLITTER[i % GLITTER.length]!;
+    const key = `wolken:spur:${color}:0.08`;
+    return {
+      id: `wolken:schweif:${i}`,
+      key,
+      ...pos(Math.max(0, k - i * 0.05)),
+      parts: model(key, () => sparkParts(color, 0.08)),
+      foot: 0,
+      aloft: true,
+    };
+  });
+  return [head, ...tail];
 }
 
 /**

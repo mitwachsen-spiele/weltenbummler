@@ -54,7 +54,8 @@ const chord = (): Scored[] => [C5, 659.25, 783.99, 880, 1046.5].map((f): Scored 
  * Bild und Ton zu einem Ereignis von Glitzi: Sternschnuppe und Funkeln an seinem Platz (`appear`), zieht an ein anderes
  * Bett (`nap`, leises Zzz), schnarcht (`snore`), wacht auf (`wake`: Hatschi mit Glitzer, Triller, Hüpfer), pustet beim
  * Warten einen Glitzerpuff oder tauscht den Platz (`call`), landet neben der Torplatte (`arrive`: Fwupp, Hüpfer, Herz),
- * Schritte des Glitzerfeuers (`glitter`), fliegt durch das Tor (`board`); Ereignisse eines anderen Boten: undefined
+ * Schritte des Glitzerfeuers (`glitter`), Glitzerpuff nach dem Öffnen (`board`: er bleibt als Begleiter); Ereignisse eines
+ * anderen Boten: undefined
  */
 export function dracheFx(e: HeraldEvent): RideFx | undefined {
   if (e.id !== DRACHE) return undefined;

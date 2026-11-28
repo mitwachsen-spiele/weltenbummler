@@ -30,7 +30,8 @@
 // Wolkenbett auf; mit `&drache=1` ist Glitzi fällig (Eis- und Höhlentor offen, alle Arten getroffen, die Pakete von
 // Eis-Welt und Grotte kommen mit), die Figur wacht im Bett aus `&bett=` auf (`lichtung`, `eis`, `hoehle`, sonst die
 // Lichtung), und neben dem Bett liegt er; mit `&abend=1` kam er schlafend. Mit `&tor=1` (statt oder mit `&drache=1`) ist
-// das Glitzerfeuer gemacht: Wolkentor offen, Glitzi steht als Pendel an seinem Kissen am Wolken-Portalstein.
+// das Glitzerfeuer gemacht: Wolkentor offen, Glitzi ist Begleiter (#33) und liegt schlafend am Bett; geweckt liegt er
+// mit Sattel auf seinem Kissen und fliegt zur Wolkenwelt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
 import { REGIONS, animalId, type RegionId } from '../../data/games/mitwachsen';
@@ -55,7 +56,7 @@ export const DEV_BAY = 'bucht';
 /**
  * Hau-ruck schon gemacht vorspielen (`&tor=1`, mit `&bau=1`): Höhlentor offen, Stufe `offen`, Tok wartet in der Bucht;
  * die nächste Fahrt von Bahnhof Bär spielt Bau 2. Mit `?entwickler=wolken`: das Glitzerfeuer gemacht, Wolkentor offen,
- * Glitzi das Pendel (Stufe `offen`)
+ * Glitzi Begleiter (Stufe `offen`, #33)
  */
 export const DEV_OPEN = 'tor';
 /**

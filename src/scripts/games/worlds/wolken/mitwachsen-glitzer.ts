@@ -8,8 +8,8 @@
 // die Postkarte), danach ohne Zeitgrenze davor und ohne Zutun (etwa 3,5 s): Glitzi holt tief Luft (`glitter` 0), pustet
 // Glitzerfeuer (1, nach `FIRE`), die Wolke kichert und niest (2, nach `SNEEZE`), ihr Bauch wird zur Treppe, der
 // Regenbogen baut sich auf, und nach `OPEN` Takten ist das Tor offen (Ereignis `gate`, sofort gespeichert; `glitter` 3
-// mit dem Akkord) und Glitzis Stufe `offen`. Noch `HEAVE_END` Takte (3 s), dann fliegt er voraus durch das Tor (`board`):
-// Als Bote ist er fertig, als Fahrzeug kommt er mit Lieferung 4. Jede Taste lässt die Figur hüpfen und Glitzi ein kleines
+// mit dem Akkord) und Glitzis Stufe `offen`. Noch `HEAVE_END` Takte (3 s), dann pustet er einen Glitzerpuff (`board`) und
+// bleibt als Begleiter bei der Figur (#33, mitwachsen-drache.ts). Jede Taste lässt die Figur hüpfen und Glitzi ein kleines
 // Extra-Glitzerwölkchen pusten (`glitter` 4, höchstens alle `PUFF_GAP` Takte), nie ein Fehlerton. Der Zustand steht wie
 // beim Hau-ruck in `State.heave` (mit dem Tor `wolken`, nicht gespeichert: Wer mitten darin neu lädt, findet das Tor zu
 // und Glitzi am Bett). Bild und Ton in mitwachsen-drache-look.ts.
@@ -23,7 +23,7 @@ import type { HeraldEvents as Events, HeraldRules, Heralded } from '../../mitwac
 import { rank, withRide } from '../../mitwachsen-ride-save';
 import { lageOf, leadTicks } from '../../mitwachsen-turn-pace';
 import type { World } from '../../mitwachsen-world';
-import { DRACHE, RIDE, dracheOf, dracheReady, freeFor } from './mitwachsen-drache';
+import { DRACHE, PUFF_EVERY, RIDE, dracheOf, dracheReady, freeFor } from './mitwachsen-drache';
 
 /** Das Tor des Glitzerfeuers: das Wolkentor */
 export const GATE: GateId = 'wolken';
@@ -75,8 +75,10 @@ function glowing(s: Heralded, h: Heave, door: { mid: Point }, events: Events) {
   else if (h.n === 2 && t >= OPEN) open(s, door, events);
   else if (h.n >= 3 && t >= HEAVE_END) {
     delete s.heave;
-    s.animals = s.animals.filter((a) => a.id !== DRACHE);
-    events.push({ type: 'herald', what: 'board', id: DRACHE, x: door.mid[0], y: door.mid[1] });
+    // er bleibt als Begleiter (#33, mitwachsen-drache.ts): ein Glitzerpuff, dann folgt er der Figur durch das Tor
+    const d = s.animals.find((a) => a.id === DRACHE);
+    if (d) d.rest = PUFF_EVERY;
+    events.push({ type: 'herald', what: 'board', id: DRACHE, x: d?.x ?? door.mid[0], y: d?.y ?? door.mid[1] });
   }
 }
 

@@ -316,7 +316,7 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
     expect(devProgress(['wolken'], '?entwickler=wolken', given)).toBe(given); // ohne `&drache=1` nichts
   });
 
-  it('`&tor=1`: das Glitzerfeuer gemacht, Wolkentor offen, Glitzi das Pendel (Stufe `offen`); Aufwachen auf der Lichtung', () => {
+  it('`&tor=1`: das Glitzerfeuer gemacht, Wolkentor offen, Glitzi Begleiter (Stufe `offen`); Aufwachen auf der Lichtung', () => {
     expect(glimpse('?entwickler=wolken&tor=1', PACK_IDS)).toEqual({
       packs: ['wolken', 'eis', 'hoehle', 'fahrt'],
       home: 'lichtung',

@@ -463,7 +463,7 @@ describe('Glitzerfeuer am Wolkentor', () => {
     return { s, gate };
   }
 
-  it('Figur still auf der Platte: Glitzi landet daneben, pustet, das Tor ist offen und gespeichert, er fliegt hindurch', () => {
+  it('Figur still auf der Platte: Glitzi landet daneben, pustet, das Tor ist offen und gespeichert, er bleibt als Begleiter', () => {
     const w = worldFor(1);
     const { s, gate } = onPlate(w);
     const lead = leadTicks(lageOf(gate.out));
@@ -481,9 +481,11 @@ describe('Glitzerfeuer am Wolkentor', () => {
     expect(steps).toEqual([0, 1, 2, 3]);
     const end = run(fire.s, w, ticks(HEAVE_END));
     expect(end.s.heave).toBeUndefined();
-    expect(glitzi(end.s)).toBeUndefined();
+    expect(glitzi(end.s)).toBeDefined();
     expect(heralds(end.events)).toContain('board');
-    expect(run(end.s, w, ticks(5)).s.animals.some((a) => a.id === DRACHE)).toBe(false); // als Bote fertig
+    const after = run(end.s, w, ticks(5)).s;
+    expect(glitzi(after)).toMatchObject({ buddy: true, solo: true }); // Begleiter ohne Sattel (#33)
+    expect(glitzi(after)!.nap).toBeUndefined();
   });
 
   it('jede Taste lässt hüpfen, Glitzi pustet höchstens alle 1,5 s ein Extra-Wölkchen; kein Fehlerton, keine Zeitgrenze', () => {

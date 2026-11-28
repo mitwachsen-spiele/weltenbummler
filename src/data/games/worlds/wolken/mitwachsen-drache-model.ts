@@ -76,12 +76,56 @@ const RIDER: readonly Part[] = figureParts(LOOK)
   .slice(FIGURE_LEGS)
   .map(([f, r, z, ...rest]): Part => [f - 0.04, r, z + 0.24, ...rest]);
 
+/** So viele Teile am Ende der Grundform sind der Sattel (Mulde, Lehne, Goldsaum, zwei Griffe) */
+const SADDLE_PARTS = 5;
+/**
+ * Glitzi als Begleiter, ohne Sattel (#33: folgend ist er nur Begleiter, nie Gold beim Hinführen); als Wesen das Modell
+ * ohne den, der auf ihm sitzt (`WorldPack.solos`)
+ */
+export const DRACHE_BARE: readonly Part[] = dress([...DRACHE_MODEL.slice(0, -SADDLE_PARTS), ...DRACHE_EXTRA], BY);
+
+/**
+ * Flügelschlag (#33): die Flügel in Ruhe an den Seiten (0), dann hoch (1), waagrecht ausgebreitet (2) und tief (3) –
+ * je Bild ein festes Modell; geflogen wird 1, 2, 3, 2 (`FLAP`)
+ */
+const WINGS: readonly (readonly Part[])[] = [
+  both([-0.2, -0.31, 0.36, 0.34, 0.06, 0.26, PINK]),
+  [...both([-0.2, -0.45, 0.6, 0.3, 0.2, 0.05, PINK]), ...both([-0.16, -0.51, 0.65, 0.22, 0.06, 0.15, PINK])],
+  both([-0.2, -0.57, 0.5, 0.32, 0.32, 0.05, PINK]),
+  [...both([-0.2, -0.45, 0.36, 0.3, 0.2, 0.05, PINK]), ...both([-0.16, -0.51, 0.24, 0.22, 0.06, 0.13, PINK])],
+];
+/** Bilder des Flügelschlags im Flug, nacheinander */
+export const FLAP = [1, 2, 3, 2] as const;
+
+/** Glitzi mit den Flügeln im Bild `wing` (0: in Ruhe), mit oder ohne Sattel */
+function winged(wing: number, saddle: boolean): Part[] {
+  const body = (saddle ? DRACHE_MODEL : DRACHE_MODEL.slice(0, -SADDLE_PARTS)).filter((p) => p[6] !== PINK);
+  return dress([...body, ...(WINGS[wing] ?? WINGS[0]!), ...DRACHE_EXTRA], BY);
+}
+
 /**
  * Glitzi als Fahrzeug (Lieferung 4): `gold` der Goldsaum des Sattels (bis zur ersten Fahrt: hier steigt das Kind auf),
- * sonst Vanille; `seated` die Figur sitzt im Sattel
+ * sonst Vanille; `seated` die Figur sitzt im Sattel; `wing` Bild des Flügelschlags (0 oder ohne: in Ruhe)
  */
-export function dracheRide({ gold, seated }: { gold: boolean; seated: boolean }): Part[] {
-  const saddle = gold ? DRACHE_FINE : DRACHE_FINE.map((p): Part => (p[6] === SADDLE_GOLD ? recolor(p, VANILLA) : p));
+export function dracheRide({ gold, seated, wing = 0 }: { gold: boolean; seated: boolean; wing?: number }): Part[] {
+  const base = wing ? winged(wing, true) : DRACHE_FINE;
+  const saddle = gold ? base : base.map((p): Part => (p[6] === SADDLE_GOLD ? recolor(p, VANILLA) : p));
   return [...saddle, ...(seated ? RIDER : [])];
 }
 const recolor = ([f, r, z, l, w, h, , , ...rest]: Part, c: string): Part => [f, r, z, l, w, h, c, c, ...rest];
+
+/** Glitzi als Begleiter in der Luft (neben einem Fahrzeug, voraus zu Neuem): ohne Sattel, Flügel im Bild `wing` */
+export const dracheFly = (wing: number): Part[] => winged(wing, false);
+
+/** Ein Glitzerfunke der Spur hinter ihm im Flug und der Sternschnuppe (leuchtet weich) */
+export const sparkParts = (color: string, size: number): Part[] =>
+  dress([[-size / 2, -size / 2, -size / 2, size, size, size, color]], { [color]: { halo: true } });
+/** Die Sternschnuppe: ein heller Stern mit vier Zacken */
+export const STAR_PARTS: readonly Part[] = dress(
+  [
+    [-0.09, -0.09, -0.09, 0.18, 0.18, 0.18, STAR],
+    [-0.04, -0.2, -0.04, 0.08, 0.4, 0.08, STAR],
+    [-0.04, -0.04, -0.2, 0.08, 0.08, 0.4, STAR],
+  ],
+  { [STAR]: { halo: true } },
+);
