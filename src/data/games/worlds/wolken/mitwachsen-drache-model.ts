@@ -9,7 +9,8 @@
 // Spec: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Glitzi)
 
 import { eyes, type Part } from '../../../../lib/games/front';
-import { dress, type Dress } from '../../mitwachsen-fine';
+import { LOOK, figureParts } from '../../mitwachsen';
+import { FIGURE_LEGS, dress, type Dress } from '../../mitwachsen-fine';
 import { RAINBOW_SOFT } from '../../mitwachsen-wolken';
 
 const MINT = '#8fe0c4';
@@ -69,3 +70,18 @@ export const DRACHE_EXTRA: readonly Part[] = [
   [0.33, 0.06, 0.22, 0.01, 0.06, 0.06, STAR],
 ];
 export const DRACHE_FINE: readonly Part[] = dress([...DRACHE_MODEL, ...DRACHE_EXTRA], BY);
+
+/** Die Figur sitzt im Sattel (ohne Beine, sie hängen an den Flanken), an der Lehne */
+const RIDER: readonly Part[] = figureParts(LOOK)
+  .slice(FIGURE_LEGS)
+  .map(([f, r, z, ...rest]): Part => [f - 0.04, r, z + 0.24, ...rest]);
+
+/**
+ * Glitzi als Fahrzeug (Lieferung 4): `gold` der Goldsaum des Sattels (bis zur ersten Fahrt: hier steigt das Kind auf),
+ * sonst Vanille; `seated` die Figur sitzt im Sattel
+ */
+export function dracheRide({ gold, seated }: { gold: boolean; seated: boolean }): Part[] {
+  const saddle = gold ? DRACHE_FINE : DRACHE_FINE.map((p): Part => (p[6] === SADDLE_GOLD ? recolor(p, VANILLA) : p));
+  return [...saddle, ...(seated ? RIDER : [])];
+}
+const recolor = ([f, r, z, l, w, h, , , ...rest]: Part, c: string): Part => [f, r, z, l, w, h, c, c, ...rest];

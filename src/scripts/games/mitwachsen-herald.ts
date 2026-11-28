@@ -8,7 +8,7 @@
 
 import type { GateId } from '../../data/games/mitwachsen';
 import type { Guided } from './mitwachsen-guide';
-import type { PackEvent } from './mitwachsen-pack-types';
+import type { PackEvent, Ride } from './mitwachsen-pack-types';
 import {
   vehiclesOf,
   type MoveCmd,
@@ -31,6 +31,7 @@ export type Heralded = Guided & {
   heraldDue: number;
   work?: Work;
   dig?: Work;
+  ride?: Ride; // die Fahrt, in der die Figur sitzt (Glitzi: im Flug zeigt ihn das Fahrzeug, nicht der Bote)
 };
 
 /**

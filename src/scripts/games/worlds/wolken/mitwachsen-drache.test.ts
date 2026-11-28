@@ -25,7 +25,7 @@ import { VERSION } from '../../mitwachsen-save';
 import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import { canStep, createWorld, standHeight, type World } from '../../mitwachsen-world';
 import { BAHN_PACK, BUILT, EIS_PACK, HOEHLE_PACK, WOLKEN_PACK, seedRange, seedsFor } from '../../test-worlds';
-import { BEDSIDE, DRACHE, FOLLOW, PUFF_EVERY, dracheMeet, guestSpot } from './mitwachsen-drache';
+import { BEDSIDE, DRACHE, FOLLOW, PUFF_EVERY, STAY, dracheMeet, guestSpot, saddled } from './mitwachsen-drache';
 import { GLITTER as SPARKS, dracheFx, glitterAjar, lacks } from './mitwachsen-drache-look';
 import { FIRE, GATE, OPEN, OPEN_TICKS, PUFF_GAP, SNEEZE } from './mitwachsen-glitzer';
 import { HEAVE_END } from '../../mitwachsen-guide';
@@ -92,6 +92,26 @@ function sleepThere(s: State, w: World): Run {
   const faced = { ...s, player: { ...s.player, dir: dir ?? s.player.dir } };
   const r = run(faced, w, [{ type: 'action' }, ...ticks(40)]);
   return r;
+}
+
+/**
+ * Die Figur geht vom Kissen weg (weiter als `STAY` Felder, auf begehbares Land der Lichtung): Glitzi steht auf und folgt
+ */
+function gone(s: State, w: World): State {
+  const [bx, by] = w.homes.lichtung.bed;
+  for (let d = STAY + 3; d < STAY + 12; d++)
+    for (const [dx, dy] of [
+      [d, 0],
+      [-d, 0],
+      [0, d],
+      [0, -d],
+    ] as const) {
+      const [x, y] = [bx + dx, by + dy];
+      if (standHeight(w, s.openGates, x, y) === null || w.realm(x, y) !== 'lichtung') continue;
+      const r = run({ ...s, player: { ...s.player, x, y } }, w, ticks(1)).s;
+      if (glitzi(r)) return r;
+    }
+  throw new Error('kein Platz weg vom Kissen');
 }
 
 /** Die Figur steht auf einem freien Nachbarfeld von Glitzi und schaut zu ihm */
@@ -214,8 +234,12 @@ describe('Glitzi kommt nach dem Schlafen', () => {
     expect(bettOf(s.packs)).toBe('hoehle');
     d = glitzi(s)!;
     expect(d.nap).toBe(true); // er schläft mit
-    const morning = run(s, w, [{ type: 'move', dir: 's' }, TICK]).s;
-    expect(glitzi(morning)!.nap).toBeUndefined();
+    const woke = run(s, w, [{ type: 'move', dir: 's' }]).s;
+    expect(glitzi(woke)!.nap).toBeUndefined(); // wach
+    const morning = run(woke, w, [TICK]).s;
+    // die Figur steht an seinem Kissen: Er liegt mit Sattel darauf, das Fahrzeug zeigt ihn (Lieferung 4)
+    expect(glitzi(morning)).toBeUndefined();
+    expect(saddled(morning)).toBe(true);
   });
 });
 
@@ -252,14 +276,20 @@ describe('Platz am Bett und zu Fuß', () => {
       const goal = [plateRow(gate, BESIDE + 1), plateRow(gate, -BESIDE - 1), ...bay(gate)].find(
         (p) => standHeight(w, ['eis', 'hoehle'], ...p) !== null && !w.cell(...p).plate,
       )!;
-      let s = awake(w, 'hoehle', { fahrt: { wolken: { stage: 'bereit' } } });
+      let s = awake(w, 'hoehle', withBett({ fahrt: { wolken: { stage: 'bereit' } } }, 'hoehle'));
       s = run(s, w, ticks(2)).s;
+      expect(glitzi(s), `Seed ${seed}: liegt mit Sattel am Kissen`).toBeUndefined();
       const path = pathOf(w, s.openGates, [s.player.x, s.player.y], goal, 200000);
       expect(path, `Seed ${seed}: Weg`).not.toBeNull();
       const bad: string[] = [];
       let [jumps, n] = [0, 0];
       for (const [x, y] of path!.slice(1)) {
-        const on = glitzi(s)!;
+        const on = glitzi(s);
+        if (!on) {
+          // er liegt noch am Kissen; weiter als `STAY` weg steht er auf und flattert hinterher
+          s = run({ ...s, player: { ...s.player, x, y } }, w, [TICK]).s;
+          continue;
+        }
         if (on.x === x && on.y === y) {
           // in Glitzi hineingelaufen: Er tauscht den Platz (wie im Spiel)
           const dir = (Object.entries(DIRS) as [Dir, readonly [number, number]][]).find(
@@ -301,13 +331,20 @@ describe('Platz am Bett und zu Fuß', () => {
     },
   );
 
-  it('wartet die Figur, pustet er höchstens alle 20 s einen Glitzerpuff; in den wachen gelaufen, tauscht er den Platz', () => {
+  it('wartet die Figur, pustet er höchstens alle 20 s einen Glitzerpuff (am Kissen und folgend); in den wachen gelaufen, tauscht er den Platz', () => {
     const w = worldFor(1);
-    const s0 = run(awake(w, 'lichtung', { fahrt: { wolken: { stage: 'bereit' } } }), w, ticks(2)).s;
-    const waited = run(s0, w, ticks(PUFF_EVERY * 2 + 5));
-    const calls = heralds(waited.events).filter((w) => w === 'call').length;
-    expect(calls).toBeGreaterThanOrEqual(1);
-    expect(calls).toBeLessThanOrEqual(3);
+    const s0 = run(
+      awake(w, 'lichtung', withBett({ fahrt: { wolken: { stage: 'bereit' } } }, 'lichtung')),
+      w,
+      ticks(2),
+    ).s;
+    for (const s of [s0, gone(s0, w)]) {
+      const waited = run(s, w, ticks(PUFF_EVERY * 2 + 5));
+      const calls = heralds(waited.events).filter((w) => w === 'call').length;
+      expect(calls).toBeGreaterThanOrEqual(1);
+      expect(calls).toBeLessThanOrEqual(3);
+    }
+    const waited = run(gone(s0, w), w, ticks(30));
     const near = besideGlitzi(waited.s, w)!;
     const d = glitzi(near)!;
     const swapped = run(near, w, [{ type: 'move', dir: near.player.dir }]).s;
