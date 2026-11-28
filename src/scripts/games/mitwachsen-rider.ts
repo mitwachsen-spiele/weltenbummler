@@ -101,6 +101,13 @@ export type RideRoute = {
   ahead?: number;
   dark?: ReadonlySet<string>;
   loop?: true;
+  /**
+   * Fliegt (Glitzi): Höhe nur im Bild, die Figur steht in den Regeln auf dem Feld unter ihm; er hält nie vor Tieren auf
+   * den Feldern darunter und sperrt seine Strecke nicht für umherlaufende Tiere
+   */
+  air?: true;
+  /** Nur hin (Glitzis erster Flug vom Bett zur Bucht des Wolkentors): Es steht nur am Halt `home`, gefahren wird nach `out` */
+  oneway?: true;
 };
 
 /** Die Fahrzeuge der Pakete `packs`: je Paket seines (`rules.vehicle`) und seine weiteren (`rules.more`) */
@@ -138,7 +145,7 @@ export type Vehicle = {
   spec: RideSpec;
   needs?: readonly RegionId[];
   reaches?(s: Pick<Rider, 'packs'>): boolean;
-  route(world: World, s: Pick<Rider, 'packs' | 'openGates'>): RideRoute | undefined;
+  route(world: World, s: Pick<Rider, 'packs' | 'openGates'> & { animals?: Rider['animals'] }): RideRoute | undefined;
   ready?(s: Rider, world: World): boolean;
   fans?(s: Rider, world: World): Fan[];
   landed?(s: Rider, world: World, end: End, events: RideEvents): void;

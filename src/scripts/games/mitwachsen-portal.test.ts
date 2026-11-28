@@ -112,8 +112,9 @@ describe('Eis-Portal (Gletscherkessel)', () => {
   it('Thema Eis (Eisscholle, Schneeflocke) und Gegend Eis-Welt; die Portale der Tore stehen auf der Lichtung', () => {
     expect(PORTALS.eiskessel).toEqual({ theme: 'eis', realm: 'eis' });
     expect(portalColor('eiskessel')).toBe(portalColor('eis'));
-    expect(PORTAL_IDS).toHaveLength(10);
-    for (const id of PORTAL_IDS.filter((p) => p !== 'eiskessel' && p !== 'hoehlensee'))
+    expect(PORTAL_IDS).toHaveLength(11);
+    expect(PORTALS.wolkenhimmel).toEqual({ theme: 'wolken', realm: 'wolken' });
+    for (const id of PORTAL_IDS.filter((p) => p !== 'eiskessel' && p !== 'hoehlensee' && p !== 'wolkenhimmel'))
       expect(PORTALS[id], id).toEqual({ theme: id, realm: 'lichtung' });
   });
 });

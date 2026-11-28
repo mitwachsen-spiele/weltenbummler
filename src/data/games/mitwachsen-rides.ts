@@ -17,8 +17,8 @@ import type { GateId } from './mitwachsen';
  * Grubenbahn Funkel (`'grube'`, eine Schleife in der Grotte), der Rodelreifen (`'rodel'`, nur bergab am Rodelberg der
  * Eis-Welt), die Schneeraupe (`'raupe'`, die Rundfahrt der Eis-Welt), die Glitzerblase (`'blase'`, die Rundfahrt der
  * Wolkenwelt: bis Lieferung 7 des Plans docs/games/wolkenwelt.md nur ihre freigehaltene Schleife `Cell.lane`), Glitzi
- * der Glitzerdrache (`'wolken'`: seit Lieferung 3 nur sein Spielstand `packs.fahrt.wolken`, als Bote; Flug und Pendel mit
- * Lieferung 4)
+ * der Glitzerdrache (`'wolken'`: seit Lieferung 3 sein Spielstand `packs.fahrt.wolken` als Bote, seit Lieferung 4 das
+ * Fahrzeug der Wolkenwelt: erster Flug vom Bett zum Wolkentor, nach dem Glitzerfeuer das Pendel zur Ankunftswolke)
  */
 export type RideId = 'schlitten' | 'hoehle' | 'grube' | 'rodel' | 'raupe' | 'blase' | 'wolken';
 
@@ -28,8 +28,11 @@ export type RideId = 'schlitten' | 'hoehle' | 'grube' | 'rodel' | 'raupe' | 'bla
  * eines noch, schläft das Fahrzeug freundlich (mitwachsen-preload.ts)
  */
 export const RIDE_PRELOAD = 6;
-/** Zeichen auf dem Wimpel nach der Festfahrt (Schlitten: Schneeflocke; Zug: Kristall, kommt mit der Laternenfahrt) */
-export type Pennant = 'flocke' | 'kristall';
+/**
+ * Zeichen auf dem Wimpel nach der Festfahrt (Schlitten: Schneeflocke; Zug: Kristall, kommt mit der Laternenfahrt;
+ * Glitzi: Stern, seine Festfahrt kommt mit Lieferung 6 der Wolkenwelt)
+ */
+export type Pennant = 'flocke' | 'kristall' | 'stern';
 
 /** Was jedes Fahrzeug hat */
 type RideBase = {
@@ -131,5 +134,21 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     signal: [523.25, 659.25],
     color: '#3fbfa8',
     loop: true,
+  },
+  // Glitzi, der Glitzerdrache (Paket der Wolkenwelt, Plan docs/games/wolkenwelt.md, Teil A): Die Figur sitzt im Sattel;
+  // der erste Flug vom Bett zur Bucht des Wolkentors (nur hin, `RideRoute.oneway`), nach dem Glitzerfeuer das Pendel
+  // zwischen dem Wolkenkissen am Wolken-Portalstein der Lichtung und der Ankunftswolke; fliegt (`RideRoute.air`), Höhe
+  // nur im Bild. Höchstens 10 Felder je s (Schritte im Raster, schräg im Bild langsamer): Kurze Flüge (vom Lichtungsbett,
+  // das Pendel) dauern 15 s, die langen aus Gletschertal und Grotte bis gut 25 s (nie mehr als 10 % über dem Tempo,
+  // `rideTicks`). Signal: A5 → E6 → G6, hell wie Glitzer (sein Triller G5–A5–C6 ist sein Ruf als Wesen)
+  {
+    id: 'wolken',
+    gate: 'wolken',
+    ticks: [150, 200],
+    pace: 1,
+    signal: [880, 1318.51, 1567.98],
+    color: '#8fe0c4',
+    pennant: 'stern',
+    out: 'bereit',
   },
 ];

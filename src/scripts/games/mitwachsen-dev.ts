@@ -29,7 +29,8 @@
 // Geht die Figur zum Grubenhalt, gräbt er ihn. Die Wolkenwelt (`wolken`, hinter `WOLKEN_LIVE`): Die Figur wacht im
 // Wolkenbett auf; mit `&drache=1` ist Glitzi fällig (Eis- und Höhlentor offen, alle Arten getroffen, die Pakete von
 // Eis-Welt und Grotte kommen mit), die Figur wacht im Bett aus `&bett=` auf (`lichtung`, `eis`, `hoehle`, sonst die
-// Lichtung), und neben dem Bett liegt er; mit `&abend=1` kam er schlafend.
+// Lichtung), und neben dem Bett liegt er; mit `&abend=1` kam er schlafend. Mit `&tor=1` (statt oder mit `&drache=1`) ist
+// das Glitzerfeuer gemacht: Wolkentor offen, Glitzi steht als Pendel an seinem Kissen am Wolken-Portalstein.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
 import { REGIONS, animalId, type RegionId } from '../../data/games/mitwachsen';
@@ -53,7 +54,8 @@ export const DEV_PRELOAD = 'vorladen';
 export const DEV_BAY = 'bucht';
 /**
  * Hau-ruck schon gemacht vorspielen (`&tor=1`, mit `&bau=1`): Höhlentor offen, Stufe `offen`, Tok wartet in der Bucht;
- * die nächste Fahrt von Bahnhof Bär spielt Bau 2
+ * die nächste Fahrt von Bahnhof Bär spielt Bau 2. Mit `?entwickler=wolken`: das Glitzerfeuer gemacht, Wolkentor offen,
+ * Glitzi das Pendel (Stufe `offen`)
  */
 export const DEV_OPEN = 'tor';
 /**
@@ -88,9 +90,12 @@ export const DEV_DRAGON = 'drache';
 export const DEV_BED = 'bett';
 /** Betten, die `&bett=` kennt */
 const DRAGON_BEDS: readonly RegionId[] = ['lichtung', 'eis', 'hoehle'];
-/** Bett aus `&bett=` (sonst die Lichtung) und ob Glitzi vorgespielt wird; null ohne `&drache=1` mit der Wolkenwelt */
+/**
+ * Bett aus `&bett=` (sonst die Lichtung) und ob Glitzi vorgespielt wird; null ohne `&drache=1` oder `&tor=1` mit der
+ * Wolkenwelt
+ */
 const dragonIn = (own: readonly PackId[], q: URLSearchParams): RegionId | null => {
-  if (!own.includes('wolken') || q.get(DEV_DRAGON) !== '1') return null;
+  if (!own.includes('wolken') || (q.get(DEV_DRAGON) !== '1' && q.get(DEV_OPEN) !== '1')) return null;
   const bed = q.get(DEV_BED) as RegionId;
   return DRAGON_BEDS.includes(bed) ? bed : 'lichtung';
 };
@@ -125,7 +130,8 @@ export function glimpse(search: string, ids: readonly PackId[]): Glimpse {
   const later = new URLSearchParams(search).get(DEV_PRELOAD) === '1' && !own.includes('hoehle');
   const brought = own.flatMap((id) => WITH[id] ?? []).filter((id) => !(later && id === 'hoehle'));
   const dragon = dragonIn(own, new URLSearchParams(search));
-  const glitzi: PackId[] = dragon ? ['eis', 'hoehle'] : []; // Glitzi kommt erst nach Eis-Welt und Höhlenwelt
+  // Glitzi kommt erst nach Eis-Welt und Höhlenwelt; er fliegt mit der Fahr-Engine
+  const glitzi: PackId[] = dragon ? ['eis', 'hoehle', 'fahrt'] : [];
   const packs = [...new Set([...own, ...brought, ...tok, ...glitzi])].filter((id) => ids.includes(id));
   // Laternenfahrt vorspielen nur, wo `devProgress` es tut (Ausbau 2, Tor offen, also nicht mit `&vorladen=1`)
   const q = new URLSearchParams(search);
@@ -154,7 +160,7 @@ export function devProgress(dev: readonly PackId[], search: string, given: Progr
   const grubed = dev.includes('grube') ? (digging ? withDig(given) : withFunkel(given)) : given;
   const q0 = new URLSearchParams(search);
   const dragon = dragonIn(dev, q0);
-  const p = dragon ? withDragon(grubed, dragon, q0.get(DEV_EVENING) === '1') : grubed;
+  const p = dragon ? withDragon(grubed, dragon, q0.get(DEV_EVENING) === '1', q0.get(DEV_OPEN) === '1') : grubed;
   if (!dev.includes('bahn')) return p;
   const built = builtIn(search);
   const packs = { ...p.packs, bahn: { built } };
@@ -176,9 +182,10 @@ export function devProgress(dev: readonly PackId[], search: string, given: Progr
 
 /**
  * Glitzi vorspielen: Eistor und Höhlentor offen, jede Art von Lichtung, Eis und Höhle getroffen, Glitzi fällig am Bett
- * `bed` (mit `late` schlafend, `schlaeft`), außer der Spielstand ist schon weiter
+ * `bed` (mit `late` schlafend, `schlaeft`), außer der Spielstand ist schon weiter; mit `open` (`&tor=1`) ist das
+ * Glitzerfeuer gemacht: Wolkentor offen, Glitzi das Pendel (Stufe `offen`)
  */
-function withDragon(p: Progress, bed: RegionId, late: boolean): Progress {
+function withDragon(p: Progress, bed: RegionId, late: boolean, open = false): Progress {
   const fahrt = typeof p.packs.fahrt === 'object' && p.packs.fahrt !== null ? p.packs.fahrt : {};
   const wolken = typeof p.packs.wolken === 'object' && p.packs.wolken !== null ? p.packs.wolken : {};
   const met = REGIONS.filter((r) => DRAGON_BEDS.includes(r.id)).flatMap((r) =>
@@ -186,11 +193,11 @@ function withDragon(p: Progress, bed: RegionId, late: boolean): Progress {
   );
   return {
     ...p,
-    openGates: [...new Set([...p.openGates, 'eis' as const, 'hoehle' as const])],
+    openGates: [...new Set([...p.openGates, 'eis' as const, 'hoehle' as const, ...(open ? ['wolken' as const] : [])])],
     met: [...new Set([...p.met, ...met])].sort(),
     packs: {
       ...p.packs,
-      fahrt: { ...fahrt, wolken: { stage: 'faellig', ...(late && { schlaeft: true }) } },
+      fahrt: { ...fahrt, wolken: open ? { stage: 'offen' } : { stage: 'faellig', ...(late && { schlaeft: true }) } },
       wolken: { ...wolken, bett: bed },
     },
   };

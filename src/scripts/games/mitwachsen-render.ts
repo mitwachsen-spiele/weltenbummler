@@ -254,7 +254,7 @@ export class Renderer {
     const byId = new Map(state.animals.map((a) => [a.id, a]));
     const rides = new Map<number, RideBody[]>();
     for (const r of sc.rides) {
-      const row = Math.ceil(r.y - 1e-6);
+      const row = r.aloft ? y1 : Math.ceil(r.y - 1e-6); // hoch in der Luft: nach allen Reihen
       rides.set(row, [...(rides.get(row) ?? []), r]);
     }
     const marks = byRow(this.all((v) => v.marks?.(state, world) ?? [])); // Schneespur des Fahrzeugs

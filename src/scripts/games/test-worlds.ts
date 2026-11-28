@@ -44,9 +44,9 @@ export const BAHN_PACK = bahn;
  */
 export const GRUBE_PACK = grube;
 /**
- * Das Paket der Wolkenwelt (hinter `WOLKEN_LIVE`): nicht in `PACKS`, weil der Schalter aus ist und es dann nichts baut;
- * Tests der Wolkenwelt bauen ihre Welten selbst mit eingeschaltetem Schalter (`tryWolken`), nicht über `worldOf`, dessen
- * Zwischenspeicher den Schalter nicht kennt
+ * Das Paket der Wolkenwelt (freigeschaltet seit Lieferung 4, `WOLKEN_LIVE`): nicht in `PACKS`, damit die übrigen Tests
+ * ihre Welten ohne sie bauen (ohne Paket steht hinter dem Wolkentor eine Klippe); Tests der Wolkenwelt reichen es herein
+ * (`worldOf(seed, [...PACKS, WOLKEN_PACK])`) oder bauen ihre Welten selbst
  */
 export const WOLKEN_PACK = wolken;
 /** Spielstand der Pakete mit gegrabenem Gang der Grubenbahn (`packs.fahrt.grube`, Stufe `bereit`), für `worldOf` */
@@ -88,7 +88,7 @@ export const SAMPLE_SEEDS: readonly number[] = [1, 7, 42, 2026, 123456];
  * Seeds, an denen ein Eigenschafts-Test im tiefen Lauf einmal scheiterte (die Meldung nennt den Seed): Nur anhängen, nie
  * streichen, auch wenn der Fehler behoben ist. Sie laufen in jedem Lauf mit, in jedem Eigenschafts-Test
  */
-export const REGRESSION_SEEDS: readonly number[] = [11, 2, 18, 287];
+export const REGRESSION_SEEDS: readonly number[] = [11, 2, 18, 287, 221];
 
 /** Die Seeds `from` bis `to` (beide eingeschlossen) */
 export const seedRange = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);

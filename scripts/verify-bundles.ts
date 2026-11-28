@@ -104,14 +104,14 @@ export const RULES: Rule[] = [
       // mit Wolkenwulst, Regenbogenbrücken A, B und C mit Geländer, Zuhause (Wolkenbett, Wolkentrog, Wolkenschale,
       // Regenbogendach, Gieß-Wölkchen, Wolkenklee, Klangstein), Regenbogenbüsche, Schleife der Glitzerblase, Wohnorte und
       // Modelle der vier ersten Arten und die Zeichenteile der 2D-Ansicht; Lieferung 3: Glitzi als Bote (Regeln, Modell,
-      // Bild und Ton, Spielstand) und das Glitzerfeuer am Wolkentor; hinter `WOLKEN_LIVE` nur über den Entwickler-Schalter
-      // oder, wenn Glitzi kommen kann, geholt
+      // Bild und Ton, Spielstand) und das Glitzerfeuer am Wolkentor; Lieferung 4: Glitzi als Fahrzeug (erster Flug,
+      // Pendel, Körper und Töne), Klangstein des Tors, Portal; geholt, sobald das Wolkentor eine Rolle spielt
       { chunks: /\/welt-wolken\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-wolken-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wolken)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 26,0 KB (Lieferung 3, Glitzi und Glitzerfeuer; vorher 13,2 KB): über der Grenze, darum nach gemessen + 10 %
-    budget: 28.6 * 1024,
+    // Gemessen 32,0 KB (Lieferung 4, Glitzi fliegt; vorher 26,0 KB): über der Grenze, darum nach gemessen + 10 %
+    budget: 35.2 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
@@ -138,10 +138,12 @@ export const RULES: Rule[] = [
     // Die Fahr-Engine aller Fahrzeuge (einsteigen, fahren, Hindernis, Tunnel, ankommen), samt dem, was sie mit den Paketen
     // der Fahrzeuge teilt (Halte, Spielstand packs.fahrt); keine eigene Welt, kein 3D-Teil. Kommt, sobald es ein Fahrzeug
     // geben kann (Eistor offen); dazu das Schlafen am Halt, solange ein Paket fehlt (Vorladen), das Fest je Fahrzeug
-    // (`Vehicle.feast`), das Aufwachen am neuen Spieltag (`schlaeft`) und die Schleife (`RideRoute.loop`, Grubenbahn)
+    // (`Vehicle.feast`), das Aufwachen am neuen Spieltag (`schlaeft`), die Schleife (`RideRoute.loop`, Grubenbahn) und
+    // Flüge (`RideRoute.air`, `oneway`: Glitzi)
     chunks: /\/welt-fahrt\.[\w-]+\.js$/,
-    // Gemessen 10,6 KB (mit der Schleife, ihrer Formprüfung `loopOk` und ihren Runden, Issue 48)
-    budget: 11.0 * 1024,
+    // Gemessen 10,7 KB (Lieferung 4 der Wolkenwelt: `air`, `oneway`, `LONG`;
+    // vorher 10,6 KB): unter 3 % Luft, darum Grenze nach gemessen + 10 %
+    budget: 11.8 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

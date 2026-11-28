@@ -5,7 +5,8 @@
 // Gieß-Wölkchen über seiner Pfütze und links vorn am Bett der Klangstein `wolkenbett`. Erster Teil (Lieferung 2): über
 // Brücke B (mit Buckel) auf die Hüpfwolke, über Brücke C (Bogen 2→3→2) auf die Blütenwolke mit erhöhtem Rand und den
 // Regenbogenbüschen; Wohnorte der vier ersten Arten je Insel; die Schleife der Glitzerblase um die Himmelsmitte bleibt
-// Himmel (`Cell.lane`). Zwischen den Inseln liegt Himmel
+// Himmel (`Cell.lane`). Seit Lieferung 4 der Klangstein des Tors (`wolken-offen`) auf der Ankunftswolke und das Portal
+// `wolkenhimmel` (Ankunftswolke und Ausbuchtung der Kuschelwolke im Kreis um das Bett). Zwischen den Inseln liegt Himmel
 // (`sky`): Darauf steht niemand, also fällt niemand hinunter. Jeder Inselrand und jedes Brückengeländer ist ein fester
 // Wolkenwulst (`cloudpuff`), der beim Dagegenlaufen zurückfedert (mitwachsen-edge.ts). Die Lage gerade hinter dem Gang
 // wie das Gletschertal (`straightCentre`), sie hängt nicht vom Seed ab. Teil des Welt-Pakets der Wolkenwelt (index.ts).
@@ -25,9 +26,12 @@ import {
 } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 import type { Cell } from '../../mitwachsen-cell';
 import { placeHome, type Homestead } from '../../mitwachsen-home';
+import { HOMES } from '../../../../data/games/mitwachsen-homes';
 import { straightCentre } from '../../mitwachsen-behind';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 import { findSpawns } from '../../mitwachsen-spawns';
+import { platformCells, type Portal } from '../../mitwachsen-portal';
+import { CLOUD_PORTAL } from '../../../../data/games/mitwachsen-portals';
 
 const { rx, ry } = WOLKEN.shape;
 const OUTER = { rx: rx + WOLKEN.margin, ry: ry + WOLKEN.margin };
@@ -149,7 +153,8 @@ export function buildWolken(
   // Gang ab seiner Mitte gehört zur Wolkenwelt (dort wechselt die Tieranzeige), wie bei Gletschertal und Grotte
   for (let t = gang.depth + 1 + Math.floor((gang.end - gang.depth) / 2); t <= gang.end; t++)
     for (let u = -gang.half - gang.wall; u <= gang.half + gang.wall; u++) realm.add(key(...gang.at(u, t)));
-  const isles: readonly Isle[] = Object.values(WOLKEN.isles);
+  const nook: Isle = { at: nookAt(at, bed), ...WOLKEN.nook };
+  const isles: readonly Isle[] = [...Object.values(WOLKEN.isles), nook];
   for (let o = ry - OUTER.ry; o <= ry + OUTER.ry; o++)
     for (let u = -OUTER.rx; u <= OUTER.rx; u++)
       for (const isle of isles) {
@@ -166,6 +171,13 @@ export function buildWolken(
   for (const [du, dv] of WOLKEN.bushes)
     put(at(mid[0] + du, mid[1] + dv), { ...cloud(WOLKEN.isles.blueten.h), deco: 'rainbowbush', solid: true });
   keepLane(at, map);
+  const portal = platforms(at, nook.at, bed, map, put);
+  put(at(...WOLKEN.gateStone), {
+    ...cloud(WOLKEN.isles.ankunft.h),
+    deco: 'klangstein',
+    solid: true,
+    story: 'wolken-offen',
+  });
   const reach = reachOf(home.wake, map);
   // was man nicht erreichen kann (etwa der Streifen hinter der Rückwand des Regenbogendachs), wird Wolkenwulst: keine
   // Ecke, die man sieht, aber nie betritt
@@ -176,11 +188,11 @@ export function buildWolken(
   const spots = [...reach].flatMap((k) => {
     const c = map.get(k)!;
     const [x, y] = k.split(',').map(Number) as [number, number];
-    return c.region === 'wolken' && !c.garden && c.ground === 'cloud' && !gangCell(gang, place, x, y)
+    return c.region === 'wolken' && !c.garden && !c.portal && c.ground === 'cloud' && !gangCell(gang, place, x, y)
       ? [[x, y] as Point]
       : [];
   });
-  const stone: Point = at(...WOLKEN.gateStone); // Klangstein des Tors (Fassung „offen“ mit Lieferung 4)
+  const stone: Point = at(...WOLKEN.gateStone); // Klangstein des Tors, zweite Fassung (`wolken-offen`)
   const more: [StoryId, Point][] = [['wolkenbett', [bed[0] + CLOUD_STONE[0], bed[1] + CLOUD_STONE[1]]]];
   const rain = rainAt(bed, at(...WOLKEN.isles.ankunft.at));
   return {
@@ -190,7 +202,42 @@ export function buildWolken(
     spawns: spawnsOf(seed, at, bed, rain, new Set(spots.map((p) => key(...p)))),
     stone,
     more,
+    portal: [CLOUD_PORTAL, portal],
   };
+}
+
+/**
+ * Mitte der Ausbuchtung der Kuschelwolke [quer, vom Tor weg]: `portalRing` Felder neben ihrer Mitte (am Bett) quer zum
+ * Gang, außen, sonst innen: dort, wo sie nicht hinter dem Regenbogendach liegt (im Raster der Karte nördlich des Betts)
+ */
+function nookAt(at: Place['at'], bed: Point): Isle['at'] {
+  const [u, o] = WOLKEN.isles.kuschel.at;
+  // zwei Felder zum Tor hin: innen bleibt so die Schleife der Glitzerblase frei (Abstand zu Bett und Ring bleibt 9)
+  const sides = [-1, 1].map((s) => [u + s * HOMES.wolken.portalRing, o - 2] as const);
+  return sides.find((p) => at(...p)[1] - bed[1] >= -2) ?? sides[0]!;
+}
+
+/**
+ * Die beiden Plattformen des Portals der Wolkenwelt (3 × 3 auf Wolkenboden): auf der Ankunftswolke (`WOLKEN.portal`)
+ * und im Kreis um das Wolkenbett auf der Ausbuchtung der Kuschelwolke (`WOLKEN.nook`). Es erwacht, sobald die Figur am
+ * Wolkenbett ankommt (`bed`)
+ */
+function platforms(
+  at: Place['at'],
+  nook: Isle['at'],
+  bed: Point,
+  map: Map<string, Cell>,
+  put: (p: Point, c: Cell) => void,
+): Portal {
+  const portal: Portal = { gate: at(...WOLKEN.portal), home: at(...nook), bed };
+  for (const side of ['gate', 'home'] as const)
+    for (const { x, y, at: part } of platformCells(portal[side]))
+      put([x, y], {
+        ...cloud(map.get(key(x, y))?.h ?? 1),
+        deco: part === 'centre' ? 'portal' : 'portalrim',
+        portal: { id: CLOUD_PORTAL, side, at: part },
+      });
+  return portal;
 }
 
 const WOLKEN_REGION = REGIONS.find((r) => r.id === 'wolken')!; // die Gegend gibt es immer (mitwachsen.ts)

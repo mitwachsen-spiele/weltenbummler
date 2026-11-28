@@ -17,6 +17,7 @@ describe('Geschichten der Klangsteine', () => {
         'bahnhof',
         'grube',
         'wolkenbett',
+        'wolken-offen',
       ].sort(),
     );
     expect(Object.keys(STORY_TEXTS).sort()).toEqual(Object.keys(STORIES).sort());
@@ -39,6 +40,16 @@ describe('Geschichten der Klangsteine', () => {
     expect(first.text.split('. ')[0]).toBe(open.text.split('. ')[0]);
     expect(open.text.split('. ')[1]).toMatch(/^Und jetzt ist sie offen, weil du mit Tok zusammen/);
     expect(STORIES['hoehle-offen'].melody).toEqual(STORIES.hoehle.melody);
+  });
+
+  it('die Wolken-Geschichte hat zwei Fassungen (Lieferung 4): gleicher erster Satz, gleiche Melodie, die zweite wortgleich aus dem Plan', () => {
+    const [first, open] = [STORY_TEXTS.wolken, STORY_TEXTS['wolken-offen']];
+    expect(first.text.split('. ').slice(0, 2)).toEqual(open.text.split('. ').slice(0, 2));
+    expect(
+      open.text.endsWith('Der kleine Drache hat dich hinaufgetragen, und du darfst mit ihm fliegen, so oft du willst.'),
+    ).toBe(true);
+    expect(STORIES['wolken-offen'].melody).toEqual(STORIES.wolken.melody);
+    expect(readFileSync('docs/games/wolkenwelt.md', 'utf8').replace(/\s+/g, ' ')).toContain(open.text);
   });
 
   it('die Geschichten der Bahn: Toks Geschichte im Lokschuppen und der Bahnhof Bär, mit eigener Melodie', () => {

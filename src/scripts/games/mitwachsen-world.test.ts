@@ -156,8 +156,12 @@ describe('Start auf der Lichtung', () => {
           expect(w.cell(x, y).gate).toBe(g.id);
           expect(standHeight(w, [], x, y)).toBeNull();
         }
-        // das Eistor öffnet der Pinguin, das Höhlentor Tok
-        const opens = { eis: { key: 'pinguin' }, hoehle: { key: 'tok', after: 'eis' } } as Record<string, unknown>;
+        // das Eistor öffnet der Pinguin, das Höhlentor Tok, das Wolkentor Glitzi (seit der Freischaltung, Lieferung 4)
+        const opens = {
+          eis: { key: 'pinguin' },
+          hoehle: { key: 'tok', after: 'eis' },
+          wolken: { key: 'drache', after: 'hoehle' },
+        } as Record<string, unknown>;
         expect(g.opens).toEqual(opens[g.id] ?? 'never');
       }
     });
@@ -468,9 +472,10 @@ describe('Welt-Pakete', () => {
     });
 
     it(`Seed ${seed}: Hinter dem Höhlentor steht ohne Paket eine Felswand, mit Paket die Grotte`, () => {
-      expect(bare.worlds).toEqual(['eis', 'hoehle']); // gebaut hinter beiden Toren: Eisklippe und Felswand
+      // gebaut hinter den drei Toren mit Welt: Eisklippe, Wolkenklippe (seit der Freischaltung) und Felswand
+      expect(bare.worlds).toEqual(['eis', 'wolken', 'hoehle']);
       expect(bare.spotsOf('hoehle')).toEqual([]);
-      expect(crossings(bare).map((c) => c.gate.id)).toEqual(['eis', 'hoehle']);
+      expect(crossings(bare).map((c) => c.gate.id)).toEqual(['eis', 'wolken', 'hoehle']);
       expect(bare.homes.hoehle.realm).toBe('hoehle'); // ein Zuhause hat sie trotzdem (TypeScript verlangt es)
       const gate = bare.gates.get('hoehle')!;
       // gleich hinter der Mündung des Gangs: drei Reihen Fels, Reihe für Reihe höher, so breit wie Gang und Türme

@@ -10,22 +10,26 @@
 import { GATES, type GateId, type GateTheme, type RegionId } from './mitwachsen';
 
 /**
- * Portale: je großes Tor eines (heißt wie das Tor), das Eis-Portal im Gletscherkessel und das Portal am stillen See der
- * Kristallgrotte (erwacht erst später, nach dem Maulwurf)
+ * Portale: je großes Tor eines (heißt wie das Tor), das Eis-Portal im Gletscherkessel, das Portal am stillen See der
+ * Kristallgrotte (erwacht erst später, nach dem Maulwurf) und das Portal der Wolkenwelt
  */
-export type PortalId = GateId | 'eiskessel' | 'hoehlensee';
+export type PortalId = GateId | 'eiskessel' | 'hoehlensee' | 'wolkenhimmel';
 export const ICE_PORTAL = 'eiskessel' satisfies PortalId;
 export const CAVE_PORTAL = 'hoehlensee' satisfies PortalId;
+/** Portal der Wolkenwelt: auf der Ankunftswolke und im Kreis um das Wolkenbett (Lieferung 4) */
+export const CLOUD_PORTAL = 'wolkenhimmel' satisfies PortalId;
 /**
  * Je Portal: Thema (Bild und Farben der Plattform, Funken) und Gegend, in der seine beiden Plattformen stehen.
  * Ein Portal verbindet immer nur Tor und Bett derselben Gegend: Die Portale der Tore stehen auf der Lichtung (neben dem
  * Tor und im Kreis um ihr Bett), das Eis-Portal im Kessel (am Talende und im Kreis um das Schneebett), das Portal
- * `hoehlensee` in der Grotte (hinter dem stillen See und im Kreis um das Höhlenbett).
+ * `hoehlensee` in der Grotte (hinter dem stillen See und im Kreis um das Höhlenbett), das Portal `wolkenhimmel` in der
+ * Wolkenwelt (auf der Ankunftswolke und im Kreis um das Wolkenbett, auf einem Wolkenkissen am Rand der Kuschelwolke).
  */
 export const PORTALS = Object.fromEntries([
   ...GATES.map((g) => [g.id, { theme: g.theme, realm: g.region }] as const),
   [ICE_PORTAL, { theme: 'eis', realm: 'eis' }],
   [CAVE_PORTAL, { theme: 'hoehle', realm: 'hoehle' }],
+  [CLOUD_PORTAL, { theme: 'wolken', realm: 'wolken' }],
 ]) as Readonly<Record<PortalId, { theme: GateTheme; realm: RegionId }>>;
 /** Alle Portal-Kennungen (Spielstände behalten nur diese) */
 export const PORTAL_IDS = Object.keys(PORTALS) as readonly PortalId[];

@@ -28,12 +28,12 @@ const STAR = ['#ffffff', '#fff6c2', RAINBOW_SOFT[4], RAINBOW_SOFT[0]] as const;
 const C5 = 523.25;
 const PENTA = [C5, 587.33, 659.25, 783.99, 880]; // C–D–E–G–A
 /** Triller G5–A5–C6, ab `at` s */
-const trill = (at = 0, gain = 0.06): Scored[] =>
+export const trill = (at = 0, gain = 0.06): Scored[] =>
   [783.99, 880, 1046.5].map((f, i): Scored => [f, 0.09, 'sine', gain, 1, at + i * 0.12]);
 /** Flügel-Fwupp: weiches Dreieck, gleitet hinauf */
-const fwupp = (at = 0): Scored => [329.63, 0.16, 'triangle', 0.04, 523.25 / 329.63, at];
+export const fwupp = (at = 0): Scored => [329.63, 0.16, 'triangle', 0.04, 523.25 / 329.63, at];
 /** Leises „Zzz“: Sinus G4, gleitet zu E4 */
-const ZZZ: Scored = [392, 0.5, 'sine', 0.03, 329.63 / 392, 0];
+export const ZZZ: Scored = [392, 0.5, 'sine', 0.03, 329.63 / 392, 0];
 /** Weiches „Hatschi“: kurz hinauf, dann hinab (Glitzi beim Aufwachen, die Riesenwolke beim Glitzerfeuer) */
 const sneeze = (at = 0, [a, b] = [659.25, 783.99]): Scored[] => [
   [a, 0.08, 'sine', 0.05, b / a, at],

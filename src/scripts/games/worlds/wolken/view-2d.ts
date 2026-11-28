@@ -3,7 +3,8 @@
 // Deko-Art an den Haken `drawDeco` des Kerns gehängt), der helle Himmel hinter der Welt (`heaven`, zwischen den Inseln
 // scheint er durch) und ein weicher Fleck unter Trog, Schale und Busch; Glitzi, der Bote: Bild und Ton zu seinen
 // Ereignissen (`heraldFx`), sein Umriss als fehlender Schritt am Wolkentor (`lacks`) und das Tor im Glitzerfeuer
-// (`ajar`, mitwachsen-drache-look.ts). Wetter, Sonnenregen und Regenbogen kommen später
+// (`ajar`, mitwachsen-drache-look.ts); Glitzi als Fahrzeug mit Sattel am Halt und im Flug samt Tönen (`bodies`,
+// `rideFx`, mitwachsen-flight-look.ts). Wetter, Sonnenregen und Regenbogen kommen später
 // (Plan docs/games/wolkenwelt.md, Lieferung 8).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“)
 
@@ -11,6 +12,7 @@ import { WOLKEN_COLORS } from '../../../../data/games/worlds/wolken/mitwachsen-w
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
 import { wolkenBoxes } from './mitwachsen-wolken-look';
 import { dracheFx, glitterAjar, lacks } from './mitwachsen-drache-look';
+import { flightBodies, flightFx } from './mitwachsen-flight-look';
 
 /** Dinge der Wolkenwelt: Quader wie in 3D */
 export const look: DrawDeco = (world, c, x, y) => wolkenBoxes(world, c, x, y);
@@ -38,6 +40,8 @@ export const view: View2D = {
       : null,
   heaven: WOLKEN_COLORS.sky,
   heraldFx: (e) => dracheFx(e),
+  bodies: flightBodies, // Glitzi als Fahrzeug: mit Sattel am Halt und im Flug (mitwachsen-flight-look.ts)
+  rideFx: (e) => flightFx(e),
   lacks,
   ajar: (state, reduced) => glitterAjar(state, reduced),
 };

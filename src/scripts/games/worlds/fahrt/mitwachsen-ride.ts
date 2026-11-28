@@ -109,14 +109,19 @@ function due(c: Ctx, s: Rider, world: World, events: RideEvents) {
   clear(c, s, world, at, events);
 }
 
+/** So weit (Faktor) darf eine lange Strecke in 20 s über das Tempo gehen; noch länger, dauert die Fahrt länger (Seed 221) */
+export const LONG = 1.1;
+
 /**
- * Dauer einer Fahrt in Takten, immer in `ticks` gehalten (15–20 s): mit Tempo (`spec.pace`, der Zug) Länge / Tempo, das
- * Tempo ist also die Höchstgeschwindigkeit (eine kurze Strecke, etwa bis zum Prellbock in der Bucht, fährt langsamer);
- * sonst Länge × 1,5 (der Schlitten)
+ * Dauer einer Fahrt in Takten, in `ticks` gehalten (15–20 s): mit Tempo (`spec.pace`, der Zug) Länge / Tempo, das
+ * Tempo ist also die Höchstgeschwindigkeit (eine kurze Strecke, etwa bis zum Prellbock in der Bucht, fährt langsamer;
+ * eine lange darf in 20 s bis `LONG` darüber, eine noch längere, wenn die Grotte sehr weit weg liegt wie in Seed 221,
+ * dauert länger als 20 s, schneller fährt sie nie); sonst Länge × 1,5 (der Schlitten)
  */
 export function rideTicks(spec: Pick<Vehicle['spec'], 'ticks' | 'pace'>, len: number): number {
   const [lo, hi] = spec.ticks;
-  return Math.min(hi, Math.max(lo, Math.round(spec.pace ? len / spec.pace : len * 1.5)));
+  const cap = spec.pace ? Math.max(hi, Math.ceil(len / (spec.pace * LONG))) : hi;
+  return Math.min(cap, Math.max(lo, Math.round(spec.pace ? len / spec.pace : len * 1.5)));
 }
 
 /**
@@ -322,7 +327,7 @@ function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
   const len = c.r.path.length - 1;
   nextLap(c, s, ride, len, events);
   const i = Math.floor(ride.pos + EPS);
-  const [block] = ahead(c, s, ride, i + 1, reachOf(c, ride));
+  const [block] = c.r.air ? [] : ahead(c, s, ride, i + 1, reachOf(c, ride)); // ein Flug hält nie vor Tieren darunter
   if (block) {
     ride.phase = 'stop';
     ride.at = s.tick;
@@ -501,7 +506,7 @@ export function rideRules(v: Vehicle): One {
       // die Lichtung erst ab `spec.out` (Schlitten: nach der ersten Heimfahrt); die eigene Strecke als Feld immer;
       // eine Schleife hat keinen Halt dort (kein `spec.out`)
       if (v.spec.out && rank(stage) < rank(v.spec.out) && world.cell(x, y).ride !== id) return false;
-      return at.out.cells.has(k) || (a.mode === 'wander' && r.on.has(k));
+      return at.out.cells.has(k) || (a.mode === 'wander' && !r.air && r.on.has(k));
     },
   };
 }

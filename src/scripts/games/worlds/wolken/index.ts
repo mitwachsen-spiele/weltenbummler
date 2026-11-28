@@ -6,8 +6,10 @@
 // und die Modelle der ersten vier Arten (Wolkenalpaka, Flamingo, Ara, Einhornfohlen). Lieferungen 1 und 2 des Plans
 // docs/games/wolkenwelt.md (Grundriss, erster Teil der Welt); dazu seit Lieferung 3 Glitzi, der Glitzerdrache, als Bote
 // (`rules.herald`, mitwachsen-drache.ts: kommt nach dem Schlafen, wenn alle Arten getroffen sind, folgt zu Fuß) samt
-// Glitzerfeuer am Wolkentor (`rules.ritual`, mitwachsen-glitzer.ts) und Modell (`DRACHE_MODEL`); Flug, Pendel,
-// Spielgeräte und die übrigen Inseln kommen mit den nächsten Lieferungen. Hinter dem Schalter `WOLKEN_LIVE` (src/data/games/mitwachsen-live.ts):
+// Glitzerfeuer am Wolkentor (`rules.ritual`, mitwachsen-glitzer.ts) und Modell (`DRACHE_MODEL`); seit Lieferung 4 Glitzi
+// als Fahrzeug (`rules.vehicle`, mitwachsen-flight.ts: erster Flug vom Bett zum Wolkentor, danach das Pendel zur
+// Ankunftswolke), der Klangstein des Tors und das Portal der Wolkenwelt; Spielgeräte und die übrigen Inseln kommen mit
+// den nächsten Lieferungen. Hinter dem Schalter `WOLKEN_LIVE` (src/data/games/mitwachsen-live.ts):
 // Solange er aus ist, holt das Spiel dieses Paket nie von selbst und baut es nicht ein; nur der Entwickler-Schalter
 // holt es (`/?entwickler=wolken`, mitwachsen-dev.ts). Nichts außerhalb dieses Ordners importiert statisch von hier
 // (geprüft durch `npm run arch`): im Build `_astro/welt-wolken.<hash>.js` (Name aus astro.config.mjs), gemessen mit
@@ -24,6 +26,8 @@ import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
 import { buildWolken, placeWolken } from './mitwachsen-wolken';
 import { DRACHE_RULES } from './mitwachsen-drache';
+import { drache } from './mitwachsen-flight';
+import { haltSight } from '../../mitwachsen-ride-kit';
 import { GLITTER } from './mitwachsen-glitzer';
 import { wakeRides } from '../../mitwachsen-ride-save';
 import { DRACHE_FINE, DRACHE_MODEL } from '../../../../data/games/worlds/wolken/mitwachsen-drache-model';
@@ -35,8 +39,11 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   gate: 'wolken',
   build: buildWolken,
   place: placeWolken,
-  // Glitzi, der Bote (mitwachsen-drache.ts), und sein Glitzerfeuer am Wolkentor (mitwachsen-glitzer.ts)
-  rules: { bump: () => false, herald: DRACHE_RULES, ritual: GLITTER },
+  // Glitzi, der Bote (mitwachsen-drache.ts), sein Glitzerfeuer am Wolkentor (mitwachsen-glitzer.ts) und Glitzi als
+  // Fahrzeug: erster Flug vom Bett zum Wolkentor, danach das Pendel (mitwachsen-flight.ts; Fahrregeln aus dem Paket der
+  // Fahrzeuge)
+  rules: { bump: () => false, herald: DRACHE_RULES, ritual: GLITTER, vehicle: drache },
+  sights: [haltSight(drache)], // sein Sattel lockt bis zum ersten Flug
   dawn: wakeRides, // am nächsten echten Spieltag wacht Glitzi auf, wenn er am Abend schlafend kam
   view,
   view3d: () => import('./view-3d').then((m) => m.view3d),

@@ -66,21 +66,20 @@ function placeOf(seed: number): ReturnType<typeof placeWolken> {
 const cellsOf = (seed: number): Point[] => [...placeOf(seed).cells];
 
 describe('Schalter WOLKEN_LIVE', () => {
-  it('ist aus; nur der Blick hinein schaltet ihn für die Seite an', () => {
-    expect(WOLKEN_LIVE).toBe(false);
-    expect(wolkenOn()).toBe(false);
-    const wolken = REGIONS.find((r) => r.id === 'wolken');
-    expect(roomOf(wolken)).toBeUndefined(); // ohne Schalter kein Platz: fehlt in der Hüllenrechnung
-    tryWolken();
-    expect(roomOf(wolken)).toEqual(WOLKEN_ROOM);
+  it('ist seit Lieferung 4 an (Freischaltung): Die Wolkenwelt hat ihren Platz, auch ohne den Blick hinein', () => {
+    tryWolken(false);
+    expect(WOLKEN_LIVE).toBe(true);
+    expect(wolkenOn()).toBe(true);
+    expect(roomOf(REGIONS.find((r) => r.id === 'wolken'))).toEqual(WOLKEN_ROOM);
   });
 
-  it('ohne Schalter baut auch das geladene Paket nichts: die Welt bleibt wie ohne Paket', () => {
+  it('das geladene Paket baut die Wolkenwelt; ohne Paket steht hinter dem Wolkentor eine Klippe', () => {
+    tryWolken(false);
     const [w, bare] = [createWorld(7, [WOLKEN_PACK]), createWorld(7, [])];
-    expect(w.worlds).not.toContain('wolken');
-    const bed = wolkenWorld(7).homes.wolken.bed;
-    expect(w.cell(...bed)).toEqual(bare.cell(...bed));
-    expect(w.stones.has('wolkenbett')).toBe(false);
+    expect(w.worlds).toContain('wolken');
+    expect(w.stones.has('wolkenbett')).toBe(true);
+    expect(bare.worlds).toContain('wolken'); // gebaut: die Klippe am Ende des Gangs
+    expect(bare.stones.has('wolkenbett')).toBe(false);
   });
 });
 
@@ -190,7 +189,7 @@ describe('Bild der Dinge', () => {
     const bad: string[] = [];
     const things = cellsOf(1).filter((p) => {
       const d = w.cell(...p).deco;
-      return d && d !== 'cloudpuff' && d !== 'bed' && d !== 'klangstein';
+      return d && d !== 'cloudpuff' && d !== 'bed' && d !== 'klangstein' && !w.cell(...p).portal; // Plattformen: Kern
     });
     expect(new Set(things.map((p) => w.cell(...p).deco))).toEqual(
       new Set(['cloudtrough', 'cloudbowl', 'raincloud', 'rainbowroof', 'cloudclover', 'rainbowbush']),

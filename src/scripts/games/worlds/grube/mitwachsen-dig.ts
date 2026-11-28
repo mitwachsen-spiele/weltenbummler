@@ -66,7 +66,7 @@ export function moleSettled(s: Pick<Heralded, 'animals'>, world: World): boolean
  * vom Sitz am Grubenhalt (wirklich am Halt, damit sie zusieht), sie fährt nicht, kein Bote arbeitet gerade (Bau 2), und
  * der Maulwurf ist auf seiner Wiese angekommen
  */
-export function canDig(s: Heralded & { ride?: unknown }, world: World): boolean {
+export function canDig(s: Omit<Heralded, 'ride'> & { ride?: unknown }, world: World): boolean {
   if (s.dig || s.work || s.ride || s.sleeping || !digDue(s.packs, s.garden)) return false;
   const seat = haltOf(world);
   if (!seat || world.realm(s.player.x, s.player.y) !== 'hoehle') return false;

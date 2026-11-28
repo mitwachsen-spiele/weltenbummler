@@ -15,7 +15,8 @@ import { initialState, step, type State } from '../../mitwachsen-state';
 import { caveBoxes, patchOf } from './mitwachsen-cave-look';
 import { roundCentre } from './mitwachsen-dusk-look';
 import { DUSK_DAY, DUSK_SKY, dayOf, nightIn, nightMix, sunLevel, type Rgb } from '../../mitwachsen-dusk';
-import { beyondRing, canStep, kesselPlace, type World } from '../../mitwachsen-world';
+import { beyondRing, canStep, createWorld, kesselPlace, type World } from '../../mitwachsen-world';
+import { tryWolken } from '../../../../data/games/mitwachsen-live';
 import { HOEHLE_PACK, PACKS, REGRESSION_SEEDS, SAMPLE_SEEDS, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { GROTTE_ROOM, bedSpots, fromMouth, shedAt, shedStoneAt, stationAt } from './mitwachsen-grotte';
 import { SIDES, corridorAt, crystalOf, fillZone, tipOf, veinOf, type FillZone } from './mitwachsen-fill';
@@ -27,6 +28,11 @@ import type { Cell } from '../../mitwachsen-cell';
 const CAVE = [HOEHLE_PACK];
 /** Seeds, deren Grotte um eine Ecke liegt (die Eis-Welt liegt gerade dahinter im Weg) */
 const TURNED = [26, 30];
+/**
+ * Seeds, deren Grotte seit der Wolkenwelt nur um zwei Ecken passt (Eis-Welt und Wolkenwelt links und rechts im Weg,
+ * `zigzag` in mitwachsen-site.ts): Der Weg dorthin ist länger als um eine Ecke
+ */
+const TWO_CORNERS = [221];
 /** Eigenschafts-Tests, die ganze Welten bauen: wenige Seeds, im tiefen Lauf 20 */
 const SEEDS = seedsFor(seedRange(1, 20), [...SAMPLE_SEEDS, ...TURNED]);
 
@@ -480,9 +486,44 @@ describe('Kristallgrotte: Lage', () => {
     expect(new Set(turns.values())).toEqual(new Set([1, -1]));
   });
 
+  it('Seed 221: Wo der Gang quer am Felsring entlangführt, steht auch zum Ring hin eine Wand (vorher war der Weg dort zum Land offen)', () => {
+    const w = worldOf(221, CAVE);
+    const { site } = placeOf(221);
+    const floor = new Set(site.floor.map(key));
+    const open = site.floor.flatMap(([x, y]) =>
+      Object.values(DIRS)
+        .map(([dx, dy]): Point => [x + dx, y + dy])
+        .filter((p) => !floor.has(key(p)) && w.realm(...p) !== 'hoehle' && !w.cell(...p).solid),
+    );
+    expect(site.turn).toBe(true);
+    expect(open.map(key).slice(0, 3)).toEqual([]);
+  });
+
+  it('Seed 221 mit der Wolkenwelt: Eis-Welt und Wolkenwelt liegen links und rechts im Weg, die Grotte liegt um zwei Ecken, der Weg vom Höhlentor bis zum Bett ist ganz begehbar', () => {
+    tryWolken();
+    try {
+      const w = createWorld(221, CAVE);
+      const { site } = kesselPlace(221, HOEHLE_PACK) as Placed;
+      const home = w.homes.hoehle;
+      const steps = stepsFrom(w, home.wake[0]!);
+      const gate = w.gates.get('hoehle')!;
+      expect(site.turn).toBe(true);
+      expect(site.floor.length).toBeGreaterThan(0);
+      expect(steps.has(key([gate.mid[0] + gate.out[0], gate.mid[1] + gate.out[1]]))).toBe(true);
+      expect([...site.floor, ...site.walls].filter((p) => !beyondRing(...p)).length).toBe(0);
+      // nicht so weit wie früher (gerade hinter dem Gang, 600 Felder, ohne Weg dorthin)
+      expect(Math.abs(home.bed[0] - gate.mid[0]) + Math.abs(home.bed[1] - gate.mid[1])).toBeLessThan(250);
+    } finally {
+      tryWolken(false);
+    }
+  });
+
   it('der Weg vom Felsring bis an die Klippen bleibt kurz (gerade meist ganz kurz, um die Ecke kürzer als 100 Felder)', () => {
-    const lengths = PLACES.map((seed) => placeOf(seed).site.floor.length / 5);
+    const lengths = PLACES.filter((seed) => !TWO_CORNERS.includes(seed)).map(
+      (seed) => placeOf(seed).site.floor.length / 5,
+    );
     expect(Math.max(...lengths)).toBeLessThan(100);
+    for (const seed of TWO_CORNERS) expect(placeOf(seed).site.floor.length / 5, `Seed ${seed}`).toBeLessThan(200);
     expect(lengths.filter((l) => l <= 10).length).toBeGreaterThan(lengths.length / 2);
   });
 });
@@ -528,7 +569,7 @@ describe('Kristallgrotte: Gelände', () => {
       expect(mouthOf(site, home.bed)).toEqual([0, GROTTE.bed]);
       const far = Math.max(...floor.map((k) => steps.get(k)!));
       expect(far).toBeGreaterThan(110);
-      expect(far).toBeLessThan(160);
+      expect(far).toBeLessThan(TWO_CORNERS.includes(seed) ? 200 : 160); // um zwei Ecken: der lange Gang gehört dazu
       const portal = w.portals.get('hoehlensee')!;
       expect(portal.later).toBe(FIRST_MOLE);
       expect(portal.bed).toEqual(home.bed);

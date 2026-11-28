@@ -88,7 +88,8 @@ export function stopsOf(r: RideRoute): Record<End, Parked> {
  * bei Ausbau 1), an dem, an dem es zuletzt ankam (`docked`, sonst auf der Lichtung). Undefined, solange es noch nicht da
  * ist, selbst unterwegs oder in einer anderen Gegend; fährt die Figur mit einem anderen Fahrzeug, steht es weiter da.
  * Eine Schleife (`RideRoute.loop`) steht immer an ihrem einen Halt, wenn die Figur in dessen Gegend ist; ebenso ein
- * Fahrzeug nur bergab (`RideSpec.slide`, der Rodelreifen): immer oben an `home`, vom ersten Besuch an
+ * Fahrzeug nur bergab (`RideSpec.slide`, der Rodelreifen): immer oben an `home`, vom ersten Besuch an; eine Strecke nur
+ * hin (`RideRoute.oneway`, Glitzis erster Flug) nur am Start `home`
  */
 export function parked(
   spec: Pick<RideSpec, 'id' | 'out' | 'slide'>,
@@ -101,7 +102,8 @@ export function parked(
   const at = stopsOf(r);
   const realm = world.realm(s.player.x, s.player.y);
   const home = realm === world.realm(...at.home.seat);
-  if (r.loop || spec.slide) return home ? at.home : undefined; // nur bergab: immer oben, ohne Eintrag im Spielstand
+  // nur bergab: immer oben, ohne Eintrag im Spielstand; nur hin (Glitzis erster Flug): nur am Start
+  if (r.loop || spec.slide || r.oneway) return home ? at.home : undefined;
   const out = !!spec.out && stage >= rank(spec.out) && realm === world.realm(...at.out.seat);
   if (home && out) return at[s.docked?.[spec.id] ?? 'out'];
   return home ? at.home : out ? at.out : undefined;
