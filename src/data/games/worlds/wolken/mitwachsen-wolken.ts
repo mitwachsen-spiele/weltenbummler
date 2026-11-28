@@ -33,10 +33,11 @@ export const WOLKEN = {
   /** Platz des künftigen Klangsteins des Tors auf der Ankunftswolke (Fassung „offen“ kommt mit Lieferung 4) */
   gateStone: [3, 4] as const,
   /**
-   * Gieß-Wölkchen über seiner Pfütze neben der Wiese der Kuschelwolke: so weit vom Bett, auf der vom Tor abgewandten
-   * Seite (weg von Brücke A), quer zum Gang um `side` verschoben
+   * Gieß-Wölkchen über seiner Pfütze gleich neben der Wiese der Kuschelwolke: so weit vom Bett (Felder, wie `HOMES`,
+   * nicht gedreht), seitlich vorn neben dem Regenbogendach; links oder rechts, je nachdem, welche Seite weiter von der
+   * Ankunftswolke (und so von Brücke A) weg liegt. So steht es nie hinter der Rückwand des Dachs
    */
-  rain: { far: 7, side: -2 },
+  rain: [6, -3] as const,
   /** Wolkenklee: so viele der freien Felder der Wiese tragen ein Kleeblatt */
   clover: 0.16,
 };

@@ -88,11 +88,14 @@ export function bridgeCells(a: Isle, b: Isle): Map<string, { u: number; o: numbe
   return out;
 }
 
-/** Auf der vom Tor abgewandten Seite des Betts: Platz des Gieß-Wölkchens [quer, vom Tor weg] */
-export const rainAt = (): Point => {
-  const [u, o] = WOLKEN.isles.kuschel.at;
-  return [u + WOLKEN.rain.side, o + WOLKEN.rain.far];
-};
+/** Platz des Gieß-Wölkchens am Bett `bed`: seitlich neben dem Regenbogendach, auf der Seite fern der Ankunftswolke `away` */
+export function rainAt(bed: Point, away: Point): Point {
+  const [dx, dy] = WOLKEN.rain;
+  const left: Point = [bed[0] - dx, bed[1] + dy];
+  const right: Point = [bed[0] + dx, bed[1] + dy];
+  const far = (p: Point) => Math.hypot(p[0] - away[0], p[1] - away[1]);
+  return far(left) > far(right) ? left : right;
+}
 
 /**
  * Die Wolkenwelt in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Himmel, Wolkensteg vom Gang
@@ -208,7 +211,7 @@ function homeGround(seed: number, h: Homestead, at: Place['at'], put: (p: Point,
   const { x0, y0, x1, y1 } = h.shelter;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) put([x, y], { ...meadow(), roof: true });
   for (let x = x0; x <= x1; x++) put([x, y0 - 1], fixed('rainbowroof')); // Rückwand, ihre Mitte ist `shelterStem`
-  put(at(...rainAt()), { ...cloud(base), deco: 'raincloud', solid: true });
+  put(rainAt(h.bed, at(...WOLKEN.isles.ankunft.at)), { ...cloud(base), deco: 'raincloud', solid: true });
 }
 
 const stand = (c: Cell | undefined) => !!c && !c.solid && !c.gate && c.ground !== 'water' && c.ground !== 'sky';
