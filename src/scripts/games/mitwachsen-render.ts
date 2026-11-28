@@ -31,7 +31,7 @@ import {
 import {
   GAME_COLORS,
   GATES,
-  MOOD_LIGHT,
+  moodLight,
   REGIONS,
   SPECIES,
   figureParts,
@@ -831,7 +831,7 @@ export class Renderer {
     const { cloud, rainbow } = sc.weather;
     // Licht der Richtung, nur in der 2D-Ansicht (in 3D färbt die Sonne selbst; auf der durchsichtigen Ebene darüber
     // würde Multiplizieren zu einem flächigen Schleier): ganz leicht, je näher am Tor, desto mehr
-    const light = MOOD_LIGHT[sc.mood.id];
+    const light = moodLight(sc.mood.id);
     if (light && sc.mood.strength > 0 && !sc.lit3d) {
       ctx.globalCompositeOperation = 'multiply';
       ctx.globalAlpha = 0.08 * sc.mood.strength;

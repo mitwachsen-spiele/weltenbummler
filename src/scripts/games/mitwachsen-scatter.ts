@@ -33,6 +33,7 @@ const cheb = (ax: number, ay: number, bx: number, by: number) => Math.max(Math.a
 export const SCATTER: Record<RegionId, { bed: number; apart: number; haunt?: number }> = {
   lichtung: { bed: 8, apart: 5 },
   eis: { bed: 8, apart: 5, haunt: 4 },
+  wolken: { bed: 8, apart: 5, haunt: 4 }, // Wolkenwelt: jedes erste Tier nah an seiner Insel
   hoehle: { bed: 8, apart: 5, haunt: 4 }, // Grotte: jedes erste Tier nah an seinem Fundort
 };
 

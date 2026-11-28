@@ -113,7 +113,7 @@ describe('Welt-Pakete je Tor: das Höhlentor (Schlüssel Tok)', () => {
   );
 
   it('holds: Eine Position hält der Spielstand nur für eine Welt hinter einem Tor, das aufgehen kann, ohne ihr Paket', () => {
-    const [eisRegion, hoehleRegion] = [REGIONS[1]!, REGIONS[2]!];
+    const [eisRegion, hoehleRegion] = [REGIONS[1]!, REGIONS.find((r) => r.id === 'hoehle')!];
     expect([eisRegion.id, hoehleRegion.id]).toEqual(['eis', 'hoehle']);
     const nearEis: [number, number] = [eis.mid[0] - eis.out[0] * 3, eis.mid[1] - eis.out[1] * 3];
     expect(holds(bareOf(SEED), eisRegion, nearEis, beyondRing, [])).toBe(true); // Paket fehlt: festhalten

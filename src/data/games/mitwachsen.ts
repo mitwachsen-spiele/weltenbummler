@@ -7,13 +7,14 @@ import { ICE_SPECIES, type IceSpeciesId } from './mitwachsen-eis';
 import { CAVE_BEINGS, CAVE_SPECIES, type CaveBeingId, type CaveSpeciesId } from './mitwachsen-hoehle';
 import { CARRY_DRESS, dress, fineBook, fineFigure, fineSpecies } from './mitwachsen-fine';
 import type { SpeciesOf } from './mitwachsen-species';
+import { wolkenOn } from './mitwachsen-live';
 
 /**
- * Die Gegenden, in fester Reihenfolge: zuerst die Lichtung, dann die Welten hinter ihren Toren (Eis-Welt, Höhlenwelt).
- * Eine neue Gegend kommt hier dazu; TypeScript verlangt dann ihren Eintrag überall, wo es je Gegend etwas gibt (Zuhause
- * in mitwachsen-homes.ts, Wohnorte, Verteilen).
+ * Die Gegenden, in fester Reihenfolge: zuerst die Lichtung, dann die Welten hinter ihren Toren (Eis-Welt, Wolkenwelt,
+ * Höhlenwelt; die Welt, deren Gang biegen darf, zuletzt). Eine neue Gegend kommt hier dazu; TypeScript verlangt dann
+ * ihren Eintrag überall, wo es je Gegend etwas gibt (Zuhause in mitwachsen-homes.ts, Wohnorte, Verteilen).
  */
-export const REGION_IDS = ['lichtung', 'eis', 'hoehle'] as const;
+export const REGION_IDS = ['lichtung', 'eis', 'wolken', 'hoehle'] as const;
 export type RegionId = (typeof REGION_IDS)[number];
 export type SpeciesId =
   | 'hase'
@@ -62,10 +63,22 @@ export type Region = {
   room?: Room; // `bend`: Ihr Gang darf um eine Ecke führen (die Grotte), dann kommt nach ihr keine Welt mehr (Test)
   /** So dunkel wird die Nacht hier höchstens (0 … 1; 0,8 heißt Tageslicht 0,4, die Dämmerung der Lichtung) */
   night?: number;
+  /**
+   * Hinter einem Schalter (`'wolken'`: `WOLKEN_LIVE` in mitwachsen-live.ts): Solange er aus ist, hat die Gegend keinen
+   * Platz (`roomOf`), hinter ihrem Tor steht wie bisher nichts
+   */
+  live?: 'wolken';
 };
 
 /** Platz einer Welt hinter ihrem Tor: Halbachsen samt Klippen und Abstand ringsum (`Region.room`) */
 export type Room = { rx: number; ry: number; gap: number; bend?: true };
+
+/**
+ * Platz der Welt einer Gegend, wie das Spiel ihn gerade sieht: `Region.room`, aber nichts, solange ihr Schalter aus ist
+ * (`Region.live`, die Wolkenwelt hinter `WOLKEN_LIVE`): Dann fehlt sie in der Hüllenrechnung, und hinter ihrem Tor
+ * steht, was ohne Welt dort steht
+ */
+export const roomOf = (r: Region | undefined): Room | undefined => (r?.live && !wolkenOn() ? undefined : r?.room);
 
 export type Gate = {
   id: GateId;
@@ -141,6 +154,18 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     herd: 5, // zehn Arten, je fünf Tiere: das lange Tal ist fast so groß wie die Lichtung (gleiche Dichte)
     behind: 'eis',
     room: { rx: 49, ry: 85, gap: 2 }, // `KESSEL`: Tal 44 × 80, Klippen 5, Abstand 2 (gleich gehalten durch den Test)
+  },
+  {
+    id: 'wolken',
+    name: 'Wolkenwelt',
+    // Wolkeninseln hinter dem Wolkentor (Plan docs/games/wolkenwelt.md): Form, Gelände und Zuhause kommen mit ihrem
+    // Welt-Paket (worlds/wolken/). Hinter dem Schalter `WOLKEN_LIVE`: bis dahin ohne Platz (`roomOf`), das Tor geht nie
+    // auf; zu sehen nur über den Entwickler-Schalter. Tiere kommen mit Lieferung 2
+    animals: [],
+    herd: 4, // acht Arten zu je vier (Plan, Teil C), die ersten vier mit Lieferung 2
+    behind: 'wolken',
+    room: { rx: 53, ry: 69, gap: 2 }, // `WOLKEN`: Fläche 48 × 64, Klippen 5, Abstand 2 (Test hält es gleich)
+    live: 'wolken',
   },
   {
     id: 'hoehle',
@@ -612,6 +637,14 @@ export const MOOD_LIGHT: Partial<Record<GateTheme, { color: string; bright: numb
   wald: { color: '#ffe0b2', bright: 0.95 },
   pilze: { color: '#eadbff', bright: 0.92 },
 };
+/** Licht der Wolkenwelt: hell und pastell (abends färbt der goldene Abend es rosa-gold); nur mit `WOLKEN_LIVE` */
+const WOLKEN_LIGHT = { color: '#fff1f6', bright: 1.08 };
+/**
+ * Licht auf dem Weg zu einem Tor (`MOOD_LIGHT`); Richtung Wolkentor erst mit ihrem Schalter (`wolkenOn`), sonst
+ * bleibt die Lichtung, wie sie war
+ */
+export const moodLight = (id: GateTheme) =>
+  id === 'wolken' ? (wolkenOn() ? WOLKEN_LIGHT : undefined) : MOOD_LIGHT[id];
 
 export const GAME_COLORS = {
   heart: '#e0577a',

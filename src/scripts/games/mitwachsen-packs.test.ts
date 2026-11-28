@@ -159,7 +159,14 @@ describe('Welt-Pakete laden (Packs)', () => {
       (id) => (
         asked.push(id),
         Promise.resolve(
-          { eis: pack, hoehle, bahn, fahrt: { id: 'fahrt' } as LoadedPack, grube: { id: 'grube' } as LoadedPack }[id],
+          {
+            eis: pack,
+            hoehle,
+            bahn,
+            fahrt: { id: 'fahrt' } as LoadedPack,
+            grube: { id: 'grube' } as LoadedPack,
+            wolken: { id: 'wolken' } as LoadedPack,
+          }[id],
         )
       ),
     );
@@ -176,7 +183,14 @@ describe('Welt-Pakete laden (Packs)', () => {
       (id) => (
         asked.push(id),
         Promise.resolve(
-          { eis: pack, hoehle, bahn, fahrt: { id: 'fahrt' } as LoadedPack, grube: { id: 'grube' } as LoadedPack }[id],
+          {
+            eis: pack,
+            hoehle,
+            bahn,
+            fahrt: { id: 'fahrt' } as LoadedPack,
+            grube: { id: 'grube' } as LoadedPack,
+            wolken: { id: 'wolken' } as LoadedPack,
+          }[id],
         )
       ),
     );

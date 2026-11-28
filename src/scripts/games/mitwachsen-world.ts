@@ -12,6 +12,7 @@ import {
   GAME_COLORS,
   GATES,
   REGIONS,
+  roomOf as liveRoom,
   type GateId,
   type Point,
   type Rect,
@@ -392,8 +393,9 @@ function roomOf(places: readonly Layout[], gate: GateId): Beyond {
   const hulls: Beyond[] = [];
   for (const r of REGIONS) {
     if (r.behind === gate) break;
-    const gang = r.behind && r.room && gangOf(places, r.behind);
-    if (gang) hulls.push(hullOf(gang, straightCentre(gang, roomOf(places, r.behind!), r.room!), r.room!));
+    const room = liveRoom(r); // ohne Schalter fehlt die Wolkenwelt hier (`WOLKEN_LIVE`)
+    const gang = r.behind && room && gangOf(places, r.behind);
+    if (gang && room) hulls.push(hullOf(gang, straightCentre(gang, roomOf(places, r.behind!), room), room));
   }
   return hulls.length ? (x, y) => own(x, y) && !hulls.some((h) => h(x, y)) : own;
 }

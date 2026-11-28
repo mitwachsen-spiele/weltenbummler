@@ -5,7 +5,7 @@
 // `REGIONS` vor ihr steht (`hullOf`, ohne deren Paket berechnet). Teil von mitwachsen-world.ts, je Gegend einmal.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Welt-Pakete“)
 
-import { keyOf, regionBehind, type GateId, type Point, type Room } from '../../data/games/mitwachsen';
+import { keyOf, regionBehind, roomOf, type GateId, type Point, type Room } from '../../data/games/mitwachsen';
 import { openStory, type StoryId } from '../../data/games/mitwachsen-stories';
 import type { Cell, Ground } from './mitwachsen-cell';
 import type { Beyond, Gang, Kessel, WorldPack } from './mitwachsen-pack-types';
@@ -30,7 +30,8 @@ const CLIFF: Partial<Record<GateId, Ground>> = { eis: 'ice' };
  * Klangstein die zweite Fassung der Geschichte des Tors (`openStory`, beim Eistor „Wenn das Tor offen ist“), dazu ihre
  * weiteren Klangsteine (`Kessel.more`, Grotte: `lichtgeister`). Ohne Paket
  * steht hinter dem Gang eines Tors, das aufgehen kann (`closable`: es hat einen Schlüssel), eine Klippe (am Eistor aus
- * Eis, sonst aus Fels, `CLIFF`), ebenso hinter einem, dessen Gegend eine Welt hat (`Region.room`: das Höhlentor);
+ * Eis, sonst aus Fels, `CLIFF`), ebenso hinter einem, dessen Gegend eine Welt hat (`roomOf`: das Höhlentor; die
+ * Wolkenwelt nur mit ihrem Schalter, ohne ihn baut auch ihr Paket nichts);
  * hinter einem anderen, das nie aufgeht, gar nichts. Die Welt hat dann keine Felder, keine Wohnorte und kein Portal;
  * ihr Bett liegt am Ende des Gangs (in der Klippe), nur damit jede Gegend ein Zuhause hat.
  */
@@ -42,9 +43,9 @@ export function behind(
   passage: (x: number, y: number) => Cell,
   map: Map<string, Cell>,
   gate: GateId,
-  closable = !!keyOf(gate) || !!regionBehind(gate)?.room, // kann das Tor aufgehen, oder liegt dahinter eine Welt?
+  closable = !!keyOf(gate) || !!roomOf(regionBehind(gate)), // kann das Tor aufgehen, oder liegt dahinter eine Welt?
 ): Behind {
-  if (pack?.build) {
+  if (pack?.build && (roomOf(regionBehind(gate)) || !regionBehind(gate)?.room)) {
     const { stone, portal, more = [], ...rest } = pack.build(seed, gang, beyond, passage, map);
     const story = openStory(gate);
     return {
@@ -123,7 +124,7 @@ export function hullOf(gang: Gang, centre: number, { rx, ry, gap }: Room): Beyon
  * biegen darf (`bend`: Sie steht zuletzt, ihr Land ist, was die anderen freilassen)
  */
 export function landOf(gang: Gang, gate: GateId, beyond: () => Beyond): Beyond | undefined {
-  const room = regionBehind(gate)?.room;
+  const room = roomOf(regionBehind(gate));
   if (!room || room.bend) return undefined;
   let hull: Beyond | undefined;
   return (x, y) => (hull ??= hullOf(gang, straightCentre(gang, beyond(), room), room))(x, y);
