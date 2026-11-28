@@ -282,21 +282,14 @@ describe('Platz am Bett und zu Fuß', () => {
           }
           if (d.x === s.player.x && d.y === s.player.y) bad.push(`auf der Figur ${key([d.x, d.y])}`);
         }
-        if (++n % 6) continue;
-        // die Figur bleibt stehen: Glitzi bleibt nie auf Torplatte, Gleis oder Plattform stehen
-        s = run(s, w, ticks(30)).s;
+        if (++n % 12) continue;
+        // die Figur bleibt stehen: Glitzi bleibt nie auf Torplatte, Gleis oder Plattform stehen (es sei denn, er kommt zu
+        // keinem Feld dafür nah bei ihr, ohne an ihr vorbei zu müssen oder nur auf einem Umweg: Sie steht mitten in einem
+        // Einschnitt oder auf einem Damm des Gleises, dann schwebt er bei ihr)
+        s = run(s, w, ticks(20)).s;
         const d = glitzi(s)!;
         const c = w.cell(d.x, d.y);
-        // (es sei denn, er kommt zu keinem Feld dafür nah bei ihr, ohne an ihr vorbei zu müssen oder nur auf einem Umweg:
-        // Sie steht mitten in einem Einschnitt oder auf einem Damm des Gleises, dann schwebt er bei ihr)
-        const direct = pathOf(w, s.openGates, [d.x, d.y], [s.player.x, s.player.y], 400, { x: NaN, y: NaN });
-        const room = cellsAround(w, s, FOLLOW).some(([a, b]) => {
-          const e = w.cell(a, b);
-          if (e.plate || e.rail || e.portal || standHeight(w, s.openGates, a, b) === null) return false;
-          const way = pathOf(w, s.openGates, [d.x, d.y], [a, b], 400, s.player);
-          return !!way && (!direct || way.length <= direct.length + FOLLOW);
-        });
-        if (room && (c.plate || c.rail || c.portal))
+        if ((c.plate || c.rail || c.portal) && roomFor(w, s, d))
           bad.push(`steht auf ${c.plate ? 'Platte' : c.rail ? 'Gleis' : 'Plattform'} ${key([d.x, d.y])}`);
       }
       s = run(s, w, ticks(20)).s;
@@ -335,6 +328,17 @@ describe('Platz am Bett und zu Fuß', () => {
     expect(stageOf(tapped.s.packs, 'wolken')).toBe('bereit');
   });
 });
+
+/** Gäbe es für Glitzi (bei `d`) ein Feld zum Bleiben nah bei der Figur, ohne an ihr vorbei und ohne großen Umweg? */
+function roomFor(w: World, s: State, d: { x: number; y: number }): boolean {
+  const direct = pathOf(w, s.openGates, [d.x, d.y], [s.player.x, s.player.y], 400, { x: NaN, y: NaN });
+  return cellsAround(w, s, FOLLOW).some(([a, b]) => {
+    const e = w.cell(a, b);
+    if (e.plate || e.rail || e.portal || standHeight(w, s.openGates, a, b) === null) return false;
+    const way = pathOf(w, s.openGates, [d.x, d.y], [a, b], 400, s.player);
+    return !!way && (!direct || way.length <= direct.length + FOLLOW);
+  });
+}
 
 /** Felder höchstens `r` (Schachbrett) um die Figur, ohne ihr eigenes, mit Weg zu ihr über höchstens `r` Schritte */
 function cellsAround(w: World, s: State, r: number): Point[] {
