@@ -2018,9 +2018,11 @@ test('Spiel: Glitzi liegt am Bett und wacht auf, ohne Fehler', { tag: '@3d' }, a
 // Glitzi fliegt (Plan docs/games/wolkenwelt.md, Lieferung 4), über den Entwickler-Schalter (`?entwickler=wolken&drache=1`):
 // geweckt liegt er mit Sattel auf seinem Kissen am Lichtungsbett (das Fahrzeug zeigt ihn, kein Wesen), die Figur steigt
 // ein, er fliegt zur Bucht des Wolkentors (hoch in der Luft, in 2D und 3D gezeichnet) und landet neben der Torplatte;
-// danach steht er als Bote neben ihr. Mit `&tor=1` steht er als Pendel am Wolken-Portalstein. Gespeichert wird nichts
+// danach steht er als Bote neben ihr. Mit `&tor=1` ist er Begleiter (#33): morgens schlafend am Bett, geweckt mit Sattel
+// auf seinem Kissen, weiter weg folgt er ohne Sattel; fliegt er (neben einem Fahrzeug, voraus zu Neuem), zeichnet ihn
+// sein Paket in der Luft mit schlagenden Flügeln, nie doppelt. Gespeichert wird nichts
 test(
-  'Spiel: Glitzi fliegt vom Bett zum Wolkentor und steht danach als Pendel bereit, ohne Fehler',
+  'Spiel: Glitzi fliegt vom Bett zum Wolkentor und bleibt danach als Begleiter, ohne Fehler',
   { tag: '@3d' },
   async ({ page }) => {
     const errors = watchErrors(page);
@@ -2101,17 +2103,54 @@ test(
     expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
       [],
     );
-    // das Pendel: Wolkentor offen, Glitzi steht an seinem Kissen am Wolken-Portalstein
+    // als Begleiter (#33): Wolkentor offen, Glitzi liegt morgens schlafend am Bett; angetippt bzw. hineingelaufen ist er
+    // wach und liegt mit Sattel auf seinem Kissen (das Fahrzeug zur Wolkenwelt), nie doppelt
     const shuttle = await openGame(page, { clock: true, dev: 'wolken&tor=1' });
     await shuttle.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' }));
+    await ticks(page, 3);
+    const asleep = await shuttle.evaluate((node) => {
+      const el = node as unknown as Game;
+      return !!el.state.animals.find((a) => a.id === 'wolken:drache')?.nap;
+    });
+    expect(asleep).toBe(true);
+    expect(await into('drache')).toBe(true);
     await ticks(page, 3);
     await render(page, 3);
     const pendel = await shuttle.evaluate((node) => {
       const el = node as unknown as Game;
       const b = el.rides.find((r) => r.id === 'ride:wolken');
-      return { body: !!b, realm: b ? el.world.realm(Math.round(b.x), Math.round(b.y)) : '' };
+      const walker = el.state.animals.some((a) => a.id === 'wolken:drache');
+      return { body: !!b, walker, realm: b ? el.world.realm(Math.round(b.x), Math.round(b.y)) : '' };
     });
-    expect(pendel).toEqual({ body: true, realm: 'lichtung' });
+    expect(pendel).toEqual({ body: true, walker: false, realm: 'lichtung' });
+    // in der Luft (etwa voraus zu Neuem): ein Körper aus seinem Paket, kein Wesen auf dem Boden, nie doppelt
+    const lifted = await shuttle.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      const d = {
+        id: 'wolken:drache',
+        species: 'drache',
+        x: x + 2,
+        y,
+        dir: 'e',
+        mode: 'herald',
+        buddy: true,
+        aloft: true,
+      };
+      el.state = { ...el.state, animals: [...el.state.animals, d] };
+      return true;
+    });
+    expect(lifted).toBe(true);
+    await render(page, 3);
+    const drawn = await shuttle.evaluate((node) => {
+      const el = node as unknown as Game & { bodies: Map<string, unknown> };
+      return {
+        air: el.rides.filter((b) => b.id === 'glitzi:flug' && b.aloft).length,
+        ground: el.bodies.has('wolken:drache'),
+        saddle: el.rides.some((b) => b.id === 'ride:wolken'),
+      };
+    });
+    expect(drawn).toEqual({ air: 1, ground: false, saddle: false });
     expect(errors).toEqual([]);
   },
 );
