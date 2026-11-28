@@ -144,6 +144,24 @@ const lacking = (s: Pick<Guided, 'garden'>, region: Region = REGIONS[0]) => {
   const all = regionAnimalList(region);
   return region.animals.find(({ species }) => !all.some((a) => a.species === species && home.has(a.id)))?.species;
 };
+/**
+ * Die erste Art, von der noch kein Tier getroffen ist (`met`, „getroffen genügt“), in den Gegenden, die das Kind schon
+ * erreicht: ohne Tor oder mit offenem Tor, in ihrer Reihe (Lichtung, Eis, Höhle); die Wolkenwelt zählt nie mit, sie
+ * kommt erst mit Glitzi (ihre Arten stehen schon in `REGIONS`). Tiere der Landschaft zählen nicht. undefined: alle
+ * getroffen (Plan docs/games/wolkenwelt.md, Teil A „Auslöser“)
+ */
+export function unmet(s: { openGates: readonly GateId[]; met: readonly string[] }): SpeciesId | undefined {
+  const met = new Set(s.met.map((id) => id.split(':', 2).join(':')));
+  for (const r of REGIONS)
+    if (r.id !== 'wolken' && (!r.behind || s.openGates.includes(r.behind))) {
+      const missed = r.animals.find(({ species }) => !met.has(`${r.id}:${species}`));
+      if (missed) return missed.species;
+    }
+  return undefined;
+}
+/** Hat das Kind in allen Gegenden, die es erreicht, jede Art getroffen? Dann kommt Glitzi nach dem Schlafen */
+export const allMet = (s: { openGates: readonly GateId[]; met: readonly string[] }): boolean => !unmet(s);
+
 /** Ist die Leiste einer Gegend voll? Von jeder ihrer Arten wohnt mindestens ein Tier auf ihrer Wiese (Fahrzeug fällig) */
 export const full = (s: Pick<Guided, 'garden'>, region: Region) => !lacking(s, region);
 /** Gegend, in der ein Tor steht (alle großen Tore stehen heute auf der Lichtung) */
@@ -175,9 +193,12 @@ export type Hint = { id?: GateId; at?: number; draw?: HintDraw };
 export type HintDraw = (ctx: CanvasRenderingContext2D, world: World, P: Projection, now: number) => void;
 export const HINT_AFTER = 10; // „noch nicht“: so lange (1 s) steht die Figur auf der Torplatte, dann zeigt das Tor, was fehlt …
 export const HINT_EVERY = 50; // … höchstens alle 5 s, und je Stehen einmal
-/** Steht die Figur seit `HINT_AFTER` Takten, ist es ein neues Stehen und sind seit `last` `HINT_EVERY` Takte um? */
-const ripe = (s: Pick<Guided, 'still' | 'tick'>, last: number) =>
-  s.still >= HINT_AFTER && s.tick - last >= HINT_EVERY && s.tick - s.still > last;
+/**
+ * Steht die Figur seit `HINT_AFTER` Takten, ist es ein neues Stehen und sind seit `last` `HINT_EVERY` Takte um? Nie
+ * während einer Fahrt (`still` zählt Takte ohne Druck, auch wenn ein Fahrzeug sie über eine Torplatte trägt)
+ */
+const ripe = (s: Pick<Guided, 'still' | 'tick'> & { ride?: unknown }, last: number) =>
+  !s.ride && s.still >= HINT_AFTER && s.tick - last >= HINT_EVERY && s.tick - s.still > last;
 /**
  * „Noch nicht“ an einem Tor mit Schlüssel (heute das Eistor; rein, ändert nichts, öffnet nichts): Steht die Figur seit
  * `HINT_AFTER` Takten auf seiner Torplatte (nur Stehen zählt, `still`; eine schlafende liegt im Bett), ist es zu und

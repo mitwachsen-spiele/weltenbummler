@@ -393,7 +393,7 @@ function trainParts(st: BearStation, world: World, state: State, work: number | 
   const place = placeOf(st, world, state, work, at);
   if (!place) return [];
   const riding = state.ride?.id === TRAIN.id;
-  const tok = work === undefined ? tokOf(state.packs) !== undefined && !heraldOf(state) : work >= BUILD.board;
+  const tok = work === undefined ? tokOf(state.packs) !== undefined && !heraldOf(state, 'tok') : work >= BUILD.board;
   const open = work !== undefined && work >= BUILD.door;
   const { dozing, gold, nudged, lit, warm, night } = doorOf(world, state, work, at, riding);
   const pennant = stageOf(state.packs, TRAIN.id) === 'fest';

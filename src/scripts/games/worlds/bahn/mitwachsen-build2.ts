@@ -276,7 +276,7 @@ export function moleHome(s: Rider, world: World, events: RideEvents) {
 export function arrive2(s: Rider, world: World, events: RideEvents) {
   if (builtOf(s.packs) < 2) return;
   moleHome(s, world, events);
-  if (!tokOf(s.packs) || s.animals.some((a) => a.mode === 'herald')) return;
+  if (!tokOf(s.packs) || s.animals.some((a) => a.mode === 'herald' && a.species === 'tok')) return;
   const t = tokInShed(s, world);
   if (!t) return;
   s.animals.push(t);

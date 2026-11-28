@@ -26,7 +26,10 @@
 // mit, die Figur wacht im Höhlenbett auf, und das Grubenbähnchen Funkel steht an seinem Halt (Stufe `bereit`, `withFunkel`):
 // Gleis und Gang liegen, die Figur kann einsteigen und eine Runde fahren. Mit `&graben=1` ist der Gang noch Fels, der
 // erste Maulwurf wohnt zu Hause und das Graben ist fällig (`withDig`; im Spiel ist es das, sobald er eingezogen ist):
-// Geht die Figur zum Grubenhalt, gräbt er ihn.
+// Geht die Figur zum Grubenhalt, gräbt er ihn. Die Wolkenwelt (`wolken`, hinter `WOLKEN_LIVE`): Die Figur wacht im
+// Wolkenbett auf; mit `&drache=1` ist Glitzi fällig (Eis- und Höhlentor offen, alle Arten getroffen, die Pakete von
+// Eis-Welt und Grotte kommen mit), die Figur wacht im Bett aus `&bett=` auf (`lichtung`, `eis`, `hoehle`, sonst die
+// Lichtung), und neben dem Bett liegt er; mit `&abend=1` kam er schlafend.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
 import { REGIONS, animalId, type RegionId } from '../../data/games/mitwachsen';
@@ -74,6 +77,24 @@ export const DEV_LAMP = 'laterne';
  * Höhlenbett, das Graben ist fällig (Stufe `faellig`); kommt die Figur zum Grubenhalt, gräbt er den Glitzergang
  */
 export const DEV_DIG = 'graben';
+/**
+ * Glitzi vorspielen (`&drache=1`, mit `?entwickler=wolken`): Eistor und Höhlentor offen (die Pakete von Eis-Welt und
+ * Grotte kommen mit), jede Art von Lichtung, Eis und Höhle getroffen, Glitzi fällig (`packs.fahrt.wolken`, Stufe
+ * `faellig`) am Bett aus `&bett=` (`lichtung`, `eis` oder `hoehle`, sonst die Lichtung); die Figur wacht dort auf, und
+ * neben dem Bett liegt er auf seinem Wolkenkissen. Mit `&abend=1` kam er schlafend (`schlaeft`): Er schnarcht nur
+ */
+export const DEV_DRAGON = 'drache';
+/** Bett, an dem Glitzi liegt und die Figur aufwacht (`&bett=eis|hoehle`, mit `&drache=1`) */
+export const DEV_BED = 'bett';
+/** Betten, die `&bett=` kennt */
+const DRAGON_BEDS: readonly RegionId[] = ['lichtung', 'eis', 'hoehle'];
+/** Bett aus `&bett=` (sonst die Lichtung) und ob Glitzi vorgespielt wird; null ohne `&drache=1` mit der Wolkenwelt */
+const dragonIn = (own: readonly PackId[], q: URLSearchParams): RegionId | null => {
+  if (!own.includes('wolken') || q.get(DEV_DRAGON) !== '1') return null;
+  const bed = q.get(DEV_BED) as RegionId;
+  return DRAGON_BEDS.includes(bed) ? bed : 'lichtung';
+};
+
 /** Pakete, die ein Paket im Blick hinein mitbringt: die Bahn die Grotte (dort endet ihr Gleis) und die Fahr-Engine (der Zug fährt) */
 const WITH: Partial<Record<PackId, readonly PackId[]>> = { bahn: ['hoehle', 'fahrt'], grube: ['hoehle', 'fahrt'] };
 /** Bett, in dem die Figur mit diesem Paket aufwacht: die Grubenbahn im Höhlenbett, die Pakete ohne Welt in keinem eigenen */
@@ -103,13 +124,15 @@ export function glimpse(search: string, ids: readonly PackId[]): Glimpse {
   // mit `&vorladen=1` kommt die Grotte erst am Halt (außer, sie ist selbst genannt)
   const later = new URLSearchParams(search).get(DEV_PRELOAD) === '1' && !own.includes('hoehle');
   const brought = own.flatMap((id) => WITH[id] ?? []).filter((id) => !(later && id === 'hoehle'));
-  const packs = [...new Set([...own, ...brought, ...tok])].filter((id) => ids.includes(id));
+  const dragon = dragonIn(own, new URLSearchParams(search));
+  const glitzi: PackId[] = dragon ? ['eis', 'hoehle'] : []; // Glitzi kommt erst nach Eis-Welt und Höhlenwelt
+  const packs = [...new Set([...own, ...brought, ...tok, ...glitzi])].filter((id) => ids.includes(id));
   // Laternenfahrt vorspielen nur, wo `devProgress` es tut (Ausbau 2, Tor offen, also nicht mit `&vorladen=1`)
   const q = new URLSearchParams(search);
   const feasting = own.includes('bahn') && q.get(DEV_FEAST) === '1' && builtIn(search) === 2;
   const feast = feasting && q.get(DEV_PRELOAD) !== '1' ? 'hoehle' : null;
   const beds = own.map((id) => (id in BED ? (BED[id] ?? null) : (id as RegionId)));
-  const home = beds.find((r) => r !== null) ?? feast ?? (own.length ? 'lichtung' : null);
+  const home = dragon ?? beds.find((r) => r !== null) ?? feast ?? (own.length ? 'lichtung' : null);
   return { packs, home };
 }
 
@@ -128,7 +151,10 @@ export function glimpse(search: string, ids: readonly PackId[]): Glimpse {
  */
 export function devProgress(dev: readonly PackId[], search: string, given: Progress): Progress {
   const digging = new URLSearchParams(search).get(DEV_DIG) === '1';
-  const p = dev.includes('grube') ? (digging ? withDig(given) : withFunkel(given)) : given;
+  const grubed = dev.includes('grube') ? (digging ? withDig(given) : withFunkel(given)) : given;
+  const q0 = new URLSearchParams(search);
+  const dragon = dragonIn(dev, q0);
+  const p = dragon ? withDragon(grubed, dragon, q0.get(DEV_EVENING) === '1') : grubed;
   if (!dev.includes('bahn')) return p;
   const built = builtIn(search);
   const packs = { ...p.packs, bahn: { built } };
@@ -146,6 +172,28 @@ export function devProgress(dev: readonly PackId[], search: string, given: Progr
   if (!built) return withIce({ ...p, packs: { ...packs, fahrt } });
   const laid = { ...p, openGates: open, garden, packs: { ...packs, fahrt: { ...fahrt, hoehle: train } } };
   return q.get(DEV_ICE) === '1' ? withIce(laid) : laid;
+}
+
+/**
+ * Glitzi vorspielen: Eistor und Höhlentor offen, jede Art von Lichtung, Eis und Höhle getroffen, Glitzi fällig am Bett
+ * `bed` (mit `late` schlafend, `schlaeft`), außer der Spielstand ist schon weiter
+ */
+function withDragon(p: Progress, bed: RegionId, late: boolean): Progress {
+  const fahrt = typeof p.packs.fahrt === 'object' && p.packs.fahrt !== null ? p.packs.fahrt : {};
+  const wolken = typeof p.packs.wolken === 'object' && p.packs.wolken !== null ? p.packs.wolken : {};
+  const met = REGIONS.filter((r) => DRAGON_BEDS.includes(r.id)).flatMap((r) =>
+    r.animals.map(({ species }) => animalId(r.id, species)),
+  );
+  return {
+    ...p,
+    openGates: [...new Set([...p.openGates, 'eis' as const, 'hoehle' as const])],
+    met: [...new Set([...p.met, ...met])].sort(),
+    packs: {
+      ...p.packs,
+      fahrt: { ...fahrt, wolken: { stage: 'faellig', ...(late && { schlaeft: true }) } },
+      wolken: { ...wolken, bett: bed },
+    },
+  };
 }
 
 /**

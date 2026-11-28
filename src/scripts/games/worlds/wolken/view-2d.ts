@@ -1,13 +1,16 @@
 // Zeichenteile der Wolkenwelt für die 2D-Ansicht und die Ebene über 3D, im Welt-Paket der Wolkenwelt: Wolkentrog und
 // Wolkenschale (leer oder voll), Gieß-Wölkchen, Regenbogendach, Wolkenklee und Regenbogenbüsche (Quader aus mitwachsen-wolken-look.ts, je
 // Deko-Art an den Haken `drawDeco` des Kerns gehängt), der helle Himmel hinter der Welt (`heaven`, zwischen den Inseln
-// scheint er durch) und ein weicher Fleck unter Trog, Schale und Busch. Wetter, Sonnenregen und Regenbogen kommen später
+// scheint er durch) und ein weicher Fleck unter Trog, Schale und Busch; Glitzi, der Bote: Bild und Ton zu seinen
+// Ereignissen (`heraldFx`), sein Umriss als fehlender Schritt am Wolkentor (`lacks`) und das Tor im Glitzerfeuer
+// (`ajar`, mitwachsen-drache-look.ts). Wetter, Sonnenregen und Regenbogen kommen später
 // (Plan docs/games/wolkenwelt.md, Lieferung 8).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“)
 
 import { WOLKEN_COLORS } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
 import { wolkenBoxes } from './mitwachsen-wolken-look';
+import { dracheFx, glitterAjar, lacks } from './mitwachsen-drache-look';
 
 /** Dinge der Wolkenwelt: Quader wie in 3D */
 export const look: DrawDeco = (world, c, x, y) => wolkenBoxes(world, c, x, y);
@@ -34,4 +37,7 @@ export const view: View2D = {
       ? [x + 0.5, y + 0.5, c.h, 0.42, 0.32]
       : null,
   heaven: WOLKEN_COLORS.sky,
+  heraldFx: (e) => dracheFx(e),
+  lacks,
+  ajar: (state, reduced) => glitterAjar(state, reduced),
 };

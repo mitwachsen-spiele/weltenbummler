@@ -19,9 +19,11 @@ CPUS=${CPUS:-2}
 # e2e-3d (zwei Teile) mit Fristen von 7–8 min samt Einrichten (2,5 × gemessene Dauer); dann die Teile mit Auswahl messen
 # (`-- --project=… --shard=…`). Bis 27.11.2026 4 min, als e2e-game noch alles Spiel in zwei Teilen trug
 E2E_WARN=420
-# Unit-Tests über alle Seeds über 220 s: ROT. Der Job deep hat 8 min samt Einrichten (gut 50 s); auf dem Runner lief
-# test:deep zuletzt etwa ein Drittel langsamer als hier (×1,34). Bis 27.11.2026 lag der Lauf im Job static mit 5 min und
-# durfte hier nur 150 s brauchen (#11)
+# Unit-Tests über alle Seeds über 220 s je Teil: ROT. Der Job deep hat je Teil 8 min samt Einrichten (gut 50 s); auf dem
+# Runner lief test:deep zuletzt etwa ein Drittel langsamer als hier (×1,34). Bis 27.11.2026 lag der Lauf im Job static
+# mit 5 min und durfte hier nur 150 s brauchen (#11); seit 28.11.2026 (229 s mit Glitzi, #23) in zwei Teilen
+# (`test:deep:1`, `test:deep:2`, zusammenhängende Stücke der nach Pfad sortierten Dateien, `ByFolder` in vitest.config.ts),
+# jeder mit dieser Grenze; in der Pipeline zwei Jobs (Matrix `part` im Job deep). Alle Seeds bleiben
 DEEP_MAX=220
 ROOT=$(git rev-parse --show-toplevel)
 cd "$ROOT"
@@ -79,7 +81,7 @@ if [ "$NODE_HAVE" != "${NODE_WANT%%.*}" ]; then
   echo "gates:ci: Warnung – Node $NODE_HAVE im Image, die Pipeline nutzt $NODE_WANT (.nvmrc)" >&2
 fi
 
-# Im Container: die Schritte der Pipeline-Jobs nacheinander, je mit Dauer (test:deep aus deep, `npm test` aus coverage)
+# Im Container: die Schritte der Pipeline-Jobs nacheinander, je mit Dauer (test:deep:1 und :2 aus deep, `npm test` aus coverage)
 # shellcheck disable=SC2016
 INNER='
 set -uo pipefail
@@ -97,7 +99,8 @@ step format:check npm run --silent format:check
 step lint npm run --silent lint
 step arch npm run --silent arch
 step check npm run --silent check
-step test:deep npm run --silent test:deep
+step test:deep:1 npm run --silent test:deep:1
+step test:deep:2 npm run --silent test:deep:2
 step test npm test --silent
 step build npm run --silent build
 step verify npm run --silent verify
@@ -115,12 +118,16 @@ docker start -a "$NAME" | tee "$TMP/log" || RC=$?
 TOTAL=$(($(now) - START))
 
 E2E=$(sed -n 's/^::: e2e *\([0-9]*\)s.*/\1/p' "$TMP/log")
-DEEP=$(sed -n 's/^::: test:deep *\([0-9]*\)s.*/\1/p' "$TMP/log")
-echo "gates:ci: gesamt ${TOTAL}s, Unit-Tests über alle Seeds ${DEEP:-–}s, Browser-Tests ${E2E:-–}s ($CPUS CPUs)"
-if [ "$RC" -eq 0 ] && [ -n "$DEEP" ] && [ "$CPUS" -le 2 ] && [ "$DEEP" -gt "$DEEP_MAX" ]; then
-  echo "gates:ci: test:deep dauert ${DEEP}s, erlaubt sind ${DEEP_MAX}s – sonst wird es im Job deep (8 min) eng. Seed-Bereiche teilen oder verkleinern, nicht die Frist anheben" >&2
-  RC=1
-fi
+DEEP1=$(sed -n 's/^::: test:deep:1 *\([0-9]*\)s.*/\1/p' "$TMP/log")
+DEEP2=$(sed -n 's/^::: test:deep:2 *\([0-9]*\)s.*/\1/p' "$TMP/log")
+echo "gates:ci: gesamt ${TOTAL}s, Unit-Tests über alle Seeds ${DEEP1:-–}s + ${DEEP2:-–}s, Browser-Tests ${E2E:-–}s ($CPUS CPUs)"
+for part in 1 2; do
+  d=$([ $part -eq 1 ] && echo "$DEEP1" || echo "$DEEP2")
+  if [ "$RC" -eq 0 ] && [ -n "$d" ] && [ "$CPUS" -le 2 ] && [ "$d" -gt "$DEEP_MAX" ]; then
+    echo "gates:ci: test:deep:$part dauert ${d}s, erlaubt sind ${DEEP_MAX}s – sonst wird es im Job deep (8 min) eng. Teile anders schneiden oder einen dritten Teil anlegen, nicht die Frist anheben" >&2
+    RC=1
+  fi
+done
 if [ -n "$E2E" ] && [ "$E2E" -gt "$E2E_WARN" ]; then
   echo "gates:ci: Warnung – Browser-Tests über $((E2E_WARN / 60)) min, die Jobs der Pipeline haben 7–8 min samt Einrichten: Teile mit Auswahl messen" >&2
 fi

@@ -25,9 +25,27 @@ if (CI) console.log(`::notice title=Zeitbudget::Kalibrierung ${calib.toFixed(0)}
  * Tiefer Lauf: Dateien nach Pfad sortiert statt nach Größe, so laufen die Dateien eines Ordners (einer Welt)
  * nacheinander im selben Worker und teilen sich die zuletzt gebauten Welten (test-deep-setup.ts)
  */
+/** Schnitt zwischen den zwei Teilen des tiefen Laufs: ab hier (Pfad relativ zum Projekt) Teil 2 */
+const DEEP_CUT = 'src/scripts/games/worlds/eis/';
+
 class ByFolder extends BaseSequencer {
   override sort(files: TestSpecification[]) {
     return Promise.resolve([...files].sort((a, b) => a.moduleId.localeCompare(b.moduleId)));
+  }
+  /**
+   * Teile des tiefen Laufs (`--shard=k/2`, `test:deep:1` und `test:deep:2`): zusammenhängende Stücke der nach Pfad
+   * sortierten Dateien statt der Verteilung nach Hash, damit die Dateien einer Welt im selben Teil bleiben und sich ihre
+   * Welten teilen. Geschnitten an `DEEP_CUT` (Ordnergrenze): gemessen je Teil mit einem Worker am 28.11.2026 Teil 1
+   * 130 s, Teil 2 159 s (ungeteilt 235 s). Reißt ein Teil in gates:ci seine Grenze, den Schnitt verschieben oder einen
+   * dritten Teil anlegen; andere Teilungen (`--shard=k/n`) nach Anzahl
+   */
+  override shard(files: TestSpecification[]) {
+    const { index, count } = this.ctx.config.shard!;
+    const sorted = [...files].sort((a, b) => a.moduleId.localeCompare(b.moduleId));
+    const rel = (f: TestSpecification) => f.moduleId.slice(this.ctx.config.root.length + 1);
+    if (count === 2) return Promise.resolve(sorted.filter((f) => rel(f) >= DEEP_CUT === (index === 2)));
+    const size = Math.ceil(sorted.length / count);
+    return Promise.resolve(sorted.slice((index - 1) * size, index * size));
   }
 }
 /**

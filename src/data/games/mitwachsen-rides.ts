@@ -16,9 +16,11 @@ import type { GateId } from './mitwachsen';
  * Fahrzeuge: der Schlitten der Eis-Welt, die Höhlenbahn (`'hoehle'`, das Gleis von der Lichtung in die Grotte), die
  * Grubenbahn Funkel (`'grube'`, eine Schleife in der Grotte), der Rodelreifen (`'rodel'`, nur bergab am Rodelberg der
  * Eis-Welt), die Schneeraupe (`'raupe'`, die Rundfahrt der Eis-Welt), die Glitzerblase (`'blase'`, die Rundfahrt der
- * Wolkenwelt: bis Lieferung 7 des Plans docs/games/wolkenwelt.md nur ihre freigehaltene Schleife `Cell.lane`)
+ * Wolkenwelt: bis Lieferung 7 des Plans docs/games/wolkenwelt.md nur ihre freigehaltene Schleife `Cell.lane`), Glitzi
+ * der Glitzerdrache (`'wolken'`: seit Lieferung 3 nur sein Spielstand `packs.fahrt.wolken`, als Bote; Flug und Pendel mit
+ * Lieferung 4)
  */
-export type RideId = 'schlitten' | 'hoehle' | 'grube' | 'rodel' | 'raupe' | 'blase';
+export type RideId = 'schlitten' | 'hoehle' | 'grube' | 'rodel' | 'raupe' | 'blase' | 'wolken';
 
 /**
  * Vorladen am Halt (`RIDE_PRELOAD`, Konzept „Reisewege“): Steht die Figur höchstens so viele Felder (Schachbrett) vor

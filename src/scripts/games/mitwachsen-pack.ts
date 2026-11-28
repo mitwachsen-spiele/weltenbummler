@@ -16,7 +16,7 @@ import {
   type Region,
   type RegionId,
 } from '../../data/games/mitwachsen';
-import { GUIDE_GATE, pending, type Guided } from './mitwachsen-guide';
+import { GUIDE_GATE, allMet, pending, type Guided } from './mitwachsen-guide';
 import type { Beyond, PackId } from './mitwachsen-pack-types';
 import { startRealm, type Realms } from './mitwachsen-home';
 
@@ -29,6 +29,7 @@ export const NEAR_GATE = 40;
  * die ein Fahrzeug braucht, vor dessen Halt die Figur steht (Vorladen, `preloadOf` in mitwachsen-preload.ts)
  */
 export type Need = Pick<Guided, 'openGates' | 'garden'> & {
+  met?: readonly string[]; // getroffene Tiere: Glitzi kann kommen (`wolkenWanted`)
   at: readonly (readonly [number, number] | undefined)[];
   ride?: readonly PackId[];
 };
@@ -62,6 +63,14 @@ export function needsPack(
  * der Spielstand der Fahrzeuge und der Ausbau (`packs.bahn.built`): bei 0 und ohne fälligen Tok nichts
  */
 export const bahnWanted = (s: Pick<Need, 'openGates'>): boolean => s.openGates.includes('eis');
+
+/**
+ * Braucht das Spiel das Paket der Wolkenwelt schon vor ihrem Tor? Sobald Glitzi kommen kann (`keyInPlay`: nach der
+ * Höhlenwelt, nur mit dem Schalter `WOLKEN_LIVE`) und alle Arten der erreichten Gegenden getroffen sind (`allMet`): So
+ * ist es beim Einschlafen in jedem Bett schon da und Glitzi kann fällig werden
+ */
+export const wolkenWanted = (s: Pick<Need, 'openGates' | 'met'>): boolean =>
+  keyInPlay('wolken', s.openGates) && allMet({ openGates: s.openGates, met: s.met ?? [] });
 
 /**
  * Braucht das Spiel das Paket der Fahrzeuge (worlds/fahrt/: die Fahr-Engine)? Sobald es ein Fahrzeug geben kann: Das

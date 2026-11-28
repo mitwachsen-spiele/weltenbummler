@@ -1951,6 +1951,70 @@ test('Spiel: Welt wolken wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
   expect(errors).toEqual([]);
 });
 
+// Glitzi, der Glitzerdrache (Plan docs/games/wolkenwelt.md, Lieferung 3), über den Entwickler-Schalter
+// (`?entwickler=wolken&drache=1&bett=eis`): Eis- und Höhlentor offen, alle Arten getroffen, Glitzi fällig am Schneebett.
+// Die Figur wacht dort auf, er liegt eingerollt neben dem Bett (mit Modell aus dem Paket), wird in 2D und 3D gezeichnet;
+// in ihn hineingelaufen wacht er auf (Stufe `bereit`); gespeichert wird nichts
+test('Spiel: Glitzi liegt am Bett und wacht auf, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Animal = { id: string; x: number; y: number; nap?: boolean };
+  type Game = {
+    world: {
+      realm(x: number, y: number): string;
+      cell(x: number, y: number): { solid: boolean; ground: string };
+      homes: Record<string, { bed: [number, number] }>;
+    };
+    state: { player: { x: number; y: number; dir: string }; animals: Animal[]; packs: Record<string, unknown> };
+    apply(cmd: { type: 'move'; dir: string }): void;
+    lift(): void;
+  };
+  const game = await openGame(page, { clock: true, dev: 'wolken&drache=1&bett=eis' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  await render(page, 5);
+  const lying = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const d = el.state.animals.find((a) => a.id === 'wolken:drache');
+    const bed = el.world.homes.eis!.bed;
+    return (
+      d && {
+        realm: el.world.realm(d.x, d.y),
+        nap: !!d.nap,
+        near: Math.max(Math.abs(d.x - bed[0]), Math.abs(d.y - bed[1])) <= 4,
+      }
+    );
+  });
+  expect(lying).toEqual({ realm: 'eis', nap: true, near: true });
+  expect(await game.evaluate((el) => !!(el as unknown as { r3d: unknown }).r3d)).toBe(webgl);
+  // neben ihn stellen und hineinlaufen
+  await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const d = el.state.animals.find((a) => a.id === 'wolken:drache')!;
+    const steps = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] } as const;
+    for (const [dir, [dx, dy]] of Object.entries(steps)) {
+      const [x, y] = [d.x - dx, d.y - dy];
+      const c = el.world.cell(x, y);
+      if (c.solid || c.ground === 'water' || el.state.animals.some((a) => a.x === x && a.y === y)) continue;
+      el.state = { ...el.state, player: { x, y, dir } };
+      el.lift();
+      el.apply({ type: 'move', dir });
+      return;
+    }
+  });
+  await ticks(page, 3);
+  await render(page, 5);
+  const woke = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const fahrt = el.state.packs.fahrt as { wolken?: { stage?: string } } | undefined;
+    return { stage: fahrt?.wolken?.stage, nap: !!el.state.animals.find((a) => a.id === 'wolken:drache')?.nap };
+  });
+  expect(woke).toEqual({ stage: 'bereit', nap: false });
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test(
   'Spiel: Gletscherkessel hinter dem Eistor wird gezeichnet (Tor im Test offen), alle zehn Eis-Tiere, Pustewind, ohne Fehler',
   { tag: '@3d' },

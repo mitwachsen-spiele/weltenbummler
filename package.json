@@ -11,6 +11,8 @@
     "check": "astro check",
     "test": "vitest run --coverage",
     "test:deep": "MITWACHSEN_DEEP=1 vitest run",
+    "test:deep:1": "MITWACHSEN_DEEP=1 vitest run --shard=1/2",
+    "test:deep:2": "MITWACHSEN_DEEP=1 vitest run --shard=2/2",
     "lint": "astro sync && eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

@@ -6,8 +6,9 @@
 // die 3D-Ansicht die Front einmal als Standbild (`World3D.postcard`).
 // Spezifikation: docs/specs/mitwachsen.md („Was angezeigt wird“: Postkarte der Torfront)
 
-import { GAME_COLORS, type GateId } from '../../data/games/mitwachsen';
-import { TILE_W, box, projection } from '../../lib/games/front';
+import { GAME_COLORS, SPECIES, type GateId } from '../../data/games/mitwachsen';
+import { RAINBOW_SOFT } from '../../data/games/mitwachsen-wolken';
+import { TILE_W, box, drawModel, projection, type Projection } from '../../lib/games/front';
 import { PAL_GRASS, PAL_STONE, type Palette } from '../../lib/voxel/textures';
 import { bigGate, type GateRow } from './mitwachsen-gate-look';
 import { PLATE_ROW, PLATE_STONE } from './mitwachsen-plate';
@@ -51,6 +52,26 @@ export function drawFront(
   const door = { deco: 'biggate', gate: id } as const;
   const tower = { deco: 'gatetower', part: { id } } as const;
   for (let x = -SPAN; x <= SPAN; x++) bigGate(ctx, P, row, Math.abs(x) > 2 ? tower : door, x, 0, 0, gates, guest);
+  if (id === 'wolken' && open > 0) glitter(ctx, P, open);
+}
+
+/**
+ * Glitzerfeuer am Wolkentor (worlds/wolken/mitwachsen-glitzer.ts): Über dem Tor baut sich der Regenbogen Band für Band
+ * auf (`RAINBOW_SOFT`, von außen), und solange es aufgeht, steht Glitzi neben der Torplatte und pustet Glitzer zur Wolke
+ */
+function glitter(ctx: CanvasRenderingContext2D, P: Projection, open: number) {
+  const [cx, cy] = P(0.5, 0, ARCH);
+  const r = (P(3, 0, 0)[0] - P(0, 0, 0)[0]) * 1.1;
+  const bands = Math.round(open * RAINBOW_SOFT.length);
+  ctx.lineWidth = r / 10;
+  RAINBOW_SOFT.slice(0, bands).forEach((c, i) => {
+    ctx.strokeStyle = c;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * (1 - i / 10), Math.PI, 0);
+    ctx.stroke();
+  });
+  const parts = SPECIES.drache.parts;
+  if (open < 1 && parts.length) drawModel(ctx, P, parts, 3.2, PLATE_ROW + 0.4, 0, 'w');
 }
 
 /** Postkarte auf ihr Canvas zeichnen, scharf in Gerätepixeln (die Größe gibt das CSS der Spielfläche vor) */

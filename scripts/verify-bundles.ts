@@ -103,14 +103,15 @@ export const RULES: Rule[] = [
       // Wolkenwelt hinter dem Wolkentor (Plan docs/games/wolkenwelt.md), Lieferungen 1 und 2: Lage, Himmel, vier Inseln
       // mit Wolkenwulst, Regenbogenbrücken A, B und C mit Geländer, Zuhause (Wolkenbett, Wolkentrog, Wolkenschale,
       // Regenbogendach, Gieß-Wölkchen, Wolkenklee, Klangstein), Regenbogenbüsche, Schleife der Glitzerblase, Wohnorte und
-      // Modelle der vier ersten Arten und die Zeichenteile der 2D-Ansicht; hinter `WOLKEN_LIVE` nur über den
-      // Entwickler-Schalter geholt
+      // Modelle der vier ersten Arten und die Zeichenteile der 2D-Ansicht; Lieferung 3: Glitzi als Bote (Regeln, Modell,
+      // Bild und Ton, Spielstand) und das Glitzerfeuer am Wolkentor; hinter `WOLKEN_LIVE` nur über den Entwickler-Schalter
+      // oder, wenn Glitzi kommen kann, geholt
       { chunks: /\/welt-wolken\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-wolken-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wolken)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 13,2 KB (Lieferung 2, erster Teil der Welt; vorher 8,2 KB): über der Grenze, darum nach gemessen + 10 %
-    budget: 14.6 * 1024,
+    // Gemessen 26,0 KB (Lieferung 3, Glitzi und Glitzerfeuer; vorher 13,2 KB): über der Grenze, darum nach gemessen + 10 %
+    budget: 28.6 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
@@ -164,8 +165,8 @@ export const RULES: Rule[] = [
     // Seltenes, das der Kern erst bei Bedarf holt: „noch nicht“ an den Toren (Bild, Ton, Live-Region), Inhalt des
     // Menüs, Postkarte der Torfront, Anmeldung des Service Workers
     parts: [{ chunks: /\/(mitwachsen-(hint-look|menu|card)|pwa-register)\.[\w-]+\.js$/ }],
-    // Gemessen 7697 Bytes (7,5 KB)
-    budget: 8.2 * 1024,
+    // Gemessen 8416 Bytes (8,2 KB, mit Regenbogen und Glitzi auf der 2D-Postkarte des Wolkentors): nach gemessen + 10 %
+    budget: 9.1 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
 ];
