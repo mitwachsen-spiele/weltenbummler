@@ -1,0 +1,467 @@
+# Die Wolkenwelt (Regenbogenwelt): Plan
+
+Im Repo seit Lieferung 0 (Issue #20, Tracking #29). Der Plan steht unten unverändert, nur Pfade und Namen sind gegen den Code berichtigt; Zahlen im Plantext sind Stand der Planung. Gemessen und entschieden ist am Ende: **Budget-Entscheid** und **Spike** (beide aus Lieferung 0). Wo der Spike den Plan berichtigt, steht es dort unter „Berichtigungen am Plan“.
+
+Stand: 28.11.2026. Grundlage sind das Spiel-Repo weltenbummler (HEAD a5113da) und die Hub-Seiten. Weicht der Plan vom Wunsch des Vaters oder von alten Absprachen ab, steht das als **Abweichung** dabei. Der Wunsch des Vaters hat Vorrang.
+
+## Kurz gesagt
+
+Hat das Kind auf der Lichtung, im Eis und in der Höhle **jedes Tier einmal getroffen**, zieht beim nächsten Einschlafen eine Sternschnuppe über das Bett. Das ist der Wortlaut des Vaters: „in allen Welten alle Tiere getroffen“. Ob es reicht, sie zu treffen, oder ob sie heimgebracht sein müssen, ist Frage 0. Das gilt für jedes Bett. Beim Aufwachen liegt neben genau diesem Bett ein runder **Glitzerdrache** eingerollt auf einem Wolkenkissen. Er niest Glitzer und wacht auf. Sein Wolkensattel leuchtet golden. Das Kind setzt sich darauf, und der Drache fliegt mit schwingenden Flügeln von diesem Bett zur Bucht des Wolkentors.
+
+Stellt sich die Figur auf die Torplatte, pustet der Drache **Glitzerfeuer** auf die schlafende Riesenwolke. Sie kichert, niest und gähnt. Ihr Bauch wird zur Treppe, und ein Regenbogen baut sich auf. Diese Animation gibt es in 3D schon.
+
+Dahinter liegen **sechs einzelne Wolkeninseln** im Ring um eine freie Himmelsmitte. Regenbogenbrücken und zwei Trage-Wölkchen verbinden sie. Dort leben **acht Tierarten zu je vier Tieren**. Für das Kind freigeschaltet wird zuerst ein kleinerer Teil: vier Inseln, vier Arten, Drache, Flug und Tor. Dazu kommen ein Wolkenbett, Regenbogenbeeren, ein Gieß-Wölkchen, ein Trampolin, eine Regenbogenrutsche und ein Glitzerbrunnen. Die Rundfahrt ist eine **Glitzerblase**, eine große schillernde Seifenblase mit Sitz, mit Zahlensteinen 1–4. Nach der Öffnung pendelt der Drache als Fahrzeug zwischen Lichtung und Wolkenwelt.
+
+---
+
+## A) Der Weg dahin
+
+### Auslöser
+- **Bedingung:** `allMet(s)` (neu, rein, in `mitwachsen-guide.ts`). Für jede Gegend ohne `behind` oder mit offenem Tor gilt: Jede Art dieser Gegend steht in `s.met`, das Feld gibt es schon im Spielstand. Heute sind das Lichtung, Eis und Höhle. Tiere der endlosen Landschaft zählen nicht.
+  - **Abweichung zu den bisherigen Toren, ausdrücklich:** Am Eistor gilt `full`, also von jeder Art ein Tier auf der Wiese. Hier gilt auf Wunsch des Vaters „getroffen“. Treffen geht nebenbei, Heimbringen über Brücken, Tore und Gänge dauert viel länger. Will der Vater es strenger, wird `allMet` zu `allFull` (Frage 0).
+- **Keine zweite, versteckte Bedingung.** Eine Heimfahrt mit der Höhlenbahn als zusätzliche Voraussetzung gibt es nicht. Die Laternenfahrt bleibt „Zierde, nie Bedingung“ (mitwachsen-rider.ts:130, docs/todo.md:48). „Eins nach dem anderen“ bleibt trotzdem gewahrt: Wer alle Höhlentiere getroffen hat, war lange in der Höhle, die Bahn ist dann nicht mehr neu.
+- **Torschlüssel:** `GATES.wolken.opens = { key: 'drache', after: 'hoehle' }` statt `'never'`, aber **hinter dem Schalter `WOLKEN_LIVE`** (nach dem Muster des früheren `BAHN_LIVE`/`bahnOn` in `src/data/games/mitwachsen-live.ts`, entfernt mit acf81f0). Ist er aus, gilt weiter `'never'`, und `wolken` fehlt in der Hüllenrechnung (`roomOf`). Mit `?entwickler=wolken` gilt der neue Stand. Eingeschaltet wird mit Lieferung 4. Der Drache ist ein Bote wie Tok und zählt nicht in der Leiste.
+- **Paket rechtzeitig laden:** reine Regel `wolkenWanted(s) = keyInPlay('wolken', open) && allMet(s)` nach dem Muster `bahnWanted`, eingehängt in `Packs`/`needsPack`. So ist das Wolkenpaket beim Einschlafen in jedem der drei Betten schon geladen und kann `faellig` schreiben. Test für alle drei Betten.
+- **Reihenfolge, Abweichung auf Wunsch des Vaters, ausdrücklich:** Die Wolkenwelt kommt als vierte Welt, vor der Wasserwelt. In Reisewege stand: „Die Nummer ist die Reihenfolge, in der die Welten aufgehen“, mit den Wolken als 8 und Finale. Reisewege wird umnummeriert. Im Torplatte-Entwurf war die Bedingung des Wolkentors „die Wolkenbrücke“. Jetzt ist es der Glitzerdrache. Der Otter (docs/todo.md:121) kommt neu nach der Wolkenwelt: „Wolken-Leiste voll und erster Heimflug mit dem Drachen“.
+
+### „Noch nicht“: Was fehlt, zeigt die Torplatte
+- Steht die Figur vor der Öffnung auf der Torplatte des Wolkentors, zeigt das Tor über `hint`/`View2D.lacks` den **nächsten fehlenden Schritt**, wie am Eistor (`missing`):
+  1. den Umriss der ersten noch nicht getroffenen Art, in der Reihenfolge Lichtung, Eis, Höhle,
+  2. wenn alle getroffen sind und der Drache noch nicht kam: einen goldenen Umriss des Drachen mit Mond („schlafen gehen“).
+- `missing` wird über alle offenen Gegenden erweitert, der Test „was fehlt“ ebenso. Es gibt keinen Zähler und kein Rot. Der Klangstein am Tor bleibt unverändert, das „Noch nicht“ zeigt die Torplatte.
+- Die Eltern sehen damit am Tor, woran es liegt. Eine Eltern-Abkürzung „Nächste Welt öffnen“ entscheidet der Vater (Frage 9).
+
+### Nach dem Schlafen passiert etwas
+1. **Einschlafen** in **irgendeinem** Bett (Lichtung, Schneebett im Gletschertal, Grottenbett) bei erfüllter Bedingung: Gespeichert wird `packs.fahrt.wolken = { stage: 'faellig', bett: RegionId }`. Während der Schlafblende zieht langsam eine Sternschnuppe mit Glitzerschweif über das Bett, rechts oben hinein und auf den Platz neben dem Bett. Sie kündigt an, so taucht nichts plötzlich auf. Bei reduzierter Bewegung gibt es statt der Sternschnuppe nur ein ruhiges Leuchten an diesem Platz.
+2. **Aufwachen** (`wake`): Der Drache liegt eingerollt auf seinem Wolkenkissen, auf dem freien Platz neben genau diesem Bett, auf der anderen Seite als der Futtertrog (Lage in `HOMES` je Gegend, neues Feld `guest`). Er schnarcht kleine Glitzerwölkchen. Der Bote sieht `wake` in der Ereignisliste, wie Tok heute.
+3. **Läuft das Kind hinein:** Der Drache niest Glitzer, gähnt und streckt die Flügel. Er trillert G5–A5–C6 mit einem Flügel-Fwupp. Der Sattel pulsiert golden, denn Gold heißt „hier kannst du etwas tun“.
+- **Abweichung von Reisewege, ausdrücklich:** Dort galt: „Bote nicht nach dem Schlafen, Schlafen im Spiel weckt ihn nicht“, gegen Schummeln. Jetzt kommt der Drache nach dem Schlafen. Schummeln lohnt sich trotzdem nicht, denn verdient wird er nur durch die getroffenen Tiere. Das Schlafen ist nur der Moment, in dem er kommt. Wer vorher schläft, wacht ganz normal auf.
+- **Medienzeit:** Schläft das Kind zur „ins Bett“-Zeit ein (`late`, ab 25 min), kommt der Drache ebenfalls. Er bleibt aber schlafend auf dem Kissen und wacht erst am nächsten echten Spieltag auf (Haken `dawn`, gespeichert `schlaeft: true`). Für das Ritual heißt das: „Morgen fliegt ihr zusammen.“ (Frage 2)
+- **Folgende Tiere:** `sleep` schickt sie ohnehin heim (state.ts:603). Beim Flug folgt also niemand. Bei späteren Fahrten gilt die Fahrzeugregel: Tiere fahren nie mit.
+
+### Aufsitzen
+- Aufsitzen geht mit einem neuen Druck oder durch Antippen. Danach bleiben 2 s, um mit einem Pfeil weg wieder abzusteigen, dann hebt der Drache ab. Gelenkt wird nie. Jeder Druck im Flug macht einen Glitzerpuff mit Triller, höchstens alle 1,5 s.
+- **Abweichung von „Figur sitzt nie auf einem Tier“, ausdrücklich:** Die Figur sitzt **auf** dem Drachen, in einer tiefen Sattelmulde aus Wolkenbauschen mit Lehne und zwei Griffen. Die Gondel aus Reisewege fällt weg. Gegen die Nähe zu Minecraft hilft: Der Drache ist ein Fahrzeug-Wesen und Bote, kein Tier der Leiste. Er ist rund und pastellig, ohne Zähne, Stacheln und Zügel. (Frage 3)
+
+### Der erste Flug: eigene Fahrart `flight`
+Die Fahr-Engine kennt nur Pendel mit `stops: { home; out }` (mitwachsen-rider.ts:95). `Vehicle.route` sieht die Figur nicht, und Strecken werden je Welt einmal gecacht (`stopsOf`). Drei Starts an drei Betten passen da nicht hinein. Deshalb gilt, geklärt in einem **Spike vor Lieferung 3**:
+- **(a) Eigene Fahrart `flight`** im Paket der Fahrzeuge: Start ist das Bett aus `packs.fahrt.wolken.bett`, Ziel die Bucht des Wolkentors. Die Strecke ist ein Feldweg ohne Höhe, gerechnet aus Weltdaten (Bettlage, Gang des Tors, Bucht des Wolkentors), ohne Import aus anderen Paketen. Sie setzt keine Felder (Spec 161).
+- **(b) Höhe nur im Bild:** Das Wolkenpaket rechnet die Höhe als Funktion des Fortschritts `z(pos)`. Alle Strecken haben dieselbe Form: **steigen, Bogen, sinken**. Die Flughöhe liegt mindestens 2 über der höchsten Zelle unter der Strecke.
+- **(c) Aussteigen nur an Start und Ziel.** Unterwegs steht die Figur logisch auf dem Feldweg unter dem Drachen, auch über Felsring und Wiese. Der Spike klärt, ob das ohne Ausnahme in `standHeight` geht.
+- **(d) Bytes:** Größe von `flight` im Paket der Fahrzeuge (heute 10,0 von 11,0 KB) und im Kern mitmessen. Wird es knapp, gilt die dokumentierte Regel für Grenzen.
+- Das Tempo passt sich der Länge an, jede Fahrt dauert 15–20 s.
+
+| Bett | Strecke | Dauer | Höhepunkte |
+|---|---|---|---|
+| **Lichtung (0,0)** | 2 s senkrecht hoch, dann ein weiter Bogen über die Wiese und an Baum und Pilz vorbei, dann sinken in die Bucht des Wolkentors | ca. 15 s | Tiere auf der Wiese winken, Wolkenschatten, Wolkentor kommt in Sicht |
+| **Schneebett (Gletschertal)** | Aufstieg, das Tal entlang zum Gang, über das offene Eistor, über den Felsring, quer über die Lichtung zur Bucht | ca. 20 s | Pinguine winken, Flug über das eigene Tor, Glocke beim Gegendwechsel |
+| **Grottenbett** | Die Grotte ist „hell, ohne Decke“ (`night: 0.8`). Der Drache steigt deshalb **senkrecht wie ein Aufzug** in den Himmel, über den Felsring. Er leuchtet dabei (`halo`), Glühwürmchen tanzen mit. Dann geradeaus über die Lichtung zur Bucht | ca. 20 s | Aufstieg aus der Grotte, Kristalle glitzern von oben, Glocke |
+
+- Der senkrechte Aufstieg umgeht die Biegung der Grotte (`bend`). **Abweichung** von der Reisewege-Regel „Fluggeräte fliegen nur über ihren eigenen Ringteil“, nur für diesen ersten Flug.
+- Die Kamera dreht im Flug nie zur Torfront (Spec 177). Bei reduzierter Bewegung fliegt der Drache ruckweise, ohne Flügelschlag und ohne Glitzer, die Töne bleiben. Im Fahrzeug schläft man nie ein.
+- **Landung** in Reihe 3 der Bucht neben der Torplatte. Die Figur steigt auf ein begehbares Feld höchstens eine Stufe daneben ab (ride.ts:381).
+
+### Torplatte und Glitzerfeuer (Ritual, etwa 3,5 s, ohne Zeitgrenze davor)
+- **Vorher:** Die Figur steht 0,4 s still auf dem Wolkenkissen. Die Platte federt 2 Voxel tief, macht puff und pulsiert golden. Dann folgt das Vorspiel (`leadTicks`): Die Kamera dreht zur Front.
+
+| Zeit | Was passiert |
+|---|---|
+| 0,0 s | Der Drache hüpft neben die Riesenwolke und holt tief Luft. Bauch und Backen werden rund, die Bauchsterne leuchten. |
+| 0,8 s | **Glitzerfeuer:** ein weicher Strom aus runden Funken und Sternchen in Vanille #ffe9a8, Hellgelb #fff6c2, Rosa #f6c1d1, Mint #8fe0c4 und Hellblau #9fd3f2. Kein Rot, kein Aktionsgold, keine Flammenzungen. Dazu ein aufsteigender Lauf C–D–E–G–A. |
+| 1,5 s | Die Funken kitzeln die Nase der Wolke. Sie kichert, niest ein weiches „Hatschi“ und gähnt. Die vorhandenen Phasen am Öffnungsgrad laufen (gate-wolken.ts:96-99). |
+| 2,0–3,5 s | Der Bauch wird zur Treppe, der Regenbogen baut sich Band für Band auf. |
+| ab 3,5 s | Akkord mit höchstens 5 Stimmen. Das Tor ist offen und sofort gespeichert. Die Lichterkette der Wegsteine (Wolkenbällchen) läuft vom Lichtungsbett zum Tor. Der Drache kreist einmal um den Regenbogen und fliegt voraus durch das Tor. |
+
+- Jede Taste lässt die Figur hüpfen und den Drachen ein kleines Extra-Glitzerwölkchen pusten. Es gibt keinen Fehlerton.
+- **In 2D und bei reduzierter Bewegung** kommt eine **Postkarte**: Der Drache pustet Glitzer, die Wolke lacht, darüber der Regenbogen. Das Tor ist sofort offen, die Töne bleiben.
+- Der Regenbogen der Riesenwolke bekommt die Pastell-Palette `RAINBOW_SOFT` (siehe B). Die heutige `RAINBOW` in gate-wolken.ts:21 enthält Rot (#e8504a) und wird ersetzt.
+- Danach blinzelt die Riesenwolke alle 6–9 s („Tor schaut zurück“).
+
+### Sonderfälle
+- **Das Kind steigt nicht auf:** Der Drache wartet am Bett, macht etwa alle 20 s einen leisen Glitzerpuff und ruft leise (Sight, Funkelfreund). Geht das Kind weg, flattert er in 3–4 Feldern Abstand hinterher und steht nie im Weg.
+- **Weltgrenze, Ausnahme für den Boten `drache`, ausdrücklich:** Jedes Tier gehört heute zu einer Welt, fremde Tiere setzen sich am Tor auf Warteplätze (mitwachsen-border.ts), Tok verlässt die Lichtung nie. Der Drache darf als Bote durch offene Tore und Gänge folgen. Er steht nie auf Torplatte oder Gleis. Läuft das Kind zu Fuß zum Wolkentor, landet er neben der Platte, und das Ritual läuft genauso. Der Fußweg geht immer, er ist das Sicherheitsnetz für das Kind. Test: vom Grottenbett zu Fuß bis zur Bucht des Wolkentors.
+- **Das Kind schläft woanders:** Der Drache liegt beim Aufwachen an diesem Bett (`bett` wird überschrieben). Er folgt den Betten, solange das Tor zu ist.
+- **Neu laden:** Der Drache liegt wieder am Bett der Gegend, in der die Figur ist. Ist die Figur in keiner Gegend mit Bett, liegt er an `bett`.
+- **Prüf-Stände für Entwickler** (in `mitwachsen-dev.ts`, speichern nie etwas, dem Kind helfen sie nicht):
+  - `?entwickler=wolken` – Blick in die Welt
+  - `&drache=1` – alle Tiere getroffen, Drache fällig
+  - `&bett=eis|hoehle` – Aufwachen an diesem Bett
+  - `&abend=1` – Drache schläft bis `dawn`
+  - `&tor=1` – Tor offen, Drache als Pendel
+  - Mit Unit-Test in mitwachsen-dev.test.ts und Browser-Test in 2D und 3D.
+
+### Nach der Öffnung (schon mit Lieferung 4)
+- Der Drache ist ab der Öffnung das **Fahrzeug der Wolkenwelt**, ein Pendel wie Schlitten und Höhlenbahn (`RideId` um `'wolken'` erweitert, Eintrag in `RIDES`). Sein Halt auf der Lichtung ist ein Hügel mit Wolkenkissen am Wolken-Portalstein, auf einer Linie mit Pfad und Tor (Reiseknoten d). Der Halt in der Welt ist das Drachenkissen auf der Ankunftswolke. Hinflug: niedrig über die Lichtung, dann am Regenbogen hinauf.
+- So gibt es keine Lücke: Der Klangstein verspricht „fliegen, so oft du willst“ erst, wenn es das Pendel gibt. Neuladen stellt den Drachen über `parked` an den Halt der Gegend der Figur.
+- Die Halte an Schneebett und Grottenbett verschwinden nach der Öffnung. So bleibt es übersichtlich (Frage 3).
+- **Klangstein `CLOUD_STONE`** am Wolkenbett ([-3,1], wie `CAVE_STONE`), Text siehe E. Dazu der **Portal-Partner** im Ring um das Wolkenbett.
+- **Festfahrt** (Lieferung 6) beim ersten Heimflug mit voller Wolken-Leiste: Der Drache fliegt eine Schleife über die Lichtung, alle Fahrzeuge tuten (zusammen höchstens 6 s), dann kommen ein großer Regenbogen und der erste Stern.
+
+---
+
+## B) Die Welt
+
+### Lage
+- Neue Gegend `wolken` mit `room`. Die Fläche ist 48 × 64 Felder groß (u −24..24 quer, v 0..64 vom Gang weg), nach dem Muster der Grotte (Fläche + Klippen 5): `room: { rx: 53, ry: 69, gap: 2 }`.
+- In REGIONS kommt `wolken` **vor `hoehle`**, denn die Welt mit `bend` muss die letzte mit `room` sein (grotte.test.ts:444-450). Dadurch kann sich die Lage der Grotte für einzelne Seeds verschieben, mit Gleis und Bahnhof Fledermaus. Deshalb:
+  - Solange `WOLKEN_LIVE` aus ist, fehlt `wolken` in der Hüllenrechnung. Die Welt des Kindes bleibt unverändert.
+  - Die Verschiebung kommt erst mit dem PR, der freischaltet (Lieferung 4). Vorher misst ein Lauf über `seedsFor`, wie viele Seeds betroffen sind. In diesem PR laufen die Bahn-Tests (Streckenlängen, `LONG_RIDE`) erneut.
+  - Steht die Figur nach dem Laden auf keinem gültigen Feld, kommt sie ans Bett. Spielstände dürfen verloren gehen, einen Test gibt es trotzdem.
+  - Die Alternative ist, dass `hullOf` die Biegung lernt und die Wolken nach der Höhle kommen (Frage 7).
+- Durch das Tor führt die Wolkentreppe in den Gang aus `cloud` (world.ts:674). Er mündet bei (0,0) auf der Ankunftswolke.
+- Zwischen den Inseln liegt Boden `sky`: In 2D scheint dort der Himmel durch, in 3D schweben die Inseln mit Seiten bis −4. Unter den Inseln ist Himmelsfarbe, nie Schwarz.
+
+### Sechs Inseln im Ring um die Himmelsmitte
+Koordinaten sind Mittelpunkte (u, v) im Wolkenraum. Die Höhe gilt für die Oberfläche, jede Stufe ist höchstens 1. **Fett** markiert, was zur ersten Freischaltung gehört.
+
+| Nr. | Insel | Mitte | Radius | Höhe | Was dort ist | Tiere |
+|---|---|---|---|---|---|---|
+| 1 | **Ankunftswolke** | (0, 6) | 6 | 1 | Gangmündung, Klangstein des Tors, Drachenkissen (Halt des Drachen), Portalstein | – |
+| 2 | **Kuschelwolke** (Zuhause) | (−13, 20) | 9 | 2 | Wolkenbett, `CLOUD_STONE`, Wiese r6, Wolkentrog [−4,3], Wolkenschale [4,3], Regenbogendach (Unterstand), Gieß-Wölkchen mit Pfütze, Steg der Glitzerblase bei (−5, 25) mit Zahlensteinen 1–4 | Wolkenalpaka, Flamingo |
+| 3 | **Hüpfwolke** | (14, 19) | 7 | 1 | Wolken-Trampolin (3×3) in der Mitte | Ara, Pfau |
+| 4 | **Blütenwolke** | (−15, 42) | 8 | 2 (Rand 3) | Regenbogenbüsche (Futterquelle), Pusteblumenwiese, Papierdrache am Pfahl | Einhornfohlen, Regenbogenfalter |
+| 5 | Regenbogenberg | (14, 44) | 8 | 1 bis 5, Gipfel bei (14, 49) | Regenbogenrutsche, die spiralförmig um den Berg zum Südfuß führt | Wolkenkätzchen, Sternkäfer |
+| 6 | Sternwolke (Belohnung) | (0, 58) | 5 | 6 | Glitzerbrunnen, Sternenteich, abends Sterne zum Antippen | keine Pflicht-Tiere |
+
+- **Himmelsmitte** (0, 31), Radius etwa 8: Sie bleibt frei. Dort liegt die Schleife der Glitzerblase, beim Weltbau als `Cell.lane` freigehalten.
+
+### Verbindungen
+- **Regenbogenbrücken** (neue Bodenart `rainbow`): 3 Felder breit, mit Geländer aus `cloudpuff`, das man nicht betreten kann. Sie wölben sich in Stufen von je 1 hinauf und wieder hinab. Fünf Brücken schließen den Ring:
+  - **A Ankunft–Kuschel:** etwa 8 Felder, Höhe 1→2
+  - **B Ankunft–Hüpf:** etwa 8 Felder, eben 1, in der Mitte ein Buckel auf 2
+  - **C Kuschel–Blüten:** etwa 12 Felder, 2→3→2
+  - D Hüpf–Berg: etwa 16 Felder, an der Innenseite (u ≈ 10), 1→2→1
+  - E Blüten–Berg: etwa 14 Felder, quer bei v ≈ 46, nördlich der Schleife der Glitzerblase, 2→3→2
+  - Jede Insel mit Tieren ist zu Fuß vom Bett und vom Tor erreichbar. Das ist eine Invariante mit Test, in jeder Ausbaustufe.
+- **Trage-Wölkchen** (2 Stück, kommen mit Regenbogenberg und Sternwolke): kleine runde Wölkchen mit Gesicht am Inselrand. Sie sind Spielgeräte wie der Rodel, nicht das Fahrzeug der Welt. Technisch eine kleine eigene Fahrart **`ferry`**, festgelegt im Spike: zwei Halte in derselben Welt, immer da, ohne Stufe, Wimpel und Festfahrt, kein Eintrag in `packs.fahrt`. Bytes im Paket der Fahrzeuge einplanen.
+  - T1 Regenbogenberg-Gipfel (14, 49), Höhe 5 → Sternwolke (4, 57), Höhe 6
+  - T2 Blütenwolke-Nordrand (−10, 47), Höhe 3 → Sternwolke (−4, 56)
+  - Beide sind der Weg auf die Sternwolke, hin und zurück.
+  - **Bedienung wie beim Rodel:** Einsteigen wie überall (hineinlaufen oder antippen, das Wölkchen sinkt kurz ein, puff). In den ersten 2 s steigt ein Pfeil weg wieder aus. Unterwegs (4–5 s) ist jeder Druck ein Winken mit Puff. Am Ziel steigt die Figur nach 1 s auf ein Feld der Insel aus. Gold gibt es nicht.
+  - Folgende Tiere schweben auf eigenen Mini-Wölkchen hinterher.
+  - Test: Die Figur steht nie auf `sky`, auch nicht bei Druck während des Schwebens.
+
+### Rand und Sicherheit
+- Auf `sky` kann man nicht stehen (`standHeight`), also fällt niemand hinunter.
+- Jeder Inselrand trägt einen sichtbaren Wolkenwulst aus `cloudpuff`. Neue Rand-Antwort für `cloud` (wie `edge` an Hecke, Eisklippe und Grottenwand, `mitwachsen-edge.ts`): Läuft das Kind dagegen, federt die Wolke zurück, macht „boing“ und lässt ein paar Wölkchen aufstieben, höchstens alle 1,5 s.
+- Wind schiebt die Figur nie.
+
+### Material, Farben, Licht, Wetter
+- **Eine Palette für Regenbögen:** `RAINBOW_SOFT`, sechs Pastellbänder ohne Rot (etwa #f7b3c2, #ffcf9e, #fff0a8, #bfe8b0, #a9d8f5, #cdb8f0), als einzige Quelle für Brücken, Regenbogen der Riesenwolke, Drache, Glitzerblase und Regenbogendach.
+- **Gelände** in 8×8-Pixel-Blöcken: Wolke `cloud` mit Oberseite #ffffff, Seite #eef4fb und Unterseite #d6e2ef, ohne Muster. Neu ist `rainbow` mit zwei Kacheln (Streifen längs und quer) aus `RAINBOW_SOFT`. Himmel #9fd3f2 und hell #cfe9f8. Auf der Wiese der Kuschelwolke wächst Wolkenklee (Deko). Der Fingerabdruck in `mitwachsen-terrain-hash.test.ts` wird bewusst neu gesetzt.
+- **Gold nur, wo das Kind etwas tun kann** (Spec mitwachsen.md:525). Deko-Glanz in Vanille #ffe9a8, Hellgelb #fff6c2 oder Bernstein #ffc06a, `halo` nur in diesen Tönen. Aktionsgold (#ffd45a, `--gold-*`) gibt es in der Wolkenwelt nur am Sattel bis zur ersten Fahrt, an der Torplatte, am Hinweis-Umriss und an den Zahlensteinen der Rundfahrt. Test: kein Aktionsgold an Tieren und Deko der Wolkenwelt.
+- **Feine Dinge:**
+  - Wolkenbett mit Steppdecke (`steppdecke`) in Pastellstreifen und Kopfteil als Wolkenbausch
+  - Regenbogendach: vier Pfosten aus `holz`, Dach als Bogen in sechs Bändern
+  - Glitzerblase: Hülle halb durchsichtig mit schillerndem Rand, Sitz aus `stoff`
+  - Tröge in `lack`
+  - `halo` nur an kompakten Teilen: Sterne, Beeren, Brunnen, Bauchsterne des Drachen
+  - Keine neuen Three.js-Klassen (die Blase nutzt ein vorhandenes Material mit Durchsicht)
+- **Licht:** neuer Eintrag `MOOD_LIGHT.wolken`, tagsüber hell und pastell, abends rosa-gold. Auf der Sternwolke tiefblau mit Sternen, nie dunkel.
+- **Wetter:** Sonnenregen aus dem Gieß-Wölkchen-Himmel, kurz, danach ein kleiner Regenbogen. Dazu eine leichte Brise, die den Papierdrachen tanzen lässt. **Nie Gewitter**, denn davor hat der Drache Angst, das sagt schon der Klangstein. Bei Sonnenregen gehen die Tiere unter das Regenbogendach.
+
+---
+
+## C) Tiere: acht Arten zu je vier (32, wie die Höhle)
+
+Geprüft gegen alle vorhandenen Arten, es gibt keine Dopplung. Weggelassen sind Schaf, Fuchs und Biene (Lichtung, auch Wildtiere), Polarfuchs (Eis), Hummel (zu nah an der Biene), Marienkäfer (rot) und Kolibri (zu klein, zu nah am Falter). Alle Tiere sind rund, aus wenigen Quadern gebaut, mit `outline` und Mustern aus SKINS. Je Insel gibt es höchstens einen kleinen Flieger. **Fett** sind die vier Arten der ersten Freischaltung.
+
+| Art | Quader-Aufbau in Worten | Farben | Gangart | Ton | Wohnt auf |
+|---|---|---|---|---|---|
+| **Wolkenalpaka** | Kastenkörper 6×5×8 mit Muster `fell`, langer Hals 3×5×3, Kopf 4×4×4 mit Ponybausch, zwei spitze Ohren, vier kurze Beine | Fell #f7f4ee, Ohren innen #f6c1d1, Augen #2b3a52 | huepfen | weiches „hmm“, C4, Sinus 0,3 s | Kuschelwolke |
+| **Flamingo** | Tropfenkörper 4×4×6, S-Hals aus drei kleinen Quadern, Kopf 2×2×3 mit gebogenem Schnabel, zwei dünne Beine; steht manchmal auf einem | #f5a3c0, Schnabelspitze #2b3a52 | watscheln | „tröt“, G4, Dreieck 0,2 s | Kuschelwolke (an der Pfütze) |
+| **Ara** | runder Körper 4×5×4, Kopf 3×3×3 mit Hakenschnabel, langer Schwanz 1×1×5 | Himmelblau #3fa7e0, Bauch Vanille #ffe9a8, Schnabel #e8e2d0; kein Rot | huepfen | „rah“, D5 kurz | Hüpfwolke |
+| Pfau | Körper 4×4×5, kleiner Kopf mit Krönchen aus drei Punkten, hinten ein Rad aus 7 flachen Fächern | Körper #3f7fd0, Rad in `RAINBOW_SOFT` mit Augen in Hellgelb #fff6c2 (halo); schlägt beim Singen das Rad auf | watscheln | Akkord C–E–G, leise | Hüpfwolke |
+| **Einhornfohlen** | Pony-Körper 5×5×7, Kopf 3×4×4, Mähne aus 6 kleinen Würfeln in `RAINBOW_SOFT`, kurzes **rundes** Hörnchen (Kegelstumpf, keine Spitze) | Weiß #fbfbff, Hörnchen Vanille #ffe9a8 mit halo, Hufe #f6c1d1 | huepfen | Glöckchen-Wiehern G5–C6 | Blütenwolke |
+| Regenbogenfalter | Körper 2×2×4, vier flache Flügel je 5×5, langsamer Flügelschlag | Flügel in Pastellstreifen aus `RAINBOW_SOFT`, Körper #2b3a52 | flattern, tief über den Blüten | Glöckchen A5 | Blütenwolke |
+| Wolkenkätzchen | runder Körper 5×4×6, Kopf 4×4×4 mit zwei runden Ohren, Wolkenbausch als Schwanz, vier Stummelbeine | Weiß-Hellgrau #eef1f6, Nase und Ohren innen #f6c1d1, Augen #2b3a52 | huschen | leises „mau“, E5 | Regenbogenberg |
+| Sternkäfer | halbe Kugel 3×2×3 als Panzer, kleiner Kopf, sechs Stummelbeine | Panzer Lavendel #cdb8f0 mit 5 Punkten in Vanille #ffe9a8; deutlich anders als der Drache | huschen | Klick E5 | Regenbogenberg |
+
+- **Treffen und Einsammeln** wie überall: Hineinlaufen lässt das Tier singen, beim ersten Mal ist es getroffen (`met`), dann folgt es im Gänsemarsch. Die Brücken sind 3 breit, da passt der Gänsemarsch. Bis 2 Felder an der Wiese der Kuschelwolke ziehen alle Folgenden zugleich ein (NEAR_MEADOW). Kennungen: `wolken:<art>[:n]`.
+- **Ankunft der übrigen vier Arten** (Lieferung 5): Sie kommen mit Regenbogenberg und Sternwolke. Der Funkelfreund zeigt einmal zur neuen Brücke D, „Neue Freunde sind da“. Eine schon volle Wolken-Leiste wird dadurch wieder unvollständig, das ist gewollt und freundlich: Es gibt etwas Neues zu entdecken. Für spätere Tore zählen alle acht Arten, sobald sie da sind.
+- **Futter:** Regenbogenbeeren. Am Regenbogenbusch auf der Blütenwolke läuft man hinein und bekommt den Korb (vorhandenes Flag `basket`). Dann trägt man ihn zum Wolkentrog [−4,3] auf der Kuschelwolke. Der Busch trägt glitzernde Beeren (halo in Vanille) und wächst nach 300 Takten nach.
+- **Wasser:** Das Gieß-Wölkchen schwebt über der Pfütze neben der Wiese und tröpfelt wie eine Tropfquelle. Man füllt dort den Eimer (`bucket`) und gießt ihn in die Wolkenschale [4,3]. Ist sie voll, steht kurz ein kleiner Regenbogen darüber.
+- **Technik:** keine neuen Trage-Flags, denn das Kernbudget ist knapp (194,5 von 203,4 KB). Neu sind Deko-Arten in `Cell` (mitwachsen-cell.ts) und Einträge in `mitwachsen-chores.ts`:
+  - `SOURCES.rainbowbush = 'pick'`
+  - `BOWLS.cloudtrough = 'berries'`
+  - Wasserquelle `raincloud` (füllt den Eimer) und Wassertrog `cloudbowl`
+  - Bytes im Kernbudget je Lieferung messen. Gold gibt es nicht an Quellen und Trögen.
+- **HOMES `wolken`:** Wiese r6, Futter [−4,3], Wasser [4,3], Unterstand Regenbogendach, `guest` (Drachenkissen) auf der freien Bettseite.
+
+---
+
+## D) Attraktionen und die Rundfahrt
+
+Jede Attraktion und jeder Halt ist eine `Sight`. Die Sehenswürdigkeit ruft leise, der Funkelfreund zeigt sie. Jede neue PackEvent-Art kommt in `SIGHT_OF` und `PACK_TYPES`.
+
+- **Riesenwolke** (Ankunft): blinzelt alle 6–9 s und lacht, wenn man auf die Treppe hüpft.
+- **Wolken-Trampolin** (Hüpfwolke, 3×3, Rand aus Wolkenbauschen): Draufstellen, dann lässt jeder Druck die Figur hochhüpfen (im Bild z bis 3) mit puff. Die Töne steigen C–D–E–G–A. Ara und Pfau hüpfen mit. Es gibt keine Punkte. Ereignis `hop`. Das verspricht schon der Klangstein.
+- **Regenbogenrutsche** (Regenbogenberg): bergab wie der Rodel (`SlideSpec`), vom Gipfel (Höhe 5) eine Spirale um den Berg bis zum Südfuß an Brücke D. Sie liegt auf Feldern der Insel, nicht über `sky`. Dauer 6–8 s, am Ende Glitzer und ein Wolkenpolster.
+- **Glitzerbrunnen** (Sternwolke): sprudelt Sternchen. Hineinlaufen spielt eine kleine Melodie aus fünf Tönen.
+- **Sternenteich** (Sternwolke): Darin spiegelt sich der Himmel. Abends leuchten Sterne, Antippen spielt einen Ton der Pentatonik.
+- **Pusteblumen** (Blütenwolke): Beim Hineinlaufen fliegen die Schirmchen. Der **Papierdrache** am Pfahl ist reine Kulisse und tanzt im Wind.
+- **Wolkenbett** (Kuschelwolke): Beim Einschlafen sagt es „Gute Nacht, Sterne“, und die Sterne am Regenbogendach gehen an. Höchstens 4 s.
+
+### Rundfahrt „Flug“: die Glitzerblase
+Der Ballon gehört in Reisewege schon zur Lavawelt (Glutballon), und Reisewege verspricht je Welt eine neue Art zu reisen. Deshalb fliegt hier etwas, das es noch nicht gibt: eine **große schillernde Seifenblase** mit einem runden Sitz darin. Sie fühlt sich ganz anders an als der Drache: langsam, schaukelnd, durchsichtig, mit Ausblick in alle Richtungen. (Frage 4: Wer lieber den Ballon will, nimmt ihn, dann braucht die Lava ein anderes Fahrzeug.)
+- Die Hülle schillert in `RAINBOW_SOFT`, rundum geschlossen wie ein Korb, kein offenes Boot. Abends glimmt der Sitz warm.
+- **Schleife** (`LoopSpec`) mit einem Halt am Blasensteg (−5, 25) auf der Kuschelwolke. Ein Blasenring aus Wolkenbausch „pustet“ die Blase bei jeder Fahrt neu. Davor liegen die **Zahlensteine 1–4** als Wolkenbällchen, wie bei Funkel.
+- **Strecke:** Ellipse um die Himmelsmitte (0, 31) mit etwa 11 × 10 Feldern Radius, die Höhe im Bild schwebt zwischen z 4 und z 8. Eine Runde dauert **25–38 s** ([250, 380] Takte), wie die Schneeraupe: Rundfahrten sind bewusst länger als Fahrten, die irgendwohin bringen. Zusätzliche Zeit liegt an den Höhepunkten.
+- **Drei Höhepunkte:**
+  1. im Aufwind hoch, mit Blick auf die Sternwolke
+  2. durch einen Regenbogenring über der Mitte, dabei schillert die Blase stärker
+  3. tief an der Hüpfwolke vorbei, wo die Tiere winken; vom Drachenkissen winkt der Drache und pustet Glitzer
+- Am Ende setzt die Blase sanft auf, macht ein weiches „plopp“ und wird am Ring neu gepustet. Sie platzt nie mit dem Kind darin.
+- Die Glitzerblase erscheint ab dem zweiten Besuch, gemerkt in `packs.wolken.gast` wie bei der Raupe (`packs.eis.gast`). Bei reduzierter Bewegung fährt sie ruckweise, ohne Schillern und Funken.
+- **Fahrzeuge der Welt:** genau eines zur Lichtung (Drache) und eines innerhalb (Glitzerblase), wie Spec 64 verlangt. Kennungen in `RideId`: `'wolken'` (Drache) und `'blase'`. Trampolin, Rutsche und Trage-Wölkchen sind Spielgeräte.
+
+---
+
+## E) Der Glitzerdrache
+
+- **Name:** Den Namen tauft das Kind, wie in Reisewege vorgesehen. Bis dahin heißt er „Glitzi“. Vorschläge: Glitzi, Schimmer, Flausch, Sternchen. „Funkel“ ist schon vergeben. (Frage 6)
+- **Größe:** etwa 1,3-mal so groß wie die Figur, damit sie darauf sitzen kann.
+- **Quader-Aufbau:**
+  - runder Körper 10×8×12 Voxel mit abgerundeten Kanten
+  - Kopf 7×6×6 mit kurzer runder Schnauze 4×3×2
+  - zwei große Augen mit weißem Lichtpunkt, rosa Wangen, ein Lächeln, **keine Zähne**
+  - zwei runde Hornknubbel
+  - Flügel 2 × (8×1×6), an einer Kante angelenkt, sie schwingen beim Fliegen
+  - auf dem Rücken sechs **runde Regenbogenknubbel** statt Zacken
+  - kurzer Schwanz aus drei kleiner werdenden Quadern mit Glitzerbausch
+  - vier Stummelbeine
+  - Sattelmulde aus Wolkenbauschen mit Lehne und zwei Griffen
+- **Farben:**
+  - Körper Mint #8fe0c4, Bauch Vanille #ffe9a8 mit drei Sternen in Hellgelb #fff6c2 (halo)
+  - Flügel Rosa #f6c1d1 mit Glitzerpunkten #fff6c2
+  - Knubbel aus `RAINBOW_SOFT`
+  - Augen #2b3a52, Wangen #f7a8c4
+  - Sattel #ffffff mit Goldsaum #ffd45a (Aktionsgold), der bis zur ersten Fahrt pulsiert; danach wird der Saum Vanille
+  - Im Flug rieselt eine Glitzerspur hinter ihm, ohne Spur bei reduzierter Bewegung.
+- **Glitzer:** zuerst nur über `halo` an kompakten Teilen und über Funkelpartikel. Ein 13. Muster `glitzer` aus der vorhandenen `sparkle`-Funktion (skins.ts:97) ist eine Option für später (Frage 8).
+- **Ton:** Flügel-Fwupp plus Triller G5–A5–C6, gegen die anderen Signale auf Eindeutigkeit getestet. Das Glitzerfeuer ist ein aufsteigendes Glockenarpeggio. Alles C-Pentatonik, nichts lauter als die Tiere.
+- **Verhalten:** Er ist freundlich, führt nie weit und steht nie im Weg. Er niest Glitzer, wenn man ihn weckt. Bei Sonnenregen kuschelt er sich unters Regenbogendach. Schläft das Kind, schläft er mit, nie im Flug.
+- **Rolle:** Bote (bringt das Kind hin), Schlüssel (sein Glitzerfeuer öffnet das Tor) und danach Fahrzeug (Pendel Lichtung ↔ Ankunftswolke). In der Leiste wird er nicht gezählt.
+- **Klangsteine**, wortgleich in Code und Doku:
+  - **Am Wolkentor, Fassung „zu“:** der heutige Text, unverändert: „Hinter diesem Tor geht es hinauf bis zu den Wolken. … Wenn du größer bist, darfst du mit ihm fliegen.“
+  - **Am Wolkentor, Fassung „offen“** (kommt mit dem Pendel, also mit Lieferung 4): „Hinter diesem Tor geht es hinauf bis zu den Wolken. Die sind dort so dick und weich, dass man darauf hüpfen kann wie auf einem Trampolin. Jetzt bist du groß genug: Der kleine Drache hat dich hinaufgetragen, und du darfst mit ihm fliegen, so oft du willst.“
+  - **`CLOUD_STONE` am Wolkenbett** (wie `CAVE_STONE` mit `hoehle-offen`): „Hier oben schlafen die Wolken. Wenn du müde bist, deckt dich das Wolkenbett zu, und die Sterne sagen Gute Nacht.“
+- **Kleine Szenen zum Mitsprechen:** „Hatschi! sagt die Wolke.“ „Der Drache pustet Glitzer – pfffff!“ „Halt dich gut fest!“
+
+---
+
+## F) Was am Code anders wird, in Schritten
+
+Jede Lieferung bekommt ein eigenes Issue, einen Branch und einen PR, mit `gates:ci` vor dem Push. Alles hinter dem Schalter **`WOLKEN_LIVE`** (Muster des früheren `BAHN_LIVE`): Ist er aus, bleibt die Welt des Kindes unverändert (`opens: 'never'`, kein `wolken` in der Hüllenrechnung). Sichtbar ist es über `?entwickler=wolken` und die Prüf-Stände. **Freigeschaltet wird für das Kind mit Lieferung 4**, mit einem kleineren ersten Teil der Welt.
+
+0. **Vorab: Budget-Entscheid und Spike.**
+   - Precache-Grenze: Heute 802,2 von 834 KiB. Nach der Regel in scripts/verify-pwa.ts:32-36 (unter 3 % Luft: gemessener Wert plus 10 %, mit Begründung) wird sie je Lieferung neu gesetzt. Die geplante Zahl wird vorab festgehalten: Wolkenpaket realistisch 50–70 KB (Eis 100,9 KB, Höhle 88,4 KB), Precache damit etwa 900 KiB.
+   - Spike Fahr-Engine: `flight` (Start am Bett, Ziel Bucht, `z(pos)` im Bild, Aussteigen nur an Start und Ziel, Stehen der Figur unter dem Drachen), `ferry` für die Trage-Wölkchen, Bytes im Paket der Fahrzeuge (heute 10,0 von 11,0 KB).
+1. **Grundriss** (nur hinter dem Schalter):
+   - `wolken` in `REGION_IDS`, `REGIONS` (mit `room`, vor `hoehle`, aber ohne Schalter nicht in der Hüllenrechnung), `HOMES`, `LOADERS` und `PackId`. Paket `src/scripts/games/worlds/wolken/index.ts` als einziger Einstieg, nur per `import()`.
+   - Ankunft und Kuschelwolke, Brücke A, Wolkenbett, `CLOUD_STONE`, Wiese, Tröge, Gieß-Wölkchen; neue Deko-Arten in `Cell`, Einträge in `SOURCES`/`BOWLS`
+   - Bodenart `rainbow` (Atlas, Fingerabdruck neu gesetzt), `RAINBOW_SOFT`, Rand-Antwort für `cloud`, `MOOD_LIGHT.wolken`
+   - Neuer Eintrag „Welt-Paket Wolken“ in scripts/verify-bundles.ts mit Chunks für 2D und 3D und Startgrenze
+   - Browser-Test „Spiel: Welt Wolken wird gezeichnet“ in 2D und 3D
+2. **Erster Teil der Welt:** Hüpf- und Blütenwolke, Brücken B und C, Regenbogenbusch. Die vier Arten Wolkenalpaka, Flamingo, Ara, Einhornfohlen mit `outline`. Die Schleife der Glitzerblase ist als `lane` freigehalten.
+3. **Drache und Tor zu Fuß** (hinter dem Schalter):
+   - `allMet(s)`, `wolkenWanted(s)` in `Packs`, `missing` über alle offenen Gegenden mit Drachen-Umriss auf der Torplatte
+   - `GATES.wolken.opens = { key: 'drache', after: 'hoehle' }` hinter `WOLKEN_LIVE`
+   - Bote `drache` (`HeraldRules.step`: bei `allMet` beim Einschlafen `faellig` mit `bett`, bei `wake` am `guest`-Platz dieser Gegend), Ausnahme von der Weltgrenze, Sternschnuppe, `late` → schläft bis `dawn`, Folgen zu Fuß
+   - Glitzerfeuer über `WorldRules.ritual` an den vorhandenen Phasen von `mitwachsen-gate-wolken.ts`, 2D-Postkarte, `RAINBOW` → `RAINBOW_SOFT`
+   - `RideId` um `'wolken'` erweitert, `packs.fahrt.wolken = { stage, bett, schlaeft? }`. Kein Versionswechsel (`VERSION` bleibt 5). Test: Alte Stände ohne Eintrag gelten wie „noch nicht da“, ein kaputter Eintrag fällt weg.
+   - Prüf-Stände `&drache=1`, `&bett=…`, `&abend=1`
+4. **Flug, Pendel und Freischaltung:**
+   - `flight` mit den drei Strecken (Lichtung, Gletschertal, Grotte)
+   - Drache als Pendel Lichtung (Hügel am Portalstein) ↔ Ankunftswolke, Halte an Schneebett und Grottenbett entfallen nach der Öffnung, Portal-Partner am Wolkenbett
+   - Klangstein „offen“, Lichterkette der Wegsteine, Prüf-Stand `&tor=1`
+   - **`WOLKEN_LIVE` an.** In diesem PR: Messung der Grotten-Lagen über `seedsFor`, Figur beim Laden auf gültiges Feld, Bahn-Tests (Streckenlängen, `LONG_RIDE`) erneut
+   - `docs/todo.md` ändern: Wolken als vierte Welt, Otter danach neu gekettet
+5. **Zweiter Teil der Welt:** Regenbogenberg, Sternwolke, Brücken D und E, Trage-Wölkchen (`ferry`), Pfau, Regenbogenfalter, Wolkenkätzchen, Sternkäfer, Ankunft „Neue Freunde sind da“.
+6. **Spielgeräte und Festfahrt:** Trampolin, Regenbogenrutsche (`SlideSpec`), Glitzerbrunnen, Sternenteich, Pusteblumen, alle als Sight; Festfahrt des Drachen.
+7. **Glitzerblase** (`RideId` `'blase'`, `LoopSpec`) mit Zahlensteinen ab dem zweiten Besuch (`packs.wolken.gast`).
+8. **Sonnenregen, Stimmen** (`public/games/mitwachsen/stimme/<id>.m4a`), kleine Szenen.
+
+Je Lieferung werden Kern-, Fahrzeug-, Wolkenpaket- und Precache-Budget gemessen und im PR aufgeschrieben.
+
+**Folgen für andere Entwürfe:**
+- **Spec mitwachsen.md:** Sitzen auf dem Drachen, Bote nach dem Schlafen, Flug über fremde Ringteile beim ersten Flug, Ausnahme von der Weltgrenze für den Drachen, „getroffen“ statt „voll“ als Bedingung, Gold-Regel für die Wolkenwelt
+- **Reisewege:** Wolken als vierte Welt, umnummerieren; Gondel entfällt; Bote nach dem Schlafen
+- **Torplatte:** Bedingung des Wolkentors ist der Glitzerdrache statt der Wolkenbrücke
+- **Wasserwelt-Entwurf und docs/todo.md:121:** Der Otter kommt nach der Wolkenwelt
+- **Rundfahrten:** Die Wolkenwelt fliegt mit der Glitzerblase, nicht mit dem Drachen
+
+### Risiken
+- **Precache und Wolkenpaket:** realistisch 50–70 KB. Die Grenze wird nach der dokumentierten Regel mit Begründung angehoben, die Zahl steht vorab fest (Schritt 0). Die Inseln werden aus wenigen Kreisen generiert, die Riesenwolke liegt schon im 3D-Teil.
+- **Paket der Fahrzeuge:** 10,0 von 11,0 KB. `flight`, `ferry`, Pendel und Glitzerblase müssen klein bleiben, sonst wird die Grenze nach Regel neu gesetzt.
+- **Kernbudget:** 194,5 von 203,4 KB. `allMet`, `wolkenWanted`, neue Deko-Arten und Einträge in `SOURCES`/`BOWLS` liegen im Kern und sind klein. Drache, Strecken und Ritual liegen im Paket.
+- **Fahrt über `sky` und fremde Gegenden:** Deshalb steht der Spike vor Lieferung 3.
+- **Grotten-Lage** durch Einreihen vor `hoehle`: erst mit der Freischaltung, gemessen.
+- **Minecraft-Nähe beim Reiten:** abgefangen durch Sattelmulde, keine Zügel, kein Lenken, rund, pastellig, zahnlos.
+- **Durchsichtige Blase in 2D/3D:** Bildzeit auf dem iPad prüfen. Notfalls eine undurchsichtige Hülle mit schillerndem Rand.
+
+### Tests
+- **Welt** über `worldOf`/`bareOf` und `seedsFor`:
+  - Jede Insel mit Tieren ist vom Bett und vom Tor zu Fuß erreichbar (Breitensuche, Stufen ≤ 1), in jeder Ausbaustufe.
+  - Niemand steht auf `sky`, auch nicht bei Druck während Flug, Trage-Wölkchen oder Blase.
+  - Die Blasen-`lane` bleibt frei.
+  - Ohne `WOLKEN_LIVE` behalten Grotte, Gletschertal und andere Landschaften ihren Fingerabdruck.
+  - Kein Aktionsgold an Tieren und Deko der Wolkenwelt.
+- **Drache:**
+  - erscheint nur bei `allMet`, nur nach `wake`, am Bett der aktuellen Gegend (alle drei Betten)
+  - Wolkenpaket ist beim Einschlafen in allen drei Betten geladen (`wolkenWanted`)
+  - bei `late` schlafend bis `dawn`
+  - erscheint nicht, wenn vorher geschlafen wird
+  - folgt zu Fuß vom Grottenbett bis zur Bucht, nie auf Torplatte oder Gleis
+  - `missing` am Wolkentor: erst fehlende Art (Lichtung, Eis, Höhle), dann Drachen-Umriss
+- **Strecken:** Alle drei `flight`-Strecken enden in der Bucht, dauern 15–20 s und liegen nie in einer festen Zelle. Eine Runde der Glitzerblase liegt in [250, 380] Takten.
+- **Ritual und Text:** keine Zeitgrenze, mit reduzierter Bewegung sofort offen. Klangstein-Texte wortgleich. Signale eindeutig. Sight je Spielzeug.
+- **Spielstand:** `RideId` `'wolken'` und `'blase'`, `packs.fahrt.wolken`, `packs.wolken.gast`; alte Stände ohne Eintrag, kaputte Einträge fallen weg; kein Versionswechsel.
+- **Entwickler:** Prüf-Stände in mitwachsen-dev.test.ts, Browser-Test in 2D und 3D.
+
+---
+
+## G) Entscheidungen des Vaters (28.11.2026)
+
+0. **Getroffen genügt**, wie immer: Das Tier ist dann in der Leiste abgehakt (`s.met`).
+1. **Wolken vor Wasser.** Der Otter kommt danach.
+2. **Zur „ins Bett“-Zeit kommt der Drache schlafend** und wacht erst am nächsten Spieltag auf.
+3. **Sitzen im Sattel** auf dem Drachen, so wie gewünscht (Ausnahme von „nie auf Tieren“).
+4. **Rundfahrt: Glitzerblase.**
+5. **Tierliste wie oben**, erster Teil: Wolkenalpaka, Flamingo, Ara, Einhornfohlen.
+6. **Name: Glitzi.**
+7. bis 9. nicht beantwortet, daher nach Empfehlung: Lage vor der Höhle nach Messung, zuerst nur Leuchten (`halo`) statt eines neuen Musters, keine Eltern-Abkürzung.
+
+Tracking: #29, Lieferungen 0–8: #20–#28.
+
+---
+
+## Budget-Entscheid (Lieferung 0, 28.11.2026)
+
+Gemessen auf main (e9327eb) mit `npm run build` und `npm run verify`; KB wie in der Ausgabe der Gates (1024 Bytes).
+
+| Grenze | gemessen | Grenze | Luft | angehoben ab (unter 3 % Luft) |
+|---|---|---|---|---|
+| Kern (Spielseite, `scripts/verify-bundles.ts`) | 195,4 KB (200 063 B) | 203,4 KB | 3,9 % | über 197,3 KB |
+| Welt-Paket Fahrzeuge (`scripts/verify-bundles.ts`) | 10,6 KB (10 895 B) | 11,0 KB | 3,3 % | über 10,67 KB (10 926 B), also schon ab etwa +30 B |
+| Vorab gespeichert ohne Three.js (`PRECACHE_BUDGET`, `scripts/verify-pwa.ts`) | 803,9 KiB | 834,0 KiB | 3,6 % | über 809,0 KiB |
+
+Zum Vergleich: 3D-Ansicht 95,9 von 105,1 KB, Three.js 517,7 von 544,0 KB, Eis 91,7 von 100,9 KB, Höhle 85,5 von 88,4 KB, Bahn 55,2 von 60,8 KB, Grubenbahn 24,2 von 25,3 KB, vom Kern nachgeladen 7,9 von 8,2 KB.
+
+Regel (CLAUDE.md „Grenzen mit Luft statt Tretmühle“, `scripts/verify-pwa.ts`, `scripts/verify-bundles.ts`): angehoben wird erst, wenn weniger als 3 % Luft bleiben, dann auf gemessen + 10 %, mit einem Satz Begründung in der Commit-Nachricht. **Lieferung 0 ändert keine Grenze**: Sie bringt nichts in ein Bundle (der Baustein `src/lib/games/flight.ts` ist noch nirgends importiert).
+
+Geplant, jeweils erst in der Lieferung, die es braucht:
+
+- **Vorab gespeichert:** Lieferung 1 bringt das Wolkenpaket mit dem Grundriss (geschätzt 15–25 KiB samt 3D-Teil), damit etwa 820–830 KiB: unter 3 % Luft, neue Grenze gemessen + 10 %, erwartet 900–915 KiB. Die ganze Welt bis Lieferung 8 (Paket 50–70 KB im Bundle-Gate, davon etwa 45–60 KiB eigene Dateien im Precache) landet bei etwa 855–875 KiB; wird die Luft dann wieder knapp (ab etwa 880 KiB), einmal nachsetzen, erwartet um 950 KiB. Die Größenordnung des Plans („etwa 900 KiB“) bleibt.
+- **Kern:** 1,9 KB bis zur Schwelle. In den Kern kommen `wolken` in `REGIONS`/`HOMES`/`LOADERS`/`PackId`, die Kacheln `rainbow`, die Rand-Antwort für `cloud`, `MOOD_LIGHT.wolken`, `SOURCES`/`BOWLS`, `allMet`, `wolkenWanted`, `missing` über alle Gegenden und die Wächter aus dem Spike (≤ 0,1 KB). Geschätzt 2–3 KB über die Lieferungen 1 und 3: einmal anheben, erwartet um 217 KB.
+- **Fahrzeuge:** im Spike gemessen (unten): `air`, `oneway` und `ferry` zusammen +329 B, 11 224 B. Lieferung 4 (`air`, `oneway`, etwa +60 B, dann 2,7 % Luft) hebt an, erwartet 11,8 KB; Lieferung 5 (`ferry`, etwa +270 B) bleibt darunter (etwa 11,0 von 11,8 KB). Pendel des Drachen und Glitzerblase brauchen in der Engine nichts Neues.
+- **Welt-Paket Wolken:** neue Zeile in `scripts/verify-bundles.ts` mit Lieferung 1 (`welt-wolken`, `welt-wolken-3d`), Startgrenze gemessen + 10 %, danach dieselbe Regel. Ziel 50–70 KB. `flight.ts` (minifiziert 684 B) und die Strecken des Drachen landen hier, nicht im Paket der Fahrzeuge.
+
+Je Lieferung stehen Kern, Fahrzeuge, Wolkenpaket und Precache im PR.
+
+---
+
+## Spike: Fahr-Engine (Lieferung 0, 28.11.2026)
+
+Frage: Wie passen der erste Flug des Drachen (`flight`) und die Trage-Wölkchen (`ferry`) am kleinsten in die Fahr-Engine? Untersucht: `worlds/fahrt/mitwachsen-ride.ts` (Engine), `mitwachsen-rider.ts` (Typen), `mitwachsen-ride-kit.ts` (`stopsOf`, `parked`, `cellOf`), `mitwachsen-ride-save.ts` (`packs.fahrt`), `src/data/games/mitwachsen-rides.ts` (`RIDES`), die Fahrzeuge Schlitten, Höhlenbahn, Funkel, Schneeraupe und Rodel (`worlds/eis/mitwachsen-tube.ts`) und was der Kern während einer Fahrt mit der Lage der Figur tut.
+
+**Ergebnis:** Beides passt ohne neue Phase der Engine. `flight` ist keine eigene Art in `RIDES`, sondern eine Strecke mit zwei Merkmalen (`RideRoute.air`, `RideRoute.oneway`), die das Wolkenpaket für das Fahrzeug `'wolken'` liefert, solange das Tor zu ist. `ferry` ist eine vierte Art von `RideSpec` (`FerrySpec`): wie der Rodel immer da und ohne Spielstand, aber in beide Richtungen und herbeirufbar. Gemessen am eingebauten und wieder entfernten Prototyp: +329 B im Paket der Fahrzeuge, Kern unverändert.
+
+### Was die Engine schon kann
+
+- `Vehicle.route(world, s)` sieht `s.packs`. Die Strecke darf also vom Bett abhängen, an dem der Drache liegt. Dass sie die Figur nicht sieht, schadet nicht. Gecacht wird je Welt und Bett (`WeakMap<World, Map<RegionId, RideRoute>>`); `stopsOf` cacht je Strecken-Objekt, das bleibt so stabil.
+- **Aussteigen nur an Start und Ziel** ist schon die Regel jeder Fahrt: Ein Pfeil weg steigt nur in den ersten 2 s am Start aus (`inside`, Phase `seated`, nur mit `canStep`), danach ist jeder Druck ein Winken; am Ziel steigt die Figur nach `ALIGHT` aus (`alight`, Wunschfelder über `Vehicle.exit`). Auf `sky` steigt nie jemand aus, `standHeight` ist dort null: „Ohne Fahrt steht die Figur nie auf `sky`“ hält ohne neue Regel, auch bei Druck während Flug, Trage-Wölkchen oder Blase.
+- **Höhe nur im Bild, keine Ausnahme in `standHeight`:** Während jeder Fahrt steht die Figur logisch auf dem Feld der Strecke (`go` setzt `s.player`), gezeichnet wird sie im Sitz des Fahrzeugkörpers (`seatOf` in `mitwachsen-ride-view.ts`; 2D und 3D lassen die Figur bei `state.ride` aus, die Kamera folgt dem Sitz samt `z`). Der Körper des Drachen trägt einfach `z = Boden + flightZ(…)`.
+- **Neu laden mitten im Flug** ist harmlos: `ride` wird nie gespeichert, `initialState` weckt immer in einem Bett (`wakeRealm`), der Drache liegt dann wieder am Bett (Plan A, „Neu laden“).
+- Wechsel der Gegend unterwegs meldet `go` schon (`realm`, Glocke), auch über mehrere Gegenden. Die 3D-Kamera dreht während einer Fahrt nie zur Torfront (`mitwachsen-turn-3d.ts`, Spec „Kamera dreht nicht“). `sightStep` ruft während einer Fahrt nicht.
+- **Folgende Tiere:** Beim Flug folgt niemand (`sleep` schickt sie heim). Beim Trage-Wölkchen reicht der Trick des Rodels: Die Warteplätze eines Halts liegen am anderen Ende (`seats.home` am Ziel, `seats.out` am Start), dann warten die Tiere schon drüben, und das Bild lässt sie auf Mini-Wölkchen hinüberschweben. Steigt das Kind in den 2 s wieder aus, warten sie drüben auf der Bank (`bench`), bis es nachkommt oder schläft.
+
+### Entwurf `flight` (Herold in Lieferung 3, Flug in Lieferung 4)
+
+Eine Kennung `'wolken'` für den Drachen, ein `ShuttleSpec` in `RIDES` (`out: 'bereit'`, Wimpel für die Festfahrt). Vor der Öffnung liefert `route` den Flug, danach das Pendel (Hügel am Portalstein ↔ Drachenkissen).
+
+```ts
+// mitwachsen-rider.ts, RideRoute
+air?: true; // fliegt: hält nie vor Tieren, sperrt seine Felder nicht für umherlaufende Tiere, kein Tunnel
+oneway?: true; // steht nur am Start (`home`) und fährt nur hin (`home` → `out`)
+
+// worlds/wolken/mitwachsen-flight.ts (Paket der Wolkenwelt)
+export function flightRoute(world: World, bett: RegionId): RideRoute; // je Welt und Bett einmal
+//   path = flightPath([gast, …über, landung], hover) aus src/lib/games/flight.ts
+//   stops = { home: gast, out: landung }, shed = [], seats = { home: [], out: [] }, air, oneway
+export const drache: Vehicle = {
+  spec: WOLKEN_SPEC,
+  route: (world, s) => /* Tor zu, nicht `gefahren`: */ flightRoute(world, bettOf(s.packs)), // Tor offen: das Pendel
+  exit: (s, world) => /* Reihe 3 der Bucht neben der Platte: plateRow(g, ±BESIDE), mitwachsen-bay.ts */ [],
+  feast: () => false, // der erste Flug ist kein Fest (die Festfahrt kommt mit Lieferung 6)
+  landed: (s) => void (s.packs = withRidden(s.packs, 'wolken')), // danach Herold in der Bucht
+};
+```
+
+In der Engine (im Prototyp gemessen):
+
+- `go`: `const [block] = c.r.air ? [] : ahead(…)` – vor Tieren auf den Feldern darunter hält ein Flug nicht.
+- `blocks`: `a.mode === 'wander' && !r.air && r.on.has(k)` – sonst sperrte die Flugstrecke quer über die Lichtung die Tiere.
+- `parked` (`mitwachsen-ride-kit.ts`): `if (r.loop || spec.slide || r.oneway) return home ? at.home : undefined` – sonst stünde der Drache beim Bett der Lichtung (beide Enden in derselben Gegend) über `docked` an der Bucht.
+- Tunnel: nichts, die Flugstrecke hat kein `dark`.
+
+Wegpunkte aus Weltdaten, ohne Import anderer Pakete (Bett und Gast-Platz aus `world.homes`, Gänge und Buchten aus `world.gates`, `bay`/`plateRow`/`BESIDE` aus `mitwachsen-bay.ts`):
+
+| Bett | Wegpunkte |
+|---|---|
+| Lichtung | Gast-Platz (mit `hover`: 2 s senkrecht) → vor der Bucht des Wolkentors, von außen → Landung |
+| Gletschertal | Gast-Platz → Mündung des Eis-Gangs → Bucht des Eistors → vor der Bucht des Wolkentors → Landung |
+| Grotte | Gast-Platz (mit `hover`: Aufzug) → vor der Bucht des Wolkentors → Landung |
+
+`hover` wird so gewählt, dass bei der Geschwindigkeit der Fahrt etwa 2 s vergehen; das Tempo kommt aus `pace`, `rideTicks` hält es in `ticks` [150, 200] (15–20 s). Höhe im Bild: `flightZ(ride.pos, len, { from, top: flightTop(Höhen unter der Strecke), to, rise, sink })`.
+
+Herold und Fahrzeug teilen sich den Drachen: Bei Stufe `faellig` (abends mit `schlaeft`) zeichnet ihn der Herold schlafend am Bett. Hineinlaufen weckt ihn und setzt `bereit` (goldener Sattel). Erst dann steht das Fahrzeug am Halt (`parked` ab `bereit`), und ein neuer Druck oder Antippen steigt ein. Nach der Landung `gefahren`: `route` liefert bis zur Öffnung nichts, der Herold übernimmt in der Bucht; ab `offen` liefert `route` das Pendel.
+
+### Entwurf `ferry` (Lieferung 5)
+
+```ts
+// src/data/games/mitwachsen-rides.ts
+export type FerrySpec = RideBase & {
+  ferry: true;
+  loop?: undefined;
+  slide?: undefined;
+  pennant?: undefined;
+  out?: undefined;
+};
+export type RideSpec = ShuttleSpec | LoopSpec | SlideSpec | FerrySpec;
+// RideId um zwei Kennungen, etwa 'trage-berg' (T1) und 'trage-bluete' (T2); ticks [40, 50] (4–5 s)
+```
+
+In der Engine:
+
+- Immer da, ohne Eintrag in `packs.fahrt` (wie `slide`): in `tick`, `parked` und `blocks` jeweils `slide || ferry`.
+- `parked`: am Ende, an dem es zuletzt ankam (`docked`, sonst `home`), wenn die Figur in seiner Gegend ist.
+- Herbeirufen: Steht die Figur höchstens `TAP_REACH` (4) Felder vom leeren Halt, schwebt es leer hinüber: `docked` wechselt, Ereignis `appear` mit `from`. In den Regeln steht es sofort da, so sitzt das Kind nie auf der falschen Seite fest; das Bild lässt es in `COME` Takten hinüberschweben.
+- Einsteigen, 2 s zum Aussteigen, Winken, Aussteigen nach 1 s: wie jedes Fahrzeug. Kein Gold im Bild; `haltSight` lockt wie überall.
+- Strecke `flightPath([Rand, Rand])` mit `air`, Höhe im Bild `flightZ` (5 → 6 bzw. 3 → 6, flacher Bogen).
+
+### Bytes
+
+- **Paket der Fahrzeuge:** Prototyp mit `air`, `oneway` und `ferry` samt Herbeirufen eingebaut, gebaut, gemessen und wieder entfernt: 10 895 → 11 224 B (+329 B). `air` und `oneway` allein geschätzt +60 B.
+- **Kern:** im Prototyp unverändert (200 063 B); dazu die Wächter unter „Risiken“, geschätzt ≤ 0,1 KB.
+- **Wolkenpaket:** `src/lib/games/flight.ts` minifiziert 684 B; Strecken des Drachen samt Wegpunkten geschätzt 1 KB; Körper und Bild des Drachen 3–5 KB (Modell in `src/data/games/worlds/wolken/`).
+
+### Risiken
+
+- **„Noch nicht“ und Plattenspielzeug unter dem Flug:** `ripe` (`mitwachsen-guide.ts`) zählt `still` seit dem letzten Druck, nicht seit dem letzten Feldwechsel. Überfliegt der Drache die Torplatte eines geschlossenen Tors, zeigte es „noch nicht“, und `plateToy` ließe die Platte einsinken. Abhilfe im Kern: `!s.ride` in `ripe` (deckt `hint` und `nope`), `plateToy` bekommt `sleeping || ride`. Dazu als Invariante der Strecken: kein Feld ist eine Torplatte (Test über `seedsFor`).
+- **Portale erwachen im Vorbeiflug** (`wakePortals` nach Nähe): wohl gewollt, das Kind war ja dort; sonst `!s.ride`. Entscheiden in Lieferung 4.
+- **Reihenfolge in 2D:** Körper werden nach ihrer Reihe gezeichnet (`mitwachsen-render.ts`, `rides.get(y)`); hoch über der Landschaft verdeckten Bäume weiter vorn den Drachen. Abhilfe: Merkmal `RideBody.aloft`, nach allen Reihen gezeichnet, klein im Kern.
+- **`bett` im Spielstand:** `rideOf` behält je Fahrzeug nur `stage`, `schlaeft` und `gefahren`; `bett` fiele beim ersten Lesen weg (Berichtigung unten).
+- **3D beim Flug:** Über Felsring und fremde Gegenden baut die 3D-Ansicht Stücke nach. Der Drache fliegt mit 3–5 Feldern je s langsamer als der Zug (8). `scripts/measure-ride.ts` vor der Freischaltung auch für den Flug laufen lassen; ein Browser-Test des Flugs gehört ins Projekt `3d` nur, wenn er das Zeichnen prüft.
+- **Budget der Fahrzeuge:** Lieferung 4 hebt nach Regel an (Budget-Entscheid).
+
+### Berichtigungen am Plan
+
+- A „Nach dem Schlafen“ und F Schritt 3: `bett` steht nicht in `packs.fahrt.wolken`, sondern im eigenen Eintrag des Wolkenpakets, `packs.wolken.bett` (neben `gast`, das Paket migriert ihn selbst). `packs.fahrt.wolken` bleibt `{ stage, schlaeft?, gefahren? }`.
+- A „Der erste Flug“ (a): Statt einer eigenen Fahrart im Paket der Fahrzeuge eine Strecke mit `air` und `oneway`, gebaut im Wolkenpaket; die Engine lernt nur die zwei Merkmale.
+- A „Der erste Flug“ (c): Keine Ausnahme in `standHeight` nötig (oben).
+- Den Schalter `BAHN_LIVE` gibt es nicht mehr (entfernt mit acf81f0). `WOLKEN_LIVE` folgt seinem früheren Muster in einer neuen `src/data/games/mitwachsen-live.ts`.
+
+### Baustein aus dem Spike
+
+`src/lib/games/flight.ts`, rein, generisch, getestet (`flight.test.ts`), noch nirgends importiert und darum in keinem Bundle: `flightPath(points, hover)` Feldweg durch Wegpunkte (jedes Feld neben dem vorigen, dicht an der geraden Linie, senkrechter Aufstieg als wiederholtes erstes Feld), `flightTop(heights)` Reisehöhe `CLEAR` = 2 über dem höchsten Feld, `flightZ(pos, len, { from, top, to, rise, sink })` steigen, Bogen (`ARC` = 1), sinken. Für Drache, Trage-Wölkchen und Glitzerblase.
