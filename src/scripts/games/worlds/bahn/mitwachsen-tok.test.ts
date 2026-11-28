@@ -518,6 +518,9 @@ describe('Tok: Bild, Ton, Leiste, Hinweis', () => {
     );
     // der Maulwurf der Grubenbahn ist nicht Tok: darauf antwortet er nicht
     expect(heraldFx({ type: 'herald', what: 'dig', id: TOK, x: 0, y: 0 })).toBeUndefined();
+    // Glitzi, der Bote der Wolkenwelt, nutzt dieselben Wörter: Auf seine Ereignisse antwortet Tok nicht
+    for (const what of ['appear', 'arrive', 'call', 'nap', 'snore', 'wake'] as const)
+      expect(heraldFx({ type: 'herald', what, id: 'wolken:drache', x: 0, y: 0 })).toBeUndefined();
     const notes = fx.flatMap((f) => f.score).flatMap(([f, , , , slide]) => [f, f * slide]);
     const off = notes.filter((hz) => {
       const semis = 12 * Math.log2(hz / 261.63);

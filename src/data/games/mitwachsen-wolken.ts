@@ -69,3 +69,23 @@ export const WOLKEN_SPECIES: { [K in WolkenSpeciesId]: SpeciesOf<K> } = {
     parts: [],
   },
 };
+
+/** Glitzi, der Glitzerdrache: Bote der Wolkenwelt (kein Tier der Leiste, wie Tok in der Höhlenwelt) */
+export type WolkenBeingId = WolkenSpeciesId | 'drache';
+
+/**
+ * Glitzi (Plan Teil E): Name, Ton (Flügel-Fwupp und Triller G5–A5–C6) und Gangart; sein Modell bringt das Welt-Paket mit
+ * (`DRACHE_MODEL` in worlds/wolken/mitwachsen-drache-model.ts). Er ist Bote und Schlüssel des Wolkentors, kein Tier der
+ * Leiste (`WOLKEN_SPECIES` bleibt ohne ihn)
+ */
+export const WOLKEN_BEINGS: { [K in WolkenBeingId]: SpeciesOf<K> } = {
+  ...WOLKEN_SPECIES,
+  drache: {
+    id: 'drache',
+    name: 'Glitzi',
+    scale: 1, // das Modell hat schon seine Größe (etwa 1,3-mal die Figur)
+    gait: 'flattern',
+    tone: { notes: [783.99, 880, 1046.5], wave: 'sine', len: 0.09, gap: 0.03, gain: 0.08 },
+    parts: [],
+  },
+};

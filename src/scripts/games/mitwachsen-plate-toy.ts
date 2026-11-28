@@ -22,6 +22,7 @@ type Packs = readonly { id: string; view?: Pick<View2D, 'clink'> }[];
  * Füße die Platte erreichen. In einer neuen Welt (auch wenn ein Welt-Paket ankam) merkt sie nur, wo die Figur steht,
  * ohne Ton: Steht sie beim Laden auf einer Platte, ist diese gleich eingesunken. Schläft die Figur auf der Platte ein
  * (sie liegt dann im Bett), springt die Platte still hoch; aufwachen kann sie dort nicht (sie wacht am Bett auf).
+ * Ebenso still, solange sie in einem Fahrzeug sitzt, das über eine Platte fährt (`sleeping`: schläft oder fährt).
  */
 export function plateToy(sfx: Pick<Sfx, 'score'>, glint: (at: Spot, colors: readonly string[]) => void) {
   let fx: PlateFx | null = null;

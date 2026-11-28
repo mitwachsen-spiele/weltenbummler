@@ -165,7 +165,7 @@ describe('Format und Umzug (migrate)', () => {
       metAnimals: ['b', 'a', 'a', 7],
       homeAnimals: [
         { id: 'p', species: 'hase' },
-        { id: 'q', species: 'drache' },
+        { id: 'q', species: 'greif' }, // (früher 'drache': den gibt es seit Glitzi, Wolkenwelt Lieferung 3)
         { id: 'r', species: 'constructor' }, // Eigenschaft jedes Objekts, aber keine Tierart
         'kaputt',
       ],

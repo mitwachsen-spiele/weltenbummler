@@ -14,7 +14,7 @@ import { heraldOf, type HeraldEvent, type Heralded } from '../../mitwachsen-hera
 import type { RideFx } from '../../mitwachsen-ride-view';
 import type { Scored } from '../../sfx';
 import { builtOf } from './mitwachsen-built';
-import { tokWanted } from './mitwachsen-tok';
+import { TOK, tokWanted } from './mitwachsen-tok';
 import { tokOf } from '../../mitwachsen-ride-save';
 
 /** Hacke „pink“: Dreieck E6 → A5 (1319 → 880 Hz) in 50 ms, metallisch, ab `at` s */
@@ -94,6 +94,7 @@ export function build2Score(): Scored[] {
  * Grubenbahn): undefined
  */
 export function heraldFx(e: HeraldEvent): RideFx | undefined {
+  if (e.id !== TOK) return undefined; // ein anderer Bote (Glitzi, der Maulwurf)
   switch (e.what) {
     case 'build':
       return { score: buildScore(), who: e.id, burst: TOK_CRUMBS };
@@ -129,6 +130,6 @@ export const lacks = (
   gate: GateId,
 ): SpeciesId | undefined => {
   if (gate !== 'hoehle' || state.openGates.includes(gate)) return undefined;
-  if (builtOf(state.packs) >= 1) return heraldOf(state) ? undefined : 'tok';
+  if (builtOf(state.packs) >= 1) return heraldOf(state, 'tok') ? undefined : 'tok';
   return tokWanted(state) || tokOf(state.packs) !== undefined ? 'tok' : undefined;
 };

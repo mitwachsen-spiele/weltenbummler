@@ -9,6 +9,7 @@
 
 import { Vox, ease, hash3, homeOf, seg, VOX, type GateBuild, type GateCtx } from './mitwachsen-gate-kit';
 import type { PlateLook } from './mitwachsen-plate';
+import { RAINBOW_SOFT } from '../../data/games/mitwachsen-wolken';
 
 /** Ein Bausch: Mitte (x, y, z), Halbachsen (rx, ry, rz) in Feldern, p Rundung (2 rund, 4–5 kissenförmig) */
 export type Puff = readonly [x: number, y: number, z: number, rx: number, ry: number, rz: number, p: number];
@@ -18,7 +19,7 @@ const TOP = '#ffffff'; // Oberseite
 const SIDE = '#eef4fb'; // Seiten
 const UNDER = '#d6e2ef'; // Unterseite, im Schatten
 const FRONT = 3; // vorderste Voxelreihe (z bis 0,5): davor beginnt die Bucht
-const RAINBOW = ['#e8504a', '#f39a3d', '#f2d14b', '#6dbd47', '#5aa6e8', '#8a6bd6'];
+const RAINBOW = RAINBOW_SOFT; // die eine Pastell-Palette der Wolkenwelt, ohne Rot (Plan, Teil B)
 
 /** Die schlafende Wolke (zu): Füße, Bauch, Gesicht, Seiten, drei Kuppeln; das Gesicht (3) je nach Kamera, siehe sleepFace */
 const SLEEP: readonly Puff[] = [

@@ -1070,8 +1070,9 @@ class LarmicMitwachsen extends HTMLElement {
       bottomInset: this.touchUi.offsetParent ? this.touchUi.offsetHeight + 16 : 0,
       explored: this.seen,
       away: (x, y) => !this.reduced.matches && awayIn(this.renderer.views.values(), x, y, t), // Fledermaus auf Runde
-      // Torplatte unter den Füßen (wo der Körper gerade ist, nicht das Ziel des Schritts): Ton, einsinken
-      plate: this.plates(this.world, player, this.state.sleeping, this.packs.loaded, t),
+      // Torplatte unter den Füßen (wo der Körper gerade ist, nicht das Ziel des Schritts): Ton, einsinken; nicht im
+      // Fahrzeug, das über eine Platte fährt (der Flug des Drachen)
+      plate: this.plates(this.world, player, this.state.sleeping || !!this.state.ride, this.packs.loaded, t),
       hint: this.hint(t), // „noch nicht“ an den Toren
       rides: this.rides,
     };

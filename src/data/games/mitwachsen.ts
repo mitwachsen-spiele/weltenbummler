@@ -8,7 +8,7 @@ import { CAVE_BEINGS, CAVE_SPECIES, type CaveBeingId, type CaveSpeciesId } from 
 import { CARRY_DRESS, dress, fineBook, fineFigure, fineSpecies } from './mitwachsen-fine';
 import type { SpeciesOf } from './mitwachsen-species';
 import { wolkenOn } from './mitwachsen-live';
-import { WOLKEN_SPECIES, type WolkenSpeciesId } from './mitwachsen-wolken';
+import { WOLKEN_BEINGS, WOLKEN_SPECIES, type WolkenBeingId, type WolkenSpeciesId } from './mitwachsen-wolken';
 
 /**
  * Die Gegenden, in fester Reihenfolge: zuerst die Lichtung, dann die Welten hinter ihren Toren (Eis-Welt, Wolkenwelt,
@@ -31,7 +31,7 @@ export type SpeciesId =
   | 'baer'
   | 'ziege'
   | IceSpeciesId // die Tiere der Eis-Welt stehen in mitwachsen-eis.ts
-  | WolkenSpeciesId // die Tiere der Wolkenwelt in mitwachsen-wolken.ts
+  | WolkenBeingId // die Tiere der Wolkenwelt in mitwachsen-wolken.ts, dazu Glitzi, ihr Bote (`WOLKEN_BEINGS`)
   | CaveBeingId; // die Tiere der Höhlenwelt in mitwachsen-hoehle.ts, dazu Tok, ihr Bote (kein Tier der Leiste, `TOK_SPECIES`)
 export type GateTheme = 'eis' | 'sand' | 'wasser' | 'lava' | 'hoehle' | 'wald' | 'wolken' | 'pilze';
 export type GateId = GateTheme; // je Welt genau ein Tor
@@ -203,7 +203,17 @@ export const GATES: readonly Gate[] = [
     opens: { key: 'tok', after: 'eis' },
   },
   { id: 'wald', theme: 'wald', kind: 'grosstor', region: 'lichtung', leadsTo: 'Wald', opens: 'never' },
-  { id: 'wolken', theme: 'wolken', kind: 'grosstor', region: 'lichtung', leadsTo: 'Wolkenwelt', opens: 'never' },
+  {
+    id: 'wolken',
+    theme: 'wolken',
+    kind: 'grosstor',
+    region: 'lichtung',
+    leadsTo: 'Wolkenwelt',
+    // Glitzi öffnet es nach der Höhlenwelt mit dem Glitzerfeuer (worlds/wolken/), nur mit dem Schalter (`wolkenOn`)
+    get opens() {
+      return wolkenOn() ? { key: 'drache' as const, after: 'hoehle' as const } : ('never' as const);
+    },
+  },
   { id: 'pilze', theme: 'pilze', kind: 'grosstor', region: 'lichtung', leadsTo: 'Pilzwald', opens: 'never' },
 ];
 
@@ -517,7 +527,7 @@ export const SPECIES: Record<SpeciesId, Species> = fineSpecies({
     ],
   },
   ...ICE_SPECIES,
-  ...WOLKEN_SPECIES,
+  ...WOLKEN_BEINGS,
   ...CAVE_BEINGS,
 });
 

@@ -55,7 +55,8 @@ export const workOf = (s: { tick: number; work?: Work }): number | undefined =>
  * Prellbock versinkt), was er baut, ploppt auf (`pop`, die Welt wird neu gebaut) und er steigt am Ende des Baus in den
  * Zug (`board`). Der Maulwurf, Bote der Grubenbahn (worlds/grube/mitwachsen-dig.ts): Er klopft am Grubenhalt und die
  * Erdwelle läuft (`dig`), der Glitzergang ist gegraben (`dug`, die Welt wird neu gebaut, gleich gespeichert), Funkel ist
- * aus dem Gang an den Halt gerollt (`rolled`). `persist`: gleich speichern; `relay`: Der Spielstand der Pakete, nach dem ein
+ * aus dem Gang an den Halt gerollt (`rolled`). Glitzi, Bote der Wolkenwelt (worlds/wolken/mitwachsen-drache.ts), nutzt
+ * dieselben Wörter, dazu das Glitzerfeuer am Wolkentor (`glitter` mit dem Schritt `n`). `persist`: gleich speichern; `relay`: Der Spielstand der Pakete, nach dem ein
  * Paket ohne eigene Welt legt, hat sich geändert, die Welt wird neu gebaut (`World.relay`)
  */
 export type HeraldEvent = {
@@ -73,10 +74,12 @@ export type HeraldEvent = {
     | 'board'
     | 'dig'
     | 'dug'
-    | 'rolled';
+    | 'rolled'
+    | 'glitter';
   id: string;
   x: number;
   y: number;
+  n?: number; // Glitzi (worlds/wolken/mitwachsen-glitzer.ts): Schritt des Glitzerfeuers bei `glitter`
   persist?: true;
   relay?: true;
 };
@@ -110,9 +113,11 @@ export type HeraldRules = {
   hold?(s: Heralded, cmd: MoveCmd, events: HeraldEvents): boolean;
 };
 
-/** Der Bote, wenn er da ist (ein Wesen mit `mode: 'herald'`) */
-export const heraldOf = <A extends { mode: string }>(s: { animals: readonly A[] }): A | undefined =>
-  s.animals.find((a) => a.mode === 'herald');
+/** Der Bote, wenn er da ist (ein Wesen mit `mode: 'herald'`; mit `species` nur dieser, etwa Tok neben Glitzi) */
+export const heraldOf = <A extends { mode: string; species?: string }>(
+  s: { animals: readonly A[] },
+  species?: string,
+): A | undefined => s.animals.find((a) => a.mode === 'herald' && (!species || a.species === species));
 
 /** Ohne Ritual am Tor (sein Paket fehlt): Es tut nichts */
 const NONE: HeraldRules = { step: () => {}, meet: () => false };
@@ -153,7 +158,11 @@ function ridesOf(rules: readonly Hooks[]): RideRules | undefined {
 export function hooksOf(rules: readonly Hooks[]) {
   const ride = ridesOf(rules);
   const heralds = rules.flatMap((r) => (r.rules?.herald ? [r.rules.herald] : []));
-  const ritual = rules.find((r) => r.rules?.ritual)?.rules?.ritual ?? NONE;
+  // die Rituale an den Toren (Hau-ruck am Höhlentor, Glitzerfeuer am Wolkentor), jedes prüft sein Tor selbst
+  const rituals = rules.flatMap((r) => (r.rules?.ritual ? [r.rules.ritual] : []));
+  const ritual: HeraldRules = rituals.length
+    ? { step: (...a) => rituals.forEach((r) => r.step(...a)), meet: (...a) => rituals.some((r) => r.meet(...a)) }
+    : NONE;
   const herald: HeraldRules = {
     step: (...a) => {
       for (const h of heralds) h.step(...a);

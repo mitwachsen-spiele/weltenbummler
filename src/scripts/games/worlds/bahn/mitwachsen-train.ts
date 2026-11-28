@@ -120,7 +120,7 @@ export function inTunnel(s: Pick<Rider, 'ride' | 'player' | 'packs' | 'openGates
  */
 export function tokOut(s: Rider, world: World, end: End, events: RideEvents) {
   const g = world.gates.get('hoehle');
-  if (end !== 'home' || farOf(s) || !g || !tokOf(s.packs) || heraldOf(s)) return;
+  if (end !== 'home' || farOf(s) || !g || !tokOf(s.packs) || heraldOf(s, 'tok')) return;
   const spot = freeNear(s, world, plateRow(g, BESIDE), (x, y) => !world.cell(x, y).plate && !world.cell(x, y).ride);
   if (!spot) return;
   const [x, y] = spot;

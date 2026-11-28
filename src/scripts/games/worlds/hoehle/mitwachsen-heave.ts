@@ -42,7 +42,7 @@ const front = (door: { mid: Point; out: Point }, a: { x: number; y: number }) =>
 /** Tok, wenn er wach als Bote in der Bucht vor dem Tor steht (nicht auf der Platte) */
 function tokAtBay(s: Heralded, world: World): Walker | undefined {
   const door = world.gates.get(GATE);
-  const t = heraldOf(s);
+  const t = heraldOf(s, 'tok');
   return door && t && !t.nap && inBay(door, t.x, t.y) && !world.cell(t.x, t.y).plate ? t : undefined;
 }
 
@@ -54,18 +54,18 @@ export function heaveStep(s: Heralded, world: World, cmd: 'move' | 'action' | 't
   const door = world.gates.get(GATE);
   const h = s.heave;
   if (!door || cmd !== 'tick') return;
-  if (h) {
+  if (h?.gate === GATE) {
     if (h.n < PUSHES) {
       if (s.tick >= h.at + TOK_ALONE) push(s, world, events); // ohne Druck: Tok stößt allein
     } else if (s.tick >= h.at + HEAVE_END) {
       delete s.heave;
-      const t = heraldOf(s);
+      const t = heraldOf(s, 'tok');
       if (t) events.push({ type: 'herald', what: 'arrive', id: t.id, x: t.x, y: t.y }); // hüpft, Herz, „Ju-hu“
     }
     return;
   }
   const p = s.player;
-  if (s.sleeping || s.openGates.includes(GATE) || keyOf(GATE) !== 'tok') return;
+  if (h || s.sleeping || s.openGates.includes(GATE) || keyOf(GATE) !== 'tok') return;
   if (world.cell(p.x, p.y).plate !== GATE || s.still < OPEN_TICKS) return;
   const t = tokAtBay(s, world);
   if (!t) return;
@@ -85,7 +85,7 @@ function push(s: Heralded, world: World, events: Events) {
   if (!door || !h) return;
   const n = h.n + 1;
   s.heave = { ...h, n, at: s.tick };
-  const t = heraldOf(s);
+  const t = heraldOf(s, 'tok');
   if (t) t.dir = front(door, t);
   events.push({ type: 'heave', x: door.mid[0], y: door.mid[1], n, ...(t && { who: t.id }) });
   if (n < PUSHES) return;
@@ -101,7 +101,7 @@ function push(s: Heralded, world: World, events: Events) {
  */
 export function heaveMeet(s: Heralded, world: World, _cmd: unknown, events: Events): boolean {
   const h = s.heave;
-  if (!h) return false;
+  if (h?.gate !== GATE) return false; // kein Hau-ruck oder das Ritual eines anderen Tors (Glitzerfeuer am Wolkentor)
   const ready = h.n < PUSHES && s.tick >= h.at && (h.n === 0 || s.tick - h.at >= PUSH_GAP);
   if (ready) push(s, world, events);
   else events.push({ type: 'hop' });
