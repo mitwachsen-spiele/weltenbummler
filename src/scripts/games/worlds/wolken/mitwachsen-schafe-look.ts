@@ -10,7 +10,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Wolkenschafe und Sternchen)
 
 import type { Fine, Part } from '../../../../lib/games/front';
-import { DIGITS, numberBadge } from '../../../../data/games/mitwachsen-digits';
+import { DIGITS } from '../../../../data/games/mitwachsen-digits';
 import { WOLKEN_COLORS as C } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 import type { Cell } from '../../mitwachsen-cell';
 import type { RideBody } from '../../mitwachsen-ride-view';
@@ -108,15 +108,26 @@ export const starDeco: DrawDeco = (_world, c, x, y) => starBoxes(c, x, y);
 /** Was am Spielstand die Stücke der 3D-Ansicht ändert: wie weit die Wolkenhaufen gewachsen sind */
 export const heapStamp = (packs: Readonly<Record<string, unknown>>): string => `schafe:${heapsOf(packs).join('')}`;
 
-/** Ziffern als Marke über der Figur, je Zahl einmal */
+/** Größe eines Pixels der Ziffer über der Figur (Felder) */
+const BIG = 0.12;
+/**
+ * Die Ziffer `n` groß über der Figur: kleine Würfel in dunklem Lila, zur Kamera (von vorn gesehen liegt „rechts“ links
+ * im Bild), ohne Schild: Auf Wolke und Himmel liest man sie so am besten
+ */
+const digitParts = (n: number): Part[] =>
+  (DIGITS[n] ?? []).flatMap((line, row) =>
+    [...line].flatMap((ch, col): Part[] =>
+      ch === '#' ? [[0, (1 - col) * BIG - BIG / 2, 2.55 - (row + 1) * BIG, BIG, BIG, BIG, C.ink, C.ink]] : [],
+    ),
+  );
 const BADGES = new Map<number, Part[]>();
 const badge = (n: number): Part[] => {
   let parts = BADGES.get(n);
-  if (!parts) BADGES.set(n, (parts = numberBadge(n, 0.05, 0, 1.95, 0.09)));
+  if (!parts) BADGES.set(n, (parts = digitParts(n)));
   return parts;
 };
 
-/** Steht die Figur auf einem Sternchen, schwebt seine Ziffer groß über ihr (eine Marke wie an den Halten) */
+/** Steht die Figur auf einem Sternchen, schwebt seine Ziffer groß über ihr */
 export function starBodies(state: State, world: World): readonly RideBody[] {
   const { x, y } = state.player;
   const c = world.cell(x, y);

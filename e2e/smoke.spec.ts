@@ -2146,6 +2146,114 @@ test(
   },
 );
 
+// Wolkenschafe und Sternchen (#35, Nachtrag in docs/games/wolkenwelt.md) über den Entwickler-Schalter
+// (`?entwickler=wolken`): Auf der Hüpfwolke wächst ein Wolkenhaufen in drei Schritten zum Wolkenschaf (in 2D und 3D
+// gezeichnet, Stufe im Spielstand der Pakete), danach blökt es; auf der Sternwolke klingt ein Sternchen beim Betreten
+// und seine Ziffer schwebt über der Figur; gespeichert wird im Entwickler-Schalter nichts
+test(
+  'Spiel: Wolkenhaufen wird zum Wolkenschaf, ein Sternchen zeigt seine Ziffer, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Cell = { ground: string; solid: boolean; deco: string | null; note?: number };
+    type Game = {
+      world: { cell(x: number, y: number): Cell; homes: { wolken: { bed: [number, number] } } };
+      state: {
+        player: { x: number; y: number; dir: string };
+        animals: { x: number; y: number }[];
+        packs: Record<string, unknown>;
+      };
+      rides: readonly { id: string; key: string }[];
+      apply(cmd: { type: 'move'; dir: string }): void;
+      lift(): void;
+      r3d: unknown;
+      gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+    };
+    const game = await openGame(page, { clock: true, dev: 'wolken' });
+    const webgl = await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 5);
+    await render(page, 2);
+    // neben ein Ding stellen (Wolkenhaufen 0 bzw. Sternchen 1), zu ihm schauend, auf freien Wolkenboden
+    const besides = (deco: string, note: number) =>
+      game.evaluate(
+        (node, [d, n]) => {
+          const el = node as unknown as Game;
+          const [bx, by] = el.world.homes.wolken.bed;
+          let at: [number, number] | undefined;
+          for (let y = by - 80; y <= by + 80 && !at; y++)
+            for (let x = bx - 80; x <= bx + 80 && !at; x++) {
+              const c = el.world.cell(x, y);
+              if (c.deco === d && c.note === n) at = [x, y];
+            }
+          if (!at) return null;
+          const dirs: [string, number, number][] = [
+            ['e', 1, 0],
+            ['w', -1, 0],
+            ['s', 0, 1],
+            ['n', 0, -1],
+          ];
+          for (const [dir, dx, dy] of dirs) {
+            const [px, py] = [at[0] - dx, at[1] - dy];
+            const c = el.world.cell(px, py);
+            if (c.ground !== 'cloud' || c.solid || c.deco || el.state.animals.some((a) => a.x === px && a.y === py))
+              continue;
+            el.state = { ...el.state, player: { x: px, y: py, dir } };
+            el.lift();
+            return dir;
+          }
+          return null;
+        },
+        [deco, note] as const,
+      );
+    const dir = await besides('cloudheap', 0);
+    expect(dir).not.toBeNull();
+    await ticks(page, 2);
+    await expect
+      .poll(async () => {
+        await render(page);
+        return game.evaluate((node) => {
+          const el = node as unknown as Game;
+          if (el.r3d) return !!el.gl3d?.views.decos.decos.cloudheap; // der Haufen kommt aus dem 3D-Teil
+          return true;
+        });
+      })
+      .toBe(true);
+    const sheep = () =>
+      game.evaluate((node) => {
+        const w = (node as unknown as Game).state.packs.wolken as { schafe?: number[] } | undefined;
+        return w?.schafe ?? [];
+      });
+    expect(await sheep()).toEqual([]);
+    // dreimal hinein: Stufe um Stufe, dann steht das Wolkenschaf; ein viertes Mal blökt es nur
+    for (const stage of [1, 2, 3, 3]) {
+      await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d! }), dir);
+      await ticks(page, 2);
+      await render(page, 2);
+      expect(await sheep()).toEqual([stage]);
+    }
+    // auf der Sternwolke: in das Sternchen 1 hinein, es klingt, seine Ziffer schwebt über der Figur
+    const step = await besides('numstar', 1);
+    expect(step).not.toBeNull();
+    await ticks(page, 2);
+    await render(page, 2);
+    await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d! }), step);
+    await ticks(page, 2);
+    await render(page, 2);
+    expect(
+      await game.evaluate((node) =>
+        (node as unknown as Game).rides.filter((r) => r.id === 'wolken:ziffer').map((r) => r.key),
+      ),
+    ).toEqual(['wolken:ziffer:1']);
+    expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Glitzi, der Glitzerdrache (Plan docs/games/wolkenwelt.md, Lieferung 3), über den Entwickler-Schalter
 // (`?entwickler=wolken&drache=1&bett=eis`): Eis- und Höhlentor offen, alle Arten getroffen, Glitzi fällig am Schneebett.
 // Die Figur wacht dort auf, er liegt eingerollt neben dem Bett (mit Modell aus dem Paket), wird in 2D und 3D gezeichnet;
