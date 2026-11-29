@@ -208,7 +208,10 @@ describe('Bild der Dinge', () => {
     const bad: string[] = [];
     const things = cellsOf(1).filter((p) => {
       const d = w.cell(...p).deco;
-      return d && d !== 'cloudpuff' && d !== 'bed' && d !== 'klangstein' && !w.cell(...p).portal; // Plattformen: Kern
+      // Plattformen: Kern; Brückenschalter mit goldenem Rand: mitwachsen-bruecken.test.ts
+      return (
+        d && d !== 'cloudpuff' && d !== 'bed' && d !== 'klangstein' && d !== 'rainbowswitch' && !w.cell(...p).portal
+      );
     });
     expect(new Set(things.map((p) => w.cell(...p).deco))).toEqual(
       new Set(['cloudtrough', 'cloudbowl', 'raincloud', 'rainbowroof', 'cloudclover', 'rainbowbush']),

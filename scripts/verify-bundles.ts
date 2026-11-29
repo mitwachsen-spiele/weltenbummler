@@ -108,13 +108,14 @@ export const RULES: Rule[] = [
       // Pendel, Körper und Töne), Klangstein des Tors, Portal; #33: Glitzi bleibt als Begleiter (Flug von jedem Bett,
       // nebenher fliegen, voraus führen, Flügelschlag, Glitzerspur, Sternschnuppe); Lieferung 5: Regenbogenberg,
       // Sternwolke, Brücken D und E, Trage-Wölkchen (Strecken, Körper, Töne), Modelle der vier neuen Arten, neue Freunde;
-      // geholt, sobald das Wolkentor eine Rolle spielt
+      // #34: Brückenschalter (Regeln, Spielstand, Schleier, laufender Regenbogen, Töne); geholt, sobald das Wolkentor
+      // eine Rolle spielt
       { chunks: /\/welt-wolken\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-wolken-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wolken)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 43,0 KB (Lieferung 5, #25, zweiter Teil der Welt): über der Grenze, darum nach gemessen + 10 %
-    budget: 47.3 * 1024,
+    // Gemessen 47,4 KB (#34, Brückenschalter): über der Grenze, darum nach gemessen + 10 %
+    budget: 52.1 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

@@ -153,6 +153,11 @@ describe('Hinführen: Ziel', () => {
     expect(goalsOf(s, world, [lazy])).toEqual([]);
     // auf der Lichtung lockt nichts aus der Eis-Welt
     expect(goalsOf({ ...s, player: { x: 0, y: 3, dir: 's' } }, world, SIGHTS)).toEqual([]);
+    // `first` kommt vor allem anderen dran, wie weit vom Bett auch immer (Brücke A in der Wolkenwelt, #34)
+    const last = [...all].sort((a, b) => far(b) - far(a))[0]!;
+    const ahead: Sight = { ...only(last)[0]!, first: true };
+    const withFirst = SIGHTS.map((x) => (x.id === last ? ahead : x));
+    expect(goalsOf(s, world, withFirst)[0]!.sight.id).toBe(last);
   });
 
   it('Klangsteine: Es lockt jeder Stein der Gegend, der noch nie erklang; gehört heißt gefunden', () => {

@@ -4,7 +4,7 @@
 # (2 CPUs, CPUS=4 für den 4-vCPU-Runner). Das echte Spiel rendert dort per Software-WebGL; feste Wartezeiten, die auf
 # 18 Kernen reichen, reißen erst hier. Strenger als die Pipeline: kein Wiederholen fehlgeschlagener Browser-Tests.
 # Die Pipeline verteilt dieselben Schritte auf Jobs: static (Format, Lint, Architektur, Typen), deep (Unit-Tests über
-# alle Seeds), coverage (npm test), build (Build, verify), e2e-site (Projekt site), e2e-game (game, pwa-update), e2e-3d
+# alle Seeds), coverage (test:cov:1 bis :3, zusammengeführt wie coverage-merge), build (Build, verify), e2e-site (Projekt site), e2e-game (game, pwa-update), e2e-3d
 # (3d, pwa-update-3d, in zwei Teilen per --shard). Hier laufen sie nacheinander, die Browser-Tests in einem Aufruf über
 # alle Projekte; vorher wird geprüft, dass die Pipeline jedes Projekt aus playwright.config.ts aufruft.
 # Geprüft wird der Arbeitsstand samt nicht committeter Änderungen (ohne node_modules und Ignoriertes). Nach einem
@@ -82,7 +82,7 @@ if [ "$NODE_HAVE" != "${NODE_WANT%%.*}" ]; then
   echo "gates:ci: Warnung – Node $NODE_HAVE im Image, die Pipeline nutzt $NODE_WANT (.nvmrc)" >&2
 fi
 
-# Im Container: die Schritte der Pipeline-Jobs nacheinander, je mit Dauer (test:deep:1 bis :3 aus deep, `npm test` aus coverage)
+# Im Container: die Schritte der Pipeline-Jobs nacheinander, je mit Dauer (test:deep:1 bis :3 aus deep, test:cov:1 bis :3 aus coverage, test:cov:merge aus coverage-merge)
 # shellcheck disable=SC2016
 INNER='
 set -uo pipefail
@@ -103,7 +103,10 @@ step check npm run --silent check
 step test:deep:1 npm run --silent test:deep:1
 step test:deep:2 npm run --silent test:deep:2
 step test:deep:3 npm run --silent test:deep:3
-step test npm test --silent
+step test:cov:1 npm run --silent test:cov:1
+step test:cov:2 npm run --silent test:cov:2
+step test:cov:3 npm run --silent test:cov:3
+step test:cov:merge npm run --silent test:cov:merge
 step build npm run --silent build
 step verify npm run --silent verify
 step e2e env PLAYWRIGHT_HTML_OPEN=never npx playwright test --workers=2 --retries=0 --reporter=list,html "$@"

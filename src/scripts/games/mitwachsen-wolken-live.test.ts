@@ -50,9 +50,9 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
     expect(printOf(worldOf(seed))).toBe(print);
   });
 
-  // mit der Wolkenwelt bewusst neu gesetzt mit Lieferung 5 (#25: Regenbogenberg, Sternwolke, Brücken D und E, vier
-  // neue Arten; vorher 41e9c811); ohne ihr Paket bleibt die Welt des Kindes gleich (oben)
-  it.each([[1, '81b3f46f']])('Seed %i mit Eis-Welt, Grotte und Wolkenwelt', (seed, print) => {
+  // mit der Wolkenwelt bewusst neu gesetzt mit #34 (Brückenschalter an den Brückenköpfen, Brücke je Feld in `note`;
+  // vorher 81b3f46f, mit Lieferung 5, davor 41e9c811); ohne ihr Paket bleibt die Welt des Kindes gleich (oben)
+  it.each([[1, '9fcebffc']])('Seed %i mit Eis-Welt, Grotte und Wolkenwelt', (seed, print) => {
     expect(printOf(worldOf(seed, [...PACKS, WOLKEN_PACK]))).toBe(print);
   });
 

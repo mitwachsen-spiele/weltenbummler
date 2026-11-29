@@ -11,6 +11,8 @@ test-results/
 .e2e/
 playwright-report/
 coverage/
+# Teile des Laufs mit Abdeckung (npm run test:cov:1 bis :3), zusammengeführt von test:cov:merge
+.vitest/
 
 # Grüner Lauf von npm run gates:ci (Tree-Hash des geprüften Stands, für .githooks/pre-push)
 .ci-local-ok

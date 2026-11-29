@@ -64,6 +64,8 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   numstone: 'hoehle:zahlen',
   echo: 'hoehle:echo',
   friends: 'wolken:freunde', // gefunden, sobald eines der neuen Tiere getroffen ist (`done`); das Ereignis ist nur ihr Ruf
+  bridge: null, // fünf Brückenschalter (`wolken:bruecke-a` … `-e`): gefunden, sobald ihre Brücke an ist (`done`, Spielstand)
+  stripe: null, // Farbstreifen einer angeschalteten Brücke: Dorthin führt ihr Schalter
 };
 
 /** Womit ein Ding ruft: sein eigenes Ereignis (die Ansicht spielt dessen Klang leiser) oder die Melodie seines Steins */
@@ -88,7 +90,8 @@ export type Sighted = Rider &
  * Ereignis aus `SIGHT_OF`). `call`: ihr Ruf, wenn sie vom Feld `at` aus lockt. `color`: Farbe ihres Zeichens auf der
  * Karte, sobald sie gefunden ist (Issue 32); `marks`: wo es dann steht (ohne: auf ihren Feldern `cells`; leer: keins).
  * `first`: Vorrang vor allen anderen Zielen der Gegend, wie nah sie auch am Bett liegen (Glitzi, fällig am Bett: der
- * nächste Schritt der Geschichte)
+ * nächste Schritt der Geschichte; der Schalter von Brücke A an der Ankunftswolke, #34); unter mehreren mit Vorrang zählt
+ * der Abstand vom Bett
  */
 export type Sight = {
   id: string;

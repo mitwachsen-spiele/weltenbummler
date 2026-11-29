@@ -1,7 +1,7 @@
 // 3D-Teil des Welt-Pakets der Wolkenwelt: Was die 3D-Ansicht nur für die Wolkenwelt baut. Wolkentrog und Wolkenschale
 // (leer oder voll; das Stück wird bei `feed`, `pour`, `pick` und `regrow` neu gebaut), Gieß-Wölkchen, Regenbogendach (vor der
 // Figur durchsichtig), Wolkenklee und Regenbogenbüsche (mit oder ohne Beeren) (Quader aus mitwachsen-wolken-look.ts, wie in 2D), das Wolkenbett aus Wolkenbausch
-// und der helle Himmel. Die Inseln schweben: Unter ihnen liegt Himmel, ihre Seiten reichen bis −4 (`sky` in der
+// und der helle Himmel; seit #34 die Brückenschalter und der Schleier der blassen Brücken. Die Inseln schweben: Unter ihnen liegt Himmel, ihre Seiten reichen bis −4 (`sky` in der
 // 3D-Ansicht). Braucht Three.js (wie die 3D-Ansicht) und kommt darum erst, wenn die 3D-Ansicht es will (`pack.view3d`,
 // index.ts): im Build `_astro/welt-wolken-3d.<hash>.js` mit eigener Grenze (scripts/verify-bundles.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“)
@@ -11,6 +11,7 @@ import { WOLKEN_COLORS } from '../../../../data/games/worlds/wolken/mitwachsen-w
 import type { DrawDeco } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
 import { wolkenBoxes } from './mitwachsen-wolken-look';
+import { bridgeStamp, switchDeco, veilBoxes } from './mitwachsen-bruecken-look';
 
 const look: DrawDeco = (world, c, x, y) => wolkenBoxes(world, c, x, y);
 const bowl: DrawDeco = (world, c, x, y, { picked }) => wolkenBoxes(world, c, x, y, `${x},${y}` in picked);
@@ -24,8 +25,11 @@ export const view3d: View3D = {
     rainbowroof: look,
     cloudclover: look,
     rainbowbush: bowl,
+    rainbowswitch: switchDeco, // Brückenschalter: an oder aus (#34)
   },
   ground: () => null, // Wolke und Regenbogen wie im Atlas (mitwachsen-geo.ts)
+  rails: veilBoxes, // Schleier der blassen Brücken
+  stamp: bridgeStamp, // geht eine Brücke an, baut 3D die Stücke neu (Schleier und goldener Rand fort)
   bedFrame: (c) => (c.biome === 'wolken' ? CLOUD_BED : null),
   air: { realm: 'wolken', sky: WOLKEN_COLORS.sky[0], mist: WOLKEN_COLORS.mist },
 };

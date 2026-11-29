@@ -69,7 +69,7 @@ import type { State } from './mitwachsen-state';
 import type { Cell, World } from './mitwachsen-world';
 import { homeAt, openRoof } from './mitwachsen-home';
 import { turnHead } from './mitwachsen-air';
-import { drawDeco, type DecoAt } from './mitwachsen-view';
+import { drawDeco, railed, type DecoAt } from './mitwachsen-view';
 import { Views3D, type Air } from './mitwachsen-view-3d';
 import { DUSK_SKY, nightMix, sunLevel, type Rgb } from './mitwachsen-dusk';
 import { tufts } from './mitwachsen-trees-3d';
@@ -623,7 +623,7 @@ export class World3D {
         const c = grown(world.seed, this.day, x, y, world.cell(x, y)); // mit allem, was schon nachgewachsen ist
         this.terrain(solid, water, lava, world, c, x, y, fine);
         // Gleis (3D-Teil der Bahn): Schwellen, Schienen, Prellbock, Portal; dort keine Büschel und Blumen
-        const rails = c.ride ? this.views.rails(c, x, y, this.at) : null;
+        const rails = railed(c) ? this.views.rails(c, x, y, this.at) : null; // auch der Schleier einer blassen Regenbogenbrücke
         if (rails) fineBoxes(fine, rails);
         if (!rails && !this.packed({ fine, blades: leaves, glow }, c, x, y))
           this.decoration(leaves, bright, fine, c, x, y);

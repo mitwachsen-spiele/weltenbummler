@@ -154,6 +154,12 @@ export type DrawRails = (
 ) => readonly Box[] | null;
 
 /**
+ * Fragt die Ansicht auf diesem Feld nach Gleis (`rails`)? Auf Feldern mit Strecke (`Cell.ride`) und auf den
+ * Regenbogenbrücken der Wolkenwelt (Boden `rainbow`: der blasse Schleier, solange ihr Schalter aus ist, #34)
+ */
+export const railed = (c: Pick<Cell, 'ride' | 'ground'>): boolean => !!c.ride || c.ground === 'rainbow';
+
+/**
  * Wann die 2D-Ansicht das Gleis eines Felds zeichnet: sonst in der Reihe seiner Vorderkante (`later`, wie die Dinge der
  * Welt-Pakete) statt Büscheln, Blumen und Deko; auf einem Feld des Tors (die Tür des Höhlentors auf der Spur u −2) gleich
  * (`now`) und danach die Tür darüber (`deco`), sonst fehlte ihr dort ein Streifen, solange sie zu ist oder aufgeht
@@ -193,7 +199,7 @@ export const railFeet = (c: Pick<Cell, 'h'>, boxes: readonly Box[]): RailFoot[] 
     ]);
 
 /**
- * Gleis eines Felds mit Strecke (`Cell.ride`) in 2D zeichnen (`railsOrder`; `rails` fragt die Pakete, nur dort): gleich
+ * Gleis eines Felds mit Strecke (`Cell.ride`, auch der Schleier einer Regenbogenbrücke, `railed`) in 2D zeichnen (`railsOrder`; `rails` fragt die Pakete, nur dort): gleich
  * oder in `later`; false, wenn das Feld sonst nichts mehr zeigt (liegt kein Gleis, true). `shadow` zeichnet vorher
  * die weichen Flecken unter stehenden Teilen (`railFeet`)
  */
@@ -205,7 +211,7 @@ export function placeRails(
   later: Box[],
   shadow?: (foot: RailFoot) => void,
 ): boolean {
-  const boxes = c.ride ? rails() : null;
+  const boxes = railed(c) ? rails() : null;
   if (!boxes) return true;
   if (shadow) for (const f of railFeet(c, boxes)) shadow(f);
   const order = railsOrder(c, boxes);

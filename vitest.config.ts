@@ -16,6 +16,9 @@ import { budgetMs, calibrate } from './scripts/test-budget.ts';
 const CI = !!process.env.CI;
 const DEEP = process.env.MITWACHSEN_DEEP === '1';
 const coverage = process.argv.includes('--coverage');
+// Ein Teil des Laufs mit Abdeckung (`test:cov:1` bis `test:cov:3`): Die Schwellen gelten erst für die zusammengeführte
+// Abdeckung (`test:cov:merge`), ein Teil allein deckt nur seine Hälfte ab
+const sharded = process.argv.some((a) => a.startsWith('--shard'));
 const calib = calibrate();
 const budget = budgetMs(calib, coverage);
 // in der Pipeline sichtbar: Stimmt der Faktor zum Bezugsrechner (REF in scripts/test-budget.ts)?
@@ -27,6 +30,33 @@ if (CI) console.log(`::notice title=Zeitbudget::Kalibrierung ${calib.toFixed(0)}
  */
 /** Schnitt zwischen den zwei Teilen des tiefen Laufs: ab hier (Pfad relativ zum Projekt) Teil 2 */
 const DEEP_CUTS = ['src/scripts/games/worlds/eis/', 'src/scripts/games/worlds/wolken/'];
+
+/**
+ * Schnitte zwischen den drei Teilen des Laufs mit Abdeckung (`test:cov:1` bis `test:cov:3`): Teil 1 alles außer den
+ * Welt-Paketen (Kern, Daten, Bibliothek, Gates), Teil 2 die Pakete von Bahn bis Grotte, Teil 3 die Wolkenwelt. Seit
+ * 29.11.2026 (#34): Der ganze Lauf brauchte auf dem Runner 612 s von 660 s; nach der Laufzeit der Dateien etwa 35, 38
+ * und 27 von 100, so hat die wachsende Wolkenwelt in ihrem Teil Platz
+ */
+const COV_CUTS = ['src/scripts/games/worlds/', 'src/scripts/games/worlds/wolken/'];
+
+/** Zusammenhängende Stücke der nach Pfad sortierten Dateien, geschnitten an `cuts` (Teil `index`, 1 …) */
+function cutShard(files: TestSpecification[], root: string, cuts: readonly string[], index: number) {
+  const rel = (f: TestSpecification) => f.moduleId.slice(root.length + 1);
+  const part = (f: TestSpecification) => cuts.filter((cut) => rel(f) >= cut).length + 1;
+  return [...files].sort((a, b) => a.moduleId.localeCompare(b.moduleId)).filter((f) => part(f) === index);
+}
+
+/**
+ * Teile des Laufs mit Abdeckung (`--shard=k/3`): geschnitten an `COV_CUTS` statt nach Hash, damit die Teile planbar
+ * bleiben; innerhalb eines Teils die übliche Reihenfolge (lange Dateien zuerst)
+ */
+class CovShards extends BaseSequencer {
+  override shard(files: TestSpecification[]) {
+    const { index, count } = this.ctx.config.shard!;
+    if (count !== COV_CUTS.length + 1) return super.shard(files);
+    return Promise.resolve(cutShard(files, this.ctx.config.root, COV_CUTS, index));
+  }
+}
 
 class ByFolder extends BaseSequencer {
   override sort(files: TestSpecification[]) {
@@ -43,11 +73,7 @@ class ByFolder extends BaseSequencer {
   override shard(files: TestSpecification[]) {
     const { index, count } = this.ctx.config.shard!;
     const sorted = [...files].sort((a, b) => a.moduleId.localeCompare(b.moduleId));
-    const rel = (f: TestSpecification) => f.moduleId.slice(this.ctx.config.root.length + 1);
-    if (count === DEEP_CUTS.length + 1) {
-      const part = (f: TestSpecification) => DEEP_CUTS.filter((cut) => rel(f) >= cut).length + 1;
-      return Promise.resolve(sorted.filter((f) => part(f) === index));
-    }
+    if (count === DEEP_CUTS.length + 1) return Promise.resolve(cutShard(files, this.ctx.config.root, DEEP_CUTS, index));
     const size = Math.ceil(sorted.length / count);
     return Promise.resolve(sorted.slice((index - 1) * size, index * size));
   }
@@ -81,7 +107,7 @@ export default defineConfig({
     isolate: !DEEP,
     setupFiles: DEEP ? ['src/scripts/games/test-deep-setup.ts'] : [],
     env: { MITWACHSEN_KEEP_HEAP: String(keepHeap) },
-    ...(DEEP ? { sequence: { sequencer: ByFolder } } : {}),
+    ...(DEEP ? { sequence: { sequencer: ByFolder } } : sharded ? { sequence: { sequencer: CovShards } } : {}),
     // Abdeckung nur für die reinen Module – Web Components, Canvas und Three.js prüft der Browser-Test (e2e/)
     coverage: {
       provider: 'v8',
@@ -97,14 +123,16 @@ export default defineConfig({
       exclude: ['src/scripts/games/worlds/*/mitwachsen-{ice-sky,border-view}.ts'],
       reporter: [['text', { skipFull: true }], 'text-summary'],
       // Knapp unter dem gemessenen Stand: Sinkt die Abdeckung, fällt das Gate. Steigt sie, die Schwellen mitziehen.
-      thresholds: {
-        statements: 92,
-        branches: 89,
-        functions: 91,
-        lines: 92,
-        // Die Spielregeln enger
-        'src/scripts/**/*.ts': { statements: 95, branches: 86, functions: 95, lines: 95 },
-      },
+      thresholds: sharded
+        ? {}
+        : {
+            statements: 92,
+            branches: 89,
+            functions: 91,
+            lines: 92,
+            // Die Spielregeln enger
+            'src/scripts/**/*.ts': { statements: 95, branches: 86, functions: 95, lines: 95 },
+          },
     },
   },
 });
