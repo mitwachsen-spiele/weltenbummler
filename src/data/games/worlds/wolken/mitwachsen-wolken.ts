@@ -25,13 +25,22 @@ export type Isle = {
 /** Kennung einer Insel */
 export type IsleId = 'ankunft' | 'kuschel' | 'huepf' | 'blueten' | 'berg' | 'stern';
 /**
- * Regenbogenbrücke von Insel zu Insel, `from` ist die Seite zum Bett hin (dort ist ihr Brückenkopf); `top`: Höhe ihrer
+ * Kennungen aller Regenbogenbrücken, die es je gab (Spielstand `packs.wolken.bruecken`, #34): fest, auch wenn eine Brücke
+ * wegfällt, damit alte Stände lesbar bleiben (#46). Die Stelle einer Kennung hier ist ihre Nummer `note` an Feldern und
+ * Schalter und ihr Band (Farbe der Sehenswürdigkeit), so klingt und leuchtet jede Brücke immer gleich
+ */
+export const BRIDGE_IDS = ['a', 'b', 'c', 'd', 'e'] as const;
+/** Kennung einer Regenbogenbrücke */
+export type BridgeId = (typeof BRIDGE_IDS)[number];
+/**
+ * Regenbogenbrücke von Insel zu Insel, `id` ihre feste Kennung (`BRIDGE_IDS`), `from` ist die Seite zum Bett hin (dort ist ihr Brückenkopf); `top`: Höhe ihrer
  * Mitte (`peak` der Länge, mittig), sonst vorn die Höhe der ersten, ab der Mitte die der zweiten Insel (Brücke A 1→2, B
  * eben 1 mit Buckel 2, C 2→3→2, D 1→2→1, E 2→3→2); `ends`: Höhe an beiden Enden statt der Höhe der Inseln (am Berg die
  * Höhe seines Hangs dort); `shift`: so viele Felder liegt sie quer neben der Linie zwischen den Mitten (negativ: zur Seite
  * mit kleinerem `across`)
  */
 export type Bridge = {
+  id: BridgeId;
   from: IsleId;
   to: IsleId;
   top?: number;
@@ -83,16 +92,17 @@ export const WOLKEN = {
    * B Ankunft–Hüpf (eben 1, in der Mitte ein Buckel auf 2), C Kuschel–Blüten (2→3→2). C liegt fünf Felder außen neben
    * der Linie der Mitten: Das Zuhause liegt im Raster der Karte (das Regenbogendach immer nördlich vom Bett), die Welt im
    * Raster des Gangs; zeigt „vom Tor weg“ nach Norden, landete C sonst hinter der Rückwand des Dachs. Außen, weil innen
-   * die Schleife der Glitzerblase liegt
+   * die Schleife der Glitzerblase liegt. Die erste Brücke der Liste ist das erste Ziel beim Hinführen (`first`,
+   * mitwachsen-bruecken.ts): heute A, nach dem Umbau (U5, A und E fallen weg) B
    */
   bridges: [
-    { from: 'ankunft', to: 'kuschel' },
-    { from: 'ankunft', to: 'huepf', top: 2 },
-    { from: 'kuschel', to: 'blueten', top: 3, shift: -5 },
+    { id: 'a', from: 'ankunft', to: 'kuschel' },
+    { id: 'b', from: 'ankunft', to: 'huepf', top: 2 },
+    { id: 'c', from: 'kuschel', to: 'blueten', top: 3, shift: -5 },
     // D Hüpf–Berg an der Innenseite (quer 10, eins neben der Schleife der Glitzerblase), 1 → 2 → 1, am Südfuß des Bergs
-    { from: 'huepf', to: 'berg', top: 2, shift: -4 },
+    { id: 'd', from: 'huepf', to: 'berg', top: 2, shift: -4 },
     // E Blüten–Berg quer bei etwa 46 vom Tor weg, nördlich der Schleife, 2 → 3 → 2 (am Hang des Bergs liegt dort Höhe 2)
-    { from: 'blueten', to: 'berg', top: 3, shift: -3, ends: [2, 2] },
+    { id: 'e', from: 'blueten', to: 'berg', top: 3, shift: -3, ends: [2, 2] },
   ] satisfies readonly Bridge[],
   wide: 3,
   /** So viel der Länge einer Brücke mit `top` liegt mittig auf dieser Höhe */

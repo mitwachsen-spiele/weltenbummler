@@ -21,7 +21,7 @@ export const FRIENDS = 'wolken:freunde';
 const heads = new WeakMap<World, Point[]>();
 
 /** Brücke D (Hüpfwolke → Regenbogenberg), der Weg zu den neuen Freunden */
-const D = (WOLKEN.bridges as readonly Bridge[]).find((b) => b.from === 'huepf' && b.to === 'berg')!;
+const D = (WOLKEN.bridges as readonly Bridge[]).find((b) => b.id === 'd')!;
 
 /** „Neue Freunde sind da“: lockt am Brückenkopf von D, bis eines der vier neuen Tiere getroffen ist */
 export const FRIENDS_SIGHT: Sight = {

@@ -35,11 +35,11 @@ const TODAY: Layout = {
     stern: STAR,
   },
   bridges: [
-    { from: 'ankunft', to: 'kuschel' },
-    { from: 'ankunft', to: 'huepf', top: 2 },
-    { from: 'kuschel', to: 'blueten', top: 3, shift: -5 },
-    { from: 'huepf', to: 'berg', top: 2, shift: -4 },
-    { from: 'blueten', to: 'berg', top: 3, shift: -3, ends: [2, 2] },
+    { id: 'a', from: 'ankunft', to: 'kuschel' },
+    { id: 'b', from: 'ankunft', to: 'huepf', top: 2 },
+    { id: 'c', from: 'kuschel', to: 'blueten', top: 3, shift: -5 },
+    { id: 'd', from: 'huepf', to: 'berg', top: 2, shift: -4 },
+    { id: 'e', from: 'blueten', to: 'berg', top: 3, shift: -3, ends: [2, 2] },
   ],
 };
 
@@ -57,9 +57,9 @@ const DRAFT: Layout = {
     stern: STAR,
   },
   bridges: [
-    { from: 'ankunft', to: 'huepf', top: 2 },
-    { from: 'kuschel', to: 'blueten', top: 3, shift: -5 },
-    { from: 'huepf', to: 'berg', top: 2 },
+    { id: 'b', from: 'ankunft', to: 'huepf', top: 2 },
+    { id: 'c', from: 'kuschel', to: 'blueten', top: 3, shift: -5 },
+    { id: 'd', from: 'huepf', to: 'berg', top: 2 },
   ],
 };
 
@@ -280,7 +280,7 @@ describe('Umbau U1: Entwurf für U5 (V2)', () => {
       if (waist(hop, mountain) < 7) continue;
       const v1: Layout = {
         isles: { ...DRAFT.isles, huepf: hop, berg: mountain },
-        bridges: [{ from: 'ankunft', to: 'huepf', top: 2 }, bridgeOf(DRAFT, 'kuschel', 'blueten')],
+        bridges: [{ id: 'b', from: 'ankunft', to: 'huepf', top: 2 }, bridgeOf(DRAFT, 'kuschel', 'blueten')],
       };
       const one = sketch(v1);
       const len = span(v1, v1.bridges[0]!);

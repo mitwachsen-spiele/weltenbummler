@@ -5,7 +5,9 @@
 // Farbe für Farbe über sie, dazu eine Tonleiter (`bridge`); sie bleibt an und ist gleich gespeichert
 // (`packs.wolken.bruecken`, mitwachsen-wolken-save.ts), der goldene Rand ist danach fort. Eine angeschaltete Brücke ist
 // ein Glockenspiel: Jeder Farbstreifen klingt beim Betreten seinen Ton (`stripe`). Jeder Schalter ist eine
-// Sehenswürdigkeit, gefunden, sobald seine Brücke an ist; Brücke A an der Ankunftswolke kommt als erstes dran (`first`).
+// Sehenswürdigkeit, gefunden, sobald seine Brücke an ist; die erste Brücke in `WOLKEN.bridges` kommt als erstes dran
+// (`first`): heute Brücke A an der Ankunftswolke, nach dem Umbau (U5) B. Seit #46 hat jede Brücke eine feste Kennung
+// (`Bridge.id`); Nummer (`note`), Band und Sehenswürdigkeit hängen an ihr, nicht an ihrer Stelle in der Liste.
 // Die Erreichbarkeit bleibt, wie sie war: Blass ist nur ein Bild. Bild und Ton: mitwachsen-bruecken-look.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Brückenschalter)
 
@@ -18,7 +20,7 @@ import { cellsOf, type Sight } from '../../mitwachsen-sight';
 import type { World } from '../../mitwachsen-world';
 import { wolkenField } from './mitwachsen-ferry';
 import { bridgeCells } from './mitwachsen-wolken';
-import { BRIDGE_IDS, litOf, withLit } from './mitwachsen-wolken-save';
+import { BRIDGE_IDS, litOf, noteOf, withLit } from './mitwachsen-wolken-save';
 
 const BRIDGES = WOLKEN.bridges as readonly Bridge[];
 
@@ -54,45 +56,55 @@ export const switchesOf = (world: World): { at: Point; n: number }[] =>
   }));
 
 /**
- * Sehenswürdigkeiten: je Brücke ihr Schalter, solange die Brücke aus ist (gefunden heißt angeschaltet, `done`). Der
- * Schalter von Brücke A an der Ankunftswolke kommt in der Wolkenwelt vor allem anderen dran (`first`), weiter weg liegt
- * etwa „Neue Freunde sind da“ an Brücke D. Kein Gold beim Hinführen: Gold trägt nur der Rand des Schalters selbst
+ * Sehenswürdigkeiten der Brücken `bridges`: je Brücke ihr Schalter, solange die Brücke aus ist (gefunden heißt
+ * angeschaltet, `done`), Kennung und Farbe nach ihrer festen Kennung. Der Schalter der ersten Brücke kommt in der
+ * Wolkenwelt vor allem anderen dran (`first`), weiter weg liegt etwa „Neue Freunde sind da“ an Brücke D. Eine Brücke,
+ * die mit dem Umbau wegfällt, hat keine Sehenswürdigkeit mehr (steht auf der Karte nicht als „fehlt“). Kein Gold beim
+ * Hinführen: Gold trägt nur der Rand des Schalters selbst
  */
-export const BRIDGE_SIGHTS: readonly Sight[] = BRIDGE_IDS.map((id, n): Sight => ({
-  id: `wolken:bruecke-${id}`,
-  ...(n === 0 ? { first: true as const } : {}),
-  cells: (world) => switchesOf(world).flatMap((sw) => (sw.n === n ? [sw.at] : [])),
-  done: (s) => litOf(s.packs).has(n),
-  call: (_, [x, y]) => ({ type: 'bridge', x, y, n }),
-  color: RAINBOW_SOFT[n]!,
-}));
+export const bridgeSights = (bridges: readonly Bridge[]): readonly Sight[] =>
+  bridges.map(({ id }, i): Sight => {
+    const n = noteOf(id);
+    return {
+      id: `wolken:bruecke-${id}`,
+      ...(i === 0 ? { first: true as const } : {}),
+      cells: (world) => switchesOf(world).flatMap((sw) => (sw.n === n ? [sw.at] : [])),
+      done: (s) => litOf(s.packs).has(n),
+      call: (_, [x, y]) => ({ type: 'bridge', x, y, n }),
+      color: RAINBOW_SOFT[n]!,
+    };
+  });
+
+/** Die Sehenswürdigkeiten der Brücken der Wolkenwelt (heute A … E, A zuerst) */
+export const BRIDGE_SIGHTS: readonly Sight[] = bridgeSights(BRIDGES);
 
 /** Ein Feld einer Brücke: Lage, Höhe, Band und wie weit es vom Brückenkopf (0) zum anderen Ende (1) liegt */
 export type Span = { x: number; y: number; h: number; band: number; t: number };
 
 const spans = new WeakMap<World, Span[][]>();
 /**
- * Felder jeder Brücke dieser Welt (in der Reihe von `WOLKEN.bridges`), je Welt einmal; leer ohne Wolkenwelt. Nur Felder,
- * die in der Welt wirklich Regenbogen sind
+ * Felder jeder Brücke dieser Welt, Index = Nummer der Brücke (`noteOf`, Stelle in `BRIDGE_IDS`), je Welt einmal; leer
+ * ohne Wolkenwelt und für Brücken, die es nicht gibt. Nur Felder, die in der Welt wirklich Regenbogen sind
  */
 export function spansOf(world: World): readonly (readonly Span[])[] {
   let all = spans.get(world);
   if (all) return all;
   const at = wolkenField(world);
-  all = BRIDGES.map((b) => {
-    if (!at) return [];
+  all = BRIDGE_IDS.map((): Span[] => []);
+  for (const b of BRIDGES) {
+    if (!at) break;
     const [from, to] = [WOLKEN.isles[b.from], WOLKEN.isles[b.to]];
     const [dx, dy] = [to.at[0] - from.at[0], to.at[1] - from.at[1]];
     const cells = [...bridgeCells(from, to, b).values()];
     const along = cells.map((c) => (c.u - from.at[0]) * dx + (c.o - from.at[1]) * dy);
     const [lo, hi] = [Math.min(...along), Math.max(...along)];
-    return cells.flatMap((c, i): Span[] => {
+    all[noteOf(b.id)] = cells.flatMap((c, i): Span[] => {
       const [x, y] = at(c.u, c.o);
       const cell = world.cell(x, y);
       if (cell.ground !== 'rainbow') return [];
       return [{ x, y, h: cell.h, band: c.band, t: hi > lo ? (along[i]! - lo) / (hi - lo) : 0 }];
     });
-  });
+  }
   spans.set(world, all);
   return all;
 }

@@ -40,6 +40,7 @@ import { platformCells, type Portal } from '../../mitwachsen-portal';
 import { CLOUD_PORTAL } from '../../../../data/games/mitwachsen-portals';
 import { placeFlock } from './mitwachsen-schafe';
 import { placePlay } from './mitwachsen-spielorte';
+import { noteOf } from './mitwachsen-wolken-save';
 
 const { rx, ry } = WOLKEN.shape;
 const OUTER = { rx: rx + WOLKEN.margin, ry: ry + WOLKEN.margin };
@@ -191,10 +192,10 @@ export function switchSpots(b: Bridge): (readonly [number, number])[] {
 
 /**
  * Die Brückenschalter (#34): je Brücke ein Regenbogen-Kristall auf Wolkensockel am Brückenkopf (`switchSpots`, der erste
- * freie Platz: Wolkenboden ohne Ding, nicht im Garten, auf keiner Plattform), fest; `note` sagt, welche Brücke
+ * freie Platz: Wolkenboden ohne Ding, nicht im Garten, auf keiner Plattform), fest; `note` sagt, welche Brücke (`noteOf` ihrer festen Kennung)
  */
 function switches(at: Place['at'], map: Map<string, Cell>, put: (p: Point, c: Cell) => void) {
-  (WOLKEN.bridges as readonly Bridge[]).forEach((b, i) => {
+  for (const b of WOLKEN.bridges as readonly Bridge[]) {
     const free = (p: Point) => {
       const c = map.get(key(...p));
       return !!c && c.ground === 'cloud' && !c.deco && !c.solid && !c.garden && !c.portal && c.region === 'wolken';
@@ -202,8 +203,8 @@ function switches(at: Place['at'], map: Map<string, Cell>, put: (p: Point, c: Ce
     const spot = switchSpots(b)
       .map(([u, o]) => at(u, o))
       .find(free);
-    if (spot) put(spot, { ...map.get(key(...spot))!, deco: 'rainbowswitch', solid: true, note: i });
-  });
+    if (spot) put(spot, { ...map.get(key(...spot))!, deco: 'rainbowswitch', solid: true, note: noteOf(b.id) });
+  }
 }
 
 /** Platz des Gieß-Wölkchens am Bett `bed`: seitlich neben dem Regenbogendach, auf der Seite fern der Ankunftswolke `away` */
@@ -248,9 +249,8 @@ export function buildWolken(
         put(at(u, o), cloud(g.h)); // Boden geht vor Wulst und Steg
       else if (g && map.get(key(...at(u, o)))?.ground === 'sky') put(at(u, o), puff(g.h));
     }
-  (WOLKEN.bridges as readonly Bridge[]).forEach((b, i) =>
-    bridge(WOLKEN.isles[b.from], WOLKEN.isles[b.to], b, i, at, map, put),
-  );
+  for (const b of WOLKEN.bridges as readonly Bridge[])
+    bridge(WOLKEN.isles[b.from], WOLKEN.isles[b.to], b, noteOf(b.id), at, map, put);
   const home = placeHome('wolken', bed);
   homeGround(seed, home, at, put);
   const { at: mid } = WOLKEN.isles.blueten;
@@ -430,21 +430,21 @@ function gangCell(gang: Gang, place: Place, x: number, y: number) {
 }
 
 /**
- * Brücke mit Geländer: Regenbogenboden auf dem Band (`note`: welche Brücke, 0 = A … 4 = E, für ihren Schalter), ringsum
- * (auch schräg) fester Wulst, wo sonst Himmel wäre
+ * Brücke mit Geländer: Regenbogenboden auf dem Band (`note`: welche Brücke, `noteOf` ihrer festen Kennung, 0 = A …
+ * 4 = E, für ihren Schalter), ringsum (auch schräg) fester Wulst, wo sonst Himmel wäre
  */
 function bridge(
   a: Isle,
   b: Isle,
   how: Bridge,
-  index: number,
+  note: number,
   at: Place['at'],
   map: Map<string, Cell>,
   put: (p: Point, c: Cell) => void,
 ) {
   const cells = bridgeCells(a, b, how);
   for (const { u, o, h, band } of cells.values())
-    put(at(u, o), { ...cloud(h), ground: 'rainbow', color: RAINBOW_SOFT[band], note: index });
+    put(at(u, o), { ...cloud(h), ground: 'rainbow', color: RAINBOW_SOFT[band], note });
   for (const { u, o, h } of cells.values())
     for (const [du, dv] of AROUND) {
       if (cells.has(key(u + du, o + dv))) continue;
