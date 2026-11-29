@@ -1897,7 +1897,8 @@ test('Spiel: Welt wolken wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
     })
     .toBe(true);
   expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
-  // die vier Arten des ersten Teils wohnen hier (je vier), mit Modell aus dem Paket
+  // alle acht Arten wohnen hier (je vier), mit Modell aus dem Paket: die vier des ersten Teils und seit Lieferung 5 die
+  // vier neuen (Pfau, Regenbogenfalter, Wolkenkätzchen, Sternkäfer)
   const kinds = await game.evaluate((node) =>
     [
       ...new Set(
@@ -1905,8 +1906,17 @@ test('Spiel: Welt wolken wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
       ),
     ].sort(),
   );
-  expect(kinds).toEqual(['ara', 'einhornfohlen', 'flamingo', 'wolkenalpaka']);
-  for (const id of ['wolken:ara', 'wolken:einhornfohlen']) {
+  expect(kinds).toEqual([
+    'ara',
+    'einhornfohlen',
+    'flamingo',
+    'pfau',
+    'regenbogenfalter',
+    'sternkaefer',
+    'wolkenalpaka',
+    'wolkenkaetzchen',
+  ]);
+  for (const id of ['wolken:ara', 'wolken:einhornfohlen', 'wolken:wolkenkaetzchen']) {
     // die Figur steht wach neben dem Tier auf seiner Insel
     const at = await game.evaluate((node, who) => {
       const el = node as unknown as Game;
@@ -1950,6 +1960,94 @@ test('Spiel: Welt wolken wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+// Trage-Wölkchen (Plan docs/games/wolkenwelt.md, Lieferung 5) über den Entwickler-Schalter (`?entwickler=wolken,fahrt`):
+// Das Wölkchen am Gipfel des Regenbogenbergs wird in 2D und 3D gezeichnet; die Figur steigt ein, es trägt sie über den
+// Himmel auf die Sternwolke (Höhe 6), dort steigt sie aus; gespeichert wird nichts
+test(
+  'Spiel: Trage-Wölkchen trägt die Figur vom Gipfel auf die Sternwolke, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Cell = { ground: string; solid: boolean; h: number; deco: string | null };
+    type Body = { id: string; x: number; y: number; z: number; seat?: true };
+    type Game = {
+      world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+      state: {
+        player: { x: number; y: number; dir: string };
+        animals: { x: number; y: number }[];
+        ride?: { id: string };
+      };
+      rides: readonly Body[];
+      apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+      lift(): void;
+    };
+    const game = await openGame(page, { clock: true, dev: 'wolken,fahrt' });
+    const webgl = await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 5);
+    await render(page, 2);
+    // neben das Wölkchen am Gipfel stellen (es schwebt dort, seit die Wolkenwelt da ist)
+    const dir = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const b = el.rides.find((r) => r.id === 'ride:trage-berg');
+      if (!b) return null;
+      const [x, y] = [Math.round(b.x), Math.round(b.y)];
+      const h = el.world.cell(x, y).h;
+      const dirs: [string, number, number][] = [
+        ['e', 1, 0],
+        ['w', -1, 0],
+        ['s', 0, 1],
+        ['n', 0, -1],
+      ];
+      for (const [d, dx, dy] of dirs) {
+        const [px, py] = [x - dx, y - dy];
+        const c = el.world.cell(px, py);
+        if (c.ground !== 'cloud' || c.solid || c.deco || Math.abs(c.h - h) > 1) continue;
+        if (el.state.animals.some((a) => a.x === px && a.y === py)) continue;
+        el.state = { ...el.state, player: { x: px, y: py, dir: d } };
+        el.lift();
+        return d;
+      }
+      return null;
+    });
+    expect(dir).not.toBeNull();
+    // einsteigen (ein neuer Druck zu ihm); solange die Fahr-Engine noch lädt, schläft es nur am Halt
+    await expect
+      .poll(async () => {
+        await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d!, fresh: true }), dir);
+        await ticks(page, 2);
+        return game.evaluate((node) => (node as unknown as Game).state.ride?.id ?? null);
+      })
+      .toBe('trage-berg');
+    // es trägt sie über den Himmel; unterwegs sitzt die Figur darin
+    await ticks(page, 30);
+    await render(page, 3);
+    const flying = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const b = el.rides.find((r) => r.id === 'ride:trage-berg');
+      return { seat: !!b?.seat, ride: el.state.ride?.id ?? null };
+    });
+    expect(flying).toEqual({ seat: true, ride: 'trage-berg' });
+    // gut 4 s Flug, dann 1 s bis zum Aussteigen (Test-Uhr: Takte statt Zeit)
+    await ticks(page, 60);
+    await render(page, 2);
+    expect(await game.evaluate((node) => (node as unknown as Game).state.ride ?? null)).toBeNull();
+    const there = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      return { realm: el.world.realm(x, y), h: el.world.cell(x, y).h };
+    });
+    expect(there).toEqual({ realm: 'wolken', h: 6 });
+    expect(await game.evaluate((el) => !!(el as unknown as Game).rides.length)).toBe(true);
+    expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as { r3d: unknown }).r3d));
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
 
 // Glitzi, der Glitzerdrache (Plan docs/games/wolkenwelt.md, Lieferung 3), über den Entwickler-Schalter
 // (`?entwickler=wolken&drache=1&bett=eis`): Eis- und Höhlentor offen, alle Arten getroffen, Glitzi fällig am Schneebett.
