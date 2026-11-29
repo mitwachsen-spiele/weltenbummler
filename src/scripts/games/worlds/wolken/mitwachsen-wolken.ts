@@ -97,6 +97,23 @@ export function floorH(isle: Isle, u: number, o: number): number {
 }
 
 /**
+ * Boden an [quer, vom Tor weg] über alle Inseln `isles` (Naht, Umbau U1): Wo eine Insel Boden hat, ist Boden, so hoch
+ * wie der höchste Boden dort (`floorH`, nie die zuletzt gebaute Insel); Wulst nur, wo keine Insel Boden hat, so hoch wie
+ * der höchste Boden innen an ihm (Blütenwolke: ihr Rand, Berg: sein Hang); sonst null (Himmel)
+ */
+export function groundAt(isles: readonly Isle[], u: number, o: number): { kind: 'floor' | 'rim'; h: number } | null {
+  let floor = -Infinity;
+  let rim = -Infinity;
+  for (const isle of isles) {
+    const z = isleAt(isle, u, o);
+    if (z === 'floor') floor = Math.max(floor, floorH(isle, u, o));
+    else if (z === 'rim') rim = Math.max(rim, floorH(isle, u, o));
+  }
+  if (floor > -Infinity) return { kind: 'floor', h: floor };
+  return rim > -Infinity ? { kind: 'rim', h: rim } : null;
+}
+
+/**
  * Regenbogenbrücke zwischen zwei Inseln: Felder [quer, vom Tor weg] auf dem Band der Breite `WOLKEN.wide` zwischen
  * ihren Mitten, außerhalb der Böden beider Inseln, mit Höhe je Fortschritt über die Brücke (von Boden zu Boden: vorn die
  * der ersten, ab der Mitte die der zweiten Insel, mit `ends` diese beiden Höhen; mit `top` liegt das mittlere Stück `WOLKEN.peak` auf dieser Höhe, so
@@ -225,14 +242,12 @@ export function buildWolken(
   const nook: Isle = { at: nookAt(at, bed), ...WOLKEN.nook };
   const isles: readonly Isle[] = [...Object.values(WOLKEN.isles), nook];
   for (let o = ry - OUTER.ry; o <= ry + OUTER.ry; o++)
-    for (let u = -OUTER.rx; u <= OUTER.rx; u++)
-      for (const isle of isles) {
-        const z = isleAt(isle, u, o);
-        // der Wulst so hoch wie der Boden innen an ihm (Blütenwolke: ihr Rand, Berg: sein Hang)
-        if (z && map.get(key(...at(u, o)))?.ground === 'sky')
-          put(at(u, o), z === 'floor' ? cloud(floorH(isle, u, o)) : puff(floorH(isle, u, o)));
-        else if (z === 'floor') put(at(u, o), cloud(floorH(isle, u, o))); // Boden geht vor Wulst und Steg
-      }
+    for (let u = -OUTER.rx; u <= OUTER.rx; u++) {
+      const g = groundAt(isles, u, o);
+      if (g?.kind === 'floor')
+        put(at(u, o), cloud(g.h)); // Boden geht vor Wulst und Steg
+      else if (g && map.get(key(...at(u, o)))?.ground === 'sky') put(at(u, o), puff(g.h));
+    }
   (WOLKEN.bridges as readonly Bridge[]).forEach((b, i) =>
     bridge(WOLKEN.isles[b.from], WOLKEN.isles[b.to], b, i, at, map, put),
   );
