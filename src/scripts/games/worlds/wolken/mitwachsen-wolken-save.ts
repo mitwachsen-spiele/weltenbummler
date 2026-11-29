@@ -5,11 +5,14 @@
 // `packs.fahrt.wolken` (mitwachsen-ride-save.ts). Kein neues Format des Spielstands (`VERSION` bleibt): Ältere Stände
 // ohne Eintrag gelten als „noch nicht da“, ein kaputter Eintrag oder ein unbekanntes Bett fällt weg, andere Felder
 // (etwa `gast` der Glitzerblase, Lieferung 7) bleiben, wie sie sind. Seit #34 `bruecken`: die angeschalteten
-// Regenbogenbrücken (`a` … `e`); ohne Eintrag sind alle blass. Seit #35 `schafe`: wie weit jeder der drei Wolkenhaufen
-// auf der Hüpfwolke zum Wolkenschaf gewachsen ist (Stufe je Haufen, 0 … 3); ohne Eintrag sind es lauter Haufen.
+// Regenbogenbrücken (`a` … `e`); ohne Eintrag sind alle blass. Seit #46 über die feste Kennung jeder Brücke
+// (`Bridge.id`), nicht über ihre Stelle in `WOLKEN.bridges`: So überstehen angeschaltete Schalter den Umbau. Seit #35
+// `schafe`: wie weit jeder der drei Wolkenhaufen auf der Hüpfwolke zum Wolkenschaf gewachsen ist (Stufe je Haufen,
+// 0 … 3); ohne Eintrag sind es lauter Haufen.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Glitzi kommt)
 
 import { REGION_IDS, type RegionId } from '../../../../data/games/mitwachsen';
+import { BRIDGE_IDS, WOLKEN, type Bridge, type BridgeId } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -28,35 +31,56 @@ export const withBett = (packs: Readonly<Record<string, unknown>>, bett: RegionI
   wolken: { ...(isRecord(packs.wolken) ? packs.wolken : {}), bett },
 });
 
-/** Kennungen der Regenbogenbrücken im Spielstand (`packs.wolken.bruecken`), in der Reihe von `WOLKEN.bridges` */
-export const BRIDGE_IDS = ['a', 'b', 'c', 'd', 'e'] as const;
+export { BRIDGE_IDS };
+/**
+ * Kennungen der Brücken, die es in der Wolkenwelt gibt (`WOLKEN.bridges`, #46): heute `a` … `e`, nach dem Umbau (U5)
+ * `b`, `c`, `d`
+ */
+export const LIVE_BRIDGES: readonly BridgeId[] = (WOLKEN.bridges as readonly Bridge[]).map((b) => b.id);
+/** Nummer `note` der Brücke mit dieser Kennung: ihre Stelle in `BRIDGE_IDS` (0 = A … 4 = E), fest, auch nach dem Umbau */
+export const noteOf = (id: BridgeId): number => BRIDGE_IDS.indexOf(id);
 const NONE: ReadonlySet<number> = new Set();
 const clean = new WeakMap<object, ReadonlySet<number>>();
 
+/** Angeschaltete Brücken (Nummern) aus einem Eintrag `bruecken`, nur Brücken aus `live` */
+const litIn = (list: unknown, live: readonly BridgeId[]): ReadonlySet<number> => {
+  const ids: readonly unknown[] = Array.isArray(list) ? list : [];
+  return new Set(BRIDGE_IDS.flatMap((id, n) => (ids.includes(id) && live.includes(id) ? [n] : [])));
+};
+
 /**
- * Angeschaltete Regenbogenbrücken (0 = A … 4 = E) aus `packs.wolken.bruecken` (#34); ältere Stände ohne Eintrag, ein
- * kaputter Eintrag und unbekannte Kennungen ergeben keine: Dann ist jede Brücke blass (aber begehbar)
+ * Angeschaltete Regenbogenbrücken als Nummern (`noteOf`: 0 = A … 4 = E) aus `packs.wolken.bruecken` (#34), über ihre
+ * feste Kennung zugeordnet, nie über ihre Stelle in `WOLKEN.bridges` (#46). Nur Brücken, die es gibt (`live`): Eine
+ * gespeicherte Brücke, die mit dem Umbau wegfiel, zeigt nichts an. Ältere Stände ohne Eintrag, ein kaputter Eintrag und
+ * unbekannte Kennungen ergeben keine: Dann ist jede Brücke blass (aber begehbar)
  */
-export function litOf(packs: Readonly<Record<string, unknown>>): ReadonlySet<number> {
+export function litOf(
+  packs: Readonly<Record<string, unknown>>,
+  live: readonly BridgeId[] = LIVE_BRIDGES,
+): ReadonlySet<number> {
   const raw = packs.wolken;
   if (!isRecord(raw)) return NONE;
+  if (live !== LIVE_BRIDGES) return litIn(raw.bruecken, live);
   let lit = clean.get(raw);
   if (!lit) {
-    const list = raw.bruecken;
-    const ids: readonly unknown[] = Array.isArray(list) ? list : [];
-    lit = new Set(BRIDGE_IDS.flatMap((id, n) => (ids.includes(id) ? [n] : [])));
+    lit = litIn(raw.bruecken, live);
     clean.set(raw, lit);
   }
   return lit;
 }
 
 /**
- * Neuer Zustand der Pakete mit angeschalteter Brücke `n`: Ein kaputter Eintrag `packs.wolken` wird ersetzt, andere
- * Felder darin (`bett`) und alle anderen Pakete bleiben
+ * Neuer Zustand der Pakete mit angeschalteter Brücke `n` (`noteOf`): Ein kaputter Eintrag `packs.wolken` wird ersetzt,
+ * andere Felder darin (`bett`) und alle anderen Pakete bleiben. Gespeicherte Brücken, die es nicht mehr gibt (`live`),
+ * fallen dabei still heraus
  */
-export function withLit(packs: Readonly<Record<string, unknown>>, n: number): Record<string, unknown> {
-  const lit = new Set([...litOf(packs), n]);
-  const bruecken = BRIDGE_IDS.filter((_, i) => lit.has(i));
+export function withLit(
+  packs: Readonly<Record<string, unknown>>,
+  n: number,
+  live: readonly BridgeId[] = LIVE_BRIDGES,
+): Record<string, unknown> {
+  const lit = new Set([...litOf(packs, live), n]);
+  const bruecken = BRIDGE_IDS.filter((id, i) => lit.has(i) && live.includes(id));
   return { ...packs, wolken: { ...(isRecord(packs.wolken) ? packs.wolken : {}), bruecken } };
 }
 
