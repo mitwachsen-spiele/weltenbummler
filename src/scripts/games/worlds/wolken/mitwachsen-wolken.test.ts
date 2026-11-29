@@ -1,19 +1,25 @@
-// Wolkenwelt (Lieferungen 1 und 2, Plan docs/games/wolkenwelt.md, Tests „Welt“): Lage samt Platz, Inseln und Brücken
-// (Buckel und Bogen, Stufen höchstens eins), Zuhause, Regenbogenbüsche, alles vom Bett zu Fuß erreichbar, niemand steht
-// auf dem Himmel, Rand und Geländer federn zurück, die Schleife der Glitzerblase bleibt frei, die vier ersten Arten
-// wohnen auf ihren Inseln und lassen sich treffen, kein Aktionsgold an Dingen und Tieren. Gebaut mit eingeschaltetem
-// Schalter (`tryWolken`), je Seed einmal.
+// Wolkenwelt (Lieferungen 1, 2 und 5, Plan docs/games/wolkenwelt.md, Tests „Welt“): Lage samt Platz, Inseln und Brücken
+// (Buckel und Bogen, Stufen höchstens eins), Zuhause, Regenbogenbüsche, Regenbogenberg und Sternwolke, alles vom Bett
+// erreichbar (zu Fuß, die Sternwolke nur mit den Trage-Wölkchen), niemand steht auf dem Himmel, Rand und Geländer federn
+// zurück, die Schleife der Glitzerblase bleibt frei, alle acht Arten wohnen auf ihren Inseln und lassen sich treffen,
+// kein Aktionsgold an Dingen und Tieren. Gebaut mit eingeschaltetem Schalter (`tryWolken`), je Seed einmal.
 import { afterEach, describe, expect, it } from 'vitest';
 import { REGIONS, SPECIES, regionAnimalList, roomOf, speciesOf, type Point } from '../../../../data/games/mitwachsen';
 import { HOMES } from '../../../../data/games/mitwachsen-homes';
 import { WOLKEN_LIVE, tryWolken, wolkenOn } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { CLOUD_STONE } from '../../../../data/games/mitwachsen-stories';
-import { RAINBOW_SOFT, WOLKEN_SPECIES, type WolkenSpeciesId } from '../../../../data/games/mitwachsen-wolken';
+import {
+  RAINBOW_SOFT,
+  WOLKEN_NEW,
+  WOLKEN_SPECIES,
+  type WolkenSpeciesId,
+} from '../../../../data/games/mitwachsen-wolken';
 import {
   WOLKEN,
   WOLKEN_ROOM,
   type Bridge,
+  type Ferry,
   type Isle,
   type IsleId,
 } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
@@ -30,7 +36,7 @@ import { edgeOf } from '../../mitwachsen-edge';
 import { initialState, step } from '../../mitwachsen-state';
 import { canStep, createWorld, kesselPlace, standHeight, type World } from '../../mitwachsen-world';
 import { EIS_PACK, WOLKEN_PACK, reachable, seedRange, seedsFor } from '../../test-worlds';
-import { bridgeCells, floorH, lanePath, type placeWolken } from './mitwachsen-wolken';
+import { bridgeCells, bridgeHead, floorH, lanePath, type placeWolken } from './mitwachsen-wolken';
 import { wolkenBoxes } from './mitwachsen-wolken-look';
 
 const built = new Map<number, World>();
@@ -64,6 +70,19 @@ function placeOf(seed: number): ReturnType<typeof placeWolken> {
 }
 /** Alle Felder der Wolkenwelt (Gegend `wolken` samt Rand), aus dem Platz, den das Paket sagt */
 const cellsOf = (seed: number): Point[] => [...placeOf(seed).cells];
+const FERRIES = WOLKEN.ferries as readonly Ferry[];
+
+/**
+ * Was man vom Bett aus erreicht: zu Fuß, dazu von jedem Halt eines Trage-Wölkchens, den man zu Fuß erreicht, die
+ * Sternwolke (ihr Halt dort) und was man von dort zu Fuß erreicht; `foot` nur zu Fuß
+ */
+function reachOf(seed: number, w: World): { all: Set<string>; foot: Set<string> } {
+  const foot = new Set(reachable(w, [], w.homes.wolken.wake[0]!).map(key));
+  const all = new Set(foot);
+  for (const f of FERRIES)
+    if (foot.has(key(fieldOf(seed, f.home)))) for (const p of reachable(w, [], fieldOf(seed, f.out))) all.add(key(p));
+  return { all, foot };
+}
 
 describe('Schalter WOLKEN_LIVE', () => {
   it('ist seit Lieferung 4 an (Freischaltung): Die Wolkenwelt hat ihren Platz, auch ohne den Blick hinein', () => {
@@ -121,10 +140,10 @@ describe('Grundriss der Wolkenwelt', () => {
 
 describe('Wege und Sicherheit', () => {
   it.each(SEEDS)(
-    'Seed %i: vom Bett zu Fuß erreichbar sind beide Inseln, die Brücke, der Steg und alle Dinge',
+    'Seed %i: vom Bett erreichbar sind alle Inseln (die Sternwolke mit den Trage-Wölkchen), alle Brücken, der Steg und alle Dinge',
     (seed) => {
       const w = wolkenWorld(seed);
-      const reach = new Set(reachable(w, [], w.homes.wolken.wake[0]!).map(key));
+      const reach = reachOf(seed, w).all;
       const bad: string[] = [];
       for (const p of cellsOf(seed)) {
         const c = w.cell(...p);
@@ -147,7 +166,7 @@ describe('Wege und Sicherheit', () => {
   it.each(SEEDS)('Seed %i: niemand steht auf dem Himmel; am Himmel und am Wulst federt der Rand zurück', (seed) => {
     const w = wolkenWorld(seed);
     const bad: string[] = [];
-    const reach = reachable(w, [], w.homes.wolken.wake[0]!);
+    const reach = [...reachOf(seed, w).all].map((k) => k.split(',').map(Number) as unknown as Point);
     for (const p of reach) {
       if (w.cell(...p).ground === 'sky') bad.push(`${key(p)} steht auf Himmel`);
       for (const [dx, dy] of Object.values(DIRS)) {
@@ -233,17 +252,25 @@ const ISLES = WOLKEN.isles as Readonly<Record<IsleId, Isle>>;
 const BRIDGES = WOLKEN.bridges as readonly Bridge[];
 
 describe('Erster Teil der Welt: Inseln und Brücken', () => {
-  it('Hüpf- und Blütenwolke wie im Plan (Blütenwolke mit Rand 3), Brücken B mit Buckel und C mit Bogen', () => {
+  it('Inseln wie im Plan (Blütenwolke mit Rand 3, Berg bis 5, Sternwolke auf 6), Brücken B mit Buckel, C, D und E mit Bogen', () => {
     expect(ISLES.huepf).toEqual({ at: [14, 19], r: 7, h: 1 });
     expect(ISLES.blueten).toEqual({ at: [-15, 42], r: 8, h: 2, rim: 3 });
+    expect(ISLES.berg).toEqual({ at: [14, 44], r: 8, h: 1, peak: { at: [14, 49], h: 5, run: 2 } });
+    expect(ISLES.stern).toEqual({ at: [0, 57], r: 6, h: 6 });
     expect(BRIDGES.map((b) => [b.from, b.to, b.top])).toEqual([
       ['ankunft', 'kuschel', undefined],
       ['ankunft', 'huepf', 2],
       ['kuschel', 'blueten', 3],
+      ['huepf', 'berg', 2],
+      ['blueten', 'berg', 3],
     ]);
     const heights = (b: Bridge) => new Set([...bridgeCells(ISLES[b.from], ISLES[b.to], b).values()].map((c) => c.h));
     expect(heights(BRIDGES[1]!)).toEqual(new Set([1, 2]));
     expect(heights(BRIDGES[2]!)).toEqual(new Set([2, 3]));
+    expect(heights(BRIDGES[3]!)).toEqual(new Set([1, 2])); // D: 1 → 2 → 1
+    expect(heights(BRIDGES[4]!)).toEqual(new Set([2, 3])); // E: 2 → 3 → 2
+    expect(floorH(ISLES.berg, 14, 49)).toBe(5); // Gipfel
+    expect(floorH(ISLES.berg, 14, 38)).toBe(1); // Südfuß an Brücke D
     expect(floorH(ISLES.blueten, -15, 42)).toBe(2);
     expect(floorH(ISLES.blueten, -15, 42 + 6)).toBe(3); // innerster Ring am Wulst
     expect(floorH(ISLES.kuschel, -13, 20 + 7)).toBe(2);
@@ -307,10 +334,10 @@ describe('Erster Teil der Welt: Inseln und Brücken', () => {
     });
 
   it.each(SEEDS)(
-    'Seed %i: alle Brücken liegen ganz als Regenbogen (keine wird Wulst), jede Insel ist vom Bett zu Fuß erreichbar, der Rand der Blütenwolke trägt Höhe 3',
+    'Seed %i: alle Brücken liegen ganz als Regenbogen (keine wird Wulst), jede Insel ist vom Bett erreichbar (die Sternwolke mit den Trage-Wölkchen), der Rand der Blütenwolke trägt Höhe 3',
     (seed) => {
       const w = wolkenWorld(seed);
-      const reach = new Set(reachable(w, [], w.homes.wolken.wake[0]!).map(key));
+      const reach = reachOf(seed, w).all;
       const bad = [...bridgeFaults(seed, w, reach), ...isleFaults(seed, w, reach)];
       const { at, r, h, rim } = ISLES.blueten;
       const mid = fieldOf(seed, at);
@@ -321,6 +348,84 @@ describe('Erster Teil der Welt: Inseln und Brücken', () => {
       for (const p of bushes)
         if (!w.cell(...p).solid || Math.hypot(p[0] - mid[0], p[1] - mid[1]) > r - 2)
           bad.push(`Busch ${key(p)} nicht fest auf der Blütenwolke`);
+      expect(bad, `Seed ${seed}`).toEqual([]);
+    },
+  );
+});
+
+describe('Zweiter Teil der Welt (Lieferung 5): Regenbogenberg und Sternwolke', () => {
+  it.each(SEEDS)(
+    'Seed %i: Berg in Ringen bis zum Gipfel 5, Stufen höchstens eins, der Gipfel zu Fuß erreichbar',
+    (seed) => {
+      const w = wolkenWorld(seed);
+      const { foot } = reachOf(seed, w);
+      const bad: string[] = [];
+      const { berg } = ISLES;
+      const summit = fieldOf(seed, berg.peak!.at);
+      if (w.cell(...summit).h !== 5 || !foot.has(key(summit))) bad.push('Gipfel nicht 5 oder nicht zu Fuß');
+      for (let o = berg.at[1] - berg.r; o <= berg.at[1] + berg.r; o++)
+        for (let u = berg.at[0] - berg.r; u <= berg.at[0] + berg.r; u++) {
+          if (Math.hypot(u - berg.at[0], o - berg.at[1]) >= berg.r - 1) continue;
+          const c = w.cell(...fieldOf(seed, [u, o]));
+          for (const [du, dv] of Object.values(DIRS)) {
+            const n = w.cell(...fieldOf(seed, [u + du, o + dv]));
+            if (n.ground !== 'sky' && !n.solid && Math.abs(n.h - c.h) > 1) bad.push(`Berg ${u},${o}: ${c.h} → ${n.h}`);
+          }
+        }
+      expect(bad, `Seed ${seed}`).toEqual([]);
+    },
+  );
+
+  /** Fehler eines Felds der Sternwolke: Höhe 6, Wolke ohne Ding, nicht zu Fuß, aber mit den Trage-Wölkchen, niemand wohnt dort */
+  const starFaults = (w: World, p: Point, reach: ReturnType<typeof reachOf>, spawns: ReadonlySet<string>) => {
+    const c = w.cell(...p);
+    return [
+      ...(c.h !== 6 || c.ground !== 'cloud' || c.deco || c.solid ? [`${key(p)}: ${c.h} ${c.deco}`] : []),
+      ...(reach.foot.has(key(p)) ? [`${key(p)} zu Fuß erreichbar`] : []),
+      ...(reach.all.has(key(p)) ? [] : [`${key(p)} unerreichbar`]),
+      ...(spawns.has(key(p)) ? [`${key(p)}: ein Tier wohnt dort`] : []),
+    ];
+  };
+
+  it.each(SEEDS)(
+    'Seed %i: die Sternwolke auf 6 nur mit den Trage-Wölkchen, leer und frei (Platz für Brunnen, Teich und Sternchenpfad), niemand wohnt dort',
+    (seed) => {
+      const w = wolkenWorld(seed);
+      const reach = reachOf(seed, w);
+      const { stern } = ISLES;
+      const spawns = new Set([...w.spawns.values()].map(key));
+      const floor: Point[] = [];
+      for (let o = stern.at[1] - stern.r; o <= stern.at[1] + stern.r; o++)
+        for (let u = stern.at[0] - stern.r; u <= stern.at[0] + stern.r; u++)
+          if (Math.hypot(u - stern.at[0], o - stern.at[1]) < stern.r - 1) floor.push(fieldOf(seed, [u, o]));
+      const bad = floor.flatMap((p) => starFaults(w, p, reach, spawns));
+      if (floor.length < 60) bad.push(`Sternwolke nur ${floor.length} Felder`);
+      const mid = fieldOf(seed, stern.at);
+      for (const p of w.spotsOf('wolken'))
+        if (Math.hypot(p[0] - mid[0], p[1] - mid[1]) < stern.r) bad.push(`Wohnplatz ${key(p)} auf der Sternwolke`);
+      expect(bad, `Seed ${seed}`).toEqual([]);
+    },
+  );
+
+  it.each(SEEDS)(
+    'Seed %i: an jedem Brückenkopf (Seite zum Bett) liegt freier Boden für einen Schalter (#34), auch an D und E',
+    (seed) => {
+      const w = wolkenWorld(seed);
+      const foot = reachOf(seed, w).foot;
+      const bad: string[] = [];
+      for (const b of BRIDGES) {
+        const [u, o] = bridgeHead(b);
+        const head = fieldOf(seed, [u, o]);
+        if (w.cell(...head).ground !== 'rainbow' || !foot.has(key(head)))
+          bad.push(`${b.from}–${b.to}: Kopf ${key(head)}`);
+        // ein Nachbarfeld auf der Insel `from`: begehbar, ohne Ding, zu Fuß erreichbar
+        const free = Object.values(DIRS).some(([dx, dy]) => {
+          const p: Point = [head[0] + dx, head[1] + dy];
+          const c = w.cell(...p);
+          return c.ground === 'cloud' && !c.deco && !c.solid && foot.has(key(p));
+        });
+        if (!free) bad.push(`${b.from}–${b.to}: kein Boden am Kopf`);
+      }
       expect(bad, `Seed ${seed}`).toEqual([]);
     },
   );
@@ -370,16 +475,30 @@ const WOLKEN_IDS = Object.keys(WOLKEN_SPECIES) as WolkenSpeciesId[];
 const wolkenRegion = REGIONS.find((r) => r.id === 'wolken')!;
 
 describe('Tiere der Wolkenwelt', () => {
-  it('vier Arten zu je vier (16), in der Reihe des Plans; nur in der Wolkenwelt, nie in der Landschaft', () => {
-    expect(WOLKEN_IDS).toEqual(['wolkenalpaka', 'flamingo', 'ara', 'einhornfohlen']);
+  it('acht Arten zu je vier (32): die vier des ersten Teils vorn, die vier neuen dahinter; nur in der Wolkenwelt, nie in der Landschaft', () => {
+    expect(WOLKEN_IDS).toEqual([
+      'wolkenalpaka',
+      'flamingo',
+      'ara',
+      'einhornfohlen',
+      'pfau',
+      'regenbogenfalter',
+      'wolkenkaetzchen',
+      'sternkaefer',
+    ]);
+    expect(WOLKEN_IDS.slice(4)).toEqual(WOLKEN_NEW);
     expect(WOLKEN_IDS.map((id) => WOLKEN_SPECIES[id].name)).toEqual([
       'Wolkenalpaka',
       'Flamingo',
       'Ara',
       'Einhornfohlen',
+      'Pfau',
+      'Regenbogenfalter',
+      'Wolkenkätzchen',
+      'Sternkäfer',
     ]);
     expect(wolkenRegion.animals.map((a) => a.species)).toEqual(WOLKEN_IDS);
-    expect(regionAnimalList(wolkenRegion)).toHaveLength(16);
+    expect(regionAnimalList(wolkenRegion)).toHaveLength(32);
     for (const id of WOLKEN_IDS) {
       expect(SPECIES[id], id).toBe(WOLKEN_SPECIES[id]);
       for (const r of REGIONS.filter((g) => g.id !== 'wolken'))
@@ -391,6 +510,10 @@ describe('Tiere der Wolkenwelt', () => {
       ['flamingo', 'kuschel'],
       ['ara', 'huepf'],
       ['einhornfohlen', 'blueten'],
+      ['pfau', 'huepf'],
+      ['regenbogenfalter', 'blueten'],
+      ['wolkenkaetzchen', 'berg'],
+      ['sternkaefer', 'berg'],
     ]);
   });
 
@@ -401,6 +524,10 @@ describe('Tiere der Wolkenwelt', () => {
     expect(tone('flamingo')).toMatchObject({ notes: [392], wave: 'triangle', len: 0.2 }); // „tröt“, G4
     expect(tone('ara')).toMatchObject({ notes: [587.33] }); // „rah“, D5
     expect(tone('einhornfohlen')).toMatchObject({ notes: [783.99, 1046.5] }); // Glöckchen G5–C6
+    expect(tone('pfau')).toMatchObject({ notes: [523.25, 659.25, 783.99] }); // leiser Akkord C–E–G
+    expect(tone('regenbogenfalter')).toMatchObject({ notes: [880] }); // Glöckchen A5
+    expect(tone('wolkenkaetzchen')).toMatchObject({ notes: [659.25] }); // „mau“, E5
+    expect(tone('sternkaefer').notes[0]).toBe(659.25); // Klick E5
     for (const id of WOLKEN_IDS) {
       expect(Math.min(...tone(id).notes), id).toBeGreaterThanOrEqual(220);
       for (const f of tone(id).notes)
@@ -411,6 +538,10 @@ describe('Tiere der Wolkenwelt', () => {
       flamingo: 'watscheln',
       ara: 'huepfen',
       einhornfohlen: 'huepfen',
+      pfau: 'watscheln',
+      regenbogenfalter: 'flattern',
+      wolkenkaetzchen: 'huschen',
+      sternkaefer: 'huschen',
     });
   });
 
@@ -425,10 +556,10 @@ describe('Tiere der Wolkenwelt', () => {
   });
 
   it.each(SEEDS)(
-    'Seed %i: alle 16 Tiere wohnen auf eigenen, erreichbaren Feldern ihrer Insel; der erste Flamingo an der Pfütze',
+    'Seed %i: alle 32 Tiere wohnen auf eigenen, zu Fuß erreichbaren Feldern ihrer Insel (nie auf der Sternwolke); der erste Flamingo an der Pfütze',
     (seed) => {
       const w = wolkenWorld(seed);
-      const reach = new Set(reachable(w, [], w.homes.wolken.wake[0]!).map(key));
+      const reach = reachOf(seed, w).foot;
       const bad: string[] = [];
       const seen = new Set<string>();
       for (const { id, species } of regionAnimalList(wolkenRegion)) {
@@ -487,7 +618,7 @@ describe('Tiere der Wolkenwelt', () => {
     },
   );
 
-  it('die Leiste zeigt in der Wolkenwelt genau ihre vier Arten; getroffen genügt zum Abhaken', () => {
+  it('die Leiste zeigt in der Wolkenwelt genau ihre acht Arten; getroffen genügt zum Abhaken', () => {
     const w = wolkenWorld(1);
     const s = { ...initialState(w, {}), met: ['wolken:flamingo', 'wolken:ara:3'] };
     const groups = slots(s, 'wolken');
@@ -499,6 +630,10 @@ describe('Tiere der Wolkenwelt', () => {
       flamingo: true,
       ara: true,
       einhornfohlen: false,
+      pfau: false,
+      regenbogenfalter: false,
+      wolkenkaetzchen: false,
+      sternkaefer: false,
     });
   });
 });
@@ -537,15 +672,26 @@ describe('Feinheit und Farben der Tiere der Wolkenwelt', () => {
     expect(bad).toEqual([]);
   });
 
-  it('kein Aktionsgold an den Tieren; Leuchten nur am runden Hörnchen des Fohlens, kompakt, in Vanille', () => {
+  it('kein Aktionsgold an den Tieren; Leuchten nur am runden Hörnchen des Fohlens und an den Augen im Rad des Pfaus, kompakt, in Vanille-Tönen', () => {
     const bad: string[] = [];
+    const GLOWING: readonly WolkenSpeciesId[] = ['einhornfohlen', 'pfau'];
     for (const id of WOLKEN_IDS)
       for (const p of WOLKEN_FINE_MODELS[id]) {
         if (goldish(p[6]) || (p[7] && goldish(p[7]))) bad.push(`${id}: Gold ${p[6]}`);
-        if (p[9]?.halo && (id !== 'einhornfohlen' || !SOFT_GLOW.has(p[6]) || !haloCompact(p[3], p[4], p[5])))
+        if (p[9]?.halo && (!GLOWING.includes(id) || !SOFT_GLOW.has(p[6]) || !haloCompact(p[3], p[4], p[5])))
           bad.push(`${id}: Leuchten ${p[6]}`);
       }
     expect(bad).toEqual([]);
     expect(WOLKEN_FINE_MODELS.einhornfohlen.filter((p) => p[9]?.halo)).toHaveLength(2);
+    expect(WOLKEN_FINE_MODELS.pfau.filter((p) => p[9]?.halo)).toHaveLength(7); // ein Auge je Fächer
+  });
+
+  it('die vier Neuen: Rad des Pfaus und Flügel des Falters in den Bändern des Regenbogens, Käfer mit fünf Punkten in Vanille', () => {
+    const colors = (id: WolkenSpeciesId) => new Set(WOLKEN_MODELS[id].map((p) => p[6]));
+    for (const c of RAINBOW_SOFT) {
+      expect(colors('pfau').has(c), `Pfau ${c}`).toBe(true);
+      expect(colors('regenbogenfalter').has(c), `Falter ${c}`).toBe(true);
+    }
+    expect(WOLKEN_FINE_MODELS.sternkaefer.filter((p) => p[6] === '#ffe9a8')).toHaveLength(5);
   });
 });

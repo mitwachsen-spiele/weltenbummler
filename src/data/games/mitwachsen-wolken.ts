@@ -22,8 +22,22 @@ export const CLOUD_BED = ['#e4edf8', '#ffffff', 'stoff'] as const;
 /** Funken, wenn ein Tier auf der Wiese der Kuschelwolke einzieht: Weiß und Pastell, kein Aktionsgold */
 export const WOLKEN_SPARKS = ['#ffffff', RAINBOW_SOFT[4], RAINBOW_SOFT[0]] as const;
 
-/** Die Arten der Wolkenwelt, in der Reihenfolge der Leiste (erster Teil, Lieferung 2; die übrigen vier mit Lieferung 5) */
-export type WolkenSpeciesId = 'wolkenalpaka' | 'flamingo' | 'ara' | 'einhornfohlen';
+/**
+ * Die Arten der Wolkenwelt, in der Reihenfolge der Leiste: erster Teil (Lieferung 2), dahinter die vier des zweiten Teils
+ * (Lieferung 5, #25), damit die bekannten vier in der Leiste an ihrem Platz bleiben
+ */
+export type WolkenSpeciesId =
+  | 'wolkenalpaka'
+  | 'flamingo'
+  | 'ara'
+  | 'einhornfohlen'
+  | 'pfau'
+  | 'regenbogenfalter'
+  | 'wolkenkaetzchen'
+  | 'sternkaefer';
+
+/** Die vier Arten des zweiten Teils (Lieferung 5): Pfau, Regenbogenfalter, Wolkenkätzchen, Sternkäfer („Neue Freunde“) */
+export const WOLKEN_NEW: readonly WolkenSpeciesId[] = ['pfau', 'regenbogenfalter', 'wolkenkaetzchen', 'sternkaefer'];
 
 /**
  * Name, Ton und Gangart der Tiere der Wolkenwelt wie im Plan (Teil C); ihre Modelle (`parts`, Grundform als `outline`)
@@ -66,6 +80,42 @@ export const WOLKEN_SPECIES: { [K in WolkenSpeciesId]: SpeciesOf<K> } = {
     gait: 'huepfen',
     // Glöckchen-Wiehern G5–C6
     tone: { notes: [783.99, 1046.5], wave: 'sine', len: 0.08, gap: 0.03, gain: 0.08 },
+    parts: [],
+  },
+  pfau: {
+    id: 'pfau',
+    name: 'Pfau',
+    scale: 1.3,
+    gait: 'watscheln',
+    // leiser Akkord C–E–G, nacheinander angeschlagen
+    tone: { notes: [523.25, 659.25, 783.99], wave: 'sine', len: 0.14, gap: 0.01, gain: 0.08 },
+    parts: [],
+  },
+  regenbogenfalter: {
+    id: 'regenbogenfalter',
+    name: 'Regenbogenfalter',
+    scale: 1.3,
+    gait: 'flattern',
+    // Glöckchen A5
+    tone: { notes: [880], wave: 'sine', len: 0.12, gap: 0, gain: 0.08 },
+    parts: [],
+  },
+  wolkenkaetzchen: {
+    id: 'wolkenkaetzchen',
+    name: 'Wolkenkätzchen',
+    scale: 1.3,
+    gait: 'huschen',
+    // leises „mau“: E5, gleitet hinab
+    tone: { notes: [659.25], wave: 'triangle', len: 0.22, gap: 0, slide: 0.85, gain: 0.1 },
+    parts: [],
+  },
+  sternkaefer: {
+    id: 'sternkaefer',
+    name: 'Sternkäfer',
+    scale: 1.3,
+    gait: 'huschen',
+    // Klick E5: ganz kurz, mit hellem Nachklick eine Oktave höher
+    tone: { notes: [659.25, 1318.51], wave: 'square', len: 0.03, gap: 0.04, gain: 0.05 },
     parts: [],
   },
 };
