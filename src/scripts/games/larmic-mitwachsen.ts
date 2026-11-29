@@ -95,13 +95,16 @@ const PACK_TYPES: Record<PackEvent['type'], true> = {
   friends: true,
   bridge: true,
   stripe: true,
+  sheep: true,
+  bleat: true,
+  numstar: true,
 };
 const PACKED: ReadonlySet<string> = new Set(Object.keys(PACK_TYPES));
 const packed = (e: { type: string }): e is PackEvent => PACKED.has(e.type);
 /** Davon zeigt und spielt das Paket alles selbst (Säule, Grottenolm, Netz, Klingeltor, Zahlenstein) */
 type PackOnly = Extract<
   PackEvent,
-  { type: 'column' | 'olm' | 'web' | 'chimegate' | 'lapstone' | 'numflag' | 'numstone' | 'echo' | 'friends' }
+  { type: 'column' | 'olm' | 'web' | 'chimegate' | 'lapstone' | 'numflag' | 'numstone' | 'echo' | 'friends' | 'bleat' }
 >;
 const PACK_ONLY: ReadonlySet<string> = new Set<PackOnly['type']>([
   'column',
@@ -113,6 +116,7 @@ const PACK_ONLY: ReadonlySet<string> = new Set<PackOnly['type']>([
   'numstone',
   'echo',
   'friends',
+  'bleat',
 ]);
 const packOnly = (e: { type: string }): e is PackOnly => PACK_ONLY.has(e.type);
 
@@ -926,14 +930,8 @@ class LarmicMitwachsen extends HTMLElement {
     if (packOnly(e)) return; // Säule, Grottenolm, Netz, Klingeltor: Bild und Ton aus dem Paket
     // Laternen-Tanne angezündet, Leuchtpilz geweckt, Türmchen gewachsen: Es bleibt (Bild und Ton aus dem Paket)
     if (e.type === 'treelamp' || e.type === 'caveshroom' || e.type === 'cavetower') return void this.save();
-    // Brückenschalter: die Brücke bleibt an (gleich gespeichert), es glitzert am Kristall; ein Farbstreifen klingt und
-    // glitzert (Regenbogen und Töne aus dem Paket der Wolkenwelt)
-    if (e.type === 'bridge' || e.type === 'stripe') {
-      const z = this.world.cell(e.x, e.y).h + (e.type === 'bridge' ? 0.4 : -0.6);
-      this.burst('', SPARKS.wolken, 4, { x: e.x, y: e.y - 0.3, z }, true);
-      if (e.type === 'bridge') this.save();
-      return;
-    }
+    if (e.type === 'bridge' || e.type === 'stripe' || e.type === 'numstar' || e.type === 'sheep')
+      return this.cloudy(e, now);
     if (e.type === 'heave') {
       // Hau-ruck am Höhlentor: Figur und Tok lehnen sich an den Stein (Bild und Ton aus dem Paket der Höhlenwelt)
       if (e.n > 0) this.hops.set('player', now);
@@ -967,6 +965,19 @@ class LarmicMitwachsen extends HTMLElement {
       if (snaps(id, food)) this.hops.set(`snap:${id}`, now + SNAP_DELAY);
       this.float('heart', id, GAME_COLORS.heart, now + 100 + i * 60);
     });
+  }
+
+  /**
+   * Ereignisse der Wolkenwelt: Brückenschalter (die Brücke bleibt an, gleich gespeichert, es glitzert am Kristall); ein
+   * Farbstreifen oder ein Sternchen klingt und glitzert; ein Wolkenhaufen wächst (die Figur hüpft, es glitzert, das
+   * Schaf bleibt, gleich gespeichert). Bild und Töne aus dem Paket der Wolkenwelt
+   */
+  private cloudy(e: Extract<PackEvent, { type: 'bridge' | 'stripe' | 'numstar' | 'sheep' }>, now: number) {
+    const up = e.type === 'bridge' || e.type === 'sheep';
+    const z = this.world.cell(e.x, e.y).h + (up ? 0.4 : -0.6);
+    this.burst('', SPARKS.wolken, e.type === 'sheep' ? 10 : 4, { x: e.x, y: e.y - 0.3, z }, true);
+    if (e.type === 'sheep') this.hops.set('player', now);
+    if (up) this.save();
   }
 
   /** Am Klangstein: Noten steigen auf, solange die Figur zuhört; Menü oder Hinweis halten die Geschichte an */

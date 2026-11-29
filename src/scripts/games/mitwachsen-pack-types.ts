@@ -78,7 +78,10 @@ export type PackEvent =
   | { type: 'echo'; x: number; y: number } // Echo-Wand der Grotte antwortet
   | { type: 'friends'; x: number; y: number } // „Neue Freunde sind da“ in der Wolkenwelt: nur ihr Ruf (die Stimmen der vier Neuen)
   | { type: 'bridge'; x: number; y: number; n: number } // Brückenschalter der Wolkenwelt: Brücke `n` (0 = A … 4 = E) geht an (bleibt an, gleich gespeichert; #34)
-  | { type: 'stripe'; x: number; y: number; band: number }; // Farbstreifen einer angeschalteten Regenbogenbrücke klingt beim Betreten (Band 0 … 5)
+  | { type: 'stripe'; x: number; y: number; band: number } // Farbstreifen einer angeschalteten Regenbogenbrücke klingt beim Betreten (Band 0 … 5)
+  | { type: 'sheep'; x: number; y: number; stage: number } // Wolkenhaufen der Wolkenwelt wächst (Stufe 1 … 3, 3: Wolkenschaf; gleich gespeichert; #35)
+  | { type: 'bleat'; x: number; y: number } // ein fertiges Wolkenschaf blökt, wenn die Figur hineinläuft
+  | { type: 'numstar'; x: number; y: number; n: number }; // Sternchen der Wolkenwelt klingt beim Betreten und zeigt seine Ziffer
 
 /**
  * Was die Regeln einer Welt vom Zustand sehen und ändern dürfen: den gespeicherten Zustand der Welt-Pakete (`packs`, je

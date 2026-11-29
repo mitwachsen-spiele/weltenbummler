@@ -6,7 +6,8 @@
 // (`ajar`, mitwachsen-drache-look.ts); Glitzi als Fahrzeug mit Sattel am Halt und im Flug samt Tönen (`bodies`,
 // `rideFx`, mitwachsen-flight-look.ts); die Trage-Wölkchen (mitwachsen-ferry-look.ts) und der Ruf der neuen Freunde
 // (`score`, mitwachsen-freunde.ts); Brückenschalter, Schleier der blassen Brücken, der laufende Regenbogen und die Töne
-// der Brücken (mitwachsen-bruecken-look.ts). Wetter, Sonnenregen und Regenbogen kommen später
+// der Brücken (mitwachsen-bruecken-look.ts); Wolkenhaufen und Wolkenschafe, Sternchen samt Ziffer über der Figur und ihre
+// Töne (mitwachsen-schafe-look.ts). Wetter, Sonnenregen und Regenbogen kommen später
 // (Plan docs/games/wolkenwelt.md, Lieferung 8).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“)
 
@@ -18,6 +19,7 @@ import { flightBodies, flightFx } from './mitwachsen-flight-look';
 import { ferryBodies, ferryFx } from './mitwachsen-ferry-look';
 import { friendsScore } from './mitwachsen-freunde';
 import { scaleScore, stripeScore, sweepBodies, switchDeco, veilBoxes } from './mitwachsen-bruecken-look';
+import { BLEAT, bleatAmbient, heapDeco, sheepScore, starBodies, starDeco, starScore } from './mitwachsen-schafe-look';
 
 /** Dinge der Wolkenwelt: Quader wie in 3D */
 export const look: DrawDeco = (world, c, x, y) => wolkenBoxes(world, c, x, y);
@@ -37,6 +39,8 @@ export const view: View2D = {
     cloudclover: look,
     rainbowbush: bowl,
     rainbowswitch: switchDeco,
+    cloudheap: heapDeco,
+    numstar: starDeco,
   },
   ground: () => null,
   rails: veilBoxes, // Schleier der blassen Brücken
@@ -54,17 +58,20 @@ export const view: View2D = {
     ...flightBodies(state, world, at),
     ...ferryBodies(state, world, at),
     ...sweepBodies(state, world, at),
+    ...starBodies(state, world),
   ],
   rideFx: (e) => flightFx(e) ?? ferryFx(e),
-  // Ruf der neuen Freunde, Tonleiter einer Brücke, die angeht, Glockenton eines Farbstreifens
-  score: (e) =>
-    e.type === 'friends'
-      ? friendsScore()
-      : e.type === 'bridge'
-        ? scaleScore()
-        : e.type === 'stripe'
-          ? stripeScore(e.band)
-          : undefined,
+  // Ruf der neuen Freunde, Tonleiter einer Brücke, die angeht, Glockenton eines Farbstreifens; ein Wolkenhaufen wächst,
+  // ein Wolkenschaf blökt, ein Sternchen klingt
+  score: (e) => {
+    if (e.type === 'friends') return friendsScore();
+    if (e.type === 'bridge') return scaleScore();
+    if (e.type === 'stripe') return stripeScore(e.band);
+    if (e.type === 'sheep') return sheepScore(e.stage);
+    if (e.type === 'bleat') return [...BLEAT];
+    return e.type === 'numstar' ? starScore(e.n) : undefined;
+  },
+  ambient: bleatAmbient, // ein fertiges Wolkenschaf blökt ab und zu, wenn die Figur nah ist
   lacks,
   ajar: (state, reduced) => glitterAjar(state, reduced),
 };

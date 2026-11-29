@@ -208,10 +208,10 @@ describe('Bild der Dinge', () => {
     const bad: string[] = [];
     const things = cellsOf(1).filter((p) => {
       const d = w.cell(...p).deco;
-      // Plattformen: Kern; Brückenschalter mit goldenem Rand: mitwachsen-bruecken.test.ts
-      return (
-        d && d !== 'cloudpuff' && d !== 'bed' && d !== 'klangstein' && d !== 'rainbowswitch' && !w.cell(...p).portal
-      );
+      // Plattformen: Kern; Brückenschalter mit goldenem Rand: mitwachsen-bruecken.test.ts; Wolkenhaufen und Sternchen
+      // mit eigenem Bild: mitwachsen-schafe.test.ts
+      const own = ['cloudpuff', 'bed', 'klangstein', 'rainbowswitch', 'cloudheap', 'numstar'];
+      return d && !own.includes(d) && !w.cell(...p).portal;
     });
     expect(new Set(things.map((p) => w.cell(...p).deco))).toEqual(
       new Set(['cloudtrough', 'cloudbowl', 'raincloud', 'rainbowroof', 'cloudclover', 'rainbowbush']),
@@ -383,7 +383,10 @@ describe('Zweiter Teil der Welt (Lieferung 5): Regenbogenberg und Sternwolke', (
   const starFaults = (w: World, p: Point, reach: ReturnType<typeof reachOf>, spawns: ReadonlySet<string>) => {
     const c = w.cell(...p);
     return [
-      ...(c.h !== 6 || c.ground !== 'cloud' || c.deco || c.solid ? [`${key(p)}: ${c.h} ${c.deco}`] : []),
+      // frei bis auf den Sternchen-Pfad (#35, flach und begehbar: mitwachsen-schafe.test.ts)
+      ...(c.h !== 6 || c.ground !== 'cloud' || (c.deco && c.deco !== 'numstar') || c.solid
+        ? [`${key(p)}: ${c.h} ${c.deco}`]
+        : []),
       ...(reach.foot.has(key(p)) ? [`${key(p)} zu Fuß erreichbar`] : []),
       ...(reach.all.has(key(p)) ? [] : [`${key(p)} unerreichbar`]),
       ...(spawns.has(key(p)) ? [`${key(p)}: ein Tier wohnt dort`] : []),
