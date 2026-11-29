@@ -26,24 +26,28 @@ if (CI) console.log(`::notice title=Zeitbudget::Kalibrierung ${calib.toFixed(0)}
  * nacheinander im selben Worker und teilen sich die zuletzt gebauten Welten (test-deep-setup.ts)
  */
 /** Schnitt zwischen den zwei Teilen des tiefen Laufs: ab hier (Pfad relativ zum Projekt) Teil 2 */
-const DEEP_CUT = 'src/scripts/games/worlds/eis/';
+const DEEP_CUTS = ['src/scripts/games/worlds/eis/', 'src/scripts/games/worlds/wolken/'];
 
 class ByFolder extends BaseSequencer {
   override sort(files: TestSpecification[]) {
     return Promise.resolve([...files].sort((a, b) => a.moduleId.localeCompare(b.moduleId)));
   }
   /**
-   * Teile des tiefen Laufs (`--shard=k/2`, `test:deep:1` und `test:deep:2`): zusammenhängende Stücke der nach Pfad
+   * Teile des tiefen Laufs (`--shard=k/3`, `test:deep:1` bis `test:deep:3`): zusammenhängende Stücke der nach Pfad
    * sortierten Dateien statt der Verteilung nach Hash, damit die Dateien einer Welt im selben Teil bleiben und sich ihre
-   * Welten teilen. Geschnitten an `DEEP_CUT` (Ordnergrenze): gemessen je Teil mit einem Worker am 28.11.2026 Teil 1
-   * 130 s, Teil 2 159 s (ungeteilt 235 s). Reißt ein Teil in gates:ci seine Grenze, den Schnitt verschieben oder einen
-   * dritten Teil anlegen; andere Teilungen (`--shard=k/n`) nach Anzahl
+   * Welten teilen. Geschnitten an `DEEP_CUTS` (Ordnergrenzen): seit 28.11.2026 zwei Teile (Teil 1 130 s, Teil 2 159 s
+   * mit einem Worker), seit 29.11.2026 (#25) drei, weil Teil 2 in gates:ci 223 s von 220 s brauchte: die Wolkenwelt
+   * bekommt ihren eigenen Teil. Reißt ein Teil in gates:ci seine Grenze, einen Schnitt verschieben oder einen weiteren
+   * Teil anlegen; andere Teilungen (`--shard=k/n`) nach Anzahl
    */
   override shard(files: TestSpecification[]) {
     const { index, count } = this.ctx.config.shard!;
     const sorted = [...files].sort((a, b) => a.moduleId.localeCompare(b.moduleId));
     const rel = (f: TestSpecification) => f.moduleId.slice(this.ctx.config.root.length + 1);
-    if (count === 2) return Promise.resolve(sorted.filter((f) => rel(f) >= DEEP_CUT === (index === 2)));
+    if (count === DEEP_CUTS.length + 1) {
+      const part = (f: TestSpecification) => DEEP_CUTS.filter((cut) => rel(f) >= cut).length + 1;
+      return Promise.resolve(sorted.filter((f) => part(f) === index));
+    }
     const size = Math.ceil(sorted.length / count);
     return Promise.resolve(sorted.slice((index - 1) * size, index * size));
   }
