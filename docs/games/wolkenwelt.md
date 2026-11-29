@@ -642,3 +642,31 @@ Gemessen (Build dieses PR): Kern 200,5 von 217,6 KB, Fahrzeuge 11,1 von 11,8 KB,
 - Brücke A als erstes Ziel: Sehenswürdigkeiten werden nach Abstand vom Bett geordnet; `wolken:freunde` liegt an D, also weiter weg als A.
 
 **Für #35** (Sternchen 1–9): Die Sternwolke ist leer (Boden Höhe 6, etwa 80 Felder); belegt sind nur die Halte (4, 57) und (−4, 56) [quer, vom Tor weg] samt Warteplätzen daneben. Ein Pfad 1–9 passt etwa als Bogen über ihre Nordhälfte.
+
+## Nachtrag: Brückenschalter und klingende Regenbogenbrücken (Issue #34, 29.11.2026)
+
+Entschieden vom Vater am 28.11.2026 (Hub-Artefakt, Seite „Wolkenwelt öffnen“, Abschnitt „Nachtrag“): Alle Regenbogenbrücken sind vor dem Anschalten **blass, aber begehbar** (Frage 14); der Schalter ist ein kleiner Regenbogen-Kristall auf einem Wolkensockel am Brückenkopf (Seite zum Bett hin) mit goldenem Rand, der danach verschwindet; Hineinlaufen lässt den Regenbogen Farbe für Farbe über die Brücke laufen, mit Tonleiter; sie bleibt an und ist gespeichert; danach klingt jeder Farbstreifen beim Betreten (wie Eiszapfen und Säulen); Brücke A an der Ankunftswolke ist das erste Ziel des Hinführens in der Wolkenwelt; Farben weiter `RAINBOW_SOFT`, kein Rot.
+
+Gebaut und gleich **live für das Kind** (kein Entwicklerschalter, kein `VERSION`-Wechsel, keine Migration):
+
+- **Schalter** (`rainbowswitch`, fest, `note` = Brücke 0 = A … 4 = E): `switchSpots(b)` in `mitwachsen-wolken.ts` nennt die Plätze am Brückenkopf `bridgeHead(b)` auf der Insel `from`, der erste freie gewinnt (Wolkenboden ohne Ding, nicht im Garten, auf keiner Plattform): ein Feld zurück auf die Insel, sonst auf Höhe des Kopfs oder zwei zurück, je zwei bis drei Felder quer neben der mittleren Spur. So steht er wie ein Pfeiler neben der Mündung und versperrt keine Spur. Gesetzt vor der Suche, was man erreicht (dort wohnt kein Tier). Jedes Feld einer Brücke trägt ihre Nummer ebenfalls in `note`.
+- **Blass** ist nur Bild: ein Schleier je Feld in der blassen Farbe seines Bands (`veilBoxes` über den Haken `rails`; der Kern fragt jetzt auch auf Boden `rainbow` nach Gleis, `railed`). In 3D baut die Ansicht die Stücke neu, wenn eine Brücke angeht (`stamp`).
+- **Anschalten** (`worlds/wolken/mitwachsen-bruecken.ts`, `rules.bump`): Ereignis `bridge`, gleich gespeichert in `packs.wolken.bruecken` (`a` … `e`, `litOf`/`withLit` in `mitwachsen-wolken-save.ts`, `bett` bleibt), die Figur bleibt stehen. Der Regenbogen läuft Band für Band (`SWEEP`: je Band 3 Takte später, jedes Band in 8 Takten vom Kopf zum anderen Ende, zusammen 2,3 s; `sweepsOf` merkt je Welt, was beim ersten Blick schon an war), als Körper über den noch blassen Feldern samt Glanz an der Front (`sweepBodies`); Tonleiter C5 D5 E5 G5 A5 C6 im selben Takt, dazu Funken am Kristall. Reduzierte Bewegung: gleich ganz an, die Töne bleiben.
+- **Glockenspiel**: Betritt die Figur ein Feld einer angeschalteten Brücke, klingt sein Band (Ereignis `stripe`, C5 … C6, ein paar Funken); blasse Brücken sind still, Tiere klingen nicht.
+- **Hinführen**: fünf Sehenswürdigkeiten `wolken:bruecke-a` … `-e` (gefunden heißt angeschaltet, `done`; `SIGHT_OF.bridge` und `.stripe` sind `null` mit Grund). Neu im Kern `Sight.first`: Der Schalter von A kommt in der Wolkenwelt vor allem anderen dran, auch vor dem Klangstein am Wolkenbett und vor „Neue Freunde sind da“ an D. Gold gibt es nur am Rand des noch nicht gedrückten Schalters, nie beim Hinführen.
+- **Tests**: `worlds/wolken/mitwachsen-bruecken.test.ts` (Lage je Seed, Spielstand, Anschalten und Glockenspiel, Hinführen mit A zuerst, Bild, Töne), `mitwachsen-sight.test.ts` (`first`), Browser-Test „Spiel: Brückenschalter schaltet Brücke A an, der Regenbogen läuft über sie“ (2D und 3D). Fingerabdruck der Welt mit Wolkenwelt bewusst neu gesetzt (ohne ihr Paket unverändert). Lokal über die Seeds 1–300 grün (alle Tests der Wolkenwelt, in Stücken zu 50).
+
+Gemessen (Build dieses PR): Kern 200,6 von 217,6 KB, 3D-Ansicht 96,0 von 105,1 KB, Fahrzeuge 11,1 von 11,8 KB (unverändert), Welt-Paket Wolken 47,4 KB samt 3D-Teil (über der Grenze 47,3 KB, nach Regel auf 52,1 KB), vom Kern nachgeladen 8,2 von 9,1 KB, vorab gespeichert ohne Three.js 855,3 von 896 KiB.
+
+**Abweichungen** (bewusst):
+
+- Der Brückenkopf von C liegt so nah am Garten des Wolkenbetts, dass ein Feld zurück auf der Insel nur Wiese ist; sein Schalter steht darum auf Höhe des Kopfs neben der Mündung (die Reihenfolge der Plätze in `switchSpots`).
+- Ein schon angeschalteter Schalter antwortet beim Hineinlaufen nur mit dem gewohnten Anstoßen (kein zweites Anschalten, keine zweite Tonleiter).
+- In 3D zeigt jedes Feld einer angeschalteten Brücke wie bisher alle sechs Bänder der Kachel `rainbow`; der Schleier der blassen Brücke ist je Feld einfarbig (blasse Streifen quer zur Brücke).
+
+**Für #35** (Sternchen 1–9):
+
+- Neue Spielsachen der Wolkenwelt werden Sehenswürdigkeiten wie die Schalter; soll eine vor den Brückenschaltern drankommen, braucht sie ebenfalls `first` (es gilt dann der Abstand vom Bett unter allen mit `first`, bei Gleichstand die Kennung). Brücke A bleibt sonst das erste Ziel, bis sie an ist.
+- Ein Pfad aus Feldern kann wie die Brücken eine Nummer in `Cell.note` tragen; Bild nach Spielstand geht in 2D über `decos` bzw. `rails` mit `at.packs`, in 3D zusätzlich über `stamp` (sonst bleibt das alte Stück stehen).
+- Der laufende Regenbogen zeigt das Muster für eine Belohnung, die nach dem Spielstand angeht: `sweepsOf` (je Welt der erste Blick als Grundlage, dann je neuer Eintrag ein Startakt) und Körper über dem Boden, solange sie läuft.
+- Die Sternwolke ist weiter leer; die Schalter liegen nur auf Ankunfts-, Kuschel-, Hüpf- und Blütenwolke.
