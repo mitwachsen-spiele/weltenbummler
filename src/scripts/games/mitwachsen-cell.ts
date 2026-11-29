@@ -105,6 +105,8 @@ export type Deco =
   | 'cloudclover' // Wolkenklee auf der Wiese der Kuschelwolke (begehbar, nur Zierde)
   | 'rainbowbush' // Regenbogenbusch auf der Blütenwolke: Hineinlaufen pflückt Regenbogenbeeren in den Korb (fest wie ein Busch)
   | 'rainbowswitch' // Brückenschalter am Brückenkopf einer Regenbogenbrücke (`note`: welche): Hineinlaufen schaltet sie an (fest)
+  | 'cloudheap' // Wolkenhaufen auf der Hüpfwolke (`note`: seine Nummer): Hineinlaufen lässt ihn wachsen, bis ein Wolkenschaf steht (fest)
+  | 'numstar' // Sternchen des Pfads auf der Sternwolke (flach, begehbar; `note`: seine Zahl 1 bis 9; zeichnet nur das Paket)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =
@@ -130,7 +132,7 @@ export type Cell = {
   shade?: number; // Farbfleck im Boden: −1 dunkler … +1 heller (große, weiche Flecken)
   tint?: string; // Farbe, mit der Gras und Blätter auf der Lichtung getönt sind (Stimmung der Richtung)
   story?: StoryId; // Klangstein dieser Geschichte
-  note?: number; // Tonhöhe eines Eiszapfens im Glockenspiel: 0 tief (lang) … 6 hoch (kurz); Kristallgrotte: Ton einer Säule, Teil, Höhe oder Ende des Stegs, Mitte eines Kristallfelds, Richtung einer Ader, Seite der Wand am Leuchtmoos; Wolkenwelt: welche Regenbogenbrücke (0 = A … 4 = E) auf ihrem Boden und an ihrem Schalter
+  note?: number; // Tonhöhe eines Eiszapfens im Glockenspiel: 0 tief (lang) … 6 hoch (kurz); Kristallgrotte: Ton einer Säule, Teil, Höhe oder Ende des Stegs, Mitte eines Kristallfelds, Richtung einer Ader, Seite der Wand am Leuchtmoos; Wolkenwelt: welche Regenbogenbrücke (0 = A … 4 = E) auf ihrem Boden und an ihrem Schalter, Nummer eines Wolkenhaufens (0 … 2), Zahl eines Sternchens (1 … 9)
   way?: GateId; // Weltpfad der Lichtung zu diesem Tor (Boden im Material der Welt, mitwachsen-worldpath.ts)
   waystone?: GateId; // Wegstein neben dem Weltpfad zu diesem Tor (flach, begehbar, nur Bild; mitwachsen-waystone.ts)
   lamp?: true; // Laternen-Tanne der Eis-Welt: Die Tanne trägt eine Kristall-Laterne zum Anzünden (zeichnet nur das Paket)

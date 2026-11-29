@@ -12,7 +12,8 @@
 // Begleiter in allen Welten (`solos`: ohne Sattel); seit Lieferung 5 (#25) der zweite Teil der Welt: Regenbogenberg und
 // Sternwolke mit den Brücken D und E, die Trage-Wölkchen (`rules.more`, mitwachsen-ferry.ts) und die vier neuen Arten
 // samt „Neue Freunde sind da“ (mitwachsen-freunde.ts); seit #34 die Brückenschalter: blasse Brücken, die ihr Schalter
-// anschaltet, danach klingt jeder Farbstreifen (`rules.bump`, mitwachsen-bruecken.ts); Spielgeräte kommen mit den
+// anschaltet, danach klingt jeder Farbstreifen (`rules.bump`, mitwachsen-bruecken.ts); seit #35 Wolkenschafe bauen und
+// Sternchen 1–9 (mitwachsen-schafe.ts); Spielgeräte kommen mit den
 // nächsten Lieferungen. Hinter dem Schalter `WOLKEN_LIVE` (src/data/games/mitwachsen-live.ts):
 // Solange er aus ist, holt das Spiel dieses Paket nie von selbst und baut es nicht ein; nur der Entwickler-Schalter
 // holt es (`/?entwickler=wolken`, mitwachsen-dev.ts). Nichts außerhalb dieses Ordners importiert statisch von hier
@@ -30,6 +31,7 @@ import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
 import { buildWolken, placeWolken } from './mitwachsen-wolken';
 import { BRIDGE_SIGHTS, bridgeBump } from './mitwachsen-bruecken';
+import { FLOCK_SIGHTS, flockBump } from './mitwachsen-schafe';
 import { DRACHE_RULES, GLITZI_SIGHT } from './mitwachsen-drache';
 import { drache } from './mitwachsen-flight';
 import { haltSight } from '../../mitwachsen-ride-kit';
@@ -49,12 +51,27 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   // Glitzi, der Bote (mitwachsen-drache.ts), sein Glitzerfeuer am Wolkentor (mitwachsen-glitzer.ts) und Glitzi als
   // Fahrzeug: erster Flug vom Bett zum Wolkentor, danach das Pendel (mitwachsen-flight.ts; Fahrregeln aus dem Paket der
   // Fahrzeuge), dazu die zwei Trage-Wölkchen auf die Sternwolke (mitwachsen-ferry.ts); Hineinlaufen in einen
-  // Brückenschalter, Betreten einer angeschalteten Brücke (mitwachsen-bruecken.ts)
-  rules: { bump: bridgeBump, herald: DRACHE_RULES, ritual: GLITTER, vehicle: drache, more: FERRIES },
+  // Brückenschalter, Betreten einer angeschalteten Brücke (mitwachsen-bruecken.ts), Hineinlaufen in einen Wolkenhaufen,
+  // Betreten eines Sternchens (mitwachsen-schafe.ts)
+  rules: {
+    bump: (...a) => bridgeBump(...a) || flockBump(...a),
+    herald: DRACHE_RULES,
+    ritual: GLITTER,
+    vehicle: drache,
+    more: FERRIES,
+  },
   // Glitzi lockt, solange er fällig am Bett schläft (bis er geweckt ist), sein Sattel bis zum ersten Flug, die Halte der
   // Trage-Wölkchen bis zur ersten Fahrt, die neuen Freunde am Brückenkopf von D, bis eines von ihnen getroffen ist; die
-  // fünf Brückenschalter, bis ihre Brücke an ist (A zuerst)
-  sights: [GLITZI_SIGHT, haltSight(drache), ...FERRIES.map(haltSight), FRIENDS_SIGHT, ...BRIDGE_SIGHTS],
+  // fünf Brückenschalter, bis ihre Brücke an ist (A zuerst); die Wolkenhaufen, bis einer wächst, die Sternchen, bis eines
+  // klingt (auf der Sternwolke)
+  sights: [
+    GLITZI_SIGHT,
+    haltSight(drache),
+    ...FERRIES.map(haltSight),
+    FRIENDS_SIGHT,
+    ...BRIDGE_SIGHTS,
+    ...FLOCK_SIGHTS,
+  ],
   dawn: wakeRides, // am nächsten echten Spieltag wacht Glitzi auf, wenn er am Abend schlafend kam
   view,
   view3d: () => import('./view-3d').then((m) => m.view3d),

@@ -150,6 +150,32 @@ export const WOLKEN = {
     { id: 'trage-berg', home: [14, 49], out: [4, 57] },
     { id: 'trage-bluete', home: [-12, 48], out: [-4, 56] },
   ] satisfies readonly Ferry[],
+  /**
+   * Wolkenhaufen auf der Hüpfwolke (#35), Lage relativ zu ihrer Mitte [quer, vom Tor weg]: dreimal hineinlaufen, dann
+   * steht ein Wolkenschaf. Auf der Außenseite der Insel, fern der Brückenköpfe von B und D, der Plätze von Ara und Pfau
+   * und ihrer Mitte (dort bleibt Platz für das Trampolin); ist ein Platz belegt, gilt das nächste freie Feld daneben
+   */
+  heaps: [
+    [4, -2],
+    [5, 1],
+    [3, 4],
+  ] as const,
+  /**
+   * Sternchen-Pfad 1–9 auf der Sternwolke (#35), Lage relativ zu ihrer Mitte [quer, vom Tor weg]: ein Bogen über ihre
+   * hintere Hälfte (vom Tor weg), von der Seite des Halts von T2 (1) zur Seite des Halts von T1 (9), mindestens zwei
+   * Felder fern beider Halte; die vordere Hälfte bleibt frei für Glitzerbrunnen und Sternenteich (#26)
+   */
+  stars: [
+    [-3, 2],
+    [-3, 3],
+    [-2, 4],
+    [-1, 4],
+    [0, 4],
+    [1, 4],
+    [2, 4],
+    [3, 3],
+    [3, 2],
+  ] as const,
   /** Klangstein des Tors auf der Ankunftswolke (zweite Fassung `wolken-offen`, seit Lieferung 4) */
   gateStone: [3, 4] as const,
   /**
@@ -189,5 +215,13 @@ export const WOLKEN_COLORS = {
   leaf: ['#9ad6a8', '#bfe8c6'] as const,
   /** Glitzern an den Regenbogenbeeren: Vanille, leuchtet weich (`halo`), kein Aktionsgold */
   glitter: '#ffe9a8',
+  /** Wolkenschaf (#35): Wolle aus Wolke, Gesicht und Beinchen in sanftem Lila-Grau, Augen, rosa Bäckchen */
+  wool: ['#eef3fa', '#ffffff'] as const,
+  face: ['#b9adc9', '#cdc3da'] as const,
+  eye: '#3a3550',
+  cheek: '#f6b0dc',
+  /** Sternchen des Pfads (#35): Vanille mit hellem Kern (kein Aktionsgold), Ziffer in dunklem Lila */
+  star: ['#ffe9a8', '#fff6c2'] as const,
+  ink: '#5b4a8a',
   rainbow: RAINBOW_SOFT,
 };
