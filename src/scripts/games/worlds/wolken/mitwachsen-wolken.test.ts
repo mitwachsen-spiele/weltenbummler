@@ -480,6 +480,53 @@ describe('Schleife der Glitzerblase (Rundfahrt, Lieferung 7) bleibt frei', () =>
   );
 });
 
+/**
+ * Schritte zu Fuß von `from` bis `to` (eine Stufe hinauf, hinab immer); `skip`: Felder, die man meidet; `open`: feste
+ * Felder, die als Boden zählen (so zeigt sich, ob ein Ding den kürzesten Weg versperrt)
+ */
+function stepsTo(w: World, from: Point, to: Point, skip: ReadonlySet<string>, open: ReadonlySet<string> = new Set()) {
+  const dist = new Map([[key(from), 0]]);
+  const queue: Point[] = [from];
+  for (let i = 0; i < queue.length; i++) {
+    const p = queue[i]!;
+    if (key(p) === key(to)) return dist.get(key(p))!;
+    for (const [dx, dy] of Object.values(DIRS)) {
+      const q: Point = [p[0] + dx, p[1] + dy];
+      if (dist.has(key(q)) || skip.has(key(q))) continue;
+      const free = open.has(key(q)) && Math.abs(w.cell(...q).h - w.cell(...p).h) <= 1;
+      if (!free && !canStep(w, [], ...p, ...q)) continue;
+      dist.set(key(q), dist.get(key(p))! + 1);
+      queue.push(q);
+    }
+  }
+  return -1;
+}
+
+describe('Ausbuchtung und Gieß-Wölkchen (Umbau U1): nie auf dem Weg von der Mündung zum Bett', () => {
+  it('die Seeds der Prüfung liegen in allen vier Lagen des Gangs', () => {
+    const lagen = new Set(SEEDS.map((seed) => key(wolkenWorld(seed).gates.get('wolken')!.out)));
+    expect(lagen.size).toBe(4);
+  });
+
+  it.each(SEEDS)(
+    'Seed %i: Ohne die Plattformen des Portals und mit dem Gieß-Wölkchen als Boden ist der Weg Mündung → Bett nicht kürzer',
+    (seed) => {
+      const w = wolkenWorld(seed);
+      const [mouth, bed] = [fieldOf(seed, [0, 1]), w.homes.wolken.wake[0]!];
+      const cells = cellsOf(seed);
+      const portal = new Set(cells.filter((p) => w.cell(...p).portal).map(key));
+      const rain = new Set(cells.filter((p) => w.cell(...p).deco === 'raincloud').map(key));
+      const none = new Set<string>();
+      const steps = stepsTo(w, mouth, bed, none);
+      expect(portal.size, `Seed ${seed}`).toBe(18); // zwei Plattformen 3 × 3
+      expect(rain.size, `Seed ${seed}`).toBe(1);
+      expect(steps, `Seed ${seed}`).toBeGreaterThan(0);
+      expect(stepsTo(w, mouth, bed, portal), `Seed ${seed}: Portal am Weg`).toBe(steps);
+      expect(stepsTo(w, mouth, bed, none, rain), `Seed ${seed}: Gieß-Wölkchen am Weg`).toBe(steps);
+    },
+  );
+});
+
 const WOLKEN_IDS = Object.keys(WOLKEN_SPECIES) as WolkenSpeciesId[];
 const wolkenRegion = REGIONS.find((r) => r.id === 'wolken')!;
 
