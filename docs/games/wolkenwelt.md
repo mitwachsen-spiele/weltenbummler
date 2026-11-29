@@ -729,3 +729,100 @@ Gebaut und gleich **live für das Kind** (kein Entwicklerschalter, kein `VERSION
 - Die Festfahrt zeigt, wie ein Fest ohne Spielstand im Bild nachklingt (`feastFx` merkt Ort und Takt, `feastBodies` zeichnet danach); für das „plopp“ und neu Pusten der Blase taugt dasselbe Muster.
 - Sehenswürdigkeit der Blase über `haltSight` wie die Rutsche; Brücke A bleibt erstes Ziel (kein `first`).
 - Tempo: Die Rutsche fährt mit 0,4 Feldern je Takt; die Blase braucht für 25–38 s auf rund 50 Feldern etwa 0,15–0,2 (`pace`) oder Runden über `Vehicle.laps`.
+
+## Nachtrag: Umbau U1–U8 „größere Inseln, weniger Übergänge“ (Tracking #29, Spike U1 #45, 29.11.2026)
+
+Nach dem Spieltest des Vaters (Rückmeldung 29.11.2026, Hub-Artefakt, Seite „Wolkenwelt öffnen“, Abschnitt „Nachtrag vom 29.11.“). **Entschieden** vom Vater: `room` bleibt; vier große Flächen mit 2–3 Brücken statt sechs Inseln mit 5, die Trage-Wölkchen bleiben; Glitzi fliegt von Bett zu Bett und dafür schneller (bis ≈ 15 Felder/s, kein Flug über ~30 s); Schalter nur an den verbliebenen Brücken, erstes Ziel B; Glitzi übernimmt das Bett, an dem man mit ihm ankommt (**Abweichung** von Entscheidung 10, Nachtrag #33, auf Wunsch des Vaters); Füllung ≈ 8 Dinge je 100 Felder, Tiere bleiben 32; der lange Steg wird gekürzt; der Umbau kommt vor #27/#28.
+
+Die Wolkenwelt ist für das Kind live: Jede Lieferung ist ein eigener Pull Request, kein Spielstand geht kaputt, kein `VERSION`-Wechsel, keine Migration. **Gemessen in U1** (dieser Abschnitt): Wo ein gemessener Wert vom Plan vom 29.11. abweicht, gilt der gemessene; die Abweichung steht dabei. Werkzeuge: `worlds/wolken/mitwachsen-wolken-plan.test.ts` (Skizze in [quer, vom Tor weg] aus `groundAt`, `bridgeCells`, `lanePath`, gegen eine gebaute Welt geprüft; Regeln, Bezug `TODAY`, Entwurf `DRAFT`), `worlds/wolken/mitwachsen-wolken-messung.test.ts` (Messung über Seeds, nur mit `MITWACHSEN_MEASURE`, kein Gate), `scripts/measure-ride.ts` (3D).
+
+### Lieferungen
+
+| | Issue | Inhalt | braucht |
+|---|---|---|---|
+| U1 | #45 | Spike: Grenzen, Werte, V1/V2, Naht `groundAt` (im Spiel ohne Änderung) | – |
+| U2 | #46 | Brücken mit fester `id` (Spielstand, `note`, Sehenswürdigkeiten, `first`), im Spiel ohne Änderung | U1 |
+| U3 | #47 | Glitzi fliegt von Bett zu Bett, Bett-Regel, kein Rückflug aus Versehen, `pace` | U1 |
+| U4 | #48 | langer Steg kürzen | U1 |
+| U5 | #49 | Layout V2 (A und E fallen weg) und flache Füllung (`WOLKEN.fill`) | U2 |
+| U6 | #50 | Plätze: Schalter an B, C, D, Wolkenhaufen, Gedränge am Tor, Ausbuchtung, Gieß-Wölkchen | U5 |
+| U7 | #51 | Höhe und Himmel: Türmchen (nur mit Budget), treibende Wölkchen, Lieblingsorte | U5 |
+| U8 | #52 | Glitzi fliegt aus Eis-Tal und Grotte bis zum Wolkenbett | U3, U4 |
+
+### Grenzen (gemessen, als Test)
+
+- **Schleife der Glitzerblase** (`WOLKEN.lane` bleibt, wie sie ist): Harte Grenze ist, dass jedes ihrer 60 Felder Himmel bleibt und `Cell.lane` trägt (Test „jedes Feld der Schleife ist Himmel …“). **Abweichung vom Plan:** Die Hülle rx 9 × ry 10 („Abstand ≥ 2“) gilt heute nicht: Wulst der Kuschelwolke (am Blasensteg) und Geländer von Brücke D liegen schon heute direkt neben der Schleife (Abstand 1, `laneGap`). Für das neue Layout gilt Abstand ≥ 2 zu Boden, Wulst, Brücke und Geländer; der Entwurf hält 2,0 (Blütenwolke), 2,24 (Kuschel-, Hüpfwolke), 3,6 (Berg). Der Blasensteg (#27) braucht darum ein kurzes Stück Steg (≈ 3 Felder) von der Bettwolke an die Schleife oder einen anderen `lane.start`; die Schleife selbst bleibt.
+- **Zusammenhang:** Böden zweier Inseln überlappen bei Mittenabstand < r1 + r2 − 2 (Plan). Auf dem Raster gemessen (Radien 6–10, alle Winkel): ab r1 + r2 − 1 nie eine Fläche; knapp darunter verbinden sie sich nur über Hälse von 1–4 Feldern. **Eine Fläche** heißt darum: Naht (Sehne der Böden) ≥ 7 Felder; dann immer verbunden (Test). Für r 7 + 9 heißt das Mittenabstand ≤ 12, für r 8 + 9 ≤ 13,4.
+- **Naht** (`groundAt`, schon in U1 gebaut): Wo Inseln überlappen, gilt der höchste Boden (`max(floorH)`), nicht die zuletzt gebaute Insel; Wulst nur, wo keine Insel Boden hat. Heute überlappen nur Ausbuchtung und Kuschelwolke auf gleicher Höhe, darum ist die Welt gleich geblieben (Hashes der Seeds 1–12 in allen vier Lagen, Fingerabdruck `9b358805`). Test: Stufe ≤ 1 zwischen benachbarten Böden, kein Wulst mit Boden auf zwei gegenüberliegenden Seiten (`seamFaults`). Ein einzelner Wulst-Zacken am äußeren Rand der Naht (Taille) bleibt erlaubt.
+- **Fläche:** Alle Böden, Wülste und Brücken liegen in `WOLKEN.shape` (25 × 32, ohne die Reihe der Mündung); die Ausbuchtung darf wie heute in den Rand aus Himmel ragen (heute bis 0,89 von `OUTER`).
+- **Ausbuchtung und Gieß-Wölkchen:** Plattformen des Portals und Gieß-Wölkchen liegen in allen vier Lagen nie auf dem kürzesten Weg Mündung → Bett (Test auf gebauten Welten, Seeds 1–40, die Stichprobe deckt alle vier Lagen). Für den Entwurf gemessen in `DRAFT` (Test): **Abweichung vom Plan** „Ausbuchtung fest außen“: In den Lagen Ost und West zeigt „außen“ (−quer) im Raster der Karte nach Norden, hinter das Regenbogendach; die heutige Ausweichstelle „innen“ läge im Entwurf auf der Bettwolke vier Felder neben dem Portal am Tor. Regel für U6: außen (Mitte Bett −9 quer, −2), sonst zum Tor hin (Mitte Bett −9 vom Tor weg), je nachdem, was nicht nördlich des Betts liegt; beides 9 vom Bett, ≥ 4 vom Weg, ≥ 6 vom Portal am Tor, ≥ 2 von der Schleife. Gieß-Wölkchen: die Seite, die weiter von der Ankunftswolke **und vom Brückenkopf C** liegt (heute nur Ankunft; in Lage Nord läge es sonst 1,4 Felder neben dem Kopf von C); so ≥ 4 vom Weg.
+- **Gedränge am Tor** (U6): In Lage Süd (Gang nach Süden) liegt die Ecke der Rückwand des Dachs (−6, 8) ein Feld neben der geraden Linie Mündung → Bett. U6 misst den Streifen von 2 Feldern am echten kürzesten Weg (`stepsTo`), nicht an der Linie, und nimmt die Rückwand des Dachs aus.
+
+### Layout: Entscheidung V2 (gemessen)
+
+| Insel | heute | Entwurf U5 (V2) |
+|---|---|---|
+| ankunft | (0, 6) r 6 h 1 | (0, 7) r 7 h 1 |
+| kuschel | (−13, 20) r 9 h 2 | (−9, 14) r 9 h 2 (Naht mit der Ankunft 8,0, Mittenabstand 11,4) |
+| huepf | (14, 19) r 7 h 1 | (15, 21) r 8 h 1 |
+| blueten | (−15, 42) r 8 h 2, Rand 3 | (−16, 34) r 8 h 2, Rand 3 |
+| berg | (14, 44) r 8, Gipfel (14, 49) | unverändert |
+| stern | (0, 57) r 6 h 6 | unverändert |
+
+Brücken: **B** ankunft → huepf (`top` 2), **C** kuschel → blueten (`top` 3, `shift` −5 wegen des Dachs), **D** huepf → berg (`top` 2, ohne `shift`); **A** und **E** fallen weg. Längen von Boden zu Boden (`span`): heute A 6,1, B 8,1, C 10,9, D 14,8, E 16,4; Entwurf B 7,5, C 10,0, D 9,0 – keine länger als heute.
+
+**V2 statt V1, begründet:** V1 (Hüpf- und Bergwolke eine Fläche, ohne D) geht mit allen Grenzen nur mit der Hüpfwolke bei (16, 30) r 8 und einem Berg mit Radius 9 eins näher (14, 43); dann ist **B 15,0 Felder** lang (heute 8,1; länger als D heute), der Weg Bett → Hüpfwolke 45 statt 35 Schritte, und Berg, Gipfel, Rutsche, Halt von T1 und „Neue Freunde“ an D müssten rücken. Mit Abstand 2 zur Schleife und dem Berg von heute bräuchte V1 sogar 18,4. V2 hält beide Brücken unter 10, lässt Berg, Rutsche und Sternwolke, wie sie sind, und legt das Trampolin näher ans Bett. V2 hat 3 Brücken (im Rahmen „2–3“) und fünf Flächen (Bettwolke, Hüpf, Berg, Blüten, Stern) statt vier: **Abweichung** von „vier große Flächen“, so im Plan als V2 vorgesehen.
+
+**Abweichungen beim Layout:** Blütenwolke und Berg bleiben bei Radius 8: Mit 9 liegt der Berg außerhalb der Fläche (1,02), die Blütenwolke in keiner Lage (−18 … −11, 34 … 44) zugleich in der Fläche und 2 fern der Schleife (Test). Die Welt wird bei den Inseln größer, beim Begehbaren kaum: Inselboden heute 730, Entwurf 793 Felder (+9 %); Brückenfelder 171 → 84. Begehbar sind heute 975–990 Felder (samt Steg, Ausbuchtung, Garten), im Entwurf geschätzt ≈ 955 (Plan: 1000–1050).
+
+Wege zu Fuß (Skizze, Schritte): Mündung → Bett 32 → **22** (gebaut heute 31 oder 33, je nach Lage); Bett → Hüpfwolke 46 → **35**; Bett → Gipfel 66 → **62**; Bett → Blütenwolke 30 → **31**. Übergänge: Bett → Hüpf 2 → 1, → Berg 3 → 2, → Blüten 1, → Stern 2 + Trage-Wölkchen.
+
+Was in U5 mitwandert: Bett, Tröge, Dach, Gieß-Wölkchen, `GUEST` über `kuschel.at`; Spielorte relativ (Trampolin, Rutsche, Brunnen, Teich, Pusteblumen) bleiben gültig; `portal` (0, 8), `gateStone` (3, 4) und `CUSHION` (−3, 4) liegen auf der neuen Ankunftswolke (Abstand ≤ 4,2 zur Mitte). **T2** beginnt heute bei (−12, 48), das liegt nicht mehr auf der Blütenwolke: neu an ihrem Nordrand (etwa (−13, 40), Rand-Höhe 3), Strecke zur Sternwolke prüfen. `WOLKEN.animals` (relativ), `heaps` (relativ zur Hüpfwolke, in U6 gegen den Kopf von D prüfen, ≈ 4 Felder) bleiben.
+
+### Glitzi: Tempo `pace` 1,2 (gemessen, Seeds 1–900)
+
+Flugzeit wie `rideTicks` (höchstens 10 % über dem Tempo, ≤ 300 Takte = 30 s):
+
+| Strecke (Felder) | Median | 95 % | max | `pace` 1 | 1,1 | **1,2** |
+|---|---|---|---|---|---|---|
+| Lichtungsbett → Ankunftswolke (heute) | 143 | 291 | 324 | 29,5 s | | |
+| Lichtungsbett → Wolkenbett heute (U3) | 167 | 316 | 354 (Seed 48) | 17 Seeds > 30 s | 29,3 s | **26,9 s**, 13,2 Felder/s |
+| Lichtungsbett → Wolkenbett Entwurf (U5) | 157 | 306 | 344 | 5 Seeds > 30 s | 28,5 s | **26,1 s** |
+| Festfahrt Wolkenbett → Lichtung | 120 | 268 | 303 | 27,6 s | 25,1 s | **23,0 s** |
+| Gletschertal → Wolkenbett (durch den Gang, U8) | 272 | 333 | 363 | 54 Seeds > 30 s | 30,0 s | **27,5 s** |
+| Grotte → Wolkenbett (über die Felsen zur Tür, Gang, U8) | 270 | 433 | 520 | 178 > 30 s | 112 | 82 (bei 15 Felder/s noch 33) |
+
+- **Entscheidung `pace` 1,2** (Plan: 1,1, Rückfall 1,2): Mit 1,1 läge der längste Flug zum Wolkenbett bei 29,3 s, der aus dem Gletschertal genau bei 30,0 s, ohne Luft für ein besetztes Kissen. 1,2 gibt 13,2 Felder/s (unter ≈ 15) und reicht für U3 und U8. **3D** (`SPEEDS=0,10,12,13,15 taskset -c 0,1 node scripts/measure-ride.ts`, Zug auf 2 CPUs, Software-WebGL): bis 15 Felder/s keine Löcher, Bilder wie im Stand (24,8–25,5 je s, Median 33 ms), 30 Stücke gebaut zu 1,4–1,6 ms. Den Flug selbst prüft U3 im Browser-Test in 2D und 3D.
+- Regressions-Seeds für U3: **48** (Steg 184, längster Flug), **6** und **147** (die nächsten).
+- **U8 erst nach U4:** Vor dem Kürzen des Stegs ist der Flug aus der Grotte bis 520 Felder lang, in 82 Seeds über 30 s (bei 15 Felder/s noch in 33). Geschätzt nach U4 (Steg auf 9): Grotte bis 390 (mit 1,2 keiner über 30 s), Gletschertal bis 344, Lichtungsbett → Wolkenbett bis 176.
+- **Langer Steg** (U4): Steg vom Ende des Gangs bis zur Mündung Median 9, 85 % 11, 95 % 158, höchstens 184 (Seed 48; 147: 175, 39 und 6: 174); 128 von 900 Seeds (14,2 %) ≥ 110. Nach Lage: Süd 45, Nord 33, West 27, Ost 23. Weg Tür → Mündung zu Fuß bis 202.
+
+### Füllung (gemessen, Seeds 1, 2, 3, 7)
+
+Gezählt: Felder mit Ding (ohne Wulst) je 100 begehbare Felder der Gegend; „Kulisse“ nur, was reine Zierde ist (Wolkenklee, Eisblumen, Schneewehen, Bäume, Glitzer, Kiesel, Tundra, Kristalle; Höhle entsprechend).
+
+| | begehbar | alle Dinge je 100 | Kulisse je 100 |
+|---|---|---|---|
+| Wolkenwelt heute | 975–990 | 6,8–7,3 (Spielorte, Sternchen, Schalter, Zuhause) | 1,2–1,7 (nur Klee) |
+| Eis-Tal | 8450–8520 | 9,4–9,9 | 8,6–9,2 |
+| Höhle | 8090–8350 | 12,9–13,4 | ≈ 12 |
+
+- **Abweichung vom Plan:** „8 je 100“ heißt **Kulisse** je 100 begehbare Felder (wie im Eis-Tal), nicht alle Dinge: Mit allen Dingen läge die Wolkenwelt seit #26/#35 schon bei 7. Ziel U5 (flach) ≥ 7, U7 8 Kulisse je 100: bei ≈ 955 begehbaren Feldern ≈ 67 bzw. 76 Felder, davon Klee ≈ 15, also **≈ 52–61 neue** (Plan: ≈ 75).
+- **Sperrliste** (`WOLKEN.fill`, gesetzt vor der Suche, was man erreicht): Garten (Wiese samt Dach, Radius 6,5 ums Bett), Brückenköpfe samt Schalterplätzen (Radius 2,5), beide Plattformen des Portals (3 × 3), Klangstein des Tors und Kissen (Radius 1), Trampolin samt Rand (Radius 2,5 um die Mitte der Hüpfwolke), Bahn der Rutsche, Halte und Warteplätze der Trage-Wölkchen (Radius 1,5), die Sternwolke ganz (Sterne, Teich, Brunnen; dort höchstens flacher Sternstaub), `GUEST`, Schleife (ohnehin Himmel). Am Weg Mündung → Bett → Köpfe von B und C (2 Felder) nur Flaches, Begehbares. Im Entwurf gemessen: von 793 Feldern Inselboden gesperrt 277, nur flach 50, frei für Festes 466 (Ankunft 77, Kuschel 50, Hüpf 116, Blüten 145, Berg 136).
+- Farben Vanille/Hellgelb, nie Aktionsgold (Test `goldish`), nur vorhandene Arten oder Umfärbungen; Türmchen nur mit Budget und nicht auf der Bettwolke.
+
+### Brücken-Kennungen (U2)
+
+`Bridge.id` in `WOLKEN.bridges`: heute `a` … `e`; nach U5 bleiben **`b`, `c`, `d`** (V2), `a` und `e` fallen weg. `BRIDGE_IDS` bleibt `a` … `e` zum Lesen alter Stände; `note` an Feldern und Schalter ist die Stelle in `BRIDGE_IDS` (B 1, C 2, D 3), so klingt jede Brücke weiter wie bisher. Gespeicherte `a`/`e` fallen beim nächsten `withLit` still heraus; `wolken:bruecke-a`/`-e` stehen auf der Karte nicht als „fehlt“. `first` wird `b` (Abweichung von #34, entschieden).
+
+### Hinweise je Lieferung
+
+- **U2 (#46):** ids wie oben; im Spiel ändert sich nichts. Test: Stand mit `a` … `e` lädt richtig, Stand mit nur `a`, `e` zeigt keine an.
+- **U3 (#47):** `pace` 1,2; Ziel `cushionOf(world, 'wolken')`, `feastRoute` endet wie der normale Flug; Seeds 48, 6, 147 in die Regressions-Seeds; vor U5 fliegt er zum heutigen Wolkenbett (bis 354 Felder).
+- **U4 (#48):** Zahlen oben; danach die Flüge neu messen (`MITWACHSEN_MEASURE`).
+- **U5 (#49):** Werte aus `DRAFT` übernehmen, dann zeigen die Tests in `mitwachsen-wolken-plan.test.ts` auf `WOLKEN` (der Bezug `TODAY` bleibt); `groundAt` ist schon da. T2 neu setzen.
+- **U6 (#50):** Ausbuchtung, Gieß-Wölkchen und Gedränge wie oben; Schalter an B, C, D.
+- **U7 (#51):** Berg bleibt r 8, Türmchen nicht auf der Bettwolke; Ziel Kulisse 8 je 100.
+- **U8 (#52):** nach U4; mit `pace` 1,2 nach Schätzung kein Flug über 30 s.
+
+Budgets in U1 (Build dieses PR) und Laufzeiten: siehe Pull Request zu #45.
