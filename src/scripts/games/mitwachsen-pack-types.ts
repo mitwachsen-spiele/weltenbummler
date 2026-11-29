@@ -75,7 +75,8 @@ export type PackEvent =
   | { type: 'caveshroom'; x: number; y: number } // schlafender Leuchtpilz der Grotte geweckt (bleibt an, gleich gespeichert; Issue 56)
   | { type: 'cavetower'; x: number; y: number; stage: number } // Kristalltürmchen um eine Stufe gewachsen (gleich gespeichert)
   | { type: 'numstone'; x: number; y: number; n: number } // Zahlen-Kristall der Grotte klingt
-  | { type: 'echo'; x: number; y: number }; // Echo-Wand der Grotte antwortet
+  | { type: 'echo'; x: number; y: number } // Echo-Wand der Grotte antwortet
+  | { type: 'friends'; x: number; y: number }; // „Neue Freunde sind da“ in der Wolkenwelt: nur ihr Ruf (die Stimmen der vier Neuen)
 
 /**
  * Was die Regeln einer Welt vom Zustand sehen und ändern dürfen: den gespeicherten Zustand der Welt-Pakete (`packs`, je

@@ -92,13 +92,14 @@ const PACK_TYPES: Record<PackEvent['type'], true> = {
   cavetower: true,
   numstone: true,
   echo: true,
+  friends: true,
 };
 const PACKED: ReadonlySet<string> = new Set(Object.keys(PACK_TYPES));
 const packed = (e: { type: string }): e is PackEvent => PACKED.has(e.type);
 /** Davon zeigt und spielt das Paket alles selbst (Säule, Grottenolm, Netz, Klingeltor, Zahlenstein) */
 type PackOnly = Extract<
   PackEvent,
-  { type: 'column' | 'olm' | 'web' | 'chimegate' | 'lapstone' | 'numflag' | 'numstone' | 'echo' }
+  { type: 'column' | 'olm' | 'web' | 'chimegate' | 'lapstone' | 'numflag' | 'numstone' | 'echo' | 'friends' }
 >;
 const PACK_ONLY: ReadonlySet<string> = new Set<PackOnly['type']>([
   'column',
@@ -109,6 +110,7 @@ const PACK_ONLY: ReadonlySet<string> = new Set<PackOnly['type']>([
   'numflag',
   'numstone',
   'echo',
+  'friends',
 ]);
 const packOnly = (e: { type: string }): e is PackOnly => PACK_ONLY.has(e.type);
 

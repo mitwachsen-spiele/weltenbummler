@@ -134,9 +134,15 @@ describe('Schleife (RideRoute.loop, die Grubenbahn)', () => {
     expect(loop.loop).toBe(true);
     expect(loop.out).toBeUndefined();
     expect(loop.pennant).toBeUndefined();
-    // Schlitten, Zug und Glitzi pendeln, nur Funkel (die Grubenbahn) fährt eine Schleife; der Rodelreifen fährt nur bergab
-    expect(RIDES.filter((r) => !r.loop && !r.slide).map((r) => r.id)).toEqual(['schlitten', 'hoehle', 'wolken']);
-    expect(RIDES.filter((r) => !r.loop && !r.slide).every((r) => !!r.out && !!r.pennant)).toBe(true);
+    // Schlitten, Zug und Glitzi pendeln, nur Funkel (die Grubenbahn) fährt eine Schleife; der Rodelreifen fährt nur
+    // bergab, die Trage-Wölkchen sind Spielgeräte zwischen zwei Halten derselben Welt
+    const shuttles = RIDES.filter((r) => !r.loop && !r.slide && !r.ferry);
+    expect(shuttles.map((r) => r.id)).toEqual(['schlitten', 'hoehle', 'wolken']);
+    expect(shuttles.every((r) => !!r.out && !!r.pennant)).toBe(true);
+    expect(RIDES.filter((r) => r.ferry).map((r) => [r.id, r.out, r.pennant, r.loop, r.slide])).toEqual([
+      ['trage-berg', undefined, undefined, undefined, undefined],
+      ['trage-bluete', undefined, undefined, undefined, undefined],
+    ]);
     expect(RIDES.filter((r) => r.slide).map((r) => [r.id, r.out, r.pennant, r.loop])).toEqual([
       ['rodel', undefined, undefined, undefined],
     ]);
