@@ -656,6 +656,8 @@ Gebaut und gleich **live für das Kind** (kein Entwicklerschalter, kein `VERSION
 - **Hinführen**: fünf Sehenswürdigkeiten `wolken:bruecke-a` … `-e` (gefunden heißt angeschaltet, `done`; `SIGHT_OF.bridge` und `.stripe` sind `null` mit Grund). Neu im Kern `Sight.first`: Der Schalter von A kommt in der Wolkenwelt vor allem anderen dran, auch vor dem Klangstein am Wolkenbett und vor „Neue Freunde sind da“ an D. Gold gibt es nur am Rand des noch nicht gedrückten Schalters, nie beim Hinführen.
 - **Tests**: `worlds/wolken/mitwachsen-bruecken.test.ts` (Lage je Seed, Spielstand, Anschalten und Glockenspiel, Hinführen mit A zuerst, Bild, Töne), `mitwachsen-sight.test.ts` (`first`), Browser-Test „Spiel: Brückenschalter schaltet Brücke A an, der Regenbogen läuft über sie“ (2D und 3D). Fingerabdruck der Welt mit Wolkenwelt bewusst neu gesetzt (ohne ihr Paket unverändert). Lokal über die Seeds 1–300 grün (alle Tests der Wolkenwelt, in Stücken zu 50).
 
+Laufzeit: Der Job „Unit-Tests mit Abdeckung“ brauchte mit diesem PR auf dem Runner 612 s von 660 s (auf main zuvor bis 579 s). Statt die Frist anzuheben, läuft er seitdem in drei Teilen (`test:cov:1` bis `test:cov:3`, Schnitte `COV_CUTS` in vitest.config.ts, die Wolkenwelt im eigenen Teil), die Abdeckung wird im Job `coverage-merge` zusammengeführt und dort gegen die Schwellen geprüft.
+
 Gemessen (Build dieses PR): Kern 200,6 von 217,6 KB, 3D-Ansicht 96,0 von 105,1 KB, Fahrzeuge 11,1 von 11,8 KB (unverändert), Welt-Paket Wolken 47,4 KB samt 3D-Teil (über der Grenze 47,3 KB, nach Regel auf 52,1 KB), vom Kern nachgeladen 8,2 von 9,1 KB, vorab gespeichert ohne Three.js 855,3 von 896 KiB.
 
 **Abweichungen** (bewusst):
