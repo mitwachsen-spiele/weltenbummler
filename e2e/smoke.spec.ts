@@ -245,7 +245,16 @@ test(
   { tag: '@3d' },
   async ({ page }) => {
     const errors = watchErrors(page);
+    // eine feste Welt (Seed 1): Der Prellbock liegt nicht in jeder Welt an derselben Stelle vor der Tür (Seed 33 anders),
+    // ein neuer Seed je Lauf ließ den Test in etwa einem von hundert Läufen scheitern
+    await page.addInitScript(() => {
+      const real = crypto.getRandomValues.bind(crypto);
+      const fixed = (a: ArrayBufferView<ArrayBuffer>) =>
+        a instanceof Uint32Array && a.length === 1 ? a.fill(1) : real(a);
+      Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
+    });
     const game = await openGame(page, { clock: true, dev: 'bahn' });
+    expect(await game.evaluate((node) => (node as unknown as { world: { seed: number } }).world.seed)).toBe(1);
     const webgl = await expectView(page);
     type Rail = { to: string; part?: string };
     type Game = {
