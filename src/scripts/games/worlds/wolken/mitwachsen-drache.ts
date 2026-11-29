@@ -34,11 +34,13 @@
 
 import { DIRS } from '../../../../lib/games/front';
 import { animalId, keyInPlay, type Point, type RegionId } from '../../../../data/games/mitwachsen';
+import { RAINBOW_SOFT } from '../../../../data/games/mitwachsen-wolken';
 import { RIDES, type RideId } from '../../../../data/games/mitwachsen-rides';
 import { PACE, allMet } from '../../mitwachsen-guide';
 import type { HeraldEvents as Events, HeraldRules, Heralded } from '../../mitwachsen-herald';
 import { dirTo, freeNear, occupied } from '../../mitwachsen-free';
 import type { MoveCmd } from '../../mitwachsen-rider';
+import type { Sight } from '../../mitwachsen-sight';
 import { TAP_REACH } from '../../mitwachsen-ride-kit';
 import { rank, rideOf, withRide, type RideEntry } from '../../mitwachsen-ride-save';
 import { canStep, standHeight, type World } from '../../mitwachsen-world';
@@ -80,7 +82,7 @@ const cheb = (a: { x: number; y: number }, b: { x: number; y: number }) =>
  * Kann Glitzi kommen? Das Wolkentor ist zu, sein Schlüssel im Spiel (`keyInPlay`: nach der Höhlenwelt, nur mit dem
  * Schalter) und jede Art der erreichten Gegenden getroffen (`allMet`). Fällig wird er erst beim nächsten Einschlafen
  */
-export const dracheWanted = (s: Pick<Heralded, 'openGates' | 'met'>): boolean =>
+export const dracheWanted = (s: Pick<Heralded, 'openGates' | 'met'> & Partial<Pick<Heralded, 'garden'>>): boolean =>
   !s.openGates.includes('wolken') && keyInPlay('wolken', s.openGates) && allMet(s);
 
 /** Sein Eintrag (undefined: noch nicht da; ab `offen` ist er durch das Tor geflogen) */
@@ -482,6 +484,30 @@ export const DRACHE_RULES: HeraldRules = { step: dracheStep, meet: dracheMeet };
 export const dracheReady = (packs: Readonly<Record<string, unknown>>): boolean => {
   const e = dracheOf(packs);
   return e?.stage === 'bereit' && !e.schlaeft;
+};
+
+/** Kennung der Sehenswürdigkeit „Glitzi schläft am Bett“ (steht im Spielstand unter `found`, sobald er geweckt ist) */
+export const GLITZI = 'wolken:glitzi';
+
+/**
+ * Glitzi wird angekündigt wie alles Neue (Ton und Flugwesen, Hinführen in mitwachsen-sight.ts): Solange er fällig am
+ * Bett schläft und noch nie geweckt war, ruft er von dort leise mit seinem Schnarchen samt Glitzerwölkchen, und der
+ * Funkelfreund führt nach dem Aufwachen zu ihm (dieselben Versuche und Ruhezeiten wie überall). Schläft er seit dem
+ * Abend, lockt er nicht (wecken geht erst am nächsten Spieltag). Er hat Vorrang vor allem anderen in der Gegend. Gefunden, sobald er geweckt ist (Stufe `bereit`);
+ * danach lockt sein Sattel am Kissen (`haltSight`). Kein Gold, kein Zeichen auf der Karte
+ */
+export const GLITZI_SIGHT: Sight = {
+  id: GLITZI,
+  cells: (_world, s) => {
+    const d = s.animals.find((a) => a.id === DRACHE && a.nap && !a.buddy && !a.aloft);
+    return d && dracheOf(s.packs)?.stage === 'faellig' ? [[d.x, d.y]] : [];
+  },
+  ready: (s) => !dracheOf(s.packs)?.schlaeft,
+  done: (s) => rank(dracheOf(s.packs)?.stage) >= rank('bereit'),
+  call: (_world, [x, y]) => ({ type: 'herald', what: 'snore', id: DRACHE, x, y }),
+  color: RAINBOW_SOFT[0],
+  marks: () => [],
+  first: true, // vor Laterne, Klangstein und Spielzeug am Bett: Er ist der nächste Schritt
 };
 
 /** Steht ein Feld frei für ihn (für das Glitzerfeuer: neben der Torplatte landen) */

@@ -69,8 +69,8 @@ export const bahnWanted = (s: Pick<Need, 'openGates'>): boolean => s.openGates.i
  * Höhlenwelt, nur mit dem Schalter `WOLKEN_LIVE`) und alle Arten der erreichten Gegenden getroffen sind (`allMet`): So
  * ist es beim Einschlafen in jedem Bett schon da und Glitzi kann fällig werden
  */
-export const wolkenWanted = (s: Pick<Need, 'openGates' | 'met'>): boolean =>
-  keyInPlay('wolken', s.openGates) && allMet({ openGates: s.openGates, met: s.met ?? [] });
+export const wolkenWanted = (s: Pick<Need, 'openGates' | 'met'> & Partial<Pick<Need, 'garden'>>): boolean =>
+  keyInPlay('wolken', s.openGates) && allMet({ openGates: s.openGates, met: s.met ?? [], garden: s.garden });
 
 /**
  * Braucht das Spiel das Paket der Fahrzeuge (worlds/fahrt/: die Fahr-Engine)? Sobald es ein Fahrzeug geben kann: Das

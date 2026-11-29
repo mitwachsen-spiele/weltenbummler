@@ -146,14 +146,19 @@ const lacking = (s: Pick<Guided, 'garden'>, region: Region = REGIONS[0]) => {
   const all = regionAnimalList(region);
   return region.animals.find(({ species }) => !all.some((a) => a.species === species && home.has(a.id)))?.species;
 };
+/** Was `unmet` vom Spielstand braucht: offene Tore, getroffene Tiere und, wenn bekannt, die Tiere zu Hause */
+export type Meeting = { openGates: readonly GateId[]; met: readonly string[]; garden?: readonly { id: string }[] };
 /**
- * Die erste Art, von der noch kein Tier getroffen ist (`met`, „getroffen genügt“), in den Gegenden, die das Kind schon
+ * Die erste Art, von der noch kein Tier getroffen ist („getroffen genügt“), in den Gegenden, die das Kind schon
  * erreicht: ohne Tor oder mit offenem Tor, in ihrer Reihe (Lichtung, Eis, Höhle); die Wolkenwelt zählt nie mit, sie
- * kommt erst mit Glitzi (ihre Arten stehen schon in `REGIONS`). Tiere der Landschaft zählen nicht. undefined: alle
- * getroffen (Plan docs/games/wolkenwelt.md, Teil A „Auslöser“)
+ * kommt erst mit Glitzi (ihre Arten stehen schon in `REGIONS`). Getroffen ist eine Art wie in der Leiste
+ * (mitwachsen-album.ts): ein Tier in `met` oder zu Hause (`garden`); so zog früher der verlaufene Pinguin ein, ohne je
+ * in `met` zu stehen, und die Leiste hakte ihn ab, während Glitzi nie kam (Issue „Glitzi kommt nicht“). Tiere der
+ * Landschaft zählen nicht. undefined: alle getroffen (Plan docs/games/wolkenwelt.md, Teil A „Auslöser“)
  */
-export function unmet(s: { openGates: readonly GateId[]; met: readonly string[] }): SpeciesId | undefined {
-  const met = new Set(s.met.map((id) => id.split(':', 2).join(':')));
+export function unmet(s: Meeting): SpeciesId | undefined {
+  const ids = [...s.met, ...(s.garden ?? []).map((p) => p.id)];
+  const met = new Set(ids.map((id) => id.split(':', 2).join(':')));
   for (const r of REGIONS)
     if (r.id !== 'wolken' && (!r.behind || s.openGates.includes(r.behind))) {
       const missed = r.animals.find(({ species }) => !met.has(`${r.id}:${species}`));
@@ -161,8 +166,8 @@ export function unmet(s: { openGates: readonly GateId[]; met: readonly string[] 
     }
   return undefined;
 }
-/** Hat das Kind in allen Gegenden, die es erreicht, jede Art getroffen? Dann kommt Glitzi nach dem Schlafen */
-export const allMet = (s: { openGates: readonly GateId[]; met: readonly string[] }): boolean => !unmet(s);
+/** Hat das Kind in allen Gegenden, die es erreicht, jede Art getroffen (wie die Leiste)? Dann kommt Glitzi nach dem Schlafen */
+export const allMet = (s: Meeting): boolean => !unmet(s);
 
 /** Ist die Leiste einer Gegend voll? Von jeder ihrer Arten wohnt mindestens ein Tier auf ihrer Wiese (Fahrzeug fällig) */
 export const full = (s: Pick<Guided, 'garden'>, region: Region) => !lacking(s, region);

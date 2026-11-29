@@ -86,7 +86,9 @@ export type Sighted = Rider &
  * leer: hier keins; es zählen nur die in der Gegend der Figur), ob schon gelockt werden darf (`ready`, ohne: immer) und
  * ob sie nach dem Spielstand schon gefunden ist (`done`: Klangstein gehört, Fahrzeug gefahren; ohne: es zählt das
  * Ereignis aus `SIGHT_OF`). `call`: ihr Ruf, wenn sie vom Feld `at` aus lockt. `color`: Farbe ihres Zeichens auf der
- * Karte, sobald sie gefunden ist (Issue 32); `marks`: wo es dann steht (ohne: auf ihren Feldern `cells`; leer: keins)
+ * Karte, sobald sie gefunden ist (Issue 32); `marks`: wo es dann steht (ohne: auf ihren Feldern `cells`; leer: keins).
+ * `first`: Vorrang vor allen anderen Zielen der Gegend, wie nah sie auch am Bett liegen (Glitzi, fällig am Bett: der
+ * nächste Schritt der Geschichte)
  */
 export type Sight = {
   id: string;
@@ -96,6 +98,7 @@ export type Sight = {
   call(world: World, at: Point): SightCall;
   color: string;
   marks?(world: World, s: Sighted): readonly Point[];
+  first?: true;
 };
 
 /**
@@ -232,8 +235,8 @@ export function quiet(s: Sighted): boolean {
 
 /**
  * Ziele in der Gegend der Figur, vom Bett nach hinten: je Sehenswürdigkeit, die noch nicht gefunden und bereit ist, ihr
- * der Figur nächstes Feld; geordnet nach dem Abstand ihres dem Bett nächsten Felds (so lernt das Kind das Muster an
- * etwas Nahem), bei Gleichstand nach der Kennung
+ * der Figur nächstes Feld; zuerst die mit Vorrang (`first`), dann geordnet nach dem Abstand ihres dem Bett nächsten
+ * Felds (so lernt das Kind das Muster an etwas Nahem), bei Gleichstand nach der Kennung
  */
 export function goalsOf(s: Sighted, world: World, sights: readonly Sight[]): { sight: Sight; at: Point }[] {
   const realm = world.realm(s.player.x, s.player.y);
@@ -247,7 +250,10 @@ export function goalsOf(s: Sighted, world: World, sights: readonly Sight[]): { s
       const at = cells.reduce((a, b) => (dist(s.player, b) < dist(s.player, a) ? b : a));
       return [{ sight, at, order: Math.min(...cells.map(far)) }];
     })
-    .sort((a, b) => a.order - b.order || (a.sight.id < b.sight.id ? -1 : 1));
+    .sort(
+      (a, b) =>
+        Number(!!b.sight.first) - Number(!!a.sight.first) || a.order - b.order || (a.sight.id < b.sight.id ? -1 : 1),
+    );
 }
 
 /**

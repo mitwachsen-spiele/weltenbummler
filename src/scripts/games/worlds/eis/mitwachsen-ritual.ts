@@ -175,6 +175,9 @@ function moveIn(s: Guided, world: World, g: Walker, events: Events) {
   g.home = { kind: 'garden' };
   g.rest = 2;
   if (!s.garden.some((p) => p.id === g.id)) s.garden.push({ id: g.id, species: g.species });
+  // wer einzieht, gilt als getroffen (wie der erste Maulwurf), auch wenn die Figur nie in ihn hineinlief: sonst hakt die
+  // Leiste ihn ab, aber `unmet` vermisst ihn
+  if (!s.met.includes(g.id)) s.met = [...s.met, g.id].sort();
   s.calm = s.day;
   const taken = new Set(s.animals.filter((o) => o.mode === 'home' && o !== g).map((o) => key(...o.spawn)));
   g.spawn = meadowSpots(world, REALM).find(([x, y]) => !taken.has(key(x, y))) ?? [g.x, g.y];

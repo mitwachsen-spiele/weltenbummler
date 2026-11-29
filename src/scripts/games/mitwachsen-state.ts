@@ -341,7 +341,7 @@ export function step(
     if (cmd.type !== 'move' || !cmd.tap) wake(s, world, events); // Antippen des Fahrzeugs weckt nicht, es steigt nur ein
   } else if (
     cmd.type === 'move' &&
-    !meet(s, world, cmd, events) &&
+    !greeted(s, cmd, () => meet(s, world, cmd, events)) &&
     !tapped(s, cmd, events) &&
     !guide?.hold(s, events)
   ) {
@@ -429,6 +429,22 @@ function tick(s: State, world: World, events: GameEvent[], ride?: RideRules) {
       }
     }
   }
+}
+
+/**
+ * Hat ein Haken der Pakete den Schritt erledigt (`meet`) und stand vor der Figur ein Bote (Tok baut, schnarcht; Glitzi
+ * wacht auf), gilt er als getroffen, auch wenn er dabei nicht singt: Wer in ihn hineinläuft, hat ihn getroffen (die Leiste
+ * zeigt ihn dann farbig, nicht grau). Der Bote zählt, der vor dem Schritt vor ihr stand (angetippt: `MoveCmd.who`). Liefert, ob erledigt
+ */
+function greeted(s: State, cmd: MoveCmd, meet: () => boolean): boolean {
+  const [dx, dy] = DIRS[cmd.dir];
+  const [x, y] = [s.player.x + dx, s.player.y + dy];
+  const front = s.animals.find(
+    (b) => b.mode === 'herald' && (cmd.tap ? b.id === cmd.who : b.x === x && b.y === y && !b.aloft),
+  );
+  if (!meet()) return false;
+  if (front && !s.met.includes(front.id)) s.met = [...s.met, front.id].sort();
+  return true;
 }
 
 /**
