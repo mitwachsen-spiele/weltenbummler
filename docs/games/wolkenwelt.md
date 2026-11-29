@@ -615,3 +615,30 @@ Gemessen (Build dieses PR): Kern 199,6 von 217,6 KB, Fahrzeuge 10,7 von 11,8 KB,
 - Ein neues Bett der Wolkenwelt gibt es nicht; liegt das Wolkenbett anders, gilt `GUEST`/`BEDSIDE` und der Seed-Test „an jedem Bett ein Kissen und ein Flug“ (`mitwachsen-begleiter.test.ts`).
 - Flugzeiten: Die Wolkenwelt liegt je Seed weit hinter dem Tor (Lichtungsbett bis Ankunftswolke bis 324 Felder, knapp 30 s). Wird sie größer oder rückt sie weiter weg, wird der Flug vom Lichtungsbett zu lang; dann wie aus Gletschertal und Grotte nur bis zur Torplatte fliegen oder das Tempo nach Messung in 3D anheben.
 - `Animal.aloft` und `Animal.buddy` sind allgemein: Ein weiterer Begleiter (etwa der Otter) kann sie nutzen.
+
+## Lieferung 5: Zweiter Teil der Welt (Issue #25, 29.11.2026)
+
+Gebaut und gleich **live für das Kind** (die Wolkenwelt ist seit Lieferung 4 freigeschaltet; kein Entwicklerschalter, kein `VERSION`-Wechsel, keine Migration).
+
+- **Regenbogenberg** (14, 44, Radius 8): Ringe um den Gipfel (14, 49), Höhe 5 am Gipfel, je 2 Felder eine Stufe tiefer bis 1 (`Isle.peak`, `floorH`; der Wulst so hoch wie der Hang innen). **Brücke D** von der Hüpfwolke an der Innenseite (quer 10, `shift: -4`, 1 → 2 → 1, ein Feld neben der Schleife der Glitzerblase), **Brücke E** von der Blütenwolke (quer bei etwa 46, `shift: -3`, 2 → 3 → 2; `Bridge.ends` gibt die Höhe am Hang an).
+- **Sternwolke** (0, 57, Radius 6, Höhe 6): nur mit den Trage-Wölkchen erreichbar (der Generator rechnet die Erreichbarkeit vom Bett und von ihren Halten), niemand wohnt dort, sie ist leer bis auf die beiden Halte.
+- **Trage-Wölkchen** (`worlds/wolken/mitwachsen-ferry.ts`, Bild `mitwachsen-ferry-look.ts`, Modell `src/data/games/worlds/wolken/mitwachsen-ferry-model.ts`): `RideSpec.ferry` mit `RIDES` `'trage-berg'` (T1, Gipfel → Sternwolke) und `'trage-bluete'` (T2, Nordrand der Blütenwolke → Sternwolke), in `rules.more`. Fahr-Engine: immer da (wie der Rodelreifen), steht an `docked` (sonst `home`), schwebt vom leeren Halt herbei (`appear` mit `from`, in den Regeln sofort), `blocks` wie beim Rodelreifen; in `parked` die kleinen Helfer `always`/`alone`. Folgende Tiere warten schon drüben (Warteplätze am anderen Ende), im Bild auf Mini-Wölkchen; Glitzi fliegt nebenher (kein `tunnel`). Halte als Sehenswürdigkeiten (`haltSight`).
+- **Vier neue Arten** (`WOLKEN_NEW`, hinter den ersten vier in der Leiste): Pfau (Hüpfwolke, Rad in `RAINBOW_SOFT`, sieben Augen mit `halo` in Hellgelb), Regenbogenfalter (Blütenwolke), Wolkenkätzchen und Sternkäfer (Regenbogenberg). **„Neue Freunde sind da“** (`mitwachsen-freunde.ts`): Sehenswürdigkeit `wolken:freunde` am Brückenkopf von D, Ruf mit den Stimmen der vier Neuen (`PackEvent` `friends`, nur als Ruf, in `SIGHT_OF`), Glitzi bzw. der Funkelfreund fliegt hin; gefunden, sobald eines der Neuen getroffen ist. Kein Text, kein Gold.
+- **Tests**: `mitwachsen-wolken.test.ts` (Berg, Sternwolke, Brückenköpfe, acht Arten, Erreichbarkeit mit den Trage-Wölkchen), `mitwachsen-ferry.test.ts` (Strecken je Seed, hin und zurück ohne Stehen auf dem Himmel auch bei Druck, Aussteigen in 2 s, herbeirufen, folgende Tiere, Glitzi, neue Freunde, Bild und Töne), `mitwachsen-sight.test.ts` (jetzt mit dem Wolkenpaket und `rules.more`), Browser-Tests „Spiel: Welt wolken wird gezeichnet“ (acht Arten) und „Spiel: Trage-Wölkchen trägt die Figur vom Gipfel auf die Sternwolke“ (2D und 3D). Fingerabdruck der Welt mit Wolkenwelt bewusst neu gesetzt (ohne ihr Paket unverändert). Lokal über die Seeds 1–300 grün (in Stücken zu 50); Seed 233 zeigte einen Fehler im Test-Helfer (Tier stand neben dem Halt) und steht jetzt in `REGRESSION_SEEDS`.
+
+Gemessen (Build dieses PR): Kern 200,5 von 217,6 KB, Fahrzeuge 11,1 von 11,8 KB, Welt-Paket Wolken 43,0 KB samt 3D-Teil (über der Grenze 39,4 KB, nach Regel auf 47,3 KB), vom Kern nachgeladen 8,2 von 9,1 KB, vorab gespeichert ohne Three.js 851,0 von 896 KiB. Die Lage der Wolkenwelt (`room`) ist unverändert, damit auch die Flugzeiten vom Lichtungsbett (höchstens knapp 30 s) und die Lage der Grotte.
+
+**Abweichungen** (bewusst):
+
+- Sternwolke Radius 6 um (0, 57) statt Radius 5 um (0, 58): Platz für Brunnen, Teich (#26) und Sternchenpfad (#35), ohne `room` zu ändern.
+- T2 beginnt bei (−12, 48) statt (−10, 47), damit es nicht über den Brückenkopf von E fliegt.
+- Ein Trage-Wölkchen merkt nach der ersten Fahrt `offen` in `packs.fahrt` (wie der Rodelreifen; der Spike sah keinen Eintrag vor): sonst lockte sein Halt für immer.
+- Der Berg ist Wolke mit Stufen; die Regenbogenfarben bekommt er mit der Rutsche (#26). Der Pfau schlägt das Rad noch nicht auf; die Mini-Wölkchen stehen unter den wartenden Tieren drüben, sie gleiten nicht hinüber.
+
+**Für #34** (Brückenschalter):
+
+- Alle fünf Brücken stehen in `WOLKEN.bridges`, `from` ist immer die Seite zum Bett (A, B von der Ankunftswolke, C von der Kuschelwolke, D von der Hüpfwolke, E von der Blütenwolke). `bridgeHead(b)` (mitwachsen-wolken.ts) liefert den Brückenkopf [quer, vom Tor weg] an `from`; der Test „an jedem Brückenkopf liegt freier Boden“ sichert je Seed ein freies, erreichbares Wolkenfeld daneben (dort passt der Schalter). Ins Feld umrechnen mit `wolkenField(world)` (mitwachsen-ferry.ts) oder `placeOf(seed).at`.
+- Die Felder einer Brücke liefert `bridgeCells(a, b, bridge)` samt Band (0 … 5) und Höhe; blass/angeschaltet kann am Feld (`Cell.color`) oder im Bild hängen. Der Regenbogenberg hat keinen Boden `rainbow`, nur Brücken haben ihn.
+- Brücke A als erstes Ziel: Sehenswürdigkeiten werden nach Abstand vom Bett geordnet; `wolken:freunde` liegt an D, also weiter weg als A.
+
+**Für #35** (Sternchen 1–9): Die Sternwolke ist leer (Boden Höhe 6, etwa 80 Felder); belegt sind nur die Halte (4, 57) und (−4, 56) [quer, vom Tor weg] samt Warteplätzen daneben. Ein Pfad 1–9 passt etwa als Bogen über ihre Nordhälfte.
