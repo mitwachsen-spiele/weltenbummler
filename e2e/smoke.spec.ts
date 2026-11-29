@@ -2254,6 +2254,118 @@ test(
   },
 );
 
+// Spielorte der Wolkenwelt (#26) über den Entwickler-Schalter (`?entwickler=wolken`): Die Figur hüpft über das Trampolin
+// der Hüpfwolke (in 2D und 3D gezeichnet), dann trägt das Wolkenpolster der Regenbogenrutsche sie vom Gipfel hinab bis
+// zum Südfuß (Körper mit Sitz unterwegs, danach steht es wieder oben); gespeichert wird im Entwickler-Schalter nichts
+test('Spiel: Trampolin federt, die Rutsche trägt die Figur hinab, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Cell = { ground: string; solid: boolean; deco: string | null; note?: number };
+  type Body = { id: string; x: number; y: number; seat?: true };
+  type Game = {
+    world: { cell(x: number, y: number): Cell; homes: { wolken: { bed: [number, number] } } };
+    state: {
+      player: { x: number; y: number; dir: string };
+      animals: { x: number; y: number }[];
+      ride?: { id: string };
+    };
+    rides: readonly Body[];
+    apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+    lift(): void;
+    r3d: unknown;
+    gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+  };
+  const game = await openGame(page, { clock: true, dev: 'wolken' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  await render(page, 2);
+  // neben ein Feld stellen (Mitte des Trampolins bzw. Wolkenpolster), zu ihm schauend, auf freien Boden ohne Ding
+  const besides = (target: 'trampoline' | 'ride:rutsche') =>
+    game.evaluate((node, t) => {
+      const el = node as unknown as Game;
+      const [bx, by] = el.world.homes.wolken.bed;
+      let at: [number, number] | undefined;
+      const body = el.rides.find((r) => r.id === t);
+      if (body) at = [Math.round(body.x), Math.round(body.y)];
+      for (let y = by - 80; y <= by + 80 && !at; y++)
+        for (let x = bx - 80; x <= bx + 80 && !at; x++) {
+          const c = el.world.cell(x, y);
+          if (c.deco === t && c.note === 4) at = [x, y];
+        }
+      if (!at) return null;
+      const dirs: [string, number, number][] = [
+        ['e', 1, 0],
+        ['w', -1, 0],
+        ['s', 0, 1],
+        ['n', 0, -1],
+      ];
+      for (const [dir, dx, dy] of dirs) {
+        const [px, py] = [at[0] - dx, at[1] - dy];
+        const c = el.world.cell(px, py);
+        if (
+          c.solid ||
+          c.ground === 'sky' ||
+          c.ground === 'rainbow' ||
+          el.state.animals.some((a) => a.x === px && a.y === py)
+        )
+          continue;
+        if (t === 'trampoline' ? c.deco !== 'trampoline' : c.deco) continue;
+        el.state = { ...el.state, player: { x: px, y: py, dir } };
+        el.lift();
+        return { dir, at };
+      }
+      return null;
+    }, target);
+  const tramp = await besides('trampoline');
+  expect(tramp).not.toBeNull();
+  await ticks(page, 2);
+  await expect
+    .poll(async () => {
+      await render(page);
+      return game.evaluate((node) => {
+        const el = node as unknown as Game;
+        return el.r3d ? !!el.gl3d?.views.decos.decos.trampoline : true; // das Trampolin kommt aus dem 3D-Teil
+      });
+    })
+    .toBe(true);
+  await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), tramp!.dir);
+  await ticks(page, 2);
+  await render(page, 2);
+  const onIt = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    return el.world.cell(el.state.player.x, el.state.player.y).deco;
+  });
+  expect(onIt).toBe('trampoline');
+  // die Rutsche: in das Wolkenpolster hinein, unterwegs sitzt die Figur darin, unten steigt sie aus
+  await render(page, 2);
+  const pad = await besides('ride:rutsche');
+  expect(pad).not.toBeNull();
+  await ticks(page, 2);
+  await render(page, 2);
+  await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d, fresh: true }), pad!.dir);
+  await ticks(page, 40);
+  await render(page, 2);
+  expect(
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      return { ride: el.state.ride?.id ?? null, seat: !!el.rides.find((r) => r.id === 'ride:rutsche')?.seat };
+    }),
+  ).toEqual({ ride: 'rutsche', seat: true });
+  await ticks(page, 80);
+  await render(page, 2);
+  expect(
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const b = el.rides.find((r) => r.id === 'ride:rutsche');
+      return { ride: el.state.ride?.id ?? null, top: !!b && !b.seat };
+    }),
+  ).toEqual({ ride: null, top: true });
+  expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Glitzi, der Glitzerdrache (Plan docs/games/wolkenwelt.md, Lieferung 3), über den Entwickler-Schalter
 // (`?entwickler=wolken&drache=1&bett=eis`): Eis- und Höhlentor offen, alle Arten getroffen, Glitzi fällig am Schneebett.
 // Die Figur wacht dort auf, er liegt eingerollt neben dem Bett (mit Modell aus dem Paket), wird in 2D und 3D gezeichnet;
