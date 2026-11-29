@@ -31,7 +31,7 @@ import {
 import { ferryRoute, wolkenField } from './mitwachsen-ferry';
 import { feastBodies, feastFx, forgetFeast, toots, TOOT_MAX } from './mitwachsen-fest-look';
 import { buddyRoute, drache, feastDue, feastRoute } from './mitwachsen-flight';
-import { DRACHE } from './mitwachsen-drache';
+import { DRACHE, cushionOf } from './mitwachsen-drache';
 import { onStarCloud, starsIn } from './mitwachsen-schafe';
 import { BOUNCES, PLAY_SIGHTS, SLIDE, SLIDE_SPEC, slide, slideRoute, trampolineSpots } from './mitwachsen-spielorte';
 import {
@@ -47,7 +47,7 @@ import {
   slideFx,
   trampolineBoxes,
 } from './mitwachsen-spielorte-look';
-import { withBett } from './mitwachsen-wolken-save';
+import { bettOf, withBett } from './mitwachsen-wolken-save';
 
 const RULES = [EIS_PACK, HOEHLE_PACK, WOLKEN_PACK, FAHRT_PACK];
 const OPEN: State['openGates'] = ['eis', 'hoehle', 'wolken'];
@@ -336,7 +336,7 @@ describe('Festfahrt', () => {
   });
 
   it.each(seedsFor(seedRange(1, 20)))(
-    'Seed %i: die Strecke mit Schleife endet wie der Heimflug neben der Torplatte, fliegt, nur hin; länger als der Heimflug',
+    'Seed %i: die Strecke mit Schleife endet wie der Heimflug am Kissen am Lichtungsbett (#47), fliegt, nur hin; länger als der Heimflug',
     (seed) => {
       const w = worldFor(seed);
       const f = feastRoute(w);
@@ -384,6 +384,11 @@ describe('Festfahrt', () => {
     expect(feast).toBeDefined();
     expect(stageOf(s.packs, 'wolken')).toBe('fest');
     expect(drache.feast?.(s, w)).toBe(false);
+    // sie endet am Lichtungsbett (#47): Glitzi steht auf seinem Kissen dort, das ist jetzt sein Bett
+    const c = cushionOf(w, 'lichtung')!;
+    expect(bettOf(s.packs)).toBe('lichtung');
+    expect(s.animals.find((a) => a.id === DRACHE)).toMatchObject({ x: c[0], y: c[1], landed: true });
+    expect(Math.max(Math.abs(s.player.x - c[0]), Math.abs(s.player.y - c[1]))).toBeLessThanOrEqual(2);
     // Bild: Fahrzeuge tuten (nur bekannte, höchstens 6 s), Regenbogen wächst, dann der Stern
     const fx = feastFx(feast as Extract<GameEvent, { type: 'ride' }>, s)!;
     expect(fx.score.length).toBeGreaterThan(3);
