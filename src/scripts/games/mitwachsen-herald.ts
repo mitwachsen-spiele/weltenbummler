@@ -6,7 +6,7 @@
 // Eis-Welt oder wenn es nicht lädt), gibt es ihn nicht. Teil der Regeln (mitwachsen-state.ts) und der Ansicht.
 // Spezifikation: docs/specs/mitwachsen.md („Tok und die Bahn“, Tok erscheint)
 
-import type { GateId } from '../../data/games/mitwachsen';
+import { gateOfKey, type GateId, type SpeciesId } from '../../data/games/mitwachsen';
 import type { Guided } from './mitwachsen-guide';
 import type { PackEvent, Ride } from './mitwachsen-pack-types';
 import {
@@ -116,12 +116,22 @@ export type HeraldRules = {
 
 /**
  * Der Bote, wenn er da ist (ein Wesen mit `mode: 'herald'`; mit `species` nur dieser, etwa Tok neben Glitzi). Ohne Art
- * (Leiste, Pfeil der Karte) nur ein Bote, der etwas will: nie ein Begleiter (`buddy`, Glitzi nach dem Glitzerfeuer)
+ * (Leiste, Pfeil der Karte) nur ein Bote, der etwas will: nie ein Begleiter (`buddy`, Glitzi nach dem Glitzerfeuer), und
+ * vor allen anderen einer, dessen Tor noch zu ist (Glitzi vor Tok, der nach dem Höhlentor nur noch im Lokschuppen wohnt:
+ * sonst stand Tok für immer auf dem Gast-Platz der Lichtung und Glitzi nie, Issue „Glitzi kommt nicht“)
  */
 export const heraldOf = <A extends { mode: string; species?: string; buddy?: true }>(
-  s: { animals: readonly A[] },
+  s: { animals: readonly A[]; openGates?: readonly GateId[] },
   species?: string,
-): A | undefined => s.animals.find((a) => a.mode === 'herald' && (species ? a.species === species : !a.buddy));
+): A | undefined => {
+  if (species) return s.animals.find((a) => a.mode === 'herald' && a.species === species);
+  const all = s.animals.filter((a) => a.mode === 'herald' && !a.buddy);
+  const shut = (a: A) => {
+    const gate = a.species ? gateOfKey(a.species as SpeciesId) : undefined;
+    return !!gate && !s.openGates?.includes(gate);
+  };
+  return all.find(shut) ?? all[0];
+};
 
 /** Ohne Ritual am Tor (sein Paket fehlt): Es tut nichts */
 const NONE: HeraldRules = { step: () => {}, meet: () => false };

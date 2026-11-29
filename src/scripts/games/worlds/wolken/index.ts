@@ -27,7 +27,7 @@ import type { Sight } from '../../mitwachsen-sight';
 import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
 import { buildWolken, placeWolken } from './mitwachsen-wolken';
-import { DRACHE_RULES } from './mitwachsen-drache';
+import { DRACHE_RULES, GLITZI_SIGHT } from './mitwachsen-drache';
 import { drache } from './mitwachsen-flight';
 import { haltSight } from '../../mitwachsen-ride-kit';
 import { FERRIES } from './mitwachsen-ferry';
@@ -47,9 +47,9 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   // Fahrzeug: erster Flug vom Bett zum Wolkentor, danach das Pendel (mitwachsen-flight.ts; Fahrregeln aus dem Paket der
   // Fahrzeuge), dazu die zwei Trage-Wölkchen auf die Sternwolke (mitwachsen-ferry.ts)
   rules: { bump: () => false, herald: DRACHE_RULES, ritual: GLITTER, vehicle: drache, more: FERRIES },
-  // sein Sattel lockt bis zum ersten Flug, die Halte der Trage-Wölkchen bis zur ersten Fahrt, die neuen Freunde am
+  // Glitzi lockt, solange er fällig am Bett schläft (bis er geweckt ist), sein Sattel bis zum ersten Flug, die Halte der Trage-Wölkchen bis zur ersten Fahrt, die neuen Freunde am
   // Brückenkopf von D, bis eines von ihnen getroffen ist
-  sights: [haltSight(drache), ...FERRIES.map(haltSight), FRIENDS_SIGHT],
+  sights: [GLITZI_SIGHT, haltSight(drache), ...FERRIES.map(haltSight), FRIENDS_SIGHT],
   dawn: wakeRides, // am nächsten echten Spieltag wacht Glitzi auf, wenn er am Abend schlafend kam
   view,
   view3d: () => import('./view-3d').then((m) => m.view3d),

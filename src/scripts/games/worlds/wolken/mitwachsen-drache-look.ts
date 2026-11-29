@@ -63,8 +63,9 @@ export function dracheFx(e: HeraldEvent): RideFx | undefined {
     case 'appear':
       return { score: shooting(), burst: STAR };
     case 'nap':
-    case 'snore':
       return { score: [ZZZ], zzz: true };
+    case 'snore':
+      return { score: [ZZZ], zzz: true, burst: GLITTER.slice(0, 3) }; // er schnarcht Glitzerwölkchen
     case 'wake':
       return { score: [...sneeze(), fwupp(0.35), ...trill(0.5)], who: e.id, burst: GLITTER };
     case 'call':
@@ -95,7 +96,10 @@ function glitterFx(n: number): RideFx {
  * wecken; seit dem Abend schlafend: morgen), bis er wach bereitsteht. Vorher nichts von hier: Das Tor zeigt das
  * Zeichen seiner Welt
  */
-export const lacks = (state: Pick<Heralded, 'openGates' | 'met' | 'packs'>, gate: GateId): SpeciesId | undefined => {
+export const lacks = (
+  state: Pick<Heralded, 'openGates' | 'met' | 'packs'> & Partial<Pick<Heralded, 'garden'>>,
+  gate: GateId,
+): SpeciesId | undefined => {
   if (gate !== GATE || state.openGates.includes(GATE) || !keyInPlay(GATE, state.openGates)) return undefined;
   return unmet(state) ?? (dracheReady(state.packs) ? undefined : 'drache');
 };

@@ -713,8 +713,13 @@ class LarmicMitwachsen extends HTMLElement {
    * freut sich oder fliegt fort, mit Zwitschern und ein paar Funken. Gefunden wird gleich gespeichert
    */
   private sight(e: Extract<GameEvent, { type: 'sight' }>) {
-    this.sfx.score(sightScore(e, [...this.renderer.views.values()], this.state));
+    const views = [...this.renderer.views.values()];
+    this.sfx.score(sightScore(e, views, this.state));
     if (e.what !== 'call') this.burst('', SIGHT_SPARKS, 10, { x: e.x, y: e.y, z: this.world.cell(e.x, e.y).h + 0.6 });
+    // ruft ein Bote (Glitzi schläft am Bett), funkelt er dabei ein wenig: So sieht man, woher der Ruf kommt
+    const c = e.call;
+    const fx = c?.type === 'herald' ? views.map((v) => v.heraldFx?.(c, this.state)).find((f) => f?.burst) : undefined;
+    if (c?.type === 'herald' && fx?.burst) this.burst(c.id, fx.burst, 6);
     if (e.what === 'found') this.save();
   }
 

@@ -906,6 +906,7 @@ describe('Das Eistor geht mit dem Pinguin auf', () => {
     expect(world.cell(g.x, g.y).garden).toBe(true);
     expect(ice(g.x, g.y)).toBe(true);
     expect(s.garden.filter((p) => p.id.startsWith('eis:'))).toEqual([{ id: GUIDE, species: 'pinguin' }]); // als erstes
+    expect(s.met).toContain(GUIDE); // eingezogen gilt als getroffen, auch ohne Hineinlaufen (Issue „Glitzi kommt nicht“)
     expect(s.calm).toBe(s.day); // heute kein Pustewind
     expect(pending(s)).toBe(false);
     expect(ice(...g.spawn) && world.cell(...g.spawn).garden).toBe(true); // sein Platz auf der Schneewiese
