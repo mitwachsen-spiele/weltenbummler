@@ -25,7 +25,10 @@
 // die Stufe des Begleiters: gespeichert `offen`, später `fest`; ein Stand aus Lieferung 4 ist damit schon Begleiter, ohne
 // Migration) in allen Welten: Er liegt am Platz des Gasts neben dem Bett, in dem zuletzt geschlafen wurde (`bett`, nach
 // dem Laden dort, wo die Figur aufwacht), morgens schlafend, bis man ihn antippt oder in ihn läuft; wach und nah am Kissen
-// ist er das Fahrzeug zur Wolkenwelt (mitwachsen-flight.ts, `buddyRoute`), weiter weg folgt er ohne Sattel (`solo`).
+// ist er das Fahrzeug (mitwachsen-flight.ts, `buddyRoute`, seit #47 von Bett zu Bett), weiter weg folgt er ohne Sattel
+// (`solo`). Seit #47 übernimmt er das Bett, an dessen Kissen die Figur mit ihm ankommt (Lichtung und Wolkenwelt,
+// `SHUTTLE`; geflogen: `landed` in mitwachsen-flight.ts, zu Fuß: `arrive`); nach einer Landung legt er sich erst mit
+// Sattel hin, wenn die Figur einmal weiter als `BACK` vom Kissen weg war (`Animal.landed`): kein Rückflug aus Versehen.
 // Fährt die Figur mit einem anderen Fahrzeug, fliegt er nebenher (`aloft`, besetzt kein Feld, das Bild zeichnet sein
 // Paket) und landet am Halt; fährt es durch einen Tunnel (`RideSpec.tunnel`: Bahn, Funkel), wartet er am Halt (`bench`),
 // bis die Figur wieder nah ist. Führt der Funkelfreund zu Neuem, fliegt er an dessen Stelle voraus (`Friend.by`,
@@ -60,6 +63,8 @@ export const STAY = 5;
 export const BACK = 3;
 /** Wartet die Figur, pustet er höchstens so oft einen leisen Glitzerpuff (20 s) */
 export const PUFF_EVERY = 200;
+/** Die Betten des Pendels (#47): zwischen ihren Kissen fliegt er hin und her und übernimmt das Bett, an dem er ankommt */
+export const SHUTTLE: readonly RegionId[] = ['lichtung', 'wolken'];
 /** So nah am Bett (Felder, Schachbrett) liegt sein Wolkenkissen höchstens */
 export const BEDSIDE = 4;
 /**
@@ -199,11 +204,35 @@ function buddyStep(s: Heralded, world: World, d: Walker | undefined, cmd: Cmd, e
     if (cheb(d, s.player) > LOST || world.realm(d.x, d.y) !== world.realm(s.player.x, s.player.y)) return;
     delete d.bench; // sie ist wieder da
   }
+  // gerade gelandet (#47): Er bleibt als Wesen, bis die Figur einmal vom Kissen weg war (kein Rückflug aus Versehen)
+  if (d.landed && away(s, world, BACK)) delete d.landed;
   const f = (s as Led).lure?.friend;
   if (f?.by === DRACHE) return lead(d, f, events);
   if (d.aloft) return land(s, world, d);
+  walk(s, world, d, events);
+}
+
+/**
+ * Wach am Boden: gerade gelandet bleibt er bei ihr; sonst übernimmt er ein Bett, an dessen Kissen sie mit ihm ankommt,
+ * und legt sich am Kissen mit Sattel hin (das Fahrzeug); weiter weg folgt er
+ */
+function walk(s: Heralded, world: World, d: Walker, events: Events) {
+  if (d.landed) return follow(s, world, d, events);
+  arrive(s, world);
   if (!away(s, world, BACK)) return remove(s); // zurück am Kissen: Er legt sich mit Sattel darauf (das Fahrzeug)
   follow(s, world, d, events);
+}
+
+/**
+ * Zu Fuß mit ihm an einem Kissen angekommen (#47): Kommt die Figur mit dem folgenden Glitzi höchstens `BACK` an das
+ * Kissen eines anderen Betts des Pendels (`SHUTTLE`), übernimmt er dieses Bett (`bett`); dann legt er sich dort mit
+ * Sattel hin, und das Pendel geht von hier weiter. Gletschertal und Grotte bleiben, wie sie waren (#52)
+ */
+function arrive(s: Heralded, world: World) {
+  const realm = world.realm(s.player.x, s.player.y);
+  if (!SHUTTLE.includes(realm) || realm === bettOf(s.packs)) return;
+  const at = cushionOf(world, realm);
+  if (at && cheb(s.player, { x: at[0], y: at[1] }) <= BACK) s.packs = withBett(s.packs, realm);
 }
 
 /**
@@ -305,6 +334,7 @@ function sleepIn(s: Heralded, world: World, d: Walker | undefined, events: Event
     d.nap = true;
     delete d.aloft;
     delete d.bench;
+    delete d.landed;
   } else if (d) remove(s); // kein Platz frei: Er liegt beim Aufwachen dort, wo dann Platz ist
   const [x, y] = spot ?? bed;
   events.push({ type: 'herald', what: fresh ? 'appear' : 'nap', id: DRACHE, x, y, persist: true });

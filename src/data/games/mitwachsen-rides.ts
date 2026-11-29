@@ -176,14 +176,16 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
   },
   // Glitzi, der Glitzerdrache (Paket der Wolkenwelt, Plan docs/games/wolkenwelt.md, Teil A): Die Figur sitzt im Sattel;
   // der erste Flug vom Bett zur Bucht des Wolkentors (nur hin, `RideRoute.oneway`), nach dem Glitzerfeuer als Begleiter
-  // (#33) vom Kissen am Bett zur Ankunftswolke bzw. vom Wolkenbett auf die Lichtung; fliegt (`RideRoute.air`), Höhe nur
-  // im Bild. Höchstens 10 Felder je s (Schritte im Raster, schräg im Bild langsamer): Kurze Flüge (vom Lichtungsbett)
-  // dauern 15 s, die langen aus Gletschertal und Grotte bis 30 s (nie mehr als 10 % über dem Tempo, `rideTicks`). Signal: A5 → E6 → G6, hell wie Glitzer (sein Triller G5–A5–C6 ist sein Ruf als Wesen)
+  // (#33) von Bett zu Bett (#47): vom Lichtungsbett bis neben das Wolkenbett und zurück; fliegt (`RideRoute.air`), Höhe
+  // nur im Bild. Höchstens 12 Felder je s (`pace` 1,2 seit #47, gemessen über Seeds 1–900 in #45; Schritte im Raster,
+  // schräg im Bild langsamer): kurze Flüge 15 s, der längste (Lichtungsbett → Wolkenbett, Seed 48) knapp 27 s, keiner
+  // über 30 s (nie mehr als 10 % über dem Tempo, `rideTicks`). Signal: A5 → E6 → G6, hell wie Glitzer (sein Triller
+  // G5–A5–C6 ist sein Ruf als Wesen)
   {
     id: 'wolken',
     gate: 'wolken',
     ticks: [150, 200],
-    pace: 1,
+    pace: 1.2,
     signal: [880, 1318.51, 1567.98],
     color: '#8fe0c4',
     pennant: 'stern',

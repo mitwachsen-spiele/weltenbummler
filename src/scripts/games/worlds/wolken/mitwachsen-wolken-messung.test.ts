@@ -1,7 +1,8 @@
 // Messung (kein Gate) für den Umbau der Wolkenwelt (#29, Spike U1 #45, docs/games/wolkenwelt.md, Nachtrag „Umbau
 // U1–U8“): je Seed die Lage des Gangs, der Wolkensteg, der Weg zu Fuß von der Mündung zum Bett und Glitzis Flüge
-// (Lichtungsbett → Ankunftswolke heute, → Wolkenbett heute und im Entwurf für U5, Festfahrt, aus Gletschertal und
-// Grotte bis zum Wolkenbett durch den Gang) samt Flugzeit je `pace` wie `rideTicks`. Läuft nur mit
+// (seit U3 #47 gebaut: Lichtungsbett → Wolkenbett und zurück, Festfahrt; geschätzt: Lichtungsbett → Ankunftswolke wie
+// vor U3, → Wolkenbett im Entwurf für U5, aus Gletschertal und Grotte bis zum Wolkenbett durch den Gang) samt Flugzeit
+// je `pace` wie `rideTicks`. Läuft nur mit
 // `MITWACHSEN_MEASURE=<Datei>` (eine Zeile JSON je Seed, dazu `<Datei>.txt` mit der Zusammenfassung), Seeds aus
 // `MITWACHSEN_SEEDS` (etwa `1-900`), in Stücken zu 50; mehrere Bereiche parallel in eigenen Läufen, dann die Zeilen
 // zusammen auswerten. Aufruf etwa:
@@ -14,12 +15,14 @@ import { BESIDE, plateRow } from '../../mitwachsen-bay';
 import { canStep, createWorld, type World } from '../../mitwachsen-world';
 import { BAHN_PACK, BUILT, EIS_PACK, HOEHLE_PACK, WOLKEN_PACK, seedChunks, seedRange } from '../../test-worlds';
 import { GUEST, cushionOf } from './mitwachsen-drache';
-import { CUSHION, WOLKEN_SPEC, buddyRoute, feastRoute, flightRoute, wolkenAt } from './mitwachsen-flight';
+import { WOLKEN_SPEC, buddyRoute, feastRoute, flightRoute, wolkenAt } from './mitwachsen-flight';
 
 const OUT = process.env.MITWACHSEN_MEASURE;
 const [FROM, TO] = (process.env.MITWACHSEN_SEEDS ?? '1-50').split('-').map(Number) as [number, number];
 /** Wolkenbett [quer, vom Tor weg]: heute und im Entwurf für U5 (V2, mitwachsen-wolken-plan.test.ts) */
 const BEDS = { heute: [-13, 20], entwurf: [-9, 14] } as const;
+/** Glitzis Kissen auf der Ankunftswolke bis U3 (#47) [quer, vom Tor weg], nur noch zum Vergleich */
+const ARRIVAL = [-3, 4] as const;
 const PACES = [1, 1.1, 1.2, 1.3, 1.36];
 
 const man = (a: readonly number[], b: readonly number[]) => Math.abs(a[0]! - b[0]!) + Math.abs(a[1]! - b[1]!);
@@ -60,24 +63,24 @@ function measure(seed: number): Row {
   };
   row.fuss = steps(w, mouth, w.homes.wolken.wake[0]!);
   const r = buddyRoute(w, 'lichtung')!;
-  const cloud = at(...CUSHION);
   const len = r.path.length - 1;
-  row.ankunft = len;
-  // der Flug geht durch den Gang an der Seite der Landung (`gateAt(w, deep, u)`), dann gerade zum Kissen
+  const cloud = at(...ARRIVAL);
+  // der Flug geht durch den Gang an der Seite der Landung (`gateAt(w, deep, u)`), dann gerade zum Kissen am Wolkenbett
   const perp: Point = [-g.out[1], g.out[0]];
-  const u = [BESIDE, -BESIDE].find((s) => {
-    const deep: Point = [end[0] + perp[0] * s, end[1] + perp[1] * s];
-    const p = r.path[len - man(deep, cloud)];
-    return p?.[0] === deep[0] && p[1] === deep[1];
-  })!;
-  const deep: Point = [end[0] + perp[0] * u, end[1] + perp[1] * u];
+  const deepOf = (s: number): Point => [end[0] + perp[0] * s, end[1] + perp[1] * s];
+  const u = [BESIDE, -BESIDE].find((s) => r.path.some((p) => p[0] === deepOf(s)[0] && p[1] === deepOf(s)[1]))!;
+  const deep = deepOf(u);
+  const upTo = r.path.findIndex((p) => p[0] === deep[0] && p[1] === deep[1]);
+  row.ankunft = upTo + man(deep, cloud);
+  row['bett-heute'] = len; // gebaut (#47)
+  row.zurueck = (buddyRoute(w, 'wolken')?.path.length ?? 1) - 1;
   const door: Point = [g.mid[0] + perp[0] * u, g.mid[1] + perp[1] * u];
   const guest = (b: readonly [number, number]): Point => {
     const p = at(...b);
     return [p[0] + GUEST[0], p[1] + GUEST[1]];
   };
   for (const [name, b] of Object.entries(BEDS)) {
-    row[`bett-${name}`] = len - man(deep, cloud) + man(deep, guest(b));
+    if (name !== 'heute') row[`bett-${name}`] = upTo + man(deep, guest(b));
     for (const bett of ['eis', 'hoehle'] as const) {
       const f = flightRoute(w, bett);
       const land = plateRow(g, u);
@@ -102,13 +105,14 @@ describe.runIf(!!OUT)('Messung für den Umbau der Wolkenwelt', () => {
       'fuss',
       'ankunft',
       'bett-heute',
+      'zurueck',
       'bett-entwurf',
       'fest',
       'eis-entwurf',
       'hoehle-entwurf',
     ])
       lines.push(`${key}: ${q(key).join(' / ')}`);
-    for (const key of ['bett-heute', 'bett-entwurf', 'fest', 'hoehle-entwurf'])
+    for (const key of ['bett-heute', 'zurueck', 'bett-entwurf', 'fest', 'hoehle-entwurf'])
       for (const pace of PACES) {
         const over = rows.filter((r) => ticks(Number(r[key]), pace) > 300).map((r) => r.seed);
         const worst = Math.max(...rows.map((r) => Number(r[key])));
