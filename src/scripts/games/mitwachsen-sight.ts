@@ -69,6 +69,10 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   sheep: 'wolken:wolkenhaufen',
   bleat: null, // ein fertiges Wolkenschaf blökt: Dorthin führte schon sein Wolkenhaufen
   numstar: 'wolken:sternchen',
+  bounce: 'wolken:trampolin',
+  fountain: 'wolken:brunnen',
+  pond: 'wolken:teich',
+  dandelion: 'wolken:pusteblumen',
 };
 
 /** Womit ein Ding ruft: sein eigenes Ereignis (die Ansicht spielt dessen Klang leiser) oder die Melodie seines Steins */

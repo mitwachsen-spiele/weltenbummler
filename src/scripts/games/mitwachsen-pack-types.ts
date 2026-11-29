@@ -81,7 +81,11 @@ export type PackEvent =
   | { type: 'stripe'; x: number; y: number; band: number } // Farbstreifen einer angeschalteten Regenbogenbrücke klingt beim Betreten (Band 0 … 5)
   | { type: 'sheep'; x: number; y: number; stage: number } // Wolkenhaufen der Wolkenwelt wächst (Stufe 1 … 3, 3: Wolkenschaf; gleich gespeichert; #35)
   | { type: 'bleat'; x: number; y: number } // ein fertiges Wolkenschaf blökt, wenn die Figur hineinläuft
-  | { type: 'numstar'; x: number; y: number; n: number }; // Sternchen der Wolkenwelt klingt beim Betreten und zeigt seine Ziffer
+  | { type: 'numstar'; x: number; y: number; n: number } // Sternchen der Wolkenwelt klingt beim Betreten und zeigt seine Ziffer
+  | { type: 'bounce'; x: number; y: number; n: number } // Wolken-Trampolin federt die Figur hoch (`n`: der wievielte Sprung in Folge, 0 … 4; #26)
+  | { type: 'fountain'; x: number; y: number } // Glitzerbrunnen der Wolkenwelt sprudelt und spielt seine Melodie
+  | { type: 'pond'; x: number; y: number; n: number } // Sternenteich der Wolkenwelt klingt (Ton `n`, 0 … 3)
+  | { type: 'dandelion'; x: number; y: number }; // Pusteblume der Wolkenwelt: Die Schirmchen fliegen
 
 /**
  * Was die Regeln einer Welt vom Zustand sehen und ändern dürfen: den gespeicherten Zustand der Welt-Pakete (`packs`, je

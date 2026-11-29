@@ -109,13 +109,14 @@ export const RULES: Rule[] = [
       // nebenher fliegen, voraus führen, Flügelschlag, Glitzerspur, Sternschnuppe); Lieferung 5: Regenbogenberg,
       // Sternwolke, Brücken D und E, Trage-Wölkchen (Strecken, Körper, Töne), Modelle der vier neuen Arten, neue Freunde;
       // #34: Brückenschalter (Regeln, Spielstand, Schleier, laufender Regenbogen, Töne); #35: Wolkenschafe und
-      // Sternchen 1–9 (Regeln, Spielstand, Bild, Ziffern, Töne); geholt, sobald das Wolkentor eine Rolle spielt
+      // Sternchen 1–9 (Regeln, Spielstand, Bild, Ziffern, Töne); #26: Spielorte (Trampolin, Rutsche, Glitzerbrunnen,
+      // Sternenteich, Pusteblumen) und Festfahrt; geholt, sobald das Wolkentor eine Rolle spielt
       { chunks: /\/welt-wolken\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-wolken-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wolken)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 53,6 KB (#35, Wolkenschafe und Sternchen): über der Grenze, darum nach gemessen + 10 %
-    budget: 59.0 * 1024,
+    // Gemessen 62,4 KB (#26, Spielorte und Festfahrt): über der Grenze, darum nach gemessen + 10 %
+    budget: 68.6 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

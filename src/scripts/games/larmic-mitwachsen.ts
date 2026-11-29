@@ -98,6 +98,10 @@ const PACK_TYPES: Record<PackEvent['type'], true> = {
   sheep: true,
   bleat: true,
   numstar: true,
+  bounce: true,
+  fountain: true,
+  pond: true,
+  dandelion: true,
 };
 const PACKED: ReadonlySet<string> = new Set(Object.keys(PACK_TYPES));
 const packed = (e: { type: string }): e is PackEvent => PACKED.has(e.type);
@@ -119,6 +123,13 @@ const PACK_ONLY: ReadonlySet<string> = new Set<PackOnly['type']>([
   'bleat',
 ]);
 const packOnly = (e: { type: string }): e is PackOnly => PACK_ONLY.has(e.type);
+/** Ereignisse der Wolkenwelt mit Glitzern am Ort (`cloudy`) */
+type Cloudy = Extract<
+  PackEvent,
+  { type: 'bridge' | 'stripe' | 'numstar' | 'sheep' | 'bounce' | 'fountain' | 'pond' | 'dandelion' }
+>;
+const CLOUDY: ReadonlySet<string> = new Set('bridge stripe numstar sheep bounce fountain pond dandelion'.split(' '));
+const cloudy = (e: { type: string }): e is Cloudy => CLOUDY.has(e.type);
 
 class LarmicMitwachsen extends HTMLElement {
   private store!: Store;
@@ -930,8 +941,7 @@ class LarmicMitwachsen extends HTMLElement {
     if (packOnly(e)) return; // Säule, Grottenolm, Netz, Klingeltor: Bild und Ton aus dem Paket
     // Laternen-Tanne angezündet, Leuchtpilz geweckt, Türmchen gewachsen: Es bleibt (Bild und Ton aus dem Paket)
     if (e.type === 'treelamp' || e.type === 'caveshroom' || e.type === 'cavetower') return void this.save();
-    if (e.type === 'bridge' || e.type === 'stripe' || e.type === 'numstar' || e.type === 'sheep')
-      return this.cloudy(e, now);
+    if (cloudy(e)) return this.cloudy(e, now);
     if (e.type === 'heave') {
       // Hau-ruck am Höhlentor: Figur und Tok lehnen sich an den Stein (Bild und Ton aus dem Paket der Höhlenwelt)
       if (e.n > 0) this.hops.set('player', now);
@@ -970,14 +980,19 @@ class LarmicMitwachsen extends HTMLElement {
   /**
    * Ereignisse der Wolkenwelt: Brückenschalter (die Brücke bleibt an, gleich gespeichert, es glitzert am Kristall); ein
    * Farbstreifen oder ein Sternchen klingt und glitzert; ein Wolkenhaufen wächst (die Figur hüpft, es glitzert, das
-   * Schaf bleibt, gleich gespeichert). Bild und Töne aus dem Paket der Wolkenwelt
+   * Schaf bleibt, gleich gespeichert); das Trampolin federt (die Figur und Tiere ringsum hüpfen), Brunnen, Teich und
+   * Pusteblume glitzern. Bild und Töne aus dem Paket der Wolkenwelt
    */
-  private cloudy(e: Extract<PackEvent, { type: 'bridge' | 'stripe' | 'numstar' | 'sheep' }>, now: number) {
-    const up = e.type === 'bridge' || e.type === 'sheep';
+  private cloudy(e: Cloudy, now: number) {
+    const up = e.type === 'bridge' || e.type === 'sheep' || e.type === 'fountain' || e.type === 'pond';
     const z = this.world.cell(e.x, e.y).h + (up ? 0.4 : -0.6);
-    this.burst('', SPARKS.wolken, e.type === 'sheep' ? 10 : 4, { x: e.x, y: e.y - 0.3, z }, true);
-    if (e.type === 'sheep') this.hops.set('player', now);
-    if (up) this.save();
+    const many = e.type === 'sheep' || e.type === 'fountain' || e.type === 'dandelion';
+    this.burst('', SPARKS.wolken, many ? 10 : 4, { x: e.x, y: e.y - 0.3, z }, true);
+    if (e.type === 'sheep' || e.type === 'bounce') this.hops.set('player', now);
+    if (e.type === 'bounce')
+      for (const a of this.state.animals)
+        if (Math.max(Math.abs(a.x - e.x), Math.abs(a.y - e.y)) <= 4) this.hops.set(a.id, now); // Tiere ringsum hüpfen mit
+    if (e.type === 'bridge' || e.type === 'sheep') this.save();
   }
 
   /** Am Klangstein: Noten steigen auf, solange die Figur zuhört; Menü oder Hinweis halten die Geschichte an */

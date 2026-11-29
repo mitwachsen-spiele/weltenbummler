@@ -34,8 +34,8 @@ export function wolkenField(world: World): ((u: number, o: number) => Point) | u
   return wolkenAt(world, w);
 }
 
-/** Begehbare Felder der Wolkenwelt nah bei `p`, nicht auf der Strecke, die nächsten zuerst (Warteplätze) */
-function seatsNear(world: World, p: Point, on: ReadonlySet<string>): Point[] {
+/** Begehbare Felder der Wolkenwelt nah bei `p`, nicht auf der Strecke, die nächsten zuerst (Warteplätze; auch für die Rutsche) */
+export function seatsNear(world: World, p: Point, on: ReadonlySet<string>): Point[] {
   const out: Point[] = [];
   for (let d = 1; d <= 3 && out.length < SEATS; d++)
     for (let y = p[1] - d; y <= p[1] + d; y++)

@@ -145,6 +145,7 @@ describe('Schleife (RideRoute.loop, die Grubenbahn)', () => {
     ]);
     expect(RIDES.filter((r) => r.slide).map((r) => [r.id, r.out, r.pennant, r.loop])).toEqual([
       ['rodel', undefined, undefined, undefined],
+      ['rutsche', undefined, undefined, undefined],
     ]);
     // zwei Rundfahrten: Funkel in der Grotte, die Schneeraupe im Eis
     expect(RIDES.filter((r) => r.loop).map((r) => [r.id, r.out, r.pennant])).toEqual([

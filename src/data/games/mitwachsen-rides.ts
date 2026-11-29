@@ -20,10 +20,11 @@ import type { GateId } from './mitwachsen';
  * der Glitzerdrache (`'wolken'`: seit Lieferung 3 sein Spielstand `packs.fahrt.wolken` als Bote, seit Lieferung 4 das
  * Fahrzeug der Wolkenwelt: erster Flug vom Bett zum Wolkentor, seit #33 als Begleiter vom Bett zur Ankunftswolke), die
  * zwei Trage-Wölkchen der Wolkenwelt (`'trage-berg'` vom Gipfel des Regenbogenbergs, `'trage-bluete'` vom Nordrand der
- * Blütenwolke, je auf die Sternwolke und zurück; Spielgeräte, seit Lieferung 5)
+ * Blütenwolke, je auf die Sternwolke und zurück; Spielgeräte, seit Lieferung 5), die Regenbogenrutsche (`'rutsche'`, nur
+ * bergab am Regenbogenberg der Wolkenwelt, seit #26)
  */
 export type RideId =
-  'schlitten' | 'hoehle' | 'grube' | 'rodel' | 'raupe' | 'blase' | 'wolken' | 'trage-berg' | 'trage-bluete';
+  'schlitten' | 'hoehle' | 'grube' | 'rodel' | 'raupe' | 'blase' | 'wolken' | 'trage-berg' | 'trage-bluete' | 'rutsche';
 
 /**
  * Vorladen am Halt (`RIDE_PRELOAD`, Konzept „Reisewege“): Steht die Figur höchstens so viele Felder (Schachbrett) vor
@@ -205,5 +206,17 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     signal: [587.33, 783.99],
     color: '#eef4fb',
     ferry: true,
+  },
+  // Regenbogenrutsche am Regenbogenberg der Wolkenwelt (#26): ein Wolkenpolster gleitet gut 26 Felder in einer Spirale
+  // um den Gipfel hinab, mit 4 Feldern je s etwa 6,5 s (Plan: 6–8 s); Signal G6 → E6 → C6 (hell und abwärts wie der
+  // Rodelreifen, aber eigene Töne)
+  {
+    id: 'rutsche',
+    gate: 'wolken',
+    ticks: [60, 80],
+    pace: 0.4,
+    signal: [1567.98, 1318.51, 1046.5],
+    color: '#f7b3c2',
+    slide: true,
   },
 ];

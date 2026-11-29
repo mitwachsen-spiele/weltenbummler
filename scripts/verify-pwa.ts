@@ -29,11 +29,11 @@ const DIST = 'dist';
  * Gezählt ohne Three.js (`PRECACHE_WITHOUT`): Dessen Größe hängt an seiner Version und hat im Bundle-Gate eine eigene
  * Grenze (gemessen + 5 %, scripts/verify-bundles.ts). So gelten die 10 % Luft für das, was das Spiel selbst wächst,
  * statt zur Hälfte für eine fremde Bibliothek; zusammen bleibt alles durch beide Grenzen gedeckelt.
- * Gemessen 820,2 KiB (28.11.2026, mit dem ersten Teil der Wolkenwelt, Lieferung 2); Grenze gemessen + 10 % zuletzt
- * gesetzt bei 814,2 KiB. Angehoben wird erst, wenn
+ * Gemessen 871,2 KiB (29.11.2026, mit den Spielorten der Wolkenwelt, #26); Grenze gemessen + 10 % zuletzt
+ * gesetzt bei 871,2 KiB. Angehoben wird erst, wenn
  * weniger als 3 % Luft bleiben, dann wieder auf gemessen + 10 %, mit einem Satz Begründung in der Commit-Nachricht.
  */
-const PRECACHE_BUDGET = 896 * 1024;
+const PRECACHE_BUDGET = 958 * 1024;
 const PRECACHE_WITHOUT = ['Three.js'];
 const OPTS: PwaOptions = { origin: SITE.url, manifest: '/manifest.webmanifest', sw: SERVICE_WORKER };
 

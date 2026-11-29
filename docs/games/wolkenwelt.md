@@ -699,3 +699,33 @@ Gemessen (Build dieses PR): Kern 201,5 von 217,6 KB, 3D-Ansicht 96,0 von 105,1 K
 - Den Boden der Sternwolke umschließt ihr Wulst (`region: 'border'`): `cellsOf` aus dem Bett kommt dort nie hin. Sehenswürdigkeiten auf der Sternwolke rechnen ihre Felder direkt aus `wolkenField` (wie `starsIn`) und locken am besten erst dort (`ready` mit `onStarCloud`).
 - Auf der Hüpfwolke liegen die drei Haufen auf der Außenseite; die Mitte (3 × 3) ist frei für das Trampolin. Neue Spielorte mit Stufen nach dem Spielstand: 2D über `decos` mit `at.packs`, 3D zusätzlich über `stamp` (in view-3d.ts aneinandergehängt).
 - Die Wolkenwelt-Dinge stehen jetzt in drei Testdateien mit eigenem Bild (`mitwachsen-wolken.test.ts` schließt `rainbowswitch`, `cloudheap`, `numstar` aus seiner allgemeinen Prüfung aus); neue Dinge mit eigenem Bild ebenso dort ausnehmen und eigens prüfen.
+
+## Lieferung 6: Spielorte und Festfahrt (Issue #26, 29.11.2026)
+
+Gebaut und gleich **live für das Kind** (kein Entwicklerschalter, kein `VERSION`-Wechsel, keine Migration; einzig neuer gespeicherter Wert: Stufe `fest` für Glitzi nach der Festfahrt, für den Begleiter gleich `offen`, und `offen` der Rutsche nach ihrer ersten Fahrt, beides vorhandene Stufen).
+
+- **Trampolin** (`trampoline`, 3 × 3 in der freien Mitte der Hüpfwolke, begehbar): jeder Schritt darauf federt (Ereignis `bounce`), „boing“ und ein Ton der Folge C–D–E–G–A (nach 1,5 s Pause von vorn), die Figur und alle Tiere bis 4 Felder hüpfen mit (Ara und Pfau wohnen dort), keine Punkte.
+- **Regenbogenrutsche** (`RIDES` `'rutsche'`, `RideSpec.slide` wie der Rodelreifen, `rules.more`): Bahn aus Regenbogenboden (ohne `note`, also ohne Schleier und Glockenspiel der Brücken) neben dem Gipfel in einer Dreiviertel-Spirale um ihn bergab bis zum Südfuß nahe Brücke D; damit **trägt der Regenbogenberg seine Regenbogenfarben**. Rosa Wolkenpolster oben, Landekissen unten, etwa 6 s (Tempo 0,4), Glitzer am Ziel, Tiere warten unten.
+- **Glitzerbrunnen** (`fountain`) und **Sternenteich** (`starpond`, 2 × 2) in der vorderen Hälfte der Sternwolke, fest: Hineinlaufen spielt fünf Töne bzw. einen Glockenton der Pentatonik je Feld, es glitzert. Halte, der Weg zwischen ihnen und die Sternchen bleiben frei und erreichbar (Test).
+- **Pusteblumen** (`dandelion`, fünf auf der Blütenwolke, begehbar): Betreten lässt die Schirmchen fliegen (Funken, luftiger Ton).
+- **Sehenswürdigkeiten**: `wolken:trampolin`, `wolken:pusteblumen`, `halt:rutsche`, `wolken:brunnen`, `wolken:teich` (die zwei letzten erst auf der Sternwolke, `ready`); kein `first`, Brücke A bleibt erstes Ziel; kein Gold.
+- **Festfahrt** (`feastDue`, `feastRoute` in mitwachsen-flight.ts, Bild `mitwachsen-fest-look.ts`): erster Heimflug vom Wolkenbett bei Stufe `offen` mit voller Wolken-Leiste (`full`: von jeder Art eines zu Hause): Schleife über die Lichtung vor dem Wolkentor, Tiere winken (Fahr-Engine), am Ziel Stufe `fest`, alle Fahrzeuge, die das Kind kennt, tuten nacheinander (höchstens 6 s), ein großer Regenbogen wächst Band für Band über der Figur (reduzierte Bewegung: gleich ganz), dann der erste Stern, 9 s lang.
+- **Kern**: nur die vier Deko-Arten, die vier Ereignisse in `PackEvent`/`SIGHT_OF`/`PACK_TYPES` und Glitzern und Mithüpfen in `larmic-mitwachsen.ts` (`cloudy`); Wohnplätze der Tiere schließen Felder mit Ding aus (Trampolin, Pusteblume).
+- **Tests**: `worlds/wolken/mitwachsen-spielorte.test.ts`, Browser-Test „Spiel: Trampolin federt, die Rutsche trägt die Figur hinab“ (2D und 3D); Fingerabdruck der Welt mit Wolkenwelt bewusst neu gesetzt. Lokal über die Seeds 1–300 grün (alle Tests der Wolkenwelt mit Seeds, in Stücken zu 50).
+
+**Abweichungen** (bewusst):
+
+- Das Trampolin federt bei jedem Schritt auf ihm (nicht bei jedem Druck im Stehen), die Figur hüpft mit dem gewohnten Hüpfer, nicht bis z 3.
+- Die Rutsche beginnt zwei Felder neben dem Gipfel (Höhe 4), weil auf dem Gipfel der Halt von T1 steht; „Spirale“ ist eine Dreiviertelrunde, denn hinter dem Gipfel liegen nur zwei Felder Berg. Kein Gold am Polster (wie die Trage-Wölkchen).
+- Der Sternenteich klingt beim Hineinlaufen statt beim Antippen (Antippen gibt es nur für Fahrzeuge und Boten); seine Sterne leuchten immer, nicht erst abends. Der Papierdrache am Pfahl (reine Kulisse) fehlt noch.
+- Der Pfau schlägt sein Rad noch nicht auf (nicht Teil von #26).
+
+**Für den Umbau „größere Inseln, weniger Übergänge“**: Alle Spielorte hängen an ihrer Insel (`WOLKEN.trampoline` relativ zur Hüpfwolke, `fountain`/`pond` relativ zur Sternwolke, `dandelions` relativ zur Blütenwolke, `slide` relativ zum Gipfel `berg.peak.at`); Code und Tests rechnen nur über `WOLKEN.isles`. Fest an Koordinaten hängen noch: die Wegpunkte der Rutsche passen zur Form des Bergs (Radius 8, Gipfel 5 Felder hinter der Mitte, je 2 Felder eine Stufe; der Test „nie bergauf“ fängt eine falsche Form), der Teich liegt in der vorderen Hälfte der Sternwolke neben dem Halt von T2 (Radius 6), dazu die älteren Stellen: Halte der Trage-Wölkchen (`WOLKEN.ferries` absolut ab der Mündung), Schleife der Glitzerblase (`WOLKEN.lane` absolut), Wohnorte (`WOLKEN.animals`, relativ), Brücken (`shift`, `ends`), `nook`, `portal`, `gateStone`, `CUSHION` (Ankunftswolke, absolut) und `room` (Halbachsen 25 × 32).
+
+**Für #27** (Glitzerblase):
+
+- Die Fahr-Engine kennt jetzt neben Rodelreifen und Trage-Wölkchen auch die Rutsche in `rules.more` der Wolkenwelt (`[...FERRIES, slide]`); die Blase kommt als weiteres Fahrzeug dazu (Test in `mitwachsen-ferry.test.ts` prüft nur den Anfang der Liste).
+- Die Schleife `WOLKEN.lane` ist unberührt; keiner der Spielorte liegt auf ihr (`free` schließt `Cell.lane` aus). Der Blasensteg (−5, 25) und die Zahlensteine 1–4 brauchen Platz am Rand der Kuschelwolke: Trampolin, Rutsche, Brunnen, Teich und Pusteblumen liegen auf Hüpf-, Berg-, Stern- und Blütenwolke.
+- Die Festfahrt zeigt, wie ein Fest ohne Spielstand im Bild nachklingt (`feastFx` merkt Ort und Takt, `feastBodies` zeichnet danach); für das „plopp“ und neu Pusten der Blase taugt dasselbe Muster.
+- Sehenswürdigkeit der Blase über `haltSight` wie die Rutsche; Brücke A bleibt erstes Ziel (kein `first`).
+- Tempo: Die Rutsche fährt mit 0,4 Feldern je Takt; die Blase braucht für 25–38 s auf rund 50 Feldern etwa 0,15–0,2 (`pace`) oder Runden über `Vehicle.laps`.
