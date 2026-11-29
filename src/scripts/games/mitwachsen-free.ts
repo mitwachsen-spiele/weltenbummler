@@ -10,7 +10,7 @@ import { standHeight, type World } from './mitwachsen-world';
 export type Crowd = {
   sleeping: boolean;
   player: { x: number; y: number };
-  animals: readonly { id: string; x: number; y: number }[];
+  animals: readonly { id: string; x: number; y: number; aloft?: true }[];
   openGates: readonly GateId[];
 };
 
@@ -18,10 +18,10 @@ export type Crowd = {
 export const dirTo = (dx: number, dy: number): Dir =>
   Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : dy > 0 ? 's' : 'n';
 
-/** Steht auf (x, y) die wache Figur oder ein Tier (außer `except`)? */
+/** Steht auf (x, y) die wache Figur oder ein Tier (außer `except`; wer fliegt, `aloft`, besetzt kein Feld)? */
 export const occupied = (s: Crowd, x: number, y: number, except?: string) =>
   (!s.sleeping && s.player.x === x && s.player.y === y) ||
-  s.animals.some((a) => a.id !== except && a.x === x && a.y === y);
+  s.animals.some((a) => a.id !== except && !a.aloft && a.x === x && a.y === y);
 
 /** Nächstes freies Feld (Breitensuche), auf dem man stehen kann und das `ok` erfüllt */
 export function freeNear(

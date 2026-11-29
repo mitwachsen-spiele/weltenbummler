@@ -21,12 +21,20 @@
 // bereit liegt er mit Sattel auf seinem Wolkenkissen am Bett; dann ist er das Fahrzeug (kein Wesen unter den Tieren), die
 // Figur steigt ein und fliegt zur Bucht des Wolkentors. Geht sie weiter als `STAY` Felder vom Kissen weg, steht er auf und
 // flattert hinterher (Wesen, ohne Sattel zu zeigen); kommt sie zurück ans Kissen (`BACK`), legt er sich wieder hin. Nach
-// der Landung steht er als Wesen neben der Torplatte; ab `offen` ist er das Pendel.
+// der Landung steht er als Wesen neben der Torplatte. Seit #33 bleibt er nach dem Glitzerfeuer als Begleiter (`buddy`,
+// die Stufe des Begleiters: gespeichert `offen`, später `fest`; ein Stand aus Lieferung 4 ist damit schon Begleiter, ohne
+// Migration) in allen Welten: Er liegt am Platz des Gasts neben dem Bett, in dem zuletzt geschlafen wurde (`bett`, nach
+// dem Laden dort, wo die Figur aufwacht), morgens schlafend, bis man ihn antippt oder in ihn läuft; wach und nah am Kissen
+// ist er das Fahrzeug zur Wolkenwelt (mitwachsen-flight.ts, `buddyRoute`), weiter weg folgt er ohne Sattel (`solo`).
+// Fährt die Figur mit einem anderen Fahrzeug, fliegt er nebenher (`aloft`, besetzt kein Feld, das Bild zeichnet sein
+// Paket) und landet am Halt; fährt es durch einen Tunnel (`RideSpec.tunnel`: Bahn, Funkel), wartet er am Halt (`bench`),
+// bis die Figur wieder nah ist. Führt der Funkelfreund zu Neuem, fliegt er an dessen Stelle voraus (`Friend.by`,
+// mitwachsen-sight.ts) und landet danach wieder bei ihr.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Glitzi kommt)
 
 import { DIRS } from '../../../../lib/games/front';
 import { animalId, keyInPlay, type Point, type RegionId } from '../../../../data/games/mitwachsen';
-import type { RideId } from '../../../../data/games/mitwachsen-rides';
+import { RIDES, type RideId } from '../../../../data/games/mitwachsen-rides';
 import { PACE, allMet } from '../../mitwachsen-guide';
 import type { HeraldEvents as Events, HeraldRules, Heralded } from '../../mitwachsen-herald';
 import { dirTo, freeNear, occupied } from '../../mitwachsen-free';
@@ -61,6 +69,8 @@ export const GUEST: Point = [3, -1];
 
 type Walker = Heralded['animals'][number];
 type Cmd = 'move' | 'action' | 'tick';
+/** Was er vom Hinführen sieht (mitwachsen-sight.ts, `State.lure`): wohin der Freund gerade führt und wer an seiner Stelle */
+type Led = Heralded & { lure?: { friend?: { x: number; y: number; at: Point; by?: string } } };
 const STEPS = Object.values(DIRS);
 const key = (x: number, y: number) => `${x},${y}`;
 const cheb = (a: { x: number; y: number }, b: { x: number; y: number }) =>
@@ -75,6 +85,12 @@ export const dracheWanted = (s: Pick<Heralded, 'openGates' | 'met'>): boolean =>
 
 /** Sein Eintrag (undefined: noch nicht da; ab `offen` ist er durch das Tor geflogen) */
 export const dracheOf = (packs: Readonly<Record<string, unknown>>): RideEntry | undefined => rideOf(packs)[RIDE];
+
+/**
+ * Ist er Begleiter (#33)? Ab dem Glitzerfeuer (Stufe `offen`, später `fest`) bleibt er in allen Welten; die neue Stufe
+ * des Verhaltens braucht keinen neuen Wert im Spielstand, ein Stand aus Lieferung 4 ist schon Begleiter
+ */
+export const buddy = (e: RideEntry | undefined): boolean => rank(e?.stage) >= rank('offen');
 
 /** Liegt er schlafend auf dem Kissen? Bis man ihn weckt (`faellig`), seit dem Abend (`schlaeft`) und im Schlaf der Figur */
 const napping = (s: Pick<Heralded, 'sleeping'>, e: RideEntry) => s.sleeping || e.stage === 'faellig' || !!e.schlaeft;
@@ -113,17 +129,17 @@ export function cushionOf(world: World, realm: RegionId): Point | null {
 
 /**
  * Die eine Stelle, die entscheidet, wer Glitzi zeigt: das Fahrzeug (true: er liegt wach und bereit mit Sattel auf dem
- * Kissen, fliegt, oder ist ab `offen` das Pendel) oder der Bote als Wesen unter den Tieren (false: er schläft, folgt
- * der Figur oder steht nach der Landung in der Bucht). Nie beide: Gibt es ihn als Wesen, zeigt ihn das Fahrzeug nicht
+ * Kissen am Bett oder fliegt; vor dem Glitzerfeuer der erste Flug, als Begleiter der Flug zur Wolkenwelt) oder das Wesen
+ * unter den Tieren (false: er schläft, folgt der Figur, wartet am Halt, fliegt neben einem Fahrzeug oder voraus, steht
+ * nach der Landung neben ihr). Nie beide: Gibt es ihn als Wesen, zeigt ihn das Fahrzeug nicht
  */
 export function saddled(s: Pick<Heralded, 'packs'> & { animals?: readonly { id: string }[] }): boolean {
   const e = dracheOf(s.packs);
   if (!e || rank(e.stage) < rank('bereit')) return false;
-  if (rank(e.stage) >= rank('offen')) return true;
   return !e.schlaeft && !s.animals?.some((a) => a.id === DRACHE);
 }
 
-/** Glitzi als Wesen auf (x, y), zum Bett gewandt */
+/** Glitzi als Wesen auf (x, y), zu `to` gewandt */
 export const dracheAt = ([x, y]: Point, to: Point): Walker => ({
   id: DRACHE,
   species: 'drache',
@@ -148,6 +164,7 @@ const remove = (s: Heralded) => void (s.animals = s.animals.filter((a) => a.id !
 export function dracheStep(s: Heralded, world: World, cmd: Cmd, events: Events) {
   if (s.heave?.gate === 'wolken' || s.ride?.id === RIDE) return; // im Flug zeigt ihn das Fahrzeug
   const d = s.animals.find((a) => a.id === DRACHE);
+  if (s.openGates.includes('wolken') && buddy(dracheOf(s.packs))) return buddyStep(s, world, d, cmd, events);
   if (s.openGates.includes('wolken') || !keyInPlay('wolken', s.openGates)) return void (d && remove(s));
   if (events.some((e) => e.type === 'sleep')) return sleepIn(s, world, d, events);
   const saved = dracheOf(s.packs);
@@ -157,6 +174,71 @@ export function dracheStep(s: Heralded, world: World, cmd: Cmd, events: Events) 
   if (cmd !== 'tick' || d.nap || s.sleeping) return;
   if (!away(s, world, BACK)) return remove(s); // zurück am Kissen: Er legt sich mit Sattel darauf (das Fahrzeug)
   follow(s, world, d, events);
+}
+
+/**
+ * Als Begleiter nach jedem Befehl (#33): beim Einschlafen ans neue Bett (schlafend), nach dem Laden am Bett der Figur
+ * (schlafend); er schläft, bis man ihn weckt (`dracheMeet`). Wach: nah am Kissen ist er das Fahrzeug, sonst folgt er; im
+ * Fahrzeug eines anderen fliegt er nebenher (im Tunnel wartet er am Halt), führt er zu Neuem, fliegt er voraus
+ */
+function buddyStep(s: Heralded, world: World, d: Walker | undefined, cmd: Cmd, events: Events) {
+  if (events.some((e) => e.type === 'sleep')) return sleepIn(s, world, d, events);
+  if (!d) {
+    // nach dem Laden: am Bett, wo die Figur aufwacht, schlafend (auch wenn die erste Taste sie gleich weckt)
+    if (s.sleeping || events.some((e) => e.type === 'wake')) return lieDown(s, world, true);
+    if (s.ride) return; // er liegt mit Sattel auf dem Kissen, sie fährt mit einem anderen: Er bleibt dort
+    return away(s, world, STAY) ? lieDown(s, world, false) : wait(s, world, cmd, events);
+  }
+  d.buddy = true;
+  d.solo = true; // ohne Sattel (Modell `solos`): folgend ist er nur Begleiter
+  if (d.nap || s.sleeping || cmd !== 'tick') return;
+  if (s.ride) return alongside(s, world, d);
+  if (d.bench) {
+    if (cheb(d, s.player) > LOST || world.realm(d.x, d.y) !== world.realm(s.player.x, s.player.y)) return;
+    delete d.bench; // sie ist wieder da
+  }
+  const f = (s as Led).lure?.friend;
+  if (f?.by === DRACHE) return lead(d, f, events);
+  if (d.aloft) return land(s, world, d);
+  if (!away(s, world, BACK)) return remove(s); // zurück am Kissen: Er legt sich mit Sattel darauf (das Fahrzeug)
+  follow(s, world, d, events);
+}
+
+/**
+ * Die Figur fährt mit einem anderen Fahrzeug: Er fliegt nebenher (`aloft`, auf ihrem Feld, ohne es zu besetzen; das
+ * Bild setzt ihn neben sie in die Luft); fährt es durch einen Tunnel (`RideSpec.tunnel`), wartet er am Halt (`bench`)
+ */
+function alongside(s: Heralded, world: World, d: Walker) {
+  if (RIDES.find((r) => r.id === s.ride!.id)?.tunnel) {
+    if (d.aloft) land(s, world, d, true);
+    if (!d.aloft) d.bench = true;
+    return;
+  }
+  d.aloft = true;
+  [d.x, d.y, d.dir] = [s.player.x, s.player.y, s.player.dir];
+}
+
+/** Er fliegt voraus zu Neuem, an die Stelle des Funkelfreunds (beim ersten Mal ein Glitzerpuff) */
+function lead(d: Walker, f: { x: number; y: number; at: Point }, events: Events) {
+  if (!d.aloft) events.push({ type: 'herald', what: 'call', id: DRACHE, x: d.x, y: d.y });
+  d.aloft = true;
+  [d.x, d.y] = [f.x, f.y];
+  d.dir = dirTo(f.at[0] - f.x, f.at[1] - f.y);
+}
+
+/**
+ * Aus der Luft landen: auf dem nächsten freien Feld, auf dem er bleiben darf, in der Gegend der Figur und höchstens
+ * `LOST` von ihr (`here`: in der Gegend, in der er gerade ist, etwa am Halt, wenn sie in einen Tunnel fährt); ist keins
+ * frei, bleibt er in der Luft und versucht es im nächsten Takt
+ */
+function land(s: Heralded, world: World, d: Walker, here = false) {
+  const realm = world.realm(...(here ? ([d.x, d.y] as const) : ([s.player.x, s.player.y] as const)));
+  const ok = (x: number, y: number) =>
+    world.realm(x, y) === realm && fits(world, x, y) && (here || cheb({ x, y }, s.player) <= LOST);
+  const spot = freeNear(s, world, [d.x, d.y], ok, DRACHE);
+  if (!spot) return;
+  [d.x, d.y] = spot;
+  delete d.aloft;
 }
 
 /** Schlafen und aufwachen mit der Figur: morgens mit ihr wach (er war schon geweckt) oder am neuen Spieltag */
@@ -173,7 +255,7 @@ function nap(s: Heralded, d: Walker, saved: RideEntry, events: Events) {
  * wartet (`wait`); ist die Figur weiter als `STAY` weg, steht er auf und flattert hinterher
  */
 const onCushion = (s: Heralded, world: World, cmd: Cmd, events: Events, saved: RideEntry) =>
-  napping(s, saved) || away(s, world, STAY) ? lieDown(s, world, saved) : wait(s, world, cmd, events);
+  napping(s, saved) || away(s, world, STAY) ? lieDown(s, world, napping(s, saved)) : wait(s, world, cmd, events);
 
 /**
  * Er liegt mit Sattel auf dem Kissen und wartet, dass die Figur aufsteigt: etwa alle `PUFF_EVERY` Takte ein leiser
@@ -202,13 +284,14 @@ function away(s: Heralded, world: World, far: number): boolean {
  */
 function sleepIn(s: Heralded, world: World, d: Walker | undefined, events: Events) {
   const saved = dracheOf(s.packs);
-  if (saved ? rank(saved.stage) >= rank('offen') : !dracheWanted(s)) return;
+  const pal = buddy(saved) && s.openGates.includes('wolken'); // als Begleiter: an jedes Bett, Stufe bleibt
+  if (!pal && (saved ? rank(saved.stage) >= rank('offen') : !dracheWanted(s))) return;
   const realm = world.realm(s.player.x, s.player.y);
   const fresh = !saved;
-  s.packs = withBett(
-    withRide(s.packs, RIDE, saved?.stage ?? 'faellig', fresh && s.late ? true : saved?.schlaeft),
-    realm,
-  );
+  const ride = pal
+    ? s.packs
+    : withRide(s.packs, RIDE, saved?.stage ?? 'faellig', fresh && s.late ? true : saved?.schlaeft);
+  s.packs = withBett(ride, realm);
   const spot = guestSpot(s, world, realm);
   const bed = world.homes[realm].bed;
   // lag er mit Sattel auf dem Kissen (kein Wesen), schläft er mit, als Wesen neben dem neuen Bett; beim ersten Mal kommt
@@ -218,21 +301,28 @@ function sleepIn(s: Heralded, world: World, d: Walker | undefined, events: Event
     [d.x, d.y] = spot;
     d.dir = dirTo(bed[0] - d.x, bed[1] - d.y);
     d.nap = true;
+    delete d.aloft;
+    delete d.bench;
   } else if (d) remove(s); // kein Platz frei: Er liegt beim Aufwachen dort, wo dann Platz ist
   const [x, y] = spot ?? bed;
   events.push({ type: 'herald', what: fresh ? 'appear' : 'nap', id: DRACHE, x, y, persist: true });
 }
 
 /**
- * Nach dem Aufwachen oder Laden: Er liegt am Bett der Gegend, in der die Figur ist (schlafend, bis man ihn weckt); wach
- * und die Figur weit weg von seinem Kissen (`away`): Er steht auf und flattert ihr nach
+ * Nach dem Aufwachen oder Laden: Er liegt am Bett der Gegend, in der die Figur ist (`nap`: schlafend, bis man ihn
+ * weckt; dieses Bett merkt er sich, `bett`); wach und die Figur weit weg von seinem Kissen (`away`): Er steht auf und
+ * flattert ihr nach
  */
-function lieDown(s: Heralded, world: World, saved: RideEntry) {
+function lieDown(s: Heralded, world: World, nap: boolean) {
   const realm = world.realm(s.player.x, s.player.y);
   const spot = guestSpot(s, world, realm) ?? guestSpot(s, world, bettOf(s.packs) ?? realm);
   if (!spot) return; // gleich noch einmal
-  const d = dracheAt(spot, world.homes[world.realm(...spot)].bed);
-  if (napping(s, saved)) d.nap = true;
+  const at = world.realm(...spot);
+  const d = dracheAt(spot, world.homes[at].bed);
+  if (nap) {
+    d.nap = true;
+    if (bettOf(s.packs) !== at) s.packs = withBett(s.packs, at); // nach dem Laden: am Bett, an dem die Figur aufwacht
+  }
   s.animals.push(d);
 }
 
@@ -361,13 +451,19 @@ export function dracheMeet(s: Heralded, world: World, cmd: Pick<MoveCmd, 'dir' |
   const [tx, ty] = [s.player.x + dx, s.player.y + dy];
   if (!d || !saved || (!cmd.tap && (d.x !== tx || d.y !== ty))) return false;
   if (!d.nap) {
-    if (cmd.tap || !canStep(world, s.openGates, tx, ty, s.player.x, s.player.y)) return false; // singt (Kern)
+    if (cmd.tap || d.aloft || !canStep(world, s.openGates, tx, ty, s.player.x, s.player.y)) return false; // singt (Kern)
     [d.x, d.y] = [s.player.x, s.player.y]; // Platz tauschen: Er steht nie im Weg
     d.dir = dirTo(-dx, -dy);
     events.push({ type: 'herald', what: 'call', id: DRACHE, x: d.x, y: d.y });
     return false; // die Figur geht auf sein Feld
   }
   s.player.dir = cmd.tap ? dirTo(d.x - s.player.x, d.y - s.player.y) : cmd.dir;
+  if (buddy(saved) && !saved.schlaeft) {
+    delete d.nap; // als Begleiter: morgens antippen oder hineinlaufen, und er ist wach
+    d.rest = PUFF_EVERY;
+    events.push({ type: 'herald', what: 'wake', id: DRACHE, x: d.x, y: d.y });
+    return true;
+  }
   if (saved.stage !== 'faellig' || saved.schlaeft) {
     events.push({ type: 'herald', what: 'snore', id: DRACHE, x: d.x, y: d.y });
     return true;

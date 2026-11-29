@@ -830,6 +830,7 @@ export class World3D {
     }
     for (const a of state.animals) {
       const b = sc.bodies.get(a.id);
+      if (a.aloft) continue; // fliegt (Glitzi): Körper aus seinem Paket
       if (b && !this.explored(Math.round(b.x), Math.round(b.y))) continue; // Tiere im Nebel bleiben verborgen
       const sp = SPECIES[a.species];
       const perch = this.world ? hangAt(a, this.world.cell(a.x, a.y)) : undefined; // kopfüber am Sitzplatz (Fledermaus im Bogen)

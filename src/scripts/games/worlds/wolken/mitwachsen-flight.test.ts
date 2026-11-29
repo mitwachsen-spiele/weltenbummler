@@ -1,7 +1,7 @@
 // Glitzi fliegt (Lieferung 4, Plan docs/games/wolkenwelt.md, Tests „Strecken“, „Drache“): die drei Strecken des ersten
 // Flugs (Lichtung, Gletschertal, Grotte) enden neben der Torplatte des Wolkentors, nie über einer Torplatte, je Fahrt
-// 15–20 s; das Pendel nach dem Glitzerfeuer; einsteigen am Kissen, fliegen, landen, als Bote weiter bis zum
-// Glitzerfeuer, danach mit dem Pendel auf die Ankunftswolke; nie zwei Glitzis (Bote und Fahrzeug). Reine Regeln über
+// 15–30 s; als Begleiter nach dem Glitzerfeuer (#33); einsteigen am Kissen, fliegen, landen, als Bote weiter bis zum
+// Glitzerfeuer, danach als Begleiter; nie zwei Glitzis (Bote und Fahrzeug). Reine Regeln über
 // `step` mit den Paketen wie im Spiel (Eis-Welt, Grotte, Wolkenwelt, Fahr-Engine), mit eingeschaltetem Schalter.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { REGIONS, animalId, type Point, type RegionId } from '../../../../data/games/mitwachsen';
@@ -24,16 +24,7 @@ import {
 } from '../../test-worlds';
 import { DRACHE, cushionOf, saddled } from './mitwachsen-drache';
 import { FLIGHT_ID, flightBodies, flightFx } from './mitwachsen-flight-look';
-import {
-  CUSHION,
-  HOVER,
-  WOLKEN_SPEC,
-  drache,
-  flightRoute,
-  lichtungStop,
-  pendelRoute,
-  wolkenAt,
-} from './mitwachsen-flight';
+import { CUSHION, HOVER, WOLKEN_SPEC, drache, flightRoute, buddyRoute, wolkenAt } from './mitwachsen-flight';
 import { withBett } from './mitwachsen-wolken-save';
 
 const RULES = [EIS_PACK, HOEHLE_PACK, WOLKEN_PACK, FAHRT_PACK];
@@ -84,6 +75,14 @@ function ready(w: World, realm: RegionId, packs: Record<string, unknown> = {}, o
   return run({ ...s0, player: { x: bx, y: by, dir: 's' } }, w, [{ type: 'move', dir: 's' }, ...ticks(2)]).s;
 }
 
+/** Als Begleiter schläft er morgens am Bett (#33): hineinlaufen weckt ihn, dann liegt er mit Sattel auf dem Kissen */
+function woken(s: State, w: World): State {
+  const d = glitzi(s);
+  if (!d?.nap) return s;
+  const near = beside(s, w, [d.x, d.y])!;
+  return run(near, w, [{ type: 'move', dir: near.player.dir }, ...ticks(2)]).s;
+}
+
 /** Die Figur steht auf einem Nachbarfeld von `p` und schaut dorthin; null, wenn keins frei ist */
 function beside(s: State, w: World, p: Point): State | null {
   for (const [dir, [dx, dy]] of Object.entries(DIRS) as [Dir, readonly [number, number]][]) {
@@ -112,7 +111,7 @@ function fly(s: State, w: World, seat: Point): Run {
 describe('Glitzi fliegt: Strecken', () => {
   const SEEDS = seedsFor(seedRange(1, 20));
   it.each(SEEDS)(
-    'Seed %i: erster Flug von jedem Bett: vom Kissen bis neben die Torplatte des Wolkentors, nie über eine Torplatte, 15–30 s, höchstens 11 Felder je s; Pendel vom Kissen der Ankunftswolke zum Wolken-Portalstein',
+    'Seed %i: erster Flug von jedem Bett: vom Kissen bis neben die Torplatte des Wolkentors, nie über eine Torplatte, 15–30 s, höchstens 11 Felder je s; als Begleiter von jedem Bett (Lichtung: zur Ankunftswolke)',
     (seed) => {
       const w = worldFor(seed);
       const g = w.gates.get('wolken')!;
@@ -140,14 +139,17 @@ describe('Glitzi fliegt: Strecken', () => {
         const up = r.path.filter((p) => key(p) === key(r.path[0]!)).length - 1;
         if (up !== (bett === 'eis' ? 0 : HOVER)) bad.push(`${bett}: Aufstieg ${up}`);
       }
-      const p = pendelRoute(w);
-      check('Pendel', p);
-      if (p) {
-        if (key(p.stops.home) !== key(wolkenAt(w, g)(...CUSHION)) || w.realm(...p.stops.home) !== 'wolken')
-          bad.push('Pendel: nicht von der Ankunftswolke');
-        if (key(p.stops.out) !== key(lichtungStop(w)!) || w.realm(...p.stops.out) !== 'lichtung')
-          bad.push('Pendel: nicht zur Lichtung');
-        if (p.oneway) bad.push('Pendel: nur hin');
+      // als Begleiter (#33): von jedem Bett, an dem er liegen kann, zur Ankunftswolke, vom Wolkenbett zur Lichtung
+      for (const bett of [...BEDS, 'wolken'] as const) {
+        const p = buddyRoute(w, bett);
+        check(`Begleiter ${bett}`, p);
+        if (!p) continue;
+        if (key(p.stops.home) !== key(cushionOf(w, bett)!)) bad.push(`Begleiter ${bett}: nicht vom Kissen`);
+        // von der Lichtung auf die Ankunftswolke; aus Gletschertal, Grotte und Wolkenwelt neben die Torplatte
+        const beside = [BESIDE, -BESIDE].some((u) => key(plateRow(g, u)) === key(p.stops.out));
+        const goal = bett === 'lichtung' ? key(p.stops.out) === key(wolkenAt(w, g)(...CUSHION)) : beside;
+        if (!goal) bad.push(`Begleiter ${bett}: Ziel ${key(p.stops.out)}`);
+        if (!p.oneway) bad.push(`Begleiter ${bett}: nicht nur hin`);
       }
       expect(bad, `Seed ${seed}`).toEqual([]);
     },
@@ -166,7 +168,7 @@ describe('Glitzi fliegt: Regeln', () => {
       expect(parked(WOLKEN_SPEC, r, s, w)?.seat).toEqual(cushionOf(w, bett));
       const body = flightBodies(s, w, AT).find((b) => b.id === FLIGHT_ID)!;
       expect([body.x, body.y]).toEqual(cushionOf(w, bett));
-      expect(body.key.endsWith(':10')).toBe(true); // Goldsaum, die Figur sitzt noch nicht
+      expect(body.key.endsWith(':100')).toBe(true); // Goldsaum, die Figur sitzt noch nicht, Flügel in Ruhe
       const flown = fly(s, w, r.stops.home);
       expect(rides(flown.events)).toEqual(expect.arrayContaining(['board', 'go', 'arrive', 'alight']));
       const g = w.gates.get('wolken')!;
@@ -186,7 +188,8 @@ describe('Glitzi fliegt: Regeln', () => {
       const fire = run(onPlate, w, ticks(140));
       expect(fire.s.openGates).toContain('wolken');
       expect(stageOf(fire.s.packs, 'wolken')).toBe('offen');
-      expect(glitzi(fire.s)).toBeUndefined();
+      expect(glitzi(fire.s)?.buddy).toBe(true); // er bleibt als Begleiter (#33)
+      expect(flightBodies(fire.s, w, AT).some((b) => b.id === FLIGHT_ID)).toBe(false);
     },
   );
 
@@ -237,19 +240,41 @@ describe('Glitzi fliegt: Regeln', () => {
     expect(drache.route(w, back)).toBeDefined();
   });
 
-  it('nach dem Glitzerfeuer das Pendel: am Kissen am Portalstein der Lichtung einsteigen, auf die Ankunftswolke fliegen und zurück', () => {
+  it('als Begleiter (#33): am Kissen am Lichtungsbett einsteigen, zur Ankunftswolke fliegen, dort steht er neben der Figur; vom Wolkenbett zum Wolkentor auf der Lichtung', () => {
     const w = worldFor(1);
-    const s0 = ready(w, 'lichtung', { fahrt: { wolken: { stage: 'offen' } } }, ['eis', 'hoehle', 'wolken']);
-    const r = pendelRoute(w)!;
+    const s0 = woken(ready(w, 'lichtung', { fahrt: { wolken: { stage: 'offen' } } }, ['eis', 'hoehle', 'wolken']), w);
+    const r = buddyRoute(w, 'lichtung')!;
     const stop = parked(WOLKEN_SPEC, r, s0, w)!;
-    expect(stop.seat).toEqual(lichtungStop(w));
+    expect(stop.seat).toEqual(cushionOf(w, 'lichtung'));
     expect(glitzi(s0)).toBeUndefined();
+    expect(flightBodies(s0, w, AT).some((b) => b.id === 'wolken:kissen')).toBe(true);
     const there = fly(s0, w, stop.seat);
     expect(w.realm(there.s.player.x, there.s.player.y)).toBe('wolken');
     expect(there.events.some((e) => e.type === 'realm' && e.to === 'wolken')).toBe(true);
-    const back = fly(there.s, w, r.stops.home);
+    expect(glitzi(there.s)).toBeDefined(); // gelandet: als Begleiter neben ihr
+    expect(drache.route(w, there.s)).toBeUndefined();
+    const s1 = woken(ready(w, 'wolken', { fahrt: { wolken: { stage: 'offen' } } }, ['eis', 'hoehle', 'wolken']), w);
+    const home = parked(WOLKEN_SPEC, buddyRoute(w, 'wolken')!, s1, w)!;
+    expect(home.seat).toEqual(cushionOf(w, 'wolken'));
+    const back = fly(s1, w, home.seat);
     expect(w.realm(back.s.player.x, back.s.player.y)).toBe('lichtung');
-    expect(flightBodies(back.s, w, AT).filter((b) => b.id.startsWith('wolken:kissen')).length).toBe(2);
+  });
+
+  it('im Flug schlagen die Flügel, dahinter eine Glitzerspur; bei reduzierter Bewegung ruhig und ohne Spur', () => {
+    const w = worldFor(1);
+    const s = ready(w, 'lichtung');
+    const r = drache.route(w, s)!;
+    const near = beside(s, w, r.stops.home)!;
+    const cur = run(near, w, [{ type: 'move', dir: near.player.dir, fresh: true }, ...ticks(60)]).s;
+    expect(cur.ride?.phase).toBe('go');
+    const keys = new Set(
+      [0, 140, 280, 420].map((now) => flightBodies(cur, w, { ...AT, now }).find((b) => b.id === FLIGHT_ID)!.key),
+    );
+    expect(keys.size).toBeGreaterThan(1); // verschiedene Bilder des Flügelschlags
+    expect(flightBodies(cur, w, AT).filter((b) => b.id.startsWith('wolken:spur')).length).toBeGreaterThan(0);
+    const calm = flightBodies(cur, w, { ...AT, now: 140, reduced: true });
+    expect(calm.find((b) => b.id === FLIGHT_ID)!.key.endsWith('0')).toBe(true);
+    expect(calm.some((b) => b.id.startsWith('wolken:spur'))).toBe(false);
   });
 
   it('Töne: Fwupp und Triller in der Pentatonik, nur zu seinen Ereignissen', () => {

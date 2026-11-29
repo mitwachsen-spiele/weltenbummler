@@ -105,13 +105,15 @@ export const RULES: Rule[] = [
       // Regenbogendach, Gieß-Wölkchen, Wolkenklee, Klangstein), Regenbogenbüsche, Schleife der Glitzerblase, Wohnorte und
       // Modelle der vier ersten Arten und die Zeichenteile der 2D-Ansicht; Lieferung 3: Glitzi als Bote (Regeln, Modell,
       // Bild und Ton, Spielstand) und das Glitzerfeuer am Wolkentor; Lieferung 4: Glitzi als Fahrzeug (erster Flug,
-      // Pendel, Körper und Töne), Klangstein des Tors, Portal; geholt, sobald das Wolkentor eine Rolle spielt
+      // Pendel, Körper und Töne), Klangstein des Tors, Portal; #33: Glitzi bleibt als Begleiter (Flug von jedem Bett,
+      // nebenher fliegen, voraus führen, Flügelschlag, Glitzerspur, Sternschnuppe); geholt, sobald das Wolkentor eine
+      // Rolle spielt
       { chunks: /\/welt-wolken\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-wolken-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wolken)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 32,0 KB (Lieferung 4, Glitzi fliegt; vorher 26,0 KB): über der Grenze, darum nach gemessen + 10 %
-    budget: 35.2 * 1024,
+    // Gemessen 35,8 KB (#33, Glitzi bleibt als Begleiter): über der Grenze, darum nach gemessen + 10 %
+    budget: 39.4 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

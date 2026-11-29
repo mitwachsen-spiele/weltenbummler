@@ -62,6 +62,8 @@ export type Animal = {
   nap?: true; // ein Bote schläft (Tok, am Abend gekommen; mitwachsen-herald.ts)
   solo?: true; // ohne den, der auf ihm saß (Tok nach Bau 2: Der Maulwurf ist eingezogen; Modell `Species.solo`)
   bench?: true; // wartet am Halt eines Fahrzeugs, bis die Figur wieder nah ist (mitwachsen-border.ts, `BENCH`)
+  buddy?: true; // Begleiter (Glitzi nach dem Glitzerfeuer): zählt nie als Grund zum Schweigen, führt wach statt des Funkelfreunds (mitwachsen-sight.ts)
+  aloft?: true; // fliegt (Glitzi neben einem Fahrzeug oder voraus): besetzt kein Feld, das Bild zeichnet sein Paket (`View2D.bodies`)
 };
 export type HomeAnimal = { id: string; species: SpeciesId };
 
@@ -495,7 +497,7 @@ function move(
   p.dir = dir;
   const [dx, dy] = DIRS[dir];
   const [tx, ty] = [p.x + dx, p.y + dy];
-  const animal = s.animals.find((a) => a.x === tx && a.y === ty);
+  const animal = s.animals.find((a) => a.x === tx && a.y === ty && !a.aloft); // wer fliegt, steht nicht im Weg
   if (animal?.mode === 'wander') {
     // Hineinlaufen reicht: Das Tier singt, freut sich und folgt (die Aktionstaste braucht es dafür nicht)
     return sing(s, animal, true, events);
@@ -568,7 +570,7 @@ function action(s: State, world: World, events: GameEvent[]) {
   const [nearest] = s.animals
     .filter((a) => cheb(a.x, a.y, p.x, p.y) <= 1)
     .sort((a, b) => Math.abs(a.x - p.x) + Math.abs(a.y - p.y) - (Math.abs(b.x - p.x) + Math.abs(b.y - p.y)));
-  const front = s.animals.find((a) => a.x === fx && a.y === fy);
+  const front = s.animals.find((a) => a.x === fx && a.y === fy && !a.aloft);
   if (front) return sing(s, front, true, events);
   const story = world.cell(fx, fy).story;
   if (story) return listen(s, story, events);

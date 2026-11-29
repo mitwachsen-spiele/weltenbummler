@@ -8,7 +8,8 @@
 // (`rules.herald`, mitwachsen-drache.ts: kommt nach dem Schlafen, wenn alle Arten getroffen sind, folgt zu Fuß) samt
 // Glitzerfeuer am Wolkentor (`rules.ritual`, mitwachsen-glitzer.ts) und Modell (`DRACHE_MODEL`); seit Lieferung 4 Glitzi
 // als Fahrzeug (`rules.vehicle`, mitwachsen-flight.ts: erster Flug vom Bett zum Wolkentor, danach das Pendel zur
-// Ankunftswolke), der Klangstein des Tors und das Portal der Wolkenwelt; Spielgeräte und die übrigen Inseln kommen mit
+// Ankunftswolke), der Klangstein des Tors und das Portal der Wolkenwelt; seit #33 bleibt Glitzi nach dem Glitzerfeuer als
+// Begleiter in allen Welten (`solos`: ohne Sattel); Spielgeräte und die übrigen Inseln kommen mit
 // den nächsten Lieferungen. Hinter dem Schalter `WOLKEN_LIVE` (src/data/games/mitwachsen-live.ts):
 // Solange er aus ist, holt das Spiel dieses Paket nie von selbst und baut es nicht ein; nur der Entwickler-Schalter
 // holt es (`/?entwickler=wolken`, mitwachsen-dev.ts). Nichts außerhalb dieses Ordners importiert statisch von hier
@@ -30,7 +31,7 @@ import { drache } from './mitwachsen-flight';
 import { haltSight } from '../../mitwachsen-ride-kit';
 import { GLITTER } from './mitwachsen-glitzer';
 import { wakeRides } from '../../mitwachsen-ride-save';
-import { DRACHE_FINE, DRACHE_MODEL } from '../../../../data/games/worlds/wolken/mitwachsen-drache-model';
+import { DRACHE_BARE, DRACHE_FINE, DRACHE_MODEL } from '../../../../data/games/worlds/wolken/mitwachsen-drache-model';
 import { view } from './view-2d';
 import { WOLKEN_FINE_MODELS, WOLKEN_MODELS } from '../../../../data/games/worlds/wolken/mitwachsen-wolken-models';
 
@@ -49,4 +50,5 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   view3d: () => import('./view-3d').then((m) => m.view3d),
   models: { ...WOLKEN_FINE_MODELS, drache: DRACHE_FINE }, // fein (Fell, Federn, Mähne als Haar, leuchtendes Hörnchen)
   outlines: { ...WOLKEN_MODELS, drache: DRACHE_MODEL }, // Grundform ohne Feinteile: Umriss von „Noch nicht“ und der Leiste
+  solos: { drache: DRACHE_BARE }, // Glitzi als Begleiter ohne Sattel (#33)
 };

@@ -18,7 +18,7 @@ import type { Point, RegionId } from '../../data/games/mitwachsen';
 import type { StoryId } from '../../data/games/mitwachsen-stories';
 import type { Cell } from './mitwachsen-cell';
 import { leader, opening } from './mitwachsen-guide';
-import { heraldOf, type HeraldEvent, type Heralded } from './mitwachsen-herald';
+import type { HeraldEvent, Heralded } from './mitwachsen-herald';
 import type { PackEvent, RideEvent } from './mitwachsen-pack-types';
 import type { Rider } from './mitwachsen-rider';
 import { heardStone } from './mitwachsen-story';
@@ -99,9 +99,23 @@ export type Sight = {
 
 /**
  * Der Freund, solange er führt: Ziel (`id`, Feld `at`), sein Feld (`x`, `y`), kleinster Abstand der Figur zum Ziel
- * bisher (`best`), Takte ohne Fortschritt (`stalled`) und für welches Feld der Figur sein Platz gerechnet ist (`from`)
+ * bisher (`best`), Takte ohne Fortschritt (`stalled`) und für welches Feld der Figur sein Platz gerechnet ist (`from`).
+ * `by`: Ein wacher Begleiter, der der Figur folgt (Glitzi, `buddy`), übernimmt die Rolle; sein Paket fliegt ihn dorthin
+ * und zeichnet ihn, der Funkelfreund bleibt dann fort
  */
-export type Friend = { id: string; at: Point; x: number; y: number; best: number; stalled: number; from: string };
+export type Friend = {
+  id: string;
+  at: Point;
+  x: number;
+  y: number;
+  best: number;
+  stalled: number;
+  from: string;
+  by?: string;
+};
+
+/** Ein wacher Begleiter, der der Figur folgt (nicht schlafend, nicht am Halt wartend): Er führt statt des Funkelfreunds */
+const buddyOf = (s: Sighted) => s.animals.find((a) => a.buddy && !a.nap && !a.bench)?.id;
 
 /**
  * Buch des Hinführens (nicht gespeichert): Spieltag, Versuche je Ziel an ihm, Takt des letzten Rufs, Ruhe bis zu
@@ -195,11 +209,11 @@ export const marksOf = (s: Sighted, world: World, sights: readonly Sight[]): { a
 
 /**
  * Ruhezeiten und Vorrang: Nichts lockt im Schlaf, beim Fahren, am Abend, kurz nach dem Aufwachen, solange der Pinguin
- * fällig ist oder führt, ein Bote wach wartet (Tok vor seinem Bau; nicht, wenn er nach Bau 2 nur noch wohnt, `solo`),
- * gebaut oder gegraben wird, das Hau-ruck läuft oder das Eistor aufgeht
+ * fällig ist oder führt, ein Bote wach wartet (Tok vor seinem Bau; nicht, wenn er nach Bau 2 nur noch wohnt, `solo`;
+ * nie Glitzi als Begleiter, `buddy`: Er führt selbst), gebaut oder gegraben wird, das Hau-ruck läuft oder das Eistor
+ * aufgeht
  */
 export function quiet(s: Sighted): boolean {
-  const herald = heraldOf(s);
   return (
     s.sleeping ||
     !!s.ride ||
@@ -207,7 +221,7 @@ export function quiet(s: Sighted): boolean {
     s.tick - s.wokeAt < CALM ||
     s.guideDue >= 0 ||
     !!leader(s) ||
-    (!!herald && !herald.nap && !herald.solo) ||
+    s.animals.some((a) => a.mode === 'herald' && !a.nap && !a.solo && !a.buddy) ||
     !!s.work ||
     !!s.dig ||
     !!s.heave ||
@@ -291,7 +305,8 @@ function friend(s: Sighted, world: World, l: Lure, sight: Sight, at: Point, even
   if (!f) {
     if (gap > LURE || gap <= NEAR || s.tick < l.restUntil) return;
     const [x, y] = aheadOf(s, world, at);
-    l.friend = { id: sight.id, at, x, y, best: gap, stalled: 0, from: key(s.player.x, s.player.y) };
+    const by = buddyOf(s);
+    l.friend = { id: sight.id, at, x, y, best: gap, stalled: 0, from: key(s.player.x, s.player.y), ...(by && { by }) };
     events.push({ type: 'sight', what: 'friend', id: sight.id, x, y });
     return;
   }
@@ -305,6 +320,9 @@ function friend(s: Sighted, world: World, l: Lure, sight: Sight, at: Point, even
   }
   const here = key(s.player.x, s.player.y);
   if (here !== f.from) [next.x, next.y, next.from] = [...aheadOf(s, world, at), here];
+  const by = buddyOf(s);
+  if (by) next.by = by;
+  else delete next.by;
   l.friend = next;
 }
 
