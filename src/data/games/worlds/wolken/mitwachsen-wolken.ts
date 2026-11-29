@@ -176,6 +176,39 @@ export const WOLKEN = {
     [3, 3],
     [3, 2],
   ] as const,
+  /**
+   * Spielorte (#26), Lagen [quer, vom Tor weg]: das Wolken-Trampolin (3 × 3) in der freien Mitte der Hüpfwolke (relativ
+   * zu ihr); die Regenbogenrutsche als Wegpunkte relativ zum Gipfel des Regenbogenbergs (`peak.at`): neben dem Gipfel des Regenbogenbergs (zwei Felder
+   * neben dem Halt von T1), in einer Dreiviertel-Spirale um den Gipfel (Westhang, Südhang, Osthang) und hinab zum Südfuß
+   * nahe Brücke D; auf der Sternwolke (relativ zu ihr, in ihrer vorderen Hälfte, fern der Sternchen und der Halte,
+   * zwischen denen der Weg frei bleibt) der Glitzerbrunnen und der Sternenteich (2 × 2); Pusteblumen auf der Blütenwolke
+   * (relativ zu ihr, zwischen den Regenbogenbüschen, nie auf ihrem hohen Rand)
+   */
+  trampoline: [0, 0] as const,
+  slide: [
+    [-2, -1],
+    [-3, -3],
+    [-2, -5],
+    [1, -6],
+    [4, -6],
+    [5, -7],
+    [3, -10],
+    [0, -11],
+  ] as const,
+  fountain: [2, -2] as const,
+  pond: [
+    [-2, -3],
+    [-1, -3],
+    [-2, -2],
+    [-1, -2],
+  ] as const,
+  dandelions: [
+    [-4, 1],
+    [-2, -4],
+    [4, -1],
+    [1, 5],
+    [-5, -2],
+  ] as const,
   /** Klangstein des Tors auf der Ankunftswolke (zweite Fassung `wolken-offen`, seit Lieferung 4) */
   gateStone: [3, 4] as const,
   /**
@@ -223,5 +256,10 @@ export const WOLKEN_COLORS = {
   /** Sternchen des Pfads (#35): Vanille mit hellem Kern (kein Aktionsgold), Ziffer in dunklem Lila */
   star: ['#ffe9a8', '#fff6c2'] as const,
   ink: '#5b4a8a',
+  /** Spielorte (#26): Tuch des Trampolins (Lavendel), Pusteblumen (Stiel, Schirmchen), Sternenteich (Himmel im Wasser) */
+  canvas: ['#cdb8f0', '#e2d6f7'] as const,
+  stem: ['#8fd19a', '#b5e3bb'] as const,
+  fluff: ['#f4f7fb', '#ffffff'] as const,
+  pond: ['#7cc0ec', '#a9d8f5'] as const,
   rainbow: RAINBOW_SOFT,
 };

@@ -210,7 +210,9 @@ describe('Bild der Dinge', () => {
       const d = w.cell(...p).deco;
       // Plattformen: Kern; Brückenschalter mit goldenem Rand: mitwachsen-bruecken.test.ts; Wolkenhaufen und Sternchen
       // mit eigenem Bild: mitwachsen-schafe.test.ts
+      // Spielorte (#26) mit eigenem Bild: mitwachsen-spielorte.test.ts
       const own = ['cloudpuff', 'bed', 'klangstein', 'rainbowswitch', 'cloudheap', 'numstar'];
+      own.push('trampoline', 'fountain', 'starpond', 'dandelion');
       return d && !own.includes(d) && !w.cell(...p).portal;
     });
     expect(new Set(things.map((p) => w.cell(...p).deco))).toEqual(
@@ -382,6 +384,7 @@ describe('Zweiter Teil der Welt (Lieferung 5): Regenbogenberg und Sternwolke', (
   /** Fehler eines Felds der Sternwolke: Höhe 6, Wolke ohne Ding, nicht zu Fuß, aber mit den Trage-Wölkchen, niemand wohnt dort */
   const starFaults = (w: World, p: Point, reach: ReturnType<typeof reachOf>, spawns: ReadonlySet<string>) => {
     const c = w.cell(...p);
+    if (c.deco === 'fountain' || c.deco === 'starpond') return []; // Spielorte (#26): mitwachsen-spielorte.test.ts
     return [
       // frei bis auf den Sternchen-Pfad (#35, flach und begehbar: mitwachsen-schafe.test.ts)
       ...(c.h !== 6 || c.ground !== 'cloud' || (c.deco && c.deco !== 'numstar') || c.solid
@@ -605,18 +608,19 @@ describe('Tiere der Wolkenwelt', () => {
         }
         const from = (Object.entries(DIRS) as [Dir, readonly [number, number]][]).find(([, [dx, dy]]) => {
           const [x, y] = [a.x - dx, a.y - dy];
-          return (
-            standHeight(w, [], x, y) !== null &&
-            canStep(w, [], x, y, a.x, a.y) !== undefined &&
-            !s0.animals.some((t) => t.x === x && t.y === y)
-          );
+          return standHeight(w, [], x, y) !== null && canStep(w, [], x, y, a.x, a.y) !== undefined;
         });
         if (!from) {
           bad.push(`${id}: kein Nachbarfeld`);
           continue;
         }
         const [dir, [dx, dy]] = from;
-        const s = step({ ...s0, player: { x: a.x - dx, y: a.y - dy, dir } }, w, { type: 'move', dir }).state;
+        // ein anderes Tier dort geht aus dem Weg (in einer Ecke kann ein Nachbar den Zugang besetzen, Seed 221)
+        const others = s0.animals.filter((t) => t.x !== a.x - dx || t.y !== a.y - dy);
+        const s = step({ ...s0, animals: others, player: { x: a.x - dx, y: a.y - dy, dir } }, w, {
+          type: 'move',
+          dir,
+        }).state;
         if (!s.met.includes(id)) bad.push(`${id}: nicht getroffen`);
         if (s.animals.find((t) => t.id === id)?.mode !== 'follow') bad.push(`${id}: folgt nicht`);
       }

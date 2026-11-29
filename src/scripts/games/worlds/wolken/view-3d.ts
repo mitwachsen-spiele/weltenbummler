@@ -2,7 +2,7 @@
 // (leer oder voll; das Stück wird bei `feed`, `pour`, `pick` und `regrow` neu gebaut), Gieß-Wölkchen, Regenbogendach (vor der
 // Figur durchsichtig), Wolkenklee und Regenbogenbüsche (mit oder ohne Beeren) (Quader aus mitwachsen-wolken-look.ts, wie in 2D), das Wolkenbett aus Wolkenbausch
 // und der helle Himmel; seit #34 die Brückenschalter und der Schleier der blassen Brücken; seit #35 Wolkenhaufen und
-// Wolkenschafe und die Sternchen. Die Inseln schweben: Unter ihnen liegt Himmel, ihre Seiten reichen bis −4 (`sky` in der
+// Wolkenschafe und die Sternchen; seit #26 Trampolin, Glitzerbrunnen, Sternenteich und Pusteblumen. Die Inseln schweben: Unter ihnen liegt Himmel, ihre Seiten reichen bis −4 (`sky` in der
 // 3D-Ansicht). Braucht Three.js (wie die 3D-Ansicht) und kommt darum erst, wenn die 3D-Ansicht es will (`pack.view3d`,
 // index.ts): im Build `_astro/welt-wolken-3d.<hash>.js` mit eigener Grenze (scripts/verify-bundles.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“)
@@ -14,6 +14,7 @@ import type { View3D } from '../../mitwachsen-view-3d';
 import { wolkenBoxes } from './mitwachsen-wolken-look';
 import { bridgeStamp, switchDeco, veilBoxes } from './mitwachsen-bruecken-look';
 import { heapDeco, heapStamp, starDeco } from './mitwachsen-schafe-look';
+import { playDeco } from './mitwachsen-spielorte-look';
 
 const look: DrawDeco = (world, c, x, y) => wolkenBoxes(world, c, x, y);
 const bowl: DrawDeco = (world, c, x, y, { picked }) => wolkenBoxes(world, c, x, y, `${x},${y}` in picked);
@@ -30,6 +31,10 @@ export const view3d: View3D = {
     rainbowswitch: switchDeco, // Brückenschalter: an oder aus (#34)
     cloudheap: heapDeco, // Wolkenhaufen bis zum Wolkenschaf (#35)
     numstar: starDeco, // Sternchen mit Ziffer (#35)
+    trampoline: playDeco, // Spielorte (#26): Trampolin, Glitzerbrunnen, Sternenteich, Pusteblume
+    fountain: playDeco,
+    starpond: playDeco,
+    dandelion: playDeco,
   },
   ground: () => null, // Wolke und Regenbogen wie im Atlas (mitwachsen-geo.ts)
   rails: veilBoxes, // Schleier der blassen Brücken

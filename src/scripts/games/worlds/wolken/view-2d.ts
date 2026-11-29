@@ -7,7 +7,8 @@
 // `rideFx`, mitwachsen-flight-look.ts); die Trage-Wölkchen (mitwachsen-ferry-look.ts) und der Ruf der neuen Freunde
 // (`score`, mitwachsen-freunde.ts); Brückenschalter, Schleier der blassen Brücken, der laufende Regenbogen und die Töne
 // der Brücken (mitwachsen-bruecken-look.ts); Wolkenhaufen und Wolkenschafe, Sternchen samt Ziffer über der Figur und ihre
-// Töne (mitwachsen-schafe-look.ts). Wetter, Sonnenregen und Regenbogen kommen später
+// Töne (mitwachsen-schafe-look.ts); Trampolin, Rutsche, Glitzerbrunnen, Sternenteich und Pusteblumen samt Tönen
+// (mitwachsen-spielorte-look.ts) und die Festfahrt mit großem Regenbogen und erstem Stern (mitwachsen-fest-look.ts). Wetter, Sonnenregen und Regenbogen kommen später
 // (Plan docs/games/wolkenwelt.md, Lieferung 8).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“)
 
@@ -20,6 +21,16 @@ import { ferryBodies, ferryFx } from './mitwachsen-ferry-look';
 import { friendsScore } from './mitwachsen-freunde';
 import { scaleScore, stripeScore, sweepBodies, switchDeco, veilBoxes } from './mitwachsen-bruecken-look';
 import { BLEAT, bleatAmbient, heapDeco, sheepScore, starBodies, starDeco, starScore } from './mitwachsen-schafe-look';
+import {
+  DANDELION,
+  FOUNTAIN,
+  bounceScore,
+  playDeco,
+  pondScore,
+  slideBodies,
+  slideFx,
+} from './mitwachsen-spielorte-look';
+import { feastBodies, feastFx } from './mitwachsen-fest-look';
 
 /** Dinge der Wolkenwelt: Quader wie in 3D */
 export const look: DrawDeco = (world, c, x, y) => wolkenBoxes(world, c, x, y);
@@ -41,6 +52,10 @@ export const view: View2D = {
     rainbowswitch: switchDeco,
     cloudheap: heapDeco,
     numstar: starDeco,
+    trampoline: playDeco,
+    fountain: playDeco,
+    starpond: playDeco,
+    dandelion: playDeco,
   },
   ground: () => null,
   rails: veilBoxes, // Schleier der blassen Brücken
@@ -59,8 +74,11 @@ export const view: View2D = {
     ...ferryBodies(state, world, at),
     ...sweepBodies(state, world, at),
     ...starBodies(state, world),
+    ...slideBodies(state, world, at),
+    ...feastBodies(state, world, at),
   ],
-  rideFx: (e) => flightFx(e) ?? ferryFx(e),
+  // die Festfahrt ist Glitzis Fest: vor seinen gewohnten Tönen
+  rideFx: (e, state) => feastFx(e, state) ?? flightFx(e) ?? ferryFx(e) ?? slideFx(e),
   // Ruf der neuen Freunde, Tonleiter einer Brücke, die angeht, Glockenton eines Farbstreifens; ein Wolkenhaufen wächst,
   // ein Wolkenschaf blökt, ein Sternchen klingt
   score: (e) => {
@@ -69,6 +87,10 @@ export const view: View2D = {
     if (e.type === 'stripe') return stripeScore(e.band);
     if (e.type === 'sheep') return sheepScore(e.stage);
     if (e.type === 'bleat') return [...BLEAT];
+    if (e.type === 'bounce') return bounceScore(e.n);
+    if (e.type === 'fountain') return [...FOUNTAIN];
+    if (e.type === 'pond') return pondScore(e.n);
+    if (e.type === 'dandelion') return [...DANDELION];
     return e.type === 'numstar' ? starScore(e.n) : undefined;
   },
   ambient: bleatAmbient, // ein fertiges Wolkenschaf blökt ab und zu, wenn die Figur nah ist

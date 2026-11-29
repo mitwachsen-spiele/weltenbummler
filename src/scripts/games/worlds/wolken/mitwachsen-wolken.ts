@@ -10,7 +10,9 @@
 // Brücke D (an der Innenseite, 1→2→1) von der Hüpfwolke und über Brücke E (2→3→2) von der Blütenwolke auf den
 // Regenbogenberg (Ringe um den Gipfel, 1 bis 5); die Sternwolke (Höhe 6) erreicht man nur mit den Trage-Wölkchen
 // (mitwachsen-ferry.ts) vom Gipfel und vom Nordrand der Blütenwolke, auf ihr wohnt niemand. Seit #35 drei Wolkenhaufen
-// auf der Hüpfwolke und der Sternchen-Pfad 1–9 auf der Sternwolke (mitwachsen-schafe.ts). Zwischen den Inseln liegt Himmel
+// auf der Hüpfwolke und der Sternchen-Pfad 1–9 auf der Sternwolke (mitwachsen-schafe.ts), seit #26 die Spielorte:
+// Trampolin, Regenbogenrutsche (ihre Bahn macht den Berg bunt), Glitzerbrunnen, Sternenteich, Pusteblumen
+// (mitwachsen-spielorte.ts). Zwischen den Inseln liegt Himmel
 // (`sky`): Darauf steht niemand, also fällt niemand hinunter. Jeder Inselrand und jedes Brückengeländer ist ein fester
 // Wolkenwulst (`cloudpuff`), der beim Dagegenlaufen zurückfedert (mitwachsen-edge.ts). Die Lage gerade hinter dem Gang
 // wie das Gletschertal (`straightCentre`), sie hängt nicht vom Seed ab. Teil des Welt-Pakets der Wolkenwelt (index.ts).
@@ -37,6 +39,7 @@ import { findSpawns } from '../../mitwachsen-spawns';
 import { platformCells, type Portal } from '../../mitwachsen-portal';
 import { CLOUD_PORTAL } from '../../../../data/games/mitwachsen-portals';
 import { placeFlock } from './mitwachsen-schafe';
+import { placePlay } from './mitwachsen-spielorte';
 
 const { rx, ry } = WOLKEN.shape;
 const OUTER = { rx: rx + WOLKEN.margin, ry: ry + WOLKEN.margin };
@@ -248,6 +251,7 @@ export function buildWolken(
   });
   switches(at, map, put); // Brückenschalter (#34): vor der Suche, was man erreicht, damit niemand dort wohnt
   placeFlock(at, map, put); // Wolkenhaufen auf der Hüpfwolke und Sternchen auf der Sternwolke (#35), ebenso
+  placePlay(at, map, put); // Spielorte (#26): Trampolin, Rutsche, Glitzerbrunnen, Sternenteich, Pusteblumen, ebenso
   // zu Fuß vom Bett, dazu die Sternwolke von den Halten der Trage-Wölkchen aus (dorthin führt kein Weg zu Fuß)
   const halts = WOLKEN.ferries.flatMap((f) => [at(...f.home), at(...f.out)]);
   const reach = reachOf([...home.wake, ...WOLKEN.ferries.map((f) => at(...f.out))], map);
@@ -387,14 +391,15 @@ function starOf(at: Place['at']): Set<string> {
 }
 
 /**
- * Wohnplätze der Tiere: erreichbare Felder auf Wolkenboden der Gegend, nicht im Garten, auf einer Plattform oder wo
+ * Wohnplätze der Tiere: erreichbare Felder auf Wolkenboden der Gegend ohne Ding (Trampolin, Pusteblume), nicht im
+ * Garten, auf einer Plattform oder wo
  * `away` es sagt (Sternwolke, Halte der Trage-Wölkchen, Steg und Gang)
  */
 function spotsOf(reach: ReadonlySet<string>, map: ReadonlyMap<string, Cell>, away: (x: number, y: number) => boolean) {
   return [...reach].flatMap((k) => {
     const c = map.get(k)!; // nur Felder der Karte sind erreichbar
     const [x, y] = k.split(',').map(Number) as [number, number];
-    const ok = c.region === 'wolken' && !c.garden && !c.portal && c.ground === 'cloud';
+    const ok = c.region === 'wolken' && !c.garden && !c.portal && !c.deco && c.ground === 'cloud';
     return ok && !away(x, y) ? [[x, y] as Point] : [];
   });
 }

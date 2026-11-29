@@ -23,8 +23,9 @@ import { REGIONS, type Point, type RegionId } from '../../../../data/games/mitwa
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { WOLKEN } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 import { BESIDE, plateRow } from '../../mitwachsen-bay';
-import { withRidden } from '../../mitwachsen-ride-save';
-import type { RideRoute, Vehicle } from '../../mitwachsen-rider';
+import { full } from '../../mitwachsen-guide';
+import { stageOf, withRidden } from '../../mitwachsen-ride-save';
+import type { RideRoute, Rider, Vehicle } from '../../mitwachsen-rider';
 import { standHeight, type GatePlace, type World } from '../../mitwachsen-world';
 import { RIDE, buddy, cushionOf, dracheAt, dracheOf, saddled } from './mitwachsen-drache';
 import { bettOf } from './mitwachsen-wolken-save';
@@ -159,12 +160,57 @@ function buildBuddy(world: World, bett: RegionId): RideRoute | null {
   );
 }
 
+/** So viele Felder vor der Bucht des Wolkentors liegt die Mitte der Schleife der Festfahrt, so groß ist ihr Halbmesser */
+export const LOOP_AT = 12;
+export const LOOP_R = 6;
+
+const WOLKEN_REGION = REGIONS.find((r) => r.id === 'wolken');
+/**
+ * Festfahrt (Lieferung 6, Plan Teil A „Nach der Öffnung“): der erste Heimflug vom Wolkenbett auf die Lichtung, nachdem
+ * die Wolken-Leiste voll ist (von jeder Art der Wolkenwelt wohnt eines zu Hause, `full`), bei Stufe `offen`; danach
+ * Stufe `fest` (gespeichert, für den Begleiter dasselbe wie `offen`). Zierde, nie Bedingung
+ */
+export const feastDue = (s: Pick<Rider, 'packs' | 'garden'>): boolean =>
+  bettOf(s.packs) === 'wolken' && stageOf(s.packs, RIDE) === 'offen' && !!WOLKEN_REGION && full(s, WOLKEN_REGION);
+
+const feasts = new WeakMap<World, RideRoute | null>();
+/**
+ * Strecke der Festfahrt (je Welt einmal): vom Kissen am Wolkenbett durch Gang und Tür wie der Heimflug, dann eine
+ * Schleife über die Lichtung vor der Bucht des Wolkentors (Mitte `LOOP_AT` Felder davor, Halbmesser `LOOP_R`) und von
+ * außen neben die Torplatte; undefined, wenn sie nicht passt (über eine Torplatte): dann fliegt er wie sonst
+ */
+export function feastRoute(world: World): RideRoute | undefined {
+  if (!feasts.has(world)) {
+    const w = world.gates.get('wolken');
+    const u = w && sideOf(world, w);
+    const start = cushionOf(world, 'wolken');
+    let r: RideRoute | null = null;
+    if (w && start && u !== null && u !== undefined) {
+      const land = plateRow(w, u);
+      const mid = add(land, w.out, -LOOP_AT);
+      const [a, b] = [w.out, perp(w)];
+      const loop = [
+        add(mid, a, LOOP_R),
+        add(mid, b, LOOP_R),
+        add(mid, a, -LOOP_R),
+        add(mid, b, -LOOP_R),
+        add(mid, a, LOOP_R),
+      ];
+      const front = add(land, w.out, -FRONT);
+      r = airRoute(world, [start, gateAt(w, w.deep, u), gateAt(w, 0, u), ...loop, front, land], 0, true);
+    }
+    feasts.set(world, r);
+  }
+  return feasts.get(world) ?? undefined;
+}
+
 /**
  * Glitzi für die Fahr-Engine (`pack.rules.vehicle`), nur solange ihn das Fahrzeug zeigt (`saddled`: wach und bereit mit
  * Sattel auf dem Kissen am Bett, an dem er liegt, `packs.wolken.bett`, nicht als Wesen unterwegs): vor dem Glitzerfeuer
  * der erste Flug zum Wolkentor, als Begleiter (ab `offen`, Tor offen) der Flug zur Wolkenwelt bzw. vom Wolkenbett auf
- * die Lichtung (`buddyRoute`). Kein Fest (die Festfahrt kommt mit Lieferung 6). Nach der Landung steht er als Wesen neben
- * der Figur (beim ersten Flug ist `gefahren` gemerkt)
+ * die Lichtung (`buddyRoute`). Der erste Heimflug vom Wolkenbett mit voller Wolken-Leiste ist sein Fest (`feastDue`,
+ * mit Schleife über die Lichtung, `feastRoute`). Nach der Landung steht er als Wesen neben der Figur (beim ersten Flug
+ * ist `gefahren` gemerkt)
  */
 export const drache: Vehicle = {
   spec: WOLKEN_SPEC,
@@ -172,10 +218,14 @@ export const drache: Vehicle = {
     if (!saddled(s)) return undefined;
     const open = s.openGates.includes('wolken');
     const bett = bettOf(s.packs) ?? 'lichtung';
-    if (buddy(dracheOf(s.packs))) return open ? buddyRoute(world, bett) : undefined;
+    // die Festfahrt: solange sie läuft, sonst wenn sie fällig ist (die Fahr-Engine reicht den ganzen Zustand herein)
+    const { ride, garden } = s as Partial<Rider>;
+    const fest =
+      bett === 'wolken' && (ride?.id === RIDE ? ride.feast : !!garden && feastDue({ packs: s.packs, garden }));
+    if (buddy(dracheOf(s.packs))) return open ? (fest && feastRoute(world)) || buddyRoute(world, bett) : undefined;
     return open ? undefined : flightRoute(world, bett);
   },
-  feast: () => false,
+  feast: (s) => feastDue(s),
   landed(s, world, end) {
     const r = drache.route(world, s);
     if (!r?.oneway || end !== 'out') return;

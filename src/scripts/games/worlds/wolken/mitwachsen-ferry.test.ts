@@ -110,7 +110,7 @@ describe('Trage-Wölkchen: Einträge', () => {
     const signals = RIDES.map((r) => r.signal.join());
     expect(new Set(signals).size).toBe(signals.length);
     expect(FERRIES.map((v) => v.spec.id)).toEqual(['trage-berg', 'trage-bluete']);
-    expect(WOLKEN_PACK.rules?.more).toEqual(FERRIES);
+    expect(WOLKEN_PACK.rules?.more?.slice(0, FERRIES.length)).toEqual(FERRIES); // danach die Rutsche (#26)
   });
 });
 
