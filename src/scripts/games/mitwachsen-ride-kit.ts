@@ -89,21 +89,31 @@ export function stopsOf(r: RideRoute): Record<End, Parked> {
  * ist, selbst unterwegs oder in einer anderen Gegend; fährt die Figur mit einem anderen Fahrzeug, steht es weiter da.
  * Eine Schleife (`RideRoute.loop`) steht immer an ihrem einen Halt, wenn die Figur in dessen Gegend ist; ebenso ein
  * Fahrzeug nur bergab (`RideSpec.slide`, der Rodelreifen): immer oben an `home`, vom ersten Besuch an; eine Strecke nur
- * hin (`RideRoute.oneway`, Glitzis erster Flug) nur am Start `home`
+ * hin (`RideRoute.oneway`, Glitzis erster Flug) nur am Start `home`; ein Spielgerät zwischen zwei Halten derselben Welt
+ * (`RideSpec.ferry`, Trage-Wölkchen) immer, an dem Halt, an dem es zuletzt ankam (`docked`, sonst `home`)
  */
+/** Immer da, ohne Stufe im Spielstand: ein Fahrzeug nur bergab und ein Spielgerät zwischen zwei Halten */
+const always = (spec: Pick<RideSpec, 'slide' | 'ferry'>) => !!spec.slide || !!spec.ferry;
+/**
+ * Wo ein Fahrzeug steht, das seine Welt nie verlässt (Schleife, nur bergab, nur hin, Spielgerät): an `home`; ein
+ * Spielgerät zwischen zwei Halten derselben Welt an dem, an dem es zuletzt ankam
+ */
+const alone = (spec: Pick<RideSpec, 'id' | 'ferry'>, s: Pick<Rider, 'docked'>, at: Record<End, Parked>) =>
+  spec.ferry ? at[s.docked?.[spec.id] ?? 'home'] : at.home;
+
 export function parked(
-  spec: Pick<RideSpec, 'id' | 'out' | 'slide'>,
+  spec: Pick<RideSpec, 'id' | 'out' | 'slide' | 'ferry'>,
   r: RideRoute,
   s: Pick<Rider, 'packs' | 'ride' | 'player' | 'docked'>,
   world: World,
 ): Parked | undefined {
   const stage = rank(stageOf(s.packs, spec.id));
-  if (s.ride?.id === spec.id || (stage < rank('bereit') && !spec.slide)) return undefined;
+  if (s.ride?.id === spec.id || (stage < rank('bereit') && !always(spec))) return undefined;
   const at = stopsOf(r);
   const realm = world.realm(s.player.x, s.player.y);
   const home = realm === world.realm(...at.home.seat);
   // nur bergab: immer oben, ohne Eintrag im Spielstand; nur hin (Glitzis erster Flug): nur am Start
-  if (r.loop || spec.slide || r.oneway) return home ? at.home : undefined;
+  if (r.loop || spec.slide || r.oneway || spec.ferry) return home ? alone(spec, s, at) : undefined;
   const out = !!spec.out && stage >= rank(spec.out) && realm === world.realm(...at.out.seat);
   if (home && out) return at[s.docked?.[spec.id] ?? 'out'];
   return home ? at.home : out ? at.out : undefined;
@@ -140,7 +150,7 @@ export function trotFrom(r: Pick<RideRoute, 'path'>, world: World, [sx, sy]: Poi
  * (`RideRoute.loop`, die Grubenbahn) sagt nie „Gute Nacht“: Sie wohnt in ihrer Welt, nicht an der Lichtung
  */
 export function bedSight(
-  spec: Pick<RideSpec, 'id' | 'out' | 'slide'>,
+  spec: Pick<RideSpec, 'id' | 'out' | 'slide' | 'ferry'>,
   r: RideRoute,
   s: Pick<Rider, 'packs' | 'ride' | 'player' | 'docked' | 'sleeping'>,
   world: World,

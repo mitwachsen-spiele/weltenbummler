@@ -42,16 +42,26 @@ import {
 } from './mitwachsen-sight-look';
 import { initialState, step, type State } from './mitwachsen-state';
 import { canStep, kesselPlace } from './mitwachsen-world';
-import { BAHN_PACK, DUG, EIS_PACK, FAHRT_PACK, GRUBE_PACK, HOEHLE_PACK, PACKS, worldOf } from './test-worlds';
+import {
+  BAHN_PACK,
+  DUG,
+  EIS_PACK,
+  FAHRT_PACK,
+  GRUBE_PACK,
+  HOEHLE_PACK,
+  PACKS,
+  WOLKEN_PACK,
+  worldOf,
+} from './test-worlds';
 import { FIRST_MOLE } from '../../data/games/mitwachsen-hoehle';
 import type { Scored } from './sfx';
 
 const world = worldOf(1);
 const SIGHTS = sightsOf(PACKS);
-const ALL = [EIS_PACK, HOEHLE_PACK, FAHRT_PACK, BAHN_PACK, GRUBE_PACK] as unknown as readonly {
+const ALL = [EIS_PACK, HOEHLE_PACK, FAHRT_PACK, BAHN_PACK, GRUBE_PACK, WOLKEN_PACK] as unknown as readonly {
   id: string;
   sights?: readonly Sight[];
-  rules?: { vehicle?: { spec: { id: string } } };
+  rules?: { vehicle?: { spec: { id: string } }; more?: readonly { spec: { id: string } }[] };
 }[];
 const ICICLES = kesselPlace(1, EIS_PACK)
   .cells.filter(([x, y]) => world.cell(x, y).deco === 'icicle')
@@ -99,14 +109,15 @@ describe('Hinführen: jede Sehenswürdigkeit ist eingetragen', () => {
     expect(new Set([...ids]).size).toBe(ALL.flatMap((p) => p.sights ?? []).length); // keine Kennung doppelt
   });
 
-  it('jedes Paket mit Fahrzeug trägt dessen Halt ein (`haltSight`)', () => {
+  it('jedes Paket mit Fahrzeug trägt dessen Halt ein (`haltSight`), auch für seine weiteren (`rules.more`)', () => {
     const withRide = ALL.filter((p) => p.rules?.vehicle);
-    expect(withRide.map((p) => p.id).sort()).toEqual(['bahn', 'eis', 'grube']);
+    expect(withRide.map((p) => p.id).sort()).toEqual(['bahn', 'eis', 'grube', 'wolken']);
     for (const p of withRide)
-      expect(
-        p.sights?.map((x) => x.id),
-        p.id,
-      ).toContain(`halt:${p.rules!.vehicle!.spec.id}`);
+      for (const v of [p.rules!.vehicle!, ...(p.rules!.more ?? [])])
+        expect(
+          p.sights?.map((x) => x.id),
+          p.id,
+        ).toContain(`halt:${v.spec.id}`);
   });
 
   it('die Klangsteine stehen immer in der Liste; `cellsOf` findet die Zierde einer Gegend vom Bett aus', () => {

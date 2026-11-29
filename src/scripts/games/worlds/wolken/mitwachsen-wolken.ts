@@ -6,7 +6,10 @@
 // Brücke B (mit Buckel) auf die Hüpfwolke, über Brücke C (Bogen 2→3→2) auf die Blütenwolke mit erhöhtem Rand und den
 // Regenbogenbüschen; Wohnorte der vier ersten Arten je Insel; die Schleife der Glitzerblase um die Himmelsmitte bleibt
 // Himmel (`Cell.lane`). Seit Lieferung 4 der Klangstein des Tors (`wolken-offen`) auf der Ankunftswolke und das Portal
-// `wolkenhimmel` (Ankunftswolke und Ausbuchtung der Kuschelwolke im Kreis um das Bett). Zwischen den Inseln liegt Himmel
+// `wolkenhimmel` (Ankunftswolke und Ausbuchtung der Kuschelwolke im Kreis um das Bett). Zweiter Teil (Lieferung 5): über
+// Brücke D (an der Innenseite, 1→2→1) von der Hüpfwolke und über Brücke E (2→3→2) von der Blütenwolke auf den
+// Regenbogenberg (Ringe um den Gipfel, 1 bis 5); die Sternwolke (Höhe 6) erreicht man nur mit den Trage-Wölkchen
+// (mitwachsen-ferry.ts) vom Gipfel und vom Nordrand der Blütenwolke, auf ihr wohnt niemand. Zwischen den Inseln liegt Himmel
 // (`sky`): Darauf steht niemand, also fällt niemand hinunter. Jeder Inselrand und jedes Brückengeländer ist ein fester
 // Wolkenwulst (`cloudpuff`), der beim Dagegenlaufen zurückfedert (mitwachsen-edge.ts). Die Lage gerade hinter dem Gang
 // wie das Gletschertal (`straightCentre`), sie hängt nicht vom Seed ab. Teil des Welt-Pakets der Wolkenwelt (index.ts).
@@ -78,20 +81,26 @@ function isleAt(isle: Isle, u: number, o: number): 'floor' | 'rim' | null {
   return d < isle.r - 1 ? 'floor' : d < isle.r ? 'rim' : null;
 }
 
-/** Höhe des Bodens einer Insel an [quer, vom Tor weg]: ihr innerster Ring am Wulst trägt `rim`, sonst `h` */
-export const floorH = (isle: Isle, u: number, o: number): number =>
-  isle.rim !== undefined && Math.hypot(u - isle.at[0], o - isle.at[1]) >= isle.r - 2 ? isle.rim : isle.h;
+/**
+ * Höhe des Bodens einer Insel an [quer, vom Tor weg]: ihr innerster Ring am Wulst trägt `rim`, sonst `h`; ein Berg
+ * (`peak`) steigt in Ringen um seinen Gipfel, je `run` Felder eine Stufe, nie unter `h`
+ */
+export function floorH(isle: Isle, u: number, o: number): number {
+  const { peak } = isle;
+  if (peak) return Math.max(isle.h, peak.h - Math.floor(Math.hypot(u - peak.at[0], o - peak.at[1]) / peak.run));
+  return isle.rim !== undefined && Math.hypot(u - isle.at[0], o - isle.at[1]) >= isle.r - 2 ? isle.rim : isle.h;
+}
 
 /**
  * Regenbogenbrücke zwischen zwei Inseln: Felder [quer, vom Tor weg] auf dem Band der Breite `WOLKEN.wide` zwischen
  * ihren Mitten, außerhalb der Böden beider Inseln, mit Höhe je Fortschritt über die Brücke (von Boden zu Boden: vorn die
- * der ersten, ab der Mitte die der zweiten Insel; mit `top` liegt das mittlere Stück `WOLKEN.peak` auf dieser Höhe, so
+ * der ersten, ab der Mitte die der zweiten Insel, mit `ends` diese beiden Höhen; mit `top` liegt das mittlere Stück `WOLKEN.peak` auf dieser Höhe, so
  * werden Buckel und Bogen) und Band des Regenbogens quer zur Brücke (0 … 5, `RAINBOW_SOFT`)
  */
 export function bridgeCells(
   a: Isle,
   b: Isle,
-  { top, shift = 0 }: Pick<Bridge, 'top' | 'shift'> = {},
+  { top, shift = 0, ends = [a.h, b.h] }: Pick<Bridge, 'top' | 'shift' | 'ends'> = {},
 ): Map<string, { u: number; o: number; h: number; band: number }> {
   const [dx, dy] = [b.at[0] - a.at[0], b.at[1] - a.at[1]];
   const len = Math.hypot(dx, dy);
@@ -102,7 +111,7 @@ export function bridgeCells(
   const heightAt = (t: number) => {
     const p = (t - t0) / (t1 - t0);
     if (top !== undefined && Math.abs(p - 0.5) <= WOLKEN.peak / 2) return top;
-    return p < 0.5 ? a.h : b.h;
+    return p < 0.5 ? ends[0] : ends[1];
   };
   const out = new Map<string, { u: number; o: number; h: number; band: number }>();
   const pad = 3 + Math.abs(shift);
@@ -118,6 +127,24 @@ export function bridgeCells(
       out.set(key(u, o), { u, o, h: heightAt(t), band });
     }
   return out;
+}
+
+/**
+ * Brückenkopf einer Brücke (`from`, die Seite zum Bett hin): ihr Feld, das an den Boden der Insel `from` grenzt, möglichst
+ * in der mittleren Spur [quer, vom Tor weg]. Auch für die Brückenschalter (#34)
+ */
+export function bridgeHead(b: Bridge): readonly [number, number] {
+  const [from, to] = [WOLKEN.isles[b.from], WOLKEN.isles[b.to]];
+  const near = (u: number, o: number) => Math.hypot(u - from.at[0], o - from.at[1]);
+  const touches = (c: { u: number; o: number }) =>
+    [c.u - 1, c.u + 1].some((u) => near(u, c.o) < from.r - 1) ||
+    [c.o - 1, c.o + 1].some((o) => near(c.u, o) < from.r - 1);
+  const all = [...bridgeCells(from, to, b).values()];
+  const cells = all.some(touches) ? all.filter(touches) : all;
+  // möglichst mittig in der Spur, dann der Mitte der Insel am nächsten
+  const rank = (c: (typeof all)[number]) => Math.abs(c.band - 2.5) * 100 + near(c.u, c.o);
+  const head = cells.reduce((a, c) => (rank(c) < rank(a) ? c : a), cells[0]!); // jede Brücke hat Felder (Test)
+  return [head.u, head.o];
 }
 
 /** Platz des Gieß-Wölkchens am Bett `bed`: seitlich neben dem Regenbogendach, auf der Seite fern der Ankunftswolke `away` */
@@ -159,8 +186,9 @@ export function buildWolken(
     for (let u = -OUTER.rx; u <= OUTER.rx; u++)
       for (const isle of isles) {
         const z = isleAt(isle, u, o);
+        // der Wulst so hoch wie der Boden innen an ihm (Blütenwolke: ihr Rand, Berg: sein Hang)
         if (z && map.get(key(...at(u, o)))?.ground === 'sky')
-          put(at(u, o), z === 'floor' ? cloud(floorH(isle, u, o)) : puff(isle.rim ?? isle.h));
+          put(at(u, o), z === 'floor' ? cloud(floorH(isle, u, o)) : puff(floorH(isle, u, o)));
         else if (z === 'floor') put(at(u, o), cloud(floorH(isle, u, o))); // Boden geht vor Wulst und Steg
       }
   for (const b of WOLKEN.bridges as readonly Bridge[])
@@ -178,20 +206,21 @@ export function buildWolken(
     solid: true,
     story: 'wolken-offen',
   });
-  const reach = reachOf(home.wake, map);
+  // zu Fuß vom Bett, dazu die Sternwolke von den Halten der Trage-Wölkchen aus (dorthin führt kein Weg zu Fuß)
+  const halts = WOLKEN.ferries.flatMap((f) => [at(...f.home), at(...f.out)]);
+  const reach = reachOf([...home.wake, ...WOLKEN.ferries.map((f) => at(...f.out))], map);
   // was man nicht erreichen kann (etwa der Streifen hinter der Rückwand des Regenbogendachs), wird Wolkenwulst: keine
   // Ecke, die man sieht, aber nie betritt
   for (const k of realm) {
     const c = map.get(k);
     if (c && c.region === 'wolken' && stand(c) && !reach.has(k)) map.set(k, puff(c.h));
   }
-  const spots = [...reach].flatMap((k) => {
-    const c = map.get(k)!;
-    const [x, y] = k.split(',').map(Number) as [number, number];
-    return c.region === 'wolken' && !c.garden && !c.portal && c.ground === 'cloud' && !gangCell(gang, place, x, y)
-      ? [[x, y] as Point]
-      : [];
-  });
+  const star = starOf(at); // Boden der Sternwolke: Dort wohnt niemand
+  const spots = spotsOf(
+    reach,
+    map,
+    (x, y) => star.has(key(x, y)) || halts.some(([hx, hy]) => hx === x && hy === y) || gangCell(gang, place, x, y),
+  );
   const stone: Point = at(...WOLKEN.gateStone); // Klangstein des Tors, zweite Fassung (`wolken-offen`)
   const more: [StoryId, Point][] = [['wolkenbett', [bed[0] + CLOUD_STONE[0], bed[1] + CLOUD_STONE[1]]]];
   const rain = rainAt(bed, at(...WOLKEN.isles.ankunft.at));
@@ -303,6 +332,29 @@ function steg(gang: Gang, place: Place, passage: (x: number, y: number) => Cell,
       // ohne die lockeren Puffs der Landschaft: auf dem Steg sieht nur der feste Wulst wie Wolkenbausch aus
       put(p, Math.abs(u) <= gang.half ? { ...passage(...p), deco: null, region: 'wolken', biome: 'wolken' } : puff(1));
     }
+}
+
+/** Felder des Bodens der Sternwolke als "x,y" */
+function starOf(at: Place['at']): Set<string> {
+  const { stern } = WOLKEN.isles;
+  const out = new Set<string>();
+  for (let o = stern.at[1] - stern.r; o <= stern.at[1] + stern.r; o++)
+    for (let u = stern.at[0] - stern.r; u <= stern.at[0] + stern.r; u++)
+      if (isleAt(stern, u, o) === 'floor') out.add(key(...at(u, o)));
+  return out;
+}
+
+/**
+ * Wohnplätze der Tiere: erreichbare Felder auf Wolkenboden der Gegend, nicht im Garten, auf einer Plattform oder wo
+ * `away` es sagt (Sternwolke, Halte der Trage-Wölkchen, Steg und Gang)
+ */
+function spotsOf(reach: ReadonlySet<string>, map: ReadonlyMap<string, Cell>, away: (x: number, y: number) => boolean) {
+  return [...reach].flatMap((k) => {
+    const c = map.get(k)!; // nur Felder der Karte sind erreichbar
+    const [x, y] = k.split(',').map(Number) as [number, number];
+    const ok = c.region === 'wolken' && !c.garden && !c.portal && c.ground === 'cloud';
+    return ok && !away(x, y) ? [[x, y] as Point] : [];
+  });
 }
 
 /** Gehört das Feld zum Steg oder Gang (dort wohnt kein Tier)? */

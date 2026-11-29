@@ -34,7 +34,16 @@ describe('Grubenbähnchen Funkel', () => {
       tunnel: true, // durch den Glitzergang: Glitzi wartet am Halt (#33)
       loop: true,
     });
-    expect(RIDES.map((r) => r.id)).toEqual(['schlitten', 'hoehle', 'grube', 'rodel', 'raupe', 'wolken']);
+    expect(RIDES.map((r) => r.id)).toEqual([
+      'schlitten',
+      'hoehle',
+      'grube',
+      'rodel',
+      'raupe',
+      'wolken',
+      'trage-berg',
+      'trage-bluete',
+    ]);
     expect(funkel.spec).toBe(FUNKEL);
     expect('ready' in funkel).toBe(false); // es erscheint nie von selbst: der Maulwurf gräbt den Gang
     expect('needs' in funkel).toBe(false); // es braucht nur seine eigene Welt

@@ -63,6 +63,7 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   cavetower: 'hoehle:tuermchen',
   numstone: 'hoehle:zahlen',
   echo: 'hoehle:echo',
+  friends: 'wolken:freunde', // gefunden, sobald eines der neuen Tiere getroffen ist (`done`); das Ereignis ist nur ihr Ruf
 };
 
 /** Womit ein Ding ruft: sein eigenes Ereignis (die Ansicht spielt dessen Klang leiser) oder die Melodie seines Steins */

@@ -18,9 +18,12 @@ import type { GateId } from './mitwachsen';
  * Eis-Welt), die Schneeraupe (`'raupe'`, die Rundfahrt der Eis-Welt), die Glitzerblase (`'blase'`, die Rundfahrt der
  * Wolkenwelt: bis Lieferung 7 des Plans docs/games/wolkenwelt.md nur ihre freigehaltene Schleife `Cell.lane`), Glitzi
  * der Glitzerdrache (`'wolken'`: seit Lieferung 3 sein Spielstand `packs.fahrt.wolken` als Bote, seit Lieferung 4 das
- * Fahrzeug der Wolkenwelt: erster Flug vom Bett zum Wolkentor, seit #33 als Begleiter vom Bett zur Ankunftswolke)
+ * Fahrzeug der Wolkenwelt: erster Flug vom Bett zum Wolkentor, seit #33 als Begleiter vom Bett zur Ankunftswolke), die
+ * zwei Trage-Wölkchen der Wolkenwelt (`'trage-berg'` vom Gipfel des Regenbogenbergs, `'trage-bluete'` vom Nordrand der
+ * Blütenwolke, je auf die Sternwolke und zurück; Spielgeräte, seit Lieferung 5)
  */
-export type RideId = 'schlitten' | 'hoehle' | 'grube' | 'rodel' | 'raupe' | 'blase' | 'wolken';
+export type RideId =
+  'schlitten' | 'hoehle' | 'grube' | 'rodel' | 'raupe' | 'blase' | 'wolken' | 'trage-berg' | 'trage-bluete';
 
 /**
  * Vorladen am Halt (`RIDE_PRELOAD`, Konzept „Reisewege“): Steht die Figur höchstens so viele Felder (Schachbrett) vor
@@ -59,6 +62,7 @@ type RideBase = {
 export type ShuttleSpec = RideBase & {
   loop?: undefined;
   slide?: undefined;
+  ferry?: undefined;
   pennant: Pennant;
   /**
    * Ab welcher Stufe das Fahrzeug am Halt auf der Lichtung steht: der Schlitten erst nach der ersten Heimfahrt (`fest`,
@@ -72,16 +76,43 @@ export type ShuttleSpec = RideBase & {
  * fährt immer vorwärts. Es hält nie auf der Lichtung (kein `out`), hat keinen Wimpel (kein `pennant`), keine Festfahrt
  * und kein „Gute Nacht“ (es steht nie in Sichtweite des Lichtungsbetts); seine Strecke trägt `RideRoute.loop`
  */
-export type LoopSpec = RideBase & { loop: true; slide?: undefined; pennant?: undefined; out?: undefined };
+export type LoopSpec = RideBase & {
+  loop: true;
+  slide?: undefined;
+  ferry?: undefined;
+  pennant?: undefined;
+  out?: undefined;
+};
 
 /**
  * Ein Fahrzeug, das nur bergab fährt (`slide`, der Rodelreifen am Rodelberg, Issue 50): Es steht immer oben an seinem
  * Halt `home`, fährt hinab zum Ende seiner Strecke und steht danach wieder oben (im Bild wird es hochgezogen). Es ist
  * immer da, ohne Eintrag im Spielstand, verlässt seine Welt nie, hat keinen Wimpel und kein Fest
  */
-export type SlideSpec = RideBase & { slide: true; loop?: undefined; pennant?: undefined; out?: undefined };
+export type SlideSpec = RideBase & {
+  slide: true;
+  loop?: undefined;
+  ferry?: undefined;
+  pennant?: undefined;
+  out?: undefined;
+};
 
-export type RideSpec = ShuttleSpec | LoopSpec | SlideSpec;
+/**
+ * Ein Spielgerät zwischen zwei Halten derselben Welt (`ferry`, die Trage-Wölkchen der Wolkenwelt, Plan
+ * docs/games/wolkenwelt.md, Spike „Entwurf ferry“): Es ist immer da (ohne Stufe; nach der ersten Fahrt merkt der
+ * Spielstand `offen`, dann lockt sein Halt nicht mehr), fährt in beide Richtungen, steht an dem Halt, an dem es zuletzt
+ * ankam (`Rider.docked`, sonst `home`), und schwebt leer herbei, wenn die Figur am anderen Halt steht. Kein Wimpel, kein
+ * Fest, es verlässt seine Welt nie
+ */
+export type FerrySpec = RideBase & {
+  ferry: true;
+  loop?: undefined;
+  slide?: undefined;
+  pennant?: undefined;
+  out?: undefined;
+};
+
+export type RideSpec = ShuttleSpec | LoopSpec | SlideSpec | FerrySpec;
 
 export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
   // Himmelblauer Holzschlitten mit Schlittenrentier; Schellen D6–A5
@@ -156,5 +187,23 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     color: '#8fe0c4',
     pennant: 'stern',
     out: 'bereit',
+  },
+  // Trage-Wölkchen der Wolkenwelt: kleine runde Wölkchen mit Gesicht, je 16 bis 20 Felder in 4 bis 5 s hinüber;
+  // Signal ein weiches Hinauf (T1 E5 → A5, T2 D5 → G5), leiser als die Fahrzeuge
+  {
+    id: 'trage-berg',
+    gate: 'wolken',
+    ticks: [40, 50],
+    signal: [659.25, 880],
+    color: '#eef4fb',
+    ferry: true,
+  },
+  {
+    id: 'trage-bluete',
+    gate: 'wolken',
+    ticks: [40, 50],
+    signal: [587.33, 783.99],
+    color: '#eef4fb',
+    ferry: true,
   },
 ];

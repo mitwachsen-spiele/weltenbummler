@@ -1,7 +1,8 @@
 // Wolkenwelt: Maße, Inseln, Brücken, Wohnorte der Tiere und Farben (Plan docs/games/wolkenwelt.md, Teile B und C). Nur
 // das Welt-Paket der Wolkenwelt (src/scripts/games/worlds/wolken/) liest diese Daten; es wird nachgeladen. Lieferung 1
 // (Grundriss): Ankunftswolke und Kuschelwolke mit Brücke A; Lieferung 2 (erster Teil): Hüpfwolke und Blütenwolke mit den
-// Brücken B und C, Regenbogenbüsche, Schleife der Glitzerblase; Regenbogenberg, Sternwolke, D und E mit Lieferung 5.
+// Brücken B und C, Regenbogenbüsche, Schleife der Glitzerblase; zweiter Teil (Lieferung 5, #25): Regenbogenberg und
+// Sternwolke, Brücken D und E, die zwei Trage-Wölkchen und die Wohnorte der übrigen vier Arten.
 // Spec: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“)
 
 import { RAINBOW_SOFT } from '../../mitwachsen-wolken';
@@ -10,17 +11,42 @@ import type { WolkenSpeciesId } from '../../mitwachsen-wolken';
 
 /**
  * Eine Wolkeninsel: Mitte [quer, vom Tor weg] ab der Mündung, Radius samt Wolkenwulst am Rand, Höhe der Oberfläche;
- * `rim`: der innerste Ring des Bodens (ein Feld breit, gleich innen am Wulst) liegt so hoch (Blütenwolke: Rand 3)
+ * `rim`: der innerste Ring des Bodens (ein Feld breit, gleich innen am Wulst) liegt so hoch (Blütenwolke: Rand 3);
+ * `peak`: ein Berg (Regenbogenberg): Gipfel an `at` auf Höhe `h`, je `run` Felder Abstand vom Gipfel eine Stufe tiefer,
+ * nie unter `Isle.h` (Ringe um den Gipfel, Stufen höchstens eins)
  */
-export type Isle = { at: readonly [number, number]; r: number; h: number; rim?: number };
+export type Isle = {
+  at: readonly [number, number];
+  r: number;
+  h: number;
+  rim?: number;
+  peak?: { at: readonly [number, number]; h: number; run: number };
+};
 /** Kennung einer Insel */
-export type IsleId = 'ankunft' | 'kuschel' | 'huepf' | 'blueten';
+export type IsleId = 'ankunft' | 'kuschel' | 'huepf' | 'blueten' | 'berg' | 'stern';
 /**
- * Regenbogenbrücke von Insel zu Insel; `top`: Höhe ihrer Mitte (`peak` der Länge, mittig), sonst vorn die Höhe der
- * ersten, ab der Mitte die der zweiten Insel (Brücke A 1→2, B eben 1 mit Buckel 2, C 2→3→2); `shift`: so viele Felder
- * liegt sie quer neben der Linie zwischen den Mitten (negativ: zur Seite mit kleinerem `across`)
+ * Regenbogenbrücke von Insel zu Insel, `from` ist die Seite zum Bett hin (dort ist ihr Brückenkopf); `top`: Höhe ihrer
+ * Mitte (`peak` der Länge, mittig), sonst vorn die Höhe der ersten, ab der Mitte die der zweiten Insel (Brücke A 1→2, B
+ * eben 1 mit Buckel 2, C 2→3→2, D 1→2→1, E 2→3→2); `ends`: Höhe an beiden Enden statt der Höhe der Inseln (am Berg die
+ * Höhe seines Hangs dort); `shift`: so viele Felder liegt sie quer neben der Linie zwischen den Mitten (negativ: zur Seite
+ * mit kleinerem `across`)
  */
-export type Bridge = { from: IsleId; to: IsleId; top?: number; shift?: number };
+export type Bridge = {
+  from: IsleId;
+  to: IsleId;
+  top?: number;
+  shift?: number;
+  ends?: readonly [number, number];
+};
+/**
+ * Trage-Wölkchen (Lieferung 5): ein Spielgerät zwischen zwei Inseln, Halt `home` auf der Insel, die man zu Fuß erreicht,
+ * Halt `out` auf der Sternwolke [quer, vom Tor weg]; seine Kennung in `RIDES`
+ */
+export type Ferry = {
+  id: 'trage-berg' | 'trage-bluete';
+  home: readonly [number, number];
+  out: readonly [number, number];
+};
 
 /**
  * Die Wolkenwelt hinter dem Wolkentor: einzelne Wolkeninseln im Himmel, im Ring um eine freie Himmelsmitte. Lagen quer
@@ -37,14 +63,20 @@ export const WOLKEN = {
   /** so viele Felder Abstand hält die Wolkenwelt vom Felsring, von anderen Gängen und Welten */
   gap: 2,
   /**
-   * Die Inseln des ersten Teils: Ankunftswolke an der Mündung, Kuschelwolke mit dem Zuhause, Hüpfwolke (später mit dem
-   * Trampolin), Blütenwolke mit den Regenbogenbüschen, ihr Rand eine Stufe höher als ihr Boden
+   * Die Inseln: Ankunftswolke an der Mündung, Kuschelwolke mit dem Zuhause, Hüpfwolke (später mit dem Trampolin),
+   * Blütenwolke mit den Regenbogenbüschen, ihr Rand eine Stufe höher als ihr Boden; seit Lieferung 5 der Regenbogenberg
+   * (Ringe um den Gipfel bei [14, 49] von 1 bis 5, Stufen höchstens eins; dort später die Rutsche) und die Sternwolke auf
+   * Höhe 6, nur mit den Trage-Wölkchen zu erreichen. Die Sternwolke ist eine Stufe größer als im Plan (Radius 6, Mitte
+   * eins näher): Auf ihr ist Platz für Glitzerbrunnen und Sternenteich (#26) und den Sternchenpfad 1–9 (#35); bis dahin
+   * steht auf ihr nichts außer den beiden Halten
    */
   isles: {
     ankunft: { at: [0, 6], r: 6, h: 1 },
     kuschel: { at: [-13, 20], r: 9, h: 2 },
     huepf: { at: [14, 19], r: 7, h: 1 },
     blueten: { at: [-15, 42], r: 8, h: 2, rim: 3 },
+    berg: { at: [14, 44], r: 8, h: 1, peak: { at: [14, 49], h: 5, run: 2 } },
+    stern: { at: [0, 57], r: 6, h: 6 },
   } satisfies Record<IsleId, Isle>,
   /**
    * Regenbogenbrücken: von Insel zu Insel, `wide` Felder breit, Geländer aus Wolkenwulst. A Ankunft–Kuschel (1→2),
@@ -57,6 +89,10 @@ export const WOLKEN = {
     { from: 'ankunft', to: 'kuschel' },
     { from: 'ankunft', to: 'huepf', top: 2 },
     { from: 'kuschel', to: 'blueten', top: 3, shift: -5 },
+    // D Hüpf–Berg an der Innenseite (quer 10, eins neben der Schleife der Glitzerblase), 1 → 2 → 1, am Südfuß des Bergs
+    { from: 'huepf', to: 'berg', top: 2, shift: -4 },
+    // E Blüten–Berg quer bei etwa 46 vom Tor weg, nördlich der Schleife, 2 → 3 → 2 (am Hang des Bergs liegt dort Höhe 2)
+    { from: 'blueten', to: 'berg', top: 3, shift: -3, ends: [2, 2] },
   ] satisfies readonly Bridge[],
   wide: 3,
   /** So viel der Länge einer Brücke mit `top` liegt mittig auf dieser Höhe */
@@ -82,13 +118,18 @@ export const WOLKEN = {
    * Wohnorte der Tiere: je Art ihre Insel und dort der Platz des ersten Tiers relativ zur Mitte der Insel; die anderen
    * drei verteilt der Seed über dieselbe Insel. Der Flamingo wohnt an der Pfütze des Gieß-Wölkchens (`rain`), das
    * Wolkenalpaka auf der anderen Seite der Kuschelwolke, der Ara auf der Hüpfwolke, das Einhornfohlen zwischen den
-   * Regenbogenbüschen (Plan, Teil C)
+   * Regenbogenbüschen (Plan, Teil C); seit Lieferung 5 der Pfau auf der Hüpfwolke neben dem Ara, der Regenbogenfalter
+   * über den Blüten, Wolkenkätzchen und Sternkäfer am Hang des Regenbogenbergs. Auf der Sternwolke wohnt niemand
    */
   animals: [
     { species: 'wolkenalpaka', isle: 'kuschel', at: [0, 7] },
     { species: 'flamingo', isle: 'kuschel', at: 'rain' },
     { species: 'ara', isle: 'huepf', at: [0, 0] },
     { species: 'einhornfohlen', isle: 'blueten', at: [0, 0] },
+    { species: 'pfau', isle: 'huepf', at: [-3, 3] },
+    { species: 'regenbogenfalter', isle: 'blueten', at: [0, -5] },
+    { species: 'wolkenkaetzchen', isle: 'berg', at: [3, -2] },
+    { species: 'sternkaefer', isle: 'berg', at: [-3, 1] },
   ] satisfies readonly { species: WolkenSpeciesId; isle: IsleId; at: readonly [number, number] | 'rain' }[],
   /**
    * Portal der Wolkenwelt (Lieferung 4): eine Plattform auf der Ankunftswolke (`portal`, zwischen den Brücken A und B)
@@ -100,6 +141,15 @@ export const WOLKEN = {
    */
   portal: [0, 8] as const,
   nook: { r: 4, h: 2 },
+  /**
+   * Trage-Wölkchen (Lieferung 5): T1 vom Gipfel des Regenbogenbergs (Höhe 5) und T2 vom Nordrand der Blütenwolke (Höhe 3)
+   * auf die Sternwolke (Höhe 6), hin und zurück. T2 beginnt zwei Felder weiter außen als im Plan (−10, 47): So fliegt es
+   * nicht über den Brückenkopf von E
+   */
+  ferries: [
+    { id: 'trage-berg', home: [14, 49], out: [4, 57] },
+    { id: 'trage-bluete', home: [-12, 48], out: [-4, 56] },
+  ] satisfies readonly Ferry[],
   /** Klangstein des Tors auf der Ankunftswolke (zweite Fassung `wolken-offen`, seit Lieferung 4) */
   gateStone: [3, 4] as const,
   /**

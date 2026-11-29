@@ -164,7 +164,7 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     // Welt-Paket (worlds/wolken/). Hinter dem Schalter `WOLKEN_LIVE`: bis dahin ohne Platz (`roomOf`), das Tor geht nie
     // auf; zu sehen nur über den Entwickler-Schalter. Ihre Tiere wohnen nur dort (ohne ihre Welt keine Wohnorte)
     animals: (Object.keys(WOLKEN_SPECIES) as WolkenSpeciesId[]).map((species) => ({ species })),
-    herd: 4, // acht Arten zu je vier (Plan, Teil C), die ersten vier seit Lieferung 2
+    herd: 4, // acht Arten zu je vier (Plan, Teil C): die ersten vier seit Lieferung 2, alle acht seit Lieferung 5
     behind: 'wolken',
     room: { rx: 30, ry: 37, gap: 2 }, // `WOLKEN_ROOM`: Fläche 25 × 32 (Halbachsen), Rand 5, Abstand 2 (Test hält es gleich)
     live: 'wolken',

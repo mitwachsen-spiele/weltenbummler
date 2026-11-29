@@ -13,7 +13,9 @@
 // hat nur einen Halt: Sie fährt von ihm immer vorwärts herum und kommt dort wieder an, ohne Fest; so viele Runden, wie
 // das Fahrzeug will (`Vehicle.laps`, höchstens `MAX_LAPS`; ohne: eine), immer zu Ende, zwischen den Runden ohne Halt.
 // Ein Fahrzeug nur bergab (`RideSpec.slide`, der Rodelreifen) ist immer da und steht immer oben an `home`: Es fährt
-// hinab ans Ende seiner Strecke, die Figur steigt aus, und es steht wieder oben.
+// hinab ans Ende seiner Strecke, die Figur steigt aus, und es steht wieder oben. Ein Spielgerät zwischen zwei Halten
+// derselben Welt (`RideSpec.ferry`, die Trage-Wölkchen) ist ebenso immer da, fährt hin und zurück und schwebt herbei,
+// wenn die Figur am leeren Halt steht.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Der Schlitten“ und „Tok und die Bahn“, Fahren)
 
 import { DIRS } from '../../../../lib/games/front';
@@ -237,6 +239,21 @@ function atStop(c: Ctx, s: Rider, world: World, at: Parked, cmd: MoveCmd, events
   else if (cmd.fresh) board(c, s, world, at, events);
   else nudge(c, s, at, events);
   return true;
+}
+
+/**
+ * Ein Spielgerät zwischen zwei Halten (`RideSpec.ferry`, Trage-Wölkchen): Steht die Figur höchstens `TAP_REACH` Felder
+ * vom leeren Halt (und näher an ihm), schwebt es leer hinüber: In den Regeln steht es sofort dort (`docked`, so sitzt das
+ * Kind nie auf der falschen Seite fest), das Bild lässt es herbeischweben (`appear` mit `from`). Liefert, wo es steht
+ */
+function call(c: Ctx, s: Rider, at: Parked, events: RideEvents): Parked {
+  const there = stopsOf(c.r)[at.end === 'home' ? 'out' : 'home'];
+  const { x, y } = s.player;
+  const far = cheb(x, y, ...there.seat);
+  if (far > TAP_REACH || far >= cheb(x, y, ...at.seat)) return at;
+  s.docked = { ...s.docked, [c.id]: there.end };
+  events.push(ev(c, 'appear', there.seat, { from: at.seat }));
+  return there;
 }
 
 /** Schläft das Fahrzeug, weil ihm ein Paket fehlt (Fahr-Engine, Ziel-Gegend; `Rider.dozing`, mitwachsen-preload.ts)? */
@@ -469,8 +486,9 @@ export function rideRules(v: Vehicle): One {
       const c = ctx(world, s);
       if (!c) return;
       if (s.ride) return drive(c, s, world, events);
-      // noch nicht da (ein Fahrzeug nur bergab ist immer da, ohne Eintrag im Spielstand)
-      if (!stageOf(s.packs, id) && !v.spec.slide) return v.ready ? due(c, s, world, events) : undefined;
+      // noch nicht da (ein Fahrzeug nur bergab und ein Spielgerät zwischen zwei Halten sind immer da, ohne Stufe)
+      if (!stageOf(s.packs, id) && !v.spec.slide && !v.spec.ferry)
+        return v.ready ? due(c, s, world, events) : undefined;
       const at = parked(v.spec, c.r, s, world);
       if (!at || s.sleeping) return; // nachts ist es still (auch `come` fällt dann aus)
       if (dozes(c, s)) {
@@ -480,7 +498,7 @@ export function rideRules(v: Vehicle): One {
         return clear(c, s, world, at, events);
       }
       if (v.ready && s.tick === s.rideDue) events.push(ev(c, 'come', at.seat)); // herbeigetrabt: bimmelt, schnaubt, Herz
-      clear(c, s, world, at, events);
+      clear(c, s, world, v.spec.ferry ? call(c, s, at, events) : at, events);
     },
     move(s, world, cmd, events) {
       if (s.ride && s.ride.id !== id) return false;
@@ -498,7 +516,7 @@ export function rideRules(v: Vehicle): One {
     },
     blocks(s, world, a, x, y) {
       const stage = stageOf(s.packs, id);
-      const r = (stage || v.spec.slide) && v.route(world, s);
+      const r = (stage || v.spec.slide || v.spec.ferry) && v.route(world, s);
       if (!r) return false;
       const at = stopsOf(r);
       const k = key(x, y);
