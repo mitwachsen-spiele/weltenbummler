@@ -64,6 +64,8 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   numstone: 'hoehle:zahlen',
   echo: 'hoehle:echo',
   friends: 'wolken:freunde', // gefunden, sobald eines der neuen Tiere getroffen ist (`done`); das Ereignis ist nur ihr Ruf
+  bridge: null, // fünf Brückenschalter (`wolken:bruecke-a` … `-e`): gefunden, sobald ihre Brücke an ist (`done`, Spielstand)
+  stripe: null, // Farbstreifen einer angeschalteten Brücke: Dorthin führt ihr Schalter
 };
 
 /** Womit ein Ding ruft: sein eigenes Ereignis (die Ansicht spielt dessen Klang leiser) oder die Melodie seines Steins */

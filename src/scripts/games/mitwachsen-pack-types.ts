@@ -76,7 +76,9 @@ export type PackEvent =
   | { type: 'cavetower'; x: number; y: number; stage: number } // Kristalltürmchen um eine Stufe gewachsen (gleich gespeichert)
   | { type: 'numstone'; x: number; y: number; n: number } // Zahlen-Kristall der Grotte klingt
   | { type: 'echo'; x: number; y: number } // Echo-Wand der Grotte antwortet
-  | { type: 'friends'; x: number; y: number }; // „Neue Freunde sind da“ in der Wolkenwelt: nur ihr Ruf (die Stimmen der vier Neuen)
+  | { type: 'friends'; x: number; y: number } // „Neue Freunde sind da“ in der Wolkenwelt: nur ihr Ruf (die Stimmen der vier Neuen)
+  | { type: 'bridge'; x: number; y: number; n: number } // Brückenschalter der Wolkenwelt: Brücke `n` (0 = A … 4 = E) geht an (bleibt an, gleich gespeichert; #34)
+  | { type: 'stripe'; x: number; y: number; band: number }; // Farbstreifen einer angeschalteten Regenbogenbrücke klingt beim Betreten (Band 0 … 5)
 
 /**
  * Was die Regeln einer Welt vom Zustand sehen und ändern dürfen: den gespeicherten Zustand der Welt-Pakete (`packs`, je

@@ -4,7 +4,8 @@
 // eingeschlafen ist, seit er fällig ist). Wie weit Glitzi ist (`stage`, `schlaeft`), steht wie bei jedem Fahrzeug in
 // `packs.fahrt.wolken` (mitwachsen-ride-save.ts). Kein neues Format des Spielstands (`VERSION` bleibt): Ältere Stände
 // ohne Eintrag gelten als „noch nicht da“, ein kaputter Eintrag oder ein unbekanntes Bett fällt weg, andere Felder
-// (etwa `gast` der Glitzerblase, Lieferung 7) bleiben, wie sie sind.
+// (etwa `gast` der Glitzerblase, Lieferung 7) bleiben, wie sie sind. Seit #34 `bruecken`: die angeschalteten
+// Regenbogenbrücken (`a` … `e`); ohne Eintrag sind alle blass.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Glitzi kommt)
 
 import { REGION_IDS, type RegionId } from '../../../../data/games/mitwachsen';
@@ -25,3 +26,35 @@ export const withBett = (packs: Readonly<Record<string, unknown>>, bett: RegionI
   ...packs,
   wolken: { ...(isRecord(packs.wolken) ? packs.wolken : {}), bett },
 });
+
+/** Kennungen der Regenbogenbrücken im Spielstand (`packs.wolken.bruecken`), in der Reihe von `WOLKEN.bridges` */
+export const BRIDGE_IDS = ['a', 'b', 'c', 'd', 'e'] as const;
+const NONE: ReadonlySet<number> = new Set();
+const clean = new WeakMap<object, ReadonlySet<number>>();
+
+/**
+ * Angeschaltete Regenbogenbrücken (0 = A … 4 = E) aus `packs.wolken.bruecken` (#34); ältere Stände ohne Eintrag, ein
+ * kaputter Eintrag und unbekannte Kennungen ergeben keine: Dann ist jede Brücke blass (aber begehbar)
+ */
+export function litOf(packs: Readonly<Record<string, unknown>>): ReadonlySet<number> {
+  const raw = packs.wolken;
+  if (!isRecord(raw)) return NONE;
+  let lit = clean.get(raw);
+  if (!lit) {
+    const list = raw.bruecken;
+    const ids: readonly unknown[] = Array.isArray(list) ? list : [];
+    lit = new Set(BRIDGE_IDS.flatMap((id, n) => (ids.includes(id) ? [n] : [])));
+    clean.set(raw, lit);
+  }
+  return lit;
+}
+
+/**
+ * Neuer Zustand der Pakete mit angeschalteter Brücke `n`: Ein kaputter Eintrag `packs.wolken` wird ersetzt, andere
+ * Felder darin (`bett`) und alle anderen Pakete bleiben
+ */
+export function withLit(packs: Readonly<Record<string, unknown>>, n: number): Record<string, unknown> {
+  const lit = new Set([...litOf(packs), n]);
+  const bruecken = BRIDGE_IDS.filter((_, i) => lit.has(i));
+  return { ...packs, wolken: { ...(isRecord(packs.wolken) ? packs.wolken : {}), bruecken } };
+}
