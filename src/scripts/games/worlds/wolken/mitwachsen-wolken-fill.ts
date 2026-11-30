@@ -1,6 +1,6 @@
 // Flache Füllung der Wolkenwelt (Umbau U5 #49, docs/games/wolkenwelt.md, Nachtrag „Umbau U1–U8“) – rein und
 // deterministisch, nach dem Muster der Fülle im Schnee des Gletschertals (`SNOW_FILL`): Wolkenblumen in Pastell je Insel,
-// Sternstaub auf der Sternwolke und oben am Regenbogenberg, beides flach und begehbar, dazu sieben feste Sternlaternen an den
+// Sternstaub auf der Sternwolke und oben am Regenbogenberg, beides flach und begehbar, dazu acht feste Sternlaternen an den
 // Brückenköpfen, am Portal und am künftigen Blasensteg. Die Laternen kommen vor der Suche, was man erreicht (dort wohnt
 // niemand, der Test „alles erreichbar“ sieht sie), das Flache ganz zuletzt, nach Wohnplätzen und Wohnorten der Tiere: So
 // würfelt es nichts neu, und nichts weicht ihm. Frei bleiben die Plätze der Sperrliste (`WOLKEN.fill.keep`); alles liegt in

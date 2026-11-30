@@ -217,12 +217,15 @@ function switches(at: Place['at'], map: Map<string, Cell>, put: (p: Point, c: Ce
   }
 }
 
-/** Platz des Gieß-Wölkchens am Bett `bed`: seitlich neben dem Regenbogendach, auf der Seite fern der Ankunftswolke `away` */
-export function rainAt(bed: Point, away: Point): Point {
+/**
+ * Platz des Gieß-Wölkchens am Bett `bed`: seitlich neben dem Regenbogendach, auf der Seite weiter weg von Mitte der
+ * Ankunftswolke und (seit U6 #50) Kopf von Brücke C: in Lage Nord stand es sonst 1,4 Felder neben ihm
+ */
+export function rainAt(at: Place['at'], bed: Point): Point {
   const [dx, dy] = WOLKEN.rain;
-  const left: Point = [bed[0] - dx, bed[1] + dy];
-  const right: Point = [bed[0] + dx, bed[1] + dy];
-  const far = (p: Point) => Math.hypot(p[0] - away[0], p[1] - away[1]);
+  const away = [WOLKEN.isles.ankunft.at, ...WOLKEN.bridges.filter((b) => b.id === 'c').map(bridgeHead)];
+  const far = (p: Point) => Math.min(...away.map((a) => Math.hypot(p[0] - at(...a)[0], p[1] - at(...a)[1])));
+  const [left, right] = [-dx, dx].map((d): Point => [bed[0] + d, bed[1] + dy]) as [Point, Point];
   return far(left) > far(right) ? left : right;
 }
 
@@ -295,7 +298,7 @@ export function buildWolken(
     (x, y) =>
       star.has(key(x, y)) || halts.some(([hx, hy]) => hx === x && hy === y) || gangCell(gang, place, onSteg, x, y),
   );
-  const rain = rainAt(bed, at(...WOLKEN.isles.ankunft.at));
+  const rain = rainAt(at, bed);
   const spawns = spawnsOf(seed, at, bed, rain, new Set(spots.map((p) => key(...p))));
   adornWolken(seed, at, heads, bed, rain, map); // flache Füllung (U5 #49) ganz zuletzt: Sie würfelt nichts neu
   return {
@@ -310,13 +313,13 @@ export function buildWolken(
 }
 
 /**
- * Mitte der Ausbuchtung der Kuschelwolke [quer, vom Tor weg]: `portalRing` Felder neben ihrer Mitte (am Bett) quer zum
- * Gang, außen, sonst innen: dort, wo sie nicht hinter dem Regenbogendach liegt (im Raster der Karte nördlich des Betts)
+ * Mitte der Ausbuchtung der Kuschelwolke [quer, vom Tor weg], `portalRing` vom Bett: außen quer (zwei zum Tor hin), sonst
+ * zum Tor hin, wo sie nicht hinter dem Regenbogendach liegt (Karte: nördlich des Betts). Seit U6 #50 (Regel aus U1; bis
+ * dahin innen quer, seit U5 vier Felder vor dem Portal am Tor); ≥ 4 vom Weg, ≥ 6 vom Portal am Tor, ≥ 2 von der Schleife
  */
 function nookAt(at: Place['at'], bed: Point): Isle['at'] {
-  const [u, o] = WOLKEN.isles.kuschel.at;
-  // zwei Felder zum Tor hin: innen bleibt so die Schleife der Glitzerblase frei (Abstand zu Bett und Ring bleibt 9)
-  const sides = [-1, 1].map((s) => [u + s * HOMES.wolken.portalRing, o - 2] as const);
+  const [[u, o], ring] = [WOLKEN.isles.kuschel.at, HOMES.wolken.portalRing];
+  const sides = [[u - ring, o - 2] as const, [u, o - ring] as const];
   return sides.find((p) => at(...p)[1] - bed[1] >= -2) ?? sides[0]!;
 }
 
@@ -521,7 +524,7 @@ function homeGround(seed: number, h: Homestead, at: Place['at'], put: (p: Point,
   const { x0, y0, x1, y1 } = h.shelter;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) put([x, y], { ...meadow(), roof: true });
   for (let x = x0; x <= x1; x++) put([x, y0 - 1], fixed('rainbowroof')); // Rückwand, ihre Mitte ist `shelterStem`
-  put(rainAt(h.bed, at(...WOLKEN.isles.ankunft.at)), { ...cloud(base), deco: 'raincloud', solid: true });
+  put(rainAt(at, h.bed), { ...cloud(base), deco: 'raincloud', solid: true });
 }
 
 const stand = (c: Cell | undefined) => !!c && !c.solid && !c.gate && c.ground !== 'water' && c.ground !== 'sky';

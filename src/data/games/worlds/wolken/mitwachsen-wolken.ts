@@ -146,11 +146,11 @@ export const WOLKEN = {
   /**
    * Portal der Wolkenwelt (Lieferung 4): eine Plattform auf der Ankunftswolke (`portal`, links vor Brücke B)
    * und ihr Partner im Kreis um das Wolkenbett (`HOMES.wolken.portalRing` = 9) auf einer kleinen Ausbuchtung der
-   * Kuschelwolke (`nook`, Radius und Höhe; ihr Boden reicht sonst nur 8 Felder vom Bett), quer zum Gang neben der
-   * Kuschelwolke: außen, sonst innen, je nachdem, welche Seite nicht hinter dem Regenbogendach liegt (das Zuhause liegt im
-   * Raster der Karte, dahinter käme niemand hin). Fern von Brücke C (sie beginnt weiter vom Tor weg) und der Schleife
-   * der Glitzerblase. Seit U5 liegt „innen“ auf der Ankunftswolke vier Felder vor dem Portal am Tor (Lagen Ost/West):
-   * das ordnet #50 neu
+   * Kuschelwolke (`nook`, Radius und Höhe; ihr Boden reicht sonst nur 8 Felder vom Bett): außen quer zum Gang neben der
+   * Kuschelwolke, sonst zum Tor hin (seit U6 #50, bis dahin innen quer: das lag seit U5 vier Felder vor dem Portal am
+   * Tor), je nachdem, welche Seite nicht hinter dem Regenbogendach liegt (das Zuhause liegt im Raster der Karte, dahinter
+   * käme niemand hin). Fern von Brücke C (sie beginnt weiter vom Tor weg), vom Weg Mündung → Bett und der Schleife der
+   * Glitzerblase
    */
   portal: [0, 8] as const,
   nook: { r: 4, h: 2 },
@@ -166,7 +166,9 @@ export const WOLKEN = {
   /**
    * Wolkenhaufen auf der Hüpfwolke (#35), Lage relativ zu ihrer Mitte [quer, vom Tor weg]: dreimal hineinlaufen, dann
    * steht ein Wolkenschaf. Auf der Außenseite der Insel, fern der Brückenköpfe von B und D, der Plätze von Ara und Pfau
-   * und ihrer Mitte (dort bleibt Platz für das Trampolin); ist ein Platz belegt, gilt das nächste freie Feld daneben
+   * und ihrer Mitte (dort bleibt Platz für das Trampolin); ist ein Platz belegt, gilt das nächste freie Feld daneben.
+   * Seit U6 (#50) geprüft und geblieben: jeder ≥ 4 von jedem Brückenkopf (der dritte 4,2 vom Kopf von D), nie neben
+   * Schalter oder Laterne, frei von der Mitte des Trampolins (Test „Plätze (U6 #50)“)
    */
   heaps: [
     [4, -2],
@@ -227,7 +229,7 @@ export const WOLKEN = {
   /**
    * Gieß-Wölkchen über seiner Pfütze gleich neben der Wiese der Kuschelwolke: so weit vom Bett (Felder, wie `HOMES`,
    * nicht gedreht), seitlich vorn neben dem Regenbogendach; links oder rechts, je nachdem, welche Seite weiter von der
-   * Ankunftswolke weg liegt. So steht es nie hinter der Rückwand des Dachs
+   * Ankunftswolke und (seit U6 #50) vom Brückenkopf von C weg liegt. So steht es nie hinter der Rückwand des Dachs
    */
   rain: [6, -3] as const,
   /** Wolkenklee: so viele der freien Felder der Wiese tragen ein Kleeblatt */
@@ -252,9 +254,10 @@ export const WOLKEN = {
     blooms: { ankunft: [0, 2], kuschel: [0, 1], huepf: [2, 4], blueten: [0, 1, 3, 5], berg: [1, 5] },
     /**
      * Sternlaternen (fest, Vanille und Hellgelb, nie Aktionsgold): an den Brückenköpfen (`bridge`, gegenüber dem Schalter;
-     * `far`: am anderen Ende, beim Weg auf die Brücke), hinter dem Portal am Tor und am künftigen Blasensteg (`at`
-     * [quer, vom Tor weg], bis zwei Felder daneben); je das erste freie Feld der Plätze dort, nie neben einem anderen
-     * festen Ding oder einer Plattform
+     * `far`: am anderen Ende, beim Weg auf die Brücke), neben dem Portal am Tor (auf der Seite des Klangsteins; seit
+     * U6 #50, dahinter lag sie ein Feld neben dem Weg vom Bett zu Brücke B) und am künftigen Blasensteg (`at` [quer, vom
+     * Tor weg], bis zwei Felder daneben); je das erste freie Feld der Plätze dort, nie neben einem anderen festen Ding
+     * oder einer Plattform
      */
     lanterns: [
       { bridge: 'b' },
@@ -262,7 +265,8 @@ export const WOLKEN = {
       { bridge: 'd' },
       { bridge: 'b', far: true },
       { bridge: 'c', far: true },
-      { at: [0, 10] },
+      { bridge: 'd', far: true },
+      { at: [3, 7] },
       { at: [-6, 21] },
     ] as readonly Lantern[],
   },
