@@ -2,7 +2,10 @@
 // Das Gate fällt bei jedem Verstoß; die Liste nennt Regel, Wirkung und betroffene Elemente.
 // Geprüft wird die ruhende Seite (reduzierte Bewegung): Mitten im Einblenden misst axe Mischfarben als Kontrast.
 import { expect, test } from '@playwright/test';
-import { gotoGame, openGame, openMenu, render, settled, ticks, violations } from './helpers';
+import { diagnoseOnFailure, gotoGame, openGame, openMenu, render, settled, ticks, violations } from './helpers';
+
+// Bei Fehlschlag: wie weit das Spiel kam, Seed, Pakete, offene Anfragen und Konsole ins Log (#68)
+diagnoseOnFailure();
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 

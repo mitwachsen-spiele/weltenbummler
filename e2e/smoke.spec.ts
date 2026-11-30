@@ -14,6 +14,7 @@ import { BLOCK, SHOWER, kindOf } from '../src/scripts/games/mitwachsen-weather';
 import {
   FRAME_MS,
   arrive,
+  diagnoseOnFailure,
   drawEvery,
   expectView,
   gotoGame,
@@ -27,6 +28,9 @@ import {
   view3d,
   watchErrors,
 } from './helpers';
+
+// Bei Fehlschlag: wie weit das Spiel kam, Seed, Pakete, offene Anfragen und Konsole ins Log (#68)
+diagnoseOnFailure();
 
 /**
  * Das Welt-Paket der Eis-Welt holen und einbauen, wie im Spiel, sobald das Eistor eine Rolle spielt (die Tests öffnen das

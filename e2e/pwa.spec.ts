@@ -3,7 +3,10 @@
 // Mit Tag @3d: läuft im Projekt `game` in 2D und im Projekt `3d` mit WebGL, dort kommen auch Three.js und der 3D-Teil
 // der Eis-Welt ohne Netz.
 import { expect, test } from '@playwright/test';
-import { gotoGame, reloadGame, watchErrors } from './helpers';
+import { diagnoseOnFailure, gotoGame, reloadGame, watchErrors } from './helpers';
+
+// Bei Fehlschlag: wie weit das Spiel kam, Seed, Pakete, offene Anfragen und Konsole ins Log (#68)
+diagnoseOnFailure();
 
 test(
   'Spiel: Service Worker steuert die ganze Adresse, ohne Netz startet das Spiel trotzdem, samt Eis-Welt und ihrem 3D-Teil',
