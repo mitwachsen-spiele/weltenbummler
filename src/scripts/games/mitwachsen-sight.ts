@@ -69,6 +69,7 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   sheep: 'wolken:wolkenhaufen',
   bleat: null, // ein fertiges Wolkenschaf blökt: Dorthin führte schon sein Wolkenhaufen
   numstar: 'wolken:sternchen',
+  cloudstone: 'wolken:zahlensteine', // Zahlensteine der Glitzerblase (#27; nicht `lapstone`, das gehört Funkel)
   bounce: 'wolken:trampolin',
   fountain: 'wolken:brunnen',
   pond: 'wolken:teich',

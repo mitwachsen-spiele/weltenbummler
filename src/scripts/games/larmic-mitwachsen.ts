@@ -98,6 +98,7 @@ const PACK_TYPES: Record<PackEvent['type'], true> = {
   sheep: true,
   bleat: true,
   numstar: true,
+  cloudstone: true,
   bounce: true,
   fountain: true,
   pond: true,
@@ -126,9 +127,11 @@ const packOnly = (e: { type: string }): e is PackOnly => PACK_ONLY.has(e.type);
 /** Ereignisse der Wolkenwelt mit Glitzern am Ort (`cloudy`) */
 type Cloudy = Extract<
   PackEvent,
-  { type: 'bridge' | 'stripe' | 'numstar' | 'sheep' | 'bounce' | 'fountain' | 'pond' | 'dandelion' }
+  { type: 'bridge' | 'stripe' | 'numstar' | 'cloudstone' | 'sheep' | 'bounce' | 'fountain' | 'pond' | 'dandelion' }
 >;
-const CLOUDY: ReadonlySet<string> = new Set('bridge stripe numstar sheep bounce fountain pond dandelion'.split(' '));
+const CLOUDY: ReadonlySet<string> = new Set(
+  'bridge stripe numstar cloudstone sheep bounce fountain pond dandelion'.split(' '),
+);
 const cloudy = (e: { type: string }): e is Cloudy => CLOUDY.has(e.type);
 
 class LarmicMitwachsen extends HTMLElement {

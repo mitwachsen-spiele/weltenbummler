@@ -199,7 +199,7 @@ describe('Sternchen 1–9', () => {
     (seed) => {
       const w = worldFor(seed);
       const bad: string[] = [];
-      const s0 = awake(w);
+      const s0 = awake(w, { wolken: { gast: 1 } }); // schon zu Gast: Besuche zählt die Glitzerblase (#27), nicht das Sternchen
       for (const p of starsIn(w)) {
         const n = w.cell(...p).note!;
         const by = beside(s0, w, p, (q) => w.cell(...q).deco !== 'numstar');

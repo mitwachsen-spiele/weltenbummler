@@ -2430,6 +2430,124 @@ test('Spiel: Trampolin federt, die Rutsche trägt die Figur hinab, ohne Fehler',
   expect(errors).toEqual([]);
 });
 
+// Glitzerblase, die Rundfahrt der Wolkenwelt (#27), über den Entwickler-Schalter (`?entwickler=wolken`), schon zu Gast
+// (`packs.wolken.gast` 2, die Blase steht am Ring): Blasenring und Zahlensteine werden in 2D und 3D gezeichnet, auf
+// Zahlenstein 1 schwebt die Ziffer über der Figur; in die Blase hinein, unterwegs sitzt die Figur darin (durchscheinende
+// Hülle, Regenbogenring), nach einer Runde steht sie wieder am Ring; gespeichert wird im Entwickler-Schalter nichts
+test('Spiel: Glitzerblase fliegt eine Runde um die Himmelsmitte, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Cell = { ground: string; solid: boolean; deco: string | null; note?: number };
+  type Body = { id: string; key: string; x: number; y: number; seat?: true; sheer?: true };
+  type Game = {
+    world: { cell(x: number, y: number): Cell; homes: { wolken: { bed: [number, number] } } };
+    state: {
+      player: { x: number; y: number; dir: string };
+      animals: { x: number; y: number }[];
+      packs: Record<string, unknown>;
+      ride?: { id: string };
+    };
+    rides: readonly Body[];
+    apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+    lift(): void;
+    r3d: unknown;
+    gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+  };
+  const game = await openGame(page, { clock: true, dev: 'wolken' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const fahrt = (el.state.packs.fahrt ?? {}) as Record<string, unknown>;
+    const packs = { ...el.state.packs, wolken: { gast: 2 }, fahrt: { ...fahrt, blase: { stage: 'bereit' } } };
+    el.state = { ...el.state, packs };
+  });
+  await render(page, 2);
+  // neben ein Feld stellen (Zahlenstein 1 bzw. die Blase am Ring), zu ihm schauend, auf freien Boden
+  const besides = (target: 'cloudstone' | 'ride:blase') =>
+    game.evaluate((node, t) => {
+      const el = node as unknown as Game;
+      const [bx, by] = el.world.homes.wolken.bed;
+      let at: [number, number] | undefined;
+      const body = el.rides.find((r) => r.id === t);
+      if (body) at = [Math.round(body.x), Math.round(body.y)];
+      for (let y = by - 30; y <= by + 30 && !at; y++)
+        for (let x = bx - 30; x <= bx + 30 && !at; x++)
+          if (el.world.cell(x, y).deco === t && el.world.cell(x, y).note === 1) at = [x, y];
+      if (!at) return null;
+      const dirs: [string, number, number][] = [
+        ['e', 1, 0],
+        ['w', -1, 0],
+        ['s', 0, 1],
+        ['n', 0, -1],
+      ];
+      for (const [dir, dx, dy] of dirs) {
+        const [px, py] = [at[0] - dx, at[1] - dy];
+        const c = el.world.cell(px, py);
+        if (c.solid || c.ground === 'sky' || el.state.animals.some((a) => a.x === px && a.y === py)) continue;
+        if (c.deco === 'bubblering' || (t === 'ride:blase' && c.deco === 'cloudstone')) continue;
+        el.state = { ...el.state, player: { x: px, y: py, dir } };
+        el.lift();
+        return { dir, at };
+      }
+      return null;
+    }, target);
+  const stone = await besides('cloudstone');
+  expect(stone).not.toBeNull();
+  await ticks(page, 2);
+  await expect
+    .poll(async () => {
+      await render(page);
+      return game.evaluate((node) => {
+        const el = node as unknown as Game;
+        const d = el.gl3d?.views.decos.decos;
+        return el.r3d ? !!d?.cloudstone && !!d.bubblering : true; // Ring und Steine kommen aus dem 3D-Teil
+      });
+    })
+    .toBe(true);
+  await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), stone!.dir);
+  await ticks(page, 2);
+  await render(page, 2);
+  expect(
+    await game.evaluate((node) =>
+      (node as unknown as Game).rides.filter((r) => r.id === 'wolken:ziffer').map((r) => r.key),
+    ),
+  ).toEqual(['wolken:ziffer:1']);
+  // in die Blase hinein: unterwegs sitzt die Figur darin, die Hülle scheint durch, der Regenbogenring steht am Weg
+  const bubble = await besides('ride:blase');
+  expect(bubble).not.toBeNull();
+  await ticks(page, 2);
+  await render(page, 2);
+  await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d, fresh: true }), bubble!.dir);
+  await ticks(page, 80);
+  await render(page, 2);
+  expect(
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const by = (id: string) => el.rides.find((r) => r.id === id);
+      return {
+        ride: el.state.ride?.id ?? null,
+        seat: !!by('ride:blase')?.seat,
+        sheer: !!by('ride:blase:huelle')?.sheer,
+        ring: !!by('blase:ring'),
+      };
+    }),
+  ).toEqual({ ride: 'blase', seat: true, sheer: true, ring: true });
+  await ticks(page, 400);
+  await render(page, 2);
+  expect(
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const b = el.rides.find((r) => r.id === 'ride:blase');
+      return { ride: el.state.ride?.id ?? null, home: !!b && !b.seat };
+    }),
+  ).toEqual({ ride: null, home: true });
+  expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Glitzi, der Glitzerdrache (Plan docs/games/wolkenwelt.md, Lieferung 3), über den Entwickler-Schalter
 // (`?entwickler=wolken&drache=1&bett=eis`): Eis- und Höhlentor offen, alle Arten getroffen, Glitzi fällig am Schneebett.
 // Die Figur wacht dort auf, er liegt eingerollt neben dem Bett (mit Modell aus dem Paket), wird in 2D und 3D gezeichnet;

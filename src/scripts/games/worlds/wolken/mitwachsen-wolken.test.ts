@@ -236,6 +236,7 @@ describe('Bild der Dinge', () => {
       // Spielorte (#26) mit eigenem Bild: mitwachsen-spielorte.test.ts
       const own = ['cloudpuff', 'bed', 'klangstein', 'rainbowswitch', 'cloudheap', 'numstar'];
       own.push('trampoline', 'fountain', 'starpond', 'dandelion');
+      own.push('bubblering', 'cloudstone'); // Glitzerblase (#27) mit eigenem Bild: mitwachsen-blase.test.ts
       return d && !own.includes(d) && !w.cell(...p).portal;
     });
     expect(new Set(things.map((p) => w.cell(...p).deco))).toEqual(
@@ -724,7 +725,8 @@ const wolkenRegion = REGIONS.find((r) => r.id === 'wolken')!;
 
 /**
  * Die Wege des Kinds in einer Welt: Mündung → Bett, Bett → Köpfe von B, C, D; seit U7 (#51) über die Inseln: am anderen
- * Ende von B zum Kopf von D, am anderen Ende von D zum Gipfel (Halt von T1), am anderen Ende von C zum Halt von T2
+ * Ende von B zum Kopf von D, am anderen Ende von D zum Gipfel (Halt von T1), am anderen Ende von C zum Halt von T2; seit
+ * #27 Bett → Blasenring der Glitzerblase
  */
 function legsOf(seed: number, w: World): (readonly [Point, Point])[] {
   const at = placeOf(seed).at;
@@ -737,6 +739,7 @@ function legsOf(seed: number, w: World): (readonly [Point, Point])[] {
     [at(...bridgeHead(flip(b('b')))), at(...bridgeHead(b('d')))],
     [at(...bridgeHead(flip(b('d')))), t1],
     [at(...bridgeHead(flip(b('c')))), t2],
+    [bed, at(...WOLKEN.blase.halt)], // seit #27 zum Blasenring der Glitzerblase
   ];
 }
 
@@ -760,6 +763,7 @@ describe('Füllung (Umbau U5 #49): flach, frei an der Sperrliste, mindestens 7 K
         [f.home, k.halt],
         [f.out, k.halt],
       ]),
+      [WOLKEN.blase.halt, k.halt], // Blasenring (#27)
     ];
   }
   const AROUND8 = [...Object.values(DIRS), [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;

@@ -16,7 +16,7 @@ import type { GateId } from './mitwachsen';
  * Fahrzeuge: der Schlitten der Eis-Welt, die Höhlenbahn (`'hoehle'`, das Gleis von der Lichtung in die Grotte), die
  * Grubenbahn Funkel (`'grube'`, eine Schleife in der Grotte), der Rodelreifen (`'rodel'`, nur bergab am Rodelberg der
  * Eis-Welt), die Schneeraupe (`'raupe'`, die Rundfahrt der Eis-Welt), die Glitzerblase (`'blase'`, die Rundfahrt der
- * Wolkenwelt: bis Lieferung 7 des Plans docs/games/wolkenwelt.md nur ihre freigehaltene Schleife `Cell.lane`), Glitzi
+ * Wolkenwelt seit #27, Lieferung 7 des Plans docs/games/wolkenwelt.md: eine Schleife um die Himmelsmitte), Glitzi
  * der Glitzerdrache (`'wolken'`: seit Lieferung 3 sein Spielstand `packs.fahrt.wolken` als Bote, seit Lieferung 4 das
  * Fahrzeug der Wolkenwelt: erster Flug vom Bett zum Wolkentor, seit #33 als Begleiter vom Bett zur Ankunftswolke), die
  * zwei Trage-Wölkchen der Wolkenwelt (`'trage-berg'` vom Gipfel des Regenbogenbergs, `'trage-bluete'` vom Nordrand der
@@ -172,6 +172,18 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     pace: 0.9,
     signal: [523.25, 659.25],
     color: '#3fbfa8',
+    loop: true,
+  },
+  // Glitzerblase, die Rundfahrt der Wolkenwelt (#27): eine große schillernde Seifenblase mit rundem Sitz; vom Blasenring
+  // am Rand der Bettwolke einmal um die Himmelsmitte und zurück (69 Felder, mit 2 Feldern je s knapp 35 s, Plan: 25–38 s:
+  // Rundfahrten sind länger als Fahrten, die irgendwohin bringen); fliegt (`RideRoute.air`). Signal G5 → C6 → E6, weich
+  {
+    id: 'blase',
+    gate: 'wolken',
+    ticks: [250, 380],
+    pace: 0.2,
+    signal: [783.99, 1046.5, 1318.51],
+    color: '#cdb8f0',
     loop: true,
   },
   // Glitzi, der Glitzerdrache (Paket der Wolkenwelt, Plan docs/games/wolkenwelt.md, Teil A): Die Figur sitzt im Sattel;

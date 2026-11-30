@@ -94,13 +94,16 @@ export function starBoxes(c: Cell, x: number, y: number): Box[] {
     q(x + 0.26, y + 0.26, h, 0.48, 0.48, 0.08, [side, top], STERN),
     q(x + 0.46, y + 0.2, h + 0.08, 0.08, 0.06, 0.03, [top, top], GLANZ), // Glanz an der hinteren Zacke
   ];
-  (DIGITS[c.note ?? 0] ?? []).forEach((line, row) =>
-    [...line].forEach((ch, col) => {
-      if (ch === '#') out.push(q(x + 0.395 + col * PX, y + 0.325 + row * PX, h + 0.08, PX, PX, 0.012, [C.ink, C.ink]));
-    }),
-  );
-  return out;
+  return [...out, ...digitBoxes(x, y, h + 0.08, c.note ?? 0)];
 }
+
+/** Die Ziffer `n` flach obenauf in dunklem Lila, mitten im Feld (Sternchen, Zahlensteine der Glitzerblase) */
+export const digitBoxes = (x: number, y: number, z: number, n: number): Box[] =>
+  (DIGITS[n] ?? []).flatMap((line, row) =>
+    [...line].flatMap((ch, col) =>
+      ch === '#' ? [q(x + 0.395 + col * PX, y + 0.325 + row * PX, z, PX, PX, 0.012, [C.ink, C.ink])] : [],
+    ),
+  );
 
 /** Sternchen für die Ansichten */
 export const starDeco: DrawDeco = (_world, c, x, y) => starBoxes(c, x, y);
@@ -127,11 +130,11 @@ const badge = (n: number): Part[] => {
   return parts;
 };
 
-/** Steht die Figur auf einem Sternchen, schwebt seine Ziffer groß über ihr */
+/** Steht die Figur auf einem Sternchen oder einem Zahlenstein der Glitzerblase (#27), schwebt seine Ziffer groß über ihr */
 export function starBodies(state: State, world: World): readonly RideBody[] {
   const { x, y } = state.player;
   const c = world.cell(x, y);
-  if (c.deco !== 'numstar' || !c.note || state.ride || state.sleeping) return [];
+  if ((c.deco !== 'numstar' && c.deco !== 'cloudstone') || !c.note || state.ride || state.sleeping) return [];
   return [
     { id: 'wolken:ziffer', key: `wolken:ziffer:${c.note}`, x, y, z: c.h, dir: 's', parts: badge(c.note), foot: 0 },
   ];

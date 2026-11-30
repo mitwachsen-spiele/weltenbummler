@@ -21,7 +21,6 @@
 // Welt-Pakets der Wolkenwelt (index.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“)
 
-import { flightPath } from '../../../../lib/games/flight';
 import { rand01 } from '../../../../lib/games/rng';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RAINBOW_SOFT } from '../../../../data/games/mitwachsen-wolken';
@@ -36,9 +35,12 @@ import { platformCells, type Portal } from '../../mitwachsen-portal';
 import { CLOUD_PORTAL } from '../../../../data/games/mitwachsen-portals';
 import { placeFlock } from './mitwachsen-schafe';
 import { placePlay } from './mitwachsen-spielorte';
+import { lanePath, placeBlase } from './mitwachsen-blase';
 import { noteOf } from './mitwachsen-wolken-save';
 import { adornWolken, placeLanterns, placeTowers, waysOf, type Heads } from './mitwachsen-wolken-fill';
 import { spawnsOf } from './mitwachsen-wolken-haunts';
+
+export { lanePath };
 
 const { rx, ry } = WOLKEN.shape;
 const OUTER = { rx: rx + WOLKEN.margin, ry: ry + WOLKEN.margin };
@@ -274,6 +276,7 @@ export function buildWolken(
   switches(at, map, put); // Brückenschalter (#34): vor der Suche, was man erreicht, damit niemand dort wohnt
   placeFlock(at, map, put); // Wolkenhaufen auf der Hüpfwolke und Sternchen auf der Sternwolke (#35), ebenso
   placePlay(at, map, put); // Spielorte (#26): Trampolin, Rutsche, Glitzerbrunnen, Sternenteich, Pusteblumen, ebenso
+  placeBlase(at, map, put); // Blasenring und Zahlensteine der Glitzerblase (#27), ebenso
   const heads: Heads = { head: bridgeHead, spots: switchSpots };
   placeLanterns(at, heads, map, put); // Sternlaternen der Füllung (U5 #49), ebenso
   // Streifen an den Wegen des Kinds: dort kein Türmchen und kein erstes Tier (U7 #51)
@@ -341,24 +344,6 @@ function platforms(
         portal: { id: CLOUD_PORTAL, side, at: part },
       });
   return portal;
-}
-
-/**
- * Schleife der Glitzerblase (`WOLKEN.lane`): Felder einer Ellipse um die Himmelsmitte, je eines neben dem vorigen,
- * geschlossen, ab dem Feld am nächsten bei `start` (dem künftigen Blasensteg) als [quer, vom Tor weg]
- */
-export function lanePath(): Point[] {
-  const { at, rx, ry: ly, start } = WOLKEN.lane;
-  const steps = 48;
-  const points: Point[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const a = (i / steps) * 2 * Math.PI;
-    points.push([Math.round(at[0] + rx * Math.cos(a)), Math.round(at[1] + ly * Math.sin(a))]);
-  }
-  const loop = flightPath(points).slice(0, -1); // das letzte Feld ist wieder das erste
-  const near = (p: Point) => Math.hypot(p[0] - start[0], p[1] - start[1]);
-  const first = loop.reduce((best, p, i) => (near(p) < near(loop[best]!) ? i : best), 0);
-  return [...loop.slice(first), ...loop.slice(0, first)];
 }
 
 /** Die Schleife der Glitzerblase freihalten: ihre Felder bleiben Himmel und tragen `Cell.lane` (ihr Platz in der Runde) */

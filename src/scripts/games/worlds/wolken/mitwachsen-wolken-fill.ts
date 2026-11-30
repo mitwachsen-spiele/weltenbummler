@@ -109,7 +109,7 @@ function wayOf(from: Point, to: Point, map: ReadonlyMap<string, Cell>, realm: Re
 /**
  * Die Wege des Kinds [quer, vom Tor weg] → Felder: Mündung → Bett (`bed`, wo die Figur aufwacht), Bett → Köpfe von B,
  * C, D; über die Inseln von Brückenkopf zu Brückenkopf und zu den Halten der Trage-Wölkchen (am anderen Ende von B nach D,
- * von D zum Gipfel, von C zum Halt auf der Blütenwolke)
+ * von D zum Gipfel, von C zum Halt auf der Blütenwolke); seit #27 Bett → Blasenring der Glitzerblase
  */
 export function legsOf(at: At, heads: Heads, bed: Point): [Point, Point][] {
   const head = (id: string, far = false) => {
@@ -123,6 +123,7 @@ export function legsOf(at: At, heads: Heads, bed: Point): [Point, Point][] {
     [head('b', true), head('d')],
     [head('d', true), t1],
     [head('c', true), t2],
+    [bed, at(...WOLKEN.blase.halt)], // zum Blasenring der Glitzerblase (#27)
   ];
 }
 
@@ -201,6 +202,7 @@ function keepOf(heads: Heads): [number, number, number][] {
   const slide = slidePath();
   for (const p of [slide[0]!, slide.at(-1)!]) out.push([...p, k.halt]);
   for (const f of WOLKEN.ferries) out.push([...f.home, k.halt], [...f.out, k.halt]);
+  out.push([...WOLKEN.blase.halt, k.halt]); // Blasenring (#27)
   const { huepf } = ISLES;
   for (const [du, dv] of WOLKEN.heaps) out.push([huepf.at[0] + du, huepf.at[1] + dv, k.heap]);
   return out;

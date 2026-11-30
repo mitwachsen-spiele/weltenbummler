@@ -14,7 +14,8 @@
 // samt „Neue Freunde sind da“ (mitwachsen-freunde.ts); seit #34 die Brückenschalter: blasse Brücken, die ihr Schalter
 // anschaltet, danach klingt jeder Farbstreifen (`rules.bump`, mitwachsen-bruecken.ts); seit #35 Wolkenschafe bauen und
 // Sternchen 1–9 (mitwachsen-schafe.ts); seit #26 die Spielorte: Trampolin, Regenbogenrutsche (`rules.more`),
-// Glitzerbrunnen, Sternenteich und Pusteblumen (mitwachsen-spielorte.ts) und die Festfahrt (mitwachsen-flight.ts). Hinter dem Schalter `WOLKEN_LIVE` (src/data/games/mitwachsen-live.ts):
+// Glitzerbrunnen, Sternenteich und Pusteblumen (mitwachsen-spielorte.ts) und die Festfahrt (mitwachsen-flight.ts); seit #27
+// die Glitzerblase, die Rundfahrt der Wolkenwelt, mit Zahlensteinen (`rules.more`, mitwachsen-blase.ts). Hinter dem Schalter `WOLKEN_LIVE` (src/data/games/mitwachsen-live.ts):
 // Solange er aus ist, holt das Spiel dieses Paket nie von selbst und baut es nicht ein; nur der Entwickler-Schalter
 // holt es (`/?entwickler=wolken`, mitwachsen-dev.ts). Nichts außerhalb dieses Ordners importiert statisch von hier
 // (geprüft durch `npm run arch`): im Build `_astro/welt-wolken.<hash>.js` (Name aus astro.config.mjs), gemessen mit
@@ -33,6 +34,7 @@ import { buildWolken, placeWolken } from './mitwachsen-wolken';
 import { BRIDGE_SIGHTS, bridgeBump } from './mitwachsen-bruecken';
 import { FLOCK_SIGHTS, flockBump } from './mitwachsen-schafe';
 import { PLAY_SIGHTS, playBump, slide } from './mitwachsen-spielorte';
+import { STONES_SIGHT, blase, blaseBump } from './mitwachsen-blase';
 import { DRACHE_RULES, GLITZI_SIGHT } from './mitwachsen-drache';
 import { drache } from './mitwachsen-flight';
 import { haltSight } from '../../mitwachsen-ride-kit';
@@ -54,19 +56,20 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   // Fahrzeuge), dazu die zwei Trage-Wölkchen auf die Sternwolke (mitwachsen-ferry.ts); Hineinlaufen in einen
   // Brückenschalter, Betreten einer angeschalteten Brücke (mitwachsen-bruecken.ts), Hineinlaufen in einen Wolkenhaufen,
   // Betreten eines Sternchens (mitwachsen-schafe.ts), Trampolin, Glitzerbrunnen, Sternenteich, Pusteblume und die
-  // Regenbogenrutsche (mitwachsen-spielorte.ts)
+  // Regenbogenrutsche (mitwachsen-spielorte.ts); die Glitzerblase und ihre Zahlensteine (mitwachsen-blase.ts)
   rules: {
-    bump: (...a) => bridgeBump(...a) || flockBump(...a) || playBump(...a),
+    // zuerst zählt `blaseBump` die Besuche und wählt am Zahlenstein die Runden (nie ein Halt)
+    bump: (...a) => blaseBump(...a) || bridgeBump(...a) || flockBump(...a) || playBump(...a),
     herald: DRACHE_RULES,
     ritual: GLITTER,
     vehicle: drache,
-    more: [...FERRIES, slide],
+    more: [...FERRIES, slide, blase],
   },
   // Glitzi lockt, solange er fällig am Bett schläft (bis er geweckt ist), sein Sattel bis zum ersten Flug, die Halte der
   // Trage-Wölkchen bis zur ersten Fahrt, die neuen Freunde am Brückenkopf von D, bis eines von ihnen getroffen ist; die
   // Brückenschalter (B, C, D), bis ihre Brücke an ist (B zuerst); die Wolkenhaufen, bis einer wächst, die Sternchen, bis eines
   // klingt (auf der Sternwolke); die Rutsche bis zur ersten Fahrt, Trampolin, Pusteblumen, Brunnen und Teich (auf der
-  // Sternwolke) bis zum ersten Mal
+  // Sternwolke) bis zum ersten Mal; die Glitzerblase bis zur ersten Fahrt, danach ihre Zahlensteine, bis einer betreten ist
   sights: [
     GLITZI_SIGHT,
     haltSight(drache),
@@ -76,6 +79,8 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     ...FLOCK_SIGHTS,
     haltSight(slide),
     ...PLAY_SIGHTS,
+    haltSight(blase),
+    STONES_SIGHT,
   ],
   dawn: wakeRides, // am nächsten echten Spieltag wacht Glitzi auf, wenn er am Abend schlafend kam
   view,
