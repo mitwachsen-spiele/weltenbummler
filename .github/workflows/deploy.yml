@@ -2,7 +2,8 @@ name: Build und Deploy
 
 # Prüfen: jeder Pull Request (auch von Renovate) und jeder Push auf main – mit allen Guard-Gates, in parallelen Jobs.
 # Veröffentlichen: nur Pushes auf main, in einem eigenen Job über GitHub Pages (Quelle „GitHub Actions“, kein gh-pages-Branch).
-# Lokal dieselben Schritte und Playwright-Projekte, nur nacheinander in einem Container: npm run gates:ci (scripts/ci-local.sh)
+# Lokal dieselben Schritte und Playwright-Projekte in denselben Teilen, je Teil ein Container mit 2 CPUs, mehrere
+# gleichzeitig: npm run gates:ci (scripts/ci-local.sh)
 on:
   push:
     branches: [main]
@@ -230,7 +231,7 @@ jobs:
 
   # Spiel in 2D: Spiel-Tests (`game`, 2 Worker) und App-Updates (`pwa-update`, ein Worker, echte Uhr) nebeneinander,
   # gemessen auf 2 CPUs (gates:ci) 128 s. Neues Projekt in playwright.config.ts: hier, bei e2e-3d oder bei
-  # e2e-site eintragen, sonst läuft es in der Pipeline nicht.
+  # e2e-site eintragen, sonst läuft es in der Pipeline nicht, und im passenden Browser-Teil von scripts/ci-local.sh.
   e2e-game:
     name: Browser-Tests – Spiel
     needs: build
