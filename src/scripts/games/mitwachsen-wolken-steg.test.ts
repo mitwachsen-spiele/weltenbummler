@@ -71,8 +71,9 @@ function ends(w: World) {
   const end: Point = [g.mid[0] + g.out[0] * g.deep, g.mid[1] + g.out[1] * g.deep];
   const across: Point = g.out[0] ? [0, 1] : [1, 0];
   const bed = w.homes.wolken.bed;
-  // Wolkenbett an [−13, 20] der Kuschelwolke, Mündung an [0, 1] (WOLKEN.isles.kuschel.at, `wolkenAt`)
-  const mouth: Point = [bed[0] + across[0] * 13 - g.out[0] * 19, bed[1] + across[1] * 13 - g.out[1] * 19];
+  // Wolkenbett in der Mitte der Kuschelwolke (WOLKEN.isles.kuschel.at), Mündung an [0, 1] (`wolkenAt`)
+  const [bu, bo] = WOLKEN.isles.kuschel.at;
+  const mouth: Point = [bed[0] - across[0] * bu - g.out[0] * (bo - 1), bed[1] - across[1] * bu - g.out[1] * (bo - 1)];
   const side = (mouth[0] - end[0]) * across[0] + (mouth[1] - end[1]) * across[1];
   return { g, end, mouth, side };
 }

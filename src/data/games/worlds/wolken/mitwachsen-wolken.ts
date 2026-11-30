@@ -2,7 +2,9 @@
 // das Welt-Paket der Wolkenwelt (src/scripts/games/worlds/wolken/) liest diese Daten; es wird nachgeladen. Lieferung 1
 // (Grundriss): Ankunftswolke und Kuschelwolke mit Brücke A; Lieferung 2 (erster Teil): Hüpfwolke und Blütenwolke mit den
 // Brücken B und C, Regenbogenbüsche, Schleife der Glitzerblase; zweiter Teil (Lieferung 5, #25): Regenbogenberg und
-// Sternwolke, Brücken D und E, die zwei Trage-Wölkchen und die Wohnorte der übrigen vier Arten.
+// Sternwolke, Brücken D und E, die zwei Trage-Wölkchen und die Wohnorte der übrigen vier Arten. Umbau U5 (#49, Variante
+// V2): Ankunft und Kuschelwolke eine Fläche (Bettwolke), größere Hüpf- und Blütenwolke, nur noch die Brücken B, C, D;
+// dazu die flache Füllung (`fill`).
 // Spec: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“)
 
 import { RAINBOW_SOFT } from '../../mitwachsen-wolken';
@@ -47,6 +49,8 @@ export type Bridge = {
   shift?: number;
   ends?: readonly [number, number];
 };
+/** Platz einer Sternlaterne (U5 #49): am Kopf einer Brücke (`far`: an ihrem anderen Ende) oder an [quer, vom Tor weg] */
+export type Lantern = { bridge: BridgeId; far?: boolean } | { at: readonly [number, number] };
 /**
  * Trage-Wölkchen (Lieferung 5): ein Spielgerät zwischen zwei Inseln, Halt `home` auf der Insel, die man zu Fuß erreicht,
  * Halt `out` auf der Sternwolke [quer, vom Tor weg]; seine Kennung in `RIDES`
@@ -58,7 +62,8 @@ export type Ferry = {
 };
 
 /**
- * Die Wolkenwelt hinter dem Wolkentor: einzelne Wolkeninseln im Himmel, im Ring um eine freie Himmelsmitte. Lagen quer
+ * Die Wolkenwelt hinter dem Wolkentor: Wolkeninseln im Himmel, im Ring um eine freie Himmelsmitte (seit U5 fünf
+ * Flächen: Bettwolke aus Ankunft und Kuschelwolke, Hüpfwolke, Blütenwolke, Regenbogenberg, Sternwolke). Lagen quer
  * zum Gang (`across`, links negativ) und vom Tor weg (`out`), gemessen von der Mündung des Gangs auf der Ankunftswolke.
  */
 export const WOLKEN = {
@@ -80,29 +85,26 @@ export const WOLKEN = {
    * steht auf ihr nichts außer den beiden Halten
    */
   isles: {
-    ankunft: { at: [0, 6], r: 6, h: 1 },
-    kuschel: { at: [-13, 20], r: 9, h: 2 },
-    huepf: { at: [14, 19], r: 7, h: 1 },
-    blueten: { at: [-15, 42], r: 8, h: 2, rim: 3 },
+    ankunft: { at: [0, 7], r: 7, h: 1 },
+    kuschel: { at: [-9, 14], r: 9, h: 2 },
+    huepf: { at: [15, 21], r: 8, h: 1 },
+    blueten: { at: [-16, 34], r: 8, h: 2, rim: 3 },
     berg: { at: [14, 44], r: 8, h: 1, peak: { at: [14, 49], h: 5, run: 2 } },
     stern: { at: [0, 57], r: 6, h: 6 },
   } satisfies Record<IsleId, Isle>,
   /**
-   * Regenbogenbrücken: von Insel zu Insel, `wide` Felder breit, Geländer aus Wolkenwulst. A Ankunft–Kuschel (1→2),
-   * B Ankunft–Hüpf (eben 1, in der Mitte ein Buckel auf 2), C Kuschel–Blüten (2→3→2). C liegt fünf Felder außen neben
+   * Regenbogenbrücken: von Insel zu Insel, `wide` Felder breit, Geländer aus Wolkenwulst (seit U5 ohne A und E, Ankunft
+   * und Kuschelwolke überlappen: eine Fläche mit einer Stufe an der Naht, `groundAt`). B Ankunft–Hüpf (eben 1, in der Mitte ein Buckel auf 2), C Kuschel–Blüten (2→3→2). C liegt fünf Felder außen neben
    * der Linie der Mitten: Das Zuhause liegt im Raster der Karte (das Regenbogendach immer nördlich vom Bett), die Welt im
    * Raster des Gangs; zeigt „vom Tor weg“ nach Norden, landete C sonst hinter der Rückwand des Dachs. Außen, weil innen
    * die Schleife der Glitzerblase liegt. Die erste Brücke der Liste ist das erste Ziel beim Hinführen (`first`,
    * mitwachsen-bruecken.ts): heute A, nach dem Umbau (U5, A und E fallen weg) B
    */
   bridges: [
-    { id: 'a', from: 'ankunft', to: 'kuschel' },
     { id: 'b', from: 'ankunft', to: 'huepf', top: 2 },
     { id: 'c', from: 'kuschel', to: 'blueten', top: 3, shift: -5 },
-    // D Hüpf–Berg an der Innenseite (quer 10, eins neben der Schleife der Glitzerblase), 1 → 2 → 1, am Südfuß des Bergs
-    { id: 'd', from: 'huepf', to: 'berg', top: 2, shift: -4 },
-    // E Blüten–Berg quer bei etwa 46 vom Tor weg, nördlich der Schleife, 2 → 3 → 2 (am Hang des Bergs liegt dort Höhe 2)
-    { id: 'e', from: 'blueten', to: 'berg', top: 3, shift: -3, ends: [2, 2] },
+    // D Hüpf–Berg, 1 → 2 → 1, am Südfuß des Bergs
+    { id: 'd', from: 'huepf', to: 'berg', top: 2 },
   ] satisfies readonly Bridge[],
   wide: 3,
   /** So viel der Länge einer Brücke mit `top` liegt mittig auf dieser Höhe */
@@ -142,23 +144,24 @@ export const WOLKEN = {
     { species: 'sternkaefer', isle: 'berg', at: [-3, 1] },
   ] satisfies readonly { species: WolkenSpeciesId; isle: IsleId; at: readonly [number, number] | 'rain' }[],
   /**
-   * Portal der Wolkenwelt (Lieferung 4): eine Plattform auf der Ankunftswolke (`portal`, zwischen den Brücken A und B)
+   * Portal der Wolkenwelt (Lieferung 4): eine Plattform auf der Ankunftswolke (`portal`, links vor Brücke B)
    * und ihr Partner im Kreis um das Wolkenbett (`HOMES.wolken.portalRing` = 9) auf einer kleinen Ausbuchtung der
    * Kuschelwolke (`nook`, Radius und Höhe; ihr Boden reicht sonst nur 8 Felder vom Bett), quer zum Gang neben der
    * Kuschelwolke: außen, sonst innen, je nachdem, welche Seite nicht hinter dem Regenbogendach liegt (das Zuhause liegt im
-   * Raster der Karte, dahinter käme niemand hin). Fern von Brücke A, Brücke C (sie beginnt weiter vom Tor weg) und der
-   * Schleife der Glitzerblase
+   * Raster der Karte, dahinter käme niemand hin). Fern von Brücke C (sie beginnt weiter vom Tor weg) und der Schleife
+   * der Glitzerblase. Seit U5 liegt „innen“ auf der Ankunftswolke vier Felder vor dem Portal am Tor (Lagen Ost/West):
+   * das ordnet #50 neu
    */
   portal: [0, 8] as const,
   nook: { r: 4, h: 2 },
   /**
    * Trage-Wölkchen (Lieferung 5): T1 vom Gipfel des Regenbogenbergs (Höhe 5) und T2 vom Nordrand der Blütenwolke (Höhe 3)
-   * auf die Sternwolke (Höhe 6), hin und zurück. T2 beginnt zwei Felder weiter außen als im Plan (−10, 47): So fliegt es
-   * nicht über den Brückenkopf von E
+   * auf die Sternwolke (Höhe 6), hin und zurück. T2 beginnt seit U5 am Nordrand der näher gerückten Blütenwolke (bis
+   * dahin bei (−12, 48))
    */
   ferries: [
     { id: 'trage-berg', home: [14, 49], out: [4, 57] },
-    { id: 'trage-bluete', home: [-12, 48], out: [-4, 56] },
+    { id: 'trage-bluete', home: [-13, 40], out: [-4, 56] },
   ] satisfies readonly Ferry[],
   /**
    * Wolkenhaufen auf der Hüpfwolke (#35), Lage relativ zu ihrer Mitte [quer, vom Tor weg]: dreimal hineinlaufen, dann
@@ -224,11 +227,45 @@ export const WOLKEN = {
   /**
    * Gieß-Wölkchen über seiner Pfütze gleich neben der Wiese der Kuschelwolke: so weit vom Bett (Felder, wie `HOMES`,
    * nicht gedreht), seitlich vorn neben dem Regenbogendach; links oder rechts, je nachdem, welche Seite weiter von der
-   * Ankunftswolke (und so von Brücke A) weg liegt. So steht es nie hinter der Rückwand des Dachs
+   * Ankunftswolke weg liegt. So steht es nie hinter der Rückwand des Dachs
    */
   rain: [6, -3] as const,
   /** Wolkenklee: so viele der freien Felder der Wiese tragen ein Kleeblatt */
   clover: 0.16,
+  /**
+   * Flache Füllung (Umbau U5 #49, nach dem Muster `SNOW_FILL`, mitwachsen-wolken-fill.ts): je Kästchen von `every` ×
+   * `every` Feldern [quer, vom Tor weg] höchstens eine Stelle, die Kästchen in gewürfelter Reihenfolge, bis `count`
+   * Felder gefüllt sind (mit Klee und Laternen mindestens 7 Kulisse je 100 begehbare Felder); auf den Inseln Wolkenblumen
+   * (`cloudflower`, ein kleines Feld von `flowers` Feldern in einer Farbe aus `blooms` je Insel), auf der Sternwolke und
+   * am Regenbogenberg ab Höhe `dust` Sternstaub (`stardust`, ab und zu zwei, `twin`). Alles flach und begehbar. Frei bleiben (Radius in
+   * Feldern, `keep`): Garten ums Bett, Brückenköpfe beider Enden samt Schalter, Mündung, Klangstein des Tors, Plattformen
+   * des Portals, Gieß-Wölkchen, Wolkenhaufen, Trampolin, Anfang und Ende der Rutsche, Halte der Trage-Wölkchen
+   */
+  fill: {
+    every: 3,
+    count: 52,
+    flowers: [1, 3] as const,
+    twin: 0.4,
+    dust: 3,
+    keep: { garden: 6.5, head: 2.5, mouth: 2, stone: 1, portal: 2.5, rain: 1.5, heap: 1.5, play: 2.5, halt: 1.5 },
+    /** Farben der Wolkenblumen je Insel (Stellen in `WOLKEN_COLORS.blooms`) */
+    blooms: { ankunft: [0, 2], kuschel: [0, 1], huepf: [2, 4], blueten: [0, 1, 3, 5], berg: [1, 5] },
+    /**
+     * Sternlaternen (fest, Vanille und Hellgelb, nie Aktionsgold): an den Brückenköpfen (`bridge`, gegenüber dem Schalter;
+     * `far`: am anderen Ende, beim Weg auf die Brücke), hinter dem Portal am Tor und am künftigen Blasensteg (`at`
+     * [quer, vom Tor weg], bis zwei Felder daneben); je das erste freie Feld der Plätze dort, nie neben einem anderen
+     * festen Ding oder einer Plattform
+     */
+    lanterns: [
+      { bridge: 'b' },
+      { bridge: 'c' },
+      { bridge: 'd' },
+      { bridge: 'b', far: true },
+      { bridge: 'c', far: true },
+      { at: [0, 10] },
+      { at: [-6, 21] },
+    ] as readonly Lantern[],
+  },
 };
 
 /** Platz der Wolkenwelt samt Rand und Abstand (`Region.room` der Wolkenwelt sagt dem Kern dasselbe, Test) */
@@ -271,5 +308,9 @@ export const WOLKEN_COLORS = {
   stem: ['#8fd19a', '#b5e3bb'] as const,
   fluff: ['#f4f7fb', '#ffffff'] as const,
   pond: ['#7cc0ec', '#a9d8f5'] as const,
+  /** Füllung (U5 #49): Blüten der Wolkenblumen in Pastell (Rosa, Lavendel, Hellblau, Hellgelb, Mint, Pfirsich), ihre Mitte Vanille */
+  blooms: ['#f6b0dc', '#cdb8f0', '#a9d8f5', '#fff6c2', '#b5e3bb', '#ffd1bd'] as const,
+  /** Sternlaterne (U5 #49): Laterne in Vanille und Hellgelb (kein Aktionsgold, kein Leuchten), Pfosten Holz */
+  lamp: ['#ffe9a8', '#fff6c2'] as const,
   rainbow: RAINBOW_SOFT,
 };

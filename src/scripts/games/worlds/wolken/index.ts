@@ -10,7 +10,7 @@
 // als Fahrzeug (`rules.vehicle`, mitwachsen-flight.ts: erster Flug vom Bett zum Wolkentor, danach das Pendel zur
 // Ankunftswolke), der Klangstein des Tors und das Portal der Wolkenwelt; seit #33 bleibt Glitzi nach dem Glitzerfeuer als
 // Begleiter in allen Welten (`solos`: ohne Sattel); seit Lieferung 5 (#25) der zweite Teil der Welt: Regenbogenberg und
-// Sternwolke mit den Brücken D und E, die Trage-Wölkchen (`rules.more`, mitwachsen-ferry.ts) und die vier neuen Arten
+// Sternwolke mit den Brücken D und E (seit dem Umbau U5 #49 nur D), die Trage-Wölkchen (`rules.more`, mitwachsen-ferry.ts) und die vier neuen Arten
 // samt „Neue Freunde sind da“ (mitwachsen-freunde.ts); seit #34 die Brückenschalter: blasse Brücken, die ihr Schalter
 // anschaltet, danach klingt jeder Farbstreifen (`rules.bump`, mitwachsen-bruecken.ts); seit #35 Wolkenschafe bauen und
 // Sternchen 1–9 (mitwachsen-schafe.ts); seit #26 die Spielorte: Trampolin, Regenbogenrutsche (`rules.more`),
@@ -64,7 +64,7 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   },
   // Glitzi lockt, solange er fällig am Bett schläft (bis er geweckt ist), sein Sattel bis zum ersten Flug, die Halte der
   // Trage-Wölkchen bis zur ersten Fahrt, die neuen Freunde am Brückenkopf von D, bis eines von ihnen getroffen ist; die
-  // fünf Brückenschalter, bis ihre Brücke an ist (A zuerst); die Wolkenhaufen, bis einer wächst, die Sternchen, bis eines
+  // Brückenschalter (B, C, D), bis ihre Brücke an ist (B zuerst); die Wolkenhaufen, bis einer wächst, die Sternchen, bis eines
   // klingt (auf der Sternwolke); die Rutsche bis zur ersten Fahrt, Trampolin, Pusteblumen, Brunnen und Teich (auf der
   // Sternwolke) bis zum ersten Mal
   sights: [

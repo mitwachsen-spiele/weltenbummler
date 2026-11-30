@@ -2,7 +2,7 @@
 // Glitzerbrunnen und Sternenteich auf der Sternwolke (Halte und Sternchen bleiben erreichbar), Pusteblumen auf der
 // Blütenwolke, niemand wohnt darauf; Trampolin federt mit steigenden Tönen, Brunnen und Teich klingen, Pusteblumen
 // fliegen, nichts gespeichert; die Rutsche fährt in 6–8 s bergab (immer da, erste Fahrt gemerkt); Sehenswürdigkeiten
-// (Brücke A bleibt erstes Ziel, Brunnen und Teich erst auf der Sternwolke); Festfahrt Glitzis beim ersten Heimflug vom
+// (die erste Brücke bleibt erstes Ziel, seit U5 B, Brunnen und Teich erst auf der Sternwolke); Festfahrt Glitzis beim ersten Heimflug vom
 // Wolkenbett mit voller Wolken-Leiste (Schleife, Stufe `fest`, Regenbogen und Stern); Bild (fein, im Feld, kein Gold)
 // und Töne. Lagen relativ zu den Inseln aus `WOLKEN.isles`. Reine Regeln über `step`, mit eingeschaltetem Schalter.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -292,7 +292,7 @@ describe('Hinführen zu den Spielorten', () => {
   });
 
   it.each(seedsFor(seedRange(1, 20)))(
-    'Seed %i: Brücke A zuerst; Trampolin, Pusteblumen und Rutsche locken, Brunnen und Teich erst auf der Sternwolke; nach dem ersten Mal gefunden',
+    'Seed %i: Brücke B zuerst; Trampolin, Pusteblumen und Rutsche locken, Brunnen und Teich erst auf der Sternwolke; nach dem ersten Mal gefunden',
     (seed) => {
       const w = worldFor(seed);
       const s = awake(w);
@@ -300,7 +300,7 @@ describe('Hinführen zu den Spielorten', () => {
       const hop = onIsle(w, 'huepf', [0, 3]);
       const here = { ...s, player: { ...s.player, x: hop[0], y: hop[1] } };
       const goals = goalsOf(here, w, sights).map((g) => g.sight.id);
-      if (goals[0] !== 'wolken:bruecke-a') bad.push(`zuerst ${goals[0]}`);
+      if (goals[0] !== 'wolken:bruecke-b') bad.push(`zuerst ${goals[0]}`);
       for (const id of ['wolken:trampolin', 'wolken:pusteblumen', `halt:${SLIDE}`])
         if (!goals.includes(id)) bad.push(`${id} lockt nicht`);
       if (goals.includes('wolken:brunnen') || goals.includes('wolken:teich')) bad.push('Sternwolke lockt von fern');

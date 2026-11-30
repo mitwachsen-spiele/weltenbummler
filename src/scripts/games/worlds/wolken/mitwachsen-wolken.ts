@@ -1,18 +1,19 @@
 // Wolkenwelt hinter dem Wolkentor (Gegend 'wolken') – rein und deterministisch: Derselbe Seed ergibt dieselbe Welt.
 // Grundriss (Lieferung 1 des Plans docs/games/wolkenwelt.md): Hinter dem Gang durch den Felsring führt ein Wolkensteg
-// zur Ankunftswolke; über die Regenbogenbrücke A geht es eine Stufe hinauf auf die Kuschelwolke mit dem Zuhause:
+// zur Ankunftswolke; seit dem Umbau U5 (#49) wächst sie mit der Kuschelwolke zur Bettwolke zusammen (bis dahin
+// Regenbogenbrücke A), eine Stufe höher liegt das Zuhause:
 // Wolkenbett, Wiese mit Wolkenklee, Wolkentrog und Wolkenschale, dahinter das Regenbogendach, daneben das
 // Gieß-Wölkchen über seiner Pfütze und links vorn am Bett der Klangstein `wolkenbett`. Erster Teil (Lieferung 2): über
 // Brücke B (mit Buckel) auf die Hüpfwolke, über Brücke C (Bogen 2→3→2) auf die Blütenwolke mit erhöhtem Rand und den
 // Regenbogenbüschen; Wohnorte der vier ersten Arten je Insel; die Schleife der Glitzerblase um die Himmelsmitte bleibt
 // Himmel (`Cell.lane`). Seit Lieferung 4 der Klangstein des Tors (`wolken-offen`) auf der Ankunftswolke und das Portal
 // `wolkenhimmel` (Ankunftswolke und Ausbuchtung der Kuschelwolke im Kreis um das Bett). Zweiter Teil (Lieferung 5): über
-// Brücke D (an der Innenseite, 1→2→1) von der Hüpfwolke und über Brücke E (2→3→2) von der Blütenwolke auf den
-// Regenbogenberg (Ringe um den Gipfel, 1 bis 5); die Sternwolke (Höhe 6) erreicht man nur mit den Trage-Wölkchen
+// Brücke D (1→2→1) von der Hüpfwolke auf den Regenbogenberg (bis U5 auch Brücke E von der Blütenwolke) (Ringe um den Gipfel, 1 bis 5); die Sternwolke (Höhe 6) erreicht man nur mit den Trage-Wölkchen
 // (mitwachsen-ferry.ts) vom Gipfel und vom Nordrand der Blütenwolke, auf ihr wohnt niemand. Seit #35 drei Wolkenhaufen
 // auf der Hüpfwolke und der Sternchen-Pfad 1–9 auf der Sternwolke (mitwachsen-schafe.ts), seit #26 die Spielorte:
 // Trampolin, Regenbogenrutsche (ihre Bahn macht den Berg bunt), Glitzerbrunnen, Sternenteich, Pusteblumen
-// (mitwachsen-spielorte.ts). Zwischen den Inseln liegt Himmel
+// (mitwachsen-spielorte.ts), seit U5 die flache Füllung: Wolkenblumen, Sternstaub, Sternlaternen
+// (mitwachsen-wolken-fill.ts). Zwischen den Inseln liegt Himmel
 // (`sky`): Darauf steht niemand, also fällt niemand hinunter. Jeder Inselrand und jedes Brückengeländer ist ein fester
 // Wolkenwulst (`cloudpuff`), der beim Dagegenlaufen zurückfedert (mitwachsen-edge.ts). Die Lage gerade hinter dem Gang
 // wie das Gletschertal (`straightCentre`), sie hängt nicht vom Seed ab; läge sie dort hinter der Eis-Welt weit draußen,
@@ -24,7 +25,7 @@ import { flightPath } from '../../../../lib/games/flight';
 import { rand01 } from '../../../../lib/games/rng';
 import { REGIONS, type Point, type Region } from '../../../../data/games/mitwachsen';
 import { RAINBOW_SOFT } from '../../../../data/games/mitwachsen-wolken';
-import { CLOUD_STONE, type StoryId } from '../../../../data/games/mitwachsen-stories';
+import { CLOUD_STONE } from '../../../../data/games/mitwachsen-stories';
 import {
   WOLKEN,
   WOLKEN_ROOM,
@@ -43,6 +44,7 @@ import { CLOUD_PORTAL } from '../../../../data/games/mitwachsen-portals';
 import { placeFlock } from './mitwachsen-schafe';
 import { placePlay } from './mitwachsen-spielorte';
 import { noteOf } from './mitwachsen-wolken-save';
+import { adornWolken, placeLanterns, type Heads } from './mitwachsen-wolken-fill';
 
 const { rx, ry } = WOLKEN.shape;
 const OUTER = { rx: rx + WOLKEN.margin, ry: ry + WOLKEN.margin };
@@ -275,6 +277,8 @@ export function buildWolken(
   switches(at, map, put); // Brückenschalter (#34): vor der Suche, was man erreicht, damit niemand dort wohnt
   placeFlock(at, map, put); // Wolkenhaufen auf der Hüpfwolke und Sternchen auf der Sternwolke (#35), ebenso
   placePlay(at, map, put); // Spielorte (#26): Trampolin, Rutsche, Glitzerbrunnen, Sternenteich, Pusteblumen, ebenso
+  const heads: Heads = { head: bridgeHead, spots: switchSpots };
+  placeLanterns(at, heads, map, put); // Sternlaternen der Füllung (U5 #49), ebenso
   // zu Fuß vom Bett, dazu die Sternwolke von den Halten der Trage-Wölkchen aus (dorthin führt kein Weg zu Fuß)
   const halts = WOLKEN.ferries.flatMap((f) => [at(...f.home), at(...f.out)]);
   const reach = reachOf([...home.wake, ...WOLKEN.ferries.map((f) => at(...f.out))], map);
@@ -291,16 +295,16 @@ export function buildWolken(
     (x, y) =>
       star.has(key(x, y)) || halts.some(([hx, hy]) => hx === x && hy === y) || gangCell(gang, place, onSteg, x, y),
   );
-  const stone: Point = at(...WOLKEN.gateStone); // Klangstein des Tors, zweite Fassung (`wolken-offen`)
-  const more: [StoryId, Point][] = [['wolkenbett', [bed[0] + CLOUD_STONE[0], bed[1] + CLOUD_STONE[1]]]];
   const rain = rainAt(bed, at(...WOLKEN.isles.ankunft.at));
+  const spawns = spawnsOf(seed, at, bed, rain, new Set(spots.map((p) => key(...p))));
+  adornWolken(seed, at, heads, bed, rain, map); // flache Füllung (U5 #49) ganz zuletzt: Sie würfelt nichts neu
   return {
     bed,
     realm,
     spots,
-    spawns: spawnsOf(seed, at, bed, rain, new Set(spots.map((p) => key(...p)))),
-    stone,
-    more,
+    spawns,
+    stone: at(...WOLKEN.gateStone), // Klangstein des Tors, zweite Fassung (`wolken-offen`)
+    more: [['wolkenbett', [bed[0] + CLOUD_STONE[0], bed[1] + CLOUD_STONE[1]]]],
     portal: [CLOUD_PORTAL, portal],
   };
 }

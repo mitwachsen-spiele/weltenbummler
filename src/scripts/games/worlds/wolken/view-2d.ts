@@ -48,6 +48,9 @@ export const view: View2D = {
     raincloud: look,
     rainbowroof: look,
     cloudclover: look,
+    cloudflower: look, // Füllung (U5 #49)
+    stardust: look,
+    starlantern: look,
     rainbowbush: bowl,
     rainbowswitch: switchDeco,
     cloudheap: heapDeco,

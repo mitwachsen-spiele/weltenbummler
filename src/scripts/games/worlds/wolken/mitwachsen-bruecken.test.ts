@@ -1,8 +1,8 @@
-// Brückenschalter und klingende Regenbogenbrücken (#34, Nachtrag in docs/games/wolkenwelt.md): je Seed fünf Schalter
+// Brückenschalter und klingende Regenbogenbrücken (#34, Nachtrag in docs/games/wolkenwelt.md): je Seed drei Schalter (seit U5 #49 B, C, D)
 // am Brückenkopf ihrer Brücke (Seite zum Bett), fest, erreichbar, auf der Insel; alte Spielstände ohne Eintrag: alle
 // Brücken blass, aber begehbar; Hineinlaufen schaltet an (gespeichert, Tonleiter, der Regenbogen läuft Band für Band),
-// danach klingt jeder Farbstreifen; die Schalter als Sehenswürdigkeiten (Brücke A zuerst, kein Gold beim Hinführen);
-// feste Kennungen (#46: alte Stände mit a … e, nach dem Umbau fallen a und e still heraus, `first` wird b);
+// danach klingt jeder Farbstreifen; die Schalter als Sehenswürdigkeiten (Brücke B zuerst, kein Gold beim Hinführen);
+// feste Kennungen (#46: alte Stände mit a … e, seit dem Umbau U5 fallen a und e still heraus, `first` ist b);
 // Bild (goldener Rand nur, solange aus; Schleier der blassen Brücke; in 3D neu gebaut) und Töne (Pentatonik, kein Rot).
 // Reine Regeln über `step` mit der Wolkenwelt, mit eingeschaltetem Schalter.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -94,7 +94,7 @@ const switchAt = (w: World, n: number): Point => switchesOf(w).find((sw) => sw.n
 
 describe('Brückenschalter: Lage', () => {
   it.each(seedsFor(seedRange(1, 40)))(
-    'Seed %i: fünf Schalter, je einer am Brückenkopf seiner Brücke auf der Insel zum Bett hin, fest, zu Fuß erreichbar; jedes Feld einer Brücke weiß, welche es ist',
+    'Seed %i: drei Schalter (B, C, D), je einer am Brückenkopf seiner Brücke auf der Insel zum Bett hin, fest, zu Fuß erreichbar; jedes Feld einer Brücke weiß, welche es ist',
     (seed) => {
       const w = worldFor(seed);
       const at = wolkenField(w)!;
@@ -143,49 +143,53 @@ describe('Spielstand der Brücken (`packs.wolken.bruecken`)', () => {
     expect([...litOf({ wolken: 'kaputt' })]).toEqual([]);
     expect([...litOf({ wolken: { bett: 'eis' } })]).toEqual([]);
     expect([...litOf({ wolken: { bruecken: 'a' } })]).toEqual([]);
-    expect([...litOf({ wolken: { bruecken: ['x', 3, 'c', null, 'a'] } })]).toEqual([0, 2]);
+    expect([...litOf({ wolken: { bruecken: ['x', 3, 'c', null, 'a'] } })]).toEqual([2]); // A gibt es seit U5 nicht mehr
     const packs = withBett({ eis: { v: 1 }, wolken: { gast: 2 } }, 'hoehle');
-    const lit = withLit(withLit(packs, 3), 0);
-    expect(lit).toEqual({ eis: { v: 1 }, wolken: { gast: 2, bett: 'hoehle', bruecken: ['a', 'd'] } });
+    const lit = withLit(withLit(packs, 3), 1);
+    expect(lit).toEqual({ eis: { v: 1 }, wolken: { gast: 2, bett: 'hoehle', bruecken: ['b', 'd'] } });
     expect(bettOf(lit)).toBe('hoehle');
     expect(withLit({ wolken: [1] }, 1)).toEqual({ wolken: { bruecken: ['b'] } });
   });
 });
 
 describe('Feste Kennungen der Brücken (#46)', () => {
-  const AFTER: readonly BridgeId[] = ['b', 'c', 'd']; // nach dem Umbau (U5): A und E fallen weg
+  const AFTER: readonly BridgeId[] = ['b', 'c', 'd']; // seit dem Umbau (U5): A und E fallen weg
+  const BEFORE: readonly BridgeId[] = [...BRIDGE_IDS]; // vor U5: alle fünf
 
-  it('jede Brücke hat ihre eigene Kennung; `BRIDGE_IDS` bleibt A … E, die Nummer ist die Stelle dort (heute die Stelle in `WOLKEN.bridges`)', () => {
+  it('jede Brücke hat ihre eigene Kennung; `BRIDGE_IDS` bleibt A … E, die Nummer ist die Stelle dort (B 1, C 2, D 3)', () => {
     expect(BRIDGE_IDS).toEqual(['a', 'b', 'c', 'd', 'e']);
     expect(LIVE_BRIDGES).toEqual(BRIDGES.map((b) => b.id));
     expect(new Set(LIVE_BRIDGES).size).toBe(BRIDGES.length);
     for (const id of LIVE_BRIDGES) expect(BRIDGE_IDS).toContain(id);
     expect(BRIDGES.map((b) => [b.id, b.from, b.to].join())).toEqual([
-      'a,ankunft,kuschel',
       'b,ankunft,huepf',
       'c,kuschel,blueten',
       'd,huepf,berg',
-      'e,blueten,berg',
     ]);
+    expect(LIVE_BRIDGES).toEqual(AFTER);
     expect(BRIDGE_IDS.map(noteOf)).toEqual([0, 1, 2, 3, 4]);
-    BRIDGES.forEach((b, i) => expect(noteOf(b.id)).toBe(i)); // heute: im Spiel ändert sich nichts
+    BRIDGES.forEach((b, i) => expect(noteOf(b.id)).toBe(i + 1)); // B, C, D klingen und leuchten wie vor dem Umbau
   });
 
-  it('heutige Stände (`packs.wolken.bruecken`) werden gelesen wie bisher: ein Stand mit A … E lädt alle, Reihenfolge und Doppelte egal', () => {
+  it('Stände von vor dem Umbau (`packs.wolken.bruecken`): ein Stand mit A … E lädt B, C, D, Reihenfolge und Doppelte egal; A und E fallen beim nächsten Anschalten still heraus', () => {
     const all = { wolken: { bett: 'wolken', bruecken: ['e', 'd', 'c', 'b', 'a', 'a'] } };
-    expect([...litOf(all)].sort()).toEqual([0, 1, 2, 3, 4]);
-    expect(withLit(all, 2)).toEqual({ wolken: { bett: 'wolken', bruecken: ['a', 'b', 'c', 'd', 'e'] } });
+    expect([...litOf(all)].sort()).toEqual([1, 2, 3]);
+    expect([...litOf(all, BEFORE)].sort()).toEqual([0, 1, 2, 3, 4]);
+    expect(withLit(all, 2)).toEqual({ wolken: { bett: 'wolken', bruecken: ['b', 'c', 'd'] } });
     expect([...litOf({ wolken: { bruecken: ['b', 'd'] } })]).toEqual([1, 3]);
     for (const x of BRIDGE_SIGHTS) expect(x.done!({ ...initialState(worldFor(1)), packs: all })).toBe(true);
   });
 
-  it('nach dem Umbau (nur B, C, D): ein Stand mit nur A und E zeigt keine Brücke an, beim nächsten Anschalten fallen A und E still heraus; B, C, D behalten Nummer und Farbe', () => {
+  it('seit dem Umbau (nur B, C, D): ein Stand mit nur A und E zeigt keine Brücke an, beim nächsten Anschalten fallen A und E still heraus; B, C, D behalten Nummer und Farbe', () => {
     const old = { eis: { v: 1 }, wolken: { bett: 'eis', bruecken: ['a', 'e'] } };
     expect([...litOf(old, AFTER)]).toEqual([]);
     expect(withLit(old, 1, AFTER)).toEqual({ eis: { v: 1 }, wolken: { bett: 'eis', bruecken: ['b'] } });
     expect([...litOf({ wolken: { bruecken: ['a', 'b', 'c', 'd', 'e'] } }, AFTER)]).toEqual([1, 2, 3]);
-    expect([...litOf(old)]).toEqual([0, 4]); // heute gibt es A und E noch
+    expect([...litOf(old)]).toEqual([]); // seit U5 gibt es A und E nicht mehr
+    expect(withLit(old, 1)).toEqual({ eis: { v: 1 }, wolken: { bett: 'eis', bruecken: ['b'] } });
+    expect([...litOf(old, BEFORE)]).toEqual([0, 4]); // vor U5 gab es sie
     const after = bridgeSights(BRIDGES.filter((b) => AFTER.includes(b.id)));
+    expect(after.map((x) => x.id)).toEqual(BRIDGE_SIGHTS.map((x) => x.id));
     expect(after.map((x) => x.id)).toEqual(['wolken:bruecke-b', 'wolken:bruecke-c', 'wolken:bruecke-d']);
     expect(after.filter((x) => x.first).map((x) => x.id)).toEqual(['wolken:bruecke-b']); // erstes Ziel wird B
     expect(after.map((x) => x.color)).toEqual([RAINBOW_SOFT[1], RAINBOW_SOFT[2], RAINBOW_SOFT[3]]);
@@ -234,23 +238,24 @@ describe('Anschalten und Glockenspiel', () => {
       const w = worldFor(seed);
       const s0 = awake(w);
       const bad: string[] = [];
-      const spans = spansOf(w)[0]!;
+      const B = noteOf('b'); // die erste Brücke (seit U5 B)
+      const spans = spansOf(w)[B]!;
       // blass: Die Brücke ist begehbar wie immer, aber still
       const sp = spans.find((q) => standHeight(w, OPEN, q.x, q.y) !== null)!;
-      const onto = beside(s0, w, [sp.x, sp.y], (q) => w.cell(...q).ground !== 'rainbow' || w.cell(...q).note === 0);
+      const onto = beside(s0, w, [sp.x, sp.y], (q) => w.cell(...q).ground !== 'rainbow' || w.cell(...q).note === B);
       if (canStep(w, OPEN, onto.s.player.x, onto.s.player.y, sp.x, sp.y)) {
         const r = run(onto.s, w, [{ type: 'move', dir: onto.dir }]);
         if (r.s.player.x !== sp.x || r.s.player.y !== sp.y) bad.push('blasse Brücke nicht begehbar');
         if (r.events.some((e) => e.type === 'stripe')) bad.push('blasse Brücke klingt');
       }
       // anschalten
-      const sw = switchAt(w, 0);
+      const sw = switchAt(w, B);
       const by = beside(s0, w, sw);
       const on = run(by.s, w, [{ type: 'move', dir: by.dir }]);
-      if (!on.events.some((e) => e.type === 'bridge' && e.n === 0 && e.x === sw[0] && e.y === sw[1]))
+      if (!on.events.some((e) => e.type === 'bridge' && e.n === B && e.x === sw[0] && e.y === sw[1]))
         bad.push('kein Ereignis');
       if (key([on.s.player.x, on.s.player.y]) !== key([by.s.player.x, by.s.player.y])) bad.push('Figur ging weiter');
-      if (JSON.stringify((on.s.packs.wolken as { bruecken?: unknown }).bruecken) !== '["a"]')
+      if (JSON.stringify((on.s.packs.wolken as { bruecken?: unknown }).bruecken) !== '["b"]')
         bad.push('nicht gespeichert');
       const again = run(on.s, w, [{ type: 'move', dir: by.dir }]);
       if (again.events.some((e) => e.type === 'bridge')) bad.push('zweimal an');
@@ -269,7 +274,7 @@ describe('Anschalten und Glockenspiel', () => {
   it('eine andere angeschaltete Brücke lässt diese still; nur die Figur bringt sie zum Klingen; das Band kommt aus der Farbe', () => {
     const w = worldFor(1);
     const s = awake(w, withLit({}, 2));
-    const sp = spansOf(w)[0]!.find((q) => standHeight(w, OPEN, q.x, q.y) !== null)!;
+    const sp = spansOf(w)[1]!.find((q) => standHeight(w, OPEN, q.x, q.y) !== null)!; // B
     const onto = beside(s, w, [sp.x, sp.y]);
     const r = run(onto.s, w, [{ type: 'move', dir: onto.dir }]);
     expect(r.events.some((e) => e.type === 'stripe')).toBe(false);
@@ -286,31 +291,32 @@ describe('Hinführen zu den Schaltern', () => {
     expect((WOLKEN_PACK.sights ?? []).map((x) => x.id)).toEqual(expect.arrayContaining(BRIDGE_SIGHTS.map((x) => x.id)));
     expect(SIGHT_OF.bridge).toBeNull();
     expect(SIGHT_OF.stripe).toBeNull();
-    expect(BRIDGE_SIGHTS.filter((x) => x.first).map((x) => x.id)).toEqual(['wolken:bruecke-a']); // A, solange es A gibt
+    expect(BRIDGE_SIGHTS.filter((x) => x.first).map((x) => x.id)).toEqual(['wolken:bruecke-b']); // seit U5 B (#46)
     for (const x of BRIDGE_SIGHTS) expect(RAINBOW_SOFT as readonly string[]).toContain(x.color);
   });
 
   it.each(seedsFor(seedRange(1, 40)))(
-    'Seed %i: in der Wolkenwelt lockt zuerst der Schalter von Brücke A (vom Bett und von der Ankunftswolke aus, vor den neuen Freunden an D); angeschaltet lockt er nicht mehr',
+    'Seed %i: in der Wolkenwelt lockt zuerst der Schalter von Brücke B (vom Bett und von der Ankunftswolke aus, vor den neuen Freunden an D); angeschaltet lockt er nicht mehr',
     (seed) => {
       const w = worldFor(seed);
       const s = awake(w);
       const bad: string[] = [];
-      const a = switchAt(w, 0);
+      const first = switchAt(w, noteOf('b'));
       const arrive = wolkenField(w)!(...WOLKEN.isles.ankunft.at);
       for (const p of [w.homes.wolken.bed, arrive]) {
         const here = { ...s, player: { ...s.player, x: p[0], y: p[1] } };
         const goals = goalsOf(here, w, sights).map((g) => g.sight.id);
-        if (goals[0] !== 'wolken:bruecke-a') bad.push(`von ${key(p)} zuerst ${goals[0]}`);
-        if (goals.indexOf(FRIENDS) < goals.indexOf('wolken:bruecke-a')) bad.push('Freunde vor A');
-        for (const id of BRIDGE_IDS) if (!goals.includes(`wolken:bruecke-${id}`)) bad.push(`${id} lockt nicht`);
-        const after = goalsOf({ ...here, packs: withLit({}, 0) }, w, sights).map((g) => g.sight.id);
-        if (after.includes('wolken:bruecke-a')) bad.push('A lockt nach dem Anschalten');
+        if (goals[0] !== 'wolken:bruecke-b') bad.push(`von ${key(p)} zuerst ${goals[0]}`);
+        if (goals.indexOf(FRIENDS) < goals.indexOf('wolken:bruecke-b')) bad.push('Freunde vor B');
+        for (const id of LIVE_BRIDGES) if (!goals.includes(`wolken:bruecke-${id}`)) bad.push(`${id} lockt nicht`);
+        for (const id of ['a', 'e']) if (goals.includes(`wolken:bruecke-${id}`)) bad.push(`${id} lockt (fiel weg)`);
+        const after = goalsOf({ ...here, packs: withLit({}, noteOf('b')) }, w, sights).map((g) => g.sight.id);
+        if (after.includes('wolken:bruecke-b')) bad.push('B lockt nach dem Anschalten');
       }
-      const goal = goalsOf(s, w, sights).find((g) => g.sight.id === 'wolken:bruecke-a')!;
-      if (key(goal.at) !== key(a)) bad.push('Ziel nicht am Schalter');
-      const call = goal.sight.call(w, a);
-      if (call.type !== 'bridge' || call.n !== 0) bad.push('Ruf');
+      const goal = goalsOf(s, w, sights).find((g) => g.sight.id === 'wolken:bruecke-b')!;
+      if (key(goal.at) !== key(first)) bad.push('Ziel nicht am Schalter');
+      const call = goal.sight.call(w, first);
+      if (call.type !== 'bridge' || call.n !== noteOf('b')) bad.push('Ruf');
       expect(bad, `Seed ${seed}`).toEqual([]);
     },
   );
@@ -353,12 +359,12 @@ describe('Bild der Brücken', () => {
       deco: null,
       region: 'wolken',
       solid: false,
-      note: 4,
+      note: 3,
     } as const;
     const at = { packs: {}, reduced: false };
     expect(veilBoxes(c, 2, 3, at)).toEqual([[2, 3, 1, 1, 1, 0.03, ...PALE[3]!]]);
-    expect(veilBoxes(c, 2, 3, { ...at, packs: withLit({}, 4) })).toBeNull();
-    expect(veilBoxes(c, 2, 3, { ...at, packs: withLit({}, 0) })).not.toBeNull();
+    expect(veilBoxes(c, 2, 3, { ...at, packs: withLit({}, 3) })).toBeNull();
+    expect(veilBoxes(c, 2, 3, { ...at, packs: withLit({}, 1) })).not.toBeNull();
     expect(veilBoxes({ ...c, ground: 'cloud' }, 2, 3, at)).toBeNull();
     // blass heißt heller als das Band, in jedem Kanal
     PALE.forEach(([side, top], band) =>
@@ -374,8 +380,8 @@ describe('Bild der Brücken', () => {
 
   it('der Regenbogen läuft Band für Band über eine Brücke, die angeht, gut 2 s; vorher war, was an ist, schon an; bei reduzierter Bewegung gleich ganz', () => {
     const w = createWorld(3, [EIS_PACK, WOLKEN_PACK]); // eigene Welt: Das Bild merkt sich je Welt, was es schon sah
-    const s = { ...awake(w, withLit({}, 0)), tick: 100 };
-    expect(sweepsOf(w, s.packs, 100).size).toBe(0); // erster Blick: A ist schon an, läuft nicht
+    const s = { ...awake(w, withLit({}, 2)), tick: 100 };
+    expect(sweepsOf(w, s.packs, 100).size).toBe(0); // erster Blick: C ist schon an, läuft nicht
     expect(sweepBodies(s, w, AT)).toEqual([]);
     const lit = { ...s, packs: withLit(s.packs, 1), tick: 101 };
     const spans = spansOf(w)[1]!;
