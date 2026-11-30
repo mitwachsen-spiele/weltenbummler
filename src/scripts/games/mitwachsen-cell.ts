@@ -111,6 +111,9 @@ export type Deco =
   | 'fountain' // Glitzerbrunnen auf der Sternwolke: Hineinlaufen spielt seine Melodie (fest)
   | 'starpond' // Sternenteich auf der Sternwolke (2 × 2; `note`: Ton 0 … 3): Hineinlaufen klingt (fest)
   | 'dandelion' // Pusteblume auf der Blütenwolke (begehbar): Betreten lässt die Schirmchen fliegen
+  | 'cloudflower' // Wolkenblume der Füllung (begehbar, nur Zierde; `color` die Blüte, `note` ab 2: mehr Blüten)
+  | 'stardust' // Sternstaub der Füllung auf Sternwolke und Regenbogenberg (flach, begehbar, nur Zierde)
+  | 'starlantern' // Sternlaterne an Brückenköpfen, Portal und Blasensteg (fest, nur Zierde)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =

@@ -2,8 +2,8 @@
 // Nachtrag „Umbau U1–U8“): Grenzen gemessen statt geschätzt. Rechnet in [quer, vom Tor weg] mit denselben Bausteinen
 // wie der Bau (`groundAt` für die Naht, `bridgeCells`, `lanePath`), ohne Welt: eine Skizze aus Böden, Wulst, Brücken
 // und Geländer. Eine gebaute Welt prüft, dass die Skizze stimmt. Geprüft werden die Regeln (Naht, Zusammenhang), die
-// Werte von heute als Bezug (`TODAY`, eingefroren) und der Entwurf für U5 (`DRAFT`, Variante V2), dazu warum V1 nicht
-// geht und wo Ausbuchtung und Gieß-Wölkchen in allen vier Lagen des Gangs hinkommen. Im Spiel ändert sich nichts.
+// Werte vor U5 als Bezug (`TODAY`, eingefroren) und der Entwurf V2, seit U5 (#49) gebaut (`V2` eingefroren, geprüft
+// wird `WOLKEN`), dazu warum V1 nicht geht und wo Ausbuchtung und Gieß-Wölkchen in allen vier Lagen des Gangs hinkommen.
 import { describe, expect, it } from 'vitest';
 import { type Point } from '../../../../data/games/mitwachsen';
 import { HOMES } from '../../../../data/games/mitwachsen-homes';
@@ -44,10 +44,11 @@ const TODAY: Layout = {
 };
 
 /**
- * Entwurf für U5 (Variante V2, gemessen): Bettwolke aus Ankunft und Kuschelwolke (eine Fläche), Hüpfwolke mit kurzer
- * Brücke D zum Berg, Blütenwolke näher am Bett; Brücken B, C, D (A und E entfallen). Berg und Sternwolke wie heute
+ * Entwurf für U5 (Variante V2, gemessen in U1, vom Vater bestätigt): Bettwolke aus Ankunft und Kuschelwolke (eine
+ * Fläche), Hüpfwolke mit kurzer Brücke D zum Berg, Blütenwolke näher am Bett; Brücken B, C, D (A und E entfallen). Berg
+ * und Sternwolke wie heute. Seit U5 (#49) gebaut: `V2` hält die gemessenen Werte fest, die Tests prüfen `WOLKEN`
  */
-const DRAFT: Layout = {
+const V2: Layout = {
   isles: {
     ankunft: { at: [0, 7], r: 7, h: 1 },
     kuschel: { at: [-9, 14], r: 9, h: 2 },
@@ -62,6 +63,8 @@ const DRAFT: Layout = {
     { id: 'd', from: 'huepf', to: 'berg', top: 2 },
   ],
 };
+/** Die gebaute Welt (seit U5 die Variante V2) */
+const DRAFT: Layout = WOLKEN;
 
 /** Skizze eines Layouts: Böden mit Naht (`groundAt`), Brücken samt Geländer, wie der Bau (ohne Ausbuchtung, Zuhause) */
 function sketch({ isles, bridges }: Layout): Sketch {
@@ -162,7 +165,7 @@ const MOUTH = [0, 1] as const;
 const bridgeOf = (l: Layout, from: IsleId, to: IsleId) => l.bridges.find((b) => b.from === from && b.to === to)!;
 
 describe('Umbau U1: die Skizze rechnet wie der Bau', () => {
-  it.each([1, 2])('Seed %i: Böden und Brücken der Skizze von heute liegen in der gebauten Welt gleich hoch', (seed) => {
+  it.each([1, 2])('Seed %i: Böden und Brücken der Skizze der Welt liegen in der gebauten Welt gleich hoch', (seed) => {
     const w = worldOf(seed, [EIS_PACK, WOLKEN_PACK]);
     const place = kesselPlace(seed, WOLKEN_PACK) as ReturnType<typeof placeWolken>;
     const s = sketch(WOLKEN);
@@ -173,7 +176,8 @@ describe('Umbau U1: die Skizze rechnet wie der Bau', () => {
       if (cell.ground === 'sky' || cell.h !== c.h) bad.push(`${key(c.u, c.o)}: ${cell.ground} ${cell.h} statt ${c.h}`);
     }
     expect(bad, `Seed ${seed}`).toEqual([]);
-    expect(sketch(TODAY)).toEqual(s); // der eingefrorene Bezug ist die Welt von heute
+    expect(sketch(V2)).toEqual(s); // seit U5 (#49) ist die Welt der Entwurf V2
+    expect(sketch(TODAY)).not.toEqual(s); // der eingefrorene Bezug ist die Welt vor U5
   });
 });
 
@@ -222,7 +226,7 @@ describe('Umbau U1: Regeln für größere Inseln', () => {
   });
 });
 
-describe('Umbau U1: Werte von heute (Bezug)', () => {
+describe('Umbau U1: Werte vor U5 (Bezug)', () => {
   it('Schleife: Wulst und Geländer liegen heute direkt daneben (Abstand 1 an Kuschelwolke und Brücke D)', () => {
     const s = sketch(TODAY);
     expect(laneGap(s)).toBe(1);
@@ -239,7 +243,7 @@ describe('Umbau U1: Werte von heute (Bezug)', () => {
   });
 });
 
-describe('Umbau U1: Entwurf für U5 (V2)', () => {
+describe('Umbau U5: die Welt nach dem Entwurf V2 (WOLKEN)', () => {
   const s = sketch(DRAFT);
   const { ankunft, kuschel, huepf, blueten, berg, stern } = DRAFT.isles;
 
@@ -324,7 +328,7 @@ function toSegment(p: readonly number[], a: readonly number[], b: readonly numbe
   return Math.hypot(wx - t * vx, wy - t * vy);
 }
 
-describe('Umbau U1: Ausbuchtung und Gieß-Wölkchen im Entwurf, in allen vier Lagen des Gangs', () => {
+describe('Umbau U1: Ausbuchtung und Gieß-Wölkchen in der Welt V2, in allen vier Lagen des Gangs', () => {
   const { kuschel, ankunft } = DRAFT.isles;
   const bed = kuschel.at;
   const ring = HOMES.wolken.portalRing;

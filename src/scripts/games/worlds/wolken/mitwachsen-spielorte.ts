@@ -8,7 +8,7 @@
 // seine Melodie aus fünf Tönen) und der Sternenteich (`'starpond'`, 2 × 2, fest: Hineinlaufen klingt, je Feld ein Ton
 // der Pentatonik); auf der Blütenwolke Pusteblumen (`'dandelion'`, begehbar: Betreten lässt die Schirmchen fliegen).
 // Alles ohne Spielstand (die Rutsche merkt nur ihre erste Fahrt, `offen`, wie der Rodelreifen), alles Sehenswürdigkeiten
-// (Brunnen und Teich locken erst auf der Sternwolke, dorthin führen die Halte der Trage-Wölkchen; Brücke A bleibt das
+// (Brunnen und Teich locken erst auf der Sternwolke, dorthin führen die Halte der Trage-Wölkchen; die erste Brücke bleibt das
 // erste Ziel). Gesetzt vor der Suche, was man erreicht (dort wohnt kein Tier). Bild und Ton: mitwachsen-spielorte-look.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Spielorte)
 
@@ -157,7 +157,7 @@ const starCells = (world: World, spots: readonly (readonly [number, number])[], 
 /**
  * Sehenswürdigkeiten: das Trampolin (gefunden mit dem ersten Sprung), Glitzerbrunnen und Sternenteich (gelockt wird
  * erst auf der Sternwolke), die Pusteblumen (gefunden mit den ersten Schirmchen). Die Rutsche lockt über ihren Halt
- * (`haltSight`, index.ts). Kein `first`: Brücke A bleibt das erste Ziel. Kein Gold beim Hinführen
+ * (`haltSight`, index.ts). Kein `first`: die erste Brücke (seit U5 B) bleibt das erste Ziel. Kein Gold beim Hinführen
  */
 export const PLAY_SIGHTS: readonly Sight[] = [
   {

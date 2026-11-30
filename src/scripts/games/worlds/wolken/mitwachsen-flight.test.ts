@@ -33,10 +33,10 @@ import { bettOf, withBett } from './mitwachsen-wolken-save';
 /**
  * Regressions-Seeds der Flüge (#47): die längsten Flüge Lichtungsbett → Wolkenbett über Seeds 1–900 (#45: Seed 48 mit
  * 354 Feldern, dann 6 und 147, alle mit langem Wolkensteg; seit U4 #48, Steg gekürzt: 48 mit 216, 6 mit 207, dann 273
- * mit 202); hier statt in `REGRESSION_SEEDS`, weil sie nur die Flüge prüfen und dort jeden Eigenschafts-Test aller
+ * mit 202; seit U5 #49, Layout V2: 48 mit 206, 6 mit 197, 273 mit 192, neu 123 mit 191); hier statt in `REGRESSION_SEEDS`, weil sie nur die Flüge prüfen und dort jeden Eigenschafts-Test aller
  * Pakete um drei Welten verlängerten. Nur anhängen, nie streichen
  */
-export const FLIGHT_SEEDS: readonly number[] = [48, 6, 147, 273];
+export const FLIGHT_SEEDS: readonly number[] = [48, 6, 147, 273, 123];
 /** Seeds der Strecken-Tests: Stichprobe bzw. 1–20 im tiefen Lauf, dazu die Regressions-Seeds der Flüge */
 const ROUTE_SEEDS = [...new Set([...seedsFor(seedRange(1, 20)), ...FLIGHT_SEEDS])];
 /** Takte eines Flugs der Länge `len` wie `rideTicks` (Paket der Fahrzeuge): nie mehr als 10 % über dem Tempo */

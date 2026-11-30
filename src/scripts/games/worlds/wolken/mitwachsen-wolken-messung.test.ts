@@ -19,7 +19,7 @@ import { WOLKEN_SPEC, buddyRoute, feastRoute, flightRoute, wolkenAt } from './mi
 
 const OUT = process.env.MITWACHSEN_MEASURE;
 const [FROM, TO] = (process.env.MITWACHSEN_SEEDS ?? '1-50').split('-').map(Number) as [number, number];
-/** Wolkenbett [quer, vom Tor weg]: heute und im Entwurf für U5 (V2, mitwachsen-wolken-plan.test.ts) */
+/** Wolkenbett [quer, vom Tor weg]: vor U5 und im Entwurf V2 (seit U5 #49 gebaut, mitwachsen-wolken-plan.test.ts) */
 const BEDS = { heute: [-13, 20], entwurf: [-9, 14] } as const;
 /** Glitzis Kissen auf der Ankunftswolke bis U3 (#47) [quer, vom Tor weg], nur noch zum Vergleich */
 const ARRIVAL = [-3, 4] as const;

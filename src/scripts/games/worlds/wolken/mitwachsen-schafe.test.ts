@@ -2,7 +2,7 @@
 // Hüpfwolke (fest, erreichbar, niemand wohnt darin) und neun Sternchen auf der Sternwolke (begehbar, fern der Halte der
 // Trage-Wölkchen, von dort zu Fuß erreichbar); alte Spielstände ohne Eintrag: lauter Haufen; dreimal hineinlaufen baut
 // ein Wolkenschaf (gespeichert in `packs.wolken.schafe`), danach blökt es; ein Sternchen klingt beim Betreten mit seiner
-// Zahl, nichts wird gespeichert; beide als Sehenswürdigkeiten (Brücke A bleibt erstes Ziel, die Sternchen locken erst
+// Zahl, nichts wird gespeichert; beide als Sehenswürdigkeiten (die erste Brücke bleibt erstes Ziel, seit U5 B, die Sternchen locken erst
 // auf der Sternwolke); Bild (fein, im Feld, kein Gold, Ziffern als einzige Schrift; in 3D neu gebaut) und Töne.
 // Reine Regeln über `step` mit der Wolkenwelt, mit eingeschaltetem Schalter.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -151,11 +151,11 @@ describe('Spielstand der Wolkenschafe (`packs.wolken.schafe`)', () => {
     expect(heapsOf({ wolken: { schafe: 'drei' } })).toEqual([]);
     expect(heapsOf({ wolken: { schafe: [2, 9, 'x', 1.5, -1, 3, null] } })).toEqual([2, 0, 0, 0, 0, 3, 0]);
     expect(heapAt({}, 1)).toBe(0);
-    const packs = withLit(withBett({ eis: { v: 1 }, wolken: { gast: 2 } }, 'hoehle'), 0);
+    const packs = withLit(withBett({ eis: { v: 1 }, wolken: { gast: 2 } }, 'hoehle'), 1);
     const grown = withHeap(withHeap(packs, 2, 1), 0, 3);
     expect(grown).toEqual({
       eis: { v: 1 },
-      wolken: { gast: 2, bett: 'hoehle', bruecken: ['a'], schafe: [3, 0, 1] },
+      wolken: { gast: 2, bett: 'hoehle', bruecken: ['b'], schafe: [3, 0, 1] },
     });
     expect(heapAt(grown, 0)).toBe(SHEEP);
     expect(withHeap({ wolken: [1] }, 1, 2)).toEqual({ wolken: { schafe: [0, 2] } });
@@ -233,7 +233,7 @@ describe('Hinführen zu Wolkenhaufen und Sternchen', () => {
   });
 
   it.each(seedsFor(seedRange(1, 40)))(
-    'Seed %i: die Wolkenhaufen locken (nach Brücke A), bis einer wächst, dann für immer Ruhe; die Sternchen erst auf der Sternwolke, bis eines klingt',
+    'Seed %i: die Wolkenhaufen locken (nach Brücke B), bis einer wächst, dann für immer Ruhe; die Sternchen erst auf der Sternwolke, bis eines klingt',
     (seed) => {
       const w = worldFor(seed);
       const s = awake(w);
@@ -242,7 +242,7 @@ describe('Hinführen zu Wolkenhaufen und Sternchen', () => {
       const hop = at(...WOLKEN.isles.huepf.at);
       const here = { ...s, player: { ...s.player, x: hop[0], y: hop[1] } };
       const goals = goalsOf(here, w, sights).map((g) => g.sight.id);
-      if (goals[0] !== 'wolken:bruecke-a') bad.push(`zuerst ${goals[0]}`);
+      if (goals[0] !== 'wolken:bruecke-b') bad.push(`zuerst ${goals[0]}`);
       if (!goals.includes('wolken:wolkenhaufen')) bad.push('Haufen locken nicht');
       if (goals.includes('wolken:sternchen')) bad.push('Sternchen locken von der Hüpfwolke');
       const goal = goalsOf(here, w, sights).find((g) => g.sight.id === 'wolken:wolkenhaufen')!;

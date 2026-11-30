@@ -1,12 +1,12 @@
 // Brückenschalter und klingende Regenbogenbrücken (#34, Nachtrag in docs/games/wolkenwelt.md) – rein, ohne DOM. Jede
-// der fünf Regenbogenbrücken (A–E) ist zuerst blass, aber begehbar: ein heller Wolkensteg mit blassen Streifen. An ihrem
+// Regenbogenbrücke (seit dem Umbau U5 #49 B, C und D) ist zuerst blass, aber begehbar: ein heller Wolkensteg mit blassen Streifen. An ihrem
 // Brückenkopf (Seite zum Bett hin) steht ein kleiner Regenbogen-Kristall auf einem Wolkensockel, mit goldenem Rand
 // (`rainbowswitch`, gesetzt von mitwachsen-wolken.ts). Läuft die Figur hinein, geht die Brücke an: Der Regenbogen läuft
 // Farbe für Farbe über sie, dazu eine Tonleiter (`bridge`); sie bleibt an und ist gleich gespeichert
 // (`packs.wolken.bruecken`, mitwachsen-wolken-save.ts), der goldene Rand ist danach fort. Eine angeschaltete Brücke ist
 // ein Glockenspiel: Jeder Farbstreifen klingt beim Betreten seinen Ton (`stripe`). Jeder Schalter ist eine
 // Sehenswürdigkeit, gefunden, sobald seine Brücke an ist; die erste Brücke in `WOLKEN.bridges` kommt als erstes dran
-// (`first`): heute Brücke A an der Ankunftswolke, nach dem Umbau (U5) B. Seit #46 hat jede Brücke eine feste Kennung
+// (`first`): seit dem Umbau (U5) Brücke B an der Ankunftswolke, vorher A. Seit #46 hat jede Brücke eine feste Kennung
 // (`Bridge.id`); Nummer (`note`), Band und Sehenswürdigkeit hängen an ihr, nicht an ihrer Stelle in der Liste.
 // Die Erreichbarkeit bleibt, wie sie war: Blass ist nur ein Bild. Bild und Ton: mitwachsen-bruecken-look.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Brückenschalter)
@@ -75,7 +75,7 @@ export const bridgeSights = (bridges: readonly Bridge[]): readonly Sight[] =>
     };
   });
 
-/** Die Sehenswürdigkeiten der Brücken der Wolkenwelt (heute A … E, A zuerst) */
+/** Die Sehenswürdigkeiten der Brücken der Wolkenwelt (seit U5 B, C, D; B zuerst) */
 export const BRIDGE_SIGHTS: readonly Sight[] = bridgeSights(BRIDGES);
 
 /** Ein Feld einer Brücke: Lage, Höhe, Band und wie weit es vom Brückenkopf (0) zum anderen Ende (1) liegt */

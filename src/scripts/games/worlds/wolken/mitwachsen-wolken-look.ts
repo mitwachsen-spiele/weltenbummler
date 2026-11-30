@@ -1,7 +1,8 @@
 // Aussehen der Dinge der Wolkenwelt, gleich für 2D und 3D (Quader `Box`, Entwurf „Feine Grafik“): Wolkentrog und
 // Wolkenschale in Lack (leer oder voll), das Gieß-Wölkchen mit Gesicht über seiner Pfütze, das Regenbogendach am
 // Wolkenbett (Rückwand aus Wolkenbausch, Pfosten aus Holz, Dach als Bogen in den sechs Bändern von `RAINBOW_SOFT`), der
-// Wolkenklee auf der Wiese und die Regenbogenbüsche der Blütenwolke (Beeren in den sechs Bändern, dazwischen Glitzer).
+// Wolkenklee auf der Wiese und die Regenbogenbüsche der Blütenwolke (Beeren in den sechs Bändern, dazwischen Glitzer),
+// seit U5 (#49) die Füllung: Wolkenblumen, Sternstaub, Sternlaternen.
 // Fein: Lack, Holz, Blatt, Wolken mit dem Muster `schnee`; Leuchten (`halo`) nur am kompakten Glitzer der Beeren, in
 // Vanille, und kein Aktionsgold (Plan, Teil B). Rein (ohne DOM und Three.js), Teil des Welt-Pakets der Wolkenwelt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“)
@@ -132,6 +133,40 @@ export const cloverBoxes = (c: Cell, x: number, y: number): Box[] => [
   q(x + 0.4, y + 0.54, c.h, 0.14, 0.14, 0.04, C.clover, BLATT),
 ];
 
+/** Plätze der Blüten einer Wolkenblume im Feld (Mitte, von der Ecke) und ihre Höhe; die Mitte einer Gruppe hat alle drei */
+const BLOOMS = [
+  [0.32, 0.36, 0.22],
+  [0.66, 0.56, 0.18],
+  [0.38, 0.74, 0.14],
+] as const;
+
+/**
+ * Füllung (U5 #49): Wolkenblume (begehbar): ein bis drei Blüten in der Farbe der Karte (`color`, Pastell), Mitte Vanille,
+ * Stiel und Blatt; Sternstaub (flach): kleine Sternchen in Vanille; Sternlaterne (fest): Wolkenfuß, Pfosten aus Holz,
+ * Laterne in Vanille und Hellgelb mit Sternchen obenauf, kein Leuchten, kein Aktionsgold
+ */
+export function fillBoxes(c: Cell, x: number, y: number): Box[] {
+  const h = c.h;
+  if (c.deco === 'starlantern')
+    return [
+      q(x + 0.22, y + 0.3, h, 0.56, 0.44, 0.14, C.cloud, WOLKE),
+      q(x + 0.44, y + 0.46, h + 0.14, 0.12, 0.12, 0.62, C.wood, HOLZ),
+      q(x + 0.32, y + 0.36, h + 0.76, 0.36, 0.32, 0.32, C.lamp, LACK),
+      q(x + 0.38, y + 0.68, h + 0.82, 0.24, PLATE, 0.2, [C.lamp[1], C.lamp[1]]), // helles Fenster vorn
+      q(x + 0.44, y + 0.46, h + 1.08, 0.12, 0.12, 0.1, C.star, LACK),
+    ];
+  if (c.deco === 'stardust')
+    return BLOOMS.slice(0, 2 + (c.note ?? 0)).map(([dx, dy]) =>
+      q(x + dx - 0.06, y + dy - 0.06, h, 0.12, 0.12, 0.03, C.star, LACK),
+    );
+  const bloom = c.color ?? C.blooms[0];
+  return BLOOMS.slice(0, (c.note ?? 0) >= 2 ? 3 : 1 + ((x + y) & 1)).flatMap(([dx, dy, up]) => [
+    q(x + dx - 0.02, y + dy - 0.02, h, 0.04, 0.04, up, C.stem, BLATT),
+    q(x + dx - 0.09, y + dy - 0.09, h + up, 0.18, 0.18, 0.06, [bloom, bloom], BLATT),
+    q(x + dx - 0.03, y + dy - 0.03, h + up + 0.06, 0.06, 0.06, 0.02, [C.lamp[0], C.lamp[0]]),
+  ]);
+}
+
 /** Glitzer an den Beeren: leuchtet weich (Vanille, kompakt) */
 const GLITTER: Fine = { halo: true };
 
@@ -183,6 +218,10 @@ export function wolkenBoxes(world: Realms, c: Cell, x: number, y: number, marked
       return cloverBoxes(c, x, y);
     case 'rainbowbush':
       return rainbowBushBoxes(c, x, y, !marked);
+    case 'cloudflower':
+    case 'stardust':
+    case 'starlantern':
+      return fillBoxes(c, x, y);
     default:
       return null;
   }
