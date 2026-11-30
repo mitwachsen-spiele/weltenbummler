@@ -1,42 +1,82 @@
 #!/usr/bin/env bash
 # CI-naher Lauf aller Guard-Gates (npm run gates:ci): dieselben Schritte und Playwright-Projekte wie die Pipeline
-# (.github/workflows/deploy.yml), aber nacheinander in einem Docker-Container mit so wenig Rechenkraft wie der Runner
-# (2 CPUs, CPUS=4 für den 4-vCPU-Runner). Das echte Spiel rendert dort per Software-WebGL; feste Wartezeiten, die auf
-# 18 Kernen reichen, reißen erst hier. Strenger als die Pipeline: kein Wiederholen fehlgeschlagener Browser-Tests.
-# Die Pipeline verteilt dieselben Schritte auf Jobs: static (Format, Lint, Architektur, Typen), deep (Unit-Tests über
-# alle Seeds), coverage (test:cov:1 bis :3, zusammengeführt wie coverage-merge), build (Build, verify), e2e-site (Projekt site), e2e-game (game, pwa-update), e2e-3d
-# (3d, pwa-update-3d, in zwei Teilen per --shard). Hier laufen sie nacheinander, die Browser-Tests in einem Aufruf über
-# alle Projekte; vorher wird geprüft, dass die Pipeline jedes Projekt aus playwright.config.ts aufruft.
+# (.github/workflows/deploy.yml), geschnitten in dieselben Teile wie ihre Jobs. Jeder Teil läuft in einem eigenen
+# Docker-Container mit so wenig Rechenkraft wie ein Runner-Job: 2 feste Kerne (CPUS=4 wie der 4-vCPU-Runner), eigenes
+# Speicherlimit. Das echte Spiel rendert dort per Software-WebGL; feste Wartezeiten, die auf 18 Kernen reichen, reißen
+# erst hier. Strenger als die Pipeline: kein Wiederholen fehlgeschlagener Browser-Tests.
+# Teile wie die Jobs der Pipeline: static (Format, Lint, Architektur, Typen), build (Build, verify; einmal, sein dist/
+# bekommen die Browser-Teile), test:deep:1 bis :4 (deep), test:cov:1 bis :3 (coverage), test:cov:merge (coverage-merge,
+# mit den Blobs der drei Teile), e2e-site, e2e-game, e2e-3d-1 und e2e-3d-2 (Browser-Jobs). Vorher wird geprüft, dass
+# die Pipeline und dieses Skript jedes Projekt aus playwright.config.ts aufrufen.
+# Parallel seit 30.11.2026 (#69): GATES_PARALLEL Teile laufen gleichzeitig, jeder auf eigenen, nicht überlappenden
+# Kernen (--cpuset-cpus: wie eine Maschine mit 2 vCPUs, nproc und Node sehen 2 Kerne; --cpus würde die Teile per Quote
+# über alle Kerne des Daemons verteilen und in Schüben drosseln). Standard: so viele, wie der freie Speicher des Docker-
+# Daemons (MemAvailable abzüglich Reserve) je PART_MEM_BUDGET_MB erlaubt, höchstens PARALLEL_MAX und so viele, wie
+# Kerne da sind; GATES_PARALLEL=1 = nacheinander wie bis 30.11.2026, Ausgabe live. Die Fristen gelten je Teil, gemessen
+# in seinem Container: Was parallel knapp wird, mit GATES_PARALLEL=1 gegenmessen, nie die Frist anheben.
 # Geprüft wird der Arbeitsstand samt nicht committeter Änderungen (ohne node_modules und Ignoriertes). Nach einem
 # vollen grünen Lauf steht in .ci-local-ok der Tree-Hash des geprüften Stands – gleich `git rev-parse HEAD^{tree}`,
 # sobald genau dieser Stand committet ist. Der Hook .githooks/pre-push verlangt ihn vor jedem Push.
+# Log je Teil in .ci-local/<teil>.log; parallel hängt die Ausgabe sie am Ende nacheinander an, darunter die
+# Zusammenfassung (Ergebnis, Dauer je Teil, Frist, Anteil an der Frist, Speicher-Spitze, Gesamtzeit).
 # Aufruf: npm run gates:ci [-- <Argumente für playwright test>], etwa `npm run gates:ci -- e2e/pwa.spec.ts` zum schnellen
-# Prüfen oder `-- --project=3d --project=pwa-update-3d --shard=1/2` für einen Teil wie in der Pipeline (schreibt kein .ci-local-ok). Abhängigkeiten liegen in einem Image je package-lock.json, einmal gebaut.
+# Prüfen oder `-- --project=3d --project=pwa-update-3d --shard=1/2` für einen Teil wie in der Pipeline (die Browser-Tests
+# dann als ein Teil `e2e` mit dieser Auswahl; schreibt kein .ci-local-ok). Abhängigkeiten liegen in einem Image je
+# package-lock.json, einmal gebaut. Läuft auch mit der bash 3.2 von macOS (keine assoziativen Arrays, kein wait -n).
 set -euo pipefail
 
 CPUS=${CPUS:-2}
-# Browser-Tests über 7 min (alle Projekte in einem Aufruf): Warnung. Die Pipeline verteilt sie auf e2e-site, e2e-game und
-# e2e-3d (zwei Teile) mit Fristen von 7–8 min samt Einrichten (2,5 × gemessene Dauer); dann die Teile mit Auswahl messen
-# (`-- --project=… --shard=…`). Bis 27.11.2026 4 min, als e2e-game noch alles Spiel in zwei Teilen trug
-E2E_WARN=420
-# Unit-Tests über alle Seeds über 220 s je Teil: ROT. Der Job deep hat je Teil 8 min samt Einrichten (gut 50 s); auf dem
-# Runner lief test:deep zuletzt etwa ein Drittel langsamer als hier (×1,34). Bis 27.11.2026 lag der Lauf im Job static
-# mit 5 min und durfte hier nur 150 s brauchen (#11); seit 28.11.2026 (229 s mit Glitzi, #23) in zwei Teilen
-# (`test:deep:1` bis `test:deep:4`, seit 29.11.2026 drei, #25, seit 30.11.2026 vier, #52: die Wolkenwelt lag bei 214 s; zusammenhängende Stücke der nach Pfad sortierten Dateien,
-# `ByFolder` in vitest.config.ts), jeder mit dieser Grenze; in der Pipeline vier Jobs (Matrix `part` im Job deep). Alle
-# Seeds bleiben
+# Speicherlimit je Container wie bisher der eine Container: Der tiefe Lauf richtet sich danach (vitest.config.ts: Welten
+# behalten ab 2 GB je Kern, Heap-Grenze von Node)
+PART_MEM=${GATES_MEM:-7g}
+# Speicher, mit dem ein Teil beim Einplanen rechnet: die größte gemessene Spitze eines Teils (memory.peak, Spalte
+# Speicher der Zusammenfassung; 30.11.2026: test:deep 1,5–2,2 GB, static 2,2 GB, Browser-Tests 1,2–2,2 GB, test:cov
+# 1,0–1,3 GB), so reicht er auch, wenn alle gleichzeitig ihre Spitze haben. Reserve für den Rest des Daemons (andere
+# caige-Sitzungen teilen ihn)
+PART_MEM_BUDGET_MB=${PART_MEM_BUDGET_MB:-2200}
+MEM_RESERVE_MB=1500
+PARALLEL_MAX=8
+# Fristen je Teil in Sekunden (Dauer im Container auf 2 CPUs). Unit-Tests über alle Seeds über 220 s je Teil: ROT. Der
+# Job deep hat je Teil 8 min samt Einrichten (gut 50 s); auf dem Runner lief test:deep zuletzt etwa ein Drittel langsamer
+# als hier (×1,34). Bis 27.11.2026 lag der Lauf im Job static mit 5 min und durfte hier nur 150 s brauchen (#11); seit
+# 28.11.2026 (229 s mit Glitzi, #23) in Teilen (`test:deep:1` bis `test:deep:4`, seit 29.11.2026 drei, #25, seit
+# 30.11.2026 vier, #52: die Wolkenwelt lag bei 214 s; zusammenhängende Stücke der nach Pfad sortierten Dateien, `ByFolder`
+# in vitest.config.ts), jeder mit dieser Grenze; in der Pipeline vier Jobs (Matrix `part` im Job deep). Alle Seeds bleiben
 DEEP_MAX=220
+# Die anderen Fristen warnen nur: test:cov:N 190 s (deploy.yml, Job coverage: 9 min ≈ 190 s × 2,5 + 1 min), sonst nach
+# der Regel in deploy.yml zurückgerechnet aus der Frist des Jobs: (Frist − Einrichten) / 2,5 mit Einrichten 1 min (npm ci)
+# bzw. 2,5 min samt Browser. Browser-Tests mit Auswahl in einem Aufruf: 7 min wie bis 27.11.2026
+frist_of() {
+  case $1 in
+    static) echo 96 ;;
+    build | test:cov:merge) echo 72 ;;
+    test:deep:*) echo "$DEEP_MAX" ;;
+    test:cov:*) echo 190 ;;
+    e2e-site) echo 108 ;;
+    e2e-game | e2e-3d-*) echo 132 ;;
+    e2e) echo 420 ;;
+  esac
+}
+
 ROOT=$(git rev-parse --show-toplevel)
 cd "$ROOT"
 
 sha256() { if command -v sha256sum >/dev/null; then sha256sum | cut -d' ' -f1; else shasum -a 256 | cut -d' ' -f1; fi; }
 now() { date +%s; }
+file_of() { echo "$1" | tr ':' '-'; }
 
-# Jedes Playwright-Projekt muss in einem Browser-Job der Pipeline stehen (--project=…), sonst liefe es nur hier
+# Browser-Teile wie die Browser-Jobs der Pipeline (Projekte und Shards wie in deploy.yml)
+E2E_SITE='--project=site'
+E2E_GAME='--project=game --project=pwa-update'
+E2E_3D='--project=3d --project=pwa-update-3d'
+
+# Jedes Playwright-Projekt muss in einem Browser-Job der Pipeline und in einem Browser-Teil hier stehen, sonst liefe es
+# nur an einer der beiden Stellen
 CONFIGURED=$(node -e "import('./playwright.config.ts').then((m) => console.log(m.default.projects.map((p) => p.name).sort().join(' ')))")
 IN_CI=$(grep -o -- '--project=[a-z0-9-]*' .github/workflows/deploy.yml | sed 's/^--project=//' | LC_ALL=C sort -u | tr '\n' ' ')
-if [ "$CONFIGURED" != "${IN_CI% }" ]; then
-  echo "gates:ci: Playwright-Projekte ($CONFIGURED) und Browser-Jobs in deploy.yml (${IN_CI% }) passen nicht zusammen" >&2
+HERE=$(echo "$E2E_SITE $E2E_GAME $E2E_3D" | tr ' ' '\n' | sed 's/^--project=//' | LC_ALL=C sort -u | tr '\n' ' ')
+if [ "$CONFIGURED" != "${IN_CI% }" ] || [ "$CONFIGURED" != "${HERE% }" ]; then
+  echo "gates:ci: Playwright-Projekte ($CONFIGURED), Browser-Jobs in deploy.yml (${IN_CI% }) und Browser-Teile in scripts/ci-local.sh (${HERE% }) passen nicht zusammen" >&2
   exit 1
 fi
 
@@ -51,9 +91,15 @@ BASE=mcr.microsoft.com/playwright:v$PW-noble
 
 # Stand, der geprüft wird: Arbeitsbaum über einen eigenen Index als Tree, so wie git ihn committen würde
 TMP=$(mktemp -d)
-NAME=wb-ci-local-$$-$(now)
+RUN=wb-ci-local-$$-$(now)
+LOGS=$ROOT/.ci-local
 cleanup() {
-  docker rm -f "$NAME" >/dev/null 2>&1 || true
+  # Nur die eigenen Teile und Container (Label dieses Laufs), nie fremde: Der Daemon ist geteilt
+  local pids
+  pids=$(jobs -p)
+  # shellcheck disable=SC2086
+  [ -z "$pids" ] || kill $pids 2>/dev/null || true
+  docker ps -aq --filter "label=wb-ci-run=$RUN" | while read -r id; do docker rm -f "$id" >/dev/null 2>&1 || true; done
   rm -rf "$TMP"
 }
 trap cleanup EXIT
@@ -61,6 +107,7 @@ trap 'exit 130' INT TERM
 cp "$(git rev-parse --git-path index)" "$TMP/index" 2>/dev/null || true
 GIT_INDEX_FILE=$TMP/index git add -A
 TREE=$(GIT_INDEX_FILE=$TMP/index git write-tree)
+git archive --format=tar "$TREE" >"$TMP/tree.tar"
 
 # Image mit den Abhängigkeiten, benannt nach package-lock.json, .nvmrc und Basis-Image (Skripte in package.json zählen nicht)
 DEPS_HASH=$(cat package-lock.json .nvmrc <(echo "$BASE") | sha256 | cut -c1-16)
@@ -76,17 +123,105 @@ if ! docker image inspect "$DEPS" >/dev/null 2>&1; then
   docker images --filter label=wb-ci-deps=1 --format '{{.Repository}}:{{.Tag}}' | grep -vx "$DEPS" |
     while read -r old; do docker rmi "$old" >/dev/null 2>&1 || true; done || true
 fi
+# Node im Image, freier Speicher und Last (Mittel über 1 min) des Daemons, also seiner VM, in einem Aufruf
+read -r NODE_HAVE AVAIL_KB LOAD < <(docker run --rm "$DEPS" sh -c \
+  'echo "$(node -p "process.versions.node.split(\".\")[0]") $(awk "/^MemAvailable:/ {print \$2}" /proc/meminfo) $(cut -d" " -f1 /proc/loadavg)"')
 NODE_WANT=$(cat .nvmrc)
-NODE_HAVE=$(docker run --rm "$DEPS" node -p 'process.versions.node.split(".")[0]')
 if [ "$NODE_HAVE" != "${NODE_WANT%%.*}" ]; then
   echo "gates:ci: Warnung – Node $NODE_HAVE im Image, die Pipeline nutzt $NODE_WANT (.nvmrc)" >&2
 fi
 
-# Im Container: die Schritte der Pipeline-Jobs nacheinander, je mit Dauer (test:deep:1 bis :4 aus deep, test:cov:1 bis :3 aus coverage, test:cov:merge aus coverage-merge)
+# Gleichzeitige Teile: GATES_PARALLEL oder aus dem beim Start freien Speicher und den freien Kernen des Daemons. Der
+# Daemon ist geteilt (andere caige-Sitzungen, andere gates:ci-Läufe): Kerne, auf die ein laufender Container fest
+# gepinnt ist, sind belegt, eine CPU-Quote ohne feste Kerne zählt als so viele belegte Kerne, und frei sind höchstens so
+# viele, wie die Last der VM übrig lässt (auch Prozesse außerhalb von Docker, etwa Vitest in einer caige-Sitzung); jeder
+# Lauf meldet seine Kerne und seinen eingeplanten Speicher über einen schlafenden Platzhalter (Label wb-ci-mem), den
+# spätere Läufe abziehen
+NCPU=$(docker info --format '{{.NCPU}}')
+TAKEN=' '
+QUOTA=0
+CLAIMED_MB=0
+expand() { echo "$1" | tr ',' '\n' | while IFS=- read -r a b; do [ -z "$a" ] || seq "$a" "${b:-$a}"; done; }
+while IFS='|' read -r set nano mem; do
+  if [ -n "$set" ]; then
+    for c in $(expand "$set"); do TAKEN="$TAKEN$c "; done
+  elif [ "${nano:-0}" -gt 0 ]; then
+    QUOTA=$((QUOTA + (nano + 999999999) / 1000000000))
+  fi
+  CLAIMED_MB=$((CLAIMED_MB + ${mem:-0}))
+done < <(docker ps -q | xargs docker inspect \
+  --format '{{.HostConfig.CpusetCpus}}|{{.HostConfig.NanoCpus}}|{{or (index .Config.Labels "wb-ci-mem") "0"}}' 2>/dev/null)
+FREE=()
+for ((c = NCPU - 1; c >= 0; c--)); do
+  case $TAKEN in *" $c "*) ;; *) FREE+=("$c") ;; esac
+done
+IDLE=$((NCPU - ${LOAD%%.*} - 1))
+[ $((${#FREE[@]} - QUOTA)) -ge "$IDLE" ] || IDLE=$((${#FREE[@]} - QUOTA))
+BY_CPU=$((IDLE / CPUS))
+FREE_MB=$((${AVAIL_KB:-0} / 1024 - CLAIMED_MB))
+if [ -n "${GATES_PARALLEL:-}" ]; then
+  case $GATES_PARALLEL in *[!0-9]* | 0*)
+    echo "gates:ci: GATES_PARALLEL muss eine Zahl ab 1 sein" >&2
+    exit 1
+    ;;
+  esac
+  PARALLEL=$GATES_PARALLEL
+  [ "$PARALLEL" -le $((NCPU / CPUS)) ] || PARALLEL=$((NCPU / CPUS))
+  WHY=GATES_PARALLEL
+else
+  PARALLEL=$(((FREE_MB - MEM_RESERVE_MB) / PART_MEM_BUDGET_MB))
+  [ "$PARALLEL" -le "$PARALLEL_MAX" ] || PARALLEL=$PARALLEL_MAX
+  [ "$PARALLEL" -le "$BY_CPU" ] || PARALLEL=$BY_CPU
+  WHY="Speicher frei $FREE_MB MB (je Teil $PART_MEM_BUDGET_MB MB, Reserve $MEM_RESERVE_MB MB), Kerne frei $IDLE von $NCPU (Last $LOAD), höchstens $PARALLEL_MAX"
+fi
+[ "$PARALLEL" -ge 1 ] || PARALLEL=1
+# Reichen die freien Kerne nicht einmal für einen Teil, nimmt er die obersten (geteilt, die Messung wird unscharf)
+if [ "${#FREE[@]}" -lt $((PARALLEL * CPUS)) ]; then
+  echo "gates:ci: Warnung – keine $CPUS freien Kerne, der Teil teilt sich Kerne mit einem anderen Lauf" >&2
+  FREE=()
+  for ((c = NCPU - 1; c >= 0; c--)); do FREE+=("$c"); done
+fi
+# Kerne je Platz: Platz s bekommt die freien Kerne s × CPUS bis (s + 1) × CPUS − 1, nie überlappend
+cores_of() { local k out=; for ((k = $1 * CPUS; k < ($1 + 1) * CPUS; k++)); do out=$out${out:+,}${FREE[k]}; done; echo "$out"; }
+ALL=$(for ((s = 0; s < PARALLEL; s++)); do cores_of "$s"; done | paste -sd, -)
+docker run -d --name "$RUN-platz" --label "wb-ci-run=$RUN" --label "wb-ci-mem=$((PARALLEL * PART_MEM_BUDGET_MB))" \
+  --cpuset-cpus="$ALL" --memory=32m "$DEPS" sleep infinity >/dev/null
+
+# Teile in der Reihenfolge des Startens: build zuerst (die Browser-Teile warten darauf), static früh (schnelles Rot),
+# dann die längsten zuerst
+NAMES=(build static test:cov:1 test:cov:2 test:cov:3 test:deep:3 test:deep:1 test:deep:2 test:deep:4)
+if [ $# -eq 0 ]; then
+  NAMES+=(e2e-game e2e-3d-2 e2e-3d-1 e2e-site test:cov:merge)
+else
+  NAMES+=(e2e test:cov:merge)
+fi
+N=${#NAMES[@]}
+needs_of() {
+  case $1 in
+    e2e*) echo build ;;
+    test:cov:merge) echo test:cov:1 test:cov:2 test:cov:3 ;;
+  esac
+}
+# Schritte eines Teils im Container (Argumente für playwright test dort als "$@")
+steps_of() {
+  local pw='env PLAYWRIGHT_HTML_OPEN=never npx playwright test --workers=2 --retries=0 --reporter=list,html'
+  case $1 in
+    static) printf '%s\n' 'step format:check npm run --silent format:check' 'step lint npm run --silent lint' \
+      'step arch npm run --silent arch' 'step check npm run --silent check' ;;
+    build) printf '%s\n' 'step build npm run --silent build' 'step verify npm run --silent verify' ;;
+    test:*) echo "step $1 npm run --silent $1" ;;
+    e2e-site) echo "step $1 $pw $E2E_SITE" ;;
+    e2e-game) echo "step $1 $pw $E2E_GAME" ;;
+    e2e-3d-*) echo "step $1 $pw $E2E_3D --shard=${1#e2e-3d-}/2" ;;
+    e2e) echo "step e2e $pw \"\$@\"" ;;
+  esac
+}
+# Im Container: Schritte mit Dauer, am Ende die Speicher-Spitze des Containers
 # shellcheck disable=SC2016
-INNER='
+PRELUDE='
 set -uo pipefail
 cd /work
+trap '"'"'echo "::: peak $(cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)"'"'"' EXIT
 step() {
   local name=$1 t=$SECONDS
   shift
@@ -96,60 +231,164 @@ step() {
   printf "::: %-14s %4ds%s\n" "$name" $((SECONDS - t)) "$([ $rc -eq 0 ] || echo "  FEHLER")"
   [ $rc -eq 0 ] || exit $rc
 }
-step format:check npm run --silent format:check
-step lint npm run --silent lint
-step arch npm run --silent arch
-step check npm run --silent check
-step test:deep:1 npm run --silent test:deep:1
-step test:deep:2 npm run --silent test:deep:2
-step test:deep:3 npm run --silent test:deep:3
-step test:deep:4 npm run --silent test:deep:4
-step test:cov:1 npm run --silent test:cov:1
-step test:cov:2 npm run --silent test:cov:2
-step test:cov:3 npm run --silent test:cov:3
-step test:cov:merge npm run --silent test:cov:merge
-step build npm run --silent build
-step verify npm run --silent verify
-step e2e env PLAYWRIGHT_HTML_OPEN=never npx playwright test --workers=2 --retries=0 --reporter=list,html "$@"
 '
 
-docker create --name "$NAME" --cpus="$CPUS" --memory=7g --shm-size=2g -e CI=1 -e ASTRO_TELEMETRY_DISABLED=1 \
-  "$DEPS" bash -c "$INNER" gates-ci "$@" >/dev/null
-git archive --format=tar "$TREE" | docker cp - "$NAME:/work"
+rm -rf "$LOGS"
+mkdir -p "$LOGS" "$TMP/out" "$TMP/cov/.vitest/blob"
+LIVE=0
+[ "$PARALLEL" -gt 1 ] || LIVE=1
 
-echo "gates:ci: prüfe Tree $TREE mit $CPUS CPUs …"
+# Ein Teil in seinem Container auf den Kernen seines Platzes; Ergebnis in $TMP/out/<i>.rc
+run_part() {
+  local i=$1 slot=$2 part name cpuset log rc=0 d
+  shift 2
+  part=${NAMES[i]}
+  set +e
+  name=$RUN-$(file_of "$part")
+  log=$LOGS/$(file_of "$part").log
+  cpuset=$(cores_of "$slot")
+  echo "gates:ci: $part auf Kernen $cpuset" >"$log"
+  {
+    docker create --name "$name" --label "wb-ci-run=$RUN" --cpuset-cpus="$cpuset" --memory="$PART_MEM" \
+      --shm-size=2g -e CI=1 -e ASTRO_TELEMETRY_DISABLED=1 \
+      "$DEPS" bash -c "$PRELUDE$(steps_of "$part")" gates-ci "$@" >/dev/null &&
+      docker cp - "$name:/work" <"$TMP/tree.tar" &&
+      case $part in
+        e2e*) docker cp - "$name:/work" <"$TMP/dist.tar" ;;
+        test:cov:merge) tar -C "$TMP/cov" -c .vitest | docker cp - "$name:/work" ;;
+      esac
+  } >>"$log" 2>&1 || rc=$?
+  if [ "$rc" -eq 0 ]; then
+    if [ "$LIVE" -eq 1 ]; then
+      docker start -a "$name" 2>&1 | tee -a "$log"
+    else
+      docker start -a "$name" >>"$log" 2>&1
+    fi
+    rc=$?
+  fi
+  if [ "$rc" -eq 0 ]; then
+    case $part in
+      build) docker cp "$name:/work/dist" - >"$TMP/dist.tar" || rc=$? ;;
+      test:cov:[0-9]) docker cp "$name:/work/.vitest/blob" - | tar -C "$TMP/cov/.vitest" -x || rc=$? ;;
+    esac
+  else
+    mkdir -p "$TMP/out/$i"
+    for d in test-results playwright-report; do
+      docker cp "$name:/work/$d" "$TMP/out/$i/$d" >/dev/null 2>&1 || true
+    done
+  fi
+  docker rm -f "$name" >/dev/null 2>&1 || true
+  echo "$rc" >"$TMP/out/$i.rc"
+  return "$rc"
+}
+
+echo "gates:ci: prüfe Tree $TREE: $N Teile, $PARALLEL gleichzeitig ($WHY), je Teil $CPUS CPUs und $PART_MEM …"
 START=$(now)
-RC=0
-docker start -a "$NAME" | tee "$TMP/log" || RC=$?
+# Zustand je Teil (Index wie NAMES): wait, run, ok, fail, skip
+STATE=() PID=() SLOT=() T0=() BUSY=()
+for ((i = 0; i < N; i++)); do STATE[i]=wait; done
+for ((s = 0; s < PARALLEL; s++)); do BUSY[s]=0; done
+state_of() {
+  local j
+  for ((j = 0; j < N; j++)); do [ "${NAMES[j]}" != "$1" ] || echo "${STATE[j]}"; done
+}
+while :; do
+  # Fertige Teile einsammeln
+  for ((i = 0; i < N; i++)); do
+    [ "${STATE[i]}" = run ] && [ -f "$TMP/out/$i.rc" ] || continue
+    wait "${PID[i]}" 2>/dev/null || true
+    if [ "$(cat "$TMP/out/$i.rc")" -eq 0 ]; then STATE[i]=ok; else STATE[i]=fail; fi
+    BUSY[SLOT[i]]=0
+    echo "gates:ci: $(printf '%-14s' "${NAMES[i]}") ${STATE[i]} nach $(($(now) - T0[i]))s (bei $(($(now) - START))s)"
+  done
+  # Bereite Teile starten, solange Plätze frei sind
+  open=0
+  for ((i = 0; i < N; i++)); do
+    case ${STATE[i]} in
+      run) open=1 && continue ;;
+      wait) open=1 ;;
+      *) continue ;;
+    esac
+    ready=1
+    for dep in $(needs_of "${NAMES[i]}"); do
+      case $(state_of "$dep") in
+        ok) ;;
+        fail | skip) ready=skip ;;
+        *) [ "$ready" = skip ] || ready=0 ;;
+      esac
+    done
+    if [ "$ready" = skip ]; then
+      STATE[i]=skip
+      echo "gates:ci: ${NAMES[i]} übersprungen – $(needs_of "${NAMES[i]}") nicht grün" | tee "$LOGS/$(file_of "${NAMES[i]}").log"
+      continue
+    fi
+    [ "$ready" = 1 ] || continue
+    free=-1
+    for ((s = 0; s < PARALLEL; s++)); do [ "${BUSY[s]}" -eq 1 ] || { free=$s && break; }; done
+    [ "$free" -ge 0 ] || break
+    BUSY[free]=1
+    SLOT[i]=$free
+    T0[i]=$(now)
+    STATE[i]=run
+    echo "gates:ci: $(printf '%-14s' "${NAMES[i]}") startet (bei $(($(now) - START))s)"
+    run_part "$i" "$free" "$@" &
+    PID[i]=$!
+  done
+  [ "$open" -eq 1 ] || break
+  sleep 1
+done
 TOTAL=$(($(now) - START))
 
-E2E=$(sed -n 's/^::: e2e *\([0-9]*\)s.*/\1/p' "$TMP/log")
-deep() { sed -n "s/^::: test:deep:$1 *\([0-9]*\)s.*/\1/p" "$TMP/log"; }
-echo "gates:ci: gesamt ${TOTAL}s, Unit-Tests über alle Seeds $(deep 1)s + $(deep 2)s + $(deep 3)s + $(deep 4)s, Browser-Tests ${E2E:-–}s ($CPUS CPUs)"
-for part in 1 2 3 4; do
-  d=$(deep $part)
-  if [ "$RC" -eq 0 ] && [ -n "$d" ] && [ "$CPUS" -le 2 ] && [ "$d" -gt "$DEEP_MAX" ]; then
-    echo "gates:ci: test:deep:$part dauert ${d}s, erlaubt sind ${DEEP_MAX}s – sonst wird es im Job deep (8 min) eng. Teile anders schneiden oder einen dritten Teil anlegen, nicht die Frist anheben" >&2
-    RC=1
-  fi
-done
-if [ -n "$E2E" ] && [ "$E2E" -gt "$E2E_WARN" ]; then
-  echo "gates:ci: Warnung – Browser-Tests über $((E2E_WARN / 60)) min, die Jobs der Pipeline haben 7–8 min samt Einrichten: Teile mit Auswahl messen" >&2
+# Parallel: die Logs der Teile nacheinander anhängen (nacheinander liefen sie schon live mit)
+if [ "$LIVE" -eq 0 ]; then
+  for ((i = 0; i < N; i++)); do
+    echo "===== ${NAMES[i]} ====="
+    cat "$LOGS/$(file_of "${NAMES[i]}").log" 2>/dev/null || true
+  done
 fi
 
+# Zusammenfassung: Dauer je Teil im Container (Summe seiner Schritte), Frist, Anteil, Speicher-Spitze
+RC=0
+echo "gates:ci: Teil            Ergebnis  Dauer  Frist  Anteil  Speicher"
+for ((i = 0; i < N; i++)); do
+  part=${NAMES[i]}
+  log=$LOGS/$(file_of "$part").log
+  secs=$(sed -n 's/^::: [^ ]*  *\([0-9][0-9]*\)s.*/\1/p' "$log" 2>/dev/null | awk '{ s += $1 } END { print s + 0 }')
+  peak=$(sed -n 's/^::: peak \([0-9][0-9]*\).*/\1/p' "$log" 2>/dev/null | tail -1)
+  frist=$(frist_of "$part")
+  [ "${STATE[i]}" = ok ] || RC=1
+  printf 'gates:ci: %-14s  %-8s %5ss %5ss  %5s%%  %5s MB\n' "$part" "${STATE[i]}" "$secs" "$frist" \
+    "$((secs * 100 / frist))" "$((${peak:-0} / 1048576))"
+  if [ "${STATE[i]}" = ok ] && [ "$CPUS" -le 2 ] && [ "$secs" -gt "$frist" ]; then
+    case $part in
+      test:deep:*)
+        echo "gates:ci: $part dauert ${secs}s, erlaubt sind ${frist}s – sonst wird es im Job deep (8 min) eng. Teile anders schneiden oder einen weiteren Teil anlegen, nicht die Frist anheben" >&2
+        RC=1
+        ;;
+      *) echo "gates:ci: Warnung – $part dauert ${secs}s, Frist ${frist}s: Ursache suchen oder anders schneiden, nicht die Frist anheben" >&2 ;;
+    esac
+  fi
+done
+echo "gates:ci: gesamt ${TOTAL}s, $N Teile, $PARALLEL gleichzeitig, je Teil $CPUS CPUs"
+
 if [ "$RC" -ne 0 ]; then
-  # Fehler-Artefakte zusätzlich je Lauf unter .ci-fails/<Zeit>/ (samt Log): Der nächste Lauf überschreibt test-results/,
-  # ein seltener Fehler soll danach noch auszuwerten sein (#68). Aufräumen von Hand, wenn ausgewertet
+  # Fehler-Artefakte zusätzlich je Lauf unter .ci-fails/<Zeit>/ (samt Logs je Teil): Der nächste Lauf überschreibt
+  # test-results/ und .ci-local/, ein seltener Fehler soll danach noch auszuwerten sein (#68). Aufräumen von Hand, wenn ausgewertet
   KEEP=$ROOT/.ci-fails/$(date +%Y%m%d-%H%M%S)
   mkdir -p "$KEEP"
-  cp "$TMP/log" "$KEEP/gates-ci.log"
+  cp -R "$LOGS" "$KEEP/ci-local"
   for d in test-results playwright-report; do
     rm -rf "${ROOT:?}/$d"
-    docker cp "$NAME:/work/$d" "$ROOT/$d" >/dev/null 2>&1 && echo "gates:ci: $d/ liegt im Arbeitsbaum" &&
-      cp -R "$ROOT/$d" "$KEEP/$d"
+    for ((i = 0; i < N; i++)); do
+      [ -d "$TMP/out/$i/$d" ] || continue
+      mkdir -p "$ROOT/$d" "$KEEP/$d"
+      cp -R "$TMP/out/$i/$d" "$ROOT/$d/$(file_of "${NAMES[i]}")"
+      cp -R "$TMP/out/$i/$d" "$KEEP/$d/$(file_of "${NAMES[i]}")"
+      echo "gates:ci: $d/$(file_of "${NAMES[i]}")/ liegt im Arbeitsbaum"
+    done
   done
   echo "gates:ci: Fehler-Artefakte bleiben in ${KEEP#"$ROOT"/}/ (Diagnose der Browser-Tests im Log: DIAGNOSE)"
-  echo "gates:ci: ROT – nicht wegerklären: Ursache finden (Trace: npx playwright show-trace test-results/…/trace.zip)" >&2
+  echo "gates:ci: ROT – nicht wegerklären: Ursache finden (Log je Teil in .ci-local/, Trace: npx playwright show-trace test-results/…/trace.zip)" >&2
   [ $# -gt 0 ] || rm -f .ci-local-ok
   exit "$RC"
 fi

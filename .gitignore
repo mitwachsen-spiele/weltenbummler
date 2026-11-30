@@ -18,3 +18,5 @@ coverage/
 
 # Grüner Lauf von npm run gates:ci (Tree-Hash des geprüften Stands, für .githooks/pre-push)
 .ci-local-ok
+# Logs je Teil von npm run gates:ci
+.ci-local/
