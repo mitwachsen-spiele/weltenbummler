@@ -923,8 +923,47 @@ describe('Höhe und Himmel (U7 #51): Wolkentürmchen, treibende Wölkchen, Liebl
     return { out, bad };
   }
 
+  /**
+   * Fehler des Papierdrachen (#71): genau ein Pfahl, auf der Blütenwolke, nie im Streifen an den Wegen, ringsum nichts
+   * Festes, kein Regenbogenboden, nicht an Schleife, Ring, Brückenköpfen und Halten
+   */
+  function kiteFaults(w: World, uo: ReadonlyMap<string, [number, number]>, stripes: ReadonlySet<string>): string[] {
+    const bad: string[] = [];
+    const poles = [...uo].filter(
+      ([k]) => w.cell(...(k.split(',').map(Number) as [number, number])).deco === 'kitepole',
+    );
+    if (poles.length !== 1) bad.push(`${poles.length} Pfähle`);
+    const lane = lanePath();
+    const { blueten } = ISLES;
+    const k = WOLKEN.fill.keep;
+    const keep: [readonly number[], number][] = [
+      [WOLKEN.blase.halt, k.halt + 2],
+      ...WOLKEN.ferries.map((f): [readonly number[], number] => [f.home, k.halt]),
+      ...BRIDGES.flatMap((b): [readonly number[], number][] => [
+        [bridgeHead(b), k.head],
+        [bridgeHead(flip(b)), k.head],
+      ]),
+    ];
+    for (const [pk, [u, o]] of poles) {
+      const p = pk.split(',').map(Number) as [number, number];
+      const c = w.cell(...p);
+      if (!c.solid || c.ground !== 'cloud' || c.lane || c.garden) bad.push(`Pfahl ${u},${o}: ${c.ground}`);
+      if (Math.hypot(u - blueten.at[0], o - blueten.at[1]) >= blueten.r - 1)
+        bad.push(`Pfahl ${u},${o}: nicht auf der Blütenwolke`);
+      if (stripes.has(pk)) bad.push(`Pfahl ${u},${o} am Weg`);
+      if (lane.some(([lu, lo]) => Math.hypot(u - lu, o - lo) < 3)) bad.push(`Pfahl ${u},${o} an der Schleife`);
+      if (keep.some(([q, r]) => Math.hypot(u - q[0]!, o - q[1]!) <= r)) bad.push(`Pfahl ${u},${o} auf der Sperrliste`);
+      for (const [dx, dy] of [...Object.values(DIRS), [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+        const n = w.cell(p[0] + dx, p[1] + dy);
+        if (n.portal || n.ground === 'rainbow' || (n.solid && n.deco !== 'cloudpuff'))
+          bad.push(`Pfahl ${u},${o} neben ${n.deco ?? n.ground}`);
+      }
+    }
+    return bad;
+  }
+
   it.each(PLACES)(
-    'Seed %i: Türmchen nur auf Hüpfwolke, Blütenwolke und Berg (nie auf der Bettwolke), je Insel höchstens 4, 4 voneinander, nie im Streifen an den Wegen',
+    'Seed %i: Türmchen nur auf Hüpfwolke, Blütenwolke und Berg (nie auf der Bettwolke), je Insel höchstens 4, 4 voneinander, nie im Streifen an den Wegen; ebenso frei genau ein Papierdrache am Pfahl auf der Blütenwolke (#71)',
     (seed) => {
       const w = wolkenWorld(seed);
       const uo = uoOf(seed);
@@ -948,47 +987,7 @@ describe('Höhe und Himmel (U7 #51): Wolkentürmchen, treibende Wölkchen, Liebl
             bad.push(`Türmchen ${u},${o} neben ${q.join(',')}`);
       }
       for (const [id, n] of per) if (id === '?' || n > WOLKEN.towers.per) bad.push(`${n} Türmchen auf ${id}`);
-      expect(bad, `Seed ${seed}`).toEqual([]);
-    },
-  );
-
-  it.each(PLACES)(
-    'Seed %i: genau ein Papierdrache am Pfahl (#71), auf der Blütenwolke, nie im Streifen an den Wegen, ringsum nichts Festes, kein Regenbogenboden, nicht an Schleife, Ring, Plätzen und Halten',
-    (seed) => {
-      const w = wolkenWorld(seed);
-      const uo = uoOf(seed);
-      const { out: stripes, bad } = stripesOf(seed, w);
-      const poles = [...uo].filter(
-        ([k]) => w.cell(...(k.split(',').map(Number) as [number, number])).deco === 'kitepole',
-      );
-      if (poles.length !== 1) bad.push(`${poles.length} Pfähle`);
-      const lane = lanePath();
-      const { blueten } = ISLES;
-      const k = WOLKEN.fill.keep;
-      const keep: [readonly number[], number][] = [
-        [WOLKEN.blase.halt, k.halt + 2],
-        ...WOLKEN.ferries.map((f): [readonly number[], number] => [f.home, k.halt]),
-        ...BRIDGES.flatMap((b): [readonly number[], number][] => [
-          [bridgeHead(b), k.head],
-          [bridgeHead(flip(b)), k.head],
-        ]),
-      ];
-      for (const [pk, [u, o]] of poles) {
-        const p = pk.split(',').map(Number) as [number, number];
-        const c = w.cell(...p);
-        if (!c.solid || c.ground !== 'cloud' || c.lane || c.garden) bad.push(`Pfahl ${u},${o}: ${c.ground}`);
-        if (Math.hypot(u - blueten.at[0], o - blueten.at[1]) >= blueten.r - 1)
-          bad.push(`Pfahl ${u},${o}: nicht auf der Blütenwolke`);
-        if (stripes.has(pk)) bad.push(`Pfahl ${u},${o} am Weg`);
-        if (lane.some(([lu, lo]) => Math.hypot(u - lu, o - lo) < 3)) bad.push(`Pfahl ${u},${o} an der Schleife`);
-        if (keep.some(([q, r]) => Math.hypot(u - q[0]!, o - q[1]!) <= r))
-          bad.push(`Pfahl ${u},${o} auf der Sperrliste`);
-        for (const [dx, dy] of [...Object.values(DIRS), [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
-          const n = w.cell(p[0] + dx, p[1] + dy);
-          if (n.portal || n.ground === 'rainbow' || (n.solid && n.deco !== 'cloudpuff'))
-            bad.push(`Pfahl ${u},${o} neben ${n.deco ?? n.ground}`);
-        }
-      }
+      bad.push(...kiteFaults(w, uo, stripes));
       expect(bad, `Seed ${seed}`).toEqual([]);
     },
   );

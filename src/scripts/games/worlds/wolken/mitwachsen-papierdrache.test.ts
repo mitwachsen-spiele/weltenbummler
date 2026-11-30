@@ -11,16 +11,7 @@ import { DIRS, type Dir, type Part } from '../../../../lib/games/front';
 import { haloCompact } from '../../../../lib/games/shade';
 import { initialState, step, type Cmd, type State } from '../../mitwachsen-state';
 import { createWorld, standHeight, type World } from '../../mitwachsen-world';
-import {
-  BAHN_PACK,
-  BUILT,
-  EIS_PACK,
-  FAHRT_PACK,
-  HOEHLE_PACK,
-  WOLKEN_PACK,
-  seedRange,
-  seedsFor,
-} from '../../test-worlds';
+import { BAHN_PACK, BUILT, EIS_PACK, FAHRT_PACK, HOEHLE_PACK, WOLKEN_PACK } from '../../test-worlds';
 import { kiteBodies, kitePole, kitePoleOf } from './mitwachsen-himmel';
 import { FAN, fanning, trampolineSpots } from './mitwachsen-spielorte';
 import { FAN_SCORE, fanAmbient, fanBodies } from './mitwachsen-spielorte-look';
@@ -34,8 +25,11 @@ const TICK: Cmd = { type: 'tick' };
 const AT = { now: 0, frac: 1, reduced: false, lit: false };
 const GOLD = ['#ffd45a', '#f2b632', '#ffc83d'];
 const SOFT_GLOW = new Set(['#ffe9a8', '#fff6c2', '#ffc06a']);
-/** Stichprobe und Welten neben dem Gang: alle vier Lagen (wie „Plätze (U6 #50)“) */
-const PLACES = [...new Set([...seedsFor(seedRange(1, 40)), 48, 123, 147, 273, 6, 39, 5, 4])];
+/**
+ * Wenige Welten in allen vier Lagen, auch neben dem Gang gerückte (wie „Plätze (U6 #50)“); die Lage des Pfahls über alle
+ * Seeds prüft mitwachsen-wolken.test.ts mit den Welten, die es dort schon gibt (jede Welt hier kostet gut 0,2 s)
+ */
+const PLACES = [1, 48, 123, 147, 273, 6];
 
 const built = new Map<number, World>();
 function worldFor(seed: number): World {
@@ -164,7 +158,7 @@ function atTrampoline(w: World, follow = false): { s: State; dir: Dir; pfau: str
 }
 
 describe('Rad des Pfaus am Trampolin', () => {
-  it.each(seedsFor(seedRange(1, 8)))(
+  it.each(PLACES)(
     'Seed %i: bleibt beim Hüpfen stehen, schlägt das Rad zur Kamera auf, wenn die Figur aufhört, bleibt stehen; Ton einmal; ein neuer Sprung klappt es zu; nichts gespeichert',
     (seed) => {
       const w = worldFor(seed);
