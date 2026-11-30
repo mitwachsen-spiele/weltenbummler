@@ -62,16 +62,16 @@ jobs:
   # jeden Deploy auf. Eigener Job seit 27.11.2026 (#11): Im Job static stieß der Lauf an dessen 5 Minuten (gates:ci 139
   # bis 152 s von erlaubten 150 s). Er liegt neben build und den Browser-Tests, nicht auf dem längsten Weg
   deep:
-    # in drei Teilen (seit 28.11.2026 zwei, #23: test:deep lag in gates:ci bei 229 s von 220 s; seit 29.11.2026 drei,
-    # #25: Teil 2 lag bei 223 s), jeder mit seiner Frist; Guard-Gates wartet auf alle (`needs: deep`)
-    name: Unit-Tests über alle Seeds (Teil ${{ matrix.part }}/3)
+    # in vier Teilen (seit 28.11.2026 zwei, #23: test:deep lag in gates:ci bei 229 s von 220 s; seit 29.11.2026 drei,
+    # #25: Teil 2 lag bei 223 s; seit 30.11.2026 vier, #52: die Wolkenwelt lag bei 214 s), jeder mit seiner Frist; Guard-Gates wartet auf alle (`needs: deep`)
+    name: Unit-Tests über alle Seeds (Teil ${{ matrix.part }}/4)
     runs-on: ubuntu-latest
     # je Teil höchstens 220 s in gates:ci × 2,5 + 1 min Einrichten
     timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
