@@ -64,7 +64,7 @@ import { StoneNotes } from './mitwachsen-story-3d';
 import { stoneBoxes } from './mitwachsen-stone-look';
 import type { LoadedPack } from './mitwachsen-packs';
 import type { Scene } from './mitwachsen-render';
-import { footOf, SHEER } from './mitwachsen-ride-view';
+import { footOf, SHEER, type RideBody } from './mitwachsen-ride-view';
 import type { State } from './mitwachsen-state';
 import type { Cell, World } from './mitwachsen-world';
 import { homeAt, openRoof } from './mitwachsen-home';
@@ -793,6 +793,7 @@ export class World3D {
       b = sc.bodies.get(id) as At | undefined,
       foot = 0.24,
       ground?: number,
+      turn?: Pick<RideBody, 'yaw' | 'bank'>,
     ) => {
       if (!b) return;
       seen.add(id);
@@ -807,7 +808,9 @@ export class World3D {
       const size = scale * (b.puff ?? 1); // Haltung im Iglu: aufgeplustert oder eingerollt
       m.scale.setScalar(size);
       m.position.set(b.x + 0.5, b.z + (b.hop ?? 0), b.y + 0.5);
-      m.rotation.y = id === 'player' && sc.pose !== 'stand' ? facing : YAW[dir];
+      // stufenloser Kurs und Neigung eines Fliegers (#65): erst drehen, dann um die eigene Längsachse neigen
+      const yaw = turn?.yaw === undefined ? YAW[dir] : -turn.yaw;
+      m.rotation.set(turn?.bank ?? 0, id === 'player' && sc.pose !== 'stand' ? facing : yaw, 0, 'YXZ');
       const at = { x: b.x + 0.5, y: b.y + 0.5, z: b.z + (b.hop ?? 0) };
       if (foot > 0)
         contacts.push({ ...at, z: ground ?? b.z, hop: ground === undefined ? (b.hop ?? 0) : 0, foot: foot * size });
@@ -843,7 +846,7 @@ export class World3D {
     }
     for (const r of sc.rides)
       if (this.explored(Math.round(r.x), Math.round(r.y))) {
-        place(r.id, this.model(r.key, r.parts), 1, r.dir, r, footOf(r));
+        place(r.id, this.model(r.key, r.parts), 1, r.dir, r, footOf(r), undefined, r);
         this.bodies.get(r.id)!.material = r.sheer ? this.sheer : this.entity;
       }
     this.contacts.update(contacts, sc.reduced);

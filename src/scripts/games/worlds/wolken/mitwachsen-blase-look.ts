@@ -16,7 +16,6 @@ import { LOOK, figureParts, type Point } from '../../../../data/games/mitwachsen
 import { FIGURE_LEGS, dress } from '../../../../data/games/mitwachsen-fine';
 import { RAINBOW_SOFT } from '../../../../data/games/mitwachsen-wolken';
 import { WOLKEN, WOLKEN_COLORS as C } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
-import { dirTo } from '../../mitwachsen-free';
 import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import { parked } from '../../mitwachsen-ride-kit';
 import { ridden, stageOf } from '../../mitwachsen-ride-save';
@@ -29,6 +28,7 @@ import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { BLASE, BLASE_SPEC, blaseRoute, lanePath, stonesIn } from './mitwachsen-blase';
 import { wolkenField } from './mitwachsen-ferry';
+import { glide } from './mitwachsen-glide';
 import { digitBoxes } from './mitwachsen-schafe-look';
 
 const WOLKE: Fine = { skin: 'schnee' },
@@ -154,33 +154,23 @@ function trackOf(world: World): Track | undefined {
   return tracks.get(world) ?? undefined;
 }
 
-type Spot = { x: number; y: number; z: number; dir: RideBody['dir'] };
+type Spot = Pick<RideBody, 'x' | 'y' | 'z' | 'dir' | 'yaw' | 'bank'>;
 
-/** Der Regenbogenring am westlichsten Punkt der Schleife, quer zur Bahn, so hoch, wie die Blase dort fliegt */
+/**
+ * Der Regenbogenring am westlichsten Punkt der Schleife, quer zur Bahn, so hoch, wie die Blase dort fliegt: auf ihrer
+ * glatten Kurve, im 3D quer zu ihrem Kurs (so fliegt sie mitten hindurch)
+ */
 function hoopBody(r: RideRoute, t: Track): RideBody[] {
-  const hp = r.path[t.hoop];
-  if (!hp) return [];
-  const next = r.path[t.hoop + 1] ?? hp;
-  const dir = dirTo(next[0] - hp[0], next[1] - hp[1]);
-  return [
-    { id: 'blase:ring', key: 'blase:ring', x: hp[0], y: hp[1], z: t.z(t.hoop), dir, parts: HOOP, foot: 0, aloft: true },
-  ];
+  if (!r.path[t.hoop]) return [];
+  const { x, y, dir, yaw } = glide(r.path, t.hoop, { calm: true });
+  return [{ id: 'blase:ring', key: 'blase:ring', x, y, z: t.z(t.hoop), dir, yaw, parts: HOOP, foot: 0, aloft: true }];
 }
 
-/** Wo die Blase unterwegs ist (Fortschritt `p`, bei reduzierter Bewegung in Sprüngen) */
+/** Wo die Blase unterwegs ist (Fortschritt `p`, glatt über die Felder, #65; bei reduzierter Bewegung in Sprüngen) */
 function flying(ride: Ride, r: RideRoute, t: Track, at: RideAt): Spot & { p: number } {
   let p = ride.phase === 'go' ? Math.max(0, ride.pos - ride.speed * (1 - at.frac)) : ride.pos;
   if (at.reduced) p = Math.floor(p / JUMP) * JUMP;
-  const i = Math.max(0, Math.min(Math.floor(p), r.path.length - 2));
-  const [a, b] = [r.path[i]!, r.path[i + 1]!];
-  const f = Math.min(1, p - i);
-  return {
-    x: a[0] + (b[0] - a[0]) * f,
-    y: a[1] + (b[1] - a[1]) * f,
-    z: t.z(p),
-    dir: dirTo(b[0] - a[0], b[1] - a[1]),
-    p,
-  };
+  return { ...glide(r.path, p, at), z: t.z(p), p };
 }
 
 /**
