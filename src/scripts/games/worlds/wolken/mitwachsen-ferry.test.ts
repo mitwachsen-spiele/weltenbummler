@@ -11,7 +11,6 @@ import { RIDES, type RideId } from '../../../../data/games/mitwachsen-rides';
 import { WOLKEN_NEW, WOLKEN_SPECIES } from '../../../../data/games/mitwachsen-wolken';
 import { WOLKEN, type Ferry } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 import { DIRS, type Dir } from '../../../../lib/games/front';
-import { occupied } from '../../mitwachsen-free';
 import { parked, stopsOf, TAP_REACH } from '../../mitwachsen-ride-kit';
 import { ridden, stageOf } from '../../mitwachsen-ride-save';
 import { SIGHT_OF } from '../../mitwachsen-sight';
@@ -272,21 +271,9 @@ describe('Trage-Wölkchen: fahren', () => {
   it('Glitzi als Begleiter fliegt neben dem Trage-Wölkchen mit und landet auf der Sternwolke', () => {
     const w = worldFor(1);
     const s0 = awake(w, withBett({ fahrt: { wolken: { stage: 'offen' } } }, 'wolken'));
-    const d0 = s0.animals.find((a) => a.id === DRACHE);
-    expect(d0).toBeDefined();
-    // er schläft am Bett: hineinlaufen weckt ihn, dann folgt er der Figur bis zum Halt
+    // er wacht mit ihr auf und liegt mit Sattel auf dem Kissen (#73); geht sie zum Halt, folgt er ihr
+    expect(s0.animals.find((a) => a.id === DRACHE)).toBeUndefined();
     let s = s0;
-    for (const [dir, [dx, dy]] of Object.entries(DIRS) as [Dir, readonly [number, number]][]) {
-      const [x, y] = [d0!.x - dx, d0!.y - dy];
-      if (
-        standHeight(w, s.openGates, x, y) === null ||
-        occupied(s, x, y) ||
-        !canStep(w, s.openGates, x, y, d0!.x, d0!.y)
-      )
-        continue;
-      s = run({ ...s, player: { x, y, dir } }, w, [{ type: 'move', dir }]).s;
-      break;
-    }
     const f = LIST[1]!; // T2 an der Blütenwolke
     const r = route(w, f);
     s = run(besideStop(s, w, r.stops.home, r.on).s, w, ticks(60)).s; // er holt sie ein

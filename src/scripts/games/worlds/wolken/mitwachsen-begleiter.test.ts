@@ -1,6 +1,6 @@
 // Glitzi bleibt als Begleiter (#33, Plan docs/games/wolkenwelt.md, Nachtrag „Glitzi bleibt“): nach dem Glitzerfeuer in
-// allen Welten, am Bett, in dem zuletzt geschlafen wurde, morgens schlafend, bis man ihn weckt; wach am Kissen das
-// Fahrzeug zur Wolkenwelt, weiter weg folgt er ohne Sattel; neben einem Fahrzeug fliegt er mit, im Tunnel wartet er am
+// allen Welten, am Bett, in dem zuletzt geschlafen wurde, schläft mit der Figur und wacht seit #73 mit ihr auf; an Bett
+// oder Kissen sofort das Fahrzeug zur Wolkenwelt (#73), weiter weg folgt er ohne Sattel; neben einem Fahrzeug fliegt er mit, im Tunnel wartet er am
 // Halt; er führt zu Neuem statt des Funkelfreunds und zählt nie als Grund zum Schweigen; Stände aus Lieferung 4 (Stufe
 // `offen`) sind ohne Migration Begleiter. Reine Regeln über `step` mit den Paketen wie im Spiel, Schalter an.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -25,7 +25,7 @@ import {
   seedRange,
   seedsFor,
 } from '../../test-worlds';
-import { BACK, DRACHE, LOST, STAY, buddy, cushionOf, guestSpot, saddled } from './mitwachsen-drache';
+import { BACK, DRACHE, LOST, STAY, atBed, buddy, cushionOf, guestSpot, saddled } from './mitwachsen-drache';
 import { STAR_TICKS, flightBodies } from './mitwachsen-flight-look';
 import { buddyRoute, drache } from './mitwachsen-flight';
 import { bettOf, withBett } from './mitwachsen-wolken-save';
@@ -93,9 +93,10 @@ function walkInto(s: State, w: World): Run {
   throw new Error('kein Platz neben Glitzi');
 }
 
-/** Ein begehbares Feld der Gegend `realm`, `d` bis `d + 8` Felder vom Kissen am Bett */
+/** Ein begehbares Feld der Gegend `realm`, `d` bis `d + 8` Felder vom Kissen am Bett und mindestens `d` vom Bett */
 function farFrom(s: State, w: World, realm: RegionId, d: number): [number, number] {
   const c = cushionOf(w, realm)!;
+  const bed = w.homes[realm].bed;
   for (let k = d; k < d + 8; k++)
     for (const [dx, dy] of [
       [k, 0],
@@ -104,6 +105,7 @@ function farFrom(s: State, w: World, realm: RegionId, d: number): [number, numbe
       [0, -k],
     ] as const) {
       const [x, y] = [c[0] + dx, c[1] + dy];
+      if (cheb({ x, y }, bed) < d) continue;
       if (standHeight(w, s.openGates, x, y) !== null && w.realm(x, y) === realm && !occupied(s, x, y)) return [x, y];
     }
   throw new Error('kein Feld weit weg');
@@ -111,7 +113,7 @@ function farFrom(s: State, w: World, realm: RegionId, d: number): [number, numbe
 
 describe('Glitzi bleibt: Stand aus Lieferung 4, Bett und Morgen', () => {
   it.each(BEDS)(
-    'ein Stand aus Lieferung 4 (Stufe `offen`, Bett Lichtung), geladen im Bett %s: Glitzi liegt schlafend dort, ohne Migration',
+    'ein Stand aus Lieferung 4 (Stufe `offen`, Bett Lichtung), geladen im Bett %s: Glitzi liegt schlafend dort, ohne Migration; wacht die Figur auf, liegt er sofort mit Sattel auf dem Kissen (#73)',
     (realm) => {
       const w = worldFor(1);
       const s = loaded(w, realm, L4('lichtung'));
@@ -126,11 +128,14 @@ describe('Glitzi bleibt: Stand aus Lieferung 4, Bett und Morgen', () => {
       expect(w.realm(d.x, d.y)).toBe(realm);
       expect(bettOf(s.packs)).toBe(realm); // er merkt sich das Bett, an dem er liegt
       expect(stageOf(s.packs, 'wolken')).toBe('offen'); // die Stufe bleibt, wie sie war
-      // morgens: Die Figur wacht auf, er schläft weiter, bis man ihn weckt
-      const morning = run(wake(s, w).s, w, ticks(100)).s;
-      expect(glitzi(morning)?.nap).toBe(true);
-      expect(saddled(morning)).toBe(false);
-      // weckt die erste Taste nach dem Laden sofort (ohne Takt davor), schläft er trotzdem
+      // morgens (#73): Die Figur wacht auf, er wacht mit ihr auf (Hatschi) und liegt sofort mit Sattel auf dem Kissen
+      const woke = wake(s, w);
+      expect(heralds(woke.events)).toContain('wake');
+      expect(glitzi(woke.s)).toBeUndefined();
+      expect(saddled(woke.s)).toBe(true);
+      expect(drache.route(w, woke.s)?.stops.home).toEqual(cushionOf(w, realm));
+      expect(stageOf(woke.s.packs, 'wolken')).toBe('offen');
+      // weckt die erste Taste nach dem Laden sofort (ohne Takt davor), ebenso
       const s0 = initialState(w, {
         openGates: [...OPEN],
         met: [...ALL_MET],
@@ -139,17 +144,28 @@ describe('Glitzi bleibt: Stand aus Lieferung 4, Bett und Morgen', () => {
       });
       const first = run(s0, w, [{ type: 'move', dir: 's' }, ...ticks(3)]).s;
       expect(first.sleeping).toBe(false);
-      expect(glitzi(first)?.nap).toBe(true);
+      expect(glitzi(first)).toBeUndefined();
+      expect(saddled(first)).toBe(true);
+      expect(bettOf(first.packs)).toBe(realm);
     },
   );
 
-  it('morgens antippen oder hineinlaufen weckt ihn (Hatschi, ohne neue Stufe); wach am Kissen liegt er mit Sattel (das Fahrzeug), weiter weg folgt er ohne Sattel', () => {
+  it('schläft er seit dem Abend (`schlaeft`), wacht er morgens nicht mit auf; antippen: Er schnarcht nur', () => {
     const w = worldFor(1);
-    const s = wake(loaded(w, 'lichtung', L4('lichtung')), w).s;
-    const woke = walkInto(s, w);
-    expect(heralds(woke.events)).toContain('wake');
-    expect(stageOf(woke.s.packs, 'wolken')).toBe('offen');
-    const near = run(woke.s, w, ticks(2)).s;
+    const s = wake(
+      loaded(w, 'lichtung', withBett({ fahrt: { wolken: { stage: 'offen', schlaeft: true } } }, 'lichtung')),
+      w,
+    );
+    expect(glitzi(s.s)?.nap).toBe(true);
+    expect(heralds(s.events)).not.toContain('wake');
+    const tapped = walkInto(s.s, w);
+    expect(heralds(tapped.events)).toContain('snore');
+    expect(glitzi(tapped.s)?.nap).toBe(true);
+  });
+
+  it('morgens wach am Kissen das Fahrzeug, weiter weg folgt er ohne Sattel; steht sie wieder an Bett oder Kissen, auch auf der anderen Seite des Betts, legt er sich sofort mit Sattel hin (#73)', () => {
+    const w = worldFor(1);
+    const near = wake(loaded(w, 'lichtung', L4('lichtung')), w).s;
     expect(glitzi(near)).toBeUndefined(); // nah am Kissen: Er liegt mit Sattel darauf
     expect(saddled(near)).toBe(true);
     const r = drache.route(w, near)!;
@@ -163,42 +179,101 @@ describe('Glitzi bleibt: Stand aus Lieferung 4, Bett und Morgen', () => {
     expect(d.nap).toBeUndefined();
     expect(drache.route(w, away)).toBeUndefined(); // nie zwei Glitzis
     expect(flightBodies(away, w, AT)).toEqual([]);
-    // zurück am Kissen: wieder das Fahrzeug
+    // zurück am Kissen: sofort wieder das Fahrzeug
     const c = cushionOf(w, 'lichtung')!;
-    const back = run({ ...away, player: { ...away.player, x: c[0], y: c[1] + BACK - 1 } }, w, ticks(2)).s;
-    if (cheb(back.player, c) <= BACK) expect(glitzi(back)).toBeUndefined();
+    const back = run({ ...away, player: { ...away.player, x: c[0], y: c[1] + BACK - 1 } }, w, ticks(1)).s;
+    if (cheb(back.player, c) <= BACK) expect(saddled(back)).toBe(true);
+    // auf der anderen Seite des Betts (zum Kissen weiter als `BACK`, zum Bett höchstens `BACK`): ebenso, im ersten Takt
+    const bed = w.homes.lichtung.bed;
+    const other = [-1, -2, -3]
+      .flatMap((dx) => [0, 1, -1].map((dy): [number, number] => [bed[0] + dx, bed[1] + dy]))
+      .find(
+        ([x, y]) =>
+          cheb({ x, y }, c) > BACK &&
+          standHeight(w, away.openGates, x, y) !== null &&
+          w.realm(x, y) === 'lichtung' &&
+          !occupied(away, x, y),
+      );
+    expect(other).toBeDefined();
+    const there = { ...away, player: { ...away.player, x: other![0], y: other![1] } };
+    expect(atBed(there, w, 'lichtung', BACK)).toBe(true);
+    const sat = run(there, w, ticks(1)).s;
+    expect(glitzi(sat)).toBeUndefined();
+    expect(saddled(sat)).toBe(true);
+    // dort bleibt er liegen (Kissen weiter als `BACK`, aber das Bett nah): kein Auf und Ab
+    expect(saddled(run(sat, w, ticks(30)).s)).toBe(true);
   });
 
-  it.each(BEDS)('schläft die Figur im Bett %s, liegt er am Morgen dort, schlafend', (realm) => {
+  it('zu Fuß mit ihm an einem anderen Bett: Er übernimmt es und legt sich sofort mit Sattel hin, auch wenn sie nur am Bett steht (#73)', () => {
     const w = worldFor(1);
-    const s = wake(loaded(w, realm, L4('lichtung')), w).s;
-    const woke = walkInto(s, w).s;
-    // ins Bett: zum Bett schauen und schlafen
-    const bed = w.homes[realm].bed;
-    const spot = w.homes[realm].wake.find(([x, y]) => standHeight(w, woke.openGates, x, y) !== null)!;
-    const dir = (Object.entries(DIRS) as [Dir, readonly [number, number]][]).find(
-      ([, [dx, dy]]) => spot[0] + dx === bed[0] && spot[1] + dy === bed[1],
-    )?.[0];
-    const night = run({ ...woke, player: { x: spot[0], y: spot[1], dir: dir ?? 'n' } }, w, [
-      { type: 'action' },
-      ...ticks(40),
-    ]);
-    expect(night.s.sleeping).toBe(true);
-    expect(heralds(night.events)).toContain('nap');
-    expect(bettOf(night.s.packs)).toBe(realm);
-    const morning = run(wake(night.s, w).s, w, ticks(20)).s;
-    const d = glitzi(morning)!;
-    expect(d.nap).toBe(true);
-    expect(w.realm(d.x, d.y)).toBe(realm);
-    expect(cheb(d, bed)).toBeLessThanOrEqual(4);
+    const s = wake(loaded(w, 'lichtung', L4('lichtung')), w).s;
+    // er folgt ihr (weit weg vom Kissen), dann steht sie neben dem Schneebett, weiter als `BACK` von dessen Kissen
+    const [fx, fy] = farFrom(s, w, 'lichtung', STAY + 4);
+    const follows = run({ ...s, player: { ...s.player, x: fx, y: fy } }, w, ticks(30)).s;
+    expect(glitzi(follows)).toBeDefined();
+    const bed = w.homes.eis.bed;
+    const c = cushionOf(w, 'eis')!;
+    const around = [-3, -2, -1, 0, 1].flatMap((dx) =>
+      [-2, -1, 0, 1, 2].map((dy): [number, number] => [bed[0] + dx, bed[1] + dy]),
+    );
+    const spot = around.find(
+      ([x, y]) =>
+        cheb({ x, y }, c) > BACK &&
+        w.cell(x, y).deco !== 'bed' &&
+        standHeight(w, follows.openGates, x, y) !== null &&
+        w.realm(x, y) === 'eis' &&
+        !occupied(follows, x, y),
+    )!;
+    expect(spot).toBeDefined();
+    expect(glitzi(follows)!.buddy).toBe(true);
+    // er folgt ihr dorthin (folgend steht er nah bei ihr)
+    const moved = {
+      ...follows,
+      animals: follows.animals.map((a) => (a.id === DRACHE ? { ...a, x: spot[0], y: spot[1] + 2 } : a)),
+    };
+    const sat = run({ ...moved, player: { ...moved.player, x: spot[0], y: spot[1] } }, w, ticks(1)).s;
+    expect(cheb(sat.player, c)).toBeGreaterThan(BACK);
+    expect(cheb(sat.player, bed)).toBeLessThanOrEqual(BACK);
+    expect(bettOf(sat.packs)).toBe('eis');
+    expect(glitzi(sat)).toBeUndefined();
+    expect(saddled(sat)).toBe(true);
+    expect(drache.route(w, sat)?.stops.home).toEqual(c);
   });
+
+  it.each(BEDS)(
+    'schläft die Figur im Bett %s, schläft er dort mit und liegt am Morgen mit Sattel auf dem Kissen',
+    (realm) => {
+      const w = worldFor(1);
+      const woke = wake(loaded(w, realm, L4('lichtung')), w).s;
+      // ins Bett: zum Bett schauen und schlafen
+      const bed = w.homes[realm].bed;
+      const spot = w.homes[realm].wake.find(([x, y]) => standHeight(w, woke.openGates, x, y) !== null)!;
+      const dir = (Object.entries(DIRS) as [Dir, readonly [number, number]][]).find(
+        ([, [dx, dy]]) => spot[0] + dx === bed[0] && spot[1] + dy === bed[1],
+      )?.[0];
+      const night = run({ ...woke, player: { x: spot[0], y: spot[1], dir: dir ?? 'n' } }, w, [
+        { type: 'action' },
+        ...ticks(40),
+      ]);
+      expect(night.s.sleeping).toBe(true);
+      expect(heralds(night.events)).toContain('nap');
+      expect(bettOf(night.s.packs)).toBe(realm);
+      const d = glitzi(run(night.s, w, ticks(20)).s)!;
+      expect(d.nap).toBe(true); // schläft mit ihr
+      expect(w.realm(d.x, d.y)).toBe(realm);
+      expect(cheb(d, bed)).toBeLessThanOrEqual(4);
+      const morning = run(wake(night.s, w).s, w, ticks(20)).s;
+      expect(glitzi(morning)).toBeUndefined();
+      expect(saddled(morning)).toBe(true);
+      expect(drache.route(w, morning)?.stops.home).toEqual(cushionOf(w, realm));
+    },
+  );
 });
 
 describe('Glitzi bleibt: Fahrzeuge und Hinführen', () => {
   /** Wach, Glitzi folgt ihr auf der Lichtung (weit weg vom Kissen) */
   function following(w: World): State {
-    const s = wake(loaded(w, 'lichtung', L4('lichtung')), w).s;
-    const woke = walkInto(s, w).s;
+    const woke = wake(loaded(w, 'lichtung', L4('lichtung')), w).s;
     const [x, y] = farFrom(woke, w, 'lichtung', STAY + 4);
     return run({ ...woke, player: { ...woke.player, x, y } }, w, ticks(30)).s;
   }

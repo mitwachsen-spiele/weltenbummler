@@ -25,7 +25,7 @@ import {
   seedRange,
   seedsFor,
 } from '../../test-worlds';
-import { BACK, DRACHE, STAY, cushionOf, saddled } from './mitwachsen-drache';
+import { DRACHE, STAY, cushionOf, saddled } from './mitwachsen-drache';
 import { FLIGHT_ID, flightBodies, flightFx } from './mitwachsen-flight-look';
 import { HOVER, LOOP_AT, LOOP_R, WOLKEN_SPEC, buddyRoute, drache, feastRoute, flightRoute } from './mitwachsen-flight';
 import { clear, legOf } from './mitwachsen-flight-way';
@@ -103,7 +103,7 @@ function ready(w: World, realm: RegionId, packs: Record<string, unknown> = {}, o
   return run({ ...s0, player: { x: bx, y: by, dir: 's' } }, w, [{ type: 'move', dir: 's' }, ...ticks(2)]).s;
 }
 
-/** Als Begleiter schläft er morgens am Bett (#33): hineinlaufen weckt ihn, dann liegt er mit Sattel auf dem Kissen */
+/** Schläft er noch am Bett (Lieferung 3: fällig), weckt ihn hineinlaufen; als Begleiter wacht er seit #73 mit der Figur auf */
 function woken(s: State, w: World): State {
   const d = glitzi(s);
   if (!d?.nap) return s;
@@ -137,6 +137,20 @@ function fly(s: State, w: World, seat: Point, seen?: Seen, each?: (s: State) => 
   return { s: cur, events: all };
 }
 
+const toward = (dx: number, dy: number): Dir =>
+  Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : dy > 0 ? 's' : 'n';
+/** Ein gehaltener Pfeil zu seinem Sattel am Kissen `seat` (kein neuer Druck), 2,5 s lang; liefert Stand und Fahrten */
+function holdToward(s: State, w: World, seat: Point): Run {
+  const dir = toward(seat[0] - s.player.x, seat[1] - s.player.y);
+  const events: GameEvent[] = [];
+  let cur = s;
+  for (let i = 0; i < 5; i++) {
+    const r = run(cur, w, [{ type: 'move', dir }, ...ticks(5)]);
+    cur = r.s;
+    events.push(...r.events);
+  }
+  return { s: cur, events };
+}
 type Check = (name: string, r: ReturnType<typeof flightRoute>) => void;
 
 /**
@@ -319,7 +333,7 @@ describe('Glitzi fliegt: Regeln', () => {
     expect(drache.route(w, back)).toBeDefined();
   });
 
-  it('als Begleiter (#33): am Kissen am Lichtungsbett einsteigen, zur Ankunftswolke fliegen, dort steht er neben der Figur; vom Wolkenbett zum Wolkentor auf der Lichtung', () => {
+  it('als Begleiter (#33): am Kissen am Lichtungsbett einsteigen, in die Wolkenwelt fliegen, dort liegt er sofort wieder mit Sattel (#73); vom Wolkenbett auf die Lichtung', () => {
     const w = worldFor(1);
     const s0 = woken(ready(w, 'lichtung', { fahrt: { wolken: { stage: 'offen' } } }, ['eis', 'hoehle', 'wolken']), w);
     const r = buddyRoute(w, 'lichtung')!;
@@ -330,8 +344,8 @@ describe('Glitzi fliegt: Regeln', () => {
     const there = fly(s0, w, stop.seat);
     expect(w.realm(there.s.player.x, there.s.player.y)).toBe('wolken');
     expect(there.events.some((e) => e.type === 'realm' && e.to === 'wolken')).toBe(true);
-    expect(glitzi(there.s)).toBeDefined(); // gelandet: als Begleiter neben ihr
-    expect(drache.route(w, there.s)).toBeUndefined();
+    expect(glitzi(there.s)).toBeUndefined(); // gelandet: sofort wieder mit Sattel auf dem Kissen am Wolkenbett (#73)
+    expect(drache.route(w, there.s)?.stops.home).toEqual(cushionOf(w, 'wolken'));
     const s1 = woken(ready(w, 'wolken', { fahrt: { wolken: { stage: 'offen' } } }, ['eis', 'hoehle', 'wolken']), w);
     const home = parked(WOLKEN_SPEC, buddyRoute(w, 'wolken')!, s1, w)!;
     expect(home.seat).toEqual(cushionOf(w, 'wolken'));
@@ -384,67 +398,54 @@ describe('Glitzi fliegt von Bett zu Bett (#47)', () => {
       }
     throw new Error('kein Feld weit weg');
   }
-  /** Weiter drücken nach der Landung: frische Pfeile zu Glitzi und Antippen, je 2,5 s; liefert den Stand und die Fahrten */
-  function keepPressing(s: State, w: World): Run {
-    const events: GameEvent[] = [];
-    let cur = s;
-    for (let i = 0; i < 6; i++) {
-      const d = glitzi(cur);
-      const dir = d ? dirOf(d.x - cur.player.x, d.y - cur.player.y) : cur.player.dir;
-      const cmd: Cmd = i % 2 ? { type: 'move', dir, tap: true, ride: 'wolken' } : { type: 'move', dir, fresh: true };
-      const r = run(cur, w, [cmd, ...ticks(25)]);
-      cur = r.s;
-      events.push(...r.events);
-    }
-    return { s: cur, events };
-  }
   const dirOf = (dx: number, dy: number): Dir =>
     Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : dy > 0 ? 's' : 'n';
 
   it.each([1, ...FLIGHT_SEEDS])(
-    'Seed %i: vom Lichtungsbett bis aufs Kissen am Wolkenbett, absteigen zur Seite des Betts, er übernimmt das Bett; weiter drücken fliegt nicht zurück; erst nach einmal Weggehen wieder mit Sattel, dann zurück bis aufs Kissen am Lichtungsbett',
+    'Seed %i: vom Lichtungsbett bis aufs Kissen am Wolkenbett, absteigen zur Seite des Betts, er übernimmt das Bett und liegt sofort mit Sattel dort (#73); gehalten steigt nie ein, ein neuer Druck fliegt zurück, ein Pfeil in den ersten 2 s steigt wieder ab; zurück bis aufs Kissen am Lichtungsbett, dort ebenso',
     (seed) => {
       const w = worldFor(seed);
       const s0 = woken(ready(w, 'lichtung', OFFEN, OPEN), w);
       expect(saddled(s0)).toBe(true);
-      const hin = fly(s0, w, cushionOf(w, 'lichtung')!);
+      const home = cushionOf(w, 'lichtung')!;
+      const hin = fly(s0, w, home);
       const cloud = cushionOf(w, 'wolken')!;
       const bed = w.homes.wolken.bed;
       expect(rides(hin.events)).toEqual(expect.arrayContaining(['board', 'go', 'arrive', 'alight']));
       expect(hin.events.some((e) => e.type === 'ride' && e.what === 'alight' && e.persist)).toBe(true); // gleich gespeichert
       expect(bettOf(hin.s.packs)).toBe('wolken');
       expect(w.realm(hin.s.player.x, hin.s.player.y)).toBe('wolken');
-      const d = glitzi(hin.s)!;
-      expect(d).toMatchObject({ x: cloud[0], y: cloud[1], landed: true, buddy: true, solo: true });
       expect(cheb(hin.s.player, cloud)).toBeLessThanOrEqual(2);
       expect(far(hin.s.player, bed)).toBeLessThan(far({ x: cloud[0], y: cloud[1] }, bed)); // zur Seite des Betts
-      expect(drache.route(w, hin.s)).toBeUndefined(); // als Wesen: kein Fahrzeug, nie zwei Glitzis
-      // weiter drücken (frisch zu ihm, antippen): kein Rückflug, er bleibt als Wesen nah
-      const pressed = keepPressing(hin.s, w);
-      expect(rides(pressed.events)).not.toContain('board');
-      expect(pressed.s.ride).toBeUndefined();
-      expect(glitzi(pressed.s)?.landed).toBe(true);
-      // einmal weg vom Kissen: Er folgt; zurück am Kissen liegt er mit Sattel darauf, der Flug geht zur Lichtung (ohne
-      // Hinführen: Führt er voraus, fliegt er, statt sich hinzulegen)
-      const [x, y] = farFrom(pressed.s, w, 'wolken', cloud, STAY + 2);
-      const hush = { lure: undefined, wokeAt: pressed.s.tick };
-      const away = run({ ...pressed.s, ...hush, player: { ...pressed.s.player, x, y } }, w, ticks(5)).s;
-      expect(glitzi(away)?.landed).toBeUndefined();
-      const near = beside(away, w, cloud)!;
-      expect(cheb(near.player, cloud)).toBeLessThanOrEqual(BACK);
-      const back = run(near, w, ticks(2)).s;
-      expect(glitzi(back)).toBeUndefined();
-      const r = drache.route(w, back)!;
-      expect(r.stops.home).toEqual(cloud);
-      expect(r.stops.out).toEqual(cushionOf(w, 'lichtung'));
-      const heim = fly(back, w, cloud);
+      // sofort mit Sattel auf dem Kissen (#73): kein Wesen, nie zwei Glitzis, der Flug geht zur Lichtung
+      expect(glitzi(hin.s)).toBeUndefined();
+      expect(saddled(hin.s)).toBe(true);
+      const r = drache.route(w, hin.s)!;
+      expect(r.stops).toEqual({ home: cloud, out: home });
+      // ein gehaltener Pfeil zu ihm steigt nie ein (er stupst nur an)
+      const held = holdToward(hin.s, w, cloud);
+      expect(rides(held.events)).not.toContain('board');
+      expect(held.s.ride).toBeUndefined();
+      // ein neuer Druck zu ihm steigt ein; ein Pfeil weg von ihm in den ersten 2 s steigt wieder ab, am Wolkenbett
+      const near = beside(held.s, w, cloud)!;
+      const on = run(near, w, [{ type: 'move', dir: near.player.dir, fresh: true }, ...ticks(5)]).s;
+      expect(on.ride?.id).toBe('wolken');
+      const backDir = dirOf(near.player.x - cloud[0], near.player.y - cloud[1]);
+      const off = run(on, w, [{ type: 'move', dir: backDir }, ...ticks(2)]);
+      expect(rides(off.events)).toContain('leave');
+      expect(off.s.ride).toBeUndefined();
+      expect(w.realm(off.s.player.x, off.s.player.y)).toBe('wolken');
+      expect(saddled(off.s)).toBe(true);
+      // zurück bis aufs Kissen am Lichtungsbett: Dort liegt er ebenso sofort mit Sattel, der nächste Flug geht zur Wolkenwelt
+      const heim = fly(off.s, w, cloud);
+      expect(rides(heim.events)).toEqual(expect.arrayContaining(['board', 'go', 'arrive', 'alight']));
       expect(bettOf(heim.s.packs)).toBe('lichtung');
-      const home = cushionOf(w, 'lichtung')!;
-      expect(glitzi(heim.s)).toMatchObject({ x: home[0], y: home[1], landed: true });
+      expect(glitzi(heim.s)).toBeUndefined();
+      expect(drache.route(w, heim.s)?.stops).toEqual({ home, out: cloud });
       expect(far(heim.s.player, w.homes.lichtung.bed)).toBeLessThan(
         far({ x: home[0], y: home[1] }, w.homes.lichtung.bed),
       );
-      expect(rides(keepPressing(heim.s, w).events)).not.toContain('board');
+      expect(rides(holdToward(heim.s, w, home).events)).not.toContain('board');
     },
   );
 
@@ -483,10 +484,13 @@ describe('Glitzi fliegt von Bett zu Bett (#47)', () => {
     const dir = dirOf(bed[0] - spot[0], bed[1] - spot[1]);
     const night = run({ ...hin, player: { x: spot[0], y: spot[1], dir } }, w, [{ type: 'action' }, ...ticks(40)]).s;
     expect(night.sleeping).toBe(true);
-    const morning = run(night, w, [{ type: 'move', dir: 's' }, ...ticks(20)]).s;
-    const d = glitzi(morning)!;
-    expect(d.nap).toBe(true);
+    const d = glitzi(run(night, w, ticks(20)).s)!;
+    expect(d.nap).toBe(true); // schläft mit ihr am Wolkenbett
     expect(w.realm(d.x, d.y)).toBe('wolken');
+    // morgens wacht er mit ihr auf und liegt sofort mit Sattel auf dem Kissen (#73)
+    const morning = run(night, w, [{ type: 'move', dir: 's' }, ...ticks(20)]).s;
+    expect(glitzi(morning)).toBeUndefined();
+    expect(drache.route(w, morning)?.stops.home).toEqual(cushionOf(w, 'wolken'));
     expect(bettOf(morning.packs)).toBe('wolken');
     // neu geladen im Lichtungsbett (nach dem Flug ohne Schlaf): Er liegt dort und merkt sich dieses Bett
     const s0 = initialState(w, {
@@ -564,7 +568,7 @@ describe('Glitzi fliegt aus Gletschertal und Grotte bis zum Wolkenbett (#52)', (
   });
 
   it.each([1, ...AFAR_SEEDS].flatMap((seed) => AFAR_BEDS.map((bett) => [seed, bett] as const)))(
-    'Seed %i, Bett %s: einsteigen am Kissen, bis aufs Kissen am Wolkenbett fliegen (gerade, wo alles erkundet ist, sonst durch die Tür seiner Welt), er übernimmt das Bett, weiter drücken fliegt nicht zurück',
+    'Seed %i, Bett %s: einsteigen am Kissen, bis aufs Kissen am Wolkenbett fliegen (gerade, wo alles erkundet ist, sonst durch die Tür seiner Welt), er übernimmt das Bett und liegt sofort mit Sattel dort (#73), ein gehaltener Pfeil fliegt nicht zurück',
     (seed, bett) => {
       const w = worldFor(seed);
       const cloud = cushionOf(w, 'wolken')!;
@@ -590,10 +594,9 @@ describe('Glitzi fliegt aus Gletschertal und Grotte bis zum Wolkenbett (#52)', (
         expect(rides(hin.events), name).toEqual(expect.arrayContaining(['board', 'go', 'arrive', 'alight']));
         expect(bettOf(hin.s.packs), name).toBe('wolken');
         expect(w.realm(hin.s.player.x, hin.s.player.y), name).toBe('wolken');
-        expect(glitzi(hin.s), name).toMatchObject({ x: cloud[0], y: cloud[1], landed: true, buddy: true });
-        expect(
-          rides(run(hin.s, w, [{ type: 'move', dir: hin.s.player.dir, fresh: true }, ...ticks(25)]).events),
-        ).not.toContain('board');
+        expect(glitzi(hin.s), name).toBeUndefined();
+        expect(drache.route(w, hin.s)?.stops, name).toEqual({ home: cloud, out: cushionOf(w, 'lichtung') });
+        expect(rides(holdToward(hin.s, w, cloud).events), name).not.toContain('board');
       }
     },
   );
