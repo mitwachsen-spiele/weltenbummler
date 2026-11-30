@@ -176,13 +176,21 @@ test(
       world: {
         homes: Record<string, { bed: [number, number] }>;
         realm(x: number, y: number): string;
-        cell(x: number, y: number): { perch?: number };
+        cell(x: number, y: number): { perch?: number; garden?: boolean; solid: boolean; roof?: boolean };
       };
       state: {
         player: { x: number; y: number };
         openGates: string[];
         sleeping: boolean;
-        animals: { species: string; realm: string; x: number; y: number }[];
+        animals: {
+          id: string;
+          species: string;
+          realm: string;
+          x: number;
+          y: number;
+          mode: string;
+          spawn: [number, number];
+        }[];
       };
       r3d: unknown;
       gl3d: { views: { look(gate: string): unknown; air(realm: string): unknown } } | null;
@@ -230,6 +238,54 @@ test(
       })
       .toBe(true);
     expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
+    // Wetter der Grotte (#67): Regnet es auf der Lichtung, bleibt die Luft der Grotte still (kein Regen, keine Wolken,
+    // in 2D und 3D dasselbe Wetter), und die Tiere ihrer Wiese bleiben an ihren Plätzen statt unter das Dach am Höhlenbett
+    type Rain = {
+      world: { seed: number };
+      state: { tick: number; dayStart: number; day: number };
+      air: { frame(world: unknown, state: unknown, quiet: boolean, reduced: boolean): { weather: object } };
+      apply(cmd: { type: 'tick' }): void;
+    };
+    const { seed, day } = await game.evaluate((node) => {
+      const { world, state } = node as unknown as Rain;
+      return { seed: world.seed, day: state.day };
+    });
+    let wet = 1;
+    while (kindOf(seed, day, wet) !== 'rain') wet++;
+    const still = await game.evaluate(
+      (node, into) => {
+        const el = node as unknown as Game & Rain;
+        // je Art ein Höhlen-Tier wohnt auf der Wiese am Höhlenbett, auf einem freien Platz fern vom Dach
+        const [bx, by] = el.world.homes.hoehle!.bed;
+        const free: [number, number][] = [];
+        for (let y = by - 6; y <= by + 6; y++)
+          for (let x = bx - 6; x <= bx + 6; x++) {
+            const c = el.world.cell(x, y);
+            if (c.garden && !c.solid && !c.roof && (x !== el.state.player.x || y !== el.state.player.y))
+              free.push([x, y]);
+          }
+        const first = new Map<string, string>();
+        for (const a of el.state.animals) if (a.realm === 'hoehle' && !first.has(a.species)) first.set(a.species, a.id);
+        const ids = [...first.values()];
+        const animals = el.state.animals.map((a) => {
+          const at = free[ids.indexOf(a.id) * 3];
+          return at ? { ...a, x: at[0], y: at[1], spawn: at, mode: 'home', home: { kind: 'garden' } } : a;
+        });
+        el.state = { ...el.state, animals, dayStart: el.state.tick - into };
+        for (let i = 0; i < 200; i++) el.apply({ type: 'tick' });
+        const home = el.state.animals.filter((a) => a.realm === 'hoehle' && a.mode === 'home');
+        const dry = home.filter((a) => Math.abs(a.x - a.spawn[0]) + Math.abs(a.y - a.spawn[1]) <= 4);
+        const weather = el.air.frame(el.world, el.state, true, false).weather;
+        return { weather, home: home.length, dry: dry.length };
+      },
+      wet * BLOCK + 100,
+    );
+    expect(still).toEqual({
+      weather: { cloud: 0, rain: 0, rainbow: 0, snow: 0, wind: 0, gust: 0, sparkle: 0 },
+      home: 8,
+      dry: 8,
+    });
+    await render(page, 3);
     // nichts gespeichert, auch nicht beim Verlassen der Seite und über das Menü (neue Welt): Ohne Schalter wacht die
     // Figur wieder auf der Lichtung auf
     await page.evaluate(() => dispatchEvent(new Event('pagehide')));
@@ -3117,8 +3173,11 @@ test('Spiel: Glitzi fliegt aus der Grotte bis zum Wolkenbett, ohne Fehler', { ta
   expect(poses.some((p) => frac(p.x) && frac(p.y))).toBe(true); // schräg zwischen den Feldern, nicht auf der Treppe
   expect(poses.every((p) => Number.isFinite(p.yaw))).toBe(true);
   if (webgl) {
-    expect(poses.every((p) => p.turn !== undefined && off(p.turn + p.yaw!) < 1e-6)).toBe(true);
-    expect(poses.some((p) => Math.min(...[0, 1, 2, 3].map((k) => off(p.turn! - (k * Math.PI) / 2))) > 0.05)).toBe(true);
+    // nur Bilder mit Modell: Über noch Unerkundetem verbirgt der Nebel ihn in 3D (wie in 2D), das hängt am Seed
+    const shown = poses.filter((p) => p.turn !== undefined);
+    expect(shown.length).toBeGreaterThan(2);
+    expect(shown.every((p) => off(p.turn! + p.yaw!) < 1e-6)).toBe(true);
+    expect(shown.some((p) => Math.min(...[0, 1, 2, 3].map((k) => off(p.turn! - (k * Math.PI) / 2))) > 0.05)).toBe(true);
   }
   await ticks(page, 2);
   await render(page, 3);

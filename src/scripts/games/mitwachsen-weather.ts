@@ -2,7 +2,8 @@
 // es Sonne, Wolken und sanften Regen; nach dem Regen steht manchmal ein Regenbogen am Himmel. In der Eis-Welt gibt es
 // Sonne, leisen Schneefall und Pustewind mit Böen, nie Regen; nach dem Wind glitzert die Luft. In der Wolkenwelt gibt es
 // nur Sonne und ab und zu einen kurzen Sonnenregen ohne graue Wolken, danach einen kleinen Regenbogen (#28; das Bild
-// zeichnet ihr Paket). Kein Gewitter, nichts Unheimliches. Gleicher Seed, gleicher Tag, gleiche Spielzeit, gleiche Gegend: gleiches Wetter. Jeder Tag beginnt mit
+// zeichnet ihr Paket). In der Kristallgrotte gibt es kein Wetter: Unter Tage regnet es nie, die Luft bleibt still (#67;
+// ihr Leben in der Luft – Tropfen, Lichtgeister, Fledermäuse am Abend – zeichnet ihr Paket). Kein Gewitter, nichts Unheimliches. Gleicher Seed, gleicher Tag, gleiche Spielzeit, gleiche Gegend: gleiches Wetter. Jeder Tag beginnt mit
 // Sonne. Die Regeln fragen nur, ob die Tiere der Wiese Schutz suchen (Regen bzw. Pustewind); alles andere ist Bild.
 // Spezifikation: docs/specs/mitwachsen.md
 
@@ -25,6 +26,7 @@ const EDGE = 50; // Takte zum Ein- und Ausblenden von Sonnenregen und kleinem Re
  * Regen 25 %. Eis-Welt (eigene Reihe): Sonne 50 %, leiser Schneefall 25 %, Pustewind 25 %, nie Regen. Pustewind gibt
  * es erst, wenn der Pinguin auf der Schneewiese wohnt (`windOk`); vorher scheint an seiner Stelle die Sonne.
  * Wolkenwelt (eigene Reihe): Sonne 75 %, Sonnenregen 25 % (er fällt nur `SHOWER` Takte lang, danach scheint die Sonne).
+ * Grotte (#67): immer stille Höhlenluft (`sun`, kein Wetter), nie Regen, ihre Tiere bleiben an ihren Plätzen.
  */
 export function kindOf(
   seed: number,
@@ -33,7 +35,7 @@ export function kindOf(
   realm: RegionId = 'lichtung',
   windOk = true,
 ): WeatherKind {
-  if (block <= 0) return 'sun';
+  if (block <= 0 || realm === 'hoehle') return 'sun';
   if (realm === 'wolken') return hash(seed, day, block, 59) % 4 === 3 ? 'shower' : 'sun';
   if (realm === 'eis') {
     const roll = hash(seed, day, block, 53) % 4;
