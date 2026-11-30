@@ -3173,8 +3173,11 @@ test('Spiel: Glitzi fliegt aus der Grotte bis zum Wolkenbett, ohne Fehler', { ta
   expect(poses.some((p) => frac(p.x) && frac(p.y))).toBe(true); // schräg zwischen den Feldern, nicht auf der Treppe
   expect(poses.every((p) => Number.isFinite(p.yaw))).toBe(true);
   if (webgl) {
-    expect(poses.every((p) => p.turn !== undefined && off(p.turn + p.yaw!) < 1e-6)).toBe(true);
-    expect(poses.some((p) => Math.min(...[0, 1, 2, 3].map((k) => off(p.turn! - (k * Math.PI) / 2))) > 0.05)).toBe(true);
+    // nur Bilder mit Modell: Über noch Unerkundetem verbirgt der Nebel ihn in 3D (wie in 2D), das hängt am Seed
+    const shown = poses.filter((p) => p.turn !== undefined);
+    expect(shown.length).toBeGreaterThan(2);
+    expect(shown.every((p) => off(p.turn! + p.yaw!) < 1e-6)).toBe(true);
+    expect(shown.some((p) => Math.min(...[0, 1, 2, 3].map((k) => off(p.turn! - (k * Math.PI) / 2))) > 0.05)).toBe(true);
   }
   await ticks(page, 2);
   await render(page, 3);
