@@ -35,7 +35,7 @@ export const fwupp = (at = 0): Scored => [329.63, 0.16, 'triangle', 0.04, 523.25
 /** Leises „Zzz“: Sinus G4, gleitet zu E4 */
 export const ZZZ: Scored = [392, 0.5, 'sine', 0.03, 329.63 / 392, 0];
 /** Weiches „Hatschi“: kurz hinauf, dann hinab (Glitzi beim Aufwachen, die Riesenwolke beim Glitzerfeuer) */
-const sneeze = (at = 0, [a, b] = [659.25, 783.99]): Scored[] => [
+export const sneeze = (at = 0, [a, b] = [659.25, 783.99]): Scored[] => [
   [a, 0.08, 'sine', 0.05, b / a, at],
   [b, 0.18, 'triangle', 0.05, (b * 2) / 3 / b, at + 0.12],
 ];

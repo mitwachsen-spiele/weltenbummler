@@ -10,6 +10,7 @@ import { SCALE } from '../src/scripts/games/worlds/eis/mitwachsen-chime-look';
 import { needsBlink } from '../src/scripts/games/mitwachsen-turn';
 import { GROTTE, GROTTE_COLORS } from '../src/data/games/worlds/hoehle/mitwachsen-grotte';
 import { REGIONS, animalId } from '../src/data/games/mitwachsen';
+import { BLOCK, SHOWER, kindOf } from '../src/scripts/games/mitwachsen-weather';
 import {
   FRAME_MS,
   arrive,
@@ -2542,6 +2543,59 @@ test('Spiel: Glitzerblase fliegt eine Runde um die Himmelsmitte, ohne Fehler', {
       return { ride: el.state.ride?.id ?? null, home: !!b && !b.seat };
     }),
   ).toEqual({ ride: null, home: true });
+  expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+// Sonnenregen der Wolkenwelt (#28), über den Entwickler-Schalter (`?entwickler=wolken`, die Figur wacht im Wolkenbett
+// auf): mitten in einem Sonnenregen fallen Tropfen rings um die Figur, danach steht über dem Gieß-Wölkchen der kleine
+// Regenbogen mit allen sechs Bändern, in 2D und 3D; gespeichert wird im Entwickler-Schalter nichts
+test('Spiel: Sonnenregen und kleiner Regenbogen in der Wolkenwelt, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Body = { id: string; key: string; x: number; y: number };
+  type Game = {
+    world: { seed: number; cell(x: number, y: number): { deco: string | null } };
+    state: { tick: number; dayStart: number; day: number };
+    rides: readonly Body[];
+    apply(cmd: { type: 'move'; dir: string }): void;
+    r3d: unknown;
+  };
+  const game = await openGame(page, { clock: true, dev: 'wolken' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  const { seed, day } = await game.evaluate((node) => {
+    const { world, state } = node as unknown as Game;
+    return { seed: world.seed, day: state.day };
+  });
+  let block = 1;
+  while (kindOf(seed, day, block, 'wolken') !== 'shower') block++;
+  /** Die Uhr des Tages auf `into` Takte im Abschnitt mit Sonnenregen stellen (nur das Wetter rechnet damit) */
+  const at = (into: number) =>
+    game.evaluate(
+      (node, t) => {
+        const el = node as unknown as Game;
+        el.state = { ...el.state, dayStart: el.state.tick - t };
+      },
+      block * BLOCK + into,
+    );
+  const bodies = () => game.evaluate((node) => (node as unknown as Game).rides.map((r) => r.key));
+  await at(100);
+  await render(page, 3);
+  expect((await bodies()).filter((k) => k === 'wolken:tropfen' || k === 'wolken:funkel').length).toBeGreaterThan(2);
+  await at(SHOWER + 200);
+  await render(page, 2);
+  const keys = await bodies();
+  expect(keys).toContain('wolken:bogen:6');
+  expect(keys.some((k) => k === 'wolken:tropfen')).toBe(false);
+  const over = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const b = el.rides.find((r) => r.id === 'wolken:bogen');
+    return b ? el.world.cell(b.x, b.y).deco : null;
+  });
+  expect(over).toBe('raincloud');
   expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);

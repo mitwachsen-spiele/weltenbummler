@@ -10,8 +10,8 @@
 // Töne (mitwachsen-schafe-look.ts); Trampolin, Rutsche, Glitzerbrunnen, Sternenteich und Pusteblumen samt Tönen
 // (mitwachsen-spielorte-look.ts), die Festfahrt mit großem Regenbogen und erstem Stern (mitwachsen-fest-look.ts), seit U7
 // (#51) Wolkentürmchen und treibende Wölkchen über dem Himmel (mitwachsen-himmel.ts), seit #27 die Glitzerblase mit
-// Blasenring, Zahlensteinen und Regenbogenring (mitwachsen-blase-look.ts). Wetter, Sonnenregen und Regenbogen kommen später
-// (Plan docs/games/wolkenwelt.md, Lieferung 8).
+// Blasenring, Zahlensteinen und Regenbogenring (mitwachsen-blase-look.ts), seit #28 Sonnenregen, kleiner Regenbogen samt
+// Niesen des Gieß-Wölkchens und die Sterne am Regenbogendach mit „Gute Nacht, Sterne“ (mitwachsen-regen-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“)
 
 import { WOLKEN_COLORS } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
@@ -35,6 +35,10 @@ import {
 import { feastBodies, feastFx } from './mitwachsen-fest-look';
 import { driftBodies } from './mitwachsen-himmel';
 import { blaseBodies, blaseDeco, blaseFx, stoneScore } from './mitwachsen-blase-look';
+import { ShowerSound, regenBodies, starsNight } from './mitwachsen-regen-look';
+
+/** Töne des Sonnenregens: „tipp-tipp“ beim Beginn, „Hatschi!“ und Regenbogen am Ende (je Schauer einmal) */
+const shower = new ShowerSound();
 
 /** Dinge der Wolkenwelt: Quader wie in 3D */
 export const look: DrawDeco = (world, c, x, y) => wolkenBoxes(world, c, x, y);
@@ -88,6 +92,7 @@ export const view: View2D = {
     ...feastBodies(state, world, at),
     ...driftBodies(state, world, at), // treibende Wölkchen über dem Himmel (U7 #51)
     ...blaseBodies(state, world, at), // die Glitzerblase und ihr Regenbogenring (#27)
+    ...regenBodies(state, world, at), // Sonnenregen, kleiner Regenbogen, Sterne am Regenbogendach (#28)
   ],
   // die Festfahrt ist Glitzis Fest: vor seinen gewohnten Tönen
   rideFx: (e, state) => feastFx(e, state) ?? flightFx(e) ?? ferryFx(e) ?? slideFx(e) ?? blaseFx(e),
@@ -106,7 +111,12 @@ export const view: View2D = {
     if (e.type === 'cloudstone') return stoneScore(e.n);
     return e.type === 'numstar' ? starScore(e.n) : undefined;
   },
-  ambient: bleatAmbient, // ein fertiges Wolkenschaf blökt ab und zu, wenn die Figur nah ist
+  // ein fertiges Wolkenschaf blökt ab und zu, wenn die Figur nah ist; Töne des Sonnenregens (#28)
+  ambient: (world, state, now, explored) => [
+    ...bleatAmbient(world, state, now, explored),
+    ...shower.take(world, state, explored),
+  ],
+  goodNight: starsNight, // im Wolkenbett: „Gute Nacht, Sterne“ (#28)
   lacks,
   ajar: (state, reduced) => glitterAjar(state, reduced),
 };
