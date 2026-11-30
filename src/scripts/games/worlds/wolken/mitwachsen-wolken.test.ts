@@ -37,8 +37,19 @@ import { edgeOf } from '../../mitwachsen-edge';
 import { initialState, step } from '../../mitwachsen-state';
 import { canStep, createWorld, kesselPlace, standHeight, type World } from '../../mitwachsen-world';
 import { EIS_PACK, WOLKEN_PACK, reachable, seedRange, seedsFor } from '../../test-worlds';
-import { bridgeCells, bridgeHead, floorH, groundAt, lanePath, type placeWolken } from './mitwachsen-wolken';
+import { BRIDGE_SIGHTS } from './mitwachsen-bruecken';
+import { trampolineSpots } from './mitwachsen-spielorte';
+import {
+  bridgeCells,
+  bridgeHead,
+  floorH,
+  groundAt,
+  lanePath,
+  switchSpots,
+  type placeWolken,
+} from './mitwachsen-wolken';
 import { flip } from './mitwachsen-wolken-fill';
+import { noteOf } from './mitwachsen-wolken-save';
 import { wolkenBoxes } from './mitwachsen-wolken-look';
 
 const built = new Map<number, World>();
@@ -537,6 +548,176 @@ describe('Ausbuchtung und Gieß-Wölkchen (Umbau U1): nie auf dem Weg von der M�
   );
 });
 
+/**
+ * Ein kürzester Weg zu Fuß von `from` nach `to` (eine Stufe hinauf, hinab immer; nur in der Wolkenwelt): von den
+ * kürzesten der, der der geraden Linie am nächsten bleibt – so läuft das Kind (Gedränge am Tor, U6 #50)
+ */
+function wayOf(w: World, from: Point, to: Point): Point[] {
+  const h = (p: Point) => (w.realm(...p) === 'wolken' ? standHeight(w, [], ...p) : null);
+  const dist = new Map([[key(to), 0]]); // rückwärts vom Ziel: Schritt n → p geht, wenn p höchstens eins höher liegt
+  const queue: Point[] = [to];
+  for (let i = 0; i < queue.length; i++) {
+    const p = queue[i]!;
+    for (const [dx, dy] of Object.values(DIRS)) {
+      const n: Point = [p[0] + dx, p[1] + dy];
+      const hn = h(n);
+      if (dist.has(key(n)) || hn === null || h(p)! - hn > 1) continue;
+      dist.set(key(n), dist.get(key(p))! + 1);
+      queue.push(n);
+    }
+  }
+  const off = (p: Point) => toSegment(p, from, to);
+  const way: Point[] = [from];
+  for (let p = from; key(p) !== key(to);) {
+    const d = dist.get(key(p));
+    const next = Object.values(DIRS)
+      .map(([dx, dy]): Point => [p[0] + dx, p[1] + dy])
+      .filter((n) => d !== undefined && dist.get(key(n)) === d - 1)
+      .sort((a, b) => off(a) - off(b))[0];
+    if (!next) return [];
+    way.push(next);
+    p = next;
+  }
+  return way;
+}
+/** Abstand des Punkts `p` von der Strecke `a`–`b` */
+function toSegment(p: readonly number[], a: readonly number[], b: readonly number[]) {
+  const [vx, vy, wx, wy] = [b[0]! - a[0]!, b[1]! - a[1]!, p[0]! - a[0]!, p[1]! - a[1]!];
+  const t = Math.max(0, Math.min(1, (wx * vx + wy * vy) / (vx * vx + vy * vy || 1)));
+  return Math.hypot(wx - t * vx, wy - t * vy);
+}
+const cheb = (a: readonly number[], b: readonly number[]) => Math.max(Math.abs(a[0]! - b[0]!), Math.abs(a[1]! - b[1]!));
+
+describe('Plätze (U6 #50): Ausbuchtung, Gieß-Wölkchen, Schalter, Wolkenhaufen, Gedränge am Tor', () => {
+  // dazu Welten, die neben dem Gang liegen (Umbau U4 #48, `place.side`), in allen vier Lagen
+  const PLACES = [...new Set([...SEEDS, 48, 123, 147, 273, 6, 39, 5, 4])];
+  const { kuschel, ankunft, huepf } = ISLES;
+  const ring = HOMES.wolken.portalRing;
+  /** Felder einer Welt: [quer, vom Tor weg] je Feld der Wolkenwelt */
+  function uoOf(seed: number) {
+    const place = placeOf(seed);
+    const out = new Map<string, [number, number]>();
+    for (let o = -WOLKEN.margin; o <= 2 * WOLKEN_ROOM.ry; o++)
+      for (let u = -WOLKEN_ROOM.rx; u <= WOLKEN_ROOM.rx; u++) out.set(key(place.at(u, o)), [u, o]);
+    return { place, out };
+  }
+  /** [quer, vom Tor weg] aller Felder mit dem Ding `deco` */
+  const decoAt = (w: World, uo: Map<string, [number, number]>, deco: string) =>
+    [...uo].filter(([k]) => w.cell(...(k.split(',').map(Number) as [number, number])).deco === deco).map(([, p]) => p);
+  const BED_CLOUD = (u: number, o: number, nook: readonly number[]) =>
+    [ankunft, kuschel, { at: nook, r: WOLKEN.nook.r }].some((i) => Math.hypot(u - i.at[0], o - i.at[1]) < i.r);
+
+  it('die Seeds der Prüfung liegen in allen vier Lagen, gerade hinter dem Gang und neben ihm', () => {
+    const lagen = (seeds: readonly number[]) => new Set(seeds.map((s) => key(wolkenWorld(s).gates.get('wolken')!.out)));
+    expect(lagen(PLACES.filter((s) => placeOf(s).side)).size).toBe(4);
+    expect(lagen(PLACES.filter((s) => !placeOf(s).side)).size).toBe(4);
+  });
+
+  it.each(PLACES)(
+    'Seed %i: Ausbuchtung außen, sonst zum Tor hin (9 vom Bett, ≥ 6 vom Portal am Tor); Gieß-Wölkchen fern von Ankunft und Kopf von C; nichts auf o ≤ 1',
+    (seed) => {
+      const w = wolkenWorld(seed);
+      const { place, out: uo } = uoOf(seed);
+      const bed = w.homes.wolken.bed;
+      const bad: string[] = [];
+      const home = [...uo].find(([k]) => {
+        const c = w.cell(...(k.split(',').map(Number) as [number, number]));
+        return c.portal?.side === 'home' && c.portal.at === 'centre';
+      })?.[1];
+      const sides = [
+        [kuschel.at[0] - ring, kuschel.at[1] - 2],
+        [kuschel.at[0], kuschel.at[1] - ring],
+      ] as const;
+      const nook = sides.find((p) => place.at(...p)[1] - bed[1] >= -2) ?? sides[0];
+      if (!home || key(home) !== key(nook)) bad.push(`Ausbuchtung ${home?.join(',')} statt ${nook.join(',')}`);
+      if (Math.hypot(nook[0] - WOLKEN.portal[0], nook[1] - WOLKEN.portal[1]) < 6) bad.push('Ausbuchtung am Portal');
+      const rain = decoAt(w, uo, 'raincloud');
+      const cHead = bridgeHead(BRIDGES.find((b) => b.id === 'c')!);
+      const far = (p: readonly number[]) =>
+        Math.min(
+          Math.hypot(p[0]! - ankunft.at[0], p[1]! - ankunft.at[1]),
+          Math.hypot(p[0]! - cHead[0], p[1]! - cHead[1]),
+        );
+      if (rain.length !== 1 || far(rain[0]!) < 6) bad.push(`Gieß-Wölkchen ${rain.map((p) => p.join(',')).join(' ')}`);
+      for (const deco of ['raincloud', 'starlantern', 'rainbowswitch', 'klangstein', 'portal', 'portalrim'])
+        for (const [u, o] of decoAt(w, uo, deco)) if (o <= 1) bad.push(`${deco} ${u},${o} an der Mündung`);
+      expect(bad, `Seed ${seed}`).toEqual([]);
+    },
+  );
+
+  it.each(PLACES)(
+    'Seed %i: Schalter nur an B, C, D auf ihren Plätzen (`switchSpots`), erstes Ziel B; Wolkenhaufen an ihrem Platz, fern von Köpfen, Schaltern, Laternen und Trampolin',
+    (seed) => {
+      const w = wolkenWorld(seed);
+      const { out: uo } = uoOf(seed);
+      const bad: string[] = [];
+      const switches = [...uo].flatMap(([k, p]) => {
+        const c = w.cell(...(k.split(',').map(Number) as [number, number]));
+        return c.deco === 'rainbowswitch' ? [{ p, note: c.note }] : [];
+      });
+      if (switches.length !== 3) bad.push(`${switches.length} Schalter`);
+      for (const b of BRIDGES) {
+        const sw = switches.find((x) => x.note === noteOf(b.id));
+        if (!sw || !switchSpots(b).some((q) => key(q) === key(sw.p))) bad.push(`Schalter ${b.id} ${sw?.p.join(',')}`);
+      }
+      if (BRIDGE_SIGHTS.find((x) => x.first)?.id !== 'wolken:bruecke-b') bad.push('erstes Ziel nicht B');
+      const heaps = decoAt(w, uo, 'cloudheap');
+      const want = WOLKEN.heaps.map(([du, dv]) => [huepf.at[0] + du, huepf.at[1] + dv] as const);
+      if (heaps.map(key).sort().join(' ') !== want.map(key).sort().join(' ')) bad.push(`Haufen ${heaps.join(' ')}`);
+      const heads = BRIDGES.flatMap((b) => [bridgeHead(b), bridgeHead(flip(b))]);
+      const fixed = [...switches.map((x) => x.p), ...decoAt(w, uo, 'starlantern')];
+      const mid = trampolineSpots()[4]!;
+      const k = WOLKEN.fill.keep;
+      for (const p of want) {
+        if (heads.some((h) => Math.hypot(p[0] - h[0], p[1] - h[1]) < 4)) bad.push(`Haufen ${p.join(',')} am Kopf`);
+        if (fixed.some((q) => cheb(p, q) < 2)) bad.push(`Haufen ${p.join(',')} neben Schalter oder Laterne`);
+        if (Math.hypot(p[0] - mid[0], p[1] - mid[1]) <= k.play + k.heap) bad.push(`Haufen ${p.join(',')} am Trampolin`);
+      }
+      expect(bad, `Seed ${seed}`).toEqual([]);
+    },
+  );
+
+  it.each(PLACES)(
+    'Seed %i: Gedränge am Tor – zwei Felder um den Weg Mündung → Bett → Köpfe von B, C, D nur Flaches auf der Bettwolke (außer Garten, Bett, Schalter der Brücken am Weg)',
+    (seed) => {
+      const w = wolkenWorld(seed);
+      const { place, out: uo } = uoOf(seed);
+      const bed = w.homes.wolken.wake[0]!;
+      const nook = [...uo].find(([k]) => {
+        const c = w.cell(...(k.split(',').map(Number) as [number, number]));
+        return c.portal?.side === 'home' && c.portal.at === 'centre';
+      })![1];
+      const bad: string[] = [];
+      const legs = [
+        { from: place.at(0, 1), to: bed, own: -1 },
+        ...BRIDGES.map((b) => ({ from: bed, to: place.at(...bridgeHead(b)), own: noteOf(b.id) })),
+      ];
+      for (const { from, to, own } of legs) {
+        const way = wayOf(w, from, to);
+        if (!way.length) {
+          bad.push(`kein Weg ${key(from)} → ${key(to)}`);
+          continue;
+        }
+        const on = new Set(way.map(key));
+        // Schalter stehen wie Pfeiler neben dem Weg auf ihre Brücke: der am Ziel und die der Brücken unterwegs
+        const crossed = new Set([
+          own,
+          ...way.map((q) => w.cell(...q)).flatMap((c) => (c.ground === 'rainbow' ? [c.note] : [])),
+        ]);
+        for (const [k, [u, o]] of uo) {
+          const p = k.split(',').map(Number) as [number, number];
+          const c = w.cell(...p);
+          if (!c.solid || c.deco === 'cloudpuff' || c.garden || c.deco === 'bed' || on.has(k)) continue;
+          if (c.deco === 'rainbowswitch' && crossed.has(c.note)) continue;
+          if (!BED_CLOUD(u, o, nook)) continue;
+          if (way.some((q) => cheb(q, p) <= 2)) bad.push(`${c.deco} ${u},${o} am Weg nach ${key(to)}`);
+        }
+      }
+      expect(bad, `Seed ${seed}`).toEqual([]);
+    },
+  );
+});
+
 const WOLKEN_IDS = Object.keys(WOLKEN_SPECIES) as WolkenSpeciesId[];
 const wolkenRegion = REGIONS.find((r) => r.id === 'wolken')!;
 
@@ -609,13 +790,13 @@ describe('Füllung (Umbau U5 #49): flach, frei an der Sperrliste, mindestens 7 K
   }
 
   it.each(SEEDS)(
-    'Seed %i: Kulisse je 100 begehbare Felder ≥ 7, ≈ 52–61 neue Felder, 5–7 Laternen; nichts auf der Sperrliste',
+    'Seed %i: Kulisse je 100 begehbare Felder ≥ 7, ≈ 52–61 neue Felder, 6–8 Laternen; nichts auf der Sperrliste',
     (seed) => {
       const w = wolkenWorld(seed);
       const { bad, walk, kulisse, fresh, lamps } = fillOf(seed, w);
       if ((kulisse / walk) * 100 < 7) bad.push(`Kulisse ${kulisse} je ${walk}`);
       if (fresh < 52 || fresh > 64) bad.push(`${fresh} neue Felder`);
-      if (lamps < 5 || lamps > WOLKEN.fill.lanterns.length) bad.push(`${lamps} Laternen`);
+      if (lamps < 6 || lamps > WOLKEN.fill.lanterns.length) bad.push(`${lamps} Laternen`); // seit U6 (#50) 6–8
       expect(bad, `Seed ${seed}`).toEqual([]);
     },
   );
