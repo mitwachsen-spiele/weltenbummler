@@ -28,6 +28,8 @@ import {
 import { BACK, DRACHE, STAY, cushionOf, saddled } from './mitwachsen-drache';
 import { FLIGHT_ID, flightBodies, flightFx } from './mitwachsen-flight-look';
 import { HOVER, LOOP_AT, LOOP_R, WOLKEN_SPEC, buddyRoute, drache, feastRoute, flightRoute } from './mitwachsen-flight';
+import { clear, legOf } from './mitwachsen-flight-way';
+import { Fog, liftAt } from '../../mitwachsen-fog';
 import { bettOf, withBett } from './mitwachsen-wolken-save';
 
 /**
@@ -37,8 +39,15 @@ import { bettOf, withBett } from './mitwachsen-wolken-save';
  * Pakete um drei Welten verlängerten. Nur anhängen, nie streichen
  */
 export const FLIGHT_SEEDS: readonly number[] = [48, 6, 147, 273, 123];
-/** Seeds der Strecken-Tests: Stichprobe bzw. 1–20 im tiefen Lauf, dazu die Regressions-Seeds der Flüge */
-const ROUTE_SEEDS = [...new Set([...seedsFor(seedRange(1, 20)), ...FLIGHT_SEEDS])];
+/**
+ * Regressions-Seeds der Flüge aus Gletschertal und Grotte bis aufs Kissen am Wolkenbett (#52, gemessen über Seeds 1–900
+ * mit `MITWACHSEN_MEASURE`): Grotte 657 (392 Felder, 29,7 s), 48 (382), 186 (366), Gletschertal 107 (346, 26,3 s), dazu
+ * 588 (Gletschertal 345), 62 (Grotte 358, Lage Süd), 26 (Grotte 352, Lage West), 313 (Gletschertal 335, Lage Nord): die
+ * weitesten je Lage. Eigene Liste (nicht in `REGRESSION_SEEDS`, wegen der Laufzeit). Nur anhängen, nie streichen
+ */
+export const AFAR_SEEDS: readonly number[] = [657, 48, 186, 107, 588, 62, 26, 313];
+/** Seeds der Strecken-Tests: Stichprobe bzw. 1–20 im tiefen Lauf, dazu die Regressions-Seeds der Flüge (auch #52) */
+const ROUTE_SEEDS = [...new Set([...seedsFor(seedRange(1, 20)), ...FLIGHT_SEEDS, ...AFAR_SEEDS])];
 /** Takte eines Flugs der Länge `len` wie `rideTicks` (Paket der Fahrzeuge): nie mehr als 10 % über dem Tempo */
 const flightTicks = (len: number) => {
   const pace = WOLKEN_SPEC.pace!;
@@ -70,10 +79,11 @@ const ALL_MET = REGIONS.filter((r) => BEDS.includes(r.id)).flatMap((r) =>
 );
 
 type Run = { s: State; events: GameEvent[] };
-function run(s: State, w: World, cmds: readonly Cmd[]): Run {
+type Seen = (x: number, y: number) => boolean;
+function run(s: State, w: World, cmds: readonly Cmd[], seen?: Seen): Run {
   const events: GameEvent[] = [];
   for (const c of cmds) {
-    const r = step(s, w, c, undefined, undefined, RULES);
+    const r = step(s, w, c, seen, undefined, RULES);
     s = r.state;
     events.push(...r.events);
   }
@@ -113,17 +123,59 @@ function beside(s: State, w: World, p: Point): State | null {
 }
 
 /** Einsteigen (neuer Druck zum Sitz) und fahren, bis die Figur ausgestiegen ist */
-function fly(s: State, w: World, seat: Point): Run {
+function fly(s: State, w: World, seat: Point, seen?: Seen, each?: (s: State) => void): Run {
   const near = beside(s, w, seat)!;
-  const r = run(near, w, [{ type: 'move', dir: near.player.dir, fresh: true }]);
+  const r = run(near, w, [{ type: 'move', dir: near.player.dir, fresh: true }], seen);
   const all = [...r.events];
   let cur = r.s;
   for (let i = 0; i < 400 && (cur.ride || i === 0); i++) {
-    const t = run(cur, w, [TICK]);
+    const t = run(cur, w, [TICK], seen);
     cur = t.s;
+    each?.(cur);
     all.push(...t.events);
   }
   return { s: cur, events: all };
+}
+
+type Check = (name: string, r: ReturnType<typeof flightRoute>) => void;
+
+/**
+ * Als Begleiter (#33): von jedem Bett, an dem er liegen kann; seit #47 von Bett zu Bett (Lichtung ↔ Wolkenbett), seit #52
+ * aus Gletschertal und Grotte bis ans Wolkenbett, gerade über die Felsen oder durch die Tür seiner Welt
+ */
+function buddyBad(w: World, check: Check, bad: string[]) {
+  const g = w.gates.get('wolken')!;
+  const other: Record<RegionId, RegionId> = {
+    lichtung: 'wolken',
+    wolken: 'lichtung',
+    eis: 'wolken',
+    hoehle: 'wolken',
+  };
+  const deep = [BESIDE, -BESIDE].map((u) =>
+    key([g.mid[0] + g.out[0] * g.deep - g.out[1] * u, g.mid[1] + g.out[1] * g.deep + g.out[0] * u]),
+  );
+  for (const [bett, straight] of [...[...BEDS, 'wolken'].map((b) => [b, false]), ['eis', true], ['hoehle', true]] as [
+    RegionId,
+    boolean,
+  ][]) {
+    const name = `Begleiter ${bett}${straight ? ' gerade' : ''}`;
+    const p = buddyRoute(w, bett, straight);
+    check(name, p);
+    if (!p) continue;
+    if (key(p.stops.home) !== key(cushionOf(w, bett)!)) bad.push(`${name}: nicht vom Kissen`);
+    // bis aufs Kissen am anderen Bett
+    if (key(p.stops.out) !== key(cushionOf(w, other[bett])!)) bad.push(`${name}: Ziel ${key(p.stops.out)}`);
+    if (!p.oneway) bad.push(`${name}: nicht nur hin`);
+    // durch den Gang des Wolkentors (nie über Felsen in die Wolkenwelt)
+    if (!p.path.some((c) => deep.includes(key(c)))) bad.push(`${name}: nicht durch den Gang`);
+    // aus der Grotte steigt er erst senkrecht auf (wie ein Aufzug), aus dem Gletschertal nicht
+    const up = p.path.filter((c) => key(c) === key(p.path[0]!)).length - 1;
+    if ((bett === 'eis' || bett === 'hoehle') && up !== (bett === 'eis' ? 0 : HOVER))
+      bad.push(`${name}: Aufstieg ${up}`);
+  }
+  // gerade ist nie länger als durch die Tür seiner Welt
+  for (const bett of ['eis', 'hoehle'] as const)
+    if (buddyRoute(w, bett, true)!.path.length > buddyRoute(w, bett)!.path.length) bad.push(`${bett}: gerade länger`);
 }
 
 describe('Glitzi fliegt: Strecken', () => {
@@ -133,7 +185,7 @@ describe('Glitzi fliegt: Strecken', () => {
   });
 
   it.each(ROUTE_SEEDS)(
-    'Seed %i: erster Flug von jedem Bett: vom Kissen bis neben die Torplatte des Wolkentors, nie über eine Torplatte, 15–30 s, höchstens 13,2 Felder je s; als Begleiter von Bett zu Bett (Lichtung ↔ Wolkenbett, Festfahrt bis zum Lichtungsbett), aus Gletschertal und Grotte bis neben die Platte',
+    'Seed %i: erster Flug von jedem Bett: vom Kissen bis neben die Torplatte des Wolkentors, nie über eine Torplatte, 15–30 s, höchstens 13,2 Felder je s; als Begleiter von Bett zu Bett (Lichtung ↔ Wolkenbett, Festfahrt bis zum Lichtungsbett), seit #52 aus Gletschertal und Grotte bis aufs Kissen am Wolkenbett (gerade oder durch die Tür seiner Welt)',
     (seed) => {
       const w = worldFor(seed);
       const g = w.gates.get('wolken')!;
@@ -160,25 +212,7 @@ describe('Glitzi fliegt: Strecken', () => {
         const up = r.path.filter((p) => key(p) === key(r.path[0]!)).length - 1;
         if (up !== (bett === 'eis' ? 0 : HOVER)) bad.push(`${bett}: Aufstieg ${up}`);
       }
-      // als Begleiter (#33): von jedem Bett, an dem er liegen kann; seit #47 von Bett zu Bett (Lichtung ↔ Wolkenbett)
-      const other: Partial<Record<RegionId, RegionId>> = { lichtung: 'wolken', wolken: 'lichtung' };
-      const deep = [BESIDE, -BESIDE].map((u) =>
-        key([g.mid[0] + g.out[0] * g.deep - g.out[1] * u, g.mid[1] + g.out[1] * g.deep + g.out[0] * u]),
-      );
-      for (const bett of [...BEDS, 'wolken'] as const) {
-        const p = buddyRoute(w, bett);
-        check(`Begleiter ${bett}`, p);
-        if (!p) continue;
-        if (key(p.stops.home) !== key(cushionOf(w, bett)!)) bad.push(`Begleiter ${bett}: nicht vom Kissen`);
-        // zwischen Lichtung und Wolkenwelt bis aufs Kissen am anderen Bett; aus Gletschertal und Grotte neben die Platte
-        const there = other[bett];
-        const beside = [BESIDE, -BESIDE].some((u) => key(plateRow(g, u)) === key(p.stops.out));
-        const goal = there ? key(p.stops.out) === key(cushionOf(w, there)!) : beside;
-        if (!goal) bad.push(`Begleiter ${bett}: Ziel ${key(p.stops.out)}`);
-        if (!p.oneway) bad.push(`Begleiter ${bett}: nicht nur hin`);
-        // durch den Gang des Wolkentors (nie über Felsen in die Wolkenwelt)
-        if (there && !p.path.some((c) => deep.includes(key(c)))) bad.push(`Begleiter ${bett}: nicht durch den Gang`);
-      }
+      buddyBad(w, check, bad);
       // die Festfahrt (#26): Schleife über die Lichtung vor der Bucht, dann wie der Heimflug aufs Kissen am Lichtungsbett
       const f = feastRoute(w);
       check('Festfahrt', f);
@@ -414,7 +448,7 @@ describe('Glitzi fliegt von Bett zu Bett (#47)', () => {
     },
   );
 
-  it('zu Fuß mit ihm am Kissen angekommen, übernimmt er das Bett (Lichtung und Wolkenwelt); am Schneebett nicht (#52)', () => {
+  it('zu Fuß mit ihm am Kissen angekommen, übernimmt er das Bett (Lichtung und Wolkenwelt, seit #52 auch das Schneebett: von dort fliegt er bis ans Wolkenbett)', () => {
     const w = worldFor(1);
     const s0 = woken(ready(w, 'lichtung', OFFEN, OPEN), w);
     // in der Wolkenwelt, weit weg vom Wolkenbett: Er steht auf und folgt
@@ -428,13 +462,15 @@ describe('Glitzi fliegt von Bett zu Bett (#47)', () => {
     expect(bettOf(there.packs)).toBe('wolken');
     expect(glitzi(there)).toBeUndefined();
     expect(drache.route(w, there)?.stops.home).toEqual(cloud);
-    // am Schneebett: Er folgt weiter, das Bett bleibt (der Flug aus dem Gletschertal kommt mit #52)
+    // am Schneebett (#52): Er übernimmt es und liegt mit Sattel darauf; der Flug geht bis aufs Kissen am Wolkenbett
     const ice = cushionOf(w, 'eis')!;
     const [ix, iy] = farFrom(there, w, 'eis', ice, STAY + 3);
     const inIce = run({ ...there, player: { ...there.player, x: ix, y: iy } }, w, ticks(30)).s;
+    expect(bettOf(inIce.packs)).toBe('wolken');
     const atIce = run(beside(inIce, w, ice)!, w, ticks(2)).s;
-    expect(bettOf(atIce.packs)).toBe('wolken');
-    expect(glitzi(atIce)).toBeDefined();
+    expect(bettOf(atIce.packs)).toBe('eis');
+    expect(glitzi(atIce)).toBeUndefined();
+    expect(drache.route(w, atIce)?.stops).toEqual({ home: ice, out: cloud });
   });
 
   it('der Tag nach einem Flug: im Wolkenbett geschlafen liegt er morgens dort; neu geladen liegt er am Bett, in dem die Figur aufwacht', () => {
@@ -513,4 +549,140 @@ describe('Klangstein des Tors und Portal der Wolkenwelt (Lieferung 4)', () => {
       expect(bad, `Seed ${seed}`).toEqual([]);
     },
   );
+});
+
+describe('Glitzi fliegt aus Gletschertal und Grotte bis zum Wolkenbett (#52)', () => {
+  const OPEN = ['eis', 'hoehle', 'wolken'];
+  const OFFEN = { fahrt: { wolken: { stage: 'offen' } } };
+  const AFAR_BEDS = ['eis', 'hoehle'] as const;
+  /** gerade über die Felsen geht ohne Nebel (keine Torplatte, kein Land hinter einem geschlossenen Tor)? */
+  const free = (w: World, bett: RegionId) => clear(legOf(w, bett, cushionOf(w, bett)), OPEN as never, () => true);
+
+  it('die Seeds der Flüge aus Gletschertal und Grotte liegen in allen vier Lagen des Gangs', () => {
+    const lagen = new Set([1, ...AFAR_SEEDS].map((seed) => worldFor(seed).gates.get('wolken')!.out.join()));
+    expect([...lagen].sort()).toEqual(['-1,0', '0,-1', '0,1', '1,0']);
+  });
+
+  it.each([1, ...AFAR_SEEDS].flatMap((seed) => AFAR_BEDS.map((bett) => [seed, bett] as const)))(
+    'Seed %i, Bett %s: einsteigen am Kissen, bis aufs Kissen am Wolkenbett fliegen (gerade, wo alles erkundet ist, sonst durch die Tür seiner Welt), er übernimmt das Bett, weiter drücken fliegt nicht zurück',
+    (seed, bett) => {
+      const w = worldFor(seed);
+      const cloud = cushionOf(w, 'wolken')!;
+      // alles erkundet (Nebel aus): gerade, wo es ohne Nebel geht; im Nebel ringsum nur Bett und Gang: durch die Tür
+      const fog = new Fog();
+      for (const p of [cushionOf(w, bett)!, cloud]) fog.reveal(...p, 12);
+      for (const [name, seen] of [
+        ['erkundet', undefined],
+        ['Nebel', (x: number, y: number) => fog.has(x, y) || w.cell(x, y).region !== 'border'],
+      ] as const) {
+        const s0 = woken(ready(w, bett, OFFEN, OPEN), w);
+        expect(saddled(s0), name).toBe(true);
+        const s1 = run(s0, w, [TICK], seen).s; // er entscheidet am Boden
+        const straight = !seen && free(w, bett);
+        const r = drache.route(w, s1)!;
+        expect(r.path, name).toEqual(buddyRoute(w, bett, straight)!.path);
+        expect(r.stops, name).toEqual({ home: cushionOf(w, bett), out: cloud });
+        let swapped = 0; // die Strecke wechselt unterwegs nie
+        const hin = fly(s1, w, cushionOf(w, bett)!, seen, (cur) => {
+          if (cur.ride && drache.route(w, cur)?.path !== r.path) swapped++;
+        });
+        expect(swapped, name).toBe(0);
+        expect(rides(hin.events), name).toEqual(expect.arrayContaining(['board', 'go', 'arrive', 'alight']));
+        expect(bettOf(hin.s.packs), name).toBe('wolken');
+        expect(w.realm(hin.s.player.x, hin.s.player.y), name).toBe('wolken');
+        expect(glitzi(hin.s), name).toMatchObject({ x: cloud[0], y: cloud[1], landed: true, buddy: true });
+        expect(
+          rides(run(hin.s, w, [{ type: 'move', dir: hin.s.player.dir, fresh: true }, ...ticks(25)]).events),
+        ).not.toContain('board');
+      }
+    },
+  );
+
+  it('gerade nur über offene Gegenden und erkundete Felder, nie über eine Torplatte oder Land hinter einem geschlossenen Tor', () => {
+    const all = () => true;
+    let [plate, closed, ok] = [0, 0, 0];
+    for (const seed of [1, 3, 7, ...AFAR_SEEDS])
+      for (const bett of AFAR_BEDS) {
+        const w = worldFor(seed);
+        const leg = legOf(w, bett, cushionOf(w, bett))!;
+        const shut = [...leg.gates].filter((g) => !OPEN.includes(g));
+        expect(clear(leg, OPEN as never, all)).toBe(!leg.plate && !shut.length);
+        if (leg.plate) plate++;
+        else if (shut.length) {
+          closed++;
+          // mit offenem Tor ginge es: Es liegt nur am Tor
+          expect(clear(leg, [...OPEN, ...shut] as never, all)).toBe(true);
+        } else {
+          ok++;
+          // ein Feld im Nebel genügt, dann nicht
+          const [fx, fy] = leg.cells[Math.floor(leg.cells.length / 2)]!;
+          expect(clear(leg, OPEN as never, (x, y) => x !== fx || y !== fy)).toBe(false);
+          // ohne das Tor seiner eigenen Welt nicht (dahinter liegt sein Bett)
+          expect(clear(leg, OPEN.filter((g) => g !== bett) as never, all)).toBe(false);
+        }
+      }
+    expect(plate).toBeGreaterThan(0);
+    expect(closed).toBeGreaterThan(0);
+    expect(ok).toBeGreaterThan(0);
+  });
+
+  it('der gerade Flug deckt keinen Nebel auf: über den erkundeten Felsring lichtet sich nichts', () => {
+    // ein Seed, in dem das gerade Stück über den Felsring geht (Fels zwischen den Gegenden)
+    const [w, bett] = [1, ...AFAR_SEEDS]
+      .flatMap((seed) => AFAR_BEDS.map((b) => [worldFor(seed), b] as const))
+      .find(
+        ([w, b]) =>
+          free(w, b) && legOf(w, b, cushionOf(w, b))!.cells.some(([x, y]) => w.cell(x, y).region === 'border'),
+      )!;
+    const leg = legOf(w, bett, cushionOf(w, bett))!;
+    const ring = leg.cells.filter(([x, y]) => w.cell(x, y).region === 'border');
+    expect(ring.length).toBeGreaterThan(2);
+    // erkundet: nur das gerade Stück und die Betten (wie nach einem Gang am Felsring entlang)
+    const fog = new Fog();
+    for (const [x, y] of leg.cells) fog.reveal(x, y, 1);
+    for (const b of [bett, 'wolken'] as const) fog.reveal(...w.homes[b].bed, 12);
+    const seen = (x: number, y: number) => fog.has(x, y);
+    const s1 = run(woken(ready(w, bett, OFFEN, OPEN), w), w, [TICK], seen).s;
+    expect(drache.route(w, s1)!.path).toEqual(buddyRoute(w, bett, true)!.path);
+    const before = fog.size;
+    const gates = [...w.gates.values()];
+    let [onLeg, lifted] = [0, 0];
+    fly(s1, w, cushionOf(w, bett)!, seen, (cur) => {
+      if (!cur.ride) return;
+      const air = cur.ride.id === 'wolken';
+      liftAt(fog, gates, cur.player.x, cur.player.y, undefined, air);
+      if (cur.ride.pos < leg.cells.length + (bett === 'hoehle' ? HOVER : 0)) {
+        onLeg++;
+        lifted = fog.size - before;
+      }
+    });
+    expect(lifted).toBe(0); // über dem erkundeten Stück: nichts aufgedeckt
+    expect(onLeg).toBeGreaterThan(leg.cells.length / 2);
+    // zu Fuß lichtet sich der Nebel wie immer
+    expect(liftAt(fog, gates, ...ring[0]!, undefined, false).length).toBeGreaterThan(0);
+  });
+
+  it('Rückfall: geht kein Weg bis zum Wolkenbett (Torplatte im Gang), fliegt er zum Lichtungsbett und liegt dort gleich wieder mit Sattel', () => {
+    const real = worldFor(1);
+    const g = real.gates.get('wolken')!;
+    // im Gang des Wolkentors liegt (nur hier) eine Torplatte quer: Kein Flug kommt hindurch
+    const block = new Set<string>();
+    for (let u = -3; u <= 3; u++)
+      block.add(key([g.mid[0] + g.out[0] * 3 - g.out[1] * u, g.mid[1] + g.out[1] * 3 + g.out[0] * u]));
+    const w: World = {
+      ...real,
+      cell: (x, y) => (block.has(`${x},${y}`) ? { ...real.cell(x, y), plate: 'wolken' } : real.cell(x, y)),
+    };
+    for (const bett of AFAR_BEDS) {
+      const r = buddyRoute(w, bett, true)!;
+      expect(r.stops.out).toEqual(cushionOf(w, 'lichtung'));
+      expect(r.path.some(([x, y]) => w.cell(x, y).plate)).toBe(false);
+      const s0 = woken(ready(w, bett, OFFEN, OPEN), w);
+      const hin = fly(s0, w, cushionOf(w, bett)!);
+      expect(bettOf(hin.s.packs)).toBe('lichtung');
+      expect(w.realm(hin.s.player.x, hin.s.player.y)).toBe('lichtung');
+      expect(glitzi(hin.s)).toBeUndefined(); // kein Wesen: Er liegt mit Sattel auf dem Kissen
+      expect(saddled(hin.s)).toBe(true);
+    }
+  });
 });

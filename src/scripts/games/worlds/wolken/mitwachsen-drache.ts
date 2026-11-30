@@ -26,7 +26,7 @@
 // Migration) in allen Welten: Er liegt am Platz des Gasts neben dem Bett, in dem zuletzt geschlafen wurde (`bett`, nach
 // dem Laden dort, wo die Figur aufwacht), morgens schlafend, bis man ihn antippt oder in ihn läuft; wach und nah am Kissen
 // ist er das Fahrzeug (mitwachsen-flight.ts, `buddyRoute`, seit #47 von Bett zu Bett), weiter weg folgt er ohne Sattel
-// (`solo`). Seit #47 übernimmt er das Bett, an dessen Kissen die Figur mit ihm ankommt (Lichtung und Wolkenwelt,
+// (`solo`). Seit #47 übernimmt er das Bett, an dessen Kissen die Figur mit ihm ankommt (seit #52 an jedem Bett,
 // `SHUTTLE`; geflogen: `landed` in mitwachsen-flight.ts, zu Fuß: `arrive`); nach einer Landung legt er sich erst mit
 // Sattel hin, wenn die Figur einmal weiter als `BACK` vom Kissen weg war (`Animal.landed`): kein Rückflug aus Versehen.
 // Fährt die Figur mit einem anderen Fahrzeug, fliegt er nebenher (`aloft`, besetzt kein Feld, das Bild zeichnet sein
@@ -47,6 +47,7 @@ import type { Sight } from '../../mitwachsen-sight';
 import { TAP_REACH } from '../../mitwachsen-ride-kit';
 import { rank, rideOf, withRide, type RideEntry } from '../../mitwachsen-ride-save';
 import { canStep, standHeight, type World } from '../../mitwachsen-world';
+import { AFAR, choose, clear, legOf } from './mitwachsen-flight-way';
 import { bettOf, withBett } from './mitwachsen-wolken-save';
 
 /** Glitzi unter den Wesen: ein Gast aus der Wolkenwelt (wie Tok `hoehle:tok`) */
@@ -63,8 +64,11 @@ export const STAY = 5;
 export const BACK = 3;
 /** Wartet die Figur, pustet er höchstens so oft einen leisen Glitzerpuff (20 s) */
 export const PUFF_EVERY = 200;
-/** Die Betten des Pendels (#47): zwischen ihren Kissen fliegt er hin und her und übernimmt das Bett, an dem er ankommt */
-export const SHUTTLE: readonly RegionId[] = ['lichtung', 'wolken'];
+/**
+ * Die Betten, deren Bett er übernimmt, wenn die Figur mit ihm an ihrem Kissen ankommt (#47: Pendel Lichtung ↔
+ * Wolkenwelt; seit #52 auch Gletschertal und Grotte, von dort fliegt er bis ans Wolkenbett)
+ */
+export const SHUTTLE: readonly RegionId[] = ['lichtung', 'wolken', 'eis', 'hoehle'];
 /** So nah am Bett (Felder, Schachbrett) liegt sein Wolkenkissen höchstens */
 export const BEDSIDE = 4;
 /**
@@ -76,6 +80,7 @@ export const GUEST: Point = [3, -1];
 
 type Walker = Heralded['animals'][number];
 type Cmd = 'move' | 'action' | 'tick';
+type Explored = (x: number, y: number) => boolean;
 /** Was er vom Hinführen sieht (mitwachsen-sight.ts, `State.lure`): wohin der Freund gerade führt und wer an seiner Stelle */
 type Led = Heralded & { lure?: { friend?: { x: number; y: number; at: Point; by?: string } } };
 const STEPS = Object.values(DIRS);
@@ -168,10 +173,10 @@ const remove = (s: Heralded) => void (s.animals = s.animals.filter((a) => a.id !
  * (und nach dem Laden) am Bett liegen, aufwachen, wenn der Spielstand es sagt, wach der Figur folgen und warten. Solange
  * das Glitzerfeuer läuft, regelt es ihn (mitwachsen-glitzer.ts)
  */
-export function dracheStep(s: Heralded, world: World, cmd: Cmd, events: Events) {
+export function dracheStep(s: Heralded, world: World, cmd: Cmd, events: Events, explored: Explored) {
   if (s.heave?.gate === 'wolken' || s.ride?.id === RIDE) return; // im Flug zeigt ihn das Fahrzeug
   const d = s.animals.find((a) => a.id === DRACHE);
-  if (s.openGates.includes('wolken') && buddy(dracheOf(s.packs))) return buddyStep(s, world, d, cmd, events);
+  if (s.openGates.includes('wolken') && buddy(dracheOf(s.packs))) return buddyStep(s, world, d, cmd, events, explored);
   if (s.openGates.includes('wolken') || !keyInPlay('wolken', s.openGates)) return void (d && remove(s));
   if (events.some((e) => e.type === 'sleep')) return sleepIn(s, world, d, events);
   const saved = dracheOf(s.packs);
@@ -184,11 +189,22 @@ export function dracheStep(s: Heralded, world: World, cmd: Cmd, events: Events) 
 }
 
 /**
+ * Liegt er am Bett von Gletschertal oder Grotte (#52): Fliegt er von dort gerade über die Felsen (jedes Feld erkundet, nur
+ * offene Gegenden, keine Torplatte; mitwachsen-flight-way.ts)? Nur am Boden entschieden, im Flug bleibt es dabei
+ */
+function decide(s: Heralded, world: World, explored: Explored) {
+  const bett = bettOf(s.packs);
+  if (bett && AFAR.includes(bett))
+    choose(world, bett, clear(legOf(world, bett, cushionOf(world, bett)), s.openGates, explored));
+}
+
+/**
  * Als Begleiter nach jedem Befehl (#33): beim Einschlafen ans neue Bett (schlafend), nach dem Laden am Bett der Figur
  * (schlafend); er schläft, bis man ihn weckt (`dracheMeet`). Wach: nah am Kissen ist er das Fahrzeug, sonst folgt er; im
  * Fahrzeug eines anderen fliegt er nebenher (im Tunnel wartet er am Halt), führt er zu Neuem, fliegt er voraus
  */
-function buddyStep(s: Heralded, world: World, d: Walker | undefined, cmd: Cmd, events: Events) {
+function buddyStep(s: Heralded, world: World, d: Walker | undefined, cmd: Cmd, events: Events, explored: Explored) {
+  decide(s, world, explored);
   if (events.some((e) => e.type === 'sleep')) return sleepIn(s, world, d, events);
   if (!d) {
     // nach dem Laden: am Bett, wo die Figur aufwacht, schlafend (auch wenn die erste Taste sie gleich weckt)
@@ -226,7 +242,8 @@ function walk(s: Heralded, world: World, d: Walker, events: Events) {
 /**
  * Zu Fuß mit ihm an einem Kissen angekommen (#47): Kommt die Figur mit dem folgenden Glitzi höchstens `BACK` an das
  * Kissen eines anderen Betts des Pendels (`SHUTTLE`), übernimmt er dieses Bett (`bett`); dann legt er sich dort mit
- * Sattel hin, und das Pendel geht von hier weiter. Gletschertal und Grotte bleiben, wie sie waren (#52)
+ * Sattel hin, und das Pendel geht von hier weiter; seit #52 auch in Gletschertal und Grotte (von dort fliegt er bis ans
+ * Wolkenbett)
  */
 function arrive(s: Heralded, world: World) {
   const realm = world.realm(s.player.x, s.player.y);
