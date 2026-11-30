@@ -5,7 +5,9 @@
 // misst dabei: Abstand der Bilder (requestAnimationFrame, mit GPU), Zeit in `render` und beim Bauen der Stücke
 // (`World3D.stats` in mitwachsen-3d.ts) und Bilder mit Loch (ein Stück um das Ziel fehlt noch). Dazu ein Lauf im Stand.
 // Aufruf: `node scripts/measure-ride.ts` (mit `taskset -c 0,1` auf 2 CPUs wie gates:ci). Ergebnis als Tabelle;
-// die Zahlen stehen in der Spec (Abschnitt „Tok und die Bahn“, Messen).
+// die Zahlen stehen in der Spec (Abschnitt „Tok und die Bahn“, Messen). Mit `FLY=1` statt des Zugs Glitzis Flug aus der
+// Grotte bis zum Wolkenbett (#65, `?entwickler=wolken&tor=1&bett=hoehle`, Seed 1, sein eigenes Tempo), dazu ein Lauf
+// im Stand; `SPEEDS` zählt dann nicht.
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from '@playwright/test';
 
@@ -13,6 +15,7 @@ const PORT = 4339;
 const BASE = `http://localhost:${PORT}`;
 /** Tempo je Lauf in Feldern je Sekunde (0: im Stand, so lange wie die Fahrt bei 6) */
 const SPEEDS = (process.env.SPEEDS ?? '0,6,8,10').split(',').map(Number);
+const FLY = !!process.env.FLY;
 
 type Stats = {
   frames: number;
@@ -26,7 +29,7 @@ type Stats = {
 type El = {
   state: {
     player: { x: number; y: number; dir: string };
-    animals: unknown[];
+    animals: { id: string; x: number; y: number }[];
     ride?: { speed: number; pos: number; phase: string };
   };
   world: { cell(x: number, y: number): { stop?: string } };
@@ -95,6 +98,12 @@ async function run(page: Page, speed: number, stillMs: number) {
     },
     [speed, stillMs] as const,
   );
+  return finish(page);
+}
+
+/** Warten, bis die Figur ausgestiegen ist (im Stand: die Zeit ist um), dann die Messwerte */
+async function finish(page: Page) {
+  const game = page.locator('larmic-mitwachsen');
   const t0 = Date.now();
   // warten auf einen Zustand: die Figur ist ausgestiegen (im Stand: die Zeit ist um)
   await page.waitForFunction(
@@ -131,6 +140,63 @@ async function run(page: Page, speed: number, stillMs: number) {
   }, secs);
 }
 
+/** Glitzis Flug (`FLY`): aufwachen, ihn wecken, aufsitzen, fliegen bis zum Absteigen (bzw. im Stand warten), Messwerte */
+async function flight(page: Page, still: boolean, stillMs: number) {
+  await page.goto(`${BASE}/?entwickler=wolken&tor=1&bett=hoehle`);
+  await page.waitForSelector('larmic-mitwachsen.settled.three', { timeout: 60_000 });
+  const ok = page.getByRole('button', { name: /Verstanden/ });
+  if (await ok.isVisible()) await ok.click();
+  const game = page.locator('larmic-mitwachsen');
+  await game.evaluate((node) => (node as unknown as El).apply({ type: 'move', dir: 's' })); // aufwachen
+  // neben ihn treten und gegen ihn laufen: erst weckt es ihn (er liegt mit Sattel), dann sitzt die Figur auf
+  const into = (which: 'drache' | 'sattel') =>
+    game.evaluate((node, w) => {
+      const el = node as unknown as El;
+      const d =
+        w === 'drache'
+          ? el.state.animals.find((a) => a.id === 'wolken:drache')
+          : el.rides.find((b) => b.id === 'ride:wolken');
+      if (!d) return false;
+      const steps = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] } as const;
+      for (const [dir, [dx, dy]] of Object.entries(steps)) {
+        const [x, y] = [Math.round(d.x) - dx, Math.round(d.y) - dy];
+        const c = el.world.cell(x, y) as { solid?: boolean; ground?: string };
+        if (c.solid || c.ground === 'water' || el.state.animals.some((a) => a.x === x && a.y === y)) continue;
+        el.state = { ...el.state, player: { x, y, dir } };
+        (el as unknown as { lift(): void }).lift(); // Nebel wie beim Gehen
+        el.apply({ type: 'move', dir, fresh: true });
+        return true;
+      }
+      return false;
+    }, which);
+  await page.waitForFunction(() => {
+    const el = document.querySelector('larmic-mitwachsen') as unknown as El;
+    return el.state.animals.some((a) => a.id === 'wolken:drache');
+  });
+  await into('drache');
+  if (!still)
+    for (let i = 0; i < 100 && !(await game.evaluate((n) => !!(n as unknown as El).state.ride)); i++) {
+      await into('sattel');
+      await page.waitForTimeout(300);
+    }
+  await game.evaluate((node, ms) => {
+    const el = node as unknown as El;
+    Object.assign(el.gl3d!.stats, { frames: 0, ms: 0, maxMs: 0, built: 0, buildMs: 0, maxBuildMs: 0, holes: 0 });
+    const w = window as unknown as Probe;
+    w.__gaps = [];
+    w.__stop = false;
+    w.__until = el.state.ride ? Infinity : performance.now() + ms;
+    let last = performance.now();
+    const loop = (t: number) => {
+      w.__gaps.push(t - last);
+      last = t;
+      if (!w.__stop) requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }, stillMs);
+  return finish(page);
+}
+
 const server = spawn(process.execPath, ['e2e/serve.ts'], {
   env: { ...process.env, PORT: String(PORT) },
   stdio: 'ignore',
@@ -139,7 +205,7 @@ try {
   await waitServer();
   const browser = await chromium.launch();
   const rows: Record<string, unknown>[] = [];
-  for (const v of SPEEDS) {
+  for (const v of FLY ? [0, 1, 1] : SPEEDS) {
     const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
     // Seed 1 (wie der Browser-Test des Zugs): die erste neue Welt bekommt den Seed aus crypto.getRandomValues
     await ctx.addInitScript(() => {
@@ -149,7 +215,11 @@ try {
       Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
     });
     const page = await ctx.newPage();
-    rows.push({ tempo: v ? `${v} Felder/s` : 'Stand', ...(await run(page, v, 12_000)) });
+    rows.push(
+      FLY
+        ? { flug: v ? 'Glitzi Grotte → Wolkenbett' : 'Stand', ...(await flight(page, !v, 12_000)) }
+        : { tempo: v ? `${v} Felder/s` : 'Stand', ...(await run(page, v, 12_000)) },
+    );
     await ctx.close();
   }
   await browser.close();
