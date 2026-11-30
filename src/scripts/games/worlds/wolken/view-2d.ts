@@ -8,7 +8,8 @@
 // (`score`, mitwachsen-freunde.ts); Brückenschalter, Schleier der blassen Brücken, der laufende Regenbogen und die Töne
 // der Brücken (mitwachsen-bruecken-look.ts); Wolkenhaufen und Wolkenschafe, Sternchen samt Ziffer über der Figur und ihre
 // Töne (mitwachsen-schafe-look.ts); Trampolin, Rutsche, Glitzerbrunnen, Sternenteich und Pusteblumen samt Tönen
-// (mitwachsen-spielorte-look.ts) und die Festfahrt mit großem Regenbogen und erstem Stern (mitwachsen-fest-look.ts). Wetter, Sonnenregen und Regenbogen kommen später
+// (mitwachsen-spielorte-look.ts), die Festfahrt mit großem Regenbogen und erstem Stern (mitwachsen-fest-look.ts), seit U7
+// (#51) Wolkentürmchen und treibende Wölkchen über dem Himmel (mitwachsen-himmel.ts). Wetter, Sonnenregen und Regenbogen kommen später
 // (Plan docs/games/wolkenwelt.md, Lieferung 8).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“)
 
@@ -31,6 +32,7 @@ import {
   slideFx,
 } from './mitwachsen-spielorte-look';
 import { feastBodies, feastFx } from './mitwachsen-fest-look';
+import { driftBodies } from './mitwachsen-himmel';
 
 /** Dinge der Wolkenwelt: Quader wie in 3D */
 export const look: DrawDeco = (world, c, x, y) => wolkenBoxes(world, c, x, y);
@@ -51,6 +53,7 @@ export const view: View2D = {
     cloudflower: look, // Füllung (U5 #49)
     stardust: look,
     starlantern: look,
+    cloudtower: look, // Wolkentürmchen (U7 #51)
     rainbowbush: bowl,
     rainbowswitch: switchDeco,
     cloudheap: heapDeco,
@@ -64,7 +67,7 @@ export const view: View2D = {
   rails: veilBoxes, // Schleier der blassen Brücken
   // weicher Fleck unter Trog und Schale (das Gieß-Wölkchen schwebt, die Rückwand ist selbst Wolke)
   foot: (_world, c, x, y) =>
-    c.deco === 'cloudtrough' || c.deco === 'cloudbowl' || c.deco === 'rainbowbush'
+    c.deco === 'cloudtrough' || c.deco === 'cloudbowl' || c.deco === 'rainbowbush' || c.deco === 'cloudtower'
       ? [x + 0.5, y + 0.5, c.h, 0.42, 0.32]
       : null,
   heaven: WOLKEN_COLORS.sky,
@@ -79,6 +82,7 @@ export const view: View2D = {
     ...starBodies(state, world),
     ...slideBodies(state, world, at),
     ...feastBodies(state, world, at),
+    ...driftBodies(state, world, at), // treibende Wölkchen über dem Himmel (U7 #51)
   ],
   // die Festfahrt ist Glitzis Fest: vor seinen gewohnten Tönen
   rideFx: (e, state) => feastFx(e, state) ?? flightFx(e) ?? ferryFx(e) ?? slideFx(e),

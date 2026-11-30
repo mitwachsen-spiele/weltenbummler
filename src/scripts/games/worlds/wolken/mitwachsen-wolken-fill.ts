@@ -4,7 +4,9 @@
 // Brückenköpfen, am Portal und am künftigen Blasensteg. Die Laternen kommen vor der Suche, was man erreicht (dort wohnt
 // niemand, der Test „alles erreichbar“ sieht sie), das Flache ganz zuletzt, nach Wohnplätzen und Wohnorten der Tiere: So
 // würfelt es nichts neu, und nichts weicht ihm. Frei bleiben die Plätze der Sperrliste (`WOLKEN.fill.keep`); alles liegt in
-// der Fläche `WOLKEN.shape`, nichts auf Steg, Brücke, Rutsche, Garten, Plattform oder Schleife.
+// der Fläche `WOLKEN.shape`, nichts auf Steg, Brücke, Rutsche, Garten, Plattform oder Schleife. Seit U7 (#51) dazu die
+// Wolkentürmchen auf Hüpfwolke, Blütenwolke und Berg (fest, wie die Laternen vor der Suche, nie im Streifen an den Wegen
+// `waysOf`); jedes nimmt der flachen Füllung ein Feld.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Füllung)
 
 import { hash, rand01 } from '../../../../lib/games/rng';
@@ -30,6 +32,7 @@ const RING = [-1, 0, 1].flatMap((dv) => [-1, 0, 1].map((du) => [du, dv] as const
 const NEAR = [-2, -1, 0, 1, 2]
   .flatMap((dv) => [-2, -1, 0, 1, 2].map((du) => [du, dv] as const))
   .sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+const STEPS = RING.filter(([du, dv]) => !du || !dv);
 const ISLES = WOLKEN.isles as Readonly<Record<IsleId, Isle>>;
 const BRIDGES = WOLKEN.bridges as readonly Bridge[];
 const { rx, ry } = WOLKEN.shape;
@@ -64,6 +67,126 @@ export function placeLanterns(at: At, heads: Heads, map: Map<string, Cell>, put:
   }
 }
 
+/** Kann man auf dem Feld stehen (Wolkenboden, Regenbogen, Steg; nichts Festes, kein Himmel)? */
+const stand = (c: Cell | undefined): c is Cell =>
+  !!c && !c.solid && !c.gate && c.ground !== 'sky' && c.ground !== 'water';
+
+/**
+ * Ein kürzester Weg zu Fuß von `from` nach `to` über Felder aus `realm` (eine Stufe hinauf, hinab immer): von den
+ * kürzesten der, der der geraden Linie am nächsten bleibt – so läuft das Kind (wie der Test „Gedränge am Tor“, U6 #50)
+ */
+function wayOf(from: Point, to: Point, map: ReadonlyMap<string, Cell>, realm: ReadonlySet<string>): Point[] {
+  const at = (p: Point) => (realm.has(key(...p)) ? map.get(key(...p)) : undefined);
+  const dist = new Map([[key(...to), 0]]);
+  const queue: Point[] = [to];
+  for (let i = 0; i < queue.length; i++) {
+    const p = queue[i]!;
+    const h = at(p)!.h; // nur Felder, auf denen man steht, kommen in die Liste
+    for (const [dx, dy] of STEPS) {
+      const n: Point = [p[0] + dx, p[1] + dy];
+      const c = at(n);
+      if (dist.has(key(...n)) || !stand(c) || h - c.h > 1) continue;
+      dist.set(key(...n), dist.get(key(...p))! + 1);
+      queue.push(n);
+    }
+  }
+  const [vx, vy] = [to[0] - from[0], to[1] - from[1]];
+  const off = ([x, y]: Point) => {
+    const t = Math.max(0, Math.min(1, ((x - from[0]) * vx + (y - from[1]) * vy) / (vx * vx + vy * vy || 1)));
+    return Math.hypot(x - from[0] - t * vx, y - from[1] - t * vy);
+  };
+  const way: Point[] = [from];
+  for (let p = from, d = dist.get(key(...from)); d; d--) {
+    const next = STEPS.map(([dx, dy]): Point => [p[0] + dx, p[1] + dy])
+      .filter((n) => dist.get(key(...n)) === d - 1)
+      .sort((a, b) => off(a) - off(b))[0];
+    if (!next) break;
+    way.push((p = next));
+  }
+  return way;
+}
+
+/**
+ * Die Wege des Kinds [quer, vom Tor weg] → Felder: Mündung → Bett (`bed`, wo die Figur aufwacht), Bett → Köpfe von B,
+ * C, D; über die Inseln von Brückenkopf zu Brückenkopf und zu den Halten der Trage-Wölkchen (am anderen Ende von B nach D,
+ * von D zum Gipfel, von C zum Halt auf der Blütenwolke)
+ */
+export function legsOf(at: At, heads: Heads, bed: Point): [Point, Point][] {
+  const head = (id: string, far = false) => {
+    const b = BRIDGES.find((x) => x.id === id)!; // B, C, D gibt es seit U5 immer (Test)
+    return at(...heads.head(far ? flip(b) : b));
+  };
+  const [t1, t2] = WOLKEN.ferries.map((f) => at(...f.home)) as [Point, Point];
+  return [
+    [at(0, 1), bed],
+    ...BRIDGES.map((x): [Point, Point] => [bed, at(...heads.head(x))]),
+    [head('b', true), head('d')],
+    [head('d', true), t1],
+    [head('c', true), t2],
+  ];
+}
+
+/**
+ * Streifen an den Wegen des Kinds (`legsOf`) als "x,y": jedes Feld bis zwei Felder (auch schräg) neben einem kürzesten
+ * Weg. Dort steht kein Türmchen und wohnt kein erstes Tier (Gedränge am Tor, U6 #50; U7 #51)
+ */
+export function waysOf(at: At, heads: Heads, bed: Point, map: ReadonlyMap<string, Cell>, realm: ReadonlySet<string>) {
+  const out = new Set<string>();
+  for (const [from, to] of legsOf(at, heads, bed))
+    for (const [x, y] of wayOf(from, to, map, realm))
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) out.add(key(x + dx, y + dy));
+  return out;
+}
+
+/**
+ * Wolkentürmchen setzen (aus `buildWolken`, nach den Laternen, vor der Suche, was man erreicht): auf den Inseln
+ * `WOLKEN.towers.isles` in gewürfelter Reihenfolge, je Insel höchstens `per`, je `apart` voneinander, bis `count`; nur auf
+ * freiem Wolkenboden fern der Sperrliste und der Wege (`ways`), ringsum nichts Festes, keine Plattform, kein
+ * Regenbogenboden (Brücke, Rutsche). Liefert, wie viele es wurden
+ */
+export function placeTowers(
+  seed: number,
+  at: At,
+  heads: Heads,
+  ways: ReadonlySet<string>,
+  map: Map<string, Cell>,
+  put: (p: Point, c: Cell) => void,
+): number {
+  const { count, per, apart, isles } = WOLKEN.towers;
+  const shut = keepOf(heads);
+  const spots: [IsleId, number, number][] = [];
+  for (const id of isles) {
+    const {
+      at: [mu, mo],
+      r,
+    } = ISLES[id];
+    for (let o = mo - r; o <= mo + r; o++)
+      for (let u = mu - r; u <= mu + r; u++)
+        if (Math.hypot(u - mu, o - mo) < r - 1 && !shut.some(([a, b, k]) => Math.hypot(u - a, o - b) <= k))
+          spots.push([id, u, o]);
+  }
+  spots.sort((a, b) => hash(seed, a[1], a[2], 170) - hash(seed, b[1], b[2], 170));
+  const done: [IsleId, number, number][] = [];
+  for (const [id, u, o] of spots) {
+    if (done.length >= count) break;
+    if (done.filter((d) => d[0] === id).length >= per || done.some((d) => Math.hypot(u - d[1], o - d[2]) < apart))
+      continue;
+    const [x, y] = at(u, o);
+    const c = map.get(key(x, y));
+    if (!bare(c) || ways.has(key(x, y))) continue;
+    const roomy = RING.every(([dx, dy]) => {
+      const n = map.get(key(x + dx, y + dy));
+      return !n?.portal && n?.ground !== 'rainbow' && (!n?.solid || n.deco === 'cloudpuff');
+    });
+    if (!roomy) continue;
+    const tones = WOLKEN.fill.blooms[id as Exclude<IsleId, 'stern'>];
+    const color = WOLKEN_COLORS.blooms[tones[hash(seed, u, o, 171) % tones.length]!]!;
+    put([x, y], { ...c, deco: 'cloudtower', solid: true, color });
+    done.push([id, u, o]);
+  }
+  return done.length;
+}
+
 /** Mitten der Sperrliste [quer, vom Tor weg] mit Radius (Garten ums Bett zählt im Raster der Karte, `bed`) */
 function keepOf(heads: Heads): [number, number, number][] {
   const k = WOLKEN.fill.keep;
@@ -91,9 +214,18 @@ const isleOf = (u: number, o: number) =>
  * Die flache Füllung setzen (ganz zuletzt in `buildWolken`): je Kästchen von `every` × `every` Feldern [quer, vom Tor
  * weg] höchstens eine Stelle an zufälligem Platz darin; auf den Inseln eine Wolkenblume samt Nachbarn in derselben Farbe
  * (die Mitte `note` 2+ mit mehr Blüten), auf der Sternwolke und oben am Berg Sternstaub. Nur auf freiem Wolkenboden (`bare`), fern der
- * Sperrliste und des Gartens (`bed`, `rain`: das Gieß-Wölkchen, im Raster der Karte)
+ * Sperrliste und des Gartens (`bed`, `rain`: das Gieß-Wölkchen, im Raster der Karte); `towers`: so viele Felder haben die
+ * Wolkentürmchen schon
  */
-export function adornWolken(seed: number, at: At, heads: Heads, bed: Point, rain: Point, map: Map<string, Cell>) {
+export function adornWolken(
+  seed: number,
+  at: At,
+  heads: Heads,
+  bed: Point,
+  rain: Point,
+  map: Map<string, Cell>,
+  towers = 0,
+) {
   const { every, count, flowers, twin, keep, blooms } = WOLKEN.fill;
   const shut = keepOf(heads);
   const open = (u: number, o: number) => {
@@ -137,7 +269,7 @@ export function adornWolken(seed: number, at: At, heads: Heads, bed: Point, rain
   for (let go = 0; go <= 2 * ry; go += every)
     for (let gu = -rx - (rx % every); gu <= rx; gu += every) boxes.push([gu, go]);
   boxes.sort((a, b) => hash(seed, ...a, 162) - hash(seed, ...b, 162));
-  let left = count;
+  let left = count - towers; // jedes Türmchen (U7 #51) nimmt ein Feld: die Kulisse bleibt gleich dicht
   for (const [gu, go] of boxes) {
     if (left <= 0) break;
     left -= spot(gu + (hash(seed, gu, go, 160) % every), go + (hash(seed, gu, go, 161) % every));

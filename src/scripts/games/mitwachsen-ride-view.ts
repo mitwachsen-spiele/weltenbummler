@@ -39,7 +39,8 @@ export const footOf = (r: Pick<RideBody, 'foot'>) => r.foot ?? RIDE_FOOT;
 /**
  * Was die Körper je Bild brauchen: Zeit, Bruchteil des laufenden Takts (0 … 1), reduzierte Bewegung, Abendlicht (`lit`:
  * Laterne und Lampen), warmes Licht (`warm`: ab 20 min Spielzeit und nachts, Fensterband des Zugs), welche Fahrzeuge
- * nach „Gute Nacht“ ihr Licht aus haben (`asleep`, nur im Schlaf)
+ * nach „Gute Nacht“ ihr Licht aus haben (`asleep`, nur im Schlaf), Elternschalter „Kamera bewegen: aus“ (`calm`: was nur
+ * Bild ist, steht still wie bei reduzierter Bewegung, die treibenden Wölkchen der Wolkenwelt)
  */
 export type RideAt = {
   now: number;
@@ -48,6 +49,7 @@ export type RideAt = {
   lit: boolean;
   warm?: boolean;
   asleep?: readonly RideId[];
+  calm?: boolean;
 };
 
 /**

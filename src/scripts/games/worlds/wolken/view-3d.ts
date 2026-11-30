@@ -30,6 +30,7 @@ export const view3d: View3D = {
     cloudflower: look, // Füllung (U5 #49)
     stardust: look,
     starlantern: look,
+    cloudtower: look, // Wolkentürmchen (U7 #51)
     rainbowbush: bowl,
     rainbowswitch: switchDeco, // Brückenschalter: an oder aus (#34)
     cloudheap: heapDeco, // Wolkenhaufen bis zum Wolkenschaf (#35)

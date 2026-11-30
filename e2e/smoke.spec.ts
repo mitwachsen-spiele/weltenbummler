@@ -3070,6 +3070,130 @@ test(
   },
 );
 
+// Höhe und Himmel der Wolkenwelt (Umbau U7, #51), fester Seed 7: Wolkentürmchen stehen auf Hüpfwolke, Blütenwolke und
+// Berg; die Figur steht neben einem, gezeichnet in 2D und in 3D aus dem 3D-Teil. Über dem Himmel treiben 6–8 Wölkchen
+// (Körper aus dem Paket) hin und her; bei reduzierter Bewegung und beim Elternschalter „Kamera bewegen: aus“ stehen sie
+// still. Über den Entwickler-Schalter (`?entwickler=wolken`), gespeichert wird nichts
+test(
+  'Spiel: Höhe und Himmel der Wolkenwelt – Türmchen, treibende Wölkchen, still bei reduzierter Bewegung, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Cell = { ground: string; solid: boolean; deco: string | null };
+    type Game = HTMLElement & {
+      world: {
+        seed: number;
+        cell(x: number, y: number): Cell;
+        realm(x: number, y: number): string;
+        homes: { wolken: { bed: [number, number] } };
+      };
+      state: { player: { x: number; y: number; dir: string }; animals: { x: number; y: number }[] };
+      apply(cmd: { type: 'move'; dir: string }): void;
+      lift(): void;
+      rides: { id: string; x: number; y: number; z: number }[];
+      r3d: unknown;
+      gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+    };
+    await page.addInitScript(() => {
+      const real = crypto.getRandomValues.bind(crypto);
+      const fixed = (a: ArrayBufferView<ArrayBuffer>) =>
+        a instanceof Uint32Array && a.length === 1 ? a.fill(7) : real(a);
+      Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
+    });
+    const game = await openGame(page, { clock: true, dev: 'wolken' });
+    const webgl = await expectView(page);
+    expect(await game.evaluate((node) => (node as unknown as Game).world.seed)).toBe(7);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 5);
+    // neben ein Türmchen stellen
+    const towers = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const [bx, by] = el.world.homes.wolken.bed;
+      const found: [number, number][] = [];
+      for (let y = by - 60; y <= by + 60; y++)
+        for (let x = bx - 60; x <= bx + 60; x++)
+          if (el.world.realm(x, y) === 'wolken' && el.world.cell(x, y).deco === 'cloudtower') found.push([x, y]);
+      const sides = [
+        [0, 1],
+        [1, 0],
+        [-1, 0],
+        [0, -1],
+      ] as const;
+      for (const [tx, ty] of found)
+        for (const [dx, dy] of sides) {
+          const c = el.world.cell(tx + dx, ty + dy);
+          if (c.ground !== 'cloud' || c.solid) continue;
+          el.state = { ...el.state, animals: [], player: { x: tx + dx, y: ty + dy, dir: 's' } };
+          el.lift();
+          return { n: found.length, by: true };
+        }
+      return { n: found.length, by: false };
+    });
+    expect(towers.n).toBeGreaterThanOrEqual(10);
+    expect(towers.n).toBeLessThanOrEqual(12);
+    expect(towers.by).toBe(true);
+    await ticks(page, 3);
+    await expect
+      .poll(async () => {
+        await render(page);
+        return game.evaluate((node) => {
+          const el = node as unknown as Game;
+          if (el.r3d) return !!el.gl3d?.views.decos.decos.cloudtower; // das Türmchen kommt aus dem 3D-Teil
+          const cv = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
+          const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+          const colors = new Set<number>();
+          for (let i = 0; i < data.length; i += 64) colors.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+          return colors.size > 8;
+        });
+      })
+      .toBe(true);
+    // treibende Wölkchen: 6–8 Körper über dem Himmel, sie treiben
+    const drift = () =>
+      game.evaluate((node) =>
+        (node as unknown as Game).rides
+          .filter((r) => r.id.startsWith('wolken:drift:'))
+          .map((r) => ({
+            id: r.id,
+            x: r.x,
+            y: r.y,
+            sky: (node as unknown as Game).world.cell(Math.round(r.x), Math.round(r.y)).ground,
+          })),
+      );
+    await render(page);
+    const before = await drift();
+    expect(before.length).toBeGreaterThanOrEqual(6);
+    expect(before.length).toBeLessThanOrEqual(8);
+    expect(before.every((d) => d.sky === 'sky')).toBe(true);
+    await render(page, 20, 250); // fünf Sekunden
+    const later = await drift();
+    expect(later.map((d) => d.id)).toEqual(before.map((d) => d.id));
+    expect(later.some((d, i) => Math.abs(d.x - before[i]!.x) > 0.1)).toBe(true);
+    expect(later.every((d, i) => d.y === before[i]!.y)).toBe(true);
+    // still bei reduzierter Bewegung und bei „Kamera bewegen: aus“
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await render(page);
+    const calm1 = await drift();
+    await render(page, 20, 250);
+    expect(await drift()).toEqual(calm1);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await game.evaluate((node) => node.setAttribute('data-calm', '1')); // wie das Menü den Schalter setzt
+    await render(page);
+    const calm2 = await drift();
+    await render(page, 20, 250);
+    expect(await drift()).toEqual(calm2);
+    expect(calm2).toEqual(calm1); // still an der Mitte ihrer Spur
+    await game.evaluate((node) => node.setAttribute('data-calm', '0'));
+    await render(page, 20, 250);
+    expect((await drift()).some((d, i) => Math.abs(d.x - calm2[i]!.x) > 0.1)).toBe(true);
+    expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 test(
   'Spiel: Gletscherkessel hinter dem Eistor wird gezeichnet (Tor im Test offen), alle zehn Eis-Tiere, Pustewind, ohne Fehler',
   { tag: '@3d' },

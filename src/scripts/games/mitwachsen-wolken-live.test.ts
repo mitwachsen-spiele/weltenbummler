@@ -60,11 +60,12 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
     expect(printOf(worldOf(seed))).toBe(print);
   });
 
-  // mit der Wolkenwelt bewusst neu gesetzt mit U6 #50 (Plätze: Laternen an D und neben dem Portal am Tor; Seed 1 liegt
-  // in Lage Süd, Ausbuchtung und Gieß-Wölkchen bleiben dort; vorher 905dc578 mit U5 #49, Layout V2 und flache Füllung; 9b358805 mit #26,
+  // mit der Wolkenwelt bewusst neu gesetzt mit U7 #51 (Höhe und Himmel: Wolkentürmchen, dafür weniger flache Füllung,
+  // Lieblingsorte der ersten Tiere); vorher b2284fa8 mit U6 #50 (Plätze: Laternen an D und neben dem Portal am Tor; Seed 1 liegt
+  // in Lage Süd, Ausbuchtung und Gieß-Wölkchen bleiben dort); 905dc578 mit U5 #49, Layout V2 und flache Füllung; 9b358805 mit #26,
   // Spielorte; 00b25e84 mit #35, 9fcebffc mit #34, 81b3f46f mit Lieferung 5, davor 41e9c811); ohne ihr Paket bleibt die Welt
   // des Kindes gleich (oben)
-  it.each([[1, 'b2284fa8']])('Seed %i mit Eis-Welt, Grotte und Wolkenwelt', (seed, print) => {
+  it.each([[1, 'be091313']])('Seed %i mit Eis-Welt, Grotte und Wolkenwelt', (seed, print) => {
     expect(printOf(worldOf(seed, [...PACKS, WOLKEN_PACK]))).toBe(print);
   });
 

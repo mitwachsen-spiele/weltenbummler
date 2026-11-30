@@ -181,6 +181,7 @@ class LarmicMitwachsen extends HTMLElement {
   private dayAt = 0;
   private resize: ResizeObserver | null = null;
   private readonly reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  private calmAt?: boolean; // Elternschalter „Kamera bewegen: aus“ beim Start, bis das Menü ihn an der Spielfläche setzt
   private fog = new Fog(); // erkundete Felder; der Rest liegt im Nebel
   private seen = (x: number, y: number) => this.fog.has(x, y); // Ist das Feld erkundet? (Regeln, Bild, Karte)
   private seenAt = '';
@@ -779,7 +780,10 @@ class LarmicMitwachsen extends HTMLElement {
     const frac = Math.min(1, (t - this.tickAt) / TICK_MS);
     // Laterne und Lampen am Abend und nachts, ab 20 min warmes Licht (Fensterband des Zugs)
     const { lit, warm } = rideLight(night, evening(this.tired), this.state.sleeping, this.state.late);
-    const at = { now: t, frac, reduced: this.reduced.matches, lit, warm, asleep };
+    // Elternschalter „Kamera bewegen“: an der Spielfläche (das Menü setzt ihn), sonst aus dem Speicher (wie die 3D-Ansicht)
+    this.calmAt ??= this.store.getItem('larmic.games.calm') === '1';
+    const calm = this.dataset.calm === undefined ? this.calmAt : this.dataset.calm === '1';
+    const at = { now: t, frac, reduced: this.reduced.matches, lit, warm, asleep, calm };
     // die Figur sitzt nur im Fahrzeug ihrer Fahrt (`ownSeat`), wie viele Pakete auch Körper liefern
     this.rides = ownSeat(
       this.renderer.all((v) => v.bodies?.(this.state, this.world, at) ?? []),

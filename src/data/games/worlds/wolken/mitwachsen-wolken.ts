@@ -49,6 +49,11 @@ export type Bridge = {
   shift?: number;
   ends?: readonly [number, number];
 };
+/**
+ * Thema eines Lieblingsorts (U7 #51): Wolkentrog, Pfütze des Gieß-Wölkchens, Trampolin, Regenbogenbüsche, Hang des
+ * Regenbogenbergs (ab Höhe `WOLKEN.slope`)
+ */
+export type WolkenHaunt = 'trough' | 'rain' | 'trampoline' | 'bushes' | 'slope';
 /** Platz einer Sternlaterne (U5 #49): am Kopf einer Brücke (`far`: an ihrem anderen Ende) oder an [quer, vom Tor weg] */
 export type Lantern = { bridge: BridgeId; far?: boolean } | { at: readonly [number, number] };
 /**
@@ -127,22 +132,25 @@ export const WOLKEN = {
     [-1, 3],
   ] as const,
   /**
-   * Wohnorte der Tiere: je Art ihre Insel und dort der Platz des ersten Tiers relativ zur Mitte der Insel; die anderen
-   * drei verteilt der Seed über dieselbe Insel. Der Flamingo wohnt an der Pfütze des Gieß-Wölkchens (`rain`), das
-   * Wolkenalpaka auf der anderen Seite der Kuschelwolke, der Ara auf der Hüpfwolke, das Einhornfohlen zwischen den
-   * Regenbogenbüschen (Plan, Teil C); seit Lieferung 5 der Pfau auf der Hüpfwolke neben dem Ara, der Regenbogenfalter
-   * über den Blüten, Wolkenkätzchen und Sternkäfer am Hang des Regenbogenbergs. Auf der Sternwolke wohnt niemand
+   * Wohnorte der Tiere: je Art ihre Insel; das erste Tier wohnt an seinem Lieblingsort (U7 #51, nach dem Muster
+   * `IceHaunt` im Gletschertal): auf seiner Insel das Feld mit dem Thema `near`, das dem Platz `at` (relativ zur Mitte der
+   * Insel) am nächsten liegt, und dort das nächste freie Feld, das nicht im Streifen an den Wegen liegt
+   * (mitwachsen-wolken-fill.ts, `waysOf`). Das Wolkenalpaka am Wolkentrog, der Flamingo an der Pfütze des Gieß-Wölkchens
+   * (sein Teich; sie liegt je Lage woanders, `rainAt`), Ara und Pfau am Trampolin, Einhornfohlen und Regenbogenfalter an
+   * den Regenbogenbüschen, Wolkenkätzchen und Sternkäfer oben am Hang des Regenbogenbergs. Die anderen drei verteilt der
+   * Seed über dieselbe Insel, ab dem nächsten Morgen laufen sie durch die ganze Gegend (`SCATTER.wolken`, nur das erste
+   * bleibt nah, `haunt`). Auf der Sternwolke wohnt niemand
    */
   animals: [
-    { species: 'wolkenalpaka', isle: 'kuschel', at: [0, 7] },
-    { species: 'flamingo', isle: 'kuschel', at: 'rain' },
-    { species: 'ara', isle: 'huepf', at: [0, 0] },
-    { species: 'einhornfohlen', isle: 'blueten', at: [0, 0] },
-    { species: 'pfau', isle: 'huepf', at: [-3, 3] },
-    { species: 'regenbogenfalter', isle: 'blueten', at: [0, -5] },
-    { species: 'wolkenkaetzchen', isle: 'berg', at: [3, -2] },
-    { species: 'sternkaefer', isle: 'berg', at: [-3, 1] },
-  ] satisfies readonly { species: WolkenSpeciesId; isle: IsleId; at: readonly [number, number] | 'rain' }[],
+    { species: 'wolkenalpaka', isle: 'kuschel', near: 'trough', at: [0, 0] },
+    { species: 'flamingo', isle: 'kuschel', near: 'rain', at: [0, 0] },
+    { species: 'ara', isle: 'huepf', near: 'trampoline', at: [0, 0] },
+    { species: 'einhornfohlen', isle: 'blueten', near: 'bushes', at: [0, 0] },
+    { species: 'pfau', isle: 'huepf', near: 'trampoline', at: [-3, 3] },
+    { species: 'regenbogenfalter', isle: 'blueten', near: 'bushes', at: [0, -5] },
+    { species: 'wolkenkaetzchen', isle: 'berg', near: 'slope', at: [3, -2] },
+    { species: 'sternkaefer', isle: 'berg', near: 'slope', at: [-3, 1] },
+  ] satisfies readonly { species: WolkenSpeciesId; isle: IsleId; near: WolkenHaunt; at: readonly [number, number] }[],
   /**
    * Portal der Wolkenwelt (Lieferung 4): eine Plattform auf der Ankunftswolke (`portal`, links vor Brücke B)
    * und ihr Partner im Kreis um das Wolkenbett (`HOMES.wolken.portalRing` = 9) auf einer kleinen Ausbuchtung der
@@ -270,6 +278,28 @@ export const WOLKEN = {
       { at: [-6, 21] },
     ] as readonly Lantern[],
   },
+  /**
+   * Wolkentürmchen (U7 #51, fest, nur Zierde): bis `count` je Welt, höchstens `per` je Insel aus `isles` (nie auf der
+   * Bettwolke, nie auf der Sternwolke), je `apart` Felder voneinander; gesetzt vor der Suche, was man erreicht, wie die
+   * Laternen: nur auf freiem Wolkenboden fern der Sperrliste (`fill.keep`), ringsum nichts Festes, keine Plattform, kein
+   * Regenbogenboden, und nie im Streifen von zwei Feldern an den Wegen (Mündung → Bett → Brückenköpfe, über die Inseln
+   * zu den Halten). Jedes Türmchen nimmt der flachen Füllung ein Feld: Die Kulisse bleibt bei ≈ 8 je 100 Feldern
+   */
+  towers: {
+    count: 12,
+    per: 4,
+    apart: 4,
+    isles: ['huepf', 'blueten', 'berg'] as readonly IsleId[],
+  },
+  /** Ab dieser Höhe ist der Regenbogenberg Hang (Lieblingsort von Wolkenkätzchen und Sternkäfer, U7 #51) */
+  slope: 3,
+  /**
+   * Treibende Wölkchen über dem Himmel (U7 #51, nur Bild): `count` je Welt (der Seed wählt 6 bis 8), über Himmel in
+   * der Fläche, je Spur `swing` Felder hin und her (in `period` ms einmal), `z` über dem Himmel; jedes Feld ihrer Spur
+   * ist Himmel, nicht die Schleife der Glitzerblase und `gap` Felder fern von ihr, fern von Inseln und Brücken, nie über
+   * Mündung und Steg (o ≤ 1); je `apart` Felder voneinander. Still bei reduzierter Bewegung und „Kamera bewegen: aus“
+   */
+  drift: { count: [6, 8] as const, swing: 1.5, period: 7000, z: 0.3, gap: 2, apart: 7 },
 };
 
 /** Platz der Wolkenwelt samt Rand und Abstand (`Region.room` der Wolkenwelt sagt dem Kern dasselbe, Test) */
