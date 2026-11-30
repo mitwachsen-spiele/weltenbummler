@@ -89,11 +89,33 @@ export const gotoGame = (page: Page, dev?: string) => page.goto(dev ? `/?entwick
  * (larmic-mitwachsen.ts). So läuft im Test genau das, was er abspielt, egal wie schnell der Rechner zeichnet
  */
 function installClock() {
-  const clock = { ms: 0 };
+  type Game = {
+    opening: string;
+    live: string;
+    packs: { loading: Map<string, Promise<unknown>>; get(id: string): unknown };
+  };
+  /** Welt-Pakete, die noch laden (ein gescheitertes fällt aus `loading`, ein geladenes steht in `get`) */
+  const loading = (g: Game) => [...g.packs.loading].filter(([id]) => !g.packs.get(id)).map(([, p]) => p);
+  /**
+   * Bis kein Welt-Paket mehr lädt und keine Welt mehr öffnet (`opening` ist `live`); null, wenn schon so (dann kein
+   * Umweg über die Ereignisschleife). Wartet auf das Laden selbst, nicht auf eine Zeit (#77)
+   */
+  const idle = (el: unknown): Promise<void> | null => {
+    const g = el as Game;
+    if (!loading(g).length && g.opening === g.live) return null;
+    return (async () => {
+      for (let p = loading(g); p.length || g.opening !== g.live; p = loading(g))
+        await (p.length ? Promise.all(p) : new Promise((done) => setTimeout(done, 10)));
+    })();
+  };
+  const clock = { ms: 0, idle };
   const t0 = performance.now();
   (window as unknown as { __MW_TEST: typeof clock }).__MW_TEST = clock;
   performance.now = () => t0 + clock.ms;
 }
+
+/** Die Test-Uhr in der Seite (`installClock`) */
+type TestClock = { ms: number; idle(el: unknown): Promise<void> | null };
 
 /**
  * Spiel öffnen, bis es steht, und den Hinweis für Eltern schließen. `info: false`: Er kommt nicht (schon gesehen,
@@ -125,19 +147,38 @@ type Clocked = {
   bodies: Map<string, { x: number; y: number }>;
 };
 
-/** Test-Uhr: `n` Takte der Regeln, wie der Takt der Seite sie gäbe (die Uhr geht je Takt 0,1 s vor), ohne Bild */
-export const ticks = (page: Page, n: number) =>
+/**
+ * Test-Uhr: `n` Takte der Regeln, wie der Takt der Seite sie gäbe (die Uhr geht je Takt 0,1 s vor), ohne Bild. Vor
+ * jedem Takt und nach dem letzten wartet sie, bis kein Welt-Paket mehr lädt und keine Welt mehr öffnet (#77): Ein
+ * Paket, das ein Takt anfordert, ist im nächsten eingebaut, wie im Spiel, wo zwischen zwei Takten 0,1 s liegen. Sonst
+ * käme es irgendwann während der Takte an, je nach Last des Rechners, und die Takte davor verliefen ohne es (die Tiere
+ * seiner Welt fehlten, der Pinguin ohne seine Regeln). `packs: false` wartet nicht: für Tests, die ein Paket im Netz
+ * festhalten
+ */
+export const ticks = (page: Page, n: number, { packs = true } = {}) =>
   page.locator('larmic-mitwachsen').evaluate(
-    (node, [count, ms]) => {
+    async (node, [count, ms, wait]) => {
       const el = node as unknown as Clocked;
-      const clock = (window as unknown as { __MW_TEST: { ms: number } }).__MW_TEST;
+      const clock = (window as unknown as { __MW_TEST: TestClock }).__MW_TEST;
       for (let i = 0; i < count; i++) {
+        if (wait) await clock.idle(el);
         clock.ms += ms;
         el.apply({ type: 'tick', held: el.pace.held() });
       }
+      if (wait) await clock.idle(el);
     },
-    [n, TICK_MS] as const,
+    [n, TICK_MS, packs] as const,
   );
+
+/**
+ * Test-Uhr: warten, bis kein Welt-Paket mehr lädt und keine Welt mehr öffnet, ohne Takt und Bild (#77). Nach Befehlen,
+ * die ein Test selbst gibt (`apply` über die Komponente), bevor er weitere in einem Zug gibt: So kommt ein Paket, das
+ * sie anfordern, an derselben Stelle an, egal wie schnell der Rechner lädt. `ticks` und `play` warten von selbst
+ */
+export const packed = (page: Page) =>
+  page
+    .locator('larmic-mitwachsen')
+    .evaluate(async (node) => void (await (window as unknown as { __MW_TEST: TestClock }).__MW_TEST.idle(node)));
 
 /**
  * Test-Uhr: `n` Bilder, je `ms` später (sonst `FRAME_MS`), ohne Takt der Regeln (wie bei offenem Menü); was nur im Bild
@@ -178,18 +219,21 @@ export const arrive = (page: Page) =>
 
 /**
  * Test-Uhr: `ms` lang wie die Seite selbst, Takt und Bild verzahnt: je `FRAME_MS` ein Bild, je Takt (0,1 s) davor ein
- * Takt der Regeln. Für das, was beides braucht (die Drehung zur Torfront zählt die Stehzeit der Regeln und dreht im Bild)
+ * Takt der Regeln. Für das, was beides braucht (die Drehung zur Torfront zählt die Stehzeit der Regeln und dreht im Bild).
+ * Vor jedem Takt und am Ende wartet sie wie `ticks` auf Welt-Pakete, die noch laden
  */
 export const play = (page: Page, ms: number) =>
   page.locator('larmic-mitwachsen').evaluate(
-    (node, [total, frame, tick]) => {
+    async (node, [total, frame, tick]) => {
       const el = node as unknown as Clocked;
-      const clock = (window as unknown as { __MW_TEST: { ms: number } }).__MW_TEST;
+      const clock = (window as unknown as { __MW_TEST: TestClock }).__MW_TEST;
       for (let t = frame; t <= total; t += frame) {
+        if (t % tick === 0) await clock.idle(el);
         clock.ms += frame;
         if (t % tick === 0) el.apply({ type: 'tick', held: el.pace.held() });
         el.frame(performance.now());
       }
+      await clock.idle(el);
     },
     [ms, FRAME_MS, TICK_MS] as const,
   );
