@@ -874,3 +874,43 @@ Gebaut und für das Kind live (kein Schalter mehr nötig: Die Wolkenwelt ist sei
 - **Kleine Szenen** („Hatschi! sagt die Wolke“ u. a.): Ein Fest ohne Spielstand klingt im Bild nach über `State.alighted` (so wird die Blase neu gepustet) oder das Muster `feastFx`. Neue Ereignisse brauchen einen Eintrag in `SIGHT_OF` und `PACK_TYPES`; die Ziffer über der Figur (`starBodies`) gilt jetzt für Sternchen und Zahlensteine.
 - **Stimmen** zu Fahrzeugen: Die Glitzerblase hat ihr Signal G5 → C6 → E6 und „blubb“/„plopp“; eine Stimme beim ersten Einsteigen gehört in `blaseFx` (`board`), nie lauter als die Tiere.
 - **Besuche:** `packs.wolken.gast` (1, 2) zählt jetzt die Besuche der Wolkenwelt; wer etwas „ab dem zweiten Besuch“ braucht, liest `visitsOf` (mitwachsen-blase.ts) statt neu zu zählen.
+
+## Lieferung 8: Sonnenregen, Stimmen, kleine Szenen (Issue #28, 30.11.2026)
+
+Gebaut und gleich für das Kind live (die Wolkenwelt ist seit Lieferung 4 freigeschaltet, der Hinweis auf `WOLKEN_LIVE` im Issue ist überholt). Kein Spielstand geht kaputt, kein `VERSION`-Wechsel, keine Migration, kein neuer gespeicherter Wert.
+
+- **Was das Kind erlebt:**
+  - **Sonnenregen:** Ab und zu (etwa jeder vierte 5-Minuten-Abschnitt, nie der erste des Tages) kündigt ein leises „tipp-tipp“ einen kurzen Sonnenregen an: 45 s lang fallen rings um die Figur Tropfen, jeder dritte funkelt in der Sonne; der Himmel bleibt hell, nie grau, nie Gewitter. Die Tiere der Wiese laufen unter das Regenbogendach und danach zurück an ihre Plätze. Zum Ende niest das Gieß-Wölkchen („Hatschi!“, ein kleiner Glitzerpuff), und über ihm wächst Band für Band ein kleiner Regenbogen in den Pastellbändern, eine Minute lang, mit sechs leisen Tönen hinauf.
+  - **„Gute Nacht, Sterne“:** Schläft die Figur im Wolkenbett, gehen über dem Regenbogendach nacheinander fünf Sterne an, und das Bett singt nach dem Schlaflied fünf leise Töne wie die Silben.
+  - **„Halt dich gut fest!“:** Beim ersten Einsteigen in die Glitzerblase klingen nach dem „blubb“ vier leise Töne wie die Silben.
+- **Code:** Wetter im Kern (`mitwachsen-weather.ts`: Wetterreihe `wolken` mit `shower`, `SHOWER`, `BOW`, `WeatherLook.shower`/`.bow`, `sheltering`; zusammen 0,3 KB), Bild und Ton im Paket (`worlds/wolken/mitwachsen-regen-look.ts`: `regenBodies` über `View2D.bodies` in 2D und 3D, `ShowerSound` über `ambient`, `starsNight` über `goodNight`), „Halt dich gut fest!“ in `blaseFx` (`board`, solange nicht `ridden`), Stimmen `VOICES` (`src/data/games/worlds/wolken/mitwachsen-wolken-stimmen.ts`) über `RideFx.voice` und `Sfx.say`.
+- **Wie die anderen Welten:** Wie die Eis-Welt hat die Wolkenwelt jetzt ihre eigene Wetterreihe (bisher lief dort die der Lichtung mit grauen Wolken und Regen), ihr Unterstand nimmt die Tiere auf wie Riesenpilz und Iglu, und das Bild kommt aus ihrem Paket. Stimmen entstehen im ganzen Spiel nur als Aufnahmen des Vaters (`public/games/mitwachsen/stimme/<id>.m4a`, Klangsteine, docs/games/mitwachsen.md „Aufnahmen einbauen“); es gibt kein TTS-Skript und bisher keine einzige Aufnahme. Die Wolkenwelt folgt dem: erst der Ton, später die Stimme.
+- **Budget:** Kern 208,5 von 217,6 KB (vorher 208,2), Welt-Paket Wolken 83,4 von 87,3 KB (vorher 79,4; 4,5 % Luft, keine Anhebung nach der Regel), Fahrzeuge 11,1 von 11,8 KB, vorab gespeichert ohne Three.js 895,5 von 958 KiB (vorher 891,1). Stimmen zählen erst, wenn es sie gibt: Eine Aufnahme von gut 1 s (AAC, mono) braucht etwa 10–20 KiB im Vorab-Speicher; drei Sätze passen in die heutige Luft (62 KiB).
+- **Tests:** `worlds/wolken/mitwachsen-regen.test.ts` (Wetterreihe, Lage in allen vier Lagen samt quer versetzter Welten, Tropfen nie an der Strecke der Blase, Bild bei reduzierter Bewegung und `calm`, Tiere unter dem Dach, Töne, Szenen, Stimmen und Sätze wortgleich hier), Browser-Test „Spiel: Sonnenregen und kleiner Regenbogen in der Wolkenwelt, ohne Fehler“ (2D und 3D).
+
+**Abweichungen** (bewusst):
+
+- **Glitzi kuschelt sich nicht unters Regenbogendach.** Sein Kissen ist der Halt des Fahrzeugs (`cushionOf`, Ziel jedes Flugs; die Flugdauer-Grenze von 30 s ist mit der Grotte bei 29,7 s ausgereizt), und folgend bleibt er höchstens `FOLLOW` Felder hinter der Figur. Ein Platz unter dem Dach nur für den Regen hätte Kissen, Flüge oder das Folgen geändert; das Dach gehört bei Regen den Tieren der Wiese. Er liegt ohnehin zwei Felder vor dem Dach.
+- **Keine Brise mit Papierdrachen:** Den Papierdrachen am Pfahl gibt es nicht (offen seit #26); die leichte Brise der Wolkenwelt gab es schon (`windAt`).
+- **Der kleine Regenbogen steht über dem Gieß-Wölkchen**, nicht am Himmel: So bleibt der Himmel mit dem Regenbogenring der Blase frei, und der Sonnenregen kommt sichtbar „aus dem Gieß-Wölkchen-Himmel“. In Lage Nord liegt neben dem Gieß-Wölkchen ein Zahlenstein (flach am Boden), Blasenring und Strecke der Blase sind mindestens 3 Felder weg (Test).
+- **Stimmen nur an drei Stellen** mit Platz für eine Aufnahme (`festhalten`, `pusten`, `hatschi`, alle über `RideFx`); „Gute Nacht, Sterne“ und das Niesen des Gieß-Wölkchens sind Sätze zum Mitsprechen ohne Aufnahme (ihre Töne kommen über `goodNight` und `ambient`, die keine Aufnahmen kennen).
+
+## Abschluss der Wolkenwelt (Tracking #29)
+
+Alle Lieferungen 0–8 und der Umbau U1–U8 sind gebaut und für das Kind live: Glitzi kommt nach dem Schlafen, das Glitzerfeuer öffnet das Wolkentor, Glitzi fliegt als Begleiter von Bett zu Bett, vier große Wolkenflächen mit Brücken und Trage-Wölkchen, acht Arten zu je vier Tieren, Brückenschalter, Wolkenschafe und Sternchen, Trampolin, Rutsche, Brunnen, Teich, Pusteblumen, Festfahrt, Glitzerblase mit Zahlensteinen, Sonnenregen mit kleinem Regenbogen und die kleinen Szenen.
+
+**Sätze zum Mitsprechen und Einsprechen** (wortgleich in `src/data/games/worlds/wolken/mitwachsen-wolken-saetze.ts`; Aufnahme als `public/games/mitwachsen/stimme/wolken-<id>.m4a`, dann in `VOICES` eintragen):
+
+- `festhalten`, beim ersten Einsteigen in die Glitzerblase: „Halt dich gut fest!“
+- `pusten`, wenn Glitzi am Wolkentor Glitzerfeuer pustet: „Der Drache pustet Glitzer – pfffff!“
+- `hatschi`, wenn die Riesenwolke im Glitzerfeuer niest: „Hatschi! sagt die Wolke.“
+- `niesen` (ohne Aufnahme), wenn das Gieß-Wölkchen nach dem Sonnenregen niest: „Hatschi! Jetzt kommt der Regenbogen.“
+- `sterne` (ohne Aufnahme), beim Einschlafen im Wolkenbett: „Gute Nacht, Sterne.“
+
+**Bewusst offen:**
+
+- **Aufnahmen des Vaters:** keine Stimme ist eingesprochen, weder für die Klangsteine der Wolkenwelt (`wolken`, `wolken-offen`, `wolkenbett`) noch für die Sätze oben. Alles spielt ohne sie (Melodie bzw. Töne).
+- Papierdrache am Pfahl (Kulisse) und das Rad des Pfaus (#26).
+- Glitzi unter dem Regenbogendach bei Sonnenregen (siehe Abweichungen von Lieferung 8).
+- Ein eigenes Muster `glitzer` (Frage 8): Es bleibt beim Leuchten (`halo`).
+- **Nebenbefund für später:** Die Grotte hat keine eigene Wetterreihe; dort gilt im Kern die der Lichtung (`kindOf` ohne Fall für `hoehle`), so fällt in 2D auch in der Grotte Regen, und ihre Tiere gehen dann unter das Dach am Höhlenbett. Nicht Teil von #28, gehört in ein eigenes Issue.

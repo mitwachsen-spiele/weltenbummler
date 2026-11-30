@@ -718,6 +718,7 @@ class LarmicMitwachsen extends HTMLElement {
       e.type === 'ride' ? v.rideFx?.(e, this.state) : v.heraldFx?.(e, this.state),
     );
     this.sfx.score(fx?.score ?? []);
+    if (fx?.voice) this.sfx.say(fx.voice); // ein eingesprochener Satz (Wolkenwelt: „Halt dich gut fest!“)
     if (fx?.who) this.hops.set(fx.who, now);
     if (fx?.who && fx.heart) this.float('heart', fx.who, GAME_COLORS.heart, now + 150);
     for (const id of fx?.chorus ?? []) this.hops.set(id, now + CHORUS_MS); // antworten kurz danach (Pfeif-Gruß)

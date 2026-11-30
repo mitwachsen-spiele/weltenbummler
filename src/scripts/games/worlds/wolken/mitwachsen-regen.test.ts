@@ -4,15 +4,20 @@
 // Strecke und Schleife der Glitzerblase (samt Regenbogenring), Blasenring und Zahlensteine, keine bei reduzierter
 // Bewegung und `calm`; die Tiere der Wiese gehen beim Sonnenregen unter das Regenbogendach und danach zurück; Töne
 // („tipp-tipp“, „Hatschi!“ mit wachsendem Regenbogen) je Schauer einmal, leise, pentatonisch; im Wolkenbett gehen die
-// Sterne am Dach an, „Gute Nacht, Sterne“ passt in die gute Nacht; kein Gold, kein neues Spielstand-Format.
+// Sterne am Dach an, „Gute Nacht, Sterne“ passt in die gute Nacht; „Halt dich gut fest!“ beim ersten Einsteigen in die
+// Blase; Stimmen nur, wenn die Aufnahme da ist, Sätze wortgleich in der Doku; kein Gold, kein neues Spielstand-Format.
+import { existsSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Part } from '../../../../lib/games/front';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { tryWolken } from '../../../../data/games/mitwachsen-live';
+import { VOICES } from '../../../../data/games/worlds/wolken/mitwachsen-wolken-stimmen';
+import { LINES } from '../../../../data/games/worlds/wolken/mitwachsen-wolken-saetze';
 import { BEDTIME, bedtime } from '../../mitwachsen-bedtime';
 import { initialState, regionAnimals, step, type Cmd, type State } from '../../mitwachsen-state';
 import { BLOCK, SHOWER, kindOf, weatherLook } from '../../mitwachsen-weather';
 import { createWorld, type World } from '../../mitwachsen-world';
+import type { RideEvent } from '../../mitwachsen-pack-types';
 import {
   BUILT,
   EIS_PACK,
@@ -23,7 +28,10 @@ import {
   seedRange,
   seedsFor,
 } from '../../test-worlds';
-import { blaseRoute, lanePath, stonesIn } from './mitwachsen-blase';
+import { BLASE, blaseRoute, lanePath, stonesIn } from './mitwachsen-blase';
+import { HOLD_ON, blaseFx } from './mitwachsen-blase-look';
+import { dracheFx } from './mitwachsen-drache-look';
+import { DRACHE } from './mitwachsen-drache';
 import { wolkenField } from './mitwachsen-ferry';
 import {
   BOW_SCORE,
@@ -266,7 +274,7 @@ describe('Sonnenregen: Töne', () => {
   });
 
   it('leise und pentatonisch, leiser als die Tiere', () => {
-    for (const [hz, , , gain] of [...DRIP, ...BOW_SCORE, ...STARS_SCORE]) {
+    for (const [hz, , , gain] of [...DRIP, ...BOW_SCORE, ...STARS_SCORE, ...HOLD_ON]) {
       expect(PENTA, `${hz}`).toContain(semis(hz));
       expect(gain).toBeLessThanOrEqual(0.03);
     }
@@ -300,5 +308,32 @@ describe('Kleine Szenen', () => {
     expect(Math.max(...STARS_SCORE.map((n) => n[1] + n[5]))).toBeLessThanOrEqual(BEDTIME.max);
     expect(starsNight({ ...asleep, sleeping: false }, w)).toBeUndefined();
     expect(starsNight({ ...asleep, player: { x: 0, y: 3, dir: 's' } }, w)).toBeUndefined();
+  });
+
+  it('„Halt dich gut fest!“ beim ersten Einsteigen in die Glitzerblase, danach nur noch „blubb“', () => {
+    const e: RideEvent = { type: 'ride', what: 'board', id: BLASE, x: 0, y: 0 };
+    const first = blaseFx(e, { packs: { fahrt: { blase: { stage: 'bereit' } } } })!;
+    expect(first.score).toEqual(expect.arrayContaining([...HOLD_ON]));
+    expect(first.voice).toBe(VOICES.festhalten);
+    const again = blaseFx(e, { packs: { fahrt: { blase: { stage: 'bereit', gefahren: true } } } })!;
+    expect(again.score).toHaveLength(1);
+    expect(again.voice).toBeUndefined();
+  });
+
+  it('Glitzerfeuer: Stimmen „pfffff“ und „Hatschi“ nur, wenn es die Aufnahme gibt', () => {
+    const at = (n: number) => dracheFx({ type: 'herald', what: 'glitter', id: DRACHE, x: 0, y: 0, n } as never)!;
+    expect(at(1).voice).toBe(VOICES.pusten);
+    expect(at(2).voice).toBe(VOICES.hatschi);
+  });
+});
+
+describe('Stimmen der Wolkenwelt', () => {
+  it('jede eingetragene Aufnahme liegt unter public/; jeder Satz wortgleich in der Doku', () => {
+    for (const [id, url] of Object.entries(VOICES)) {
+      expect(url, id).toBe(`/games/mitwachsen/stimme/wolken-${id}.m4a`);
+      expect(existsSync(`public${url}`), url).toBe(true);
+    }
+    const doc = readFileSync('docs/games/wolkenwelt.md', 'utf8').replace(/\s+/g, ' ');
+    for (const [id, text] of Object.entries(LINES)) expect(doc.includes(`„${text}“`), id).toBe(true);
   });
 });

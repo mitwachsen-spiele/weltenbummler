@@ -95,7 +95,7 @@ export const view: View2D = {
     ...regenBodies(state, world, at), // Sonnenregen, kleiner Regenbogen, Sterne am Regenbogendach (#28)
   ],
   // die Festfahrt ist Glitzis Fest: vor seinen gewohnten Tönen
-  rideFx: (e, state) => feastFx(e, state) ?? flightFx(e) ?? ferryFx(e) ?? slideFx(e) ?? blaseFx(e),
+  rideFx: (e, state) => feastFx(e, state) ?? flightFx(e) ?? ferryFx(e) ?? slideFx(e) ?? blaseFx(e, state),
   // Ruf der neuen Freunde, Tonleiter einer Brücke, die angeht, Glockenton eines Farbstreifens; ein Wolkenhaufen wächst,
   // ein Wolkenschaf blökt, ein Sternchen klingt
   score: (e) => {

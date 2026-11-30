@@ -19,7 +19,8 @@ import { WOLKEN, WOLKEN_COLORS as C } from '../../../../data/games/worlds/wolken
 import { dirTo } from '../../mitwachsen-free';
 import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import { parked } from '../../mitwachsen-ride-kit';
-import { stageOf } from '../../mitwachsen-ride-save';
+import { ridden, stageOf } from '../../mitwachsen-ride-save';
+import { VOICES } from '../../../../data/games/worlds/wolken/mitwachsen-wolken-stimmen';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import type { RideRoute } from '../../mitwachsen-rider';
 import type { State } from '../../mitwachsen-state';
@@ -267,12 +268,30 @@ const BLUBB: Scored = [330, 0.14, 'sine', 0.05, 1.8, 0];
 const PLOPP: Scored = [880, 0.09, 'sine', 0.06, 0.4, 0];
 const GLITTER = [...RAINBOW_SOFT, '#ffffff'];
 
-/** Bild und Ton zu einem Ereignis der Glitzerblase (ein anderes Fahrzeug: undefined) */
-export function blaseFx(e: RideEvent): RideFx | undefined {
+/**
+ * „Halt dich gut fest!“ (#28): vier leise Töne wie die vier Silben, nach dem „blubb“; zum Mitsprechen, bis es die
+ * Aufnahme gibt (`VOICES.festhalten`), dann spricht sie es
+ */
+export const HOLD_ON: readonly Scored[] = [G5, 659.25, G5, C6].map((f, i): Scored => [
+  f,
+  0.12,
+  'sine',
+  0.03,
+  1,
+  0.3 + i * 0.16,
+]);
+
+/**
+ * Bild und Ton zu einem Ereignis der Glitzerblase (ein anderes Fahrzeug: undefined); beim ersten Einsteigen (noch nie
+ * mit ihr gefahren) dazu „Halt dich gut fest!“
+ */
+export function blaseFx(e: RideEvent, state?: Pick<State, 'packs'>): RideFx | undefined {
   if (e.id !== BLASE) return undefined;
   switch (e.what) {
     case 'board':
-      return { score: [BLUBB], who: 'player', heart: true };
+      return state && !ridden(state.packs, BLASE)
+        ? { score: [BLUBB, ...HOLD_ON], who: 'player', heart: true, voice: VOICES.festhalten }
+        : { score: [BLUBB], who: 'player', heart: true };
     case 'go': // sie hebt ab: ihr Signal und ein langer, leiser Ton, der mit ihr aufsteigt
       return { score: [...signal(), [392, 1.2, 'sine', 0.02, 1.5, 0.3]] };
     case 'wave':
