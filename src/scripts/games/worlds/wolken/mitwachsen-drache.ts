@@ -44,7 +44,7 @@ import type { HeraldEvents as Events, HeraldRules, Heralded } from '../../mitwac
 import { dirTo, freeNear, occupied } from '../../mitwachsen-free';
 import type { MoveCmd } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
-import { TAP_REACH } from '../../mitwachsen-ride-kit';
+import { key, TAP_REACH } from '../../mitwachsen-ride-kit';
 import { rank, rideOf, withRide, type RideEntry } from '../../mitwachsen-ride-save';
 import { canStep, standHeight, type World } from '../../mitwachsen-world';
 import { AFAR, choose, clear, legOf } from './mitwachsen-flight-way';
@@ -84,7 +84,6 @@ type Explored = (x: number, y: number) => boolean;
 /** Was er vom Hinführen sieht (mitwachsen-sight.ts, `State.lure`): wohin der Freund gerade führt und wer an seiner Stelle */
 type Led = Heralded & { lure?: { friend?: { x: number; y: number; at: Point; by?: string } } };
 const STEPS = Object.values(DIRS);
-const key = (x: number, y: number) => `${x},${y}`;
 const cheb = (a: { x: number; y: number }, b: { x: number; y: number }) =>
   Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
