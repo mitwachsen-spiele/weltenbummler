@@ -913,7 +913,7 @@ Alle Lieferungen 0–8 und der Umbau U1–U8 sind gebaut und für das Kind live:
 - ~~Papierdrache am Pfahl (Kulisse) und das Rad des Pfaus (#26).~~ Gebaut mit #71 (unten).
 - Glitzi unter dem Regenbogendach bei Sonnenregen (siehe Abweichungen von Lieferung 8).
 - Ein eigenes Muster `glitzer` (Frage 8): Es bleibt beim Leuchten (`halo`).
-- **Nebenbefund für später:** Die Grotte hat keine eigene Wetterreihe; dort gilt im Kern die der Lichtung (`kindOf` ohne Fall für `hoehle`), so fällt in 2D auch in der Grotte Regen, und ihre Tiere gehen dann unter das Dach am Höhlenbett. Nicht Teil von #28, gehört in ein eigenes Issue.
+- **Nebenbefund für später:** Die Grotte hat keine eigene Wetterreihe; dort gilt im Kern die der Lichtung (`kindOf` ohne Fall für `hoehle`), so fällt in 2D auch in der Grotte Regen, und ihre Tiere gehen dann unter das Dach am Höhlenbett. Nicht Teil von #28, gehört in ein eigenes Issue. Erledigt mit #67: Die Grotte hat jetzt eigenes Wetter, nämlich keins (stille Höhlenluft), ihre Tiere bleiben an ihren Plätzen.
 
 **Für #65 (Fliegen und Schweben glatt statt im 90°-Treppenmuster):**
 
