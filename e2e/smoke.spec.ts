@@ -1866,8 +1866,8 @@ for (const realm of ['lichtung', 'eis'] as const)
 // Die Wolkenwelt (Plan docs/games/wolkenwelt.md, Lieferungen 1 und 2) gibt es nur hinter dem Schalter `WOLKEN_LIVE`,
 // darum über den Entwickler-Schalter (`?entwickler=wolken`): Die Figur wacht im Wolkenbett auf der Kuschelwolke auf, die
 // Welt wird in 2D gezeichnet, in 3D samt den Dingen aus dem 3D-Teil ihres Pakets; dann steht sie neben dem Ara auf der
-// Hüpfwolke und neben dem Einhornfohlen auf der Blütenwolke (Regenbogenbüsche), auch dort wird gezeichnet; gespeichert
-// wird nichts
+// Hüpfwolke und neben dem Einhornfohlen auf der Blütenwolke (Regenbogenbüsche), auch dort wird gezeichnet; seit U5 (#49)
+// neben einer Sternlaterne der Füllung; gespeichert wird nichts
 test('Spiel: Welt wolken wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
   type Cell = { ground: string; solid: boolean };
@@ -1965,6 +1965,59 @@ test('Spiel: Welt wolken wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
       }, id)
       .toBe(true);
   }
+  // Füllung (Umbau U5 #49): Wolkenblumen, Sternstaub und Sternlaternen liegen in der Welt; die Figur steht neben einer
+  // Laterne, gezeichnet in 2D und in 3D aus dem 3D-Teil
+  const fill = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const n: Record<string, number> = {};
+    let lamp: [number, number] | undefined;
+    const { x: px, y: py } = el.state.player; // auf der Wolkenwelt: alles liegt in 80 Feldern
+    for (let y = py - 80; y <= py + 80; y++)
+      for (let x = px - 80; x <= px + 80; x++) {
+        const c = el.world.cell(x, y) as Cell & { deco?: string | null };
+        if (!c.deco || el.world.realm(x, y) !== 'wolken') continue;
+        n[c.deco] = (n[c.deco] ?? 0) + 1;
+        if (c.deco === 'starlantern' && !lamp) lamp = [x, y];
+      }
+    const free = (x: number, y: number) => {
+      const c = el.world.cell(x, y);
+      return c.ground === 'cloud' && !c.solid && !el.state.animals.some((t) => t.x === x && t.y === y);
+    };
+    const sides = [
+      [0, 1],
+      [1, 0],
+      [-1, 0],
+      [0, -1],
+    ] as const;
+    const by = lamp && sides.map(([dx, dy]) => [lamp[0] + dx, lamp[1] + dy] as const).find(([x, y]) => free(x, y));
+    if (by) {
+      el.state = { ...el.state, player: { x: by[0], y: by[1], dir: 's' } };
+      el.lift();
+    }
+    return { flowers: n.cloudflower ?? 0, dust: n.stardust ?? 0, lamps: n.starlantern ?? 0, by: !!by };
+  });
+  expect(fill.flowers).toBeGreaterThan(30);
+  expect(fill.dust).toBeGreaterThan(0);
+  expect(fill.lamps).toBeGreaterThanOrEqual(5);
+  expect(fill.by).toBe(true);
+  await ticks(page, 5);
+  await expect
+    .poll(async () => {
+      await render(page);
+      return game.evaluate((node) => {
+        const el = node as unknown as Game;
+        if (el.r3d) {
+          const d = el.gl3d?.views.decos.decos;
+          return !!d?.cloudflower && !!d.stardust && !!d.starlantern; // die Füllung kommt aus dem 3D-Teil
+        }
+        const cv = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
+        const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+        const colors = new Set<number>();
+        for (let i = 0; i < data.length; i += 64) colors.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+        return colors.size > 8;
+      });
+    })
+    .toBe(true);
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
   expect(errors).toEqual([]);
@@ -2059,11 +2112,11 @@ test(
 );
 
 // Brückenschalter (#34, Nachtrag in docs/games/wolkenwelt.md) über den Entwickler-Schalter (`?entwickler=wolken`): Die
-// Brücke A ist blass, ihr Schalter am Brückenkopf auf der Ankunftswolke (in 2D und 3D gezeichnet); die Figur läuft hinein,
+// Brücke B (seit U5 #49 die erste) ist blass, ihr Schalter am Brückenkopf auf der Ankunftswolke (in 2D und 3D gezeichnet); die Figur läuft hinein,
 // die Brücke geht an, der Regenbogen läuft Band für Band über sie (Körper über den noch blassen Feldern), nach gut 2 s ist
 // sie ganz an; gespeichert wird im Entwickler-Schalter nichts
 test(
-  'Spiel: Brückenschalter schaltet Brücke A an, der Regenbogen läuft über sie, ohne Fehler',
+  'Spiel: Brückenschalter schaltet Brücke B an, der Regenbogen läuft über sie, ohne Fehler',
   { tag: '@3d' },
   async ({ page }) => {
     const errors = watchErrors(page);
@@ -2086,7 +2139,7 @@ test(
     await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
     await ticks(page, 5);
     await render(page, 2);
-    // neben den Schalter von Brücke A stellen, zu ihm schauend
+    // neben den Schalter von Brücke B stellen, zu ihm schauend
     const dir = await game.evaluate((node) => {
       const el = node as unknown as Game;
       const [bx, by] = el.world.homes.wolken.bed;
@@ -2094,7 +2147,7 @@ test(
       for (let y = by - 70; y <= by + 70 && !sw; y++)
         for (let x = bx - 70; x <= bx + 70 && !sw; x++) {
           const c = el.world.cell(x, y);
-          if (c.deco === 'rainbowswitch' && c.note === 0) sw = [x, y];
+          if (c.deco === 'rainbowswitch' && c.note === 1) sw = [x, y];
         }
       if (!sw) return null;
       const dirs: [string, number, number][] = [
@@ -2136,7 +2189,7 @@ test(
     await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d! }), dir);
     await ticks(page, 1);
     await render(page, 2);
-    expect(await lit()).toEqual(['a']);
+    expect(await lit()).toEqual(['b']);
     const sweeping = await game.evaluate(
       (node) => (node as unknown as Game).rides.filter((r) => r.id.startsWith('wolken:bruecke:')).length,
     );
