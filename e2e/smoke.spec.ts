@@ -20,6 +20,7 @@ import {
   gotoGame,
   openGame,
   openMenu,
+  packed,
   play,
   reloadGame,
   render,
@@ -1841,7 +1842,7 @@ test.describe('Vorladen am Halt', () => {
         el.state = { ...el.state, animals: [], player: { x: mx - dx, y: my - dy, dir: 's' } };
         return dir;
       });
-      await ticks(page, 1);
+      await ticks(page, 1, { packs: false }); // das Paket hängt im Netz: nicht darauf warten
       await expect.poll(() => asked).toBe(true);
       const sleepy = await game.evaluate((node, d) => {
         const el = node as unknown as Game;
@@ -4191,6 +4192,8 @@ test(
       return seen;
     });
     expect(standing).toEqual([[], [], [], ['eis']]);
+    // Das offene Tor fordert die Pakete der Bahn und der Fahrzeuge an: erst eingebaut, dann die Takte des Rituals (#77)
+    await packed(page);
     const open = () => game.evaluate((el) => (el as unknown as Game).state.openGates);
     expect(await open()).toEqual(['eis']);
     // sofort gespeichert
