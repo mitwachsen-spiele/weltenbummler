@@ -11,7 +11,7 @@
 import type { Point } from '../../../../data/games/mitwachsen';
 import { GROTTE } from '../../../../data/games/worlds/hoehle/mitwachsen-grotte';
 import type { Lane } from '../../mitwachsen-cell';
-import type { Site } from './mitwachsen-site';
+import type { Site } from '../../mitwachsen-site';
 
 const { ry } = GROTTE.shape;
 

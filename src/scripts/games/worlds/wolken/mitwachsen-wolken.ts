@@ -15,7 +15,9 @@
 // (mitwachsen-spielorte.ts). Zwischen den Inseln liegt Himmel
 // (`sky`): Darauf steht niemand, also fällt niemand hinunter. Jeder Inselrand und jedes Brückengeländer ist ein fester
 // Wolkenwulst (`cloudpuff`), der beim Dagegenlaufen zurückfedert (mitwachsen-edge.ts). Die Lage gerade hinter dem Gang
-// wie das Gletschertal (`straightCentre`), sie hängt nicht vom Seed ab. Teil des Welt-Pakets der Wolkenwelt (index.ts).
+// wie das Gletschertal (`straightCentre`), sie hängt nicht vom Seed ab; läge sie dort hinter der Eis-Welt weit draußen,
+// rückt sie neben den Gang und der Steg biegt einmal (Umbau U4 #48, `Gang.aside` aus dem Kern, `stegOf`). Teil des
+// Welt-Pakets der Wolkenwelt (index.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“)
 
 import { flightPath } from '../../../../lib/games/flight';
@@ -33,7 +35,7 @@ import {
 import type { Cell } from '../../mitwachsen-cell';
 import { placeHome, type Homestead } from '../../mitwachsen-home';
 import { HOMES } from '../../../../data/games/mitwachsen-homes';
-import { straightCentre } from '../../mitwachsen-behind';
+import { stegOf, straightCentre } from '../../mitwachsen-behind';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 import { findSpawns } from '../../mitwachsen-spawns';
 import { platformCells, type Portal } from '../../mitwachsen-portal';
@@ -53,20 +55,26 @@ const NEIGHBOURS = [
 ] as const;
 const AROUND = [...NEIGHBOURS, [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 
-/** Lage der Wolkenwelt: Mitte ihrer Fläche (t im Raster des Gangs) und die Abbildung [quer, vom Tor weg] → Feld */
-type Place = KesselPlace & { centre: number; at: (across: number, out: number) => Point };
+/**
+ * Lage der Wolkenwelt: Mitte ihrer Fläche (t im Raster des Gangs), quer versetzt um `side` (Umbau U4 #48, sonst 0), Reihe
+ * der Ecke ihres Stegs (`turn`) und die Abbildung [quer, vom Tor weg] → Feld
+ */
+type Place = KesselPlace & { centre: number; side: number; turn: number; at: (across: number, out: number) => Point };
 
 /** Liegt [quer, vom Tor weg] in der Fläche samt Rand (fester Außenrand der Welt)? */
 const inside = (u: number, o: number) => (u / OUTER.rx) ** 2 + ((o - ry) / OUTER.ry) ** 2 < 1;
 
-/** Wo die Wolkenwelt liegt: Bett und alle Felder samt Rand (ohne sie zu bauen); hängt nicht vom Seed ab */
+/**
+ * Wo die Wolkenwelt liegt: Bett und alle Felder samt Rand (ohne sie zu bauen); hängt nicht vom Seed ab. Gerade hinter
+ * dem Gang oder, wenn der Kern sie gerückt hat (`Gang.aside`, Umbau U4 #48), neben ihm
+ */
 export function placeWolken(_seed: number, gang: Gang, beyond: Beyond): Place {
-  const centre = straightCentre(gang, beyond, WOLKEN_ROOM);
-  const at = (u: number, o: number) => gang.at(u, centre - ry + o);
+  const { centre, side, turn } = gang.aside ?? { centre: straightCentre(gang, beyond, WOLKEN_ROOM), side: 0, turn: 0 };
+  const at = (u: number, o: number) => gang.at(side + u, centre - ry + o);
   const cells: Point[] = [];
   for (let o = ry - OUTER.ry; o <= ry + OUTER.ry; o++)
     for (let u = -OUTER.rx; u <= OUTER.rx; u++) if (inside(u, o)) cells.push(at(u, o));
-  return { bed: at(...WOLKEN.isles.kuschel.at), cells, centre, at };
+  return { bed: at(...WOLKEN.isles.kuschel.at), cells, centre, side, turn, at };
 }
 
 const sky = (): Cell => ({ h: 0, ground: 'sky', deco: null, region: 'wolken', solid: false, biome: 'wolken' });
@@ -236,7 +244,7 @@ export function buildWolken(
     realm.add(key(...p));
   };
   for (const p of place.cells) put(p, sky());
-  steg(gang, place, passage, put);
+  const onSteg = steg(gang, place, passage, map, put);
   // Gang ab seiner Mitte gehört zur Wolkenwelt (dort wechselt die Tieranzeige), wie bei Gletschertal und Grotte
   for (let t = gang.depth + 1 + Math.floor((gang.end - gang.depth) / 2); t <= gang.end; t++)
     for (let u = -gang.half - gang.wall; u <= gang.half + gang.wall; u++) realm.add(key(...gang.at(u, t)));
@@ -280,7 +288,8 @@ export function buildWolken(
   const spots = spotsOf(
     reach,
     map,
-    (x, y) => star.has(key(x, y)) || halts.some(([hx, hy]) => hx === x && hy === y) || gangCell(gang, place, x, y),
+    (x, y) =>
+      star.has(key(x, y)) || halts.some(([hx, hy]) => hx === x && hy === y) || gangCell(gang, place, onSteg, x, y),
   );
   const stone: Point = at(...WOLKEN.gateStone); // Klangstein des Tors, zweite Fassung (`wolken-offen`)
   const more: [StoryId, Point][] = [['wolkenbett', [bed[0] + CLOUD_STONE[0], bed[1] + CLOUD_STONE[1]]]];
@@ -384,15 +393,45 @@ function keepLane(at: Place['at'], map: Map<string, Cell>) {
   });
 }
 
-/** Wolkensteg vom Ende des Gangs bis auf die Ankunftswolke: Boden wie im Gang, daneben Wulst; gehört zur Wolkenwelt */
-function steg(gang: Gang, place: Place, passage: (x: number, y: number) => Cell, put: (p: Point, c: Cell) => void) {
+/**
+ * Wolkensteg vom Ende des Gangs bis auf die Ankunftswolke: Boden wie im Gang, daneben Wulst; gehört zur Wolkenwelt.
+ * Gerade oder, wenn die Welt neben dem Gang liegt (Umbau U4 #48), mit einer Ecke (`stegOf`): Wulst dann ringsum, auch
+ * schräg, wo kein Fels steht (`map`: Felsring und Gang). Liefert seine Felder als "x,y" (dort wohnt kein Tier)
+ */
+function steg(
+  gang: Gang,
+  place: Place,
+  passage: (x: number, y: number) => Cell,
+  map: ReadonlyMap<string, Cell>,
+  put: (p: Point, c: Cell) => void,
+) {
   const mouth = place.centre - ry + 1; // erste Reihe auf dem Boden der Ankunftswolke
-  for (let t = gang.end + 1; t <= mouth; t++)
-    for (let u = -gang.half - 1; u <= gang.half + 1; u++) {
-      const p = gang.at(u, t);
-      // ohne die lockeren Puffs der Landschaft: auf dem Steg sieht nur der feste Wulst wie Wolkenbausch aus
-      put(p, Math.abs(u) <= gang.half ? { ...passage(...p), deco: null, region: 'wolken', biome: 'wolken' } : puff(1));
-    }
+  const out = new Set<string>();
+  // ohne die lockeren Puffs der Landschaft: auf dem Steg sieht nur der feste Wulst wie Wolkenbausch aus
+  const floor = (p: Point) => put(p, { ...passage(...p), deco: null, region: 'wolken', biome: 'wolken' });
+  if (!place.side) {
+    for (let t = gang.end + 1; t <= mouth; t++)
+      for (let u = -gang.half - 1; u <= gang.half + 1; u++) {
+        const p = gang.at(u, t);
+        if (Math.abs(u) <= gang.half) floor(p);
+        else put(p, puff(1));
+      }
+    return out; // der gerade Steg gehört zum Streifen des Gangs (`gangCell`)
+  }
+  const cells = stegOf(gang, place, mouth);
+  for (const [u, t] of cells) {
+    floor(gang.at(u, t));
+    out.add(key(u, t));
+  }
+  // Wulst ringsum, auch schräg; neben dem Ende des Gangs nur, wo der Felsring schon endet (dort ist sonst der Fels die Wand)
+  const wall = (u: number, t: number) =>
+    t > gang.end || (Math.abs(u) > gang.half + gang.wall && !map.has(key(...gang.at(u, t))));
+  for (const [u, t] of cells)
+    for (const [du, dt] of AROUND)
+      if (!out.has(key(u + du, t + dt)) && t + dt <= mouth && wall(u + du, t + dt))
+        put(gang.at(u + du, t + dt), puff(1));
+  for (const [u, t] of cells) for (const [du, dt] of AROUND) out.add(key(u + du, t + dt));
+  return new Set([...out].map((k) => key(...gang.at(...(k.split(',').map(Number) as [number, number])))));
 }
 
 /** Felder des Bodens der Sternwolke als "x,y" */
@@ -419,14 +458,15 @@ function spotsOf(reach: ReadonlySet<string>, map: ReadonlyMap<string, Cell>, awa
   });
 }
 
-/** Gehört das Feld zum Steg oder Gang (dort wohnt kein Tier)? */
-function gangCell(gang: Gang, place: Place, x: number, y: number) {
+/** Gehört das Feld zum Steg (`onSteg`, mit Ecke) oder zum Gang samt geradem Steg (dort wohnt kein Tier)? */
+function gangCell(gang: Gang, place: Place, onSteg: ReadonlySet<string>, x: number, y: number) {
+  if (onSteg.has(key(x, y))) return true;
   const [ox, oy] = gang.at(0, 0);
   const [ax, ay] = gang.at(1, 0);
   const [tx, ty] = gang.at(0, 1);
   const u = (x - ox) * (ax - ox) + (y - oy) * (ay - oy);
   const t = (x - ox) * (tx - ox) + (y - oy) * (ty - oy);
-  return Math.abs(u) <= gang.half + 1 && t <= place.centre - ry + 1;
+  return Math.abs(u) <= gang.half + 1 && t <= (place.side ? gang.end : place.centre - ry + 1);
 }
 
 /**

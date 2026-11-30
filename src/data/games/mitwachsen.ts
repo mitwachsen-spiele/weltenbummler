@@ -70,6 +70,12 @@ export type Region = {
    * Platz (`roomOf`), hinter ihrem Tor steht wie bisher nichts
    */
   live?: 'wolken';
+  /**
+   * Darf ihre Welt neben ihren Gang rücken, wenn ihr Steg gerade dahinter länger als `LONG_STEG` wäre (Umbau U4 #48, nur
+   * die Wolkenwelt; `asideOf` in mitwachsen-behind.ts)? Die Zahl: so viele Reihen hinter dem Rand ihres Platzes beginnt
+   * ihr Boden (`WOLKEN.margin` + 1, Test). Spätere Welten halten weiter die Hülle gerade hinter dem Gang frei
+   */
+  aside?: number;
 };
 
 /** Platz einer Welt hinter ihrem Tor: Halbachsen samt Klippen und Abstand ringsum (`Region.room`) */
@@ -168,6 +174,7 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     behind: 'wolken',
     room: { rx: 30, ry: 37, gap: 2 }, // `WOLKEN_ROOM`: Fläche 25 × 32 (Halbachsen), Rand 5, Abstand 2 (Test hält es gleich)
     live: 'wolken',
+    aside: 6, // rückt neben den Gang, wenn der Steg sonst lang wird (U4 #48); Mündung 6 Reihen hinter dem Rand
   },
   {
     id: 'hoehle',

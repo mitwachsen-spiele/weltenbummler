@@ -20,7 +20,7 @@ import { tryWolken } from '../../../../data/games/mitwachsen-live';
 import { HOEHLE_PACK, PACKS, REGRESSION_SEEDS, SAMPLE_SEEDS, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { GROTTE_ROOM, bedSpots, fromMouth, shedAt, shedStoneAt, stationAt } from './mitwachsen-grotte';
 import { SIDES, corridorAt, crystalOf, fillZone, tipOf, veinOf, type FillZone } from './mitwachsen-fill';
-import type { Site } from './mitwachsen-site';
+import type { Site } from '../../mitwachsen-site';
 import { webs as websOfWorld } from './mitwachsen-spider';
 import { clayOf, laneSide } from './mitwachsen-lane';
 import type { Cell } from '../../mitwachsen-cell';

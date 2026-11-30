@@ -1,5 +1,5 @@
 // Messung (kein Gate) für den Umbau der Wolkenwelt (#29, Spike U1 #45, docs/games/wolkenwelt.md, Nachtrag „Umbau
-// U1–U8“): je Seed die Lage des Gangs, der Wolkensteg, der Weg zu Fuß von der Mündung zum Bett und Glitzis Flüge
+// U1–U8“): je Seed die Lage des Gangs, der Wolkensteg (zu Fuß, seit U4 #48 auch von der Tür), der Weg zu Fuß von der Mündung zum Bett und Glitzis Flüge
 // (seit U3 #47 gebaut: Lichtungsbett → Wolkenbett und zurück, Festfahrt; geschätzt: Lichtungsbett → Ankunftswolke wie
 // vor U3, → Wolkenbett im Entwurf für U5, aus Gletschertal und Grotte bis zum Wolkenbett durch den Gang) samt Flugzeit
 // je `pace` wie `rideTicks`. Läuft nur mit
@@ -59,7 +59,11 @@ function measure(seed: number): Row {
   const row: Row = {
     seed,
     lage: g.out.join(','),
-    steg: (mouth[0] - end[0]) * g.out[0] + (mouth[1] - end[1]) * g.out[1],
+    // Steg zu Fuß vom Ende des Gangs bis zur Mündung (seit U4 #48 mit Ecke, wenn die Welt neben dem Gang liegt), dazu
+    // der Weg von der Tür; `quer`: so weit liegt die Welt neben dem Gang
+    steg: steps(w, end, mouth),
+    tuer: steps(w, g.mid, mouth),
+    quer: Math.abs((mouth[0] - end[0]) * g.out[1] - (mouth[1] - end[1]) * g.out[0]),
   };
   row.fuss = steps(w, mouth, w.homes.wolken.wake[0]!);
   const r = buddyRoute(w, 'lichtung')!;
@@ -102,6 +106,8 @@ describe.runIf(!!OUT)('Messung für den Umbau der Wolkenwelt', () => {
     const lines = [`Seeds ${FROM}–${TO} (${rows.length}), Median/85 %/95 %/Höchstwert:`];
     for (const key of [
       'steg',
+      'tuer',
+      'quer',
       'fuss',
       'ankunft',
       'bett-heute',

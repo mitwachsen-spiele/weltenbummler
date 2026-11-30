@@ -22,7 +22,7 @@ import { circleOf, circleOnScreen, darken, drawCircle, edgeDim, isWall, shadowOv
 import { caveFrame } from './mitwachsen-mask';
 import { LANTERN_READY, POST_H, lanternBodies, lanternScore, lanternSpot, takeLantern } from './mitwachsen-lantern';
 import { Olm } from './mitwachsen-olm-look';
-import type { Site } from './mitwachsen-site';
+import type { Site } from '../../mitwachsen-site';
 import { fx, ground, view } from './view-2d';
 import { view3d } from './view-3d';
 

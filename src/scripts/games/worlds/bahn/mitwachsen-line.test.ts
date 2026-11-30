@@ -61,7 +61,7 @@ const LONG_RIDE = [2, 26, 221];
  */
 const LONGER = [221];
 /**
- * Seeds, deren Grotte um zwei Ecken liegt (`zigzag` in worlds/hoehle/mitwachsen-site.ts, seit der Wolkenwelt Seed 221):
+ * Seeds, deren Grotte um zwei Ecken liegt (`zigzag` in mitwachsen-site.ts, seit der Wolkenwelt Seed 221):
  * Das Gleis wechselt im Gang einmal die Seite, die Mündung erreicht man vom Höhlenbett nur über das Gleis (offen in
  * docs/todo.md)
  */

@@ -2741,6 +2741,111 @@ test(
   },
 );
 
+// Kurzer Steg zur Wolkenwelt (Umbau U4, #48), fester Seed 48 (vorher der längste Steg, 184 Felder: die Welt lag hinter
+// der Eis-Welt): Die Wolkenwelt liegt jetzt neben ihrem Gang, der Steg biegt einmal. Über den Entwickler-Schalter
+// (`?entwickler=wolken&tor=1`) geht die Figur von der Mündung auf der Ankunftswolke den Steg entlang bis ans Ende des
+// Gangs (in 2D und 3D gezeichnet, an der Ecke ringsum Wulst), Schritt für Schritt wie mit den Pfeilen; gespeichert wird
+// im Entwickler-Schalter nichts
+test('Spiel: der Steg zur Wolkenwelt biegt einmal und ist kurz, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Cell = { ground: string; solid: boolean; deco: string | null; h: number; biome?: string };
+  type Game = {
+    world: {
+      seed: number;
+      cell(x: number, y: number): Cell;
+      realm(x: number, y: number): string;
+      homes: { wolken: { bed: [number, number] } };
+      gates: Map<string, { mid: [number, number]; out: [number, number]; deep: number }>;
+    };
+    state: { player: { x: number; y: number; dir: string }; animals: { x: number; y: number }[] };
+    apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+    lift(): void;
+    r3d: unknown;
+  };
+  await page.addInitScript(() => {
+    const real = crypto.getRandomValues.bind(crypto);
+    const fixed = (a: ArrayBufferView<ArrayBuffer>) =>
+      a instanceof Uint32Array && a.length === 1 ? a.fill(48) : real(a);
+    Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
+  });
+  const game = await openGame(page, { clock: true, dev: 'wolken&tor=1' });
+  const webgl = await expectView(page);
+  expect(await game.evaluate((node) => (node as unknown as Game).world.seed)).toBe(48);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  // Weg von der Mündung bis ans Ende des Gangs (Felder ohne Ding, Himmel oder Wasser, Stufen höhstens eins); die Figur
+  // steht an der Mündung (Kuschelwolke [−13, 20] am Bett, Mündung [0, 1])
+  const way = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const g = el.world.gates.get('wolken')!;
+    const across = g.out[0] ? [0, 1] : [1, 0];
+    const [bx, by] = el.world.homes.wolken.bed;
+    const mouth: [number, number] = [bx + across[0]! * 13 - g.out[0] * 19, by + across[1]! * 13 - g.out[1] * 19];
+    const end = [g.mid[0] + g.out[0] * g.deep, g.mid[1] + g.out[1] * g.deep].join();
+    const k = (p: readonly number[]) => p.join();
+    const from = new Map<string, string | null>([[k(mouth), null]]);
+    const queue: [number, number][] = [mouth];
+    const steps: Record<string, [number, number]> = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
+    for (let i = 0; i < queue.length && !from.has(end) && i < 20000; i++) {
+      const [x, y] = queue[i]!;
+      const here = el.world.cell(x, y);
+      for (const [dx, dy] of Object.values(steps)) {
+        const q: [number, number] = [x + dx, y + dy];
+        const c = el.world.cell(...q);
+        if (from.has(k(q)) || c.solid || c.ground === 'sky' || c.ground === 'water' || Math.abs(c.h - here.h) > 1)
+          continue;
+        from.set(k(q), k([x, y]));
+        queue.push(q);
+      }
+    }
+    const path: string[] = [];
+    for (let at: string | null | undefined = end; at; at = from.get(at)) path.unshift(at);
+    const dirs = path.slice(1).map((p, i) => {
+      const [x, y] = p.split(',').map(Number) as [number, number];
+      const [px, py] = path[i]!.split(',').map(Number) as [number, number];
+      return Object.entries(steps).find(([, [dx, dy]]) => dx === x - px && dy === y - py)![0];
+    });
+    el.state = { ...el.state, player: { x: mouth[0], y: mouth[1], dir: dirs[0] ?? 'n' } };
+    el.lift();
+    return { dirs, found: from.has(end), mouth, end };
+  });
+  expect(way.found).toBe(true);
+  expect(way.dirs.length).toBeLessThanOrEqual(50); // vor U4: 184 Felder
+  expect(new Set(way.dirs).size).toBeGreaterThan(1); // mit Ecke
+  await ticks(page, 2);
+  await render(page, 2);
+  // Schritt für Schritt wie mit den Pfeilen; an der Ecke einmal zeichnen und den Wulst ringsum prüfen
+  const turn = way.dirs.findIndex((d, i) => i > 0 && d !== way.dirs[i - 1]);
+  let walls = 0;
+  for (const [i, dir] of way.dirs.entries()) {
+    await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), dir);
+    await ticks(page, 3);
+    if (i === turn) {
+      await render(page, 2);
+      walls = await game.evaluate((node) => {
+        const el = node as unknown as Game;
+        const { x, y } = el.state.player;
+        let n = 0;
+        for (let dy = -4; dy <= 4; dy++)
+          for (let dx = -4; dx <= 4; dx++) if (el.world.cell(x + dx, y + dy).deco === 'cloudpuff') n++;
+        return n;
+      });
+    }
+  }
+  expect(walls).toBeGreaterThan(4);
+  await render(page, 2);
+  const there = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const { x, y } = el.state.player;
+    return { at: [x, y].join(), realm: el.world.realm(x, y) };
+  });
+  expect(there).toEqual({ at: way.end, realm: 'wolken' });
+  expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test(
   'Spiel: Gletscherkessel hinter dem Eistor wird gezeichnet (Tor im Test offen), alle zehn Eis-Tiere, Pustewind, ohne Fehler',
   { tag: '@3d' },

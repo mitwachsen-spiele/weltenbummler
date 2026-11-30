@@ -6,7 +6,7 @@
 
 import type { Point } from '../../../../data/games/mitwachsen';
 import { GROTTE } from '../../../../data/games/worlds/hoehle/mitwachsen-grotte';
-import type { Site } from './mitwachsen-site';
+import type { Site } from '../../mitwachsen-site';
 
 /**
  * Feld der Welt für eine Lage [nach rechts, nach vorn] von der Mitte der Halle aus, immer in Weltrichtung, wie auch die

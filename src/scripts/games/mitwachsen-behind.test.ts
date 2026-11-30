@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Cell } from './mitwachsen-cell';
-import { behind, gangCoords, hullOf, straightCentre } from './mitwachsen-behind';
+import { LONG_STEG, asideOf, behind, gangCoords, hullOf, stegOf, straightCentre } from './mitwachsen-behind';
 import type { Gang, Kessel, WorldPack } from './mitwachsen-pack-types';
 
 /** Gang entlang der y-Achse: u = x, t = y; Torreihe bei 0, Mündung bei 5, Boden u −2 … 2, daneben je 2 Felder Wand */
@@ -100,5 +100,76 @@ describe('Platz einer Welt hinter ihrem Gang', () => {
     expect(hull(6, 7)).toBe(true); // Verlängerung des Gangs samt Wand und Abstand
     expect(hull(7, 7)).toBe(false);
     expect(hull(0, 5)).toBe(false); // der Gang im Felsring gehört nicht dazu
+  });
+});
+
+describe('Welt neben dem Gang, wenn der Steg sonst lang wird (asideOf, Umbau U4 #48)', () => {
+  const room = { rx: 10, ry: 20, gap: 2 };
+  // rechts vom Gang liegt bis t = 100 eine andere Welt (wie die Eis-Welt neben dem Wolkentor): gerade dahinter erst bei 122
+  const right = (x: number, y: number) => y > GANG.end && !(x > 3 && y < 100);
+  const nothing = () => () => false;
+  const key = ([u, t]: readonly [number, number]) => `${u},${t}`;
+
+  it('kurzer Steg: gerade hinter dem Gang wie bisher, ohne zu fragen, was spätere Welten belegen', () => {
+    const taken = () => {
+      throw new Error('nicht gefragt');
+    };
+    expect(asideOf(GANG, (_x, y) => y >= 8, room, 6, taken, everywhere)).toEqual({
+      centre: 30,
+      side: 0,
+      turn: GANG.end,
+    });
+    expect(30 - GANG.end - room.ry).toBeLessThanOrEqual(LONG_STEG);
+  });
+
+  it('langer Steg: quer zur freien Seite, so nah wie es geht; der Steg biegt vor der Mündung', () => {
+    expect(straightCentre(GANG, right, room) - GANG.end - room.ry).toBe(96);
+    // die Hülle (quer 12) reicht bis u 3, rechts davon ist gesperrt: 9 Felder nach links, ihr Rand gleich hinter dem
+    // Ende des Gangs (Mitte 28 = 6 + 22); die Ecke so spät wie möglich, das Querstück endet vor der Mündung (Reihe 14)
+    expect(asideOf(GANG, right, room, 6, nothing, everywhere)).toEqual({ centre: 28, side: -9, turn: 11 });
+  });
+
+  it('weicht dem aus, was spätere Welten belegen (die Grotte rückt dafür nie); ohne Platz gerade dahinter', () => {
+    const left = () => (x: number) => x < -5;
+    expect(asideOf(GANG, right, room, 6, left, everywhere)).toEqual({ centre: 121, side: 0, turn: GANG.end });
+    // links liegt etwas, aber weit genug weg: wie ohne
+    expect(asideOf(GANG, right, room, 6, () => (x: number) => x < -21, everywhere)).toEqual({
+      centre: 28,
+      side: -9,
+      turn: 11,
+    });
+    // vor der Hülle links belegt, wo der Steg quer liefe: Die Welt rückt weiter hinaus
+    const a = asideOf(GANG, right, room, 6, () => (x: number, y: number) => x < -3 && y < 9, everywhere);
+    expect(a.side).toBe(-9);
+    expect(a.centre).toBeGreaterThan(28);
+  });
+
+  it('Steg: gerade so breit wie der Gang bis zur Mündung; mit Ecke zusammenhängend, quer vor der Mündung', () => {
+    expect(stegOf(GANG, { centre: 30, side: 0, turn: 5 }, 11)).toHaveLength(5 * 6);
+    const cells = stegOf(GANG, { centre: 25, side: -9, turn: 8 }, 11);
+    const all = new Set(cells.map(key));
+    expect(all.size).toBe(cells.length);
+    expect(all.has('0,6') && all.has('2,6') && all.has('-9,11') && all.has('-11,10')).toBe(true);
+    expect(cells.every(([, t]) => t > GANG.end && t <= 11)).toBe(true);
+    // zusammenhängend vom Ende des Gangs bis zur Mündung
+    const seen = new Set(['0,6']);
+    const queue: [number, number][] = [[0, 6]];
+    for (let i = 0; i < queue.length; i++)
+      for (const [du, dt] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const) {
+        const n: [number, number] = [queue[i]![0] + du, queue[i]![1] + dt];
+        if (!all.has(key(n)) || seen.has(key(n))) continue;
+        seen.add(key(n));
+        queue.push(n);
+      }
+    expect(seen.size).toBe(all.size);
+    // mit einem Stück geradeaus vor der Ecke
+    const long = stegOf(GANG, { centre: 40, side: 9, turn: 15 }, 26);
+    expect(long.filter(([u]) => u === 0).map(([, t]) => t)).toContain(6);
+    expect(Math.max(...long.map(([u]) => u))).toBe(11);
   });
 });

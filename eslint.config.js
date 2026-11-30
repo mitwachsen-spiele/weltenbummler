@@ -34,7 +34,7 @@ export default defineConfig(
   // fällt, verliert seine Zeile.
   {
     files: ['src/data/games/mitwachsen.ts'],
-    rules: { 'max-lines': ['error', { max: 559, skipBlankLines: true, skipComments: true }] }, // gemessen 532
+    rules: { 'max-lines': ['error', { max: 589, skipBlankLines: true, skipComments: true }] }, // gemessen 561 (#48)
   },
   {
     files: ['src/scripts/games/larmic-mitwachsen.ts'],
