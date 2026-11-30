@@ -21,9 +21,10 @@ import {
 import { BED_STONE, type StoryId } from '../../data/games/mitwachsen-stories';
 import type { Cell, Ground, TreeKind } from './mitwachsen-cell';
 import { LICHTUNG_HOME, bedsOf, realmsOf, type Realms } from './mitwachsen-home';
-import type { Beyond, Gang, WorldPack } from './mitwachsen-pack-types';
+import type { Aside, Beyond, Gang, WorldPack } from './mitwachsen-pack-types';
 import { sharpenRim } from './mitwachsen-rim';
-import { behind, hullOf, landOf, roomBehind, straightCentre, type Behind } from './mitwachsen-behind';
+import { asideOf, behind, hullOf, landOf, roomBehind, straightCentre, type Behind } from './mitwachsen-behind';
+import { footprintOf, siteOf } from './mitwachsen-site';
 import { PLATFORM_HALF, platformCells, ringSpots, type Portal, type PortalId } from './mitwachsen-portal';
 import { findSpawns } from './mitwachsen-spawns';
 import { layStones, stoneOf } from './mitwachsen-waystone';
@@ -378,7 +379,7 @@ function buildBehind(seed: number, places: readonly Layout[], packs: readonly Wo
     if (gate) {
       const pack = packs.find((p) => p.gate === gate);
       const pass = (x: number, y: number) => passage(seed, gate, x, y);
-      inner.set(id, behind(pack, seed, gangOf(places, gate), roomOf(places, gate), pass, map, gate));
+      inner.set(id, behind(pack, seed, movedGang(places, gate), roomOf(places, gate), pass, map, gate));
     }
   return inner;
 }
@@ -398,6 +399,54 @@ function roomOf(places: readonly Layout[], gate: GateId): Beyond {
     if (gang && room) hulls.push(hullOf(gang, straightCentre(gang, roomOf(places, r.behind!), room), room));
   }
   return hulls.length ? (x, y) => own(x, y) && !hulls.some((h) => h(x, y)) : own;
+}
+
+/** Gang hinter dem Tor `gate` für das Paket seiner Welt: mit ihrer Lage neben dem Gang, wenn sie rückt (`asideFor`) */
+function movedGang(places: readonly Layout[], gate: GateId): Gang {
+  const aside = asideFor(places, gate);
+  return aside ? { ...gangOf(places, gate), aside } : gangOf(places, gate);
+}
+
+const asides = new WeakMap<readonly Layout[], Map<GateId, Aside | undefined>>();
+/**
+ * Lage der Welt hinter dem Tor `gate`, wenn sie neben ihren Gang rücken darf (`Region.aside`, Umbau U4 #48, die
+ * Wolkenwelt; `asideOf`): fern dessen, was die Welten nach ihr in `REGIONS` belegen, so wie sie ohne diese Lage liegen
+ * (`takenAfter`). Je Lage der Tore einmal gerechnet; undefined für jede andere Welt
+ */
+function asideFor(places: readonly Layout[], gate: GateId): Aside | undefined {
+  let all = asides.get(places);
+  if (!all) asides.set(places, (all = new Map<GateId, Aside | undefined>()));
+  if (!all.has(gate)) {
+    const r = REGIONS.find((g) => g.behind === gate);
+    const room = liveRoom(r);
+    all.set(
+      gate,
+      r?.aside && room
+        ? asideOf(gangOf(places, gate), roomOf(places, gate), room, r.aside, () => takenAfter(places, gate), outside)
+        : undefined,
+    );
+  }
+  return all.get(gate);
+}
+
+/**
+ * Was die Welten nach der hinter dem Tor `gate` in `REGIONS` belegen: die Grotte an ihrer Lage (`siteOf` samt Gang,
+ * `footprintOf`), eine Welt gerade hinter ihrem Gang mit ihrer Hülle. Sie liegen, wie sie ohne die gerückte Welt liegen
+ * (ihr Platz `roomOf` hält die Hülle gerade hinter deren Gang frei)
+ */
+function takenAfter(places: readonly Layout[], gate: GateId): Beyond {
+  const parts: Beyond[] = [];
+  for (const r of REGIONS.slice(REGIONS.findIndex((g) => g.behind === gate) + 1)) {
+    const room = liveRoom(r);
+    if (!room || !r.behind) continue;
+    const [gang, beyond] = [gangOf(places, r.behind), roomOf(places, r.behind)];
+    parts.push(
+      room.bend
+        ? footprintOf(siteOf(gang, beyond, room, outside), room)
+        : hullOf(gang, straightCentre(gang, beyond, room), room),
+    );
+  }
+  return (x, y) => parts.some((p) => p(x, y));
 }
 
 /** Gang hinter dem Tor `gate`: Er führt in seine Welt (Eistor: in den Gletscherkessel) */
@@ -710,7 +759,7 @@ function dress(seed: number, x: number, y: number, c: Cell): Cell {
 export const kesselPlace = (seed: number, p: WorldPack) => {
   const l = layouts(seed);
   if (!p.place || !p.gate) throw new Error(`Paket ${p.id} hat keine eigene Welt`);
-  return p.place(seed, gangOf(l, p.gate), roomOf(l, p.gate));
+  return p.place(seed, movedGang(l, p.gate), roomOf(l, p.gate));
 };
 /** Liegt ein Feld ganz hinter dem Felsring der Lichtung (Landschaft, Gänge ins Freie, Kessel)? */
 export const beyondRing = outside;
@@ -721,7 +770,12 @@ export const gatePlaces = (seed: number) => gatesOf(layouts(seed));
 const gatesOf = (places: readonly Layout[]) =>
   new Map<GateId, GatePlace>(
     places.map(({ id, cells, mid, out, angle, deep }) => {
-      const land = landOf(gangOf(places, id), id, () => roomOf(places, id));
+      const land = landOf(
+        gangOf(places, id),
+        id,
+        () => roomOf(places, id),
+        () => asideFor(places, id),
+      );
       return [id, { id, cells, mid, out, angle, deep, land }];
     }),
   );

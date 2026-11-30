@@ -50,6 +50,16 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
     expect(printOf(worldOf(seed))).toBe(print);
   });
 
+  // Seit Umbau U4 (#48) rückt die Wolkenwelt in diesen Seeds neben ihren Gang (vorher bis 184 Felder Steg, Seed 48;
+  // in Seed 123 liegt das Höhlentor gleich daneben): ohne ihr Paket bleibt die Welt gleich, die Grotte rückt nicht
+  // (Abdrücke vor U4 auf 41b17cd gemessen, ebenso gleich für 5, 6, 16, 39, 87, 147, 193, 273, 350, 625)
+  it.each([
+    [48, 'd57d6421'],
+    [123, 'd230b8f8'],
+  ])('Seed %i mit Eis-Welt und Grotte, Wolkenwelt neben dem Gang: wie vor U4', (seed, print) => {
+    expect(printOf(worldOf(seed))).toBe(print);
+  });
+
   // mit der Wolkenwelt bewusst neu gesetzt mit #26 (Spielorte: Trampolin, Bahn der Rutsche, Brunnen, Teich, Pusteblumen;
   // vorher 00b25e84 mit #35, 9fcebffc mit #34, 81b3f46f mit Lieferung 5, davor 41e9c811); ohne ihr Paket bleibt die Welt
   // des Kindes gleich (oben)

@@ -8,7 +8,7 @@
 import { keyOf, regionBehind, roomOf, type GateId, type Point, type Room } from '../../data/games/mitwachsen';
 import { openStory, type StoryId } from '../../data/games/mitwachsen-stories';
 import type { Cell, Ground } from './mitwachsen-cell';
-import type { Beyond, Gang, Kessel, WorldPack } from './mitwachsen-pack-types';
+import type { Aside, Beyond, Gang, Kessel, WorldPack } from './mitwachsen-pack-types';
 import type { Portal, PortalId } from './mitwachsen-portal';
 
 /**
@@ -79,22 +79,127 @@ export const EXIT_GAP = 12;
  * die Hülle, dann auch ihren Rand (ebenso die Kreise um die Ausgänge der anderen Gänge und die Hüllen anderer Welten).
  */
 export function straightCentre(gang: Gang, beyond: Beyond, { rx, ry, gap }: Room): number {
-  const A = rx + gap,
-    B = ry + gap;
+  const [A, B] = [rx + gap, ry + gap];
   let centre = gang.end + ry;
-  const clear = (c: number) => {
-    for (let u = -A; u <= A; u++) {
-      const h = Math.ceil(B * Math.sqrt(1 - (u / A) ** 2));
-      if (!beyond(...gang.at(u, c - h)) || !beyond(...gang.at(u, c + h))) return false;
-    }
-    for (let v = -B; v <= B; v++) {
-      const h = Math.ceil(A * Math.sqrt(1 - (v / B) ** 2));
-      if (!beyond(...gang.at(-h, c + v)) || !beyond(...gang.at(h, c + v))) return false;
-    }
-    return true;
-  };
-  while (!clear(centre) && centre < gang.end + 400) centre++;
+  while (!hullClear(gang, 0, centre, A, B, beyond) && centre < gang.end + 400) centre++;
   return centre;
+}
+
+/** Liegt der Rand der Hülle A × B um die Mitte bei t = `c`, quer um `side` versetzt, ganz in `beyond`? */
+function hullClear(gang: Gang, side: number, c: number, A: number, B: number, beyond: Beyond): boolean {
+  for (let u = -A; u <= A; u++) {
+    const h = Math.ceil(B * Math.sqrt(1 - (u / A) ** 2));
+    if (!beyond(...gang.at(side + u, c - h)) || !beyond(...gang.at(side + u, c + h))) return false;
+  }
+  for (let v = -B; v <= B; v++) {
+    const h = Math.ceil(A * Math.sqrt(1 - (v / B) ** 2));
+    if (!beyond(...gang.at(side - h, c + v)) || !beyond(...gang.at(side + h, c + v))) return false;
+  }
+  return true;
+}
+
+/** Liegt (u, t) in der Hülle A × B um (side, c)? */
+const inHull = (u: number, t: number, side: number, c: number, A: number, B: number) =>
+  ((u - side) / A) ** 2 + ((t - c) / B) ** 2 < 1;
+
+/**
+ * Ab so vielen Feldern zwischen dem Ende des Gangs und dem Rand ihres Platzes rückt eine Welt, die es darf
+ * (`Region.aside`), neben ihren Gang. Über Seeds 1–900 sind es gerade dahinter 0–7 Felder oder 109–178 (hinter der
+ * Eis-Welt); dazwischen nichts
+ */
+export const LONG_STEG = 20;
+/** So weit rückt eine Welt höchstens quer neben ihren Gang */
+const MAX_SIDE = 80;
+
+/**
+ * Lage einer Welt, die neben ihren Gang rücken darf (`Region.aside`, Umbau U4 #48): gerade dahinter (`straightCentre`),
+ * solange sie dort höchstens `LONG_STEG` Felder hinter dem Ende des Gangs beginnt. Sonst die Lage mit dem kürzesten Steg
+ * (Felder geradeaus plus quer, eine Ecke): ihre Hülle in `beyond` und fern dessen, was spätere Welten belegen (`taken`,
+ * erst bei Bedarf gerechnet: die Grotte, wie sie ohne diese Lage liegt, so rückt sie nie), ebenso ihr Steg samt Wulst
+ * (`turnOf`). `mouth`: so viele Reihen hinter dem Rand ihres Platzes beginnt ihr Boden. Ohne bessere Lage gerade dahinter
+ */
+export function asideOf(
+  gang: Gang,
+  beyond: Beyond,
+  room: Room,
+  mouth: number,
+  taken: () => Beyond,
+  ring: Beyond, // ganz hinter dem Felsring (`beyondRing` in mitwachsen-world.ts)
+): Aside {
+  const straight = straightCentre(gang, beyond, room);
+  const long = straight - gang.end - room.ry;
+  const plain: Aside = { centre: straight, side: 0, turn: gang.end };
+  if (long <= LONG_STEG) return plain;
+  const [A, B] = [room.rx + room.gap, room.ry + room.gap];
+  let other: Beyond | undefined;
+  const free: Beyond = (x, y) => !(other ??= taken())(x, y);
+  for (let cost = 1; cost < long; cost++)
+    for (let s = 1; s <= Math.min(cost, MAX_SIDE); s++)
+      for (const side of [s, -s]) {
+        const centre = gang.end + room.ry + cost - s;
+        if (!hullClear(gang, side, centre, A, B, beyond) || !areaFree(gang, side, centre, A, B, free)) continue;
+        const turn = turnOf(gang, side, centre, room, mouth, (x, y) => beyond(x, y) && free(x, y), ring);
+        if (turn !== undefined) return { centre, side, turn };
+      }
+  return plain;
+}
+
+/** Liegt die ganze Fläche der Hülle (nicht nur ihr Rand) in `free`? Spätere Welten haben schmale Gänge */
+function areaFree(gang: Gang, side: number, c: number, A: number, B: number, free: Beyond): boolean {
+  for (let u = -A; u <= A; u++) {
+    const h = Math.floor(B * Math.sqrt(1 - (u / A) ** 2));
+    for (let v = -h; v <= h; v++) if (!free(...gang.at(side + u, c + v))) return false;
+  }
+  return true;
+}
+
+/**
+ * Reihe der Ecke des Stegs einer gerückten Welt (Mitte bei t = `centre`, quer um `side`): so spät wie möglich, das
+ * Querstück endet vor der Mündung; Boden und Wulst ringsum (ein Feld, auch schräg) liegen in der Hülle oder in `free`.
+ * Neben dem Ende des Gangs (bis zu seiner letzten Reihe) ist der Felsring die Wand, wo er noch steht; wo er schon endet,
+ * steht auch dort Wulst. Undefined, wenn keine passt
+ */
+function turnOf(
+  gang: Gang,
+  side: number,
+  centre: number,
+  room: Room,
+  mouth: number,
+  free: Beyond,
+  ring: Beyond,
+): number | undefined {
+  const [A, B, h] = [room.rx + room.gap, room.ry + room.gap, gang.half];
+  const last = centre - room.ry + mouth;
+  const ok = (u: number, t: number) =>
+    inHull(u, t, side, centre, A, B) ||
+    free(...gang.at(u, t)) ||
+    (t <= gang.end && (Math.abs(u) <= h + gang.wall || !ring(...gang.at(u, t))));
+  for (let turn = last - 1 - h; turn >= gang.end + 1 + h; turn--) {
+    const floor = stegOf(gang, { centre, side, turn }, last);
+    if (floor.every(([u, t]) => [-1, 0, 1].every((du) => [-1, 0, 1].every((dt) => ok(u + du, t + dt))))) return turn;
+  }
+  return undefined;
+}
+
+/**
+ * Boden des Stegs vom Ende des Gangs bis zur Mündung (Reihe `mouth`) als (u, t) im Raster des Gangs, so breit wie der
+ * Gang: gerade (`side` 0) oder geradeaus bis zur Ecke (`turn`), quer bis vor die gerückte Welt, wieder geradeaus
+ */
+export function stegOf(gang: Pick<Gang, 'end' | 'half'>, { side, turn }: Aside, mouth: number): Point[] {
+  const h = gang.half;
+  const out: Point[] = [];
+  const leg = (u0: number, u1: number, t0: number, t1: number) => {
+    for (let t = t0; t <= t1; t++) for (let u = u0; u <= u1; u++) out.push([u, t]);
+  };
+  if (!side) {
+    leg(-h, h, gang.end + 1, mouth);
+    return out;
+  }
+  const [lo, hi] = [Math.min(0, side), Math.max(0, side)];
+  leg(-h, h, gang.end + 1, turn - h - 1); // geradeaus bis vor die Ecke
+  leg(lo - h, hi + h, turn - h, turn + h); // quer
+  leg(side - h, side + h, turn + h + 1, mouth); // in die Welt
+  return out;
 }
 
 /** Lage (u, t) eines Felds im Raster des Gangs (umgekehrt zu `gang.at`) */
@@ -120,14 +225,41 @@ export function hullOf(gang: Gang, centre: number, { rx, ry, gap }: Room): Beyon
 /**
  * Land der Welt hinter dem Tor `gate` (ihr Platz `Region.room`), wenn sie gerade hinter ihrem Gang liegt, wie es auch
  * ohne ihr Paket feststeht: ihre Hülle (`hullOf` um `straightCentre` in `beyond`, wie spätere Welten sie freihalten;
- * darin liegen alle ihre Felder, Test). Erst beim ersten Fragen berechnet. Keines ohne Welt und bei einer, deren Gang
- * biegen darf (`bend`: Sie steht zuletzt, ihr Land ist, was die anderen freilassen)
+ * darin liegen alle ihre Felder, Test). Rückt sie neben den Gang (`aside`, Umbau U4 #48), gehört auch ihre Hülle dort
+ * samt Steg und Abstand dazu: So weiß der Spielstand auch ohne ihr Paket, dass eine Position dort zu ihr gehört, und
+ * eine auf dem alten Steg oder an der alten Stelle bleibt bei ihr (dort liegt keine andere Welt). Erst beim ersten
+ * Fragen berechnet. Keines ohne Welt und bei einer, deren Gang biegen darf (`bend`: Sie steht zuletzt, ihr Land ist,
+ * was die anderen freilassen)
  */
-export function landOf(gang: Gang, gate: GateId, beyond: () => Beyond): Beyond | undefined {
-  const room = roomOf(regionBehind(gate));
+export function landOf(
+  gang: Gang,
+  gate: GateId,
+  beyond: () => Beyond,
+  aside: () => Aside | undefined = () => undefined,
+): Beyond | undefined {
+  const region = regionBehind(gate);
+  const room = roomOf(region);
   if (!room || room.bend) return undefined;
   let hull: Beyond | undefined;
-  return (x, y) => (hull ??= hullOf(gang, straightCentre(gang, beyond(), room), room))(x, y);
+  let moved: Beyond | null | undefined;
+  return (x, y) =>
+    (hull ??= hullOf(gang, straightCentre(gang, beyond(), room), room))(x, y) ||
+    !!(moved === undefined ? (moved = movedLand(gang, aside(), room, region?.aside ?? 0)) : moved)?.(x, y);
+}
+
+/** Land einer gerückten Welt (`Aside` mit `side`): ihre Hülle dort und ihr Steg samt Wulst und Abstand; sonst null */
+function movedLand(gang: Gang, aside: Aside | undefined, room: Room, mouth: number): Beyond | null {
+  if (!aside?.side) return null;
+  const { side, centre } = aside;
+  const [A, B, near] = [room.rx + room.gap, room.ry + room.gap, 1 + room.gap];
+  const steg = new Set<string>();
+  for (const [u, t] of stegOf(gang, aside, centre - room.ry + mouth))
+    for (let du = -near; du <= near; du++)
+      for (let dt = -near; dt <= near; dt++) if (t + dt > gang.end) steg.add(`${u + du},${t + dt}`);
+  return (x, y) => {
+    const [u, t] = gangCoords(gang, [x, y]);
+    return inHull(u, t, side, centre, A, B) || steg.has(`${u},${t}`);
+  };
 }
 
 /**
