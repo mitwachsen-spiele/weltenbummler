@@ -9,7 +9,8 @@
 // der Pentatonik); auf der Blütenwolke Pusteblumen (`'dandelion'`, begehbar: Betreten lässt die Schirmchen fliegen).
 // Alles ohne Spielstand (die Rutsche merkt nur ihre erste Fahrt, `offen`, wie der Rodelreifen), alles Sehenswürdigkeiten
 // (Brunnen und Teich locken erst auf der Sternwolke, dorthin führen die Halte der Trage-Wölkchen; die erste Brücke bleibt das
-// erste Ziel). Gesetzt vor der Suche, was man erreicht (dort wohnt kein Tier). Bild und Ton: mitwachsen-spielorte-look.ts.
+// erste Ziel). Gesetzt vor der Suche, was man erreicht (dort wohnt kein Tier). Seit #71 schlägt der Pfau am Trampolin sein
+// Rad auf, wenn die Figur dort gehüpft hat und aufhört (`fanning`, ohne Spielstand). Bild und Ton: mitwachsen-spielorte-look.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Spielorte)
 
 import { flightPath } from '../../../../lib/games/flight';
@@ -22,11 +23,12 @@ import type { WorldRules } from '../../mitwachsen-pack-types';
 import { stageOf, withRide } from '../../mitwachsen-ride-save';
 import type { RideRoute, Vehicle } from '../../mitwachsen-rider';
 import { cellsOf, type Sight } from '../../mitwachsen-sight';
+import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
-import { seatsNear, wolkenField } from './mitwachsen-ferry';
+import { bare, seatsNear, wolkenField } from './mitwachsen-ferry';
 import { onStarCloud } from './mitwachsen-schafe';
+import { key } from '../../mitwachsen-ride-kit';
 
-const key = (x: number, y: number) => `${x},${y}`;
 /** Abbildung [quer, vom Tor weg] → Feld der Wolkenwelt */
 type At = (across: number, out: number) => Point;
 
@@ -36,10 +38,6 @@ export const SLIDE = 'rutsche';
 export const BOUNCES = 5;
 /** Liegt zwischen zwei Sprüngen mehr als so viele Takte, beginnt die Folge von vorn */
 const AGAIN = 15;
-
-/** Freier Wolkenboden der Wolkenwelt: nichts darauf, nicht fest, kein Garten, keine Plattform, keine Schleife */
-const free = (c: Cell | undefined): c is Cell =>
-  !!c && c.ground === 'cloud' && c.region === 'wolken' && !c.deco && !c.solid && !c.garden && !c.portal && !c.lane;
 
 /**
  * Die Bahn der Rutsche [quer, vom Tor weg] durch die Wegpunkte `WOLKEN.slide` (relativ zum Gipfel des Regenbogenbergs),
@@ -74,7 +72,7 @@ export function placePlay(at: At, map: Map<string, Cell>, put: (p: Point, c: Cel
   const set = (p: Point, f: (c: Cell) => Cell) => {
     const q = at(...p);
     const c = map.get(key(...q));
-    if (free(c)) put(q, f(c));
+    if (bare(c)) put(q, f(c));
   };
   trampolineSpots().forEach((p, i) => set(p, (c) => ({ ...c, deco: 'trampoline', note: i })));
   slidePath().forEach((p, i) =>
@@ -85,8 +83,25 @@ export function placePlay(at: At, map: Map<string, Cell>, put: (p: Point, c: Cel
   for (const p of WOLKEN.dandelions) set(on('blueten', p), (c) => ({ ...c, deco: 'dandelion' }));
 }
 
-/** Der letzte Sprung auf dem Trampolin (Takt und Zahl in Folge) */
-let last = { tick: -Infinity, n: -1 };
+/** Der letzte Sprung auf dem Trampolin (Takt, Zahl in Folge, die Pfauen ringsum, die zuschauen) */
+let last = { tick: -Infinity, n: -1, fans: [] as readonly string[] };
+
+/** Das Rad des Pfaus (#71): so viele Takte nach dem letzten Sprung schlägt er es auf, so lange bleibt es offen */
+export const FAN = { after: 5, show: 30, near: 4 } as const;
+
+/**
+ * Pfauen, die gerade ihr Rad zeigen, und seit wie vielen Takten: Hat die Figur auf dem Trampolin gehüpft und hört auf,
+ * schlägt jeder Pfau, der bis `FAN.near` Felder nah zugesehen hat, `FAN.after` Takte nach dem letzten Sprung sein Rad auf
+ * und hält es `FAN.show` Takte (ein neuer Sprung klappt es zu: Dann hüpft er mit). Nur wer nicht folgt und nicht fliegt
+ */
+export function fanning(
+  s: Pick<State, 'tick' | 'animals'>,
+): { ids: readonly string[]; since: number; at: object } | undefined {
+  const since = s.tick - last.tick - FAN.after;
+  if (since < 0 || since >= FAN.show) return undefined;
+  const ids = last.fans.filter((id) => s.animals.some((a) => a.id === id && a.mode !== 'follow' && !a.aloft));
+  return ids.length ? { ids, since, at: last } : undefined;
+}
 
 /**
  * Die Figur betritt das Trampolin: Es federt sie hoch (`bounce`, die Zahl in Folge), sie läuft weiter; sie läuft in den
@@ -99,7 +114,19 @@ export const playBump: WorldRules['bump'] = (s, c, x, y, events, { walks }) => {
   if (!walks) return false;
   if (c.deco === 'trampoline') {
     const again = s.tick >= last.tick && s.tick - last.tick <= AGAIN;
-    last = { tick: s.tick, n: again ? (last.n + 1) % BOUNCES : 0 };
+    // Pfauen ringsum bleiben stehen, bis sie ihr Rad gezeigt haben
+    const fans = s.animals.filter(
+      (a) =>
+        a.species === 'pfau' &&
+        a.mode !== 'follow' &&
+        !a.aloft &&
+        Math.max(Math.abs(a.x - x), Math.abs(a.y - y)) <= FAN.near,
+    );
+    for (const a of fans) {
+      a.dir = 's'; // zur Kamera: So sieht man das Rad von vorn, in 2D und 3D
+      a.rest = Math.max(a.rest, FAN.after + FAN.show + 2);
+    }
+    last = { tick: s.tick, n: again ? (last.n + 1) % BOUNCES : 0, fans: fans.map((a) => a.id) };
     events.push({ type: 'bounce', x, y, n: last.n });
   }
   if (c.deco === 'dandelion') events.push({ type: 'dandelion', x, y });

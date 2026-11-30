@@ -6,7 +6,9 @@
 // Glitzer. Glitzerbrunnen: Becken aus Wolke, darin Wasser, eine Säule und ein Stern obenauf (leuchtet weich), dazu kleine
 // Sternchen in der Luft, die in 2D sanft auf und ab tanzen (nicht bei reduzierter Bewegung); Melodie aus fünf Tönen.
 // Sternenteich: Wasser in Himmelblau mit Sternen darin (leuchten weich), Rand aus Wolke; je Feld ein Glockenton. Pusteblume:
-// Stiel, Blätter, weißes Köpfchen; ein luftiges Hinauf. Kein Aktionsgold, kein Rot.
+// Stiel, Blätter, weißes Köpfchen; ein luftiges Hinauf. Rad des Pfaus (#71): neun Federn im Bogen in den Bändern des
+// Regenbogens, je ein leuchtendes Auge in Hellgelb, hinter dem Pfau; es geht auf (bei reduzierter Bewegung gleich ganz)
+// und wieder zu, dazu ein Rascheln und leise sein Akkord C–E–G. Kein Aktionsgold, kein Rot.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Spielorte)
 
 import type { Fine, Part } from '../../../../lib/games/front';
@@ -22,7 +24,8 @@ import type { State } from '../../mitwachsen-state';
 import type { Box, DrawDeco } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
-import { SLIDE, SLIDE_SPEC, slideRoute } from './mitwachsen-spielorte';
+import { RAINBOW_SOFT } from '../../../../data/games/mitwachsen-wolken';
+import { FAN, SLIDE, SLIDE_SPEC, fanning, slideRoute } from './mitwachsen-spielorte';
 
 const WOLKE: Fine = { skin: 'schnee' },
   TUCH: Fine = { skin: 'stoff' },
@@ -256,3 +259,53 @@ export const DANDELION: readonly Scored[] = [
   [1046.5, 0.2, 'sine', 0.02, 1.5, 0],
   [1318.51, 0.24, 'sine', 0.015, 1.4, 0.08],
 ];
+
+/** Rad des Pfaus, zu `g` (0 … 1) offen: neun Federn im Bogen hinter ihm (vorn ist +x), je ein Auge vorn darauf */
+const wheel = (g: number): Part[] =>
+  [0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap((i): Part[] => {
+    const r = (i - 4) * 0.16 * g;
+    const h = (0.45 + 0.6 * Math.cos(((i - 4) / 5) * (Math.PI / 2))) * (0.5 + 0.5 * g);
+    return [
+      [-0.34, r - 0.075, 0.14, 0.03, 0.15, h, RAINBOW_SOFT[i % 6]!],
+      [-0.31, r - 0.04, 0.04 + h, 0.02, 0.08, 0.08, '#fff6c2', null, undefined, GLANZ],
+    ];
+  });
+const WHEELS = [wheel(0.5), wheel(1)];
+
+/**
+ * Das offene Rad je Bild hinter jedem Pfau, der es gerade zeigt (`fanning`), zur Kamera hin: erst halb, dann ganz, zum
+ * Schluss halb
+ */
+export function fanBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
+  const f = fanning(state);
+  if (!f) return [];
+  const t = f.since + at.frac;
+  const half = !at.reduced && (t < 2 || t > FAN.show - 2);
+  return state.animals
+    .filter((a) => f.ids.includes(a.id))
+    .map((a) => ({
+      id: `pfau:rad:${a.id}`,
+      key: `pfau:rad:${+half}`,
+      x: a.x,
+      y: a.y,
+      z: world.cell(a.x, a.y).h,
+      dir: 's' as const, // immer zur Kamera: das Rad von vorn, auch wenn er der Figur nachschaut
+      parts: WHEELS[+!half]!,
+      foot: 0,
+    }));
+}
+
+/** Das Rad geht auf: Rascheln, dann leise der Akkord des Pfaus C–E–G */
+export const FAN_SCORE: readonly Scored[] = [
+  [330, 0.3, 'triangle', 0.025, 1.6, 0],
+  ...[523.25, 659.25, 783.99].map((f, i): Scored => [f, 0.6, 'sine', 0.025, 1, 0.2 + i * 0.05]),
+];
+/** Zu welchem Sprung das Rad zuletzt aufging (je Mal einmal der Ton) */
+let heard: object | undefined;
+/** Ton, wenn ein Rad aufgeht (über `View2D.ambient`, je Mal einmal) */
+export function fanAmbient(state: State): readonly Scored[] {
+  const f = fanning(state);
+  if (!f || f.at === heard) return [];
+  heard = f.at;
+  return FAN_SCORE;
+}

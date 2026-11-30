@@ -34,6 +34,7 @@ import type { GatePlace, World } from '../../mitwachsen-world';
 import { RIDE, SHUTTLE, buddy, cushionOf, dracheAt, dracheOf, saddled } from './mitwachsen-drache';
 import { AFAR, add, gateAt, glides, perp, sideOf } from './mitwachsen-flight-way';
 import { bettOf, withBett } from './mitwachsen-wolken-save';
+import { key } from '../../mitwachsen-ride-kit';
 
 /** Sein Eintrag in `RIDES` */
 export const WOLKEN_SPEC = RIDES.find((r) => r.id === RIDE)!;
@@ -41,8 +42,6 @@ export const WOLKEN_SPEC = RIDES.find((r) => r.id === RIDE)!;
 export const HOVER = 8;
 /** So viele Felder vor der Bucht des Wolkentors schwenkt er auf die Landung ein (von außen, nie über die Platte) */
 export const FRONT = 4;
-
-const key = (x: number, y: number) => `${x},${y}`;
 
 /** Eine Strecke aus Wegpunkten: Feldweg ohne Höhe, Halte an beiden Enden, fliegt; null, wenn sie über eine Torplatte führt */
 function airRoute(world: World, points: readonly Point[], hover: number, oneway: boolean): RideRoute | null {

@@ -11,7 +11,8 @@
 // (mitwachsen-spielorte-look.ts), die Festfahrt mit großem Regenbogen und erstem Stern (mitwachsen-fest-look.ts), seit U7
 // (#51) Wolkentürmchen und treibende Wölkchen über dem Himmel (mitwachsen-himmel.ts), seit #27 die Glitzerblase mit
 // Blasenring, Zahlensteinen und Regenbogenring (mitwachsen-blase-look.ts), seit #28 Sonnenregen, kleiner Regenbogen samt
-// Niesen des Gieß-Wölkchens und die Sterne am Regenbogendach mit „Gute Nacht, Sterne“ (mitwachsen-regen-look.ts).
+// Niesen des Gieß-Wölkchens und die Sterne am Regenbogendach mit „Gute Nacht, Sterne“ (mitwachsen-regen-look.ts), seit
+// #71 der Papierdrache am Pfahl (mitwachsen-himmel.ts) und das Rad des Pfaus (mitwachsen-spielorte-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“)
 
 import { WOLKEN_COLORS } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
@@ -27,13 +28,15 @@ import {
   DANDELION,
   FOUNTAIN,
   bounceScore,
+  fanAmbient,
+  fanBodies,
   playDeco,
   pondScore,
   slideBodies,
   slideFx,
 } from './mitwachsen-spielorte-look';
 import { feastBodies, feastFx } from './mitwachsen-fest-look';
-import { driftBodies } from './mitwachsen-himmel';
+import { driftBodies, kiteBodies, kitePole } from './mitwachsen-himmel';
 import { blaseBodies, blaseDeco, blaseFx, stoneScore } from './mitwachsen-blase-look';
 import { ShowerSound, regenBodies, starsNight } from './mitwachsen-regen-look';
 
@@ -60,6 +63,7 @@ export const view: View2D = {
     stardust: look,
     starlantern: look,
     cloudtower: look, // Wolkentürmchen (U7 #51)
+    kitepole: kitePole, // Pfahl des Papierdrachen (#71)
     rainbowbush: bowl,
     rainbowswitch: switchDeco,
     cloudheap: heapDeco,
@@ -91,6 +95,8 @@ export const view: View2D = {
     ...slideBodies(state, world, at),
     ...feastBodies(state, world, at),
     ...driftBodies(state, world, at), // treibende Wölkchen über dem Himmel (U7 #51)
+    ...kiteBodies(state, world, at), // Papierdrache am Pfahl (#71)
+    ...fanBodies(state, world, at), // Rad des Pfaus (#71)
     ...blaseBodies(state, world, at), // die Glitzerblase und ihr Regenbogenring (#27)
     ...regenBodies(state, world, at), // Sonnenregen, kleiner Regenbogen, Sterne am Regenbogendach (#28)
   ],
@@ -115,6 +121,7 @@ export const view: View2D = {
   ambient: (world, state, now, explored) => [
     ...bleatAmbient(world, state, now, explored),
     ...shower.take(world, state, explored),
+    ...fanAmbient(state), // das Rad des Pfaus geht auf (#71)
   ],
   goodNight: starsNight, // im Wolkenbett: „Gute Nacht, Sterne“ (#28)
   lacks,

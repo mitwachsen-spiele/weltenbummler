@@ -4,14 +4,20 @@
 // hin und her (im Raster der Karte, so weht der Wind in allen Lagen gleich). Jedes Feld einer Spur ist Himmel, nicht die
 // Schleife der Glitzerblase und `gap` Felder fern von ihr, fern von Inseln, Wulst und Brücken, nie über Mündung und Steg
 // (o ≤ 1). Bei reduzierter Bewegung und beim Elternschalter „Kamera bewegen: aus“ (`RideAt.calm`) steht es still.
+// Seit #71 dazu der Papierdrache am Pfahl auf der Blütenwolke: Der Pfahl ist ein festes Ding (`'kitepole'`, gesetzt von
+// `placeKite`), der Drache selbst ein Körper hoch darüber (im Raster der Karte schräg hinten rechts, an seiner Schnur), der
+// im Wind tanzt und mit dem Schwänzchen wackelt; still bei reduzierter Bewegung und `calm`. Nur Kulisse, kein Ton.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Höhe und Himmel)
 
 import { hash } from '../../../../lib/games/rng';
 import type { Point } from '../../../../data/games/mitwachsen';
-import { WOLKEN } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
+import type { Part } from '../../../../lib/games/front';
+import { RAINBOW_SOFT } from '../../../../data/games/mitwachsen-wolken';
+import { WOLKEN, WOLKEN_COLORS as C } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 import { DRIFT } from '../../../../data/games/worlds/wolken/mitwachsen-ferry-model';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
+import type { DrawDeco } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import { wolkenField } from './mitwachsen-ferry';
 import { lanePath } from './mitwachsen-wolken';
@@ -76,4 +82,88 @@ export function driftBodies(state: State, world: World, at: RideAt): readonly Ri
     const [x, y, z] = driftAt(p, i, at.now, still);
     return { id: `wolken:drift:${i}`, key: 'wolken:drift', x, y, z, dir: 'e' as const, parts: DRIFT, foot: 0 };
   });
+}
+
+/** Pfahl des Papierdrachen: Fuß aus Wolke, Stab aus Holz, oben die Spule mit der Schnur */
+export const kitePole: DrawDeco = (_w, c, x, y) => [
+  [x + 0.3, y + 0.3, c.h, 0.4, 0.4, 0.14, C.cloud[0], C.cloud[1], undefined, { skin: 'schnee' }],
+  [x + 0.46, y + 0.46, c.h + 0.14, 0.08, 0.08, 1.2, C.wood[0], C.wood[1], undefined, { skin: 'holz' }],
+  [x + 0.42, y + 0.42, c.h + 1.1, 0.16, 0.16, 0.1, RAINBOW_SOFT[0], RAINBOW_SOFT[0]],
+];
+
+/** Wo die Mitte des Drachen über dem Pfahl steht (vorn = +x, rechts = +y im Raster der Karte) und wie hoch */
+const KITE = [0.9, -0.6, 2.1] as const;
+/** Der Papierdrache an seiner Schnur, `wag`: Schwänzchen zur einen oder anderen Seite */
+const kiteParts = (wag: number): Part[] => {
+  const [f, r, z] = KITE;
+  return [
+    // Raute aus fünf Streifen in Pastell, flach zur Kamera
+    ...[0.26, 0.6, 0.84, 0.6, 0.26].map((w, i): Part => [
+      f - w / 2,
+      r,
+      z + 0.36 - i * 0.18,
+      w,
+      0.03,
+      0.18,
+      RAINBOW_SOFT[i]!,
+    ]),
+    // Schwänzchen mit Schleifen
+    ...[0, 1, 2, 3].map((i): Part => [
+      f + (i % 2 ? wag : -wag) - 0.07,
+      r,
+      z - 0.5 - i * 0.18,
+      0.14,
+      0.03,
+      0.08,
+      RAINBOW_SOFT[5 - i]!,
+    ]),
+    // Schnur von der Spule hinauf, in kleinen Stücken
+    ...[1, 2, 3, 4, 5].map((i): Part => {
+      const t = i / 6;
+      return [f * t - 0.015, r * t, 1.3 + (z - 1.3) * t, 0.03, 0.03, 0.03, C.fluff[0]];
+    }),
+  ];
+};
+const KITES = [kiteParts(0.04), kiteParts(-0.04)];
+
+const poles = new WeakMap<World, Point | null>();
+/** Der Pfahl des Papierdrachen einer Welt (je Welt einmal), sonst null */
+export function kitePoleOf(world: World): Point | null {
+  if (!poles.has(world)) {
+    const at = wolkenField(world);
+    const [mu, mo] = WOLKEN.isles.blueten.at;
+    let found: Point | null = null;
+    for (let dv = -8; dv <= 8 && at && !found; dv++)
+      for (let du = -8; du <= 8 && !found; du++) {
+        const p = at(mu + du, mo + dv);
+        if (world.cell(...p).deco === 'kitepole') found = p;
+      }
+    poles.set(world, found);
+  }
+  return poles.get(world)!;
+}
+
+/**
+ * Der Papierdrache je Bild, solange die Figur in der Wolkenwelt ist: über seinem Pfahl, er tanzt sanft hin und her und
+ * auf und ab, das Schwänzchen wackelt; bei reduzierter Bewegung und `calm` steht er still
+ */
+export function kiteBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
+  const p = kitePoleOf(world);
+  if (!p || world.realm(state.player.x, state.player.y) !== 'wolken') return [];
+  const still = at.reduced || !!at.calm;
+  const t = still ? 0 : at.now / 900;
+  const wag = still ? 0 : Math.floor(at.now / 300) % 2;
+  return [
+    {
+      id: 'wolken:drache',
+      key: `wolken:drache:${wag}`,
+      x: p[0] + Math.sin(t) * 0.12,
+      y: p[1],
+      z: world.cell(...p).h + Math.sin(t * 1.6) * 0.08,
+      dir: 'e',
+      parts: KITES[wag]!,
+      foot: 0,
+      aloft: true,
+    },
+  ];
 }

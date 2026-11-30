@@ -21,10 +21,10 @@ import { ridden, stageOf, withRidden, withRide } from '../../mitwachsen-ride-sav
 import type { RideRoute, Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
 import type { World } from '../../mitwachsen-world';
-import { seatsNear, wolkenField } from './mitwachsen-ferry';
+import { bare, seatsNear, wolkenField } from './mitwachsen-ferry';
 import { bettOf, heapsOf, litOf } from './mitwachsen-wolken-save';
+import { key } from '../../mitwachsen-ride-kit';
 
-const key = (x: number, y: number) => `${x},${y}`;
 /** Kennung der Glitzerblase in `RIDES` */
 export const BLASE = 'blase';
 /** Ihr Eintrag in `RIDES` */
@@ -48,10 +48,6 @@ export function lanePath(): Point[] {
   return [...loop.slice(first), ...loop.slice(0, first)];
 }
 
-/** Freier Wolkenboden: nichts darauf, nicht fest, kein Garten, keine Plattform, keine Schleife */
-const free = (c: Cell | undefined): c is Cell =>
-  !!c && c.ground === 'cloud' && c.region === 'wolken' && !c.deco && !c.solid && !c.garden && !c.portal && !c.lane;
-
 /**
  * Blasenring und Zahlensteine setzen (aus `buildWolken`, vor Laternen und Suche, was man erreicht: Dort wohnt niemand);
  * nur, wenn alle fünf Felder frei sind (sonst gibt es hier keine Glitzerblase; die Tests prüfen jede Lage)
@@ -63,7 +59,7 @@ export function placeBlase(
 ) {
   const { halt, stones } = WOLKEN.blase;
   const spots = [halt, ...stones].map(([u, o]) => at(u, o));
-  if (!spots.every((p) => free(map.get(key(...p))))) return;
+  if (!spots.every((p) => bare(map.get(key(...p))))) return;
   spots.forEach((p, i) =>
     put(p, { ...map.get(key(...p))!, ...(i ? { deco: 'cloudstone', note: i } : { deco: 'bubblering' }) }),
   );

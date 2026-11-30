@@ -9,8 +9,8 @@ import { REGIONS, type Point, type Region } from '../../../../data/games/mitwach
 import { WOLKEN, type IsleId, type WolkenHaunt } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 import type { Cell } from '../../mitwachsen-cell';
 import { findSpawns } from '../../mitwachsen-spawns';
+import { key } from '../../mitwachsen-ride-kit';
 
-const key = (x: number, y: number) => `${x},${y}`;
 const WOLKEN_REGION = REGIONS.find((r) => r.id === 'wolken')!; // die Gegend gibt es immer (mitwachsen.ts)
 
 /** Gehört ein Feld zum Thema eines Lieblingsorts (U7 #51, wie `HAUNTS` im Gletschertal)? */

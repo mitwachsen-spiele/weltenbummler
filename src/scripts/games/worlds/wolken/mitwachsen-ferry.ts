@@ -19,13 +19,18 @@ import { WOLKEN, type Ferry } from '../../../../data/games/worlds/wolken/mitwach
 import { stageOf, withRide } from '../../mitwachsen-ride-save';
 import type { RideRoute, Vehicle } from '../../mitwachsen-rider';
 import { standHeight, type World } from '../../mitwachsen-world';
+import type { Cell } from '../../mitwachsen-cell';
 import { wolkenAt } from './mitwachsen-flight';
+import { key } from '../../mitwachsen-ride-kit';
 
-const key = (x: number, y: number) => `${x},${y}`;
 /** So viele Warteplätze hat jedes Ende für folgende Tiere */
 const SEATS = 4;
 
 const routes = new WeakMap<World, Map<RideId, RideRoute | null>>();
+
+/** Freier Wolkenboden der Wolkenwelt: nichts darauf, nicht fest, kein Garten, keine Plattform, keine Schleife */
+export const bare = (c: Cell | undefined): c is Cell =>
+  !!c && c.ground === 'cloud' && c.region === 'wolken' && !c.deco && !c.solid && !c.garden && !c.portal && !c.lane;
 
 /** Felder der Wolkenwelt [quer, vom Tor weg] dieser Welt; undefined ohne Wolkenwelt */
 export function wolkenField(world: World): ((u: number, o: number) => Point) | undefined {

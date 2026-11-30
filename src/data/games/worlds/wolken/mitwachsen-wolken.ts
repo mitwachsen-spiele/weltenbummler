@@ -313,6 +313,11 @@ export const WOLKEN = {
     apart: 4,
     isles: ['huepf', 'blueten', 'berg'] as readonly IsleId[],
   },
+  /**
+   * Papierdrache am Pfahl (#71, Kulisse): Wunschplatz des Pfahls relativ zur Mitte der Blütenwolke, abseits des Wegs vom
+   * Kopf von C zum Halt von T2; frei wie ein Türmchen, sonst das nächste freie Feld (mitwachsen-wolken-fill.ts, `placeKite`)
+   */
+  kite: [-5, 2] as const,
   /** Ab dieser Höhe ist der Regenbogenberg Hang (Lieblingsort von Wolkenkätzchen und Sternkäfer, U7 #51) */
   slope: 3,
   /**

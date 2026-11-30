@@ -19,8 +19,8 @@ import { cellsOf, type Sight } from '../../mitwachsen-sight';
 import type { World } from '../../mitwachsen-world';
 import { wolkenField } from './mitwachsen-ferry';
 import { SHEEP, heapAt, withHeap } from './mitwachsen-wolken-save';
+import { key } from '../../mitwachsen-ride-kit';
 
-const key = (x: number, y: number) => `${x},${y}`;
 /** So lange schauen die Tiere ringsum zu (Takte), wenn ein Wolkenhaufen wächst */
 const WATCH = 20;
 

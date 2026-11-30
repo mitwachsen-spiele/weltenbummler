@@ -16,6 +16,7 @@ import { bridgeStamp, switchDeco, veilBoxes } from './mitwachsen-bruecken-look';
 import { heapDeco, heapStamp, starDeco } from './mitwachsen-schafe-look';
 import { playDeco } from './mitwachsen-spielorte-look';
 import { blaseDeco } from './mitwachsen-blase-look';
+import { kitePole } from './mitwachsen-himmel';
 
 const look: DrawDeco = (world, c, x, y) => wolkenBoxes(world, c, x, y);
 const bowl: DrawDeco = (world, c, x, y, { picked }) => wolkenBoxes(world, c, x, y, `${x},${y}` in picked);
@@ -32,6 +33,7 @@ export const view3d: View3D = {
     stardust: look,
     starlantern: look,
     cloudtower: look, // Wolkentürmchen (U7 #51)
+    kitepole: kitePole, // Pfahl des Papierdrachen (#71)
     rainbowbush: bowl,
     rainbowswitch: switchDeco, // Brückenschalter: an oder aus (#34)
     cloudheap: heapDeco, // Wolkenhaufen bis zum Wolkenschaf (#35)

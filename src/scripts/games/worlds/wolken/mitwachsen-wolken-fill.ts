@@ -20,13 +20,14 @@ import {
 } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 import type { Cell, Deco } from '../../mitwachsen-cell';
 import { slidePath, trampolineSpots } from './mitwachsen-spielorte';
+import { key } from '../../mitwachsen-ride-kit';
+import { bare } from './mitwachsen-ferry';
 
 type At = (across: number, out: number) => Point;
 type UO = readonly [number, number];
 /** Die Brückenköpfe und Schalterplätze aus dem Bau (mitwachsen-wolken.ts), hereingereicht: so ohne Kreis der Importe */
 export type Heads = { head(b: Bridge): UO; spots(b: Bridge): readonly UO[] };
 
-const key = (x: number, y: number) => `${x},${y}`;
 const RING = [-1, 0, 1].flatMap((dv) => [-1, 0, 1].map((du) => [du, dv] as const)).filter(([du, dv]) => du || dv);
 /** Versätze bis zwei Felder weit, die nächsten zuerst (Plätze einer Laterne an [quer, vom Tor weg]) */
 const NEAR = [-2, -1, 0, 1, 2]
@@ -39,10 +40,6 @@ const { rx, ry } = WOLKEN.shape;
 
 /** Dieselbe Brücke vom anderen Ende aus (ihr Kopf dort) */
 export const flip = (b: Bridge): Bridge => ({ ...b, from: b.to, to: b.from, shift: -(b.shift ?? 0) });
-
-/** Freier Wolkenboden der Wolkenwelt: nichts darauf, nicht fest, kein Garten, keine Plattform, keine Schleife */
-const bare = (c: Cell | undefined): c is Cell =>
-  !!c && c.ground === 'cloud' && c.region === 'wolken' && !c.deco && !c.solid && !c.garden && !c.portal && !c.lane;
 
 /**
  * Sternlaternen setzen (aus `buildWolken`, vor der Suche, was man erreicht): je Eintrag in `WOLKEN.fill.lanterns` das
@@ -155,17 +152,7 @@ export function placeTowers(
 ): number {
   const { count, per, apart, isles } = WOLKEN.towers;
   const shut = keepOf(heads);
-  const spots: [IsleId, number, number][] = [];
-  for (const id of isles) {
-    const {
-      at: [mu, mo],
-      r,
-    } = ISLES[id];
-    for (let o = mo - r; o <= mo + r; o++)
-      for (let u = mu - r; u <= mu + r; u++)
-        if (Math.hypot(u - mu, o - mo) < r - 1 && !shut.some(([a, b, k]) => Math.hypot(u - a, o - b) <= k))
-          spots.push([id, u, o]);
-  }
+  const spots = isles.flatMap((id) => spotsOn(id, shut).map(([u, o]): [IsleId, number, number] => [id, u, o]));
   spots.sort((a, b) => hash(seed, a[1], a[2], 170) - hash(seed, b[1], b[2], 170));
   const done: [IsleId, number, number][] = [];
   for (const [id, u, o] of spots) {
@@ -174,12 +161,7 @@ export function placeTowers(
       continue;
     const [x, y] = at(u, o);
     const c = map.get(key(x, y));
-    if (!bare(c) || ways.has(key(x, y))) continue;
-    const roomy = RING.every(([dx, dy]) => {
-      const n = map.get(key(x + dx, y + dy));
-      return !n?.portal && n?.ground !== 'rainbow' && (!n?.solid || n.deco === 'cloudpuff');
-    });
-    if (!roomy) continue;
+    if (!bare(c) || ways.has(key(x, y)) || !roomy(map, x, y)) continue;
     const tones = WOLKEN.fill.blooms[id as Exclude<IsleId, 'stern'>];
     const color = WOLKEN_COLORS.blooms[tones[hash(seed, u, o, 171) % tones.length]!]!;
     put([x, y], { ...c, deco: 'cloudtower', solid: true, color });
@@ -187,6 +169,52 @@ export function placeTowers(
   }
   return done.length;
 }
+
+/**
+ * Den Papierdrachen am Pfahl setzen (#71, aus `buildWolken`, nach den Laternen, vor den Türmchen und der Suche, was man
+ * erreicht): auf der Blütenwolke das Feld, das `WOLKEN.kite` am nächsten liegt und frei ist wie für ein Türmchen (freier
+ * Wolkenboden fern der Sperrliste und der Wege `ways`, ringsum nichts Festes, keine Plattform, kein Regenbogenboden).
+ * Fest, nur Kulisse: Den Drachen selbst zeichnet das Bild darüber (mitwachsen-himmel.ts). Liefert 1, wenn er steht
+ */
+export function placeKite(
+  at: At,
+  heads: Heads,
+  ways: ReadonlySet<string>,
+  map: Map<string, Cell>,
+  put: (p: Point, c: Cell) => void,
+): number {
+  const [mu, mo] = ISLES.blueten.at;
+  const off = ([u, o]: UO) => Math.hypot(u - mu - WOLKEN.kite[0], o - mo - WOLKEN.kite[1]);
+  for (const [u, o] of spotsOn('blueten', keepOf(heads)).sort((a, b) => off(a) - off(b))) {
+    const [x, y] = at(u, o);
+    const c = map.get(key(x, y));
+    if (!bare(c) || ways.has(key(x, y)) || !roomy(map, x, y)) continue;
+    put([x, y], { ...c, deco: 'kitepole', solid: true });
+    return 1;
+  }
+  return 0;
+}
+
+/** Felder [quer, vom Tor weg] auf der Insel `id` (nicht an ihrem Rand), fern der Sperrliste `shut` */
+function spotsOn(id: IsleId, shut: readonly [number, number, number][]): UO[] {
+  const {
+    at: [mu, mo],
+    r,
+  } = ISLES[id];
+  const out: UO[] = [];
+  for (let o = mo - r; o <= mo + r; o++)
+    for (let u = mu - r; u <= mu + r; u++)
+      if (Math.hypot(u - mu, o - mo) < r - 1 && !shut.some(([a, b, k]) => Math.hypot(u - a, o - b) <= k))
+        out.push([u, o]);
+  return out;
+}
+
+/** Ringsum nichts Festes (Wolkenwulst ausgenommen), keine Plattform, kein Regenbogenboden (Brücke, Rutsche) */
+const roomy = (map: ReadonlyMap<string, Cell>, x: number, y: number) =>
+  RING.every(([dx, dy]) => {
+    const n = map.get(key(x + dx, y + dy));
+    return !n?.portal && n?.ground !== 'rainbow' && (!n?.solid || n.deco === 'cloudpuff');
+  });
 
 /** Mitten der Sperrliste [quer, vom Tor weg] mit Radius (Garten ums Bett zählt im Raster der Karte, `bed`) */
 function keepOf(heads: Heads): [number, number, number][] {
