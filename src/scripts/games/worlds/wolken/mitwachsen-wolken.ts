@@ -23,28 +23,22 @@
 
 import { flightPath } from '../../../../lib/games/flight';
 import { rand01 } from '../../../../lib/games/rng';
-import { REGIONS, type Point, type Region } from '../../../../data/games/mitwachsen';
+import type { Point } from '../../../../data/games/mitwachsen';
 import { RAINBOW_SOFT } from '../../../../data/games/mitwachsen-wolken';
 import { CLOUD_STONE } from '../../../../data/games/mitwachsen-stories';
-import {
-  WOLKEN,
-  WOLKEN_ROOM,
-  type Bridge,
-  type Isle,
-  type IsleId,
-} from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
+import { WOLKEN, WOLKEN_ROOM, type Bridge, type Isle } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 import type { Cell } from '../../mitwachsen-cell';
 import { placeHome, type Homestead } from '../../mitwachsen-home';
 import { HOMES } from '../../../../data/games/mitwachsen-homes';
 import { stegOf, straightCentre } from '../../mitwachsen-behind';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
-import { findSpawns } from '../../mitwachsen-spawns';
 import { platformCells, type Portal } from '../../mitwachsen-portal';
 import { CLOUD_PORTAL } from '../../../../data/games/mitwachsen-portals';
 import { placeFlock } from './mitwachsen-schafe';
 import { placePlay } from './mitwachsen-spielorte';
 import { noteOf } from './mitwachsen-wolken-save';
-import { adornWolken, placeLanterns, type Heads } from './mitwachsen-wolken-fill';
+import { adornWolken, placeLanterns, placeTowers, waysOf, type Heads } from './mitwachsen-wolken-fill';
+import { spawnsOf } from './mitwachsen-wolken-haunts';
 
 const { rx, ry } = WOLKEN.shape;
 const OUTER = { rx: rx + WOLKEN.margin, ry: ry + WOLKEN.margin };
@@ -282,6 +276,9 @@ export function buildWolken(
   placePlay(at, map, put); // Spielorte (#26): Trampolin, Rutsche, Glitzerbrunnen, Sternenteich, Pusteblumen, ebenso
   const heads: Heads = { head: bridgeHead, spots: switchSpots };
   placeLanterns(at, heads, map, put); // Sternlaternen der Füllung (U5 #49), ebenso
+  // Streifen an den Wegen des Kinds: dort kein Türmchen und kein erstes Tier (U7 #51)
+  const ways = waysOf(at, heads, home.wake[0]!, map, realm); // das Bett hat immer Plätze zum Aufwachen
+  const towers = placeTowers(seed, at, heads, ways, map, put); // Wolkentürmchen (U7 #51), ebenso
   // zu Fuß vom Bett, dazu die Sternwolke von den Halten der Trage-Wölkchen aus (dorthin führt kein Weg zu Fuß)
   const halts = WOLKEN.ferries.flatMap((f) => [at(...f.home), at(...f.out)]);
   const reach = reachOf([...home.wake, ...WOLKEN.ferries.map((f) => at(...f.out))], map);
@@ -299,8 +296,8 @@ export function buildWolken(
       star.has(key(x, y)) || halts.some(([hx, hy]) => hx === x && hy === y) || gangCell(gang, place, onSteg, x, y),
   );
   const rain = rainAt(at, bed);
-  const spawns = spawnsOf(seed, at, bed, rain, new Set(spots.map((p) => key(...p))));
-  adornWolken(seed, at, heads, bed, rain, map); // flache Füllung (U5 #49) ganz zuletzt: Sie würfelt nichts neu
+  const spawns = spawnsOf(seed, at, bed, map, new Set(spots.map((p) => key(...p))), ways);
+  adornWolken(seed, at, heads, bed, rain, map, towers); // flache Füllung (U5 #49) ganz zuletzt: Sie würfelt nichts neu
   return {
     bed,
     realm,
@@ -344,33 +341,6 @@ function platforms(
         portal: { id: CLOUD_PORTAL, side, at: part },
       });
   return portal;
-}
-
-const WOLKEN_REGION = REGIONS.find((r) => r.id === 'wolken')!; // die Gegend gibt es immer (mitwachsen.ts)
-
-/**
- * Wohnorte der Tiere je Insel (`WOLKEN.animals`): Das erste Tier jeder Art wohnt nah an seinem Platz auf seiner Insel
- * (der Flamingo an der Pfütze des Gieß-Wölkchens `rain`), die anderen drei verteilt der Seed über dieselbe Insel
- * (`findSpawns` je Insel mit den Wohnplätzen `spots` auf ihrem Boden)
- */
-function spawnsOf(seed: number, at: Place['at'], bed: Point, rain: Point, spots: ReadonlySet<string>) {
-  const spawns = new Map<string, Point>();
-  for (const id of Object.keys(WOLKEN.isles) as IsleId[]) {
-    const kinds = WOLKEN.animals.filter((a) => a.isle === id);
-    if (!kinds.length) continue;
-    const isle = WOLKEN.isles[id];
-    const land: Point[] = [];
-    for (let o = isle.at[1] - isle.r; o <= isle.at[1] + isle.r; o++)
-      for (let u = isle.at[0] - isle.r; u <= isle.at[0] + isle.r; u++)
-        if (isleAt(isle, u, o) === 'floor' && spots.has(key(...at(u, o)))) land.push(at(u, o));
-    const animals = kinds.map(({ species, at: spot }) => {
-      const p = spot === 'rain' ? rain : at(isle.at[0] + spot[0], isle.at[1] + spot[1]);
-      return { species, at: [p[0] - bed[0], p[1] - bed[1]] as Point };
-    });
-    const region: Region = { ...WOLKEN_REGION, animals };
-    for (const [k, p] of findSpawns(seed, region, land, bed)) spawns.set(k, p);
-  }
-  return spawns;
 }
 
 /**

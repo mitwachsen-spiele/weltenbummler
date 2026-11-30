@@ -2,7 +2,7 @@
 // unten, Länge, Breite, Höhe, Farbe, oben). Nach dem Plan docs/games/wolkenwelt.md (Teil B, Trage-Wölkchen): ein kleines
 // rundes Wölkchen mit Gesicht (zwei Augen, rosa Bäckchen, ein Lächeln), oben eine weiche Mulde, in der die Figur sitzt.
 // Kein Gold: Es ist ein Spielgerät, sein Halt lockt über die Sehenswürdigkeit (Ton und Flugwesen). Dazu die
-// Mini-Wölkchen, auf denen folgende Tiere hinterherschweben.
+// Mini-Wölkchen, auf denen folgende Tiere hinterherschweben, und seit U7 (#51) die treibenden Wölkchen über dem Himmel.
 // Spec: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Trage-Wölkchen)
 
 import { eyes, type Part } from '../../../../lib/games/front';
@@ -43,6 +43,19 @@ export const CLOUDLET: readonly Part[] = dress(
   [
     [-0.3, -0.24, 0, 0.6, 0.48, 0.08, SIDE, TOP],
     [-0.2, -0.3, 0.02, 0.4, 0.6, 0.06, SIDE, TOP],
+  ],
+  FINE,
+);
+
+/**
+ * Treibendes Wölkchen über dem Himmel (U7 #51, nur Bild, ohne Gesicht): ein flacher Bauch, obenauf zwei Bausche, weich
+ * wie die Trage-Wölkchen (Muster `schnee`)
+ */
+export const DRIFT: readonly Part[] = dress(
+  [
+    [-0.6, -0.34, 0, 1.2, 0.68, 0.2, SIDE, TOP],
+    [-0.42, -0.24, 0.2, 0.5, 0.48, 0.16, SIDE, TOP],
+    [0.02, -0.2, 0.2, 0.4, 0.4, 0.22, SIDE, TOP],
   ],
   FINE,
 );

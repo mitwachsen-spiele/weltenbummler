@@ -2,7 +2,7 @@
 // Wolkenschale in Lack (leer oder voll), das Gieß-Wölkchen mit Gesicht über seiner Pfütze, das Regenbogendach am
 // Wolkenbett (Rückwand aus Wolkenbausch, Pfosten aus Holz, Dach als Bogen in den sechs Bändern von `RAINBOW_SOFT`), der
 // Wolkenklee auf der Wiese und die Regenbogenbüsche der Blütenwolke (Beeren in den sechs Bändern, dazwischen Glitzer),
-// seit U5 (#49) die Füllung: Wolkenblumen, Sternstaub, Sternlaternen.
+// seit U5 (#49) die Füllung: Wolkenblumen, Sternstaub, Sternlaternen; seit U7 (#51) die Wolkentürmchen.
 // Fein: Lack, Holz, Blatt, Wolken mit dem Muster `schnee`; Leuchten (`halo`) nur am kompakten Glitzer der Beeren, in
 // Vanille, und kein Aktionsgold (Plan, Teil B). Rein (ohne DOM und Three.js), Teil des Welt-Pakets der Wolkenwelt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“)
@@ -143,7 +143,8 @@ const BLOOMS = [
 /**
  * Füllung (U5 #49): Wolkenblume (begehbar): ein bis drei Blüten in der Farbe der Karte (`color`, Pastell), Mitte Vanille,
  * Stiel und Blatt; Sternstaub (flach): kleine Sternchen in Vanille; Sternlaterne (fest): Wolkenfuß, Pfosten aus Holz,
- * Laterne in Vanille und Hellgelb mit Sternchen obenauf, kein Leuchten, kein Aktionsgold
+ * Laterne in Vanille und Hellgelb mit Sternchen obenauf, kein Leuchten, kein Aktionsgold; Wolkentürmchen (U7 #51, fest):
+ * drei Wolkenbausche übereinander mit Zinnen, vorn ein Fensterchen, obenauf ein Fähnchen in Pastell (`color`)
  */
 export function fillBoxes(c: Cell, x: number, y: number): Box[] {
   const h = c.h;
@@ -155,6 +156,18 @@ export function fillBoxes(c: Cell, x: number, y: number): Box[] {
       q(x + 0.38, y + 0.68, h + 0.82, 0.24, PLATE, 0.2, [C.lamp[1], C.lamp[1]]), // helles Fenster vorn
       q(x + 0.44, y + 0.46, h + 1.08, 0.12, 0.12, 0.1, C.star, LACK),
     ];
+  if (c.deco === 'cloudtower') {
+    const flag = c.color ?? C.blooms[0];
+    return [
+      q(x + 0.12, y + 0.18, h, 0.76, 0.64, 0.5, C.cloud, WOLKE), // drei Bausche, nach oben schmaler
+      q(x + 0.2, y + 0.26, h + 0.5, 0.6, 0.48, 0.46, C.cloud, WOLKE),
+      q(x + 0.28, y + 0.34, h + 0.96, 0.44, 0.34, 0.4, C.cloud, WOLKE),
+      ...[0.24, 0.66].map((dx) => q(x + dx, y + 0.6, h + 1.36, 0.1, 0.1, 0.1, C.cloud, WOLKE)), // Zinnen vorn
+      q(x + 0.42, y + 0.68, h + 0.6, 0.16, PLATE, 0.2, [flag, flag]), // Fensterchen vorn
+      q(x + 0.48, y + 0.48, h + 1.36, 0.04, 0.04, 0.4, C.wood, HOLZ), // Fähnchen in Pastell
+      q(x + 0.52, y + 0.48, h + 1.6, 0.2, 0.04, 0.14, [flag, flag], LACK),
+    ];
+  }
   if (c.deco === 'stardust')
     return BLOOMS.slice(0, 2 + (c.note ?? 0)).map(([dx, dy]) =>
       q(x + dx - 0.06, y + dy - 0.06, h, 0.12, 0.12, 0.03, C.star, LACK),
@@ -221,6 +234,7 @@ export function wolkenBoxes(world: Realms, c: Cell, x: number, y: number, marked
     case 'cloudflower':
     case 'stardust':
     case 'starlantern':
+    case 'cloudtower':
       return fillBoxes(c, x, y);
     default:
       return null;
