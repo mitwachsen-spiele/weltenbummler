@@ -1996,7 +1996,9 @@ test('Spiel: Welt wolken wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
     }
     return { flowers: n.cloudflower ?? 0, dust: n.stardust ?? 0, lamps: n.starlantern ?? 0, by: !!by };
   });
-  expect(fill.flowers).toBeGreaterThan(30);
+  // seit U7 (#51) nimmt jedes Türmchen der flachen Füllung ein Feld: gemessen 27–41 Wolkenblumen (Seeds 1–300, in 12
+  // davon höchstens 30; der Seed ist hier zufällig, darum riss die alte Grenze > 30 gelegentlich)
+  expect(fill.flowers).toBeGreaterThanOrEqual(25);
   expect(fill.dust).toBeGreaterThan(0);
   expect(fill.lamps).toBeGreaterThanOrEqual(6); // seit U6 (#50) 7 je Welt
   expect(fill.by).toBe(true);
