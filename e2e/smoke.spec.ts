@@ -1998,7 +1998,7 @@ test('Spiel: Welt wolken wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
   });
   expect(fill.flowers).toBeGreaterThan(30);
   expect(fill.dust).toBeGreaterThan(0);
-  expect(fill.lamps).toBeGreaterThanOrEqual(5);
+  expect(fill.lamps).toBeGreaterThanOrEqual(6); // seit U6 (#50) 7 je Welt
   expect(fill.by).toBe(true);
   await ticks(page, 5);
   await expect
@@ -2898,6 +2898,177 @@ test('Spiel: der Steg zur Wolkenwelt biegt einmal und ist kurz, ohne Fehler', { 
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+// Plätze der Wolkenwelt (Umbau U6, #50), fester Seed 7 (Lage Ost: Gang nach Osten): Die Ausbuchtung mit dem Portal am
+// Bett liegt zum Tor hin, nicht mehr vier Felder vor dem Portal am Tor; Gieß-Wölkchen und mindestens sechs Sternlaternen
+// stehen in der Welt. Über den Entwickler-Schalter (`?entwickler=wolken`) geht die Figur von der Mündung bis ans Bett,
+// Schritt für Schritt wie mit den Pfeilen, und wird neben der Ausbuchtung und am Gieß-Wölkchen in 2D und 3D gezeichnet;
+// gespeichert wird im Entwickler-Schalter nichts
+test(
+  'Spiel: Plätze der Wolkenwelt – Ausbuchtung zum Tor hin, Weg zum Bett frei, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Cell = {
+      ground: string;
+      solid: boolean;
+      deco: string | null;
+      h: number;
+      portal?: { side: string; at: string };
+    };
+    type Game = {
+      world: {
+        seed: number;
+        cell(x: number, y: number): Cell;
+        realm(x: number, y: number): string;
+        homes: { wolken: { bed: [number, number]; wake: [number, number][] } };
+        gates: Map<string, { out: [number, number] }>;
+      };
+      state: { player: { x: number; y: number; dir: string }; animals: { x: number; y: number }[] };
+      apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+      lift(): void;
+      r3d: unknown;
+      gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+    };
+    await page.addInitScript(() => {
+      const real = crypto.getRandomValues.bind(crypto);
+      const fixed = (a: ArrayBufferView<ArrayBuffer>) =>
+        a instanceof Uint32Array && a.length === 1 ? a.fill(7) : real(a);
+      Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
+    });
+    const game = await openGame(page, { clock: true, dev: 'wolken' });
+    const webgl = await expectView(page);
+    expect(await game.evaluate((node) => (node as unknown as Game).world.seed)).toBe(7);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 5);
+    const spots = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const g = el.world.gates.get('wolken')!;
+      const [bx, by] = el.world.homes.wolken.bed;
+      const found: Record<string, [number, number][]> = {};
+      for (let y = by - 40; y <= by + 40; y++)
+        for (let x = bx - 40; x <= bx + 40; x++) {
+          const c = el.world.cell(x, y);
+          const what = c.portal?.at === 'centre' ? `portal-${c.portal.side}` : c.deco;
+          if (what && el.world.realm(x, y) === 'wolken') (found[what] ??= []).push([x, y]);
+        }
+      const d = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!);
+      const home = found['portal-home']![0]!;
+      const gate = found['portal-gate']![0]!;
+      return {
+        out: g.out,
+        bed: d(home, [bx, by]),
+        apart: d(home, gate),
+        // zum Tor hin: die Ausbuchtung liegt näher an der Mündung (gegen `out`) als das Bett
+        toGate: (home[0] - bx) * g.out[0] + (home[1] - by) * g.out[1],
+        rain: found.raincloud?.length ?? 0,
+        lamps: found.starlantern?.length ?? 0,
+      };
+    });
+    expect(spots.out).toEqual([1, 0]); // Lage Ost
+    expect(Math.abs(spots.bed - 9)).toBeLessThanOrEqual(0.5);
+    expect(spots.apart).toBeGreaterThanOrEqual(6); // vor U6: vier Felder vor dem Portal am Tor
+    expect(spots.toGate).toBe(-9);
+    expect(spots.rain).toBe(1);
+    expect(spots.lamps).toBeGreaterThanOrEqual(6);
+    // Weg von der Mündung (Kuschelwolke [−9, 14] am Bett, Mündung [0, 1]) bis neben das Bett, nie über ein Portal
+    const way = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const g = el.world.gates.get('wolken')!;
+      const across = g.out[0] ? [0, 1] : [1, 0];
+      const [bx, by] = el.world.homes.wolken.bed;
+      const mouth: [number, number] = [bx + across[0]! * 9 - g.out[0] * 13, by + across[1]! * 9 - g.out[1] * 13];
+      const end = el.world.homes.wolken.wake[0]!.join();
+      const k = (p: readonly number[]) => p.join();
+      const from = new Map<string, string | null>([[k(mouth), null]]);
+      const queue: [number, number][] = [mouth];
+      const steps: Record<string, [number, number]> = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
+      for (let i = 0; i < queue.length && !from.has(end) && i < 20000; i++) {
+        const [x, y] = queue[i]!;
+        const here = el.world.cell(x, y);
+        for (const [dx, dy] of Object.values(steps)) {
+          const q: [number, number] = [x + dx, y + dy];
+          const c = el.world.cell(...q);
+          if (from.has(k(q)) || c.solid || c.portal || c.ground === 'sky' || c.ground === 'water' || c.h - here.h > 1)
+            continue;
+          from.set(k(q), k([x, y]));
+          queue.push(q);
+        }
+      }
+      const path: string[] = [];
+      for (let at: string | null | undefined = end; at; at = from.get(at)) path.unshift(at);
+      const dirs = path.slice(1).map((p, i) => {
+        const [x, y] = p.split(',').map(Number) as [number, number];
+        const [px, py] = path[i]!.split(',').map(Number) as [number, number];
+        return Object.entries(steps).find(([, [dx, dy]]) => dx === x - px && dy === y - py)![0];
+      });
+      el.state = { ...el.state, animals: [], player: { x: mouth[0], y: mouth[1], dir: dirs[0] ?? 'n' } };
+      el.lift();
+      return { dirs, found: from.has(end), end };
+    });
+    expect(way.found).toBe(true);
+    expect(way.dirs.length).toBeLessThanOrEqual(25); // gebaut seit U5: höchstens 23
+    for (const dir of way.dirs) {
+      await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), dir);
+      await ticks(page, 3);
+    }
+    const stand = await game.evaluate((node) => {
+      const { x, y } = (node as unknown as Game).state.player;
+      return [x, y].join();
+    });
+    expect(stand).toBe(way.end);
+    // neben der Ausbuchtung und am Gieß-Wölkchen zeichnen (in 3D kommen Portal und Wölkchen aus dem Paket)
+    for (const near of ['portal-home', 'raincloud']) {
+      const stood = await game.evaluate((node, what) => {
+        const el = node as unknown as Game;
+        const [bx, by] = el.world.homes.wolken.bed;
+        let at: [number, number] | undefined;
+        for (let y = by - 12; y <= by + 12 && !at; y++)
+          for (let x = bx - 12; x <= bx + 12 && !at; x++) {
+            const c = el.world.cell(x, y);
+            if ((c.portal?.at === 'centre' ? `portal-${c.portal.side}` : c.deco) === what) at = [x, y];
+          }
+        if (!at) return false;
+        for (let r = 2; r <= 3; r++)
+          for (const [dx, dy] of [
+            [r, 0],
+            [-r, 0],
+            [0, r],
+            [0, -r],
+          ] as const) {
+            const c = el.world.cell(at[0] + dx, at[1] + dy);
+            if (c.ground !== 'cloud' || c.solid || c.portal) continue;
+            el.state = { ...el.state, player: { x: at[0] + dx, y: at[1] + dy, dir: 's' } };
+            el.lift();
+            return true;
+          }
+        return false;
+      }, near);
+      expect(stood, near).toBe(true);
+      await ticks(page, 3);
+      await expect
+        .poll(async () => {
+          await render(page);
+          return game.evaluate((node) => {
+            const el = node as unknown as Game;
+            if (el.r3d) return !!el.gl3d?.views.decos.decos.raincloud; // der 3D-Teil der Wolkenwelt ist da
+            const cv = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
+            const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+            const colors = new Set<number>();
+            for (let i = 0; i < data.length; i += 64) colors.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+            return colors.size > 8;
+          });
+        }, near)
+        .toBe(true);
+    }
+    expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
 
 test(
   'Spiel: Gletscherkessel hinter dem Eistor wird gezeichnet (Tor im Test offen), alle zehn Eis-Tiere, Pustewind, ohne Fehler',
