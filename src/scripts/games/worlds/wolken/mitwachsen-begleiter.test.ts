@@ -307,10 +307,7 @@ describe('Glitzi bleibt: Fahrzeuge und Hinführen', () => {
     expect(w.cell(d.x, d.y).rail).toBeUndefined();
   });
 
-  it.each([
-    ['hoehle', 'lichtung'],
-    ['lichtung', 'hoehle'],
-  ] as const)(
+  it.each(['hoehle', 'lichtung'] as const)(
     'im Zug sitzt er mit darin (#74): unterwegs auf ihrem Feld, ohne es zu besetzen, im Bild hinter ihr im Wagen; am Ziel (%s) steigt er mit aus',
     (to) => {
       const w = worldFor(1);

@@ -1371,6 +1371,118 @@ test(
   },
 );
 
+// Glitzi fährt im Zug mit (#74), per Entwickler-Schalter (`?entwickler=bahn,wolken&tor=1`: ganze Linie, Glitzi
+// Begleiter, fester Seed 1; @3d: sein Modell sitzt im Modell des Wagens, das 3D eigens baut). Wach steigt die Figur an
+// Bahnhof Bär ein: Unterwegs sitzt er mit im mittleren Wagen (eigene Variante `…+glitzi:zug`, kein Flieger daneben),
+// in Bahnhof Fledermaus steigt er mit aus und steht neben ihr in der Höhlenwelt; auf dem Rückweg ebenso bis auf die
+// Lichtung. Gespeichert wird nichts
+test(
+  'Spiel: Glitzi fährt im Zug mit bis Bahnhof Fledermaus und zurück, steigt jeweils mit aus, speichert nichts, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Animal = { id: string; x: number; y: number; nap?: boolean; aboard?: boolean; aloft?: boolean };
+    type Game = {
+      world: { seed: number; cell(x: number, y: number): { stop?: string }; realm(x: number, y: number): string };
+      state: { player: { x: number; y: number; dir: string }; animals: Animal[]; ride?: { id: string } };
+      rides: { id: string; key: string; x: number; y: number; pillion?: boolean }[];
+      apply(cmd: { type: 'move'; dir: string; fresh?: boolean }): void;
+    };
+    await page.addInitScript(() => {
+      const real = crypto.getRandomValues.bind(crypto);
+      const fixed = (a: ArrayBufferView<ArrayBuffer>) =>
+        a instanceof Uint32Array && a.length === 1 ? a.fill(1) : real(a);
+      Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
+    });
+    const game = await openGame(page, { clock: true, dev: 'bahn,wolken&tor=1' });
+    await expectView(page);
+    expect(await game.evaluate((node) => (node as unknown as Game).world.seed)).toBe(1);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 3);
+    await render(page);
+    // neben den mittleren Wagen auf den Bahnsteig und hinein; `wake`: Glitzi ist wach (wie nach dem Antippen)
+    const board = (wake: boolean) =>
+      game.evaluate((node, wake) => {
+        const el = node as unknown as Game;
+        const mid = el.rides.find((r) => r.id === 'ride:hoehle:mid')!;
+        const [mx, my] = [Math.round(mid.x), Math.round(mid.y)];
+        const dirs: [string, number, number][] = [
+          ['e', 1, 0],
+          ['w', -1, 0],
+          ['s', 0, 1],
+          ['n', 0, -1],
+        ];
+        const [dir, dx, dy] = dirs.find(([, dx, dy]) => el.world.cell(mx - dx, my - dy).stop === 'hoehle')!;
+        const animals = wake
+          ? el.state.animals.map((a) => (a.id === 'wolken:drache' ? { ...a, nap: undefined } : a))
+          : el.state.animals;
+        el.state = { ...el.state, animals, player: { x: mx - dx, y: my - dy, dir: 's' } };
+        el.apply({ type: 'move', dir, fresh: true });
+        return { ride: el.state.ride?.id, glitzi: animals.some((a) => a.id === 'wolken:drache') };
+      }, wake);
+    // unterwegs: Er sitzt mit im mittleren Wagen, kein Flieger daneben
+    const aboard = () =>
+      game.evaluate((node) => {
+        const el = node as unknown as Game;
+        const d = el.state.animals.find((a) => a.id === 'wolken:drache');
+        const mid = el.rides.find((r) => r.id === 'ride:hoehle:mid');
+        return {
+          ride: el.state.ride?.id,
+          aboard: !!d?.aboard,
+          at: !!d && d.x === el.state.player.x && d.y === el.state.player.y,
+          seated: !!mid?.key.endsWith('+glitzi:zug'),
+          flying: el.rides.some((r) => r.id.startsWith('glitzi:') || r.pillion),
+        };
+      });
+    // bis zum anderen Bahnhof (15 bis 20 s Fahrt), dann steigt die Figur nach 1 s aus
+    const arrive = async () => {
+      for (let i = 0; i < 40; i++) {
+        if (!(await game.evaluate((node) => !!(node as unknown as Game).state.ride))) break;
+        await ticks(page, 10);
+        await render(page);
+      }
+      await ticks(page, 3);
+      await render(page, 2);
+    };
+    // ausgestiegen: Er steht neben ihr in ihrer Gegend, am Boden
+    const off = () =>
+      game.evaluate((node) => {
+        const el = node as unknown as Game;
+        const p = el.state.player;
+        const d = el.state.animals.find((a) => a.id === 'wolken:drache');
+        return {
+          ride: !!el.state.ride,
+          realm: el.world.realm(p.x, p.y),
+          glitzi: d ? el.world.realm(d.x, d.y) : '',
+          aboard: !!d?.aboard,
+          aloft: !!d?.aloft,
+          near: !!d && Math.max(Math.abs(d.x - p.x), Math.abs(d.y - p.y)) <= 10,
+          seated: el.rides.some((r) => r.key.includes('+glitzi:zug')),
+        };
+      });
+    const riding = { ride: 'hoehle', aboard: true, at: true, seated: true, flying: false };
+    const down = { ride: false, aboard: false, aloft: false, near: true, seated: false };
+    expect(await board(true)).toEqual({ ride: 'hoehle', glitzi: true });
+    await ticks(page, 20);
+    await render(page, 2);
+    expect(await aboard()).toEqual(riding);
+    await arrive();
+    expect(await off()).toEqual({ ...down, realm: 'hoehle', glitzi: 'hoehle' });
+    // zurück auf die Lichtung
+    expect(await board(false)).toEqual({ ride: 'hoehle', glitzi: true });
+    await ticks(page, 20);
+    await render(page, 2);
+    expect(await aboard()).toEqual(riding);
+    await arrive();
+    expect(await off()).toEqual({ ...down, realm: 'lichtung', glitzi: 'lichtung' });
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Nach dem Hau-ruck direkt in die Höhle (Rückmeldung zur Höhle, Punkt 3), per Entwickler-Schalter
 // (`?entwickler=bahn&bau=1&bucht=1`, fester Seed 1; @3d, weil die Welt am Prellbock neu gebaut wird und 3D ihre Stücke
 // tauscht): Die erste Fahrt ist gemacht, der Zug steht in der Bucht (`docked`, wie nach dem Aussteigen dort), Tok wartet

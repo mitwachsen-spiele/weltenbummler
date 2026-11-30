@@ -586,7 +586,7 @@ Gemessen (Build dieser Lieferung): Kern 199,3 von 217,6 KB (nicht angehoben), Fa
 
 ## Nachtrag: Glitzi bleibt als Begleiter (Issue #33, 28.11.2026)
 
-Entschieden vom Vater am 28.11.2026 (Fragen 10–16, Hub-Artefakt, Seite „Wolkenwelt öffnen“, Abschnitt „Nachtrag“): Nach dem Glitzerfeuer bleibt Glitzi, in jeder Welt, am Bett, in dem zuletzt geschlafen wurde (10); am Morgen schläft er und muss neu angetippt werden (11); in Fahrzeugen fliegt er nebenher und landet am Halt, im Tunnel (Bahn, Funkel) wartet er am Halt (12); wach und folgend führt er zu Neuem statt des Funkelfreunds (13); die Sternschnuppe bekommt ein Bild; er ist kein Tier und nicht in der Leiste; nur ein Glitzi (am Bett liegend das Fahrzeug, folgend Begleiter ohne Sattel).
+Entschieden vom Vater am 28.11.2026 (Fragen 10–16, Hub-Artefakt, Seite „Wolkenwelt öffnen“, Abschnitt „Nachtrag“): Nach dem Glitzerfeuer bleibt Glitzi, in jeder Welt, am Bett, in dem zuletzt geschlafen wurde (10); am Morgen schläft er und muss neu angetippt werden (11); in Fahrzeugen fliegt er nebenher und landet am Halt, im Tunnel (Bahn, Funkel) wartet er am Halt (12; seit #74 fährt er im Zug mit und steigt mit aus, nur bei Funkels Runde wartet er); wach und folgend führt er zu Neuem statt des Funkelfreunds (13); die Sternschnuppe bekommt ein Bild; er ist kein Tier und nicht in der Leiste; nur ein Glitzi (am Bett liegend das Fahrzeug, folgend Begleiter ohne Sattel).
 
 **Gebaut** (`worlds/wolken/mitwachsen-drache.ts`, `mitwachsen-flight.ts`, `mitwachsen-flight-look.ts`, Kern-Haken in `mitwachsen-sight.ts`, `mitwachsen-free.ts`, Ansichten):
 
