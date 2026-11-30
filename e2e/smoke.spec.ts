@@ -2974,7 +2974,7 @@ test(
 // steht als Wesen auf dem Kissen. Der Flug dauert höchstens 30 s. Gespeichert wird nichts
 test('Spiel: Glitzi fliegt aus der Grotte bis zum Wolkenbett, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
-  type Body = { id: string; x: number; y: number };
+  type Body = { id: string; x: number; y: number; yaw?: number };
   type Animal = { id: string; x: number; y: number; landed?: boolean };
   type Game = {
     world: {
@@ -3032,11 +3032,34 @@ test('Spiel: Glitzi fliegt aus der Grotte bis zum Wolkenbett, ohne Fehler', { ta
   await render(page, 3);
   expect(await game.evaluate((el) => (el as unknown as Game).state.ride?.id)).toBe('wolken');
   expect(await game.evaluate((el) => !!(el as unknown as { r3d: unknown }).r3d)).toBe(webgl);
-  // fliegen, bis die Figur abgestiegen ist (höchstens 30 s ab dem Aufsitzen)
+  // fliegen, bis die Figur abgestiegen ist (höchstens 30 s ab dem Aufsitzen); unterwegs glatt (#65): das Bild liegt
+  // auch schräg zwischen den Feldern, in 3D dreht er stufenlos nach dem Kurs (`yaw`), nicht nur in 90°-Schritten
+  type Pose = { x: number; y: number; yaw?: number; turn?: number };
+  const poses: Pose[] = [];
   let flown = 120;
-  for (; flown < 320 && (await game.evaluate((el) => !!(el as unknown as Game).state.ride)); flown += 25)
+  for (; flown < 320 && (await game.evaluate((el) => !!(el as unknown as Game).state.ride)); flown += 25) {
+    await render(page, 1);
+    const pose = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const b = el.rides.find((r) => r.id === 'ride:wolken');
+      const mesh = (
+        node as unknown as { r3d?: { bodies?: Map<string, { rotation: { y: number } }> } }
+      ).r3d?.bodies?.get('ride:wolken');
+      return b && { x: b.x, y: b.y, yaw: b.yaw, turn: mesh?.rotation.y };
+    });
+    if (pose) poses.push(pose);
     await ticks(page, 25);
+  }
   expect(flown).toBeLessThanOrEqual(320);
+  const frac = (v: number) => Math.abs(v - Math.round(v)) > 0.05;
+  const off = (a: number) => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+  expect(poses.length).toBeGreaterThan(3);
+  expect(poses.some((p) => frac(p.x) && frac(p.y))).toBe(true); // schräg zwischen den Feldern, nicht auf der Treppe
+  expect(poses.every((p) => Number.isFinite(p.yaw))).toBe(true);
+  if (webgl) {
+    expect(poses.every((p) => p.turn !== undefined && off(p.turn + p.yaw!) < 1e-6)).toBe(true);
+    expect(poses.some((p) => Math.min(...[0, 1, 2, 3].map((k) => off(p.turn! - (k * Math.PI) / 2))) > 0.05)).toBe(true);
+  }
   await ticks(page, 2);
   await render(page, 3);
   const landed = await game.evaluate((node) => {

@@ -1,7 +1,7 @@
 // Die Trage-Wölkchen im Bild, gleich für 2D und 3D (Haken `View2D.bodies` und `rideFx`, mitwachsen-ride-view.ts) – rein,
 // ohne DOM und Three.js. Körper: ein kleines Wölkchen mit Gesicht, das am Halt sanft auf und ab schwebt (bei reduzierter
 // Bewegung ruhig); ruft die Figur es vom anderen Halt herbei, gleitet es hinüber (bei reduzierter Bewegung springt es).
-// Unterwegs trägt es die Figur in einem flachen Bogen über den Himmel (Höhe nur im Bild, `flightZ`: vom Halt eine Stufe
+// Unterwegs trägt es die Figur glatt (#65) in einem flachen Bogen über den Himmel (Höhe nur im Bild, `flightZ`: vom Halt eine Stufe
 // über den höheren Halt und hinab), bei reduzierter Bewegung in ruhigen Sprüngen. Folgende Tiere, die schon drüben
 // warten, stehen während der Fahrt auf Mini-Wölkchen. Töne in der C-Pentatonik, leise: einsteigen „puff“, abheben sein
 // Signal, winken ein Puff mit Glöckchen, landen, aussteigen mit Herz, herbeischweben ein weiches Gleiten. Kein Gold.
@@ -19,6 +19,7 @@ import type { State } from '../../mitwachsen-state';
 import type { Scored } from '../../sfx';
 import { standHeight, type World } from '../../mitwachsen-world';
 import { FERRIES, isFerry } from './mitwachsen-ferry';
+import { glide, wayOf } from './mitwachsen-glide';
 
 /** Am Halt schwebt es so hoch über dem Boden (Felder), auf und ab um so viel */
 const HOVER = 0.12;
@@ -54,17 +55,13 @@ export function ferryBodies(state: State, world: World, at: RideAt): readonly Ri
     const id = v.spec.id;
     const ride = state.ride?.id === id ? state.ride : undefined;
     const len = r.path.length - 1;
-    let spot: { x: number; y: number; z: number; dir: RideBody['dir'] };
+    let spot: Pick<RideBody, 'x' | 'y' | 'z' | 'dir' | 'yaw' | 'bank'>;
     if (ride) {
       let p = ride.phase === 'go' ? Math.max(0, ride.pos - ride.speed * (1 - at.frac)) : ride.pos;
       if (at.reduced && p < len) p = Math.floor(p / JUMP) * JUMP;
-      const i = Math.max(0, Math.min(Math.floor(p), len - 1));
-      const [a, b] = [cellOf(r, ride, i), cellOf(r, ride, i + 1)];
       const [from, to] = [h(...cellOf(r, ride, 0)), h(...cellOf(r, ride, len))];
       const z = flightZ(p, len, { from, top: Math.max(from, to) + 1, to, rise: RISE, sink: RISE });
-      const f = Math.min(1, p - i);
-      const end = cellOf(r, ride, len);
-      spot = { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, z: z + HOVER, dir: heading(a, end) };
+      spot = { ...glide(wayOf(r, ride), p, at), z: z + HOVER }; // glatt über die Felder (#65)
       drawn.set(id, { x: spot.x, y: spot.y, t: at.now });
       out.push(...cloudlets(state, r.seats[ride.to === 'out' ? 'home' : 'out'], h));
     } else {
@@ -80,7 +77,8 @@ export function ferryBodies(state: State, world: World, at: RideAt): readonly Ri
       drawn.set(id, { x, y, t: at.now });
       const other = stop.end === 'home' ? r.stops.out : r.stops.home;
       const bob = at.reduced ? 0 : Math.sin(at.now / 400 + tx) * BOB;
-      spot = { x, y, z: h(tx, ty) + HOVER + bob, dir: heading(stop.seat, other) };
+      const yaw = Math.atan2(other[1] - ty, other[0] - tx); // schaut hinüber, wie es gleich fliegt
+      spot = { x, y, z: h(tx, ty) + HOVER + bob, dir: heading(stop.seat, other), yaw };
     }
     out.push({
       id: `ride:${id}`,

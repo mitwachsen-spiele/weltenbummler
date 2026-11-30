@@ -11,7 +11,7 @@
 // mitwachsen-flight.ts und mitwachsen-drache.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Glitzi fliegt)
 
-import { flightTop, flightZ } from '../../../../lib/games/flight';
+import { axisOf, faceFrom, flightTop, flightZ, wrap } from '../../../../lib/games/flight';
 import type { Dir, Part } from '../../../../lib/games/front';
 import type { Point } from '../../../../data/games/mitwachsen';
 import {
@@ -22,7 +22,6 @@ import {
   sparkParts,
 } from '../../../../data/games/worlds/wolken/mitwachsen-drache-model';
 import { WOLKEN_COLORS } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
-import { dirTo } from '../../mitwachsen-free';
 import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import { cellOf, parked } from '../../mitwachsen-ride-kit';
 import { ridden, stageOf } from '../../mitwachsen-ride-save';
@@ -34,6 +33,7 @@ import { DRACHE, RIDE, cushionOf } from './mitwachsen-drache';
 import { GLITTER, fwupp, trill, ZZZ } from './mitwachsen-drache-look';
 import { bettOf } from './mitwachsen-wolken-save';
 import { WOLKEN_SPEC, drache } from './mitwachsen-flight';
+import { glide, wayOf } from './mitwachsen-glide';
 
 /** Kennung seines Körpers (`ride:` trifft das Antippen) */
 export const FLIGHT_ID = `ride:${RIDE}`;
@@ -63,7 +63,7 @@ const GLIDE = 200;
 export const STAR_TICKS = 20;
 const STAR_FROM = [7, -3, 8] as const;
 
-type Spot = { x: number; y: number; z: number; dir: Dir };
+type Spot = { x: number; y: number; z: number; dir: Dir; yaw?: number; bank?: number };
 type H = (x: number, y: number) => number;
 
 const memo = new Map<string, Part[]>();
@@ -73,17 +73,6 @@ const tops = new WeakMap<RideRoute, number>();
 const topOf = (r: RideRoute, world: World) =>
   tops.get(r) ?? (tops.set(r, flightTop(r.path.map(([x, y]) => world.cell(x, y).h))), tops.get(r)!);
 
-/** Wohin er schaut: zum nächsten anderen Feld der Fahrt ab Fortschritt `i` (beim senkrechten Aufstieg weiter vorn) */
-function heading(r: RideRoute, ride: Pick<Ride, 'to'>, i: number): Dir {
-  const len = r.path.length - 1;
-  const [x, y] = cellOf(r, ride, Math.min(i, len));
-  for (let j = i + 1; j <= len; j++) {
-    const [nx, ny] = cellOf(r, ride, j);
-    if (nx !== x || ny !== y) return dirTo(nx - x, ny - y);
-  }
-  return 's';
-}
-
 /** Felder am Anfang der Fahrt, die dasselbe sind (senkrechter Aufstieg): so lange steigt er */
 function riseOf(r: RideRoute, ride: Pick<Ride, 'to'>): number {
   const [x, y] = cellOf(r, ride, 0);
@@ -92,12 +81,12 @@ function riseOf(r: RideRoute, ride: Pick<Ride, 'to'>): number {
   return n || RISE;
 }
 
-/** Wo er bei Fortschritt `p` der Fahrt ist: zwischen den Feldern gleitend, die Höhe aus `flightZ` */
-function along(r: RideRoute, ride: Pick<Ride, 'to'>, p: number, world: World, h: H): Spot {
+/**
+ * Wo er bei Fortschritt `p` der Fahrt ist: auf der glatten Kurve durch die Felder (#65, `glide`), Kurs und Neigung für
+ * 3D, die Höhe aus `flightZ`; bei reduzierter Bewegung auf den Feldern, bei `calm` ohne Neigung
+ */
+function along(r: RideRoute, ride: Pick<Ride, 'to'>, p: number, world: World, h: H, at: RideAt): Spot {
   const len = r.path.length - 1;
-  const i = Math.max(0, Math.min(Math.floor(p), len - 1));
-  const [a, b] = [cellOf(r, ride, i), cellOf(r, ride, i + 1)];
-  const f = Math.min(1, p - i);
   const z = flightZ(p, len, {
     from: h(...cellOf(r, ride, 0)),
     top: topOf(r, world),
@@ -105,7 +94,7 @@ function along(r: RideRoute, ride: Pick<Ride, 'to'>, p: number, world: World, h:
     rise: riseOf(r, ride),
     sink: SINK,
   });
-  return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, z, dir: heading(r, ride, i) };
+  return { ...glide(wayOf(r, ride), p, at), z };
 }
 
 /**
@@ -123,12 +112,13 @@ export function flightBodies(state: State, world: World, at: RideAt): readonly R
   if (ride) {
     let p = ride.phase === 'go' ? Math.max(0, ride.pos - ride.speed * (1 - at.frac)) : ride.pos;
     if (at.reduced && p < len) p = Math.floor(p / JUMP) * JUMP;
-    spot = along(r, ride, p, world, h);
+    spot = along(r, ride, p, world, h, at);
   } else {
     const stop = parked(WOLKEN_SPEC, r, state, world);
     if (!stop) return out;
     const back = { to: stop.end === 'home' ? ('out' as const) : ('home' as const) };
-    spot = { x: stop.seat[0], y: stop.seat[1], z: h(...stop.seat), dir: heading(r, back, 0) };
+    const { dir, yaw } = glide(wayOf(r, back), 0, { calm: true }); // schaut, wohin er gleich abhebt
+    spot = { x: stop.seat[0], y: stop.seat[1], z: h(...stop.seat), dir, yaw };
     const [x, y] = stop.seat;
     out.push({ id: 'wolken:kissen', key: 'wolken:kissen', x, y, z: spot.z, dir: 's', parts: CUSHION, foot: 0 });
   }
@@ -154,7 +144,7 @@ const flapOf = (now: number) => FLAP[Math.floor(now / BEAT) % FLAP.length]!;
 
 /** Glitzerspur hinter ihm im Flug: Funken in Pastell, nach hinten kleiner, sie funkeln */
 function trail(at: Spot, now: number): RideBody[] {
-  const [dx, dy] = STEP[at.dir];
+  const [dx, dy] = at.yaw === undefined ? STEP[at.dir] : [Math.cos(at.yaw), Math.sin(at.yaw)];
   return Array.from({ length: TRAIL }, (_, i): RideBody => {
     const k = i + 1;
     const color = GLITTER[(i + Math.floor(now / 200)) % GLITTER.length]!;
@@ -175,12 +165,17 @@ function trail(at: Spot, now: number): RideBody[] {
 }
 const STEP: Record<Dir, readonly [number, number]> = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
 
-/** Wo er als Begleiter in der Luft zuletzt gezeichnet war (gleitet zum Feld der Regeln) */
-let flown: { x: number; y: number; t: number } | null = null;
+/** Wo er als Begleiter in der Luft zuletzt gezeichnet war (gleitet zum Feld der Regeln), mit Kurs und Blickrichtung */
+let flown: { x: number; y: number; t: number; yaw: number; dir: Dir } | null = null;
+/** Der Kurs folgt der Bewegung so weich (ms, ein Drittel des Rests je so viel); ab so viel Weg je Bild zählt sie */
+const TURN = 160;
+const MOVED = 0.004;
 
 /**
  * Glitzi als Begleiter in der Luft (Wesen mit `aloft`, mitwachsen-drache.ts): neben dem Fahrzeug der Figur oder voraus
- * zu Neuem, ohne Sattel, mit Flügelschlag und Glitzerspur (bei reduzierter Bewegung ruhig, ohne Spur), gleitet weich
+ * zu Neuem, ohne Sattel, mit Flügelschlag und Glitzerspur (bei reduzierter Bewegung ruhig, ohne Spur), gleitet weich;
+ * Kurs und Blickrichtung folgen der gezeichneten Bewegung (#65: sanft, in 2D mit Hysterese, keine 90°-Sprünge), bei
+ * reduzierter Bewegung wie die Regeln (`dir`)
  */
 function aloft(state: State, at: RideAt, h: H): RideBody[] {
   const d = state.animals.find((a) => a.id === DRACHE && a.aloft);
@@ -190,12 +185,21 @@ function aloft(state: State, at: RideAt, h: H): RideBody[] {
   }
   const side = state.ride ? SIDE : 0; // neben dem Fahrzeug, nicht darin
   const [tx, ty] = [d.x + side, d.y - side / 2];
-  const from = flown ?? { x: tx, y: ty, t: at.now };
-  const pull = at.reduced ? 1 : 1 - Math.pow(1 / 3, Math.max(0, at.now - from.t) / GLIDE);
+  const from = flown ?? { x: tx, y: ty, t: at.now, yaw: axisOf(d.dir), dir: d.dir };
+  const dt = Math.max(0, at.now - from.t);
+  const pull = at.reduced ? 1 : 1 - Math.pow(1 / 3, dt / GLIDE);
   const [x, y] = [from.x + (tx - from.x) * pull, from.y + (ty - from.y) * pull];
-  flown = { x, y, t: at.now };
+  let { yaw, dir } = from;
+  if (Math.hypot(x - from.x, y - from.y) > MOVED) {
+    const k = 1 - Math.pow(1 / 3, dt / TURN);
+    yaw = wrap(yaw + wrap(Math.atan2(y - from.y, x - from.x) - yaw) * k);
+    dir = faceFrom(dir, yaw);
+  }
+  flown = { x, y, t: at.now, yaw, dir };
   const bob = at.reduced ? 0 : Math.sin(at.now / 300) * 0.08;
-  const spot: Spot = { x, y, z: h(d.x, d.y) + HIGH + bob, dir: d.dir };
+  const spot: Spot = at.reduced
+    ? { x, y, z: h(d.x, d.y) + HIGH + bob, dir: d.dir }
+    : { x, y, z: h(d.x, d.y) + HIGH + bob, dir, yaw };
   const wing = at.reduced ? 0 : flapOf(at.now);
   const key = `glitzi:flug:${wing}`;
   const body: RideBody = {
