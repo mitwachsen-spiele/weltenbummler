@@ -122,6 +122,28 @@ export const WOLKEN = {
    */
   lane: { at: [0, 31] as const, rx: 7, ry: 8, start: [-5, 25] as const },
   /**
+   * Glitzerblase (#27): ihr Halt, der Blasenring (`halt`), auf dem Rand der Bettwolke, der der Schleife am nächsten ist
+   * (fünf Felder vor `lane.start`, dazwischen Wulst und Himmel: die Blase fliegt hinüber, ein Steg braucht es nicht);
+   * daneben der kleine Pfad der Zahlensteine 1 bis 4 (`stones`, in dieser Reihe vom Ring weg). Liegt in allen vier Lagen
+   * auf freiem Boden, den man erreicht, fern von Garten, Gieß-Wölkchen, Kissen und dem Weg Mündung → Bett (Test)
+   */
+  blase: {
+    halt: [-5, 20] as const,
+    stones: [
+      [-4, 20],
+      [-4, 19],
+      [-3, 19],
+      [-3, 18],
+    ] as const,
+    /**
+     * Bild: Reisehöhe über dem Himmel (dazu der Bogen von `flightZ`), so viel höher zur Sternwolke hin, so viel tiefer an
+     * der Hüpfwolke vorbei; zusammen gut 3 bis 6,5 (Plan: 4 bis 8; höher schwebte sie in 2D unter den oberen Rand)
+     */
+    top: 4,
+    up: 1.5,
+    down: 1.5,
+  },
+  /**
    * Regenbogenbüsche auf der Blütenwolke, Lage relativ zu ihrer Mitte [quer, vom Tor weg]: Hineinlaufen pflückt
    * Regenbogenbeeren in den Korb, die in den Wolkentrog kommen (mitwachsen-chores.ts)
    */
@@ -263,8 +285,8 @@ export const WOLKEN = {
     /**
      * Sternlaternen (fest, Vanille und Hellgelb, nie Aktionsgold): an den Brückenköpfen (`bridge`, gegenüber dem Schalter;
      * `far`: am anderen Ende, beim Weg auf die Brücke), neben dem Portal am Tor (auf der Seite des Klangsteins; seit
-     * U6 #50, dahinter lag sie ein Feld neben dem Weg vom Bett zu Brücke B) und am künftigen Blasensteg (`at` [quer, vom
-     * Tor weg], bis zwei Felder daneben); je das erste freie Feld der Plätze dort, nie neben einem anderen festen Ding
+     * U6 #50, dahinter lag sie ein Feld neben dem Weg vom Bett zu Brücke B) und am Blasenring der Glitzerblase (`at`
+     * [quer, vom Tor weg], bis zwei Felder daneben); je das erste freie Feld der Plätze dort, nie neben einem anderen festen Ding
      * oder einer Plattform
      */
     lanterns: [

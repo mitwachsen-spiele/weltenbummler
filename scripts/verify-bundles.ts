@@ -111,13 +111,14 @@ export const RULES: Rule[] = [
       // #34: Brückenschalter (Regeln, Spielstand, Schleier, laufender Regenbogen, Töne); #35: Wolkenschafe und
       // Sternchen 1–9 (Regeln, Spielstand, Bild, Ziffern, Töne); #26: Spielorte (Trampolin, Rutsche, Glitzerbrunnen,
       // Sternenteich, Pusteblumen) und Festfahrt; Umbau U5 #49: Layout V2 und flache Füllung (Wolkenblumen, Sternstaub,
-      // Sternlaternen); geholt, sobald das Wolkentor eine Rolle spielt
+      // Sternlaternen); #27: Glitzerblase (Strecke, Besuche, Zahlensteine, Körper, Regenbogenring, Töne); geholt, sobald
+      // das Wolkentor eine Rolle spielt
       { chunks: /\/welt-wolken\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-wolken-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wolken)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 67,9 KB (U5 #49, Layout V2 und Füllung): unter 3 % Luft, darum nach gemessen + 10 %
-    budget: 74.7 * 1024,
+    // Gemessen 79,4 KB (#27, Glitzerblase): unter 3 % Luft, darum nach gemessen + 10 %
+    budget: 87.3 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

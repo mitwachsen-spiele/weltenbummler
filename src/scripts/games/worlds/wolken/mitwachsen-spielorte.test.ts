@@ -191,7 +191,8 @@ describe('Trampolin, Brunnen, Teich, Pusteblumen', () => {
       const at = wolkenField(w)!;
       const spots = trampolineSpots().map((p) => at(...p));
       // von außen auf die Mitte und hin und her: jeder Schritt ein Sprung
-      const by = beside(awake(w), w, spots[4]!, (q) => w.cell(...q).deco === 'trampoline');
+      // schon zu Gast: Besuche zählt die Glitzerblase (#27), nicht das Spielzeug
+      const by = beside(awake(w, { wolken: { gast: 1 } }), w, spots[4]!, (q) => w.cell(...q).deco === 'trampoline');
       let s = by.s;
       const ns: number[] = [];
       for (let i = 0; i < 6; i++) {
