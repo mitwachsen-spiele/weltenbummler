@@ -25,6 +25,7 @@ import {
   sledMarks,
 } from './mitwachsen-sled-look';
 import { sledRoute, trackAt } from './mitwachsen-sled-route';
+import { SOFT, rollAt } from '../../../../lib/games/track';
 import { view } from './view-2d';
 import { tubeFx } from './mitwachsen-tube-look';
 
@@ -179,18 +180,24 @@ describe('Aussehen des Schlittens (mitwachsen-sled-look.ts)', () => {
     expect(xy(part(bodies(s, { frac: 0, reduced: true }), SLED_ID))).toEqual(HOME.seat);
   });
 
-  it('unterwegs gleitet er zwischen den Takten; die Figur sitzt darin; bei reduzierter Bewegung Sprünge alle 3 Felder', () => {
+  it('unterwegs gleitet er zwischen den Takten glatt durch die Felder (#75); die Figur sitzt darin; bei reduzierter Bewegung Sprünge alle 3 Felder', () => {
     const go = at(HOME.seat, 'bereit', { ride: ride({ pos: 10.25, speed: 0.5 }) });
     const b = bodies(go, { frac: 0.5 });
     const seat = part(b, SLED_ID)!;
     expect(seat.seat).toBe(true);
     expect(colors(seat).has(LOOK.skin)).toBe(true); // die Figur sitzt im Schlitten
-    expect(xy(seat)).toEqual(r.path[10]); // 10,25 − 0,5 × (1 − 0,5)
-    const p = xy(part(bodies(go, { frac: 1 }), SLED_ID));
-    const [a, c] = [r.path[10]!, r.path[11]!];
-    expect(p[0]).toBeCloseTo(a[0] + (c[0] - a[0]) * 0.25);
-    expect(p[1]).toBeCloseTo(a[1] + (c[1] - a[1]) * 0.25);
-    expect(xy(part(b, `${SLED_ID}:rentier`))).toEqual(r.path[11]); // ein Feld voraus
+    const smooth = (q: number) => rollAt(r.path, q, { width: SOFT });
+    const near = (b: RideBody | undefined, q: number) => {
+      const g = smooth(q);
+      expect(b!.x).toBeCloseTo(g.x, 9);
+      expect(b!.y).toBeCloseTo(g.y, 9);
+      expect(b!.yaw).toBeCloseTo(g.yaw!, 9); // stufenloser Kurs für 3D
+      expect(Math.hypot(b!.x - r.path[Math.round(q)]![0], b!.y - r.path[Math.round(q)]![1])).toBeLessThanOrEqual(0.5);
+    };
+    near(seat, 10); // 10,25 − 0,5 × (1 − 0,5)
+    near(part(bodies(go, { frac: 1 }), SLED_ID), 10.25);
+    near(part(b, `${SLED_ID}:rentier`), 11); // ein Feld voraus
+    expect(part(bodies(go, { frac: 0.5, reduced: true }), SLED_ID)!.yaw).toBeUndefined();
     // reduzierte Bewegung: nur auf ganzen Vielfachen von JUMP
     const jumps = new Set<string>();
     for (let pos = 0; pos < len; pos += 0.37) {
@@ -206,7 +213,8 @@ describe('Aussehen des Schlittens (mitwachsen-sled-look.ts)', () => {
     expect([...jumps].every((k) => allowed.has(k))).toBe(true);
     // heim rückwärts; angekommen läuft das Rentier ein Stück geradeaus weiter (hinter den Halt)
     const back = bodies({ ...go, ride: ride({ to: 'home', pos: 9, phase: 'stop' }) });
-    expect(xy(part(back, SLED_ID))).toEqual(r.path[len - 9]);
+    const home = rollAt(r.path, 9, { width: SOFT, back: true });
+    expect(xy(part(back, SLED_ID))).toEqual([home.x, home.y]);
     const end = bodies({ ...go, ride: ride({ pos: len, phase: 'arrive' }) });
     const [ex, ey] = r.path[len]!;
     const [px, py] = r.path[len - 1]!;

@@ -10,6 +10,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Schlitten“)
 
 import type { Dir, Part } from '../../../../lib/games/front';
+import { SOFT, rollAt } from '../../../../lib/games/track';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { REINDEER, postParts, sledParts } from '../../../../data/games/worlds/eis/mitwachsen-sled-models';
 import { dirTo } from '../../mitwachsen-free';
@@ -38,7 +39,7 @@ const PATCH = ['#e8f0f7', '#f6f9fc'] as const; // Schneefleck am Halt auf der Li
 const FLAKES = ['#ffffff', '#dfe9f2', '#bfe6f5'] as const;
 const NONE: readonly Box[] = []; // immer dasselbe: Die 3D-Ansicht baut nur bei einer neuen Liste neu
 
-type Spot = { x: number; y: number; z: number; dir: Dir };
+type Spot = { x: number; y: number; z: number; dir: Dir; yaw?: number };
 
 const memo = new Map<string, Part[]>();
 /** Teile einer Variante, je Schlüssel einmal (die 3D-Ansicht baut jede Form nur einmal) */
@@ -49,20 +50,22 @@ const heightAt = (state: State, world: World) => (x: number, y: number) =>
   standHeight(world, state.openGates, x, y) ?? world.cell(x, y).h;
 
 /**
- * Punkt bei Fortschritt `p` (in Feldern) auf der Fahrt zum Ende `ride.to`, zwischen den Feldern gleitend; über das Ende
- * hinaus geht es geradeaus weiter (dort läuft das Zugtier, wenn der Schlitten ankommt)
+ * Punkt bei Fortschritt `p` (in Feldern) auf der Fahrt zum Ende `ride.to`: glatt durch die Felder, Kurs stufenlos
+ * (`rollAt`, #75; bei reduzierter Bewegung von Feld zu Feld); über das Ende hinaus geht es geradeaus weiter (dort läuft
+ * das Zugtier, wenn der Schlitten ankommt)
  */
-function along(r: Route, ride: Pick<Ride, 'to'>, p: number, h: (x: number, y: number) => number): Spot {
+function along(
+  r: Route,
+  ride: Pick<Ride, 'to'>,
+  p: number,
+  h: (x: number, y: number) => number,
+  reduced: boolean,
+): Spot {
   const i = Math.max(0, Math.min(Math.floor(p), r.path.length - 2));
   const [a, b] = [cellOf(r, ride, i), cellOf(r, ride, i + 1)];
-  const f = p - i;
-  const k = Math.min(1, f);
-  return {
-    x: a[0] + (b[0] - a[0]) * f,
-    y: a[1] + (b[1] - a[1]) * f,
-    z: h(...a) + (h(...b) - h(...a)) * k,
-    dir: dirTo(b[0] - a[0], b[1] - a[1]),
-  };
+  const k = Math.min(1, p - i);
+  const { x, y, dir, yaw } = rollAt(r.path, p, { back: ride.to !== 'out', width: SOFT, reduced });
+  return { x, y, z: h(...a) + (h(...b) - h(...a)) * k, dir, ...(yaw !== undefined && { yaw }) };
 }
 
 /** In der Tür (und in der Reihe davor und den ersten Gangreihen) zur Mitte hin rücken: nicht durch die Torflügel */
@@ -83,7 +86,7 @@ function riding(r: Route, ride: Ride, at: RideAt, h: (x: number, y: number) => n
   const len = r.path.length - 1;
   let p = ride.phase === 'go' ? Math.max(0, ride.pos - ride.speed * (1 - at.frac)) : ride.pos;
   if (at.reduced && p < len) p = Math.floor(p / JUMP) * JUMP;
-  return [along(r, ride, p, h), along(r, ride, p + 1, h)];
+  return [along(r, ride, p, h, at.reduced), along(r, ride, p + 1, h, at.reduced)];
 }
 
 /** Schlitten und Zugtier am Halt; gerade erschienen, traben sie aus den Tannen herbei (nicht bei reduzierter Bewegung) */

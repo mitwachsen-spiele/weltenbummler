@@ -193,6 +193,12 @@ describe('Schneeraupe: Bild und Ton', () => {
     expect(new Set(still.map((x) => `${x.x},${x.y}`)).size).toBe(1);
     const at = loop[Math.floor(s.ride!.pos / JUMP) * JUMP]!;
     expect([still[0]!.x, still[0]!.y]).toEqual(at);
+    // glatte Fahrt (#75): stufenloser Kurs, passend zur Blickrichtung; ohne Gleiten und am Halt ohne Kurs
+    const [dx, dy] = DIRS[half.dir];
+    expect(Math.cos(half.yaw!) * dx + Math.sin(half.yaw!) * dy).toBeGreaterThan(0);
+    expect(still.every((x) => x.yaw === undefined)).toBe(true);
+    expect(body(atHalt()).yaw).toBeUndefined();
+    expect([body(atHalt()).x, body(atHalt()).y]).toEqual([hx, hy]);
     // die langen Teile mittig: Die Figur liegt in jeder Fahrtrichtung obenauf (2D reiht nach der Mitte)
     for (const [f, , , l] of catParts({ rider: true }).filter((p) => p[3] > 0.5)) expect(f + l / 2).toBeCloseTo(0, 5);
     expect(catParts({ rider: true }).length).toBeGreaterThan(catParts({}).length);

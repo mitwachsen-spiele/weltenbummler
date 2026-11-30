@@ -24,7 +24,8 @@
 // (view-2d.ts).
 // Spezifikation: docs/specs/mitwachsen.md („Tok und die Bahn“, Bau 1)
 
-import type { Dir, Part } from '../../../../lib/games/front';
+import { DIRS, type Dir, type Part } from '../../../../lib/games/front';
+import { RAIL, rollAt } from '../../../../lib/games/track';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { BUILD } from '../../../../data/games/worlds/bahn/mitwachsen-bahn';
 import {
@@ -255,9 +256,9 @@ export const OPEN_TICKS = 10;
 /**
  * Wo der Zug steht: das Gleis von Bahnhof Bär an, die Stelle des Endes zu Bahnhof Bär darauf (`front`) und wohin die
  * Lok schaut (`heading`: `out` zu Bahnhof Bär, `home` zur Höhle), zu welcher Seite die Tür aufgeht (`side`: zum
- * Bahnsteig des Halts, an dem er steht)
+ * Bahnsteig des Halts, an dem er steht); `glide`: Er fährt mit der Figur und gleitet glatt durch die Kurven (#75)
  */
-type Place = { line: readonly Point[]; front: number; heading: End; side: Point };
+type Place = { line: readonly Point[]; front: number; heading: End; side: Point; glide?: true };
 
 /** Halt, an dem eine Fahrt begann: der echte Start (`Ride.from`, aus der Bucht in die Höhle), sonst gegenüber von `to` */
 export const startOf = (ride: Pick<NonNullable<State['ride']>, 'to' | 'from'>): End =>
@@ -328,7 +329,8 @@ function placeOf(st: BearStation, world: World, state: State, work: number | und
     const p = seatAt(ride, r.path.length - 1, world, at);
     const q = ride.to === 'out' ? line.length - 1 - SEAT - p : SEAT + p;
     const by: End = ride.phase === 'seated' ? startOf(ride) : ride.to;
-    return { line, front: q - SEAT + PARK, heading: headingOf(ride), side: sideAt(st, world, state, by) };
+    const glide = at.reduced ? {} : { glide: true as const };
+    return { line, front: q - SEAT + PARK, heading: headingOf(ride), side: sideAt(st, world, state, by), ...glide };
   }
   const end = r && (parked(TRAIN, r, state, world)?.end ?? state.docked?.[TRAIN.id]);
   if (r && end === 'home') {
@@ -377,11 +379,31 @@ function lightOf(world: World, state: State, at: RideAt, riding: boolean, dozing
   };
 }
 
-/** Blickrichtung eines Wagens, dessen Ende zu Bahnhof Bär an der Stelle `a` steht: wohin die Lok schaut (`heading`) */
-function carDir(world: World, place: Place, a: number): Dir {
+/**
+ * Stelle `t` am Gleis des Zugs (Lage, Höhe); gleitet er (`Place.glide`, #75), glatt durch die Kurven, nah am gezeichneten
+ * Gleis (`rollAt`), sonst von Feld zu Feld
+ */
+function spotOf(world: World, place: Place, t: number): [number, number, number] {
+  const spot = along(world, place.line, t);
+  if (!place.glide) return spot;
+  const g = rollAt(place.line, Math.max(0, Math.min(place.line.length - 1, t)), { width: RAIL });
+  return [g.x, g.y, spot[2]];
+}
+
+/**
+ * Blickrichtung eines Wagens, dessen Ende zu Bahnhof Bär an der Stelle `a` steht: wohin die Lok schaut (`heading`);
+ * gleitet der Zug, dazu der stufenlose Kurs seiner Mitte für 3D (`yaw`, #75)
+ */
+function carDir(world: World, place: Place, a: number): Pick<RideBody, 'dir' | 'yaw'> {
+  const home = place.heading === 'home';
+  if (place.glide) {
+    const g = rollAt(place.line, Math.max(0, Math.min(place.line.length - 1, a + CAR / 2)), { width: RAIL });
+    const [[dx, dy], yaw] = [DIRS[g.dir], g.yaw ?? 0];
+    return home ? { dir: g.dir, yaw } : { dir: dirTo(-dx, -dy), yaw: yaw + Math.PI };
+  }
   const [fx, fy] = along(world, place.line, a);
   const [bx, by] = along(world, place.line, a + CAR);
-  return place.heading === 'home' ? dirTo(bx - fx, by - fy) : dirTo(fx - bx, fy - by);
+  return { dir: home ? dirTo(bx - fx, by - fy) : dirTo(fx - bx, fy - by) };
 }
 
 /** Was ein Wagen über Tür, Rahmen und Lampen hinaus zeigt, als Teil seiner Variante: warm, Nachtlicht, Wimpel, Mitfahrer */
@@ -410,8 +432,9 @@ function trainParts(st: BearStation, world: World, state: State, work: number | 
   const out = kinds.flatMap((kind, i): RideBody[] => {
     const a = place.front + i * GAP; // Ende dieses Wagens zu Bahnhof Bär
     if (hidden(a)) return [];
-    const [x, y, z] = along(world, place.line, a + CAR / 2);
-    const dir = carDir(world, place, a);
+    const [x, y, z] = spotOf(world, place, a + CAR / 2);
+    const turn = carDir(world, place, a);
+    const dir = turn.dir;
     const [rx, ry] = RIGHT[dir];
     const side = rx * place.side[0] + ry * place.side[1] > 0 ? 1 : -1;
     const mid = kind === 'mid';
@@ -431,7 +454,7 @@ function trainParts(st: BearStation, world: World, state: State, work: number | 
     const k = `${TRAIN_ID}:${kind}:${+look.tok}${look.door}${+!!look.rider}${look.frame}${+!!look.lit}${more && `:${more}`}`;
     const seat = mid ? sit : {};
     const parts = model(k, () => carParts(look));
-    return [{ id: `${TRAIN_ID}:${kind}`, key: k, x, y, z, dir, parts, foot: CAR_FOOT, ...seat }];
+    return [{ id: `${TRAIN_ID}:${kind}`, key: k, x, y, z, ...turn, parts, foot: CAR_FOOT, ...seat }];
   });
   // Während der Wolke kein Dampf und keine Glühwürmchen: sie springen beim Umdrehen ans andere Ende, und die Kugeln
   // decken nur die Wagen; danach tauchen sie an der neuen Lok und hinter dem neuen letzten Wagen auf
@@ -446,9 +469,7 @@ function trainParts(st: BearStation, world: World, state: State, work: number | 
   // Laternenfahrt: Glühwürmchen folgen dem letzten Wagen, solange er in der Höhlenwelt ist
   if (riding && state.ride?.feast && step === undefined) {
     const tail = home ? place.front - FLIES.behind : place.front + 2 * GAP + CAR + FLIES.behind;
-    const trail = Array.from({ length: FLIES.n }, (_, i) =>
-      along(world, place.line, tail + (home ? -i : i) * FLIES.apart),
-    );
+    const trail = Array.from({ length: FLIES.n }, (_, i) => spotOf(world, place, tail + (home ? -i : i) * FLIES.apart));
     out.push(...fireflies(trail, world, at.now, at.reduced));
   }
   return out;
@@ -459,7 +480,7 @@ function puffs(place: Place, world: World, step: number | undefined): RideBody[]
   if (step === undefined) return [];
   const k = `${TRAIN_ID}:puff:${step}`;
   return [0, 1, 2].map((i) => {
-    const [x, y, z] = along(world, place.line, place.front + i * GAP + CAR / 2);
+    const [x, y, z] = spotOf(world, place, place.front + i * GAP + CAR / 2);
     return {
       id: `${TRAIN_ID}:puff:${i}`,
       key: k,

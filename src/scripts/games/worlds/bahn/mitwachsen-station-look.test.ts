@@ -304,3 +304,45 @@ describe('Der Zug fährt immer vorwärts: am Tunnelportal', () => {
     expect(bad).toEqual([]);
   });
 });
+
+describe('Glatte Fahrt des Zugs (#75)', () => {
+  const st = stationOf(W1)!;
+  const start = awake(W1, st.rows[3]!.edge, READY);
+  /** Kleinster Winkel zwischen zwei Kursen */
+  const turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+
+  it('unterwegs dreht jeder Wagen stufenlos (3D-Kurs) und gleitet nah am Gleis, ohne Sprünge', () => {
+    const { frames } = ride(W1, start, [0, 0.25, 0.5, 0.75]);
+    const line = lineOf(W1, false);
+    const going = frames.filter((f) => f.s.ride!.phase !== 'seated');
+    expect(going.length).toBeGreaterThan(20);
+    let [worstTurn, worstStep, worstOff] = [0, 0, 0];
+    going.forEach((f, i) => {
+      const prev = going[i - 1];
+      for (const kind of ['loco', 'mid', 'rear'] as const) {
+        const c = f.cars[kind];
+        expect(c.yaw).toBeDefined();
+        // der Kurs passt zur Blickrichtung in 2D (nie mehr als 90° daneben)
+        const [dx, dy] = DIRS[c.dir];
+        expect(Math.cos(c.yaw!) * dx + Math.sin(c.yaw!) * dy).toBeGreaterThan(0);
+        const k = idxOf(line, c);
+        worstOff = Math.max(worstOff, Math.hypot(c.x - line[k]![0], c.y - line[k]![1]));
+        const p = prev?.cars[kind];
+        if (!p || prev.s.ride!.phase === 'seated' || prev.s.ride!.to !== f.s.ride!.to) continue;
+        worstTurn = Math.max(worstTurn, turn(c.yaw!, p.yaw!));
+        if (f.s.ride!.phase === 'arrive' && prev.s.ride!.phase !== 'arrive') continue; // angekommen: steht am Ziel
+        // nie weiter als der Fortschritt zwischen zwei Bildern (ein Viertel Takt): das Mittel springt nicht
+        worstStep = Math.max(worstStep, Math.hypot(c.x - p.x, c.y - p.y) - f.s.ride!.speed / 4);
+      }
+    });
+    expect(worstTurn).toBeLessThan(Math.PI / 4); // nie eine Vierteldrehung auf einmal
+    expect(worstStep).toBeLessThan(1e-6);
+    expect(worstOff).toBeLessThan(0.55); // im Viertelbogen der Kurve, nie neben dem Gleis
+  });
+
+  it('bei reduzierter Bewegung und geparkt wie bisher: von Feld zu Feld, ohne Kurs', () => {
+    const { frames } = ride(W1, start, [0.5], true);
+    for (const f of frames) for (const c of Object.values(f.cars)) expect(c.yaw).toBeUndefined();
+    for (const c of Object.values(frame(start, W1).cars)) expect(c.yaw).toBeUndefined();
+  });
+});

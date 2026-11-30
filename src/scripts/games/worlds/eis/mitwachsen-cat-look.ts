@@ -6,11 +6,10 @@
 // C5 → E5 und ein tiefes Brummen beim Losfahren, C-Pentatonik.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Schneeraupe“)
 
-import type { Dir } from '../../../../lib/games/front';
+import { SOFT, rollAt } from '../../../../lib/games/track';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { CAT_COLORS, CAT_SIGN, catParts } from '../../../../data/games/worlds/eis/mitwachsen-cat-model';
 import type { Cell } from '../../mitwachsen-cell';
-import { dirTo } from '../../mitwachsen-free';
 import type { RideEvent } from '../../mitwachsen-pack-types';
 import { parked } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
@@ -31,19 +30,18 @@ const memo = new Map<string, ReturnType<typeof catParts>>();
 const model = (k: string, look: Parameters<typeof catParts>[0]) =>
   memo.get(k) ?? (memo.set(k, catParts(look)), memo.get(k)!);
 
-/** Punkt bei Fortschritt `p` auf der Runde (sie schließt sich), zwischen den Feldern gleitend, in Fahrtrichtung */
-function along(path: readonly Point[], p: number, world: World): { x: number; y: number; z: number; dir: Dir } {
+/**
+ * Punkt bei Fortschritt `p` auf der Runde (sie schließt sich): glatt durch die Felder, Kurs stufenlos (`rollAt`, #75;
+ * bei reduzierter Bewegung von Feld zu Feld); die Höhe linear zwischen den Feldern
+ */
+function along(path: readonly Point[], p: number, world: World, reduced: boolean) {
   const n = path.length - 1; // das letzte Feld ist wieder das erste
   const at = (i: number) => path[((Math.floor(i) % n) + n) % n]!;
   const [a, b] = [at(p), at(p + 1)];
   const f = p - Math.floor(p);
   const [ha, hb] = [world.cell(...a).h, world.cell(...b).h];
-  return {
-    x: a[0] + (b[0] - a[0]) * f,
-    y: a[1] + (b[1] - a[1]) * f,
-    z: ha + (hb - ha) * f,
-    dir: dirTo(b[0] - a[0], b[1] - a[1]),
-  };
+  const { x, y, dir, yaw } = rollAt(path, p, { loop: true, width: SOFT, reduced });
+  return { x, y, z: ha + (hb - ha) * f, dir, ...(yaw !== undefined && { yaw }) };
 }
 
 /**
@@ -60,7 +58,7 @@ export function catBodies(state: State, world: World, at: RideAt): readonly Ride
     p = ride.phase === 'go' ? Math.max(0, ride.pos - ride.speed * (1 - at.frac)) : ride.pos;
     if (at.reduced && p < r.path.length - 1) p = Math.floor(ride.pos / JUMP) * JUMP;
   }
-  const spot = along(r.path, p, world);
+  const spot = along(r.path, p, world, at.reduced || !ride); // am Halt wie bisher genau auf dem Feld
   const look = {
     lit: !!ride || at.lit,
     // goldener Tritt bis zur ersten Fahrt, nur solange das Kind einsteigen kann
