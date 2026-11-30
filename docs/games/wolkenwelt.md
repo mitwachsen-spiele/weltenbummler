@@ -910,7 +910,7 @@ Alle Lieferungen 0–8 und der Umbau U1–U8 sind gebaut und für das Kind live:
 **Bewusst offen:**
 
 - **Aufnahmen des Vaters:** keine Stimme ist eingesprochen, weder für die Klangsteine der Wolkenwelt (`wolken`, `wolken-offen`, `wolkenbett`) noch für die Sätze oben. Alles spielt ohne sie (Melodie bzw. Töne).
-- Papierdrache am Pfahl (Kulisse) und das Rad des Pfaus (#26).
+- ~~Papierdrache am Pfahl (Kulisse) und das Rad des Pfaus (#26).~~ Gebaut mit #71 (unten).
 - Glitzi unter dem Regenbogendach bei Sonnenregen (siehe Abweichungen von Lieferung 8).
 - Ein eigenes Muster `glitzer` (Frage 8): Es bleibt beim Leuchten (`halo`).
 - **Nebenbefund für später:** Die Grotte hat keine eigene Wetterreihe; dort gilt im Kern die der Lichtung (`kindOf` ohne Fall für `hoehle`), so fällt in 2D auch in der Grotte Regen, und ihre Tiere gehen dann unter das Dach am Höhlenbett. Nicht Teil von #28, gehört in ein eigenes Issue.
@@ -934,3 +934,18 @@ Wunsch des Vaters nach dem Spieltest: Fliegen und Schweben wirkten ruckelig (Tre
 - **Gemessen 3D** (`FLY=1 taskset -c 0,1 node scripts/measure-ride.ts`, neu: Glitzis Flug Grotte → Wolkenbett, Seed 1, Software-WebGL, 2 CPUs): vorher 30,6 / 30,0 Bilder je s, render 0,94 / 0,96 ms; nachher 29,8 / 30,6, render 1,00 / 0,96 ms; im Stand 39 je s; keine Löcher. Keine Verschlechterung.
 - **Budget:** Welt-Paket Wolken 85,8 von 87,3 KB (vorher 83,4; 1,7 % Luft, keine Anhebung nach der Regel), Kern 208,5 von 217,6 KB (unverändert), 3D-Ansicht 96,1 von 105,1 KB.
 - **Tests:** `src/lib/games/flight.test.ts` „Flugstrecke: glattes Bild“ (Abstand < 1 Feld, Start/Ende genau, ohne Sprünge, Kurs ohne 90°-Sprünge, höchstens `SWING` je Feld auch an Kehren, Neigung, 2D-Hysterese), `worlds/wolken/mitwachsen-glide.test.ts` (alle Strecken der Flieger je Seed samt den längsten Flügen und den Kehren 42, 221), Browser-Test „Spiel: Glitzi fliegt aus der Grotte bis zum Wolkenbett“ prüft jetzt auch: schräg zwischen den Feldern, in 3D Drehung nach `yaw`, nicht nur in 90°-Schritten (2D und 3D).
+
+## Papierdrache und Rad des Pfaus (Issue #71, 30.11.2026), gebaut
+
+Offen seit #26, jetzt für das Kind live. Kein Spielstand geht kaputt, kein `VERSION`-Wechsel, keine Migration, kein neuer gespeicherter Wert.
+
+- **Was das Kind sieht:** Auf der Blütenwolke steht ein Holzpfahl mit Spule; hoch darüber tanzt an seiner Schnur ein Papierdrache in den Pastellbändern, das Schwänzchen mit Schleifen wackelt. Hüpft das Kind auf dem Trampolin, bleibt der Pfau in der Nähe stehen und schaut zur Kamera; hört es auf, schlägt er sein Rad auf: neun Federn im Bogen mit leuchtenden Augen, dazu ein Rascheln und leise sein Akkord C–E–G, drei Sekunden lang. Hüpft es weiter, klappt er es zu und hüpft mit.
+- **Code:** `placeKite` (`worlds/wolken/mitwachsen-wolken-fill.ts`, Wunschplatz `WOLKEN.kite`), Deko-Art `kitepole` (Kern: nur der Typ), Bild `kitePole`/`kiteBodies` in `mitwachsen-himmel.ts`; Rad: `fanning`/`FAN` in `mitwachsen-spielorte.ts` (am Sprung in `playBump`), `fanBodies`/`fanAmbient`/`FAN_SCORE` in `mitwachsen-spielorte-look.ts`. `Ruled.animals` kennt jetzt `id` und `aloft` (nur Typ).
+- **Lage:** Der Pfahl ist frei wie ein Türmchen (Sperrliste, Streifen an den Wegen, ringsum nichts Festes, kein Regenbogenboden), also nie an Laterne, Schalter, Haufen, Ring oder Schleife; gesetzt vor den Türmchen. Er nimmt der flachen Füllung ein Feld, die Kulisse bleibt im Bereich 7–10,5 je 100 (Test). Fingerabdruck Seed 1 mit Wolkenwelt `b67b72a7` (vorher `73138385`).
+- **Abweichungen:**
+  - **Keine Brise aus dem Wetter:** Der Drache tanzt in seinem eigenen sanften Takt. `windAt` kennt nur der Kern (Wolkenwelt: Wind 0 im Wetterbild); dafür hätte der Kern dem Paket den Wind reichen müssen (Kern 95,8 %).
+  - **Rad am Trampolin, nicht beim Treffen:** Das Treffen (`sing`) ist ein Ereignis des Kerns, das kein Paket sieht. Am Trampolin (Lieblingsort) geht es ganz im Paket: Der Sprung ist eine Regel des Pakets.
+  - **Zur Kamera statt zur Figur:** Von der Seite sähe man das Rad in 2D nur als Strich; der Pfau dreht sich nach Süden, das Rad zeigt immer zur Kamera.
+  - **Keine Sehenswürdigkeit:** Der Drache ist Kulisse; zum Trampolin führt schon `wolken:trampolin`, dort kündigt das Rad sich mit seinem Ton an.
+- **Budget:** erst gekürzt (geteilte Helfer `key` aus `mitwachsen-ride-kit.ts` statt neun Kopien, `bare` einmal statt dreimal, Inselplätze `spotsOn` für Türmchen und Drachen: −0,5 KB), dann nach der Regel (unter 3 % Luft) auf gemessen + 10 %: Welt-Paket Wolken 88,0 von 96,8 KB (vorher 85,8 von 87,3), Kern 208,6 von 217,6 KB, vorab gespeichert ohne Three.js 900,2 von 958 KiB.
+- **Tests:** `worlds/wolken/mitwachsen-papierdrache.test.ts`, Lage in `mitwachsen-wolken.test.ts` („Höhe und Himmel“, „Füllung“; alle vier Lagen samt quer versetzter Welten), Browser-Test „Spiel: Trampolin federt, Pfau schlägt sein Rad, die Rutsche trägt die Figur hinab“ (2D und 3D, erweitert statt neu).
