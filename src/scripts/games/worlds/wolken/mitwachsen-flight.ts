@@ -15,8 +15,9 @@
 // mitwachsen-drache.ts) und liegt am Bett, an dem er zuletzt war (`packs.wolken.bett`); von dort fliegt er nur hin
 // (`buddyRoute`), seit #47 von Bett zu Bett: von der Lichtung wie der erste Flug vor die Bucht, neben die Platte, durch
 // Tür und Gang bis auf sein Kissen neben dem Wolkenbett, vom Wolkenbett umgekehrt durch Gang und Tür, vor die Bucht und
-// auf sein Kissen am Lichtungsbett (so wie Zug und Schlitten bis in die Lichtung fahren); aus Gletschertal und Grotte wie
-// der erste Flug bis neben die Platte (#52). Nach der Landung an einem Kissen übernimmt er dieses Bett (`withBett`); die
+// auf sein Kissen am Lichtungsbett (so wie Zug und Schlitten bis in die Lichtung fahren); seit #52 aus Gletschertal und
+// Grotte ebenso bis auf sein Kissen am Wolkenbett (gerade über die Felsen, wo alles erkundet und offen ist, sonst durch
+// die Tür seiner Welt, mitwachsen-flight-way.ts; Rückfall: Lichtungsbett, dort fliegt er gleich weiter). Nach der Landung an einem Kissen übernimmt er dieses Bett (`withBett`); die
 // Figur steigt zur Seite des Betts ab (`exit`), aufsitzen geht erst nach einmal Weggehen (`landed` in
 // mitwachsen-drache.ts). Bei reduzierter Bewegung fliegt er in ruhigen Sprüngen; Töne bleiben.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Glitzi fliegt)
@@ -29,8 +30,9 @@ import { BESIDE, plateRow } from '../../mitwachsen-bay';
 import { full } from '../../mitwachsen-guide';
 import { stageOf, withRidden } from '../../mitwachsen-ride-save';
 import type { RideRoute, Rider, Vehicle } from '../../mitwachsen-rider';
-import { standHeight, type GatePlace, type World } from '../../mitwachsen-world';
+import type { GatePlace, World } from '../../mitwachsen-world';
 import { RIDE, SHUTTLE, buddy, cushionOf, dracheAt, dracheOf, saddled } from './mitwachsen-drache';
+import { AFAR, add, gateAt, glides, perp, sideOf } from './mitwachsen-flight-way';
 import { bettOf, withBett } from './mitwachsen-wolken-save';
 
 /** Sein Eintrag in `RIDES` */
@@ -41,18 +43,6 @@ export const HOVER = 8;
 export const FRONT = 4;
 
 const key = (x: number, y: number) => `${x},${y}`;
-const add = (p: Point, d: Point, k: number): Point => [p[0] + d[0] * k, p[1] + d[1] * k];
-/** quer zum Tor (wie `plateRow`: u wächst nach [−out.y, out.x]) */
-const perp = (g: Pick<GatePlace, 'out'>): Point => [-g.out[1], g.out[0]];
-/** Feld des Tors `g` bei Reihe `t` (0: Tür, positiv in den Gang, negativ zur Lichtung) und quer `u` */
-const gateAt = (g: Pick<GatePlace, 'mid' | 'out'>, t: number, u: number): Point =>
-  add(add(g.mid, g.out, t), perp(g), u);
-const stands = (world: World, [x, y]: Point) => standHeight(world, [], x, y) !== null && !world.cell(x, y).plate;
-
-/** Seite neben der Torplatte, auf der er landet (`BESIDE`, sonst die andere); null, wenn keine begehbar ist */
-function sideOf(world: World, g: GatePlace): number | null {
-  return [BESIDE, -BESIDE].find((u) => stands(world, plateRow(g, u))) ?? null;
-}
 
 /** Eine Strecke aus Wegpunkten: Feldweg ohne Höhe, Halte an beiden Enden, fliegt; null, wenn sie über eine Torplatte führt */
 function airRoute(world: World, points: readonly Point[], hover: number, oneway: boolean): RideRoute | null {
@@ -122,25 +112,28 @@ export function wolkenAt(world: World, g: Pick<GatePlace, 'out'>): (u: number, o
   return (u, o) => add(add(bed, across, u - ku), g.out, o - ko);
 }
 
-const buddies = new WeakMap<World, Map<RegionId, RideRoute | null>>();
+const buddies = new WeakMap<World, Map<string, RideRoute | null>>();
 
 /**
- * Der Flug als Begleiter (#33, ab `offen`, je Welt und Bett einmal), nur hin, vom Kissen am Bett, an dem er liegt
+ * Der Flug als Begleiter (#33, ab `offen`, je Welt, Bett und Weg einmal), nur hin, vom Kissen am Bett, an dem er liegt
  * (`home`), seit #47 von Bett zu Bett: von der Lichtung wie der erste Flug vor die Bucht und neben die Torplatte, dann
  * durch Tür und Gang bis auf sein Kissen neben dem Wolkenbett (`out`); vom Wolkenbett umgekehrt durch Gang und Tür, neben
  * der Platte vorbei und vor der Bucht hinaus auf sein Kissen am Lichtungsbett (`land`, `front`, Kissen; der Ersatzweg um
- * eine fremde Torplatte herum über das Lichtungsbett, wie hin); aus Gletschertal und Grotte der erste Flug selbst, bis
- * neben die Torplatte (das ändert erst #52). Undefined ohne Wolkenwelt, Kissen oder Platz
+ * eine fremde Torplatte herum über das Lichtungsbett, wie hin). Seit #52 aus Gletschertal und Grotte ebenso bis aufs
+ * Kissen am Wolkenbett: mit `straight` gerade über die Felsen an die Tür des Wolkentors (mitwachsen-flight-way.ts, nur
+ * über Erkundetes und offene Gegenden), sonst wie der erste Flug durch die Tür seiner Welt vor die Bucht, dann durch
+ * Tür und Gang; geht beides nicht (eine Torplatte im Weg), als Rückfall aufs Kissen am Lichtungsbett. Undefined ohne
+ * Wolkenwelt, Kissen oder Platz
  */
-export function buddyRoute(world: World, bett: RegionId): RideRoute | undefined {
+export function buddyRoute(world: World, bett: RegionId, straight = false): RideRoute | undefined {
   let all = buddies.get(world);
-  if (!all) buddies.set(world, (all = new Map<RegionId, RideRoute | null>()));
-  if (!all.has(bett)) all.set(bett, buildBuddy(world, bett));
-  return all.get(bett) ?? undefined;
+  if (!all) buddies.set(world, (all = new Map<string, RideRoute | null>()));
+  const k = straight && AFAR.includes(bett) ? `${bett}/gerade` : bett;
+  if (!all.has(k)) all.set(k, buildBuddy(world, bett, straight));
+  return all.get(k) ?? undefined;
 }
 
-function buildBuddy(world: World, bett: RegionId): RideRoute | null {
-  if (!SHUTTLE.includes(bett)) return flightRoute(world, bett) ?? null;
+function buildBuddy(world: World, bett: RegionId, straight: boolean): RideRoute | null {
   const w = world.gates.get('wolken');
   const u = w && sideOf(world, w);
   const [home, cloud] = [cushionOf(world, 'lichtung'), cushionOf(world, 'wolken')];
@@ -153,15 +146,27 @@ function buildBuddy(world: World, bett: RegionId): RideRoute | null {
     const back = [cloud, ...gang.reverse(), land, front];
     return airRoute(world, [...back, home], 0, true) ?? airRoute(world, [...back, bed, home], 0, true);
   }
+  if (!AFAR.includes(bett))
+    return (
+      airRoute(world, [home, front, land, ...gang, cloud], HOVER, true) ??
+      airRoute(world, [home, bed, front, land, ...gang, cloud], HOVER, true)
+    );
+  // aus Gletschertal und Grotte (#52): gerade über die Felsen, sonst durch die Tür seiner Welt, sonst zur Lichtung
+  const way = wayOf(world, bett);
+  if (!way) return null;
+  const { points, hover } = way;
+  const out = points.slice(0, -2); // bis vor die Bucht seiner Welt
   return (
-    airRoute(world, [home, front, land, ...gang, cloud], HOVER, true) ??
-    airRoute(world, [home, bed, front, land, ...gang, cloud], HOVER, true)
+    (straight ? airRoute(world, [points[0]!, ...gang, cloud], hover, true) : null) ??
+    airRoute(world, [...points, ...gang, cloud], hover, true) ??
+    airRoute(world, [...out, bed, front, land, ...gang, cloud], hover, true) ??
+    airRoute(world, [...out, home], hover, true)
   );
 }
 
 /**
- * Das Bett, an dessen Kissen eine Strecke endet (Lichtung oder Wolkenwelt, #47); undefined, wenn sie neben der Torplatte
- * endet (der erste Flug, aus Gletschertal und Grotte)
+ * Das Bett, an dessen Kissen eine Strecke endet (#47: Lichtung oder Wolkenwelt; seit #52 Wolkenwelt auch aus Gletschertal
+ * und Grotte); undefined, wenn sie neben der Torplatte endet (der erste Flug)
  */
 export function bedOfStop(world: World, r: RideRoute): RegionId | undefined {
   const [x, y] = r.stops.out;
@@ -259,7 +264,8 @@ export const drache: Vehicle = {
     const { ride, garden } = s as Partial<Rider>;
     const fest =
       bett === 'wolken' && (ride?.id === RIDE ? ride.feast : !!garden && feastDue({ packs: s.packs, garden }));
-    if (buddy(dracheOf(s.packs))) return open ? (fest && feastRoute(world)) || buddyRoute(world, bett) : undefined;
+    if (buddy(dracheOf(s.packs)))
+      return open ? (fest && feastRoute(world)) || buddyRoute(world, bett, glides(world, bett)) : undefined;
     return open ? undefined : flightRoute(world, bett);
   },
   feast: (s) => feastDue(s),
@@ -275,7 +281,10 @@ export const drache: Vehicle = {
     const w = world.gates.get('wolken')!; // ohne Wolkentor gibt es keinen Flug
     const goal = pal ? bedOfStop(world, r) : undefined; // erst die Strecke, dann das neue Bett
     if (!goal) return void s.animals.push(dracheAt(r.stops.out, w.mid)); // wieder als Wesen, neben der Figur (in der Bucht)
+    const from = bettOf(s.packs) ?? 'lichtung';
     s.packs = withBett(s.packs, goal);
+    // Rückfall aus Gletschertal und Grotte (#52): Am Lichtungsbett liegt er gleich wieder mit Sattel und fliegt weiter
+    if (goal === 'lichtung' && AFAR.includes(from)) return;
     // am Kissen des neuen Betts, als Wesen: Er legt sich erst mit Sattel hin, wenn die Figur einmal weg war
     s.animals.push({ ...dracheAt(r.stops.out, [s.player.x, s.player.y]), buddy: true, solo: true, landed: true });
   },

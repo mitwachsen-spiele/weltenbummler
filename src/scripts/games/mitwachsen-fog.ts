@@ -125,3 +125,16 @@ export function lookAround(
   }
   return changed;
 }
+
+/**
+ * Nebel lichten, wo die Figur ist (`lookAround`); fliegt sie mit Glitzi (`air`), nur wo er noch über Nebel fliegt (dann
+ * wie zu Fuß, damit beide zu sehen sind): Über Erkundetem deckt sein Flug nichts auf (#52, gerade über die Felsen)
+ */
+export const liftAt = (
+  fog: Fog,
+  gates: Parameters<typeof lookAround>[1],
+  x: number,
+  y: number,
+  peek: boolean | undefined,
+  air: boolean,
+) => (air && fog.has(x, y) ? [] : lookAround(fog, gates, x, y, peek));

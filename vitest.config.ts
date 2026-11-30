@@ -28,8 +28,15 @@ if (CI) console.log(`::notice title=Zeitbudget::Kalibrierung ${calib.toFixed(0)}
  * Tiefer Lauf: Dateien nach Pfad sortiert statt nach Größe, so laufen die Dateien eines Ordners (einer Welt)
  * nacheinander im selben Worker und teilen sich die zuletzt gebauten Welten (test-deep-setup.ts)
  */
-/** Schnitt zwischen den zwei Teilen des tiefen Laufs: ab hier (Pfad relativ zum Projekt) Teil 2 */
-const DEEP_CUTS = ['src/scripts/games/worlds/eis/', 'src/scripts/games/worlds/wolken/'];
+/**
+ * Schnitte zwischen den Teilen des tiefen Laufs: ab hier (Pfad relativ zum Projekt) der nächste Teil; seit 30.11.2026
+ * (#52) die Wolkenwelt in zwei Teilen (bis `mitwachsen-glitzi-kommt`, ab `mitwachsen-schafe`)
+ */
+const DEEP_CUTS = [
+  'src/scripts/games/worlds/eis/',
+  'src/scripts/games/worlds/wolken/',
+  'src/scripts/games/worlds/wolken/mitwachsen-schafe',
+];
 
 /**
  * Schnitte zwischen den drei Teilen des Laufs mit Abdeckung (`test:cov:1` bis `test:cov:3`): Teil 1 alles außer den
@@ -63,11 +70,12 @@ class ByFolder extends BaseSequencer {
     return Promise.resolve([...files].sort((a, b) => a.moduleId.localeCompare(b.moduleId)));
   }
   /**
-   * Teile des tiefen Laufs (`--shard=k/3`, `test:deep:1` bis `test:deep:3`): zusammenhängende Stücke der nach Pfad
+   * Teile des tiefen Laufs (`--shard=k/4`, `test:deep:1` bis `test:deep:4`): zusammenhängende Stücke der nach Pfad
    * sortierten Dateien statt der Verteilung nach Hash, damit die Dateien einer Welt im selben Teil bleiben und sich ihre
    * Welten teilen. Geschnitten an `DEEP_CUTS` (Ordnergrenzen): seit 28.11.2026 zwei Teile (Teil 1 130 s, Teil 2 159 s
    * mit einem Worker), seit 29.11.2026 (#25) drei, weil Teil 2 in gates:ci 223 s von 220 s brauchte: die Wolkenwelt
-   * bekommt ihren eigenen Teil. Reißt ein Teil in gates:ci seine Grenze, einen Schnitt verschieben oder einen weiteren
+   * bekommt ihren eigenen Teil; seit 30.11.2026 (#52) vier, weil die Wolkenwelt in gates:ci 214 s von 220 s brauchte (über
+   * 85 %): sie liegt in zwei Teilen. Reißt ein Teil in gates:ci seine Grenze, einen Schnitt verschieben oder einen weiteren
    * Teil anlegen; andere Teilungen (`--shard=k/n`) nach Anzahl
    */
   override shard(files: TestSpecification[]) {

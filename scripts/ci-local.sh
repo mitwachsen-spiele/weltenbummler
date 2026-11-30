@@ -22,8 +22,8 @@ E2E_WARN=420
 # Unit-Tests über alle Seeds über 220 s je Teil: ROT. Der Job deep hat je Teil 8 min samt Einrichten (gut 50 s); auf dem
 # Runner lief test:deep zuletzt etwa ein Drittel langsamer als hier (×1,34). Bis 27.11.2026 lag der Lauf im Job static
 # mit 5 min und durfte hier nur 150 s brauchen (#11); seit 28.11.2026 (229 s mit Glitzi, #23) in zwei Teilen
-# (`test:deep:1` bis `test:deep:3`, seit 29.11.2026 drei, #25; zusammenhängende Stücke der nach Pfad sortierten Dateien,
-# `ByFolder` in vitest.config.ts), jeder mit dieser Grenze; in der Pipeline drei Jobs (Matrix `part` im Job deep). Alle
+# (`test:deep:1` bis `test:deep:4`, seit 29.11.2026 drei, #25, seit 30.11.2026 vier, #52: die Wolkenwelt lag bei 214 s; zusammenhängende Stücke der nach Pfad sortierten Dateien,
+# `ByFolder` in vitest.config.ts), jeder mit dieser Grenze; in der Pipeline vier Jobs (Matrix `part` im Job deep). Alle
 # Seeds bleiben
 DEEP_MAX=220
 ROOT=$(git rev-parse --show-toplevel)
@@ -82,7 +82,7 @@ if [ "$NODE_HAVE" != "${NODE_WANT%%.*}" ]; then
   echo "gates:ci: Warnung – Node $NODE_HAVE im Image, die Pipeline nutzt $NODE_WANT (.nvmrc)" >&2
 fi
 
-# Im Container: die Schritte der Pipeline-Jobs nacheinander, je mit Dauer (test:deep:1 bis :3 aus deep, test:cov:1 bis :3 aus coverage, test:cov:merge aus coverage-merge)
+# Im Container: die Schritte der Pipeline-Jobs nacheinander, je mit Dauer (test:deep:1 bis :4 aus deep, test:cov:1 bis :3 aus coverage, test:cov:merge aus coverage-merge)
 # shellcheck disable=SC2016
 INNER='
 set -uo pipefail
@@ -103,6 +103,7 @@ step check npm run --silent check
 step test:deep:1 npm run --silent test:deep:1
 step test:deep:2 npm run --silent test:deep:2
 step test:deep:3 npm run --silent test:deep:3
+step test:deep:4 npm run --silent test:deep:4
 step test:cov:1 npm run --silent test:cov:1
 step test:cov:2 npm run --silent test:cov:2
 step test:cov:3 npm run --silent test:cov:3
@@ -124,8 +125,8 @@ TOTAL=$(($(now) - START))
 
 E2E=$(sed -n 's/^::: e2e *\([0-9]*\)s.*/\1/p' "$TMP/log")
 deep() { sed -n "s/^::: test:deep:$1 *\([0-9]*\)s.*/\1/p" "$TMP/log"; }
-echo "gates:ci: gesamt ${TOTAL}s, Unit-Tests über alle Seeds $(deep 1)s + $(deep 2)s + $(deep 3)s, Browser-Tests ${E2E:-–}s ($CPUS CPUs)"
-for part in 1 2 3; do
+echo "gates:ci: gesamt ${TOTAL}s, Unit-Tests über alle Seeds $(deep 1)s + $(deep 2)s + $(deep 3)s + $(deep 4)s, Browser-Tests ${E2E:-–}s ($CPUS CPUs)"
+for part in 1 2 3 4; do
   d=$(deep $part)
   if [ "$RC" -eq 0 ] && [ -n "$d" ] && [ "$CPUS" -le 2 ] && [ "$d" -gt "$DEEP_MAX" ]; then
     echo "gates:ci: test:deep:$part dauert ${d}s, erlaubt sind ${DEEP_MAX}s – sonst wird es im Job deep (8 min) eng. Teile anders schneiden oder einen dritten Teil anlegen, nicht die Frist anheben" >&2

@@ -17,6 +17,7 @@ import { BAHN_PACK, BUILT, EIS_PACK, HOEHLE_PACK, WOLKEN_PACK, seedChunks, seedR
 import { WOLKEN, WOLKEN_ROOM } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 import { standHeight } from '../../mitwachsen-world';
 import { GUEST, cushionOf } from './mitwachsen-drache';
+import { clear, legOf } from './mitwachsen-flight-way';
 import { driftTracks } from './mitwachsen-himmel';
 import { WOLKEN_SPEC, buddyRoute, feastRoute, flightRoute, wolkenAt } from './mitwachsen-flight';
 
@@ -51,6 +52,20 @@ function steps(w: World, from: Point, to: Point): number {
 }
 
 type Row = Record<string, number | string>;
+
+/**
+ * Gebaut seit U8 (#52): aus Gletschertal und Grotte bis aufs Kissen am Wolkenbett, durch die Tür seiner Welt bzw. gerade
+ * über die Felsen (nur, wo alles erkundet und offen ist; hier ohne Nebel gemessen), dazu ob der gerade Weg ohne Nebel
+ * überhaupt ginge (keine Torplatte, kein Land hinter einem geschlossenen Tor)
+ */
+function afar(w: World, row: Row) {
+  for (const bett of ['eis', 'hoehle'] as const) {
+    row[`${bett}-gang`] = (buddyRoute(w, bett)?.path.length ?? 0) - 1;
+    row[`${bett}-gerade`] = (buddyRoute(w, bett, true)?.path.length ?? 0) - 1;
+    row[`${bett}-frei`] = clear(legOf(w, bett, cushionOf(w, bett)), ['eis', 'hoehle', 'wolken'], () => true) ? 1 : 0;
+  }
+}
+
 const rows: Row[] = [];
 
 function measure(seed: number): Row {
@@ -95,6 +110,7 @@ function measure(seed: number): Row {
     }
   }
   row.fest = (feastRoute(w)?.path.length ?? 1) - 1;
+  afar(w, row);
   // Höhe und Himmel (U7 #51): Kulisse je 100 begehbare Felder (Fenster wie der Test der Füllung), Türmchen, Wölkchen
   let [walk, kulisse, towers] = [0, 0, 0];
   for (let o = 0; o <= 2 * WOLKEN.shape.ry + WOLKEN.margin; o++)
@@ -114,6 +130,7 @@ describe.runIf(!!OUT)('Messung für den Umbau der Wolkenwelt', () => {
   afterAll(() => {
     const q = (key: string) => {
       const v = rows.map((r) => Number(r[key])).filter((x) => x >= 0);
+      if (key.endsWith('-frei')) return [v.filter((x) => x).length, v.length, 0, 0];
       v.sort((a, b) => a - b);
       return [0.5, 0.85, 0.95].map((p) => v[Math.floor(p * (v.length - 1))]).concat(v.at(-1) ?? 0);
     };
@@ -130,13 +147,19 @@ describe.runIf(!!OUT)('Messung für den Umbau der Wolkenwelt', () => {
       'fest',
       'eis-entwurf',
       'hoehle-entwurf',
+      'eis-gang',
+      'hoehle-gang',
+      'eis-gerade',
+      'hoehle-gerade',
+      'eis-frei',
+      'hoehle-frei',
       'walk',
       'kulisse',
       'towers',
       'drift',
     ])
       lines.push(`${key}: ${q(key).join(' / ')}`);
-    for (const key of ['bett-heute', 'zurueck', 'bett-entwurf', 'fest', 'hoehle-entwurf'])
+    for (const key of ['bett-heute', 'zurueck', 'bett-entwurf', 'fest', 'hoehle-entwurf', 'eis-gang', 'hoehle-gang'])
       for (const pace of PACES) {
         const over = rows.filter((r) => ticks(Number(r[key]), pace) > 300).map((r) => r.seed);
         const worst = Math.max(...rows.map((r) => Number(r[key])));

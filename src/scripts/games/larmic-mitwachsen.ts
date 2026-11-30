@@ -40,7 +40,7 @@ import {
 import { FREE_KEYS, InputPace, KEYS, STEP_MS, stops } from './input-pace';
 import { listenTouch } from './mitwachsen-touch';
 import { drawMap } from './mitwachsen-map';
-import { Fog, START_REVEAL, lookAround } from './mitwachsen-fog';
+import { Fog, START_REVEAL, liftAt } from './mitwachsen-fog';
 import { attachPack, initialState, progressOf, step, type Cmd, type GameEvent, type State } from './mitwachsen-state';
 import { reshapes, type ChoreEvent } from './mitwachsen-chores';
 import { createWorld, gatePlaces, standHeight, type World } from './mitwachsen-world';
@@ -489,7 +489,8 @@ class LarmicMitwachsen extends HTMLElement {
     const { x, y } = this.state.player;
     if (`${x},${y}` === this.seenAt && !peek) return;
     this.seenAt = `${x},${y}`;
-    const changed = lookAround(this.fog, this.world.gates.values(), x, y, peek); // auch durchs Tor in den Gang
+    const air = this.state.ride?.id === 'wolken'; // Glitzi fliegt: über Erkundetem nichts aufdecken (#52)
+    const changed = liftAt(this.fog, this.world.gates.values(), x, y, peek, air); // auch durchs Tor in den Gang
     if (changed.length) this.gl3d?.invalidate(changed);
   };
 

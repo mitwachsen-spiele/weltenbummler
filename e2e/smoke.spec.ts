@@ -1996,7 +1996,9 @@ test('Spiel: Welt wolken wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
     }
     return { flowers: n.cloudflower ?? 0, dust: n.stardust ?? 0, lamps: n.starlantern ?? 0, by: !!by };
   });
-  expect(fill.flowers).toBeGreaterThan(30);
+  // seit U7 (#51) nimmt jedes Türmchen der flachen Füllung ein Feld: gemessen 27–41 Wolkenblumen (Seeds 1–300, in 12
+  // davon höchstens 30; der Seed ist hier zufällig, darum riss die alte Grenze > 30 gelegentlich)
+  expect(fill.flowers).toBeGreaterThanOrEqual(25);
   expect(fill.dust).toBeGreaterThan(0);
   expect(fill.lamps).toBeGreaterThanOrEqual(6); // seit U6 (#50) 7 je Welt
   expect(fill.by).toBe(true);
@@ -2793,6 +2795,106 @@ test(
     expect(errors).toEqual([]);
   },
 );
+
+// Glitzi fliegt aus der Grotte bis zum Wolkenbett (#52, Umbau U8), über den Entwickler-Schalter
+// (`?entwickler=wolken&tor=1&bett=hoehle`): geweckt am Höhlenbett aufgesessen, steigt er senkrecht auf und fliegt (in 2D
+// und 3D gezeichnet) bis auf sein Kissen neben dem Wolkenbett; die Figur steigt dort ab, er hat das Bett übernommen und
+// steht als Wesen auf dem Kissen. Der Flug dauert höchstens 30 s. Gespeichert wird nichts
+test('Spiel: Glitzi fliegt aus der Grotte bis zum Wolkenbett, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Body = { id: string; x: number; y: number };
+  type Animal = { id: string; x: number; y: number; landed?: boolean };
+  type Game = {
+    world: {
+      cell(x: number, y: number): { solid: boolean; ground: string };
+      realm(x: number, y: number): string;
+      homes: Record<string, { bed: [number, number] }>;
+    };
+    state: {
+      player: { x: number; y: number; dir: string };
+      animals: Animal[];
+      packs: Record<string, unknown>;
+      ride?: { id: string };
+    };
+    rides: readonly Body[];
+    apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+    lift(): void;
+  };
+  const game = await openGame(page, { clock: true, dev: 'wolken&tor=1&bett=hoehle' });
+  const webgl = await expectView(page);
+  const into = (target: 'drache' | 'sattel') =>
+    game.evaluate((node, which) => {
+      const el = node as unknown as Game;
+      const d =
+        which === 'drache'
+          ? el.state.animals.find((a) => a.id === 'wolken:drache')
+          : el.rides.find((b) => b.id === 'ride:wolken');
+      if (!d) return false;
+      const steps = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] } as const;
+      for (const [dir, [dx, dy]] of Object.entries(steps)) {
+        const [x, y] = [Math.round(d.x) - dx, Math.round(d.y) - dy];
+        const c = el.world.cell(x, y);
+        if (c.solid || c.ground === 'water' || el.state.animals.some((a) => a.x === x && a.y === y)) continue;
+        el.state = { ...el.state, player: { x, y, dir } };
+        el.lift();
+        el.apply({ type: 'move', dir, fresh: true });
+        return true;
+      }
+      return false;
+    }, target);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 3);
+  expect(
+    await game.evaluate((el) =>
+      (el as unknown as Game).world.realm(
+        (el as unknown as Game).state.player.x,
+        (el as unknown as Game).state.player.y,
+      ),
+    ),
+  ).toBe('hoehle');
+  expect(await into('drache')).toBe(true); // er wacht auf und liegt mit Sattel auf seinem Kissen
+  await ticks(page, 3);
+  await render(page, 3);
+  expect(await into('sattel')).toBe(true);
+  await ticks(page, 120);
+  await render(page, 3);
+  expect(await game.evaluate((el) => (el as unknown as Game).state.ride?.id)).toBe('wolken');
+  expect(await game.evaluate((el) => !!(el as unknown as { r3d: unknown }).r3d)).toBe(webgl);
+  // fliegen, bis die Figur abgestiegen ist (höchstens 30 s ab dem Aufsitzen)
+  let flown = 120;
+  for (; flown < 320 && (await game.evaluate((el) => !!(el as unknown as Game).state.ride)); flown += 25)
+    await ticks(page, 25);
+  expect(flown).toBeLessThanOrEqual(320);
+  await ticks(page, 2);
+  await render(page, 3);
+  const landed = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const d = el.state.animals.find((a) => a.id === 'wolken:drache');
+    const bed = el.world.homes.wolken!.bed;
+    const p = el.state.player;
+    const wolken = el.state.packs.wolken as { bett?: string } | undefined;
+    return {
+      ride: el.state.ride?.id,
+      realm: el.world.realm(p.x, p.y),
+      bett: wolken?.bett,
+      glitzi:
+        !!d && el.world.realm(d.x, d.y) === 'wolken' && Math.max(Math.abs(d.x - bed[0]), Math.abs(d.y - bed[1])) <= 4,
+      landed: !!d?.landed,
+      saddle: el.rides.some((b) => b.id === 'ride:wolken'),
+    };
+  });
+  expect(landed).toEqual({
+    ride: undefined,
+    realm: 'wolken',
+    bett: 'wolken',
+    glitzi: true,
+    landed: true,
+    saddle: false,
+  });
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
 
 // Kurzer Steg zur Wolkenwelt (Umbau U4, #48), fester Seed 48 (vorher der längste Steg, 184 Felder: die Welt lag hinter
 // der Eis-Welt): Die Wolkenwelt liegt jetzt neben ihrem Gang, der Steg biegt einmal. Über den Entwickler-Schalter
