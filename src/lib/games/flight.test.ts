@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { ARC, CLEAR, flightPath, flightTop, flightZ, type Spot } from './flight';
+import {
+  ARC,
+  BANK,
+  HYST,
+  CLEAR,
+  axisOf,
+  bankAt,
+  courseAt,
+  courses,
+  faceAt,
+  faceFrom,
+  faces,
+  flightPath,
+  flightTop,
+  flightZ,
+  smoothAt,
+  SWING,
+  yawAt,
+  wrap,
+  type Spot,
+} from './flight';
 
 const show = (p: Spot | undefined) => (p ? `${p[0]},${p[1]}` : '–');
 const manhattan = (a: Spot, b: Spot) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
@@ -134,5 +154,275 @@ describe('Flugstrecke: Höhe im Bild (`flightZ`, `flightTop`)', () => {
     expect(flightZ(0, 4, short)).toBe(5);
     expect(flightZ(4, 4, short)).toBe(6);
     expect(Math.max(...Array.from({ length: 41 }, (_, i) => flightZ(i / 10, 4, short)))).toBeLessThanOrEqual(8);
+  });
+});
+
+/** Abstand des Punkts (x, y) zum Feldweg als Linienzug durch die Mitten seiner Felder */
+function offPath(path: readonly Spot[], [x, y]: readonly [number, number]): number {
+  let best = Infinity;
+  for (let i = 0; i < path.length; i++) {
+    const [a, b] = [path[i]!, path[Math.min(i + 1, path.length - 1)]!];
+    const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+    const l = dx * dx + dy * dy;
+    const t = l ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l)) : 0;
+    best = Math.min(best, Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy));
+  }
+  return best;
+}
+
+/** Wegpunkte zum Prüfen: schräge Linien, Ecken, Zickzack, Schleife, Aufstieg, dazu eine feste Stichprobe */
+const WAYS: { points: Spot[]; hover?: number }[] = [
+  {
+    points: [
+      [0, 0],
+      [9, 4],
+    ],
+  },
+  {
+    points: [
+      [0, 0],
+      [-7, 7],
+    ],
+  },
+  {
+    points: [
+      [0, 0],
+      [12, 0],
+      [12, 9],
+    ],
+  },
+  {
+    points: [
+      [0, 0],
+      [3, 0],
+      [3, 1],
+      [0, 1],
+      [0, 2],
+    ],
+  },
+  {
+    points: [
+      [0, 0],
+      [5, 2],
+      [0, 4],
+      [5, 6],
+      [0, 8],
+    ],
+  },
+  {
+    points: [
+      [0, 0],
+      [6, -6],
+      [12, 0],
+      [6, 6],
+      [0, 0],
+    ],
+  },
+  {
+    points: [
+      [2, 2],
+      [2, -10],
+      [-8, -14],
+    ],
+    hover: 3,
+  },
+  ...Array.from({ length: 40 }, (_, k) => {
+    let seed = k * 7919 + 17;
+    const rnd = () => ((seed = (seed * 48271) % 2147483647) % 25) - 12;
+    return { points: Array.from({ length: 2 + (k % 5) }, (): Spot => [rnd(), rnd()]) };
+  }),
+];
+
+/** Größter Wert von `f` über die Proben `from`, `from + step` … bis `to` (ein `expect` statt einer Schleife voller) */
+function most(from: number, to: number, step: number, f: (p: number) => number): number {
+  let m = -Infinity;
+  for (let p = from; p <= to + 1e-9; p += step) m = Math.max(m, f(p));
+  return m;
+}
+
+/** Kehrt der Weg an einem Wegpunkt um (mehr als 135°)? Dort dreht auch das Bild um, wie es soll */
+const turnsBack = (points: readonly Spot[]) =>
+  points.some((b, i) => {
+    const [a, c] = [points[i - 1], points[i + 1]];
+    if (!a || !c) return false;
+    const [u, v] = [Math.atan2(b[1] - a[1], b[0] - a[0]), Math.atan2(c[1] - b[1], c[0] - b[0])];
+    return Math.abs(wrap(v - u)) > (3 * Math.PI) / 4;
+  });
+
+describe('Flugstrecke: glattes Bild (`smoothAt`, `courseAt`, `bankAt`, `faces`, #65)', () => {
+  it('die Bildposition bleibt weniger als ein Feld neben der Feldstrecke, Start und Ziel genau auf ihren Feldern', () => {
+    for (const { points, hover } of WAYS) {
+      const path = flightPath(points, hover);
+      const len = path.length - 1;
+      expect(smoothAt(path, 0)).toEqual(path[0]);
+      expect(smoothAt(path, len)).toEqual(path[len]);
+      expect(smoothAt(path, -3)).toEqual(path[0]);
+      expect(smoothAt(path, len + 3)).toEqual(path[len]);
+      expect(most(0, len, 0.1, (p) => offPath(path, smoothAt(path, p)))).toBeLessThan(1);
+    }
+    expect(smoothAt([], 2)).toEqual([0, 0]);
+    expect(smoothAt([[4, 5]], 2)).toEqual([4, 5]);
+  });
+
+  it('über denselben Fortschritt: ohne Sprünge, auf geraden Stücken genau auf der Linie, im Aufstieg auf dem Fleck', () => {
+    for (const { points, hover } of WAYS) {
+      const path = flightPath(points, hover);
+      const step = (p: number) => {
+        const [[x0, y0], [x1, y1]] = [smoothAt(path, p - 0.05), smoothAt(path, p)];
+        return Math.hypot(x1 - x0, y1 - y0);
+      };
+      expect(most(0.05, path.length - 1, 0.05, step)).toBeLessThanOrEqual(0.05 + 1e-9);
+    }
+    const straight = flightPath([
+      [0, 3],
+      [10, 3],
+    ]);
+    expect(most(0, 10, 0.25, (p) => offPath([[p, 3]], smoothAt(straight, p)))).toBe(0);
+    const lift = flightPath(
+      [
+        [1, 1],
+        [6, 1],
+      ],
+      4,
+    );
+    expect(most(0, 1.5, 0.5, (p) => offPath([[1, 1]], smoothAt(lift, p)))).toBe(0); // bis das Mittel den Flug erreicht
+  });
+
+  it('Kurs ohne 90°-Sprünge: auf schrägen Strecken nahe der Linie, je Zehntelfeld höchstens wenig Drehung', () => {
+    for (const { points, hover } of WAYS.filter((w) => !turnsBack(w.points))) {
+      const path = flightPath(points, hover);
+      const turn = (p: number) => Math.abs(wrap(courseAt(path, p) - courseAt(path, p - 0.1)));
+      expect(most(0.1, path.length - 1, 0.1, turn)).toBeLessThan(Math.PI / 4);
+    }
+    for (const [tx, ty] of [
+      [9, 4],
+      [-7, 7],
+      [5, -8],
+      [-6, -6],
+    ] as const) {
+      const path = flightPath([
+        [0, 0],
+        [tx, ty],
+      ]);
+      const line = Math.atan2(ty, tx);
+      expect(most(2, path.length - 3, 0.1, (p) => Math.abs(wrap(courseAt(path, p) - line)))).toBeLessThan(Math.PI / 6);
+    }
+    // der nachgeführte Kurs (`courses`, `yawAt`) dreht nie mehr als SWING je Feld, auch wo die Strecke umkehrt
+    for (const { points, hover } of WAYS) {
+      const c = courses(flightPath(points, hover));
+      const len = (c.length - 1) / 4;
+      const turn = (p: number) => Math.abs(wrap(yawAt(c, p) - yawAt(c, p - 0.05)));
+      expect(most(0.05, len, 0.05, turn)).toBeLessThanOrEqual(SWING * 0.05 + 1e-9);
+    }
+    const back = courses(
+      flightPath([
+        [0, 0],
+        [6, 0],
+        [0, 0],
+      ]),
+    );
+    expect(yawAt(back, 2)).toBeCloseTo(0);
+    expect(Math.abs(yawAt(back, 11))).toBeCloseTo(Math.PI);
+    expect(yawAt([], 3)).toBeCloseTo(Math.PI / 2);
+    // senkrechter Aufstieg: schaut schon dorthin, wohin er gleich fliegt
+    expect(
+      courseAt(
+        flightPath(
+          [
+            [1, 1],
+            [1, -6],
+          ],
+          4,
+        ),
+        0,
+      ),
+    ).toBeCloseTo(-Math.PI / 2);
+    expect(courseAt([[2, 2]], 0)).toBeCloseTo(Math.PI / 2);
+  });
+
+  it('Neigung: höchstens BANK, auf geraden Strecken keine, in einer Rechtskurve nach rechts', () => {
+    for (const { points, hover } of WAYS) {
+      const path = flightPath(points, hover);
+      const c = courses(path);
+      expect(most(0, path.length - 1, 0.25, (p) => Math.abs(bankAt(c, p)))).toBeLessThanOrEqual(BANK);
+    }
+    const straight = flightPath([
+      [0, 0],
+      [0, 9],
+    ]);
+    const flat = courses(straight);
+    expect(most(0, 9, 0.5, (p) => Math.abs(bankAt(flat, p)))).toBeCloseTo(0);
+    // nach Osten, dann nach Süden (y wächst nach Süden): rechts herum
+    const right = flightPath([
+      [0, 0],
+      [8, 0],
+      [8, 8],
+    ]);
+    expect(bankAt(courses(right), 8)).toBeGreaterThan(0.1);
+    expect(
+      bankAt(
+        courses(
+          flightPath([
+            [0, 0],
+            [8, 0],
+            [8, -8],
+          ]),
+        ),
+        8,
+      ),
+    ).toBeLessThan(-0.1);
+  });
+
+  it('2D: Blickrichtung wechselt nur bei echtem Hauptrichtungswechsel (Hysterese), nie hin und her', () => {
+    const changes = (path: readonly Spot[]) => {
+      const f = faces(courses(path));
+      return f.filter((d, i) => i > 0 && d !== f[i - 1]).length;
+    };
+    // schräge Strecken, auch genau diagonal: eine Richtung die ganze Zeit
+    for (const [tx, ty] of [
+      [9, 4],
+      [7, 7],
+      [-7, 7],
+      [5, -8],
+      [-6, -6],
+      [12, 11],
+    ] as const)
+      expect(
+        changes(
+          flightPath([
+            [0, 0],
+            [tx, ty],
+          ]),
+        ),
+      ).toBe(0);
+    // Ecke: genau ein Wechsel, von Ost nach Süd
+    const corner = flightPath([
+      [0, 0],
+      [10, 0],
+      [10, 10],
+    ]);
+    expect(changes(corner)).toBe(1);
+    expect(faceAt(faces(courses(corner)), 2)).toBe('e');
+    expect(faceAt(faces(courses(corner)), 18)).toBe('s');
+    expect(faceAt(faces(courses(corner)), -1)).toBe('e');
+    expect(faceAt(faces(courses(corner)), 99)).toBe('s');
+    // Zickzack um die Diagonale: bleibt bei einer Richtung
+    expect(
+      changes(
+        flightPath([
+          [0, 0],
+          [4, 3],
+          [7, 7],
+          [11, 10],
+          [14, 14],
+        ]),
+      ),
+    ).toBe(0);
+    // die Hysterese selbst
+    expect(faceFrom('e', Math.PI / 4 + HYST - 0.05)).toBe('e');
+    expect(faceFrom('e', Math.PI / 4 + HYST + 0.05)).toBe('s');
+    expect(faceFrom('n', Math.PI)).toBe('w');
+    expect(axisOf('s')).toBeCloseTo(Math.PI / 2);
+    expect(faceAt([], 0)).toBe('s');
   });
 });
