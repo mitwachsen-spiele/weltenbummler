@@ -2,7 +2,7 @@
 // U1–U8“): je Seed die Lage des Gangs, der Wolkensteg (zu Fuß, seit U4 #48 auch von der Tür), der Weg zu Fuß von der Mündung zum Bett und Glitzis Flüge
 // (seit U3 #47 gebaut: Lichtungsbett → Wolkenbett und zurück, Festfahrt; geschätzt: Lichtungsbett → Ankunftswolke wie
 // vor U3, → Wolkenbett im Entwurf für U5, aus Gletschertal und Grotte bis zum Wolkenbett durch den Gang) samt Flugzeit
-// je `pace` wie `rideTicks`. Läuft nur mit
+// je `pace` wie `rideTicks`; seit U7 (#51) Kulisse je 100 begehbare Felder, Türmchen und treibende Wölkchen. Läuft nur mit
 // `MITWACHSEN_MEASURE=<Datei>` (eine Zeile JSON je Seed, dazu `<Datei>.txt` mit der Zusammenfassung), Seeds aus
 // `MITWACHSEN_SEEDS` (etwa `1-900`), in Stücken zu 50; mehrere Bereiche parallel in eigenen Läufen, dann die Zeilen
 // zusammen auswerten. Aufruf etwa:
@@ -14,7 +14,10 @@ import { DIRS } from '../../../../lib/games/front';
 import { BESIDE, plateRow } from '../../mitwachsen-bay';
 import { canStep, createWorld, type World } from '../../mitwachsen-world';
 import { BAHN_PACK, BUILT, EIS_PACK, HOEHLE_PACK, WOLKEN_PACK, seedChunks, seedRange } from '../../test-worlds';
+import { WOLKEN, WOLKEN_ROOM } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
+import { standHeight } from '../../mitwachsen-world';
 import { GUEST, cushionOf } from './mitwachsen-drache';
+import { driftTracks } from './mitwachsen-himmel';
 import { WOLKEN_SPEC, buddyRoute, feastRoute, flightRoute, wolkenAt } from './mitwachsen-flight';
 
 const OUT = process.env.MITWACHSEN_MEASURE;
@@ -92,6 +95,17 @@ function measure(seed: number): Row {
     }
   }
   row.fest = (feastRoute(w)?.path.length ?? 1) - 1;
+  // Höhe und Himmel (U7 #51): Kulisse je 100 begehbare Felder (Fenster wie der Test der Füllung), Türmchen, Wölkchen
+  let [walk, kulisse, towers] = [0, 0, 0];
+  for (let o = 0; o <= 2 * WOLKEN.shape.ry + WOLKEN.margin; o++)
+    for (let v = -WOLKEN_ROOM.rx; v <= WOLKEN_ROOM.rx; v++) {
+      const p = at(v, o);
+      const c = w.cell(...p);
+      if (c.region === 'wolken' && standHeight(w, [], ...p) !== null) walk++;
+      if (c.deco && ['cloudclover', 'cloudflower', 'stardust', 'starlantern', 'cloudtower'].includes(c.deco)) kulisse++;
+      if (c.deco === 'cloudtower') towers++;
+    }
+  Object.assign(row, { walk, kulisse: Math.round((kulisse / walk) * 1000) / 10, towers, drift: driftTracks(w).length });
   row.kissen = String(cushionOf(w, 'wolken'));
   return row;
 }
@@ -116,6 +130,10 @@ describe.runIf(!!OUT)('Messung für den Umbau der Wolkenwelt', () => {
       'fest',
       'eis-entwurf',
       'hoehle-entwurf',
+      'walk',
+      'kulisse',
+      'towers',
+      'drift',
     ])
       lines.push(`${key}: ${q(key).join(' / ')}`);
     for (const key of ['bett-heute', 'zurueck', 'bett-entwurf', 'fest', 'hoehle-entwurf'])
