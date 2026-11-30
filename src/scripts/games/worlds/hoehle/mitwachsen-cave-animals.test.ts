@@ -21,7 +21,7 @@ import { HAUNTS } from './mitwachsen-cave-haunts';
 import { fromMouth } from './mitwachsen-grotte';
 import { HALL_STAGE, hallStage } from './mitwachsen-hall';
 import { laneSide, onClay } from './mitwachsen-lane';
-import type { Site } from './mitwachsen-site';
+import type { Site } from '../../mitwachsen-site';
 
 const CAVE = [HOEHLE_PACK];
 /** Eigenschafts-Tests, die ganze Welten bauen: wenige Seeds, im tiefen Lauf 20 (dazu die um eine Ecke: 26, 30) */

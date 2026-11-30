@@ -18,7 +18,7 @@ import { GROTTE, GROTTE_COLORS } from '../../../../data/games/worlds/hoehle/mitw
 import type { Cell } from '../../mitwachsen-cell';
 import { GATE_HALF, OBSTACLE_GAP } from '../../mitwachsen-world';
 import { clayOf, laneSide } from './mitwachsen-lane';
-import type { Site } from './mitwachsen-site';
+import type { Site } from '../../mitwachsen-site';
 
 const { rx, ry } = GROTTE.shape;
 const key = (x: number, y: number) => `${x},${y}`;

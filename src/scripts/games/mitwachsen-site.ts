@@ -6,12 +6,12 @@
 // Verlängerung, eine Ecke kostet so viel wie `TURN_COST` Felder geradeaus. Die Grotte liegt so herum (wenn nötig
 // gespiegelt, quer zum Gang), dass die Spur des Gleises (u −2 der Bucht vor dem Tor, mitwachsen-bay.ts) in der Grotte auf
 // der Seite des Bahnhofs ankommt (u +2, `GROTTE.station`): So kreuzt das Gleis nie den Weg durch die Mitte.
-// Teil des Welt-Pakets der Höhlenwelt (index.ts), nachgeladen.
+// Seit Umbau U4 (#48) im Kern: Das Paket der Höhlenwelt baut die Grotte dort (mitwachsen-grotte.ts), der Kern weiß damit,
+// wo die Grotte liegt, ohne ihr Paket, und hält die Wolkenwelt fern, wenn sie neben ihren Gang rückt (mitwachsen-behind.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Kristallgrotte“)
 
-import type { Point } from '../../../../data/games/mitwachsen';
-import type { Beyond, Gang } from '../../mitwachsen-pack-types';
-import { beyondRing } from '../../mitwachsen-world';
+import type { Point } from '../../data/games/mitwachsen';
+import type { Beyond, Gang } from './mitwachsen-pack-types';
 
 /**
  * Lage der Grotte: ihr Raster (`at`: Feld für die Lage u quer, v vorwärts von ihrer Mitte aus; `uv` umgekehrt), die
@@ -78,8 +78,13 @@ function wallsOf(floor: readonly Point[], wall: number): Point[] {
  * Mitte `ry + C` Felder hinter dem Ende des Gangs. Um die Ecke: `k` Felder geradeaus, dann quer zur Seite `side`,
  * `m` Felder bis an die Klippen; Kosten `k + m + TURN_COST`.
  */
-export function siteOf(gang: Gang, beyond: Beyond, room: { rx: number; ry: number; gap: number }): Site {
-  const site = unmirrored(gang, beyond, room);
+export function siteOf(
+  gang: Gang,
+  beyond: Beyond,
+  room: { rx: number; ry: number; gap: number },
+  ring: Beyond, // ganz hinter dem Felsring (`beyondRing` in mitwachsen-world.ts)
+): Site {
+  const site = unmirrored(gang, beyond, room, ring);
   // Spur des Gleises in der Bucht: u −2 dort, wo u nach [−out.y, out.x] wächst (mitwachsen-bay.ts). Gerade wie um die
   // Ecke kommt die Spur u des Gangs (`gang.at`) in der Grotte bei demselben u an; liegt sie bei u −2, wird gespiegelt
   const o = gang.at(0, 0);
@@ -106,7 +111,12 @@ type Search = {
   site(f: Pick<Site, 'at' | 'uv'>, floor: Point[], turn: boolean): Site | null;
 };
 
-function searchOf(gang: Gang, beyond: Beyond, { rx, ry, gap }: { rx: number; ry: number; gap: number }): Search {
+function searchOf(
+  gang: Gang,
+  beyond: Beyond,
+  { rx, ry, gap }: { rx: number; ry: number; gap: number },
+  beyondRing: Beyond,
+): Search {
   const { half: h, wall, end } = gang;
   const o = gang.at(0, 0);
   const across: V = [gang.at(1, 0)[0] - o[0], gang.at(1, 0)[1] - o[1]];
@@ -222,8 +232,8 @@ function zigzag(S: Search): Site | null {
   return best?.site ?? null;
 }
 
-function unmirrored(gang: Gang, beyond: Beyond, room: { rx: number; ry: number; gap: number }): Site {
-  const S = searchOf(gang, beyond, room);
+function unmirrored(gang: Gang, beyond: Beyond, room: { rx: number; ry: number; gap: number }, ring: Beyond): Site {
+  const S = searchOf(gang, beyond, room, ring);
   for (let cost = 0; cost <= MAX_COST; cost++) {
     const s = straightAt(S, cost);
     if (s) return s;
@@ -246,4 +256,19 @@ function unmirrored(gang: Gang, beyond: Beyond, room: { rx: number; ry: number; 
       turn: false,
     }
   );
+}
+
+/**
+ * Was die Grotte an der Lage `site` belegt (für eine Welt, die ihr ausweicht, Umbau U4 #48): ihre Hülle (Ellipse samt
+ * Abstand, `room`) und die Verlängerung ihres Gangs samt Wänden und einem Feld ringsum
+ */
+export function footprintOf(site: Site, { rx, ry, gap }: { rx: number; ry: number; gap: number }): Beyond {
+  const near = new Set<string>();
+  for (const [x, y] of [...site.floor, ...site.walls])
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) near.add(`${x + dx},${y + dy}`);
+  const [A, B] = [rx + gap, ry + gap];
+  return (x, y) => {
+    const [u, v] = site.uv(x, y);
+    return (u / A) ** 2 + (v / B) ** 2 < 1 || near.has(`${x},${y}`);
+  };
 }

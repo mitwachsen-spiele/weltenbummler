@@ -34,7 +34,7 @@ import { placeHome } from '../../mitwachsen-home';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 import { PLATFORM_HALF, platformCells, ringSpots, type Portal } from '../../mitwachsen-portal';
 import { findSpawns } from '../../mitwachsen-spawns';
-import { OBSTACLE_GAP } from '../../mitwachsen-world';
+import { OBSTACLE_GAP, beyondRing } from '../../mitwachsen-world';
 import { caveHaunts } from './mitwachsen-cave-haunts';
 import { adornGrotte, corridorAt, crystalOf, fillGrotte, shadeGrotte, tipOf } from './mitwachsen-fill';
 import { dimGrotte } from './mitwachsen-glow';
@@ -42,7 +42,7 @@ import { clayOf, laneMarks, lanePlan, laneSide, type LaneMarks } from './mitwach
 import { HALL_STAGE, hallStage } from './mitwachsen-hall';
 import { plantTorches } from './mitwachsen-torch';
 import { caveKeep, placeCave } from './mitwachsen-cave-places';
-import { siteOf, type Site } from './mitwachsen-site';
+import { siteOf, type Site } from '../../mitwachsen-site';
 import { spinWebs } from './mitwachsen-spider';
 
 const { rx, ry } = GROTTE.shape;
@@ -78,7 +78,7 @@ type Grotto = KesselPlace & { site: Site };
 
 /** Wo die Grotte liegt: Bett und alle Felder samt Klippen (ohne die Grotte zu bauen); hängt nicht vom Seed ab */
 export function placeGrotte(_seed: number, gang: Gang, beyond: Beyond): Grotto {
-  const site = siteOf(gang, beyond, GROTTE_ROOM);
+  const site = siteOf(gang, beyond, GROTTE_ROOM, beyondRing);
   const cells: Point[] = [];
   for (let v = -OUTER.ry; v <= OUTER.ry; v++)
     for (let u = -OUTER.rx; u <= OUTER.rx; u++) if (inside(u, v)) cells.push(site.at(u, v));
