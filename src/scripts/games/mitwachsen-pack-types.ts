@@ -106,7 +106,16 @@ export type Ruled = {
   tick: number;
   ritual: number;
   player: { x: number; y: number };
-  animals: { species: SpeciesId; x: number; y: number; dir: Dir; mode: string; rest: number }[];
+  animals: {
+    id: string;
+    species: SpeciesId;
+    x: number;
+    y: number;
+    dir: Dir;
+    mode: string;
+    rest: number;
+    aloft?: true;
+  }[];
   lamp?: RegionId; // die Figur trägt die Laterne dieser Gegend (Grotte: Kristall-Laterne; der Kern legt sie zurück)
   dozing?: readonly string[]; // Fahrzeuge, die am Halt schlafen (`State.dozing`, nur lesen)
   laps?: Partial<Record<string, number>>; // gewählte Runden je Rundfahrt (`State.laps`, nicht gespeichert)

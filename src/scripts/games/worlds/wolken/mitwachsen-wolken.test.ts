@@ -237,6 +237,7 @@ describe('Bild der Dinge', () => {
       const own = ['cloudpuff', 'bed', 'klangstein', 'rainbowswitch', 'cloudheap', 'numstar'];
       own.push('trampoline', 'fountain', 'starpond', 'dandelion');
       own.push('bubblering', 'cloudstone'); // Glitzerblase (#27) mit eigenem Bild: mitwachsen-blase.test.ts
+      own.push('kitepole'); // Papierdrache (#71) mit eigenem Bild: mitwachsen-papierdrache.test.ts
       return d && !own.includes(d) && !w.cell(...p).portal;
     });
     expect(new Set(things.map((p) => w.cell(...p).deco))).toEqual(
@@ -744,7 +745,7 @@ function legsOf(seed: number, w: World): (readonly [Point, Point])[] {
 }
 
 describe('Füllung (Umbau U5 #49): flach, frei an der Sperrliste, mindestens 7 Kulisse je 100 Felder', () => {
-  const KULISSE = new Set(['cloudclover', ...FILLS]);
+  const KULISSE = new Set(['cloudclover', 'kitepole', ...FILLS]); // seit #71 der Papierdrache, er nimmt ein Feld
   /** Fehler der Füllung einer Welt und ihre Zahlen: begehbare Felder, Kulisse, neue Felder, Laternen */
   type Shut = [readonly number[], number][];
   /** Die Sperrliste der Füllung [quer, vom Tor weg] mit Radius */
@@ -788,7 +789,7 @@ describe('Füllung (Umbau U5 #49): flach, frei an der Sperrliste, mindestens 7 K
       !c.solid || n.some((x) => x.portal || (x.solid && x.deco !== 'cloudpuff'))
         ? [`${c.deco} ${u},${o}: lose oder eng`]
         : [];
-    return c.deco === 'starlantern' ? bad : [...bad, ...towerFaults(c, shut, u, o, n)];
+    return c.deco === 'cloudtower' ? [...bad, ...towerFaults(c, shut, u, o, n)] : bad;
   }
   /** Fehler eines Felds der Füllung (ohne Klee) an [quer, vom Tor weg], Feld `p` */
   function fillFaults(w: World, shut: Shut, u: number, o: number, p: Point): string[] {
@@ -799,7 +800,8 @@ describe('Füllung (Umbau U5 #49): flach, frei an der Sperrliste, mindestens 7 K
     if (c.ground !== 'cloud' || c.garden || c.portal || c.lane) bad.push(`${at}: auf ${c.ground}`);
     if ((u / WOLKEN.shape.rx) ** 2 + ((o - WOLKEN.shape.ry) / WOLKEN.shape.ry) ** 2 >= 1 || o <= 1)
       bad.push(`${at}: außerhalb der Fläche`);
-    if (c.deco === 'starlantern' || c.deco === 'cloudtower') return [...bad, ...fixedFaults(w, shut, u, o, p)];
+    if (c.deco === 'starlantern' || c.deco === 'cloudtower' || c.deco === 'kitepole')
+      return [...bad, ...fixedFaults(w, shut, u, o, p)];
     if (c.solid) bad.push(`${at}: fest`);
     if (shut.some(([q, r]) => Math.hypot(u - q[0]!, o - q[1]!) <= r)) bad.push(`${at}: auf der Sperrliste`);
     if (Math.hypot(p[0] - bed[0], p[1] - bed[1]) <= WOLKEN.fill.keep.garden) bad.push(`${at}: im Garten`);
@@ -846,14 +848,15 @@ describe('Füllung (Umbau U5 #49): flach, frei an der Sperrliste, mindestens 7 K
   );
 
   it.each(SEEDS)(
-    'Seed %i: Laternen und Türmchen machen keinen Weg länger (Mündung → Bett, Bett → Köpfe von B, C, D, über die Inseln zu Brückenkopf und Halt)',
+    'Seed %i: Laternen, Türmchen und Papierdrache machen keinen Weg länger (Mündung → Bett, Bett → Köpfe von B, C, D, über die Inseln zu Brückenkopf und Halt)',
     (seed) => {
       const w = wolkenWorld(seed);
       /** Schritte von `from` zu jedem Feld; `lamps`: Laternen und Türmchen als Boden */
       const stepsFrom = (from: Point, lamps: boolean) => {
         const height = (p: Point) => {
           const c = w.cell(...p);
-          return lamps && (c.deco === 'starlantern' || c.deco === 'cloudtower') ? c.h : standHeight(w, [], ...p);
+          const fixed = c.deco === 'starlantern' || c.deco === 'cloudtower' || c.deco === 'kitepole';
+          return lamps && fixed ? c.h : standHeight(w, [], ...p);
         };
         const dist = new Map([[key(from), 0]]);
         const queue = [from];
@@ -945,6 +948,47 @@ describe('Höhe und Himmel (U7 #51): Wolkentürmchen, treibende Wölkchen, Liebl
             bad.push(`Türmchen ${u},${o} neben ${q.join(',')}`);
       }
       for (const [id, n] of per) if (id === '?' || n > WOLKEN.towers.per) bad.push(`${n} Türmchen auf ${id}`);
+      expect(bad, `Seed ${seed}`).toEqual([]);
+    },
+  );
+
+  it.each(PLACES)(
+    'Seed %i: genau ein Papierdrache am Pfahl (#71), auf der Blütenwolke, nie im Streifen an den Wegen, ringsum nichts Festes, kein Regenbogenboden, nicht an Schleife, Ring, Plätzen und Halten',
+    (seed) => {
+      const w = wolkenWorld(seed);
+      const uo = uoOf(seed);
+      const { out: stripes, bad } = stripesOf(seed, w);
+      const poles = [...uo].filter(
+        ([k]) => w.cell(...(k.split(',').map(Number) as [number, number])).deco === 'kitepole',
+      );
+      if (poles.length !== 1) bad.push(`${poles.length} Pfähle`);
+      const lane = lanePath();
+      const { blueten } = ISLES;
+      const k = WOLKEN.fill.keep;
+      const keep: [readonly number[], number][] = [
+        [WOLKEN.blase.halt, k.halt + 2],
+        ...WOLKEN.ferries.map((f): [readonly number[], number] => [f.home, k.halt]),
+        ...BRIDGES.flatMap((b): [readonly number[], number][] => [
+          [bridgeHead(b), k.head],
+          [bridgeHead(flip(b)), k.head],
+        ]),
+      ];
+      for (const [pk, [u, o]] of poles) {
+        const p = pk.split(',').map(Number) as [number, number];
+        const c = w.cell(...p);
+        if (!c.solid || c.ground !== 'cloud' || c.lane || c.garden) bad.push(`Pfahl ${u},${o}: ${c.ground}`);
+        if (Math.hypot(u - blueten.at[0], o - blueten.at[1]) >= blueten.r - 1)
+          bad.push(`Pfahl ${u},${o}: nicht auf der Blütenwolke`);
+        if (stripes.has(pk)) bad.push(`Pfahl ${u},${o} am Weg`);
+        if (lane.some(([lu, lo]) => Math.hypot(u - lu, o - lo) < 3)) bad.push(`Pfahl ${u},${o} an der Schleife`);
+        if (keep.some(([q, r]) => Math.hypot(u - q[0]!, o - q[1]!) <= r))
+          bad.push(`Pfahl ${u},${o} auf der Sperrliste`);
+        for (const [dx, dy] of [...Object.values(DIRS), [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+          const n = w.cell(p[0] + dx, p[1] + dy);
+          if (n.portal || n.ground === 'rainbow' || (n.solid && n.deco !== 'cloudpuff'))
+            bad.push(`Pfahl ${u},${o} neben ${n.deco ?? n.ground}`);
+        }
+      }
       expect(bad, `Seed ${seed}`).toEqual([]);
     },
   );

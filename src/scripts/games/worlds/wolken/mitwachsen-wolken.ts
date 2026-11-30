@@ -37,14 +37,14 @@ import { placeFlock } from './mitwachsen-schafe';
 import { placePlay } from './mitwachsen-spielorte';
 import { lanePath, placeBlase } from './mitwachsen-blase';
 import { noteOf } from './mitwachsen-wolken-save';
-import { adornWolken, placeLanterns, placeTowers, waysOf, type Heads } from './mitwachsen-wolken-fill';
+import { adornWolken, placeKite, placeLanterns, placeTowers, waysOf, type Heads } from './mitwachsen-wolken-fill';
 import { spawnsOf } from './mitwachsen-wolken-haunts';
+import { key } from '../../mitwachsen-ride-kit';
 
 export { lanePath };
 
 const { rx, ry } = WOLKEN.shape;
 const OUTER = { rx: rx + WOLKEN.margin, ry: ry + WOLKEN.margin };
-const key = (x: number, y: number) => `${x},${y}`;
 const NEIGHBOURS = [
   [1, 0],
   [-1, 0],
@@ -281,6 +281,7 @@ export function buildWolken(
   placeLanterns(at, heads, map, put); // Sternlaternen der Füllung (U5 #49), ebenso
   // Streifen an den Wegen des Kinds: dort kein Türmchen und kein erstes Tier (U7 #51)
   const ways = waysOf(at, heads, home.wake[0]!, map, realm); // das Bett hat immer Plätze zum Aufwachen
+  const kite = placeKite(at, heads, ways, map, put); // Papierdrache am Pfahl (#71), ebenso
   const towers = placeTowers(seed, at, heads, ways, map, put); // Wolkentürmchen (U7 #51), ebenso
   // zu Fuß vom Bett, dazu die Sternwolke von den Halten der Trage-Wölkchen aus (dorthin führt kein Weg zu Fuß)
   const halts = WOLKEN.ferries.flatMap((f) => [at(...f.home), at(...f.out)]);
@@ -300,7 +301,7 @@ export function buildWolken(
   );
   const rain = rainAt(at, bed);
   const spawns = spawnsOf(seed, at, bed, map, new Set(spots.map((p) => key(...p))), ways);
-  adornWolken(seed, at, heads, bed, rain, map, towers); // flache Füllung (U5 #49) ganz zuletzt: Sie würfelt nichts neu
+  adornWolken(seed, at, heads, bed, rain, map, towers + kite); // flache Füllung (U5 #49) ganz zuletzt: Sie würfelt nichts neu
   return {
     bed,
     realm,
