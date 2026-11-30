@@ -1,7 +1,7 @@
 // Glitzi bleibt als Begleiter (#33, Plan docs/games/wolkenwelt.md, Nachtrag „Glitzi bleibt“): nach dem Glitzerfeuer in
 // allen Welten, am Bett, in dem zuletzt geschlafen wurde, schläft mit der Figur und wacht seit #73 mit ihr auf; an Bett
-// oder Kissen sofort das Fahrzeug zur Wolkenwelt (#73), weiter weg folgt er ohne Sattel; neben einem Fahrzeug fliegt er mit, im Tunnel wartet er am
-// Halt; er führt zu Neuem statt des Funkelfreunds und zählt nie als Grund zum Schweigen; Stände aus Lieferung 4 (Stufe
+// oder Kissen sofort das Fahrzeug zur Wolkenwelt (#73), weiter weg folgt er ohne Sattel; neben einem Fahrzeug fliegt er mit, im Zug sitzt er mit
+// darin und steigt mit aus (#74), bei Funkels Runde wartet er am Halt; er führt zu Neuem statt des Funkelfreunds und zählt nie als Grund zum Schweigen; Stände aus Lieferung 4 (Stufe
 // `offen`) sind ohne Migration Begleiter. Reine Regeln über `step` mit den Paketen wie im Spiel, Schalter an.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { REGIONS, animalId, type RegionId } from '../../../../data/games/mitwachsen';
@@ -307,8 +307,47 @@ describe('Glitzi bleibt: Fahrzeuge und Hinführen', () => {
     expect(w.cell(d.x, d.y).rail).toBeUndefined();
   });
 
-  it.each(['hoehle', 'grube'] as const)(
-    'fährt sie mit einem Fahrzeug durch einen Tunnel (%s), wartet er am Halt, bis sie wieder nah ist',
+  it.each([
+    ['hoehle', 'lichtung'],
+    ['lichtung', 'hoehle'],
+  ] as const)(
+    'im Zug sitzt er mit darin (#74): unterwegs auf ihrem Feld, ohne es zu besetzen, im Bild hinter ihr im Wagen; am Ziel (%s) steigt er mit aus',
+    (to) => {
+      const w = worldFor(1);
+      const s = following(w);
+      expect(glitzi(s)).toBeDefined();
+      let cur = riding(s, 'hoehle');
+      for (let i = 0; i < 4; i++) {
+        cur = run(cur, w, ticks(1)).s;
+        const d = glitzi(cur)!;
+        expect(d).toMatchObject({ aboard: true, aloft: true, x: cur.player.x, y: cur.player.y });
+        expect(occupied({ ...cur, player: { x: NaN, y: NaN } }, d.x, d.y)).toBe(false);
+      }
+      // im Bild: kein Flieger neben dem Zug, sondern ein Mitfahrer (sein Platz kommt vom Wagen, `withPillion`)
+      const bodies = flightBodies(cur, w, AT);
+      expect(bodies.some((b) => b.id === 'glitzi:flug')).toBe(false);
+      const sits = bodies.find((b) => b.pillion)!;
+      expect(sits.parts.some((p) => p[6].toLowerCase() === '#ffd45a')).toBe(false); // ohne Sattel, ohne Gold
+      // angekommen (die Figur steht am Ziel in der anderen Gegend, weit weg vom Kissen): Er steigt neben ihr aus
+      const [x, y] = farFrom(cur, w, to, STAY + 3);
+      const there = { ...cur, player: { ...cur.player, x, y } };
+      const off = run({ ...there, ride: undefined }, w, ticks(2)).s;
+      const d = glitzi(off)!;
+      expect(d.aboard).toBeUndefined();
+      expect(d.aloft).toBeUndefined();
+      expect(d.bench).toBeUndefined();
+      expect(w.realm(d.x, d.y)).toBe(to);
+      expect(cheb(d, [off.player.x, off.player.y])).toBeLessThanOrEqual(LOST);
+      expect(w.cell(d.x, d.y).rail).toBeUndefined();
+      // und folgt ihr weiter
+      const later = run(off, w, ticks(40)).s;
+      expect(cheb(glitzi(later)!, [later.player.x, later.player.y])).toBeLessThanOrEqual(LOST);
+      expect(glitzi(later)!.aloft).toBeUndefined();
+    },
+  );
+
+  it.each(['grube'] as const)(
+    'fährt sie eine Runde durch einen Tunnel (%s, Start gleich Ziel), wartet er am Halt, bis sie wieder nah ist',
     (id) => {
       const w = worldFor(1);
       const s = following(w);

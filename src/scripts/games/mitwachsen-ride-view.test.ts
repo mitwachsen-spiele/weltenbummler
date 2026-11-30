@@ -9,8 +9,10 @@ import {
   tapCmd,
   tapRide,
   withHop,
+  withPillion,
   type RideBody,
 } from './mitwachsen-ride-view';
+import type { Part } from '../../lib/games/front';
 import type { Box } from './mitwachsen-view';
 
 const body = (id: string, x: number, y: number, more: Partial<RideBody> = {}): RideBody => ({
@@ -36,6 +38,27 @@ describe('Haken der Ansicht für Fahrzeuge (mitwachsen-ride-view.ts)', () => {
     const hopped = withHop(rides, 0.2);
     expect(hopped.map((r) => r.z)).toEqual([1, 1.2, 1]);
     expect(SLED.z).toBe(1); // das Original bleibt
+  });
+
+  it('ein Mitfahrer (#74) sitzt verkleinert am Platz des Wagens, in dessen Modell; ohne Platz fällt er weg', () => {
+    const wall: Part = [-0.8, -0.46, 0.16, 1.6, 0.92, 0.7, '#aaa'];
+    const fin: Part = [0.2, -0.2, 0.4, 0.4, 0.4, 0.2, '#0f0', '#0f0', undefined, { skin: 'lack' }];
+    const spare = { f: -0.6, r: 0, z: 0.6, scale: 0.5 };
+    const car = body('ride:hoehle:mid', 10, 5, { seat: true, parts: [wall], spare });
+    const rider = body('glitzi:zug', 0, 0, { pillion: true, parts: [fin] });
+    const rides = [SHED, car, rider];
+    const out = withPillion(rides);
+    expect(out.map((r) => r.id)).toEqual(['ride:schlitten:laterne', 'ride:hoehle:mid']);
+    const host = out[1]!;
+    expect(host.key).toBe('ride:hoehle:mid+glitzi:zug'); // eigene Variante des Modells
+    expect([host.x, host.y, host.z, host.dir, host.seat]).toEqual([10, 5, 1, 'e', true]); // Lage des Wagens bleibt
+    expect(host.parts).toEqual([wall, [-0.5, -0.1, 0.8, 0.2, 0.2, 0.1, '#0f0', '#0f0', undefined, { skin: 'lack' }]]);
+    expect(withPillion(rides)[1]!.parts).toBe(host.parts); // einmal gebaut
+    expect(car.parts).toEqual([wall]); // das Original bleibt
+    // ohne Platz fällt er weg, ohne Mitfahrer dieselbe Liste
+    expect(withPillion([SLED, rider])).toEqual([SLED]);
+    const plain = [SHED, SLED];
+    expect(withPillion(plain)).toBe(plain);
   });
 
   it('Marken kommen in der Reihe ihrer Vorderkante dran (wie die Eis-Dinge)', () => {

@@ -64,6 +64,7 @@ export type Animal = {
   bench?: true; // wartet am Halt eines Fahrzeugs, bis die Figur wieder nah ist (mitwachsen-border.ts, `BENCH`)
   buddy?: true; // Begleiter (Glitzi nach dem Glitzerfeuer): zählt nie als Grund zum Schweigen, führt wach statt des Funkelfreunds (mitwachsen-sight.ts)
   aloft?: true; // fliegt (Glitzi neben einem Fahrzeug oder voraus): besetzt kein Feld, das Bild zeichnet sein Paket (`View2D.bodies`)
+  aboard?: true; // sitzt mit im Fahrzeug der Figur (Glitzi im Zug, #74; dazu `aloft`): das Bild setzt ihn hinter ihren Sitz
 };
 export type HomeAnimal = { id: string; species: SpeciesId };
 

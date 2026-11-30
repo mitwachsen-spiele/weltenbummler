@@ -59,7 +59,7 @@ import { heldTired, restPose, type Pose } from './mitwachsen-tired';
 import { advance, evening, freshDay, late, loadTired, newDay, saveTired, type Tired } from './mitwachsen-tired';
 import type { TiredEvent } from './mitwachsen-tired';
 import type { PackEvent } from './mitwachsen-pack-types';
-import { CHORUS_MS, ownSeat, seatOf, withHop, type RideBody } from './mitwachsen-ride-view';
+import { CHORUS_MS, ownSeat, seatOf, withHop, withPillion, type RideBody } from './mitwachsen-ride-view';
 import { GoodNights, endsBedtime, rideLight } from './mitwachsen-bedtime';
 import { awayIn, packScore } from './mitwachsen-view';
 import { listenTap } from './mitwachsen-tap';
@@ -789,11 +789,12 @@ class LarmicMitwachsen extends HTMLElement {
     this.calmAt ??= this.store.getItem('larmic.games.calm') === '1';
     const calm = this.dataset.calm === undefined ? this.calmAt : this.dataset.calm === '1';
     const at = { now: t, frac, reduced: this.reduced.matches, lit, warm, asleep, calm };
-    // die Figur sitzt nur im Fahrzeug ihrer Fahrt (`ownSeat`), wie viele Pakete auch Körper liefern
-    this.rides = ownSeat(
-      this.renderer.all((v) => v.bodies?.(this.state, this.world, at) ?? []),
-      this.state.ride?.id,
-    ).concat(this.friend.bodies(this.state.lure, (x, y) => this.world.cell(x, y).h, t, at.reduced));
+    // die Figur sitzt nur im Fahrzeug ihrer Fahrt (`ownSeat`), wie viele Pakete auch Körper liefern; ein Mitfahrer
+    // (Glitzi im Zug) sitzt im Wagen mit Platz für ihn (`withPillion`)
+    const all = this.renderer.all((v) => v.bodies?.(this.state, this.world, at) ?? []);
+    this.rides = withPillion(ownSeat(all, this.state.ride?.id)).concat(
+      this.friend.bodies(this.state.lure, (x, y) => this.world.cell(x, y).h, t, at.reduced),
+    );
   }
 
   /**

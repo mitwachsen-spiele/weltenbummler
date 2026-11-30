@@ -129,14 +129,23 @@ const rims = (open: 0 | 1 | -1): Part[] =>
       }),
     ),
   );
-/** Dach, ganz oder (`open`) in der Mitte offen: Dort schaut Tok heraus */
-const roof = (open: boolean): Part[] =>
+/**
+ * Dach, ganz oder (`open`) in der Mitte offen: Dort schaut Tok oder die Figur heraus; `aft` auch hinten offen (ein
+ * Mitfahrer sitzt hinter der Figur, #74: `PILLION`)
+ */
+const roof = (open: boolean, aft = false): Part[] =>
   open
     ? [
-        [-L / 2 + 0.04, -HW + 0.04, 0.86, 0.42, 2 * HW - 0.08, 0.1, ...S],
+        ...(aft ? [] : [[-L / 2 + 0.04, -HW + 0.04, 0.86, 0.42, 2 * HW - 0.08, 0.1, ...S] as Part]),
         [L / 2 - 0.46, -HW + 0.04, 0.86, 0.42, 2 * HW - 0.08, 0.1, ...S],
       ]
     : [[-L / 2 + 0.04, -HW + 0.04, 0.86, L - 0.08, 2 * HW - 0.08, 0.1, ...S]];
+
+/**
+ * Platz eines Mitfahrers im mittleren Wagen (#74, Glitzi; `RideBody.spare`): hinter der Figur, verkleinert, Kopf und
+ * Hörner schauen über die Wand, der Schwanz liegt hinten auf
+ */
+export const PILLION = { f: -0.58, r: 0, z: 0.66, scale: 0.42 } as const;
 
 /** Lampen an der Front (aus, oder an mit einem kleinen Schein davor, der weich in den Raum leuchtet) */
 const lamps = (lit: boolean): Part[] =>
@@ -202,7 +211,8 @@ const PENNANT: readonly Part[] = [
 ];
 
 /**
- * Wagen des Zugs: die Lok (`loco`, `lit`: die Lampen leuchten), der mittlere (`rider`: mit der Figur), der hintere (mit
+ * Wagen des Zugs: die Lok (`loco`, `lit`: die Lampen leuchten), der mittlere (`rider`: mit der Figur, `pillion`: und
+ * einem Mitfahrer hinter ihr), der hintere (mit
  * Tok, sobald er sitzt); `door`: die Tür zum Bahnsteig offen (+1 rechts, −1 links, 0 zu), `frame`: goldener Rahmen um
  * die Tür auf dieser Seite (0: keiner); `warm`: warmes Licht im Fensterband (jeder Wagen); `night`: nur das kleine
  * Nachtlicht der Lok (nach „Gute Nacht“); `pennant`: der Kristall-Wimpel auf der Lok (nach der Laternenfahrt)
@@ -212,6 +222,7 @@ export type CarLook = {
   tok: boolean;
   door: 0 | 1 | -1;
   rider?: boolean;
+  pillion?: boolean; // hinter der Figur sitzt ein Mitfahrer (#74): das Dach ist auch hinten offen
   frame?: 0 | 1 | -1;
   lit?: boolean;
   warm?: boolean;
@@ -221,11 +232,12 @@ export type CarLook = {
 const FINE_BODY = dress(BODY, TRAIN_DRESS);
 const FINE_FRONT = dress(FRONT, TRAIN_DRESS);
 const FINE_ROOF = [dress(roof(false), TRAIN_DRESS), dress(roof(true), TRAIN_DRESS)] as const;
+const FINE_ROOF_AFT = dress(roof(true, true), TRAIN_DRESS);
 
 export const carParts = (k: CarLook): Part[] => [
   ...FINE_BODY,
   ...rims(k.door || k.frame || 0),
-  ...FINE_ROOF[+((k.kind === 'rear' && k.tok) || !!k.rider)]!,
+  ...(k.rider && k.pillion ? FINE_ROOF_AFT : FINE_ROOF[+((k.kind === 'rear' && k.tok) || !!k.rider)]!),
   ...(k.kind === 'loco' ? [...FINE_FRONT, ...lamps(!!k.lit)] : []),
   ...(k.kind === 'rear' && k.tok ? RIDER : []),
   ...(k.rider ? FIGURE : []),

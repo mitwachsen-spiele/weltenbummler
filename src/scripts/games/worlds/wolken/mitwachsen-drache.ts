@@ -32,8 +32,10 @@
 // kann (Antippen steigt erst 3 s nach dem Aussteigen ein, `RideSpec.tapCalm`; wer aus Versehen aufsitzt, steigt wie bei
 // jedem Fahrzeug mit einem Pfeil in den ersten 2 s wieder ab).
 // Fährt die Figur mit einem anderen Fahrzeug, fliegt er nebenher (`aloft`, besetzt kein Feld, das Bild zeichnet sein
-// Paket) und landet am Halt; fährt es durch einen Tunnel (`RideSpec.tunnel`: Bahn, Funkel), wartet er am Halt (`bench`),
-// bis die Figur wieder nah ist. Führt der Funkelfreund zu Neuem, fliegt er an dessen Stelle voraus (`Friend.by`,
+// Paket) und landet am Halt; fährt es durch einen Tunnel (`RideSpec.tunnel`), sitzt er seit #74 im Zug mit darin
+// (`aboard`, dazu `aloft`: das Bild setzt ihn hinter ihren Sitz) und steigt am Ziel mit ihr aus (landet neben ihr in
+// ihrer Gegend, in der Höhlenwelt wie zurück auf der Lichtung); bei einer Runde durch einen Tunnel (Funkel, `loop`: Start
+// gleich Ziel) wartet er am Halt (`bench`), bis die Figur wieder nah ist. Führt der Funkelfreund zu Neuem, fliegt er an dessen Stelle voraus (`Friend.by`,
 // mitwachsen-sight.ts) und landet danach wieder bei ihr.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Glitzi kommt)
 
@@ -149,8 +151,8 @@ export function cushionOf(world: World, realm: RegionId): Point | null {
 /**
  * Die eine Stelle, die entscheidet, wer Glitzi zeigt: das Fahrzeug (true: er liegt wach und bereit mit Sattel auf dem
  * Kissen am Bett oder fliegt; vor dem Glitzerfeuer der erste Flug, als Begleiter der Flug zur Wolkenwelt) oder das Wesen
- * unter den Tieren (false: er schläft, folgt der Figur, wartet am Halt, fliegt neben einem Fahrzeug oder voraus, steht
- * nach der Landung neben ihr). Nie beide: Gibt es ihn als Wesen, zeigt ihn das Fahrzeug nicht
+ * unter den Tieren (false: er schläft, folgt der Figur, wartet am Halt, fliegt neben einem Fahrzeug, sitzt im Zug, fliegt
+ * voraus, steht nach der Landung neben ihr). Nie beide: Gibt es ihn als Wesen, zeigt ihn das Fahrzeug nicht
  */
 export function saddled(s: Pick<Heralded, 'packs'> & { animals?: readonly { id: string }[] }): boolean {
   const e = dracheOf(s.packs);
@@ -208,7 +210,7 @@ function decide(s: Heralded, world: World, explored: Explored) {
 /**
  * Als Begleiter nach jedem Befehl (#33): beim Einschlafen ans neue Bett (schlafend), nach dem Laden am Bett der Figur
  * (schlafend); er schläft, bis man ihn weckt (`dracheMeet`). Wach: nah am Kissen ist er das Fahrzeug, sonst folgt er; im
- * Fahrzeug eines anderen fliegt er nebenher (im Tunnel wartet er am Halt), führt er zu Neuem, fliegt er voraus
+ * Fahrzeug eines anderen fliegt er nebenher (im Zug fährt er mit, #74; bei Funkels Runde wartet er am Halt), führt er zu Neuem, fliegt er voraus
  */
 function buddyStep(s: Heralded, world: World, d: Walker | undefined, cmd: Cmd, events: Events, explored: Explored) {
   decide(s, world, explored);
@@ -276,15 +278,20 @@ function arrive(s: Heralded, world: World) {
 
 /**
  * Die Figur fährt mit einem anderen Fahrzeug: Er fliegt nebenher (`aloft`, auf ihrem Feld, ohne es zu besetzen; das
- * Bild setzt ihn neben sie in die Luft); fährt es durch einen Tunnel (`RideSpec.tunnel`), wartet er am Halt (`bench`)
+ * Bild setzt ihn neben sie in die Luft); fährt es durch einen Tunnel (`RideSpec.tunnel`), sitzt er mit darin (`aboard`,
+ * #74: der Zug, das Bild setzt ihn hinter ihren Sitz), nur bei einer Runde (`loop`: Funkel, zurück zum selben Halt)
+ * wartet er am Halt (`bench`). Nach der Fahrt landet er neben ihr (`land`)
  */
 function alongside(s: Heralded, world: World, d: Walker) {
-  if (RIDES.find((r) => r.id === s.ride!.id)?.tunnel) {
+  const spec = RIDES.find((r) => r.id === s.ride!.id);
+  if (spec?.tunnel && spec.loop) {
     if (d.aloft) land(s, world, d, true);
     if (!d.aloft) d.bench = true;
     return;
   }
   d.aloft = true;
+  if (spec?.tunnel) d.aboard = true;
+  else delete d.aboard;
   [d.x, d.y, d.dir] = [s.player.x, s.player.y, s.player.dir];
 }
 
@@ -297,15 +304,17 @@ function lead(d: Walker, f: { x: number; y: number; at: Point }, events: Events)
 }
 
 /**
- * Aus der Luft landen: auf dem nächsten freien Feld, auf dem er bleiben darf, in der Gegend der Figur und höchstens
- * `LOST` von ihr (`here`: in der Gegend, in der er gerade ist, etwa am Halt, wenn sie in einen Tunnel fährt); ist keins
- * frei, bleibt er in der Luft und versucht es im nächsten Takt
+ * Aus der Luft landen oder aus dem Zug steigen (#74): auf dem nächsten freien Feld, auf dem er bleiben darf, in der
+ * Gegend der Figur und höchstens `LOST` von ihr (`here`: in der Gegend, in der er gerade ist, etwa am Halt, wenn sie mit
+ * Funkel eine Runde fährt); ist keins frei, bleibt er in der Luft und versucht es im nächsten Takt
  */
 function land(s: Heralded, world: World, d: Walker, here = false) {
-  const realm = world.realm(...(here ? ([d.x, d.y] as const) : ([s.player.x, s.player.y] as const)));
+  delete d.aboard; // ausgestiegen: Findet er kein Feld, fliegt er bis zum nächsten Takt neben ihr
+  const from: Point = here ? [d.x, d.y] : [s.player.x, s.player.y];
+  const realm = world.realm(...from);
   const ok = (x: number, y: number) =>
     world.realm(x, y) === realm && fits(world, x, y) && (here || cheb({ x, y }, s.player) <= LOST);
-  const spot = freeNear(s, world, [d.x, d.y], ok, DRACHE);
+  const spot = freeNear(s, world, from, ok, DRACHE);
   if (!spot) return;
   [d.x, d.y] = spot;
   delete d.aloft;
@@ -384,6 +393,7 @@ function sleepIn(s: Heralded, world: World, d: Walker | undefined, events: Event
     d.dir = dirTo(bed[0] - d.x, bed[1] - d.y);
     d.nap = true;
     delete d.aloft;
+    delete d.aboard;
     delete d.bench;
   } else if (d) remove(s); // kein Platz frei: Er liegt beim Aufwachen dort, wo dann Platz ist
   const [x, y] = spot ?? bed;
