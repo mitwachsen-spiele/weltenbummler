@@ -18,6 +18,7 @@ import type { HeraldEvent, Heralded } from '../../mitwachsen-herald';
 import type { RideFx } from '../../mitwachsen-ride-view';
 import type { Scored } from '../../sfx';
 import { DRACHE, dracheReady } from './mitwachsen-drache';
+import { VOICES } from '../../../../data/games/worlds/wolken/mitwachsen-wolken-stimmen';
 import { GATE, OPEN, SNEEZE } from './mitwachsen-glitzer';
 
 /** Funken des Glitzers: Vanille, Hellgelb, Rosa, Mint, Hellblau (Plan, Teil A; kein Rot, kein Aktionsgold) */
@@ -35,7 +36,7 @@ export const fwupp = (at = 0): Scored => [329.63, 0.16, 'triangle', 0.04, 523.25
 /** Leises „Zzz“: Sinus G4, gleitet zu E4 */
 export const ZZZ: Scored = [392, 0.5, 'sine', 0.03, 329.63 / 392, 0];
 /** Weiches „Hatschi“: kurz hinauf, dann hinab (Glitzi beim Aufwachen, die Riesenwolke beim Glitzerfeuer) */
-const sneeze = (at = 0, [a, b] = [659.25, 783.99]): Scored[] => [
+export const sneeze = (at = 0, [a, b] = [659.25, 783.99]): Scored[] => [
   [a, 0.08, 'sine', 0.05, b / a, at],
   [b, 0.18, 'triangle', 0.05, (b * 2) / 3 / b, at + 0.12],
 ];
@@ -84,8 +85,9 @@ export function dracheFx(e: HeraldEvent): RideFx | undefined {
 /** Schritte des Glitzerfeuers: Luft holen, Glitzerfeuer, Hatschi der Wolke, Akkord, Extra-Wölkchen */
 function glitterFx(n: number): RideFx {
   if (n === 0) return { score: [[261.63, 0.6, 'sine', 0.03, 392 / 261.63, 0]], who: DRACHE }; // tief Luft holen
-  if (n === 1) return { score: run(), who: DRACHE, burst: GLITTER };
-  if (n === 2) return { score: sneeze(0, [392, 523.25]), burst: ['#ffffff', '#eef4fb'] }; // die Riesenwolke niest, tiefer
+  // „Der Drache pustet Glitzer – pfffff!“ und „Hatschi! sagt die Wolke.“: die Stimme, sobald es die Aufnahme gibt (#28)
+  if (n === 1) return { score: run(), who: DRACHE, burst: GLITTER, voice: VOICES.pusten };
+  if (n === 2) return { score: sneeze(0, [392, 523.25]), burst: ['#ffffff', '#eef4fb'], voice: VOICES.hatschi }; // tiefer
   if (n === 3) return { score: chord(), who: DRACHE, heart: true, burst: RAINBOW_SOFT };
   return { score: [[1046.5, 0.08, 'sine', 0.03, 1.12, 0]], who: DRACHE, burst: GLITTER.slice(0, 3) };
 }

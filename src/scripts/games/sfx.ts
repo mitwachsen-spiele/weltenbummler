@@ -172,6 +172,18 @@ export class Sfx {
       setTimeout(() => bus.disconnect(), 400);
     };
   }
+  /**
+   * Eine eingesprochene Stimme (Aufnahme unter public/, erst jetzt geladen), leiser als die Geschichten; stumm oder ohne
+   * Ton: nichts. Eine zweite löst die erste ab
+   */
+  say(url: string) {
+    this.line?.pause();
+    if (this.muted || !this.ctx) return;
+    const line = (this.line = new Audio(url));
+    line.volume = 0.6;
+    line.play().catch(() => undefined);
+  }
+  private line: HTMLAudioElement | undefined;
   /** Schritt auf Schnee und Eis: ein kurzes, weiches Knirschen (gefiltertes Rauschen), dazu leise der Schritt */
   crunch(climb = 0) {
     const ctx = this.ctx;

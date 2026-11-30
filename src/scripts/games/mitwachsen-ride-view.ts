@@ -65,6 +65,7 @@ export type RideFx = {
   burst?: readonly string[];
   zzz?: true;
   chorus?: readonly string[];
+  voice?: string; // eingesprochener Satz dazu (Adresse unter public/), nur wenn es die Aufnahme gibt
 };
 
 /** Deckkraft eines durchscheinenden Körpers (`RideBody.sheer`), gleich in 2D und 3D */
