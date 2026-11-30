@@ -78,8 +78,8 @@ export const HYST = Math.PI / 9;
 /** So weit neigt sich ein Flieger höchstens in die Kurve (Bogenmaß, nur 3D), so stark je Drehung pro Feld */
 export const BANK = 0.35;
 const LEAN = 0.6;
-/** Blickrichtungen in 2D: so viele Proben je Feld; Proben der zweiten Stufe des Mittels */
-const PER = 4;
+/** Blickrichtungen in 2D: so viele Proben je Feld (auch für track.ts); Proben der zweiten Stufe des Mittels */
+export const PER = 4;
 const TAPS = 8;
 
 type Dir = 'n' | 's' | 'e' | 'w';
