@@ -2,7 +2,12 @@
 // der Feldweg eines Flugs durch Wegpunkte (`flightPath`) und seine Höhe im Bild als Funktion des Fortschritts
 // (`flightZ`, `flightTop`), seit #65 dazu das glatte Bild darüber (`smoothAt`, `courses`, `yawAt`, `bankAt`, `faces`).
 // Die Regeln sehen nur die Felder (die Figur sitzt logisch auf dem Feld unter dem Drachen), Höhe und glatte Kurve kennt
-// nur das Bild. Genutzt von Glitzi, den Trage-Wölkchen und der Glitzerblase.
+// nur das Bild. Genutzt von Glitzi, den Trage-Wölkchen und der Glitzerblase. Die Blickrichtung in 2D (`faces`, `faceAt`,
+// `wrap`, `PER`) steht in facing.ts, die glatte Fahrt auf Feldwegen in track.ts (beide ohne den Rest dieser Datei).
+
+import { PER, wrap } from './facing';
+
+export { HYST, PER, axisOf, faceAt, faceFrom, faces, wrap } from './facing';
 
 /** Ein Feld (x, y) */
 export type Spot = readonly [x: number, y: number];
@@ -73,16 +78,12 @@ export function flightZ(
  * Treppe 1:1 ganz), dann noch einmal über `REACH` Felder (Ecken und flache Treppen)
  */
 export const REACH = 1.5;
-/** 2D wechselt die Blickrichtung erst so weit (Bogenmaß) jenseits der Diagonale: kein Hin und Her auf schrägen Strecken */
-export const HYST = Math.PI / 9;
 /** So weit neigt sich ein Flieger höchstens in die Kurve (Bogenmaß, nur 3D), so stark je Drehung pro Feld */
 export const BANK = 0.35;
 const LEAN = 0.6;
-/** Blickrichtungen in 2D: so viele Proben je Feld (auch für track.ts); Proben der zweiten Stufe des Mittels */
-export const PER = 4;
+/** Proben der zweiten Stufe des Mittels */
 const TAPS = 8;
 
-type Dir = 'n' | 's' | 'e' | 'w';
 type XY = readonly [number, number];
 
 /**
@@ -164,9 +165,6 @@ export function courseAt(path: readonly Spot[], p: number, reach = REACH): numbe
   return Math.PI / 2;
 }
 
-/** Winkel `a` auf −π … π */
-export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-
 /** So schnell dreht der Kurs höchstens (Bogenmaß je Feld): Kehrt die Strecke um, wendet er in drei Feldern */
 export const SWING = Math.PI / 3;
 
@@ -203,32 +201,3 @@ export function bankAt(c: readonly number[], p: number): number {
   const turn = wrap(yawAt(c, b) - yawAt(c, a)) / (b - a);
   return Math.max(-BANK, Math.min(BANK, turn * LEAN));
 }
-
-const AXES: Record<Dir, number> = { e: 0, s: Math.PI / 2, w: Math.PI, n: -Math.PI / 2 };
-/** Hauptrichtung zum Winkel `a` */
-const compass = (a: number): Dir => {
-  const [x, y] = [Math.cos(a), Math.sin(a)];
-  return Math.abs(x) >= Math.abs(y) ? (x > 0 ? 'e' : 'w') : y > 0 ? 's' : 'n';
-};
-
-/** Blickrichtung nach `cur` beim Kurs `a`: die Hauptrichtung, aber erst jenseits von 45° + `hyst` (Hysterese) */
-export const faceFrom = (cur: Dir, a: number, hyst = HYST): Dir =>
-  Math.abs(wrap(a - AXES[cur])) > Math.PI / 4 + hyst ? compass(a) : cur;
-
-/** Kurs, der die Hauptrichtung `d` zeigt */
-export const axisOf = (d: Dir): number => AXES[d];
-
-/**
- * Blickrichtung in 2D zu den Proben des Kurses (`courses`, `faceAt` liest sie): die Hauptrichtung, aber gewechselt wird
- * erst, wenn der Kurs mehr als 45° + `hyst` von der bisherigen abweicht (Hysterese)
- */
-export function faces(c: readonly number[], hyst = HYST): Dir[] {
-  const out: Dir[] = [];
-  let cur = compass(c[0] ?? Math.PI / 2);
-  for (const a of c) out.push((cur = faceFrom(cur, a, hyst)));
-  return out;
-}
-
-/** Blickrichtung bei Fortschritt `p` aus `faces` */
-export const faceAt = (f: readonly Dir[], p: number): Dir =>
-  f[Math.max(0, Math.min(f.length - 1, Math.round(p * PER)))] ?? 's';

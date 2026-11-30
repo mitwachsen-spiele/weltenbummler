@@ -166,8 +166,9 @@ export const RULES: Rule[] = [
     // Halt, Zahlensteine), dazu die vier Zahlensteine am Halt und die Lichter auf dem Dach des zweiten Wagens (Issue 48).
     // Kommt mit der Grotte
     chunks: /\/welt-grube\.[\w-]+\.js$/,
-    // Gemessen 23,0 KB (vorher 20,6): Grenze nach gemessen + 10 %
-    budget: 25.3 * 1024,
+    // Gemessen 26,0 KB (#75, glatte Fahrt: track.ts samt Blickrichtung, geteilt mit Eis, Bahn und Wolken; vorher 24,2 KB,
+    // dafür die Blickrichtung aus flight.ts gelöst, so lädt keine Fahrt die Flugkurve): Grenze nach gemessen + 10 %
+    budget: 28.6 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

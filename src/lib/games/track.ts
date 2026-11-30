@@ -3,19 +3,18 @@
 // dieselben Felder über denselben Fortschritt (wie das glatte Fliegen, #65, `smoothAt` in flight.ts, aber in einer Stufe
 // und ohne Proben: je Bild nur ein paar Felder). Lage: das Mittel des Feldwegs über `width` Felder um den Fortschritt;
 // Kurs: die Richtung der Sehne über dieselbe Breite (genau die Richtung dieser Kurve, so rutscht nichts seitlich);
-// Blickrichtung in 2D: die Hauptrichtung des Kurses mit Hysterese (`faces` aus flight.ts, je Weg einmal gerechnet: auf
+// Blickrichtung in 2D: die Hauptrichtung des Kurses mit Hysterese (`faces` aus facing.ts, je Weg einmal gerechnet: auf
 // schrägen Treppen ohne Hin und Her).
 // Mit `RAIL` (Schienen) läuft die Kurve im Eckfeld einen Viertelbogen wie das gezeichnete Gleis; mit `SOFT` (Schnee,
 // Eis, Wolke) wird eine Treppe 1:1 zur Geraden. Felder, Tempo und Dauer bleiben; die Schienen bleiben Raster.
 
-import { PER, faceAt, faces, type Spot } from './flight';
+import { PER, compass, faceAt, faces } from './facing';
 import type { Dir } from './front';
 
 type XY = [number, number];
 
-/** Hauptrichtung des Schritts (dx, dy), bei Gleichstand quer (wie `dirTo` im Spiel) */
-const toward = (dx: number, dy: number): Dir =>
-  Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : dy > 0 ? 's' : 'n';
+/** Ein Feld (x, y) */
+type Spot = readonly [x: number, y: number];
 
 /** Breite des Mittels auf Schienen (Zug, Grubenbähnchen): im Eckfeld ein Viertelbogen, nah am gezeichneten Gleis */
 export const RAIL = 1;
@@ -104,7 +103,7 @@ export function rollAt(path: readonly Spot[], p: number, o: TrackOpts = {}): Rol
       XY,
       XY,
     ];
-    return { x, y, dir: toward(bx - ax, by - ay) };
+    return { x, y, dir: compass(Math.atan2(by - ay, bx - ax)) };
   }
   const h = (o.width ?? RAIL) / 2;
   const [x, y] = mean(path, p - h, p + h, o);
