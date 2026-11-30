@@ -2801,8 +2801,8 @@ test('Spiel: Glitzi liegt am Bett und wacht auf, ohne Fehler', { tag: '@3d' }, a
 // Glitzi fliegt (Plan docs/games/wolkenwelt.md, Lieferung 4), über den Entwickler-Schalter (`?entwickler=wolken&drache=1`):
 // geweckt liegt er mit Sattel auf seinem Kissen am Lichtungsbett (das Fahrzeug zeigt ihn, kein Wesen), die Figur steigt
 // ein, er fliegt zur Bucht des Wolkentors (hoch in der Luft, in 2D und 3D gezeichnet) und landet neben der Torplatte;
-// danach steht er als Bote neben ihr. Mit `&tor=1` ist er Begleiter (#33): morgens schlafend am Bett, geweckt mit Sattel
-// auf seinem Kissen, weiter weg folgt er ohne Sattel; fliegt er (neben einem Fahrzeug, voraus zu Neuem), zeichnet ihn
+// danach steht er als Bote neben ihr. Mit `&tor=1` ist er Begleiter (#33): wacht morgens mit der Figur auf und liegt
+// sofort mit Sattel auf seinem Kissen (#73), weiter weg folgt er ohne Sattel; fliegt er (neben einem Fahrzeug, voraus zu Neuem), zeichnet ihn
 // sein Paket in der Luft mit schlagenden Flügeln, nie doppelt. Gespeichert wird nichts
 test('Spiel: Glitzi fliegt vom Bett zum Wolkentor, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
@@ -2887,7 +2887,7 @@ test('Spiel: Glitzi fliegt vom Bett zum Wolkentor, ohne Fehler', { tag: '@3d' },
 // Glitzi als Begleiter (#33), eigener Test seit #25: zusammen mit dem Flug lag der Test in gates:ci an seiner Frist von
 // 30 s (30,0 s, dann 31,2 s mit der größeren Wolkenwelt); geteilt statt die Frist anzuheben
 test(
-  'Spiel: Glitzi als Begleiter liegt morgens am Bett, wach mit Sattel auf dem Kissen, in der Luft ein Körper, ohne Fehler',
+  'Spiel: Glitzi als Begleiter wacht morgens mit auf und liegt sofort mit Sattel auf dem Kissen, in der Luft ein Körper, ohne Fehler',
   { tag: '@3d' },
   async ({ page }) => {
     const errors = watchErrors(page);
@@ -2903,41 +2903,12 @@ test(
       };
       rides: readonly Body[];
       apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
-      lift(): void;
     };
-    // neben Glitzi stellen und hineinlaufen
-    const into = (target: 'drache' | 'sattel') =>
-      page.locator('larmic-mitwachsen').evaluate((node, which) => {
-        const el = node as unknown as Game;
-        const d =
-          which === 'drache'
-            ? el.state.animals.find((a) => a.id === 'wolken:drache')
-            : el.rides.find((b) => b.id === 'ride:wolken');
-        if (!d) return false;
-        const steps = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] } as const;
-        for (const [dir, [dx, dy]] of Object.entries(steps)) {
-          const [x, y] = [Math.round(d.x) - dx, Math.round(d.y) - dy];
-          const c = el.world.cell(x, y);
-          if (c.solid || c.ground === 'water' || el.state.animals.some((a) => a.x === x && a.y === y)) continue;
-          el.state = { ...el.state, player: { x, y, dir } };
-          el.lift();
-          el.apply({ type: 'move', dir, fresh: true });
-          return true;
-        }
-        return false;
-      }, target);
-    // als Begleiter (#33): Wolkentor offen, Glitzi liegt morgens schlafend am Bett; angetippt bzw. hineingelaufen ist er
-    // wach und liegt mit Sattel auf seinem Kissen (das Fahrzeug zur Wolkenwelt), nie doppelt
+    // als Begleiter (#33): Wolkentor offen, Glitzi schläft mit der Figur am Bett; wacht sie auf, wacht er mit ihr auf und
+    // liegt sofort mit Sattel auf seinem Kissen (#73, das Fahrzeug zur Wolkenwelt), nie doppelt
     const shuttle = await openGame(page, { clock: true, dev: 'wolken&tor=1' });
     await expectView(page);
     await shuttle.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' }));
-    await ticks(page, 3);
-    const asleep = await shuttle.evaluate((node) => {
-      const el = node as unknown as Game;
-      return !!el.state.animals.find((a) => a.id === 'wolken:drache')?.nap;
-    });
-    expect(asleep).toBe(true);
-    expect(await into('drache')).toBe(true);
     await ticks(page, 3);
     await render(page, 3);
     const pendel = await shuttle.evaluate((node) => {
@@ -2979,17 +2950,18 @@ test(
   },
 );
 
-// Glitzi fliegt von Bett zu Bett (#47), über den Entwickler-Schalter (`?entwickler=wolken&tor=1`): geweckt am
-// Lichtungsbett aufgesessen, fliegt er bis neben das Wolkenbett (in 2D und 3D gezeichnet), die Figur steigt ab, er steht
-// als Wesen auf seinem Kissen dort und hat das Bett übernommen. Weiter Pfeil drücken (frisch zu ihm) oder Antippen
-// fliegt nicht zurück: Aufsitzen geht erst nach einmal Weggehen. Gespeichert wird nichts
+// Glitzi fliegt von Bett zu Bett (#47), über den Entwickler-Schalter (`?entwickler=wolken&tor=1`): Die Figur wacht am
+// Lichtungsbett auf, er mit ihr, und liegt sofort mit Sattel auf seinem Kissen (#73); aufgesessen fliegt er bis neben das
+// Wolkenbett (in 2D und 3D gezeichnet), die Figur steigt ab, er hat das Bett übernommen und liegt sofort wieder mit
+// Sattel auf seinem Kissen dort (#73). Ein gehaltener Pfeil zu ihm steigt nie ein, ein neuer Druck sofort. Gespeichert
+// wird nichts
 test(
-  'Spiel: Glitzi fliegt von Bett zu Bett, weiter drücken fliegt nicht zurück, ohne Fehler',
+  'Spiel: Glitzi fliegt von Bett zu Bett und liegt dort sofort wieder mit Sattel, ohne Fehler',
   { tag: '@3d' },
   async ({ page }) => {
     const errors = watchErrors(page);
     type Body = { id: string; x: number; y: number; aloft?: boolean };
-    type Animal = { id: string; x: number; y: number; nap?: boolean; landed?: boolean };
+    type Animal = { id: string; x: number; y: number; nap?: boolean };
     type Game = {
       world: {
         cell(x: number, y: number): { solid: boolean; ground: string };
@@ -3003,18 +2975,16 @@ test(
         ride?: { id: string };
       };
       rides: readonly Body[];
-      apply(cmd: { type: 'move'; dir: string; fresh?: true; tap?: true; ride?: string }): void;
+      apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
       lift(): void;
     };
     const game = await openGame(page, { clock: true, dev: 'wolken&tor=1' });
     const webgl = await expectView(page);
-    const into = (target: 'drache' | 'sattel') =>
-      game.evaluate((node, which) => {
+    // neben den Sattel stellen und zu ihm drücken: neu (`fresh`) oder gehalten
+    const into = (fresh: boolean) =>
+      game.evaluate((node, pressed) => {
         const el = node as unknown as Game;
-        const d =
-          which === 'drache'
-            ? el.state.animals.find((a) => a.id === 'wolken:drache')
-            : el.rides.find((b) => b.id === 'ride:wolken');
+        const d = el.rides.find((b) => b.id === 'ride:wolken');
         if (!d) return false;
         const steps = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] } as const;
         for (const [dir, [dx, dy]] of Object.entries(steps)) {
@@ -3023,17 +2993,15 @@ test(
           if (c.solid || c.ground === 'water' || el.state.animals.some((a) => a.x === x && a.y === y)) continue;
           el.state = { ...el.state, player: { x, y, dir } };
           el.lift();
-          el.apply({ type: 'move', dir, fresh: true });
+          el.apply(pressed ? { type: 'move', dir, fresh: true } : { type: 'move', dir });
           return true;
         }
         return false;
-      }, target);
+      }, fresh);
     await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
-    await ticks(page, 3);
-    expect(await into('drache')).toBe(true); // er wacht auf und liegt mit Sattel auf seinem Kissen
-    await ticks(page, 3);
+    await ticks(page, 3); // er wacht mit ihr auf und liegt sofort mit Sattel auf seinem Kissen (#73)
     await render(page, 3);
-    expect(await into('sattel')).toBe(true);
+    expect(await into(true)).toBe(true);
     await ticks(page, 120);
     await render(page, 3);
     expect(await game.evaluate((el) => (el as unknown as Game).state.ride?.id)).toBe('wolken');
@@ -3053,45 +3021,24 @@ test(
         ride: el.state.ride?.id,
         realm: el.world.realm(p.x, p.y),
         bett: wolken?.bett,
-        glitzi:
-          !!d && el.world.realm(d.x, d.y) === 'wolken' && Math.max(Math.abs(d.x - bed[0]), Math.abs(d.y - bed[1])) <= 4,
-        landed: !!d?.landed,
-        saddle: el.rides.some((b) => b.id === 'ride:wolken'),
+        walker: !!d,
+        saddle: el.rides.some(
+          (b) =>
+            b.id === 'ride:wolken' &&
+            el.world.realm(Math.round(b.x), Math.round(b.y)) === 'wolken' &&
+            Math.max(Math.abs(b.x - bed[0]), Math.abs(b.y - bed[1])) <= 4,
+        ),
       };
     });
-    expect(landed).toEqual({
-      ride: undefined,
-      realm: 'wolken',
-      bett: 'wolken',
-      glitzi: true,
-      landed: true,
-      saddle: false,
-    });
-    // weiter drücken: frisch zu ihm, Antippen; je 2,5 s – kein Rückflug
-    for (let i = 0; i < 4; i++) {
-      await game.evaluate(
-        (node, tap) => {
-          const el = node as unknown as Game;
-          const d = el.state.animals.find((a) => a.id === 'wolken:drache')!;
-          const [dx, dy] = [d.x - el.state.player.x, d.y - el.state.player.y];
-          const dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : dy > 0 ? 's' : 'n';
-          el.apply(tap ? { type: 'move', dir, tap: true, ride: 'wolken' } : { type: 'move', dir, fresh: true });
-        },
-        i % 2 === 1,
-      );
-      await ticks(page, 25);
-    }
-    await render(page, 3);
-    const stayed = await game.evaluate((node) => {
-      const el = node as unknown as Game;
-      const p = el.state.player;
-      return {
-        ride: el.state.ride?.id,
-        realm: el.world.realm(p.x, p.y),
-        saddle: el.rides.some((b) => b.id === 'ride:wolken'),
-      };
-    });
-    expect(stayed).toEqual({ ride: undefined, realm: 'wolken', saddle: false });
+    // sofort wieder mit Sattel auf seinem Kissen am Wolkenbett (#73): kein Wesen, nie zwei Glitzis
+    expect(landed).toEqual({ ride: undefined, realm: 'wolken', bett: 'wolken', walker: false, saddle: true });
+    // ein gehaltener Pfeil zu ihm steigt nie ein (2,5 s); ein neuer Druck steigt sofort ein: gleich weiterfliegen
+    expect(await into(false)).toBe(true);
+    await ticks(page, 25);
+    expect(await game.evaluate((el) => (el as unknown as Game).state.ride?.id)).toBeUndefined();
+    expect(await into(true)).toBe(true);
+    await ticks(page, 3);
+    expect(await game.evaluate((el) => (el as unknown as Game).state.ride?.id)).toBe('wolken');
     await page.evaluate(() => dispatchEvent(new Event('pagehide')));
     expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
       [],
@@ -3101,13 +3048,14 @@ test(
 );
 
 // Glitzi fliegt aus der Grotte bis zum Wolkenbett (#52, Umbau U8), über den Entwickler-Schalter
-// (`?entwickler=wolken&tor=1&bett=hoehle`): geweckt am Höhlenbett aufgesessen, steigt er senkrecht auf und fliegt (in 2D
-// und 3D gezeichnet) bis auf sein Kissen neben dem Wolkenbett; die Figur steigt dort ab, er hat das Bett übernommen und
-// steht als Wesen auf dem Kissen. Der Flug dauert höchstens 30 s. Gespeichert wird nichts
+// (`?entwickler=wolken&tor=1&bett=hoehle`): Die Figur wacht am Höhlenbett auf, er mit ihr, und liegt sofort mit Sattel
+// auf seinem Kissen (#73); aufgesessen steigt er senkrecht auf und fliegt (in 2D und 3D gezeichnet) bis auf sein Kissen
+// neben dem Wolkenbett; die Figur steigt dort ab, er hat das Bett übernommen und liegt sofort wieder mit Sattel auf dem
+// Kissen (#73). Der Flug dauert höchstens 30 s. Gespeichert wird nichts
 test('Spiel: Glitzi fliegt aus der Grotte bis zum Wolkenbett, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
   type Body = { id: string; x: number; y: number; yaw?: number };
-  type Animal = { id: string; x: number; y: number; landed?: boolean };
+  type Animal = { id: string; x: number; y: number };
   type Game = {
     world: {
       cell(x: number, y: number): { solid: boolean; ground: string };
@@ -3126,13 +3074,11 @@ test('Spiel: Glitzi fliegt aus der Grotte bis zum Wolkenbett, ohne Fehler', { ta
   };
   const game = await openGame(page, { clock: true, dev: 'wolken&tor=1&bett=hoehle' });
   const webgl = await expectView(page);
-  const into = (target: 'drache' | 'sattel') =>
-    game.evaluate((node, which) => {
+  // neben den Sattel stellen und zu ihm drücken
+  const into = () =>
+    game.evaluate((node) => {
       const el = node as unknown as Game;
-      const d =
-        which === 'drache'
-          ? el.state.animals.find((a) => a.id === 'wolken:drache')
-          : el.rides.find((b) => b.id === 'ride:wolken');
+      const d = el.rides.find((b) => b.id === 'ride:wolken');
       if (!d) return false;
       const steps = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] } as const;
       for (const [dir, [dx, dy]] of Object.entries(steps)) {
@@ -3145,7 +3091,7 @@ test('Spiel: Glitzi fliegt aus der Grotte bis zum Wolkenbett, ohne Fehler', { ta
         return true;
       }
       return false;
-    }, target);
+    });
   await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
   await ticks(page, 3);
   expect(
@@ -3156,10 +3102,8 @@ test('Spiel: Glitzi fliegt aus der Grotte bis zum Wolkenbett, ohne Fehler', { ta
       ),
     ),
   ).toBe('hoehle');
-  expect(await into('drache')).toBe(true); // er wacht auf und liegt mit Sattel auf seinem Kissen
-  await ticks(page, 3);
-  await render(page, 3);
-  expect(await into('sattel')).toBe(true);
+  await render(page, 3); // er wacht mit ihr auf und liegt sofort mit Sattel auf seinem Kissen (#73)
+  expect(await into()).toBe(true);
   // fliegen, bis die Figur abgestiegen ist (höchstens 30 s ab dem Aufsitzen, nach 12 s noch in der Luft); unterwegs
   // glatt (#65): das Bild liegt auch schräg zwischen den Feldern, in 3D dreht er stufenlos nach dem Kurs (`yaw`), nicht
   // nur in 90°-Schritten. Je 2 s eine Pose ab dem Aufsitzen: Liegt das Höhlenbett nah am Wolkenbett, landet er nach
@@ -3209,20 +3153,17 @@ test('Spiel: Glitzi fliegt aus der Grotte bis zum Wolkenbett, ohne Fehler', { ta
       ride: el.state.ride?.id,
       realm: el.world.realm(p.x, p.y),
       bett: wolken?.bett,
-      glitzi:
-        !!d && el.world.realm(d.x, d.y) === 'wolken' && Math.max(Math.abs(d.x - bed[0]), Math.abs(d.y - bed[1])) <= 4,
-      landed: !!d?.landed,
-      saddle: el.rides.some((b) => b.id === 'ride:wolken'),
+      walker: !!d,
+      saddle: el.rides.some(
+        (b) =>
+          b.id === 'ride:wolken' &&
+          el.world.realm(Math.round(b.x), Math.round(b.y)) === 'wolken' &&
+          Math.max(Math.abs(b.x - bed[0]), Math.abs(b.y - bed[1])) <= 4,
+      ),
     };
   });
-  expect(landed).toEqual({
-    ride: undefined,
-    realm: 'wolken',
-    bett: 'wolken',
-    glitzi: true,
-    landed: true,
-    saddle: false,
-  });
+  // sofort wieder mit Sattel auf seinem Kissen am Wolkenbett (#73): kein Wesen, nie zwei Glitzis
+  expect(landed).toEqual({ ride: undefined, realm: 'wolken', bett: 'wolken', walker: false, saddle: true });
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
   expect(errors).toEqual([]);

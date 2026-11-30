@@ -950,3 +950,7 @@ Offen seit #26, jetzt für das Kind live. Kein Spielstand geht kaputt, kein `VER
   - **Keine Sehenswürdigkeit:** Der Drache ist Kulisse; zum Trampolin führt schon `wolken:trampolin`, dort kündigt das Rad sich mit seinem Ton an.
 - **Budget:** erst gekürzt (geteilte Helfer `key` aus `mitwachsen-ride-kit.ts` statt neun Kopien, `bare` einmal statt dreimal, Inselplätze `spotsOn` für Türmchen und Drachen: −0,5 KB), dann nach der Regel (unter 3 % Luft) auf gemessen + 10 %: Welt-Paket Wolken 88,0 von 96,8 KB (vorher 85,8 von 87,3), Kern 208,6 von 217,6 KB, vorab gespeichert ohne Three.js 900,2 von 958 KiB.
 - **Tests:** `worlds/wolken/mitwachsen-papierdrache.test.ts`, Lage in `mitwachsen-wolken.test.ts` („Höhe und Himmel“, „Füllung“; alle vier Lagen samt quer versetzter Welten), Browser-Test „Spiel: Trampolin federt, Pfau schlägt sein Rad, die Rutsche trägt die Figur hinab“ (2D und 3D, erweitert statt neu).
+
+## Glitzi setzt sich am Bett sofort hin (Issue #73, 30.11.2026), gebaut
+
+Steht die Figur mit ihm an einem Bett (höchstens `BACK` von Kissen oder Bett, `atBed`), liegt er gleich mit Sattel auf dem Kissen und man kann sofort losfliegen, in allen Welten mit Bett, 2D und 3D. Morgens wacht er mit ihr auf (`rise`), nach der Landung bleibt kein `Animal.landed` mehr (das Feld ist weg, es wurde nie gespeichert), zu Fuß zählt auch das Bett. Schutz gegen Versehen wie bei jedem Fahrzeug: gehaltener Pfeil steigt nie ein, ein Pfeil in den ersten 2 s steigt wieder ab. Spezifikation: docs/specs/mitwachsen.md.
