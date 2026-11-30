@@ -179,11 +179,6 @@ function buddyBad(w: World, check: Check, bad: string[]) {
 }
 
 describe('Glitzi fliegt: Strecken', () => {
-  it('die Seeds der Strecken liegen in allen vier Lagen des Gangs (Süd, Nord, West, Ost)', () => {
-    const lagen = new Set(ROUTE_SEEDS.map((seed) => worldFor(seed).gates.get('wolken')!.out.join()));
-    expect([...lagen].sort()).toEqual(['-1,0', '0,-1', '0,1', '1,0']);
-  });
-
   it.each(ROUTE_SEEDS)(
     'Seed %i: erster Flug von jedem Bett: vom Kissen bis neben die Torplatte des Wolkentors, nie über eine Torplatte, 15–30 s, höchstens 13,2 Felder je s; als Begleiter von Bett zu Bett (Lichtung ↔ Wolkenbett, Festfahrt bis zum Lichtungsbett), seit #52 aus Gletschertal und Grotte bis aufs Kissen am Wolkenbett (gerade oder durch die Tür seiner Welt)',
     (seed) => {
@@ -233,6 +228,11 @@ describe('Glitzi fliegt: Strecken', () => {
       expect(bad, `Seed ${seed}`).toEqual([]);
     },
   );
+  // nach den Strecken: Die Welten sind dann schon gebaut (sonst baut dieser Test allein alle, auf dem Runner über 60 s)
+  it('die Seeds der Strecken liegen in allen vier Lagen des Gangs (Süd, Nord, West, Ost)', () => {
+    const lagen = new Set(ROUTE_SEEDS.map((seed) => worldFor(seed).gates.get('wolken')!.out.join()));
+    expect([...lagen].sort()).toEqual(['-1,0', '0,-1', '0,1', '1,0']);
+  });
 });
 
 describe('Glitzi fliegt: Regeln', () => {
