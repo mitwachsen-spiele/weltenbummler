@@ -14,6 +14,7 @@ import { BLOCK, SHOWER, kindOf } from '../src/scripts/games/mitwachsen-weather';
 import {
   FRAME_MS,
   arrive,
+  diagnoseOnFailure,
   drawEvery,
   expectView,
   gotoGame,
@@ -27,6 +28,9 @@ import {
   view3d,
   watchErrors,
 } from './helpers';
+
+// Bei Fehlschlag: wie weit das Spiel kam, Seed, Pakete, offene Anfragen und Konsole ins Log (#68)
+diagnoseOnFailure();
 
 /**
  * Das Welt-Paket der Eis-Welt holen und einbauen, wie im Spiel, sobald das Eistor eine Rolle spielt (die Tests öffnen das
@@ -3082,16 +3086,18 @@ test('Spiel: Glitzi fliegt aus der Grotte bis zum Wolkenbett, ohne Fehler', { ta
   await ticks(page, 3);
   await render(page, 3);
   expect(await into('sattel')).toBe(true);
-  await ticks(page, 120);
-  await render(page, 3);
-  expect(await game.evaluate((el) => (el as unknown as Game).state.ride?.id)).toBe('wolken');
-  expect(await game.evaluate((el) => !!(el as unknown as { r3d: unknown }).r3d)).toBe(webgl);
-  // fliegen, bis die Figur abgestiegen ist (höchstens 30 s ab dem Aufsitzen); unterwegs glatt (#65): das Bild liegt
-  // auch schräg zwischen den Feldern, in 3D dreht er stufenlos nach dem Kurs (`yaw`), nicht nur in 90°-Schritten
+  // fliegen, bis die Figur abgestiegen ist (höchstens 30 s ab dem Aufsitzen, nach 12 s noch in der Luft); unterwegs
+  // glatt (#65): das Bild liegt auch schräg zwischen den Feldern, in 3D dreht er stufenlos nach dem Kurs (`yaw`), nicht
+  // nur in 90°-Schritten. Je 2 s eine Pose ab dem Aufsitzen: Liegt das Höhlenbett nah am Wolkenbett, landet er nach
+  // knapp 20 s, und Proben erst ab 12 s je 2,5 s gaben dann nur drei Posen (#72, Seeds 345175160 und 2846729558)
   type Pose = { x: number; y: number; yaw?: number; turn?: number };
   const poses: Pose[] = [];
-  let flown = 120;
-  for (; flown < 320 && (await game.evaluate((el) => !!(el as unknown as Game).state.ride)); flown += 25) {
+  const riding = () => game.evaluate((el) => (el as unknown as Game).state.ride?.id);
+  let flown = 0;
+  do {
+    await ticks(page, 20);
+    flown += 20;
+    if (flown === 120) expect(await riding()).toBe('wolken');
     await render(page, 1);
     const pose = await game.evaluate((node) => {
       const el = node as unknown as Game;
@@ -3102,9 +3108,9 @@ test('Spiel: Glitzi fliegt aus der Grotte bis zum Wolkenbett, ohne Fehler', { ta
       return b && { x: b.x, y: b.y, yaw: b.yaw, turn: mesh?.rotation.y };
     });
     if (pose) poses.push(pose);
-    await ticks(page, 25);
-  }
-  expect(flown).toBeLessThanOrEqual(320);
+  } while (flown < 320 && (await riding()) === 'wolken');
+  expect(flown).toBeGreaterThan(120);
+  expect(await game.evaluate((el) => !!(el as unknown as { r3d: unknown }).r3d)).toBe(webgl);
   const frac = (v: number) => Math.abs(v - Math.round(v)) > 0.05;
   const off = (a: number) => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
   expect(poses.length).toBeGreaterThan(3);

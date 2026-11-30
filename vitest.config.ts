@@ -30,12 +30,13 @@ if (CI) console.log(`::notice title=Zeitbudget::Kalibrierung ${calib.toFixed(0)}
  */
 /**
  * Schnitte zwischen den Teilen des tiefen Laufs: ab hier (Pfad relativ zum Projekt) der nächste Teil; seit 30.11.2026
- * (#52) die Wolkenwelt in zwei Teilen (bis `mitwachsen-glitzi-kommt`, ab `mitwachsen-schafe`)
+ * (#52) die Wolkenwelt in zwei Teilen (bis `mitwachsen-glitzi-kommt`, ab `mitwachsen-regen`; bis #68 ab
+ * `mitwachsen-schafe`: Teil 3 brauchte in gates:ci 233 und 237 s von 220 s, Teil 4 nur 98 s)
  */
 const DEEP_CUTS = [
   'src/scripts/games/worlds/eis/',
   'src/scripts/games/worlds/wolken/',
-  'src/scripts/games/worlds/wolken/mitwachsen-schafe',
+  'src/scripts/games/worlds/wolken/mitwachsen-regen',
 ];
 
 /**
@@ -75,7 +76,7 @@ class ByFolder extends BaseSequencer {
    * Welten teilen. Geschnitten an `DEEP_CUTS` (Ordnergrenzen): seit 28.11.2026 zwei Teile (Teil 1 130 s, Teil 2 159 s
    * mit einem Worker), seit 29.11.2026 (#25) drei, weil Teil 2 in gates:ci 223 s von 220 s brauchte: die Wolkenwelt
    * bekommt ihren eigenen Teil; seit 30.11.2026 (#52) vier, weil die Wolkenwelt in gates:ci 214 s von 220 s brauchte (über
-   * 85 %): sie liegt in zwei Teilen. Reißt ein Teil in gates:ci seine Grenze, einen Schnitt verschieben oder einen weiteren
+   * 85 %): sie liegt in zwei Teilen; seit #68 mit dem Sonnenregen (#28) im vierten statt im dritten Teil. Reißt ein Teil in gates:ci seine Grenze, einen Schnitt verschieben oder einen weiteren
    * Teil anlegen; andere Teilungen (`--shard=k/n`) nach Anzahl
    */
   override shard(files: TestSpecification[]) {

@@ -10,8 +10,20 @@ import { join } from 'node:path';
 import { parseServiceWorker } from '../scripts/pwa.ts';
 import { SLEEP_LOCK } from '../src/scripts/games/mitwachsen-state.ts';
 import { RITUAL_MS } from '../src/scripts/games/pwa-update.ts';
-import { expectView, hasWebGL, openGame, reloadGame, render, settled, watchErrors } from './helpers.ts';
+import {
+  diagnoseOnFailure,
+  expectView,
+  hasWebGL,
+  openGame,
+  reloadGame,
+  render,
+  settled,
+  watchErrors,
+} from './helpers.ts';
 import { CHUNK, VERSIONS } from './versions-dirs.ts';
+
+// Bei Fehlschlag: wie weit das Spiel kam, Seed, Pakete, offene Anfragen und Konsole ins Log (#68)
+diagnoseOnFailure();
 
 // Diese Tests warten echte Abläufe ab (Laden zweier Fassungen, Installation, Schlaflied nach echter Uhr, Neuladen, teils
 // zwei Tabs): In `gates:ci` (2 CPUs, in 2D, einzeln im Projekt `pwa-update`) brauchte der längste 20 s, zwei Drittel der

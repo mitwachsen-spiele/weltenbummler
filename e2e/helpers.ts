@@ -2,7 +2,7 @@
 // Test-Uhr (Takte und Bilder auf Zuruf). Nie auf Uhrzeit oder eine Zahl von Bildern warten, sondern auf einen Zustand:
 // Die Pipeline zeichnet ohne Grafikkarte, dort dauert alles ein Vielfaches.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 /**
  * So lange darf das Spiel zum Stehen brauchen: Laden samt Three.js und erstem 3D-Bild, in der Pipeline und in
@@ -225,4 +225,89 @@ export async function openMenu(page: Page) {
   const menu = page.locator('dialog.mw-settings');
   await expect(menu).toHaveJSProperty('open', true);
   return menu;
+}
+
+/** So lange darf die Seite für die Diagnose antworten; sonst hängt ihr Hauptfaden (eine Schleife im Spiel) */
+const PROBE_MS = 5000;
+
+/**
+ * Diagnose bei Fehlschlag (#68): Ein Test, der nach dem Laden hängt (etwa 30 s auf `settled`), schreibt ins Log, wie weit
+ * das Spiel kam – Klassen samt Zeit seit dem Aufruf (`ready`: Welt offen, `three`: 3D-Ansicht da, `settled`: erstes Bild),
+ * Seed und Besuche der Welt, offene und geladene Welt-Pakete, ob der Service Worker die Seite steuert, Anfragen ohne
+ * Antwort und die Konsole der Seite – und hängt es an den Bericht (`diagnose`, samt Trace). Antwortet die Seite nicht,
+ * steht das da: Dann hängt ihr Hauptfaden. Einmal je Spec-Datei aufrufen, die das Spiel öffnet
+ */
+export function diagnoseOnFailure() {
+  const logs = new WeakMap<Page, { console: string[]; pending: Map<unknown, string> }>();
+  test.beforeEach(async ({ page }) => {
+    const log = { console: [] as string[], pending: new Map<unknown, string>() };
+    logs.set(page, log);
+    const started = Date.now();
+    const at = () => ((Date.now() - started) / 1000).toFixed(1);
+    page.on('console', (m) => log.console.push(`${at()} s ${m.type()}: ${m.text()}`));
+    page.on('pageerror', (e) => log.console.push(`${at()} s pageerror: ${e.message}`));
+    page.on('request', (r) => log.pending.set(r, `${at()} s ${r.method()} ${r.url()}`));
+    page.on('requestfinished', (r) => log.pending.delete(r));
+    page.on('requestfailed', (r) => log.pending.set(r, `${log.pending.get(r) ?? r.url()} – ${r.failure()?.errorText}`));
+    // Zeiten der Klassen am Spiel seit dem Aufruf der Seite (echte Uhr, die Test-Uhr stellt nur performance.now)
+    await page.addInitScript(() => {
+      const t0 = Date.now();
+      const marks: Record<string, number> = {};
+      (window as unknown as { __MW_BOOT: typeof marks }).__MW_BOOT = marks;
+      new MutationObserver(() => {
+        const el = document.querySelector('larmic-mitwachsen');
+        for (const c of el?.classList ?? []) marks[c] ??= Date.now() - t0;
+      }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    });
+  });
+  test.afterEach(async ({ page }, info) => {
+    if (info.status === info.expectedStatus) return;
+    const log = logs.get(page);
+    const probe = page.evaluate(() => {
+      type Game = {
+        saved?: { seed: number; visits: number };
+        opening?: string;
+        live?: string;
+        packs?: { loaded: readonly { id: string }[]; loading: Map<string, unknown> };
+        gl3d?: unknown;
+        r3d?: unknown;
+      };
+      const el = document.querySelector('larmic-mitwachsen');
+      const g = el as unknown as Game | null;
+      return {
+        url: location.pathname + location.search,
+        classes: el?.className ?? '(kein Spiel)',
+        boot: (window as unknown as { __MW_BOOT?: Record<string, number> }).__MW_BOOT ?? null,
+        saved: g?.saved && { seed: g.saved.seed, visits: g.saved.visits },
+        opening: g?.opening,
+        live: g?.live,
+        packs: g?.packs && {
+          loaded: g.packs.loaded.map((p) => p.id),
+          pending: [...g.packs.loading.keys()].filter((id) => !g.packs?.loaded.some((p) => p.id === id)),
+        },
+        gl3d: !!g?.gl3d,
+        r3d: !!g?.r3d,
+        sw: !!navigator.serviceWorker?.controller,
+        webgl: !!document.createElement('canvas').getContext('webgl2'),
+      };
+    });
+    const state = await Promise.race([
+      probe.then(
+        (s) => JSON.stringify(s),
+        (e: Error) => `Seite nicht lesbar: ${e.message.split('\n')[0]}`,
+      ),
+      new Promise<string>((done) =>
+        setTimeout(() => done(`Seite antwortet nicht in ${PROBE_MS} ms (Hauptfaden hängt?)`), PROBE_MS),
+      ),
+    ]);
+    const text = [
+      `DIAGNOSE ${info.project.name} › ${info.title} (${info.status}, ${(info.duration / 1000).toFixed(1)} s)`,
+      `Spiel: ${state}`,
+      `Anfragen ohne Antwort: ${[...(log?.pending.values() ?? [])].join(' | ') || 'keine'}`,
+      'Konsole:',
+      ...(log?.console.slice(-40) ?? []).map((l) => `  ${l}`),
+    ].join('\n');
+    console.log(text);
+    await info.attach('diagnose', { body: text, contentType: 'text/plain' });
+  });
 }

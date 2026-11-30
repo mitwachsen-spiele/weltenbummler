@@ -10,6 +10,8 @@ npm-debug.log*
 test-results/
 .e2e/
 playwright-report/
+# Fehler-Artefakte von npm run gates:ci je Lauf (scripts/ci-local.sh)
+.ci-fails/
 coverage/
 # Teile des Laufs mit Abdeckung (npm run test:cov:1 bis :3), zusammengeführt von test:cov:merge
 .vitest/

@@ -138,10 +138,17 @@ if [ -n "$E2E" ] && [ "$E2E" -gt "$E2E_WARN" ]; then
 fi
 
 if [ "$RC" -ne 0 ]; then
+  # Fehler-Artefakte zusätzlich je Lauf unter .ci-fails/<Zeit>/ (samt Log): Der nächste Lauf überschreibt test-results/,
+  # ein seltener Fehler soll danach noch auszuwerten sein (#68). Aufräumen von Hand, wenn ausgewertet
+  KEEP=$ROOT/.ci-fails/$(date +%Y%m%d-%H%M%S)
+  mkdir -p "$KEEP"
+  cp "$TMP/log" "$KEEP/gates-ci.log"
   for d in test-results playwright-report; do
     rm -rf "${ROOT:?}/$d"
-    docker cp "$NAME:/work/$d" "$ROOT/$d" >/dev/null 2>&1 && echo "gates:ci: $d/ liegt im Arbeitsbaum"
+    docker cp "$NAME:/work/$d" "$ROOT/$d" >/dev/null 2>&1 && echo "gates:ci: $d/ liegt im Arbeitsbaum" &&
+      cp -R "$ROOT/$d" "$KEEP/$d"
   done
+  echo "gates:ci: Fehler-Artefakte bleiben in ${KEEP#"$ROOT"/}/ (Diagnose der Browser-Tests im Log: DIAGNOSE)"
   echo "gates:ci: ROT – nicht wegerklären: Ursache finden (Trace: npx playwright show-trace test-results/…/trace.zip)" >&2
   [ $# -gt 0 ] || rm -f .ci-local-ok
   exit "$RC"
