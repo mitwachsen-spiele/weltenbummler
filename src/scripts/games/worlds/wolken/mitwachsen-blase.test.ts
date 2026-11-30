@@ -162,7 +162,7 @@ describe('Glitzerblase: Lage', () => {
   function placeFaults(w: World, halt: Point, stones: readonly Point[]): string[] {
     const bad: string[] = [];
     const at = wolkenField(w)!;
-    if (stones.length !== 4) bad.push(`${stones.length} Zahlensteine`);
+    if (stones.length !== 3) bad.push(`${stones.length} Zahlensteine`); // seit #76 drei
     if (key(halt) !== key(at(...WOLKEN.blase.halt))) bad.push('Ring nicht am Platz');
     const foot = new Set(reachable(w, [], w.homes.wolken.wake[0]!).map(key));
     const spawns = new Set([...w.spawns.values()].map(key));
@@ -332,7 +332,7 @@ describe('Glitzerblase: fahren', () => {
     const s0 = awake(w);
     const stones = stonesIn(w);
     const r = blaseRoute(w)!;
-    const by = beside(s0, w, stones[2]!); // Stein 3 erreicht man über die Steine 2 und 4 (ein kleiner Pfad)
+    const by = beside(s0, w, stones[2]!); // Stein 3, der letzte des kleinen Pfads
     const on = run(by.s, w, [{ type: 'move', dir: by.dir, fresh: true }]);
     const e = on.events.find((x) => x.type === 'cloudstone');
     expect(e).toMatchObject({ type: 'cloudstone', n: 3 });
@@ -345,6 +345,22 @@ describe('Glitzerblase: fahren', () => {
     expect(three.took).toBeGreaterThan(3 * one - 10);
     expect(three.took).toBeLessThan(3 * one + 80);
     expect(three.sky).toEqual([]);
+  });
+
+  it('seit #76 nur 1 bis 3: drei Steine mit 1, 2, 3; eine 4 aus einem Spiel davor fährt drei Runden, der Stern steht auf der 3', () => {
+    const w = worldFor(1);
+    const stones = stonesIn(w);
+    expect(WOLKEN.blase.stones).toHaveLength(3);
+    expect(stones.map((p) => w.cell(...p).note)).toEqual([1, 2, 3]);
+    const s = { ...awake(w), laps: { [BLASE]: 4 } };
+    expect(blase.laps!(s, w)).toBe(3);
+    const star = blaseBodies(s, w, AT).find((b) => b.id === 'blase:wahl');
+    expect(star).toMatchObject({ x: stones[2]![0], y: stones[2]![1] });
+    const one = lapTicks(blaseRoute(w)!.path.length - 1);
+    const done = ride(s, w); // nichts bricht: drei Runden am Stück, dann aussteigen am Ring
+    expect(done.took).toBeGreaterThan(3 * one - 10);
+    expect(done.took).toBeLessThan(3 * one + 80);
+    expect(done.sky).toEqual([]);
   });
 
   it('Glitzi als Begleiter fliegt nebenher (kein Tunnel) und landet danach bei der Figur oder führt zu den Zahlensteinen', () => {
@@ -478,6 +494,6 @@ describe('Glitzerblase: Bild und Ton', () => {
     });
     expect(blaseFx({ type: 'ride', what: 'board', id: 'wolken', x: 0, y: 0 })).toBeUndefined();
     expect(stoneScore(1)).toHaveLength(1);
-    expect(stoneScore(4)).toHaveLength(4);
+    expect(stoneScore(3)).toHaveLength(3);
   });
 });

@@ -78,8 +78,9 @@ describe('Funkel fein', () => {
     expect(halos(funkelParts({ kind: 'loco' }))).toHaveLength(0);
     const lit = halos(funkelParts({ kind: 'loco', lit: true }));
     expect(lit.map((p) => p[6])).toEqual([FUNKEL_COLORS.glow]);
-    for (const n of [0, 1, 2, 3, 4]) {
+    for (const n of [0, 1, 2, 3]) {
       const h = halos(funkelParts({ kind: 'rear', lights: n }));
+      // drei Lichter (seit #76), je Runde eines
       expect(h).toHaveLength(n);
       expect(h.every((p) => p[6] === FENCE_CRYSTAL)).toBe(true);
     }

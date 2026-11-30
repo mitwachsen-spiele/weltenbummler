@@ -20,7 +20,7 @@ import { FENCE_CRYSTAL } from '../../../../data/games/worlds/grube/mitwachsen-fu
 import type { Cell } from '../../mitwachsen-cell';
 import type { Laid, WorldRules } from '../../mitwachsen-pack-types';
 import { rank, stageOf, withRidden } from '../../mitwachsen-ride-save';
-import { MAX_LAPS, type RideRoute, type Rider, type Vehicle } from '../../mitwachsen-rider';
+import { MAX_LAPS, lapsIn, type RideRoute, type Rider, type Vehicle } from '../../mitwachsen-rider';
 import type { World } from '../../mitwachsen-world';
 
 /** Funkel in `RIDES` */
@@ -103,11 +103,11 @@ export function layGrube(laid: Laid): [StoryId, Point][] {
 }
 
 /**
- * Plätze der vier Zahlensteine am Grubenhalt (Issue 48), in der Reihenfolge 1 bis 4: in der äußeren Reihe des
+ * Plätze der drei Zahlensteine am Grubenhalt (Issue 48, bis #76 vier), in der Reihenfolge 1 bis 3: in der äußeren Reihe des
  * Bahnsteigs (kein Gleis unter den acht Nachbarn), am Ende gegenüber vom Klangstein `stone`, weiter als `STONES_FROM_SEAT`
  * vom Sitz (kein Warteplatz, das Aussteigen bleibt frei). Im Bild von links nach rechts (bei einem Bahnsteig von Nord
  * nach Süd von oben nach unten). Die innere Reihe davor bleibt frei: Von dort und von außen läuft man hinein. Leer, wenn
- * keine vier Platz haben
+ * keine drei Platz haben (`MAX_LAPS`)
  */
 export function lapStones(map: ReadonlyMap<string, Cell>, seat: Point, stone: Point): Point[] {
   const far = ([x, y]: Point, [ox, oy]: Point) => Math.hypot(x - ox, y - oy);
@@ -124,7 +124,7 @@ export function lapStones(map: ReadonlyMap<string, Cell>, seat: Point, stone: Po
 export const STONES_FROM_SEAT = 2.5;
 
 const stones = new WeakMap<World, readonly Point[]>();
-/** Die Zahlensteine einer Welt in der Reihenfolge 1 bis 4 (leer vor dem Graben oder ohne Grotte), je Welt einmal */
+/** Die Zahlensteine einer Welt in der Reihenfolge 1 bis 3 (leer vor dem Graben oder ohne Grotte), je Welt einmal */
 export function lapStonesOf(world: World, s: Pick<Rider, 'packs'>): readonly Point[] {
   const seat = funkelRoute(world, s)?.stops.home;
   if (!seat) return [];
@@ -140,8 +140,8 @@ export function lapStonesOf(world: World, s: Pick<Rider, 'packs'>): readonly Poi
   return found;
 }
 
-/** So viele Runden sind für Funkel gewählt (ohne Wahl und nach dem Neuladen eine) */
-export const lapsOf = (s: Pick<Rider, 'laps'>) => s.laps?.[FUNKEL.id] ?? 1;
+/** So viele Runden sind für Funkel gewählt (ohne Wahl und nach dem Neuladen eine; höchstens `MAX_LAPS`) */
+export const lapsOf = (s: Pick<Rider, 'laps'>) => lapsIn(s.laps?.[FUNKEL.id]);
 
 /** So weit (Felder) steht der Klangstein am Grubenhalt mindestens vom Sitz: hinter den Warteplätzen, am Ende des Bahnsteigs */
 export const STONE_FROM_SEAT = 4;

@@ -115,7 +115,7 @@ export type Deco =
   | 'stardust' // Sternstaub der Füllung auf Sternwolke und Regenbogenberg (flach, begehbar, nur Zierde)
   | 'starlantern' // Sternlaterne an Brückenköpfen, Portal und Blasenring (fest, nur Zierde)
   | 'bubblering' // Blasenring am Rand der Bettwolke: Halt der Glitzerblase (#27, begehbar; dort pustet er sie)
-  | 'cloudstone' // Zahlenstein der Glitzerblase, ein Wolkenbällchen (#27, flach, begehbar; `note`: seine Zahl 1 bis 4)
+  | 'cloudstone' // Zahlenstein der Glitzerblase, ein Wolkenbällchen (#27, flach, begehbar; `note`: seine Zahl 1 bis 3)
   | 'kitepole' // Pfahl des Papierdrachen auf der Blütenwolke (#71; fest, nur Kulisse, den Drachen zeichnet das Paket als Körper)
   | 'cloudtower' // Wolkentürmchen auf Hüpfwolke, Blütenwolke und Regenbogenberg (U7 #51; fest, nur Zierde, `color` sein Fähnchen)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)

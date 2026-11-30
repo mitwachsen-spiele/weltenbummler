@@ -124,7 +124,7 @@ export const WOLKEN = {
   /**
    * Glitzerblase (#27): ihr Halt, der Blasenring (`halt`), auf dem Rand der Bettwolke, der der Schleife am nächsten ist
    * (fünf Felder vor `lane.start`, dazwischen Wulst und Himmel: die Blase fliegt hinüber, ein Steg braucht es nicht);
-   * daneben der kleine Pfad der Zahlensteine 1 bis 4 (`stones`, in dieser Reihe vom Ring weg). Liegt in allen vier Lagen
+   * daneben der kleine Pfad der Zahlensteine 1 bis 3 (`stones`, in dieser Reihe vom Ring weg; bis #76 auch 4 bei (−3, 18)). Liegt in allen vier Lagen
    * auf freiem Boden, den man erreicht, fern von Garten, Gieß-Wölkchen, Kissen und dem Weg Mündung → Bett (Test)
    */
   blase: {
@@ -133,7 +133,6 @@ export const WOLKEN = {
       [-4, 20],
       [-4, 19],
       [-3, 19],
-      [-3, 18],
     ] as const,
     /**
      * Bild: Reisehöhe über dem Himmel (dazu der Bogen von `flightZ`), so viel höher zur Sternwolke hin, so viel tiefer an

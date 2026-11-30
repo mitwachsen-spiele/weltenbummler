@@ -278,8 +278,8 @@ export function funkelFx(e: RideEvent): RideFx | undefined {
 /**
  * Bahnsteig an Funkels Halt (Issue 39), sobald der Gang gegraben ist und die Figur in der Grotte ist: je Feld des
  * Bahnsteigs eine Planke flach auf dem Boden und ein Schild auf dem Feld, das am weitesten vom Sitz liegt (zur Kamera
- * gewandt). Nur Bild: Die Felder bleiben begehbar wie zuvor, die Warteplätze der Tiere bleiben. Dazu die vier
- * Zahlensteine (Issue 48, feste Felder: `lapStones`), der gewählte in Petrol mit heller Ziffer, die anderen mit goldener
+ * gewandt). Nur Bild: Die Felder bleiben begehbar wie zuvor, die Warteplätze der Tiere bleiben. Dazu die drei
+ * Zahlensteine (Issue 48, bis #76 vier; feste Felder: `lapStones`), der gewählte in Petrol mit heller Ziffer, die anderen mit goldener
  */
 export function haltBodies(state: State, world: World): readonly RideBody[] {
   const r = funkelRoute(world, state);

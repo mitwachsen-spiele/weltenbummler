@@ -240,13 +240,13 @@ describe('Grubenbähnchen Funkel', () => {
   }
 
   /**
-   * Zahlensteine am Grubenhalt (Issue 48): vier feste Steine 1 bis 4 in einer Reihe auf dem Bahnsteig, im Bild von
+   * Zahlensteine am Grubenhalt (Issue 48, seit #76 drei): drei feste Steine 1 bis 3 in einer Reihe auf dem Bahnsteig, im Bild von
    * links nach rechts (oder von oben nach unten), kein Warteplatz, nicht am Aussteigen, nicht am Gleis, jeder zu Fuß
    * zu erreichen; der Klangstein bleibt
    */
   function lapStonesIn(w: World, r: RideRoute, exits: readonly Point[], feet: ReadonlySet<string>, bad: Bad) {
     const stones = lapStonesOf(w, { packs: DUG });
-    if (stones.length !== 4) return void bad(`${stones.length} Zahlensteine`);
+    if (stones.length !== 3) return void bad(`${stones.length} Zahlensteine`);
     stones.forEach((p, i) => {
       const c = w.cell(...p);
       const at = `Zahlenstein ${i + 1} bei ${keyOf(p)}`;
@@ -279,7 +279,7 @@ describe('Grubenbähnchen Funkel', () => {
     return out;
   }
 
-  it('Strecke über die Seeds: geschlossene Runde vom Sitz zum Sitz, 15–20 s, Gleis mit Richtungen, Halt am Bahnsteig, Gang nur für Züge, Klangstein und vier Zahlensteine am Bahnsteig, kein Wohnplatz in der Schleife, der Maulwurf klopft draußen', () => {
+  it('Strecke über die Seeds: geschlossene Runde vom Sitz zum Sitz, 15–20 s, Gleis mit Richtungen, Halt am Bahnsteig, Gang nur für Züge, Klangstein und drei Zahlensteine am Bahnsteig, kein Wohnplatz in der Schleife, der Maulwurf klopft draußen', () => {
     expect(seedsFor(seedRange(1, 20)).flatMap(problems)).toEqual([]);
   });
 
@@ -369,7 +369,7 @@ describe('Grubenbähnchen Funkel', () => {
     expect(lapsOf(s0)).toBe(1);
     expect(funkel.laps!(s0, world)).toBe(1);
     let s = s0;
-    for (const n of [3, 4, 1, 2]) {
+    for (const n of [3, 1, 2]) {
       const at = beside(world, s, n);
       const out = step(at.s, world, { type: 'move', dir: at.dir, fresh: true }, undefined, undefined, RULES);
       const [x, y] = lapStonesOf(world, s)[n - 1]!;
@@ -384,7 +384,7 @@ describe('Grubenbähnchen Funkel', () => {
     expect(JSON.stringify(s.packs)).not.toContain('laps');
   });
 
-  it.each([2, 4])(
+  it.each([2, 3])(
     '%i Runden gewählt: Funkel fährt sie ohne Halt zu Ende, ein Licht je Runde, erst dann steigt die Figur aus',
     (n) => {
       const world = worldOf(1, [HOEHLE_PACK, GRUBE_PACK], DUG);
@@ -444,11 +444,12 @@ describe('Grubenbähnchen Funkel', () => {
     },
   );
 
-  it('mehr als vier oder weniger als eine Runde gibt es nicht; ein Fahrzeug ohne Schleife fährt nie Runden', () => {
+  it('mehr als drei (auch die 4 von vor #76) oder weniger als eine Runde gibt es nicht; ein Fahrzeug ohne Schleife fährt nie Runden', () => {
     const world = worldOf(1, [HOEHLE_PACK, GRUBE_PACK], DUG);
     const { s: s0, dir } = ready(world);
     for (const [want, got] of [
-      [9, 4],
+      [9, 3],
+      [4, 3],
       [0, undefined],
       [2.7, 2],
     ] as const) {
@@ -462,5 +463,8 @@ describe('Grubenbähnchen Funkel', () => {
       );
       expect(out.state.ride?.laps).toBe(got);
     }
+    // eine Wahl von 4 aus einem Spiel vor #76: am Halt leuchten drei, gefahren werden drei, nichts bricht
+    expect(lapsOf({ laps: { grube: 4 } })).toBe(3);
+    expect(funkel.laps!({ ...s0, laps: { grube: 4 } }, world)).toBe(3);
   });
 });

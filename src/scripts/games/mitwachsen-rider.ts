@@ -114,8 +114,14 @@ export type RideRoute = {
 export const vehiclesOf = (packs: readonly { rules?: { vehicle?: Vehicle; more?: readonly Vehicle[] } }[]): Vehicle[] =>
   packs.flatMap((p) => [...(p.rules?.vehicle ? [p.rules.vehicle] : []), ...(p.rules?.more ?? [])]);
 
-/** So viele Runden fährt eine Rundfahrt höchstens am Stück (Zahlensteine 1 bis 4) */
-export const MAX_LAPS = 4;
+/** So viele Runden fährt eine Rundfahrt höchstens am Stück (Zahlensteine 1 bis 3; bis #76 waren es 4) */
+export const MAX_LAPS = 3;
+
+/**
+ * Gewählte Runden in 1 bis `MAX_LAPS` (ganz; ohne Wahl, kaputt oder unter 1: eine). Eine Wahl von 4 aus der Zeit vor
+ * #76 wird 3 (die Wahl wird nicht gespeichert, so kommt sie nur aus einem laufenden Spiel)
+ */
+export const lapsIn = (n: number | undefined): number => Math.min(MAX_LAPS, Math.max(1, Math.floor(n ?? 1) || 1));
 
 /** Wer auf der Festfahrt außer den Tieren noch winkt (Eis-Welt: Schneemänner) */
 export type Fan = { who: string; x: number; y: number };

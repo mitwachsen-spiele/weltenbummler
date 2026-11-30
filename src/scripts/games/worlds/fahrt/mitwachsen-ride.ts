@@ -42,7 +42,7 @@ import {
 } from '../../mitwachsen-ride-kit';
 import { rank, stageOf, withRide } from '../../mitwachsen-ride-save';
 import {
-  MAX_LAPS,
+  lapsIn,
   type End,
   type MoveCmd,
   type RideEngine,
@@ -140,7 +140,7 @@ const firstHome = (c: Ctx, s: Rider) => stageOf(s.packs, c.id) === 'bereit' && c
  * immer zu Ende; leer bei einer Runde und bei Fahrzeugen ohne Schleife
  */
 function lapsFor(c: Ctx, s: Rider, world: World): { laps?: number } {
-  const laps = c.r.loop ? Math.min(MAX_LAPS, Math.max(1, Math.floor(c.v.laps?.(s, world) ?? 1))) : 1;
+  const laps = c.r.loop ? lapsIn(c.v.laps?.(s, world)) : 1;
   return laps > 1 ? { laps } : {};
 }
 
