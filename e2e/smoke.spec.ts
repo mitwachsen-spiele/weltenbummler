@@ -2827,13 +2827,13 @@ test('Spiel: der Steg zur Wolkenwelt biegt einmal und ist kurz, ohne Fehler', { 
   await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
   await ticks(page, 5);
   // Weg von der Mündung bis ans Ende des Gangs (Felder ohne Ding, Himmel oder Wasser, Stufen höhstens eins); die Figur
-  // steht an der Mündung (Kuschelwolke [−13, 20] am Bett, Mündung [0, 1])
+  // steht an der Mündung (Kuschelwolke seit U5 #49 [−9, 14] am Bett, Mündung [0, 1])
   const way = await game.evaluate((node) => {
     const el = node as unknown as Game;
     const g = el.world.gates.get('wolken')!;
     const across = g.out[0] ? [0, 1] : [1, 0];
     const [bx, by] = el.world.homes.wolken.bed;
-    const mouth: [number, number] = [bx + across[0]! * 13 - g.out[0] * 19, by + across[1]! * 13 - g.out[1] * 19];
+    const mouth: [number, number] = [bx + across[0]! * 9 - g.out[0] * 13, by + across[1]! * 9 - g.out[1] * 13];
     const end = [g.mid[0] + g.out[0] * g.deep, g.mid[1] + g.out[1] * g.deep].join();
     const k = (p: readonly number[]) => p.join();
     const from = new Map<string, string | null>([[k(mouth), null]]);
