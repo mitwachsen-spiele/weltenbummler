@@ -407,26 +407,25 @@ function movedGang(places: readonly Layout[], gate: GateId): Gang {
   return aside ? { ...gangOf(places, gate), aside } : gangOf(places, gate);
 }
 
-const asides = new WeakMap<readonly Layout[], Map<GateId, Aside | undefined>>();
+const asides = new Map<string, Aside>();
 /**
  * Lage der Welt hinter dem Tor `gate`, wenn sie neben ihren Gang rücken darf (`Region.aside`, Umbau U4 #48, die
  * Wolkenwelt; `asideOf`): fern dessen, was die Welten nach ihr in `REGIONS` belegen, so wie sie ohne diese Lage liegen
- * (`takenAfter`). Je Lage der Tore einmal gerechnet; undefined für jede andere Welt
+ * (`takenAfter`). Je Lage der Tore einmal gerechnet (sie hängt nur von ihnen ab; wer `kesselPlace` oft fragt, wartet
+ * nicht jedes Mal auf die Grotte); undefined für jede andere Welt und solange sie keinen Platz hat
  */
 function asideFor(places: readonly Layout[], gate: GateId): Aside | undefined {
-  let all = asides.get(places);
-  if (!all) asides.set(places, (all = new Map<GateId, Aside | undefined>()));
-  if (!all.has(gate)) {
-    const r = REGIONS.find((g) => g.behind === gate);
-    const room = liveRoom(r);
-    all.set(
-      gate,
-      r?.aside && room
-        ? asideOf(gangOf(places, gate), roomOf(places, gate), room, r.aside, () => takenAfter(places, gate), outside)
-        : undefined,
-    );
+  const r = REGIONS.find((g) => g.behind === gate);
+  const room = liveRoom(r);
+  if (!r?.aside || !room) return undefined;
+  const k = `${gate}|${places.map((p) => [p.id, p.mid, p.out, p.depth, p.end].join()).join('|')}`;
+  let aside = asides.get(k);
+  if (!aside) {
+    if (asides.size > 500) asides.clear();
+    aside = asideOf(gangOf(places, gate), roomOf(places, gate), room, r.aside, () => takenAfter(places, gate), outside);
+    asides.set(k, aside);
   }
-  return all.get(gate);
+  return aside;
 }
 
 /**
