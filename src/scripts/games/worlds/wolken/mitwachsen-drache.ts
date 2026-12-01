@@ -29,7 +29,8 @@
 // folgt er ohne Sattel (`solo`). Seit #47 übernimmt er das Bett, an dessen Kissen die Figur mit ihm ankommt (seit #52 an
 // jedem Bett, `SHUTTLE`; geflogen: `landed` in mitwachsen-flight.ts, zu Fuß: `arrive`). Seit #73 setzt er sich sofort
 // hin, wenn die Figur mit ihm an einem Bett steht: morgens, nach einer Landung und zu Fuß, damit sie gleich losfliegen
-// kann (wer aus Versehen aufsitzt, steigt wie bei jedem Fahrzeug mit einem Pfeil in den ersten 2 s wieder ab).
+// kann (Antippen steigt erst 3 s nach dem Aussteigen ein, `RideSpec.tapCalm`; wer aus Versehen aufsitzt, steigt wie bei
+// jedem Fahrzeug mit einem Pfeil in den ersten 2 s wieder ab).
 // Fährt die Figur mit einem anderen Fahrzeug, fliegt er nebenher (`aloft`, besetzt kein Feld, das Bild zeichnet sein
 // Paket) und landet am Halt; fährt es durch einen Tunnel (`RideSpec.tunnel`: Bahn, Funkel), wartet er am Halt (`bench`),
 // bis die Figur wieder nah ist. Führt der Funkelfreund zu Neuem, fliegt er an dessen Stelle voraus (`Friend.by`,

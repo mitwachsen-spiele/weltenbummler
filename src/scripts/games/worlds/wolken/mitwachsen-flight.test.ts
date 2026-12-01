@@ -449,6 +449,49 @@ describe('Glitzi fliegt von Bett zu Bett (#47)', () => {
     },
   );
 
+  it('Antippen während und direkt nach der Landung (#73, `tapCalm`): kein Rückflug, er stupst nur an; ein neuer Pfeil zu ihm steigt sofort ein, Antippen erst nach 3 s', () => {
+    const w = worldFor(1);
+    const s0 = woken(ready(w, 'lichtung', OFFEN, OPEN), w);
+    const cloud = cushionOf(w, 'wolken')!;
+    const calm = WOLKEN_SPEC.tapCalm!;
+    expect(calm).toBe(30);
+    const tap = (s: State): Cmd => ({
+      type: 'move',
+      dir: toward(cloud[0] - s.player.x, cloud[1] - s.player.y),
+      fresh: true,
+      tap: true,
+      ride: 'wolken',
+    });
+    // hin bis kurz vor der Landung, dann jeden Takt antippen: über die Landung und `calm` Takte danach
+    const start = beside(s0, w, cushionOf(w, 'lichtung')!)!;
+    let cur = run(start, w, [{ type: 'move', dir: start.player.dir, fresh: true }]).s;
+    for (let i = 0; i < 400 && cur.ride?.phase !== 'arrive'; i++) cur = run(cur, w, [TICK]).s;
+    expect(cur.ride?.phase).toBe('arrive');
+    const events: GameEvent[] = [];
+    for (let i = 0; i < 400 && (cur.ride || cur.tick - (cur.alighted?.at ?? cur.tick) < calm - 1); i++) {
+      const r = run(cur, w, [tap(cur), TICK]);
+      cur = r.s;
+      events.push(...r.events);
+    }
+    expect(rides(events)).toContain('alight');
+    expect(rides(events.slice(events.findIndex((e) => e.type === 'ride' && e.what === 'alight')))).not.toContain(
+      'board',
+    );
+    expect(rides(events)).toContain('nudge'); // er antwortet (bimmelt), fliegt aber nicht
+    expect(cur.ride).toBeUndefined();
+    expect(bettOf(cur.packs)).toBe('wolken');
+    expect(saddled(cur)).toBe(true);
+    // nach `calm` Takten steigt Antippen wieder ein
+    const later = run(cur, w, [TICK, tap(cur), TICK]).s;
+    expect(later.ride?.id).toBe('wolken');
+    // ein neuer Pfeil zu ihm gleich nach der Landung steigt sofort ein
+    const landed = fly(s0, w, cushionOf(w, 'lichtung')!).s;
+    expect(landed.tick - landed.alighted!.at).toBeLessThan(calm);
+    const near = beside(landed, w, cloud)!;
+    const on = run(near, w, [{ type: 'move', dir: near.player.dir, fresh: true }, TICK]).s;
+    expect(on.ride?.id).toBe('wolken');
+  });
+
   it('zu Fuß mit ihm am Kissen angekommen, übernimmt er das Bett (Lichtung und Wolkenwelt, seit #52 auch das Schneebett: von dort fliegt er bis ans Wolkenbett)', () => {
     const w = worldFor(1);
     const s0 = woken(ready(w, 'lichtung', OFFEN, OPEN), w);
