@@ -5,15 +5,19 @@
 # Speicherlimit. Das echte Spiel rendert dort per Software-WebGL; feste Wartezeiten, die auf 18 Kernen reichen, reißen
 # erst hier. Strenger als die Pipeline: kein Wiederholen fehlgeschlagener Browser-Tests.
 # Teile wie die Jobs der Pipeline: static (Format, Lint, Architektur, Typen), build (Build, verify; einmal, sein dist/
-# bekommen die Browser-Teile), test:deep:1 bis :4 (deep), test:cov:1 bis :3 (coverage), test:cov:merge (coverage-merge,
-# mit den Blobs der drei Teile), e2e-site, e2e-game, e2e-3d-1 und e2e-3d-2 (Browser-Jobs). Vorher wird geprüft, dass
-# die Pipeline und dieses Skript jedes Projekt aus playwright.config.ts aufrufen.
+# bekommen die Browser-Teile), test:deep:1 bis :6 (deep), test:cov:1 bis :7 (coverage), test:cov:merge (coverage-merge,
+# mit den Blobs aller Teile), e2e-site, e2e-game-1/2 und e2e-3d-1 bis -3 (Browser-Jobs). Vorher wird geprüft, dass
+# die Pipeline und dieses Skript jedes Projekt aus playwright.config.ts aufrufen und dieselben Teile haben (Matrix der
+# Jobs in deploy.yml, Skripte test:deep:N und test:cov:N in package.json).
 # Parallel seit 30.11.2026 (#69): GATES_PARALLEL Teile laufen gleichzeitig, jeder auf eigenen, nicht überlappenden
 # Kernen (--cpuset-cpus: wie eine Maschine mit 2 vCPUs, nproc und Node sehen 2 Kerne; --cpus würde die Teile per Quote
 # über alle Kerne des Daemons verteilen und in Schüben drosseln). Standard: so viele, wie der freie Speicher des Docker-
 # Daemons (MemAvailable abzüglich Reserve) je PART_MEM_BUDGET_MB erlaubt, höchstens PARALLEL_MAX und so viele, wie
 # Kerne da sind; GATES_PARALLEL=1 = nacheinander wie bis 30.11.2026, Ausgabe live. Die Fristen gelten je Teil, gemessen
-# in seinem Container: Was parallel knapp wird, mit GATES_PARALLEL=1 gegenmessen, nie die Frist anheben.
+# in seinem Container: Was parallel knapp wird, mit GATES_PARALLEL=1 gegenmessen, nie die Frist anheben. Gleichzeitige
+# Teile bremsen einander trotz eigener Kerne (geteilte Hardware des Wirts; 01.12.2026, #90, test:deep:4 allein 152 s,
+# drei gleichzeitig je 173 s, fünf je 196 s: etwa 7 % je weiterem Teil): Die Teile sind so fein geschnitten, dass jeder
+# auch mit PARALLEL_MAX gleichzeitigen Teilen und im langsamsten gemessenen Lauf unter 85 % seiner Frist bleibt.
 # Geprüft wird der Arbeitsstand samt nicht committeter Änderungen (ohne node_modules und Ignoriertes). Nach einem
 # vollen grünen Lauf steht in .ci-local-ok der Tree-Hash des geprüften Stands – gleich `git rev-parse HEAD^{tree}`,
 # sobald genau dieser Stand committet ist. Der Hook .githooks/pre-push verlangt ihn vor jedem Push.
@@ -35,13 +39,15 @@ PART_MEM=${GATES_MEM:-7g}
 # caige-Sitzungen teilen ihn)
 PART_MEM_BUDGET_MB=${PART_MEM_BUDGET_MB:-2200}
 MEM_RESERVE_MB=1500
-PARALLEL_MAX=8
+# Höchstens so viele gleichzeitig, wie beim Schneiden der Teile angenommen (#90: fünf; mehr bremst jeden Teil weiter)
+PARALLEL_MAX=5
 # Fristen je Teil in Sekunden (Dauer im Container auf 2 CPUs). Unit-Tests über alle Seeds über 220 s je Teil: ROT. Der
 # Job deep hat je Teil 8 min samt Einrichten (gut 50 s); auf dem Runner lief test:deep zuletzt etwa ein Drittel langsamer
 # als hier (×1,34). Bis 27.11.2026 lag der Lauf im Job static mit 5 min und durfte hier nur 150 s brauchen (#11); seit
 # 28.11.2026 (229 s mit Glitzi, #23) in Teilen (`test:deep:1` bis `test:deep:4`, seit 29.11.2026 drei, #25, seit
-# 30.11.2026 vier, #52: die Wolkenwelt lag bei 214 s; zusammenhängende Stücke der nach Pfad sortierten Dateien, `ByFolder`
-# in vitest.config.ts), jeder mit dieser Grenze; in der Pipeline vier Jobs (Matrix `part` im Job deep). Alle Seeds bleiben
+# 30.11.2026 vier, #52: die Wolkenwelt lag bei 214 s; seit 01.12.2026 sechs, #90: parallel 235 und 237 s; zusammenhängende
+# Stücke der nach Pfad sortierten Dateien, `ByFolder` in vitest.config.ts), jeder mit dieser Grenze; in der Pipeline
+# sechs Jobs (Matrix `part` im Job deep). Alle Seeds bleiben
 DEEP_MAX=220
 # Die anderen Fristen warnen nur: test:cov:N 190 s (deploy.yml, Job coverage: 9 min ≈ 190 s × 2,5 + 1 min), sonst nach
 # der Regel in deploy.yml zurückgerechnet aus der Frist des Jobs: (Frist − Einrichten) / 2,5 mit Einrichten 1 min (npm ci)
@@ -53,7 +59,7 @@ frist_of() {
     test:deep:*) echo "$DEEP_MAX" ;;
     test:cov:*) echo 190 ;;
     e2e-site) echo 108 ;;
-    e2e-game | e2e-3d-*) echo 132 ;;
+    e2e-game-* | e2e-3d-*) echo 132 ;;
     e2e) echo 420 ;;
   esac
 }
@@ -65,10 +71,17 @@ sha256() { if command -v sha256sum >/dev/null; then sha256sum | cut -d' ' -f1; e
 now() { date +%s; }
 file_of() { echo "$1" | tr ':' '-'; }
 
-# Browser-Teile wie die Browser-Jobs der Pipeline (Projekte und Shards wie in deploy.yml)
+# Browser-Teile wie die Browser-Jobs der Pipeline (Projekte und Shards wie in deploy.yml): e2e-game seit 01.12.2026 in
+# zwei Teilen, e2e-3d in drei (#90: parallel 194 und 152 s von 132 s)
 E2E_SITE='--project=site'
 E2E_GAME='--project=game --project=pwa-update'
 E2E_3D='--project=3d --project=pwa-update-3d'
+GAME_SHARDS=2
+SHARDS_3D=3
+# Teile der Unit-Tests: so viele, wie package.json Skripte test:deep:N und test:cov:N hat (Schnitte in vitest.config.ts)
+count_of() { node -p "Object.keys(require('./package.json').scripts).filter((k) => /^test:$1:[0-9]+\$/.test(k)).length"; }
+DEEP_PARTS=$(count_of deep)
+COV_PARTS=$(count_of cov)
 
 # Jedes Playwright-Projekt muss in einem Browser-Job der Pipeline und in einem Browser-Teil hier stehen, sonst liefe es
 # nur an einer der beiden Stellen
@@ -79,6 +92,22 @@ if [ "$CONFIGURED" != "${IN_CI% }" ] || [ "$CONFIGURED" != "${HERE% }" ]; then
   echo "gates:ci: Playwright-Projekte ($CONFIGURED), Browser-Jobs in deploy.yml (${IN_CI% }) und Browser-Teile in scripts/ci-local.sh (${HERE% }) passen nicht zusammen" >&2
   exit 1
 fi
+
+# Dieselben Teile in der Pipeline: Matrix der Jobs deep und coverage (`part: [1, …, n]`), e2e-game und e2e-3d
+# (`shard: [1, …, n]`), sonst prüfte gates:ci andere Teile als GitHub und verfehlte deren Fristen
+matrix_of() { awk -v job="  $1:" -v key="$2" '$0 == job { on = 1; next } on && /^  [a-z]/ { on = 0 } on && $1 == key":" { gsub(/[^0-9,]/, ""); print; exit }' .github/workflows/deploy.yml; }
+seq_of() { seq 1 "$1" | paste -sd, -; }
+while read -r job key n; do
+  if [ "$(matrix_of "$job" "$key")" != "$(seq_of "$n")" ]; then
+    echo "gates:ci: Job $job in deploy.yml hat die Matrix $key: [$(matrix_of "$job" "$key")], hier sind es $n Teile – Teile in deploy.yml, package.json und scripts/ci-local.sh gleich halten" >&2
+    exit 1
+  fi
+done <<EOF
+deep part $DEEP_PARTS
+coverage part $COV_PARTS
+e2e-game shard $GAME_SHARDS
+e2e-3d shard $SHARDS_3D
+EOF
 
 if ! docker info >/dev/null 2>&1; then
   echo "gates:ci: Docker läuft nicht – bitte starten" >&2
@@ -188,10 +217,14 @@ docker run -d --name "$RUN-platz" --label "wb-ci-run=$RUN" --label "wb-ci-mem=$(
   --cpuset-cpus="$ALL" --memory=32m "$DEPS" sleep infinity >/dev/null
 
 # Teile in der Reihenfolge des Startens: build zuerst (die Browser-Teile warten darauf), static früh (schnelles Rot),
-# dann die längsten zuerst
-NAMES=(build static test:cov:1 test:cov:2 test:cov:3 test:deep:3 test:deep:1 test:deep:2 test:deep:4)
+# dann grob die längsten zuerst (test:deep, test:cov, Browser-Tests), so endet der Lauf mit kurzen Teilen
+NAMES=(build static)
+for ((k = 1; k <= DEEP_PARTS; k++)); do NAMES+=("test:deep:$k"); done
+for ((k = 1; k <= COV_PARTS; k++)); do NAMES+=("test:cov:$k"); done
 if [ $# -eq 0 ]; then
-  NAMES+=(e2e-game e2e-3d-2 e2e-3d-1 e2e-site test:cov:merge)
+  for ((k = 1; k <= SHARDS_3D; k++)); do NAMES+=("e2e-3d-$k"); done
+  for ((k = 1; k <= GAME_SHARDS; k++)); do NAMES+=("e2e-game-$k"); done
+  NAMES+=(e2e-site test:cov:merge)
 else
   NAMES+=(e2e test:cov:merge)
 fi
@@ -199,7 +232,7 @@ N=${#NAMES[@]}
 needs_of() {
   case $1 in
     e2e*) echo build ;;
-    test:cov:merge) echo test:cov:1 test:cov:2 test:cov:3 ;;
+    test:cov:merge) seq 1 "$COV_PARTS" | sed 's/^/test:cov:/' | paste -sd' ' - ;;
   esac
 }
 # Schritte eines Teils im Container (Argumente für playwright test dort als "$@")
@@ -211,8 +244,8 @@ steps_of() {
     build) printf '%s\n' 'step build npm run --silent build' 'step verify npm run --silent verify' ;;
     test:*) echo "step $1 npm run --silent $1" ;;
     e2e-site) echo "step $1 $pw $E2E_SITE" ;;
-    e2e-game) echo "step $1 $pw $E2E_GAME" ;;
-    e2e-3d-*) echo "step $1 $pw $E2E_3D --shard=${1#e2e-3d-}/2" ;;
+    e2e-game-*) echo "step $1 $pw $E2E_GAME --shard=${1#e2e-game-}/$GAME_SHARDS" ;;
+    e2e-3d-*) echo "step $1 $pw $E2E_3D --shard=${1#e2e-3d-}/$SHARDS_3D" ;;
     e2e) echo "step e2e $pw \"\$@\"" ;;
   esac
 }
@@ -269,7 +302,7 @@ run_part() {
   if [ "$rc" -eq 0 ]; then
     case $part in
       build) docker cp "$name:/work/dist" - >"$TMP/dist.tar" || rc=$? ;;
-      test:cov:[0-9]) docker cp "$name:/work/.vitest/blob" - | tar -C "$TMP/cov/.vitest" -x || rc=$? ;;
+      test:cov:[0-9]*) docker cp "$name:/work/.vitest/blob" - | tar -C "$TMP/cov/.vitest" -x || rc=$? ;;
     esac
   else
     mkdir -p "$TMP/out/$i"

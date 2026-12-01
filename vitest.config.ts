@@ -16,8 +16,8 @@ import { budgetMs, calibrate } from './scripts/test-budget.ts';
 const CI = !!process.env.CI;
 const DEEP = process.env.MITWACHSEN_DEEP === '1';
 const coverage = process.argv.includes('--coverage');
-// Ein Teil des Laufs mit Abdeckung (`test:cov:1` bis `test:cov:3`): Die Schwellen gelten erst für die zusammengeführte
-// Abdeckung (`test:cov:merge`), ein Teil allein deckt nur seine Hälfte ab
+// Ein Teil des Laufs mit Abdeckung (`test:cov:1` bis `test:cov:7`): Die Schwellen gelten erst für die zusammengeführte
+// Abdeckung (`test:cov:merge`), ein Teil allein deckt nur einen Teil ab
 const sharded = process.argv.some((a) => a.startsWith('--shard'));
 const calib = calibrate();
 const budget = budgetMs(calib, coverage);
@@ -31,21 +31,35 @@ if (CI) console.log(`::notice title=Zeitbudget::Kalibrierung ${calib.toFixed(0)}
 /**
  * Schnitte zwischen den Teilen des tiefen Laufs: ab hier (Pfad relativ zum Projekt) der nächste Teil; seit 30.11.2026
  * (#52) die Wolkenwelt in zwei Teilen (bis `mitwachsen-glitzi-kommt`, ab `mitwachsen-regen`; bis #68 ab
- * `mitwachsen-schafe`: Teil 3 brauchte in gates:ci 233 und 237 s von 220 s, Teil 4 nur 98 s)
+ * `mitwachsen-schafe`: Teil 3 brauchte in gates:ci 233 und 237 s von 220 s, Teil 4 nur 98 s). Seit 01.12.2026 (#90)
+ * sechs Teile: Im parallelen gates:ci (fünf Teile gleichzeitig) brauchten Teil 1 und 3 235 und 237 s von 220 s; fünf
+ * gleichzeitige Teile laufen je etwa 30 % langsamer als einer allein (gemessen 152 → 196 s). Geschnitten nach der Laufzeit
+ * der Dateien (Ziel: jeder Teil unter 85 % der Grenze, auch im langsamsten Lauf): Kern bis `mitwachsen-wolken-live`,
+ * Steg bis Schlittenbahn der Eiswelt, Rest der Eiswelt bis Höhle samt `wolken/mitwachsen-begleiter`, der Rest der
+ * Wolkenwelt in drei Teilen (ab `mitwachsen-blase`, `mitwachsen-flight`, `mitwachsen-schafe`)
  */
 const DEEP_CUTS = [
-  'src/scripts/games/worlds/eis/',
-  'src/scripts/games/worlds/wolken/',
-  'src/scripts/games/worlds/wolken/mitwachsen-regen',
+  'src/scripts/games/mitwachsen-wolken-steg',
+  'src/scripts/games/worlds/eis/mitwachsen-sled-look',
+  'src/scripts/games/worlds/wolken/mitwachsen-blase',
+  'src/scripts/games/worlds/wolken/mitwachsen-flight',
+  'src/scripts/games/worlds/wolken/mitwachsen-schafe',
 ];
 
 /**
- * Schnitte zwischen den drei Teilen des Laufs mit Abdeckung (`test:cov:1` bis `test:cov:3`): Teil 1 alles außer den
- * Welt-Paketen (Kern, Daten, Bibliothek, Gates), Teil 2 die Pakete von Bahn bis Grotte, Teil 3 die Wolkenwelt. Seit
- * 29.11.2026 (#34): Der ganze Lauf brauchte auf dem Runner 612 s von 660 s; nach der Laufzeit der Dateien etwa 35, 38
- * und 27 von 100, so hat die wachsende Wolkenwelt in ihrem Teil Platz
+ * Schnitte zwischen den Teilen des Laufs mit Abdeckung (`test:cov:1` bis `test:cov:7`). Seit 29.11.2026 (#34) drei
+ * Teile (Kern, Pakete Bahn bis Grotte, Wolkenwelt): Der ganze Lauf brauchte auf dem Runner 612 s von 660 s. Seit
+ * 01.12.2026 (#90) sieben: Im parallelen gates:ci lagen alle drei dauerhaft über ihrer Frist von 190 s (bis 307 s);
+ * geschnitten nach der Laufzeit der Dateien samt Laden (Ziel: jeder Teil unter 85 % der Frist, auch im langsamsten Lauf)
  */
-const COV_CUTS = ['src/scripts/games/worlds/', 'src/scripts/games/worlds/wolken/'];
+const COV_CUTS = [
+  'src/scripts/games/mitwachsen-ride-mix',
+  'src/scripts/games/mitwachsen-wolken-steg',
+  'src/scripts/games/worlds/eis/mitwachsen-ice-rim',
+  'src/scripts/games/worlds/grube/mitwachsen-gang',
+  'src/scripts/games/worlds/wolken/mitwachsen-bruecken',
+  'src/scripts/games/worlds/wolken/mitwachsen-regen',
+];
 
 /** Zusammenhängende Stücke der nach Pfad sortierten Dateien, geschnitten an `cuts` (Teil `index`, 1 …) */
 function cutShard(files: TestSpecification[], root: string, cuts: readonly string[], index: number) {
@@ -55,7 +69,7 @@ function cutShard(files: TestSpecification[], root: string, cuts: readonly strin
 }
 
 /**
- * Teile des Laufs mit Abdeckung (`--shard=k/3`): geschnitten an `COV_CUTS` statt nach Hash, damit die Teile planbar
+ * Teile des Laufs mit Abdeckung (`--shard=k/7`): geschnitten an `COV_CUTS` statt nach Hash, damit die Teile planbar
  * bleiben; innerhalb eines Teils die übliche Reihenfolge (lange Dateien zuerst)
  */
 class CovShards extends BaseSequencer {
@@ -71,13 +85,14 @@ class ByFolder extends BaseSequencer {
     return Promise.resolve([...files].sort((a, b) => a.moduleId.localeCompare(b.moduleId)));
   }
   /**
-   * Teile des tiefen Laufs (`--shard=k/4`, `test:deep:1` bis `test:deep:4`): zusammenhängende Stücke der nach Pfad
+   * Teile des tiefen Laufs (`--shard=k/6`, `test:deep:1` bis `test:deep:6`): zusammenhängende Stücke der nach Pfad
    * sortierten Dateien statt der Verteilung nach Hash, damit die Dateien einer Welt im selben Teil bleiben und sich ihre
    * Welten teilen. Geschnitten an `DEEP_CUTS` (Ordnergrenzen): seit 28.11.2026 zwei Teile (Teil 1 130 s, Teil 2 159 s
    * mit einem Worker), seit 29.11.2026 (#25) drei, weil Teil 2 in gates:ci 223 s von 220 s brauchte: die Wolkenwelt
    * bekommt ihren eigenen Teil; seit 30.11.2026 (#52) vier, weil die Wolkenwelt in gates:ci 214 s von 220 s brauchte (über
-   * 85 %): sie liegt in zwei Teilen; seit #68 mit dem Sonnenregen (#28) im vierten statt im dritten Teil. Reißt ein Teil in gates:ci seine Grenze, einen Schnitt verschieben oder einen weiteren
-   * Teil anlegen; andere Teilungen (`--shard=k/n`) nach Anzahl
+   * 85 %): sie liegt in zwei Teilen; seit #68 mit dem Sonnenregen (#28) im vierten statt im dritten Teil; seit
+   * 01.12.2026 (#90) sechs, siehe `DEEP_CUTS`. Reißt ein Teil in gates:ci seine Grenze, einen Schnitt verschieben oder
+   * einen weiteren Teil anlegen; andere Teilungen (`--shard=k/n`) nach Anzahl
    */
   override shard(files: TestSpecification[]) {
     const { index, count } = this.ctx.config.shard!;
