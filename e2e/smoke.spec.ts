@@ -4167,6 +4167,7 @@ test(
       const el = node as unknown as Game;
       while (el.state.tick < el.state.ritual) el.apply({ type: 'tick' });
     });
+    await packed(page); // was die Takte des Rituals anfordern, ist vor dem Pfeil eingebaut (#77)
     const before = await game.evaluate((el) => ({ ...(el as unknown as Game).state.player }));
     await page.keyboard.press('ArrowUp');
     expect(await game.evaluate((el) => ({ ...(el as unknown as Game).state.player }))).toMatchObject({
@@ -4204,6 +4205,7 @@ test(
         el.apply({ type: 'move', dir });
       return el.world.realm(el.state.player.x, el.state.player.y);
     });
+    await packed(page); // was die Schritte anfordern, ist eingebaut (#77)
     expect(realm).toBe('eis');
     await ticks(page, 200);
     expect(await penguin()).toBe('home');
