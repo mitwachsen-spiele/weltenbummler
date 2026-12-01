@@ -57,6 +57,12 @@ type RideBase = {
    * sondern wartet am Halt (Plan docs/games/wolkenwelt.md, #33)
    */
   tunnel?: true;
+  /**
+   * So viele Takte nach dem Aussteigen aus ihm steigt Antippen nicht ein, es stupst nur an (`nudge`); ein neuer Pfeil
+   * hinein steigt sofort ein. Glitzi (#73): Er liegt nach der Landung gleich wieder mit Sattel da, ein Antippen während
+   * oder kurz nach der Landung flöge sonst gleich zurück
+   */
+  tapCalm?: number;
 };
 
 /** Ein Fahrzeug, das zwischen dem Halt in seiner Welt und dem Halt auf der Lichtung pendelt (Schlitten, Zug) */
@@ -205,6 +211,7 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     color: '#8fe0c4',
     pennant: 'stern',
     out: 'bereit',
+    tapCalm: 30,
   },
   // Trage-Wölkchen der Wolkenwelt: kleine runde Wölkchen mit Gesicht, je 16 bis 20 Felder in 4 bis 5 s hinüber;
   // Signal ein weiches Hinauf (T1 E5 → A5, T2 D5 → G5), leiser als die Fahrzeuge

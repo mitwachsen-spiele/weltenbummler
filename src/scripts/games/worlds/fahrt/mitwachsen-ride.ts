@@ -219,15 +219,21 @@ function nudge(c: Ctx, s: Rider, at: Parked, events: RideEvents) {
   events.push(ev(c, 'nudge', at.seat));
 }
 
+/** Gerade aus ihm ausgestiegen (`RideSpec.tapCalm`, Glitzi #73): Antippen stupst nur an, ein neuer Pfeil steigt ein */
+const calm = (c: Ctx, s: Rider) =>
+  !!c.v.spec.tapCalm && s.alighted?.id === c.id && s.tick - s.alighted.at < c.v.spec.tapCalm;
+
 /**
- * Am Halt, ohne Fahrt: Zugtier schnaubt, Sitz (beim Zug jeder Wagen) steigt ein (neuer Druck, Antippen) oder stößt an,
- * Laternenpfahl ist eine Wand (`bump` wie an jeder Wand)
+ * Am Halt, ohne Fahrt: Zugtier schnaubt, Sitz (beim Zug jeder Wagen) steigt ein (neuer Druck, Antippen; Antippen nicht
+ * gleich nach dem Aussteigen, `calm`) oder stößt an, Laternenpfahl ist eine Wand (`bump` wie an jeder Wand)
  */
 function atStop(c: Ctx, s: Rider, world: World, at: Parked, cmd: MoveCmd, events: RideEvents): boolean {
   const p = s.player;
   if (cmd.tap) {
-    if (cheb(p.x, p.y, ...at.seat) <= TAP_REACH) board(c, s, world, at, events);
-    return true; // Laufen per Antippen gibt es nicht
+    if (cheb(p.x, p.y, ...at.seat) > TAP_REACH) return true; // Laufen per Antippen gibt es nicht
+    if (calm(c, s)) nudge(c, s, at, events);
+    else board(c, s, world, at, events);
+    return true;
   }
   const [tx, ty] = [p.x + DIRS[cmd.dir][0], p.y + DIRS[cmd.dir][1]];
   if (!at.cells.has(key(tx, ty))) return false;

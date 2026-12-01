@@ -19,8 +19,8 @@
 // Grotte ebenso bis auf sein Kissen am Wolkenbett (gerade über die Felsen, wo alles erkundet und offen ist, sonst durch
 // die Tür seiner Welt, mitwachsen-flight-way.ts; Rückfall: Lichtungsbett, dort fliegt er gleich weiter). Nach der Landung an einem Kissen übernimmt er dieses Bett (`withBett`); die
 // Figur steigt zur Seite des Betts ab (`exit`), und er liegt sofort wieder mit Sattel auf dem Kissen (#73: gleich wieder
-// losfliegen; ein gehaltener Pfeil steigt nie ein, wer aus Versehen aufsitzt, steigt in den ersten 2 s mit einem Pfeil
-// wieder ab). Bei reduzierter Bewegung fliegt er in ruhigen Sprüngen; Töne bleiben.
+// losfliegen; ein gehaltener Pfeil steigt nie ein, Antippen erst 3 s nach dem Aussteigen (`tapCalm`), wer aus Versehen
+// aufsitzt, steigt in den ersten 2 s mit einem Pfeil wieder ab). Bei reduzierter Bewegung fliegt er in ruhigen Sprüngen; Töne bleiben.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Glitzi fliegt)
 
 import { flightPath } from '../../../../lib/games/flight';
