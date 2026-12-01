@@ -256,7 +256,8 @@ export const OPEN_TICKS = 10;
 /**
  * Wo der Zug steht: das Gleis von Bahnhof Bär an, die Stelle des Endes zu Bahnhof Bär darauf (`front`) und wohin die
  * Lok schaut (`heading`: `out` zu Bahnhof Bär, `home` zur Höhle), zu welcher Seite die Tür aufgeht (`side`: zum
- * Bahnsteig des Halts, an dem er steht); `glide`: Er fährt mit der Figur und gleitet glatt durch die Kurven (#75)
+ * Bahnsteig des Halts, an dem er steht); `glide`: Er fährt mit der Figur oder rollt beim Bau heran und gleitet glatt
+ * durch die Kurven (#75)
  */
 type Place = { line: readonly Point[]; front: number; heading: End; side: Point; glide?: true };
 
@@ -338,7 +339,9 @@ function placeOf(st: BearStation, world: World, state: State, work: number | und
     return { line, front: line.length - 1 - 2 * SEAT + PARK, heading: 'home', side: sideAt(st, world, state, 'home') };
   }
   const front = frontAt(st, state.player, work, at.reduced);
-  return front === undefined ? undefined : { line: st.line, front, heading: 'out', side: st.side };
+  // rollt er beim Bau heran, gleitet er auch durch die Kurven bis zum Bahnsteig (#75)
+  const glide = work !== undefined && !at.reduced ? { glide: true as const } : {};
+  return front === undefined ? undefined : { line: st.line, front, heading: 'out', side: st.side, ...glide };
 }
 
 /**
