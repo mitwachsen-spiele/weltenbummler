@@ -60,8 +60,8 @@ export const FOLLOW = 3;
 /** Weiter weg (oder ohne Weg zu ihr): Er ist gleich wieder neben ihr */
 export const LOST = 10;
 /**
- * Wach am Kissen: Geht die Figur weiter weg von Kissen und Bett (Felder, Schachbrett, oder in eine andere Gegend),
- * flattert er hinterher
+ * Wach am Kissen: Geht die Figur weiter weg vom Kissen (Felder, Schachbrett, oder in eine andere Gegend) und weiter als
+ * `BACK` vom Bett, flattert er hinterher
  */
 export const STAY = 5;
 /**
@@ -338,21 +338,25 @@ function wait(s: Heralded, world: World, cmd: Cmd, events: Events) {
 
 /**
  * Steht die Figur am Bett der Gegend `realm`: in dieser Gegend höchstens `far` Felder (Schachbrett) von seinem Kissen
- * oder vom Bett selbst (#73: so auch auf der anderen Seite des Betts und am Platz zum Aufwachen)? False ohne Kissen
+ * oder höchstens `bed` vom Bett selbst (#73: so auch auf der anderen Seite des Betts und am Platz zum Aufwachen)? False
+ * ohne Kissen
  */
-export function atBed(s: Pick<Heralded, 'player'>, world: World, realm: RegionId, far: number): boolean {
+export function atBed(s: Pick<Heralded, 'player'>, world: World, realm: RegionId, far: number, bed = far): boolean {
   const at = cushionOf(world, realm);
   const { x, y } = s.player;
   if (!at || world.realm(x, y) !== world.realm(...at)) return false;
   const [bx, by] = world.homes[realm].bed;
-  return cheb({ x, y }, { x: at[0], y: at[1] }) <= far || cheb({ x, y }, { x: bx, y: by }) <= far;
+  return cheb({ x, y }, { x: at[0], y: at[1] }) <= far || cheb({ x, y }, { x: bx, y: by }) <= bed;
 }
 
 /**
- * Ist die Figur weiter als `far` Felder (Schachbrett) von seinem Kissen und dem gemerkten Bett weg, in einer anderen
- * Gegend, oder gibt es dort keins? (`BACK` < `STAY`: Wer sich hinlegt, steht nicht gleich wieder auf)
+ * Ist die Figur weiter als `far` Felder (Schachbrett) von seinem Kissen und weiter als `BACK` vom gemerkten Bett weg,
+ * in einer anderen Gegend, oder gibt es dort keins? Das Bett zählt nur bis `BACK`: Wer sich dort hinlegt, steht nicht
+ * gleich wieder auf (`BACK` < `STAY`), und er steht auf, sobald sie weiter als `STAY` vom Kissen geht (wie vor #73),
+ * sonst hinge er auf dem Weg weg vom Bett zu weit zurück
  */
-const away = (s: Heralded, world: World, far: number): boolean => !atBed(s, world, bettOf(s.packs) ?? 'lichtung', far);
+const away = (s: Heralded, world: World, far: number): boolean =>
+  !atBed(s, world, bettOf(s.packs) ?? 'lichtung', far, BACK);
 
 /**
  * Beim Einschlafen in einem Bett: Kann er kommen, wird er fällig (am Abend schlafend), oder er zieht an dieses Bett
