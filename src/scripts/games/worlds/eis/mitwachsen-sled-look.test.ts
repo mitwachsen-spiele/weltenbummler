@@ -8,12 +8,13 @@ import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { Box } from '../../mitwachsen-view';
 import { initialState, step, type GameEvent, type State } from '../../mitwachsen-state';
 import { createWorld } from '../../mitwachsen-world';
-import { EIS_PACK, FAHRT_PACK, worldOf } from '../../test-worlds';
+import { EIS_PACK, FAHRT_PACK, SAMPLE_SEEDS, seedsFor, worldOf } from '../../test-worlds';
 import { COME, DUE, stopsOf, trotFrom } from '../../mitwachsen-ride-kit';
 import { withRide, type RideStage } from '../../mitwachsen-ride-save';
 import { sled } from './mitwachsen-sled';
 import {
   DOOR_U,
+  EASE,
   JUMP,
   OPEN_TICKS,
   SLED_ID,
@@ -38,6 +39,7 @@ const AT: RideAt = { now: 0, frac: 1, reduced: false, lit: false };
 const LAMP = '#ffc94a';
 const keyOf = ([x, y]: Point) => `${x},${y}`;
 const xy = (b: RideBody | undefined): Point => [b!.x, b!.y];
+const STEP = { e: [1, 0], w: [-1, 0], s: [0, 1], n: [0, -1] } as const;
 
 /** Wach, Eistor offen, die Figur auf `p` (sonst am Schneebett); `stage`: so weit ist der Schlitten */
 function at(p: Point = world.homes.eis.bed, stage?: RideStage, more: Partial<State> = {}): State {
@@ -220,6 +222,69 @@ describe('Aussehen des Schlittens (mitwachsen-sled-look.ts)', () => {
     const [px, py] = r.path[len - 1]!;
     expect(xy(part(end, `${SLED_ID}:rentier`))).toEqual([2 * ex - px, 2 * ey - py]);
   });
+
+  // #75: Liegt das Feld des Rentiers am Halt in einer Ecke der Strecke (fast jeder Seed im Kessel), stand es beim
+  // Einsteigen schon auf der geglätteten Kurve: Es sprang 0,35 Felder schräg und drehte um 45°
+  it.each(seedsFor(SAMPLE_SEEDS))(
+    'Seed %i: kein Sprung beim Ein- und Aussteigen, an beiden Halten; danach weich in die Kurve (#75)',
+    (seed) => {
+      const w = worldOf(seed, [EIS_PACK]);
+      const sr = sledRoute(w);
+      if (!sr) return;
+      const n = sr.path.length - 1;
+      const stops = stopsOf(sr);
+      const base = initialState(w, { openGates: ['eis'] });
+      const packs = withRide(base.packs, 'schlitten', 'fest');
+      const of = (s: State) => {
+        const b = sledBodies(s, w, AT);
+        return [part(b, SLED_ID)!, part(b, `${SLED_ID}:rentier`)!] as const;
+      };
+      const yawOf = (b: RideBody) => b.yaw ?? Math.atan2(STEP[b.dir][1], STEP[b.dir][0]);
+      const gap = (a: RideBody, b: RideBody) => [
+        Math.hypot(a.x - b.x, a.y - b.y),
+        Math.abs(Math.atan2(Math.sin(yawOf(a) - yawOf(b)), Math.cos(yawOf(a) - yawOf(b)))),
+      ];
+      for (const end of ['home', 'out'] as const) {
+        const { seat } = stops[end];
+        const player = { x: seat[0], y: seat[1], dir: 's' as const };
+        const s: State = { ...base, sleeping: false, packs, player, docked: { schlitten: end } };
+        const to = end === 'home' ? 'out' : 'home';
+        const riding = (more: Partial<Ride>) => of({ ...s, ride: ride({ to, ...more }) });
+        // Halt → eingestiegen: Schlitten und Rentier in derselben Lage, mit demselben Kurs und derselben Blickrichtung
+        const still = of(s);
+        const seated = riding({ phase: 'seated', pos: 0 });
+        still.forEach((b, i) => {
+          const [d, turn] = gap(seated[i]!, b);
+          expect(d, `${seed} ${end} ${i}`).toBeLessThan(1e-9);
+          expect(turn, `${seed} ${end} ${i}`).toBeLessThan(1e-9);
+          expect(seated[i]!.dir).toBe(b.dir);
+        });
+        // angekommen: der Schlitten genau auf dem Feld des Halts, das Rentier ein Feld geradeaus dahinter, Kurs des letzten Feldschritts
+        const [last, prev] = to === 'out' ? [sr.path[n]!, sr.path[n - 1]!] : [sr.path[0]!, sr.path[1]!];
+        const [sled, deer] = riding({ phase: 'arrive', pos: n });
+        const flat = Math.atan2(last[1] - prev[1], last[0] - prev[0]);
+        expect(xy(sled)).toEqual(last);
+        expect(xy(deer)).toEqual([2 * last[0] - prev[0], 2 * last[1] - prev[1]]);
+        expect(Math.abs(Math.sin(sled.yaw! - flat)) + Math.abs(Math.cos(sled.yaw! - flat) - 1)).toBeLessThan(1e-9);
+        // los: in kleinen Schritten über die erste und letzte Strecke ohne Sprung (je Zwanzigstel Feld wenig Weg und Kurs)
+        for (const [from, until] of [
+          [0, EASE + 1],
+          [n - EASE - 1, n],
+        ] as const) {
+          let before = riding({ pos: from, speed: 0 });
+          for (let p = from + 0.05; p <= until + 1e-9; p += 0.05) {
+            const now = riding({ pos: p, speed: 0 });
+            now.forEach((b, i) => {
+              const [d, turn] = gap(b, before[i]!);
+              expect(d, `${seed} ${end} ${i} bei ${p}`).toBeLessThan(0.12);
+              expect(turn, `${seed} ${end} ${i} bei ${p}`).toBeLessThan(0.5);
+            });
+            before = now;
+          }
+        }
+      }
+    },
+  );
 
   it('in der Tür rückt er zur Mitte (sonst führe er durch die Torflügel), fern vom Tor nicht', () => {
     const g = world.gates.get('eis')!;
