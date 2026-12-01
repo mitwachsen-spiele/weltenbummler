@@ -2,7 +2,8 @@
 // worlds/eis/mitwachsen-sled-look.ts) – rein, ohne DOM und Three.js. Das Paket liefert Körper (Modelle mit Lage), flache
 // Marken am Boden (Spur, Fleck am Halt) und zu jedem Ereignis Ton, Hüpfer, Herz und Funken; der Kern zeichnet sie in 2D
 // und 3D gleich, lässt die Figur dem Sitz folgen und trifft sie beim Antippen. Die Figur sitzt im Modell des Fahrzeugs
-// (der Körper mit `seat`); solange sie fährt, zeichnen beide Ansichten sie nicht selbst.
+// (der Körper mit `seat`); solange sie fährt, zeichnen beide Ansichten sie nicht selbst. Ein Mitfahrer (Glitzi im Zug,
+// #74) kommt als Körper mit `pillion` aus seinem Paket und sitzt im Körper, der Platz für ihn hat (`spare`, `withPillion`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Schlitten“)
 
 import { drawModel, type Dir, type Part, type Projection } from '../../lib/games/front';
@@ -32,7 +33,17 @@ export type RideBody = {
   aloft?: true; // hoch in der Luft (Glitzi im Flug): 2D zeichnet ihn nach allen Reihen, sonst verdeckten ihn Bäume weiter vorn
   yaw?: number; // stufenloser Kurs (`Math.atan2(dy, dx)` in Feldern, nur 3D; sonst `dir`), #65
   bank?: number; // Neigung in die Kurve (Bogenmaß, positiv nach rechts, nur 3D)
+  /**
+   * Platz für einen Mitfahrer in diesem Körper (#74: im Wagen der Figur hinter ihr), in seinen eigenen Maßen (vorn,
+   * rechts, unten wie die Teile) und wie groß er darin ist (`scale`); `withPillion` setzt ihn hinein
+   */
+  spare?: Spare;
+  /** Ein Mitfahrer (Glitzi im Zug, #74): nur sein Modell zählt, er sitzt im Körper mit `spare`, ohne ihn fällt er weg */
+  pillion?: true;
 };
+
+/** Platz für einen Mitfahrer in einem Körper (`RideBody.spare`): Lage in dessen Maßen und Größe des Mitfahrers */
+export type Spare = { f: number; r: number; z: number; scale: number };
 
 /** Halbbreite des weichen Flecks unter einem Körper, gleich in 2D und 3D */
 export const RIDE_FOOT = 0.3;
@@ -108,6 +119,42 @@ export function ownSeat(rides: readonly RideBody[], ride: RideId | undefined): r
     stray(r) ? { id: r.id, key: r.key, x: r.x, y: r.y, z: r.z, dir: r.dir, parts: r.parts } : r,
   );
 }
+
+/** Modelle mit Mitfahrer, je Körper und Mitfahrer einmal gebaut (wenige, feste: wie die Modelle der Pakete) */
+const sat = new Map<string, readonly Part[]>();
+
+/**
+ * Ein Mitfahrer sitzt im Körper, der Platz für ihn hat (#74, Glitzi im Zug): Seine Teile kommen, verkleinert und an den
+ * Platz (`spare`) gerückt, in dessen Modell (eigene Variante `<Körper>+<Mitfahrer>`); so dreht und neigt er sich mit
+ * dem Wagen, und 2D reiht seine Teile mit denen des Wagens (er schaut oben heraus, die Wand vor ihm verdeckt ihn).
+ * Ohne einen solchen Körper fällt er weg; ohne Mitfahrer dieselbe Liste
+ */
+export function withPillion(rides: readonly RideBody[]): readonly RideBody[] {
+  const rider = rides.find((r) => r.pillion);
+  if (!rider) return rides;
+  const host = rides.find((r) => r.spare);
+  const rest = rides.filter((r) => r !== rider);
+  if (!host?.spare) return rest;
+  const key = `${host.key}+${rider.key}`;
+  let parts = sat.get(key);
+  if (!parts) {
+    parts = [...host.parts, ...seated(rider.parts, host.spare)];
+    sat.set(key, parts);
+  }
+  return rest.map((r) => (r === host ? { ...r, key, parts } : r));
+}
+
+/** Teile eines Mitfahrers an seinem Platz: um `scale` verkleinert, an (f, r, z) gerückt */
+const seated = (parts: readonly Part[], { f, r, z, scale: k }: Spare): Part[] =>
+  parts.map(([pf, pr, pz, l, w, h, ...rest]): Part => [
+    f + pf * k,
+    r + pr * k,
+    z + pz * k,
+    l * k,
+    w * k,
+    h * k,
+    ...rest,
+  ]);
 
 /** Die Figur hüpft im Sitz (winkt): Der Körper mit ihr hüpft um `hop` Felder mit */
 export const withHop = (rides: readonly RideBody[], hop: number): readonly RideBody[] =>

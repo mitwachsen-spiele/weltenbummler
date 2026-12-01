@@ -86,6 +86,7 @@ export type Guided = Omit<Crowd, 'player' | 'animals' | 'openGates'> & {
     bench?: true; // wartet am Halt eines Fahrzeugs (mitwachsen-border.ts, `BENCH`)
     buddy?: true; // Begleiter (Glitzi nach dem Glitzerfeuer, mitwachsen-sight.ts)
     aloft?: true; // fliegt: besetzt kein Feld (Glitzi neben einem Fahrzeug oder voraus)
+    aboard?: true; // sitzt mit im Fahrzeug der Figur (Glitzi im Zug, #74; dazu `aloft`)
   }[];
   garden: { id: string; species: SpeciesId }[];
   met: string[]; // gefundene Tiere (wer einzieht, ohne dass die Figur ihn anlief, gilt als gefunden)

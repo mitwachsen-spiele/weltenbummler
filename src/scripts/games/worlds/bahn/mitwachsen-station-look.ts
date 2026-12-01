@@ -29,6 +29,7 @@ import type { Point } from '../../../../data/games/mitwachsen';
 import { BUILD } from '../../../../data/games/worlds/bahn/mitwachsen-bahn';
 import {
   CAR,
+  PILLION,
   ROOF,
   ROOF_POSTS,
   ROOF_TOP,
@@ -383,16 +384,22 @@ function carDir(world: World, place: Place, a: number): Dir {
   return place.heading === 'home' ? dirTo(bx - fx, by - fy) : dirTo(fx - bx, fy - by);
 }
 
+/** Was ein Wagen über Tür, Rahmen und Lampen hinaus zeigt, als Teil seiner Variante: warm, Nachtlicht, Wimpel, Mitfahrer */
+const moreOf = (k: CarLook) =>
+  `${k.warm ? 'w' : ''}${k.night ? 'n' : ''}${k.pennant ? 'p' : ''}${k.pillion ? 'g' : ''}`;
+
 /**
  * Lok und zwei Wagen am Gleis (beim Bau rollen sie aus dem Tunnelportal heran; ein Wagen, dessen Mitte noch hinter dem
- * Portal ist, ist nicht zu sehen; unterwegs sitzt die Figur im mittleren Wagen, `seat`), Dampf über der Lok (nicht bei
- * reduzierter Bewegung). Die Lok schaut nach `heading`: zu Bahnhof Bär steht sie am Ende zu Bär, zur Höhle am anderen;
+ * Portal ist, ist nicht zu sehen; unterwegs sitzt die Figur im mittleren Wagen, `seat`, ein Mitfahrer hinter ihr,
+ * `spare`), Dampf über der Lok (nicht bei reduzierter Bewegung). Die Lok schaut nach `heading`: zu Bahnhof Bär steht sie am Ende zu Bär, zur Höhle am anderen;
  * der mittlere Wagen bleibt, wo er ist. Dreht der Zug bei der Abfahrt, liegt über jedem Wagen eine Dampfkugel
  */
 function trainParts(st: BearStation, world: World, state: State, work: number | undefined, at: RideAt): RideBody[] {
   const place = placeOf(st, world, state, work, at);
   if (!place) return [];
   const riding = state.ride?.id === TRAIN.id;
+  const pillion = riding && state.animals.some((a) => a.aboard); // ein Mitfahrer (Glitzi, #74) sitzt hinter der Figur
+  const sit = riding ? { seat: true as const, ...(pillion && { spare: PILLION }) } : {};
   const tok = work === undefined ? tokOf(state.packs) !== undefined && !heraldOf(state, 'tok') : work >= BUILD.board;
   const open = work !== undefined && work >= BUILD.door;
   const { dozing, gold, nudged, lit, warm, night } = doorOf(world, state, work, at, riding);
@@ -413,15 +420,16 @@ function trainParts(st: BearStation, world: World, state: State, work: number | 
       tok: kind === 'rear' && tok,
       door: (kind === 'rear' && open) || (mid && nudged) ? side : 0,
       rider: mid && riding,
+      pillion: mid && pillion,
       frame: mid && gold ? side : 0,
       lit: kind === 'loco' && lit,
       warm,
       night: kind === 'loco' && night,
       pennant: kind === 'loco' && pennant,
     };
-    const more = `${look.warm ? 'w' : ''}${look.night ? 'n' : ''}${look.pennant ? 'p' : ''}`;
+    const more = moreOf(look);
     const k = `${TRAIN_ID}:${kind}:${+look.tok}${look.door}${+!!look.rider}${look.frame}${+!!look.lit}${more && `:${more}`}`;
-    const seat = mid && riding ? { seat: true as const } : {};
+    const seat = mid ? sit : {};
     const parts = model(k, () => carParts(look));
     return [{ id: `${TRAIN_ID}:${kind}`, key: k, x, y, z, dir, parts, foot: CAR_FOOT, ...seat }];
   });

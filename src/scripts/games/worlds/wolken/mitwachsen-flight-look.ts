@@ -5,7 +5,8 @@
 // der höchsten Stelle unter der Strecke, sinken. Hoch in der Luft zeichnet ihn 2D nach allen Reihen (`aloft`). Am Halt
 // liegt er auf einem Wolkenkissen. Seit #33: Im Flug schlagen seine Flügel (feste Bilder `FLAP`) und hinter ihm rieselt
 // eine Glitzerspur (bei reduzierter Bewegung beides nicht); als Begleiter fliegt er neben einem Fahrzeug oder voraus zu
-// Neuem (Wesen mit `aloft`, ohne Sattel, gleitend); beim Einschlafen, wenn er fällig wird, zieht die Sternschnuppe vom
+// Neuem (Wesen mit `aloft`, ohne Sattel, gleitend); fährt er im Zug mit (`aboard`, #74), sitzt er als Mitfahrer im
+// Wagen der Figur (`pillion`, Flügel in Ruhe, der Wagen gibt den Platz); beim Einschlafen, wenn er fällig wird, zieht die Sternschnuppe vom
 // Himmel auf seinen Platz neben dem Bett (bei reduzierter Bewegung nur ein ruhiges Leuchten dort). Töne in der
 // C-Pentatonik (sein Triller G5–A5–C6, Flügel-Fwupp), nichts lauter als die Tiere. Die Regeln stehen in
 // mitwachsen-flight.ts und mitwachsen-drache.ts.
@@ -165,6 +166,22 @@ function trail(at: Spot, now: number): RideBody[] {
 }
 const STEP: Record<Dir, readonly [number, number]> = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
 
+/**
+ * Glitzi im Zug (#74): Mitfahrer im Wagen der Figur, ohne Sattel, Flügel in Ruhe; Lage und Größe gibt der Wagen
+ * (`RideBody.spare`), hier zählt nur das Modell
+ */
+const ABOARD: RideBody = {
+  id: 'glitzi:zug',
+  key: 'glitzi:zug',
+  x: 0,
+  y: 0,
+  z: 0,
+  dir: 's',
+  parts: dracheFly(0),
+  foot: 0,
+  pillion: true,
+};
+
 /** Wo er als Begleiter in der Luft zuletzt gezeichnet war (gleitet zum Feld der Regeln), mit Kurs und Blickrichtung */
 let flown: { x: number; y: number; t: number; yaw: number; dir: Dir } | null = null;
 /** Der Kurs folgt der Bewegung so weich (ms, ein Drittel des Rests je so viel); ab so viel Weg je Bild zählt sie */
@@ -179,10 +196,9 @@ const MOVED = 0.004;
  */
 function aloft(state: State, at: RideAt, h: H): RideBody[] {
   const d = state.animals.find((a) => a.id === DRACHE && a.aloft);
-  if (!d) {
-    flown = null;
-    return [];
-  }
+  if (!d || d.aboard) flown = null;
+  if (!d) return [];
+  if (d.aboard) return [ABOARD];
   const side = state.ride ? SIDE : 0; // neben dem Fahrzeug, nicht darin
   const [tx, ty] = [d.x + side, d.y - side / 2];
   const from = flown ?? { x: tx, y: ty, t: at.now, yaw: axisOf(d.dir), dir: d.dir };
