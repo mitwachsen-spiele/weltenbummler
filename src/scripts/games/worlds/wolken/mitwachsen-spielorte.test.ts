@@ -362,7 +362,7 @@ describe('Festfahrt', () => {
       position: [...w.homes.wolken.bed],
     });
     let s = run(s0, w, [...ticks(2), { type: 'move', dir: 's' }, ...ticks(3)]).s;
-    // Glitzi schläft am Bett: wecken
+    // Glitzi schläft noch am Bett (als Begleiter wacht er seit #73 mit ihr auf): wecken
     const d = s.animals.find((a) => a.id === DRACHE);
     if (d) {
       const b = beside(s, w, [d.x, d.y]);
@@ -385,10 +385,12 @@ describe('Festfahrt', () => {
     expect(feast).toBeDefined();
     expect(stageOf(s.packs, 'wolken')).toBe('fest');
     expect(drache.feast?.(s, w)).toBe(false);
-    // sie endet am Lichtungsbett (#47): Glitzi steht auf seinem Kissen dort, das ist jetzt sein Bett
+    // sie endet am Lichtungsbett (#47): Glitzi liegt sofort wieder mit Sattel auf seinem Kissen dort (#73), das ist
+    // jetzt sein Bett
     const c = cushionOf(w, 'lichtung')!;
     expect(bettOf(s.packs)).toBe('lichtung');
-    expect(s.animals.find((a) => a.id === DRACHE)).toMatchObject({ x: c[0], y: c[1], landed: true });
+    expect(s.animals.find((a) => a.id === DRACHE)).toBeUndefined();
+    expect(drache.route(w, s)?.stops.home).toEqual(c);
     expect(Math.max(Math.abs(s.player.x - c[0]), Math.abs(s.player.y - c[1]))).toBeLessThanOrEqual(2);
     // Bild: Fahrzeuge tuten (nur bekannte, höchstens 6 s), Regenbogen wächst, dann der Stern
     const fx = feastFx(feast as Extract<GameEvent, { type: 'ride' }>, s)!;

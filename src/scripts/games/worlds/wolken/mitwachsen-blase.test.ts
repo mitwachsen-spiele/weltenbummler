@@ -367,12 +367,9 @@ describe('Glitzerblase: fahren', () => {
     const w = worldFor(1);
     const s0 = awake(w, withBett({ ...THERE, fahrt: { ...THERE.fahrt, wolken: { stage: 'offen' } } }, 'wolken'));
     expect(RIDES.find((r) => r.id === BLASE)?.tunnel).toBeUndefined();
-    // er folgt, sobald er geweckt ist: die Figur steht neben ihm und läuft in ihn hinein
-    const d0 = s0.animals.find((a) => a.id === DRACHE);
-    expect(d0).toBeDefined();
+    // er wacht mit ihr auf und liegt mit Sattel auf dem Kissen (#73); geht sie weg, folgt er ihr
+    expect(s0.animals.find((a) => a.id === DRACHE)).toBeUndefined();
     let s = s0;
-    const by = beside(s, w, [d0!.x, d0!.y]);
-    s = run(by.s, w, [{ type: 'move', dir: by.dir }, ...ticks(5)]).s;
     const r = blaseRoute(w)!;
     s = run(beside(s, w, r.stops.home, r.on).s, w, ticks(60)).s;
     const { s: at, dir } = beside(s, w, r.stops.home, r.on);

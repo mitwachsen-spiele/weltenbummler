@@ -18,8 +18,9 @@
 // auf sein Kissen am Lichtungsbett (so wie Zug und Schlitten bis in die Lichtung fahren); seit #52 aus Gletschertal und
 // Grotte ebenso bis auf sein Kissen am Wolkenbett (gerade über die Felsen, wo alles erkundet und offen ist, sonst durch
 // die Tür seiner Welt, mitwachsen-flight-way.ts; Rückfall: Lichtungsbett, dort fliegt er gleich weiter). Nach der Landung an einem Kissen übernimmt er dieses Bett (`withBett`); die
-// Figur steigt zur Seite des Betts ab (`exit`), aufsitzen geht erst nach einmal Weggehen (`landed` in
-// mitwachsen-drache.ts). Bei reduzierter Bewegung fliegt er in ruhigen Sprüngen; Töne bleiben.
+// Figur steigt zur Seite des Betts ab (`exit`), und er liegt sofort wieder mit Sattel auf dem Kissen (#73: gleich wieder
+// losfliegen; ein gehaltener Pfeil steigt nie ein, wer aus Versehen aufsitzt, steigt in den ersten 2 s mit einem Pfeil
+// wieder ab). Bei reduzierter Bewegung fliegt er in ruhigen Sprüngen; Töne bleiben.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Glitzi fliegt)
 
 import { flightPath } from '../../../../lib/games/flight';
@@ -249,9 +250,9 @@ export function feastRoute(world: World): RideRoute | undefined {
  * Sattel auf dem Kissen am Bett, an dem er liegt, `packs.wolken.bett`, nicht als Wesen unterwegs): vor dem Glitzerfeuer
  * der erste Flug zum Wolkentor, als Begleiter (ab `offen`, Tor offen) der Flug von Bett zu Bett (`buddyRoute`). Der
  * erste Heimflug vom Wolkenbett mit voller Wolken-Leiste ist sein Fest (`feastDue`, mit Schleife über die Lichtung,
- * `feastRoute`). Nach der Landung steht er als Wesen neben der Figur (beim ersten Flug ist `gefahren` gemerkt); als
- * Begleiter an einem Kissen übernimmt er dieses Bett, erst nachdem die Strecke gerechnet ist (sonst gäbe `route` schon
- * die Strecke vom neuen Bett), und legt sich erst hin, wenn die Figur einmal weg war (`landed` am Wesen)
+ * `feastRoute`). Nach dem ersten Flug steht er als Wesen neben der Figur (`gefahren` gemerkt); als Begleiter an einem
+ * Kissen übernimmt er dieses Bett, erst nachdem die Strecke gerechnet ist (sonst gäbe `route` schon die Strecke vom
+ * neuen Bett), und liegt sofort wieder mit Sattel dort (#73)
  */
 export const drache: Vehicle = {
   spec: WOLKEN_SPEC,
@@ -280,11 +281,8 @@ export const drache: Vehicle = {
     const w = world.gates.get('wolken')!; // ohne Wolkentor gibt es keinen Flug
     const goal = pal ? bedOfStop(world, r) : undefined; // erst die Strecke, dann das neue Bett
     if (!goal) return void s.animals.push(dracheAt(r.stops.out, w.mid)); // wieder als Wesen, neben der Figur (in der Bucht)
-    const from = bettOf(s.packs) ?? 'lichtung';
+    // am Kissen des neuen Betts (auch der Rückfall aus Gletschertal und Grotte, #52): Er liegt gleich wieder mit Sattel
+    // dort, die Figur steht mit ihm am Bett und kann sofort weiterfliegen (#73)
     s.packs = withBett(s.packs, goal);
-    // Rückfall aus Gletschertal und Grotte (#52): Am Lichtungsbett liegt er gleich wieder mit Sattel und fliegt weiter
-    if (goal === 'lichtung' && AFAR.includes(from)) return;
-    // am Kissen des neuen Betts, als Wesen: Er legt sich erst mit Sattel hin, wenn die Figur einmal weg war
-    s.animals.push({ ...dracheAt(r.stops.out, [s.player.x, s.player.y]), buddy: true, solo: true, landed: true });
   },
 };
