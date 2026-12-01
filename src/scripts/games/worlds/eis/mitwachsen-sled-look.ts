@@ -9,7 +9,9 @@
 // (`sledGoodNight`): leise Schellen, dann ist die Laterne aus.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Schlitten“)
 
+import { compass } from '../../../../lib/games/facing';
 import type { Dir, Part } from '../../../../lib/games/front';
+import { SOFT, rollAt } from '../../../../lib/games/track';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { REINDEER, postParts, sledParts } from '../../../../data/games/worlds/eis/mitwachsen-sled-models';
 import { dirTo } from '../../mitwachsen-free';
@@ -38,7 +40,7 @@ const PATCH = ['#e8f0f7', '#f6f9fc'] as const; // Schneefleck am Halt auf der Li
 const FLAKES = ['#ffffff', '#dfe9f2', '#bfe6f5'] as const;
 const NONE: readonly Box[] = []; // immer dasselbe: Die 3D-Ansicht baut nur bei einer neuen Liste neu
 
-type Spot = { x: number; y: number; z: number; dir: Dir };
+type Spot = { x: number; y: number; z: number; dir: Dir; yaw?: number };
 
 const memo = new Map<string, Part[]>();
 /** Teile einer Variante, je Schlüssel einmal (die 3D-Ansicht baut jede Form nur einmal) */
@@ -48,20 +50,46 @@ const model = (key: string, make: () => Part[]) => memo.get(key) ?? (memo.set(ke
 const heightAt = (state: State, world: World) => (x: number, y: number) =>
   standHeight(world, state.openGates, x, y) ?? world.cell(x, y).h;
 
+/** Über so viele Felder blenden Schlitten und Rentier am Halt (Abfahrt und Ankunft) vom Feld in die glatte Kurve über (#75) */
+export const EASE = 1;
+
 /**
- * Punkt bei Fortschritt `p` (in Feldern) auf der Fahrt zum Ende `ride.to`, zwischen den Feldern gleitend; über das Ende
- * hinaus geht es geradeaus weiter (dort läuft das Zugtier, wenn der Schlitten ankommt)
+ * Punkt bei Fortschritt `q` (in Feldern) auf der Fahrt zum Ende `ride.to`: glatt durch die Felder, Kurs stufenlos
+ * (`rollAt`, #75; bei reduzierter Bewegung von Feld zu Feld); über das Ende hinaus geht es geradeaus weiter (dort läuft
+ * das Zugtier, wenn der Schlitten ankommt). `p` ist der Fortschritt des Schlittens: Auf dem ersten und letzten `EASE`
+ * Feld blenden er und das Rentier vor ihm weich vom Bild am Halt in die Kurve über; bei `p` 0 und Länge stehen beide wie
+ * von Feld zu Feld, mit Kurs und Blickrichtung des ersten bzw. letzten Feldschritts (so springt das Rentier beim
+ * Einsteigen nicht, auch wenn der Halt in einer Ecke liegt)
  */
-function along(r: Route, ride: Pick<Ride, 'to'>, p: number, h: (x: number, y: number) => number): Spot {
-  const i = Math.max(0, Math.min(Math.floor(p), r.path.length - 2));
+function along(
+  r: Route,
+  ride: Pick<Ride, 'to'>,
+  q: number,
+  p: number,
+  h: (x: number, y: number) => number,
+  reduced: boolean,
+): Spot {
+  const len = r.path.length - 1;
+  const i = Math.max(0, Math.min(Math.floor(q), len - 1));
   const [a, b] = [cellOf(r, ride, i), cellOf(r, ride, i + 1)];
-  const f = p - i;
-  const k = Math.min(1, f);
+  const z = h(...a) + (h(...b) - h(...a)) * Math.min(1, q - i);
+  const back = ride.to !== 'out';
+  const step = rollAt(r.path, q, { back, reduced: true });
+  if (reduced) return { x: step.x, y: step.y, z, dir: step.dir };
+  const soft = rollAt(r.path, q, { back, width: SOFT });
+  const w = Math.max(0, Math.min(1, Math.min(p, len - p) / EASE));
+  if (w >= 1) return { x: soft.x, y: soft.y, z, dir: soft.dir, yaw: soft.yaw! };
+  // Kurs und Blickrichtung wie am Halt (erster bzw. letzter Feldschritt), auf dem kürzeren Bogen zur Kurve hin
+  const [s0, s1] = p < len / 2 ? [0, 1] : [len - 1, len];
+  const [c0, c1] = [cellOf(r, ride, s0), cellOf(r, ride, s1)];
+  const flat = Math.atan2(c1[1] - c0[1], c1[0] - c0[0]);
+  const turn = Math.atan2(Math.sin(soft.yaw! - flat), Math.cos(soft.yaw! - flat));
   return {
-    x: a[0] + (b[0] - a[0]) * f,
-    y: a[1] + (b[1] - a[1]) * f,
-    z: h(...a) + (h(...b) - h(...a)) * k,
-    dir: dirTo(b[0] - a[0], b[1] - a[1]),
+    x: step.x + (soft.x - step.x) * w,
+    y: step.y + (soft.y - step.y) * w,
+    z,
+    dir: w < 0.5 ? compass(flat) : soft.dir,
+    yaw: flat + turn * w,
   };
 }
 
@@ -83,7 +111,7 @@ function riding(r: Route, ride: Ride, at: RideAt, h: (x: number, y: number) => n
   const len = r.path.length - 1;
   let p = ride.phase === 'go' ? Math.max(0, ride.pos - ride.speed * (1 - at.frac)) : ride.pos;
   if (at.reduced && p < len) p = Math.floor(p / JUMP) * JUMP;
-  return [along(r, ride, p, h), along(r, ride, p + 1, h)];
+  return [along(r, ride, p, p, h, at.reduced), along(r, ride, p + 1, p, h, at.reduced)];
 }
 
 /** Schlitten und Zugtier am Halt; gerade erschienen, traben sie aus den Tannen herbei (nicht bei reduzierter Bewegung) */

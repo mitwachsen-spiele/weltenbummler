@@ -12,11 +12,11 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Spielorte)
 
 import type { Fine, Part } from '../../../../lib/games/front';
+import { SOFT, rollAt } from '../../../../lib/games/track';
 import { LOOK, figureParts, type Point } from '../../../../data/games/mitwachsen';
 import { FIGURE_LEGS, dress } from '../../../../data/games/mitwachsen-fine';
 import { WOLKEN_COLORS as C } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 import type { Cell } from '../../mitwachsen-cell';
-import { dirTo } from '../../mitwachsen-free';
 import type { RideEvent } from '../../mitwachsen-pack-types';
 import { parked } from '../../mitwachsen-ride-kit';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
@@ -138,18 +138,19 @@ const PAD: readonly Part[] = dress(
 );
 const MODELS = { leer: cushion(false), figur: cushion(true) } as const;
 
-/** Punkt bei Fortschritt `p` auf der Bahn `path`, zwischen den Feldern gleitend, in Fahrtrichtung */
-function along(path: readonly Point[], p: number, world: World) {
+/**
+ * Punkt bei Fortschritt `p` auf der Bahn `path`: glatt durch die Felder, die Höhe linear zwischen den Feldern; mit der
+ * Figur (`riding`) in Fahrtrichtung mit stufenlosem Kurs (`rollAt`, #75; bei reduzierter Bewegung von Feld zu Feld),
+ * sonst (oben, am Seil zurück) nach Süden
+ */
+function along(path: readonly Point[], p: number, world: World, reduced: boolean, riding: boolean) {
   const i = Math.max(0, Math.min(path.length - 2, Math.floor(p)));
   const [a, b] = [path[i]!, path[i + 1]!];
   const f = Math.max(0, Math.min(1, p - i));
   const [ha, hb] = [world.cell(...a).h, world.cell(...b).h];
-  return {
-    x: a[0] + (b[0] - a[0]) * f,
-    y: a[1] + (b[1] - a[1]) * f,
-    z: ha + (hb - ha) * f,
-    dir: dirTo(b[0] - a[0], b[1] - a[1]),
-  };
+  const { x, y, dir, yaw } = rollAt(path, Math.max(0, Math.min(path.length - 1, p)), { width: SOFT, reduced });
+  const z = ha + (hb - ha) * f;
+  return riding && yaw !== undefined ? { x, y, z, dir, yaw } : { x, y, z, dir: riding ? dir : 's' };
 }
 
 /**
@@ -177,7 +178,7 @@ export function slideBodies(state: State, world: World, at: RideAt): readonly Ri
     p = ride.phase === 'go' ? Math.max(0, ride.pos - ride.speed * (1 - at.frac)) : ride.pos;
     if (at.reduced) p = Math.floor(ride.pos); // ohne Gleiten: von Feld zu Feld
   }
-  const spot = along(r.path, p, world);
+  const spot = along(r.path, p, world, at.reduced, !!ride);
   const kind = ride ? 'figur' : 'leer';
   return [
     pad,
@@ -186,7 +187,6 @@ export function slideBodies(state: State, world: World, at: RideAt): readonly Ri
       key: `${SLIDE_ID}:${kind}`,
       ...spot,
       z: spot.z + 0.02,
-      dir: ride ? spot.dir : 's',
       parts: MODELS[kind],
       ...(ride && { seat: true as const }),
     },

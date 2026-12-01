@@ -304,3 +304,84 @@ describe('Der Zug fährt immer vorwärts: am Tunnelportal', () => {
     expect(bad).toEqual([]);
   });
 });
+
+describe('Glatte Fahrt des Zugs (#75)', () => {
+  const st = stationOf(W1)!;
+  const start = awake(W1, st.rows[3]!.edge, READY);
+  /** Kleinster Winkel zwischen zwei Kursen */
+  const turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+
+  it('unterwegs dreht jeder Wagen stufenlos (3D-Kurs) und gleitet nah am Gleis, ohne Sprünge', () => {
+    const { frames } = ride(W1, start, [0, 0.25, 0.5, 0.75]);
+    const line = lineOf(W1, false);
+    const going = frames.filter((f) => f.s.ride!.phase !== 'seated');
+    expect(going.length).toBeGreaterThan(20);
+    let [worstTurn, worstStep, worstOff] = [0, 0, 0];
+    going.forEach((f, i) => {
+      const prev = going[i - 1];
+      for (const kind of ['loco', 'mid', 'rear'] as const) {
+        const c = f.cars[kind];
+        expect(c.yaw).toBeDefined();
+        // der Kurs passt zur Blickrichtung in 2D (nie mehr als 90° daneben)
+        const [dx, dy] = DIRS[c.dir];
+        expect(Math.cos(c.yaw!) * dx + Math.sin(c.yaw!) * dy).toBeGreaterThan(0);
+        const k = idxOf(line, c);
+        worstOff = Math.max(worstOff, Math.hypot(c.x - line[k]![0], c.y - line[k]![1]));
+        const p = prev?.cars[kind];
+        if (!p || prev.s.ride!.phase === 'seated' || prev.s.ride!.to !== f.s.ride!.to) continue;
+        worstTurn = Math.max(worstTurn, turn(c.yaw!, p.yaw!));
+        if (f.s.ride!.phase === 'arrive' && prev.s.ride!.phase !== 'arrive') continue; // angekommen: steht am Ziel
+        // nie weiter als der Fortschritt zwischen zwei Bildern (ein Viertel Takt): das Mittel springt nicht
+        worstStep = Math.max(worstStep, Math.hypot(c.x - p.x, c.y - p.y) - f.s.ride!.speed / 4);
+      }
+    });
+    expect(worstTurn).toBeLessThan(Math.PI / 4); // nie eine Vierteldrehung auf einmal
+    expect(worstStep).toBeLessThan(1e-6);
+    expect(worstOff).toBeLessThan(0.55); // im Viertelbogen der Kurve, nie neben dem Gleis
+  });
+
+  it('beim Heranrollen (Bau 1) gleitet er aus dem Portal durch die Kurven, ohne Kurssprung, und steht dann wie geparkt', () => {
+    const s = { ...awake(W1, st.rows[3]!.edge, READY), work: { from: 0, to: 80 }, tick: 0 } as State;
+    const n = st.line.length - 1;
+    const corners = st.line.filter((_, i) => {
+      const [a, b] = [st.line[i - 1], st.line[i + 1]];
+      return a && b && i < (st.portal ?? n) && a[0] !== b[0] && a[1] !== b[1];
+    });
+    expect(corners.length).toBeGreaterThan(0); // Seed 1: Kurven zwischen Portal und Bahnsteig (bei 11, 60 und 76)
+    let prev: Frame | undefined;
+    let [seen, worstTurn] = [0, 0];
+    // fein abgetastet: zu Beginn rollt er schnell (mehr als ein Feld je Viertel Takt)
+    for (let t = 0; t < 80; t += 1 / 32) {
+      const f = frame({ ...s, tick: Math.floor(t) }, W1, { ...AT, frac: t % 1 });
+      const cars = Object.values(f.cars).filter(Boolean);
+      for (const c of cars) expect(c.yaw).toBeDefined();
+      if (prev && cars.length === 3 && Object.values(prev.cars).every(Boolean)) {
+        seen++;
+        for (const kind of ['loco', 'mid', 'rear'] as const)
+          worstTurn = Math.max(worstTurn, turn(f.cars[kind].yaw!, prev.cars[kind].yaw!));
+      }
+      prev = cars.length === 3 ? f : undefined;
+    }
+    expect(seen).toBeGreaterThan(100);
+    expect(worstTurn).toBeLessThan(Math.PI / 6);
+    // am Ende des Baus steht er, wo er geparkt steht (am Bahnsteig gerade): kein Sprung, wenn das Gleiten endet
+    const last = frame({ ...s, tick: 79 }, W1);
+    const parkedNow = frame({ ...s, tick: 80 }, W1);
+    for (const kind of ['loco', 'mid', 'rear'] as const) {
+      const [a, b] = [last.cars[kind], parkedNow.cars[kind]];
+      expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(1e-9);
+      expect(a.dir).toBe(b.dir);
+      expect(turn(a.yaw!, Math.atan2(DIRS[b.dir][1], DIRS[b.dir][0]))).toBeLessThan(1e-9);
+    }
+    // bei reduzierter Bewegung wie bisher: in Sprüngen, ohne Kurs
+    for (let t = 40; t < 80; t++)
+      for (const c of Object.values(frame({ ...s, tick: t }, W1, { ...AT, reduced: true }).cars).filter(Boolean))
+        expect(c.yaw).toBeUndefined();
+  });
+
+  it('bei reduzierter Bewegung und geparkt wie bisher: von Feld zu Feld, ohne Kurs', () => {
+    const { frames } = ride(W1, start, [0.5], true);
+    for (const f of frames) for (const c of Object.values(f.cars)) expect(c.yaw).toBeUndefined();
+    for (const c of Object.values(frame(start, W1).cars)) expect(c.yaw).toBeUndefined();
+  });
+});

@@ -238,6 +238,13 @@ describe('Trampolin, Brunnen, Teich, Pusteblumen', () => {
   );
 });
 
+/** Glatte Fahrt (#75): unterwegs mit stufenlosem Kurs; oben ohne Kurs, nach Süden */
+function glideIssues(s: State, w: World): string[] {
+  const cushion = slideBodies(s, w, AT).find((b) => b.id === `ride:${SLIDE}`);
+  if (s.ride) return cushion?.yaw === undefined ? ['ohne stufenlosen Kurs'] : [];
+  return cushion?.yaw !== undefined || cushion?.dir !== 's' ? ['Polster oben nicht nach Süden'] : [];
+}
+
 describe('Regenbogenrutsche', () => {
   it('Eintrag: nur bergab (`slide`), Wolkentor, 6–8 s, eigenes Signal, in `rules.more`', () => {
     expect(SLIDE_SPEC).toMatchObject({ id: SLIDE, gate: 'wolken', ticks: [60, 80], slide: true });
@@ -265,6 +272,7 @@ describe('Regenbogenrutsche', () => {
             if (e.what === 'arrive') arrive = t;
           }
         if (s.ride && standHeight(w, s.openGates, s.player.x, s.player.y) === null) bad.push('auf dem Himmel');
+        bad.push(...glideIssues(s, w));
       }
       if (arrive - go < 60 || arrive - go > 82) bad.push(`Dauer ${arrive - go}`);
       if (s.ride || cheb([s.player.x, s.player.y], r.stops.out) > 2) bad.push('nicht unten ausgestiegen');

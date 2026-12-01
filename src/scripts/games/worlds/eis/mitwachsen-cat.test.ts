@@ -5,15 +5,15 @@ import type { Part } from '../../../../lib/games/front';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { CAT_SIGN, catParts } from '../../../../data/games/worlds/eis/mitwachsen-cat-model';
 import type { Cell } from '../../mitwachsen-cell';
-import type { RideEvent } from '../../mitwachsen-pack-types';
+import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import { loopOk, parked, stopsOf } from '../../mitwachsen-ride-kit';
 import { ridden, stageOf } from '../../mitwachsen-ride-save';
 import type { RideAt } from '../../mitwachsen-ride-view';
 import { vehiclesOf } from '../../mitwachsen-rider';
 import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
-import { EIS_PACK, FAHRT_PACK, worldOf } from '../../test-worlds';
+import { EIS_PACK, FAHRT_PACK, SAMPLE_SEEDS, seedsFor, worldOf } from '../../test-worlds';
 import { CAT_SPEC, cat, catRoute, visit, visitsOf } from './mitwachsen-cat';
-import { CAT_ID, JUMP, catBodies, catFx, catScores, pisteBox } from './mitwachsen-cat-look';
+import { CAT_ID, EASE, JUMP, catBodies, catFx, catScores, pisteBox } from './mitwachsen-cat-look';
 import { loopOf } from './mitwachsen-loop';
 import { view } from './view-2d';
 import { view3d } from './view-3d';
@@ -193,10 +193,70 @@ describe('Schneeraupe: Bild und Ton', () => {
     expect(new Set(still.map((x) => `${x.x},${x.y}`)).size).toBe(1);
     const at = loop[Math.floor(s.ride!.pos / JUMP) * JUMP]!;
     expect([still[0]!.x, still[0]!.y]).toEqual(at);
+    // glatte Fahrt (#75): stufenloser Kurs, passend zur Blickrichtung; ohne Gleiten und am Halt ohne Kurs
+    const [dx, dy] = DIRS[half.dir];
+    expect(Math.cos(half.yaw!) * dx + Math.sin(half.yaw!) * dy).toBeGreaterThan(0);
+    expect(still.every((x) => x.yaw === undefined)).toBe(true);
+    expect(body(atHalt()).yaw).toBeUndefined();
+    expect([body(atHalt()).x, body(atHalt()).y]).toEqual([hx, hy]);
     // die langen Teile mittig: Die Figur liegt in jeder Fahrtrichtung obenauf (2D reiht nach der Mitte)
     for (const [f, , , l] of catParts({ rider: true }).filter((p) => p[3] > 0.5)) expect(f + l / 2).toBeCloseTo(0, 5);
     expect(catParts({ rider: true }).length).toBeGreaterThan(catParts({}).length);
   });
+
+  // #75: Liegt der Halt in einer Ecke der Runde (Seeds 2026, 11, 221), stand die Raupe beim Einsteigen schon auf der
+  // geglätteten Kurve: Sie sprang 0,35 Felder schräg und drehte um 45°, beim Aussteigen wieder zurück
+  it.each(seedsFor(SAMPLE_SEEDS))(
+    'Seed %i: kein Sprung beim Ein- und Aussteigen, am Halt genau auf dem Feld, danach weich in die Kurve',
+    (seed) => {
+      const w = worldOf(seed, [EIS_PACK]);
+      const r = catRoute(w);
+      if (!r) return;
+      const n = r.path.length - 1;
+      const seat = r.seats.home[0]!;
+      const base: State = {
+        ...initialState(w, { packs: HERE }),
+        sleeping: false,
+        wokeAt: -100,
+        openGates: ['eis'],
+        animals: [],
+      };
+      const halt: State = { ...base, player: { x: seat[0], y: seat[1], dir: 's' } };
+      const ride = (phase: Ride['phase'], pos: number, speed = 0.1): State => ({
+        ...base,
+        ride: { id: 'raupe', phase, at: 0, pos, speed, to: 'home', feast: false, jingleAt: 0, greeted: [] },
+      });
+      const at = (s: State, frac = 1) => catBodies(s, w, { ...AT, frac }).find((b) => b.id === CAT_ID)!;
+      const still = at(halt);
+      const yawOf = (b: ReturnType<typeof at>) => b.yaw ?? Math.atan2(DIRS[b.dir][1], DIRS[b.dir][0]);
+      const gap = (a: ReturnType<typeof at>, b: ReturnType<typeof at>) => [
+        Math.hypot(a.x - b.x, a.y - b.y),
+        Math.abs(Math.atan2(Math.sin(yawOf(a) - yawOf(b)), Math.cos(yawOf(a) - yawOf(b)))),
+      ];
+      expect([still.x, still.y]).toEqual(r.path[0]);
+      // Halt → eingestiegen, angekommen → Halt: dieselbe Lage, derselbe Kurs, dieselbe Blickrichtung
+      for (const s of [ride('seated', 0), ride('arrive', n)]) {
+        const b = at(s);
+        expect(gap(b, still)[0], `${seed} ${s.ride!.phase}`).toBeLessThan(1e-9);
+        expect(gap(b, still)[1], `${seed} ${s.ride!.phase}`).toBeLessThan(1e-9);
+        expect(b.dir).toBe(still.dir);
+      }
+      // los: in kleinen Schritten über die erste und letzte Strecke ohne Sprung (je Zehntel Feld wenig Weg und Kurs)
+      for (const [from, to] of [
+        [0, EASE + 1],
+        [n - EASE - 1, n],
+      ] as const) {
+        let prev = at(ride('go', from));
+        for (let p = from + 0.05; p <= to + 1e-9; p += 0.05) {
+          const b = at(ride('go', p, 0));
+          const [d, turn] = gap(b, prev);
+          expect(d, `${seed} bei ${p}`).toBeLessThan(0.12);
+          expect(turn, `${seed} bei ${p}`).toBeLessThan(0.5);
+          prev = b;
+        }
+      }
+    },
+  );
 
   it('die Runde ist gewalzter Schnee: ein flacher Quader im Feld, in beiden Ansichten', () => {
     const [x, y] = loop[20]!;

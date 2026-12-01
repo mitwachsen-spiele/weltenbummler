@@ -1223,7 +1223,7 @@ test('Spiel: Zug mit offener Eis-Welt per Entwickler-Schalter: die Figur sitzt i
   page,
 }) => {
   const errors = watchErrors(page);
-  type Body = { id: string; key: string; x: number; y: number; seat?: true };
+  type Body = { id: string; key: string; x: number; y: number; seat?: true; yaw?: number };
   type Game = {
     world: { seed: number; cell(x: number, y: number): { stop?: string } };
     state: {
@@ -1289,6 +1289,18 @@ test('Spiel: Zug mit offener Eis-Welt per Entwickler-Schalter: die Figur sitzt i
   await render(page, 2);
   expect(await seats()).toEqual({ phase: 'go', seats: ['ride:hoehle:mid'] });
   expect(await sled()).toEqual(before); // derselbe Platz, ohne Sitz und ohne Figur, nicht unterwegs
+  // glatte Fahrt (#75): unterwegs trägt jeder Wagen einen stufenlosen Kurs (3D), der Schlitten am Halt keinen
+  const turns = await game.evaluate((node) =>
+    (node as unknown as Game).rides
+      .filter((r) => /^ride:(hoehle:(loco|mid|rear)|schlitten)$/.test(r.id))
+      .map((r) => [r.id, typeof r.yaw]),
+  );
+  expect(Object.fromEntries(turns)).toEqual({
+    'ride:hoehle:loco': 'number',
+    'ride:hoehle:mid': 'number',
+    'ride:hoehle:rear': 'number',
+    'ride:schlitten': 'undefined',
+  });
   expect(errors).toEqual([]);
 });
 

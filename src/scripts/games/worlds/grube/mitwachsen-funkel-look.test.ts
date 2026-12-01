@@ -152,6 +152,47 @@ describe('Bild von Funkel', () => {
     expect(other.some((x) => x.seat)).toBe(false);
   });
 
+  it('glatte Fahrt (#75): ringsum dreht jeder Wagen stufenlos, nah am Gleis, auch über das Ende der Runde', () => {
+    const len = route.path.length - 1;
+    const at = (pos: number) =>
+      funkelBodies(
+        inCave(DUG, {
+          ride: {
+            id: 'grube',
+            phase: 'stop',
+            at: 0,
+            pos,
+            speed: 0.8,
+            to: 'home',
+            feast: false,
+            jingleAt: 0,
+            greeted: [],
+          },
+        }),
+        world,
+        AT,
+      );
+    const turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+    const off = (b: { x: number; y: number }) => Math.min(...route.path.map(([x, y]) => Math.hypot(b.x - x, b.y - y)));
+    let [worstTurn, worstStep, worstOff] = [0, 0, 0];
+    let prev = at(0);
+    for (let pos = 0.1; pos <= len + 1e-9; pos += 0.1) {
+      const now = at(pos);
+      now.forEach((b, i) => {
+        const p = prev[i]!;
+        worstTurn = Math.max(worstTurn, turn(b.yaw!, p.yaw ?? b.yaw!));
+        worstStep = Math.max(worstStep, Math.hypot(b.x - p.x, b.y - p.y));
+        worstOff = Math.max(worstOff, off(b));
+      });
+      prev = now;
+    }
+    expect(worstTurn).toBeLessThan(0.3); // eine Vierteldrehung über gut ein Feld, nie auf einmal
+    expect(worstStep).toBeLessThan(0.15);
+    expect(worstOff).toBeLessThan(0.55);
+    // bei reduzierter Bewegung und am Halt ohne Kurs, genau auf den Feldern
+    expect(funkelBodies(inCave(), world, AT).every((b) => b.yaw === undefined)).toBe(true);
+  });
+
   it('eigenes schmales Gleis: gerade und Kurven in allen Richtungen, im Feld (die Farben gegen das Gleis der Höhlenbahn prüft mitwachsen-ride-mix.test.ts)', () => {
     for (const to of ['ns', 'ew', 'ne', 'es', 'sw', 'wn']) {
       const shape = railShape(to)!;

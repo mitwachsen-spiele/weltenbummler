@@ -6,11 +6,11 @@
 // C5 → E5 und ein tiefes Brummen beim Losfahren, C-Pentatonik.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Schneeraupe“)
 
-import type { Dir } from '../../../../lib/games/front';
+import { compass } from '../../../../lib/games/facing';
+import { SOFT, rollAt } from '../../../../lib/games/track';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { CAT_COLORS, CAT_SIGN, catParts } from '../../../../data/games/worlds/eis/mitwachsen-cat-model';
 import type { Cell } from '../../mitwachsen-cell';
-import { dirTo } from '../../mitwachsen-free';
 import type { RideEvent } from '../../mitwachsen-pack-types';
 import { parked } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
@@ -31,18 +31,36 @@ const memo = new Map<string, ReturnType<typeof catParts>>();
 const model = (k: string, look: Parameters<typeof catParts>[0]) =>
   memo.get(k) ?? (memo.set(k, catParts(look)), memo.get(k)!);
 
-/** Punkt bei Fortschritt `p` auf der Runde (sie schließt sich), zwischen den Feldern gleitend, in Fahrtrichtung */
-function along(path: readonly Point[], p: number, world: World): { x: number; y: number; z: number; dir: Dir } {
+/** Über so viele Felder blendet sie am Halt (Abfahrt und Ankunft) vom Feld in die glatte Kurve über (#75) */
+export const EASE = 1;
+
+/**
+ * Punkt bei Fortschritt `p` (0 … Länge) auf der Runde (sie schließt sich): glatt durch die Felder, Kurs stufenlos
+ * (`rollAt`, #75); am Halt (`p` 0 und Länge) genau auf dem Feld und in der Richtung wie im Stand, auf dem ersten und
+ * letzten `EASE` Feld weich übergeblendet (so springt sie beim Ein- und Aussteigen nicht, auch wenn der Halt in einer Ecke liegt); `glide`
+ * false (am Halt ohne Fahrt, reduzierte Bewegung): von Feld zu Feld, ohne Kurs. Die Höhe linear zwischen den Feldern
+ */
+function along(path: readonly Point[], p: number, world: World, glide: boolean) {
   const n = path.length - 1; // das letzte Feld ist wieder das erste
   const at = (i: number) => path[((Math.floor(i) % n) + n) % n]!;
   const [a, b] = [at(p), at(p + 1)];
   const f = p - Math.floor(p);
-  const [ha, hb] = [world.cell(...a).h, world.cell(...b).h];
+  const z = world.cell(...a).h + (world.cell(...b).h - world.cell(...a).h) * f;
+  const step = rollAt(path, p, { loop: true, reduced: true });
+  if (!glide) return { x: step.x, y: step.y, z, dir: step.dir };
+  const soft = rollAt(path, p, { loop: true, width: SOFT });
+  const w = Math.max(0, Math.min(1, Math.min(p, n - p) / EASE));
+  if (w >= 1) return { x: soft.x, y: soft.y, z, dir: soft.dir, yaw: soft.yaw! };
+  // Kurs und Blickrichtung wie im Stand am Halt (erster Feldschritt), auf dem kürzeren Bogen zur Kurve hin
+  const [s0, s1] = [at(0), at(1)];
+  const flat = Math.atan2(s1[1] - s0[1], s1[0] - s0[0]);
+  const turn = Math.atan2(Math.sin(soft.yaw! - flat), Math.cos(soft.yaw! - flat));
   return {
-    x: a[0] + (b[0] - a[0]) * f,
-    y: a[1] + (b[1] - a[1]) * f,
-    z: ha + (hb - ha) * f,
-    dir: dirTo(b[0] - a[0], b[1] - a[1]),
+    x: step.x + (soft.x - step.x) * w,
+    y: step.y + (soft.y - step.y) * w,
+    z,
+    dir: w < 0.5 ? compass(flat) : soft.dir,
+    yaw: flat + turn * w,
   };
 }
 
@@ -60,7 +78,7 @@ export function catBodies(state: State, world: World, at: RideAt): readonly Ride
     p = ride.phase === 'go' ? Math.max(0, ride.pos - ride.speed * (1 - at.frac)) : ride.pos;
     if (at.reduced && p < r.path.length - 1) p = Math.floor(ride.pos / JUMP) * JUMP;
   }
-  const spot = along(r.path, p, world);
+  const spot = along(r.path, p, world, !at.reduced && !!ride); // am Halt ohne Fahrt wie bisher genau auf dem Feld
   const look = {
     lit: !!ride || at.lit,
     // goldener Tritt bis zur ersten Fahrt, nur solange das Kind einsteigen kann

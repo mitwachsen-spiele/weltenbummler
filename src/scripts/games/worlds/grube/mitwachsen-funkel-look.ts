@@ -11,6 +11,7 @@
 // Spezifikation: docs/specs/mitwachsen.md („Die Grubenbahn Funkel“)
 
 import type { Dir, Fine } from '../../../../lib/games/front';
+import { RAIL, rollAt as roll } from '../../../../lib/games/track';
 import type { Point } from '../../../../data/games/mitwachsen';
 import {
   GRUBE_RAIL,
@@ -20,7 +21,6 @@ import {
   lapStoneParts,
   type FunkelLook,
 } from '../../../../data/games/worlds/grube/mitwachsen-funkel-model';
-import { dirTo } from '../../mitwachsen-free';
 import type { Cell } from '../../mitwachsen-cell';
 import type { RideEvent } from '../../mitwachsen-pack-types';
 import { ridden } from '../../mitwachsen-ride-save';
@@ -45,7 +45,7 @@ export const OPEN_TICKS = 10;
 /** Rechte Hand, wenn ein Wagen in Richtung d schaut (wie in front.ts) */
 const RIGHT: Record<Dir, Point> = { e: [0, 1], w: [0, -1], s: [-1, 0], n: [1, 0] };
 
-type Spot = { x: number; y: number; z: number; dir: Dir };
+type Spot = { x: number; y: number; z: number; dir: Dir; yaw?: number };
 
 const memo = new Map<string, ReturnType<typeof funkelParts>>();
 /** Teile einer Variante, je Schlüssel einmal (die 3D-Ansicht baut jede Form nur einmal) */
@@ -57,17 +57,17 @@ function cellAt(r: Pick<RideRoute, 'path'>, i: number): Point {
   return r.path[((Math.floor(i) % n) + n) % n]!;
 }
 
-/** Punkt bei Fortschritt `p` auf der Runde, zwischen den Feldern gleitend, mit der Richtung dieses Stücks */
-function along(r: Pick<RideRoute, 'path'>, p: number, world: World): Spot {
+/**
+ * Punkt bei Fortschritt `p` auf der Runde: glatt durch die Felder, in den Kurven im Viertelbogen des Gleises, Kurs
+ * stufenlos (`roll`, #75; `still`: von Feld zu Feld mit der Richtung dieses Stücks, bei reduzierter Bewegung und am
+ * Halt); die Höhe linear zwischen den Feldern
+ */
+function along(r: Pick<RideRoute, 'path'>, p: number, world: World, still: boolean): Spot {
   const [a, b] = [cellAt(r, p), cellAt(r, p + 1)];
   const f = p - Math.floor(p);
   const [ha, hb] = [world.cell(...a).h, world.cell(...b).h];
-  return {
-    x: a[0] + (b[0] - a[0]) * f,
-    y: a[1] + (b[1] - a[1]) * f,
-    z: ha + (hb - ha) * f,
-    dir: dirTo(b[0] - a[0], b[1] - a[1]),
-  };
+  const { x, y, dir, yaw } = roll(r.path, p, { loop: true, width: RAIL, reduced: still });
+  return { x, y, z: ha + (hb - ha) * f, dir, ...(yaw !== undefined && { yaw }) };
 }
 
 /**
@@ -135,7 +135,7 @@ export function funkelBodies(state: State, world: World, at: RideAt, rang = -Inf
     ['rear', p - 1],
   ] as const;
   return kinds.map(([kind, q]): RideBody => {
-    const spot = along(r, q, world);
+    const spot = along(r, q, world, at.reduced || (!riding && p === 0));
     const side = sideOf(world, spot);
     const look: FunkelLook =
       kind === 'loco'

@@ -1,7 +1,7 @@
 // Der Rodelreifen am Rodelberg (Issue 50): Fahrt nur bergab über `step` mit den Paketen wie im Spiel, sein Bild und
 // seine Töne. Der Berg selbst ist über die Seeds in mitwachsen-valley.test.ts geprüft
 import { describe, expect, it } from 'vitest';
-import type { Part } from '../../../../lib/games/front';
+import { DIRS, type Part } from '../../../../lib/games/front';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { HILL_FLAG, tubeParts } from '../../../../data/games/worlds/eis/mitwachsen-tube-model';
@@ -208,6 +208,11 @@ describe('Rodelreifen: Bild und Ton', () => {
     const still = [0, 0.5, 1].map((frac) => body(s, { frac, reduced: true }));
     expect(new Set(still.map((x) => `${x.x},${x.y}`)).size).toBe(1);
     expect(Number.isInteger(still[0]!.x) && Number.isInteger(still[0]!.y)).toBe(true);
+    // glatte Fahrt (#75): stufenloser Kurs, passend zur Blickrichtung; ohne Gleiten und oben ohne Kurs
+    const [dx, dy] = DIRS[half.dir];
+    expect(Math.cos(half.yaw!) * dx + Math.sin(half.yaw!) * dy).toBeGreaterThan(0);
+    expect(still.every((x) => x.yaw === undefined)).toBe(true);
+    expect(body(onTop()).yaw).toBeUndefined();
     // alle Teile mittig: Die Figur liegt in jeder Fahrtrichtung obenauf (2D reiht nach der Mitte)
     for (const [f, r, , l, w] of tubeParts({ rider: true }).slice(0, 3)) {
       expect(f + l / 2).toBeCloseTo(0, 5);

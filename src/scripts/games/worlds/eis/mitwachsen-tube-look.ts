@@ -7,10 +7,10 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Rodelberg“)
 
 import type { Dir } from '../../../../lib/games/front';
+import { SOFT, rollAt } from '../../../../lib/games/track';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { HILL_FLAG, TUBE_COLORS, tubeParts } from '../../../../data/games/worlds/eis/mitwachsen-tube-model';
 import type { Cell } from '../../mitwachsen-cell';
-import { dirTo } from '../../mitwachsen-free';
 import type { RideEvent } from '../../mitwachsen-pack-types';
 import { ridden } from '../../mitwachsen-ride-save';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
@@ -32,18 +32,21 @@ const MODELS = {
   figur: tubeParts({ rider: true }),
 } as const;
 
-/** Punkt bei Fortschritt `p` auf der Bahn `path`, zwischen den Feldern gleitend, in Fahrtrichtung */
-function along(path: readonly Point[], p: number, world: World): { x: number; y: number; z: number; dir: Dir } {
+type Spot = { x: number; y: number; z: number; dir: Dir; yaw?: number };
+
+/**
+ * Punkt bei Fortschritt `p` auf der Bahn `path`: glatt durch die Felder, die Höhe linear zwischen den Feldern; mit der
+ * Figur (`riding`) in Fahrtrichtung mit stufenlosem Kurs (`rollAt`, #75; bei reduzierter Bewegung von Feld zu Feld),
+ * sonst (oben, am Seil zurück) nach Süden
+ */
+function along(path: readonly Point[], p: number, world: World, reduced: boolean, riding: boolean): Spot {
   const i = Math.max(0, Math.min(path.length - 2, Math.floor(p)));
   const [a, b] = [path[i]!, path[i + 1]!];
   const f = Math.max(0, Math.min(1, p - i));
   const [ha, hb] = [world.cell(...a).h, world.cell(...b).h];
-  return {
-    x: a[0] + (b[0] - a[0]) * f,
-    y: a[1] + (b[1] - a[1]) * f,
-    z: ha + (hb - ha) * f,
-    dir: dirTo(b[0] - a[0], b[1] - a[1]),
-  };
+  const { x, y, dir, yaw } = rollAt(path, Math.max(0, Math.min(path.length - 1, p)), { width: SOFT, reduced });
+  const z = ha + (hb - ha) * f;
+  return riding && yaw !== undefined ? { x, y, z, dir, yaw } : { x, y, z, dir: riding ? dir : 's' };
 }
 
 /**
@@ -74,7 +77,7 @@ export function tubeBodies(state: State, world: World, at: RideAt): readonly Rid
     const since = state.tick + at.frac - state.alighted.at;
     if (since < PULL) p = len * (1 - since / PULL); // am Seil zurück an den Gipfel
   }
-  const spot = along(r.path, p, world);
+  const spot = along(r.path, p, world, at.reduced, !!ride);
   // goldener Griff bis zur ersten Abfahrt, nur solange das Kind einsteigen kann: nicht, solange die Fahr-Engine noch
   // lädt (`dozing`), nicht während einer Fahrt und nicht auf dem Rückweg am Seil
   const inviting = !ridden(state.packs, TUBE) && !state.ride && p === 0 && !state.dozing?.includes(TUBE);
@@ -85,7 +88,6 @@ export function tubeBodies(state: State, world: World, at: RideAt): readonly Rid
       id: TUBE_ID,
       key: `${TUBE_ID}:${kind}`,
       ...spot,
-      dir: ride ? spot.dir : 's',
       parts: MODELS[kind],
       ...(ride && { seat: true as const }),
     },
