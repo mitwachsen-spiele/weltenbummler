@@ -217,17 +217,29 @@ docker run -d --name "$RUN-platz" --label "wb-ci-run=$RUN" --label "wb-ci-mem=$(
   --cpuset-cpus="$ALL" --memory=32m "$DEPS" sleep infinity >/dev/null
 
 # Teile in der Reihenfolge des Startens: build zuerst (die Browser-Teile warten darauf), static früh (schnelles Rot),
-# dann grob die längsten zuerst (test:deep, test:cov, Browser-Tests), so endet der Lauf mit kurzen Teilen
-NAMES=(build static)
-for ((k = 1; k <= DEEP_PARTS; k++)); do NAMES+=("test:deep:$k"); done
-for ((k = 1; k <= COV_PARTS; k++)); do NAMES+=("test:cov:$k"); done
+# dann die längsten zuerst nach ihrer Dauer im letzten Lauf (.ci-local/, ohne Log zuerst), so endet der Lauf mit kurzen
+# Teilen und kein langer Teil startet als letzter; test:cov:merge am Ende
+REST=()
+for ((k = 1; k <= DEEP_PARTS; k++)); do REST+=("test:deep:$k"); done
+for ((k = 1; k <= COV_PARTS; k++)); do REST+=("test:cov:$k"); done
 if [ $# -eq 0 ]; then
-  for ((k = 1; k <= SHARDS_3D; k++)); do NAMES+=("e2e-3d-$k"); done
-  for ((k = 1; k <= GAME_SHARDS; k++)); do NAMES+=("e2e-game-$k"); done
-  NAMES+=(e2e-site test:cov:merge)
+  for ((k = 1; k <= SHARDS_3D; k++)); do REST+=("e2e-3d-$k"); done
+  for ((k = 1; k <= GAME_SHARDS; k++)); do REST+=("e2e-game-$k"); done
+  REST+=(e2e-site)
 else
-  NAMES+=(e2e test:cov:merge)
+  REST+=(e2e)
 fi
+last_secs() {
+  local log=$LOGS/$(file_of "$1").log
+  if [ -f "$log" ] && grep -q '^::: peak' "$log"; then
+    sed -n 's/^::: [^ ]*  *\([0-9][0-9]*\)s.*/\1/p' "$log" | awk '{ s += $1 } END { print s + 0 }'
+  else
+    echo 99999
+  fi
+}
+NAMES=(build static)
+while read -r _ part; do NAMES+=("$part"); done < <(for part in "${REST[@]}"; do echo "$(last_secs "$part") $part"; done | sort -k1,1nr)
+NAMES+=(test:cov:merge)
 N=${#NAMES[@]}
 needs_of() {
   case $1 in
