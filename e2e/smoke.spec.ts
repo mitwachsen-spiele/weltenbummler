@@ -1372,8 +1372,8 @@ test(
 );
 
 // Glitzi fährt im Zug mit (#74), per Entwickler-Schalter (`?entwickler=bahn,wolken&tor=1`: ganze Linie, Glitzi
-// Begleiter, fester Seed 1; @3d: sein Modell sitzt im Modell des Wagens, das 3D eigens baut). Wach steigt die Figur an
-// Bahnhof Bär ein: Unterwegs sitzt er mit im mittleren Wagen (eigene Variante `…+glitzi:zug`, kein Flieger daneben),
+// Begleiter, fester Seed 1; @3d: sein Modell sitzt im Modell des Wagens, das 3D eigens baut). Morgens liegt er am Bett mit Sattel
+// auf dem Kissen (#73); steht die Figur am Bahnsteig, folgt er ihr, und sie steigt an Bahnhof Bär ein: Unterwegs sitzt er mit im mittleren Wagen (eigene Variante `…+glitzi:zug`, kein Flieger daneben),
 // in Bahnhof Fledermaus steigt er mit aus und steht neben ihr in der Höhlenwelt; auf dem Rückweg ebenso bis auf die
 // Lichtung. Gespeichert wird nichts
 test(
@@ -1400,9 +1400,9 @@ test(
     await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
     await ticks(page, 3);
     await render(page);
-    // neben den mittleren Wagen auf den Bahnsteig und hinein; `wake`: Glitzi ist wach (wie nach dem Antippen)
-    const board = (wake: boolean) =>
-      game.evaluate((node, wake) => {
+    // neben den mittleren Wagen auf den Bahnsteig (`step`: und hinein); Glitzi muss dann als Wesen bei ihr sein
+    const board = (step: boolean) =>
+      game.evaluate((node, step) => {
         const el = node as unknown as Game;
         const mid = el.rides.find((r) => r.id === 'ride:hoehle:mid')!;
         const [mx, my] = [Math.round(mid.x), Math.round(mid.y)];
@@ -1413,13 +1413,11 @@ test(
           ['n', 0, -1],
         ];
         const [dir, dx, dy] = dirs.find(([, dx, dy]) => el.world.cell(mx - dx, my - dy).stop === 'hoehle')!;
-        const animals = wake
-          ? el.state.animals.map((a) => (a.id === 'wolken:drache' ? { ...a, nap: undefined } : a))
-          : el.state.animals;
-        el.state = { ...el.state, animals, player: { x: mx - dx, y: my - dy, dir: 's' } };
-        el.apply({ type: 'move', dir, fresh: true });
-        return { ride: el.state.ride?.id, glitzi: animals.some((a) => a.id === 'wolken:drache') };
-      }, wake);
+        const glitzi = el.state.animals.some((a) => a.id === 'wolken:drache');
+        el.state = { ...el.state, player: { x: mx - dx, y: my - dy, dir: 's' } };
+        if (step) el.apply({ type: 'move', dir, fresh: true });
+        return { ride: el.state.ride?.id, glitzi };
+      }, step);
     // unterwegs: Er sitzt mit im mittleren Wagen, kein Flieger daneben
     const aboard = () =>
       game.evaluate((node) => {
@@ -1462,6 +1460,11 @@ test(
       });
     const riding = { ride: 'hoehle', aboard: true, at: true, seated: true, flying: false };
     const down = { ride: false, aboard: false, aloft: false, near: true, seated: false };
+    // Seit #73 wacht Glitzi mit ihr auf und liegt am Bett gleich mit Sattel auf dem Kissen (das Fahrzeug, kein Wesen);
+    // steht sie weit weg am Bahnsteig, steht er auf und ist gleich wieder neben ihr (`LOST`)
+    expect(await board(false)).toEqual({ ride: undefined, glitzi: false });
+    await ticks(page, 6);
+    await render(page);
     expect(await board(true)).toEqual({ ride: 'hoehle', glitzi: true });
     await ticks(page, 20);
     await render(page, 2);
@@ -1469,7 +1472,7 @@ test(
     await arrive();
     expect(await off()).toEqual({ ...down, realm: 'hoehle', glitzi: 'hoehle' });
     // zurück auf die Lichtung
-    expect(await board(false)).toEqual({ ride: 'hoehle', glitzi: true });
+    expect(await board(true)).toEqual({ ride: 'hoehle', glitzi: true });
     await ticks(page, 20);
     await render(page, 2);
     expect(await aboard()).toEqual(riding);
