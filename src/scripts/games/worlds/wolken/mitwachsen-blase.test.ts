@@ -1,7 +1,7 @@
 // Glitzerblase, die Rundfahrt der Wolkenwelt (#27, Plan docs/games/wolkenwelt.md, Teil D und Abschnitt „Tests“): je
 // Seed in allen vier Lagen (auch neben dem Gang) Blasenring und Zahlensteine am Rand der Bettwolke, zu Fuß erreichbar,
 // fern von Glitzis Kissen, seinen Feldern zum Absteigen und dem Weg Mündung → Bett, niemand wohnt darauf; die Schleife
-// bleibt Himmel; eine Runde liegt in [250, 380] Takten; Besuche (`packs.wolken.gast`, ab dem zweiten steht sie da, alte
+// bleibt Himmel; eine Runde liegt in [200, 300] Takten (seit #76, zuvor [250, 380]); Besuche (`packs.wolken.gast`, ab dem zweiten steht sie da, alte
 // Stände ohne Eintrag und kaputte Einträge, wer schon dort war, ist gleich Gast; kein neues Format); fahren (einsteigen,
 // einmal herum, aussteigen am Ring, nie auf dem Himmel, auch bei Druck), Zahlensteine wählen die Runden; Glitzi fliegt
 // nebenher; Sehenswürdigkeiten; Bild (Hülle durchscheinend, Höhe gut 3 bis 6,5 über dem Himmel, ruhig bei reduzierter Bewegung und
@@ -123,8 +123,8 @@ function ride(s: State, w: World, press = false): Run & { sky: string[]; took: n
 }
 
 describe('Glitzerblase: Eintrag', () => {
-  it('eine Rundfahrt der Wolkenwelt in `RIDES` (Schleife, 25–38 s, ohne Wimpel und Halt auf der Lichtung, kein Tunnel), Signal eindeutig, im Paket', () => {
-    expect(BLASE_SPEC).toMatchObject({ id: 'blase', gate: 'wolken', ticks: [250, 380], loop: true });
+  it('eine Rundfahrt der Wolkenwelt in `RIDES` (Schleife, 20–30 s, ohne Wimpel und Halt auf der Lichtung, kein Tunnel), Signal eindeutig, im Paket', () => {
+    expect(BLASE_SPEC).toMatchObject({ id: 'blase', gate: 'wolken', ticks: [200, 300], pace: 0.3, loop: true });
     expect(BLASE_SPEC.out).toBeUndefined();
     expect(BLASE_SPEC.pennant).toBeUndefined();
     expect(BLASE_SPEC.tunnel).toBeUndefined(); // Glitzi fliegt nebenher
@@ -162,7 +162,7 @@ describe('Glitzerblase: Lage', () => {
   function placeFaults(w: World, halt: Point, stones: readonly Point[]): string[] {
     const bad: string[] = [];
     const at = wolkenField(w)!;
-    if (stones.length !== 4) bad.push(`${stones.length} Zahlensteine`);
+    if (stones.length !== 3) bad.push(`${stones.length} Zahlensteine`); // seit #76 drei
     if (key(halt) !== key(at(...WOLKEN.blase.halt))) bad.push('Ring nicht am Platz');
     const foot = new Set(reachable(w, [], w.homes.wolken.wake[0]!).map(key));
     const spawns = new Set([...w.spawns.values()].map(key));
@@ -183,7 +183,7 @@ describe('Glitzerblase: Lage', () => {
     return bad;
   }
 
-  /** Die Strecke: vom Ring über Wulst und Himmel auf die Schleife, einmal herum, zurück an den Ring, in 25–38 s */
+  /** Die Strecke: vom Ring über Wulst und Himmel auf die Schleife, einmal herum, zurück an den Ring, in 20–30 s */
   function routeFaults(w: World, r: RideRoute, stones: readonly Point[]): string[] {
     const bad: string[] = [];
     const at = wolkenField(w)!;
@@ -202,7 +202,7 @@ describe('Glitzerblase: Lage', () => {
       if (w.cell(...p).ground !== 'sky' || w.cell(...p).lane?.ride !== BLASE) bad.push(`Schleife ${key(p)}`);
     if (!r.air || !r.loop || !r.solo) bad.push('fliegt nicht im Kreis');
     const n = lapTicks(r.path.length - 1);
-    if (n < 250 || n > 380) bad.push(`${n} Takte`);
+    if (n < 200 || n > 300) bad.push(`${n} Takte`);
     if (r.seats.home.length < 2) bad.push('keine Warteplätze');
     const near = (q: Point) => cheb(q, halt) <= 3 && standHeight(w, [], ...q) !== null;
     for (const q of r.seats.home)
@@ -307,7 +307,7 @@ describe('Glitzerblase: Besuche (`packs.wolken.gast`)', () => {
 
 describe('Glitzerblase: fahren', () => {
   it.each(seedsFor(seedRange(1, 6)))(
-    'Seed %i: einsteigen am Ring, einmal herum (25–38 s), aussteigen neben dem Ring; nie auf dem Himmel, auch bei Druck; die erste Fahrt gemerkt',
+    'Seed %i: einsteigen am Ring, einmal herum (20–30 s), aussteigen neben dem Ring; nie auf dem Himmel, auch bei Druck; die erste Fahrt gemerkt',
     (seed) => {
       const w = worldFor(seed);
       const bad: string[] = [];
@@ -319,7 +319,7 @@ describe('Glitzerblase: fahren', () => {
       const ev = done.events.flatMap((e) => (e.type === 'ride' && e.id === BLASE ? [e.what] : []));
       for (const what of ['board', 'go', 'wave', 'arrive', 'alight'] as const)
         if (!ev.includes(what)) bad.push(`ohne ${what}`);
-      if (done.took < 250 || done.took > 380 + 60) bad.push(`${done.took} Takte`);
+      if (done.took < 200 || done.took > 300 + 60) bad.push(`${done.took} Takte`);
       if (cheb([done.s.player.x, done.s.player.y], r.stops.home) > 3) bad.push('nicht am Ring ausgestiegen');
       if (!ridden(done.s.packs, BLASE)) bad.push('erste Fahrt nicht gemerkt');
       if (!parked(BLASE_SPEC, r, done.s, w)) bad.push('danach nicht wieder am Ring');
@@ -332,7 +332,7 @@ describe('Glitzerblase: fahren', () => {
     const s0 = awake(w);
     const stones = stonesIn(w);
     const r = blaseRoute(w)!;
-    const by = beside(s0, w, stones[2]!); // Stein 3 erreicht man über die Steine 2 und 4 (ein kleiner Pfad)
+    const by = beside(s0, w, stones[2]!); // Stein 3, der letzte des kleinen Pfads
     const on = run(by.s, w, [{ type: 'move', dir: by.dir, fresh: true }]);
     const e = on.events.find((x) => x.type === 'cloudstone');
     expect(e).toMatchObject({ type: 'cloudstone', n: 3 });
@@ -345,6 +345,22 @@ describe('Glitzerblase: fahren', () => {
     expect(three.took).toBeGreaterThan(3 * one - 10);
     expect(three.took).toBeLessThan(3 * one + 80);
     expect(three.sky).toEqual([]);
+  });
+
+  it('seit #76 nur 1 bis 3: drei Steine mit 1, 2, 3; eine 4 aus einem Spiel davor fährt drei Runden, der Stern steht auf der 3', () => {
+    const w = worldFor(1);
+    const stones = stonesIn(w);
+    expect(WOLKEN.blase.stones).toHaveLength(3);
+    expect(stones.map((p) => w.cell(...p).note)).toEqual([1, 2, 3]);
+    const s = { ...awake(w), laps: { [BLASE]: 4 } };
+    expect(blase.laps!(s, w)).toBe(3);
+    const star = blaseBodies(s, w, AT).find((b) => b.id === 'blase:wahl');
+    expect(star).toMatchObject({ x: stones[2]![0], y: stones[2]![1] });
+    const one = lapTicks(blaseRoute(w)!.path.length - 1);
+    const done = ride(s, w); // nichts bricht: drei Runden am Stück, dann aussteigen am Ring
+    expect(done.took).toBeGreaterThan(3 * one - 10);
+    expect(done.took).toBeLessThan(3 * one + 80);
+    expect(done.sky).toEqual([]);
   });
 
   it('Glitzi als Begleiter fliegt nebenher (kein Tunnel) und landet danach bei der Figur oder führt zu den Zahlensteinen', () => {
@@ -478,6 +494,6 @@ describe('Glitzerblase: Bild und Ton', () => {
     });
     expect(blaseFx({ type: 'ride', what: 'board', id: 'wolken', x: 0, y: 0 })).toBeUndefined();
     expect(stoneScore(1)).toHaveLength(1);
-    expect(stoneScore(4)).toHaveLength(4);
+    expect(stoneScore(3)).toHaveLength(3);
   });
 });

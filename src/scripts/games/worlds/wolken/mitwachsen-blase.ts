@@ -7,7 +7,7 @@
 // zweiten Besuch der Wolkenwelt wie die Schneeraupe im Eis: Der erste Besuch und das Verlassen werden in
 // `packs.wolken.gast` gemerkt (1, 2), beim nächsten Schritt hinein steht sie da (Stufe `bereit`). Wer schon vor #27 in
 // der Wolkenwelt war (eine Brücke an, ein Wolkenhaufen gewachsen oder Glitzis Bett dort), zählt gleich als Gast. Davor
-// der kleine Pfad der Zahlensteine 1–4 (Wolkenbällchen, begehbar): Betreten wählt so viele Runden (`Rider.laps`, nicht
+// der kleine Pfad der Zahlensteine 1–3 (Wolkenbällchen, begehbar): Betreten wählt so viele Runden (`Rider.laps`, nicht
 // gespeichert, wie bei Funkel). Glitzi, der Begleiter, fliegt nebenher (kein Tunnel). Bild und Ton: mitwachsen-blase-look.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Glitzerblase)
 
@@ -18,7 +18,7 @@ import { WOLKEN } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 import type { Cell } from '../../mitwachsen-cell';
 import type { WorldRules } from '../../mitwachsen-pack-types';
 import { ridden, stageOf, withRidden, withRide } from '../../mitwachsen-ride-save';
-import type { RideRoute, Vehicle } from '../../mitwachsen-rider';
+import { lapsIn, type RideRoute, type Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
 import type { World } from '../../mitwachsen-world';
 import { bare, seatsNear, wolkenField } from './mitwachsen-ferry';
@@ -50,7 +50,7 @@ export function lanePath(): Point[] {
 
 /**
  * Blasenring und Zahlensteine setzen (aus `buildWolken`, vor Laternen und Suche, was man erreicht: Dort wohnt niemand);
- * nur, wenn alle fünf Felder frei sind (sonst gibt es hier keine Glitzerblase; die Tests prüfen jede Lage)
+ * nur, wenn alle vier Felder frei sind (sonst gibt es hier keine Glitzerblase; die Tests prüfen jede Lage)
  */
 export function placeBlase(
   at: (u: number, o: number) => Point,
@@ -95,7 +95,7 @@ export function blaseRoute(world: World): RideRoute | undefined {
   return routes.get(world) ?? undefined;
 }
 
-/** Die Zahlensteine einer Welt in der Reihe 1 bis 4 (leer ohne Wolkenwelt oder ohne Glitzerblase) */
+/** Die Zahlensteine einer Welt in der Reihe 1 bis 3 (leer ohne Wolkenwelt oder ohne Glitzerblase) */
 export function stonesIn(world: World): Point[] {
   const at = wolkenField(world);
   return at ? WOLKEN.blase.stones.map(([u, o]) => at(u, o)).filter((p) => world.cell(...p).deco === 'cloudstone') : [];
@@ -109,7 +109,7 @@ export const blase: Vehicle = {
   landed(s) {
     s.packs = withRidden(s.packs, BLASE);
   },
-  laps: (s) => s.laps?.[BLASE] ?? 1,
+  laps: (s) => lapsIn(s.laps?.[BLASE]),
 };
 
 /** Besuche der Wolkenwelt (`packs.wolken.gast`): 0 nie, 1 gerade zum ersten Mal drin, 2 danach wieder draußen gewesen */

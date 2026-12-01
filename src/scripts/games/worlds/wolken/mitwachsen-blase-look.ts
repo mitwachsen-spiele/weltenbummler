@@ -21,7 +21,7 @@ import { parked } from '../../mitwachsen-ride-kit';
 import { ridden, stageOf } from '../../mitwachsen-ride-save';
 import { VOICES } from '../../../../data/games/worlds/wolken/mitwachsen-wolken-stimmen';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
-import type { RideRoute } from '../../mitwachsen-rider';
+import { lapsIn, type RideRoute } from '../../mitwachsen-rider';
 import type { State } from '../../mitwachsen-state';
 import type { Box, DrawDeco } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
@@ -222,7 +222,7 @@ export function blaseBodies(state: State, world: World, at: RideAt): readonly Ri
     const bob = at.reduced || at.calm ? 0 : Math.sin(at.now / 500) * BOB;
     out.push(...bubble(state, at, { x, y, z: world.cell(x, y).h + HOVER + bob, dir: 's' }, false, false));
   }
-  const chosen = stonesIn(world)[(state.laps?.[BLASE] ?? 1) - 1];
+  const chosen = stonesIn(world)[lapsIn(state.laps?.[BLASE]) - 1];
   if (chosen && !ride && stageOf(state.packs, BLASE)) {
     const [x, y] = chosen;
     out.push({

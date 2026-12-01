@@ -175,13 +175,16 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     loop: true,
   },
   // Glitzerblase, die Rundfahrt der Wolkenwelt (#27): eine große schillernde Seifenblase mit rundem Sitz; vom Blasenring
-  // am Rand der Bettwolke einmal um die Himmelsmitte und zurück (69 Felder, mit 2 Feldern je s knapp 35 s, Plan: 25–38 s:
-  // Rundfahrten sind länger als Fahrten, die irgendwohin bringen); fliegt (`RideRoute.air`). Signal G5 → C6 → E6, weich
+  // am Rand der Bettwolke einmal um die Himmelsmitte und zurück (69 Felder, mit 3 Feldern je s gut 23 s; Plan: 25–38 s:
+  // Rundfahrten sind länger als Fahrten, die irgendwohin bringen). Seit #76 ein Drittel kürzer als zuvor (2 Felder je s,
+  // knapp 35 s: dem Kind zu langsam): Mit 3 Feldern je s bleibt sie das langsamste Fahrzeug (Rutsche 4, Zug 8, Raupe 9,
+  // Glitzi 12) und langsamer als die Figur zu Fuß (knapp 4 je s, `STEP_MS`): Das Auge kommt mit, drei Runden dauern gut
+  // 70 s. Fliegt (`RideRoute.air`). Signal G5 → C6 → E6, weich
   {
     id: 'blase',
     gate: 'wolken',
-    ticks: [250, 380],
-    pace: 0.2,
+    ticks: [200, 300],
+    pace: 0.3,
     signal: [783.99, 1046.5, 1318.51],
     color: '#cdb8f0',
     loop: true,

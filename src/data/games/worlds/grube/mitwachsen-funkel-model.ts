@@ -193,12 +193,12 @@ const REAR: readonly Part[] = [
   ...rivets([-0.38, -0.3, 0.23, 0.31], 0.36),
 ];
 /**
- * Vier Kristall-Lichter in einer Reihe auf dem Dach des zweiten Wagens (dort verdeckt sie der Kopf der Figur nicht, und
+ * Drei Kristall-Lichter (je Runde eines, `MAX_LAPS`; bis #76 vier) in einer Reihe auf dem Dach des zweiten Wagens (dort verdeckt sie der Kopf der Figur nicht, und
  * das Dach ist geschlossen), je eines mitten auf einer Scheibe: Die ersten `n` von vorn leuchten, so viele Runden
  * kommen noch (am Halt: so viele sind gewählt), die anderen sind dunkel
  */
 const lights = (n: number): Part[] =>
-  [3, 2, 1, 0].map((cut, i): Part => {
+  [3, 2, 1].map((cut, i): Part => {
     const mid = (CUTS[cut]! + CUTS[cut + 1]!) / 2;
     const color = i < n ? FENCE_CRYSTAL : FUNKEL_COLORS.window; // Lila wie die Kristalle am Gang: hebt sich vom Cremedach ab
     const p: Part = [mid - 0.07, -0.08, 0.76, 0.14, 0.16, i < n ? 0.07 : 0.03, color, color];
@@ -220,7 +220,7 @@ const frame = (side: 1 | -1): Part[] => {
 /**
  * Wagen von Funkel: die Lok (`loco`, `lit`: die Lampe leuchtet), der erste Wagen (`seat`: hier sitzt die Figur,
  * `rider` während der Fahrt, `door` offen zur Seite +1/−1, `frame` goldener Rahmen um die Tür auf dieser Seite bis zur
- * ersten Fahrt), der zweite Wagen (`rear`, `lights`: so viele der vier Lichter auf seinem Dach leuchten)
+ * ersten Fahrt), der zweite Wagen (`rear`, `lights`: so viele der drei Lichter auf seinem Dach leuchten)
  */
 export type FunkelLook = {
   kind: 'loco' | 'seat' | 'rear';

@@ -5691,7 +5691,7 @@ test(
 );
 
 // Zahlensteine an Funkel (Issue 48, `?entwickler=grube`, fester Seed 1; @3d, weil Steine und Lichter auf dem Dach auch
-// in 3D gezeichnet werden): Vier Steine stehen am Bahnsteig. Die Figur läuft in den Stein 2: Er ist gewählt (Petrol),
+// in 3D gezeichnet werden): Drei Steine (seit #76, vorher vier) stehen am Bahnsteig. Die Figur läuft in den Stein 2: Er ist gewählt (Petrol),
 // auf dem Dach des zweiten Wagens leuchten zwei Lichter. Eingestiegen fährt Funkel zwei Runden ohne Halt (nach der ersten
 // geht ein Licht aus), erst dann steigt die Figur aus. Alles über die Test-Uhr, gespeichert wird im Blick hinein nichts
 test(
@@ -5734,7 +5734,7 @@ test(
         };
       });
     expect(await look()).toEqual({
-      stones: ['grube:stein:1', 'grube:stein:2', 'grube:stein:3', 'grube:stein:4'],
+      stones: ['grube:stein:1', 'grube:stein:2', 'grube:stein:3'],
       chosen: ['grube:stein:1'],
       lights: 1,
     });

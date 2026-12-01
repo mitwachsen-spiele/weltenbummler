@@ -267,9 +267,10 @@ describe('Bahnsteig an Funkels Halt (Issue 39)', () => {
 describe('Zahlensteine und Lichter auf dem Wagendach (Issue 48)', () => {
   const stones = (state: State) => haltBodies(state, world).filter((b) => b.id.startsWith('grube:stein:'));
 
-  it('vier Steine auf ihren Feldern, zur Kamera, im Dunkel zu sehen; nur der gewählte ist Petrol, die anderen tragen Gold', () => {
+  it('drei Steine (seit #76) auf ihren Feldern, zur Kamera, im Dunkel zu sehen; nur der gewählte ist Petrol, die anderen tragen Gold', () => {
     const cells = lapStonesOf(world, { packs: DUG });
-    for (const chosen of [1, 2, 3, 4]) {
+    expect(cells).toHaveLength(3);
+    for (const chosen of [1, 2, 3]) {
       const bodies = stones(inCave(DUG, chosen === 1 ? {} : { laps: { grube: chosen } }));
       expect(bodies.map((b) => [b.x, b.y])).toEqual(cells);
       bodies.forEach((b, i) => {
@@ -287,7 +288,7 @@ describe('Zahlensteine und Lichter auf dem Wagendach (Issue 48)', () => {
 
   it('jede Ziffer steht obenauf und vorn, mit so vielen Pixeln wie ihr Zeichen; der Stein bleibt in seinem Feld', () => {
     const pixels = (n: number) => DIGITS[n]!.join('').split('#').length - 1;
-    for (const n of [1, 2, 3, 4] as const) {
+    for (const n of [1, 2, 3] as const) {
       const parts = lapStoneParts(n, false);
       const ink = parts.filter((p) => p[6] === GOLD.top);
       expect(ink.filter((p) => p[2] === STONE_H)).toHaveLength(pixels(n)); // obenauf
@@ -300,7 +301,7 @@ describe('Zahlensteine und Lichter auf dem Wagendach (Issue 48)', () => {
         expect(z + h).toBeLessThanOrEqual(1);
       }
     }
-    expect(new Set([1, 2, 3, 4].map((n) => JSON.stringify(lapStoneParts(n, false)))).size).toBe(4);
+    expect(new Set([1, 2, 3].map((n) => JSON.stringify(lapStoneParts(n, false)))).size).toBe(3);
   });
 
   it('Lichter auf dem Dach des zweiten Wagens: am Halt so viele wie gewählt, unterwegs so viele Runden wie noch kommen', () => {
@@ -309,8 +310,8 @@ describe('Zahlensteine und Lichter auf dem Wagendach (Issue 48)', () => {
       return rear.parts.filter((p) => p[2] === 0.76 && p[6] === FENCE_CRYSTAL).length;
     };
     const sockets = funkelParts({ kind: 'rear', lights: 2 }).filter((p) => p[2] === 0.76);
-    expect(sockets).toHaveLength(4); // immer vier Fassungen, die übrigen dunkel
-    expect(sockets.filter((p) => p[6] === FUNKEL_COLORS.window)).toHaveLength(2);
+    expect(sockets).toHaveLength(3); // immer drei Fassungen (seit #76), die übrigen dunkel
+    expect(sockets.filter((p) => p[6] === FUNKEL_COLORS.window)).toHaveLength(1);
     expect(lit(inCave())).toBe(1);
     expect(lit(inCave(DUG, { laps: { grube: 3 } }))).toBe(3);
     const ride = {
@@ -325,12 +326,13 @@ describe('Zahlensteine und Lichter auf dem Wagendach (Issue 48)', () => {
       greeted: [],
     };
     const riding = (laps?: number) =>
-      inCave(DUG, { laps: { grube: 4 }, ride: { ...ride, ...(laps && { laps }) } as State['ride'] });
-    expect([4, 3, 2].map((n) => lit(riding(n)))).toEqual([4, 3, 2]);
+      inCave(DUG, { laps: { grube: 3 }, ride: { ...ride, ...(laps && { laps }) } as State['ride'] });
+    expect([3, 2].map((n) => lit(riding(n)))).toEqual([3, 2]);
+    expect(lit(inCave(DUG, { laps: { grube: 4 } }))).toBe(3); // eine 4 von vor #76: drei
     expect(lit(riding())).toBe(1); // die letzte Runde
     // jedes Licht liegt mitten über einer Scheibe von Dach, Fensterband und Kasten: 2D reiht die Teile nach ihrer Mitte,
     // sonst verschwände ein Licht vor der Mitte des Wagens unter ihm (so gesehen im Browser)
-    const rear = funkelParts({ kind: 'rear', lights: 4 });
+    const rear = funkelParts({ kind: 'rear', lights: 3 });
     const mid = (p: Part) => +(p[0] + p[3] / 2).toFixed(4);
     for (const light of rear.filter((p) => p[6] === FENCE_CRYSTAL)) {
       const under = rear.filter((p) => p !== light && mid(p) === mid(light) && p[2] < light[2]);
@@ -339,12 +341,12 @@ describe('Zahlensteine und Lichter auf dem Wagendach (Issue 48)', () => {
     }
     // der erste Wagen trägt keine Lichter: Dort schaut die Figur heraus und verdeckte sie
     expect(funkelParts({ kind: 'seat', rider: true }).some((p) => p[6] === FENCE_CRYSTAL)).toBe(false);
-    const keys = new Set([1, 2, 3, 4].map((n) => funkelBodies(riding(n), world, AT)[2]!.key));
-    expect(keys.size).toBe(4); // je Zahl ein eigenes Bild
+    const keys = new Set([1, 2, 3].map((n) => funkelBodies(riding(n), world, AT)[2]!.key));
+    expect(keys.size).toBe(3); // je Zahl ein eigenes Bild
   });
 
   it('Töne: so viele wie die Zahl, aufwärts in der Pentatonik; nach jeder Runde ein heller Ton', () => {
-    for (const n of [1, 2, 3, 4]) {
+    for (const n of [1, 2, 3]) {
       const score = lapScore(n);
       expect(score).toHaveLength(n);
       expect(score.every(([hz]) => penta(hz))).toBe(true);
