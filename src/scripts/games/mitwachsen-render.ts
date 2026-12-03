@@ -185,12 +185,12 @@ const partsId = (parts: readonly Part[]) => {
 };
 
 /**
- * Die Figur, mit Korb auf dem Rücken, Eimer (in der Grotte Kanne) und Netz in den Händen, solange sie Beeren oder Pilze,
- * Wasser und Fische trägt, und mit Buch, wenn niemand spielt
+ * Die Figur, mit Korb auf dem Rücken, Eimer (in der Grotte Kanne) und Netz in den Händen, solange sie Beeren oder Pilze
+ * (in der Lava-Welt Kürbisse), Wasser und Fische trägt, und mit Buch, wenn niemand spielt
  */
 const figure = (state: State, sc: Scene, world: World) => [
   ...(sc.glance ? turnHead(body(sc)) : body(sc)),
-  ...carried(state, world.realm(state.player.x, state.player.y) === 'hoehle'),
+  ...carried(state, world.realm(state.player.x, state.player.y)),
   ...(sc.pose === 'stand' ? [] : BOOK_PARTS(sc.look, sc.pose === 'read' && !sc.reduced && sc.now % 5000 < 450)),
   ...(sc.pose === 'doze' ? SLEEPY_EYES(sc.look) : []),
 ];
@@ -784,11 +784,13 @@ export class Renderer {
         for (const b of bridgeBoxes(x, y, sc.gates.get(c.gate!) ?? 0)) drawBox(ctx, P, b);
         break;
       case 'bed': {
-        // Bett aus Holz (in der Eis-Welt aus Schnee, in der Wolkenwelt Wolkenbausch), schläft die Figur, liegt sie darin
+        // Bett aus Holz (in der Eis-Welt aus Schnee, in der Wolkenwelt Wolkenbausch, sonst wie das Paket der Welt es will:
+        // Kachelofen-Bett der Lava-Welt), schläft die Figur, liegt sie darin
         const frame =
-          c.biome === 'eis' ? ([...BED_SNOW, 'schnee'] as const) : c.biome === 'wolken' ? CLOUD_BED : WOOD_BED;
+          (c.biome && this.views.get(c.biome)?.bedFrame?.(c)) ||
+          (c.biome === 'eis' ? ([...BED_SNOW, 'schnee'] as const) : c.biome === 'wolken' ? CLOUD_BED : WOOD_BED);
         const bed = bedBoxes(x, y, h, frame);
-        const sleeper = state.sleeping ? sleeperBoxes(x, y, h, sc.look) : [];
+        const sleeper = state.sleeping ? sleeperBoxes(x, y, h, sc.look, frame[3]) : [];
         for (const b of sortBoxes([...bed, ...sleeper])) drawBox(ctx, P, b);
         break;
       }

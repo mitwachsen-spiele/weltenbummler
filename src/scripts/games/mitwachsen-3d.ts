@@ -855,13 +855,14 @@ export class World3D {
       const book = sc.pose !== 'stand';
       const doze = sc.pose === 'doze';
       const turning = sc.pose === 'read' && !sc.reduced && sc.now % 5000 < 450; // alle paar Sekunden umblättern
-      const cave = this.world?.realm(state.player.x, state.player.y) === 'hoehle'; // in der Grotte trägt sie eine Kanne
+      // in der Grotte trägt sie eine Kanne, in der Lava-Welt Kürbisse im Korb
+      const realm = this.world?.realm(state.player.x, state.player.y) ?? 'lichtung';
       const warm = !book && !!sc.warm; // Hände wärmen am Rand der Lava
-      const key = `player${carryKey(state, cave)}${book ? '-book' : ''}${turning ? '-turn' : ''}${doze ? '-doze' : ''}${sc.glance ? '-glance' : ''}${warm ? '-warm' : ''}`;
+      const key = `player${carryKey(state, realm)}${book ? '-book' : ''}${turning ? '-turn' : ''}${doze ? '-doze' : ''}${sc.glance ? '-glance' : ''}${warm ? '-warm' : ''}`;
       const body = warm ? warmFigure(this.look) : figureParts(this.look); // Arme nach vorn statt herunter
       const parts = [
         ...(sc.glance ? turnHead(body) : body), // Kopf kurz in die Böe gedreht
-        ...carried(state, cave),
+        ...carried(state, realm),
         ...(book ? BOOK_PARTS(this.look, turning) : []),
         ...(doze ? SLEEPY_EYES(this.look) : []),
       ];
@@ -928,7 +929,8 @@ export class World3D {
       }
       this.sleeperAt = `${x},${y}`;
       const g = new Geo();
-      for (const b of sleeperBoxes(x, y, this.world!.cell(x, y).h, this.look)) fineBox(g, b);
+      const c = this.world!.cell(x, y);
+      for (const b of sleeperBoxes(x, y, c.h, this.look, this.views.bedFrame(c, WOOD_BED)[3])) fineBox(g, b);
       this.sleeper.add(new Mesh(g.build(), this.entity));
     }
     this.sleeper.visible = state.sleeping;
