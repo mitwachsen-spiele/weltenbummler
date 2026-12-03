@@ -219,8 +219,8 @@ describe('Eiszapfen-Glockenspiel (Eis-Welt): Regel', () => {
   });
 
   it('kein Spielstand außer „gefunden“: Zustand der Pakete und alles Gespeicherte bleiben; nur das Hinführen merkt sich den ersten Ton (Issue 28)', () => {
-    // der erste Besuch des Tals ist schon gemerkt (`gast`, mitwachsen-cat.ts): Die Zapfen ändern daran nichts
-    const s: State = { ...at(WX - 1, WY), packs: { eis: { v: 1, snow: {}, gast: 1 } } };
+    // ein Stand mit Schneemännern (`snow`): Die Zapfen ändern daran nichts
+    const s: State = { ...at(WX - 1, WY), packs: { eis: { v: 1, snow: {} } } };
     let t = s;
     for (let i = 0; i < ROW.length; i++) t = walk(t, 'e').state;
     expect(t.packs).toBe(s.packs);

@@ -58,7 +58,7 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   // Betreten eines Sternchens (mitwachsen-schafe.ts), Trampolin, Glitzerbrunnen, Sternenteich, Pusteblume und die
   // Regenbogenrutsche (mitwachsen-spielorte.ts); die Glitzerblase und ihre Zahlensteine (mitwachsen-blase.ts)
   rules: {
-    // zuerst zählt `blaseBump` die Besuche und wählt am Zahlenstein die Runden (nie ein Halt)
+    // zuerst wählt `blaseBump` am Zahlenstein die Runden (nie ein Halt)
     bump: (...a) => blaseBump(...a) || bridgeBump(...a) || flockBump(...a) || playBump(...a),
     herald: DRACHE_RULES,
     ritual: GLITTER,

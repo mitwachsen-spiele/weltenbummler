@@ -9,6 +9,7 @@
 import type { Part } from '../../../../lib/games/front';
 import { dress } from '../../../../data/games/mitwachsen-fine';
 import { RAINBOW_SOFT } from '../../../../data/games/mitwachsen-wolken';
+import type { GateId } from '../../../../data/games/mitwachsen';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import type { RideEvent } from '../../mitwachsen-pack-types';
 import { stageOf } from '../../mitwachsen-ride-save';
@@ -32,11 +33,12 @@ let fest: { x: number; y: number; tick: number } | undefined;
 export const forgetFeast = () => void (fest = undefined);
 
 /**
- * Die Signale aller Fahrzeuge, die das Kind schon kennt (mit Stufe im Spielstand, ohne Glitzi selbst), nacheinander,
- * zusammen höchstens `TOOT_MAX` s
+ * Die Signale aller Fahrzeuge, die das Kind schon kennt (ohne Glitzi selbst), nacheinander, zusammen höchstens
+ * `TOOT_MAX` s. Bekannt ist ein Fahrzeug mit Stufe im Spielstand und jede Rundfahrt mit `always` (Schneeraupe,
+ * Glitzerblase), deren Welt offen ist: Sie steht dort vom ersten Besuch an (#96), auch wenn das Kind sie nie gefahren ist
  */
-export function toots(packs: Readonly<Record<string, unknown>>): Scored[] {
-  const known = RIDES.filter((r) => r.id !== RIDE && !!stageOf(packs, r.id));
+export function toots(packs: Readonly<Record<string, unknown>>, open: readonly GateId[] = []): Scored[] {
+  const known = RIDES.filter((r) => r.id !== RIDE && (!!stageOf(packs, r.id) || (!!r.always && open.includes(r.gate))));
   const gap = known.length ? Math.min(0.7, (TOOT_MAX - 0.4) / known.length) : 0;
   return known.flatMap((r, i) =>
     r.signal.map((f, j): Scored => [f, 0.14, 'triangle', 0.035, 1, i * gap + j * Math.min(0.13, gap / 3)]),
@@ -55,7 +57,10 @@ export function feastFx(e: RideEvent, state: State): RideFx | undefined {
   if (e.id !== RIDE || e.what !== 'feast') return undefined;
   fest = { x: e.x, y: e.y, tick: state.tick };
   return {
-    score: [...TRILL, ...toots(state.packs).map((t): Scored => [t[0], t[1], t[2], t[3], t[4], t[5] + 0.5])],
+    score: [
+      ...TRILL,
+      ...toots(state.packs, state.openGates).map((t): Scored => [t[0], t[1], t[2], t[3], t[4], t[5] + 0.5]),
+    ],
     who: 'player',
     heart: true,
     burst: GLITTER,

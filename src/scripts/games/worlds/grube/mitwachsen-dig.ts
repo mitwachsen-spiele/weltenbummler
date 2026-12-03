@@ -206,13 +206,13 @@ export const FUNKEL_SIGHT: Sight = {
 };
 
 /**
- * Sehenswürdigkeit Zahlensteine (Issue 48): Sie locken, sobald das Kind einmal mit Funkel gefahren ist, bis es einen
- * gewählt hat. Der Ruf sind die Töne des Steins
+ * Sehenswürdigkeit Zahlensteine (Issue 48): Sie locken, sobald Funkel ausgegraben ist (wie sein Halt; seit #96, „Alles
+ * auf einmal“, nicht erst nach der ersten Fahrt), bis das Kind einen gewählt hat. Der Ruf sind die Töne des Steins
  */
 export const STONES_SIGHT: Sight = {
   id: 'grube:zahlensteine',
   cells: (world, s) => (s.dozing?.includes(FUNKEL.id) ? [] : lapStonesOf(world, s)),
-  ready: (s) => ridden(s.packs, FUNKEL.id),
+  ready: (s) => dug(s.packs),
   call: (world, [x, y]) => ({ type: 'lapstone', x, y, n: world.cell(x, y).note ?? 1 }),
   color: FUNKEL.color,
 };

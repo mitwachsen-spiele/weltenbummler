@@ -4,7 +4,7 @@
 // eingeschlafen ist, seit er fällig ist). Wie weit Glitzi ist (`stage`, `schlaeft`), steht wie bei jedem Fahrzeug in
 // `packs.fahrt.wolken` (mitwachsen-ride-save.ts). Kein neues Format des Spielstands (`VERSION` bleibt): Ältere Stände
 // ohne Eintrag gelten als „noch nicht da“, ein kaputter Eintrag oder ein unbekanntes Bett fällt weg, andere Felder
-// (etwa `gast` der Glitzerblase, Lieferung 7) bleiben, wie sie sind. Seit #34 `bruecken`: die angeschalteten
+// (etwa `gast` der Glitzerblase, Lieferung 7, seit #96 ungelesen) bleiben, wie sie sind. Seit #34 `bruecken`: die angeschalteten
 // Regenbogenbrücken (`a` … `e`); ohne Eintrag sind alle blass. Seit #46 über die feste Kennung jeder Brücke
 // (`Bridge.id`), nicht über ihre Stelle in `WOLKEN.bridges`: So überstehen angeschaltete Schalter den Umbau. Seit #35
 // `schafe`: wie weit jeder der drei Wolkenhaufen auf der Hüpfwolke zum Wolkenschaf gewachsen ist (Stufe je Haufen,

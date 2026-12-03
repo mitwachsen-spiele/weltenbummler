@@ -191,8 +191,8 @@ describe('Trampolin, Brunnen, Teich, Pusteblumen', () => {
       const at = wolkenField(w)!;
       const spots = trampolineSpots().map((p) => at(...p));
       // von außen auf die Mitte und hin und her: jeder Schritt ein Sprung
-      // schon zu Gast: Besuche zählt die Glitzerblase (#27), nicht das Spielzeug
-      const by = beside(awake(w, { wolken: { gast: 1 } }), w, spots[4]!, (q) => w.cell(...q).deco === 'trampoline');
+      // kein Spielstand des Spielzeugs: Die Pakete bleiben, wie sie sind
+      const by = beside(awake(w, {}), w, spots[4]!, (q) => w.cell(...q).deco === 'trampoline');
       let s = by.s;
       const ns: number[] = [];
       for (let i = 0; i < 6; i++) {
@@ -412,6 +412,21 @@ describe('Festfahrt', () => {
     expect(feastBodies(later, w, AT).map((x) => x.id)).toEqual(['wolken:fest', 'wolken:stern']);
     expect(feastBodies(s, w, { ...AT, reduced: true }).map((x) => x.key)).toContain('wolken:fest:6');
     expect(feastBodies({ ...s, tick: s.tick + 200 }, w, AT)).toEqual([]);
+  });
+});
+
+describe('Festfahrt: wer tutet', () => {
+  it('Schneeraupe und Glitzerblase tuten, sobald ihre Welt offen ist, auch ungefahren (ohne Eintrag im Spielstand, #96)', () => {
+    const raupe = [523.25, 659.25];
+    const blase = [783.99, 1046.5, 1318.51];
+    const packs = { fahrt: { schlitten: { stage: 'fest', gefahren: true } } };
+    const heard = (open: Parameters<typeof toots>[1]) => toots(packs, open).map((t) => t[0]);
+    expect(heard(['eis', 'wolken'])).toEqual(expect.arrayContaining([...raupe, ...blase]));
+    // Welt zu: nicht da, also nicht bekannt
+    expect(heard(['wolken'])).not.toContain(raupe[0]);
+    expect(heard([])).not.toContain(blase[0]);
+    // gefahren zählt wie bisher, auch ohne offenes Tor
+    expect(toots({ fahrt: { raupe: { stage: 'bereit', gefahren: true } } }).map((t) => t[0])).toContain(raupe[0]);
   });
 });
 

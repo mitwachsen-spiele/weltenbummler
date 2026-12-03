@@ -18,7 +18,7 @@ import { RAINBOW_SOFT } from '../../../../data/games/mitwachsen-wolken';
 import { WOLKEN, WOLKEN_COLORS as C } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import { parked } from '../../mitwachsen-ride-kit';
-import { ridden, stageOf } from '../../mitwachsen-ride-save';
+import { ridden } from '../../mitwachsen-ride-save';
 import { VOICES } from '../../../../data/games/worlds/wolken/mitwachsen-wolken-stimmen';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import { lapsIn, type RideRoute } from '../../mitwachsen-rider';
@@ -223,7 +223,7 @@ export function blaseBodies(state: State, world: World, at: RideAt): readonly Ri
     out.push(...bubble(state, at, { x, y, z: world.cell(x, y).h + HOVER + bob, dir: 's' }, false, false));
   }
   const chosen = stonesIn(world)[lapsIn(state.laps?.[BLASE]) - 1];
-  if (chosen && !ride && stageOf(state.packs, BLASE)) {
+  if (chosen && !ride) {
     const [x, y] = chosen;
     out.push({
       id: 'blase:wahl',

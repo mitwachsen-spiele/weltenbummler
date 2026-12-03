@@ -1,8 +1,8 @@
 // Glitzerblase, die Rundfahrt der Wolkenwelt (#27, Plan docs/games/wolkenwelt.md, Teil D und Abschnitt „Tests“): je
 // Seed in allen vier Lagen (auch neben dem Gang) Blasenring und Zahlensteine am Rand der Bettwolke, zu Fuß erreichbar,
 // fern von Glitzis Kissen, seinen Feldern zum Absteigen und dem Weg Mündung → Bett, niemand wohnt darauf; die Schleife
-// bleibt Himmel; eine Runde liegt in [200, 300] Takten (seit #76, zuvor [250, 380]); Besuche (`packs.wolken.gast`, ab dem zweiten steht sie da, alte
-// Stände ohne Eintrag und kaputte Einträge, wer schon dort war, ist gleich Gast; kein neues Format); fahren (einsteigen,
+// bleibt Himmel; eine Runde liegt in [200, 300] Takten (seit #76, zuvor [250, 380]); vom ersten Besuch an da (#96,
+// Aufgabe 11: ohne Eintrag im Spielstand, alte Stände mit `packs.wolken.gast` ebenso, kein neues Format); fahren (einsteigen,
 // einmal herum, aussteigen am Ring, nie auf dem Himmel, auch bei Druck), Zahlensteine wählen die Runden; Glitzi fliegt
 // nebenher; Sehenswürdigkeiten; Bild (Hülle durchscheinend, Höhe gut 3 bis 6,5 über dem Himmel, ruhig bei reduzierter Bewegung und
 // `calm`, kein Gold) und Töne. Reine Regeln über `step` mit der Wolkenwelt und der Fahr-Engine, mit eingeschaltetem Schalter.
@@ -30,17 +30,7 @@ import {
   seedRange,
   seedsFor,
 } from '../../test-worlds';
-import {
-  BLASE,
-  BLASE_SPEC,
-  STONES_SIGHT,
-  blase,
-  blaseBump,
-  blaseRoute,
-  lanePath,
-  stonesIn,
-  visitsOf,
-} from './mitwachsen-blase';
+import { BLASE, BLASE_SPEC, STONES_SIGHT, blase, blaseBump, blaseRoute, lanePath, stonesIn } from './mitwachsen-blase';
 import { blaseBodies, blaseDeco, blaseFx, stoneScore } from './mitwachsen-blase-look';
 import { DRACHE, cushionOf } from './mitwachsen-drache';
 import { wolkenField } from './mitwachsen-ferry';
@@ -56,8 +46,8 @@ const cheb = (a: Point, b: Point) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[
 const AT = { now: 0, frac: 1, reduced: false, lit: false };
 /** Stichprobe und Welten neben dem Gang: alle vier Lagen (wie „Plätze (U6 #50)“) */
 const PLACES = [...new Set([...seedsFor(seedRange(1, 40)), 48, 123, 147, 273, 6, 39, 5, 4])];
-/** Schon zu Gast mit der Glitzerblase am Ring */
-const THERE = { wolken: { gast: 2 }, fahrt: { blase: { stage: 'bereit' } } };
+/** Erster Besuch: kein Eintrag der Glitzerblase im Spielstand, sie steht trotzdem am Ring (#96) */
+const THERE: { wolken: Record<string, unknown>; fahrt: Record<string, unknown> } = { wolken: {}, fahrt: {} };
 /** Takte einer Runde (wie `rideTicks` der Fahr-Engine, solange sie in `ticks` liegt): Länge / Tempo */
 const lapTicks = (len: number) => Math.round(len / BLASE_SPEC.pace!);
 
@@ -132,7 +122,8 @@ describe('Glitzerblase: Eintrag', () => {
     expect(new Set(signals).size).toBe(signals.length);
     expect(WOLKEN_PACK.rules?.more).toContain(blase);
     expect(blase.spec).toBe(BLASE_SPEC);
-    expect('ready' in blase).toBe(false); // sie erscheint über die Besuche (`blaseBump`)
+    expect('ready' in blase).toBe(false); // sie ist immer da (`RideSpec.always`), kein Bote
+    expect(BLASE_SPEC.always).toBe(true);
   });
 });
 
@@ -225,59 +216,42 @@ describe('Glitzerblase: Lage', () => {
   );
 });
 
-describe('Glitzerblase: Besuche (`packs.wolken.gast`)', () => {
+describe('Glitzerblase: vom ersten Besuch an (#96, Aufgabe 11)', () => {
   const inside = { region: 'wolken' } as Cell;
   const outside = { region: 'lichtung' } as Cell;
-  /** Ein Schritt von `here` nach `c` (zu Fuß), die Pakete danach */
-  function stepTo(packs: Record<string, unknown>, here: Cell, c: Cell, walks = true) {
-    const s = { packs } as State;
-    blaseBump(s, c, 0, 0, { push: () => 0 }, { here, walks, cell: () => c });
-    return s.packs;
-  }
 
-  it('erster Schritt hinein: erster Besuch (noch keine Blase); hinaus, dann wieder hinein: sie steht da; nie ein Halt', () => {
-    let p = stepTo({}, outside, inside);
-    expect(visitsOf(p)).toBe(1);
-    expect(stageOf(p, BLASE)).toBeUndefined();
-    p = stepTo(p, inside, inside);
-    expect(visitsOf(p)).toBe(1); // drinnen bleibt es der erste
-    p = stepTo(p, inside, outside);
-    expect(visitsOf(p)).toBe(2);
-    expect(stageOf(p, BLASE)).toBeUndefined();
-    p = stepTo(p, outside, inside);
-    expect(stageOf(p, BLASE)).toBe('bereit');
-    // war das Paket draußen nicht geladen: der Schritt von draußen hinein zählt als Wiederkommen
-    const q = stepTo({ wolken: { gast: 1 } }, outside, inside);
-    expect([visitsOf(q), stageOf(q, BLASE)]).toEqual([2, 'bereit']);
-    // nur gelaufen zählt; die Regel hält nie an
-    expect(visitsOf(stepTo({}, outside, inside, false))).toBe(0);
-    const s = { packs: {} } as State;
-    expect(blaseBump(s, inside, 0, 0, { push: () => 0 }, { here: outside, walks: true, cell: () => inside })).toBe(
-      false,
-    );
+  it('ohne Eintrag im Spielstand steht sie am Ring, die Zahlensteine wählen Runden; alte Stände mit Besuchen ebenso', () => {
+    const w = worldFor(1);
+    const r = blaseRoute(w)!;
+    const s = awake(w, {});
+    expect(stageOf(s.packs, BLASE)).toBeUndefined();
+    expect(parked(BLASE_SPEC, r, s, w)?.seat).toEqual(r.stops.home);
+    expect(blaseBodies(s, w, AT).some((b) => b.id === `ride:${BLASE}`)).toBe(true);
+    // ein Stern auf dem gewählten Zahlenstein auch ohne Eintrag
+    const chosen = blaseBodies({ ...s, laps: { [BLASE]: 2 } }, w, AT).find((b) => b.id === 'blase:wahl');
+    expect(chosen).toMatchObject({ x: stonesIn(w)[1]![0], y: stonesIn(w)[1]![1] });
+    for (const packs of [
+      { wolken: { gast: 1 } },
+      { wolken: { gast: 2 }, fahrt: { blase: { stage: 'bereit' } } },
+      { wolken: 'kaputt' },
+    ])
+      expect(parked(BLASE_SPEC, r, awake(w, packs), w)?.seat, JSON.stringify(packs)).toEqual(r.stops.home);
   });
 
-  it('wer schon vor #27 dort war (Brücke an, Wolkenhaufen gewachsen, Glitzis Bett dort), ist gleich Gast: Die Blase steht beim ersten Schritt da', () => {
-    for (const wolken of [{ bruecken: ['b'] }, { schafe: [0, 2] }, { bett: 'wolken' }]) {
-      const p = stepTo({ wolken }, inside, inside);
-      expect([visitsOf(p), stageOf(p, BLASE)], JSON.stringify(wolken)).toEqual([2, 'bereit']);
-      expect(p.wolken).toMatchObject(wolken); // die anderen Felder bleiben
-    }
-    const p = stepTo({ wolken: { bruecken: [], schafe: [0], bett: 'lichtung' } }, inside, inside);
-    expect([visitsOf(p), stageOf(p, BLASE)]).toEqual([1, undefined]);
+  it('die Wolkenwelt zählt keine Besuche mehr: Schritte hinein und hinaus lassen den Spielstand, wie er ist; nie ein Halt', () => {
+    for (const packs of [{}, { wolken: { gast: 1, bett: 'eis' } }, { wolken: 'kaputt', eis: { v: 1 } }])
+      for (const [here, c] of [
+        [outside, inside],
+        [inside, inside],
+        [inside, outside],
+      ] as const) {
+        const s = { packs } as State;
+        expect(blaseBump(s, c, 0, 0, { push: () => 0 }, { here, walks: true, cell: () => c })).toBe(false);
+        expect(s.packs).toBe(packs);
+      }
   });
 
-  it('alte Stände ohne Eintrag: noch nie da; kaputte Einträge zählen nicht und werden ersetzt; kein neues Format', () => {
-    for (const wolken of [undefined, null, 'kaputt', [1, 2], { gast: 3 }, { gast: '2' }, { gast: -1 }])
-      expect(visitsOf({ wolken }), JSON.stringify(wolken)).toBe(0);
-    expect(visitsOf({ wolken: { gast: 2, bett: 'eis' } })).toBe(2);
-    const p = stepTo({ wolken: 'kaputt', eis: { v: 1 } }, outside, inside);
-    expect(p).toEqual({ wolken: { gast: 1 }, eis: { v: 1 } });
-    const q = stepTo({ wolken: { bett: 'eis', gast: 1 } }, inside, outside);
-    expect(q.wolken).toEqual({ bett: 'eis', gast: 2 });
-  });
-
-  it('im Spiel: über den Steg hinein, durch den Gang hinaus und wieder hinein, dann steht sie am Ring', () => {
+  it('im Spiel: über den Steg zum ersten Mal hinein, sie steht schon am Ring', () => {
     const w = worldFor(1);
     const at = wolkenField(w)!;
     // vom Steg vor der Mündung zum Tor zurück bis ins Erste, was nicht mehr Wolkenwelt ist
@@ -288,19 +262,12 @@ describe('Glitzerblase: Besuche (`packs.wolken.gast`)', () => {
     const dir = (Object.entries(DIRS) as [Dir, readonly [number, number]][]).find(
       ([, [dx, dy]]) => a[0] + dx === b[0] && a[1] + dy === b[1],
     )![0];
-    const back = (Object.entries(DIRS) as [Dir, readonly [number, number]][]).find(
-      ([, [dx, dy]]) => b[0] + dx === a[0] && b[1] + dy === a[1],
-    )![0];
-    const s0 = awake(w, {}); // aufgewacht im Wolkenbett: Aufstehen ist kein Schritt
-    expect(visitsOf(s0.packs)).toBe(0);
-    let s = { ...s0, player: { x: a[0], y: a[1], dir } };
-    s = run(s, w, [{ type: 'move', dir, fresh: true }]).s;
-    expect([visitsOf(s.packs), s.player.x, s.player.y]).toEqual([1, ...b]);
-    expect(parked(BLASE_SPEC, blaseRoute(w)!, s, w)).toBeUndefined();
-    s = run(s, w, [...ticks(3), { type: 'move', dir: back, fresh: true }]).s;
-    expect(visitsOf(s.packs)).toBe(2);
-    s = run(s, w, [...ticks(3), { type: 'move', dir, fresh: true }]).s;
-    expect(stageOf(s.packs, BLASE)).toBe('bereit');
+    const s0 = { ...awake(w, {}), player: { x: a[0], y: a[1], dir } };
+    // schon vor dem Schritt steht sie da (die Gegend, `realm`, reicht bis in den Gang): Sie taucht nie plötzlich auf
+    expect(parked(BLASE_SPEC, blaseRoute(w)!, s0, w)?.seat).toEqual(blaseRoute(w)!.stops.home);
+    const s = run(s0, w, [{ type: 'move', dir, fresh: true }]).s;
+    expect([s.player.x, s.player.y]).toEqual(b);
+    expect(s.packs).toEqual(s0.packs);
     expect(parked(BLASE_SPEC, blaseRoute(w)!, s, w)?.seat).toEqual(blaseRoute(w)!.stops.home);
   });
 });
@@ -322,6 +289,7 @@ describe('Glitzerblase: fahren', () => {
       if (done.took < 200 || done.took > 300 + 60) bad.push(`${done.took} Takte`);
       if (cheb([done.s.player.x, done.s.player.y], r.stops.home) > 3) bad.push('nicht am Ring ausgestiegen');
       if (!ridden(done.s.packs, BLASE)) bad.push('erste Fahrt nicht gemerkt');
+      if (stageOf(done.s.packs, BLASE) !== 'bereit') bad.push('ohne Eintrag nach der ersten Fahrt');
       if (!parked(BLASE_SPEC, r, done.s, w)) bad.push('danach nicht wieder am Ring');
       expect(bad, `Seed ${seed}`).toEqual([]);
     },
@@ -381,14 +349,14 @@ describe('Glitzerblase: fahren', () => {
     const after = ride(mid, w);
     const end = run(after.s, w, ticks(10)).s;
     const land = end.animals.find((a) => a.id === DRACHE)!;
-    // gelandet bei der Figur, oder er fliegt schon voraus zu Neuem (nach der ersten Fahrt locken die Zahlensteine)
+    // gelandet bei der Figur, oder er fliegt schon voraus zu Neuem (die Zahlensteine locken, bis das Kind einen betritt)
     if (land.aloft) expect(end.lure?.friend?.by).toBe(DRACHE);
     else expect(standHeight(w, end.openGates, land.x, land.y)).not.toBeNull();
   });
 });
 
 describe('Glitzerblase: Hinführen', () => {
-  it('ihr Halt und die Zahlensteine stehen im Paket, ohne Vorrang (Brücke B bleibt das erste Ziel); die Zahlensteine erst nach der ersten Fahrt', () => {
+  it('ihr Halt und die Zahlensteine stehen im Paket, ohne Vorrang (Brücke B bleibt das erste Ziel); beide locken vom ersten Besuch an', () => {
     const ids = (WOLKEN_PACK.sights ?? []).map((x) => x.id);
     expect(ids).toEqual(expect.arrayContaining([haltSight(blase).id, STONES_SIGHT.id]));
     expect(SIGHT_OF.cloudstone).toBe(STONES_SIGHT.id);
@@ -398,14 +366,12 @@ describe('Glitzerblase: Hinführen', () => {
     const w = worldFor(1);
     const s = awake(w);
     expect(haltSight(blase).cells(w, s)).toEqual([blaseRoute(w)!.stops.home]);
-    expect(STONES_SIGHT.ready?.(s, w)).toBe(false);
-    expect(STONES_SIGHT.ready?.({ ...s, packs: { fahrt: { blase: { stage: 'bereit', gefahren: true } } } }, w)).toBe(
-      true,
-    );
+    // die Zahlensteine locken vom ersten Besuch an, nichts wartet auf die erste Fahrt (#96, „Alles auf einmal“)
+    expect('ready' in STONES_SIGHT).toBe(false);
     expect(STONES_SIGHT.cells(w, s)).toEqual(stonesIn(w));
     expect(STONES_SIGHT.call(w, stonesIn(w)[1]!)).toMatchObject({ type: 'cloudstone', n: 2 });
-    // vor dem zweiten Besuch steht sie nicht da, ihr Halt lockt nicht
-    expect(haltSight(blase).cells(w, awake(w, { wolken: { gast: 1 } }))).toEqual([]);
+    // vom ersten Besuch an lockt ihr Halt, auch in einem alten Stand mit erst einem Besuch (#96)
+    expect(haltSight(blase).cells(w, awake(w, { wolken: { gast: 1 } }))).toEqual([blaseRoute(w)!.stops.home]);
   });
 });
 
@@ -450,8 +416,13 @@ describe('Glitzerblase: Bild und Ton', () => {
     expect(keys({}).size).toBeGreaterThan(1); // sie schillert
     expect(keys({ reduced: true }).size).toBe(1);
     expect(keys({ calm: true }).size).toBe(1);
-    // vor dem zweiten Besuch: nur der Regenbogenring, keine Blase, kein Stern
-    expect(blaseBodies(awake(w, {}), w, AT).map((b) => b.id)).toEqual(['blase:ring']);
+    // vom ersten Besuch an (#96): Ring, Blase samt Hülle und der Stern auf dem gewählten Stein (ohne Wahl die 1)
+    expect(blaseBodies(awake(w, {}), w, AT).map((b) => b.id)).toEqual([
+      'blase:ring',
+      `ride:${BLASE}`,
+      `ride:${BLASE}:huelle`,
+      'blase:wahl',
+    ]);
     // nach dem Aussteigen wird sie neu gepustet: kurz kleiner, bei reduzierter Bewegung gleich ganz
     const after = { ...s, alighted: { id: BLASE, at: s.tick } } as State;
     expect(blaseBodies(after, w, AT).find((b) => b.sheer)!.key).not.toBe(hull.key);

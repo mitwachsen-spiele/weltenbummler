@@ -6,7 +6,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Der Schlitten“ und „Tok und die Bahn“, Fahren)
 
 import type { Point } from '../../data/games/mitwachsen';
-import type { RideSpec } from '../../data/games/mitwachsen-rides';
+import { alwaysThere, type RideSpec } from '../../data/games/mitwachsen-rides';
 import type { Ride } from './mitwachsen-pack-types';
 import { rank, ridden, stageOf } from './mitwachsen-ride-save';
 import type { End, RideRoute, Rider, Vehicle } from './mitwachsen-rider';
@@ -87,13 +87,11 @@ export function stopsOf(r: RideRoute): Record<End, Parked> {
  * erst ab der Stufe `spec.out`: der Schlitten nach der ersten Heimfahrt); liegen beide Halte in ihrer Gegend (der Zug
  * bei Ausbau 1), an dem, an dem es zuletzt ankam (`docked`, sonst auf der Lichtung). Undefined, solange es noch nicht da
  * ist, selbst unterwegs oder in einer anderen Gegend; fährt die Figur mit einem anderen Fahrzeug, steht es weiter da.
- * Eine Schleife (`RideRoute.loop`) steht immer an ihrem einen Halt, wenn die Figur in dessen Gegend ist; ebenso ein
- * Fahrzeug nur bergab (`RideSpec.slide`, der Rodelreifen): immer oben an `home`, vom ersten Besuch an; eine Strecke nur
+ * Eine Schleife (`RideRoute.loop`) steht immer an ihrem einen Halt, wenn die Figur in dessen Gegend ist (mit
+ * `RideSpec.always`, Schneeraupe und Glitzerblase, vom ersten Besuch an, ohne Stufe); ebenso ein Fahrzeug nur bergab (`RideSpec.slide`, der Rodelreifen): immer oben an `home`, vom ersten Besuch an; eine Strecke nur
  * hin (`RideRoute.oneway`, Glitzis erster Flug) nur am Start `home`; ein Spielgerät zwischen zwei Halten derselben Welt
  * (`RideSpec.ferry`, Trage-Wölkchen) immer, an dem Halt, an dem es zuletzt ankam (`docked`, sonst `home`)
  */
-/** Immer da, ohne Stufe im Spielstand: ein Fahrzeug nur bergab und ein Spielgerät zwischen zwei Halten */
-const always = (spec: Pick<RideSpec, 'slide' | 'ferry'>) => !!spec.slide || !!spec.ferry;
 /**
  * Wo ein Fahrzeug steht, das seine Welt nie verlässt (Schleife, nur bergab, nur hin, Spielgerät): an `home`; ein
  * Spielgerät zwischen zwei Halten derselben Welt an dem, an dem es zuletzt ankam
@@ -102,13 +100,13 @@ const alone = (spec: Pick<RideSpec, 'id' | 'ferry'>, s: Pick<Rider, 'docked'>, a
   spec.ferry ? at[s.docked?.[spec.id] ?? 'home'] : at.home;
 
 export function parked(
-  spec: Pick<RideSpec, 'id' | 'out' | 'slide' | 'ferry'>,
+  spec: Pick<RideSpec, 'id' | 'out' | 'slide' | 'ferry' | 'always'>,
   r: RideRoute,
   s: Pick<Rider, 'packs' | 'ride' | 'player' | 'docked'>,
   world: World,
 ): Parked | undefined {
   const stage = rank(stageOf(s.packs, spec.id));
-  if (s.ride?.id === spec.id || (stage < rank('bereit') && !always(spec))) return undefined;
+  if (s.ride?.id === spec.id || (stage < rank('bereit') && !alwaysThere(spec))) return undefined;
   const at = stopsOf(r);
   const realm = world.realm(s.player.x, s.player.y);
   const home = realm === world.realm(...at.home.seat);
@@ -150,7 +148,7 @@ export function trotFrom(r: Pick<RideRoute, 'path'>, world: World, [sx, sy]: Poi
  * (`RideRoute.loop`, die Grubenbahn) sagt nie „Gute Nacht“: Sie wohnt in ihrer Welt, nicht an der Lichtung
  */
 export function bedSight(
-  spec: Pick<RideSpec, 'id' | 'out' | 'slide' | 'ferry'>,
+  spec: Pick<RideSpec, 'id' | 'out' | 'slide' | 'ferry' | 'always'>,
   r: RideRoute,
   s: Pick<Rider, 'packs' | 'ride' | 'player' | 'docked' | 'sleeping'>,
   world: World,

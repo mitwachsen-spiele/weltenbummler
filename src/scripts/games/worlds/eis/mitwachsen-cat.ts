@@ -1,15 +1,15 @@
 // Die Schneeraupe, die Rundfahrt der Eis-Welt (Issue 54) – rein, ohne DOM: was die Fahr-Engine (Paket der Fahrzeuge,
 // worlds/fahrt/) über sie wissen muss (`cat`, `WorldRules.more` aus dem Welt-Paket der Eis-Welt). Sie fährt eine
 // Schleife (`RideSpec.loop`, wie Funkel in der Grotte): vom Halt nah am Schneebett einmal um das Tal und wieder an den
-// Halt, eine Runde ohne Wahl. Sie steht ab dem zweiten Besuch der Eis-Welt an ihrem Halt: Der erste Besuch und das
-// Verlassen werden im Zustand der Eis-Welt gemerkt (`packs.eis.gast`), beim nächsten Betreten ist sie da (Stufe
-// `bereit`, ohne Herbeitraben: Sie steht einfach dort). Ohne Runde im Tal (mitwachsen-loop.ts) gibt es sie nicht.
+// Halt, eine Runde ohne Wahl. Sie steht vom ersten Besuch der Eis-Welt an ihrem Halt (`RideSpec.always`, ohne Stufe
+// im Spielstand, ohne Herbeitraben; #96, Aufgabe 11: bis Dezember 2026 erst ab dem zweiten Besuch, gezählt in
+// `packs.eis.gast`, das alte Stände noch tragen und das nichts mehr liest). Ohne Runde im Tal (mitwachsen-loop.ts) gibt
+// es sie nicht.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Schneeraupe“)
 
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
-import type { WorldRules } from '../../mitwachsen-pack-types';
-import { stageOf, withRidden, withRide } from '../../mitwachsen-ride-save';
+import { withRiddenAlways } from '../../mitwachsen-ride-save';
 import type { RideRoute, Vehicle } from '../../mitwachsen-rider';
 import type { World } from '../../mitwachsen-world';
 import { key } from './mitwachsen-flood';
@@ -72,29 +72,6 @@ export const cat: Vehicle = {
   route: catRoute,
   exit: (_, world) => exit(world),
   landed(s) {
-    s.packs = withRidden(s.packs, CAT);
+    s.packs = withRiddenAlways(s.packs, CAT);
   },
-};
-
-/** Besuche der Eis-Welt: 0 nie, 1 gerade zum ersten Mal drin, 2 danach wieder draußen gewesen (`packs.eis.gast`) */
-export const visitsOf = (packs: Readonly<Record<string, unknown>>): number => {
-  const n = (packs.eis as { gast?: unknown } | null | undefined)?.gast;
-  return n === 1 || n === 2 ? n : 0;
-};
-
-/**
- * Besuche zählen (`WorldRules.bump`, bei jedem Schritt, nie ein Halt): Betritt die Figur den Schnee des Tals zum ersten
- * Mal, ist das der erste Besuch; verlässt sie ihn danach (ein Schritt in den Gang), zählt der nächste Schritt hinein
- * als zweiter: Dann steht die Schneeraupe an ihrem Halt (Stufe `bereit`). Gemerkt im Zustand der Pakete, gespeichert
- * mit dem nächsten Speichern
- */
-export const visit: WorldRules['bump'] = (s, c, _x, _y, _events, { walks }) => {
-  if (!walks) return false;
-  const inside = c.region === 'eis';
-  const n = visitsOf(s.packs);
-  const eis = typeof s.packs.eis === 'object' && s.packs.eis !== null ? s.packs.eis : { v: 1, snow: {} };
-  if (inside && n === 0) s.packs = { ...s.packs, eis: { ...eis, gast: 1 } };
-  else if (!inside && n === 1) s.packs = { ...s.packs, eis: { ...eis, gast: 2 } };
-  else if (inside && n === 2 && !stageOf(s.packs, CAT)) s.packs = withRide(s.packs, CAT, 'bereit');
-  return false;
 };
