@@ -31,9 +31,9 @@
 // Eis-Welt und Grotte kommen mit), die Figur wacht im Bett aus `&bett=` auf (`lichtung`, `eis`, `hoehle`, sonst die
 // Lichtung), und neben dem Bett liegt er; mit `&abend=1` kam er schlafend. Mit `&tor=1` (statt oder mit `&drache=1`) ist
 // das Glitzerfeuer gemacht: Wolkentor offen, Glitzi ist Begleiter (#33) und liegt schlafend am Bett; geweckt liegt er
-// mit Sattel auf seinem Kissen und fliegt zur Wolkenwelt. Die Lava-Welt (`lava`, hinter `LAVA_LIVE`, #96): schaltet nur
-// ihren Schalter an (`livesIn`, `tryLive`) und speichert nichts; sie hat noch kein Paket und keine Gegend, also bleibt
-// die Welt bis Aufgabe 1 dieselbe.
+// mit Sattel auf seinem Kissen und fliegt zur Wolkenwelt. Die Lava-Welt (`lava`, hinter `LAVA_LIVE`, #96): schaltet
+// ihren Schalter an (`livesIn`, `tryLive`), holt ihr Paket (seit Aufgabe 1, Grundriss) und speichert nichts; die Figur
+// wacht im Bett im Dampftal auf, das Lavator bleibt zu.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
 import { REGIONS, animalId, type RegionId } from '../../data/games/mitwachsen';

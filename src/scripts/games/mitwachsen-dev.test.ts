@@ -37,9 +37,9 @@ describe('Entwickler-Schalter', () => {
     expect(glimpse('?entwickler=hoehle', ['eis'])).toEqual(none); // Paket fehlt
   });
 
-  it('schaltet die Welten hinter einem Schalter an: `?entwickler=lava` ohne Paket, `wolken` wie bisher (#96)', () => {
+  it('schaltet die Welten hinter einem Schalter an: `?entwickler=lava` holt ihr Paket (seit Aufgabe 1), `wolken` wie bisher (#96)', () => {
     expect(livesIn('?entwickler=lava')).toEqual(['lava']);
-    expect(glimpse('?entwickler=lava', PACK_IDS)).toEqual({ packs: [], home: null }); // noch kein Paket, kein Bett
+    expect(glimpse('?entwickler=lava', PACK_IDS)).toEqual({ packs: ['lava'], home: 'lava' }); // im Bett im Dampftal
     expect(livesIn('?entwickler=hoehle,wolken')).toEqual(['wolken']);
     expect(livesIn('?entwickler=lava,wolken')).toEqual(['wolken', 'lava']);
     expect(livesIn('?entwickler=hoehle')).toEqual([]);
@@ -280,7 +280,7 @@ describe('Entwickler-Schalter', () => {
   });
 
   it('Höhlenpaket und Bahn gibt es (Lader); das Höhlentor hat seinen Schlüssel Tok, mit und ohne Schalter', () => {
-    expect(PACK_IDS).toEqual(['eis', 'hoehle', 'bahn', 'fahrt', 'grube', 'wolken']);
+    expect(PACK_IDS).toEqual(['eis', 'hoehle', 'bahn', 'fahrt', 'grube', 'wolken', 'lava']);
     expect(GATES.find((g) => g.id === 'hoehle')?.opens).toEqual({ key: 'tok', after: 'eis' });
     expect(keyOf('hoehle')).toBe('tok');
     expect(keyOf('eis')).toBe('pinguin');

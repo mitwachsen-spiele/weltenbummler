@@ -1,0 +1,279 @@
+// Grundriss der Lava-Welt (#96, Aufgabe 1, Plan docs/games/lavawelt.md) ohne Welt: Der Grundriss (`lavaPlan`) hängt
+// nicht vom Seed ab, darum prüfen diese Tests ihn einmal, schnell und vollständig: Lava nie begehbar und eine Stufe
+// tiefer hinter dem Krustensaum, Naht ohne Stufe über eins, Terrassen, Glutsee mit Insel, Glutfluss ohne Berührung mit
+// dem See, Brücken, freier Ring des Stapftopfs, Plätze für Drehkran und Glutballon, Erreichbarkeit zu Fuß. Die gebaute
+// Welt über Seeds prüft mitwachsen-lava.test.ts.
+import { describe, expect, it } from 'vitest';
+import { REGIONS } from '../../../../data/games/mitwachsen';
+import { LAVA, LAVA_ROOM, type Spot, type ZoneId } from '../../../../data/games/worlds/lava/mitwachsen-lava';
+import { bridgeBand, inShape, lanePath, lavaAt, lavaPlan, onIsland, zoneAt, type PlanCell } from './mitwachsen-lava';
+
+const key = (u: number, o: number) => `${u},${o}`;
+const plan = lavaPlan();
+const at = (u: number, o: number) => plan.get(key(u, o));
+const FOUR = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+const EIGHT = [...FOUR, [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
+const walkable = (c: PlanCell | undefined): c is PlanCell =>
+  !!c && (c.kind === 'floor' || c.kind === 'crust' || c.kind === 'deck');
+/** Die Mündung des Gangs: dort beginnt die Fläche */
+const MOUTH: Spot = [0, 1];
+
+/** Schritte zu Fuß von `from` im Grundriss (eine Stufe hinauf, hinab immer); `skip`: Felder, die fehlen */
+function walk(from: Spot, skip: (c: PlanCell) => boolean = () => false): Set<string> {
+  const seen = new Set([key(...from)]);
+  const queue: Spot[] = [from];
+  for (let i = 0; i < queue.length; i++) {
+    const [u, o] = queue[i]!;
+    const here = at(u, o)!;
+    for (const [du, dv] of FOUR) {
+      const n = at(u + du, o + dv);
+      if (!walkable(n) || skip(n) || seen.has(key(n.u, n.o)) || n.h - here.h > 1) continue;
+      seen.add(key(n.u, n.o));
+      queue.push([n.u, n.o]);
+    }
+  }
+  return seen;
+}
+
+/** Stufen über eins zwischen zwei benachbarten begehbaren Feldern (wie `seamFaults` der Wolkenwelt) */
+function seamFaults(): string[] {
+  const bad: string[] = [];
+  for (const c of plan.values()) {
+    if (!walkable(c)) continue;
+    for (const [du, dv] of [
+      [1, 0],
+      [0, 1],
+    ] as const) {
+      const n = at(c.u + du, c.o + dv);
+      if (walkable(n) && Math.abs(n.h - c.h) > 1) bad.push(`Stufe ${key(c.u, c.o)}`);
+    }
+  }
+  return bad;
+}
+
+const zoneCells = (z: ZoneId) => [...plan.values()].filter((c) => c.zone === z && walkable(c));
+
+describe('Lava-Welt, Grundriss: Platz und Lage', () => {
+  it('Platz der Gegend `lava` wie gemessen (Aufgabe 0): Fläche 24 × 36, Klippen 5, Abstand 2', () => {
+    expect(REGIONS.find((r) => r.id === 'lava')?.room).toEqual(LAVA_ROOM);
+    expect(LAVA_ROOM).toEqual({ rx: 29, ry: 41, gap: 2 });
+    // alles Begehbare liegt in der Fläche, ringsum Klippen
+    const outside = [...plan.values()].filter((c) => walkable(c) && !inShape(c.u, c.o));
+    expect(outside).toEqual([]);
+    const cliffs = [...plan.values()].filter((c) => c.kind === 'cliff');
+    expect(cliffs.every((c) => !inShape(c.u, c.o) && c.h >= 4)).toBe(true);
+    expect(at(...MOUTH)?.kind).toBe('floor');
+  });
+
+  it('jede Gegend liegt in der Fläche, ihre Mitte auf Boden; das Bett im Dampftal', () => {
+    for (const [id, z] of Object.entries(LAVA.zones)) {
+      expect(inShape(...z.at), id).toBe(true);
+      expect(at(...z.at)?.kind, id).toBe('floor');
+      expect(zoneAt(...z.at)).toBe(id);
+    }
+    expect(zoneAt(...LAVA.bed)).toBe('dampftal');
+  });
+});
+
+describe('Lava-Welt, Grundriss: Lava nie begehbar, eine Stufe tiefer hinter dem Krustensaum', () => {
+  it('Lava liegt auf Höhe 0; jedes Feld daneben (auch schräg) ist Saum, Brückenboden, Geländer oder Klippe auf Höhe 1', () => {
+    const bad: string[] = [];
+    for (const c of plan.values()) {
+      if (c.kind !== 'lava') continue;
+      if (c.h !== 0 || c.ground !== 'lava') bad.push(`Lava ${key(c.u, c.o)} auf ${c.h}`);
+      for (const [du, dv] of EIGHT) {
+        const n = at(c.u + du, c.o + dv);
+        if (!n || n.kind === 'lava' || n.kind === 'cliff') continue;
+        if (n.kind === 'floor') bad.push(`Boden ohne Saum ${key(n.u, n.o)}`);
+        if (n.h !== LAVA.floor) bad.push(`neben Lava ${key(n.u, n.o)} auf ${n.h}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('der Krustensaum ist ein Feld breit: Jedes Saumfeld grenzt an Lava, ist Basalt, eben auf Höhe 1', () => {
+    const crust = [...plan.values()].filter((c) => c.kind === 'crust');
+    expect(crust.length).toBeGreaterThan(80);
+    const bad = crust.filter(
+      (c) =>
+        c.ground !== 'basalt' ||
+        c.h !== LAVA.floor ||
+        !EIGHT.some(([du, dv]) => at(c.u + du, c.o + dv)?.kind === 'lava'),
+    );
+    expect(bad).toEqual([]);
+  });
+
+  it('Naht: zwei benachbarte begehbare Felder trennt nie mehr als eine Stufe (`seamFaults`)', () => {
+    expect(seamFaults()).toEqual([]);
+  });
+});
+
+describe('Lava-Welt, Grundriss: Gegenden', () => {
+  it('Terrassenberg: vier Terrassen über dem Boden (Höhen 2 bis 5), je eine Stufe', () => {
+    const hs = new Set(zoneCells('terrassen').map((c) => c.h));
+    expect([...hs].sort()).toEqual([1, 2, 3, 4, 5]);
+    expect(at(...LAVA.zones.terrassen.at)?.h).toBe(5);
+  });
+
+  it('Säulenfeld eine Stufe hoch (Sand), Dampftal flach und grün (Moos), Bucht flach (Basalt)', () => {
+    expect(at(...LAVA.zones.saeulen.at)).toMatchObject({ h: 2, ground: 'sand' });
+    expect(zoneCells('dampftal').every((c) => c.h === 1)).toBe(true);
+    expect(
+      zoneCells('dampftal')
+        .filter((c) => c.kind === 'floor')
+        .every((c) => c.ground === 'moss'),
+    ).toBe(true);
+    expect(zoneCells('bucht').every((c) => c.h === 1 && c.ground === 'basalt')).toBe(true);
+  });
+
+  it('Glutsee etwa 14 × 12 mit der Muschelinsel in der Mitte (begehbar, ihr Rand ist Saum)', () => {
+    const lake = [...plan.values()].filter(
+      (c) =>
+        c.kind !== 'cliff' &&
+        Math.hypot((c.u - LAVA.lake.at[0]) / LAVA.lake.rx, (c.o - LAVA.lake.at[1]) / LAVA.lake.ry) < 1,
+    );
+    const us = lake.map((c) => c.u);
+    const os = lake.map((c) => c.o);
+    expect(Math.max(...us) - Math.min(...us) + 1).toBe(13);
+    expect(Math.max(...os) - Math.min(...os) + 1).toBe(11);
+    const island = [...plan.values()].filter((c) => onIsland(c.u, c.o));
+    expect(island.length).toBeGreaterThanOrEqual(20);
+    // begehbar auf Höhe 1, ihr Rand ist Saum
+    expect(island.every((c) => walkable(c) && c.h === 1)).toBe(true);
+    expect(island.filter((c) => c.kind === 'crust').length).toBeGreaterThanOrEqual(8);
+  });
+
+  it('Glutfluss gut 3 Felder breit, endet in der Glutpfütze und berührt den See nie (Platz für den Ring)', () => {
+    const river = [...plan.values()].filter((c) => {
+      const inLake = Math.hypot((c.u - LAVA.lake.at[0]) / LAVA.lake.rx, (c.o - LAVA.lake.at[1]) / LAVA.lake.ry) < 1;
+      return lavaAt(c.u, c.o) && !inLake;
+    });
+    const lake = [...plan.values()].filter((c) => lavaAt(c.u, c.o) && !river.includes(c));
+    let gap = Infinity;
+    for (const a of river) for (const b of lake) gap = Math.min(gap, Math.hypot(a.u - b.u, a.o - b.o));
+    expect(gap).toBeGreaterThan(5);
+    // Breite quer zur Strecke: in jeder Reihe des geraden oberen Stücks 3 oder 4 Felder Lava
+    for (let o = 62; o <= 70; o++) {
+      const row = [...plan.values()].filter((c) => c.o === o && lavaAt(c.u, c.o) && c.u > -6);
+      expect(row.length, `Reihe ${o}`).toBeGreaterThanOrEqual(3);
+      expect(row.length, `Reihe ${o}`).toBeLessThanOrEqual(5);
+    }
+  });
+});
+
+describe('Lava-Welt, Grundriss: Brücken', () => {
+  it('drei Basaltbrücken mit fester Kennung: 3 Felder breit auf Höhe 1, Geländerknubbel außen daneben', () => {
+    expect(LAVA.bridges.map((b) => b.id)).toEqual(['a', 'b', 'c']);
+    LAVA.bridges.forEach((b, i) => {
+      const deck = [...plan.values()].filter((c) => c.kind === 'deck' && c.note === i);
+      const knobs = [...plan.values()].filter((c) => c.kind === 'knob' && c.note === i);
+      expect(deck.length, b.id).toBeGreaterThanOrEqual(9);
+      expect(knobs.length, b.id).toBeGreaterThanOrEqual(4);
+      expect(deck.every((c) => c.h === 1 && c.ground === 'basalt')).toBe(true);
+      // der Boden liegt im Band, die Knubbel ein Feld außen
+      const band = new Map(bridgeBand(b).map((c) => [key(c.u, c.o), Math.abs(c.s)]));
+      expect(deck.every((c) => band.get(key(c.u, c.o))! <= 1.5)).toBe(true);
+      expect(knobs.every((c) => band.get(key(c.u, c.o))! > 1.5)).toBe(true);
+      // beide Enden auf Boden, der nicht Lava ist
+      expect([b.from, b.to].every((p) => walkable(at(...p)))).toBe(true);
+    });
+  });
+
+  it('jede Brücke führt über Lava: ohne ihren Boden kommt man vom Kopf nicht geradeaus ans andere Ende', () => {
+    for (const [i, b] of LAVA.bridges.entries()) {
+      const over = walk(b.from).has(key(...b.to));
+      const without = walk(b.from, (c) => c.kind === 'deck' && c.note === i);
+      expect(over, b.id).toBe(true);
+      if (b.id === 'a') expect(without.has(key(...b.to)), b.id).toBe(false); // die Insel nur über A
+    }
+  });
+});
+
+describe('Lava-Welt, Grundriss: Ring des Stapftopfs, Drehkran, Glutballon', () => {
+  const ring = lanePath();
+
+  it('der Ring ist geschlossen, jedes Feld neben dem vorigen, 76 Felder (Schritt für Schritt gezählt), beginnt beim Dampftal', () => {
+    expect(ring.length).toBe(76);
+    const bad = ring.filter((p, i) => {
+      const q = ring[(i + 1) % ring.length]!;
+      return Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) !== 1;
+    });
+    expect(bad).toEqual([]);
+    expect(new Set(ring.map((p) => key(...p))).size).toBe(ring.length);
+    const [su, so] = ring[0]!;
+    expect(Math.hypot(su - LAVA.lane.start[0], so - LAVA.lane.start[1])).toBeLessThanOrEqual(1);
+  });
+
+  it('Ring frei: auf Basaltboden außerhalb des Saums, eben auf Höhe 1, nie auf oder neben Lava, Brücke oder Knubbel', () => {
+    const bad: string[] = [];
+    ring.forEach(([u, o], i) => {
+      const c = at(u, o);
+      if (c?.kind !== 'floor' || c.h !== 1 || c.lane !== i || !c.keep) bad.push(`${key(u, o)}: ${c?.kind} ${c?.h}`);
+      for (const [du, dv] of EIGHT) {
+        const n = at(u + du, o + dv);
+        if (!walkable(n) || n.kind === 'deck' || n.h !== 1) bad.push(`neben ${key(u, o)}: ${n?.kind}`);
+      }
+    });
+    expect(bad).toEqual([]);
+    // er geht ganz um den See: der See liegt in ihm
+    const us = ring.map((p) => p[0]);
+    const os = ring.map((p) => p[1]);
+    expect(Math.min(...us)).toBeLessThan(LAVA.lake.at[0] - LAVA.lake.rx);
+    expect(Math.max(...us)).toBeGreaterThan(LAVA.lake.at[0] + LAVA.lake.rx);
+    expect(Math.min(...os)).toBeLessThan(LAVA.lake.at[1] - LAVA.lake.ry);
+    expect(Math.max(...os)).toBeGreaterThan(LAVA.lake.at[1] + LAVA.lake.ry);
+  });
+
+  it('Drehkran am Ostufer außerhalb des Rings, sein Arm reicht über den See; Ballon-Halt in der Bucht; beide eben und frei', () => {
+    const { crane, balloon } = LAVA;
+    const pads = (p: Spot, r: number) =>
+      [...plan.values()].filter((c) => Math.max(Math.abs(c.u - p[0]), Math.abs(c.o - p[1])) <= r);
+    for (const c of [...pads(crane.at, crane.r), ...pads(balloon.at, balloon.r)])
+      expect({ at: key(c.u, c.o), kind: c.kind, h: c.h, keep: c.keep, lane: c.lane }).toEqual({
+        at: key(c.u, c.o),
+        kind: 'floor',
+        h: 1,
+        keep: true,
+        lane: undefined,
+      });
+    const toLake = Math.hypot(crane.at[0] - LAVA.lake.at[0], crane.at[1] - LAVA.lake.at[1]);
+    expect(crane.arm).toBeGreaterThanOrEqual(toLake); // der Topf schwebt bis über die Mitte des Sees
+    expect(Math.min(...ring.map(([u, o]) => Math.hypot(u - crane.at[0], o - crane.at[1])))).toBeGreaterThan(2);
+    expect(zoneAt(...balloon.at) ?? 'bucht').toBe('bucht');
+    expect(Math.hypot(balloon.at[0] - LAVA.zones.bucht.at[0], balloon.at[1] - LAVA.zones.bucht.at[1])).toBeLessThan(
+      LAVA.zones.bucht.r + 1,
+    );
+  });
+});
+
+describe('Lava-Welt, Grundriss: zu Fuß erreichbar', () => {
+  const places: [string, Spot][] = [
+    ['Bucht', LAVA.zones.bucht.at],
+    ['Bett', LAVA.bed],
+    ['Insel', LAVA.lake.at],
+    ['Gipfel', LAVA.zones.terrassen.at],
+    ['Säulenfeld', LAVA.zones.saeulen.at],
+    ['Drehkran', LAVA.crane.at],
+    ['Ballon', LAVA.balloon.at],
+    ['Ring', LAVA.lane.start],
+  ];
+
+  it('von der Mündung und vom Bett aus: jede Gegend, jeder Platz, jedes begehbare Feld', () => {
+    for (const from of [MOUTH, LAVA.bed]) {
+      const reach = walk(from);
+      expect(places.filter(([, p]) => !reach.has(key(...p))).map(([n]) => n)).toEqual([]);
+      const lost = [...plan.values()].filter((c) => walkable(c) && !reach.has(key(c.u, c.o)));
+      expect(lost.map((c) => key(c.u, c.o))).toEqual([]);
+    }
+  });
+
+  it('die Erreichbarkeit hängt an keiner Brücke außer A zur Insel: Terrassenberg und Säulenfeld auch zu Fuß', () => {
+    const reach = walk(LAVA.bed, (c) => c.kind === 'deck');
+    expect(places.filter(([, p]) => !reach.has(key(...p))).map(([n]) => n)).toEqual(['Insel']);
+  });
+});

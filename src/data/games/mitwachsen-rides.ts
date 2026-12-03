@@ -24,7 +24,17 @@ import type { GateId } from './mitwachsen';
  * bergab am Regenbogenberg der Wolkenwelt, seit #26)
  */
 export type RideId =
-  'schlitten' | 'hoehle' | 'grube' | 'rodel' | 'raupe' | 'blase' | 'wolken' | 'trage-berg' | 'trage-bluete' | 'rutsche';
+  | 'schlitten'
+  | 'hoehle'
+  | 'grube'
+  | 'rodel'
+  | 'raupe'
+  | 'blase'
+  | 'wolken'
+  | 'trage-berg'
+  | 'trage-bluete'
+  | 'rutsche'
+  | 'topf'; // Stapftopf, die Rundfahrt der Lava-Welt (#96, Aufgabe 7); bis dahin nur sein freigehaltener Ring (`Cell.lane`)
 
 /**
  * Vorladen am Halt (`RIDE_PRELOAD`, Konzept „Reisewege“): Steht die Figur höchstens so viele Felder (Schachbrett) vor

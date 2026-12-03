@@ -13,6 +13,7 @@ const SPREAD: Record<RegionId, { gaps: readonly number[]; bed: number; salt: num
   lichtung: { gaps: [9, 5, 1], bed: 6, salt: 77 },
   eis: { gaps: [9, 5, 1], bed: 6, salt: 78 },
   wolken: { gaps: [7, 4, 1], bed: 6, salt: 80 }, // Wolkeninseln: klein, dazwischen Himmel
+  lava: { gaps: [9, 5, 1], bed: 6, salt: 81 }, // Lava-Welt: etwa 48 × 72, die Tiere kommen mit Aufgabe 3 (#96)
   hoehle: { gaps: [9, 5, 1], bed: 6, salt: 79 }, // Grotte: etwa 9.000 Felder, kleiner als das Tal
 };
 

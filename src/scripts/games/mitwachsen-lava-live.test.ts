@@ -4,11 +4,12 @@
 // mitwachsen-wolken-live.test.ts. Ändert eine Aufgabe von #96 ihn ohne Schalter, ist das ein Fehler, keine neue Zahl.
 // Plan: docs/games/lavawelt.md (Aufgabe 0)
 import { afterEach, describe, expect, it } from 'vitest';
-import { GATES, REGIONS, animalId, type GateId, type SpeciesId } from '../../data/games/mitwachsen';
+import { GATES, REGIONS, animalId, roomOf, type GateId, type SpeciesId } from '../../data/games/mitwachsen';
 import { LAVA_LIVE, LIVE_IDS, WOLKEN_LIVE, liveOn, tryLive, wolkenOn } from '../../data/games/mitwachsen-live';
 import { OPENING, allMet, unmet } from './mitwachsen-guide';
 import { lavaWanted, wolkenWanted } from './mitwachsen-pack';
-import { PACKS, bareOf, printOf, worldOf } from './test-worlds';
+import { createWorld } from './mitwachsen-world';
+import { LAVA_PACK, PACKS, bareOf, printOf, worldOf } from './test-worlds';
 
 afterEach(() => tryLive('lava', false));
 
@@ -33,10 +34,15 @@ describe('Schalter LAVA_LIVE', () => {
     expect(wolkenOn()).toBe(true);
   });
 
-  it('das Lavator geht nie auf, eine Gegend `lava` gibt es noch nicht (Aufgaben 1 und 5)', () => {
+  it('das Lavator geht nie auf (bis Aufgabe 5); die Gegend `lava` (Aufgabe 1) hat nur mit Schalter Platz', () => {
+    const lava = REGIONS.find((r) => r.id === 'lava');
+    expect(lava?.live).toBe('lava');
+    expect(roomOf(lava)).toBeUndefined();
     tryLive('lava');
     expect(GATES.find((g) => g.id === 'lava')?.opens).toBe('never');
-    expect(REGIONS.some((r) => r.live === 'lava')).toBe(false);
+    expect(roomOf(lava)).toEqual(lava?.room);
+    // vor der Höhlenwelt: Die Gegend, deren Gang biegen darf, bleibt die letzte
+    expect(REGIONS.map((r) => r.id)).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'hoehle']);
   });
 });
 
@@ -51,6 +57,12 @@ describe('ohne LAVA_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', ()
 
   it.each([[7, 'ab27a77d']])('Seed %i ohne Pakete', (seed, print) => {
     expect(printOf(bareOf(seed))).toBe(print);
+  });
+
+  it('mit dem Paket der Lava-Welt, aber ohne Schalter: derselbe Abdruck, kein Feld der Lava-Welt (Aufgabe 1)', () => {
+    const w = createWorld(1, [...PACKS, LAVA_PACK]);
+    expect(printOf(w)).toBe('926f2695');
+    expect(w.worlds).not.toContain('lava');
   });
 });
 

@@ -81,6 +81,18 @@ export const HOMES: Record<RegionId, HomePlan> = {
   // Kristallgrotte: Höhlenbett unter dem ersten Lichtschacht, Mooswiese, Pilzschale und Steintrog, dahinter ein
   // Unterstand (vorn offen, wie das Iglu), dessen Rückwand die Kristallwand ist. Der Lokschuppen kommt mit dem Zug an
   // den Bahnhof (`GROTTE.shed`)
+  // Dampftal der Lava-Welt (#96): Platzhalter bis Aufgabe 2 (dann Kachelofen-Bett, Kürbisbeet und Futterkrippe,
+  // Warmquelle und Steinschale, Säulendach): Bett, Wiese aus Moos, Trog und Wassertrog, Unterstand mit Rückwand aus Basalt
+  lava: {
+    wake: WAKE,
+    clear: 2,
+    portalRing: 9, // Portal-Partner kommt mit Aufgabe 6
+    meadow: 6,
+    food: [-4, 3],
+    water: [4, 3],
+    shelter: { x0: -3, y0: -5, x1: 3, y1: -3 },
+    shelterStem: [0, -6], // Mitte der Rückwand (x −3 … 3)
+  },
   hoehle: {
     wake: WAKE,
     clear: 2,

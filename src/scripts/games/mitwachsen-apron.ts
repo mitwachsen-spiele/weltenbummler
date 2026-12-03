@@ -7,6 +7,7 @@
 
 import { rand01 } from '../../lib/games/rng';
 import type { GateId, Point } from '../../data/games/mitwachsen';
+import { liveOn } from '../../data/games/mitwachsen-live';
 import type { Cell, Ground } from './mitwachsen-cell';
 import { PLATE_HALF, PLATE_ROW } from './mitwachsen-plate';
 
@@ -26,6 +27,16 @@ const APRON_ROWS = 6; // so viele Reihen reicht das Vorfeld in die Lichtung
 export const GATE_FLOOR = 4;
 
 type Place = { id: GateId; at: (u: number, t: number) => Point; depth: number };
+
+/**
+ * Platz der Plattenreihe vor dem Lavator (Lava-Welt, #96; die Platten legt Aufgabe 5): `rows` Felder neben dem Weg zur
+ * Torplatte, quer bei `u` (links neben ihr, rechts sitzt der Bote, `BESIDE` in mitwachsen-bay.ts), von der Reihe der
+ * Torplatte (`PLATE_ROW`) nach vorn in die Lichtung
+ */
+export const LAVA_ROW = { u: -(PLATE_HALF + 1), rows: 7 } as const;
+/** Felder der Plattenreihe vor dem Tor `p` (`at(u, t)`, Torreihe bei `depth`), die an der Torplatte zuerst */
+export const lavaRow = (p: Pick<Place, 'at' | 'depth'>): Point[] =>
+  Array.from({ length: LAVA_ROW.rows }, (_, i) => p.at(LAVA_ROW.u, p.depth - PLATE_ROW - i));
 
 /**
  * Bucht vor dem Zugang `p` frei machen (Gras der Lichtung, quer zum Tor von u0 bis u1, nach vorn bis dorthin, wo
@@ -50,10 +61,25 @@ export function forecourt(seed: number, map: Map<string, Cell>, p: Place, [u0, u
       map.set(`${x},${y}`, { h: 1, ground: 'grass', deco: null, region: 'lichtung', solid: false });
     }
   apron(seed, map, p.id, p.at, p.depth);
+  if (p.id === 'lava' && liveOn('lava')) clearRow(map, p);
   for (let u = -PLATE_HALF; u <= PLATE_HALF; u++) {
     const [x, y] = p.at(u, p.depth - PLATE_ROW);
     const c = map.get(`${x},${y}`)!; // eben gesetzt: Die Bucht reicht immer bis Reihe 2
     map.set(`${x},${y}`, { ...c, h: 1, deco: null, solid: false, tufts: 0, plate: p.id });
+  }
+}
+
+/**
+ * Vorfeld des Lavators: Platz für die Plattenreihe (`lavaRow`), eben, frei und begehbar, Gras der Lichtung, auch wo der
+ * Felsring neben dem Tor nach innen ragt (nie Tor oder Turm); nur mit `LAVA_LIVE` (sonst bleibt die Lichtung des Kindes,
+ * wie sie ist)
+ */
+function clearRow(map: Map<string, Cell>, p: Place) {
+  for (const [x, y] of lavaRow(p)) {
+    const c = map.get(`${x},${y}`);
+    if (!c || c.gate || c.part || (c.region !== 'lichtung' && c.region !== 'border')) continue;
+    const ground = c.ground === 'basalt' ? 'basalt' : 'grass';
+    map.set(`${x},${y}`, { h: 1, ground, deco: null, region: 'lichtung', solid: false, tufts: 0 });
   }
 }
 

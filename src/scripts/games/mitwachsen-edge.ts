@@ -10,8 +10,11 @@ import { isRing } from './mitwachsen-rim';
 
 /** So viele Takte liegen mindestens zwischen zwei Antworten des Rands (1,5 s) */
 export const EDGE_EVERY = 15;
-/** Art des Rands: Hecke der Lichtung, Eisklippe der Eis-Welt, Felswand der Grotte, Wolkenwulst der Wolkenwelt */
-export type EdgeKind = 'hedge' | 'ice' | 'cave' | 'cloud';
+/**
+ * Art des Rands: Hecke der Lichtung, Eisklippe der Eis-Welt, Felswand der Grotte, Wolkenwulst der Wolkenwelt, Lava und
+ * Basaltklippen der Lava-Welt (eine Art für beide, #96)
+ */
+export type EdgeKind = 'hedge' | 'ice' | 'cave' | 'cloud' | 'lava';
 export type EdgeEvent = { type: 'edge'; kind: EdgeKind; x: number; y: number };
 
 /** Welcher Rand das Feld ist; null: keiner (Baum, Stein, Wasser, Zaun antworten wie immer) */
@@ -22,6 +25,10 @@ export function edgeOf(c: Cell): EdgeKind | null {
   // Wolkenwelt: der feste Wulst am Inselrand und der Himmel dahinter (nie die lockeren Puffs der Landschaft draußen)
   if (c.biome === 'wolken' && c.region !== 'wild' && ((c.solid && c.deco === 'cloudpuff') || c.ground === 'sky'))
     return 'cloud';
+  // Lava-Welt: die Lava (eine Stufe unter dem Krustensaum, nie begehbar) und die Basaltklippen ringsum (nie die Lava der
+  // Landschaft draußen); ohne `LAVA_LIVE` gibt es beides nicht (Gegend `lava` ohne Platz, mitwachsen-behind.ts)
+  if (c.biome === 'lava' && ((c.ground === 'lava' && c.region === 'lava') || (c.solid && c.region === 'border')))
+    return 'lava';
   return null;
 }
 

@@ -1,0 +1,363 @@
+// Lava-Welt hinter dem Lavator (Gegend 'lava') – rein und deterministisch: Derselbe Seed ergibt dieselbe Welt. Grundriss
+// (Aufgabe 1 des Plans docs/games/lavawelt.md, #96): Hinter dem Gang durch den Felsring führt ein Basaltsteg in die
+// Bucht; links liegt das Dampftal mit dem Zuhause, in der Mitte der Glutsee mit der Muschelinsel (Brücke A), oben links
+// der Terrassenberg (vier Terrassen, je eine Stufe; Brücke B über den Glutfluss, Landweg hinten herum am Dampftal
+// vorbei), oben rechts das Säulenfeld (Brücke C über den Fluss ist eine Abkürzung). Der Glutfluss kommt im Bogen vom
+// Kochtopfberg hinter der oberen Klippe und endet in einer Glutpfütze, er berührt den See nie. Lava ist Gelände auf
+// Höhe 0 (nie begehbar), um jede Lava läuft ein Feld breit der begehbare Krustensaum auf Höhe 1: Das Kind steht nie direkt
+// an der Glut. Um den See bleibt der Ring des Stapftopfs frei (`Cell.lane`, Aufgabe 7), am Ostufer der Platz des
+// Drehkrans (Aufgabe 8), in der Bucht der Halt des Glutballons (Aufgabe 6). Ringsum Basaltklippen; Lava und Klippen
+// antworten beim Dagegenlaufen als Rand der Art `lava` (mitwachsen-edge.ts). Die Lage gerade hinter dem Gang wie das
+// Gletschertal (`straightCentre`); der Grundriss selbst hängt nicht vom Seed ab (`lavaPlan`). Teil des Welt-Pakets der
+// Lava-Welt (index.ts).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
+
+import { flightPath } from '../../../../lib/games/flight';
+import type { Point } from '../../../../data/games/mitwachsen';
+import {
+  LAVA,
+  LAVA_BRIDGE_IDS,
+  LAVA_ROOM,
+  type LavaBridge,
+  type Spot,
+  type Zone,
+  type ZoneId,
+} from '../../../../data/games/worlds/lava/mitwachsen-lava';
+import type { Cell, Ground } from '../../mitwachsen-cell';
+import { placeHome, type Homestead } from '../../mitwachsen-home';
+import { straightCentre } from '../../mitwachsen-behind';
+import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
+
+const { rx, ry } = LAVA.shape;
+const OUTER = { rx: rx + LAVA.margin, ry: ry + LAVA.margin };
+const NEIGHBOURS = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+const AROUND = [...NEIGHBOURS, [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
+const key = (x: number, y: number) => `${x},${y}`;
+
+/** Art eines Felds im Grundriss: Boden, Krustensaum an der Lava, Lava, Brückenboden, Geländerknubbel, Klippe */
+export type PlanKind = 'floor' | 'crust' | 'lava' | 'deck' | 'knob' | 'cliff';
+/**
+ * Ein Feld des Grundrisses [quer, vom Tor weg]: Art, Höhe, Boden; `zone` die Gegend, in der es liegt; `note` welche
+ * Brücke (Stelle in `LAVA_BRIDGE_IDS`) an Brückenboden und Geländer; `lane` Platz im Ring des Stapftopfs; `keep`: bleibt
+ * eben und frei (Ring samt Nachbarn, Plätze von Drehkran und Ballon, Zuhause)
+ */
+export type PlanCell = {
+  u: number;
+  o: number;
+  kind: PlanKind;
+  h: number;
+  ground: Ground;
+  zone?: ZoneId;
+  note?: number;
+  lane?: number;
+  keep?: true;
+};
+
+/** Liegt [quer, vom Tor weg] in der Fläche (ohne Klippen)? */
+export const inShape = (u: number, o: number) => (u / rx) ** 2 + ((o - ry) / ry) ** 2 < 1;
+/** Liegt [quer, vom Tor weg] in der Fläche samt Klippen (fester Außenrand der Welt)? */
+const inOuter = (u: number, o: number) => (u / OUTER.rx) ** 2 + ((o - ry) / OUTER.ry) ** 2 < 1;
+
+/** Abstand eines Punkts von der Strecke a–b */
+function segDist(u: number, o: number, a: Spot, b: Spot): number {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const t = Math.max(0, Math.min(1, ((u - a[0]) * dx + (o - a[1]) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(u - a[0] - t * dx, o - a[1] - t * dy);
+}
+
+/** Ist [quer, vom Tor weg] Lava: Glutsee ohne die Insel, Glutfluss oder Glutpfütze? */
+export function lavaAt(u: number, o: number): boolean {
+  const { lake, river } = LAVA;
+  const inLake = ((u - lake.at[0]) / lake.rx) ** 2 + ((o - lake.at[1]) / lake.ry) ** 2 < 1;
+  if (inLake && Math.hypot(u - lake.at[0], o - lake.at[1]) >= lake.island) return true;
+  if (Math.hypot(u - river.pool.at[0], o - river.pool.at[1]) < river.pool.r) return true;
+  return river.path.slice(1).some((b, i) => segDist(u, o, river.path[i]!, b) < river.half);
+}
+
+/** Liegt [quer, vom Tor weg] auf der Muschelinsel im Glutsee? */
+export const onIsland = (u: number, o: number) =>
+  Math.hypot(u - LAVA.lake.at[0], o - LAVA.lake.at[1]) < LAVA.lake.island;
+
+/** Gegend an [quer, vom Tor weg] (die erste der Liste, in deren Kreis es liegt) */
+export function zoneAt(u: number, o: number): ZoneId | undefined {
+  return (Object.entries(LAVA.zones) as [ZoneId, Zone][]).find(
+    ([, z]) => Math.hypot(u - z.at[0], o - z.at[1]) < z.r,
+  )?.[0];
+}
+
+/** Höhe, die der Boden einer Gegend an [quer, vom Tor weg] haben will (Terrassenberg: Ringe um den Gipfel) */
+function wantH(z: Zone, u: number, o: number): number {
+  if (!z.peak) return z.h;
+  return Math.max(z.h, z.peak.h - Math.floor(Math.hypot(u - z.at[0], o - z.at[1]) / z.peak.run));
+}
+
+/**
+ * Felder einer Brücke [quer, vom Tor weg] auf dem Band zwischen `from` und `to`: `s` Abstand quer zur Achse (Boden bis
+ * `LAVA.wide / 2`, Geländer bis ein Feld weiter außen)
+ */
+export function bridgeBand(b: LavaBridge): { u: number; o: number; s: number }[] {
+  const [dx, dy] = [b.to[0] - b.from[0], b.to[1] - b.from[1]];
+  const len = Math.hypot(dx, dy);
+  const out: { u: number; o: number; s: number }[] = [];
+  const pad = 3;
+  for (let o = Math.min(b.from[1], b.to[1]) - pad; o <= Math.max(b.from[1], b.to[1]) + pad; o++)
+    for (let u = Math.min(b.from[0], b.to[0]) - pad; u <= Math.max(b.from[0], b.to[0]) + pad; u++) {
+      const t = ((u - b.from[0]) * dx + (o - b.from[1]) * dy) / len ** 2;
+      const s = ((u - b.from[0]) * dy - (o - b.from[1]) * dx) / len;
+      if (t >= 0 && t <= 1 && Math.abs(s) <= LAVA.wide / 2 + 1) out.push({ u, o, s });
+    }
+  return out;
+}
+
+/**
+ * Ring des Stapftopfs (`LAVA.lane`): Felder einer Ellipse um den See, je eines neben dem vorigen, geschlossen, ab dem
+ * Feld am nächsten bei `start` (beim Dampftal), als [quer, vom Tor weg]
+ */
+export function lanePath(): Point[] {
+  const { at, rx: ax, ry: ay, start } = LAVA.lane;
+  const steps = 64;
+  const points: Point[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * 2 * Math.PI;
+    points.push([Math.round(at[0] + ax * Math.cos(a)), Math.round(at[1] + ay * Math.sin(a))]);
+  }
+  const loop = flightPath(points).slice(0, -1); // das letzte Feld ist wieder das erste
+  const near = (p: Point) => Math.hypot(p[0] - start[0], p[1] - start[1]);
+  const first = loop.reduce((best, p, i) => (near(p) < near(loop[best]!) ? i : best), 0);
+  return [...loop.slice(first), ...loop.slice(0, first)];
+}
+
+/** Felder eines freien Platzes: Mitte `at`, `r` Felder ringsum (Chebyshev) */
+const pad = (at: Spot, r: number): Spot[] =>
+  Array.from({ length: (2 * r + 1) ** 2 }, (_, i) => [
+    at[0] - r + (i % (2 * r + 1)),
+    at[1] - r + Math.floor(i / (2 * r + 1)),
+  ]);
+
+/** Feld des Grundrisses vor Brücken und Saum: Lava (auch der Fluss durch die Klippe), Boden seiner Gegend oder Klippe */
+function baseCell(u: number, o: number): PlanCell {
+  if (lavaAt(u, o)) return { u, o, kind: 'lava', h: 0, ground: 'lava' };
+  if (!inShape(u, o)) return { u, o, kind: 'cliff', h: 0, ground: 'basalt' };
+  const zone = zoneAt(u, o);
+  if (!zone) return { u, o, kind: 'floor', h: LAVA.floor, ground: 'basalt' };
+  const z = LAVA.zones[zone];
+  return { u, o, kind: 'floor', h: wantH(z, u, o), ground: z.ground, zone };
+}
+
+let plan: Map<string, PlanCell> | undefined;
+/**
+ * Der Grundriss der Lava-Welt [quer, vom Tor weg] als "u,o" (einmal gerechnet, hängt nicht vom Seed ab): Boden der
+ * Gegenden, Lava, Brücken mit Geländer, Krustensaum, Klippen; Höhen so geglättet, dass zwei benachbarte begehbare Felder
+ * nie mehr als eine Stufe trennt (die Terrassen werden zum Saum, zu den Brücken und zu allem, was eben bleibt, sanft
+ * niedriger). Das Zuhause und der Steg kommen erst beim Bau dazu
+ */
+export function lavaPlan(): ReadonlyMap<string, PlanCell> {
+  if (plan) return plan;
+  const out = new Map<string, PlanCell>();
+  for (let o = ry - OUTER.ry; o <= ry + OUTER.ry; o++)
+    for (let u = -OUTER.rx; u <= OUTER.rx; u++) if (inOuter(u, o)) out.set(key(u, o), baseCell(u, o));
+  // Brücken: auf der Lava Boden auf Höhe des Saums, ein Feld außen daneben Geländerknubbel
+  LAVA.bridges.forEach((b) => {
+    const note = LAVA_BRIDGE_IDS.indexOf(b.id);
+    for (const { u, o, s } of bridgeBand(b)) {
+      const c = out.get(key(u, o));
+      if (c?.kind !== 'lava') continue;
+      out.set(key(u, o), {
+        u,
+        o,
+        kind: Math.abs(s) <= LAVA.wide / 2 ? 'deck' : 'knob',
+        h: LAVA.floor,
+        ground: 'basalt',
+        note,
+      });
+    }
+  });
+  // Krustensaum: jeder Boden, der (auch schräg) an Lava grenzt, ein Feld breit, Basalt auf Höhe des Saums
+  for (const c of out.values())
+    if (c.kind === 'floor' && AROUND.some(([du, dv]) => out.get(key(c.u + du, c.o + dv))?.kind === 'lava'))
+      Object.assign(c, { kind: 'crust', h: LAVA.floor, ground: 'basalt' });
+  // was eben und frei bleibt: Ring samt Nachbarn, Plätze von Drehkran und Ballon, Zuhause
+  lanePath().forEach(([u, o], i) => {
+    out.get(key(u, o))!.lane = i;
+    for (const [du, dv] of [[0, 0] as const, ...AROUND]) keep(out.get(key(u + du, o + dv)));
+  });
+  for (const [u, o] of [...pad(LAVA.crane.at, LAVA.crane.r), ...pad(LAVA.balloon.at, LAVA.balloon.r)])
+    keep(out.get(key(u, o)));
+  for (const c of out.values()) if (Math.hypot(c.u - LAVA.bed[0], c.o - LAVA.bed[1]) <= LAVA.home) keep(c);
+  smoothen(out);
+  for (const c of out.values()) if (c.kind === 'cliff') c.h = cliffH(out, c);
+  plan = out;
+  return out;
+}
+
+/** Ein Feld eben auf Höhe des Bodens halten und als frei markieren (nur Boden und Saum) */
+function keep(c: PlanCell | undefined) {
+  if (c && (c.kind === 'floor' || c.kind === 'crust')) Object.assign(c, { h: LAVA.floor, keep: true });
+}
+
+const walkable = (c: PlanCell | undefined): c is PlanCell =>
+  !!c && (c.kind === 'floor' || c.kind === 'crust' || c.kind === 'deck');
+
+/**
+ * Höhen glätten: Jedes begehbare Feld liegt höchstens eine Stufe über jedem Nachbarn (der niedrigere gewinnt, wie
+ * Wasser, das abfließt: kürzeste Wege von den niedrigen Feldern aus, je Schritt eine Stufe)
+ */
+function smoothen(out: Map<string, PlanCell>) {
+  const cells = [...out.values()].filter(walkable).sort((a, b) => a.h - b.h);
+  const buckets = new Map<number, PlanCell[]>();
+  for (const c of cells) buckets.set(c.h, [...(buckets.get(c.h) ?? []), c]);
+  const done = new Set<PlanCell>();
+  for (let h = 0; h <= 16; h++)
+    for (const c of buckets.get(h) ?? []) {
+      if (done.has(c) || c.h !== h) continue;
+      done.add(c);
+      for (const [du, dv] of NEIGHBOURS) {
+        const n = out.get(key(c.u + du, c.o + dv));
+        if (!walkable(n) || done.has(n) || n.h <= h + 1) continue;
+        n.h = h + 1;
+        buckets.set(h + 1, [...(buckets.get(h + 1) ?? []), n]);
+      }
+    }
+}
+
+/** Höhe einer Klippe: zwei Stufen über dem höchsten Boden in der Nähe, mindestens 4 */
+function cliffH(out: ReadonlyMap<string, PlanCell>, c: PlanCell): number {
+  let top: number = LAVA.floor;
+  for (let dv = -2; dv <= 2; dv++)
+    for (let du = -2; du <= 2; du++) {
+      const n = out.get(key(c.u + du, c.o + dv));
+      if (walkable(n)) top = Math.max(top, n.h);
+    }
+  return Math.max(4, top + 2);
+}
+
+/**
+ * Lage der Lava-Welt: Mitte ihrer Fläche (t im Raster des Gangs) und die Abbildung [quer, vom Tor weg] → Feld; liegt
+ * immer gerade hinter dem Gang
+ */
+type Place = KesselPlace & { centre: number; at: (across: number, out: number) => Point };
+
+/** Wo die Lava-Welt liegt: Bett und alle Felder samt Klippen (ohne sie zu bauen); hängt nicht vom Seed ab */
+export function placeLava(_seed: number, gang: Gang, beyond: Beyond): Place {
+  const centre = straightCentre(gang, beyond, LAVA_ROOM);
+  const at = (u: number, o: number) => gang.at(u, centre - ry + o);
+  const cells = [...lavaPlan().values()].map((c) => at(c.u, c.o));
+  return { bed: at(...LAVA.bed), cells, centre, at };
+}
+
+/** Ein Feld der Lava-Welt aus dem Grundriss */
+export function cellOf(c: PlanCell): Cell {
+  const base: Cell = { h: c.h, ground: c.ground, deco: null, region: 'lava', solid: false, biome: 'lava' };
+  if (c.kind === 'cliff') return { ...base, deco: 'rock', solid: true, region: 'border' };
+  if (c.kind === 'knob') return { ...base, deco: 'lavaknob', solid: true, note: c.note };
+  if (c.kind === 'deck') return { ...base, note: c.note };
+  return c.lane === undefined ? base : { ...base, lane: { ride: 'topf', part: 'open', at: c.lane } };
+}
+
+/**
+ * Die Lava-Welt in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Basaltsteg vom Gang
+ * in die Bucht, Zuhause im Dampftal. Liefert Bett, Felder (`realm`), Wohnplätze (noch ohne Tiere: Die acht Arten kommen
+ * mit Aufgabe 3), den Platz des Klangsteins des Tors; ein Portal hat sie noch nicht
+ */
+export function buildLava(
+  seed: number,
+  gang: Gang,
+  beyond: Beyond,
+  passage: (x: number, y: number) => Cell,
+  map: Map<string, Cell>,
+): Kessel {
+  const place = placeLava(seed, gang, beyond);
+  const { at, bed } = place;
+  const realm = new Set<string>();
+  const put = (p: Point, c: Cell) => {
+    map.set(key(...p), c);
+    realm.add(key(...p));
+  };
+  for (const c of lavaPlan().values()) put(at(c.u, c.o), cellOf(c));
+  // Basaltsteg vom Ende des Gangs bis in die Bucht, daneben Klippe; gehört zur Lava-Welt
+  const mouth = place.centre - ry + 1; // erste Reihe in der Fläche
+  for (let t = gang.end + 1; t < mouth; t++)
+    for (let u = -gang.half - 1; u <= gang.half + 1; u++) {
+      const p = gang.at(u, t);
+      if (Math.abs(u) <= gang.half) put(p, { ...passage(...p), deco: null, region: 'lava', biome: 'lava' });
+      else put(p, cellOf({ u, o: 0, kind: 'cliff', h: 4, ground: 'basalt' }));
+    }
+  // Gang ab seiner Mitte gehört zur Lava-Welt (dort wechselt die Tieranzeige), wie bei Gletschertal und Wolkenwelt
+  for (let t = gang.depth + 1 + Math.floor((gang.end - gang.depth) / 2); t <= gang.end; t++)
+    for (let u = -gang.half - gang.wall; u <= gang.half + gang.wall; u++) realm.add(key(...gang.at(u, t)));
+  const home = placeHome('lava', bed);
+  homeGround(home, put);
+  const reach = reachOf(home.wake, map);
+  // was man nicht erreicht, wird Klippe: keine Ecke, die man sieht, aber nie betritt
+  for (const k of realm) {
+    const c = map.get(k)!;
+    if (c.region === 'lava' && stand(c) && !reach.has(k))
+      map.set(k, { ...c, deco: 'rock', solid: true, region: 'border' });
+  }
+  const away = new Set(
+    [...pad(LAVA.crane.at, LAVA.crane.r), ...pad(LAVA.balloon.at, LAVA.balloon.r)].map((p) => key(...at(...p))),
+  );
+  const spots = [...reach].flatMap((k) => {
+    const c = map.get(k)!; // nur Felder der Karte sind erreichbar
+    const [x, y] = k.split(',').map(Number) as [number, number];
+    const t =
+      (x - gang.at(0, 0)[0]) * (gang.at(0, 1)[0] - gang.at(0, 0)[0]) +
+      (y - gang.at(0, 0)[1]) * (gang.at(0, 1)[1] - gang.at(0, 0)[1]);
+    const ok = c.region === 'lava' && !c.garden && !c.deco && !c.lane && c.note === undefined && t >= mouth;
+    return ok && !away.has(k) ? [[x, y] as Point] : [];
+  });
+  return { bed, realm, spots, spawns: new Map<string, Point>(), stone: at(...LAVA.gateStone) };
+}
+
+/**
+ * Zuhause im Dampftal (Platzhalter bis Aufgabe 2, dann Kachelofen-Bett, Kürbisbeet, Futterkrippe, Warmquelle und
+ * Säulendach): Wiese aus Moos, Bett, Futtertrog und Wassertrog, Unterstand mit fester Rückwand aus Basalt
+ */
+function homeGround(h: Homestead, put: (p: Point, c: Cell) => void) {
+  const [bx, by] = h.bed;
+  const meadow = (): Cell => ({
+    h: LAVA.floor,
+    ground: 'moss',
+    deco: null,
+    region: 'lava',
+    solid: false,
+    biome: 'lava',
+    garden: true,
+  });
+  const fixed = (deco: Cell['deco']): Cell => ({ ...meadow(), deco, solid: true });
+  for (let dy = -h.meadow; dy <= h.meadow; dy++)
+    for (let dx = -h.meadow; dx <= h.meadow; dx++)
+      if (Math.hypot(dx, dy) <= h.meadow + 0.5) put([bx + dx, by + dy], meadow());
+  put(h.bed, { ...meadow(), garden: undefined, deco: 'bed', solid: true });
+  put(h.food, fixed('trough'));
+  put(h.water, fixed('watertrough'));
+  const { x0, y0, x1, y1 } = h.shelter;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) put([x, y], { ...meadow(), roof: true });
+  for (let x = x0; x <= x1; x++) put([x, y0 - 1], { ...fixed('rock'), ground: 'basalt' }); // Rückwand, ihre Mitte ist `shelterStem`
+}
+
+const stand = (c: Cell | undefined) => !!c && !c.solid && !c.gate && c.ground !== 'water' && c.ground !== 'lava';
+
+/** Felder, die vom Bett aus zu Fuß erreichbar sind (eine Stufe hinauf, herunter immer), als "x,y" */
+export function reachOf(wake: readonly Point[], map: ReadonlyMap<string, Cell>): Set<string> {
+  const seen = new Set<string>();
+  const queue = wake.filter(([x, y]) => stand(map.get(key(x, y))));
+  for (const [x, y] of queue) seen.add(key(x, y));
+  for (let i = 0; i < queue.length; i++) {
+    const [x, y] = queue[i]!;
+    const c = map.get(key(x, y))!; // nur Felder, auf denen man steht, kommen in die Liste
+    for (const [dx, dy] of NEIGHBOURS) {
+      const k = key(x + dx, y + dy);
+      const n = map.get(k);
+      if (seen.has(k) || !stand(n) || n!.h - c.h > 1) continue;
+      seen.add(k);
+      queue.push([x + dx, y + dy]);
+    }
+  }
+  return seen;
+}
