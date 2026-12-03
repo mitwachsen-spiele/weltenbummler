@@ -98,3 +98,13 @@ Geplant, jeweils erst in der Aufgabe, die es braucht (Regel „Grenzen mit Luft 
 - **Fahrzeuge:** Ballon (`oneway`/`air`), Stapftopf (`LoopSpec`) und Drehkran brauchen in der Engine voraussichtlich nichts Neues; der Drehkran ist der Kandidat für eine neue Fahrart, das misst Aufgabe 8.
 
 Keine Grenze ändert sich in Aufgabe 0.
+
+## Aufgabe 11: Alles nutzbar in den anderen Welten (#96, 03.12.2026)
+
+Live für das Kind, nicht hinter `LAVA_LIVE`: Entscheidung 1 („Alles auf einmal“) gilt auch in den Welten, die schon offen sind.
+
+- **Schneeraupe (Eis) und Glitzerblase samt Zahlensteinen (Wolken)** stehen vom ersten Besuch an an ihrem Halt, statt erst ab dem zweiten. Neu ist `RideSpec.always` (in `RIDES` bei `'raupe'` und `'blase'`) und `alwaysThere(spec)` in `src/data/games/mitwachsen-rides.ts`: immer da, ohne Stufe im Spielstand, wie der Rodelreifen (`slide`) und die Trage-Wölkchen (`ferry`). Die Fahr-Engine (`parked`, `tick`, `blocks`) fragt nur noch `alwaysThere`. Nach der ersten Fahrt merkt `withRiddenAlways` (mitwachsen-ride-save.ts) Stufe `bereit` mit `gefahren`, dasselbe Format wie zuvor; der goldene Tritt und das Locken des Halts enden dann wie bisher.
+- **Besuchszählung entfernt:** `visit`/`visitsOf` (Eis) und `visitsOf`/`known` samt Zählung in `blaseBump` (Wolken) gibt es nicht mehr; `blaseBump` wählt nur noch am Zahlenstein die Runden. Alte Stände mit `packs.eis.gast` oder `packs.wolken.gast` bleiben gültig, das Feld liest niemand. Keine Migration, kein `VERSION`-Wechsel (Spielstände dürfen ohnehin verloren gehen).
+- **Gesucht, nicht geändert:** Sonst gibt es in offenen Welten keine Besuchszählung. Was danach noch in Stufen kommt, hängt an einer Tat des Kindes, nicht an Besuchen: Funkel gräbt das Kind aus, Brücken schaltet es an, Wolkenhaufen wachsen zu Schafen, Bau 2 der Bahn kommt mit der ersten Fahrt nach dem Hau-ruck, der Schlitten hält auf der Lichtung nach der ersten Heimfahrt, Glitzi wird mit dem Glitzerfeuer Begleiter. Das sind Geschichten der Welt, keine Sperren. Die Zahlensteine der Blase locken (Hinführen) erst nach der ersten Fahrt; betreten kann das Kind sie vom ersten Besuch an.
+- **Für die Lava-Welt:** Stapftopf und Drehkran bekommen `always: true` (sie sind vom ersten Besuch an da), Zahlensteine wählen ohne Stufe. Regel in CLAUDE.md („Alles auf einmal“).
+- **Tests:** `mitwachsen-cat.test.ts` und `mitwachsen-blase.test.ts` („vom ersten Besuch an …“, alte Stände, keine Zählung, erste Fahrt gemerkt), `mitwachsen-sight.test.ts` (der Halt der Raupe lockt schon beim ersten Besuch), Browser-Tests „Schneeraupe“ und „Glitzerblase“ ohne vorgespielten zweiten Besuch. Fingerabdrücke der Welt ändern sich nicht (nur Regeln, keine Karte).
