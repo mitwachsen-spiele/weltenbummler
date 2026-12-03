@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import type { RegionId } from '../../../../data/games/mitwachsen';
 import { slots } from '../../mitwachsen-album';
-import { allMet, unmet } from '../../mitwachsen-guide';
+import { OPENING, allMet, unmet } from '../../mitwachsen-guide';
 import { heraldOf } from '../../mitwachsen-herald';
 import { arrowTo } from '../../mitwachsen-map';
 import { wolkenWanted } from '../../mitwachsen-pack';
@@ -203,8 +203,8 @@ describe('Glitzi kommt nicht, obwohl alle Tiere getroffen (Stand des Vaters)', (
     const { s } = load(FATHER);
     expect(s.met).not.toContain('eis:pinguin'); // so steht es im echten Stand
     for (const realm of ['lichtung', 'eis', 'hoehle'] as const) expect(ticked(s, realm), realm).toBe(true);
-    expect(unmet(s)).toBeUndefined(); // vorher: 'pinguin'
-    expect(allMet(s)).toBe(true);
+    expect(unmet(s, OPENING.wolken)).toBeUndefined(); // vorher: 'pinguin'
+    expect(allMet(s, OPENING.wolken)).toBe(true);
     expect(wolkenWanted(s)).toBe(true);
   });
 

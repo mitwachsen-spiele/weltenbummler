@@ -17,7 +17,7 @@ import {
 import { tryWolken } from '../../../../data/games/mitwachsen-live';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import { BESIDE, bay, inBay, plateRow } from '../../mitwachsen-bay';
-import { allMet, nope, unmet } from '../../mitwachsen-guide';
+import { OPENING, allMet, nope, unmet } from '../../mitwachsen-guide';
 import { hooksOf } from '../../mitwachsen-herald';
 import { wolkenWanted } from '../../mitwachsen-pack';
 import { rideOf, stageOf } from '../../mitwachsen-ride-save';
@@ -132,19 +132,19 @@ describe('Glitzi kann kommen: Bedingung und Paket', () => {
     const lichtung = REGIONS[0].animals[0]!.species;
     const eis = REGIONS.find((r) => r.id === 'eis')!.animals[0]!.species;
     const hoehle = REGIONS.find((r) => r.id === 'hoehle')!.animals[0]!.species;
-    expect(unmet({ openGates: [...OPEN_GATES], met: [] })).toBe(lichtung);
+    expect(unmet({ openGates: [...OPEN_GATES], met: [] }, OPENING.wolken)).toBe(lichtung);
     const withoutIce = ALL_MET.filter((id) => !id.startsWith(`eis:${eis}`));
-    expect(unmet({ openGates: [...OPEN_GATES], met: withoutIce })).toBe(eis);
+    expect(unmet({ openGates: [...OPEN_GATES], met: withoutIce }, OPENING.wolken)).toBe(eis);
     const withoutCave = ALL_MET.filter((id) => id !== animalId('hoehle', hoehle));
-    expect(unmet({ openGates: [...OPEN_GATES], met: withoutCave })).toBe(hoehle);
-    expect(allMet({ openGates: [...OPEN_GATES], met: ALL_MET })).toBe(true); // ohne ein einziges Wolken-Tier
+    expect(unmet({ openGates: [...OPEN_GATES], met: withoutCave }, OPENING.wolken)).toBe(hoehle);
+    expect(allMet({ openGates: [...OPEN_GATES], met: ALL_MET }, OPENING.wolken)).toBe(true); // ohne ein einziges Wolken-Tier
     // eine Gegend hinter einem geschlossenen Tor zählt nicht, ein weiteres Tier derselben Art zählt auch
-    expect(unmet({ openGates: ['eis'], met: withoutCave })).toBeUndefined();
+    expect(unmet({ openGates: ['eis'], met: withoutCave }, OPENING.wolken)).toBeUndefined();
     const second = ALL_MET.map((id) => (id === animalId('hoehle', hoehle) ? animalId('hoehle', hoehle, 3) : id));
-    expect(allMet({ openGates: [...OPEN_GATES], met: second })).toBe(true);
+    expect(allMet({ openGates: [...OPEN_GATES], met: second }, OPENING.wolken)).toBe(true);
     // Tiere der Landschaft zählen nicht
     const wild = ALL_MET.map((id) => (id === animalId('lichtung', lichtung) ? `wild:${lichtung}:1` : id));
-    expect(unmet({ openGates: [...OPEN_GATES], met: wild })).toBe(lichtung);
+    expect(unmet({ openGates: [...OPEN_GATES], met: wild }, OPENING.wolken)).toBe(lichtung);
   });
 
   it('Schlüssel nach der Höhlenwelt (seit der Freischaltung immer); das Paket kommt schon vor dem Tor (`wolkenWanted`)', () => {

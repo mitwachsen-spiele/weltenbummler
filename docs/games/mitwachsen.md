@@ -147,6 +147,7 @@ Große, freie Wiese (gut 160 × 136 Felder) mit sanften Hügeln, Teichen, einzel
 - **Besonderes:** Ganz ungefährlich: Die Figur kommt nicht in die Lava, die Lava leuchtet nur. Kein Feuer, kein Rauch, der Angst macht.
 - **Tiere (Ideen):** Bergziege, Salamander, Murmeltier, Adler, Steinbock.
 - **Portal-Plattform:** Glutstein: kühler Basalt mit Glutrissen vom Rand zur Mitte, runde Glutsteine; Bild: freundliche Flamme. Um das Gold liegt nur dunkler Basalt, sonst verschwimmt es mit der Glut.
+- **Geplant (03.12.2026, Wunsch meines Sohnes):** Die Lava-Welt kommt als **fünfte Welt, vor der Wasserwelt**; der Otter kommt erst danach. Bote ist der Salamander Pünktchen: Ist die Wolken-Leiste voll, sitzt er nach dem nächsten Schlaf am Bett, und Glitzi fliegt beide zum Lavator. Plan mit Entscheidungen, Aufgaben 0–12 und Messungen: [lavawelt.md](lavawelt.md). Die Ideen oben gelten nur, soweit der Plan sie nicht ersetzt.
 
 ### Wald
 

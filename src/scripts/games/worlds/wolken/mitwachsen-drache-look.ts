@@ -13,7 +13,7 @@
 import { keyInPlay, type GateId, type SpeciesId } from '../../../../data/games/mitwachsen';
 import { RAINBOW_SOFT } from '../../../../data/games/mitwachsen-wolken';
 import type { Heave } from '../../mitwachsen-guide';
-import { unmet } from '../../mitwachsen-guide';
+import { OPENING, unmet } from '../../mitwachsen-guide';
 import type { HeraldEvent, Heralded } from '../../mitwachsen-herald';
 import type { RideFx } from '../../mitwachsen-ride-view';
 import type { Scored } from '../../sfx';
@@ -103,7 +103,7 @@ export const lacks = (
   gate: GateId,
 ): SpeciesId | undefined => {
   if (gate !== GATE || state.openGates.includes(GATE) || !keyInPlay(GATE, state.openGates)) return undefined;
-  return unmet(state) ?? (dracheReady(state.packs) ? undefined : 'drache');
+  return unmet(state, OPENING.wolken) ?? (dracheReady(state.packs) ? undefined : 'drache');
 };
 
 /**

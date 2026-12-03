@@ -1,0 +1,100 @@
+# Die Lava-Welt: Plan
+
+Im Repo seit Aufgabe 0 (Tracking #96). Die fünfte Welt, vor der Wasserwelt, Wunsch meines Sohnes vom 03.12.2026 (er sagt „Lava-Welt“). Entwurf mit Skizzen im Hub-Artefakt, Seite „Lava-Welt öffnen“ (`lavawelt.html`); wo der Entwurf von den Entscheidungen unten abweicht, gelten die Entscheidungen. Im Code heißt die Gegend `lava`, die Tor-Geschichte „Lavaberge“ bleibt wörtlich, in allen neuen Texten heißt sie „Lava-Welt“.
+
+## Kurz gesagt
+
+Ist die Wolken-Leiste voll und schläft das Kind in irgendeinem Bett, sitzt beim Aufwachen **Pünktchen** (runder Salamander mit fünf leuchtenden Punkten) neben genau diesem Bett. Glitzi fliegt Kind und Pünktchen zum Vorfeld des Lavators, dort geht die Erde sanft auf, Basaltplatten zeigen den Weg, die Glutkaskade erkaltet, das Tor ist offen. Dahinter: Glutsee mit Insel, Glutfluss, drei klingende Basaltbrücken, Kochtopfberg (pustet nur Dampfringe), acht Tierarten, Dampfzeit, Stapftopf und Drehkran als Rundfahrten, Glutballon als Pendel zur Lichtung.
+
+## Entscheidungen (03.12.2026)
+
+- **Auslöser (0):** alle Wolken-Arten in der Leiste („getroffen“, wie bei Glitzi) und das Kind schläft in irgendeinem Bett. Pünktchen sitzt am Bett, an dem es aufwacht (Schneebett, Grottenbett, Wolkenbett, Lichtung), und Glitzi fliegt beide zum Vorfeld des Lavators. Der Otter rückt hinter die Lava.
+- **Alles auf einmal (1):** Kein „eins nach dem anderen“. Ist die Welt offen, ist alles nutzbar: alle acht Tierarten, Ballon, Stapftopf, Drehkran, Zahlensteine, Brücken, Spielorte, auch beim ersten Besuch. Das gilt auch für die anderen Welten (Aufgabe 11).
+- **Pünktchen (2):** Name bleibt, **kein** fester Begleiter. Er bringt das Ereignis und taucht öfter auf (warmer Stein am Lava-Bett, Ballon-Halt, Gute Nacht), führt aber nicht. Zu Sehenswürdigkeiten führt immer Glitzi.
+- **Wo die Erde aufgeht (3):** nur am Vorfeld des Lavators, Plattenreihe neben dem Weg, nichts Begehbares glüht offen.
+- **Rundfahrt (4):** beides: Stapftopf (Kupfertopf auf vier Beinen, eine Runde um den See auf Basalt) und Drehkran (Topf am Metallarm, dreht sich langsam wie ein Karussell über dem See; geschlossener Topf, das Kind sitzt sicher drin).
+- **Tiere (5):** Wasserschwein, Gürteltier, Glutschnecke, Kleiner Panda, Glutküken, Badeäffchen, Kiwi, Langhals-Dino (sandbeige mit braunen Flecken); alle acht mit der Öffnung.
+- **Wetter (6):** Dampfzeit (Geysire, weiße Wolken, kleiner Regenbogen), keine Glimmerflocken.
+- **Glutbäume (7):** keine Kerzenflammen, nur Glut wie Laternen.
+- **Futter (8):** Kürbisse.
+- **Lavarand (9):** Hände wärmen, „blubb“, Dampfwölkchen; folgende Tiere nur auf dem Saum.
+- **Name (10):** „Lava-Welt“ in allen neuen Texten; die Tor-Geschichte bleibt.
+
+### Glitzi bleibt fester Begleiter
+
+Glitzi ist überall dabei und hat in jedem Fahrzeug einen **sichtbaren Platz**:
+
+- Glutballon: sitzt auf dem Korbrand neben der Figur, Flügel angelegt
+- Stapftopf: sitzt oben auf dem Deckelknauf und schaukelt mit
+- Drehkran: sitzt auf der Spitze des Arms und dreht sich mit
+- Beim Ereignis trägt er Kind und Pünktchen im Sattel (Pünktchen vorn auf seinem Hals)
+- Er führt zu allem Neuen in der Lava-Welt (Brücken, Topf, Kran, Geysire, Spielorte), wie in den anderen Welten
+
+### Regel für die Freigabe
+
+Alles entsteht hinter `LAVA_LIVE` (aus) und `?entwickler=lava`. Das Tor geht für das Kind erst auf, wenn die Welt spielbar ist: Grundriss, Zuhause, alle acht Arten, Brücken, beide Rundfahrten, Ballon, Wetter und Gute Nacht sind gebaut. Das Freischalten ist die letzte Aufgabe. Solange der Schalter aus ist, ändert sich an der Welt des Kindes nichts (Abdruck-Test `mitwachsen-lava-live.test.ts`). Jede Aufgabe kommt als eigene Änderungsanfrage mit „Teil von #96“, `gates:ci` vor dem Hochladen.
+
+## Aufgaben
+
+| Nr. | Aufgabe | Inhalt |
+| --- | --- | --- |
+| 0 | Schalter, Messung, Budget | `mitwachsen-live.ts` verallgemeinert, `allMet`/`unmet` mit Liste, Auslöser als reine Regel, Otter hinter die Lava, Verschiebung von Grotte und Gleis gemessen, Planzahlen (unten) |
+| 1 | Grundriss | `lava` in `REGION_IDS`/`REGIONS` vor `hoehle` mit `room`, Bucht, Dampftal, Glutsee mit Insel, Glutfluss, Krustensaum, Terrassen (nie mehr als eine Stufe), drei Brücken, Ring für den Topf, Platz für den Drehkran, Rand-Art `lava`; Lava nie begehbar, Erreichbarkeit, `seamFaults` |
+| 2 | Zuhause | Kachelofen-Bett, Wiese, Kürbisbeet und Futterkrippe, Warmquelle und Steinschale, Säulendach, Klangstein, Pünktchens warmer Stein |
+| 3 | Alle acht Tierarten | je viermal mit Modell, Ton, Lieblingsort, Begegnung und Leiste; keine Dopplung mit anderen Welten, kein Rot |
+| 4 | Lavarand und Brücken | freundliche Antwort am Rand, Brückenschalter mit Laternenknubbeln und Steinxylophon (blass, aber begehbar bis zum Anschalten) |
+| 5 | Pünktchen und das Ereignis | fünf Pünktchen in der Nacht, Pünktchen am Bett des Aufwachens (jedes Bett), schlafend zur Bettzeit, Glitzi fliegt beide zum Vorfeld, Plattenreihe, Ritual mit der gebauten Kaskade, Postkarte; Pünktchen nie auf Gleis, Torplatte oder Lava |
+| 6 | Glutballon | Pendel Lichtung ↔ Lava-Welt (`oneway`/`air`), Glitzis Platz auf dem Korbrand, Pünktchen am Halt |
+| 7 | Stapftopf | Rundfahrt um den See (`LoopSpec`), Kesselpfeife, drei Halte mit Ziffern, Zahlensteine ab dem ersten Besuch, Glitzi auf dem Deckelknauf |
+| 8 | Drehkran | Topf am Arm dreht sich über dem See, langsam, geschlossen, Glitzi auf der Spitze des Arms |
+| 9 | Wetter und Licht | Dampfzeit mit Geysiren und Regenbogen, Kochtopfberg mit Dampfringen, Bernsteinabend, Glutbäume zum Bett, Herdplatten-Nacht; reduzierte Bewegung ohne Teilchen |
+| 10 | Spielorte und Gute Nacht | Zahlenpfad 1–9, Säulenorgel, Obsidianrutsche, Kullerglut, Steinmännchen; Gute-Nacht-Ablauf (Pünktchens Punkte 5–1, Deckel drauf), Festfahrt; Glitzi führt zu jedem Ort |
+| 11 | Alles nutzbar in den anderen Welten | Schneeraupe (Eis) und Glitzerblase samt Zahlensteinen (Wolken) ab dem ersten Besuch statt ab dem zweiten; weitere gestufte Freigaben suchen und aufheben |
+| 12 | Freischalten | `LAVA_LIVE` an, wenn 0–10 fertig sind; Grotten-Verschiebung und Bahn-Tests erneut; danach `docs/todo.md`, Spec und Hub-Einträge („reisewege“, „rundfahrten“, „wasserwelt“) anpassen, Otter neu einordnen |
+
+## Aufgabe 0: Schalter, Messung, Budget (#96, 03.12.2026)
+
+### Schalter
+
+- `src/data/games/mitwachsen-live.ts`: je späte Welt ein Schalter (`LIVE_IDS` = `wolken`, `lava`), `WOLKEN_LIVE` bleibt an, `LAVA_LIVE` ist aus. `liveOn(id)` und `tryLive(id, on)` gelten für beide; `wolkenOn`/`tryWolken` sind nur noch Kurzformen. `Region.live` nimmt `'wolken' | 'lava'`, `roomOf` fragt `liveOn(r.live)`.
+- Entwickler-Schalter: `?entwickler=lava` schaltet `LAVA_LIVE` nur für diese Seite an (`livesIn` in `mitwachsen-dev.ts`) und speichert nichts, auch ohne Paket. Bis Aufgabe 1 ändert das nichts an der Welt, es gibt noch keine Gegend `lava`.
+- Das Lavator bleibt `opens: 'never'`, auch mit Schalter: Sein Schlüssel ist Pünktchen, den es erst mit Aufgabe 5 als Art gibt. Dann wird `opens` ein Getter wie beim Wolkentor (`liveOn('lava') ? { key: …, after: 'wolken' } : 'never'`).
+
+### Auslöser
+
+- `unmet(s, opening)` und `allMet(s, opening)` in `mitwachsen-guide.ts` nehmen die Liste der Gegenden, die beim Auslöser noch nicht mitzählen (`OPENING`): für Glitzi `['wolken', 'lava']` (wie bisher: die Wolkenwelt zählt nie), für Pünktchen `['lava']` (die Wolkenwelt zählt mit).
+- `lavaWanted` in `mitwachsen-pack.ts` (rein, getestet, noch an keinem Paket): Schalter an, Wolkentor offen, Lavator zu, jede Art aller erreichten Gegenden getroffen, die Wolkenwelt eingeschlossen. Fällig beim Einschlafen und der Spielstand (wie bei Glitzi `packs.fahrt.<fahrzeug> = { stage: 'faellig' }` und das Bett) kommen mit Pünktchen in Aufgabe 5, ins Paket der Lava-Welt.
+- **Otter:** Einen Auslöser im Code gibt es nicht, nur die Notiz in `docs/todo.md` („Wolken-Leiste voll und Glitzi hat das Kind einmal heimgeflogen“). Er rückt hinter die Lava: Der Otter kommt, wenn die Lava-Leiste voll ist und der Glutballon das Kind einmal heimgeflogen hat. So hängen Lava und Otter nie an derselben Bedingung.
+
+### Gemessen: Grotte, Gleis und Wolkenwelt mit `lava` vor `hoehle`
+
+Gemessen über die Seeds 1 bis 900 (Messung, nicht im Repo: je Seed die Welt mit Eis-Welt, Grotte, Bahn mit Ausbau 2 und Wolkenwelt, einmal wie heute und einmal mit einer Gegend `lava` vor `hoehle`, Platz `room` 29 × 41 mit Abstand 2: Fläche etwa 48 × 72 wie im Entwurf, 5 Felder Klippen; verglichen wurden die Betten und alle Gleisfelder):
+
+| Was | rückt | Anmerkung |
+| --- | --- | --- |
+| Grotte (Höhlenbett) | 141 von 900 Seeds (15,7 %) | zum Vergleich: die Wolkenwelt verschob mit Lieferung 4 119 von 900 |
+| Gleis der Höhlenbahn (Ausbau 2) | 139 von 900 Seeds | nur dort, wo auch die Grotte rückt (in 2 Seeds rückt die Grotte, das Gleis bleibt); in den geänderten Seeds im Median 25 Gleisfelder mehr, höchstens 79; längste Linie 271 statt 264 Felder |
+| Wolkenwelt (Wolkenbett) | 8 von 900 Seeds (5, 61, 71, 115, 295, 715, 793, 836) | nur Welten, die neben ihren Gang rücken (`aside`): Sie halten Abstand zu allem, was nach ihnen in `REGIONS` kommt |
+| Eis-Welt | 0 | |
+
+Die Verschiebung kommt erst mit Aufgabe 1 (Gegend in `REGIONS`) und wirkt für das Kind erst mit dem Freischalten (Aufgabe 12, hinter `LAVA_LIVE` fehlt der Platz in der Hüllenrechnung). Dann laufen die Tests der Bahn und des Hau-rucks erneut (zwei Ecken, lange Linien wie Seed 221), und `mitwachsen-wolken-live.test.ts` bekommt bewusst neue Abdrücke. Spielstände dürfen verloren gehen; die Figur wacht immer in einem Bett auf (Test „alte Spielstände nach der Freischaltung“).
+
+### Planzahlen (Budget)
+
+Gemessen auf diesem Zweig mit `npm run build` und `npm run verify` (KB wie in der Ausgabe der Gates):
+
+| Grenze | gemessen | Grenze | Luft |
+| --- | --- | --- | --- |
+| Kern (Spielseite) | 209,4 KB | 217,6 KB | 3,8 % |
+| Welt-Paket Wolken (zum Vergleich, eine ganze Welt) | 89,8 KB | 96,8 KB | 7,2 % |
+| Welt-Paket Fahrzeuge | 11,2 KB | 11,8 KB | 5,1 % |
+| Vorab gespeichert ohne Three.js (`PRECACHE_BUDGET`) | 904,5 KiB | 958,0 KiB | 5,6 % |
+
+Geplant, jeweils erst in der Aufgabe, die es braucht (Regel „Grenzen mit Luft statt Tretmühle“: angehoben wird erst unter 3 % Luft, dann auf gemessen + 10 %):
+
+- **Welt-Paket Lava** (`welt-lava` samt `welt-lava-3d`): neue Zeile in `scripts/verify-bundles.ts` mit Aufgabe 1, Startgrenze gemessen + 10 %. Ziel 60–90 KB für die ganze Welt (die Wolkenwelt liegt heute bei 89,8 KB); danach dieselbe Regel.
+- **Vorab gespeichert:** Das Paket bringt etwa 80–85 KiB eigene Dateien (Wolken heute 84 KiB), am Ende also etwa 985–990 KiB. Das reißt die Grenze von 958 KiB: einmal anheben, sobald unter 3 % Luft bleiben (ab etwa 929 KiB, voraussichtlich mit Aufgabe 2 oder 3), auf gemessen + 10 %, erwartet um 1 020–1 090 KiB. Die Zahl „gut 950 KiB“ im Entwurf stammt aus älteren Messungen und gilt nicht mehr.
+- **Kern:** dazu kommen `lava` in `REGIONS`/`HOMES`/`LOADERS`/`PackId`, Kacheln und Rand-Antwort `lava`, Licht, Auslöser und „noch nicht“, geschätzt 2–3 KB über die Aufgaben 1 und 5: unter 3 % Luft, einmal anheben, erwartet um 233 KB.
+- **Fahrzeuge:** Ballon (`oneway`/`air`), Stapftopf (`LoopSpec`) und Drehkran brauchen in der Engine voraussichtlich nichts Neues; der Drehkran ist der Kandidat für eine neue Fahrart, das misst Aufgabe 8.
+
+Keine Grenze ändert sich in Aufgabe 0.
