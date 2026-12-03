@@ -22,6 +22,7 @@ import {
   type RegionId,
   type SpeciesId,
 } from '../../data/games/mitwachsen';
+import type { LiveId } from '../../data/games/mitwachsen-live';
 import type { Mode } from './mitwachsen-border';
 import type { Crowd } from './mitwachsen-free';
 import { PENGUIN, type Home } from './mitwachsen-meadow';
@@ -150,25 +151,37 @@ const lacking = (s: Pick<Guided, 'garden'>, region: Region = REGIONS[0]) => {
 /** Was `unmet` vom Spielstand braucht: offene Tore, getroffene Tiere und, wenn bekannt, die Tiere zu Hause */
 export type Meeting = { openGates: readonly GateId[]; met: readonly string[]; garden?: readonly { id: string }[] };
 /**
+ * Gegenden, die beim Auslöser einer späten Welt noch nicht mitzählen, weil sie erst mit ihr oder nach ihr aufgehen: Für
+ * Glitzi (Wolkentor) zählen Wolken- und Lava-Welt nicht, für Pünktchen (Lavator, #96) zählt die Wolkenwelt mit, nur die
+ * Lava-Welt nicht. Ihre Arten stehen schon in `REGIONS`, bevor ihr Tor aufgeht
+ */
+export const OPENING: Readonly<Record<LiveId, readonly LiveId[]>> = { wolken: ['wolken', 'lava'], lava: ['lava'] };
+
+/**
  * Die erste Art, von der noch kein Tier getroffen ist („getroffen genügt“), in den Gegenden, die das Kind schon
- * erreicht: ohne Tor oder mit offenem Tor, in ihrer Reihe (Lichtung, Eis, Höhle); die Wolkenwelt zählt nie mit, sie
- * kommt erst mit Glitzi (ihre Arten stehen schon in `REGIONS`). Getroffen ist eine Art wie in der Leiste
+ * erreicht: ohne Tor oder mit offenem Tor, in ihrer Reihe (Lichtung, Eis, Wolken, Höhle), ohne die Gegenden in `opening`
+ * (`OPENING`: die Welt, deren Auslöser fragt, und was danach kommt). Getroffen ist eine Art wie in der Leiste
  * (mitwachsen-album.ts): ein Tier in `met` oder zu Hause (`garden`); so zog früher der verlaufene Pinguin ein, ohne je
  * in `met` zu stehen, und die Leiste hakte ihn ab, während Glitzi nie kam (Issue „Glitzi kommt nicht“). Tiere der
- * Landschaft zählen nicht. undefined: alle getroffen (Plan docs/games/wolkenwelt.md, Teil A „Auslöser“)
+ * Landschaft zählen nicht. undefined: alle getroffen (Plan docs/games/wolkenwelt.md, Teil A „Auslöser“;
+ * docs/games/lavawelt.md, Auslöser)
  */
-export function unmet(s: Meeting): SpeciesId | undefined {
+export function unmet(s: Meeting, opening: readonly LiveId[]): SpeciesId | undefined {
   const ids = [...s.met, ...(s.garden ?? []).map((p) => p.id)];
   const met = new Set(ids.map((id) => id.split(':', 2).join(':')));
+  const skip: readonly string[] = opening;
   for (const r of REGIONS)
-    if (r.id !== 'wolken' && (!r.behind || s.openGates.includes(r.behind))) {
+    if (!skip.includes(r.id) && (!r.behind || s.openGates.includes(r.behind))) {
       const missed = r.animals.find(({ species }) => !met.has(`${r.id}:${species}`));
       if (missed) return missed.species;
     }
   return undefined;
 }
-/** Hat das Kind in allen Gegenden, die es erreicht, jede Art getroffen (wie die Leiste)? Dann kommt Glitzi nach dem Schlafen */
-export const allMet = (s: Meeting): boolean => !unmet(s);
+/**
+ * Hat das Kind in allen Gegenden, die es erreicht, jede Art getroffen (wie die Leiste), ohne die Gegenden in `opening`?
+ * Dann kommt der Bote der Welt nach dem Schlafen (Glitzi mit `OPENING.wolken`, Pünktchen mit `OPENING.lava`)
+ */
+export const allMet = (s: Meeting, opening: readonly LiveId[]): boolean => !unmet(s, opening);
 
 /** Ist die Leiste einer Gegend voll? Von jeder ihrer Arten wohnt mindestens ein Tier auf ihrer Wiese (Fahrzeug fällig) */
 export const full = (s: Pick<Guided, 'garden'>, region: Region) => !lacking(s, region);

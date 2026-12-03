@@ -43,7 +43,7 @@ import { DIRS } from '../../../../lib/games/front';
 import { animalId, keyInPlay, type Point, type RegionId } from '../../../../data/games/mitwachsen';
 import { RAINBOW_SOFT } from '../../../../data/games/mitwachsen-wolken';
 import { RIDES, type RideId } from '../../../../data/games/mitwachsen-rides';
-import { PACE, allMet } from '../../mitwachsen-guide';
+import { OPENING, PACE, allMet } from '../../mitwachsen-guide';
 import type { HeraldEvents as Events, HeraldRules, Heralded } from '../../mitwachsen-herald';
 import { dirTo, freeNear, occupied } from '../../mitwachsen-free';
 import type { MoveCmd } from '../../mitwachsen-rider';
@@ -102,7 +102,7 @@ const cheb = (a: { x: number; y: number }, b: { x: number; y: number }) =>
  * Schalter) und jede Art der erreichten Gegenden getroffen (`allMet`). Fällig wird er erst beim nächsten Einschlafen
  */
 export const dracheWanted = (s: Pick<Heralded, 'openGates' | 'met'> & Partial<Pick<Heralded, 'garden'>>): boolean =>
-  !s.openGates.includes('wolken') && keyInPlay('wolken', s.openGates) && allMet(s);
+  !s.openGates.includes('wolken') && keyInPlay('wolken', s.openGates) && allMet(s, OPENING.wolken);
 
 /** Sein Eintrag (undefined: noch nicht da; ab `offen` ist er durch das Tor geflogen) */
 export const dracheOf = (packs: Readonly<Record<string, unknown>>): RideEntry | undefined => rideOf(packs)[RIDE];

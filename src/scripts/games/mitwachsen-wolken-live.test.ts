@@ -9,38 +9,8 @@
 import { describe, expect, it } from 'vitest';
 import { REGION_IDS } from '../../data/games/mitwachsen';
 import { initialState } from './mitwachsen-state';
-import { standHeight, type World } from './mitwachsen-world';
-import { PACKS, WOLKEN_PACK, bareOf, worldOf } from './test-worlds';
-
-/** FNV-1a über einen Text, als Hex */
-function fnv(text: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-  return (h >>> 0).toString(16).padStart(8, '0');
-}
-
-/** So weit reicht der Blick des Fingerabdrucks in jede Richtung (Felder): Lichtung, Felsring, Gänge und Welten dahinter */
-const REACH = 320;
-
-/** Fingerabdruck einer Welt: alle Felder im Quadrat `REACH` um die Mitte, dazu Wohnorte, Steine, Portale und Betten */
-function printOf(world: World): string {
-  const rows: string[] = [];
-  for (let y = -REACH; y <= REACH; y++) {
-    let row = '';
-    for (let x = -REACH; x <= REACH; x++) row += JSON.stringify(world.cell(x, y));
-    rows.push(fnv(row));
-  }
-  const homes = (['lichtung', 'eis', 'hoehle', 'wolken'] as const).map((r) => JSON.stringify(world.homes[r]));
-  const extra = [
-    [...world.spawns].sort(),
-    [...world.stones].sort(),
-    [...world.portals].sort(),
-    [...world.waystones].sort(),
-    world.worlds,
-    homes,
-  ].map((x) => JSON.stringify(x));
-  return fnv([...rows, ...extra].join('|'));
-}
+import { standHeight } from './mitwachsen-world';
+import { PACKS, WOLKEN_PACK, bareOf, printOf, worldOf } from './test-worlds';
 
 describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bewusst neu gesetzt', () => {
   it.each([

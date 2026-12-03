@@ -14,6 +14,7 @@ import {
   devLate,
   devProgress,
   glimpse,
+  livesIn,
   sandbox,
 } from './mitwachsen-dev';
 import type { Progress } from './mitwachsen-state';
@@ -34,6 +35,15 @@ describe('Entwickler-Schalter', () => {
     expect(glimpse('?entwickler=lichtung', PACK_IDS)).toEqual(none); // die Lichtung hat kein Paket
     expect(glimpse('?entwickler=wasser', PACK_IDS)).toEqual(none); // noch keine Welt
     expect(glimpse('?entwickler=hoehle', ['eis'])).toEqual(none); // Paket fehlt
+  });
+
+  it('schaltet die Welten hinter einem Schalter an: `?entwickler=lava` ohne Paket, `wolken` wie bisher (#96)', () => {
+    expect(livesIn('?entwickler=lava')).toEqual(['lava']);
+    expect(glimpse('?entwickler=lava', PACK_IDS)).toEqual({ packs: [], home: null }); // noch kein Paket, kein Bett
+    expect(livesIn('?entwickler=hoehle,wolken')).toEqual(['wolken']);
+    expect(livesIn('?entwickler=lava,wolken')).toEqual(['wolken', 'lava']);
+    expect(livesIn('?entwickler=hoehle')).toEqual([]);
+    expect(livesIn('')).toEqual([]);
   });
 
   it('die Bahn: holt die Grotte mit, die Figur wacht im Bett der Lichtung auf (oder der zuerst genannten Welt)', () => {

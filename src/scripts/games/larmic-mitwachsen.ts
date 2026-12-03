@@ -13,7 +13,7 @@ import { projection } from '../../lib/games/front';
 import type { World3D as World3DType } from './mitwachsen-3d';
 import { GAME_COLORS, LOOK, SPECIES, TIRED_TALK, realmOfAnimal, type GateId } from '../../data/games/mitwachsen';
 import { LANTERN_SPARKS } from '../../data/games/mitwachsen-hoehle';
-import { tryWolken } from '../../data/games/mitwachsen-live';
+import { tryLive } from '../../data/games/mitwachsen-live';
 import { Renderer, type Body, type Float, type Particle, type Scene } from './mitwachsen-render';
 import { SPARKS, fly, glints, sparks, BIRD_COLOR } from './mitwachsen-glyphs';
 import { Sfx } from './sfx';
@@ -49,7 +49,7 @@ import { GUIDE_GATE, pending, type GuideRules } from './mitwachsen-guide';
 import { PACK_IDS, Packs, dawnOf, type LoadedPack } from './mitwachsen-packs';
 import { preloadOf } from './mitwachsen-preload';
 import type { Need } from './mitwachsen-pack';
-import { devLamp, devLate, devProgress, glimpse, sandbox } from './mitwachsen-dev';
+import { devLamp, devLate, devProgress, glimpse, livesIn, sandbox } from './mitwachsen-dev';
 import { randomId, randomSeed, savedOrNew, showName } from './mitwachsen-world-list';
 import { platformLift, portalColor } from './mitwachsen-portal';
 import { HOME_STAGGER, SNAP_DELAY, hopOf, nibblers, snaps } from './mitwachsen-gait';
@@ -199,7 +199,7 @@ class LarmicMitwachsen extends HTMLElement {
   private dimmed = 1; // Licht im Tunnel (1: wie immer), gleitet zum Ziel der Pakete (`View2D.dim`)
   // Entwickler-Schalter (`?entwickler=hoehle`, mitwachsen-dev.ts): Pakete, in die geblickt wird; dann wird nichts gespeichert
   private glimpse = glimpse(location.search, PACK_IDS);
-  private dev = this.glimpse.packs.length > 0;
+  private dev = this.glimpse.packs.length > 0 || livesIn(location.search).length > 0; // auch `?entwickler=lava` ohne Paket
   private opening = ''; // Welt, die gerade öffnet (wartet vielleicht auf ein Paket)
   private live = ''; // Welt, zu der `state` gehört; solange sie nicht `opening` ist, ruhen Takt und Speichern
   // Postkarte der Torfront, nachgeladen mit der ersten
@@ -235,7 +235,7 @@ class LarmicMitwachsen extends HTMLElement {
     this.sfx.muted = this.store.getItem('larmic.games.muted') === '1';
     this.tired = loadTired(this.store, Date.now());
     this.packs.extra = this.glimpse.packs; // seine Pakete holen, auch ohne Bedarf
-    if (this.glimpse.packs.includes('wolken')) tryWolken(); // Blick hinein: die Wolkenwelt hat ihren Platz (`WOLKEN_LIVE`)
+    for (const id of livesIn(location.search)) tryLive(id); // Blick hinein: die Welt ist an (`WOLKEN_LIVE`, `LAVA_LIVE`)
     void this.openWorld(loadIndex(this.store).current).then(() => this.begin());
   }
 

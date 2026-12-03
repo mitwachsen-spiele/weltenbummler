@@ -148,3 +148,37 @@ export function forgetWorlds(keep = 0): void {
   for (const cache of [worlds, bare] as Map<unknown, World>[])
     for (const key of [...cache.keys()].slice(0, Math.max(0, cache.size - keep))) cache.delete(key);
 }
+
+/** FNV-1a über einen Text, als Hex */
+function fnv(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+/** So weit reicht der Blick des Fingerabdrucks in jede Richtung (Felder): Lichtung, Felsring, Gänge und Welten dahinter */
+const REACH = 320;
+
+/**
+ * Fingerabdruck einer Welt (Abdruck-Tests der Schalter: mitwachsen-wolken-live.test.ts, mitwachsen-lava-live.test.ts):
+ * alle Felder im Quadrat `REACH` um die Mitte, dazu Wohnorte, Steine,
+ * Portale und Betten
+ */
+export function printOf(world: World): string {
+  const rows: string[] = [];
+  for (let y = -REACH; y <= REACH; y++) {
+    let row = '';
+    for (let x = -REACH; x <= REACH; x++) row += JSON.stringify(world.cell(x, y));
+    rows.push(fnv(row));
+  }
+  const homes = (['lichtung', 'eis', 'hoehle', 'wolken'] as const).map((r) => JSON.stringify(world.homes[r]));
+  const extra = [
+    [...world.spawns].sort(),
+    [...world.stones].sort(),
+    [...world.portals].sort(),
+    [...world.waystones].sort(),
+    world.worlds,
+    homes,
+  ].map((x) => JSON.stringify(x));
+  return fnv([...rows, ...extra].join('|'));
+}

@@ -7,7 +7,7 @@ import { ICE_SPECIES, type IceSpeciesId } from './mitwachsen-eis';
 import { CAVE_BEINGS, CAVE_SPECIES, type CaveBeingId, type CaveSpeciesId } from './mitwachsen-hoehle';
 import { CARRY_DRESS, dress, fineBook, fineFigure, fineSpecies } from './mitwachsen-fine';
 import type { SpeciesOf } from './mitwachsen-species';
-import { wolkenOn } from './mitwachsen-live';
+import { liveOn, wolkenOn, type LiveId } from './mitwachsen-live';
 import { WOLKEN_BEINGS, WOLKEN_SPECIES, type WolkenBeingId, type WolkenSpeciesId } from './mitwachsen-wolken';
 
 /**
@@ -66,10 +66,10 @@ export type Region = {
   /** So dunkel wird die Nacht hier höchstens (0 … 1; 0,8 heißt Tageslicht 0,4, die Dämmerung der Lichtung) */
   night?: number;
   /**
-   * Hinter einem Schalter (`'wolken'`: `WOLKEN_LIVE` in mitwachsen-live.ts): Solange er aus ist, hat die Gegend keinen
-   * Platz (`roomOf`), hinter ihrem Tor steht wie bisher nichts
+   * Hinter einem Schalter (`'wolken'`: `WOLKEN_LIVE`, `'lava'`: `LAVA_LIVE` in mitwachsen-live.ts): Solange er aus ist,
+   * hat die Gegend keinen Platz (`roomOf`), hinter ihrem Tor steht wie bisher nichts
    */
-  live?: 'wolken';
+  live?: LiveId;
   /**
    * Darf ihre Welt neben ihren Gang rücken, wenn ihr Steg gerade dahinter länger als `LONG_STEG` wäre (Umbau U4 #48, nur
    * die Wolkenwelt; `asideOf` in mitwachsen-behind.ts)? Die Zahl: so viele Reihen hinter dem Rand ihres Platzes beginnt
@@ -83,10 +83,10 @@ export type Room = { rx: number; ry: number; gap: number; bend?: true };
 
 /**
  * Platz der Welt einer Gegend, wie das Spiel ihn gerade sieht: `Region.room`, aber nichts, solange ihr Schalter aus ist
- * (`Region.live`, die Wolkenwelt hinter `WOLKEN_LIVE`): Dann fehlt sie in der Hüllenrechnung, und hinter ihrem Tor
- * steht, was ohne Welt dort steht
+ * (`Region.live`: die Wolkenwelt hinter `WOLKEN_LIVE`, die Lava-Welt hinter `LAVA_LIVE`): Dann fehlt sie in der
+ * Hüllenrechnung, und hinter ihrem Tor steht, was ohne Welt dort steht
  */
-export const roomOf = (r: Region | undefined): Room | undefined => (r?.live && !wolkenOn() ? undefined : r?.room);
+export const roomOf = (r: Region | undefined): Room | undefined => (r?.live && !liveOn(r.live) ? undefined : r?.room);
 
 export type Gate = {
   id: GateId;
@@ -200,6 +200,8 @@ export const GATES: readonly Gate[] = [
   { id: 'eis', theme: 'eis', kind: 'grosstor', region: 'lichtung', leadsTo: 'Eiswelt', opens: { key: 'pinguin' } },
   { id: 'sand', theme: 'sand', kind: 'grosstor', region: 'lichtung', leadsTo: 'Sandwelt', opens: 'never' },
   { id: 'wasser', theme: 'wasser', kind: 'grosstor', region: 'lichtung', leadsTo: 'Wasserwelt', opens: 'never' },
+  // Die Lava-Welt (Plan docs/games/lavawelt.md, #96): bleibt zu, auch mit `?entwickler=lava`, bis Aufgabe 5 Pünktchen
+  // als Schlüssel bringt (dann ein Getter hinter `liveOn('lava')` wie beim Wolkentor, `after: 'wolken'`)
   { id: 'lava', theme: 'lava', kind: 'grosstor', region: 'lichtung', leadsTo: 'Lavaberge', opens: 'never' },
   {
     id: 'hoehle',

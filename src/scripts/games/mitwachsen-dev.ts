@@ -31,11 +31,14 @@
 // Eis-Welt und Grotte kommen mit), die Figur wacht im Bett aus `&bett=` auf (`lichtung`, `eis`, `hoehle`, sonst die
 // Lichtung), und neben dem Bett liegt er; mit `&abend=1` kam er schlafend. Mit `&tor=1` (statt oder mit `&drache=1`) ist
 // das Glitzerfeuer gemacht: Wolkentor offen, Glitzi ist Begleiter (#33) und liegt schlafend am Bett; geweckt liegt er
-// mit Sattel auf seinem Kissen und fliegt zur Wolkenwelt.
+// mit Sattel auf seinem Kissen und fliegt zur Wolkenwelt. Die Lava-Welt (`lava`, hinter `LAVA_LIVE`, #96): schaltet nur
+// ihren Schalter an (`livesIn`, `tryLive`) und speichert nichts; sie hat noch kein Paket und keine Gegend, also bleibt
+// die Welt bis Aufgabe 1 dieselbe.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
 import { REGIONS, animalId, type RegionId } from '../../data/games/mitwachsen';
 import { FIRST_MOLE } from '../../data/games/mitwachsen-hoehle';
+import { LIVE_IDS, type LiveId } from '../../data/games/mitwachsen-live';
 import type { PackId } from './mitwachsen-pack-types';
 import type { Store } from './mitwachsen-save';
 import type { Progress } from './mitwachsen-state';
@@ -108,6 +111,15 @@ const BED: Partial<Record<PackId, RegionId | null>> = { bahn: null, fahrt: null,
 
 /** Was der Entwickler-Schalter will: welche Pakete er holt (leer: kein Schalter) und in welchem Bett die Figur aufwacht */
 export type Glimpse = { packs: PackId[]; home: RegionId | null };
+
+/**
+ * Welten hinter einem Schalter, die der Blick hinein anschaltet (`?entwickler=wolken`, `?entwickler=lava`, auch mit
+ * Komma): `tryLive` je Welt, nur für diese Seite. Mit einer davon speichert die Seite nichts, auch ohne Paket (`lava`)
+ */
+export const livesIn = (search: string): LiveId[] => {
+  const named = (new URLSearchParams(search).get(DEV_PARAM) ?? '').split(',');
+  return LIVE_IDS.filter((id) => named.includes(id));
+};
 
 /** Ausbau, den der Schalter der Bahn vorspielt: 0 oder 1 aus `&bau=`, sonst 2 */
 const builtIn = (search: string): 0 | 1 | 2 => {
