@@ -335,4 +335,33 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
     expect(p.openGates).toEqual(['eis', 'hoehle', 'wolken']);
     expect(p.packs.fahrt).toEqual({ wolken: { stage: 'offen' } });
   });
+
+  it('`?entwickler=lava&salamander=1` (#96, Aufgabe 5): holt Eis-Welt, Grotte, Wolkenwelt und Fahr-Engine, Bett aus `&bett=`', () => {
+    expect(glimpse('?entwickler=lava&salamander=1', PACK_IDS)).toEqual({
+      packs: ['lava', 'eis', 'hoehle', 'wolken', 'fahrt'],
+      home: 'lichtung',
+    });
+    expect(glimpse('?entwickler=lava&salamander=1&bett=wolken', PACK_IDS).home).toBe('wolken');
+    expect(glimpse('?entwickler=lava&salamander=1&bett=hoehle', PACK_IDS).home).toBe('hoehle');
+    expect(glimpse('?entwickler=lava&salamander=1&bett=mond', PACK_IDS).home).toBe('lichtung');
+    expect(glimpse('?entwickler=lava&bett=eis', PACK_IDS)).toEqual({ packs: ['lava'], home: 'lava' }); // ohne Pünktchen
+    expect(glimpse('?entwickler=wolken&salamander=1', PACK_IDS).packs).toEqual(['wolken']); // nur mit der Lava-Welt
+  });
+
+  it('spielt Pünktchen vor: Eis-, Höhlen- und Wolkentor offen, alle Arten samt Wolken getroffen, Glitzi Begleiter, Pünktchen fällig am Bett; `&abend=1` schlafend', () => {
+    const p = devProgress(
+      ['lava', 'eis', 'hoehle', 'wolken', 'fahrt'],
+      '?entwickler=lava&salamander=1&bett=wolken',
+      given,
+    );
+    expect(p.openGates).toEqual(['eis', 'hoehle', 'wolken']);
+    const all = REGIONS.filter((x) => x.id !== 'lava').flatMap((r) => r.animals.map((a) => `${r.id}:${a.species}`));
+    expect(all.filter((id) => !p.met.includes(id))).toEqual([]);
+    expect(p.packs.fahrt).toEqual({ wolken: { stage: 'offen' } });
+    expect(p.packs.wolken).toEqual({ gast: 1, bett: 'wolken' }); // andere Felder bleiben
+    expect(p.packs.lava).toEqual({ punkt: { stage: 'faellig' }, bett: 'wolken' });
+    const late = devProgress(['lava'], '?entwickler=lava&salamander=1&abend=1', given);
+    expect(late.packs.lava).toEqual({ punkt: { stage: 'faellig', schlaeft: true }, bett: 'lichtung' });
+    expect(devProgress(['lava'], '?entwickler=lava', given)).toBe(given); // ohne `&salamander=1` nichts
+  });
 });

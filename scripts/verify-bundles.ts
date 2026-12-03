@@ -132,9 +132,9 @@ export const RULES: Rule[] = [
       // Lava-Welt hinter dem Lavator (Plan docs/games/lavawelt.md, #96), Aufgabe 1: Grundriss (Bucht, Dampftal mit
       // Platzhalter-Zuhause, Glutsee mit Insel, Glutfluss, Krustensaum, Terrassen, Säulenfeld, Brücken mit Steinknubbeln,
       // Ring des Stapftopfs, Plätze für Drehkran und Ballon) und die Zeichenteile; Aufgabe 4: Glutsteine, Laternen,
-      // Steinxylophon; Aufgabe 9: Wetter und Licht; Aufgabe 6: der Glutballon (Strecke, Halte, Modell, Bild und Ton,
-      // Pünktchen am Halt, samt geteilten Stücken der Fahrzeuge: ride-kit, ride-save, track); hinter `LAVA_LIVE`, bis
-      // dahin nur mit dem Entwickler-Schalter geholt
+      // Steinxylophon; Aufgabe 5: Pünktchen, Plattenreihe, Glutkaskade; Aufgabe 9: Wetter und Licht; Aufgabe 6: der
+      // Glutballon (Strecke, Halte, Modell, Bild und Ton, Pünktchen am Halt, samt geteilten Stücken der Fahrzeuge:
+      // ride-kit, ride-save, track); hinter `LAVA_LIVE`, bis dahin nur mit dem Entwickler-Schalter geholt
       { chunks: /\/welt-lava\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-lava-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-lava)\.[\w-]+\.js$/ },

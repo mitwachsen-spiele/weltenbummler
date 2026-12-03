@@ -3455,6 +3455,101 @@ test(
   },
 );
 
+// Pünktchen und das Ereignis (#96, Lava-Welt Aufgabe 5), über den Entwickler-Schalter (`?entwickler=lava&salamander=1`):
+// Pünktchen fällig am Lichtungsbett, Glitzi Begleiter. Die Figur wacht auf, Pünktchen sitzt auf dem warmen Stein neben
+// dem Bett (Modell aus dem Paket, sein Stein gezeichnet); hineingelaufen sagt er „Komm mit“ (Stufe `bereit`); Glitzi
+// fliegt Kind und Pünktchen (auf seinem Hals) zum Vorfeld des Lavators; dort klopft Pünktchen, die Plattenreihe legt
+// sich bis zur Torplatte und wird gezeichnet; auf der Torplatte erkaltet die Glutkaskade, das Tor geht auf. Gespeichert
+// wird nichts
+test('Spiel: Pünktchen holt das Kind zum Lavator, die Platten legen sich, das Tor geht auf, ohne Fehler', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  type Body = { id: string; x: number; y: number };
+  type Animal = { id: string; x: number; y: number; nap?: boolean };
+  type Game = {
+    world: {
+      cell(x: number, y: number): { solid: boolean; ground: string; plate?: string };
+      realm(x: number, y: number): string;
+      gates: Map<string, { mid: [number, number]; out: [number, number] }>;
+    };
+    state: {
+      player: { x: number; y: number; dir: string };
+      animals: Animal[];
+      packs: Record<string, unknown>;
+      openGates: string[];
+      ride?: { id: string };
+    };
+    rides: readonly Body[];
+    apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+    lift(): void;
+  };
+  const game = await openGame(page, { clock: true, dev: 'lava&salamander=1' });
+  const into = (target: 'punkt' | 'sattel') =>
+    game.evaluate((node, which) => {
+      const el = node as unknown as Game;
+      const d =
+        which === 'punkt'
+          ? el.state.animals.find((a) => a.id === 'lava:salamander')
+          : el.rides.find((b) => b.id === 'ride:wolken');
+      if (!d) return false;
+      const steps = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] } as const;
+      for (const [dir, [dx, dy]] of Object.entries(steps)) {
+        const [x, y] = [Math.round(d.x) - dx, Math.round(d.y) - dy];
+        const c = el.world.cell(x, y);
+        if (c.solid || c.ground === 'water' || el.state.animals.some((a) => a.x === x && a.y === y)) continue;
+        el.state = { ...el.state, player: { x, y, dir } };
+        el.lift();
+        el.apply({ type: 'move', dir, fresh: true });
+        return true;
+      }
+      return false;
+    }, target);
+  const lava = () =>
+    game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const l = el.state.packs.lava as { punkt?: { stage?: string }; platten?: number } | undefined;
+      const d = el.state.animals.find((a) => a.id === 'lava:salamander');
+      return {
+        stage: l?.punkt?.stage,
+        platten: l?.platten ?? 0,
+        punkt: d ? el.world.realm(d.x, d.y) : '',
+        ride: el.state.ride?.id,
+        open: el.state.openGates.includes('lava'),
+        stone: el.rides.some((b) => b.id === 'lava:stein'),
+        plates: el.rides.filter((b) => b.id.startsWith('lava:platte')).length,
+      };
+    });
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 3);
+  await render(page, 3);
+  expect(await lava()).toMatchObject({ stage: 'faellig', punkt: 'lichtung', stone: true });
+  expect(await into('punkt')).toBe(true); // „Komm mit“
+  await ticks(page, 3);
+  expect((await lava()).stage).toBe('bereit');
+  expect(await into('sattel')).toBe(true); // Glitzi fliegt beide zum Vorfeld
+  await ticks(page, 40);
+  await render(page, 3);
+  expect(await lava()).toMatchObject({ ride: 'wolken', punkt: '' }); // Pünktchen sitzt auf Glitzis Hals
+  await ticks(page, 220);
+  await ticks(page, 60);
+  await render(page, 3);
+  expect(await lava()).toMatchObject({ ride: undefined, punkt: 'lichtung', platten: 7, plates: 7 });
+  // auf die Torplatte, still stehen: Die Glutkaskade erkaltet, das Tor geht auf
+  await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const g = el.world.gates.get('lava')!;
+    el.state = { ...el.state, player: { x: g.mid[0] - g.out[0] * 2, y: g.mid[1] - g.out[1] * 2, dir: 'n' } };
+    el.lift();
+  });
+  await ticks(page, 100);
+  await render(page, 3);
+  expect(await lava()).toMatchObject({ open: true, stage: 'offen', plates: 7 });
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Glitzi fliegt von Bett zu Bett (#47), über den Entwickler-Schalter (`?entwickler=wolken&tor=1`): Die Figur wacht am
 // Lichtungsbett auf, er mit ihr, und liegt sofort mit Sattel auf seinem Kissen (#73); aufgesessen fliegt er bis neben das
 // Wolkenbett (in 2D und 3D gezeichnet), die Figur steigt ab, er hat das Bett übernommen und liegt sofort wieder mit

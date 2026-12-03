@@ -33,7 +33,10 @@
 // das Glitzerfeuer gemacht: Wolkentor offen, Glitzi ist Begleiter (#33) und liegt schlafend am Bett; geweckt liegt er
 // mit Sattel auf seinem Kissen und fliegt zur Wolkenwelt. Die Lava-Welt (`lava`, hinter `LAVA_LIVE`, #96): schaltet
 // ihren Schalter an (`livesIn`, `tryLive`), holt ihr Paket (seit Aufgabe 1, Grundriss) und speichert nichts; die Figur
-// wacht im Bett im Dampftal auf, das Lavator bleibt zu.
+// wacht im Bett im Dampftal auf, das Lavator bleibt zu. Mit `&salamander=1` (Aufgabe 5) ist Pünktchen fällig: Eis-,
+// Höhlen- und Wolkentor offen, Glitzi Begleiter, jede Art samt Wolken getroffen (die Pakete von Eis-Welt, Grotte,
+// Wolkenwelt und die Fahr-Engine kommen mit); die Figur wacht im Bett aus `&bett=` auf (`lichtung`, `eis`, `hoehle`,
+// `wolken`, sonst die Lichtung), Pünktchen sitzt auf dem warmen Stein daneben; mit `&abend=1` kam er schlafend.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
 import { REGIONS, animalId, type RegionId } from '../../data/games/mitwachsen';
@@ -90,6 +93,23 @@ export const DEV_DIG = 'graben';
  * neben dem Bett liegt er auf seinem Wolkenkissen. Mit `&abend=1` kam er schlafend (`schlaeft`): Er schnarcht nur
  */
 export const DEV_DRAGON = 'drache';
+/**
+ * Pünktchen vorspielen (`&salamander=1`, mit `?entwickler=lava`, #96 Aufgabe 5): Eis-, Höhlen- und Wolkentor offen (die
+ * Pakete von Eis-Welt, Grotte und Wolkenwelt kommen mit, dazu die Fahr-Engine: Glitzi fliegt), Glitzi Begleiter (Stufe
+ * `offen`), jede Art von Lichtung, Eis, Höhle und Wolken getroffen, Pünktchen fällig (`packs.lava.punkt`, Stufe
+ * `faellig`) am Bett aus `&bett=` (`lichtung`, `eis`, `hoehle` oder `wolken`, sonst die Lichtung); die Figur wacht dort
+ * auf, er sitzt auf dem warmen Stein daneben, Glitzi liegt mit ihr am Bett. Mit `&abend=1` kam er schlafend (`schlaeft`)
+ */
+export const DEV_SALAMANDER = 'salamander';
+/** Betten, die `&bett=` mit `&salamander=1` kennt */
+const SALAMANDER_BEDS: readonly RegionId[] = ['lichtung', 'eis', 'hoehle', 'wolken'];
+/** Bett aus `&bett=` (sonst die Lichtung), wenn Pünktchen vorgespielt wird; sonst null */
+const salamanderIn = (own: readonly PackId[], q: URLSearchParams): RegionId | null => {
+  if (!own.includes('lava') || q.get(DEV_SALAMANDER) !== '1') return null;
+  const bed = q.get(DEV_BED) as RegionId;
+  return SALAMANDER_BEDS.includes(bed) ? bed : 'lichtung';
+};
+
 /** Bett, an dem Glitzi liegt und die Figur aufwacht (`&bett=eis|hoehle`, mit `&drache=1`) */
 export const DEV_BED = 'bett';
 /** Betten, die `&bett=` kennt */
@@ -145,13 +165,16 @@ export function glimpse(search: string, ids: readonly PackId[]): Glimpse {
   const dragon = dragonIn(own, new URLSearchParams(search));
   // Glitzi kommt erst nach Eis-Welt und Höhlenwelt; er fliegt mit der Fahr-Engine
   const glitzi: PackId[] = dragon ? ['eis', 'hoehle', 'fahrt'] : [];
-  const packs = [...new Set([...own, ...brought, ...tok, ...glitzi])].filter((id) => ids.includes(id));
+  // Pünktchen kommt erst nach der Wolkenwelt; Glitzi fliegt ihn mit der Fahr-Engine zum Vorfeld
+  const salamander = salamanderIn(own, new URLSearchParams(search));
+  const punkt: PackId[] = salamander ? ['eis', 'hoehle', 'wolken', 'fahrt'] : [];
+  const packs = [...new Set([...own, ...brought, ...tok, ...glitzi, ...punkt])].filter((id) => ids.includes(id));
   // Laternenfahrt vorspielen nur, wo `devProgress` es tut (Ausbau 2, Tor offen, also nicht mit `&vorladen=1`)
   const q = new URLSearchParams(search);
   const feasting = own.includes('bahn') && q.get(DEV_FEAST) === '1' && builtIn(search) === 2;
   const feast = feasting && q.get(DEV_PRELOAD) !== '1' ? 'hoehle' : null;
   const beds = own.map((id) => (id in BED ? (BED[id] ?? null) : (id as RegionId)));
-  const home = dragon ?? beds.find((r) => r !== null) ?? feast ?? (own.length ? 'lichtung' : null);
+  const home = salamander ?? dragon ?? beds.find((r) => r !== null) ?? feast ?? (own.length ? 'lichtung' : null);
   return { packs, home };
 }
 
@@ -173,7 +196,9 @@ export function devProgress(dev: readonly PackId[], search: string, given: Progr
   const grubed = dev.includes('grube') ? (digging ? withDig(given) : withFunkel(given)) : given;
   const q0 = new URLSearchParams(search);
   const dragon = dragonIn(dev, q0);
-  const p = dragon ? withDragon(grubed, dragon, q0.get(DEV_EVENING) === '1', q0.get(DEV_OPEN) === '1') : grubed;
+  const dragoned = dragon ? withDragon(grubed, dragon, q0.get(DEV_EVENING) === '1', q0.get(DEV_OPEN) === '1') : grubed;
+  const salamander = salamanderIn(dev, q0);
+  const p = salamander ? withSalamander(dragoned, salamander, q0.get(DEV_EVENING) === '1') : dragoned;
   if (!dev.includes('bahn')) return p;
   const built = builtIn(search);
   const packs = { ...p.packs, bahn: { built } };
@@ -212,6 +237,33 @@ function withDragon(p: Progress, bed: RegionId, late: boolean, open = false): Pr
       ...p.packs,
       fahrt: { ...fahrt, wolken: open ? { stage: 'offen' } : { stage: 'faellig', ...(late && { schlaeft: true }) } },
       wolken: { ...wolken, bett: bed },
+    },
+  };
+}
+
+/**
+ * Pünktchen vorspielen: Eis-, Höhlen- und Wolkentor offen, jede Art von Lichtung, Eis, Höhle und Wolken getroffen, Glitzi
+ * Begleiter am Bett `bed` (Stufe `offen`, außer er ist schon weiter), Pünktchen fällig am Bett `bed` (mit `late`
+ * schlafend, `schlaeft`), außer der Spielstand ist schon weiter
+ */
+function withSalamander(p: Progress, bed: RegionId, late: boolean): Progress {
+  const record = (v: unknown) => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {});
+  const fahrt = record(p.packs.fahrt);
+  const met = REGIONS.filter((r) => SALAMANDER_BEDS.includes(r.id)).flatMap((r) =>
+    r.animals.map(({ species }) => animalId(r.id, species)),
+  );
+  const glitzi = record(fahrt.wolken).stage === 'fest' ? fahrt.wolken : { stage: 'offen' };
+  const lava = record(p.packs.lava);
+  const punkt = record(lava.punkt).stage ? lava.punkt : { stage: 'faellig', ...(late && { schlaeft: true }) };
+  return {
+    ...p,
+    openGates: [...new Set([...p.openGates, 'eis' as const, 'hoehle' as const, 'wolken' as const])],
+    met: [...new Set([...p.met, ...met])].sort(),
+    packs: {
+      ...p.packs,
+      fahrt: { ...fahrt, wolken: glitzi },
+      wolken: { ...record(p.packs.wolken), bett: bed },
+      lava: { ...lava, punkt, bett: bed },
     },
   };
 }
