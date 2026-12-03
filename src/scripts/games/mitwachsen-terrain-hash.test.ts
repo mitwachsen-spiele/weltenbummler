@@ -50,9 +50,11 @@ describe('Gelände bleibt Block', () => {
       ({ quad: (...a: Parameters<Geo['quad']>) => g.quad(...a), box: () => {} }) as unknown as Geo;
     const view = Object.assign(Object.create(World3D.prototype) as object, { views, opened });
     const terrain = (World3D.prototype as unknown as Record<string, (...a: unknown[]) => void>).terrain!;
+    // Boden, Wasser und Lava (die Lava je Leuchtfarbe aus einer Hand; hier alle in einer Geometrie)
+    const lands = [only(geos[0]!), only(geos[1]!), () => only(geos[2]!)];
     for (let y = cy * CHUNK; y < (cy + 1) * CHUNK; y++)
       for (let x = cx * CHUNK; x < (cx + 1) * CHUNK; x++)
-        terrain.call(view, ...geos.map(only), world, grown(world.seed, 0, x, y, world.cell(x, y)), x, y);
+        terrain.call(view, ...lands, world, grown(world.seed, 0, x, y, world.cell(x, y)), x, y);
     return geos.map((g) => {
       if (g.empty) return '-';
       const b = g.build();

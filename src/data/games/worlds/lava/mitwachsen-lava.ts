@@ -115,10 +115,13 @@ export const LAVA_ROOM = {
 };
 
 /**
- * Farben der Lava-Welt (Plan, „Das Grundbild“): Basalt schokobraun statt schwarz, Glut wie Honig, nie Rot; die
- * Steinknubbel am Geländer dunkel, ihre Laternen (Aufgabe 4) in Vanille
+ * Farben der Lava-Welt (Plan, „Das Grundbild“ und „Farben und Licht“): Basalt schokobraun statt schwarz, Glut wie Honig
+ * nur in Orange und Gelb (`THEME_COLORS.lava`), Glanz in Vanille, nie Rot; die Steinknubbel am Geländer dunkel, ihre
+ * Laternen (Aufgabe 4) in Vanille
  */
 export const LAVA_COLORS = {
   knob: ['#4a3a32', '#6a5548'] as const,
   shade: '#2e241f',
+  /** Lava in See, Fluss und Pfütze: Seiten und Leuchten in Orange, oben Honig aus Gelb und Orange mit Vanille-Glanz */
+  glut: { orange: '#ff7a1a', yellow: '#ffd34d', glint: '#ffe9a8' },
 };
