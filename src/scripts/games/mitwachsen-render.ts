@@ -456,7 +456,13 @@ export class Renderer {
     if (!sc.explored(x, y)) return; // im Nebel: nichts, der Himmel scheint durch
     if (c.ground === 'water') return this.water(P, world, x, y, sc);
     if (c.ground === 'sky') return; // zwischen den Wolken: nur Himmel
-    if (c.ground === 'lava') return box(this.ctx, P, x, y, 0, 1, 1, 0.6, '#b8380a', '#ff7a1a', undefined, null);
+    // Lava: aus dem Paket ihrer Welt (Lava-Welt: wie Honig, nie Rot), sonst die Lava draußen in Rost und Orange
+    if (c.ground === 'lava') {
+      const own = c.biome && this.views.get(c.biome)?.ground(c, x, y, sc.gates.has(c.biome), sc.evening);
+      return own
+        ? drawBox(this.ctx, P, own, null)
+        : box(this.ctx, P, x, y, 0, 1, 1, 0.6, '#b8380a', '#ff7a1a', undefined, null);
+    }
     const flat = flatColors(c);
     if (flat) {
       // Böden der Welten hinter den Toren: einfache Blöcke in ihren Farben

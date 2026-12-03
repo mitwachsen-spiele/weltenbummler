@@ -1,0 +1,134 @@
+// Die Lava-Welt neben allen anderen Welten (#96, Aufgabe 1 „Grundriss“), wie der Entwickler-Schalter sie zeigt: mit
+// Schalter (`tryLive('lava')`) zusammen mit Eis-Welt, Grotte, Fahrt, Wolkenwelt und ganz gebautem Gleis der Bahn (wie
+// mitwachsen-glide.test.ts für die Wolkenwelt). Die Wolkenwelt weicht späteren Gegenden aus, die Grotte wandert in
+// manchen Seeds, das Gleis liegt auf Lichtung und Grotte: Keins davon nimmt dem Grundriss ein Feld, kein Feld der
+// Lava-Welt gehört einer anderen Gegend oder trägt Gleis, und jedes Bett (Lava, Grotte, Wolken) bleibt von seinem Platz
+// beim Aufwachen aus zu Fuß erreichbar. Ganze Welten mit allen Paketen: im tiefen Lauf Seeds 1–20 (Regel „Welten bauen
+// ~20 Seeds tief“), geteilt in zwei Bereiche (je ein Test je Seed), damit kein Test lange läuft.
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import type { RegionId } from '../../../../data/games/mitwachsen';
+import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
+import { tryLive } from '../../../../data/games/mitwachsen-live';
+import { kesselPlace, type World } from '../../mitwachsen-world';
+import {
+  BUILT,
+  LAVA_PACK,
+  PACKS,
+  WOLKEN_PACK,
+  forgetWorlds,
+  reachable,
+  seedRange,
+  seedsFor,
+  worldOf,
+} from '../../test-worlds';
+import { lanePath, lavaPlan, type placeLava } from './mitwachsen-lava';
+
+beforeAll(() => tryLive('lava'));
+afterAll(() => tryLive('lava', false));
+// jede Welt mit allen Paketen braucht nur ihr Test (keine andere Datei baut sie): danach gleich vergessen, das spart Speicher
+afterEach(() => forgetWorlds());
+
+const key = (x: number, y: number) => `${x},${y}`;
+/** Die Welt eines Seeds mit allen Paketen, Wolkenwelt und Lava-Welt, das Gleis ganz gebaut (nur mit Schalter: `beforeAll`) */
+const allWorld = (seed: number) => worldOf(seed, [...PACKS, WOLKEN_PACK, LAVA_PACK], BUILT);
+const placeOf = (seed: number) => kesselPlace(seed, LAVA_PACK) as ReturnType<typeof placeLava>;
+/** Felder des Stegs durch die Klippe vor der Mündung (wie in mitwachsen-lava.test.ts) */
+const onSteg = (u: number, o: number) => o <= 0 && Math.abs(u) <= 2;
+const BEDS: readonly RegionId[] = ['lava', 'hoehle', 'wolken'];
+
+/** Was am Grundriss in der Welt mit allen Paketen nicht stimmt (leer: alles gut) */
+function planFaults(w: World, seed: number): string[] {
+  const { at, bed } = placeOf(seed);
+  expect(w.homes.lava.bed).toEqual(bed);
+  const bad: string[] = [];
+  const home = new Set<string>();
+  for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) home.add(key(bed[0] + dx, bed[1] + dy));
+  for (const c of lavaPlan().values()) {
+    const p = at(c.u, c.o);
+    if (home.has(key(...p)) || onSteg(c.u, c.o)) continue; // das Zuhause liegt im Raster der Karte
+    const cell = w.cell(...p);
+    const kind =
+      cell.ground === 'lava' ? 'lava' : cell.deco === 'lavaknob' ? 'knob' : cell.region === 'border' ? 'cliff' : 'walk';
+    const want = c.kind === 'lava' || c.kind === 'knob' || c.kind === 'cliff' ? c.kind : 'walk';
+    if (kind !== want || (want !== 'cliff' && cell.h !== c.h))
+      bad.push(`${c.u},${c.o}: ${kind} ${cell.h} statt ${want} ${c.h}`);
+  }
+  return bad;
+}
+
+/**
+ * Was an den Feldern der Lava-Welt (`realm` `lava`, im Rechteck um den Grundriss) nicht stimmt: jedes gehört der Gegend
+ * `lava` oder ihrer Klippe und trägt nie Gleis, Halt oder Schuppen eines Fahrzeugs (leer: alles gut)
+ */
+function realmFaults(w: World, seed: number): string[] {
+  const { at } = placeOf(seed);
+  const spots = [...lavaPlan().values()].map((c) => at(c.u, c.o));
+  const [xs, ys] = [spots.map((p) => p[0]), spots.map((p) => p[1])];
+  const bad: string[] = [];
+  let inside = 0;
+  for (let y = Math.min(...ys); y <= Math.max(...ys); y++)
+    for (let x = Math.min(...xs); x <= Math.max(...xs); x++) {
+      if (w.realm(x, y) !== 'lava') continue;
+      inside++;
+      const c = w.cell(x, y);
+      if (c.region !== 'lava' && c.region !== 'border') bad.push(`${key(x, y)}: Gegend ${c.region}`);
+      if (c.ride || c.rail || c.stop || c.shed) bad.push(`${key(x, y)}: Strecke ${c.ride ?? c.stop ?? c.shed}`);
+    }
+  if (inside < spots.length / 2) bad.push(`nur ${inside} Felder der Lava-Welt`);
+  return bad;
+}
+
+/** Was in der Welt mit allen Paketen zu Fuß nicht erreichbar ist (leer: alles gut) */
+function reachFaults(w: World, seed: number): string[] {
+  const { at } = placeOf(seed);
+  const bad: string[] = [];
+  for (const r of BEDS) {
+    const home = w.homes[r];
+    const reach = new Set(reachable(w, [], home.wake[0]!).map(([x, y]) => key(x, y)));
+    const [bx, by] = home.bed;
+    const beside = [
+      [bx + 1, by],
+      [bx - 1, by],
+      [bx, by + 1],
+      [bx, by - 1],
+    ].some(([x, y]) => reach.has(key(x!, y!)));
+    if (!beside) bad.push(`Bett ${r}`);
+    if (r !== 'lava') continue;
+    for (const k of reach) {
+      const [x, y] = k.split(',').map(Number) as [number, number];
+      if (w.cell(x, y).ground === 'lava') bad.push(`auf Lava ${k}`);
+    }
+    for (const [name, [u, o]] of [
+      ['Mündung', [0, 1]],
+      ['Bucht', LAVA.zones.bucht.at],
+      ['Insel', LAVA.lake.at],
+      ['Gipfel', LAVA.zones.terrassen.at],
+      ['Säulenfeld', LAVA.zones.saeulen.at],
+      ['Drehkran', LAVA.crane.at],
+      ['Ballon', LAVA.balloon.at],
+    ] as const)
+      if (!reach.has(key(...at(u, o)))) bad.push(name);
+    for (const [u, o] of lanePath()) if (!reach.has(key(...at(u, o)))) bad.push(`Ring ${u},${o}`);
+  }
+  return bad;
+}
+
+const SEEDS = seedsFor(seedRange(1, 20));
+/** Zwei Bereiche der Seeds (je ein Test je Seed): untere und obere Hälfte */
+const PARTS = [SEEDS.filter((s) => s <= 10), SEEDS.filter((s) => s > 10)] as const;
+
+describe.each(PARTS.map((seeds, i) => ({ seeds, part: i + 1 })))(
+  'Lava-Welt neben allen Welten, Bereich $part',
+  ({ seeds }) => {
+    it.each(seeds)(
+      'Seed %i: Grundriss unversehrt (keine Grotte, kein Gleis, keine Wolkenbrücke darin), jedes Bett erreichbar',
+      (seed) => {
+        const w = allWorld(seed);
+        expect(w.worlds).toEqual(expect.arrayContaining(['lava', 'hoehle', 'wolken']));
+        expect(planFaults(w, seed), `Seed ${seed}`).toEqual([]);
+        expect(realmFaults(w, seed), `Seed ${seed}`).toEqual([]);
+        expect(reachFaults(w, seed), `Seed ${seed}`).toEqual([]);
+      },
+    );
+  },
+);

@@ -124,6 +124,22 @@ export const RULES: Rule[] = [
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
+    name: 'Welt-Paket Lava',
+    pages: /^index\.html$/,
+    parts: [
+      // Lava-Welt hinter dem Lavator (Plan docs/games/lavawelt.md, #96), Aufgabe 1: Grundriss (Bucht, Dampftal mit
+      // Platzhalter-Zuhause, Glutsee mit Insel, Glutfluss, Krustensaum, Terrassen, Säulenfeld, Brücken mit Steinknubbeln,
+      // Ring des Stapftopfs, Plätze für Drehkran und Ballon) und die Zeichenteile; hinter `LAVA_LIVE`, bis dahin nur mit
+      // dem Entwickler-Schalter geholt
+      { chunks: /\/welt-lava\.[\w-]+\.js$/ },
+      // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
+      { chunks: /\/welt-lava-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-lava)\.[\w-]+\.js$/ },
+    ],
+    // Gemessen 10,0 KB (Aufgabe 1, Grundriss): Startgrenze nach gemessen + 10 % (Plan: Ziel 60–90 KB für die ganze Welt)
+    budget: 11.0 * 1024,
+    forbidden: /WebGLRenderer|three\.module/,
+  },
+  {
     name: 'Welt-Paket Bahn',
     pages: /^index\.html$/,
     parts: [

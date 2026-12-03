@@ -12,10 +12,10 @@ import { WOLKEN_BEINGS, WOLKEN_SPECIES, type WolkenBeingId, type WolkenSpeciesId
 
 /**
  * Die Gegenden, in fester Reihenfolge: zuerst die Lichtung, dann die Welten hinter ihren Toren (Eis-Welt, Wolkenwelt,
- * Höhlenwelt; die Welt, deren Gang biegen darf, zuletzt). Eine neue Gegend kommt hier dazu; TypeScript verlangt dann
+ * Lava-Welt, Höhlenwelt; die Welt, deren Gang biegen darf, zuletzt). Eine neue Gegend kommt hier dazu; TypeScript verlangt dann
  * ihren Eintrag überall, wo es je Gegend etwas gibt (Zuhause in mitwachsen-homes.ts, Wohnorte, Verteilen).
  */
-export const REGION_IDS = ['lichtung', 'eis', 'wolken', 'hoehle'] as const;
+export const REGION_IDS = ['lichtung', 'eis', 'wolken', 'lava', 'hoehle'] as const;
 export type RegionId = (typeof REGION_IDS)[number];
 export type SpeciesId =
   | 'hase'
@@ -175,6 +175,18 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     room: { rx: 30, ry: 37, gap: 2 }, // `WOLKEN_ROOM`: Fläche 25 × 32 (Halbachsen), Rand 5, Abstand 2 (Test hält es gleich)
     live: 'wolken',
     aside: 6, // rückt neben den Gang, wenn der Steg sonst lang wird (U4 #48); Mündung 6 Reihen hinter dem Rand
+  },
+  {
+    id: 'lava',
+    name: 'Lava-Welt',
+    // Lava-Welt hinter dem Lavator (Plan docs/games/lavawelt.md, #96): Grundriss, Gelände und Zuhause kommen mit ihrem
+    // Welt-Paket (worlds/lava/). Hinter dem Schalter `LAVA_LIVE`: bis Aufgabe 12 ohne Platz (`roomOf`), das Tor geht nie
+    // auf; zu sehen nur über den Entwickler-Schalter. Vor der Höhlenwelt, weil die Gegend mit `bend` die letzte bleibt
+    animals: [], // die acht Arten kommen mit Aufgabe 3, alle auf einmal
+    herd: 4,
+    behind: 'lava',
+    room: { rx: 29, ry: 41, gap: 2 }, // `LAVA_ROOM`: Fläche 24 × 36 (Halbachsen), Klippen 5, Abstand 2 (Test hält es gleich)
+    live: 'lava',
   },
   {
     id: 'hoehle',

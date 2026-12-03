@@ -50,6 +50,7 @@ const LOADERS: Partial<Record<PackId, () => Promise<LoadedPack>>> = {
   fahrt: () => import('./worlds/fahrt').then((m) => m.pack),
   grube: () => import('./worlds/grube').then((m) => m.pack),
   wolken: () => import('./worlds/wolken').then((m) => m.pack), // hinter `WOLKEN_LIVE`; schon vor dem Tor, wenn Glitzi kommen kann (`wolkenWanted`)
+  lava: () => import('./worlds/lava').then((m) => m.pack), // hinter `LAVA_LIVE` (#96): bis Aufgabe 5 nur per Entwickler-Schalter
 };
 /** Pakete, die immer mit einem anderen kommen: die Grubenbahn mit der Grotte (dort liegt ihre Schleife) */
 export const ALONG: Partial<Record<PackId, PackId>> = { grube: 'hoehle' };

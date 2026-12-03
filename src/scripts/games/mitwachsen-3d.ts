@@ -186,6 +186,7 @@ export class World3D {
   private sheer = new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: SHEER, depthWrite: false }); // Dachplatte über der Figur (`RideBody.sheer`)
   private dark = new MeshLambertMaterial({ color: GAME_COLORS.silhouette }); // verlorene Tiere auf den Tafeln
   private lava!: MeshLambertMaterial; // leuchtet auch nachts
+  private gluts = new Map<string, MeshLambertMaterial>(); // Lava einer Welt mit eigenem Leuchten, je Farbe (`Ground.glow`)
   private canopy!: MeshLambertMaterial;
   private gateSolid!: MeshLambertMaterial; // Mauerwerk der Torhäuser und Portale: vor der Figur durchsichtig
   private bright!: MeshBasicMaterial; // leuchtet aus sich selbst: Kristalle, Zeichen, Wasserfälle
@@ -321,6 +322,7 @@ export class World3D {
       m.dispose();
     this.fineSolid.dispose();
     this.fineCanopy.dispose();
+    for (const m of this.gluts.values()) m.dispose();
     this.fogTex.dispose();
     this.sun.shadow.dispose();
     this.renderer.dispose();
@@ -617,11 +619,13 @@ export class World3D {
     const geo = () => new Geo();
     const [solid, leaves, water, lava, bright, glow] = [geo(), geo(), geo(), geo(), geo(), geo()];
     const fine = fineSinks(); // Dinge: fein, getrennt vom Gelände (mitwachsen-fine-chunk-3d.ts)
+    const gluts = new Map<string, Geo>(); // Lava einer Welt mit eigenem Leuchten, je Farbe
+    const lavaOf = (glow?: string) => (glow ? (gluts.get(glow) ?? gluts.set(glow, geo()).get(glow)!) : lava);
     this.heights = heightGrid((x, y) => world.cell(x, y), cx * CHUNK, cy * CHUNK, CHUNK); // für den Schatten am Boden
     for (let y = cy * CHUNK; y < (cy + 1) * CHUNK; y++)
       for (let x = cx * CHUNK; x < (cx + 1) * CHUNK; x++) {
         const c = grown(world.seed, this.day, x, y, world.cell(x, y)); // mit allem, was schon nachgewachsen ist
-        this.terrain(solid, water, lava, world, c, x, y, fine);
+        this.terrain(solid, water, lavaOf, world, c, x, y, fine);
         // Gleis (3D-Teil der Bahn): Schwellen, Schienen, Prellbock, Portal; dort keine Büschel und Blumen
         const rails = railed(c) ? this.views.rails(c, x, y, this.at) : null; // auch der Schleier einer blassen Regenbogenbrücke
         if (rails) fineBoxes(fine, rails);
@@ -644,25 +648,48 @@ export class World3D {
     add(leaves, this.foliage, false);
     add(water, this.water, false);
     add(lava, this.lava, false);
+    for (const [glow, g] of gluts) add(g, this.glutOf(glow), false);
     add(bright, this.bright, false);
     add(glow, this.glow, false);
     return { meshes, halos: chunkHalos(`${cx},${cy}`, [fine.solid, fine.see, fine.tiny, bright, glow]) };
   }
 
-  private terrain(g: Geo, water: Geo, lava: Geo, world: World, c: Cell, x: number, y: number, fine?: FineSinks) {
+  /** Material der Lava einer Welt, die in `glow` leuchtet (`Ground.glow`), einmal je Farbe gebaut */
+  private glutOf(glow: string): MeshLambertMaterial {
+    const known = this.gluts.get(glow);
+    if (known) return known;
+    const tex = this.solid.map;
+    const m = new MeshLambertMaterial({ map: tex, vertexColors: true, emissive: glow, emissiveMap: tex });
+    m.emissiveIntensity = 0.7; // wie die Lava draußen
+    this.withFog(m, {});
+    this.gluts.set(glow, m);
+    return m;
+  }
+
+  private terrain(
+    g: Geo,
+    water: Geo,
+    lava: (glow?: string) => Geo,
+    world: World,
+    c: Cell,
+    x: number,
+    y: number,
+    fine?: FineSinks,
+  ) {
     // Unter Wolken ist nichts: Ihre Seiten reichen weit hinunter, damit sie über dem Himmel schweben
     const heightOf = (n: Cell) => (n.ground === 'sky' ? -4 : n.ground === 'water' || n.ground === 'lava' ? 0 : n.h);
     if (c.ground === 'sky') return;
     if (c.ground === 'lava') {
       g.quad([x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y], [0, 1, 0], 'basalt', new Color('#ffffff'));
-      lava.quad(
+      const own = this.views.ground(c, this.opened); // Lava einer Welt (Lava-Welt: Honig, leuchtet Orange), sonst Rost
+      lava(own?.glow).quad(
         [x, 0.6, y + 1],
         [x + 1, 0.6, y + 1],
         [x + 1, 0.6, y],
         [x, 0.6, y],
         [0, 1, 0],
-        'lava',
-        new Color('#ffffff'),
+        own?.tiles[0] ?? 'lava',
+        new Color(own?.top ?? '#ffffff'),
       );
       return;
     }

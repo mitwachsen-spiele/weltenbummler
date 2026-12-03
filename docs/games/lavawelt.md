@@ -99,6 +99,33 @@ Geplant, jeweils erst in der Aufgabe, die es braucht (Regel „Grenzen mit Luft 
 
 Keine Grenze ändert sich in Aufgabe 0.
 
+## Aufgabe 1: Grundriss (#96, 03.12.2026)
+
+Gebaut im Paket `src/scripts/games/worlds/lava/` (Daten `src/data/games/worlds/lava/mitwachsen-lava.ts`), hinter `LAVA_LIVE`; zu sehen mit `?entwickler=lava` (die Figur wacht im Bett im Dampftal auf, das Lavator bleibt zu).
+
+- **Gegend:** `lava` in `REGION_IDS`/`REGIONS` vor `hoehle`, `room` 29 × 41 mit Abstand 2 (`LAVA_ROOM`: Fläche 24 × 36, Klippen 5), gerade hinter dem Gang (`straightCentre`). Ein Basaltsteg führt vom Ende des Gangs in die Bucht. Ohne Schalter hat die Gegend keinen Platz; der Abdruck der Welt des Kindes bleibt, auch wenn das Paket da ist.
+- **Grundriss** (`lavaPlan`, hängt nicht vom Seed ab, nur Lage und Drehung; Lagen [quer, vom Tor weg] ab der Mündung):
+
+| Was | Lage | Anmerkung |
+| --- | --- | --- |
+| Bucht | um (0, 6), Radius 9 | flach, Basalt; Halt des Glutballons bei (9, 7), 3 × 3 frei |
+| Dampftal | um (−12, 22), Radius 10 | flach, Moos; Bett bei (−13, 22), 8 Felder ringsum eben und frei; bis Aufgabe 2 ein Platzhalter-Zuhause (Bett, Trog, Wassertrog, Unterstand mit Basalt-Rückwand) |
+| Glutsee | Ellipse um (4, 38), 7 × 6 Halbachsen (13 × 11 Felder) | Muschelinsel in der Mitte (Radius 2,6), nur über Brücke A |
+| Glutfluss | vom Kochtopfberg hinter der oberen Klippe über (1, 66), (−3, 59) bis in die Glutpfütze bei (−8, 54) | gut 3 Felder breit; berührt den See nie, mehr als 5 Felder Abstand |
+| Terrassenberg | um (−11, 63), Radius 12 | Gipfel auf Höhe 5, je 3 Felder eine Stufe tiefer: vier Terrassen; Landweg links an der Glutpfütze vorbei, Brücke B ist kürzer |
+| Säulenfeld | um (10, 60), Radius 7 | eine Stufe hoch, Sand; zu Fuß erreichbar, Brücke C vom Terrassenberg ist eine Abkürzung |
+| Brücken | A (4, 30) → (4, 37), B (−1, 53) → (−7, 60), C (−5, 64) → (5, 64) | 3 Felder breit auf Höhe 1, runde Steinknubbel außen (`lavaknob`, fest); feste Kennungen `a`, `b`, `c` (`LAVA_BRIDGE_IDS`, `note` 0 … 2) |
+| Ring des Stapftopfs | Ellipse um den See, 10 × 9 | 76 Felder Schritt für Schritt (der Entwurf rechnete etwa 60 als Kreisbogen); Basalt außerhalb des Saums, eben, Nachbarn frei, `Cell.lane` mit `RideId` `'topf'`, beginnt beim Dampftal |
+| Drehkran | (17, 38), 3 × 3 frei | am Ostufer außerhalb des Rings; Arm 13 Felder reicht bis über die Mitte des Sees |
+
+- **Lava und Saum:** Lava ist Gelände auf Höhe 0 und nie begehbar. Jedes Feld daneben, auch schräg, ist Krustensaum (Basalt, Höhe 1, ein Feld breit), Brückenboden oder Geländer. Die Höhen werden zum Saum, zu den Brücken und zu allem, was eben bleibt, geglättet: Zwei benachbarte begehbare Felder trennt nie mehr als eine Stufe (`seamFaults`).
+- **Rand `lava`:** Lava und Basaltklippen antworten als eine Rand-Art (`edgeOf`), bis Aufgabe 4 mit dem weichen, tiefen Ton der Ränder; die Lava der Landschaft draußen nicht.
+- **Farbe der Lava:** Lava der Lava-Welt (See, Fluss, Pfütze) zeichnet das Paket über die Haken `ground`, wie Honig nur in Orange #ff7a1a und Gelb #ffd34d mit Glanz in Vanille, nie das dunkle Rost #b8380a der Lava draußen: in 2D Seiten Orange, oben je Feld fest Gelb, Orange oder Vanille (`glutBox` in `worlds/lava/mitwachsen-lava-look.ts`), in 3D glatt in Gelb mit eigenem Leuchten in Orange (`Ground.glow`, ein Material je Leuchtfarbe in mitwachsen-3d.ts) statt #ff5a10. Die Lava der Landschaft draußen und die Kachel `lava` bleiben, wie sie sind.
+- **Zusammen mit allen Welten:** Mit Schalter neben Eis-Welt, Grotte, Fahrt, Wolkenwelt und ganz gebautem Gleis bleibt der Grundriss unversehrt, kein Feld der Lava-Welt gehört einer anderen Gegend oder trägt Gleis, und die Betten von Lava-Welt, Grotte und Wolkenwelt sind von ihrem Platz beim Aufwachen aus erreichbar (`mitwachsen-lava-mix.test.ts`, Seeds 1–20 im tiefen Lauf, gemessen 13 s).
+- **Vorfeld des Lavators:** Mit Schalter bleiben 7 Felder links neben dem Weg zur Torplatte frei, eben und erreichbar (`lavaRow` in mitwachsen-apron.ts), auch wo der Felsring neben dem Tor nach innen ragt. Dort legt Aufgabe 5 die Plattenreihe.
+- **Budget:** neue Zeile „Welt-Paket Lava“ im Bundle-Gate, gemessen 10,0 KB, Startgrenze 11,0 KB (gemessen + 10 %); mit der Farbe der Lava 10,4 KB. Kern 211,0 KB von 217,6 KB (3,0 % Luft), vorab gespeichert ohne Three.js 914,2 KiB von 958,0 KiB: keine andere Grenze geändert.
+- **Offen für spätere Aufgaben:** Brücken sind begehbar, aber noch ohne Glutstein und Laternen (Aufgabe 4); die freundliche Antwort am Rand (Hände wärmen, „blubb“, Dampfwölkchen) bringt Aufgabe 4; Zuhause (Aufgabe 2), Tiere (Aufgabe 3), Kochtopfberg als Bild (Aufgabe 9). Im Himmel der Richtung Lava steigen heute orange Pünktchen auf (`mitwachsen-sky.ts`), die wie Funken aussehen: mit Aufgabe 9 durch Dampf ersetzen.
+
 ## Aufgabe 11: Alles nutzbar in den anderen Welten (#96, 03.12.2026)
 
 Live für das Kind, nicht hinter `LAVA_LIVE`: Entscheidung 1 („Alles auf einmal“) gilt auch in den Welten, die schon offen sind.

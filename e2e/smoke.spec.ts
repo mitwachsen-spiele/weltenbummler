@@ -2231,6 +2231,99 @@ test('Spiel: Welt wolken wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
   expect(errors).toEqual([]);
 });
 
+// Die Lava-Welt (Plan docs/games/lavawelt.md, #96, Aufgabe 1: Grundriss) gibt es nur hinter dem Schalter `LAVA_LIVE`,
+// darum über den Entwickler-Schalter (`?entwickler=lava`): Die Figur wacht im Bett im Dampftal auf, die Welt wird in 2D
+// gezeichnet, in 3D samt den Steinknubbeln aus dem 3D-Teil ihres Pakets; dann steht sie an Brücke A auf dem Krustensaum
+// am Glutsee, wird dort gezeichnet und kommt nicht auf die Lava; gespeichert wird nichts
+test('Spiel: Welt lava wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Cell = { ground: string; solid: boolean; deco: string | null; region: string; note?: number };
+  type Game = {
+    world: { worlds: string[]; realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+    state: { player: { x: number; y: number; dir: string } };
+    apply(cmd: { type: 'move'; dir: string }): void;
+    lift(): void;
+    r3d: unknown;
+    gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+  };
+  const game = await openGame(page, { clock: true, dev: 'lava' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 10);
+  await render(page, 10);
+  const where = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const { x, y } = el.state.player;
+    return { realm: el.world.realm(x, y), worlds: el.world.worlds.includes('lava') };
+  });
+  expect(where).toEqual({ realm: 'lava', worlds: true });
+  const drawn = () =>
+    expect
+      .poll(async () => {
+        await render(page);
+        return game.evaluate((node) => {
+          const el = node as unknown as Game;
+          if (el.r3d) return !!el.gl3d?.views.decos.decos.lavaknob; // der 3D-Teil der Lava-Welt ist da
+          const cv = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
+          const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+          const colors = new Set<number>();
+          for (let i = 0; i < data.length; i += 64) colors.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+          return colors.size > 8;
+        });
+      })
+      .toBe(true);
+  await drawn();
+  expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
+  // an Brücke A: ein Saumfeld nah an ihrem Boden (`note` 0, zwei Felder weit), das an Lava grenzt (Muschelinsel oder
+  // Südufer; direkt neben dem Boden stehen die Knubbel des Geländers)
+  const island = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const { x: px, y: py } = el.state.player;
+    const sides = [
+      [0, 1],
+      [1, 0],
+      [-1, 0],
+      [0, -1],
+    ] as const;
+    const nearA = (x: number, y: number) => {
+      for (let dy = -2; dy <= 2; dy++)
+        for (let dx = -2; dx <= 2; dx++) {
+          const n = el.world.cell(x + dx, y + dy);
+          if (n.note === 0 && !n.solid && n.ground === 'basalt') return true;
+        }
+      return false;
+    };
+    for (let y = py - 60; y <= py + 60; y++)
+      for (let x = px - 60; x <= px + 60; x++) {
+        const c = el.world.cell(x, y);
+        if (c.ground !== 'basalt' || c.solid || c.note !== undefined || el.world.realm(x, y) !== 'lava') continue;
+        const lava = sides.find(([dx, dy]) => el.world.cell(x + dx, y + dy).ground === 'lava');
+        if (lava && nearA(x, y)) {
+          el.state = { ...el.state, player: { x, y, dir: 's' } };
+          el.lift();
+          return { x, y, lava };
+        }
+      }
+    return null;
+  });
+  expect(island).not.toBeNull();
+  await ticks(page, 5);
+  await drawn();
+  // gegen die Lava laufen: Die Figur bleibt auf dem Saum stehen (die Lava ist nie begehbar)
+  const dir = { '0,1': 's', '1,0': 'e', '-1,0': 'w', '0,-1': 'n' }[island!.lava.join(',')]!;
+  for (let i = 0; i < 3; i++) {
+    await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), dir);
+    await ticks(page, 4);
+  }
+  const after = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const { x, y } = el.state.player;
+    return { at: [x, y], ground: el.world.cell(x, y).ground };
+  });
+  expect(after).toEqual({ at: [island!.x, island!.y], ground: 'basalt' });
+  expect(errors).toEqual([]);
+});
+
 // Trage-Wölkchen (Plan docs/games/wolkenwelt.md, Lieferung 5) über den Entwickler-Schalter (`?entwickler=wolken,fahrt`):
 // Das Wölkchen am Gipfel des Regenbogenbergs wird in 2D und 3D gezeichnet; die Figur steigt ein, es trägt sie über den
 // Himmel auf die Sternwolke (Höhe 6), dort steigt sie aus; gespeichert wird nichts
