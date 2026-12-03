@@ -49,7 +49,7 @@ describe('Haken der 3D-Ansicht für Welt-Pakete (Views3D)', () => {
 
   it('solange der 3D-Teil fehlt: schlicht (Boden wie auf der Lichtung, Bett aus Holz, kein Schmuck am Tor)', () => {
     const v = new Views3D();
-    expect(v.ground(snow, ['eis'])).toBeNull();
+    expect(v.ground(snow, ['eis'], 0, 0)).toBeNull();
     expect(v.bedFrame(snow, WOOD)).toBe(WOOD);
     expect(v.look('eis')).toBeUndefined();
     expect(v.decos.decos).toEqual({});
@@ -67,10 +67,10 @@ describe('Haken der 3D-Ansicht für Welt-Pakete (Views3D)', () => {
     await Promise.all([v.use(pack, () => ready++), v.use(pack, () => ready++)]);
     await v.use(pack, () => ready++);
     expect([loads, ready]).toEqual([1, 1]);
-    expect(v.ground(snow, [])?.tiles).toEqual(['snowTop', 'ice', 'ice']);
+    expect(v.ground(snow, [], 0, 0)?.tiles).toEqual(['snowTop', 'ice', 'ice']);
     expect(v.bedFrame(snow, WOOD)).not.toBe(WOOD); // aus Schnee
     expect(v.bedFrame(grass, WOOD)).toBe(WOOD);
-    expect(v.ground(grass, ['eis'])).toBeNull();
+    expect(v.ground(grass, ['eis'], 0, 0)).toBeNull();
     expect(v.look('eis')).toBeDefined();
     expect(v.look('sand')).toBeUndefined();
     expect(Object.keys(v.decos.decos).sort()).toEqual([

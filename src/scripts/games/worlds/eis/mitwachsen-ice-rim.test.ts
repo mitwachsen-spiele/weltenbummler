@@ -74,12 +74,12 @@ describe('Rand der Eis-Welt: Tiefeis mit Zacken', () => {
   it('Bild: Tiefeis statt Schnee in 3D und 2D, Zacken nach oben mit heller Spitze, eigene Kartenfarbe', () => {
     const rim: Cell = { h: 3, ground: 'ice', deco: 'rock', region: 'border', solid: true, biome: 'eis', rim: true };
     const plain: Cell = { ...rim, rim: undefined };
-    expect(view3d.ground(rim, [])).toMatchObject({
+    expect(view3d.ground(rim, [], 0, 0)).toMatchObject({
       tiles: ['ice', 'ice', 'ice'],
       top: DEEP_ICE.top,
       side: DEEP_ICE.side,
     });
-    expect(view3d.ground(plain, [])!.tiles[0]).toBe('snowTop'); // dahinter liegt Schnee wie bisher
+    expect(view3d.ground(plain, [], 0, 0)!.tiles[0]).toBe('snowTop'); // dahinter liegt Schnee wie bisher
     expect(view.ground(rim, 4, 5, false)).toEqual([4, 5, 0, 1, 1, 3, DEEP_ICE.side, DEEP_ICE.top]);
     expect(view.ground(plain, 4, 5, false)).toBeNull();
     expect(mapColor(rim)).toBe(RIM_COLORS.map.ice);

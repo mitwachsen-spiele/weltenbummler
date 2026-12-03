@@ -205,8 +205,8 @@ describe('Flecken im Grottenboden (2D) und Boden in 3D', () => {
   });
 
   it('3D: der Boden etwas dunkler als früher (#e6e2f2), ohne Flecken', () => {
-    expect(view3d.ground(cell(null), [])?.top).toBe(C.floor);
-    expect(view3d.ground(cell(null, { shade: -1 }), [])?.top).toBe(C.floor);
+    expect(view3d.ground(cell(null), [], 0, 0)?.top).toBe(C.floor);
+    expect(view3d.ground(cell(null, { shade: -1 }), [], 0, 0)?.top).toBe(C.floor);
     expect(brightness(rgbOf(C.floor))).toBeLessThan(brightness(rgbOf('#e6e2f2')));
   });
 });

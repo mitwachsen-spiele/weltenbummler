@@ -56,8 +56,11 @@ export type View3D = {
   look?: GateLook;
   /** je Deko-Art, die nur diese Welt hat, ihre Quader (wie in 2D, `DrawDeco`; in 3D zuckt nichts) */
   decos: View2D['decos'];
-  /** Boden eines Felds dieser Welt (`open`: die offenen Tore), sonst null: wie auf der Lichtung */
-  ground(c: Cell, open: readonly GateId[]): Ground | null;
+  /**
+   * Boden eines Felds dieser Welt (`open`: die offenen Tore) auf dem Feld (x, y), sonst null: wie auf der Lichtung (die
+   * Lage braucht, wer je Feld fest anders aussieht wie in 2D, etwa die Lava der Lava-Welt)
+   */
+  ground(c: Cell, open: readonly GateId[], x: number, y: number): Ground | null;
   /** Rahmen des Betts dieser Welt, sonst null: Holz */
   bedFrame?(c: Cell): Frame | null;
   /** Gleis auf Feldern mit Strecke (wie in 2D, `DrawRails`) */
@@ -123,10 +126,10 @@ export class Views3D {
     return this.views.find((v) => v.gate === gate)?.look;
   }
 
-  /** Boden eines Felds aus dem 3D-Teil eines Pakets (`open`: die offenen Tore), sonst null */
-  ground(c: Cell, open: readonly GateId[]): Ground | null {
+  /** Boden eines Felds (x, y) aus dem 3D-Teil eines Pakets (`open`: die offenen Tore), sonst null */
+  ground(c: Cell, open: readonly GateId[], x: number, y: number): Ground | null {
     for (const v of this.views) {
-      const own = v.ground(c, open);
+      const own = v.ground(c, open, x, y);
       if (own) return own;
     }
     return null;

@@ -108,6 +108,26 @@ describe('Lava-Welt, Grundriss: Lava nie begehbar, eine Stufe tiefer hinter dem 
     expect(bad).toEqual([]);
   });
 
+  it('geschlossen: Kein Feld Lava und kein begehbares Feld grenzt an etwas außerhalb des Grundrisses', () => {
+    const open = [...plan.values()]
+      .filter((c) => c.kind === 'lava' || walkable(c))
+      .flatMap((c) => (FOUR.some(([du, dv]) => !at(c.u + du, c.o + dv)) ? [`${c.kind} ${key(c.u, c.o)}`] : []));
+    expect(open).toEqual([]);
+  });
+
+  it('der Glutfluss kommt aus einer Kerbe der oberen Klippe: dahinter mindestens zwei Reihen Klippe bis zum Rand', () => {
+    const notch = [...plan.values()].filter((c) => c.kind === 'lava' && !inShape(c.u, c.o));
+    expect(notch.length).toBeGreaterThan(0); // der Lavafall reicht in die Klippe
+    const bad = notch.flatMap((c) => {
+      // vom Tor weg hinter der letzten Lava der Spalte liegen noch zwei Reihen Klippe
+      let d = 1;
+      while (at(c.u, c.o + d)?.kind === 'lava') d++;
+      const behind = [at(c.u, c.o + d), at(c.u, c.o + d + 1)];
+      return behind.every((n) => n?.kind === 'cliff') ? [] : [key(c.u, c.o)];
+    });
+    expect(bad).toEqual([]);
+  });
+
   it('Naht: zwei benachbarte begehbare Felder trennt nie mehr als eine Stufe (`seamFaults`)', () => {
     expect(seamFaults()).toEqual([]);
   });

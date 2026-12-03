@@ -161,20 +161,20 @@ describe('Licht der Grotte: Ränder im Dunkel', () => {
 
   it('3D: Oberseite dunkler (`Ground.light` negativ), die Wand auch an ihren Seiten; Lichtfleck wie bisher', () => {
     const floor: Cell = { h: 1, ground: 'grotto', deco: null, region: 'hoehle', solid: false, biome: 'hoehle' };
-    expect(view3d.ground({ ...floor, dim: 0.2 }, [])?.light).toBe(-0.2);
-    expect(view3d.ground({ ...floor, light: 0.3 }, [])?.light).toBe(0.3);
-    expect(view3d.ground(floor, [])?.light).toBeUndefined();
+    expect(view3d.ground({ ...floor, dim: 0.2 }, [], 0, 0)?.light).toBe(-0.2);
+    expect(view3d.ground({ ...floor, light: 0.3 }, [], 0, 0)?.light).toBe(0.3);
+    expect(view3d.ground(floor, [], 0, 0)?.light).toBeUndefined();
     const wall: Cell = { ...floor, h: 4, deco: 'rock', region: 'border', solid: true };
-    const lit = view3d.ground(wall, [])!;
-    const shaded = view3d.ground({ ...wall, dim: 0.3 }, [])!;
+    const lit = view3d.ground(wall, [], 0, 0)!;
+    const shaded = view3d.ground({ ...wall, dim: 0.3 }, [], 0, 0)!;
     expect(shaded.side).toBe(darken(lit.side!, 0.3));
     expect(shaded.light).toBe(-0.3);
     // Stalagmit im Schatten: fest, aber keine Wand, die Seiten des Bodenblocks bleiben wie bisher
     const stone: Cell = { ...floor, deco: 'stalagmite', solid: true };
-    expect(view3d.ground({ ...stone, dim: 0.2 }, [])?.side).toBe(view3d.ground(stone, [])?.side);
-    expect(view3d.ground({ ...stone, dim: 0.2 }, [])?.side).toBe(view3d.ground(floor, [])?.side);
+    expect(view3d.ground({ ...stone, dim: 0.2 }, [], 0, 0)?.side).toBe(view3d.ground(stone, [], 0, 0)?.side);
+    expect(view3d.ground({ ...stone, dim: 0.2 }, [], 0, 0)?.side).toBe(view3d.ground(floor, [], 0, 0)?.side);
     // Moos im Schatten: auch in 3D dunkler
-    expect(view3d.ground({ ...floor, ground: 'grass', dim: 0.1 }, [])?.light).toBe(-0.1);
+    expect(view3d.ground({ ...floor, ground: 'grass', dim: 0.1 }, [], 0, 0)?.light).toBe(-0.1);
     expect(darken('#ffffff', 0.5)).toBe('#808080');
     expect(darken('#204060', 0)).toBe('#204060');
   });

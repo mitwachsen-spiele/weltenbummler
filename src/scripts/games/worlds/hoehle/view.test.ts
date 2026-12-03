@@ -313,14 +313,14 @@ describe('Zeichenteile der Grotte (2D)', () => {
 
 describe('3D-Teil der Grotte', () => {
   it('Grottenstein in den Schichten, Lichtflecken auch auf Moos; Landschaft draußen bleibt, wie sie ist', () => {
-    const floor = view3d.ground(cell(null, { solid: false, light: 0.2 }), [])!;
+    const floor = view3d.ground(cell(null, { solid: false, light: 0.2 }), [], 0, 0)!;
     expect(floor).toMatchObject({ top: GROTTE_COLORS.floor, side: band(1), light: 0.2 });
-    const wall = view3d.ground(cell('rock', { region: 'border', h: 4 }), [])!;
+    const wall = view3d.ground(cell('rock', { region: 'border', h: 4 }), [], 0, 0)!;
     expect(wall).toMatchObject({ top: GROTTE_COLORS.bands[0], side: band(4) });
-    expect(view3d.ground(cell(null, { ground: 'grass', light: 0.3 }), [])).toMatchObject({ light: 0.3 });
-    expect(view3d.ground(cell(null, { ground: 'grass' }), [])).toBeNull();
-    expect(view3d.ground(cell(null, { region: 'wild' }), [])).toBeNull();
-    expect(view3d.ground(cell(null, { biome: 'eis' }), [])).toBeNull();
+    expect(view3d.ground(cell(null, { ground: 'grass', light: 0.3 }), [], 0, 0)).toMatchObject({ light: 0.3 });
+    expect(view3d.ground(cell(null, { ground: 'grass' }), [], 0, 0)).toBeNull();
+    expect(view3d.ground(cell(null, { region: 'wild' }), [], 0, 0)).toBeNull();
+    expect(view3d.ground(cell(null, { biome: 'eis' }), [], 0, 0)).toBeNull();
     expect(view3d.bedFrame!(cell('bed'))).toBeNull();
   });
 

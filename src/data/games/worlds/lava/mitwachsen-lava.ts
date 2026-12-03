@@ -68,7 +68,8 @@ export const LAVA = {
   lake: { at: [4, 38] as Spot, rx: 7, ry: 6, island: 2.6 },
   /**
    * Glutfluss: Feldweg durch diese Punkte, `half` Felder zu jeder Seite der Linie (gut 3 Felder breit); er beginnt hinter
-   * der oberen Klippe (Lavafall des Kochtopfbergs) und endet in der Glutpfütze `pool`
+   * der oberen Klippe (Lavafall des Kochtopfbergs) und endet in der Glutpfütze `pool`. In der Klippe liegt er nur in
+   * einer Kerbe, die äußeren zwei Reihen der Klippe bleiben geschlossen (die Welt hat kein Loch nach draußen)
    */
   river: {
     path: [
