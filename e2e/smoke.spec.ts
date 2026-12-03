@@ -2324,6 +2324,133 @@ test('Spiel: Welt lava wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ p
   expect(errors).toEqual([]);
 });
 
+// Lavarand und Brücken (#96, Aufgabe 4) über den Entwickler-Schalter (`?entwickler=lava`): Der Glutstein von Brücke A
+// wird in 2D und 3D gezeichnet (3D-Teil des Pakets); die Figur läuft hinein, die Laternen am Geländer gehen nacheinander
+// an (Körper über den noch blassen Laternen), nach gut 2 s sind alle an; auf einer Platte klingt das Steinxylophon. Am
+// Rand der Lava wärmt die Figur die Hände und bleibt auf dem Saum; gespeichert wird im Entwickler-Schalter nichts
+test(
+  'Spiel: Glutstein schaltet die Laternen von Brücke A an, am Rand Hände wärmen, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Cell = { ground: string; solid: boolean; deco: string | null; region: string; note?: number };
+    type Game = {
+      world: { cell(x: number, y: number): Cell; homes: { lava: { bed: [number, number] } } };
+      state: {
+        player: { x: number; y: number; dir: string };
+        animals: { x: number; y: number }[];
+        packs: Record<string, unknown>;
+      };
+      rides: readonly { id: string; key: string }[];
+      warmUntil: number;
+      apply(cmd: { type: 'move'; dir: string }): void;
+      lift(): void;
+      r3d: unknown;
+      gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+    };
+    const game = await openGame(page, { clock: true, dev: 'lava' });
+    const webgl = await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 5);
+    await render(page, 2);
+    // neben den Glutstein von Brücke A stellen, zu ihm schauend
+    const dir = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const [bx, by] = el.world.homes.lava.bed;
+      let sw: [number, number] | undefined;
+      for (let y = by - 70; y <= by + 70 && !sw; y++)
+        for (let x = bx - 70; x <= bx + 70 && !sw; x++) {
+          const c = el.world.cell(x, y);
+          if (c.deco === 'lavaswitch' && c.note === 0) sw = [x, y];
+        }
+      if (!sw) return null;
+      const dirs: [string, number, number][] = [
+        ['e', 1, 0],
+        ['w', -1, 0],
+        ['s', 0, 1],
+        ['n', 0, -1],
+      ];
+      for (const [d, dx, dy] of dirs) {
+        const [px, py] = [sw[0] - dx, sw[1] - dy];
+        const c = el.world.cell(px, py);
+        if (c.ground === 'lava' || c.solid || c.deco || el.state.animals.some((a) => a.x === px && a.y === py))
+          continue;
+        el.state = { ...el.state, player: { x: px, y: py, dir: d } };
+        el.lift();
+        return d;
+      }
+      return null;
+    });
+    expect(dir).not.toBeNull();
+    await ticks(page, 2);
+    await expect
+      .poll(async () => {
+        await render(page);
+        return game.evaluate((node) => {
+          const el = node as unknown as Game;
+          if (el.r3d) return !!el.gl3d?.views.decos.decos.lavaswitch; // der Glutstein kommt aus dem 3D-Teil
+          return true;
+        });
+      })
+      .toBe(true);
+    const lit = () =>
+      game.evaluate((node) => {
+        const l = (node as unknown as Game).state.packs.lava as { bruecken?: string[] } | undefined;
+        return l?.bruecken ?? [];
+      });
+    expect(await lit()).toEqual([]);
+    // hinein: Die Laternen gehen nacheinander an
+    await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d! }), dir);
+    await ticks(page, 1);
+    await render(page, 2);
+    expect(await lit()).toEqual(['a']);
+    const lanterns = () =>
+      game.evaluate((node) => (node as unknown as Game).rides.filter((r) => r.id.startsWith('lava:laterne:')).length);
+    expect(await lanterns()).toBeGreaterThan(3);
+    await ticks(page, 30);
+    await render(page, 2);
+    expect(await lanterns()).toBe(0);
+    // auf eine Platte der Brücke und dann gegen die Lava: Die Figur wärmt die Hände und bleibt auf dem Saum
+    const edge = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x: px, y: py } = el.state.player;
+      const sides = [
+        [0, 1],
+        [1, 0],
+        [-1, 0],
+        [0, -1],
+      ] as const;
+      for (let y = py - 30; y <= py + 30; y++)
+        for (let x = px - 30; x <= px + 30; x++) {
+          const c = el.world.cell(x, y);
+          if (c.ground !== 'basalt' || c.solid || c.deco || c.region !== 'lava') continue;
+          const lava = sides.find(([dx, dy]) => el.world.cell(x + dx, y + dy).ground === 'lava');
+          if (!lava) continue;
+          el.state = { ...el.state, player: { x, y, dir: 's' } };
+          el.lift();
+          return { x, y, dir: { '0,1': 's', '1,0': 'e', '-1,0': 'w', '0,-1': 'n' }[lava.join(',')]! };
+        }
+      return null;
+    });
+    expect(edge).not.toBeNull();
+    await ticks(page, 2);
+    await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), edge!.dir);
+    await ticks(page, 1);
+    await render(page, 2);
+    const warm = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      return { at: [el.state.player.x, el.state.player.y], warm: el.warmUntil > 0 };
+    });
+    expect(warm).toEqual({ at: [edge!.x, edge!.y], warm: true });
+    expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Trage-Wölkchen (Plan docs/games/wolkenwelt.md, Lieferung 5) über den Entwickler-Schalter (`?entwickler=wolken,fahrt`):
 // Das Wölkchen am Gipfel des Regenbogenbergs wird in 2D und 3D gezeichnet; die Figur steigt ein, es trägt sie über den
 // Himmel auf die Sternwolke (Höhe 6), dort steigt sie aus; gespeichert wird nichts
