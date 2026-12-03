@@ -87,6 +87,8 @@ export function stopsOf(r: RideRoute): Record<End, Parked> {
  * erst ab der Stufe `spec.out`: der Schlitten nach der ersten Heimfahrt); liegen beide Halte in ihrer Gegend (der Zug
  * bei Ausbau 1), an dem, an dem es zuletzt ankam (`docked`, sonst auf der Lichtung). Undefined, solange es noch nicht da
  * ist, selbst unterwegs oder in einer anderen Gegend; fährt die Figur mit einem anderen Fahrzeug, steht es weiter da.
+ * Ein Pendel mit `RideSpec.always` (der Glutballon) zählt ohne Stufe wie `bereit` (`rankOf`): vom ersten Besuch an an
+ * beiden Halten.
  * Eine Schleife (`RideRoute.loop`) steht immer an ihrem einen Halt, wenn die Figur in dessen Gegend ist (mit
  * `RideSpec.always`, Schneeraupe und Glitzerblase, vom ersten Besuch an, ohne Stufe); ebenso ein Fahrzeug nur bergab (`RideSpec.slide`, der Rodelreifen): immer oben an `home`, vom ersten Besuch an; eine Strecke nur
  * hin (`RideRoute.oneway`, Glitzis erster Flug) nur am Start `home`; ein Spielgerät zwischen zwei Halten derselben Welt
@@ -96,6 +98,13 @@ export function stopsOf(r: RideRoute): Record<End, Parked> {
  * Wo ein Fahrzeug steht, das seine Welt nie verlässt (Schleife, nur bergab, nur hin, Spielgerät): an `home`; ein
  * Spielgerät zwischen zwei Halten derselben Welt an dem, an dem es zuletzt ankam
  */
+/**
+ * Rang der Stufe eines Fahrzeugs (`rank`); eins, das immer da ist (`alwaysThere`: nur bergab, Spielgerät, `always`),
+ * zählt ohne Stufe wie `bereit`: So steht ein Pendel mit `always` (der Glutballon) vom ersten Besuch an an beiden Halten
+ */
+export const rankOf = (spec: Pick<RideSpec, 'id' | 'slide' | 'ferry' | 'always'>, packs: Rider['packs']): number =>
+  Math.max(rank(stageOf(packs, spec.id)), alwaysThere(spec) ? rank('bereit') : -1);
+
 const alone = (spec: Pick<RideSpec, 'id' | 'ferry'>, s: Pick<Rider, 'docked'>, at: Record<End, Parked>) =>
   spec.ferry ? at[s.docked?.[spec.id] ?? 'home'] : at.home;
 
@@ -105,8 +114,8 @@ export function parked(
   s: Pick<Rider, 'packs' | 'ride' | 'player' | 'docked'>,
   world: World,
 ): Parked | undefined {
-  const stage = rank(stageOf(s.packs, spec.id));
-  if (s.ride?.id === spec.id || (stage < rank('bereit') && !alwaysThere(spec))) return undefined;
+  const stage = rankOf(spec, s.packs);
+  if (s.ride?.id === spec.id || stage < rank('bereit')) return undefined;
   const at = stopsOf(r);
   const realm = world.realm(s.player.x, s.player.y);
   const home = realm === world.realm(...at.home.seat);

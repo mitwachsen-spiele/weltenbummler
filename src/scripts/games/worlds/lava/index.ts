@@ -11,7 +11,9 @@
 // Hineinlaufen, `rules.bump`; Glitzi führt zu ihnen, `sights`). Nichts außerhalb dieses Ordners importiert statisch
 // von hier (geprüft durch `npm run arch`): im Build `_astro/welt-lava.<hash>.js` (Name aus astro.config.mjs), gemessen mit eigener Grenze
 // (scripts/verify-bundles.ts). Sein 3D-Teil (view-3d.ts) kommt erst, wenn die 3D-Ansicht ihn will (`view3d`):
-// `_astro/welt-lava-3d.<hash>.js`, ebenfalls mit eigener Grenze.
+// `_astro/welt-lava-3d.<hash>.js`, ebenfalls mit eigener Grenze. Aufgabe 6: der Glutballon, das Pendel zur Lichtung
+// (`rules.vehicle`, mitwachsen-ballon.ts; seine Fahrregeln bringt das Paket der Fahrzeuge), vom ersten Besuch an da,
+// sein Halt lockt bis zur ersten Fahrt (`haltSight`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -21,6 +23,8 @@ import type { RideEngine, Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
 import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
+import { haltSight } from '../../mitwachsen-ride-kit';
+import { ballon } from './mitwachsen-ballon';
 import { buildLava, placeLava } from './mitwachsen-lava';
 import { LAVA_BRIDGE_SIGHTS, lavaBridgeBump } from './mitwachsen-lava-bruecken';
 import { view } from './view-2d';
@@ -32,14 +36,16 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   build: buildLava,
   place: placeLava,
   // Hineinlaufen in einen Glutstein, Betreten einer Platte einer angeschalteten Brücke (mitwachsen-lava-bruecken.ts),
-  // Hineinlaufen in einen Geysirstein (Aufgabe 9, mitwachsen-lava-wetter.ts)
+  // Hineinlaufen in einen Geysirstein (Aufgabe 9, mitwachsen-lava-wetter.ts); der Glutballon (mitwachsen-ballon.ts):
+  // Pendel zwischen der Bucht und dem Basaltkreis am Portalstein der Lichtung
   rules: {
     bump: (s, c, x, y, events, move) =>
       geyserBump(s, c, x, y, events, move) || lavaBridgeBump(s, c, x, y, events, move),
+    vehicle: ballon,
   },
   // die Glutsteine, bis ihre Brücke an ist, und die Geysirsteine, bis einer angestoßen ist (zum nächsten vom Bett aus
-  // führt Glitzi, sonst der Funkelfreund)
-  sights: [...LAVA_BRIDGE_SIGHTS, GEYSER_SIGHT],
+  // führt Glitzi, sonst der Funkelfreund); der Halt des Glutballons lockt bis zur ersten Fahrt, Glitzi führt hin
+  sights: [...LAVA_BRIDGE_SIGHTS, GEYSER_SIGHT, haltSight(ballon)],
   view,
   view3d: () => import('./view-3d').then((m) => m.view3d),
 };

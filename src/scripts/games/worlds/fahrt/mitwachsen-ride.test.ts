@@ -6,7 +6,18 @@ import { DIRS } from '../../../../lib/games/front';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES, type LoopSpec, type RideSpec } from '../../../../data/games/mitwachsen-rides';
 import type { RideEvent } from '../../mitwachsen-pack-types';
-import { ALIGHT, DEPART, DUE, SIGHT, bedSight, cellOf, loopOk, parked, stopsOf } from '../../mitwachsen-ride-kit';
+import {
+  ALIGHT,
+  DEPART,
+  DUE,
+  SIGHT,
+  bedSight,
+  cellOf,
+  loopOk,
+  parked,
+  rankOf,
+  stopsOf,
+} from '../../mitwachsen-ride-kit';
 import type { MoveCmd, RideRoute, Vehicle } from '../../mitwachsen-rider';
 import { stageOf } from '../../mitwachsen-ride-save';
 import { initialState, type State } from '../../mitwachsen-state';
@@ -134,10 +145,10 @@ describe('Schleife (RideRoute.loop, die Grubenbahn)', () => {
     expect(loop.loop).toBe(true);
     expect(loop.out).toBeUndefined();
     expect(loop.pennant).toBeUndefined();
-    // Schlitten, Zug und Glitzi pendeln, nur Funkel (die Grubenbahn) fährt eine Schleife; der Rodelreifen fährt nur
-    // bergab, die Trage-Wölkchen sind Spielgeräte zwischen zwei Halten derselben Welt
+    // Schlitten, Zug, Glitzi und der Glutballon (#96) pendeln, nur Funkel (die Grubenbahn) fährt eine Schleife; der
+    // Rodelreifen fährt nur bergab, die Trage-Wölkchen sind Spielgeräte zwischen zwei Halten derselben Welt
     const shuttles = RIDES.filter((r) => !r.loop && !r.slide && !r.ferry);
-    expect(shuttles.map((r) => r.id)).toEqual(['schlitten', 'hoehle', 'wolken']);
+    expect(shuttles.map((r) => r.id)).toEqual(['schlitten', 'hoehle', 'wolken', 'ballon']);
     expect(shuttles.every((r) => !!r.out && !!r.pennant)).toBe(true);
     expect(RIDES.filter((r) => r.ferry).map((r) => [r.id, r.out, r.pennant, r.loop, r.slide])).toEqual([
       ['trage-berg', undefined, undefined, undefined, undefined],
@@ -280,5 +291,33 @@ describe('Schleife (RideRoute.loop, die Grubenbahn)', () => {
     expect(bedSight(LOOP, ROUTE, asleep, W)).toBeUndefined();
     const shuttle: RideSpec = { ...TRAIN, id: 'grube' };
     expect(bedSight(shuttle, { ...ROUTE, loop: undefined }, asleep, W)).toBeDefined();
+  });
+});
+
+// ---------- Pendel, das immer da ist (`RideSpec.always`, der Glutballon, #96) ----------
+
+describe('Pendel mit `always` (der Glutballon)', () => {
+  /** Ein Pendel von nahe dem Bett der Lichtung bis in die Lichtung, immer da (nur für die Engine) */
+  const SHUTTLE: RideSpec = { ...SLED, id: 'ballon', always: true, out: 'bereit' };
+  const LINE: RideRoute = { ...ROUTE, loop: undefined, stops: { home: SEAT, out: PATH.at(-2)! } };
+
+  it('rankOf: ohne Stufe zählt es wie `bereit`; ohne `always` bleibt es ohne Stufe; eine echte Stufe gewinnt', () => {
+    expect(rankOf(SHUTTLE, {})).toBe(1);
+    expect(rankOf(SLED, {})).toBe(-1);
+    expect(rankOf(SHUTTLE, { fahrt: { ballon: { stage: 'fest' } } })).toBe(3);
+    expect(rankOf({ ...SLED, slide: undefined }, { fahrt: { schlitten: { stage: 'offen' } } })).toBe(2);
+  });
+
+  it('parked und Sperren: vom ersten Besuch an an beiden Halten (auch auf der Lichtung), ein Fahrzeug ohne `always` nicht', () => {
+    const s = awake();
+    // beide Halte liegen auf der Lichtung: Es steht am Halt auf der Lichtung (`docked`, sonst `out`)
+    expect(parked(SHUTTLE, LINE, s, W)?.end).toBe('out');
+    expect(parked({ ...SHUTTLE, always: undefined }, LINE, s, W)).toBeUndefined();
+    const rules = rideRules({ spec: SHUTTLE, route: () => LINE });
+    const walker = { ...initialState(W).animals[0]!, mode: 'wander' as const };
+    expect(rules.blocks(s, W, walker, ...LINE.stops.out)).toBe(true);
+    expect(rules.blocks(s, W, walker, ...LINE.stops.home)).toBe(true);
+    const never = rideRules({ spec: { ...SHUTTLE, always: undefined }, route: () => LINE });
+    expect(never.blocks(s, W, walker, ...LINE.stops.out)).toBe(false);
   });
 });

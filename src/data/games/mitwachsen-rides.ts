@@ -34,7 +34,8 @@ export type RideId =
   | 'trage-berg'
   | 'trage-bluete'
   | 'rutsche'
-  | 'topf'; // Stapftopf, die Rundfahrt der Lava-Welt (#96, Aufgabe 7); bis dahin nur sein freigehaltener Ring (`Cell.lane`)
+  | 'topf' // Stapftopf, die Rundfahrt der Lava-Welt (#96, Aufgabe 7); bis dahin nur sein freigehaltener Ring (`Cell.lane`)
+  | 'ballon'; // Glutballon, das Pendel der Lava-Welt zur Lichtung (#96, Aufgabe 6)
 
 /**
  * Vorladen am Halt (`RIDE_PRELOAD`, Konzept „Reisewege“): Steht die Figur höchstens so viele Felder (Schachbrett) vor
@@ -44,9 +45,10 @@ export type RideId =
 export const RIDE_PRELOAD = 6;
 /**
  * Zeichen auf dem Wimpel nach der Festfahrt (Schlitten: Schneeflocke; Zug: Kristall, kommt mit der Laternenfahrt;
- * Glitzi: Stern, seine Festfahrt kommt mit Lieferung 6 der Wolkenwelt)
+ * Glitzi: Stern, seine Festfahrt kommt mit Lieferung 6 der Wolkenwelt; Glutballon: Glut, drei runde Kugeln wie ein
+ * Häufchen Glut, ohne Zungen, seine Festfahrt kommt mit Aufgabe 10 der Lava-Welt)
  */
-export type Pennant = 'flocke' | 'kristall' | 'stern';
+export type Pennant = 'flocke' | 'kristall' | 'stern' | 'glut';
 
 /** Was jedes Fahrzeug hat */
 type RideBase = {
@@ -75,6 +77,12 @@ type RideBase = {
    */
   always?: true;
   /**
+   * Glitzi, der Begleiter, hat darin einen sichtbaren Platz und fährt mit (`aboard`, wie im Tunnel; das Fahrzeug gibt
+   * ihm im Bild den Platz, `RideBody.spare`): der Glutballon (auf dem Korbrand neben der Figur, #96 Aufgabe 6). Ohne
+   * fliegt er nebenher, nur durch einen Tunnel (`tunnel`) sitzt er auch mit darin
+   */
+  perch?: true;
+  /**
    * So viele Takte nach dem Aussteigen aus ihm steigt Antippen nicht ein, es stupst nur an (`nudge`); ein neuer Pfeil
    * hinein steigt sofort ein. Glitzi (#73): Er liegt nach der Landung gleich wieder mit Sattel da, ein Antippen während
    * oder kurz nach der Landung flöge sonst gleich zurück
@@ -90,7 +98,8 @@ export type ShuttleSpec = RideBase & {
   pennant: Pennant;
   /**
    * Ab welcher Stufe das Fahrzeug am Halt auf der Lichtung steht: der Schlitten erst nach der ersten Heimfahrt (`fest`,
-   * sie ist sein Fest), der Zug gleich nach Bau 1 (`bereit`: Bahnhof Bär liegt auf der Lichtung)
+   * sie ist sein Fest), der Zug gleich nach Bau 1 (`bereit`: Bahnhof Bär liegt auf der Lichtung); ein Pendel mit
+   * `always` (der Glutballon) steht ohne Stufe schon wie bei `bereit` an beiden Halten
    */
   out: 'bereit' | 'fest';
 };
@@ -238,6 +247,26 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     pennant: 'stern',
     out: 'bereit',
     tapCalm: 30,
+  },
+  // Glutballon, das Pendel der Lava-Welt (#96, Aufgabe 6, Plan docs/games/lavawelt.md): türkis-weiß gestreifte Hülle,
+  // Weidenkorb, ein glimmender Glutstein statt einer Flamme. Vom ersten Besuch an da (`always`, Entscheidung 1 „Alles
+  // auf einmal“), pendelt zwischen dem Basaltkreis in der Bucht der Lava-Welt und dem Basaltkreis am Portalstein der
+  // Lichtung, niedrig (fliegt, `RideRoute.air`). Die Strecke ist je nach Lage der Lava-Welt knapp 90 bis knapp 300
+  // Felder lang (gemessen über Seeds 1–40, die langen hinter weiten Gängen, Seeds 20 und 27); meist dauert die Fahrt
+  // 15 s (langsam, 6 bis 9 Felder je s), höchstens 13 Felder je s (`pace` 1,3, wie Glitzi bis `LONG` darüber) hält auch
+  // die längste bei gut 20 s.
+  // Glitzi sitzt auf dem Korbrand neben der Figur (`perch`). Signal „Puff“ A2 → E3: tief und weich wie Luft in der Hülle
+  {
+    id: 'ballon',
+    gate: 'lava',
+    ticks: [150, 200],
+    pace: 1.3,
+    signal: [110, 164.81],
+    color: '#5fd0c4',
+    pennant: 'glut',
+    out: 'bereit',
+    always: true,
+    perch: true,
   },
   // Trage-Wölkchen der Wolkenwelt: kleine runde Wölkchen mit Gesicht, je 16 bis 20 Felder in 4 bis 5 s hinüber;
   // Signal ein weiches Hinauf (T1 E5 → A5, T2 D5 → G5), leiser als die Fahrzeuge

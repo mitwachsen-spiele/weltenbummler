@@ -7,7 +7,9 @@
 // (Wetter und Licht, mitwachsen-lava-wetter-look.ts): Geysirsteine, Glutbäume und Blubberschlamm; Dampfzeit mit
 // Geysirwolken und kleinem Regenbogen, Kochtopfberg mit Lavafall und Dampfringen, Blasen in See und Schlamm, leuchtende
 // Kronen am Abend (`bodies`, gleich in 2D und 3D) samt ihren Tönen (`ambient`, `score`); die Lava kühlt zur Bettzeit
-// und nachts ab wie eine Herdplatte (`ground` mit Abend und Nacht), der Abend ist hier Bernstein (`dusk`).
+// und nachts ab wie eine Herdplatte (`ground` mit Abend und Nacht), der Abend ist hier Bernstein (`dusk`). Aufgabe 6:
+// der Glutballon mit Basaltkreisen, Pünktchens Stein und Pünktchen, seine Töne und sein „Gute Nacht“
+// (mitwachsen-ballon-look.ts; Körper zeichnet auch die 3D-Ansicht).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
 import { LAVA_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-lava';
@@ -16,6 +18,7 @@ import { glutBox } from './mitwachsen-lava-look';
 import { bridgeDeco, glowScore, lanternBodies, xyloScore } from './mitwachsen-lava-bruecken-look';
 import { coolNow, wetterBodies, wetterDeco } from './mitwachsen-lava-wetter-look';
 import { WetterSound, geyserEventScore } from './mitwachsen-lava-wetter-ton';
+import { ballonBodies, ballonFx, ballonGoodNight } from './mitwachsen-ballon-look';
 
 /** Töne von Geysiren, Blasen und Schlamm (je Wolke bzw. Blase einmal) */
 const sound = new WetterSound();
@@ -32,8 +35,12 @@ export const view: View2D = {
   // Lava wie Honig, zur Bettzeit und nachts dunkler wie eine Herdplatte
   ground: (c, x, y, _open, evening, night) => glutBox(c, x, y, coolNow({ evening, night })),
   dusk: LAVA_COLORS.amber, // Bernsteinabend
-  // Laternen gehen nacheinander an; Wetter und Licht (Aufgabe 9)
-  bodies: (state, world, at) => [...lanternBodies(state, world, at), ...wetterBodies(state, world, at)],
+  // Laternen gehen nacheinander an; Wetter und Licht (Aufgabe 9); der Glutballon (Aufgabe 6)
+  bodies: (state, world, at) => [
+    ...lanternBodies(state, world, at),
+    ...wetterBodies(state, world, at),
+    ...ballonBodies(state, world, at),
+  ],
   ambient: (world, state, now, explored, still) => sound.take(world, state, now, explored, still),
   // Laternen einer Brücke gehen an, eine Platte klingt, ein Geysirstein pustet
   score: (e) =>
@@ -44,4 +51,6 @@ export const view: View2D = {
         : e.type === 'geysir'
           ? geyserEventScore(e)
           : undefined,
+  rideFx: (e, state) => ballonFx(e, state),
+  goodNight: ballonGoodNight,
 };

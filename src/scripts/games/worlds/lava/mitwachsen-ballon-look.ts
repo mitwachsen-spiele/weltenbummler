@@ -1,0 +1,250 @@
+// Der Glutballon im Bild, gleich für 2D und 3D (Haken `View2D.bodies`, `rideFx` und `goodNight`, mitwachsen-ride-view.ts)
+// – rein, ohne DOM und Three.js (#96, Aufgabe 6; Regeln: mitwachsen-ballon.ts). Körper: an beiden Halten der Basaltkreis,
+// in der Bucht dazu Pünktchens Stein; der Ballon am Halt der Gegend der Figur (wiegt sich sanft, goldener Korbrand bis
+// zur ersten Fahrt) oder unterwegs, zwischen den Takten gleitend, bei reduzierter Bewegung in ruhigen Sprüngen (`JUMP`);
+// die Höhe kommt nur aus dem Bild (`flightZ`): langsam steigen, niedrig über die höchste Stelle darunter, sanft sinken.
+// Beim Einsteigen macht er „Puff“ (A2 und E3) und die Hülle wird kurz praller. Fährt Glitzi mit (`aboard`), sitzt er auf
+// dem Korbrand neben der Figur (`BALLON_PERCH`). Am Halt in der Bucht sitzt Pünktchen auf seinem Stein, wenn der Ballon
+// dort gelandet ist und die Figur in der Nähe bleibt: Beim Aussteigen leuchten seine fünf Punkte nacheinander auf
+// („tschipp“, dann fünf Töne aufwärts), beim Abflug von dort winkt er mit einem „tschipp“. „Gute Nacht“: Steht der Ballon
+// in Sichtweite des Lichtungsbetts, pufft er leise, dann glimmt sein Glutstein nicht mehr. Töne in der C-Pentatonik,
+// leise und tief; kein Feuer, kein Rauch.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Glutballon)
+
+import { flightTop, flightZ } from '../../../../lib/games/flight';
+import type { Dir, Part } from '../../../../lib/games/front';
+import { rollAt } from '../../../../lib/games/track';
+import type { Point } from '../../../../data/games/mitwachsen';
+import {
+  BALLON_PERCH,
+  CIRCLE_PARTS,
+  STONE_PARTS,
+  ballonParts,
+  puenktchenParts,
+  type BallonLook,
+} from '../../../../data/games/worlds/lava/mitwachsen-ballon-model';
+import { dirTo } from '../../mitwachsen-free';
+import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
+import { RIDE_PRELOAD } from '../../../../data/games/mitwachsen-rides';
+import { bedSight, cellOf, parked } from '../../mitwachsen-ride-kit';
+import { ridden, stageOf } from '../../mitwachsen-ride-save';
+import type { GoodNight, RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
+import type { RideRoute } from '../../mitwachsen-rider';
+import type { State } from '../../mitwachsen-state';
+import { standHeight, type World } from '../../mitwachsen-world';
+import type { Scored } from '../../sfx';
+import { BALLON, BALLON_SPEC, ballon } from './mitwachsen-ballon';
+
+/** Kennung seines Körpers (`ride:` trifft das Antippen) */
+export const BALLON_ID = `ride:${BALLON}`;
+/** Bei reduzierter Bewegung rückt er in Sprüngen so vieler Felder vor */
+export const JUMP = 4;
+/** So viele Felder steigt und sinkt er (langsam, wie ein Ballon) */
+export const RISE = 8;
+/** So lange (Takte) nach dem Einsteigen ist die Hülle praller („Puff“) */
+export const PUFF = 6;
+/** So viele Takte nach dem Aussteigen in der Bucht leuchtet je ein Punkt von Pünktchen mehr auf (fünf Punkte) */
+export const DOT_TICKS = 3;
+/** Höher als so viel über dem Boden zeichnet 2D ihn nach allen Reihen (`aloft`) */
+const ALOFT = 1;
+const BOB = 0.03;
+
+type Spot = { x: number; y: number; z: number; dir: Dir; yaw?: number };
+type H = (x: number, y: number) => number;
+
+const memo = new Map<string, Part[]>();
+/** Teile einer Variante, je Schlüssel einmal (die 3D-Ansicht baut jede Form nur einmal) */
+const model = (key: string, make: () => Part[]) => memo.get(key) ?? (memo.set(key, make()), memo.get(key)!);
+const tops = new WeakMap<RideRoute, number>();
+/** Reisehöhe einer Strecke: niedrig, zwei über der höchsten Stelle darunter (je Strecke einmal) */
+const topOf = (r: RideRoute, world: World) =>
+  tops.get(r) ?? (tops.set(r, flightTop(r.path.map(([x, y]) => world.cell(x, y).h))), tops.get(r)!);
+const cheb = (a: Point, b: Point) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+
+/** Wo er bei Fortschritt `p` der Fahrt `ride` ist: glatt durch die Felder (bei reduzierter Bewegung auf ihnen), Höhe im Bild */
+function along(r: RideRoute, ride: Pick<Ride, 'to'>, p: number, world: World, h: H, at: RideAt): Spot {
+  const len = r.path.length - 1;
+  const z = flightZ(p, len, {
+    from: h(...cellOf(r, ride, 0)),
+    top: topOf(r, world),
+    to: h(...cellOf(r, ride, len)),
+    rise: RISE,
+    sink: RISE,
+  });
+  const roll = rollAt(r.path, p, { back: ride.to !== 'out', reduced: at.reduced });
+  return at.reduced ? { x: roll.x, y: roll.y, z, dir: roll.dir } : { ...roll, z };
+}
+
+/** Der Ballon fährt gerade selbst (sonst fährt die Figur mit einem anderen Fahrzeug oder gar nicht) */
+const own = (state: Pick<State, 'ride'>) => (state.ride?.id === BALLON ? state.ride : undefined);
+
+/** Basaltkreis an einem Halt (flach, ohne Fleck) */
+const circle = (end: string, [x, y]: Point, h: H): RideBody => ({
+  id: `ballon:kreis:${end}`,
+  key: 'ballon:kreis',
+  x,
+  y,
+  z: h(x, y),
+  dir: 's',
+  parts: CIRCLE_PARTS,
+  foot: 0,
+});
+
+/**
+ * Pünktchen grüßt: Er sitzt auf seinem Stein am Halt in der Bucht, wenn der Ballon zuletzt dort gelandet ist oder die
+ * Figur dort gerade eingestiegen ist, solange sie höchstens `RIDE_PRELOAD` Felder vom Halt entfernt ist; liefert, wie
+ * viele seiner Punkte leuchten (nach dem Aussteigen einer nach dem anderen), sonst undefined (er ist nicht da)
+ */
+export function greeting(state: State, r: RideRoute, frac = 0): number | undefined {
+  const home = r.stops.home;
+  const ride = own(state);
+  const here = ride ? ride.to === 'out' && ride.phase === 'seated' : state.docked?.[BALLON] === 'home';
+  if (!here || cheb([state.player.x, state.player.y], home) > RIDE_PRELOAD) return undefined;
+  const since = state.alighted?.id === BALLON ? state.tick - state.alighted.at + frac : Infinity;
+  return ride ? 5 : Math.min(5, Math.floor(since / DOT_TICKS));
+}
+
+/** Basaltkreise an beiden Halten, Pünktchens Stein und, wenn er grüßt, Pünktchen darauf (schaut zur Figur) */
+function halts(state: State, r: RideRoute, h: H, frac: number): RideBody[] {
+  const [sx, sy] = r.shed[0]!; // Pünktchens Stein (jede Strecke hat ihn, mitwachsen-ballon.ts)
+  const out: RideBody[] = [
+    circle('home', r.stops.home, h),
+    circle('out', r.stops.out, h),
+    { id: 'ballon:stein', key: 'ballon:stein', x: sx, y: sy, z: h(sx, sy), dir: 's', parts: STONE_PARTS, foot: 0 },
+  ];
+  const dots = greeting(state, r, frac);
+  if (dots === undefined) return out;
+  const key = `ballon:puenktchen:${dots}`;
+  const [x, y, z, dir] = [sx, sy, h(sx, sy) + 0.2, dirTo(state.player.x - sx, state.player.y - sy)];
+  return [...out, { id: 'ballon:puenktchen', key, x, y, z, dir, parts: model(key, () => puenktchenParts(dots)) }];
+}
+
+/** Wo der Ballon im Bild ist: unterwegs (zwischen den Takten weiter, reduziert in Sprüngen) oder am Halt; sonst undefined */
+function spotOf(state: State, world: World, r: RideRoute, h: H, at: RideAt): Spot | undefined {
+  const ride = own(state);
+  const len = r.path.length - 1;
+  if (ride) {
+    let p = ride.phase === 'go' ? Math.max(0, ride.pos - ride.speed * (1 - at.frac)) : ride.pos;
+    if (at.reduced && p < len) p = Math.floor(p / JUMP) * JUMP;
+    return along(r, ride, p, world, h, at);
+  }
+  const stop = parked(BALLON_SPEC, r, state, world);
+  if (!stop) return undefined;
+  const [x, y] = stop.seat;
+  const next = stop.end === 'home' ? r.path[1]! : r.path.at(-2)!; // schaut, wohin er gleich abhebt
+  const bob = at.reduced || at.calm ? 0 : Math.sin(at.now / 700) * BOB; // wiegt sich sanft
+  return { x, y, z: h(x, y) + bob, dir: dirTo(next[0] - x, next[1] - y) };
+}
+
+/** Seine Variante: goldener Korbrand bis zur ersten Fahrt, Wimpel nach dem Fest, Glutstein, Figur, „Puff“ */
+function lookOf(state: State, at: RideAt): BallonLook {
+  const ride = own(state);
+  return {
+    gold: !ride && !ridden(state.packs, BALLON) && !state.dozing?.includes(BALLON),
+    pennant: stageOf(state.packs, BALLON) === 'fest',
+    lit: !at.asleep?.includes(BALLON),
+    seated: !!ride,
+    puff: !!ride && ride.phase === 'seated' && !at.reduced && state.tick - ride.at < PUFF,
+  };
+}
+
+/**
+ * Körper je Bild: Basaltkreise an beiden Halten, Pünktchens Stein (und Pünktchen, wenn er grüßt), der Ballon am Halt der
+ * Gegend der Figur oder unterwegs mit ihr (nur seine eigene Fahrt bewegt ihn und setzt sie hinein). Leer ohne Strecke
+ * (Lavator zu, keine Lava-Welt)
+ */
+export function ballonBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
+  const r = ballon.route(world, state);
+  if (!r) return [];
+  const h: H = (x, y) => standHeight(world, state.openGates, x, y) ?? world.cell(x, y).h;
+  const out = halts(state, r, h, at.frac);
+  const spot = spotOf(state, world, r, h, at);
+  if (!spot) return out;
+  const look = lookOf(state, at);
+  const key = `${BALLON_ID}:${+look.gold}${+look.pennant}${+look.lit}${+look.seated}${+look.puff}`;
+  const ride = !!own(state);
+  const perch = ride && state.animals.some((a) => a.aboard); // Glitzi sitzt auf dem Korbrand
+  const high = spot.z - h(Math.round(spot.x), Math.round(spot.y)) > ALOFT;
+  out.push({
+    id: BALLON_ID,
+    key,
+    ...spot,
+    parts: model(key, () => ballonParts(look)),
+    ...(ride && { seat: true as const }),
+    ...(perch && { spare: BALLON_PERCH }),
+    ...(high && { aloft: true as const, foot: 0 }),
+  });
+  return out;
+}
+
+const [A2, E3] = BALLON_SPEC.signal as readonly [number, number];
+/** „Puff“: A2 und E3 zusammen, tief und weich, kurz (Luft in der Hülle), ab `at` s */
+export const puff = (at = 0, gain = 0.07): Scored[] => [
+  [A2, 0.22, 'triangle', gain, 1.3, at],
+  [E3, 0.22, 'sine', gain * 0.8, 1.2, at + 0.02],
+];
+/** C-Pentatonik aufwärts (C5 D5 E5 G5 A5): Pünktchens fünf Punkte, einer nach dem anderen */
+const DOTS = [523.25, 587.33, 659.25, 783.99, 880];
+/** Pünktchens „tschipp“: kurz und hell, ab `at` s */
+const tschipp = (at = 0): Scored[] => [
+  [1567.98, 0.05, 'sine', 0.04, 1.2, at],
+  [2093, 0.06, 'sine', 0.035, 0.9, at + 0.06],
+];
+/** Pünktchen grüßt: „tschipp“, dann fünf Töne aufwärts, je ein Punkt (`DOT_TICKS` Takte auseinander) */
+export const GREET: readonly Scored[] = [
+  ...tschipp(),
+  ...DOTS.map((f, i): Scored => [f, 0.12, 'sine', 0.035, 1, 0.3 + (i * DOT_TICKS) / 10]),
+];
+
+/**
+ * Bild und Ton zu einem Ereignis des Glutballons (ein anderes Fahrzeug: undefined): „Puff“ beim Anstoßen und
+ * Einsteigen, sein Signal beim Abheben, sanftes Aufsetzen, beim Aussteigen ein Herz; in der Bucht grüßt dazu Pünktchen
+ * (`docked` ist dann `home`), beim Abflug von dort winkt er mit einem „tschipp“
+ */
+export function ballonFx(e: RideEvent, state: State): RideFx | undefined {
+  if (e.id !== BALLON) return undefined;
+  switch (e.what) {
+    case 'board':
+      return { score: puff(), who: 'player', heart: true };
+    case 'go': // er hebt ab: „Puff“ und ein langer, leiser Ton, der langsam mit ihm steigt
+      return {
+        score: [
+          ...puff(0, 0.05),
+          [329.63, 1.4, 'sine', 0.02, 1.25, 0.3],
+          ...(state.ride?.to === 'out' ? tschipp(0.2) : []),
+        ],
+      };
+    case 'wave':
+      return { score: e.ring ? puff(0, 0.05) : [[E3, 0.1, 'sine', 0.03, 1, 0]], who: 'player' };
+    case 'arrive': // sanft aufgesetzt
+      return { score: [[261.63, 0.25, 'triangle', 0.04, 0.85, 0], ...puff(0.15, 0.04)] };
+    case 'alight':
+      return state.docked?.[BALLON] === 'home'
+        ? { score: [...GREET], who: 'player', heart: true }
+        : {
+            score: [
+              [523.25, 0.12, 'sine', 0.04, 1, 0],
+              [659.25, 0.18, 'sine', 0.04, 1, 0.12],
+            ],
+            who: 'player',
+            heart: true,
+          };
+    case 'leave':
+      return { score: [[E3, 0.1, 'sine', 0.04, 0.8, 0]] };
+    default: // anstoßen, vor einem Tier warten: „Puff“; was sonst geschieht, zeigt das Bild
+      return { score: e.what === 'nudge' || e.what === 'stop' ? puff() : [] };
+  }
+}
+
+/** Leises Gute-Nacht des Glutballons: zweimal ganz leise „Puff“, dann glimmt der Glutstein nicht mehr */
+export const BALLON_NIGHT: readonly Scored[] = [...puff(0, 0.03), ...puff(0.5, 0.02)];
+
+/**
+ * „Gute Nacht, Fahrzeuge“ (`View2D.goodNight`): Schläft die Figur im Bett der Lichtung und steht der Glutballon auf
+ * seinem Basaltkreis in Sichtweite (`bedSight`), pufft er leise gute Nacht, danach glimmt sein Glutstein nicht mehr
+ */
+export function ballonGoodNight(state: State, world: World): GoodNight | undefined {
+  const r = ballon.route(world, state);
+  if (!r || state.dozing?.includes(BALLON)) return undefined;
+  return bedSight(BALLON_SPEC, r, state, world) ? { id: BALLON, score: BALLON_NIGHT } : undefined;
+}
