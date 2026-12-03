@@ -263,13 +263,13 @@ describe('Licht der Grotte: Kristall-Laterne', () => {
     // in der Hand: kein Gold, eigener Schlüssel, zusammen mit Kanne und Netz
     expect(LANTERN_PARTS.flatMap((p) => [p[6], p[7]]).filter((c) => GOLDS.includes(c))).toEqual([]);
     const none = { basket: false, shrooms: false, bucket: false, fish: false };
-    expect(carried({ ...none, lamp: 'hoehle' }, true)).toEqual(LANTERN_PARTS);
-    expect(carried({ ...none, bucket: true, fish: true, lamp: 'hoehle' }, true).length).toBeGreaterThan(
+    expect(carried({ ...none, lamp: 'hoehle' }, 'hoehle')).toEqual(LANTERN_PARTS);
+    expect(carried({ ...none, bucket: true, fish: true, lamp: 'hoehle' }, 'hoehle').length).toBeGreaterThan(
       LANTERN_PARTS.length,
     );
-    expect(carryKey({ ...none, lamp: 'hoehle' }, true)).not.toBe(carryKey(none, true));
-    expect(carryKey({ ...none, bucket: true, lamp: 'hoehle' }, true)).not.toBe(
-      carryKey({ ...none, bucket: true }, true),
+    expect(carryKey({ ...none, lamp: 'hoehle' }, 'hoehle')).not.toBe(carryKey(none, 'hoehle'));
+    expect(carryKey({ ...none, bucket: true, lamp: 'hoehle' }, 'hoehle')).not.toBe(
+      carryKey({ ...none, bucket: true }, 'hoehle'),
     );
     // der Sockel: Stein, kein Gold, so hoch wie die Laterne darauf steht
     const boxes = caveBoxes(w, w.cell(...post), ...post)!;

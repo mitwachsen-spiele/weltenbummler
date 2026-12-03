@@ -55,13 +55,30 @@ const meadowAnimals = (s: Hands, world: World, x: number, y: number) =>
 
 /**
  * Was ein volles Feld beim Hineinlaufen gibt: Busch Beeren (auch der Regenbogenbusch der Wolkenwelt: Regenbogenbeeren in
- * denselben Korb), Fischkiste Fische, Pilzbeet Leuchtpilze
+ * denselben Korb; das Kürbisbeet der Lava-Welt: Kürbisse in denselben Korb, kein neues Tragen), Fischkiste Fische,
+ * Pilzbeet Leuchtpilze
  */
-const SOURCES = { bush: 'pick', rainbowbush: 'pick', fishcrate: 'catch', shroombed: 'gather' } as const;
-/** Trog, der Futter nimmt, und welches (Wolkentrog der Wolkenwelt: Beeren, vom Regenbogenbusch) */
-const BOWLS = { trough: 'berries', icebowl: 'fish', shroombowl: 'pilze', cloudtrough: 'berries' } as const;
+const SOURCES = {
+  bush: 'pick',
+  rainbowbush: 'pick',
+  pumpkin: 'pick',
+  fishcrate: 'catch',
+  shroombed: 'gather',
+} as const;
 /**
- * Pilzschale und Steintrog der Grotte, Wolkentrog und Wolkenschale der Wolkenwelt zeigen, ob sie voll sind: Gefüllt merkt `picked` den Takt, nach `REGROW` Takten
+ * Trog, der Futter nimmt, und welches (Wolkentrog der Wolkenwelt: Beeren, vom Regenbogenbusch; Futterkrippe der
+ * Lava-Welt: was im Korb liegt, dort Kürbisse)
+ */
+const BOWLS = {
+  trough: 'berries',
+  icebowl: 'fish',
+  shroombowl: 'pilze',
+  cloudtrough: 'berries',
+  basaltcrib: 'berries',
+} as const;
+/**
+ * Pilzschale und Steintrog der Grotte, Wolkentrog und Wolkenschale der Wolkenwelt, Futterkrippe und Steinschale der
+ * Lava-Welt zeigen, ob sie voll sind: Gefüllt merkt `picked` den Takt, nach `REGROW` Takten
  * haben die Tiere sie geleert (Ereignis `regrow`), dann kann das Kind sie wieder füllen
  */
 const SHOWS_FULL: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>([
@@ -69,11 +86,21 @@ const SHOWS_FULL: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>([
   'stonetrough',
   'cloudtrough',
   'cloudbowl',
+  'basaltcrib',
+  'stonebowl',
 ]);
-/** Wo der leere Eimer voll wird: am Wasser, an der Tropfquelle der Grotte, am Gieß-Wölkchen der Wolkenwelt */
-const SPRINGS: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>(['dripspring', 'raincloud']);
-/** Wohin der volle Eimer geleert wird: Wassertrog, Steintrog der Grotte, Wolkenschale der Wolkenwelt */
-const TROUGHS: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>(['watertrough', 'stonetrough', 'cloudbowl']);
+/**
+ * Wo der leere Eimer voll wird: am Wasser, an der Tropfquelle der Grotte, am Gieß-Wölkchen der Wolkenwelt, an der
+ * Warmquelle der Lava-Welt
+ */
+const SPRINGS: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>(['dripspring', 'raincloud', 'warmspring']);
+/** Wohin der volle Eimer geleert wird: Wassertrog, Steintrog der Grotte, Wolkenschale der Wolkenwelt, Steinschale der Lava-Welt */
+const TROUGHS: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>([
+  'watertrough',
+  'stonetrough',
+  'cloudbowl',
+  'stonebowl',
+]);
 
 /** Trägt die Figur dieses Futter (Korb mit Beeren, Netz mit Fisch, Korb mit Leuchtpilzen)? */
 const carries = (s: Hands, food: (typeof BOWLS)[keyof typeof BOWLS]) =>
