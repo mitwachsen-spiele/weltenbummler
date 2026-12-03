@@ -1,0 +1,81 @@
+// Modell von Pünktchen, dem Salamander der Lava-Welt, nur im Welt-Paket der Lava-Welt (Teile wie in `front.ts`: vorn,
+// rechts, unten, Länge, Breite, Höhe, Farbe, oben). Nach dem Plan docs/games/lavawelt.md (Teil E, Aufgabe 5): rundlich
+// wie eine Bohne, aber auf den ersten Blick ein Salamander, dunkel schokobraun, fünf runde orange leuchtende Punkte
+// entlang des Rückens, kurzer dicker Schwanz, vier Stummelbeine, große Augen mit Glanzpunkt, ein kleines Lächeln, keine
+// Zähne, kein Rot. Leuchten (`halo`) nur an den kompakten Punkten. Die Grundform `PUNKT_MODEL` ist der Umriss von „Noch
+// nicht“ (`WorldPack.outlines`), fein ist `PUNKT_FINE`. Dazu der warme Stein, auf dem er am Bett sitzt, und die Teile der
+// Plattenreihe am Vorfeld (dunkle Basaltplatten, Glut nur gedämpft in den Fugen).
+// Spec: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Pünktchen)
+
+import { eyes, type Part } from '../../../../lib/games/front';
+import { dress, type Dress } from '../../mitwachsen-fine';
+
+const BROWN = '#6b4632';
+const BROWN_TOP = '#7a5440';
+const BELLY = '#8a6450';
+const SMILE = '#3a2418';
+const EYE = '#2a1c14';
+/** Seine fünf Punkte: warmes Orange (Glut der Lava-Welt, kein Rot) */
+export const DOT = '#ffa53a';
+/** Glanz der Punkte, wenn sie aufleuchten (Vanille) */
+export const DOT_LIT = '#ffd98a';
+
+/** Ein Teil auf beiden Seiten: wie angegeben und an der Mitte (rechts = 0) gespiegelt */
+const both = ([f, r, ...rest]: Part): Part[] => [
+  [f, r, ...rest],
+  [f, -r - rest[2], ...rest],
+];
+
+/** Lage der fünf Punkte auf dem Rücken (vorn, von hinten nach vorn), oben auf dem Körper (`DOT_Z`) */
+export const DOTS_F = [-0.27, -0.16, -0.05, 0.06, 0.17] as const;
+export const DOT_Z = 0.3;
+export const DOT_SIZE = 0.08;
+
+/** Grundform: Pünktchen steht (vorn ist +x) */
+export const PUNKT_MODEL: readonly Part[] = [
+  ...both([0.12, -0.2, 0, 0.1, 0.08, 0.08, BROWN]), // vier Stummelbeine
+  ...both([-0.22, -0.2, 0, 0.1, 0.08, 0.08, BROWN]),
+  [-0.3, -0.16, 0.06, 0.56, 0.32, 0.24, BROWN, BROWN_TOP], // runder Körper wie eine Bohne
+  [-0.24, -0.13, 0.04, 0.44, 0.26, 0.02, BELLY], // heller Bauch
+  [0.22, -0.15, 0.08, 0.24, 0.3, 0.22, BROWN, BROWN_TOP], // runder Kopf
+  ...eyes(0.46, 0.15, 0.17, 0.06, 0.07, 0.03, EYE), // große Augen mit Glanzpunkt
+  [0.45, -0.04, 0.12, 0.015, 0.08, 0.015, SMILE], // kleines Lächeln, ohne Zähne
+  [-0.44, -0.09, 0.08, 0.14, 0.18, 0.13, BROWN, BROWN_TOP], // kurzer dicker Schwanz
+  [-0.54, -0.06, 0.09, 0.1, 0.12, 0.09, BROWN, BROWN_TOP],
+  ...DOTS_F.map((f): Part => [f, -DOT_SIZE / 2, DOT_Z, DOT_SIZE, DOT_SIZE, 0.03, DOT]), // fünf Punkte
+];
+
+/** Feinheit: glatte, glänzende Haut (Lack), die Punkte leuchten weich */
+const BY: Dress = { [BROWN]: { skin: 'lack' }, [BROWN_TOP]: { skin: 'lack' }, [DOT]: { halo: true } };
+export const PUNKT_FINE: readonly Part[] = dress(PUNKT_MODEL, BY);
+
+/** Ein Punkt, der aufleuchtet (nachts auf dem Stein, bei „Komm mit“ über seinem Rücken): leuchtet weich */
+export const DOT_PARTS: readonly Part[] = dress(
+  [[-DOT_SIZE / 2, -DOT_SIZE / 2, 0, DOT_SIZE, DOT_SIZE, 0.04, DOT_LIT]],
+  { [DOT_LIT]: { halo: true } },
+);
+
+const STONE = '#4d3f38';
+const STONE_TOP = '#6a564a';
+const WARM = '#c98a52'; // warmer Schimmer am Rand, gedämpft (der Stein ist Sitz, keine Glut)
+/** Der warme Stein, auf dem Pünktchen am Bett sitzt: flach, rund, dunkel, mit warmem Rand */
+export const STONE_PARTS: readonly Part[] = dress(
+  [
+    [-0.34, -0.3, 0, 0.68, 0.6, 0.08, STONE, STONE_TOP],
+    [-0.28, -0.36, 0, 0.56, 0.72, 0.07, STONE, STONE_TOP],
+    [-0.3, -0.26, 0.08, 0.6, 0.52, 0.015, WARM],
+  ],
+  { [STONE]: {}, [STONE_TOP]: {} }, // Stein ohne Muster wie der Klangstein,
+);
+
+const BASALT = '#3b3a40';
+const BASALT_TOP = '#4c4a52';
+/** Glut in den Fugen zwischen den Platten: nur gedämpft, nie hell (Begehbares glüht nie offen) */
+export const SEAM = '#a8612e';
+/** Eine Basaltplatte der Plattenreihe: flach, dunkel, etwas kleiner als das Feld (die Fuge sieht man ringsum) */
+export const PLATE_PARTS: readonly Part[] = dress([[-0.42, -0.42, 0, 0.84, 0.84, 0.06, BASALT, BASALT_TOP]], {
+  [BASALT]: {}, // Stein ohne Muster
+  [BASALT_TOP]: {},
+});
+/** Fuge zwischen zwei Platten: ein schmaler, gedämpft glimmender Streifen quer zur Reihe */
+export const SEAM_PARTS: readonly Part[] = [[-0.05, -0.38, 0, 0.1, 0.76, 0.02, SEAM]];

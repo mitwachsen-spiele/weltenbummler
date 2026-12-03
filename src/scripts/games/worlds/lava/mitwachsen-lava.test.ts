@@ -215,8 +215,9 @@ describe('Lava-Welt: Paket und Entwickler-Schalter', () => {
     expect(pack).toMatchObject({ id: 'lava', gate: 'lava' });
     expect(PACK_IDS).toContain('lava');
     expect(glimpse('?entwickler=lava', PACK_IDS)).toEqual({ packs: ['lava'], home: 'lava' });
-    // von selbst holt das Spiel es nie: Das Lavator hat noch keinen Schlüssel (Pünktchen kommt mit Aufgabe 5)
-    expect(keyInPlay('lava', ['eis', 'hoehle', 'wolken'])).toBe(false);
+    // seit Aufgabe 5 ist Pünktchen der Schlüssel, nach der Wolkenwelt und nur mit Schalter (`beforeAll`)
+    expect(keyInPlay('lava', ['eis', 'hoehle', 'wolken'])).toBe(true);
+    expect(keyInPlay('lava', ['eis', 'hoehle'])).toBe(false);
   });
 
   it('Steinknubbel: Sockel, Bauch, Laterne (blass, ohne Spielstand) und Steinhut, in der Hülle des Felds', async () => {

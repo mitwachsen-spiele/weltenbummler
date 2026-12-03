@@ -4,6 +4,7 @@
 // Spezifikation: docs/specs/mitwachsen.md („Der Pinguin holt dich ab“, Regel 8a)
 
 import type { Point } from '../../data/games/mitwachsen';
+import { LAVA_ROW } from './mitwachsen-apron';
 import { PLATE_HALF, PLATE_ROW } from './mitwachsen-plate';
 import type { GatePlace } from './mitwachsen-world';
 
@@ -27,3 +28,16 @@ export const plateRow = (g: Pick<GatePlace, 'mid' | 'out'>, u: number): Point =>
 export const BESIDE = PLATE_HALF + 1;
 /** Liegt (x, y) in der Bucht vor der Tür? */
 export const inBay = (g: Door, x: number, y: number) => bay(g).some(([a, b]) => a === x && b === y);
+
+/**
+ * Felder der Plattenreihe vor dem Lavator (Lava-Welt, #96 Aufgabe 5), aus der Lage des Tors in der fertigen Welt: wie
+ * `lavaRow` in mitwachsen-apron.ts (quer bei `LAVA_ROW.u` im Raster des Gangs, von der Reihe der Torplatte nach vorn in
+ * die Lichtung), die an der Torplatte zuerst; mit `extra` so viele Felder mehr nach vorn (dort beginnt Pünktchen)
+ */
+export function rowOf(g: Pick<GatePlace, 'mid' | 'out'>, extra = 0): Point[] {
+  const across: Point = g.out[0] ? [0, 1] : [1, 0]; // wie das Raster des Gangs (mitwachsen-world.ts)
+  return Array.from({ length: LAVA_ROW.rows + extra }, (_, i): Point => [
+    g.mid[0] + across[0] * LAVA_ROW.u - g.out[0] * (PLATE_ROW + i),
+    g.mid[1] + across[1] * LAVA_ROW.u - g.out[1] * (PLATE_ROW + i),
+  ]);
+}

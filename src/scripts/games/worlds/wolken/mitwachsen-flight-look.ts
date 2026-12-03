@@ -6,7 +6,8 @@
 // liegt er auf einem Wolkenkissen. Seit #33: Im Flug schlagen seine Flügel (feste Bilder `FLAP`) und hinter ihm rieselt
 // eine Glitzerspur (bei reduzierter Bewegung beides nicht); als Begleiter fliegt er neben einem Fahrzeug oder voraus zu
 // Neuem (Wesen mit `aloft`, ohne Sattel, gleitend); fährt er im Zug mit (`aboard`, #74), sitzt er als Mitfahrer im
-// Wagen der Figur (`pillion`, Flügel in Ruhe, der Wagen gibt den Platz); beim Einschlafen, wenn er fällig wird, zieht die Sternschnuppe vom
+// Wagen der Figur (`pillion`, Flügel in Ruhe, der Wagen gibt den Platz); auf dem Flug zum Vorfeld des Lavators (#96) sitzt
+// Pünktchen vorn auf seinem Hals (`spare`, `NECK`); beim Einschlafen, wenn er fällig wird, zieht die Sternschnuppe vom
 // Himmel auf seinen Platz neben dem Bett (bei reduzierter Bewegung nur ein ruhiges Leuchten dort). Töne in der
 // C-Pentatonik (sein Triller G5–A5–C6, Flügel-Fwupp), nichts lauter als die Tiere. Die Regeln stehen in
 // mitwachsen-flight.ts und mitwachsen-drache.ts.
@@ -27,13 +28,13 @@ import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import { cellOf, parked } from '../../mitwachsen-ride-kit';
 import { ridden, stageOf } from '../../mitwachsen-ride-save';
 import type { RideRoute } from '../../mitwachsen-rider';
-import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
+import type { RideAt, RideBody, RideFx, Spare } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import { standHeight, type World } from '../../mitwachsen-world';
 import { DRACHE, RIDE, cushionOf } from './mitwachsen-drache';
 import { GLITTER, fwupp, trill, ZZZ } from './mitwachsen-drache-look';
 import { bettOf } from './mitwachsen-wolken-save';
-import { WOLKEN_SPEC, drache } from './mitwachsen-flight';
+import { WOLKEN_SPEC, drache, lavaTrip } from './mitwachsen-flight';
 import { glide, wayOf } from './mitwachsen-glide';
 
 /** Kennung seines Körpers (`ride:` trifft das Antippen) */
@@ -50,6 +51,12 @@ const CUSHION: readonly Part[] = [
   [-0.4, -0.4, 0, 0.8, 0.8, 0.1, ...WOLKEN_COLORS.cloud],
   [-0.3, -0.46, 0.02, 0.6, 0.92, 0.08, ...WOLKEN_COLORS.cloud],
 ];
+
+/**
+ * Platz für Pünktchen vorn auf seinem Hals, vor der Figur im Sattel (#96, Lava-Welt Aufgabe 5: Flug zum Vorfeld des
+ * Lavators); Pünktchen selbst bringt das Paket der Lava-Welt als Mitfahrer (`pillion`)
+ */
+export const NECK: Spare = { f: 0.36, r: 0, z: 0.8, scale: 0.45 };
 
 /** Ein Bild des Flügelschlags dauert so lange (ms) */
 const BEAT = 140;
@@ -133,12 +140,15 @@ export function flightBodies(state: State, world: World, at: RideAt): readonly R
     key,
     ...spot,
     parts: model(key, () => dracheRide({ gold, seated: !!ride, wing })),
-    ...(ride && { seat: true as const }),
+    ...(ride && seatOf(state)),
     ...(high && { aloft: true as const, foot: 0 }),
   });
   if (wing) out.push(...trail(spot, at.now));
   return out;
 }
+
+/** Im Flug sitzt die Figur im Sattel; auf dem Flug zum Vorfeld des Lavators fliegt Pünktchen auf seinem Hals mit (#96) */
+const seatOf = (state: State) => ({ seat: true as const, ...(lavaTrip(state) && { spare: NECK }) });
 
 /** Bild des Flügelschlags zur Zeit `now` (ms) */
 const flapOf = (now: number) => FLAP[Math.floor(now / BEAT) % FLAP.length]!;

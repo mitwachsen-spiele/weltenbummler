@@ -57,7 +57,9 @@ export const workOf = (s: { tick: number; work?: Work }): number | undefined =>
  * Zug (`board`). Der Maulwurf, Bote der Grubenbahn (worlds/grube/mitwachsen-dig.ts): Er klopft am Grubenhalt und die
  * Erdwelle läuft (`dig`), der Glitzergang ist gegraben (`dug`, die Welt wird neu gebaut, gleich gespeichert), Funkel ist
  * aus dem Gang an den Halt gerollt (`rolled`). Glitzi, Bote der Wolkenwelt (worlds/wolken/mitwachsen-drache.ts), nutzt
- * dieselben Wörter, dazu das Glitzerfeuer am Wolkentor (`glitter` mit dem Schritt `n`). `persist`: gleich speichern; `relay`: Der Spielstand der Pakete, nach dem ein
+ * dieselben Wörter, dazu das Glitzerfeuer am Wolkentor (`glitter` mit dem Schritt `n`). Pünktchen, Bote der Lava-Welt
+ * (worlds/lava/mitwachsen-puenktchen.ts): Er klopft am Vorfeld (`tap`), die Plattenreihe legt sich (`plate`), die
+ * Glutkaskade erkaltet (`cool` mit dem Schritt `n`, worlds/lava/mitwachsen-glut.ts). `persist`: gleich speichern; `relay`: Der Spielstand der Pakete, nach dem ein
  * Paket ohne eigene Welt legt, hat sich geändert, die Welt wird neu gebaut (`World.relay`)
  */
 export type HeraldEvent = {
@@ -76,11 +78,14 @@ export type HeraldEvent = {
     | 'dig'
     | 'dug'
     | 'rolled'
-    | 'glitter';
+    | 'glitter'
+    | 'tap' // Pünktchen klopft am Vorfeld des Lavators (`n`: der wievielte Klopfer, 0 … 2)
+    | 'plate' // eine Basaltplatte der Plattenreihe legt sich (`n`: wie viele jetzt liegen, 1 … 7)
+    | 'cool';
   id: string;
   x: number;
   y: number;
-  n?: number; // Glitzi (worlds/wolken/mitwachsen-glitzer.ts): Schritt des Glitzerfeuers bei `glitter`
+  n?: number; // Glitzi (worlds/wolken/mitwachsen-glitzer.ts): Schritt des Glitzerfeuers bei `glitter`; Pünktchen: Klopfer, Platte, Schritt der Glutkaskade (`cool`)
   persist?: true;
   relay?: true;
 };

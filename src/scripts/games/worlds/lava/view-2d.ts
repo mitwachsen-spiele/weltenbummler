@@ -3,7 +3,11 @@
 // der Gegend `lava`). Aufgabe 4 (Lavarand und Brücken): Knubbel am Geländer der Basaltbrücken mit Laternen (blass oder
 // an) und der Glutstein am Brückenkopf (Quader aus mitwachsen-lava-bruecken-look.ts, am Haken `drawDeco` des Kerns),
 // die Laternen, die nacheinander angehen (`bodies`), und die Töne: Tonleiter beim Anschalten, Steinxylophon auf den
-// Platten (`score`). Basalt, Moos und Sand zeichnet der Kern wie überall (Atlas, Blöcke 8 × 8). Aufgabe 9
+// Platten (`score`). Aufgabe 5 (Pünktchen und das Ereignis): Pünktchens warmer Stein am Bett, die fünf Pünktchen in der
+// Nacht, seine Punkte bei „Komm mit“, Pünktchen auf Glitzis Hals im Flug und die Plattenreihe am Vorfeld (`bodies`, in 2D
+// und 3D gleich), Ton und Bild zu seinen Ereignissen (`heraldFx`), sein Umriss als fehlender Schritt am Lavator (`lacks`)
+// und das Tor beim Erkalten der Glutkaskade (`ajar`, mitwachsen-puenktchen-look.ts, mitwachsen-glut.ts). Basalt, Moos
+// und Sand zeichnet der Kern wie überall (Atlas, Blöcke 8 × 8). Aufgabe 9
 // (Wetter und Licht, mitwachsen-lava-wetter-look.ts): Geysirsteine, Glutbäume und Blubberschlamm; Dampfzeit mit
 // Geysirwolken und kleinem Regenbogen, Kochtopfberg mit Lavafall und Dampfringen, Blasen in See und Schlamm, leuchtende
 // Kronen am Abend (`bodies`, gleich in 2D und 3D) samt ihren Tönen (`ambient`, `score`); die Lava kühlt zur Bettzeit
@@ -14,11 +18,13 @@
 
 import { LAVA_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import type { View2D } from '../../mitwachsen-view';
+import { glutAjar } from './mitwachsen-glut';
 import { glutBox } from './mitwachsen-lava-look';
 import { bridgeDeco, glowScore, lanternBodies, xyloScore } from './mitwachsen-lava-bruecken-look';
 import { coolNow, wetterBodies, wetterDeco } from './mitwachsen-lava-wetter-look';
 import { WetterSound, geyserEventScore } from './mitwachsen-lava-wetter-ton';
 import { ballonBodies, ballonFx, ballonGoodNight } from './mitwachsen-ballon-look';
+import { lacks, punktBodies, punktFx } from './mitwachsen-puenktchen-look';
 
 /** Töne von Geysiren, Blasen und Schlamm (je Wolke bzw. Blase einmal) */
 const sound = new WetterSound();
@@ -35,9 +41,11 @@ export const view: View2D = {
   // Lava wie Honig, zur Bettzeit und nachts dunkler wie eine Herdplatte
   ground: (c, x, y, _open, evening, night) => glutBox(c, x, y, coolNow({ evening, night })),
   dusk: LAVA_COLORS.amber, // Bernsteinabend
-  // Laternen gehen nacheinander an; Wetter und Licht (Aufgabe 9); der Glutballon (Aufgabe 6)
+  // Laternen gehen nacheinander an; Pünktchen, sein Stein und die Plattenreihe; Wetter und Licht (Aufgabe 9); der
+  // Glutballon (Aufgabe 6)
   bodies: (state, world, at) => [
     ...lanternBodies(state, world, at),
+    ...punktBodies(state, world, at),
     ...wetterBodies(state, world, at),
     ...ballonBodies(state, world, at),
   ],
@@ -53,4 +61,7 @@ export const view: View2D = {
           : undefined,
   rideFx: (e, state) => ballonFx(e, state),
   goodNight: ballonGoodNight,
+  heraldFx: (e) => punktFx(e),
+  lacks,
+  ajar: (state, reduced) => glutAjar(state, reduced),
 };
