@@ -16,7 +16,7 @@ import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { WOLKEN } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 import type { Cell } from '../../mitwachsen-cell';
 import type { WorldRules } from '../../mitwachsen-pack-types';
-import { ridden, withRiddenAlways } from '../../mitwachsen-ride-save';
+import { withRiddenAlways } from '../../mitwachsen-ride-save';
 import { lapsIn, type RideRoute, type Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
 import type { World } from '../../mitwachsen-world';
@@ -124,13 +124,13 @@ export const blaseBump: WorldRules['bump'] = (s, c, x, y, events, { walks }) => 
 };
 
 /**
- * Sehenswürdigkeit Zahlensteine: Sie locken, sobald das Kind einmal mit der Glitzerblase geflogen ist, bis es auf einen
- * getreten ist (der Ruf sind seine Töne). Ihr Halt lockt über `haltSight` (index.ts); kein `first`, kein Gold
+ * Sehenswürdigkeit Zahlensteine: Sie locken vom ersten Besuch an (#96, „Alles auf einmal“: kein `ready`, nichts wartet
+ * auf die erste Fahrt), bis das Kind auf einen getreten ist (der Ruf sind seine Töne). Ihr Halt lockt über `haltSight`
+ * (index.ts); kein `first`, kein Gold
  */
 export const STONES_SIGHT: Sight = {
   id: 'wolken:zahlensteine',
   cells: stonesIn,
-  ready: (s) => ridden(s.packs, BLASE),
   call: (world, [x, y]) => ({ type: 'cloudstone', x, y, n: world.cell(x, y).note ?? 1 }),
   color: BLASE_SPEC.color,
 };

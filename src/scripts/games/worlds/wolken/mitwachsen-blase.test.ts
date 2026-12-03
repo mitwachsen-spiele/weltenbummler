@@ -349,14 +349,14 @@ describe('Glitzerblase: fahren', () => {
     const after = ride(mid, w);
     const end = run(after.s, w, ticks(10)).s;
     const land = end.animals.find((a) => a.id === DRACHE)!;
-    // gelandet bei der Figur, oder er fliegt schon voraus zu Neuem (nach der ersten Fahrt locken die Zahlensteine)
+    // gelandet bei der Figur, oder er fliegt schon voraus zu Neuem (die Zahlensteine locken, bis das Kind einen betritt)
     if (land.aloft) expect(end.lure?.friend?.by).toBe(DRACHE);
     else expect(standHeight(w, end.openGates, land.x, land.y)).not.toBeNull();
   });
 });
 
 describe('Glitzerblase: Hinführen', () => {
-  it('ihr Halt und die Zahlensteine stehen im Paket, ohne Vorrang (Brücke B bleibt das erste Ziel); die Zahlensteine erst nach der ersten Fahrt', () => {
+  it('ihr Halt und die Zahlensteine stehen im Paket, ohne Vorrang (Brücke B bleibt das erste Ziel); beide locken vom ersten Besuch an', () => {
     const ids = (WOLKEN_PACK.sights ?? []).map((x) => x.id);
     expect(ids).toEqual(expect.arrayContaining([haltSight(blase).id, STONES_SIGHT.id]));
     expect(SIGHT_OF.cloudstone).toBe(STONES_SIGHT.id);
@@ -366,10 +366,8 @@ describe('Glitzerblase: Hinführen', () => {
     const w = worldFor(1);
     const s = awake(w);
     expect(haltSight(blase).cells(w, s)).toEqual([blaseRoute(w)!.stops.home]);
-    expect(STONES_SIGHT.ready?.(s, w)).toBe(false);
-    expect(STONES_SIGHT.ready?.({ ...s, packs: { fahrt: { blase: { stage: 'bereit', gefahren: true } } } }, w)).toBe(
-      true,
-    );
+    // die Zahlensteine locken vom ersten Besuch an, nichts wartet auf die erste Fahrt (#96, „Alles auf einmal“)
+    expect('ready' in STONES_SIGHT).toBe(false);
     expect(STONES_SIGHT.cells(w, s)).toEqual(stonesIn(w));
     expect(STONES_SIGHT.call(w, stonesIn(w)[1]!)).toMatchObject({ type: 'cloudstone', n: 2 });
     // vom ersten Besuch an lockt ihr Halt, auch in einem alten Stand mit erst einem Besuch (#96)

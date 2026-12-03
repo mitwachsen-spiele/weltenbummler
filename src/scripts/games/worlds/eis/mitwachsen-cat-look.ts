@@ -1,9 +1,9 @@
 // Aussehen und Klang der Schneeraupe (Issue 54), gleich für 2D und 3D (Haken `View2D.bodies` und `rideFx`,
-// mitwachsen-ride-view.ts) – rein, ohne DOM und Three.js: Sie steht ab dem zweiten Besuch an ihrem Halt, solange die
-// Figur in der Eis-Welt ist (bis zur ersten Fahrt mit goldenem Tritt), oder fährt ihre Runde mit der Figur in der
-// Kabine: Sie gleitet zwischen den Takten weiter; bei reduzierter Bewegung steht sie in festen Bildern (alle `JUMP`
-// Felder). Die Lampe leuchtet während der Fahrt und am Abend. Am Halt steht ein Schild mit der Zahl 4. Töne: ihr Signal
-// C5 → E5 und ein tiefes Brummen beim Losfahren, C-Pentatonik.
+// mitwachsen-ride-view.ts) – rein, ohne DOM und Three.js: Sie steht vom ersten Besuch an an ihrem Halt
+// (`RideSpec.always`, #96), solange die Figur in der Eis-Welt ist (bis zur ersten Fahrt mit goldenem Tritt), oder fährt
+// ihre Runde mit der Figur in der Kabine: Sie gleitet zwischen den Takten weiter; bei reduzierter Bewegung steht sie in
+// festen Bildern (alle `JUMP` Felder). Die Lampe leuchtet während der Fahrt und am Abend. Am Halt steht ein Schild mit
+// der Zahl 4. Töne: ihr Signal C5 → E5 und ein tiefes Brummen beim Losfahren, C-Pentatonik.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Schneeraupe“)
 
 import { compass } from '../../../../lib/games/facing';

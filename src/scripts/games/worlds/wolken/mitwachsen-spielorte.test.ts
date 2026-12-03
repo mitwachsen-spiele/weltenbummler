@@ -415,6 +415,21 @@ describe('Festfahrt', () => {
   });
 });
 
+describe('Festfahrt: wer tutet', () => {
+  it('Schneeraupe und Glitzerblase tuten, sobald ihre Welt offen ist, auch ungefahren (ohne Eintrag im Spielstand, #96)', () => {
+    const raupe = [523.25, 659.25];
+    const blase = [783.99, 1046.5, 1318.51];
+    const packs = { fahrt: { schlitten: { stage: 'fest', gefahren: true } } };
+    const heard = (open: Parameters<typeof toots>[1]) => toots(packs, open).map((t) => t[0]);
+    expect(heard(['eis', 'wolken'])).toEqual(expect.arrayContaining([...raupe, ...blase]));
+    // Welt zu: nicht da, also nicht bekannt
+    expect(heard(['wolken'])).not.toContain(raupe[0]);
+    expect(heard([])).not.toContain(blase[0]);
+    // gefahren zählt wie bisher, auch ohne offenes Tor
+    expect(toots({ fahrt: { raupe: { stage: 'bereit', gefahren: true } } }).map((t) => t[0])).toContain(raupe[0]);
+  });
+});
+
 describe('Bild und Ton', () => {
   const gold = (b: readonly unknown[]) => b[6] === SADDLE_GOLD || b[7] === SADDLE_GOLD || b[6] === '#ffd45a';
   const inField = (boxes: readonly (readonly number[] | readonly unknown[])[], x: number, y: number) =>

@@ -398,5 +398,9 @@ describe('Zahlensteine und Lichter auf dem Wagendach (Issue 48)', () => {
     expect(penta(lap[0]![0])).toBe(true);
     expect(pack.view!.score!({ type: 'lapstone', x: 0, y: 0, n: 3 })).toHaveLength(3);
     expect(pack.sights!.map((x) => x.id)).toContain('grube:zahlensteine');
+    // sie locken, sobald Funkel ausgegraben ist, nicht erst nach der ersten Fahrt (#96, „Alles auf einmal“)
+    const stones = pack.sights!.find((x) => x.id === 'grube:zahlensteine')!;
+    expect(stones.ready?.({ ...initialState(world), packs: {} }, world)).toBe(false);
+    expect(stones.ready?.({ ...initialState(world), packs: DUG }, world)).toBe(true);
   });
 });
