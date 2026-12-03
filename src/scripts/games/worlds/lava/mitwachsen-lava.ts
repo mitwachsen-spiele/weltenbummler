@@ -1,6 +1,7 @@
 // Lava-Welt hinter dem Lavator (Gegend 'lava') – rein und deterministisch: Derselbe Seed ergibt dieselbe Welt. Grundriss
 // (Aufgabe 1 des Plans docs/games/lavawelt.md, #96): Hinter dem Gang durch den Felsring führt ein Basaltsteg in die
-// Bucht; links liegt das Dampftal mit dem Zuhause, in der Mitte der Glutsee mit der Muschelinsel (Brücke A), oben links
+// Bucht; links liegt das Dampftal mit dem Zuhause (Aufgabe 2: Kachelofen-Bett, Kürbisbeet, Futterkrippe, Warmquelle,
+// Steinschale, Säulendach, Klangstein, Pünktchens warmer Stein), in der Mitte der Glutsee mit der Muschelinsel (Brücke A), oben links
 // der Terrassenberg (vier Terrassen, je eine Stufe; Brücke B über den Glutfluss, Landweg hinten herum am Dampftal
 // vorbei), oben rechts das Säulenfeld (Brücke C über den Fluss ist eine Abkürzung). Der Glutfluss kommt im Bogen vom
 // Kochtopfberg hinter der oberen Klippe und endet in einer Glutpfütze, er berührt den See nie. Lava ist Gelände auf
@@ -24,6 +25,7 @@ import {
   type ZoneId,
 } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import type { Cell, Ground } from '../../mitwachsen-cell';
+import { LAVA_STONE } from '../../../../data/games/mitwachsen-stories';
 import { placeHome, type Homestead } from '../../mitwachsen-home';
 import { straightCentre } from '../../mitwachsen-behind';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
@@ -350,8 +352,9 @@ export function cellOf(c: PlanCell): Cell {
 
 /**
  * Die Lava-Welt in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Basaltsteg vom Gang
- * in die Bucht, Zuhause im Dampftal. Liefert Bett, Felder (`realm`), Wohnplätze (noch ohne Tiere: Die acht Arten kommen
- * mit Aufgabe 3), den Platz des Klangsteins des Tors; ein Portal hat sie noch nicht
+ * in die Bucht, Zuhause im Dampftal (Aufgabe 2). Liefert Bett, Felder (`realm`), Wohnplätze (noch ohne Tiere: Die acht
+ * Arten kommen mit Aufgabe 3), den Platz des Klangsteins des Tors und den Klangstein am Kachelofen-Bett (`more`); ein
+ * Portal hat sie noch nicht
  */
 export function buildLava(
   seed: number,
@@ -401,34 +404,48 @@ export function buildLava(
     const ok = c.region === 'lava' && !c.garden && !c.deco && !c.lane && c.note === undefined && t >= mouth;
     return ok && !away.has(k) ? [[x, y] as Point] : [];
   });
-  return { bed, realm, spots, spawns: new Map<string, Point>(), stone: at(...LAVA.gateStone) };
+  return {
+    bed,
+    realm,
+    spots,
+    spawns: new Map<string, Point>(),
+    stone: at(...LAVA.gateStone),
+    more: [['lavabett', [bed[0] + LAVA_STONE[0], bed[1] + LAVA_STONE[1]]]], // Klangstein am Kachelofen-Bett
+  };
 }
 
+/** Felder des Zuhauses außerhalb der Wiese am Bett `bed` (im Raster der Karte): Kürbisbeet und Warmquelle */
+export const yardOf = (bed: Point) => {
+  const at = ([dx, dy]: Spot): Point => [bed[0] + dx, bed[1] + dy];
+  return { patch: LAVA.yard.patch.map(at), spring: at(LAVA.yard.spring), warm: at(LAVA.yard.warm) };
+};
+
 /**
- * Zuhause im Dampftal (Platzhalter bis Aufgabe 2, dann Kachelofen-Bett, Kürbisbeet, Futterkrippe, Warmquelle und
- * Säulendach): Wiese aus Moos, Bett, Futtertrog und Wassertrog, Unterstand mit fester Rückwand aus Basalt
+ * Zuhause im Dampftal (Aufgabe 2): Wiese aus Moos, Kachelofen-Bett (warme Steinbank, gezeichnet über `bedFrame`),
+ * Futterkrippe aus Basalt, Steinschale, Säulendach (feste Rückwand aus Basaltsäulen, darunter trockener Sand),
+ * Klangstein links vorn, Pünktchens warmer Stein links neben dem Bett, Kürbisbeet links hinten am Rand der Wiese und die
+ * Warmquelle rechts neben dem Säulendach (auf Moos, nicht Wiese: dort wohnt niemand)
  */
 function homeGround(h: Homestead, put: (p: Point, c: Cell) => void) {
   const [bx, by] = h.bed;
-  const meadow = (): Cell => ({
-    h: LAVA.floor,
-    ground: 'moss',
-    deco: null,
-    region: 'lava',
-    solid: false,
-    biome: 'lava',
-    garden: true,
-  });
+  const moss = (): Cell => ({ h: LAVA.floor, ground: 'moss', deco: null, region: 'lava', solid: false, biome: 'lava' });
+  const meadow = (): Cell => ({ ...moss(), garden: true });
   const fixed = (deco: Cell['deco']): Cell => ({ ...meadow(), deco, solid: true });
   for (let dy = -h.meadow; dy <= h.meadow; dy++)
     for (let dx = -h.meadow; dx <= h.meadow; dx++)
       if (Math.hypot(dx, dy) <= h.meadow + 0.5) put([bx + dx, by + dy], meadow());
-  put(h.bed, { ...meadow(), garden: undefined, deco: 'bed', solid: true });
-  put(h.food, fixed('trough'));
-  put(h.water, fixed('watertrough'));
+  put(h.bed, { ...moss(), deco: 'bed', solid: true });
+  put(h.food, fixed('basaltcrib'));
+  put(h.water, fixed('stonebowl'));
+  put([bx + LAVA_STONE[0], by + LAVA_STONE[1]], { ...fixed('klangstein'), story: 'lavabett' });
   const { x0, y0, x1, y1 } = h.shelter;
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) put([x, y], { ...meadow(), roof: true });
-  for (let x = x0; x <= x1; x++) put([x, y0 - 1], { ...fixed('rock'), ground: 'basalt' }); // Rückwand, ihre Mitte ist `shelterStem`
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) put([x, y], { ...meadow(), ground: 'sand', roof: true });
+  for (let x = x0; x <= x1; x++) put([x, y0 - 1], { ...fixed('pillarroof'), ground: 'basalt' }); // Rückwand, ihre Mitte ist `shelterStem`
+  const yard = yardOf(h.bed);
+  put(yard.warm, fixed('warmstone'));
+  for (const p of yard.patch) put(p, { ...moss(), deco: 'pumpkin', solid: true });
+  put(yard.spring, { ...moss(), deco: 'warmspring', solid: true });
 }
 
 const stand = (c: Cell | undefined) => !!c && !c.solid && !c.gate && c.ground !== 'water' && c.ground !== 'lava';

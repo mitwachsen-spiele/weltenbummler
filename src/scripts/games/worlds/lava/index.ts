@@ -1,6 +1,7 @@
 // Welt-Paket der Lava-Welt: einziger Einstieg (`import('./worlds/lava')`). Alles, was nur die Lava-Welt braucht, kommt
 // von hier. Aufgabe 1 des Plans docs/games/lavawelt.md (Grundriss, #96): Lage hinter dem Lavator, Bucht, Dampftal mit
-// Zuhause (Platzhalter bis Aufgabe 2), Glutsee mit Muschelinsel, Glutfluss mit Glutpfütze, Krustensaum, Terrassenberg,
+// Zuhause (seit Aufgabe 2: Kachelofen-Bett, Kürbisbeet und Futterkrippe, Warmquelle und Steinschale, Säulendach,
+// Klangstein am Bett, Pünktchens warmer Stein; Aussehen in mitwachsen-lava-home-look.ts), Glutsee mit Muschelinsel, Glutfluss mit Glutpfütze, Krustensaum, Terrassenberg,
 // Säulenfeld, drei Basaltbrücken mit Geländer, freigehaltener Ring des Stapftopfs, Plätze für Drehkran und Glutballon
 // (mitwachsen-lava.ts) und die Zeichenteile (view-2d.ts). Aufgabe 4 (Lavarand und Brücken): Glutsteine am Brückenkopf,
 // die die Laternen des Geländers anschalten, Steinxylophon auf den Platten (`rules.bump`) und die Glutsteine als

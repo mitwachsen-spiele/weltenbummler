@@ -2233,14 +2233,15 @@ test('Spiel: Welt wolken wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
 
 // Die Lava-Welt (Plan docs/games/lavawelt.md, #96, Aufgabe 1: Grundriss) gibt es nur hinter dem Schalter `LAVA_LIVE`,
 // darum über den Entwickler-Schalter (`?entwickler=lava`): Die Figur wacht im Bett im Dampftal auf, die Welt wird in 2D
-// gezeichnet, in 3D samt den Steinknubbeln aus dem 3D-Teil ihres Pakets; dann steht sie an Brücke A auf dem Krustensaum
-// am Glutsee, wird dort gezeichnet und kommt nicht auf die Lava; gespeichert wird nichts
+// gezeichnet, in 3D samt den Steinknubbeln aus dem 3D-Teil ihres Pakets; am Zuhause (Aufgabe 2) holt sie Kürbisse aus
+// dem Beet und bringt sie in die Futterkrippe; dann steht sie an Brücke A auf dem Krustensaum am Glutsee, wird dort
+// gezeichnet und kommt nicht auf die Lava; gespeichert wird nichts
 test('Spiel: Welt lava wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
   type Cell = { ground: string; solid: boolean; deco: string | null; region: string; note?: number };
   type Game = {
     world: { worlds: string[]; realm(x: number, y: number): string; cell(x: number, y: number): Cell };
-    state: { player: { x: number; y: number; dir: string } };
+    state: { player: { x: number; y: number; dir: string }; basket: boolean };
     apply(cmd: { type: 'move'; dir: string }): void;
     lift(): void;
     r3d: unknown;
@@ -2274,6 +2275,44 @@ test('Spiel: Welt lava wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ p
       .toBe(true);
   await drawn();
   expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
+  // Zuhause (Aufgabe 2): neben einen Kürbis gestellt, hineinlaufen legt Kürbisse in den Korb; neben die Futterkrippe
+  // gestellt, hineinlaufen bringt sie hinein; das Zuhause zeichnet der 3D-Teil des Pakets
+  if (webgl)
+    expect(await game.evaluate((el) => !!(el as unknown as Game).gl3d?.views.decos.decos.basaltcrib)).toBe(true);
+  const besides = (deco: string) =>
+    game.evaluate((node, d) => {
+      const el = node as unknown as Game;
+      const { x: px, y: py } = el.state.player;
+      const sides = [
+        [0, 1, 'n'],
+        [1, 0, 'w'],
+        [-1, 0, 'e'],
+        [0, -1, 's'],
+      ] as const;
+      for (let y = py - 20; y <= py + 20; y++)
+        for (let x = px - 20; x <= px + 20; x++) {
+          if (el.world.cell(x, y).deco !== d) continue;
+          for (const [dx, dy, dir] of sides) {
+            const c = el.world.cell(x + dx, y + dy);
+            if (c.solid || c.ground === 'lava' || el.world.realm(x + dx, y + dy) !== 'lava') continue;
+            el.state = { ...el.state, player: { x: x + dx, y: y + dy, dir } };
+            el.lift();
+            return dir;
+          }
+        }
+      return null;
+    }, deco);
+  const into = async (deco: string) => {
+    const dir = await besides(deco);
+    expect(dir, deco).not.toBeNull();
+    await ticks(page, 2);
+    await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), dir!);
+    await ticks(page, 4);
+    return game.evaluate((node) => (node as unknown as Game).state.basket);
+  };
+  expect(await into('pumpkin')).toBe(true);
+  await drawn(); // mit dem Korb voller Kürbisse
+  expect(await into('basaltcrib')).toBe(false);
   // an Brücke A: ein Saumfeld nah an ihrem Boden (`note` 0, zwei Felder weit), das an Lava grenzt (Muschelinsel oder
   // Südufer; direkt neben dem Boden stehen die Knubbel des Geländers)
   const island = await game.evaluate((node) => {
