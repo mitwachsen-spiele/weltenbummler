@@ -69,6 +69,7 @@ import { browserStore } from './browser-store';
 const TICK_MS = 100; // Takt der Regeln
 const SAVE_EVERY_MS = 10_000; // Position regelmäßig sichern
 const SIT_MS = 2500; // so lange setzt sich die müde Figur hin (Laufen geht in der Zeit nicht)
+const WARM_MS = 1500; // so lange wärmt die Figur am Rand der Lava die Hände (so lange wie die Pause des Rands)
 const INFO_KEY = 'larmic.games.mitwachsen.info'; // Hinweis für Eltern schon gesehen
 const SPEED = (1000 / STEP_MS) * 1.1; // Felder pro Sekunde beim Gleiten: etwas schneller als der Takt, also weich
 
@@ -156,6 +157,7 @@ class LarmicMitwachsen extends HTMLElement {
   private tickAt = 0; // wann der letzte Takt lief (das Fahrzeug gleitet zwischen den Takten weiter)
   private lastInput = 0; // letzte Eingabe: Spielt lange niemand, setzt sich die Figur und liest
   private pose: Pose = 'stand';
+  private warmUntil = 0; // bis dahin wärmt die Figur am Rand der Lava die Hände (ms)
   private sfx = new Sfx();
   private story = new StoryPlayer(this.sfx); // Klangsteine
   private air = new Air(this.sfx); // Wetter, wo die Figur ist: Rauschen und Windspiel des Pustewinds
@@ -608,6 +610,7 @@ class LarmicMitwachsen extends HTMLElement {
         case 'swap': // im Kessel knirscht es auf Schnee und Eis
           this.sfx[stepSound(this.world, this.state.player.x, this.state.player.y)](e.type === 'step' ? e.climb : 0);
           this.listening = false;
+          this.warmUntil = 0; // weiter geht's: die Hände wieder unten
           break;
         case 'story':
           this.story.toggle(e.id);
@@ -823,12 +826,18 @@ class LarmicMitwachsen extends HTMLElement {
 
   /**
    * Der Rand einer Welt antwortet: weicher Ton; aus der Hecke schaut ein Vogel, vom Eis rieselt Glitzer, die Grotte hallt,
-   * der Wolkenwulst federt mit „boing“ und lässt Wölkchen aufstieben
+   * der Wolkenwulst federt mit „boing“ und lässt Wölkchen aufstieben; an der Lava wärmt die Figur die Hände, es macht
+   * „blubb“ und ein weißes Dampfwölkchen steigt auf (bei reduzierter Bewegung ohne Wölkchen)
    */
   private edge(e: EdgeEvent, now: number) {
+    const at = { x: e.x, y: e.y, z: this.world.cell(e.x, e.y).h };
+    if (e.kind === 'lava' && this.world.cell(e.x, e.y).ground === 'lava') {
+      this.sfx.blubb();
+      this.warmUntil = now + WARM_MS;
+      return this.burst('', SPARKS.steam, 5, { ...at, z: at.z + 0.3 });
+    }
     if (e.kind === 'cloud') this.sfx.boing();
     else this.sfx.edge(e.kind === 'cave');
-    const at = { x: e.x, y: e.y, z: this.world.cell(e.x, e.y).h };
     if (e.kind === 'ice') this.burst('', SPARKS.eis, 6, at, true);
     if (e.kind === 'cloud') this.burst('', SPARKS.snow, 6, at); // ein paar Wölkchen stieben auf
     // der Vogel sitzt vorn auf der Hecke (ein Zeichen schwebt 0,9 über seinem Ort), nicht oben auf dem Fels dahinter
@@ -1112,6 +1121,7 @@ class LarmicMitwachsen extends HTMLElement {
       aurora: aurora * night,
       glance,
       pose: this.pose,
+      warm: t < this.warmUntil, // Hände wärmen am Rand der Lava
       mood,
       realm,
       lit3d: !!this.r3d,

@@ -640,6 +640,17 @@ export const BOOK_PARTS = (l: Look, turning = false): Part[] =>
     ...(turning ? [[0.14, -0.01, 0.46, 0.26, 0.02, 0.22, '#f6f3ec', '#ffffff'] as Part] : []), // Seite beim Umblättern
   ]);
 
+/**
+ * Hände wärmen am Rand der Lava (Lava-Welt, #96): Unterarme nach vorn, die offenen Hände hin zur Glut wie an einen
+ * warmen Ofen
+ */
+export const WARM_PARTS = (l: Look): Part[] => [
+  [0.04, -0.3, 0.5, 0.22, 0.08, 0.08, l.sleeve], // Unterarme nach vorn
+  [0.04, 0.22, 0.5, 0.22, 0.08, 0.08, l.sleeve],
+  [0.26, -0.31, 0.47, 0.05, 0.1, 0.13, l.skin], // offene Hände
+  [0.26, 0.21, 0.47, 0.05, 0.1, 0.13, l.skin],
+];
+
 /** Geschlossene Augen beim Einnicken: Haut über den Augen, darauf ein dunkler Strich */
 export const SLEEPY_EYES = (l: Look): Part[] => [
   [0.222, -0.135, 0.875, 0.045, 0.08, 0.11, l.skin, null, 'f'],

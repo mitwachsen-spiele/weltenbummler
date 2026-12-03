@@ -36,6 +36,7 @@ import {
   SPECIES,
   figureParts,
   BOOK_PARTS,
+  WARM_PARTS,
   SLEEPY_EYES,
   regionBehind,
   type GateId,
@@ -130,6 +131,7 @@ export type Scene = {
   weather: WeatherLook; // Wolken, Regen, Regenbogen, Schnee, Pustewind, Böe, Glitzerluft (je 0 … 1)
   aurora: number; // nachts im Schneebett: Polarlicht (0 … 1)
   glance: boolean; // die Figur dreht bei einer Böe kurz den Kopf zur Seite
+  warm?: boolean; // die Figur wärmt am Rand der Lava die Hände (Lava-Welt, mitwachsen-edge.ts)
   pose: Pose; // was die wache Figur tut, wenn niemand spielt (lesen, einnicken)
   mood: Climate; // Stimmung dort, wo die Figur steht (Richtung des nächsten Tors, Stärke)
   realm: RegionId; // Gegend, in der die Figur steht (Himmel der Grotte)
@@ -191,6 +193,7 @@ const figure = (state: State, sc: Scene, world: World) => [
   ...carried(state, world.realm(state.player.x, state.player.y) === 'hoehle'),
   ...(sc.pose === 'stand' ? [] : BOOK_PARTS(sc.look, sc.pose === 'read' && !sc.reduced && sc.now % 5000 < 450)),
   ...(sc.pose === 'doze' ? SLEEPY_EYES(sc.look) : []),
+  ...(sc.warm && sc.pose === 'stand' ? WARM_PARTS(sc.look) : []),
 ];
 /** Beim Lesen schaut die Figur zum Betrachter */
 const facing = (state: State, sc: Scene) => (sc.pose === 'stand' ? state.player.dir : 's');

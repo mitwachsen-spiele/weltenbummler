@@ -93,6 +93,14 @@ export class Sfx {
       this.note(146.83, 0.36, 'sine', 0.05 * gain!, 1, at! + 0.08);
     }
   }
+  /**
+   * Die Figur steht am Rand der Lava: eine Blase steigt und platzt mit weichem, aufsteigendem „blubb“, darunter ein
+   * tiefer, weicher Ton (zufällig C2, D2 oder G2); nie ein Fehlerton
+   */
+  blubb() {
+    this.note(196, 0.35, 'sine', 0.09, 1.6);
+    this.note([65.41, 73.42, 98][Math.floor(Math.random() * 3)]!, 0.5, 'sine', 0.06, 1, 0.05);
+  }
   /** Der Wolkenwulst am Rand einer Wolkeninsel federt zurück: weiches „boing“, hinauf und wieder hinab (C4–G4–E4) */
   boing() {
     this.note(261.63, 0.12, 'sine', 0.08, 1.5);

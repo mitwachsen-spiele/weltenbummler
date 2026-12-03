@@ -47,6 +47,7 @@ export const SPARKS = {
   hoehle: ['#b48cf0', '#ffffff', '#a07cff'], // … in der Grotte: Lila wie ihr Portal
   wolken: WOLKEN_SPARKS, // … auf der Kuschelwolke: Weiß und Pastell
   lava: ['#ffffff', '#fff0b8', '#f2c27a'], // … im Dampftal: Weiß, Vanille und Honig, nie Rot
+  steam: ['#ffffff', '#f6f3ee', '#ebe6df'], // Dampfwölkchen am Rand der Lava: nur Weiß
 } as const;
 
 /** Pixel-Zeichen zeichnen: unten mittig bei (cx, bottom), jedes Pixel `px` groß */
