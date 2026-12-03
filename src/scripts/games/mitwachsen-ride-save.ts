@@ -92,6 +92,14 @@ export function withRidden(packs: Record<string, unknown>, id: RideId): Record<s
   return !e || e.gefahren ? packs : put(packs, id, { ...e, gefahren: true });
 }
 
+/**
+ * Nach der ersten Fahrt mit einem Fahrzeug, das immer da ist (`RideSpec.always`, Schneeraupe und Glitzerblase): Ohne
+ * Eintrag bekommt es einen (Stufe `bereit`, `gefahren`), sonst wie `withRidden`. So gemerkt wie bis Dezember 2026, als
+ * sie noch erst ab dem zweiten Besuch erschienen
+ */
+export const withRiddenAlways = (packs: Record<string, unknown>, id: RideId): Record<string, unknown> =>
+  withRidden(stageOf(packs, id) ? packs : withRide(packs, id, 'bereit'), id);
+
 /** Hat ein Fahrzeug die Figur schon einmal gefahren (`gefahren` oder eine Stufe ab `offen`)? */
 export const ridden = (packs: Readonly<Record<string, unknown>>, id: RideId): boolean =>
   !!rideOf(packs)[id]?.gefahren || rank(stageOf(packs, id)) >= rank('offen');

@@ -2690,8 +2690,8 @@ test(
   },
 );
 
-// Glitzerblase, die Rundfahrt der Wolkenwelt (#27), über den Entwickler-Schalter (`?entwickler=wolken`), schon zu Gast
-// (`packs.wolken.gast` 2, die Blase steht am Ring): Blasenring und Zahlensteine werden in 2D und 3D gezeichnet, auf
+// Glitzerblase, die Rundfahrt der Wolkenwelt (#27), über den Entwickler-Schalter (`?entwickler=wolken`), beim ersten
+// Besuch (seit #96 steht die Blase gleich am Ring, ohne Eintrag im Spielstand): Blasenring und Zahlensteine werden in 2D und 3D gezeichnet, auf
 // Zahlenstein 1 schwebt die Ziffer über der Figur; in die Blase hinein, unterwegs sitzt die Figur darin (durchscheinende
 // Hülle, Regenbogenring), nach einer Runde steht sie wieder am Ring; gespeichert wird im Entwickler-Schalter nichts
 test('Spiel: Glitzerblase fliegt eine Runde um die Himmelsmitte, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
@@ -2716,12 +2716,10 @@ test('Spiel: Glitzerblase fliegt eine Runde um die Himmelsmitte, ohne Fehler', {
   const webgl = await expectView(page);
   await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
   await ticks(page, 5);
-  await game.evaluate((node) => {
-    const el = node as unknown as Game;
-    const fahrt = (el.state.packs.fahrt ?? {}) as Record<string, unknown>;
-    const packs = { ...el.state.packs, wolken: { gast: 2 }, fahrt: { ...fahrt, blase: { stage: 'bereit' } } };
-    el.state = { ...el.state, packs };
-  });
+  // erster Besuch: kein Eintrag der Blase im Spielstand, sie steht trotzdem am Ring (unten: `besides('ride:blase')`)
+  expect(
+    await game.evaluate((node) => ((node as unknown as Game).state.packs.fahrt as Record<string, unknown>)?.blase),
+  ).toBeUndefined();
   await render(page, 2);
   // neben ein Feld stellen (Zahlenstein 1 bzw. die Blase am Ring), zu ihm schauend, auf freien Boden
   const besides = (target: 'cloudstone' | 'ride:blase') =>
@@ -5473,7 +5471,7 @@ test(
 );
 
 // Schneeraupe, die Rundfahrt der Eis-Welt (Issue 54, `?entwickler=eis`, fester Seed 3; @3d, weil Raupe und Runde auch in
-// 3D gezeichnet werden und die Kamera ihr folgt): Der Test spielt den zweiten Besuch vor (ab dann steht sie am Halt).
+// 3D gezeichnet werden und die Kamera ihr folgt): Seit #96 steht sie vom ersten Besuch an am Halt, ohne Vorspiel.
 // Die Figur steigt ein, fährt einmal um das Tal, immer auf der Runde, und steigt am selben Halt wieder aus. Alles über
 // die Test-Uhr, gespeichert wird im Blick hinein nichts
 test(
@@ -5504,7 +5502,7 @@ test(
     expect(await game.evaluate((node) => (node as unknown as Game).world.seed)).toBe(3);
     await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
     await ticks(page, 5);
-    // den zweiten Besuch vorspielen und neben den Halt stellen
+    // erster Besuch: kein Eintrag der Raupe im Spielstand; neben den Halt stellen
     const halt = await game.evaluate((node) => {
       const el = node as unknown as Game;
       const [bx, by] = el.world.homes.eis!.bed;
@@ -5521,12 +5519,8 @@ test(
             const c = el.world.cell(x - ax, y - ay);
             return !c.solid && !c.ride && !c.deco;
           })!;
-          const packs = {
-            ...el.state.packs,
-            eis: { v: 1, snow: {}, gast: 2 },
-            fahrt: { ...el.state.packs.fahrt, raupe: { stage: 'bereit' } },
-          };
-          el.state = { ...el.state, animals: [], packs, player: { x: x - dx, y: y - dy, dir } };
+          if ((el.state.packs.fahrt as Record<string, unknown> | undefined)?.raupe) return null;
+          el.state = { ...el.state, animals: [], player: { x: x - dx, y: y - dy, dir } };
           return { x, y, dir };
         }
       return null;

@@ -3,12 +3,11 @@
 // Fahr-Engine über sie wissen muss (`blase`, `WorldRules.more`) und die Regeln zu Fuß (`blaseBump`). Eine große
 // schillernde Seifenblase mit rundem Sitz steht am Blasenring auf dem Rand der Bettwolke; wer hineinläuft oder sie
 // antippt, schwebt über Wulst und Himmel auf die Schleife (`WOLKEN.lane`, Felder bleiben Himmel mit `Cell.lane`), einmal
-// um die Himmelsmitte und zurück an den Ring (`RideRoute.loop`, fliegt: `air`, Höhe nur im Bild). Sie erscheint ab dem
-// zweiten Besuch der Wolkenwelt wie die Schneeraupe im Eis: Der erste Besuch und das Verlassen werden in
-// `packs.wolken.gast` gemerkt (1, 2), beim nächsten Schritt hinein steht sie da (Stufe `bereit`). Wer schon vor #27 in
-// der Wolkenwelt war (eine Brücke an, ein Wolkenhaufen gewachsen oder Glitzis Bett dort), zählt gleich als Gast. Davor
-// der kleine Pfad der Zahlensteine 1–3 (Wolkenbällchen, begehbar): Betreten wählt so viele Runden (`Rider.laps`, nicht
-// gespeichert, wie bei Funkel). Glitzi, der Begleiter, fliegt nebenher (kein Tunnel). Bild und Ton: mitwachsen-blase-look.ts.
+// um die Himmelsmitte und zurück an den Ring (`RideRoute.loop`, fliegt: `air`, Höhe nur im Bild). Sie steht vom ersten
+// Besuch der Wolkenwelt an am Ring, samt Zahlensteinen (`RideSpec.always`, ohne Stufe im Spielstand; #96, Aufgabe 11:
+// bis Dezember 2026 erst ab dem zweiten Besuch, gezählt in `packs.wolken.gast`, das alte Stände noch tragen und das
+// nichts mehr liest). Davor der kleine Pfad der Zahlensteine 1–3 (Wolkenbällchen, begehbar): Betreten wählt so viele
+// Runden (`Rider.laps`, nicht gespeichert, wie bei Funkel). Glitzi, der Begleiter, fliegt nebenher (kein Tunnel). Bild und Ton: mitwachsen-blase-look.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Glitzerblase)
 
 import { flightPath } from '../../../../lib/games/flight';
@@ -17,12 +16,11 @@ import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { WOLKEN } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 import type { Cell } from '../../mitwachsen-cell';
 import type { WorldRules } from '../../mitwachsen-pack-types';
-import { ridden, stageOf, withRidden, withRide } from '../../mitwachsen-ride-save';
+import { ridden, withRiddenAlways } from '../../mitwachsen-ride-save';
 import { lapsIn, type RideRoute, type Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
 import type { World } from '../../mitwachsen-world';
 import { bare, seatsNear, wolkenField } from './mitwachsen-ferry';
-import { bettOf, heapsOf, litOf } from './mitwachsen-wolken-save';
 import { key } from '../../mitwachsen-ride-kit';
 
 /** Kennung der Glitzerblase in `RIDES` */
@@ -107,40 +105,17 @@ export const blase: Vehicle = {
   route: blaseRoute,
   exit: (_, world) => blaseRoute(world)?.seats.home ?? [],
   landed(s) {
-    s.packs = withRidden(s.packs, BLASE);
+    s.packs = withRiddenAlways(s.packs, BLASE);
   },
   laps: (s) => lapsIn(s.laps?.[BLASE]),
 };
 
-/** Besuche der Wolkenwelt (`packs.wolken.gast`): 0 nie, 1 gerade zum ersten Mal drin, 2 danach wieder draußen gewesen */
-export function visitsOf(packs: Readonly<Record<string, unknown>>): number {
-  const n = (packs.wolken as { gast?: unknown } | null | undefined)?.gast;
-  return n === 1 || n === 2 ? n : 0;
-}
-
-/** War die Figur schon vor #27 in der Wolkenwelt (eine Brücke an, ein Wolkenhaufen gewachsen, Glitzis Bett dort)? */
-const known = (packs: Readonly<Record<string, unknown>>) =>
-  !!litOf(packs).size || heapsOf(packs).some((n) => n > 0) || bettOf(packs) === 'wolken';
-
 /**
- * Bei jedem Schritt (`WorldRules.bump`, nie ein Halt): Besuche zählen wie bei der Schneeraupe (der erste Schritt in die
- * Wolkenwelt ist der erste Besuch, wer schon dort war, ist gleich Gast; ein Schritt hinaus, dann zählt der nächste
- * hinein als zweiter, ebenso ein Schritt von draußen hinein, und die Glitzerblase steht am Ring); auf einem Zahlenstein: so viele Runden (Ereignis
- * `cloudstone`, nicht gespeichert). Gespeichert mit dem nächsten Speichern; ein kaputter Eintrag `packs.wolken` wird
- * ersetzt, andere Felder darin bleiben
+ * Bei jedem Schritt (`WorldRules.bump`, nie ein Halt): auf einem Zahlenstein so viele Runden (Ereignis `cloudstone`,
+ * nicht gespeichert), vom ersten Besuch an
  */
-export const blaseBump: WorldRules['bump'] = (s, c, x, y, events, { walks, here }) => {
+export const blaseBump: WorldRules['bump'] = (s, c, x, y, events, { walks }) => {
   if (!walks) return false;
-  const inside = c.region === 'wolken';
-  const was = visitsOf(s.packs);
-  // hinaus, oder von draußen wieder hinein (falls das Paket draußen nicht geladen war und den Schritt hinaus nicht sah)
-  const back = was === 1 && (!inside || here.region !== 'wolken');
-  const n = inside && !was ? (known(s.packs) ? 2 : 1) : back ? 2 : was;
-  if (n !== was) {
-    const w = s.packs.wolken;
-    s.packs = { ...s.packs, wolken: { ...(typeof w === 'object' && w && !Array.isArray(w) ? w : {}), gast: n } };
-  }
-  if (inside && n === 2 && !stageOf(s.packs, BLASE)) s.packs = withRide(s.packs, BLASE, 'bereit');
   if (c.deco === 'cloudstone' && c.note) {
     s.laps = { ...s.laps, [BLASE]: c.note };
     events.push({ type: 'cloudstone', x, y, n: c.note });

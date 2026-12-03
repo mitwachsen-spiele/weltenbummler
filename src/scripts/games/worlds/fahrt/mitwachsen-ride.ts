@@ -20,7 +20,7 @@
 
 import { DIRS } from '../../../../lib/games/front';
 import type { Point } from '../../../../data/games/mitwachsen';
-import { RIDE_PRELOAD, type RideId } from '../../../../data/games/mitwachsen-rides';
+import { RIDE_PRELOAD, alwaysThere, type RideId } from '../../../../data/games/mitwachsen-rides';
 import { dirTo, freeNear, occupied } from '../../mitwachsen-free';
 import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import {
@@ -492,9 +492,9 @@ export function rideRules(v: Vehicle): One {
       const c = ctx(world, s);
       if (!c) return;
       if (s.ride) return drive(c, s, world, events);
-      // noch nicht da (ein Fahrzeug nur bergab und ein Spielgerät zwischen zwei Halten sind immer da, ohne Stufe)
-      if (!stageOf(s.packs, id) && !v.spec.slide && !v.spec.ferry)
-        return v.ready ? due(c, s, world, events) : undefined;
+      // noch nicht da (ein Fahrzeug nur bergab, ein Spielgerät zwischen zwei Halten und eine Rundfahrt mit `always`
+      // sind immer da, ohne Stufe)
+      if (!stageOf(s.packs, id) && !alwaysThere(v.spec)) return v.ready ? due(c, s, world, events) : undefined;
       const at = parked(v.spec, c.r, s, world);
       if (!at || s.sleeping) return; // nachts ist es still (auch `come` fällt dann aus)
       if (dozes(c, s)) {
@@ -522,7 +522,7 @@ export function rideRules(v: Vehicle): One {
     },
     blocks(s, world, a, x, y) {
       const stage = stageOf(s.packs, id);
-      const r = (stage || v.spec.slide || v.spec.ferry) && v.route(world, s);
+      const r = (stage || alwaysThere(v.spec)) && v.route(world, s);
       if (!r) return false;
       const at = stopsOf(r);
       const k = key(x, y);

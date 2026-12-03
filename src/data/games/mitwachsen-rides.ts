@@ -58,6 +58,13 @@ type RideBase = {
    */
   tunnel?: true;
   /**
+   * Immer da, vom ersten Besuch der Welt an, ohne Stufe im Spielstand (#96, Aufgabe 11: „Alles auf einmal“): die
+   * Rundfahrten Schneeraupe und Glitzerblase. Bis Dezember 2026 erschienen sie erst ab dem zweiten Besuch. Ein Fahrzeug
+   * nur bergab (`slide`) und ein Spielgerät (`ferry`) sind es ohnehin (`alwaysThere`); Funkel nicht: Ihn gräbt das Kind
+   * aus
+   */
+  always?: true;
+  /**
    * So viele Takte nach dem Aussteigen aus ihm steigt Antippen nicht ein, es stupst nur an (`nudge`); ein neuer Pfeil
    * hinein steigt sofort ein. Glitzi (#73): Er liegt nach der Landung gleich wieder mit Sattel da, ein Antippen während
    * oder kurz nach der Landung flöge sonst gleich zurück
@@ -121,6 +128,13 @@ export type FerrySpec = RideBase & {
 
 export type RideSpec = ShuttleSpec | LoopSpec | SlideSpec | FerrySpec;
 
+/**
+ * Steht das Fahrzeug immer an seinem Halt, ohne Stufe im Spielstand? Ein Fahrzeug nur bergab, ein Spielgerät zwischen
+ * zwei Halten und jedes mit `always` (Schneeraupe, Glitzerblase: vom ersten Besuch an)
+ */
+export const alwaysThere = (spec: Pick<RideSpec, 'slide' | 'ferry' | 'always'>): boolean =>
+  !!spec.slide || !!spec.ferry || !!spec.always;
+
 export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
   // Himmelblauer Holzschlitten mit Schlittenrentier; Schellen D6–A5
   {
@@ -179,6 +193,7 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     signal: [523.25, 659.25],
     color: '#3fbfa8',
     loop: true,
+    always: true,
   },
   // Glitzerblase, die Rundfahrt der Wolkenwelt (#27): eine große schillernde Seifenblase mit rundem Sitz; vom Blasenring
   // am Rand der Bettwolke einmal um die Himmelsmitte und zurück (69 Felder, mit 3 Feldern je s gut 23 s; Plan: 25–38 s:
@@ -194,6 +209,7 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     signal: [783.99, 1046.5, 1318.51],
     color: '#cdb8f0',
     loop: true,
+    always: true,
   },
   // Glitzi, der Glitzerdrache (Paket der Wolkenwelt, Plan docs/games/wolkenwelt.md, Teil A): Die Figur sitzt im Sattel;
   // der erste Flug vom Bett zur Bucht des Wolkentors (nur hin, `RideRoute.oneway`), nach dem Glitzerfeuer als Begleiter

@@ -50,11 +50,11 @@ function run(s: State, w: World, cmds: readonly Cmd[]): State {
 }
 const ticks = (n: number): Cmd[] => Array.from({ length: n }, () => TICK);
 
-/** Wach in der Wolkenwelt am Wolkenbett (schon zu Gast) */
+/** Wach in der Wolkenwelt am Wolkenbett */
 function awake(w: World): State {
   const s0 = initialState(w, {
     openGates: [...OPEN],
-    packs: { wolken: { gast: 1 } },
+    packs: {},
     position: [...w.homes.wolken.bed],
   });
   return run(s0, w, [{ type: 'move', dir: 's' }, TICK]);

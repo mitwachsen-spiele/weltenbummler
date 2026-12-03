@@ -1,10 +1,9 @@
-// Die Schneeraupe, die Rundfahrt der Eis-Welt (Issue 54): erscheint ab dem zweiten Besuch, eine Runde über `step` mit den
+// Die Schneeraupe, die Rundfahrt der Eis-Welt (Issue 54): steht vom ersten Besuch an da (#96), eine Runde über `step` mit den
 // Paketen wie im Spiel, ihr Bild und ihre Töne. Die Runde selbst ist über die Seeds in mitwachsen-valley.test.ts geprüft
 import { describe, expect, it } from 'vitest';
 import type { Part } from '../../../../lib/games/front';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { CAT_SIGN, catParts } from '../../../../data/games/worlds/eis/mitwachsen-cat-model';
-import type { Cell } from '../../mitwachsen-cell';
 import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import { loopOk, parked, stopsOf } from '../../mitwachsen-ride-kit';
 import { ridden, stageOf } from '../../mitwachsen-ride-save';
@@ -12,7 +11,7 @@ import type { RideAt } from '../../mitwachsen-ride-view';
 import { vehiclesOf } from '../../mitwachsen-rider';
 import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import { EIS_PACK, FAHRT_PACK, SAMPLE_SEEDS, seedsFor, worldOf } from '../../test-worlds';
-import { CAT_SPEC, cat, catRoute, visit, visitsOf } from './mitwachsen-cat';
+import { CAT_SPEC, cat, catRoute } from './mitwachsen-cat';
 import { CAT_ID, EASE, JUMP, catBodies, catFx, catScores, pisteBox } from './mitwachsen-cat-look';
 import { loopOf } from './mitwachsen-loop';
 import { view } from './view-2d';
@@ -25,7 +24,7 @@ const [hx, hy] = route.stops.home;
 const RULES = [EIS_PACK, FAHRT_PACK];
 const TICK: Cmd = { type: 'tick' };
 const AT: RideAt = { now: 0, frac: 1, reduced: false, lit: false };
-const HERE = { eis: { v: 1, snow: {}, gast: 2 }, fahrt: { raupe: { stage: 'bereit' } } };
+const HERE = { eis: { v: 1, snow: {} } }; // erster Besuch: kein Eintrag der Raupe im Spielstand
 const PENTA = [0, 2, 4, 7, 9];
 const penta = (hz: number) => PENTA.includes(((Math.round(12 * Math.log2(hz / 261.63)) % 12) + 12) % 12);
 const gold = (parts: readonly Part[]) => parts.some((p) => p[6] === GOLD.side || p[7] === GOLD.top);
@@ -36,7 +35,7 @@ const [FROM, DIR] = (Object.entries(DIRS) as [Dir, readonly [number, number]][])
   .map(([d, [dx, dy]]) => [[hx - dx, hy - dy] as const, d] as const)
   .find(([p]) => route.seats.home.some((q) => q[0] === p[0] && q[1] === p[1]))!;
 
-/** Wach in der Eis-Welt neben dem Halt, ohne Tiere; `packs`: Stand der Pakete (sonst: zweiter Besuch, die Raupe ist da) */
+/** Wach in der Eis-Welt neben dem Halt, ohne Tiere; `packs`: Stand der Pakete (sonst: erster Besuch) */
 function atHalt(packs: Record<string, unknown> = HERE, more: Partial<State> = {}): State {
   const s = initialState(world, { packs });
   return {
@@ -68,44 +67,24 @@ describe('Schneeraupe: Regeln', () => {
     expect(EIS_PACK.sights!.map((x) => x.id)).toContain('halt:raupe');
   });
 
-  it('Besuche: der erste Schritt in den Schnee des Tals zählt eins, ein Schritt hinaus zwei, der nächste hinein bringt die Raupe', () => {
-    const snow = { h: 1, ground: 'snow', deco: null, region: 'eis', solid: false } as Cell;
-    const gang = { ...snow, region: 'wild' } as Cell;
-    const s = { ...atHalt({}) };
-    const go = (c: Cell, walks = true) => visit(s, c, 0, 0, { push: () => 0 }, { here: snow, walks, cell: () => snow });
-    expect(visitsOf(s.packs)).toBe(0);
-    expect(go(gang)).toBe(false);
-    expect(visitsOf(s.packs)).toBe(0); // draußen vor dem ersten Besuch: nichts
-    go(snow, false);
-    expect(visitsOf(s.packs)).toBe(0); // der Schritt geht nicht: zählt nicht
-    go(snow);
-    go(snow);
-    expect(visitsOf(s.packs)).toBe(1);
-    expect(stageOf(s.packs, 'raupe')).toBeUndefined(); // beim ersten Besuch ist sie nicht da
-    go(gang);
-    expect(visitsOf(s.packs)).toBe(2);
-    expect(stageOf(s.packs, 'raupe')).toBeUndefined();
-    go(snow);
-    expect(stageOf(s.packs, 'raupe')).toBe('bereit');
-    const there = s.packs;
-    go(gang);
-    go(snow);
-    expect(s.packs).toBe(there); // danach ändert sich nichts mehr
-    // Schneemänner und Laternen im selben Zustand bleiben
-    const kept = { ...atHalt({ eis: { v: 1, snow: { '1,1': 2 }, lit: ['4,4'] } }) };
-    visit(kept, snow, 0, 0, { push: () => 0 }, { here: snow, walks: true, cell: () => snow });
-    expect(kept.packs.eis).toEqual({ v: 1, snow: { '1,1': 2 }, lit: ['4,4'], gast: 1 });
-    expect(visitsOf({ eis: { gast: 7 } })).toBe(0); // kaputter Eintrag
-  });
-
-  it('beim ersten Besuch steht sie nicht da und nimmt niemanden mit; ab dem zweiten steht sie am Halt', () => {
-    const first = atHalt({ eis: { v: 1, snow: {}, gast: 1 } });
-    expect(parked(CAT_SPEC, route, first, world)).toBeUndefined();
-    expect(catBodies(first, world, AT)).toEqual([]);
-    const tried = step(first, world, { type: 'move', dir: DIR, fresh: true }, undefined, undefined, RULES);
-    expect(tried.state.ride).toBeUndefined();
-    expect(tried.state.player).toMatchObject({ x: hx, y: hy }); // sie läuft einfach über das Feld
-    expect(parked(CAT_SPEC, route, atHalt(), world)?.seat).toEqual([hx, hy]);
+  it('vom ersten Besuch an steht sie am Halt, ohne Eintrag im Spielstand; alte Stände mit Besuchen ebenso', () => {
+    expect(CAT_SPEC.always).toBe(true);
+    const first = atHalt();
+    expect(stageOf(first.packs, 'raupe')).toBeUndefined();
+    expect(parked(CAT_SPEC, route, first, world)?.seat).toEqual([hx, hy]);
+    expect(catBodies(first, world, AT).length).toBeGreaterThan(0);
+    // die Eis-Welt zählt keine Besuche mehr: Ein Schritt ins Tal lässt den Spielstand der Eis-Welt, wie er ist
+    const walked = step(first, world, { type: 'move', dir: DIR, fresh: true }, undefined, undefined, RULES);
+    expect(walked.state.ride?.id).toBe('raupe'); // hineinlaufen steigt gleich ein
+    expect(walked.state.packs.eis).toEqual(HERE.eis);
+    // alte Stände (bis Dezember 2026: `gast` 1 oder 2, Stufe `bereit`): Sie steht genauso da
+    for (const packs of [
+      { eis: { v: 1, snow: {}, gast: 1 } },
+      { eis: { v: 1, snow: {}, gast: 2 }, fahrt: { raupe: { stage: 'bereit' } } },
+    ])
+      expect(parked(CAT_SPEC, route, atHalt(packs), world)?.seat, JSON.stringify(packs)).toEqual([hx, hy]);
+    // in einer anderen Gegend steht sie nicht (nur an ihrem Halt im Tal)
+    expect(parked(CAT_SPEC, route, atHalt(HERE, { player: { x: 0, y: 3, dir: 's' } }), world)).toBeUndefined();
   });
 
   it('eine Runde: einsteigen, 2 s, einmal um das Tal ohne Lenken, am selben Halt aussteigen; danach gemerkt', () => {
@@ -141,6 +120,8 @@ describe('Schneeraupe: Regeln', () => {
     expect(Math.max(Math.abs(s.player.x - hx), Math.abs(s.player.y - hy))).toBeLessThanOrEqual(2);
     expect(on.has(`${s.player.x},${s.player.y}`)).toBe(false);
     expect(ridden(s.packs, 'raupe')).toBe(true);
+    // gemerkt wie früher: ohne Eintrag vor der Fahrt jetzt Stufe `bereit` mit `gefahren`
+    expect(s.packs.fahrt).toMatchObject({ raupe: { stage: 'bereit', gefahren: true } });
     expect(events.some((e) => e.type === 'ride' && e.what === 'alight' && e.persist)).toBe(true);
     expect(parked(CAT_SPEC, route, s, world)?.seat).toEqual([hx, hy]);
   });

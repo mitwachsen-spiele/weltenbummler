@@ -134,9 +134,9 @@ describe('Hinführen: Ziel', () => {
     const bed = world.homes.eis.bed;
     const s = at(bed[0], bed[1] + 2);
     const goals = goalsOf(s, world, SIGHTS);
-    // der Rodelreifen steht vom ersten Besuch an auf seinem Berg und lockt bis zur ersten Abfahrt
-    // dazu die Spielorte: Zahlen-Fähnchen und Laternen-Tannen (Issue 52)
-    const all = ['eis:faehnchen', 'eis:glockenspiel', 'eis:laternen', 'eis:schneehaufen', 'halt:rodel'];
+    // der Rodelreifen steht vom ersten Besuch an auf seinem Berg und lockt bis zur ersten Abfahrt, ebenso seit #96 die
+    // Schneeraupe an ihrem Halt bis zur ersten Runde; dazu die Spielorte: Zahlen-Fähnchen und Laternen-Tannen (Issue 52)
+    const all = ['eis:faehnchen', 'eis:glockenspiel', 'eis:laternen', 'eis:schneehaufen', 'halt:raupe', 'halt:rodel'];
     expect(goals.map((g) => g.sight.id).sort()).toEqual(all);
     for (const g of goals) expect(world.realm(...g.at)).toBe('eis');
     const far = (id: string) =>
