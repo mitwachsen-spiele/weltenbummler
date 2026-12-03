@@ -681,7 +681,7 @@ export class World3D {
     if (c.ground === 'sky') return;
     if (c.ground === 'lava') {
       g.quad([x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y], [0, 1, 0], 'basalt', new Color('#ffffff'));
-      const own = this.views.ground(c, this.opened); // Lava einer Welt (Lava-Welt: Honig, leuchtet Orange), sonst Rost
+      const own = this.views.ground(c, this.opened, x, y); // Lava einer Welt (Lava-Welt: Honig, leuchtet Orange), sonst Rost
       lava(own?.glow).quad(
         [x, 0.6, y + 1],
         [x + 1, 0.6, y + 1],
@@ -708,7 +708,7 @@ export class World3D {
     }
     const h = c.h;
     const stone = c.ground === 'stone';
-    const own = this.views.ground(c, this.opened); // Boden einer Welt hinter einem Tor (Eis-Welt: Schnee und Eis, Rutschspur)
+    const own = this.views.ground(c, this.opened, x, y); // Boden einer Welt hinter einem Tor (Eis-Welt: Schnee und Eis, Rutschspur)
     const ring = isRing(c); // Rand der Lichtung: dunkler Schiefer, innen Hecke (mitwachsen-rim-look.ts)
     const [topTile, sideTop, below] = own?.tiles ?? (c.rim ? HEDGE_TILES : GROUND_TILES[c.ground]);
     const shade = stone ? 0 : (c.shade ?? 0);

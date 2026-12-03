@@ -24,6 +24,12 @@ afterAll(() => tryLive('lava', false));
 
 const SEEDS = seedsFor(seedRange(1, 20));
 const key = (x: number, y: number) => `${x},${y}`;
+const FOUR = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
 /** Die Welt eines Seeds mit Eis-Welt und Lava-Welt (nur mit Schalter gebaut: `beforeAll`) */
 const lavaWorld = (seed: number) => worldOf(seed, [EIS_PACK, LAVA_PACK]);
 const placeOf = (seed: number) => kesselPlace(seed, LAVA_PACK) as ReturnType<typeof placeLava>;
@@ -90,6 +96,25 @@ describe('Lava-Welt: gebaut hinter dem Lavator', () => {
       }
       expect(bad, `Seed ${seed}`).toEqual([]);
       expect(reach.has(key(...bed))).toBe(false); // das Bett ist fest (man legt sich hinein)
+    },
+  );
+
+  it.each(SEEDS)(
+    'Seed %i: die Lava der Lava-Welt grenzt nur an die Lava-Welt (Gegend `lava` oder ihre Klippe), nie an Landschaft',
+    (seed) => {
+      const w = lavaWorld(seed);
+      const { at } = placeOf(seed);
+      const bad: string[] = [];
+      for (const c of lavaPlan().values()) {
+        if (c.kind !== 'lava') continue;
+        const [x, y] = at(c.u, c.o);
+        for (const [dx, dy] of FOUR) {
+          const n = w.cell(x + dx, y + dy);
+          const ours = w.realm(x + dx, y + dy) === 'lava' && (n.region === 'lava' || n.region === 'border');
+          if (!ours) bad.push(`neben ${c.u},${c.o}: ${key(x + dx, y + dy)} ${n.region}`);
+        }
+      }
+      expect(bad, `Seed ${seed}`).toEqual([]);
     },
   );
 
@@ -206,7 +231,7 @@ describe('Lava-Welt: Paket und Entwickler-Schalter', () => {
     const v3 = await pack.view3d!();
     expect(v3.gate).toBe('lava');
     expect(v3.decos.lavaknob?.(w, c, 3, 4, { picked: {} } as never)).toEqual(boxes);
-    expect(v3.ground(c, [])).toBeNull();
+    expect(v3.ground(c, [], 3, 4)).toBeNull();
   });
 
   it('Lava der Lava-Welt wie Honig: nur Orange und Gelb der Glut, Glanz in Vanille, kein Rot; die Lava draußen bleibt', async () => {
@@ -233,13 +258,19 @@ describe('Lava-Welt: Paket und Entwickler-Schalter', () => {
     expect(tops.get(glut.orange)!).toBeGreaterThan(tops.get(glut.glint)!); // … Glanz nur ab und zu
     expect(pack.view?.ground(lava, 3, 4, false)).toEqual(glutBox(lava, 3, 4));
     const v3 = await pack.view3d!();
-    const own = v3.ground(lava, [])!;
+    const own = v3.ground(lava, [], 3, 4)!;
     expect(own.glow).toBe(glut.orange); // leuchtet Orange statt Rot-Orange
     expect(own.tiles[0]).not.toBe('lava'); // nicht die Kachel der Lava draußen (mit dunklem Rost)
     for (const c of [own.top!, own.glow!]) expect(red(c), c).toBe(false);
+    // 3D wie 2D: oben je Feld dieselbe Farbe wie der Block in 2D (ein Aussehen für beide Ansichten)
+    const apart: string[] = [];
+    for (let y = 0; y < 40; y++)
+      for (let x = 0; x < 40; x++)
+        if (v3.ground(lava, [], x, y)?.top !== glutBox(lava, x, y)![7]) apart.push(key(x, y));
+    expect(apart).toEqual([]);
     // die Lava draußen in der Landschaft (nicht Gegend `lava`) zeichnet weiter der Kern
     const wild = { ...lava, region: 'wild' } as const;
     expect(pack.view?.ground(wild, 3, 4, false)).toBeNull();
-    expect(v3.ground(wild, [])).toBeNull();
+    expect(v3.ground(wild, [], 3, 4)).toBeNull();
   });
 });

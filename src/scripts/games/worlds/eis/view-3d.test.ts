@@ -49,14 +49,14 @@ describe('3D-Teil des Welt-Pakets der Eis-Welt (view-3d.ts)', () => {
   });
 
   it('Boden: Schnee und Eis im Kessel, die Rutschspur glänzt erst bei offenem Eistor, sonst wie auf der Lichtung', () => {
-    expect(view3d.ground(snow, [])).toEqual({ tiles: ['snowTop', 'ice', 'ice'] });
-    expect(view3d.ground({ ...snow, ground: 'stone', region: 'border' }, [])?.tiles[0]).toBe('snowTop'); // Klippen
-    expect(view3d.ground({ ...snow, ground: 'stone' }, [])).toBeNull();
+    expect(view3d.ground(snow, [], 0, 0)).toEqual({ tiles: ['snowTop', 'ice', 'ice'] });
+    expect(view3d.ground({ ...snow, ground: 'stone', region: 'border' }, [], 0, 0)?.tiles[0]).toBe('snowTop'); // Klippen
+    expect(view3d.ground({ ...snow, ground: 'stone' }, [], 0, 0)).toBeNull();
     const slide: Cell = { ...snow, slide: true };
-    expect(view3d.ground(slide, [])?.tiles[0]).toBe('snowTop');
-    expect(view3d.ground(slide, ['eis'])).toEqual({ tiles: ['ice', 'ice', 'ice'], top: ICE_COLORS.slide[1] });
-    expect(view3d.ground({ ...snow, region: 'wild' }, ['eis'])).toBeNull(); // Schnee draußen in der Landschaft
-    expect(view3d.ground({ ...snow, biome: undefined, region: 'lichtung' }, ['eis'])).toBeNull();
+    expect(view3d.ground(slide, [], 0, 0)?.tiles[0]).toBe('snowTop');
+    expect(view3d.ground(slide, ['eis'], 0, 0)).toEqual({ tiles: ['ice', 'ice', 'ice'], top: ICE_COLORS.slide[1] });
+    expect(view3d.ground({ ...snow, region: 'wild' }, ['eis'], 0, 0)).toBeNull(); // Schnee draußen in der Landschaft
+    expect(view3d.ground({ ...snow, biome: undefined, region: 'lichtung' }, ['eis'], 0, 0)).toBeNull();
   });
 
   it('Eiskristalle der Eis-Welt leuchten aus sich selbst (glow), Kristalle anderer Welten baut die 3D-Ansicht wie immer', () => {
@@ -114,22 +114,22 @@ describe('3D-Teil des Welt-Pakets der Eis-Welt (view-3d.ts)', () => {
 
   it('Eisfall am Talende: Seiten in der Farbe des Felds auf fast weißen Kacheln (so hell wie in 2D), glattes Eis obenauf; andere Klippen bleiben verschneit', () => {
     const cliff: Cell = { ...snow, h: 6, ground: 'ice', deco: 'rock', region: 'border', solid: true };
-    expect(view3d.ground({ ...cliff, color: KESSEL_COLORS.fall }, [])).toEqual({
+    expect(view3d.ground({ ...cliff, color: KESSEL_COLORS.fall }, [], 0, 0)).toEqual({
       tiles: ['snowTop', 'snowTop', 'snowTop'],
       top: ICE_COLORS.ice[1],
       side: KESSEL_COLORS.fall,
     });
-    expect(view3d.ground(cliff, ['eis'])).toEqual({ tiles: ['snowTop', 'ice', 'ice'] });
+    expect(view3d.ground(cliff, ['eis'], 0, 0)).toEqual({ tiles: ['snowTop', 'ice', 'ice'] });
   });
 
   it('Eisberg: Stufen aus Eis mit Seiten in ihrem Blau, glattes Eis obenauf (wie der Eisfall); das Eis ringsum bleibt Eis', () => {
     const step: Cell = { ...snow, h: 4, ground: 'ice' };
-    expect(view3d.ground({ ...step, color: KESSEL_COLORS.berg }, [])).toEqual({
+    expect(view3d.ground({ ...step, color: KESSEL_COLORS.berg }, [], 0, 0)).toEqual({
       tiles: ['snowTop', 'snowTop', 'snowTop'],
       top: ICE_COLORS.ice[1],
       side: KESSEL_COLORS.berg,
     });
-    expect(view3d.ground({ ...step, h: 1 }, [])).toBeNull(); // glattes Eis wie die Seen
+    expect(view3d.ground({ ...step, h: 1 }, [], 0, 0)).toBeNull(); // glattes Eis wie die Seen
   });
 
   it('das Bett im Kessel ist aus Schnee, sonst sagt das Paket nichts (Holz)', () => {

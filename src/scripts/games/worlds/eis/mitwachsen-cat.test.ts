@@ -247,7 +247,7 @@ describe('Schneeraupe: Bild und Ton', () => {
     expect(box[0] + box[3]).toBeLessThanOrEqual(x + 1);
     expect(box[5]).toBeLessThan(0.05);
     expect(view.ground(c, x, y, false)).toEqual(box);
-    expect(view3d.ground(c, [])?.top).toBe(box[6]);
+    expect(view3d.ground(c, [], 0, 0)?.top).toBe(box[6]);
     expect(view.bodies!(atHalt(), world, AT).some((b) => b.id === CAT_ID)).toBe(true);
   });
 

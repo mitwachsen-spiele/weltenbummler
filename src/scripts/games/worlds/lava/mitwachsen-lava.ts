@@ -139,9 +139,17 @@ const pad = (at: Spot, r: number): Spot[] =>
     at[1] - r + Math.floor(i / (2 * r + 1)),
   ]);
 
-/** Feld des Grundrisses vor Brücken und Saum: Lava (auch der Fluss durch die Klippe), Boden seiner Gegend oder Klippe */
+/**
+ * Liegt [quer, vom Tor weg] im inneren Teil der Klippen (alles bis `FALL` Felder vor ihrem Außenrand)? Nur dort darf der
+ * Glutfluss in die Klippe hinein (der Lavafall kommt aus einer Kerbe); dahinter bleibt die Klippe geschlossen, die Welt
+ * hat kein Loch nach draußen
+ */
+const FALL = 2;
+const inNotch = (u: number, o: number) => (u / (OUTER.rx - FALL)) ** 2 + ((o - ry) / (OUTER.ry - FALL)) ** 2 < 1;
+
+/** Feld des Grundrisses vor Brücken und Saum: Lava (der Fluss auch in der Kerbe), Boden seiner Gegend oder Klippe */
 function baseCell(u: number, o: number): PlanCell {
-  if (lavaAt(u, o)) return { u, o, kind: 'lava', h: 0, ground: 'lava' };
+  if (lavaAt(u, o) && inNotch(u, o)) return { u, o, kind: 'lava', h: 0, ground: 'lava' };
   if (!inShape(u, o)) return { u, o, kind: 'cliff', h: 0, ground: 'basalt' };
   const zone = zoneAt(u, o);
   if (!zone) return { u, o, kind: 'floor', h: LAVA.floor, ground: 'basalt' };

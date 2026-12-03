@@ -250,7 +250,7 @@ describe('Rodelreifen: Bild und Ton', () => {
     expect(view3d.decos.hillstep!(world, step0, sx, sy, at)).toEqual(stepBoxes(step0, sx, sy));
     const run = world.cell(...hill.run[3]!);
     expect(view.ground(run, ...hill.run[3]!, false)).toEqual(runBox(run, ...hill.run[3]!));
-    expect(view3d.ground(run, [])?.tiles).toEqual(['ice', 'ice', 'ice']);
+    expect(view3d.ground(run, [], 0, 0)?.tiles).toEqual(['ice', 'ice', 'ice']);
     expect(view.bodies!(onTop(), world, AT).map((b) => b.id)).toContain(TUBE_ID);
   });
 
