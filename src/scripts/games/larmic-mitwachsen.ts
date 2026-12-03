@@ -104,26 +104,20 @@ const PACK_TYPES: Record<PackEvent['type'], true> = {
   fountain: true,
   pond: true,
   dandelion: true,
+  glutbridge: true,
+  xylo: true,
 };
 const PACKED: ReadonlySet<string> = new Set(Object.keys(PACK_TYPES));
 const packed = (e: { type: string }): e is PackEvent => PACKED.has(e.type);
-/** Davon zeigt und spielt das Paket alles selbst (Säule, Grottenolm, Netz, Klingeltor, Zahlenstein) */
-type PackOnly = Extract<
-  PackEvent,
-  { type: 'column' | 'olm' | 'web' | 'chimegate' | 'lapstone' | 'numflag' | 'numstone' | 'echo' | 'friends' | 'bleat' }
->;
-const PACK_ONLY: ReadonlySet<string> = new Set<PackOnly['type']>([
-  'column',
-  'olm',
-  'web',
-  'chimegate',
-  'lapstone',
-  'numflag',
-  'numstone',
-  'echo',
-  'friends',
-  'bleat',
-]);
+/**
+ * Davon zeigt und spielt das Paket alles selbst (Säule, Grottenolm, Netz, Klingeltor, Zahlenstein, Steinxylophon der
+ * Lava-Welt)
+ */
+type OnlyType = 'column' | 'olm' | 'web' | 'chimegate' | 'lapstone' | 'numflag' | 'numstone' | 'echo' | 'friends';
+type PackOnly = Extract<PackEvent, { type: OnlyType | 'bleat' | 'xylo' }>;
+const PACK_ONLY: ReadonlySet<string> = new Set<PackOnly['type']>(
+  'column olm web chimegate lapstone numflag numstone echo friends bleat xylo'.split(' ') as PackOnly['type'][],
+);
 const packOnly = (e: { type: string }): e is PackOnly => PACK_ONLY.has(e.type);
 /** Ereignisse der Wolkenwelt mit Glitzern am Ort (`cloudy`) */
 type Cloudy = Extract<
@@ -959,7 +953,9 @@ class LarmicMitwachsen extends HTMLElement {
     if (packed(e)) this.sfx.score(packScore(this.renderer.views.values(), e)); // Töne aus dem Paket der Welt des Ereignisses
     if (packOnly(e)) return; // Säule, Grottenolm, Netz, Klingeltor: Bild und Ton aus dem Paket
     // Laternen-Tanne angezündet, Leuchtpilz geweckt, Türmchen gewachsen: Es bleibt (Bild und Ton aus dem Paket)
-    if (e.type === 'treelamp' || e.type === 'caveshroom' || e.type === 'cavetower') return void this.save();
+    // … Laternen einer Basaltbrücke an (Lava-Welt)
+    if (e.type === 'treelamp' || e.type === 'caveshroom' || e.type === 'cavetower' || e.type === 'glutbridge')
+      return void this.save();
     if (cloudy(e)) return this.cloudy(e, now);
     if (e.type === 'heave') {
       // Hau-ruck am Höhlentor: Figur und Tok lehnen sich an den Stein (Bild und Ton aus dem Paket der Höhlenwelt)

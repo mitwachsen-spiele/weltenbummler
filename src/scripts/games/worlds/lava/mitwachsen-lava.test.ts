@@ -219,18 +219,19 @@ describe('Lava-Welt: Paket und Entwickler-Schalter', () => {
     expect(keyInPlay('lava', ['eis', 'hoehle', 'wolken'])).toBe(false);
   });
 
-  it('Steinknubbel: drei Quader in Stein, in der Hülle des Felds, nichts anderes zeichnet das Paket', async () => {
+  it('Steinknubbel: Sockel, Bauch, Laterne (blass, ohne Spielstand) und Steinhut, in der Hülle des Felds', async () => {
     const c = { h: 1, ground: 'basalt', deco: 'lavaknob', region: 'lava', solid: true, biome: 'lava' } as const;
     const boxes = lavaBoxes(c, 3, 4)!;
-    expect(boxes).toHaveLength(3);
+    expect(boxes).toHaveLength(4);
+    expect(boxes[2]!.slice(6, 8)).toEqual([...LAVA_COLORS.lantern.off]); // die Laterne schläft noch
     expect(boxes.every(([x, y, z, wd, d]) => x >= 3 && y >= 4 && x + wd <= 4 && y + d <= 5 && z >= 1)).toBe(true);
     expect(lavaBoxes({ ...c, deco: 'rock' }, 3, 4)).toBeNull();
     const w = {} as World;
-    expect(pack.view?.decos.lavaknob?.(w, c, 3, 4, { picked: {} } as never)).toEqual(boxes);
+    expect(pack.view?.decos.lavaknob?.(w, c, 3, 4, { picked: {}, packs: {} } as never)).toEqual(boxes);
     expect(pack.view?.ground(c, 3, 4, false)).toBeNull();
     const v3 = await pack.view3d!();
     expect(v3.gate).toBe('lava');
-    expect(v3.decos.lavaknob?.(w, c, 3, 4, { picked: {} } as never)).toEqual(boxes);
+    expect(v3.decos.lavaknob?.(w, c, 3, 4, { picked: {}, packs: {} } as never)).toEqual(boxes);
     expect(v3.ground(c, [], 3, 4)).toBeNull();
   });
 

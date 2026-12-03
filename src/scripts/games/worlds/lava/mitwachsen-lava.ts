@@ -39,8 +39,11 @@ const NEIGHBOURS = [
 const AROUND = [...NEIGHBOURS, [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 const key = (x: number, y: number) => `${x},${y}`;
 
-/** Art eines Felds im Grundriss: Boden, Krustensaum an der Lava, Lava, Brückenboden, Geländerknubbel, Klippe */
-export type PlanKind = 'floor' | 'crust' | 'lava' | 'deck' | 'knob' | 'cliff';
+/**
+ * Art eines Felds im Grundriss: Boden, Krustensaum an der Lava, Lava, Brückenboden, Geländerknubbel, Glutstein am
+ * Brückenkopf (Aufgabe 4), Klippe
+ */
+export type PlanKind = 'floor' | 'crust' | 'lava' | 'deck' | 'knob' | 'switch' | 'cliff';
 /**
  * Ein Feld des Grundrisses [quer, vom Tor weg]: Art, Höhe, Boden; `zone` die Gegend, in der es liegt; `note` welche
  * Brücke (Stelle in `LAVA_BRIDGE_IDS`) an Brückenboden und Geländer; `lane` Platz im Ring des Stapftopfs; `keep`: bleibt
@@ -198,9 +201,45 @@ export function lavaPlan(): ReadonlyMap<string, PlanCell> {
     keep(out.get(key(u, o)));
   for (const c of out.values()) if (Math.hypot(c.u - LAVA.bed[0], c.o - LAVA.bed[1]) <= LAVA.home) keep(c);
   smoothen(out);
+  // Glutstein je Brücke am Brückenkopf (Aufgabe 4): auf dem Boden neben dem Geländer, wo es aufs Land kommt
+  LAVA.bridges.forEach((b) => {
+    const c = switchSpot(out, b);
+    if (c) Object.assign(c, { kind: 'switch', note: LAVA_BRIDGE_IDS.indexOf(b.id) });
+  });
   for (const c of out.values()) if (c.kind === 'cliff') c.h = cliffH(out, c);
   plan = out;
   return out;
+}
+
+/**
+ * Platz des Glutsteins einer Brücke: ein Bodenfeld in der Linie ihres Geländers (ein Feld außen neben dem Boden der
+ * Brücke), auf der Seite zum Bett hin vor ihrem ersten Brückenboden, so nah wie möglich daran; nie am Saum (neben
+ * Lava), nie im Ring des Stapftopfs oder auf einem freigehaltenen Platz. Rechts der Brücke (in Richtung `to` gesehen)
+ * zuerst, sonst links
+ */
+export function switchSpot(out: ReadonlyMap<string, PlanCell>, b: LavaBridge): PlanCell | undefined {
+  const [dx, dy] = [b.to[0] - b.from[0], b.to[1] - b.from[1]];
+  const len = Math.hypot(dx, dy);
+  const along = (c: PlanCell) => ((c.u - b.from[0]) * dx + (c.o - b.from[1]) * dy) / len;
+  const side = (c: PlanCell) => ((c.u - b.from[0]) * dy - (c.o - b.from[1]) * dx) / len;
+  const note = LAVA_BRIDGE_IDS.indexOf(b.id);
+  const deck = [...out.values()].filter((c) => c.kind === 'deck' && c.note === note);
+  const head = Math.min(...deck.map(along));
+  const rail = LAVA.wide / 2 + 1;
+  const ok = (c: PlanCell) =>
+    c.kind === 'floor' &&
+    !c.keep &&
+    c.lane === undefined &&
+    along(c) < head &&
+    head - along(c) <= 3 &&
+    !AROUND.some(([du, dv]) => out.get(key(c.u + du, c.o + dv))?.kind === 'lava');
+  for (const sign of [1, -1]) {
+    const best = [...out.values()]
+      .filter((c) => ok(c) && Math.abs(side(c) * sign - rail) < 0.75)
+      .sort((p, q) => along(q) - along(p))[0];
+    if (best) return best;
+  }
+  return undefined;
 }
 
 /** Ein Feld eben auf Höhe des Bodens halten und als frei markieren (nur Boden und Saum) */
@@ -263,6 +302,7 @@ export function cellOf(c: PlanCell): Cell {
   const base: Cell = { h: c.h, ground: c.ground, deco: null, region: 'lava', solid: false, biome: 'lava' };
   if (c.kind === 'cliff') return { ...base, deco: 'rock', solid: true, region: 'border' };
   if (c.kind === 'knob') return { ...base, deco: 'lavaknob', solid: true, note: c.note };
+  if (c.kind === 'switch') return { ...base, deco: 'lavaswitch', solid: true, note: c.note };
   if (c.kind === 'deck') return { ...base, note: c.note };
   return c.lane === undefined ? base : { ...base, lane: { ride: 'topf', part: 'open', at: c.lane } };
 }

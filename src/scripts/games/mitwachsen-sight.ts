@@ -74,6 +74,8 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   fountain: 'wolken:brunnen',
   pond: 'wolken:teich',
   dandelion: 'wolken:pusteblumen',
+  glutbridge: null, // Glutstein (`lava:bruecke-a` … `-c`): gefunden, sobald seine Brücke an ist (`done`, Spielstand)
+  xylo: null, // Platte einer angeschalteten Basaltbrücke: Dorthin führt ihr Glutstein
 };
 
 /** Womit ein Ding ruft: sein eigenes Ereignis (die Ansicht spielt dessen Klang leiser) oder die Melodie seines Steins */
