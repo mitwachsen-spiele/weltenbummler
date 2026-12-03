@@ -4,6 +4,8 @@
 // wie in der Wolkenwelt. Lava liegt eine Stufe tiefer als der begehbare Krustensaum davor und ist nie begehbar.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
+import { ACTION_GOLD } from '../../mitwachsen';
+
 /** Eine Lage [quer, vom Tor weg] */
 export type Spot = readonly [number, number];
 
@@ -132,7 +134,7 @@ export const LAVA_COLORS = {
   /** Glutstein am Brückenkopf: runder Basalt, oben die Glut wie Honig (schlafend gedämpft, wach hell) */
   ember: { sleep: ['#c98a4a', '#d9a066'] as const, awake: ['#ff7a1a', '#ffd34d'] as const },
   /** Aktionsgold (wie überall im Spiel): Rand am Glutstein, solange seine Brücke aus ist („hier kannst du etwas tun“) */
-  gold: '#ffd45a',
+  gold: ACTION_GOLD,
   /** Lava in See, Fluss und Pfütze: Seiten und Leuchten in Orange, oben Honig aus Gelb und Orange mit Vanille-Glanz */
   glut: { orange: '#ff7a1a', yellow: '#ffd34d', glint: '#ffe9a8' },
 };

@@ -36,7 +36,7 @@ import {
   SPECIES,
   figureParts,
   BOOK_PARTS,
-  WARM_PARTS,
+  warmFigure,
   SLEEPY_EYES,
   regionBehind,
   type GateId,
@@ -189,12 +189,13 @@ const partsId = (parts: readonly Part[]) => {
  * Wasser und Fische trägt, und mit Buch, wenn niemand spielt
  */
 const figure = (state: State, sc: Scene, world: World) => [
-  ...(sc.glance ? turnHead(figureParts(sc.look)) : figureParts(sc.look)),
+  ...(sc.glance ? turnHead(body(sc)) : body(sc)),
   ...carried(state, world.realm(state.player.x, state.player.y) === 'hoehle'),
   ...(sc.pose === 'stand' ? [] : BOOK_PARTS(sc.look, sc.pose === 'read' && !sc.reduced && sc.now % 5000 < 450)),
   ...(sc.pose === 'doze' ? SLEEPY_EYES(sc.look) : []),
-  ...(sc.warm && sc.pose === 'stand' ? WARM_PARTS(sc.look) : []),
 ];
+/** Die Figur selbst: steht sie am Rand der Lava, wärmt sie die Hände (Arme nach vorn statt herunter) */
+const body = (sc: Scene) => (sc.warm && sc.pose === 'stand' ? warmFigure(sc.look) : figureParts(sc.look));
 /** Beim Lesen schaut die Figur zum Betrachter */
 const facing = (state: State, sc: Scene) => (sc.pose === 'stand' ? state.player.dir : 's');
 
@@ -830,7 +831,15 @@ export class Renderer {
     }
     for (const p of sc.particles) {
       ctx.fillStyle = p.color;
-      ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+      if (!p.soft) ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+      else if (p.soft.wait <= 0) {
+        // Dampf: rund, halb durchsichtig, verblasst über seine Lebenszeit
+        ctx.globalAlpha = 0.75 * Math.max(0, Math.min(1, p.life / p.soft.full));
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
     }
   }
 

@@ -35,11 +35,6 @@ export function knobBoxes(c: Cell, x: number, y: number, lit = false): Box[] {
   ];
 }
 
-/** Dinge der Lava-Welt je Deko-Art (Laternen blass), sonst null */
-export function lavaBoxes(c: Cell, x: number, y: number): readonly Box[] | null {
-  return c.deco === 'lavaknob' ? knobBoxes(c, x, y) : null;
-}
-
 /** Ist das Feld Lava der Lava-Welt (See, Fluss, Pfütze)? Die Lava draußen in der Landschaft bleibt, wie sie ist */
 export const isGlut = (c: Pick<Cell, 'ground' | 'region'>) => c.ground === 'lava' && c.region === 'lava';
 

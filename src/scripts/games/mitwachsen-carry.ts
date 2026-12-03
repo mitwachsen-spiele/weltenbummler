@@ -9,7 +9,7 @@ import { FISH_PARTS } from '../../data/games/mitwachsen-eis';
 import { JUG_PARTS, LANTERN_PARTS, SHROOM_BASKET_PARTS } from '../../data/games/mitwachsen-hoehle';
 import type { Hands } from './mitwachsen-chores';
 
-type Carry = Pick<Hands, 'basket' | 'shrooms' | 'bucket' | 'fish'> & { lamp?: unknown };
+export type Carry = Pick<Hands, 'basket' | 'shrooms' | 'bucket' | 'fish'> & { lamp?: unknown };
 
 /**
  * Teile für das, was die Figur trägt; `cave`: Sie steht in der Grotte (dort trägt sie das Wasser in einer Kanne). Die
@@ -25,3 +25,10 @@ export const carried = (s: Carry, cave: boolean): Part[] => [
 /** Schlüssel des Modells dazu (die 3D-Ansicht baut je Schlüssel ein Modell) */
 export const carryKey = (s: Carry, cave: boolean) =>
   `${s.basket ? '-basket' : s.shrooms ? '-shrooms' : ''}${s.bucket ? (cave ? '-jug' : '-bucket') : ''}${s.fish ? '-fish' : ''}${s.lamp ? '-lamp' : ''}`;
+
+/**
+ * Sind die Hände frei zum Wärmen am Rand der Lava? Eimer oder Kanne (rechts), Netz (links) und Laterne hält die Figur in
+ * den hängenden Händen; damit wärmt sie nicht, sonst schwebte das Getragene neben den Armen vorn (`warmFigure`). Der
+ * Korb auf dem Rücken stört nicht
+ */
+export const handsFree = (s: Partial<Carry>): boolean => !s.bucket && !s.fish && !s.lamp;

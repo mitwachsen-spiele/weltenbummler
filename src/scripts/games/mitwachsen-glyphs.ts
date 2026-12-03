@@ -15,6 +15,11 @@ export type Particle = {
   color: string;
   size: number;
   still?: true;
+  /**
+   * Weiches Wölkchen statt eines Funkens (Dampf am Rand der Lava): rund und halb durchsichtig, ohne Schwerkraft; es
+   * wartet `wait` Bilder unsichtbar, wächst je Bild um `grow` und verblasst über seine Lebenszeit `full`
+   */
+  soft?: { wait: number; grow: number; full: number };
 };
 
 export const HEART = ['.rr.rr.', 'rrrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'];
@@ -47,7 +52,6 @@ export const SPARKS = {
   hoehle: ['#b48cf0', '#ffffff', '#a07cff'], // … in der Grotte: Lila wie ihr Portal
   wolken: WOLKEN_SPARKS, // … auf der Kuschelwolke: Weiß und Pastell
   lava: ['#ffffff', '#fff0b8', '#f2c27a'], // … im Dampftal: Weiß, Vanille und Honig, nie Rot
-  steam: ['#ffffff', '#f6f3ee', '#ebe6df'], // Dampfwölkchen am Rand der Lava: nur Weiß
 } as const;
 
 /** Pixel-Zeichen zeichnen: unten mittig bei (cx, bottom), jedes Pixel `px` groß */
@@ -110,15 +114,61 @@ export function glints(at: readonly [number, number], colors: readonly string[],
   });
 }
 
-/** Funken fliegen `dt` Sekunden weiter (in Zeit, nicht in Bildern: 120-Hz-Schirme) und fallen; verloschene fallen weg */
+/** Farben des Dampfs am Rand der Lava: nur Weiß; die Blase davor in hellem Vanille */
+export const STEAM = ['#ffffff', '#f6f3ee', '#ebe6df'] as const;
+export const BUBBLE = '#fff4d6';
+const BUBBLE_LIFE = 14;
+
+/**
+ * Dampf am Rand der Lava (#96): Eine runde Blase steigt aus der Lava und platzt („blubb“), danach steigt ein kleines
+ * weißes Wölkchen langsam auf, wird etwas größer und verblasst. Nur aufwärts, ohne Schwerkraft, nichts sprüht oder
+ * fällt zurück (kein Funke, kein Spritzer). Bei reduzierter Bewegung gibt es es nicht (die Hände wärmen trotzdem)
+ */
+export function steamPuff([sx, sy]: readonly [number, number], zoom: number): Particle[] {
+  const bubble: Particle = {
+    x: sx - 3 * zoom,
+    y: sy + 6 * zoom,
+    vx: 0,
+    vy: -0.35 * zoom,
+    life: BUBBLE_LIFE,
+    color: BUBBLE,
+    size: 6 * zoom,
+    soft: { wait: 0, grow: 0.12 * zoom, full: BUBBLE_LIFE },
+  };
+  const puffs = Array.from({ length: 4 }, (_, i): Particle => {
+    const life = 46 + i * 6;
+    return {
+      x: sx + (i - 1.5) * 4 * zoom - 4 * zoom,
+      y: sy,
+      vx: (i - 1.5) * 0.06 * zoom,
+      vy: -(0.45 + (i % 2) * 0.15) * zoom,
+      life,
+      color: STEAM[i % STEAM.length]!,
+      size: (7 + (i % 2) * 3) * zoom,
+      soft: { wait: BUBBLE_LIFE + i * 3, grow: 0.1 * zoom, full: life },
+    };
+  });
+  return [bubble, ...puffs];
+}
+
+/**
+ * Funken fliegen `dt` Sekunden weiter (in Zeit, nicht in Bildern: 120-Hz-Schirme) und fallen (Dampf steigt ohne
+ * Schwerkraft); verloschene fallen weg
+ */
 export function fly(particles: Particle[], dt: number): Particle[] {
   const k = dt * 60;
   for (const p of particles) {
+    if (p.soft && p.soft.wait > 0) {
+      p.soft.wait = Math.max(0, p.soft.wait - k); // wartet unsichtbar (das Wölkchen nach der Blase)
+      continue;
+    }
     p.life -= k;
     if (p.still) continue;
     p.x += p.vx * k;
     p.y += p.vy * k;
-    p.vy += 0.22 * k;
+    if (p.soft)
+      p.size += p.soft.grow * k; // Dampf steigt ohne Schwerkraft und wächst ein wenig
+    else p.vy += 0.22 * k;
   }
   return particles.filter((p) => p.life > 0);
 }

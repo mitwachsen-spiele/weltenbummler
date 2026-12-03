@@ -46,7 +46,8 @@ const key = (x: number, y: number) => `${x},${y}`;
 export type PlanKind = 'floor' | 'crust' | 'lava' | 'deck' | 'knob' | 'switch' | 'cliff';
 /**
  * Ein Feld des Grundrisses [quer, vom Tor weg]: Art, Höhe, Boden; `zone` die Gegend, in der es liegt; `note` welche
- * Brücke (Stelle in `LAVA_BRIDGE_IDS`) an Brückenboden und Geländer; `lane` Platz im Ring des Stapftopfs; `keep`: bleibt
+ * Brücke (Stelle in `LAVA_BRIDGE_IDS`) an Brückenboden und Geländer; `tone` Ton der Brückenplatte im Steinxylophon
+ * (`plateTone`); `lane` Platz im Ring des Stapftopfs; `keep`: bleibt
  * eben und frei (Ring samt Nachbarn, Plätze von Drehkran und Ballon, Zuhause)
  */
 export type PlanCell = {
@@ -57,9 +58,30 @@ export type PlanCell = {
   ground: Ground;
   zone?: ZoneId;
   note?: number;
+  tone?: number;
   lane?: number;
   keep?: true;
 };
+
+/** So viele Töne hat das Steinxylophon der Brücken (Pentatonik, `XYLO` in mitwachsen-lava-bruecken-look.ts) */
+export const XYLO_NOTES = 5;
+/** Ton der `k`-ten Platte vom Brückenkopf aus: hinauf und wieder hinab (0 1 2 3 4 3 2 1 0 …), nie ein Sprung */
+export function plateTone(k: number): number {
+  const period = 2 * (XYLO_NOTES - 1);
+  const i = ((k % period) + period) % period;
+  return i < XYLO_NOTES ? i : period - i;
+}
+
+/**
+ * Schritte vom Brückenkopf (`from`) entlang der Brücke bis zum Feld [u, o]: Jeder Schritt in Richtung `to` zählt eins,
+ * auch die Treppe über eine schräge Brücke (B); ein Schritt quer zu einer geraden Brücke zählt nicht. Eine Richtung zählt
+ * nur, wenn die Brücke in ihr deutlich vorankommt
+ */
+export function stepsAlong(b: LavaBridge, u: number, o: number): number {
+  const [du, dv] = [b.to[0] - b.from[0], b.to[1] - b.from[1]];
+  const sign = (a: number, other: number) => (Math.abs(a) * 2 >= Math.abs(other) ? Math.sign(a) : 0);
+  return (u - b.from[0]) * sign(du, dv) + (o - b.from[1]) * sign(dv, du);
+}
 
 /** Liegt [quer, vom Tor weg] in der Fläche (ohne Klippen)? */
 export const inShape = (u: number, o: number) => (u / rx) ** 2 + ((o - ry) / ry) ** 2 < 1;
@@ -187,6 +209,10 @@ export function lavaPlan(): ReadonlyMap<string, PlanCell> {
         note,
       });
     }
+    // Steinxylophon: Ton je Platte nach ihren Schritten vom Kopf, die erste Platte am Kopf ist der tiefste Ton
+    const deck = [...out.values()].filter((c) => c.kind === 'deck' && c.note === note);
+    const first = Math.min(...deck.map((c) => stepsAlong(b, c.u, c.o)));
+    for (const c of deck) c.tone = plateTone(stepsAlong(b, c.u, c.o) - first);
   });
   // Krustensaum: jeder Boden, der (auch schräg) an Lava grenzt, ein Feld breit, Basalt auf Höhe des Saums
   for (const c of out.values())
@@ -303,7 +329,7 @@ export function cellOf(c: PlanCell): Cell {
   if (c.kind === 'cliff') return { ...base, deco: 'rock', solid: true, region: 'border' };
   if (c.kind === 'knob') return { ...base, deco: 'lavaknob', solid: true, note: c.note };
   if (c.kind === 'switch') return { ...base, deco: 'lavaswitch', solid: true, note: c.note };
-  if (c.kind === 'deck') return { ...base, note: c.note };
+  if (c.kind === 'deck') return { ...base, note: c.note, ...(c.tone === undefined ? {} : { tone: c.tone }) };
   return c.lane === undefined ? base : { ...base, lane: { ride: 'topf', part: 'open', at: c.lane } };
 }
 

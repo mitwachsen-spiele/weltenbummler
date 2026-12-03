@@ -16,7 +16,7 @@ import { lavaRow } from '../../mitwachsen-apron';
 import { PACK_IDS } from '../../mitwachsen-packs';
 import { EIS_PACK, LAVA_PACK, PACKS, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { lanePath, lavaPlan, placeLava } from './mitwachsen-lava';
-import { glutBox, glutTop, lavaBoxes } from './mitwachsen-lava-look';
+import { glutBox, glutTop, knobBoxes } from './mitwachsen-lava-look';
 import { pack } from '.';
 
 beforeAll(() => tryLive('lava'));
@@ -221,12 +221,12 @@ describe('Lava-Welt: Paket und Entwickler-Schalter', () => {
 
   it('Steinknubbel: Sockel, Bauch, Laterne (blass, ohne Spielstand) und Steinhut, in der Hülle des Felds', async () => {
     const c = { h: 1, ground: 'basalt', deco: 'lavaknob', region: 'lava', solid: true, biome: 'lava' } as const;
-    const boxes = lavaBoxes(c, 3, 4)!;
+    const boxes = knobBoxes(c, 3, 4, false);
     expect(boxes).toHaveLength(4);
     expect(boxes[2]!.slice(6, 8)).toEqual([...LAVA_COLORS.lantern.off]); // die Laterne schläft noch
     expect(boxes.every(([x, y, z, wd, d]) => x >= 3 && y >= 4 && x + wd <= 4 && y + d <= 5 && z >= 1)).toBe(true);
-    expect(lavaBoxes({ ...c, deco: 'rock' }, 3, 4)).toBeNull();
     const w = {} as World;
+    expect(pack.view?.decos.lavaknob?.(w, { ...c, deco: 'rock' }, 3, 4, { picked: {}, packs: {} } as never)).toBeNull();
     expect(pack.view?.decos.lavaknob?.(w, c, 3, 4, { picked: {}, packs: {} } as never)).toEqual(boxes);
     expect(pack.view?.ground(c, 3, 4, false)).toBeNull();
     const v3 = await pack.view3d!();

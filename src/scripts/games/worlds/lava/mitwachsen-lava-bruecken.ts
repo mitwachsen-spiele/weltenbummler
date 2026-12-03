@@ -60,17 +60,12 @@ export function withLavaLit(packs: Readonly<Record<string, unknown>>, n: number)
 export const isDeck = (c: Pick<Cell, 'region' | 'ground' | 'deco' | 'solid' | 'note'>): boolean =>
   c.region === 'lava' && c.ground === 'basalt' && c.deco === null && !c.solid && c.note !== undefined;
 
-/** So viele Töne hat das Steinxylophon (Pentatonik, `XYLO` in mitwachsen-lava-bruecken-look.ts) */
-export const XYLO_NOTES = 5;
 /**
- * Ton der Platte (x, y): Jeder Schritt geradeaus über die Brücke ist der nächste Ton, hinauf und wieder hinab
- * (0 1 2 3 4 3 2 1 …), nie ein Sprung; fest je Feld, in jeder Lage der Welt
+ * Ton der Platte `c` (0 … 4): Jeder Schritt über die Brücke ist der Nachbarton, hinauf und wieder hinab (0 1 2 3 4 3 2
+ * 1 …), nie ein Sprung, auch über die schräge Brücke B; gezählt beim Bau entlang ihrer Brücke (`Cell.tone`,
+ * `plateTone` in mitwachsen-lava.ts), so in jeder Lage der Welt
  */
-export function plateNote(x: number, y: number): number {
-  const period = 2 * (XYLO_NOTES - 1);
-  const i = (((x + y) % period) + period) % period;
-  return i < XYLO_NOTES ? i : period - i;
-}
+export const plateNote = (c: Pick<Cell, 'tone'>): number => c.tone ?? 0;
 
 /**
  * Die Figur läuft in einen Glutstein, dessen Brücke noch aus ist: Die Laternen gehen an (gespeichert, `glutbridge`),
@@ -84,7 +79,7 @@ export const lavaBridgeBump: WorldRules['bump'] = (s, c, x, y, events, { walks }
     events.push({ type: 'glutbridge', x, y, n: c.note });
     return true;
   }
-  if (walks && isDeck(c) && lavaLitOf(s.packs).has(c.note!)) events.push({ type: 'xylo', x, y, n: plateNote(x, y) });
+  if (walks && isDeck(c) && lavaLitOf(s.packs).has(c.note!)) events.push({ type: 'xylo', x, y, n: plateNote(c) });
   return false;
 };
 
