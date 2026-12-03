@@ -4,7 +4,8 @@
 // dazu die Steine der Bahn, die erst mit ihr kommen (Paket der Bahn): am Bahnhof Bär ab Bau 1 und am
 // Lokschuppen ab Bau 2 (worlds/bahn/mitwachsen-stones.ts), und der Stein am Grubenhalt, den der Maulwurf mit dem
 // Glitzergang bringt (`grube`, Paket der Grubenbahn, worlds/grube/mitwachsen-funkel.ts), und der Stein am Wolkenbett
-// der Wolkenwelt (`wolkenbett`, Paket der Wolkenwelt, hinter `WOLKEN_LIVE`). Läuft die Figur hinein, erklingt die
+// der Wolkenwelt (`wolkenbett`, Paket der Wolkenwelt, hinter `WOLKEN_LIVE`) und der Stein am Kachelofen-Bett der
+// Lava-Welt (`lavabett`, Paket der Lava-Welt, hinter `LAVA_LIVE`). Läuft die Figur hinein, erklingt die
 // Melodie des Ortes, später danach die eingesprochene Geschichte. Titel und Texte stehen in mitwachsen-story-texts.ts
 // (nicht im Spiel, das nur Melodie und Aufnahme spielt).
 // Aufnahmen: public/games/mitwachsen/stimme/<id>.m4a ablegen und hier bei `voice` eintragen (ein Test prüft die Datei).
@@ -21,7 +22,8 @@ export type StoryId =
   | 'lokschuppen'
   | 'bahnhof'
   | 'grube'
-  | 'wolkenbett';
+  | 'wolkenbett'
+  | 'lavabett';
 
 /** Melodie: Töne [Hz, Länge in s, Lautstärke?] nacheinander, alle aus der Pentatonik C–D–E–G–A */
 export type Melody = {
@@ -46,6 +48,11 @@ export const CAVE_STONE: Point = [-3, 1];
  * relativ zum Wolkenbett (`HOMES.wolken`). Er erzählt seine eigene Geschichte, nicht die zweite Fassung des Wolkentors
  */
 export const CLOUD_STONE: Point = [-3, 1];
+/**
+ * Klangstein am Kachelofen-Bett im Dampftal der Lava-Welt (`lavabett`, setzt das Paket der Lava-Welt, #96 Aufgabe 2):
+ * genauso links vorn, relativ zum Lava-Bett (`HOMES.lava`)
+ */
+export const LAVA_STONE: Point = [-3, 1];
 
 // Töne der Pentatonik
 const C3 = 130.81,
@@ -275,6 +282,22 @@ export const STORIES: Record<StoryId, Story> = {
         [E5, 0.4],
         [D5, 0.4],
         [C5, 0.9],
+      ],
+    },
+  },
+  lavabett: {
+    // ein tiefes, warmes Wiegenlied wie Blubbern im Topf: langsam hinunter, zum Schluss ganz ruhig
+    melody: {
+      wave: 'sine',
+      gap: 0.08,
+      notes: [
+        [G4, 0.4],
+        [E4, 0.4],
+        [D4, 0.4],
+        [E4, 0.3],
+        [C4, 0.5],
+        [G3, 0.4],
+        [C4, 0.9],
       ],
     },
   },

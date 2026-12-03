@@ -325,6 +325,10 @@ Das Kind kann noch nicht lesen, darum erzählen die Geschichten Klangsteine. Ein
 
 > Hier oben schlafen die Wolken. Wenn du müde bist, deckt dich das Wolkenbett zu, und die Sterne sagen Gute Nacht.
 
+**Am Kachelofen-Bett** (`lavabett`, Klangstein links vorn am Kachelofen-Bett im Dampftal der Lava-Welt, kommt mit ihrem Paket, für das Kind erst mit der Freischaltung; #96, Aufgabe 2, Text noch nicht vom Vater freigegeben)
+
+> Hier im Dampftal ist es warm wie an einem Kachelofen. Dein Bett steht auf einer warmen Steinbank, und von hier siehst du den Glutsee leuchten. Die Lava ist warm wie eine Laterne. Wir schauen sie nur an. Im Beet wachsen runde Kürbisse, und die Quelle hat warmes Wasser, für alle Tiere der Lava-Welt.
+
 **Tor zum Wald** (`wald`)
 
 > Hinter diesem Tor stehen so viele Bäume, dass die Sonne nur in kleinen Flecken bis auf den Boden kommt. Dort wohnen ein Reh und ein Specht, der den ganzen Tag an die Bäume klopft: tock, tock, tock. Das Tor ist noch zu. Aber der Specht klopft schon mal an, damit es bald aufgeht.
