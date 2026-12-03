@@ -397,7 +397,7 @@ describe('Bild und Ton der Brücken', () => {
     const deck = { h: 1, ground: 'basalt', deco: null, region: 'lava', solid: false, biome: 'lava', note: 1 } as const;
     expect(pack.view?.ground(deck, 3, 4, true)).toBeNull();
     const v3 = await pack.view3d!();
-    expect(v3.ground(deck, ['lava'])).toBeNull();
+    expect(v3.ground(deck, ['lava'], 3, 4)).toBeNull();
     expect(v3.decos.lavaswitch).toBe(bridgeDeco);
     expect(pack.view?.decos.lavaswitch).toBe(bridgeDeco);
     expect(v3.stamp!({})).not.toBe(v3.stamp!({ lava: { bruecken: ['a'] } }));
