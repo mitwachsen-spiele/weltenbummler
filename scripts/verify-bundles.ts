@@ -149,7 +149,8 @@ export const RULES: Rule[] = [
     // Gemessen 51,5 KB (04.12.2026, Aufgabe 5, Pünktchen samt Modell, Stein, Plattenreihe und Glutkaskade, auf
     // Aufgabe 6): über der Grenze, darum gemessen + 10 %. Gemessen 61,8 KB (04.12.2026, Aufgabe 7, Stapftopf mit Regeln,
     // Halt und Zahlensteinen, Modell, Bild und Ton, dazu die mit dem Wolken-Paket geteilten Bausteine `flight` und
-    // `mitwachsen-digits`, auf Aufgabe 5): über der Grenze, darum gemessen + 10 %
+    // `mitwachsen-digits`, auf Aufgabe 5): über der Grenze, darum gemessen + 10 %. Gemessen 65,4 KB (04.12.2026, Aufgabe 2,
+    // Zuhause im Dampftal, auf Aufgabe 7): 3,8 % Luft, Grenze unverändert
     budget: 68 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
