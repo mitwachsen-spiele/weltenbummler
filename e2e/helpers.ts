@@ -238,6 +238,55 @@ export const play = (page: Page, ms: number) =>
     [ms, FRAME_MS, TICK_MS] as const,
   );
 
+/** Eine Pose eines Fahrzeugs in einem Bild (`rideFrames`): Lage, Kurs (`yaw`), ob es gerade fährt (`go`) */
+export type RidePose = { x: number; y: number; yaw: number; go: boolean };
+
+/**
+ * Test-Uhr: Fahrt Bild für Bild wie `play` (je Takt ein Takt der Regeln und zwei Bilder im Abstand `FRAME_MS`) und je
+ * Bild die Pose des Körpers `id`, höchstens `max` Takte und nur, solange die Figur fährt. `frames: false` spielt nur die
+ * Takte, ohne Bild und Pose (schnell vorspulen); `near`: hält vorher an, sobald die Figur näher als `reach` Felder an
+ * diesem Punkt ist. Kein Warten auf Zeit: Es zählt nur, was die Test-Uhr abspielt (Aufgabe 19, Ballon geschmeidig)
+ */
+export const rideFrames = (
+  page: Page,
+  id: string,
+  {
+    max,
+    frames = true,
+    near,
+    reach = 0,
+  }: { max: number; frames?: boolean; near?: readonly [number, number]; reach?: number },
+) =>
+  page.locator('larmic-mitwachsen').evaluate(
+    async (node, [body, count, withFrames, goal, dist, frame]) => {
+      type Pose = { x: number; y: number; yaw: number; go: boolean };
+      const el = node as unknown as Clocked & {
+        state: { ride?: { phase: string }; player: { x: number; y: number } };
+        rides: readonly { id: string; x: number; y: number; yaw?: number }[];
+      };
+      const clock = (window as unknown as { __MW_TEST: TestClock }).__MW_TEST;
+      const out: Pose[] = [];
+      const shot = () => {
+        el.frame(performance.now());
+        const b = el.rides.find((r) => r.id === body);
+        if (b) out.push({ x: b.x, y: b.y, yaw: b.yaw ?? Number.NaN, go: el.state.ride?.phase === 'go' });
+      };
+      for (let i = 0; i < count && el.state.ride; i++) {
+        const p = el.state.player;
+        if (goal && Math.hypot(p.x - goal[0], p.y - goal[1]) < dist) break;
+        await clock.idle(el);
+        clock.ms += frame;
+        el.apply({ type: 'tick', held: el.pace.held() });
+        if (withFrames) shot();
+        clock.ms += frame;
+        if (withFrames) shot();
+      }
+      await clock.idle(el);
+      return out;
+    },
+    [id, max, frames, near ?? null, reach, FRAME_MS] as const,
+  );
+
 /**
  * 3D: Nur jedes `n`-te Bild auf dem Schirm wirklich an WebGL geben (`n = 1`: wieder jedes). Software-WebGL braucht in
  * der Pipeline je Bild 80–150 ms, auch in kleinem Fenster (die Ecken der Welt und die Schattenkarte kosten), und die
