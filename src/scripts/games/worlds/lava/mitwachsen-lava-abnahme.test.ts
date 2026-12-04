@@ -17,9 +17,9 @@ import { OCHRE, flatColors } from '../../mitwachsen-ground-2d';
 import { leader } from '../../mitwachsen-guide';
 import { mapColor } from '../../mitwachsen-map';
 import { postcard } from '../../mitwachsen-plate';
-import { goalsOf, quiet, sightStep, sightsOf, type Lure, type SightEvent } from '../../mitwachsen-sight';
+import { CALM, GIVE_UP, goalsOf, quiet, sightStep, sightsOf, type Lure, type SightEvent } from '../../mitwachsen-sight';
 import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
-import { standHeight, type World } from '../../mitwachsen-world';
+import { canStep, standHeight, type World } from '../../mitwachsen-world';
 import { EIS_PACK, LAVA_PACK, worldOf } from '../../test-worlds';
 import { yardOf } from './mitwachsen-lava';
 import { LAVA_IDS, MEET_SIGHTS, meetId } from './mitwachsen-lava-tiere';
@@ -260,6 +260,78 @@ describe('Begegnungen führen zum Tier, wo es gerade ist (Abnahme, Punkt 3)', ()
     expect(events.filter((e) => e.what === 'leave')).toEqual([]);
     expect(s.lure?.friend?.at).toEqual(to);
     expect(s.lure?.goal?.at).toEqual(to);
+    // das Tier läuft weiter fort, schneller, als das Kind folgt: Der Fortschritt zählt je neuem Feld, kein Fehlversuch
+    for (let n = 1; n <= GIVE_UP * 2; n++) {
+      s.tick++;
+      if (n % 10 === 0 && w.realm(panda.x - 1, panda.y) === 'lava') panda.x--;
+      if (n % 20 === 0) s.player = { ...s.player, x: s.player.x - 1 };
+      sightStep(s, w, 'tick', events, only);
+      expect(s.lure?.friend?.id).toBe(id);
+    }
+    expect(s.lure?.tries[id] ?? 0).toBe(0);
+    expect(events.filter((e) => e.what === 'leave')).toEqual([]);
+  });
+
+  it('mehrere Arten zugleich ungetroffen, die Tiere laufen umher: Der Freund bleibt bei seiner Art, solange das Kind folgt', () => {
+    for (const seed of [1, 2]) {
+      const w = lavaWorld(seed);
+      let s: State = { ...awake(w), found: ['klangstein'], wokeAt: -CALM };
+      expect(LAVA_IDS.every((sp) => !s.met.some((m) => m.startsWith(`lava:${sp}`)))).toBe(true);
+      /** Nächster Schritt der Figur zum Tier auf `to`: kürzester Weg bis daneben, dann hinein (wie ein Kind, das folgt) */
+      const toward = (to: Point): Dir | undefined => {
+        const { x: px, y: py } = s.player;
+        const dirTo = (nx: number, ny: number) =>
+          (Object.entries(DIRS) as [Dir, readonly [number, number]][]).find(
+            ([, [dx, dy]]) => dx === nx - px && dy === ny - py,
+          )?.[0];
+        const beside = (x: number, y: number) => Math.abs(x - to[0]) + Math.abs(y - to[1]) === 1;
+        if (beside(px, py)) return dirTo(...to);
+        const prev = new Map<string, string>([[`${px},${py}`, '']]);
+        const queue: Point[] = [[px, py]];
+        for (let i = 0; i < queue.length && i < 4000; i++) {
+          const [x, y] = queue[i]!;
+          if (beside(x, y)) {
+            let k = `${x},${y}`;
+            while (prev.get(k) !== `${px},${py}`) k = prev.get(k)!;
+            return dirTo(...(k.split(',').map(Number) as [number, number]));
+          }
+          for (const [dx, dy] of Object.values(DIRS)) {
+            const [nx, ny] = [x + dx, y + dy];
+            if (prev.has(`${nx},${ny}`) || !canStep(w, s.openGates, x, y, nx, ny)) continue;
+            if (s.animals.some((a) => a.x === nx && a.y === ny && !a.aloft)) continue;
+            prev.set(`${nx},${ny}`, `${x},${y}`);
+            queue.push([nx, ny]);
+          }
+        }
+        return undefined;
+      };
+      const sights = sightsOf([LAVA_PACK]);
+      const guided = new Set<string>();
+      // fort darf der Freund nur, wenn das Kind das Tier getroffen hat (dann ist die Begegnung erledigt)
+      const met = (id: string) => s.found.includes(id) || !!sights.find((x) => x.id === id)?.done?.(s);
+      let led: string | undefined;
+      let switched = 0;
+      const leaves: GameEvent[] = [];
+      for (let n = 0; n < 1500; n++) {
+        const f = s.lure?.friend;
+        const cmds: Cmd[] = [TICK];
+        if (f && n % 3 === 0) {
+          const dir = toward(f.at);
+          if (dir) cmds.push({ type: 'move', dir });
+        }
+        const r = run(s, w, cmds);
+        s = { ...r.s, late: false };
+        leaves.push(...r.events.filter((e) => e.type === 'sight' && e.what === 'leave' && !met(e.id)));
+        const now = s.lure?.friend?.id;
+        if (led && now && now !== led && !met(led)) switched++;
+        if (now) guided.add(now);
+        led = now ?? (led && met(led) ? undefined : led);
+      }
+      expect(leaves).toEqual([]);
+      expect(switched).toBe(0);
+      // geführt und getroffen: mehrere Arten nacheinander
+      expect([...guided].filter((id) => id.startsWith('lava:') && met(id)).length).toBeGreaterThan(1);
+    }
   });
 });
 

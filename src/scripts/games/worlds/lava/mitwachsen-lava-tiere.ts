@@ -10,7 +10,7 @@ import { REGIONS, animalId, speciesOf, type Point, type Region } from '../../../
 import { LAVA_SPECIES, type LavaSpeciesId } from '../../../../data/games/mitwachsen-lava';
 import { LAVA, type LavaHaunt } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import type { Cell } from '../../mitwachsen-cell';
-import type { Sight } from '../../mitwachsen-sight';
+import type { Sight, Sighted } from '../../mitwachsen-sight';
 import { findSpawns } from '../../mitwachsen-spawns';
 import type { Scored } from '../../sfx';
 
@@ -59,12 +59,20 @@ const LAVA_SPECIES_MARK = '#ffe9a8';
 /** Kennung der Begegnung einer Art (steht im Spielstand unter `found`, sobald gefunden) */
 export const meetId = (species: LavaSpeciesId) => `lava:${species}`;
 
+/** Tagesplatz des ersten Tiers einer Art (`spawn`), sonst sein Wohnort in der Welt */
+function daySpot(world: Parameters<Sight['cells']>[0], s: Sighted, species: LavaSpeciesId): Point | undefined {
+  const id = animalId('lava', species);
+  const p = s.animals.find((a) => a.id === id)?.spawn ?? world.spawns.get(id);
+  return p && [p[0], p[1]];
+}
+
 /**
  * Begegnung je Art: lockt dort, wo ein Tier der Art gerade ist, bis eines getroffen ist (Nachtrag zu #96: Die Tiere
  * laufen tagsüber umher, gemessen bis 9 Felder vom Tagesplatz; Glitzi führte auf ein leeres Feld). Die Felder sind
  * die Tiere der Art, die frei in der Lava-Welt umherlaufen (nicht in der Luft, nicht zu Hause); das Hinführen nimmt das
  * der Figur nächste (`goalsOf`) und führt weiter, wenn es weiterläuft (`roams`). Ohne ein solches Tier: der Tagesplatz
- * des ersten (`spawn`), sonst der Wohnort der Welt. Zuerst zum nächsten vom Bett aus, wie jede Sehenswürdigkeit
+ * des ersten (`spawn`), sonst der Wohnort der Welt. Zuerst zum nächsten vom Bett aus, wie jede Sehenswürdigkeit; die
+ * Reihenfolge zählt nach diesem festen Tagesplatz (`order`), nicht nach den Tieren, die umherlaufen
  */
 export const MEET_SIGHTS: readonly Sight[] = LAVA_IDS.map((species): Sight => ({
   id: meetId(species),
@@ -78,11 +86,11 @@ export const MEET_SIGHTS: readonly Sight[] = LAVA_IDS.map((species): Sight => ({
         world.realm(a.x, a.y) === 'lava',
     );
     if (live.length) return live.map((a): Point => [a.x, a.y]);
-    const id = animalId('lava', species);
-    const p = s.animals.find((a) => a.id === id)?.spawn ?? world.spawns.get(id);
-    return p ? [[p[0], p[1]]] : [];
+    const p = daySpot(world, s, species);
+    return p ? [p] : [];
   },
   roams: true,
+  order: (world, s) => daySpot(world, s, species),
   done: (s) => s.met.some((id) => id.startsWith('lava:') && speciesOf(id) === species),
   call: (_, [x, y]) => ({ type: 'meet', x, y, voice: species }),
   color: LAVA_SPECIES_MARK,
