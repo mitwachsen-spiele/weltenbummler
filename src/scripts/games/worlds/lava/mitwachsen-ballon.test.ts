@@ -144,9 +144,9 @@ describe('Glutballon: Eintrag', () => {
     expect(BALLON_SPEC.loop ?? BALLON_SPEC.slide ?? BALLON_SPEC.ferry).toBeUndefined();
     expect(BALLON_SPEC.signal).toEqual([110, 164.81]);
     expect(BALLON_SPEC.signal.every(penta)).toBe(true);
-    // nur der Glutballon hat einen Platz für Glitzi; die anderen Pendel bleiben, wie sie waren
-    expect(RIDES.filter((r) => r.perch).map((r) => r.id)).toEqual(['ballon']);
-    expect(vehiclesOf([LAVA_PACK]).map((v) => v.spec.id)).toEqual(['ballon']);
+    // nur der Glutballon und der Stapftopf (Aufgabe 7) haben einen Platz für Glitzi; die anderen bleiben, wie sie waren
+    expect(RIDES.filter((r) => r.perch).map((r) => r.id)).toEqual(['topf', 'ballon']);
+    expect(vehiclesOf([LAVA_PACK]).map((v) => v.spec.id)).toEqual(['ballon', 'topf']); // samt Stapftopf (`rules.more`)
     expect(LAVA_PACK.sights!.map((x) => x.id)).toContain('halt:ballon');
   });
 });

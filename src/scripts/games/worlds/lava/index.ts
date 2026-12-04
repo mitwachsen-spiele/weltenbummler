@@ -7,7 +7,9 @@
 // Sehenswürdigkeiten, zu denen Glitzi führt (mitwachsen-lava-bruecken.ts). Aufgabe 5: Pünktchen, der Salamander, als Bote
 // (`rules.herald`, mitwachsen-puenktchen.ts: fällig beim Einschlafen, wenn alle Arten samt Wolken getroffen sind, sitzt am
 // Bett des Aufwachens, „Komm mit“, Plattenreihe am Vorfeld) samt der Glutkaskade am Lavator (`rules.ritual`,
-// mitwachsen-glut.ts), Modell (`PUNKT_FINE`) und Spielstand (mitwachsen-lava-save.ts). Hinter dem Schalter `LAVA_LIVE`
+// mitwachsen-glut.ts), Modell (`PUNKT_FINE`) und Spielstand (mitwachsen-lava-save.ts). Aufgabe 7: der Stapftopf, die
+// Rundfahrt um den Glutsee, mit Zahlensteinen (`rules.more`, mitwachsen-topf.ts, Bild und Ton in
+// mitwachsen-topf-look.ts). Hinter dem Schalter `LAVA_LIVE`
 // (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das Lavator hat
 // dann keinen Schlüssel) und baut es nicht ein; nur der Entwickler-Schalter holt es (`/?entwickler=lava`,
 // mitwachsen-dev.ts). Seit Aufgabe 9 Wetter und Licht (mitwachsen-lava-wetter.ts: Geysirsteine pusten beim
@@ -34,6 +36,7 @@ import { buildLava, placeLava } from './mitwachsen-lava';
 import { LAVA_BRIDGE_SIGHTS, lavaBridgeBump } from './mitwachsen-lava-bruecken';
 import { dawnLava } from './mitwachsen-lava-save';
 import { PUNKT_RULES } from './mitwachsen-puenktchen';
+import { STONES_SIGHT, topf, topfBump } from './mitwachsen-topf';
 import { view } from './view-2d';
 import { GEYSER_SIGHT, geyserBump } from './mitwachsen-lava-wetter';
 
@@ -43,19 +46,24 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   build: buildLava,
   place: placeLava,
   // Hineinlaufen in einen Glutstein, Betreten einer Platte einer angeschalteten Brücke (mitwachsen-lava-bruecken.ts),
-  // Hineinlaufen in einen Geysirstein (Aufgabe 9, mitwachsen-lava-wetter.ts); Pünktchen, der Bote
-  // (mitwachsen-puenktchen.ts), und die Glutkaskade am Lavator (mitwachsen-glut.ts); der Glutballon
-  // (mitwachsen-ballon.ts): Pendel zwischen der Bucht und dem Basaltkreis am Portalstein der Lichtung
+  // Hineinlaufen in einen Geysirstein (Aufgabe 9, mitwachsen-lava-wetter.ts), Betreten eines Zahlensteins des
+  // Stapftopfs; Pünktchen, der Bote (mitwachsen-puenktchen.ts), und die Glutkaskade am Lavator (mitwachsen-glut.ts); der
+  // Glutballon (mitwachsen-ballon.ts): Pendel zwischen der Bucht und dem Basaltkreis am Portalstein der Lichtung; der
+  // Stapftopf, die Rundfahrt um den Glutsee (Aufgabe 7, mitwachsen-topf.ts; Fahrregeln aus dem Paket der Fahrzeuge)
   rules: {
     bump: (s, c, x, y, events, move) =>
-      geyserBump(s, c, x, y, events, move) || lavaBridgeBump(s, c, x, y, events, move),
+      geyserBump(s, c, x, y, events, move) ||
+      lavaBridgeBump(s, c, x, y, events, move) ||
+      topfBump(s, c, x, y, events, move),
     herald: PUNKT_RULES,
     ritual: GLUT,
     vehicle: ballon,
+    more: [topf],
   },
   // die Glutsteine, bis ihre Brücke an ist, und die Geysirsteine, bis einer angestoßen ist (zum nächsten vom Bett aus
-  // führt Glitzi, sonst der Funkelfreund); der Halt des Glutballons lockt bis zur ersten Fahrt, Glitzi führt hin
-  sights: [...LAVA_BRIDGE_SIGHTS, GEYSER_SIGHT, haltSight(ballon)],
+  // führt Glitzi, sonst der Funkelfreund); die Halte des Glutballons und des Stapftopfs locken bis zur ersten Fahrt, die
+  // Zahlensteine des Stapftopfs, bis einer betreten ist (alles vom ersten Besuch an), Glitzi führt hin
+  sights: [...LAVA_BRIDGE_SIGHTS, GEYSER_SIGHT, haltSight(ballon), haltSight(topf), STONES_SIGHT],
   dawn: dawnLava, // am nächsten echten Spieltag wacht Pünktchen auf, wenn er am Abend schlafend kam
   view,
   view3d: () => import('./view-3d').then((m) => m.view3d),

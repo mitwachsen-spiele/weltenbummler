@@ -277,7 +277,7 @@ describe('Glitzi bleibt: Fahrzeuge und Hinführen', () => {
     const [x, y] = farFrom(woke, w, 'lichtung', STAY + 4);
     return run({ ...woke, player: { ...woke.player, x, y } }, w, ticks(30)).s;
   }
-  const riding = (s: State, id: 'schlitten' | 'hoehle' | 'grube' | 'raupe' | 'ballon'): State => ({
+  const riding = (s: State, id: 'schlitten' | 'hoehle' | 'grube' | 'raupe' | 'ballon' | 'topf'): State => ({
     ...s,
     ride: { id, phase: 'go', at: s.tick, pos: 3, speed: 1, to: 'out', feast: false, jingleAt: 0, greeted: [] },
   });
@@ -359,6 +359,27 @@ describe('Glitzi bleibt: Fahrzeuge und Hinführen', () => {
     expect(bodies.some((b) => b.pillion)).toBe(true);
     // ein Fahrzeug ohne Platz und ohne Tunnel (der Schlitten): er fliegt nebenher
     expect(glitzi(run(riding(s, 'schlitten'), w, ticks(1)).s)!.aboard).toBeUndefined();
+  });
+
+  it('auf dem Stapftopf der Lava-Welt (#96, `RideSpec.perch`) sitzt er mit, auf dem Deckelknauf, auch auf einer Runde ohne Tunnel; danach landet er bei ihr', () => {
+    const w = worldFor(1);
+    const s = following(w);
+    let cur = riding(s, 'topf');
+    for (let i = 0; i < 3; i++) {
+      cur = run(cur, w, ticks(1)).s;
+      const d = glitzi(cur)!;
+      expect(d).toMatchObject({ aboard: true, aloft: true, x: cur.player.x, y: cur.player.y });
+      expect(d.bench).toBeUndefined();
+    }
+    // im Bild ein Mitfahrer ohne Sattel (den Platz auf dem Knauf gibt der Topf, `withPillion`), kein Flieger daneben
+    const bodies = flightBodies(cur, w, AT);
+    expect(bodies.some((b) => b.id === 'glitzi:flug')).toBe(false);
+    expect(bodies.some((b) => b.pillion)).toBe(true);
+    const off = run({ ...cur, ride: undefined }, w, ticks(2)).s;
+    const d = glitzi(off)!;
+    expect(d.aboard).toBeUndefined();
+    expect(d.aloft).toBeUndefined();
+    expect(cheb(d, [off.player.x, off.player.y])).toBeLessThanOrEqual(LOST);
   });
 
   it.each(['grube'] as const)(

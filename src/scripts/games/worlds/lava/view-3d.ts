@@ -3,7 +3,8 @@
 // Orange, nie Rot (`ground`, nur auf Lava der Gegend `lava`; die Lava draußen bleibt). Aufgabe 4 (Brücken): Knubbel mit
 // Laternen und der Glutstein am Brückenkopf (Quader aus mitwachsen-lava-bruecken-look.ts, wie in 2D); geht eine Brücke
 // an, baut 3D die Stücke neu (`stamp`). Seit Aufgabe 9 Geysirsteine, Glutbäume und Blubberschlamm (Quader wie in 2D)
-// und die Herdplatten-Nacht (`cool`). Braucht Three.js (wie die 3D-Ansicht) und kommt darum erst, wenn die 3D-Ansicht
+// und die Herdplatten-Nacht (`cool`). Aufgabe 7: Basaltkreis und Zahlensteine des Stapftopfs (mitwachsen-topf-look.ts;
+// den Topf selbst zeichnet die Ebene der Körper). Braucht Three.js (wie die 3D-Ansicht) und kommt darum erst, wenn die 3D-Ansicht
 // es will (`pack.view3d`, index.ts): im Build
 // `_astro/welt-lava-3d.<hash>.js` mit eigener Grenze (scripts/verify-bundles.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
@@ -13,6 +14,7 @@ import type { Ground, View3D } from '../../mitwachsen-view-3d';
 import { glutTop, isGlut } from './mitwachsen-lava-look';
 import { bridgeDeco, lavaBridgeStamp } from './mitwachsen-lava-bruecken-look';
 import { coolNow, wetterDeco } from './mitwachsen-lava-wetter-look';
+import { topfDeco } from './mitwachsen-topf-look';
 
 /**
  * Lava der Lava-Welt: glatte Kachel, leuchtet in Orange (statt Rost mit Rot-Orange wie die Lava draußen); oben Gelb, auf
@@ -28,6 +30,8 @@ export const view3d: View3D = {
     geysir: wetterDeco,
     glutbaum: wetterDeco,
     lavamud: wetterDeco,
+    potstop: topfDeco, // Stapftopf (Aufgabe 7): Kreis und Zahlensteine
+    potstone: topfDeco,
   },
   // Basalt, Moos und Sand wie im Atlas (mitwachsen-geo.ts)
   ground: (c, _open, x, y) => (isGlut(c) ? { ...GLUT, top: glutTop(x, y) } : null),

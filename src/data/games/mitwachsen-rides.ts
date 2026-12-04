@@ -34,7 +34,7 @@ export type RideId =
   | 'trage-berg'
   | 'trage-bluete'
   | 'rutsche'
-  | 'topf' // Stapftopf, die Rundfahrt der Lava-Welt (#96, Aufgabe 7); bis dahin nur sein freigehaltener Ring (`Cell.lane`)
+  | 'topf' // Stapftopf, die Rundfahrt der Lava-Welt (#96, Aufgabe 7): ein Kupfertopf auf vier Beinen, einmal um den Glutsee
   | 'ballon'; // Glutballon, das Pendel der Lava-Welt zur Lichtung (#96, Aufgabe 6)
 
 /**
@@ -78,8 +78,9 @@ type RideBase = {
   always?: true;
   /**
    * Glitzi, der Begleiter, hat darin einen sichtbaren Platz und fährt mit (`aboard`, wie im Tunnel; das Fahrzeug gibt
-   * ihm im Bild den Platz, `RideBody.spare`): der Glutballon (auf dem Korbrand neben der Figur, #96 Aufgabe 6). Ohne
-   * fliegt er nebenher, nur durch einen Tunnel (`tunnel`) sitzt er auch mit darin
+   * ihm im Bild den Platz, `RideBody.spare`): der Glutballon (auf dem Korbrand neben der Figur, #96 Aufgabe 6), der
+   * Stapftopf (auf dem Deckelknauf, #96 Aufgabe 7). Ohne fliegt er nebenher, nur durch einen Tunnel (`tunnel`) sitzt er
+   * auch mit darin
    */
   perch?: true;
   /**
@@ -229,6 +230,23 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     color: '#cdb8f0',
     loop: true,
     always: true,
+  },
+  // Stapftopf, die Rundfahrt der Lava-Welt (#96, Aufgabe 7): ein Kupfertopf auf vier Stummelbeinen stapft vom
+  // Basaltkreis beim Dampftal einmal auf dem Ring um den Glutsee und zurück (78 Felder, mit 2 Feldern je s wie geplant
+  // 39 s; der Entwurf rechnete 60 Felder, also 30 s, der gebaute Ring hat 76; mindestens 25 s). Langsamer als die
+  // Figur zu Fuß (knapp 4 je s) und als jede andere Rundfahrt. Vom ersten Besuch an da (`always`), Glitzi sitzt auf dem
+  // Deckelknauf (`perch`). Signal: die Kesselpfeife G5 → C6, darüber ihr „pfff“ auf G6 (G5 → C6 allein ist der Ruf
+  // eines Wolken-Tiers)
+  {
+    id: 'topf',
+    gate: 'lava',
+    ticks: [250, 450],
+    pace: 0.2,
+    signal: [783.99, 1046.5, 1567.98],
+    color: '#c87a3e',
+    loop: true,
+    always: true,
+    perch: true,
   },
   // Glitzi, der Glitzerdrache (Paket der Wolkenwelt, Plan docs/games/wolkenwelt.md, Teil A): Die Figur sitzt im Sattel;
   // der erste Flug vom Bett zur Bucht des Wolkentors (nur hin, `RideRoute.oneway`), nach dem Glitzerfeuer als Begleiter

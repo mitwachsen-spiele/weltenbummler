@@ -158,11 +158,13 @@ describe('Schleife (RideRoute.loop, die Grubenbahn)', () => {
       ['rodel', undefined, undefined, undefined],
       ['rutsche', undefined, undefined, undefined],
     ]);
-    // drei Rundfahrten: Funkel in der Grotte, die Schneeraupe im Eis, seit #27 die Glitzerblase in der Wolkenwelt
+    // vier Rundfahrten: Funkel in der Grotte, die Schneeraupe im Eis, seit #27 die Glitzerblase in der Wolkenwelt, seit
+    // #96 (Aufgabe 7) der Stapftopf in der Lava-Welt
     expect(RIDES.filter((r) => r.loop).map((r) => [r.id, r.out, r.pennant])).toEqual([
       ['grube', undefined, undefined],
       ['raupe', undefined, undefined],
       ['blase', undefined, undefined],
+      ['topf', undefined, undefined],
     ]);
   });
 

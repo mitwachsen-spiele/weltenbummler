@@ -135,7 +135,8 @@ export const RULES: Rule[] = [
       // Ring des Stapftopfs, Plätze für Drehkran und Ballon) und die Zeichenteile; Aufgabe 4: Glutsteine, Laternen,
       // Steinxylophon; Aufgabe 5: Pünktchen, Plattenreihe, Glutkaskade; Aufgabe 9: Wetter und Licht; Aufgabe 6: der
       // Glutballon (Strecke, Halte, Modell, Bild und Ton, Pünktchen am Halt, samt geteilten Stücken der Fahrzeuge:
-      // ride-kit, ride-save, track); hinter `LAVA_LIVE`, bis dahin nur mit dem Entwickler-Schalter geholt
+      // ride-kit, ride-save, track); Aufgabe 7: der Stapftopf (dazu `flight` und `mitwachsen-digits`); hinter
+      // `LAVA_LIVE`, bis dahin nur mit dem Entwickler-Schalter geholt
       { chunks: /\/welt-lava\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-lava-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-lava)\.[\w-]+\.js$/ },
@@ -146,8 +147,10 @@ export const RULES: Rule[] = [
     // Herdplatte, Töne, auf Aufgabe 4): über der Grenze, darum gemessen + 10 %. Gemessen 39,8 KB (04.12.2026,
     // Aufgabe 6, Glutballon samt geteilten Stücken der Fahrzeuge, auf Aufgabe 9): über der Grenze, gemessen + 10 %.
     // Gemessen 51,5 KB (04.12.2026, Aufgabe 5, Pünktchen samt Modell, Stein, Plattenreihe und Glutkaskade, auf
-    // Aufgabe 6): über der Grenze, darum gemessen + 10 %
-    budget: 56.7 * 1024,
+    // Aufgabe 6): über der Grenze, darum gemessen + 10 %. Gemessen 61,8 KB (04.12.2026, Aufgabe 7, Stapftopf mit Regeln,
+    // Halt und Zahlensteinen, Modell, Bild und Ton, dazu die mit dem Wolken-Paket geteilten Bausteine `flight` und
+    // `mitwachsen-digits`, auf Aufgabe 5): über der Grenze, darum gemessen + 10 %
+    budget: 68 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
