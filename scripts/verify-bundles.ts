@@ -29,7 +29,8 @@ export const RULES: Rule[] = [
     // Grenze nach gemessen + 10 % bei 211,2 KB (03.12.2026, Lava-Welt Aufgabe 4: Brückenereignisse, Hände wärmen und
     // „blubb“ am Rand der Lava); zuletzt gemessen 212,6 KB (Aufgabe 4 fertig: Dampf aus weichen Teilchen, `warmFigure`,
     // `edgeAnswer`, Ton je Platte), gut 9 % Luft; gemessen 213,3 KB (04.12.2026, mit Aufgabe 9: Dampfzeit, Abendfarbe
-    // und Abkühlen der Lava als Haken, Dampf statt Funken im Himmel), gut 8 % Luft, bleibt
+    // und Abkühlen der Lava als Haken, Dampf statt Funken im Himmel), gut 8 % Luft, bleibt; gemessen 214,5 KB
+    // (04.12.2026, mit Aufgabe 5: Pünktchen als Art und Schlüssel, Lava-Paket vor dem Tor geholt), gut 7 % Luft, bleibt
     budget: 232.3 * 1024,
     // Probe: Der Höhlenhimmel der Grotte steht nur in ihrem Welt-Paket (GROTTE_COLORS.sky)
     forbidden: /WebGLRenderer|three\.module|#4a4370/,
