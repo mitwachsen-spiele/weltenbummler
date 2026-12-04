@@ -155,8 +155,10 @@ export const RULES: Rule[] = [
     // (04.12.2026, Aufgabe 8, Drehkran mit Regeln, Mast und Halt, Modell, Bild und Ton, auf Aufgabe 2): über der Grenze,
     // darum gemessen + 10 %. Gemessen 77,8 KB (04.12.2026, Aufgabe 3, die acht Tierarten mit Tricks beim Treffen, auf
     // Aufgabe 8): unter der Grenze, unverändert. Gemessen 91,6 KB (04.12.2026, Aufgabe 10, Spielorte, Obsidianrutsche,
-    // Gute Nacht und Festfahrt des Glutballons, auf Aufgabe 3): über der Grenze, darum gemessen + 10 %
-    budget: 100.8 * 1024,
+    // Gute Nacht und Festfahrt des Glutballons, auf Aufgabe 3): über der Grenze, darum gemessen + 10 %. Gemessen
+    // 100,6 KB (04.12.2026, Aufgabe 14, mit dem Ballon zum Tor: Strecken von jedem Bett, Weg hinaus `wayOut`, Lockruf,
+    // Pünktchen führt, auf Aufgabe 19): unter 3 % Luft, darum gemessen + 10 %
+    budget: 110.7 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
