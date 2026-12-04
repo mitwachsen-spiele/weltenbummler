@@ -406,11 +406,17 @@ export const CROWN_LIT: readonly Part[] = dress(
   { [C.tree.lit]: { halo: true } },
 );
 
-/** Kronen der Glutbäume, die gerade leuchten (am Abend nacheinander von der Bucht zum Bett, nachts alle) */
+/** Der große Glutbaum auf dem Terrassenberg (eigene Liste für `fieldsOf`) */
+const NEST = [LAVA.nest];
+
+/**
+ * Kronen der Glutbäume, die gerade leuchten (am Abend nacheinander von der Bucht zum Bett, nachts alle); der große
+ * Glutbaum auf dem Terrassenberg geht mit dem letzten an
+ */
 function crownBodies(world: World, at: RideAt): RideBody[] {
   const lit = treesLit(!!at.warm, at.now, at.reduced);
-  return fieldsOf(world, LAVA.trees)
-    .slice(0, lit)
+  const nest = lit >= LAVA.trees.length ? fieldsOf(world, NEST) : [];
+  return [...fieldsOf(world, LAVA.trees).slice(0, lit), ...nest]
     .filter(([x, y]) => world.cell(x, y).deco === 'glutbaum')
     .map(([x, y], k): RideBody => ({
       id: `lava:krone:${k}`,

@@ -151,6 +151,7 @@ describe('Geysirsteine, Glutbäume und Blubberschlamm im Grundriss', () => {
     const things = [
       ...LAVA.geysers.map((p, i) => [p, 'geysir', i + 1] as const),
       ...LAVA.trees.map((p, i) => [p, 'glutbaum', i] as const),
+      [LAVA.nest, 'glutbaum', LAVA.trees.length] as const, // der große Glutbaum auf dem Terrassenberg (Aufgabe 3)
       [LAVA.mud, 'lavamud', 0] as const,
     ];
     for (const [p, deco, note] of things) {
@@ -186,6 +187,7 @@ describe('Wetter und Licht in der gebauten Welt', () => {
     const spots: [Point, string][] = [
       ...fieldsOf(w, LAVA.geysers).map((p): [Point, string] => [p, 'geysir']),
       ...fieldsOf(w, LAVA.trees).map((p): [Point, string] => [p, 'glutbaum']),
+      [field(...LAVA.nest), 'glutbaum'],
       [field(...LAVA.mud), 'lavamud'],
     ];
     for (const [[x, y], deco] of spots) {
@@ -451,8 +453,11 @@ describe('Körper je Bild', () => {
     expect(keys(s, { now: 100 }).filter((k) => k === 'lava:krone')).toHaveLength(0);
     expect(keys(s, { now: 1000, warm: true }).filter((k) => k === 'lava:krone')).toHaveLength(1);
     expect(keys(s, { now: 1000 + 10 * T.tree, warm: true }).filter((k) => k === 'lava:krone')).toHaveLength(
-      LAVA.trees.length,
+      LAVA.trees.length + 1, // mit dem letzten geht der große Glutbaum auf dem Terrassenberg an
     );
+    expect(
+      keys(s, { now: 1000 + (LAVA.trees.length - 2) * T.tree, warm: true }).filter((k) => k === 'lava:krone'),
+    ).toHaveLength(LAVA.trees.length - 1);
     const first = wetterBodies(s, w(), { ...AT, now: 1000 + 10 * T.tree, warm: true }).find(
       (b) => b.id === 'lava:krone:0',
     )!;

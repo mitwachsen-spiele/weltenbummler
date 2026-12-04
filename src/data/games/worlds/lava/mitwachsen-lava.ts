@@ -14,7 +14,7 @@ export type Spot = readonly [number, number];
 export type LavaHaunt = {
   species: LavaSpeciesId;
   at: Spot;
-  near?: 'warmspring' | 'stonebowl' | 'lavamud';
+  near?: 'warmspring' | 'stonebowl' | 'lavamud' | 'glutbaum';
 };
 
 /**
@@ -178,21 +178,23 @@ export const LAVA = {
     [-6, 15],
     [-4, 22],
   ] as readonly Spot[],
+  /** Der große Glutbaum oben auf dem Terrassenberg, gleich neben dem Gipfel (Aufgabe 3): dort wohnen Kleiner Panda und Glutküken */
+  nest: [-12, 64] as Spot,
   mud: [13, 57] as Spot,
   /**
    * Lieblingsorte der acht Tiere (Aufgabe 3, Entwurf Teil C): Das erste Tier jeder Art wohnt dort, die anderen drei verteilt
    * der Seed über die ganze Welt (`spawnsOf` in worlds/lava/mitwachsen-lava-tiere.ts). `at` ist der Platz [quer, vom Tor
    * weg]; mit `near` zählt das Ding dieser Art, das dem Platz am nächsten liegt, und dort der nächste freie Wohnplatz.
    * Wasserschwein an der Warmquelle und Badeäffchen an der Steinschale (die warmen Becken im Dampftal), Glutschnecke und
-   * Kiwi auf der Muschelinsel (Brücke A), Kleiner Panda oben auf dem Terrassenberg (Belohnung fürs Klettern) und das
-   * Glutküken auf der Terrasse darunter, Gürteltier zwischen den Säulen, Langhals-Dino am Blubberschlamm im Säulenfeld
+   * Kiwi auf der Muschelinsel (Brücke A), Kleiner Panda und Glutküken am großen Glutbaum oben auf dem Terrassenberg
+   * (`nest`; Belohnung fürs Klettern), Gürteltier zwischen den Säulen, Langhals-Dino am Blubberschlamm im Säulenfeld
    */
   animals: [
     { species: 'wasserschwein', at: [-13, 22], near: 'warmspring' },
     { species: 'guerteltier', at: [8, 61] },
     { species: 'glutschnecke', at: [3, 38] },
-    { species: 'panda', at: [-11, 63] },
-    { species: 'glutkueken', at: [-14, 59] },
+    { species: 'panda', at: [-11, 63], near: 'glutbaum' },
+    { species: 'glutkueken', at: [-14, 59], near: 'glutbaum' },
     { species: 'badeaeffchen', at: [-13, 22], near: 'stonebowl' },
     { species: 'kiwi', at: [5, 39] },
     { species: 'dino', at: [13, 57], near: 'lavamud' },

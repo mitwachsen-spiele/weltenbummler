@@ -122,7 +122,7 @@ export type Deco =
   | 'lavaknob' // runder Steinknubbel am Geländer einer Basaltbrücke (`note`: welche; fest, nie betretbar)
   | 'lavaswitch' // Glutstein am Brückenkopf einer Basaltbrücke (`note`: welche): Hineinlaufen lässt die Laternen ihres Geländers leuchten (fest)
   | 'geysir' // Geysirstein im Dampftal (`note`: seine Ziffer 1 bis 3; fest): pustet in der Dampfzeit, Hineinlaufen lässt ihn pusten
-  | 'glutbaum' // Glutbaum mit Krone wie eine Laterne (`note`: seine Stelle von der Bucht zum Bett; fest), geht abends an
+  | 'glutbaum' // Glutbaum mit Krone wie eine Laterne (`note`: seine Stelle von der Bucht zum Bett, der große auf dem Terrassenberg zuletzt; fest), geht abends an
   | 'lavamud' // Blubberschlamm im Säulenfeld (fest, nur Bild und Ton)
   | 'potstop' // Basaltkreis beim Dampftal: Halt des Stapftopfs (#96, Aufgabe 7; begehbar, dort steht er)
   | 'potstone' // Zahlenstein des Stapftopfs, runder dunkler Basalt (flach, begehbar; `note`: seine Zahl 1 bis 3)

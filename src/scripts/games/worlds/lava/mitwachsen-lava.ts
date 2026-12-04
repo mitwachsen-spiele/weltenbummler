@@ -250,6 +250,7 @@ export function lavaPlan(): ReadonlyMap<string, PlanCell> {
   };
   LAVA.geysers.forEach((p, i) => stand(p, 'geysir', i + 1));
   LAVA.trees.forEach((p, i) => stand(p, 'glutbaum', i));
+  stand(LAVA.nest, 'glutbaum', LAVA.trees.length); // der große Glutbaum auf dem Terrassenberg (Aufgabe 3)
   stand(LAVA.mud, 'lavamud', 0);
   plan = out;
   return out;

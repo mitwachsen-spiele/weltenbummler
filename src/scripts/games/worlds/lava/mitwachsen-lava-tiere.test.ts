@@ -27,6 +27,7 @@ import { DIRS, type Dir, type Part } from '../../../../lib/games/front';
 import { haloCompact } from '../../../../lib/games/shade';
 import { slots } from '../../mitwachsen-album';
 import { addModels } from '../../mitwachsen-packs';
+import { scatter } from '../../mitwachsen-scatter';
 import { SIGHT_OF, goalsOf, sightsOf } from '../../mitwachsen-sight';
 import { initialState, step, type Cmd, type State } from '../../mitwachsen-state';
 import { canStep, kesselPlace, standHeight } from '../../mitwachsen-world';
@@ -226,6 +227,17 @@ describe('Feinheit und Farben der Tiere der Lava-Welt', () => {
   });
 });
 
+/** Panda und Küken am großen Glutbaum auf dem Terrassenberg (Entwurf: in seinen Ästen, im Nest): was nicht stimmt */
+function atNest(seed: number, w: ReturnType<typeof lavaWorld>, first: (id: LavaSpeciesId) => Point): string[] {
+  const nest = fieldOf(seed, LAVA.nest);
+  if (w.cell(...nest).deco !== 'glutbaum') return ['kein großer Glutbaum auf dem Terrassenberg'];
+  return (['panda', 'glutkueken'] as const).flatMap((id) => {
+    const [x, y] = first(id);
+    const next = around(x, y, 2).some(([u, v]) => w.cell(u, v).deco === 'glutbaum');
+    return next && Math.hypot(x - nest[0], y - nest[1]) <= 3 ? [] : [`${id} nicht am großen Glutbaum`];
+  });
+}
+
 describe('Wohnorte, Lieblingsorte, Treffen', () => {
   it.each(SEEDS)(
     'Seed %i: alle 32 Tiere wohnen auf eigenen, zu Fuß erreichbaren Feldern der Lava-Welt, die ersten an ihrem Lieblingsort',
@@ -258,6 +270,7 @@ describe('Wohnorte, Lieblingsorte, Treffen', () => {
           bad.push(`${id} nicht auf der Insel`);
       if (w.cell(...first('panda')).h < 4) bad.push('Panda nicht oben am Terrassenberg');
       if (w.cell(...first('glutkueken')).h < 3) bad.push('Glutküken nicht auf einer Terrasse');
+      bad.push(...atNest(seed, w, first));
       if (w.cell(...first('guerteltier')).ground !== 'sand') bad.push('Gürteltier nicht zwischen den Säulen');
       expect(bad, `Seed ${seed}`).toEqual([]);
     },
@@ -389,7 +402,10 @@ describe('Leiste und Begegnung', () => {
     expect(pack.sights).toEqual(expect.arrayContaining([...MEET_SIGHTS]));
     for (const [i, sight] of MEET_SIGHTS.entries()) {
       const id = LAVA_IDS[i]!;
-      expect(sight.cells(w, s)).toEqual([w.spawns.get(animalId('lava', id))]);
+      const first = s.animals.find((a) => a.id === animalId('lava', id))!;
+      expect(sight.cells(w, s)).toEqual([first.spawn]);
+      // ohne das Tier (noch nicht da): der Wohnort der Welt
+      expect(sight.cells(w, { ...s, animals: [] })).toEqual([w.spawns.get(animalId('lava', id))]);
       expect(sight.done?.(s)).toBe(false);
       expect(sight.done?.({ ...s, met: [`lava:${id}:4`] })).toBe(true);
       expect(sight.done?.({ ...s, met: [`wolken:${id}`] })).toBe(false);
@@ -399,6 +415,28 @@ describe('Leiste und Begegnung', () => {
     }
     expect(SIGHT_OF.meet).toBeNull();
   });
+
+  it.each([1, 7])(
+    'Seed %i: an jedem neuen Morgen lockt die Begegnung dort, wo das erste Tier der Art an diesem Tag wohnt',
+    (seed) => {
+      const w = lavaWorld(seed);
+      let moved = 0;
+      for (const rng of [1, 2, 3, 4]) {
+        const s = initialState(w, { openGates: [...OPEN] }, rng);
+        let r = rng * 7919;
+        scatter(s, w, () => (r = (r * 48271) % 2147483647) / 2147483647); // ein neuer Morgen
+        for (const [i, sight] of MEET_SIGHTS.entries()) {
+          const id = animalId('lava', LAVA_IDS[i]!);
+          const a = s.animals.find((x) => x.id === id)!;
+          const [at] = sight.cells(w, s);
+          expect(at, id).toEqual(a.spawn);
+          expect(Math.max(Math.abs(at![0] - a.x), Math.abs(at![1] - a.y)), id).toBeLessThanOrEqual(1); // beim Tier
+          if (key(a.spawn) !== key(w.spawns.get(id)!)) moved++;
+        }
+      }
+      expect(moved).toBeGreaterThan(0); // es wohnt nicht jeden Tag auf dem Feld der Welt
+    },
+  );
 
   it.each([1, 7])(
     'Seed %i: Glitzi führt vom Bett aus auch zu den Tieren; wer getroffen ist, lockt nicht mehr',
