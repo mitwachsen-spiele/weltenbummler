@@ -800,9 +800,7 @@ class LarmicMitwachsen extends HTMLElement {
     const frac = Math.min(1, (t - this.tickAt) / TICK_MS);
     // Laterne und Lampen am Abend und nachts, ab 20 min warmes Licht (Fensterband des Zugs)
     const { lit, warm, evening: eve } = rideLight(night, evening(this.tired), this.state.sleeping, this.state.late);
-    // Elternschalter „Kamera bewegen“: an der Spielfläche (das Menü setzt ihn), sonst aus dem Speicher (wie die 3D-Ansicht)
-    this.calmAt ??= this.store.getItem('larmic.games.calm') === '1';
-    const calm = this.dataset.calm === undefined ? this.calmAt : this.dataset.calm === '1';
+    const calm = this.calm(); // Elternschalter „Kamera bewegen“
     // Abend wie in der Szene, Nacht ohne den Deckel der Gegend (`RideAt.night`)
     const at = { now: t, frac, reduced: this.reduced.matches, lit, warm, asleep, calm, evening: eve, night };
     // die Figur sitzt nur im Fahrzeug ihrer Fahrt (`ownSeat`), wie viele Pakete auch Körper liefern; ein Mitfahrer
@@ -1050,10 +1048,17 @@ class LarmicMitwachsen extends HTMLElement {
     if (this.state.sleeping) this.sfx.score(this.nights.tones((t - this.nightSince) / 1000)); // „Gute Nacht“
   }
 
+  /** Elternschalter „Kamera bewegen: aus“: an der Spielfläche (das Menü setzt ihn), sonst aus dem Speicher (wie die 3D-Ansicht) */
+  private calm(): boolean {
+    this.calmAt ??= this.store.getItem('larmic.games.calm') === '1';
+    return this.dataset.calm === undefined ? this.calmAt : this.dataset.calm === '1';
+  }
+
   /** Töne der Umgebung aus den Welt-Paketen (Grotte: „plink“ der Tropfsteine), nur, solange gespielt wird */
   private ambient(t: number) {
-    if (!this.paused() && !this.state.sleeping)
-      this.sfx.score(this.renderer.all((v) => v.ambient?.(this.world, this.state, t, this.seen) ?? []));
+    if (this.paused() || this.state.sleeping) return;
+    const still = this.reduced.matches || this.calm(); // ohne Teilchen im Bild auch ohne ihre Töne
+    this.sfx.score(this.renderer.all((v) => v.ambient?.(this.world, this.state, t, this.seen, still) ?? []));
   }
 
   /** Im Bett oder eingenickt über dem Buch: ab und zu steigt ein Zzz auf (nicht bei reduzierter Bewegung) */

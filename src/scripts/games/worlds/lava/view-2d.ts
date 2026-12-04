@@ -34,7 +34,7 @@ export const view: View2D = {
   dusk: LAVA_COLORS.amber, // Bernsteinabend
   // Laternen gehen nacheinander an; Wetter und Licht (Aufgabe 9)
   bodies: (state, world, at) => [...lanternBodies(state, world, at), ...wetterBodies(state, world, at)],
-  ambient: (world, state, now, explored) => sound.take(world, state, now, explored),
+  ambient: (world, state, now, explored, still) => sound.take(world, state, now, explored, still),
   // Laternen einer Brücke gehen an, eine Platte klingt, ein Geysirstein pustet
   score: (e) =>
     e.type === 'glutbridge'

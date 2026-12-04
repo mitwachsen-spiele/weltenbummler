@@ -257,9 +257,16 @@ export type View2D = {
   away?(x: number, y: number, now: number): boolean;
   /**
    * Töne der Umgebung, je Bild gefragt, solange das Spiel läuft (nicht im Menü, nicht im Schlaf), in beiden Ansichten
-   * (Grotte: „plink“ der Tropfsteine); `explored`: was die Figur schon kennt (aus dem Nebel kommt nichts); meist leer
+   * (Grotte: „plink“ der Tropfsteine); `explored`: was die Figur schon kennt (aus dem Nebel kommt nichts); `still`:
+   * reduzierte Bewegung oder „Kamera bewegen: aus“, dann klingt nichts, was nur als Teilchen im Bild wäre; meist leer
    */
-  ambient?(world: World, state: State, now: number, explored: (x: number, y: number) => boolean): readonly Scored[];
+  ambient?(
+    world: World,
+    state: State,
+    now: number,
+    explored: (x: number, y: number) => boolean,
+    still?: boolean,
+  ): readonly Scored[];
   /** Klang der Torplatte vor dem Tor dieser Welt statt des Klonks (Eis-Welt: Klirren; `plateTones` in sfx.ts) */
   clink?: readonly Scored[];
   /** Schmuck der Torplatte vor dem Tor dieser Welt (Eis-Welt: Scholle mit Schneeflocke; wie `GateLook.plate` in 3D) */

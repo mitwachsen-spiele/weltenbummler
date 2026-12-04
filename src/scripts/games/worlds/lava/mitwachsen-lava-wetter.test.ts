@@ -43,6 +43,7 @@ import {
   COOL_STEPS,
   CRATER,
   CROWN_LIT,
+  MUD,
   arcParts,
   bergParts,
   cloudParts,
@@ -507,6 +508,27 @@ describe('Töne', () => {
     expect(geyserScore(1)[0]![0]).toBeCloseTo(261.63);
     expect(geyserScore(3)[0]![0]).toBeCloseTo(392);
     for (const n of [1, 2, 3]) for (const t of geyserScore(n)) expect(t[3]).toBeLessThanOrEqual(0.03);
+  });
+
+  it('reduzierte Bewegung und „Kamera bewegen: aus“: kein „blobb“, kein Schlamm, kein „fuuuh“ im Takt; angestoßen klingt', () => {
+    const w = lavaWorld(1);
+    const b = blockOf(1, 'steam');
+    const s = atBed(w, b * BLOCK + FADE + 10);
+    const spots: Point[] = [fieldsOf(w, LAVA.geysers)[0]!, ...lakeBubbles(w), ...fieldsOf(w, MUD)];
+    /** alles, was an diesen Stellen in 30 s klingt */
+    const heard = (still: boolean) => {
+      const sound = new WetterSound();
+      const out = [];
+      for (const [x, y] of spots)
+        for (let now = 0; now < 30_000; now += 50)
+          out.push(...sound.take(w, { ...s, player: { ...s.player, x, y } }, now, () => true, still));
+      return out;
+    };
+    expect(heard(false).length).toBeGreaterThan(0); // Geysir, Blasen und Schlamm klingen sonst
+    expect(heard(true)).toEqual([]);
+    expect(view.ambient?.(w, s, 10, () => true, true)).toEqual([]);
+    const [x, y] = fieldsOf(w, LAVA.geysers)[0]!;
+    expect(view.score?.({ type: 'geysir', x, y, n: 1, bumped: true })).toEqual(geyserScore(1, BUMP_DELAY / 1000));
   });
 });
 

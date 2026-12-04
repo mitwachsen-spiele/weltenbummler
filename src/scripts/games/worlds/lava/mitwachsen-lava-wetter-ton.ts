@@ -1,7 +1,9 @@
 // Töne von Wetter und Licht der Lava-Welt (Aufgabe 9 des Plans docs/games/lavawelt.md, #96) – rein, ohne DOM: leise,
 // C-Pentatonik, nur nah und an Erkundetem. „fuuuh“ je Geysir (eins, zwei, drei aufwärts C, E, G), wenn er in der
 // Dampfzeit pustet oder angestoßen wird; „blobb“, wenn eine Blase im Glutsee platzt; „blubb, plopp“ im Blubberschlamm.
-// Der Kochtopfberg pustet still. Teil des Welt-Pakets der Lava-Welt.
+// Der Kochtopfberg pustet still. Bei reduzierter Bewegung und „Kamera bewegen: aus“ (`still`) gibt es keine Blasen und
+// keine Wolken im Takt, also auch nicht ihre Töne; der angestoßene Geysir klingt weiter (über `score`, er pustet auch
+// dann sichtbar). Teil des Welt-Pakets der Lava-Welt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Wetter und Licht)
 
 import type { Point } from '../../../../data/games/mitwachsen';
@@ -44,7 +46,8 @@ const near = (s: State, [x, y]: Point, d: number) => Math.max(Math.abs(x - s.pla
 /**
  * Töne von Wetter und Licht, je Bild gefragt (`View2D.ambient`, nicht im Menü, nicht im Schlaf): Pustet in der
  * Dampfzeit ein Geysir, sein „fuuuh“; platzt eine Blase im See oder im Schlamm, ihr „blobb“ bzw. „blubb, plopp“; nur nah
- * genug und an Erkundetem, je Wolke bzw. Blase einmal
+ * genug und an Erkundetem, je Wolke bzw. Blase einmal. `still` (reduzierte Bewegung, „Kamera bewegen: aus“): still, denn
+ * dann steigen weder Blasen noch Wolken im Takt
  */
 export class WetterSound {
   private last = new Map<string, number>();
@@ -55,8 +58,8 @@ export class WetterSound {
     return true;
   }
 
-  take(world: World, state: State, now: number, explored: (x: number, y: number) => boolean): Scored[] {
-    if (!inLava(world, state)) return [];
+  take(world: World, state: State, now: number, explored: (x: number, y: number) => boolean, still = false): Scored[] {
+    if (still || !inLava(world, state)) return [];
     const out: Scored[] = [];
     const steam = weatherLook(world.seed, state.day, state.tick - state.dayStart, 'lava').steam ?? 0;
     if (steam > 0.2)
