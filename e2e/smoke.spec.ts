@@ -2933,6 +2933,125 @@ test('Spiel: Drehkran dreht den Topf einmal über dem Glutsee, ohne Fehler', { t
   expect(errors).toEqual([]);
 });
 
+// Spielorte und Gute Nacht der Lava-Welt (#96, Aufgabe 10) über den Entwickler-Schalter (`?entwickler=lava,fahrt`): Auf
+// einem Zahlenstein schwebt seine Ziffer über der Figur, das Steinmännchen bekommt einen Stein (gespeichert nur im
+// Zustand, der Entwickler-Schalter speichert nichts), in 3D kommen die Dinge aus dem 3D-Teil; im Kachelofen-Bett liegt
+// Pünktchen eingerollt, seine Punkte gehen aus, und nach der guten Nacht ist der Deckel des Stapftopfs zu
+test('Spiel: Spielorte und Gute Nacht der Lava-Welt, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Cell = { ground: string; solid: boolean; deco: string | null; note?: number; h: number };
+  type Body = { id: string; key: string; x: number; y: number };
+  type Game = {
+    world: { cell(x: number, y: number): Cell; homes: Record<string, { bed: [number, number] }> };
+    state: {
+      player: { x: number; y: number; dir: string };
+      animals: { x: number; y: number }[];
+      packs: Record<string, unknown>;
+      sleeping: boolean;
+      wokeAt: number;
+    };
+    rides: readonly Body[];
+    apply(cmd: { type: 'move'; dir: string; fresh?: true } | { type: 'action' }): void;
+    lift(): void;
+    r3d: unknown;
+    gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+  };
+  const game = await openGame(page, { clock: true, dev: 'lava,fahrt' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  /** Neben das Ding `deco` mit `note` stellen (auf freien, ebenen Boden), zu ihm schauend; liefert die Richtung */
+  const besideOf = (deco: string, note: number) =>
+    game.evaluate(
+      (node, [d, n]) => {
+        const el = node as unknown as Game;
+        const [bx, by] = el.world.homes.lava!.bed;
+        const busy = (x: number, y: number) => el.state.animals.some((a) => a.x === x && a.y === y);
+        const spots: [number, number][] = [];
+        for (let y = by - 60; y <= by + 60; y++)
+          for (let x = bx - 60; x <= bx + 60; x++) {
+            const c = el.world.cell(x, y);
+            if (c.deco === d && c.note === n && !busy(x, y)) spots.push([x, y]);
+          }
+        const dirs = [
+          ['e', 1, 0],
+          ['w', -1, 0],
+          ['s', 0, 1],
+          ['n', 0, -1],
+        ] as const;
+        for (const [x, y] of spots)
+          for (const [dir, dx, dy] of dirs) {
+            const [px, py] = [x - dx, y - dy];
+            const p = el.world.cell(px, py);
+            const free = !p.solid && !p.deco && p.ground !== 'lava' && !busy(px, py);
+            if (!free || Math.abs(p.h - el.world.cell(x, y).h) > 1) continue;
+            el.state = { ...el.state, player: { x: px, y: py, dir } };
+            el.lift();
+            return dir;
+          }
+        return null;
+      },
+      [deco, note] as const,
+    );
+  const step = (dir: string) =>
+    game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), dir);
+  // ein Zahlenstein, auf dem kein Tier steht: seine Ziffer schwebt über der Figur
+  let stone = 1;
+  let toStone = await besideOf('lavanum', stone);
+  while (!toStone && stone < 9) toStone = await besideOf('lavanum', ++stone);
+  expect(toStone).not.toBeNull();
+  await step(toStone!);
+  await ticks(page, 2);
+  await render(page, 2);
+  expect(await game.evaluate((node) => (node as unknown as Game).rides.find((b) => b.id === 'lava:ziffer')?.key)).toBe(
+    `lava:ziffer:${stone}`,
+  );
+  // das erste Steinmännchen bekommt einen Stein; in 3D zeichnet es der 3D-Teil
+  const toCairn = await besideOf('cairn', 0);
+  expect(toCairn).not.toBeNull();
+  await step(toCairn!);
+  await ticks(page, 2);
+  await render(page, 2);
+  expect(
+    await game.evaluate(
+      (node) => ((node as unknown as Game).state.packs.lava as { turm?: number[] } | undefined)?.turm,
+    ),
+  ).toEqual([1]);
+  await expect
+    .poll(async () => {
+      await render(page);
+      return game.evaluate((node) => {
+        const el = node as unknown as Game;
+        const d = el.gl3d?.views.decos.decos;
+        return el.r3d ? !!d?.cairn && !!d.lavanum && !!d.lavaorgan : true;
+      });
+    })
+    .toBe(true);
+  // ins Kachelofen-Bett: Pünktchen eingerollt, nach der guten Nacht sind seine Punkte aus und der Deckel ist zu
+  await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const [bx, by] = el.world.homes.lava!.bed;
+    el.state = { ...el.state, sleeping: false, wokeAt: -1e6, player: { x: bx, y: by + 1, dir: 'n' } };
+    el.apply({ type: 'move', dir: 'n' });
+  });
+  await render(page, 2);
+  const night = () =>
+    game.evaluate((node) => {
+      const el = node as unknown as Game;
+      return {
+        sleeping: el.state.sleeping,
+        punkt: el.rides.find((b) => b.id === 'lava:punkt:nacht')?.key ?? null,
+        lid: el.rides.find((b) => b.id === 'ride:topf')?.key.endsWith(':zu') ?? null,
+      };
+    });
+  expect(await night()).toMatchObject({ sleeping: true, punkt: 'lava:punkt:nacht:5' });
+  await ticks(page, 70); // 7 s: Schlaflied, dann zählen die Punkte rückwärts
+  await render(page, 40, 200);
+  expect(await night()).toEqual({ sleeping: true, punkt: 'lava:punkt:nacht:0', lid: true });
+  expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+  expect(errors).toEqual([]);
+});
+
 // Trage-Wölkchen (Plan docs/games/wolkenwelt.md, Lieferung 5) über den Entwickler-Schalter (`?entwickler=wolken,fahrt`):
 // Das Wölkchen am Gipfel des Regenbogenbergs wird in 2D und 3D gezeichnet; die Figur steigt ein, es trägt sie über den
 // Himmel auf die Sternwolke (Höhe 6), dort steigt sie aus; gespeichert wird nichts
