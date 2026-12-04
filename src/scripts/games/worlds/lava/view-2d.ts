@@ -5,9 +5,9 @@
 // (`bedFrame`, `LAVA_BED`). Aufgabe 4 (Lavarand und Brücken): Knubbel am Geländer der Basaltbrücken mit Laternen (blass
 // oder an) und der Glutstein am Brückenkopf (Quader aus mitwachsen-lava-bruecken-look.ts, am Haken `drawDeco` des Kerns),
 // die Laternen, die nacheinander angehen (`bodies`), und die Töne: Tonleiter beim Anschalten, Steinxylophon auf den
-// Platten (`score`). Aufgabe 5 (Pünktchen und das Ereignis): Pünktchens warmer Stein am Bett der anderen Welten, die fünf Pünktchen in der
-// Nacht, seine Punkte bei „Komm mit“, Pünktchen auf Glitzis Hals im Flug und die Plattenreihe am Vorfeld (`bodies`, in 2D
-// und 3D gleich), Ton und Bild zu seinen Ereignissen (`heraldFx`), sein Umriss als fehlender Schritt am Lavator (`lacks`)
+// Platten (`score`). Aufgabe 5 (Pünktchen und das Ereignis, seit Aufgabe 14 mit dem Ballon zum Tor): die fünf Pünktchen
+// in der Nacht neben dem Bett, seine Punkte bei „Komm mit“ und die Plattenreihe am Vorfeld (`bodies`, in 2D und 3D
+// gleich), Ton und Bild zu seinen Ereignissen (`heraldFx`), sein Umriss als fehlender Schritt am Lavator (`lacks`)
 // und das Tor beim Erkalten der Glutkaskade (`ajar`, mitwachsen-puenktchen-look.ts, mitwachsen-glut.ts). Basalt, Moos
 // und Sand zeichnet der Kern wie überall (Atlas, Blöcke 8 × 8). Aufgabe 9
 // (Wetter und Licht, mitwachsen-lava-wetter-look.ts): Geysirsteine, Glutbäume und Blubberschlamm; Dampfzeit mit

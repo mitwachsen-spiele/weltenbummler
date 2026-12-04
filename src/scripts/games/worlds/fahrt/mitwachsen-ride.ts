@@ -267,8 +267,11 @@ function call(c: Ctx, s: Rider, at: Parked, events: RideEvents): Parked {
   return there;
 }
 
-/** Schläft das Fahrzeug, weil ihm ein Paket fehlt (Fahr-Engine, Ziel-Gegend; `Rider.dozing`, mitwachsen-preload.ts)? */
-const dozes = (c: Ctx, s: Rider) => !!s.dozing?.includes(c.id);
+/**
+ * Schläft das Fahrzeug, weil ihm ein Paket fehlt (Fahr-Engine, Ziel-Gegend; `Rider.dozing`, mitwachsen-preload.ts) oder
+ * weil es selbst schläft (`Vehicle.asleep`: der Glutballon des Ereignisses am Abend)?
+ */
+const dozes = (c: Ctx, s: Rider) => !!s.dozing?.includes(c.id) || !!c.v.asleep?.(s);
 
 /**
  * Am Halt, solange es schläft (ein Paket lädt noch): Hineinlaufen oder Antippen steigt nicht ein, es schnarcht nur leise

@@ -204,6 +204,22 @@ export function dracheStep(s: Heralded, world: World, cmd: Cmd, events: Events, 
 }
 
 /**
+ * Als Begleiter, kein Wesen (er liegt mit Sattel auf dem Kissen oder kam gerade aus dem Laden): nach dem Laden am Bett,
+ * wo die Figur aufwacht, schlafend; weckt sie die erste Taste, wacht er mit ihr auf (#73). Fährt sie mit einem anderen,
+ * bleibt er dort; nur wo er einen Platz hat (`RideSpec.perch`: der Glutballon, der morgens neben dem Bett steht, #96
+ * Aufgabe 14) steht er auf und fährt mit. Sonst wartet er am Kissen oder legt sich dorthin
+ */
+function saddledStep(s: Heralded, world: World, cmd: Cmd, events: Events) {
+  if (s.sleeping) return lieDown(s, world, true);
+  if (events.some((e) => e.type === 'wake')) {
+    lieDown(s, world, true);
+    return rise(s, world, events);
+  }
+  if (s.ride) return void (perched(s.ride.id) && !dracheOf(s.packs)?.schlaeft && hopIn(s));
+  return away(s, world, STAY) ? lieDown(s, world, false) : wait(s, world, cmd, events);
+}
+
+/**
  * Liegt er am Bett von Gletschertal oder Grotte (#52): Fliegt er von dort gerade über die Felsen (jedes Feld erkundet, nur
  * offene Gegenden, keine Torplatte; mitwachsen-flight-way.ts)? Nur am Boden entschieden, im Flug bleibt es dabei
  */
@@ -221,16 +237,7 @@ function decide(s: Heralded, world: World, explored: Explored) {
 function buddyStep(s: Heralded, world: World, d: Walker | undefined, cmd: Cmd, events: Events, explored: Explored) {
   decide(s, world, explored);
   if (events.some((e) => e.type === 'sleep')) return sleepIn(s, world, d, events);
-  if (!d) {
-    // nach dem Laden: am Bett, wo die Figur aufwacht, schlafend; weckt sie die erste Taste, wacht er mit ihr auf (#73)
-    if (s.sleeping) return lieDown(s, world, true);
-    if (events.some((e) => e.type === 'wake')) {
-      lieDown(s, world, true);
-      return rise(s, world, events);
-    }
-    if (s.ride) return; // er liegt mit Sattel auf dem Kissen, sie fährt mit einem anderen: Er bleibt dort
-    return away(s, world, STAY) ? lieDown(s, world, false) : wait(s, world, cmd, events);
-  }
+  if (!d) return saddledStep(s, world, cmd, events);
   d.buddy = true;
   d.solo = true; // ohne Sattel (Modell `solos`): folgend ist er nur Begleiter
   if (d.nap && !s.sleeping) return rise(s, world, events); // morgens: Er wacht mit ihr auf (#73)
@@ -303,6 +310,18 @@ function alongside(s: Heralded, world: World, d: Walker) {
     d.aboard = true; // im Tunnel und wo er einen Platz hat (Glutballon: Korbrand, Stapftopf: Deckelknauf, Drehkran: Arm)
   else delete d.aboard;
   [d.x, d.y, d.dir] = [s.player.x, s.player.y, s.player.dir];
+}
+
+/** Hat er in diesem Fahrzeug einen Platz (`RideSpec.perch`: Glutballon, Stapftopf, Drehkran)? */
+const perched = (id: RideId) => !!RIDES.find((r) => r.id === id)?.perch;
+
+/**
+ * Sie steigt neben seinem Kissen in ein Fahrzeug, in dem er einen Platz hat (#96 Aufgabe 14: der Glutballon am Bett):
+ * Er steht auf und sitzt mit darin (`aboard`), als Begleiter wie sonst im Fahrzeug eines anderen (`alongside`)
+ */
+function hopIn(s: Heralded) {
+  const d = dracheAt([s.player.x, s.player.y], [s.player.x, s.player.y]);
+  s.animals.push({ ...d, dir: s.player.dir, buddy: true, solo: true, aloft: true, aboard: true });
 }
 
 /** Er fliegt voraus zu Neuem, an die Stelle des Funkelfreunds (beim ersten Mal ein Glitzerpuff) */

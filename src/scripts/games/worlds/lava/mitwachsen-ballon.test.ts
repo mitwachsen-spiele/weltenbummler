@@ -458,7 +458,7 @@ describe('Glutballon: Bild und Töne', () => {
     const { s, dir } = nextTo(w, r.stops.home);
     let cur = play(s, w, [{ type: 'move', dir, fresh: true }]).s;
     const puffed = ballonBodies(cur, w, AT).find((b) => b.id === BALLON_ID)!;
-    expect(puffed.key.endsWith('1')).toBe(true); // „Puff“: die Hülle ist kurz praller
+    expect(puffed.key.endsWith('10')).toBe(true); // „Puff“: die Hülle ist kurz praller (dahinter: keine Punkte des Ereignisses)
     cur = play(
       cur,
       w,

@@ -104,9 +104,9 @@ module.exports = {
       name: 'bay-is-for-packs',
       severity: 'error',
       comment:
-        'Die Bucht vor einem Tor (mitwachsen-bay.ts: Felder vor der Tür, Reihe der Torplatte, Platz eines Boten) gilt für jedes Tor gleich, braucht aber nur ein Welt-Paket (Bote, Fahrzeug-Halt): Nur Pakete und Tests importieren sie, so landet sie nie im Kern der Spielseite.',
-      from: { pathNot: ['^src/scripts/games/worlds/', '\\.test\\.ts$'] },
-      to: { path: '^src/scripts/games/mitwachsen-bay\\.ts$' },
+        'Die Bucht vor einem Tor (mitwachsen-bay.ts: Felder vor der Tür, Reihe der Torplatte, Platz eines Boten) und der Weg aus einer Welt hinaus (mitwachsen-way-out.ts: Glitzi und der Glutballon des Ereignisses) gelten für jedes Tor gleich, brauchen aber nur Welt-Pakete (Bote, Fahrzeug-Halt, Flug): Nur Pakete und Tests importieren sie, so landet sie nie im Kern der Spielseite.',
+      from: { pathNot: ['^src/scripts/games/worlds/', '\\.test\\.ts$', '^src/scripts/games/mitwachsen-way-out\\.ts$'] },
+      to: { path: '^src/scripts/games/mitwachsen-(bay|way-out)\\.ts$' },
     },
     {
       name: 'ride-kit-is-for-packs',

@@ -6,8 +6,9 @@
 // (mitwachsen-lava.ts) und die Zeichenteile (view-2d.ts). Aufgabe 4 (Lavarand und Brücken): Glutsteine am Brückenkopf,
 // die die Laternen des Geländers anschalten, Steinxylophon auf den Platten (`rules.bump`) und die Glutsteine als
 // Sehenswürdigkeiten, zu denen Glitzi führt (mitwachsen-lava-bruecken.ts). Aufgabe 5: Pünktchen, der Salamander, als Bote
-// (`rules.herald`, mitwachsen-puenktchen.ts: fällig beim Einschlafen, wenn alle Arten samt Wolken getroffen sind, sitzt am
-// Bett des Aufwachens, „Komm mit“, Plattenreihe am Vorfeld) samt der Glutkaskade am Lavator (`rules.ritual`,
+// (`rules.herald`, mitwachsen-puenktchen.ts: fällig beim Einschlafen, wenn alle Arten samt Wolken getroffen sind; seit
+// Aufgabe 14 steht morgens der Glutballon neben dem Bett und fliegt zum Vorfeld, mitwachsen-ballon-tor.ts, dort wartet
+// er, klopft, legt die Plattenreihe und hüpft voraus) samt der Glutkaskade am Lavator (`rules.ritual`,
 // mitwachsen-glut.ts), Modell (`PUNKT_FINE`) und Spielstand (mitwachsen-lava-save.ts). Aufgabe 7: der Stapftopf, die
 // Rundfahrt um den Glutsee, mit Zahlensteinen (`rules.more`, mitwachsen-topf.ts, Bild und Ton in
 // mitwachsen-topf-look.ts). Hinter dem Schalter `LAVA_LIVE` (src/data/games/mitwachsen-live.ts), seit Aufgabe 12 an:
@@ -36,6 +37,7 @@ import type { View3D } from '../../mitwachsen-view-3d';
 import { PUNKT_FINE, PUNKT_MODEL } from '../../../../data/games/worlds/lava/mitwachsen-puenktchen-model';
 import { haltSight } from '../../mitwachsen-ride-kit';
 import { ballon } from './mitwachsen-ballon';
+import { notDuringTor, torSight } from './mitwachsen-ballon-tor';
 import { GLUT } from './mitwachsen-glut';
 import { buildLava, placeLava } from './mitwachsen-lava';
 import { LAVA_BRIDGE_SIGHTS, lavaBridgeBump } from './mitwachsen-lava-bruecken';
@@ -85,7 +87,8 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   sights: [
     ...LAVA_BRIDGE_SIGHTS,
     GEYSER_SIGHT,
-    haltSight(ballon),
+    torSight(ballon), // beim Ereignis (Aufgabe 14): zum Ballon am Bett, er fliegt zum Lavator
+    notDuringTor(haltSight(ballon)),
     haltSight(topf),
     STONES_SIGHT,
     haltSight(kran),
