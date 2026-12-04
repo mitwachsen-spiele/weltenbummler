@@ -56,6 +56,9 @@ export const LAVA_ANIMAL_COLORS = {
   sandTop: '#ecdab0',
   belly: '#f5ead0',
   spot: '#a87a4e',
+  orange: '#f29a3a', // die Orange auf dem Kopf eines Wasserschweins (Orange, nie Rot)
+  orangeTop: '#f7b05a',
+  leaf: '#6fae4a',
 } as const;
 const C = LAVA_ANIMAL_COLORS;
 
@@ -218,3 +221,24 @@ for (const id of Object.keys(LAVA_MODELS) as LavaSpeciesId[]) {
   const { by, extra } = LAVA_ANIMAL_FINE[id];
   LAVA_FINE_MODELS[id] = dress([...LAVA_MODELS[id], ...extra], by);
 }
+
+/**
+ * Das zweite Wasserschwein trägt eine kleine Orange auf dem Kopf (Entwurf Teil C; `Species.dressed`): rund, mit einem
+ * Blättchen obenauf, fein wie die Art
+ */
+export const LAVA_DRESSED = {
+  wasserschwein: {
+    n: 2,
+    parts: [
+      ...LAVA_FINE_MODELS.wasserschwein,
+      ...dress(
+        [
+          [0.2, -0.06, 0.42, 0.12, 0.12, 0.1, C.orange, C.orangeTop],
+          [0.22, -0.04, 0.52, 0.08, 0.08, 0.02, C.orangeTop],
+          [0.25, -0.015, 0.54, 0.03, 0.03, 0.03, C.leaf],
+        ],
+        all([C.orange, C.orangeTop], LACK),
+      ),
+    ],
+  },
+} as const satisfies Partial<Record<LavaSpeciesId, { n: number; parts: readonly Part[] }>>;

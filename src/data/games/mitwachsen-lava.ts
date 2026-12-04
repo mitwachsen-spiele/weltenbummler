@@ -19,6 +19,7 @@ export type LavaSpeciesId =
 export const LAVA_SPECIES: { [K in LavaSpeciesId]: SpeciesOf<K> } = {
   wasserschwein: {
     id: 'wasserschwein',
+    greet: 'shake',
     name: 'Wasserschwein',
     scale: 1.35,
     gait: 'watscheln',
@@ -28,6 +29,7 @@ export const LAVA_SPECIES: { [K in LavaSpeciesId]: SpeciesOf<K> } = {
   },
   guerteltier: {
     id: 'guerteltier',
+    greet: 'unroll',
     name: 'Gürteltier',
     scale: 1.3,
     gait: 'huepfen', // halb kullernd, halb hüpfend
@@ -37,6 +39,7 @@ export const LAVA_SPECIES: { [K in LavaSpeciesId]: SpeciesOf<K> } = {
   },
   glutschnecke: {
     id: 'glutschnecke',
+    greet: 'glow',
     name: 'Glutschnecke',
     scale: 1.3,
     gait: 'robben', // langsam und weich
@@ -46,6 +49,7 @@ export const LAVA_SPECIES: { [K in LavaSpeciesId]: SpeciesOf<K> } = {
   },
   panda: {
     id: 'panda',
+    greet: 'peek',
     name: 'Kleiner Panda',
     scale: 1.3,
     gait: 'huschen',
@@ -55,6 +59,7 @@ export const LAVA_SPECIES: { [K in LavaSpeciesId]: SpeciesOf<K> } = {
   },
   glutkueken: {
     id: 'glutkueken',
+    greet: 'flutter',
     name: 'Glutküken',
     scale: 1.3,
     gait: 'huepfen',
@@ -64,6 +69,7 @@ export const LAVA_SPECIES: { [K in LavaSpeciesId]: SpeciesOf<K> } = {
   },
   badeaeffchen: {
     id: 'badeaeffchen',
+    greet: 'clap',
     name: 'Badeäffchen',
     scale: 1.3,
     gait: 'huepfen',
@@ -73,6 +79,7 @@ export const LAVA_SPECIES: { [K in LavaSpeciesId]: SpeciesOf<K> } = {
   },
   kiwi: {
     id: 'kiwi',
+    greet: 'peck',
     name: 'Kiwi',
     scale: 1.3,
     gait: 'huschen', // trippelt
@@ -82,6 +89,7 @@ export const LAVA_SPECIES: { [K in LavaSpeciesId]: SpeciesOf<K> } = {
   },
   dino: {
     id: 'dino',
+    greet: 'bow',
     name: 'Langhals-Dino',
     scale: 1.5, // das größte Tier der Welt
     gait: 'watscheln', // stapft

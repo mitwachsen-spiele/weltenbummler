@@ -50,6 +50,7 @@ import {
   type GateId,
   type Look,
 } from '../../data/games/mitwachsen';
+import { dressedOf } from '../../data/games/mitwachsen-species';
 import { carried, carryKey } from './mitwachsen-carry';
 import { Geo, atlas, snapToShadowTexel, type Tile, type V3 } from './mitwachsen-geo';
 import { grown } from './mitwachsen-growth';
@@ -879,7 +880,13 @@ export class World3D {
         const roost = this.model(`${a.species}-roost`, sp.roost, sp.scale);
         place(a.id, roost, sp.scale, a.dir, { ...b, z: b.z + perch, hop: 0 }, 0.24, b.z);
       } else if (a.solo && sp.solo) place(a.id, this.model(`${a.species}-solo`, sp.solo, sp.scale), sp.scale, a.dir);
-      else place(a.id, this.model(a.species, sp.parts, sp.scale), sp.scale, a.dir);
+      else {
+        const dressed = dressedOf(a.id, sp); // eins der Tiere trägt etwas (die Orange auf dem Kopf eines Wasserschweins)
+        const model = dressed
+          ? this.model(`${a.species}-dressed`, dressed, sp.scale)
+          : this.model(a.species, sp.parts, sp.scale);
+        place(a.id, model, sp.scale, a.dir);
+      }
     }
     for (const r of sc.rides)
       if (this.explored(Math.round(r.x), Math.round(r.y))) {

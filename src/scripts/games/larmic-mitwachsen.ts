@@ -56,6 +56,8 @@ import { HOME_STAGGER, SNAP_DELAY, hopOf, nibblers, snaps } from './mitwachsen-g
 import { windAt } from './mitwachsen-weather';
 import { Air, postures, stepSound } from './mitwachsen-air';
 import { heldTired, restPose, type Pose } from './mitwachsen-tired';
+import { STILL, greetPose, type GreetPose } from './mitwachsen-greet';
+import type { Greet } from '../../data/games/mitwachsen-species';
 import { advance, evening, freshDay, late, loadTired, newDay, saveTired, type Tired } from './mitwachsen-tired';
 import type { TiredEvent } from './mitwachsen-tired';
 import type { PackEvent } from './mitwachsen-pack-types';
@@ -645,6 +647,7 @@ class LarmicMitwachsen extends HTMLElement {
             this.sfx.friend();
             this.float('heart', e.id, GAME_COLORS.heart, now + 250);
             this.burst(e.id, [GAME_COLORS.heart, '#ffffff', '#e77fb3'], 16);
+            this.greet(e.id, SPECIES[e.species].greet, now);
             persist = true;
           }
           break;
@@ -897,6 +900,27 @@ class LarmicMitwachsen extends HTMLElement {
     this.map.width = this.map.height = Math.round(this.map.clientWidth * dpr); // die Karte ist quadratisch
   }
 
+  /**
+   * Kleiner Trick beim ersten Treffen (`Species.greet`, mitwachsen-greet.ts): Die Haltung legt `glide` auf das Wesen;
+   * Tropfen beim Schütteln und das Leuchten im Haus der Schnecke glitzern (auch bei reduzierter Bewegung still)
+   */
+  private greet(id: string, greet: Greet | undefined, now: number) {
+    if (!greet) return;
+    this.hops.set(`greet:${id}`, now);
+    if (greet === 'shake') this.burst(id, ['#ffffff', '#d8f0ff', '#bfe6f5'], 6, undefined, true);
+    if (greet === 'glow') this.burst(id, SPARKS.lava, 6, undefined, true);
+  }
+
+  /** Haltung des Tricks beim ersten Treffen, solange er läuft (sonst die Ruhehaltung `STILL`) */
+  private greeting(id: string, now: number): GreetPose {
+    const at = this.hops.get(`greet:${id}`);
+    const a = at === undefined ? undefined : this.state.animals.find((x) => x.id === id);
+    if (at === undefined || !a) return STILL;
+    const g = greetPose(SPECIES[a.species].greet, now - at, a.dir, this.reduced.matches);
+    if (!g) this.hops.delete(`greet:${id}`);
+    return g ?? STILL;
+  }
+
   /** Bildschirmpunkt eines Weltpunkts – aus der 3D-Kamera, sonst aus der Ansicht von vorn */
   private project(x: number, y: number, z: number): [number, number] {
     if (this.r3d) return this.r3d.project(x, y, z);
@@ -933,8 +957,9 @@ class LarmicMitwachsen extends HTMLElement {
       const ground = (standHeight(this.world, this.state.openGates, t.x, t.y) ?? c.h) + platformLift(c);
       const sits =
         id === 'player' && (now < this.sitUntil || this.pose !== 'stand' || (this.listening && !!this.story.playing)); // müde, lesend, zuhörend
-      const z = pose?.z ?? (sits ? ground - 0.35 : ground); // sitzt im Gras
-      const [tx, ty] = [t.x + (pose?.dx ?? 0), t.y + (pose?.dy ?? 0)];
+      const g = this.greeting(id, now); // kleiner Trick beim ersten Treffen (Lava-Welt)
+      const z = (pose?.z ?? (sits ? ground - 0.35 : ground)) + g.dz; // sitzt im Gras
+      const [tx, ty] = [t.x + (pose?.dx ?? 0) + g.dx, t.y + (pose?.dy ?? 0) + g.dy];
       let b = this.bodies.get(id);
       // Weite Wege gleiten bis zum Ziel: an der Weltgrenze zum Warteplatz und zurück, der Pinguin durch den Gang
       const far = this.hops.has(`seat:${id}`) ? 40 : 2.5;
@@ -953,8 +978,8 @@ class LarmicMitwachsen extends HTMLElement {
       const moving = Math.min(1, Math.hypot(tx - b.x, ty - b.y));
       const sung = now - (this.hops.get(id) ?? -1e9);
       const snapped = now - (this.hops.get(`snap:${id}`) ?? -1e9); // Schnapp-Hüpfer beim Füttern (Fisch-, Pilz- und Moosfresser) und beim Naschen am Tropfmoos
-      b.hop = snap ? 0 : hopOf(id, moving, sung, snapped); // je Gangart der Art (watscheln, robben, hüpfen …)
-      b.puff = pose?.puff ?? 1;
+      b.hop = snap ? 0 : hopOf(id, moving, sung, snapped) + g.hop; // je Gangart der Art (watscheln, robben, hüpfen …)
+      b.puff = (pose?.puff ?? 1) * g.puff;
       this.bodies.set(id, b);
     }
   }

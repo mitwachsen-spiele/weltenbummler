@@ -43,7 +43,7 @@ import { PUNKT_RULES } from './mitwachsen-puenktchen';
 import { STONES_SIGHT, topf, topfBump } from './mitwachsen-topf';
 import { kran } from './mitwachsen-kran';
 import { view } from './view-2d';
-import { LAVA_FINE_MODELS, LAVA_MODELS } from '../../../../data/games/worlds/lava/mitwachsen-lava-models';
+import { LAVA_DRESSED, LAVA_FINE_MODELS, LAVA_MODELS } from '../../../../data/games/worlds/lava/mitwachsen-lava-models';
 import { MEET_SIGHTS } from './mitwachsen-lava-tiere';
 import { GEYSER_SIGHT, geyserBump } from './mitwachsen-lava-wetter';
 
@@ -88,4 +88,5 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   // leuchten weich)
   models: { ...LAVA_FINE_MODELS, salamander: PUNKT_FINE },
   outlines: { ...LAVA_MODELS, salamander: PUNKT_MODEL }, // Grundform: Umriss von „Noch nicht“ und der Leiste
+  dressed: LAVA_DRESSED, // die Orange auf dem Kopf des zweiten Wasserschweins
 };

@@ -18,6 +18,14 @@ export type Tone = {
 /** Gangart beim Gleiten (nur Zierde, nicht bei reduzierter Bewegung); ohne Angabe ein kleiner Hüpfer je Schritt */
 export type Gait = 'watscheln' | 'robben' | 'huepfen' | 'huschen' | 'flattern';
 
+/**
+ * Kleiner Trick beim ersten Treffen (Lava-Welt, Entwurf Teil C; Haltung je Zeit: `greetPose` in mitwachsen-greet.ts):
+ * schütteln (Wasserschwein steigt aus dem Becken), aufrollen (Gürteltier als Steinkugel), leuchten (Haus der
+ * Glutschnecke), Kuckuck (Panda rutscht den Stamm herunter), flattern (Glutküken landet vor dem Kind), klatschen
+ * (Badeäffchen), picken (Kiwi hebt den Schnabel aus dem Boden), verbeugen (Dino beugt den Hals, berührt nie)
+ */
+export type Greet = 'shake' | 'unroll' | 'glow' | 'peek' | 'flutter' | 'clap' | 'peck' | 'bow';
+
 /** Eine Art: Name, Größe, Modell aus Quadern (`front.ts`), Ton und Gangart */
 export type SpeciesOf<Id extends string> = {
   id: Id;
@@ -43,4 +51,15 @@ export type SpeciesOf<Id extends string> = {
    * rastert „Noch nicht“ den Umriss (`silhouette`), damit Feinteile ihn nicht verdicken oder ein Auge verdecken
    */
   outline?: readonly Part[];
+  /** Trick beim ersten Treffen (ohne: nur der Hüpfer beim Singen, wie bisher) */
+  greet?: Greet;
+  /**
+   * Eins der Tiere trägt etwas (das zweite Wasserschwein eine Orange auf dem Kopf): Modell des Tiers mit der Nummer `n`
+   * (Kennung `<gegend>:<art>:<n>`); das Modell bringt das Welt-Paket mit (`WorldPack.dressed`)
+   */
+  dressed?: { n: number; parts: readonly Part[] };
 };
+
+/** Modell eines Tiers, das etwas trägt (`Species.dressed`), sonst undefined */
+export const dressedOf = (id: string, sp: Pick<SpeciesOf<string>, 'dressed'>): readonly Part[] | undefined =>
+  sp.dressed && id.endsWith(`:${sp.dressed.n}`) ? sp.dressed.parts : undefined;
