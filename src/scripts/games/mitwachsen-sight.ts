@@ -274,8 +274,9 @@ export function goalsOf(s: Sighted, world: World, sights: readonly Sight[]): { s
 /**
  * Feld des Freunds: `AHEAD` Schritte vor der Figur auf ihrem kürzesten Weg zum Ziel (Breitensuche über begehbare
  * Felder bis `LOSE` um die Figur; am Ziel reicht ein Nachbarfeld, viele Dinge sind fest). Ist sie schon nah oder gibt
- * es keinen Weg, das Ziel selbst bzw. das Feld in gerader Richtung (steht dort etwas Festes, das nächste
- * begehbare Feld daneben)
+ * es keinen Weg, das Ziel selbst bzw. das Feld in gerader Richtung. Nur in der Lava-Welt (#96, Aufgabe 2): steht
+ * dort etwas Festes (am Kachelofen-Bett der Klangstein), das nächste begehbare Feld daneben; die anderen Welten bleiben,
+ * wie sie sind
  */
 export function aheadOf(s: Pick<Sighted, 'player' | 'openGates'>, world: World, at: Point): Point {
   const { x: px, y: py } = s.player;
@@ -302,8 +303,8 @@ export function aheadOf(s: Pick<Sighted, 'player' | 'openGates'>, world: World, 
     Math.round(px + ((at[0] - px) / gap) * AHEAD),
     Math.round(py + ((at[1] - py) / gap) * AHEAD),
   ];
-  if (standHeight(world, s.openGates, ...straight) !== null) return straight;
-  // dort steht etwas Festes (am Bett etwa der Klangstein): das nächste begehbare Feld daneben
+  if (world.realm(...straight) !== 'lava' || standHeight(world, s.openGates, ...straight) !== null) return straight;
+  // in der Lava-Welt steht dort etwas Festes (am Bett etwa der Klangstein): das nächste begehbare Feld daneben
   let best = straight;
   let gapBest = Infinity;
   for (let dy = -2; dy <= 2; dy++)
