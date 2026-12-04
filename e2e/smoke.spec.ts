@@ -2768,6 +2768,100 @@ test('Spiel: Stapftopf stapft eine Runde um den Glutsee, ohne Fehler', { tag: '@
   expect(errors).toEqual([]);
 });
 
+// Drehkran, die zweite Rundfahrt der Lava-Welt (#96, Aufgabe 8), über den Entwickler-Schalter (`?entwickler=lava,fahrt`),
+// beim ersten Besuch (ohne Eintrag im Spielstand steht der Topf auf dem Basaltkreis vor dem Mast): Mast und Kreis
+// werden in 2D und 3D gezeichnet; in den Topf hinein, unterwegs hängt er hoch am Arm (Glieder vom Mast bis zur Spitze),
+// die Figur sitzt darin; nach einer Runde steht er wieder auf dem Kreis und die Figur auf festem Boden daneben;
+// gespeichert wird im Entwickler-Schalter nichts
+test('Spiel: Drehkran dreht den Topf einmal über dem Glutsee, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Cell = { ground: string; solid: boolean; deco: string | null; h: number };
+  type Body = { id: string; key: string; x: number; y: number; z: number; seat?: true };
+  type Game = {
+    world: { cell(x: number, y: number): Cell };
+    state: {
+      player: { x: number; y: number; dir: string };
+      animals: { x: number; y: number }[];
+      packs: Record<string, unknown>;
+      ride?: { id: string };
+    };
+    rides: readonly Body[];
+    apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+    lift(): void;
+    r3d: unknown;
+    gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+  };
+  const game = await openGame(page, { clock: true, dev: 'lava,fahrt' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  expect(
+    await game.evaluate((node) => ((node as unknown as Game).state.packs.fahrt as Record<string, unknown>)?.kran),
+  ).toBeUndefined();
+  // neben den Topf auf dem Kreis stellen, zu ihm schauend, auf freien Basalt (nie auf den Mast)
+  const by = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const body = el.rides.find((r) => r.id === 'ride:kran');
+    if (!body) return null;
+    const at = [Math.round(body.x), Math.round(body.y)] as const;
+    const dirs: [string, number, number][] = [
+      ['e', 1, 0],
+      ['w', -1, 0],
+      ['s', 0, 1],
+      ['n', 0, -1],
+    ];
+    for (const [dir, dx, dy] of dirs) {
+      const [px, py] = [at[0] - dx, at[1] - dy];
+      const c = el.world.cell(px, py);
+      if (c.solid || c.deco || c.ground !== 'basalt' || el.state.animals.some((a) => a.x === px && a.y === py))
+        continue;
+      el.state = { ...el.state, player: { x: px, y: py, dir } };
+      el.lift();
+      return { dir, at };
+    }
+    return null;
+  });
+  expect(by).not.toBeNull();
+  await ticks(page, 2);
+  await expect
+    .poll(async () => {
+      await render(page);
+      return game.evaluate((node) => {
+        const el = node as unknown as Game;
+        const d = el.gl3d?.views.decos.decos;
+        return el.r3d ? !!d?.cranemast && !!d.cranestop : true; // Mast und Kreis kommen aus dem 3D-Teil
+      });
+    })
+    .toBe(true);
+  await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d, fresh: true }), by!.dir);
+  await ticks(page, 120); // hinaus und ein Stück der Runde
+  await render(page, 2);
+  expect(
+    await game.evaluate((node, [hx, hy]) => {
+      const el = node as unknown as Game;
+      const pot = el.rides.find((r) => r.id === 'ride:kran');
+      const links = el.rides.filter((r) => r.id.startsWith('kran:glied:')).length;
+      const floor = el.world.cell(hx, hy).h; // Boden am Kreis
+      return { ride: el.state.ride?.id ?? null, seat: !!pot?.seat, high: !!pot && pot.z > floor + 1, arm: links > 10 };
+    }, by!.at),
+  ).toEqual({ ride: 'kran', seat: true, high: true, arm: true });
+  await ticks(page, 280); // der Rest: 100 Felder mit 3 je s = 334 Takte, dazu Aussteigen
+  await render(page, 2);
+  expect(
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const b = el.rides.find((r) => r.id === 'ride:kran');
+      const { x, y } = el.state.player;
+      const c = el.world.cell(x, y);
+      return { ride: el.state.ride?.id ?? null, home: !!b && !b.seat, ground: c.ground };
+    }),
+  ).toEqual({ ride: null, home: true, ground: 'basalt' });
+  expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Trage-Wölkchen (Plan docs/games/wolkenwelt.md, Lieferung 5) über den Entwickler-Schalter (`?entwickler=wolken,fahrt`):
 // Das Wölkchen am Gipfel des Regenbogenbergs wird in 2D und 3D gezeichnet; die Figur steigt ein, es trägt sie über den
 // Himmel auf die Sternwolke (Höhe 6), dort steigt sie aus; gespeichert wird nichts
