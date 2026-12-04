@@ -46,7 +46,7 @@ Alles entsteht hinter `LAVA_LIVE` (aus) und `?entwickler=lava`. Das Tor geht fü
 | 5 | Pünktchen und das Ereignis | fünf Pünktchen in der Nacht, Pünktchen am Bett des Aufwachens (jedes Bett), schlafend zur Bettzeit, Glitzi fliegt beide zum Vorfeld, Plattenreihe, Ritual mit der gebauten Kaskade, Postkarte; Pünktchen nie auf Gleis, Torplatte oder Lava |
 | 6 | Glutballon | Pendel Lichtung ↔ Lava-Welt (`oneway`/`air`), Glitzis Platz auf dem Korbrand, Pünktchen am Halt |
 | 7 | Stapftopf | Rundfahrt um den See (`LoopSpec`), Kesselpfeife, drei Halte mit Ziffern, Zahlensteine ab dem ersten Besuch, Glitzi auf dem Deckelknauf |
-| 8 | Drehkran | Topf am Arm dreht sich über dem See, langsam, geschlossen, Glitzi auf der Spitze des Arms |
+| 8 | Drehkran | Topf am Arm dreht sich über dem See, langsam, geschlossen, Glitzi auf der Spitze des Arms (gebaut, unten) |
 | 9 | Wetter und Licht | Dampfzeit mit Geysiren und Regenbogen, Kochtopfberg mit Dampfringen, Bernsteinabend, Glutbäume zum Bett, Herdplatten-Nacht; reduzierte Bewegung ohne Teilchen |
 | 10 | Spielorte und Gute Nacht | Zahlenpfad 1–9, Säulenorgel, Obsidianrutsche, Kullerglut, Steinmännchen; Gute-Nacht-Ablauf (Pünktchens Punkte 5–1, Deckel drauf), Festfahrt; Glitzi führt zu jedem Ort, Blick auf den Glutsee beim Einschlafen im Kachelofen-Bett (aus Aufgabe 2 verschoben: Kamera oder Schlafbild zum See) |
 | 11 | Alles nutzbar in den anderen Welten | Schneeraupe (Eis) und Glitzerblase samt Zahlensteinen (Wolken) ab dem ersten Besuch statt ab dem zweiten; weitere gestufte Freigaben suchen und aufheben |
@@ -229,6 +229,23 @@ Gebaut im Paket `src/scripts/games/worlds/lava/` (`mitwachsen-topf.ts` Regeln, `
 - **Welt-Paket Lava:** gemessen 40,4 KB auf Aufgabe 9 (04.12.2026); nach dem Einordnen hinter Glutballon (Aufgabe 6) und Pünktchen (Aufgabe 5) neu gemessen 61,8 KB von 56,7 KB, angehoben nach gemessen + 10 % auf 68,0 KB. Rund 8 KB bringt der Stapftopf selbst (Regeln, Halt und Zahlensteine, Modell, Bild und Ton), gut 8 KB sind die Fahr-Bausteine, die das Paket mit dem Wolken-Paket teilt und nachlädt (`flight`, `mitwachsen-ride-kit`, `mitwachsen-ride-save`, `track`, `mitwachsen-digits`; geteilte Dateien, keine Kopien aus dem Kern); das Gate zählt sie bei jedem Paket mit, das sie braucht.
 - **Dampf unterwegs:** Zwischen den Höhepunkten steigt alle 7 Felder (`PUFF`) ein kleiner weißer Ring aus der Tülle, über 3 Felder, nie in das Fenster eines Höhepunkts hinein; bei reduzierter Bewegung keiner.
 - **Nach einer Pause:** Springt die Fahrt zwischen zwei Bildern um mehr als 2 Felder (`SKIP`, etwa nach dem Menü), bleibt der Ton still, statt alle übersprungenen Höhepunkte auf einmal zu spielen.
+
+## Aufgabe 8: Drehkran (#96, 04.12.2026)
+
+Gebaut im Paket `src/scripts/games/worlds/lava/` (`mitwachsen-kran.ts` Regeln und Form der Runde, `mitwachsen-kran-place.ts` Mast und Halt im Bau, `mitwachsen-kran-look.ts` Bild und Ton; Modell `src/data/games/worlds/lava/mitwachsen-kran-model.ts`), hinter `LAVA_LIVE`; zu sehen mit `?entwickler=lava,fahrt`.
+
+- **Eintrag:** `RIDES` `'kran'`, eine Schleife (`LoopSpec`) mit `always` und `perch`, Farbe Blaugrau `#6d8a9c`. Signal: eine kleine Spieluhr C5 → G5 → A5 (C5 E5 G5 ist schon der Ruf eines Tiers).
+- **Ort:** Mast (`cranemast`, fest) auf dem freigehaltenen Platz am Ostufer (17, 38), Halt (`cranestop`, Basaltkreis) gleich davor zum See hin bei (16, 38), beide auf dem Platz aus Aufgabe 1 (`LAVA.crane`, `r` 1), gesetzt im Bau.
+- **Runde:** Der Topf fährt am Arm hinaus bis über die Mitte des Sees (Arm 13, über der Muschelinsel), dann dreht sich der Arm einmal ganz herum und holt ihn zurück. Ein Arm von 13 Feldern einmal ganz herum reichte hinter dem Mast bis über die Klippen und aus der Welt hinaus; darum zieht er sich hinter dem Mast ein: Abstand `reachAt` = 5 + 8 · (1 + cos Winkel) / 2 (neu `LAVA.crane.back` 5). So bleibt jedes Feld der Strecke in der Lava-Welt. 100 Felder, mit 3 Feldern je s gut 33 s (`ticks` [250, 450]); gut ein Drittel der Felder liegt über See, Saum, Brücke A oder Insel (mehr geht vom Ostufer aus nicht: Der See ist vom Mast aus nur etwa 50° breit). Fliegt (`RideRoute.air`): Unten darf Lava sein, die Figur sitzt hoch darüber im geschlossenen Topf und steigt nur am Kreis aus.
+- **Eine Runde, keine Zahlensteine** (Spezifikation der Aufgabe: ein Halt, eine langsame Runde). Die Fahr-Engine bekommt nichts Neues: Der Plan nannte den Kran den Kandidaten für eine neue Fahrart; es reichten `loop` und `air` wie bei der Glitzerblase.
+- **Topf:** der Kupfertopf des Stapftopfs ohne Beine und Deckel (`potParts`, geteilt mit `topfParts`), geschlossen, Rand bis zur Brust, dazu Messingbügel, Seil und Kugel an der Spitze. Er schaut vom Mast weg, das Kind sieht hinaus. Am Kreis steht er auf dem Boden (goldener Rand bis zur ersten Fahrt), unterwegs hängt er 2 Felder über dem Boden, über dem Stapftopf mit Glitzi auf dem Knauf.
+- **Arm:** eine Reihe runder Glieder, je ein Körper vom Drehkranz bis zur Spitze; so liegt der Arm in 2D (nur vier Blickrichtungen) und 3D gleich, wohin er auch zeigt.
+- **Glitzi:** auf der Kugel an der Spitze des Arms (`kranSpare`), dreht sich mit.
+- **Bild und Regeln auf einer Form:** Der Winkel im Bild folgt den Feldern der Runde (`kranLegs().angles`); der Topf ist nie weiter als gut ein Feld vom Feld der Regeln (geprüft).
+- **Töne:** leise Spieluhr, unterwegs alle 2 Felder ein Ton einer kleinen Melodie, über der Mitte des Sees einmal ein Glockenspiel C5 E5 G5 C6, „Puh“ am Kreis; nach einer Pause still.
+- **Budget:** Welt-Paket Lava gemessen 67,7 KB auf Aufgabe 7, auf Aufgabe 2 (Zuhause) 71,3 KB, über der Grenze 68,0 KB: nach Regel auf 78,4 KB (gemessen + 10 %). Kern 216,2 KB von 232,3 KB, vorab gespeichert ohne Three.js 975,7 KiB von 1022,8 KiB (bleiben).
+- **Tests:** `worlds/lava/mitwachsen-kran.test.ts`, „am Drehkran … sitzt er mit“ (`worlds/wolken/mitwachsen-begleiter.test.ts`), Browser-Test „Spiel: Drehkran dreht den Topf einmal über dem Glutsee, ohne Fehler“ (2D und 3D).
+- **Offen:** „Gute Nacht“ des Krans und Pünktchen am Kran gibt es nicht (Pünktchen zeigt sich am Ballon-Halt, am warmen Stein und bei Gute Nacht, Entscheidung 2). Beim ersten Spielen mit Jonas schauen, ob die Runde gefällt oder ob er länger über dem See schweben soll (dann langsamer über dem See im Bild, wie `dwell` beim Stapftopf).
 
 ## Aufgabe 11: Alles nutzbar in den anderen Welten (#96, 03.12.2026)
 
