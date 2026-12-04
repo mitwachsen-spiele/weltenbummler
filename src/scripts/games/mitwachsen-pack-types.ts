@@ -171,6 +171,7 @@ export type Ride = {
   stopover?: 'ahead' | 'done';
   from?: { end: 'home' | 'out'; pos: number };
   laps?: number; // Rundfahrt: so viele Runden kommen noch, die laufende mitgezählt (fehlt: eine)
+  was?: number; // Fortschritt vor dem letzten Takt unterwegs: Von dort gleitet das Bild zum neuen (der Glutballon)
 };
 
 /**

@@ -1,10 +1,10 @@
 // Der Glutballon, das Pendel der Lava-Welt (#96, Aufgabe 6, Plan docs/games/lavawelt.md): Eintrag in `RIDES`, Strecke
 // (vom Basaltkreis in der Bucht durch Gang und Tür neben der Torplatte vorbei zum Basaltkreis am Portalstein der
-// Lichtung, nie über eine Torplatte, 15 bis 20 s), Halte (Basaltkreis frei und begehbar, auf der Lichtung am
+// Lichtung, nie über eine Torplatte, seit Aufgabe 19 geschwungen und so schnell wie Schlitten und Zug), Halte (Basaltkreis frei und begehbar, auf der Lichtung am
 // Portalstein, Pünktchens Stein neben dem Sitz), vom ersten Besuch an da (ohne Eintrag im Spielstand), Fahren über
 // `step` hin und zurück (die erste Fahrt gemerkt, Pünktchen grüßt in der Bucht), Bild (Basaltkreise, goldener Korbrand
 // bis zur ersten Fahrt, Figur im Korb, niedrig in der Luft, reduziert auf den Feldern, Glitzis Platz auf dem Korbrand,
-// nichts Rotes) und Töne („Puff“ A2 und E3, Pünktchens Gruß, „Gute Nacht“). Mit eingeschaltetem Schalter
+// nichts Rotes, Bild für Bild ohne Ecke und ohne Ruck, sanft abheben und landen) und Töne („Puff“ A2 und E3, Pünktchens Gruß, „Gute Nacht“). Mit eingeschaltetem Schalter
 // (`tryLive('lava')`), ganze Welten mit allen Paketen: Stichprobe, im tiefen Lauf Seeds 1–20 und die langen Strecken.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Part } from '../../../../lib/games/front';
@@ -43,6 +43,8 @@ import {
   circleOf,
   ballonRoute,
   ballonStop,
+  bendOf,
+  EASE,
   feastDue,
   feastRoute,
   lavaField,
@@ -65,6 +67,7 @@ import {
   puff,
 } from './mitwachsen-ballon-look';
 import { REGIONS, animalId } from '../../../../data/games/mitwachsen';
+import { gait, ramp } from '../../../../lib/games/ramp';
 import { TOPF_SPEC } from './mitwachsen-topf';
 import { view } from './view-2d';
 
@@ -82,6 +85,23 @@ const key = ([x, y]: readonly [number, number]) => `${x},${y}`;
  */
 const rideTicks = ({ ticks: [lo, hi], pace }: { ticks: readonly [number, number]; pace?: number }, len: number) =>
   Math.min(Math.max(hi, Math.ceil(len / (pace! * 1.1))), Math.max(lo, Math.round(len / pace!)));
+/**
+ * Takte seiner Fahrt, gezählt wie die Fahr-Engine fährt: Tempo aus der sichtbaren Länge (`RideRoute.seen`), je Takt
+ * sanft (`ramp`) und im Bild gleichmäßig (`gait`) weiter, der letzte Schritt genau ans Ziel; dazu die Takte ohne
+ * Abheben und Landen (`base`)
+ */
+function flightTicks(r: RideRoute): { all: number; base: number } {
+  const len = r.path.length - 1;
+  const base = rideTicks(BALLON_SPEC, r.seen!.at(-1)!);
+  const speed = len / base;
+  let [pos, all] = [0, 0];
+  while (pos < len) {
+    const v = speed * ramp(pos, len, r.ease) * gait(r.seen, pos);
+    pos = len - pos - v < 1e-6 ? len : pos + v;
+    all++;
+  }
+  return { all, base };
+}
 const cheb = (a: Point, b: Point) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
 const PENTA = [0, 2, 4, 7, 9];
 const penta = (hz: number) => PENTA.includes(((Math.round(12 * Math.log2(hz / 261.63)) % 12) + 12) % 12);
@@ -89,6 +109,30 @@ const penta = (hz: number) => PENTA.includes(((Math.round(12 * Math.log2(hz / 26
 const worldFor = (seed: number) => worldOf(seed, [...PACKS, WOLKEN_PACK, LAVA_PACK]);
 /** Stichprobe, im tiefen Lauf Seeds 1–20, dazu die langen Strecken hinter weiten Gängen (20, 27, 56: 302 Felder, die längste über Seeds 1–100) */
 const SEEDS = [...new Set([...seedsFor(seedRange(1, 20)), ...REGRESSION_SEEDS.slice(0, 2), 20, 27, 56])];
+
+/**
+ * Der Bogen der Strecke `r` ist glatt (Aufgabe 19): je 0,1 Felder längs des Bogens springt die Lage höchstens 0,1 Felder
+ * und der Kurs höchstens 0,1 / `radius` Bogenmaß (keine Kurve enger als `radius` Felder, keine Ecke); er beginnt und
+ * endet an den Halten
+ */
+function expectSmooth(r: RideRoute, radius = 2) {
+  const b = bendOf(r)!;
+  expect(b).toBeDefined();
+  expect(b.arcs).toHaveLength(r.path.length);
+  const [first, last] = [b.curve.at(0), b.curve.at(b.curve.length)];
+  expect(Math.hypot(first.x - r.stops.home[0], first.y - r.stops.home[1])).toBeLessThan(0.75);
+  expect(Math.hypot(last.x - r.stops.out[0], last.y - r.stops.out[1])).toBeLessThan(0.75);
+  let prev = first;
+  let [move, turn] = [0, 0];
+  for (let s = 0.1; s <= b.curve.length + 0.1; s += 0.1) {
+    const p = b.curve.at(s);
+    move = Math.max(move, Math.hypot(p.x - prev.x, p.y - prev.y));
+    turn = Math.max(turn, Math.abs(Math.atan2(Math.sin(p.yaw - prev.yaw), Math.cos(p.yaw - prev.yaw))));
+    prev = p;
+  }
+  expect(move).toBeLessThanOrEqual(0.1 + 1e-9);
+  expect(turn).toBeLessThanOrEqual(0.1 / radius);
+}
 
 /** Ein Feld neben dem Sitz `seat` (in seiner Gegend, begehbar, nicht Pünktchens Stein) und die Richtung von dort zu ihm */
 function besideSeat(w: World, seat: Point, shed: readonly Point[]): { at: Point; dir: Dir } {
@@ -145,7 +189,8 @@ describe('Glutballon: Eintrag', () => {
     expect(BALLON_SPEC).toMatchObject({
       id: 'ballon',
       gate: 'lava',
-      ticks: [150, 200],
+      ticks: [90, 450],
+      pace: 0.8,
       out: 'bereit',
       pennant: 'glut',
       always: true,
@@ -167,7 +212,7 @@ describe('Glutballon: Strecke und Halte', () => {
   afterEach(() => forgetWorlds(1));
 
   it.each(SEEDS)(
-    'Seed %i: Bucht → Gang → Tür neben der Platte → Basaltkreis am Portalstein, fliegt, 15 bis 20 s',
+    'Seed %i: Bucht → Gang → Tür neben der Platte → Basaltkreis am Portalstein, fliegt geschwungen, Tempo wie Schlitten und Zug',
     (seed) => {
       const w = worldFor(seed);
       const r = ballonRoute(w)!;
@@ -231,10 +276,20 @@ describe('Glutballon: Strecke und Halte', () => {
           v.spec.id,
         ).toEqual([]);
       }
-      // 15 bis 20 s (das Tempo `pace` samt `LONG` hält auch die längste Strecke in 20 s)
-      const t = rideTicks(BALLON_SPEC, r.path.length - 1);
-      expect(t).toBeGreaterThanOrEqual(150);
-      expect(t).toBeLessThanOrEqual(200);
+      // Tempo wie Schlitten und Zug (Aufgabe 19, gemessen: Schlitten 6,6 bis 9 Felder je s, im Mittel 7,1, Zug bis 8),
+      // gemessen längs des Bogens, den man sieht (`RideRoute.seen`): Reiseflug 8 Felder je s, von Halt zu Halt samt
+      // sanftem Abheben und Landen knapp 6 bis gut 7 (über Seeds 1–100 5,9 bis 7,2, im Mittel 6,5)
+      const seen = bendOf(r)!.curve.length;
+      expect(r.seen).toBe(bendOf(r)!.arcs);
+      const { all, base } = flightTicks(r);
+      expect(base).toBeGreaterThanOrEqual(BALLON_SPEC.ticks[0]);
+      expect(base).toBeLessThanOrEqual(BALLON_SPEC.ticks[1]);
+      expect((10 * seen) / base).toBeGreaterThanOrEqual(7.9); // Reiseflug
+      expect((10 * seen) / base).toBeLessThanOrEqual(8.1);
+      expect((10 * seen) / all).toBeGreaterThanOrEqual(5.8); // von Halt zu Halt
+      expect((10 * seen) / all).toBeLessThanOrEqual(8);
+      // geschwungen (Aufgabe 19): Lage und Kurs ohne Sprung längs des Bogens, Kurven nie enger als 2 Felder Halbmesser
+      expectSmooth(r);
     },
   );
 
@@ -284,7 +339,11 @@ describe('Glutballon: fahren', () => {
     expect(greeting(seated.s, w, r)).toBe(5); // Pünktchen sieht sie abfliegen
     const there = ride(seated.s, w);
     expect(there.s.ride).toBeUndefined();
-    expect(there.ticks).toBe(rideTicks(BALLON_SPEC, r.path.length - 1));
+    // sanft abheben und landen (`EASE`): etwas länger als die sichtbare Länge / Tempo
+    const { all, base } = flightTicks(r);
+    expect(there.ticks).toBe(all);
+    expect(there.ticks).toBeGreaterThan(base);
+    expect(r.ease).toBe(EASE);
     expect(w.realm(there.s.player.x, there.s.player.y)).toBe('lichtung');
     expect(cheb([there.s.player.x, there.s.player.y], r.stops.out)).toBeLessThanOrEqual(2);
     expect(there.s.docked?.[BALLON]).toBe('out');
@@ -422,6 +481,64 @@ describe('Glutballon: Bild und Töne', () => {
     expect(BALLON_PERCH.r).toBeGreaterThan(0.2); // neben der Figur, auf dem Rand
   });
 
+  it('Bild für Bild (Aufgabe 19): ohne Sprung, ohne Ecke und ohne Ruck, sanft abheben und landen, wiegt sich sacht', () => {
+    const { s, dir } = nextTo(w, r.stops.home);
+    let cur = play(s, w, [{ type: 'move', dir, fresh: true }]).s;
+    type Frame = { x: number; y: number; yaw: number; go: boolean };
+    const frames: Frame[] = [];
+    const still: { x: number; y: number }[] = []; // ohne Wiegen (`calm`): Stelle auf dem Bogen
+    let calmBank = 0;
+    for (let k = 0; k < 600 && cur.ride; k++) {
+      for (const frac of [0, 0.5]) {
+        const at = { ...AT, now: (cur.tick + frac) * 100, frac };
+        const b = ballonBodies(cur, w, at).find((x) => x.id === BALLON_ID)!;
+        frames.push({ x: b.x, y: b.y, yaw: b.yaw ?? NaN, go: cur.ride.phase === 'go' });
+        const calm = ballonBodies(cur, w, { ...at, calm: true }).find((x) => x.id === BALLON_ID)!;
+        calmBank = Math.max(calmBank, Math.abs(calm.bank ?? 0));
+        if (cur.ride.phase === 'go') still.push(calm);
+      }
+      cur = play(cur, w, [TICK]).s;
+    }
+    expect(cur.ride).toBeUndefined();
+    const flying = frames.filter((f) => f.go);
+    expect(flying.length).toBeGreaterThan(300);
+    const steps = flying.slice(1).map((f, i) => Math.hypot(f.x - flying[i]!.x, f.y - flying[i]!.y));
+    const turns = flying
+      .slice(1)
+      .map((f, i) => Math.abs(Math.atan2(Math.sin(f.yaw - flying[i]!.yaw), Math.cos(f.yaw - flying[i]!.yaw))));
+    const cruise = [...steps].sort((a, b) => a - b)[Math.floor(steps.length / 2)]!;
+    // je Bild (50 ms) höchstens ein knappes halbes Feld, der Kurs höchstens knapp 6° (keine Ecke), kein Ruck im Tempo
+    expect(Math.max(...steps)).toBeLessThan(0.45);
+    expect(Math.max(...turns)).toBeLessThan(0.1);
+    const jerk = steps.slice(1).map((d, i) => Math.abs(d - steps[i]!));
+    expect(Math.max(...jerk)).toBeLessThan(0.08);
+    // Reisetempo längs des Bogens wie Schlitten (6,6 bis 9 Felder je s) und Zug (bis 8)
+    expect(cruise * 20).toBeGreaterThanOrEqual(6.6);
+    expect(cruise * 20).toBeLessThanOrEqual(9);
+    // nie zurück, auch nicht beim letzten, kürzeren Schritt auf den Halt: die Stelle auf dem Bogen (die nächste in der
+    // Nähe der vorigen) wächst von Bild zu Bild
+    const bend = bendOf(r)!;
+    let at = 0;
+    for (const f of still) {
+      let [best, near] = [at, Infinity];
+      for (let q = Math.max(0, at - 1); q <= Math.min(bend.curve.length, at + 1); q += 0.002) {
+        const c = bend.curve.at(q);
+        const d = Math.hypot(c.x - f.x, c.y - f.y);
+        if (d < near) [best, near] = [q, d];
+      }
+      expect(near).toBeLessThan(0.01);
+      expect(best).toBeGreaterThanOrEqual(at - 0.003);
+      at = best;
+    }
+    expect(at).toBeGreaterThan(bend.curve.length - 0.3); // im letzten Takt unterwegs schon fast auf dem Halt
+    // sanft abheben und landen: die ersten und letzten Bilder deutlich langsamer als unterwegs
+    const mean = (v: readonly number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+    expect(mean(steps.slice(0, 6))).toBeLessThan(0.4 * cruise);
+    expect(mean(steps.slice(-6))).toBeLessThan(0.4 * cruise);
+    // bei „Kamera bewegen: aus“ wiegt er sich nicht (nur die Neigung in die Kurve bleibt aus)
+    expect(calmBank).toBe(0);
+  });
+
   it('Töne: „Puff“ in A2 und E3, Pünktchens Gruß in der Bucht, sonst ein Herz; „Gute Nacht“ in Sichtweite des Betts', () => {
     const ev = (what: RideEvent['what']): RideEvent => ({ type: 'ride', what, id: BALLON, x: 0, y: 0 });
     const s = nextTo(w, r.stops.out).s;
@@ -476,6 +593,9 @@ describe('Glutballon: Festfahrt (Aufgabe 10)', () => {
       const [sx, sy] = r.stops.out;
       const far = f.path.filter(([x, y]) => Math.max(Math.abs(x - sx), Math.abs(y - sy)) === LOOP_R);
       expect(new Set(far.map(([x, y]) => `${Math.sign(x - sx)},${Math.sign(y - sy)}`)).size).toBeGreaterThanOrEqual(4);
+      // auch die Runde und die Spirale ohne Ecke (Aufgabe 19); nur die Spirale wird zum Halt hin enger, beim Landen
+      // fährt er dort aber schon langsam (`EASE`)
+      expectSmooth(f, 0.8);
     },
   );
 

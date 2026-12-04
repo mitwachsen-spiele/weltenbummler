@@ -77,6 +77,10 @@ export default defineConfig(
   },
   { files: ['src/scripts/games/mitwachsen-save.ts'], rules: { complexity: ['error', 22] } },
   {
+    files: ['src/scripts/games/worlds/fahrt/mitwachsen-ride.ts'],
+    rules: { 'max-lines': ['error', { max: 422, skipBlankLines: true, skipComments: true }] }, // gemessen 402 (#96, Aufgabe 19)
+  },
+  {
     files: ['src/scripts/games/mitwachsen-state.ts'],
     rules: {
       complexity: ['error', 24],

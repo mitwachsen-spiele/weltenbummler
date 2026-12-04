@@ -1,0 +1,65 @@
+// Sanft anfahren und ankommen (#96, Aufgabe 19 „Ballon geschmeidig“) – rein, generisch, läuft im Browser: der Anteil
+// des Tempos je Fortschritt (`ramp`), die Dauer einer Fahrt in Takten (`rampTicks`) und, für eine Strecke, deren Bild
+// nicht Feld für Feld gleich lang ist (ein Bogen über einer Treppe), die sichtbare Restlänge (`seenRest`) und der
+// Anteil des Tempos je Feld, mit dem es im Bild gleichmäßig fährt (`gait`). Eigene Datei, damit
+// die Fahr-Engine (Paket der Fahrzeuge) nur das hier lädt, nicht den Bogen aus curve.ts.
+
+/** So schnell (Anteil des Tempos) fährt es am Start und am Ziel noch */
+export const CRAWL = 0.15;
+
+/**
+ * Sanftes Anfahren und Ankommen: Anteil des Tempos bei Fortschritt `pos` auf einer Strecke der Länge `len`, wenn es
+ * über die ersten und letzten `ease` Felder weich (wie `smoothstep`) von `CRAWL` auf das volle Tempo kommt und wieder
+ * darauf sinkt. Ohne `ease` immer 1
+ */
+export function ramp(pos: number, len: number, ease: number | undefined): number {
+  if (!ease || ease <= 0) return 1;
+  const d = Math.max(0, Math.min(pos, len - pos)) / ease;
+  if (d >= 1) return 1;
+  return CRAWL + (1 - CRAWL) * d * d * (3 - 2 * d);
+}
+
+/**
+ * So viele Takte dauert eine Fahrt über `len` Felder bei Grundtempo `speed` (Felder je Takt) mit weichem Anfahren und
+ * Ankommen über `ease` Felder (`ramp`), gezählt wie die Fahr-Engine fährt: je Takt `speed · ramp(pos)` weiter, der
+ * letzte Schritt genau ans Ziel
+ */
+export function rampTicks(len: number, speed: number, ease: number | undefined): number {
+  let [pos, n] = [0, 0];
+  while (pos < len) {
+    const v = speed * ramp(pos, len, ease);
+    pos = len - pos - v < 1e-6 ? len : pos + v;
+    n++;
+  }
+  return n;
+}
+
+/** Stelle im Bild bei Fortschritt `pos` auf einer Strecke mit je Feld der Stelle `seen` (linear zwischen den Feldern) */
+function seenAt(seen: readonly number[], pos: number): number {
+  const n = seen.length - 1;
+  if (n < 1) return seen[0] ?? 0;
+  const q = Math.max(0, Math.min(n, pos));
+  const i = Math.min(n - 1, Math.floor(q));
+  return seen[i]! + (seen[i + 1]! - seen[i]!) * (q - i);
+}
+
+/** Sichtbare Restlänge ab Fortschritt `pos` auf einer Strecke mit je Feld der Stelle im Bild `seen` (nie abnehmend) */
+export const seenRest = (seen: readonly number[], pos: number): number => (seen.at(-1) ?? 0) - seenAt(seen, pos);
+
+/** So weit regelt `gait` das Tempo je Feld höchstens herauf oder herab (Faktor) */
+export const GAIT = 2;
+
+/**
+ * Anteil des Tempos bei Fortschritt `pos`, mit dem eine Strecke mit je Feld der Stelle im Bild `seen` im Bild
+ * gleichmäßig fährt: Ist das Feld im Bild kürzer als im Mittel (schräg über eine Treppe), fährt es schneller über die
+ * Felder, ist es länger, langsamer; höchstens um `GAIT`. Ohne `seen` immer 1
+ */
+export function gait(seen: readonly number[] | undefined, pos: number): number {
+  const n = (seen?.length ?? 0) - 1;
+  if (!seen || n < 1) return 1;
+  const i = Math.max(0, Math.min(n - 1, Math.floor(pos + 1e-6)));
+  const here = seen[i + 1]! - seen[i]!;
+  const mean = (seen[n]! - seen[0]!) / n;
+  if (!(here > 0) || !(mean > 0)) return 1;
+  return Math.min(GAIT, Math.max(1 / GAIT, mean / here));
+}

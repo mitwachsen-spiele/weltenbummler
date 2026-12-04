@@ -3,6 +3,10 @@
 // in der Bucht dazu Pünktchens Stein; der Ballon am Halt der Gegend der Figur (wiegt sich sanft, goldener Korbrand bis
 // zur ersten Fahrt) oder unterwegs, zwischen den Takten gleitend, bei reduzierter Bewegung in ruhigen Sprüngen (`JUMP`);
 // die Höhe kommt nur aus dem Bild (`flightZ`): langsam steigen, niedrig über die höchste Stelle darunter, sanft sinken.
+// Seit Aufgabe 19 („Ballon geschmeidig“) folgt das Bild dem Bogen seiner Strecke (`bendOf`, ohne Ecke und ohne Treppe),
+// Kurs und Blickrichtung drehen stufenlos (wie bei Glitzi: `yawAt`, `bankAt`, `faces` aus flight.ts), zwischen den Takten
+// gleitet er genau so weit, wie die Regeln mit sanftem Anfahren fahren (`Ride.was`), und in der Luft wiegt er sich ein
+// wenig hin und her (`SWAY`, nicht bei reduzierter Bewegung und nicht bei „Kamera bewegen: aus“).
 // Beim Einsteigen macht er „Puff“ (A2 und E3) und die Hülle wird kurz praller. Fährt Glitzi mit (`aboard`), sitzt er auf
 // dem Korbrand neben der Figur (`BALLON_PERCH`). Am Halt in der Bucht sitzt Pünktchen auf seinem Stein, solange der
 // Ballon dort steht, abhebt oder landet und die Figur in der Nähe ist (`greeting`): Beim Aussteigen leuchten seine fünf Punkte nacheinander auf
@@ -11,7 +15,8 @@
 // leise und tief; kein Feuer, kein Rauch.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Glutballon)
 
-import { flightTop, flightZ } from '../../../../lib/games/flight';
+import { arcAt } from '../../../../lib/games/curve';
+import { PER, bankAt, faceAt, faces, flightTop, flightZ, wrap, yawAt } from '../../../../lib/games/flight';
 import type { Dir, Part } from '../../../../lib/games/front';
 import { rollAt } from '../../../../lib/games/track';
 import type { Point } from '../../../../data/games/mitwachsen';
@@ -34,7 +39,7 @@ import type { RideRoute } from '../../mitwachsen-rider';
 import type { State } from '../../mitwachsen-state';
 import { standHeight, type World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
-import { BALLON, BALLON_SPEC, ballon } from './mitwachsen-ballon';
+import { BALLON, BALLON_SPEC, EASE, ballon, bendOf, type Bend } from './mitwachsen-ballon';
 import { cloudParts } from './mitwachsen-lava-wetter-look';
 import { rowAt } from './mitwachsen-puenktchen';
 
@@ -51,8 +56,12 @@ export const DOT_TICKS = 3;
 /** Höher als so viel über dem Boden zeichnet 2D ihn nach allen Reihen (`aloft`) */
 const ALOFT = 1;
 const BOB = 0.03;
+/** So weit (Felder) wiegt er sich in der Luft quer zur Fahrt, so weit (Bogenmaß) neigt er sich dabei, so lang ist ein Hin und Her (ms) */
+export const SWAY = 0.06;
+export const SWAY_TILT = 0.06;
+export const SWAY_MS = 2600;
 
-type Spot = { x: number; y: number; z: number; dir: Dir; yaw?: number };
+type Spot = { x: number; y: number; z: number; dir: Dir; yaw?: number; bank?: number };
 type H = (x: number, y: number) => number;
 
 const memo = new Map<string, Part[]>();
@@ -64,7 +73,32 @@ const topOf = (r: RideRoute, world: World) =>
   tops.get(r) ?? (tops.set(r, flightTop(r.path.map(([x, y]) => world.cell(x, y).h))), tops.get(r)!);
 const cheb = (a: Point, b: Point) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
 
-/** Wo er bei Fortschritt `p` der Fahrt `ride` ist: glatt durch die Felder (bei reduzierter Bewegung auf ihnen), Höhe im Bild */
+type Look = { yaws: number[]; faces: Dir[] };
+const looks = new WeakMap<Bend, Look[]>();
+/** Kurs längs der Fahrt (`PER` Proben je Feld) und Blickrichtungen in 2D (mit Hysterese), je Bogen und Richtung einmal */
+function courseOf(b: Bend, back: boolean): Look {
+  let l = looks.get(b);
+  if (!l) looks.set(b, (l = []));
+  const k = +back;
+  if (!l[k]) {
+    const len = b.arcs.length - 1;
+    const yaws = Array.from({ length: len * PER + 1 }, (_, i) => yawOn(b, i / PER, back));
+    l[k] = { yaws, faces: faces(yaws) };
+  }
+  return l[k];
+}
+
+/** Kurs auf dem Bogen bei Fortschritt `p` (heim: rückwärts, der Kurs umgekehrt) */
+function yawOn(b: Bend, p: number, back: boolean): number {
+  const len = b.arcs.length - 1;
+  const { yaw } = b.curve.at(arcAt(b.arcs, back ? len - p : p));
+  return back ? wrap(yaw + Math.PI) : yaw;
+}
+
+/**
+ * Wo er bei Fortschritt `p` der Fahrt `ride` ist: auf dem Bogen seiner Strecke (stufenloser Kurs, Neigung in die Kurve,
+ * in der Luft ein sanftes Wiegen), bei reduzierter Bewegung auf den Feldern; Höhe im Bild
+ */
 function along(r: RideRoute, ride: Pick<Ride, 'to'>, p: number, world: World, h: H, at: RideAt): Spot {
   const len = r.path.length - 1;
   const z = flightZ(p, len, {
@@ -74,8 +108,30 @@ function along(r: RideRoute, ride: Pick<Ride, 'to'>, p: number, world: World, h:
     rise: RISE,
     sink: RISE,
   });
-  const roll = rollAt(r.path, p, { back: ride.to !== 'out', reduced: at.reduced });
-  return at.reduced ? { x: roll.x, y: roll.y, z, dir: roll.dir } : { ...roll, z };
+  const back = ride.to !== 'out';
+  const b = bendOf(r);
+  if (at.reduced || !b) {
+    const roll = rollAt(r.path, p, { back, reduced: at.reduced });
+    return at.reduced ? { x: roll.x, y: roll.y, z, dir: roll.dir } : { ...roll, z };
+  }
+  const q = Math.max(0, Math.min(len, p));
+  const { x, y } = b.curve.at(arcAt(b.arcs, back ? len - q : q));
+  const l = courseOf(b, back);
+  const yaw = yawAt(l.yaws, q);
+  const dir = faceAt(l.faces, q);
+  if (at.calm) return { x, y, z, dir, yaw };
+  // in der Luft wiegt er sich: quer zur Fahrt ein wenig hin und her, am Boden still
+  const aloft = Math.min(1, Math.min(q, len - q) / EASE);
+  const swing = Math.sin((2 * Math.PI * at.now) / SWAY_MS) * aloft;
+  const bank = bankAt(l.yaws, q) + SWAY_TILT * swing;
+  return {
+    x: x - Math.sin(yaw) * SWAY * swing,
+    y: y + Math.cos(yaw) * SWAY * swing,
+    z,
+    dir,
+    yaw,
+    ...(bank && { bank }),
+  };
 }
 
 /** Der Ballon fährt gerade selbst (sonst fährt die Figur mit einem anderen Fahrzeug oder gar nicht) */
@@ -138,7 +194,10 @@ function spotOf(state: State, world: World, r: RideRoute, h: H, at: RideAt): Spo
   const ride = own(state);
   const len = r.path.length - 1;
   if (ride) {
-    let p = ride.phase === 'go' ? Math.max(0, ride.pos - ride.speed * (1 - at.frac)) : ride.pos;
+    // zwischen den Takten weiter, vom Fortschritt vor dem letzten Takt (`Ride.was`) zum neuen, genau wie die Regeln
+    // fuhren (auch der letzte, kürzere Schritt ans Ziel: nie zurück)
+    const was = ride.phase === 'go' ? Math.min(ride.pos, ride.was ?? ride.pos) : ride.pos;
+    let p = was + (ride.pos - was) * at.frac;
     if (at.reduced && p < len) p = Math.floor(p / JUMP) * JUMP;
     return along(r, ride, p, world, h, at);
   }

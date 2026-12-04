@@ -10,9 +10,13 @@
 // (mitwachsen-ballon-look.ts). Am Halt in der Bucht sitzt Pünktchens Stein (`shed`, fest wie der Laternenpfahl des
 // Schlittens): Dort begrüßt Pünktchen das Kind, wenn der Ballon landet. Glitzi fährt mit (`RideSpec.perch`, Korbrand).
 // Nach der ersten Fahrt merkt der Spielstand `gefahren` (`withRiddenAlways`), dann pulsiert der Korbrand nicht mehr golden.
+// Seit Aufgabe 19 („Ballon geschmeidig“) fliegt er geschwungen: Die Ecken zwischen den Wegpunkten sind Kreisbögen
+// (`BEND`, `roundPath`), die Felder folgen dem Bogen (`cellsAlong`), das Bild liest den Bogen (`bendOf`); er hebt
+// sanft ab und landet sanft (`RideRoute.ease`, `EASE`) und fliegt längs des Bogens so schnell wie Schlitten und Zug,
+// im Bild gleichmäßig (`pace` 0,8, `RideRoute.seen`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Glutballon)
 
-import { flightPath } from '../../../../lib/games/flight';
+import { cellsAlong, roundPath, type Curve } from '../../../../lib/games/curve';
 import { REGIONS, type Point } from '../../../../data/games/mitwachsen';
 import { RIDES, type RideId } from '../../../../data/games/mitwachsen-rides';
 import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
@@ -31,6 +35,10 @@ export const BALLON: RideId = 'ballon';
 export const BALLON_SPEC = RIDES.find((r) => r.id === BALLON)!;
 /** So viele Reihen vor der Bucht des Lavators schwenkt er auf die Lichtung ein (von außen, nie über die Platte) */
 export const FRONT = 4;
+/** Halbmesser seiner Kurven (Felder): So weit holt er an jeder Ecke aus, wo Platz ist (Aufgabe 19) */
+export const BEND = 8;
+/** Über so viele Felder hebt er sanft ab und landet sanft (`RideRoute.ease`, Aufgabe 19) */
+export const EASE = 10;
 /** Halt auf der Lichtung: höchstens so weit (Luftlinie) vom Portalstein der Lava am Bett */
 export const STOP_REACH = 12;
 /** So viele Felder ringsum (Schachbrett) ist der Basaltkreis eines Halts breit: 3 × 3 */
@@ -159,12 +167,20 @@ function stoneAt(home: Point, next: Point, on: ReadonlySet<string>): Point | und
   return sides.find((p) => !on.has(key(...p)) && cheb(p, home) === 1);
 }
 
+/** Der Bogen einer Strecke und je Feld die Stelle darauf (`cellsAlong`); das Bild liest ihn (`bendOf`) */
+export type Bend = { curve: Curve; arcs: readonly number[] };
+const bends = new WeakMap<RideRoute, Bend>();
+/** Der Bogen, dem die Strecke `r` folgt (undefined: keine Strecke des Glutballons) */
+export const bendOf = (r: RideRoute): Bend | undefined => bends.get(r);
+
 /**
- * Strecke aus Wegpunkten: Feldweg ohne Höhe, Halte an beiden Enden, fliegt; null, wenn sie über eine Torplatte führt
- * oder neben dem Sitz in der Bucht kein Feld für Pünktchens Stein frei lässt
+ * Strecke aus Wegpunkten: geschwungen (Ecken als Bögen mit Halbmesser `BEND`), die Felder darunter ohne Höhe, Halte an
+ * beiden Enden, fliegt, hebt sanft ab und landet sanft (`EASE`); null, wenn sie über eine Torplatte führt oder neben
+ * dem Sitz in der Bucht kein Feld für Pünktchens Stein frei lässt
  */
 function airRoute(world: World, points: readonly Point[]): RideRoute | null {
-  const path = flightPath(points);
+  const curve = roundPath(points, BEND);
+  const { path, arcs } = cellsAlong(curve);
   if (path.length < 2 || path.some(([x, y]) => world.cell(x, y).plate)) return null;
   const on = new Set(path.map((p) => key(...p)));
   const [home, out] = [path[0]!, path.at(-1)!];
@@ -172,7 +188,7 @@ function airRoute(world: World, points: readonly Point[]): RideRoute | null {
   if (!stone) return null;
   const shed = [stone];
   const keep = new Set([...circleOf(home), ...circleOf(out), ...path].map((p) => key(...p)));
-  return {
+  const r: RideRoute = {
     path,
     stops: { home, out },
     shed,
@@ -180,7 +196,11 @@ function airRoute(world: World, points: readonly Point[]): RideRoute | null {
     on,
     solo: true, // ohne Zugtier: Am Halt belegt er nur sein Feld (dazu Pünktchens Stein in der Bucht)
     air: true,
+    ease: EASE,
+    seen: arcs, // Dauer und Tempo je Feld aus dem Bogen: im Bild gleichmäßig und so schnell, wie er aussieht
   };
+  bends.set(r, { curve, arcs });
+  return r;
 }
 
 const routes = new WeakMap<World, RideRoute | null>();
@@ -197,9 +217,10 @@ export function ballonRoute(world: World): RideRoute | undefined {
 }
 
 /**
- * Wegpunkte seiner Strecke: vom Basaltkreis in der Bucht durch Steg, Gang und Tür neben der Torplatte vorbei, `FRONT`
- * Reihen vor die Bucht des Lavators und zum Basaltkreis am Portalstein (der letzte Punkt); null ohne Lava-Welt, Halt
- * oder Seite neben der Platte
+ * Wegpunkte seiner Strecke: vom Basaltkreis in der Bucht quer bis vor den Gang (in der Reihe des Halts, so liegt die
+ * Kurve in die Bucht ganz in der Bucht), durch Steg, Gang und Tür neben der Torplatte vorbei gerade bis zur Reihe der
+ * Platte, `FRONT` Reihen vor die Bucht des Lavators und zum Basaltkreis am Portalstein (der letzte Punkt); null ohne
+ * Lava-Welt, Halt oder Seite neben der Platte
  */
 function wayOf(world: World): { way: Point[]; g: GatePlace } | null {
   const g = world.gates.get('lava');
@@ -212,10 +233,11 @@ function wayOf(world: World): { way: Point[]; g: GatePlace } | null {
   const [m0, m1] = [field(0, 1), field(0, 2)];
   const depth = (m0[0] - g.mid[0]) * g.out[0] + (m0[1] - g.mid[1]) * g.out[1];
   const bay = gateAt(g, depth, u);
-  const inner = add(bay, g.out, (m1[0] - m0[0]) * g.out[0] + (m1[1] - m0[1]) * g.out[1]); // eine Reihe weiter in der Bucht
+  const row = (m1[0] - m0[0]) * g.out[0] + (m1[1] - m0[1]) * g.out[1]; // eine Reihe weiter in die Bucht
+  const turn = add(bay, g.out, row * (LAVA.balloon.at[1] - 1)); // in der Reihe des Halts
   const land = plateRow(g, u);
   const front = add(land, g.out, -FRONT);
-  return { way: [home, inner, bay, gateAt(g, 0, u), land, front, stop], g };
+  return { way: [home, turn, bay, land, front, stop], g };
 }
 
 function build(world: World): RideRoute | null {
@@ -227,30 +249,47 @@ function build(world: World): RideRoute | null {
 
 /** Halbmesser der Runde über der Lichtung auf der Festfahrt (Felder) */
 export const LOOP_R = 5;
+/** Wegpunkte der Runde je Vollkreis (alle 30°; gerundet mit `BEND` wird daraus fast ein Kreis) */
+const LOOP_POINTS = 12;
+/** So viele Wegpunkte der Spirale nach der Runde, enger werdend bis auf den Halt */
+const SPIRAL_POINTS = 8;
+
+/**
+ * Wegpunkte der Runde um den Halt `stop`, von `from` her: tangential hinein (am Berührpunkt des Kreises mit Halbmesser
+ * `LOOP_R` + 0,3, so liegt er auf den Feldern genau `LOOP_R` weit), einmal ganz herum in dieselbe Richtung, dann in
+ * einer engen werdenden Spirale bis auf den Halt (der letzte Punkt)
+ */
+export function loopAround(from: Point, stop: Point): Point[] {
+  const rad = LOOP_R + 0.3;
+  const [dx, dy] = [from[0] - stop[0], from[1] - stop[1]];
+  const d = Math.hypot(dx, dy);
+  const toward = Math.atan2(dy, dx);
+  const touch = d > rad + 1 ? Math.acos(rad / d) : 0;
+  const at = (a: number, k = rad): Point => [stop[0] + k * Math.cos(a), stop[1] + k * Math.sin(a)];
+  // Berührpunkt und Drehsinn: so, dass der Flug von `from` dort ohne Knick in den Kreis übergeht
+  const a0 = toward + touch;
+  const [tx, ty] = at(a0);
+  const turn = Math.sign((tx - from[0]) * -Math.sin(a0) + (ty - from[1]) * Math.cos(a0)) || 1;
+  const step = (2 * Math.PI * turn) / LOOP_POINTS;
+  const ring = Array.from({ length: LOOP_POINTS + 1 }, (_, k) => at(a0 + k * step));
+  const spiral = Array.from({ length: SPIRAL_POINTS - 1 }, (_, k) =>
+    at(a0 + (LOOP_POINTS + k + 1) * step, (rad * (SPIRAL_POINTS - k - 1)) / SPIRAL_POINTS),
+  );
+  return [...ring, ...spiral, stop];
+}
 
 const feasts = new WeakMap<World, RideRoute | null>();
 /**
  * Strecke der Festfahrt (Aufgabe 10, je Welt einmal): wie die Heimfahrt, nur dreht er vor dem Basaltkreis am Portalstein
- * eine Runde über der Lichtung (um den Kreis, Halbmesser `LOOP_R`); dieselben Halte. Undefined, wenn die Runde über eine
- * Torplatte führte: Dann fliegt er wie sonst
+ * eine Runde über der Lichtung (um den Kreis, Halbmesser `LOOP_R`, `loopAround`) und schwebt in einer Spirale ein;
+ * dieselben Halte. Undefined, wenn die Runde über eine Torplatte führte: Dann fliegt er wie sonst
  */
 export function feastRoute(world: World): RideRoute | undefined {
   if (!feasts.has(world)) {
     const w = wayOf(world);
-    let r: RideRoute | null = null;
-    if (w) {
-      const stop = w.way.at(-1)!;
-      const [a, b] = [w.g.out, perp(w.g)];
-      const loop = [
-        add(stop, a, -LOOP_R),
-        add(stop, b, LOOP_R),
-        add(stop, a, LOOP_R),
-        add(stop, b, -LOOP_R),
-        add(stop, a, -LOOP_R),
-      ];
-      r = airRoute(world, [...w.way.slice(0, -1), ...loop, stop]);
-    }
-    feasts.set(world, r);
+    const way = w?.way.slice(0, -1);
+    const stop = w?.way.at(-1);
+    feasts.set(world, way && stop ? airRoute(world, [...way, ...loopAround(way.at(-1)!, stop)]) : null);
   }
   return feasts.get(world) ?? undefined;
 }
