@@ -160,13 +160,23 @@ const FIGURE: readonly Part[] = figureParts(LOOK)
  */
 export const topfParts = (k: { step?: number; gold?: boolean; rider?: boolean }): Part[] => [
   ...(LEGS[k.step ?? 0] ?? LEGS[0]!),
+  ...potParts(k),
+  ...LID_PARTS,
+];
+
+/**
+ * Der Topf allein, ohne Beine und Deckel: Bauch mit Kissen, Rand (Gold bis zur ersten Fahrt), Henkel, Gesicht und die
+ * Figur darin (`rider`). Der Drehkran (#96, Aufgabe 8) hängt genau diesen Topf an seinen Arm
+ */
+export const potParts = (k: { gold?: boolean; rider?: boolean }): Part[] => [
   ...POT,
   ...rim(!!k.gold),
   ...EARS,
   ...FACE,
-  ...LID_PARTS,
   ...(k.rider ? FIGURE : []),
 ];
+/** Maße des Topfs: halbe Breite, Unterkante des Bauchs, Oberkante der Wand (in seinen Maßen) */
+export const POT_SIZE = { hw: HW, low: LOW, top: TOP } as const;
 
 /** Vorn am Topf: dort kommen die Dampfringe aus der Tülle (in seinen Maßen) */
 export const SPOUT = { f: HW + 0.13, z: 0.44 } as const;

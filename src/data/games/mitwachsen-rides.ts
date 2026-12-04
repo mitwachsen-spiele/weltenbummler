@@ -35,6 +35,7 @@ export type RideId =
   | 'trage-bluete'
   | 'rutsche'
   | 'topf' // Stapftopf, die Rundfahrt der Lava-Welt (#96, Aufgabe 7): ein Kupfertopf auf vier Beinen, einmal um den Glutsee
+  | 'kran' // Drehkran, die zweite Rundfahrt der Lava-Welt (#96, Aufgabe 8): ein Topf am Metallarm, einmal herum über den See
   | 'ballon'; // Glutballon, das Pendel der Lava-Welt zur Lichtung (#96, Aufgabe 6)
 
 /**
@@ -79,7 +80,7 @@ type RideBase = {
   /**
    * Glitzi, der Begleiter, hat darin einen sichtbaren Platz und fährt mit (`aboard`, wie im Tunnel; das Fahrzeug gibt
    * ihm im Bild den Platz, `RideBody.spare`): der Glutballon (auf dem Korbrand neben der Figur, #96 Aufgabe 6), der
-   * Stapftopf (auf dem Deckelknauf, #96 Aufgabe 7). Ohne fliegt er nebenher, nur durch einen Tunnel (`tunnel`) sitzt er
+   * Stapftopf (auf dem Deckelknauf, #96 Aufgabe 7), der Drehkran (auf der Spitze des Arms, #96 Aufgabe 8). Ohne fliegt er nebenher, nur durch einen Tunnel (`tunnel`) sitzt er
    * auch mit darin
    */
   perch?: true;
@@ -244,6 +245,24 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     pace: 0.2,
     signal: [783.99, 1046.5, 1567.98],
     color: '#c87a3e',
+    loop: true,
+    always: true,
+    perch: true,
+  },
+  // Drehkran, die zweite Rundfahrt der Lava-Welt (#96, Aufgabe 8): ein geschlossener Kupfertopf (der Topf des
+  // Stapftopfs ohne Beine und Deckel, mit Bügel) hängt an einem langen Metallarm, der sich langsam wie ein Karussell um
+  // seinen Mast am Ostufer dreht. Vom Halt am Fuß des Masts fährt der Topf am Arm hinaus bis über die Mitte des Glutsees,
+  // dreht sich einmal herum (über dem See weit draußen, hinter dem Mast eingezogen, nie über die Klippen) und kommt
+  // zurück: knapp 100 Felder mit 3 Feldern je s, gut 30 s (`ticks` 250 bis 450 wie beim Stapftopf). Fliegt
+  // (`RideRoute.air`, Höhe nur im Bild), vom ersten Besuch an da (`always`), Glitzi sitzt auf der Spitze des Arms
+  // (`perch`). Signal: eine kleine Spieluhr C5 → G5 → A5 (C5 E5 G5 ist der Ruf eines Tiers)
+  {
+    id: 'kran',
+    gate: 'lava',
+    ticks: [250, 450],
+    pace: 0.3,
+    signal: [523.25, 783.99, 880],
+    color: '#6d8a9c',
     loop: true,
     always: true,
     perch: true,

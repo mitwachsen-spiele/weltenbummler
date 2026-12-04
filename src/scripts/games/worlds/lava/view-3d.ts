@@ -7,7 +7,7 @@
 // Laternen und der Glutstein am Brückenkopf (Quader aus mitwachsen-lava-bruecken-look.ts, wie in 2D); geht eine Brücke
 // an, baut 3D die Stücke neu (`stamp`). Seit Aufgabe 9 Geysirsteine, Glutbäume und Blubberschlamm (Quader wie in 2D)
 // und die Herdplatten-Nacht (`cool`). Aufgabe 7: Basaltkreis und Zahlensteine des Stapftopfs (mitwachsen-topf-look.ts;
-// den Topf selbst zeichnet die Ebene der Körper). Braucht Three.js (wie die 3D-Ansicht) und kommt darum erst, wenn die 3D-Ansicht
+// den Topf selbst zeichnet die Ebene der Körper). Aufgabe 8: Mast und Basaltkreis des Drehkrans (mitwachsen-kran-look.ts). Braucht Three.js (wie die 3D-Ansicht) und kommt darum erst, wenn die 3D-Ansicht
 // es will (`pack.view3d`, index.ts): im Build
 // `_astro/welt-lava-3d.<hash>.js` mit eigener Grenze (scripts/verify-bundles.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
@@ -20,6 +20,7 @@ import { bridgeDeco, lavaBridgeStamp } from './mitwachsen-lava-bruecken-look';
 import { coolNow, wetterDeco } from './mitwachsen-lava-wetter-look';
 import { topfDeco } from './mitwachsen-topf-look';
 import { homeBoxes } from './mitwachsen-lava-home-look';
+import { kranDeco } from './mitwachsen-kran-look';
 
 const home: DrawDeco = (world, c, x, y, { picked }) => homeBoxes(world, c, x, y, `${x},${y}` in picked);
 
@@ -45,6 +46,8 @@ export const view3d: View3D = {
     stonebowl: home,
     pillarroof: home,
     warmstone: home,
+    cranemast: kranDeco, // Drehkran (Aufgabe 8): Mast und Kreis
+    cranestop: kranDeco,
   },
   // Basalt, Moos und Sand wie im Atlas (mitwachsen-geo.ts)
   ground: (c, _open, x, y) => (isGlut(c) ? { ...GLUT, top: glutTop(x, y) } : null),

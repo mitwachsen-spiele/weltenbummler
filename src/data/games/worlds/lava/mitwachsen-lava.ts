@@ -125,8 +125,13 @@ export const LAVA = {
     bubble: [0, 34] as Spot,
     answer: [2, 76] as Spot,
   },
-  /** Platz für den Drehkran (Aufgabe 8) am Ostufer, außerhalb des Rings: `r` Felder ringsum eben und frei, Arm über dem See */
-  crane: { at: [17, 38] as Spot, r: 1, arm: 13 },
+  /**
+   * Drehkran (Aufgabe 8) am Ostufer, außerhalb des Rings: `r` Felder ringsum eben und frei. Mast bei `at`, sein Halt
+   * (Basaltkreis) `halt` gleich davor zum See hin. Der Arm reicht `arm` Felder weit bis über die Mitte des Sees; auf der
+   * Runde zieht er sich hinter dem Mast bis auf `back` Felder ein (Radius `back` + (`arm` − `back`) · (1 + cos Winkel) / 2,
+   * Winkel 0 zum See), so bleibt der Topf über der Lava-Welt und nie über den Klippen
+   */
+  crane: { at: [17, 38] as Spot, r: 1, arm: 13, back: 5, halt: [16, 38] as Spot },
   /** Halt des Glutballons in der Bucht (Basaltkreis, Aufgabe 6): `r` Felder ringsum eben und frei */
   balloon: { at: [9, 7] as Spot, r: 1 },
   /** Platz des Klangsteins des Tors (zweite Fassung, sobald es die Geschichte gibt) */

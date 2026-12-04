@@ -104,7 +104,7 @@ function reachFaults(w: World, seed: number): string[] {
       ['Insel', LAVA.lake.at],
       ['Gipfel', LAVA.zones.terrassen.at],
       ['Säulenfeld', LAVA.zones.saeulen.at],
-      ['Drehkran', LAVA.crane.at],
+      ['Drehkran', LAVA.crane.halt], // sein Halt (der Mast ist fest, Aufgabe 8)
       ['Ballon', LAVA.balloon.at],
     ] as const)
       if (!reach.has(key(...at(u, o)))) bad.push(name);

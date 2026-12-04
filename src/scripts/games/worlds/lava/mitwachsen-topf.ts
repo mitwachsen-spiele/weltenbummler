@@ -46,15 +46,24 @@ export function lavaField(world: World): ((u: number, o: number) => Point) | und
   ];
 }
 
-/** Begehbare Felder der Lava-Welt nah bei `p`, nicht auf der Strecke und nicht auf `skip`, die nächsten zuerst */
-function seatsNear(world: World, p: Point, skip: ReadonlySet<string>): Point[] {
+/**
+ * Begehbare Felder der Lava-Welt nah bei `p`, nicht auf `skip` und nicht im Ring des Stapftopfs (dort stünde ein
+ * wartendes Tier ihm im Weg), die nächsten zuerst; auch für den Drehkran (mitwachsen-kran.ts)
+ */
+export function seatsNear(world: World, p: Point, skip: ReadonlySet<string>): Point[] {
   const out: Point[] = [];
   for (let d = 1; d <= 3 && out.length < SEATS; d++)
     for (let y = p[1] - d; y <= p[1] + d; y++)
       for (let x = p[0] - d; x <= p[0] + d; x++) {
         if (Math.max(Math.abs(x - p[0]), Math.abs(y - p[1])) !== d || skip.has(key(x, y))) continue;
         const c = world.cell(x, y);
-        if (out.length < SEATS && world.realm(x, y) === 'lava' && !c.deco && standHeight(world, [], x, y) !== null)
+        if (
+          out.length < SEATS &&
+          world.realm(x, y) === 'lava' &&
+          !c.deco &&
+          !c.lane &&
+          standHeight(world, [], x, y) !== null
+        )
           out.push([x, y]);
       }
   return out;

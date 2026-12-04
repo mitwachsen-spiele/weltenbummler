@@ -8,7 +8,7 @@ import type { Cell } from '../../mitwachsen-cell';
 import { key } from '../../mitwachsen-ride-kit';
 
 /** Freier Basaltboden der Lava-Welt: dort darf der Bau Halt und Zahlensteine setzen */
-const bare = (c: Cell | undefined): c is Cell =>
+export const bare = (c: Cell | undefined): c is Cell =>
   !!c &&
   c.ground === 'basalt' &&
   c.region === 'lava' &&

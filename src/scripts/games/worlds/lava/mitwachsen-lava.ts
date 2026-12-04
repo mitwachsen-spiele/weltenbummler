@@ -30,6 +30,7 @@ import { placeHome, type Homestead } from '../../mitwachsen-home';
 import { straightCentre } from '../../mitwachsen-behind';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 import { placeTopf } from './mitwachsen-topf-place';
+import { placeKran } from './mitwachsen-kran-place';
 
 const { rx, ry } = LAVA.shape;
 const OUTER = { rx: rx + LAVA.margin, ry: ry + LAVA.margin };
@@ -385,6 +386,7 @@ export function buildLava(
   const home = placeHome('lava', bed);
   homeGround(home, put);
   placeTopf(at, map, put); // Basaltkreis und Zahlensteine des Stapftopfs (Aufgabe 7): dort wohnt niemand
+  placeKran(at, map, put); // Mast und Basaltkreis des Drehkrans (Aufgabe 8)
   const reach = reachOf(home.wake, map);
   // was man nicht erreicht, wird Klippe: keine Ecke, die man sieht, aber nie betritt
   for (const k of realm) {
