@@ -365,6 +365,25 @@ describe('Pünktchen: am Bett steht morgens der Glutballon (Aufgabe 14)', () => 
     expect(nap && 'persist' in nap && nap.persist).toBe(true);
   });
 
+  it('wird es Abend, während der Ballon fliegt: gelandet begrüßt Pünktchen die Figur, statt einzuschlafen', () => {
+    const w = worldFor(1);
+    const morning = due(w, 'lichtung').s;
+    // erst kurz vor der Landung wird es Abend
+    const flown = fly(morning, w, (s) => {
+      if (s.ride) s.late = true;
+    });
+    expect(flown.s.ride).toBeUndefined();
+    expect(flown.s.late).toBe(true);
+    expect(atApron(flown.s, w)).toBe(true);
+    const after = run(flown.s, w, ticks(2));
+    const events = [...flown.events, ...after.events];
+    expect(punktOf(after.s.packs)).toEqual({ stage: 'bereit' });
+    expect(heralds(events)).toContain('arrive');
+    expect(heralds(events)).not.toContain('nap');
+    expect(punkt(after.s)?.nap).toBeUndefined();
+    expect(torAsleep(after.s)).toBe(false);
+  });
+
   it('ohne den Blick hinein (Schalter an seit Aufgabe 12) kommt er beim Einschlafen genauso', () => {
     const w = worldFor(1);
     const s = awake(w, 'lichtung');
@@ -481,6 +500,7 @@ describe('Mit dem Ballon zum Tor: von jedem Bett bis zum offenen Lavator', () =>
       }
       expect(on.openGates).toContain('lava');
       expect(punktOf(on.packs)?.stage).toBe('offen');
+      expect(on.packs.lava).not.toHaveProperty('ballon'); // wo der Ballon des Ereignisses stand, fällt weg
       expect(ajar).toBe(1);
       expect(heralds(all)).toEqual(expect.arrayContaining(['cool', 'board']));
       expect(punkt(on)).toBeUndefined(); // er tappst durch das Tor in seine Welt
@@ -668,7 +688,7 @@ describe('Pünktchen: Bild', () => {
   });
 
   it('was aufstiebt, ist nie Orange oder Gelb wie Funken: nur Weiß, Vanille, Honig oder weißer Dampf', () => {
-    const all = ['appear', 'nap', 'snore', 'wake', 'call', 'arrive', 'tap', 'plate', 'cool', 'board'] as const;
+    const all = ['appear', 'nap', 'snore', 'call', 'arrive', 'tap', 'plate', 'cool', 'board'] as const;
     const colors = all.flatMap((what) =>
       [0, 1, 2].flatMap((n) => punktFx({ type: 'herald', what, id: PUNKT, x: 0, y: 0, n })?.burst ?? []),
     );

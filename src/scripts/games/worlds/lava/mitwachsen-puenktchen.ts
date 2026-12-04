@@ -1,24 +1,25 @@
 // Pünktchen kommt – rein, ohne DOM: der Bote der Lava-Welt im Welt-Paket der Lava-Welt (`WorldRules.herald`,
-// mitwachsen-herald.ts), Aufgabe 5 des Plans docs/games/lavawelt.md (#96, „Pünktchen und das Ereignis“), seit Aufgabe 14
-// („Mit dem Ballon zum Tor“) so: Kann er kommen (Lavator zu, sein Schlüssel im Spiel: nach der Wolkenwelt) und hat das
-// Kind in allen Gegenden, die es erreicht, jede Art getroffen, die Wolkenwelt eingeschlossen (`allMet` mit
-// `OPENING.lava`), wird er beim nächsten Einschlafen in irgendeinem Bett fällig: gespeichert `packs.lava.punkt = { stage:
-// 'faellig' }` und das Bett `packs.lava.bett` (mitwachsen-lava-save.ts). In dieser Nacht leuchten neben dem Bett fünf
-// Pünktchen nacheinander auf, dort, wo morgens der Glutballon steht (`seatAt`: rechts neben dem Bett, ein Feld nach vorn,
-// nie auf Glitzis Kissen; Bild in mitwachsen-puenktchen-look.ts); das Bett selbst glüht nie. Morgens steht der
-// Glutballon dort und fliegt das Kind zum Vorfeld des Lavators (mitwachsen-ballon-tor.ts). Pünktchen selbst sitzt nicht
-// mehr am Bett: Er wartet am Vorfeld, am Anfang der Plattenreihe (`rowAt`, Feld `ROW`), solange er fällig oder bereit ist
-// und das Kind wach. Schläft das Kind zur „ins Bett“-Zeit ein (`late`) oder wird es Abend, bevor er es am Vorfeld
-// begrüßt hat, schläft er (`schlaeft`, auch der Ballon schläft) und wacht erst am nächsten echten Spieltag auf (`dawnLava`
-// als Haken `dawn`); antippen: Er schnarcht. Kommt die Figur ans Vorfeld (geflogen oder zu Fuß), begrüßt er sie
-// (`arrive`, Stufe `bereit`, gleich gespeichert), klopft dreimal (`tap`), und die Plattenreihe legt sich Platte für
-// Platte leise neben dem Weg bis zur Torplatte (`plate`, `packs.lava.platten`, die letzte gleich gespeichert). Dann
-// hüpft er voraus, Platte für Platte bis neben die Torplatte, und wartet auf jeder, bis die Figur nah ist (`LEAD_NEAR`,
-// wie der Pinguin, der führt). Geht die Figur vorher weg, wartet er, wo er ist; kommt sie wieder, geht es mit der nächsten
-// Platte weiter (eigene Uhr `since`, nicht gespeichert). Die Platten bleiben Weg der Welt. Das Ritual an der Torplatte
-// regelt mitwachsen-glut.ts. Er führt nie zu Sehenswürdigkeiten (das tut Glitzi) und folgt nicht. Nie auf Gleis,
-// Torplatte, Plattform oder Lava; läuft die Figur in ihn, solange er am Vorfeld bereit ist, tauscht er den Platz mit ihr
-// (er steht nie im Weg). Gespeichert wird nie, wo er sitzt: Nach dem Laden sitzt er wieder am Anfang der Reihe.
+// mitwachsen-herald.ts), Aufgabe 5 des Plans docs/games/lavawelt.md (#96, „Pünktchen und das Ereignis“), seit Aufgabe
+// 14 („Mit dem Ballon zum Tor“) so: Kann er kommen (Lavator zu, sein Schlüssel im Spiel: nach der Wolkenwelt) und hat
+// das Kind in allen Gegenden, die es erreicht, jede Art getroffen, die Wolkenwelt eingeschlossen (`allMet` mit
+// `OPENING.lava`), wird er beim nächsten Einschlafen in irgendeinem Bett fällig: gespeichert `packs.lava.punkt = {
+// stage: 'faellig' }` und das Bett `packs.lava.bett` (mitwachsen-lava-save.ts). In dieser Nacht leuchten neben dem Bett
+// fünf Pünktchen nacheinander auf, dort, wo morgens der Glutballon steht (`seatAt`: rechts neben dem Bett, ein Feld
+// nach vorn, nie auf Glitzis Kissen; Bild in mitwachsen-puenktchen-look.ts); das Bett selbst glüht nie. Morgens steht
+// der Glutballon dort und fliegt das Kind zum Vorfeld des Lavators (mitwachsen-ballon-tor.ts). Pünktchen selbst sitzt
+// nicht mehr am Bett: Er wartet am Vorfeld, am Anfang der Plattenreihe (`rowAt`, Feld `ROW`), solange er fällig oder
+// bereit ist und das Kind wach. Schläft das Kind zur „ins Bett“-Zeit ein (`late`) oder wird es Abend, bevor er es am
+// Vorfeld begrüßt hat (und es ist nicht gerade dort), schläft er (`schlaeft`, auch der Ballon schläft) und wacht erst
+// am nächsten echten Spieltag auf (`dawnLava` als Haken `dawn`); antippen: Er schnarcht. Kommt die Figur ans Vorfeld
+// (geflogen oder zu Fuß), begrüßt er sie (`arrive`, Stufe `bereit`, gleich gespeichert), klopft dreimal (`tap`), und
+// die Plattenreihe legt sich Platte für Platte leise neben dem Weg bis zur Torplatte (`plate`, `packs.lava.platten`,
+// die letzte gleich gespeichert). Dann hüpft er voraus, Platte für Platte bis neben die Torplatte, und wartet auf
+// jeder, bis die Figur nah ist (`LEAD_NEAR`, wie der Pinguin, der führt). Geht die Figur vorher weg, wartet er, wo er
+// ist; kommt sie wieder, geht es mit der nächsten Platte weiter (eigene Uhr `since`, nicht gespeichert). Die Platten
+// bleiben Weg der Welt. Das Ritual an der Torplatte regelt mitwachsen-glut.ts. Er führt nie zu Sehenswürdigkeiten (das
+// tut Glitzi) und folgt nicht. Nie auf Gleis, Torplatte, Plattform oder Lava; läuft die Figur in ihn, solange er am
+// Vorfeld bereit ist, tauscht er den Platz mit ihr (er steht nie im Weg). Gespeichert wird nie, wo er sitzt: Nach dem
+// Laden sitzt er wieder am Anfang der Reihe.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Pünktchen)
 
 import { DIRS } from '../../../../lib/games/front';
@@ -65,15 +66,8 @@ export const PLATE_GAP = 5;
 export const LEAD_NEAR = 2;
 /** Zwischen zwei Hüpfern wartet er mindestens so viele Takte (0,4 s) */
 export const HOP_GAP = 4;
-/** Wartet die Figur, leuchten seine Punkte höchstens so oft leise auf (20 s) */
-export const CALL_EVERY = 200;
-/** So lange (3 s) leuchten seine Punkte nach „Komm mit“ oder einem leisen Ruf über dem Rücken (Bild) */
+/** So lange (3 s) leuchten seine Punkte über dem Rücken, wenn er am warmen Stein antwortet (nach dem Öffnen, Bild) */
 export const KOMM_FOR = 30;
-/**
- * Damit startet seine Ruf-Uhr `rest`, wenn er sich hinsetzt: schon außerhalb der Zeit, in der seine Punkte leuchten
- * (`CALL_EVERY - rest >= KOMM_FOR`); sie leuchten erst nach `wake` oder `call`
- */
-export const QUIET = CALL_EVERY - KOMM_FOR;
 /** Betten, an denen der Ballon morgens steht (das Kachelofen-Bett nicht: Dann ist das Lavator schon offen) */
 export const BEDS: readonly RegionId[] = ['lichtung', 'eis', 'hoehle', 'wolken'];
 /** So viele Felder hinter dem Anfang der Plattenreihe (zur Lichtung hin) landet der Glutballon am Vorfeld */
@@ -145,7 +139,7 @@ export const punktAt = ([x, y]: Point, to: Point): Walker => ({
   home: { kind: 'region', region: 'lava' },
   realm: 'lava',
   spawn: [x, y],
-  rest: QUIET,
+  rest: HOP_GAP, // seine Uhr für das Voraushüpfen (`lead`)
 });
 
 const remove = (s: Heralded) => void (s.animals = s.animals.filter((a) => a.id !== PUNKT));
@@ -231,8 +225,10 @@ export function punktStep(s: Heralded, world: World, cmd: Cmd, events: Events) {
   if (s.sleeping) return; // nachts nur die fünf Pünktchen neben dem Bett (Bild)
   d ??= sitDown(s, world);
   if (!d) return; // gleich noch einmal
-  const nap = evening(s, d, saved, events);
-  const here = !nap && !s.ride && atApron(s, world);
+  // erst schauen, ob die Figur am Vorfeld ist (auch gleich nach der Landung): Dann begrüßt er sie, statt einzuschlafen
+  const there = !s.ride && atApron(s, world);
+  const nap = evening(s, d, saved, events, there);
+  const here = !nap && there;
   // wartet er ohne die Figur, lockt anderes weiter (Glitzi führt zum Ballon; `quiet` in mitwachsen-sight.ts)
   if (!here) {
     d.solo = true;
@@ -244,11 +240,12 @@ export function punktStep(s: Heralded, world: World, cmd: Cmd, events: Events) {
 }
 
 /**
- * Wird es Abend, bevor er die Figur begrüßt hat, rollt er sich ein (gleich gespeichert), der Ballon schläft mit; liefert,
- * ob er schläft
+ * Wird es Abend, bevor er die Figur begrüßt hat, rollt er sich ein (gleich gespeichert), der Ballon schläft mit; nicht,
+ * solange sie fliegt oder am Vorfeld ist (`there`: Dann begrüßt er sie gleich, `bereit` schläft am Abend nicht ein);
+ * liefert, ob er schläft
  */
-function evening(s: Heralded, d: Walker, saved: Punkt, events: Events): boolean {
-  if (s.late && saved.stage === 'faellig' && !saved.schlaeft && !s.ride) {
+function evening(s: Heralded, d: Walker, saved: Punkt, events: Events, there: boolean): boolean {
+  if (s.late && saved.stage === 'faellig' && !saved.schlaeft && !s.ride && !there) {
     s.packs = withPunkt(s.packs, { stage: 'faellig', schlaeft: true });
     events.push({ type: 'herald', what: 'nap', id: PUNKT, x: d.x, y: d.y, persist: true });
   }
@@ -360,9 +357,9 @@ function lead(s: Heralded, world: World, d: Walker, row: readonly Point[], gate:
 
 /**
  * Vor dem Schritt der Figur (`HeraldRules.meet`): In Pünktchen gelaufen (oder ihn angetippt, höchstens zwei Felder
- * weg): Schläft er seit dem Abend, schnarcht er (`snore`); fällig, leuchten seine Punkte eins bis fünf (`wake`, Stufe
- * `bereit`, gleich gespeichert); bereit, leuchten sie noch einmal (`call`). Die Figur bleibt stehen; am Vorfeld tauscht
- * er dagegen den Platz mit ihr (er steht nie im Weg). Sonst nichts (false)
+ * weg): Schläft er seit dem Abend, schnarcht er (`snore`); sonst ein leises „tschipp“ (`call`). Die Figur bleibt
+ * stehen; ist er bereit, tauscht er beim Hineinlaufen dagegen den Platz mit ihr (er steht nie im Weg). Begrüßt
+ * (`bereit`) wird sie schon, sobald sie ans Vorfeld kommt (`apron`), noch bevor sie ihn erreicht. Sonst nichts (false)
  */
 export function punktMeet(s: Heralded, world: World, cmd: Pick<MoveCmd, 'dir' | 'tap' | 'who'>, events: Events) {
   if (cmd.tap && cmd.who !== PUNKT) return false;
@@ -375,14 +372,9 @@ export function punktMeet(s: Heralded, world: World, cmd: Pick<MoveCmd, 'dir' | 
   if (!cmd.tap && !d.nap && punktReady(s.packs) && atApron(s, world)) return swap(s, world, d, cmd.dir, events);
   s.player.dir = cmd.tap ? dirTo(d.x - s.player.x, d.y - s.player.y) : cmd.dir;
   d.dir = dirTo(s.player.x - d.x, s.player.y - d.y);
-  d.rest = CALL_EVERY;
+  d.rest = HOP_GAP; // er hüpft danach nicht gleich weiter
   if (saved.schlaeft) {
     events.push({ type: 'herald', what: 'snore', id: PUNKT, x: d.x, y: d.y });
-    return true;
-  }
-  if (saved.stage === 'faellig') {
-    s.packs = withPunkt(s.packs, { stage: 'bereit' });
-    events.push({ type: 'herald', what: 'wake', id: PUNKT, x: d.x, y: d.y, persist: true });
     return true;
   }
   events.push({ type: 'herald', what: 'call', id: PUNKT, x: d.x, y: d.y });

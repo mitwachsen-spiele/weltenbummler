@@ -49,7 +49,7 @@ export const PUNKT_MODEL: readonly Part[] = [
 const BY: Dress = { [BROWN]: { skin: 'lack' }, [BROWN_TOP]: { skin: 'lack' }, [DOT]: { halo: true } };
 export const PUNKT_FINE: readonly Part[] = dress(PUNKT_MODEL, BY);
 
-/** Ein Punkt, der aufleuchtet (nachts auf dem Stein, bei „Komm mit“ über seinem Rücken): leuchtet weich */
+/** Ein Punkt, der aufleuchtet (nachts im Gras neben dem Bett, am warmen Stein über seinem Rücken): leuchtet weich */
 export const DOT_PARTS: readonly Part[] = dress(
   [[-DOT_SIZE / 2, -DOT_SIZE / 2, 0, DOT_SIZE, DOT_SIZE, 0.04, DOT_LIT]],
   { [DOT_LIT]: { halo: true } },

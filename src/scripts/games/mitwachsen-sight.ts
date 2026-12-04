@@ -83,7 +83,7 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   organ: 'lava:orgel',
   kuller: 'lava:kullerglut',
   cairn: 'lava:steinmaennchen',
-  punkt: null, // Pünktchen am warmen Stein: keine Sehenswürdigkeit, er führt nie (Entscheidung 2)
+  punkt: null, // Pünktchen am warmen Stein (am Kachelofen-Bett, nach dem Öffnen): keine Sehenswürdigkeit, er führt nie (Entscheidung 2)
 };
 
 /** Womit ein Ding ruft: sein eigenes Ereignis (die Ansicht spielt dessen Klang leiser) oder die Melodie seines Steins */
