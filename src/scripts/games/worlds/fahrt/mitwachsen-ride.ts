@@ -18,6 +18,7 @@
 // wenn die Figur am leeren Halt steht.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Der Schlitten“ und „Tok und die Bahn“, Fahren)
 
+import { ramp } from '../../../../lib/games/ramp';
 import { DIRS } from '../../../../lib/games/front';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDE_PRELOAD, alwaysThere, type RideId } from '../../../../data/games/mitwachsen-rides';
@@ -365,7 +366,8 @@ function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
   // beginnt die Fahrt mitten auf der Strecke (`Ride.from`), schaut der erste Schritt auch auf die Felder bis zum Start:
   // Liegt der Tunnel schon näher als `WARN`, kommt das „Uh-uh“ gleich
   const first = ride.from !== undefined && ride.pos === ride.from.pos;
-  ride.pos = goal - ride.pos - ride.speed < EPS ? goal : ride.pos + ride.speed;
+  const v = ride.speed * ramp(ride.pos, len, c.r.ease); // sanft anfahren und ankommen (`RideRoute.ease`, Glutballon)
+  ride.pos = goal - ride.pos - v < EPS ? goal : ride.pos + v;
   const warn = tunnelAhead(c, ride, first ? i + 1 - WARN : i + 1, Math.floor(ride.pos + EPS), i);
   if (warn) events.push(ev(c, 'tunnel', warn));
   const [x, y] = cellOf(c.r, ride, ride.pos);

@@ -108,6 +108,12 @@ export type RideRoute = {
   air?: true;
   /** Nur hin (Glitzis erster Flug vom Bett zur Bucht des Wolkentors): Es steht nur am Halt `home`, gefahren wird nach `out` */
   oneway?: true;
+  /**
+   * Sanft anfahren und ankommen (der Glutballon, #96 Aufgabe 19): über die ersten und letzten so vielen Felder kommt es
+   * weich auf sein Tempo und sinkt wieder davon (`ramp` in src/lib/games/ramp.ts); die Fahrt dauert dadurch etwas
+   * länger als `rideTicks`
+   */
+  ease?: number;
 };
 
 /** Die Fahrzeuge der Pakete `packs`: je Paket seines (`rules.vehicle`) und seine weiteren (`rules.more`) */
