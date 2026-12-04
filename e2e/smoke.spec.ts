@@ -3154,7 +3154,8 @@ test(
       world: { cell(x: number, y: number): Cell; homes: { wolken: { bed: [number, number] } } };
       state: {
         player: { x: number; y: number; dir: string };
-        animals: { x: number; y: number }[];
+        animals: { id: string; x: number; y: number }[];
+        followers: readonly string[];
         packs: Record<string, unknown>;
       };
       rides: readonly { id: string; key: string }[];
@@ -3179,6 +3180,12 @@ test(
           if (c.deco === 'rainbowswitch' && c.note === 1) sw = [x, y];
         }
       if (!sw) return null;
+      // kein Tier am Schalter, das im Weg stünde: Je Seed ist oft nur eine Seite frei, und ein Tier läuft in den
+      // Takten nach dem Aufwachen leicht hinein (Seed 883245513: nur die Nordseite frei, ein Tier zwei Felder daneben)
+      const [sx, sy] = sw;
+      const near = (a: { id: string; x: number; y: number }) =>
+        !el.state.followers.includes(a.id) && Math.abs(a.x - sx) <= 4 && Math.abs(a.y - sy) <= 4;
+      const animals = el.state.animals.filter((a) => !near(a));
       const dirs: [string, number, number][] = [
         ['e', 1, 0],
         ['w', -1, 0],
@@ -3186,11 +3193,10 @@ test(
         ['n', 0, -1],
       ];
       for (const [d, dx, dy] of dirs) {
-        const [px, py] = [sw[0] - dx, sw[1] - dy];
+        const [px, py] = [sx - dx, sy - dy];
         const c = el.world.cell(px, py);
-        if (c.ground !== 'cloud' || c.solid || c.deco || el.state.animals.some((a) => a.x === px && a.y === py))
-          continue;
-        el.state = { ...el.state, player: { x: px, y: py, dir: d } };
+        if (c.ground !== 'cloud' || c.solid || c.deco) continue;
+        el.state = { ...el.state, animals, player: { x: px, y: py, dir: d } };
         el.lift();
         return d;
       }
