@@ -1250,7 +1250,7 @@ describe('Invarianten bei wildem Drücken bis durchs offene Eistor', () => {
 describe('Boten je Tor: Schlüssel, Verlaufen, fällig, was fehlt', () => {
   const lichtung = () => regionAnimalList(REGIONS[0]).map(({ id, species }) => ({ id, species }));
 
-  it('der Schlüssel eines Tors steht in GATES (`opens`): das Eistor mit dem Pinguin, das Höhlentor mit Tok', () => {
+  it('der Schlüssel eines Tors steht in GATES (`opens`): das Eistor mit dem Pinguin, das Höhlentor mit Tok, Wolkentor und Lavator mit Glitzi und Pünktchen', () => {
     expect(
       GATES.filter((g) => keyOf(g.id))
         .map((g) => [g.id, keyOf(g.id)])
@@ -1258,6 +1258,7 @@ describe('Boten je Tor: Schlüssel, Verlaufen, fällig, was fehlt', () => {
     ).toEqual([
       ['eis', 'pinguin'],
       ['hoehle', 'tok'],
+      ['lava', 'salamander'], // seit der Freischaltung der Lava-Welt (Aufgabe 12 von #96)
       ['wolken', 'drache'], // seit der Freischaltung der Wolkenwelt (Lieferung 4)
     ]);
     expect(GUIDE_GATE).toBe(gateOfKey('pinguin'));

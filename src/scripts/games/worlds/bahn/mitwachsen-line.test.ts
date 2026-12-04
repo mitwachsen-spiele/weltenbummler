@@ -44,28 +44,44 @@ function bearInSight(w: World, r: NonNullable<ReturnType<typeof trainRoute>>): b
   return Math.max(Math.abs(sx - bx), Math.abs(sy - by)) <= SIGHT;
 }
 
-const SEEDS = seedsFor([...seedRange(1, 20), ...TURNED], [...SAMPLE_SEEDS, ...TURNED]);
+/**
+ * Seeds, deren Grotte seit der Lava-Welt (Freischaltung, Aufgabe 12 von #96) weit draußen liegt (`FAR_OUT` in
+ * mitwachsen-grotte.test.ts): Ihre Linie ist die längste, sie laufen immer mit, damit die Ausnahmen unten geprüft sind
+ */
+const FAR_OUT = [186, 657, 418];
+const SEEDS = seedsFor([...seedRange(1, 20), ...TURNED, ...FAR_OUT], [...SAMPLE_SEEDS, ...TURNED, ...FAR_OUT]);
 /** Seed, auf dem zwei Felder vom Bahnhof Bär kein Platz für den Klangstein passt (aus einer Probe über Seeds 21–140) */
 const BEAR_FAR = 38;
 /** Seeds, deren Bahnhof Bär auch mit der Strafe zur Kamera liegt: Weg von ihr passt keiner (Probe über Seeds 1–140) */
 const BEAR_SOUTH = [BEAR_FAR, 104];
 /**
  * Seeds, deren ganze Linie mit dem umgezogenen Bahnhof Bär in 20 s schneller als `TRAIN.pace` + 5 % wird (Seed 26, um
- * die Ecke: 173 statt 167 Felder, knapp 9 je s; Seed 2, seit der Bahnhof am Höhlen-Portalstein liegt: 170 Felder); bis zu 10 % erlaubt, bis der Vater entscheidet, ob eine lange Fahrt
- * länger als 20 s dauern darf (offen in docs/todo.md). Dann fällt die Liste weg
+ * die Ecke: 173 statt 167 Felder, knapp 9 je s; Seed 2, seit der Bahnhof am Höhlen-Portalstein liegt: 170 Felder; seit der Lava-Welt 175 Felder); dazu die Seeds aus `LONGER` und `FAR_OUT`, die
+ * die Fahr-Engine bis 10 % über dem Tempo fährt, bevor sie länger als 20 s dauern (gemessen 9,9 bis 10 %); bis zu 10 %
+ * erlaubt, bis der Vater entscheidet, ob eine lange Fahrt länger als 20 s dauern darf (offen in docs/todo.md). Dann
+ * fällt die Liste weg
  */
-const LONG_RIDE = [2, 26, 221];
+const LONG_RIDE = [2, 26, 221, ...FAR_OUT];
 /**
  * Seeds, deren Linie so lang ist, dass die Fahrt länger als 20 s dauert (die Fahr-Engine fährt nie mehr als 10 % über
- * `TRAIN.pace`, `rideTicks`): Seed 221, die Grotte liegt weit weg, ihr Gang führt quer am Felsring entlang (189 Felder)
+ * `TRAIN.pace`, `rideTicks`), je Seed die gemessene Dauer bis Bahnhof Fledermaus in Ticks (Zehntelsekunden), länger
+ * darf sie nicht werden: Seed 221, die Grotte liegt weit weg, ihr Gang führt quer am Felsring entlang (248 Felder,
+ * 28,2 s, mit und ohne Lava-Welt gleich); seit der Lava-Welt Seed 186 (264 Felder, 30 s, vorher 187 und 21,3 s), 657
+ * (247 Felder, 28,1 s, vorher 194 und 22,1 s) und 418 (242 Felder, 27,5 s, vorher unter 20 s). Gemessen über Seeds
+ * 1–900 (docs/games/lavawelt.md, Aufgabe 12); offen in docs/todo.md
  */
-const LONGER = [221];
+const LONGER: ReadonlyMap<number, number> = new Map([
+  [221, 282],
+  [186, 300],
+  [657, 281],
+  [418, 275],
+]);
 /**
- * Seeds, deren Grotte um zwei Ecken liegt (`zigzag` in mitwachsen-site.ts, seit der Wolkenwelt Seed 221):
- * Das Gleis wechselt im Gang einmal die Seite, die Mündung erreicht man vom Höhlenbett nur über das Gleis (offen in
- * docs/todo.md)
+ * Seeds, deren Grotte um zwei Ecken liegt (`zigzag` in mitwachsen-site.ts, seit der Wolkenwelt Seed 221, seit der
+ * Lava-Welt dazu 186 und 657; gemessen über Seeds 1–900): Das Gleis wechselt im Gang einmal die Seite, die Mündung
+ * erreicht man vom Höhlenbett nur über das Gleis (offen in docs/todo.md)
  */
-const TWO_CORNERS = [221];
+const TWO_CORNERS = [221, 186, 657];
 /**
  * Seeds, in denen der Klangstein am Bahnhof Bär nicht näher am Kopf als am anderen Ende steht, seit der Bahnhof am
  * Höhlen-Portalstein liegt (Weltpfade, Schritt 5): Am Kopf biegt dort das Gleis ab oder liegt der Portalstein, der
@@ -78,14 +94,14 @@ const key = ([x, y]: Point) => `${x},${y}`;
 /**
  * Tempo und Dauer einer Fahrt über `len` Felder wie `rideTicks` (worlds/fahrt/mitwachsen-ride.ts; Pakete importieren
  * einander nicht, auch ihre Tests nicht): Länge / Tempo, in `TRAIN.ticks` gehalten, nie mehr als 10 % über dem Tempo
- * (dann länger als 20 s, nur in `LONGER`); was nicht passt
+ * (dann länger als 20 s, nur in `LONGER` und nie länger als dort gemessen); was nicht passt
  */
 function pace(seed: number, len: number): string[] {
   const [lo, hi] = TRAIN.ticks;
   const cap = Math.max(hi, Math.ceil(len / (TRAIN.pace! * 1.1)));
   const t = Math.min(cap, Math.max(lo, Math.round(len / TRAIN.pace!)));
   const bad = len / t > TRAIN.pace! * slackOf(seed) ? [`${len} Felder in ${t / 10} s`] : [];
-  return t > hi && !LONGER.includes(seed) ? [...bad, `${len} Felder: länger als 20 s`] : bad;
+  return t > (LONGER.get(seed) ?? hi) ? [...bad, `${len} Felder: ${t / 10} s`] : bad;
 }
 const step = ([x, y]: Point, l: string): Point => {
   const [dx, dy] = STEPS[LETTERS.indexOf(l)]!;
@@ -720,7 +736,9 @@ describe('Gleis der Höhlenbahn als Boden (Paket der Bahn)', () => {
       // nicht): in `TRAIN.ticks` gehalten (15–20 s). Gemessen (Seeds 1 bis 20, 26 und 30, Bahnhof Bär weg von der
       // Kamera): bis zum Prellbock 63 bis 91 Felder (gut 4 bis 6 Felder je s), bis Bahnhof Fledermaus 105 bis 173 Felder
       // (Seed 26, um die Ecke, mit dem umgezogenen Bahnhof Bär, darum in `LONG_RIDE` bis 10 % über dem Tempo, alle
-      // anderen bis 5 %). Über die Seeds 1 bis 140 sind es höchstens 181 Felder (Seed 120, gut 9 je s, schon vor dem Umzug)
+      // anderen bis 5 %). Über die Seeds 1 bis 140 sind es höchstens 181 Felder (Seed 120, gut 9 je s, schon vor dem Umzug).
+      // Über die Seeds 1 bis 900 mit der Lava-Welt (Aufgabe 12 von #96): Median 138 Felder (vorher 134), länger als 20 s
+      // in 14 Seeds (vorher 10), am längsten 186 mit 264 Felder in 30 s; die Liste in docs/games/lavawelt.md
       for (const r of [shut, open]) if (r) bad.push(...pace(seed, r.path.length - 1));
       expect(bad, `Seed ${seed}`).toEqual([]);
     });

@@ -10,10 +10,9 @@
 // Bett des Aufwachens, „Komm mit“, Plattenreihe am Vorfeld) samt der Glutkaskade am Lavator (`rules.ritual`,
 // mitwachsen-glut.ts), Modell (`PUNKT_FINE`) und Spielstand (mitwachsen-lava-save.ts). Aufgabe 7: der Stapftopf, die
 // Rundfahrt um den Glutsee, mit Zahlensteinen (`rules.more`, mitwachsen-topf.ts, Bild und Ton in
-// mitwachsen-topf-look.ts). Hinter dem Schalter `LAVA_LIVE`
-// (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das Lavator hat
-// dann keinen Schlüssel) und baut es nicht ein; nur der Entwickler-Schalter holt es (`/?entwickler=lava`,
-// mitwachsen-dev.ts). Seit Aufgabe 9 Wetter und Licht (mitwachsen-lava-wetter.ts: Geysirsteine pusten beim
+// mitwachsen-topf-look.ts). Hinter dem Schalter `LAVA_LIVE` (src/data/games/mitwachsen-live.ts), seit Aufgabe 12 an:
+// Das Spiel holt dieses Paket, sobald Pünktchen kommen kann (`lavaWanted`) oder das Lavator eine Rolle spielt; bis dahin
+// holte es nur der Entwickler-Schalter (`/?entwickler=lava`, mitwachsen-dev.ts). Seit Aufgabe 9 Wetter und Licht (mitwachsen-lava-wetter.ts: Geysirsteine pusten beim
 // Hineinlaufen, `rules.bump`; Glitzi führt zu ihnen, `sights`). Nichts außerhalb dieses Ordners importiert statisch
 // von hier (geprüft durch `npm run arch`): im Build `_astro/welt-lava.<hash>.js` (Name aus astro.config.mjs), gemessen mit eigener Grenze
 // (scripts/verify-bundles.ts). Sein 3D-Teil (view-3d.ts) kommt erst, wenn die 3D-Ansicht ihn will (`view3d`):

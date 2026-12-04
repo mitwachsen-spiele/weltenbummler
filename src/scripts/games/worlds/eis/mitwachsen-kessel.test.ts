@@ -300,10 +300,11 @@ describe('Gletscherkessel hinter dem Eistor (Eis-Welt)', () => {
 
     it(`Seed ${seed}: Weltgrenze: erstes Feld je Seite; Warteplätze erreichbar, außerhalb der Durchgänge, nicht im Gang`, () => {
       const all = crossings(w);
-      // dazu die Durchgänge durch Wolkentor und Höhlentor (dahinter ohne Paket die Klippe)
+      // dazu die Durchgänge durch Wolkentor, Lavator (seit Aufgabe 12 von #96) und Höhlentor (dahinter ohne Paket die Klippe)
       expect(all.map((c) => [c.gate.id, ...c.realms])).toEqual([
         ['eis', 'lichtung', 'eis'],
         ['wolken', 'lichtung', 'wolken'],
+        ['lava', 'lichtung', 'lava'],
         ['hoehle', 'lichtung', 'hoehle'],
       ]);
       const c = all[0]!;

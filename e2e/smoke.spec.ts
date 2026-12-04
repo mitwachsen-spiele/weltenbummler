@@ -2231,9 +2231,9 @@ test('Spiel: Welt wolken wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
   expect(errors).toEqual([]);
 });
 
-// Die Lava-Welt (Plan docs/games/lavawelt.md, #96, Aufgabe 1: Grundriss) gibt es nur hinter dem Schalter `LAVA_LIVE`,
-// darum über den Entwickler-Schalter (`?entwickler=lava`): Die Figur wacht im Bett im Dampftal auf, die Welt wird in 2D
-// gezeichnet, in 3D samt den Steinknubbeln aus dem 3D-Teil ihres Pakets; am Zuhause (Aufgabe 2) holt sie Kürbisse aus
+// Die Lava-Welt (Plan docs/games/lavawelt.md, #96, Aufgabe 1: Grundriss), seit Aufgabe 12 für das Kind freigeschaltet;
+// der Test geht über den Entwickler-Schalter (`?entwickler=lava`), um direkt im Dampftal aufzuwachen: Die Figur wacht
+// im Bett im Dampftal auf, die Welt wird in 2D gezeichnet, in 3D samt den Steinknubbeln aus dem 3D-Teil ihres Pakets; am Zuhause (Aufgabe 2) holt sie Kürbisse aus
 // dem Beet und bringt sie in die Futterkrippe; dann steht sie an Brücke A auf dem Krustensaum am Glutsee, wird dort
 // gezeichnet und kommt nicht auf die Lava; gespeichert wird nichts
 test('Spiel: Welt lava wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
@@ -2619,7 +2619,7 @@ test('Spiel: Dampfzeit und Kochtopfberg in der Lava-Welt, ohne Fehler', { tag: '
 });
 
 // Glutballon, das Pendel der Lava-Welt (#96, Aufgabe 6), über den Entwickler-Schalter (`?entwickler=lava,fahrt`): Das
-// Lavator geht dort noch nicht auf (sein Schlüssel kommt mit Aufgabe 5), darum öffnet der Test es im Zustand. Beim
+// Lavator öffnet sonst erst Pünktchens Ereignis (Aufgabe 5), darum öffnet der Test es im Zustand. Beim
 // ersten Besuch steht der Ballon am Basaltkreis in der Bucht (ohne Eintrag im Spielstand), daneben Pünktchens Stein; in
 // 2D und 3D gezeichnet; hineinlaufen steigt ein, unterwegs sitzt die Figur im Korb hoch in der Luft, nach der Fahrt steht
 // sie am Basaltkreis am Portalstein der Lichtung, der Ballon daneben; gespeichert wird nichts
@@ -2721,11 +2721,11 @@ test('Spiel: Glutballon fliegt von der Bucht auf die Lichtung, ohne Fehler', { t
   expect(errors).toEqual([]);
 });
 
-// Stapftopf, die Rundfahrt der Lava-Welt (#96, Aufgabe 7), über den Entwickler-Schalter (`?entwickler=lava,fahrt`: die
-// Lava-Welt hinter `LAVA_LIVE` und die Fahr-Engine), beim ersten Besuch (ohne Eintrag im Spielstand steht er am
-// Basaltkreis): Kreis und Zahlensteine werden in 2D und 3D gezeichnet, Zahlenstein 1 wählt eine Runde (heller Punkt
-// darauf); in den Topf hinein, unterwegs sitzt die Figur darin, nie auf Lava, nach einer Runde steht er wieder am Kreis;
-// gespeichert wird im Entwickler-Schalter nichts
+// Stapftopf, die Rundfahrt der Lava-Welt (#96, Aufgabe 7), über den Entwickler-Schalter (`?entwickler=lava,fahrt`: direkt
+// in die Lava-Welt, mit der Fahr-Engine), beim ersten Besuch (ohne Eintrag im Spielstand steht er am Basaltkreis):
+// Kreis und Zahlensteine werden in 2D und 3D gezeichnet, Zahlenstein 1 wählt eine Runde (heller Punkt darauf); in den
+// Topf hinein, unterwegs sitzt die Figur darin, nie auf Lava, nach einer Runde steht er wieder am Kreis; gespeichert
+// wird im Entwickler-Schalter nichts
 test('Spiel: Stapftopf stapft eine Runde um den Glutsee, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
   type Cell = { ground: string; solid: boolean; deco: string | null; note?: number };
@@ -3154,7 +3154,8 @@ test(
       world: { cell(x: number, y: number): Cell; homes: { wolken: { bed: [number, number] } } };
       state: {
         player: { x: number; y: number; dir: string };
-        animals: { x: number; y: number }[];
+        animals: { id: string; x: number; y: number }[];
+        followers: readonly string[];
         packs: Record<string, unknown>;
       };
       rides: readonly { id: string; key: string }[];
@@ -3179,6 +3180,12 @@ test(
           if (c.deco === 'rainbowswitch' && c.note === 1) sw = [x, y];
         }
       if (!sw) return null;
+      // kein Tier am Schalter, das im Weg stünde: Je Seed ist oft nur eine Seite frei, und ein Tier läuft in den
+      // Takten nach dem Aufwachen leicht hinein (Seed 883245513: nur die Nordseite frei, ein Tier zwei Felder daneben)
+      const [sx, sy] = sw;
+      const near = (a: { id: string; x: number; y: number }) =>
+        !el.state.followers.includes(a.id) && Math.abs(a.x - sx) <= 4 && Math.abs(a.y - sy) <= 4;
+      const animals = el.state.animals.filter((a) => !near(a));
       const dirs: [string, number, number][] = [
         ['e', 1, 0],
         ['w', -1, 0],
@@ -3186,11 +3193,10 @@ test(
         ['n', 0, -1],
       ];
       for (const [d, dx, dy] of dirs) {
-        const [px, py] = [sw[0] - dx, sw[1] - dy];
+        const [px, py] = [sx - dx, sy - dy];
         const c = el.world.cell(px, py);
-        if (c.ground !== 'cloud' || c.solid || c.deco || el.state.animals.some((a) => a.x === px && a.y === py))
-          continue;
-        el.state = { ...el.state, player: { x: px, y: py, dir: d } };
+        if (c.ground !== 'cloud' || c.solid || c.deco) continue;
+        el.state = { ...el.state, animals, player: { x: px, y: py, dir: d } };
         el.lift();
         return d;
       }
@@ -4012,6 +4018,87 @@ test(
     expect(errors).toEqual([]);
   },
 );
+
+// Die Lava-Welt für das Kind (#96, Aufgabe 12 „Freischalten“), ohne Entwickler-Schalter, mit echtem Spielstand (fester
+// Seed 1, 2D, Test-Uhr): ein Spielstand nach der Wolkenwelt (Eis-, Höhlen- und Wolkentor offen, jede Art von Lichtung,
+// Eis-Welt, Grotte und Wolkenwelt getroffen, Glitzi Begleiter), wie ihn das Spiel vor dem Freischalten schrieb. Das
+// Spiel holt das Paket der Lava-Welt schon vor ihrem Tor (Pünktchen kann kommen), das Lavator ist zu. Schläft die Figur
+// im Bett der Lichtung ein, wird Pünktchen fällig (gespeichert samt Bett); nach dem Neuladen und Aufwachen sitzt er auf
+// dem warmen Stein neben dem Bett. Der Weg danach (Komm mit, Flug, Platten, Kaskade) ist im Test darüber geprüft
+test('Spiel: Lava-Welt für das Kind – nach der Wolkenwelt kommt Pünktchen beim Einschlafen, gespeichert, ohne Fehler', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  type Game = {
+    world: { seed: number; homes: Record<string, { bed: [number, number] }>; realm(x: number, y: number): string };
+    state: {
+      player: { x: number; y: number; dir: string };
+      sleeping: boolean;
+      wokeAt: number;
+      openGates: string[];
+      met: string[];
+      animals: { id: string; x: number; y: number }[];
+      packs: Record<string, unknown>;
+    };
+    packs: { loaded: { id: string }[] };
+    rides: { id: string }[];
+    apply(cmd: { type: 'move'; dir: string }): void;
+    save(): void;
+  };
+  await page.addInitScript(() => {
+    const real = crypto.getRandomValues.bind(crypto);
+    const fixed = (a: ArrayBufferView<ArrayBuffer>) =>
+      a instanceof Uint32Array && a.length === 1 ? a.fill(1) : real(a);
+    Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
+  });
+  const game = await openGame(page, { clock: true });
+  const met = REGIONS.filter((r) => ['lichtung', 'eis', 'hoehle', 'wolken'].includes(r.id)).flatMap((r) =>
+    r.animals.map(({ species }) => animalId(r.id, species)),
+  );
+  await game.evaluate((node, ids) => {
+    const el = node as unknown as Game;
+    const packs = { ...el.state.packs, fahrt: { wolken: { stage: 'offen' } }, wolken: { bett: 'lichtung' } };
+    el.state = { ...el.state, openGates: ['eis', 'hoehle', 'wolken'], met: ids, packs };
+    el.save();
+  }, met);
+  await reloadGame(page);
+  expect(await game.evaluate((node) => (node as unknown as Game).world.seed)).toBe(1);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 3);
+  const look = () =>
+    game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const lava = el.state.packs.lava as { punkt?: { stage?: string }; bett?: string } | undefined;
+      const d = el.state.animals.find((a) => a.id === 'lava:salamander');
+      return {
+        loaded: el.packs.loaded.some((p) => p.id === 'lava'),
+        open: el.state.openGates.includes('lava'),
+        stage: lava?.punkt?.stage,
+        bett: lava?.bett,
+        punkt: d ? el.world.realm(d.x, d.y) : '',
+        stone: el.rides.some((b) => b.id === 'lava:stein'),
+        sleeping: el.state.sleeping,
+      };
+    });
+  // das Paket ist schon da, Pünktchen noch nicht
+  expect(await look()).toMatchObject({ loaded: true, open: false, stage: undefined, punkt: '' });
+  // ins Bett der Lichtung: Pünktchen wird fällig
+  await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const [bx, by] = el.world.homes.lichtung!.bed;
+    el.state = { ...el.state, sleeping: false, wokeAt: -1e6, player: { x: bx, y: by + 1, dir: 'n' } };
+    el.apply({ type: 'move', dir: 'n' });
+  });
+  await ticks(page, 40);
+  expect(await look()).toMatchObject({ sleeping: true, stage: 'faellig', bett: 'lichtung', open: false });
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  await reloadGame(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 3);
+  await render(page, 3);
+  expect(await look()).toMatchObject({ loaded: true, stage: 'faellig', punkt: 'lichtung', stone: true, open: false });
+  expect(errors).toEqual([]);
+});
 
 // Glitzi fliegt von Bett zu Bett (#47), über den Entwickler-Schalter (`?entwickler=wolken&tor=1`): Die Figur wacht am
 // Lichtungsbett auf, er mit ihr, und liegt sofort mit Sattel auf seinem Kissen (#73); aufgesessen fliegt er bis neben das

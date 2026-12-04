@@ -372,15 +372,10 @@ describe('Wohnorte, Lieblingsorte, Treffen', () => {
     },
   );
 
-  it('ohne Schalter haben die Tiere der Lava-Welt keine Wohnorte und fehlen (noch nicht da)', () => {
-    tryLive('lava', false);
-    try {
-      const w = worldOf(1, PACKS);
-      expect([...w.spawns.keys()].filter((id) => id.startsWith('lava:'))).toEqual([]);
-      expect(initialState(w, {}).animals.some((a) => a.id.startsWith('lava:'))).toBe(false);
-    } finally {
-      tryLive('lava');
-    }
+  it('ohne ihr Paket haben die Tiere der Lava-Welt keine Wohnorte und fehlen (noch nicht da)', () => {
+    const w = worldOf(1, PACKS);
+    expect([...w.spawns.keys()].filter((id) => id.startsWith('lava:'))).toEqual([]);
+    expect(initialState(w, {}).animals.some((a) => a.id.startsWith('lava:'))).toBe(false);
   });
 });
 

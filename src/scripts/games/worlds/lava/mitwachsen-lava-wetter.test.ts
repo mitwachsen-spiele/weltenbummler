@@ -217,18 +217,13 @@ describe('Wetter und Licht in der gebauten Welt', () => {
     );
   });
 
-  it('ohne Lava-Welt gibt es keine Felder, keine Körper und keine Töne', () => {
-    tryLive('lava', false);
-    try {
-      const w = worldOf(1, [EIS_PACK]);
-      expect(lavaField(w)).toBeUndefined();
-      expect(fieldsOf(w, LAVA.geysers)).toEqual([]);
-      expect(lakeBubbles(w)).toEqual([]);
-      expect(wetterBodies(initialState(w), w, AT)).toEqual([]);
-      expect(new WetterSound().take(w, initialState(w), 0, () => true)).toEqual([]);
-    } finally {
-      tryLive('lava');
-    }
+  it('ohne das Paket der Lava-Welt gibt es keine Felder, keine Körper und keine Töne', () => {
+    const w = worldOf(1, [EIS_PACK]);
+    expect(lavaField(w)).toBeUndefined();
+    expect(fieldsOf(w, LAVA.geysers)).toEqual([]);
+    expect(lakeBubbles(w)).toEqual([]);
+    expect(wetterBodies(initialState(w), w, AT)).toEqual([]);
+    expect(new WetterSound().take(w, initialState(w), 0, () => true)).toEqual([]);
   });
 });
 
@@ -561,16 +556,9 @@ describe('Himmel der Richtung Lava', () => {
     return fills;
   };
 
-  it('mit dem Schalter weiße Dampfwölkchen statt oranger Pünktchen; ohne ihn bleibt es, wie es war', () => {
+  it('weiße Dampfwölkchen statt oranger Pünktchen (bis Aufgabe 12 sah das Kind ohne Schalter die Pünktchen)', () => {
     const steam = paints();
     expect(steam.length).toBeGreaterThan(0);
     expect(steam.every((c) => c.startsWith('rgba(255,255,255,'))).toBe(true);
-    tryLive('lava', false);
-    try {
-      expect(paints().every((c) => c.startsWith('rgba(255,1') || c.startsWith('rgba(255,2'))).toBe(true);
-      expect(paints().some((c) => !c.startsWith('rgba(255,255,255,'))).toBe(true);
-    } finally {
-      tryLive('lava');
-    }
   });
 });

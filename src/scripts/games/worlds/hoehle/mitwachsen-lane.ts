@@ -139,7 +139,8 @@ export function lanePlan(side: 1 | -1, floorAt: (u: number, v: number) => boolea
 /**
  * Felder der Schleife der Grubenbahn (`LanePlan`) als (u, v) von der Mitte: Markierung je Feld (`Cell.lane`), der
  * Bahnsteig des Halts (`Cell.stop` `'grube'`) und was frei bleibt (`keep`: alles davon samt einem Feld neben dem offenen
- * Gleis)
+ * Gleis und rings um den Bahnsteig: Dort steht nichts und es ist eben, so findet der Klangstein am Ende des Bahnsteigs
+ * immer seinen Platz; in Seed 12 stand seit der Lava-Welt ein Felsbrocken daneben, #96 Aufgabe 12, `REGRESSION_SEEDS`)
  */
 export function laneMarks(plan: LanePlan): LaneMarks {
   const k = ([a, o]: Point) => uvKey(...uvOfLane(plan.side, a, o));
@@ -151,6 +152,8 @@ export function laneMarks(plan: LanePlan): LaneMarks {
   plan.track.forEach((p, i) => mark(p, i >= plan.gang[0] && i <= plan.gang[1] ? 'gang' : 'open', i));
   const platform = new Set(plan.platform.map(k));
   const keep = new Set([...at.keys(), ...platform]);
+  for (const [a, o] of plan.platform)
+    for (let dO = -1; dO <= 1; dO++) for (let da = -1; da <= 1; da++) keep.add(k([a + da, o + dO]));
   plan.track.forEach(([a, o], i) => {
     if (i >= plan.gang[0] && i <= plan.gang[1]) return;
     for (let dO = -1; dO <= 1; dO++) for (let da = -1; da <= 1; da++) keep.add(k([a + da, o + dO]));

@@ -22,7 +22,7 @@ import {
 import { lageOf, leadTicks } from '../../mitwachsen-turn-pace';
 import type { RideAt } from '../../mitwachsen-ride-view';
 import { beyondRing, canStep, type World } from '../../mitwachsen-world';
-import { BAHN_PACK, FAHRT_PACK, HOEHLE_PACK, seedRange, seedsFor, worldOf } from '../../test-worlds';
+import { BAHN_PACK, FAHRT_PACK, HOEHLE_PACK, SAMPLE_SEEDS, seedRange, seedsFor, worldOf } from '../../test-worlds';
 /** Ausbau 1 der Bahn (`packs.bahn.built`; das Paket der Bahn importiert dieser Test nicht, Pakete bleiben getrennt) */
 const withBuilt = (packs: Record<string, unknown>, built: number) => ({ ...packs, bahn: { built } });
 import { GATE, HEAVE, OPEN_TICKS, PUSHES, PUSH_GAP, TOK_ALONE } from './mitwachsen-heave';
@@ -95,12 +95,19 @@ const lead = (world: World) => leadTicks(lageOf(world.gates.get(GATE)!.out));
 /** Vom Start des Stehens bis zum Beginn des Hau-rucks (`OPEN_TICKS`) und bis nach dem Vorspiel */
 const begun = (world: World) => play(onPlate(world), world, ticks(OPEN_TICKS));
 
-/** Weg zu Fuß (Breitensuche mit `canStep`, ohne Gleis und ohne Tok) vom Feld der Figur bis zu `goal` */
 /**
- * Seeds, deren Grotte um zwei Ecken liegt (`zigzag` in mitwachsen-site.ts, seit der Wolkenwelt Seed 221): Das Gleis wechselt
- * im Gang einmal die Seite, der Weg zu Fuß kreuzt es dort (offen in docs/todo.md)
+ * Seeds, deren Grotte um zwei Ecken liegt (`zigzag` in mitwachsen-site.ts, seit der Wolkenwelt Seed 221, seit der
+ * Lava-Welt dazu 186 und 657; gemessen über Seeds 1–900): Das Gleis wechselt im Gang einmal die Seite, der Weg zu Fuß
+ * kreuzt es dort (offen in docs/todo.md)
  */
-const TWO_CORNERS = [221];
+const TWO_CORNERS = [221, 186, 657];
+/**
+ * Seeds, deren Grotte seit der Lava-Welt weit draußen liegt (`FAR_OUT` in mitwachsen-grotte.test.ts): Sie laufen immer
+ * mit, damit die Ausnahme `TWO_CORNERS` an ihnen geprüft ist
+ */
+const FAR_OUT = [186, 657, 418];
+
+/** Weg zu Fuß (Breitensuche mit `canStep`, ohne Gleis und ohne Tok) vom Feld der Figur bis zu `goal` */
 
 function pathTo(world: World, s: State, goal: Point, limit = 40000, rails = false): Dir[] | null {
   const k = (x: number, y: number) => `${x},${y}`;
@@ -279,7 +286,7 @@ describe('Hau-ruck am Höhlentor: Regeln (mitwachsen-heave.ts)', () => {
 });
 
 describe('Hau-ruck am Höhlentor: über viele Welten', () => {
-  it.each(seedsFor(seedRange(1, 20)))(
+  it.each(seedsFor([...seedRange(1, 20), ...FAR_OUT], [...SAMPLE_SEEDS, ...FAR_OUT]))(
     'Seed %i: Tok allein öffnet das Tor in drei Stößen; danach geht es zu Fuß durch den Gang ins Höhlenbett, vorher nicht',
     (seed) => {
       const w = worldFor(seed);
