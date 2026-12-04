@@ -107,7 +107,7 @@ Keine Grenze ändert sich in Aufgabe 0.
 Gebaut im Paket `src/scripts/games/worlds/lava/` (Daten `src/data/games/worlds/lava/mitwachsen-lava.ts`), hinter `LAVA_LIVE`; zu sehen mit `?entwickler=lava` (die Figur wacht im Bett im Dampftal auf, das Lavator bleibt zu).
 
 - **Gegend:** `lava` in `REGION_IDS`/`REGIONS` vor `hoehle`, `room` 29 × 41 mit Abstand 2 (`LAVA_ROOM`: Fläche 24 × 36, Klippen 5), gerade hinter dem Gang (`straightCentre`). Ein Basaltsteg führt vom Ende des Gangs in die Bucht. Ohne Schalter hat die Gegend keinen Platz; der Abdruck der Welt des Kindes bleibt, auch wenn das Paket da ist.
-- **Grundriss** (`lavaPlan`, hängt nicht vom Seed ab, nur Lage und Drehung; Lagen [quer, vom Tor weg] ab der Mündung):
+- **Grundriss** (`lavaPlan`, hängt nicht vom Seed ab, nur Lage und Drehung; Lagen [quer, vom Tor weg] ab der Mündung; Stand von Aufgabe 1, seit Aufgabe 15 größer und mit neuen Lagen, unten):
 
 | Was | Lage | Anmerkung |
 | --- | --- | --- |
@@ -381,3 +381,42 @@ Entscheidung des Vaters, nachdem Jonas die Lava-Welt zum ersten Mal gespielt hat
 - **Entwickler-Schalter:** `?entwickler=lava&salamander=1&bett=lichtung|eis|hoehle|wolken[&abend=1]` zeigt den Morgen mit dem Ballon am Bett (mit `&abend=1` schlafend).
 - **Tests:** `mitwachsen-puenktchen.test.ts` (Spielstand samt `ballon`; je Bett: fünf Pünktchen nachts am Platz des Ballons, morgens der Ballon dort, Pünktchen am Vorfeld; Kissen-Regel; Ballon am Bett der Gegend der Figur; Lockruf; Bettzeit mit schlafendem Ballon; Abend während des Flugs: gelandet begrüßt er, statt einzuschlafen; Strecken über Seeds 1, 7, 42, 2026, 123456 von jedem Bett ohne Torplatte, hin und zurück; je Bett der ganze Ablauf bis zum offenen Tor mit Glitzi auf dem Korbrand, Pünktchen nie auf falschem Feld; Rückflug; zu Fuß; Voraushüpfen nur mit der Figur in der Nähe; Laden; in Seeds 1, 7, 42 geht die Figur vom Landeplatz Schritt für Schritt Pünktchen nach, bis er neben der Torplatte sitzt; Ballon am Bett und Landeplatz zu Fuß erreichbar), `mitwachsen-way-out.test.ts`, Browser-Test „Spiel: Mit dem Ballon vom Bett %s zum Lavator, Pünktchen führt, das Tor geht auf, ohne Fehler“ (Lichtungsbett und Wolkenbett, fester Seed 1, echte Schritte vom Aufwachen bis auf die Torplatte, 2D und 3D); angepasst „Lava-Welt für das Kind“ (nach dem Laden steht der Ballon am Bett).
 - **Offen:** Mit Jonas schauen, ob er den Ballon am Bett findet und ob ihm der Rückflug vom Vorfeld gefällt oder eher stört. Glitzis „gerader Weg“ über die Felsen (`glides`, #52) nutzt der Ballon nicht: Er fliegt aus Gletschertal und Grotte immer durch die Tür ihres Tors.
+
+## Aufgabe 15: Größere Welt, Bett am Tor (Nachtrag zu #96, #111, 04.12.2026)
+
+Zwei Entscheidungen des Vaters, nachdem Jonas die Lava-Welt zum ersten Mal gespielt hatte, gebaut als eine Änderung des Grundrisses: „Die Lava-Welt soll größer werden“ und „Der Weg vom Tor zum Bett ist extrem lang“. Für das Kind sichtbar, kein Schalter; Spielstände dürfen verloren gehen (wer im alten Kachelofen-Bett schlief, wacht im neuen auf).
+
+- **Größe:** Fläche 29 × 90 Halbachsen statt 24 × 36 (`LAVA.shape`, `room` 34 × 95 mit Abstand 2, `LAVA_ROOM`): 7 620 begehbare Felder statt 2 539, dreimal so viel. Schmal und tief statt breit: Hinter einem Tor ist nach außen Platz, zur Seite stehen die Nachbarwelten. Ein erster Versuch mit 40 × 70 (so breit wie das Gletschertal) ließ die Grotte in 61 von 900 Seeds rücken, bis 470 Felder weit, und in Seed 186 war das Höhlenbett nicht mehr zu erreichen; gemessen (nur `room`, Seeds 1–900) rückte sie mit `room` 38 × 85 in 39 Seeds (bis 188 Felder), mit 34 × 95 in 29 (bis 96).
+- **Neben den Gang:** Die Lava-Welt darf wie die Wolkenwelt neben ihren Gang rücken (`Region.aside` 6, `Gang.aside`, Steg mit Ecke `stegOf`), wenn sie gerade dahinter mehr als `LONG_STEG` Felder weit weg läge; das tut sie in 234 von 900 Seeds. Der Glutballon fliegt dann um die Ecke des Stegs (`cornerOf` in mitwachsen-ballon.ts), die Tests nehmen den Steg mit Ecke aus dem Vergleich mit dem Grundriss (`onStegOf`).
+- **Schneller gesucht:** Mit der großen Hülle (36 × 97) brauchte die Suche nach der Lage neben dem Gang (`asideOf` in mitwachsen-behind.ts) bis 7,9 s (Seed 651, Seeds 302 und 872 gut 5,5 s). Jetzt fragt sie jedes Feld nur einmal (`remember`, auch je Ecke des Stegs in `turnOf`) und hört auf, sobald das letzte Stück des Stegs nicht passt (es wird mit jeder früheren Ecke nur länger): höchstens etwa 0,5 s; die Lagen aller Welten bleiben über Seeds 1–900 Feld für Feld gleich (Betten, Gleis, Wege, gemessen).
+- **Bett am Tor:** Das Kachelofen-Bett mit Wiese, Kürbisbeet, Futterkrippe, Warmquelle, Säulendach, Klangstein und Pünktchens warmem Stein steht bei (−2, 13), am vorderen Ende des Dampftals gleich links hinter der Mündung: 14 Schritte von der Mündung (vorher 33). Vom offenen Tor sind es über Seeds 1–900 33 bis 169 Schritte, im Median 42 (vorher 53 bis 232, Median 62; gerade hinter dem Gang 33 bis 60, neben dem Gang 37 bis 169); in jedem Seed kürzer als vorher, in 709 Seeds höchstens 50 (vorher keinem), über 100 nur noch in 8 (vorher 196). Die 15 bis 20 Schritte aus dem Auftrag schafft die Welt allein nicht: Schon der Gang vom Tor bis zu seinem Ende ist 11 bis 27 Felder lang (Median 17), er gehört dem Kern und ist für alle Welten gleich; liegt die Welt hinter der Eis-Welt, kommt der Steg dazu. See und Sehenswürdigkeiten liegen weiter hinten, Glitzi führt hin.
+- **Mehr vom Gleichen:** Glutsee mit Insel und Ring des Stapftopfs blieben so groß (eine Runde dauert schon 39 s, ein größerer Ring über 45 s), liegen aber jetzt mitten in der Welt; der Glutfluss ist gut doppelt so lang und schlängelt sich vom Kochtopfberg ganz hinten zwischen Säulenfeld und Terrassenberg herunter bis in die Glutpfütze vor dem Terrassenberg; neu sind drei Glutteiche (`LAVA.ponds`, rund, ohne Insel, mit Krustensaum, nur zum Ansehen). Das Dampftal ist größer (Radius 16), Geysire und Glutbäume stehen darin bzw. vom See zum Bett, Zahlenpfad vom Rand der Bucht rechts am Zuhause vorbei Richtung See.
+
+| Was | Lage | Anmerkung |
+| --- | --- | --- |
+| Bucht | um (4, 7), Radius 5 | Halt des Glutballons bei (7, 9), Klangstein des Tors bei (5, 3) |
+| Dampftal | um (−5, 28), Radius 16 | Bett bei (−2, 13); Geysirsteine (−14, 30), (−10, 34), (−5, 37) |
+| Glutsee | Ellipse um (6, 56), 7 × 6 | Ring des Stapftopfs 10 × 9, Anfang (−4, 56), Halt (−5, 56), Zahlensteine (−7, 54 … 58); Drehkran (20, 56), Halt (19, 56), Arm 14 |
+| Glutfluss | vom Kochtopfberg (2, 188) über (10, 152), (0, 124), (−7, 96), (1, 88), (1, 74) bis in die Glutpfütze (−4, 68) | Brücke B (7, 80) → (−6, 80) quer über das gerade Stück zum Terrassenberg, C (−10, 82) → (5, 97) vom Terrassenberg ins Säulenfeld |
+| Terrassenberg | um (−16, 72), Radius 13 | Gipfel auf Höhe 5; großer Glutbaum (−17, 73), Steinmännchen, Obsidianrutsche bis (−15, 44) an den Rand des Dampftals (37 Felder, unter 9 s) |
+| Säulenfeld | um (12, 103), Radius 10 | Säulenorgel ab (11, 105), Kullerglut, Blubberschlamm (16, 108) |
+| Glutteiche | (18, 80), (−18, 130), (−12, 158) | Radius 3,4 |
+
+- **Gemessen über Seeds 1–900** (je Seed die Welt mit Eis-Welt, Grotte, ganz gebautem Gleis, Wolkenwelt und Lava-Welt, vor und nach dieser Aufgabe; Messung nicht im Repo):
+
+| Was | Ergebnis |
+| --- | --- |
+| Grotte (Höhlenbett) | rückt in 29 Seeds (6, 12, 51, 78, 96, 122, 146, 147, 170, 186, 257, 274, 278, 363, 368, 418, 451, 538, 557, 611, 635, 657, 658, 712, 723, 763, 800, 824, 864), im Median um 46 Felder, am weitesten in 418 (96) |
+| Gleis der Höhlenbahn (Ausbau 2) | anders in denselben 29 Seeds, im Median 4 Felder mehr, höchstens 96; längste Linie 345 statt 271 Felder (Seed 418) |
+| Wolkenwelt | rückt in 5 Seeds weiter neben ihren Gang, ihr Steg wird länger: 5 165 Felder (vorher 137), 836 144 (130), 715 120 (89), 61 118 (89), 295 117 (92) |
+| Eis-Welt | bleibt |
+| Weg vom Felsring zur Grotte | in 418 210 Felder (vorher 114) |
+| Höhlenbahn bis Bahnhof Fledermaus | 186: 280 Felder in 31,9 s (vorher 30 s), 657: 259 in 29,5 s (28,1 s), 418: 338 in 38,5 s (27,5 s) |
+| Glitzis Flug aus der Grotte zum Wolkenbett | 418: 39 s (vorher 31,7 s), 186: 34,5 s, 657: 34,4 s, 5: 33,2 s; der erste Flug aus der Grotte zum Wolkentor in 418 35,4 s, in 186 30,2 s |
+
+- **Tests, die genau diese Seeds zulassen** (wie in Aufgabe 12): `LONG_BUDDY` (jetzt auch für den ersten Flug aus der Grotte) und der längste Flug im Test (45 s statt 40 s) in `worlds/wolken/mitwachsen-flight.test.ts`, `LONGER` in `worlds/bahn/mitwachsen-line.test.ts`, der Weg zur Grotte in `FAR_OUT` unter 220 statt 200 (`worlds/hoehle/mitwachsen-grotte.test.ts`), `LAVA_STEG` für 5, 61, 295, 715 und 836 (`mitwachsen-wolken-steg.test.ts`, dort auch: jetzt rücken Wolkenwelt und Lava-Welt).
+- **Budget** (gemessen auf diesem Zweig, auf Aufgabe 19): Welt-Paket Lava 99,1 KB von 100,8 KB (vor dem Einspielen von Aufgabe 19 95,4 KB, vorher 94,5 KB): 1,7 % Luft, darum nach Regel auf 109,0 KB (gemessen + 10 %, `scripts/verify-bundles.ts`); Kern 220,5 KB von 232,3 KB, 3D-Ansicht 97,1 KB von 105,1 KB, Fahrzeuge 11,9 KB von 12,8 KB, vorab gespeichert ohne Three.js 1 008,9 KiB von 1 099,2 KiB: sonst keine Grenze geändert.
+- **Abdruck:** Seed 1 mit dem Paket der Lava-Welt b287483e (vorher a5140d00, `mitwachsen-lava-live.test.ts`); ohne ihr Paket ändert sich die Welt nur, wo die Grotte rückt.
+- **Tests:** `mitwachsen-lava-plan.test.ts` („größer“: mehr als 7 000 begehbare Felder; „das Bett liegt nah an der Mündung“: höchstens 14 Schritte, Ring, Drehkran, Terrassenberg und Säulenfeld weit dahinter; Glutteiche; Platz 34 × 95), angepasst an die neuen Lagen in `mitwachsen-lava.test.ts`, `mitwachsen-lava-mix.test.ts`, `mitwachsen-kran.test.ts`, `mitwachsen-lava-spielorte.test.ts`, `mitwachsen-lava-wetter.test.ts` (der erste Glutbaum steht am Ring um den See), `mitwachsen-lava-abnahme.test.ts` (nur die Begegnungen locken: der Zahlenpfad liegt jetzt gleich neben dem Bett).
+- **Offen:** die langen Wege in 186, 418 und 657 (Grotte, Höhlenbahn, Glitzi) gehören zur offenen Frage aus Aufgabe 12 (eine Lage, die Wolkenwelt, Lava-Welt und Grotte gemeinsam sucht); der kürzere Gang vom Tor bis zur Welt ist eine Sache des Kerns.
+
