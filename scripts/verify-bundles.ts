@@ -136,8 +136,8 @@ export const RULES: Rule[] = [
       // Aufgabe 4: Glutsteine, Laternen, Steinxylophon; Aufgabe 5: Pünktchen, Plattenreihe, Glutkaskade; Aufgabe 9:
       // Wetter und Licht; Aufgabe 6: der Glutballon (Strecke, Halte, Modell, Bild und Ton, Pünktchen am Halt, samt
       // geteilten Stücken der Fahrzeuge: ride-kit, ride-save, track); Aufgabe 7: der Stapftopf (dazu `flight` und
-      // `mitwachsen-digits`); Aufgabe 8: der Drehkran; hinter `LAVA_LIVE`, bis dahin nur mit dem Entwickler-Schalter
-      // geholt
+      // `mitwachsen-digits`); Aufgabe 8: der Drehkran; Aufgabe 3: die acht Tierarten (Modelle, Lieblingsorte, Begegnung);
+      // hinter `LAVA_LIVE`, bis dahin nur mit dem Entwickler-Schalter geholt
       { chunks: /\/welt-lava\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-lava-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-lava)\.[\w-]+\.js$/ },

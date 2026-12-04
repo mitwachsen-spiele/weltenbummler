@@ -2,19 +2,24 @@
 // muss, Name, Ton und Gangart, ohne Modell. Er ist Bote und Schlüssel des Lavators (`GATES.lava.opens`, nur mit dem
 // Schalter `LAVA_LIVE`), kein Tier der Leiste, wie Glitzi in der Wolkenwelt und Tok in der Höhlenwelt. Sein Modell
 // bringt das Welt-Paket der Lava-Welt mit (worlds/lava/, `PUNKT_FINE`), seine Regeln ebenso (mitwachsen-puenktchen.ts).
-// Eigene Datei, damit die Tiere der Lava-Welt (Aufgabe 3) ihre eigene bekommen.
+// Die Tiere der Lava-Welt (Aufgabe 3) stehen in mitwachsen-lava.ts; `LAVA_BEINGS` sind sie samt Pünktchen, wie
+// `WOLKEN_BEINGS` die Wolken-Tiere samt Glitzi.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Pünktchen)
 
+import { LAVA_SPECIES, type LavaSpeciesId } from './mitwachsen-lava';
 import type { SpeciesOf } from './mitwachsen-species';
 
-/** Pünktchen, der Salamander: Bote der Lava-Welt */
-export type LavaBeingId = 'salamander';
+export { LAVA_SPECIES, type LavaSpeciesId };
+
+/** Die Tiere der Lava-Welt und Pünktchen, der Salamander, ihr Bote (kein Tier der Leiste) */
+export type LavaBeingId = LavaSpeciesId | 'salamander';
 
 /**
  * Pünktchen (Plan Teil E): Name, Ton („tschipp“: E5 kurz hinauf, dann G5) und Gangart; rund wie eine Bohne,
  * schokobraun mit fünf orange leuchtenden Punkten (Modell im Paket)
  */
 export const LAVA_BEINGS: { [K in LavaBeingId]: SpeciesOf<K> } = {
+  ...LAVA_SPECIES,
   salamander: {
     id: 'salamander',
     name: 'Pünktchen',

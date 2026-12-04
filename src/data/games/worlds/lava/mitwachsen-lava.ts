@@ -5,9 +5,17 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
 import { ACTION_GOLD } from '../../mitwachsen';
+import type { LavaSpeciesId } from '../../mitwachsen-lava';
 
 /** Eine Lage [quer, vom Tor weg] */
 export type Spot = readonly [number, number];
+
+/** Lieblingsort einer Art (`LAVA.animals`): Platz und, wenn es eins gibt, das Ding, an dem sie wohnt */
+export type LavaHaunt = {
+  species: LavaSpeciesId;
+  at: Spot;
+  near?: 'warmspring' | 'stonebowl' | 'lavamud';
+};
 
 /**
  * Eine begehbare Gegend als Kreis: Mitte, Radius, Boden und Höhe der Fläche; `peak`: ein Terrassenberg, Gipfel in der Mitte
@@ -171,6 +179,24 @@ export const LAVA = {
     [-4, 22],
   ] as readonly Spot[],
   mud: [13, 57] as Spot,
+  /**
+   * Lieblingsorte der acht Tiere (Aufgabe 3, Entwurf Teil C): Das erste Tier jeder Art wohnt dort, die anderen drei verteilt
+   * der Seed über die ganze Welt (`spawnsOf` in worlds/lava/mitwachsen-lava-tiere.ts). `at` ist der Platz [quer, vom Tor
+   * weg]; mit `near` zählt das Ding dieser Art, das dem Platz am nächsten liegt, und dort der nächste freie Wohnplatz.
+   * Wasserschwein an der Warmquelle und Badeäffchen an der Steinschale (die warmen Becken im Dampftal), Glutschnecke und
+   * Kiwi auf der Muschelinsel (Brücke A), Kleiner Panda oben auf dem Terrassenberg (Belohnung fürs Klettern) und das
+   * Glutküken auf der Terrasse darunter, Gürteltier zwischen den Säulen, Langhals-Dino am Blubberschlamm im Säulenfeld
+   */
+  animals: [
+    { species: 'wasserschwein', at: [-13, 22], near: 'warmspring' },
+    { species: 'guerteltier', at: [8, 61] },
+    { species: 'glutschnecke', at: [3, 38] },
+    { species: 'panda', at: [-11, 63] },
+    { species: 'glutkueken', at: [-14, 59] },
+    { species: 'badeaeffchen', at: [-13, 22], near: 'stonebowl' },
+    { species: 'kiwi', at: [5, 39] },
+    { species: 'dino', at: [13, 57], near: 'lavamud' },
+  ] satisfies readonly LavaHaunt[],
 } as const;
 
 /**

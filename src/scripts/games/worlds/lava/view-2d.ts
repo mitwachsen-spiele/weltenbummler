@@ -33,6 +33,7 @@ import { ballonBodies, ballonFx, ballonGoodNight } from './mitwachsen-ballon-loo
 import { lacks, punktBodies, punktFx } from './mitwachsen-puenktchen-look';
 import { TopfFx, stoneScore, topfBodies, topfDeco, topfFx } from './mitwachsen-topf-look';
 import { KranFx, kranBodies, kranDeco, kranFx } from './mitwachsen-kran-look';
+import { meetScore } from './mitwachsen-lava-tiere';
 
 /** Töne von Geysiren, Blasen und Schlamm (je Wolke bzw. Blase einmal) */
 const sound = new WetterSound();
@@ -90,7 +91,8 @@ export const view: View2D = {
     ...topfSound.ambient(world, state),
     ...kranSound.ambient(state),
   ],
-  // Laternen einer Brücke gehen an, eine Platte klingt, ein Geysirstein pustet, ein Zahlenstein klingt
+  // Laternen einer Brücke gehen an, eine Platte klingt, ein Geysirstein pustet, ein Zahlenstein klingt, eine Art, die
+  // noch niemand getroffen hat, ruft an ihrem Lieblingsort (Aufgabe 3)
   score: (e) =>
     e.type === 'glutbridge'
       ? glowScore()
@@ -100,7 +102,9 @@ export const view: View2D = {
           ? geyserEventScore(e)
           : e.type === 'potstone'
             ? stoneScore(e.n)
-            : undefined,
+            : e.type === 'meet'
+              ? meetScore(e.voice)
+              : undefined,
   rideFx: (e, state) => ballonFx(e, state) ?? topfFx(e) ?? kranFx(e),
   goodNight: ballonGoodNight,
   heraldFx: (e) => punktFx(e),
