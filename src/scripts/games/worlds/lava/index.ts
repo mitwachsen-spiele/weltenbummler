@@ -21,6 +21,8 @@
 // (`rules.vehicle`, mitwachsen-ballon.ts; seine Fahrregeln bringt das Paket der Fahrzeuge), vom ersten Besuch an da,
 // sein Halt lockt bis zur ersten Fahrt (`haltSight`). Aufgabe 8: der Drehkran, die zweite Rundfahrt: ein Topf am Arm,
 // einmal herum über dem See (`rules.more`, mitwachsen-kran.ts, Bild und Ton in mitwachsen-kran-look.ts).
+// Aufgabe 3: die acht Tierarten mit Modellen (`models`, `outlines`, `dressed`), Lieblingsorten (`spawnsOf` im Bau) und
+// Begegnung (`MEET_SIGHTS`, mitwachsen-lava-tiere.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -41,6 +43,8 @@ import { PUNKT_RULES } from './mitwachsen-puenktchen';
 import { STONES_SIGHT, topf, topfBump } from './mitwachsen-topf';
 import { kran } from './mitwachsen-kran';
 import { view } from './view-2d';
+import { LAVA_DRESSED, LAVA_FINE_MODELS, LAVA_MODELS } from '../../../../data/games/worlds/lava/mitwachsen-lava-models';
+import { MEET_SIGHTS } from './mitwachsen-lava-tiere';
 import { GEYSER_SIGHT, geyserBump } from './mitwachsen-lava-wetter';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
@@ -67,10 +71,22 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   // die Glutsteine, bis ihre Brücke an ist, und die Geysirsteine, bis einer angestoßen ist (zum nächsten vom Bett aus
   // führt Glitzi, sonst der Funkelfreund); die Halte des Glutballons, des Stapftopfs und des Drehkrans locken bis zur
   // ersten Fahrt, die Zahlensteine des Stapftopfs, bis einer betreten ist (alles vom ersten Besuch an), Glitzi führt hin
-  sights: [...LAVA_BRIDGE_SIGHTS, GEYSER_SIGHT, haltSight(ballon), haltSight(topf), STONES_SIGHT, haltSight(kran)],
+  // jede der acht Arten am Tagesplatz ihres ersten Tiers, bis ein Tier von ihr getroffen ist (Aufgabe 3, mitwachsen-lava-tiere.ts)
+  sights: [
+    ...LAVA_BRIDGE_SIGHTS,
+    GEYSER_SIGHT,
+    haltSight(ballon),
+    haltSight(topf),
+    STONES_SIGHT,
+    haltSight(kran),
+    ...MEET_SIGHTS,
+  ],
   dawn: dawnLava, // am nächsten echten Spieltag wacht Pünktchen auf, wenn er am Abend schlafend kam
   view,
   view3d: () => import('./view-3d').then((m) => m.view3d),
-  models: { salamander: PUNKT_FINE }, // fein (glänzende Haut, die Punkte leuchten weich)
-  outlines: { salamander: PUNKT_MODEL }, // Grundform: Umriss von „Noch nicht“ und der Leiste
+  // die acht Arten (Aufgabe 3) und Pünktchen fein (Fell, Federn, glänzende Haut; Spirale der Schnecke und Pünktchens Punkte
+  // leuchten weich)
+  models: { ...LAVA_FINE_MODELS, salamander: PUNKT_FINE },
+  outlines: { ...LAVA_MODELS, salamander: PUNKT_MODEL }, // Grundform: Umriss von „Noch nicht“ und der Leiste
+  dressed: LAVA_DRESSED, // die Orange auf dem Kopf des zweiten Wasserschweins
 };

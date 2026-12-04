@@ -99,7 +99,10 @@ export type PackEvent =
   | { type: 'glutbridge'; x: number; y: number; n: number } // Glutstein der Lava-Welt: die Laternen der Brücke `n` (0 = A … 2 = C) gehen an (bleibt an, gleich gespeichert; #96)
   | { type: 'xylo'; x: number; y: number; n: number } // Platte einer angeschalteten Basaltbrücke klingt beim Betreten wie ein Steinxylophon (Ton 0 … 4)
   // Geysirstein der Lava-Welt (Ziffer `n`, 1 … 3) pustet (#96); `bumped`: angestoßen, Wolke und Ton erst nach `BUMP_DELAY`
-  | { type: 'geysir'; x: number; y: number; n: number; bumped?: true };
+  | { type: 'geysir'; x: number; y: number; n: number; bumped?: true }
+  // Ruf einer Art der Lava-Welt, die das Kind noch nicht getroffen hat (Begegnung, #96 Aufgabe 3): nur ihr Ruf mit der
+  // Stimme `voice` (nicht `species`: Ereignisse mit `species` sind Rufe eines Tiers selbst)
+  | { type: 'meet'; x: number; y: number; voice: SpeciesId };
 
 /**
  * Was die Regeln einer Welt vom Zustand sehen und ändern dürfen: den gespeicherten Zustand der Welt-Pakete (`packs`, je
@@ -260,7 +263,8 @@ export type Laid = {
  * `away`: Tiere, die nach dem Spielstand der Pakete gerade nicht in ihrer Welt wohnen (Bahn: der erste Maulwurf sitzt
  * bis Bau 2 auf Toks Helm); die Welt merkt sie sich (`World.away`), sie werden nicht verteilt. `solos`: Modell einer
  * Art ohne den, der auf ihr sitzt (Tok ohne den Maulwurf), für Tiere mit `solo`. `outlines`: Grundform einer Art ohne
- * ihre Feinteile (`Species.outline`, Eis-Tiere): Daraus entsteht der Umriss von „Noch nicht“.
+ * ihre Feinteile (`Species.outline`, Eis-Tiere): Daraus entsteht der Umriss von „Noch nicht“. `dressed`: Modell eines
+ * Tiers der Art, das etwas trägt (`Species.dressed`, Lava-Welt: die Orange auf dem Kopf eines Wasserschweins).
  */
 export type WorldPack<
   Rules = unknown,
@@ -303,4 +307,5 @@ export type WorldPack<
   roosts?: Partial<Record<SpeciesId, readonly Part[]>>;
   solos?: Partial<Record<SpeciesId, readonly Part[]>>;
   outlines?: Partial<Record<SpeciesId, readonly Part[]>>;
+  dressed?: Partial<Record<SpeciesId, { n: number; parts: readonly Part[] }>>;
 };

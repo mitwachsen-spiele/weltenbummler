@@ -31,6 +31,7 @@ import { straightCentre } from '../../mitwachsen-behind';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 import { placeTopf } from './mitwachsen-topf-place';
 import { placeKran } from './mitwachsen-kran-place';
+import { spawnsOf } from './mitwachsen-lava-tiere';
 
 const { rx, ry } = LAVA.shape;
 const OUTER = { rx: rx + LAVA.margin, ry: ry + LAVA.margin };
@@ -249,6 +250,7 @@ export function lavaPlan(): ReadonlyMap<string, PlanCell> {
   };
   LAVA.geysers.forEach((p, i) => stand(p, 'geysir', i + 1));
   LAVA.trees.forEach((p, i) => stand(p, 'glutbaum', i));
+  stand(LAVA.nest, 'glutbaum', LAVA.trees.length); // der große Glutbaum auf dem Terrassenberg (Aufgabe 3)
   stand(LAVA.mud, 'lavamud', 0);
   plan = out;
   return out;
@@ -353,8 +355,8 @@ export function cellOf(c: PlanCell): Cell {
 
 /**
  * Die Lava-Welt in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Basaltsteg vom Gang
- * in die Bucht, Zuhause im Dampftal (Aufgabe 2). Liefert Bett, Felder (`realm`), Wohnplätze (noch ohne Tiere: Die acht
- * Arten kommen mit Aufgabe 3), den Platz des Klangsteins des Tors und den Klangstein am Kachelofen-Bett (`more`); ein
+ * in die Bucht, Zuhause im Dampftal (Aufgabe 2). Liefert Bett, Felder (`realm`), Wohnplätze und Wohnorte der acht Arten
+ * (Aufgabe 3, `spawnsOf` in mitwachsen-lava-tiere.ts), den Platz des Klangsteins des Tors und den Klangstein am Kachelofen-Bett (`more`); ein
  * Portal hat sie noch nicht
  */
 export function buildLava(
@@ -410,7 +412,7 @@ export function buildLava(
     bed,
     realm,
     spots,
-    spawns: new Map<string, Point>(),
+    spawns: spawnsOf(seed, at, bed, map, realm, spots), // die acht Arten (Aufgabe 3): Lieblingsorte, die anderen verteilt
     stone: at(...LAVA.gateStone),
     more: [['lavabett', [bed[0] + LAVA_STONE[0], bed[1] + LAVA_STONE[1]]]], // Klangstein am Kachelofen-Bett
   };

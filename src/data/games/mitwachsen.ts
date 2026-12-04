@@ -8,7 +8,7 @@ import { CAVE_BEINGS, CAVE_SPECIES, type CaveBeingId, type CaveSpeciesId } from 
 import { CARRY_DRESS, dress, fineBook, fineFigure, fineSpecies } from './mitwachsen-fine';
 import type { SpeciesOf } from './mitwachsen-species';
 import { liveOn, wolkenOn, type LiveId } from './mitwachsen-live';
-import { LAVA_BEINGS, type LavaBeingId } from './mitwachsen-punkt';
+import { LAVA_BEINGS, LAVA_SPECIES, type LavaBeingId, type LavaSpeciesId } from './mitwachsen-punkt';
 import { WOLKEN_BEINGS, WOLKEN_SPECIES, type WolkenBeingId, type WolkenSpeciesId } from './mitwachsen-wolken';
 
 /**
@@ -33,7 +33,7 @@ export type SpeciesId =
   | 'ziege'
   | IceSpeciesId // die Tiere der Eis-Welt stehen in mitwachsen-eis.ts
   | WolkenBeingId // die Tiere der Wolkenwelt in mitwachsen-wolken.ts, dazu Glitzi, ihr Bote (`WOLKEN_BEINGS`)
-  | LavaBeingId // Pünktchen, der Bote der Lava-Welt, in mitwachsen-punkt.ts (`LAVA_BEINGS`)
+  | LavaBeingId // die Tiere der Lava-Welt in mitwachsen-lava.ts, dazu Pünktchen, ihr Bote (`LAVA_BEINGS` in mitwachsen-punkt.ts)
   | CaveBeingId; // die Tiere der Höhlenwelt in mitwachsen-hoehle.ts, dazu Tok, ihr Bote (kein Tier der Leiste, `TOK_SPECIES`)
 export type GateTheme = 'eis' | 'sand' | 'wasser' | 'lava' | 'hoehle' | 'wald' | 'wolken' | 'pilze';
 export type GateId = GateTheme; // je Welt genau ein Tor
@@ -184,8 +184,8 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     // Lava-Welt hinter dem Lavator (Plan docs/games/lavawelt.md, #96): Grundriss, Gelände und Zuhause kommen mit ihrem
     // Welt-Paket (worlds/lava/). Hinter dem Schalter `LAVA_LIVE`: bis Aufgabe 12 ohne Platz (`roomOf`), das Tor geht nie
     // auf; zu sehen nur über den Entwickler-Schalter. Vor der Höhlenwelt, weil die Gegend mit `bend` die letzte bleibt
-    animals: [], // die acht Arten kommen mit Aufgabe 3, alle auf einmal
-    herd: 4,
+    animals: (Object.keys(LAVA_SPECIES) as LavaSpeciesId[]).map((species) => ({ species })),
+    herd: 4, // acht Arten zu je vier, alle mit der Öffnung (Aufgabe 3, Entscheidung 1)
     behind: 'lava',
     room: { rx: 29, ry: 41, gap: 2 }, // `LAVA_ROOM`: Fläche 24 × 36 (Halbachsen), Klippen 5, Abstand 2 (Test hält es gleich)
     live: 'lava',

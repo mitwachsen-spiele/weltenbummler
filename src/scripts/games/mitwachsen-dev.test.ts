@@ -315,7 +315,10 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
   it('spielt vor: Eis- und Höhlentor offen, alle Arten getroffen, Glitzi fällig am Bett; `&abend=1` schlafend', () => {
     const p = devProgress(['wolken', 'eis', 'hoehle'], '?entwickler=wolken&drache=1&bett=eis', given);
     expect(p.openGates).toEqual(['eis', 'hoehle']);
-    const all = REGIONS.filter((x) => x.id !== 'wolken').flatMap((r) => r.animals.map((a) => `${r.id}:${a.species}`));
+    // die Lava-Welt (hinter dem Wolkentor, seit #96 Aufgabe 3 mit Tieren) zählt für Glitzi nie mit (`OPENING.wolken`)
+    const all = REGIONS.filter((x) => x.id !== 'wolken' && x.id !== 'lava').flatMap((r) =>
+      r.animals.map((a) => `${r.id}:${a.species}`),
+    );
     expect(all.filter((id) => !p.met.includes(id))).toEqual([]);
     expect(p.met.some((id) => id.startsWith('wolken:'))).toBe(false);
     expect(p.packs.fahrt).toEqual({ wolken: { stage: 'faellig' } });
