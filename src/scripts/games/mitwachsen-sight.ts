@@ -76,6 +76,7 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   dandelion: 'wolken:pusteblumen',
   glutbridge: null, // Glutstein (`lava:bruecke-a` … `-c`): gefunden, sobald seine Brücke an ist (`done`, Spielstand)
   xylo: null, // Platte einer angeschalteten Basaltbrücke: Dorthin führt ihr Glutstein
+  geysir: 'lava:geysire', // Geysirsteine im Dampftal (#96, Aufgabe 9)
 };
 
 /** Womit ein Ding ruft: sein eigenes Ereignis (die Ansicht spielt dessen Klang leiser) oder die Melodie seines Steins */

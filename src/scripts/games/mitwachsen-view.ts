@@ -226,9 +226,12 @@ export type View2D = {
   decos: Partial<Record<Deco, DrawDeco>>;
   /**
    * flach auf dem Boden eines Felds (Rutschspur, glänzt bei offenem Tor der Welt; Lichtfleck der Grotte, am Abend
-   * `evening` golden-orange), sonst null
+   * `evening` golden-orange; Lava der Lava-Welt, zur Bettzeit und in der Nacht `night` dunkler wie eine Herdplatte),
+   * sonst null
    */
-  ground(c: Cell, x: number, y: number, open: boolean, evening?: number): Box | null;
+  ground(c: Cell, x: number, y: number, open: boolean, evening?: number, night?: number): Box | null;
+  /** Farbe des Abends über dieser Welt (RGB; Lava-Welt: Bernstein), solange die Figur in ihr ist, sonst golden */
+  dusk?: readonly [number, number, number];
   /**
    * Weicher Fleck unter einem Ding dieser Welt in 2D (Eis-Welt: Iglu, Fischkiste, Schneehaufen, Schale, Trog), sonst null.
    * Die Grotte hat keinen: Ihre Dinge leuchten, der Kontrast bleibt (Regel „Farben der Grotte“)
@@ -254,9 +257,16 @@ export type View2D = {
   away?(x: number, y: number, now: number): boolean;
   /**
    * Töne der Umgebung, je Bild gefragt, solange das Spiel läuft (nicht im Menü, nicht im Schlaf), in beiden Ansichten
-   * (Grotte: „plink“ der Tropfsteine); `explored`: was die Figur schon kennt (aus dem Nebel kommt nichts); meist leer
+   * (Grotte: „plink“ der Tropfsteine); `explored`: was die Figur schon kennt (aus dem Nebel kommt nichts); `still`:
+   * reduzierte Bewegung oder „Kamera bewegen: aus“, dann klingt nichts, was nur als Teilchen im Bild wäre; meist leer
    */
-  ambient?(world: World, state: State, now: number, explored: (x: number, y: number) => boolean): readonly Scored[];
+  ambient?(
+    world: World,
+    state: State,
+    now: number,
+    explored: (x: number, y: number) => boolean,
+    still?: boolean,
+  ): readonly Scored[];
   /** Klang der Torplatte vor dem Tor dieser Welt statt des Klonks (Eis-Welt: Klirren; `plateTones` in sfx.ts) */
   clink?: readonly Scored[];
   /** Schmuck der Torplatte vor dem Tor dieser Welt (Eis-Welt: Scholle mit Schneeflocke; wie `GateLook.plate` in 3D) */

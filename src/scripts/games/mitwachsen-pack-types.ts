@@ -96,7 +96,9 @@ export type PackEvent =
   | { type: 'pond'; x: number; y: number; n: number } // Sternenteich der Wolkenwelt klingt (Ton `n`, 0 … 3)
   | { type: 'dandelion'; x: number; y: number } // Pusteblume der Wolkenwelt: Die Schirmchen fliegen
   | { type: 'glutbridge'; x: number; y: number; n: number } // Glutstein der Lava-Welt: die Laternen der Brücke `n` (0 = A … 2 = C) gehen an (bleibt an, gleich gespeichert; #96)
-  | { type: 'xylo'; x: number; y: number; n: number }; // Platte einer angeschalteten Basaltbrücke klingt beim Betreten wie ein Steinxylophon (Ton 0 … 4)
+  | { type: 'xylo'; x: number; y: number; n: number } // Platte einer angeschalteten Basaltbrücke klingt beim Betreten wie ein Steinxylophon (Ton 0 … 4)
+  // Geysirstein der Lava-Welt (Ziffer `n`, 1 … 3) pustet (#96); `bumped`: angestoßen, Wolke und Ton erst nach `BUMP_DELAY`
+  | { type: 'geysir'; x: number; y: number; n: number; bumped?: true };
 
 /**
  * Was die Regeln einer Welt vom Zustand sehen und ändern dürfen: den gespeicherten Zustand der Welt-Pakete (`packs`, je

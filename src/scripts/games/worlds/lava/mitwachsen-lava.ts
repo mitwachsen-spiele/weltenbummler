@@ -44,11 +44,15 @@ const key = (x: number, y: number) => `${x},${y}`;
  * Brückenkopf (Aufgabe 4), Klippe
  */
 export type PlanKind = 'floor' | 'crust' | 'lava' | 'deck' | 'knob' | 'switch' | 'cliff';
+/** Dinge von Wetter und Licht (Aufgabe 9) im Grundriss: Geysirstein, Glutbaum, Blubberschlamm (alle fest) */
+export type PlanDeco = 'geysir' | 'glutbaum' | 'lavamud';
+
 /**
  * Ein Feld des Grundrisses [quer, vom Tor weg]: Art, Höhe, Boden; `zone` die Gegend, in der es liegt; `note` welche
- * Brücke (Stelle in `LAVA_BRIDGE_IDS`) an Brückenboden und Geländer; `tone` Ton der Brückenplatte im Steinxylophon
- * (`plateTone`); `lane` Platz im Ring des Stapftopfs; `keep`: bleibt
- * eben und frei (Ring samt Nachbarn, Plätze von Drehkran und Ballon, Zuhause)
+ * Brücke (Stelle in `LAVA_BRIDGE_IDS`) an Brückenboden und Geländer, am Geysirstein seine Ziffer (1 … 3), am Glutbaum
+ * seine Stelle von der Bucht zum Bett (0 …); `tone` Ton der Brückenplatte im Steinxylophon (`plateTone`); `lane` Platz
+ * im Ring des Stapftopfs; `keep`: bleibt eben und frei (Ring samt Nachbarn, Plätze von Drehkran und Ballon, Zuhause);
+ * `deco`: ein Ding von Wetter und Licht steht darauf
  */
 export type PlanCell = {
   u: number;
@@ -61,6 +65,7 @@ export type PlanCell = {
   tone?: number;
   lane?: number;
   keep?: true;
+  deco?: PlanDeco;
 };
 
 /** So viele Töne hat das Steinxylophon der Brücken (Pentatonik, `XYLO` in mitwachsen-lava-bruecken-look.ts) */
@@ -233,6 +238,14 @@ export function lavaPlan(): ReadonlyMap<string, PlanCell> {
     if (c) Object.assign(c, { kind: 'switch', note: LAVA_BRIDGE_IDS.indexOf(b.id) });
   });
   for (const c of out.values()) if (c.kind === 'cliff') c.h = cliffH(out, c);
+  // Wetter und Licht (Aufgabe 9): nur auf ebenem Boden, der nicht frei bleiben muss
+  const stand = (p: Spot, deco: PlanDeco, note: number) => {
+    const c = out.get(key(...p));
+    if (c?.kind === 'floor' && !c.keep) Object.assign(c, { deco, note });
+  };
+  LAVA.geysers.forEach((p, i) => stand(p, 'geysir', i + 1));
+  LAVA.trees.forEach((p, i) => stand(p, 'glutbaum', i));
+  stand(LAVA.mud, 'lavamud', 0);
   plan = out;
   return out;
 }
@@ -330,6 +343,7 @@ export function cellOf(c: PlanCell): Cell {
   if (c.kind === 'knob') return { ...base, deco: 'lavaknob', solid: true, note: c.note };
   if (c.kind === 'switch') return { ...base, deco: 'lavaswitch', solid: true, note: c.note };
   if (c.kind === 'deck') return { ...base, note: c.note, ...(c.tone === undefined ? {} : { tone: c.tone }) };
+  if (c.deco) return { ...base, deco: c.deco, solid: true, note: c.note };
   return c.lane === undefined ? base : { ...base, lane: { ride: 'topf', part: 'open', at: c.lane } };
 }
 

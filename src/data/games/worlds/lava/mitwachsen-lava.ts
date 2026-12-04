@@ -109,6 +109,44 @@ export const LAVA = {
   balloon: { at: [9, 7] as Spot, r: 1 },
   /** Platz des Klangsteins des Tors (zweite Fassung, sobald es die Geschichte gibt) */
   gateStone: [-4, 4] as Spot,
+  /**
+   * Wetter und Licht (Aufgabe 9): drei Geysirsteine mit den Ziffern 1, 2, 3 am Rand des Dampftals, außerhalb des
+   * Zuhauses (in der Dampfzeit pusten sie nacheinander große weiße Wolken, Hineinlaufen lässt einen pusten); fünf
+   * Glutbäume von der Bucht zum Bett (abends gehen sie einer nach dem anderen an, die Reihenfolge der Liste); ein
+   * Blubberschlamm im Säulenfeld. Alles fest, auf ebenem Boden, nie im Ring des Stapftopfs
+   */
+  geysers: [
+    [-19, 28],
+    [-16, 30],
+    [-12, 31],
+  ] as readonly Spot[],
+  trees: [
+    [5, 10],
+    [1, 12],
+    [-3, 13],
+    [-6, 15],
+    [-4, 22],
+  ] as readonly Spot[],
+  mud: [13, 57] as Spot,
+} as const;
+
+/**
+ * Takt von Wetter und Licht der Lava-Welt (Aufgabe 9), in ms des Bilds: Die Geysire pusten in der Dampfzeit alle
+ * `geyser` ms nacheinander (eins, zwei, drei, je `step` ms später), eine Wolke wächst `puff` ms lang und steigt; der
+ * Kochtopfberg pustet am Tag alle 30 bis 40 s einen Dampfring (`ring`: Abstand und Streuung), am Abend langsamer
+ * (`evening`-fach), nachts nie; ein Ring steigt `rise` ms lang. Blasen im Glutsee kommen je Stelle alle `bubble` ms
+ * (plus Streuung), im Blubberschlamm alle `mud` ms; Glutbäume gehen am Abend je `tree` ms nacheinander an
+ */
+export const LAVA_TIMES = {
+  geyser: 9000,
+  step: 1500,
+  puff: 4000,
+  ring: [30_000, 10_000] as const,
+  evening: 1.5,
+  rise: 6000,
+  bubble: [7000, 3000] as const,
+  mud: 2600,
+  tree: 900,
 } as const;
 
 /** Platz der Lava-Welt hinter ihrem Tor (`Region.room` der Gegend `lava`): Fläche samt Klippen, Abstand ringsum */
@@ -137,4 +175,28 @@ export const LAVA_COLORS = {
   gold: ACTION_GOLD,
   /** Lava in See, Fluss und Pfütze: Seiten und Leuchten in Orange, oben Honig aus Gelb und Orange mit Vanille-Glanz */
   glut: { orange: '#ff7a1a', yellow: '#ffd34d', glint: '#ffe9a8' },
+  /**
+   * Herdplatten-Nacht (Aufgabe 9): So dunkel wird die Lava zur Bettzeit und nachts, tiefer Bernstein wie eine
+   * ausgeschaltete Herdplatte, nie Rot und nie Schwarz
+   */
+  cool: { orange: '#c46a12', yellow: '#e0a032', glint: '#ecc06a' },
+  /** Dampf: Wolken, Ringe und Blasenhauch immer weiß (der Bernsteinabend tönt das ganze Bild, nicht den Dampf) */
+  steam: { white: '#ffffff', shade: '#e8eef4' },
+  /** Kochtopfberg: Basalt schokobraun, Moospolster in Oliv, die Mulde oben glimmt wie unter einem Topfdeckel */
+  berg: { side: '#5a4336', top: '#6e5444', moss: '#7d8a3a' },
+  /** Geysirstein: heller runder Stein, dunkles Loch, Ziffer in Vanille (nie Orange) */
+  geysir: { side: '#8a7666', top: '#a8927e', hole: '#3a2d26', digit: '#fff3c4' },
+  /** Glutbaum: Stamm dunkel, Krone aus Glut wie eine Laterne: am Tag gedämpft, am Abend hell (keine Flamme) */
+  tree: {
+    bark: '#4a352a',
+    barkTop: '#5c4434',
+    crown: '#b06a26',
+    crownTop: '#c98234',
+    lit: '#ffc24a',
+    litTop: '#ffe9a8',
+  },
+  /** Blubberschlamm: Topf aus Basalt, Schlamm in warmem Braun, Blasen hellbraun */
+  mud: { rim: '#5a4336', rimTop: '#6e5444', mud: '#7a5638', bubble: '#a37a52' },
+  /** Bernsteinabend: das warme Licht über der Lava-Welt am Abend (RGB), statt des goldenen Abends */
+  amber: [255, 176, 64] as const,
 };

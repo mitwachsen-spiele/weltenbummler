@@ -7,8 +7,9 @@
 // Sehenswürdigkeiten, zu denen Glitzi führt (mitwachsen-lava-bruecken.ts). Hinter dem Schalter `LAVA_LIVE`
 // (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das Lavator hat
 // noch keinen Schlüssel) und baut es nicht ein; nur der Entwickler-Schalter holt es (`/?entwickler=lava`,
-// mitwachsen-dev.ts). Nichts außerhalb dieses Ordners importiert statisch von hier (geprüft durch `npm run arch`): im
-// Build `_astro/welt-lava.<hash>.js` (Name aus astro.config.mjs), gemessen mit eigener Grenze
+// mitwachsen-dev.ts). Seit Aufgabe 9 Wetter und Licht (mitwachsen-lava-wetter.ts: Geysirsteine pusten beim
+// Hineinlaufen, `rules.bump`; Glitzi führt zu ihnen, `sights`). Nichts außerhalb dieses Ordners importiert statisch
+// von hier (geprüft durch `npm run arch`): im Build `_astro/welt-lava.<hash>.js` (Name aus astro.config.mjs), gemessen mit eigener Grenze
 // (scripts/verify-bundles.ts). Sein 3D-Teil (view-3d.ts) kommt erst, wenn die 3D-Ansicht ihn will (`view3d`):
 // `_astro/welt-lava-3d.<hash>.js`, ebenfalls mit eigener Grenze.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
@@ -23,16 +24,22 @@ import type { View3D } from '../../mitwachsen-view-3d';
 import { buildLava, placeLava } from './mitwachsen-lava';
 import { LAVA_BRIDGE_SIGHTS, lavaBridgeBump } from './mitwachsen-lava-bruecken';
 import { view } from './view-2d';
+import { GEYSER_SIGHT, geyserBump } from './mitwachsen-lava-wetter';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
   id: 'lava',
   gate: 'lava',
   build: buildLava,
   place: placeLava,
-  // Hineinlaufen in einen Glutstein, Betreten einer Platte einer angeschalteten Brücke (mitwachsen-lava-bruecken.ts)
-  rules: { bump: lavaBridgeBump },
-  // die Glutsteine, bis ihre Brücke an ist (zum nächsten vom Bett aus führt Glitzi, sonst der Funkelfreund)
-  sights: [...LAVA_BRIDGE_SIGHTS],
+  // Hineinlaufen in einen Glutstein, Betreten einer Platte einer angeschalteten Brücke (mitwachsen-lava-bruecken.ts),
+  // Hineinlaufen in einen Geysirstein (Aufgabe 9, mitwachsen-lava-wetter.ts)
+  rules: {
+    bump: (s, c, x, y, events, move) =>
+      geyserBump(s, c, x, y, events, move) || lavaBridgeBump(s, c, x, y, events, move),
+  },
+  // die Glutsteine, bis ihre Brücke an ist, und die Geysirsteine, bis einer angestoßen ist (zum nächsten vom Bett aus
+  // führt Glitzi, sonst der Funkelfreund)
+  sights: [...LAVA_BRIDGE_SIGHTS, GEYSER_SIGHT],
   view,
   view3d: () => import('./view-3d').then((m) => m.view3d),
 };

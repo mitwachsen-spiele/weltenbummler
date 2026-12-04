@@ -28,7 +28,8 @@ export const RULES: Rule[] = [
     // Kern: Regeln, Welt, 2D-Ansicht und Daten des Spiels; 3D (Three.js) und die Welt-Pakete kommen erst per import().
     // Grenze nach gemessen + 10 % bei 211,2 KB (03.12.2026, Lava-Welt Aufgabe 4: Brückenereignisse, Hände wärmen und
     // „blubb“ am Rand der Lava); zuletzt gemessen 212,6 KB (Aufgabe 4 fertig: Dampf aus weichen Teilchen, `warmFigure`,
-    // `edgeAnswer`, Ton je Platte), gut 9 % Luft
+    // `edgeAnswer`, Ton je Platte), gut 9 % Luft; gemessen 213,3 KB (04.12.2026, mit Aufgabe 9: Dampfzeit, Abendfarbe
+    // und Abkühlen der Lava als Haken, Dampf statt Funken im Himmel), gut 8 % Luft, bleibt
     budget: 232.3 * 1024,
     // Probe: Der Höhlenhimmel der Grotte steht nur in ihrem Welt-Paket (GROTTE_COLORS.sky)
     forbidden: /WebGLRenderer|three\.module|#4a4370/,
@@ -131,15 +132,16 @@ export const RULES: Rule[] = [
       // Lava-Welt hinter dem Lavator (Plan docs/games/lavawelt.md, #96), Aufgabe 1: Grundriss (Bucht, Dampftal mit
       // Platzhalter-Zuhause, Glutsee mit Insel, Glutfluss, Krustensaum, Terrassen, Säulenfeld, Brücken mit Steinknubbeln,
       // Ring des Stapftopfs, Plätze für Drehkran und Ballon) und die Zeichenteile; Aufgabe 4: Glutsteine, Laternen,
-      // Steinxylophon; hinter `LAVA_LIVE`, bis dahin nur mit dem Entwickler-Schalter geholt
+      // Steinxylophon; Aufgabe 9: Wetter und Licht; hinter `LAVA_LIVE`, bis dahin nur mit dem Entwickler-Schalter geholt
       { chunks: /\/welt-lava\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-lava-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-lava)\.[\w-]+\.js$/ },
     ],
     // Grenze nach gemessen + 10 % bei 14,8 KB (Aufgabe 4, Lavarand und Brücken; Plan: Ziel 60–90 KB für die ganze
     // Welt); zuletzt gemessen 15,2 KB (Aufgabe 4 fertig: Ton je Platte im Grundriss, Lava wie Honig in 3D aus #100), gut
-    // 7 % Luft
-    budget: 16.3 * 1024,
+    // 7 % Luft. Gemessen 25,4 KB (04.12.2026, Aufgabe 9, Wetter und Licht: Geysire, Kochtopfberg, Blasen, Glutbäume,
+    // Herdplatte, Töne, auf Aufgabe 4): über der Grenze, darum gemessen + 10 %
+    budget: 27.9 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

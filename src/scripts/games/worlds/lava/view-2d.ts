@@ -3,18 +3,45 @@
 // der Gegend `lava`). Aufgabe 4 (Lavarand und Brücken): Knubbel am Geländer der Basaltbrücken mit Laternen (blass oder
 // an) und der Glutstein am Brückenkopf (Quader aus mitwachsen-lava-bruecken-look.ts, am Haken `drawDeco` des Kerns),
 // die Laternen, die nacheinander angehen (`bodies`), und die Töne: Tonleiter beim Anschalten, Steinxylophon auf den
-// Platten (`score`). Basalt, Moos und Sand zeichnet der Kern wie überall (Atlas, Blöcke 8 × 8).
+// Platten (`score`). Basalt, Moos und Sand zeichnet der Kern wie überall (Atlas, Blöcke 8 × 8). Aufgabe 9
+// (Wetter und Licht, mitwachsen-lava-wetter-look.ts): Geysirsteine, Glutbäume und Blubberschlamm; Dampfzeit mit
+// Geysirwolken und kleinem Regenbogen, Kochtopfberg mit Lavafall und Dampfringen, Blasen in See und Schlamm, leuchtende
+// Kronen am Abend (`bodies`, gleich in 2D und 3D) samt ihren Tönen (`ambient`, `score`); die Lava kühlt zur Bettzeit
+// und nachts ab wie eine Herdplatte (`ground` mit Abend und Nacht), der Abend ist hier Bernstein (`dusk`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
+import { LAVA_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import type { View2D } from '../../mitwachsen-view';
 import { glutBox } from './mitwachsen-lava-look';
 import { bridgeDeco, glowScore, lanternBodies, xyloScore } from './mitwachsen-lava-bruecken-look';
+import { coolNow, wetterBodies, wetterDeco } from './mitwachsen-lava-wetter-look';
+import { WetterSound, geyserEventScore } from './mitwachsen-lava-wetter-ton';
+
+/** Töne von Geysiren, Blasen und Schlamm (je Wolke bzw. Blase einmal) */
+const sound = new WetterSound();
 
 /** Zeichenteile der Lava-Welt */
 export const view: View2D = {
-  decos: { lavaknob: bridgeDeco, lavaswitch: bridgeDeco },
-  ground: (c, x, y) => glutBox(c, x, y), // Lava wie Honig
-  bodies: (state, world, at) => lanternBodies(state, world, at), // Laternen gehen nacheinander an
-  // Laternen einer Brücke gehen an, eine Platte klingt
-  score: (e) => (e.type === 'glutbridge' ? glowScore() : e.type === 'xylo' ? xyloScore(e.n) : undefined),
+  decos: {
+    lavaknob: bridgeDeco,
+    lavaswitch: bridgeDeco,
+    geysir: wetterDeco,
+    glutbaum: wetterDeco,
+    lavamud: wetterDeco,
+  },
+  // Lava wie Honig, zur Bettzeit und nachts dunkler wie eine Herdplatte
+  ground: (c, x, y, _open, evening, night) => glutBox(c, x, y, coolNow({ evening, night })),
+  dusk: LAVA_COLORS.amber, // Bernsteinabend
+  // Laternen gehen nacheinander an; Wetter und Licht (Aufgabe 9)
+  bodies: (state, world, at) => [...lanternBodies(state, world, at), ...wetterBodies(state, world, at)],
+  ambient: (world, state, now, explored, still) => sound.take(world, state, now, explored, still),
+  // Laternen einer Brücke gehen an, eine Platte klingt, ein Geysirstein pustet
+  score: (e) =>
+    e.type === 'glutbridge'
+      ? glowScore()
+      : e.type === 'xylo'
+        ? xyloScore(e.n)
+        : e.type === 'geysir'
+          ? geyserEventScore(e)
+          : undefined,
 };

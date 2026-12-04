@@ -53,7 +53,9 @@ export const footOf = (r: Pick<RideBody, 'foot'>) => r.foot ?? RIDE_FOOT;
  * Was die Körper je Bild brauchen: Zeit, Bruchteil des laufenden Takts (0 … 1), reduzierte Bewegung, Abendlicht (`lit`:
  * Laterne und Lampen), warmes Licht (`warm`: ab 20 min Spielzeit und nachts, Fensterband des Zugs), welche Fahrzeuge
  * nach „Gute Nacht“ ihr Licht aus haben (`asleep`, nur im Schlaf), Elternschalter „Kamera bewegen: aus“ (`calm`: was nur
- * Bild ist, steht still wie bei reduzierter Bewegung, die treibenden Wölkchen der Wolkenwelt)
+ * Bild ist, steht still wie bei reduzierter Bewegung, die treibenden Wölkchen der Wolkenwelt), Abend wie in der Szene
+ * und Nacht ohne den Deckel der Gegend (`evening`, `night`, je 0 … 1; die Herdplatten-Nacht der Lava-Welt kühlt damit
+ * auch Mulde und Lavafall, `coolOf` sättigt bei 0,75, dem Deckel der Lava-Welt, und gleicht so der Szene)
  */
 export type RideAt = {
   now: number;
@@ -63,6 +65,8 @@ export type RideAt = {
   warm?: boolean;
   asleep?: readonly RideId[];
   calm?: boolean;
+  evening?: number;
+  night?: number;
 };
 
 /**

@@ -121,6 +121,9 @@ export type Deco =
   // Lava-Welt (zeichnet nur ihr Welt-Paket)
   | 'lavaknob' // runder Steinknubbel am Geländer einer Basaltbrücke (`note`: welche; fest, nie betretbar)
   | 'lavaswitch' // Glutstein am Brückenkopf einer Basaltbrücke (`note`: welche): Hineinlaufen lässt die Laternen ihres Geländers leuchten (fest)
+  | 'geysir' // Geysirstein im Dampftal (`note`: seine Ziffer 1 bis 3; fest): pustet in der Dampfzeit, Hineinlaufen lässt ihn pusten
+  | 'glutbaum' // Glutbaum mit Krone wie eine Laterne (`note`: seine Stelle von der Bucht zum Bett; fest), geht abends an
+  | 'lavamud' // Blubberschlamm im Säulenfeld (fest, nur Bild und Ton)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =

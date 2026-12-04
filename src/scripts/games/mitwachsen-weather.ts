@@ -3,7 +3,9 @@
 // Sonne, leisen Schneefall und Pustewind mit Böen, nie Regen; nach dem Wind glitzert die Luft. In der Wolkenwelt gibt es
 // nur Sonne und ab und zu einen kurzen Sonnenregen ohne graue Wolken, danach einen kleinen Regenbogen (#28; das Bild
 // zeichnet ihr Paket). In der Kristallgrotte gibt es kein Wetter: Unter Tage regnet es nie, die Luft bleibt still (#67;
-// ihr Leben in der Luft – Tropfen, Lichtgeister, Fledermäuse am Abend – zeichnet ihr Paket). Kein Gewitter, nichts Unheimliches. Gleicher Seed, gleicher Tag, gleiche Spielzeit, gleiche Gegend: gleiches Wetter. Jeder Tag beginnt mit
+// ihr Leben in der Luft – Tropfen, Lichtgeister, Fledermäuse am Abend – zeichnet ihr Paket). In der Lava-Welt gibt es
+// Sonne und die Dampfzeit: Die Geysire pusten große weiße Wolken, im Dampf steht ein kleiner Regenbogen (#96, Aufgabe 9;
+// das Bild zeichnet ihr Paket), nie Regen, nie Glimmerflocken. Kein Gewitter, nichts Unheimliches. Gleicher Seed, gleicher Tag, gleiche Spielzeit, gleiche Gegend: gleiches Wetter. Jeder Tag beginnt mit
 // Sonne. Die Regeln fragen nur, ob die Tiere der Wiese Schutz suchen (Regen bzw. Pustewind); alles andere ist Bild.
 // Spezifikation: docs/specs/mitwachsen.md
 
@@ -11,7 +13,7 @@ import { hash } from '../../lib/games/rng';
 import type { RegionId } from '../../data/games/mitwachsen';
 import type { Climate } from './mitwachsen-world';
 
-export type WeatherKind = 'sun' | 'clouds' | 'rain' | 'snow' | 'wind' | 'shower';
+export type WeatherKind = 'sun' | 'clouds' | 'rain' | 'snow' | 'wind' | 'shower' | 'steam';
 export const BLOCK = 3000; // Takte je Wetter (5 Minuten)
 export const FADE = 200; // Takte für den Übergang (20 Sekunden)
 export const RAINBOW = 900; // so lange steht der Regenbogen nach dem Regen (1,5 Minuten)
@@ -27,6 +29,7 @@ const EDGE = 50; // Takte zum Ein- und Ausblenden von Sonnenregen und kleinem Re
  * es erst, wenn der Pinguin auf der Schneewiese wohnt (`windOk`); vorher scheint an seiner Stelle die Sonne.
  * Wolkenwelt (eigene Reihe): Sonne 75 %, Sonnenregen 25 % (er fällt nur `SHOWER` Takte lang, danach scheint die Sonne).
  * Grotte (#67): immer stille Höhlenluft (`sun`, kein Wetter), nie Regen, ihre Tiere bleiben an ihren Plätzen.
+ * Lava-Welt (eigene Reihe, #96 Aufgabe 9): Sonne 75 %, Dampfzeit 25 % (den ganzen Abschnitt lang), nie Regen.
  */
 export function kindOf(
   seed: number,
@@ -37,6 +40,7 @@ export function kindOf(
 ): WeatherKind {
   if (block <= 0 || realm === 'hoehle') return 'sun';
   if (realm === 'wolken') return hash(seed, day, block, 59) % 4 === 3 ? 'shower' : 'sun';
+  if (realm === 'lava') return hash(seed, day, block, 61) % 4 === 3 ? 'steam' : 'sun';
   if (realm === 'eis') {
     const roll = hash(seed, day, block, 53) % 4;
     return roll < 2 ? 'sun' : roll === 2 ? 'snow' : windOk ? 'wind' : 'sun';
@@ -92,6 +96,7 @@ export type WeatherLook = {
   sparkle: number; // Glitzerluft nach dem Pustewind
   shower?: number; // Sonnenregen der Wolkenwelt (ohne Wolken: Den Himmel dämpft er nicht)
   bow?: number; // kleiner Regenbogen der Wolkenwelt nach dem Sonnenregen
+  steam?: number; // Dampfzeit der Lava-Welt: Geysire, weiße Wolken, kleiner Regenbogen (dämpft den Himmel nicht)
 };
 
 /** Wolken, Regen, Schneefall und Wind je Wetter; Schnee und Wind lassen den Himmel hell (höchstens leicht milchig) */
@@ -102,6 +107,7 @@ const LOOKS: Record<WeatherKind, readonly [number, number, number, number]> = {
   snow: [0.15, 0, 1, 0],
   wind: [0.2, 0, 0, 1],
   shower: [0, 0, 0, 0], // Sonnenregen: Tropfen und Regenbogen zeichnet das Paket der Wolkenwelt
+  steam: [0, 0, 0, 0], // Dampfzeit: Geysire, Wolken und Regenbogen zeichnet das Paket der Lava-Welt
 };
 
 /** Nach einem Wetter eine Weile Regenbogen bzw. Glitzerluft, weich ein- und ausgeblendet */
@@ -137,7 +143,10 @@ export function weatherLook(
     sparkle,
   };
   // Sonnenregen am Anfang seines Abschnitts, der kleine Regenbogen kommt, während die letzten Tropfen fallen
-  return now === 'shower' ? { ...look, shower: soft(into, SHOWER), bow: soft(into - SHOWER + EDGE, BOW) } : look;
+  if (now === 'shower') return { ...look, shower: soft(into, SHOWER), bow: soft(into - SHOWER + EDGE, BOW) };
+  // Dampfzeit: weich über den Wechsel der Abschnitte (wie Wolken und Regen)
+  const steam = +(now === 'steam') * t + +(before === 'steam') * (1 - t);
+  return steam > 0 ? { ...look, steam } : look;
 }
 
 /**

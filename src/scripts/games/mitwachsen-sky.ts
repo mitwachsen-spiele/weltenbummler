@@ -4,6 +4,7 @@
 // Spezifikation: docs/specs/mitwachsen.md
 
 import { cycle, hash } from '../../lib/games/rng';
+import { liveOn } from '../../data/games/mitwachsen-live';
 import type { WeatherLook } from './mitwachsen-weather';
 import type { Climate } from './mitwachsen-world';
 
@@ -26,7 +27,8 @@ export const wrap = (v: number, m: number) => ((v % m) + m) % m;
 
 /**
  * Leben der Richtungen, je näher am Tor, desto mehr: Herbstblätter (Wald), Federwölkchen und Wolkenschatten
- * (Wolken), glimmende Funken (Lava), schwebende Sporen (Pilze), Glühwürmchen auch am Tag (Höhle).
+ * (Wolken), glimmende Pünktchen (Lava; mit dem Schalter der Lava-Welt statt dessen runde weiße Dampfwölkchen, die langsam
+ * aufsteigen und vergehen: keine Funken, #96 Aufgabe 9), schwebende Sporen (Pilze), Glühwürmchen auch am Tag (Höhle).
  * Nichts davon bei reduzierter Bewegung.
  */
 export function moodLife(ctx: CanvasRenderingContext2D, sc: SkyScene) {
@@ -71,6 +73,10 @@ export function moodLife(ctx: CanvasRenderingContext2D, sc: SkyScene) {
       break;
     }
     case 'lava':
+      if (liveOn('lava')) {
+        steamLife(ctx, sc, t, s);
+        break;
+      }
       for (let i = 0; i < Math.round(22 * s); i++) {
         const life = wrap(t * 0.4 + (hash(16, i) % 100) / 100, 1);
         const x = (hash(17, i) % 1000) * W * 0.001 + Math.sin(t * 1.5 + i) * 6 * z;
@@ -98,5 +104,22 @@ export function moodLife(ctx: CanvasRenderingContext2D, sc: SkyScene) {
         ctx.fillRect(x - 3 * z, y - 3 * z, 9 * z, 9 * z);
       }
       break;
+  }
+}
+
+/**
+ * Dampfwölkchen in der Richtung der Lava-Welt (mit ihrem Schalter, #96 Aufgabe 9): runde weiße Wölkchen aus zwei
+ * gekreuzten Rechtecken, steigen langsam, wachsen und werden blasser; keine Funken
+ */
+function steamLife(ctx: CanvasRenderingContext2D, sc: SkyScene, t: number, s: number) {
+  const z = sc.zoom;
+  for (let i = 0; i < Math.round(10 * s); i++) {
+    const life = wrap(t * 0.12 + (hash(16, i) % 100) / 100, 1);
+    const x = (hash(17, i) % 1000) * sc.width * 0.001 + Math.sin(t * 0.5 + i) * 8 * z;
+    const y = sc.height * (1 - life * 0.8);
+    const r = (5 + life * 7) * z;
+    ctx.fillStyle = `rgba(255,255,255,${((1 - life) * 0.55).toFixed(2)})`;
+    ctx.fillRect(Math.round(x - r), Math.round(y - r / 2), 2 * r, r);
+    ctx.fillRect(Math.round(x - r / 2), Math.round(y - r), r, 2 * r);
   }
 }
