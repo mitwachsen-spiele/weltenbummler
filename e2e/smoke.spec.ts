@@ -2231,9 +2231,9 @@ test('Spiel: Welt wolken wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({
   expect(errors).toEqual([]);
 });
 
-// Die Lava-Welt (Plan docs/games/lavawelt.md, #96, Aufgabe 1: Grundriss) gibt es nur hinter dem Schalter `LAVA_LIVE`,
-// darum über den Entwickler-Schalter (`?entwickler=lava`): Die Figur wacht im Bett im Dampftal auf, die Welt wird in 2D
-// gezeichnet, in 3D samt den Steinknubbeln aus dem 3D-Teil ihres Pakets; am Zuhause (Aufgabe 2) holt sie Kürbisse aus
+// Die Lava-Welt (Plan docs/games/lavawelt.md, #96, Aufgabe 1: Grundriss), seit Aufgabe 12 für das Kind freigeschaltet;
+// der Test geht über den Entwickler-Schalter (`?entwickler=lava`), um direkt im Dampftal aufzuwachen: Die Figur wacht
+// im Bett im Dampftal auf, die Welt wird in 2D gezeichnet, in 3D samt den Steinknubbeln aus dem 3D-Teil ihres Pakets; am Zuhause (Aufgabe 2) holt sie Kürbisse aus
 // dem Beet und bringt sie in die Futterkrippe; dann steht sie an Brücke A auf dem Krustensaum am Glutsee, wird dort
 // gezeichnet und kommt nicht auf die Lava; gespeichert wird nichts
 test('Spiel: Welt lava wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
@@ -2619,7 +2619,7 @@ test('Spiel: Dampfzeit und Kochtopfberg in der Lava-Welt, ohne Fehler', { tag: '
 });
 
 // Glutballon, das Pendel der Lava-Welt (#96, Aufgabe 6), über den Entwickler-Schalter (`?entwickler=lava,fahrt`): Das
-// Lavator geht dort noch nicht auf (sein Schlüssel kommt mit Aufgabe 5), darum öffnet der Test es im Zustand. Beim
+// Lavator öffnet sonst erst Pünktchens Ereignis (Aufgabe 5), darum öffnet der Test es im Zustand. Beim
 // ersten Besuch steht der Ballon am Basaltkreis in der Bucht (ohne Eintrag im Spielstand), daneben Pünktchens Stein; in
 // 2D und 3D gezeichnet; hineinlaufen steigt ein, unterwegs sitzt die Figur im Korb hoch in der Luft, nach der Fahrt steht
 // sie am Basaltkreis am Portalstein der Lichtung, der Ballon daneben; gespeichert wird nichts
@@ -2721,11 +2721,11 @@ test('Spiel: Glutballon fliegt von der Bucht auf die Lichtung, ohne Fehler', { t
   expect(errors).toEqual([]);
 });
 
-// Stapftopf, die Rundfahrt der Lava-Welt (#96, Aufgabe 7), über den Entwickler-Schalter (`?entwickler=lava,fahrt`: die
-// Lava-Welt hinter `LAVA_LIVE` und die Fahr-Engine), beim ersten Besuch (ohne Eintrag im Spielstand steht er am
-// Basaltkreis): Kreis und Zahlensteine werden in 2D und 3D gezeichnet, Zahlenstein 1 wählt eine Runde (heller Punkt
-// darauf); in den Topf hinein, unterwegs sitzt die Figur darin, nie auf Lava, nach einer Runde steht er wieder am Kreis;
-// gespeichert wird im Entwickler-Schalter nichts
+// Stapftopf, die Rundfahrt der Lava-Welt (#96, Aufgabe 7), über den Entwickler-Schalter (`?entwickler=lava,fahrt`: direkt
+// in die Lava-Welt, mit der Fahr-Engine), beim ersten Besuch (ohne Eintrag im Spielstand steht er am Basaltkreis):
+// Kreis und Zahlensteine werden in 2D und 3D gezeichnet, Zahlenstein 1 wählt eine Runde (heller Punkt darauf); in den
+// Topf hinein, unterwegs sitzt die Figur darin, nie auf Lava, nach einer Runde steht er wieder am Kreis; gespeichert
+// wird im Entwickler-Schalter nichts
 test('Spiel: Stapftopf stapft eine Runde um den Glutsee, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
   type Cell = { ground: string; solid: boolean; deco: string | null; note?: number };
