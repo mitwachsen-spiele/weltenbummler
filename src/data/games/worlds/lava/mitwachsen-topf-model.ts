@@ -146,6 +146,18 @@ const LID_PARTS: readonly Part[] = dress(
   ],
   TOPF_DRESS,
 );
+/**
+ * Der Deckel zu (Gute Nacht, Aufgabe 10): flach oben auf dem Topf, in der Mitte der Knauf mit der Kesselpfeife. Nur ohne
+ * Figur, dann liegt er niemandem auf dem Kopf
+ */
+const LID_SHUT: readonly Part[] = dress(
+  [
+    [-HW + 0.02, -HW + 0.02, TOP, 2 * HW - 0.04, 2 * HW - 0.04, 0.06, ...TOPF_COLORS.lid],
+    [-0.07, -0.07, TOP + 0.06, 0.14, 0.14, 0.06, ...TOPF_COLORS.knob], // Knauf
+    [-0.04, -0.04, TOP + 0.12, 0.08, 0.08, 0.06, ...TOPF_COLORS.brass], // Kesselpfeife
+  ],
+  TOPF_DRESS,
+);
 /** Glitzi sitzt auf dem Knauf (#96: `RideSpec.perch`, `RideBody.spare`): verkleinert, über der Kesselpfeife */
 export const TOPF_SPARE = { f: BACK - 0.07, r: 0, z: LID + 0.12, scale: 0.36 } as const;
 
@@ -156,12 +168,12 @@ const FIGURE: readonly Part[] = figureParts(LOOK)
 
 /**
  * Der Stapftopf: Beine im Schritt `step` (0 still, 1 und 2 stapfend), goldener Rand bis zur ersten Fahrt (`gold`), die
- * Figur darin (`rider`)
+ * Figur darin (`rider`), der Deckel zu zur guten Nacht (`shut`, nur ohne Figur)
  */
-export const topfParts = (k: { step?: number; gold?: boolean; rider?: boolean }): Part[] => [
+export const topfParts = (k: { step?: number; gold?: boolean; rider?: boolean; shut?: boolean }): Part[] => [
   ...(LEGS[k.step ?? 0] ?? LEGS[0]!),
   ...potParts(k),
-  ...LID_PARTS,
+  ...(k.shut && !k.rider ? LID_SHUT : LID_PARTS),
 ];
 
 /**

@@ -178,7 +178,7 @@ describe('Spielorte der Lava-Welt: Lage', () => {
     expect(spec.slide).toBe(true);
     expect(spec.gate).toBe('lava');
     // die Dauer: 60 bis 90 Takte (die Fahr-Engine rechnet das Tempo aus der Länge)
-    expect(r.path.length / spec.pace).toBeLessThan(spec.ticks[1]);
+    expect(r.path.length / spec.pace!).toBeLessThan(spec.ticks[1]);
     // nur mit offenem Lavator
     expect(obsidian.route(w, { packs: {}, openGates: [] })).toBeUndefined();
     expect(obsidian.route(w, { packs: {}, openGates: ['lava'] })).toBe(r);
@@ -332,7 +332,7 @@ describe('Spielorte der Lava-Welt: Bild und Ton', () => {
     expect(partColors(digit.parts)).toContain(C.numlit);
     const kuller = on.filter((b) => b.key === 'lava:kuller');
     expect(kuller).toHaveLength(LAVA.play.kuller.length);
-    for (const b of kuller) expect(b.parts.some((part) => part[8]?.halo)).toBe(false);
+    for (const b of kuller) expect(b.parts.some((part) => !!part[9]?.halo)).toBe(false);
     // Rutsche: Matte oben, Kissen unten (nur in der Lava-Welt)
     const top = obsidianRoute(w)!.stops.home;
     const near = playBodies(standing(w, [top[0], top[1]]), w, AT);

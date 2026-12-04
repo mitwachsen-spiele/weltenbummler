@@ -137,7 +137,8 @@ const digitParts = (n: number, lift: number): Part[] =>
     { [C.numlit]: GLANZ },
   );
 const BADGES = new Map<string, Part[]>();
-const badge = (n: number, lift: number): Part[] => {
+/** Die Ziffer `n` groß und hell in Vanille, `lift` Felder über dem Boden (auch Pünktchens Zählen zur guten Nacht) */
+export const digitBadge = (n: number, lift: number): Part[] => {
   const k = `${n}:${lift}`;
   let parts = BADGES.get(k);
   if (!parts) BADGES.set(k, (parts = digitParts(n, lift)));
@@ -194,7 +195,7 @@ function digitBodies(state: State, world: World): RideBody[] {
       y,
       z: c.h,
       dir: 's',
-      parts: badge(c.note, 2.55),
+      parts: digitBadge(c.note, 2.55),
       foot: 0,
     });
   const g = grownNow(state.tick);
@@ -206,7 +207,7 @@ function digitBodies(state: State, world: World): RideBody[] {
       y: g.y,
       z: world.cell(g.x, g.y).h,
       dir: 's',
-      parts: badge(g.stage, 1.8),
+      parts: digitBadge(g.stage, 1.8),
       foot: 0,
     });
   return out;

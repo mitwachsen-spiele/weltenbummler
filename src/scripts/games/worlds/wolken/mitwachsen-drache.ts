@@ -87,6 +87,12 @@ export const BEDSIDE = 4;
  * `HOMES`, damit die Welt des Kindes ohne Schalter bleibt, wie sie war (Fingerabdruck der Betten)
  */
 export const GUEST: Point = [3, -1];
+/**
+ * Zur guten Nacht im Kachelofen-Bett der Lava-Welt (#96, Aufgabe 10) legt er sich ans Fußende, zwei Felder vor das Bett
+ * (davor liegt ein Platz zum Aufwachen), und deckt sich mit einem Flügel zu (`wingBodies`, mitwachsen-drache-look.ts);
+ * in den anderen Betten bleibt sein Platz der des Gasts
+ */
+export const FOOT: Point = [0, 2];
 
 type Walker = Heralded['animals'][number];
 type Cmd = 'move' | 'action' | 'tick';
@@ -123,13 +129,13 @@ const fits = (world: World, x: number, y: number) => {
 };
 
 /**
- * Sein Wolkenkissen am Bett der Gegend `realm`: der Platz des Gasts (`GUEST`, rechts neben dem Bett), sonst das
- * nächste freie Feld höchstens `BEDSIDE` Felder vom Bett in derselben Gegend, nicht auf einem Platz zum Aufwachen; null,
- * wenn dort keins frei ist
+ * Sein Wolkenkissen am Bett der Gegend `realm`: der Platz des Gasts (`GUEST`, rechts neben dem Bett; zum Schlafen im
+ * Kachelofen-Bett `want` = `FOOT`), sonst das nächste freie Feld höchstens `BEDSIDE` Felder vom Bett in derselben Gegend,
+ * nicht auf einem Platz zum Aufwachen; null, wenn dort keins frei ist
  */
-export function guestSpot(s: Heralded, world: World, realm: RegionId): Point | null {
+export function guestSpot(s: Heralded, world: World, realm: RegionId, want: Point = GUEST): Point | null {
   const { bed, wake } = world.homes[realm];
-  const guest: Point = [bed[0] + GUEST[0], bed[1] + GUEST[1]];
+  const guest: Point = [bed[0] + want[0], bed[1] + want[1]];
   const waking = new Set(wake.map(([x, y]) => key(x, y)));
   const ok = (x: number, y: number) =>
     cheb({ x, y }, { x: bed[0], y: bed[1] }) <= BEDSIDE &&
@@ -387,7 +393,7 @@ function sleepIn(s: Heralded, world: World, d: Walker | undefined, events: Event
     ? s.packs
     : withRide(s.packs, RIDE, saved?.stage ?? 'faellig', fresh && s.late ? true : saved?.schlaeft);
   s.packs = withBett(ride, realm);
-  const spot = guestSpot(s, world, realm);
+  const spot = guestSpot(s, world, realm, realm === 'lava' ? FOOT : GUEST); // im Kachelofen-Bett ans Fußende
   const bed = world.homes[realm].bed;
   // lag er mit Sattel auf dem Kissen (kein Wesen), schläft er mit, als Wesen neben dem neuen Bett; beim ersten Mal kommt
   // er erst beim Aufwachen

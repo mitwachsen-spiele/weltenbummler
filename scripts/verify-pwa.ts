@@ -30,10 +30,12 @@ const DIST = 'dist';
  * Grenze (gemessen + 5 %, scripts/verify-bundles.ts). So gelten die 10 % Luft für das, was das Spiel selbst wächst,
  * statt zur Hälfte für eine fremde Bibliothek; zusammen bleibt alles durch beide Grenzen gedeckelt.
  * Gemessen 929,8 KiB (04.12.2026, mit dem Glutballon der Lava-Welt, #96 Aufgabe 6: 2,9 % Luft zu 958 KiB); Grenze
- * gemessen + 10 % zuletzt gesetzt bei 929,8 KiB (zusammen mit Wetter und Licht, Aufgabe 9: 940,3 KiB, 8 % Luft). Angehoben wird erst, wenn
- * weniger als 3 % Luft bleiben, dann wieder auf gemessen + 10 %, mit einem Satz Begründung in der Commit-Nachricht.
+ * gemessen + 10 % zuletzt gesetzt bei 929,8 KiB (zusammen mit Wetter und Licht, Aufgabe 9: 940,3 KiB, 8 % Luft); gemessen
+ * 999,3 KiB (04.12.2026, #96 Aufgabe 10, Spielorte und Gute Nacht der Lava-Welt: 2,3 % Luft), darum gemessen + 10 %.
+ * Angehoben wird erst, wenn weniger als 3 % Luft bleiben, dann wieder auf gemessen + 10 %, mit einem Satz Begründung in
+ * der Commit-Nachricht.
  */
-const PRECACHE_BUDGET = 1022.8 * 1024;
+const PRECACHE_BUDGET = 1099.2 * 1024;
 const PRECACHE_WITHOUT = ['Three.js'];
 const OPTS: PwaOptions = { origin: SITE.url, manifest: '/manifest.webmanifest', sw: SERVICE_WORKER };
 

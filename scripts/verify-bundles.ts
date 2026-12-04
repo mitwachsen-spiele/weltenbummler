@@ -154,8 +154,9 @@ export const RULES: Rule[] = [
     // Zuhause im Dampftal, auf Aufgabe 7): 3,8 % Luft, Grenze unverändert. Gemessen 71,3 KB
     // (04.12.2026, Aufgabe 8, Drehkran mit Regeln, Mast und Halt, Modell, Bild und Ton, auf Aufgabe 2): über der Grenze,
     // darum gemessen + 10 %. Gemessen 77,8 KB (04.12.2026, Aufgabe 3, die acht Tierarten mit Tricks beim Treffen, auf
-    // Aufgabe 8): unter der Grenze, unverändert
-    budget: 78.4 * 1024,
+    // Aufgabe 8): unter der Grenze, unverändert. Gemessen 91,6 KB (04.12.2026, Aufgabe 10, Spielorte, Obsidianrutsche,
+    // Gute Nacht und Festfahrt des Glutballons, auf Aufgabe 3): über der Grenze, darum gemessen + 10 %
+    budget: 100.8 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

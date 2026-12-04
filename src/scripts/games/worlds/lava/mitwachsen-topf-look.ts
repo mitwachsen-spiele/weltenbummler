@@ -249,8 +249,9 @@ function potBody(state: State, world: World, r: RideRoute, ride: Ride | undefine
     step: moving ? 1 + (Math.floor(shown * 2) % 2) : 0,
     gold: !ride && !state.ride && !ridden(state.packs, TOPF) && !state.dozing?.includes(TOPF),
     rider: !!ride,
+    shut: !ride && !!at.asleep?.includes(TOPF), // Gute Nacht am Kachelofen-Bett: „klapp“, der Deckel ist zu (Aufgabe 10)
   };
-  const k = `${TOPF_ID}:${look.step}${+look.gold}${+look.rider}`;
+  const k = `${TOPF_ID}:${look.step}${+look.gold}${+look.rider}${look.shut ? ':zu' : ''}`;
   const pillion = !!ride && state.animals.some((a) => a.aboard); // Glitzi auf dem Deckelknauf
   return {
     id: TOPF_ID,

@@ -5,7 +5,8 @@
 // `offen`) sind ohne Migration Begleiter. Reine Regeln über `step` mit den Paketen wie im Spiel, Schalter an.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { REGIONS, animalId, type RegionId } from '../../../../data/games/mitwachsen';
-import { tryWolken } from '../../../../data/games/mitwachsen-live';
+import { tryLive, tryWolken } from '../../../../data/games/mitwachsen-live';
+import { WING_BLANKET } from '../../../../data/games/worlds/wolken/mitwachsen-drache-model';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import { occupied } from '../../mitwachsen-free';
 import { heraldOf } from '../../mitwachsen-herald';
@@ -21,11 +22,25 @@ import {
   EIS_PACK,
   FAHRT_PACK,
   HOEHLE_PACK,
+  LAVA_PACK,
   WOLKEN_PACK,
   seedRange,
   seedsFor,
 } from '../../test-worlds';
-import { BACK, DRACHE, LOST, STAY, atBed, buddy, cushionOf, guestSpot, saddled } from './mitwachsen-drache';
+import {
+  BACK,
+  DRACHE,
+  FOOT,
+  GUEST,
+  LOST,
+  STAY,
+  atBed,
+  buddy,
+  cushionOf,
+  guestSpot,
+  saddled,
+} from './mitwachsen-drache';
+import { wingBodies } from './mitwachsen-drache-look';
 import { STAR_TICKS, flightBodies } from './mitwachsen-flight-look';
 import { buddyRoute, drache } from './mitwachsen-flight';
 import { bettOf, withBett } from './mitwachsen-wolken-save';
@@ -477,4 +492,42 @@ describe('Glitzi bleibt: Flug als Begleiter je Seed', () => {
       expect(bad, `Seed ${seed}`).toEqual([]);
     },
   );
+});
+
+describe('Gute Nacht im Kachelofen-Bett der Lava-Welt (#96, Aufgabe 10)', () => {
+  it('schläft die Figur dort, legt er sich ans Fußende und deckt sich mit einem Flügel zu; wach oder anderswo kein Flügel', () => {
+    tryLive('lava');
+    try {
+      const w = createWorld(1, [EIS_PACK, HOEHLE_PACK, BAHN_PACK, WOLKEN_PACK, LAVA_PACK], BUILT);
+      const [bx, by] = w.homes.lava.bed;
+      const s0 = initialState(w, {
+        openGates: [...OPEN, 'lava'],
+        met: [...ALL_MET],
+        packs: L4('lichtung'),
+        position: [bx, by],
+      });
+      const awake = wake(run(s0, w, ticks(2)).s, w).s;
+      const spot = w.homes.lava.wake.find(([x, y]) => standHeight(w, awake.openGates, x, y) !== null)!;
+      const dir = (Object.entries(DIRS) as [Dir, readonly [number, number]][]).find(
+        ([, [dx, dy]]) => spot[0] + dx === bx && spot[1] + dy === by,
+      )![0];
+      const night = run({ ...awake, player: { x: spot[0], y: spot[1], dir } }, w, [{ type: 'action' }, ...ticks(3)]).s;
+      expect(night.sleeping).toBe(true);
+      const d = glitzi(night)!;
+      expect([d.x, d.y]).toEqual([bx + FOOT[0], by + FOOT[1]]);
+      expect(d.nap).toBe(true);
+      const wing = wingBodies(night, w);
+      expect(wing).toHaveLength(1);
+      expect(wing[0]).toMatchObject({ x: d.x, parts: WING_BLANKET });
+      expect(wing[0]!.y).toBeGreaterThan(d.y); // eine Reihe später gezeichnet: über ihm
+      expect(wingBodies({ ...night, sleeping: false }, w)).toEqual([]);
+      // die anderen Betten: der Platz des Gasts wie immer
+      expect(guestSpot(night, w, 'lichtung')).toEqual([
+        w.homes.lichtung.bed[0] + GUEST[0],
+        w.homes.lichtung.bed[1] + GUEST[1],
+      ]);
+    } finally {
+      tryLive('lava', false);
+    }
+  });
 });

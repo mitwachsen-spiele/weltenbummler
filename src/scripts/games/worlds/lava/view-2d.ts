@@ -30,7 +30,7 @@ import { bridgeDeco, glowScore, lanternBodies, xyloScore } from './mitwachsen-la
 import { homeBoxes } from './mitwachsen-lava-home-look';
 import { coolNow, wetterBodies, wetterDeco } from './mitwachsen-lava-wetter-look';
 import { WetterSound, geyserEventScore } from './mitwachsen-lava-wetter-ton';
-import { ballonBodies, ballonFx, ballonGoodNight } from './mitwachsen-ballon-look';
+import { ballonBodies, ballonFx, ballonGoodNight, festBodies } from './mitwachsen-ballon-look';
 import { lacks, punktBodies, punktFx } from './mitwachsen-puenktchen-look';
 import { TopfFx, stoneScore, topfBodies, topfDeco, topfFx } from './mitwachsen-topf-look';
 import { KranFx, kranBodies, kranDeco, kranFx } from './mitwachsen-kran-look';
@@ -44,6 +44,7 @@ import {
   playBodies,
   playDeco,
 } from './mitwachsen-lava-spielorte-look';
+import { lavaNight, nightBodies } from './mitwachsen-lava-nacht-look';
 
 /** Töne von Geysiren, Blasen und Schlamm (je Wolke bzw. Blase einmal) */
 const sound = new WetterSound();
@@ -113,6 +114,8 @@ export const view: View2D = {
     ...topfBodies(state, world, at),
     ...kranBodies(state, world, at),
     ...playBodies(state, world, at), // Spielorte (Aufgabe 10): Kullerglut, Ziffern, Obsidianrutsche
+    ...nightBodies(state, world, at), // Gute Nacht am Kachelofen-Bett (Aufgabe 10)
+    ...festBodies(state, world, at), // nach der Festfahrt des Glutballons fünf Dampfwölkchen (Aufgabe 10)
   ],
   // Wetter und Licht; „tapp“ und die Höhepunkte des Stapftopfs unterwegs, die Spieluhr des Drehkrans
   ambient: (world, state, now, explored, still) => [
@@ -135,7 +138,8 @@ export const view: View2D = {
               ? meetScore(e.voice)
               : playScore(e),
   rideFx: (e, state) => ballonFx(e, state) ?? topfFx(e) ?? kranFx(e) ?? obsidianFx(e),
-  goodNight: ballonGoodNight,
+  // im Kachelofen-Bett „Gute Nacht, Lava-Welt“ (Aufgabe 10), im Bett der Lichtung der Glutballon
+  goodNight: (state, world) => lavaNight(state, world) ?? ballonGoodNight(state, world),
   heraldFx: (e) => punktFx(e),
   lacks,
   ajar: (state, reduced) => glutAjar(state, reduced),

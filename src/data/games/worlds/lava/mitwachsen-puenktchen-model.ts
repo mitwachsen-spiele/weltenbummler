@@ -55,6 +55,39 @@ export const DOT_PARTS: readonly Part[] = dress(
   { [DOT_LIT]: { halo: true } },
 );
 
+/** Ein Punkt, der ausgegangen ist (Gute Nacht): dunkel wie der Rücken, nur ein Hauch heller */
+export const DOT_OUT = '#8a5a3e';
+/**
+ * Pünktchen eingerollt zur guten Nacht (Aufgabe 10): rund wie eine Kugel, der Kopf am Bauch, die Augen zu (zwei
+ * schmale Striche), der Schwanz vorn herumgelegt; von seinen fünf Punkten leuchten noch `lit` (die hinteren zuerst
+ * aus, so zählt es fünf, vier, drei, zwei, eins), die anderen sind aus
+ */
+const CURLED = new Map<number, readonly Part[]>();
+export function curledParts(lit: number): readonly Part[] {
+  const n = Math.max(0, Math.min(DOTS_F.length, Math.round(lit)));
+  let parts = CURLED.get(n);
+  if (!parts) {
+    const curl: Part[] = [
+      [-0.24, -0.2, 0, 0.44, 0.4, 0.22, BROWN, BROWN_TOP], // runder Rücken
+      [0.12, -0.16, 0.02, 0.2, 0.28, 0.16, BROWN, BROWN_TOP], // Kopf am Bauch
+      ...both([0.31, -0.11, 0.11, 0.015, 0.06, 0.012, EYE]), // Augen zu
+      [-0.2, 0.2, 0.02, 0.4, 0.1, 0.1, BROWN, BROWN_TOP], // Schwanz vorn herumgelegt
+      [0.2, 0.12, 0.02, 0.1, 0.1, 0.08, BROWN, BROWN_TOP],
+      ...[-0.18, -0.09, 0, 0.09, 0.18].map((f, i): Part => [
+        f - DOT_SIZE / 2,
+        -DOT_SIZE / 2,
+        0.22,
+        DOT_SIZE,
+        DOT_SIZE,
+        0.025,
+        i < n ? DOT : DOT_OUT,
+      ]),
+    ];
+    CURLED.set(n, (parts = dress(curl, BY)));
+  }
+  return parts;
+}
+
 const STONE = '#4d3f38';
 const STONE_TOP = '#6a564a';
 const WARM = '#c98a52'; // warmer Schimmer am Rand, gedämpft (der Stein ist Sitz, keine Glut)

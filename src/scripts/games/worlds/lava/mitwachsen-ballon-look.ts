@@ -27,6 +27,7 @@ import { dirTo } from '../../mitwachsen-free';
 import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import { RIDE_PRELOAD } from '../../../../data/games/mitwachsen-rides';
 import { bedSight, cellOf, parked } from '../../mitwachsen-ride-kit';
+import { toots } from '../../mitwachsen-ride-toots';
 import { ridden, stageOf } from '../../mitwachsen-ride-save';
 import type { GoodNight, RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import type { RideRoute } from '../../mitwachsen-rider';
@@ -34,6 +35,8 @@ import type { State } from '../../mitwachsen-state';
 import { standHeight, type World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { BALLON, BALLON_SPEC, ballon } from './mitwachsen-ballon';
+import { cloudParts } from './mitwachsen-lava-wetter-look';
+import { rowAt } from './mitwachsen-puenktchen';
 
 /** Kennung seines Körpers (`ride:` trifft das Antippen) */
 export const BALLON_ID = `ride:${BALLON}`;
@@ -240,6 +243,17 @@ export function ballonFx(e: RideEvent, state: State): RideFx | undefined {
             who: 'player',
             heart: true,
           };
+    case 'feast': // Festfahrt (Aufgabe 10): alle Fahrzeuge, die das Kind kennt, tuten; fünf Dampfwölkchen an der Plattenreihe
+      fest = { tick: state.tick };
+      return {
+        score: [
+          ...puff(0, 0.05),
+          ...toots(state.packs, state.openGates, BALLON).map((t): Scored => [t[0], t[1], t[2], t[3], t[4], t[5] + 0.4]),
+        ],
+        who: 'player',
+        heart: true,
+        burst: FEST_GLITTER,
+      };
     case 'leave':
       return { score: [[E3, 0.1, 'sine', 0.04, 0.8, 0]] };
     default: // anstoßen, vor einem Tier warten: „Puff“; was sonst geschieht, zeigt das Bild
@@ -258,4 +272,44 @@ export function ballonGoodNight(state: State, world: World): GoodNight | undefin
   const r = ballon.route(world, state);
   if (!r || state.dozing?.includes(BALLON)) return undefined;
   return bedSight(BALLON_SPEC, r, state, world) ? { id: BALLON, score: BALLON_NIGHT } : undefined;
+}
+
+/** Glitzern zur Festfahrt: Weiß, Vanille, Honig (wie überall in der Lava-Welt, nie Funken) */
+const FEST_GLITTER = ['#ffffff', '#fff3c4', '#ffd34d'] as const;
+/** Wann die Festfahrt gelandet ist (das Bild merkt es sich, nicht der Spielstand) */
+let fest: { tick: number } | undefined;
+/** Vergessen, wann die Festfahrt gelandet ist (für Tests) */
+export const forgetFest = () => void (fest = undefined);
+/** Fünf Dampfwölkchen an der Plattenreihe, je `FEST_GAP` Takte nacheinander, jedes steigt `FEST_RISE` Takte */
+export const FEST_PUFFS = 5;
+export const FEST_GAP = 6;
+export const FEST_RISE = 30;
+
+/**
+ * Nach der Festfahrt steigen an der Plattenreihe vor dem Lavator fünf weiße Dampfwölkchen auf, eins für jeden Punkt
+ * Pünktchens, nacheinander von vorn bis an die Torplatte (bei reduzierter Bewegung keine Teilchen)
+ */
+export function festBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
+  if (!fest || at.reduced || state.tick < fest.tick) return [];
+  const row = rowAt(world);
+  if (!row.length) return [];
+  const out: RideBody[] = [];
+  for (let k = 0; k < FEST_PUFFS; k++) {
+    const t = state.tick - fest.tick - k * FEST_GAP + at.frac;
+    if (t < 0 || t >= FEST_RISE) continue;
+    const [x, y] = row[Math.round((k * (row.length - 1)) / (FEST_PUFFS - 1))]!;
+    const stage = Math.min(4, 1 + Math.floor((t / FEST_RISE) * 4));
+    out.push({
+      id: `lava:festwolke:${k}`,
+      key: `lava:festwolke:${stage}`,
+      x,
+      y,
+      z: world.cell(x, y).h + 0.5 + (t / FEST_RISE) * 1.6,
+      dir: 's',
+      parts: cloudParts(stage),
+      foot: 0,
+      aloft: true,
+    });
+  }
+  return out;
 }

@@ -15,7 +15,10 @@ import { RAINBOW_SOFT } from '../../../../data/games/mitwachsen-wolken';
 import type { Heave } from '../../mitwachsen-guide';
 import { OPENING, unmet } from '../../mitwachsen-guide';
 import type { HeraldEvent, Heralded } from '../../mitwachsen-herald';
-import type { RideFx } from '../../mitwachsen-ride-view';
+import type { RideBody, RideFx } from '../../mitwachsen-ride-view';
+import type { State } from '../../mitwachsen-state';
+import type { World } from '../../mitwachsen-world';
+import { WING_BLANKET } from '../../../../data/games/worlds/wolken/mitwachsen-drache-model';
 import type { Scored } from '../../sfx';
 import { DRACHE, dracheReady } from './mitwachsen-drache';
 import { VOICES } from '../../../../data/games/worlds/wolken/mitwachsen-wolken-stimmen';
@@ -120,4 +123,28 @@ export function glitterAjar(s: { tick: number; heave?: Heave }, reduced: boolean
   const tickle = SNEEZE + 5;
   const open = t < tickle ? 0.2 * ((t - SNEEZE) / 5) : 0.2 + 0.8 * Math.min(1, (t - tickle) / (OPEN - tickle));
   return [GATE, Math.max(0.01, open)];
+}
+
+/**
+ * Gute Nacht im Kachelofen-Bett der Lava-Welt (#96, Aufgabe 10): Schläft die Figur dort und liegt Glitzi schlafend am
+ * Bett (am Fußende, `FOOT`), deckt er sich mit einem Flügel zu. Der Flügel liegt über ihm (eine Reihe später gezeichnet,
+ * sonst läge er in 2D unter ihm); sonst leer
+ */
+export function wingBodies(state: State, world: World): readonly RideBody[] {
+  if (!state.sleeping || world.realm(state.player.x, state.player.y) !== 'lava') return [];
+  const d = state.animals.find((a) => a.id === DRACHE && a.nap && !a.aloft);
+  if (!d || world.realm(d.x, d.y) !== 'lava') return [];
+  const z = world.cell(d.x, d.y).h;
+  return [
+    {
+      id: 'wolken:fluegeldecke',
+      key: 'wolken:fluegeldecke',
+      x: d.x,
+      y: d.y + 0.02,
+      z,
+      dir: d.dir,
+      parts: WING_BLANKET,
+      foot: 0,
+    },
+  ];
 }

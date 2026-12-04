@@ -129,3 +129,15 @@ export const STAR_PARTS: readonly Part[] = dress(
   ],
   { [STAR]: { halo: true } },
 );
+
+/**
+ * Sein Flügel als Decke (#96, Aufgabe 10: Gute Nacht im Kachelofen-Bett der Lava-Welt): eine weiche rosa Fläche über
+ * dem Rücken, an beiden Seiten hängt sie herab; liegt über ihm, wie er da schläft (vorn ist +x)
+ */
+export const WING_BLANKET: readonly Part[] = dress(
+  [
+    [-0.38, -0.29, 0.53, 0.56, 0.58, 0.05, PINK, PINK], // über dem Rücken
+    ...both([-0.34, -0.31, 0.22, 0.48, 0.04, 0.32, PINK]), // an den Seiten herab
+  ],
+  { [PINK]: { skin: 'stoff' } },
+);
