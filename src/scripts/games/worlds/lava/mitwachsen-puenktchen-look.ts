@@ -13,7 +13,7 @@
 // Wolken), dann Pünktchen selbst, bis er bereit ist und die Reihe liegt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Pünktchen)
 
-import { DIRS } from '../../../../lib/games/front';
+import { DIRS, type Dir } from '../../../../lib/games/front';
 import { keyInPlay, type GateId, type SpeciesId } from '../../../../data/games/mitwachsen';
 import {
   DOTS_F,
@@ -35,7 +35,19 @@ import { standHeight, type World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { OPEN, STEPS } from './mitwachsen-glut';
 import { ROW, plattenOf, punktBett, punktOf } from './mitwachsen-lava-save';
-import { CALL_EVERY, GATE, KOMM_FOR, PUNKT, atApron, punktReady, rowAt, stoneOf } from './mitwachsen-puenktchen';
+import {
+  CALL_EVERY,
+  GATE,
+  KOMM_FOR,
+  PUNKT,
+  atApron,
+  greetedAt,
+  punktHome,
+  punktReady,
+  rowAt,
+  stoneOf,
+} from './mitwachsen-puenktchen';
+import { yardOf } from './mitwachsen-lava';
 
 /** In der Nacht leuchtet je so viele Takte (0,5 s) ein Pünktchen mehr auf dem Stein auf */
 export const DOT_TICKS = 5;
@@ -193,21 +205,53 @@ function nightDots(state: State, [x, y]: readonly [number, number], z: number, a
 function kommMit(state: State, world: World, h: H, at: RideAt): RideBody[] {
   const d = state.animals.find((a) => a.id === PUNKT);
   if (!d || d.nap || d.rest <= 0 || d.rest > CALL_EVERY || atApron(state, world)) return [];
-  const t = CALL_EVERY - d.rest + at.frac;
-  if (t >= KOMM_FOR) return [];
-  const lit = at.reduced ? 5 : Math.max(0, Math.min(5, Math.floor(t / KOMM_TICKS) + 1));
-  const [fx, fy] = DIRS[d.dir];
+  return litDots(d.x, d.y, h(d.x, d.y), d.dir, CALL_EVERY - d.rest + at.frac, at.reduced);
+}
+
+/**
+ * Seine Punkte über dem Rücken, die nacheinander aufleuchten: `t` Takte, nachdem es begann, je `KOMM_TICKS` einer mehr,
+ * `KOMM_FOR` Takte lang (reduzierte Bewegung: alle zugleich); Pünktchen steht auf (x, y) in der Höhe `z`, schaut nach `dir`
+ */
+function litDots(x: number, y: number, z: number, dir: Dir, t: number, reduced: boolean): RideBody[] {
+  if (t < 0 || t >= KOMM_FOR) return [];
+  const lit = reduced ? 5 : Math.max(0, Math.min(5, Math.floor(t / KOMM_TICKS) + 1));
+  const [fx, fy] = DIRS[dir];
   return DOTS_F.slice(0, lit).map((f, i): RideBody => ({
     id: `lava:punkt:${i}`,
     key: 'lava:punkt',
-    x: d.x + fx * (f + DOT_SIZE / 2),
-    y: d.y + fy * (f + DOT_SIZE / 2),
-    z: h(d.x, d.y) + DOT_Z + 0.01,
-    dir: d.dir,
+    x: x + fx * (f + DOT_SIZE / 2),
+    y: y + fy * (f + DOT_SIZE / 2),
+    z: z + DOT_Z + 0.01,
+    dir,
     parts: DOT_PARTS,
     foot: 0,
   }));
 }
+
+/** Wie hoch Pünktchen auf seinem warmen Stein sitzt (über dem Boden: so hoch ist der Stein, wie zur guten Nacht) */
+export const ON_STONE = 0.2;
+
+/**
+ * Tagsüber nach dem Öffnen (Nachtrag zu #96): Pünktchen sitzt auf seinem warmen Stein links neben dem Kachelofen-Bett,
+ * ruhig, mit offenen Augen, seine fünf Punkte glimmen weich (`PUNKT_FINE`), und schaut zur Figur. Ist sie in den Stein
+ * gelaufen, leuchten seine Punkte über dem Rücken nacheinander auf (`greetedAt`, wie bei „Komm mit“). Schläft die Figur,
+ * liegt er dort zur guten Nacht eingerollt (mitwachsen-lava-nacht-look.ts), sonst ist er nicht da. Leer ohne Lava-Welt
+ * oder bevor das Lavator mit ihm aufging
+ */
+export function dayBodies(state: State, world: World, at: RideAt): RideBody[] {
+  const bed = world.homes.lava?.bed;
+  if (!bed || state.sleeping || !punktHome(state.packs)) return [];
+  const [x, y] = yardOf(bed).warm;
+  if (world.cell(x, y).deco !== 'warmstone') return [];
+  const z = world.cell(x, y).h + ON_STONE;
+  const dir = dirTo(state.player.x - x, state.player.y - y);
+  const since = greetedAt(state.tick);
+  const lit = since === undefined ? [] : litDots(x, y, z, dir, state.tick - since + at.frac, at.reduced);
+  return [{ id: 'lava:punkt:tag', key: 'lava:punkt:tag', x, y, z, dir, parts: PUNKT_FINE, foot: 0 }, ...lit];
+}
+
+/** Seine Antwort am warmen Stein (Ereignis `punkt`): „tschipp“, dann seine fünf Töne aufwärts, je ein Punkt */
+export const dayScore = (): Scored[] => [...tschipp(), ...five(0.2)];
 
 /**
  * Die Plattenreihe am Vorfeld: so viele dunkle Basaltplatten, wie liegen (von vorn bis an die Torplatte), zwischen zwei

@@ -101,6 +101,8 @@ export const DEV_DRAGON = 'drache';
  * auf, er sitzt auf dem warmen Stein daneben, Glitzi liegt mit ihr am Bett. Mit `&abend=1` kam er schlafend (`schlaeft`)
  */
 export const DEV_SALAMANDER = 'salamander';
+/** Der Pinguin, der zur Eis-Welt führt (`PENGUIN` in mitwachsen-meadow.ts) */
+const PINGUIN = animalId('eis', 'pinguin');
 /** Betten, die `&bett=` mit `&salamander=1` kennt */
 const SALAMANDER_BEDS: readonly RegionId[] = ['lichtung', 'eis', 'hoehle', 'wolken'];
 /** Bett aus `&bett=` (sonst die Lichtung), wenn Pünktchen vorgespielt wird; sonst null */
@@ -244,7 +246,9 @@ function withDragon(p: Progress, bed: RegionId, late: boolean, open = false): Pr
 /**
  * Pünktchen vorspielen: Eis-, Höhlen- und Wolkentor offen, jede Art von Lichtung, Eis, Höhle und Wolken getroffen, Glitzi
  * Begleiter am Bett `bed` (Stufe `offen`, außer er ist schon weiter), Pünktchen fällig am Bett `bed` (mit `late`
- * schlafend, `schlaeft`), außer der Spielstand ist schon weiter
+ * schlafend, `schlaeft`), außer der Spielstand ist schon weiter. Der Pinguin wohnt schon auf der Schneewiese (`PINGUIN`,
+ * wie beim Kind, das so weit kam): sonst wartete er an der Mündung der Eis-Welt und führte (`lead`), und solange er
+ * führt, lockt nichts (`quiet`), Glitzi führte in der Lava-Welt nie (Nachtrag zu #96)
  */
 function withSalamander(p: Progress, bed: RegionId, late: boolean): Progress {
   const record = (v: unknown) => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {});
@@ -255,10 +259,12 @@ function withSalamander(p: Progress, bed: RegionId, late: boolean): Progress {
   const glitzi = record(fahrt.wolken).stage === 'fest' ? fahrt.wolken : { stage: 'offen' };
   const lava = record(p.packs.lava);
   const punkt = record(lava.punkt).stage ? lava.punkt : { stage: 'faellig', ...(late && { schlaeft: true }) };
+  const penguin = p.garden.some((a) => a.id === PINGUIN) ? [] : [{ id: PINGUIN, species: 'pinguin' as const }];
   return {
     ...p,
     openGates: [...new Set([...p.openGates, 'eis' as const, 'hoehle' as const, 'wolken' as const])],
     met: [...new Set([...p.met, ...met])].sort(),
+    garden: [...p.garden, ...penguin],
     packs: {
       ...p.packs,
       fahrt: { ...fahrt, wolken: glitzi },

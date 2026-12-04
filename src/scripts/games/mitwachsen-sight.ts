@@ -83,6 +83,7 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   organ: 'lava:orgel',
   kuller: 'lava:kullerglut',
   cairn: 'lava:steinmaennchen',
+  punkt: null, // Pünktchen am warmen Stein: keine Sehenswürdigkeit, er führt nie (Entscheidung 2)
 };
 
 /** Womit ein Ding ruft: sein eigenes Ereignis (die Ansicht spielt dessen Klang leiser) oder die Melodie seines Steins */
@@ -108,7 +109,11 @@ export type Sighted = Rider &
  * Karte, sobald sie gefunden ist (Issue 32); `marks`: wo es dann steht (ohne: auf ihren Feldern `cells`; leer: keins).
  * `first`: Vorrang vor allen anderen Zielen der Gegend, wie nah sie auch am Bett liegen (Glitzi, fällig am Bett: der
  * nächste Schritt der Geschichte; der Schalter der ersten Brücke an der Ankunftswolke, seit U5 B, #34); unter mehreren mit Vorrang zählt
- * der Abstand vom Bett
+ * der Abstand vom Bett. `roams`: Die Felder wandern mit (ein Tier, das umherläuft: die Begegnungen der Lava-Welt); ein
+ * neues Feld desselben Ziels schickt den Freund nicht fort, er führt dorthin weiter (Fortschritt ab dem neuen Feld),
+ * und solange er führt, bleibt es sein Ziel, auch wenn ein anderes inzwischen näher am Bett läuft. `order`: festes Feld,
+ * nach dessen Abstand vom Bett das Ziel eingereiht wird (ohne: sein dem Bett nächstes Feld); wandern die Felder, bleibt
+ * so die Reihenfolge der Ziele fest
  */
 export type Sight = {
   id: string;
@@ -119,6 +124,8 @@ export type Sight = {
   color: string;
   marks?(world: World, s: Sighted): readonly Point[];
   first?: true;
+  roams?: true;
+  order?(world: World, s: Sighted): Point | undefined;
 };
 
 /**
@@ -256,7 +263,7 @@ export function quiet(s: Sighted): boolean {
 /**
  * Ziele in der Gegend der Figur, vom Bett nach hinten: je Sehenswürdigkeit, die noch nicht gefunden und bereit ist, ihr
  * der Figur nächstes Feld; zuerst die mit Vorrang (`first`), dann geordnet nach dem Abstand ihres dem Bett nächsten
- * Felds (so lernt das Kind das Muster an etwas Nahem), bei Gleichstand nach der Kennung
+ * Felds oder ihres festen Felds `order` (so lernt das Kind das Muster an etwas Nahem), bei Gleichstand nach der Kennung
  */
 export function goalsOf(s: Sighted, world: World, sights: readonly Sight[]): { sight: Sight; at: Point }[] {
   const realm = world.realm(s.player.x, s.player.y);
@@ -268,7 +275,8 @@ export function goalsOf(s: Sighted, world: World, sights: readonly Sight[]): { s
       const cells = sight.cells(world, s).filter((p) => world.realm(...p) === realm);
       if (!cells.length) return [];
       const at = cells.reduce((a, b) => (dist(s.player, b) < dist(s.player, a) ? b : a));
-      return [{ sight, at, order: Math.min(...cells.map(far)) }];
+      const anchor = sight.order?.(world, s);
+      return [{ sight, at, order: anchor ? far(anchor) : Math.min(...cells.map(far)) }];
     })
     .sort(
       (a, b) =>
@@ -369,6 +377,28 @@ function friend(s: Sighted, world: World, l: Lure, sight: Sight, at: Point, even
   l.friend = next;
 }
 
+/** Ziel neu wählen (jede Sekunde); der Freund bleibt bei einem Tier, das weiterläuft, sonst fliegt er bei neuem Ziel fort */
+function retarget(s: Sighted, world: World, l: Lure, events: Events, sights: readonly Sight[]) {
+  const ok = (g: { sight: Sight }) => (l.tries[g.sight.id] ?? 0) < TRIES;
+  const f = l.friend;
+  const led = f && sights.find((x) => x.id === f.id);
+  // Führt der Freund zu einem umherlaufenden Ziel (`roams`), bleibt es sein Ziel, solange es gilt: Die Reihenfolge
+  // der Ziele hängt sonst an den Tieren und kippt, wenn zwei Arten etwa gleich weit vom Bett sind (der Freund flöge
+  // hin und her). Nur ein Ziel mit Vorrang (`first`) löst es ab
+  const kept = led?.roams ? goalsOf(s, world, [led]).find(ok) : undefined;
+  const top = goalsOf(s, world, sights).find(ok);
+  const goal = kept && !(top?.sight.first && top.sight.id !== kept.sight.id) ? kept : top;
+  if (goal) l.goal = { id: goal.sight.id, at: goal.at };
+  else delete l.goal;
+  if (f && (f.id !== l.goal?.id || key(...f.at) !== key(...l.goal.at))) {
+    // ein Tier lief weiter: Der Freund bleibt und führt dorthin, wo es jetzt ist, und der Fortschritt zählt ab dem
+    // neuen Feld (sonst gälte das Kind als stehen geblieben, obwohl es folgt); sonst fliegt er fort
+    if (l.goal && f.id === l.goal.id && led?.roams)
+      l.friend = { ...f, at: l.goal.at, from: '', best: dist(s.player, l.goal.at), stalled: 0 };
+    else leave(l, events);
+  }
+}
+
 /**
  * Hinführen in einem Befehl (`step` ruft es zuletzt): merkt, was die Ereignisse dieses Befehls gefunden haben; in
  * jedem Takt wählt es das Ziel (jede Sekunde neu, mit Freund jeden Takt dasselbe), ruft und führt den Freund
@@ -390,12 +420,7 @@ export function sightStep(
     delete l.goal;
     return;
   }
-  if (s.tick % 10 === 0) {
-    const goal = goalsOf(s, world, sights).find((g) => (l.tries[g.sight.id] ?? 0) < TRIES);
-    if (goal) l.goal = { id: goal.sight.id, at: goal.at };
-    else delete l.goal;
-    if (l.friend && (l.friend.id !== l.goal?.id || key(...l.friend.at) !== key(...l.goal.at))) leave(l, events);
-  }
+  if (s.tick % 10 === 0) retarget(s, world, l, events, sights);
   const sight = l.goal && sights.find((x) => x.id === l.goal!.id);
   if (!l.goal || !sight) return;
   const [x, y] = l.goal.at;

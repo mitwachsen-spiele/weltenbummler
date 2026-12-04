@@ -40,7 +40,7 @@ import { GLUT } from './mitwachsen-glut';
 import { buildLava, placeLava } from './mitwachsen-lava';
 import { LAVA_BRIDGE_SIGHTS, lavaBridgeBump } from './mitwachsen-lava-bruecken';
 import { dawnLava } from './mitwachsen-lava-save';
-import { PUNKT_RULES } from './mitwachsen-puenktchen';
+import { PUNKT_RULES, punktBump } from './mitwachsen-puenktchen';
 import { STONES_SIGHT, topf, topfBump } from './mitwachsen-topf';
 import { kran } from './mitwachsen-kran';
 import { view } from './view-2d';
@@ -71,7 +71,8 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
       lavaBridgeBump(s, c, x, y, events, move) ||
       topfBump(s, c, x, y, events, move) ||
       kullerBump(s, c, x, y, events, move) ||
-      playBump(s, c, x, y, events, move),
+      playBump(s, c, x, y, events, move) ||
+      punktBump(s, c, x, y, events, move), // Pünktchen auf seinem warmen Stein antwortet (Nachtrag zu #96)
     herald: PUNKT_RULES,
     ritual: GLUT,
     vehicle: ballon,

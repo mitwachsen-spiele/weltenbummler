@@ -110,7 +110,10 @@ export type PackEvent =
   | { type: 'lavanum'; x: number; y: number; n: number }
   | { type: 'organ'; x: number; y: number; n: number }
   | { type: 'kuller'; x: number; y: number; dx: number; dy: number }
-  | { type: 'cairn'; x: number; y: number; n: number; stage: number; full?: true };
+  | { type: 'cairn'; x: number; y: number; n: number; stage: number; full?: true }
+  // Pünktchen sitzt tagsüber auf seinem warmen Stein am Kachelofen-Bett (Nachtrag zu #96): Hineinlaufen, er antwortet
+  // freundlich mit seinen fünf Tönen, die Punkte leuchten nacheinander auf (führt nie, folgt nie)
+  | { type: 'punkt'; x: number; y: number };
 
 /**
  * Bekommt die Figur zu diesem Ereignis einen Hüpfer und Glitzern, und wird gesichert (Spielseite)? An einem Glutstein,

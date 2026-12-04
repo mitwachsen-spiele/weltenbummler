@@ -140,13 +140,13 @@ describe('Lava-Welt, Grundriss: Gegenden', () => {
     expect(at(...LAVA.zones.terrassen.at)?.h).toBe(5);
   });
 
-  it('Säulenfeld eine Stufe hoch (Sand), Dampftal flach und grün (Moos), Bucht flach (Basalt)', () => {
+  it('Säulenfeld eine Stufe hoch (Sand), Dampftal flach mit Ockergras, Bucht flach (Basalt)', () => {
     expect(at(...LAVA.zones.saeulen.at)).toMatchObject({ h: 2, ground: 'sand' });
     expect(zoneCells('dampftal').every((c) => c.h === 1)).toBe(true);
     expect(
       zoneCells('dampftal')
         .filter((c) => c.kind === 'floor')
-        .every((c) => c.ground === 'moss'),
+        .every((c) => c.ground === 'ochre'),
     ).toBe(true);
     expect(zoneCells('bucht').every((c) => c.h === 1 && c.ground === 'basalt')).toBe(true);
   });

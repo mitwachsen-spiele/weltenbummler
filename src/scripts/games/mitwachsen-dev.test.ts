@@ -363,6 +363,10 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
     expect(p.packs.fahrt).toEqual({ wolken: { stage: 'offen' } });
     expect(p.packs.wolken).toEqual({ gast: 1, bett: 'wolken' }); // andere Felder bleiben
     expect(p.packs.lava).toEqual({ punkt: { stage: 'faellig' }, bett: 'wolken' });
+    // der Pinguin wohnt schon auf der Schneewiese (wie beim Kind), sonst führte er an der Mündung der Eis-Welt (Nachtrag zu #96)
+    expect(p.garden.filter((a) => a.id === 'eis:pinguin')).toEqual([{ id: 'eis:pinguin', species: 'pinguin' }]);
+    const again = devProgress(['lava'], '?entwickler=lava&salamander=1', p);
+    expect(again.garden.filter((a) => a.id === 'eis:pinguin')).toHaveLength(1); // nie doppelt
     const late = devProgress(['lava'], '?entwickler=lava&salamander=1&abend=1', given);
     expect(late.packs.lava).toEqual({ punkt: { stage: 'faellig', schlaeft: true }, bett: 'lichtung' });
     expect(devProgress(['lava'], '?entwickler=lava', given)).toBe(given); // ohne `&salamander=1` nichts

@@ -1,8 +1,8 @@
 // Die acht Tiere der Lava-Welt (Plan docs/games/lavawelt.md, Aufgabe 3 „Alle acht Tierarten“, #96) – rein und
 // deterministisch: Wohnorte und Lieblingsorte (`spawnsOf`, nach dem Muster der Wolkenwelt, worlds/wolken/
 // mitwachsen-wolken-haunts.ts) und die Begegnung: Zu jeder Art, die das Kind noch nicht getroffen hat, führt Glitzi
-// (sonst der Funkelfreund), je an den Lieblingsort ihres ersten Tiers (`MEET_SIGHTS`); dort ruft sie leise mit ihrer
-// eigenen Stimme (`meetScore`). Gefunden, sobald ein Tier der Art getroffen ist. Alle acht vom ersten Besuch an
+// (sonst der Funkelfreund), je zum nächsten Tier der Art, wo es gerade umherläuft (`MEET_SIGHTS`); dort ruft sie leise
+// mit ihrer eigenen Stimme (`meetScore`). Gefunden, sobald ein Tier der Art getroffen ist. Alle acht vom ersten Besuch an
 // (Entscheidung 1 „Alles auf einmal“). Kein Gold, kein Zeichen auf der Karte. Teil des Welt-Pakets der Lava-Welt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Tiere)
 
@@ -10,7 +10,7 @@ import { REGIONS, animalId, speciesOf, type Point, type Region } from '../../../
 import { LAVA_SPECIES, type LavaSpeciesId } from '../../../../data/games/mitwachsen-lava';
 import { LAVA, type LavaHaunt } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import type { Cell } from '../../mitwachsen-cell';
-import type { Sight } from '../../mitwachsen-sight';
+import type { Sight, Sighted } from '../../mitwachsen-sight';
 import { findSpawns } from '../../mitwachsen-spawns';
 import type { Scored } from '../../sfx';
 
@@ -59,19 +59,38 @@ const LAVA_SPECIES_MARK = '#ffe9a8';
 /** Kennung der Begegnung einer Art (steht im Spielstand unter `found`, sobald gefunden) */
 export const meetId = (species: LavaSpeciesId) => `lava:${species}`;
 
+/** Tagesplatz des ersten Tiers einer Art (`spawn`), sonst sein Wohnort in der Welt */
+function daySpot(world: Parameters<Sight['cells']>[0], s: Sighted, species: LavaSpeciesId): Point | undefined {
+  const id = animalId('lava', species);
+  const p = s.animals.find((a) => a.id === id)?.spawn ?? world.spawns.get(id);
+  return p && [p[0], p[1]];
+}
+
 /**
- * Begegnung je Art: lockt am Tagesplatz ihres ersten Tiers, bis ein Tier der Art getroffen ist. Jeden Morgen setzt
- * `scatter` es bis `SCATTER.lava.haunt` Felder neben seinen Lieblingsort und merkt den Platz in `spawn`; dorthin kehrt
- * es den ganzen Tag zurück, so führt Glitzi zum Tier und nicht auf ein leeres Feld (ohne das Tier: der Wohnort der
- * Welt). Zuerst zum nächsten vom Bett aus, wie jede Sehenswürdigkeit
+ * Begegnung je Art: lockt dort, wo ein Tier der Art gerade ist, bis eines getroffen ist (Nachtrag zu #96: Die Tiere
+ * laufen tagsüber umher, gemessen bis 9 Felder vom Tagesplatz; Glitzi führte auf ein leeres Feld). Die Felder sind
+ * die Tiere der Art, die frei in der Lava-Welt umherlaufen (nicht in der Luft, nicht zu Hause); das Hinführen nimmt das
+ * der Figur nächste (`goalsOf`) und führt weiter, wenn es weiterläuft (`roams`). Ohne ein solches Tier: der Tagesplatz
+ * des ersten (`spawn`), sonst der Wohnort der Welt. Zuerst zum nächsten vom Bett aus, wie jede Sehenswürdigkeit; die
+ * Reihenfolge zählt nach diesem festen Tagesplatz (`order`), nicht nach den Tieren, die umherlaufen
  */
 export const MEET_SIGHTS: readonly Sight[] = LAVA_IDS.map((species): Sight => ({
   id: meetId(species),
   cells: (world, s) => {
-    const id = animalId('lava', species);
-    const p = s.animals.find((a) => a.id === id)?.spawn ?? world.spawns.get(id);
-    return p ? [[p[0], p[1]]] : [];
+    const live = s.animals.filter(
+      (a) =>
+        a.id.startsWith('lava:') &&
+        speciesOf(a.id) === species &&
+        (a.mode === 'wander' || a.mode === 'wait') &&
+        !a.aloft &&
+        world.realm(a.x, a.y) === 'lava',
+    );
+    if (live.length) return live.map((a): Point => [a.x, a.y]);
+    const p = daySpot(world, s, species);
+    return p ? [p] : [];
   },
+  roams: true,
+  order: (world, s) => daySpot(world, s, species),
   done: (s) => s.met.some((id) => id.startsWith('lava:') && speciesOf(id) === species),
   call: (_, [x, y]) => ({ type: 'meet', x, y, voice: species }),
   color: LAVA_SPECIES_MARK,
