@@ -29,7 +29,7 @@ export const RULES: Rule[] = [
     // Grenze nach gemessen + 10 % bei 211,2 KB (03.12.2026, Lava-Welt Aufgabe 4: Brückenereignisse, Hände wärmen und
     // „blubb“ am Rand der Lava); zuletzt gemessen 212,6 KB (Aufgabe 4 fertig: Dampf aus weichen Teilchen, `warmFigure`,
     // `edgeAnswer`, Ton je Platte), gut 9 % Luft; gemessen 213,3 KB (04.12.2026, mit Aufgabe 9: Dampfzeit, Abendfarbe
-    // und Abkühlen der Lava als Haken, Dampf statt Funken im Himmel), gut 8 % Luft, bleibt; gemessen 214,5 KB
+    // und Abkühlen der Lava als Haken, Dampf statt Funken im Himmel), gut 8 % Luft, bleibt; gemessen 214,6 KB
     // (04.12.2026, mit Aufgabe 5: Pünktchen als Art und Schlüssel, Lava-Paket vor dem Tor geholt), gut 7 % Luft, bleibt
     budget: 232.3 * 1024,
     // Probe: Der Höhlenhimmel der Grotte steht nur in ihrem Welt-Paket (GROTTE_COLORS.sky)
@@ -144,8 +144,10 @@ export const RULES: Rule[] = [
     // Welt); zuletzt gemessen 15,2 KB (Aufgabe 4 fertig: Ton je Platte im Grundriss, Lava wie Honig in 3D aus #100), gut
     // 7 % Luft. Gemessen 25,4 KB (04.12.2026, Aufgabe 9, Wetter und Licht: Geysire, Kochtopfberg, Blasen, Glutbäume,
     // Herdplatte, Töne, auf Aufgabe 4): über der Grenze, darum gemessen + 10 %. Gemessen 39,8 KB (04.12.2026,
-    // Aufgabe 6, Glutballon samt geteilten Stücken der Fahrzeuge, auf Aufgabe 9): über der Grenze, gemessen + 10 %
-    budget: 43.8 * 1024,
+    // Aufgabe 6, Glutballon samt geteilten Stücken der Fahrzeuge, auf Aufgabe 9): über der Grenze, gemessen + 10 %.
+    // Gemessen 51,5 KB (04.12.2026, Aufgabe 5, Pünktchen samt Modell, Stein, Plattenreihe und Glutkaskade, auf
+    // Aufgabe 6): über der Grenze, darum gemessen + 10 %
+    budget: 56.7 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
