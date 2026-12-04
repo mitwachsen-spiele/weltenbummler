@@ -78,6 +78,11 @@ export type View3D = {
   glow?(aurora: number, reduced: boolean, now: number): readonly [number, number, number];
   /** was sich je Bild ändert (Eis-Welt: Fußspuren und Schneespur); die 3D-Ansicht hängt es in ihre Szene */
   layer?: Layer;
+  /**
+   * Wie weit die Lava dieser Welt mit eigenem Leuchten (`Ground.glow`) gerade abgekühlt ist (0 hell … 1 tiefer
+   * Bernstein; Lava-Welt: Herdplatten-Nacht), je Bild gefragt; fehlt es, leuchtet sie wie gebaut
+   */
+  cool?(sc: Pick<Scene, 'evening' | 'night'>): number;
   /** Himmel und Nebel-Maske in ihrer Gegend (Grotte), sonst wie auf der Lichtung */
   air?: Air;
   /** Farbe des Wassers dieser Welt (Grotte: türkis), sonst blau wie überall */
@@ -144,6 +149,12 @@ export class Views3D {
   glow(aurora: number, reduced: boolean, now: number): readonly [number, number, number] {
     for (const v of this.views) if (v.glow) return v.glow(aurora, reduced, now);
     return WHITE;
+  }
+
+  /** Wie weit die Lava mit eigenem Leuchten abgekühlt ist (`View3D.cool` des ersten Pakets, das es sagt), sonst 0 */
+  cool(sc: Pick<Scene, 'evening' | 'night'>): number {
+    for (const v of this.views) if (v.cool) return v.cool(sc);
+    return 0;
   }
 
   /**

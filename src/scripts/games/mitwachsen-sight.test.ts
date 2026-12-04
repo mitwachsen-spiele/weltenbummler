@@ -49,6 +49,7 @@ import {
   FAHRT_PACK,
   GRUBE_PACK,
   HOEHLE_PACK,
+  LAVA_PACK,
   PACKS,
   WOLKEN_PACK,
   worldOf,
@@ -58,7 +59,7 @@ import type { Scored } from './sfx';
 
 const world = worldOf(1);
 const SIGHTS = sightsOf(PACKS);
-const ALL = [EIS_PACK, HOEHLE_PACK, FAHRT_PACK, BAHN_PACK, GRUBE_PACK, WOLKEN_PACK] as unknown as readonly {
+const ALL = [EIS_PACK, HOEHLE_PACK, FAHRT_PACK, BAHN_PACK, GRUBE_PACK, WOLKEN_PACK, LAVA_PACK] as unknown as readonly {
   id: string;
   sights?: readonly Sight[];
   rules?: { vehicle?: { spec: { id: string } }; more?: readonly { spec: { id: string } }[] };

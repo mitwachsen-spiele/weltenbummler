@@ -2451,6 +2451,63 @@ test(
   },
 );
 
+// Wetter und Licht der Lava-Welt (#96, Aufgabe 9) über den Entwickler-Schalter (`?entwickler=lava`, die Figur wacht im
+// Bett im Dampftal auf): mitten in der Dampfzeit pusten die Geysirsteine weiße Wolken, über dem mittleren steht der
+// kleine Regenbogen mit allen sechs Bändern; der Kochtopfberg steht hinter der oberen Klippe; die Geysirsteine und
+// Glutbäume stehen in der Welt, in 3D aus dem 3D-Teil des Pakets; gespeichert wird nichts
+test('Spiel: Dampfzeit und Kochtopfberg in der Lava-Welt, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Body = { id: string; key: string; x: number; y: number };
+  type Game = {
+    world: { seed: number; cell(x: number, y: number): { deco: string | null; note?: number } };
+    state: { tick: number; dayStart: number; day: number };
+    rides: readonly Body[];
+    apply(cmd: { type: 'move'; dir: string }): void;
+    r3d: unknown;
+    gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+  };
+  const game = await openGame(page, { clock: true, dev: 'lava' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  const { seed, day } = await game.evaluate((node) => {
+    const { world, state } = node as unknown as Game;
+    return { seed: world.seed, day: state.day };
+  });
+  let block = 1;
+  while (kindOf(seed, day, block, 'lava') !== 'steam') block++;
+  // die Uhr des Tages mitten in die Dampfzeit stellen (nur das Wetter rechnet damit)
+  await game.evaluate(
+    (node, t) => {
+      const el = node as unknown as Game;
+      el.state = { ...el.state, dayStart: el.state.tick - t };
+    },
+    block * BLOCK + 400,
+  );
+  const keys = () => game.evaluate((node) => (node as unknown as Game).rides.map((r) => r.key));
+  await expect
+    .poll(async () => {
+      await render(page, 2);
+      return (await keys()).some((k) => k.startsWith('lava:dampf:'));
+    })
+    .toBe(true);
+  const now = await keys();
+  expect(now).toContain('lava:bogen:6');
+  expect(now.some((k) => k.startsWith('lava:berg:'))).toBe(true);
+  const under = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const b = el.rides.find((r) => r.id === 'lava:bogen')!;
+    return el.world.cell(b.x, b.y);
+  });
+  expect(under).toMatchObject({ deco: 'geysir', note: 2 });
+  if (webgl)
+    await expect.poll(() => game.evaluate((el) => !!(el as unknown as Game).gl3d?.views.decos.decos.geysir)).toBe(true);
+  expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Trage-Wölkchen (Plan docs/games/wolkenwelt.md, Lieferung 5) über den Entwickler-Schalter (`?entwickler=wolken,fahrt`):
 // Das Wölkchen am Gipfel des Regenbogenbergs wird in 2D und 3D gezeichnet; die Figur steigt ein, es trägt sie über den
 // Himmel auf die Sternwolke (Höhe 6), dort steigt sie aus; gespeichert wird nichts

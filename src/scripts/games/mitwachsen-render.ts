@@ -462,7 +462,7 @@ export class Renderer {
     if (c.ground === 'sky') return; // zwischen den Wolken: nur Himmel
     // Lava: aus dem Paket ihrer Welt (Lava-Welt: wie Honig, nie Rot), sonst die Lava draußen in Rost und Orange
     if (c.ground === 'lava') {
-      const own = c.biome && this.views.get(c.biome)?.ground(c, x, y, sc.gates.has(c.biome), sc.evening);
+      const own = c.biome && this.views.get(c.biome)?.ground(c, x, y, sc.gates.has(c.biome), sc.evening, sc.night);
       return own
         ? drawBox(this.ctx, P, own, null)
         : box(this.ctx, P, x, y, 0, 1, 1, 0.6, '#b8380a', '#ff7a1a', undefined, null);
@@ -475,7 +475,12 @@ export class Renderer {
         box(this.ctx, P, x, y, k, 1, 1, 1, ...flat, undefined, null);
       // Rutschspur zum Schneebett (aus dem Welt-Paket): flach im Boden, unter Kanten und Nebelrand
       if (c.biome)
-        drawBox(this.ctx, P, this.views.get(c.biome)?.ground(c, x, y, sc.gates.has(c.biome), sc.evening), null);
+        drawBox(
+          this.ctx,
+          P,
+          this.views.get(c.biome)?.ground(c, x, y, sc.gates.has(c.biome), sc.evening, sc.night),
+          null,
+        );
       this.edges(P, world, x, y, c.h);
       this.plate(P, world, c, x, y, sc);
       return this.haze(P, x, y, c.h, sc);
@@ -914,10 +919,14 @@ export class Renderer {
     }
   }
 
-  /** Goldener Abend: warmes Licht von oben, unten schwächer; Zeichen und Leiste liegen darüber und bleiben hell */
+  /**
+   * Goldener Abend: warmes Licht von oben, unten schwächer; Zeichen und Leiste liegen darüber und bleiben hell. In einer
+   * Welt mit eigener Abendfarbe (`View2D.dusk`, Lava-Welt: Bernstein) in ihr
+   */
   private eveningGlow(sc: Scene) {
     const { ctx } = this;
-    const [r, g, b] = GAME_COLORS.evening;
+    const own = REGIONS.find((r) => r.id === sc.realm)?.behind;
+    const [r, g, b] = (own && this.views.get(own)?.dusk) || GAME_COLORS.evening;
     const glow = ctx.createLinearGradient(0, 0, 0, sc.height);
     glow.addColorStop(0, `rgba(${r},${g},${b},${(0.46 * sc.evening).toFixed(3)})`);
     glow.addColorStop(1, `rgba(${r},${g},${b},${(0.2 * sc.evening).toFixed(3)})`);

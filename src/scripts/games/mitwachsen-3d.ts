@@ -435,6 +435,12 @@ export class World3D {
     this.platforms.sync(state, sc);
     this.notes.update(state, sc.now, sc.reduced);
     this.glow.color.setRGB(...this.views.glow(sc.aurora, sc.reduced, sc.now));
+    // Lava einer Welt kühlt zur Nacht ab wie eine Herdplatte (Lava-Welt: tiefer Bernstein, nie Schwarz)
+    const cool = this.views.cool(sc);
+    for (const m of this.gluts.values()) {
+      m.color.setScalar(1 - 0.35 * cool);
+      m.emissiveIntensity = 0.7 * (1 - 0.55 * cool);
+    }
     this.views.layers(this.scene, world, state, sc); // was die Welt-Pakete je Bild nachführen (Fuß- und Schneespur)
     this.renderer.render(this.scene, this.camera);
     const st = this.stats;

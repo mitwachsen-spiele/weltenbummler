@@ -41,6 +41,7 @@ import {
   xyloScore,
 } from './mitwachsen-lava-bruecken-look';
 import { knobBoxes } from './mitwachsen-lava-look';
+import { GEYSER_SIGHT } from './mitwachsen-lava-wetter';
 import { pack } from '.';
 
 beforeAll(() => tryLive('lava'));
@@ -291,7 +292,8 @@ describe('Glitzi führt zu den Glutsteinen', () => {
 });
 
 describe('Glitzi führt hin', () => {
-  const sights = sightsOf([LAVA_PACK]);
+  // ohne die Geysirsteine (Aufgabe 9, liegen näher am Bett; ihre Führung prüft mitwachsen-lava-wetter.test.ts)
+  const sights = sightsOf([LAVA_PACK]).filter((x) => x.id !== GEYSER_SIGHT.id);
   const ids = (s: State, w: World) => goalsOf(s, w, sights).map((g) => g.sight.id);
   const bridgeGoals = (s: State, w: World) => ids(s, w).filter((id) => id.startsWith('lava:bruecke-'));
 
@@ -351,7 +353,7 @@ describe('Glitzi führt hin', () => {
     } as State;
     for (let i = 0; i < 30 && !s.lure?.friend; i++) {
       s.tick++;
-      sightStep(s, w, 'tick', [], sightsOf([LAVA_PACK]));
+      sightStep(s, w, 'tick', [], sights);
     }
     expect(s.lure?.friend?.id).toBe(`lava:bruecke-${LAVA_BRIDGE_IDS[n]}`);
     expect(s.lure?.friend?.by).toBe('wolken:drache');

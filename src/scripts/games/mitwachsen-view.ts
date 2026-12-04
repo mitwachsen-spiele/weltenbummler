@@ -226,9 +226,12 @@ export type View2D = {
   decos: Partial<Record<Deco, DrawDeco>>;
   /**
    * flach auf dem Boden eines Felds (Rutschspur, glänzt bei offenem Tor der Welt; Lichtfleck der Grotte, am Abend
-   * `evening` golden-orange), sonst null
+   * `evening` golden-orange; Lava der Lava-Welt, zur Bettzeit und in der Nacht `night` dunkler wie eine Herdplatte),
+   * sonst null
    */
-  ground(c: Cell, x: number, y: number, open: boolean, evening?: number): Box | null;
+  ground(c: Cell, x: number, y: number, open: boolean, evening?: number, night?: number): Box | null;
+  /** Farbe des Abends über dieser Welt (RGB; Lava-Welt: Bernstein), solange die Figur in ihr ist, sonst golden */
+  dusk?: readonly [number, number, number];
   /**
    * Weicher Fleck unter einem Ding dieser Welt in 2D (Eis-Welt: Iglu, Fischkiste, Schneehaufen, Schale, Trog), sonst null.
    * Die Grotte hat keinen: Ihre Dinge leuchten, der Kontrast bleibt (Regel „Farben der Grotte“)

@@ -11,6 +11,10 @@ import { hash } from '../../../../lib/games/rng';
 import { LAVA_COLORS as C } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import type { Cell } from '../../mitwachsen-cell';
 import type { Box } from '../../mitwachsen-view';
+import { glutPalette } from './mitwachsen-lava-wetter-look';
+
+/** Farben der Lava: Seiten, Honig und Glanz */
+type Glut = { orange: string; yellow: string; glint: string };
 
 const STEIN: Fine = {};
 
@@ -42,12 +46,17 @@ export const isGlut = (c: Pick<Cell, 'ground' | 'region'>) => c.ground === 'lava
  * Oberseite der Lava auf dem Feld (x, y) wie Honig: meist Gelb, jedes vierte Feld Orange, jedes elfte ein Glanz in
  * Vanille (fest je Feld, flackert nicht)
  */
-export function glutTop(x: number, y: number): string {
+export function glutTop(x: number, y: number, g: Glut = C.glut): string {
   const n = hash(96, x, y) % 44;
-  return n < 4 ? C.glut.glint : n < 15 ? C.glut.orange : C.glut.yellow;
+  return n < 4 ? g.glint : n < 15 ? g.orange : g.yellow;
 }
 
-/** Lava der Lava-Welt auf dem Feld (x, y) als flacher Block eine Stufe unter dem Saum (wie die Lava des Kerns), sonst null */
-export function glutBox(c: Cell, x: number, y: number): Box | null {
-  return isGlut(c) ? [x, y, 0, 1, 1, 0.6, C.glut.orange, glutTop(x, y)] : null;
+/**
+ * Lava der Lava-Welt auf dem Feld (x, y) als flacher Block eine Stufe unter dem Saum (wie die Lava des Kerns), sonst
+ * null; `cool` (0 … 1, Aufgabe 9): zur Bettzeit und nachts dunkler wie eine ausgeschaltete Herdplatte
+ */
+export function glutBox(c: Cell, x: number, y: number, cool = 0): Box | null {
+  if (!isGlut(c)) return null;
+  const g = glutPalette(cool);
+  return [x, y, 0, 1, 1, 0.6, g.orange, glutTop(x, y, g)];
 }

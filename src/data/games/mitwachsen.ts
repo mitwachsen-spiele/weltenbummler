@@ -187,6 +187,7 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     behind: 'lava',
     room: { rx: 29, ry: 41, gap: 2 }, // `LAVA_ROOM`: Fläche 24 × 36 (Halbachsen), Klippen 5, Abstand 2 (Test hält es gleich)
     live: 'lava',
+    night: 0.75, // die Lava ist nachts ein warmes Nachtlicht: nie dunkler als die Lichtung in der Dämmerung (Aufgabe 9)
   },
   {
     id: 'hoehle',
