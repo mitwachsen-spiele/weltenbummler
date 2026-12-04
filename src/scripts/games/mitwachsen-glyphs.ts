@@ -1,6 +1,7 @@
 // Kleine Pixel-Zeichen über der Welt und in der Leiste (Herz, Note, Zzz, Fragezeichen) und Funken, die bei
 // Begegnungen aufspringen, mit ihren Farben. Gleich für 2D und die Ebene über 3D.
 
+import { PUMPKIN_SPARKS, type RegionId } from '../../data/games/mitwachsen';
 import { FISH_SPARKS } from '../../data/games/mitwachsen-eis';
 import { SHROOM_SPARKS } from '../../data/games/mitwachsen-hoehle';
 import { WOLKEN_SPARKS } from '../../data/games/mitwachsen-wolken';
@@ -53,6 +54,18 @@ export const SPARKS = {
   wolken: WOLKEN_SPARKS, // … auf der Kuschelwolke: Weiß und Pastell
   lava: ['#ffffff', '#fff0b8', '#f2c27a'], // … im Dampftal: Weiß, Vanille und Honig, nie Rot
 } as const;
+
+/**
+ * Farben der Funken, die bei einem Handgriff (`kind`) von der Figur aufspringen, die an der Stelle `at` steht, in der
+ * Gegend dort (`world.realm`): In der Lava-Welt kommen beim Pflücken am Kürbisbeet und an der Futterkrippe Kürbisse statt
+ * roter Beeren (`PUMPKIN_SPARKS`)
+ */
+export const choreSparks = (
+  kind: keyof typeof SPARKS,
+  world: { realm(x: number, y: number): RegionId },
+  at: { x: number; y: number },
+): readonly string[] =>
+  world.realm(at.x, at.y) === 'lava' && (kind === 'pick' || kind === 'berries') ? PUMPKIN_SPARKS : SPARKS[kind];
 
 /** Pixel-Zeichen zeichnen: unten mittig bei (cx, bottom), jedes Pixel `px` groß */
 export function sprite(

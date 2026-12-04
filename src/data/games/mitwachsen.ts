@@ -636,6 +636,12 @@ export const PUMPKIN_BASKET_PARTS: Part[] = dress(
   CARRY_DRESS,
 );
 
+/**
+ * Funken beim Pflücken eines Kürbisses und beim Füllen der Futterkrippe aus Basalt in der Lava-Welt (statt der roten
+ * Beeren): Kürbis-Orange und Stiel-Grün wie `PUMPKIN_BASKET_PARTS`, nie Rot
+ */
+export const PUMPKIN_SPARKS = ['#e9822a', '#f7a144', '#4f7a2e'] as const;
+
 /** Eimer mit Wasser in der rechten Hand (nach dem Schöpfen am Wasser, bis zum Wassertrog) */
 export const BUCKET_PARTS: Part[] = dress(
   [

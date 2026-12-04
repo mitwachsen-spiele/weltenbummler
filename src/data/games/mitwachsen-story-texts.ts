@@ -59,7 +59,7 @@ export const STORY_TEXTS: Record<StoryId, { title: string; text: string }> = {
   },
   lavabett: {
     title: 'Am Kachelofen-Bett',
-    text: 'Hier im Dampftal ist es warm wie an einem Kachelofen. Dein Bett steht auf einer warmen Steinbank, und von hier siehst du den Glutsee leuchten. Die Lava ist warm wie eine Laterne. Wir schauen sie nur an. Im Beet wachsen runde Kürbisse, und die Quelle hat warmes Wasser, für alle Tiere der Lava-Welt.',
+    text: 'Hier im Dampftal ist es warm wie an einem Kachelofen. Dein Bett steht auf einer warmen Steinbank. Hinter dem Dampftal leuchtet der Glutsee. Die Lava ist warm wie eine Laterne. Wir schauen sie nur an. Im Beet wachsen runde Kürbisse, und die Quelle hat warmes Wasser, für alle Tiere der Lava-Welt.',
   },
   wald: {
     title: 'Tor zum Wald',

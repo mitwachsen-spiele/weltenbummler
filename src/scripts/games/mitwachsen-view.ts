@@ -221,7 +221,6 @@ export function placeRails(
   return order.deco;
 }
 
-/** Zeichenteile einer Welt aus ihrem Paket (ein Paket ohne eigene Welt, die Bahn, hat keinen Himmel, `sky`) */
 /**
  * Rahmen des Betts: Farbe der Seiten, oben (null: wie die Seiten), Muster (Holz; in der Eis-Welt Schnee); dazu, wo es
  * eine eigene hat, die Farbe der Decke, und `bank`: eine warme Steinbank wie ein Kachelofen statt eines Bettgestells
@@ -229,6 +228,7 @@ export function placeRails(
  */
 export type BedFrame = readonly [string, string | null, Skin, string?, 'bank'?];
 
+/** Zeichenteile einer Welt aus ihrem Paket (ein Paket ohne eigene Welt, die Bahn, hat keinen Himmel, `sky`) */
 export type View2D = {
   /** je Deko-Art, die nur diese Welt hat, ihre Zeichnung */
   decos: Partial<Record<Deco, DrawDeco>>;

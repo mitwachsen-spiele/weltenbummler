@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { BASKET_PARTS, BUCKET_PARTS, PUMPKIN_BASKET_PARTS } from '../../data/games/mitwachsen';
+import { BASKET_PARTS, BUCKET_PARTS, PUMPKIN_BASKET_PARTS, PUMPKIN_SPARKS } from '../../data/games/mitwachsen';
 import { FISH_PARTS } from '../../data/games/mitwachsen-eis';
 import { JUG_PARTS, SHROOM_BASKET_PARTS } from '../../data/games/mitwachsen-hoehle';
 import { carried, carryKey } from './mitwachsen-carry';
+import { SPARKS, choreSparks } from './mitwachsen-glyphs';
 
 const none = { basket: false, shrooms: false, bucket: false, fish: false };
 
@@ -31,6 +32,18 @@ describe('Was die Figur trägt', () => {
       return r > 150 && g < 90 && b < 90;
     };
     expect(PUMPKIN_BASKET_PARTS.flatMap((p) => [p[6], p[7] ?? p[6]]).filter(red)).toEqual([]);
+    // Pflücken am Kürbisbeet und Füllen der Futterkrippe: Kürbis-Funken statt roter Beeren, nie Rot
+    const lava = { realm: (x: number) => (x > 0 ? ('lava' as const) : ('lichtung' as const)) };
+    const [inLava, outside] = [
+      { x: 5, y: 0 },
+      { x: -5, y: 0 },
+    ];
+    for (const kind of ['pick', 'berries'] as const) {
+      expect(choreSparks(kind, lava, inLava)).toEqual(PUMPKIN_SPARKS);
+      expect(choreSparks(kind, lava, inLava).filter(red)).toEqual([]);
+      expect(choreSparks(kind, lava, outside)).toEqual(SPARKS[kind]); // draußen bleiben es Beeren
+    }
+    expect(choreSparks('pour', lava, inLava)).toEqual(SPARKS.pour);
   });
 
   it('jede Kombination hat ihren eigenen Schlüssel für das Modell in 3D', () => {
