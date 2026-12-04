@@ -676,3 +676,82 @@ describe('Pünktchen: Bild', () => {
     for (const c of colors) expect(saturation(c), c).toBeLessThanOrEqual(0.5);
   });
 });
+
+/**
+ * Der nächste Schritt der Figur auf dem kürzesten Weg nach `to` (Breitensuche über begehbare Felder, nie durch den
+ * Ballon); `beside`: der letzte Schritt bleibt aus. Undefined, wenn sie schon da ist oder kein Weg führt
+ */
+function nextStep(s: State, w: World, to: Point, beside = false): Dir | undefined {
+  const k = (x: number, y: number) => `${x},${y}`;
+  const seat = ballonAt(s, w);
+  const home = k(s.player.x, s.player.y);
+  const from = new Map<string, string | null>([[home, null]]);
+  const queue: Point[] = [[s.player.x, s.player.y]];
+  for (let i = 0; i < queue.length && !from.has(k(...to)) && i < 20000; i++) {
+    const [x, y] = queue[i]!;
+    for (const [dx, dy] of Object.values(DIRS)) {
+      const [nx, ny] = [x + dx, y + dy];
+      const goal = nx === to[0] && ny === to[1];
+      if (from.has(k(nx, ny)) || (!goal && seat && seat[0] === nx && seat[1] === ny)) continue;
+      if (!canStep(w, s.openGates, x, y, nx, ny)) continue;
+      from.set(k(nx, ny), k(x, y));
+      queue.push([nx, ny]);
+    }
+  }
+  let at = k(...to);
+  if (!from.has(at) || at === home || (beside && from.get(at) === home)) return undefined;
+  while (from.get(at) !== home) at = from.get(at)!;
+  const [nx, ny] = at.split(',').map(Number) as [number, number];
+  return (Object.entries(DIRS) as [Dir, readonly [number, number]][]).find(
+    ([, [dx, dy]]) => dx === nx - s.player.x && dy === ny - s.player.y,
+  )?.[0];
+}
+
+describe('Mit dem Ballon zum Tor: zu Fuß erreichbar', () => {
+  it.each([1, 7, 42])(
+    'Seed %i: vom Landeplatz geht die Figur Pünktchen nach, er hüpft voraus bis neben die Torplatte',
+    (seed) => {
+      const w = worldFor(seed);
+      let s = run(fly(due(w, 'lichtung').s, w).s, w, ticks(60)).s;
+      expect(plattenOf(s.packs)).toBe(ROW);
+      const nextTo = (c: State) => {
+        const d = punkt(c)!;
+        return Object.values(DIRS).some(([dx, dy]) => w.cell(d.x + dx, d.y + dy).plate === 'lava');
+      };
+      const seen = new Set<string>();
+      for (let i = 0; i < 150 && !nextTo(s); i++) {
+        const d = punkt(s)!;
+        seen.add(key([d.x, d.y]));
+        const dir = nextStep(s, w, [d.x, d.y], true);
+        s = run(s, w, [...(dir ? [{ type: 'move', dir } as Cmd] : []), ...ticks(3)]).s;
+      }
+      expect(nextTo(s), `Seed ${seed}`).toBe(true);
+      expect(seen.size).toBeGreaterThan(3);
+    },
+  );
+
+  it('der Ballon steht am Bett, wo die Figur vom Aufwachen hingeht; der Landeplatz liegt am Weg zur Reihe', () => {
+    const bad: string[] = [];
+    for (const seed of [1, 7, 42, 2026]) {
+      const w = worldFor(seed);
+      for (const bett of BEDS) {
+        const s = due(w, bett).s;
+        const seat = seatAt(w, bett)!;
+        if (
+          !nextStep(s, w, seat, true) &&
+          !Object.values(DIRS).some(([dx, dy]) => s.player.x + dx === seat[0] && s.player.y + dy === seat[1])
+        )
+          bad.push(`Seed ${seed} ${bett}: Ballon nicht erreichbar`);
+      }
+      const land = landAt(w)!;
+      const row = rowAt(w);
+      const at = goTo(due(w, 'lichtung').s, row[ROW - 1]!);
+      if (
+        !nextStep(at, w, land, true) &&
+        Math.max(Math.abs(land[0] - row[ROW - 1]![0]), Math.abs(land[1] - row[ROW - 1]![1])) > 1
+      )
+        bad.push(`Seed ${seed}: Landeplatz nicht erreichbar`);
+    }
+    expect(bad).toEqual([]);
+  });
+});

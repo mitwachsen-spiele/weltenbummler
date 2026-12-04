@@ -156,16 +156,55 @@ export const rowAt = (world: World): Point[] => {
   return g ? rowOf(g, 1) : [];
 };
 
+/**
+ * Das Feld der Lichtung nah bei `want`, das man vom Vorfeld zu Fuß erreicht (Breitensuche über begehbare Felder ab der
+ * ersten Platte der Reihe, hin und zurück höchstens eine Stufe, wie `canStep`), `ok` ist und auf dem niemand steht
+ * (`s`); bei Gleichstand das zuerst erreichte. So landet der Ballon und sitzt Pünktchen nie hinter Büschen oder Wasser,
+ * von wo die Figur nur auf Umwegen zur Reihe käme. Null ohne Lavator oder Platz
+ */
+function reachNear(
+  s: Parameters<typeof occupied>[0],
+  world: World,
+  want: Point,
+  ok: (x: number, y: number) => boolean,
+): Point | null {
+  const row = rowAt(world);
+  const start = row[ROW - 1];
+  if (!start) return null;
+  const seen = new Set([`${start[0]},${start[1]}`]);
+  const queue: Point[] = [start];
+  let best: Point | null = null;
+  let far = Infinity;
+  for (let i = 0; i < queue.length && i < REACH; i++) {
+    const [x, y] = queue[i]!;
+    const d = cheb({ x, y }, { x: want[0], y: want[1] });
+    if (d < far && ok(x, y) && !occupied(s, x, y, PUNKT)) [best, far] = [[x, y], d];
+    for (const [dx, dy] of Object.values(DIRS)) {
+      const [nx, ny] = [x + dx, y + dy];
+      const k = `${nx},${ny}`;
+      if (seen.has(k) || world.realm(nx, ny) !== 'lichtung') continue;
+      if (!canStep(world, [], x, y, nx, ny) || !canStep(world, [], nx, ny, x, y)) continue;
+      seen.add(k);
+      queue.push([nx, ny]);
+    }
+  }
+  return best;
+}
+/** So viele Felder durchsucht `reachNear` höchstens (das Vorfeld, gut zehn Felder um die Reihe) */
+const REACH = 500;
+
 const lands = new WeakMap<World, Point | null>();
 /**
- * Wo der Glutballon am Vorfeld landet (je Welt einmal): das nächste freie Feld der Lichtung `LAND` Felder hinter dem
- * Anfang der Plattenreihe (nie Torplatte, Gleis oder Plattform); undefined ohne Lavator oder Platz
+ * Wo der Glutballon am Vorfeld landet (je Welt einmal): `LAND` Felder hinter dem Anfang der Plattenreihe, sonst das
+ * nächste Feld dort, das man vom Vorfeld zu Fuß erreicht (`reachNear`), nie auf der Reihe, einer Torplatte, einem Gleis
+ * oder einer Plattform; undefined ohne Lavator oder Platz
  */
 export function landAt(world: World): Point | undefined {
   if (!lands.has(world)) {
     const g = world.gates.get(GATE);
-    const ok = (x: number, y: number) => world.realm(x, y) === 'lichtung' && fits(world, x, y);
-    lands.set(world, g ? freeNear(NOBODY, world, rowOf(g, LAND + 1).at(-1)!, ok) : null);
+    const row = new Set(rowAt(world).map(([x, y]) => `${x},${y}`));
+    const ok = (x: number, y: number) => fits(world, x, y) && !row.has(`${x},${y}`);
+    lands.set(world, g ? reachNear(NOBODY, world, rowOf(g, LAND + 1).at(-1)!, ok) : null);
   }
   return lands.get(world) ?? undefined;
 }
@@ -238,16 +277,16 @@ function sleepIn(s: Heralded, world: World, d: Walker | undefined, events: Event
 
 /**
  * Nach dem Aufwachen oder Laden: Er sitzt am Anfang der Plattenreihe (`rowAt`, Feld `ROW`), sonst auf dem nächsten
- * freien Feld der Lichtung daneben, nie auf dem Landeplatz des Ballons; zum Tor gewandt. Schlafend, seit dem Abend
+ * freien Feld daneben, das man vom Vorfeld zu Fuß erreicht (`reachNear`), nie neben dem Landeplatz des Ballons; zum Tor
+ * gewandt. Schlafend, seit dem Abend
  */
 function sitDown(s: Heralded, world: World): Walker | undefined {
   const row = rowAt(world);
   const door = world.gates.get(GATE);
   if (!door || !row.length) return undefined;
   const land = landAt(world);
-  const ok = (x: number, y: number) =>
-    world.realm(x, y) === 'lichtung' && fits(world, x, y) && (!land || cheb({ x, y }, { x: land[0], y: land[1] }) > 1);
-  const spot = freeNear(s, world, row[ROW]!, ok, PUNKT);
+  const ok = (x: number, y: number) => fits(world, x, y) && (!land || cheb({ x, y }, { x: land[0], y: land[1] }) > 1);
+  const spot = reachNear(s, world, row[ROW]!, ok);
   if (!spot) return undefined;
   const d = punktAt(spot, door.mid);
   if (punktOf(s.packs)?.schlaeft) d.nap = true;
