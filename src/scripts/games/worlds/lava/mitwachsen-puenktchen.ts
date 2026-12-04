@@ -32,6 +32,7 @@ import { dirTo, freeNear, occupied } from '../../mitwachsen-free';
 import { OPENING, allMet } from '../../mitwachsen-guide';
 import type { HeraldEvents as Events, HeraldRules, Heralded } from '../../mitwachsen-herald';
 import type { MoveCmd } from '../../mitwachsen-rider';
+import type { WorldRules } from '../../mitwachsen-pack-types';
 import { canStep, standHeight, type World } from '../../mitwachsen-world';
 import {
   ROW,
@@ -356,6 +357,31 @@ function swap(s: Heralded, world: World, d: Walker, dir: MoveCmd['dir'], events:
 /** Steht ein Feld frei für ihn (die Glutkaskade: neben der Torplatte sitzen) */
 export const freeFor = (s: Heralded, world: World, x: number, y: number) =>
   fits(world, x, y) && standHeight(world, s.openGates, x, y) !== null && !occupied(s, x, y, PUNKT);
+
+/**
+ * Tagsüber nach dem Öffnen (Nachtrag zu #96, Entscheidung 2 „warmer Stein am Lava-Bett“): Ist das Lavator mit ihm
+ * aufgegangen (`packs.lava.punkt` Stufe `offen`), sitzt Pünktchen auf seinem warmen Stein links neben dem
+ * Kachelofen-Bett (nur Bild, mitwachsen-puenktchen-look.ts; kein Wesen, also führt und folgt er nie). Läuft die Figur
+ * in den Stein, antwortet er freundlich: seine fünf Töne aufwärts, die Punkte leuchten nacheinander auf (Ereignis
+ * `punkt`); die Figur bleibt stehen. Höchstens alle `KOMM_FOR` Takte, solange die Antwort noch läuft, bleibt es still
+ */
+export const punktHome = (packs: Readonly<Record<string, unknown>>): boolean => punktOf(packs)?.stage === 'offen';
+
+/** Takt der letzten Antwort am warmen Stein (nicht gespeichert; nur das Bild fragt ihn, `greetedAt`) */
+let greeted: number | undefined;
+/** Seit wann (Takt) antwortet Pünktchen am warmen Stein? undefined: nie oder in einem anderen Spiel (Takt danach) */
+export const greetedAt = (tick: number): number | undefined =>
+  greeted !== undefined && greeted <= tick ? greeted : undefined;
+
+export const punktBump: WorldRules['bump'] = (s, c, x, y, events) => {
+  if (c.deco !== 'warmstone' || c.biome !== 'lava' || !punktHome(s.packs)) return false;
+  const at = greetedAt(s.tick);
+  if (at === undefined || s.tick - at >= KOMM_FOR) {
+    greeted = s.tick;
+    events.push({ type: 'punkt', x, y });
+  }
+  return true;
+};
 
 /** Pünktchens Regeln für `step` (`WorldRules.herald`) */
 export const PUNKT_RULES: HeraldRules = { step: punktStep, meet: punktMeet };

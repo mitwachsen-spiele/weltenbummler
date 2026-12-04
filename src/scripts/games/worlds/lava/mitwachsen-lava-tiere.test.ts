@@ -390,7 +390,7 @@ describe('Leiste und Begegnung', () => {
     expect(bar.filter((x) => x.met).map((x) => x.species)).toEqual(['panda', 'kiwi']);
   });
 
-  it('je Art eine Begegnung am Lieblingsort ihres ersten Tiers, gefunden mit dem ersten getroffenen Tier, ohne Zeichen', () => {
+  it('je Art eine Begegnung bei ihren Tieren, wo sie gerade sind, gefunden mit dem ersten getroffenen Tier, ohne Zeichen', () => {
     const w = lavaWorld(1);
     const s = initialState(w, { openGates: [...OPEN] });
     expect(MEET_SIGHTS.map((x) => x.id)).toEqual(LAVA_IDS.map(meetId));
@@ -398,7 +398,8 @@ describe('Leiste und Begegnung', () => {
     for (const [i, sight] of MEET_SIGHTS.entries()) {
       const id = LAVA_IDS[i]!;
       const first = s.animals.find((a) => a.id === animalId('lava', id))!;
-      expect(sight.cells(w, s)).toEqual([first.spawn]);
+      expect(sight.cells(w, s)).toContainEqual([first.x, first.y]); // beim Tier, nicht auf seinem Tagesplatz (Nachtrag)
+      expect(sight.roams).toBe(true);
       // ohne das Tier (noch nicht da): der Wohnort der Welt
       expect(sight.cells(w, { ...s, animals: [] })).toEqual([w.spawns.get(animalId('lava', id))]);
       expect(sight.done?.(s)).toBe(false);
@@ -412,7 +413,7 @@ describe('Leiste und Begegnung', () => {
   });
 
   it.each([1, 7])(
-    'Seed %i: an jedem neuen Morgen lockt die Begegnung dort, wo das erste Tier der Art an diesem Tag wohnt',
+    'Seed %i: an jedem neuen Morgen lockt die Begegnung beim ersten Tier der Art, nah an seinem Tagesplatz',
     (seed) => {
       const w = lavaWorld(seed);
       let moved = 0;
@@ -423,9 +424,8 @@ describe('Leiste und Begegnung', () => {
         for (const [i, sight] of MEET_SIGHTS.entries()) {
           const id = animalId('lava', LAVA_IDS[i]!);
           const a = s.animals.find((x) => x.id === id)!;
-          const [at] = sight.cells(w, s);
-          expect(at, id).toEqual(a.spawn);
-          expect(Math.max(Math.abs(at![0] - a.x), Math.abs(at![1] - a.y)), id).toBeLessThanOrEqual(1); // beim Tier
+          expect(sight.cells(w, s), id).toContainEqual([a.x, a.y]); // beim Tier
+          expect(Math.max(Math.abs(a.spawn[0] - a.x), Math.abs(a.spawn[1] - a.y)), id).toBeLessThanOrEqual(1);
           if (key(a.spawn) !== key(w.spawns.get(id)!)) moved++;
         }
       }

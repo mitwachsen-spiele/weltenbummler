@@ -133,6 +133,7 @@ const GROUND_TILES: Record<Exclude<Cell['ground'], 'water' | 'lava' | 'sky'>, [T
   cloud: ['cloud', 'cloud', 'cloud'],
   rainbow: ['rainbow', 'cloud', 'cloud'], // Regenbogenbrücke der Wolkenwelt: Bänder obenauf, Seiten aus Wolke
   moss: ['mossTop', 'mossSide', 'dirt'],
+  ochre: ['sand', 'sand', 'dirt'], // Ockergras der Lava-Welt: färbt der 3D-Teil ihres Pakets (solange er lädt: Sand)
   grotto: ['stone', 'stone', 'stone'], // Kristallgrotte: färbt der 3D-Teil ihres Pakets
 };
 /** Kacheln der Hecke am Rand der Lichtung (`Cell.rim`) */

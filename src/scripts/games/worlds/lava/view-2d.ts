@@ -31,7 +31,7 @@ import { homeBoxes } from './mitwachsen-lava-home-look';
 import { coolNow, wetterBodies, wetterDeco } from './mitwachsen-lava-wetter-look';
 import { WetterSound, geyserEventScore } from './mitwachsen-lava-wetter-ton';
 import { ballonBodies, ballonFx, ballonGoodNight, festBodies } from './mitwachsen-ballon-look';
-import { lacks, punktBodies, punktFx } from './mitwachsen-puenktchen-look';
+import { dayBodies, dayScore, lacks, punktBodies, punktFx } from './mitwachsen-puenktchen-look';
 import { TopfFx, stoneScore, topfBodies, topfDeco, topfFx } from './mitwachsen-topf-look';
 import { KranFx, kranBodies, kranDeco, kranFx } from './mitwachsen-kran-look';
 import { meetScore } from './mitwachsen-lava-tiere';
@@ -109,6 +109,7 @@ export const view: View2D = {
   bodies: (state, world, at) => [
     ...lanternBodies(state, world, at),
     ...punktBodies(state, world, at),
+    ...dayBodies(state, world, at), // tagsüber nach dem Öffnen: Pünktchen auf seinem warmen Stein am Kachelofen-Bett
     ...wetterBodies(state, world, at),
     ...ballonBodies(state, world, at),
     ...topfBodies(state, world, at),
@@ -124,7 +125,7 @@ export const view: View2D = {
     ...kranSound.ambient(state),
   ],
   // Laternen einer Brücke gehen an, eine Platte klingt, ein Geysirstein pustet, ein Zahlenstein klingt, eine Art, die
-  // noch niemand getroffen hat, ruft an ihrem Lieblingsort (Aufgabe 3)
+  // noch niemand getroffen hat, ruft an ihrem Lieblingsort (Aufgabe 3), Pünktchen antwortet am warmen Stein
   score: (e) =>
     e.type === 'glutbridge'
       ? glowScore()
@@ -136,7 +137,9 @@ export const view: View2D = {
             ? stoneScore(e.n)
             : e.type === 'meet'
               ? meetScore(e.voice)
-              : playScore(e),
+              : e.type === 'punkt'
+                ? dayScore()
+                : playScore(e),
   rideFx: (e, state) => ballonFx(e, state) ?? topfFx(e) ?? kranFx(e) ?? obsidianFx(e),
   // im Kachelofen-Bett „Gute Nacht, Lava-Welt“ (Aufgabe 10), im Bett der Lichtung der Glutballon
   goodNight: (state, world) => lavaNight(state, world) ?? ballonGoodNight(state, world),

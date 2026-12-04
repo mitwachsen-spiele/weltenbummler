@@ -724,7 +724,8 @@ export const THEME_COLORS: Record<GateTheme, { side: string; top: string; glow?:
   eis: { side: '#9fd6ef', top: '#e6f7ff', portal: '#9fe3ff' },
   sand: { side: '#d9bf7f', top: '#ecd9a2', portal: '#ffd98a' },
   wasser: { side: '#3f8fd8', top: '#8cc6f0', portal: '#4fb3ff' },
-  lava: { side: '#e8541c', top: '#ffb347', glow: '#ff5a10', portal: '#ff7a1a' },
+  // Lava: Türme und Bogen in 2D in Bernstein, nie Rost-Rot (Nachtrag zu #96); Glut und Portal bleiben Orange
+  lava: { side: '#cf8a34', top: '#ffb347', glow: '#ff5a10', portal: '#ff7a1a' },
   hoehle: { side: '#3c3f47', top: '#55596a', portal: '#a07cff' },
   wald: { side: '#5d3e21', top: '#3f9a3c', portal: '#7fdc6a' },
   wolken: { side: '#e9f1fb', top: '#ffffff', portal: '#ffe27a' },

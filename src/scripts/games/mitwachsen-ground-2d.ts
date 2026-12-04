@@ -1,4 +1,4 @@
-// Böden der Welten hinter den Toren in der 2D-Ansicht (Schnee, Eis, Basalt, Höhle, Grotte, Wolken, Moos) als einfache Blöcke in
+// Böden der Welten hinter den Toren in der 2D-Ansicht (Schnee, Eis, Basalt, Höhle, Grotte, Wolken, Moos, Ockergras) als einfache Blöcke in
 // ihren Farben, dazu die Eisklippen der Eis-Welt und ihr Schneebett. Die Eis-Welt bringt ihre übrigen Farben mit ihrem
 // Welt-Paket (`ICE_COLORS` in src/data/games/worlds/eis/mitwachsen-ice-colors.ts); Klippen und Schneebett braucht der
 // Kern auch, solange das Paket lädt (dann steht hinter dem Gang des Eistors eine Eisklippe), darum stehen sie hier.
@@ -14,6 +14,12 @@ export const BED_SNOW: Colors = ['#d5e4f0', '#f6f9fc'];
 /** Eis (wie `ICE_COLORS.ice` im Welt-Paket, gleich gehalten durch den Test) und Schnee obenauf */
 const ICE: Colors = ['#9fd6ef', '#d4f1ff'];
 const SNOW_TOP = '#f4f8fb';
+/**
+ * Ockergras der Lava-Welt (Dampftal, Wiese am Kachelofen-Bett; #96, Nachtrag „Lücken aus der Abnahme“): Seite warme
+ * Erde, oben Ocker, olivgrüne Moospolster (`moss`, im Bau als `color` auf einzelne Felder gelegt); nie Lila wie das Moos
+ * der Pilzwelt. Dieselben Farben auf der Karte und in 3D (worlds/lava/view-3d.ts)
+ */
+export const OCHRE = { side: '#7a5636', top: '#c9a04a', moss: '#7d8a3a' } as const;
 const FLAT: Partial<Record<Cell['ground'], Colors>> = {
   snow: ['#cfd8de', SNOW_TOP],
   ice: ICE,
@@ -21,6 +27,7 @@ const FLAT: Partial<Record<Cell['ground'], Colors>> = {
   cave: ['#2a2c33', '#3c3f47'],
   cloud: ['#e6eef7', '#ffffff'],
   moss: ['#6a4a3a', '#8a76cc'],
+  ochre: [OCHRE.side, OCHRE.top],
   grotto: ['#b4aecb', '#cfc9e0'], // Kristallgrotte: zart lila getöntes Grau wie die Schichten am Höhlentor
 };
 /** Gefärbtes Eis der Eis-Welt: Klippen und Eisfall, auf dem Boden die Stufen des Eisbergs (`color`) */
@@ -38,4 +45,6 @@ export const flatColors = (c: Cell): Colors | undefined =>
       : [ICE[0], SNOW_TOP]
     : c.ground === 'rainbow'
       ? [FLAT.cloud![0], c.color ?? RAINBOW_SOFT[0]] // Regenbogenbrücke: ihr Band obenauf, Seiten aus Wolke
-      : FLAT[c.ground];
+      : c.ground === 'ochre'
+        ? [OCHRE.side, c.color ?? OCHRE.top] // Ockergras, ein Moospolster obenauf in Oliv
+        : FLAT[c.ground];

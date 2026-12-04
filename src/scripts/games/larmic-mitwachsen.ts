@@ -115,12 +115,14 @@ const PACK_TYPES: Record<PackEvent['type'], true> = {
   organ: true,
   kuller: true,
   cairn: true,
+  punkt: true,
 };
 const PACKED: ReadonlySet<string> = new Set(Object.keys(PACK_TYPES));
 const packed = (e: { type: string }): e is PackEvent => PACKED.has(e.type);
 /**
  * Davon zeigt und spielt das Paket alles selbst (Säule, Grottenolm, Netz, Klingeltor, Zahlensteine von Funkel und
- * Stapftopf, Steinxylophon und Geysirstein der Lava-Welt, ihr Zahlenpfad, ihre Säulenorgel und die Kullerglut)
+ * Stapftopf, Steinxylophon und Geysirstein der Lava-Welt, ihr Zahlenpfad, ihre Säulenorgel, die Kullerglut und Pünktchens
+ * Antwort am warmen Stein)
  */
 const PACK_ONLY_TYPES = [
   'column',
@@ -140,6 +142,7 @@ const PACK_ONLY_TYPES = [
   'lavanum',
   'organ',
   'kuller',
+  'punkt',
 ] as const satisfies readonly PackEvent['type'][];
 type PackOnly = Extract<PackEvent, { type: (typeof PACK_ONLY_TYPES)[number] }>;
 const PACK_ONLY: ReadonlySet<string> = new Set<string>(PACK_ONLY_TYPES);

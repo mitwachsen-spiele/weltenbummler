@@ -14,6 +14,7 @@
 
 import { LAVA_BED, LAVA_COLORS as C } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import type { Ground, View3D } from '../../mitwachsen-view-3d';
+import { OCHRE } from '../../mitwachsen-ground-2d';
 import type { DrawDeco } from '../../mitwachsen-view';
 import { glutTop, isGlut } from './mitwachsen-lava-look';
 import { bridgeDeco, lavaBridgeStamp } from './mitwachsen-lava-bruecken-look';
@@ -31,8 +32,25 @@ const home: DrawDeco = (world, c, x, y, { picked }) => homeBoxes(world, c, x, y,
  */
 export const GLUT: Ground = { tiles: ['white', 'white', 'white'], top: C.glut.yellow, glow: C.glut.orange };
 
+/**
+ * Ockergras im Dampftal und auf der Wiese (Nachtrag zu #96): helle, fein gekörnte Kachel in den Farben der 2D-Ansicht
+ * (`OCHRE`), oben Ocker oder das Oliv eines Moospolsters (`color`), Seiten warme Erde; nie das Lila der Pilzwelt
+ */
+export const ochreOf = (color: string | undefined): Ground => ({
+  tiles: ['fur', 'fur', 'fur'],
+  top: color ?? OCHRE.top,
+  side: OCHRE.side,
+});
+
+/**
+ * Luft der Lava-Welt (Nachtrag zu #96): ein warmer, heller Himmel und Nebel in Creme und Bernstein statt des Blaus der
+ * Lichtung. Im blauen Nebel wurde das Leuchten des Glutsees in der Ferne lachsrosa; im warmen bleibt es Bernstein
+ */
+export const LAVA_AIR = { realm: 'lava', sky: '#f1e4cc', mist: '#eadbc0' } as const;
+
 export const view3d: View3D = {
   gate: 'lava',
+  air: LAVA_AIR,
   decos: {
     lavaknob: bridgeDeco,
     lavaswitch: bridgeDeco,
@@ -56,8 +74,9 @@ export const view3d: View3D = {
     kullerglut: playDeco,
     cairn: playDeco,
   },
-  // Basalt, Moos und Sand wie im Atlas (mitwachsen-geo.ts)
-  ground: (c, _open, x, y) => (isGlut(c) ? { ...GLUT, top: glutTop(x, y) } : null),
+  // Lava wie Honig, Ockergras in seinen Farben; Basalt und Sand wie im Atlas (mitwachsen-geo.ts)
+  ground: (c, _open, x, y) =>
+    isGlut(c) ? { ...GLUT, top: glutTop(x, y) } : c.ground === 'ochre' ? ochreOf(c.color) : null,
   bedFrame: (c) => (c.biome === 'lava' ? LAVA_BED : null), // Kachelofen-Bett
   stamp: (packs) => `${lavaBridgeStamp(packs)}|${cairnStamp(packs)}`, // Brücke an, Steinmännchen gewachsen
   cool: coolNow, // Herdplatten-Nacht: Die Lava kühlt zur Bettzeit und nachts zu tiefem Bernstein ab (Aufgabe 9)

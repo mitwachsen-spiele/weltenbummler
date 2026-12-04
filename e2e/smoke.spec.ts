@@ -2313,6 +2313,48 @@ test('Spiel: Welt lava wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ p
   expect(await into('pumpkin')).toBe(true);
   await drawn(); // mit dem Korb voller Kürbisse
   expect(await into('basaltcrib')).toBe(false);
+  // Nachtrag zu #96 (Lücken aus der Abnahme): Das Zuhause ist Ockergras, nie das Lila der Pilzwelt; ist das Lavator mit
+  // Pünktchen aufgegangen, sitzt er tagsüber auf seinem warmen Stein (2D und 3D) und antwortet, wenn die Figur
+  // hineinläuft: Seine Punkte leuchten nacheinander auf, die Figur bleibt stehen
+  expect(
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      return el.world.cell(x, y).ground;
+    }),
+  ).toBe('ochre');
+  await game.evaluate((node) => {
+    const el = node as unknown as Game & { state: { packs: Record<string, unknown> } };
+    el.state = { ...el.state, packs: { ...el.state.packs, lava: { punkt: { stage: 'offen' } } } };
+    el.lift();
+  });
+  const punkt = () =>
+    game.evaluate((node) => {
+      const rides = (node as unknown as { rides: readonly { id: string }[] }).rides;
+      return {
+        sits: rides.some((b) => b.id === 'lava:punkt:tag'),
+        dots: rides.filter((b) => /^lava:punkt:\d$/.test(b.id)).length,
+      };
+    });
+  await expect
+    .poll(async () => {
+      await render(page);
+      return (await punkt()).sits;
+    })
+    .toBe(true);
+  expect((await punkt()).dots).toBe(0);
+  const side = await besides('warmstone');
+  expect(side).not.toBeNull();
+  const before = await game.evaluate((node) => ({ ...(node as unknown as Game).state.player }));
+  await ticks(page, 2);
+  await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), side!);
+  await ticks(page, 7);
+  await render(page);
+  expect((await punkt()).dots).toBeGreaterThan(1);
+  expect(await game.evaluate((node) => (node as unknown as Game).state.player)).toMatchObject({
+    x: before.x,
+    y: before.y,
+  });
   // an Brücke A: ein Saumfeld nah an ihrem Boden (`note` 0, zwei Felder weit), das an Lava grenzt (Muschelinsel oder
   // Südufer; direkt neben dem Boden stehen die Knubbel des Geländers)
   const island = await game.evaluate((node) => {

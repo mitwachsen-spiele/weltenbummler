@@ -23,6 +23,7 @@ export type Ground =
   | 'cloud'
   | 'sky' // Leere zwischen den Wolken
   | 'moss'
+  | 'ochre' // Ockergras der Lava-Welt (Dampftal und Wiese am Kachelofen-Bett); olivgrüne Moospolster tragen ihre Farbe in `color`
   | 'rainbow' // Regenbogenbrücke der Wolkenwelt: Pastellbänder (`RAINBOW_SOFT`), das Band in `color`
   | 'grotto'; // heller, zart lila getönter Stein der Kristallgrotte (Boden und Klippen)
 export type Deco =

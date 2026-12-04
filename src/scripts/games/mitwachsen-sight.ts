@@ -83,6 +83,7 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   organ: 'lava:orgel',
   kuller: 'lava:kullerglut',
   cairn: 'lava:steinmaennchen',
+  punkt: null, // Pünktchen am warmen Stein: keine Sehenswürdigkeit, er führt nie (Entscheidung 2)
 };
 
 /** Womit ein Ding ruft: sein eigenes Ereignis (die Ansicht spielt dessen Klang leiser) oder die Melodie seines Steins */
@@ -108,7 +109,8 @@ export type Sighted = Rider &
  * Karte, sobald sie gefunden ist (Issue 32); `marks`: wo es dann steht (ohne: auf ihren Feldern `cells`; leer: keins).
  * `first`: Vorrang vor allen anderen Zielen der Gegend, wie nah sie auch am Bett liegen (Glitzi, fällig am Bett: der
  * nächste Schritt der Geschichte; der Schalter der ersten Brücke an der Ankunftswolke, seit U5 B, #34); unter mehreren mit Vorrang zählt
- * der Abstand vom Bett
+ * der Abstand vom Bett. `roams`: Die Felder wandern mit (ein Tier, das umherläuft: die Begegnungen der Lava-Welt); ein
+ * neues Feld desselben Ziels schickt den Freund nicht fort, er führt dorthin weiter
  */
 export type Sight = {
   id: string;
@@ -119,6 +121,7 @@ export type Sight = {
   color: string;
   marks?(world: World, s: Sighted): readonly Point[];
   first?: true;
+  roams?: true;
 };
 
 /**
@@ -394,7 +397,13 @@ export function sightStep(
     const goal = goalsOf(s, world, sights).find((g) => (l.tries[g.sight.id] ?? 0) < TRIES);
     if (goal) l.goal = { id: goal.sight.id, at: goal.at };
     else delete l.goal;
-    if (l.friend && (l.friend.id !== l.goal?.id || key(...l.friend.at) !== key(...l.goal.at))) leave(l, events);
+    const f = l.friend;
+    if (f && (f.id !== l.goal?.id || key(...f.at) !== key(...l.goal.at))) {
+      // ein Tier lief weiter: Der Freund bleibt und führt dorthin, wo es jetzt ist; sonst fliegt er fort
+      if (l.goal && f.id === l.goal.id && sights.find((x) => x.id === f.id)?.roams)
+        l.friend = { ...f, at: l.goal.at, from: '' };
+      else leave(l, events);
+    }
   }
   const sight = l.goal && sights.find((x) => x.id === l.goal!.id);
   if (!l.goal || !sight) return;

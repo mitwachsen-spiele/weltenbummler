@@ -37,6 +37,11 @@ const POND = '#ff8424'; // Teich oben
 const SAUM = ['#fff0b0', '#fff8dc'] as const; // wo die Lava über die Kante quillt
 const CRUST = '#7a3018'; // Glut kurz vor dem Erkalten
 const FUGE = '#ff7a1a';
+/**
+ * Fugen im offenen Weg (abgesunken, begehbar): nur noch gedämpft warm, nie offene Glut (Regel „Begehbares glüht nie
+ * offen“, Nachtrag zu #96); beim Absinken geht die Fuge von `FUGE` dorthin über
+ */
+export const FUGE_DIM = '#7a5a40';
 const BAND = ['#ffe2a0', '#ffc066', '#ffa443'] as const; // Glutbänder: Mitte, halb, Rand
 
 /** Farbe zwischen a und b (#rrggbb), t 0 … 1 */
@@ -138,7 +143,9 @@ function lavaCell(i: number, j: number, k: number, n: number, f: Flow): Cell {
   const cols = [-12, -1, 10].map((x) => x + (n % 2) * 3);
   const flat = region(k, f).top === 1;
   const fuge = n === POOL ? i % 6 === 0 : cols.includes(i) || (flat && k === step(n).kf);
-  return fuge ? { c: FUGE, part: 'bright' } : { c: STONE, part: 'solid', top: STONE_TOP };
+  if (!fuge) return { c: STONE, part: 'solid', top: STONE_TOP };
+  // erkaltet glimmen die Fugen; sinkt die Kaskade zum Weg ab, werden sie matt (darauf läuft man)
+  return f.sink < 1 ? { c: mix(FUGE, FUGE_DIM, f.sink), part: 'bright' } : { c: FUGE_DIM, part: 'solid' };
 }
 
 /** Säulen-Muster auf dem Rand hinten: je sechs Voxel eine Säule, etwas anders getönt */

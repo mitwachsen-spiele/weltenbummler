@@ -12,6 +12,7 @@ import { guideGate } from './mitwachsen-guide';
 import { heraldOf } from './mitwachsen-herald';
 import { isRing } from './mitwachsen-rim';
 import { RIM_COLORS } from './mitwachsen-rim-look';
+import { OCHRE } from './mitwachsen-ground-2d';
 
 export const MAP_RADIUS = 28; // Felder vom Mittelpunkt bis zum Rand
 
@@ -56,18 +57,26 @@ const WORLD_GROUND: Partial<Record<Cell['ground'], string>> = {
   sky: '#c9e6f7',
   rainbow: '#f6d9e6', // Regenbogenbrücke der Wolkenwelt
   moss: '#8a76cc',
+  ochre: OCHRE.top, // Ockergras der Lava-Welt
   grotto: '#d6d2e6',
 };
 
 /** Aus Holz wie ein Zauntor: Tor, Tröge, Fischkiste */
 const BOARDS: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>(['gate', 'trough', 'watertrough', 'fishcrate']);
 
+/**
+ * Eigene Farbe eines Felds einer Welt (`color`), sonst undefined: Eiskristall, Eisfall, Eisberg und Scholle der Eis-Welt
+ * (Schneewehen zeigt die Karte als Schnee), Moospolster im Ockergras der Lava-Welt
+ */
+const tinted = (c: Cell): string | undefined => ((c.biome === 'eis' || c.ground === 'ochre') && c.color) || undefined;
+
 /** Farbe eines Felds auf der Karte (auch für Dinge, deren Zeichnung noch lädt: mitwachsen-view.ts) */
 export function mapColor(c: Cell): string {
   if (c.gate) return THEME_COLORS[c.gate].side;
   if (c.deco === 'gatetower') return THEME_COLORS[c.part!.id].side;
   if (BOARDS.has(c.deco)) return COLORS.gate;
-  if (c.biome === 'eis' && c.color) return c.color; // Eiskristall, Eisfall, Eisberg und Scholle in ihrer Farbe (Schneewehen zeigt die Karte als Schnee)
+  const own = tinted(c);
+  if (own) return own;
   if (c.rim) return c.biome ? RIM_COLORS.map.ice : RIM_COLORS.map.hedge; // Rand: Hecke der Lichtung, Tiefeis der Eis-Welt
   if (WORLD_GROUND[c.ground]) return WORLD_GROUND[c.ground]!;
   if (c.ground === 'water') return COLORS.water;

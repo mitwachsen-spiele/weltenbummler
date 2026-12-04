@@ -14,6 +14,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
 import { flightPath } from '../../../../lib/games/flight';
+import { rand01 } from '../../../../lib/games/rng';
 import type { Point } from '../../../../data/games/mitwachsen';
 import {
   LAVA,
@@ -25,6 +26,7 @@ import {
   type ZoneId,
 } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import type { Cell, Ground } from '../../mitwachsen-cell';
+import { OCHRE } from '../../mitwachsen-ground-2d';
 import { LAVA_STONE } from '../../../../data/games/mitwachsen-stories';
 import { placeHome, type Homestead } from '../../mitwachsen-home';
 import { straightCentre } from '../../mitwachsen-behind';
@@ -392,11 +394,12 @@ export function buildLava(
   placeKran(at, map, put); // Mast und Basaltkreis des Drehkrans (Aufgabe 8)
   placePlay(at, map, put); // Spielorte (Aufgabe 10): Zahlenpfad, Säulenorgel, Obsidianrutsche, Kullerglut, Steinmännchen
   const reach = reachOf(home.wake, map);
-  // was man nicht erreicht, wird Klippe: keine Ecke, die man sieht, aber nie betritt
+  // was man nicht erreicht, wird Klippe: keine Ecke, die man sieht, aber nie betritt; im Ockergras Moospolster
   for (const k of realm) {
     const c = map.get(k)!;
     if (c.region === 'lava' && stand(c) && !reach.has(k))
       map.set(k, { ...c, deco: 'rock', solid: true, region: 'border' });
+    else if (c.ground === 'ochre' && !c.deco && mossPad(seed, k)) map.set(k, { ...c, color: OCHRE.moss });
   }
   const away = new Set(
     [...pad(LAVA.crane.at, LAVA.crane.r), ...pad(LAVA.balloon.at, LAVA.balloon.r)].map((p) => key(...at(...p))),
@@ -427,20 +430,27 @@ export const yardOf = (bed: Point) => {
 };
 
 /**
- * Zuhause im Dampftal (Aufgabe 2): Wiese aus Moos, Kachelofen-Bett (warme Steinbank, gezeichnet über `bedFrame`),
+ * Zuhause im Dampftal (Aufgabe 2): Wiese aus Ockergras, Kachelofen-Bett (warme Steinbank, gezeichnet über `bedFrame`),
  * Futterkrippe aus Basalt, Steinschale, Säulendach (feste Rückwand aus Basaltsäulen, darunter trockener Sand),
  * Klangstein links vorn, Pünktchens warmer Stein links neben dem Bett, Kürbisbeet links hinten am Rand der Wiese und die
- * Warmquelle rechts neben dem Säulendach (auf Moos, nicht Wiese: dort wohnt niemand)
+ * Warmquelle rechts neben dem Säulendach (auf Ockergras, nicht Wiese: dort wohnt niemand)
  */
 function homeGround(h: Homestead, put: (p: Point, c: Cell) => void) {
   const [bx, by] = h.bed;
-  const moss = (): Cell => ({ h: LAVA.floor, ground: 'moss', deco: null, region: 'lava', solid: false, biome: 'lava' });
-  const meadow = (): Cell => ({ ...moss(), garden: true });
+  const grass = (): Cell => ({
+    h: LAVA.floor,
+    ground: 'ochre',
+    deco: null,
+    region: 'lava',
+    solid: false,
+    biome: 'lava',
+  });
+  const meadow = (): Cell => ({ ...grass(), garden: true });
   const fixed = (deco: Cell['deco']): Cell => ({ ...meadow(), deco, solid: true });
   for (let dy = -h.meadow; dy <= h.meadow; dy++)
     for (let dx = -h.meadow; dx <= h.meadow; dx++)
       if (Math.hypot(dx, dy) <= h.meadow + 0.5) put([bx + dx, by + dy], meadow());
-  put(h.bed, { ...moss(), deco: 'bed', solid: true });
+  put(h.bed, { ...grass(), deco: 'bed', solid: true });
   put(h.food, fixed('basaltcrib'));
   put(h.water, fixed('stonebowl'));
   put([bx + LAVA_STONE[0], by + LAVA_STONE[1]], { ...fixed('klangstein'), story: 'lavabett' });
@@ -450,8 +460,17 @@ function homeGround(h: Homestead, put: (p: Point, c: Cell) => void) {
   for (let x = x0; x <= x1; x++) put([x, y0 - 1], { ...fixed('pillarroof'), ground: 'basalt' }); // Rückwand, ihre Mitte ist `shelterStem`
   const yard = yardOf(h.bed);
   put(yard.warm, fixed('warmstone'));
-  for (const p of yard.patch) put(p, { ...moss(), deco: 'pumpkin', solid: true });
-  put(yard.spring, { ...moss(), deco: 'warmspring', solid: true });
+  for (const p of yard.patch) put(p, { ...grass(), deco: 'pumpkin', solid: true });
+  put(yard.spring, { ...grass(), deco: 'warmspring', solid: true });
+}
+
+/**
+ * Liegt auf dem Feld `k` ("x,y") ein olivgrünes Moospolster im Ockergras (Nachtrag zu #96)? Kleine Polster aus zwei mal
+ * zwei Feldern, je Polster mit Lücken, gut ein Fünftel der Fläche; fest je Seed
+ */
+export function mossPad(seed: number, k: string): boolean {
+  const [x, y] = k.split(',').map(Number) as [number, number];
+  return rand01(seed, 71, Math.floor(x / 2), Math.floor(y / 2)) < 0.3 && rand01(seed, 72, x, y) < 0.7;
 }
 
 const stand = (c: Cell | undefined) => !!c && !c.solid && !c.gate && c.ground !== 'water' && c.ground !== 'lava';

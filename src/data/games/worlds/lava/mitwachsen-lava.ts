@@ -25,7 +25,7 @@ export type Zone = {
   at: Spot;
   r: number;
   h: number;
-  ground: 'basalt' | 'moss' | 'sand';
+  ground: 'basalt' | 'ochre' | 'sand';
   peak?: { h: number; run: number };
 };
 /** Kennung einer Gegend der Lava-Welt (Plan, „Plan von oben“ 1 bis 5) */
@@ -62,12 +62,12 @@ export const LAVA = {
   floor: 1,
   /**
    * Die Gegenden: Bucht an der Mündung (dort hält später der Glutballon, dort beginnt der Zahlenpfad), Dampftal mit dem
-   * Zuhause (flach und grün, Moos), Terrassenberg (Gipfel auf Höhe 5: vier Terrassen über dem Boden, je eine Stufe),
+   * Zuhause (flach, Ockergras mit olivgrünen Moospolstern), Terrassenberg (Gipfel auf Höhe 5: vier Terrassen über dem Boden, je eine Stufe),
    * Säulenfeld (eine Stufe hoch, Sand zwischen den Säulen). Was keine Gegend ist, ist Basaltboden auf Höhe 1
    */
   zones: {
     bucht: { at: [0, 6], r: 9, h: 1, ground: 'basalt' },
-    dampftal: { at: [-12, 22], r: 10, h: 1, ground: 'moss' },
+    dampftal: { at: [-12, 22], r: 10, h: 1, ground: 'ochre' },
     terrassen: { at: [-11, 63], r: 12, h: 1, ground: 'basalt', peak: { h: 5, run: 3 } },
     saeulen: { at: [10, 60], r: 7, h: 2, ground: 'sand' },
   } satisfies Record<ZoneId, Zone>,
