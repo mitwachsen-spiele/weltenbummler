@@ -149,21 +149,27 @@ function seatsAt(world: World, realm: 'lava' | 'lichtung', at: Point, keep: Read
 
 /**
  * Pünktchens Stein am Halt in der Bucht: ein Feld des Basaltkreises neben dem Sitz, quer zur Strecke (dort steht er
- * nicht im Weg), sonst ein anderes Feld des Kreises, das nicht auf der Strecke liegt
+ * nicht im Weg), sonst ein anderes Feld des Kreises, das nicht auf der Strecke liegt; undefined, wenn die Strecke
+ * jedes Nachbarfeld des Sitzes kreuzt (dann gibt es diese Strecke nicht, `airRoute`)
  */
-function stoneAt(home: Point, next: Point, on: ReadonlySet<string>): Point {
+function stoneAt(home: Point, next: Point, on: ReadonlySet<string>): Point | undefined {
   const [dx, dy] = [Math.sign(next[0] - home[0]), Math.sign(next[1] - home[1])];
   const sides: Point[] = [[home[0] - dy, home[1] + dx], [home[0] + dy, home[1] - dx], ...circleOf(home)];
-  return sides.find((p) => !on.has(key(...p)) && cheb(p, home) === 1)!; // im Kreis liegt höchstens ein Feld auf der Strecke
+  return sides.find((p) => !on.has(key(...p)) && cheb(p, home) === 1);
 }
 
-/** Strecke aus Wegpunkten: Feldweg ohne Höhe, Halte an beiden Enden, fliegt; null, wenn sie über eine Torplatte führt */
+/**
+ * Strecke aus Wegpunkten: Feldweg ohne Höhe, Halte an beiden Enden, fliegt; null, wenn sie über eine Torplatte führt
+ * oder neben dem Sitz in der Bucht kein Feld für Pünktchens Stein frei lässt
+ */
 function airRoute(world: World, points: readonly Point[]): RideRoute | null {
   const path = flightPath(points);
   if (path.length < 2 || path.some(([x, y]) => world.cell(x, y).plate)) return null;
   const on = new Set(path.map((p) => key(...p)));
   const [home, out] = [path[0]!, path.at(-1)!];
-  const shed = [stoneAt(home, path[1]!, on)];
+  const stone = stoneAt(home, path[1]!, on);
+  if (!stone) return null;
+  const shed = [stone];
   const keep = new Set([...circleOf(home), ...circleOf(out), ...path].map((p) => key(...p)));
   return {
     path,

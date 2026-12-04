@@ -10,7 +10,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Part } from '../../../../lib/games/front';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
-import { RIDES } from '../../../../data/games/mitwachsen-rides';
+import { RIDES, RIDE_PRELOAD } from '../../../../data/games/mitwachsen-rides';
 import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import { BALLON_PERCH, PUENKTCHEN_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-ballon-model';
 import { DIRS, type Dir } from '../../../../lib/games/front';
@@ -40,6 +40,7 @@ import {
   CIRCLE,
   STOP_REACH,
   ballon,
+  circleOf,
   ballonRoute,
   ballonStop,
   lavaField,
@@ -201,6 +202,23 @@ describe('Glutballon: Strecke und Halte', () => {
       for (const p of r.seats.home) expect(w.realm(...p)).toBe('lava');
       for (const p of r.seats.out) expect(w.realm(...p)).toBe('lichtung');
       for (const p of [...r.seats.home, ...r.seats.out]) expect(r.on.has(key(p))).toBe(false);
+      // Basaltkreis und Warteplätze auf der Lichtung meiden Halte, Sitze und Strecken aller anderen Fahrzeuge (auch
+      // Halte, die nur ihr Paket kennt, wie den Schlitten am Eis-Portal); Glitzis Flug hält nur an Betten (in der Wiese,
+      // die der Halt ohnehin meidet), fliegt und braucht einen Sattel: Er zählt hier nicht
+      const ours = new Set([...circleOf(r.stops.out), ...r.seats.out].map(key));
+      const others = vehiclesOf([...PACKS, WOLKEN_PACK, LAVA_PACK]).filter(
+        (v) => !['ballon', 'wolken'].includes(v.spec.id),
+      );
+      expect(others.length).toBeGreaterThanOrEqual(5);
+      for (const v of others) {
+        const o = v.route(w, { packs: {}, openGates: OPEN });
+        expect(o, v.spec.id).toBeDefined();
+        const cells = [o!.stops.home, o!.stops.out, ...o!.shed, ...o!.path, ...o!.seats.home, ...o!.seats.out];
+        expect(
+          cells.map(key).filter((c) => ours.has(c)),
+          v.spec.id,
+        ).toEqual([]);
+      }
       // 15 bis 20 s (das Tempo `pace` samt `LONG` hält auch die längste Strecke in 20 s)
       const t = rideTicks(BALLON_SPEC, r.path.length - 1);
       expect(t).toBeGreaterThanOrEqual(150);
@@ -251,7 +269,7 @@ describe('Glutballon: fahren', () => {
     const seated = play(s, w, [{ type: 'move', dir, fresh: true }]);
     expect(seated.s.ride).toMatchObject({ id: BALLON, to: 'out', phase: 'seated', feast: false });
     expect(rides(seated.events).map((e) => e.what)).toEqual(['board']);
-    expect(greeting(seated.s, r)).toBe(5); // Pünktchen sieht sie abfliegen
+    expect(greeting(seated.s, w, r)).toBe(5); // Pünktchen sieht sie abfliegen
     const there = ride(seated.s, w);
     expect(there.s.ride).toBeUndefined();
     expect(there.ticks).toBe(rideTicks(BALLON_SPEC, r.path.length - 1));
@@ -271,17 +289,46 @@ describe('Glutballon: fahren', () => {
     const home = ride(play(back, w, [{ type: 'move', dir: d2, fresh: true }]).s, w);
     expect(w.realm(home.s.player.x, home.s.player.y)).toBe('lava');
     expect(home.s.docked?.[BALLON]).toBe('home');
-    expect(greeting(home.s, r)).toBe(0);
+    expect(greeting(home.s, w, r)).toBe(0);
     const later = play(
       home.s,
       w,
       Array.from({ length: 5 * DOT_TICKS }, () => TICK),
     ).s;
-    expect(greeting(later, r)).toBe(5);
+    expect(greeting(later, w, r)).toBe(5);
     const alight = rides(home.events).find((e) => e.what === 'alight')!;
     expect(ballonFx(alight, home.s)?.score).toEqual(GREET);
     // geht die Figur weiter weg, ist Pünktchen nicht mehr dort
-    expect(greeting({ ...later, player: { ...later.player, x: r.stops.home[0] + 9 } }, r)).toBeUndefined();
+    expect(greeting({ ...later, player: { ...later.player, x: r.stops.home[0] + 9 } }, w, r)).toBeUndefined();
+  });
+
+  it('Pünktchen bleibt beim Abflug sitzen, bis der Ballon mehr als 6 Felder weg ist; bei der Landung ist er schon da', () => {
+    const { s, dir } = nextTo(w, r.stops.home);
+    expect(greeting(s, w, r)).toBe(5); // vom ersten Besuch an
+    let cur = play(s, w, [{ type: 'move', dir, fresh: true }]).s;
+    let saw = false;
+    for (let i = 0; i < 400 && cur.ride; i++) {
+      const res = step(cur, w, TICK, undefined, undefined, RULES);
+      cur = res.state;
+      if (!cur.ride) break;
+      const near = cheb([cur.player.x, cur.player.y], r.stops.home) <= RIDE_PRELOAD;
+      if (rides(res.events).some((e) => e.what === 'go')) expect(greeting(cur, w, r)).toBe(5); // sein „tschipp“
+      if (cur.ride.phase === 'go' && near) saw = true;
+      expect(greeting(cur, w, r)).toBe(near ? 5 : undefined);
+    }
+    expect(saw).toBe(true);
+    // zurück: heranschwebend sitzt er schon da, seine Punkte noch aus
+    const { s: back, dir: d2 } = nextTo(w, r.stops.out, cur.packs);
+    cur = play(back, w, [{ type: 'move', dir: d2, fresh: true }]).s;
+    let landing = false;
+    for (let i = 0; i < 400 && cur.ride; i++) {
+      cur = step(cur, w, TICK, undefined, undefined, RULES).state;
+      if (!cur.ride) break;
+      const near = cheb([cur.player.x, cur.player.y], r.stops.home) <= RIDE_PRELOAD;
+      landing ||= near;
+      expect(greeting(cur, w, r)).toBe(near ? 0 : undefined);
+    }
+    expect(landing).toBe(true);
   });
 
   it('in den ersten 2 s steigt ein Pfeil weg wieder aus; gelenkt wird nie', () => {
@@ -318,14 +365,16 @@ describe('Glutballon: Bild und Töne', () => {
       r.stops.out,
     ]);
     expect(all.find((b) => b.id === 'ballon:stein')).toMatchObject({ x: r.shed[0]![0], y: r.shed[0]![1] });
-    expect(all.some((b) => b.id === 'ballon:puenktchen')).toBe(false); // er ist erst da, wenn der Ballon hier landet
+    // vom ersten Besuch an sitzt Pünktchen auf seinem Stein, alle fünf Punkte leuchten
+    expect(all.find((b) => b.id === 'ballon:puenktchen')).toMatchObject({ key: 'ballon:puenktchen:5' });
+    expect(greeting(nextTo(w, r.stops.out).s, w, r)).toBeUndefined(); // auf der Lichtung nicht
     const body = all.find((b) => b.id === BALLON_ID)!;
     expect([body.x, body.y]).toEqual(r.stops.home);
     expect(body.seat).toBeUndefined();
     expect(gold(body.parts)).toBe(true);
     for (const b of all)
       for (const p of b.parts) {
-        expect(p[9]).toBeDefined(); // fein (Muster, Leuchten oder ausdrücklich ohne)
+        if (!p[8]) expect(p[9]).toBeDefined(); // fein (Muster, Leuchten oder ausdrücklich ohne); Gesichtsteile wie bei `dress`
         expect(red(p[6]) || red(p[7])).toBe(false);
       }
     const after = { ...s, packs: { fahrt: { ballon: { stage: 'bereit', gefahren: true } } } };

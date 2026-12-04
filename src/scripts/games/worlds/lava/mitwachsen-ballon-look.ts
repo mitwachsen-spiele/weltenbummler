@@ -4,8 +4,8 @@
 // zur ersten Fahrt) oder unterwegs, zwischen den Takten gleitend, bei reduzierter Bewegung in ruhigen Sprüngen (`JUMP`);
 // die Höhe kommt nur aus dem Bild (`flightZ`): langsam steigen, niedrig über die höchste Stelle darunter, sanft sinken.
 // Beim Einsteigen macht er „Puff“ (A2 und E3) und die Hülle wird kurz praller. Fährt Glitzi mit (`aboard`), sitzt er auf
-// dem Korbrand neben der Figur (`BALLON_PERCH`). Am Halt in der Bucht sitzt Pünktchen auf seinem Stein, wenn der Ballon
-// dort gelandet ist und die Figur in der Nähe bleibt: Beim Aussteigen leuchten seine fünf Punkte nacheinander auf
+// dem Korbrand neben der Figur (`BALLON_PERCH`). Am Halt in der Bucht sitzt Pünktchen auf seinem Stein, solange der
+// Ballon dort steht, abhebt oder landet und die Figur in der Nähe ist (`greeting`): Beim Aussteigen leuchten seine fünf Punkte nacheinander auf
 // („tschipp“, dann fünf Töne aufwärts), beim Abflug von dort winkt er mit einem „tschipp“. „Gute Nacht“: Steht der Ballon
 // in Sichtweite des Lichtungsbetts, pufft er leise, dann glimmt sein Glutstein nicht mehr. Töne in der C-Pentatonik,
 // leise und tief; kein Feuer, kein Rauch.
@@ -91,28 +91,39 @@ const circle = (end: string, [x, y]: Point, h: H): RideBody => ({
 });
 
 /**
- * Pünktchen grüßt: Er sitzt auf seinem Stein am Halt in der Bucht, wenn der Ballon zuletzt dort gelandet ist oder die
- * Figur dort gerade eingestiegen ist, solange sie höchstens `RIDE_PRELOAD` Felder vom Halt entfernt ist; liefert, wie
- * viele seiner Punkte leuchten (nach dem Aussteigen einer nach dem anderen), sonst undefined (er ist nicht da)
+ * Pünktchen grüßt: Er sitzt auf seinem Stein am Halt in der Bucht, solange die Figur höchstens `RIDE_PRELOAD` Felder vom
+ * Halt entfernt ist und der Ballon dort steht (vom ersten Besuch an), dort einsteigen lässt, von dort abhebt oder dort
+ * landet: Er bleibt beim ganzen Abflug sitzen (sein „tschipp“ beim Abheben kommt von ihm, mitten im Bild) und ist schon
+ * da, wenn der Ballon heranschwebt. Liefert, wie viele seiner Punkte leuchten (alle, bis die Figur in der Bucht
+ * aussteigt; danach einer nach dem anderen), sonst undefined (er ist nicht da)
  */
-export function greeting(state: State, r: RideRoute, frac = 0): number | undefined {
+export function greeting(state: State, world: World, r: RideRoute, frac = 0): number | undefined {
   const home = r.stops.home;
   const ride = own(state);
-  const here = ride ? ride.to === 'out' && ride.phase === 'seated' : state.docked?.[BALLON] === 'home';
+  const here = ride ? true : parked(BALLON_SPEC, r, state, world)?.end === 'home';
   if (!here || cheb([state.player.x, state.player.y], home) > RIDE_PRELOAD) return undefined;
+  if (ride) return ride.to === 'out' ? 5 : 0; // heim: seine Punkte leuchten erst nach dem Aussteigen auf
   const since = state.alighted?.id === BALLON ? state.tick - state.alighted.at + frac : Infinity;
-  return ride ? 5 : Math.min(5, Math.floor(since / DOT_TICKS));
+  return Math.min(5, Math.floor(since / DOT_TICKS));
 }
 
 /** Basaltkreise an beiden Halten, Pünktchens Stein und, wenn er grüßt, Pünktchen darauf (schaut zur Figur) */
-function halts(state: State, r: RideRoute, h: H, frac: number): RideBody[] {
-  const [sx, sy] = r.shed[0]!; // Pünktchens Stein (jede Strecke hat ihn, mitwachsen-ballon.ts)
-  const out: RideBody[] = [
-    circle('home', r.stops.home, h),
-    circle('out', r.stops.out, h),
-    { id: 'ballon:stein', key: 'ballon:stein', x: sx, y: sy, z: h(sx, sy), dir: 's', parts: STONE_PARTS, foot: 0 },
-  ];
-  const dots = greeting(state, r, frac);
+function halts(state: State, world: World, r: RideRoute, h: H, frac: number): RideBody[] {
+  const out: RideBody[] = [circle('home', r.stops.home, h), circle('out', r.stops.out, h)];
+  const [stone] = r.shed; // Pünktchens Stein (mitwachsen-ballon.ts baut keine Strecke ohne ihn)
+  if (!stone) return out;
+  const [sx, sy] = stone;
+  out.push({
+    id: 'ballon:stein',
+    key: 'ballon:stein',
+    x: sx,
+    y: sy,
+    z: h(sx, sy),
+    dir: 's',
+    parts: STONE_PARTS,
+    foot: 0,
+  });
+  const dots = greeting(state, world, r, frac);
   if (dots === undefined) return out;
   const key = `ballon:puenktchen:${dots}`;
   const [x, y, z, dir] = [sx, sy, h(sx, sy) + 0.2, dirTo(state.player.x - sx, state.player.y - sy)];
@@ -157,7 +168,7 @@ export function ballonBodies(state: State, world: World, at: RideAt): readonly R
   const r = ballon.route(world, state);
   if (!r) return [];
   const h: H = (x, y) => standHeight(world, state.openGates, x, y) ?? world.cell(x, y).h;
-  const out = halts(state, r, h, at.frac);
+  const out = halts(state, world, r, h, at.frac);
   const spot = spotOf(state, world, r, h, at);
   if (!spot) return out;
   const look = lookOf(state, at);
