@@ -10,15 +10,19 @@
 // (`late`) oder wird es Abend, bevor es ihn getroffen hat, liegt er schlafend dort (`schlaeft`) und wacht erst am
 // nächsten echten Spieltag auf (`dawnLava` als Haken `dawn`); antippen: Er schnarcht. Läuft die Figur in ihn hinein oder
 // tippt ihn an, leuchten seine fünf Punkte nacheinander auf, dazu fünf Töne aufwärts: „Komm mit“ (`wake`, Stufe
-// `bereit`, gleich gespeichert). Er führt nicht und folgt nicht (kein Begleiter, zu Sehenswürdigkeiten führt immer
+// `bereit`, gleich gespeichert); sonst leuchten sie nur, wenn er wartend leise ruft (`call`), nie schon beim Hinsetzen. Er führt nicht und folgt nicht (kein Begleiter, zu Sehenswürdigkeiten führt immer
 // Glitzi): Glitzi, der am selben Bett liegt, fliegt Kind und Pünktchen (vorn auf seinem Hals, `pillion`) zum Vorfeld des
-// Lavators (`lavaRoute` in worlds/wolken/mitwachsen-flight.ts); solange sitzt er nicht als Wesen am Stein. Kommt die
-// Figur ans Vorfeld (geflogen oder zu Fuß), steht er neben ihr, klopft dreimal (`tap`), und die Plattenreihe legt sich
-// Platte für Platte leise neben dem Weg bis zur Torplatte (`plate`, `packs.lava.platten`, die letzte gleich gespeichert);
-// er tappst auf jede neue Platte und sitzt am Ende auf der letzten, neben der Torplatte, nie auf ihr. Die Platten bleiben
-// Weg der Welt. Das Ritual an der Torplatte regelt mitwachsen-glut.ts. Nie auf Gleis, Torplatte, Plattform oder Lava;
-// läuft die Figur in ihn, solange er am Vorfeld ist, tauscht er den Platz mit ihr (er steht nie im Weg). Gespeichert wird
-// nie, wo er sitzt: Nach dem Laden sitzt er wieder am Stein des Betts der Gegend, in der die Figur ist.
+// Lavators (`lavaRoute` in worlds/wolken/mitwachsen-flight.ts); solange sitzt er nicht als Wesen am Stein. Fliegt
+// Glitzi ersatzweise an ein anderes Bett (kein Flug zum Vorfeld möglich), gehört Pünktchen danach zu diesem Bett. Kommt
+// die Figur ans Vorfeld (geflogen oder zu Fuß), steht er neben ihr, klopft dreimal (`tap`), und die Plattenreihe legt
+// sich Platte für Platte leise neben dem Weg bis zur Torplatte (`plate`, `packs.lava.platten`, die letzte gleich
+// gespeichert); er tappst auf jede neue Platte und sitzt am Ende auf der letzten, neben der Torplatte, nie auf ihr. Geht
+// die Figur vorher weg, wartet er, wo er ist; kommt sie wieder, geht es mit der nächsten Platte weiter (eigene Uhr
+// `since`, nicht gespeichert). Die Platten bleiben Weg der Welt. Das Ritual an der Torplatte regelt mitwachsen-glut.ts.
+// Nie auf Gleis, Torplatte, Plattform oder Lava; läuft die Figur in ihn, solange er am Vorfeld ist, tauscht er den Platz
+// mit ihr (er steht nie im Weg). Gespeichert wird nie, wo er sitzt: Nach dem Laden sitzt er wieder am Stein des
+// gemerkten Betts (`packs.lava.bett`, nur beim Einschlafen und nach einem Flug an ein anderes Bett geändert), auch wenn
+// die Figur woanders ist; nur ohne Platz dort am Stein des Betts ihrer Gegend.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Pünktchen)
 
 import { DIRS } from '../../../../lib/games/front';
@@ -59,6 +63,13 @@ export const TAPS = 3;
 export const PLATE_GAP = 5;
 /** Wartet die Figur, leuchten seine Punkte höchstens so oft leise auf (20 s) */
 export const CALL_EVERY = 200;
+/** So lange (3 s) leuchten seine Punkte nach „Komm mit“ oder einem leisen Ruf über dem Rücken (Bild) */
+export const KOMM_FOR = 30;
+/**
+ * Damit startet seine Ruf-Uhr `rest`, wenn er sich hinsetzt: schon außerhalb der Zeit, in der seine Punkte leuchten
+ * (`CALL_EVERY - rest >= KOMM_FOR`); sie leuchten erst nach `wake` oder `call`
+ */
+export const QUIET = CALL_EVERY - KOMM_FOR;
 /** Betten, an denen er sitzen kann (das Lava-Bett hat seinen Stein erst mit dem Zuhause, Aufgabe 2) */
 export const BEDS: readonly RegionId[] = ['lichtung', 'eis', 'hoehle', 'wolken'];
 
@@ -66,7 +77,6 @@ type Walker = Heralded['animals'][number];
 type Cmd = 'move' | 'action' | 'tick';
 const cheb = (a: { x: number; y: number }, b: { x: number; y: number }) =>
   Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
-const STEPS = Object.values(DIRS);
 /** Niemand da: für Plätze, die nur von der Welt abhängen (Stein und Kissen, je Welt gleich) */
 const NOBODY = { sleeping: true, player: { x: NaN, y: NaN }, animals: [], openGates: [] };
 
@@ -128,7 +138,7 @@ export const punktAt = ([x, y]: Point, to: Point): Walker => ({
   home: { kind: 'region', region: 'lava' },
   realm: 'lava',
   spawn: [x, y],
-  rest: CALL_EVERY,
+  rest: QUIET,
 });
 
 const remove = (s: Heralded) => void (s.animals = s.animals.filter((a) => a.id !== PUNKT));
@@ -160,11 +170,12 @@ export function punktStep(s: Heralded, world: World, cmd: Cmd, events: Events) {
   if (!saved || saved.stage === 'offen') return void (d && remove(s));
   if (s.ride) {
     // mit Glitzi unterwegs zum Vorfeld: Er sitzt vorn auf dessen Hals (das Bild zeigt ihn dort, `pillion`)
-    if (d && s.ride.id === 'wolken' && punktReady(s.packs)) remove(s);
+    if (s.ride.id === 'wolken' && punktReady(s.packs)) aboard(s, world, d);
     return;
   }
   if (s.sleeping) return; // nachts nur die fünf Pünktchen auf dem Stein (Bild)
   if (punktReady(s.packs) && atApron(s, world)) return apron(s, world, d, cmd, events);
+  if (d?.since !== undefined) delete d.since; // die Figur ging vom Vorfeld weg: Kommt sie wieder, geht es weiter
   if (!d) return sitDown(s, world, saved); // er wartet, wo er ist; nach dem Laden am Stein
   wait(s, d, saved, cmd, events);
 }
@@ -192,6 +203,18 @@ function wait(s: Heralded, d: Walker, saved: Punkt, cmd: Cmd, events: Events) {
 }
 
 /**
+ * Im Flug auf Glitzis Hals: kein Wesen. Kommt die Figur dabei an ein Bett mit Stein (höchstens `BEDSIDE` weit), gehört
+ * er zu diesem Bett: Landet Glitzi ersatzweise an einem anderen Bett, sitzt er danach dort
+ */
+function aboard(s: Heralded, world: World, d: Walker | undefined) {
+  if (d) remove(s);
+  const realm = world.realm(s.player.x, s.player.y);
+  const bed = world.homes[realm]?.bed;
+  if (realm === punktBett(s.packs) || !bed || cheb(s.player, { x: bed[0], y: bed[1] }) > BEDSIDE) return;
+  if (stoneOf(world, realm)) s.packs = withPunktBett(s.packs, realm);
+}
+
+/**
  * Beim Einschlafen in einem Bett: Kann er kommen, wird er fällig (am Abend schlafend; das Bild lässt die fünf Pünktchen
  * auf dem Stein aufleuchten, `appear` gleich gespeichert); ist er schon fällig oder bereit, zieht er an dieses Bett
  * (`bett` überschrieben), am Abend schläft er dort. Bis zum Aufwachen ist er kein Wesen
@@ -209,30 +232,35 @@ function sleepIn(s: Heralded, world: World, d: Walker | undefined, events: Event
 }
 
 /**
- * Nach dem Aufwachen oder Laden: Er sitzt auf dem Stein am Bett der Gegend, in der die Figur ist (dieses Bett merkt er
- * sich), sonst am gemerkten Bett; schlafend, seit dem Abend. Ist der Stein besetzt, auf dem nächsten freien Feld daneben
+ * Nach dem Aufwachen oder Laden: Er sitzt auf dem Stein am gemerkten Bett (`packs.lava.bett`: dort, wo das Kind
+ * einschlief), auch wenn die Figur woanders ist; nur ohne gemerktes Bett oder ohne freien Platz dort am Stein des Betts
+ * ihrer Gegend (gemerkt wird das nicht: Das ändern nur Einschlafen und Flug). Schlafend, seit dem Abend. Ist der Stein
+ * besetzt, auf dem nächsten freien Feld daneben
  */
 function sitDown(s: Heralded, world: World, saved: Punkt) {
-  const here = world.realm(s.player.x, s.player.y);
-  const realm = stoneOf(world, here) ? here : punktBett(s.packs);
-  const stone = realm && stoneOf(world, realm);
-  if (!realm || !stone) return;
-  const { bed } = world.homes[realm];
-  const ok = (x: number, y: number) =>
-    world.realm(x, y) === realm && fits(world, x, y) && cheb({ x, y }, { x: bed[0], y: bed[1] }) <= BEDSIDE + 1;
-  const spot = freeNear(s, world, stone, ok, PUNKT);
-  if (!spot) return; // gleich noch einmal
-  const d = punktAt(spot, bed);
+  const spot = (realm: RegionId | undefined) => {
+    const stone = realm && stoneOf(world, realm);
+    if (!realm || !stone) return null;
+    const { bed } = world.homes[realm];
+    const ok = (x: number, y: number) =>
+      world.realm(x, y) === realm && fits(world, x, y) && cheb({ x, y }, { x: bed[0], y: bed[1] }) <= BEDSIDE + 1;
+    const at = freeNear(s, world, stone, ok, PUNKT);
+    return at && { at, bed };
+  };
+  const seat = spot(punktBett(s.packs)) ?? spot(world.realm(s.player.x, s.player.y));
+  if (!seat) return; // gleich noch einmal
+  const d = punktAt(seat.at, seat.bed);
   if (saved.schlaeft) d.nap = true;
-  if (punktBett(s.packs) !== realm) s.packs = withPunktBett(s.packs, realm);
   s.animals.push(d);
 }
 
 /**
  * Am Vorfeld des Lavators (die Figur ist da, er ist bereit): Fehlt er, steht er gleich neben ihr, am Anfang der
- * Plattenreihe (`rowAt`, Feld `ROW`). Dann klopft er dreimal (`TAP_GAP`), danach legt sich je `PLATE_GAP` Takte eine
- * Platte, von vorn bis an die Torplatte (gespeichert `platten`, die letzte gleich); er tappst auf jede neue Platte, wenn
- * dort niemand steht. Liegt die ganze Reihe, sitzt er auf der letzten neben der Torplatte und wartet
+ * Plattenreihe (`rowAt`, Feld `ROW`) bzw. an der nächsten noch fehlenden Platte. Dann klopft er dreimal (`TAP_GAP`),
+ * danach legt sich je `PLATE_GAP` Takte eine Platte, von vorn bis an die Torplatte (gespeichert `platten`, die letzte
+ * gleich); er tappst auf jede neue Platte, wenn dort niemand steht. Seine Uhr dafür ist `since` (nicht gespeichert, ohne
+ * sie neu gestellt): Liegen schon Platten, geht es ohne neues Klopfen mit der nächsten weiter. Liegt die ganze Reihe,
+ * sitzt er auf der letzten neben der Torplatte und wartet
  */
 function apron(s: Heralded, world: World, d: Walker | undefined, cmd: Cmd, events: Events) {
   const row = rowAt(world);
@@ -248,15 +276,15 @@ function apron(s: Heralded, world: World, d: Walker | undefined, cmd: Cmd, event
     const spot = freeNear(s, world, from, ok, PUNKT);
     if (!spot) return;
     d = punktAt(spot, door.mid);
-    // schon gelegte Platten zählen mit: Es geht mit der nächsten weiter, ohne erneut zu klopfen
-    d.rest = laid ? s.tick - (TAPS * TAP_GAP + (laid - 1) * PLATE_GAP) - 1 : s.tick;
     s.animals.push(d);
     events.push({ type: 'herald', what: 'arrive', id: PUNKT, x: d.x, y: d.y });
   }
   delete d.nap;
+  // schon gelegte Platten zählen mit: Es geht mit der nächsten weiter, ohne erneut zu klopfen
+  d.since ??= laid ? s.tick - (TAPS * TAP_GAP + (laid - 1) * PLATE_GAP) - 1 : s.tick;
   if (cmd !== 'tick') return;
   if (laid >= ROW) return hopTo(s, world, d, row[0]!, door.mid);
-  const t = s.tick - d.rest;
+  const t = s.tick - d.since;
   if (t >= 0 && t < TAPS * TAP_GAP && t % TAP_GAP === 0) {
     d.dir = dirTo(door.mid[0] - d.x, door.mid[1] - d.y);
     events.push({ type: 'herald', what: 'tap', id: PUNKT, x: d.x, y: d.y, n: t / TAP_GAP });
@@ -328,9 +356,6 @@ function swap(s: Heralded, world: World, d: Walker, dir: MoveCmd['dir'], events:
 /** Steht ein Feld frei für ihn (die Glutkaskade: neben der Torplatte sitzen) */
 export const freeFor = (s: Heralded, world: World, x: number, y: number) =>
   fits(world, x, y) && standHeight(world, s.openGates, x, y) !== null && !occupied(s, x, y, PUNKT);
-
-/** Nachbarfelder (für Tests und das Ritual) */
-export const around = ([x, y]: Point): Point[] => STEPS.map(([dx, dy]): Point => [x + dx, y + dy]);
 
 /** Pünktchens Regeln für `step` (`WorldRules.herald`) */
 export const PUNKT_RULES: HeraldRules = { step: punktStep, meet: punktMeet };

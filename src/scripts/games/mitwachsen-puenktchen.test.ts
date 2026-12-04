@@ -7,12 +7,22 @@
 // (Eis-Welt, Grotte, Wolkenwelt, Fahr-Engine, Lava-Welt), Welten je Seed einmal. Hier im Kern, weil es zwei Pakete
 // zusammen prüft (Lava-Welt und Glitzi aus der Wolkenwelt; Pakete importieren einander nicht, auch in Tests nicht).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { GATES, REGIONS, animalId, keyOf, type Point, type RegionId } from '../../data/games/mitwachsen';
+import {
+  GATES,
+  REGIONS,
+  animalId,
+  keyOf,
+  regionAnimalList,
+  type Point,
+  type RegionId,
+} from '../../data/games/mitwachsen';
 import { tryLive } from '../../data/games/mitwachsen-live';
 import { DIRS, type Dir } from '../../lib/games/front';
 import { rowOf } from './mitwachsen-bay';
 import { HEAVE_END } from './mitwachsen-guide';
+import type { Heralded } from './mitwachsen-herald';
 import { lavaWanted } from './mitwachsen-pack';
+import { stageOf } from './mitwachsen-ride-save';
 import { withPillion } from './mitwachsen-ride-view';
 import { initialState, step, type Cmd, type GameEvent, type State } from './mitwachsen-state';
 import { lageOf, leadTicks } from './mitwachsen-turn-pace';
@@ -20,8 +30,8 @@ import { canStep, createWorld, standHeight, type World } from './mitwachsen-worl
 import { BAHN_PACK, BUILT, EIS_PACK, FAHRT_PACK, HOEHLE_PACK, LAVA_PACK, WOLKEN_PACK } from './test-worlds';
 import { DRACHE, cushionOf, saddled } from './worlds/wolken/mitwachsen-drache';
 import { FLIGHT_ID, NECK, flightBodies } from './worlds/wolken/mitwachsen-flight-look';
-import { drache, lavaRoute, lavaTrip } from './worlds/wolken/mitwachsen-flight';
-import { OPEN, OPEN_TICKS, glutAjar } from './worlds/lava/mitwachsen-glut';
+import { drache, feastDue, lavaRoute, lavaTrip } from './worlds/wolken/mitwachsen-flight';
+import { OPEN, OPEN_TICKS, PUFF_GAP, glutAjar } from './worlds/lava/mitwachsen-glut';
 import {
   ROW,
   dawnLava,
@@ -35,10 +45,14 @@ import {
 import { lacks, punktBodies, punktFx } from './worlds/lava/mitwachsen-puenktchen-look';
 import {
   BEDS,
+  NEAR_ROW,
+  PLATE_GAP,
   PUNKT,
   STONE,
+  TAPS,
   atApron,
   cushionAt,
+  punktStep,
   punktWanted,
   rowAt,
   stoneOf,
@@ -96,12 +110,15 @@ function awake(w: World, realm: RegionId, packs: Record<string, unknown> = {}, m
 }
 
 /** Einschlafen: zum Bett schauen und schlafen gehen (`late`: zur „ins Bett“-Zeit), dann so lange warten, bis eine Taste weckt */
-function sleepThere(s: State, w: World, late = false): Run {
+function sleepThere(s: State, w: World, late = false, wait = 40): Run {
   const bed = w.homes[w.realm(s.player.x, s.player.y)].bed;
   const dir = (Object.entries(DIRS) as [Dir, readonly [number, number]][]).find(
     ([, [dx, dy]]) => s.player.x + dx === bed[0] && s.player.y + dy === bed[1],
   )?.[0];
-  return run({ ...s, late, player: { ...s.player, dir: dir ?? s.player.dir } }, w, [{ type: 'action' }, ...ticks(40)]);
+  return run({ ...s, late, player: { ...s.player, dir: dir ?? s.player.dir } }, w, [
+    { type: 'action' },
+    ...ticks(wait),
+  ]);
 }
 /** Aufwachen (eine Taste) und zwei Takte */
 const wake = (s: State, w: World) => run({ ...s, late: false }, w, [{ type: 'move', dir: 's' }, ...ticks(2)]);
@@ -387,5 +404,237 @@ describe('Pünktchen: Flug, Plattenreihe und Glutkaskade', () => {
     expect(lacks(base, 'wolken')).toBeUndefined();
     tryLive('lava', false);
     expect(lacks(base, 'lava')).toBeUndefined();
+  });
+});
+
+/** Ein Takt nach dem anderen; je Takt die Ereignisse mit dem Takt, an dem sie kamen */
+function tickRun(s: State, w: World, n: number, each?: (s: State) => void) {
+  const log: { tick: number; e: GameEvent }[] = [];
+  for (let i = 0; i < n; i++) {
+    const r = run(s, w, [TICK]);
+    s = r.s;
+    for (const e of r.events) log.push({ tick: s.tick, e });
+    each?.(s);
+  }
+  return { s, log };
+}
+const whats = <T extends { e: GameEvent }>(log: T[], what: string) =>
+  log.filter(({ e }) => e.type === 'herald' && e.id === PUNKT && e.what === what);
+/** Ein freies Feld der Lichtung am Vorfeld (nah an der Reihe, nicht auf ihr, kein Gleis, keine Torplatte) */
+function apronSpot(s: State, w: World): Point {
+  const row = rowAt(w);
+  const on = new Set(row.map(key));
+  const end = row.at(-1)!;
+  for (let r = 1; r < NEAR_ROW; r++)
+    for (let dy = -r; dy <= r; dy++)
+      for (let dx = -r; dx <= r; dx++) {
+        const [x, y] = [end[0] + dx, end[1] + dy];
+        const c = w.cell(x, y);
+        if (on.has(key([x, y])) || c.plate || c.rail || c.portal || c.deco || w.realm(x, y) !== 'lichtung') continue;
+        if (standHeight(w, s.openGates, x, y) === null || s.animals.some((a) => a.x === x && a.y === y)) continue;
+        if (atApron({ player: { x, y, dir: 's' } }, w)) return [x, y];
+      }
+  throw new Error('kein Feld am Vorfeld');
+}
+const goTo = (s: State, [x, y]: Point): State => ({ ...s, player: { x, y, dir: 's' } });
+/** Bereit (nach „Komm mit“) am Lichtungsbett, `packs` dazu */
+const ready = (w: World, packs: Record<string, unknown> = {}) => {
+  const s = into(due(w, 'lichtung').s, w).s;
+  return { ...s, packs: { ...s.packs, ...packs } };
+};
+/** Saturation (HSV) einer Farbe `#rrggbb` */
+const saturation = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const max = Math.max(r!, g!, b!);
+  return max ? (max - Math.min(r!, g!, b!)) / max : 0;
+};
+
+describe('Pünktchen: zu Fuß, Platz tauschen, Laden, Glutkaskade', () => {
+  it('zu Fuß ans Vorfeld: Er kommt vom Stein neben die Figur, klopft dreimal, dann die ganze Reihe; nie auf falschem Feld', () => {
+    const w = worldFor(1);
+    const s = ready(w);
+    const stone = stoneOf(w, 'lichtung')!;
+    expect(key([punkt(s)!.x, punkt(s)!.y])).toBe(key(stone));
+    const bad: string[] = [];
+    const r = tickRun(goTo(s, apronSpot(s, w)), w, 60, (c) => {
+      const f = wrongField(c, w);
+      if (f) bad.push(f);
+    });
+    expect(whats(r.log, 'arrive')).toHaveLength(1);
+    expect(whats(r.log, 'tap')).toHaveLength(TAPS);
+    expect(whats(r.log, 'plate')).toHaveLength(ROW);
+    expect(plattenOf(r.s.packs)).toBe(ROW);
+    expect(key([punkt(r.s)!.x, punkt(r.s)!.y])).toBe(key(rowAt(w)[0]!));
+    expect(bad).toEqual([]);
+  });
+
+  it('liegen schon drei Platten: kein neues Klopfen, die übrigen vier je `PLATE_GAP` Takte', () => {
+    const w = worldFor(1);
+    const s = ready(w, withPlatten({ lava: { punkt: { stage: 'bereit' }, bett: 'lichtung' } }, 3));
+    const r = tickRun(goTo(s, apronSpot(s, w)), w, 40);
+    expect(whats(r.log, 'tap')).toEqual([]);
+    const plates = whats(r.log, 'plate');
+    expect(plates.map(({ e }) => (e.type === 'herald' ? e.n : 0))).toEqual([4, 5, 6, 7]);
+    const at = plates.map(({ tick }) => tick);
+    expect(at.slice(1).map((t, i) => t - at[i]!)).toEqual([PLATE_GAP, PLATE_GAP, PLATE_GAP]);
+  });
+
+  it('weg vom Vorfeld und zurück: Er wartet; danach geht es mit der nächsten Platte weiter, eine je `PLATE_GAP`', () => {
+    const w = worldFor(1);
+    const s = ready(w);
+    const spot = apronSpot(s, w);
+    // bis drei Platten liegen
+    let cur = goTo(s, spot);
+    for (let i = 0; i < 80 && plattenOf(cur.packs) < 3; i++) cur = run(cur, w, [TICK]).s;
+    expect(plattenOf(cur.packs)).toBe(3);
+    // weg, ins Gletschertal
+    const away = w.homes.eis.wake[0]!;
+    const gone = tickRun(goTo(cur, away), w, 300);
+    expect(atApron(gone.s, w)).toBe(false);
+    expect(plattenOf(gone.s.packs)).toBe(3);
+    expect((punkt(gone.s) as { since?: number } | undefined)?.since).toBeUndefined();
+    // zurück: kein Klopfen, die nächste Platte, dann je `PLATE_GAP` eine, nie zwei auf einmal
+    const back = tickRun(goTo(gone.s, spot), w, 40);
+    expect(whats(back.log, 'tap')).toEqual([]);
+    const plates = whats(back.log, 'plate');
+    expect(plates.map(({ e }) => (e.type === 'herald' ? e.n : 0))).toEqual([4, 5, 6, 7]);
+    const at = plates.map(({ tick }) => tick);
+    expect(at[0]! - gone.s.tick).toBeGreaterThan(1);
+    expect(at.slice(1).map((t, i) => t - at[i]!)).toEqual([PLATE_GAP, PLATE_GAP, PLATE_GAP]);
+  });
+
+  it('am Vorfeld in ihn gelaufen: Er tauscht den Platz, die Figur geht weiter', () => {
+    const w = worldFor(1);
+    const s = ready(w);
+    const laid = tickRun(goTo(s, apronSpot(s, w)), w, 60).s;
+    const d = punkt(laid)!;
+    const near = beside(laid, w, [d.x, d.y])!;
+    const was = [near.player.x, near.player.y] as const;
+    const r = run(near, w, [{ type: 'move', dir: near.player.dir }]);
+    expect(key([r.s.player.x, r.s.player.y])).toBe(key([d.x, d.y]));
+    const moved = punkt(r.s)!;
+    expect(key([moved.x, moved.y])).not.toBe(key([d.x, d.y]));
+    if (!w.cell(...was).plate) expect(key([moved.x, moved.y])).toBe(key(was));
+    expect(wrongField(r.s, w)).toBeNull();
+  });
+
+  it('nach dem Laden sitzt er am Stein des gemerkten Betts, auch wenn die Figur in einer anderen Gegend ist', () => {
+    const w = worldFor(1);
+    const night = sleepThere(awake(w, 'eis'), w);
+    expect(punktBett(night.s.packs)).toBe('eis');
+    const loaded = initialState(w, { openGates: [...OPEN_GATES], met: [...ALL_MET], packs: night.s.packs });
+    const [bx, by] = w.homes.lichtung.bed;
+    const r = wake({ ...loaded, player: { x: bx, y: by + 1, dir: 's' } }, w);
+    expect(w.realm(r.s.player.x, r.s.player.y)).toBe('lichtung');
+    const d = punkt(r.s)!;
+    expect(w.realm(d.x, d.y)).toBe('eis');
+    expect(key([d.x, d.y])).toBe(key(stoneOf(w, 'eis')!));
+    expect(punktBett(r.s.packs)).toBe('eis');
+  });
+
+  it('gibt es keinen Flug zum Vorfeld, fliegt Glitzi von Bett zu Bett, und Pünktchen sitzt danach am Stein des neuen Betts', () => {
+    const w = worldFor(1);
+    const s = ready(w) as unknown as Heralded;
+    // im Flug (Pünktchen auf Glitzis Hals) an ein anderes Bett gekommen
+    const [bx, by] = w.homes.eis.bed;
+    const flying: Heralded = {
+      ...s,
+      ride: { id: 'wolken' } as Heralded['ride'],
+      player: { x: bx, y: by + 1, dir: 's' },
+    };
+    flying.animals = [...s.animals];
+    punktStep(flying, w, 'tick', []);
+    expect(flying.animals.some((a) => a.id === PUNKT)).toBe(false);
+    expect(punktBett(flying.packs)).toBe('eis');
+    const landed = { ...(flying as unknown as State), ride: undefined };
+    const r = run(landed, w, ticks(2));
+    expect(key([punkt(r.s)!.x, punkt(r.s)!.y])).toBe(key(stoneOf(w, 'eis')!));
+  });
+
+  it('jede Taste in der Glutkaskade: Die Figur hüpft, ein Extra-Dampfring höchstens alle `PUFF_GAP` Takte', () => {
+    const w = worldFor(1);
+    const door = w.gates.get('lava')!;
+    const s = ready(w);
+    let cur = tickRun(goTo(s, apronSpot(s, w)), w, 60).s;
+    const plate = [door.mid[0] - door.out[0] * 2, door.mid[1] - door.out[1] * 2] as const;
+    cur = { ...cur, player: { x: plate[0], y: plate[1], dir: 'n' }, still: 0 };
+    for (let i = 0; i < 200 && cur.heave?.n !== 1; i++) cur = run(cur, w, [TICK]).s;
+    expect(cur.heave).toMatchObject({ gate: 'lava', n: 1 });
+    const hops: number[] = [];
+    const puffs: number[] = [];
+    for (let i = 0; i < 30; i++) {
+      const r = run(cur, w, [{ type: 'move', dir: 'n' }, TICK]);
+      cur = r.s;
+      hops.push(...r.events.filter((e) => e.type === 'hop').map(() => cur.tick));
+      for (const e of r.events) if (e.type === 'herald' && e.what === 'cool' && e.n === 2) puffs.push(cur.tick);
+    }
+    expect(hops).toHaveLength(30);
+    expect(key([cur.player.x, cur.player.y])).toBe(key(plate)); // sie bleibt auf der Platte
+    expect(puffs.length).toBeGreaterThanOrEqual(2);
+    expect(puffs.slice(1).every((t, i) => t - puffs[i]! >= PUFF_GAP)).toBe(true);
+  });
+});
+
+describe('Pünktchen: Bild', () => {
+  const dotsOf = (s: State, w: World, at = AT) =>
+    punktBodies(s, w, at).filter((b) => b.id.startsWith('lava:punkt:') && b.id !== 'lava:punkt:hals');
+
+  it('beim Hinsetzen leuchten seine Punkte nicht (erst bei „Komm mit“ oder einem leisen Ruf)', () => {
+    const w = worldFor(1);
+    const morning = due(w, 'lichtung').s;
+    expect(punkt(morning)).toBeDefined();
+    expect(dotsOf(morning, w)).toEqual([]);
+    expect(dotsOf(run(morning, w, ticks(40)).s, w)).toEqual([]);
+    // auch nach dem Laden nicht
+    const loaded = initialState(w, { openGates: [...OPEN_GATES], met: [...ALL_MET], packs: morning.packs });
+    const sat = wake({ ...loaded, player: morning.player }, w).s;
+    expect(punkt(sat)).toBeDefined();
+    expect(dotsOf(sat, w)).toEqual([]);
+  });
+
+  it('bei reduzierter Bewegung leuchten alle fünf zugleich: nachts auf dem Stein und bei „Komm mit“', () => {
+    const w = worldFor(1);
+    const night = sleepThere(awake(w, 'lichtung'), w, false, 0).s;
+    expect(night.sleeping).toBe(true);
+    const stoneDots = (reduced: boolean) =>
+      punktBodies(night, w, { ...AT, frac: 0, reduced }).filter((b) => b.id.startsWith('lava:pünktchen'));
+    expect(stoneDots(false).length).toBeLessThan(5);
+    expect(stoneDots(true)).toHaveLength(5);
+    const komm = into(wake(run(night, w, ticks(40)).s, w).s, w).s;
+    expect(dotsOf(komm, w, { ...AT, frac: 0 }).length).toBeLessThan(5);
+    expect(dotsOf(komm, w, { ...AT, frac: 0, reduced: true })).toHaveLength(5);
+  });
+
+  it('was aufstiebt, ist nie Orange oder Gelb wie Funken: nur Weiß, Vanille, Honig oder weißer Dampf', () => {
+    const all = ['appear', 'nap', 'snore', 'wake', 'call', 'arrive', 'tap', 'plate', 'cool', 'board'] as const;
+    const colors = all.flatMap((what) =>
+      [0, 1, 2].flatMap((n) => punktFx({ type: 'herald', what, id: PUNKT, x: 0, y: 0, n })?.burst ?? []),
+    );
+    expect(colors.length).toBeGreaterThan(0);
+    for (const c of colors) expect(saturation(c), c).toBeLessThanOrEqual(0.5);
+  });
+});
+
+describe('Pünktchen und Glitzis Fest', () => {
+  it('Fest fällig und Pünktchen bereit am Wolkenbett: Glitzi fliegt zum Vorfeld, das Fest bleibt für später', () => {
+    const w = worldFor(1);
+    const cloud = REGIONS.find((r) => r.id === 'wolken')!;
+    const garden = regionAnimalList(cloud).map(({ id, species }) => ({ id, species }));
+    const packs = { ...glitziAt('wolken'), lava: { punkt: { stage: 'bereit' }, bett: 'wolken' } };
+    const s0 = initialState(w, { openGates: [...OPEN_GATES], met: [...ALL_MET], packs, garden });
+    const [bx, by] = w.homes.wolken.bed;
+    const s = run({ ...s0, player: { x: bx, y: by, dir: 's' } }, w, [{ type: 'move', dir: 's' }, ...ticks(2)]).s;
+    expect(feastDue(s)).toBe(true);
+    expect(lavaTrip(s)).toBe(true);
+    expect(drache.feast!(s, w)).toBe(false);
+    expect(drache.route(w, s)).toBe(lavaRoute(w, 'wolken'));
+    let feast = false;
+    const flown = fly(s, w, (c) => void (c.ride?.feast && (feast = true)));
+    expect(feast).toBe(false);
+    expect(flown.events.some((e) => e.type === 'ride' && e.what === 'feast')).toBe(false);
+    expect(flown.s.ride).toBeUndefined();
+    expect(atApron(flown.s, w)).toBe(true);
+    expect(stageOf(flown.s.packs, 'wolken')).toBe('offen'); // noch kein Fest
+    expect(feastDue(flown.s)).toBe(true); // es bleibt fällig
   });
 });

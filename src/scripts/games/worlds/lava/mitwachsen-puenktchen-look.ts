@@ -9,7 +9,7 @@
 // (sie bleibt nach dem Öffnen als Weg). Töne in der C-Pentatonik, nichts lauter als die Tiere: „tschipp“, fünf Töne
 // aufwärts, leises „Zzz“, ein weiches Klopfen, je Platte ein leises aufsteigendes „blubb“ (jede zweite mit einem weißen
 // Dampfwölkchen), an der Kaskade vier weiche „tsss“ mit tiefem Ton und der Akkord beim Öffnen. Kein Rot, kein Feuer,
-// Dampf ist weiß. Was dem Lavator fehlt (`lacks`): die erste noch nicht getroffene Art (alle offenen Welten samt
+// keine Funken: Was aufstiebt, ist weißer Dampf oder das Glitzern der Lava-Welt in Weiß, Vanille und Honig. Was dem Lavator fehlt (`lacks`): die erste noch nicht getroffene Art (alle offenen Welten samt
 // Wolken), dann Pünktchen selbst, bis er bereit ist und die Reihe liegt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Pünktchen)
 
@@ -17,8 +17,6 @@ import { DIRS } from '../../../../lib/games/front';
 import { keyInPlay, type GateId, type SpeciesId } from '../../../../data/games/mitwachsen';
 import {
   DOTS_F,
-  DOT,
-  DOT_LIT,
   DOT_PARTS,
   DOT_SIZE,
   DOT_Z,
@@ -28,6 +26,7 @@ import {
   STONE_PARTS,
 } from '../../../../data/games/worlds/lava/mitwachsen-puenktchen-model';
 import { dirTo } from '../../mitwachsen-free';
+import { SPARKS } from '../../mitwachsen-glyphs';
 import { OPENING, unmet } from '../../mitwachsen-guide';
 import type { HeraldEvent, Heralded } from '../../mitwachsen-herald';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
@@ -36,17 +35,19 @@ import { standHeight, type World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { OPEN, STEPS } from './mitwachsen-glut';
 import { ROW, plattenOf, punktBett, punktOf } from './mitwachsen-lava-save';
-import { CALL_EVERY, GATE, PUNKT, atApron, punktReady, rowAt, stoneOf } from './mitwachsen-puenktchen';
+import { CALL_EVERY, GATE, KOMM_FOR, PUNKT, atApron, punktReady, rowAt, stoneOf } from './mitwachsen-puenktchen';
 
 /** In der Nacht leuchtet je so viele Takte (0,5 s) ein Pünktchen mehr auf dem Stein auf */
 export const DOT_TICKS = 5;
-/** „Komm mit“: je so viele Takte (0,3 s) ein Punkt mehr über seinem Rücken, so lange (3 s) leuchten sie */
+/** „Komm mit“: je so viele Takte (0,3 s) ein Punkt mehr über seinem Rücken, `KOMM_FOR` Takte (3 s) leuchten sie */
 export const KOMM_TICKS = 3;
-export const KOMM_FOR = 30;
 /** Weißer Dampf (Plattenreihe, Kaskade): nie grau, nie Rauch */
 const STEAM = ['#ffffff', '#f6f6f2'] as const;
-/** Funken bei „Komm mit“ und beim Öffnen: Orange, Vanille, Gelb (kein Rot) */
-const GLOW = [DOT, DOT_LIT, '#ffd34d'] as const;
+/**
+ * Glitzern bei „Komm mit“ und beim Öffnen: das der Lava-Welt (Weiß, Vanille, Honig wie an den Brücken), kein Orange,
+ * kein Gelb, nichts, das wie Funken aus Feuer aussieht
+ */
+const GLITTER = SPARKS.lava;
 
 const C5 = 523.25;
 const PENTA = [C5, 587.33, 659.25, 783.99, 880]; // C–D–E–G–A
@@ -83,7 +84,7 @@ const chord = (): Scored[] => [C5, 659.25, 783.99, 880, 1046.5].map((f): Scored 
 /**
  * Ton und Bild zu einem Ereignis von Pünktchen: fällig beim Einschlafen (`appear`: fünf ganz leise Töne aufwärts, wie
  * die Pünktchen auf dem Stein), zieht an ein anderes Bett (`nap`) oder schnarcht (`snore`: Zzz), „Komm mit“ (`wake`:
- * tschipp, fünf Töne aufwärts, Hüpfer, Funken in Orange und Vanille), ruft leise oder tauscht den Platz (`call`), ist
+ * tschipp, fünf Töne aufwärts, Hüpfer, Glitzern in Weiß, Vanille und Honig), ruft leise oder tauscht den Platz (`call`), ist
  * am Vorfeld bzw. neben der Torplatte (`arrive`: Hüpfer, Herz), klopft (`tap`), eine Platte legt sich (`plate`), die
  * Glutkaskade (`cool`: 0 Klopfen und vier „tsss“, 1 Akkord beim Öffnen, 2 Extra-Dampfring), tappst durch das Tor
  * (`board`); Ereignisse eines anderen Boten: undefined
@@ -98,7 +99,7 @@ export function punktFx(e: HeraldEvent): RideFx | undefined {
     case 'snore':
       return { score: [ZZZ], zzz: true };
     case 'wake':
-      return { score: [...tschipp(), ...five(0.2)], who: e.id, burst: GLOW };
+      return { score: [...tschipp(), ...five(0.2)], who: e.id, burst: GLITTER };
     case 'call':
       return { score: tschipp(0, 0.03), who: e.id };
     case 'arrive':
@@ -109,7 +110,7 @@ export function punktFx(e: HeraldEvent): RideFx | undefined {
       return { score: [blubb(e.n ?? 1)], ...((e.n ?? 1) % 2 === 0 && { burst: STEAM }) };
     case 'cool':
       if (e.n === 0) return { score: [knock(), ...[0, 1, 2, 3].flatMap((i) => tsss(0.3 + i * step))], who: e.id };
-      if (e.n === 1) return { score: chord(), who: e.id, heart: true, burst: GLOW };
+      if (e.n === 1) return { score: chord(), who: e.id, heart: true, burst: GLITTER };
       return { score: [[1567.98, 0.3, 'sine', 0.012, 0.75, 0]], burst: STEAM };
     case 'board':
       return { score: [...tschipp(), ...five(0.15, 0.1, 0.03)] };

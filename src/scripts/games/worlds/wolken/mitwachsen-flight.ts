@@ -24,7 +24,8 @@
 // Seit #96 (Lava-Welt, Aufgabe 5): Hat Pünktchen „Komm mit“ gesagt und ist das Lavator noch zu (`lavaTrip`, liest nur
 // `packs.lava.punkt` des Pakets der Lava-Welt), fliegt er von jedem Bett Kind und Pünktchen (vorn auf seinem Hals, Bild in
 // mitwachsen-flight-look.ts) zum Vorfeld des Lavators (`lavaRoute`: wie seine Flüge von Bett zu Bett hinaus auf die
-// Lichtung, dann vor die Plattenreihe) und steht nach der Landung als Wesen neben der Figur.
+// Lichtung, dann vor die Plattenreihe) und steht nach der Landung als Wesen neben der Figur. Dieser Flug ist nie sein
+// Fest: Ist es zugleich fällig, bleibt es für einen späteren Heimflug vom Wolkenbett.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Glitzi fliegt)
 
 import { flightPath } from '../../../../lib/games/flight';
@@ -333,13 +334,15 @@ export const drache: Vehicle = {
       bett === 'wolken' && (ride?.id === RIDE ? ride.feast : !!garden && feastDue({ packs: s.packs, garden }));
     if (buddy(dracheOf(s.packs))) {
       if (!open) return undefined;
-      // Pünktchen hat „Komm mit“ gesagt: von jedem Bett zum Vorfeld des Lavators (#96), sonst wie immer
-      const lava = lavaTrip(s) ? lavaRoute(world, bett) : undefined;
-      return lava ?? ((fest && feastRoute(world)) || buddyRoute(world, bett, glides(world, bett)));
+      // Pünktchen hat „Komm mit“ gesagt: von jedem Bett zum Vorfeld des Lavators (#96), nie als Fest (das bleibt für
+      // einen späteren Heimflug fällig); gibt es den Flug nicht, wie immer von Bett zu Bett, ebenfalls ohne Fest
+      if (lavaTrip(s)) return lavaRoute(world, bett) ?? buddyRoute(world, bett, glides(world, bett));
+      return (fest && feastRoute(world)) || buddyRoute(world, bett, glides(world, bett));
     }
     return open ? undefined : flightRoute(world, bett);
   },
-  feast: (s) => feastDue(s),
+  // Fest und Flug zum Lavator schließen einander aus: Erst fliegt er mit Pünktchen zum Vorfeld (#96)
+  feast: (s) => !lavaTrip(s) && feastDue(s),
   exit(s, world, end) {
     const r = end === 'out' && buddy(dracheOf(s.packs)) ? drache.route(world, s) : undefined;
     return r ? exitsAt(world, r) : [];
