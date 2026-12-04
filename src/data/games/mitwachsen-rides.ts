@@ -36,7 +36,8 @@ export type RideId =
   | 'rutsche'
   | 'topf' // Stapftopf, die Rundfahrt der Lava-Welt (#96, Aufgabe 7): ein Kupfertopf auf vier Beinen, einmal um den Glutsee
   | 'kran' // Drehkran, die zweite Rundfahrt der Lava-Welt (#96, Aufgabe 8): ein Topf am Metallarm, einmal herum über den See
-  | 'ballon'; // Glutballon, das Pendel der Lava-Welt zur Lichtung (#96, Aufgabe 6)
+  | 'ballon' // Glutballon, das Pendel der Lava-Welt zur Lichtung (#96, Aufgabe 6)
+  | 'obsidian'; // Obsidianrutsche der Lava-Welt (#96, Aufgabe 10): nur bergab vom Terrassenberg ans Dampftal
 
 /**
  * Vorladen am Halt (`RIDE_PRELOAD`, Konzept „Reisewege“): Steht die Figur höchstens so viele Felder (Schachbrett) vor
@@ -333,6 +334,18 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     pace: 0.4,
     signal: [1567.98, 1318.51, 1046.5],
     color: '#f7b3c2',
+    slide: true,
+  },
+  // Obsidianrutsche der Lava-Welt (#96, Aufgabe 10): eine runde Moosmatte gleitet gut 30 Felder vom obersten
+  // Terrassenrand hinab bis an den Rand des Dampftals, mit gut 4 Feldern je s etwa 7 s; Signal E6 → D6 → A5 (abwärts wie
+  // die anderen Rutschen, aber eigene Töne). Ein Spielgerät, keine Rundfahrt
+  {
+    id: 'obsidian',
+    gate: 'lava',
+    ticks: [60, 90],
+    pace: 0.45,
+    signal: [1318.51, 1174.66, 880],
+    color: '#3a3242',
     slide: true,
   },
 ];

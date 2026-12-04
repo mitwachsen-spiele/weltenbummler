@@ -182,6 +182,50 @@ export const LAVA = {
   nest: [-12, 64] as Spot,
   mud: [13, 57] as Spot,
   /**
+   * Spielorte (Aufgabe 10, Entwurf Teil G „Feine Dinge“), alle vom ersten Besuch an, alle Sehenswürdigkeiten, zu denen
+   * Glitzi führt. `numpath`: neun runde, dunkle Zahlensteine 1 bis 9 von der Bucht ins Dampftal (flach, begehbar; die
+   * Ziffer leuchtet beim Betreten in Vanille). `organ`: die Säulenorgel im Säulenfeld, fünf Basaltsäulen als Treppe
+   * `steps` (je eine Stufe über dem Sand) in einer Reihe quer ab `at`, davor und dahinter feste Orgelpfeifen (so trennt
+   * keine Stufe über eins zwei begehbare Felder). `slide`: Wegpunkte der Obsidianrutsche vom obersten Terrassenrand hinab
+   * bis an den Rand des Dampftals (nie bergauf). `kuller`: Kullerglut, kleine runde warme Steine in zwei Grüppchen im
+   * Säulenfeld (begehbar, kullern beim Hineinlaufen zwei Felder zur Seite). `cairns`: das Steinmännchen und Platz für zwei
+   * weitere Türme auf der obersten Terrasse (fest; jedes Hineinlaufen setzt einen Stein obendrauf, bis zu drei)
+   */
+  play: {
+    numpath: [
+      [-2, 7],
+      [-3, 8],
+      [-3, 9],
+      [-4, 10],
+      [-5, 11],
+      [-6, 12],
+      [-6, 13],
+      [-7, 14],
+      [-8, 15],
+    ] as readonly Spot[],
+    organ: { at: [9, 62] as Spot, steps: [1, 2, 3, 2, 1] as readonly number[] },
+    slide: [
+      [-11, 61],
+      [-13, 59],
+      [-15, 57],
+      [-16, 55],
+      [-16, 33],
+    ] as readonly Spot[],
+    kuller: [
+      [6, 58],
+      [7, 59],
+      [6, 60],
+      [15, 58],
+      [16, 59],
+      [15, 60],
+    ] as readonly Spot[],
+    cairns: [
+      [-9, 65],
+      [-13, 65],
+      [-9, 61],
+    ] as readonly Spot[],
+  },
+  /**
    * Lieblingsorte der acht Tiere (Aufgabe 3, Entwurf Teil C): Das erste Tier jeder Art wohnt dort, die anderen drei verteilt
    * der Seed über die ganze Welt (`spawnsOf` in worlds/lava/mitwachsen-lava-tiere.ts). `at` ist der Platz [quer, vom Tor
    * weg]; mit `near` zählt das Ding dieser Art, das dem Platz am nächsten liegt, und dort der nächste freie Wohnplatz.
@@ -286,6 +330,21 @@ export const LAVA_COLORS = {
   water: ['#5fb4dc', '#8fd0ec'] as const,
   warm: ['#5e4a3e', '#b9824a'] as const,
   shine: '#ffe9c2',
+  /**
+   * Spielorte (Aufgabe 10): Zahlenstein dunkel, die Ziffer gedämpft und beim Betreten hell in Vanille (nie Orange);
+   * Basaltsäulen der Orgel (Seite, oben) mit hellem Klangring; Obsidian der Rutsche dunkel mit Glanz in Vanille; Kullerglut
+   * rund, warmer Stein mit gedämpft glimmendem Kern (glüht nie offen); Steinmännchen aus runden grauen Basaltkieseln
+   */
+  numstone: ['#3e302a', '#54443a'] as const,
+  numdim: '#b7a17a',
+  numlit: '#fff3c4',
+  column: ['#4a3a32', '#62503f'] as const,
+  ring: '#d9c7a0',
+  obsidian: ['#2a2230', '#3a3242'] as const,
+  gloss: '#ffe9c2',
+  kuller: ['#6e5444', '#8a6a52'] as const,
+  core: '#e8a54a',
+  pebble: ['#7d6e64', '#978677'] as const,
 };
 
 /**

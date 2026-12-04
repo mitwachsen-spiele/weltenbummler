@@ -16,6 +16,7 @@ import { lavaRow } from '../../mitwachsen-apron';
 import { PACK_IDS } from '../../mitwachsen-packs';
 import { EIS_PACK, LAVA_PACK, PACKS, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { lanePath, lavaPlan, placeLava } from './mitwachsen-lava';
+import { organSpots } from './mitwachsen-lava-spielorte-place';
 import { glutBox, glutTop, knobBoxes } from './mitwachsen-lava-look';
 import { pack } from '.';
 
@@ -34,6 +35,8 @@ const FOUR = [
 const lavaWorld = (seed: number) => worldOf(seed, [EIS_PACK, LAVA_PACK]);
 const placeOf = (seed: number) => kesselPlace(seed, LAVA_PACK) as ReturnType<typeof placeLava>;
 /** Felder des Stegs durch die Klippe vor der Mündung (der Bau legt dort den Weg vom Gang, `gang.half` 2) */
+/** Die Säulen der Säulenorgel [quer, vom Tor weg]: Der Bau setzt sie über den Grundriss (Aufgabe 10) */
+const ORGAN = new Set(organSpots().steps.map((s) => `${s.at[0]},${s.at[1]}`));
 const onSteg = (u: number, o: number) => o <= 0 && Math.abs(u) <= 2;
 
 describe('Lava-Welt: gebaut hinter dem Lavator', () => {
@@ -50,6 +53,7 @@ describe('Lava-Welt: gebaut hinter dem Lavator', () => {
     for (const c of lavaPlan().values()) {
       const p = at(c.u, c.o);
       if (home.has(key(...p)) || onSteg(c.u, c.o)) continue; // das Zuhause liegt im Raster der Karte
+      if (ORGAN.has(`${c.u},${c.o}`)) continue; // die Säulen der Orgel stehen höher (Aufgabe 10, eigener Test)
       const cell = w.cell(...p);
       const kind =
         cell.ground === 'lava'

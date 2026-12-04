@@ -102,7 +102,15 @@ export type PackEvent =
   | { type: 'geysir'; x: number; y: number; n: number; bumped?: true }
   // Ruf einer Art der Lava-Welt, die das Kind noch nicht getroffen hat (Begegnung, #96 Aufgabe 3): nur ihr Ruf mit der
   // Stimme `voice` (nicht `species`: Ereignisse mit `species` sind Rufe eines Tiers selbst)
-  | { type: 'meet'; x: number; y: number; voice: SpeciesId };
+  | { type: 'meet'; x: number; y: number; voice: SpeciesId }
+  // Spielorte der Lava-Welt (#96, Aufgabe 10): ein Zahlenstein des Zahlenpfads klingt (Zahl `n`, 1 … 9), eine Säule der
+  // Säulenorgel klingt (Ton `n`, 0 … 4), eine Kullerglut kullert zwei Felder zur Seite (`dx`, `dy`) und summt, das
+  // Steinmännchen `n` (0 … 2) bekommt einen Stein obendrauf (Stufe `stage` 1 … 3, gleich gespeichert; 3 und schon voll:
+  // `full`, es klackt nur)
+  | { type: 'lavanum'; x: number; y: number; n: number }
+  | { type: 'organ'; x: number; y: number; n: number }
+  | { type: 'kuller'; x: number; y: number; dx: number; dy: number }
+  | { type: 'cairn'; x: number; y: number; n: number; stage: number; full?: true };
 
 /**
  * Was die Regeln einer Welt vom Zustand sehen und ändern dürfen: den gespeicherten Zustand der Welt-Pakete (`packs`, je

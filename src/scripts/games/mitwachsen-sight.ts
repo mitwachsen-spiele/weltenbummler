@@ -79,6 +79,10 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   xylo: null, // Platte einer angeschalteten Basaltbrücke: Dorthin führt ihr Glutstein
   geysir: 'lava:geysire', // Geysirsteine im Dampftal (#96, Aufgabe 9)
   meet: null, // Begegnung einer Art der Lava-Welt (`lava:<art>`): gefunden, sobald ein Tier der Art getroffen ist (`done`)
+  lavanum: 'lava:zahlenpfad', // Spielorte der Lava-Welt (#96, Aufgabe 10)
+  organ: 'lava:orgel',
+  kuller: 'lava:kullerglut',
+  cairn: 'lava:steinmaennchen',
 };
 
 /** Womit ein Ding ruft: sein eigenes Ereignis (die Ansicht spielt dessen Klang leiser) oder die Melodie seines Steins */

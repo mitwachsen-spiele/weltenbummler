@@ -8,7 +8,8 @@
 // Wolkenwelt) liest nur `punkt.stage` mit, um Kind und Pünktchen zum Vorfeld zu fliegen (`lavaTrip` in
 // worlds/wolken/mitwachsen-flight.ts); das Format bleibt darum so. Kein neues Format des Spielstands (`VERSION` bleibt):
 // Ältere Stände ohne Eintrag gelten als „noch nicht da“, ein kaputter Eintrag oder ein unbekanntes Bett fällt weg,
-// andere Felder bleiben, wie sie sind.
+// andere Felder bleiben, wie sie sind. Seit Aufgabe 10: `turm`, wie hoch die Steinmännchen auf der obersten Terrasse
+// sind (je eines 0 … `CAIRN_TOP` Steine, als Liste; fehlt sie oder ist eine Stufe kaputt, zählt sie als 0).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Pünktchen)
 
 import { REGION_IDS, type RegionId } from '../../../../data/games/mitwachsen';
@@ -68,4 +69,23 @@ export const withPlatten = (packs: Readonly<Record<string, unknown>>, n: number)
 export function dawnLava(packs: Readonly<Record<string, unknown>>): Record<string, unknown> {
   const p = punktOf(packs);
   return p?.schlaeft ? withPunkt(packs, { stage: p.stage }) : packs;
+}
+
+/** So viele Steine trägt ein Steinmännchen höchstens (Aufgabe 10) */
+export const CAIRN_TOP = 3;
+
+/** Wie viele Steine das Steinmännchen `n` trägt (`packs.lava.turm`, 0 … `CAIRN_TOP`; fehlt oder kaputt: 0) */
+export function turmOf(packs: Readonly<Record<string, unknown>>, n: number): number {
+  const list = lavaOf(packs).turm;
+  const v = Array.isArray(list) ? (list as unknown[])[n] : undefined;
+  return typeof v === 'number' && Number.isInteger(v) ? Math.max(0, Math.min(CAIRN_TOP, v)) : 0;
+}
+
+/** Neuer Zustand der Pakete, in dem das Steinmännchen `n` so viele Steine trägt; die anderen bleiben */
+export function withTurm(packs: Readonly<Record<string, unknown>>, n: number, stage: number): Record<string, unknown> {
+  const len = Math.max(n + 1, Array.isArray(lavaOf(packs).turm) ? (lavaOf(packs).turm as unknown[]).length : 0);
+  const turm = Array.from({ length: len }, (_, i) =>
+    i === n ? Math.max(0, Math.min(CAIRN_TOP, stage)) : turmOf(packs, i),
+  );
+  return withLava(packs, { turm });
 }

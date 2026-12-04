@@ -51,7 +51,7 @@ export default defineConfig(
     files: ['src/scripts/games/larmic-mitwachsen.ts'],
     rules: {
       complexity: ['error', 32],
-      'max-lines': ['error', { max: 1064, skipBlankLines: true, skipComments: true }], // gemessen 1033 (#96, Aufgabe 4)
+      'max-lines': ['error', { max: 1121, skipBlankLines: true, skipComments: true }], // gemessen 1068 (#96, Aufgabe 10)
       'max-lines-per-function': ['error', { max: 90, skipBlankLines: true, skipComments: true }],
     },
   },

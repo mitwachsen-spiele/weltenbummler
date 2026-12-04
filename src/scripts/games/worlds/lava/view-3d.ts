@@ -21,6 +21,7 @@ import { coolNow, wetterDeco } from './mitwachsen-lava-wetter-look';
 import { topfDeco } from './mitwachsen-topf-look';
 import { homeBoxes } from './mitwachsen-lava-home-look';
 import { kranDeco } from './mitwachsen-kran-look';
+import { cairnStamp, playDeco } from './mitwachsen-lava-spielorte-look';
 
 const home: DrawDeco = (world, c, x, y, { picked }) => homeBoxes(world, c, x, y, `${x},${y}` in picked);
 
@@ -48,10 +49,16 @@ export const view3d: View3D = {
     warmstone: home,
     cranemast: kranDeco, // Drehkran (Aufgabe 8): Mast und Kreis
     cranestop: kranDeco,
+    lavanum: playDeco, // Spielorte (Aufgabe 10)
+    lavaorgan: playDeco,
+    lavapipe: playDeco,
+    obsidian: playDeco,
+    kullerglut: playDeco,
+    cairn: playDeco,
   },
   // Basalt, Moos und Sand wie im Atlas (mitwachsen-geo.ts)
   ground: (c, _open, x, y) => (isGlut(c) ? { ...GLUT, top: glutTop(x, y) } : null),
   bedFrame: (c) => (c.biome === 'lava' ? LAVA_BED : null), // Kachelofen-Bett
-  stamp: (packs) => lavaBridgeStamp(packs), // geht eine Brücke an: Laternen an, Rand fort
+  stamp: (packs) => `${lavaBridgeStamp(packs)}|${cairnStamp(packs)}`, // Brücke an, Steinmännchen gewachsen
   cool: coolNow, // Herdplatten-Nacht: Die Lava kühlt zur Bettzeit und nachts zu tiefem Bernstein ab (Aufgabe 9)
 };

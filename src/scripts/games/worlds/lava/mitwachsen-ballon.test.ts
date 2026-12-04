@@ -147,8 +147,8 @@ describe('Glutballon: Eintrag', () => {
     // nur der Glutballon, der Stapftopf (Aufgabe 7) und der Drehkran (Aufgabe 8) haben einen Platz für Glitzi; die
     // anderen bleiben, wie sie waren
     expect(RIDES.filter((r) => r.perch).map((r) => r.id)).toEqual(['topf', 'kran', 'ballon']);
-    // samt Stapftopf und Drehkran (`rules.more`)
-    expect(vehiclesOf([LAVA_PACK]).map((v) => v.spec.id)).toEqual(['ballon', 'topf', 'kran']);
+    // samt Stapftopf, Drehkran und Obsidianrutsche (`rules.more`, Aufgabe 10)
+    expect(vehiclesOf([LAVA_PACK]).map((v) => v.spec.id)).toEqual(['ballon', 'topf', 'kran', 'obsidian']);
     expect(LAVA_PACK.sights!.map((x) => x.id)).toContain('halt:ballon');
   });
 });

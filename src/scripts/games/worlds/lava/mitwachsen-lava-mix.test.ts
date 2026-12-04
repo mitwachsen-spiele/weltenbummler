@@ -22,6 +22,7 @@ import {
   worldOf,
 } from '../../test-worlds';
 import { lanePath, lavaPlan, type placeLava } from './mitwachsen-lava';
+import { organSpots } from './mitwachsen-lava-spielorte-place';
 
 beforeAll(() => tryLive('lava'));
 afterAll(() => tryLive('lava', false));
@@ -33,6 +34,8 @@ const key = (x: number, y: number) => `${x},${y}`;
 const allWorld = (seed: number) => worldOf(seed, [...PACKS, WOLKEN_PACK, LAVA_PACK], BUILT);
 const placeOf = (seed: number) => kesselPlace(seed, LAVA_PACK) as ReturnType<typeof placeLava>;
 /** Felder des Stegs durch die Klippe vor der Mündung (wie in mitwachsen-lava.test.ts) */
+/** Die Säulen der Säulenorgel [quer, vom Tor weg]: Der Bau setzt sie über den Grundriss (Aufgabe 10) */
+const ORGAN = new Set(organSpots().steps.map((s) => `${s.at[0]},${s.at[1]}`));
 const onSteg = (u: number, o: number) => o <= 0 && Math.abs(u) <= 2;
 const BEDS: readonly RegionId[] = ['lava', 'hoehle', 'wolken'];
 
@@ -46,6 +49,7 @@ function planFaults(w: World, seed: number): string[] {
   for (const c of lavaPlan().values()) {
     const p = at(c.u, c.o);
     if (home.has(key(...p)) || onSteg(c.u, c.o)) continue; // das Zuhause liegt im Raster der Karte
+    if (ORGAN.has(`${c.u},${c.o}`)) continue; // die Säulen der Orgel stehen höher (Aufgabe 10, eigener Test)
     const cell = w.cell(...p);
     const kind =
       cell.ground === 'lava' ? 'lava' : cell.deco === 'lavaknob' ? 'knob' : cell.region === 'border' ? 'cliff' : 'walk';

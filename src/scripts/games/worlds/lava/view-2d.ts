@@ -22,6 +22,7 @@
 
 import { LAVA_BED, LAVA_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import type { Deco } from '../../mitwachsen-cell';
+import type { PackEvent } from '../../mitwachsen-pack-types';
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
 import { glutAjar } from './mitwachsen-glut';
 import { glutBox } from './mitwachsen-lava-look';
@@ -34,6 +35,15 @@ import { lacks, punktBodies, punktFx } from './mitwachsen-puenktchen-look';
 import { TopfFx, stoneScore, topfBodies, topfDeco, topfFx } from './mitwachsen-topf-look';
 import { KranFx, kranBodies, kranDeco, kranFx } from './mitwachsen-kran-look';
 import { meetScore } from './mitwachsen-lava-tiere';
+import {
+  KULLER_SCORE,
+  cairnScore,
+  numScore,
+  obsidianFx,
+  organScore,
+  playBodies,
+  playDeco,
+} from './mitwachsen-lava-spielorte-look';
 
 /** Töne von Geysiren, Blasen und Schlamm (je Wolke bzw. Blase einmal) */
 const sound = new WetterSound();
@@ -50,6 +60,18 @@ export const home: DrawDeco = (world, c, x, y, { picked }) => homeBoxes(world, c
 
 /** Dinge des Zuhauses mit weichem Fleck darunter in 2D (das Säulendach ist selbst Stein, der warme Stein liegt flach) */
 const FOOTED: ReadonlySet<Deco | null> = new Set<Deco | null>(['basaltcrib', 'stonebowl', 'warmspring']);
+
+/** Töne der Spielorte (Aufgabe 10): Zahlenstein, Säule der Orgel, Kullerglut, Steinmännchen; sonst undefined */
+const playScore = (e: PackEvent) =>
+  e.type === 'lavanum'
+    ? numScore(e.n)
+    : e.type === 'organ'
+      ? organScore(e.n)
+      : e.type === 'kuller'
+        ? [...KULLER_SCORE]
+        : e.type === 'cairn'
+          ? cairnScore(e.stage, e.full)
+          : undefined;
 
 /** Zeichenteile der Lava-Welt */
 export const view: View2D = {
@@ -69,6 +91,12 @@ export const view: View2D = {
     warmstone: home,
     cranemast: kranDeco, // Drehkran (Aufgabe 8): Mast und Basaltkreis am Halt
     cranestop: kranDeco,
+    lavanum: playDeco, // Spielorte (Aufgabe 10)
+    lavaorgan: playDeco,
+    lavapipe: playDeco,
+    obsidian: playDeco,
+    kullerglut: playDeco,
+    cairn: playDeco,
   },
   // Lava wie Honig, zur Bettzeit und nachts dunkler wie eine Herdplatte
   ground: (c, x, y, _open, evening, night) => glutBox(c, x, y, coolNow({ evening, night })),
@@ -84,6 +112,7 @@ export const view: View2D = {
     ...ballonBodies(state, world, at),
     ...topfBodies(state, world, at),
     ...kranBodies(state, world, at),
+    ...playBodies(state, world, at), // Spielorte (Aufgabe 10): Kullerglut, Ziffern, Obsidianrutsche
   ],
   // Wetter und Licht; „tapp“ und die Höhepunkte des Stapftopfs unterwegs, die Spieluhr des Drehkrans
   ambient: (world, state, now, explored, still) => [
@@ -104,8 +133,8 @@ export const view: View2D = {
             ? stoneScore(e.n)
             : e.type === 'meet'
               ? meetScore(e.voice)
-              : undefined,
-  rideFx: (e, state) => ballonFx(e, state) ?? topfFx(e) ?? kranFx(e),
+              : playScore(e),
+  rideFx: (e, state) => ballonFx(e, state) ?? topfFx(e) ?? kranFx(e) ?? obsidianFx(e),
   goodNight: ballonGoodNight,
   heraldFx: (e) => punktFx(e),
   lacks,

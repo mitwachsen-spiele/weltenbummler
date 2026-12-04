@@ -51,6 +51,7 @@ import {
 import { LAVA_BRIDGE_SIGHTS } from './mitwachsen-lava-bruecken';
 import { GEYSER_SIGHT } from './mitwachsen-lava-wetter';
 import { MEET_SIGHTS } from './mitwachsen-lava-tiere';
+import { PLAY_SIGHTS } from './mitwachsen-lava-spielorte';
 import { pack } from '.';
 
 beforeAll(() => tryLive('lava'));
@@ -284,6 +285,8 @@ describe('Stapftopf: vom ersten Besuch an', () => {
       'lava:zahlensteine',
       'halt:kran', // der Drehkran (Aufgabe 8)
       ...MEET_SIGHTS.map((x) => x.id), // danach die Begegnungen mit den acht Arten (Aufgabe 3)
+      ...PLAY_SIGHTS.map((x) => x.id), // und die Spielorte samt dem Halt der Obsidianrutsche (Aufgabe 10)
+      'halt:obsidian',
     ]);
     expect(haltSight(topf).cells(w, s)).toEqual([topfRoute(w)!.stops.home]);
     expect(STONES_SIGHT.cells(w, s)).toEqual(stonesIn(w));

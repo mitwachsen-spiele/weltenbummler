@@ -22,7 +22,9 @@
 // sein Halt lockt bis zur ersten Fahrt (`haltSight`). Aufgabe 8: der Drehkran, die zweite Rundfahrt: ein Topf am Arm,
 // einmal herum über dem See (`rules.more`, mitwachsen-kran.ts, Bild und Ton in mitwachsen-kran-look.ts).
 // Aufgabe 3: die acht Tierarten mit Modellen (`models`, `outlines`, `dressed`), Lieblingsorten (`spawnsOf` im Bau) und
-// Begegnung (`MEET_SIGHTS`, mitwachsen-lava-tiere.ts).
+// Begegnung (`MEET_SIGHTS`, mitwachsen-lava-tiere.ts). Aufgabe 10: die Spielorte (mitwachsen-lava-spielorte.ts:
+// Zahlenpfad, Säulenorgel, Obsidianrutsche als weiteres Fahrzeug in `rules.more`, Kullerglut, Steinmännchen; alle
+// Sehenswürdigkeiten) und die gute Nacht am Kachelofen-Bett (mitwachsen-lava-nacht-look.ts, nur Bild und Ton).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -46,6 +48,7 @@ import { view } from './view-2d';
 import { LAVA_DRESSED, LAVA_FINE_MODELS, LAVA_MODELS } from '../../../../data/games/worlds/lava/mitwachsen-lava-models';
 import { MEET_SIGHTS } from './mitwachsen-lava-tiere';
 import { GEYSER_SIGHT, geyserBump } from './mitwachsen-lava-wetter';
+import { PLAY_SIGHTS, kullerBump, obsidian, playBump } from './mitwachsen-lava-spielorte';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
   id: 'lava',
@@ -62,11 +65,13 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     bump: (s, c, x, y, events, move) =>
       geyserBump(s, c, x, y, events, move) ||
       lavaBridgeBump(s, c, x, y, events, move) ||
-      topfBump(s, c, x, y, events, move),
+      topfBump(s, c, x, y, events, move) ||
+      kullerBump(s, c, x, y, events, move) ||
+      playBump(s, c, x, y, events, move),
     herald: PUNKT_RULES,
     ritual: GLUT,
     vehicle: ballon,
-    more: [topf, kran],
+    more: [topf, kran, obsidian],
   },
   // die Glutsteine, bis ihre Brücke an ist, und die Geysirsteine, bis einer angestoßen ist (zum nächsten vom Bett aus
   // führt Glitzi, sonst der Funkelfreund); die Halte des Glutballons, des Stapftopfs und des Drehkrans locken bis zur
@@ -80,6 +85,8 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     STONES_SIGHT,
     haltSight(kran),
     ...MEET_SIGHTS,
+    ...PLAY_SIGHTS,
+    haltSight(obsidian),
   ],
   dawn: dawnLava, // am nächsten echten Spieltag wacht Pünktchen auf, wenn er am Abend schlafend kam
   view,

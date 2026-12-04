@@ -111,12 +111,16 @@ const PACK_TYPES: Record<PackEvent['type'], true> = {
   xylo: true,
   geysir: true,
   meet: true,
+  lavanum: true,
+  organ: true,
+  kuller: true,
+  cairn: true,
 };
 const PACKED: ReadonlySet<string> = new Set(Object.keys(PACK_TYPES));
 const packed = (e: { type: string }): e is PackEvent => PACKED.has(e.type);
 /**
  * Davon zeigt und spielt das Paket alles selbst (Säule, Grottenolm, Netz, Klingeltor, Zahlensteine von Funkel und
- * Stapftopf, Steinxylophon und Geysirstein der Lava-Welt)
+ * Stapftopf, Steinxylophon und Geysirstein der Lava-Welt, ihr Zahlenpfad, ihre Säulenorgel und die Kullerglut)
  */
 const PACK_ONLY_TYPES = [
   'column',
@@ -133,6 +137,9 @@ const PACK_ONLY_TYPES = [
   'geysir',
   'potstone',
   'meet',
+  'lavanum',
+  'organ',
+  'kuller',
 ] as const satisfies readonly PackEvent['type'][];
 type PackOnly = Extract<PackEvent, { type: (typeof PACK_ONLY_TYPES)[number] }>;
 const PACK_ONLY: ReadonlySet<string> = new Set<string>(PACK_ONLY_TYPES);
@@ -1001,9 +1008,9 @@ class LarmicMitwachsen extends HTMLElement {
     // Laternen-Tanne angezündet, Leuchtpilz geweckt, Türmchen gewachsen: Es bleibt (Bild und Ton aus dem Paket)
     // … Laternen einer Basaltbrücke an (Lava-Welt)
     if (e.type === 'treelamp' || e.type === 'caveshroom' || e.type === 'cavetower') return void this.save();
-    if (e.type === 'glutbridge') {
+    if (e.type === 'glutbridge' || e.type === 'cairn') {
       // … wie am Brückenschalter der Wolkenwelt: Die Figur hüpft, am Glutstein glitzert es kurz in Weiß, Vanille und
-      // Honig (auch bei reduzierter Bewegung still), die Brücke bleibt an
+      // Honig (auch bei reduzierter Bewegung still), die Brücke bleibt an; ebenso wächst ein Steinmännchen (Aufgabe 10)
       this.hops.set('player', now);
       this.burst('', SPARKS.lava, 4, { x: e.x, y: e.y - 0.3, z: this.world.cell(e.x, e.y).h + 0.4 }, true);
       return void this.save();

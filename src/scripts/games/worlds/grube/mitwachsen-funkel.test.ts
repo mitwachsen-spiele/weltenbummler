@@ -48,6 +48,7 @@ describe('Grubenbähnchen Funkel', () => {
       'trage-berg',
       'trage-bluete',
       'rutsche',
+      'obsidian',
     ]);
     expect(funkel.spec).toBe(FUNKEL);
     expect('ready' in funkel).toBe(false); // es erscheint nie von selbst: der Maulwurf gräbt den Gang
