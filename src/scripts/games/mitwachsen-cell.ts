@@ -132,6 +132,8 @@ export type Deco =
   | 'stonebowl' // runde Steinschale am Lava-Bett (Wasser, fest)
   | 'pillarroof' // feste Rückwand des Säulendachs am Lava-Bett, Basaltsäulen (die Mitte zeichnet das Steinvordach)
   | 'warmstone' // Pünktchens warmer Stein neben dem Lava-Bett (fest, nur Platz des Gasts; glüht nie offen)
+  | 'cranemast' // Mast des Drehkrans am Ostufer des Glutsees (#96, Aufgabe 8; fest, den Arm mit dem Topf zeichnet das Paket als Körper)
+  | 'cranestop' // Basaltkreis vor dem Mast: Halt des Drehkrans (begehbar, dort steht sein Topf)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =

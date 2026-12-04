@@ -19,7 +19,8 @@
 // (scripts/verify-bundles.ts). Sein 3D-Teil (view-3d.ts) kommt erst, wenn die 3D-Ansicht ihn will (`view3d`):
 // `_astro/welt-lava-3d.<hash>.js`, ebenfalls mit eigener Grenze. Aufgabe 6: der Glutballon, das Pendel zur Lichtung
 // (`rules.vehicle`, mitwachsen-ballon.ts; seine Fahrregeln bringt das Paket der Fahrzeuge), vom ersten Besuch an da,
-// sein Halt lockt bis zur ersten Fahrt (`haltSight`).
+// sein Halt lockt bis zur ersten Fahrt (`haltSight`). Aufgabe 8: der Drehkran, die zweite Rundfahrt: ein Topf am Arm,
+// einmal herum über dem See (`rules.more`, mitwachsen-kran.ts, Bild und Ton in mitwachsen-kran-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -38,6 +39,7 @@ import { LAVA_BRIDGE_SIGHTS, lavaBridgeBump } from './mitwachsen-lava-bruecken';
 import { dawnLava } from './mitwachsen-lava-save';
 import { PUNKT_RULES } from './mitwachsen-puenktchen';
 import { STONES_SIGHT, topf, topfBump } from './mitwachsen-topf';
+import { kran } from './mitwachsen-kran';
 import { view } from './view-2d';
 import { GEYSER_SIGHT, geyserBump } from './mitwachsen-lava-wetter';
 
@@ -50,7 +52,8 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   // Hineinlaufen in einen Geysirstein (Aufgabe 9, mitwachsen-lava-wetter.ts), Betreten eines Zahlensteins des
   // Stapftopfs; Pünktchen, der Bote (mitwachsen-puenktchen.ts), und die Glutkaskade am Lavator (mitwachsen-glut.ts); der
   // Glutballon (mitwachsen-ballon.ts): Pendel zwischen der Bucht und dem Basaltkreis am Portalstein der Lichtung; der
-  // Stapftopf, die Rundfahrt um den Glutsee (Aufgabe 7, mitwachsen-topf.ts; Fahrregeln aus dem Paket der Fahrzeuge)
+  // Stapftopf, die Rundfahrt um den Glutsee (Aufgabe 7, mitwachsen-topf.ts), und der Drehkran, einmal herum über dem See
+  // (Aufgabe 8, mitwachsen-kran.ts; Fahrregeln aus dem Paket der Fahrzeuge)
   rules: {
     bump: (s, c, x, y, events, move) =>
       geyserBump(s, c, x, y, events, move) ||
@@ -59,12 +62,12 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     herald: PUNKT_RULES,
     ritual: GLUT,
     vehicle: ballon,
-    more: [topf],
+    more: [topf, kran],
   },
   // die Glutsteine, bis ihre Brücke an ist, und die Geysirsteine, bis einer angestoßen ist (zum nächsten vom Bett aus
-  // führt Glitzi, sonst der Funkelfreund); die Halte des Glutballons und des Stapftopfs locken bis zur ersten Fahrt, die
-  // Zahlensteine des Stapftopfs, bis einer betreten ist (alles vom ersten Besuch an), Glitzi führt hin
-  sights: [...LAVA_BRIDGE_SIGHTS, GEYSER_SIGHT, haltSight(ballon), haltSight(topf), STONES_SIGHT],
+  // führt Glitzi, sonst der Funkelfreund); die Halte des Glutballons, des Stapftopfs und des Drehkrans locken bis zur
+  // ersten Fahrt, die Zahlensteine des Stapftopfs, bis einer betreten ist (alles vom ersten Besuch an), Glitzi führt hin
+  sights: [...LAVA_BRIDGE_SIGHTS, GEYSER_SIGHT, haltSight(ballon), haltSight(topf), STONES_SIGHT, haltSight(kran)],
   dawn: dawnLava, // am nächsten echten Spieltag wacht Pünktchen auf, wenn er am Abend schlafend kam
   view,
   view3d: () => import('./view-3d').then((m) => m.view3d),

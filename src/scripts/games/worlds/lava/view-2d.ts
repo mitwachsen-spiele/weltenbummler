@@ -16,7 +16,8 @@
 // und nachts ab wie eine Herdplatte (`ground` mit Abend und Nacht), der Abend ist hier Bernstein (`dusk`). Aufgabe 6:
 // der Glutballon mit Basaltkreisen, Pünktchens Stein und Pünktchen, seine Töne und sein „Gute Nacht“
 // (mitwachsen-ballon-look.ts; Körper zeichnet auch die 3D-Ansicht). Aufgabe 7: der Stapftopf mit Basaltkreis,
-// Zahlensteinen, Höhepunkten und Tönen (mitwachsen-topf-look.ts).
+// Zahlensteinen, Höhepunkten und Tönen (mitwachsen-topf-look.ts). Aufgabe 8: der Drehkran mit Mast, Basaltkreis, Arm,
+// Topf und Spieluhr (mitwachsen-kran-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
 import { LAVA_BED, LAVA_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-lava';
@@ -31,11 +32,14 @@ import { WetterSound, geyserEventScore } from './mitwachsen-lava-wetter-ton';
 import { ballonBodies, ballonFx, ballonGoodNight } from './mitwachsen-ballon-look';
 import { lacks, punktBodies, punktFx } from './mitwachsen-puenktchen-look';
 import { TopfFx, stoneScore, topfBodies, topfDeco, topfFx } from './mitwachsen-topf-look';
+import { KranFx, kranBodies, kranDeco, kranFx } from './mitwachsen-kran-look';
 
 /** Töne von Geysiren, Blasen und Schlamm (je Wolke bzw. Blase einmal) */
 const sound = new WetterSound();
 /** Töne des Stapftopfs aus dem Fortschritt seiner Fahrt („tapp“, Höhepunkte) */
 const topfSound = new TopfFx();
+/** Töne des Drehkrans aus dem Fortschritt seiner Fahrt (Spieluhr, über dem See) */
+const kranSound = new KranFx();
 
 /**
  * Dinge des Zuhauses: Krippe und Schale voll, seit die Figur sie gefüllt hat (`picked` merkt den Takt), bis die Tiere sie
@@ -62,6 +66,8 @@ export const view: View2D = {
     stonebowl: home,
     pillarroof: home,
     warmstone: home,
+    cranemast: kranDeco, // Drehkran (Aufgabe 8): Mast und Basaltkreis am Halt
+    cranestop: kranDeco,
   },
   // Lava wie Honig, zur Bettzeit und nachts dunkler wie eine Herdplatte
   ground: (c, x, y, _open, evening, night) => glutBox(c, x, y, coolNow({ evening, night })),
@@ -69,18 +75,20 @@ export const view: View2D = {
   foot: (_world, c, x, y) => (FOOTED.has(c.deco) ? [x + 0.5, y + 0.5, c.h, 0.42, 0.32] : null),
   bedFrame: (c) => (c.biome === 'lava' ? LAVA_BED : null), // Kachelofen-Bett
   // Laternen gehen nacheinander an; Pünktchen, sein Stein und die Plattenreihe; Wetter und Licht (Aufgabe 9); der
-  // Glutballon (Aufgabe 6); der Stapftopf am Kreis und unterwegs (Aufgabe 7)
+  // Glutballon (Aufgabe 6); der Stapftopf am Kreis und unterwegs (Aufgabe 7); Topf und Arm des Drehkrans (Aufgabe 8)
   bodies: (state, world, at) => [
     ...lanternBodies(state, world, at),
     ...punktBodies(state, world, at),
     ...wetterBodies(state, world, at),
     ...ballonBodies(state, world, at),
     ...topfBodies(state, world, at),
+    ...kranBodies(state, world, at),
   ],
-  // Wetter und Licht; „tapp“ und die Höhepunkte des Stapftopfs unterwegs
+  // Wetter und Licht; „tapp“ und die Höhepunkte des Stapftopfs unterwegs, die Spieluhr des Drehkrans
   ambient: (world, state, now, explored, still) => [
     ...sound.take(world, state, now, explored, still),
     ...topfSound.ambient(world, state),
+    ...kranSound.ambient(state),
   ],
   // Laternen einer Brücke gehen an, eine Platte klingt, ein Geysirstein pustet, ein Zahlenstein klingt
   score: (e) =>
@@ -93,7 +101,7 @@ export const view: View2D = {
           : e.type === 'potstone'
             ? stoneScore(e.n)
             : undefined,
-  rideFx: (e, state) => ballonFx(e, state) ?? topfFx(e),
+  rideFx: (e, state) => ballonFx(e, state) ?? topfFx(e) ?? kranFx(e),
   goodNight: ballonGoodNight,
   heraldFx: (e) => punktFx(e),
   lacks,

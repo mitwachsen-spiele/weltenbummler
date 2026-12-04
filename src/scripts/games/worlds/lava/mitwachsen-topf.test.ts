@@ -281,6 +281,7 @@ describe('Stapftopf: vom ersten Besuch an', () => {
       'halt:ballon',
       'halt:topf',
       'lava:zahlensteine',
+      'halt:kran', // der Drehkran (Aufgabe 8)
     ]);
     expect(haltSight(topf).cells(w, s)).toEqual([topfRoute(w)!.stops.home]);
     expect(STONES_SIGHT.cells(w, s)).toEqual(stonesIn(w));
