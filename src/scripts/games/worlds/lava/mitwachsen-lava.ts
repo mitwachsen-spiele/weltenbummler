@@ -27,6 +27,7 @@ import type { Cell, Ground } from '../../mitwachsen-cell';
 import { placeHome, type Homestead } from '../../mitwachsen-home';
 import { straightCentre } from '../../mitwachsen-behind';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
+import { placeTopf } from './mitwachsen-topf-place';
 
 const { rx, ry } = LAVA.shape;
 const OUTER = { rx: rx + LAVA.margin, ry: ry + LAVA.margin };
@@ -380,6 +381,7 @@ export function buildLava(
     for (let u = -gang.half - gang.wall; u <= gang.half + gang.wall; u++) realm.add(key(...gang.at(u, t)));
   const home = placeHome('lava', bed);
   homeGround(home, put);
+  placeTopf(at, map, put); // Basaltkreis und Zahlensteine des Stapftopfs (Aufgabe 7): dort wohnt niemand
   const reach = reachOf(home.wake, map);
   // was man nicht erreicht, wird Klippe: keine Ecke, die man sieht, aber nie betritt
   for (const k of realm) {

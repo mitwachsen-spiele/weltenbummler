@@ -2611,6 +2611,124 @@ test('Spiel: Glutballon fliegt von der Bucht auf die Lichtung, ohne Fehler', { t
   expect(errors).toEqual([]);
 });
 
+// Stapftopf, die Rundfahrt der Lava-Welt (#96, Aufgabe 7), über den Entwickler-Schalter (`?entwickler=lava,fahrt`: die
+// Lava-Welt hinter `LAVA_LIVE` und die Fahr-Engine), beim ersten Besuch (ohne Eintrag im Spielstand steht er am
+// Basaltkreis): Kreis und Zahlensteine werden in 2D und 3D gezeichnet, Zahlenstein 1 wählt eine Runde (heller Punkt
+// darauf); in den Topf hinein, unterwegs sitzt die Figur darin, nie auf Lava, nach einer Runde steht er wieder am Kreis;
+// gespeichert wird im Entwickler-Schalter nichts
+test('Spiel: Stapftopf stapft eine Runde um den Glutsee, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Cell = { ground: string; solid: boolean; deco: string | null; note?: number };
+  type Body = { id: string; key: string; x: number; y: number; seat?: true };
+  type Game = {
+    world: { cell(x: number, y: number): Cell; homes: { lava: { bed: [number, number] } } };
+    state: {
+      player: { x: number; y: number; dir: string };
+      animals: { x: number; y: number }[];
+      packs: Record<string, unknown>;
+      ride?: { id: string };
+      laps?: Record<string, number>;
+    };
+    rides: readonly Body[];
+    apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+    lift(): void;
+    r3d: unknown;
+    gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+  };
+  const game = await openGame(page, { clock: true, dev: 'lava,fahrt' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  // erster Besuch: kein Eintrag des Topfs im Spielstand, er steht trotzdem am Kreis (unten: `besides('ride:topf')`)
+  expect(
+    await game.evaluate((node) => ((node as unknown as Game).state.packs.fahrt as Record<string, unknown>)?.topf),
+  ).toBeUndefined();
+  await render(page, 2);
+  // neben ein Feld stellen (Zahlenstein 1 bzw. den Topf am Kreis), zu ihm schauend, auf freien Basalt
+  const besides = (target: 'potstone' | 'ride:topf') =>
+    game.evaluate((node, t) => {
+      const el = node as unknown as Game;
+      const [bx, by] = el.world.homes.lava.bed;
+      let at: [number, number] | undefined;
+      const body = el.rides.find((r) => r.id === t);
+      if (body) at = [Math.round(body.x), Math.round(body.y)];
+      for (let y = by - 40; y <= by + 40 && !at; y++)
+        for (let x = bx - 40; x <= bx + 40 && !at; x++)
+          if (el.world.cell(x, y).deco === t && el.world.cell(x, y).note === 1) at = [x, y];
+      if (!at) return null;
+      const dirs: [string, number, number][] = [
+        ['e', 1, 0],
+        ['w', -1, 0],
+        ['s', 0, 1],
+        ['n', 0, -1],
+      ];
+      for (const [dir, dx, dy] of dirs) {
+        const [px, py] = [at[0] - dx, at[1] - dy];
+        const c = el.world.cell(px, py);
+        if (c.solid || c.ground !== 'basalt' || el.state.animals.some((a) => a.x === px && a.y === py)) continue;
+        if (c.deco === 'potstop' || (t === 'ride:topf' && c.deco === 'potstone')) continue;
+        el.state = { ...el.state, player: { x: px, y: py, dir } };
+        el.lift();
+        return { dir, at };
+      }
+      return null;
+    }, target);
+  const stone = await besides('potstone');
+  expect(stone).not.toBeNull();
+  await ticks(page, 2);
+  await expect
+    .poll(async () => {
+      await render(page);
+      return game.evaluate((node) => {
+        const el = node as unknown as Game;
+        const d = el.gl3d?.views.decos.decos;
+        return el.r3d ? !!d?.potstone && !!d.potstop : true; // Kreis und Steine kommen aus dem 3D-Teil
+      });
+    })
+    .toBe(true);
+  await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), stone!.dir);
+  await ticks(page, 2);
+  await render(page, 2);
+  expect(
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      return { laps: el.state.laps?.topf, dot: el.rides.some((r) => r.id === 'topf:wahl') };
+    }),
+  ).toEqual({ laps: 1, dot: true });
+  // in den Topf hinein: unterwegs sitzt die Figur darin und steht nie auf Lava
+  const pot = await besides('ride:topf');
+  expect(pot).not.toBeNull();
+  await ticks(page, 2);
+  await render(page, 2);
+  await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d, fresh: true }), pot!.dir);
+  await ticks(page, 80);
+  await render(page, 2);
+  expect(
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      return {
+        ride: el.state.ride?.id ?? null,
+        seat: !!el.rides.find((r) => r.id === 'ride:topf')?.seat,
+        ground: el.world.cell(x, y).ground,
+      };
+    }),
+  ).toEqual({ ride: 'topf', seat: true, ground: 'basalt' });
+  await ticks(page, 440); // eine Runde: 78 Felder mit 2 je s = 390 Takte, dazu Aussteigen
+  await render(page, 2);
+  expect(
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const b = el.rides.find((r) => r.id === 'ride:topf');
+      return { ride: el.state.ride?.id ?? null, home: !!b && !b.seat };
+    }),
+  ).toEqual({ ride: null, home: true });
+  expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Trage-Wölkchen (Plan docs/games/wolkenwelt.md, Lieferung 5) über den Entwickler-Schalter (`?entwickler=wolken,fahrt`):
 // Das Wölkchen am Gipfel des Regenbogenbergs wird in 2D und 3D gezeichnet; die Figur steigt ein, es trägt sie über den
 // Himmel auf die Sternwolke (Höhe 6), dort steigt sie aus; gespeichert wird nichts

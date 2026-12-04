@@ -124,6 +124,8 @@ export type Deco =
   | 'geysir' // Geysirstein im Dampftal (`note`: seine Ziffer 1 bis 3; fest): pustet in der Dampfzeit, Hineinlaufen lässt ihn pusten
   | 'glutbaum' // Glutbaum mit Krone wie eine Laterne (`note`: seine Stelle von der Bucht zum Bett; fest), geht abends an
   | 'lavamud' // Blubberschlamm im Säulenfeld (fest, nur Bild und Ton)
+  | 'potstop' // Basaltkreis beim Dampftal: Halt des Stapftopfs (#96, Aufgabe 7; begehbar, dort steht er)
+  | 'potstone' // Zahlenstein des Stapftopfs, runder dunkler Basalt (flach, begehbar; `note`: seine Zahl 1 bis 3)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =

@@ -111,10 +111,10 @@ describe('Hinführen: jede Sehenswürdigkeit ist eingetragen', () => {
   });
 
   it('jedes Paket mit Fahrzeug trägt dessen Halt ein (`haltSight`), auch für seine weiteren (`rules.more`)', () => {
-    const withRide = ALL.filter((p) => p.rules?.vehicle);
+    const withRide = ALL.filter((p) => p.rules?.vehicle || p.rules?.more?.length);
     expect(withRide.map((p) => p.id).sort()).toEqual(['bahn', 'eis', 'grube', 'lava', 'wolken']);
     for (const p of withRide)
-      for (const v of [p.rules!.vehicle!, ...(p.rules!.more ?? [])])
+      for (const v of [...(p.rules!.vehicle ? [p.rules!.vehicle] : []), ...(p.rules!.more ?? [])])
         expect(
           p.sights?.map((x) => x.id),
           p.id,

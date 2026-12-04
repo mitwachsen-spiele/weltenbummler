@@ -41,7 +41,6 @@ import {
   xyloScore,
 } from './mitwachsen-lava-bruecken-look';
 import { knobBoxes } from './mitwachsen-lava-look';
-import { GEYSER_SIGHT } from './mitwachsen-lava-wetter';
 import { pack } from '.';
 
 beforeAll(() => tryLive('lava'));
@@ -292,8 +291,9 @@ describe('Glitzi führt zu den Glutsteinen', () => {
 });
 
 describe('Glitzi führt hin', () => {
-  // ohne die Geysirsteine (Aufgabe 9, liegen näher am Bett; ihre Führung prüft mitwachsen-lava-wetter.test.ts)
-  const sights = sightsOf([LAVA_PACK]).filter((x) => x.id !== GEYSER_SIGHT.id);
+  // nur die Glutsteine: die Geysirsteine (Aufgabe 9, ihre Führung prüft mitwachsen-lava-wetter.test.ts), Halt und
+  // Zahlensteine des Stapftopfs liegen nah am Bett und locken nach der Entfernung mit (kein Vorrang, mitwachsen-topf.test.ts)
+  const sights = sightsOf([{ sights: LAVA_BRIDGE_SIGHTS }]);
   const ids = (s: State, w: World) => goalsOf(s, w, sights).map((g) => g.sight.id);
   const bridgeGoals = (s: State, w: World) => ids(s, w).filter((id) => id.startsWith('lava:bruecke-'));
 

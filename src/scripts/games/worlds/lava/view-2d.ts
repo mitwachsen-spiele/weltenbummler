@@ -13,7 +13,8 @@
 // Kronen am Abend (`bodies`, gleich in 2D und 3D) samt ihren Tönen (`ambient`, `score`); die Lava kühlt zur Bettzeit
 // und nachts ab wie eine Herdplatte (`ground` mit Abend und Nacht), der Abend ist hier Bernstein (`dusk`). Aufgabe 6:
 // der Glutballon mit Basaltkreisen, Pünktchens Stein und Pünktchen, seine Töne und sein „Gute Nacht“
-// (mitwachsen-ballon-look.ts; Körper zeichnet auch die 3D-Ansicht).
+// (mitwachsen-ballon-look.ts; Körper zeichnet auch die 3D-Ansicht). Aufgabe 7: der Stapftopf mit Basaltkreis,
+// Zahlensteinen, Höhepunkten und Tönen (mitwachsen-topf-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
 import { LAVA_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-lava';
@@ -25,9 +26,12 @@ import { coolNow, wetterBodies, wetterDeco } from './mitwachsen-lava-wetter-look
 import { WetterSound, geyserEventScore } from './mitwachsen-lava-wetter-ton';
 import { ballonBodies, ballonFx, ballonGoodNight } from './mitwachsen-ballon-look';
 import { lacks, punktBodies, punktFx } from './mitwachsen-puenktchen-look';
+import { TopfFx, stoneScore, topfBodies, topfDeco, topfFx } from './mitwachsen-topf-look';
 
 /** Töne von Geysiren, Blasen und Schlamm (je Wolke bzw. Blase einmal) */
 const sound = new WetterSound();
+/** Töne des Stapftopfs aus dem Fortschritt seiner Fahrt („tapp“, Höhepunkte) */
+const topfSound = new TopfFx();
 
 /** Zeichenteile der Lava-Welt */
 export const view: View2D = {
@@ -37,20 +41,27 @@ export const view: View2D = {
     geysir: wetterDeco,
     glutbaum: wetterDeco,
     lavamud: wetterDeco,
+    potstop: topfDeco, // Stapftopf (Aufgabe 7): Basaltkreis am Halt und Zahlensteine
+    potstone: topfDeco,
   },
   // Lava wie Honig, zur Bettzeit und nachts dunkler wie eine Herdplatte
   ground: (c, x, y, _open, evening, night) => glutBox(c, x, y, coolNow({ evening, night })),
   dusk: LAVA_COLORS.amber, // Bernsteinabend
   // Laternen gehen nacheinander an; Pünktchen, sein Stein und die Plattenreihe; Wetter und Licht (Aufgabe 9); der
-  // Glutballon (Aufgabe 6)
+  // Glutballon (Aufgabe 6); der Stapftopf am Kreis und unterwegs (Aufgabe 7)
   bodies: (state, world, at) => [
     ...lanternBodies(state, world, at),
     ...punktBodies(state, world, at),
     ...wetterBodies(state, world, at),
     ...ballonBodies(state, world, at),
+    ...topfBodies(state, world, at),
   ],
-  ambient: (world, state, now, explored, still) => sound.take(world, state, now, explored, still),
-  // Laternen einer Brücke gehen an, eine Platte klingt, ein Geysirstein pustet
+  // Wetter und Licht; „tapp“ und die Höhepunkte des Stapftopfs unterwegs
+  ambient: (world, state, now, explored, still) => [
+    ...sound.take(world, state, now, explored, still),
+    ...topfSound.ambient(world, state),
+  ],
+  // Laternen einer Brücke gehen an, eine Platte klingt, ein Geysirstein pustet, ein Zahlenstein klingt
   score: (e) =>
     e.type === 'glutbridge'
       ? glowScore()
@@ -58,8 +69,10 @@ export const view: View2D = {
         ? xyloScore(e.n)
         : e.type === 'geysir'
           ? geyserEventScore(e)
-          : undefined,
-  rideFx: (e, state) => ballonFx(e, state),
+          : e.type === 'potstone'
+            ? stoneScore(e.n)
+            : undefined,
+  rideFx: (e, state) => ballonFx(e, state) ?? topfFx(e),
   goodNight: ballonGoodNight,
   heraldFx: (e) => punktFx(e),
   lacks,

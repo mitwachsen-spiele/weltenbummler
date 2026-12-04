@@ -103,6 +103,28 @@ export const LAVA = {
    * ihre Nachbarn bleiben frei und eben (`Cell.lane`, `RideId` `'topf'`). `start`: dort beginnt die Runde, beim Dampftal
    */
   lane: { at: [4, 38] as Spot, rx: 10, ry: 9, start: [-6, 38] as Spot },
+  /**
+   * Der Stapftopf (Aufgabe 7): Halt auf einem Basaltkreis `halt` gleich westlich neben dem Anfang des Rings (beim
+   * Dampftal), daneben drei Zahlensteine `stones` 1 bis 3 in einer Reihe (dunkler Basalt, begehbar: so viele Runden).
+   * Höhepunkte unterwegs `marks` 1 bis 3, je das Feld des Rings am nächsten bei der Lage: 1 am Südwestufer (eine große
+   * Blase steigt im See bei `bubble`), 2 am Ostufer (Geysire, Aufgabe 9), 3 am Nordufer mit Blick zum Kochtopfberg, der
+   * an seiner Klippe `answer` zurückpustet
+   */
+  topf: {
+    halt: [-7, 38] as Spot,
+    stones: [
+      [-9, 36],
+      [-9, 38],
+      [-9, 40],
+    ] as readonly Spot[],
+    marks: [
+      [-3, 31],
+      [14, 38],
+      [4, 47],
+    ] as readonly Spot[],
+    bubble: [0, 34] as Spot,
+    answer: [2, 76] as Spot,
+  },
   /** Platz für den Drehkran (Aufgabe 8) am Ostufer, außerhalb des Rings: `r` Felder ringsum eben und frei, Arm über dem See */
   crane: { at: [17, 38] as Spot, r: 1, arm: 13 },
   /** Halt des Glutballons in der Bucht (Basaltkreis, Aufgabe 6): `r` Felder ringsum eben und frei */
@@ -199,4 +221,7 @@ export const LAVA_COLORS = {
   mud: { rim: '#5a4336', rimTop: '#6e5444', mud: '#7a5638', bubble: '#a37a52' },
   /** Bernsteinabend: das warme Licht über der Lava-Welt am Abend (RGB), statt des goldenen Abends */
   amber: [255, 176, 64] as const,
+  /** Basaltkreis am Halt des Stapftopfs und Zahlensteine (dunkel, nie glühend; die Ziffer in Vanille) */
+  stop: ['#3e302a', '#5a4840'] as const,
+  digit: '#ffe9a8',
 };

@@ -41,6 +41,7 @@ describe('Grubenbähnchen Funkel', () => {
       'rodel',
       'raupe',
       'blase',
+      'topf',
       'wolken',
       'ballon',
       'trage-berg',
