@@ -81,7 +81,8 @@ type RideBase = {
   /**
    * Glitzi, der Begleiter, hat darin einen sichtbaren Platz und fährt mit (`aboard`, wie im Tunnel; das Fahrzeug gibt
    * ihm im Bild den Platz, `RideBody.spare`): der Glutballon (auf dem Korbrand neben der Figur, #96 Aufgabe 6), der
-   * Stapftopf (auf dem Deckelknauf, #96 Aufgabe 7), der Drehkran (auf der Spitze des Arms, #96 Aufgabe 8). Ohne fliegt er nebenher, nur durch einen Tunnel (`tunnel`) sitzt er
+   * Stapftopf (auf dem Deckelknauf, #96 Aufgabe 7), der Drehkran (auf der Spitze des Arms, #96 Aufgabe 8), die
+   * Obsidianrutsche (auf der Moosmatte neben der Figur, #96 Aufgabe 10). Ohne fliegt er nebenher, nur durch einen Tunnel (`tunnel`) sitzt er
    * auch mit darin
    */
   perch?: true;
@@ -338,7 +339,8 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
   },
   // Obsidianrutsche der Lava-Welt (#96, Aufgabe 10): eine runde Moosmatte gleitet gut 30 Felder vom obersten
   // Terrassenrand hinab bis an den Rand des Dampftals, mit gut 4 Feldern je s etwa 7 s; Signal E6 → D6 → A5 (abwärts wie
-  // die anderen Rutschen, aber eigene Töne). Ein Spielgerät, keine Rundfahrt
+  // die anderen Rutschen, aber eigene Töne). Ein Spielgerät, keine Rundfahrt; Glitzi sitzt neben der Figur auf der Matte
+  // (`perch`)
   {
     id: 'obsidian',
     gate: 'lava',
@@ -347,5 +349,6 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     signal: [1318.51, 1174.66, 880],
     color: '#3a3242',
     slide: true,
+    perch: true,
   },
 ];

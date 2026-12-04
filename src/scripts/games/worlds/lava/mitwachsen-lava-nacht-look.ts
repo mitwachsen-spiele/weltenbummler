@@ -4,8 +4,10 @@
 // `BEDTIME.max` s nach dem Schlaflied:
 // - Herdplatte: Die Lava dunkelt nachts zu tiefem Bernstein (das macht schon die Herdplatten-Nacht, Aufgabe 9), die
 //   Glutbäume leuchten zum Bett.
-// - Die Tiere: Jedes Tier zu Hause auf der Wiese liegt auf einem warmen Stein, jede Art gibt noch einmal ganz leise
-//   ihren Ton (der erste Ton ihres Rufs).
+// - Die Tiere: Wer der Figur folgte, ist beim Einschlafen heimgegangen (wie in jeder Welt); jedes Tier, das in der
+//   Lava-Welt schläft (zu Hause oder frei unterwegs), liegt eingerollt auf einem warmen Stein (`Species.curled`) und gibt
+//   noch einmal ganz leise seinen Ton (der erste Ton seines Rufs; höchstens acht, die nächsten am Bett).
+// - Blick auf den Glutsee: Über dem Bett steht ein Schlafbild, eine weiße Dampfwolke mit dem Glutsee und der Insel.
 // - Fünf, vier, drei, zwei, eins: Pünktchen liegt eingerollt auf seinem warmen Stein links neben dem Bett, seine fünf
 //   Punkte gehen einer nach dem anderen aus, mit fünf Tönen abwärts; über ihm zählt die Ziffer mit.
 // - Letzter Ring: Der Kochtopfberg pustet einen letzten, ganz großen, blassen Ring.
@@ -47,19 +49,39 @@ export const KLAPP: readonly Scored[] = [
   [1046.5, 0.03, 'triangle', 0.02, 1, 0.01],
 ];
 
-/** Arten der Lava-Welt, von denen ein Tier zu Hause wohnt, in der Reihe der Leiste */
-const homeSpecies = (state: Pick<State, 'garden'>): LavaSpeciesId[] =>
-  (Object.keys(LAVA_SPECIES) as LavaSpeciesId[]).filter((sp) => state.garden.some((g) => g.species === sp));
+/** So viele Tiere geben zur guten Nacht ihren Ton, die nächsten am Bett zuerst (alle vor den fünf Tönen abwärts) */
+export const NIGHT_VOICES = 8;
 
 /**
- * Töne der guten Nacht ab 0 s: je Art, die zu Hause wohnt, ihr erster Ton ganz leise; fünf Töne abwärts; ein weicher
- * tiefer Hauch zum letzten Ring; „klapp“ zuletzt. Hört spätestens bei `BEDTIME.max` auf
+ * Die Tiere der Lava-Welt, die zur guten Nacht in ihr schlafen, die nächsten am Bett zuerst: wer zu Hause wohnt und wer
+ * frei umherläuft (wer der Figur folgte, ist beim Einschlafen heimgegangen, `sleep` in mitwachsen-state.ts); nicht in
+ * der Luft
  */
-export function nightScore(state: Pick<State, 'garden'>): Scored[] {
-  const animals = homeSpecies(state).map((sp, i): Scored => {
-    const { notes, wave } = LAVA_SPECIES[sp].tone;
-    return [notes[0]!, 0.14, wave, 0.018, 1, i * NIGHT.animal];
-  });
+export function sleepers(state: Pick<State, 'animals'>, world: World): State['animals'] {
+  const [bx, by] = world.homes.lava?.bed ?? [0, 0];
+  return state.animals
+    .filter(
+      (a) =>
+        a.species in LAVA_SPECIES &&
+        (a.mode === 'home' || a.mode === 'wander') &&
+        !a.aloft &&
+        world.realm(a.x, a.y) === 'lava',
+    )
+    .sort((a, b) => Math.hypot(a.x - bx, a.y - by) - Math.hypot(b.x - bx, b.y - by));
+}
+
+/**
+ * Töne der guten Nacht ab 0 s: je Tier, das in der Lava-Welt schläft, sein erster Ton ganz leise (höchstens
+ * `NIGHT_VOICES`, die nächsten am Bett); fünf Töne abwärts; ein weicher tiefer Hauch zum letzten Ring; „klapp“ zuletzt.
+ * Hört spätestens bei `BEDTIME.max` auf
+ */
+export function nightScore(state: Pick<State, 'animals'>, world: World): Scored[] {
+  const animals = sleepers(state, world)
+    .slice(0, NIGHT_VOICES)
+    .map((a, i): Scored => {
+      const { notes, wave } = LAVA_SPECIES[a.species as LavaSpeciesId].tone;
+      return [notes[0]!, 0.14, wave, 0.018, 1, i * NIGHT.animal];
+    });
   return [
     ...animals,
     ...DOWN.map((f, i): Scored => [f, i === 4 ? 0.4 : 0.2, 'sine', 0.035, 1, NIGHT.dots + i * NIGHT.gap]),
@@ -76,7 +98,7 @@ const inLavaBed = (state: State, world: World) => {
 
 /** „Gute Nacht, Lava-Welt“ (`View2D.goodNight`): nur im Kachelofen-Bett, sonst undefined */
 export function lavaNight(state: State, world: World): GoodNight | undefined {
-  return inLavaBed(state, world) ? { id: NIGHT_ID, score: nightScore(state) } : undefined;
+  return inLavaBed(state, world) ? { id: NIGHT_ID, score: nightScore(state, world) } : undefined;
 }
 
 /** Sekunden seit dem Beginn der guten Nacht (vor ihrem Beginn negativ) */
@@ -117,9 +139,32 @@ export function bigRingParts(s: number): readonly Part[] {
 }
 
 /**
+ * Blick auf den Glutsee beim Einschlafen (aus Aufgabe 2): ein Schlafbild über dem Kachelofen-Bett, eine runde weiße
+ * Dampfwolke, darin der Glutsee in sanftem Bernstein mit der grünen Muschelinsel; drei kleine Wölkchen steigen vom Bett
+ * zu ihm auf. Ruhig, ohne Wechsel (auch bei reduzierter Bewegung gleich), nichts Rotes, nichts Begehbares
+ */
+const PX = 0.1;
+const LIFT = 1.55;
+export const LAKE_DREAM: readonly Part[] = [
+  // drei Wölkchen vom Bett hinauf
+  [-0.05, 0.12, LIFT - 0.62, 0.1, 0.1, 0.1, C.steam.white, C.steam.white],
+  [-0.07, 0.22, LIFT - 0.42, 0.14, 0.14, 0.14, C.steam.white, C.steam.white],
+  [-0.08, 0.34, LIFT - 0.2, 0.16, 0.16, 0.16, C.steam.white, C.steam.white],
+  // die Wolke: zwei gekreuzte Quader, rund genug, von jeder Seite der Kamera zu sehen
+  [-0.15, -0.62, LIFT + PX, 0.3, 1.24, 0.78 - 2 * PX, C.steam.shade, C.steam.white],
+  [-0.15, -0.62 + PX, LIFT, 0.3, 1.24 - 2 * PX, 0.78, C.steam.shade, C.steam.white],
+  // vorn der Glutsee darin, gekreuzt zum Oval
+  [0.15, -0.42, LIFT + 0.24, 0.03, 0.84, 0.3, C.cool.orange, C.cool.yellow],
+  [0.15, -0.32, LIFT + 0.16, 0.03, 0.64, 0.46, C.cool.orange, C.cool.yellow],
+  [0.18, -0.22, LIFT + 0.46, 0.02, 0.24, 0.04, C.cool.glint, C.cool.glint], // ein Glanz
+  // die Muschelinsel in der Mitte
+  [0.18, 0.02, LIFT + 0.28, 0.03, 0.18, 0.12, C.berg.moss, C.berg.moss],
+];
+
+/**
  * Körper der guten Nacht je Bild, solange die Figur im Kachelofen-Bett schläft: Pünktchen eingerollt auf seinem warmen
- * Stein (Punkte gehen aus, die Ziffer zählt mit), ein warmer Stein unter jedem Tier der Wiese, der letzte große Ring über
- * dem Kochtopfberg. Sonst leer
+ * Stein (Punkte gehen aus, die Ziffer zählt mit), ein warmer Stein unter jedem Tier, das in der Lava-Welt schläft, das
+ * Schlafbild mit dem Glutsee über dem Bett, der letzte große Ring über dem Kochtopfberg. Sonst leer
  */
 export function nightBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
   if (!inLavaBed(state, world)) return [];
@@ -151,19 +196,30 @@ export function nightBodies(state: State, world: World, at: RideAt): readonly Ri
       parts: digitBadge(n, 1.6),
       foot: 0,
     });
-  // ein warmer Stein unter jedem Tier zu Hause in der Lava-Welt (unter dem Tier: eine Reihe davor gezeichnet)
-  for (const a of state.animals)
-    if (a.mode === 'home' && !a.aloft && world.realm(a.x, a.y) === 'lava' && world.cell(a.x, a.y).garden)
-      out.push({
-        id: `lava:schlafstein:${a.id}`,
-        key: 'lava:schlafstein',
-        x: a.x,
-        y: a.y,
-        z: world.cell(a.x, a.y).h,
-        dir: 's',
-        parts: STONE_PARTS,
-        foot: 0,
-      });
+  // ein warmer Stein unter jedem Tier, das hier schläft (unter dem Tier: eine Reihe davor gezeichnet); eingerollt zeigt
+  // es die Ansicht selbst (`Species.curled`, `curledOf` in mitwachsen-roost.ts)
+  for (const a of sleepers(state, world))
+    out.push({
+      id: `lava:schlafstein:${a.id}`,
+      key: 'lava:schlafstein',
+      x: a.x,
+      y: a.y,
+      z: world.cell(a.x, a.y).h,
+      dir: 's',
+      parts: STONE_PARTS,
+      foot: 0,
+    });
+  const [bx, by] = world.homes.lava.bed;
+  out.push({
+    id: 'lava:seebild',
+    key: 'lava:seebild',
+    x: bx,
+    y: by,
+    z: world.cell(bx, by).h,
+    dir: 's',
+    parts: LAKE_DREAM,
+    foot: 0,
+  });
   const r = t - NIGHT.ring;
   const g = world.gates.get('lava');
   const field = lavaField(world);

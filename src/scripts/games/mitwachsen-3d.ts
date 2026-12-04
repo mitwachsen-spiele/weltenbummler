@@ -81,7 +81,7 @@ import { stoneOf } from './mitwachsen-waystone';
 import { waystoneBoxes } from './mitwachsen-waystone-look';
 import type { PlateTurn } from './mitwachsen-turn-3d';
 import { CAM_REST, camPose, type CamView } from './mitwachsen-camera';
-import { hangAt } from './mitwachsen-roost';
+import { curledOf, hangAt } from './mitwachsen-roost';
 import { workOf } from './mitwachsen-herald';
 import { composeShader, skinTexture, type Compose } from './mitwachsen-fine-3d';
 import { Contacts, placeHalos, type Contact } from './mitwachsen-fine-bodies-3d';
@@ -876,10 +876,13 @@ export class World3D {
       const sp = SPECIES[a.species];
       const perch = this.world ? hangAt(a, this.world.cell(a.x, a.y)) : undefined; // kopfüber am Sitzplatz (Fledermaus im Bogen)
       if (perch !== undefined && sc.away(a.x, a.y)) continue; // gerade auf ihrer Runde (Bild des Welt-Pakets)
+      const curl = this.world && curledOf(state, this.world, a);
       if (b && perch !== undefined && sp.roost) {
         const roost = this.model(`${a.species}-roost`, sp.roost, sp.scale);
         place(a.id, roost, sp.scale, a.dir, { ...b, z: b.z + perch, hop: 0 }, 0.24, b.z);
-      } else if (a.solo && sp.solo) place(a.id, this.model(`${a.species}-solo`, sp.solo, sp.scale), sp.scale, a.dir);
+      } else if (curl)
+        place(a.id, this.model(`${a.species}-curled`, curl, sp.scale), sp.scale, a.dir); // eingerollt im Schlaf
+      else if (a.solo && sp.solo) place(a.id, this.model(`${a.species}-solo`, sp.solo, sp.scale), sp.scale, a.dir);
       else {
         const dressed = dressedOf(a.id, sp); // eins der Tiere trägt etwas (die Orange auf dem Kopf eines Wasserschweins)
         const model = dressed

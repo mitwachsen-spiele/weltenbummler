@@ -113,6 +113,12 @@ export type PackEvent =
   | { type: 'cairn'; x: number; y: number; n: number; stage: number; full?: true };
 
 /**
+ * Bekommt die Figur zu diesem Ereignis einen Hüpfer und Glitzern, und wird gesichert (Spielseite)? An einem Glutstein,
+ * der seine Brücke anschaltet, und an einem Steinmännchen, das wächst; ist es schon voll (`full`), klackt es nur
+ */
+export const cheers = (e: PackEvent): boolean => e.type === 'glutbridge' || (e.type === 'cairn' && !e.full);
+
+/**
  * Was die Regeln einer Welt vom Zustand sehen und ändern dürfen: den gespeicherten Zustand der Welt-Pakete (`packs`, je
  * Paket unter seiner Kennung in seinem eigenen Format; der Kern trägt ihn nur und speichert ihn mit), Figur und Tiere,
  * Takt und Beginn des Rituals am Eistor (`ritual`, mitwachsen-guide.ts), die Laterne in der Hand (`lamp`, nicht gespeichert)
@@ -272,7 +278,8 @@ export type Laid = {
  * bis Bau 2 auf Toks Helm); die Welt merkt sie sich (`World.away`), sie werden nicht verteilt. `solos`: Modell einer
  * Art ohne den, der auf ihr sitzt (Tok ohne den Maulwurf), für Tiere mit `solo`. `outlines`: Grundform einer Art ohne
  * ihre Feinteile (`Species.outline`, Eis-Tiere): Daraus entsteht der Umriss von „Noch nicht“. `dressed`: Modell eines
- * Tiers der Art, das etwas trägt (`Species.dressed`, Lava-Welt: die Orange auf dem Kopf eines Wasserschweins).
+ * Tiers der Art, das etwas trägt (`Species.dressed`, Lava-Welt: die Orange auf dem Kopf eines Wasserschweins). `curls`:
+ * Modell der Art eingerollt im Schlaf (`Species.curled`, Lava-Welt: zur guten Nacht auf dem warmen Stein).
  */
 export type WorldPack<
   Rules = unknown,
@@ -316,4 +323,5 @@ export type WorldPack<
   solos?: Partial<Record<SpeciesId, readonly Part[]>>;
   outlines?: Partial<Record<SpeciesId, readonly Part[]>>;
   dressed?: Partial<Record<SpeciesId, { n: number; parts: readonly Part[] }>>;
+  curls?: Partial<Record<SpeciesId, readonly Part[]>>;
 };

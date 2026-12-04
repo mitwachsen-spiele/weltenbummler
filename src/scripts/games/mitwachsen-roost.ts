@@ -4,6 +4,7 @@
 // bis man sie findet; die Ansichten zeigen sie dann mit dem Modell der Ruhehaltung an der Höhe des Sitzplatzes.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Höhlen-Tiere“)
 
+import type { Part } from '../../lib/games/front';
 import { SPECIES, type Point, type SpeciesId } from '../../data/games/mitwachsen';
 import type { Cell } from './mitwachsen-cell';
 import { perRealm } from './mitwachsen-home';
@@ -26,6 +27,22 @@ export const roostAt = (a: { species: SpeciesId; mode: string }, c: Cell): numbe
  */
 export const hangAt = (a: { species: SpeciesId; mode: string }, c: Cell): number | undefined =>
   SPECIES[a.species].roost?.length ? roostAt(a, c) : undefined;
+
+/**
+ * Modell eines Tiers, das eingerollt schläft (`Species.curled`, Lava-Welt): Die Figur schläft in derselben Gegend, das
+ * Tier folgt ihr nicht und fliegt nicht. Sonst undefined (die Ansichten zeigen es wie immer)
+ */
+export const curledOf = (
+  state: { sleeping: boolean; player: { x: number; y: number } },
+  world: Pick<World, 'realm'>,
+  a: { species: SpeciesId; mode: string; x: number; y: number; aloft?: boolean },
+): readonly Part[] | undefined =>
+  state.sleeping &&
+  a.mode !== 'follow' &&
+  !a.aloft &&
+  world.realm(a.x, a.y) === world.realm(state.player.x, state.player.y)
+    ? SPECIES[a.species].curled
+    : undefined;
 
 /** Abstand des Zeichens über einem hängenden Tier (Fragezeichen) über seinem Sitzplatz */
 export const HANG_LABEL = 0.3;

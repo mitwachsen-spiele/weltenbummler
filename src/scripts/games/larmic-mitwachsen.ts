@@ -60,7 +60,7 @@ import { STILL, greetPose, type GreetPose } from './mitwachsen-greet';
 import type { Greet } from '../../data/games/mitwachsen-species';
 import { advance, evening, freshDay, late, loadTired, newDay, saveTired, type Tired } from './mitwachsen-tired';
 import type { TiredEvent } from './mitwachsen-tired';
-import type { PackEvent } from './mitwachsen-pack-types';
+import { cheers, type PackEvent } from './mitwachsen-pack-types';
 import { CHORUS_MS, ownSeat, seatOf, withHop, withPillion, type RideBody } from './mitwachsen-ride-view';
 import { GoodNights, endsBedtime, rideLight } from './mitwachsen-bedtime';
 import { awayIn, packScore } from './mitwachsen-view';
@@ -1009,6 +1009,7 @@ class LarmicMitwachsen extends HTMLElement {
     // … Laternen einer Basaltbrücke an (Lava-Welt)
     if (e.type === 'treelamp' || e.type === 'caveshroom' || e.type === 'cavetower') return void this.save();
     if (e.type === 'glutbridge' || e.type === 'cairn') {
+      if (!cheers(e)) return; // ein volles Steinmännchen klackt nur (Ton aus dem Paket), ohne Hüpfer und ohne Sichern
       // … wie am Brückenschalter der Wolkenwelt: Die Figur hüpft, am Glutstein glitzert es kurz in Weiß, Vanille und
       // Honig (auch bei reduzierter Bewegung still), die Brücke bleibt an; ebenso wächst ein Steinmännchen (Aufgabe 10)
       this.hops.set('player', now);

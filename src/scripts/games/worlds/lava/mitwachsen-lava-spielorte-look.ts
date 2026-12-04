@@ -230,6 +230,8 @@ const mat = (seated: boolean): Part[] => [
     : []),
 ];
 const MATS = { leer: mat(false), figur: mat(true) } as const;
+/** Glitzi sitzt auf der Matte neben der Figur (#96: `RideSpec.perch`, `RideBody.spare`): verkleinert, rechts von ihr */
+export const MAT_SPARE = { f: -0.12, r: 0.3, z: 0.1, scale: 0.28 } as const;
 /** Mooskissen am Fuß der Rutsche: flach und weich */
 const PAD: readonly Part[] = dress(
   [
@@ -250,7 +252,10 @@ function along(path: readonly Point[], p: number, world: World, reduced: boolean
   return riding && yaw !== undefined ? { x, y, z, dir, yaw } : { x, y, z, dir: riding ? dir : ('s' as const) };
 }
 
-/** Die Rutsche: Mooskissen unten, die Matte oben am Halt oder unterwegs mit der Figur (nur in der Lava-Welt) */
+/**
+ * Die Rutsche: Mooskissen unten, die Matte oben am Halt oder unterwegs mit der Figur und Glitzis Platz neben ihr
+ * (`spare`, fährt er mit), nur in der Lava-Welt
+ */
 function slideBodies(state: State, world: World, at: RideAt): RideBody[] {
   const r = obsidianRoute(world);
   if (!r || world.realm(state.player.x, state.player.y) !== 'lava') return [];
@@ -282,7 +287,7 @@ function slideBodies(state: State, world: World, at: RideAt): RideBody[] {
       ...spot,
       z: spot.z + 0.05,
       parts: MATS[kind],
-      ...(ride && { seat: true as const }),
+      ...(ride && { seat: true as const, ...(state.animals.some((a) => a.aboard) && { spare: MAT_SPARE }) }),
     },
   ];
 }

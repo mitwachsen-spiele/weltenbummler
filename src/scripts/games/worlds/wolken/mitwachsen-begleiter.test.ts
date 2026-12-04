@@ -292,7 +292,10 @@ describe('Glitzi bleibt: Fahrzeuge und Hinführen', () => {
     const [x, y] = farFrom(woke, w, 'lichtung', STAY + 4);
     return run({ ...woke, player: { ...woke.player, x, y } }, w, ticks(30)).s;
   }
-  const riding = (s: State, id: 'schlitten' | 'hoehle' | 'grube' | 'raupe' | 'ballon' | 'topf' | 'kran'): State => ({
+  const riding = (
+    s: State,
+    id: 'schlitten' | 'hoehle' | 'grube' | 'raupe' | 'ballon' | 'topf' | 'kran' | 'obsidian',
+  ): State => ({
     ...s,
     ride: { id, phase: 'go', at: s.tick, pos: 3, speed: 1, to: 'out', feast: false, jingleAt: 0, greeted: [] },
   });
@@ -376,8 +379,8 @@ describe('Glitzi bleibt: Fahrzeuge und Hinführen', () => {
     expect(glitzi(run(riding(s, 'schlitten'), w, ticks(1)).s)!.aboard).toBeUndefined();
   });
 
-  it.each(['topf', 'kran'] as const)(
-    'auf dem Stapftopf (Deckelknauf) und am Drehkran (Spitze des Arms) der Lava-Welt (#96, `RideSpec.perch`, hier %s) sitzt er mit, auch auf einer Runde ohne Tunnel; danach landet er bei ihr',
+  it.each(['topf', 'kran', 'obsidian'] as const)(
+    'auf dem Stapftopf (Deckelknauf), am Drehkran (Spitze des Arms) und auf der Obsidianrutsche (Matte) der Lava-Welt (#96, `RideSpec.perch`, hier %s) sitzt er mit, auch auf einer Runde ohne Tunnel; danach landet er bei ihr',
     (id) => {
       const w = worldFor(1);
       const s = following(w);

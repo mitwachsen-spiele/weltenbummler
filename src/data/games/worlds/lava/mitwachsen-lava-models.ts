@@ -242,3 +242,20 @@ export const LAVA_DRESSED = {
     ],
   },
 } as const satisfies Partial<Record<LavaSpeciesId, { n: number; parts: readonly Part[] }>>;
+
+const SHINE = '#ffffff';
+/**
+ * Ein Tier eingerollt im Schlaf (Aufgabe 10, `Species.curled`): flach und rund geduckt, der Kopf nah am Bauch (halb so
+ * hoch, vorn eingezogen), die Augen zu (schmale Striche, kein Glanzpunkt). Aus dem feinen Modell der Art
+ */
+export const curl = (parts: readonly Part[]): Part[] =>
+  parts
+    .filter((p) => !(p[6] === SHINE && p[8] && p[3] * p[4] * p[5] < 0.001)) // kein Glanzpunkt in geschlossenen Augen
+    .map(([f, r, z, w, d, h, ...rest]): Part => {
+      const eye = rest[0] === C.eye && !!rest[2];
+      return [f * 0.7, r, z * 0.5 + (eye ? h * 0.25 : 0), w * 0.8, d, eye ? Math.min(h, 0.015) : h * 0.6, ...rest];
+    });
+
+/** Die acht Arten eingerollt im Schlaf (zur guten Nacht auf dem warmen Stein, mitwachsen-lava-nacht-look.ts) */
+export const LAVA_CURLED = {} as Record<LavaSpeciesId, readonly Part[]>;
+for (const id of Object.keys(LAVA_FINE_MODELS) as LavaSpeciesId[]) LAVA_CURLED[id] = curl(LAVA_FINE_MODELS[id]);

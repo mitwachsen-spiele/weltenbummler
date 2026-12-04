@@ -179,7 +179,7 @@ const placed = (world: World, list: readonly Spot[], deco: Cell['deco']): Point[
 
 /**
  * Sehenswürdigkeiten, zu denen Glitzi führt (zum nächsten vom Bett aus): der Zahlenpfad (Stein 1), die Säulenorgel (die
- * erste Säule), die Kullerglut (die erste), das Steinmännchen (das erste, solange es nicht voll ist). Die Rutsche lockt
+ * erste Säule), die Kullerglut (die erste), das Steinmännchen (das erste, das noch nicht voll ist). Die Rutsche lockt
  * über ihren Halt (`haltSight`, index.ts). Gefunden mit ihrem ersten Ereignis (`SIGHT_OF`); kein Gold
  */
 export const PLAY_SIGHTS: readonly Sight[] = [
@@ -203,7 +203,10 @@ export const PLAY_SIGHTS: readonly Sight[] = [
   },
   {
     id: 'lava:steinmaennchen',
-    cells: (world) => placed(world, LAVA.play.cairns, 'cairn').slice(0, 1),
+    cells: (world, s) =>
+      placed(world, LAVA.play.cairns, 'cairn')
+        .filter((p) => turmOf(s.packs, world.cell(...p).note ?? 0) < CAIRN_TOP)
+        .slice(0, 1),
     call: (world, [x, y]) => ({ type: 'cairn', x, y, n: world.cell(x, y).note ?? 0, stage: 1 }),
     color: C.pebble[1],
   },

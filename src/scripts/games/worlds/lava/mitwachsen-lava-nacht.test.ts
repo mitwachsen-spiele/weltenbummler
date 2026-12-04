@@ -5,15 +5,18 @@
 // Der Satz zum Vorlesen wortgleich in der Doku. Nur mit dem Schalter (`tryLive('lava')`).
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Part } from '../../../../lib/games/front';
 import { LAVA_SPECIES } from '../../../../data/games/mitwachsen-lava';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { LAVA_LINES, LAVA_VOICES } from '../../../../data/games/worlds/lava/mitwachsen-lava-saetze';
 import { DOT, DOT_OUT, curledParts } from '../../../../data/games/worlds/lava/mitwachsen-puenktchen-model';
+import { LAVA_COLORS as C } from '../../../../data/games/worlds/lava/mitwachsen-lava';
+import { LAVA_CURLED, LAVA_FINE_MODELS } from '../../../../data/games/worlds/lava/mitwachsen-lava-models';
+import { DIRS, type Dir, type Part } from '../../../../lib/games/front';
 import { BEDTIME, bedtime } from '../../mitwachsen-bedtime';
 import type { RideAt } from '../../mitwachsen-ride-view';
-import { initialState, type State } from '../../mitwachsen-state';
-import type { World } from '../../mitwachsen-world';
+import { curledOf } from '../../mitwachsen-roost';
+import { initialState, step, type State } from '../../mitwachsen-state';
+import { standHeight, type World } from '../../mitwachsen-world';
 import { EIS_PACK, LAVA_PACK, worldOf } from '../../test-worlds';
 import { yardOf } from './mitwachsen-lava';
 import {
@@ -24,13 +27,21 @@ import {
   countAt,
   dotsLit,
   lavaNight,
+  LAKE_DREAM,
+  NIGHT_VOICES,
   nightBodies,
   nightScore,
+  sleepers,
 } from './mitwachsen-lava-nacht-look';
 import { TOPF_ID, topfBodies } from './mitwachsen-topf-look';
 import { view } from './view-2d';
+import { addModels } from '../../mitwachsen-packs';
+import { pack } from '.';
 
-beforeAll(() => tryLive('lava'));
+beforeAll(() => {
+  tryLive('lava');
+  addModels({}, {}, {}, {}, {}, pack.curls); // wie im Spiel, wenn das Paket ankommt: eingerollt im Schlaf
+});
 afterAll(() => tryLive('lava', false));
 
 const AT: RideAt = { now: 0, frac: 0, reduced: false, lit: false };
@@ -66,12 +77,20 @@ describe('Gute Nacht in der Lava-Welt: wann und wie lange', () => {
     expect(view.goodNight!(asleep(w, 0), w)?.id).toBe(NIGHT_ID);
   });
 
-  it('die Töne: je Art zu Hause einer ganz leise, fünf abwärts, „klapp“ zuletzt; alles in der Zeit der guten Nacht', () => {
-    const s = asleep(lavaWorld(1), 0, ['wasserschwein', 'kiwi', 'dino', 'kiwi']);
-    const score = nightScore(s);
+  it('die Töne: je schlafendes Tier einer ganz leise (höchstens acht), fünf abwärts, „klapp“ zuletzt; alles in der Zeit', () => {
+    const w = lavaWorld(1);
+    const s = asleep(w, 0);
+    const sleeping = sleepers(s, w);
+    expect(sleeping.length).toBeGreaterThan(NIGHT_VOICES); // alle Tiere der Lava-Welt laufen dort umher
+    const score = nightScore(s, w);
     const animals = score.filter((n) => n[5] < NIGHT.dots);
-    expect(animals).toHaveLength(3); // je Art einmal
+    expect(animals).toHaveLength(NIGHT_VOICES); // je Tier einer, die nächsten am Bett
+    expect(animals.map((n) => n[0])).toEqual(
+      sleeping.slice(0, NIGHT_VOICES).map((a) => LAVA_SPECIES[a.species as keyof typeof LAVA_SPECIES].tone.notes[0]),
+    );
     expect(animals.every((n) => n[3] <= 0.02)).toBe(true); // ganz leise
+    // zwei Tiere: zwei Töne, auch von derselben Art
+    expect(nightScore({ animals: sleeping.slice(0, 2) }, w).filter((n) => n[5] < NIGHT.dots)).toHaveLength(2);
     const down = score.filter((n) => n[5] >= NIGHT.dots && n[5] < NIGHT.ring).map((n) => n[0]);
     expect(down).toHaveLength(5);
     for (let i = 1; i < 5; i++) expect(down[i]!).toBeLessThan(down[i - 1]!);
@@ -83,10 +102,8 @@ describe('Gute Nacht in der Lava-Welt: wann und wie lange', () => {
     const plan = bedtime([{ id: NIGHT_ID, score }]);
     expect(plan.tones).toHaveLength(score.length);
     expect(plan.off[NIGHT_ID]).toBeGreaterThan(BEDTIME.from + NIGHT.lid);
-    // alle acht Arten zu Hause: immer noch in der Zeit
-    const all = nightScore(asleep(lavaWorld(1), 0, Object.keys(LAVA_SPECIES) as (keyof typeof LAVA_SPECIES)[]));
-    expect(all.filter((n) => n[5] < NIGHT.dots)).toHaveLength(8);
-    expect(Math.max(...all.map((n) => n[5] + n[1]))).toBeLessThanOrEqual(BEDTIME.max);
+    // ohne Tiere: nur Punkte, Ring und Deckel
+    expect(nightScore({ animals: [] }, w).filter((n) => n[5] < NIGHT.dots)).toEqual([]);
   });
 
   it('fünf, vier, drei, zwei, eins: je Ton abwärts geht ein Punkt aus, die Ziffer zählt mit', () => {
@@ -127,22 +144,83 @@ describe('Gute Nacht in der Lava-Welt: Bild', () => {
     expect(nightBodies({ ...asleep(w, 3), sleeping: false }, w, AT)).toEqual([]);
   });
 
-  it('jedes Tier zu Hause liegt auf einem warmen Stein', () => {
+  it('jedes Tier, das in der Lava-Welt schläft, liegt eingerollt auf einem warmen Stein: zu Hause und frei unterwegs', () => {
     const w = lavaWorld(1);
     const s = asleep(w, 3);
     const [bx, by] = w.homes.lava.bed;
     const spot = [bx + 2, by + 2] as const;
     expect(w.cell(...spot).garden).toBe(true);
-    const a = {
-      ...s.animals[0]!,
-      id: 'lava:kiwi:0',
-      species: 'kiwi' as const,
-      x: spot[0],
-      y: spot[1],
-      mode: 'home' as const,
+    const base = s.animals.find((a) => a.species === 'kiwi')!;
+    const home = { ...base, id: 'lava:kiwi:9', x: spot[0], y: spot[1], mode: 'home' as const };
+    const wander = s.animals.find((a) => a.species === 'dino' && a.mode === 'wander')!;
+    const follow = { ...base, id: 'lava:kiwi:8', x: bx + 3, y: by, mode: 'follow' as const };
+    const night = { ...s, animals: [home, wander, follow] };
+    const stones = nightBodies(night, w, AT).filter((b) => b.key === 'lava:schlafstein');
+    expect(stones.map((b) => [b.x, b.y])).toEqual(
+      expect.arrayContaining([
+        [home.x, home.y],
+        [wander.x, wander.y],
+      ]),
+    );
+    expect(stones).toHaveLength(2); // wer noch folgt (gleich nach dem Einschlafen nie), bekommt keinen
+    // eingerollt: das Modell der Art flach geduckt, Augen zu; die Ansichten zeigen es (`curledOf`)
+    expect(curledOf(night, w, home)).toBe(LAVA_CURLED.kiwi);
+    expect(curledOf(night, w, wander)).toBe(LAVA_CURLED.dino);
+    expect(curledOf(night, w, follow)).toBeUndefined();
+    expect(curledOf({ ...night, sleeping: false }, w, home)).toBeUndefined();
+    const top = (ps: readonly Part[]) => Math.max(...ps.map((p) => p[2] + p[5]));
+    for (const sp of Object.keys(LAVA_SPECIES) as (keyof typeof LAVA_SPECIES)[]) {
+      expect(top(LAVA_CURLED[sp])).toBeLessThan(top(LAVA_FINE_MODELS[sp]) * 0.7);
+      expect(LAVA_CURLED[sp].filter((p) => p[6] === '#ffffff' && p[8] && p[3] * p[4] * p[5] < 0.001)).toEqual([]);
+    }
+  });
+
+  it('wer der Figur folgt, geht beim Einschlafen im Kachelofen-Bett heim und liegt dort eingerollt auf einem Stein', () => {
+    const w = lavaWorld(1);
+    const [bx, by] = w.homes.lava.bed;
+    const s0 = initialState(w, { openGates: ['lava'], position: [bx, by] });
+    const woke = { ...s0, sleeping: false, wokeAt: -1000, tick: 5000 };
+    const spot = w.homes.lava.wake.find(([x, y]) => standHeight(w, woke.openGates, x, y) !== null)!;
+    const dir = (Object.entries(DIRS) as [Dir, readonly [number, number]][]).find(
+      ([, [dx, dy]]) => spot[0] + dx === bx && spot[1] + dy === by,
+    )![0];
+    const a = woke.animals.find((x) => x.id.startsWith('lava:') && x.mode === 'wander')!;
+    const follower = { ...a, mode: 'follow' as const, x: spot[0] + 1, y: spot[1] };
+    const awake: State = {
+      ...woke,
+      player: { x: spot[0], y: spot[1], dir },
+      animals: woke.animals.map((x) => (x.id === a.id ? follower : x)),
+      followers: [a.id],
     };
-    const bodies = nightBodies({ ...s, animals: [a] }, w, AT);
-    expect(bodies.find((b) => b.key === 'lava:schlafstein')).toMatchObject({ x: spot[0], y: spot[1] });
+    const night = step(awake, w, { type: 'action' }).state;
+    expect(night.sleeping).toBe(true);
+    const home = night.animals.find((x) => x.id === a.id)!;
+    expect(home.mode).toBe('wander'); // heim an seinen Platz
+    const [sx, sy] = a.spawn ?? w.spawns.get(a.id)!;
+    expect(Math.hypot(home.x - sx, home.y - sy)).toBeLessThanOrEqual(3); // an seinem Platz des Tages
+    expect(night.followers).toEqual([]);
+    expect(w.realm(home.x, home.y)).toBe('lava');
+    expect(curledOf(night, w, home)).toBe(LAVA_CURLED[a.species as keyof typeof LAVA_SPECIES]);
+    const stones = nightBodies(night, w, AT).filter((b) => b.id === `lava:schlafstein:${a.id}`);
+    expect(stones.map((b) => [b.x, b.y])).toEqual([[home.x, home.y]]);
+    const voices = nightScore(night, w).filter((n) => n[5] < NIGHT.dots);
+    expect(voices.length).toBe(Math.min(NIGHT_VOICES, sleepers(night, w).length));
+    expect(sleepers(night, w).map((x) => x.id)).toContain(a.id);
+  });
+
+  it('Blick auf den Glutsee: ein ruhiges Schlafbild über dem Bett, solange die Figur dort schläft; kein Rot', () => {
+    const w = lavaWorld(1);
+    const [bx, by] = w.homes.lava.bed;
+    for (const reduced of [false, true])
+      for (const secs of [0, 1, BEDTIME.from + NIGHT.lid, 30]) {
+        const dream = nightBodies(asleep(w, secs), w, { ...AT, reduced }).find((b) => b.id === 'lava:seebild')!;
+        expect(dream).toMatchObject({ x: bx, y: by, key: 'lava:seebild', parts: LAKE_DREAM });
+        expect(dream.z).toBe(w.cell(bx, by).h);
+      }
+    expect(colors(LAKE_DREAM).filter((c) => c && reddish(c))).toEqual([]);
+    expect(colors(LAKE_DREAM)).toEqual(expect.arrayContaining([C.cool.orange, C.berg.moss, C.steam.white]));
+    expect(Math.min(...LAKE_DREAM.map((p) => p[2]))).toBeGreaterThan(0.8); // über Bett und Rückwand
+    expect(nightBodies({ ...asleep(w, 3), sleeping: false }, w, AT)).toEqual([]);
   });
 
   it('Pünktchen eingerollt: so viele Punkte in Orange, wie leuchten, die anderen dunkel; kein Rot; der Ring blass', () => {

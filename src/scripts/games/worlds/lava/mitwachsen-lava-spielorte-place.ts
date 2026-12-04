@@ -71,7 +71,14 @@ export function placePlay(
   const organ = organSpots();
   const base = map.get(key(...at(...LAVA.play.organ.at)))?.h;
   const flat = (s: Spot) => free(map, at(...s)) && map.get(key(...at(...s)))!.h === base;
-  if (base !== undefined && [...organ.steps, ...organ.pipes].every((s) => flat(s.at))) {
+  // auch die Felder vor der ersten und hinter der letzten Säule: eben und frei in Höhe des Sands, sonst läge die erste
+  // Stufe zwei über einem begehbaren Nachbarn (die Pfeifen sind fest, schräg geht die Figur nie)
+  const { at: o, steps } = LAVA.play.organ;
+  const ends: Spot[] = [
+    [o[0] - 1, o[1]],
+    [o[0] + steps.length, o[1]],
+  ];
+  if (base !== undefined && [...organ.steps, ...organ.pipes].every((s) => flat(s.at)) && ends.every(flat)) {
     for (const s of organ.steps)
       set(s.at, (c) => ({ ...c, h: base + s.up, ground: 'basalt', deco: 'lavaorgan', note: s.n }));
     for (const s of organ.pipes) set(s.at, (c) => ({ ...c, deco: 'lavapipe', solid: true, note: s.n }));
