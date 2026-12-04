@@ -9,7 +9,8 @@ import { LAVA_LIVE, LIVE_IDS, WOLKEN_LIVE, liveOn, tryLive, wolkenOn } from '../
 import { OPENING, allMet, unmet } from './mitwachsen-guide';
 import { lavaWanted, wolkenWanted } from './mitwachsen-pack';
 import { createWorld } from './mitwachsen-world';
-import { LAVA_PACK, PACKS, bareOf, printOf, worldOf } from './test-worlds';
+import { blaseRoute } from './worlds/wolken/mitwachsen-blase';
+import { LAVA_PACK, PACKS, WOLKEN_PACK, bareOf, printOf, worldOf } from './test-worlds';
 
 afterEach(() => tryLive('lava', false));
 
@@ -90,5 +91,13 @@ describe('Auslöser der Lava-Welt (Entscheidung 0)', () => {
     expect(allMet({ openGates: OPEN, met: noClouds }, OPENING.wolken)).toBe(true);
     expect(allMet({ openGates: OPEN, met: noClouds }, OPENING.lava)).toBe(false);
     expect(wolkenWanted({ openGates: OPEN, met: noClouds })).toBe(true);
+  });
+
+  it('die Lage der Wolkenwelt neben ihrem Gang folgt dem Schalter, auch nach einer Welt ohne ihn (Seed 5: Glitzerblase)', () => {
+    // Die Lage (`asideFor`) ist je Lage der Tore gemerkt; was nach ihr kommt, hängt am Schalter der Lava-Welt
+    const packs = [...PACKS, WOLKEN_PACK, LAVA_PACK];
+    createWorld(5, packs);
+    tryLive('lava');
+    expect(blaseRoute(createWorld(5, packs))).toBeDefined();
   });
 });

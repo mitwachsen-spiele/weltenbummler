@@ -36,6 +36,7 @@ import {
   cellOf,
   key,
   parked,
+  rankOf,
   stopsOf,
   trotFrom,
   type Parked,
@@ -521,15 +522,15 @@ export function rideRules(v: Vehicle): One {
       return !!cmd.tap; // Antippen ohne Fahrzeug am Halt (Laternenpfahl von fern): nichts, nie laufen
     },
     blocks(s, world, a, x, y) {
-      const stage = stageOf(s.packs, id);
-      const r = (stage || alwaysThere(v.spec)) && v.route(world, s);
+      const stage = rankOf(v.spec, s.packs); // immer da (`alwaysThere`): ohne Stufe wie `bereit`
+      const r = stage >= 0 && v.route(world, s);
       if (!r) return false;
       const at = stopsOf(r);
       const k = key(x, y);
       if (at.home.cells.has(k)) return true;
       // die Lichtung erst ab `spec.out` (Schlitten: nach der ersten Heimfahrt); die eigene Strecke als Feld immer;
       // eine Schleife hat keinen Halt dort (kein `spec.out`)
-      if (v.spec.out && rank(stage) < rank(v.spec.out) && world.cell(x, y).ride !== id) return false;
+      if (v.spec.out && stage < rank(v.spec.out) && world.cell(x, y).ride !== id) return false;
       return at.out.cells.has(k) || (a.mode === 'wander' && !r.air && r.on.has(k));
     },
   };

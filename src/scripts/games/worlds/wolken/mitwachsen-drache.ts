@@ -278,8 +278,9 @@ function arrive(s: Heralded, world: World) {
 
 /**
  * Die Figur fährt mit einem anderen Fahrzeug: Er fliegt nebenher (`aloft`, auf ihrem Feld, ohne es zu besetzen; das
- * Bild setzt ihn neben sie in die Luft); fährt es durch einen Tunnel (`RideSpec.tunnel`), sitzt er mit darin (`aboard`,
- * #74: der Zug, das Bild setzt ihn hinter ihren Sitz), nur bei einer Runde (`loop`: Funkel, zurück zum selben Halt)
+ * Bild setzt ihn neben sie in die Luft); fährt es durch einen Tunnel (`RideSpec.tunnel`) oder hat es einen Platz für
+ * ihn (`RideSpec.perch`, der Glutballon: Korbrand, #96), sitzt er mit darin (`aboard`, #74: der Zug, das Bild setzt ihn
+ * hinter ihren Sitz bzw. auf den Korbrand), nur bei einer Runde (`loop`: Funkel, zurück zum selben Halt)
  * wartet er am Halt (`bench`). Nach der Fahrt landet er neben ihr (`land`)
  */
 function alongside(s: Heralded, world: World, d: Walker) {
@@ -290,7 +291,8 @@ function alongside(s: Heralded, world: World, d: Walker) {
     return;
   }
   d.aloft = true;
-  if (spec?.tunnel) d.aboard = true;
+  if (spec?.tunnel || spec?.perch)
+    d.aboard = true; // im Tunnel und wo er einen Platz hat (Glutballon: Korbrand)
   else delete d.aboard;
   [d.x, d.y, d.dir] = [s.player.x, s.player.y, s.player.dir];
 }

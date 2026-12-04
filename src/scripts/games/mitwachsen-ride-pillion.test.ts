@@ -1,16 +1,20 @@
 // Glitzi fährt im Zug mit (#74): Sitzt der Begleiter mit im Zug (`aboard`, Regeln in worlds/wolken/mitwachsen-drache.ts),
 // gibt der mittlere Wagen ihm Platz hinter der Figur (`RideBody.spare`, Dach hinten offen) und der Kern setzt sein Modell
 // hinein (`withPillion`). Im Kern, weil ein Welt-Paket kein anderes importiert (world-packs-stay-apart)
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DIRS, type Dir, type Part } from '../../lib/games/front';
 import { LOOK, figureParts, type Point } from '../../data/games/mitwachsen';
 import { FIGURE_LEGS } from '../../data/games/mitwachsen-fine';
 import { PILLION, PUFF, carParts } from '../../data/games/worlds/bahn/mitwachsen-train-model';
 import { dracheFly } from '../../data/games/worlds/wolken/mitwachsen-drache-model';
+import { BALLON_PERCH } from '../../data/games/worlds/lava/mitwachsen-ballon-model';
+import { tryLive } from '../../data/games/mitwachsen-live';
 import { withTok } from './mitwachsen-ride-save';
 import { ownSeat, withPillion, type RideAt, type RideBody } from './mitwachsen-ride-view';
 import { initialState, step, type Cmd, type State } from './mitwachsen-state';
-import { BAHN_PACK, FAHRT_PACK, HOEHLE_PACK, worldOf } from './test-worlds';
+import { BAHN_PACK, FAHRT_PACK, HOEHLE_PACK, LAVA_PACK, forgetWorlds, worldOf } from './test-worlds';
+import { ballonRoute } from './worlds/lava/mitwachsen-ballon';
+import { BALLON_ID, ballonBodies } from './worlds/lava/mitwachsen-ballon-look';
 import { withBuilt } from './worlds/bahn/mitwachsen-built';
 import { stationBodies, stationOf } from './worlds/bahn/mitwachsen-station-look';
 import { SEAT } from './worlds/bahn/mitwachsen-train';
@@ -101,5 +105,40 @@ describe('Glitzi fährt im Zug mit (#74)', () => {
     const parked = bodiesOf(aboard({ ...going, ride: undefined })).find((b) => b.id === 'ride:hoehle:mid');
     expect(parked?.key ?? '').not.toContain('+');
     expect(aboard(going).animals.find((a) => a.id === DRACHE)?.aboard).toBe(true);
+  });
+});
+
+describe('Glitzi im Glutballon (#96, Aufgabe 6): auf dem Korbrand neben der Figur', () => {
+  beforeAll(() => tryLive('lava'));
+  afterAll(() => {
+    tryLive('lava', false);
+    forgetWorlds();
+  });
+
+  it('der Korb gibt ihm den Platz (`BALLON_PERCH`), er sitzt klein auf dem Rand rechts neben der Figur, ohne Sattel', () => {
+    const w = worldOf(1, [HOEHLE_PACK, LAVA_PACK]);
+    const r = ballonRoute(w)!;
+    const s0 = initialState(w);
+    const s: State = {
+      ...s0,
+      sleeping: false,
+      openGates: ['lava'],
+      player: { x: r.stops.home[0], y: r.stops.home[1], dir: 's' },
+      animals: [],
+      ride: { id: 'ballon', phase: 'go', at: 0, pos: 5, speed: 0.5, to: 'out', feast: false, jingleAt: 0, greeted: [] },
+    };
+    const all = withPillion(ownSeat([...ballonBodies(aboard(s), w, AT), ...flightBodies(aboard(s), w, AT)], 'ballon'));
+    const body = all.find((b) => b.id === BALLON_ID)!;
+    expect(body.seat).toBe(true);
+    expect(body.spare).toEqual(BALLON_PERCH);
+    expect(body.key.endsWith('+glitzi:zug')).toBe(true);
+    expect(all.some((b) => b.pillion || b.id.startsWith('glitzi:'))).toBe(false);
+    const him = body.parts.slice(-dracheFly(0).length);
+    const lo = Math.min(...him.map((p) => p[1]));
+    const bottom = Math.min(...him.map((p) => p[2]));
+    expect(lo).toBeGreaterThan(0); // rechts neben der Figur (sie steht in der Mitte des Korbs, leicht links)
+    expect(bottom).toBeGreaterThanOrEqual(BALLON_PERCH.z - 0.1); // auf dem Rand, nicht im Korb
+    expect(Math.max(...him.map((p) => p[2] + p[5]))).toBeLessThan(1.2); // unter der Hülle
+    expect(him.some((p) => p[6].toLowerCase() === '#ffd45a')).toBe(false); // ohne Sattel, ohne Gold
   });
 });

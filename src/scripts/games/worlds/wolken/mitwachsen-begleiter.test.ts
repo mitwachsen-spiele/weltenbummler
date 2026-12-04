@@ -277,7 +277,7 @@ describe('Glitzi bleibt: Fahrzeuge und Hinführen', () => {
     const [x, y] = farFrom(woke, w, 'lichtung', STAY + 4);
     return run({ ...woke, player: { ...woke.player, x, y } }, w, ticks(30)).s;
   }
-  const riding = (s: State, id: 'schlitten' | 'hoehle' | 'grube' | 'raupe'): State => ({
+  const riding = (s: State, id: 'schlitten' | 'hoehle' | 'grube' | 'raupe' | 'ballon'): State => ({
     ...s,
     ride: { id, phase: 'go', at: s.tick, pos: 3, speed: 1, to: 'out', feast: false, jingleAt: 0, greeted: [] },
   });
@@ -342,6 +342,24 @@ describe('Glitzi bleibt: Fahrzeuge und Hinführen', () => {
       expect(glitzi(later)!.aloft).toBeUndefined();
     },
   );
+
+  it('im Glutballon (#96, `RideSpec.perch`) sitzt er auf dem Korbrand: unterwegs mit darin, ohne ein Feld zu besetzen', () => {
+    const w = worldFor(1);
+    const s = following(w);
+    let cur = riding(s, 'ballon');
+    for (let i = 0; i < 3; i++) {
+      cur = run(cur, w, ticks(1)).s;
+      const d = glitzi(cur)!;
+      expect(d).toMatchObject({ aboard: true, aloft: true, x: cur.player.x, y: cur.player.y });
+      expect(occupied({ ...cur, player: { x: NaN, y: NaN } }, d.x, d.y)).toBe(false);
+    }
+    // im Bild kein Flieger daneben, sondern ein Mitfahrer (den Platz gibt der Korb, mitwachsen-ballon-look.ts)
+    const bodies = flightBodies(cur, w, AT);
+    expect(bodies.some((b) => b.id === 'glitzi:flug')).toBe(false);
+    expect(bodies.some((b) => b.pillion)).toBe(true);
+    // ein Fahrzeug ohne Platz und ohne Tunnel (der Schlitten): er fliegt nebenher
+    expect(glitzi(run(riding(s, 'schlitten'), w, ticks(1)).s)!.aboard).toBeUndefined();
+  });
 
   it.each(['grube'] as const)(
     'fährt sie eine Runde durch einen Tunnel (%s, Start gleich Ziel), wartet er am Halt, bis sie wieder nah ist',
