@@ -5,7 +5,7 @@
 // die Höhe kommt nur aus dem Bild (`flightZ`): langsam steigen, niedrig über die höchste Stelle darunter, sanft sinken.
 // Seit Aufgabe 19 („Ballon geschmeidig“) folgt das Bild dem Bogen seiner Strecke (`bendOf`, ohne Ecke und ohne Treppe),
 // Kurs und Blickrichtung drehen stufenlos (wie bei Glitzi: `yawAt`, `bankAt`, `faces` aus flight.ts), zwischen den Takten
-// gleitet er genau so weit, wie die Regeln mit sanftem Anfahren fahren (`rampBack`), und in der Luft wiegt er sich ein
+// gleitet er genau so weit, wie die Regeln mit sanftem Anfahren fahren (`Ride.was`), und in der Luft wiegt er sich ein
 // wenig hin und her (`SWAY`, nicht bei reduzierter Bewegung und nicht bei „Kamera bewegen: aus“).
 // Beim Einsteigen macht er „Puff“ (A2 und E3) und die Hülle wird kurz praller. Fährt Glitzi mit (`aboard`), sitzt er auf
 // dem Korbrand neben der Figur (`BALLON_PERCH`). Am Halt in der Bucht sitzt Pünktchen auf seinem Stein, solange der
@@ -16,7 +16,6 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Glutballon)
 
 import { arcAt } from '../../../../lib/games/curve';
-import { rampBack } from '../../../../lib/games/ramp';
 import { PER, bankAt, faceAt, faces, flightTop, flightZ, wrap, yawAt } from '../../../../lib/games/flight';
 import type { Dir, Part } from '../../../../lib/games/front';
 import { rollAt } from '../../../../lib/games/track';
@@ -195,8 +194,9 @@ function spotOf(state: State, world: World, r: RideRoute, h: H, at: RideAt): Spo
   const ride = own(state);
   const len = r.path.length - 1;
   if (ride) {
-    // zwischen den Takten weiter, genau so weit, wie die Regeln mit sanftem Anfahren und Ankommen fahren (`rampBack`)
-    const was = ride.phase === 'go' ? rampBack(ride.pos, len, ride.speed, r.ease) : ride.pos;
+    // zwischen den Takten weiter, vom Fortschritt vor dem letzten Takt (`Ride.was`) zum neuen, genau wie die Regeln
+    // fuhren (auch der letzte, kürzere Schritt ans Ziel: nie zurück)
+    const was = ride.phase === 'go' ? Math.min(ride.pos, ride.was ?? ride.pos) : ride.pos;
     let p = was + (ride.pos - was) * at.frac;
     if (at.reduced && p < len) p = Math.floor(p / JUMP) * JUMP;
     return along(r, ride, p, world, h, at);

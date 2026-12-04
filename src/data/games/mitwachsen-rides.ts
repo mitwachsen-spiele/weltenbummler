@@ -292,16 +292,17 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
   // auf einmal“), pendelt zwischen dem Basaltkreis in der Bucht der Lava-Welt und dem Basaltkreis am Portalstein der
   // Lichtung, niedrig (fliegt, `RideRoute.air`). Die Strecke ist je nach Lage der Lava-Welt knapp 90 bis knapp 300
   // Felder lang (gemessen über Seeds 1–100, höchstens 302; die langen hinter weiten Gängen, etwa Seeds 20, 27, 56).
-  // Seit Aufgabe 19 („Ballon geschmeidig“) so schnell wie Schlitten und Zug: `pace` 0,7 (7 Felder je s; gemessen
-  // fuhren der Schlitten 6,6 bis 9, im Mittel 7,1, der Zug bis 8, der Ballon vorher mit `pace` 1,5 und festen 15 bis
-  // 20 s 6,5 bis 15, im Mittel 8,8). Keine feste Dauer mehr (`ticks` 150 bis 450), dazu sanftes Abheben und Landen
-  // (`RideRoute.ease`, je Ende gut 2 s länger): über Seeds 1–100 19,6 bis 47,6 s, im Median 22,6 s.
+  // Seit Aufgabe 19 („Ballon geschmeidig“) so schnell wie Schlitten und Zug, gemessen längs des Bogens, den man sieht
+  // (`RideRoute.seen`): `pace` 0,8 (8 Felder je s; gemessen fuhren der Schlitten 6,6 bis 9, im Mittel 7,1, der Zug bis
+  // 8, der Ballon vorher mit `pace` 1,5 und festen 15 bis 20 s 6,5 bis 15, im Mittel 8,8). Keine feste Dauer mehr
+  // (`ticks` 90 bis 450), dazu sanftes Abheben und Landen (`RideRoute.ease`, je Ende knapp 2 s länger): über Seeds
+  // 1–100 13,9 bis 37,7 s, im Median 16,7 s; von Halt zu Halt 5,9 bis 7,3 Felder je s.
   // Glitzi sitzt auf dem Korbrand neben der Figur (`perch`). Signal „Puff“ A2 → E3: tief und weich wie Luft in der Hülle
   {
     id: 'ballon',
     gate: 'lava',
-    ticks: [150, 450],
-    pace: 0.7,
+    ticks: [90, 450],
+    pace: 0.8,
     signal: [110, 164.81],
     color: '#5fd0c4',
     pennant: 'glut',

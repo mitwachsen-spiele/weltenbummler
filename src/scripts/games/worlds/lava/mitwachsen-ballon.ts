@@ -12,7 +12,8 @@
 // Nach der ersten Fahrt merkt der Spielstand `gefahren` (`withRiddenAlways`), dann pulsiert der Korbrand nicht mehr golden.
 // Seit Aufgabe 19 („Ballon geschmeidig“) fliegt er geschwungen: Die Ecken zwischen den Wegpunkten sind Kreisbögen
 // (`BEND`, `roundPath`), die Felder folgen dem Bogen (`cellsAlong`), das Bild liest den Bogen (`bendOf`); er hebt
-// sanft ab und landet sanft (`RideRoute.ease`, `EASE`) und fliegt so schnell wie Schlitten und Zug (`pace` 0,7).
+// sanft ab und landet sanft (`RideRoute.ease`, `EASE`) und fliegt längs des Bogens so schnell wie Schlitten und Zug,
+// im Bild gleichmäßig (`pace` 0,8, `RideRoute.seen`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Glutballon)
 
 import { cellsAlong, roundPath, type Curve } from '../../../../lib/games/curve';
@@ -196,6 +197,7 @@ function airRoute(world: World, points: readonly Point[]): RideRoute | null {
     solo: true, // ohne Zugtier: Am Halt belegt er nur sein Feld (dazu Pünktchens Stein in der Bucht)
     air: true,
     ease: EASE,
+    seen: arcs, // Dauer und Tempo je Feld aus dem Bogen: im Bild gleichmäßig und so schnell, wie er aussieht
   };
   bends.set(r, { curve, arcs });
   return r;

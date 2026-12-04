@@ -18,7 +18,7 @@
 // wenn die Figur am leeren Halt steht.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Der Schlitten“ und „Tok und die Bahn“, Fahren)
 
-import { ramp } from '../../../../lib/games/ramp';
+import { gait, ramp, seenRest } from '../../../../lib/games/ramp';
 import { DIRS } from '../../../../lib/games/front';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDE_PRELOAD, alwaysThere, type RideId } from '../../../../data/games/mitwachsen-rides';
@@ -129,10 +129,13 @@ export function rideTicks(spec: Pick<Vehicle['spec'], 'ticks' | 'pace'>, len: nu
 }
 
 /**
- * Tempo einer Fahrt ab Fortschritt `pos` auf einer Strecke der Länge `len`: aus der Restlänge, damit auch eine Fahrt,
- * die mitten auf der Strecke beginnt (`Vehicle.onward`), in `ticks` bleibt
+ * Tempo einer Fahrt ab Fortschritt `pos` auf der Strecke `r`: aus der Restlänge, damit auch eine Fahrt, die mitten auf
+ * der Strecke beginnt (`Vehicle.onward`), in `ticks` bleibt; die Dauer aus der sichtbaren Restlänge (`RideRoute.seen`)
  */
-const speedOf = (spec: Vehicle['spec'], len: number, pos: number) => (len - pos) / rideTicks(spec, len - pos);
+function speedOf(spec: Vehicle['spec'], r: RideRoute, pos: number): number {
+  const rest = r.path.length - 1 - pos;
+  return rest / rideTicks(spec, r.seen ? seenRest(r.seen, pos) : rest);
+}
 
 /** Erste Heimfahrt eines Fahrzeugs, das erst danach auf der Lichtung hält (Schlitten, `spec.out` `'fest'`; nie eine Schleife) */
 const firstHome = (c: Ctx, s: Rider) => stageOf(s.packs, c.id) === 'bereit' && c.v.spec.out === 'fest';
@@ -181,7 +184,7 @@ function board(c: Ctx, s: Rider, world: World, at: Parked, events: RideEvents) {
     phase: 'seated',
     at: s.tick,
     pos,
-    speed: speedOf(c.v.spec, len, pos),
+    speed: speedOf(c.v.spec, c.r, pos),
     to,
     feast,
     jingleAt: s.tick,
@@ -351,6 +354,7 @@ function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
   const ride = s.ride!;
   const len = c.r.path.length - 1;
   nextLap(c, s, ride, len, events);
+  ride.was = ride.pos; // für das Bild: von hier gleitet es bis zum neuen Fortschritt (`Ride.was`)
   const i = Math.floor(ride.pos + EPS);
   const [block] = c.r.air ? [] : ahead(c, s, ride, i + 1, reachOf(c, ride)); // ein Flug hält nie vor Tieren darunter
   if (block) {
@@ -366,7 +370,8 @@ function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
   // beginnt die Fahrt mitten auf der Strecke (`Ride.from`), schaut der erste Schritt auch auf die Felder bis zum Start:
   // Liegt der Tunnel schon näher als `WARN`, kommt das „Uh-uh“ gleich
   const first = ride.from !== undefined && ride.pos === ride.from.pos;
-  const v = ride.speed * ramp(ride.pos, len, c.r.ease); // sanft anfahren und ankommen (`RideRoute.ease`, Glutballon)
+  // sanft anfahren und ankommen (`RideRoute.ease`), im Bild gleichmäßig (`RideRoute.seen`): der Glutballon
+  const v = ride.speed * ramp(ride.pos, len, c.r.ease) * gait(c.r.seen, ride.pos);
   ride.pos = goal - ride.pos - v < EPS ? goal : ride.pos + v;
   const warn = tunnelAhead(c, ride, first ? i + 1 - WARN : i + 1, Math.floor(ride.pos + EPS), i);
   if (warn) events.push(ev(c, 'tunnel', warn));
@@ -444,7 +449,7 @@ function depart(c: Ctx, s: Rider, world: World, go: RideEvent, events: RideEvent
   if (s.packs === packs) return;
   go.persist = true;
   const r = c.v.route(world, s);
-  if (r) ride.speed = speedOf(c.v.spec, r.path.length - 1, ride.pos);
+  if (r) ride.speed = speedOf(c.v.spec, r, ride.pos);
 }
 
 /** Ein Takt mit Fahrt: abfahren, fahren, halten und Tiere verscheuchen, ankommen und aussteigen */

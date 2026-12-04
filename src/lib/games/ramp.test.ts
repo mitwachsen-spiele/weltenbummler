@@ -1,6 +1,6 @@
-// Sanft anfahren und ankommen (#96, Aufgabe 19 „Ballon geschmeidig“): `ramp`, `rampBack`, `rampTicks`.
+// Sanft anfahren und ankommen (#96, Aufgabe 19 „Ballon geschmeidig“): `ramp`, `rampTicks`, `seenRest`, `gait`.
 import { describe, expect, it } from 'vitest';
-import { CRAWL, ramp, rampBack, rampTicks } from './ramp';
+import { CRAWL, GAIT, gait, ramp, rampTicks, seenRest } from './ramp';
 
 describe('ramp: sanft anfahren und ankommen', () => {
   it('am Start und am Ziel langsam, dazwischen voll, weich und gleich an beiden Enden; ohne `ease` immer voll', () => {
@@ -16,15 +16,6 @@ describe('ramp: sanft anfahren und ankommen', () => {
     }
   });
 
-  it('rampBack findet den Fortschritt einen Takt zuvor; nie unter 0', () => {
-    for (const p of [0, 0.4, 2, 7, 30, 95]) {
-      const next = p + 0.7 * ramp(p, 100, 10);
-      expect(rampBack(next, 100, 0.7, 10)).toBeCloseTo(p, 3);
-    }
-    expect(rampBack(0.05, 100, 0.7, 10)).toBe(0);
-    expect(rampBack(10, 100, 0.7, undefined)).toBeCloseTo(9.3);
-  });
-
   it('rampTicks: ohne `ease` Länge / Tempo, mit etwas länger; je Takt ändert sich das Tempo kaum', () => {
     expect(rampTicks(140, 0.7, undefined)).toBe(200);
     const eased = rampTicks(140, 0.7, 10);
@@ -37,5 +28,26 @@ describe('ramp: sanft anfahren und ankommen', () => {
       v = w;
       pos += w;
     }
+  });
+
+  it('seenRest und gait: sichtbare Restlänge; je Feld so schnell, dass es im Bild gleichmäßig fährt', () => {
+    const seen = [0, 1, 1.5, 2, 3]; // zwei Felder im Bild nur halb so lang
+    expect(seenRest(seen, 0)).toBe(3);
+    expect(seenRest(seen, 1.5)).toBeCloseTo(1.75);
+    expect(seenRest(seen, 4)).toBe(0);
+    expect(gait(seen, 0)).toBeCloseTo(0.75); // Mittel 0,75 je Feld, hier 1: langsamer über die Felder
+    expect(gait(seen, 1.2)).toBeCloseTo(1.5); // hier 0,5: schneller
+    expect(gait(seen, 4)).toBeCloseTo(0.75); // am Ziel das letzte Feld
+    // im Bild gleichmäßig: Felder je Takt × Länge im Bild je Feld ist überall gleich
+    for (const p of [0.5, 1.5, 2.5, 3.5]) {
+      const i = Math.floor(p);
+      expect(gait(seen, p) * (seen[i + 1]! - seen[i]!)).toBeCloseTo(0.75);
+    }
+    // höchstens um `GAIT`, ohne Länge im Bild gar nicht
+    expect(gait([0, 0.01, 2], 0)).toBe(GAIT);
+    expect(gait([0, 0.01, 0.02, 3], 2)).toBe(1 / GAIT);
+    expect(gait([0, 0, 0], 0)).toBe(1);
+    expect(gait([0], 0)).toBe(1);
+    expect(gait(undefined, 3)).toBe(1);
   });
 });

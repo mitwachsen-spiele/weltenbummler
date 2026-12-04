@@ -114,6 +114,13 @@ export type RideRoute = {
    * länger als `rideTicks`
    */
   ease?: number;
+  /**
+   * Je Feld der Strecke die Stelle, die man sieht (der Glutballon, Aufgabe 19: die Länge längs seines Bogens, am Start
+   * 0, nie abnehmend; der Bogen ist kürzer als die Treppe der Felder darunter): Die Dauer der Fahrt kommt dann aus der
+   * sichtbaren Länge (`rideTicks`), und je Feld fährt es so viel schneller oder langsamer, dass es im Bild gleichmäßig
+   * fliegt (`gait` in src/lib/games/ramp.ts). Fehlt: jedes Feld ein Feld
+   */
+  seen?: readonly number[];
 };
 
 /** Die Fahrzeuge der Pakete `packs`: je Paket seines (`rules.vehicle`) und seine weiteren (`rules.more`) */

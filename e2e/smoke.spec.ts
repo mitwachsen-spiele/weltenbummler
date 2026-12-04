@@ -2668,7 +2668,8 @@ test('Spiel: Dampfzeit und Kochtopfberg in der Lava-Welt, ohne Fehler', { tag: '
 // 2D und 3D gezeichnet; hineinlaufen steigt ein, unterwegs sitzt die Figur im Korb hoch in der Luft, nach der Fahrt steht
 // sie am Basaltkreis am Portalstein der Lichtung, der Ballon daneben; gespeichert wird nichts. Geschmeidig (Aufgabe 19):
 // Bild für Bild auf der Test-Uhr (Abheben samt Reiseflug, dann vorgespult, dann die Landung) springt er nie, dreht ohne
-// Ecke, ändert sein Tempo ohne Ruck, hebt sanft ab und landet sanft; in 3D dreht das Modell nach dem Kurs
+// Ecke, ändert sein Tempo ohne Ruck, fliegt so schnell wie Schlitten und Zug, hebt sanft ab und landet sanft; in 3D
+// ist sein Modell da und genau nach dem Kurs gedreht
 test(
   'Spiel: Glutballon fliegt geschmeidig von der Bucht auf die Lichtung, ohne Fehler',
   { tag: '@3d' },
@@ -2763,10 +2764,12 @@ test(
         const mesh = (
           node as unknown as { r3d?: { bodies?: Map<string, { rotation: { y: number } }> } }
         ).r3d?.bodies?.get('ride:ballon');
-        const turned = !mesh || !b?.yaw || Math.abs(Math.sin(mesh.rotation.y + b.yaw)) < 1e-6;
-        return { ride: el.state.ride?.id ?? null, seat: !!b?.seat, aloft: !!b?.aloft, turned };
+        // das Modell genau gegen den Kurs gedreht (Winkel auf −π … π gebracht, nicht um 180° verdreht)
+        const off = mesh && b?.yaw !== undefined ? mesh.rotation.y + b.yaw : NaN;
+        const turned = Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 1e-6;
+        return { ride: el.state.ride?.id ?? null, seat: !!b?.seat, aloft: !!b?.aloft, mesh: !!mesh, turned };
       }),
-    ).toEqual({ ride: 'ballon', seat: true, aloft: true, turned: true });
+    ).toEqual({ ride: 'ballon', seat: true, aloft: true, mesh: webgl, turned: webgl });
     // vorspulen bis kurz vor den Basaltkreis am Portalstein, dann die Landung Bild für Bild
     await rideFrames(page, 'ride:ballon', { max: 900, frames: false, near: out!, reach: 14 });
     const end = await rideFrames(page, 'ride:ballon', { max: 300 });
@@ -2783,8 +2786,8 @@ test(
     expect(up.length).toBeGreaterThan(60);
     expect(down.length).toBeGreaterThan(20);
     const cruise = Math.max(...steps(up).slice(-10)); // nach dem Abheben: Reisetempo
-    expect(cruise * 20).toBeGreaterThan(4); // Felder je s, wie Schlitten und Zug (längs des Bogens etwas weniger)
-    expect(cruise * 20).toBeLessThan(7.5);
+    expect(cruise * 20).toBeGreaterThanOrEqual(6.6); // Felder je s längs des Bogens, wie Schlitten (6,6 bis 9) und Zug
+    expect(cruise * 20).toBeLessThanOrEqual(9);
     for (const poses of [up, down]) {
       const d = steps(poses);
       expect(Math.max(...d)).toBeLessThan(0.45); // nie ein Sprung
