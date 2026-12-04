@@ -9,8 +9,9 @@
 // an der Glut. Um den See bleibt der Ring des Stapftopfs frei (`Cell.lane`, Aufgabe 7), am Ostufer der Platz des
 // Drehkrans (Aufgabe 8), in der Bucht der Halt des Glutballons (Aufgabe 6). Ringsum Basaltklippen; Lava und Klippen
 // antworten beim Dagegenlaufen als Rand der Art `lava` (mitwachsen-edge.ts). Die Lage gerade hinter dem Gang wie das
-// Gletschertal (`straightCentre`); der Grundriss selbst hängt nicht vom Seed ab (`lavaPlan`). Teil des Welt-Pakets der
-// Lava-Welt (index.ts).
+// Gletschertal (`straightCentre`), wäre der Steg dort lang, rückt sie neben den Gang wie die Wolkenwelt (Aufgabe 15,
+// `Gang.aside`, Steg mit Ecke); der Grundriss selbst hängt nicht vom Seed ab (`lavaPlan`). Seit Aufgabe 15 ist sie dreimal so
+// groß, schmal und tief, das Bett liegt gleich hinter der Mündung. Teil des Welt-Pakets der Lava-Welt (index.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
 import { flightPath } from '../../../../lib/games/flight';
@@ -29,7 +30,7 @@ import type { Cell, Ground } from '../../mitwachsen-cell';
 import { OCHRE } from '../../mitwachsen-ground-2d';
 import { LAVA_STONE } from '../../../../data/games/mitwachsen-stories';
 import { placeHome, type Homestead } from '../../mitwachsen-home';
-import { straightCentre } from '../../mitwachsen-behind';
+import { stegOf, straightCentre } from '../../mitwachsen-behind';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 import { placeTopf } from './mitwachsen-topf-place';
 import { placeKran } from './mitwachsen-kran-place';
@@ -108,9 +109,10 @@ function segDist(u: number, o: number, a: Spot, b: Spot): number {
   return Math.hypot(u - a[0] - t * dx, o - a[1] - t * dy);
 }
 
-/** Ist [quer, vom Tor weg] Lava: Glutsee ohne die Insel, Glutfluss oder Glutpfütze? */
+/** Ist [quer, vom Tor weg] Lava: Glutsee ohne die Insel, Glutfluss, Glutpfütze oder einer der Glutteiche? */
 export function lavaAt(u: number, o: number): boolean {
-  const { lake, river } = LAVA;
+  const { lake, river, ponds } = LAVA;
+  if (ponds.some((p) => Math.hypot(u - p.at[0], o - p.at[1]) < p.r)) return true;
   const inLake = ((u - lake.at[0]) / lake.rx) ** 2 + ((o - lake.at[1]) / lake.ry) ** 2 < 1;
   if (inLake && Math.hypot(u - lake.at[0], o - lake.at[1]) >= lake.island) return true;
   if (Math.hypot(u - river.pool.at[0], o - river.pool.at[1]) < river.pool.r) return true;
@@ -332,18 +334,38 @@ function cliffH(out: ReadonlyMap<string, PlanCell>, c: PlanCell): number {
 }
 
 /**
- * Lage der Lava-Welt: Mitte ihrer Fläche (t im Raster des Gangs) und die Abbildung [quer, vom Tor weg] → Feld; liegt
- * immer gerade hinter dem Gang
+ * Lage der Lava-Welt: Mitte ihrer Fläche (t im Raster des Gangs), quer versetzt um `side` (sonst 0), Reihe der Ecke ihres
+ * Stegs (`turn`) und die Abbildung [quer, vom Tor weg] → Feld
  */
-type Place = KesselPlace & { centre: number; at: (across: number, out: number) => Point };
+type Place = KesselPlace & { centre: number; side: number; turn: number; at: (across: number, out: number) => Point };
 
-/** Wo die Lava-Welt liegt: Bett und alle Felder samt Klippen (ohne sie zu bauen); hängt nicht vom Seed ab */
+/**
+ * Wo die Lava-Welt liegt: Bett und alle Felder samt Klippen (ohne sie zu bauen); hängt nicht vom Seed ab. Gerade hinter
+ * dem Gang oder, wenn der Kern sie gerückt hat (`Gang.aside`, seit Aufgabe 15 wie die Wolkenwelt: sonst wäre ihr Steg
+ * in jedem vierten Seed über 20 Felder lang), neben ihm
+ */
 export function placeLava(_seed: number, gang: Gang, beyond: Beyond): Place {
-  const centre = straightCentre(gang, beyond, LAVA_ROOM);
-  const at = (u: number, o: number) => gang.at(u, centre - ry + o);
+  const { centre, side, turn } = gang.aside ?? { centre: straightCentre(gang, beyond, LAVA_ROOM), side: 0, turn: 0 };
+  const at = (u: number, o: number) => gang.at(side + u, centre - ry + o);
   const cells = [...lavaPlan().values()].map((c) => at(c.u, c.o));
-  return { bed: at(...LAVA.bed), cells, centre, at };
+  return { bed: at(...LAVA.bed), cells, centre, side, turn, at };
 }
+
+/**
+ * Liegt [quer, vom Tor weg] auf dem Steg samt seiner Klippe vor der Mündung (dort weicht die Welt vom Grundriss ab)? Gerade
+ * hinter dem Gang ein Streifen so breit wie der Gang, neben dem Gang dazu das Querstück um die Ecke (`turn`)
+ */
+export const onStegOf =
+  ({ centre, side, turn }: Pick<Place, 'centre' | 'side' | 'turn'>, half = 2) =>
+  (u: number, o: number): boolean => {
+    if (o > 0) return false;
+    if (Math.abs(u) <= half + 1) return true;
+    const t = centre - ry + o; // Reihe im Raster des Gangs
+    const g = u + side; // quer im Raster des Gangs
+    return (
+      !!side && Math.abs(t - turn) <= half + 1 && g >= Math.min(0, side) - half - 1 && g <= Math.max(0, side) + half + 1
+    );
+  };
 
 /** Ein Feld der Lava-Welt aus dem Grundriss */
 export function cellOf(c: PlanCell): Cell {
@@ -377,14 +399,8 @@ export function buildLava(
     realm.add(key(...p));
   };
   for (const c of lavaPlan().values()) put(at(c.u, c.o), cellOf(c));
-  // Basaltsteg vom Ende des Gangs bis in die Bucht, daneben Klippe; gehört zur Lava-Welt
   const mouth = place.centre - ry + 1; // erste Reihe in der Fläche
-  for (let t = gang.end + 1; t < mouth; t++)
-    for (let u = -gang.half - 1; u <= gang.half + 1; u++) {
-      const p = gang.at(u, t);
-      if (Math.abs(u) <= gang.half) put(p, { ...passage(...p), deco: null, region: 'lava', biome: 'lava' });
-      else put(p, cellOf({ u, o: 0, kind: 'cliff', h: 4, ground: 'basalt' }));
-    }
+  steg(gang, place, mouth, passage, map, put);
   // Gang ab seiner Mitte gehört zur Lava-Welt (dort wechselt die Tieranzeige), wie bei Gletschertal und Wolkenwelt
   for (let t = gang.depth + 1 + Math.floor((gang.end - gang.depth) / 2); t <= gang.end; t++)
     for (let u = -gang.half - gang.wall; u <= gang.half + gang.wall; u++) realm.add(key(...gang.at(u, t)));
@@ -421,6 +437,42 @@ export function buildLava(
     stone: at(...LAVA.gateStone),
     more: [['lavabett', [bed[0] + LAVA_STONE[0], bed[1] + LAVA_STONE[1]]]], // Klangstein am Kachelofen-Bett
   };
+}
+
+/**
+ * Basaltsteg vom Ende des Gangs bis in die Bucht (bis vor die Reihe `mouth`), daneben Klippe; gehört zur Lava-Welt. Gerade
+ * oder, wenn die Welt neben dem Gang liegt (Aufgabe 15), mit einer Ecke (`stegOf`, wie der Wolkensteg): Klippe dann
+ * ringsum, auch schräg, wo kein Fels des Felsrings steht
+ */
+function steg(
+  gang: Gang,
+  place: Place,
+  mouth: number,
+  passage: (x: number, y: number) => Cell,
+  map: ReadonlyMap<string, Cell>,
+  put: (p: Point, c: Cell) => void,
+) {
+  const floor = (p: Point) => put(p, { ...passage(...p), deco: null, region: 'lava', biome: 'lava' });
+  const cliff = (u: number) => cellOf({ u, o: 0, kind: 'cliff', h: 4, ground: 'basalt' });
+  if (!place.side) {
+    for (let t = gang.end + 1; t < mouth; t++)
+      for (let u = -gang.half - 1; u <= gang.half + 1; u++) {
+        const p = gang.at(u, t);
+        if (Math.abs(u) <= gang.half) floor(p);
+        else put(p, cliff(u));
+      }
+    return;
+  }
+  const cells = stegOf(gang, place, mouth - 1);
+  const on = new Set(cells.map(([u, t]) => key(u, t)));
+  for (const [u, t] of cells) floor(gang.at(u, t));
+  // Klippe ringsum, auch schräg; neben dem Ende des Gangs nur, wo der Felsring schon endet (sonst ist der Fels die Wand)
+  const wall = (u: number, t: number) =>
+    t > gang.end || (Math.abs(u) > gang.half + gang.wall && !map.has(key(...gang.at(u, t))));
+  for (const [u, t] of cells)
+    for (const [du, dt] of AROUND)
+      if (!on.has(key(u + du, t + dt)) && t + dt < mouth && wall(u + du, t + dt))
+        put(gang.at(u + du, t + dt), cliff(u + du));
 }
 
 /** Felder des Zuhauses außerhalb der Wiese am Bett `bed` (im Raster der Karte): Kürbisbeet und Warmquelle */

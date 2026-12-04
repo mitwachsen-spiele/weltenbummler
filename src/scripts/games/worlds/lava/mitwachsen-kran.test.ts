@@ -168,7 +168,7 @@ describe('Drehkran: Form der Runde', () => {
   it('hinaus vom Halt bis über die Mitte des Sees, einmal herum, herein; jedes Feld neben dem vorigen; 25–45 s', () => {
     const { out, round, back } = kranLegs();
     expect(out[0]).toEqual(LAVA.crane.halt);
-    expect(out.at(-1)).toEqual(LAVA.lake.at); // Arm 13: genau über der Mitte des Sees (der Muschelinsel)
+    expect(out.at(-1)).toEqual(LAVA.lake.at); // Arm 14: genau über der Mitte des Sees (der Muschelinsel)
     expect(round[0]).toEqual(LAVA.lake.at);
     expect(round.at(-1)).toEqual(LAVA.lake.at);
     expect(back.at(-1)).toEqual(LAVA.crane.halt);
@@ -180,7 +180,9 @@ describe('Drehkran: Form der Runde', () => {
     expect(n).toBeGreaterThanOrEqual(250);
     expect(n).toBeLessThanOrEqual(450);
     // die Runde geht ganz um den Mast herum
-    const angles = new Set(round.map(([u, o]) => Math.round((Math.atan2(o - 38, u - 17) * 4) / Math.PI)));
+    const angles = new Set(
+      round.map(([u, o]) => Math.round((Math.atan2(o - LAVA.crane.at[1], u - LAVA.crane.at[0]) * 4) / Math.PI)),
+    );
     expect(angles.size).toBeGreaterThanOrEqual(8);
   });
 

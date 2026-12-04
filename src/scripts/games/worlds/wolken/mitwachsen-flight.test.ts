@@ -50,14 +50,15 @@ export const AFAR_SEEDS: readonly number[] = [657, 48, 186, 107, 588, 62, 26, 31
  * Seeds, in denen Glitzis Flug aus der Grotte bis aufs Kissen am Wolkenbett seit der Lava-Welt (Freischaltung, Aufgabe
  * 12 von #96) länger als 30 s dauert, gemessen über Seeds 1–900: Die Grotte liegt hinter der Lava-Welt weiter draußen
  * (657, 186, 418) oder die Wolkenwelt weiter neben ihrem Gang (5); schneller als 13,2 Felder je s fliegt er nie. Je Seed
- * der längste erlaubte Flug in Takten: gemessen plus eins. Ob ein Flug länger als 30 s dauern darf, entscheidet der
+ * der längste erlaubte Flug in Takten: gemessen plus eins; seit Aufgabe 15 (die Lava-Welt ist schmal und tief, die
+ * Grotte rückt in 186, 418 und 657 weiter) gilt das auch für den ersten Flug aus der Grotte. Ob ein Flug länger als 30 s dauern darf, entscheidet der
  * Vater (offen in docs/todo.md)
  */
 const LONG_BUDDY: ReadonlyMap<number, number> = new Map([
-  [657, 336], // gemessen 441 Felder in 33,5 s
-  [186, 334], // 439 in 33,3 s
-  [418, 318], // 418 in 31,7 s
-  [5, 312], // 410 in 31,1 s
+  [657, 345], // gemessen 453 Felder in 34,4 s (seit Aufgabe 15; vorher 441 in 33,5 s)
+  [186, 346], // 455 in 34,5 s (vorher 439 in 33,3 s)
+  [418, 391], // 514 in 39 s (vorher 418 in 31,7 s)
+  [5, 333], // 438 in 33,2 s (vorher 410 in 31,1 s)
 ]);
 /**
  * Seeds der Strecken-Tests: Stichprobe bzw. 1–20 im tiefen Lauf, dazu die Regressions-Seeds der Flüge (auch #52) und
@@ -144,7 +145,8 @@ function fly(s: State, w: World, seat: Point, seen?: Seen, each?: (s: State) => 
   const r = run(near, w, [{ type: 'move', dir: near.player.dir, fresh: true }], seen);
   const all = [...r.events];
   let cur = r.s;
-  for (let i = 0; i < 400 && (cur.ride || i === 0); i++) {
+  // bis zum Aussteigen, höchstens 45 s (der längste Flug, `LONG_BUDDY`, dauert 39 s)
+  for (let i = 0; i < 450 && (cur.ride || i === 0); i++) {
     const t = run(cur, w, [TICK], seen);
     cur = t.s;
     each?.(cur);
@@ -226,7 +228,7 @@ describe('Glitzi fliegt: Strecken', () => {
           if (standHeight(w, [], ...end) === null) bad.push(`${name}: Halt ${key(end)} nicht begehbar`);
         const len = r.path.length - 1;
         const t = flightTicks(len);
-        const most = (name.startsWith('Begleiter hoehle') && LONG_BUDDY.get(seed)) || 300;
+        const most = ((name === 'hoehle' || name.startsWith('Begleiter hoehle')) && LONG_BUDDY.get(seed)) || 300;
         if (len / t > WOLKEN_SPEC.pace! * 1.1 || t > most) bad.push(`${name}: ${len} Felder in ${t / 10} s`);
       };
       for (const bett of BEDS) {

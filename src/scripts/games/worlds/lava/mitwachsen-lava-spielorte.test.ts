@@ -187,9 +187,9 @@ describe('Spielorte der Lava-Welt: Lage', () => {
     expect(hs.at(-1)).toBe(LAVA.floor);
     expect(r.path.length).toBeGreaterThan(25);
     expect(r.seats.out.length).toBeGreaterThan(3);
-    const [bx, by] = w.homes.lava.bed;
+    const [cx, cy] = fieldsOf(w, [LAVA.zones.dampftal.at])[0]!;
     const [ex, ey] = r.stops.out;
-    expect(Math.hypot(ex - bx, ey - by)).toBeLessThan(14); // am Rand des Dampftals
+    expect(Math.hypot(ex - cx, ey - cy)).toBeLessThan(LAVA.zones.dampftal.r + 3); // am Rand des Dampftals
     const spec = RIDES.find((x) => x.id === OBSIDIAN)!;
     expect(spec.slide).toBe(true);
     expect(spec.gate).toBe('lava');

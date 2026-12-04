@@ -275,7 +275,12 @@ describe('Begegnungen führen zum Tier, wo es gerade ist (Abnahme, Punkt 3)', ()
   it('mehrere Arten zugleich ungetroffen, die Tiere laufen umher: Der Freund bleibt bei seiner Art, solange das Kind folgt', () => {
     for (const seed of [1, 2]) {
       const w = lavaWorld(seed);
-      let s: State = { ...awake(w), found: ['klangstein'], wokeAt: -CALM };
+      // nur die Begegnungen locken: Die übrigen Sehenswürdigkeiten gelten als gefunden (seit Aufgabe 15 liegt der
+      // Zahlenpfad gleich neben dem Bett und käme sonst zwischen die Arten)
+      const others = sightsOf([LAVA_PACK])
+        .map((x) => x.id)
+        .filter((id) => !MEET_SIGHTS.some((m) => m.id === id));
+      let s: State = { ...awake(w), found: ['klangstein', ...others], wokeAt: -CALM };
       expect(LAVA_IDS.every((sp) => !s.met.some((m) => m.startsWith(`lava:${sp}`)))).toBe(true);
       /** Nächster Schritt der Figur zum Tier auf `to`: kürzester Weg bis daneben, dann hinein (wie ein Kind, das folgt) */
       const toward = (to: Point): Dir | undefined => {

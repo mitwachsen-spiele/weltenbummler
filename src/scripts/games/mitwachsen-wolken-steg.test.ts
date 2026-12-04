@@ -26,16 +26,16 @@ const STEG_MAX = 50;
  * Seeds, in denen die Wolkenwelt seit der Lava-Welt (Freischaltung, Aufgabe 12 von #96) nicht mehr nah neben ihrem Gang
  * Platz hat: Sie hält Abstand zur Lava-Welt, die nach ihr kommt, der Steg wird länger (gemessen über Seeds 1–900, zu
  * Fuß; vorher alle unter 50). Je Seed der längste erlaubte Steg: gemessen plus eins. Glitzi fliegt dort weiter in
- * höchstens gut 23 s. Offen in docs/todo.md
+ * höchstens gut 23 s (gemessen in Aufgabe 12; seit Aufgabe 15 sind 5, 61, 295, 715 und 836 länger). Offen in docs/todo.md
  */
 const LAVA_STEG: ReadonlyMap<number, number> = new Map([
-  [5, 138], // gemessen 137
-  [836, 131], // 130
+  [5, 166], // gemessen 165 (seit Aufgabe 15 von #96, die Lava-Welt ist schmal und tief; vorher 137)
+  [836, 145], // 144 (vorher 130)
   [71, 121], // 120
   [115, 93], // 92
-  [295, 93], // 92
-  [61, 90], // 89
-  [715, 90], // 89
+  [295, 118], // 117 (vorher 92)
+  [61, 119], // 118 (vorher 89)
+  [715, 121], // 120 (vorher 89)
   [793, 88], // 87
 ]);
 /**
@@ -109,7 +109,8 @@ describe('Steg zur Wolkenwelt (U4 #48)', () => {
     expect(r.aside).toBe(WOLKEN.margin + 1);
     expect(r.room).toEqual(WOLKEN_ROOM);
     expect(WOLKEN_ROOM.ry).toBe(WOLKEN.shape.ry + WOLKEN.margin);
-    expect(REGIONS.filter((g) => g.aside).map((g) => g.id)).toEqual(['wolken']);
+    // seit Aufgabe 15 von #96 rückt auch die Lava-Welt neben ihren Gang
+    expect(REGIONS.filter((g) => g.aside).map((g) => g.id)).toEqual(['wolken', 'lava']);
   });
 });
 

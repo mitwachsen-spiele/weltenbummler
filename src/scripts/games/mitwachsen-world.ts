@@ -411,7 +411,7 @@ function movedGang(places: readonly Layout[], gate: GateId): Gang {
 const asides = new Map<string, Aside>();
 /**
  * Lage der Welt hinter dem Tor `gate`, wenn sie neben ihren Gang rücken darf (`Region.aside`, Umbau U4 #48, die
- * Wolkenwelt; `asideOf`): fern dessen, was die Welten nach ihr in `REGIONS` belegen, so wie sie ohne diese Lage liegen
+ * Wolkenwelt, seit Aufgabe 15 von #96 auch die Lava-Welt; `asideOf`): fern dessen, was die Welten nach ihr in `REGIONS` belegen, so wie sie ohne diese Lage liegen
  * (`takenAfter`). Je Lage der Tore und Stand der Schalter einmal gerechnet (sie hängt nur von ihnen ab; wer
  * `kesselPlace` oft fragt, wartet nicht jedes Mal auf die Grotte); undefined für jede andere Welt und solange sie keinen
  * Platz hat

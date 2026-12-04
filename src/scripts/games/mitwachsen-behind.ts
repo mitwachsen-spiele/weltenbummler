@@ -132,16 +132,30 @@ export function asideOf(
   if (long <= LONG_STEG) return plain;
   const [A, B] = [room.rx + room.gap, room.ry + room.gap];
   let other: Beyond | undefined;
-  const free: Beyond = (x, y) => !(other ??= taken())(x, y);
+  // je Feld einmal gefragt: Die Lagen überdecken sich fast ganz, und eine große Welt (die Lava-Welt seit Aufgabe 15 von
+  // #96, Hülle 36 × 97) prüfte sonst Millionen Felder (bis 5,7 s in Seed 302)
+  const near = remember(beyond);
+  const free = remember((x, y) => !(other ??= taken())(x, y));
   for (let cost = 1; cost < long; cost++)
     for (let s = 1; s <= Math.min(cost, MAX_SIDE); s++)
       for (const side of [s, -s]) {
         const centre = gang.end + room.ry + cost - s;
-        if (!hullClear(gang, side, centre, A, B, beyond) || !areaFree(gang, side, centre, A, B, free)) continue;
-        const turn = turnOf(gang, side, centre, room, mouth, (x, y) => beyond(x, y) && free(x, y), ring);
+        if (!hullClear(gang, side, centre, A, B, near) || !areaFree(gang, side, centre, A, B, free)) continue;
+        const turn = turnOf(gang, side, centre, room, mouth, (x, y) => near(x, y) && free(x, y), ring);
         if (turn !== undefined) return { centre, side, turn };
       }
   return plain;
+}
+
+/** `f` mit Gedächtnis: jedes Feld wird nur einmal gefragt */
+function remember(f: Beyond): Beyond {
+  const seen = new Map<number, boolean>();
+  return (x, y) => {
+    const k = (x + 32768) * 65536 + (y + 32768); // Zahl statt Text: schneller (Felder liegen weit unter ±32768)
+    let v = seen.get(k);
+    if (v === undefined) seen.set(k, (v = f(x, y)));
+    return v;
+  };
 }
 
 /** Liegt die ganze Fläche der Hülle (nicht nur ihr Rand) in `free`? Spätere Welten haben schmale Gänge */
@@ -174,9 +188,24 @@ function turnOf(
     inHull(u, t, side, centre, A, B) ||
     free(...gang.at(u, t)) ||
     (t <= gang.end && (Math.abs(u) <= h + gang.wall || !ring(...gang.at(u, t))));
+  // je Feld einmal gerechnet: Die Stege der Ecken überdecken sich fast ganz (sonst bis 3 s für eine große Welt)
+  const seen = new Map<number, boolean>();
+  const around = (u: number, t: number) => {
+    const k = (u + 32768) * 65536 + (t + 32768);
+    let v = seen.get(k);
+    if (v === undefined) seen.set(k, (v = [-1, 0, 1].every((du) => [-1, 0, 1].every((dt) => ok(u + du, t + dt)))));
+    return v;
+  };
+  // Das letzte Stück in die Welt (quer um `side`, ab der Reihe hinter der Ecke) wird mit jeder früheren Ecke nur länger:
+  // Passt eine seiner Reihen nicht, passt auch keine frühere Ecke
+  const rowOk = (t: number) => {
+    for (let u = side - h; u <= side + h; u++) if (!around(u, t)) return false;
+    return true;
+  };
   for (let turn = last - 1 - h; turn >= gang.end + 1 + h; turn--) {
+    if (!rowOk(turn + h + 1)) return undefined;
     const floor = stegOf(gang, { centre, side, turn }, last);
-    if (floor.every(([u, t]) => [-1, 0, 1].every((du) => [-1, 0, 1].every((dt) => ok(u + du, t + dt))))) return turn;
+    if (floor.every(([u, t]) => around(u, t))) return turn;
   }
   return undefined;
 }
