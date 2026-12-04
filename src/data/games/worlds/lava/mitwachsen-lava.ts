@@ -132,6 +132,22 @@ export const LAVA = {
   /** Platz des Klangsteins des Tors (zweite Fassung, sobald es die Geschichte gibt) */
   gateStone: [-4, 4] as Spot,
   /**
+   * Zuhause im Dampftal (Aufgabe 2), Lagen relativ zum Bett im Raster der Karte wie `HOMES` (dort Futterkrippe, Steinschale
+   * und Säulendach): Kürbisbeet links hinten am Rand der Wiese (`patch`, vier Kürbisse), Warmquelle rechts neben dem
+   * Säulendach (`spring`), Pünktchens warmer Stein links neben dem Bett (`warm`, der Platz des Gasts; rechts liegt Glitzis
+   * Kissen, `GUEST` der Wolkenwelt). Alles bleibt in `home` Feldern vom Bett, wo der Grundriss eben und frei ist
+   */
+  yard: {
+    patch: [
+      [-7, -2],
+      [-6, -2],
+      [-7, -1],
+      [-6, -1],
+    ] as readonly Spot[],
+    spring: [6, -3] as Spot,
+    warm: [-3, -1] as Spot,
+  },
+  /**
    * Wetter und Licht (Aufgabe 9): drei Geysirsteine mit den Ziffern 1, 2, 3 am Rand des Dampftals, außerhalb des
    * Zuhauses (in der Dampfzeit pusten sie nacheinander große weiße Wolken, Hineinlaufen lässt einen pusten); fünf
    * Glutbäume von der Bucht zum Bett (abends gehen sie einer nach dem anderen an, die Reihenfolge der Liste); ein
@@ -224,4 +240,23 @@ export const LAVA_COLORS = {
   /** Basaltkreis am Halt des Stapftopfs und Zahlensteine (dunkel, nie glühend; die Ziffer in Vanille) */
   stop: ['#3e302a', '#5a4840'] as const,
   digit: '#ffe9a8',
+  /**
+   * Zuhause im Dampftal (Aufgabe 2): Basalt von Futterkrippe, Steinschale, Warmquelle und Säulendach (Seite, oben, dunkle
+   * Fuge), warme Vulkanerde im Kürbisbeet, runde orange Kürbisse mit grünem Stiel und Blatt, lauwarmes Wasser (Dampf
+   * weiß aus `steam`), Pünktchens warmer Stein (dunkel, oben ein gedämpft warmer Fleck, er glüht nie offen)
+   */
+  basalt: ['#55443a', '#6e5a4c'] as const,
+  seam: '#3a2e28',
+  soil: ['#5c4030', '#73523c'] as const,
+  pumpkin: ['#e9822a', '#f7a144'] as const,
+  stalk: ['#4f7a2e', '#6a9a3c'] as const,
+  water: ['#5fb4dc', '#8fd0ec'] as const,
+  warm: ['#5e4a3e', '#b9824a'] as const,
+  shine: '#ffe9c2',
 };
+
+/**
+ * Das Kachelofen-Bett im Dampftal (Aufgabe 2, `BedFrame` in mitwachsen-yard-look.ts): eine warme Steinbank aus
+ * cremefarbenen Kacheln (Muster wie Eisblöcke, grob) statt eines Bettgestells, mit dicker Decke in Bernstein
+ */
+export const LAVA_BED = ['#e9d6b4', '#f5e8cf', 'eisblock', '#e7a23e', 'bank'] as const;

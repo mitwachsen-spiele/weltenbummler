@@ -22,7 +22,7 @@ import type { HeraldEvent, Heralded } from './mitwachsen-herald';
 import type { PackEvent, RideEvent } from './mitwachsen-pack-types';
 import type { Rider } from './mitwachsen-rider';
 import { heardStone } from './mitwachsen-story';
-import { canStep, type World } from './mitwachsen-world';
+import { canStep, standHeight, type World } from './mitwachsen-world';
 
 /** So weit (Felder, Luftlinie) hört man den Ruf */
 export const HEAR = 16;
@@ -274,7 +274,9 @@ export function goalsOf(s: Sighted, world: World, sights: readonly Sight[]): { s
 /**
  * Feld des Freunds: `AHEAD` Schritte vor der Figur auf ihrem kürzesten Weg zum Ziel (Breitensuche über begehbare
  * Felder bis `LOSE` um die Figur; am Ziel reicht ein Nachbarfeld, viele Dinge sind fest). Ist sie schon nah oder gibt
- * es keinen Weg, das Ziel selbst bzw. das Feld in gerader Richtung
+ * es keinen Weg, das Ziel selbst bzw. das Feld in gerader Richtung. Nur in der Lava-Welt (#96, Aufgabe 2): steht
+ * dort etwas Festes (am Kachelofen-Bett der Klangstein), das nächste begehbare Feld daneben; die anderen Welten bleiben,
+ * wie sie sind
  */
 export function aheadOf(s: Pick<Sighted, 'player' | 'openGates'>, world: World, at: Point): Point {
   const { x: px, y: py } = s.player;
@@ -297,7 +299,21 @@ export function aheadOf(s: Pick<Sighted, 'player' | 'openGates'>, world: World, 
       queue.push([nx, ny]);
     }
   }
-  return [Math.round(px + ((at[0] - px) / gap) * AHEAD), Math.round(py + ((at[1] - py) / gap) * AHEAD)];
+  const straight: Point = [
+    Math.round(px + ((at[0] - px) / gap) * AHEAD),
+    Math.round(py + ((at[1] - py) / gap) * AHEAD),
+  ];
+  if (world.realm(...straight) !== 'lava' || standHeight(world, s.openGates, ...straight) !== null) return straight;
+  // in der Lava-Welt steht dort etwas Festes (am Bett etwa der Klangstein): das nächste begehbare Feld daneben
+  let best = straight;
+  let gapBest = Infinity;
+  for (let dy = -2; dy <= 2; dy++)
+    for (let dx = -2; dx <= 2; dx++) {
+      const q: Point = [straight[0] + dx, straight[1] + dy];
+      const d = Math.hypot(dx, dy) + Math.hypot(at[0] - q[0], at[1] - q[1]) / 100;
+      if (d < gapBest && standHeight(world, s.openGates, ...q) !== null) [best, gapBest] = [q, d];
+    }
+  return best;
 }
 
 /** Ein Ereignis der Welt-Regeln oder ein Spielstand meldet ein Ding als gefunden: merken, freuen, Ruhe */

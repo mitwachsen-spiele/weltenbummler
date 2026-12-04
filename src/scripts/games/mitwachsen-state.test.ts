@@ -1512,6 +1512,43 @@ describe('Sammeln in der Wolkenwelt', () => {
   });
 });
 
+describe('Sammeln in der Lava-Welt (#96, Aufgabe 2)', () => {
+  it('Kürbisse kommen in den Korb (wie Beeren, kein neues Tragen) und in die Futterkrippe; der Kürbis wächst nach', () => {
+    const w = fakeWorld({
+      '1,0': { deco: 'pumpkin', solid: true, ground: 'moss' },
+      '-1,0': { deco: 'basaltcrib', solid: true, garden: true, ground: 'moss' },
+    });
+    const s = awake(w, 0, 0);
+    expect(types(run(s, w, 'w').events)).toEqual(['bump']); // ohne Kürbisse ist die Krippe ein Hindernis
+    let r = run(s, w, 'e');
+    expect(r.events).toEqual([{ type: 'pick', x: 1, y: 0 }]);
+    expect([r.s.basket, r.s.shrooms, r.s.player.x]).toEqual([true, false, 0]);
+    expect(types(run({ ...r.s, basket: false }, w, 'e').events)).toEqual(['bump']); // gepflückt: nur Blätter
+    r = run(r.s, w, 'w');
+    expect(r.events).toEqual([{ type: 'feed', food: 'berries', ids: [], x: -1, y: 0 }]);
+    expect(r.s.basket).toBe(false);
+    expect(r.s.picked['-1,0']).toBe(r.s.tick); // die Krippe zeigt Kürbisse, bis die Tiere sie leeren
+    let t = r.s;
+    for (let i = 0; i < REGROW; i++) t = run(t, w, TICK).s;
+    expect(types(run(t, w, 'e').events)).toEqual(['pick']); // nachgewachsen
+  });
+
+  it('an der Warmquelle füllt die Figur den Eimer, in die Steinschale leert sie ihn', () => {
+    const w = fakeWorld({
+      '1,0': { deco: 'warmspring', solid: true, ground: 'moss' },
+      '-1,0': { deco: 'stonebowl', solid: true, garden: true, ground: 'moss' },
+    });
+    const s = awake(w, 0, 0);
+    expect(types(run(s, w, 'w').events)).toEqual(['bump']); // ohne Eimer ist die Schale ein Hindernis
+    let r = run(s, w, 'e');
+    expect(r.events).toEqual([{ type: 'fill', x: 1, y: 0 }]);
+    expect(types(run(r.s, w, 'e').events)).toEqual(['bump']); // voller Eimer: die Quelle ist nur Stein
+    r = run(r.s, w, 'w');
+    expect(r.events).toEqual([{ type: 'pour', ids: [], x: -1, y: 0 }]);
+    expect([r.s.bucket, r.s.picked['-1,0']]).toEqual([false, r.s.tick]);
+  });
+});
+
 describe('Rufen', () => {
   it('ruft, wenn weder Tier noch Bett in der Nähe sind', () => {
     const w = fakeWorld();

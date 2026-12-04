@@ -48,7 +48,7 @@ Alles entsteht hinter `LAVA_LIVE` (aus) und `?entwickler=lava`. Das Tor geht fü
 | 7 | Stapftopf | Rundfahrt um den See (`LoopSpec`), Kesselpfeife, drei Halte mit Ziffern, Zahlensteine ab dem ersten Besuch, Glitzi auf dem Deckelknauf |
 | 8 | Drehkran | Topf am Arm dreht sich über dem See, langsam, geschlossen, Glitzi auf der Spitze des Arms |
 | 9 | Wetter und Licht | Dampfzeit mit Geysiren und Regenbogen, Kochtopfberg mit Dampfringen, Bernsteinabend, Glutbäume zum Bett, Herdplatten-Nacht; reduzierte Bewegung ohne Teilchen |
-| 10 | Spielorte und Gute Nacht | Zahlenpfad 1–9, Säulenorgel, Obsidianrutsche, Kullerglut, Steinmännchen; Gute-Nacht-Ablauf (Pünktchens Punkte 5–1, Deckel drauf), Festfahrt; Glitzi führt zu jedem Ort |
+| 10 | Spielorte und Gute Nacht | Zahlenpfad 1–9, Säulenorgel, Obsidianrutsche, Kullerglut, Steinmännchen; Gute-Nacht-Ablauf (Pünktchens Punkte 5–1, Deckel drauf), Festfahrt; Glitzi führt zu jedem Ort, Blick auf den Glutsee beim Einschlafen im Kachelofen-Bett (aus Aufgabe 2 verschoben: Kamera oder Schlafbild zum See) |
 | 11 | Alles nutzbar in den anderen Welten | Schneeraupe (Eis) und Glitzerblase samt Zahlensteinen (Wolken) ab dem ersten Besuch statt ab dem zweiten; weitere gestufte Freigaben suchen und aufheben |
 | 12 | Freischalten | `LAVA_LIVE` an, wenn 0–10 fertig sind; Grotten-Verschiebung und Bahn-Tests erneut; danach `docs/todo.md`, Spec und Hub-Einträge („reisewege“, „rundfahrten“, „wasserwelt“) anpassen, Otter neu einordnen |
 
@@ -109,7 +109,7 @@ Gebaut im Paket `src/scripts/games/worlds/lava/` (Daten `src/data/games/worlds/l
 | Was | Lage | Anmerkung |
 | --- | --- | --- |
 | Bucht | um (0, 6), Radius 9 | flach, Basalt; Halt des Glutballons bei (9, 7), 3 × 3 frei |
-| Dampftal | um (−12, 22), Radius 10 | flach, Moos; Bett bei (−13, 22), 8 Felder ringsum eben und frei; bis Aufgabe 2 ein Platzhalter-Zuhause (Bett, Trog, Wassertrog, Unterstand mit Basalt-Rückwand) |
+| Dampftal | um (−12, 22), Radius 10 | flach, Moos; Bett bei (−13, 22), 8 Felder ringsum eben und frei; das Zuhause seit Aufgabe 2 (unten) |
 | Glutsee | Ellipse um (4, 38), 7 × 6 Halbachsen (13 × 11 Felder) | Muschelinsel in der Mitte (Radius 2,6), nur über Brücke A |
 | Glutfluss | vom Kochtopfberg hinter der oberen Klippe über (1, 66), (−3, 59) bis in die Glutpfütze bei (−8, 54) | gut 3 Felder breit; berührt den See nie, mehr als 5 Felder Abstand; in der Klippe nur eine Kerbe, die äußeren zwei Reihen bleiben geschlossen (kein Loch nach draußen) |
 | Terrassenberg | um (−11, 63), Radius 12 | Gipfel auf Höhe 5, je 3 Felder eine Stufe tiefer: vier Terrassen; Landweg links an der Glutpfütze vorbei, Brücke B ist kürzer |
@@ -124,7 +124,31 @@ Gebaut im Paket `src/scripts/games/worlds/lava/` (Daten `src/data/games/worlds/l
 - **Zusammen mit allen Welten:** Mit Schalter neben Eis-Welt, Grotte, Fahrt, Wolkenwelt und ganz gebautem Gleis bleibt der Grundriss unversehrt, kein Feld der Lava-Welt gehört einer anderen Gegend oder trägt Gleis, und die Betten von Lava-Welt, Grotte und Wolkenwelt sind von ihrem Platz beim Aufwachen aus erreichbar (`mitwachsen-lava-mix.test.ts`, Seeds 1–20 im tiefen Lauf, gemessen 13 s).
 - **Vorfeld des Lavators:** Mit Schalter bleiben 7 Felder links neben dem Weg zur Torplatte frei, eben und erreichbar (`lavaRow` in mitwachsen-apron.ts), auch wo der Felsring neben dem Tor nach innen ragt. Dort legt Aufgabe 5 die Plattenreihe.
 - **Budget:** neue Zeile „Welt-Paket Lava“ im Bundle-Gate, gemessen 10,0 KB, Startgrenze 11,0 KB (gemessen + 10 %); mit der Farbe der Lava 10,4 KB. Kern 211,0 KB von 217,6 KB (3,0 % Luft), vorab gespeichert ohne Three.js 914,2 KiB von 958,0 KiB: keine andere Grenze geändert.
-- **Offen für spätere Aufgaben:** Glutstein und Laternen der Brücken sowie die freundliche Antwort am Rand kamen mit Aufgabe 4 (unten); Zuhause (Aufgabe 2), Tiere (Aufgabe 3), Kochtopfberg als Bild kam mit Aufgabe 9 (unten). Im Himmel der Richtung Lava stiegen orange Pünktchen auf (`mitwachsen-sky.ts`), die wie Funken aussahen: mit Aufgabe 9 durch Dampf ersetzt (hinter dem Schalter).
+- **Offen für spätere Aufgaben:** Glutstein und Laternen der Brücken sowie die freundliche Antwort am Rand kamen mit Aufgabe 4 (unten); das Zuhause kam mit Aufgabe 2 (unten); Tiere (Aufgabe 3), Kochtopfberg als Bild kam mit Aufgabe 9 (unten). Im Himmel der Richtung Lava stiegen orange Pünktchen auf (`mitwachsen-sky.ts`), die wie Funken aussahen: mit Aufgabe 9 durch Dampf ersetzt (hinter dem Schalter).
+
+## Aufgabe 2: Zuhause (#96, 03.12.2026)
+
+Gebaut im Paket `src/scripts/games/worlds/lava/` (`homeGround` in `mitwachsen-lava.ts`, Aussehen in `mitwachsen-lava-home-look.ts`), hinter `LAVA_LIVE`; zu sehen mit `?entwickler=lava`. Lagen relativ zum Bett im Raster der Karte, wie bei jedem Zuhause (`HOMES.lava`, dazu `LAVA.yard` für das, was nur die Lava-Welt hat):
+
+| Was | Lage | Anmerkung |
+| --- | --- | --- |
+| Kachelofen-Bett | Bett | warme Steinbank aus cremefarbenen Kacheln mit hoher Kachelrückwand, ohne Pfosten, dicke Decke in Bernstein (`LAVA_BED`); `BedFrame` kann jetzt eine eigene Decke und die Form `bank`, die Pakete melden ihren Rahmen in 2D und 3D über `bedFrame`; der Schläfer trägt dieselbe Decke |
+| Wiese | Radius 6 | Moos, `garden` |
+| Futterkrippe aus Basalt | (−4, 3) | `basaltcrib`, nimmt, was im Korb liegt; voll mit Kürbissen 300 Takte |
+| Kürbisbeet | (−7, −2), (−6, −2), (−7, −1), (−6, −1) | `pumpkin`, vier Kürbisse auf warmer Vulkanerde, links hinten am Rand der Wiese (auf Moos, nicht Wiese); Hineinlaufen legt Kürbisse in den Korb, nach 300 Takten wachsen sie nach |
+| Warmquelle | (6, −3) | `warmspring`, kleiner runder Brunnen mit lauwarmem Wasser und zwei kleinen weißen Dampfwölkchen; füllt den Eimer |
+| Steinschale | (4, 3) | `stonebowl`, nimmt den Eimer; voll mit Wasser 300 Takte |
+| Säulendach | Unterstand (−3 … 3, −5 … −3), Rückwand in Reihe −6 | `pillarroof`: Basaltsäulen wie Orgelpfeifen, die Mitte trägt ein schräges Steinvordach auf zwei Säulen vorn (durchsichtig, solange die Figur zu Hause ist); darunter trockener Sand |
+| Klangstein | (−3, 1) | Geschichte `lavabett` „Am Kachelofen-Bett“ (Text unten) |
+| Pünktchens warmer Stein | (−3, −1) | `warmstone`, der Platz des Gasts: flach und rund, oben gedämpft warm, glüht nie offen; rechts gegenüber bleibt Glitzis Kissen (3, −1) frei. Pünktchen selbst kommt mit Aufgabe 5 |
+
+- **Keine neuen Trage-Flags:** Kürbisse kommen in denselben Korb wie Beeren (`basket`, Ereignisse `pick` und `feed` mit `food: 'berries'`), Wasser in den Eimer. Nur das Bild weiß, wo die Figur ist: In der Lava-Welt liegen Kürbisse im Korb (`PUMPKIN_BASKET_PARTS`, `carried(s, realm)` statt `carried(s, cave)`), in der Grotte bleibt der Eimer eine Kanne.
+- **Kein Rot, nichts glüht offen:** Orange sind nur die Kürbisse; kein `halo` am Zuhause; Dampf ist weiß und klein. Geprüft in `mitwachsen-lava-home.test.ts`.
+- **Geschichte am Kachelofen-Bett** (Vorschlag, noch nicht vom Vater freigegeben): „Hier im Dampftal ist es warm wie an einem Kachelofen. Dein Bett steht auf einer warmen Steinbank. Hinter dem Dampftal leuchtet der Glutsee. Die Lava ist warm wie eine Laterne. Wir schauen sie nur an. Im Beet wachsen runde Kürbisse, und die Quelle hat warmes Wasser, für alle Tiere der Lava-Welt.“ Melodie tief und warm in der Pentatonik.
+- **Abweichungen vom Entwurf:** Das Bett steht nicht in einer Felsnische am Rand des Dampftals, sondern dort, wo der Grundriss aus Aufgabe 1 es hinlegt (mitten im Dampftal, ringsum 8 Felder eben); die Nische deutet die hohe Kachelrückwand an. Den Blick auf den Glutsee beim Einschlafen gibt es nicht eigens (die Kamera bleibt, wie sie ist, der See liegt gut 20 Felder entfernt); deshalb verspricht die Geschichte keinen Blick, sondern sagt nur, dass hinter dem Dampftal der Glutsee leuchtet. Der Blick auf den Glutsee beim Einschlafen ist deshalb in Aufgabe 10 (Gute Nacht) verschoben, dort entsteht er mit dem Gute-Nacht-Ablauf (Kamera oder Schlafbild zum See). Der Dampf der Warmquelle steht still: Aufgabe 9 war vor dem Zuhause fertig und lässt ihn nicht ziehen; das kommt mit den Becken in der Dampfzeit (Aufgabe 3).
+- **Tests:** `worlds/lava/mitwachsen-lava-home.test.ts` (Lagen, Zuhause über Seeds 1–20 im tiefen Lauf, Aussehen in 2D und 3D, Säulendach, Kachelofen-Bett), „Sammeln in der Lava-Welt“ (`mitwachsen-state.test.ts`), „Was die Figur trägt“ (`mitwachsen-carry.test.ts`), Geschichten (`mitwachsen-stories.test.ts`), „Zuhause je Gegend“ (`mitwachsen-world.test.ts`), Browser-Test „Spiel: Welt lava wird gezeichnet, ohne Fehler“ (Kürbis in den Korb, in die Krippe, 2D und 3D). Der Abdruck der Welt des Kindes ohne Schalter bleibt (`mitwachsen-lava-live.test.ts`).
+- **Glitzi am Bett:** Wie an jedem Bett lockt vom Kachelofen-Bett aus zuerst der ungehörte Klangstein, danach die Glutsteine. Steht auf Glitzis gerader Linie zu einem fernen Ziel etwas Festes (am Bett der Klangstein), fliegt er auf das nächste begehbare Feld daneben (`aheadOf` in mitwachsen-sight.ts), nicht auf das Feste. Das gilt nur in der Lava-Welt; in den anderen Welten bleibt alles, wie es ist (Entscheidung: mit LAVA_LIVE aus ändert sich die Welt des Kinds nicht).
+- **Budget:** gemessen auf Aufgabe 4 (#101): Welt-Paket Lava 18,8 KB, über der Grenze 16,3 KB, darum nach gemessen + 10 % auf 20,7 KB. Neu gemessen auf Aufgabe 7 (#105, mit den Aufgaben 5, 6 und 9): Welt-Paket Lava 65,4 KB von 68,0 KB (3,8 % Luft, Grenze aus Aufgabe 7 unverändert). Kern 216,1 KB von 232,3 KB (7,0 % Luft), vorab gespeichert ohne Three.js 969,6 KiB von 1022,8 KiB (5,2 % Luft): beide unverändert.
 
 ## Aufgabe 4: Lavarand und Brücken (#96, 03.12.2026)
 

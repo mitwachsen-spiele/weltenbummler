@@ -617,6 +617,31 @@ export const BASKET_PARTS: Part[] = dress(
   CARRY_DRESS,
 );
 
+/**
+ * Korb mit Kürbissen auf dem Rücken der Figur in der Lava-Welt (#96, Aufgabe 2: aus dem Kürbisbeet bis zur Futterkrippe;
+ * derselbe Korb wie bei den Beeren, kein neues Tragen): zwei runde orange Kürbisse mit grünem Stiel, nie Rot
+ */
+export const PUMPKIN_BASKET_PARTS: Part[] = dress(
+  [
+    [-0.33, -0.17, 0.38, 0.21, 0.34, 0.3, '#b0803c', '#c9984e'], // Korb aus Weide
+    [-0.335, -0.175, 0.47, 0.22, 0.35, 0.03, '#8a5f2a'], // Flechtband
+    [-0.335, -0.175, 0.6, 0.22, 0.35, 0.03, '#8a5f2a'],
+    [-0.12, -0.15, 0.7, 0.25, 0.04, 0.03, '#8a5f2a'], // Riemen über den Schultern
+    [-0.12, 0.11, 0.7, 0.25, 0.04, 0.03, '#8a5f2a'],
+    [-0.31, -0.15, 0.68, 0.15, 0.14, 0.11, '#e9822a', '#f7a144'], // zwei Kürbisse
+    [-0.29, 0.0, 0.68, 0.13, 0.12, 0.09, '#e9822a', '#f7a144'],
+    [-0.25, -0.09, 0.79, 0.03, 0.03, 0.04, '#4f7a2e'], // Stiele
+    [-0.24, 0.05, 0.77, 0.03, 0.03, 0.04, '#4f7a2e'],
+  ],
+  CARRY_DRESS,
+);
+
+/**
+ * Funken beim Pflücken eines Kürbisses und beim Füllen der Futterkrippe aus Basalt in der Lava-Welt (statt der roten
+ * Beeren): Kürbis-Orange und Stiel-Grün wie `PUMPKIN_BASKET_PARTS`, nie Rot
+ */
+export const PUMPKIN_SPARKS = ['#e9822a', '#f7a144', '#4f7a2e'] as const;
+
 /** Eimer mit Wasser in der rechten Hand (nach dem Schöpfen am Wasser, bis zum Wassertrog) */
 export const BUCKET_PARTS: Part[] = dress(
   [

@@ -5,6 +5,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Welt-Pakete“)
 
 import { box, type Fine, type FinePainter, type Projection } from '../../lib/games/front';
+import type { Skin } from '../../lib/games/skins';
 import { MARK_FRINGE, softMark } from '../../lib/games/shade';
 import type { GateId, RegionId, SpeciesId } from '../../data/games/mitwachsen';
 import type { HeraldEvent } from './mitwachsen-herald';
@@ -220,6 +221,13 @@ export function placeRails(
   return order.deco;
 }
 
+/**
+ * Rahmen des Betts: Farbe der Seiten, oben (null: wie die Seiten), Muster (Holz; in der Eis-Welt Schnee); dazu, wo es
+ * eine eigene hat, die Farbe der Decke, und `bank`: eine warme Steinbank wie ein Kachelofen statt eines Bettgestells
+ * (Kachelofen-Bett der Lava-Welt; gezeichnet von `bedBoxes` in mitwachsen-yard-look.ts)
+ */
+export type BedFrame = readonly [string, string | null, Skin, string?, 'bank'?];
+
 /** Zeichenteile einer Welt aus ihrem Paket (ein Paket ohne eigene Welt, die Bahn, hat keinen Himmel, `sky`) */
 export type View2D = {
   /** je Deko-Art, die nur diese Welt hat, ihre Zeichnung */
@@ -239,6 +247,8 @@ export type View2D = {
   foot?(world: World, c: Cell, x: number, y: number): Spot | null;
   /** Gleis auf Feldern mit Strecke (Paket der Bahn) */
   rails?: DrawRails;
+  /** Rahmen des Betts dieser Welt in 2D (Lava-Welt: Kachelofen-Bett), sonst null: wie der Kern es zeichnet */
+  bedFrame?(c: Cell): BedFrame | null;
   sky?: Sky;
   /** Himmel hinter der Welt in 2D (drei Streifen von oben), solange die Figur in ihr ist (Grotte), sonst blau */
   heaven?: readonly string[];

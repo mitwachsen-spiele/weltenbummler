@@ -5,11 +5,10 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Bild“)
 
 import type { Fine } from '../../lib/games/front';
-import type { Skin } from '../../lib/games/skins';
 import { GAME_COLORS } from '../../data/games/mitwachsen';
 import type { Cell } from './mitwachsen-cell';
 import { mix } from './mitwachsen-tree-look';
-import type { Box } from './mitwachsen-view';
+import type { BedFrame, Box } from './mitwachsen-view';
 
 /** Wo die Nachbarn liegen (Hecke, Zaun, Rosenbogen verbinden sich mit ihnen) */
 export type Neighbours = { cell(x: number, y: number): Pick<Cell, 'deco'> };
@@ -152,42 +151,74 @@ export function troughBoxes(x: number, y: number, h: number, water: boolean): Bo
   return out;
 }
 
-/** Rahmen des Betts: Farbe der Seiten, oben (null: wie die Seiten), Muster (Holz; in der Eis-Welt Schnee) */
-export type BedFrame = readonly [string, string | null, Skin];
+/** Rahmen des Betts (`BedFrame` in mitwachsen-view.ts, dort auch der Haken der Pakete) */
+export type { BedFrame };
 /** Bett aus Holz (Lichtung, Grotte) */
 export const WOOD_BED: BedFrame = [GAME_COLORS.bed.frame, null, 'holz'];
 
 /**
  * Bett (Entwurf „bett“): Rahmen, vier Pfosten (hinten hoch mit hellem Knauf), Kopfteil mit Leiste, Kissen, umgeschlagenes
- * Laken und Steppdecke (`quilt`) mit hellem Saum. Ohne Schläfer; der kommt mit `sleeperBoxes` dazu
+ * Laken und Steppdecke (`quilt`) mit hellem Saum. Als Bank (`bank`): ohne Pfosten, ein breiter Kachelsockel mit hoher
+ * Kachelrückwand und runder Kante, darauf dieselbe Liegefläche mit dicker Decke. Ohne Schläfer; der kommt mit
+ * `sleeperBoxes` dazu
  */
-export function bedBoxes(x: number, y: number, h: number, [side, top, skin]: BedFrame): Box[] {
-  const { pillow, blanket } = GAME_COLORS.bed;
+export function bedBoxes(x: number, y: number, h: number, [side, top, skin, quilt, bank]: BedFrame): Box[] {
+  const { pillow } = GAME_COLORS.bed;
+  const blanket = quilt ?? GAME_COLORS.bed.blanket;
   const wood: Fine = { skin };
   const [post, knob, rail] = [mix(side, '#000000', 0.12), mix(side, '#ffffff', 0.3), mix(side, '#ffffff', 0.15)];
   const t = top ?? side;
   const out: Box[] = [];
-  for (const px of [x + 0.02, x + 0.9]) {
-    out.push(q(px, y + 0.04, h, 0.08, 0.08, 0.76, post, post, wood)); // hinten, hoch
-    out.push(q(px - 0.005, y + 0.035, h + 0.76, 0.09, 0.09, 0.05, knob, knob)); // Knauf
-    out.push(q(px, y + 0.86, h, 0.08, 0.08, 0.4, post, post, wood)); // vorn, niedrig
+  if (bank)
+    out.push(
+      q(x + 0.03, y + 0.03, h, 0.94, 0.08, 0.78, side, t, wood), // Kachelrückwand
+      q(x + 0.05, y + 0.025, h + 0.78, 0.9, 0.09, 0.06, rail, rail, wood), // runde Kante oben
+      q(x + 0.03, y + 0.11, h, 0.94, 0.86, 0.28, side, t, wood), // Kachelsockel
+      q(x + 0.03, y + 0.965, h + 0.04, 0.94, PLATE, 0.04, post, post), // Fuge unten vorn
+    );
+  else {
+    for (const px of [x + 0.02, x + 0.9]) {
+      out.push(q(px, y + 0.04, h, 0.08, 0.08, 0.76, post, post, wood)); // hinten, hoch
+      out.push(q(px - 0.005, y + 0.035, h + 0.76, 0.09, 0.09, 0.05, knob, knob)); // Knauf
+      out.push(q(px, y + 0.86, h, 0.08, 0.08, 0.4, post, post, wood)); // vorn, niedrig
+    }
+    out.push(
+      q(x + 0.1, y + 0.04, h, 0.8, 0.06, 0.66, side, t, wood), // Kopfteil
+      q(x + 0.1, y + 0.035, h + 0.66, 0.8, 0.07, 0.04, rail, rail, wood), // Leiste
+      q(x + 0.1, y + 0.1, h, 0.8, 0.85, 0.28, side, t, wood), // Rahmen
+    );
   }
   out.push(
-    q(x + 0.1, y + 0.04, h, 0.8, 0.06, 0.66, side, t, wood), // Kopfteil
-    q(x + 0.1, y + 0.035, h + 0.66, 0.8, 0.07, 0.04, rail, rail, wood), // Leiste
-    q(x + 0.1, y + 0.1, h, 0.8, 0.85, 0.28, side, t, wood), // Rahmen
     q(x + 0.14, y + 0.12, h + 0.28, 0.72, 0.24, 0.12, pillow, pillow, STOFF), // Kissen
     q(x + 0.72, y + 0.16, h + 0.4, 0.12, 0.14, 0.015, '#f4efe6', '#f4efe6'), // Glanz auf dem Kissen, neben dem Kopf
     q(x + 0.1, y + 0.36, h + 0.28, 0.8, 0.1, 0.1, '#f4efe6', '#ffffff', STOFF), // umgeschlagenes Laken
-    q(x + 0.1, y + 0.46, h + 0.28, 0.8, 0.48, 0.1, blanket, blanket, QUILT), // Steppdecke
-    q(x + 0.1, y + 0.94, h + 0.3, 0.8, PLATE, 0.06, mix(blanket, '#ffffff', 0.3), mix(blanket, '#ffffff', 0.3)), // Saum
+    q(x + 0.1, y + 0.46, h + 0.28, 0.8, 0.48, bank ? 0.14 : 0.1, blanket, blanket, QUILT), // Steppdecke
+    q(
+      x + 0.1,
+      y + 0.94,
+      h + 0.3,
+      0.8,
+      PLATE,
+      bank ? 0.1 : 0.06,
+      mix(blanket, '#ffffff', 0.3),
+      mix(blanket, '#ffffff', 0.3),
+    ), // Saum
   );
   return out;
 }
 
-/** Die schlafende Figur im Bett: Kopf und Haar auf dem Kissen, darüber Laken und Decke bis zum Kinn hochgezogen */
-export function sleeperBoxes(x: number, y: number, h: number, look: { skin: string; hair: string }): Box[] {
-  const { blanket } = GAME_COLORS.bed;
+/**
+ * Die schlafende Figur im Bett: Kopf und Haar auf dem Kissen, darüber Laken und Decke bis zum Kinn hochgezogen (`quilt`:
+ * Farbe der Decke, wenn das Bett eine eigene hat)
+ */
+export function sleeperBoxes(
+  x: number,
+  y: number,
+  h: number,
+  look: { skin: string; hair: string },
+  quilt?: string,
+): Box[] {
+  const blanket = quilt ?? GAME_COLORS.bed.blanket;
   return [
     q(x + 0.32, y + 0.13, h + 0.4, 0.36, 0.22, 0.3, look.skin, look.skin),
     q(x + 0.31, y + 0.12, h + 0.7, 0.38, 0.24, 0.08, look.hair, look.hair, HAAR),

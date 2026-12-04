@@ -132,11 +132,11 @@ export const RULES: Rule[] = [
     parts: [
       // Lava-Welt hinter dem Lavator (Plan docs/games/lavawelt.md, #96), Aufgabe 1: Grundriss (Bucht, Dampftal mit
       // Platzhalter-Zuhause, Glutsee mit Insel, Glutfluss, Krustensaum, Terrassen, Säulenfeld, Brücken mit Steinknubbeln,
-      // Ring des Stapftopfs, Plätze für Drehkran und Ballon) und die Zeichenteile; Aufgabe 4: Glutsteine, Laternen,
-      // Steinxylophon; Aufgabe 5: Pünktchen, Plattenreihe, Glutkaskade; Aufgabe 9: Wetter und Licht; Aufgabe 6: der
-      // Glutballon (Strecke, Halte, Modell, Bild und Ton, Pünktchen am Halt, samt geteilten Stücken der Fahrzeuge:
-      // ride-kit, ride-save, track); Aufgabe 7: der Stapftopf (dazu `flight` und `mitwachsen-digits`); hinter
-      // `LAVA_LIVE`, bis dahin nur mit dem Entwickler-Schalter geholt
+      // Ring des Stapftopfs, Plätze für Drehkran und Ballon) und die Zeichenteile; Aufgabe 2: Zuhause im Dampftal;
+      // Aufgabe 4: Glutsteine, Laternen, Steinxylophon; Aufgabe 5: Pünktchen, Plattenreihe, Glutkaskade; Aufgabe 9:
+      // Wetter und Licht; Aufgabe 6: der Glutballon (Strecke, Halte, Modell, Bild und Ton, Pünktchen am Halt, samt
+      // geteilten Stücken der Fahrzeuge: ride-kit, ride-save, track); Aufgabe 7: der Stapftopf (dazu `flight` und
+      // `mitwachsen-digits`); hinter `LAVA_LIVE`, bis dahin nur mit dem Entwickler-Schalter geholt
       { chunks: /\/welt-lava\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-lava-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-lava)\.[\w-]+\.js$/ },
@@ -149,7 +149,8 @@ export const RULES: Rule[] = [
     // Gemessen 51,5 KB (04.12.2026, Aufgabe 5, Pünktchen samt Modell, Stein, Plattenreihe und Glutkaskade, auf
     // Aufgabe 6): über der Grenze, darum gemessen + 10 %. Gemessen 61,8 KB (04.12.2026, Aufgabe 7, Stapftopf mit Regeln,
     // Halt und Zahlensteinen, Modell, Bild und Ton, dazu die mit dem Wolken-Paket geteilten Bausteine `flight` und
-    // `mitwachsen-digits`, auf Aufgabe 5): über der Grenze, darum gemessen + 10 %
+    // `mitwachsen-digits`, auf Aufgabe 5): über der Grenze, darum gemessen + 10 %. Gemessen 65,4 KB (04.12.2026, Aufgabe 2,
+    // Zuhause im Dampftal, auf Aufgabe 7): 3,8 % Luft, Grenze unverändert
     budget: 68 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },

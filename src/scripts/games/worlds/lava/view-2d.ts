@@ -1,9 +1,11 @@
 // Zeichenteile der Lava-Welt für die 2D-Ansicht und die Ebene über 3D, im Welt-Paket der Lava-Welt. Aufgabe 1
 // (Grundriss, #96): die Lava wie Honig in Orange und Gelb mit Vanille-Glanz, nie Rot (`ground`, für die Felder mit Lava
-// der Gegend `lava`). Aufgabe 4 (Lavarand und Brücken): Knubbel am Geländer der Basaltbrücken mit Laternen (blass oder
-// an) und der Glutstein am Brückenkopf (Quader aus mitwachsen-lava-bruecken-look.ts, am Haken `drawDeco` des Kerns),
+// der Gegend `lava`). Aufgabe 2 (Zuhause): Kürbisse, Futterkrippe, Warmquelle, Steinschale, Säulendach und Pünktchens
+// warmer Stein (mitwachsen-lava-home-look.ts), je ein weicher Fleck darunter (`foot`), und das Kachelofen-Bett
+// (`bedFrame`, `LAVA_BED`). Aufgabe 4 (Lavarand und Brücken): Knubbel am Geländer der Basaltbrücken mit Laternen (blass
+// oder an) und der Glutstein am Brückenkopf (Quader aus mitwachsen-lava-bruecken-look.ts, am Haken `drawDeco` des Kerns),
 // die Laternen, die nacheinander angehen (`bodies`), und die Töne: Tonleiter beim Anschalten, Steinxylophon auf den
-// Platten (`score`). Aufgabe 5 (Pünktchen und das Ereignis): Pünktchens warmer Stein am Bett, die fünf Pünktchen in der
+// Platten (`score`). Aufgabe 5 (Pünktchen und das Ereignis): Pünktchens warmer Stein am Bett der anderen Welten, die fünf Pünktchen in der
 // Nacht, seine Punkte bei „Komm mit“, Pünktchen auf Glitzis Hals im Flug und die Plattenreihe am Vorfeld (`bodies`, in 2D
 // und 3D gleich), Ton und Bild zu seinen Ereignissen (`heraldFx`), sein Umriss als fehlender Schritt am Lavator (`lacks`)
 // und das Tor beim Erkalten der Glutkaskade (`ajar`, mitwachsen-puenktchen-look.ts, mitwachsen-glut.ts). Basalt, Moos
@@ -17,11 +19,13 @@
 // Zahlensteinen, Höhepunkten und Tönen (mitwachsen-topf-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
-import { LAVA_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-lava';
-import type { View2D } from '../../mitwachsen-view';
+import { LAVA_BED, LAVA_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-lava';
+import type { Deco } from '../../mitwachsen-cell';
+import type { DrawDeco, View2D } from '../../mitwachsen-view';
 import { glutAjar } from './mitwachsen-glut';
 import { glutBox } from './mitwachsen-lava-look';
 import { bridgeDeco, glowScore, lanternBodies, xyloScore } from './mitwachsen-lava-bruecken-look';
+import { homeBoxes } from './mitwachsen-lava-home-look';
 import { coolNow, wetterBodies, wetterDeco } from './mitwachsen-lava-wetter-look';
 import { WetterSound, geyserEventScore } from './mitwachsen-lava-wetter-ton';
 import { ballonBodies, ballonFx, ballonGoodNight } from './mitwachsen-ballon-look';
@@ -33,6 +37,15 @@ const sound = new WetterSound();
 /** Töne des Stapftopfs aus dem Fortschritt seiner Fahrt („tapp“, Höhepunkte) */
 const topfSound = new TopfFx();
 
+/**
+ * Dinge des Zuhauses: Krippe und Schale voll, seit die Figur sie gefüllt hat (`picked` merkt den Takt), bis die Tiere sie
+ * leeren; Kürbis gepflückt, bis er nachwächst
+ */
+export const home: DrawDeco = (world, c, x, y, { picked }) => homeBoxes(world, c, x, y, `${x},${y}` in picked);
+
+/** Dinge des Zuhauses mit weichem Fleck darunter in 2D (das Säulendach ist selbst Stein, der warme Stein liegt flach) */
+const FOOTED: ReadonlySet<Deco | null> = new Set<Deco | null>(['basaltcrib', 'stonebowl', 'warmspring']);
+
 /** Zeichenteile der Lava-Welt */
 export const view: View2D = {
   decos: {
@@ -43,10 +56,18 @@ export const view: View2D = {
     lavamud: wetterDeco,
     potstop: topfDeco, // Stapftopf (Aufgabe 7): Basaltkreis am Halt und Zahlensteine
     potstone: topfDeco,
+    pumpkin: home,
+    basaltcrib: home,
+    warmspring: home,
+    stonebowl: home,
+    pillarroof: home,
+    warmstone: home,
   },
   // Lava wie Honig, zur Bettzeit und nachts dunkler wie eine Herdplatte
   ground: (c, x, y, _open, evening, night) => glutBox(c, x, y, coolNow({ evening, night })),
   dusk: LAVA_COLORS.amber, // Bernsteinabend
+  foot: (_world, c, x, y) => (FOOTED.has(c.deco) ? [x + 0.5, y + 0.5, c.h, 0.42, 0.32] : null),
+  bedFrame: (c) => (c.biome === 'lava' ? LAVA_BED : null), // Kachelofen-Bett
   // Laternen gehen nacheinander an; Pünktchen, sein Stein und die Plattenreihe; Wetter und Licht (Aufgabe 9); der
   // Glutballon (Aufgabe 6); der Stapftopf am Kreis und unterwegs (Aufgabe 7)
   bodies: (state, world, at) => [

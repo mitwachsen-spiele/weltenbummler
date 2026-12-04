@@ -1,11 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GATES } from './mitwachsen';
-import { STORIES, melodyLength } from './mitwachsen-stories';
+import { CLOUD_STONE, LAVA_STONE, STORIES, melodyLength } from './mitwachsen-stories';
 import { STORY_TEXTS } from './mitwachsen-story-texts';
 
 describe('Geschichten der Klangsteine', () => {
-  it('gibt es am Bett, für jedes große Tor, am Schneebett und am Höhlenbett (zweite Fassungen), bei den Lichtgeistern, an der Bahn, am Grubenhalt und am Wolkenbett', () => {
+  it('gibt es am Bett, für jedes große Tor, am Schneebett und am Höhlenbett (zweite Fassungen), bei den Lichtgeistern, an der Bahn, am Grubenhalt, am Wolkenbett und am Kachelofen-Bett', () => {
     expect(Object.keys(STORIES).sort()).toEqual(
       [
         'bett',
@@ -17,6 +17,7 @@ describe('Geschichten der Klangsteine', () => {
         'bahnhof',
         'grube',
         'wolkenbett',
+        'lavabett',
         'wolken-offen',
       ].sort(),
     );
@@ -69,6 +70,14 @@ describe('Geschichten der Klangsteine', () => {
     });
     for (const s of Object.values(STORY_TEXTS)) expect(s.text, s.title).not.toMatch(/Gefahr/i);
     expect(STORIES.grube.melody.notes.length).toBeGreaterThan(4);
+  });
+
+  it('die Geschichte am Kachelofen-Bett (#96, Aufgabe 2): sagt „Lava-Welt“, die Tor-Geschichte bleibt „Lavaberge“', () => {
+    expect(STORY_TEXTS.lavabett.text).toContain('Lava-Welt');
+    expect(STORY_TEXTS.lavabett.text).not.toMatch(/Lavaberg|Feuer|heiß|brennt/);
+    expect(STORY_TEXTS.lava.title).toBe('Tor zu den Lavabergen');
+    expect(LAVA_STONE).toEqual(CLOUD_STONE); // links vorn am Bett, wie an jedem Bett
+    expect(STORIES.lavabett.melody.notes.length).toBeGreaterThan(4);
   });
 
   it('stehen wortgleich in der Doku (docs/games/mitwachsen.md), zum Vorlesen und Einsprechen', () => {

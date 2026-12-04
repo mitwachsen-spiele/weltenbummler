@@ -126,6 +126,12 @@ export type Deco =
   | 'lavamud' // Blubberschlamm im Säulenfeld (fest, nur Bild und Ton)
   | 'potstop' // Basaltkreis beim Dampftal: Halt des Stapftopfs (#96, Aufgabe 7; begehbar, dort steht er)
   | 'potstone' // Zahlenstein des Stapftopfs, runder dunkler Basalt (flach, begehbar; `note`: seine Zahl 1 bis 3)
+  | 'pumpkin' // Kürbis im Kürbisbeet am Lava-Bett: Hineinlaufen legt Kürbisse in den Korb (fest wie ein Busch)
+  | 'basaltcrib' // Futterkrippe aus Basalt am Lava-Bett (Futter: Kürbisse aus dem Korb, fest)
+  | 'warmspring' // Warmquelle neben dem Säulendach: Hineinlaufen füllt den Eimer mit lauwarmem Wasser (fest)
+  | 'stonebowl' // runde Steinschale am Lava-Bett (Wasser, fest)
+  | 'pillarroof' // feste Rückwand des Säulendachs am Lava-Bett, Basaltsäulen (die Mitte zeichnet das Steinvordach)
+  | 'warmstone' // Pünktchens warmer Stein neben dem Lava-Bett (fest, nur Platz des Gasts; glüht nie offen)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =

@@ -223,6 +223,26 @@ describe('Hinführen: Ruf und Freund', () => {
     expect(canStep(world, ['eis'], p[0], p[1], p[0], p[1])).toBe(true);
   });
 
+  it('ohne Weg das Feld in gerader Richtung; steht dort etwas Festes, nur in der Lava-Welt das nächste begehbare daneben', () => {
+    // Kleine gebaute Welt: eine feste Wand bei x = 2 trennt Figur (0, 0) und Ziel (10, 0), Breitensuche findet keinen Weg;
+    // das Feld in gerader Richtung ist (AHEAD, 0)
+    const fake = (realm: 'lava' | 'eis', solid: (x: number, y: number) => boolean) =>
+      ({
+        cell: (x: number, y: number) => ({ h: 1, ground: 'grass', deco: null, region: realm, solid: solid(x, y) }),
+        realm: () => realm,
+      }) as unknown as Parameters<typeof aheadOf>[1];
+    const player = { player: { x: 0, y: 0, dir: 's' as const }, openGates: [] };
+    const target: Point = [10, 0];
+    const wall = (x: number) => x === 2;
+    const blocked = (x: number, y: number) => wall(x) || (x === AHEAD && y === 0);
+    // Lava-Welt, gerades Feld fest: das nächste begehbare, bei Gleichstand das dem Ziel nähere
+    expect(aheadOf(player, fake('lava', blocked), target)).toEqual([AHEAD + 1, 0]);
+    // Lava-Welt, gerades Feld begehbar: das Feld selbst
+    expect(aheadOf(player, fake('lava', wall), target)).toEqual([AHEAD, 0]);
+    // andere Welten bleiben, wie sie sind: auch auf das Feste
+    expect(aheadOf(player, fake('eis', blocked), target)).toEqual([AHEAD, 0]);
+  });
+
   it('folgt die Figur nicht, gibt er nach 15 s auf: höchstens zwei Versuche je Ziel und Tag, dazwischen Ruhe; nicht folgen hat keine Folge', () => {
     const start = at(...fieldAt(CHIME, LURE - 6));
     const one = run(start, GIVE_UP + 15, chime);

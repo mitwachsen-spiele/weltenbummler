@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { LOOK, WARM_PARTS, figureParts, hangingArm, warmFigure } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
+import { told as toldId } from '../../../../data/games/mitwachsen-stories';
 import { LAVA, LAVA_BRIDGE_IDS, LAVA_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import { haloCompact } from '../../../../lib/games/shade';
@@ -296,19 +297,26 @@ describe('Glitzi führt hin', () => {
   const sights = sightsOf([{ sights: LAVA_BRIDGE_SIGHTS }]);
   const ids = (s: State, w: World) => goalsOf(s, w, sights).map((g) => g.sight.id);
   const bridgeGoals = (s: State, w: World) => ids(s, w).filter((id) => id.startsWith('lava:bruecke-'));
+  /** Die Geschichten der Klangsteine schon gehört: Der Stein am Bett lockt sonst zuerst (wie an jedem Bett) */
+  const told = (s: State, w: World): State => ({
+    ...s,
+    heard: [...w.stones.keys()].map((id) => toldId(id, s.openGates)),
+  });
 
   it.each(SEEDS)(
-    'Seed %i: vom Bett aus lockt zuerst der nächste Glutstein, ein Weg führt zu ihm; angeschaltet lockt der nächste',
+    'Seed %i: vom Bett aus lockt zuerst der Klangstein, danach der nächste Glutstein, ein Weg führt zu ihm; angeschaltet lockt der nächste',
     (seed) => {
       const w = lavaWorld(seed);
-      const s = { ...awake(w), player: { x: w.homes.lava.bed[0], y: w.homes.lava.bed[1], dir: 's' as Dir } };
+      const s0 = { ...awake(w), player: { x: w.homes.lava.bed[0], y: w.homes.lava.bed[1], dir: 's' as Dir } };
+      const bad: string[] = [];
+      if (ids(s0, w)[0] !== 'klangstein') bad.push(`ungehört zuerst ${ids(s0, w)[0]}`);
+      const s = told(s0, w);
       const bed = w.homes.lava.bed;
       const far = (n: number) => {
         const p = lavaSpansOf(w)[n]!.switch!;
         return Math.hypot(p[0] - bed[0], p[1] - bed[1]);
       };
       const order = LAVA_BRIDGE_IDS.map((_, n) => n).sort((a, b) => far(a) - far(b));
-      const bad: string[] = [];
       const goals = bridgeGoals(s, w);
       if (goals.join() !== order.map((n) => `lava:bruecke-${LAVA_BRIDGE_IDS[n]}`).join())
         bad.push(`Reihenfolge ${goals.join()}`);
@@ -334,7 +342,7 @@ describe('Glitzi führt hin', () => {
 
   it('folgt Glitzi der Figur (`buddy`), führt er selbst statt des Funkelfreunds', () => {
     const w = lavaWorld(1);
-    const s0 = awake(w);
+    const s0 = told(awake(w), w);
     const n = lavaNoteOf('a');
     const sw = lavaSpansOf(w)[n]!.switch!;
     // ein paar Felder vor dem Glutstein von Brücke A, zu Fuß erreichbar
