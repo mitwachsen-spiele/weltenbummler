@@ -18,6 +18,7 @@ import {
   type Rect,
   type RegionId,
 } from '../../data/games/mitwachsen';
+import { LIVE_IDS, liveOn } from '../../data/games/mitwachsen-live';
 import { BED_STONE, type StoryId } from '../../data/games/mitwachsen-stories';
 import type { Cell, Ground, TreeKind } from './mitwachsen-cell';
 import { LICHTUNG_HOME, bedsOf, realmsOf, type Realms } from './mitwachsen-home';
@@ -411,14 +412,17 @@ const asides = new Map<string, Aside>();
 /**
  * Lage der Welt hinter dem Tor `gate`, wenn sie neben ihren Gang rücken darf (`Region.aside`, Umbau U4 #48, die
  * Wolkenwelt; `asideOf`): fern dessen, was die Welten nach ihr in `REGIONS` belegen, so wie sie ohne diese Lage liegen
- * (`takenAfter`). Je Lage der Tore einmal gerechnet (sie hängt nur von ihnen ab; wer `kesselPlace` oft fragt, wartet
- * nicht jedes Mal auf die Grotte); undefined für jede andere Welt und solange sie keinen Platz hat
+ * (`takenAfter`). Je Lage der Tore und Stand der Schalter einmal gerechnet (sie hängt nur von ihnen ab; wer
+ * `kesselPlace` oft fragt, wartet nicht jedes Mal auf die Grotte); undefined für jede andere Welt und solange sie keinen
+ * Platz hat
  */
 function asideFor(places: readonly Layout[], gate: GateId): Aside | undefined {
   const r = REGIONS.find((g) => g.behind === gate);
   const room = liveRoom(r);
   if (!r?.aside || !room) return undefined;
-  const k = `${gate}|${places.map((p) => [p.id, p.mid, p.out, p.depth, p.end].join()).join('|')}`;
+  // Schalter im Schlüssel: Was die Welten nach ihr belegen, hängt davon ab, welche es gibt (`takenAfter`)
+  const live = LIVE_IDS.filter(liveOn).join();
+  const k = `${gate}|${live}|${places.map((p) => [p.id, p.mid, p.out, p.depth, p.end].join()).join('|')}`;
   let aside = asides.get(k);
   if (!aside) {
     if (asides.size > 500) asides.clear();
