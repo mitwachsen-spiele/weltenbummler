@@ -9,7 +9,7 @@
 // Spec: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Glitzi)
 
 import { eyes, type Part } from '../../../../lib/games/front';
-import { LOOK, figureParts } from '../../mitwachsen';
+import { ACTION_GOLD, LOOK, figureParts } from '../../mitwachsen';
 import { FIGURE_LEGS, dress, type Dress } from '../../mitwachsen-fine';
 import { RAINBOW_SOFT } from '../../mitwachsen-wolken';
 
@@ -22,7 +22,7 @@ const CHEEK = '#f7a8c4';
 const EYE = '#2b3a52';
 const SADDLE = '#ffffff';
 /** Aktionsgold am Sattel (wie `--gold`): hier steigt das Kind auf */
-export const SADDLE_GOLD = '#ffd45a';
+export const SADDLE_GOLD = ACTION_GOLD;
 
 /** Ein Teil auf beiden Seiten: wie angegeben und an der Mitte (rechts = 0) gespiegelt */
 const both = ([f, r, ...rest]: Part): Part[] => [

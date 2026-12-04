@@ -7,6 +7,7 @@
 
 import type { Cell } from './mitwachsen-cell';
 import { isRing } from './mitwachsen-rim';
+import { handsFree, type Carry } from './mitwachsen-carry';
 
 /** So viele Takte liegen mindestens zwischen zwei Antworten des Rands (1,5 s) */
 export const EDGE_EVERY = 15;
@@ -51,4 +52,25 @@ export function bumpEdge(
     events.push({ type: 'edge', kind, x, y });
   }
   return true;
+}
+
+/**
+ * Wie der Rand `kind` am Feld `c` antwortet (Bild und Ton in larmic-mitwachsen.ts): Ton (`sound`), ob die Figur die
+ * Hände wärmt (`warm`) und was dort kurz zu sehen ist (`show`). Nur die Lava selbst antwortet mit „blubb“, warmen
+ * Händen und einem Dampfwölkchen; die Basaltklippen der Lava-Welt (dieselbe Art) mit dem weichen Ton wie jeder Rand.
+ * Bei reduzierter Bewegung fliegt nichts auf (nur das stille Glitzern am Eis bleibt), die Hände wärmen trotzdem; mit
+ * vollen Händen (`carry`: Eimer, Netz, Laterne; `handsFree`) wärmt sie nicht, „blubb“ und Dampf bleiben. Nie ein
+ * Fehlerton, nie Anstoßen
+ */
+export function edgeAnswer(
+  kind: EdgeKind,
+  c: Pick<Cell, 'ground'>,
+  reduced: boolean,
+  carry: Partial<Carry> = {},
+): { sound: 'blubb' | 'boing' | 'soft' | 'echo'; warm: boolean; show: 'steam' | 'glint' | 'puffs' | 'bird' | null } {
+  if (kind === 'lava' && c.ground === 'lava')
+    return { sound: 'blubb', warm: handsFree(carry), show: reduced ? null : 'steam' };
+  const sound = kind === 'cloud' ? 'boing' : kind === 'cave' ? 'echo' : 'soft';
+  const show = kind === 'ice' ? 'glint' : kind === 'cloud' ? 'puffs' : kind === 'hedge' ? 'bird' : null;
+  return { sound, warm: false, show: reduced && show === 'puffs' ? null : show };
 }

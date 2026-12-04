@@ -45,13 +45,13 @@ export default defineConfig(
   // fällt, verliert seine Zeile.
   {
     files: ['src/data/games/mitwachsen.ts'],
-    rules: { 'max-lines': ['error', { max: 589, skipBlankLines: true, skipComments: true }] }, // gemessen 561 (#48)
+    rules: { 'max-lines': ['error', { max: 618, skipBlankLines: true, skipComments: true }] }, // gemessen 588 (#96, Aufgabe 4)
   },
   {
     files: ['src/scripts/games/larmic-mitwachsen.ts'],
     rules: {
       complexity: ['error', 32],
-      'max-lines': ['error', { max: 1012, skipBlankLines: true, skipComments: true }], // gemessen 964
+      'max-lines': ['error', { max: 1064, skipBlankLines: true, skipComments: true }], // gemessen 1033 (#96, Aufgabe 4)
       'max-lines-per-function': ['error', { max: 90, skipBlankLines: true, skipComments: true }],
     },
   },

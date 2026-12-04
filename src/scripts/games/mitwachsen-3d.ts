@@ -45,6 +45,7 @@ import {
   THEME_COLORS,
   figureParts,
   BOOK_PARTS,
+  warmFigure,
   SLEEPY_EYES,
   type GateId,
   type Look,
@@ -849,9 +850,11 @@ export class World3D {
       const doze = sc.pose === 'doze';
       const turning = sc.pose === 'read' && !sc.reduced && sc.now % 5000 < 450; // alle paar Sekunden umblättern
       const cave = this.world?.realm(state.player.x, state.player.y) === 'hoehle'; // in der Grotte trägt sie eine Kanne
-      const key = `player${carryKey(state, cave)}${book ? '-book' : ''}${turning ? '-turn' : ''}${doze ? '-doze' : ''}${sc.glance ? '-glance' : ''}`;
+      const warm = !book && !!sc.warm; // Hände wärmen am Rand der Lava
+      const key = `player${carryKey(state, cave)}${book ? '-book' : ''}${turning ? '-turn' : ''}${doze ? '-doze' : ''}${sc.glance ? '-glance' : ''}${warm ? '-warm' : ''}`;
+      const body = warm ? warmFigure(this.look) : figureParts(this.look); // Arme nach vorn statt herunter
       const parts = [
-        ...(sc.glance ? turnHead(figureParts(this.look)) : figureParts(this.look)), // Kopf kurz in die Böe gedreht
+        ...(sc.glance ? turnHead(body) : body), // Kopf kurz in die Böe gedreht
         ...carried(state, cave),
         ...(book ? BOOK_PARTS(this.look, turning) : []),
         ...(doze ? SLEEPY_EYES(this.look) : []),

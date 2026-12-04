@@ -26,9 +26,10 @@ export const RULES: Rule[] = [
     name: 'Spiel lädt 3D erst bei Bedarf',
     pages: /^index\.html$/,
     // Kern: Regeln, Welt, 2D-Ansicht und Daten des Spiels; 3D (Three.js) und die Welt-Pakete kommen erst per import().
-    // Gemessen 197,8 KB (28.11.2026, mit dem ersten Teil der Wolkenwelt: ihre vier Arten, Regenbogenbusch): unter 3 %
-    // Luft, darum Grenze nach gemessen + 10 %
-    budget: 217.6 * 1024,
+    // Grenze nach gemessen + 10 % bei 211,2 KB (03.12.2026, Lava-Welt Aufgabe 4: Brückenereignisse, Hände wärmen und
+    // „blubb“ am Rand der Lava); zuletzt gemessen 212,6 KB (Aufgabe 4 fertig: Dampf aus weichen Teilchen, `warmFigure`,
+    // `edgeAnswer`, Ton je Platte), gut 9 % Luft
+    budget: 232.3 * 1024,
     // Probe: Der Höhlenhimmel der Grotte steht nur in ihrem Welt-Paket (GROTTE_COLORS.sky)
     forbidden: /WebGLRenderer|three\.module|#4a4370/,
   },
@@ -129,14 +130,16 @@ export const RULES: Rule[] = [
     parts: [
       // Lava-Welt hinter dem Lavator (Plan docs/games/lavawelt.md, #96), Aufgabe 1: Grundriss (Bucht, Dampftal mit
       // Platzhalter-Zuhause, Glutsee mit Insel, Glutfluss, Krustensaum, Terrassen, Säulenfeld, Brücken mit Steinknubbeln,
-      // Ring des Stapftopfs, Plätze für Drehkran und Ballon) und die Zeichenteile; hinter `LAVA_LIVE`, bis dahin nur mit
-      // dem Entwickler-Schalter geholt
+      // Ring des Stapftopfs, Plätze für Drehkran und Ballon) und die Zeichenteile; Aufgabe 4: Glutsteine, Laternen,
+      // Steinxylophon; hinter `LAVA_LIVE`, bis dahin nur mit dem Entwickler-Schalter geholt
       { chunks: /\/welt-lava\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-lava-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-lava)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 10,0 KB (Aufgabe 1, Grundriss): Startgrenze nach gemessen + 10 % (Plan: Ziel 60–90 KB für die ganze Welt)
-    budget: 11.0 * 1024,
+    // Grenze nach gemessen + 10 % bei 14,8 KB (Aufgabe 4, Lavarand und Brücken; Plan: Ziel 60–90 KB für die ganze
+    // Welt); zuletzt gemessen 15,2 KB (Aufgabe 4 fertig: Ton je Platte im Grundriss, Lava wie Honig in 3D aus #100), gut
+    // 7 % Luft
+    budget: 16.3 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

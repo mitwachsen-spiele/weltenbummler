@@ -640,6 +640,37 @@ export const BOOK_PARTS = (l: Look, turning = false): Part[] =>
     ...(turning ? [[0.14, -0.01, 0.46, 0.26, 0.02, 0.22, '#f6f3ec', '#ffffff'] as Part] : []), // Seite beim Umblättern
   ]);
 
+/**
+ * Hände wärmen am Rand der Lava (Lava-Welt, #96): Unterarme nach vorn, die offenen Hände hin zur Glut wie an einen
+ * warmen Ofen
+ */
+export const WARM_PARTS = (l: Look): Part[] => [
+  [0.04, -0.3, 0.5, 0.22, 0.08, 0.08, l.sleeve], // Unterarme nach vorn
+  [0.04, 0.22, 0.5, 0.22, 0.08, 0.08, l.sleeve],
+  [0.26, -0.31, 0.47, 0.05, 0.1, 0.13, l.skin], // offene Hände
+  [0.26, 0.21, 0.47, 0.05, 0.1, 0.13, l.skin],
+];
+
+/**
+ * Hängt der Teil an der Seite der Figur (`figureParts`): Ärmel, Bündchen oder Hand eines Arms, der herunterhängt; ohne
+ * Beine, Rumpf und Kopf
+ */
+export const hangingArm = (p: Part): boolean =>
+  p[0] < 0 && p[0] >= -0.07 && p[2] >= 0.34 && p[2] <= 0.42 && Math.abs(p[1]) > 0.2 && p[4] <= 0.09;
+/**
+ * Die Figur beim Hände-Wärmen: Die hängenden Arme fallen weg, oben bleiben kurze Oberarme an der Schulter, daran die
+ * Unterarme nach vorn mit den offenen Händen (`WARM_PARTS`); so hat sie zwei Hände, nicht vier
+ */
+export const warmFigure = (l: Look): Part[] => [
+  ...figureParts(l).flatMap((p): Part[] => {
+    if (!hangingArm(p)) return [p];
+    if (p[6] !== l.sleeve) return []; // Hand und Bündchen unten weg
+    const [f, r, , w, d, , ...rest] = p;
+    return [[f, r, 0.52, w, d, 0.2, ...rest] as Part]; // Oberarm bis zur Schulter
+  }),
+  ...WARM_PARTS(l),
+];
+
 /** Geschlossene Augen beim Einnicken: Haut über den Augen, darauf ein dunkler Strich */
 export const SLEEPY_EYES = (l: Look): Part[] => [
   [0.222, -0.135, 0.875, 0.045, 0.08, 0.11, l.skin, null, 'f'],
@@ -679,6 +710,12 @@ const WOLKEN_LIGHT = { color: '#fff1f6', bright: 1.08 };
  */
 export const moodLight = (id: GateTheme) =>
   id === 'wolken' ? (wolkenOn() ? WOLKEN_LIGHT : undefined) : MOOD_LIGHT[id];
+
+/**
+ * Aktionsgold (wie `--gold` der Seite): die einzige Farbe für „hier kannst du etwas tun“ (Sattel von Glitzi, Glutstein
+ * der Lava-Welt); eine Quelle, damit es überall gleich bleibt
+ */
+export const ACTION_GOLD = '#ffd45a';
 
 export const GAME_COLORS = {
   heart: '#e0577a',

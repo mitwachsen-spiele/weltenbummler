@@ -2,7 +2,8 @@
 // statt mit dem gewöhnlichen Anstoßen, höchstens alle 1,5 s; Baum, Stein und Wasser antworten wie immer
 import { describe, expect, it } from 'vitest';
 import type { Cell } from './mitwachsen-cell';
-import { EDGE_EVERY, bumpEdge, edgeOf, type EdgeEvent, type EdgeKind } from './mitwachsen-edge';
+import { EDGE_EVERY, bumpEdge, edgeAnswer, edgeOf, type EdgeEvent, type EdgeKind } from './mitwachsen-edge';
+import { BUBBLE, STEAM, fly, steamPuff } from './mitwachsen-glyphs';
 import { initialState, progressOf, step, type GameEvent, type State } from './mitwachsen-state';
 import { standHeight, type World } from './mitwachsen-world';
 import { worldOf } from './test-worlds';
@@ -111,5 +112,72 @@ describe('Weltrand: eigene Antwort', () => {
         return;
       }
     throw new Error('kein Baum gefunden');
+  });
+});
+
+describe('Rand der Lava: freundliche Antwort (#96)', () => {
+  const lava = { ground: 'lava' } as const;
+  const cliff = { ground: 'basalt' } as const;
+
+  it('die Lava: „blubb“, warme Hände und Dampf; bei reduzierter Bewegung die Hände ohne Dampf; nie ein Fehlerton', () => {
+    expect(edgeAnswer('lava', lava, false)).toEqual({ sound: 'blubb', warm: true, show: 'steam' });
+    expect(edgeAnswer('lava', lava, true)).toEqual({ sound: 'blubb', warm: true, show: null });
+  });
+
+  it('mit vollen Händen (Eimer, Netz, Laterne) wärmt die Figur nicht, „blubb“ und Dampf bleiben; der Korb stört nicht', () => {
+    const none = { basket: false, shrooms: false, bucket: false, fish: false };
+    for (const full of [{ bucket: true }, { fish: true }, { lamp: 1 }])
+      expect(edgeAnswer('lava', lava, false, { ...none, ...full })).toEqual({
+        sound: 'blubb',
+        warm: false,
+        show: 'steam',
+      });
+    expect(edgeAnswer('lava', lava, false, { ...none, basket: true }).warm).toBe(true);
+    expect(edgeAnswer('lava', lava, true, { ...none, shrooms: true }).warm).toBe(true);
+  });
+
+  it('die Basaltklippen der Lava-Welt (dieselbe Art): weicher Ton wie jeder Rand, keine warmen Hände, kein Dampf', () => {
+    for (const reduced of [false, true])
+      expect(edgeAnswer('lava', cliff, reduced)).toEqual({ sound: 'soft', warm: false, show: null });
+  });
+
+  it('die anderen Ränder antworten wie bisher (Vogel, Glitzern am Eis, Wölkchen außer bei reduzierter Bewegung, Hall)', () => {
+    expect(edgeAnswer('hedge', cliff, true)).toEqual({ sound: 'soft', warm: false, show: 'bird' });
+    expect(edgeAnswer('ice', cliff, true)).toEqual({ sound: 'soft', warm: false, show: 'glint' });
+    expect(edgeAnswer('cloud', cliff, false)).toEqual({ sound: 'boing', warm: false, show: 'puffs' });
+    expect(edgeAnswer('cloud', cliff, true)).toEqual({ sound: 'boing', warm: false, show: null });
+    expect(edgeAnswer('cave', cliff, false)).toEqual({ sound: 'echo', warm: false, show: null });
+  });
+
+  it('Dampf: zuerst eine runde Blase, dann ein weißes Wölkchen; alles steigt langsam auf, wächst und verblasst, nichts fällt', () => {
+    const near = (c: string) => [1, 3, 5].every((i) => parseInt(c.slice(i, i + 2), 16) >= 0xd6);
+    const puff = steamPuff([100, 100], 1);
+    expect(puff[0]!.color).toBe(BUBBLE);
+    expect(puff[0]!.soft?.wait).toBe(0);
+    for (const p of puff.slice(1)) {
+      expect(STEAM as readonly string[]).toContain(p.color);
+      expect(p.soft!.wait).toBeGreaterThanOrEqual(puff[0]!.life); // erst wenn die Blase geplatzt ist
+    }
+    for (const p of puff) {
+      expect(near(p.color), p.color).toBe(true);
+      expect(p.vy).toBeLessThan(0);
+      expect(p.soft).toBeDefined();
+    }
+    // jedes Teilchen für sich: steigt nur, ohne Schwerkraft, wächst ein wenig, bis es verblasst ist
+    for (const p0 of puff) {
+      const p = { ...p0, soft: { ...p0.soft! } };
+      let [y, size] = [p.y, p.size];
+      for (let i = 0; i < 200 && fly([p], 1 / 60).length; i++) {
+        expect(p.y).toBeLessThanOrEqual(y);
+        expect(p.size).toBeGreaterThanOrEqual(size);
+        expect(p.vy).toBe(p0.vy);
+        [y, size] = [p.y, p.size];
+      }
+      expect(p.y).toBeLessThan(p0.y);
+    }
+    // am Ende ist alles verblasst
+    let all = steamPuff([0, 0], 1);
+    for (let i = 0; i < 200; i++) all = fly(all, 1 / 60);
+    expect(all).toEqual([]);
   });
 });

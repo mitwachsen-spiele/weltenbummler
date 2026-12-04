@@ -4,7 +4,7 @@
 // Spiel nach einem Seitenwechsel (View Transitions) niemanden.
 // Konzept: docs/games/mitwachsen.md · Spec: docs/specs/mitwachsen.md
 
-import type { EdgeEvent } from './mitwachsen-edge';
+import { edgeAnswer, type EdgeEvent } from './mitwachsen-edge';
 import { due } from './mitwachsen-waystone';
 import { waystoneSparks } from './mitwachsen-waystone-look';
 import { later } from '../../lib/games/later';
@@ -15,7 +15,7 @@ import { GAME_COLORS, LOOK, SPECIES, TIRED_TALK, realmOfAnimal, type GateId } fr
 import { LANTERN_SPARKS } from '../../data/games/mitwachsen-hoehle';
 import { tryLive } from '../../data/games/mitwachsen-live';
 import { Renderer, type Body, type Float, type Particle, type Scene } from './mitwachsen-render';
-import { SPARKS, fly, glints, sparks, BIRD_COLOR } from './mitwachsen-glyphs';
+import { SPARKS, fly, glints, sparks, steamPuff, BIRD_COLOR } from './mitwachsen-glyphs';
 import { Sfx } from './sfx';
 import { nightIn, tunnelNight } from './mitwachsen-dusk';
 import { plateToy } from './mitwachsen-plate-toy';
@@ -69,6 +69,7 @@ import { browserStore } from './browser-store';
 const TICK_MS = 100; // Takt der Regeln
 const SAVE_EVERY_MS = 10_000; // Position regelmäßig sichern
 const SIT_MS = 2500; // so lange setzt sich die müde Figur hin (Laufen geht in der Zeit nicht)
+const WARM_MS = 1500; // so lange wärmt die Figur am Rand der Lava die Hände (so lange wie die Pause des Rands)
 const INFO_KEY = 'larmic.games.mitwachsen.info'; // Hinweis für Eltern schon gesehen
 const SPEED = (1000 / STEP_MS) * 1.1; // Felder pro Sekunde beim Gleiten: etwas schneller als der Takt, also weich
 
@@ -103,15 +104,16 @@ const PACK_TYPES: Record<PackEvent['type'], true> = {
   fountain: true,
   pond: true,
   dandelion: true,
+  glutbridge: true,
+  xylo: true,
 };
 const PACKED: ReadonlySet<string> = new Set(Object.keys(PACK_TYPES));
 const packed = (e: { type: string }): e is PackEvent => PACKED.has(e.type);
-/** Davon zeigt und spielt das Paket alles selbst (Säule, Grottenolm, Netz, Klingeltor, Zahlenstein) */
-type PackOnly = Extract<
-  PackEvent,
-  { type: 'column' | 'olm' | 'web' | 'chimegate' | 'lapstone' | 'numflag' | 'numstone' | 'echo' | 'friends' | 'bleat' }
->;
-const PACK_ONLY: ReadonlySet<string> = new Set<PackOnly['type']>([
+/**
+ * Davon zeigt und spielt das Paket alles selbst (Säule, Grottenolm, Netz, Klingeltor, Zahlenstein, Steinxylophon der
+ * Lava-Welt)
+ */
+const PACK_ONLY_TYPES = [
   'column',
   'olm',
   'web',
@@ -122,16 +124,25 @@ const PACK_ONLY: ReadonlySet<string> = new Set<PackOnly['type']>([
   'echo',
   'friends',
   'bleat',
-]);
+  'xylo',
+] as const satisfies readonly PackEvent['type'][];
+type PackOnly = Extract<PackEvent, { type: (typeof PACK_ONLY_TYPES)[number] }>;
+const PACK_ONLY: ReadonlySet<string> = new Set<string>(PACK_ONLY_TYPES);
 const packOnly = (e: { type: string }): e is PackOnly => PACK_ONLY.has(e.type);
 /** Ereignisse der Wolkenwelt mit Glitzern am Ort (`cloudy`) */
-type Cloudy = Extract<
-  PackEvent,
-  { type: 'bridge' | 'stripe' | 'numstar' | 'cloudstone' | 'sheep' | 'bounce' | 'fountain' | 'pond' | 'dandelion' }
->;
-const CLOUDY: ReadonlySet<string> = new Set(
-  'bridge stripe numstar cloudstone sheep bounce fountain pond dandelion'.split(' '),
-);
+const CLOUDY_TYPES = [
+  'bridge',
+  'stripe',
+  'numstar',
+  'cloudstone',
+  'sheep',
+  'bounce',
+  'fountain',
+  'pond',
+  'dandelion',
+] as const satisfies readonly PackEvent['type'][];
+type Cloudy = Extract<PackEvent, { type: (typeof CLOUDY_TYPES)[number] }>;
+const CLOUDY: ReadonlySet<string> = new Set<string>(CLOUDY_TYPES);
 const cloudy = (e: { type: string }): e is Cloudy => CLOUDY.has(e.type);
 
 class LarmicMitwachsen extends HTMLElement {
@@ -156,6 +167,7 @@ class LarmicMitwachsen extends HTMLElement {
   private tickAt = 0; // wann der letzte Takt lief (das Fahrzeug gleitet zwischen den Takten weiter)
   private lastInput = 0; // letzte Eingabe: Spielt lange niemand, setzt sich die Figur und liest
   private pose: Pose = 'stand';
+  private warmUntil = 0; // bis dahin wärmt die Figur am Rand der Lava die Hände (ms)
   private sfx = new Sfx();
   private story = new StoryPlayer(this.sfx); // Klangsteine
   private air = new Air(this.sfx); // Wetter, wo die Figur ist: Rauschen und Windspiel des Pustewinds
@@ -608,6 +620,7 @@ class LarmicMitwachsen extends HTMLElement {
         case 'swap': // im Kessel knirscht es auf Schnee und Eis
           this.sfx[stepSound(this.world, this.state.player.x, this.state.player.y)](e.type === 'step' ? e.climb : 0);
           this.listening = false;
+          this.warmUntil = 0; // weiter geht's: die Hände wieder unten
           break;
         case 'story':
           this.story.toggle(e.id);
@@ -823,16 +836,22 @@ class LarmicMitwachsen extends HTMLElement {
 
   /**
    * Der Rand einer Welt antwortet: weicher Ton; aus der Hecke schaut ein Vogel, vom Eis rieselt Glitzer, die Grotte hallt,
-   * der Wolkenwulst federt mit „boing“ und lässt Wölkchen aufstieben
+   * der Wolkenwulst federt mit „boing“ und lässt Wölkchen aufstieben; an der Lava wärmt die Figur die Hände, es macht
+   * „blubb“ und ein weißes Dampfwölkchen steigt auf (bei reduzierter Bewegung ohne Wölkchen)
    */
   private edge(e: EdgeEvent, now: number) {
-    if (e.kind === 'cloud') this.sfx.boing();
-    else this.sfx.edge(e.kind === 'cave');
     const at = { x: e.x, y: e.y, z: this.world.cell(e.x, e.y).h };
-    if (e.kind === 'ice') this.burst('', SPARKS.eis, 6, at, true);
-    if (e.kind === 'cloud') this.burst('', SPARKS.snow, 6, at); // ein paar Wölkchen stieben auf
+    const a = edgeAnswer(e.kind, this.world.cell(e.x, e.y), this.reduced.matches, this.state); // mitwachsen-edge.ts
+    if (a.sound === 'blubb') this.sfx.blubb();
+    else if (a.sound === 'boing') this.sfx.boing();
+    else this.sfx.edge(a.sound === 'echo');
+    if (a.warm) this.warmUntil = now + WARM_MS;
+    if (a.show === 'steam')
+      this.particles.push(...steamPuff(this.project(e.x + 0.5, e.y + 0.5, at.z + 0.6), this.size.zoom));
+    if (a.show === 'glint') this.burst('', SPARKS.eis, 6, at, true);
+    if (a.show === 'puffs') this.burst('', SPARKS.snow, 6, at); // ein paar Wölkchen stieben auf
     // der Vogel sitzt vorn auf der Hecke (ein Zeichen schwebt 0,9 über seinem Ort), nicht oben auf dem Fels dahinter
-    if (e.kind === 'hedge')
+    if (a.show === 'bird')
       this.floats.push({ kind: 'bird', who: 'spot', color: BIRD_COLOR, born: now, ...at, z: at.z - 1.1, age: 0 });
   }
 
@@ -950,7 +969,15 @@ class LarmicMitwachsen extends HTMLElement {
     if (packed(e)) this.sfx.score(packScore(this.renderer.views.values(), e)); // Töne aus dem Paket der Welt des Ereignisses
     if (packOnly(e)) return; // Säule, Grottenolm, Netz, Klingeltor: Bild und Ton aus dem Paket
     // Laternen-Tanne angezündet, Leuchtpilz geweckt, Türmchen gewachsen: Es bleibt (Bild und Ton aus dem Paket)
+    // … Laternen einer Basaltbrücke an (Lava-Welt)
     if (e.type === 'treelamp' || e.type === 'caveshroom' || e.type === 'cavetower') return void this.save();
+    if (e.type === 'glutbridge') {
+      // … wie am Brückenschalter der Wolkenwelt: Die Figur hüpft, am Glutstein glitzert es kurz in Weiß, Vanille und
+      // Honig (auch bei reduzierter Bewegung still), die Brücke bleibt an
+      this.hops.set('player', now);
+      this.burst('', SPARKS.lava, 4, { x: e.x, y: e.y - 0.3, z: this.world.cell(e.x, e.y).h + 0.4 }, true);
+      return void this.save();
+    }
     if (cloudy(e)) return this.cloudy(e, now);
     if (e.type === 'heave') {
       // Hau-ruck am Höhlentor: Figur und Tok lehnen sich an den Stein (Bild und Ton aus dem Paket der Höhlenwelt)
@@ -1112,6 +1139,7 @@ class LarmicMitwachsen extends HTMLElement {
       aurora: aurora * night,
       glance,
       pose: this.pose,
+      warm: t < this.warmUntil, // Hände wärmen am Rand der Lava
       mood,
       realm,
       lit3d: !!this.r3d,

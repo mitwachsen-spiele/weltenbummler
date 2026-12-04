@@ -4,6 +4,8 @@
 // wie in der Wolkenwelt. Lava liegt eine Stufe tiefer als der begehbare Krustensaum davor und ist nie begehbar.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
+import { ACTION_GOLD } from '../../mitwachsen';
+
 /** Eine Lage [quer, vom Tor weg] */
 export type Spot = readonly [number, number];
 
@@ -86,7 +88,8 @@ export const LAVA = {
   /**
    * Basaltbrücken: A vom Südufer des Sees auf die Insel, B vom Ufer über den Glutfluss hinauf zum Terrassenberg, C vom
    * Terrassenberg über den Fluss ins Säulenfeld (Abkürzung). Blass, aber begehbar, bis ihr Glutstein sie anschaltet
-   * (Aufgabe 4); die Erreichbarkeit hängt nie am Schalter
+   * (Aufgabe 4: der Glutstein liegt am Brückenkopf auf dem Boden neben dem Geländer, `switchSpot`); die Erreichbarkeit
+   * hängt nie am Schalter
    */
   bridges: [
     { id: 'a', from: [4, 30], to: [4, 37] },
@@ -123,6 +126,15 @@ export const LAVA_ROOM = {
 export const LAVA_COLORS = {
   knob: ['#4a3a32', '#6a5548'] as const,
   shade: '#2e241f',
+  /**
+   * Laterne oben auf einem Knubbel (Aufgabe 4): aus, solange der Glutstein seiner Brücke schläft (blass, Stein mit
+   * etwas Asche-Beige, leuchtet nicht), an in Vanille und Honig mit weichem Schein; nie Rot
+   */
+  lantern: { off: ['#8c7b6c', '#a8988a'] as const, on: ['#f2c27a', '#ffe9a8'] as const },
+  /** Glutstein am Brückenkopf: runder Basalt, oben die Glut wie Honig (schlafend gedämpft, wach hell) */
+  ember: { sleep: ['#c98a4a', '#d9a066'] as const, awake: ['#ff7a1a', '#ffd34d'] as const },
+  /** Aktionsgold (wie überall im Spiel): Rand am Glutstein, solange seine Brücke aus ist („hier kannst du etwas tun“) */
+  gold: ACTION_GOLD,
   /** Lava in See, Fluss und Pfütze: Seiten und Leuchten in Orange, oben Honig aus Gelb und Orange mit Vanille-Glanz */
   glut: { orange: '#ff7a1a', yellow: '#ffd34d', glint: '#ffe9a8' },
 };

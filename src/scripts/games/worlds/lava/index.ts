@@ -2,7 +2,9 @@
 // von hier. Aufgabe 1 des Plans docs/games/lavawelt.md (Grundriss, #96): Lage hinter dem Lavator, Bucht, Dampftal mit
 // Zuhause (Platzhalter bis Aufgabe 2), Glutsee mit Muschelinsel, Glutfluss mit Glutpfütze, Krustensaum, Terrassenberg,
 // Säulenfeld, drei Basaltbrücken mit Geländer, freigehaltener Ring des Stapftopfs, Plätze für Drehkran und Glutballon
-// (mitwachsen-lava.ts) und die Zeichenteile (view-2d.ts). Hinter dem Schalter `LAVA_LIVE`
+// (mitwachsen-lava.ts) und die Zeichenteile (view-2d.ts). Aufgabe 4 (Lavarand und Brücken): Glutsteine am Brückenkopf,
+// die die Laternen des Geländers anschalten, Steinxylophon auf den Platten (`rules.bump`) und die Glutsteine als
+// Sehenswürdigkeiten, zu denen Glitzi führt (mitwachsen-lava-bruecken.ts). Hinter dem Schalter `LAVA_LIVE`
 // (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das Lavator hat
 // noch keinen Schlüssel) und baut es nicht ein; nur der Entwickler-Schalter holt es (`/?entwickler=lava`,
 // mitwachsen-dev.ts). Nichts außerhalb dieses Ordners importiert statisch von hier (geprüft durch `npm run arch`): im
@@ -19,6 +21,7 @@ import type { Sight } from '../../mitwachsen-sight';
 import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
 import { buildLava, placeLava } from './mitwachsen-lava';
+import { LAVA_BRIDGE_SIGHTS, lavaBridgeBump } from './mitwachsen-lava-bruecken';
 import { view } from './view-2d';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
@@ -26,6 +29,10 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   gate: 'lava',
   build: buildLava,
   place: placeLava,
+  // Hineinlaufen in einen Glutstein, Betreten einer Platte einer angeschalteten Brücke (mitwachsen-lava-bruecken.ts)
+  rules: { bump: lavaBridgeBump },
+  // die Glutsteine, bis ihre Brücke an ist (zum nächsten vom Bett aus führt Glitzi, sonst der Funkelfreund)
+  sights: [...LAVA_BRIDGE_SIGHTS],
   view,
   view3d: () => import('./view-3d').then((m) => m.view3d),
 };
