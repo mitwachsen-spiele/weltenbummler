@@ -252,15 +252,15 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
   // Weidenkorb, ein glimmender Glutstein statt einer Flamme. Vom ersten Besuch an da (`always`, Entscheidung 1 „Alles
   // auf einmal“), pendelt zwischen dem Basaltkreis in der Bucht der Lava-Welt und dem Basaltkreis am Portalstein der
   // Lichtung, niedrig (fliegt, `RideRoute.air`). Die Strecke ist je nach Lage der Lava-Welt knapp 90 bis knapp 300
-  // Felder lang (gemessen über Seeds 1–40, die langen hinter weiten Gängen, Seeds 20 und 27); meist dauert die Fahrt
-  // 15 s (langsam, 6 bis 9 Felder je s), höchstens 13 Felder je s (`pace` 1,3, wie Glitzi bis `LONG` darüber) hält auch
-  // die längste bei gut 20 s.
+  // Felder lang (gemessen über Seeds 1–100, höchstens 302; die langen hinter weiten Gängen, etwa Seeds 20, 27, 56);
+  // meist dauert die Fahrt 15 s (langsam, 6 bis 10 Felder je s), keine länger als 20 s: `pace` 1,5 (15 Felder je s)
+  // hält Strecken bis 330 Felder (Tempo samt `LONG`) in `ticks` 150 bis 200.
   // Glitzi sitzt auf dem Korbrand neben der Figur (`perch`). Signal „Puff“ A2 → E3: tief und weich wie Luft in der Hülle
   {
     id: 'ballon',
     gate: 'lava',
     ticks: [150, 200],
-    pace: 1.3,
+    pace: 1.5,
     signal: [110, 164.81],
     color: '#5fd0c4',
     pennant: 'glut',

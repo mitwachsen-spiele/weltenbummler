@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { DIRS } from '../../../../lib/games/front';
 import type { Point } from '../../../../data/games/mitwachsen';
-import { RIDES, type LoopSpec, type RideSpec } from '../../../../data/games/mitwachsen-rides';
+import { RIDES, type LoopSpec, type RideSpec, type ShuttleSpec } from '../../../../data/games/mitwachsen-rides';
 import type { RideEvent } from '../../mitwachsen-pack-types';
 import {
   ALIGHT,
@@ -298,7 +298,7 @@ describe('Schleife (RideRoute.loop, die Grubenbahn)', () => {
 
 describe('Pendel mit `always` (der Glutballon)', () => {
   /** Ein Pendel von nahe dem Bett der Lichtung bis in die Lichtung, immer da (nur für die Engine) */
-  const SHUTTLE: RideSpec = { ...SLED, id: 'ballon', always: true, out: 'bereit' };
+  const SHUTTLE: ShuttleSpec = { ...(SLED as ShuttleSpec), id: 'ballon', always: true, out: 'bereit' };
   const LINE: RideRoute = { ...ROUTE, loop: undefined, stops: { home: SEAT, out: PATH.at(-2)! } };
 
   it('rankOf: ohne Stufe zählt es wie `bereit`; ohne `always` bleibt es ohne Stufe; eine echte Stufe gewinnt', () => {

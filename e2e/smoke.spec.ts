@@ -2508,6 +2508,109 @@ test('Spiel: Dampfzeit und Kochtopfberg in der Lava-Welt, ohne Fehler', { tag: '
   expect(errors).toEqual([]);
 });
 
+// Glutballon, das Pendel der Lava-Welt (#96, Aufgabe 6), über den Entwickler-Schalter (`?entwickler=lava,fahrt`): Das
+// Lavator geht dort noch nicht auf (sein Schlüssel kommt mit Aufgabe 5), darum öffnet der Test es im Zustand. Beim
+// ersten Besuch steht der Ballon am Basaltkreis in der Bucht (ohne Eintrag im Spielstand), daneben Pünktchens Stein; in
+// 2D und 3D gezeichnet; hineinlaufen steigt ein, unterwegs sitzt die Figur im Korb hoch in der Luft, nach der Fahrt steht
+// sie am Basaltkreis am Portalstein der Lichtung, der Ballon daneben; gespeichert wird nichts
+test('Spiel: Glutballon fliegt von der Bucht auf die Lichtung, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Body = { id: string; x: number; y: number; z: number; seat?: true; aloft?: true };
+  type Game = {
+    world: {
+      realm(x: number, y: number): string;
+      cell(x: number, y: number): { solid: boolean; ground: string; h: number };
+    };
+    state: {
+      player: { x: number; y: number; dir: string };
+      animals: { x: number; y: number }[];
+      openGates: string[];
+      packs: Record<string, unknown>;
+      ride?: { id: string };
+    };
+    rides: readonly Body[];
+    apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+    lift(): void;
+    r3d: unknown;
+  };
+  const game = await openGame(page, { clock: true, dev: 'lava,fahrt' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  // das Lavator offen (im Spiel macht das Pünktchen, Aufgabe 5): Jetzt hat der Ballon seine Strecke
+  await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    el.state = { ...el.state, openGates: [...el.state.openGates, 'lava'] };
+  });
+  await ticks(page, 2);
+  await render(page, 2);
+  expect(
+    await game.evaluate((node) => ((node as unknown as Game).state.packs.fahrt as Record<string, unknown>)?.ballon),
+  ).toBeUndefined();
+  // neben den Ballon in der Bucht stellen, zu ihm schauend
+  const beside = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const b = el.rides.find((r) => r.id === 'ride:ballon');
+    const stone = el.rides.find((r) => r.id === 'ballon:stein');
+    if (!b || !stone) return null;
+    const at = [Math.round(b.x), Math.round(b.y)] as const;
+    const dirs: [string, number, number][] = [
+      ['e', 1, 0],
+      ['w', -1, 0],
+      ['s', 0, 1],
+      ['n', 0, -1],
+    ];
+    for (const [dir, dx, dy] of dirs) {
+      const [px, py] = [at[0] - dx, at[1] - dy];
+      const c = el.world.cell(px, py);
+      if (c.solid || c.ground === 'lava' || (px === stone.x && py === stone.y)) continue;
+      if (el.state.animals.some((a) => a.x === px && a.y === py)) continue;
+      el.state = { ...el.state, player: { x: px, y: py, dir } };
+      el.lift();
+      return { dir, realm: el.world.realm(...at) };
+    }
+    return null;
+  });
+  expect(beside).not.toBeNull();
+  expect(beside!.realm).toBe('lava');
+  await ticks(page, 2);
+  await render(page, 2);
+  expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+  expect(
+    await game.evaluate((node) =>
+      ['ballon:kreis:home', 'ballon:kreis:out', 'ballon:stein', 'ride:ballon'].every((id) =>
+        (node as unknown as Game).rides.some((r) => r.id === id),
+      ),
+    ),
+  ).toBe(true);
+  // einsteigen: unterwegs steht die Figur im Korb, hoch über dem Boden
+  await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d, fresh: true }), beside!.dir);
+  await ticks(page, 80);
+  await render(page, 2);
+  expect(
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const b = el.rides.find((r) => r.id === 'ride:ballon');
+      return { ride: el.state.ride?.id ?? null, seat: !!b?.seat, aloft: !!b?.aloft };
+    }),
+  ).toEqual({ ride: 'ballon', seat: true, aloft: true });
+  // angekommen: auf der Lichtung, der Ballon steht am Basaltkreis daneben
+  await ticks(page, 200);
+  await render(page, 2);
+  expect(
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const b = el.rides.find((r) => r.id === 'ride:ballon');
+      const { x, y } = el.state.player;
+      const near = !!b && Math.max(Math.abs(b.x - x), Math.abs(b.y - y)) <= 2;
+      return { ride: el.state.ride?.id ?? null, realm: el.world.realm(x, y), near, seat: !!b?.seat };
+    }),
+  ).toEqual({ ride: null, realm: 'lichtung', near: true, seat: false });
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Trage-Wölkchen (Plan docs/games/wolkenwelt.md, Lieferung 5) über den Entwickler-Schalter (`?entwickler=wolken,fahrt`):
 // Das Wölkchen am Gipfel des Regenbogenbergs wird in 2D und 3D gezeichnet; die Figur steigt ein, es trägt sie über den
 // Himmel auf die Sternwolke (Höhe 6), dort steigt sie aus; gespeichert wird nichts

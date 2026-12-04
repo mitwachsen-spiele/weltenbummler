@@ -1,6 +1,6 @@
 // Der Glutballon, das Pendel der Lava-Welt (#96, Aufgabe 6, Plan docs/games/lavawelt.md): Eintrag in `RIDES`, Strecke
 // (vom Basaltkreis in der Bucht durch Gang und Tür neben der Torplatte vorbei zum Basaltkreis am Portalstein der
-// Lichtung, nie über eine Torplatte, 15 bis gut 20 s), Halte (Basaltkreis frei und begehbar, auf der Lichtung am
+// Lichtung, nie über eine Torplatte, 15 bis 20 s), Halte (Basaltkreis frei und begehbar, auf der Lichtung am
 // Portalstein, Pünktchens Stein neben dem Sitz), vom ersten Besuch an da (ohne Eintrag im Spielstand), Fahren über
 // `step` hin und zurück (die erste Fahrt gemerkt, Pünktchen grüßt in der Bucht), Bild (Basaltkreise, goldener Korbrand
 // bis zur ersten Fahrt, Figur im Korb, niedrig in der Luft, reduziert auf den Feldern, Glitzis Platz auf dem Korbrand,
@@ -76,8 +76,8 @@ const PENTA = [0, 2, 4, 7, 9];
 const penta = (hz: number) => PENTA.includes(((Math.round(12 * Math.log2(hz / 261.63)) % 12) + 12) % 12);
 /** Die Welt eines Seeds mit allen Paketen samt Wolkenwelt und Lava-Welt (nur mit Schalter: `beforeAll`) */
 const worldFor = (seed: number) => worldOf(seed, [...PACKS, WOLKEN_PACK, LAVA_PACK]);
-/** Stichprobe, im tiefen Lauf Seeds 1–20, dazu die langen Strecken hinter weiten Gängen (20, 27) */
-const SEEDS = [...new Set([...seedsFor(seedRange(1, 20)), ...REGRESSION_SEEDS.slice(0, 2), 20, 27])];
+/** Stichprobe, im tiefen Lauf Seeds 1–20, dazu die langen Strecken hinter weiten Gängen (20, 27, 56: 302 Felder, die längste über Seeds 1–100) */
+const SEEDS = [...new Set([...seedsFor(seedRange(1, 20)), ...REGRESSION_SEEDS.slice(0, 2), 20, 27, 56])];
 
 /** Ein Feld neben dem Sitz `seat` (in seiner Gegend, begehbar, nicht Pünktchens Stein) und die Richtung von dort zu ihm */
 function besideSeat(w: World, seat: Point, shed: readonly Point[]): { at: Point; dir: Dir } {
@@ -154,7 +154,7 @@ describe('Glutballon: Strecke und Halte', () => {
   afterEach(() => forgetWorlds(1));
 
   it.each(SEEDS)(
-    'Seed %i: Bucht → Gang → Tür neben der Platte → Basaltkreis am Portalstein, fliegt, 15 bis gut 20 s',
+    'Seed %i: Bucht → Gang → Tür neben der Platte → Basaltkreis am Portalstein, fliegt, 15 bis 20 s',
     (seed) => {
       const w = worldFor(seed);
       const r = ballonRoute(w)!;
@@ -201,10 +201,10 @@ describe('Glutballon: Strecke und Halte', () => {
       for (const p of r.seats.home) expect(w.realm(...p)).toBe('lava');
       for (const p of r.seats.out) expect(w.realm(...p)).toBe('lichtung');
       for (const p of [...r.seats.home, ...r.seats.out]) expect(r.on.has(key(p))).toBe(false);
-      // 15 bis gut 20 s (das Tempo `pace` hält auch die längste Strecke in 20 s plus `LONG`)
+      // 15 bis 20 s (das Tempo `pace` samt `LONG` hält auch die längste Strecke in 20 s)
       const t = rideTicks(BALLON_SPEC, r.path.length - 1);
       expect(t).toBeGreaterThanOrEqual(150);
-      expect(t).toBeLessThanOrEqual(210);
+      expect(t).toBeLessThanOrEqual(200);
     },
   );
 
@@ -237,7 +237,7 @@ describe('Glutballon: fahren', () => {
     const sight = haltSight(ballon);
     expect(sight.cells(w, lava)).toEqual([r.stops.home]);
     expect(sight.cells(w, lichtung)).toEqual([r.stops.out]);
-    expect(sight.done(lava)).toBe(false);
+    expect(sight.done!(lava)).toBe(false);
     const engine = FAHRT_PACK.rules!.ride!(vehiclesOf([LAVA_PACK]));
     const walker = { ...initialState(w).animals[0]!, mode: 'wander' as const };
     for (const p of [r.stops.home, r.shed[0]!, r.stops.out]) expect(engine.blocks(lava, w, walker, ...p)).toBe(true);
@@ -260,7 +260,7 @@ describe('Glutballon: fahren', () => {
     expect(there.s.docked?.[BALLON]).toBe('out');
     expect(stageOf(there.s.packs, BALLON)).toBe('bereit');
     expect(ridden(there.s.packs, BALLON)).toBe(true);
-    expect(haltSight(ballon).done(there.s)).toBe(true);
+    expect(haltSight(ballon).done!(there.s)).toBe(true);
     const whats = rides(there.events).map((e) => e.what);
     expect(whats).toContain('go');
     expect(whats.at(-1)).toBe('alight');

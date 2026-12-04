@@ -45,28 +45,34 @@ const DRESS: Dress = {
 };
 const STEIN: Fine = {};
 
-/** Die Hülle als Schichten einer Kugel: Höhe unten, Höhe, Halbbreite */
+/**
+ * Die Hülle als Schichten einer runden Birne (Höhe unten, Höhe, Halbbreite): unten schmal über dem Glutstein, in der
+ * Mitte am breitesten, oben rund; die Schichten abwechselnd Türkis und Weiß (Streifen ringsum)
+ */
 const SLICES = [
-  [1.2, 0.12, 0.28],
-  [1.32, 0.18, 0.52],
-  [1.5, 0.34, 0.7],
-  [1.84, 0.34, 0.74],
-  [2.18, 0.24, 0.64],
-  [2.42, 0.14, 0.44],
-  [2.56, 0.08, 0.22],
+  [1.15, 0.12, 0.22],
+  [1.27, 0.15, 0.4],
+  [1.42, 0.16, 0.55],
+  [1.58, 0.18, 0.66],
+  [1.76, 0.2, 0.72],
+  [1.96, 0.2, 0.74],
+  [2.16, 0.18, 0.7],
+  [2.34, 0.15, 0.6],
+  [2.49, 0.12, 0.45],
+  [2.61, 0.08, 0.26],
 ] as const;
-/** So viele Streifen hat jede Schicht quer (abwechselnd Türkis und Weiß) */
-const STRIPES = 6;
+/** So weit sind die Ecken jeder Schicht abgeschnitten (Kreuz aus zwei Quadern: von oben fast rund) */
+const ROUND = 0.7;
 
-/** Die Hülle, um `k` größer (praller beim „Puff“), Mitte über dem Korb */
+/** Die Hülle, um `k` größer (praller beim „Puff“), unten am Glutstein festgehalten */
 function envelope(k: number): Part[] {
-  return SLICES.flatMap(([z0, h, w]) => {
-    const [hw, z] = [w * k, 1.2 + (z0 - 1.2) * k];
-    const step = (2 * hw) / STRIPES;
-    return Array.from({ length: STRIPES }, (_, i): Part => {
-      const [side, top] = i % 2 ? C.white : C.teal;
-      return [-hw, -hw + i * step, z, 2 * hw, step, h * k, side, top];
-    });
+  return SLICES.flatMap(([z0, h, w], i): Part[] => {
+    const [hw, z] = [w * k, 1.15 + (z0 - 1.15) * k];
+    const [side, top] = i % 2 ? C.white : C.teal;
+    return [
+      [-hw, -hw * ROUND, z, 2 * hw, 2 * hw * ROUND, h * k, side, top],
+      [-hw * ROUND, -hw, z, 2 * hw * ROUND, 2 * hw, h * k, side, top],
+    ];
   });
 }
 
@@ -88,10 +94,10 @@ const basket = (gold: boolean): Part[] => {
 
 /** Vier Seile von den Ecken des Korbs zur Hülle */
 const ROPES: readonly Part[] = [
-  [0.27, 0.27, 0.5, 0.03, 0.03, 0.72, C.rope],
-  [0.27, -0.3, 0.5, 0.03, 0.03, 0.72, C.rope],
-  [-0.3, 0.27, 0.5, 0.03, 0.03, 0.72, C.rope],
-  [-0.3, -0.3, 0.5, 0.03, 0.03, 0.72, C.rope],
+  [0.27, 0.27, 0.5, 0.03, 0.03, 0.8, C.rope],
+  [0.27, -0.3, 0.5, 0.03, 0.03, 0.8, C.rope],
+  [-0.3, 0.27, 0.5, 0.03, 0.03, 0.8, C.rope],
+  [-0.3, -0.3, 0.5, 0.03, 0.03, 0.8, C.rope],
 ];
 
 /** Der Glutstein in seinem Halter unter der Öffnung der Hülle: rund, dunkel, oben glimmend (`lit`), sonst nur Stein */
