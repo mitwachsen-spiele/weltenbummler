@@ -60,14 +60,17 @@ const LAVA_SPECIES_MARK = '#ffe9a8';
 export const meetId = (species: LavaSpeciesId) => `lava:${species}`;
 
 /**
- * Begegnung je Art: lockt am Wohnort ihres ersten Tiers (dort bleibt es, `SCATTER.lava.haunt`), bis ein Tier der Art
- * getroffen ist. Zuerst zum nächsten vom Bett aus, wie jede Sehenswürdigkeit
+ * Begegnung je Art: lockt am Tagesplatz ihres ersten Tiers, bis ein Tier der Art getroffen ist. Jeden Morgen setzt
+ * `scatter` es bis `SCATTER.lava.haunt` Felder neben seinen Lieblingsort und merkt den Platz in `spawn`; dorthin kehrt
+ * es den ganzen Tag zurück, so führt Glitzi zum Tier und nicht auf ein leeres Feld (ohne das Tier: der Wohnort der
+ * Welt). Zuerst zum nächsten vom Bett aus, wie jede Sehenswürdigkeit
  */
 export const MEET_SIGHTS: readonly Sight[] = LAVA_IDS.map((species): Sight => ({
   id: meetId(species),
-  cells: (world) => {
-    const p = world.spawns.get(animalId('lava', species));
-    return p ? [p] : [];
+  cells: (world, s) => {
+    const id = animalId('lava', species);
+    const p = s.animals.find((a) => a.id === id)?.spawn ?? world.spawns.get(id);
+    return p ? [[p[0], p[1]]] : [];
   },
   done: (s) => s.met.some((id) => id.startsWith('lava:') && speciesOf(id) === species),
   call: (_, [x, y]) => ({ type: 'meet', x, y, voice: species }),
