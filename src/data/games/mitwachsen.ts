@@ -182,8 +182,8 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     id: 'lava',
     name: 'Lava-Welt',
     // Lava-Welt hinter dem Lavator (Plan docs/games/lavawelt.md, #96): Grundriss, Gelände und Zuhause kommen mit ihrem
-    // Welt-Paket (worlds/lava/). Hinter dem Schalter `LAVA_LIVE`: bis Aufgabe 12 ohne Platz (`roomOf`), das Tor geht nie
-    // auf; zu sehen nur über den Entwickler-Schalter. Vor der Höhlenwelt, weil die Gegend mit `bend` die letzte bleibt
+    // Welt-Paket (worlds/lava/). Hinter dem Schalter `LAVA_LIVE`, seit Aufgabe 12 an (bis dahin ohne Platz, `roomOf`, das
+    // Tor ging nie auf). Vor der Höhlenwelt, weil die Gegend mit `bend` die letzte bleibt
     animals: (Object.keys(LAVA_SPECIES) as LavaSpeciesId[]).map((species) => ({ species })),
     herd: 4, // acht Arten zu je vier, alle mit der Öffnung (Aufgabe 3, Entscheidung 1)
     behind: 'lava',

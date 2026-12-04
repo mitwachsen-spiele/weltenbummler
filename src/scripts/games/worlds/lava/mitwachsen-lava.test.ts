@@ -172,21 +172,23 @@ describe('Lava-Welt: Rand `lava`', () => {
     expect(edgeOf({ h: 0, ground: 'lava', deco: null, region: 'wild', solid: false, biome: 'lava' })).toBeNull();
   });
 
-  it('ohne Schalter gibt es in der Welt des Kindes keinen Rand `lava`', () => {
-    tryLive('lava', false);
-    try {
-      const w = worldOf(1, PACKS);
-      const lava = w.gates.get('lava')!;
-      const bad: string[] = [];
-      for (let dy = -60; dy <= 60; dy++)
-        for (let dx = -60; dx <= 60; dx++) {
-          const [x, y] = [lava.mid[0] + dx, lava.mid[1] + dy];
-          if (edgeOf(w.cell(x, y)) === 'lava') bad.push(key(x, y));
-        }
-      expect(bad).toEqual([]);
-    } finally {
-      tryLive('lava');
-    }
+  it('ohne ihr Paket antwortet nur die Klippe hinter dem Lavator als Rand `lava`, keine Lava', () => {
+    // bis Aufgabe 12 (Schalter aus) gab es den Rand in der Welt des Kindes gar nicht; seitdem steht ohne Paket hinter dem
+    // Tor eine Basaltklippe (wie die Felswand hinter dem Höhlentor), hinter dem geschlossenen Tor nie zu erreichen
+    const w = worldOf(1, PACKS);
+    const lava = w.gates.get('lava')!;
+    const bad: string[] = [];
+    let cliff = 0;
+    for (let dy = -60; dy <= 60; dy++)
+      for (let dx = -60; dx <= 60; dx++) {
+        const [x, y] = [lava.mid[0] + dx, lava.mid[1] + dy];
+        const c = w.cell(x, y);
+        if (edgeOf(c) !== 'lava') continue;
+        if (c.solid && c.region === 'border' && c.ground !== 'lava') cliff++;
+        else bad.push(key(x, y));
+      }
+    expect(bad).toEqual([]);
+    expect(cliff).toBeGreaterThan(0);
   });
 });
 

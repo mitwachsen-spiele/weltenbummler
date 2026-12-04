@@ -1,14 +1,17 @@
-// Schalter der Lava-Welt (`LAVA_LIVE`, aus bis Aufgabe 12 von #96, src/data/games/mitwachsen-live.ts) und ihr Auslöser
-// (Entscheidung 0: alle Wolken-Arten getroffen, dann in irgendeinem Bett schlafen; `lavaWanted`, `OPENING.lava`).
-// Solange der Schalter aus ist, ändert sich an der Welt des Kindes nichts: Der Abdruck je Seed ist derselbe wie in
-// mitwachsen-wolken-live.test.ts. Ändert eine Aufgabe von #96 ihn ohne Schalter, ist das ein Fehler, keine neue Zahl.
-// Plan: docs/games/lavawelt.md (Aufgabe 0)
+// Freischaltung der Lava-Welt (`LAVA_LIVE` an seit Aufgabe 12 von #96, src/data/games/mitwachsen-live.ts) und ihr
+// Auslöser (Entscheidung 0: alle Wolken-Arten getroffen, dann in irgendeinem Bett schlafen; `lavaWanted`, `OPENING.lava`).
+// Damit ändert sich die Welt des Kindes bewusst: Hinter dem Lavator liegt jetzt ihr Platz (ohne Paket eine Klippe), die
+// Grotte rückt in manchen Seeds (sie kommt nach der Lava-Welt), ebenso die Wolkenwelt, wo sie neben ihren Gang rückt.
+// Der Abdruck je Seed ist derselbe wie in mitwachsen-wolken-live.test.ts; bis Aufgabe 11 hielt er die Welt ohne den
+// Schalter fest (Seed 1: 926f2695, 42: 20ee5a17, 7: ab27a77d). Ändert er sich, dann nur mit Absicht und Begründung.
+// Plan: docs/games/lavawelt.md (Aufgaben 0 und 12)
 import { afterEach, describe, expect, it } from 'vitest';
-import { GATES, REGIONS, animalId, roomOf, type GateId, type SpeciesId } from '../../data/games/mitwachsen';
+import { GATES, REGIONS, REGION_IDS, animalId, roomOf, type GateId, type SpeciesId } from '../../data/games/mitwachsen';
 import { LAVA_LIVE, LIVE_IDS, WOLKEN_LIVE, liveOn, tryLive, wolkenOn } from '../../data/games/mitwachsen-live';
 import { OPENING, allMet, unmet } from './mitwachsen-guide';
 import { lavaWanted, wolkenWanted } from './mitwachsen-pack';
-import { createWorld } from './mitwachsen-world';
+import { initialState } from './mitwachsen-state';
+import { createWorld, standHeight } from './mitwachsen-world';
 import { blaseRoute } from './worlds/wolken/mitwachsen-blase';
 import { LAVA_PACK, PACKS, WOLKEN_PACK, bareOf, printOf, worldOf } from './test-worlds';
 
@@ -22,25 +25,20 @@ const WOLKEN_MET = REGIONS.filter((r) => r.id === 'wolken').flatMap((r) =>
 /** Eistor, Höhlentor und Wolkentor offen: der Stand, in dem die Lava-Welt kommen kann */
 const OPEN: GateId[] = ['eis', 'hoehle', 'wolken'];
 
-describe('Schalter LAVA_LIVE', () => {
-  it('ist aus, der Blick hinein schaltet ihn nur im Arbeitsspeicher an; die Wolkenwelt bleibt an', () => {
+describe('Schalter LAVA_LIVE (Freischaltung, Aufgabe 12)', () => {
+  it('ist an, wie der Schalter der Wolkenwelt; der Blick hinein ändert daran nichts', () => {
     expect(LIVE_IDS).toEqual(['wolken', 'lava']);
-    expect(LAVA_LIVE).toBe(false);
-    expect(liveOn('lava')).toBe(false);
-    tryLive('lava');
+    expect(LAVA_LIVE).toBe(true);
+    expect(liveOn('lava')).toBe(true);
+    tryLive('lava', false);
     expect(liveOn('lava')).toBe(true);
     expect(liveOn('wolken')).toBe(WOLKEN_LIVE);
-    tryLive('lava', false);
-    expect(liveOn('lava')).toBe(false);
     expect(wolkenOn()).toBe(true);
   });
 
-  it('das Lavator hat nur mit Schalter einen Schlüssel (Pünktchen, seit Aufgabe 5); die Gegend `lava` (Aufgabe 1) hat nur mit Schalter Platz', () => {
+  it('das Lavator öffnet Pünktchen nach der Wolkenwelt; die Gegend `lava` hat ihren Platz, vor der Höhlenwelt', () => {
     const lava = REGIONS.find((r) => r.id === 'lava');
     expect(lava?.live).toBe('lava');
-    expect(roomOf(lava)).toBeUndefined();
-    expect(GATES.find((g) => g.id === 'lava')?.opens).toBe('never');
-    tryLive('lava');
     expect(GATES.find((g) => g.id === 'lava')?.opens).toEqual({ key: 'salamander', after: 'wolken' });
     expect(roomOf(lava)).toEqual(lava?.room);
     // vor der Höhlenwelt: Die Gegend, deren Gang biegen darf, bleibt die letzte
@@ -48,33 +46,32 @@ describe('Schalter LAVA_LIVE', () => {
   });
 });
 
-describe('ohne LAVA_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', () => {
-  // dieselben Abdrücke wie in mitwachsen-wolken-live.test.ts (Welt des Kindes seit der Freischaltung der Wolkenwelt)
+describe('mit LAVA_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewusst neu gesetzt (Abdruck)', () => {
+  // dieselben Abdrücke wie in mitwachsen-wolken-live.test.ts
   it.each([
-    [1, '926f2695'],
-    [42, '20ee5a17'],
+    [1, '295604e6'],
+    [42, '4b37a9cd'],
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed, PACKS))).toBe(print);
   });
 
-  it.each([[7, 'ab27a77d']])('Seed %i ohne Pakete', (seed, print) => {
+  it.each([[7, '7eec5614']])('Seed %i ohne Pakete', (seed, print) => {
     expect(printOf(bareOf(seed))).toBe(print);
   });
 
-  it('mit dem Paket der Lava-Welt, aber ohne Schalter: derselbe Abdruck, kein Feld der Lava-Welt (Aufgabe 1)', () => {
+  it('mit dem Paket der Lava-Welt: ihre Felder kommen dazu, die übrige Welt bleibt (Grotte, Gleis, Betten)', () => {
     const w = createWorld(1, [...PACKS, LAVA_PACK]);
-    expect(printOf(w)).toBe('926f2695');
-    expect(w.worlds).not.toContain('lava');
+    expect(printOf(w)).toBe('68f57444');
+    expect(w.worlds).toContain('lava');
+    const bare = worldOf(1, PACKS);
+    // das Bett der Lava-Welt kennt erst ihr Paket (ohne steht dort ein Ersatz)
+    for (const r of ['lichtung', 'eis', 'hoehle', 'wolken'] as const)
+      expect(w.homes[r].bed, r).toEqual(bare.homes[r].bed);
   });
 });
 
 describe('Auslöser der Lava-Welt (Entscheidung 0)', () => {
-  it('ohne Schalter nie, auch wenn alles getroffen ist', () => {
-    expect(lavaWanted({ openGates: OPEN, met: ALL_MET })).toBe(false);
-  });
-
-  it('mit Schalter: Wolkentor offen, Lavator zu, jede Art getroffen, die Wolken-Arten eingeschlossen', () => {
-    tryLive('lava');
+  it('Wolkentor offen, Lavator zu, jede Art getroffen, die Wolken-Arten eingeschlossen', () => {
     expect(lavaWanted({ openGates: OPEN, met: ALL_MET })).toBe(true);
     expect(lavaWanted({ openGates: ['eis', 'hoehle'], met: ALL_MET })).toBe(false); // Wolkentor zu
     expect(lavaWanted({ openGates: [...OPEN, 'lava'], met: ALL_MET })).toBe(false); // schon offen
@@ -94,11 +91,31 @@ describe('Auslöser der Lava-Welt (Entscheidung 0)', () => {
     expect(wolkenWanted({ openGates: OPEN, met: noClouds })).toBe(true);
   });
 
-  it('die Lage der Wolkenwelt neben ihrem Gang folgt dem Schalter, auch nach einer Welt ohne ihn (Seed 5: Glitzerblase)', () => {
+  it('die Wolkenwelt rückt neben ihren Gang, fern der Lava-Welt, und hat ihre Glitzerblase (Seed 5)', () => {
     // Die Lage (`asideFor`) ist je Lage der Tore gemerkt; was nach ihr kommt, hängt am Schalter der Lava-Welt
-    const packs = [...PACKS, WOLKEN_PACK, LAVA_PACK];
-    createWorld(5, packs);
-    tryLive('lava');
-    expect(blaseRoute(createWorld(5, packs))).toBeDefined();
+    expect(blaseRoute(createWorld(5, [...PACKS, WOLKEN_PACK, LAVA_PACK]))).toBeDefined();
   });
+});
+
+describe('alte Spielstände nach der Freischaltung der Lava-Welt (keine Migration, kein neues Format)', () => {
+  // Betten vor der Freischaltung, gemessen auf dem Stand von Aufgabe 11: In Seed 3 und 186 rückt die Grotte (186 am
+  // weitesten, um 241 Felder), in Seed 5 die Wolkenwelt neben ihrem Gang
+  it.each([
+    [3, 'hoehle', [-47, -113]],
+    [186, 'hoehle', [99, 91]],
+    [5, 'wolken', [-30, -104]],
+  ] as const)(
+    'Seed %i: Wer im alten Bett (%s) gespeichert war, wacht in einem Bett auf und kann aufstehen',
+    (seed, realm, old) => {
+      const w = worldOf(seed, [...PACKS, WOLKEN_PACK, LAVA_PACK]);
+      expect(w.homes[realm].bed).not.toEqual(old);
+      const s = initialState(w, { openGates: ['eis', 'hoehle', 'wolken'], position: [old[0], old[1]] });
+      const { x, y } = s.player;
+      const beds = REGION_IDS.map((r) => w.homes[r].bed.join());
+      const wake = w.homes[w.realm(x, y)].wake.some(([a, b]) => standHeight(w, s.openGates, a, b) !== null);
+      expect(beds).toContain(`${x},${y}`);
+      expect(s.sleeping).toBe(true);
+      expect(wake).toBe(true);
+    },
+  );
 });

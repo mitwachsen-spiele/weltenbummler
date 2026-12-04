@@ -937,11 +937,12 @@ describe('Wiese ums Bett', () => {
 describe('Große Tore', () => {
   const never = GATES.filter((g) => !keyOf(g.id)).map((g) => g.id);
 
-  it('fünf Tore öffnen nie (`never`); das Eistor öffnet nur der Pinguin, das Höhlentor nur Tok, das Wolkentor nur Glitzi, kein anderes Tier', () => {
-    expect(never).toHaveLength(5);
+  it('vier Tore öffnen nie (`never`); das Eistor öffnet nur der Pinguin, das Höhlentor nur Tok, das Wolkentor nur Glitzi, das Lavator nur Pünktchen, kein anderes Tier', () => {
+    expect(never).toHaveLength(4);
     expect(never).not.toContain('hoehle');
     expect(never).not.toContain('eis');
     expect(never).not.toContain('wolken'); // seit der Freischaltung der Wolkenwelt (Lieferung 4)
+    expect(never).not.toContain('lava'); // seit der Freischaltung der Lava-Welt (Aufgabe 12 von #96)
     expect(GATES.find((g) => g.id === 'hoehle')!.opens).toEqual({ key: 'tok', after: 'eis' });
     expect(GATES.find((g) => g.id === 'eis')!.opens).toEqual({ key: 'pinguin' });
     // alle Tiere der Lichtung und alle Eis-Tiere außer dem Pinguin zu Hause: Er ist nicht dabei, also bleibt alles zu

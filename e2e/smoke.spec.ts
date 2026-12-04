@@ -4013,6 +4013,87 @@ test(
   },
 );
 
+// Die Lava-Welt für das Kind (#96, Aufgabe 12 „Freischalten“), ohne Entwickler-Schalter, mit echtem Spielstand (fester
+// Seed 1, 2D, Test-Uhr): ein Spielstand nach der Wolkenwelt (Eis-, Höhlen- und Wolkentor offen, jede Art von Lichtung,
+// Eis-Welt, Grotte und Wolkenwelt getroffen, Glitzi Begleiter), wie ihn das Spiel vor dem Freischalten schrieb. Das
+// Spiel holt das Paket der Lava-Welt schon vor ihrem Tor (Pünktchen kann kommen), das Lavator ist zu. Schläft die Figur
+// im Bett der Lichtung ein, wird Pünktchen fällig (gespeichert samt Bett); nach dem Neuladen und Aufwachen sitzt er auf
+// dem warmen Stein neben dem Bett. Der Weg danach (Komm mit, Flug, Platten, Kaskade) ist im Test darüber geprüft
+test('Spiel: Lava-Welt für das Kind – nach der Wolkenwelt kommt Pünktchen beim Einschlafen, gespeichert, ohne Fehler', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  type Game = {
+    world: { seed: number; homes: Record<string, { bed: [number, number] }>; realm(x: number, y: number): string };
+    state: {
+      player: { x: number; y: number; dir: string };
+      sleeping: boolean;
+      wokeAt: number;
+      openGates: string[];
+      met: string[];
+      animals: { id: string; x: number; y: number }[];
+      packs: Record<string, unknown>;
+    };
+    packs: { loaded: { id: string }[] };
+    rides: { id: string }[];
+    apply(cmd: { type: 'move'; dir: string }): void;
+    save(): void;
+  };
+  await page.addInitScript(() => {
+    const real = crypto.getRandomValues.bind(crypto);
+    const fixed = (a: ArrayBufferView<ArrayBuffer>) =>
+      a instanceof Uint32Array && a.length === 1 ? a.fill(1) : real(a);
+    Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
+  });
+  const game = await openGame(page, { clock: true });
+  const met = REGIONS.filter((r) => ['lichtung', 'eis', 'hoehle', 'wolken'].includes(r.id)).flatMap((r) =>
+    r.animals.map(({ species }) => animalId(r.id, species)),
+  );
+  await game.evaluate((node, ids) => {
+    const el = node as unknown as Game;
+    const packs = { ...el.state.packs, fahrt: { wolken: { stage: 'offen' } }, wolken: { bett: 'lichtung' } };
+    el.state = { ...el.state, openGates: ['eis', 'hoehle', 'wolken'], met: ids, packs };
+    el.save();
+  }, met);
+  await reloadGame(page);
+  expect(await game.evaluate((node) => (node as unknown as Game).world.seed)).toBe(1);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 3);
+  const look = () =>
+    game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const lava = el.state.packs.lava as { punkt?: { stage?: string }; bett?: string } | undefined;
+      const d = el.state.animals.find((a) => a.id === 'lava:salamander');
+      return {
+        loaded: el.packs.loaded.some((p) => p.id === 'lava'),
+        open: el.state.openGates.includes('lava'),
+        stage: lava?.punkt?.stage,
+        bett: lava?.bett,
+        punkt: d ? el.world.realm(d.x, d.y) : '',
+        stone: el.rides.some((b) => b.id === 'lava:stein'),
+        sleeping: el.state.sleeping,
+      };
+    });
+  // das Paket ist schon da, Pünktchen noch nicht
+  expect(await look()).toMatchObject({ loaded: true, open: false, stage: undefined, punkt: '' });
+  // ins Bett der Lichtung: Pünktchen wird fällig
+  await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const [bx, by] = el.world.homes.lichtung!.bed;
+    el.state = { ...el.state, sleeping: false, wokeAt: -1e6, player: { x: bx, y: by + 1, dir: 'n' } };
+    el.apply({ type: 'move', dir: 'n' });
+  });
+  await ticks(page, 40);
+  expect(await look()).toMatchObject({ sleeping: true, stage: 'faellig', bett: 'lichtung', open: false });
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  await reloadGame(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 3);
+  await render(page, 3);
+  expect(await look()).toMatchObject({ loaded: true, stage: 'faellig', punkt: 'lichtung', stone: true, open: false });
+  expect(errors).toEqual([]);
+});
+
 // Glitzi fliegt von Bett zu Bett (#47), über den Entwickler-Schalter (`?entwickler=wolken&tor=1`): Die Figur wacht am
 // Lichtungsbett auf, er mit ihr, und liegt sofort mit Sattel auf seinem Kissen (#73); aufgesessen fliegt er bis neben das
 // Wolkenbett (in 2D und 3D gezeichnet), die Figur steigt ab, er hat das Bett übernommen und liegt sofort wieder mit

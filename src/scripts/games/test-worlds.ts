@@ -51,9 +51,9 @@ export const GRUBE_PACK = grube;
  */
 export const WOLKEN_PACK = wolken;
 /**
- * Das Paket der Lava-Welt (#96, hinter `LAVA_LIVE`, aus bis Aufgabe 12): nicht in `PACKS`; ohne Schalter baut es nichts.
- * Tests der Lava-Welt schalten ihn an (`tryLive('lava')`) und reichen es herein (`worldOf(seed, [EIS_PACK, LAVA_PACK])`,
- * nur mit Schalter: Der Speicher der Welten kennt ihn nicht)
+ * Das Paket der Lava-Welt (#96, freigeschaltet seit Aufgabe 12, `LAVA_LIVE`): nicht in `PACKS`, damit die übrigen Tests
+ * ihre Welten ohne sie bauen (ohne Paket steht hinter dem Lavator eine Klippe); Tests der Lava-Welt reichen es herein
+ * (`worldOf(seed, [EIS_PACK, LAVA_PACK])`)
  */
 export const LAVA_PACK = lava;
 /** Spielstand der Pakete mit gegrabenem Gang der Grubenbahn (`packs.fahrt.grube`, Stufe `bereit`), für `worldOf` */
@@ -169,7 +169,7 @@ const REACH = 320;
 /**
  * Fingerabdruck einer Welt (Abdruck-Tests der Schalter: mitwachsen-wolken-live.test.ts, mitwachsen-lava-live.test.ts):
  * alle Felder im Quadrat `REACH` um die Mitte, dazu Wohnorte, Steine,
- * Portale und Betten
+ * Portale und Betten (seit der Freischaltung der Lava-Welt, Aufgabe 12 von #96, auch ihr Bett)
  */
 export function printOf(world: World): string {
   const rows: string[] = [];
@@ -178,7 +178,7 @@ export function printOf(world: World): string {
     for (let x = -REACH; x <= REACH; x++) row += JSON.stringify(world.cell(x, y));
     rows.push(fnv(row));
   }
-  const homes = (['lichtung', 'eis', 'hoehle', 'wolken'] as const).map((r) => JSON.stringify(world.homes[r]));
+  const homes = (['lichtung', 'eis', 'hoehle', 'wolken', 'lava'] as const).map((r) => JSON.stringify(world.homes[r]));
   const extra = [
     [...world.spawns].sort(),
     [...world.stones].sort(),

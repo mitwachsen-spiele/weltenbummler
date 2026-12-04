@@ -3,7 +3,7 @@
 // Bett des Aufwachens: Lichtung, Schneebett, Grottenbett, Wolkenbett; nie auf Glitzis Kissen), „Komm mit“ und
 // Schnarchen, Glitzi fliegt Kind und Pünktchen (auf seinem Hals) vom Bett zum Vorfeld des Lavators, Pünktchen klopft
 // dreimal, die Plattenreihe legt sich bis zur Torplatte, die Glutkaskade erkaltet, das Tor geht auf; nie auf Gleis,
-// Torplatte, Plattform oder Lava; ohne Schalter passiert nichts. Reine Regeln über `step` mit den Paketen wie im Spiel
+// Torplatte, Plattform oder Lava; seit Aufgabe 12 ist der Schalter an (vorher passierte ohne ihn nichts). Reine Regeln über `step` mit den Paketen wie im Spiel
 // (Eis-Welt, Grotte, Wolkenwelt, Fahr-Engine, Lava-Welt), Welten je Seed einmal. Hier im Kern, weil es zwei Pakete
 // zusammen prüft (Lava-Welt und Glitzi aus der Wolkenwelt; Pakete importieren einander nicht, auch in Tests nicht).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -191,12 +191,11 @@ describe('Pünktchen: Spielstand', () => {
 });
 
 describe('Pünktchen: Schlüssel und Auslöser', () => {
-  it('nur mit Schalter ist er der Schlüssel des Lavators (nach der Wolkenwelt); ohne bleibt es zu', () => {
+  it('er ist der Schlüssel des Lavators (nach der Wolkenwelt), seit der Freischaltung (Aufgabe 12) für das Kind', () => {
+    tryLive('lava', false); // der Blick hinein zählt nicht mehr: Der Schalter ist an
     expect(keyOf('lava')).toBe('salamander');
     expect(GATES.find((g) => g.id === 'lava')!.opens).toEqual({ key: 'salamander', after: 'wolken' });
-    tryLive('lava', false);
-    expect(keyOf('lava')).toBeUndefined();
-    expect(lavaWanted({ openGates: [...OPEN_GATES], met: ALL_MET })).toBe(false);
+    expect(lavaWanted({ openGates: [...OPEN_GATES], met: ALL_MET })).toBe(true);
   });
 
   it('getroffen genügt, samt Wolkenwelt; das Wolkentor muss offen und das Lavator zu sein', () => {
@@ -288,13 +287,12 @@ describe('Pünktchen: am Bett', () => {
     expect(lavaTrip(r.s)).toBe(true);
   });
 
-  it('ohne Schalter passiert beim Einschlafen nichts', () => {
+  it('ohne den Blick hinein (Schalter an seit Aufgabe 12) kommt er beim Einschlafen genauso', () => {
     const w = worldFor(1);
     const s = awake(w, 'lichtung');
     tryLive('lava', false);
     const night = sleepThere(s, w);
-    expect(punktOf(night.s.packs)).toBeUndefined();
-    expect(heralds(night.events)).toEqual([]);
+    expect(punktOf(night.s.packs)).toEqual({ stage: 'faellig' });
   });
 });
 
@@ -402,8 +400,6 @@ describe('Pünktchen: Flug, Plattenreihe und Glutkaskade', () => {
     expect(lacks({ ...base, packs: withPunkt({}, { stage: 'bereit' }) }, 'lava')).toBe('salamander');
     expect(lacks({ ...base, packs: withPlatten(withPunkt({}, { stage: 'bereit' }), ROW) }, 'lava')).toBeUndefined();
     expect(lacks(base, 'wolken')).toBeUndefined();
-    tryLive('lava', false);
-    expect(lacks(base, 'lava')).toBeUndefined();
   });
 });
 
