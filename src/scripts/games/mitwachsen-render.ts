@@ -92,7 +92,7 @@ import { turnHead } from './mitwachsen-air';
 import { Album } from './mitwachsen-album';
 import { ASK, BIRD, BIRD_EYE, HEART, NOTE, ZZZ, sprite, type Particle } from './mitwachsen-glyphs';
 import { byRow, drawRide, footOf, type RideBody } from './mitwachsen-ride-view';
-import { hangAt, labelHeight } from './mitwachsen-roost';
+import { curledOf, hangAt, labelHeight } from './mitwachsen-roost';
 import { isRing } from './mitwachsen-rim';
 import { PAL_RING, rimBlossoms } from './mitwachsen-rim-look';
 import { workOf } from './mitwachsen-herald';
@@ -302,7 +302,9 @@ export class Renderer {
         if (perch !== undefined && sc.away(a.x, a.y)) continue; // gerade auf ihrer Runde (Bild des Welt-Pakets)
         contactShadow(ctx, P, b.x + 0.5, b.y + 0.5, b.z, 0.24 * scale, perch === undefined ? b.hop : 0, sc.reduced);
         const parts =
-          perch !== undefined && sp.roost ? sp.roost : (a.solo && sp.solo) || dressedOf(a.id, sp) || sp.parts;
+          perch !== undefined && sp.roost
+            ? sp.roost
+            : curledOf(state, world, a) || (a.solo && sp.solo) || dressedOf(a.id, sp) || sp.parts; // eingerollt im Schlaf
         this.model(P, parts, partsId(parts), perch !== undefined && sp.roost ? { ...b, hop: perch } : b, a.dir, scale);
       }
     }

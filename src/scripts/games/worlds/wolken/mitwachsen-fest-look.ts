@@ -9,10 +9,8 @@
 import type { Part } from '../../../../lib/games/front';
 import { dress } from '../../../../data/games/mitwachsen-fine';
 import { RAINBOW_SOFT } from '../../../../data/games/mitwachsen-wolken';
-import type { GateId } from '../../../../data/games/mitwachsen';
-import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import type { RideEvent } from '../../mitwachsen-pack-types';
-import { stageOf } from '../../mitwachsen-ride-save';
+import { toots } from '../../mitwachsen-ride-toots';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
@@ -21,8 +19,6 @@ import { RIDE } from './mitwachsen-drache';
 
 /** So lange stehen Regenbogen und Stern nach der Landung (Takte, 9 s) */
 export const FEAST_TICKS = 90;
-/** Alle Fahrzeuge tuten zusammen höchstens so lange (s) */
-export const TOOT_MAX = 6;
 /** So viele Takte nach dem Vorigen kommt das nächste Band des Regenbogens, danach der Stern */
 const BAND_TICKS = 4;
 
@@ -32,18 +28,9 @@ let fest: { x: number; y: number; tick: number } | undefined;
 /** Vergessen, wo sie gelandet ist (für Tests) */
 export const forgetFeast = () => void (fest = undefined);
 
-/**
- * Die Signale aller Fahrzeuge, die das Kind schon kennt (ohne Glitzi selbst), nacheinander, zusammen höchstens
- * `TOOT_MAX` s. Bekannt ist ein Fahrzeug mit Stufe im Spielstand und jede Rundfahrt mit `always` (Schneeraupe,
- * Glitzerblase), deren Welt offen ist: Sie steht dort vom ersten Besuch an (#96), auch wenn das Kind sie nie gefahren ist
- */
-export function toots(packs: Readonly<Record<string, unknown>>, open: readonly GateId[] = []): Scored[] {
-  const known = RIDES.filter((r) => r.id !== RIDE && (!!stageOf(packs, r.id) || (!!r.always && open.includes(r.gate))));
-  const gap = known.length ? Math.min(0.7, (TOOT_MAX - 0.4) / known.length) : 0;
-  return known.flatMap((r, i) =>
-    r.signal.map((f, j): Scored => [f, 0.14, 'triangle', 0.035, 1, i * gap + j * Math.min(0.13, gap / 3)]),
-  );
-}
+/** Die Signale der bekannten Fahrzeuge (seit #96, Aufgabe 10 in mitwachsen-ride-toots.ts, die Festfahrt des Glutballons
+ * braucht sie auch) */
+export { TOOT_MAX, toots } from '../../mitwachsen-ride-toots';
 
 /** Glitzis Triller G5–A5–C6 */
 const TRILL: Scored[] = [783.99, 880, 1046.5].map((f, i): Scored => [f, 0.12, 'sine', 0.05, 1, i * 0.1]);

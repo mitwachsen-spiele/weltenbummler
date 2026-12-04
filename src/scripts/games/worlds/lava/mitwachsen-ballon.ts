@@ -13,14 +13,15 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Glutballon)
 
 import { flightPath } from '../../../../lib/games/flight';
-import type { Point } from '../../../../data/games/mitwachsen';
+import { REGIONS, type Point } from '../../../../data/games/mitwachsen';
 import { RIDES, type RideId } from '../../../../data/games/mitwachsen-rides';
 import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import { BESIDE, plateRow } from '../../mitwachsen-bay';
 import { platformCells } from '../../mitwachsen-portal';
 import { key } from '../../mitwachsen-ride-kit';
-import { withRiddenAlways } from '../../mitwachsen-ride-save';
-import type { RideRoute, Vehicle } from '../../mitwachsen-rider';
+import { full } from '../../mitwachsen-guide';
+import { stageOf, withRiddenAlways } from '../../mitwachsen-ride-save';
+import type { RideRoute, Rider, Vehicle } from '../../mitwachsen-rider';
 import { line } from '../../mitwachsen-worldpath';
 import { standHeight, type GatePlace, type World } from '../../mitwachsen-world';
 
@@ -195,7 +196,12 @@ export function ballonRoute(world: World): RideRoute | undefined {
   return routes.get(world) ?? undefined;
 }
 
-function build(world: World): RideRoute | null {
+/**
+ * Wegpunkte seiner Strecke: vom Basaltkreis in der Bucht durch Steg, Gang und Tür neben der Torplatte vorbei, `FRONT`
+ * Reihen vor die Bucht des Lavators und zum Basaltkreis am Portalstein (der letzte Punkt); null ohne Lava-Welt, Halt
+ * oder Seite neben der Platte
+ */
+function wayOf(world: World): { way: Point[]; g: GatePlace } | null {
   const g = world.gates.get('lava');
   const field = lavaField(world);
   const stop = ballonStop(world);
@@ -209,17 +215,74 @@ function build(world: World): RideRoute | null {
   const inner = add(bay, g.out, (m1[0] - m0[0]) * g.out[0] + (m1[1] - m0[1]) * g.out[1]); // eine Reihe weiter in der Bucht
   const land = plateRow(g, u);
   const front = add(land, g.out, -FRONT);
-  const way = [home, inner, bay, gateAt(g, 0, u), land, front, stop];
-  return airRoute(world, way) ?? airRoute(world, [...way.slice(0, -1), world.homes.lichtung.bed, stop]); // um eine fremde Platte herum
+  return { way: [home, inner, bay, gateAt(g, 0, u), land, front, stop], g };
 }
+
+function build(world: World): RideRoute | null {
+  const w = wayOf(world);
+  if (!w) return null;
+  const { way } = w;
+  return airRoute(world, way) ?? airRoute(world, [...way.slice(0, -1), world.homes.lichtung.bed, way.at(-1)!]); // um eine fremde Platte herum
+}
+
+/** Halbmesser der Runde über der Lichtung auf der Festfahrt (Felder) */
+export const LOOP_R = 5;
+
+const feasts = new WeakMap<World, RideRoute | null>();
+/**
+ * Strecke der Festfahrt (Aufgabe 10, je Welt einmal): wie die Heimfahrt, nur dreht er vor dem Basaltkreis am Portalstein
+ * eine Runde über der Lichtung (um den Kreis, Halbmesser `LOOP_R`); dieselben Halte. Undefined, wenn die Runde über eine
+ * Torplatte führte: Dann fliegt er wie sonst
+ */
+export function feastRoute(world: World): RideRoute | undefined {
+  if (!feasts.has(world)) {
+    const w = wayOf(world);
+    let r: RideRoute | null = null;
+    if (w) {
+      const stop = w.way.at(-1)!;
+      const [a, b] = [w.g.out, perp(w.g)];
+      const loop = [
+        add(stop, a, -LOOP_R),
+        add(stop, b, LOOP_R),
+        add(stop, a, LOOP_R),
+        add(stop, b, -LOOP_R),
+        add(stop, a, -LOOP_R),
+      ];
+      r = airRoute(world, [...w.way.slice(0, -1), ...loop, stop]);
+    }
+    feasts.set(world, r);
+  }
+  return feasts.get(world) ?? undefined;
+}
+
+const LAVA_REGION = REGIONS.find((r) => r.id === 'lava');
+/**
+ * Festfahrt (Aufgabe 10, wie Glitzis): die erste Heimfahrt aus der Bucht auf die Lichtung, nachdem die Lava-Leiste voll
+ * ist (von jeder Art der Lava-Welt wohnt eines zu Hause, `full`); danach Stufe `fest` (gespeichert, Wimpel `glut`).
+ * Zierde, nie Bedingung
+ */
+export const feastDue = (s: Pick<Rider, 'packs' | 'garden'>): boolean =>
+  stageOf(s.packs, BALLON) !== 'fest' && !!LAVA_REGION?.animals.length && full(s, LAVA_REGION);
 
 /**
  * Der Glutballon für die Fahr-Engine (`pack.rules.vehicle`): Strecke nur bei offenem Lavator; vom ersten Besuch an da
- * (`always`), nach der ersten Fahrt gemerkt (`gefahren`, `withRiddenAlways`): Der goldene Korbrand lockt dann nicht mehr
+ * (`always`), nach der ersten Fahrt gemerkt (`gefahren`, `withRiddenAlways`): Der goldene Korbrand lockt dann nicht mehr.
+ * Die erste Heimfahrt mit voller Lava-Leiste ist sein Fest (`feastDue`, mit Runde über der Lichtung, `feastRoute`)
  */
 export const ballon: Vehicle = {
   spec: BALLON_SPEC,
-  route: (world, s) => (s.openGates.includes(BALLON_SPEC.gate) ? ballonRoute(world) : undefined),
+  route(world, s) {
+    if (!s.openGates.includes(BALLON_SPEC.gate)) return undefined;
+    // die Festfahrt: solange sie läuft, sonst wenn sie fällig ist und die Figur in der Lava-Welt ist (von dort geht die
+    // Heimfahrt los); die Fahr-Engine reicht den ganzen Zustand herein
+    const { ride, garden, player } = s as Partial<Rider>;
+    const fest =
+      ride?.id === BALLON
+        ? ride.feast
+        : !!garden && !!player && world.realm(player.x, player.y) === 'lava' && feastDue({ packs: s.packs, garden });
+    return (fest && feastRoute(world)) || ballonRoute(world);
+  },
+  feast: (s, world) => world.realm(s.player.x, s.player.y) === 'lava' && feastDue(s),
   landed(s) {
     s.packs = withRiddenAlways(s.packs, BALLON);
   },

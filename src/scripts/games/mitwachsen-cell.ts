@@ -134,6 +134,12 @@ export type Deco =
   | 'warmstone' // Pünktchens warmer Stein neben dem Lava-Bett (fest, nur Platz des Gasts; glüht nie offen)
   | 'cranemast' // Mast des Drehkrans am Ostufer des Glutsees (#96, Aufgabe 8; fest, den Arm mit dem Topf zeichnet das Paket als Körper)
   | 'cranestop' // Basaltkreis vor dem Mast: Halt des Drehkrans (begehbar, dort steht sein Topf)
+  | 'lavanum' // Zahlenstein des Zahlenpfads 1 bis 9 von der Bucht ins Dampftal (#96, Aufgabe 10; flach, begehbar; `note`: seine Zahl)
+  | 'lavaorgan' // Basaltsäule der Säulenorgel (begehbar, je eine Stufe; `note`: ihr Ton 0 … 4)
+  | 'lavapipe' // Orgelpfeife vor und hinter der Säulenorgel (fest, nur Zierde)
+  | 'obsidian' // Bahn der Obsidianrutsche vom Terrassenberg ins Dampftal (flach, begehbar)
+  | 'kullerglut' // Kullerglut im Säulenfeld: kleiner runder warmer Stein (begehbar; zeichnet das Paket als Körper, er kullert beiseite)
+  | 'cairn' // Steinmännchen auf der obersten Terrasse (`note`: seine Nummer 0 … 2; fest): Hineinlaufen setzt einen Stein obendrauf
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =

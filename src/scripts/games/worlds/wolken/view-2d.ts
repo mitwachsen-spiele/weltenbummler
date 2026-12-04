@@ -18,7 +18,7 @@
 import { WOLKEN_COLORS } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
 import { wolkenBoxes } from './mitwachsen-wolken-look';
-import { dracheFx, glitterAjar, lacks } from './mitwachsen-drache-look';
+import { dracheFx, glitterAjar, lacks, wingBodies } from './mitwachsen-drache-look';
 import { flightBodies, flightFx } from './mitwachsen-flight-look';
 import { ferryBodies, ferryFx } from './mitwachsen-ferry-look';
 import { friendsScore } from './mitwachsen-freunde';
@@ -99,6 +99,7 @@ export const view: View2D = {
     ...fanBodies(state, world, at), // Rad des Pfaus (#71)
     ...blaseBodies(state, world, at), // die Glitzerblase und ihr Regenbogenring (#27)
     ...regenBodies(state, world, at), // Sonnenregen, kleiner Regenbogen, Sterne am Regenbogendach (#28)
+    ...wingBodies(state, world), // im Kachelofen-Bett der Lava-Welt deckt er sich mit einem Flügel zu (#96, Aufgabe 10)
   ],
   // die Festfahrt ist Glitzis Fest: vor seinen gewohnten Tönen
   rideFx: (e, state) => feastFx(e, state) ?? flightFx(e) ?? ferryFx(e) ?? slideFx(e) ?? blaseFx(e, state),

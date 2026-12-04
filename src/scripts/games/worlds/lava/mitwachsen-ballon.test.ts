@@ -43,7 +43,10 @@ import {
   circleOf,
   ballonRoute,
   ballonStop,
+  feastDue,
+  feastRoute,
   lavaField,
+  LOOP_R,
 } from './mitwachsen-ballon';
 import {
   BALLON_ID,
@@ -53,9 +56,16 @@ import {
   ballonBodies,
   ballonFx,
   ballonGoodNight,
+  FEST_GAP,
+  FEST_PUFFS,
+  FEST_RISE,
+  festBodies,
+  forgetFest,
   greeting,
   puff,
 } from './mitwachsen-ballon-look';
+import { REGIONS, animalId } from '../../../../data/games/mitwachsen';
+import { TOPF_SPEC } from './mitwachsen-topf';
 import { view } from './view-2d';
 
 beforeAll(() => tryLive('lava'));
@@ -144,11 +154,11 @@ describe('Glutballon: Eintrag', () => {
     expect(BALLON_SPEC.loop ?? BALLON_SPEC.slide ?? BALLON_SPEC.ferry).toBeUndefined();
     expect(BALLON_SPEC.signal).toEqual([110, 164.81]);
     expect(BALLON_SPEC.signal.every(penta)).toBe(true);
-    // nur der Glutballon, der Stapftopf (Aufgabe 7) und der Drehkran (Aufgabe 8) haben einen Platz für Glitzi; die
-    // anderen bleiben, wie sie waren
-    expect(RIDES.filter((r) => r.perch).map((r) => r.id)).toEqual(['topf', 'kran', 'ballon']);
-    // samt Stapftopf und Drehkran (`rules.more`)
-    expect(vehiclesOf([LAVA_PACK]).map((v) => v.spec.id)).toEqual(['ballon', 'topf', 'kran']);
+    // nur der Glutballon, der Stapftopf (Aufgabe 7), der Drehkran (Aufgabe 8) und die Obsidianrutsche (Aufgabe 10)
+    // haben einen Platz für Glitzi; die anderen bleiben, wie sie waren
+    expect(RIDES.filter((r) => r.perch).map((r) => r.id)).toEqual(['topf', 'kran', 'ballon', 'obsidian']);
+    // samt Stapftopf, Drehkran und Obsidianrutsche (`rules.more`, Aufgabe 10)
+    expect(vehiclesOf([LAVA_PACK]).map((v) => v.spec.id)).toEqual(['ballon', 'topf', 'kran', 'obsidian']);
     expect(LAVA_PACK.sights!.map((x) => x.id)).toContain('halt:ballon');
   });
 });
@@ -434,5 +444,71 @@ describe('Glutballon: Bild und Töne', () => {
     const dark = ballonBodies(asleep, w, { ...AT, asleep: [BALLON] }).find((b) => b.id === BALLON_ID)!;
     expect(dark.key).not.toBe(lit.key);
     expect(dark.parts.filter((p) => p[9]?.halo).length).toBeLessThan(lit.parts.filter((p) => p[9]?.halo).length);
+  });
+});
+
+describe('Glutballon: Festfahrt (Aufgabe 10)', () => {
+  const lava = REGIONS.find((r) => r.id === 'lava')!;
+  /** Von jeder Art der Lava-Welt eines zu Hause: die Leiste ist voll */
+  const FULL = lava.animals.map(({ species }) => ({ id: animalId('lava', species), species }));
+  afterEach(() => forgetFest());
+
+  it('fällig mit voller Lava-Leiste bis zur Stufe `fest`; vorher, danach und ohne volle Leiste nicht', () => {
+    const bereit = { fahrt: { ballon: { stage: 'bereit', gefahren: true } } };
+    expect(feastDue({ packs: bereit, garden: FULL })).toBe(true);
+    expect(feastDue({ packs: {}, garden: FULL })).toBe(true); // auch ohne erste Fahrt
+    expect(feastDue({ packs: bereit, garden: FULL.slice(1) })).toBe(false);
+    expect(feastDue({ packs: { fahrt: { ballon: { stage: 'fest' } } }, garden: FULL })).toBe(false);
+  });
+
+  it.each(SEEDS.slice(0, 6))(
+    'Seed %i: Runde über der Lichtung um den Basaltkreis, dieselben Halte, nie über eine Platte',
+    (seed) => {
+      const w = worldFor(seed);
+      const r = ballonRoute(w)!;
+      const f = feastRoute(w)!;
+      expect(f).toBeDefined();
+      expect(f.stops).toEqual(r.stops);
+      expect(f.air).toBe(true);
+      expect(f.path.length).toBeGreaterThan(r.path.length + 3 * LOOP_R);
+      expect(f.path.some(([x, y]) => w.cell(x, y).plate)).toBe(false);
+      // die Runde: um den Halt herum, auf allen vier Seiten etwa `LOOP_R` weit
+      const [sx, sy] = r.stops.out;
+      const far = f.path.filter(([x, y]) => Math.max(Math.abs(x - sx), Math.abs(y - sy)) === LOOP_R);
+      expect(new Set(far.map(([x, y]) => `${Math.sign(x - sx)},${Math.sign(y - sy)}`)).size).toBeGreaterThanOrEqual(4);
+    },
+  );
+
+  it('aus der Bucht mit voller Leiste: die Festfahrt (Runde), am Ziel Stufe `fest`, die Fahrzeuge tuten, fünf Dampfwölkchen', () => {
+    const w = worldFor(1);
+    const r = ballonRoute(w)!;
+    const home = stopsOf(r).home.seat;
+    const { s, dir } = nextTo(w, home, { fahrt: { ballon: { stage: 'bereit', gefahren: true } } });
+    const full = { ...s, garden: FULL };
+    expect(ballon.route(w, full)).toBe(feastRoute(w));
+    const [ox, oy] = stopsOf(r).out.seat;
+    const onLichtung: State = { ...full, player: { ...full.player, x: ox, y: oy } };
+    expect(ballon.route(w, onLichtung)).toBe(r); // auf der Lichtung: die gewohnte Strecke
+    const seated = play(full, w, [{ type: 'move', dir, fresh: true }]);
+    expect(seated.s.ride).toMatchObject({ id: BALLON, feast: true, to: 'out' });
+    const there = ride(seated.s, w, 600);
+    expect(there.s.ride).toBeUndefined();
+    expect(stageOf(there.s.packs, BALLON)).toBe('fest');
+    const feast = rides(there.events).find((e) => e.what === 'feast')!;
+    expect(feast).toBeDefined();
+    const fx = ballonFx(feast, there.s)!;
+    expect(fx.heart).toBe(true);
+    const heard = fx.score.map((t) => t[0]);
+    expect(heard).toEqual(expect.arrayContaining([...TOPF_SPEC.signal])); // der Stapftopf tutet mit (immer da)
+    expect(Math.max(...fx.score.map((t) => t[5]))).toBeLessThanOrEqual(6.5);
+    // fünf Dampfwölkchen an der Plattenreihe nacheinander, bei reduzierter Bewegung keine
+    const puffsAt = (dt: number, reduced = false) =>
+      festBodies({ ...there.s, tick: there.s.tick + dt }, w, { ...AT, reduced }).length;
+    expect(puffsAt(0)).toBe(1);
+    expect(puffsAt((FEST_PUFFS - 1) * FEST_GAP)).toBe(FEST_PUFFS);
+    expect(puffsAt((FEST_PUFFS - 1) * FEST_GAP + FEST_RISE + 1)).toBe(0);
+    expect(puffsAt(FEST_GAP, true)).toBe(0);
+    // die nächste Heimfahrt ist kein Fest mehr
+    expect(feastDue(there.s)).toBe(false);
   });
 });

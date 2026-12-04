@@ -102,7 +102,21 @@ export type PackEvent =
   | { type: 'geysir'; x: number; y: number; n: number; bumped?: true }
   // Ruf einer Art der Lava-Welt, die das Kind noch nicht getroffen hat (Begegnung, #96 Aufgabe 3): nur ihr Ruf mit der
   // Stimme `voice` (nicht `species`: Ereignisse mit `species` sind Rufe eines Tiers selbst)
-  | { type: 'meet'; x: number; y: number; voice: SpeciesId };
+  | { type: 'meet'; x: number; y: number; voice: SpeciesId }
+  // Spielorte der Lava-Welt (#96, Aufgabe 10): ein Zahlenstein des Zahlenpfads klingt (Zahl `n`, 1 … 9), eine Säule der
+  // Säulenorgel klingt (Ton `n`, 0 … 4), eine Kullerglut kullert zwei Felder zur Seite (`dx`, `dy`) und summt, das
+  // Steinmännchen `n` (0 … 2) bekommt einen Stein obendrauf (Stufe `stage` 1 … 3, gleich gespeichert; 3 und schon voll:
+  // `full`, es klackt nur)
+  | { type: 'lavanum'; x: number; y: number; n: number }
+  | { type: 'organ'; x: number; y: number; n: number }
+  | { type: 'kuller'; x: number; y: number; dx: number; dy: number }
+  | { type: 'cairn'; x: number; y: number; n: number; stage: number; full?: true };
+
+/**
+ * Bekommt die Figur zu diesem Ereignis einen Hüpfer und Glitzern, und wird gesichert (Spielseite)? An einem Glutstein,
+ * der seine Brücke anschaltet, und an einem Steinmännchen, das wächst; ist es schon voll (`full`), klackt es nur
+ */
+export const cheers = (e: PackEvent): boolean => e.type === 'glutbridge' || (e.type === 'cairn' && !e.full);
 
 /**
  * Was die Regeln einer Welt vom Zustand sehen und ändern dürfen: den gespeicherten Zustand der Welt-Pakete (`packs`, je
@@ -264,7 +278,8 @@ export type Laid = {
  * bis Bau 2 auf Toks Helm); die Welt merkt sie sich (`World.away`), sie werden nicht verteilt. `solos`: Modell einer
  * Art ohne den, der auf ihr sitzt (Tok ohne den Maulwurf), für Tiere mit `solo`. `outlines`: Grundform einer Art ohne
  * ihre Feinteile (`Species.outline`, Eis-Tiere): Daraus entsteht der Umriss von „Noch nicht“. `dressed`: Modell eines
- * Tiers der Art, das etwas trägt (`Species.dressed`, Lava-Welt: die Orange auf dem Kopf eines Wasserschweins).
+ * Tiers der Art, das etwas trägt (`Species.dressed`, Lava-Welt: die Orange auf dem Kopf eines Wasserschweins). `curls`:
+ * Modell der Art eingerollt im Schlaf (`Species.curled`, Lava-Welt: zur guten Nacht auf dem warmen Stein).
  */
 export type WorldPack<
   Rules = unknown,
@@ -308,4 +323,5 @@ export type WorldPack<
   solos?: Partial<Record<SpeciesId, readonly Part[]>>;
   outlines?: Partial<Record<SpeciesId, readonly Part[]>>;
   dressed?: Partial<Record<SpeciesId, { n: number; parts: readonly Part[] }>>;
+  curls?: Partial<Record<SpeciesId, readonly Part[]>>;
 };

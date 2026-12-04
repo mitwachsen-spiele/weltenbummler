@@ -58,6 +58,12 @@ export type SpeciesOf<Id extends string> = {
    * (Kennung `<gegend>:<art>:<n>`); das Modell bringt das Welt-Paket mit (`WorldPack.dressed`)
    */
   dressed?: { n: number; parts: readonly Part[] };
+  /**
+   * Eingerollt im Schlaf (Lava-Welt: zur guten Nacht auf dem warmen Stein): Schläft die Figur in der Gegend, in der das
+   * Tier ist, und folgt es ihr nicht, zeigen die Ansichten dieses Modell (`curledOf` in mitwachsen-roost.ts); das Modell
+   * bringt das Welt-Paket mit (`WorldPack.curls`)
+   */
+  curled?: readonly Part[];
 };
 
 /** Modell eines Tiers, das etwas trägt (`Species.dressed`), sonst undefined */
