@@ -8,6 +8,7 @@ import { CAVE_BEINGS, CAVE_SPECIES, type CaveBeingId, type CaveSpeciesId } from 
 import { CARRY_DRESS, dress, fineBook, fineFigure, fineSpecies } from './mitwachsen-fine';
 import type { SpeciesOf } from './mitwachsen-species';
 import { liveOn, wolkenOn, type LiveId } from './mitwachsen-live';
+import { LAVA_BEINGS, type LavaBeingId } from './mitwachsen-punkt';
 import { WOLKEN_BEINGS, WOLKEN_SPECIES, type WolkenBeingId, type WolkenSpeciesId } from './mitwachsen-wolken';
 
 /**
@@ -32,6 +33,7 @@ export type SpeciesId =
   | 'ziege'
   | IceSpeciesId // die Tiere der Eis-Welt stehen in mitwachsen-eis.ts
   | WolkenBeingId // die Tiere der Wolkenwelt in mitwachsen-wolken.ts, dazu Glitzi, ihr Bote (`WOLKEN_BEINGS`)
+  | LavaBeingId // Pünktchen, der Bote der Lava-Welt, in mitwachsen-punkt.ts (`LAVA_BEINGS`)
   | CaveBeingId; // die Tiere der Höhlenwelt in mitwachsen-hoehle.ts, dazu Tok, ihr Bote (kein Tier der Leiste, `TOK_SPECIES`)
 export type GateTheme = 'eis' | 'sand' | 'wasser' | 'lava' | 'hoehle' | 'wald' | 'wolken' | 'pilze';
 export type GateId = GateTheme; // je Welt genau ein Tor
@@ -213,9 +215,18 @@ export const GATES: readonly Gate[] = [
   { id: 'eis', theme: 'eis', kind: 'grosstor', region: 'lichtung', leadsTo: 'Eiswelt', opens: { key: 'pinguin' } },
   { id: 'sand', theme: 'sand', kind: 'grosstor', region: 'lichtung', leadsTo: 'Sandwelt', opens: 'never' },
   { id: 'wasser', theme: 'wasser', kind: 'grosstor', region: 'lichtung', leadsTo: 'Wasserwelt', opens: 'never' },
-  // Die Lava-Welt (Plan docs/games/lavawelt.md, #96): bleibt zu, auch mit `?entwickler=lava`, bis Aufgabe 5 Pünktchen
-  // als Schlüssel bringt (dann ein Getter hinter `liveOn('lava')` wie beim Wolkentor, `after: 'wolken'`)
-  { id: 'lava', theme: 'lava', kind: 'grosstor', region: 'lichtung', leadsTo: 'Lavaberge', opens: 'never' },
+  {
+    id: 'lava',
+    theme: 'lava',
+    kind: 'grosstor',
+    region: 'lichtung',
+    leadsTo: 'Lavaberge',
+    // Pünktchen öffnet es nach der Wolkenwelt mit der Plattenreihe und der Glutkaskade (worlds/lava/, Plan
+    // docs/games/lavawelt.md, Aufgabe 5), nur mit dem Schalter (`liveOn('lava')`); aus bleibt es zu
+    get opens() {
+      return liveOn('lava') ? { key: 'salamander' as const, after: 'wolken' as const } : ('never' as const);
+    },
+  },
   {
     id: 'hoehle',
     theme: 'hoehle',
@@ -551,6 +562,7 @@ export const SPECIES: Record<SpeciesId, Species> = fineSpecies({
   ...ICE_SPECIES,
   ...WOLKEN_BEINGS,
   ...CAVE_BEINGS,
+  ...LAVA_BEINGS,
 });
 
 /** Arten, die frei in der endlosen Landschaft unterwegs sind */

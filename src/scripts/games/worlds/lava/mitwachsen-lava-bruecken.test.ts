@@ -443,7 +443,8 @@ describe('Bild und Ton der Brücken', () => {
     expect(lanternBodies(mid, wo, { ...AT, reduced: true })).toEqual([]);
     const done = { ...lit, tick: lit.tick + RUN + 5 };
     expect(lanternBodies(done, wo, AT)).toEqual([]);
-    expect(pack.view?.bodies?.(done, wo, AT)).toEqual([]);
+    // das Paket zeichnet hier auch Wetter und Licht (Aufgabe 9: Berg, Blasen, Schlamm), aber keine Laterne mehr
+    expect(pack.view?.bodies?.(done, wo, AT).filter((b) => b.id.startsWith('lava:laterne:'))).toEqual([]);
   });
 });
 

@@ -4,9 +4,12 @@
 // Säulenfeld, drei Basaltbrücken mit Geländer, freigehaltener Ring des Stapftopfs, Plätze für Drehkran und Glutballon
 // (mitwachsen-lava.ts) und die Zeichenteile (view-2d.ts). Aufgabe 4 (Lavarand und Brücken): Glutsteine am Brückenkopf,
 // die die Laternen des Geländers anschalten, Steinxylophon auf den Platten (`rules.bump`) und die Glutsteine als
-// Sehenswürdigkeiten, zu denen Glitzi führt (mitwachsen-lava-bruecken.ts). Hinter dem Schalter `LAVA_LIVE`
+// Sehenswürdigkeiten, zu denen Glitzi führt (mitwachsen-lava-bruecken.ts). Aufgabe 5: Pünktchen, der Salamander, als Bote
+// (`rules.herald`, mitwachsen-puenktchen.ts: fällig beim Einschlafen, wenn alle Arten samt Wolken getroffen sind, sitzt am
+// Bett des Aufwachens, „Komm mit“, Plattenreihe am Vorfeld) samt der Glutkaskade am Lavator (`rules.ritual`,
+// mitwachsen-glut.ts), Modell (`PUNKT_FINE`) und Spielstand (mitwachsen-lava-save.ts). Hinter dem Schalter `LAVA_LIVE`
 // (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das Lavator hat
-// noch keinen Schlüssel) und baut es nicht ein; nur der Entwickler-Schalter holt es (`/?entwickler=lava`,
+// dann keinen Schlüssel) und baut es nicht ein; nur der Entwickler-Schalter holt es (`/?entwickler=lava`,
 // mitwachsen-dev.ts). Seit Aufgabe 9 Wetter und Licht (mitwachsen-lava-wetter.ts: Geysirsteine pusten beim
 // Hineinlaufen, `rules.bump`; Glitzi führt zu ihnen, `sights`). Nichts außerhalb dieses Ordners importiert statisch
 // von hier (geprüft durch `npm run arch`): im Build `_astro/welt-lava.<hash>.js` (Name aus astro.config.mjs), gemessen mit eigener Grenze
@@ -23,10 +26,14 @@ import type { RideEngine, Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
 import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
+import { PUNKT_FINE, PUNKT_MODEL } from '../../../../data/games/worlds/lava/mitwachsen-puenktchen-model';
 import { haltSight } from '../../mitwachsen-ride-kit';
 import { ballon } from './mitwachsen-ballon';
+import { GLUT } from './mitwachsen-glut';
 import { buildLava, placeLava } from './mitwachsen-lava';
 import { LAVA_BRIDGE_SIGHTS, lavaBridgeBump } from './mitwachsen-lava-bruecken';
+import { dawnLava } from './mitwachsen-lava-save';
+import { PUNKT_RULES } from './mitwachsen-puenktchen';
 import { view } from './view-2d';
 import { GEYSER_SIGHT, geyserBump } from './mitwachsen-lava-wetter';
 
@@ -36,16 +43,22 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   build: buildLava,
   place: placeLava,
   // Hineinlaufen in einen Glutstein, Betreten einer Platte einer angeschalteten Brücke (mitwachsen-lava-bruecken.ts),
-  // Hineinlaufen in einen Geysirstein (Aufgabe 9, mitwachsen-lava-wetter.ts); der Glutballon (mitwachsen-ballon.ts):
-  // Pendel zwischen der Bucht und dem Basaltkreis am Portalstein der Lichtung
+  // Hineinlaufen in einen Geysirstein (Aufgabe 9, mitwachsen-lava-wetter.ts); Pünktchen, der Bote
+  // (mitwachsen-puenktchen.ts), und die Glutkaskade am Lavator (mitwachsen-glut.ts); der Glutballon
+  // (mitwachsen-ballon.ts): Pendel zwischen der Bucht und dem Basaltkreis am Portalstein der Lichtung
   rules: {
     bump: (s, c, x, y, events, move) =>
       geyserBump(s, c, x, y, events, move) || lavaBridgeBump(s, c, x, y, events, move),
+    herald: PUNKT_RULES,
+    ritual: GLUT,
     vehicle: ballon,
   },
   // die Glutsteine, bis ihre Brücke an ist, und die Geysirsteine, bis einer angestoßen ist (zum nächsten vom Bett aus
   // führt Glitzi, sonst der Funkelfreund); der Halt des Glutballons lockt bis zur ersten Fahrt, Glitzi führt hin
   sights: [...LAVA_BRIDGE_SIGHTS, GEYSER_SIGHT, haltSight(ballon)],
+  dawn: dawnLava, // am nächsten echten Spieltag wacht Pünktchen auf, wenn er am Abend schlafend kam
   view,
   view3d: () => import('./view-3d').then((m) => m.view3d),
+  models: { salamander: PUNKT_FINE }, // fein (glänzende Haut, die Punkte leuchten weich)
+  outlines: { salamander: PUNKT_MODEL }, // Grundform: Umriss von „Noch nicht“ und der Leiste
 };

@@ -1,0 +1,71 @@
+// Spielstand der Lava-Welt – rein, nur im Welt-Paket der Lava-Welt: ihr eigener Eintrag `packs.lava` (das Paket liest
+// und schreibt ihn selbst, der Kern trägt ihn nur). Seit Aufgabe 5 (#96, Plan docs/games/lavawelt.md): `punkt`, wie weit
+// Pünktchen ist (`stage`: `faellig` beim Einschlafen, `bereit` nach „Komm mit“, `offen`, wenn das Lavator offen ist;
+// `schlaeft`: kam am Abend schlafend, wacht am nächsten echten Spieltag auf), `bett`, das Bett, an dem er sitzt (die
+// Gegend, in deren Bett die Figur zuletzt eingeschlafen ist, seit er fällig ist), und `platten`, wie viele Basaltplatten
+// der Plattenreihe am Vorfeld des Lavators liegen (0 … `ROW`; einmal ganz gelegt, bleibt sie Weg der Welt). Eigener Eintrag
+// statt `packs.fahrt`, weil Pünktchen kein Fahrzeug ist (der Glutballon bekommt dort seinen). Glitzi (Paket der
+// Wolkenwelt) liest nur `punkt.stage` mit, um Kind und Pünktchen zum Vorfeld zu fliegen (`lavaTrip` in
+// worlds/wolken/mitwachsen-flight.ts); das Format bleibt darum so. Kein neues Format des Spielstands (`VERSION` bleibt):
+// Ältere Stände ohne Eintrag gelten als „noch nicht da“, ein kaputter Eintrag oder ein unbekanntes Bett fällt weg,
+// andere Felder bleiben, wie sie sind.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Pünktchen)
+
+import { REGION_IDS, type RegionId } from '../../../../data/games/mitwachsen';
+import { LAVA_ROW } from '../../mitwachsen-apron';
+
+/** Wie weit Pünktchen ist */
+export type PunktStage = 'faellig' | 'bereit' | 'offen';
+export type Punkt = { stage: PunktStage; schlaeft?: true };
+const STAGES: readonly PunktStage[] = ['faellig', 'bereit', 'offen'];
+/** Reihenfolge der Stufen (-1: noch nicht da) */
+export const punktRank = (stage: PunktStage | undefined): number => (stage ? STAGES.indexOf(stage) : -1);
+/** So viele Basaltplatten hat die Reihe am Vorfeld */
+export const ROW = LAVA_ROW.rows;
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const lavaOf = (packs: Readonly<Record<string, unknown>>) => (isRecord(packs.lava) ? packs.lava : {});
+const withLava = (packs: Readonly<Record<string, unknown>>, more: Record<string, unknown>) => ({
+  ...packs,
+  lava: { ...lavaOf(packs), ...more },
+});
+
+/** Pünktchens Eintrag (`packs.lava.punkt`); undefined: noch nicht da, kaputt oder unbekannte Stufe */
+export function punktOf(packs: Readonly<Record<string, unknown>>): Punkt | undefined {
+  const p = lavaOf(packs).punkt;
+  if (!isRecord(p) || !(STAGES as readonly unknown[]).includes(p.stage)) return undefined;
+  return { stage: p.stage as PunktStage, ...(p.schlaeft === true && { schlaeft: true as const }) };
+}
+
+/** Neuer Zustand der Pakete mit diesem Eintrag für Pünktchen; andere Felder von `packs.lava` und alle Pakete bleiben */
+export const withPunkt = (packs: Readonly<Record<string, unknown>>, punkt: Punkt): Record<string, unknown> =>
+  withLava(packs, { punkt });
+
+/** Bett, an dem Pünktchen sitzt (`packs.lava.bett`); undefined: keins gemerkt, kaputt oder unbekannt */
+export function punktBett(packs: Readonly<Record<string, unknown>>): RegionId | undefined {
+  const bett = lavaOf(packs).bett;
+  return (REGION_IDS as readonly unknown[]).includes(bett) ? (bett as RegionId) : undefined;
+}
+
+/** Neuer Zustand der Pakete mit diesem Bett */
+export const withPunktBett = (packs: Readonly<Record<string, unknown>>, bett: RegionId): Record<string, unknown> =>
+  withLava(packs, { bett });
+
+/** Wie viele Platten der Reihe liegen (0 … `ROW`; ohne Eintrag oder kaputt: 0) */
+export function plattenOf(packs: Readonly<Record<string, unknown>>): number {
+  const n = lavaOf(packs).platten;
+  return typeof n === 'number' && Number.isInteger(n) ? Math.max(0, Math.min(ROW, n)) : 0;
+}
+
+/** Neuer Zustand der Pakete mit so vielen gelegten Platten */
+export const withPlatten = (packs: Readonly<Record<string, unknown>>, n: number): Record<string, unknown> =>
+  withLava(packs, { platten: Math.max(0, Math.min(ROW, n)) });
+
+/**
+ * Ein neuer echter Spieltag (`WorldPack.dawn`): Kam Pünktchen am Abend schlafend, wacht er auf (`schlaeft` fällt weg);
+ * sonst bleibt der Zustand, wie er ist (dasselbe Objekt)
+ */
+export function dawnLava(packs: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  const p = punktOf(packs);
+  return p?.schlaeft ? withPunkt(packs, { stage: p.stage }) : packs;
+}

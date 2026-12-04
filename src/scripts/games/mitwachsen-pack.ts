@@ -16,7 +16,6 @@ import {
   type Region,
   type RegionId,
 } from '../../data/games/mitwachsen';
-import { liveOn } from '../../data/games/mitwachsen-live';
 import { GUIDE_GATE, OPENING, allMet, pending, type Guided } from './mitwachsen-guide';
 import type { Beyond, PackId } from './mitwachsen-pack-types';
 import { startRealm, type Realms } from './mitwachsen-home';
@@ -75,16 +74,14 @@ export const wolkenWanted = (s: Pick<Need, 'openGates' | 'met'> & Partial<Pick<N
   allMet({ openGates: s.openGates, met: s.met ?? [], garden: s.garden }, OPENING.wolken);
 
 /**
- * Auslöser der Lava-Welt (#96, Entscheidung 0, Plan docs/games/lavawelt.md): Kann Pünktchen kommen? Nur mit dem Schalter
- * (`LAVA_LIVE` oder `?entwickler=lava`), Wolkentor offen, Lavator zu und jede Art der erreichten Gegenden getroffen, die
- * Wolkenwelt eingeschlossen (`OPENING.lava`, „getroffen“ wie die Leiste). Fällig wird er erst beim nächsten Einschlafen
- * in irgendeinem Bett; das regelt sein Bote im Paket der Lava-Welt (Aufgabe 5, Spielstand dann wie bei Glitzi). Bis
- * dahin nur diese reine Regel: Kein Paket hängt an ihr. Bringt Aufgabe 5 seinen Schlüssel ans Lavator, wird daraus
- * `keyInPlay('lava', …)` wie bei `wolkenWanted`
+ * Auslöser der Lava-Welt (#96, Entscheidung 0, Plan docs/games/lavawelt.md): Kann Pünktchen kommen? Sein Schlüssel ist im
+ * Spiel (`keyInPlay`: nur mit dem Schalter `LAVA_LIVE` oder `?entwickler=lava`, nach der Wolkenwelt), das Lavator ist zu
+ * und jede Art der erreichten Gegenden getroffen, die Wolkenwelt eingeschlossen (`OPENING.lava`, „getroffen“ wie die
+ * Leiste). Dann holt das Spiel das Paket der Lava-Welt schon vor ihrem Tor (`Packs.want`), damit Pünktchen beim
+ * nächsten Einschlafen in jedem Bett fällig werden kann (Aufgabe 5, worlds/lava/mitwachsen-puenktchen.ts)
  */
 export const lavaWanted = (s: Pick<Need, 'openGates' | 'met'> & Partial<Pick<Need, 'garden'>>): boolean =>
-  liveOn('lava') &&
-  s.openGates.includes('wolken') &&
+  keyInPlay('lava', s.openGates) &&
   !s.openGates.includes('lava') &&
   allMet({ openGates: s.openGates, met: s.met ?? [], garden: s.garden }, OPENING.lava);
 

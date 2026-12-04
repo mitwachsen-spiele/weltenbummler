@@ -35,12 +35,13 @@ describe('Schalter LAVA_LIVE', () => {
     expect(wolkenOn()).toBe(true);
   });
 
-  it('das Lavator geht nie auf (bis Aufgabe 5); die Gegend `lava` (Aufgabe 1) hat nur mit Schalter Platz', () => {
+  it('das Lavator hat nur mit Schalter einen Schlüssel (Pünktchen, seit Aufgabe 5); die Gegend `lava` (Aufgabe 1) hat nur mit Schalter Platz', () => {
     const lava = REGIONS.find((r) => r.id === 'lava');
     expect(lava?.live).toBe('lava');
     expect(roomOf(lava)).toBeUndefined();
-    tryLive('lava');
     expect(GATES.find((g) => g.id === 'lava')?.opens).toBe('never');
+    tryLive('lava');
+    expect(GATES.find((g) => g.id === 'lava')?.opens).toEqual({ key: 'salamander', after: 'wolken' });
     expect(roomOf(lava)).toEqual(lava?.room);
     // vor der Höhlenwelt: Die Gegend, deren Gang biegen darf, bleibt die letzte
     expect(REGIONS.map((r) => r.id)).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'hoehle']);

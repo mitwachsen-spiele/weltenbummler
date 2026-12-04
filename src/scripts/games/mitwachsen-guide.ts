@@ -84,6 +84,7 @@ export type Guided = Omit<Crowd, 'player' | 'animals' | 'openGates'> & {
     nap?: true; // ein Bote schläft (Tok, am Abend gekommen: mitwachsen-herald.ts)
     solo?: true; // ohne den, der auf ihm saß (Tok nach Bau 2, ohne den Maulwurf: `Species.solo`)
     wait?: number; // beim führenden Pinguin: Takte, die er mit der Figur in der Bucht wartet (nicht gespeichert)
+    since?: number; // Pünktchen am Vorfeld des Lavators: Takt, ab dem er klopft und die Platten legt (nicht gespeichert)
     bench?: true; // wartet am Halt eines Fahrzeugs (mitwachsen-border.ts, `BENCH`)
     buddy?: true; // Begleiter (Glitzi nach dem Glitzerfeuer, mitwachsen-sight.ts)
     aloft?: true; // fliegt: besetzt kein Feld (Glitzi neben einem Fahrzeug oder voraus)
