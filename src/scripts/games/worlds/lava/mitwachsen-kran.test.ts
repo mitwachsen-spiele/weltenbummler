@@ -12,7 +12,16 @@ import type { Point } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
-import { ARM_Z, HANG, KRAN_COLORS, LINK, kranSpare } from '../../../../data/games/worlds/lava/mitwachsen-kran-model';
+import {
+  ARM_Z,
+  BALL,
+  HANG,
+  KRAN_COLORS,
+  LINK,
+  LINK_H,
+  kranParts,
+  kranSpare,
+} from '../../../../data/games/worlds/lava/mitwachsen-kran-model';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import { haltSight, parked } from '../../mitwachsen-ride-kit';
 import { ridden, stageOf } from '../../mitwachsen-ride-save';
@@ -332,8 +341,8 @@ describe('Drehkran: Bild', () => {
     } as State;
     const withG = kranBodies(glitzi, w, AT).find((b) => b.id === KRAN_ID)!;
     expect(withG.spare).toEqual(kranSpare(Number(withG.key.split(':')[2])));
-    // Glitzi sitzt oben auf der Kugel an der Spitze des Arms, auf Höhe des Arms
-    expect(pot.z + withG.spare!.z).toBeCloseTo(floor + ARM_Z + 0.1);
+    // Glitzi sitzt oben auf der Kugel, die Kugel auf dem Glied an der Spitze
+    expect(pot.z + withG.spare!.z).toBeCloseTo(floor + ARM_Z + LINK_H / 2 + BALL);
     const rider: RideBody = {
       id: 'glitzi:zug',
       key: 'g',
@@ -347,6 +356,35 @@ describe('Drehkran: Bild', () => {
     const sat = withPillion([withG, rider]);
     expect(sat).toHaveLength(1);
     expect(sat[0]!.parts.some((p) => p[2] >= withG.spare!.z - 0.01 && p[6] === '#8fe0c4')).toBe(true);
+  });
+
+  it('die Kugel an der Spitze und Glitzi liegen über dem letzten Glied (sichtbar), der Arm kommt vor dem Topf', () => {
+    const w = lavaWorld(1);
+    const floor = w.cell(...mastIn(w)!).h;
+    for (const p of [0, 5, (roundSpan()[0] + roundSpan()[1]) / 2]) {
+      const bodies = kranBodies(riding(awake(w), p), w, AT);
+      const pot = bodies.find((b) => b.id === KRAN_ID)!;
+      const last = bodies.filter((b) => b.id.startsWith('kran:glied:')).at(-1)!;
+      expect(last.x).toBeCloseTo(pot.x);
+      expect(last.y).toBeCloseTo(pot.y);
+      const linkTop = last.z + LINK_H;
+      const rope = Number(pot.key.split(':')[2]);
+      const brass = KRAN_COLORS.brass[0];
+      // die Kugel: das oberste Messingteil im Modell des Topfs
+      const ball = kranParts({ rider: true, rope })
+        .filter((q) => q[6] === brass)
+        .sort((a, b) => b[2] - a[2])[0]!;
+      expect(pot.z + ball[2]).toBeGreaterThanOrEqual(linkTop - 1e-9); // Unterkante auf dem Glied
+      expect(pot.z + ball[2] + ball[5]).toBeGreaterThan(linkTop); // Oberkante darüber
+      expect(pot.z + kranSpare(rope).z).toBeGreaterThan(linkTop); // Glitzi sitzt darüber
+      expect(pot.z + kranSpare(rope).z).toBeCloseTo(pot.z + ball[2] + ball[5]); // genau auf der Kugel
+      expect(floor + ARM_Z).toBeLessThan(linkTop);
+      // 2D zeichnet Körper in der Luft in ihrer Folge: erst alle Glieder, dann der Topf mit Kugel und Glitzi
+      expect(bodies.indexOf(pot)).toBe(bodies.length - 1);
+      // das Seil endet unter dem Glied
+      const ropeParts = kranParts({ rider: true, rope }).filter((q) => q[6] === KRAN_COLORS.rope[0]);
+      for (const q of ropeParts) expect(pot.z + q[2] + q[5]).toBeLessThanOrEqual(last.z + 1e-9);
+    }
   });
 
   it('die Glieder des Arms liegen auf einer Linie vom Mast bis zur Spitze über dem Topf, alle auf Höhe des Arms', () => {
@@ -364,7 +402,7 @@ describe('Drehkran: Bild', () => {
       expect(last.x).toBeCloseTo(pot.x);
       expect(last.y).toBeCloseTo(pot.y);
       for (const l of links) {
-        expect(l.z).toBeCloseTo(floor + ARM_Z - 0.12);
+        expect(l.z).toBeCloseTo(floor + ARM_Z - LINK_H / 2);
         // auf der Linie Mast → Spitze
         const cross = (l.x - mast[0]) * (pot.y - mast[1]) - (l.y - mast[1]) * (pot.x - mast[0]);
         expect(Math.abs(cross) / Math.max(reach, 1e-6)).toBeLessThan(1e-6);

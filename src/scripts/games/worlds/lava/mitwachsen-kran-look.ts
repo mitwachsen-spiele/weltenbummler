@@ -18,6 +18,7 @@ import {
   BAIL,
   HANG,
   LINK,
+  LINK_H,
   kranParts,
   kranSpare,
   linkParts,
@@ -126,7 +127,7 @@ export function armBodies(world: World, p: number): RideBody[] {
   const f = frame(world, p);
   const [mx, my] = f.mast;
   const n = Math.max(1, Math.ceil(Math.hypot(f.x - mx, f.y - my) / LINK));
-  const z = f.floor + ARM_Z - 0.12;
+  const z = f.floor + ARM_Z - LINK_H / 2;
   return Array.from({ length: n }, (_, j) => {
     const t = (j + 1) / n;
     const dark = j % 2 === 1;
@@ -155,7 +156,9 @@ export function kranBodies(state: State, world: World, at: RideAt): readonly Rid
   if (!ride && !parked(KRAN_SPEC, r, state, world)) return [];
   const len = r.path.length - 1;
   const p = progressOf(ride, len, at);
-  return [potBody(state, world, ride, p, len, at), ...armBodies(world, p)];
+  // erst der Arm, dann der Topf: 2D zeichnet Körper in der Luft in dieser Folge, so liegen Kugel und Glitzi über dem Glied
+  // an der Spitze
+  return [...armBodies(world, p), potBody(state, world, ride, p, len, at)];
 }
 
 // ---------- Ton ----------

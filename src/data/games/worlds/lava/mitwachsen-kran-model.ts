@@ -2,7 +2,8 @@
 // in `front.ts`: vorn, rechts, unten, Länge, Breite, Höhe, Farbe, oben; eigene Voxel-Grafik, fein). Der Topf ist der
 // Kupfertopf des Stapftopfs ohne Beine und Deckel (`potParts`): geschlossen, der Rand reicht der Figur bis zur Brust, sie
 // sitzt auf dem weichen Kissen. Über ihm ein runder Bügel aus Messing (wie der Henkel eines Korbs, hoch über dem Kopf der
-// Figur), daran das Seil hinauf zur Spitze des Arms; dort eine runde Messingkugel, auf der Glitzi sitzt (`KRAN_SPARE`).
+// Figur), daran das Seil hinauf bis unter das letzte Glied des Arms; obenauf auf diesem Glied eine runde Messingkugel, auf
+// der Glitzi sitzt (`kranSpare`): Kugel und Glitzi liegen über dem Arm, nichts verdeckt sie.
 // Der Arm ist eine Reihe runder Glieder aus blaugrauem Metall (`linkParts`, je ein Körper, so liegt er in 2D und 3D
 // gleich, wie weit und wohin er auch zeigt). Der Mast steht fest am Ostufer (`mastBoxes`, Quader wie die Dinge der Welt):
 // runder Fuß aus Basalt, eine glatte Säule mit Messingringen, obenauf ein runder Drehkranz. Gold nur am Rand des Topfs
@@ -37,7 +38,9 @@ export const ROPE = 0.4;
 /** Höhe des Arms (seine Mitte) über dem Boden am Mast */
 export const ARM_Z = HANG + BAIL + ROPE;
 /** Größe der Kugel an der Spitze */
-const BALL = 0.2;
+export const BALL = 0.2;
+/** Höhe eines Glieds des Arms (es liegt mit seiner Mitte auf `ARM_Z`) */
+export const LINK_H = 0.24;
 
 // ---------- Topf am Seil ----------
 
@@ -54,7 +57,8 @@ export const ropeStep = (len: number) => Math.max(ROPE, Math.round(len * 10) / 1
 
 /**
  * Der hängende Topf, die Unterkante des Bauchs bei 0: Topf (`potParts`, goldener Rand bis zur ersten Fahrt, die Figur
- * darin), Bügel, Seil der Länge `rope` (Felder, `ropeStep`) hinauf und die Kugel an der Spitze des Arms
+ * darin), Bügel, Seil hinauf bis unter das Glied an der Spitze (`rope` Felder bis zur Mitte des Arms, `ropeStep`) und
+ * obenauf auf diesem Glied die Kugel (ihre Unterkante auf der Oberkante des Glieds, so verdeckt der Arm sie nie)
  */
 export const kranParts = (k: { gold?: boolean; rider?: boolean; rope: number }): Part[] => {
   const low = POT_SIZE.low - 0.02; // Unterkante des Bauchs im Modell des Topfs
@@ -62,22 +66,21 @@ export const kranParts = (k: { gold?: boolean; rider?: boolean; rope: number }):
   return [
     ...pot,
     ...BAIL_PARTS,
-    [-0.025, -0.025, BAIL, 0.05, 0.05, k.rope, ...KRAN_COLORS.rope],
-    metal([-BALL / 2, -BALL / 2, BAIL + k.rope - BALL / 2, BALL, BALL, BALL, ...KRAN_COLORS.brass]),
+    [-0.025, -0.025, BAIL, 0.05, 0.05, k.rope - LINK_H / 2, ...KRAN_COLORS.rope],
+    metal([-BALL / 2, -BALL / 2, BAIL + k.rope + LINK_H / 2, BALL, BALL, BALL, ...KRAN_COLORS.brass]),
   ];
 };
 
 /**
- * Glitzi sitzt auf der Kugel an der Spitze des Arms (#96: `RideSpec.perch`, `RideBody.spare`): verkleinert wie auf dem
- * Deckelknauf des Stapftopfs, die Höhe hängt am Seil
+ * Glitzi sitzt oben auf der Kugel an der Spitze des Arms (#96: `RideSpec.perch`, `RideBody.spare`): verkleinert wie auf
+ * dem Deckelknauf des Stapftopfs, die Höhe hängt am Seil (über dem Glied an der Spitze, nichts verdeckt ihn)
  */
-export const kranSpare = (rope: number) => ({ f: 0, r: 0, z: BAIL + rope + BALL / 2, scale: 0.36 }) as const;
+export const kranSpare = (rope: number) => ({ f: 0, r: 0, z: BAIL + rope + LINK_H / 2 + BALL, scale: 0.36 }) as const;
 
 // ---------- Arm ----------
 
-/** Abstand der Glieder des Arms (Felder) und ihre Höhe (ein Glied liegt mit seiner Mitte auf `ARM_Z`) */
+/** Abstand der Glieder des Arms (Felder) */
 export const LINK = 0.34;
-export const LINK_H = 0.24;
 /** Ein Glied des Arms: ein rundes Stück Rohr (zwei gekreuzte Quader), hell oder dunkel im Wechsel */
 export const linkParts = (dark: boolean): Part[] => {
   const [s, t] = dark ? KRAN_COLORS.dark : KRAN_COLORS.steel;
