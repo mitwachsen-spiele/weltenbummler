@@ -3998,129 +3998,230 @@ test(
   },
 );
 
-// Pünktchen und das Ereignis (#96, Lava-Welt Aufgabe 5), über den Entwickler-Schalter (`?entwickler=lava&salamander=1`):
-// Pünktchen fällig am Lichtungsbett, Glitzi Begleiter. Die Figur wacht auf, Pünktchen sitzt auf dem warmen Stein neben
-// dem Bett (Modell aus dem Paket, sein Stein gezeichnet); hineingelaufen sagt er „Komm mit“ (Stufe `bereit`); Glitzi
-// fliegt Kind und Pünktchen (auf seinem Hals) zum Vorfeld des Lavators; dort klopft Pünktchen, die Plattenreihe legt
-// sich bis zur Torplatte und wird gezeichnet; auf der Torplatte erkaltet die Glutkaskade, das Tor geht auf. In 2D und
-// 3D gezeichnet (Stein, Pünktchen auf Glitzis Hals, Platten, Tor halb offen). Gespeichert wird nichts
-test(
-  'Spiel: Pünktchen holt das Kind zum Lavator, die Platten legen sich, das Tor geht auf, ohne Fehler',
-  { tag: '@3d' },
-  async ({ page }) => {
-    const errors = watchErrors(page);
-    type Body = { id: string; key: string; x: number; y: number };
-    type Animal = { id: string; x: number; y: number; nap?: boolean };
-    type Game = {
-      world: {
-        cell(x: number, y: number): { solid: boolean; ground: string; plate?: string };
-        realm(x: number, y: number): string;
-        gates: Map<string, { mid: [number, number]; out: [number, number] }>;
-      };
-      state: {
-        player: { x: number; y: number; dir: string };
-        animals: Animal[];
-        packs: Record<string, unknown>;
-        openGates: string[];
-        ride?: { id: string };
-      };
-      rides: readonly Body[];
-      apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
-      lift(): void;
-    };
-    const game = await openGame(page, { clock: true, dev: 'lava&salamander=1' });
-    const webgl = await expectView(page);
-    // in 3D: erst, wenn der 3D-Teil der Lava-Welt eingebaut ist
-    await expect
-      .poll(async () => {
-        await render(page);
-        return game.evaluate((node) => {
-          const el = node as unknown as {
-            r3d: unknown;
-            gl3d?: { views: { decos: { decos: Record<string, unknown> } } };
-          };
-          return !el.r3d || !!el.gl3d?.views.decos.decos.lavaknob;
-        });
-      })
-      .toBe(true);
-    const into = (target: 'punkt' | 'sattel') =>
-      game.evaluate((node, which) => {
-        const el = node as unknown as Game;
-        const d =
-          which === 'punkt'
-            ? el.state.animals.find((a) => a.id === 'lava:salamander')
-            : el.rides.find((b) => b.id === 'ride:wolken');
-        if (!d) return false;
-        const steps = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] } as const;
-        for (const [dir, [dx, dy]] of Object.entries(steps)) {
-          const [x, y] = [Math.round(d.x) - dx, Math.round(d.y) - dy];
-          const c = el.world.cell(x, y);
-          if (c.solid || c.ground === 'water' || el.state.animals.some((a) => a.x === x && a.y === y)) continue;
-          el.state = { ...el.state, player: { x, y, dir } };
-          el.lift();
-          el.apply({ type: 'move', dir, fresh: true });
-          return true;
-        }
-        return false;
-      }, target);
-    const lava = () =>
-      game.evaluate((node) => {
-        const el = node as unknown as Game;
-        const l = el.state.packs.lava as { punkt?: { stage?: string }; platten?: number } | undefined;
-        const d = el.state.animals.find((a) => a.id === 'lava:salamander');
-        return {
-          stage: l?.punkt?.stage,
-          platten: l?.platten ?? 0,
-          punkt: d ? el.world.realm(d.x, d.y) : '',
-          ride: el.state.ride?.id,
-          open: el.state.openGates.includes('lava'),
-          stone: el.rides.some((b) => b.id === 'lava:stein'),
-          plates: el.rides.filter((b) => b.id.startsWith('lava:platte')).length,
-          pillion: el.rides.some((b) => b.key.includes('+lava:punkt:hals')), // auf Glitzis Hals
-          three: !!(node as unknown as { r3d: unknown }).r3d,
-        };
+// Mit dem Ballon zum Tor (#96, Lava-Welt Aufgaben 5 und 14), über den Entwickler-Schalter
+// (`?entwickler=lava&salamander=1&bett=…`): Pünktchen fällig, Glitzi Begleiter. Die Figur wacht am Lichtungsbett bzw.
+// am Wolkenbett auf (fester Seed 1), daneben steht der Glutballon mit Pünktchens Punkten auf dem Korb (in 2D und 3D gezeichnet). Mit
+// echten Schritten wie mit den Pfeilen (kein Versetzen der Figur) geht sie zum Ballon und steigt mit einem neuen Druck
+// ein; Glitzi sitzt auf dem Korbrand, der Ballon fliegt zum Vorfeld des Lavators. Dort wartet Pünktchen, klopft
+// dreimal, die Plattenreihe legt sich, er hüpft voraus und wartet, die Figur folgt ihm Schritt für Schritt bis auf die
+// Torplatte; still stehen: Die Glutkaskade erkaltet, das Tor geht auf. Gespeichert wird nichts
+for (const bett of ['lichtung', 'wolken'] as const)
+  test(
+    `Spiel: Mit dem Ballon vom Bett ${bett} zum Lavator, Pünktchen führt, das Tor geht auf, ohne Fehler`,
+    { tag: '@3d' },
+    async ({ page }) => {
+      test.slow(); // echte Schritte vom Bett und ein Flug quer durch die Welt
+      const errors = watchErrors(page);
+      // fester Seed 1 (die Regeln prüfen viele Seeds, mitwachsen-puenktchen.test.ts): Der Weg der Figur ist planbar
+      await page.addInitScript(() => {
+        const real = crypto.getRandomValues.bind(crypto);
+        const fixed = (a: ArrayBufferView<ArrayBuffer>) =>
+          a instanceof Uint32Array && a.length === 1 ? a.fill(1) : real(a);
+        Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
       });
-    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
-    await ticks(page, 3);
-    await render(page, 3);
-    expect(await lava()).toMatchObject({ stage: 'faellig', punkt: 'lichtung', stone: true, three: webgl });
-    expect(await into('punkt')).toBe(true); // „Komm mit“
-    await ticks(page, 3);
-    expect((await lava()).stage).toBe('bereit');
-    expect(await into('sattel')).toBe(true); // Glitzi fliegt beide zum Vorfeld
-    await ticks(page, 40);
-    await render(page, 3);
-    expect(await lava()).toMatchObject({ ride: 'wolken', punkt: '', pillion: true, three: webgl }); // auf Glitzis Hals
-    await ticks(page, 220);
-    await ticks(page, 60);
-    await render(page, 3);
-    expect(await lava()).toMatchObject({ ride: undefined, punkt: 'lichtung', platten: 7, plates: 7, three: webgl });
-    // auf die Torplatte, still stehen: Die Glutkaskade erkaltet, das Tor geht auf
-    await game.evaluate((node) => {
-      const el = node as unknown as Game;
-      const g = el.world.gates.get('lava')!;
-      el.state = { ...el.state, player: { x: g.mid[0] - g.out[0] * 2, y: g.mid[1] - g.out[1] * 2, dir: 'n' } };
-      el.lift();
-    });
-    await ticks(page, 30); // mitten im Erkalten: das Tor halb offen gezeichnet
-    await render(page, 3);
-    await ticks(page, 70);
-    await render(page, 3);
-    expect(await lava()).toMatchObject({ open: true, stage: 'offen', plates: 7, three: webgl });
-    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
-    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
-      [],
-    );
-    expect(errors).toEqual([]);
-  },
-);
+      type Body = { id: string; key: string; x: number; y: number };
+      type Animal = { id: string; x: number; y: number; aboard?: boolean };
+      type Game = {
+        world: {
+          cell(x: number, y: number): { solid: boolean; ground: string; h: number; plate?: string; deco?: string };
+          realm(x: number, y: number): string;
+          gates: Map<string, { mid: [number, number]; out: [number, number] }>;
+        };
+        state: {
+          player: { x: number; y: number; dir: string };
+          animals: Animal[];
+          packs: Record<string, unknown>;
+          openGates: string[];
+          ride?: { id: string };
+        };
+        rides: readonly Body[];
+        apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+      };
+      const game = await openGame(page, { clock: true, dev: `lava&salamander=1&bett=${bett}` });
+      const webgl = await expectView(page);
+      expect(await game.evaluate((node) => (node as unknown as { world: { seed: number } }).world.seed)).toBe(1);
+      // in 3D: erst, wenn der 3D-Teil der Lava-Welt eingebaut ist
+      await expect
+        .poll(async () => {
+          await render(page);
+          return game.evaluate((node) => {
+            const el = node as unknown as {
+              r3d: unknown;
+              gl3d?: { views: { decos: { decos: Record<string, unknown> } } };
+            };
+            return !el.r3d || !!el.gl3d?.views.decos.decos.lavaknob;
+          });
+        })
+        .toBe(true);
+      const look = () =>
+        game.evaluate((node) => {
+          const el = node as unknown as Game;
+          const l = el.state.packs.lava as
+            { punkt?: { stage?: string }; platten?: number; ballon?: string } | undefined;
+          const d = el.state.animals.find((a) => a.id === 'lava:salamander');
+          const b = el.rides.find((x) => x.id === 'ride:ballon');
+          const { x, y } = el.state.player;
+          return {
+            stage: l?.punkt?.stage,
+            platten: l?.platten ?? 0,
+            ballon: l?.ballon ?? 'bett',
+            punkt: d ? el.world.realm(d.x, d.y) : '',
+            realm: el.world.realm(x, y),
+            ride: el.state.ride?.id,
+            perch: el.state.animals.some((a) => a.id === 'wolken:drache' && a.aboard), // Glitzi auf dem Korbrand
+            drawn: b ? b.key.endsWith('1') : false, // Pünktchens Punkte auf dem Korb
+            at: b ? el.world.realm(Math.round(b.x), Math.round(b.y)) : '',
+            open: el.state.openGates.includes('lava'),
+            plates: el.rides.filter((r) => r.id.startsWith('lava:platte')).length,
+            three: !!(node as unknown as { r3d: unknown }).r3d,
+          };
+        });
+      /** Das Ziel: der Sitz des Ballons oder die Torplatte des Lavators */
+      const goalOf = (goal: 'ballon' | 'torplatte') =>
+        game.evaluate((node, target) => {
+          const el = node as unknown as Game;
+          const g = el.world.gates.get('lava')!;
+          const seat = el.rides.find((b) => b.id === 'ride:ballon')!;
+          const end: [number, number] =
+            target === 'ballon'
+              ? [Math.round(seat.x), Math.round(seat.y)]
+              : [g.mid[0] - g.out[0] * 2, g.mid[1] - g.out[1] * 2];
+          return end;
+        }, goal);
+      /**
+       * Ein echter Schritt zum Feld `end` (`into`: der letzte Schritt hinein ist ein neuer Druck, so steigt man in den
+       * Ballon; `beside`: der letzte Schritt bleibt aus, die Figur bleibt daneben stehen): kürzester Weg über begehbare
+       * Felder (kein Himmel oder Wasser, Stufen höchstens eins; ging ein Schritt nicht, meidet er das Feld danach), nie
+       * durch Pünktchen oder Fahrzeuge (Glitzi mit Sattel am Kissen). Liefert, ob die Figur schon dort (bei `beside`: daneben) ist
+       */
+      const stepTo = (end: [number, number], how: 'into' | 'onto' | 'beside') =>
+        game.evaluate(
+          (node, [ex, ey, mode]) => {
+            const el = node as unknown as Game;
+            const k = (x: number, y: number) => `${x},${y}`;
+            const steps: Record<string, [number, number]> = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
+            const p = el.state.player;
+            if (p.x === ex && p.y === ey) return true;
+            // Tiere gehen beiseite (ein Schritt in eins wird im nächsten Zug wiederholt); nie durch Pünktchen oder ein
+            // Fahrzeug (Glitzi mit Sattel am Kissen)
+            const busy = new Set([
+              ...el.state.animals.filter((a) => a.id === 'lava:salamander').map((a) => k(a.x, a.y)),
+              ...el.rides.filter((b) => b.id.startsWith('ride:')).map((b) => k(Math.round(b.x), Math.round(b.y))),
+            ]);
+            // Felder, auf die ein Schritt nicht ging (ein Ding, das man nicht betritt), merkt sich der Test
+            const stuck = ((window as unknown as { __stuck?: Set<string> }).__stuck ??= new Set<string>());
+            const goes = (x: number, y: number, h: number) => {
+              const c = el.world.cell(x, y);
+              const last = x === ex && y === ey;
+              const ground = !c.solid && c.ground !== 'sky' && c.ground !== 'water' && Math.abs(c.h - h) <= 1;
+              return ground && (last || (!busy.has(k(x, y)) && !stuck.has(k(x, y))));
+            };
+            /** Breitensuche ab der Figur: je Feld das Feld davor */
+            const search = () => {
+              const from = new Map<string, string | null>([[k(p.x, p.y), null]]);
+              const queue: [number, number][] = [[p.x, p.y]];
+              for (let i = 0; i < queue.length && !from.has(k(ex, ey)) && i < 40000; i++) {
+                const [x, y] = queue[i]!;
+                const h = el.world.cell(x, y).h;
+                for (const [qx, qy] of Object.values(steps).map(([dx, dy]) => [x + dx, y + dy] as const)) {
+                  if (from.has(k(qx, qy)) || !goes(qx, qy, h)) continue;
+                  from.set(k(qx, qy), k(x, y));
+                  queue.push([qx, qy]);
+                }
+              }
+              return from;
+            };
+            const from = search();
+            let at = k(ex, ey);
+            if (!from.has(at)) return false;
+            while (from.get(at) !== k(p.x, p.y)) at = from.get(at)!;
+            const [nx, ny] = at.split(',').map(Number) as [number, number];
+            const dir = Object.entries(steps).find(([, [dx, dy]]) => dx === nx - p.x && dy === ny - p.y)![0];
+            const last = nx === ex && ny === ey;
+            if (last && mode === 'beside') return true;
+            el.apply({ type: 'move', dir, ...(last && mode === 'into' && { fresh: true as const }) });
+            const q = el.state.player;
+            if (!last && !el.state.ride && q.x === p.x && q.y === p.y) stuck.add(at);
+            return false;
+          },
+          [...end, how] as const,
+        );
+      /** Wo Pünktchen sitzt und ob neben der Torplatte (die letzte Platte der Reihe liegt an ihr) */
+      const punkt = () =>
+        game.evaluate((node) => {
+          const el = node as unknown as Game;
+          const d = el.state.animals.find((a) => a.id === 'lava:salamander')!;
+          const steps = [
+            [0, -1],
+            [0, 1],
+            [1, 0],
+            [-1, 0],
+          ] as const;
+          const done = steps.some(([dx, dy]) => el.world.cell(d.x + dx, d.y + dy).plate === 'lava');
+          return { at: [d.x, d.y] as [number, number], done };
+        });
+      await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+      await ticks(page, 3);
+      await render(page, 3);
+      expect(await look()).toMatchObject({
+        stage: 'faellig',
+        ballon: 'bett',
+        at: bett,
+        drawn: true,
+        punkt: 'lichtung',
+      });
+      // Schritt für Schritt zum Ballon und hinein
+      const seat = await goalOf('ballon');
+      for (let i = 0; i < 80 && !(await look()).ride; i++) {
+        await stepTo(seat, 'into');
+        await ticks(page, 3);
+      }
+      expect((await look()).ride).toBe('ballon');
+      await ticks(page, 40); // abgehoben
+      await render(page, 3);
+      expect(await look()).toMatchObject({ ride: 'ballon', perch: true, three: webgl });
+      for (let i = 0; i < 40 && (await look()).ride; i++) await ticks(page, 25);
+      await render(page, 3);
+      expect(await look()).toMatchObject({ ride: undefined, realm: 'lichtung', ballon: 'tor', punkt: 'lichtung' });
+      // Pünktchen begrüßt, klopft dreimal, die Reihe legt sich
+      await ticks(page, 60);
+      await render(page, 3);
+      expect(await look()).toMatchObject({ stage: 'bereit', platten: 7, plates: 7, three: webgl });
+      // ihm nach, Schritt für Schritt: Er hüpft voraus und wartet, bis die Figur nah ist, bis neben die Torplatte
+      const hops = new Set<string>();
+      for (let i = 0; i < 150; i++) {
+        const p = await punkt();
+        hops.add(p.at.join());
+        if (p.done) break;
+        await stepTo(p.at, 'beside');
+        await ticks(page, 3);
+      }
+      expect((await punkt()).done, JSON.stringify({ hops: [...hops], player: await look() })).toBe(true);
+      // dann auf die Torplatte
+      const plate = await goalOf('torplatte');
+      for (let i = 0; i < 40 && !(await stepTo(plate, 'onto')); i++) await ticks(page, 3);
+      expect(hops.size).toBeGreaterThan(3); // er hüpfte voraus, Platte für Platte (besetzte überspringt er)
+      // still stehen: Die Glutkaskade erkaltet, das Tor geht auf
+      await ticks(page, 30);
+      await render(page, 3);
+      await ticks(page, 70);
+      await render(page, 3);
+      expect(await look()).toMatchObject({ open: true, stage: 'offen', plates: 7, three: webgl });
+      await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+      expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+        [],
+      );
+      expect(errors).toEqual([]);
+    },
+  );
 
 // Die Lava-Welt für das Kind (#96, Aufgabe 12 „Freischalten“), ohne Entwickler-Schalter, mit echtem Spielstand (fester
 // Seed 1, 2D, Test-Uhr): ein Spielstand nach der Wolkenwelt (Eis-, Höhlen- und Wolkentor offen, jede Art von Lichtung,
 // Eis-Welt, Grotte und Wolkenwelt getroffen, Glitzi Begleiter), wie ihn das Spiel vor dem Freischalten schrieb. Das
 // Spiel holt das Paket der Lava-Welt schon vor ihrem Tor (Pünktchen kann kommen), das Lavator ist zu. Schläft die Figur
-// im Bett der Lichtung ein, wird Pünktchen fällig (gespeichert samt Bett); nach dem Neuladen und Aufwachen sitzt er auf
-// dem warmen Stein neben dem Bett. Der Weg danach (Komm mit, Flug, Platten, Kaskade) ist im Test darüber geprüft
+// im Bett der Lichtung ein, wird Pünktchen fällig (gespeichert samt Bett); nach dem Neuladen und Aufwachen steht der
+// Glutballon neben dem Bett (Aufgabe 14), Pünktchen wartet am Vorfeld. Der Weg danach (Flug, Platten, Kaskade) ist im
+// Test darüber geprüft
 test('Spiel: Lava-Welt für das Kind – nach der Wolkenwelt kommt Pünktchen beim Einschlafen, gespeichert, ohne Fehler', async ({
   page,
 }) => {
@@ -4172,7 +4273,7 @@ test('Spiel: Lava-Welt für das Kind – nach der Wolkenwelt kommt Pünktchen be
         stage: lava?.punkt?.stage,
         bett: lava?.bett,
         punkt: d ? el.world.realm(d.x, d.y) : '',
-        stone: el.rides.some((b) => b.id === 'lava:stein'),
+        ballon: el.rides.some((b) => b.id === 'ride:ballon'),
         sleeping: el.state.sleeping,
       };
     });
@@ -4192,7 +4293,7 @@ test('Spiel: Lava-Welt für das Kind – nach der Wolkenwelt kommt Pünktchen be
   await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
   await ticks(page, 3);
   await render(page, 3);
-  expect(await look()).toMatchObject({ loaded: true, stage: 'faellig', punkt: 'lichtung', stone: true, open: false });
+  expect(await look()).toMatchObject({ loaded: true, stage: 'faellig', punkt: 'lichtung', ballon: true, open: false });
   expect(errors).toEqual([]);
 });
 
