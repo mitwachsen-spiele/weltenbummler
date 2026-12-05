@@ -87,6 +87,10 @@ export function crustEdges(cell: (x: number, y: number) => Cell, x: number, y: n
   return EDGES.filter(([dx, dy]) => cell(x + dx, y + dy).ground === 'lava');
 }
 
+/** Innerste Reihe eines Rands auf der Karte: Hecke der Lichtung, Tiefeis der Eis-Welt, Tiefstein der Grotte */
+const rimColor = (c: Cell) =>
+  c.biome === 'hoehle' ? RIM_COLORS.map.cave : c.biome ? RIM_COLORS.map.ice : RIM_COLORS.map.hedge;
+
 /** Farbe eines Felds auf der Karte (auch für Dinge, deren Zeichnung noch lädt: mitwachsen-view.ts) */
 export function mapColor(c: Cell): string {
   if (c.gate) return THEME_COLORS[c.gate].side;
@@ -94,7 +98,7 @@ export function mapColor(c: Cell): string {
   if (BOARDS.has(c.deco)) return COLORS.gate;
   const own = tinted(c);
   if (own) return own;
-  if (c.rim) return c.biome ? RIM_COLORS.map.ice : RIM_COLORS.map.hedge; // Rand: Hecke der Lichtung, Tiefeis der Eis-Welt
+  if (c.rim) return rimColor(c);
   if (c.crust) return CRUST.top; // Krustensaum der Lava-Welt
   if (WORLD_GROUND[c.ground]) return WORLD_GROUND[c.ground]!;
   if (c.ground === 'water') return COLORS.water;

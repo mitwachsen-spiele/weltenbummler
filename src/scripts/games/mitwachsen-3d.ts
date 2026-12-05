@@ -799,7 +799,9 @@ export class World3D {
         else g.quad([x, y0, y], [x, y0, y + 1], [x, y1, y + 1], [x, y1, y], n, tile, tint);
       }
     }
-    if (c.rim) for (const [bx, by, bz, w, d, bh, color] of rimBlossoms(x, y, h)) g.box(bx, bz, by, w, bh, d, color);
+    // Blüten der Hecke; der Tiefstein der Grotte trägt seine Buckel aus dem Paket (mitwachsen-cave-rim.ts)
+    if (c.rim && c.biome !== 'hoehle')
+      for (const [bx, by, bz, w, d, bh, color] of rimBlossoms(x, y, h)) g.box(bx, bz, by, w, bh, d, color);
     const way = stoneOf(c); // Wegstein neben einem Weltpfad: wach, sobald sein Tor offen ist
     if (way)
       for (const b of waystoneBoxes(x, y, h, way, this.opened.includes(way)))

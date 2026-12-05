@@ -13,7 +13,7 @@ import type { Cell } from './mitwachsen-cell';
 import type { GateLook } from './mitwachsen-gate-kit';
 import type { Tile } from './mitwachsen-geo';
 import type { BedFrame } from './mitwachsen-yard-look';
-import type { Box, DecoAt, DrawRails, View2D } from './mitwachsen-view';
+import type { Box, DecoAt, DrawDeco, DrawRails, View2D } from './mitwachsen-view';
 import type { WorldPack } from './mitwachsen-pack-types';
 import type { Scene } from './mitwachsen-render';
 import type { State } from './mitwachsen-state';
@@ -79,6 +79,28 @@ export type Frame = BedFrame;
  * und sein Nachführen aus Welt, Zustand und Bild
  */
 export type Layer = { object: Object3D; update(world: World, state: State, sc: Scene): void };
+
+/**
+ * Dinge aller geladenen Welten je Deko-Art (für `drawDeco`): Bringen zwei Welten dieselbe Art (`rock`: Zacken auf dem
+ * Tiefeis der Eis-Welt, Buckel auf dem Tiefstein der Grotte), fragt die Ansicht beide der Reihe nach und nimmt die erste
+ * Antwort mit Quadern, sonst die erste, die nicht null ist (null: die Ansicht zeichnet wie sonst)
+ */
+export function mergeDecos(views: readonly Pick<View3D, 'decos'>[]): View2D['decos'] {
+  const all = new Map<string, DrawDeco[]>();
+  for (const v of views) for (const [k, f] of Object.entries(v.decos)) if (f) all.set(k, [...(all.get(k) ?? []), f]);
+  const chain =
+    (fs: DrawDeco[]): DrawDeco =>
+    (...args) => {
+      let first: readonly Box[] | null = null;
+      for (const f of fs) {
+        const boxes = f(...args);
+        if (boxes?.length) return boxes;
+        first ??= boxes;
+      }
+      return first;
+    };
+  return Object.fromEntries([...all].map(([k, fs]) => [k, fs.length === 1 ? fs[0] : chain(fs)]));
+}
 
 /**
  * Der 3D-Teil eines Welt-Pakets (ein Paket ohne eigene Welt, die Bahn, hat kein Tor, keinen Zugang und kein Bett, dafür
@@ -160,7 +182,7 @@ export class Views3D {
     return pack.view3d().then(
       (view) => {
         this.views = [...this.views, view];
-        this.decos = { decos: Object.assign({}, ...this.views.map((v) => v.decos)) as View2D['decos'] };
+        this.decos = { decos: mergeDecos(this.views) };
         ready();
       },
       () => {

@@ -16,9 +16,11 @@ import { standHeight } from './mitwachsen-world';
 import { PACKS, WOLKEN_PACK, bareOf, printOf, worldOf } from './test-worlds';
 
 describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bewusst neu gesetzt', () => {
+  // #124 (Rand der Grotte als Tiefstein, `Cell.rim`, nur Bild): bewusst neu gesetzt; ohne das Merkmal genau die
+  // Abdrücke davor (1: 295604e6, 42: 4b37a9cd, 48: c6b6d590, 123: 3fe6c1ff, mit Wolkenwelt 1: 0d890d2d)
   it.each([
-    [1, '295604e6'],
-    [42, '4b37a9cd'],
+    [1, '2e381fc0'],
+    [42, '13fdbe93'],
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed))).toBe(print);
   });
@@ -28,8 +30,8 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
   // (Abdrücke vor U4 auf 41b17cd gemessen, ebenso gleich für 5, 6, 16, 39, 87, 147, 193, 273, 350, 625); seit der
   // Lava-Welt (Aufgabe 12 von #96) mit ihrem Platz neu gesetzt
   it.each([
-    [48, 'c6b6d590'],
-    [123, '3fe6c1ff'],
+    [48, '2b12b6c4'],
+    [123, 'f32cc31d'],
   ])('Seed %i mit Eis-Welt und Grotte, Wolkenwelt neben dem Gang: wie vor U4', (seed, print) => {
     expect(printOf(worldOf(seed))).toBe(print);
   });
@@ -42,7 +44,7 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
   // in Lage Süd, Ausbuchtung und Gieß-Wölkchen bleiben dort); 905dc578 mit U5 #49, Layout V2 und flache Füllung; 9b358805 mit #26,
   // Spielorte; 00b25e84 mit #35, 9fcebffc mit #34, 81b3f46f mit Lieferung 5, davor 41e9c811); ohne ihr Paket bleibt die Welt
   // des Kindes gleich (oben)
-  it.each([[1, '0d890d2d']])('Seed %i mit Eis-Welt, Grotte und Wolkenwelt', (seed, print) => {
+  it.each([[1, '8530016b']])('Seed %i mit Eis-Welt, Grotte und Wolkenwelt', (seed, print) => {
     expect(printOf(worldOf(seed, [...PACKS, WOLKEN_PACK]))).toBe(print);
   });
 

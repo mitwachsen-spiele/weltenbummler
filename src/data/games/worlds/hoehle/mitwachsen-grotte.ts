@@ -323,6 +323,13 @@ export const GROTTE_COLORS = {
   clay: ['#a8794c', '#c39462'],
   /** Schatten an den Rändern (2D halb durchsichtig über dem Boden; 3D dunkelt die Farbe ab) */
   shadow: '#2e2848',
+  /**
+   * Innerste Reihe der Felswände (Issue 124, `Cell.rim`, worlds/hoehle/mitwachsen-cave-rim.ts): Tiefstein in Nachtlila,
+   * eine Farbe, die es auf dem Boden der Grotte nie gibt; Seite, Oberseite und die etwas hellere Kuppe der Felsbuckel.
+   * Gegen jeden Boden (2D, Flecken, 3D, auch im Randschatten) mindestens 3,5 : 1; leuchtet nie. Die Karte zeigt die
+   * Oberseite (`RIM_COLORS.map.cave` im Kern, gleich)
+   */
+  wall: { side: '#342e52', top: '#443d68', knob: '#5a5288' },
   /** Dunkelmaske: Nachtlila, so hell wie ihre Untergrenze `GROTTE.dark.floor` (0,084): darunter wird nichts dunkler als sie */
   dark: '#534b7e',
   /** Lichtkreis um die Figur: kühles, helles Licht */

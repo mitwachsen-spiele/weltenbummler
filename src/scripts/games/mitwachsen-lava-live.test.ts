@@ -47,10 +47,10 @@ describe('Schalter LAVA_LIVE (Freischaltung, Aufgabe 12)', () => {
 });
 
 describe('mit LAVA_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewusst neu gesetzt (Abdruck)', () => {
-  // dieselben Abdrücke wie in mitwachsen-wolken-live.test.ts
+  // dieselben Abdrücke wie in mitwachsen-wolken-live.test.ts (seit #124 mit dem Rand der Grotte, dort begründet)
   it.each([
-    [1, '295604e6'],
-    [42, '4b37a9cd'],
+    [1, '2e381fc0'],
+    [42, '13fdbe93'],
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed, PACKS))).toBe(print);
   });
@@ -63,8 +63,9 @@ describe('mit LAVA_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     const w = createWorld(1, [...PACKS, LAVA_PACK]);
     // Aufgabe 15 (größer, schmal und tief, das Bett gleich hinter der Mündung): neuer Grundriss (vorher a5140d00);
     // Aufgabe 18 (Krustensaum in eigener Farbe, Fülle am Boden, nur Felder der Lava-Welt): vorher 6796d88f; die flache
-    // Fülle kommt nach Wohnplätzen und Wohnorten (Befund der Prüfung), so wohnen die Tiere wie ohne sie: vorher 307b23fa
-    expect(printOf(w)).toBe('8b261f6f');
+    // Fülle kommt nach Wohnplätzen und Wohnorten (Befund der Prüfung), so wohnen die Tiere wie ohne sie: vorher 307b23fa;
+    // #124 (Rand der Grotte als Tiefstein, `Cell.rim`, nur Bild; ohne das Merkmal genau der Abdruck davor): vorher 8b261f6f
+    expect(printOf(w)).toBe('25155a9d');
     expect(w.worlds).toContain('lava');
     const bare = worldOf(1, PACKS);
     // das Bett der Lava-Welt kennt erst ihr Paket (ohne steht dort ein Ersatz)

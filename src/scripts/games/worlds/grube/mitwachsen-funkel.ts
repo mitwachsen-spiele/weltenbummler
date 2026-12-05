@@ -66,7 +66,15 @@ export function layGrube(laid: Laid): [StoryId, Point][] {
   const ends = new Map<string, 'in' | 'out'>();
   if (gang[0]) ends.set(key(...gang[0][0]), 'in');
   if (gang.at(-1)) ends.set(key(...gang.at(-1)![0]), 'out');
-  const floor = (c: Cell, solid: boolean): Cell => ({ ...c, h: 1, deco: null, region: 'hoehle', solid });
+  // gegraben wird der Fels Boden: ohne den Rand der Wand (Tiefstein, worlds/hoehle/mitwachsen-cave-rim.ts)
+  const floor = (c: Cell, solid: boolean): Cell => ({
+    ...c,
+    h: 1,
+    deco: null,
+    region: 'hoehle',
+    solid,
+    rim: undefined,
+  });
   track.forEach(([p, c], i) => {
     const [prev, next] = [track[(i + track.length - 1) % track.length]![0], track[(i + 1) % track.length]![0]];
     const to = dirOf(p, prev) + dirOf(p, next);

@@ -38,6 +38,7 @@ import { OBSTACLE_GAP, beyondRing } from '../../mitwachsen-world';
 import { caveHaunts } from './mitwachsen-cave-haunts';
 import { adornGrotte, corridorAt, crystalOf, fillGrotte, shadeGrotte, tipOf } from './mitwachsen-fill';
 import { dimGrotte } from './mitwachsen-glow';
+import { markCaveRim } from './mitwachsen-cave-rim';
 import { clayOf, laneMarks, lanePlan, laneSide, type LaneMarks } from './mitwachsen-lane';
 import { HALL_STAGE, hallStage } from './mitwachsen-hall';
 import { plantTorches } from './mitwachsen-torch';
@@ -160,6 +161,7 @@ export function buildGrotte(
   light(realm, at, map);
   markStation(realm, site, map);
   dimGrotte(realm, (x, y) => path(...site.uv(x, y)), map); // Ränder im Dunkel, Wege und Licht bleiben hell
+  markCaveRim(realm, map); // innerste Reihe der Wände: Tiefstein mit Felsbuckeln (nur Bild, Höhen bleiben; Issue 124)
   const stone: Point = [bed[0] + CAVE_STONE[0], bed[1] + CAVE_STONE[1]]; // Klangstein `hoehle-offen` (homeGround)
   // Tiere wohnen nur, wo sie zu Fuß hinkommen, ohne die Schleife der Grubenbahn zu queren: Ist der Gang gegraben, sperrt
   // die Fahr-Engine umherlaufenden Tieren das Gleis; was die Schleife einschließt, bleibt so den Kindern
