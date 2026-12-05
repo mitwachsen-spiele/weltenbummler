@@ -212,6 +212,36 @@ describe('Drehkran: Form der Runde', () => {
     }
     expect(swingAt((a + b) / 2).a).toBeCloseTo(Math.PI); // in der Mitte der Runde hinter dem Mast
   });
+
+  // Aufgabe 17 „Kran ohne Ruckeln“: Feld für Feld gelesen sprang der Winkel je Feld 0 bis 0,2 (die Felder liegen ungleich
+  // dicht auf dem Bogen), der Arm stand fast still und ruckte wieder an
+  it('ohne Ruckeln: der Arm dreht auf der Runde gleichmäßig, nie rückwärts, die Geschwindigkeit ändert sich nur sacht', () => {
+    const d = 0.05;
+    const turn: number[] = [];
+    const arc: number[] = [];
+    for (let p = a; p + d <= b; p += d) {
+      turn.push((swingAt(p + d).a - swingAt(p).a) / d);
+      arc.push(turn.at(-1)! * swingAt(p).r);
+    }
+    expect(Math.min(...turn)).toBeGreaterThan(0);
+    // die Felder der Regeln ziehen gleich schnell vorbei: auf dem Bogen etwa ein Feld je Feld Fortschritt (draußen über
+    // dem See dreht der Arm darum langsamer als hinter dem Mast, eingezogen), nie stehend, nie doppelt so schnell
+    expect(Math.min(...arc)).toBeGreaterThan(0.6);
+    expect(Math.max(...arc)).toBeLessThan(1.1);
+    const mean = (2 * Math.PI) / (b - a);
+    // stetig: zwischen zwei Proben (ein Zwanzigstel Feld) ändert sich die Drehgeschwindigkeit kaum
+    expect(Math.max(...turn.slice(1).map((v, i) => Math.abs(v - turn[i]!))) / mean).toBeLessThan(0.05);
+    // die ganze Strecke: der Topf gleitet ohne Halt und ohne Sprung (Felder je Feld Fortschritt)
+    const len = path.length - 1;
+    const v: number[] = [];
+    for (let p = 0; p + d <= len; p += d) {
+      const [[x0, y0], [x1, y1]] = [swingAt(p).at, swingAt(p + d).at];
+      v.push(Math.hypot(x1 - x0, y1 - y0) / d);
+    }
+    expect(Math.min(...v)).toBeGreaterThan(0.5);
+    expect(Math.max(...v)).toBeLessThan(1.2);
+    expect(Math.max(...v.slice(1).map((x, i) => Math.abs(x - v[i]!)))).toBeLessThan(0.05);
+  });
 });
 
 describe('Drehkran: Lage', () => {
@@ -412,6 +442,31 @@ describe('Drehkran: Bild', () => {
       }
       // der Topf schaut vom Mast weg (die Figur sieht hinaus)
       if (reach > 0.5) expect(Math.cos(pot.yaw! - Math.atan2(pot.y - mast[1], pot.x - mast[0]))).toBeCloseTo(1);
+    }
+  });
+
+  // Aufgabe 17: Früher lagen die Glieder gleichmäßig zwischen Mast und Spitze, kam eines dazu, rückten alle ein Stück
+  it('ohne Ruckeln: die Glieder liegen in festem Abstand vom Mast, kein Glied springt von Bild zu Bild, die Spitze bleibt hell', () => {
+    const w = lavaWorld(2);
+    const s = awake(w);
+    const mast = mastIn(w)!;
+    const len = kranRoute(w)!.path.length - 1;
+    let last = new Map<string, RideBody>();
+    for (let p = 0; p <= len; p += 0.05) {
+      const links = kranBodies(riding(s, p), w, AT).filter((b) => b.id.startsWith('kran:glied:'));
+      const tip = links.at(-1)!;
+      expect(tip.id).toBe('kran:glied:spitze');
+      expect(tip.key).toBe('kran:glied:0');
+      links.slice(0, -1).forEach((l, j) => {
+        expect(Math.hypot(l.x - mast[0], l.y - mast[1])).toBeCloseTo(LINK * (j + 1), 9);
+        expect(l.key).toBe(`kran:glied:${j % 2}`);
+      });
+      // je Kennung: von Bild zu Bild (ein Zwanzigstel Feld) nur ein kleines Stück weiter
+      for (const l of links) {
+        const was = last.get(l.id);
+        if (was) expect(Math.hypot(l.x - was.x, l.y - was.y), `${l.id} bei ${p}`).toBeLessThan(0.1);
+      }
+      last = new Map(links.map((l) => [l.id, l]));
     }
   });
 

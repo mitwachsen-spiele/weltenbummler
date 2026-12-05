@@ -31,6 +31,7 @@ import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import { parked } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
+import { shownPos } from '../../../../lib/games/glide-clock';
 import type { State } from '../../mitwachsen-state';
 import type { DrawDeco } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
@@ -64,7 +65,7 @@ export const kranDeco: DrawDeco = (_world, c, x, y) =>
 /** Fortschritt der Fahrt im Bild (zwischen den Takten weiter; bei reduzierter Bewegung in Sprüngen), am Kreis 0 */
 function progressOf(ride: Ride | undefined, len: number, at: RideAt): number {
   if (!ride) return 0;
-  const p = ride.phase === 'go' ? Math.max(0, ride.pos - ride.speed * (1 - at.frac)) : ride.pos;
+  const p = ride.phase === 'go' ? shownPos(ride, at) : ride.pos;
   return at.reduced && p < len ? Math.floor(ride.pos / JUMP) * JUMP : p;
 }
 
@@ -122,17 +123,23 @@ function potBody(state: State, world: World, ride: Ride | undefined, p: number, 
   };
 }
 
-/** Die Glieder des Arms vom Drehkranz des Masts bis zur Spitze über dem Topf (das erste sitzt am Mast) */
+/**
+ * Die Glieder des Arms vom Drehkranz des Masts bis zur Spitze über dem Topf (das erste sitzt am Mast): in festem Abstand
+ * `LINK` vom Mast aus, das letzte (immer hell, eine feste Kennung) genau an der Spitze. Fährt der Arm aus oder ein, schiebt sich nur das
+ * letzte über das vorletzte wie ein Fernrohr (Aufgabe 17: früher rückten alle Glieder, sobald eines dazukam)
+ */
 export function armBodies(world: World, p: number): RideBody[] {
   const f = frame(world, p);
   const [mx, my] = f.mast;
-  const n = Math.max(1, Math.ceil(Math.hypot(f.x - mx, f.y - my) / LINK));
+  const reach = Math.hypot(f.x - mx, f.y - my);
+  const n = Math.max(1, Math.ceil(reach / LINK));
   const z = f.floor + ARM_Z - LINK_H / 2;
   return Array.from({ length: n }, (_, j) => {
-    const t = (j + 1) / n;
-    const dark = j % 2 === 1;
+    const tip = j === n - 1;
+    const t = tip || reach === 0 ? 1 : (LINK * (j + 1)) / reach;
+    const dark = !tip && j % 2 === 1;
     return {
-      id: `kran:glied:${j}`,
+      id: tip ? 'kran:glied:spitze' : `kran:glied:${j}`,
       key: `kran:glied:${+dark}`,
       x: mx + (f.x - mx) * t,
       y: my + (f.y - my) * t,
