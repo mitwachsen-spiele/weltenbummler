@@ -71,18 +71,20 @@ export const LAVA = {
    * Säulenfeld (eine Stufe hoch, Sand zwischen den Säulen). Was keine Gegend ist, ist Basaltboden auf Höhe 1
    */
   zones: {
-    bucht: { at: [4, 7], r: 5, h: 1, ground: 'basalt' },
-    dampftal: { at: [-5, 28], r: 16, h: 1, ground: 'ochre' },
+    bucht: { at: [7, 10], r: 5, h: 1, ground: 'basalt' },
+    dampftal: { at: [-4, 26], r: 19, h: 1, ground: 'ochre' },
     terrassen: { at: [-16, 72], r: 13, h: 1, ground: 'basalt', peak: { h: 5, run: 3 } },
     saeulen: { at: [12, 103], r: 10, h: 2, ground: 'sand' },
   } satisfies Record<ZoneId, Zone>,
   /**
-   * Bett am vorderen Ende des Dampftals, gleich links hinter der Mündung (Aufgabe 15, #96: vorher bei (−13, 22), 33
-   * Schritte von der Mündung; jetzt 14): Das Zuhause darum baut Aufgabe 2 aus, ringsum bleibt alles in `home`
-   * Feldern flach und frei. See und Sehenswürdigkeiten liegen weiter hinten, Glitzi führt hin
+   * Bett am vorderen Ende des Dampftals, gleich hinter der Mündung (Aufgabe 15, #96: vorher bei (−13, 22), 33 Schritte
+   * von der Mündung; jetzt 7, so nah es geht: Wiese und Säulendach brauchen ringsum `home` Felder Boden, und die Fläche
+   * ist an der Mündung schmal). Das Zuhause darum baut Aufgabe 2 aus, ringsum bleibt alles in `home` Feldern flach und
+   * frei: so weit wie die Wiese (`HOMES.lava.meadow` + 0,5, `homeGround`). See und Sehenswürdigkeiten liegen weiter
+   * hinten, Glitzi führt hin
    */
-  bed: [-2, 13] as Spot,
-  home: 8,
+  bed: [0, 8] as Spot,
+  home: 6.5,
   /**
    * Glutsee: Ellipse um `at` (etwa 14 × 12 Felder), in der Mitte die Muschelinsel (Radius `island`, Krustenboden). Er blieb
    * mit Aufgabe 15 so groß: Eine Runde des Stapftopfs auf dem Ring darum dauert schon 39 s, ein größerer Ring über 45 s
@@ -168,24 +170,25 @@ export const LAVA = {
    * Winkel 0 zum See), so bleibt der Topf über der Lava-Welt und nie über den Klippen
    */
   crane: { at: [20, 56] as Spot, r: 1, arm: 14, back: 5, halt: [19, 56] as Spot },
-  /** Halt des Glutballons in der Bucht (Basaltkreis, Aufgabe 6): `r` Felder ringsum eben und frei */
-  balloon: { at: [7, 9] as Spot, r: 1 },
+  /** Halt des Glutballons in der Bucht (Basaltkreis, Aufgabe 6): `r` Felder ringsum eben und frei, rechts neben dem Zuhause */
+  balloon: { at: [8, 11] as Spot, r: 1 },
   /** Platz des Klangsteins des Tors (zweite Fassung, sobald es die Geschichte gibt): rechts der Mündung, fern vom Zuhause */
   gateStone: [5, 3] as Spot,
   /**
    * Zuhause im Dampftal (Aufgabe 2), Lagen relativ zum Bett im Raster der Karte wie `HOMES` (dort Futterkrippe, Steinschale
    * und Säulendach): Kürbisbeet links hinten am Rand der Wiese (`patch`, vier Kürbisse), Warmquelle rechts neben dem
    * Säulendach (`spring`), Pünktchens warmer Stein links neben dem Bett (`warm`, der Platz des Gasts; rechts liegt Glitzis
-   * Kissen, `GUEST` der Wolkenwelt). Alles bleibt in `home` Feldern vom Bett, wo der Grundriss eben und frei ist
+   * Kissen, `GUEST` der Wolkenwelt). Alles bleibt in `home` Feldern vom Bett, wo der Grundriss eben und frei ist (seit
+   * Aufgabe 15 Beet und Quelle je ein Feld näher am Bett: Das Zuhause liegt gleich an der schmalen Mündung)
    */
   yard: {
     patch: [
-      [-7, -2],
       [-6, -2],
-      [-7, -1],
+      [-5, -2],
       [-6, -1],
+      [-5, -1],
     ] as readonly Spot[],
-    spring: [6, -3] as Spot,
+    spring: [5, -3] as Spot,
     warm: [-3, -1] as Spot,
   },
   /**
@@ -204,8 +207,8 @@ export const LAVA = {
     [-2, 47],
     [-5, 40],
     [-6, 33],
-    [-7, 27],
-    [-8, 21],
+    [-6, 25],
+    [-4, 17],
   ] as readonly Spot[],
   /** Der große Glutbaum oben auf dem Terrassenberg, gleich neben dem Gipfel (Aufgabe 3): dort wohnen Kleiner Panda und Glutküken */
   nest: [-17, 73] as Spot,
@@ -263,12 +266,12 @@ export const LAVA = {
    * (`nest`; Belohnung fürs Klettern), Gürteltier zwischen den Säulen, Langhals-Dino am Blubberschlamm im Säulenfeld
    */
   animals: [
-    { species: 'wasserschwein', at: [-2, 13], near: 'warmspring' },
+    { species: 'wasserschwein', at: [0, 8], near: 'warmspring' },
     { species: 'guerteltier', at: [11, 104] },
     { species: 'glutschnecke', at: [5, 56] },
     { species: 'panda', at: [-16, 72], near: 'glutbaum' },
     { species: 'glutkueken', at: [-13, 68], near: 'glutbaum' },
-    { species: 'badeaeffchen', at: [-2, 13], near: 'stonebowl' },
+    { species: 'badeaeffchen', at: [0, 8], near: 'stonebowl' },
     { species: 'kiwi', at: [7, 57] },
     { species: 'dino', at: [16, 108], near: 'lavamud' },
   ] satisfies readonly LavaHaunt[],

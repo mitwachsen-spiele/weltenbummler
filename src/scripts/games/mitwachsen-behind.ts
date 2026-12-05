@@ -113,7 +113,7 @@ const MAX_SIDE = 80;
 
 /**
  * Lage einer Welt, die neben ihren Gang rücken darf (`Region.aside`, Umbau U4 #48): gerade dahinter (`straightCentre`),
- * solange sie dort höchstens `LONG_STEG` Felder hinter dem Ende des Gangs beginnt. Sonst die Lage mit dem kürzesten Steg
+ * solange sie dort höchstens `from` Felder (sonst `LONG_STEG`) hinter dem Ende des Gangs beginnt. Sonst die Lage mit dem kürzesten Steg
  * (Felder geradeaus plus quer, eine Ecke): ihre Hülle in `beyond` und fern dessen, was spätere Welten belegen (`taken`,
  * erst bei Bedarf gerechnet: die Grotte, wie sie ohne diese Lage liegt, so rückt sie nie), ebenso ihr Steg samt Wulst
  * (`turnOf`). `mouth`: so viele Reihen hinter dem Rand ihres Platzes beginnt ihr Boden. Ohne bessere Lage gerade dahinter
@@ -125,11 +125,12 @@ export function asideOf(
   mouth: number,
   taken: () => Beyond,
   ring: Beyond, // ganz hinter dem Felsring (`beyondRing` in mitwachsen-world.ts)
+  from = LONG_STEG, // ab so vielen Feldern Steg sucht sie (`Region.asideFrom`)
 ): Aside {
   const straight = straightCentre(gang, beyond, room);
   const long = straight - gang.end - room.ry;
   const plain: Aside = { centre: straight, side: 0, turn: gang.end };
-  if (long <= LONG_STEG) return plain;
+  if (long <= from) return plain;
   const [A, B] = [room.rx + room.gap, room.ry + room.gap];
   let other: Beyond | undefined;
   // je Feld einmal gefragt: Die Lagen überdecken sich fast ganz, und eine große Welt (die Lava-Welt seit Aufgabe 15 von

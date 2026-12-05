@@ -87,7 +87,7 @@ describe('Lava-Welt, Grundriss: Platz und Lage', () => {
     expect(floor).toBeGreaterThan(7000);
   });
 
-  it('das Bett liegt nah an der Mündung (Aufgabe 15): höchstens 14 Schritte, See und Sehenswürdigkeiten weiter hinten', () => {
+  it('das Bett liegt nah an der Mündung (Aufgabe 15): höchstens 7 Schritte, See und Sehenswürdigkeiten weiter hinten', () => {
     // Schritte zu Fuß von der Mündung zum Bett, Feld für Feld gezählt
     const dist = new Map([[key(...MOUTH), 0]]);
     const queue: Spot[] = [MOUTH];
@@ -102,7 +102,7 @@ describe('Lava-Welt, Grundriss: Platz und Lage', () => {
       }
     }
     const bed = dist.get(key(...LAVA.bed));
-    expect(bed).toBeLessThanOrEqual(14);
+    expect(bed).toBeLessThanOrEqual(7);
     const far = (p: Spot) => dist.get(key(...p)) ?? Infinity;
     expect(far(LAVA.lane.start)).toBeGreaterThan(bed! + 20);
     expect(far(LAVA.crane.halt)).toBeGreaterThan(bed! + 30);
