@@ -1,14 +1,16 @@
-// Tropfsteine der Kristallgrotte in Bild und Ton, gleich für 2D und 3D: Höchstens ein Tropfen je Zeitfenster im Bild,
-// mal nach 4, mal nach 9 s (#122: kein „plink“ im Takt; fest aus der Zeit, `dropAt`). Ist die
-// Tropfquelle in der Nähe der Figur, fällt er von ihrer Lippe ins Felsbecken, mit einem leisen, tiefen „plink“;
-// sonst auf die Spitze eines Stalagmiten in der Nähe (noch leiser), gewählt je Zeitfenster und Seed-frei aus der Lage.
-// Liegt die Tropfquelle weiter weg (bis `DRIP.far` Felder), glitzert ihr Tropfen in jedem zweiten Fenster (oder wenn kein
-// Stalagmit in der Nähe ist) hell über der Maske, ohne Ton: das Fernsignal „hier gibt es Wasser“ (Schritt 9 der
-// Rückmeldung).
+// Tropfsteine der Kristallgrotte in Bild und Ton, gleich für 2D und 3D. Ton und Bild haben je ihren eigenen Takt (#122:
+// kein „plink“ im Takt, das Fernsignal bleibt so häufig wie vorher):
+// - Tropfen mit „plink“: höchstens einer je Zeitfenster von 6,5 s, mal nach 4, mal nach 9 s (fest aus der Zeit,
+//   `dropAt`). Ist die Tropfquelle in der Nähe der Figur, fällt er von ihrer Lippe ins Felsbecken, mit einem leisen,
+//   tiefen „plink“; sonst auf die Spitze eines Stalagmiten in der Nähe (noch leiser), gewählt je Zeitfenster und
+//   Seed-frei aus der Lage.
+// - Fernsignal ohne Ton: Liegt die Tropfquelle weiter weg (bis `DRIP.far` Felder), glitzert ihr Tropfen wie vor #122 in
+//   jedem zweiten Fenster von 2 s (`DRIP.glint`; ohne Stalagmit in der Nähe in jedem) hell über der Maske: „hier gibt es
+//   Wasser“ (Schritt 9 der Rückmeldung). Ohne Ton gibt es keinen hörbaren Takt.
 // Aus dem Nebel kommt nichts: weder Tropfen noch „plink“ an Feldern, die die Figur noch nicht kennt.
 // Bei reduzierter Bewegung fällt kein Tropfen (keine Teilchen), das „plink“ bleibt. Nur in der Grotte und nur, wenn
-// das Spiel läuft (der Kern ruft `View2D.ambient` je Bild, nicht im Menü und nicht im Schlaf). Rein bis auf das
-// Zeitfenster, das `Drips` sich merkt. Teil des Welt-Pakets der Höhlenwelt.
+// das Spiel läuft (der Kern ruft `View2D.ambient` je Bild, nicht im Menü und nicht im Schlaf). Rein bis auf die
+// Zeitfenster, die `Drips` sich merkt. Teil des Welt-Pakets der Höhlenwelt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Schmuck der Grotte“)
 
 import { hash } from '../../../../lib/games/rng';
@@ -16,11 +18,12 @@ import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 
 /**
- * Ein Zeitfenster dauert `every` ms, sein Tropfen beginnt darin bis `spread` ms später (fest aus der Zeit, `dropAt`):
- * Zwischen zwei Tropfen liegen so 4 bis 9 s, nie ein Takt (#122). So lange (ms) fällt er, so weit (Felder, ringsum) von
- * der Figur gilt „im Bild“ (`near`, mit „plink“); bis `far` Felder glitzert der Tropfen der Quelle noch, ohne Ton
+ * Ein Zeitfenster des „plink“ dauert `every` ms, sein Tropfen beginnt darin bis `spread` ms später (fest aus der Zeit,
+ * `dropAt`): Zwischen zwei „plink“ liegen so 4 bis 9 s, nie ein Takt (#122). Das stille Glitzern der fernen Quelle hat
+ * Fenster von `glint` ms. So lange (ms) fällt ein Tropfen, so weit (Felder, ringsum) von der Figur gilt „im Bild“
+ * (`near`, mit „plink“); bis `far` Felder glitzert der Tropfen der Quelle noch, ohne Ton
  */
-export const DRIP = { every: 6500, spread: 2500, fall: 450, near: 7, far: 16 } as const;
+export const DRIP = { every: 6500, spread: 2500, glint: 2000, fall: 450, near: 7, far: 16 } as const;
 
 /** Wann (ms) der Tropfen des Zeitfensters `slot` zu fallen beginnt: fest aus der Zeit, ohne `Math.random` */
 export const dropAt = (slot: number) => slot * DRIP.every + (hash(slot, 122, 7) % DRIP.spread);
@@ -79,14 +82,17 @@ export function dropZ(drop: Drop, ms: number): number | null {
   return drop.from - (drop.from - drop.to) * p * p;
 }
 
-/** Was die Tropfsteine sich merken: das laufende Zeitfenster und seinen Tropfen */
+/** Was die Tropfsteine sich merken: das laufende Fenster des „plink“ und des Glitzerns, den Tropfen und seinen Beginn */
 export class Drips {
   private slot = -1;
+  private glint = -1;
   private drop: Drop | null = null;
+  private start = 0;
 
   /**
-   * Je Bild: Ist im laufenden Fenster sein Takt (`dropAt`) erreicht, fällt (höchstens) ein neuer Tropfen in der Nähe
-   * der Figur, dazu sein „plink“; außerhalb der Grotte und im Nebel keiner
+   * Je Bild: Ist im laufenden Fenster des „plink“ sein Takt (`dropAt`) erreicht, fällt (höchstens) ein Tropfen an der
+   * Quelle oder einem Stalagmiten in der Nähe der Figur, dazu sein „plink“. Beginnt ein Fenster des Glitzerns und fällt
+   * gerade keiner, glitzert der Tropfen der fernen Quelle, still. Außerhalb der Grotte und im Nebel keiner
    */
   tick(
     world: World,
@@ -94,17 +100,28 @@ export class Drips {
     now: number,
     explored: (x: number, y: number) => boolean,
   ): Scored[] {
-    const slot = Math.floor(now / DRIP.every);
-    if (slot === this.slot || now < dropAt(slot)) return [];
-    this.slot = slot;
     const { x, y } = state.player;
-    this.drop = world.realm(x, y) === 'hoehle' ? dropOf(world, x, y, slot, explored) : null;
-    return this.drop && !this.drop.far ? plinkScore(this.drop.spring) : []; // das Fernsignal glitzert nur
+    const cave = world.realm(x, y) === 'hoehle';
+    let out: Scored[] = [];
+    const slot = Math.floor(now / DRIP.every);
+    if (slot !== this.slot && now >= dropAt(slot)) {
+      this.slot = slot;
+      // gerades Fenster für `dropOf`: die Quelle in der Nähe oder ein Stalagmit, nie das ferne Glitzern
+      const near = cave ? dropOf(world, x, y, 2 * slot, explored) : null;
+      if (near && !near.far) [this.drop, this.start, out] = [near, dropAt(slot), plinkScore(near.spring)];
+    }
+    const glint = Math.floor(now / DRIP.glint);
+    if (glint !== this.glint) {
+      this.glint = glint;
+      const far = cave ? dropOf(world, x, y, glint, explored) : null;
+      if (far?.far && !this.falling(now)) [this.drop, this.start] = [far, glint * DRIP.glint];
+    }
+    return out;
   }
 
   /** Der Tropfen, der gerade fällt, mit seiner Höhe (null: keiner) */
   falling(now: number) {
-    const z = this.drop ? dropZ(this.drop, now - dropAt(this.slot)) : null;
+    const z = this.drop ? dropZ(this.drop, now - this.start) : null;
     return this.drop && z !== null ? { ...this.drop, z } : null;
   }
 }

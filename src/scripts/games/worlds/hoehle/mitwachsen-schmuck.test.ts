@@ -399,11 +399,21 @@ describe('Tropfsteine (Kristallgrotte)', () => {
     expect(dropOf(w, ...at, 1, (x, y) => !(x === sx && y === sy))?.spring).not.toBe(true);
     // jenseits von 16 Feldern nichts von der Quelle
     expect(dropOf(w, sx + DRIP.far + 1, sy, 1)?.spring).not.toBe(true);
-    // ohne Ton: das Fenster mit dem Glitzern ist still, der Tropfen fällt (und wird gezeichnet)
+    // ohne Ton: Das Glitzern ist still und kommt so oft wie vor #122 (in jedem zweiten Fenster von 2 s), unabhängig
+    // vom unregelmäßigen „plink“ der Tropfen in der Nähe
     const drips = new Drips();
     const state = { player: { x: at[0], y: at[1] } };
-    expect(drips.tick(w, state, dropAt(1) + 1, all_)).toEqual([]);
-    expect(drips.falling(dropAt(1) + 10)).toMatchObject({ far: true, spring: true });
+    const glints = new Set<number>();
+    for (let t = 0; t < 60_000; t += 50) {
+      const tones = drips.tick(w, state, t, all_);
+      if (drips.falling(t)?.far) {
+        expect(tones).toEqual([]);
+        expect(drips.falling(t)).toMatchObject({ far: true, spring: true });
+        glints.add(Math.floor(t / DRIP.glint));
+      }
+    }
+    expect(DRIP.glint).toBe(2000);
+    expect(glints.size).toBeGreaterThanOrEqual(60_000 / (2 * DRIP.glint) - 3);
   });
 
   it('kein Takt (#122): je Zeitfenster höchstens ein „plink“, mal nach 4, mal nach 9 s, nie gleichmäßig; außerhalb der Grotte keins', () => {
