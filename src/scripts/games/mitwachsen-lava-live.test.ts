@@ -61,8 +61,10 @@ describe('mit LAVA_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
 
   it('mit dem Paket der Lava-Welt: ihre Felder kommen dazu, die übrige Welt bleibt (Grotte, Gleis, Betten)', () => {
     const w = createWorld(1, [...PACKS, LAVA_PACK]);
-    // Aufgabe 15 (größer, schmal und tief, das Bett gleich hinter der Mündung): neuer Grundriss (vorher a5140d00)
-    expect(printOf(w)).toBe('6796d88f');
+    // Aufgabe 15 (größer, schmal und tief, das Bett gleich hinter der Mündung): neuer Grundriss (vorher a5140d00);
+    // Aufgabe 18 (Krustensaum in eigener Farbe, Fülle am Boden, nur Felder der Lava-Welt): vorher 6796d88f; die flache
+    // Fülle kommt nach Wohnplätzen und Wohnorten (Befund der Prüfung), so wohnen die Tiere wie ohne sie: vorher 307b23fa
+    expect(printOf(w)).toBe('8b261f6f');
     expect(w.worlds).toContain('lava');
     const bare = worldOf(1, PACKS);
     // das Bett der Lava-Welt kennt erst ihr Paket (ohne steht dort ein Ersatz)

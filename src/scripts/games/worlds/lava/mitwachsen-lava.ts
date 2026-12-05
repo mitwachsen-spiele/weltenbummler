@@ -36,6 +36,7 @@ import { placeTopf } from './mitwachsen-topf-place';
 import { placeKran } from './mitwachsen-kran-place';
 import { placePlay } from './mitwachsen-lava-spielorte-place';
 import { spawnsOf } from './mitwachsen-lava-tiere';
+import { adornLava, placeGlow } from './mitwachsen-lava-fill';
 
 const { rx, ry } = LAVA.shape;
 const OUTER = { rx: rx + LAVA.margin, ry: ry + LAVA.margin };
@@ -375,14 +376,14 @@ export function cellOf(c: PlanCell): Cell {
   if (c.kind === 'switch') return { ...base, deco: 'lavaswitch', solid: true, note: c.note };
   if (c.kind === 'deck') return { ...base, note: c.note, ...(c.tone === undefined ? {} : { tone: c.tone }) };
   if (c.deco) return { ...base, deco: c.deco, solid: true, note: c.note };
-  return c.lane === undefined ? base : { ...base, lane: { ride: 'topf', part: 'open', at: c.lane } };
+  const rim: Cell = c.kind === 'crust' ? { ...base, crust: true } : base; // Krustensaum in eigener Farbe (Aufgabe 18)
+  return c.lane === undefined ? rim : { ...rim, lane: { ride: 'topf', part: 'open', at: c.lane } };
 }
 
 /**
- * Die Lava-Welt in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Basaltsteg vom Gang
- * in die Bucht, Zuhause im Dampftal (Aufgabe 2). Liefert Bett, Felder (`realm`), Wohnplätze und Wohnorte der acht Arten
- * (Aufgabe 3, `spawnsOf` in mitwachsen-lava-tiere.ts), den Platz des Klangsteins des Tors und den Klangstein am Kachelofen-Bett (`more`); ein
- * Portal hat sie noch nicht
+ * Die Lava-Welt in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Basaltsteg in die
+ * Bucht, Zuhause im Dampftal (Aufgabe 2). Liefert Bett, Felder (`realm`), Wohnplätze und Wohnorte der acht Arten (Aufgabe
+ * 3, `spawnsOf`), Klangstein des Tors und am Kachelofen-Bett (`more`); kein Portal. Flache Fülle erst danach
  */
 export function buildLava(
   seed: number,
@@ -409,13 +410,17 @@ export function buildLava(
   placeTopf(at, map, put); // Basaltkreis und Zahlensteine des Stapftopfs (Aufgabe 7): dort wohnt niemand
   placeKran(at, map, put); // Mast und Basaltkreis des Drehkrans (Aufgabe 8)
   placePlay(at, map, put); // Spielorte (Aufgabe 10): Zahlenpfad, Säulenorgel, Obsidianrutsche, Kullerglut, Steinmännchen
+  const plan = [...lavaPlan().values()];
+  const ways = placeGlow(seed, plan, at, home.wake, map); // Glutblumen, Bernsteinsteine, Dampflöcher (Aufgabe 18)
   const reach = reachOf(home.wake, map);
   // was man nicht erreicht, wird Klippe: keine Ecke, die man sieht, aber nie betritt; im Ockergras Moospolster
   for (const k of realm) {
     const c = map.get(k)!;
-    if (c.region === 'lava' && stand(c) && !reach.has(k))
-      map.set(k, { ...c, deco: 'rock', solid: true, region: 'border' });
-    else if (c.ground === 'ochre' && !c.deco && mossPad(seed, k)) map.set(k, { ...c, color: OCHRE.moss });
+    if (c.region === 'lava' && stand(c) && !reach.has(k)) {
+      const rock: Cell = { ...c, deco: 'rock', solid: true, region: 'border' };
+      delete rock.crust; // Klippe, kein Saum mehr
+      map.set(k, rock);
+    } else if (c.ground === 'ochre' && !c.deco && mossPad(seed, k)) map.set(k, { ...c, color: OCHRE.moss });
   }
   const away = new Set(
     [...pad(LAVA.crane.at, LAVA.crane.r), ...pad(LAVA.balloon.at, LAVA.balloon.r)].map((p) => key(...at(...p))),
@@ -429,11 +434,13 @@ export function buildLava(
     const ok = c.region === 'lava' && !c.garden && !c.deco && !c.lane && c.note === undefined && t >= mouth;
     return ok && !away.has(k) ? [[x, y] as Point] : [];
   });
+  const spawns = spawnsOf(seed, at, bed, map, realm, spots); // die acht Arten (Aufgabe 3): Lieblingsorte, die anderen verteilt
+  adornLava(seed, plan, at, bed, ways, map); // flache Fülle (Aufgabe 18) ganz zuletzt: Sie würfelt nichts neu
   return {
     bed,
     realm,
     spots,
-    spawns: spawnsOf(seed, at, bed, map, realm, spots), // die acht Arten (Aufgabe 3): Lieblingsorte, die anderen verteilt
+    spawns,
     stone: at(...LAVA.gateStone),
     more: [['lavabett', [bed[0] + LAVA_STONE[0], bed[1] + LAVA_STONE[1]]]], // Klangstein am Kachelofen-Bett
   };

@@ -137,7 +137,8 @@ export const RULES: Rule[] = [
       // Wetter und Licht; Aufgabe 6: der Glutballon (Strecke, Halte, Modell, Bild und Ton, Pünktchen am Halt, samt
       // geteilten Stücken der Fahrzeuge: ride-kit, ride-save, track); Aufgabe 7: der Stapftopf (dazu `flight` und
       // `mitwachsen-digits`); Aufgabe 8: der Drehkran; Aufgabe 3: die acht Tierarten (Modelle, Lieblingsorte, Begegnung);
-      // Aufgabe 12: freigeschaltet (`LAVA_LIVE`), geholt, sobald Pünktchen kommen kann oder das Lavator eine Rolle spielt
+      // Aufgabe 12: freigeschaltet (`LAVA_LIVE`), geholt, sobald Pünktchen kommen kann oder das Lavator eine Rolle spielt;
+      // Aufgabe 18: Krustensaum und Fülle am Boden
       { chunks: /\/welt-lava\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-lava-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-lava)\.[\w-]+\.js$/ },
@@ -157,8 +158,10 @@ export const RULES: Rule[] = [
     // Aufgabe 8): unter der Grenze, unverändert. Gemessen 91,6 KB (04.12.2026, Aufgabe 10, Spielorte, Obsidianrutsche,
     // Gute Nacht und Festfahrt des Glutballons, auf Aufgabe 3): über der Grenze, darum gemessen + 10 %. Gemessen
     // 100,6 KB (04.12.2026, Aufgabe 14, mit dem Ballon zum Tor: Strecken von jedem Bett, Weg hinaus `wayOut`, Lockruf,
-    // Pünktchen führt, auf Aufgabe 19): unter 3 % Luft, darum gemessen + 10 %
-    budget: 110.7 * 1024,
+    // Pünktchen führt, auf Aufgabe 19): unter 3 % Luft, darum gemessen + 10 %. Gemessen 109,3 KB (05.12.2026, Aufgabe 18,
+    // Krustensaum in eigener Farbe und Fülle am Boden: Glutblumen, Bernsteinsteine, Dampflöcher, Farn, Gras, Moos,
+    // Kiesel, auf Aufgabe 15): 1,3 % Luft, darum gemessen + 10 %
+    budget: 120.2 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

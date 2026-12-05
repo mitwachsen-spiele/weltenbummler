@@ -20,6 +20,17 @@ const SNOW_TOP = '#f4f8fb';
  * der Pilzwelt. Dieselben Farben auf der Karte und in 3D (worlds/lava/view-3d.ts)
  */
 export const OCHRE = { side: '#7a5636', top: '#c9a04a', moss: '#7d8a3a' } as const;
+/**
+ * Krustensaum der Lava-Welt (`Cell.crust`, #96 Aufgabe 18 „Rand sichtbar“): dunkler Basalt (`side`) mit hellem, abgetretenem
+ * Stein obenauf (`top`), wie eine Bordsteinkante. In 2D liegt der helle Stein etwas kleiner auf dem dunklen Block, so
+ * rahmt ihn eine feine dunkle Fuge (`crustBox`, worlds/lava/mitwachsen-lava-look.ts); in 3D (worlds/lava/view-3d.ts)
+ * ebenso (`Ground.inlay`), die Seiten zur Lava dunkel; auf der Karte hell mit dunkler Fuge zur Lava (`crustEdges` in
+ * mitwachsen-map.ts). An die Lava stößt nie der helle Stein. Gemessen: hell gegen den Basaltboden 6,4 : 1, dunkel gegen
+ * die Lava mindestens 3,7 : 1 (auch in der Herdplatten-Nacht), hell gegen dunkel 8,3 : 1; neutrales Grau, kaum Farbe
+ * (Buntheit 2), damit er sich auch vom hellsten Funkeln der Lava (#ffe9a8) klar abhebt; er glüht nie.
+ * Geprüft in worlds/lava/mitwachsen-lava-fill.test.ts
+ */
+export const CRUST = { side: '#2e2824', top: '#c4c4c0' } as const;
 const FLAT: Partial<Record<Cell['ground'], Colors>> = {
   snow: ['#cfd8de', SNOW_TOP],
   ice: ICE,
@@ -39,12 +50,14 @@ const iceWall = (c: Cell) => c.biome === 'eis' && (c.region === 'border' || (c.g
  * Eisbergs) Seiten in ihrer Farbe und glattes Eis obenauf.
  */
 export const flatColors = (c: Cell): Colors | undefined =>
-  iceWall(c)
-    ? c.color
-      ? [c.color, ICE[1]]
-      : [ICE[0], SNOW_TOP]
-    : c.ground === 'rainbow'
-      ? [FLAT.cloud![0], c.color ?? RAINBOW_SOFT[0]] // Regenbogenbrücke: ihr Band obenauf, Seiten aus Wolke
-      : c.ground === 'ochre'
-        ? [OCHRE.side, c.color ?? OCHRE.top] // Ockergras, ein Moospolster obenauf in Oliv
-        : FLAT[c.ground];
+  c.crust
+    ? [CRUST.side, CRUST.side] // Krustensaum der Lava-Welt: dunkler Block, den hellen Stein legt das Paket darauf
+    : iceWall(c)
+      ? c.color
+        ? [c.color, ICE[1]]
+        : [ICE[0], SNOW_TOP]
+      : c.ground === 'rainbow'
+        ? [FLAT.cloud![0], c.color ?? RAINBOW_SOFT[0]] // Regenbogenbrücke: ihr Band obenauf, Seiten aus Wolke
+        : c.ground === 'ochre'
+          ? [OCHRE.side, c.color ?? OCHRE.top] // Ockergras, ein Moospolster obenauf in Oliv
+          : FLAT[c.ground];

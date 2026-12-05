@@ -10,6 +10,7 @@ import type { Fine } from '../../../../lib/games/front';
 import { hash } from '../../../../lib/games/rng';
 import { LAVA_COLORS as C } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import type { Cell } from '../../mitwachsen-cell';
+import { CRUST } from '../../mitwachsen-ground-2d';
 import type { Box } from '../../mitwachsen-view';
 import { glutPalette } from './mitwachsen-lava-wetter-look';
 
@@ -59,4 +60,18 @@ export function glutBox(c: Cell, x: number, y: number, cool = 0): Box | null {
   if (!isGlut(c)) return null;
   const g = glutPalette(cool);
   return [x, y, 0, 1, 1, 0.6, g.orange, glutTop(x, y, g)];
+}
+
+/** Breite der dunklen Fuge um den hellen Stein des Krustensaums in 2D (Anteil eines Felds) */
+export const CRUST_SEAM = 0.09;
+
+/**
+ * Heller, abgetretener Stein des Krustensaums in 2D (Aufgabe 18 „Rand sichtbar“): etwas kleiner flach auf dem dunklen
+ * Block (`flatColors`), so rahmt ihn ringsum eine feine dunkle Fuge, wie Bordsteine in einer Reihe; sonst null. Er
+ * leuchtet nie
+ */
+export function crustBox(c: Cell, x: number, y: number): Box | null {
+  if (!c.crust) return null;
+  const s = CRUST_SEAM;
+  return [x + s, y + s, c.h, 1 - 2 * s, 1 - 2 * s, 0.02, CRUST.side, CRUST.top];
 }
