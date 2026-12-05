@@ -73,11 +73,17 @@ export type Region = {
    */
   live?: LiveId;
   /**
-   * Darf ihre Welt neben ihren Gang rücken, wenn ihr Steg gerade dahinter länger als `LONG_STEG` wäre (Umbau U4 #48, nur
-   * die Wolkenwelt; `asideOf` in mitwachsen-behind.ts)? Die Zahl: so viele Reihen hinter dem Rand ihres Platzes beginnt
-   * ihr Boden (`WOLKEN.margin` + 1, Test). Spätere Welten halten weiter die Hülle gerade hinter dem Gang frei
+   * Darf ihre Welt neben ihren Gang rücken, wenn ihr Steg gerade dahinter länger als `LONG_STEG` wäre (Umbau U4 #48: die
+   * Wolkenwelt, seit Aufgabe 15 von #96 auch die Lava-Welt; `asideOf` in mitwachsen-behind.ts)? Die Zahl: so viele Reihen
+   * hinter dem Rand ihres Platzes beginnt ihr Boden (`WOLKEN.margin` + 1 bzw. `LAVA.margin` + 1, Test). Spätere Welten
+   * halten die Hülle gerade hinter dem Gang frei und dazu ihr Land neben dem Gang (`roomOf` in mitwachsen-world.ts)
    */
   aside?: number;
+  /**
+   * Rückt sie schon ab so vielen Feldern Steg statt ab `LONG_STEG` (nur mit `aside`)? Die Lava-Welt (Aufgabe 15 von
+   * #96): Ihr Bett liegt gleich an der Mündung, jeder Schritt Steg ist ein Schritt mehr vom Tor zum Bett
+   */
+  asideFrom?: number;
 };
 
 /** Platz einer Welt hinter ihrem Tor: Halbachsen samt Klippen und Abstand ringsum (`Region.room`) */
@@ -187,8 +193,10 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     animals: (Object.keys(LAVA_SPECIES) as LavaSpeciesId[]).map((species) => ({ species })),
     herd: 4, // acht Arten zu je vier, alle mit der Öffnung (Aufgabe 3, Entscheidung 1)
     behind: 'lava',
-    room: { rx: 29, ry: 41, gap: 2 }, // `LAVA_ROOM`: Fläche 24 × 36 (Halbachsen), Klippen 5, Abstand 2 (Test hält es gleich)
+    room: { rx: 34, ry: 95, gap: 2 }, // `LAVA_ROOM`: Fläche 29 × 90 (Halbachsen, Aufgabe 15), Klippen 5, Abstand 2 (Test hält es gleich)
     live: 'lava',
+    aside: 6, // rückt neben den Gang, wenn der Steg sonst lang wird (wie die Wolkenwelt, Aufgabe 15); Mündung 6 Reihen hinter dem Rand
+    asideFrom: 6, // schon ab 6 Feldern Steg, wenn es neben dem Gang kürzer wird (Bett am Tor, Aufgabe 15)
     night: 0.75, // die Lava ist nachts ein warmes Nachtlicht: nie dunkler als die Lichtung in der Dämmerung (Aufgabe 9)
   },
   {

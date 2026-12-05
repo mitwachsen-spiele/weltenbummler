@@ -2859,8 +2859,8 @@ test('Spiel: Stapftopf stapft eine Runde um den Glutsee, ohne Fehler', { tag: '@
       let at: [number, number] | undefined;
       const body = el.rides.find((r) => r.id === t);
       if (body) at = [Math.round(body.x), Math.round(body.y)];
-      for (let y = by - 40; y <= by + 40 && !at; y++)
-        for (let x = bx - 40; x <= bx + 40 && !at; x++)
+      for (let y = by - 80; y <= by + 80 && !at; y++)
+        for (let x = bx - 80; x <= bx + 80 && !at; x++)
           if (el.world.cell(x, y).deco === t && el.world.cell(x, y).note === 1) at = [x, y];
       if (!at) return null;
       // kein Tier am Ziel oder daneben, das im Weg stünde: Eins läuft in den Takten bis zum Schritt leicht auf den
@@ -3071,8 +3071,8 @@ test('Spiel: Spielorte und Gute Nacht der Lava-Welt, ohne Fehler', { tag: '@3d' 
         const [bx, by] = el.world.homes.lava!.bed;
         const busy = (x: number, y: number) => el.state.animals.some((a) => a.x === x && a.y === y);
         const spots: [number, number][] = [];
-        for (let y = by - 60; y <= by + 60; y++)
-          for (let x = bx - 60; x <= bx + 60; x++) {
+        for (let y = by - 110; y <= by + 110; y++)
+          for (let x = bx - 110; x <= bx + 110; x++) {
             const c = el.world.cell(x, y);
             if (c.deco === d && c.note === n && !busy(x, y)) spots.push([x, y]);
           }

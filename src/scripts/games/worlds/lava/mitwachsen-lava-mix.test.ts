@@ -21,7 +21,7 @@ import {
   seedsFor,
   worldOf,
 } from '../../test-worlds';
-import { lanePath, lavaPlan, type placeLava } from './mitwachsen-lava';
+import { lanePath, lavaPlan, onStegOf, type placeLava } from './mitwachsen-lava';
 import { organSpots } from './mitwachsen-lava-spielorte-place';
 
 beforeAll(() => tryLive('lava'));
@@ -33,15 +33,14 @@ const key = (x: number, y: number) => `${x},${y}`;
 /** Die Welt eines Seeds mit allen Paketen, Wolkenwelt und Lava-Welt, das Gleis ganz gebaut (nur mit Schalter: `beforeAll`) */
 const allWorld = (seed: number) => worldOf(seed, [...PACKS, WOLKEN_PACK, LAVA_PACK], BUILT);
 const placeOf = (seed: number) => kesselPlace(seed, LAVA_PACK) as ReturnType<typeof placeLava>;
-/** Felder des Stegs durch die Klippe vor der Mündung (wie in mitwachsen-lava.test.ts) */
 /** Die Säulen der Säulenorgel [quer, vom Tor weg]: Der Bau setzt sie über den Grundriss (Aufgabe 10) */
 const ORGAN = new Set(organSpots().steps.map((s) => `${s.at[0]},${s.at[1]}`));
-const onSteg = (u: number, o: number) => o <= 0 && Math.abs(u) <= 2;
 const BEDS: readonly RegionId[] = ['lava', 'hoehle', 'wolken'];
 
 /** Was am Grundriss in der Welt mit allen Paketen nicht stimmt (leer: alles gut) */
 function planFaults(w: World, seed: number): string[] {
   const { at, bed } = placeOf(seed);
+  const onSteg = onStegOf(placeOf(seed));
   expect(w.homes.lava.bed).toEqual(bed);
   const bad: string[] = [];
   const home = new Set<string>();

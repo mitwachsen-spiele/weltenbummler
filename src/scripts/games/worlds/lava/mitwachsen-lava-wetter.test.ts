@@ -19,7 +19,7 @@ import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { GameEvent } from '../../mitwachsen-state';
 import type { PackEvent } from '../../mitwachsen-pack-types';
 import { EIS_PACK, LAVA_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
-import { lavaPlan } from './mitwachsen-lava';
+import { lanePath, lavaPlan } from './mitwachsen-lava';
 import { glutBox, glutTop } from './mitwachsen-lava-look';
 import {
   BUBBLES,
@@ -167,14 +167,15 @@ describe('Geysirsteine, Glutbäume und Blubberschlamm im Grundriss', () => {
     }
   });
 
-  it('die Geysire liegen im Dampftal, der Schlamm im Säulenfeld; die Glutbäume führen von der Bucht zum Bett', () => {
+  it('die Geysire liegen im Dampftal, der Schlamm im Säulenfeld; die Glutbäume führen vom Glutsee zum Bett', () => {
     for (const p of LAVA.geysers) expect(at(p).zone).toBe('dampftal');
     expect(at(LAVA.mud).zone).toBe('saeulen');
     const far = LAVA.trees.map(([u, o]) => Math.hypot(u - LAVA.bed[0], o - LAVA.bed[1]));
     expect(far).toEqual([...far].sort((a, b) => b - a));
-    expect(
-      Math.hypot(LAVA.trees[0]![0] - LAVA.zones.bucht.at[0], LAVA.trees[0]![1] - LAVA.zones.bucht.at[1]),
-    ).toBeLessThan(LAVA.zones.bucht.r);
+    // der erste steht nah am Ring des Stapftopfs um den See (Aufgabe 15: das Bett liegt seitdem gleich an der Mündung)
+    const ring = lanePath();
+    const [u0, o0] = LAVA.trees[0]!;
+    expect(Math.min(...ring.map(([u, o]) => Math.hypot(u - u0, o - o0)))).toBeLessThan(4);
   });
 });
 

@@ -59,9 +59,11 @@ function seamFaults(): string[] {
 const zoneCells = (z: ZoneId) => [...plan.values()].filter((c) => c.zone === z && walkable(c));
 
 describe('Lava-Welt, Grundriss: Platz und Lage', () => {
-  it('Platz der Gegend `lava` wie gemessen (Aufgabe 0): Fläche 24 × 36, Klippen 5, Abstand 2', () => {
+  it('Platz der Gegend `lava` (Aufgabe 15, vorher 24 × 36 wie in Aufgabe 0 gemessen): Fläche 29 × 90, Klippen 5, Abstand 2', () => {
     expect(REGIONS.find((r) => r.id === 'lava')?.room).toEqual(LAVA_ROOM);
-    expect(LAVA_ROOM).toEqual({ rx: 29, ry: 41, gap: 2 });
+    expect(LAVA_ROOM).toEqual({ rx: 34, ry: 95, gap: 2 });
+    // darf neben den Gang rücken (Aufgabe 15, wie die Wolkenwelt): ihr Boden beginnt hinter dem Rand der Klippen
+    expect(REGIONS.find((r) => r.id === 'lava')?.aside).toBe(LAVA.margin + 1);
     // alles Begehbare liegt in der Fläche, ringsum Klippen
     const outside = [...plan.values()].filter((c) => walkable(c) && !inShape(c.u, c.o));
     expect(outside).toEqual([]);
@@ -77,6 +79,35 @@ describe('Lava-Welt, Grundriss: Platz und Lage', () => {
       expect(zoneAt(...z.at)).toBe(id);
     }
     expect(zoneAt(...LAVA.bed)).toBe('dampftal');
+  });
+
+  it('größer (Aufgabe 15): dreimal so viel begehbarer Boden wie vorher', () => {
+    // gemessen 7 620 begehbare Felder (vorher 2 539 mit 24 × 36 Halbachsen); das Gletschertal hat 44 × 80 Halbachsen
+    const floor = [...plan.values()].filter(walkable).length;
+    expect(floor).toBeGreaterThan(7000);
+  });
+
+  it('das Bett liegt nah an der Mündung (Aufgabe 15): höchstens 7 Schritte, See und Sehenswürdigkeiten weiter hinten', () => {
+    // Schritte zu Fuß von der Mündung zum Bett, Feld für Feld gezählt
+    const dist = new Map([[key(...MOUTH), 0]]);
+    const queue: Spot[] = [MOUTH];
+    for (let i = 0; i < queue.length; i++) {
+      const [u, o] = queue[i]!;
+      const here = at(u, o)!;
+      for (const [du, dv] of FOUR) {
+        const n = at(u + du, o + dv);
+        if (!walkable(n) || dist.has(key(n.u, n.o)) || n.h - here.h > 1) continue;
+        dist.set(key(n.u, n.o), dist.get(key(u, o))! + 1);
+        queue.push([n.u, n.o]);
+      }
+    }
+    const bed = dist.get(key(...LAVA.bed));
+    expect(bed).toBeLessThanOrEqual(7);
+    const far = (p: Spot) => dist.get(key(...p)) ?? Infinity;
+    expect(far(LAVA.lane.start)).toBeGreaterThan(bed! + 20);
+    expect(far(LAVA.crane.halt)).toBeGreaterThan(bed! + 30);
+    expect(far(LAVA.zones.terrassen.at)).toBeGreaterThan(bed! + 40);
+    expect(far(LAVA.zones.saeulen.at)).toBeGreaterThan(bed! + 40);
   });
 });
 
@@ -177,12 +208,37 @@ describe('Lava-Welt, Grundriss: Gegenden', () => {
     let gap = Infinity;
     for (const a of river) for (const b of lake) gap = Math.min(gap, Math.hypot(a.u - b.u, a.o - b.o));
     expect(gap).toBeGreaterThan(5);
-    // Breite quer zur Strecke: in jeder Reihe des geraden oberen Stücks 3 oder 4 Felder Lava
-    for (let o = 62; o <= 70; o++) {
-      const row = [...plan.values()].filter((c) => c.o === o && lavaAt(c.u, c.o) && c.u > -6);
+    // Breite quer zur Strecke: in jeder Reihe des geraden Stücks zwischen Terrassenberg und Säulenfeld 3 oder 4 Felder Lava
+    for (let o = 108; o <= 122; o++) {
+      const row = [...plan.values()].filter((c) => c.o === o && lavaAt(c.u, c.o) && c.u > -8 && c.u < 3);
       expect(row.length, `Reihe ${o}`).toBeGreaterThanOrEqual(3);
       expect(row.length, `Reihe ${o}`).toBeLessThanOrEqual(5);
     }
+  });
+
+  it('Glutteiche (Aufgabe 15): drei runde Teiche mit Saum in den weiten Ebenen, fern von See, Fluss, Ring und Gegenden', () => {
+    const ring = lanePath();
+    const near = (c: PlanCell, d: number) => (p: Spot) => Math.hypot(c.u - p[0], c.o - p[1]) < d;
+    const faults: string[] = [];
+    for (const p of LAVA.ponds) {
+      const cells = [...plan.values()].filter((c) => Math.hypot(c.u - p.at[0], c.o - p.at[1]) < p.r);
+      if (!cells.every((c) => c.kind === 'lava' && c.h === 0)) faults.push(`${key(...p.at)}: nicht ganz Lava`);
+      if (cells.length < 20) faults.push(`${key(...p.at)}: zu klein (${cells.length})`);
+      // ringsum Saum, dahinter freier Boden: kein Feld des Teichs nahe See, Fluss, Ring oder einer Gegend
+      for (const c of cells) {
+        if (Math.hypot((c.u - LAVA.lake.at[0]) / LAVA.lake.rx, (c.o - LAVA.lake.at[1]) / LAVA.lake.ry) < 2)
+          faults.push(`${key(...p.at)}: am See`);
+        if (LAVA.river.path.some(near(c, 8))) faults.push(`${key(...p.at)}: am Fluss`);
+        if (ring.some(near(c, 5))) faults.push(`${key(...p.at)}: am Ring`);
+        if (zoneAt(c.u, c.o)) faults.push(`${key(...p.at)}: in einer Gegend`);
+      }
+      // ein Feld außerhalb des Saums ist in jeder Richtung begehbar
+      for (const [du, dv] of FOUR) {
+        const rim = at(Math.round(p.at[0] + du * (p.r + 1)), Math.round(p.at[1] + dv * (p.r + 1)));
+        if (!walkable(rim)) faults.push(`${key(...p.at)}: Rand nicht begehbar`);
+      }
+    }
+    expect([...new Set(faults)]).toEqual([]);
   });
 });
 

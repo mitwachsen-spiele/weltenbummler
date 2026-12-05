@@ -29,7 +29,7 @@ export type Gang = {
   end: number; // letzte Reihe des Gangs durch den Felsring
   half: number; // Boden des Gangs: u von −half bis half
   wall: number; // daneben auf jeder Seite so viele Felder Wand
-  aside?: Aside; // Lage der Welt neben dem Gang, wenn der Kern sie gerückt hat (nur die Wolkenwelt, `asideOf`)
+  aside?: Aside; // Lage der Welt neben dem Gang, wenn der Kern sie gerückt hat (Wolkenwelt und Lava-Welt, `asideOf`)
 };
 
 /**

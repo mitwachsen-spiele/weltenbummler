@@ -15,7 +15,7 @@ import { kesselPlace, standHeight, type World } from '../../mitwachsen-world';
 import { lavaRow } from '../../mitwachsen-apron';
 import { PACK_IDS } from '../../mitwachsen-packs';
 import { EIS_PACK, LAVA_PACK, PACKS, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
-import { lanePath, lavaPlan, placeLava } from './mitwachsen-lava';
+import { lanePath, lavaPlan, onStegOf, placeLava } from './mitwachsen-lava';
 import { organSpots } from './mitwachsen-lava-spielorte-place';
 import { glutBox, glutTop, knobBoxes } from './mitwachsen-lava-look';
 import { pack } from '.';
@@ -34,15 +34,14 @@ const FOUR = [
 /** Die Welt eines Seeds mit Eis-Welt und Lava-Welt (nur mit Schalter gebaut: `beforeAll`) */
 const lavaWorld = (seed: number) => worldOf(seed, [EIS_PACK, LAVA_PACK]);
 const placeOf = (seed: number) => kesselPlace(seed, LAVA_PACK) as ReturnType<typeof placeLava>;
-/** Felder des Stegs durch die Klippe vor der Mündung (der Bau legt dort den Weg vom Gang, `gang.half` 2) */
 /** Die Säulen der Säulenorgel [quer, vom Tor weg]: Der Bau setzt sie über den Grundriss (Aufgabe 10) */
 const ORGAN = new Set(organSpots().steps.map((s) => `${s.at[0]},${s.at[1]}`));
-const onSteg = (u: number, o: number) => o <= 0 && Math.abs(u) <= 2;
 
 describe('Lava-Welt: gebaut hinter dem Lavator', () => {
   it.each(SEEDS)('Seed %i: Grundriss steht so in der Welt, Bett im Dampftal, Gegend `lava`', (seed) => {
     const w = lavaWorld(seed);
     const { at, bed } = placeOf(seed);
+    const onSteg = onStegOf(placeOf(seed));
     expect(w.worlds).toContain('lava');
     expect(w.homes.lava.bed).toEqual(bed);
     expect(w.cell(...bed).deco).toBe('bed');
@@ -158,6 +157,7 @@ describe('Lava-Welt: Rand `lava`', () => {
   it('Lava und Basaltklippen der Lava-Welt antworten als Rand `lava`, Knubbel und die Lava draußen nicht', () => {
     const w = lavaWorld(1);
     const { at } = placeOf(1);
+    const onSteg = onStegOf(placeOf(1));
     const kinds = new Map<string, Set<string | null>>();
     for (const c of lavaPlan().values()) {
       if (onSteg(c.u, c.o)) continue;

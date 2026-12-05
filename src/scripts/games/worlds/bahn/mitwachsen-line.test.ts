@@ -67,14 +67,15 @@ const LONG_RIDE = [2, 26, 221, ...FAR_OUT];
  * `TRAIN.pace`, `rideTicks`), je Seed die gemessene Dauer bis Bahnhof Fledermaus in Ticks (Zehntelsekunden), länger
  * darf sie nicht werden: Seed 221, die Grotte liegt weit weg, ihr Gang führt quer am Felsring entlang (248 Felder,
  * 28,2 s, mit und ohne Lava-Welt gleich); seit der Lava-Welt Seed 186 (264 Felder, 30 s, vorher 187 und 21,3 s), 657
- * (247 Felder, 28,1 s, vorher 194 und 22,1 s) und 418 (242 Felder, 27,5 s, vorher unter 20 s). Gemessen über Seeds
- * 1–900 (docs/games/lavawelt.md, Aufgabe 12); offen in docs/todo.md
+ * (247 Felder, 28,1 s, vorher 194 und 22,1 s) und 418 (242 Felder, 27,5 s, vorher unter 20 s). Seit die Lava-Welt
+ * schmal und tief ist (Aufgabe 15): 186 mit 280 Felder in 31,9 s, 657 mit 259 in 29,5 s, 418 mit 338 in 38,5 s.
+ * Gemessen über Seeds 1–900 (docs/games/lavawelt.md, Aufgaben 12 und 15); offen in docs/todo.md
  */
 const LONGER: ReadonlyMap<number, number> = new Map([
   [221, 282],
-  [186, 300],
-  [657, 281],
-  [418, 275],
+  [186, 319],
+  [657, 295],
+  [418, 385],
 ]);
 /**
  * Seeds, deren Grotte um zwei Ecken liegt (`zigzag` in mitwachsen-site.ts, seit der Wolkenwelt Seed 221, seit der

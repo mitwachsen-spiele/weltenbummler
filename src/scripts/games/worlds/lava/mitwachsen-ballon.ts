@@ -34,7 +34,7 @@ import { torAsleep, torBed, torOn, torWays } from './mitwachsen-ballon-tor';
 import { BEDS } from './mitwachsen-puenktchen';
 import type { RideRoute, Rider, Vehicle } from '../../mitwachsen-rider';
 import { line } from '../../mitwachsen-worldpath';
-import { standHeight, type GatePlace, type World } from '../../mitwachsen-world';
+import { GATE_HALF, standHeight, type GatePlace, type World } from '../../mitwachsen-world';
 
 /** Seine Kennung */
 export const BALLON: RideId = 'ballon';
@@ -243,12 +243,38 @@ function wayOf(world: World): { way: Point[]; g: GatePlace } | null {
   // erste Reihe der Bucht (`o` 1) auf der Seite, auf der er durch den Gang fliegt: so viele Reihen hinter der Tür
   const [m0, m1] = [field(0, 1), field(0, 2)];
   const depth = (m0[0] - g.mid[0]) * g.out[0] + (m0[1] - g.mid[1]) * g.out[1];
-  const bay = gateAt(g, depth, u);
+  // liegt die Welt neben dem Gang (Aufgabe 15, `Gang.aside`), um die Ecke ihres Stegs: so weit quer versetzt
+  const side = (m0[0] - g.mid[0]) * perp(g)[0] + (m0[1] - g.mid[1]) * perp(g)[1];
+  const bay = gateAt(g, depth, side + u);
   const row = (m1[0] - m0[0]) * g.out[0] + (m1[1] - m0[1]) * g.out[1]; // eine Reihe weiter in die Bucht
   const turn = add(bay, g.out, row * (LAVA.balloon.at[1] - 1)); // in der Reihe des Halts
   const land = plateRow(g, u);
   const front = add(land, g.out, -FRONT);
-  return { way: [home, turn, bay, land, front, stop], g };
+  // um die Ecke ohne `bay`: Er liegt auf der Geraden von `turn` zur Ecke, teilte sie aber, und der Bogen dort fände
+  // nur das kurze Stück von der Mündung bis zum Querstück
+  const corner = cornerOf(world, g, depth, side, u);
+  return { way: [home, turn, ...(corner.length ? corner : [bay]), land, front, stop], g };
+}
+
+/**
+ * Wegpunkte um die Ecke des Stegs einer gerückten Lava-Welt (quer um `side` neben dem Gang, Mündung in Reihe `depth`):
+ * schräg über das Querstück des Stegs, von seinem Rand auf der Seite der Welt zum anderen Rand auf der des Gangs; leer
+ * ohne Versatz. Das Querstück liegt dort, wo der Steg von der Mündung zurück endet (sein letztes Feld ist der Rand des
+ * Querstücks, `GATE_HALF` vor dessen Mitte). Schräg, nicht über zwei rechte Winkel: Das Querstück ist oft nur 5 bis 8
+ * Felder lang, zwei rechte Winkel darauf hätten nur Bögen mit Halbmesser 2,5 bis 4 (Knick je Bild über 6°); schräg
+ * bleiben es über 6
+ */
+function cornerOf(world: World, g: GatePlace, depth: number, side: number, u: number): Point[] {
+  if (!side) return [];
+  let t = depth - 1;
+  while (
+    t > 0 &&
+    world.cell(...gateAt(g, t - 1, side)).region === 'lava' &&
+    !world.cell(...gateAt(g, t - 1, side)).solid
+  )
+    t--;
+  const turn = t + GATE_HALF;
+  return [gateAt(g, turn + GATE_HALF, side + u), gateAt(g, turn - GATE_HALF, u)];
 }
 
 function build(world: World): RideRoute | null {
