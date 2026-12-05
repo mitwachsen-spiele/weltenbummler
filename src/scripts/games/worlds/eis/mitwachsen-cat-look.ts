@@ -15,6 +15,7 @@ import type { RideEvent } from '../../mitwachsen-pack-types';
 import { parked } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
+import { shownPos } from '../../../../lib/games/glide-clock';
 import type { State } from '../../mitwachsen-state';
 import type { Box } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
@@ -75,7 +76,7 @@ export function catBodies(state: State, world: World, at: RideAt): readonly Ride
   if (!ride && !parked(CAT_SPEC, r, state, world)) return [];
   let p = 0;
   if (ride) {
-    p = ride.phase === 'go' ? Math.max(0, ride.pos - ride.speed * (1 - at.frac)) : ride.pos;
+    p = ride.phase === 'go' ? shownPos(ride, at) : ride.pos;
     if (at.reduced && p < r.path.length - 1) p = Math.floor(ride.pos / JUMP) * JUMP;
   }
   const spot = along(r.path, p, world, !at.reduced && !!ride); // am Halt ohne Fahrt wie bisher genau auf dem Feld

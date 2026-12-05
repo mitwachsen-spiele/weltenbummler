@@ -10,6 +10,7 @@ import { waystoneSparks } from './mitwachsen-waystone-look';
 import { later } from '../../lib/games/later';
 import { chunkOf } from '../../lib/games/chunks';
 import { projection } from '../../lib/games/front';
+import { glide, glideFrac, type Glide } from '../../lib/games/glide-clock';
 import type { World3D as World3DType } from './mitwachsen-3d';
 import { GAME_COLORS, LOOK, SPECIES, TIRED_TALK, realmOfAnimal, type GateId } from '../../data/games/mitwachsen';
 import { LANTERN_SPARKS } from '../../data/games/mitwachsen-hoehle';
@@ -183,6 +184,8 @@ class LarmicMitwachsen extends HTMLElement {
   private friend = new FriendLook(); // der Funkelfreund des Hinführens (mitwachsen-sight-look.ts)
   private rides: readonly RideBody[] = []; // Körper eines Fahrzeugs in diesem Bild (aus dem Welt-Paket)
   private tickAt = 0; // wann der letzte Takt lief (das Fahrzeug gleitet zwischen den Takten weiter)
+  private tickCount = 0; // Takte seit dem Start, für die glatte Uhr der Fahrzeuge
+  private glideAt: Glide | undefined; // glatte Uhr der Fahrzeuge im vorigen Bild (src/lib/games/glide-clock.ts)
   private lastInput = 0; // letzte Eingabe: Spielt lange niemand, setzt sich die Figur und liest
   private pose: Pose = 'stand';
   private warmUntil = 0; // bis dahin wärmt die Figur am Rand der Lava die Hände (ms)
@@ -449,7 +452,7 @@ class LarmicMitwachsen extends HTMLElement {
   private apply(cmd: Cmd) {
     if (this.opening !== this.live) return; // die alte Welt ruht, bis die neue steht
     if (cmd.type !== 'tick' || this.state.ride) this.lastInput = performance.now(); // jemand spielt (auch: fährt)
-    if (cmd.type === 'tick') this.tickAt = performance.now();
+    if (cmd.type === 'tick') [this.tickAt, this.tickCount] = [performance.now(), this.tickCount + 1];
     // nur ein neuer Druck (kein gehaltener Pfeil) steigt in ein Fahrzeug
     else if (cmd.type === 'move' && this.pace.lastFresh && !cmd.fresh) cmd = { ...cmd, fresh: true };
     const go = () => (this.pace.halt('pause', performance.now()), this.apply(cmd)); // nach Blinzeln: Takt frisch
@@ -815,11 +818,25 @@ class LarmicMitwachsen extends HTMLElement {
   private rideFrame(t: number, night: number) {
     const asleep = this.state.sleeping ? this.nights.out((t - this.nightSince) / 1000) : []; // nach „Gute Nacht“
     const frac = Math.min(1, (t - this.tickAt) / TICK_MS);
+    // die glatte Uhr: gleichmäßig mit der Zeit, auch wenn ein Takt auf ein langes Bild wartet (Aufgabe 17)
+    this.glideAt = glide(this.glideAt, t, this.tickCount, this.tickAt, TICK_MS);
+    const smooth = glideFrac(this.glideAt, this.tickCount);
     // Laterne und Lampen am Abend und nachts, ab 20 min warmes Licht (Fensterband des Zugs)
     const { lit, warm, evening: eve } = rideLight(night, evening(this.tired), this.state.sleeping, this.state.late);
     const calm = this.calm(); // Elternschalter „Kamera bewegen“
     // Abend wie in der Szene, Nacht ohne den Deckel der Gegend (`RideAt.night`)
-    const at = { now: t, frac, reduced: this.reduced.matches, lit, warm, asleep, calm, evening: eve, night };
+    const at = {
+      now: t,
+      frac,
+      glide: smooth,
+      reduced: this.reduced.matches,
+      lit,
+      warm,
+      asleep,
+      calm,
+      evening: eve,
+      night,
+    };
     // die Figur sitzt nur im Fahrzeug ihrer Fahrt (`ownSeat`), wie viele Pakete auch Körper liefern; ein Mitfahrer
     // (Glitzi im Zug) sitzt im Wagen mit Platz für ihn (`withPillion`)
     const all = this.renderer.all((v) => v.bodies?.(this.state, this.world, at) ?? []);

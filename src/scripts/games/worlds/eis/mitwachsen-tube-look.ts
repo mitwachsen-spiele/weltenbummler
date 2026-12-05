@@ -14,6 +14,7 @@ import type { Cell } from '../../mitwachsen-cell';
 import type { RideEvent } from '../../mitwachsen-pack-types';
 import { ridden } from '../../mitwachsen-ride-save';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
+import { shownPos } from '../../../../lib/games/glide-clock';
 import type { State } from '../../mitwachsen-state';
 import type { Box } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
@@ -71,7 +72,7 @@ export function tubeBodies(state: State, world: World, at: RideAt): readonly Rid
   };
   let p = 0;
   if (ride) {
-    p = ride.phase === 'go' ? Math.max(0, ride.pos - ride.speed * (1 - at.frac)) : ride.pos;
+    p = ride.phase === 'go' ? shownPos(ride, at) : ride.pos;
     if (at.reduced) p = Math.floor(ride.pos); // ohne Gleiten: von Feld zu Feld
   } else if (!at.reduced && state.alighted?.id === TUBE) {
     const since = state.tick + at.frac - state.alighted.at;

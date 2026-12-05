@@ -32,6 +32,7 @@ import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import { parked } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
+import { shownPos } from '../../../../lib/games/glide-clock';
 import { lapsIn, type RideRoute } from '../../mitwachsen-rider';
 import type { State } from '../../mitwachsen-state';
 import type { Box, DrawDeco } from '../../mitwachsen-view';
@@ -232,7 +233,7 @@ function highlight(
 /** Fortschritt der Fahrt im Bild (zwischen den Takten weiter; bei reduzierter Bewegung in Sprüngen), am Kreis 0 */
 function progressOf(ride: Ride | undefined, len: number, at: RideAt): number {
   if (!ride) return 0;
-  const p = ride.phase === 'go' ? Math.max(0, ride.pos - ride.speed * (1 - at.frac)) : ride.pos;
+  const p = ride.phase === 'go' ? shownPos(ride, at) : ride.pos;
   return at.reduced && p < len ? Math.floor(ride.pos / JUMP) * JUMP : p;
 }
 

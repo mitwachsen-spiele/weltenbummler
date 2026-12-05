@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import { BEHIND, LAG, glide, glideFrac, shownPos, type Glide } from './glide-clock';
+
+const TICK = 100;
+
+/**
+ * Spielt Takte zu den Zeiten `tickTimes` (ms) und Bilder je `frame` ms bis `end`, wie die Seite (ein Takt, der in ein
+ * Bild fällt, läuft vor ihm). Liefert je Bild die Uhr im Bild (Takte) und den alten Bruchteil (Zeit seit dem Takt)
+ */
+function play(tickTimes: readonly number[], frame: number, end: number) {
+  let [count, tickAt, g, i] = [0, 0, undefined as Glide | undefined, 0];
+  const out: { shown: number; raw: number }[] = [];
+  for (let t = frame; t <= end; t += frame) {
+    while (i < tickTimes.length && tickTimes[i]! <= t) [tickAt, count, i] = [tickTimes[i]!, count + 1, i + 1];
+    if (!count) continue;
+    g = glide(g, t, count, tickAt, TICK);
+    const f = glideFrac(g, count);
+    expect(f).toBeGreaterThanOrEqual(-LAG - 1e-9);
+    expect(f).toBeLessThanOrEqual(1 + 1e-9);
+    out.push({ shown: count - 1 + f, raw: count - 1 + Math.min(1, (t - tickAt) / TICK) });
+  }
+  return out;
+}
+/** Schritte der Uhr je Bild (Takte), ab dem zweiten Bild */
+const steps = (xs: readonly number[]) => xs.slice(1).map((x, i) => x - xs[i]!);
+
+describe('glide: die glatte Uhr der Fahrzeuge', () => {
+  // gemessen in Chromium, wenn jedes Bild 35 ms dauert: Der Takt wartet auf das Bild (Abstände 70 bis 141 ms)
+  const JITTER = [106, 105, 105, 70, 105, 105, 105, 105, 105, 105, 70, 105, 141, 70, 105, 106, 70, 106, 105, 141, 70];
+  const times = JITTER.reduce<number[]>((acc, d) => [...acc, (acc.at(-1) ?? 0) + d], [0]);
+
+  it('regelmäßige Takte: gleichmäßige Schritte, ein halber Takt hinter dem Stand', () => {
+    const ticks = Array.from({ length: 30 }, (_, k) => k * TICK);
+    const run = play(ticks, 16, 2900);
+    const late = steps(run.slice(10).map((r) => r.shown));
+    for (const s of late) expect(s).toBeCloseTo(0.16, 3);
+    for (const r of run.slice(10)) expect(r.raw - r.shown).toBeCloseTo(BEHIND, 2);
+  });
+
+  it('Takte, die auf lange Bilder warten: die alte Uhr steht und springt, die glatte läuft gleichmäßig weiter', () => {
+    const run = play(times, 35, times.at(-1)!);
+    const old = steps(run.map((r) => r.raw)).slice(4);
+    const shown = steps(run.map((r) => r.shown)).slice(4);
+    // alt: mal kein Schritt (der Takt kommt zu spät), mal ein doppelter
+    expect(Math.min(...old)).toBeLessThan(0.05);
+    expect(Math.max(...old)).toBeGreaterThan(0.6);
+    // glatt: jedes Bild etwa gleich weit (0,35 Takte), nie rückwärts
+    expect(Math.min(...shown)).toBeGreaterThan(0.25);
+    expect(Math.max(...shown)).toBeLessThan(0.45);
+    // und sie bleibt beim Takt: nie davor, höchstens einen Takt dahinter
+    for (const r of run) expect(r.raw - r.shown).toBeGreaterThanOrEqual(-1e-9);
+    for (const r of run.slice(4)) expect(r.raw - r.shown).toBeLessThan(1);
+  });
+
+  it('nie über den letzten Takt hinaus: steht der Takt (Menü), hält sie dort an', () => {
+    let g = glide(undefined, 1000, 5, 1000, TICK);
+    for (let t = 1016; t < 3000; t += 16) g = glide(g, t, 5, 1000, TICK);
+    expect(glideFrac(g, 5)).toBe(1);
+  });
+
+  it('weit daneben (neue Welt, lange Pause): springt aufs Ziel; ohne vorigen Stand ebenso', () => {
+    expect(glide(undefined, 1050, 3, 1000, TICK).c).toBeCloseTo(2.5 - BEHIND);
+    const g = glide({ c: 2, t: 1000 }, 1050, 40, 1000, TICK);
+    expect(g.c).toBeCloseTo(39.5 - BEHIND);
+    expect(g.t).toBe(1050);
+  });
+
+  it('shownPos: vom Stand des letzten Takts um den Bruchteil zurück, nach der glatten Uhr, sonst `frac`; nie unter `from`', () => {
+    const ride = { pos: 10, speed: 0.5 };
+    expect(shownPos(ride, { frac: 1 })).toBe(10);
+    expect(shownPos(ride, { frac: 0 })).toBe(9.5);
+    expect(shownPos(ride, { frac: 1, glide: -1 })).toBe(9);
+    expect(shownPos({ pos: 0.2, speed: 0.5 }, { frac: 0 })).toBe(0);
+    expect(shownPos({ pos: 3, speed: 0.5 }, { frac: 0 }, 2.8)).toBe(2.8);
+  });
+});
