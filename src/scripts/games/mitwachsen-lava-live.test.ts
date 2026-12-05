@@ -68,8 +68,9 @@ describe('mit LAVA_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // #125 Aufgabe 1 (Basaltbrocken an den Orten, Dampftal ohne Moospolster mit gemischtem Rand, Säulenfeld und
     // Säulendach ohne Sand, nur Felder der Lava-Welt): vorher 25155a9d; #125 Aufgabe 2 (runder Krater mit See, Rand aus
     // Lava und Dampfbank, Rundweg, Wegzeichen, Lava-Damm, Glutpfütze, kein Fluss und keine Brücken): vorher 0163486e;
-    // Nachtrag der Prüfung (kleinerer Krater, See vorn am Bett, breiter Rundweg): vorher ec26732e
-    expect(printOf(w)).toBe('7539473b');
+    // Nachtrag der Prüfung (kleinerer Krater, See vorn am Bett, breiter Rundweg): vorher ec26732e; Fülle passend zum
+    // kleineren Krater (bis 76 feste Dinge, ums Bett 7-mal so dicht): vorher 7539473b
+    expect(printOf(w)).toBe('02218e98');
     expect(w.worlds).toContain('lava');
     const bare = worldOf(1, PACKS);
     // das Bett der Lava-Welt kennt erst ihr Paket (ohne steht dort ein Ersatz)

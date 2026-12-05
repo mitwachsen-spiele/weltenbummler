@@ -279,11 +279,13 @@ export const LAVA = {
    * `share` der freien Felder, an Wegen und Seeufer `near`-mal so dicht, am Bett `bed`-mal, in weichen Flecken `patch`).
    * Frei bleiben (Radius in Feldern, `keep`): Garten ums Bett, Mündung, Halte, Spielorte und die Dinge von Wetter und
    * Licht, Wegzeichen, Lieblingsorte der Tiere; nie auf Krustensaum, Lava, Rundweg, Moospolster oder einem freigehaltenen
-   * Platz. Der Krater ist halb so groß wie die Welt davor, darum halb so viele feste Dinge
+   * Platz. Der Krater ist halb so groß wie die Welt davor, darum gut halb so viele feste Dinge (gemessen über Seeds 1–20
+   * 72 bis 76); ums Bett 7-mal so dicht, weil dort Rundweg und Halte viel Platz freihalten (mit 5 war es in Seed 17
+   * dort dünner als weiter weg)
    */
   fill: {
-    solid: { count: 80, apart: 4, band: 2, vents: 12 },
-    flat: { share: 0.075, near: 2.4, bed: 5, patch: 5 },
+    solid: { count: 76, apart: 4, band: 2, vents: 12 },
+    flat: { share: 0.075, near: 2.4, bed: 7, patch: 5 },
     keep: { garden: 6.5, mouth: 3, halt: 2.5, play: 1.5, thing: 1.5, haunt: 1.5 },
   },
 } as const;
