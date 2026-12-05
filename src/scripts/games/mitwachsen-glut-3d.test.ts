@@ -2,7 +2,7 @@
 // nur neu geschrieben wird, wenn sich ein Bild, ein Atemzug oder das Abkühlen ändert; gleiche Bildpunkte wie in 2D.
 import { describe, expect, it } from 'vitest';
 import { GLUT_RINGS, GLUT_SLOTS, breathOf, frameOf, glutPixels, ringOf, slotOf } from './mitwachsen-glut-block';
-import { GLUT_H, GLUT_W, GlutTexture, glutQuad, glutUV } from './mitwachsen-glut-3d';
+import { GLUT_H, GLUT_W, GlutTexture, glutQuad, glutUV, lavaCool } from './mitwachsen-glut-3d';
 import { Geo } from './mitwachsen-geo';
 
 const lake = {
@@ -27,15 +27,15 @@ describe('Block-Lava in 3D', () => {
     const t = new GlutTexture();
     expect(t.data).toHaveLength(GLUT_W * GLUT_H * 4);
     expect(t.update(0, true, 0)).toBe(false); // gebaut wie mit reduzierter Bewegung, nichts Neues
-    expect(t.update(10, false, 0)).toBe(true); // bewegt: die Takte stehen woanders
+    expect(t.update(1800, false, 0)).toBe(true); // bewegt: die Takte stehen woanders
     // danach nur, wenn ein Takt wechselt: in einer Minute so oft, wie es Wechsel gibt, nie je Bild
     let writes = 0;
-    for (let now = 10; now < 60_010; now += 16) if (t.update(now, false, 0)) writes++;
+    for (let now = 1800; now < 60_010; now += 16) if (t.update(now, false, 0)) writes++;
     expect(writes).toBeGreaterThan(300); // zwölf Takte, je etwa jede Sekunde
     expect(writes).toBeLessThan(800); // nicht in jedem der 3750 Bilder
-    t.update(10, false, 0);
+    t.update(1800, false, 0);
     // die Kachel von Takt s, Ring r: oben (v1) ihre hinterste Zeile, wie in 2D
-    const now = 10;
+    const now = 1800;
     for (const [s, r] of [
       [0, 0],
       [5, 1],
@@ -52,7 +52,7 @@ describe('Block-Lava in 3D', () => {
           Array.from(px.subarray((j * 8 + i) * 4, (j * 8 + i) * 4 + 4)),
         );
     }
-    expect(t.update(10, false, 1)).toBe(true); // die Herdplatten-Nacht schreibt neu
+    expect(t.update(1800, false, 1)).toBe(true); // die Herdplatten-Nacht schreibt neu
     t.dispose();
   });
 
@@ -60,5 +60,12 @@ describe('Block-Lava in 3D', () => {
     const t = new GlutTexture();
     for (let now = 0; now < 30_000; now += 97) expect(t.update(now, true, 0)).toBe(false);
     t.dispose();
+  });
+
+  it('kühlt nur in der Lava-Welt ab, wie in 2D: Lava draußen in der Landschaft bleibt auch nachts am Tag', () => {
+    const views = { cool: (sc: { evening: number; night: number }) => Math.max(sc.evening, sc.night) };
+    const night = { evening: 1, night: 1 };
+    expect(lavaCool({ realm: 'lava', ...night }, views)).toBe(1);
+    for (const realm of ['lichtung', 'eis', 'hoehle']) expect(lavaCool({ realm, ...night }, views)).toBe(0);
   });
 });

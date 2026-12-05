@@ -6,8 +6,9 @@
 //   1,5 s zu einer eigenen Zeit (`frameOf`): nie alle zugleich. Bei reduzierter Bewegung steht das Bild.
 // - Ringe: Die Farbe hängt vom Abstand zum Ufer ab, in klaren Stufen (`ringOf`): außen tiefes Orange, dann Honig, in der
 //   Mitte ein Herz in Vanille (`GLUT_DAY`). Nie Rot: Grün bleibt in jeder Farbe über 0,5 · Rot.
-// - Atmen: Langsam wird nacheinander jeder Ring einen Ton heller und wieder dunkler, vom Herz nach außen (`breathOf`), alle
-//   `BREATH_MS`; bei reduzierter Bewegung ruht es.
+// - Atmen: Langsam wird nacheinander jeder Ring heller und wieder dunkler, vom Herz nach außen (`breathOf`), alle
+//   `BREATH_MS`; weich an- und abschwellend in `BREATH_LEVELS` kleinen Stufen (nie ein Sprung, kein Blinken); bei
+//   reduzierter Bewegung ruht es.
 // - Herdplatten-Nacht: Zur Bettzeit und nachts mischt sich jeder Ring in `COOL_STEPS` Stufen zu tiefem Bernstein
 //   (`GLUT_NIGHT`); wie stark, sagt die Welt der Lava (`View2D.cool`, `View3D.cool`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, „Block-Lava“)
@@ -32,8 +33,10 @@ export const GLUT_NIGHT: readonly GlutRing[] = [
   { base: '#d8952c', dark: '#c98626', light: '#e0a234' },
   { base: '#e8b458', dark: '#dca448', light: '#efc272' },
 ];
-/** So viel wird ein Ring beim Atmen heller (Anteil zu `BREATH_TO`): ein Ton */
-const BREATH_K = 0.4;
+/** So viele Stufen hat ein Atemzug bis zum hellsten Ton (feste Farben, Kacheln und Textur bleiben gemerkt) */
+export const BREATH_LEVELS = 3;
+/** So viel wird ein Ring auf der höchsten Stufe heller (Anteil zu `BREATH_TO`); je Stufe ein Drittel davon */
+const BREATH_K = 0.3;
 const BREATH_TO = '#fff6d8';
 
 /** Bilder der Kachel: `.` Grund, `d` dunkler Fleck, `e` heller Fleck (Zeile 0 hinten, Spalte 0 links) */
@@ -64,16 +67,20 @@ export function frameOf(slot: number, now: number, reduced: boolean): number {
   return (s.first + Math.floor((now + s.offset) / s.period)) % GLUT_FRAMES.length;
 }
 
-/** Ein Atemzug dauert so lange; darin leuchtet jeder Ring `BREATH_ON` ms, der nächste `BREATH_STEP` ms später */
+/** Ein Atemzug dauert so lange; darin schwillt jeder Ring `BREATH_ON` ms an und ab, der nächste `BREATH_STEP` ms später */
 export const BREATH_MS = 12_000;
-const BREATH_ON = 2400;
+const BREATH_ON = 3600;
 const BREATH_STEP = 1600;
 
-/** Ist der Ring `ring` zur Zeit `now` einen Ton heller (1) oder nicht (0)? Erst das Herz, dann nach außen; reduziert: 0 */
-export function breathOf(ring: number, now: number, reduced: boolean): 0 | 1 {
+/**
+ * Wie hell ist der Ring `ring` zur Zeit `now` (0 … `BREATH_LEVELS`)? Ein Dreieck über `BREATH_ON`, in Stufen geteilt:
+ * Stufe für Stufe hinauf und wieder hinab, jede gut 0,5 s. Erst das Herz, dann nach außen; reduziert: 0
+ */
+export function breathOf(ring: number, now: number, reduced: boolean): number {
   if (reduced) return 0;
   const t = (((now - (GLUT_RINGS - 1 - ring) * BREATH_STEP) % BREATH_MS) + BREATH_MS) % BREATH_MS;
-  return t < BREATH_ON ? 1 : 0;
+  if (t >= BREATH_ON) return 0;
+  return Math.round(BREATH_LEVELS * (1 - Math.abs((2 * t) / BREATH_ON - 1)));
 }
 
 /** So viele Stufen hat das Abkühlen (feste Farben, keine Rechnung je Feld und Bild) */
@@ -88,15 +95,26 @@ const mixRgb = (a: string, b: string, k: number) => {
 };
 const hexOf = (c: readonly number[]) => `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 
-/** Farben des Rings `ring` beim Abkühlen `step` (0 … `COOL_STEPS`) und Atmen `breath` */
-export function ringColors(ring: number, breath: 0 | 1, step: number): GlutRing {
-  const r = Math.min(GLUT_RINGS - 1, Math.max(0, ring));
-  const k = Math.min(COOL_STEPS, Math.max(0, step)) / COOL_STEPS;
-  const one = (key: keyof GlutRing) => {
-    const cooled = hexOf(mixRgb(GLUT_DAY[r]![key], GLUT_NIGHT[r]![key], k));
-    return breath ? hexOf(mixRgb(cooled, BREATH_TO, BREATH_K)) : cooled;
+const palettes = new Map<number, GlutRing>();
+/**
+ * Farben des Rings `ring` beim Abkühlen `step` (0 … `COOL_STEPS`) und Atmen `breath` (0 … `BREATH_LEVELS`); einmal je
+ * Art gerechnet (in 2D fragt jedes Lavafeld in jedem Bild)
+ */
+export function ringColors(ring: number, breath: number, step: number): GlutRing {
+  const r = Math.min(GLUT_RINGS - 1, Math.max(0, Math.round(ring)));
+  const s = Math.min(COOL_STEPS, Math.max(0, Math.round(step)));
+  const l = Math.min(BREATH_LEVELS, Math.max(0, Math.round(breath)));
+  const key = (r * (BREATH_LEVELS + 1) + l) * (COOL_STEPS + 1) + s;
+  const known = palettes.get(key);
+  if (known) return known;
+  const [k, b] = [s / COOL_STEPS, (l / BREATH_LEVELS) * BREATH_K];
+  const one = (part: keyof GlutRing) => {
+    const cooled = hexOf(mixRgb(GLUT_DAY[r]![part], GLUT_NIGHT[r]![part], k));
+    return b ? hexOf(mixRgb(cooled, BREATH_TO, b)) : cooled;
   };
-  return { base: one('base'), dark: one('dark'), light: one('light') };
+  const pal = { base: one('base'), dark: one('dark'), light: one('light') };
+  palettes.set(key, pal);
+  return pal;
 }
 
 const tiles = new Map<string, Uint8ClampedArray>();
@@ -104,7 +122,7 @@ const tiles = new Map<string, Uint8ClampedArray>();
  * Bildpunkte einer Kachel: Bild `frame`, Ring `ring`, Atmen `breath`, Abkühlen `step`; 8 × 8 RGBA, Zeile 0 hinten.
  * Einmal je Art gebaut
  */
-export function glutPixels(frame: number, ring: number, breath: 0 | 1, step: number): Uint8ClampedArray {
+export function glutPixels(frame: number, ring: number, breath: number, step: number): Uint8ClampedArray {
   const k = `${frame}|${ring}|${breath}|${step}`;
   const known = tiles.get(k);
   if (known) return known;

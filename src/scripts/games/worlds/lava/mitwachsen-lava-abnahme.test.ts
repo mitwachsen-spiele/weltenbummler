@@ -7,12 +7,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { THEME_COLORS, animalId, type Point } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
-import { PUNKT_FINE } from '../../../../data/games/worlds/lava/mitwachsen-puenktchen-model';
-import { DIRS, type Dir } from '../../../../lib/games/front';
+import { PUENKTCHEN_COLORS, puenktchenParts } from '../../../../data/games/worlds/lava/mitwachsen-ballon-model';
+import { BELLY, PUNKT_FINE, PUNKT_MODEL } from '../../../../data/games/worlds/lava/mitwachsen-puenktchen-model';
+import { DIRS, type Dir, type Part } from '../../../../lib/games/front';
 import type { Cell } from '../../mitwachsen-cell';
 import { devProgress } from '../../mitwachsen-dev';
 import { flow, FUGE, FUGE_DIM, voxels } from '../../mitwachsen-gate-lava';
-import { OCHRE, flatColors } from '../../mitwachsen-ground-2d';
+import { BASALT, OCHRE, flatColors } from '../../mitwachsen-ground-2d';
 import { leader } from '../../mitwachsen-guide';
 import { mapColor } from '../../mitwachsen-map';
 import { postcard } from '../../mitwachsen-plate';
@@ -117,6 +118,31 @@ describe('Pünktchen tagsüber auf seinem warmen Stein (Abnahme, Punkt 2)', () =
     expect(view.bodies?.(s, w, AT).some((b) => b.id === 'lava:punkt:tag')).toBe(true);
     // er ist kein Wesen: Er folgt nie und führt nie (Entscheidung 2)
     expect(s.animals.some((a) => a.id === PUNKT)).toBe(false);
+  });
+
+  it('auf schokobraunem Boden gut zu sehen (#125): heller Bauch in Creme seitlich unter dem Körper, Kinnfleck, Punkte leuchten', () => {
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5]
+        .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: string, b: string) => {
+      const [lo, hi] = [lum(a), lum(b)].sort((p, q) => p - q) as [number, number];
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    for (const belly of [BELLY, PUENKTCHEN_COLORS.belly[0]])
+      for (const ground of [BASALT.top, BASALT.side]) expect(contrast(belly, ground), belly).toBeGreaterThanOrEqual(4);
+    // der Bauch ragt seitlich unter dem Körper hervor (sonst sähe man ihn nur von unten), vorn ein Kinnfleck
+    for (const parts of [PUNKT_MODEL, puenktchenParts(5)]) {
+      const color = (p: Part) => p[6];
+      const bellies = parts.filter((p) => color(p) === BELLY || color(p) === PUENKTCHEN_COLORS.belly[0]);
+      const body = parts.reduce((a, p) => (p[3] * p[4] > a[3] * a[4] && color(p) !== color(bellies[0]!) ? p : a));
+      expect(bellies.some((p) => p[4] > body[4])).toBe(true);
+      expect(bellies.length).toBeGreaterThanOrEqual(2);
+    }
+    expect(PUNKT_FINE.some((p) => p[9]?.halo)).toBe(true); // die Punkte leuchten weich
+    expect(puenktchenParts(5).some((p) => p[9]?.halo)).toBe(true);
   });
 
   it('vor dem Öffnen und im Schlaf nicht (dann liegt er zur guten Nacht eingerollt dort)', () => {

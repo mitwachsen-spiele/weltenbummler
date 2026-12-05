@@ -345,8 +345,12 @@ export const LAVA_COLORS = {
    * etwas Asche-Beige, leuchtet nicht), an in Vanille und Honig mit weichem Schein; nie Rot
    */
   lantern: { off: ['#8c7b6c', '#a8988a'] as const, on: ['#f2c27a', '#ffe9a8'] as const },
-  /** Glutstein am Brückenkopf: runder Basalt, oben die Glut wie Honig (schlafend gedämpft, wach hell) */
-  ember: { sleep: ['#c98a4a', '#d9a066'] as const, awake: ['#ff7a1a', '#ffd34d'] as const },
+  /**
+   * Glutstein am Brückenkopf: runder Basalt, oben die Glut wie Honig (schlafend gedämpft, wach hell). Wach in den Farben
+   * der Block-Lava (#125: tiefes Orange des äußeren Rings, heller Fleck des Honigrings), nie Rot; gleich gehalten durch
+   * den Test
+   */
+  ember: { sleep: ['#c98a4a', '#d9a066'] as const, awake: ['#f7942c', '#ffd35e'] as const },
   /** Aktionsgold (wie überall im Spiel): Rand am Glutstein, solange seine Brücke aus ist („hier kannst du etwas tun“) */
   gold: ACTION_GOLD,
   /**

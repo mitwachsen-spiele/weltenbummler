@@ -59,6 +59,13 @@ export class GlutRow {
     const map = this.layers[layer];
     let list = map.get(color);
     if (!list) map.set(color, (list = []));
+    // schließt es genau rechts an das letzte Rechteck derselben Farbe an (gleiche Höhe), wird jenes nur breiter: Der
+    // Grund eines Rings ist so je Lauf von Feldern ein Rechteck statt eines je Feld
+    const n = list.length;
+    if (n && list[n - 4]! + list[n - 2]! === x0 && list[n - 3] === y0 && list[n - 1] === y1 - y0) {
+      list[n - 2] = x1 - list[n - 4]!;
+      return;
+    }
     list.push(x0, y0, x1 - x0, y1 - y0);
   }
 

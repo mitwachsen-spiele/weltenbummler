@@ -73,7 +73,7 @@ import { homeAt, openRoof } from './mitwachsen-home';
 import { turnHead } from './mitwachsen-air';
 import { drawDeco, railed, type DecoAt } from './mitwachsen-view';
 import { Views3D, type Air, type Ground } from './mitwachsen-view-3d';
-import { GlutTexture, glutQuad } from './mitwachsen-glut-3d';
+import { GlutTexture, glutQuad, lavaCool } from './mitwachsen-glut-3d';
 import { DUSK_SKY, nightMix, sunLevel, type Rgb } from './mitwachsen-dusk';
 import { tufts } from './mitwachsen-trees-3d';
 import { decoBoxes } from './mitwachsen-deco-look';
@@ -462,8 +462,10 @@ export class World3D {
     this.platforms.sync(state, sc);
     this.notes.update(state, sc.now, sc.reduced);
     this.glow.color.setRGB(...this.views.glow(sc.aurora, sc.reduced, sc.now));
-    // Block-Lava: Bildwechsel, Atmen der Ringe und Herdplatten-Nacht der Lava-Welt (tiefer Bernstein, nie Schwarz)
-    const cool = this.views.cool(sc);
+    // Block-Lava: Bildwechsel, Atmen der Ringe und Herdplatten-Nacht der Lava-Welt (tiefer Bernstein, nie Schwarz).
+    // Abgekühlt nur in der Lava-Welt, wie in 2D: Die Lava draußen in der Landschaft und vor dem Lavator bleibt am Tag
+    // (eine Textur für alle Lava; in der Lava-Welt ist keine Lava ohne Welt zu sehen)
+    const cool = lavaCool(sc, this.views);
     this.glut.update(sc.now, sc.reduced, cool);
     this.glutMat.emissiveIntensity = GLUT_GLOW * (1 - 0.45 * cool);
     this.views.layers(this.scene, world, state, sc); // was die Welt-Pakete je Bild nachführen (Fuß- und Schneespur)

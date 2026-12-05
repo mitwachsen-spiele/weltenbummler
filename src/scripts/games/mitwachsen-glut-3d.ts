@@ -27,6 +27,17 @@ export const GLUT_H = GLUT_RINGS * 8;
 const Z = 0.6;
 const WHITE = new Color('#ffffff');
 
+/** Was `lavaCool` von der Szene und den 3D-Teilen der Welt-Pakete braucht */
+type CoolScene = { realm: string; evening: number; night: number };
+type CoolViews = { cool(sc: Pick<CoolScene, 'evening' | 'night'>): number };
+
+/**
+ * Wie weit die Lava in 3D abgekühlt ist: nur in der Lava-Welt (`View3D.cool` ihres Pakets), sonst 0. Wie in 2D, wo nur
+ * Lava mit der Welt `lava` abkühlt: Die Lava draußen in der Landschaft und vor dem Lavator bleibt auch nachts am Tag.
+ * Eine Textur zeigt alle Lava; in der Lava-Welt ist keine Lava ohne Welt zu sehen
+ */
+export const lavaCool = (sc: CoolScene, views: CoolViews) => (sc.realm === 'lava' ? views.cool(sc) : 0);
+
 /** Ausschnitt der Kachel von Takt `slot` und Ring `ring`: u0, v0 (vorn links), u1, v1 (hinten rechts) */
 export function glutUV(slot: number, ring: number): [number, number, number, number] {
   return [slot / GLUT_SLOTS, ring / GLUT_RINGS, (slot + 1) / GLUT_SLOTS, (ring + 1) / GLUT_RINGS];

@@ -2,6 +2,7 @@
 // Herdplatten-Nacht, kein Rot; bei reduzierter Bewegung steht alles.
 import { describe, expect, it } from 'vitest';
 import {
+  BREATH_LEVELS,
   BREATH_MS,
   COOL_STEPS,
   FRAME_MS,
@@ -20,7 +21,7 @@ import {
 } from './mitwachsen-glut-block';
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
-/** Rot: viel Rot und Grün unter der Hälfte davon (Orange #ff7a1a ist es nicht, Rost #b8380a schon) */
+/** Rot: viel Rot und Grün unter der Hälfte davon (Honig-Orange #f7942c ist es nicht, Rost #b8380a und das alte #ff7a1a schon) */
 const reddish = ([r, g]: readonly number[]) => r! > 150 && g! < 0.5 * r!;
 
 /** Welt aus einer Karte: `#` ist Lava, alles andere Boden */
@@ -75,7 +76,7 @@ describe('Block-Lava', () => {
     for (let r = 0; r < GLUT_RINGS; r++) for (const t of [0, 1000, 5000, 11_000]) expect(breathOf(r, t, true)).toBe(0);
   });
 
-  it('der See atmet langsam vom Herz nach außen: jeder Ring einmal je Atemzug einen Ton heller', () => {
+  it('der See atmet langsam vom Herz nach außen: jeder Ring einmal je Atemzug heller, weich in kleinen Stufen', () => {
     const on = (r: number) => {
       const at: number[] = [];
       for (let t = 0; t < BREATH_MS; t += 50) if (breathOf(r, t, false)) at.push(t);
@@ -83,8 +84,26 @@ describe('Block-Lava', () => {
     };
     const [outer, middle, heart] = [on(0), on(1), on(2)];
     for (const a of [outer, middle, heart]) {
-      expect(a.length * 50).toBeGreaterThanOrEqual(2000); // hell für gut zwei Sekunden …
+      expect(a.length * 50).toBeGreaterThanOrEqual(2000); // heller für zwei bis drei Sekunden …
       expect(a.length * 50).toBeLessThanOrEqual(3000); // … und dann lange ruhig
+    }
+    // kein Blinken: von Bild zu Bild (60 je Sekunde) höchstens eine Stufe, jede Stufe gut 0,4 s lang, alle Stufen genutzt
+    for (let r = 0; r < GLUT_RINGS; r++) {
+      const seen = new Set<number>();
+      let [last, since] = [breathOf(r, 0, false), 0];
+      const runs: number[] = [];
+      for (let t = 0; t < 2 * BREATH_MS; t += 1000 / 60) {
+        const b = breathOf(r, t, false);
+        seen.add(b);
+        expect(Math.abs(b - last)).toBeLessThanOrEqual(1);
+        if (b !== last) {
+          if (since > 0) runs.push(t - since);
+          since = t;
+        }
+        last = b;
+      }
+      expect([...seen].sort()).toEqual(Array.from({ length: BREATH_LEVELS + 1 }, (_, i) => i));
+      expect(Math.min(...runs)).toBeGreaterThanOrEqual(400);
     }
     expect(heart[0]!).toBeLessThan(middle[0]!); // erst das Herz, …
     expect(middle[0]!).toBeLessThan(outer[0]!); // … dann nach außen
@@ -116,7 +135,7 @@ describe('Block-Lava', () => {
       return [f, rest % GLUT_RINGS, Math.floor(rest / GLUT_RINGS) % 2, Math.floor(rest / GLUT_RINGS / 2)] as const;
     });
     for (const [f, r, b, step] of kinds) {
-      const px = glutPixels(f, r, b as 0 | 1, step);
+      const px = glutPixels(f, r, b * BREATH_LEVELS, step); // ruhig und auf der hellsten Stufe
       expect(px).toHaveLength(8 * 8 * 4);
       for (let i = 0; i < px.length; i += 4) {
         expect(reddish([px[i]!, px[i + 1]!]), `${r} ${b} ${step}`).toBe(false);
@@ -132,7 +151,12 @@ describe('Block-Lava', () => {
     expect(ringColors(1, 0, 0)).toEqual(GLUT_DAY[1]);
     expect(ringColors(1, 0, COOL_STEPS)).toEqual(GLUT_NIGHT[1]);
     const sum = (hex: string) => rgb(hex).reduce((a, b) => a + b, 0);
-    expect(sum(ringColors(0, 1, 0).base)).toBeGreaterThan(sum(ringColors(0, 0, 0).base));
+    // beim Atmen Stufe für Stufe heller, jede Stufe nur ein kleiner Schritt (kein Blinken)
+    for (let b = 1; b <= BREATH_LEVELS; b++) {
+      const [lo, hi] = [sum(ringColors(0, b - 1, 0).base), sum(ringColors(0, b, 0).base)];
+      expect(hi).toBeGreaterThan(lo);
+      expect(hi - lo).toBeLessThanOrEqual(40);
+    }
     expect(sum(ringColors(2, 0, COOL_STEPS).base)).toBeLessThan(sum(ringColors(2, 0, 0).base));
     // die Kachel zeigt ihre Flecken: drei Farben, Grund am häufigsten
     const px = glutPixels(0, 1, 0, 0);

@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Projection } from '../../lib/games/front';
 import { GLUT_FRAMES, ringColors } from './mitwachsen-glut-block';
-import { GlutRow, RUNS } from './mitwachsen-glut-2d';
+import { GLUT_Z, GlutRow, RUNS } from './mitwachsen-glut-2d';
 
 /** Projektion ohne Tiefe: ein Feld 40,3 × 20,7 Punkte */
 const P: Projection = (x, y) => [x * 40.3 + 5.2, y * 20.7 + 3.1];
@@ -44,13 +44,15 @@ describe('Block-Lava in 2D', () => {
     row.flush(ctx);
     const pal = ringColors(2, 0, 0); // mitten im See: das Herz
     const bases = log.filter((e) => e.color === pal.base);
-    expect(bases).toHaveLength(4);
+    // die vier Felder schließen ohne Fuge aneinander: ihr Grund ist ein Rechteck vom ersten bis zum letzten Feld
+    expect(bases).toHaveLength(1);
+    const [x0] = P(2, 4, GLUT_Z);
+    const [x1] = P(6, 4, GLUT_Z);
+    expect(bases[0]!.rect[0]).toBeCloseTo(Math.round(x0 * 2) / 2);
+    expect(bases[0]!.rect[0] + bases[0]!.rect[2]).toBeCloseTo(Math.round(x1 * 2) / 2);
     const firstSpot = log.findIndex((e) => e.color !== pal.base);
-    expect(firstSpot).toBe(4); // erst alle Gründe, dann die Flecken
+    expect(firstSpot).toBe(1); // erst der Grund, dann die Flecken
     for (const { rect } of log) for (const v of rect) expect(Math.abs(v * 2 - Math.round(v * 2))).toBeLessThan(1e-9);
-    // die Felder schließen ohne Fuge aneinander
-    const sorted = bases.map((b) => b.rect).sort((a, b) => a[0] - b[0]);
-    for (let i = 1; i < sorted.length; i++) expect(sorted[i]![0]).toBeCloseTo(sorted[i - 1]![0] + sorted[i - 1]![2]);
     const drawn = log.length;
     row.flush(ctx);
     expect(log).toHaveLength(drawn); // nach dem Zeichnen ist die Reihe leer
