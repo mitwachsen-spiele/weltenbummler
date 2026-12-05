@@ -32,8 +32,12 @@ export const TURN_COST = 8;
 const MAX_COST = 240;
 /** Mit zwei Ecken (`zigzag`) rückt die zweite Gerade höchstens so viele Felder neben den Gang */
 const MAX_SIDE = 120;
+/** So viele nicht freie Wandfelder merkt sich die Suche (`blocked` in `searchOf`) */
+const MAX_BLOCKED = 64;
 
 type V = readonly [number, number];
+/** Rechteck im Raster des Gangs: u von, u bis, t von, t bis (je einschließlich; leer, wenn t von > t bis) */
+type Rect = readonly [number, number, number, number];
 const add = (p: V, d: V, k: number): Point => [p[0] + d[0] * k, p[1] + d[1] * k];
 
 /** Raster mit Mitte `c`, quer `a` und vorwärts `f` (Einheitsvektoren der Achsen) */
@@ -107,6 +111,8 @@ type Search = {
   down: number;
   /** Quer nach der Ecke hinter `k` Feldern zur Seite `side`: bis so viele Felder neben der Mitte frei */
   reach(k: number, side: 1 | -1): number;
+  /** Liegt neben dem Boden aus diesen Rechtecken eine Wand, die schon einmal nicht frei war? */
+  walled(rects: readonly Rect[]): boolean;
   /** Die Lage mit diesem Boden, wenn Boden und Wände frei sind */
   site(f: Pick<Site, 'at' | 'uv'>, floor: Point[], turn: boolean): Site | null;
 };
@@ -123,6 +129,21 @@ function searchOf(
   const out: V = [gang.at(0, 1)[0] - o[0], gang.at(0, 1)[1] - o[1]];
   const tOf = (x: number, y: number) => (x - o[0]) * out[0] + (y - o[1]) * out[1];
   /**
+   * Felder hinter dem Ende des Gangs, an denen schon eine Wand nicht frei war, im Raster des Gangs [u, t]: Liegt eines
+   * davon wieder neben dem Boden einer Lage (höchstens `wall` weit, auch schräg) und nicht auf ihm, ist auch diese Lage
+   * nicht frei (`walled`). Das spart, Boden und Wände jeder Lage neu zu sammeln, wenn die Grotte weit draußen liegt
+   * (Seed 80 seit dem Krater der Lava-Welt, #125)
+   */
+  const blocked: Point[] = [];
+  const walled = (rects: readonly Rect[]) =>
+    blocked.some(
+      ([u, t]) =>
+        !rects.some(([u0, u1, t0, t1]) => u >= u0 && u <= u1 && t >= t0 && t <= t1) &&
+        rects.some(
+          ([u0, u1, t0, t1]) => t0 <= t1 && u >= u0 - wall && u <= u1 + wall && t >= t0 - wall && t <= t1 + wall,
+        ),
+    );
+  /**
    * Wände um den Boden der Verlängerung: hinter dem Ende des Gangs alle (sie müssen frei sein); daneben, wo der Felsring
    * schon endet (quer weiter als der Gang samt seinen Wänden, Land hinter dem Ring, auch nah am Ausgang eines anderen
    * Gangs), ebenfalls, sonst bliebe der Weg quer am Ring entlang zum Land hin offen (Seed 221); die müssen nicht frei
@@ -134,7 +155,11 @@ function searchOf(
       const u = (x - o[0]) * across[0] + (y - o[1]) * across[1];
       return tOf(x, y) > end || (Math.abs(u) > h + wall && beyondRing(x, y));
     });
-    return walls.every(([x, y]) => tOf(x, y) <= end || beyond(x, y)) ? { ...f, floor, walls, turn } : null;
+    const bad = walls.find(([x, y]) => tOf(x, y) > end && !beyond(x, y));
+    if (!bad) return { ...f, floor, walls, turn };
+    if (blocked.length < MAX_BLOCKED)
+      blocked.push([(bad[0] - o[0]) * across[0] + (bad[1] - o[1]) * across[1], tOf(...bad)]);
+    return null;
   };
   // Wie weit der Weg frei ist, je einmal gerechnet (sonst kostete die Suche den Boden jeder Lage neu)
   const lineFree = (cells: (i: number) => Point) => {
@@ -155,7 +180,7 @@ function searchOf(
     }
     return s;
   };
-  return { gang, A: rx + gap, B: ry + gap, ry, across, out, beyond, down, reach, site };
+  return { gang, A: rx + gap, B: ry + gap, ry, across, out, beyond, down, reach, walled, site };
 }
 
 /** Boden geradeaus von der Reihe `from` bis `to` in den Spalten um `u0` (Feld für Feld an `floor`) */
@@ -168,6 +193,7 @@ function straightAt(S: Search, c: number): Site | null {
   const { gang, ry } = S;
   if (gang.end + c > S.down) return null;
   const f = frame(gang.at(0, gang.end + ry + c), S.across, S.out);
+  if (S.walled([[-gang.half, gang.half, gang.end + 1, gang.end + c]])) return null;
   if (!hullFree(f.at, S.A, S.B, S.beyond)) return null;
   const floor: Point[] = [];
   strip(gang, floor, gang.end + 1, gang.end + c);
@@ -184,6 +210,14 @@ function bentAt(S: Search, k: number, m: number, side: 1 | -1): Site | null {
   const f: V = [across[0] * side, across[1] * side];
   const a: V = [-out[0] * side, -out[1] * side]; // gedreht wie das Raster des Gangs
   const at = frame(add(turn, f, h + 1 + m + ry), a, f);
+  const [q0, q1] = side > 0 ? [h + 1, h + 1 + m] : [-(h + 1 + m), -(h + 1)];
+  if (
+    S.walled([
+      [-h, h, end + 1, t1 + h],
+      [q0, q1, t1 - h, t1 + h],
+    ])
+  )
+    return null; // vor der Hülle, das ist billiger
   if (!hullFree(at.at, S.A, S.B, S.beyond)) return null;
   const floor: Point[] = [];
   strip(gang, floor, end + 1, t1 + h);
@@ -208,6 +242,13 @@ function zigzagAt(S: Search, side: 1 | -1, m: number, best: number): { cost: num
     for (let k = 0; end + 1 + 2 * h + k <= Math.min(T - ry, S.down); k++) {
       const t1 = end + 1 + h + k;
       if (S.reach(k, side) < 3 * h + 1 + m) continue;
+      const [q0, q1] = side > 0 ? [h + 1, 3 * h + 1 + m] : [-(3 * h + 1 + m), -(h + 1)];
+      const rects: Rect[] = [
+        [-h, h, end + 1, t1 + h],
+        [q0, q1, t1 - h, t1 + h],
+        [uc - h, uc + h, t1 + h + 1, T - ry],
+      ];
+      if (S.walled(rects)) continue;
       const floor: Point[] = [];
       strip(gang, floor, end + 1, t1 + h);
       for (let t = t1 - h; t <= t1 + h; t++)
