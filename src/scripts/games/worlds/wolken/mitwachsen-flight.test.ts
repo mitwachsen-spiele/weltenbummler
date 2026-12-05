@@ -59,7 +59,7 @@ const LONG_BUDDY: ReadonlyMap<number, number> = new Map([
   [186, 346], // 455 in 34,5 s (vorher 439 in 33,3 s)
   [418, 391], // 514 in 39 s (vorher 418 in 31,7 s)
   [5, 333], // 438 in 33,2 s (vorher 410 in 31,1 s)
-  [80, 355], // 466 in 35,4 s (seit dem Krater, #125 Aufgabe 2: die Grotte liegt weiter draußen)
+  [80, 358], // 470 in 35,7 s (seit dem kleineren Krater mit dem See vorn; vorher 466 in 35,4 s, #125 Aufgabe 2)
   [146, 320], // 420 in 31,9 s (ebenso)
 ]);
 /**

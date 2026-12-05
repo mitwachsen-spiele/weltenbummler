@@ -2,7 +2,7 @@
 // (Aufgabe 1 des Plans docs/games/lavawelt.md, #96; seit #125 Aufgabe 2 ein runder Krater): Vom Ende des Gangs durch den
 // Felsring führt ein kurzer Lava-Damm (links und rechts Lava, dahinter Dampf) in die Bucht; gleich dahinter im Dampftal
 // das Zuhause (Aufgabe 2: Kachelofen-Bett, stumme Glutpfütze mit kleiner Fontäne, Futterkrippe mit zwei Kürbissen,
-// Warmquelle, Steinschale, Säulendach, Klangstein, Pünktchens warmer Stein). In der Mitte der Glutsee mit der Insel des
+// Warmquelle, Steinschale, Säulendach, Klangstein, Pünktchens warmer Stein). Gleich dahinter der Glutsee mit der Insel des
 // Kochtopfbergs (zu Fuß nicht erreichbar), darum der Rundweg aus hellen Basaltplatten (zugleich der Ring des Stapftopfs,
 // `Cell.lane`, Aufgabe 7) und an ihm die Gegenden mit je einem hohen Wegzeichen: links der Terrassenberg (vier Terrassen,
 // je eine Stufe), rechts das Säulenfeld, hinten der Farnhain; am Ostufer der Platz des Drehkrans (Aufgabe 8), in der
@@ -57,7 +57,7 @@ export type PlanDeco = 'geysir' | 'glutbaum' | 'lavamud' | 'brocken' | 'wegzeich
 /**
  * Ein Feld des Grundrisses [quer, vom Tor weg]: Art, Höhe, Boden; `zone` die Gegend, in der es liegt; `note` am
  * Geysirstein seine Ziffer (1 … 3), am Glutbaum seine Stelle von der Bucht zum Bett (0 …), am Wegzeichen seine Art (die
- * Stelle in `LAVA.marks`); `lane` Platz im Ring des Stapftopfs; `trail` Platte des Rundwegs (Ring samt Nachbarn);
+ * Stelle in `LAVA.marks`); `lane` Platz im Ring des Stapftopfs; `trail` Platte des Rundwegs (Ring und `LAVA.lane.trail` Felder daneben);
  * `keep`: bleibt eben und frei (Ring samt Nachbarn, Plätze von Drehkran und Ballon, Zuhause); `deco`: ein Ding steht darauf
  */
 export type PlanCell = {
@@ -198,19 +198,26 @@ export function lavaPlan(): ReadonlyMap<string, PlanCell> {
   for (const c of out.values())
     if (c.kind === 'floor' && AROUND.some(([du, dv]) => out.get(key(c.u + du, c.o + dv))?.kind === 'lava'))
       Object.assign(c, { kind: 'crust', h: LAVA.floor, ground: 'basalt' });
-  // was eben und frei bleibt: Ring samt Nachbarn (zugleich der Rundweg aus Platten), Plätze von Drehkran und Ballon, Zuhause
-  lanePath().forEach(([u, o], i) => {
+  // was eben und frei bleibt: Ring samt Nachbarn, Plätze von Drehkran und Ballon, Zuhause
+  const ring = lanePath();
+  ring.forEach(([u, o], i) => {
     out.get(key(u, o))!.lane = i;
-    for (const [du, dv] of [[0, 0] as const, ...AROUND]) {
-      const c = out.get(key(u + du, o + dv));
-      keep(c);
-      if (c?.kind === 'floor') c.trail = true;
-    }
+    for (const [du, dv] of [[0, 0] as const, ...AROUND]) keep(out.get(key(u + du, o + dv)));
   });
   for (const [u, o] of [...pad(LAVA.crane.at, LAVA.crane.r), ...pad(LAVA.balloon.at, LAVA.balloon.r)])
     keep(out.get(key(u, o)));
   for (const c of out.values()) if (Math.hypot(c.u - LAVA.bed[0], c.o - LAVA.bed[1]) <= LAVA.home) keep(c);
   smoothen(out);
+  // Rundweg aus hellen Platten (#125 Aufgabe 2, Wege C, Leitidee B „breiter Ring“): der Ring und ebener Boden bis
+  // `lane.trail` Felder neben ihm (Chebyshev), Basalt auch am Rand des Dampftals; innen grenzt der Saum, dort bleibt er
+  // schmal
+  const t = LAVA.lane.trail;
+  for (const [u, o] of ring)
+    for (let dv = -t; dv <= t; dv++)
+      for (let du = -t; du <= t; du++) {
+        const c = out.get(key(u + du, o + dv));
+        if (c?.kind === 'floor' && c.h === LAVA.floor) Object.assign(c, { trail: true, ground: 'basalt' });
+      }
   // Wetter und Licht (Aufgabe 9) und die Wegzeichen: nur auf ebenem Boden, der nicht frei bleiben muss
   const stand = (p: Spot, deco: PlanDeco, note: number) => {
     const c = out.get(key(...p));

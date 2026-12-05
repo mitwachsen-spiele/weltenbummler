@@ -35,20 +35,22 @@ export type Zone = {
 export type ZoneId = 'bucht' | 'dampftal' | 'terrassen' | 'saeulen' | 'farnhain';
 
 /**
- * Die Lava-Welt hinter dem Lavator (#125 Aufgabe 2, Leitidee B „Runder Krater mit Lava-See in der Mitte“): fast rund, in
- * der Mitte der Glutsee mit der Insel des Kochtopfbergs (von überall zu sehen; ein kurzer Lavafall fällt von ihm in den
- * See), darum der Rundweg aus hellen Basaltplatten (Wege C) und an ihm die Gegenden: vorn die Bucht an der Mündung und
- * das Dampftal mit dem Zuhause, links der Terrassenberg, rechts das Säulenfeld, hinten der Farnhain; jede mit einem hohen
- * Wegzeichen (Wege D). Ringsum ein Rand (Rand A und Wand A als ein Rand): Krustensaum, `margin` − 1 Felder Lava, ganz
- * außen eine feste Dampfbank, hinter der nichts aufgedeckt wird. Es gibt keinen Fluss und keine Brücke mehr: Nichts
- * teilt die Welt, links oder rechts herum ist man bald wieder am Bett. Ankunft über einen kurzen Lava-Damm vom Gang
+ * Die Lava-Welt hinter dem Lavator (#125 Aufgabe 2, Leitidee B „Runder Krater mit Lava-See in der Mitte“): rund, der
+ * Glutsee mit der Insel des Kochtopfbergs liegt etwas vor der Mitte, zum Tor hin (Kritik „Bett am See und Krater“: vom
+ * Bett aus sieht man den See; ein kurzer Lavafall fällt vom Berg in den See), darum der Rundweg aus hellen Basaltplatten
+ * (Wege C) und an ihm die Gegenden: vorn die Bucht an der Mündung und das Dampftal mit dem Zuhause, links der
+ * Terrassenberg, rechts das Säulenfeld, hinten der Farnhain; jede mit einem hohen Wegzeichen (Wege D). Ringsum ein Rand
+ * (Rand A und Wand A als ein Rand): Krustensaum, `margin` − 1 Felder Lava, ganz außen eine feste Dampfbank, hinter der
+ * nichts aufgedeckt wird. Es gibt keinen Fluss und keine Brücke mehr: Nichts teilt die Welt, links oder rechts herum ist
+ * man bald wieder am Bett. Ankunft über einen kurzen Lava-Damm vom Gang
  */
 export const LAVA = {
   /**
-   * Halbachsen der Fläche (Mitte `ry` hinter der Mündung): etwa 58 × 94 Felder, fast rund (#125 Aufgabe 2; vorher 29 × 90
-   * seit Aufgabe 15, schmal und tief; davor 24 × 36). Breiter darf sie nicht werden, zur Seite stehen die Nachbarwelten
+   * Halbachsen der Fläche (Mitte `ry` hinter der Mündung): etwa 58 × 72 Felder, rund (#125 Aufgabe 2; vorher 29 × 90 seit
+   * Aufgabe 15, schmal und tief; davor 24 × 36). Breiter darf sie nicht werden, zur Seite stehen die Nachbarwelten; so
+   * tief, dass kein Feld weiter als 80 Schritte vom Bett liegt (Leitidee B: „etwa 70 bis 80“)
    */
-  shape: { rx: 29, ry: 47 },
+  shape: { rx: 29, ry: 36 },
   /**
    * So viele Felder Rand ringsum außerhalb der Fläche (gezählt wie ein Schritt, auch schräg): `margin` − 1 Felder Lava der
    * Lava-Welt (`region: 'lava'`) und ganz außen die Dampfbank (#125 Aufgabe 2, „Saum, 3 bis 4 Felder Lava, Dampfbank“; der
@@ -66,60 +68,65 @@ export const LAVA = {
    */
   coast: { bay: 0.045, waves: 5, calm: 12 },
   /**
-   * Die Gegenden: Bucht an der Mündung (dort hält der Glutballon, an ihrem Rand beginnt der Zahlenpfad), Dampftal mit dem
-   * Zuhause (flach, dunkles Bernstein ohne grüne Polster, am Rand gemischt mit dem Basalt ringsum, #125), Terrassenberg
-   * links am Rundweg (Gipfel auf Höhe 5: vier Terrassen über dem Boden, je eine Stufe; Platz für den Hebekran aus
-   * Aufgabe 3), Säulenfeld rechts (eine Stufe hoch, Basalt wie ringsum), Farnhain hinten. Was keine Gegend ist, ist
-   * Basaltboden auf Höhe 1
+   * Die Gegenden: Bucht an der Mündung (dort hält der Glutballon, an ihrem Rand beginnen der Zahlenpfad und der Halt des
+   * Stapftopfs), Dampftal mit dem Zuhause links vorn (flach, dunkles Bernstein ohne grüne Polster, am Rand gemischt mit
+   * dem Basalt ringsum, #125), Terrassenberg links am Rundweg (Gipfel auf Höhe 5: vier Terrassen über dem Boden, je eine
+   * Stufe; Platz für den Hebekran aus Aufgabe 3), Säulenfeld rechts (eine Stufe hoch, Basalt wie ringsum), Farnhain
+   * hinten. Was keine Gegend ist, ist Basaltboden auf Höhe 1
    */
   zones: {
     bucht: { at: [7, 10], r: 5, h: 1, ground: 'basalt' },
-    dampftal: { at: [0, 18], r: 14, h: 1, ground: 'ochre' },
-    terrassen: { at: [-19, 58], r: 9, h: 1, ground: 'basalt', peak: { h: 5, run: 2 } },
-    saeulen: { at: [19, 58], r: 8, h: 2, ground: 'basalt' },
-    farnhain: { at: [0, 77], r: 11, h: 1, ground: 'basalt' },
+    dampftal: { at: [-6, 9], r: 11, h: 1, ground: 'ochre' },
+    terrassen: { at: [-18, 34], r: 9, h: 1, ground: 'basalt', peak: { h: 5, run: 2 } },
+    saeulen: { at: [18, 34], r: 8, h: 2, ground: 'basalt' },
+    farnhain: { at: [0, 54], r: 10, h: 1, ground: 'basalt' },
   } satisfies Record<ZoneId, Zone>,
   /**
    * Bett am vorderen Ende des Dampftals, gleich hinter der Mündung: 7 Schritte vom Ende des Damms (#125 Aufgabe 2: höchstens
    * 10). Ringsum bleibt alles in `home` Feldern flach und frei: so weit wie die Wiese (`HOMES.lava.meadow` + 0,5,
-   * `homeGround`). Vom Bett aus sieht man den See mit dem Berg
+   * `homeGround`). Vom Bett aus sieht man das Ufer des Glutsees (10 Reihen, im Nebel schon beim Aufwachen offen,
+   * `START_REVEAL`)
    */
   bed: [0, 8] as Spot,
   home: 6.5,
   /**
-   * Glutsee: Ellipse um `at` (etwa 15 × 13 Felder) mitten im Krater, in der Mitte die Insel des Kochtopfbergs (Radius
-   * `island`). Zu Fuß kommt niemand hin (keine Brücke, #125): Das Topfboot aus Aufgabe 3 fährt auf dem See
+   * Glutsee: Ellipse um `at` (etwa 15 × 13 Felder) vor der Mitte des Kraters, zum Tor hin (#125 Aufgabe 2, Kritik „Bett am
+   * See und Krater“: sein vorderes Ufer liegt 10 Reihen hinter dem Bett, so nah, wie der Ring des Stapftopfs zwischen
+   * Zuhause und See es lässt), in der Mitte die Insel des Kochtopfbergs (Radius `island`). Zu Fuß kommt niemand hin
+   * (keine Brücke, #125): Das Topfboot aus Aufgabe 3 fährt auf dem See
    */
-  lake: { at: [0, 50] as Spot, rx: 7.5, ry: 6.5, island: 3.2 },
+  lake: { at: [0, 24] as Spot, rx: 7.5, ry: 6.5, island: 3.2 },
   /** Kochtopfberg auf der Insel mitten im See (#125 Aufgabe 2: vorher hinter der oberen Klippe, nur Bild) */
-  berg: [0, 50] as Spot,
+  berg: [0, 24] as Spot,
   /**
    * Ring des Stapftopfs (Rundfahrt, Aufgabe 7): eine Ellipse um den See außerhalb des Saums, auf Basalt; seine Felder und
-   * ihre Nachbarn bleiben frei und eben (`Cell.lane`, `RideId` `'topf'`) und sind zugleich der Rundweg aus hellen
-   * Basaltplatten (`Cell.trail`, #125 Aufgabe 2, Wege C: drei Felder breit). `start`: dort beginnt die Runde, zum Bett hin
+   * ihre Nachbarn bleiben frei und eben (`Cell.lane`, `RideId` `'topf'`). Um ihn liegt der Rundweg aus hellen
+   * Basaltplatten (`Cell.trail`, #125 Aufgabe 2, Wege C: der Ring und `trail` Felder nach außen; innen grenzt der Saum).
+   * Vorn bleibt er 8 Reihen vom Bett weg, außerhalb von Wiese und Hof. `start`: dort beginnt die Runde, rechts vorn an
+   * der Bucht
    */
-  lane: { at: [0, 50] as Spot, rx: 10, ry: 9, start: [0, 41] as Spot },
+  lane: { at: [0, 24] as Spot, rx: 10, ry: 8.5, start: [8, 18] as Spot, trail: 3 },
   /**
-   * Der Stapftopf (Aufgabe 7): Halt auf einem Basaltkreis `halt` am Anfang des Rings (zum Bett hin), davor drei
+   * Der Stapftopf (Aufgabe 7): Halt auf einem Basaltkreis `halt` am Anfang des Rings (zur Bucht hin), davor drei
    * Zahlensteine `stones` 1 bis 3 in einer Reihe (dunkler Basalt, begehbar: so viele Runden). Höhepunkte unterwegs `marks`
-   * 1 bis 3 in der Reihe der Runde (vom Bett aus erst nach rechts), je das Feld des Rings am nächsten bei der Lage: 1 am
-   * Südostufer (eine große Blase steigt im See bei `bubble`), 2 am Nordufer, 3 am Westufer, wo der Kochtopfberg auf
-   * seiner Insel `answer` zurückpustet
+   * 1 bis 3 in der Reihe der Runde (vom Halt aus erst nach rechts), je das Feld des Rings am nächsten bei der Lage: 1 am
+   * Ostufer (eine große Blase steigt im See bei `bubble`), 2 am Nordufer, 3 am Westufer, wo der Kochtopfberg auf seiner
+   * Insel `answer` zurückpustet
    */
   topf: {
-    halt: [0, 40] as Spot,
+    halt: [9, 16] as Spot,
     stones: [
-      [-2, 38],
-      [0, 38],
-      [2, 38],
+      [7, 14],
+      [9, 14],
+      [11, 14],
     ] as readonly Spot[],
     marks: [
-      [8, 43],
-      [0, 59],
-      [-10, 50],
+      [10, 25],
+      [0, 33],
+      [-10, 24],
     ] as readonly Spot[],
-    bubble: [3, 45] as Spot,
-    answer: [0, 50] as Spot,
+    bubble: [5, 25] as Spot,
+    answer: [0, 24] as Spot,
   },
   /**
    * Drehkran (Aufgabe 8) am Ostufer, außerhalb des Rings: `r` Felder ringsum eben und frei. Mast bei `at`, sein Halt
@@ -127,7 +134,7 @@ export const LAVA = {
    * Runde zieht er sich hinter dem Mast bis auf `back` Felder ein (Radius `back` + (`arm` − `back`) · (1 + cos Winkel) / 2,
    * Winkel 0 zum See), so bleibt der Topf über der Lava-Welt. Aufgabe 3 macht ihn zum Hebekran auf den Terrassenberg
    */
-  crane: { at: [14, 50] as Spot, r: 1, arm: 14, back: 5, halt: [13, 50] as Spot },
+  crane: { at: [14, 24] as Spot, r: 1, arm: 14, back: 5, halt: [13, 24] as Spot },
   /** Halt des Glutballons in der Bucht (Basaltkreis, Aufgabe 6): `r` Felder ringsum eben und frei, rechts neben dem Zuhause */
   balloon: { at: [8, 11] as Spot, r: 1 },
   /** Platz des Klangsteins des Tors (zweite Fassung, sobald es die Geschichte gibt): rechts der Mündung, fern vom Zuhause */
@@ -155,36 +162,38 @@ export const LAVA = {
     warm: [-3, -1] as Spot,
   },
   /**
-   * Wetter und Licht (Aufgabe 9): drei Geysirsteine mit den Ziffern 1, 2, 3 am Rand des Dampftals, außerhalb des
+   * Wetter und Licht (Aufgabe 9): drei Geysirsteine mit den Ziffern 1, 2, 3 am linken Rand des Dampftals, außerhalb des
    * Zuhauses (in der Dampfzeit pusten sie nacheinander große weiße Wolken, Hineinlaufen lässt einen pusten); fünf
    * Glutbäume vom Rundweg am See zum Bett (abends gehen sie einer nach dem anderen an, die Reihenfolge der Liste: wie
    * Laternen heim); ein Blubberschlamm im Säulenfeld. Alles fest, auf ebenem Boden, nie im Ring des Stapftopfs
    */
   geysers: [
-    [-11, 16],
-    [-12, 21],
-    [-10, 26],
+    [-12, 6],
+    [-14, 10],
+    [-12, 14],
   ] as readonly Spot[],
   trees: [
-    [-4, 39],
-    [-6, 31],
-    [-6, 25],
-    [-5, 19],
-    [-4, 15],
+    [-11, 20],
+    [-10, 17],
+    [-9, 14],
+    [-9, 11],
+    [-8, 8],
   ] as readonly Spot[],
   /** Der große Glutbaum oben auf dem Terrassenberg, auf dem Gipfel (Aufgabe 3; zugleich sein Wegzeichen) */
-  nest: [-19, 58] as Spot,
-  mud: [22, 63] as Spot,
+  nest: [-18, 34] as Spot,
+  mud: [21, 38] as Spot,
   /**
    * Hohe Wegzeichen (#125 Aufgabe 2, Wege D): je Gegend eins, das man von weitem sieht, auch über den Nebel hinweg (im
    * Bild immer gezeichnet): im Dampftal ein hoher Dampfstein mit weißem Wölkchen obenauf, im Säulenfeld die höchste
    * Säule mit einer Spitze in Vanille, im Farnhain ein großer Farn; am Terrassenberg ist es der große Glutbaum (`nest`),
-   * in der Mitte der Kochtopfberg. Die Stelle in der Liste ist ihre Art (`note`)
+   * am See der Kochtopfberg auf seiner Insel. Die Stelle in der Liste ist ihre Art (`note`). Bewusst abweichend von Wege
+   * D: am See keine kleine Lava-Fontäne als Wegzeichen (dort steht schon der Berg, und die große stumme Fontäne im See
+   * kommt mit Schritt 4, „Der See als Herz“), dafür der Dampfstein im Dampftal
    */
   marks: [
-    [9, 28],
-    [21, 57],
-    [0, 77],
+    [-9, 4],
+    [20, 33],
+    [0, 54],
   ] as readonly Spot[],
   /**
    * Basaltbrocken (#125 Aufgabe 1, Ufer C): einzelne fest gesetzte Brocken am Ufer, je am freien Boden gleich hinter dem
@@ -192,54 +201,55 @@ export const LAVA = {
    * geschlossen; am Glutsee liegt der Rundweg gleich hinter dem Saum, dort keiner
    */
   boulders: [
-    [-27, 40],
-    [27, 42],
-    [-15, 87],
-    [15, 87],
-    [-22, 24],
-    [22, 26],
+    [-26, 28],
+    [26, 30],
+    [-14, 62],
+    [14, 62],
+    [-22, 17],
+    [22, 18],
   ] as readonly Spot[],
   /**
    * Spielorte (Aufgabe 10, Entwurf Teil G „Feine Dinge“), alle vom ersten Besuch an, alle Sehenswürdigkeiten, zu denen
-   * Glitzi führt. `numpath`: neun runde, dunkle Zahlensteine 1 bis 9 vom Rand der Bucht rechts am Zuhause vorbei Richtung
-   * Glutsee (flach, begehbar; die Ziffer leuchtet beim Betreten in Vanille). `organ`: die Säulenorgel im Säulenfeld, fünf
-   * Basaltsäulen als Treppe `steps` (je eine Stufe über dem Boden) in einer Reihe quer ab `at`, davor und dahinter feste
-   * Orgelpfeifen (so trennt keine Stufe über eins zwei begehbare Felder). `slide`: Wegpunkte der Obsidianrutsche vom
-   * obersten Terrassenrand hinab Richtung Dampftal (nie bergauf). `kuller`: Kullerglut, kleine runde warme Steine in zwei
-   * Grüppchen im Säulenfeld (begehbar, kullern beim Hineinlaufen zwei Felder zur Seite). `cairns`: das Steinmännchen und
-   * Platz für zwei weitere Türme oben auf dem Terrassenberg (fest; jedes Hineinlaufen setzt einen Stein obendrauf, bis zu drei)
+   * Glitzi führt. `numpath`: neun runde, dunkle Zahlensteine 1 bis 9 vom Rand der Bucht rechts am Ring vorbei Richtung
+   * Säulenfeld (flach, begehbar; die Ziffer leuchtet beim Betreten in Vanille). `organ`: die Säulenorgel im Säulenfeld,
+   * fünf Basaltsäulen als Treppe `steps` (je eine Stufe über dem Boden) in einer Reihe quer ab `at`, davor und dahinter
+   * feste Orgelpfeifen (so trennt keine Stufe über eins zwei begehbare Felder). `slide`: Wegpunkte der Obsidianrutsche vom
+   * obersten Terrassenrand hinab bis an den Rand des Dampftals (nie bergauf). `kuller`: Kullerglut, kleine runde warme
+   * Steine in zwei Grüppchen im Säulenfeld (begehbar, kullern beim Hineinlaufen zwei Felder zur Seite). `cairns`: das
+   * Steinmännchen und Platz für zwei weitere Türme oben auf dem Terrassenberg (fest; jedes Hineinlaufen setzt einen Stein
+   * obendrauf, bis zu drei)
    */
   play: {
     numpath: [
-      [7, 14],
-      [7, 15],
-      [7, 16],
-      [7, 17],
-      [6, 18],
-      [6, 19],
-      [6, 20],
-      [5, 21],
-      [5, 22],
+      [12, 11],
+      [13, 12],
+      [14, 13],
+      [14, 14],
+      [15, 15],
+      [15, 16],
+      [16, 17],
+      [16, 18],
+      [17, 19],
     ] as readonly Spot[],
-    organ: { at: [15, 61] as Spot, steps: [1, 2, 3, 2, 1] as readonly number[] },
+    organ: { at: [14, 37] as Spot, steps: [1, 2, 3, 2, 1] as readonly number[] },
     slide: [
-      [-19, 57],
-      [-21, 48],
-      [-17, 39],
-      [-10, 31],
+      [-18, 33],
+      [-23, 26],
+      [-19, 20],
+      [-14, 17],
     ] as readonly Spot[],
     kuller: [
-      [14, 54],
-      [15, 55],
-      [14, 56],
-      [23, 53],
-      [24, 54],
-      [23, 55],
+      [13, 30],
+      [14, 31],
+      [13, 32],
+      [22, 29],
+      [23, 30],
+      [22, 31],
     ] as readonly Spot[],
     cairns: [
-      [-16, 60],
-      [-22, 60],
-      [-16, 56],
+      [-15, 36],
+      [-21, 36],
+      [-15, 32],
     ] as readonly Spot[],
   },
   /**
@@ -253,13 +263,13 @@ export const LAVA = {
    */
   animals: [
     { species: 'wasserschwein', at: [0, 8], near: 'warmspring' },
-    { species: 'guerteltier', at: [19, 59] },
-    { species: 'glutschnecke', at: [-13, 55] },
-    { species: 'panda', at: [-19, 58], near: 'glutbaum' },
-    { species: 'glutkueken', at: [-16, 54], near: 'glutbaum' },
+    { species: 'guerteltier', at: [18, 35] },
+    { species: 'glutschnecke', at: [-13, 29] },
+    { species: 'panda', at: [-18, 34], near: 'glutbaum' },
+    { species: 'glutkueken', at: [-15, 30], near: 'glutbaum' },
     { species: 'badeaeffchen', at: [0, 8], near: 'stonebowl' },
-    { species: 'kiwi', at: [3, 76] },
-    { species: 'dino', at: [22, 63], near: 'lavamud' },
+    { species: 'kiwi', at: [3, 53] },
+    { species: 'dino', at: [21, 38], near: 'lavamud' },
   ] satisfies readonly LavaHaunt[],
   /**
    * Fülle am Boden (Aufgabe 18 „Rand sichtbar, Boden lebendig“, worlds/lava/mitwachsen-lava-fill.ts; fällt mit Aufgabe 4
@@ -273,7 +283,7 @@ export const LAVA = {
    */
   fill: {
     solid: { count: 80, apart: 4, band: 2, vents: 12 },
-    flat: { share: 0.075, near: 2.4, bed: 3.6, patch: 5 },
+    flat: { share: 0.075, near: 2.4, bed: 5, patch: 5 },
     keep: { garden: 6.5, mouth: 3, halt: 2.5, play: 1.5, thing: 1.5, haunt: 1.5 },
   },
 } as const;

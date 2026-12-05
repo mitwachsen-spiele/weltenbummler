@@ -193,10 +193,10 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     animals: (Object.keys(LAVA_SPECIES) as LavaSpeciesId[]).map((species) => ({ species })),
     herd: 4, // acht Arten zu je vier, alle mit der Öffnung (Aufgabe 3, Entscheidung 1)
     behind: 'lava',
-    room: { rx: 33, ry: 51, gap: 2 }, // `LAVA_ROOM`: Fläche 29 × 47 (Halbachsen, Krater seit #125), Rand 4 (Lava und Dampfbank), Abstand 2 (Test hält es gleich)
+    room: { rx: 33, ry: 40, gap: 2 }, // `LAVA_ROOM`: Fläche 29 × 36 (Halbachsen, Krater seit #125), Rand 4 (Lava und Dampfbank), Abstand 2 (Test hält es gleich)
     live: 'lava',
     aside: 5, // rückt neben den Gang, wenn der Damm sonst lang wird (wie die Wolkenwelt, Aufgabe 15); Mündung 5 Reihen hinter dem Rand (#125)
-    asideFrom: 6, // schon ab 6 Feldern Steg, wenn es neben dem Gang kürzer wird (Bett am Tor, Aufgabe 15)
+    asideFrom: 4, // schon ab 4 Feldern Steg (Damm über 8 Reihen), wenn es neben dem Gang kürzer wird (Bett am Tor, Aufgabe 15; #125 Aufgabe 2: Damm höchstens 5 bis 8)
     night: 0.75, // die Lava ist nachts ein warmes Nachtlicht: nie dunkler als die Lichtung in der Dämmerung (Aufgabe 9)
   },
   {

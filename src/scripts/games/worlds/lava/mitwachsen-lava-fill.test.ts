@@ -236,7 +236,10 @@ describe('Fülle am Boden: Lage (Aufgabe 18)', () => {
       expect(per100).toBeLessThanOrEqual(14);
       const near = (p: Point) => Math.hypot(p[0] - bed[0], p[1] - bed[1]) <= LAVA.fill.keep.garden + 7;
       const share = (list: typeof walk) => list.filter(({ c }) => isFill(c)).length / Math.max(1, list.length);
-      const open = fields.filter(({ plan, c }) => plan.kind === 'floor' && !plan.keep && (isFill(c) || !c.deco));
+      // ohne den Rundweg: Dort liegt nie Fülle (seit #125 Aufgabe 2 breit, und gleich hinter dem Zuhause)
+      const open = fields.filter(
+        ({ plan, c }) => plan.kind === 'floor' && !plan.keep && !plan.trail && (isFill(c) || !c.deco),
+      );
       const outside = open.filter(({ p }) => Math.hypot(p[0] - bed[0], p[1] - bed[1]) > LAVA.fill.keep.garden);
       expect(share(outside.filter(({ p }) => near(p)))).toBeGreaterThan(share(outside.filter(({ p }) => !near(p))));
       for (const d of [...GLOW_DECOS, ...FLAT_DECOS])

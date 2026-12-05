@@ -71,14 +71,14 @@ const LONG_RIDE = [2, 26, 221, ...FAR_OUT];
  * (247 Felder, 28,1 s, vorher 194 und 22,1 s) und 418 (242 Felder, 27,5 s, vorher unter 20 s). Seit die Lava-Welt
  * schmal und tief ist (Aufgabe 15): 186 mit 280 Felder in 31,9 s, 657 mit 259 in 29,5 s, 418 mit 338 in 38,5 s. Seit
  * dem Krater (#125 Aufgabe 2) liegt die Grotte in 80 und 146 weit draußen: 80 mit 350 Feldern in 39,8 s, 146 mit 252 in
- * 28,7 s. Gemessen über Seeds 1–900 (docs/games/lavawelt.md, Aufgaben 12 und 15); offen in docs/todo.md
+ * 28,7 s; seit der Krater kleiner ist und der See vorn liegt, 80 mit 354 Feldern in 40,3 s. Gemessen über Seeds 1–900 (docs/games/lavawelt.md, Aufgaben 12 und 15); offen in docs/todo.md
  */
 const LONGER: ReadonlyMap<number, number> = new Map([
   [221, 282],
   [186, 319],
   [657, 295],
   [418, 385],
-  [80, 398],
+  [80, 403],
   [146, 287],
 ]);
 /**

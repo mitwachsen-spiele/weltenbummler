@@ -4,6 +4,7 @@
 // Insel des Kochtopfbergs, Rand aus Lava und Dampfbank, Rundweg und freier Ring des Stapftopfs, Wegzeichen, Plätze für
 // Drehkran und Glutballon, Erreichbarkeit zu Fuß ohne Sackgassen. Die gebaute Welt über Seeds prüft mitwachsen-lava.test.ts.
 import { describe, expect, it } from 'vitest';
+import { START_REVEAL } from '../../mitwachsen-fog';
 import { REGIONS } from '../../../../data/games/mitwachsen';
 import { LAVA, LAVA_ROOM, type Spot, type ZoneId } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import { coastAt, inShape, lanePath, lavaAt, lavaPlan, onIsland, zoneAt, type PlanCell } from './mitwachsen-lava';
@@ -59,9 +60,9 @@ function seamFaults(): string[] {
 const zoneCells = (z: ZoneId) => [...plan.values()].filter((c) => c.zone === z && walkable(c));
 
 describe('Lava-Welt, Grundriss: Platz und Lage', () => {
-  it('Platz der Gegend `lava` (#125 Aufgabe 2, Krater; vorher 34 × 95 seit Aufgabe 15): Fläche 29 × 47, Rand 4, Abstand 2', () => {
+  it('Platz der Gegend `lava` (#125 Aufgabe 2, Krater; vorher 34 × 95 seit Aufgabe 15): Fläche 29 × 36, Rand 4, Abstand 2', () => {
     expect(REGIONS.find((r) => r.id === 'lava')?.room).toEqual(LAVA_ROOM);
-    expect(LAVA_ROOM).toEqual({ rx: 33, ry: 51, gap: 2 });
+    expect(LAVA_ROOM).toEqual({ rx: 33, ry: 40, gap: 2 });
     // darf neben den Gang rücken (Aufgabe 15, wie die Wolkenwelt): ihr Boden beginnt hinter dem Rand
     expect(REGIONS.find((r) => r.id === 'lava')?.aside).toBe(LAVA.margin + 1);
     // alles Begehbare liegt in der Fläche, ringsum der Rand
@@ -79,33 +80,44 @@ describe('Lava-Welt, Grundriss: Platz und Lage', () => {
     expect(zoneAt(...LAVA.bed)).toBe('dampftal');
   });
 
-  it('runder Krater statt des langen Ovals (#125 Aufgabe 2): kürzer, rund um den See, etwa 3 500 bis 4 300 Felder', () => {
-    // gemessen 3 994 begehbare Felder (vorher 7 573 auf 67 × 189 Feldern samt Klippen; jetzt 65 × 100 samt Rand)
+  it('runder Krater statt des langen Ovals (#125 Aufgabe 2): kürzer, rund um den See, etwa 2 800 bis 3 300 Felder', () => {
+    // gemessen 3 025 begehbare Felder (vorher 7 573 auf 67 × 189 Feldern samt Klippen; jetzt 64 × 78 samt Rand). Leitidee B
+    // schätzte etwa 3 500: kleiner, damit kein Feld weiter als 80 Schritte vom Bett liegt (Kritik „Weniger Fläche“)
     const floor = [...plan.values()].filter(walkable).length;
-    expect(floor).toBeGreaterThan(3500);
-    expect(floor).toBeLessThan(4300);
+    expect(floor).toBeGreaterThan(2800);
+    expect(floor).toBeLessThan(3300);
     const os = [...plan.values()].map((c) => c.o);
     expect(Math.max(...os) - Math.min(...os) + 1).toBeLessThanOrEqual(2 * (LAVA.shape.ry + LAVA.margin) + 1);
   });
 
-  it('das Bett liegt nah an der Mündung: höchstens 7 Schritte (#125: höchstens 10 hinter dem Damm), der See dahinter', () => {
+  it('das Bett liegt nah an der Mündung: höchstens 7 Schritte (#125: höchstens 10 hinter dem Damm), der See gleich dahinter', () => {
     const dist = steps(MOUTH);
     const bed = dist.get(key(...LAVA.bed));
     expect(bed).toBeLessThanOrEqual(7);
     const far = (p: Spot) => dist.get(key(...p)) ?? Infinity;
-    expect(far(LAVA.lane.start)).toBeGreaterThan(bed! + 20);
-    expect(far(LAVA.zones.terrassen.at)).toBeGreaterThan(bed! + 30);
-    expect(far(LAVA.zones.saeulen.at)).toBeGreaterThan(bed! + 30);
+    expect(far(LAVA.lane.start)).toBeLessThan(bed! + 20); // der Ring um den See beginnt gleich hinter dem Zuhause
+    expect(far(LAVA.zones.terrassen.at)).toBeGreaterThan(bed! + 25);
+    expect(far(LAVA.zones.saeulen.at)).toBeGreaterThan(bed! + 25);
   });
 
-  it('kurze Wege (#125: vorher bis 191 Schritte vom Bett): jedes Feld höchstens 105 Schritte vom Bett, jede Gegend und jedes Wegzeichen höchstens 85', () => {
+  it('vom Bett aus sieht man den Glutsee (Kritik „Bett am See und Krater“): sein Ufer liegt im Umkreis, der beim Aufwachen offen ist', () => {
+    // gemessen 10 Reihen; START_REVEAL ist 10, das Bild zeigt 18 bis 20 Felder (je Seite 9 bis 10)
+    const shore = [...plan.values()].filter((c) => c.kind === 'lava' && lavaAt(c.u, c.o));
+    const near = Math.min(...shore.map((c) => Math.hypot(c.u - LAVA.bed[0], c.o - LAVA.bed[1])));
+    expect(near).toBeLessThanOrEqual(START_REVEAL);
+    expect(
+      shore.filter((c) => Math.hypot(c.u - LAVA.bed[0], c.o - LAVA.bed[1]) <= START_REVEAL + 1).length,
+    ).toBeGreaterThan(4);
+  });
+
+  it('kurze Wege (#125, Leitidee B „etwa 70 bis 80“; vorher bis 191 Schritte vom Bett): jedes Feld höchstens 80 Schritte vom Bett, jede Gegend und jedes Wegzeichen höchstens 65', () => {
     const dist = steps(LAVA.bed);
-    expect(Math.max(...dist.values())).toBeLessThanOrEqual(105); // gemessen 100: die hinterste Ecke
+    expect(Math.max(...dist.values())).toBeLessThanOrEqual(80); // gemessen 78: die hinterste Ecke
     // ein Ziel ist erreicht, wenn man daneben steht (Wegzeichen und großer Glutbaum sind fest)
     const near = ([u, o]: Spot) =>
       Math.min(...[[0, 0] as const, ...FOUR].map(([du, dv]) => dist.get(key(u + du, o + dv)) ?? Infinity));
     for (const p of [...LAVA.marks, LAVA.nest, ...Object.values(LAVA.zones).map((z) => z.at)])
-      expect(near(p), key(...p)).toBeLessThanOrEqual(85);
+      expect(near(p), key(...p)).toBeLessThanOrEqual(65); // gemessen 61: der Farnhain hinten
   });
 });
 
@@ -205,7 +217,7 @@ describe('Lava-Welt, Grundriss: Gegenden', () => {
     const edge = (c: PlanCell) => Math.hypot(c.u - z.at[0], c.o - z.at[1]) - z.r; // < 0: im Dampftal
     expect(
       zoneCells('dampftal')
-        .filter((c) => c.kind === 'floor' && edge(c) <= -MIX / 2)
+        .filter((c) => c.kind === 'floor' && !c.trail && edge(c) <= -MIX / 2) // der Rundweg ist Basalt
         .every((c) => c.ground === 'ochre'),
     ).toBe(true);
     expect(zoneCells('bucht').every((c) => c.h === 1 && (c.ground === 'basalt' || edge(c) > -MIX / 2))).toBe(true);
@@ -215,7 +227,7 @@ describe('Lava-Welt, Grundriss: Gegenden', () => {
     const z = LAVA.zones.dampftal;
     const band = [...plan.values()].filter((c) => {
       const d = Math.hypot(c.u - z.at[0], c.o - z.at[1]) - z.r;
-      return c.kind === 'floor' && !c.zone?.match(/terrassen|saeulen/) && Math.abs(d) < MIX / 2;
+      return c.kind === 'floor' && !c.trail && !c.zone?.match(/terrassen|saeulen/) && Math.abs(d) < MIX / 2;
     });
     const share = (inner: boolean) => {
       const part = band.filter((c) => Math.hypot(c.u - z.at[0], c.o - z.at[1]) - z.r < 0 === inner);
@@ -250,7 +262,7 @@ describe('Lava-Welt, Grundriss: Gegenden', () => {
     expect(boulderSpot(plan, [0, -500])).toBeUndefined(); // weit draußen: keiner
   });
 
-  it('Glutsee etwa 15 × 13 mitten im Krater, darin die Insel des Kochtopfbergs (fest, zu Fuß nicht erreichbar)', () => {
+  it('Glutsee etwa 15 × 13 vor der Mitte des Kraters, darin die Insel des Kochtopfbergs (fest, zu Fuß nicht erreichbar)', () => {
     const lake = [...plan.values()].filter(
       (c) => Math.hypot((c.u - LAVA.lake.at[0]) / LAVA.lake.rx, (c.o - LAVA.lake.at[1]) / LAVA.lake.ry) < 1,
     );
@@ -258,7 +270,8 @@ describe('Lava-Welt, Grundriss: Gegenden', () => {
     const os = lake.map((c) => c.o);
     expect(Math.max(...us) - Math.min(...us) + 1).toBe(15);
     expect(Math.max(...os) - Math.min(...os) + 1).toBe(13);
-    expect(LAVA.lake.at).toEqual([0, LAVA.shape.ry + 3]); // in der Mitte, ein wenig hinter ihr
+    expect(LAVA.lake.at[0]).toBe(0);
+    expect(LAVA.lake.at[1]).toBeLessThan(LAVA.shape.ry); // vor der Mitte, zum Tor hin (eiförmig, Kritik „Bett am See“)
     expect(LAVA.berg).toEqual(LAVA.lake.at);
     const island = [...plan.values()].filter((c) => onIsland(c.u, c.o));
     expect(island.length).toBeGreaterThanOrEqual(25);
@@ -287,8 +300,8 @@ describe('Lava-Welt, Grundriss: Wegzeichen (#125 Aufgabe 2, Wege D)', () => {
 describe('Lava-Welt, Grundriss: Ring des Stapftopfs, Drehkran, Glutballon', () => {
   const ring = lanePath();
 
-  it('der Ring ist geschlossen, jedes Feld neben dem vorigen, 76 Felder (Schritt für Schritt gezählt), beginnt zum Bett hin', () => {
-    expect(ring.length).toBe(76);
+  it('der Ring ist geschlossen, jedes Feld neben dem vorigen, 74 Felder (Schritt für Schritt gezählt), beginnt an der Bucht', () => {
+    expect(ring.length).toBe(74);
     const bad = ring.filter((p, i) => {
       const q = ring[(i + 1) % ring.length]!;
       return Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) !== 1;
@@ -319,19 +332,21 @@ describe('Lava-Welt, Grundriss: Ring des Stapftopfs, Drehkran, Glutballon', () =
     expect(Math.max(...os)).toBeGreaterThan(LAVA.lake.at[1] + LAVA.lake.ry);
   });
 
-  it('Rundweg aus hellen Platten (#125 Aufgabe 2, Wege C): der Ring samt seinen Nachbarn, drei Felder breit, nie auf dem Saum', () => {
+  it('Rundweg aus hellen Platten (#125 Aufgabe 2, Wege C, Leitidee B „breiter Ring“): der Ring und 3 Felder nach außen, nie auf dem Saum', () => {
     const trail = [...plan.values()].filter((c) => c.trail);
-    const onRing = new Set(ring.map((p) => key(...p)));
-    const nearRing = (c: PlanCell) =>
-      [[0, 0] as const, ...EIGHT].some(([du, dv]) => onRing.has(key(c.u + du, c.o + dv)));
+    const t = LAVA.lane.trail;
+    expect(t).toBe(3);
+    const nearRing = (c: PlanCell) => ring.some(([u, o]) => Math.max(Math.abs(c.u - u), Math.abs(c.o - o)) <= t);
     expect(trail.every((c) => c.kind === 'floor' && c.h === 1 && nearRing(c))).toBe(true);
     expect(ring.every((p) => at(...p)?.trail)).toBe(true);
-    // quer zum Ring drei Felder breit (auf dem Saum keine Platte: dort grenzt die Lava)
-    for (const o of [LAVA.lake.at[1]]) {
-      const row = trail.filter((c) => c.o === o && c.u > 0);
-      expect(row.length).toBeGreaterThanOrEqual(2);
-      expect(row.length).toBeLessThanOrEqual(3);
-    }
+    // quer zum Ring 4 bis 5 Felder breit: nach außen 3, innen bis zum Saum (dort grenzt die Lava, keine Platte). Breiter
+    // als die 8 Felder der Skizze geht es nicht: zwischen Ring und See liegt nur der Saum (Abweichung, docs/games/lavawelt.md)
+    for (const o of [LAVA.lake.at[1]])
+      for (const side of [-1, 1]) {
+        const row = trail.filter((c) => c.o === o && Math.sign(c.u) === side);
+        expect(row.length, `Seite ${side}`).toBeGreaterThanOrEqual(4);
+        expect(row.length, `Seite ${side}`).toBeLessThanOrEqual(5);
+      }
     const s = steps(LAVA.bed);
     expect(ring.every((p) => s.has(key(...p)))).toBe(true); // vom Bett aus einmal ganz herum
   });

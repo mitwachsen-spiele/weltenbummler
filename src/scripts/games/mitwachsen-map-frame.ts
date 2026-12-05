@@ -28,11 +28,19 @@ const frames = new WeakMap<object, Map<RegionId, MapFrame | null>>();
 /**
  * Fester Ausschnitt um die ganze Welt, in der die Figur bei (x, y) steht, wenn die Karte sie ganz zeigt (`WHOLE`): um
  * alle Felder, auf denen ihre Tiere wohnen dürfen, samt `FRAME_PAD` Feldern Rand; je Welt einmal gerechnet. Sonst null
- * (die Karte folgt der Figur)
+ * (die Karte folgt der Figur), auch wenn die Figur außerhalb des Ausschnitts steht: auf dem Lava-Damm oder in der
+ * zweiten Hälfte des Gangs, die schon zur Welt gehören (neben dem Gang ist der Damm bis 150 Felder lang); so liegen
+ * Figur und Heimweg immer auf der Karte
  */
 export function mapFrame(world: Framed, x: number, y: number): MapFrame | null {
   const realm = world.realm(x, y);
   if (!WHOLE.has(realm)) return null;
+  const frame = frameOf(world, realm);
+  return frame && Math.max(Math.abs(x - frame.cx), Math.abs(y - frame.cy)) <= frame.r - 1 ? frame : null;
+}
+
+/** Ausschnitt um alle Wohnplätze der Gegend `realm` samt Rand, je Welt einmal gerechnet; null ohne Wohnplätze */
+function frameOf(world: Framed, realm: RegionId): MapFrame | null {
   let known = frames.get(world);
   if (!known) frames.set(world, (known = new Map<RegionId, MapFrame | null>()));
   if (known.has(realm)) return known.get(realm) ?? null;

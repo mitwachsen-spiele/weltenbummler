@@ -49,7 +49,7 @@ import {
 import { FREE_KEYS, InputPace, KEYS, STEP_MS, stops } from './input-pace';
 import { listenTouch } from './mitwachsen-touch';
 import { drawMap } from './mitwachsen-map';
-import { homeWay, mapFrame } from './mitwachsen-map-frame';
+import { WHOLE, homeWay, mapFrame } from './mitwachsen-map-frame';
 import { homeAt } from './mitwachsen-home';
 import { Fog, START_REVEAL, hideOf, liftAt } from './mitwachsen-fog';
 import { attachPack, initialState, progressOf, step, type Cmd, type GameEvent, type State } from './mitwachsen-state';
@@ -1254,16 +1254,18 @@ class LarmicMitwachsen extends HTMLElement {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
     const marks = marksOf(this.state, this.world, sightsOf(this.packs.loaded));
-    // eine ganze Welt (Lava-Welt, #125): fester Ausschnitt und der Heimweg zu Fuß als Punkte
+    // eine ganze Welt (Lava-Welt, #125): fester Ausschnitt und der Heimweg zu Fuß als Punkte, auch auf dem Damm davor
+    // (dort folgt die Karte der Figur, `mapFrame`)
     const { x, y } = this.state.player;
     const frame = mapFrame(this.world, x, y);
-    if (frame && (this.way.at !== `${x},${y}` || this.way.world !== this.world))
+    const whole = WHOLE.has(this.world.realm(x, y));
+    if (whole && (this.way.at !== `${x},${y}` || this.way.world !== this.world))
       this.way = {
         at: `${x},${y}`,
         world: this.world,
         cells: homeWay(this.world, [x, y], homeAt(this.world, x, y).bed),
       };
-    const way = frame ? this.way.cells : [];
+    const way = whole ? this.way.cells : [];
     drawMap(ctx, this.world, this.state, player.x, player.y, this.map.clientWidth, this.seen, now, marks, frame, way);
   }
 
