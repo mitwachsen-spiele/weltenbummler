@@ -6439,8 +6439,9 @@ test('Menü für Eltern: Schalter „Höhle dunkel“ bleibt nach dem Neuladen a
 });
 
 // Elternschalter „Hinweis-Rufe“ (#122): an ohne Eintrag, umgelegt gespeichert wie der Ton; aus fliegt der Funkelfreund
-// stumm voraus (kein Ruf, kein Zwitschern), alle anderen Töne bleiben
-test('Menü für Eltern: Schalter „Hinweis-Rufe“ ist an und lässt sich umlegen; aus fliegt der Funkelfreund stumm', async ({
+// stumm voraus (kein Ruf, kein Zwitschern), alle anderen Töne bleiben. Nach dem Neuladen gilt der Speicher, schon bevor
+// das Menü zum ersten Mal offen war (`calls()` in larmic-mitwachsen.ts liest ihn, solange `data-calls` fehlt)
+test('Menü für Eltern: Schalter „Hinweis-Rufe“ ist an, lässt sich umlegen und bleibt nach dem Neuladen aus; aus fliegt der Funkelfreund stumm', async ({
   page,
 }) => {
   const errors = watchErrors(page);
@@ -6451,6 +6452,32 @@ test('Menü für Eltern: Schalter „Hinweis-Rufe“ ist an und lässt sich umle
     told?: { what: string; notes: number }[];
     apply(cmd: { type: 'move'; dir: string }): void;
   };
+  /** je Ereignis des Hinführens mitschreiben, wie viele Töne es spielt; aufwachen, 20 s warten, ein Schritt */
+  const lure = async (game: Locator) => {
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const [score, sight] = [el.sfx.score.bind(el.sfx), el.sight.bind(el)];
+      let notes = 0;
+      el.told = [];
+      el.sfx.score = (n) => {
+        notes += n.length;
+        score(n);
+      };
+      el.sight = (e) => {
+        notes = 0;
+        sight(e);
+        el.told!.push({ what: e.what, notes });
+      };
+      el.apply({ type: 'move', dir: 's' });
+    });
+    await ticks(page, 230);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' }));
+    await ticks(page, 10);
+    return game.evaluate((node) => {
+      const el = node as unknown as Game;
+      return { friend: el.state.lure?.friend?.id, told: el.told ?? [] };
+    });
+  };
   const game = await openGame(page, { clock: true });
   const menu = await openMenu(page);
   const calls = menu.getByRole('button', { name: /^Hinweis-Rufe/ });
@@ -6460,37 +6487,26 @@ test('Menü für Eltern: Schalter „Hinweis-Rufe“ ist an und lässt sich umle
   await calls.click();
   await expect(calls).toHaveText('Hinweis-Rufe: aus');
   await expect(calls).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('larmic-mitwachsen')).toHaveAttribute('data-calls', '0');
+  await expect(game).toHaveAttribute('data-calls', '0');
   await expect(sound).toHaveAttribute('aria-pressed', 'true'); // der Ton bleibt an
   expect(await page.evaluate(() => localStorage.getItem('larmic.games.calls'))).toBe('0');
   await menu.getByRole('button', { name: 'Weiterspielen' }).click();
-  // je Ereignis des Hinführens mitschreiben, wie viele Töne es spielt; aufwachen, 20 s warten, ein Schritt
-  await game.evaluate((node) => {
-    const el = node as unknown as Game;
-    const [score, sight] = [el.sfx.score.bind(el.sfx), el.sight.bind(el)];
-    let notes = 0;
-    el.told = [];
-    el.sfx.score = (n) => {
-      notes += n.length;
-      score(n);
-    };
-    el.sight = (e) => {
-      notes = 0;
-      sight(e);
-      el.told!.push({ what: e.what, notes });
-    };
-    el.apply({ type: 'move', dir: 's' });
-  });
-  await ticks(page, 230);
-  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' }));
-  await ticks(page, 10);
-  const seen = await game.evaluate((node) => {
-    const el = node as unknown as Game;
-    return { friend: el.state.lure?.friend?.id, told: el.told ?? [] };
-  });
+  const seen = await lure(game);
   expect(seen.friend).toBe('klangstein'); // der Freund fliegt voraus
   expect(seen.told.map((t) => t.what)).toContain('friend');
   expect(seen.told.filter((t) => t.notes > 0)).toEqual([]); // stumm: kein Ruf, kein Zwitschern
+  // neu geladen, das Menü noch nie offen: Der Speicher sagt „aus“, der Freund fliegt wieder stumm voraus
+  await reloadGame(page);
+  await expect(game).not.toHaveAttribute('data-calls');
+  const again = await lure(game);
+  expect(again.friend).toBe('klangstein');
+  expect(again.told.map((t) => t.what)).toContain('friend');
+  expect(again.told.filter((t) => t.notes > 0)).toEqual([]);
+  // und das Menü zeigt den Schalter aus
+  const reopened = await openMenu(page);
+  const after = reopened.getByRole('button', { name: /^Hinweis-Rufe/ });
+  await expect(after).toHaveText('Hinweis-Rufe: aus');
+  await expect(after).toHaveAttribute('aria-pressed', 'false');
   expect(errors).toEqual([]);
 });
 
