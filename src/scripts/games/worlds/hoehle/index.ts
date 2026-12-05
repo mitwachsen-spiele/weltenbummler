@@ -23,6 +23,7 @@ import type { RideEngine, Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
 import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
+import { settleCaveRim } from './mitwachsen-cave-rim';
 import { buildGrotte, placeGrotte } from './mitwachsen-grotte';
 import { rules } from './mitwachsen-cave-rules';
 import { HEAVE } from './mitwachsen-heave';
@@ -36,6 +37,7 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   gate: 'hoehle',
   build: buildGrotte,
   place: placeGrotte,
+  settle: settleCaveRim, // nach dem Legen: Tiefstein auch an den Wänden des gegrabenen Glitzergangs (Issue 124)
   rules: { ...rules, ritual: HEAVE }, // Säulen-Glockenspiel, Grottenolm am Steg, Netze der Tupfspinnen, Kristall-Laterne; Hau-ruck am Höhlentor
   sights: SIGHTS, // Laterne, Säulen-Glockenspiel, Netze und Steg locken, bis sie gefunden sind
   view,

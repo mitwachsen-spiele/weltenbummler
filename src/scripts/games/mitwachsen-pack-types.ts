@@ -307,6 +307,12 @@ export type WorldPack<
   place?(seed: number, gang: Gang, beyond: Beyond): KesselPlace;
   lay?(laid: Laid): readonly [StoryId, Point][] | void;
   /**
+   * Nur für ein Paket mit eigener Welt: bringt seine Welt in Ordnung, nachdem alle Pakete gelegt haben (`lay`). Höhlenwelt:
+   * Gräbt die Grubenbahn den Glitzergang zu Boden, bekommen die Felswände daneben den Tiefstein (`Cell.rim`,
+   * worlds/hoehle/mitwachsen-cave-rim.ts, Issue 124). Ändert nur, was nach `build` ohne die anderen Pakete schon so wäre
+   */
+  settle?(laid: Laid): void;
+  /**
    * Nur für ein Paket ohne eigene Welt: Legt `lay` nach dem Spielstand `packs` überhaupt etwas (Grubenbahn: erst, wenn
    * der Gang gegraben ist)? Wenn nicht, baut `World.attach` die Welt nicht neu, merkt sich das Paket aber für `relay`.
    * Dann darf es nach diesem Spielstand auch keine Tiere fortschicken (`away`) und keine Klangsteine setzen

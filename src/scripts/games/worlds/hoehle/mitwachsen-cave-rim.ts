@@ -6,11 +6,13 @@
 // Tiefstein in Nachtlila, eine Farbe, die es auf dem Boden nie gibt, mit runden Felsbuckeln obenauf (keine Spitzen:
 // Stalagmiten stehen auf dem Boden und sind hoch und spitz, die Buckel sind flach und rund). Die Wand dahinter bleibt in
 // den Schichten des Höhlentors. Höhen und Felder bleiben, wie sie waren, auch in alten Spielständen; nichts leuchtet.
-// Gräbt der Maulwurf den Glitzergang, wird der Fels dort Boden ohne Rand (mitwachsen-funkel.ts, `layGrube`).
+// Gräbt der Maulwurf den Glitzergang, wird der Fels dort Boden ohne Rand (mitwachsen-funkel.ts, `layGrube`); danach
+// markiert das Paket der Höhle die Felswände neben dem neuen Boden (`settleCaveRim`, `WorldPack.settle`).
 // Regel für alle Ränder: docs/specs/mitwachsen.md (Abschnitt „Welt“)
 
 import { GROTTE_COLORS } from '../../../../data/games/worlds/hoehle/mitwachsen-grotte';
 import type { Cell } from '../../mitwachsen-cell';
+import type { Laid } from '../../mitwachsen-pack-types';
 import type { Box } from '../../mitwachsen-view';
 import { isWall } from './mitwachsen-glow';
 
@@ -32,6 +34,21 @@ export function markCaveRim(realm: Iterable<string>, map: Map<string, Cell>): st
   }
   for (const k of out) map.set(k, { ...map.get(k)!, rim: true }); // erst danach: das Merkmal ändert nichts an `open`
   return out;
+}
+
+/**
+ * Nach dem Legen aller Pakete (`WorldPack.settle`): die innerste Reihe der Felswände neu bestimmen, denn die Grubenbahn
+ * macht aus dem Fels des Glitzergangs Boden (die Klippen daneben grenzen dann an offene Grotte) und stellt Zaunkristalle
+ * auf den Boden (eine Wand, deren einziger offener Nachbar dort lag, ist nicht mehr die innerste Reihe). Vor dem Graben
+ * ändert es nichts (`markCaveRim` lief schon beim Bauen)
+ */
+export function settleCaveRim({ map }: Pick<Laid, 'map'>): void {
+  for (const [k, c] of map) {
+    if (!c.rim || !isWall(c)) continue;
+    const [x, y] = k.split(',').map(Number) as [number, number];
+    if (!N8.some(([dx, dy]) => open(map.get(key(x + dx, y + dy))))) map.set(k, { ...c, rim: undefined });
+  }
+  markCaveRim([...map.keys()], map);
 }
 
 /**

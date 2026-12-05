@@ -79,19 +79,34 @@ describe('Rand der Kristallgrotte: Tiefstein mit Felsbuckeln', () => {
     },
   );
 
-  it('gegraben wird der Glitzergang Boden ohne Rand: Tiefstein liegt nur auf fester Felswand', () => {
-    const before = worldOf(1, [HOEHLE_PACK, GRUBE_PACK]);
-    const after = worldOf(1, [HOEHLE_PACK, GRUBE_PACK], DUG);
-    let lane = 0;
-    const bad: string[] = [];
-    for (const [x, y] of kesselPlace(1, HOEHLE_PACK).cells) {
-      if (before.cell(x, y).rim && before.cell(x, y).lane) lane++;
-      const c = after.cell(x, y);
-      if (c.rim && !isWall(c)) bad.push(`${x},${y}`);
-    }
-    expect(lane).toBeGreaterThan(0); // der Fels des Glitzergangs war am Rand
-    expect(bad).toEqual([]);
-  });
+  /** Felder, an denen Tiefstein und Felswand mit offenem Nachbarn der Grotte nicht zusammenpassen */
+  const misfits = (w: ReturnType<typeof worldOf>, seed: number) =>
+    kesselPlace(seed, HOEHLE_PACK).cells.flatMap(([x, y]) => {
+      const c = w.cell(x, y);
+      const beside = N8.some(([dx, dy]) => {
+        const n = w.cell(x + dx, y + dy);
+        return n.region === 'hoehle' && !n.solid;
+      });
+      return !!c.rim === (isWall(c) && beside) ? [] : [`${x},${y}: rim ${!!c.rim}`];
+    });
+
+  it.each(seedsFor(seedRange(1, 6).concat([42]), [1, 42]))(
+    'Seed %i: vor und nach dem Graben ist jede Felswand mit offenem Nachbarn Tiefstein, auch am Glitzergang; sonst keine',
+    (seed) => {
+      const before = worldOf(seed, [HOEHLE_PACK, GRUBE_PACK]);
+      const after = worldOf(seed, [HOEHLE_PACK, GRUBE_PACK], DUG);
+      let lane = 0; // Tiefstein auf dem Fels des Glitzergangs, solange er Fels ist
+      let beside = 0; // Tiefstein neben dem gegrabenen Gang, der vorher keiner war
+      for (const [x, y] of kesselPlace(seed, HOEHLE_PACK).cells) {
+        if (before.cell(x, y).rim && before.cell(x, y).lane) lane++;
+        if (after.cell(x, y).rim && !before.cell(x, y).rim) beside++;
+      }
+      expect(lane, `Seed ${seed}`).toBeGreaterThan(0);
+      expect(beside, `Seed ${seed}: Klippen am gegrabenen Gang`).toBeGreaterThan(0);
+      expect(misfits(before, seed).slice(0, 5), `Seed ${seed} vorher`).toEqual([]);
+      expect(misfits(after, seed).slice(0, 5), `Seed ${seed} gegraben`).toEqual([]);
+    },
+  );
 
   it('markCaveRim ändert nur das Merkmal: Höhen, Boden und Wände ohne offenen Nachbarn bleiben', () => {
     const map = new Map<string, Cell>([

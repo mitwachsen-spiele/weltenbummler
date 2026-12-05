@@ -349,6 +349,7 @@ function buildStart(
   // Pakete ohne eigene Welt legen jetzt nach ihrem Spielstand etwas in die Karte (Bahn: Gleis, Klangsteine)
   const at = { seed, map, gates: gatesOf(places), beds: bedsOf(inner), packs: saved };
   const laid = packs.flatMap((p) => p.lay?.(at) ?? []);
+  for (const p of packs) p.settle?.(at); // Welten nach dem Legen in Ordnung (Grotte: Tiefstein am gegrabenen Gang)
 
   // Was man nicht erreichen kann, wird Fels: keine Ecken, die man sieht, aber nie betreten kann
   const reach = reachOf(map);
