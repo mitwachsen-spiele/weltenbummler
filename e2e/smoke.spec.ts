@@ -7816,7 +7816,8 @@ test('Spiel: Funkel durch den Glitzergang: Klingeltor zu Fuß, Tore und Echo bei
 });
 
 // Hinführen zu Sehenswürdigkeiten (Issue 28, in 2D): In einer neuen Welt ruft nach den ersten 20 s der Klangstein am
-// Bett, und der Funkelfreund erscheint als kleiner Körper zwischen Figur und Stein. Läuft die Figur in den Stein, erklingt
+// Bett, sobald das Kind läuft (#122: im Stehen still), und der Funkelfreund erscheint als kleiner Körper zwischen Figur
+// und Stein. Läuft die Figur in den Stein, erklingt
 // seine Geschichte, und der Freund ist fort: Der Stein lockt nie wieder. Regeln je Fall: mitwachsen-sight.test.ts
 test('Spiel: Hinführen – der Funkelfreund zeigt zum Klangstein am Bett und verschwindet, wenn er gehört ist, ohne Fehler', async ({
   page,
@@ -7844,6 +7845,10 @@ test('Spiel: Hinführen – der Funkelfreund zeigt zum Klangstein am Bett und ve
   await render(page);
   expect((await friend()).body).toBeUndefined(); // in den ersten 20 s lockt nichts
   await ticks(page, 80);
+  await render(page);
+  expect((await friend()).body).toBeUndefined(); // wer nur steht, wird nicht gelockt (#122)
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // das Kind läuft
+  await ticks(page, 10);
   await render(page);
   const shown = await friend();
   expect(shown.lure?.id).toBe('klangstein');
