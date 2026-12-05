@@ -6438,6 +6438,62 @@ test('Menü für Eltern: Schalter „Höhle dunkel“ bleibt nach dem Neuladen a
   expect(errors).toEqual([]);
 });
 
+// Elternschalter „Hinweis-Rufe“ (#122): an ohne Eintrag, umgelegt gespeichert wie der Ton; aus fliegt der Funkelfreund
+// stumm voraus (kein Ruf, kein Zwitschern), alle anderen Töne bleiben
+test('Menü für Eltern: Schalter „Hinweis-Rufe“ ist an und lässt sich umlegen; aus fliegt der Funkelfreund stumm', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  type Game = {
+    state: { lure?: { friend?: { id: string } } };
+    sfx: { score(notes: unknown[]): void };
+    sight(e: { what: string }): void;
+    told?: { what: string; notes: number }[];
+    apply(cmd: { type: 'move'; dir: string }): void;
+  };
+  const game = await openGame(page, { clock: true });
+  const menu = await openMenu(page);
+  const calls = menu.getByRole('button', { name: /^Hinweis-Rufe/ });
+  const sound = menu.getByRole('button', { name: /^Ton ist/ });
+  await expect(calls).toHaveText('Hinweis-Rufe: an');
+  await expect(calls).toHaveAttribute('aria-pressed', 'true');
+  await calls.click();
+  await expect(calls).toHaveText('Hinweis-Rufe: aus');
+  await expect(calls).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('larmic-mitwachsen')).toHaveAttribute('data-calls', '0');
+  await expect(sound).toHaveAttribute('aria-pressed', 'true'); // der Ton bleibt an
+  expect(await page.evaluate(() => localStorage.getItem('larmic.games.calls'))).toBe('0');
+  await menu.getByRole('button', { name: 'Weiterspielen' }).click();
+  // je Ereignis des Hinführens mitschreiben, wie viele Töne es spielt; aufwachen, 20 s warten, ein Schritt
+  await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const [score, sight] = [el.sfx.score.bind(el.sfx), el.sight.bind(el)];
+    let notes = 0;
+    el.told = [];
+    el.sfx.score = (n) => {
+      notes += n.length;
+      score(n);
+    };
+    el.sight = (e) => {
+      notes = 0;
+      sight(e);
+      el.told!.push({ what: e.what, notes });
+    };
+    el.apply({ type: 'move', dir: 's' });
+  });
+  await ticks(page, 230);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' }));
+  await ticks(page, 10);
+  const seen = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    return { friend: el.state.lure?.friend?.id, told: el.told ?? [] };
+  });
+  expect(seen.friend).toBe('klangstein'); // der Freund fliegt voraus
+  expect(seen.told.map((t) => t.what)).toContain('friend');
+  expect(seen.told.filter((t) => t.notes > 0)).toEqual([]); // stumm: kein Ruf, kein Zwitschern
+  expect(errors).toEqual([]);
+});
+
 for (const mode of ['3D mit „Kamera bewegen: aus“', '2D mit reduzierter Bewegung'] as const)
   test(
     `Postkarte der Torfront (${mode}): nach 1 s auf der Torplatte oben die Front, herunter blendet sie aus`,

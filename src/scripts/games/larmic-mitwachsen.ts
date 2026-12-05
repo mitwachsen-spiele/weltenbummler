@@ -772,7 +772,7 @@ class LarmicMitwachsen extends HTMLElement {
    */
   private sight(e: Extract<GameEvent, { type: 'sight' }>) {
     const views = [...this.renderer.views.values()];
-    this.sfx.score(sightScore(e, views, this.state));
+    this.sfx.score(sightScore(e, views, this.state, this.calls()));
     if (e.what !== 'call') this.burst('', SIGHT_SPARKS, 10, { x: e.x, y: e.y, z: this.world.cell(e.x, e.y).h + 0.6 });
     // ruft ein Bote (Glitzi schläft am Bett), funkelt er dabei ein wenig: So sieht man, woher der Ruf kommt
     const c = e.call;
@@ -1111,6 +1111,11 @@ class LarmicMitwachsen extends HTMLElement {
     return this.dataset.calm === undefined ? this.calmAt : this.dataset.calm === '1';
   }
 
+  /** Elternschalter „Hinweis-Rufe“ (#122): an der Spielfläche (das Menü setzt ihn), sonst aus dem Speicher; ohne Eintrag an */
+  private calls(): boolean {
+    return (this.dataset.calls ?? (this.store.getItem('larmic.games.calls') === '0' ? '0' : '1')) === '1';
+  }
+
   /** Töne der Umgebung aus den Welt-Paketen (Grotte: „plink“ der Tropfsteine), nur, solange gespielt wird */
   private ambient(t: number) {
     if (this.paused() || this.state.sleeping) return;
@@ -1273,9 +1278,9 @@ class LarmicMitwachsen extends HTMLElement {
 
   /**
    * Menü füllen, nachgeladen mit seinen seltenen Handgriffen (mitwachsen-menu.ts); `flip`: Elternschalter „Kamera
-   * bewegen“ oder „Höhle dunkel“ vorher umlegen
+   * bewegen“, „Höhle dunkel“ oder „Hinweis-Rufe“ vorher umlegen
    */
-  private async renderMenu(flip?: 'motion' | 'cave') {
+  private async renderMenu(flip?: 'motion' | 'cave' | 'calls') {
     (await import('./mitwachsen-menu').catch(noop))?.renderMenu(
       this.menu,
       this.store,
@@ -1341,6 +1346,9 @@ class LarmicMitwachsen extends HTMLElement {
         break;
       case 'cave': // Elternschalter „Höhle dunkel“ (im Menü-Modul, an der Spielfläche für die Dunkelmaske der Grotte)
         void this.renderMenu('cave');
+        break;
+      case 'calls': // Elternschalter „Hinweis-Rufe“ (im Menü-Modul, an der Spielfläche für die Töne des Hinführens)
+        void this.renderMenu('calls');
         break;
       case 'fullscreen':
         this.menu.close();
