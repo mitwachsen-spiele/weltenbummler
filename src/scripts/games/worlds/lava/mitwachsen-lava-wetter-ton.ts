@@ -43,10 +43,14 @@ export const MUD_SCORE: readonly Scored[] = [
 
 /**
  * Klingt die Runde `round` an der Stelle `spot` von selbst? Je drei Runden genau eine, die erste oder die zweite, fest
- * aus Runde und Stelle, ohne `Math.random` (#122): So liegen 2 bis 4 Runden dazwischen, nie zwei hintereinander
+ * aus Runde und Stelle, ohne `Math.random` (#122): So liegen 2 bis 4 Runden dazwischen, nie zwei hintereinander. Je
+ * zwei Dreiergruppen nehmen verschiedene Runden (die eine die erste, die andere die zweite, welche, entscheidet der
+ * Hash): So kommt derselbe Abstand nie zweimal hintereinander, auch nicht dreimal 3 Runden (ein Takt von 7,8 s)
  */
-export const voiced = (round: number, spot: number) =>
-  ((round % 3) + 3) % 3 === hash(Math.floor(round / 3), spot, 122) % 2;
+export const voiced = (round: number, spot: number) => {
+  const group = Math.floor(round / 3);
+  return ((round % 3) + 3) % 3 === (((hash(Math.floor(group / 2), spot, 122) + group) % 2) + 2) % 2;
+};
 /** Versatz (s) des Tons dieser Runde, bis 0,4 s: Auch die klingenden Runden kommen nicht genau im Takt */
 export const lag = (round: number, spot: number) => (hash(round, spot, 123) % 400) / 1000;
 /** Stellen für `voiced`: die Geysire als Gruppe (ihr C, E, G bleibt beisammen), der Schlamm; Blasen im See je Nummer */

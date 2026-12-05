@@ -506,6 +506,8 @@ describe('Töne', () => {
       expect(on).toHaveLength(100); // je drei Runden eine
       const gaps = on.slice(1).map((r, i) => r - on[i]!);
       expect(new Set(gaps)).toEqual(new Set([2, 3, 4])); // nie zwei Runden hintereinander, verschiedene Abstände
+      // derselbe Abstand nie zweimal hintereinander (kein Takt, auch nicht über drei Abstände)
+      expect(gaps.filter((g, i) => i > 0 && g === gaps[i - 1])).toEqual([]);
       for (const r of rounds) expect(lag(r, spot)).toBeLessThan(0.4);
     }
     // der Schlamm in zehn Minuten am Säulenfeld: viel seltener als je Runde (2,6 s), nie im gleichen Abstand
