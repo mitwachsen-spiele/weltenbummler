@@ -466,6 +466,7 @@ export class Renderer {
     if (c.ground === 'sky') return; // zwischen den Wolken: nur Himmel
     // Lava: aus dem Paket ihrer Welt (Lava-Welt: wie Honig, nie Rot), sonst die Lava draußen in Rost und Orange
     if (c.ground === 'lava') {
+      if (c.biome && this.views.get(c.biome)?.paint?.(this.ctx, P, world, c, x, y, sc)) return; // fein gemalt
       const own = c.biome && this.views.get(c.biome)?.ground(c, x, y, sc.gates.has(c.biome), sc.evening, sc.night);
       return own
         ? drawBox(this.ctx, P, own, null)

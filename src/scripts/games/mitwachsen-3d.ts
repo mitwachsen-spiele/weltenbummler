@@ -72,7 +72,8 @@ import type { Cell, World } from './mitwachsen-world';
 import { homeAt, openRoof } from './mitwachsen-home';
 import { turnHead } from './mitwachsen-air';
 import { drawDeco, railed, type DecoAt } from './mitwachsen-view';
-import { Views3D, type Air, type Ground } from './mitwachsen-view-3d';
+import { Views3D, type Air, type Ground, type Sheet } from './mitwachsen-view-3d';
+import { filletParts, flowTexture, sheetQuads } from './mitwachsen-shore-3d';
 import { DUSK_SKY, nightMix, sunLevel, type Rgb } from './mitwachsen-dusk';
 import { tufts } from './mitwachsen-trees-3d';
 import { decoBoxes } from './mitwachsen-deco-look';
@@ -201,6 +202,7 @@ export class World3D {
   private dark = new MeshLambertMaterial({ color: GAME_COLORS.silhouette }); // verlorene Tiere auf den Tafeln
   private lava!: MeshLambertMaterial; // leuchtet auch nachts
   private gluts = new Map<string, MeshLambertMaterial>(); // Lava einer Welt mit eigenem Leuchten, je Farbe (`Ground.glow`)
+  private flowTex: DataTexture | null = null; // Fließen über ihrer feinen Fläche (`View3D.flow`), einmal gebaut
   private canopy!: MeshLambertMaterial;
   private gateSolid!: MeshLambertMaterial; // Mauerwerk der Torhäuser und Portale: vor der Figur durchsichtig
   private bright!: MeshBasicMaterial; // leuchtet aus sich selbst: Kristalle, Zeichen, Wasserfälle
@@ -337,6 +339,7 @@ export class World3D {
     this.fineSolid.dispose();
     this.fineCanopy.dispose();
     for (const m of this.gluts.values()) m.dispose();
+    this.flowTex?.dispose();
     this.fogTex.dispose();
     this.sun.shadow.dispose();
     this.renderer.dispose();
@@ -453,6 +456,11 @@ export class World3D {
     for (const m of this.gluts.values()) {
       m.color.setScalar(1 - 0.35 * cool);
       m.emissiveIntensity = 0.7 * (1 - 0.55 * cool);
+    }
+    const flow = this.views.flow(); // die feine Fläche fließt langsam weiter (bei reduzierter Bewegung steht sie)
+    if (flow && this.flowTex) {
+      const [u, v] = flow.at(sc.now, sc.reduced);
+      this.flowTex.offset.set(-u / flow.per, -v / flow.per);
     }
     this.views.layers(this.scene, world, state, sc); // was die Welt-Pakete je Bild nachführen (Fuß- und Schneespur)
     this.renderer.render(this.scene, this.camera);
@@ -674,16 +682,55 @@ export class World3D {
     return { meshes, halos: chunkHalos(`${cx},${cy}`, [fine.solid, fine.see, fine.tiny, bright, glow]) };
   }
 
-  /** Material der Lava einer Welt, die in `glow` leuchtet (`Ground.glow`), einmal je Farbe gebaut */
+  /**
+   * Material der Lava einer Welt, die in `glow` leuchtet (`Ground.glow`), einmal je Farbe gebaut; mit feiner Fläche
+   * (`View3D.sheet`) statt der Kachel die Textur des Fließens (`View3D.flow`)
+   */
   private glutOf(glow: string): MeshLambertMaterial {
     const known = this.gluts.get(glow);
     if (known) return known;
-    const tex = this.solid.map;
+    const flow = this.views.flow();
+    if (flow && !this.flowTex) this.flowTex = flowTexture(flow);
+    const tex = (flow && this.flowTex) || this.solid.map;
     const m = new MeshLambertMaterial({ map: tex, vertexColors: true, emissive: glow, emissiveMap: tex });
     m.emissiveIntensity = 0.7; // wie die Lava draußen
     this.withFog(m, {});
     this.gluts.set(glow, m);
     return m;
+  }
+
+  /**
+   * Feine Fläche einer Lava (`View3D.sheet`): Gitter mit Farben je Ecke, die Textur des Fließens darüber; runde Bögen
+   * aus Rand in den inneren Ecken, in Kacheln und Farbe des Rands daneben
+   */
+  private sheet(g: Geo, lava: Geo, world: World, s: Sheet, x: number, y: number) {
+    sheetQuads(lava, s, x, y, this.views.flow()?.per ?? 1);
+    for (const f of s.fillets) {
+      const nx = x + f.s[0];
+      const n = world.cell(nx, y);
+      if (n.ground === 'water' || n.ground === 'lava' || n.ground === 'sky') continue;
+      const own = this.views.ground(n, this.opened, nx, y);
+      const [top, side] = own?.tiles ?? GROUND_TILES[n.ground];
+      const tint = own?.side ? new Color(own.side) : new Color(1, 1, 1).multiplyScalar(0.93);
+      filletParts(g, f, s.z - 0.1, n.h, top, side, own?.top ? new Color(own.top) : tint);
+    }
+  }
+
+  /** Lava auf einem Feld: Basalt am Grund, darüber eine Stufe unter dem Rand die Lava ihrer Welt (fein als `sheet`) oder Rost */
+  private lavaAt(g: Geo, lava: (glow?: string) => Geo, world: World, c: Cell, x: number, y: number) {
+    g.quad([x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y], [0, 1, 0], 'basalt', new Color('#ffffff'));
+    const own = this.views.ground(c, this.opened, x, y); // Lava einer Welt (Lava-Welt: Honig, leuchtet Orange), sonst Rost
+    const sheet = own?.glow ? this.views.sheet(world, c, x, y) : null; // fein: Honig je Ecke, runde Ufer
+    if (sheet) return this.sheet(g, lava(own?.glow), world, sheet, x, y);
+    lava(own?.glow).quad(
+      [x, 0.6, y + 1],
+      [x + 1, 0.6, y + 1],
+      [x + 1, 0.6, y],
+      [x, 0.6, y],
+      [0, 1, 0],
+      own?.tiles[0] ?? 'lava',
+      new Color(own?.top ?? '#ffffff'),
+    );
   }
 
   private terrain(
@@ -699,20 +746,7 @@ export class World3D {
     // Unter Wolken ist nichts: Ihre Seiten reichen weit hinunter, damit sie über dem Himmel schweben
     const heightOf = (n: Cell) => (n.ground === 'sky' ? -4 : n.ground === 'water' || n.ground === 'lava' ? 0 : n.h);
     if (c.ground === 'sky') return;
-    if (c.ground === 'lava') {
-      g.quad([x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y], [0, 1, 0], 'basalt', new Color('#ffffff'));
-      const own = this.views.ground(c, this.opened, x, y); // Lava einer Welt (Lava-Welt: Honig, leuchtet Orange), sonst Rost
-      lava(own?.glow).quad(
-        [x, 0.6, y + 1],
-        [x + 1, 0.6, y + 1],
-        [x + 1, 0.6, y],
-        [x, 0.6, y],
-        [0, 1, 0],
-        own?.tiles[0] ?? 'lava',
-        new Color(own?.top ?? '#ffffff'),
-      );
-      return;
-    }
+    if (c.ground === 'lava') return this.lavaAt(g, lava, world, c, x, y);
     if (c.ground === 'water') {
       g.quad([x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y], [0, 1, 0], 'sand', new Color('#9db0a0'));
       water.quad(

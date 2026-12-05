@@ -7,6 +7,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Welt-Pakete“)
 
 import type { Object3D } from 'three';
+import type { Fillet } from '../../lib/games/shore';
 import type { GateId, RegionId } from '../../data/games/mitwachsen';
 import type { Cell } from './mitwachsen-cell';
 import type { GateLook } from './mitwachsen-gate-kit';
@@ -40,6 +41,29 @@ export type Ground = {
 };
 
 /**
+ * Feine Fläche eines Bodens eine Stufe unter seinem Rand (Lava der Lava-Welt, #96 Aufgabe 16): statt einer Farbe je
+ * Feld ein Gitter von (n + 1) × (n + 1) Farben (RGB 0 … 255, Zeile für Zeile von hinten nach vorn, je Zeile von links),
+ * Höhe `z`, und runde Bögen aus Rand in den inneren Ecken (`fillets`, lib/games/shore.ts; gebaut in mitwachsen-shore-3d.ts)
+ */
+export type Sheet = {
+  n: number;
+  z: number;
+  colors: readonly (readonly [number, number, number])[];
+  fillets: readonly Fillet[];
+};
+
+/**
+ * Fließen über den feinen Flächen (`Sheet`) mit eigenem Leuchten: ein Bild `size` × `size` (RGBA, wiederholt sich ohne
+ * Naht, über `per` Felder gelegt), um `at` Felder verschoben (je Bild gefragt; bei reduzierter Bewegung steht es)
+ */
+export type Flow = {
+  pixels: Uint8Array;
+  size: number;
+  per: number;
+  at(now: number, reduced: boolean): readonly [number, number];
+};
+
+/**
  * Luft einer Welt, solange die Figur in ihr ist (Grotte: lila Höhlenhimmel ohne Decke): Farbe des Himmels und der
  * Nebel-Maske über dem Unerkundeten; nachts dunkeln beide wie der Himmel der Lichtung
  */
@@ -70,6 +94,13 @@ export type View3D = {
    * Lage braucht, wer je Feld fest anders aussieht wie in 2D, etwa die Lava der Lava-Welt)
    */
   ground(c: Cell, open: readonly GateId[], x: number, y: number): Ground | null;
+  /**
+   * Feine Fläche auf einem Feld mit eigenem Leuchten (`Ground.glow`; Lava der Lava-Welt: Honig, runde Ufer), sonst null:
+   * eine Fläche in der Farbe `top`
+   */
+  sheet?(world: World, c: Cell, x: number, y: number): Sheet | null;
+  /** Fließen über den feinen Flächen dieser Welt (`Sheet`) */
+  flow?: Flow;
   /** Rahmen des Betts dieser Welt, sonst null: Holz */
   bedFrame?(c: Cell): Frame | null;
   /** Gleis auf Feldern mit Strecke (wie in 2D, `DrawRails`) */
@@ -147,6 +178,20 @@ export class Views3D {
       if (own) return own;
     }
     return null;
+  }
+
+  /** Feine Fläche eines Felds aus dem 3D-Teil eines Pakets (`View3D.sheet`), sonst null */
+  sheet(world: World, c: Cell, x: number, y: number): Sheet | null {
+    for (const v of this.views) {
+      const own = v.sheet?.(world, c, x, y);
+      if (own) return own;
+    }
+    return null;
+  }
+
+  /** Fließen über den feinen Flächen (`View3D.flow` des ersten Pakets, das es hat), sonst undefined */
+  flow(): Flow | undefined {
+    return this.views.find((v) => v.flow)?.flow;
   }
 
   /** Farbe des Wassers auf einem Feld aus dem 3D-Teil der Welt des Felds (`biome`), sonst undefined: blau */

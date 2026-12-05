@@ -228,6 +228,9 @@ export function placeRails(
  */
 export type BedFrame = readonly [string, string | null, Skin, string?, 'bank'?];
 
+/** Was ein fein gemalter Boden (`View2D.paint`) vom Bild braucht: Zeit, reduzierte Bewegung, Abend und Nacht */
+export type GroundAt = { now: number; reduced: boolean; evening?: number; night?: number };
+
 /** Zeichenteile einer Welt aus ihrem Paket (ein Paket ohne eigene Welt, die Bahn, hat keinen Himmel, `sky`) */
 export type View2D = {
   /** je Deko-Art, die nur diese Welt hat, ihre Zeichnung */
@@ -238,6 +241,19 @@ export type View2D = {
    * sonst null
    */
   ground(c: Cell, x: number, y: number, open: boolean, evening?: number, night?: number): Box | null;
+  /**
+   * Fein gemalter Boden eines Felds statt des Quaders aus `ground` (Lava der Lava-Welt: Honig, der langsam fließt, weicher
+   * Rand, runde Ufer; #96 Aufgabe 16): true, wenn gemalt, sonst zeichnet der Kern `ground`
+   */
+  paint?(
+    ctx: CanvasRenderingContext2D,
+    P: Projection,
+    world: World,
+    c: Cell,
+    x: number,
+    y: number,
+    at: GroundAt,
+  ): boolean;
   /** Farbe des Abends über dieser Welt (RGB; Lava-Welt: Bernstein), solange die Figur in ihr ist, sonst golden */
   dusk?: readonly [number, number, number];
   /**

@@ -269,6 +269,26 @@ export class Geo {
   }
 
   /**
+   * Viereck wie `quad`, aber mit eigener Farbe und eigenen Texturkoordinaten je Ecke (u, v je Ecke a, b, c, d): die
+   * feine Fläche der Lava mit ihrer Fließ-Textur (mitwachsen-shore-3d.ts). Nie fein
+   */
+  paint(a: V3, b: V3, c: V3, d: V3, n: V3, colors: readonly Color[], uvs: readonly number[]) {
+    const base = this.pos.length / 3;
+    for (const p of [a, b, c, d]) this.pos.push(...p);
+    for (let i = 0; i < 4; i++) {
+      const k = colors[i] ?? colors[0]!;
+      this.nor.push(...n);
+      this.rgb.push(k.r, k.g, k.b);
+    }
+    this.uv.push(...uvs.slice(0, 8));
+    this.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    if (this.fine) {
+      this.fineUv.push(...new Array<number>(16).fill(0));
+      this.skin.push(...new Array<number>(12).fill(0));
+    }
+  }
+
+  /**
    * Quader (x, y = Höhe, z) mit Größe (w, h, d); Seiten und Oberseite einzeln einfärb- und texturierbar. Mit `fine` ein
    * feines Ding (Entwurf „Feine Grafik“): Seiten unten dunkler, Oberseite hinten heller (`vertexShade`), Muster je
    * Fläche, helle Oberkante, wenn er groß genug ist, und Leuchten kompakter Teile (`halos`). `scale`: Größe, in der das
