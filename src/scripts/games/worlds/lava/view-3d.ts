@@ -14,7 +14,7 @@
 
 import { LAVA_BED, LAVA_COLORS as C } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import type { Ground, View3D } from '../../mitwachsen-view-3d';
-import { OCHRE } from '../../mitwachsen-ground-2d';
+import { CRUST, OCHRE } from '../../mitwachsen-ground-2d';
 import type { DrawDeco } from '../../mitwachsen-view';
 import { glutTop, isGlut } from './mitwachsen-lava-look';
 import { bridgeDeco, lavaBridgeStamp } from './mitwachsen-lava-bruecken-look';
@@ -23,6 +23,7 @@ import { topfDeco } from './mitwachsen-topf-look';
 import { homeBoxes } from './mitwachsen-lava-home-look';
 import { kranDeco } from './mitwachsen-kran-look';
 import { cairnStamp, playDeco } from './mitwachsen-lava-spielorte-look';
+import { fillDeco } from './mitwachsen-lava-fill-look';
 
 const home: DrawDeco = (world, c, x, y, { picked }) => homeBoxes(world, c, x, y, `${x},${y}` in picked);
 
@@ -47,6 +48,12 @@ export const ochreOf = (color: string | undefined): Ground => ({
  * Lichtung. Im blauen Nebel wurde das Leuchten des Glutsees in der Ferne lachsrosa; im warmen bleibt es Bernstein
  */
 export const LAVA_AIR = { realm: 'lava', sky: '#f1e4cc', mist: '#eadbc0' } as const;
+
+/**
+ * Krustensaum (Aufgabe 18): fein gekörnte Kachel in den Farben der 2D-Ansicht (`CRUST`), oben heller abgetretener Stein,
+ * die Seiten zur Lava (eine Stufe tiefer) dunkler Basalt wie eine Bordsteinkante; leuchtet nie
+ */
+export const CRUST_3D: Ground = { tiles: ['fur', 'fur', 'fur'], top: CRUST.top, side: CRUST.side };
 
 export const view3d: View3D = {
   gate: 'lava',
@@ -73,10 +80,16 @@ export const view3d: View3D = {
     obsidian: playDeco,
     kullerglut: playDeco,
     cairn: playDeco,
+    glutblume: fillDeco, // Fülle am Boden (Aufgabe 18)
+    bernstein: fillDeco,
+    dampfloch: fillDeco,
+    lavafarn: fillDeco,
+    lavamoos: fillDeco,
+    lavakiesel: fillDeco,
   },
-  // Lava wie Honig, Ockergras in seinen Farben; Basalt und Sand wie im Atlas (mitwachsen-geo.ts)
+  // Lava wie Honig, der Krustensaum und das Ockergras in ihren Farben wie in 2D; Basalt und Sand wie im Atlas (mitwachsen-geo.ts)
   ground: (c, _open, x, y) =>
-    isGlut(c) ? { ...GLUT, top: glutTop(x, y) } : c.ground === 'ochre' ? ochreOf(c.color) : null,
+    isGlut(c) ? { ...GLUT, top: glutTop(x, y) } : c.crust ? CRUST_3D : c.ground === 'ochre' ? ochreOf(c.color) : null,
   bedFrame: (c) => (c.biome === 'lava' ? LAVA_BED : null), // Kachelofen-Bett
   stamp: (packs) => `${lavaBridgeStamp(packs)}|${cairnStamp(packs)}`, // Brücke an, Steinmännchen gewachsen
   cool: coolNow, // Herdplatten-Nacht: Die Lava kühlt zur Bettzeit und nachts zu tiefem Bernstein ab (Aufgabe 9)

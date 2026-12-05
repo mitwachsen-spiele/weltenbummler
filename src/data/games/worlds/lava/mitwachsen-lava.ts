@@ -275,6 +275,21 @@ export const LAVA = {
     { species: 'kiwi', at: [7, 57] },
     { species: 'dino', at: [16, 108], near: 'lavamud' },
   ] satisfies readonly LavaHaunt[],
+  /**
+   * Fülle am Boden (Aufgabe 18 „Rand sichtbar, Boden lebendig“, worlds/lava/mitwachsen-lava-fill.ts): Was weich leuchtet,
+   * steht fest neben den Wegen (`solid`: Glutblumen, Bernsteinsteine, kleine Dampflöcher; bis `count`, je `apart` Felder
+   * voneinander, ringsum frei, nie im Streifen von `band` Feldern an den Wegen des Kinds), was flach ist, liegt begehbar
+   * darunter (`flat`: Farn, Grasbüschel, Moospolster, Basaltkiesel; ein Anteil `share` der freien Felder, an Wegen und
+   * Seeufer `near`-mal so dicht, am Bett `bed`-mal, in weichen Flecken `patch`). Frei bleiben (Radius in Feldern,
+   * `keep`): Garten ums Bett, Mündung, Halte und Brückenköpfe, Spielorte und die Dinge von Wetter und Licht,
+   * Lieblingsorte der Tiere; nie auf Krustensaum, Lava, Brücke, Ring des Stapftopfs, Moospolster oder einem
+   * freigehaltenen Platz
+   */
+  fill: {
+    solid: { count: 150, apart: 4, band: 2, vents: 24 },
+    flat: { share: 0.075, near: 2.4, bed: 3.6, patch: 5 },
+    keep: { garden: 6.5, mouth: 3, halt: 2.5, head: 2.5, play: 1.5, thing: 1.5, haunt: 1.5 },
+  },
 } as const;
 
 /**
@@ -377,6 +392,24 @@ export const LAVA_COLORS = {
   kuller: ['#6e5444', '#8a6a52'] as const,
   core: '#e8a54a',
   pebble: ['#7d6e64', '#978677'] as const,
+  /**
+   * Fülle am Boden (Aufgabe 18): Glutblumen mit Kelchen in Bernstein und Honig (weicher Schein, nie Rot, keine Flamme),
+   * Bernsteinsteine (dunkler runder Basalt, darin ein Bernstein mit sanftem Leuchten von innen), Dampflöcher (heller
+   * Steinring, dunkles Loch, Dampf weiß aus `steam`); flach und ohne Leuchten: Farn in Oliv, Grasbüschel in warmem Gelb,
+   * Moospolster in Oliv mit Honigtupfen, Basaltkiesel (`pebble`)
+   */
+  fill: {
+    stem: ['#4f6a2a', '#62803a'] as const,
+    cup: ['#f0a640', '#ffd27a'] as const,
+    heart: '#fff1c4',
+    amber: ['#e8a54a', '#ffd27a'] as const,
+    vent: ['#6e5e52', '#8a786a'] as const,
+    hole: '#3a2d26',
+    fern: ['#5f7a2e', '#7d9a3c'] as const,
+    grass: ['#b99a3a', '#d8bc56'] as const,
+    moss: ['#6f7d34', '#8e9c44'] as const,
+    dot: '#e9c46a',
+  },
 };
 
 /**

@@ -12,7 +12,7 @@ import { guideGate } from './mitwachsen-guide';
 import { heraldOf } from './mitwachsen-herald';
 import { isRing } from './mitwachsen-rim';
 import { RIM_COLORS } from './mitwachsen-rim-look';
-import { OCHRE } from './mitwachsen-ground-2d';
+import { CRUST, OCHRE } from './mitwachsen-ground-2d';
 
 export const MAP_RADIUS = 28; // Felder vom Mittelpunkt bis zum Rand
 
@@ -78,6 +78,7 @@ export function mapColor(c: Cell): string {
   const own = tinted(c);
   if (own) return own;
   if (c.rim) return c.biome ? RIM_COLORS.map.ice : RIM_COLORS.map.hedge; // Rand: Hecke der Lichtung, Tiefeis der Eis-Welt
+  if (c.crust) return CRUST.top; // Krustensaum der Lava-Welt
   if (WORLD_GROUND[c.ground]) return WORLD_GROUND[c.ground]!;
   if (c.ground === 'water') return COLORS.water;
   if (c.deco === 'tree') return COLORS.tree;

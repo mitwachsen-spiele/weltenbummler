@@ -25,7 +25,7 @@ import type { Deco } from '../../mitwachsen-cell';
 import type { PackEvent } from '../../mitwachsen-pack-types';
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
 import { glutAjar } from './mitwachsen-glut';
-import { glutBox } from './mitwachsen-lava-look';
+import { crustBox, glutBox } from './mitwachsen-lava-look';
 import { bridgeDeco, glowScore, lanternBodies, xyloScore } from './mitwachsen-lava-bruecken-look';
 import { homeBoxes } from './mitwachsen-lava-home-look';
 import { coolNow, wetterBodies, wetterDeco } from './mitwachsen-lava-wetter-look';
@@ -45,6 +45,7 @@ import {
   playDeco,
 } from './mitwachsen-lava-spielorte-look';
 import { lavaNight, nightBodies } from './mitwachsen-lava-nacht-look';
+import { fillDeco, ventBodies } from './mitwachsen-lava-fill-look';
 
 /** Töne von Geysiren, Blasen und Schlamm (je Wolke bzw. Blase einmal) */
 const sound = new WetterSound();
@@ -98,9 +99,15 @@ export const view: View2D = {
     obsidian: playDeco,
     kullerglut: playDeco,
     cairn: playDeco,
+    glutblume: fillDeco, // Fülle am Boden (Aufgabe 18)
+    bernstein: fillDeco,
+    dampfloch: fillDeco,
+    lavafarn: fillDeco,
+    lavamoos: fillDeco,
+    lavakiesel: fillDeco,
   },
-  // Lava wie Honig, zur Bettzeit und nachts dunkler wie eine Herdplatte
-  ground: (c, x, y, _open, evening, night) => glutBox(c, x, y, coolNow({ evening, night })),
+  // Lava wie Honig, zur Bettzeit und nachts dunkler wie eine Herdplatte; auf dem Krustensaum der helle Stein (Aufgabe 18)
+  ground: (c, x, y, _open, evening, night) => crustBox(c, x, y) ?? glutBox(c, x, y, coolNow({ evening, night })),
   dusk: LAVA_COLORS.amber, // Bernsteinabend
   foot: (_world, c, x, y) => (FOOTED.has(c.deco) ? [x + 0.5, y + 0.5, c.h, 0.42, 0.32] : null),
   bedFrame: (c) => (c.biome === 'lava' ? LAVA_BED : null), // Kachelofen-Bett
@@ -117,6 +124,7 @@ export const view: View2D = {
     ...playBodies(state, world, at), // Spielorte (Aufgabe 10): Kullerglut, Ziffern, Obsidianrutsche
     ...nightBodies(state, world, at), // Gute Nacht am Kachelofen-Bett (Aufgabe 10)
     ...festBodies(state, world, at), // nach der Festfahrt des Glutballons fünf Dampfwölkchen (Aufgabe 10)
+    ...ventBodies(state, world, at), // Wölkchen über den Dampflöchern (Aufgabe 18)
   ],
   // Wetter und Licht; „tapp“ und die Höhepunkte des Stapftopfs unterwegs, die Spieluhr des Drehkrans
   ambient: (world, state, now, explored, still) => [
