@@ -2417,7 +2417,7 @@ test('Spiel: Krustensaum der Lava-Welt sichtbar, Fülle am Boden, ohne Fehler', 
   type Cell = { ground: string; solid: boolean; deco: string | null; region: string; crust?: true; h: number };
   type Game = {
     world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
-    state: { player: { x: number; y: number; dir: string } };
+    state: { player: { x: number; y: number; dir: string }; animals: { x: number; y: number }[] };
     apply(cmd: { type: 'move'; dir: string }): void;
     lift(): void;
     project(x: number, y: number, z: number): [number, number];
@@ -2457,7 +2457,9 @@ test('Spiel: Krustensaum der Lava-Welt sichtbar, Fülle am Boden, ohne Fehler', 
           const c = el.world.cell(x, y);
           if (!c.crust || c.deco || el.world.cell(x, y - 1).ground !== 'lava') continue;
           if (![1, 2, 3].every((k) => bare(x, y + k)) || !bare(x - 1, y + 1) || !bare(x + 1, y + 1)) continue;
-          el.state = { ...el.state, player: { x, y: y + 3, dir: 'n' } };
+          // Tiere in der Nähe gehen weg: Ein Tier auf dem Saum verdeckt den Stein, den das Bild misst
+          const animals = el.state.animals.filter((a) => Math.max(Math.abs(a.x - x), Math.abs(a.y - y)) > 5);
+          el.state = { ...el.state, animals, player: { x, y: y + 3, dir: 'n' } };
           el.lift();
           return { x, y, h: c.h };
         }
@@ -2546,6 +2548,124 @@ test('Spiel: Krustensaum der Lava-Welt sichtbar, Fülle am Boden, ohne Fehler', 
   }
   expect(errors).toEqual([]);
 });
+
+// Feinere Lava (#96, Aufgabe 16): Die Figur steht am Ufer des Glutsees. Auf einem Block von 3 × 3 Feldern in der
+// Lava ist die Lava fein (viele Farben, nicht eine je Feld), nie Rot, und fließt langsam weiter (an derselben Stelle der
+// Welt ändert sich das Bild); bei reduzierter Bewegung steht sie. In 3D verschiebt sich dazu die Textur des Fließens.
+test(
+  'Spiel: Lava der Lava-Welt fein wie Honig, fließt langsam, steht bei reduzierter Bewegung',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Cell = { ground: string; solid: boolean; region: string; deco: string | null };
+    type Game = {
+      world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+      state: { player: { x: number; y: number; dir: string } };
+      apply(cmd: { type: 'move'; dir: string }): void;
+      lift(): void;
+      project(x: number, y: number, z: number): [number, number];
+      r3d: unknown;
+      gl3d: { flowTex: { offset: { x: number; y: number } } | null } | null;
+    };
+    const game = await openGame(page, { clock: true, dev: 'lava' });
+    const webgl = await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 10);
+    // ein Block von 3 × 3 Lavafeldern nah an einem begehbaren Ufer, davor noch eine Reihe Lava (der höhere Rand vorn und
+    // die Figur verdecken sie im Bild); die Figur auf das Ufer davor
+    const block = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x: px, y: py } = el.state.player;
+      const glut = (x: number, y: number) => {
+        const c = el.world.cell(x, y);
+        return c.ground === 'lava' && c.region === 'lava' && !c.deco; // frei, ohne Brücke oder Ding
+      };
+      const inner = (x: number, y: number) => {
+        for (let dy = -1; dy <= 2; dy++) for (let dx = -1; dx <= 1; dx++) if (!glut(x + dx, y + dy)) return false;
+        return true;
+      };
+      // Ufer: vor dem Block (zur Kamera hin) das erste begehbare Feld der Lava-Welt
+      const shore = (x: number, y: number) => {
+        for (let k = 3; k <= 4; k++) {
+          const c = el.world.cell(x, y + k);
+          if (c.ground === 'lava') continue;
+          return c.solid || el.world.realm(x, y + k) !== 'lava' ? null : y + k;
+        }
+        return null;
+      };
+      for (let r = 2; r < 90; r++)
+        for (let y = py - r; y <= py + r; y++)
+          for (let x = px - r; x <= px + r; x++) {
+            const sy = Math.max(Math.abs(x - px), Math.abs(y - py)) === r && inner(x, y) ? shore(x, y) : null;
+            if (sy === null) continue;
+            el.state = { ...el.state, player: { x, y: sy, dir: 'n' } };
+            el.lift();
+            return [x - 1, y - 1] as const;
+          }
+      return null;
+    });
+    expect(block).not.toBeNull();
+    await ticks(page, 4);
+    // 3D: bis der 3D-Teil der Lava-Welt da ist und die Lava mit der Textur des Fließens gebaut hat
+    await expect
+      .poll(async () => {
+        await render(page);
+        return game.evaluate((node) => !(node as unknown as Game).r3d || !!(node as unknown as Game).gl3d?.flowTex);
+      })
+      .toBe(true);
+    await render(page, 10);
+    const canvas = await page.locator('canvas.mw-canvas').boundingBox();
+    /** Farben an 6 × 6 Stellen je Feld des Blocks (in der Welt, je Bild neu ins Bild gerechnet) */
+    const sample = async () => {
+      const points = await game.evaluate(
+        (node, [bx, by]) => {
+          const el = node as unknown as Game;
+          const out: [number, number][] = [];
+          for (let j = 0; j < 18; j++)
+            for (let i = 0; i < 18; i++) out.push(el.project(bx + (i + 0.5) / 6, by + (j + 0.5) / 6, 0.6));
+          return out;
+        },
+        [block![0], block![1]] as const,
+      );
+      const shot = await page.screenshot({ scale: 'css', clip: canvas! });
+      return page.evaluate(
+        async ([b64, pts]) => {
+          const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+          const img = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+          const cv = new OffscreenCanvas(img.width, img.height);
+          const ctx = cv.getContext('2d')!;
+          ctx.drawImage(img, 0, 0);
+          return pts.map(([x, y]) => Array.from(ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data.slice(0, 3)));
+        },
+        [shot.toString('base64'), points] as const,
+      );
+    };
+    const first = await sample();
+    // fein: viele Farben im Block (die Blöcke vorher hatten höchstens drei), alle warm und nie Rot
+    expect(new Set(first.map(([r, g, b]) => `${r! >> 4},${g! >> 4},${b! >> 4}`)).size).toBeGreaterThan(12);
+    const red = first.filter(([r, g]) => r! > 150 && g! < 0.45 * r!);
+    expect(red).toEqual([]);
+    const changed = (a: number[][], b: number[][]) =>
+      a.filter((p, i) => p.some((v, k) => Math.abs(v - b[i]![k]!) > 6)).length / a.length;
+    // 3D: die Textur des Fließens (im Bild verschiebt die Kamera beim Ausschwingen jeden Punkt um Bruchteile eines Pixels,
+    // dort zählt darum, ob sie sich bewegt); 2D: das Bild an denselben Stellen der Welt
+    const offset = () => game.evaluate((node) => ({ ...(node as unknown as Game).gl3d?.flowTex?.offset }));
+    // 13 s später ist der Honig weitergeflossen (kein Vielfaches der Wellen: Sie lägen sonst wieder gleich)
+    const o0 = await offset();
+    await render(page, 26, 500);
+    if (webgl) expect(await offset()).not.toEqual(o0);
+    else expect(changed(first, await sample())).toBeGreaterThan(0.1);
+    // reduzierte Bewegung: Die Lava steht
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await render(page, 2);
+    const still = await sample();
+    const o1 = await offset();
+    await render(page, 26, 500);
+    if (webgl) expect(await offset()).toEqual(o1);
+    else expect(changed(still, await sample())).toBeLessThan(0.02);
+    expect(errors).toEqual([]);
+  },
+);
 
 // Die acht Tierarten der Lava-Welt (#96, Aufgabe 3) über den Entwickler-Schalter (`?entwickler=lava`): Alle acht wohnen
 // dort, je viermal, mit Modell aus dem Paket (vom ersten Besuch an). Die Figur stellt sich neben das Wasserschwein an der

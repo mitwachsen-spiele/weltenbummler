@@ -68,12 +68,24 @@ export function treeBoxes(c: Cell, x: number, y: number): Box[] {
   ];
 }
 
-/** Blubberschlamm: niedriger Topf aus Basalt, darin warmer brauner Schlamm */
+/**
+ * Runde Scheibe aus zwei gekreuzten Quadern (wie die Stufen des Kochtopfbergs): Mitte (cx, cy), Halbmesser r, Höhe z,
+ * Dicke h (Feinere Lava, Aufgabe 16: rund statt eckig)
+ */
+function disc(cx: number, cy: number, r: number, z: number, h: number, side: string, top: string, fine?: Fine): Box[] {
+  const k = r * 0.62;
+  return [
+    [cx - r, cy - k, z, 2 * r, 2 * k, h, side, top, undefined, fine],
+    [cx - k, cy - r, z, 2 * k, 2 * r, h, side, top, undefined, fine],
+  ];
+}
+
+/** Blubberschlamm: niedriger runder Topf aus Basalt, darin warmer brauner Schlamm, rund (Aufgabe 16) */
 export function mudBoxes(c: Cell, x: number, y: number): Box[] {
   const m = C.mud;
   return [
-    [x + 0.06, y + 0.06, c.h, 0.88, 0.88, 0.2, m.rim, m.rimTop, undefined, STEIN],
-    [x + 0.16, y + 0.16, c.h + 0.2, 0.68, 0.68, 0.02, m.mud, m.mud],
+    ...disc(x + 0.5, y + 0.5, 0.46, c.h, 0.2, m.rim, m.rimTop, STEIN),
+    ...disc(x + 0.5, y + 0.5, 0.36, c.h + 0.2, 0.02, m.mud, m.mud),
   ];
 }
 
@@ -217,6 +229,14 @@ const LAYERS = [
 /** Höhe der Mulde oben */
 export const CRATER = 9;
 
+/** Lagen des Lavafalls: wie weit vor der Stufe, halbe Breite, Farben (Seite, oben), wie hoch über der Stufenkante */
+const STRANDS = (g: { orange: string; yellow: string; glint: string }) =>
+  [
+    [0, 0.45, g.orange, g.yellow, 0],
+    [0.03, 0.26, g.yellow, g.yellow, 0.015],
+    [0.05, 0.07, g.glint, g.glint, 0.03],
+  ] as const;
+
 /**
  * Der Kochtopfberg: runde Stufen aus Basalt mit Moospolstern, oben die Mulde (glimmt), vorn der Lavafall; beide in den
  * Farben der Lava bei der Stufe `step` des Abkühlens (0 … `COOL_STEPS`, Herdplatte wie See und Fluss)
@@ -233,24 +253,36 @@ export function bergParts(step: number): readonly Part[] {
     [c - r * 0.62, -r, z0, 1.24 * r, 2 * r, z1 - z0, b.side, b.top, undefined, STEIN],
   ]);
   parts.push(
-    [c - 1.5, -1.5, CRATER, 3, 3, 0.1, g.orange, g.yellow], // Mulde wie unter einem Topfdeckel
+    // Mulde wie unter einem Topfdeckel, rund (Aufgabe 16): außen Orange, innen Honig mit Glanz
+    ...(disc(c, 0, 1.6, CRATER, 0.1, g.orange, g.yellow) as Part[]),
+    ...(disc(c, 0, 0.7, CRATER + 0.1, 0.02, g.yellow, g.glint) as Part[]),
     [c - 3.4, 2.2, 3, 1.2, 1.0, 0.12, b.moss, b.moss], // Moospolster an den Stufenkanten
     [c + 1.2, -3.6, 5.5, 1.0, 1.2, 0.12, b.moss, b.moss],
   );
-  // Lavafall wie Honig aus dem Glas: vorn an jeder Stufe hinunter und über ihre Kante, ohne Spritzer
+  // Lavafall wie Honig aus dem Glas: vorn an jeder Stufe hinunter und über ihre Kante, ohne Spritzer; fein (Aufgabe 16)
+  // in drei Lagen wie ein runder Strang: außen Orange, davor schmaler Honig, ganz vorn ein dünner Glanz
   LAYERS.forEach(([r, z0, z1], i) => {
-    parts.push([c + r * 0.62 - 0.02, -0.45, z0, 0.16, 0.9, z1 - z0, g.orange, g.yellow]);
+    const f = c + r * 0.62;
+    for (const [out, half, side, top] of STRANDS(g))
+      parts.push([f - 0.02 + out, -half, z0, 0.14, 2 * half, z1 - z0, side, top]);
     const next = LAYERS[i + 1];
-    if (next) parts.push([c + next[0] * 0.62, -0.45, z1, r * 0.62 - next[0] * 0.62, 0.9, 0.06, g.orange, g.yellow]);
+    if (next) {
+      const n = c + next[0] * 0.62;
+      for (const [, half, side, top, lift] of STRANDS(g))
+        parts.push([n, -half, z1, f - n, 2 * half, 0.06 + lift, side, top]);
+    }
   });
   BERGE.set(step, parts);
   return parts;
 }
 
-/** So viele Stufen hat das helle Band im Lavafall, je so viele ms */
-export const FALL_STEPS = 8;
-const FALL_MS = 450;
-/** Helles Band, das durch den Lavafall hinunterwandert (Stufe `i`, oben 0), im Glanz der Lava bei der Stufe `step` */
+/** So viele Stufen hat das helle Band im Lavafall, je so viele ms (fein seit Aufgabe 16: doppelt so viele, halb so lang) */
+export const FALL_STEPS = 16;
+const FALL_MS = 225;
+/**
+ * Helles Band, das durch den Lavafall hinunterwandert (Stufe `i`, oben 0), im Glanz der Lava bei der Stufe `step`: ein
+ * schmaler Glanz vorn, dahinter ein breiterer, weicher Saum in Gelb
+ */
 const FALLS = new Map<string, readonly Part[]>();
 export function fallBand(i: number, step: number): readonly Part[] {
   const k = `${i}:${step}`;
@@ -259,9 +291,15 @@ export function fallBand(i: number, step: number): readonly Part[] {
     const c = -BACK;
     const z = CRATER - 0.3 - (i * (CRATER - 0.4)) / (FALL_STEPS - 1);
     const layer = LAYERS.find(([, z0, z1]) => z >= z0 && z <= z1) ?? LAYERS[0];
-    const f = c + layer[0] * 0.62 + 0.1;
-    const { glint } = glutPalette(step / COOL_STEPS);
-    FALLS.set(k, (parts = [[f, -0.35, z, 0.1, 0.7, 0.35, glint, glint]]));
+    const f = c + layer[0] * 0.62 + 0.16; // vor den drei Lagen des Falls
+    const { glint, yellow } = glutPalette(step / COOL_STEPS);
+    FALLS.set(
+      k,
+      (parts = [
+        [f, -0.2, z, 0.06, 0.4, 0.2, glint, glint],
+        [f - 0.03, -0.34, z - 0.06, 0.06, 0.68, 0.32, yellow, yellow],
+      ]),
+    );
   }
   return parts;
 }

@@ -17,7 +17,9 @@
 // der Glutballon mit Basaltkreisen, Pünktchens Stein und Pünktchen, seine Töne und sein „Gute Nacht“
 // (mitwachsen-ballon-look.ts; Körper zeichnet auch die 3D-Ansicht). Aufgabe 7: der Stapftopf mit Basaltkreis,
 // Zahlensteinen, Höhepunkten und Tönen (mitwachsen-topf-look.ts). Aufgabe 8: der Drehkran mit Mast, Basaltkreis, Arm,
-// Topf und Spieluhr (mitwachsen-kran-look.ts).
+// Topf und Spieluhr (mitwachsen-kran-look.ts). Aufgabe 16 (Feinere Lava): Die Lava malt das Paket selbst (`paint`,
+// mitwachsen-lava-honig-2d.ts): Honig, der langsam fließt, weicher Rand in Orange, runde Ufer aus Kruste; `ground`
+// bleibt für die Karte der Farben und als Rückfall.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
 import { LAVA_BED, LAVA_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-lava';
@@ -26,6 +28,7 @@ import type { PackEvent } from '../../mitwachsen-pack-types';
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
 import { glutAjar } from './mitwachsen-glut';
 import { crustBox, glutBox } from './mitwachsen-lava-look';
+import { paintGlut } from './mitwachsen-lava-honig-2d';
 import { bridgeDeco, glowScore, lanternBodies, xyloScore } from './mitwachsen-lava-bruecken-look';
 import { homeBoxes } from './mitwachsen-lava-home-look';
 import { coolNow, wetterBodies, wetterDeco } from './mitwachsen-lava-wetter-look';
@@ -108,6 +111,7 @@ export const view: View2D = {
   },
   // Lava wie Honig, zur Bettzeit und nachts dunkler wie eine Herdplatte; auf dem Krustensaum der helle Stein (Aufgabe 18)
   ground: (c, x, y, _open, evening, night) => crustBox(c, x, y) ?? glutBox(c, x, y, coolNow({ evening, night })),
+  paint: paintGlut, // fein: Honig, der fließt, weicher Rand, runde Ufer (Aufgabe 16)
   dusk: LAVA_COLORS.amber, // Bernsteinabend
   foot: (_world, c, x, y) => (FOOTED.has(c.deco) ? [x + 0.5, y + 0.5, c.h, 0.42, 0.32] : null),
   bedFrame: (c) => (c.biome === 'lava' ? LAVA_BED : null), // Kachelofen-Bett

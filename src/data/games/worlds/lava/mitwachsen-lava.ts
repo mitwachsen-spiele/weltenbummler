@@ -339,9 +339,10 @@ export const LAVA_COLORS = {
   glut: { orange: '#ff7a1a', yellow: '#ffd34d', glint: '#ffe9a8' },
   /**
    * Herdplatten-Nacht (Aufgabe 9): So dunkel wird die Lava zur Bettzeit und nachts, tiefer Bernstein wie eine
-   * ausgeschaltete Herdplatte, nie Rot und nie Schwarz
+   * ausgeschaltete Herdplatte, nie Rot und nie Schwarz. Auch der Glanz wird Bernstein (Aufgabe 16: Er liegt jetzt als
+   * Fleck im fließenden Honig direkt am Ufer und bleibt so deutlich anders als der helle Stein des Krustensaums)
    */
-  cool: { orange: '#c46a12', yellow: '#e0a032', glint: '#ecc06a' },
+  cool: { orange: '#c46a12', yellow: '#e0a032', glint: '#e8b458' },
   /** Dampf: Wolken, Ringe und Blasenhauch immer weiß (der Bernsteinabend tönt das ganze Bild, nicht den Dampf) */
   steam: { white: '#ffffff', shade: '#e8eef4' },
   /** Kochtopfberg: Basalt schokobraun, Moospolster in Oliv, die Mulde oben glimmt wie unter einem Topfdeckel */

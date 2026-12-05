@@ -340,6 +340,11 @@ describe('Licht: Bernsteinabend, Glutbäume, Herdplatte', () => {
     const v = await pack.view3d!();
     expect(v.cool?.({ evening: 0, night: 0 })).toBe(0);
     expect(v.cool?.({ evening: 0, night: 0.75 })).toBe(1);
+    // abgekühlt tiefer Bernstein auch im Glanz (Aufgabe 16): Rot bleibt am meisten, Blau sinkt am meisten
+    const [r, g, b] = v.coolTint!;
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b);
+    expect(b).toBeGreaterThan(0.3); // nie Schwarz
     expect(v.decos.geysir).toBeDefined();
     expect(v.decos.glutbaum).toBeDefined();
     expect(v.decos.lavamud).toBeDefined();
@@ -419,9 +424,10 @@ describe('Körper je Bild', () => {
       expect(crater(berg)[6]).toBe(ground[6]);
       const lava = berg.parts.filter((p) => p[6] !== C.berg.side && p[6] !== C.berg.moss);
       expect(lava.length).toBeGreaterThan(1); // Mulde und Lavafall
-      for (const p of lava) expect([p[6], p[7]]).toEqual([pal.orange, pal.yellow]);
+      // fein (Aufgabe 16): Mulde rund, Fall in drei Lagen, alles in den Farben der Lava bei dieser Stufe
+      expect(new Set(colorsOf(lava))).toEqual(new Set([pal.orange, pal.yellow, pal.glint]));
       const fall = bodies.find((b) => b.id === 'lava:fall');
-      if (step < COOL_STEPS) expect(colorsOf(fall!.parts)).toEqual([pal.glint, pal.glint]);
+      if (step < COOL_STEPS) expect(colorsOf(fall!.parts)).toEqual([pal.glint, pal.glint, pal.yellow, pal.yellow]);
       else expect(fall).toBeUndefined();
     }
     expect(fallBand(0, 0)[0]![6]).toBe(C.glut.glint);
