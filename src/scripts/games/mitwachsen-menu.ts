@@ -45,7 +45,7 @@ export function toggleCave(store: Store) {
 
 /**
  * Elternschalter „Hinweis-Rufe“ (#122): '0' heißt aus; fehlt der Eintrag, ist er an. Aus: Die Sehenswürdigkeiten rufen
- * nicht, der Funkelfreund fliegt stumm voraus, alle anderen Töne bleiben (larmic-mitwachsen.ts, `sightScore`)
+ * nicht, der Funkelfreund fliegt stumm voraus (sein Freuen beim Finden bleibt), alle anderen Töne bleiben (larmic-mitwachsen.ts, `sightScore`)
  */
 export const CALLS_KEY = 'larmic.games.calls';
 

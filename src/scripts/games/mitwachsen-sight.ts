@@ -7,8 +7,8 @@
 //
 // Regeln: Immer nur ein Ziel, das nächste nicht gefundene, bereite Ding in der Gegend der Figur, vom Bett nach hinten.
 // Ruhig spielen (#122, „piept immer irgendwas in regelmäßigen abständen“): Der Ruf kommt nur, solange das Kind läuft
-// (Eingabe in den letzten `MOVING` Takten), nur bis `HEAR` Felder, höchstens `CALLS` Mal je Ding und Spieltag (wieder,
-// wenn das Kind von selbst `NEARER` Felder näher kommt), frühestens `CALL_EVERY` Takte nach dem letzten, mit Streuung
+// (Eingabe in den letzten `MOVING` Takten), nur bis `HEAR` Felder, höchstens `CALLS` Mal je Ding und Spieltag (danach
+// je einmal, wenn das Kind von selbst `NEARER` Felder näher kommt), frühestens `CALL_EVERY` Takte nach dem letzten, mit Streuung
 // (`CALL_SPREAD`), und nie in einer Ruhe. Auch der Freund erscheint nur, solange das Kind läuft. Er bleibt `AHEAD`
 // Schritte vor der Figur auf ihrem Weg und gibt auf, wenn sie `GIVE_UP` Takte nicht näher kommt (nur eigene Schritte
 // zählen, kein Tier, das ihr entgegenläuft): höchstens `TRIES` Versuche je Ziel und Spieltag, danach `REST` Takte Ruhe
@@ -167,7 +167,7 @@ const buddyOf = (s: Sighted) => s.animals.find((a) => a.buddy && !a.nap && !a.be
 
 /**
  * Buch des Hinführens (nicht gespeichert): Spieltag, Versuche je Ziel an ihm, Takt des letzten Rufs, frühestens dann
- * der nächste (`callNext`), Rufe je Ziel an ihm mit dem Abstand der Figur beim letzten (`calls`), Ruhe bis zu diesem
+ * der nächste (`callNext`), Rufe je Ziel an ihm mit dem Abstand der Figur und dem Feld des Ziels beim letzten (`calls`), Ruhe bis zu diesem
  * Takt, das Ziel seit der letzten Wahl und der Freund
  */
 export type Lure = {
@@ -175,7 +175,7 @@ export type Lure = {
   tries: Record<string, number>;
   callAt: number;
   callNext?: number;
-  calls?: Record<string, { n: number; gap: number }>;
+  calls?: Record<string, { n: number; gap: number; at: Point }>;
   restUntil: number;
   goal?: { id: string; at: Point };
   friend?: Friend;
@@ -434,14 +434,20 @@ function retarget(s: Sighted, world: World, l: Lure, events: Events, sights: rea
 
 /**
  * Darf das Ziel `id` jetzt rufen (#122)? Nur in Hörweite, nur solange das Kind läuft, nicht in einer Ruhe (nach einem
- * Versuch, nach dem Finden), frühestens zum Takt `callNext`, höchstens `CALLS` Mal je Spieltag; danach erst wieder,
- * wenn das Kind von selbst `NEARER` Felder näher ist als beim letzten Ruf
+ * Versuch, nach dem Finden), frühestens zum Takt `callNext`, höchstens `CALLS` Mal je Spieltag; danach je einmal,
+ * wenn das Kind von selbst `NEARER` Felder näher ist als beim letzten Ruf. Gemessen wird vom Kind zu dem Feld, auf dem
+ * das Ziel beim letzten Ruf war (`at`): Ein Tier, das dem stehenden Kind entgegenläuft, zählt nicht als näher
  */
-export function callOk(s: Pick<Sighted, 'tick' | 'still'>, l: Lure, id: string, gap: number): boolean {
+export function callOk(
+  s: Pick<Sighted, 'tick' | 'still'> & { player: { x: number; y: number } },
+  l: Lure,
+  id: string,
+  gap: number,
+): boolean {
   if (gap > HEAR || !moving(s) || s.tick < l.restUntil) return false;
   if (s.tick < (l.callNext ?? l.callAt + CALL_EVERY)) return false;
   const had = l.calls?.[id];
-  return !had || had.n < CALLS || gap <= had.gap - NEARER;
+  return !had || had.n < CALLS || dist(s.player, had.at) <= had.gap - NEARER;
 }
 
 /**
@@ -472,7 +478,8 @@ export function sightStep(
   const gap = dist(s.player, l.goal.at);
   if (callOk(s, l, sight.id, gap)) {
     const had = l.calls?.[sight.id];
-    l.calls = { ...l.calls, [sight.id]: { n: had && had.n < CALLS ? had.n + 1 : 1, gap } };
+    // nach `CALLS` Rufen bleibt es dabei: Jeder weitere braucht wieder `NEARER` Felder eigenen Weg
+    l.calls = { ...l.calls, [sight.id]: { n: Math.min((had?.n ?? 0) + 1, CALLS), gap, at: l.goal.at } };
     l.callAt = s.tick;
     l.callNext = s.tick + CALL_EVERY + jitter(world, s, 1, CALL_SPREAD);
     events.push({

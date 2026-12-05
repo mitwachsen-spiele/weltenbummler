@@ -122,11 +122,11 @@ export function melodyStart(m: Melody): Scored[] {
 /**
  * Töne zu einem Ereignis des Hinführens: der Ruf als leiser eigener Klang des Dings (aus dem Paket seiner Welt bzw. der
  * Melodie seines Steins; fehlt das Paket, still), sonst das Zwitschern des Freunds (still, wenn ein Begleiter statt
- * seiner führt, `by`: Dann ist er nicht zu sehen). `calls` aus (Elternschalter „Hinweis-Rufe“): gar kein Ton des
- * Hinführens, der Freund fliegt stumm
+ * seiner führt, `by`: Dann ist er nicht zu sehen). `calls` aus (Elternschalter „Hinweis-Rufe“): kein Ruf und kein
+ * Zwitschern beim Erscheinen, der Freund fliegt stumm voraus; sein Freuen beim Finden bleibt, es antwortet auf das Kind
  */
 export function sightScore(e: SightEvent, views: readonly View2D[], state: State, calls = true): Scored[] {
-  if (!calls) return [];
+  if (!calls && e.what !== 'found') return [];
   const c = e.call;
   if (e.what !== 'call' || !c) return e.by ? [] : friendScore(e.what);
   const tones =

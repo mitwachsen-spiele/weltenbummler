@@ -200,7 +200,7 @@ describe('Hinführen: Ruf und Freund', () => {
 
   it('Rufregeln (#122): Abstand mindestens 30 s mit Streuung, Ruhe nach Versuch und Finden, nur solange das Kind läuft', () => {
     const l = { day: 0, tries: {}, callAt: 0, restUntil: 0 };
-    const s = { tick: CALL_EVERY, still: 0 };
+    const s = { tick: CALL_EVERY, still: 0, player: { x: 0, y: 0 } };
     expect(callOk(s, l, 'a', HEAR)).toBe(true);
     expect(callOk(s, l, 'a', HEAR + 0.5)).toBe(false); // außer Hörweite
     expect(callOk({ ...s, tick: CALL_EVERY - 1 }, l, 'a', 5)).toBe(false); // zu früh
@@ -211,11 +211,15 @@ describe('Hinführen: Ruf und Freund', () => {
     expect(moving({ still: MOVING - 1 })).toBe(true);
     expect(moving({ still: MOVING })).toBe(false);
     expect(callOk({ ...s, still: MOVING }, l, 'a', 5)).toBe(false);
-    // zwei Rufe je Ding; der dritte erst, wenn das Kind von selbst `NEARER` Felder näher ist als beim letzten
-    const two = { ...l, calls: { a: { n: CALLS, gap: 12 } } };
+    // zwei Rufe je Ding; der dritte erst, wenn das Kind von selbst `NEARER` Felder näher ist als beim letzten,
+    // gemessen zum Feld des Ziels beim letzten Ruf (`at`)
+    const two = { ...l, calls: { a: { n: CALLS, gap: 12, at: [12, 0] as Point } } };
+    const walked = (x: number) => ({ ...s, player: { x, y: 0 } });
     expect(callOk(s, two, 'a', 12)).toBe(false);
-    expect(callOk(s, two, 'a', 12 - NEARER + 0.5)).toBe(false);
-    expect(callOk(s, two, 'a', 12 - NEARER)).toBe(true);
+    expect(callOk(walked(NEARER - 0.5), two, 'a', 12 - NEARER + 0.5)).toBe(false);
+    expect(callOk(walked(NEARER), two, 'a', 12 - NEARER)).toBe(true);
+    // ein Tier läuft dem stehenden Kind entgegen: näher ist nur das Ziel, nicht das Kind – kein Ruf
+    expect(callOk(s, two, 'a', 12 - NEARER - 2)).toBe(false);
     expect(callOk(s, two, 'b', 12)).toBe(true); // ein anderes Ding hat seine eigenen
     // in einem Lauf: die zwei Rufe liegen 30 bis 45 s auseinander
     const [x, y] = fieldAt(CHIME, HEAR - 4);
@@ -244,6 +248,10 @@ describe('Hinführen: Ruf und Freund', () => {
     const lure = { ...done.s.lure!, tries: {} };
     const again = run({ ...done.s, lure, player: { x: closer[0], y: closer[1], dir: 's' } }, 10, chime);
     expect(again.events.filter((e) => e.what === 'call')).toHaveLength(1);
+    // danach bleibt es still, bis das Kind wieder `NEARER` Felder näher kommt: je Annäherung ein Ruf, nicht zwei
+    expect(again.s.lure!.calls).toMatchObject({ 'eis:glockenspiel': { n: CALLS } });
+    const stay = run({ ...again.s, lure: { ...again.s.lure!, tries: {} } }, 3000, chime);
+    expect(stay.events.filter((e) => e.what === 'call')).toEqual([]);
     // steht es (keine Eingabe seit 5 s): kein Ruf, kein Freund
     const standing = run(at(...far, { still: MOVING }), 3000, chime);
     expect(standing.events).toEqual([]);
@@ -345,6 +353,29 @@ describe('Hinführen: Ruf und Freund', () => {
     const r = run(at(...start), GIVE_UP * 2 + 40, [roam]);
     expect(r.events.filter((e) => e.what === 'leave')).toHaveLength(1);
     expect(r.s.lure!.tries).toEqual({ tier: 1 });
+  });
+
+  it('ein Tier, das dem Kind entgegenläuft, ruft nicht neu: Das Kind tritt auf der Stelle, das Tier kommt näher (#122)', () => {
+    const start = fieldAt(CHIME, 15);
+    // das Ziel rückt alle 20 s ein Feld auf die Figur zu, von 15 bis auf 3 Felder
+    const toward: Sight = {
+      id: 'tier',
+      roams: true,
+      color: '#fff',
+      cells: (_, st) => {
+        const k = Math.min(12, Math.floor((st.tick - 1000) / 200)) / 15;
+        return [[Math.round(CHIME[0] + (start[0] - CHIME[0]) * k), Math.round(CHIME[1] + (start[1] - CHIME[1]) * k)]];
+      },
+      call: () => ({ type: 'story', id: 'bett' }),
+    };
+    const log: SightEvent[] = [];
+    let t = at(...start);
+    for (let i = 0; i < 6000; i++) {
+      // Eingabe ohne Weg (auf der Stelle treten); die Versuche des Freunds bleiben offen, damit das Ziel dran bleibt
+      t = { ...t, tick: t.tick + 1, ...(t.lure && { lure: { ...t.lure, tries: {} } }) };
+      sightStep(t, world, 'tick', log, [toward]);
+    }
+    expect(log.filter((e) => e.what === 'call')).toHaveLength(CALLS);
   });
 
   it('läuft die Figur weit weg, fliegt er fort, ohne dass es als Versuch zählt', () => {
@@ -618,7 +649,7 @@ describe('Hinführen: Bild und Ton', () => {
     expect(friendScore('call')).toEqual([]);
   });
 
-  it('Rufe so leise wie die Welt, nichts Schrilles (#122); kein Zwitschern, wenn ein Begleiter führt; „Hinweis-Rufe: aus“ stumm', () => {
+  it('Rufe so leise wie die Welt, nichts Schrilles (#122); kein Zwitschern, wenn ein Begleiter führt; „Hinweis-Rufe: aus“ ruft nicht', () => {
     expect(HUSH.top).toBeLessThanOrEqual(0.03);
     const shrill: Scored[] = [
       [2093, 0.1, 'sine', 0.15, 1, 0],
@@ -646,7 +677,10 @@ describe('Hinführen: Bild und Ton', () => {
     expect(sightScore(e({ by: 'glitzi' }), [], state)).toEqual([]); // Glitzi führt: der Freund ist nicht zu sehen
     expect(sightScore(e({ what: 'found', by: 'glitzi' }), [], state)).toEqual([]);
     expect(sightScore(e({ what: 'found' }), [], state)).toEqual(friendScore('found'));
-    expect(sightScore(e({}), [], state, false)).toEqual([]); // Elternschalter aus
+    expect(sightScore(e({}), [], state, false)).toEqual([]); // Elternschalter aus: stumm voraus
+    // das Freuen beim Finden bleibt auch dann: Es antwortet auf das, was das Kind tat (nur, wenn er zu sehen ist)
+    expect(sightScore(e({ what: 'found' }), [], state, false)).toEqual(friendScore('found'));
+    expect(sightScore(e({ what: 'found', by: 'glitzi' }), [], state, false)).toEqual([]);
     const call = e({ what: 'call', near: 1, call: { type: 'story', id: 'bett' } });
     expect(sightScore(call, [], state).length).toBeGreaterThan(0);
     expect(sightScore(call, [], state, false)).toEqual([]);
