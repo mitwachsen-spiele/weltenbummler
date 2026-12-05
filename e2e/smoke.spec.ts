@@ -6438,6 +6438,78 @@ test('Menü für Eltern: Schalter „Höhle dunkel“ bleibt nach dem Neuladen a
   expect(errors).toEqual([]);
 });
 
+// Elternschalter „Hinweis-Rufe“ (#122): an ohne Eintrag, umgelegt gespeichert wie der Ton; aus fliegt der Funkelfreund
+// stumm voraus (kein Ruf, kein Zwitschern), alle anderen Töne bleiben. Nach dem Neuladen gilt der Speicher, schon bevor
+// das Menü zum ersten Mal offen war (`calls()` in larmic-mitwachsen.ts liest ihn, solange `data-calls` fehlt)
+test('Menü für Eltern: Schalter „Hinweis-Rufe“ ist an, lässt sich umlegen und bleibt nach dem Neuladen aus; aus fliegt der Funkelfreund stumm', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  type Game = {
+    state: { lure?: { friend?: { id: string } } };
+    sfx: { score(notes: unknown[]): void };
+    sight(e: { what: string }): void;
+    told?: { what: string; notes: number }[];
+    apply(cmd: { type: 'move'; dir: string }): void;
+  };
+  /** je Ereignis des Hinführens mitschreiben, wie viele Töne es spielt; aufwachen, 20 s warten, ein Schritt */
+  const lure = async (game: Locator) => {
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const [score, sight] = [el.sfx.score.bind(el.sfx), el.sight.bind(el)];
+      let notes = 0;
+      el.told = [];
+      el.sfx.score = (n) => {
+        notes += n.length;
+        score(n);
+      };
+      el.sight = (e) => {
+        notes = 0;
+        sight(e);
+        el.told!.push({ what: e.what, notes });
+      };
+      el.apply({ type: 'move', dir: 's' });
+    });
+    await ticks(page, 230);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' }));
+    await ticks(page, 10);
+    return game.evaluate((node) => {
+      const el = node as unknown as Game;
+      return { friend: el.state.lure?.friend?.id, told: el.told ?? [] };
+    });
+  };
+  const game = await openGame(page, { clock: true });
+  const menu = await openMenu(page);
+  const calls = menu.getByRole('button', { name: /^Hinweis-Rufe/ });
+  const sound = menu.getByRole('button', { name: /^Ton ist/ });
+  await expect(calls).toHaveText('Hinweis-Rufe: an');
+  await expect(calls).toHaveAttribute('aria-pressed', 'true');
+  await calls.click();
+  await expect(calls).toHaveText('Hinweis-Rufe: aus');
+  await expect(calls).toHaveAttribute('aria-pressed', 'false');
+  await expect(game).toHaveAttribute('data-calls', '0');
+  await expect(sound).toHaveAttribute('aria-pressed', 'true'); // der Ton bleibt an
+  expect(await page.evaluate(() => localStorage.getItem('larmic.games.calls'))).toBe('0');
+  await menu.getByRole('button', { name: 'Weiterspielen' }).click();
+  const seen = await lure(game);
+  expect(seen.friend).toBe('klangstein'); // der Freund fliegt voraus
+  expect(seen.told.map((t) => t.what)).toContain('friend');
+  expect(seen.told.filter((t) => t.notes > 0)).toEqual([]); // stumm: kein Ruf, kein Zwitschern
+  // neu geladen, das Menü noch nie offen: Der Speicher sagt „aus“, der Freund fliegt wieder stumm voraus
+  await reloadGame(page);
+  await expect(game).not.toHaveAttribute('data-calls');
+  const again = await lure(game);
+  expect(again.friend).toBe('klangstein');
+  expect(again.told.map((t) => t.what)).toContain('friend');
+  expect(again.told.filter((t) => t.notes > 0)).toEqual([]);
+  // und das Menü zeigt den Schalter aus
+  const reopened = await openMenu(page);
+  const after = reopened.getByRole('button', { name: /^Hinweis-Rufe/ });
+  await expect(after).toHaveText('Hinweis-Rufe: aus');
+  await expect(after).toHaveAttribute('aria-pressed', 'false');
+  expect(errors).toEqual([]);
+});
+
 for (const mode of ['3D mit „Kamera bewegen: aus“', '2D mit reduzierter Bewegung'] as const)
   test(
     `Postkarte der Torfront (${mode}): nach 1 s auf der Torplatte oben die Front, herunter blendet sie aus`,
@@ -7816,7 +7888,8 @@ test('Spiel: Funkel durch den Glitzergang: Klingeltor zu Fuß, Tore und Echo bei
 });
 
 // Hinführen zu Sehenswürdigkeiten (Issue 28, in 2D): In einer neuen Welt ruft nach den ersten 20 s der Klangstein am
-// Bett, und der Funkelfreund erscheint als kleiner Körper zwischen Figur und Stein. Läuft die Figur in den Stein, erklingt
+// Bett, sobald das Kind läuft (#122: im Stehen still), und der Funkelfreund erscheint als kleiner Körper zwischen Figur
+// und Stein. Läuft die Figur in den Stein, erklingt
 // seine Geschichte, und der Freund ist fort: Der Stein lockt nie wieder. Regeln je Fall: mitwachsen-sight.test.ts
 test('Spiel: Hinführen – der Funkelfreund zeigt zum Klangstein am Bett und verschwindet, wenn er gehört ist, ohne Fehler', async ({
   page,
@@ -7844,6 +7917,10 @@ test('Spiel: Hinführen – der Funkelfreund zeigt zum Klangstein am Bett und ve
   await render(page);
   expect((await friend()).body).toBeUndefined(); // in den ersten 20 s lockt nichts
   await ticks(page, 80);
+  await render(page);
+  expect((await friend()).body).toBeUndefined(); // wer nur steht, wird nicht gelockt (#122)
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // das Kind läuft
+  await ticks(page, 10);
   await render(page);
   const shown = await friend();
   expect(shown.lure?.id).toBe('klangstein');

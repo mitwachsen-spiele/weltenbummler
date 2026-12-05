@@ -10,7 +10,8 @@
 // Felder einen kleinen Ring aus der Tülle, er ist ja ein Kessel. Bei reduzierter Bewegung steht er in
 // festen Bildern (alle `JUMP` Felder) ohne Ringe, Schritt und Schaukeln, die Ziffer zeigt er trotzdem; bei „Kamera
 // bewegen: aus“ (`RideAt.calm`) steht still, was nur Bild ist (Schaukeln). Töne in der C-Pentatonik, leise: die
-// Kesselpfeife G5 → C6 mit „pfff“ auf G6, „tapp, tapp“ beim Stapfen, „Puh“ am Ende. Kein Rot, kein Feuer, kein Rauch.
+// Kesselpfeife G5 → C6 mit „pfff“ auf G6 beim Anfahren, die Töne der Höhepunkte, „Puh“ am Ende; beim Stapfen still
+// (#122: kein „tapp“ je Feld, nichts im Takt). Kein Rot, kein Feuer, kein Rauch.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Stapftopf)
 
 import { SOFT, rollAt } from '../../../../lib/games/track';
@@ -327,8 +328,6 @@ const whistle = (at = 0, gain = 0.045): Scored[] => [
 const puff = (at: number): Scored => [1318.51, 0.18, 'triangle', 0.014, 0.6, at];
 /** „Blobb“: tief und hinaufgleitend */
 const BLOBB: Scored = [196, 0.22, 'sine', 0.06, 1.8, 0];
-/** „Tapp“: ein weicher, tiefer Schritt (abwechselnd C4 und D4) */
-const tapp = (i: number): Scored => [i % 2 ? 293.66 : 261.63, 0.07, 'sine', 0.018, 0.9, 0];
 
 /** Ein Zahlenstein klingt so oft wie seine Zahl, C5 D5 E5 hinauf (wie kleine Schritte des Topfs) */
 export const stoneScore = (n: number): Scored[] =>
@@ -345,8 +344,8 @@ export function markScore(n: number): Scored[] {
 }
 
 /**
- * Töne aus dem Fortschritt der Fahrt (`View2D.ambient`, je Bild): „tapp“ je Feld, an jedem Höhepunkt seine Töne, jedes
- * einmal je Runde, in der Reihe der Strecke. Springt der Fortschritt um mehr als `SKIP` Felder (das Spiel stand, etwa
+ * Töne aus dem Fortschritt der Fahrt (`View2D.ambient`, je Bild): nur an jedem Höhepunkt seine Töne, jedes einmal je
+ * Runde, in der Reihe der Strecke; dazwischen still (#122). Springt der Fortschritt um mehr als `SKIP` Felder (das Spiel stand, etwa
  * im Menü, und holt auf), bleibt es still: keine Höhepunkte auf einmal
  */
 export class TopfFx {
@@ -362,7 +361,6 @@ export class TopfFx {
     this.last = to;
     if (from === undefined || to < from || to - from > SKIP) return []; // neue Runde am Kreis, oder nach einer Pause
     const out: Scored[] = [];
-    if (Math.floor(to) > Math.floor(from)) out.push(tapp(Math.floor(to)));
     marksOf(world).forEach((m, i) => {
       if (from < m && m <= to) out.push(...markScore(i + 1));
     });

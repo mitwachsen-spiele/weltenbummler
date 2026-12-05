@@ -270,7 +270,8 @@ describe('Glitzi kommt nicht: fällig, aber nicht angekündigt (Stand des Sohns)
       ])
       .find(([x, y]) => standHeight(w, s.openGates, x!, y!) !== null && w.realm(x!, y!) === 'hoehle');
     s = { ...s, player: { x: far![0]!, y: far![1]!, dir: 's' } };
-    const r = run(s, w, ticks(CALM + 80));
+    // nach der Ruhe des Aufwachens drückt das Kind den Pfeil (es läuft): Gerufen wird nur, solange es läuft (#122)
+    const r = run(s, w, [...ticks(CALM + 40), { type: 'tick', held: true }, ...ticks(40)]);
     const sights = r.events.flatMap((e) => (e.type === 'sight' && e.id === GLITZI ? [e] : []));
     const call = sights.find((e) => e.what === 'call');
     expect(call?.call).toEqual({ type: 'herald', what: 'snore', id: DRACHE, x: d.x, y: d.y });

@@ -7,9 +7,9 @@
 // Glieder vom Drehkranz des Masts bis zur Kugel an seiner Spitze (`armBodies`), dort sitzt Glitzi (`spare`). Die Figur
 // schaut hinaus (der Topf zeigt sein Gesicht vom Mast weg); auf der Runde schwingt er ein wenig nach (`bank`, nur 3D).
 // Bei reduzierter Bewegung steht er in festen Bildern (alle `JUMP` Felder) und schwingt nicht, bei „Kamera bewegen:
-// aus“ (`RideAt.calm`) schwingt er nicht. Töne in der C-Pentatonik, leise: die Spieluhr (Signal C5 → G5 → A5), unterwegs
-// alle `TUNE_STEP` Felder ein Ton ihrer kleinen Melodie, über der Mitte des Sees ein weiches Glockenspiel, „Puh“ am
-// Ende. Kein Rot, kein Feuer, kein Rauch.
+// aus“ (`RideAt.calm`) schwingt er nicht. Töne in der C-Pentatonik, leise: die Spieluhr (Signal C5 → G5 → A5) beim
+// Anfahren, über der Mitte des Sees ein weiches Glockenspiel, „Puh“ am Ende; dazwischen still (#122: keine Töne je
+// Feld, nichts im Takt). Kein Rot, kein Feuer, kein Rauch.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Drehkran)
 
 import type { Point } from '../../../../data/games/mitwachsen';
@@ -50,8 +50,6 @@ export const JUMP = 8;
 export const LIFT = 2;
 /** Auf der Runde schwingt er so weit nach (Bogenmaß, nur 3D) */
 export const SWING = 0.06;
-/** Unterwegs spielt die Spieluhr alle so viele Felder einen Ton */
-export const TUNE_STEP = 2;
 /** Springt der Fortschritt zwischen zwei Aufrufen von `KranFx.ambient` weiter (Pause, Menü), bleibt er still */
 export const SKIP = 2;
 
@@ -181,8 +179,6 @@ const chime = (at = 0, gain = 0.04): Scored[] => [
   [G5, 0.22, 'triangle', gain, 1, at + 0.22],
   [A5, 0.34, 'triangle', gain, 1, at + 0.44],
 ];
-/** Ihre kleine Melodie unterwegs (C-Pentatonik, sehr leise): ein Ton je `TUNE_STEP` Felder, dann von vorn */
-export const TUNE = [523.25, 659.25, 783.99, 659.25, 587.33, 783.99, 1046.5, 783.99] as const;
 /** Über der Mitte des Sees: ein weiches Glockenspiel C5 E5 G5 C6 hinauf */
 export const OVER_LAKE: readonly Scored[] = [523.25, 659.25, 783.99, 1046.5].map((f, i): Scored => [
   f,
@@ -196,9 +192,9 @@ export const OVER_LAKE: readonly Scored[] = [523.25, 659.25, 783.99, 1046.5].map
 const PUH: Scored = [392, 0.35, 'sine', 0.04, 0.7, 0];
 
 /**
- * Töne aus dem Fortschritt der Fahrt (`View2D.ambient`, je Bild): alle `TUNE_STEP` Felder ein Ton der Spieluhr, über
- * der Mitte des Sees (Anfang der Runde) das Glockenspiel, einmal je Fahrt. Springt der Fortschritt um mehr als `SKIP`
- * Felder (das Spiel stand, etwa im Menü, und holt auf), bleibt es still
+ * Töne aus dem Fortschritt der Fahrt (`View2D.ambient`, je Bild): nur über der Mitte des Sees (Anfang der Runde) das
+ * Glockenspiel, einmal je Fahrt, sonst still (#122). Springt der Fortschritt um mehr als `SKIP` Felder (das Spiel
+ * stand, etwa im Menü, und holt auf), bleibt es still
  */
 export class KranFx {
   private last: number | undefined;
@@ -212,12 +208,8 @@ export class KranFx {
     const [from, to] = [this.last, ride.pos];
     this.last = to;
     if (from === undefined || to < from || to - from > SKIP) return [];
-    const out: Scored[] = [];
-    const [i, j] = [Math.floor(from / TUNE_STEP), Math.floor(to / TUNE_STEP)];
-    if (j > i) out.push([TUNE[j % TUNE.length]!, 0.3, 'triangle', 0.016, 1, 0]);
     const [lake] = roundSpan();
-    if (from < lake && lake <= to) out.push(...OVER_LAKE);
-    return out;
+    return from < lake && lake <= to ? [...OVER_LAKE] : [];
   }
 }
 

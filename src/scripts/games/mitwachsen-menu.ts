@@ -1,5 +1,5 @@
 // Menü für Eltern, nachgeladen: Inhalt (Liste der Welten mit je einem Knopf zum Wechseln mit Welt- und Figurname und
-// einem zum Löschen, Namen, Welt-Code, Ton, Kamera bewegen, Höhle dunkel) und die seltenen Handgriffe: Welt löschen mit Rückfrage im Menü selbst (kein
+// einem zum Löschen, Namen, Welt-Code, Ton, Hinweis-Rufe, Kamera bewegen, Höhle dunkel) und die seltenen Handgriffe: Welt löschen mit Rückfrage im Menü selbst (kein
 // Dialog des Browsers) und Welt-Code kopieren. Die Klicks fängt die Web Component (larmic-mitwachsen.ts) über
 // `data-world` und `data-delete`; sie lädt dieses Modul erst, wenn sie das Menü füllt oder ein Handgriff kommt.
 // Spezifikation: docs/specs/mitwachsen.md („Was angezeigt wird“: Menü)
@@ -43,8 +43,26 @@ export function toggleCave(store: Store) {
   }
 }
 
+/**
+ * Elternschalter „Hinweis-Rufe“ (#122): '0' heißt aus; fehlt der Eintrag, ist er an. Aus: Die Sehenswürdigkeiten rufen
+ * nicht, der Funkelfreund fliegt stumm voraus (sein Freuen beim Finden bleibt), alle anderen Töne bleiben (larmic-mitwachsen.ts, `sightScore`)
+ */
+export const CALLS_KEY = 'larmic.games.calls';
+
+/** Sind die Hinweis-Rufe an? */
+export const callsOn = (store: Store) => store.getItem(CALLS_KEY) !== '0';
+
+/** Elternschalter „Hinweis-Rufe“ umlegen und merken (geht das nicht, bleibt er, wie er war) */
+export function toggleCalls(store: Store) {
+  try {
+    store.setItem(CALLS_KEY, callsOn(store) ? '0' : '1');
+  } catch {
+    /* Speicher voll oder gesperrt */
+  }
+}
+
 /** Welchen Elternschalter ein Klick vor dem Füllen umlegt */
-export type Flip = 'motion' | 'cave';
+export type Flip = 'motion' | 'cave' | 'calls';
 
 /**
  * Löschen-Knopf geklickt: Der erste Klick fragt („Wirklich löschen?“, auch im Etikett für Screenreader), der zweite
@@ -90,24 +108,28 @@ export async function copyCode(button: HTMLElement, written: Promise<void>, menu
 
 /**
  * Menü füllen: Liste der Welten aus `store` (die gespielte markiert), Namen, Welt-Code und die Schalter für den Ton,
- * „Kamera bewegen“ und „Höhle dunkel“; `flip`: diesen Elternschalter vorher umlegen (geklickt)
+ * „Hinweis-Rufe“, „Kamera bewegen“ und „Höhle dunkel“; `flip`: diesen Elternschalter vorher umlegen (geklickt)
  */
 export function renderMenu(menu: HTMLElement, store: Store, saved: SavedWorld, muted: boolean, flip?: Flip) {
   if (flip === 'motion') toggleCalm(store);
   if (flip === 'cave') toggleCave(store);
+  if (flip === 'calls') toggleCalls(store);
   const index = loadIndex(store);
   menu.querySelector('.mw-worlds')!.replaceChildren(...index.worlds.map((w) => worldItem(w, w.id === saved.id)));
   (menu.querySelector('#mw-world-name') as HTMLInputElement).value = saved.worldName;
   (menu.querySelector('#mw-figure-name') as HTMLInputElement).value = saved.figureName;
   menu.querySelector('.mw-code')!.textContent = worldCode(saved.seed);
   toggle(menu, 'sound', !muted, muted ? 'Ton ist aus' : 'Ton ist an');
+  const calls = callsOn(store);
+  toggle(menu, 'calls', calls, `Hinweis-Rufe: ${calls ? 'an' : 'aus'}`);
   const off = calm(store);
   toggle(menu, 'motion', !off, `Kamera bewegen: ${off ? 'aus' : 'an'}`);
   const bright = caveBright(store);
   toggle(menu, 'cave', !bright, `Höhle dunkel: ${bright ? 'aus' : 'an'}`);
-  // an der Spielfläche für die 3D-Ansicht (mitwachsen-turn-3d.ts) und die Dunkelmaske der Grotte (mitwachsen-mask.ts),
-  // auch wenn der Speicher gesperrt ist
+  // an der Spielfläche für die 3D-Ansicht (mitwachsen-turn-3d.ts), die Dunkelmaske der Grotte (mitwachsen-mask.ts) und
+  // die Töne des Hinführens (larmic-mitwachsen.ts), auch wenn der Speicher gesperrt ist
   const host = menu.closest<HTMLElement>('.mw');
+  host?.setAttribute('data-calls', calls ? '1' : '0');
   host?.setAttribute('data-calm', off ? '1' : '0');
   host?.setAttribute('data-cave', bright ? '1' : '0');
 }

@@ -3,7 +3,10 @@
 // Flügeln in Türkis und Rosa, kein Gold (Gold heißt „hier kannst du etwas tun“). Er schwebt eine Feldhöhe über dem
 // Boden, wippt und schlägt mit den Flügeln (wenige feste Modelle), gleitet weich von Feld zu Feld und glimmt in der
 // dunklen Grotte (`beacon`). Bei reduzierter Bewegung steht er als ruhiger Punkt an seinem Platz. Dazu die Töne: der
-// Ruf eines Dings ist sein eigener Klang, nur leiser und kürzer (`hush`), der Freund hat ein eigenes helles Zwitschern.
+// Ruf eines Dings ist sein eigener Klang, nur leiser und kürzer (`hush`), der Freund hat ein eigenes Zwitschern. Seit
+// #122 („das spiel sollte etwas ruhiger sein“) ist ein Ruf höchstens so laut wie die leisen Töne der Umgebung
+// (`HUSH.top`), Hohes über `HUSH.high` klingt eine Oktave tiefer, das Zwitschern beim Erscheinen auch; fortfliegen tut
+// er still. Führt ein Begleiter statt des Freunds (Glitzi), ist der Freund nicht zu sehen und zwitschert nicht.
 
 import { dress } from '../../data/games/mitwachsen-fine';
 import { STORIES, type Melody } from '../../data/games/mitwachsen-stories';
@@ -75,29 +78,33 @@ export class FriendLook {
   }
 }
 
-/** Zwitschern des Freunds: erscheint (zwei Töne hinauf), freut sich (vier hinauf), fliegt fort (zwei hinab) */
+/**
+ * Zwitschern des Freunds: erscheint (zwei Töne hinauf, G5 C6, leise wie die Umgebung), freut sich (vier hinauf: Das
+ * antwortet auf das, was das Kind selbst tat); fortfliegen tut er still (#122: wenige Töne)
+ */
 export function friendScore(what: SightEvent['what']): Scored[] {
   const run = (hz: readonly number[], gain: number): Scored[] =>
     hz.map((f, i) => [f, 0.11, 'sine', gain, 1.02, i * 0.09] as Scored);
-  if (what === 'friend') return run([1568, 2093], 0.035);
+  if (what === 'friend') return run([784, 1046.5], 0.022);
   if (what === 'found') return run([1318.5, 1568, 2093, 2637], 0.045);
-  return what === 'leave' ? run([1568, 1318.5], 0.02) : [];
+  return [];
 }
 
-/** So laut ist ein Ruf gegenüber dem echten Klang: an der Hörgrenze `far`, am Ding `near` */
-export const HUSH = { far: 0.3, near: 0.7, span: 0.7 } as const;
 /**
- * Ein Klang als Ruf aus der Ferne: nur was in den ersten `HUSH.span` Sekunden beginnt, leiser je weiter weg (`near`
- * 0 … 1)
+ * So laut ist ein Ruf: jeder Ton höchstens `top` (so leise wie die Umgebung, etwa das „plink“ der Grotte), davon an der
+ * Hörgrenze der Anteil `far`, am Ding `near`; Töne über `high` Hz eine Oktave tiefer (nichts Schrilles, #122); nur was
+ * in den ersten `span` Sekunden beginnt
  */
+export const HUSH = { far: 0.4, near: 1, span: 0.7, top: 0.025, high: 1000 } as const;
+/** Ein Klang als Ruf aus der Ferne: kürzer, leise, leiser je weiter weg (`near` 0 … 1), Hohes eine Oktave tiefer */
 export const hush = (tones: readonly Scored[], near: number): Scored[] =>
   tones
     .filter((t) => t[5] <= HUSH.span)
     .map(([f, len, wave, gain, slide, delay]) => [
-      f,
+      f > HUSH.high ? f / 2 : f,
       len,
       wave,
-      gain * (HUSH.far + (HUSH.near - HUSH.far) * Math.min(1, Math.max(0, near))),
+      Math.min(gain, HUSH.top) * (HUSH.far + (HUSH.near - HUSH.far) * Math.min(1, Math.max(0, near))),
       slide,
       delay,
     ]);
@@ -114,11 +121,14 @@ export function melodyStart(m: Melody): Scored[] {
 
 /**
  * Töne zu einem Ereignis des Hinführens: der Ruf als leiser eigener Klang des Dings (aus dem Paket seiner Welt bzw. der
- * Melodie seines Steins; fehlt das Paket, still), sonst das Zwitschern des Freunds
+ * Melodie seines Steins; fehlt das Paket, still), sonst das Zwitschern des Freunds (still, wenn ein Begleiter statt
+ * seiner führt, `by`: Dann ist er nicht zu sehen). `calls` aus (Elternschalter „Hinweis-Rufe“): kein Ruf und kein
+ * Zwitschern beim Erscheinen, der Freund fliegt stumm voraus; sein Freuen beim Finden bleibt, es antwortet auf das Kind
  */
-export function sightScore(e: SightEvent, views: readonly View2D[], state: State): Scored[] {
+export function sightScore(e: SightEvent, views: readonly View2D[], state: State, calls = true): Scored[] {
+  if (!calls && e.what !== 'found') return [];
   const c = e.call;
-  if (e.what !== 'call' || !c) return friendScore(e.what);
+  if (e.what !== 'call' || !c) return e.by ? [] : friendScore(e.what);
   const tones =
     c.type === 'story'
       ? melodyStart(STORIES[c.id].melody)

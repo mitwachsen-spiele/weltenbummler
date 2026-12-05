@@ -6,9 +6,13 @@
 // der Halt eines Fahrzeugs im Paket seiner Welt (`WorldPack.sights`; ein Test verlangt den Halt für jedes Fahrzeug).
 //
 // Regeln: Immer nur ein Ziel, das nächste nicht gefundene, bereite Ding in der Gegend der Figur, vom Bett nach hinten.
-// Der Ruf kommt höchstens alle `CALL_EVERY` Takte und nur bis `HEAR` Felder. Der Freund erscheint bis `LURE` Felder,
-// bleibt `AHEAD` Schritte vor der Figur auf ihrem Weg und gibt auf, wenn sie `GIVE_UP` Takte nicht näher kommt:
-// höchstens `TRIES` Versuche je Ziel und Spieltag, danach `REST` Takte Ruhe. Nicht folgen hat keine Folge. Nach dem
+// Ruhig spielen (#122, „piept immer irgendwas in regelmäßigen abständen“): Der Ruf kommt nur, solange das Kind läuft
+// (Eingabe in den letzten `MOVING` Takten), nur bis `HEAR` Felder, höchstens `CALLS` Mal je Ding und Spieltag (danach
+// je einmal, wenn das Kind von selbst `NEARER` Felder näher kommt), frühestens `CALL_EVERY` Takte nach dem letzten, mit Streuung
+// (`CALL_SPREAD`), und nie in einer Ruhe. Auch der Freund erscheint nur, solange das Kind läuft. Er bleibt `AHEAD`
+// Schritte vor der Figur auf ihrem Weg und gibt auf, wenn sie `GIVE_UP` Takte nicht näher kommt (nur eigene Schritte
+// zählen, kein Tier, das ihr entgegenläuft): höchstens `TRIES` Versuche je Ziel und Spieltag, danach `REST` Takte Ruhe
+// (mit Streuung `REST_SPREAD`). Nicht folgen hat keine Folge. Nach dem
 // ersten Finden ist für immer Ruhe (`found`, gespeichert); das Ding selbst bleibt, wie es ist. Vorrang haben die alten
 // Führer, und es gibt Ruhezeiten (`quiet`). Ton und Freund dürfen zu Unerkundetem führen: die bewusste Ausnahme von
 // „aus dem Nebel kommt nichts“. Kein Gold, kein Pfeil, kein Text.
@@ -21,6 +25,7 @@ import { leader, opening } from './mitwachsen-guide';
 import type { HeraldEvent, Heralded } from './mitwachsen-herald';
 import type { PackEvent, RideEvent } from './mitwachsen-pack-types';
 import type { Rider } from './mitwachsen-rider';
+import { hash } from '../../lib/games/rng';
 import { heardStone } from './mitwachsen-story';
 import { canStep, standHeight, type World } from './mitwachsen-world';
 
@@ -29,8 +34,16 @@ export const HEAR = 16;
 /** So weit lockt der Freund; weiter weg als `LOSE` fliegt er fort, ohne dass es als Versuch zählt */
 export const LURE = 25;
 export const LOSE = 32;
-/** Der Ruf kommt höchstens so oft (Takte, 7 s) */
-export const CALL_EVERY = 70;
+/**
+ * Ruf (#122): frühestens so viele Takte nach dem letzten (30 s), dazu eine Streuung bis `CALL_SPREAD` (15 s), damit
+ * kein Takt entsteht; höchstens `CALLS` Rufe je Ding und Spieltag, wieder erst, wenn das Kind von selbst `NEARER`
+ * Felder näher ist als beim letzten Ruf; nur, wenn in den letzten `MOVING` Takten (5 s) eine Eingabe war
+ */
+export const CALL_EVERY = 300;
+export const CALL_SPREAD = 150;
+export const CALLS = 2;
+export const NEARER = 4;
+export const MOVING = 50;
 /** So viele Schritte bleibt der Freund vor der Figur; so nah am Ding schwebt er über ihm */
 export const AHEAD = 3;
 export const NEAR = 2;
@@ -39,6 +52,8 @@ export const GIVE_UP = 150;
 /** Versuche je Ziel und Spieltag; Ruhe nach einem Versuch (30 s) und nach dem Finden (1 min), in Takten */
 export const TRIES = 2;
 export const REST = 300;
+/** Streuung der Ruhe nach einem Versuch (Takte, bis 10 s): Der Freund kommt nicht im Takt wieder */
+export const REST_SPREAD = 100;
 export const PAUSE = 600;
 /** So lange nach dem Aufwachen lockt nichts (20 s) */
 export const CALM = 200;
@@ -93,6 +108,7 @@ export type SightCall = PackEvent | RideEvent | HeraldEvent | { type: 'story'; i
 export type Sighted = Rider &
   Heralded & {
     wokeAt: number;
+    still: number; // Takte ohne Eingabe (`State.still`): Gerufen wird nur, solange das Kind läuft
     late: boolean;
     heard: readonly StoryId[];
     lamp?: RegionId;
@@ -143,19 +159,23 @@ export type Friend = {
   stalled: number;
   from: string;
   by?: string;
+  me?: string; // Feld der Figur im letzten Takt: Näher zählt nur, wenn sie selbst gegangen ist
 };
 
 /** Ein wacher Begleiter, der der Figur folgt (nicht schlafend, nicht am Halt wartend): Er führt statt des Funkelfreunds */
 const buddyOf = (s: Sighted) => s.animals.find((a) => a.buddy && !a.nap && !a.bench)?.id;
 
 /**
- * Buch des Hinführens (nicht gespeichert): Spieltag, Versuche je Ziel an ihm, Takt des letzten Rufs, Ruhe bis zu
- * diesem Takt, das Ziel seit der letzten Wahl und der Freund
+ * Buch des Hinführens (nicht gespeichert): Spieltag, Versuche je Ziel an ihm, Takt des letzten Rufs, frühestens dann
+ * der nächste (`callNext`), Rufe je Ziel an ihm mit dem Abstand der Figur und dem Feld des Ziels beim letzten (`calls`), Ruhe bis zu diesem
+ * Takt, das Ziel seit der letzten Wahl und der Freund
  */
 export type Lure = {
   day: number;
   tries: Record<string, number>;
   callAt: number;
+  callNext?: number;
+  calls?: Record<string, { n: number; gap: number; at: Point }>;
   restUntil: number;
   goal?: { id: string; at: Point };
   friend?: Friend;
@@ -169,6 +189,7 @@ export type SightEvent = {
   y: number;
   near?: number; // Ruf: wie nah (0 an der Hörgrenze … 1 am Ding)
   call?: SightCall;
+  by?: string; // ein Begleiter führt statt des Freunds (Glitzi): Der Freund ist nicht zu sehen, also zwitschert er nicht
 };
 type Events = { readonly type: string }[] & { push(e: SightEvent): unknown };
 
@@ -336,7 +357,8 @@ function note(s: Sighted, l: Lure, events: Events, sights: readonly Sight[]) {
     if (!id || s.found.includes(id) || !sights.some((x) => x.id === id)) continue;
     s.found = [...s.found, id].sort();
     const { x, y } = e as unknown as { x: number; y: number };
-    events.push({ type: 'sight', what: 'found', id, x, y });
+    const by = l.friend?.id === id ? l.friend.by : undefined;
+    events.push({ type: 'sight', what: 'found', id, x, y, ...(by && { by }) });
     l.restUntil = s.tick + PAUSE;
     if (l.friend?.id === id) delete l.friend;
     if (l.goal?.id === id) delete l.goal;
@@ -345,31 +367,39 @@ function note(s: Sighted, l: Lure, events: Events, sights: readonly Sight[]) {
 
 const leave = (l: Lure, events: Events) => {
   const f = l.friend;
-  if (f) events.push({ type: 'sight', what: 'leave', id: f.id, x: f.x, y: f.y });
+  if (f) events.push({ type: 'sight', what: 'leave', id: f.id, x: f.x, y: f.y, ...(f.by && { by: f.by }) });
   delete l.friend;
 };
 
-/** Der Freund in diesem Takt: erscheinen, vorausfliegen, aufgeben */
+/** Streuung `spread` (Takte) für diesen Takt, fest aus Seed, Spieltag und Takt: kein `Math.random`, testbar */
+const jitter = (world: World, s: Sighted, salt: number, spread: number) =>
+  hash(world.seed, s.day, s.tick, salt) % spread;
+
+/** Läuft das Kind gerade (Eingabe in den letzten `MOVING` Takten)? Im Stehen, beim Lesen und Einnicken nicht */
+export const moving = (s: Pick<Sighted, 'still'>) => s.still < MOVING;
+
+/** Der Freund in diesem Takt: erscheinen (nur, solange das Kind läuft), vorausfliegen, aufgeben */
 function friend(s: Sighted, world: World, l: Lure, sight: Sight, at: Point, events: Events) {
   const gap = dist(s.player, at);
   const f = l.friend;
+  const here = key(s.player.x, s.player.y);
   if (!f) {
-    if (gap > LURE || gap <= NEAR || s.tick < l.restUntil) return;
+    if (gap > LURE || gap <= NEAR || s.tick < l.restUntil || !moving(s)) return;
     const [x, y] = aheadOf(s, world, at);
     const by = buddyOf(s);
-    l.friend = { id: sight.id, at, x, y, best: gap, stalled: 0, from: key(s.player.x, s.player.y), ...(by && { by }) };
-    events.push({ type: 'sight', what: 'friend', id: sight.id, x, y });
+    l.friend = { id: sight.id, at, x, y, best: gap, stalled: 0, from: here, me: here, ...(by && { by }) };
+    events.push({ type: 'sight', what: 'friend', id: sight.id, x, y, ...(by && { by }) });
     return;
   }
   if (gap > LOSE) return leave(l, events);
-  const closer = gap < f.best - 0.5;
-  const next = { ...f, best: closer ? gap : f.best, stalled: closer ? 0 : f.stalled + 1 };
+  // näher zählt nur, wenn die Figur selbst gegangen ist: Ein Tier, das ihr entgegenläuft, hält den Freund nicht auf
+  const closer = gap < f.best - 0.5 && here !== (f.me ?? here);
+  const next = { ...f, best: closer ? gap : f.best, stalled: closer ? 0 : f.stalled + 1, me: here };
   if (next.stalled > GIVE_UP) {
     l.tries = { ...l.tries, [sight.id]: (l.tries[sight.id] ?? 0) + 1 };
-    l.restUntil = s.tick + REST;
+    l.restUntil = s.tick + REST + jitter(world, s, 2, REST_SPREAD);
     return leave(l, events);
   }
-  const here = key(s.player.x, s.player.y);
   if (here !== f.from) [next.x, next.y, next.from] = [...aheadOf(s, world, at), here];
   const by = buddyOf(s);
   if (by) next.by = by;
@@ -392,11 +422,32 @@ function retarget(s: Sighted, world: World, l: Lure, events: Events, sights: rea
   else delete l.goal;
   if (f && (f.id !== l.goal?.id || key(...f.at) !== key(...l.goal.at))) {
     // ein Tier lief weiter: Der Freund bleibt und führt dorthin, wo es jetzt ist, und der Fortschritt zählt ab dem
-    // neuen Feld (sonst gälte das Kind als stehen geblieben, obwohl es folgt); sonst fliegt er fort
-    if (l.goal && f.id === l.goal.id && led?.roams)
-      l.friend = { ...f, at: l.goal.at, from: '', best: dist(s.player, l.goal.at), stalled: 0 };
-    else leave(l, events);
+    // neuen Feld (`best`; sonst gälte das Kind als stehen geblieben, obwohl es folgt); sonst fliegt er fort. Die Takte
+    // ohne Fortschritt laufen weiter (`stalled`): Sonst gäbe er am Lava-Bett nie auf, weil dort immer ein Tier läuft (#122)
+    if (l.goal && f.id === l.goal.id && led?.roams) {
+      // gemessen vom Feld der Figur im letzten Takt: Geht sie in diesem Takt einen Schritt hinterher, zählt er
+      const [mx, my] = (f.me ?? key(s.player.x, s.player.y)).split(',').map(Number) as [number, number];
+      l.friend = { ...f, at: l.goal.at, from: '', best: dist({ x: mx, y: my }, l.goal.at) };
+    } else leave(l, events);
   }
+}
+
+/**
+ * Darf das Ziel `id` jetzt rufen (#122)? Nur in Hörweite, nur solange das Kind läuft, nicht in einer Ruhe (nach einem
+ * Versuch, nach dem Finden), frühestens zum Takt `callNext`, höchstens `CALLS` Mal je Spieltag; danach je einmal,
+ * wenn das Kind von selbst `NEARER` Felder näher ist als beim letzten Ruf. Gemessen wird vom Kind zu dem Feld, auf dem
+ * das Ziel beim letzten Ruf war (`at`): Ein Tier, das dem stehenden Kind entgegenläuft, zählt nicht als näher
+ */
+export function callOk(
+  s: Pick<Sighted, 'tick' | 'still'> & { player: { x: number; y: number } },
+  l: Lure,
+  id: string,
+  gap: number,
+): boolean {
+  if (gap > HEAR || !moving(s) || s.tick < l.restUntil) return false;
+  if (s.tick < (l.callNext ?? l.callAt + CALL_EVERY)) return false;
+  const had = l.calls?.[id];
+  return !had || had.n < CALLS || dist(s.player, had.at) <= had.gap - NEARER;
 }
 
 /**
@@ -425,8 +476,12 @@ export function sightStep(
   if (!l.goal || !sight) return;
   const [x, y] = l.goal.at;
   const gap = dist(s.player, l.goal.at);
-  if (gap <= HEAR && s.tick - l.callAt >= CALL_EVERY) {
+  if (callOk(s, l, sight.id, gap)) {
+    const had = l.calls?.[sight.id];
+    // nach `CALLS` Rufen bleibt es dabei: Jeder weitere braucht wieder `NEARER` Felder eigenen Weg
+    l.calls = { ...l.calls, [sight.id]: { n: Math.min((had?.n ?? 0) + 1, CALLS), gap, at: l.goal.at } };
     l.callAt = s.tick;
+    l.callNext = s.tick + CALL_EVERY + jitter(world, s, 1, CALL_SPREAD);
     events.push({
       type: 'sight',
       what: 'call',
