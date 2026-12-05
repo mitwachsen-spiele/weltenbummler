@@ -195,7 +195,8 @@ export function atlas(): CanvasTexture {
   return tex;
 }
 
-function tileUV(t: Tile): [number, number, number, number] {
+/** Ausschnitt einer Kachel im Atlas: u0, v0 (unten links), u1, v1 (oben rechts) */
+export function tileUV(t: Tile): [number, number, number, number] {
   const i = TILES.indexOf(t);
   const rows = Math.ceil(TILES.length / COLS);
   const w = COLS * TPX,

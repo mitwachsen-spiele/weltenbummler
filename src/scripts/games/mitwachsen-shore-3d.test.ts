@@ -6,7 +6,7 @@ import { Color, RepeatWrapping, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { FILLET_R, type Fillet } from '../../lib/games/shore';
 import { World3D } from './mitwachsen-3d';
-import { Geo, type V3 } from './mitwachsen-geo';
+import { Geo, tileUV, type V3 } from './mitwachsen-geo';
 import { ARC_STEPS, facing, filletParts, flowTexture, sheetQuads } from './mitwachsen-shore-3d';
 import { Views3D, type Flow, type Sheet } from './mitwachsen-view-3d';
 import type { Cell, World } from './mitwachsen-world';
@@ -103,6 +103,32 @@ describe('Runde Ufer in 3D', () => {
     for (const t of tris)
       for (const p of t.p)
         expect(p.x >= 4 - 1e-9 && p.x <= 4.5 + 1e-9 && p.z >= 9 - 1e-9 && p.z <= 9.5 + 1e-9).toBe(true);
+  });
+
+  it('Texturkoordinaten aus der Lage: im Ausschnitt der Kachel, je Stück nur ein Teil davon, oben wie beim Nachbarn', () => {
+    const g = new Geo();
+    filletParts(g, f, 0.5, 1, 'basalt', 'stone', new Color('#555555'));
+    const uv = attr(g, 'uv');
+    const pos = attr(g, 'position');
+    const quads = uv.length / 8;
+    expect(quads).toBe(ARC_STEPS * 2);
+    for (let q = 0; q < quads; q++) {
+      // Stücke abwechselnd: Fläche oben (Kachel `basalt`), Wand (Kachel `stone`)
+      const [u0, v0, u1, v1] = tileUV(q % 2 ? 'stone' : 'basalt');
+      const us = [0, 2, 4, 6].map((i) => uv[q * 8 + i]!);
+      const vs = [1, 3, 5, 7].map((i) => uv[q * 8 + i]!);
+      for (const u of us) expect(u >= u0 - 1e-9 && u <= u1 + 1e-9).toBe(true);
+      for (const v of vs) expect(v >= v0 - 1e-9 && v <= v1 + 1e-9).toBe(true);
+      // nie die ganze Kachel auf ein schmales Stück gequetscht
+      expect(Math.max(...us) - Math.min(...us)).toBeLessThan(0.6 * (u1 - u0));
+    }
+    // oben: u, v aus der Lage im Feld (4, 9) wie auf der Oberseite eines Bodens (u nach rechts, v von vorn nach hinten)
+    const [u0, v0, u1, v1] = tileUV('basalt');
+    for (let i = 0; i < 4; i++) {
+      const [x, z] = [pos[i * 3]!, pos[i * 3 + 2]!];
+      expect(uv[i * 2]).toBeCloseTo(u0 + (x - 4) * (u1 - u0));
+      expect(uv[i * 2 + 1]).toBeCloseTo(v0 + (10 - z) * (v1 - v0));
+    }
   });
 
   it('Textur des Fließens wiederholt sich in beiden Richtungen', () => {
