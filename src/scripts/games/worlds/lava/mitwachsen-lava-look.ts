@@ -1,21 +1,17 @@
 // Aussehen der Dinge der Lava-Welt, gleich für 2D und 3D (Quader `Box`, Entwurf „Feine Grafik“). Aufgabe 1 (Grundriss,
 // #96): die runden Steinknubbel am Geländer der Basaltbrücken, dunkel und rund (Sockel, Bauch, Laterne mit Steinhut),
 // fest. Ihre Laternen sind blass und gehen erst mit dem Glutstein der Brücke an (Aufgabe 4). Fein: Stein ohne Muster wie
-// der Klangstein (`STEIN`). Dazu die Lava selbst wie Honig (`glutTop`, `glutBox`): Orange und Gelb mit Glanz in Vanille,
-// nie das dunkle Rost der Lava draußen (Plan, „Farben und Licht“). Rein (ohne DOM und Three.js), Teil des Welt-Pakets
-// der Lava-Welt.
+// der Klangstein (`STEIN`). Dazu die Glutfugen im dunklen Krustensaum (`crustDot`, #125 Aufgabe 1) und die einzelnen
+// Basaltbrocken an den Orten (`brockenBoxes`). Die Lava selbst zeichnet der Kern als Block-Lava
+// (mitwachsen-glut-block.ts), überall gleich. Rein (ohne DOM und Three.js), Teil des Welt-Pakets der Lava-Welt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
 import type { Fine } from '../../../../lib/games/front';
 import { hash } from '../../../../lib/games/rng';
 import { LAVA_COLORS as C } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import type { Cell } from '../../mitwachsen-cell';
-import { CRUST } from '../../mitwachsen-ground-2d';
-import type { Box } from '../../mitwachsen-view';
-import { glutPalette } from './mitwachsen-lava-wetter-look';
-
-/** Farben der Lava: Seiten, Honig und Glanz */
-type Glut = { orange: string; yellow: string; glint: string };
+import { BASALT, CRUST } from '../../mitwachsen-ground-2d';
+import type { Box, DrawDeco } from '../../mitwachsen-view';
 
 const STEIN: Fine = {};
 
@@ -40,38 +36,44 @@ export function knobBoxes(c: Cell, x: number, y: number, lit = false): Box[] {
   ];
 }
 
-/** Ist das Feld Lava der Lava-Welt (See, Fluss, Pfütze)? Die Lava draußen in der Landschaft bleibt, wie sie ist */
+/** Ist das Feld Lava der Lava-Welt (See, Fluss, Pfütze)? */
 export const isGlut = (c: Pick<Cell, 'ground' | 'region'>) => c.ground === 'lava' && c.region === 'lava';
 
+/** Größe einer Glutfuge (Anteil eines Felds): ein Bildpunkt des 8 × 8-Rasters */
+export const DOT = 1 / 8;
+
 /**
- * Oberseite der Lava auf dem Feld (x, y) wie Honig: meist Gelb, jedes vierte Feld Orange, jedes elfte ein Glanz in
- * Vanille (fest je Feld, flackert nicht)
+ * Glutfuge auf dem Krustensaum (x, y): ein kleiner Punkt Honig an einer Fuge des Blocks [quer, nach vorn] als Anteil
+ * eines Felds, auf gut jedem dritten Feld, fest je Feld; sonst null. Nur wenige, klein und gedämpft: Er leuchtet nie
  */
-export function glutTop(x: number, y: number, g: Glut = C.glut): string {
-  const n = hash(96, x, y) % 44;
-  return n < 4 ? g.glint : n < 15 ? g.orange : g.yellow;
+export function crustDot(x: number, y: number): readonly [number, number] | null {
+  const n = hash(125, x, y, 7);
+  if (n % 3) return null;
+  const i = 1 + ((n >>> 4) % 6);
+  return (n >>> 8) % 2 ? [i * DOT, 3 * DOT] : [4 * DOT, i * DOT]; // auf der waagrechten oder der senkrechten Fuge
 }
 
-/**
- * Lava der Lava-Welt auf dem Feld (x, y) als flacher Block eine Stufe unter dem Saum (wie die Lava des Kerns), sonst
- * null; `cool` (0 … 1, Aufgabe 9): zur Bettzeit und nachts dunkler wie eine ausgeschaltete Herdplatte
- */
-export function glutBox(c: Cell, x: number, y: number, cool = 0): Box | null {
-  if (!isGlut(c)) return null;
-  const g = glutPalette(cool);
-  return [x, y, 0, 1, 1, 0.6, g.orange, glutTop(x, y, g)];
-}
-
-/** Breite der dunklen Fuge um den hellen Stein des Krustensaums in 2D (Anteil eines Felds) */
-export const CRUST_SEAM = 0.09;
-
-/**
- * Heller, abgetretener Stein des Krustensaums in 2D (Aufgabe 18 „Rand sichtbar“): etwas kleiner flach auf dem dunklen
- * Block (`flatColors`), so rahmt ihn ringsum eine feine dunkle Fuge, wie Bordsteine in einer Reihe; sonst null. Er
- * leuchtet nie
- */
+/** Glutfuge eines Krustenfelds in 2D als flacher Quader auf der Kruste, sonst null */
 export function crustBox(c: Cell, x: number, y: number): Box | null {
-  if (!c.crust) return null;
-  const s = CRUST_SEAM;
-  return [x + s, y + s, c.h, 1 - 2 * s, 1 - 2 * s, 0.02, CRUST.side, CRUST.top];
+  const dot = c.crust ? crustDot(x, y) : null;
+  if (!dot) return null;
+  return [x + dot[0], y + dot[1], c.h, DOT, DOT, 0.02, CRUST.fuge, CRUST.fuge];
 }
+
+/**
+ * Basaltbrocken (`brocken`, #125 Aufgabe 1, Ufer C): ein runder, fester Stein am Ufer an einem Ort, aus drei
+ * Quadern übereinander, unten breit, oben schmal, im Schokobraun des Bodens mit dunklem Fuß; damit sich eine Stelle
+ * wiedererkennen lässt („der See mit den großen Steinen“). Höhe je Feld fest (ein oder fast zwei Blöcke)
+ */
+export function brockenBoxes(c: Cell, x: number, y: number): Box[] {
+  const tall = hash(125, x, y, 9) % 2 ? 0.35 : 0;
+  const h = c.h;
+  return [
+    [x + 0.1, y + 0.12, h, 0.8, 0.76, 0.42, CRUST.top, BASALT.side, undefined, STEIN],
+    [x + 0.18, y + 0.2, h + 0.42, 0.64, 0.6, 0.3 + tall, BASALT.side, BASALT.top, undefined, STEIN],
+    [x + 0.3, y + 0.3, h + 0.72 + tall, 0.4, 0.38, 0.16, BASALT.side, BASALT.fleck, undefined, STEIN],
+  ];
+}
+
+/** Basaltbrocken an einem Ort für die Ansichten (Haken `drawDeco`) */
+export const brocken: DrawDeco = (_world, c, x, y) => (c.deco === 'brocken' ? brockenBoxes(c, x, y) : null);

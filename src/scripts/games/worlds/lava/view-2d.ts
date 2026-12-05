@@ -1,6 +1,6 @@
 // Zeichenteile der Lava-Welt für die 2D-Ansicht und die Ebene über 3D, im Welt-Paket der Lava-Welt. Aufgabe 1
-// (Grundriss, #96): die Lava wie Honig in Orange und Gelb mit Vanille-Glanz, nie Rot (`ground`, für die Felder mit Lava
-// der Gegend `lava`). Aufgabe 2 (Zuhause): Kürbisse, Futterkrippe, Warmquelle, Steinschale, Säulendach und Pünktchens
+// (Grundriss, #96): der Krustensaum an der Lava. Die Lava selbst zeichnet seit #125 der Kern als Block-Lava
+// (mitwachsen-glut-2d.ts), überall gleich. Aufgabe 2 (Zuhause): Kürbisse, Futterkrippe, Warmquelle, Steinschale, Säulendach und Pünktchens
 // warmer Stein (mitwachsen-lava-home-look.ts), je ein weicher Fleck darunter (`foot`), und das Kachelofen-Bett
 // (`bedFrame`, `LAVA_BED`). Aufgabe 4 (Lavarand und Brücken): Knubbel am Geländer der Basaltbrücken mit Laternen (blass
 // oder an) und der Glutstein am Brückenkopf (Quader aus mitwachsen-lava-bruecken-look.ts, am Haken `drawDeco` des Kerns),
@@ -13,13 +13,12 @@
 // (Wetter und Licht, mitwachsen-lava-wetter-look.ts): Geysirsteine, Glutbäume und Blubberschlamm; Dampfzeit mit
 // Geysirwolken und kleinem Regenbogen, Kochtopfberg mit Lavafall und Dampfringen, Blasen in See und Schlamm, leuchtende
 // Kronen am Abend (`bodies`, gleich in 2D und 3D) samt ihren Tönen (`ambient`, `score`); die Lava kühlt zur Bettzeit
-// und nachts ab wie eine Herdplatte (`ground` mit Abend und Nacht), der Abend ist hier Bernstein (`dusk`). Aufgabe 6:
+// und nachts ab wie eine Herdplatte (`cool`), der Abend ist hier Bernstein (`dusk`). Aufgabe 6:
 // der Glutballon mit Basaltkreisen, Pünktchens Stein und Pünktchen, seine Töne und sein „Gute Nacht“
 // (mitwachsen-ballon-look.ts; Körper zeichnet auch die 3D-Ansicht). Aufgabe 7: der Stapftopf mit Basaltkreis,
 // Zahlensteinen, Höhepunkten und Tönen (mitwachsen-topf-look.ts). Aufgabe 8: der Drehkran mit Mast, Basaltkreis, Arm,
-// Topf und Spieluhr (mitwachsen-kran-look.ts). Aufgabe 16 (Feinere Lava): Die Lava malt das Paket selbst (`paint`,
-// mitwachsen-lava-honig-2d.ts): Honig, der langsam fließt, weicher Rand in Orange, runde Ufer aus Kruste; `ground`
-// bleibt für die Karte der Farben und als Rückfall.
+// Topf und Spieluhr (mitwachsen-kran-look.ts). #125 Aufgabe 1 (Block-Lava): auf dem dunklen Krustensaum hier und da eine
+// Glutfuge (`ground`, `crustBox`), einzelne Basaltbrocken an den Orten (`brocken`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
 import { LAVA_BED, LAVA_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-lava';
@@ -27,8 +26,7 @@ import type { Deco } from '../../mitwachsen-cell';
 import type { PackEvent } from '../../mitwachsen-pack-types';
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
 import { glutAjar } from './mitwachsen-glut';
-import { crustBox, glutBox } from './mitwachsen-lava-look';
-import { paintGlut } from './mitwachsen-lava-honig-2d';
+import { brocken, crustBox } from './mitwachsen-lava-look';
 import { bridgeDeco, glowScore, lanternBodies, xyloScore } from './mitwachsen-lava-bruecken-look';
 import { homeBoxes } from './mitwachsen-lava-home-look';
 import { coolNow, wetterBodies, wetterDeco } from './mitwachsen-lava-wetter-look';
@@ -108,10 +106,10 @@ export const view: View2D = {
     lavafarn: fillDeco,
     lavamoos: fillDeco,
     lavakiesel: fillDeco,
+    brocken, // Basaltbrocken an den Orten (#125)
   },
-  // Lava wie Honig, zur Bettzeit und nachts dunkler wie eine Herdplatte; auf dem Krustensaum der helle Stein (Aufgabe 18)
-  ground: (c, x, y, _open, evening, night) => crustBox(c, x, y) ?? glutBox(c, x, y, coolNow({ evening, night })),
-  paint: paintGlut, // fein: Honig, der fließt, weicher Rand, runde Ufer (Aufgabe 16)
+  ground: (c, x, y) => crustBox(c, x, y), // Glutfuge im dunklen Krustensaum (#125)
+  cool: coolNow, // Herdplatten-Nacht: Die Block-Lava kühlt zur Bettzeit und nachts zu tiefem Bernstein ab
   dusk: LAVA_COLORS.amber, // Bernsteinabend
   foot: (_world, c, x, y) => (FOOTED.has(c.deco) ? [x + 0.5, y + 0.5, c.h, 0.42, 0.32] : null),
   bedFrame: (c) => (c.biome === 'lava' ? LAVA_BED : null), // Kachelofen-Bett

@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { REGIONS } from '../../../../data/games/mitwachsen';
 import { LAVA, LAVA_ROOM, type Spot, type ZoneId } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import { bridgeBand, inShape, lanePath, lavaAt, lavaPlan, onIsland, zoneAt, type PlanCell } from './mitwachsen-lava';
+import { MIX, boulderSpot, mixGround } from './mitwachsen-lava-ufer';
 
 const key = (u: number, o: number) => `${u},${o}`;
 const plan = lavaPlan();
@@ -171,15 +172,57 @@ describe('Lava-Welt, Grundriss: Gegenden', () => {
     expect(at(...LAVA.zones.terrassen.at)?.h).toBe(5);
   });
 
-  it('Säulenfeld eine Stufe hoch (Sand), Dampftal flach mit Ockergras, Bucht flach (Basalt)', () => {
-    expect(at(...LAVA.zones.saeulen.at)).toMatchObject({ h: 2, ground: 'sand' });
+  it('Säulenfeld eine Stufe hoch, Dampftal flach mit Ockerboden, Bucht flach; Basalt statt Sand (#125)', () => {
+    expect(at(...LAVA.zones.saeulen.at)).toMatchObject({ h: 2, ground: 'basalt' });
+    expect([...plan.values()].some((c) => c.ground === 'sand')).toBe(false); // „Schoko und Honig“: kein Sand
     expect(zoneCells('dampftal').every((c) => c.h === 1)).toBe(true);
+    const z = LAVA.zones.dampftal;
+    const edge = (c: PlanCell) => Math.hypot(c.u - z.at[0], c.o - z.at[1]) - z.r; // < 0: im Dampftal
     expect(
       zoneCells('dampftal')
-        .filter((c) => c.kind === 'floor')
+        .filter((c) => c.kind === 'floor' && edge(c) <= -MIX / 2)
         .every((c) => c.ground === 'ochre'),
     ).toBe(true);
-    expect(zoneCells('bucht').every((c) => c.h === 1 && c.ground === 'basalt')).toBe(true);
+    expect(zoneCells('bucht').every((c) => c.h === 1 && (c.ground === 'basalt' || edge(c) > -MIX / 2))).toBe(true);
+  });
+
+  it('an der Grenze des Dampftals mischen sich Bernstein und Basalt, innen mehr Bernstein (#125, keine gerade Kante)', () => {
+    const z = LAVA.zones.dampftal;
+    const band = [...plan.values()].filter((c) => {
+      const d = Math.hypot(c.u - z.at[0], c.o - z.at[1]) - z.r;
+      return c.kind === 'floor' && !c.zone?.match(/terrassen|saeulen/) && Math.abs(d) < MIX / 2;
+    });
+    const share = (inner: boolean) => {
+      const part = band.filter((c) => Math.hypot(c.u - z.at[0], c.o - z.at[1]) - z.r < 0 === inner);
+      return part.filter((c) => c.ground === 'ochre').length / part.length;
+    };
+    expect(band.length).toBeGreaterThan(40);
+    expect(share(true)).toBeGreaterThan(0.6);
+    expect(share(true)).toBeLessThan(0.95); // gemischt, nicht alles Bernstein
+    expect(share(false)).toBeLessThan(0.4);
+    expect(share(false)).toBeGreaterThan(0.05);
+    for (const c of [...plan.values()].filter((c) => c.kind === 'floor')) {
+      const d = Math.hypot(c.u - z.at[0], c.o - z.at[1]) - z.r;
+      if (d >= MIX / 2 && !c.zone) expect(c.ground).toBe('basalt'); // außerhalb nur Basalt
+      expect(mixGround(c.u, c.o, 'basalt')).toBe(mixGround(c.u, c.o, 'basalt')); // fest, nicht je Aufruf neu
+    }
+  });
+
+  it('Basaltbrocken an der Glutpfütze und den Glutteichen: fest gesetzt, hinter dem Saum, nie auf einem Weg (#125)', () => {
+    const rocks = [...plan.values()].filter((c) => c.deco === 'brocken');
+    expect(rocks.length).toBeGreaterThanOrEqual(LAVA.boulders.length - 1);
+    for (const c of rocks) {
+      expect(c.kind).toBe('floor');
+      expect(c.keep).toBeUndefined();
+      expect(c.lane).toBeUndefined();
+      const around = [-1, 0, 1].flatMap((dv) => [-1, 0, 1].map((du) => at(c.u + du, c.o + dv)!));
+      expect(around.some((n) => n.kind === 'crust')).toBe(true); // gleich am Ufer
+      expect(around.some((n) => n.kind === 'lava')).toBe(false); // der Saum bleibt geschlossen
+      expect(around.filter((n) => n !== c).every((n) => (n.kind === 'floor' || n.kind === 'crust') && !n.deco)).toBe(
+        true,
+      ); // ringsum frei: versperrt keinen schmalen Weg
+    }
+    expect(boulderSpot(plan, [0, -500])).toBeUndefined(); // weit draußen: keiner
   });
 
   it('Glutsee etwa 14 × 12 mit der Muschelinsel in der Mitte (begehbar, ihr Rand ist Saum)', () => {

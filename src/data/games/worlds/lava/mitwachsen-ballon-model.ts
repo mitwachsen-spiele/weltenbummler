@@ -182,10 +182,13 @@ export const STONE_PARTS: readonly Part[] = [
   [-0.24, -0.24, 0.1, 0.48, 0.48, 0.1, C.basalt[0], C.basalt[1], undefined, STEIN],
 ];
 
-/** Farben von Pünktchen: dunkel schokobraun, fünf runde Punkte in Orange, die leuchten; Augen mit Glanzpunkt */
+/**
+ * Farben von Pünktchen: dunkel schokobraun, heller Bauch in Creme (#125, auf schokobraunem Boden gut zu sehen), fünf
+ * runde Punkte in Orange, die leuchten; Augen mit Glanzpunkt
+ */
 export const PUENKTCHEN_COLORS = {
   body: ['#4e3222', '#634030'] as const,
-  belly: ['#6e4a34', '#7c5640'] as const,
+  belly: ['#f0d6a4', '#f5e2bc'] as const,
   dot: ['#ff9a3a', '#ffc46b'] as const,
   dim: ['#8a5a36', '#9a6a44'] as const,
   eye: '#ffffff',
@@ -221,7 +224,7 @@ export function puenktchenParts(lit: number): Part[] {
       [0.1, -0.12, 0.02, 0.06, 0.06, 0.06, ...P.body],
       [0.1, 0.06, 0.02, 0.06, 0.06, 0.06, ...P.body],
       [-0.22, -0.13, 0.06, 0.42, 0.26, 0.2, ...P.body], // Bauch und Rücken
-      [-0.18, -0.1, 0.05, 0.34, 0.2, 0.04, ...P.belly],
+      [-0.2, -0.14, 0.05, 0.38, 0.28, 0.06, ...P.belly], // heller Bauch, seitlich unter dem Körper zu sehen
       [-0.36, -0.05, 0.08, 0.16, 0.1, 0.1, ...P.body], // Schwanz, kurz und dick
       [0.16, -0.12, 0.1, 0.16, 0.24, 0.18, ...P.body], // Kopf
       [0.315, -0.1, 0.18, 0.01, 0.07, 0.07, P.eye, null, 'f'], // Augen
@@ -231,6 +234,7 @@ export function puenktchenParts(lit: number): Part[] {
       [0.325, -0.065, 0.215, 0.005, 0.015, 0.015, P.eye, null, 'f'], // Glanzpunkte
       [0.325, 0.065, 0.215, 0.005, 0.015, 0.015, P.eye, null, 'f'],
       [0.315, -0.04, 0.13, 0.01, 0.08, 0.015, P.pupil, null, 'f'], // Lächeln
+      [0.315, -0.08, 0.1, 0.01, 0.16, 0.025, P.belly[0], null, 'f'], // heller Kinnfleck
       ...dots,
     ],
     SKIN,

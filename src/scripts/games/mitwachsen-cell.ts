@@ -146,6 +146,7 @@ export type Deco =
   | 'lavafarn' // Farn (`note` 0) oder Grasbüschel in warmem Gelb (`note` 1; flach, begehbar)
   | 'lavamoos' // Moospolster in Oliv mit Honigtupfen (flach, begehbar, leuchtet nicht)
   | 'lavakiesel' // Basaltkiesel (`note` 1: drei statt einem; flach, begehbar)
+  | 'brocken' // Basaltbrocken am Ufer eines Orts (#125, fest)
   | 'kullerglut' // Kullerglut im Säulenfeld: kleiner runder warmer Stein (begehbar; zeichnet das Paket als Körper, er kullert beiseite)
   | 'cairn' // Steinmännchen auf der obersten Terrasse (`note`: seine Nummer 0 … 2; fest): Hineinlaufen setzt einen Stein obendrauf
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
@@ -176,7 +177,7 @@ export type Cell = {
   story?: StoryId; // Klangstein dieser Geschichte
   note?: number; // Tonhöhe eines Eiszapfens im Glockenspiel: 0 tief (lang) … 6 hoch (kurz); Kristallgrotte: Ton einer Säule, Teil, Höhe oder Ende des Stegs, Mitte eines Kristallfelds, Richtung einer Ader, Seite der Wand am Leuchtmoos; Wolkenwelt: welche Regenbogenbrücke (0 = A … 4 = E) auf ihrem Boden und an ihrem Schalter, Nummer eines Wolkenhaufens (0 … 2), Zahl eines Sternchens (1 … 9), Platz auf dem Trampolin (0 … 8), Ton im Sternenteich (0 … 3); Lava-Welt: welche Basaltbrücke (0 = A … 2 = C) auf ihrem Boden und an ihrem Geländer
   tone?: number; // Lava-Welt: Ton einer Brückenplatte im Steinxylophon (0 … 4), hinauf und hinab entlang ihrer Brücke
-  crust?: true; // Lava-Welt: Krustensaum an der Lava (begehbar, eigene Farbe in 2D, 3D und auf der Karte, `CRUST` in mitwachsen-ground-2d.ts)
+  crust?: true; // Lava-Welt: Krustensaum an der Lava (begehbar, dunkle Kruste mit Glutfugen in 2D, 3D und auf der Karte, `CRUST` in mitwachsen-ground-2d.ts)
   way?: GateId; // Weltpfad der Lichtung zu diesem Tor (Boden im Material der Welt, mitwachsen-worldpath.ts)
   waystone?: GateId; // Wegstein neben dem Weltpfad zu diesem Tor (flach, begehbar, nur Bild; mitwachsen-waystone.ts)
   lamp?: true; // Laternen-Tanne der Eis-Welt: Die Tanne trägt eine Kristall-Laterne zum Anzünden (zeichnet nur das Paket)

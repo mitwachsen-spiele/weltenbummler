@@ -67,14 +67,15 @@ export const LAVA = {
   floor: 1,
   /**
    * Die Gegenden: Bucht an der Mündung (dort hält der Glutballon, an ihrem Rand beginnt der Zahlenpfad), Dampftal mit dem
-   * Zuhause (flach, Ockergras mit olivgrünen Moospolstern), Terrassenberg (Gipfel auf Höhe 5: vier Terrassen über dem Boden, je eine Stufe),
-   * Säulenfeld (eine Stufe hoch, Sand zwischen den Säulen). Was keine Gegend ist, ist Basaltboden auf Höhe 1
+   * Zuhause (flach, dunkles Bernstein ohne grüne Polster, am Rand gemischt mit dem Basalt ringsum, #125), Terrassenberg
+   * (Gipfel auf Höhe 5: vier Terrassen über dem Boden, je eine Stufe), Säulenfeld (eine Stufe hoch, Basalt wie ringsum:
+   * Farbkonzept „Schoko und Honig“ ohne Sand, #125). Was keine Gegend ist, ist Basaltboden auf Höhe 1
    */
   zones: {
     bucht: { at: [7, 10], r: 5, h: 1, ground: 'basalt' },
     dampftal: { at: [-4, 26], r: 19, h: 1, ground: 'ochre' },
     terrassen: { at: [-16, 72], r: 13, h: 1, ground: 'basalt', peak: { h: 5, run: 3 } },
-    saeulen: { at: [12, 103], r: 10, h: 2, ground: 'sand' },
+    saeulen: { at: [12, 103], r: 10, h: 2, ground: 'basalt' },
   } satisfies Record<ZoneId, Zone>,
   /**
    * Bett am vorderen Ende des Dampftals, gleich hinter der Mündung (Aufgabe 15, #96: vorher bei (−13, 22), 33 Schritte
@@ -214,6 +215,19 @@ export const LAVA = {
   nest: [-17, 73] as Spot,
   mud: [16, 108] as Spot,
   /**
+   * Basaltbrocken (#125 Aufgabe 1, Ufer C): einzelne fest gesetzte Brocken am Ufer der Orte, je am freien Boden gleich
+   * hinter dem Krustensaum am nächsten bei der Lage (`boulderSpot`): an der Glutpfütze und an den drei Glutteichen. Der
+   * Saum selbst bleibt geschlossen; am Glutsee liegt der Ring des Stapftopfs gleich hinter dem Saum, dort keiner
+   */
+  boulders: [
+    [-9, 66],
+    [23, 82],
+    [14, 76],
+    [-23, 128],
+    [-14, 134],
+    [-7, 160],
+  ] as readonly Spot[],
+  /**
    * Spielorte (Aufgabe 10, Entwurf Teil G „Feine Dinge“), alle vom ersten Besuch an, alle Sehenswürdigkeiten, zu denen
    * Glitzi führt. `numpath`: neun runde, dunkle Zahlensteine 1 bis 9 vom Rand der Bucht rechts am Zuhause vorbei zum
    * Glutsee (flach, begehbar; die Ziffer leuchtet beim Betreten in Vanille). `organ`: die Säulenorgel im Säulenfeld, fünf Basaltsäulen als Treppe
@@ -331,18 +345,25 @@ export const LAVA_COLORS = {
    * etwas Asche-Beige, leuchtet nicht), an in Vanille und Honig mit weichem Schein; nie Rot
    */
   lantern: { off: ['#8c7b6c', '#a8988a'] as const, on: ['#f2c27a', '#ffe9a8'] as const },
-  /** Glutstein am Brückenkopf: runder Basalt, oben die Glut wie Honig (schlafend gedämpft, wach hell) */
-  ember: { sleep: ['#c98a4a', '#d9a066'] as const, awake: ['#ff7a1a', '#ffd34d'] as const },
+  /**
+   * Glutstein am Brückenkopf: runder Basalt, oben die Glut wie Honig (schlafend gedämpft, wach hell). Wach in den Farben
+   * der Block-Lava (#125: tiefes Orange des äußeren Rings, heller Fleck des Honigrings), nie Rot; gleich gehalten durch
+   * den Test
+   */
+  ember: { sleep: ['#c98a4a', '#d9a066'] as const, awake: ['#f7942c', '#ffd35e'] as const },
   /** Aktionsgold (wie überall im Spiel): Rand am Glutstein, solange seine Brücke aus ist („hier kannst du etwas tun“) */
   gold: ACTION_GOLD,
-  /** Lava in See, Fluss und Pfütze: Seiten und Leuchten in Orange, oben Honig aus Gelb und Orange mit Vanille-Glanz */
-  glut: { orange: '#ff7a1a', yellow: '#ffd34d', glint: '#ffe9a8' },
+  /**
+   * Lava der Lava-Dinge (Mulde und Lavafall des Kochtopfbergs, Blasen): dieselben Farben wie die Ringe der Block-Lava am
+   * Boden (#125, `GLUT_DAY` in src/scripts/games/mitwachsen-glut-block.ts: außen tiefes Orange, Honig, Herz in Vanille),
+   * so sieht jede Lava gleich aus; gleich gehalten durch den Test
+   */
+  glut: { orange: '#f7942c', yellow: '#ffbf3c', glint: '#ffdf86' },
   /**
    * Herdplatten-Nacht (Aufgabe 9): So dunkel wird die Lava zur Bettzeit und nachts, tiefer Bernstein wie eine
-   * ausgeschaltete Herdplatte, nie Rot und nie Schwarz. Auch der Glanz wird Bernstein (Aufgabe 16: Er liegt jetzt als
-   * Fleck im fließenden Honig direkt am Ufer und bleibt so deutlich anders als der helle Stein des Krustensaums)
+   * ausgeschaltete Herdplatte, nie Rot und nie Schwarz; wie die Ringe der Block-Lava (`GLUT_NIGHT`)
    */
-  cool: { orange: '#c46a12', yellow: '#e0a032', glint: '#e8b458' },
+  cool: { orange: '#c46c14', yellow: '#d8952c', glint: '#e8b458' },
   /** Dampf: Wolken, Ringe und Blasenhauch immer weiß (der Bernsteinabend tönt das ganze Bild, nicht den Dampf) */
   steam: { white: '#ffffff', shade: '#e8eef4' },
   /** Kochtopfberg: Basalt schokobraun, Moospolster in Oliv, die Mulde oben glimmt wie unter einem Topfdeckel */

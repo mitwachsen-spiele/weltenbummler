@@ -7,13 +7,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { THEME_COLORS, animalId, type Point } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
-import { LAVA_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-lava';
-import { PUNKT_FINE } from '../../../../data/games/worlds/lava/mitwachsen-puenktchen-model';
-import { DIRS, type Dir } from '../../../../lib/games/front';
+import { PUENKTCHEN_COLORS, puenktchenParts } from '../../../../data/games/worlds/lava/mitwachsen-ballon-model';
+import { BELLY, PUNKT_FINE, PUNKT_MODEL } from '../../../../data/games/worlds/lava/mitwachsen-puenktchen-model';
+import { DIRS, type Dir, type Part } from '../../../../lib/games/front';
 import type { Cell } from '../../mitwachsen-cell';
 import { devProgress } from '../../mitwachsen-dev';
-import { flow, FUGE_DIM, voxels } from '../../mitwachsen-gate-lava';
-import { OCHRE, flatColors } from '../../mitwachsen-ground-2d';
+import { flow, FUGE, FUGE_DIM, voxels } from '../../mitwachsen-gate-lava';
+import { BASALT, OCHRE, flatColors } from '../../mitwachsen-ground-2d';
 import { leader } from '../../mitwachsen-guide';
 import { mapColor } from '../../mitwachsen-map';
 import { postcard } from '../../mitwachsen-plate';
@@ -66,48 +66,33 @@ function hue(hex: string): number {
   return h * 60;
 }
 
-describe('Ockergras statt Lila (Abnahme, Punkt 1)', () => {
-  it.each([1, 7])(
-    'Seed %i: Dampftal und Wiese am Kachelofen-Bett sind Ockergras mit olivgrünen Moospolstern, nie Lila',
-    (seed) => {
-      const w = lavaWorld(seed);
-      const [bx, by] = w.homes.lava.bed;
-      let [grass, pads] = [0, 0];
-      for (let y = by - 12; y <= by + 12; y++)
-        for (let x = bx - 12; x <= bx + 12; x++) {
-          const c = w.cell(x, y);
-          if (w.realm(x, y) !== 'lava') continue;
-          expect(c.ground, `${x},${y}`).not.toBe('moss'); // das Moos der Pilzwelt gibt es hier nicht
-          if (c.ground !== 'ochre') continue;
-          grass++;
-          if (c.color) {
-            pads++;
-            expect(c.color).toBe(OCHRE.moss);
-            expect(c.deco).toBeNull();
-          }
-          for (const color of [...flatColors(c)!, mapColor(c)]) expect(LILAC, `${x},${y}`).not.toContain(color);
-        }
-      expect(w.cell(bx + 2, by + 2)).toMatchObject({ ground: 'ochre', garden: true }); // die Wiese
-      expect(grass).toBeGreaterThan(200);
-      expect(pads / grass).toBeGreaterThan(0.1); // Polster, aber das Gras überwiegt
-      expect(pads / grass).toBeLessThan(0.4);
-    },
-  );
+describe('Ockergras statt Lila (Abnahme, Punkt 1; seit #125 dunkles Bernstein ohne grüne Polster)', () => {
+  it.each([1, 7])('Seed %i: Dampftal und Wiese am Kachelofen-Bett sind Bernstein ohne Polster, nie Lila', (seed) => {
+    const w = lavaWorld(seed);
+    const [bx, by] = w.homes.lava.bed;
+    let grass = 0;
+    for (let y = by - 12; y <= by + 12; y++)
+      for (let x = bx - 12; x <= bx + 12; x++) {
+        const c = w.cell(x, y);
+        if (w.realm(x, y) !== 'lava') continue;
+        expect(c.ground, `${x},${y}`).not.toBe('moss'); // das Moos der Pilzwelt gibt es hier nicht
+        if (c.ground !== 'ochre') continue;
+        grass++;
+        expect(c.color, `${x},${y}`).toBeUndefined(); // keine grünen Polster mehr (#125)
+        for (const color of [...flatColors(c)!, mapColor(c)]) expect(LILAC, `${x},${y}`).not.toContain(color);
+      }
+    expect(w.cell(bx + 2, by + 2)).toMatchObject({ ground: 'ochre', garden: true }); // die Wiese
+    expect(grass).toBeGreaterThan(200);
+  });
 
-  it('Farben: Ocker und Oliv wie der Kochtopfberg, kein Lila, kein Rot; in 2D, 3D und auf der Karte gleich', async () => {
-    expect(OCHRE.moss).toBe(LAVA_COLORS.berg.moss); // dasselbe Oliv wie die Moospolster am Kochtopfberg
-    expect(hue(OCHRE.top)).toBeGreaterThan(30);
-    expect(hue(OCHRE.top)).toBeLessThan(55);
-    expect(hue(OCHRE.moss)).toBeGreaterThan(55);
-    expect(hue(OCHRE.moss)).toBeLessThan(90);
+  it('Farben: dunkles Bernstein, kein Lila, kein Grün, kein Rot; in 2D, 3D und auf der Karte gleich', async () => {
+    expect(hue(OCHRE.top)).toBeGreaterThan(25);
+    expect(hue(OCHRE.top)).toBeLessThan(45);
     const plain: Cell = { h: 1, ground: 'ochre', deco: null, region: 'lava', solid: false, biome: 'lava' };
-    const pad: Cell = { ...plain, color: OCHRE.moss };
     expect(flatColors(plain)).toEqual([OCHRE.side, OCHRE.top]);
-    expect(flatColors(pad)).toEqual([OCHRE.side, OCHRE.moss]);
-    expect([mapColor(plain), mapColor(pad)]).toEqual([OCHRE.top, OCHRE.moss]);
+    expect(mapColor(plain)).toBe(OCHRE.top);
     const v3 = await pack.view3d!();
     expect(v3.ground(plain, OPEN, 0, 0)).toEqual({ tiles: ['fur', 'fur', 'fur'], top: OCHRE.top, side: OCHRE.side });
-    expect(v3.ground(pad, OPEN, 0, 0)?.top).toBe(OCHRE.moss);
   });
 
   it('die Pilzwelt bleibt: Moos in Lila wie bisher (2D und Karte)', () => {
@@ -133,6 +118,31 @@ describe('Pünktchen tagsüber auf seinem warmen Stein (Abnahme, Punkt 2)', () =
     expect(view.bodies?.(s, w, AT).some((b) => b.id === 'lava:punkt:tag')).toBe(true);
     // er ist kein Wesen: Er folgt nie und führt nie (Entscheidung 2)
     expect(s.animals.some((a) => a.id === PUNKT)).toBe(false);
+  });
+
+  it('auf schokobraunem Boden gut zu sehen (#125): heller Bauch in Creme seitlich unter dem Körper, Kinnfleck, Punkte leuchten', () => {
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5]
+        .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: string, b: string) => {
+      const [lo, hi] = [lum(a), lum(b)].sort((p, q) => p - q) as [number, number];
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    for (const belly of [BELLY, PUENKTCHEN_COLORS.belly[0]])
+      for (const ground of [BASALT.top, BASALT.side]) expect(contrast(belly, ground), belly).toBeGreaterThanOrEqual(4);
+    // der Bauch ragt seitlich unter dem Körper hervor (sonst sähe man ihn nur von unten), vorn ein Kinnfleck
+    for (const parts of [PUNKT_MODEL, puenktchenParts(5)]) {
+      const color = (p: Part) => p[6];
+      const bellies = parts.filter((p) => color(p) === BELLY || color(p) === PUENKTCHEN_COLORS.belly[0]);
+      const body = parts.reduce((a, p) => (p[3] * p[4] > a[3] * a[4] && color(p) !== color(bellies[0]!) ? p : a));
+      expect(bellies.some((p) => p[4] > body[4])).toBe(true);
+      expect(bellies.length).toBeGreaterThanOrEqual(2);
+    }
+    expect(PUNKT_FINE.some((p) => p[9]?.halo)).toBe(true); // die Punkte leuchten weich
+    expect(puenktchenParts(5).some((p) => p[9]?.halo)).toBe(true);
   });
 
   it('vor dem Öffnen und im Schlaf nicht (dann liegt er zur guten Nacht eingerollt dort)', () => {
@@ -373,9 +383,9 @@ describe('Kleine Farbpunkte (Abnahme, Punkt 5)', () => {
     const floor = open.filter((v) => Math.abs(v.i) < 18 && v.j === 0 && v.k > -22 && v.k < 3);
     expect(floor.some((v) => v.c === FUGE_DIM)).toBe(true);
     expect(floor.filter((v) => v.c === FUGE_DIM).every((v) => v.part === 'solid')).toBe(true);
-    expect(floor.some((v) => v.c === '#ff7a1a')).toBe(false);
+    expect(floor.some((v) => v.c === FUGE)).toBe(false);
     const cooling = [...voxels({ open: 0.5, outline: false, lit: 0, cam: [0, 1] }).voxels()];
-    expect(cooling.some((v) => v.c === '#ff7a1a' && v.part === 'bright')).toBe(true);
+    expect(cooling.some((v) => v.c === FUGE && v.part === 'bright')).toBe(true);
   });
 
   it('2D: Türme und Bogen des Lavators in Bernstein, kein Rost-Rot', () => {

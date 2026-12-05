@@ -2,7 +2,8 @@
 // rechts, unten, Länge, Breite, Höhe, Farbe, oben). Nach dem Plan docs/games/lavawelt.md (Teil E, Aufgabe 5): rundlich
 // wie eine Bohne, aber auf den ersten Blick ein Salamander, dunkel schokobraun, fünf runde orange leuchtende Punkte
 // entlang des Rückens, kurzer dicker Schwanz, vier Stummelbeine, große Augen mit Glanzpunkt, ein kleines Lächeln, keine
-// Zähne, kein Rot. Leuchten (`halo`) nur an den kompakten Punkten. Die Grundform `PUNKT_MODEL` ist der Umriss von „Noch
+// Zähne, kein Rot. Leuchten (`halo`) nur an den kompakten Punkten. Seit #125 (Boden schokobraun wie er) mit hellem Bauch
+// in Creme, der seitlich unter dem Körper und als Kinnfleck vorn zu sehen ist: so hebt er sich vom Boden ab. Die Grundform `PUNKT_MODEL` ist der Umriss von „Noch
 // nicht“ (`WorldPack.outlines`), fein ist `PUNKT_FINE`. Dazu der warme Stein, auf dem er am Bett sitzt, und die Teile der
 // Plattenreihe am Vorfeld (dunkle Basaltplatten, Glut nur gedämpft in den Fugen).
 // Spec: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Pünktchen)
@@ -12,7 +13,8 @@ import { dress, type Dress } from '../../mitwachsen-fine';
 
 const BROWN = '#6b4632';
 const BROWN_TOP = '#7a5440';
-const BELLY = '#8a6450';
+/** Heller Bauch und Kinn in Creme (#125): auf schokobraunem Boden gut zu sehen, leuchtet nicht */
+export const BELLY = '#f0d6a4';
 const SMILE = '#3a2418';
 const EYE = '#2a1c14';
 /** Seine fünf Punkte: warmes Orange (Glut der Lava-Welt, kein Rot) */
@@ -36,10 +38,11 @@ export const PUNKT_MODEL: readonly Part[] = [
   ...both([0.12, -0.2, 0, 0.1, 0.08, 0.08, BROWN]), // vier Stummelbeine
   ...both([-0.22, -0.2, 0, 0.1, 0.08, 0.08, BROWN]),
   [-0.3, -0.16, 0.06, 0.56, 0.32, 0.24, BROWN, BROWN_TOP], // runder Körper wie eine Bohne
-  [-0.24, -0.13, 0.04, 0.44, 0.26, 0.02, BELLY], // heller Bauch
+  [-0.27, -0.17, 0.05, 0.5, 0.34, 0.07, BELLY], // heller Bauch, seitlich unter dem Körper zu sehen
   [0.22, -0.15, 0.08, 0.24, 0.3, 0.22, BROWN, BROWN_TOP], // runder Kopf
   ...eyes(0.46, 0.15, 0.17, 0.06, 0.07, 0.03, EYE), // große Augen mit Glanzpunkt
   [0.45, -0.04, 0.12, 0.015, 0.08, 0.015, SMILE], // kleines Lächeln, ohne Zähne
+  [0.455, -0.08, 0.085, 0.012, 0.16, 0.025, BELLY], // heller Kinnfleck
   [-0.44, -0.09, 0.08, 0.14, 0.18, 0.13, BROWN, BROWN_TOP], // kurzer dicker Schwanz
   [-0.54, -0.06, 0.09, 0.1, 0.12, 0.09, BROWN, BROWN_TOP],
   ...DOTS_F.map((f): Part => [f, -DOT_SIZE / 2, DOT_Z, DOT_SIZE, DOT_SIZE, 0.03, DOT]), // fünf Punkte

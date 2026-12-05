@@ -271,7 +271,11 @@ describe('Wohnorte, Lieblingsorte, Treffen', () => {
       if (w.cell(...first('panda')).h < 4) bad.push('Panda nicht oben am Terrassenberg');
       if (w.cell(...first('glutkueken')).h < 3) bad.push('Glutküken nicht auf einer Terrasse');
       bad.push(...atNest(seed, w, first));
-      if (w.cell(...first('guerteltier')).ground !== 'sand') bad.push('Gürteltier nicht zwischen den Säulen');
+      const pillars = fieldOf(seed, LAVA.zones.saeulen.at); // seit #125 Basalt statt Sand: gezählt wird die Gegend
+      if (
+        Math.hypot(first('guerteltier')[0] - pillars[0], first('guerteltier')[1] - pillars[1]) >= LAVA.zones.saeulen.r
+      )
+        bad.push('Gürteltier nicht zwischen den Säulen');
       expect(bad, `Seed ${seed}`).toEqual([]);
     },
   );

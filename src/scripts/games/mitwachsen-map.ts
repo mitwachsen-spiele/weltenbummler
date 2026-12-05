@@ -12,7 +12,7 @@ import { guideGate } from './mitwachsen-guide';
 import { heraldOf } from './mitwachsen-herald';
 import { isRing } from './mitwachsen-rim';
 import { RIM_COLORS } from './mitwachsen-rim-look';
-import { CRUST, OCHRE } from './mitwachsen-ground-2d';
+import { BASALT, CRUST, OCHRE } from './mitwachsen-ground-2d';
 
 export const MAP_RADIUS = 28; // Felder vom Mittelpunkt bis zum Rand
 
@@ -50,14 +50,14 @@ const COLORS = {
 const WORLD_GROUND: Partial<Record<Cell['ground'], string>> = {
   snow: '#f4f8fb',
   ice: '#bfe6f5',
-  basalt: '#3a3b42',
-  lava: '#ff7a1a',
+  basalt: BASALT.top, // Schokobraun (Lava-Welt und Lava-Gegend)
+  lava: '#ffbf3c', // Honig wie der Ring in der Mitte der Block-Lava
   cave: '#3c3f47',
   cloud: '#ffffff',
   sky: '#c9e6f7',
   rainbow: '#f6d9e6', // Regenbogenbrücke der Wolkenwelt
   moss: '#8a76cc',
-  ochre: OCHRE.top, // Ockergras der Lava-Welt
+  ochre: OCHRE.top, // Dampftal der Lava-Welt
   grotto: '#d6d2e6',
 };
 
@@ -66,26 +66,9 @@ const BOARDS: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>(['gate', 'trough
 
 /**
  * Eigene Farbe eines Felds einer Welt (`color`), sonst undefined: Eiskristall, Eisfall, Eisberg und Scholle der Eis-Welt
- * (Schneewehen zeigt die Karte als Schnee), Moospolster im Ockergras der Lava-Welt
+ * (Schneewehen zeigt die Karte als Schnee)
  */
-const tinted = (c: Cell): string | undefined => ((c.biome === 'eis' || c.ground === 'ochre') && c.color) || undefined;
-
-/** Seiten eines Felds: rechts, links, unten, oben (Karte) */
-const EDGES = [
-  [1, 0],
-  [-1, 0],
-  [0, 1],
-  [0, -1],
-] as const;
-
-/**
- * Kanten eines Felds Krustensaum (Lava-Welt) zu Lava hin, sonst keine: Dort zeichnet die Karte eine dunkle Fuge
- * (`CRUST.side`), so stößt der helle Stein nie an die Lava (wie in 2D und 3D)
- */
-export function crustEdges(cell: (x: number, y: number) => Cell, x: number, y: number): (readonly [number, number])[] {
-  if (!cell(x, y).crust) return [];
-  return EDGES.filter(([dx, dy]) => cell(x + dx, y + dy).ground === 'lava');
-}
+const tinted = (c: Cell): string | undefined => (c.biome === 'eis' && c.color) || undefined;
 
 /** Innerste Reihe eines Rands auf der Karte: Hecke der Lichtung, Tiefeis der Eis-Welt, Tiefstein der Grotte */
 const rimColor = (c: Cell) =>
@@ -99,7 +82,7 @@ export function mapColor(c: Cell): string {
   const own = tinted(c);
   if (own) return own;
   if (c.rim) return rimColor(c);
-  if (c.crust) return CRUST.top; // Krustensaum der Lava-Welt
+  if (c.crust) return CRUST.top; // Krustensaum der Lava-Welt: dunkle Kruste
   if (WORLD_GROUND[c.ground]) return WORLD_GROUND[c.ground]!;
   if (c.ground === 'water') return COLORS.water;
   if (c.deco === 'tree') return COLORS.tree;
@@ -111,7 +94,7 @@ export function mapColor(c: Cell): string {
   return COLORS.grass[Math.max(0, Math.min(COLORS.grass.length - 1, c.h - 1))] ?? COLORS.water;
 }
 
-/** Ein Feld auf der Karte ab `at` (Pixel), `cell` breit; am Krustensaum der Lava-Welt die dunkle Fuge zur Lava hin */
+/** Ein Feld auf der Karte ab `at` (Pixel), `cell` breit */
 function mapCell(
   ctx: CanvasRenderingContext2D,
   world: World,
@@ -120,15 +103,9 @@ function mapCell(
   at: readonly [number, number],
   cell: number,
 ) {
-  const c = world.cell(x, y);
-  const [px, py, s] = [at[0], at[1], Math.ceil(cell)];
-  ctx.fillStyle = mapColor(c);
-  ctx.fillRect(px, py, s, s);
-  if (!c.crust) return;
-  const seam = Math.max(1, Math.round(cell * 0.25));
-  ctx.fillStyle = CRUST.side;
-  for (const [dx, dy] of crustEdges((a, b) => world.cell(a, b), x, y))
-    ctx.fillRect(dx > 0 ? px + s - seam : px, dy > 0 ? py + s - seam : py, dx ? seam : s, dy ? seam : s);
+  const s = Math.ceil(cell);
+  ctx.fillStyle = mapColor(world.cell(x, y));
+  ctx.fillRect(at[0], at[1], s, s);
 }
 
 /** Kleine Raute mit dunklem Rand: das Zeichen einer gefundenen Sehenswürdigkeit */

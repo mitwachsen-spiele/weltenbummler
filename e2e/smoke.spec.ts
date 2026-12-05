@@ -2407,11 +2407,11 @@ test('Spiel: Welt lava wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ p
   expect(errors).toEqual([]);
 });
 
-// Rand sichtbar, Boden lebendig (#96, Aufgabe 18): Am Ufer des Glutsees steht die Figur vor einem Feld Krustensaum, hinter
-// ihm Lava, vor ihm Basaltboden. Im Bild (2D und 3D), am Tag und in der Herdplatten-Nacht, ist der helle Stein des Saums
-// deutlich heller als der Basalt davor und ganz anders als die Lava dahinter, und zwischen ihm und der Lava liegt eine
-// dunkle Fuge (Kontrast gegen die Lava mindestens 3 : 1). Rings um das Kachelofen-Bett liegt Fülle am Boden (Glutblumen,
-// Bernsteinsteine, Farn, Gras, Moos, Kiesel), in 3D zeichnet sie der 3D-Teil des Pakets
+// Rand sichtbar, Boden lebendig (#96, Aufgabe 18; seit #125 dunkle Kruste statt hellem Bordstein): Am Ufer des Glutsees
+// steht die Figur vor einem Feld Krustensaum, hinter ihm Lava, vor ihm Basaltboden. Im Bild (2D und 3D), am Tag und in der
+// Herdplatten-Nacht, ist die Kruste dunkler als der schokobraune Boden davor und weit dunkler als die Lava dahinter
+// (Kontrast gegen die Lava mindestens 3 : 1): Die Lava bleibt das Hellste. Rings um das Kachelofen-Bett liegt Fülle am
+// Boden (Glutblumen, Bernsteinsteine, Farn, Gras, Moos, Kiesel), in 3D zeichnet sie der 3D-Teil des Pakets
 test('Spiel: Krustensaum der Lava-Welt sichtbar, Fülle am Boden, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
   type Cell = { ground: string; solid: boolean; deco: string | null; region: string; crust?: true; h: number };
@@ -2457,7 +2457,7 @@ test('Spiel: Krustensaum der Lava-Welt sichtbar, Fülle am Boden, ohne Fehler', 
           const c = el.world.cell(x, y);
           if (!c.crust || c.deco || el.world.cell(x, y - 1).ground !== 'lava') continue;
           if (![1, 2, 3].every((k) => bare(x, y + k)) || !bare(x - 1, y + 1) || !bare(x + 1, y + 1)) continue;
-          // Tiere in der Nähe gehen weg: Ein Tier auf dem Saum verdeckt den Stein, den das Bild misst
+          // Tiere in der Nähe gehen weg: Ein Tier auf dem Saum verdeckt die Kruste, die das Bild misst
           const animals = el.state.animals.filter((a) => Math.max(Math.abs(a.x - x), Math.abs(a.y - y)) > 5);
           el.state = { ...el.state, animals, player: { x, y: y + 3, dir: 'n' } };
           el.lift();
@@ -2482,14 +2482,14 @@ test('Spiel: Krustensaum der Lava-Welt sichtbar, Fülle am Boden, ohne Fehler', 
   };
   const contrast = (a: number[], b: number[]) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
   const apart = (a: number[], b: number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
-  // Farbe je Stelle: Mitte des Saums, Mitte des Basalts davor, Mitte der Lava dahinter (je ein kleines Feld gemittelt);
-  // dazu das dunkelste Pixel auf der Linie von der Mitte des Saums zur Mitte der Lava: die Fuge, die an die Lava stößt
+  // Farbe je Stelle: Saum (links vorn auf dem Feld, wo nie eine Glutfuge liegt), Mitte des Basalts davor, Mitte der Lava
+  // dahinter (je ein kleines Feld gemittelt)
   const measure = async () => {
     await render(page, 10);
     const points = await game.evaluate((node, s) => {
       const el = node as unknown as Game;
       return [
-        el.project(s.x + 0.5, s.y + 0.5, s.h),
+        el.project(s.x + 0.25, s.y + 0.75, s.h),
         el.project(s.x + 0.5, s.y + 1.5, s.h),
         el.project(s.x + 0.5, s.y - 0.5, 0.6),
       ];
@@ -2508,52 +2508,40 @@ test('Spiel: Krustensaum der Lava-Welt sichtbar, Fülle am Boden, ohne Fehler', 
           for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k]! += d[i + k]!;
           return sum.map((v) => v / 9);
         }) as [number[], number[], number[]];
-        const [[ax, ay], [bx, by]] = [pts[0]!, pts[2]!];
-        const n = Math.ceil(Math.hypot(bx - ax, by - ay));
-        let seam = mid;
-        const light = (c: number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
-        for (let i = 0; i <= n; i++) {
-          const d = ctx.getImageData(
-            Math.round(ax + ((bx - ax) * i) / n),
-            Math.round(ay + ((by - ay) * i) / n),
-            1,
-            1,
-          ).data;
-          const c = [d[0]!, d[1]!, d[2]!];
-          if (light(c) < light(seam)) seam = c;
-        }
-        return { crust: mid, ground: front, lava: back, seam };
+        return { crust: mid, ground: front, lava: back };
       },
       [shot.toString('base64'), points] as const,
     );
   };
   // am Tag, dann in der Herdplatten-Nacht (spät am Abend: Die Lava ist ganz abgekühlt, das Bild bernsteinfarben). Der
   // Bernsteinabend legt bis zu 46 % Bernstein über das ganze Bild und drückt jeden Kontrast (Weiß gegen Schwarz hätte
-  // darunter gut 5 : 1, die Farben des Saums gerechnet 2,5 : 1); darum abends 2,2 : 1 (gemessen 2,6 bis 3,4). Ein heller
-  // Stein direkt an der Lava, wie vor der Prüfung in 3D, käme auf gut 1 : 1
-  for (const [time, least] of [
-    ['Tag', 3],
-    ['Herdplatten-Nacht', 2.2],
+  // darunter gut 5 : 1): abends gegen die abgekühlte Lava 1,7 : 1 (gemessen 1,9 bis 2,1), gegen den Boden 1,15 : 1
+  // (gemessen 1,3). Am Tag gegen die Lava 3 : 1, gegen den Boden 1,25 : 1 (gerechnet 1,7 : 1)
+  for (const [time, least, below] of [
+    ['Tag', 3, 1.25],
+    ['Herdplatten-Nacht', 1.7, 1.15],
   ] as const) {
     if (time !== 'Tag')
       await game.evaluate((node) => {
         const el = node as unknown as { tired: { played: number } };
         el.tired = { ...el.tired, played: 40 * 60_000 }; // 40 min gespielt: Abend ganz da
       });
-    const { crust, ground, lava, seam } = await measure();
-    const seen = JSON.stringify({ time, crust, ground, lava, seam });
-    expect(contrast(crust, ground), seen).toBeGreaterThanOrEqual(least);
+    const { crust, ground, lava } = await measure();
+    const seen = JSON.stringify({ time, crust, ground, lava });
+    expect(lum(crust), seen).toBeLessThan(lum(ground)); // dunkler als der Boden: ein Rand, kein Weg
+    expect(contrast(crust, ground), seen).toBeGreaterThanOrEqual(below);
     expect(apart(crust, lava), seen).toBeGreaterThanOrEqual(60);
-    expect(contrast(seam, lava), seen).toBeGreaterThanOrEqual(least); // zwischen Saum und Lava liegt Dunkles
+    expect(contrast(crust, lava), seen).toBeGreaterThanOrEqual(least); // die Lava bleibt das Hellste
   }
   expect(errors).toEqual([]);
 });
 
-// Feinere Lava (#96, Aufgabe 16): Die Figur steht am Ufer des Glutsees. Auf einem Block von 3 × 3 Feldern in der
-// Lava ist die Lava fein (viele Farben, nicht eine je Feld), nie Rot, und fließt langsam weiter (an derselben Stelle der
-// Welt ändert sich das Bild); bei reduzierter Bewegung steht sie. In 3D verschiebt sich dazu die Textur des Fließens.
+// Block-Lava (#125, Aufgabe 1): Die Figur steht am Ufer des Glutsees. Auf einem Block von 3 × 3 Feldern in der Lava ist
+// jedes Feld ein Block mit 8 × 8 Bildpunkten (wenige Farben je Feld, keine weichen Verläufe), nie Rot, und das Bild
+// wechselt langsam (an derselben Stelle der Welt ändert sich das Bild nach ein paar Sekunden); bei reduzierter Bewegung
+// steht es. In 3D wechselt dazu die kleine Textur der Block-Lava.
 test(
-  'Spiel: Lava der Lava-Welt fein wie Honig, fließt langsam, steht bei reduzierter Bewegung',
+  'Spiel: Block-Lava der Lava-Welt in Honigfarben, wechselt langsam das Bild, steht bei reduzierter Bewegung',
   { tag: '@3d' },
   async ({ page }) => {
     const errors = watchErrors(page);
@@ -2565,7 +2553,7 @@ test(
       lift(): void;
       project(x: number, y: number, z: number): [number, number];
       r3d: unknown;
-      gl3d: { flowTex: { offset: { x: number; y: number } } | null } | null;
+      gl3d: { glut: { data: Uint8Array } } | null;
     };
     const game = await openGame(page, { clock: true, dev: 'lava' });
     const webgl = await expectView(page);
@@ -2606,13 +2594,6 @@ test(
     });
     expect(block).not.toBeNull();
     await ticks(page, 4);
-    // 3D: bis der 3D-Teil der Lava-Welt da ist und die Lava mit der Textur des Fließens gebaut hat
-    await expect
-      .poll(async () => {
-        await render(page);
-        return game.evaluate((node) => !(node as unknown as Game).r3d || !!(node as unknown as Game).gl3d?.flowTex);
-      })
-      .toBe(true);
     await render(page, 10);
     const canvas = await page.locator('canvas.mw-canvas').boundingBox();
     /** Farben an 6 × 6 Stellen je Feld des Blocks (in der Welt, je Bild neu ins Bild gerechnet) */
@@ -2641,27 +2622,41 @@ test(
       );
     };
     const first = await sample();
-    // fein: viele Farben im Block (die Blöcke vorher hatten höchstens drei), alle warm und nie Rot
-    expect(new Set(first.map(([r, g, b]) => `${r! >> 4},${g! >> 4},${b! >> 4}`)).size).toBeGreaterThan(12);
-    const red = first.filter(([r, g]) => r! > 150 && g! < 0.45 * r!);
+    // Blöcke: je Feld nur wenige Farben, alle warm und nie Rot
+    for (let f = 0; f < 9; f++) {
+      const [fx, fy] = [f % 3, Math.floor(f / 3)];
+      const field = first.filter(
+        (_, k) => Math.floor((k % 18) / 6) === fx && Math.floor(Math.floor(k / 18) / 6) === fy,
+      );
+      // die drei häufigsten Farben (Grund, dunkle und helle Flecken) decken fast das ganze Feld; was darüber liegt (eine
+      // Blase, ein Stück Figur) zählt nicht
+      const count = new Map<string, number>();
+      for (const [r, g, b] of field)
+        count.set(`${r! >> 3},${g! >> 3},${b! >> 3}`, (count.get(`${r! >> 3},${g! >> 3},${b! >> 3}`) ?? 0) + 1);
+      const top = [...count.values()].sort((a, b) => b - a).slice(0, 3);
+      expect(top.reduce((a, b) => a + b, 0) / field.length, JSON.stringify([...count])).toBeGreaterThanOrEqual(0.8);
+    }
+    const red = first.filter(([r, g]) => r! > 150 && g! < 0.5 * r!);
     expect(red).toEqual([]);
+    expect(first.every(([r, g, b]) => r! > 150 && g! > 80 && b! < g!)).toBe(true); // Honig: warm, hell
     const changed = (a: number[][], b: number[][]) =>
       a.filter((p, i) => p.some((v, k) => Math.abs(v - b[i]![k]!) > 6)).length / a.length;
-    // 3D: die Textur des Fließens (im Bild verschiebt die Kamera beim Ausschwingen jeden Punkt um Bruchteile eines Pixels,
-    // dort zählt darum, ob sie sich bewegt); 2D: das Bild an denselben Stellen der Welt
-    const offset = () => game.evaluate((node) => ({ ...(node as unknown as Game).gl3d?.flowTex?.offset }));
-    // 13 s später ist der Honig weitergeflossen (kein Vielfaches der Wellen: Sie lägen sonst wieder gleich)
-    const o0 = await offset();
-    await render(page, 26, 500);
-    if (webgl) expect(await offset()).not.toEqual(o0);
-    else expect(changed(first, await sample())).toBeGreaterThan(0.1);
-    // reduzierte Bewegung: Die Lava steht
+    // 3D: die Textur der Block-Lava (im Bild verschiebt die Kamera beim Ausschwingen jeden Punkt um Bruchteile eines
+    // Pixels, dort zählt darum, ob sie wechselt); 2D: das Bild an denselben Stellen der Welt
+    const texture = () =>
+      game.evaluate((node) => Array.from((node as unknown as Game).gl3d?.glut.data ?? []).join(','));
+    // 3 s später hat jedes Feld mindestens zweimal das Bild gewechselt (alle 1 bis 1,5 s)
+    const t0 = await texture();
+    await render(page, 6, 500);
+    if (webgl) expect(await texture()).not.toEqual(t0);
+    else expect(changed(first, await sample())).toBeGreaterThan(0.05);
+    // reduzierte Bewegung: Die Lava steht (kein Bildwechsel, kein Atmen)
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await render(page, 2);
     const still = await sample();
-    const o1 = await offset();
+    const t1 = await texture();
     await render(page, 26, 500);
-    if (webgl) expect(await offset()).toEqual(o1);
+    if (webgl) expect(await texture()).toEqual(t1);
     else expect(changed(still, await sample())).toBeLessThan(0.02);
     expect(errors).toEqual([]);
   },

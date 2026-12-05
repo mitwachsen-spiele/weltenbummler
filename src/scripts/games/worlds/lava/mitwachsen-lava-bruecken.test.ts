@@ -14,6 +14,7 @@ import { told as toldId } from '../../../../data/games/mitwachsen-stories';
 import { LAVA, LAVA_BRIDGE_IDS, LAVA_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import { haloCompact } from '../../../../lib/games/shade';
+import { GLUT_DAY } from '../../mitwachsen-glut-block';
 import { edgeOf } from '../../mitwachsen-edge';
 import { SIGHT_OF, aheadOf, goalsOf, sightStep, sightsOf } from '../../mitwachsen-sight';
 import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
@@ -85,9 +86,10 @@ function beside(s: State, w: World, p: Point, ok: (q: Point) => boolean = () => 
 }
 
 const AROUND = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => [dx, dy] as const));
+/** Rot wie bei der Block-Lava (mitwachsen-glut-block.test.ts): viel Rot und Grün unter der Hälfte davon */
 const red = (c: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) as [number, number, number];
-  return r > 150 && g < 90 && b < 90;
+  const [r, g] = [1, 3].map((i) => parseInt(c.slice(i, i + 2), 16)) as [number, number];
+  return r > 150 && g < 0.5 * r;
 };
 
 describe('Glutsteine: Lage im Grundriss', () => {
@@ -401,8 +403,16 @@ describe('Bild und Ton der Brücken', () => {
     expect(lit[2]!.slice(6, 8)).toEqual([...LAVA_COLORS.lantern.on]);
     expect(lit[2]![9]).toEqual({ halo: true });
     expect(knobBoxes(knob, 3, 4, false)[2]![9]).not.toEqual({ halo: true });
-    for (const col of [...LAVA_COLORS.lantern.on, ...LAVA_COLORS.lantern.off, ...LAVA_COLORS.ember.awake])
+    expect(red('#ff7a1a')).toBe(true); // das alte Rot-Orange der Glut erkennt die Prüfung
+    for (const col of [
+      ...LAVA_COLORS.lantern.on,
+      ...LAVA_COLORS.lantern.off,
+      ...LAVA_COLORS.ember.awake,
+      ...LAVA_COLORS.ember.sleep,
+    ])
       expect(red(col), col).toBe(false);
+    // wach in den Farben der Block-Lava (#125): jede Glut sieht gleich aus
+    expect(LAVA_COLORS.ember.awake).toEqual([GLUT_DAY[0]!.base, GLUT_DAY[1]!.light]);
     // Platte einer angeschalteten Brücke: kein Ding, kein eigener Boden, nichts leuchtet
     const deck = { h: 1, ground: 'basalt', deco: null, region: 'lava', solid: false, biome: 'lava', note: 1 } as const;
     expect(pack.view?.ground(deck, 3, 4, true)).toBeNull();

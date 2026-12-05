@@ -20,7 +20,7 @@ import type { GameEvent } from '../../mitwachsen-state';
 import type { PackEvent } from '../../mitwachsen-pack-types';
 import { EIS_PACK, LAVA_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { lanePath, lavaPlan } from './mitwachsen-lava';
-import { glutBox, glutTop } from './mitwachsen-lava-look';
+import { GLUT_DAY, GLUT_NIGHT, ringColors } from '../../mitwachsen-glut-block';
 import {
   BUBBLES,
   BUMP_DELAY,
@@ -327,12 +327,15 @@ describe('Licht: Bernsteinabend, Glutbäume, Herdplatte', () => {
       }
   });
 
-  it('2D: Lava am Tag wie Honig, nachts in tiefem Bernstein (der Haken bekommt Abend und Nacht)', () => {
-    const c = { ground: 'lava', region: 'lava', h: 0 } as never;
-    expect(view.ground(c, 3, 4, false, 0, 0)).toEqual(glutBox(c, 3, 4));
-    const night = view.ground(c, 3, 4, false, 0, 0.75)!;
-    expect(night[6]).toBe(C.cool.orange);
-    expect(night[7]).toBe(glutTop(3, 4, C.cool));
+  it('2D: die Block-Lava kühlt in der Lava-Welt mit Abend und Nacht ab (Haken `cool`), der Abend ist Bernstein', () => {
+    expect(view.cool?.({ evening: 0, night: 0 })).toBe(0);
+    expect(view.cool?.({ evening: 0.8, night: 0 })).toBeCloseTo(0.5);
+    expect(view.cool?.({ evening: 0, night: 0.75 })).toBe(1);
+    // die Lava zeichnet der Kern als Block (mitwachsen-glut-2d.ts): Das Paket legt auf Lava nichts
+    expect(view.ground({ ground: 'lava', region: 'lava', h: 0 } as never, 3, 4, false, 0, 0)).toBeNull();
+    // Lava-Dinge in den Farben der Ringe der Block-Lava: jede Lava sieht gleich aus (#125)
+    expect(C.glut).toEqual({ orange: GLUT_DAY[0]!.base, yellow: GLUT_DAY[1]!.base, glint: GLUT_DAY[2]!.base });
+    expect(C.cool).toEqual({ orange: GLUT_NIGHT[0]!.base, yellow: GLUT_NIGHT[1]!.base, glint: GLUT_NIGHT[2]!.base });
     expect(view.dusk).toEqual(C.amber);
   });
 
@@ -340,11 +343,6 @@ describe('Licht: Bernsteinabend, Glutbäume, Herdplatte', () => {
     const v = await pack.view3d!();
     expect(v.cool?.({ evening: 0, night: 0 })).toBe(0);
     expect(v.cool?.({ evening: 0, night: 0.75 })).toBe(1);
-    // abgekühlt tiefer Bernstein auch im Glanz (Aufgabe 16): Rot bleibt am meisten, Blau sinkt am meisten
-    const [r, g, b] = v.coolTint!;
-    expect(r).toBeGreaterThan(g);
-    expect(g).toBeGreaterThan(b);
-    expect(b).toBeGreaterThan(0.3); // nie Schwarz
     expect(v.decos.geysir).toBeDefined();
     expect(v.decos.glutbaum).toBeDefined();
     expect(v.decos.lavamud).toBeDefined();
@@ -418,10 +416,9 @@ describe('Körper je Bild', () => {
       const pal = glutPalette(coolOf(evening, night));
       const berg = bodies.find((b) => b.id === 'lava:berg')!;
       expect(berg.key).toBe(`lava:berg:${step}`);
-      // Mulde und Fall in denselben Farben wie die Lava am Boden (`view.ground`)
-      const ground = view.ground({ ground: 'lava', region: 'lava', h: 0 } as never, 3, 4, false, evening, night)!;
+      // Mulde und Fall in denselben Farben wie die Block-Lava am Boden (äußerer Ring, gleiche Stufe des Abkühlens)
       expect(crater(berg)[6]).toBe(pal.orange);
-      expect(crater(berg)[6]).toBe(ground[6]);
+      expect(crater(berg)[6]).toBe(ringColors(0, 0, step).base);
       const lava = berg.parts.filter((p) => p[6] !== C.berg.side && p[6] !== C.berg.moss);
       expect(lava.length).toBeGreaterThan(1); // Mulde und Lavafall
       // fein (Aufgabe 16): Mulde rund, Fall in drei Lagen, alles in den Farben der Lava bei dieser Stufe

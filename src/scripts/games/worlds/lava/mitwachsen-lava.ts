@@ -15,7 +15,6 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
 import { flightPath } from '../../../../lib/games/flight';
-import { rand01 } from '../../../../lib/games/rng';
 import type { Point } from '../../../../data/games/mitwachsen';
 import {
   LAVA,
@@ -27,7 +26,6 @@ import {
   type ZoneId,
 } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import type { Cell, Ground } from '../../mitwachsen-cell';
-import { OCHRE } from '../../mitwachsen-ground-2d';
 import { LAVA_STONE } from '../../../../data/games/mitwachsen-stories';
 import { placeHome, type Homestead } from '../../mitwachsen-home';
 import { stegOf, straightCentre } from '../../mitwachsen-behind';
@@ -37,6 +35,7 @@ import { placeKran } from './mitwachsen-kran-place';
 import { placePlay } from './mitwachsen-lava-spielorte-place';
 import { spawnsOf } from './mitwachsen-lava-tiere';
 import { adornLava, placeGlow } from './mitwachsen-lava-fill';
+import { boulderSpot, mixGround } from './mitwachsen-lava-ufer';
 
 const { rx, ry } = LAVA.shape;
 const OUTER = { rx: rx + LAVA.margin, ry: ry + LAVA.margin };
@@ -54,8 +53,11 @@ const key = (x: number, y: number) => `${x},${y}`;
  * Brückenkopf (Aufgabe 4), Klippe
  */
 export type PlanKind = 'floor' | 'crust' | 'lava' | 'deck' | 'knob' | 'switch' | 'cliff';
-/** Dinge von Wetter und Licht (Aufgabe 9) im Grundriss: Geysirstein, Glutbaum, Blubberschlamm (alle fest) */
-export type PlanDeco = 'geysir' | 'glutbaum' | 'lavamud';
+/**
+ * Dinge im Grundriss: von Wetter und Licht (Aufgabe 9) Geysirstein, Glutbaum, Blubberschlamm; Basaltbrocken am Ufer
+ * (#125); alle fest
+ */
+export type PlanDeco = 'geysir' | 'glutbaum' | 'lavamud' | 'brocken';
 
 /**
  * Ein Feld des Grundrisses [quer, vom Tor weg]: Art, Höhe, Boden; `zone` die Gegend, in der es liegt; `note` welche
@@ -193,9 +195,10 @@ function baseCell(u: number, o: number): PlanCell {
   if (lavaAt(u, o) && inNotch(u, o)) return { u, o, kind: 'lava', h: 0, ground: 'lava' };
   if (!inShape(u, o)) return { u, o, kind: 'cliff', h: 0, ground: 'basalt' };
   const zone = zoneAt(u, o);
-  if (!zone) return { u, o, kind: 'floor', h: LAVA.floor, ground: 'basalt' };
-  const z = LAVA.zones[zone];
-  return { u, o, kind: 'floor', h: wantH(z, u, o), ground: z.ground, zone };
+  if (!zone) return { u, o, kind: 'floor', h: LAVA.floor, ground: mixGround(u, o, 'basalt') };
+  const z: Zone = LAVA.zones[zone];
+  const ground = z.peak || z.h !== LAVA.floor ? z.ground : mixGround(u, o, z.ground);
+  return { u, o, kind: 'floor', h: wantH(z, u, o), ground, zone };
 }
 
 let plan: Map<string, PlanCell> | undefined;
@@ -258,6 +261,11 @@ export function lavaPlan(): ReadonlyMap<string, PlanCell> {
   LAVA.trees.forEach((p, i) => stand(p, 'glutbaum', i));
   stand(LAVA.nest, 'glutbaum', LAVA.trees.length); // der große Glutbaum auf dem Terrassenberg (Aufgabe 3)
   stand(LAVA.mud, 'lavamud', 0);
+  // Basaltbrocken am Ufer der Orte (#125, Ufer C)
+  for (const p of LAVA.boulders) {
+    const c = boulderSpot(out, p);
+    if (c) c.deco = 'brocken';
+  }
   plan = out;
   return out;
 }
@@ -413,14 +421,14 @@ export function buildLava(
   const plan = [...lavaPlan().values()];
   const ways = placeGlow(seed, plan, at, home.wake, map); // Glutblumen, Bernsteinsteine, Dampflöcher (Aufgabe 18)
   const reach = reachOf(home.wake, map);
-  // was man nicht erreicht, wird Klippe: keine Ecke, die man sieht, aber nie betritt; im Ockergras Moospolster
+  // was man nicht erreicht, wird Klippe: keine Ecke, die man sieht, aber nie betritt
   for (const k of realm) {
     const c = map.get(k)!;
     if (c.region === 'lava' && stand(c) && !reach.has(k)) {
       const rock: Cell = { ...c, deco: 'rock', solid: true, region: 'border' };
       delete rock.crust; // Klippe, kein Saum mehr
       map.set(k, rock);
-    } else if (c.ground === 'ochre' && !c.deco && mossPad(seed, k)) map.set(k, { ...c, color: OCHRE.moss });
+    }
   }
   const away = new Set(
     [...pad(LAVA.crane.at, LAVA.crane.r), ...pad(LAVA.balloon.at, LAVA.balloon.r)].map((p) => key(...at(...p))),
@@ -490,7 +498,7 @@ export const yardOf = (bed: Point) => {
 
 /**
  * Zuhause im Dampftal (Aufgabe 2): Wiese aus Ockergras, Kachelofen-Bett (warme Steinbank, gezeichnet über `bedFrame`),
- * Futterkrippe aus Basalt, Steinschale, Säulendach (feste Rückwand aus Basaltsäulen, darunter trockener Sand),
+ * Futterkrippe aus Basalt, Steinschale, Säulendach (feste Rückwand aus Basaltsäulen, darunter Steinboden),
  * Klangstein links vorn, Pünktchens warmer Stein links neben dem Bett, Kürbisbeet links hinten am Rand der Wiese und die
  * Warmquelle rechts neben dem Säulendach (auf Ockergras, nicht Wiese: dort wohnt niemand)
  */
@@ -515,21 +523,12 @@ function homeGround(h: Homestead, put: (p: Point, c: Cell) => void) {
   put([bx + LAVA_STONE[0], by + LAVA_STONE[1]], { ...fixed('klangstein'), story: 'lavabett' });
   const { x0, y0, x1, y1 } = h.shelter;
   for (let y = y0; y <= y1; y++)
-    for (let x = x0; x <= x1; x++) put([x, y], { ...meadow(), ground: 'sand', roof: true });
+    for (let x = x0; x <= x1; x++) put([x, y], { ...meadow(), ground: 'basalt', roof: true }); // Steinboden, kein Sand
   for (let x = x0; x <= x1; x++) put([x, y0 - 1], { ...fixed('pillarroof'), ground: 'basalt' }); // Rückwand, ihre Mitte ist `shelterStem`
   const yard = yardOf(h.bed);
   put(yard.warm, fixed('warmstone'));
   for (const p of yard.patch) put(p, { ...grass(), deco: 'pumpkin', solid: true });
   put(yard.spring, { ...grass(), deco: 'warmspring', solid: true });
-}
-
-/**
- * Liegt auf dem Feld `k` ("x,y") ein olivgrünes Moospolster im Ockergras (Nachtrag zu #96)? Kleine Polster aus zwei mal
- * zwei Feldern, je Polster mit Lücken, gut ein Fünftel der Fläche; fest je Seed
- */
-export function mossPad(seed: number, k: string): boolean {
-  const [x, y] = k.split(',').map(Number) as [number, number];
-  return rand01(seed, 71, Math.floor(x / 2), Math.floor(y / 2)) < 0.3 && rand01(seed, 72, x, y) < 0.7;
 }
 
 const stand = (c: Cell | undefined) => !!c && !c.solid && !c.gate && c.ground !== 'water' && c.ground !== 'lava';

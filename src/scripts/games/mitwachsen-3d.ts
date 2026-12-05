@@ -72,8 +72,8 @@ import type { Cell, World } from './mitwachsen-world';
 import { homeAt, openRoof } from './mitwachsen-home';
 import { turnHead } from './mitwachsen-air';
 import { drawDeco, railed, type DecoAt } from './mitwachsen-view';
-import { Views3D, type Air, type Ground, type Sheet } from './mitwachsen-view-3d';
-import { filletParts, flowTexture, sheetQuads } from './mitwachsen-shore-3d';
+import { Views3D, type Air, type Ground } from './mitwachsen-view-3d';
+import { GlutTexture, glutQuad, lavaCool } from './mitwachsen-glut-3d';
 import { DUSK_SKY, nightMix, sunLevel, type Rgb } from './mitwachsen-dusk';
 import { tufts } from './mitwachsen-trees-3d';
 import { decoBoxes } from './mitwachsen-deco-look';
@@ -105,6 +105,8 @@ const SHADOW_TEXEL = 36 / 2048; // Schattenkamera ±18 Felder auf 2048 Pixeln
 const RADIUS = 2; // Stücke um die Figur, die als Mesh vorliegen (5 × 5 = 80 × 80 Felder)
 const BUILD_PER_FRAME = 2; // neue Stücke je Bild, damit nichts ruckelt
 const FOG_N = 128; // Nebel-Maske: 128 × 128 Felder um die Figur (8 × 8 Stücke)
+const GLUT_LIT = 0.4; // so viel Licht der Szene fällt auf die Block-Lava (sie leuchtet vor allem selbst)
+const GLUT_GLOW = 0.75; // so stark leuchtet sie aus ihren eigenen Farben, nachts in der Lava-Welt weniger
 
 type Model = { geo: BufferGeometry; halos: readonly HaloAt[] };
 /**
@@ -149,13 +151,13 @@ const HEMI_SKY = '#cfe9ff'; // Himmelslicht von oben
 type Chunk = { meshes: Mesh[]; halos: (HaloAt & { id: string })[] };
 
 /**
- * Flacher Stein obenauf, etwas kleiner als das Feld (`Ground.inlay`, Krustensaum der Lava-Welt): ringsum bleibt die
- * Oberseite in `top` als Fuge stehen; ohne `inlay` nichts
+ * Flacher Stein obenauf an der Stelle `Ground.inlay.rect` (Anteil eines Felds; Krustensaum der Lava-Welt: eine
+ * Glutfuge); ohne `inlay` nichts
  */
 function inlay(g: Geo, own: Ground | null, x: number, y: number, h: number, top: Color, tile: Tile) {
   if (!own?.inlay) return;
-  const s = own.inlay.seam;
-  g.box(x + s, h, y + s, 1 - 2 * s, 0.02, 1 - 2 * s, top, own.inlay.color, 'white', tile);
+  const [ix, iy, w, d] = own.inlay.rect;
+  g.box(x + ix, h, y + iy, w, 0.02, d, top, own.inlay.color, 'white', tile);
 }
 
 export class World3D {
@@ -200,9 +202,9 @@ export class World3D {
   private heights: ((x: number, y: number) => number | null) | null = null; // Höhen des Stücks im Bau (Boden-Schatten)
   private sheer = new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: SHEER, depthWrite: false }); // Dachplatte über der Figur (`RideBody.sheer`)
   private dark = new MeshLambertMaterial({ color: GAME_COLORS.silhouette }); // verlorene Tiere auf den Tafeln
-  private lava!: MeshLambertMaterial; // leuchtet auch nachts
-  private gluts = new Map<string, MeshLambertMaterial>(); // Lava einer Welt mit eigenem Leuchten, je Farbe (`Ground.glow`)
-  private flowTex: DataTexture | null = null; // Fließen über ihrer feinen Fläche (`View3D.flow`), einmal gebaut
+  private lava!: MeshLambertMaterial; // Lava der Torhäuser (Atlas-Kachel `lava`), leuchtet auch nachts
+  private glut = new GlutTexture(); // Block-Lava des Geländes: Bild je Takt, Ring und Atemzug (mitwachsen-glut-3d.ts)
+  private glutMat!: MeshLambertMaterial; // … ihr Material: leuchtet in den Farben der Kachel, nie Rot
   private canopy!: MeshLambertMaterial;
   private gateSolid!: MeshLambertMaterial; // Mauerwerk der Torhäuser und Portale: vor der Figur durchsichtig
   private bright!: MeshBasicMaterial; // leuchtet aus sich selbst: Kristalle, Zeichen, Wasserfälle
@@ -252,6 +254,15 @@ export class World3D {
       emissiveMap: tex,
       emissiveIntensity: 0.7,
     });
+    // Block-Lava: die Kachel leuchtet in ihren eigenen Farben (Honig), das Licht der Szene trägt nur wenig dazu bei
+    this.glutMat = new MeshLambertMaterial({
+      map: this.glut.texture,
+      vertexColors: true,
+      color: new Color(GLUT_LIT, GLUT_LIT, GLUT_LIT),
+      emissive: '#ffffff',
+      emissiveMap: this.glut.texture,
+      emissiveIntensity: GLUT_GLOW,
+    });
     this.foliage = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
     this.gateSolid = new MeshLambertMaterial({ map: tex, vertexColors: true });
     this.bright = new MeshBasicMaterial({ map: tex, vertexColors: true });
@@ -260,7 +271,7 @@ export class World3D {
     this.fineCanopy = new MeshLambertMaterial({ map: tex, vertexColors: true });
     this.fogTex.magFilter = LinearFilter;
     this.fogTex.minFilter = LinearFilter;
-    for (const m of [this.solid, this.water, this.lava, this.glow]) this.withFog(m, {});
+    for (const m of [this.solid, this.water, this.lava, this.glutMat, this.glow]) this.withFog(m, {});
     this.withFog(this.foliage, { sway: true });
     this.withFog(this.canopy, { see: true });
     this.withFog(this.gateSolid, { see: true });
@@ -338,8 +349,8 @@ export class World3D {
       m.dispose();
     this.fineSolid.dispose();
     this.fineCanopy.dispose();
-    for (const m of this.gluts.values()) m.dispose();
-    this.flowTex?.dispose();
+    this.glutMat.dispose();
+    this.glut.dispose();
     this.fogTex.dispose();
     this.sun.shadow.dispose();
     this.renderer.dispose();
@@ -451,18 +462,12 @@ export class World3D {
     this.platforms.sync(state, sc);
     this.notes.update(state, sc.now, sc.reduced);
     this.glow.color.setRGB(...this.views.glow(sc.aurora, sc.reduced, sc.now));
-    // Lava einer Welt kühlt zur Nacht ab wie eine Herdplatte (Lava-Welt: tiefer Bernstein, nie Schwarz)
-    const cool = this.views.cool(sc);
-    const [tr, tg, tb] = this.views.coolTint();
-    for (const m of this.gluts.values()) {
-      m.color.setRGB(1 - (1 - tr) * cool, 1 - (1 - tg) * cool, 1 - (1 - tb) * cool);
-      m.emissiveIntensity = 0.7 * (1 - 0.55 * cool);
-    }
-    const flow = this.views.flow(); // die feine Fläche fließt langsam weiter (bei reduzierter Bewegung steht sie)
-    if (flow && this.flowTex) {
-      const [u, v] = flow.at(sc.now, sc.reduced);
-      this.flowTex.offset.set(-u / flow.per, -v / flow.per);
-    }
+    // Block-Lava: Bildwechsel, Atmen der Ringe und Herdplatten-Nacht der Lava-Welt (tiefer Bernstein, nie Schwarz).
+    // Abgekühlt nur in der Lava-Welt, wie in 2D: Die Lava draußen in der Landschaft und vor dem Lavator bleibt am Tag
+    // (eine Textur für alle Lava; in der Lava-Welt ist keine Lava ohne Welt zu sehen)
+    const cool = lavaCool(sc, this.views);
+    this.glut.update(sc.now, sc.reduced, cool);
+    this.glutMat.emissiveIntensity = GLUT_GLOW * (1 - 0.45 * cool);
     this.views.layers(this.scene, world, state, sc); // was die Welt-Pakete je Bild nachführen (Fuß- und Schneespur)
     this.renderer.render(this.scene, this.camera);
     const st = this.stats;
@@ -648,13 +653,11 @@ export class World3D {
     const geo = () => new Geo();
     const [solid, leaves, water, lava, bright, glow] = [geo(), geo(), geo(), geo(), geo(), geo()];
     const fine = fineSinks(); // Dinge: fein, getrennt vom Gelände (mitwachsen-fine-chunk-3d.ts)
-    const gluts = new Map<string, Geo>(); // Lava einer Welt mit eigenem Leuchten, je Farbe
-    const lavaOf = (glow?: string) => (glow ? (gluts.get(glow) ?? gluts.set(glow, geo()).get(glow)!) : lava);
     this.heights = heightGrid((x, y) => world.cell(x, y), cx * CHUNK, cy * CHUNK, CHUNK); // für den Schatten am Boden
     for (let y = cy * CHUNK; y < (cy + 1) * CHUNK; y++)
       for (let x = cx * CHUNK; x < (cx + 1) * CHUNK; x++) {
         const c = grown(world.seed, this.day, x, y, world.cell(x, y)); // mit allem, was schon nachgewachsen ist
-        this.terrain(solid, water, lavaOf, world, c, x, y, fine);
+        this.terrain(solid, water, lava, world, c, x, y, fine);
         // Gleis (3D-Teil der Bahn): Schwellen, Schienen, Prellbock, Portal; dort keine Büschel und Blumen
         const rails = railed(c) ? this.views.rails(c, x, y, this.at) : null; // auch der Schleier einer blassen Regenbogenbrücke
         if (rails) fineBoxes(fine, rails);
@@ -676,79 +679,23 @@ export class World3D {
     add(fine.tiny, this.fineSolid, false); // winzige Teile ohne Schattenwurf
     add(leaves, this.foliage, false);
     add(water, this.water, false);
-    add(lava, this.lava, false);
-    for (const [glow, g] of gluts) add(g, this.glutOf(glow), false);
+    add(lava, this.glutMat, false);
     add(bright, this.bright, false);
     add(glow, this.glow, false);
     return { meshes, halos: chunkHalos(`${cx},${cy}`, [fine.solid, fine.see, fine.tiny, bright, glow]) };
   }
 
-  /**
-   * Material der Lava einer Welt, die in `glow` leuchtet (`Ground.glow`), einmal je Farbe gebaut; mit feiner Fläche
-   * (`View3D.sheet`) statt der Kachel die Textur des Fließens (`View3D.flow`)
-   */
-  private glutOf(glow: string): MeshLambertMaterial {
-    const known = this.gluts.get(glow);
-    if (known) return known;
-    const flow = this.views.flow();
-    if (flow && !this.flowTex) this.flowTex = flowTexture(flow);
-    // mit Fließen trägt das Bild die Farben (Honig), das Leuchten bleibt gleichmäßig: Orange mal Honig würde rötlich
-    const tex = (flow && this.flowTex) || this.solid.map;
-    const m = new MeshLambertMaterial({ map: tex, vertexColors: true, emissive: glow, emissiveMap: flow ? null : tex });
-    m.emissiveIntensity = 0.7; // wie die Lava draußen
-    this.withFog(m, {});
-    this.gluts.set(glow, m);
-    return m;
-  }
-
-  /**
-   * Feine Fläche einer Lava (`View3D.sheet`): Gitter mit Farben je Ecke, die Textur des Fließens darüber; runde Bögen
-   * aus Rand in den inneren Ecken, in Kacheln und Farbe des Rands daneben
-   */
-  private sheet(g: Geo, lava: Geo, world: World, s: Sheet, x: number, y: number) {
-    sheetQuads(lava, s, x, y, this.views.flow()?.per ?? 1);
-    for (const f of s.fillets) {
-      const nx = x + f.s[0];
-      const n = world.cell(nx, y);
-      if (n.ground === 'water' || n.ground === 'lava' || n.ground === 'sky') continue;
-      const own = this.views.ground(n, this.opened, nx, y);
-      const [top, side] = own?.tiles ?? GROUND_TILES[n.ground];
-      const tint = own?.side ? new Color(own.side) : new Color(1, 1, 1).multiplyScalar(0.93);
-      filletParts(g, f, s.z - 0.1, n.h, top, side, own?.top ? new Color(own.top) : tint);
-    }
-  }
-
-  /** Lava auf einem Feld: Basalt am Grund, darüber eine Stufe unter dem Rand die Lava ihrer Welt (fein als `sheet`) oder Rost */
-  private lavaAt(g: Geo, lava: (glow?: string) => Geo, world: World, c: Cell, x: number, y: number) {
+  /** Lava auf einem Feld: Basalt am Grund, darüber eine Stufe unter dem Rand die Block-Lava (mitwachsen-glut-3d.ts) */
+  private lavaAt(g: Geo, lava: Geo, world: World, x: number, y: number) {
     g.quad([x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y], [0, 1, 0], 'basalt', new Color('#ffffff'));
-    const own = this.views.ground(c, this.opened, x, y); // Lava einer Welt (Lava-Welt: Honig, leuchtet Orange), sonst Rost
-    const sheet = own?.glow ? this.views.sheet(world, c, x, y) : null; // fein: Honig je Ecke, runde Ufer
-    if (sheet) return this.sheet(g, lava(own?.glow), world, sheet, x, y);
-    lava(own?.glow).quad(
-      [x, 0.6, y + 1],
-      [x + 1, 0.6, y + 1],
-      [x + 1, 0.6, y],
-      [x, 0.6, y],
-      [0, 1, 0],
-      own?.tiles[0] ?? 'lava',
-      new Color(own?.top ?? '#ffffff'),
-    );
+    glutQuad(lava, world, x, y);
   }
 
-  private terrain(
-    g: Geo,
-    water: Geo,
-    lava: (glow?: string) => Geo,
-    world: World,
-    c: Cell,
-    x: number,
-    y: number,
-    fine?: FineSinks,
-  ) {
+  private terrain(g: Geo, water: Geo, lava: Geo, world: World, c: Cell, x: number, y: number, fine?: FineSinks) {
     // Unter Wolken ist nichts: Ihre Seiten reichen weit hinunter, damit sie über dem Himmel schweben
     const heightOf = (n: Cell) => (n.ground === 'sky' ? -4 : n.ground === 'water' || n.ground === 'lava' ? 0 : n.h);
     if (c.ground === 'sky') return;
-    if (c.ground === 'lava') return this.lavaAt(g, lava, world, c, x, y);
+    if (c.ground === 'lava') return this.lavaAt(g, lava, world, x, y);
     if (c.ground === 'water') {
       g.quad([x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y], [0, 1, 0], 'sand', new Color('#9db0a0'));
       water.quad(
