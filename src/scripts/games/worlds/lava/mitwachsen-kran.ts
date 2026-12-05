@@ -29,9 +29,11 @@ export const KRAN_SPEC = RIDES.find((r) => r.id === KRAN)!;
 /** So viele Stützpunkte hat die Runde (der Feldweg verbindet sie Schritt für Schritt) */
 const STEPS = 96;
 /**
- * Über so viele Felder wird der Winkel des Arms geglättet (`smoothRamp`, zweimal, Aufgabe 17 „Kran ohne Ruckeln“): Die
- * Felder der Runde liegen ungleich dicht auf dem Bogen (der Winkel springt je Feld 0 bis 0,2), Feld für Feld gelesen stand
- * der Arm fast still und ruckte wieder an. Geglättet dreht er gleichmäßig, das Bild bleibt gut ein Feld beim Feld der Regeln
+ * Über so viele Felder werden Winkel und Abstand des Arms geglättet (`smoothRamp`, zweimal, Aufgabe 17 „Kran ohne
+ * Ruckeln“): Die Felder der Runde liegen ungleich dicht auf dem Bogen (der Winkel springt je Feld 0 bis 0,2), Feld für
+ * Feld gelesen stand der Arm fast still und ruckte wieder an; und am Übergang von „hinaus“ zu „herum“ bog der Topf in
+ * einer Ecke ab. Geglättet dreht er gleichmäßig und biegt in einem Bogen ab; das Bild bleibt gut ein Feld beim Feld der
+ * Regeln
  */
 export const SMOOTH = 5;
 
@@ -47,10 +49,17 @@ export const spotAt = (a: number, r: number): [number, number] => [
 ];
 
 /**
- * Die Stücke der Strecke, je Feld der Runde der Winkel des Arms (stetig, 0 … 2π, steigt nie ab) und der glatte Winkel
- * beim Fortschritt auf der Runde (`turn`, 0 … Felder der Runde)
+ * Die Stücke der Strecke, je Feld der Runde der Winkel des Arms (stetig, 0 … 2π, steigt nie ab) und, glatt beim
+ * Fortschritt auf der ganzen Strecke, Winkel (`turn`, steigt nie ab) und Abstand vom Mast (`reach`)
  */
-type Legs = { out: Point[]; round: Point[]; back: Point[]; angles: number[]; turn: (t: number) => number };
+type Legs = {
+  out: Point[];
+  round: Point[];
+  back: Point[];
+  angles: number[];
+  turn: (t: number) => number;
+  reach: (t: number) => number;
+};
 let legs: Legs | undefined;
 /**
  * Die drei Stücke der Strecke als Feldwege [quer, vom Tor weg]: hinaus vom Halt (ein Feld vor dem Mast) bis über die
@@ -74,13 +83,18 @@ export function kranLegs(): Legs {
       angles.push(Math.max(last, a));
     }
     angles[angles.length - 1] = 2 * Math.PI;
-    legs = {
-      out: flightPath([LAVA.crane.halt, tip]),
-      round: ring,
-      back: flightPath([tip, LAVA.crane.halt]),
-      angles,
-      turn: smoothRamp(angles, SMOOTH),
-    };
+    const [out, back] = [flightPath([LAVA.crane.halt, tip]), flightPath([tip, LAVA.crane.halt])];
+    const [n1, n3] = [out.length - 1, back.length - 1];
+    // je Feld der ganzen Strecke Winkel und Abstand: hinaus geradeaus (Winkel 0), herum nach den Feldern der Runde,
+    // herein geradeaus (2π); geglättet über die ganze Strecke, so geht auch der Übergang in einem Bogen
+    const near = 1; // der Halt liegt ein Feld vor dem Mast
+    const a = [...Array<number>(n1).fill(0), ...angles, ...Array<number>(n3).fill(2 * Math.PI)];
+    const r = [
+      ...Array.from({ length: n1 }, (_, t) => near + ((ARM - near) * t) / n1),
+      ...angles.map(reachAt),
+      ...Array.from({ length: n3 }, (_, t) => ARM - ((ARM - near) * (t + 1)) / n3),
+    ];
+    legs = { out, round: ring, back, angles, turn: smoothRamp(a, SMOOTH), reach: smoothRamp(r, SMOOTH) };
   }
   return legs;
 }
@@ -94,21 +108,12 @@ export function kranPath(): Point[] {
 /**
  * Wo der Topf beim Fortschritt `p` (Felder der Strecke) hängt: Winkel des Arms (`a`, 0 zum See), Abstand vom Mast
  * (`r`) und Lage [quer, vom Tor weg] auf der glatten Form (nicht auf den Feldern): hinaus geradeaus, herum auf dem Bogen,
- * herein geradeaus. Am Anfang und am Ende der Halt
+ * herein geradeaus, die Übergänge in einem Bogen (`SMOOTH`). Am Anfang und am Ende der Halt
  */
 export function swingAt(p: number): { a: number; r: number; at: [number, number] } {
-  const { out, round, back, turn } = kranLegs();
-  const [n1, n2, n3] = [out.length - 1, round.length - 1, back.length - 1];
-  const t = Math.max(0, Math.min(n1 + n2 + n3, p));
-  const near = 1; // der Halt liegt ein Feld vor dem Mast
-  let a = 0;
-  let r: number;
-  if (t <= n1) r = near + ((ARM - near) * t) / n1;
-  else if (t <= n1 + n2) {
-    // der Winkel folgt den Feldern der Runde (so bleibt das Bild beim Feld der Regeln), geglättet: gleichmäßig, ohne Ruck
-    a = turn(t - n1);
-    r = reachAt(a);
-  } else r = ARM - ((ARM - near) * (t - n1 - n2)) / n3;
+  const { turn, reach } = kranLegs();
+  // Winkel und Abstand folgen den Feldern (so bleibt das Bild beim Feld der Regeln), geglättet: ohne Ruck und ohne Ecke
+  const [a, r] = [turn(p), reach(p)];
   return { a, r, at: spotAt(a, r) };
 }
 

@@ -24,6 +24,7 @@ import {
   linkParts,
   mastBoxes,
   ropeStep,
+  tipParts,
 } from '../../../../data/games/worlds/lava/mitwachsen-kran-model';
 import type { Part } from '../../../../lib/games/front';
 import type { Dir } from '../../../../lib/games/front';
@@ -94,9 +95,11 @@ function frame(world: World, p: number) {
  */
 function potBody(state: State, world: World, ride: Ride | undefined, p: number, len: number, at: RideAt): RideBody {
   const f = frame(world, p);
-  // das Seil in festen Stufen, der Topf hängt genau daran: Die Kugel an seinem Ende bleibt auf Höhe des Arms
-  const rope = ropeStep(ARM_Z - BAIL - HANG * (ride ? liftAt(p, len) : 0));
-  const z = f.floor + ARM_Z - BAIL - rope;
+  // der Topf steigt und sinkt stufenlos (Aufgabe 17: früher in Stufen von 0,1 Feldern mit dem Seil, bis 0,3 je Bild);
+  // nur das Seil im Modell hat feste Stufen (`ropeStep`, sein Ende steckt im Glied an der Spitze)
+  const hang = ARM_Z - BAIL - HANG * (ride ? liftAt(p, len) : 0);
+  const rope = ropeStep(hang);
+  const z = f.floor + ARM_Z - BAIL - hang;
   const [dx, dy] = [f.x - f.mast[0], f.y - f.mast[1]];
   const look = {
     gold: !ride && !state.ride && !ridden(state.packs, KRAN) && !state.dozing?.includes(KRAN),
@@ -119,14 +122,15 @@ function potBody(state: State, world: World, ride: Ride | undefined, p: number, 
     parts: model(k, () => kranParts(look)),
     ...(swing && { bank: swing }),
     ...(ride && { aloft: true as const, foot: 0 }),
-    ...(ride && { seat: true as const, ...(pillion && { spare: kranSpare(rope) }) }),
+    ...(ride && { seat: true as const, ...(pillion && { spare: kranSpare(hang) }) }),
   };
 }
 
 /**
  * Die Glieder des Arms vom Drehkranz des Masts bis zur Spitze über dem Topf (das erste sitzt am Mast): in festem Abstand
- * `LINK` vom Mast aus, das letzte (immer hell, eine feste Kennung) genau an der Spitze. Fährt der Arm aus oder ein, schiebt sich nur das
- * letzte über das vorletzte wie ein Fernrohr (Aufgabe 17: früher rückten alle Glieder, sobald eines dazukam)
+ * `LINK` vom Mast aus, das letzte (hell, mit der Kugel obenauf, eine feste Kennung) genau an der Spitze. Fährt der Arm
+ * aus oder ein, schiebt sich nur das letzte über das vorletzte wie ein Fernrohr (Aufgabe 17: früher rückten alle Glieder
+ * ein Stück, sobald eines dazukam)
  */
 export function armBodies(world: World, p: number): RideBody[] {
   const f = frame(world, p);
@@ -140,12 +144,12 @@ export function armBodies(world: World, p: number): RideBody[] {
     const dark = !tip && j % 2 === 1;
     return {
       id: tip ? 'kran:glied:spitze' : `kran:glied:${j}`,
-      key: `kran:glied:${+dark}`,
+      key: tip ? 'kran:glied:spitze' : `kran:glied:${+dark}`,
       x: mx + (f.x - mx) * t,
       y: my + (f.y - my) * t,
       z,
       dir: 's',
-      parts: model(`glied:${+dark}`, () => linkParts(dark)),
+      parts: tip ? model('glied:spitze', tipParts) : model(`glied:${+dark}`, () => linkParts(dark)),
       foot: 0,
       aloft: true,
     };
