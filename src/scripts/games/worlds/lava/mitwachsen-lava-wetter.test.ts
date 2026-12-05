@@ -340,6 +340,11 @@ describe('Licht: Bernsteinabend, Glutbäume, Herdplatte', () => {
     const v = await pack.view3d!();
     expect(v.cool?.({ evening: 0, night: 0 })).toBe(0);
     expect(v.cool?.({ evening: 0, night: 0.75 })).toBe(1);
+    // abgekühlt tiefer Bernstein auch im Glanz (Aufgabe 16): Rot bleibt am meisten, Blau sinkt am meisten
+    const [r, g, b] = v.coolTint!;
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b);
+    expect(b).toBeGreaterThan(0.3); // nie Schwarz
     expect(v.decos.geysir).toBeDefined();
     expect(v.decos.glutbaum).toBeDefined();
     expect(v.decos.lavamud).toBeDefined();

@@ -2417,7 +2417,7 @@ test('Spiel: Krustensaum der Lava-Welt sichtbar, Fülle am Boden, ohne Fehler', 
   type Cell = { ground: string; solid: boolean; deco: string | null; region: string; crust?: true; h: number };
   type Game = {
     world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
-    state: { player: { x: number; y: number; dir: string } };
+    state: { player: { x: number; y: number; dir: string }; animals: { x: number; y: number }[] };
     apply(cmd: { type: 'move'; dir: string }): void;
     lift(): void;
     project(x: number, y: number, z: number): [number, number];
@@ -2457,7 +2457,9 @@ test('Spiel: Krustensaum der Lava-Welt sichtbar, Fülle am Boden, ohne Fehler', 
           const c = el.world.cell(x, y);
           if (!c.crust || c.deco || el.world.cell(x, y - 1).ground !== 'lava') continue;
           if (![1, 2, 3].every((k) => bare(x, y + k)) || !bare(x - 1, y + 1) || !bare(x + 1, y + 1)) continue;
-          el.state = { ...el.state, player: { x, y: y + 3, dir: 'n' } };
+          // Tiere in der Nähe gehen weg: Ein Tier auf dem Saum verdeckt den Stein, den das Bild misst
+          const animals = el.state.animals.filter((a) => Math.max(Math.abs(a.x - x), Math.abs(a.y - y)) > 5);
+          el.state = { ...el.state, animals, player: { x, y: y + 3, dir: 'n' } };
           el.lift();
           return { x, y, h: c.h };
         }

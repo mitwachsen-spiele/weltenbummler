@@ -82,6 +82,9 @@ export function glutSheet(world: Pick<World, 'cell'>, x: number, y: number): She
   return { n: SHEET_N, z: GLUT_Z, colors: rimGrid(shore, x, y, SHEET_N), fillets: shore.fillets };
 }
 
+/** Womit die Lava ganz abgekühlt multipliziert wird (linear): wie in 2D zu C.cool, Blau und Grün mehr als Rot */
+export const COOL_TINT = [0.72, 0.56, 0.38] as const;
+
 /** Bildpunkte des fließenden Honigs je Feld (wie fein Adern und Wellen in 3D sind) */
 const FLOW_PX = 32;
 /**
@@ -137,4 +140,7 @@ export const view3d: View3D = {
   bedFrame: (c) => (c.biome === 'lava' ? LAVA_BED : null), // Kachelofen-Bett
   stamp: (packs) => `${lavaBridgeStamp(packs)}|${cairnStamp(packs)}`, // Brücke an, Steinmännchen gewachsen
   cool: coolNow, // Herdplatten-Nacht: Die Lava kühlt zur Bettzeit und nachts zu tiefem Bernstein ab (Aufgabe 9)
+  // tiefer Bernstein auch im Glanz des fließenden Honigs (Aufgabe 16): Blau und Grün sinken mehr als Rot, so bleibt die
+  // abgekühlte Lava deutlich anders als der helle Stein des Krustensaums (Aufgabe 18); Grün bleibt über Blau, nie Rot
+  coolTint: COOL_TINT,
 };

@@ -453,8 +453,9 @@ export class World3D {
     this.glow.color.setRGB(...this.views.glow(sc.aurora, sc.reduced, sc.now));
     // Lava einer Welt kühlt zur Nacht ab wie eine Herdplatte (Lava-Welt: tiefer Bernstein, nie Schwarz)
     const cool = this.views.cool(sc);
+    const [tr, tg, tb] = this.views.coolTint();
     for (const m of this.gluts.values()) {
-      m.color.setScalar(1 - 0.35 * cool);
+      m.color.setRGB(1 - (1 - tr) * cool, 1 - (1 - tg) * cool, 1 - (1 - tb) * cool);
       m.emissiveIntensity = 0.7 * (1 - 0.55 * cool);
     }
     const flow = this.views.flow(); // die feine Fläche fließt langsam weiter (bei reduzierter Bewegung steht sie)

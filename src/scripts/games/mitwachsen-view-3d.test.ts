@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Cell } from './mitwachsen-cell';
-import { Views3D, type Frame, type View3D } from './mitwachsen-view-3d';
+import { COOL_GREY, Views3D, type Frame, type View3D } from './mitwachsen-view-3d';
 import { Group } from 'three';
 import { EIS_PACK, HOEHLE_PACK, worldOf } from './test-worlds';
 import type { Scene } from './mitwachsen-render';
@@ -54,6 +54,8 @@ describe('Haken der 3D-Ansicht für Welt-Pakete (Views3D)', () => {
     expect(v.look('eis')).toBeUndefined();
     expect(v.decos.decos).toEqual({});
     expect(v.glow(1, false, 500)).toEqual([1, 1, 1]); // Quader 'glow' leuchten wie gebaut
+    expect(v.cool({ evening: 0, night: 1 })).toBe(0); // Lava kühlt nicht ab
+    expect(v.coolTint()).toBe(COOL_GREY); // und kühlte sie ab, dann gleichmäßig dunkler
     const scene = new Group();
     v.layers(scene, worldOf(1), STATE, SC);
     expect(scene.children).toEqual([]); // nichts, was je Bild nachgeführt wird (keine Fußspuren)

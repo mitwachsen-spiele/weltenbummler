@@ -125,11 +125,19 @@ export type View3D = {
    * Bernstein; Lava-Welt: Herdplatten-Nacht), je Bild gefragt; fehlt es, leuchtet sie wie gebaut
    */
   cool?(sc: Pick<Scene, 'evening' | 'night'>): number;
+  /**
+   * Womit das Material der Lava ganz abgekühlt (`cool` = 1) multipliziert wird, je Kanal linear 0 … 1 (dazwischen weich
+   * von Weiß aus); fehlt es, dunkelt sie gleichmäßig ab (`COOL_GREY`)
+   */
+  coolTint?: readonly [number, number, number];
   /** Himmel und Nebel-Maske in ihrer Gegend (Grotte), sonst wie auf der Lichtung */
   air?: Air;
   /** Farbe des Wassers dieser Welt (Grotte: türkis), sonst blau wie überall */
   water?: string;
 };
+
+/** Ganz abgekühlte Lava ohne eigene Tönung: gleichmäßig dunkler */
+export const COOL_GREY = [0.65, 0.65, 0.65] as const;
 
 /** Die 3D-Teile der Welt-Pakete, die die 3D-Ansicht schon hat, und ihr Nachladen */
 export class Views3D {
@@ -211,6 +219,12 @@ export class Views3D {
   cool(sc: Pick<Scene, 'evening' | 'night'>): number {
     for (const v of this.views) if (v.cool) return v.cool(sc);
     return 0;
+  }
+
+  /** Farbe der ganz abgekühlten Lava (`View3D.coolTint` des ersten Pakets, das es sagt), sonst gleichmäßig dunkler */
+  coolTint(): readonly [number, number, number] {
+    for (const v of this.views) if (v.coolTint) return v.coolTint;
+    return COOL_GREY;
   }
 
   /**
