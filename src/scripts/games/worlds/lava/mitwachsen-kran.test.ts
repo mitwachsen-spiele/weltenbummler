@@ -14,6 +14,7 @@ import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import {
   ARM_Z,
+  BAIL,
   BALL,
   HANG,
   KRAN_COLORS,
@@ -43,6 +44,7 @@ import {
   mastIn,
   reachAt,
   roundSpan,
+  SMOOTH,
   swingAt,
 } from './mitwachsen-kran';
 import {
@@ -204,13 +206,53 @@ describe('Drehkran: Form der Runde', () => {
     expect(swingAt(0).at).toEqual([...LAVA.crane.halt]);
     expect(swingAt(len).at[0]).toBeCloseTo(LAVA.crane.halt[0]);
     expect(swingAt(len).at[1]).toBeCloseTo(LAVA.crane.halt[1]);
-    expect(swingAt(a).at).toEqual([...LAVA.lake.at]);
+    // über der Mitte des Sees biegt der Topf in einem Bogen in die Runde (Aufgabe 17), knapp ein Feld neben ihr
+    expect(Math.hypot(swingAt(a).at[0] - LAVA.lake.at[0], swingAt(a).at[1] - LAVA.lake.at[1])).toBeLessThan(1.25);
     for (let p = 0; p <= len; p += 0.25) {
       const [u, o] = swingAt(p).at;
       const cell = path[Math.floor(p)]!;
       expect(Math.hypot(u - cell[0], o - cell[1]), `bei ${p}`).toBeLessThan(1.6);
     }
     expect(swingAt((a + b) / 2).a).toBeCloseTo(Math.PI); // in der Mitte der Runde hinter dem Mast
+  });
+
+  // Aufgabe 17 „Kran ohne Ruckeln“: Feld für Feld gelesen sprang der Winkel je Feld 0 bis 0,2 (die Felder liegen ungleich
+  // dicht auf dem Bogen), der Arm stand fast still und ruckte wieder an; am Übergang von „hinaus“ zu „herum“ bog der
+  // Topf in einer Ecke ab (Tempo 1 → 0,9 und 90° von einem Bild zum nächsten)
+  it('ohne Ruckeln: der Arm dreht gleichmäßig, nie rückwärts, Tempo und Kurs des Topfs ändern sich nur sacht', () => {
+    const d = 0.05;
+    const turn: number[] = [];
+    const arc: number[] = [];
+    for (let p = a; p + d <= b; p += d) {
+      turn.push((swingAt(p + d).a - swingAt(p).a) / d);
+      arc.push(turn.at(-1)! * swingAt(p).r);
+    }
+    expect(Math.min(...turn)).toBeGreaterThan(0);
+    // die Felder der Regeln ziehen gleich schnell vorbei: auf dem Bogen etwa ein Feld je Feld Fortschritt (draußen über
+    // dem See dreht der Arm darum langsamer als hinter dem Mast, eingezogen), nie stehend, nie doppelt so schnell; nur in
+    // den Bögen am Anfang und Ende der Runde dreht er erst an (dort fährt der Arm noch aus bzw. schon ein)
+    const inner = arc.slice((2 * SMOOTH) / d, -(2 * SMOOTH) / d);
+    expect(Math.min(...inner)).toBeGreaterThan(0.6);
+    expect(Math.max(...arc)).toBeLessThan(1.1);
+    const mean = (2 * Math.PI) / (b - a);
+    // stetig: zwischen zwei Proben (ein Zwanzigstel Feld) ändert sich die Drehgeschwindigkeit kaum
+    expect(Math.max(...turn.slice(1).map((v, i) => Math.abs(v - turn[i]!))) / mean).toBeLessThan(0.05);
+    // die ganze Strecke: der Topf gleitet ohne Halt, ohne Sprung und ohne Ecke (Felder je Feld Fortschritt, Kurs)
+    const len = path.length - 1;
+    const v: number[] = [];
+    const course: number[] = [];
+    for (let p = 0; p + d <= len; p += d) {
+      const [[x0, y0], [x1, y1]] = [swingAt(p).at, swingAt(p + d).at];
+      v.push(Math.hypot(x1 - x0, y1 - y0) / d);
+      course.push(Math.atan2(y1 - y0, x1 - x0));
+    }
+    expect(Math.min(...v)).toBeGreaterThan(0.5);
+    expect(Math.max(...v)).toBeLessThan(1.2);
+    expect(Math.max(...v.slice(1).map((x, i) => Math.abs(x - v[i]!)))).toBeLessThan(0.05);
+    const bends = course
+      .slice(1)
+      .map((c, i) => Math.abs(Math.atan2(Math.sin(c - course[i]!), Math.cos(c - course[i]!))));
+    expect(Math.max(...bends)).toBeLessThan(0.05); // höchstens knapp 3° je Zwanzigstel Feld
   });
 });
 
@@ -342,7 +384,9 @@ describe('Drehkran: Bild', () => {
       animals: [...s.animals, { ...s.animals[0]!, id: 'drache', aboard: true as const }],
     } as State;
     const withG = kranBodies(glitzi, w, AT).find((b) => b.id === KRAN_ID)!;
-    expect(withG.spare).toEqual(kranSpare(Number(withG.key.split(':')[2])));
+    const spare = kranSpare(Number(withG.key.split(':')[2]));
+    expect(withG.spare).toMatchObject({ f: spare.f, r: spare.r, scale: spare.scale });
+    expect(withG.spare!.z).toBeCloseTo(spare.z); // unterwegs hängt das Seil genau auf einer Stufe
     // Glitzi sitzt oben auf der Kugel, die Kugel auf dem Glied an der Spitze
     expect(pot.z + withG.spare!.z).toBeCloseTo(floor + ARM_Z + LINK_H / 2 + BALL);
     const rider: RideBody = {
@@ -360,33 +404,60 @@ describe('Drehkran: Bild', () => {
     expect(sat[0]!.parts.some((p) => p[2] >= withG.spare!.z - 0.01 && p[6] === '#8fe0c4')).toBe(true);
   });
 
+  // Aufgabe 17: Die Kugel sitzt auf dem Glied an der Spitze (nicht mehr im Modell des Topfs), der Topf hängt stufenlos
   it('die Kugel an der Spitze und Glitzi liegen über dem letzten Glied (sichtbar), der Arm kommt vor dem Topf', () => {
     const w = lavaWorld(1);
     const floor = w.cell(...mastIn(w)!).h;
-    for (const p of [0, 5, (roundSpan()[0] + roundSpan()[1]) / 2]) {
-      const bodies = kranBodies(riding(awake(w), p), w, AT);
+    const glitzi = (s: State) =>
+      ({ ...s, animals: [...s.animals, { ...s.animals[0]!, id: 'drache', aboard: true as const }] }) as State;
+    // am Kreis, mitten im Abheben (zwischen zwei Stufen des Seils), unterwegs
+    for (const p of [0, 0.37, 1.13, 5, (roundSpan()[0] + roundSpan()[1]) / 2]) {
+      const bodies = kranBodies(glitzi(riding(awake(w), p)), w, AT);
       const pot = bodies.find((b) => b.id === KRAN_ID)!;
       const last = bodies.filter((b) => b.id.startsWith('kran:glied:')).at(-1)!;
+      expect(last).toMatchObject({ id: 'kran:glied:spitze', key: 'kran:glied:spitze' });
       expect(last.x).toBeCloseTo(pot.x);
       expect(last.y).toBeCloseTo(pot.y);
       const linkTop = last.z + LINK_H;
-      const rope = Number(pot.key.split(':')[2]);
       const brass = KRAN_COLORS.brass[0];
-      // die Kugel: das oberste Messingteil im Modell des Topfs
-      const ball = kranParts({ rider: true, rope })
-        .filter((q) => q[6] === brass)
-        .sort((a, b) => b[2] - a[2])[0]!;
-      expect(pot.z + ball[2]).toBeGreaterThanOrEqual(linkTop - 1e-9); // Unterkante auf dem Glied
-      expect(pot.z + ball[2] + ball[5]).toBeGreaterThan(linkTop); // Oberkante darüber
-      expect(pot.z + kranSpare(rope).z).toBeGreaterThan(linkTop); // Glitzi sitzt darüber
-      expect(pot.z + kranSpare(rope).z).toBeCloseTo(pot.z + ball[2] + ball[5]); // genau auf der Kugel
+      // die Kugel: das Messingteil auf dem Glied an der Spitze; im Modell des Topfs gibt es keine mehr
+      const ball = last.parts.find((q) => q[6] === brass)!;
+      expect(last.z + ball[2]).toBeCloseTo(linkTop); // Unterkante auf dem Glied
+      expect(last.z + ball[2] + ball[5]).toBeGreaterThan(linkTop); // Oberkante darüber
+      expect(last.z + ball[2] + ball[5]).toBeCloseTo(floor + ARM_Z + LINK_H / 2 + BALL);
+      const rope = Number(pot.key.split(':')[2]);
+      expect(kranParts({ rider: true, rope }).some((q) => q[6] === brass && q[2] > BAIL)).toBe(false);
+      // Glitzi sitzt genau auf der Kugel, wie hoch der Topf auch gerade hängt
+      expect(pot.z + pot.spare!.z).toBeCloseTo(last.z + ball[2] + ball[5]);
       expect(floor + ARM_Z).toBeLessThan(linkTop);
-      // 2D zeichnet Körper in der Luft in ihrer Folge: erst alle Glieder, dann der Topf mit Kugel und Glitzi
+      // 2D zeichnet Körper in der Luft in ihrer Folge: erst alle Glieder, dann der Topf mit Glitzi
       expect(bodies.indexOf(pot)).toBe(bodies.length - 1);
-      // das Seil endet unter dem Glied
+      // das Seil reicht bis ans Glied, nie darunter zu kurz und nie darüber hinaus (sein Ende steckt im Glied)
       const ropeParts = kranParts({ rider: true, rope }).filter((q) => q[6] === KRAN_COLORS.rope[0]);
-      for (const q of ropeParts) expect(pot.z + q[2] + q[5]).toBeLessThanOrEqual(last.z + 1e-9);
+      expect(ropeParts).toHaveLength(1);
+      for (const q of ropeParts) {
+        expect(pot.z + q[2] + q[5]).toBeGreaterThanOrEqual(last.z - 1e-9);
+        expect(pot.z + q[2] + q[5]).toBeLessThan(linkTop);
+      }
     }
+  });
+
+  it('ohne Ruckeln: der Topf steigt und sinkt stufenlos, nur das Seil im Modell hat feste Stufen', () => {
+    const w = lavaWorld(1);
+    const s = awake(w);
+    const len = kranRoute(w)!.path.length - 1;
+    const zs: number[] = [];
+    const keys = new Set<string>();
+    for (let p = 0; p <= len; p += 0.05) {
+      const pot = kranBodies(riding(s, p), w, AT).find((b) => b.id === KRAN_ID)!;
+      zs.push(pot.z);
+      keys.add(pot.key);
+    }
+    const dz = zs.slice(1).map((z, i) => Math.abs(z - zs[i]!));
+    // je Zwanzigstel Feld höchstens so weit, wie das sanfte Heben (`liftAt`) steigt: 1,5 · HANG / LIFT · 0,05
+    expect(Math.max(...dz)).toBeLessThan((1.5 * HANG * 0.05) / LIFT + 1e-6);
+    expect(dz.filter((d) => d > 0).length).toBeGreaterThan(2 * 20); // steigt und sinkt in vielen kleinen Schritten
+    expect(keys.size).toBeLessThanOrEqual(2 * (HANG * 10 + 1)); // nur so viele Formen wie Stufen des Seils
   });
 
   it('die Glieder des Arms liegen auf einer Linie vom Mast bis zur Spitze über dem Topf, alle auf Höhe des Arms', () => {
@@ -412,6 +483,31 @@ describe('Drehkran: Bild', () => {
       }
       // der Topf schaut vom Mast weg (die Figur sieht hinaus)
       if (reach > 0.5) expect(Math.cos(pot.yaw! - Math.atan2(pot.y - mast[1], pot.x - mast[0]))).toBeCloseTo(1);
+    }
+  });
+
+  // Aufgabe 17: Früher lagen die Glieder gleichmäßig zwischen Mast und Spitze, kam eines dazu, rückten alle ein Stück
+  it('ohne Ruckeln: die Glieder liegen in festem Abstand vom Mast, kein Glied springt von Bild zu Bild, die Spitze bleibt hell', () => {
+    const w = lavaWorld(2);
+    const s = awake(w);
+    const mast = mastIn(w)!;
+    const len = kranRoute(w)!.path.length - 1;
+    let last = new Map<string, RideBody>();
+    for (let p = 0; p <= len; p += 0.05) {
+      const links = kranBodies(riding(s, p), w, AT).filter((b) => b.id.startsWith('kran:glied:'));
+      const tip = links.at(-1)!;
+      expect(tip.id).toBe('kran:glied:spitze');
+      expect(tip.key).toBe('kran:glied:spitze');
+      links.slice(0, -1).forEach((l, j) => {
+        expect(Math.hypot(l.x - mast[0], l.y - mast[1])).toBeCloseTo(LINK * (j + 1), 9);
+        expect(l.key).toBe(`kran:glied:${j % 2}`);
+      });
+      // je Kennung: von Bild zu Bild (ein Zwanzigstel Feld) nur ein kleines Stück weiter
+      for (const l of links) {
+        const was = last.get(l.id);
+        if (was) expect(Math.hypot(l.x - was.x, l.y - was.y), `${l.id} bei ${p}`).toBeLessThan(0.1);
+      }
+      last = new Map(links.map((l) => [l.id, l]));
     }
   });
 

@@ -3296,6 +3296,153 @@ test('Spiel: Drehkran dreht den Topf einmal über dem Glutsee, ohne Fehler', { t
   expect(errors).toEqual([]);
 });
 
+// Drehkran ohne Ruckeln (#96, Aufgabe 17): Bild für Bild wie auf einem langsamen Tablet (Software-WebGL), je Bild 35 ms,
+// und der Takt der Regeln kommt so unruhig, wie Chromium ihn dann gibt (`setInterval` wartet auf das Bild: Abstände 70
+// bis 141 ms statt 100, gemessen). Früher stand der Topf dann ein Bild lang still und sprang im nächsten doppelt so weit,
+// stieg in Stufen von bis zu 0,3 Feldern, bog über dem See in einer Ecke in die Runde, und die Glieder des Arms rückten
+// ein Stück, sobald eines dazukam. Geprüft werden Lage und Höhe des Topfs und die Glieder in jedem Bild (2D und 3D), nur
+// nach der Test-Uhr: kein Warten auf Zeit
+const JITTER_MS = [106, 105, 105, 70, 105, 105, 105, 105, 105, 105, 70, 105, 141, 70, 105, 106, 70, 106, 105, 141, 70];
+test('Spiel: Drehkran ohne Ruckeln, auch bei unruhigem Takt', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Cell = { ground: string; solid: boolean; deco: string | null };
+  type Body = { id: string; x: number; y: number; z: number };
+  type Game = {
+    world: { cell(x: number, y: number): Cell };
+    state: {
+      player: { x: number; y: number; dir: string };
+      animals: { x: number; y: number }[];
+      ride?: { id: string; phase: string };
+    };
+    rides: readonly Body[];
+    apply(cmd: { type: 'move'; dir: string; fresh?: true } | { type: 'tick'; held: unknown }): void;
+    frame(t: number): void;
+    pace: { held(): unknown };
+    lift(): void;
+    r3d?: { bodies?: Map<string, { position: { x: number; y: number; z: number } }> };
+  };
+  const game = await openGame(page, { clock: true, dev: 'lava,fahrt' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  // neben den Topf auf dem Kreis stellen, zu ihm schauend, auf freien Basalt
+  const dir = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const body = el.rides.find((r) => r.id === 'ride:kran');
+    if (!body) return null;
+    const [x, y] = [Math.round(body.x), Math.round(body.y)];
+    for (const [d, dx, dy] of [
+      ['e', 1, 0],
+      ['w', -1, 0],
+      ['s', 0, 1],
+      ['n', 0, -1],
+    ] as const) {
+      const c = el.world.cell(x - dx, y - dy);
+      if (c.solid || c.deco || c.ground !== 'basalt') continue;
+      if (el.state.animals.some((a) => a.x === x - dx && a.y === y - dy)) continue;
+      el.state = { ...el.state, player: { x: x - dx, y: y - dy, dir: d } };
+      el.lift();
+      return d;
+    }
+    return null;
+  });
+  expect(dir).not.toBeNull();
+  await ticks(page, 2);
+  await render(page, 2);
+  if (webgl) await drawEvery(page, 10); // geprüft werden Lagen, nicht Pixel
+  await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d, fresh: true }), dir!);
+  // einsteigen, abheben, hinaus, einmal herum, zurück und ankommen: Takte zu unruhigen Zeiten, Bilder alle 35 ms
+  // dazwischen, in jeder Phase der Fahrt ab dem Losfahren bis die Figur aussteigt (auch der Übergang zum Ankommen)
+  const frames = await game.evaluate(async (node, jitter) => {
+    const el = node as unknown as Game;
+    const clock = (window as unknown as { __MW_TEST: { ms: number; idle(el: unknown): Promise<void> | null } })
+      .__MW_TEST;
+    const out: { phase: string; pot: number[]; mesh: number[] | null; links: Record<string, number[]> }[] = [];
+    let [next, n, seen] = [clock.ms + jitter[0]!, 0, false];
+    for (let t = clock.ms + 35; n < 600; t += 35) {
+      for (; next <= t; next += jitter[++n % jitter.length]!) {
+        await clock.idle(el);
+        clock.ms = next;
+        el.apply({ type: 'tick', held: el.pace.held() });
+      }
+      clock.ms = t;
+      el.frame(performance.now());
+      const ride = el.state.ride?.id === 'kran' ? el.state.ride : undefined;
+      if (seen && !ride) break; // ausgestiegen
+      if (!ride || ride.phase === 'seated') continue;
+      seen = true;
+      const pot = el.rides.find((r) => r.id === 'ride:kran');
+      if (!pot) continue;
+      const m = el.r3d?.bodies?.get('ride:kran')?.position;
+      const links = Object.fromEntries(
+        el.rides.filter((r) => r.id.startsWith('kran:glied:')).map((r) => [r.id, [r.x, r.y]]),
+      );
+      out.push({ phase: ride.phase, pot: [pot.x, pot.y, pot.z], mesh: m ? [m.x, m.y, m.z] : null, links });
+    }
+    return out;
+  }, JITTER_MS);
+  expect(frames.length).toBeGreaterThan(500); // gut 20 s unterwegs, eine ganze Runde
+  const arrive = frames.findIndex((f) => f.phase === 'arrive');
+  expect(arrive).toBeGreaterThan(200);
+  expect(frames.slice(arrive).every((f) => f.phase === 'arrive')).toBe(true); // ein Flug hält nie vor Tieren
+  const steps = (v: readonly number[][], dims: number) =>
+    v.slice(1).map((p, i) => Math.hypot(...p.slice(0, dims).map((c, j) => c - v[i]![j]!)));
+  const jerk = (d: readonly number[]) => Math.max(...d.slice(1).map((x, i) => Math.abs(x - d[i]!)));
+  const median = (d: readonly number[]) => [...d].sort((a, b) => a - b)[Math.floor(d.length / 2)]!;
+  // Lage: jedes Bild ein Stück weiter, etwa gleich weit (3 Felder je s · 35 ms), nie stehend, nie ein Sprung
+  const all = steps(
+    frames.map((f) => f.pot),
+    2,
+  ); // Schritt i: von Bild i zu Bild i + 1
+  const v = median(all.slice(3, arrive));
+  expect(v).toBeGreaterThan(0.07); // in der Runde dreht der Arm draußen über dem See etwas langsamer
+  expect(v).toBeLessThan(0.13);
+  // gleichmäßig bis in die Ankunft hinein: Das Bild läuft einen halben Takt hinter den Regeln und gleitet nach dem Takt,
+  // der „angekommen“ sagt, weiter, bis es den Kreis erreicht (früher sprang es dort fast einen halben Schritt der Regeln
+  // auf einmal, gut 0,45 Felder); erst dort hält es an, so plötzlich, wie die Regeln ohne sanftes Ankommen halten
+  const rest = all.findIndex((d, i) => i >= arrive && d < 0.5 * v);
+  expect(rest).toBeGreaterThan(arrive); // nach dem Takt der Ankunft gleitet es noch
+  const xy = all.slice(3, rest); // die ersten Bilder fährt er erst an
+  expect(Math.min(...xy)).toBeGreaterThan(0.5 * v);
+  expect(Math.max(...xy)).toBeLessThan(1.5 * v);
+  expect(jerk(xy)).toBeLessThan(0.25 * v); // früher: 0,003 und gleich darauf 0,195 (fast doppelt so weit wie im Mittel)
+  // bis zum Aussteigen nie ein Sprung, nie zurück: der letzte, kürzere Schritt der Regeln gleitet aus, dann steht es
+  expect(Math.max(...all.slice(rest))).toBeLessThan(1.5 * v);
+  expect(all.slice(-5).every((d) => d < 1e-9)).toBe(true);
+  // Höhe: steigt stufenlos (früher Stufen von 0,1 bis 0,3 Feldern)
+  const dz = frames.slice(1).map((f, i) => f.pot[2]! - frames[i]!.pot[2]!);
+  expect(dz.filter((d) => d > 1e-6).length).toBeGreaterThan(5);
+  expect(jerk(dz)).toBeLessThan(0.05);
+  // der Arm: das Glied an der Spitze genau über dem Topf; jedes andere bleibt, wo es ist, oder dreht mit, nie weiter als
+  // der Topf an der Spitze (früher rückten alle ein Stück, sobald eines dazukam)
+  for (const [i, f] of frames.entries()) {
+    const tip = f.links['kran:glied:spitze']!;
+    expect(Math.hypot(tip[0]! - f.pot[0]!, tip[1]! - f.pot[1]!)).toBeLessThan(1e-9);
+    const prev = frames[i - 1];
+    if (!prev) continue;
+    const pot = Math.hypot(f.pot[0]! - prev.pot[0]!, f.pot[1]! - prev.pot[1]!);
+    for (const [id, [x, y]] of Object.entries(f.links)) {
+      const was = prev.links[id];
+      if (was && id !== 'kran:glied:spitze')
+        expect(Math.hypot(x! - was[0]!, y! - was[1]!), id).toBeLessThan(pot + 1e-9);
+    }
+  }
+  // 3D: das Modell folgt dem Körper Bild für Bild genauso gleichmäßig
+  expect(frames.every((f) => !!f.mesh)).toBe(webgl);
+  if (webgl) {
+    const all3 = steps(
+      frames.map((f) => f.mesh!),
+      3,
+    );
+    const mesh = all3.slice(3, rest);
+    expect(Math.min(...mesh)).toBeGreaterThan(0.5 * v);
+    expect(jerk(mesh)).toBeLessThan(0.3 * v); // mit der Höhe beim Abheben und Landen
+    expect(Math.max(...all3.slice(rest))).toBeLessThan(1.5 * v);
+  }
+  if (webgl) await drawEvery(page, 1);
+  expect(errors).toEqual([]);
+});
+
 // Spielorte und Gute Nacht der Lava-Welt (#96, Aufgabe 10) über den Entwickler-Schalter (`?entwickler=lava,fahrt`): Auf
 // einem Zahlenstein schwebt seine Ziffer über der Figur, das Steinmännchen bekommt einen Stein (gespeichert nur im
 // Zustand, der Entwickler-Schalter speichert nichts), in 3D kommen die Dinge aus dem 3D-Teil; im Kachelofen-Bett liegt

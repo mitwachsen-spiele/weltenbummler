@@ -31,6 +31,11 @@ export default defineConfig({
   reporter: process.env.CI
     ? [['github'], ['json', { outputFile: 'test-results/report.json' }], ['html', { open: 'never' }]]
     : 'list',
+  // Ohne den Diff des Pull Requests in den Berichten: Playwright legt ihn in der Pipeline sonst zweimal in jeden
+  // Blob-Bericht (bei #121 105 KB). Schon gepackt lässt er sich kaum noch packen, und je nach Inhalt kann
+  // actions/download-artifact (unzip-stream) das Artefakt dann nicht mehr entpacken („unexpected end of file“):
+  // Der Bericht der Browser-Tests war bei #121 in jedem Versuch rot, obwohl alle Tests grün waren.
+  captureGitInfo: { commit: true, diff: false },
   use: { baseURL: 'http://localhost:4321', trace: 'retain-on-failure' },
   // Spiel-Tests (öffnen /) laufen mit Test-Uhr (e2e/helpers.ts) und standardmäßig in 2D: `--disable-3d-apis`
   // nimmt WebGL, das Spiel zeichnet wie ohne WebGL (Probe in larmic-mitwachsen.ts). Nur Tests mit Tag @3d, die das

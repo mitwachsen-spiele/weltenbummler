@@ -17,6 +17,7 @@ import { REINDEER, postParts, sledParts } from '../../../../data/games/worlds/ei
 import { dirTo } from '../../mitwachsen-free';
 import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import type { GoodNight, RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
+import { ridePos } from '../../../../lib/games/glide-clock';
 import type { State } from '../../mitwachsen-state';
 import type { Box } from '../../mitwachsen-view';
 import { standHeight, type GatePlace, type World } from '../../mitwachsen-world';
@@ -109,7 +110,7 @@ export function narrow(s: Spot, g: Pick<GatePlace, 'mid' | 'out'> | undefined): 
 /** Schlitten und Zugtier während der Fahrt: zwischen den Takten weiter (`frac`), bei reduzierter Bewegung in Sprüngen */
 function riding(r: Route, ride: Ride, at: RideAt, h: (x: number, y: number) => number): [Spot, Spot] {
   const len = r.path.length - 1;
-  let p = ride.phase === 'go' ? Math.max(0, ride.pos - ride.speed * (1 - at.frac)) : ride.pos;
+  let p = ridePos(ride, at);
   if (at.reduced && p < len) p = Math.floor(p / JUMP) * JUMP;
   return [along(r, ride, p, p, h, at.reduced), along(r, ride, p + 1, p, h, at.reduced)];
 }

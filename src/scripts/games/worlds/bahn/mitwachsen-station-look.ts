@@ -45,6 +45,7 @@ import {
 import { dirTo } from '../../mitwachsen-free';
 import { heraldOf, workOf } from '../../mitwachsen-herald';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
+import { ridePos } from '../../../../lib/games/glide-clock';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import { builtOf } from './mitwachsen-built';
@@ -311,8 +312,9 @@ export function puffOf(state: Pick<State, 'ride' | 'tick'>, world: World, at: Ri
 function seatAt(ride: NonNullable<State['ride']>, len: number, world: World, at: RideAt): number {
   const cap = ride.stopover ? capOf(world) : Infinity;
   const start = ride.from?.pos ?? 0;
-  const held = ride.stopover === 'ahead' && ride.pos >= cap - 1e-6;
-  const p = ride.phase === 'go' && !held ? Math.max(start, ride.pos - ride.speed * (1 - at.frac)) : ride.pos;
+  // auch beim Halt unterwegs, vor einem Tier und beim Ankommen weiter nach der glatten Uhr: Die Regeln rücken die Stände
+  // dann ohne Fahrt nach (`still` in mitwachsen-ride.ts), das Bild holt den halben Takt ohne Sprung auf
+  const p = ridePos(ride, at, start);
   if (!at.reduced || p >= len) return p;
   return p >= cap - 1e-6 ? cap : start;
 }

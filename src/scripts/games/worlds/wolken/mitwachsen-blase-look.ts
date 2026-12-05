@@ -21,6 +21,7 @@ import { parked } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
 import { VOICES } from '../../../../data/games/worlds/wolken/mitwachsen-wolken-stimmen';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
+import { ridePos } from '../../../../lib/games/glide-clock';
 import { lapsIn, type RideRoute } from '../../mitwachsen-rider';
 import type { State } from '../../mitwachsen-state';
 import type { Box, DrawDeco } from '../../mitwachsen-view';
@@ -168,7 +169,7 @@ function hoopBody(r: RideRoute, t: Track): RideBody[] {
 
 /** Wo die Blase unterwegs ist (Fortschritt `p`, glatt über die Felder, #65; bei reduzierter Bewegung in Sprüngen) */
 function flying(ride: Ride, r: RideRoute, t: Track, at: RideAt): Spot & { p: number } {
-  let p = ride.phase === 'go' ? Math.max(0, ride.pos - ride.speed * (1 - at.frac)) : ride.pos;
+  let p = ridePos(ride, at);
   if (at.reduced) p = Math.floor(p / JUMP) * JUMP;
   return { ...glide(r.path, p, at), z: t.z(p), p };
 }

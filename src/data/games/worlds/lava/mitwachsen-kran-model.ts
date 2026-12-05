@@ -2,8 +2,9 @@
 // in `front.ts`: vorn, rechts, unten, Länge, Breite, Höhe, Farbe, oben; eigene Voxel-Grafik, fein). Der Topf ist der
 // Kupfertopf des Stapftopfs ohne Beine und Deckel (`potParts`): geschlossen, der Rand reicht der Figur bis zur Brust, sie
 // sitzt auf dem weichen Kissen. Über ihm ein runder Bügel aus Messing (wie der Henkel eines Korbs, hoch über dem Kopf der
-// Figur), daran das Seil hinauf bis unter das letzte Glied des Arms; obenauf auf diesem Glied eine runde Messingkugel, auf
-// der Glitzi sitzt (`kranSpare`): Kugel und Glitzi liegen über dem Arm, nichts verdeckt sie.
+// Figur), daran das Seil hinauf bis in das letzte Glied des Arms; obenauf auf diesem Glied eine runde Messingkugel
+// (`tipParts`, sie gehört zum Glied, seit Aufgabe 17 „Kran ohne Ruckeln“: so bleibt sie fest am Arm, während der Topf
+// stufenlos steigt und sinkt), auf der Glitzi sitzt (`kranSpare`): Kugel und Glitzi liegen über dem Arm, nichts verdeckt sie.
 // Der Arm ist eine Reihe runder Glieder aus blaugrauem Metall (`linkParts`, je ein Körper, so liegt er in 2D und 3D
 // gleich, wie weit und wohin er auch zeigt). Der Mast steht fest am Ostufer (`mastBoxes`, Quader wie die Dinge der Welt):
 // runder Fuß aus Basalt, eine glatte Säule mit Messingringen, obenauf ein runder Drehkranz. Gold nur am Rand des Topfs
@@ -52,28 +53,26 @@ const BAIL_PARTS: readonly Part[] = [
   metal([-0.03, -HW - 0.05, BAIL - 0.05, 0.06, 2 * HW + 0.1, 0.05, ...KRAN_COLORS.brass]),
 ];
 
-/** Länge des Seils in festen Stufen von 0,1 Feldern (die 3D-Ansicht baut jede Form nur einmal) */
-export const ropeStep = (len: number) => Math.max(ROPE, Math.round(len * 10) / 10);
+/**
+ * Länge des Seils im Modell in festen Stufen von 0,1 Feldern (die 3D-Ansicht baut jede Form nur einmal), aufgerundet:
+ * Der Topf selbst hängt stufenlos (Aufgabe 17), das Stück Seil zu viel (unter 0,1) steckt im Glied an der Spitze
+ */
+export const ropeStep = (len: number) => Math.max(ROPE, Math.ceil(len * 10 - 1e-9) / 10);
 
 /**
  * Der hängende Topf, die Unterkante des Bauchs bei 0: Topf (`potParts`, goldener Rand bis zur ersten Fahrt, die Figur
- * darin), Bügel, Seil hinauf bis unter das Glied an der Spitze (`rope` Felder bis zur Mitte des Arms, `ropeStep`) und
- * obenauf auf diesem Glied die Kugel (ihre Unterkante auf der Oberkante des Glieds, so verdeckt der Arm sie nie)
+ * darin), Bügel und Seil hinauf bis zum Glied an der Spitze (`rope` Felder bis zur Mitte des Arms, `ropeStep`)
  */
 export const kranParts = (k: { gold?: boolean; rider?: boolean; rope: number }): Part[] => {
   const low = POT_SIZE.low - 0.02; // Unterkante des Bauchs im Modell des Topfs
   const pot = potParts(k).map(([f, r, z, ...rest]): Part => [f, r, z - low, ...rest]);
-  return [
-    ...pot,
-    ...BAIL_PARTS,
-    [-0.025, -0.025, BAIL, 0.05, 0.05, k.rope - LINK_H / 2, ...KRAN_COLORS.rope],
-    metal([-BALL / 2, -BALL / 2, BAIL + k.rope + LINK_H / 2, BALL, BALL, BALL, ...KRAN_COLORS.brass]),
-  ];
+  return [...pot, ...BAIL_PARTS, [-0.025, -0.025, BAIL, 0.05, 0.05, k.rope - LINK_H / 2, ...KRAN_COLORS.rope]];
 };
 
 /**
  * Glitzi sitzt oben auf der Kugel an der Spitze des Arms (#96: `RideSpec.perch`, `RideBody.spare`): verkleinert wie auf
- * dem Deckelknauf des Stapftopfs, die Höhe hängt am Seil (über dem Glied an der Spitze, nichts verdeckt ihn)
+ * dem Deckelknauf des Stapftopfs, die Höhe über dem Topf hängt an der Länge des Seils (`rope` genau, nicht in Stufen:
+ * über dem Glied an der Spitze, nichts verdeckt ihn)
  */
 export const kranSpare = (rope: number) => ({ f: 0, r: 0, z: BAIL + rope + LINK_H / 2 + BALL, scale: 0.36 }) as const;
 
@@ -86,6 +85,12 @@ export const linkParts = (dark: boolean): Part[] => {
   const [s, t] = dark ? KRAN_COLORS.dark : KRAN_COLORS.steel;
   return [metal([-0.16, -0.12, 0, 0.32, 0.24, LINK_H, s, t]), metal([-0.12, -0.16, 0, 0.24, 0.32, LINK_H, s, t])];
 };
+
+/** Das Glied an der Spitze: hell, obenauf die Messingkugel (ihre Unterkante auf seiner Oberkante, der Arm verdeckt sie nie) */
+export const tipParts = (): Part[] => [
+  ...linkParts(false),
+  metal([-BALL / 2, -BALL / 2, LINK_H, BALL, BALL, BALL, ...KRAN_COLORS.brass]),
+];
 
 // ---------- Mast ----------
 
