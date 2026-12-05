@@ -1,15 +1,16 @@
 // Spielstand der Lava-Welt – rein, nur im Welt-Paket der Lava-Welt: ihr eigener Eintrag `packs.lava` (das Paket liest
-// und schreibt ihn selbst, der Kern trägt ihn nur). Seit Aufgabe 5 (#96, Plan docs/games/lavawelt.md): `punkt`, wie weit
-// Pünktchen ist (`stage`: `faellig` beim Einschlafen, `bereit` nach „Komm mit“, `offen`, wenn das Lavator offen ist;
-// `schlaeft`: kam am Abend schlafend, wacht am nächsten echten Spieltag auf), `bett`, das Bett, an dem er sitzt (die
-// Gegend, in deren Bett die Figur zuletzt eingeschlafen ist, seit er fällig ist), und `platten`, wie viele Basaltplatten
-// der Plattenreihe am Vorfeld des Lavators liegen (0 … `ROW`; einmal ganz gelegt, bleibt sie Weg der Welt). Eigener Eintrag
-// statt `packs.fahrt`, weil Pünktchen kein Fahrzeug ist (der Glutballon bekommt dort seinen). Glitzi (Paket der
-// Wolkenwelt) liest nur `punkt.stage` mit, um Kind und Pünktchen zum Vorfeld zu fliegen (`lavaTrip` in
-// worlds/wolken/mitwachsen-flight.ts); das Format bleibt darum so. Kein neues Format des Spielstands (`VERSION` bleibt):
-// Ältere Stände ohne Eintrag gelten als „noch nicht da“, ein kaputter Eintrag oder ein unbekanntes Bett fällt weg,
-// andere Felder bleiben, wie sie sind. Seit Aufgabe 10: `turm`, wie hoch die Steinmännchen auf der obersten Terrasse
-// sind (je eines 0 … `CAIRN_TOP` Steine, als Liste; fehlt sie oder ist eine Stufe kaputt, zählt sie als 0).
+// und schreibt ihn selbst, der Kern trägt ihn nur). Seit Aufgabe 5 (#96, Plan docs/games/lavawelt.md): `punkt`, wie
+// weit Pünktchen ist (`stage`: `faellig` beim Einschlafen, `bereit`, sobald er die Figur am Vorfeld begrüßt hat,
+// `offen`, wenn das Lavator offen ist; `schlaeft`: kam am Abend schlafend, wacht am nächsten echten Spieltag auf),
+// `bett`, das Bett, an dem er sitzt (die Gegend, in deren Bett die Figur zuletzt eingeschlafen ist, seit er fällig
+// ist), und `platten`, wie viele Basaltplatten der Plattenreihe am Vorfeld des Lavators liegen (0 … `ROW`; einmal ganz
+// gelegt, bleibt sie Weg der Welt). Eigener Eintrag statt `packs.fahrt`, weil Pünktchen kein Fahrzeug ist (der
+// Glutballon bekommt dort seinen). Seit Aufgabe 14 („Mit dem Ballon zum Tor“): `ballon`, wo der Glutballon des
+// Ereignisses steht (`tor`: gelandet am Vorfeld des Lavators; fehlt: am Bett; fällt weg, sobald das Lavator offen ist);
+// `bett` ist dann das Bett, an dem er morgens steht. Kein neues Format des Spielstands (`VERSION` bleibt): Ältere
+// Stände ohne Eintrag gelten als „noch nicht da“, ein kaputter Eintrag oder ein unbekanntes Bett fällt weg, andere
+// Felder bleiben, wie sie sind. Seit Aufgabe 10: `turm`, wie hoch die Steinmännchen auf der obersten Terrasse sind (je
+// eines 0 … `CAIRN_TOP` Steine, als Liste; fehlt sie oder ist eine Stufe kaputt, zählt sie als 0).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Pünktchen)
 
 import { REGION_IDS, type RegionId } from '../../../../data/games/mitwachsen';
@@ -51,6 +52,18 @@ export function punktBett(packs: Readonly<Record<string, unknown>>): RegionId | 
 /** Neuer Zustand der Pakete mit diesem Bett */
 export const withPunktBett = (packs: Readonly<Record<string, unknown>>, bett: RegionId): Record<string, unknown> =>
   withLava(packs, { bett });
+
+/** Steht der Glutballon des Ereignisses am Vorfeld des Lavators (`packs.lava.ballon` `tor`; sonst am Bett)? */
+export const ballonAtGate = (packs: Readonly<Record<string, unknown>>): boolean => lavaOf(packs).ballon === 'tor';
+
+/** Neuer Zustand der Pakete, in dem der Glutballon des Ereignisses am Vorfeld steht (`tor`) oder am Bett (Feld fehlt) */
+export function withBallonAt(packs: Readonly<Record<string, unknown>>, tor: boolean): Record<string, unknown> {
+  if (tor) return withLava(packs, { ballon: 'tor' });
+  if (!ballonAtGate(packs)) return { ...packs };
+  const lava = { ...lavaOf(packs) };
+  delete lava.ballon;
+  return { ...packs, lava };
+}
 
 /** Wie viele Platten der Reihe liegen (0 … `ROW`; ohne Eintrag oder kaputt: 0) */
 export function plattenOf(packs: Readonly<Record<string, unknown>>): number {

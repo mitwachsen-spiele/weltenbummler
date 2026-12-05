@@ -1,16 +1,16 @@
 // Bild und Ton von Pünktchen, dem Salamander der Lava-Welt (Welt-Paket der Lava-Welt, Haken `View2D.bodies`,
 // `heraldFx`, `lacks` und `ajar`), gleich für 2D und 3D – rein, ohne DOM und Three.js. Aufgabe 5 des Plans
-// docs/games/lavawelt.md (#96). Körper: der warme Stein neben dem Bett, an dem er sitzt (flach, dunkel, warmer Rand;
-// der Stein ist Sitz, keine Glut, das Bett glüht nie); in der Nacht, in der er fällig wird, leuchten darauf fünf
-// Pünktchen nacheinander auf (je `DOT_TICKS`, bei reduzierter Bewegung alle zugleich) und glimmen ruhig weiter; bei
-// „Komm mit“ (und wenn er wartend leise ruft) leuchten seine Punkte eins bis fünf über dem Rücken auf; im Flug mit Glitzi
-// sitzt er vorn auf dessen Hals (`pillion`, Glitzi gibt den Platz, worlds/wolken/mitwachsen-flight-look.ts); die
-// Plattenreihe am Vorfeld des Lavators: dunkle Basaltplatten, die Glut nur gedämpft in den Fugen, nie unter dem Fuß
-// (sie bleibt nach dem Öffnen als Weg). Töne in der C-Pentatonik, nichts lauter als die Tiere: „tschipp“, fünf Töne
-// aufwärts, leises „Zzz“, ein weiches Klopfen, je Platte ein leises aufsteigendes „blubb“ (jede zweite mit einem weißen
-// Dampfwölkchen), an der Kaskade vier weiche „tsss“ mit tiefem Ton und der Akkord beim Öffnen. Kein Rot, kein Feuer,
-// keine Funken: Was aufstiebt, ist weißer Dampf oder das Glitzern der Lava-Welt in Weiß, Vanille und Honig. Was dem Lavator fehlt (`lacks`): die erste noch nicht getroffene Art (alle offenen Welten samt
-// Wolken), dann Pünktchen selbst, bis er bereit ist und die Reihe liegt.
+// docs/games/lavawelt.md (#96), seit Aufgabe 14 („Mit dem Ballon zum Tor“): In der Nacht, in der er fällig wird,
+// leuchten neben dem Bett, wo morgens der Glutballon steht (`seatAt`), fünf Pünktchen nacheinander auf (je `DOT_TICKS`,
+// bei reduzierter Bewegung alle zugleich) und glimmen ruhig weiter; das Bett glüht nie. Nach dem Öffnen leuchten seine
+// Punkte eins bis fünf über dem Rücken auf, wenn er am warmen Stein antwortet; die Plattenreihe am Vorfeld des
+// Lavators: dunkle Basaltplatten, die Glut nur gedämpft in den Fugen, nie unter dem Fuß (sie bleibt nach dem Öffnen als
+// Weg). Töne in der C-Pentatonik, nichts lauter als die Tiere: „tschipp“, fünf Töne aufwärts, leises „Zzz“, ein weiches
+// Klopfen, je Platte ein leises aufsteigendes „blubb“ (jede zweite mit einem weißen Dampfwölkchen), an der Kaskade vier
+// weiche „tsss“ mit tiefem Ton und der Akkord beim Öffnen. Kein Rot, kein Feuer, keine Funken: Was aufstiebt, ist
+// weißer Dampf oder das Glitzern der Lava-Welt in Weiß, Vanille und Honig. Was dem Lavator fehlt (`lacks`): die erste
+// noch nicht getroffene Art (alle offenen Welten samt Wolken), dann Pünktchen selbst, bis er bereit ist und die Reihe
+// liegt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Pünktchen)
 
 import { DIRS, type Dir } from '../../../../lib/games/front';
@@ -23,7 +23,6 @@ import {
   PLATE_PARTS,
   PUNKT_FINE,
   SEAM_PARTS,
-  STONE_PARTS,
 } from '../../../../data/games/worlds/lava/mitwachsen-puenktchen-model';
 import { dirTo } from '../../mitwachsen-free';
 import { SPARKS } from '../../mitwachsen-glyphs';
@@ -35,28 +34,17 @@ import { standHeight, type World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { OPEN, STEPS } from './mitwachsen-glut';
 import { ROW, plattenOf, punktBett, punktOf } from './mitwachsen-lava-save';
-import {
-  CALL_EVERY,
-  GATE,
-  KOMM_FOR,
-  PUNKT,
-  atApron,
-  greetedAt,
-  punktHome,
-  punktReady,
-  rowAt,
-  stoneOf,
-} from './mitwachsen-puenktchen';
+import { GATE, KOMM_FOR, PUNKT, greetedAt, punktHome, punktReady, rowAt, seatAt } from './mitwachsen-puenktchen';
 import { yardOf } from './mitwachsen-lava';
 
-/** In der Nacht leuchtet je so viele Takte (0,5 s) ein Pünktchen mehr auf dem Stein auf */
+/** In der Nacht leuchtet je so viele Takte (0,5 s) ein Pünktchen mehr im Gras neben dem Bett auf */
 export const DOT_TICKS = 5;
-/** „Komm mit“: je so viele Takte (0,3 s) ein Punkt mehr über seinem Rücken, `KOMM_FOR` Takte (3 s) leuchten sie */
+/** Antwort am warmen Stein: je so viele Takte (0,3 s) ein Punkt mehr über seinem Rücken, `KOMM_FOR` Takte (3 s) leuchten sie */
 export const KOMM_TICKS = 3;
 /** Weißer Dampf (Plattenreihe, Kaskade): nie grau, nie Rauch */
 const STEAM = ['#ffffff', '#f6f6f2'] as const;
 /**
- * Glitzern bei „Komm mit“ und beim Öffnen: das der Lava-Welt (Weiß, Vanille, Honig wie an den Brücken), kein Orange,
+ * Glitzern beim Öffnen: das der Lava-Welt (Weiß, Vanille, Honig wie an den Brücken), kein Orange,
  * kein Gelb, nichts, das wie Funken aus Feuer aussieht
  */
 const GLITTER = SPARKS.lava;
@@ -95,9 +83,9 @@ const chord = (): Scored[] => [C5, 659.25, 783.99, 880, 1046.5].map((f): Scored 
 
 /**
  * Ton und Bild zu einem Ereignis von Pünktchen: fällig beim Einschlafen (`appear`: fünf ganz leise Töne aufwärts, wie
- * die Pünktchen auf dem Stein), zieht an ein anderes Bett (`nap`) oder schnarcht (`snore`: Zzz), „Komm mit“ (`wake`:
- * tschipp, fünf Töne aufwärts, Hüpfer, Glitzern in Weiß, Vanille und Honig), ruft leise oder tauscht den Platz (`call`), ist
- * am Vorfeld bzw. neben der Torplatte (`arrive`: Hüpfer, Herz), klopft (`tap`), eine Platte legt sich (`plate`), die
+ * die fünf Pünktchen im Gras neben dem Bett), merkt sich ein anderes Bett oder schläft ein (`nap`) oder schnarcht
+ * (`snore`: Zzz), ruft leise, hüpft voraus oder tauscht den Platz (`call`), begrüßt die Figur am Vorfeld (`arrive`:
+ * Hüpfer, Herz), klopft (`tap`), eine Platte legt sich (`plate`), die
  * Glutkaskade (`cool`: 0 Klopfen und vier „tsss“, 1 Akkord beim Öffnen, 2 Extra-Dampfring), tappst durch das Tor
  * (`board`); Ereignisse eines anderen Boten: undefined
  */
@@ -110,8 +98,6 @@ export function punktFx(e: HeraldEvent): RideFx | undefined {
     case 'nap':
     case 'snore':
       return { score: [ZZZ], zzz: true };
-    case 'wake':
-      return { score: [...tschipp(), ...five(0.2)], who: e.id, burst: GLITTER };
     case 'call':
       return { score: tschipp(0, 0.03), who: e.id };
     case 'arrive':
@@ -152,8 +138,8 @@ const groundOf =
     standHeight(world, state.openGates, x, y) ?? world.cell(x, y).h;
 
 /**
- * Körper je Bild: der warme Stein am Bett (solange Pünktchen fällig oder bereit ist), nachts die fünf Pünktchen darauf,
- * bei „Komm mit“ seine Punkte über dem Rücken, im Flug mit Glitzi Pünktchen auf dessen Hals, die Plattenreihe
+ * Körper je Bild: in der Nacht, in der er fällig wird, die fünf Pünktchen im Gras neben dem Bett (wo morgens der
+ * Glutballon steht), die Plattenreihe
  */
 export function punktBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
   const h = groundOf(world, state);
@@ -161,28 +147,12 @@ export function punktBodies(state: State, world: World, at: RideAt): readonly Ri
   const out: RideBody[] = [...plates(state, world, h)];
   if (!p || p.stage === 'offen' || state.openGates.includes(GATE)) return out;
   const bett = punktBett(state.packs);
-  const stone = bett && stoneOf(world, bett);
-  if (stone) {
-    const [x, y] = stone;
-    out.push({ id: 'lava:stein', key: 'lava:stein', x, y, z: h(x, y), dir: 's', parts: STONE_PARTS, foot: 0 });
-    if (state.sleeping && p.stage === 'faellig') out.push(...nightDots(state, stone, h(x, y), at));
-  }
-  if (state.ride?.id === 'wolken' && punktReady(state.packs))
-    out.push({
-      id: 'lava:punkt:hals',
-      key: 'lava:punkt:hals',
-      x: 0,
-      y: 0,
-      z: 0,
-      dir: 's',
-      parts: PUNKT_FINE,
-      pillion: true,
-    });
-  out.push(...kommMit(state, world, h, at));
+  const seat = bett && seatAt(world, bett);
+  if (seat && state.sleeping && p.stage === 'faellig') out.push(...nightDots(state, seat, h(...seat), at));
   return out;
 }
 
-/** Nachts auf dem Stein: fünf Pünktchen nebeneinander, je `DOT_TICKS` eins mehr (reduzierte Bewegung: alle zugleich) */
+/** Nachts neben dem Bett: fünf Pünktchen nebeneinander, je `DOT_TICKS` eins mehr (reduzierte Bewegung: alle zugleich) */
 function nightDots(state: State, [x, y]: readonly [number, number], z: number, at: RideAt): RideBody[] {
   const t = state.tick - state.sleptAt + at.frac;
   const lit = at.reduced ? 5 : Math.max(0, Math.min(5, Math.floor(t / DOT_TICKS) + 1));
@@ -191,21 +161,11 @@ function nightDots(state: State, [x, y]: readonly [number, number], z: number, a
     key: 'lava:punkt',
     x: x + (i - 2) * 0.13,
     y: y + (i % 2 ? 0.08 : -0.04),
-    z: z + 0.1,
+    z: z + 0.02, // im Gras (bis Aufgabe 14 auf seinem Stein)
     dir: 's',
     parts: DOT_PARTS,
     foot: 0,
   }));
-}
-
-/**
- * „Komm mit“ (und sein leiser Ruf beim Warten am Stein): Seine fünf Punkte leuchten über dem Rücken nacheinander auf, je
- * `KOMM_TICKS` einer mehr, `KOMM_FOR` Takte lang (reduzierte Bewegung: alle zugleich); nicht am Vorfeld, dort klopft er
- */
-function kommMit(state: State, world: World, h: H, at: RideAt): RideBody[] {
-  const d = state.animals.find((a) => a.id === PUNKT);
-  if (!d || d.nap || d.rest <= 0 || d.rest > CALL_EVERY || atApron(state, world)) return [];
-  return litDots(d.x, d.y, h(d.x, d.y), d.dir, CALL_EVERY - d.rest + at.frac, at.reduced);
 }
 
 /**
@@ -234,7 +194,7 @@ export const ON_STONE = 0.2;
 /**
  * Tagsüber nach dem Öffnen (Nachtrag zu #96): Pünktchen sitzt auf seinem warmen Stein links neben dem Kachelofen-Bett,
  * ruhig, mit offenen Augen, seine fünf Punkte glimmen weich (`PUNKT_FINE`), und schaut zur Figur. Ist sie in den Stein
- * gelaufen, leuchten seine Punkte über dem Rücken nacheinander auf (`greetedAt`, wie bei „Komm mit“). Schläft die Figur,
+ * gelaufen, leuchten seine Punkte über dem Rücken nacheinander auf (`greetedAt`, `litDots`). Schläft die Figur,
  * liegt er dort zur guten Nacht eingerollt (mitwachsen-lava-nacht-look.ts), sonst ist er nicht da. Leer ohne Lava-Welt
  * oder bevor das Lavator mit ihm aufging
  */

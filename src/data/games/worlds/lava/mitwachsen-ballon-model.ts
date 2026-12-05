@@ -6,7 +6,8 @@
 // bringt das Paket der Wolkenwelt als Mitfahrer, `RideBody.spare`). Varianten: goldener Korbrand bis zur ersten Fahrt
 // (Aktionsgold: Hier geht es los), Wimpel mit drei Glutkugeln nach der Festfahrt (Aufgabe 10), Glutstein aus nach
 // „Gute Nacht“, die Hülle kurz praller beim „Puff“. Dazu der Basaltkreis an beiden Halten und Pünktchen, der am Halt
-// in der Bucht auf seinem Stein sitzt und grüßt (fünf Punkte, die nacheinander aufleuchten). Kein Rot, keine Zähne,
+// in der Bucht auf seinem Stein sitzt und grüßt (fünf Punkte, die nacheinander aufleuchten); beim Ereignis (Aufgabe
+// 14) seine fünf Punkte ringsum auf dem Korb. Kein Rot, keine Zähne,
 // keine Stacheln, alles rund.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Glutballon)
 
@@ -127,12 +128,41 @@ const RIDER: readonly Part[] = figureParts(LOOK)
  */
 export const BALLON_PERCH = { f: 0.04, r: 0.3, z: 0.5, scale: 0.36 } as const;
 
+/**
+ * Pünktchens fünf Punkte ringsum auf dem Korb (#96 Aufgabe 14: Der Ballon des Ereignisses gehört zu ihm): je Seite fünf
+ * kleine runde Punkte in Orange und Honig auf halber Höhe der Wand, leicht versetzt, sie leuchten weich wie seine
+ */
+const DOT = 0.07;
+const SIDE_DOTS: readonly Part[] = [-0.2, -0.1, 0, 0.1, 0.2].flatMap((r, i): Part[] => {
+  const z = 0.2 + (i % 2 ? 0.05 : 0);
+  return [
+    [0.32, r - DOT / 2, z, 0.02, DOT, DOT, ...C.ember], // vorn
+    [-0.34, r - DOT / 2, z, 0.02, DOT, DOT, ...C.ember], // hinten
+    [r - DOT / 2, 0.32, z, DOT, 0.02, DOT, ...C.ember], // rechts
+    [r - DOT / 2, -0.34, z, DOT, 0.02, DOT, ...C.ember], // links
+  ];
+});
+
 /** Variante des Glutballons */
-export type BallonLook = { gold: boolean; pennant: boolean; lit: boolean; seated: boolean; puff: boolean };
+export type BallonLook = {
+  gold: boolean;
+  pennant: boolean;
+  lit: boolean;
+  seated: boolean;
+  puff: boolean;
+  dots?: boolean;
+};
 /** Teile des Glutballons in seiner Variante (Mitte auf dem Feld des Sitzes, vorn in Fahrtrichtung) */
 export const ballonParts = (k: BallonLook): Part[] => [
   ...dress(
-    [...basket(k.gold), ...ROPES, ...ember(k.lit), ...envelope(k.puff ? 1.06 : 1), ...(k.pennant ? PENNANT : [])],
+    [
+      ...basket(k.gold),
+      ...ROPES,
+      ...ember(k.lit),
+      ...envelope(k.puff ? 1.06 : 1),
+      ...(k.pennant ? PENNANT : []),
+      ...(k.dots ? SIDE_DOTS : []),
+    ],
     DRESS,
   ),
   ...(k.seated ? RIDER : []), // die Figur ist schon fein

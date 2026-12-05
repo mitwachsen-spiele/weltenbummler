@@ -14,10 +14,14 @@
 // (`BEND`, `roundPath`), die Felder folgen dem Bogen (`cellsAlong`), das Bild liest den Bogen (`bendOf`); er hebt
 // sanft ab und landet sanft (`RideRoute.ease`, `EASE`) und fliegt längs des Bogens so schnell wie Schlitten und Zug,
 // im Bild gleichmäßig (`pace` 0,8, `RideRoute.seen`).
+// Seit Aufgabe 14 („Mit dem Ballon zum Tor“) bringt er das Kind beim Ereignis vom Bett zum Vorfeld des Lavators: Solange
+// Pünktchen fällig oder bereit ist (`torOn`), steht er morgens neben dem Bett und fliegt nur hin (`RideRoute.oneway`) zum
+// Vorfeld, gelandet von dort nur zurück (`torRoute`; Wegpunkte, Bett und Lockruf in mitwachsen-ballon-tor.ts), mit
+// derselben Glättung; schläft Pünktchen seit dem Abend, schläft er mit (`asleep`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Glutballon)
 
 import { cellsAlong, roundPath, type Curve } from '../../../../lib/games/curve';
-import { REGIONS, type Point } from '../../../../data/games/mitwachsen';
+import { REGIONS, type Point, type RegionId } from '../../../../data/games/mitwachsen';
 import { RIDES, type RideId } from '../../../../data/games/mitwachsen-rides';
 import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import { BESIDE, plateRow } from '../../mitwachsen-bay';
@@ -25,6 +29,9 @@ import { platformCells } from '../../mitwachsen-portal';
 import { key } from '../../mitwachsen-ride-kit';
 import { full } from '../../mitwachsen-guide';
 import { stageOf, withRiddenAlways } from '../../mitwachsen-ride-save';
+import { ballonAtGate, punktBett, withBallonAt, withPunktBett } from './mitwachsen-lava-save';
+import { torAsleep, torBed, torOn, torWays } from './mitwachsen-ballon-tor';
+import { BEDS } from './mitwachsen-puenktchen';
 import type { RideRoute, Rider, Vehicle } from '../../mitwachsen-rider';
 import { line } from '../../mitwachsen-worldpath';
 import { standHeight, type GatePlace, type World } from '../../mitwachsen-world';
@@ -174,30 +181,34 @@ const bends = new WeakMap<RideRoute, Bend>();
 export const bendOf = (r: RideRoute): Bend | undefined => bends.get(r);
 
 /**
- * Strecke aus Wegpunkten: geschwungen (Ecken als Bögen mit Halbmesser `BEND`), die Felder darunter ohne Höhe, Halte an
- * beiden Enden, fliegt, hebt sanft ab und landet sanft (`EASE`); null, wenn sie über eine Torplatte führt oder neben
- * dem Sitz in der Bucht kein Feld für Pünktchens Stein frei lässt
+ * Strecke aus Wegpunkten: geschwungen (Ecken als Bögen mit Halbmesser `radius`, sonst `BEND`), die Felder darunter ohne
+ * Höhe, Halte an beiden Enden, fliegt, hebt sanft ab und landet sanft (`EASE`); null, wenn sie über eine Torplatte führt
+ * oder neben dem Sitz in der Bucht kein Feld für Pünktchens Stein frei lässt. `tor`: die Fahrt des Ereignisses (Aufgabe
+ * 14), nur hin, ohne Stein und ohne Warteplätze
  */
-function airRoute(world: World, points: readonly Point[]): RideRoute | null {
-  const curve = roundPath(points, BEND);
+function airRoute(world: World, points: readonly Point[], radius = BEND, tor = false): RideRoute | null {
+  const curve = roundPath(points, radius);
   const { path, arcs } = cellsAlong(curve);
   if (path.length < 2 || path.some(([x, y]) => world.cell(x, y).plate)) return null;
   const on = new Set(path.map((p) => key(...p)));
   const [home, out] = [path[0]!, path.at(-1)!];
-  const stone = stoneAt(home, path[1]!, on);
-  if (!stone) return null;
-  const shed = [stone];
+  const stone = tor ? undefined : stoneAt(home, path[1]!, on);
+  if (!tor && !stone) return null;
+  const shed = stone ? [stone] : [];
   const keep = new Set([...circleOf(home), ...circleOf(out), ...path].map((p) => key(...p)));
   const r: RideRoute = {
     path,
     stops: { home, out },
     shed,
-    seats: { home: seatsAt(world, 'lava', home, keep), out: seatsAt(world, 'lichtung', out, keep) },
+    seats: tor
+      ? { home: [], out: [] }
+      : { home: seatsAt(world, 'lava', home, keep), out: seatsAt(world, 'lichtung', out, keep) },
     on,
     solo: true, // ohne Zugtier: Am Halt belegt er nur sein Feld (dazu Pünktchens Stein in der Bucht)
     air: true,
     ease: EASE,
     seen: arcs, // Dauer und Tempo je Feld aus dem Bogen: im Bild gleichmäßig und so schnell, wie er aussieht
+    ...(tor && { oneway: true as const }),
   };
   bends.set(r, { curve, arcs });
   return r;
@@ -246,6 +257,31 @@ function build(world: World): RideRoute | null {
   const { way } = w;
   return airRoute(world, way) ?? airRoute(world, [...way.slice(0, -1), world.homes.lichtung.bed, way.at(-1)!]); // um eine fremde Platte herum
 }
+
+/** Halbmesser, mit denen die Fahrt des Ereignisses versucht wird: erst wie sonst, dann enger (nie über eine Torplatte) */
+const TOR_BENDS = [BEND, BEND / 2, 2] as const;
+const tors = new WeakMap<World, Map<string, RideRoute | null>>();
+
+/**
+ * Die Fahrt des Ereignisses (Aufgabe 14, je Welt, Bett und Richtung einmal): vom Platz neben dem Bett der Gegend `bett`
+ * zum Landeplatz am Vorfeld des Lavators, nur hin; `back`: gelandet von dort zurück an dieses Bett. Der erste Weg aus
+ * `torWays`, der mit einem der Halbmesser `TOR_BENDS` über keine Torplatte führt; undefined ohne Weg
+ */
+export function torRoute(world: World, bett: RegionId, back = false): RideRoute | undefined {
+  let all = tors.get(world);
+  if (!all) tors.set(world, (all = new Map<string, RideRoute | null>()));
+  const k = `${bett}/${back ? 'heim' : 'hin'}`;
+  if (!all.has(k)) {
+    let r: RideRoute | null = null;
+    for (const way of torWays(world, bett))
+      for (const radius of TOR_BENDS) r ??= airRoute(world, back ? [...way].reverse() : way, radius, true);
+    all.set(k, r);
+  }
+  return all.get(k) ?? undefined;
+}
+
+/** Ist `r` eine Fahrt des Ereignisses (Aufgabe 14)? */
+export const isTor = (r: RideRoute): boolean => !!r.oneway;
 
 /** Halbmesser der Runde über der Lichtung auf der Festfahrt (Felder) */
 export const LOOP_R = 5;
@@ -311,6 +347,14 @@ export const feastDue = (s: Pick<Rider, 'packs' | 'garden'>): boolean =>
 export const ballon: Vehicle = {
   spec: BALLON_SPEC,
   route(world, s) {
+    if (torOn(s)) {
+      // das Ereignis (Aufgabe 14): am Bett hin zum Vorfeld, gelandet zurück; nachts nicht am Bett (dort leuchten dann
+      // Pünktchens fünf Punkte, morgens steht er da)
+      const r = s as Partial<Rider> & Pick<Rider, 'packs'>;
+      const bett = torBed(world, r);
+      if (!bett || (r.sleeping && r.ride?.id !== BALLON)) return undefined;
+      return torRoute(world, bett, ballonAtGate(s.packs));
+    }
     if (!s.openGates.includes(BALLON_SPEC.gate)) return undefined;
     // die Festfahrt: solange sie läuft, sonst wenn sie fällig ist und die Figur in der Lava-Welt ist (von dort geht die
     // Heimfahrt los); die Fahr-Engine reicht den ganzen Zustand herein
@@ -322,7 +366,17 @@ export const ballon: Vehicle = {
     return (fest && feastRoute(world)) || ballonRoute(world);
   },
   feast: (s, world) => world.realm(s.player.x, s.player.y) === 'lava' && feastDue(s),
+  // beim Ereignis: Beim Abheben merkt er sich das Bett, von dem er kommt (dorthin fliegt er gelandet zurück)
+  depart(s, world) {
+    const realm = world.realm(s.player.x, s.player.y); // noch am Sitz neben dem Bett
+    if (torOn(s) && !ballonAtGate(s.packs) && BEDS.includes(realm) && realm !== punktBett(s.packs))
+      s.packs = withPunktBett(s.packs, realm);
+    return false;
+  },
+  asleep: (s) => torAsleep(s),
   landed(s) {
-    s.packs = withRiddenAlways(s.packs, BALLON);
+    // beim Ereignis steht er danach am Vorfeld bzw. wieder am Bett; seine erste Fahrt als Pendel kommt erst noch
+    if (torOn(s)) s.packs = withBallonAt(s.packs, !ballonAtGate(s.packs));
+    else s.packs = withRiddenAlways(s.packs, BALLON);
   },
 };

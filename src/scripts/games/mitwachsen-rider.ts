@@ -175,6 +175,11 @@ export type Vehicle = {
   onward?(s: Rider, world: World, at: End): { to: End; pos: number } | undefined;
   /** Rundfahrt (`RideRoute.loop`): so viele Runden fährt sie beim nächsten Einsteigen (1 bis `MAX_LAPS`; ohne: eine) */
   laps?(s: Rider, world: World): number;
+  /**
+   * Schläft es gerade am Halt (der Glutballon des Ereignisses, wenn Pünktchen seit dem Abend schläft, #96 Aufgabe 14)?
+   * Dann wie ein Fahrzeug, dem ein Paket fehlt (`Rider.dozing`): Es schnarcht beim Anstoßen, niemand steigt ein
+   */
+  asleep?(s: Pick<Rider, 'packs' | 'openGates'>): boolean;
 };
 
 /** Die Fahr-Engine (Paket der Fahrzeuge, `WorldRules.ride`): macht aus den Fahrzeugen der geladenen Pakete ihre Regeln */

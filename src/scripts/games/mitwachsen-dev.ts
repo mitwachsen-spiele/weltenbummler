@@ -36,7 +36,8 @@
 // wacht im Bett im Dampftal auf, das Lavator bleibt zu. Mit `&salamander=1` (Aufgabe 5) ist Pünktchen fällig: Eis-,
 // Höhlen- und Wolkentor offen, Glitzi Begleiter, jede Art samt Wolken getroffen (die Pakete von Eis-Welt, Grotte,
 // Wolkenwelt und die Fahr-Engine kommen mit); die Figur wacht im Bett aus `&bett=` auf (`lichtung`, `eis`, `hoehle`,
-// `wolken`, sonst die Lichtung), Pünktchen sitzt auf dem warmen Stein daneben; mit `&abend=1` kam er schlafend.
+// `wolken`, sonst die Lichtung), daneben steht seit Aufgabe 14 der Glutballon, Pünktchen wartet am Vorfeld des
+// Lavators; mit `&abend=1` kam er schlafend (der Ballon schläft mit).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
 import { REGIONS, animalId, type RegionId } from '../../data/games/mitwachsen';
@@ -95,10 +96,11 @@ export const DEV_DIG = 'graben';
 export const DEV_DRAGON = 'drache';
 /**
  * Pünktchen vorspielen (`&salamander=1`, mit `?entwickler=lava`, #96 Aufgabe 5): Eis-, Höhlen- und Wolkentor offen (die
- * Pakete von Eis-Welt, Grotte und Wolkenwelt kommen mit, dazu die Fahr-Engine: Glitzi fliegt), Glitzi Begleiter (Stufe
- * `offen`), jede Art von Lichtung, Eis, Höhle und Wolken getroffen, Pünktchen fällig (`packs.lava.punkt`, Stufe
- * `faellig`) am Bett aus `&bett=` (`lichtung`, `eis`, `hoehle` oder `wolken`, sonst die Lichtung); die Figur wacht dort
- * auf, er sitzt auf dem warmen Stein daneben, Glitzi liegt mit ihr am Bett. Mit `&abend=1` kam er schlafend (`schlaeft`)
+ * Pakete von Eis-Welt, Grotte und Wolkenwelt kommen mit, dazu die Fahr-Engine: Glitzi und der Glutballon fliegen),
+ * Glitzi Begleiter (Stufe `offen`), jede Art von Lichtung, Eis, Höhle und Wolken getroffen, Pünktchen fällig
+ * (`packs.lava.punkt`, Stufe `faellig`) am Bett aus `&bett=` (`lichtung`, `eis`, `hoehle` oder `wolken`, sonst die
+ * Lichtung); die Figur wacht dort auf, daneben steht der Glutballon (Aufgabe 14), Glitzi liegt mit ihr am Bett,
+ * Pünktchen wartet am Vorfeld des Lavators. Mit `&abend=1` kam er schlafend (`schlaeft`, der Ballon schläft mit)
  */
 export const DEV_SALAMANDER = 'salamander';
 /** Der Pinguin, der zur Eis-Welt führt (`PENGUIN` in mitwachsen-meadow.ts) */

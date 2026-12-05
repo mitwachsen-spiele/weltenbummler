@@ -1,18 +1,20 @@
-// Die Glutkaskade erkaltet – rein, ohne DOM: das Ritual am Lavator mit Pünktchen (Plan docs/games/lavawelt.md, Aufgabe 5,
-// #96; Teil A „Das Ritual an der Platte“). Teil des Welt-Pakets der Lava-Welt (`rules.ritual`, Form der Regeln eines
-// Boten, mitwachsen-herald.ts), Muster des Glitzerfeuers am Wolkentor. Auslöser wie an den anderen Toren: Die wache Figur
-// steht seit 0,4 s still auf der Torplatte des Lavators (`still`), das Tor ist zu und hat seinen Schlüssel (`keyOf`:
-// Pünktchen, nur mit dem Schalter), Pünktchen ist bereit (nach „Komm mit“, nicht seit dem Abend schlafend), und die
-// Plattenreihe liegt ganz bis zur Torplatte. Er sitzt auf der letzten Platte neben der Torplatte (nie auf ihr). Dann das
-// Vorspiel, in dem die Kamera zur Front dreht (`leadTicks`; in 2D und bei reduzierter Bewegung kommt die Postkarte),
-// danach ohne Zeitgrenze davor und ohne Zutun (etwa 4 s): Pünktchen klopft, die Risse der Torplatte glimmen in Orange und
-// Gelb (`cool` 0), die Kaskade erkaltet von oben Stufe für Stufe, das Becken am Fuß zuletzt, bei jeder Stufe ein weiches
-// „tsss“ mit weißem Dampfring (das Bild aus mitwachsen-gate-lava.ts, geführt über `glutAjar`), und nach `OPEN` Takten ist
-// das Tor offen (Ereignis `gate`, sofort gespeichert; `cool` 1 mit dem Akkord) und Pünktchens Stufe `offen`. Noch
-// `HEAVE_END` Takte (3 s), dann tappst er durch das Tor in seine Welt (`board`). Jede Taste lässt die Figur hüpfen und
-// einen zusätzlichen Dampfring aufsteigen (`cool` 2, höchstens alle `PUFF_GAP` Takte), nie ein Fehlerton. Der Zustand
-// steht wie beim Hau-ruck in `State.heave` (mit dem Tor `lava`, nicht gespeichert: Wer mitten darin neu lädt, findet das
-// Tor zu, die Platten liegen, Pünktchen sitzt am Stein). Bild und Ton in mitwachsen-puenktchen-look.ts.
+// Die Glutkaskade erkaltet – rein, ohne DOM: das Ritual am Lavator mit Pünktchen (Plan docs/games/lavawelt.md, Aufgabe
+// 5, #96; Teil A „Das Ritual an der Platte“). Teil des Welt-Pakets der Lava-Welt (`rules.ritual`, Form der Regeln eines
+// Boten, mitwachsen-herald.ts), Muster des Glitzerfeuers am Wolkentor. Auslöser wie an den anderen Toren: Die wache
+// Figur steht seit 0,4 s still auf der Torplatte des Lavators (`still`), das Tor ist zu und hat seinen Schlüssel
+// (`keyOf`: Pünktchen, nur mit dem Schalter), Pünktchen ist bereit (er hat die Figur am Vorfeld begrüßt, `arrive`;
+// nicht seit dem Abend schlafend), und die Plattenreihe liegt ganz bis zur Torplatte. Er sitzt auf der letzten Platte
+// neben der Torplatte (nie auf ihr). Dann das Vorspiel, in dem die Kamera zur Front dreht (`leadTicks`; in 2D und bei
+// reduzierter Bewegung kommt die Postkarte), danach ohne Zeitgrenze davor und ohne Zutun (etwa 4 s): Pünktchen klopft,
+// die Risse der Torplatte glimmen in Orange und Gelb (`cool` 0), die Kaskade erkaltet von oben Stufe für Stufe, das
+// Becken am Fuß zuletzt, bei jeder Stufe ein weiches „tsss“ mit weißem Dampfring (das Bild aus mitwachsen-gate-lava.ts,
+// geführt über `glutAjar`), und nach `OPEN` Takten ist das Tor offen (Ereignis `gate`, sofort gespeichert; `cool` 1 mit
+// dem Akkord), Pünktchens Stufe `offen`, und der Glutballon des Ereignisses gehört wieder zum Pendel
+// (`packs.lava.ballon` fällt weg). Noch `HEAVE_END` Takte (3 s), dann tappst er durch das Tor in seine Welt (`board`).
+// Jede Taste lässt die Figur hüpfen und einen zusätzlichen Dampfring aufsteigen (`cool` 2, höchstens alle `PUFF_GAP`
+// Takte), nie ein Fehlerton. Der Zustand steht wie beim Hau-ruck in `State.heave` (mit dem Tor `lava`, nicht
+// gespeichert: Wer mitten darin neu lädt, findet das Tor zu, die Platten liegen, Pünktchen sitzt wieder am Anfang der
+// Plattenreihe). Bild und Ton in mitwachsen-puenktchen-look.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Pünktchen)
 
 import { keyOf, type Point } from '../../../../data/games/mitwachsen';
@@ -21,7 +23,7 @@ import { HEAVE_END, type Heave } from '../../mitwachsen-guide';
 import type { HeraldEvents as Events, HeraldRules, Heralded } from '../../mitwachsen-herald';
 import { lageOf, leadTicks } from '../../mitwachsen-turn-pace';
 import type { World } from '../../mitwachsen-world';
-import { ROW, plattenOf, withPunkt } from './mitwachsen-lava-save';
+import { ROW, plattenOf, withBallonAt, withPunkt } from './mitwachsen-lava-save';
 import { GATE, PUNKT, freeFor, punktReady, rowAt } from './mitwachsen-puenktchen';
 
 /** So lange (0,4 s) steht die Figur still auf der Torplatte, dann beginnt das Ritual (wie an den anderen Toren) */
@@ -93,10 +95,13 @@ function sit(s: Heralded, world: World, d: Heralded['animals'][number], door: { 
   return true;
 }
 
-/** Das Tor ist offen: zu den offenen Toren (Ereignis `gate`, sofort gespeichert), Pünktchens Stufe `offen` */
+/**
+ * Das Tor ist offen: zu den offenen Toren (Ereignis `gate`, sofort gespeichert), Pünktchens Stufe `offen`; wo der Ballon
+ * des Ereignisses stand (`ballon`), braucht niemand mehr
+ */
 function open(s: Heralded, door: { mid: Point }, events: Events) {
   if (!s.openGates.includes(GATE)) s.openGates.push(GATE);
-  s.packs = withPunkt(s.packs, { stage: 'offen' });
+  s.packs = withBallonAt(withPunkt(s.packs, { stage: 'offen' }), false);
   s.heave = { gate: GATE, n: 3, at: s.tick };
   events.push({ type: 'gate', id: GATE, at: 0 });
   cool(s, door, 1, events);

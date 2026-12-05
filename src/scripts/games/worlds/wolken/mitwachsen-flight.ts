@@ -21,25 +21,22 @@
 // Figur steigt zur Seite des Betts ab (`exit`), und er liegt sofort wieder mit Sattel auf dem Kissen (#73: gleich wieder
 // losfliegen; ein gehaltener Pfeil steigt nie ein, Antippen erst 3 s nach dem Aussteigen (`tapCalm`), wer aus Versehen
 // aufsitzt, steigt in den ersten 2 s mit einem Pfeil wieder ab). Bei reduzierter Bewegung fliegt er in ruhigen Sprüngen; Töne bleiben.
-// Seit #96 (Lava-Welt, Aufgabe 5): Hat Pünktchen „Komm mit“ gesagt und ist das Lavator noch zu (`lavaTrip`, liest nur
-// `packs.lava.punkt` des Pakets der Lava-Welt), fliegt er von jedem Bett Kind und Pünktchen (vorn auf seinem Hals, Bild in
-// mitwachsen-flight-look.ts) zum Vorfeld des Lavators (`lavaRoute`: wie seine Flüge von Bett zu Bett hinaus auf die
-// Lichtung, dann vor die Plattenreihe) und steht nach der Landung als Wesen neben der Figur. Dieser Flug ist nie sein
-// Fest: Ist es zugleich fällig, bleibt es für einen späteren Heimflug vom Wolkenbett.
+// Seit #96 Aufgabe 14 fliegt er Kind und Pünktchen nicht mehr zum Lavator (das macht der Glutballon der Lava-Welt);
+// den Weg aus Gletschertal und Grotte hinaus teilt er mit ihm (`wayOut` in mitwachsen-way-out.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Glitzi fliegt)
 
 import { flightPath } from '../../../../lib/games/flight';
-import { REGIONS, keyInPlay, type Point, type RegionId } from '../../../../data/games/mitwachsen';
+import { REGIONS, type Point, type RegionId } from '../../../../data/games/mitwachsen';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { WOLKEN } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
-import { BESIDE, plateRow, rowOf } from '../../mitwachsen-bay';
-import { freeNear } from '../../mitwachsen-free';
+import { plateRow } from '../../mitwachsen-bay';
 import { full } from '../../mitwachsen-guide';
 import { stageOf, withRidden } from '../../mitwachsen-ride-save';
 import type { RideRoute, Rider, Vehicle } from '../../mitwachsen-rider';
 import type { GatePlace, World } from '../../mitwachsen-world';
 import { RIDE, SHUTTLE, buddy, cushionOf, dracheAt, dracheOf, saddled } from './mitwachsen-drache';
 import { AFAR, add, gateAt, glides, perp, sideOf } from './mitwachsen-flight-way';
+import { wayOut } from '../../mitwachsen-way-out';
 import { bettOf, withBett } from './mitwachsen-wolken-save';
 import { key } from '../../mitwachsen-ride-kit';
 
@@ -101,12 +98,9 @@ function wayOf(world: World, bett: RegionId): { points: Point[]; hover: number; 
   const land = plateRow(w, u);
   const front = add(land, w.out, -FRONT);
   // aus einer Welt hinter einem Tor: zur Mündung ihres Gangs, durch die Tür neben ihrer Platte, ein Stück auf die Lichtung
-  const gate = REGIONS.find((r) => r.id === bett)?.behind;
-  const g = gate && world.gates.get(gate);
-  const side = g ? (sideOf(world, g) ?? BESIDE) : 0;
   // (aus der Grotte gleich zur Tür: senkrecht hinauf und über die Felsen, ihr Gang kann lang sein und biegen)
-  const mouth = g && bett === 'eis' ? [gateAt(g, g.deep, 0)] : [];
-  const out: Point[] = g ? [...mouth, gateAt(g, 0, side), plateRow(g, side), add(plateRow(g, side), g.out, -3)] : [];
+  const out = wayOut(world, bett);
+  if (!out) return null;
   return { points: [start, ...out, front, land], hover: bett === 'eis' ? 0 : HOVER, u, w };
 }
 
@@ -167,68 +161,6 @@ function buildBuddy(world: World, bett: RegionId, straight: boolean): RideRoute 
     airRoute(world, [...points, ...gang, cloud], hover, true) ??
     airRoute(world, [...out, bed, front, land, ...gang, cloud], hover, true) ??
     airRoute(world, [...out, home], hover, true)
-  );
-}
-
-/**
- * Fliegt er gerade Kind und Pünktchen zum Vorfeld des Lavators (#96, Lava-Welt Aufgabe 5)? Pünktchen hat „Komm mit“
- * gesagt (`packs.lava.punkt`, Stufe `bereit`, nicht seit dem Abend schlafend; Format in
- * worlds/lava/mitwachsen-lava-save.ts, hier nur gelesen, die Pakete importieren einander nicht), sein Schlüssel ist im
- * Spiel (nur mit dem Schalter `LAVA_LIVE`) und das Lavator zu
- */
-export function lavaTrip(s: { packs: Readonly<Record<string, unknown>>; openGates: readonly string[] }): boolean {
-  const lava = s.packs.lava as { punkt?: { stage?: unknown; schlaeft?: unknown } } | undefined;
-  const p = typeof lava === 'object' && lava !== null ? lava.punkt : undefined;
-  const open = s.openGates as Parameters<typeof keyInPlay>[1];
-  return p?.stage === 'bereit' && p.schlaeft !== true && !open.includes('lava') && keyInPlay('lava', open);
-}
-
-/** So viele Felder hinter dem Ende der Plattenreihe landet er (Pünktchen klopft am Feld davor) */
-export const LAVA_LAND = 2;
-const lavaFlights = new WeakMap<World, Map<string, RideRoute | null>>();
-
-/**
- * Der Flug zum Vorfeld des Lavators (#96, je Welt, Bett und Weg einmal), nur hin, vom Kissen am Bett, an dem er liegt:
- * von der Lichtung senkrecht hinauf und vor die Plattenreihe; vom Wolkenbett durch Gang und Tür des Wolkentors hinaus;
- * aus Gletschertal und Grotte durch die Tür ihrer Welt (wie der erste Flug), dann quer über die Lichtung vor die Reihe.
- * Er landet auf dem nächsten freien Feld der Lichtung `LAVA_LAND` Felder hinter ihrem Ende (nie auf einer Torplatte),
- * von der Lichtung her (`FRONT`). Ersatzweg um eine fremde Torplatte herum über das Lichtungsbett. Undefined ohne
- * Lavator, Kissen oder Platz
- */
-export function lavaRoute(world: World, bett: RegionId): RideRoute | undefined {
-  let all = lavaFlights.get(world);
-  if (!all) lavaFlights.set(world, (all = new Map<string, RideRoute | null>()));
-  if (!all.has(bett)) all.set(bett, buildLavaFlight(world, bett));
-  return all.get(bett) ?? undefined;
-}
-
-function buildLavaFlight(world: World, bett: RegionId): RideRoute | null {
-  const g = world.gates.get('lava');
-  const start = cushionOf(world, bett);
-  if (!g || !start) return null;
-  const nobody = { sleeping: true, player: { x: NaN, y: NaN }, animals: [], openGates: [] };
-  const ok = (x: number, y: number) => {
-    const c = world.cell(x, y);
-    return world.realm(x, y) === 'lichtung' && !c.plate && !c.rail && !c.portal;
-  };
-  const land = freeNear(nobody, world, rowOf(g, LAVA_LAND + 1).at(-1)!, ok);
-  if (!land) return null;
-  const tail = [add(land, g.out, -FRONT), land];
-  const bed = world.homes.lichtung.bed;
-  if (bett === 'lichtung')
-    return airRoute(world, [start, ...tail], HOVER, true) ?? airRoute(world, [start, bed, ...tail], HOVER, true);
-  if (bett === 'wolken') {
-    const w = world.gates.get('wolken');
-    const u = w && sideOf(world, w);
-    if (!w || u === null || u === undefined) return null;
-    const out = [start, gateAt(w, w.deep, u), gateAt(w, 0, u), plateRow(w, u), add(plateRow(w, u), w.out, -FRONT)];
-    return airRoute(world, [...out, ...tail], 0, true) ?? airRoute(world, [...out, bed, ...tail], 0, true);
-  }
-  const way = wayOf(world, bett);
-  if (!way) return null;
-  const out = way.points.slice(0, -2); // bis vor die Bucht seiner Welt
-  return (
-    airRoute(world, [...out, ...tail], way.hover, true) ?? airRoute(world, [...out, bed, ...tail], way.hover, true)
   );
 }
 
@@ -334,15 +266,11 @@ export const drache: Vehicle = {
       bett === 'wolken' && (ride?.id === RIDE ? ride.feast : !!garden && feastDue({ packs: s.packs, garden }));
     if (buddy(dracheOf(s.packs))) {
       if (!open) return undefined;
-      // Pünktchen hat „Komm mit“ gesagt: von jedem Bett zum Vorfeld des Lavators (#96), nie als Fest (das bleibt für
-      // einen späteren Heimflug fällig); gibt es den Flug nicht, wie immer von Bett zu Bett, ebenfalls ohne Fest
-      if (lavaTrip(s)) return lavaRoute(world, bett) ?? buddyRoute(world, bett, glides(world, bett));
       return (fest && feastRoute(world)) || buddyRoute(world, bett, glides(world, bett));
     }
     return open ? undefined : flightRoute(world, bett);
   },
-  // Fest und Flug zum Lavator schließen einander aus: Erst fliegt er mit Pünktchen zum Vorfeld (#96)
-  feast: (s) => !lavaTrip(s) && feastDue(s),
+  feast: (s) => feastDue(s),
   exit(s, world, end) {
     const r = end === 'out' && buddy(dracheOf(s.packs)) ? drache.route(world, s) : undefined;
     return r ? exitsAt(world, r) : [];
@@ -354,9 +282,8 @@ export const drache: Vehicle = {
     s.packs = withRidden(s.packs, RIDE);
     const w = world.gates.get('wolken')!; // ohne Wolkentor gibt es keinen Flug
     const goal = pal ? bedOfStop(world, r) : undefined; // erst die Strecke, dann das neue Bett
-    // wieder als Wesen, neben der Figur (in der Bucht des Wolkentors, am Vorfeld des Lavators zum Lavator gewandt)
-    const toward = world.gates.get('lava') && lavaTrip(s) ? world.gates.get('lava')!.mid : w.mid;
-    if (!goal) return void s.animals.push(dracheAt(r.stops.out, toward));
+    // wieder als Wesen, neben der Figur in der Bucht des Wolkentors, zum Tor gewandt
+    if (!goal) return void s.animals.push(dracheAt(r.stops.out, w.mid));
     // am Kissen des neuen Betts (auch der Rückfall aus Gletschertal und Grotte, #52): Er liegt gleich wieder mit Sattel
     // dort, die Figur steht mit ihm am Bett und kann sofort weiterfliegen (#73)
     s.packs = withBett(s.packs, goal);

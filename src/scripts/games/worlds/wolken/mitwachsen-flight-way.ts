@@ -11,21 +11,12 @@
 
 import { flightPath } from '../../../../lib/games/flight';
 import { REGIONS, type GateId, type Point, type RegionId } from '../../../../data/games/mitwachsen';
-import { BESIDE, plateRow } from '../../mitwachsen-bay';
-import { standHeight, type GatePlace, type World } from '../../mitwachsen-world';
+import { gateAt, sideOf } from '../../mitwachsen-way-out';
+import type { World } from '../../mitwachsen-world';
 
-export const add = (p: Point, d: Point, k: number): Point => [p[0] + d[0] * k, p[1] + d[1] * k];
-/** quer zum Tor (wie `plateRow`: u wächst nach [−out.y, out.x]) */
-export const perp = (g: Pick<GatePlace, 'out'>): Point => [-g.out[1], g.out[0]];
-/** Feld des Tors `g` bei Reihe `t` (0: Tür, positiv in den Gang, negativ zur Lichtung) und quer `u` */
-export const gateAt = (g: Pick<GatePlace, 'mid' | 'out'>, t: number, u: number): Point =>
-  add(add(g.mid, g.out, t), perp(g), u);
-const stands = (world: World, [x, y]: Point) => standHeight(world, [], x, y) !== null && !world.cell(x, y).plate;
-
-/** Seite neben der Torplatte, auf der er landet (`BESIDE`, sonst die andere); null, wenn keine begehbar ist */
-export function sideOf(world: World, g: GatePlace): number | null {
-  return [BESIDE, -BESIDE].find((u) => stands(world, plateRow(g, u))) ?? null;
-}
+// Bausteine des Wegs hinaus (Felder am Tor, Seite neben der Platte) liegen seit #96 Aufgabe 14 im Kern für die Pakete
+// (mitwachsen-way-out.ts), denn auch der Glutballon der Lava-Welt fliegt so aus jeder Welt hinaus
+export { add, gateAt, perp, sideOf } from '../../mitwachsen-way-out';
 
 /** Gletschertal und Grotte: die Betten, von denen er gerade über die Felsen fliegen kann */
 export const AFAR: readonly RegionId[] = ['eis', 'hoehle'];

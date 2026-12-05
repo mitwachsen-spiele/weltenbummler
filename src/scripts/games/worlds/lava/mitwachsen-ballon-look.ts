@@ -12,7 +12,9 @@
 // Ballon dort steht, abhebt oder landet und die Figur in der Nähe ist (`greeting`): Beim Aussteigen leuchten seine fünf Punkte nacheinander auf
 // („tschipp“, dann fünf Töne aufwärts), beim Abflug von dort winkt er mit einem „tschipp“. „Gute Nacht“: Steht der Ballon
 // in Sichtweite des Lichtungsbetts, pufft er leise, dann glimmt sein Glutstein nicht mehr. Töne in der C-Pentatonik,
-// leise und tief; kein Feuer, kein Rauch.
+// leise und tief; kein Feuer, kein Rauch. Seit Aufgabe 14 („Mit dem Ballon zum Tor“): Beim Ereignis steht er ohne
+// Basaltkreis neben dem Bett bzw. am Vorfeld, und Pünktchens fünf Punkte leuchten ringsum auf dem Korb (`dots`): Er
+// gehört zum Ereignis. Schläft Pünktchen seit dem Abend, schläft er mit (Glutstein aus, kein Goldrand).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Glutballon)
 
 import { arcAt } from '../../../../lib/games/curve';
@@ -39,7 +41,8 @@ import type { RideRoute } from '../../mitwachsen-rider';
 import type { State } from '../../mitwachsen-state';
 import { standHeight, type World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
-import { BALLON, BALLON_SPEC, EASE, ballon, bendOf, type Bend } from './mitwachsen-ballon';
+import { BALLON, BALLON_SPEC, EASE, ballon, bendOf, isTor, type Bend } from './mitwachsen-ballon';
+import { torAsleep, torOn } from './mitwachsen-ballon-tor';
 import { cloudParts } from './mitwachsen-lava-wetter-look';
 import { rowAt } from './mitwachsen-puenktchen';
 
@@ -209,15 +212,20 @@ function spotOf(state: State, world: World, r: RideRoute, h: H, at: RideAt): Spo
   return { x, y, z: h(x, y) + bob, dir: dirTo(next[0] - x, next[1] - y) };
 }
 
-/** Seine Variante: goldener Korbrand bis zur ersten Fahrt, Wimpel nach dem Fest, Glutstein, Figur, „Puff“ */
+/**
+ * Seine Variante: goldener Korbrand bis zur ersten Fahrt, Wimpel nach dem Fest, Glutstein, Figur, „Puff“, beim
+ * Ereignis Pünktchens Punkte auf dem Korb; schläft er mit Pünktchen, ohne Goldrand und mit dunklem Glutstein
+ */
 function lookOf(state: State, at: RideAt): BallonLook {
   const ride = own(state);
+  const asleep = torAsleep(state);
   return {
-    gold: !ride && !ridden(state.packs, BALLON) && !state.dozing?.includes(BALLON),
+    gold: !ride && !asleep && !ridden(state.packs, BALLON) && !state.dozing?.includes(BALLON),
     pennant: stageOf(state.packs, BALLON) === 'fest',
-    lit: !at.asleep?.includes(BALLON),
+    lit: !asleep && !at.asleep?.includes(BALLON),
     seated: !!ride,
     puff: !!ride && ride.phase === 'seated' && !at.reduced && state.tick - ride.at < PUFF,
+    dots: torOn(state),
   };
 }
 
@@ -230,11 +238,11 @@ export function ballonBodies(state: State, world: World, at: RideAt): readonly R
   const r = ballon.route(world, state);
   if (!r) return [];
   const h: H = (x, y) => standHeight(world, state.openGates, x, y) ?? world.cell(x, y).h;
-  const out = halts(state, world, r, h, at.frac);
+  const out = isTor(r) ? [] : halts(state, world, r, h, at.frac); // beim Ereignis ohne Basaltkreis und Stein
   const spot = spotOf(state, world, r, h, at);
   if (!spot) return out;
   const look = lookOf(state, at);
-  const key = `${BALLON_ID}:${+look.gold}${+look.pennant}${+look.lit}${+look.seated}${+look.puff}`;
+  const key = `${BALLON_ID}:${+look.gold}${+look.pennant}${+look.lit}${+look.seated}${+look.puff}${+!!look.dots}`;
   const ride = !!own(state);
   const perch = ride && state.animals.some((a) => a.aboard); // Glitzi sitzt auf dem Korbrand
   const high = spot.z - h(Math.round(spot.x), Math.round(spot.y)) > ALOFT;
@@ -284,7 +292,7 @@ export function ballonFx(e: RideEvent, state: State): RideFx | undefined {
         score: [
           ...puff(0, 0.05),
           [329.63, 1.4, 'sine', 0.02, 1.25, 0.3],
-          ...(state.ride?.to === 'out' ? tschipp(0.2) : []),
+          ...(state.ride?.to === 'out' && !torOn(state) ? tschipp(0.2) : []), // Pünktchen am Halt in der Bucht
         ],
       };
     case 'wave':

@@ -280,6 +280,7 @@ describe('Stapftopf: vom ersten Besuch an', () => {
     expect(pack.sights?.map((x) => x.id)).toEqual([
       ...LAVA_BRIDGE_SIGHTS.map((x) => x.id),
       GEYSER_SIGHT.id,
+      'lava:ballon-tor', // der Ballon am Bett beim Ereignis (Aufgabe 14)
       'halt:ballon',
       'halt:topf',
       'lava:zahlensteine',
