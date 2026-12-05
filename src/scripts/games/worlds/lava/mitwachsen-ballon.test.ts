@@ -288,10 +288,23 @@ describe('Glutballon: Strecke und Halte', () => {
       expect((10 * seen) / base).toBeLessThanOrEqual(8.1);
       expect((10 * seen) / all).toBeGreaterThanOrEqual(5.8); // von Halt zu Halt
       expect((10 * seen) / all).toBeLessThanOrEqual(8);
-      // geschwungen (Aufgabe 19): Lage und Kurs ohne Sprung längs des Bogens, Kurven nie enger als 2 Felder Halbmesser
-      expectSmooth(r);
+      // geschwungen (Aufgabe 19): Lage und Kurs ohne Sprung längs des Bogens; Kurven nie enger als 4,5 Felder
+      // Halbmesser (seit Aufgabe 15: im Reiseflug knapp 0,4 Felder je Bild, so knickt er je Bild unter 6°)
+      expectSmooth(r, 4.5);
     },
   );
+
+  // Aufgabe 15: Die Lava-Welt liegt neben ihrem Gang, der Ballon fliegt um die Ecke ihres Stegs. Das Querstück ist dort
+  // nur 6 bis 8 Felder lang; über zwei rechte Winkel flog er Bögen mit Halbmesser 2,5 bis 3 (Knick je Bild bis 8°,
+  // gefunden im Browser-Test), jetzt schräg darüber. Gemessen über Seeds 1–300: nie enger als 6 Felder, geprüft 5,5
+  it.each([9, 55, 76, 120])('Seed %i: um die Ecke des Stegs ohne engen Bogen', (seed) => {
+    const w = worldFor(seed);
+    const r = ballonRoute(w)!;
+    expect(r).toBeDefined();
+    expect(w.realm(...r.stops.home)).toBe('lava');
+    expect(r.path.some(([x, y]) => w.cell(x, y).plate)).toBe(false);
+    expectSmooth(r, 5.5);
+  });
 
   it('nur mit offenem Lavator und gebauter Lava-Welt; ohne Paket keine Strecke', () => {
     const w = worldFor(1);
