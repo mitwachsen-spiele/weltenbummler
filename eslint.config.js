@@ -77,6 +77,10 @@ export default defineConfig(
   },
   { files: ['src/scripts/games/mitwachsen-save.ts'], rules: { complexity: ['error', 22] } },
   {
+    files: ['src/scripts/games/worlds/lava/mitwachsen-lava.ts'],
+    rules: { 'max-lines': ['error', { max: 421, skipBlankLines: true, skipComments: true }] }, // gemessen 401 (#96, Aufgabe 18)
+  },
+  {
     files: ['src/scripts/games/worlds/fahrt/mitwachsen-ride.ts'],
     rules: { 'max-lines': ['error', { max: 422, skipBlankLines: true, skipComments: true }] }, // gemessen 402 (#96, Aufgabe 19)
   },

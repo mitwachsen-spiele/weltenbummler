@@ -26,9 +26,18 @@ const WHITE = [1, 1, 1] as const;
  * Boden eines Felds: Kacheln oben, oberste Seitenkachel, Seiten darunter; `top` färbt die Oberseite (Rutschspur),
  * `side` die Seiten (Eisfall); `light` macht die Oberseite so viel heller (0,35: um 35 %, Lichtfleck in der Grotte), negativ
  * dunkler (−0,25: Rand im Dunkel). Auf Lava zählen nur die obere Kachel, `top` und `glow`: Lava einer Welt leuchtet in
- * `glow` (Lava-Welt: Orange, nie Rot), sonst wie die Lava draußen
+ * `glow` (Lava-Welt: Orange, nie Rot), sonst wie die Lava draußen. `inlay`: ein flacher Stein in dieser Farbe etwas kleiner
+ * obenauf, ringsum bleibt `seam` (Anteil eines Felds) der Oberseite als Fuge stehen (Krustensaum der Lava-Welt: heller
+ * Stein, dunkle Fuge wie in 2D)
  */
-export type Ground = { tiles: readonly [Tile, Tile, Tile]; top?: string; side?: string; light?: number; glow?: string };
+export type Ground = {
+  tiles: readonly [Tile, Tile, Tile];
+  top?: string;
+  side?: string;
+  light?: number;
+  glow?: string;
+  inlay?: { color: string; seam: number };
+};
 
 /**
  * Luft einer Welt, solange die Figur in ihr ist (Grotte: lila Höhlenhimmel ohne Decke): Farbe des Himmels und der

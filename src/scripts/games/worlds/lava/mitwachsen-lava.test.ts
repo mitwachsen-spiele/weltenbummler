@@ -18,6 +18,7 @@ import { EIS_PACK, LAVA_PACK, PACKS, reachable, seedRange, seedsFor, worldOf } f
 import { lanePath, lavaPlan, onStegOf, placeLava } from './mitwachsen-lava';
 import { organSpots } from './mitwachsen-lava-spielorte-place';
 import { glutBox, glutTop, knobBoxes } from './mitwachsen-lava-look';
+import { FLAT_DECOS } from './mitwachsen-lava-fill';
 import { pack } from '.';
 
 beforeAll(() => tryLive('lava'));
@@ -137,7 +138,7 @@ describe('Lava-Welt: gebaut hinter dem Lavator', () => {
   );
 
   it.each(SEEDS)(
-    'Seed %i: Wohnplätze nur auf Boden der Lava-Welt, nie auf Ring, Brücke, Lava, Wiese oder Steg',
+    'Seed %i: Wohnplätze nur auf Boden der Lava-Welt, nie auf Ring, Brücke, Lava, Wiese, Steg oder Dingen (Flaches erlaubt)',
     (seed) => {
       const w = lavaWorld(seed);
       const { centre } = placeOf(seed);
@@ -145,7 +146,10 @@ describe('Lava-Welt: gebaut hinter dem Lavator', () => {
       expect(spots.length).toBeGreaterThan(1500);
       const bad = spots.filter(([x, y]) => {
         const c = w.cell(x, y);
-        return c.region !== 'lava' || c.ground === 'lava' || !!c.lane || c.note !== undefined || !!c.deco || !!c.garden;
+        // flache Fülle (Aufgabe 18) kommt erst nach den Wohnplätzen und liegt auch auf ihnen (begehbar, mit `note`)
+        const flat = (FLAT_DECOS as readonly (string | null)[]).includes(c.deco);
+        const thing = !flat && (c.note !== undefined || !!c.deco);
+        return c.region !== 'lava' || c.ground === 'lava' || !!c.lane || thing || !!c.garden;
       });
       expect(bad, `Seed ${seed}`).toEqual([]);
       expect(centre).toBeGreaterThan(0);

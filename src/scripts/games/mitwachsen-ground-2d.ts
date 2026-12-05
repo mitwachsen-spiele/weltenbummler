@@ -24,7 +24,8 @@ export const OCHRE = { side: '#7a5636', top: '#c9a04a', moss: '#7d8a3a' } as con
  * Krustensaum der Lava-Welt (`Cell.crust`, #96 Aufgabe 18 „Rand sichtbar“): dunkler Basalt (`side`) mit hellem, abgetretenem
  * Stein obenauf (`top`), wie eine Bordsteinkante. In 2D liegt der helle Stein etwas kleiner auf dem dunklen Block, so
  * rahmt ihn eine feine dunkle Fuge (`crustBox`, worlds/lava/mitwachsen-lava-look.ts); in 3D (worlds/lava/view-3d.ts)
- * oben hell, die Seiten zur Lava dunkel; auf der Karte hell. Gemessen: hell gegen den Basaltboden 6,6 : 1, dunkel gegen
+ * ebenso (`Ground.inlay`), die Seiten zur Lava dunkel; auf der Karte hell mit dunkler Fuge zur Lava (`crustEdges` in
+ * mitwachsen-map.ts). An die Lava stößt nie der helle Stein. Gemessen: hell gegen den Basaltboden 6,6 : 1, dunkel gegen
  * die Lava mindestens 3,7 : 1 (auch in der Herdplatten-Nacht), hell gegen dunkel 7,9 : 1; kaum Farbe, er glüht nie.
  * Geprüft in worlds/lava/mitwachsen-lava-fill.test.ts
  */

@@ -10,7 +10,7 @@ import { LAVA, LAVA_COLORS as C } from '../../../../data/games/worlds/lava/mitwa
 import { haloCompact } from '../../../../lib/games/shade';
 import type { Cell } from '../../mitwachsen-cell';
 import { CRUST, flatColors } from '../../mitwachsen-ground-2d';
-import { mapColor } from '../../mitwachsen-map';
+import { crustEdges, mapColor } from '../../mitwachsen-map';
 import type { RideAt } from '../../mitwachsen-ride-view';
 import { initialState, type State } from '../../mitwachsen-state';
 import type { Box } from '../../mitwachsen-view';
@@ -19,7 +19,7 @@ import { EIS_PACK, LAVA_PACK, reachable, seedRange, seedsFor, worldOf } from '..
 import { lavaPlan, placeLava } from './mitwachsen-lava';
 import { FLAT_DECOS, GLOW_DECOS, isFill, waysOf } from './mitwachsen-lava-fill';
 import { VENT, fillBoxes, puffParts, ventBodies, ventPuff, ventsOf } from './mitwachsen-lava-fill-look';
-import { glutPalette } from './mitwachsen-lava-wetter-look';
+import { COOL_STEPS, glutPalette } from './mitwachsen-lava-wetter-look';
 import { CRUST_3D, view3d } from './view-3d';
 import { CRUST_SEAM } from './mitwachsen-lava-look';
 import { view } from './view-2d';
@@ -61,8 +61,12 @@ const reddish = (hex: string) => {
 
 /** Oberseite eines Bodens der Lava-Welt in 2D (Sand zeichnet der Kern als Textur: seine Grundfarbe) */
 const topOf = (c: Cell) => flatColors(c)?.[1] ?? (c.ground === 'sand' ? '#e3cf95' : undefined);
-/** Alle Farben der Lava: am Tag und ganz abgekühlt in der Herdplatten-Nacht */
-const GLUT = [glutPalette(0), glutPalette(1)].flatMap((g) => [g.orange, g.yellow, g.glint]);
+/** Alle Farben der Lava: am Tag, jede Stufe des Abkühlens bis ganz abgekühlt in der Herdplatten-Nacht */
+const GLUT = Array.from({ length: COOL_STEPS + 1 }, (_, i) => glutPalette(i / COOL_STEPS)).flatMap((g) => [
+  g.orange,
+  g.yellow,
+  g.glint,
+]);
 
 describe('Krustensaum: eigene Farbe (Aufgabe 18)', () => {
   it('in 2D, 3D und auf der Karte; hebt sich von Basalt, Boden und Lava ab, auch in der Herdplatten-Nacht, und glüht nie', () => {
@@ -76,7 +80,7 @@ describe('Krustensaum: eigene Farbe (Aufgabe 18)', () => {
       crust: true,
     };
     const floor: Cell = { ...crust, crust: undefined };
-    // 2D: dunkler Block, darauf etwas kleiner der helle Stein (feine dunkle Fuge ringsum); 3D: oben hell, Seiten dunkel
+    // 2D: dunkler Block, darauf etwas kleiner der helle Stein (feine dunkle Fuge ringsum); 3D ebenso (`inlay`)
     expect(flatColors(crust)).toEqual([CRUST.side, CRUST.side]);
     const stone = view.ground(crust, 4, 7, true)!;
     expect(stone[0]).toBeCloseTo(4 + CRUST_SEAM);
@@ -87,13 +91,37 @@ describe('Krustensaum: eigene Farbe (Aufgabe 18)', () => {
     expect(view.ground(floor, 4, 7, true)).toBeNull();
     expect(mapColor(crust)).toBe(CRUST.top);
     expect(view3d.ground(crust, [], 0, 0)).toEqual(CRUST_3D);
-    expect(CRUST_3D).toMatchObject({ top: CRUST.top, side: CRUST.side });
+    expect(CRUST_3D).toMatchObject({
+      top: CRUST.side,
+      side: CRUST.side,
+      inlay: { color: CRUST.top, seam: CRUST_SEAM },
+    });
     expect(CRUST_3D.glow).toBeUndefined();
+    // Karte: hell, zur Lava hin eine dunkle Fuge (nur an Kanten zur Lava)
+    const lavaCell: Cell = { ...floor, ground: 'lava' };
+    const around = (x: number, y: number) => (x === 0 && y === 0 ? crust : y === -1 || x === 1 ? lavaCell : floor);
+    expect(crustEdges(around, 0, 0)).toEqual([
+      [1, 0],
+      [0, -1],
+    ]);
+    expect(crustEdges((x, y) => (x || y ? lavaCell : floor), 0, 0)).toEqual([]); // kein Saum, keine Fuge
     // Kontrast (WCAG): hell gegen den Basaltboden, dunkel gegen jede Lava (Tag und Herdplatten-Nacht), hell gegen dunkel
     const basalt = flatColors(floor)!;
     expect(contrast(CRUST.top, basalt[1])).toBeGreaterThanOrEqual(6); // gemessen 6,6 : 1
     expect(contrast(CRUST.top, basalt[0])).toBeGreaterThanOrEqual(6);
-    for (const g of GLUT) expect(contrast(CRUST.side, g), g).toBeGreaterThanOrEqual(3.5); // gemessen ab 3,7 : 1
+    // Was in jeder Ansicht an die Lava stößt, ist dunkel (Fuge und Seiten), nie der helle Stein: mindestens 3 : 1 gegen
+    // jede Farbe der Lava, am Tag und in jeder Stufe der Herdplatten-Nacht (gemessen ab 3,7 : 1); auf der Karte gegen
+    // ihre Lava
+    const touching = {
+      '2D Seiten': flatColors(crust)![0],
+      '2D Fuge': flatColors(crust)![1],
+      '3D Seiten': CRUST_3D.side!,
+      '3D Fuge': CRUST_3D.top!,
+    };
+    for (const [where, color] of Object.entries(touching))
+      for (const g of GLUT) expect(contrast(color, g), `${where} ${g}`).toBeGreaterThanOrEqual(3.5);
+    expect(contrast(CRUST.side, mapColor(lavaCell)), 'Karte').toBeGreaterThanOrEqual(3.5);
+    expect(stone[6]).toBe(CRUST.side); // Seiten des hellen Steins in 2D
     expect(contrast(CRUST.top, CRUST.side)).toBeGreaterThanOrEqual(7); // gemessen 7,9 : 1
     for (const g of GLUT) expect(deltaE(CRUST.top, g), g).toBeGreaterThanOrEqual(25); // hell, aber grau statt Honig (gemessen ab 30)
     expect(chroma(CRUST.top)).toBeLessThanOrEqual(10); // matt, kein Schein
@@ -178,6 +206,28 @@ describe('Fülle am Boden: Lage (Aufgabe 18)', () => {
           bad.push(`${key(...p)} nicht erreichbar`);
       expect(bad, `Seed ${seed}`).toEqual([]);
       expect(glow.length).toBeGreaterThanOrEqual(LAVA.fill.solid.count - 6);
+    },
+  );
+
+  it.each(SEEDS)(
+    'Seed %i: das Flache kommt nach Wohnplätzen und Wohnorten (nimmt keinem Tier den Platz), das Feste davor',
+    (seed) => {
+      const w = lavaWorld(seed);
+      const spots = w.spotsOf('lava');
+      const kinds = spots.map((p) => w.cell(...p).deco);
+      // Wohnplätze sind frei oder tragen flache Fülle: Das Flache liegt erst danach auch auf ihnen, nie Festes
+      expect(
+        kinds.filter((d) => d && !(FLAT_DECOS as readonly string[]).includes(d)),
+        `Seed ${seed}`,
+      ).toEqual([]);
+      expect(
+        kinds.some((d) => d && (FLAT_DECOS as readonly string[]).includes(d)),
+        `Seed ${seed}`,
+      ).toBe(true);
+      // jeder Wohnort eines Tiers der Lava-Welt ist ein Wohnplatz, mit oder ohne Flaches
+      const home = new Set(spots.map((p) => key(...p)));
+      for (const [id, p] of w.spawns)
+        if (id.startsWith('lava:')) expect(home.has(key(...p)), `${id} ${key(...p)}`).toBe(true);
     },
   );
 

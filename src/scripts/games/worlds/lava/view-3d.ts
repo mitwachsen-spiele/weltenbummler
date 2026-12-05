@@ -16,7 +16,7 @@ import { LAVA_BED, LAVA_COLORS as C } from '../../../../data/games/worlds/lava/m
 import type { Ground, View3D } from '../../mitwachsen-view-3d';
 import { CRUST, OCHRE } from '../../mitwachsen-ground-2d';
 import type { DrawDeco } from '../../mitwachsen-view';
-import { glutTop, isGlut } from './mitwachsen-lava-look';
+import { CRUST_SEAM, glutTop, isGlut } from './mitwachsen-lava-look';
 import { bridgeDeco, lavaBridgeStamp } from './mitwachsen-lava-bruecken-look';
 import { coolNow, wetterDeco } from './mitwachsen-lava-wetter-look';
 import { topfDeco } from './mitwachsen-topf-look';
@@ -50,10 +50,17 @@ export const ochreOf = (color: string | undefined): Ground => ({
 export const LAVA_AIR = { realm: 'lava', sky: '#f1e4cc', mist: '#eadbc0' } as const;
 
 /**
- * Krustensaum (Aufgabe 18): fein gekörnte Kachel in den Farben der 2D-Ansicht (`CRUST`), oben heller abgetretener Stein,
- * die Seiten zur Lava (eine Stufe tiefer) dunkler Basalt wie eine Bordsteinkante; leuchtet nie
+ * Krustensaum (Aufgabe 18): fein gekörnte Kachel in den Farben der 2D-Ansicht (`CRUST`), ein dunkler Block aus Basalt,
+ * obenauf etwas kleiner der helle abgetretene Stein (`inlay`): Ringsum bleibt wie in 2D eine feine dunkle Fuge
+ * (`CRUST_SEAM`), so stößt nie der helle Stein an die Lava, sondern die Fuge und die dunklen Seiten zur Lava (eine Stufe
+ * tiefer), wie eine Bordsteinkante; leuchtet nie
  */
-export const CRUST_3D: Ground = { tiles: ['fur', 'fur', 'fur'], top: CRUST.top, side: CRUST.side };
+export const CRUST_3D: Ground = {
+  tiles: ['fur', 'fur', 'fur'],
+  top: CRUST.side,
+  side: CRUST.side,
+  inlay: { color: CRUST.top, seam: CRUST_SEAM },
+};
 
 export const view3d: View3D = {
   gate: 'lava',

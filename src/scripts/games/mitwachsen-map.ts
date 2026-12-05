@@ -70,6 +70,23 @@ const BOARDS: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>(['gate', 'trough
  */
 const tinted = (c: Cell): string | undefined => ((c.biome === 'eis' || c.ground === 'ochre') && c.color) || undefined;
 
+/** Seiten eines Felds: rechts, links, unten, oben (Karte) */
+const EDGES = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+
+/**
+ * Kanten eines Felds Krustensaum (Lava-Welt) zu Lava hin, sonst keine: Dort zeichnet die Karte eine dunkle Fuge
+ * (`CRUST.side`), so stößt der helle Stein nie an die Lava (wie in 2D und 3D)
+ */
+export function crustEdges(cell: (x: number, y: number) => Cell, x: number, y: number): (readonly [number, number])[] {
+  if (!cell(x, y).crust) return [];
+  return EDGES.filter(([dx, dy]) => cell(x + dx, y + dy).ground === 'lava');
+}
+
 /** Farbe eines Felds auf der Karte (auch für Dinge, deren Zeichnung noch lädt: mitwachsen-view.ts) */
 export function mapColor(c: Cell): string {
   if (c.gate) return THEME_COLORS[c.gate].side;
@@ -88,6 +105,26 @@ export function mapColor(c: Cell): string {
   if (c.ground === 'sand') return COLORS.sand;
   if (c.ground === 'path') return COLORS.path;
   return COLORS.grass[Math.max(0, Math.min(COLORS.grass.length - 1, c.h - 1))] ?? COLORS.water;
+}
+
+/** Ein Feld auf der Karte ab `at` (Pixel), `cell` breit; am Krustensaum der Lava-Welt die dunkle Fuge zur Lava hin */
+function mapCell(
+  ctx: CanvasRenderingContext2D,
+  world: World,
+  x: number,
+  y: number,
+  at: readonly [number, number],
+  cell: number,
+) {
+  const c = world.cell(x, y);
+  const [px, py, s] = [at[0], at[1], Math.ceil(cell)];
+  ctx.fillStyle = mapColor(c);
+  ctx.fillRect(px, py, s, s);
+  if (!c.crust) return;
+  const seam = Math.max(1, Math.round(cell * 0.25));
+  ctx.fillStyle = CRUST.side;
+  for (const [dx, dy] of crustEdges((a, b) => world.cell(a, b), x, y))
+    ctx.fillRect(dx > 0 ? px + s - seam : px, dy > 0 ? py + s - seam : py, dx ? seam : s, dy ? seam : s);
 }
 
 /** Kleine Raute mit dunklem Rand: das Zeichen einer gefundenen Sehenswürdigkeit */
@@ -134,8 +171,7 @@ export function drawMap(
   for (let y = y0; y <= y0 + MAP_RADIUS * 2 + 2; y++)
     for (let x = x0; x <= x0 + MAP_RADIUS * 2 + 2; x++) {
       if (!explored(x, y)) continue;
-      ctx.fillStyle = mapColor(world.cell(x, y));
-      ctx.fillRect(Math.floor(ox + x * cell), Math.floor(oy + y * cell), Math.ceil(cell), Math.ceil(cell));
+      mapCell(ctx, world, x, y, [Math.floor(ox + x * cell), Math.floor(oy + y * cell)], cell);
     }
 
   // Portal-Plattformen, sobald erkundet: wach farbig, schlafend grau (verrät nicht, wohin sie führt)

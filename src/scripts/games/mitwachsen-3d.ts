@@ -72,7 +72,7 @@ import type { Cell, World } from './mitwachsen-world';
 import { homeAt, openRoof } from './mitwachsen-home';
 import { turnHead } from './mitwachsen-air';
 import { drawDeco, railed, type DecoAt } from './mitwachsen-view';
-import { Views3D, type Air } from './mitwachsen-view-3d';
+import { Views3D, type Air, type Ground } from './mitwachsen-view-3d';
 import { DUSK_SKY, nightMix, sunLevel, type Rgb } from './mitwachsen-dusk';
 import { tufts } from './mitwachsen-trees-3d';
 import { decoBoxes } from './mitwachsen-deco-look';
@@ -146,6 +146,17 @@ const DUSK = new Color(DUSK_SKY); // Himmel der Lichtung in der Dämmerung (Tage
 const HEMI_SKY = '#cfe9ff'; // Himmelslicht von oben
 
 type Chunk = { meshes: Mesh[]; halos: (HaloAt & { id: string })[] };
+
+/**
+ * Flacher Stein obenauf, etwas kleiner als das Feld (`Ground.inlay`, Krustensaum der Lava-Welt): ringsum bleibt die
+ * Oberseite in `top` als Fuge stehen; ohne `inlay` nichts
+ */
+function inlay(g: Geo, own: Ground | null, x: number, y: number, h: number, top: Color, tile: Tile) {
+  if (!own?.inlay) return;
+  const s = own.inlay.seam;
+  g.box(x + s, h, y + s, 1 - 2 * s, 0.02, 1 - 2 * s, top, own.inlay.color, 'white', tile);
+}
+
 export class World3D {
   private renderer: WebGLRenderer;
   private scene = new ThreeScene();
@@ -733,6 +744,7 @@ export class World3D {
     // weicher Schatten neben höheren Blöcken: nur die Farbe der Ecken, Kachel und Form bleiben
     const corners = groundCorners(this.heights ?? ((nx, ny) => groundHeight(world.cell(nx, ny))), x, y);
     g.quad([x, h, y + 1], [x + 1, h, y + 1], [x + 1, h, y], [x, h, y], [0, 1, 0], topTile, top, corners);
+    inlay(g, own, x, y, h, top, topTile);
     const sides: [number, number, V3][] = [
       [0, 1, [0, 0, 1]],
       [0, -1, [0, 0, -1]],

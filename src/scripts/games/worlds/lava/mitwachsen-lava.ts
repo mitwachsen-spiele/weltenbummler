@@ -381,10 +381,9 @@ export function cellOf(c: PlanCell): Cell {
 }
 
 /**
- * Die Lava-Welt in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Basaltsteg vom Gang
- * in die Bucht, Zuhause im Dampftal (Aufgabe 2). Liefert Bett, Felder (`realm`), Wohnplätze und Wohnorte der acht Arten
- * (Aufgabe 3, `spawnsOf` in mitwachsen-lava-tiere.ts), den Platz des Klangsteins des Tors und den Klangstein am Kachelofen-Bett (`more`); ein
- * Portal hat sie noch nicht
+ * Die Lava-Welt in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Basaltsteg in die
+ * Bucht, Zuhause im Dampftal (Aufgabe 2). Liefert Bett, Felder (`realm`), Wohnplätze und Wohnorte der acht Arten (Aufgabe
+ * 3, `spawnsOf`), Klangstein des Tors und am Kachelofen-Bett (`more`); kein Portal. Flache Fülle erst danach
  */
 export function buildLava(
   seed: number,
@@ -423,7 +422,6 @@ export function buildLava(
       map.set(k, rock);
     } else if (c.ground === 'ochre' && !c.deco && mossPad(seed, k)) map.set(k, { ...c, color: OCHRE.moss });
   }
-  adornLava(seed, plan, at, bed, ways, map); // flache Fülle (Aufgabe 18): Dort ist kein Wohnplatz
   const away = new Set(
     [...pad(LAVA.crane.at, LAVA.crane.r), ...pad(LAVA.balloon.at, LAVA.balloon.r)].map((p) => key(...at(...p))),
   );
@@ -436,11 +434,13 @@ export function buildLava(
     const ok = c.region === 'lava' && !c.garden && !c.deco && !c.lane && c.note === undefined && t >= mouth;
     return ok && !away.has(k) ? [[x, y] as Point] : [];
   });
+  const spawns = spawnsOf(seed, at, bed, map, realm, spots); // die acht Arten (Aufgabe 3): Lieblingsorte, die anderen verteilt
+  adornLava(seed, plan, at, bed, ways, map); // flache Fülle (Aufgabe 18) ganz zuletzt: Sie würfelt nichts neu
   return {
     bed,
     realm,
     spots,
-    spawns: spawnsOf(seed, at, bed, map, realm, spots), // die acht Arten (Aufgabe 3): Lieblingsorte, die anderen verteilt
+    spawns,
     stone: at(...LAVA.gateStone),
     more: [['lavabett', [bed[0] + LAVA_STONE[0], bed[1] + LAVA_STONE[1]]]], // Klangstein am Kachelofen-Bett
   };
