@@ -2,7 +2,7 @@
 // mehr, sondern fließt wie Honig. Rein gerechnet, gleich für 2D und 3D: ein weiches Muster aus Gelb mit Adern in Orange
 // und Glanz in Vanille, das sich alle `HONEY_PER` Felder wiederholt (`honeyLevel`, `honeyRgb`), langsam weiterfließt
 // (`flowAt`, bei reduzierter Bewegung steht es), zum Ufer hin weich in tieferes Orange übergeht (`rimOf` über den
-// Abstand zum Ufer aus lib/games/shore.ts) und an den inneren Ecken des Ufers runde Bögen aus Kruste bekommt
+// Abstand zum Ufer aus lib/games/shore.ts; 2D legt Orange darüber, 3D tönt das Bild mit `rimTint`) und an den inneren Ecken des Ufers runde Bögen aus Kruste bekommt
 // (`glutShore`). Kein Rot: Jede Farbe liegt zwischen den Farben der Glut bzw. der abgekühlten Herdplatte.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
@@ -73,9 +73,15 @@ export function honeyRgb(level: number, g: Glut): Rgb {
 /** Wie orange die Lava im Abstand `d` (Felder) zum Ufer ist: am Ufer am meisten, ab `RIM` gar nicht */
 export const rimOf = (d: number) => RIM_K * (1 - smooth(Math.min(1, Math.max(0, d) / RIM)));
 
-/** Farbe der Lava an der Stelle (x, y) mit dem Abstand `d` zum Ufer: Honig, zum Ufer weich in Orange */
-export const glutRgb = (x: number, y: number, d: number, g: Glut): Rgb =>
-  mix(honeyRgb(honeyLevel(x, y), g), rgbOf(g.orange), rimOf(d));
+/**
+ * Tönung des Ufers in 3D (RGB 0 … 255): Die 3D-Ansicht legt den Honig als fließendes Bild auf die Lava und tönt ihn je
+ * Ecke mit Weiß (mitten in der Lava) bis zu dieser Farbe (am Ufer), multipliziert. Gelb wird so Bernstein-Orange; so
+ * schwach, dass auch die orangen Adern nie Rot werden (Grün bleibt über 0,45 · Rot)
+ */
+export const RIM_TINT: Rgb = [255, 204, 140];
+
+/** Tönung im Abstand `d` (Felder) zum Ufer: Weiß ab `RIM`, `RIM_TINT` am Ufer, weich dazwischen wie `rimOf` */
+export const rimTint = (d: number): Rgb => mix([255, 255, 255], RIM_TINT, rimOf(d) / RIM_K);
 
 /**
  * Wie weit das Muster zur Zeit `now` (ms) geflossen ist, in Feldern (quer, vom Tor weg; je in [0, `HONEY_PER`)): langsam
@@ -115,17 +121,15 @@ export function glutShore(world: Pick<World, 'cell'>, x: number, y: number): Glu
 }
 
 /**
- * Farben eines Lavafelds als Gitter von (n + 1) × (n + 1) Punkten, Zeile für Zeile von hinten (y) nach vorn, je Zeile
- * von links: Honig an der Stelle, zum Ufer und zu den runden Ecken weich in Orange (für die Ecken in 3D)
+ * Tönung eines Lavafelds als Gitter von (n + 1) × (n + 1) Punkten, Zeile für Zeile von hinten (y) nach vorn, je Zeile
+ * von links: Weiß mitten in der Lava, zum Ufer und zu den runden Ecken weich `RIM_TINT` (Farben je Ecke in 3D; den
+ * Honig selbst trägt das fließende Bild, `GLUT_FLOW`)
  */
-export function glutGrid(shore: GlutShore, x: number, y: number, n: number, g: Glut): Rgb[] {
+export function rimGrid(shore: GlutShore, x: number, y: number, n: number): Rgb[] {
   const fs = localFillets(shore.fillets, x, y);
   const out: Rgb[] = [];
   for (let j = 0; j <= n; j++)
-    for (let i = 0; i <= n; i++) {
-      const [u, v] = [i / n, j / n];
-      out.push(glutRgb(x + u, y + v, shoreDistance(u, v, shore.around.open, fs), g));
-    }
+    for (let i = 0; i <= n; i++) out.push(rimTint(shoreDistance(i / n, j / n, shore.around.open, fs)));
   return out;
 }
 
@@ -146,22 +150,6 @@ export function honeyPixels(g: Glut, px: number, times = 1): Uint8ClampedArray {
     for (let i = 0; i < n; i++) {
       const c = tile[(j % size) * size + (i % size)]!;
       out.set([Math.round(c[0]), Math.round(c[1]), Math.round(c[2]), 255], (j * n + i) * 4);
-    }
-  return out;
-}
-
-/**
- * Wellen für 3D (`View3D.flow`): Grauwerte knapp unter Weiß (0,86 … 1) aus dem feinen Teil des Musters, `size` ×
- * `size`, wiederholt sich ohne Naht; über die Farbe der Lava gelegt und langsam verschoben. So dunkelt es höchstens
- * leicht ab und tönt nie (kein Rot)
- */
-export function ripplePixels(size: number): Uint8Array {
-  const out = new Uint8Array(size * size * 4);
-  for (let j = 0; j < size; j++)
-    for (let i = 0; i < size; i++) {
-      const w = periodic(98, (i / size) * 8, (j / size) * 8, 8);
-      const k = Math.round(255 * (0.86 + 0.14 * w));
-      out.set([k, k, k, 255], (j * size + i) * 4);
     }
   return out;
 }

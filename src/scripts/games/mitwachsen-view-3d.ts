@@ -42,8 +42,9 @@ export type Ground = {
 
 /**
  * Feine Fläche eines Bodens eine Stufe unter seinem Rand (Lava der Lava-Welt, #96 Aufgabe 16): statt einer Farbe je
- * Feld ein Gitter von (n + 1) × (n + 1) Farben (RGB 0 … 255, Zeile für Zeile von hinten nach vorn, je Zeile von links),
- * Höhe `z`, und runde Bögen aus Rand in den inneren Ecken (`fillets`, lib/games/shore.ts; gebaut in mitwachsen-shore-3d.ts)
+ * Feld ein Gitter von (n + 1) × (n + 1) Farben (RGB 0 … 255, mit dem Bild des Fließens multipliziert; Zeile für
+ * Zeile von hinten nach vorn, je Zeile von links), Höhe `z`, und runde Bögen aus Rand in den inneren Ecken (`fillets`,
+ * lib/games/shore.ts; gebaut in mitwachsen-shore-3d.ts)
  */
 export type Sheet = {
   n: number;
@@ -53,8 +54,9 @@ export type Sheet = {
 };
 
 /**
- * Fließen über den feinen Flächen (`Sheet`) mit eigenem Leuchten: ein Bild `size` × `size` (RGBA, wiederholt sich ohne
- * Naht, über `per` Felder gelegt), um `at` Felder verschoben (je Bild gefragt; bei reduzierter Bewegung steht es)
+ * Fließen über den feinen Flächen (`Sheet`) mit eigenem Leuchten: ein farbiges Bild `size` × `size` (RGBA in sRGB,
+ * wiederholt sich ohne Naht, über `per` Felder gelegt, mit den Farben je Ecke multipliziert), um `at` Felder verschoben
+ * (je Bild gefragt; bei reduzierter Bewegung steht es)
  */
 export type Flow = {
   pixels: Uint8Array;

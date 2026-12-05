@@ -2,7 +2,7 @@
 // bleibt in den Farben der Glut (kein Rot, auch abgekühlt nicht); zum Ufer wird es weich Orange; es fließt langsam und
 // steht bei reduzierter Bewegung; die Ufer der gebauten Lava-Welt bekommen runde Ecken nur in Lavafeldern, eine Stufe
 // unter dem begehbaren Rand. 2D malt Honig, Rand und Bögen je Feld (`paintGlut`), 3D baut die feine Fläche (`glutSheet`)
-// und die Wellen (`GLUT_FLOW`). Ganze Welten: Seeds 1–20 im tiefen Lauf.
+// und den Honig, der fließt (`GLUT_FLOW`). Ganze Welten: Seeds 1–20 im tiefen Lauf.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { LAVA_COLORS as C } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
@@ -20,20 +20,20 @@ import {
   RIM,
   aroundOf,
   flowAt,
-  glutGrid,
-  glutRgb,
   glutShore,
   honeyLevel,
   honeyPixels,
   honeyRgb,
   rgbOf,
   rimOf,
+  rimGrid,
   rimPixels,
-  ripplePixels,
+  rimTint,
+  RIM_TINT,
   shoreKey,
   type Rgb,
 } from './mitwachsen-lava-honig';
-import { paintGlut } from './mitwachsen-lava-honig-2d';
+import { RIM_BUILDS, paintGlut } from './mitwachsen-lava-honig-2d';
 import { COOL_STEPS, glutPalette } from './mitwachsen-lava-wetter-look';
 import { GLUT_FLOW, SHEET_N, glutSheet, view3d } from './view-3d';
 import { view } from './view-2d';
@@ -109,9 +109,22 @@ describe('Honig: Muster und Farben', () => {
     expect(rimOf(RIM)).toBe(0);
     expect(rimOf(1)).toBe(0);
     for (let d = 0; d < RIM; d += 0.01) expect(rimOf(d + 0.01)).toBeLessThanOrEqual(rimOf(d));
-    const g = C.glut;
-    expect(glutRgb(1.3, 2.7, 0, g)[1]).toBeLessThan(glutRgb(1.3, 2.7, 1, g)[1] + 1e-9); // am Ufer orangener
-    expect(glutRgb(1.3, 2.7, 1, g)).toEqual(honeyRgb(honeyLevel(1.3, 2.7), g));
+  });
+
+  it('Tönung des Ufers in 3D: Weiß mitten in der Lava, am Ufer `RIM_TINT`; Honig mal Tönung nie Rot', () => {
+    expect(rimTint(1)).toEqual([255, 255, 255]);
+    expect(rimTint(RIM)).toEqual([255, 255, 255]);
+    rimTint(0).forEach((v, i) => expect(v).toBeCloseTo(RIM_TINT[i]!));
+    for (let d = 0; d < RIM; d += 0.01) expect(rimTint(d + 0.01)[1]).toBeGreaterThanOrEqual(rimTint(d)[1] - 1e-9);
+    // die orangeste Stelle: Ader ganz am Ufer, auch abgekühlt (das Material dunkelt alle Kanäle gleich)
+    for (let step = 0; step <= COOL_STEPS; step++)
+      for (let l = 0; l <= 1; l += 0.01) {
+        const c = honeyRgb(l, glutPalette(step / COOL_STEPS)).map((v, i) => (v * RIM_TINT[i]!) / 255) as unknown as Rgb;
+        expect(reddish(c), `${step}:${l}`).toBe(false);
+      }
+    // am Ufer orangener als mitten in der Lava (weniger Grün im Verhältnis zu Rot)
+    const yellow = rgbOf(C.glut.yellow);
+    expect((yellow[1] * RIM_TINT[1]) / 255 / yellow[0]).toBeLessThan(yellow[1] / yellow[0]);
   });
 
   it('fließt langsam und stetig, bei reduzierter Bewegung steht es', () => {
@@ -155,18 +168,19 @@ describe('Honig: Bilder', () => {
     );
   });
 
-  it('Wellen für 3D: Grau knapp unter Weiß, nie getönt, ohne Naht', () => {
-    const size = 16;
-    const data = ripplePixels(size);
-    expect(data.length).toBe(size * size * 4);
+  it('fließender Honig für 3D: dasselbe Muster wie in 2D in den Farben des Tags, über `HONEY_PER` Felder', () => {
+    const data = GLUT_FLOW.pixels;
+    expect(data).toHaveLength(GLUT_FLOW.size * GLUT_FLOW.size * 4);
+    expect(GLUT_FLOW.size % HONEY_PER).toBe(0);
+    const px = GLUT_FLOW.size / HONEY_PER;
+    expect(Array.from(data)).toEqual(Array.from(honeyPixels(C.glut, px)));
+    const colors = new Set<string>();
     for (let p = 0; p < data.length; p += 4) {
-      expect(data[p]).toBe(data[p + 1]);
-      expect(data[p]).toBe(data[p + 2]);
-      expect(data[p]!).toBeGreaterThanOrEqual(Math.floor(255 * 0.86));
-      expect(data[p + 3]).toBe(255);
+      expect(within([data[p]!, data[p + 1]!, data[p + 2]!], 0)).toBe(true);
+      expect(reddish([data[p]!, data[p + 1]!, data[p + 2]!])).toBe(false);
+      colors.add(`${data[p]! >> 3},${data[p + 1]! >> 3},${data[p + 2]! >> 3}`);
     }
-    expect(new Set(Array.from(data)).size).toBeGreaterThan(4); // Wellen, keine Fläche
-    expect(GLUT_FLOW.pixels).toHaveLength(GLUT_FLOW.size * GLUT_FLOW.size * 4);
+    expect(colors.size).toBeGreaterThan(12); // Adern und Glanz, keine Fläche
     expect(GLUT_FLOW.per).toBe(HONEY_PER);
     expect(GLUT_FLOW.at(10_000, false)).toEqual(flowAt(10_000, false));
   });
@@ -212,17 +226,16 @@ describe('Ufer der Lava', () => {
     expect(glutShore(mapWorld(['#^#', '#~~', '#~~']), 1, 1)!.fillets).toEqual([]);
   });
 
-  it('Gitter der Farben: (n + 1)², zum Ufer orangener, ringsum Lava reiner Honig', () => {
+  it('Gitter der Tönung: (n + 1)², zum Ufer `RIM_TINT`, ringsum Lava Weiß', () => {
     const w = mapWorld(['#####', '#~~~~', '#~~~~', '#~~~~', '#~~~~']);
     const n = 4;
-    const edge = glutGrid(glutShore(w, 1, 1)!, 1, 1, n, C.glut);
+    const edge = rimGrid(glutShore(w, 1, 1)!, 1, 1, n);
     expect(edge).toHaveLength((n + 1) ** 2);
-    const free = glutGrid(glutShore(w, 3, 3)!, 3, 3, n, C.glut);
-    free.forEach((c, i) => expect(c).toEqual(honeyRgb(honeyLevel(3 + (i % 5) / n, 3 + Math.floor(i / 5) / n), C.glut)));
-    const orange = rgbOf(C.glut.orange);
-    const dist = (c: Rgb) => Math.hypot(...[0, 1, 2].map((i) => c[i]! - orange[i]!));
-    // Ecke links hinten (am Ufer) näher an Orange als die Ecke rechts vorn (mitten in der Lava)
-    expect(dist(edge[0]!)).toBeLessThan(dist(edge[(n + 1) ** 2 - 1]!) + 1e-9);
+    const free = rimGrid(glutShore(w, 3, 3)!, 3, 3, n);
+    for (const c of free) expect(c).toEqual([255, 255, 255]);
+    // Ecke links hinten (am Ufer) getönt, Ecke rechts vorn (mitten in der Lava) weiß
+    edge[0]!.forEach((v, i) => expect(v).toBeCloseTo(RIM_TINT[i]!));
+    expect(edge[(n + 1) ** 2 - 1]).toEqual([255, 255, 255]);
   });
 
   it.each(SEEDS)(
@@ -312,6 +325,64 @@ describe('Feine Lava in 2D', () => {
     expect(src(5_000, false)).toEqual(
       painted(w, 2, 2, { now: 5_000, reduced: false, evening: 1 }).images[0]!.slice(0, 2),
     );
+  });
+});
+
+describe('Feine Lava in 2D: Bilder in Bildschirmgröße', () => {
+  let restore: (() => void) | null = null;
+  afterEach(() => {
+    restore?.();
+    restore = null;
+  });
+
+  /** Bilder, die `paintGlut` je Feld zeichnet (Honig, Rand), mit ihrer Breite */
+  function draws(w: Pick<World, 'cell'>, cells: readonly (readonly [number, number])[], P: Projection, evening = 0) {
+    restore ??= fakeDocument();
+    const out: { img: { width: number }; at: string }[] = [];
+    const ctx = anyContext();
+    for (const [x, y] of cells) {
+      (ctx as unknown as { drawImage: (...a: unknown[]) => void }).drawImage = (img) =>
+        out.push({ img: img as { width: number }, at: `${x},${y}` });
+      paintGlut(ctx, P, w, w.cell(x, y), x, y, { now: 0, reduced: false, evening });
+    }
+    return out;
+  }
+
+  it('je Bild höchstens `RIM_BUILDS` neue Ränder in Bildschirmgröße, die übrigen klein; im nächsten Bild weiter', async () => {
+    // viele verschiedene Ufer: Lava mit Inseln aus Basalt
+    const rows = Array.from({ length: 14 }, (_, y) =>
+      Array.from({ length: 14 }, (_, x) =>
+        x === 0 || y === 0 || x === 13 || y === 13 || (x * 7 + y * 11) % 5 === 0 ? '#' : '~',
+      ).join(''),
+    );
+    const w = mapWorld(rows);
+    const cells: [number, number][] = [];
+    for (let y = 1; y < 13; y++) for (let x = 1; x < 13; x++) if (rows[y]![x] === '~') cells.push([x, y]);
+    const P: Projection = (x, y, z) => [x * 37, y * 29 - z * 16]; // eigene Größe: leerer Speicher
+    const rimsOf = (d: ReturnType<typeof draws>) => {
+      const seen = new Set<string>();
+      return d.filter((e) => (seen.has(e.at) ? true : (seen.add(e.at), false))); // je Feld das zweite Bild
+    };
+    const first = rimsOf(draws(w, cells, P));
+    // gleiche Ufer teilen sich ein Bild: gezählt werden verschiedene Bilder
+    const bigOnes = [...new Set(first.filter((r) => r.img.width === 38).map((r) => r.img))];
+    expect(bigOnes.length).toBeGreaterThan(0);
+    expect(bigOnes.length).toBeLessThanOrEqual(RIM_BUILDS);
+    expect(first.some((r) => r.img.width === 16)).toBe(true); // klein vergrößert
+    expect(first.every((r) => r.img.width === 38 || r.img.width === 16)).toBe(true);
+    await Promise.resolve(); // nächstes Bild
+    const second = rimsOf(draws(w, cells, P));
+    expect(new Set(second.filter((r) => r.img.width === 38).map((r) => r.img)).size).toBeGreaterThan(bigOnes.length);
+  });
+
+  it('behält nur die Stufe des Abkühlens des letzten Bilds: zurück am Tag ein neuer Honig', () => {
+    const w = mapWorld(['#####', '#~~~~', '#~~~~', '#~~~~']);
+    const P: Projection = (x, y, z) => [x * 41, y * 31 - z * 16];
+    const honey = (evening: number) => draws(w, [[2, 2]], P, evening)[0]!.img;
+    const day = honey(0);
+    expect(honey(0)).toBe(day); // gleiche Stufe: dasselbe Bild
+    expect(honey(1)).not.toBe(day); // Abend: ein anderes
+    expect(honey(0)).not.toBe(day); // der Tag wurde nicht behalten
   });
 });
 

@@ -691,8 +691,9 @@ export class World3D {
     if (known) return known;
     const flow = this.views.flow();
     if (flow && !this.flowTex) this.flowTex = flowTexture(flow);
+    // mit Fließen trägt das Bild die Farben (Honig), das Leuchten bleibt gleichmäßig: Orange mal Honig würde rötlich
     const tex = (flow && this.flowTex) || this.solid.map;
-    const m = new MeshLambertMaterial({ map: tex, vertexColors: true, emissive: glow, emissiveMap: tex });
+    const m = new MeshLambertMaterial({ map: tex, vertexColors: true, emissive: glow, emissiveMap: flow ? null : tex });
     m.emissiveIntensity = 0.7; // wie die Lava draußen
     this.withFog(m, {});
     this.gluts.set(glow, m);

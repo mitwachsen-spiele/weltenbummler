@@ -85,30 +85,47 @@ const rimOfShore = (shore: GlutShore, x: number, y: number, step: number) => {
 /**
  * Dieselben Bilder in der Größe, in der ein Feld gerade auf dem Bildschirm liegt (Bildpunkte des Geräts je Feld, `sw` ×
  * `sh`): So zeichnet jedes Feld 1 : 1 statt vergrößert, auf einem Tablet ohne Grafikkarte im Canvas gut dreimal so
- * schnell (gemessen, Plan Aufgabe 16). Behalten wird nur die Größe des letzten Bilds
+ * schnell (gemessen, Plan Aufgabe 16). Behalten wird nur die Größe und die Stufe des Abkühlens des letzten Bilds: ein
+ * Honig (auf dem Tablet gut 3 MB) und je Ufer ein Rand, nicht je Stufe des Abends neue (Prüfung, Aufgabe 16)
  */
 const big = {
   size: '',
-  honey: new Map<number, HTMLCanvasElement>(),
+  step: -1,
+  honey: null as HTMLCanvasElement | null,
   rims: new Map<string, HTMLCanvasElement | null>(),
 };
-function bigOf(sw: number, sh: number) {
+function bigOf(sw: number, sh: number, step: number) {
   const size = `${sw}x${sh}`;
-  if (big.size !== size) Object.assign(big, { size, honey: new Map(), rims: new Map() });
+  if (big.size !== size || big.step !== step) Object.assign(big, { size, step, honey: null, rims: new Map() });
   return big;
 }
 const honeyBig = (step: number, sw: number, sh: number) => {
-  const b = bigOf(sw, sh);
-  let cv = b.honey.get(step);
-  if (!cv) b.honey.set(step, (cv = scaled(honeyOf(step), 2 * HONEY_PER * sw, 2 * HONEY_PER * sh)));
-  return cv;
+  const b = bigOf(sw, sh, step);
+  return (b.honey ??= scaled(honeyOf(step), 2 * HONEY_PER * sw, 2 * HONEY_PER * sh));
 };
+
+/**
+ * So viele Ränder in Bildschirmgröße entstehen höchstens je Bild; die übrigen zeichnet das Bild klein und vergrößert
+ * (etwas langsamer, sieht gleich aus) und baut sie in den nächsten Bildern. So bringt ein neuer Schritt des Abends oder
+ * ein Zoom kein langes Bild (Prüfung, Aufgabe 16)
+ */
+export const RIM_BUILDS = 8;
+/** Ränder, die im laufenden Bild schon gebaut wurden; ein Bild zeichnet am Stück, danach (Mikroaufgabe) wieder 0 */
+let built = 0;
+
+/** Rand des Ufers zum Zeichnen: in Bildschirmgröße, wenn er schon gebaut ist oder das Bild es noch erlaubt, sonst klein */
 const rimBig = (shore: GlutShore, x: number, y: number, step: number, sw: number, sh: number) => {
-  const b = bigOf(sw, sh);
-  const k = `${shoreKey(shore)}|${step}`;
+  const b = bigOf(sw, sh, step);
+  const k = shoreKey(shore);
   if (b.rims.has(k)) return b.rims.get(k) ?? null;
   const small = rimOfShore(shore, x, y, step);
-  const cv = small && scaled(small, sw + 1, sh + 1);
+  if (!small) {
+    b.rims.set(k, null);
+    return null;
+  }
+  if (built >= RIM_BUILDS) return small;
+  if (built++ === 0) queueMicrotask(() => (built = 0));
+  const cv = scaled(small, sw + 1, sh + 1);
   b.rims.set(k, cv);
   return cv;
 };
