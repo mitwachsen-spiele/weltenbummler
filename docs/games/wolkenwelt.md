@@ -252,7 +252,7 @@ Der Ballon gehört in Reisewege schon zur Lavawelt (Glutballon), und Reisewege v
 
 ## F) Was am Code anders wird, in Schritten
 
-Jede Lieferung bekommt ein eigenes Issue, einen Branch und einen PR, mit `gates:ci` vor dem Push. Alles hinter dem Schalter **`WOLKEN_LIVE`** (Muster des früheren `BAHN_LIVE`): Ist er aus, bleibt die Welt des Kindes unverändert (`opens: 'never'`, kein `wolken` in der Hüllenrechnung). Sichtbar ist es über `?entwickler=wolken` und die Prüf-Stände. **Freigeschaltet wird für das Kind mit Lieferung 4**, mit einem kleineren ersten Teil der Welt.
+Jede Lieferung bekommt ein eigenes Issue, einen Branch und einen PR (Gate ist seit 05.12.2026 die Pipeline des PR, #123; bis dahin `gates:ci` vor dem Push). Alles hinter dem Schalter **`WOLKEN_LIVE`** (Muster des früheren `BAHN_LIVE`): Ist er aus, bleibt die Welt des Kindes unverändert (`opens: 'never'`, kein `wolken` in der Hüllenrechnung). Sichtbar ist es über `?entwickler=wolken` und die Prüf-Stände. **Freigeschaltet wird für das Kind mit Lieferung 4**, mit einem kleineren ersten Teil der Welt.
 
 0. **Vorab: Budget-Entscheid und Spike.**
    - Precache-Grenze: Heute 802,2 von 834 KiB. Nach der Regel in scripts/verify-pwa.ts:32-36 (unter 3 % Luft: gemessener Wert plus 10 %, mit Begründung) wird sie je Lieferung neu gesetzt. Die geplante Zahl wird vorab festgehalten: Wolkenpaket realistisch 50–70 KB (Eis 100,9 KB, Höhle 88,4 KB), Precache damit etwa 900 KiB.
