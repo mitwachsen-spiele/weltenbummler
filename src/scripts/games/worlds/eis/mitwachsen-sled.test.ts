@@ -364,6 +364,8 @@ describe('Fahrregeln des Schlittens (Eis-Welt)', () => {
     const wait = play(stopped.s, world, ticks(SHOO - 1));
     expect(wait.s.ride!.pos).toBe(pos);
     expect(rideEvents(wait.events)).toEqual([]);
+    // fürs Bild rücken die Stände auch beim Halten nach (`still`): Die glatte Uhr holt den halben Takt ohne Sprung auf
+    expect([wait.s.ride!.before, wait.s.ride!.was]).toEqual([pos, pos]);
     const shoo = play(wait.s, world, [TICK]);
     expect(rideEvents(shoo.events).map((e) => e.what)).toEqual(['shoo']);
     const moved = shoo.s.animals.find((a) => a.id === goat.id)!;

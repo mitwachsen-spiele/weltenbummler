@@ -15,7 +15,7 @@ import { dirTo } from '../../mitwachsen-free';
 import type { RideEvent } from '../../mitwachsen-pack-types';
 import { cellOf, parked } from '../../mitwachsen-ride-kit';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
-import { shownPos } from '../../../../lib/games/glide-clock';
+import { ridePos } from '../../../../lib/games/glide-clock';
 import type { State } from '../../mitwachsen-state';
 import type { Scored } from '../../sfx';
 import { standHeight, type World } from '../../mitwachsen-world';
@@ -58,7 +58,7 @@ export function ferryBodies(state: State, world: World, at: RideAt): readonly Ri
     const len = r.path.length - 1;
     let spot: Pick<RideBody, 'x' | 'y' | 'z' | 'dir' | 'yaw' | 'bank'>;
     if (ride) {
-      let p = ride.phase === 'go' ? shownPos(ride, at) : ride.pos;
+      let p = ridePos(ride, at);
       if (at.reduced && p < len) p = Math.floor(p / JUMP) * JUMP;
       const [from, to] = [h(...cellOf(r, ride, 0)), h(...cellOf(r, ride, len))];
       const z = flightZ(p, len, { from, top: Math.max(from, to) + 1, to, rise: RISE, sink: RISE });

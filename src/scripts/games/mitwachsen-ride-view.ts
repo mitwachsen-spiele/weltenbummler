@@ -57,7 +57,7 @@ export const footOf = (r: Pick<RideBody, 'foot'>) => r.foot ?? RIDE_FOOT;
  * und Nacht ohne den Deckel der Gegend (`evening`, `night`, je 0 … 1; die Herdplatten-Nacht der Lava-Welt kühlt damit
  * auch Mulde und Lavafall, `coolOf` sättigt bei 0,75, dem Deckel der Lava-Welt, und gleicht so der Szene); `glide`: der
  * Bruchteil nach der glatten Uhr (−1 … 1, src/lib/games/glide-clock.ts, Aufgabe 17 „Kran ohne Ruckeln“), nach ihm
- * rollen die Fahrzeuge (`shownPos`), ohne ihn nach `frac`
+ * rollen die Fahrzeuge (`ridePos`, `shownPos`), ohne ihn nach `frac`
  */
 export type RideAt = {
   now: number;

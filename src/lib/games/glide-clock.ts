@@ -57,3 +57,18 @@ export function shownPos(
   const before = ride.before !== undefined && ride.before <= was ? ride.before : 2 * was - ride.pos;
   return Math.max(from, was + (was - before) * f);
 }
+
+/**
+ * Fortschritt im Bild in jeder Phase einer Fahrt: vor dem Losfahren (`seated`) der Stand der Regeln, sonst nach der
+ * glatten Uhr (`shownPos`), auch beim Halten vor einem Tier (`stop`) und beim Ankommen (`arrive`): Die Fahr-Engine rückt
+ * die Stände dann je Takt ohne Fahrt nach, das Bild holt den halben Takt ohne Sprung auf und steht dann still. Fehlen
+ * die Stände außerhalb der Fahrt (`was`, nur in nachgestellten Zuständen), der Stand der Regeln
+ */
+export function ridePos(
+  ride: Parameters<typeof shownPos>[0] & { readonly phase: string },
+  at: Parameters<typeof shownPos>[1],
+  from = 0,
+): number {
+  if (ride.phase === 'seated' || (ride.phase !== 'go' && ride.was === undefined)) return ride.pos;
+  return shownPos(ride, at, from);
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BEHIND, LAG, glide, glideFrac, shownPos, type Glide } from './glide-clock';
+import { BEHIND, LAG, glide, glideFrac, ridePos, shownPos, type Glide } from './glide-clock';
 
 const TICK = 100;
 
@@ -107,5 +107,51 @@ describe('glide: die glatte Uhr der Fahrzeuge', () => {
     expect(Math.min(...d)).toBeGreaterThan(0);
     // je Bild ändert sich die Weite nur sacht (das Tempo wächst um höchstens 0,025 je Takt)
     expect(Math.max(...d.slice(1).map((x, j) => Math.abs(x - d[j]!)))).toBeLessThan(0.03);
+  });
+  it('Halten vor einem Tier und Ankommen: das Bild holt den halben Takt ohne Sprung auf (Stände rücken auch ohne Fahrt nach)', () => {
+    // die Regeln: 0,3 je Takt bis 3, hält vier Takte vor einem Tier (`stop`), fährt weiter, kommt mit einem kürzeren
+    // Schritt bei 7,1 an (`arrive`) und steht dort; `before`/`was` rücken jeden Takt nach (`go` und `still` in der
+    // Fahr-Engine), so wie die Fahr-Engine sie setzt
+    const len = 7.1;
+    const pos = [0];
+    const phase: string[] = ['go'];
+    for (let k = 1; k < 2 * times.length; k++) {
+      const p = pos[k - 1]!;
+      const halt = k > 10 && k <= 14;
+      pos.push(halt ? p : Math.min(len, p + 0.3));
+      phase.push(halt ? 'stop' : pos[k]! >= len ? 'arrive' : 'go');
+    }
+    const ticks = [...times, ...times.slice(1).map((t) => t + times.at(-1)!)];
+    let [count, tickAt, g, i] = [0, 0, undefined as Glide | undefined, 0];
+    const [shown, old]: [number[], number[]] = [[], []];
+    for (let t = 35; t <= ticks.at(-1)! + 300; t += 35) {
+      while (i < ticks.length && ticks[i]! <= t) [tickAt, count, i] = [ticks[i]!, count + 1, i + 1];
+      if (!count) continue;
+      g = glide(g, t, count, tickAt, TICK);
+      const k = Math.min(count, pos.length - 1);
+      const ride = { pos: pos[k]!, speed: 0.3, was: pos[k - 1], before: pos[k - 2] };
+      const p = shownPos(ride, { frac: Math.min(1, (t - tickAt) / TICK), glide: glideFrac(g, count) });
+      shown.push(p);
+      old.push(phase[k] === 'go' ? p : ride.pos); // bisher: nur unterwegs geglitten, sonst gleich aufs Feld der Regeln
+    }
+    expect(phase).toContain('stop');
+    expect(phase.at(-1)).toBe('arrive');
+    expect(shown.at(-1)).toBe(len);
+    const d = steps(shown).slice(2);
+    expect(Math.min(...d)).toBeGreaterThanOrEqual(-1e-9); // nie zurück, auch nicht beim Halten
+    // je Bild höchstens wenig mehr als der gleichmäßige Schritt (0,3 × 35/100 ≈ 0,1): kein Sprung beim Halten und Ankommen
+    expect(Math.max(...d)).toBeLessThan(0.16);
+    // ohne Gleiten in `stop`/`arrive` springt das Bild dort um einen halben Takt und mehr
+    expect(Math.max(...steps(old).slice(2))).toBeGreaterThan(0.2);
+  });
+  it('ridePos: vor dem Losfahren der Stand der Regeln, sonst in jeder Phase nach der glatten Uhr', () => {
+    const at = { frac: 0, glide: -0.5 };
+    const base = { pos: 3, speed: 0.3, was: 2.7, before: 2.4 };
+    expect(ridePos({ ...base, phase: 'seated' }, at)).toBe(3);
+    for (const phase of ['go', 'stop', 'arrive']) expect(ridePos({ ...base, phase }, at)).toBeCloseTo(2.55);
+    // nachgestellt ohne Stände: unterwegs wie bisher einen Schritt zurück, gehalten oder angekommen auf dem Feld
+    expect(ridePos({ pos: 3, speed: 0.3, phase: 'go' }, { frac: 0 })).toBeCloseTo(2.7);
+    expect(ridePos({ pos: 3, speed: 0.3, phase: 'arrive' }, { frac: 0 })).toBe(3);
+    expect(ridePos({ pos: 3, speed: 0.3, phase: 'go' }, { frac: 0 }, 2.9)).toBe(2.9);
   });
 });

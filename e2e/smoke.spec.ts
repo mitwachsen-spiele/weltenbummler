@@ -3351,52 +3351,64 @@ test('Spiel: Drehkran ohne Ruckeln, auch bei unruhigem Takt', { tag: '@3d' }, as
   await render(page, 2);
   if (webgl) await drawEvery(page, 10); // geprüft werden Lagen, nicht Pixel
   await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d, fresh: true }), dir!);
-  // einsteigen, abheben, hinaus und in die Runde: Takte zu unruhigen Zeiten, Bilder alle 35 ms dazwischen
+  // einsteigen, abheben, hinaus, einmal herum, zurück und ankommen: Takte zu unruhigen Zeiten, Bilder alle 35 ms
+  // dazwischen, in jeder Phase der Fahrt ab dem Losfahren bis die Figur aussteigt (auch der Übergang zum Ankommen)
   const frames = await game.evaluate(async (node, jitter) => {
     const el = node as unknown as Game;
     const clock = (window as unknown as { __MW_TEST: { ms: number; idle(el: unknown): Promise<void> | null } })
       .__MW_TEST;
-    const t0 = clock.ms;
-    const at: number[] = [];
-    for (let i = 0, t = t0; i < 150; i++) at.push((t += jitter[i % jitter.length]!));
-    const out: { pot: number[]; mesh: number[] | null; links: Record<string, number[]> }[] = [];
-    let k = 0;
-    for (let t = t0 + 35; t < at.at(-1)!; t += 35) {
-      for (; k < at.length && at[k]! <= t; k++) {
+    const out: { phase: string; pot: number[]; mesh: number[] | null; links: Record<string, number[]> }[] = [];
+    let [next, n, seen] = [clock.ms + jitter[0]!, 0, false];
+    for (let t = clock.ms + 35; n < 600; t += 35) {
+      for (; next <= t; next += jitter[++n % jitter.length]!) {
         await clock.idle(el);
-        clock.ms = at[k]!;
+        clock.ms = next;
         el.apply({ type: 'tick', held: el.pace.held() });
       }
       clock.ms = t;
       el.frame(performance.now());
-      if (el.state.ride?.id !== 'kran' || el.state.ride.phase !== 'go') continue;
+      const ride = el.state.ride?.id === 'kran' ? el.state.ride : undefined;
+      if (seen && !ride) break; // ausgestiegen
+      if (!ride || ride.phase === 'seated') continue;
+      seen = true;
       const pot = el.rides.find((r) => r.id === 'ride:kran');
       if (!pot) continue;
       const m = el.r3d?.bodies?.get('ride:kran')?.position;
       const links = Object.fromEntries(
         el.rides.filter((r) => r.id.startsWith('kran:glied:')).map((r) => [r.id, [r.x, r.y]]),
       );
-      out.push({ pot: [pot.x, pot.y, pot.z], mesh: m ? [m.x, m.y, m.z] : null, links });
+      out.push({ phase: ride.phase, pot: [pot.x, pot.y, pot.z], mesh: m ? [m.x, m.y, m.z] : null, links });
     }
     return out;
   }, JITTER_MS);
-  expect(frames.length).toBeGreaterThan(200); // gut 7 s unterwegs
+  expect(frames.length).toBeGreaterThan(500); // gut 20 s unterwegs, eine ganze Runde
+  const arrive = frames.findIndex((f) => f.phase === 'arrive');
+  expect(arrive).toBeGreaterThan(200);
+  expect(frames.slice(arrive).every((f) => f.phase === 'arrive')).toBe(true); // ein Flug hält nie vor Tieren
   const steps = (v: readonly number[][], dims: number) =>
     v.slice(1).map((p, i) => Math.hypot(...p.slice(0, dims).map((c, j) => c - v[i]![j]!)));
   const jerk = (d: readonly number[]) => Math.max(...d.slice(1).map((x, i) => Math.abs(x - d[i]!)));
   const median = (d: readonly number[]) => [...d].sort((a, b) => a - b)[Math.floor(d.length / 2)]!;
   // Lage: jedes Bild ein Stück weiter, etwa gleich weit (3 Felder je s · 35 ms), nie stehend, nie ein Sprung
-  const xy = steps(
+  const all = steps(
     frames.map((f) => f.pot),
     2,
-  ).slice(3); // die ersten Bilder fährt er erst an
-  const v = median(xy);
+  ); // Schritt i: von Bild i zu Bild i + 1
+  const v = median(all.slice(3, arrive));
   expect(v).toBeGreaterThan(0.07); // in der Runde dreht der Arm draußen über dem See etwas langsamer
   expect(v).toBeLessThan(0.13);
-  // die glatte Uhr wird sacht zum Takt gezogen: das Tempo schwankt um gut 10 %, über dem See und im Bogen etwas langsamer
+  // gleichmäßig bis in die Ankunft hinein: Das Bild läuft einen halben Takt hinter den Regeln und gleitet nach dem Takt,
+  // der „angekommen“ sagt, weiter, bis es den Kreis erreicht (früher sprang es dort fast einen halben Schritt der Regeln
+  // auf einmal, gut 0,45 Felder); erst dort hält es an, so plötzlich, wie die Regeln ohne sanftes Ankommen halten
+  const rest = all.findIndex((d, i) => i >= arrive && d < 0.5 * v);
+  expect(rest).toBeGreaterThan(arrive); // nach dem Takt der Ankunft gleitet es noch
+  const xy = all.slice(3, rest); // die ersten Bilder fährt er erst an
   expect(Math.min(...xy)).toBeGreaterThan(0.5 * v);
   expect(Math.max(...xy)).toBeLessThan(1.5 * v);
   expect(jerk(xy)).toBeLessThan(0.25 * v); // früher: 0,003 und gleich darauf 0,195 (fast doppelt so weit wie im Mittel)
+  // bis zum Aussteigen nie ein Sprung, nie zurück: der letzte, kürzere Schritt der Regeln gleitet aus, dann steht es
+  expect(Math.max(...all.slice(rest))).toBeLessThan(1.5 * v);
+  expect(all.slice(-5).every((d) => d < 1e-9)).toBe(true);
   // Höhe: steigt stufenlos (früher Stufen von 0,1 bis 0,3 Feldern)
   const dz = frames.slice(1).map((f, i) => f.pot[2]! - frames[i]!.pot[2]!);
   expect(dz.filter((d) => d > 1e-6).length).toBeGreaterThan(5);
@@ -3418,12 +3430,14 @@ test('Spiel: Drehkran ohne Ruckeln, auch bei unruhigem Takt', { tag: '@3d' }, as
   // 3D: das Modell folgt dem Körper Bild für Bild genauso gleichmäßig
   expect(frames.every((f) => !!f.mesh)).toBe(webgl);
   if (webgl) {
-    const mesh = steps(
+    const all3 = steps(
       frames.map((f) => f.mesh!),
       3,
-    ).slice(3);
+    );
+    const mesh = all3.slice(3, rest);
     expect(Math.min(...mesh)).toBeGreaterThan(0.5 * v);
-    expect(jerk(mesh)).toBeLessThan(0.3 * v); // mit der Höhe beim Abheben
+    expect(jerk(mesh)).toBeLessThan(0.3 * v); // mit der Höhe beim Abheben und Landen
+    expect(Math.max(...all3.slice(rest))).toBeLessThan(1.5 * v);
   }
   if (webgl) await drawEvery(page, 1);
   expect(errors).toEqual([]);

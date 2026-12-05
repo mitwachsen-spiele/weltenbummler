@@ -456,6 +456,16 @@ function depart(c: Ctx, s: Rider, world: World, go: RideEvent, events: RideEvent
   if (r) ride.speed = speedOf(c.v.spec, r, ride.pos);
 }
 
+/**
+ * Ein Takt ohne Fahrt (hält vor einem Tier, angekommen): die Stände fürs Bild rücken trotzdem nach (`Ride.was`,
+ * `Ride.before`), wie bei einem Schritt der Länge 0. So holt die glatte Uhr, die einen halben Takt hinterherläuft
+ * (glide-clock.ts), den letzten Schritt ohne Sprung auf und steht dann still, statt beim Halten zurückzuspringen
+ */
+function still(ride: Ride) {
+  ride.before = ride.was;
+  ride.was = ride.pos;
+}
+
 /** Ein Takt mit Fahrt: abfahren, fahren, halten und Tiere verscheuchen, ankommen und aussteigen */
 function drive(c: Ctx, s: Rider, world: World, events: RideEvents) {
   const ride = s.ride!;
@@ -473,14 +483,15 @@ function drive(c: Ctx, s: Rider, world: World, events: RideEvents) {
     return;
   }
   if (ride.phase === 'arrive') {
+    still(ride);
     if (since >= ALIGHT) alight(c, s, world, events);
     return;
   }
   if (ride.phase === 'stop') {
-    if (since < SHOO) return;
+    if (since < SHOO) return still(ride);
     const i = Math.floor(ride.pos + EPS);
     const block = ahead(c, s, ride, i + 1, reachOf(c, ride));
-    if (!block.every((a) => hop(c, s, world, a, events))) return; // nie hindurch: gleich noch einmal
+    if (!block.every((a) => hop(c, s, world, a, events))) return still(ride); // nie hindurch: gleich noch einmal
     ride.phase = 'go';
     ride.at = s.tick;
   }

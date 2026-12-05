@@ -28,7 +28,7 @@ import { cellOf, parked } from '../../mitwachsen-ride-kit';
 import { ridden, stageOf } from '../../mitwachsen-ride-save';
 import type { RideRoute } from '../../mitwachsen-rider';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
-import { shownPos } from '../../../../lib/games/glide-clock';
+import { ridePos } from '../../../../lib/games/glide-clock';
 import type { State } from '../../mitwachsen-state';
 import { standHeight, type World } from '../../mitwachsen-world';
 import { DRACHE, RIDE, cushionOf } from './mitwachsen-drache';
@@ -112,7 +112,7 @@ export function flightBodies(state: State, world: World, at: RideAt): readonly R
   const len = r.path.length - 1;
   let spot: Spot;
   if (ride) {
-    let p = ride.phase === 'go' ? shownPos(ride, at) : ride.pos;
+    let p = ridePos(ride, at);
     if (at.reduced && p < len) p = Math.floor(p / JUMP) * JUMP;
     spot = along(r, ride, p, world, h, at);
   } else {

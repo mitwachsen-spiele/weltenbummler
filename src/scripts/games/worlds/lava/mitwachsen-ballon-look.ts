@@ -38,7 +38,7 @@ import { toots } from '../../mitwachsen-ride-toots';
 import { ridden, stageOf } from '../../mitwachsen-ride-save';
 import type { GoodNight, RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import type { RideRoute } from '../../mitwachsen-rider';
-import { shownPos } from '../../../../lib/games/glide-clock';
+import { ridePos } from '../../../../lib/games/glide-clock';
 import type { State } from '../../mitwachsen-state';
 import { standHeight, type World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
@@ -199,8 +199,8 @@ function spotOf(state: State, world: World, r: RideRoute, h: H, at: RideAt): Spo
   const len = r.path.length - 1;
   if (ride) {
     // zwischen den Takten weiter, vom Fortschritt vor dem letzten Takt (`Ride.was`) zum neuen, genau wie die Regeln
-    // fuhren (auch der letzte, kürzere Schritt ans Ziel: nie zurück), nach der glatten Uhr (`shownPos`, Aufgabe 17)
-    let p = ride.phase === 'go' ? shownPos(ride, at) : ride.pos;
+    // fuhren (auch der letzte, kürzere Schritt ans Ziel: nie zurück), nach der glatten Uhr (`ridePos`, Aufgabe 17)
+    let p = ridePos(ride, at);
     if (at.reduced && p < len) p = Math.floor(p / JUMP) * JUMP;
     return along(r, ride, p, world, h, at);
   }

@@ -25,7 +25,7 @@ import type { Cell } from '../../mitwachsen-cell';
 import type { RideEvent } from '../../mitwachsen-pack-types';
 import { ridden } from '../../mitwachsen-ride-save';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
-import { shownPos } from '../../../../lib/games/glide-clock';
+import { ridePos } from '../../../../lib/games/glide-clock';
 import type { RideRoute } from '../../mitwachsen-rider';
 import type { State } from '../../mitwachsen-state';
 import type { Box, DrawRails } from '../../mitwachsen-view';
@@ -80,7 +80,7 @@ function along(r: Pick<RideRoute, 'path'>, p: number, world: World, still: boole
 export function funkelAt(r: RideRoute, state: State, at: Pick<RideAt, 'frac' | 'reduced'>, world: World): number {
   const ride = state.ride?.id === FUNKEL.id ? state.ride : undefined;
   if (!ride) return rollAt(r, state, at, world);
-  const p = ride.phase === 'go' ? shownPos(ride, at) : ride.pos;
+  const p = ridePos(ride, at);
   return at.reduced ? frameOf(gangOf(world, r), p, r.path.length - 1) : p;
 }
 

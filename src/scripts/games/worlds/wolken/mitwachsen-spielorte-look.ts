@@ -20,7 +20,7 @@ import type { Cell } from '../../mitwachsen-cell';
 import type { RideEvent } from '../../mitwachsen-pack-types';
 import { parked } from '../../mitwachsen-ride-kit';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
-import { shownPos } from '../../../../lib/games/glide-clock';
+import { ridePos } from '../../../../lib/games/glide-clock';
 import type { State } from '../../mitwachsen-state';
 import type { Box, DrawDeco } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
@@ -176,7 +176,7 @@ export function slideBodies(state: State, world: World, at: RideAt): readonly Ri
   if (!ride && !parked(SLIDE_SPEC, r, state, world)) return [pad];
   let p = 0;
   if (ride) {
-    p = ride.phase === 'go' ? shownPos(ride, at) : ride.pos;
+    p = ridePos(ride, at);
     if (at.reduced) p = Math.floor(ride.pos); // ohne Gleiten: von Feld zu Feld
   }
   const spot = along(r.path, p, world, at.reduced, !!ride);
