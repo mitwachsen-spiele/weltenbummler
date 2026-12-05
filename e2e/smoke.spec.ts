@@ -2830,7 +2830,8 @@ test('Spiel: Stapftopf stapft eine Runde um den Glutsee, ohne Fehler', { tag: '@
     world: { cell(x: number, y: number): Cell; homes: { lava: { bed: [number, number] } } };
     state: {
       player: { x: number; y: number; dir: string };
-      animals: { x: number; y: number }[];
+      animals: { id: string; x: number; y: number }[];
+      followers: string[];
       packs: Record<string, unknown>;
       ride?: { id: string };
       laps?: Record<string, number>;
@@ -2862,6 +2863,12 @@ test('Spiel: Stapftopf stapft eine Runde um den Glutsee, ohne Fehler', { tag: '@
         for (let x = bx - 40; x <= bx + 40 && !at; x++)
           if (el.world.cell(x, y).deco === t && el.world.cell(x, y).note === 1) at = [x, y];
       if (!at) return null;
+      // kein Tier am Ziel oder daneben, das im Weg stünde: Eins läuft in den Takten bis zum Schritt leicht auf den
+      // Zahlenstein und wird statt seiner getroffen (wie am Brückenschalter unten)
+      const [sx, sy] = at;
+      const near = (a: { id: string; x: number; y: number }) =>
+        !el.state.followers.includes(a.id) && Math.abs(a.x - sx) <= 4 && Math.abs(a.y - sy) <= 4;
+      const animals = el.state.animals.filter((a) => !near(a));
       const dirs: [string, number, number][] = [
         ['e', 1, 0],
         ['w', -1, 0],
@@ -2871,9 +2878,9 @@ test('Spiel: Stapftopf stapft eine Runde um den Glutsee, ohne Fehler', { tag: '@
       for (const [dir, dx, dy] of dirs) {
         const [px, py] = [at[0] - dx, at[1] - dy];
         const c = el.world.cell(px, py);
-        if (c.solid || c.ground !== 'basalt' || el.state.animals.some((a) => a.x === px && a.y === py)) continue;
+        if (c.solid || c.ground !== 'basalt' || animals.some((a) => a.x === px && a.y === py)) continue;
         if (c.deco === 'potstop' || (t === 'ride:topf' && c.deco === 'potstone')) continue;
-        el.state = { ...el.state, player: { x: px, y: py, dir } };
+        el.state = { ...el.state, animals, player: { x: px, y: py, dir } };
         el.lift();
         return { dir, at };
       }
