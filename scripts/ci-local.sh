@@ -443,5 +443,5 @@ if [ $# -eq 0 ]; then
   echo "$TREE" >.ci-local-ok
   echo "gates:ci: GRÜN – .ci-local-ok = $TREE"
 else
-  echo "gates:ci: grün mit Auswahl ($*) – .ci-local-ok bleibt unverändert, für den Push den vollen Lauf"
+  echo "gates:ci: grün mit Auswahl ($*) – .ci-local-ok bleibt unverändert; für einen Push direkt auf main den vollen Lauf"
 fi

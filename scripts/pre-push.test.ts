@@ -7,6 +7,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // Der Hook .githooks/pre-push in einem eigenen kleinen Repo: unabhängig vom Klon der Pipeline (flach, ohne origin/main)
 const HOOK = resolve(import.meta.dirname, '../.githooks/pre-push');
 const ZERO = '0'.repeat(40);
+// Ohne geerbte GIT_*-Variablen: Der Pre-Commit-Hook (npm test) exportiert aus einem Worktree GIT_DIR und
+// GIT_INDEX_FILE; sonst würde dieser Test im echten Repo committen und `reset --hard` laufen lassen
+const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
 
 describe('Pre-Push-Hook', () => {
   let dir = '';
@@ -14,10 +17,21 @@ describe('Pre-Push-Hook', () => {
   let code = '';
   let doc = '';
   const git = (...args: string[]) =>
-    execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.org', ...args], {
-      cwd: dir,
-      encoding: 'utf8',
-    }).trim();
+    execFileSync(
+      'git',
+      [
+        '-c',
+        'user.name=Test',
+        '-c',
+        'user.email=test@example.org',
+        '-c',
+        'commit.gpgsign=false',
+        '-c',
+        'core.hooksPath=/dev/null',
+        ...args,
+      ],
+      { cwd: dir, env, encoding: 'utf8' },
+    ).trim();
   const commit = (file: string, text: string) => {
     writeFileSync(join(dir, file), text);
     git('add', file);
@@ -26,8 +40,12 @@ describe('Pre-Push-Hook', () => {
   };
   /** Läuft den Hook mit einer Zeile wie von git; gibt den Exit-Code zurück */
   const push = (sha: string, remoteRef: string, remoteSha = base) =>
-    spawnSync('sh', [HOOK], { cwd: dir, input: `refs/heads/x ${sha} ${remoteRef} ${remoteSha}\n`, encoding: 'utf8' })
-      .status;
+    spawnSync('sh', [HOOK], {
+      cwd: dir,
+      env,
+      input: `refs/heads/x ${sha} ${remoteRef} ${remoteSha}\n`,
+      encoding: 'utf8',
+    }).status;
 
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), 'pre-push-'));
