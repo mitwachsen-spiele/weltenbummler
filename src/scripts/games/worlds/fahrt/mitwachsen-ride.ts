@@ -357,6 +357,7 @@ function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
   const ride = s.ride!;
   const len = c.r.path.length - 1;
   nextLap(c, s, ride, len, events);
+  ride.before = ride.was; // für das Bild: der Takt davor (`Ride.before`, die glatte Uhr läuft ihm nach)
   ride.was = ride.pos; // für das Bild: von hier gleitet es bis zum neuen Fortschritt (`Ride.was`)
   const i = Math.floor(ride.pos + EPS);
   const [block] = c.r.air ? [] : ahead(c, s, ride, i + 1, reachOf(c, ride)); // ein Flug hält nie vor Tieren darunter

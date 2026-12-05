@@ -24,11 +24,11 @@ function play(tickTimes: readonly number[], frame: number, end: number) {
 /** Schritte der Uhr je Bild (Takte), ab dem zweiten Bild */
 const steps = (xs: readonly number[]) => xs.slice(1).map((x, i) => x - xs[i]!);
 
-describe('glide: die glatte Uhr der Fahrzeuge', () => {
-  // gemessen in Chromium, wenn jedes Bild 35 ms dauert: Der Takt wartet auf das Bild (Abstände 70 bis 141 ms)
-  const JITTER = [106, 105, 105, 70, 105, 105, 105, 105, 105, 105, 70, 105, 141, 70, 105, 106, 70, 106, 105, 141, 70];
-  const times = JITTER.reduce<number[]>((acc, d) => [...acc, (acc.at(-1) ?? 0) + d], [0]);
+// gemessen in Chromium, wenn jedes Bild 35 ms dauert: Der Takt wartet auf das Bild (Abstände 70 bis 141 ms)
+const JITTER = [106, 105, 105, 70, 105, 105, 105, 105, 105, 105, 70, 105, 141, 70, 105, 106, 70, 106, 105, 141, 70];
+const times = JITTER.reduce<number[]>((acc, d) => [...acc, (acc.at(-1) ?? 0) + d], [0]);
 
+describe('glide: die glatte Uhr der Fahrzeuge', () => {
   it('regelmäßige Takte: gleichmäßige Schritte, ein halber Takt hinter dem Stand', () => {
     const ticks = Array.from({ length: 30 }, (_, k) => k * TICK);
     const run = play(ticks, 16, 2900);
@@ -72,5 +72,40 @@ describe('glide: die glatte Uhr der Fahrzeuge', () => {
     expect(shownPos(ride, { frac: 1, glide: -1 })).toBe(9);
     expect(shownPos({ pos: 0.2, speed: 0.5 }, { frac: 0 })).toBe(0);
     expect(shownPos({ pos: 3, speed: 0.5 }, { frac: 0 }, 2.8)).toBe(2.8);
+  });
+
+  it('shownPos mit den Ständen der letzten Takte: genau auf der Linie, die die Regeln fuhren, auch bei wechselndem Tempo', () => {
+    // sanft anfahren: Schritte 0,1, dann 0,3 (wie `ramp`/`gait`): before 1, was 1,1, pos 1,4
+    const ride = { pos: 1.4, speed: 0.5, was: 1.1, before: 1 };
+    expect(shownPos(ride, { frac: 0, glide: 1 })).toBeCloseTo(1.4);
+    expect(shownPos(ride, { frac: 0, glide: 0.5 })).toBeCloseTo(1.25);
+    expect(shownPos(ride, { frac: 0, glide: 0 })).toBeCloseTo(1.1);
+    expect(shownPos(ride, { frac: 0, glide: -0.5 })).toBeCloseTo(1.05); // im Schritt davor, nicht 1,1 − 0,15
+    expect(shownPos(ride, { frac: 0, glide: -1 })).toBeCloseTo(1);
+    // ohne Stand davor, oder eine neue Runde fing an (der Stand davor liegt vorn): derselbe Schritt zurück
+    expect(shownPos({ pos: 1.4, speed: 0.5, was: 1.1 }, { frac: 0, glide: -0.5 })).toBeCloseTo(0.95);
+    expect(shownPos({ pos: 0.4, speed: 0.5, was: 0.1, before: 9.8 }, { frac: 0, glide: -0.2 })).toBeCloseTo(0.04);
+    // `was` vorn (darf nicht sein): nie zurück über `pos` hinaus
+    expect(shownPos({ pos: 1, speed: 0.5, was: 2 }, { frac: 0.5 })).toBe(1);
+  });
+
+  it('Bild für Bild mit unruhigem Takt und wechselndem Tempo: der Fortschritt im Bild steigt gleichmäßig', () => {
+    // die Regeln: je Takt ein Schritt, sanft wachsend (0,1 … 0,4); `before`/`was` wie die Fahr-Engine sie setzt
+    const pos = [0];
+    for (let k = 1; k < 25; k++) pos.push(pos[k - 1]! + 0.1 + 0.3 * Math.min(1, k / 12));
+    let [count, tickAt, g, i] = [0, 0, undefined as Glide | undefined, 0];
+    const shown: number[] = [];
+    for (let t = 35; t <= times.at(-1)!; t += 35) {
+      while (i < times.length && times[i]! <= t) [tickAt, count, i] = [times[i]!, count + 1, i + 1];
+      if (!count) continue;
+      g = glide(g, t, count, tickAt, TICK);
+      const k = Math.min(count, pos.length - 1);
+      const ride = { pos: pos[k]!, speed: 0.4, was: pos[k - 1], before: pos[k - 2] };
+      shown.push(shownPos(ride, { frac: Math.min(1, (t - tickAt) / TICK), glide: glideFrac(g, count) }));
+    }
+    const d = steps(shown).slice(4, 40);
+    expect(Math.min(...d)).toBeGreaterThan(0);
+    // je Bild ändert sich die Weite nur sacht (das Tempo wächst um höchstens 0,025 je Takt)
+    expect(Math.max(...d.slice(1).map((x, j) => Math.abs(x - d[j]!)))).toBeLessThan(0.03);
   });
 });
