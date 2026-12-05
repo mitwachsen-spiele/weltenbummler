@@ -514,7 +514,7 @@ describe('Stapftopf: Töne', () => {
     expect(markScore(3).length).toBeGreaterThan(3);
   });
 
-  it('unterwegs „tapp“ je Feld und jeder Höhepunkt einmal je Runde, in der Reihe', () => {
+  it('unterwegs kein „tapp“ (#122): nur jeder Höhepunkt einmal je Runde, in der Reihe, dazwischen still', () => {
     const w = lavaWorld(1);
     const s = awake(w);
     const marks = marksOf(w);
@@ -525,7 +525,7 @@ describe('Stapftopf: Töne', () => {
         ...s,
         ride: { id: TOPF, phase: 'go', at: 0, pos, speed: 0.2, to: 'home', feast: false, jingleAt: 0, greeted: [] },
       });
-      if (out.length > 1) heard.push(pos);
+      if (out.length) heard.push(pos);
     }
     expect(heard.map((p) => marks.findIndex((m) => m > p - 0.2 && m <= p))).toEqual([0, 1, 2]);
     expect(fx.ambient(w, s)).toEqual([]); // ohne Fahrt still
@@ -544,6 +544,6 @@ describe('Stapftopf: Töne', () => {
     const jump = fx.ambient(w, at(marks[1]! + 1)); // über zwei Höhepunkte in einem Schritt
     expect(marks[1]! + 1 - (marks[0]! - 1)).toBeGreaterThan(SKIP);
     expect(jump).toEqual([]);
-    expect(fx.ambient(w, at(marks[1]! + 1.2)).length).toBeLessThanOrEqual(1); // danach weiter wie gewohnt
+    expect(fx.ambient(w, at(marks[1]! + 1.2))).toEqual([]); // danach weiter wie gewohnt, zwischen Höhepunkten still
   });
 });

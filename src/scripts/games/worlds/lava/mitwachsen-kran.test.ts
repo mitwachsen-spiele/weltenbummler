@@ -54,8 +54,6 @@ import {
   LIFT,
   OVER_LAKE,
   SKIP,
-  TUNE,
-  TUNE_STEP,
   kranBodies,
   kranDeco,
   kranFx,
@@ -139,7 +137,7 @@ describe('Drehkran: Eintrag', () => {
     expect(new Set(signals).size).toBe(signals.length);
     const penta = (hz: number) => [0, 2, 4, 7, 9].includes(((Math.round(12 * Math.log2(hz / 261.63)) % 12) + 12) % 12);
     expect(KRAN_SPEC.signal.every(penta)).toBe(true);
-    expect([...TUNE, ...OVER_LAKE.map((s) => s[0])].every(penta)).toBe(true);
+    expect(OVER_LAKE.map((s) => s[0]).every(penta)).toBe(true);
     expect(pack.rules?.more).toContain(kran);
     expect(kran.spec).toBe(KRAN_SPEC);
     expect('ready' in kran).toBe(false); // er ist immer da (`RideSpec.always`)
@@ -553,7 +551,7 @@ describe('Drehkran: Töne', () => {
     expect(kranFx({ type: 'ride', what: 'go', id: 'topf', x: 0, y: 0 } as never)).toBeUndefined();
   });
 
-  it('unterwegs die Spieluhr alle paar Felder, über der Mitte des Sees einmal das Glockenspiel; nach einer Pause still', () => {
+  it('unterwegs still (#122: kein Ton je Feld), nur über der Mitte des Sees einmal das Glockenspiel; nach einer Pause still', () => {
     const w = lavaWorld(1);
     const s = awake(w);
     const fx = new KranFx();
@@ -567,7 +565,7 @@ describe('Drehkran: Töne', () => {
       notes += out.length;
     }
     expect(lake).toBe(1);
-    expect(notes).toBeGreaterThan(len / TUNE_STEP - 3);
+    expect(notes).toBe(OVER_LAKE.length); // sonst nichts
     expect(fx.ambient(s)).toEqual([]); // ohne Fahrt still
     const quiet = new KranFx();
     quiet.ambient(riding(s, a - 1));

@@ -56,7 +56,7 @@ import {
   wetterBodies,
   wetterBoxes,
 } from './mitwachsen-lava-wetter-look';
-import { HEAR, WetterSound, geyserScore } from './mitwachsen-lava-wetter-ton';
+import { HEAR, SPOT, WetterSound, geyserScore, lag, voiced } from './mitwachsen-lava-wetter-ton';
 import { anyContext } from '../../test-canvas';
 import { moodLife, type SkyScene } from '../../mitwachsen-sky';
 import { pack } from '.';
@@ -499,19 +499,45 @@ describe('Körper je Bild', () => {
 });
 
 describe('Töne', () => {
+  it('kein Takt (#122): Blasen, Schlamm und Geysire klingen von selbst nur jede zweite bis vierte Runde, Blasen und Schlamm versetzt', () => {
+    const rounds = Array.from({ length: 300 }, (_, r) => r);
+    for (const spot of [0, 1, 2, 3, SPOT.mud, SPOT.geysers]) {
+      const on = rounds.filter((r) => voiced(r, spot));
+      expect(on).toHaveLength(100); // je drei Runden eine
+      const gaps = on.slice(1).map((r, i) => r - on[i]!);
+      expect(new Set(gaps)).toEqual(new Set([2, 3, 4])); // nie zwei Runden hintereinander, verschiedene Abstände
+      for (const r of rounds) expect(lag(r, spot)).toBeLessThan(0.4);
+    }
+    // der Schlamm in zehn Minuten am Säulenfeld: viel seltener als je Runde (2,6 s), nie im gleichen Abstand
+    const w = lavaWorld(1);
+    const mud = fieldsOf(w, MUD)[0]!;
+    const s = atBed(w, 10);
+    const at = { ...s, player: { ...s.player, x: mud[0], y: mud[1] } };
+    const sound = new WetterSound();
+    const times: number[] = [];
+    for (let now = 0; now < 600_000; now += 50)
+      for (const n of sound.take(w, at, now, () => true)) if (n[0] === 174.61) times.push(now / 1000 + n[5]);
+    expect(times.length).toBeGreaterThan(30);
+    expect(times.length).toBeLessThan((600_000 / T.mud) * 0.5);
+    const gaps = times.slice(1).map((x, i) => +(x - times[i]!).toFixed(2));
+    expect(new Set(gaps).size).toBeGreaterThan(gaps.length / 2);
+  });
+
   it('in der Dampfzeit je Wolke einmal „fuuuh“, nur nah und an Erkundetem; leise, C, E, G', () => {
     const w = lavaWorld(1);
     const b = blockOf(1, 'steam');
     const [gx, gy] = fieldsOf(w, LAVA.geysers)[0]!;
     const s = atBed(w, b * BLOCK + FADE + 10);
     const near = { ...s, player: { ...s.player, x: gx + 2, y: gy } };
+    const round = Array.from({ length: 30 }, (_, r) => r).find((r) => voiced(r, SPOT.geysers))!;
+    const t = round * T.geyser + 10; // eine Runde, die von selbst klingt
     const sound = new WetterSound();
-    expect(sound.take(w, near, 10, () => true)).toEqual(expect.arrayContaining(geyserScore(1)));
-    expect(sound.take(w, near, 20, () => true).some((n) => n[0] === geyserScore(1)[0]![0])).toBe(false);
+    expect(sound.take(w, near, t, () => true)).toEqual(expect.arrayContaining(geyserScore(1)));
+    expect(sound.take(w, near, t + 10, () => true).some((n) => n[0] === geyserScore(1)[0]![0])).toBe(false);
     const fresh = new WetterSound();
-    expect(fresh.take(w, near, 10, () => false).some((n) => n[0] === geyserScore(1)[0]![0])).toBe(false);
+    expect(fresh.take(w, near, t, () => false).some((n) => n[0] === geyserScore(1)[0]![0])).toBe(false);
     const far = { ...s, player: { ...s.player, x: gx + HEAR.geyser + 3, y: gy } };
-    expect(new WetterSound().take(w, far, 10, () => true).some((n) => n[0] === geyserScore(1)[0]![0])).toBe(false);
+    expect(new WetterSound().take(w, far, t, () => true).some((n) => n[0] === geyserScore(1)[0]![0])).toBe(false);
     expect(geyserScore(1)[0]![0]).toBeCloseTo(261.63);
     expect(geyserScore(3)[0]![0]).toBeCloseTo(392);
     for (const n of [1, 2, 3]) for (const t of geyserScore(n)) expect(t[3]).toBeLessThanOrEqual(0.03);
