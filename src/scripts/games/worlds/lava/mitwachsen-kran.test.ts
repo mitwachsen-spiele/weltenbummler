@@ -168,7 +168,7 @@ describe('Drehkran: Form der Runde', () => {
   it('hinaus vom Halt bis über die Mitte des Sees, einmal herum, herein; jedes Feld neben dem vorigen; 25–45 s', () => {
     const { out, round, back } = kranLegs();
     expect(out[0]).toEqual(LAVA.crane.halt);
-    expect(out.at(-1)).toEqual(LAVA.lake.at); // Arm 14: genau über der Mitte des Sees (der Muschelinsel)
+    expect(out.at(-1)).toEqual(LAVA.lake.at); // Arm 14: genau über der Mitte des Sees (der Insel des Kochtopfbergs)
     expect(round[0]).toEqual(LAVA.lake.at);
     expect(round.at(-1)).toEqual(LAVA.lake.at);
     expect(back.at(-1)).toEqual(LAVA.crane.halt);
@@ -186,10 +186,12 @@ describe('Drehkran: Form der Runde', () => {
     expect(angles.size).toBeGreaterThanOrEqual(8);
   });
 
-  it('nie über den Klippen und nie außerhalb der Fläche; ein guter Teil über der Lava, der Rest über dem Boden der Welt', () => {
-    const outside = path.filter(([u, o]) => !inShape(u, o) || plan.get(`${u},${o}`)?.kind === 'cliff');
+  it('nie über dem Rand und nie außerhalb der Fläche; ein guter Teil über der Lava, der Rest über dem Boden der Welt', () => {
+    const outside = path.filter(
+      ([u, o]) => !inShape(u, o) || (plan.get(`${u},${o}`)?.kind === 'cliff' && !onIsland(u, o)),
+    );
     expect(outside).toEqual([]);
-    // über dem See: über Lava, Krustensaum, Brücke A oder der Muschelinsel (gemessen gut 30 %)
+    // über dem See: über Lava, Krustensaum oder der Insel des Kochtopfbergs (gemessen gut 30 %)
     const over = path.filter(([u, o]) => plan.get(`${u},${o}`)?.kind !== 'floor' || onIsland(u, o)).length;
     expect(over / path.length).toBeGreaterThan(0.3);
     expect(path.filter(([u, o]) => plan.get(`${u},${o}`)?.kind === 'lava').length).toBeGreaterThan(10);

@@ -4,6 +4,7 @@
 // Spezifikation: docs/specs/mitwachsen.md
 
 import { CHUNK, chunkOf } from '../../lib/games/chunks';
+import type { RegionId } from '../../data/games/mitwachsen';
 
 export const REVEAL = 7; // so weit sieht die Figur um sich herum
 export const START_REVEAL = 10; // so viel ist am Anfang um das Bett zu sehen
@@ -46,14 +47,18 @@ export class Fog {
     return isSet(bits, i);
   }
 
-  /** Kreis um (x, y) erkunden; liefert die Stücke, in denen sich etwas geändert hat */
-  reveal(x: number, y: number, r: number): string[] {
+  /**
+   * Kreis um (x, y) erkunden, ohne die Felder, die `hide` verbirgt (hinter dem Rand einer Welt, `hideOf`); liefert die
+   * Stücke, in denen sich etwas geändert hat
+   */
+  reveal(x: number, y: number, r: number, hide?: Hide): string[] {
     const changed = new Set<string>();
     for (let dy = -r; dy <= r; dy++)
       for (let dx = -r; dx <= r; dx++) {
         if (dx * dx + dy * dy > r * r + r) continue; // runder Rand
         const px = x + dx,
           py = y + dy;
+        if (hide?.(px, py)) continue;
         const [cx, cy] = chunkOf(px, py);
         const key = `${cx},${cy}`;
         let bits = this.chunks.get(key);
@@ -98,8 +103,26 @@ export class Fog {
   }
 }
 
+/** Felder, die beim Erkunden im Nebel bleiben (`hideOf`) */
+export type Hide = (x: number, y: number) => boolean;
+
 /**
- * Nebel um die Figur bei (x, y) lichten (`REVEAL`). Blick durchs Tor: Steht sie vor einem großen Tor (höchstens 8 Felder
+ * Welten, hinter deren Rand nichts aufgedeckt wird: Die Lava-Welt endet an einer festen Dampfbank (#125 Aufgabe 2, Rand
+ * A); was dahinter liegt (Landschaft und Nachbarwelten), bleibt im Nebel, solange die Figur in ihr ist
+ */
+export const WALLED: ReadonlySet<RegionId> = new Set<RegionId>(['lava']);
+
+/**
+ * Was die Figur bei (x, y) nicht aufdeckt (nach der Gegend jedes Felds, `World.realm`): Steht sie in einer Welt mit
+ * festem Rand (`WALLED`), jedes Feld, das nicht zu dieser Welt gehört; sonst nichts
+ */
+export function hideOf(world: { realm(x: number, y: number): RegionId }, x: number, y: number): Hide | undefined {
+  const own = world.realm(x, y);
+  return WALLED.has(own) ? (px, py) => world.realm(px, py) !== own : undefined;
+}
+
+/**
+ * Nebel um die Figur bei (x, y) lichten (`REVEAL`), ohne was `hide` verbirgt (hinter dem Rand der Lava-Welt). Blick durchs Tor: Steht sie vor einem großen Tor (höchstens 8 Felder
  * von seiner Mitte), lichtet er sich auch im Gang dahinter, bis 18 Felder hinter der Tür (4 Felder Rand um jeden
  * Blickpunkt); zeigt das Tor „noch nicht“ (`peek`), bis zur Mündung des Gangs (`deep`, je Welt gemessen, 11 bis 25
  * Felder), nie darüber hinaus in die Welt (ist der Gang kürzer als 18 Felder, nur so weit wie sonst). Liefert die
@@ -111,8 +134,9 @@ export function lookAround(
   x: number,
   y: number,
   peek?: boolean,
+  hide?: Hide,
 ) {
-  const changed = fog.reveal(x, y, REVEAL);
+  const changed = fog.reveal(x, y, REVEAL, hide);
   for (const g of gates) {
     const [mx, my] = g.mid;
     if (Math.max(Math.abs(x - mx), Math.abs(y - my)) > 8) continue;
@@ -137,4 +161,5 @@ export const liftAt = (
   y: number,
   peek: boolean | undefined,
   air: boolean,
-) => (air && fog.has(x, y) ? [] : lookAround(fog, gates, x, y, peek));
+  hide?: Hide,
+) => (air && fog.has(x, y) ? [] : lookAround(fog, gates, x, y, peek, hide));

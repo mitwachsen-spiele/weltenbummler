@@ -12,7 +12,15 @@ import { chunkOf } from '../../lib/games/chunks';
 import { projection } from '../../lib/games/front';
 import { glide, glideFrac, type Glide } from '../../lib/games/glide-clock';
 import type { World3D as World3DType } from './mitwachsen-3d';
-import { GAME_COLORS, LOOK, SPECIES, TIRED_TALK, realmOfAnimal, type GateId } from '../../data/games/mitwachsen';
+import {
+  GAME_COLORS,
+  LOOK,
+  SPECIES,
+  TIRED_TALK,
+  realmOfAnimal,
+  type GateId,
+  type Point,
+} from '../../data/games/mitwachsen';
 import { LANTERN_SPARKS } from '../../data/games/mitwachsen-hoehle';
 import { tryLive } from '../../data/games/mitwachsen-live';
 import { Renderer, type Body, type Float, type Particle, type Scene } from './mitwachsen-render';
@@ -41,7 +49,9 @@ import {
 import { FREE_KEYS, InputPace, KEYS, STEP_MS, stops } from './input-pace';
 import { listenTouch } from './mitwachsen-touch';
 import { drawMap } from './mitwachsen-map';
-import { Fog, START_REVEAL, liftAt } from './mitwachsen-fog';
+import { homeWay, mapFrame } from './mitwachsen-map-frame';
+import { homeAt } from './mitwachsen-home';
+import { Fog, START_REVEAL, hideOf, liftAt } from './mitwachsen-fog';
 import { attachPack, initialState, progressOf, step, type Cmd, type GameEvent, type State } from './mitwachsen-state';
 import { reshapes, type ChoreEvent } from './mitwachsen-chores';
 import { createWorld, gatePlaces, standHeight, type World } from './mitwachsen-world';
@@ -108,8 +118,6 @@ const PACK_TYPES: Record<PackEvent['type'], true> = {
   fountain: true,
   pond: true,
   dandelion: true,
-  glutbridge: true,
-  xylo: true,
   geysir: true,
   meet: true,
   lavanum: true,
@@ -122,7 +130,7 @@ const PACKED: ReadonlySet<string> = new Set(Object.keys(PACK_TYPES));
 const packed = (e: { type: string }): e is PackEvent => PACKED.has(e.type);
 /**
  * Davon zeigt und spielt das Paket alles selbst (Säule, Grottenolm, Netz, Klingeltor, Zahlensteine von Funkel und
- * Stapftopf, Steinxylophon und Geysirstein der Lava-Welt, ihr Zahlenpfad, ihre Säulenorgel, die Kullerglut und Pünktchens
+ * Stapftopf, Geysirstein der Lava-Welt, ihr Zahlenpfad, ihre Säulenorgel, die Kullerglut und Pünktchens
  * Antwort am warmen Stein)
  */
 const PACK_ONLY_TYPES = [
@@ -136,7 +144,6 @@ const PACK_ONLY_TYPES = [
   'echo',
   'friends',
   'bleat',
-  'xylo',
   'geysir',
   'potstone',
   'meet',
@@ -224,6 +231,8 @@ class LarmicMitwachsen extends HTMLElement {
   private map!: HTMLCanvasElement;
   private mapCtx!: CanvasRenderingContext2D;
   private lastMap = 0;
+  /** Heimweg zu Fuß auf der Karte (Lava-Welt), je Feld der Figur einmal gerechnet */
+  private way: { at: string; world: World | null; cells: readonly Point[] } = { at: '', world: null, cells: [] };
   private touchUi!: HTMLElement;
   private r3d: World3DType | null = null; // 3D-Ansicht, solange sie zeichnen kann
   private gl3d: World3DType | null = null; // die geladene 3D-Ansicht, auch wenn ihr Kontext gerade fehlt
@@ -379,7 +388,7 @@ class LarmicMitwachsen extends HTMLElement {
     // noch im Nebel liegt (etwa nach dem Umzug in das Gletschertal, Spielstand Version 5)
     this.fog = Fog.from(this.saved.explored);
     const { x, y } = this.state.player;
-    if (!this.fog.has(x, y)) this.fog.reveal(x, y, START_REVEAL);
+    if (!this.fog.has(x, y)) this.fog.reveal(x, y, START_REVEAL, hideOf(this.world, x, y));
     this.bodies.clear();
     this.floats = [];
     this.particles = [];
@@ -526,7 +535,8 @@ class LarmicMitwachsen extends HTMLElement {
     if (`${x},${y}` === this.seenAt && !peek) return;
     this.seenAt = `${x},${y}`;
     const air = this.state.ride?.id === 'wolken'; // Glitzi fliegt: über Erkundetem nichts aufdecken (#52)
-    const changed = liftAt(this.fog, this.world.gates.values(), x, y, peek, air); // auch durchs Tor in den Gang
+    const hide = hideOf(this.world, x, y); // hinter der Dampfbank der Lava-Welt bleibt Nebel (#125)
+    const changed = liftAt(this.fog, this.world.gates.values(), x, y, peek, air, hide); // auch durchs Tor in den Gang
     if (changed.length) this.gl3d?.invalidate(changed);
   };
 
@@ -1026,12 +1036,11 @@ class LarmicMitwachsen extends HTMLElement {
     if (packed(e)) this.sfx.score(packScore(this.renderer.views.values(), e)); // Töne aus dem Paket der Welt des Ereignisses
     if (packOnly(e)) return; // Säule, Grottenolm, Netz, Klingeltor: Bild und Ton aus dem Paket
     // Laternen-Tanne angezündet, Leuchtpilz geweckt, Türmchen gewachsen: Es bleibt (Bild und Ton aus dem Paket)
-    // … Laternen einer Basaltbrücke an (Lava-Welt)
     if (e.type === 'treelamp' || e.type === 'caveshroom' || e.type === 'cavetower') return void this.save();
-    if (e.type === 'glutbridge' || e.type === 'cairn') {
+    if (e.type === 'cairn') {
       if (!cheers(e)) return; // ein volles Steinmännchen klackt nur (Ton aus dem Paket), ohne Hüpfer und ohne Sichern
-      // … wie am Brückenschalter der Wolkenwelt: Die Figur hüpft, am Glutstein glitzert es kurz in Weiß, Vanille und
-      // Honig (auch bei reduzierter Bewegung still), die Brücke bleibt an; ebenso wächst ein Steinmännchen (Aufgabe 10)
+      // … wie am Brückenschalter der Wolkenwelt: Die Figur hüpft, am Steinmännchen glitzert es kurz in Weiß, Vanille und
+      // Honig (auch bei reduzierter Bewegung still), es bleibt gewachsen (Aufgabe 10)
       this.hops.set('player', now);
       this.burst('', SPARKS.lava, 4, { x: e.x, y: e.y - 0.3, z: this.world.cell(e.x, e.y).h + 0.4 }, true);
       return void this.save();
@@ -1245,7 +1254,17 @@ class LarmicMitwachsen extends HTMLElement {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
     const marks = marksOf(this.state, this.world, sightsOf(this.packs.loaded));
-    drawMap(ctx, this.world, this.state, player.x, player.y, this.map.clientWidth, this.seen, now, marks);
+    // eine ganze Welt (Lava-Welt, #125): fester Ausschnitt und der Heimweg zu Fuß als Punkte
+    const { x, y } = this.state.player;
+    const frame = mapFrame(this.world, x, y);
+    if (frame && (this.way.at !== `${x},${y}` || this.way.world !== this.world))
+      this.way = {
+        at: `${x},${y}`,
+        world: this.world,
+        cells: homeWay(this.world, [x, y], homeAt(this.world, x, y).bed),
+      };
+    const way = frame ? this.way.cells : [];
+    drawMap(ctx, this.world, this.state, player.x, player.y, this.map.clientWidth, this.seen, now, marks, frame, way);
   }
 
   /**

@@ -1,7 +1,8 @@
 // Karte oben rechts: zeigt mehr als das Bild, genordet wie die Kamera (oben = vom Betrachter weg).
 // Erkundete Felder in ihren Farben, Unerkundetes als Nebel, die Figur als Punkt, das Bett als Häuschen.
 // Liegt das Bett außerhalb der Karte, zeigt ein Pfeil am Kartenrand den Weg nach Hause; solange der verlaufene Pinguin
-// die Figur führt, zeigt er stattdessen zu seinem Tor.
+// die Figur führt, zeigt er stattdessen zu seinem Tor. In der Lava-Welt zeigt sie die ganze Welt fest (die Figur wandert
+// darauf) und den Heimweg zu Fuß als Punkte (mitwachsen-map-frame.ts, #125 Aufgabe 2).
 
 import { THEME_COLORS } from '../../data/games/mitwachsen';
 import type { State } from './mitwachsen-state';
@@ -12,7 +13,9 @@ import { guideGate } from './mitwachsen-guide';
 import { heraldOf } from './mitwachsen-herald';
 import { isRing } from './mitwachsen-rim';
 import { RIM_COLORS } from './mitwachsen-rim-look';
-import { BASALT, CRUST, OCHRE } from './mitwachsen-ground-2d';
+import { BANK_MAP, BASALT, CRUST, OCHRE, TRAIL } from './mitwachsen-ground-2d';
+import type { MapFrame } from './mitwachsen-map-frame';
+import type { Point } from '../../data/games/mitwachsen';
 
 export const MAP_RADIUS = 28; // Felder vom Mittelpunkt bis zum Rand
 
@@ -74,6 +77,10 @@ const tinted = (c: Cell): string | undefined => (c.biome === 'eis' && c.color) |
 const rimColor = (c: Cell) =>
   c.biome === 'hoehle' ? RIM_COLORS.map.cave : c.biome ? RIM_COLORS.map.ice : RIM_COLORS.map.hedge;
 
+/** Eigene Farbe eines Felds der Lava-Welt: Krustensaum, Rundweg, Dampfbank am Rand; sonst undefined */
+const lavaColor = (c: Cell): string | undefined =>
+  c.crust ? CRUST.top : c.trail ? TRAIL.top : c.deco === 'dampfbank' ? BANK_MAP : undefined;
+
 /** Farbe eines Felds auf der Karte (auch für Dinge, deren Zeichnung noch lädt: mitwachsen-view.ts) */
 export function mapColor(c: Cell): string {
   if (c.gate) return THEME_COLORS[c.gate].side;
@@ -82,7 +89,8 @@ export function mapColor(c: Cell): string {
   const own = tinted(c);
   if (own) return own;
   if (c.rim) return rimColor(c);
-  if (c.crust) return CRUST.top; // Krustensaum der Lava-Welt: dunkle Kruste
+  const lava = lavaColor(c); // Krustensaum, Rundweg, Dampfbank der Lava-Welt
+  if (lava) return lava;
   if (WORLD_GROUND[c.ground]) return WORLD_GROUND[c.ground]!;
   if (c.ground === 'water') return COLORS.water;
   if (c.deco === 'tree') return COLORS.tree;
@@ -108,6 +116,24 @@ function mapCell(
   ctx.fillRect(at[0], at[1], s, s);
 }
 
+/** Heimweg zu Fuß (Lava-Welt) ab `o` (Pixel des Felds 0, 0): jedes zweite Feld ein kleiner heller Punkt mit dunklem Rand */
+function drawWay(
+  ctx: CanvasRenderingContext2D,
+  way: readonly Point[],
+  [ox, oy]: readonly [number, number],
+  cell: number,
+) {
+  const dot = Math.max(1.5, cell * 0.6);
+  way.forEach(([wx, wy], i) => {
+    if (i % 2) return;
+    const [px, py] = [ox + (wx + 0.5) * cell, oy + (wy + 0.5) * cell];
+    ctx.fillStyle = COLORS.ink;
+    ctx.fillRect(px - dot / 2 - 0.5, py - dot / 2 - 0.5, dot + 1, dot + 1);
+    ctx.fillStyle = COLORS.home;
+    ctx.fillRect(px - dot / 2, py - dot / 2, dot, dot);
+  });
+}
+
 /** Kleine Raute mit dunklem Rand: das Zeichen einer gefundenen Sehenswürdigkeit */
 function diamond(ctx: CanvasRenderingContext2D, x: number, y: number, cell: number, color: string) {
   const r = Math.max(2.5, cell * 0.9);
@@ -128,7 +154,9 @@ function diamond(ctx: CanvasRenderingContext2D, x: number, y: number, cell: numb
 
 /**
  * Karte zeichnen. `explored(x, y)` sagt, ob ein Feld schon erkundet ist (ohne Nebel: immer true).
- * `cx, cy` ist der Mittelpunkt in Feldern (die gleitende Figur), `size` die Kantenlänge in CSS-Pixeln.
+ * `cx, cy` ist die gleitende Figur in Feldern, sonst auch die Mitte der Karte; mit `frame` (eine ganze Welt,
+ * `mapFrame`) ist die Karte fest und die Figur wandert darauf. `size` die Kantenlänge in CSS-Pixeln. `way`: der Heimweg zu
+ * Fuß (`homeWay`), als Punkte gezeichnet.
  */
 export function drawMap(
   ctx: CanvasRenderingContext2D,
@@ -140,17 +168,21 @@ export function drawMap(
   explored: (x: number, y: number) => boolean,
   now: number,
   marks: readonly { at: readonly [number, number]; color: string }[] = [],
+  frame: MapFrame | null = null,
+  way: readonly Point[] = [],
 ) {
-  const cell = size / (MAP_RADIUS * 2 + 1);
-  const ox = size / 2 - (cx + 0.5) * cell,
-    oy = size / 2 - (cy + 0.5) * cell;
+  const radius = frame?.r ?? MAP_RADIUS;
+  const [mx, my] = frame ? [frame.cx, frame.cy] : [cx, cy];
+  const cell = size / (radius * 2 + 1);
+  const ox = size / 2 - (mx + 0.5) * cell,
+    oy = size / 2 - (my + 0.5) * cell;
   ctx.clearRect(0, 0, size, size);
   ctx.fillStyle = COLORS.fog;
   ctx.fillRect(0, 0, size, size);
-  const x0 = Math.floor(cx) - MAP_RADIUS - 1,
-    y0 = Math.floor(cy) - MAP_RADIUS - 1;
-  for (let y = y0; y <= y0 + MAP_RADIUS * 2 + 2; y++)
-    for (let x = x0; x <= x0 + MAP_RADIUS * 2 + 2; x++) {
+  const x0 = Math.floor(mx) - radius - 1,
+    y0 = Math.floor(my) - radius - 1;
+  for (let y = y0; y <= y0 + radius * 2 + 2; y++)
+    for (let x = x0; x <= x0 + radius * 2 + 2; x++) {
       if (!explored(x, y)) continue;
       mapCell(ctx, world, x, y, [Math.floor(ox + x * cell), Math.floor(oy + y * cell)], cell);
     }
@@ -169,6 +201,8 @@ export function drawMap(
       ctx.fillRect(px - r, py - r, 2 * r, 2 * r);
     }
   }
+
+  drawWay(ctx, way, [ox, oy], cell); // Heimweg zu Fuß (Lava-Welt)
 
   // gefundene Sehenswürdigkeiten (mitwachsen-sight.ts), sobald erkundet: kleine Raute in ihrer Farbe
   for (const m of marks)
@@ -211,17 +245,18 @@ export function drawMap(
     ctx.restore();
   }
 
-  // Figur in der Mitte, sanft pulsierend
+  // Figur in der Mitte (bei einer ganzen Welt dort, wo sie steht), sanft pulsierend
   if (!state.sleeping) {
     const pulse = 1 + 0.15 * Math.sin(now / 300);
     const r = Math.max(3, cell * 0.9) * pulse;
+    const [fx, fy] = [ox + (cx + 0.5) * cell, oy + (cy + 0.5) * cell];
     ctx.fillStyle = COLORS.ink;
     ctx.beginPath();
-    ctx.arc(size / 2, size / 2, r + 1.5, 0, Math.PI * 2);
+    ctx.arc(fx, fy, r + 1.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = COLORS.player;
     ctx.beginPath();
-    ctx.arc(size / 2, size / 2, r, 0, Math.PI * 2);
+    ctx.arc(fx, fy, r, 0, Math.PI * 2);
     ctx.fill();
   }
 }

@@ -1,5 +1,6 @@
 // Das Zuhause im Dampftal der Lava-Welt (#96, Aufgabe 2 „Zuhause“, Plan docs/games/lavawelt.md): Kachelofen-Bett,
-// Wiese, Kürbisbeet und Futterkrippe, Warmquelle und Steinschale, Säulendach, Klangstein, Pünktchens warmer Stein; wie
+// Wiese, Glutpfütze (#125 Aufgabe 2 statt des Kürbisbeets), zwei Kürbisse und Futterkrippe, Warmquelle und Steinschale,
+// Säulendach, Klangstein, Pünktchens warmer Stein; wie
 // die Tests des Zuhauses der Wolkenwelt. Gebaut nur mit dem Schalter (`tryLive('lava')`); ohne ihn bleibt die Welt des
 // Kindes, wie sie ist (mitwachsen-lava-live.test.ts). Ganze Welten: im tiefen Lauf Seeds 1–20.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -13,7 +14,7 @@ import type { Realms } from '../../mitwachsen-home';
 import { standHeight, type World } from '../../mitwachsen-world';
 import { WOOD_BED, bedBoxes, sleeperBoxes } from '../../mitwachsen-yard-look';
 import { EIS_PACK, LAVA_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
-import { yardOf } from './mitwachsen-lava';
+import { PASS, yardOf } from './mitwachsen-lava';
 import { ROOF_H, homeBoxes } from './mitwachsen-lava-home-look';
 import { pack } from '.';
 
@@ -49,14 +50,34 @@ function groundFaults(w: World): string[] {
       const c = w.cell(x, y);
       if (c.ground !== 'basalt' || !c.roof || !c.garden || c.solid) bad.push(`Unterstand ${x},${y}`); // Steinboden (#125)
     }
-  for (let x = x0; x <= x1; x++) if (w.cell(x, y0 - 1).deco !== 'pillarroof') bad.push(`Rückwand ${x}`);
+  // die Rückwand aus Säulen, neben ihrer Mitte je ein Durchgang (#125 Aufgabe 2: zum Damm hin geht man hindurch)
+  for (let x = x0; x <= x1; x++) {
+    const pass = Math.abs(x - home.shelterStem[0]) === PASS;
+    const c = w.cell(x, y0 - 1);
+    if (pass ? c.solid : c.deco !== 'pillarroof') bad.push(`Rückwand ${x}`);
+  }
   if (w.cell(bx + 2, by + 2).ground !== 'ochre' || !w.cell(bx + 2, by + 2).garden) bad.push('Wiese');
   for (const p of [...yard.patch, yard.spring]) if (w.cell(...p).garden) bad.push(`auf der Wiese ${p.join(',')}`);
+  return [...bad, ...puddleFaults(w)];
+}
+
+/** Die Glutpfütze: Lava eine Stufe tiefer, ringsum begehbarer Krustensaum auf Höhe des Bodens (#125 Aufgabe 2) */
+function puddleFaults(w: World): string[] {
+  const yard = yardOf(w.homes.lava.bed);
+  const bad: string[] = [];
+  for (const p of yard.puddle) {
+    const c = w.cell(...p);
+    if (c.ground !== 'lava' || c.h !== 0 || c.region !== 'lava') bad.push(`Pfütze ${p.join(',')}`);
+  }
+  for (const p of yard.rim) {
+    const c = w.cell(...p);
+    if (!c.crust || c.solid || c.h !== 1 || c.ground === 'lava') bad.push(`Saum der Pfütze ${p.join(',')}`);
+  }
   return bad;
 }
 
 describe('Lava-Welt, Zuhause im Dampftal', () => {
-  it('Lagen wie im Plan: Krippe, Schale und Säulendach aus `HOMES`, Klangstein links vorn, warmer Stein, Beet und Quelle', () => {
+  it('Lagen wie im Plan: Krippe, Schale und Säulendach aus `HOMES`, Klangstein links vorn, warmer Stein, Pfütze, Kürbisse und Quelle', () => {
     expect(HOMES.lava.food).toEqual([-4, 3]);
     expect(HOMES.lava.water).toEqual([4, 3]);
     expect(LAVA_STONE).toEqual([-3, 1]);
@@ -64,7 +85,7 @@ describe('Lava-Welt, Zuhause im Dampftal', () => {
     expect(LAVA.yard.warm).toEqual([-GUEST[0], GUEST[1]]);
     const home = HOMES.lava;
     const taken = [home.food, home.water, LAVA_STONE, GUEST, ...home.wake].map((p) => key(...p));
-    const mine = [...LAVA.yard.patch, LAVA.yard.spring, LAVA.yard.warm];
+    const mine = [...LAVA.yard.puddle, ...LAVA.yard.patch, LAVA.yard.spring, LAVA.yard.warm];
     for (const p of mine) {
       expect(taken, p.join(',')).not.toContain(key(...p));
       expect(Math.hypot(...p), p.join(',')).toBeGreaterThan(home.clear); // um das Bett bleibt es frei
@@ -72,11 +93,17 @@ describe('Lava-Welt, Zuhause im Dampftal', () => {
       const { x0, y0, x1, y1 } = home.shelter;
       expect(p[0] >= x0 && p[0] <= x1 && p[1] >= y0 - 1 && p[1] <= y1, p.join(',')).toBe(false);
     }
-    expect(LAVA.yard.patch).toHaveLength(4);
+    expect(LAVA.yard.patch).toHaveLength(2);
+    expect(LAVA.yard.puddle).toHaveLength(4); // 2 × 2
+    // der Saum der Pfütze trifft nichts anderes des Zuhauses
+    const rim = yardOf([0, 0]).rim.map((p) => key(...p));
+    expect(rim).toHaveLength(12);
+    for (const p of [...taken, ...[...LAVA.yard.patch, LAVA.yard.spring, LAVA.yard.warm].map((q) => key(...q))])
+      expect(rim, p).not.toContain(p);
   });
 
   it.each(SEEDS)(
-    'Seed %i: Kachelofen-Bett, Futterkrippe, Steinschale, Säulendach, Klangstein, warmer Stein, Kürbisbeet, Warmquelle',
+    'Seed %i: Kachelofen-Bett, Futterkrippe, Steinschale, Säulendach, Klangstein, warmer Stein, Glutpfütze, Kürbisse, Warmquelle',
     (seed) => {
       const w = lavaWorld(seed);
       const home = w.homes.lava;
@@ -106,14 +133,14 @@ describe('Lava-Welt, Zuhause im Dampftal', () => {
       for (const p of [...yard.patch, yard.spring, home.food, home.water, yard.warm])
         if (!N4.some(([dx, dy]) => reach.has(key(p[0] + dx, p[1] + dy)))) bad.push(`nicht erreichbar ${p.join(',')}`);
       expect(bad, `Seed ${seed}`).toEqual([]);
-      // nur ein Kürbisbeet und eine Warmquelle in der Welt
+      // nur zwei Kürbisse und eine Warmquelle in der Welt
       const all = { pumpkin: 0, warmspring: 0, warmstone: 0 } as Record<string, number>;
       for (let y = by - 12; y <= by + 12; y++)
         for (let x = bx - 12; x <= bx + 12; x++) {
           const d = w.cell(x, y).deco;
           if (d && d in all) all[d]!++;
         }
-      expect(all, `Seed ${seed}`).toEqual({ pumpkin: 4, warmspring: 1, warmstone: 1 });
+      expect(all, `Seed ${seed}`).toEqual({ pumpkin: 2, warmspring: 1, warmstone: 1 });
     },
   );
 });

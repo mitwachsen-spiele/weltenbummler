@@ -90,8 +90,6 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   fountain: 'wolken:brunnen',
   pond: 'wolken:teich',
   dandelion: 'wolken:pusteblumen',
-  glutbridge: null, // Glutstein (`lava:bruecke-a` … `-c`): gefunden, sobald seine Brücke an ist (`done`, Spielstand)
-  xylo: null, // Platte einer angeschalteten Basaltbrücke: Dorthin führt ihr Glutstein
   geysir: 'lava:geysire', // Geysirsteine im Dampftal (#96, Aufgabe 9)
   meet: null, // Begegnung einer Art der Lava-Welt (`lava:<art>`): gefunden, sobald ein Tier der Art getroffen ist (`done`)
   lavanum: 'lava:zahlenpfad', // Spielorte der Lava-Welt (#96, Aufgabe 10)

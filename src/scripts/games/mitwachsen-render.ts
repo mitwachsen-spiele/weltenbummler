@@ -352,9 +352,9 @@ export class Renderer {
     paintWith(this.ctx, this.fine);
   }
 
-  /** Ein Körper eines Fahrzeugs (im Nebel verborgen wie die Tiere) */
+  /** Ein Körper eines Fahrzeugs (im Nebel verborgen wie die Tiere, ein Wegzeichen nicht) */
   private ride(P: Projection, sc: Scene, r: RideBody) {
-    if (!sc.explored(Math.round(r.x), Math.round(r.y))) return;
+    if (!r.landmark && !sc.explored(Math.round(r.x), Math.round(r.y))) return;
     if (footOf(r) > 0) contactShadow(this.ctx, P, r.x + 0.5, r.y + 0.5, r.z, footOf(r), 0, sc.reduced);
     drawRide(this.ctx, P, r);
   }

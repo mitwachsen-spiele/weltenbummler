@@ -264,10 +264,11 @@ describe('Wohnorte, Lieblingsorte, Treffen', () => {
       if (!near('wasserschwein', 'warmspring')) bad.push('Wasserschwein fern der Warmquelle');
       if (!near('badeaeffchen', 'stonebowl')) bad.push('Badeäffchen fern der Steinschale');
       if (!near('dino', 'lavamud')) bad.push('Dino fern vom Blubberschlamm');
-      const isle = fieldOf(seed, LAVA.lake.at);
-      for (const id of ['glutschnecke', 'kiwi'] as const)
-        if (Math.hypot(first(id)[0] - isle[0], first(id)[1] - isle[1]) >= LAVA.lake.island)
-          bad.push(`${id} nicht auf der Insel`);
+      // Glutschnecke am Westufer des Sees, Kiwi im Farnhain (#125 Aufgabe 2: die Insel gehört dem Kochtopfberg)
+      for (const id of ['glutschnecke', 'kiwi'] as const) {
+        const [x, y] = fieldOf(seed, LAVA.animals.find((a) => a.species === id)!.at);
+        if (Math.hypot(first(id)[0] - x, first(id)[1] - y) > 3) bad.push(`${id} fern von ihrem Lieblingsort`);
+      }
       if (w.cell(...first('panda')).h < 4) bad.push('Panda nicht oben am Terrassenberg');
       if (w.cell(...first('glutkueken')).h < 3) bad.push('Glutküken nicht auf einer Terrasse');
       bad.push(...atNest(seed, w, first));
@@ -314,7 +315,7 @@ describe('Wohnorte, Lieblingsorte, Treffen', () => {
   );
 
   it.each(seedsFor(seedRange(1, 6), [1, 7]))(
-    'Seed %i: Tiere laufen nie auf Lava; im Gänsemarsch über die Brücke und am Saum entlang nur, wo die Figur ging',
+    'Seed %i: Tiere laufen nie auf Lava; im Gänsemarsch am Saum entlang nur, wo die Figur ging',
     (seed) => {
       const w = lavaWorld(seed);
       const ids = regionAnimalList(lavaRegion).map((a) => a.id);
@@ -331,14 +332,14 @@ describe('Wohnorte, Lieblingsorte, Treffen', () => {
       // frei umher: 400 Takte
       for (let i = 0; i < 400; i++) s = step(s, w, { type: 'tick' }).state;
       check('frei');
-      // alle acht ersten Tiere folgen, die Figur geht von der Insel über Brücke A und dann den Saum entlang
+      // alle acht ersten Tiere folgen, die Figur geht vom Südufer des Glutsees den Saum entlang (#125: keine Brücke mehr)
       const firsts = LAVA_IDS.map((id) => animalId('lava', id));
       s = {
         ...s,
         followers: firsts,
         animals: s.animals.map((a) => (firsts.includes(a.id) ? { ...a, mode: 'follow' } : a)),
       };
-      const isle = fieldOf(seed, LAVA.lake.at);
+      const isle = fieldOf(seed, [LAVA.lake.at[0], LAVA.lake.at[1] - Math.ceil(LAVA.lake.ry)]); // Saum am Südufer
       const path: Point[] = [];
       const steps = new Set(reachable(w, [], isle).map(key));
       for (const a of s.animals) if (firsts.includes(a.id)) [a.x, a.y] = isle;

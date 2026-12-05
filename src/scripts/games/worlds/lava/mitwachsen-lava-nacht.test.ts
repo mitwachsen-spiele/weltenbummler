@@ -218,7 +218,7 @@ describe('Gute Nacht in der Lava-Welt: Bild', () => {
         expect(dream.z).toBe(w.cell(bx, by).h);
       }
     expect(colors(LAKE_DREAM).filter((c) => c && reddish(c))).toEqual([]);
-    expect(colors(LAKE_DREAM)).toEqual(expect.arrayContaining([C.cool.orange, C.berg.moss, C.steam.white]));
+    expect(colors(LAKE_DREAM)).toEqual(expect.arrayContaining([C.cool.orange, C.berg.top, C.steam.white])); // Berg im See (#125)
     expect(Math.min(...LAKE_DREAM.map((p) => p[2]))).toBeGreaterThan(0.8); // über Bett und Rückwand
     expect(nightBodies({ ...asleep(w, 3), sleeping: false }, w, AT)).toEqual([]);
   });
