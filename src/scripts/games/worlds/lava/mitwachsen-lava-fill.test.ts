@@ -107,7 +107,7 @@ describe('Krustensaum: eigene Farbe (Aufgabe 18)', () => {
     expect(crustEdges((x, y) => (x || y ? lavaCell : floor), 0, 0)).toEqual([]); // kein Saum, keine Fuge
     // Kontrast (WCAG): hell gegen den Basaltboden, dunkel gegen jede Lava (Tag und Herdplatten-Nacht), hell gegen dunkel
     const basalt = flatColors(floor)!;
-    expect(contrast(CRUST.top, basalt[1])).toBeGreaterThanOrEqual(6); // gemessen 6,6 : 1
+    expect(contrast(CRUST.top, basalt[1])).toBeGreaterThanOrEqual(6); // gemessen 6,4 : 1
     expect(contrast(CRUST.top, basalt[0])).toBeGreaterThanOrEqual(6);
     // Was in jeder Ansicht an die Lava stößt, ist dunkel (Fuge und Seiten), nie der helle Stein: mindestens 3 : 1 gegen
     // jede Farbe der Lava, am Tag und in jeder Stufe der Herdplatten-Nacht (gemessen ab 3,7 : 1); auf der Karte gegen
@@ -122,8 +122,8 @@ describe('Krustensaum: eigene Farbe (Aufgabe 18)', () => {
       for (const g of GLUT) expect(contrast(color, g), `${where} ${g}`).toBeGreaterThanOrEqual(3.5);
     expect(contrast(CRUST.side, mapColor(lavaCell)), 'Karte').toBeGreaterThanOrEqual(3.5);
     expect(stone[6]).toBe(CRUST.side); // Seiten des hellen Steins in 2D
-    expect(contrast(CRUST.top, CRUST.side)).toBeGreaterThanOrEqual(7); // gemessen 7,9 : 1
-    for (const g of GLUT) expect(deltaE(CRUST.top, g), g).toBeGreaterThanOrEqual(25); // hell, aber grau statt Honig (gemessen ab 30)
+    expect(contrast(CRUST.top, CRUST.side)).toBeGreaterThanOrEqual(7); // gemessen 8,3 : 1
+    for (const g of GLUT) expect(deltaE(CRUST.top, g), g).toBeGreaterThanOrEqual(30); // hell, aber grau statt Honig (gemessen ab 35)
     expect(chroma(CRUST.top)).toBeLessThanOrEqual(10); // matt, kein Schein
     expect(chroma(CRUST.side)).toBeLessThanOrEqual(10);
     expect(reddish(CRUST.top) || reddish(CRUST.side)).toBe(false);
