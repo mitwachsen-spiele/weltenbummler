@@ -4,7 +4,8 @@
 // Steintrog (leer oder voll; neu gebaut bei `feed`, `pour` und `regrow`), Tropfquelle,
 // Tropfmoos, Stalagmiten und Holzsteg (Quader aus mitwachsen-cave-look.ts, wie in 2D; Säulen stehen still, ihr
 // Leuchten beim Klingen zeichnet die Ebene darüber, mitwachsen-cave-sky.ts), Boden und Klippen in den zart lila-grauen
-// Schichten des Höhlentors (der Boden etwas dunkler als früher, ohne Flecken), Lichtflecken in den Farben der Ecken
+// Schichten des Höhlentors (der Boden etwas dunkler als früher, ohne Flecken), die innerste Reihe der Wände als Tiefstein
+// mit Felsbuckeln (mitwachsen-cave-rim.ts), Lichtflecken in den Farben der Ecken
 // (keine Punktlichter), Ränder im Dunkel (Wände und Boden an ihnen dunkler, mitwachsen-glow.ts), der Sockel der Kristall-Laterne und der lila Höhlenhimmel ohne
 // Decke mit seiner Nebel-Maske. Braucht Three.js (wie die 3D-Ansicht) und kommt darum erst, wenn die 3D-Ansicht es will
 // (`pack.view3d`, index.ts): im Build `_astro/welt-hoehle-3d.<hash>.js` mit eigener Grenze (scripts/verify-bundles.ts).
@@ -18,6 +19,7 @@ import { band, caveBoxes } from './mitwachsen-cave-look';
 import { awake, towerAt } from './mitwachsen-cave-places';
 import { echoBoxes, shroomBoxes, stoneBoxes, towerBoxes } from './mitwachsen-cave-places-look';
 import { darken, isWall } from './mitwachsen-glow';
+import { knobBoxes } from './mitwachsen-cave-rim';
 
 const look: DrawDeco = (world, c, x, y) => caveBoxes(world, c, x, y);
 const bed: DrawDeco = (world, c, x, y, { picked }) => caveBoxes(world, c, x, y, !(`${x},${y}` in picked));
@@ -68,9 +70,13 @@ export const view3d: View3D = {
     waterfall: look,
     lantern: look, // Sockel; die Laterne darauf kommt als Körper (wie in 2D)
     web: look, // Netz der Tupfspinne; die Spinne davor kommt als Körper (wie in 2D)
+    rock: (_, c, x, y) => knobBoxes(c, x, y), // Felsbuckel auf dem Tiefstein am Rand (wie in 2D)
   },
   ground(c) {
     if (c.biome !== 'hoehle' || c.region === 'wild') return null;
+    // innerste Reihe der Wände: Tiefstein, ohne Randschatten (er ist schon dunkel; mitwachsen-cave-rim.ts)
+    if (c.rim)
+      return { tiles: ['stone', 'stone', 'stone'], top: GROTTE_COLORS.wall.top, side: GROTTE_COLORS.wall.side };
     // Lichtfleck heller, Ränder im Dunkel dunkler (mitwachsen-glow.ts): beides über `Ground.light`, nie beides zugleich
     const light = c.light || (c.dim ? -c.dim : undefined);
     // Grottenstein: Steinkachel, getönt in den zart lila-grauen Schichten (oben heller, Seiten je Höhe; die Flecken gibt es

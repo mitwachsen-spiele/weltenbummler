@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Cell } from './mitwachsen-cell';
-import { COOL_GREY, Views3D, type Frame, type View3D } from './mitwachsen-view-3d';
+import { COOL_GREY, Views3D, mergeDecos, type Frame, type View3D } from './mitwachsen-view-3d';
+import { crestBoxes } from './worlds/eis/mitwachsen-ice-rim';
+import { knobBoxes } from './worlds/hoehle/mitwachsen-cave-rim';
 import { Group } from 'three';
 import { EIS_PACK, HOEHLE_PACK, worldOf } from './test-worlds';
 import type { Scene } from './mitwachsen-render';
@@ -13,7 +15,7 @@ const STATE = initialState(worldOf(1));
 const SC = { now: 0, reduced: false } as Scene;
 
 describe('Haken der 3D-Ansicht für Welt-Pakete (Views3D)', () => {
-  it('zwei Pakete nebeneinander: Luft nur aus der Grotte und nur in ihr, Dinge beider Welten, keine Deko doppelt', async () => {
+  it('zwei Pakete nebeneinander: Luft nur aus der Grotte und nur in ihr, Dinge beider Welten, keine Deko überschrieben', async () => {
     const v = new Views3D();
     expect(v.air('hoehle')).toBeUndefined(); // ohne 3D-Teil wie auf der Lichtung
     await v.use(EIS_PACK, () => {});
@@ -24,8 +26,39 @@ describe('Haken der 3D-Ansicht für Welt-Pakete (Views3D)', () => {
     expect(v.look('hoehle')).toBeDefined();
     const ice = Object.keys((await EIS_PACK.view3d!()).decos);
     const cave = Object.keys((await HOEHLE_PACK.view3d!()).decos);
-    expect(ice.filter((d) => cave.includes(d))).toEqual([]); // ein Paket überschreibt nie die Dinge des anderen
-    expect(Object.keys(v.decos.decos)).toEqual([...ice, ...cave]);
+    // ein Paket überschreibt nie die Dinge des anderen: Nur den Rand (`rock`) haben beide, dort fragt die Ansicht beide
+    // (`mergeDecos`, Zacken auf dem Tiefeis, Buckel auf dem Tiefstein; worlds/hoehle/mitwachsen-cave-rim.test.ts)
+    expect(ice.filter((d) => cave.includes(d))).toEqual(['rock']);
+    expect(Object.keys(v.decos.decos)).toEqual([...new Set([...ice, ...cave])]);
+  });
+
+  it('Rand teilen (mergeDecos, #124): Zacken nur auf dem Tiefeis, Buckel nur auf dem Tiefstein, in jeder Reihenfolge', async () => {
+    const [eis3d, cave3d] = [await EIS_PACK.view3d!(), await HOEHLE_PACK.view3d!()];
+    const AT = { now: 0, reduced: false, picked: {}, packs: {} };
+    const wall = (more: Partial<Cell> = {}): Cell => ({
+      h: 3,
+      ground: 'grotto',
+      deco: 'rock',
+      region: 'border',
+      solid: true,
+      biome: 'hoehle',
+      ...more,
+    });
+    const cave = wall({ rim: true });
+    const ice: Cell = { h: 3, ground: 'ice', deco: 'rock', region: 'border', solid: true, biome: 'eis', rim: true };
+    const w = worldOf(1, [HOEHLE_PACK]);
+    for (const views of [
+      [eis3d, cave3d],
+      [cave3d, eis3d],
+    ]) {
+      const rock = mergeDecos(views).rock!;
+      expect(rock(w, cave, 2, 3, AT)).toEqual(knobBoxes(cave, 2, 3));
+      expect(rock(w, ice, 2, 3, AT)).toEqual(crestBoxes(ice, 2, 3));
+      expect(rock(w, wall(), 2, 3, AT)).toEqual([]); // ohne Rand: nichts, wie bisher mit der Eis-Welt
+    }
+    expect(crestBoxes(cave, 2, 3)).toEqual([]); // die Zacken bleiben in der Eis-Welt
+    expect(mergeDecos([cave3d]).rock!(w, wall(), 2, 3, AT)).toBeNull();
+    expect(mergeDecos([eis3d, cave3d]).stalagmite).toBe(cave3d.decos.stalagmite); // eine Welt allein: dieselbe Zeichnung
   });
 
   it('Wasser je Welt des Felds: in der Grotte türkis, sonst (undefined) blau wie überall, auch solange der 3D-Teil fehlt', async () => {

@@ -26,6 +26,7 @@ import { Drips } from './mitwachsen-drips';
 import { Olm } from './mitwachsen-olm-look';
 import { duskAway, duskGround } from './mitwachsen-dusk-look';
 import { isWall, shadowOver } from './mitwachsen-glow';
+import { knobBoxes } from './mitwachsen-cave-rim';
 import { lanternBodies, lanternScore } from './mitwachsen-lantern';
 import { heaveAjar, heaveBodies, heaveScore, openScore } from './mitwachsen-heave-look';
 import { webs } from './mitwachsen-spider';
@@ -81,12 +82,15 @@ const spider = new SpiderFx();
 export const fx: CaveFx = { chime: new Chime(), drips: new Drips(), olm: new Olm(), spider, light: {} };
 
 /**
- * Boden der Grotte (der Kern ruft das nur auf Grottenboden und Felswand): Lichtfleck unter einem Lichtschacht und neben
+ * Boden der Grotte (der Kern ruft das nur auf Grottenboden und Felswand): an der innersten Reihe der Wände Tiefstein
+ * (`Cell.rim`, mitwachsen-cave-rim.ts); Lichtfleck unter einem Lichtschacht und neben
  * Kristallen als helles Licht obenauf (am Abend unter den Schächten golden-orange, `duskGround`); Ränder im Dunkel als
  * halb durchsichtiger Schatten, an der Wand über ihren obersten Block, auf dem Boden (auch unter Stalagmit oder Findling) obenauf (mitwachsen-glow.ts);
  * sonst die Flecken im Grottenboden (`patchOf`), damit er nicht wie Schnee wirkt
  */
 export const ground: View2D['ground'] = (c, x, y, _open, evening) => {
+  // innerste Reihe der Wände: Tiefstein, ohne Randschatten darüber (er ist schon dunkel; mitwachsen-cave-rim.ts)
+  if (c.rim) return [x, y, 0, 1, 1, c.h, GROTTE_COLORS.wall.side, GROTTE_COLORS.wall.top];
   if (c.light) {
     const glow = duskGround(c.light, c.shaft, evening); // am Abend unter den Schächten golden-orange
     return [x, y, c.h, 1, 1, 0.01, glow, glow];
@@ -146,6 +150,7 @@ export const view: View2D & { fx: CaveFx } = {
     waterfall: fall,
     lantern: look, // Sockel; die Laterne darauf kommt als Körper (`bodies`)
     web: look, // Netz der Tupfspinne; die Spinne davor kommt als Körper (`bodies`)
+    rock: (_, c, x, y) => knobBoxes(c, x, y), // Felsbuckel auf dem Tiefstein am Rand (sonst wie bisher nichts)
   },
   ground,
   // Säule klingt (mit Echo; nach je vier Tönen zirpt die Fledermaus und fliegt), Grottenolm macht „blubb“, die Figur

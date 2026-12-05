@@ -41,7 +41,7 @@ const BLOCK: Fine = { skin: 'eisblock' };
  * Spitze. Für 2D und 3D dieselben Quader; fein: die Zacken aus Eisblock
  */
 export function crestBoxes(c: Cell, x: number, y: number): Box[] {
-  if (!c.rim) return [];
+  if (!c.rim || c.biome !== 'eis') return []; // der Rand der Grotte hat seine eigenen Buckel (3D teilt die Deko-Arten)
   const n = (((x * 73856093) ^ (y * 19349663)) >>> 0) % 4;
   const { side, top, tip } = DEEP_ICE;
   const spike = (dx: number, dy: number, w: number, h: number): Box[] => [
