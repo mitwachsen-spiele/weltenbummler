@@ -1,5 +1,6 @@
-// Tropfsteine der Kristallgrotte in Bild und Ton, gleich für 2D und 3D: Höchstens ein Tropfen je 2 s im Bild. Ist die
-// Tropfquelle in der Nähe der Figur, fällt er alle 2 s von ihrer Lippe ins Felsbecken, mit einem leisen „plink“;
+// Tropfsteine der Kristallgrotte in Bild und Ton, gleich für 2D und 3D: Höchstens ein Tropfen je Zeitfenster im Bild,
+// mal nach 4, mal nach 9 s (#122: kein „plink“ im Takt; fest aus der Zeit, `dropAt`). Ist die
+// Tropfquelle in der Nähe der Figur, fällt er von ihrer Lippe ins Felsbecken, mit einem leisen, tiefen „plink“;
 // sonst auf die Spitze eines Stalagmiten in der Nähe (noch leiser), gewählt je Zeitfenster und Seed-frei aus der Lage.
 // Liegt die Tropfquelle weiter weg (bis `DRIP.far` Felder), glitzert ihr Tropfen in jedem zweiten Fenster (oder wenn kein
 // Stalagmit in der Nähe ist) hell über der Maske, ohne Ton: das Fernsignal „hier gibt es Wasser“ (Schritt 9 der
@@ -15,10 +16,14 @@ import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 
 /**
- * Ein Tropfen je so vielen ms, so lange (ms) fällt er, so weit (Felder, ringsum) von der Figur gilt „im Bild“ (`near`,
- * mit „plink“); bis `far` Felder glitzert der Tropfen der Quelle noch, ohne Ton
+ * Ein Zeitfenster dauert `every` ms, sein Tropfen beginnt darin bis `spread` ms später (fest aus der Zeit, `dropAt`):
+ * Zwischen zwei Tropfen liegen so 4 bis 9 s, nie ein Takt (#122). So lange (ms) fällt er, so weit (Felder, ringsum) von
+ * der Figur gilt „im Bild“ (`near`, mit „plink“); bis `far` Felder glitzert der Tropfen der Quelle noch, ohne Ton
  */
-export const DRIP = { every: 2000, fall: 450, near: 7, far: 16 } as const;
+export const DRIP = { every: 6500, spread: 2500, fall: 450, near: 7, far: 16 } as const;
+
+/** Wann (ms) der Tropfen des Zeitfensters `slot` zu fallen beginnt: fest aus der Zeit, ohne `Math.random` */
+export const dropAt = (slot: number) => slot * DRIP.every + (hash(slot, 122, 7) % DRIP.spread);
 
 /**
  * Ein Tropfen: Feld, Höhe, aus der er fällt, und Höhe, auf der er ankommt; `spring`: von der Tropfquelle; `far`: die
@@ -59,9 +64,12 @@ export function dropOf(
   return tips[hash(slot, px, py, 79) % Math.max(1, tips.length)] ?? null;
 }
 
-/** Leises „plink“, wenn der Tropfen ankommt (G6, gleitet ein wenig hinauf), an Stalagmiten noch leiser */
+/**
+ * Leises „plink“, wenn der Tropfen ankommt (C6, eine Quinte unter dem früheren G6, gleitet ein wenig hinauf), an
+ * Stalagmiten noch leiser
+ */
 export function plinkScore(spring: boolean): Scored[] {
-  return [[1567.98, 0.09, 'sine', spring ? 0.035 : 0.02, 1.12, DRIP.fall / 1000]];
+  return [[1046.5, 0.09, 'sine', spring ? 0.03 : 0.018, 1.12, DRIP.fall / 1000]];
 }
 
 /** Höhe des Tropfens `ms` nach dem Beginn seines Fensters (er fällt schneller werdend); angekommen: null */
@@ -77,8 +85,8 @@ export class Drips {
   private drop: Drop | null = null;
 
   /**
-   * Je Bild: Beginnt ein neues Fenster, fällt (höchstens) ein neuer Tropfen in der Nähe der Figur, dazu sein „plink“;
-   * außerhalb der Grotte und im Nebel keiner
+   * Je Bild: Ist im laufenden Fenster sein Takt (`dropAt`) erreicht, fällt (höchstens) ein neuer Tropfen in der Nähe
+   * der Figur, dazu sein „plink“; außerhalb der Grotte und im Nebel keiner
    */
   tick(
     world: World,
@@ -87,7 +95,7 @@ export class Drips {
     explored: (x: number, y: number) => boolean,
   ): Scored[] {
     const slot = Math.floor(now / DRIP.every);
-    if (slot === this.slot) return [];
+    if (slot === this.slot || now < dropAt(slot)) return [];
     this.slot = slot;
     const { x, y } = state.player;
     this.drop = world.realm(x, y) === 'hoehle' ? dropOf(world, x, y, slot, explored) : null;
@@ -96,7 +104,7 @@ export class Drips {
 
   /** Der Tropfen, der gerade fällt, mit seiner Höhe (null: keiner) */
   falling(now: number) {
-    const z = this.drop ? dropZ(this.drop, now - this.slot * DRIP.every) : null;
+    const z = this.drop ? dropZ(this.drop, now - dropAt(this.slot)) : null;
     return this.drop && z !== null ? { ...this.drop, z } : null;
   }
 }

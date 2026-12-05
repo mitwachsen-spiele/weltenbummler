@@ -16,7 +16,7 @@ import { columnBoxes } from './mitwachsen-cave-look';
 import { PERCH_REACH, sleeperNear } from './mitwachsen-cave-rules';
 import { caveWeather, type CaveFx } from './mitwachsen-cave-sky';
 import { COLUMN_SCALE, Chime, GLOW_MS, ROUND, TONE, batAt, chirp, columnScore, glowOf } from './mitwachsen-chime-look';
-import { DRIP, Drips, dropOf, dropZ, plinkScore } from './mitwachsen-drips';
+import { DRIP, Drips, dropAt, dropOf, dropZ, plinkScore } from './mitwachsen-drips';
 import { OLM_MS, Olm, blubbScore, olmRise, olmWater } from './mitwachsen-olm-look';
 import { fx, view } from './view-2d';
 import { view3d } from './view-3d';
@@ -339,7 +339,7 @@ describe('Tropfsteine (Kristallgrotte)', () => {
       all.some((e) => e.c.deco === 'stalagmite' && e.p !== p),
   )!.p;
 
-  it('an der Tropfquelle fällt alle 2 s ein Tropfen ins Becken, mit leisem „plink“', () => {
+  it('an der Tropfquelle fällt je Fenster ein Tropfen ins Becken, mit leisem, tiefem „plink“ (C6, nichts Schrilles)', () => {
     const [sx, sy] = spring;
     for (const slot of [0, 1, 2]) {
       const drop = dropOf(w, sx + 2, sy + 1, slot)!;
@@ -348,7 +348,8 @@ describe('Tropfsteine (Kristallgrotte)', () => {
     }
     const [plink] = plinkScore(true);
     expect(plink![2]).toBe('sine');
-    expect(plink![3]).toBeLessThanOrEqual(0.04);
+    expect(plink![3]).toBeLessThanOrEqual(0.03);
+    expect(plink![0]).toBeLessThan(1100); // eine Quinte unter dem früheren G6 (#122)
     expect(plink![5]).toBe(DRIP.fall / 1000); // wenn er ankommt
     expect(plinkScore(false)[0]![3]).toBeLessThan(plink![3]);
   });
@@ -401,16 +402,27 @@ describe('Tropfsteine (Kristallgrotte)', () => {
     // ohne Ton: das Fenster mit dem Glitzern ist still, der Tropfen fällt (und wird gezeichnet)
     const drips = new Drips();
     const state = { player: { x: at[0], y: at[1] } };
-    expect(drips.tick(w, state, DRIP.every + 1, all_)).toEqual([]);
-    expect(drips.falling(DRIP.every + 10)).toMatchObject({ far: true, spring: true });
+    expect(drips.tick(w, state, dropAt(1) + 1, all_)).toEqual([]);
+    expect(drips.falling(dropAt(1) + 10)).toMatchObject({ far: true, spring: true });
   });
 
-  it('höchstens ein Tropfen je 2 s im Bild: je Zeitfenster einmal „plink“, außerhalb der Grotte keins', () => {
+  it('kein Takt (#122): je Zeitfenster höchstens ein „plink“, mal nach 4, mal nach 9 s, nie gleichmäßig; außerhalb der Grotte keins', () => {
     const drips = new Drips();
     const state = { player: { x: spring[0] + 1, y: spring[1] + 2 } };
-    const heard = Array.from({ length: 60 }, (_, i) => drips.tick(w, state, i * 100, all_).length);
-    expect(heard.reduce((a, b) => a + b, 0)).toBe(3); // 6 s, drei Fenster
-    expect(heard.filter((n, i) => n && i % (DRIP.every / 100) !== 0)).toEqual([]);
+    // zehn Minuten in Schritten von 50 ms (wie die Bilder): wann es „plink“ macht
+    const at = Array.from({ length: 12_000 }, (_, i) => i * 50).filter((t) => drips.tick(w, state, t, all_).length);
+    const gaps = at.slice(1).map((t, i) => t - at[i]!);
+    expect(at.length).toBeGreaterThan(60);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(4000 - 50);
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(9000 + 50);
+    expect(new Set(gaps).size).toBeGreaterThan(20); // viele verschiedene Abstände
+    // nie dreimal hintereinander derselbe Abstand (±0,1 s)
+    expect(
+      gaps.filter((g, i) => i >= 2 && Math.abs(g - gaps[i - 1]!) <= 100 && Math.abs(g - gaps[i - 2]!) <= 100),
+    ).toEqual([]);
+    expect(
+      Array.from({ length: 50 }, (_, k) => dropAt(k)).every((t, k) => t >= k * DRIP.every && t < (k + 1) * DRIP.every),
+    ).toBe(true);
     const out = new Drips();
     const [bx, by] = w.homes.lichtung.bed;
     expect(out.tick(w, { player: { x: bx, y: by } }, 0, all_)).toEqual([]);
@@ -442,9 +454,10 @@ describe('Tropfsteine (Kristallgrotte)', () => {
     expect(dropZ(drop, DRIP.fall)).toBeNull();
     // das Paket fragt je Bild (`ambient`)
     const near = { player: { x: spring[0] + 1, y: spring[1] + 2 } } as State;
-    const first = view.ambient!(w, near, 1e9 + 1, all_); // ein neues Fenster: „plink“
+    const t0 = dropAt(Math.ceil(1e9 / DRIP.every)); // der Takt eines neuen Fensters: „plink“
+    const first = view.ambient!(w, near, t0 + 1, all_);
     expect(first).toEqual(plinkScore(true));
-    expect(view.ambient!(w, near, 1e9 + 2, all_)).toEqual([]); // dasselbe Fenster: nichts
+    expect(view.ambient!(w, near, t0 + 2, all_)).toEqual([]); // dasselbe Fenster: nichts
     expect(fx.drips).toBeInstanceOf(Drips);
   });
 });
@@ -471,20 +484,20 @@ describe('Luft der Grotte (2D und Ebene über 3D)', () => {
   it('bei reduzierter Bewegung kein Tropfen und keine Flugrunde, der Grottenolm zeigt sich still', () => {
     const fresh = (): CaveFx => ({ chime: new Chime(), drips: new Drips(), olm: new Olm(), light: {} });
     const drip = fresh();
-    drip.drips.tick(w, { player: { x: spring[0], y: spring[1] + 2 } }, 0, () => true);
+    drip.drips.tick(w, { player: { x: spring[0], y: spring[1] + 2 } }, dropAt(0), () => true);
     const bat = fresh();
     for (let i = 0; i < ROUND.every; i++) bat.chime.ring(...column.p, 0, 0, perchOf(1));
     const olm = fresh();
     olm.olm.surface(...end, 0);
-    for (const [name, f, still] of [
-      ['Tropfen', drip, 0],
-      ['Fledermaus', bat, 0],
-      ['Grottenolm', olm, 1],
+    for (const [name, f, still, now] of [
+      ['Tropfen', drip, 0, dropAt(0) + 100], // der Tropfen fällt seit 0,1 s
+      ['Fledermaus', bat, 0, 100],
+      ['Grottenolm', olm, 1, 100],
     ] as const) {
       const moving = canvas();
-      caveWeather(f)(moving.ctx, w, scene(100, false), P);
+      caveWeather(f)(moving.ctx, w, scene(now, false), P);
       const calm = canvas();
-      caveWeather(f)(calm.ctx, w, scene(100, true), P);
+      caveWeather(f)(calm.ctx, w, scene(now, true), P);
       expect(moving.painted(), name).toBeGreaterThan(0);
       expect(calm.painted() > 0, name).toBe(still === 1);
     }
