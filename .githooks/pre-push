@@ -1,7 +1,9 @@
 #!/bin/sh
-# Guard-Gate vor jedem Push: Berührt einer der gepushten Commits mehr als Doku (README.md, CLAUDE.md, docs/), muss
-# `npm run gates:ci` (scripts/ci-local.sh, CI-nah im Docker-Container) auf genau dem gepushten Stand grün gewesen sein:
-# .ci-local-ok enthält dann den Tree-Hash dieses Stands. Doku-Änderungen brauchen das nicht.
+# Guard-Gate vor einem Push auf main: Berührt einer der gepushten Commits mehr als Doku (README.md, CLAUDE.md, docs/),
+# muss `npm run gates:ci` (scripts/ci-local.sh, CI-nah im Docker-Container) auf genau dem gepushten Stand grün gewesen
+# sein: .ci-local-ok enthält dann den Tree-Hash dieses Stands. Doku-Änderungen brauchen das nicht.
+# Feature-Branches gehen ohne lokalen Lauf raus: Sie prüft die Pipeline des Pull Requests auf GitHub (Entscheidung
+# vom 05.12.2026, #123); gemergt wird nur, wenn dort alle Checks grün sind.
 # Aktiviert wird der Hook durch `npm install` (Skript "prepare"). Im Notfall überspringen: git push --no-verify
 set -e
 
@@ -26,6 +28,8 @@ relevant() {
 while read -r local_ref local_sha remote_ref remote_sha; do
   # Löschen einer Ref: nichts zu prüfen
   case $local_sha in *[!0]*) ;; *) continue ;; esac
+  # Nur ein Push auf main braucht den lokalen Lauf, Feature-Branches prüft die Pipeline
+  [ "$remote_ref" = refs/heads/main ] || continue
   remote_sha=$(echo "$remote_sha" | tr -d '[:space:]')
 
   # Basis: der bisherige Stand der entfernten Ref, sonst wo der Commit von origin/main abzweigt

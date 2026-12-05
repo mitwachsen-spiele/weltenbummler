@@ -91,7 +91,7 @@ Jeder Commit läuft durch dieselben deterministischen Prüfungen, egal ob ein Me
 | Fertige Seite | gültiges HTML, keine toten internen Links und Sprungmarken, übrige Seiten ohne Spiel und im JavaScript-Budget, das Spiel lädt 3D erst bei Bedarf, keine externen Ressourcen ohne Klick, Manifest und Service Worker vollständig, vorab Gespeichertes im Budget | html-validate, linkinator, Bundle-Gate, Seiten-Gate, App-Gate |
 | Im Browser | Seiten laden, das Spiel startet, auch ohne Netz, keine Fehler in der Konsole; installierbar laut Chromium; Updates von einer Fassung zur nächsten (zwei Fassungen, abgeleitet aus dem Build); Barrierefreiheit jeder Seite nach WCAG 2.2 AA | Playwright, axe-core |
 
-Lokal laufen alle zusammen mit `npm run gates`. Zusätzlich prüft ein Git-Hook (`.githooks/pre-commit`) vor jedem Commit die schnellen Gates – Formatierung, Lint, Architektur, Unit-Tests. `npm install` aktiviert ihn automatisch; im Notfall überspringt `git commit --no-verify` ihn.
+Lokal laufen alle zusammen mit `npm run gates`. Zusätzlich prüft ein Git-Hook (`.githooks/pre-commit`) vor jedem Commit die schnellen Gates – Formatierung, Lint, Architektur, Unit-Tests. `npm install` aktiviert ihn automatisch; im Notfall überspringt `git commit --no-verify` ihn. Feature-Branches prüft die Pipeline des Pull Requests; nur vor einem Push direkt auf `main` verlangt der Hook `.githooks/pre-push` einen grünen CI-nahen Lauf (`npm run gates:ci`) auf genau diesem Stand.
 
 ## Deployment
 

@@ -20,7 +20,8 @@
 # auch mit PARALLEL_MAX gleichzeitigen Teilen und im langsamsten gemessenen Lauf unter 85 % seiner Frist bleibt.
 # Geprüft wird der Arbeitsstand samt nicht committeter Änderungen (ohne node_modules und Ignoriertes). Nach einem
 # vollen grünen Lauf steht in .ci-local-ok der Tree-Hash des geprüften Stands – gleich `git rev-parse HEAD^{tree}`,
-# sobald genau dieser Stand committet ist. Der Hook .githooks/pre-push verlangt ihn vor jedem Push.
+# sobald genau dieser Stand committet ist. Der Hook .githooks/pre-push verlangt ihn nur vor einem Push auf main;
+# Feature-Branches prüft die Pipeline des Pull Requests (seit 05.12.2026, #123), hier werden rote Läufe nachgestellt.
 # Log je Teil in .ci-local/<teil>.log; parallel hängt die Ausgabe sie am Ende nacheinander an, darunter die
 # Zusammenfassung (Ergebnis, Dauer je Teil, Frist, Anteil an der Frist, Speicher-Spitze, Gesamtzeit).
 # Aufruf: npm run gates:ci [-- <Argumente für playwright test>], etwa `npm run gates:ci -- e2e/pwa.spec.ts` zum schnellen
@@ -442,5 +443,5 @@ if [ $# -eq 0 ]; then
   echo "$TREE" >.ci-local-ok
   echo "gates:ci: GRÜN – .ci-local-ok = $TREE"
 else
-  echo "gates:ci: grün mit Auswahl ($*) – .ci-local-ok bleibt unverändert, für den Push den vollen Lauf"
+  echo "gates:ci: grün mit Auswahl ($*) – .ci-local-ok bleibt unverändert; für einen Push direkt auf main den vollen Lauf"
 fi
