@@ -65,7 +65,8 @@ describe('Lava-Welt: gebaut hinter dem Lavator', () => {
             : cell.region === 'border'
               ? 'cliff'
               : 'walk';
-      const want = c.kind === 'lava' || c.kind === 'steam' || c.kind === 'cliff' ? c.kind : 'walk';
+      const want =
+        c.kind === 'isle' ? 'cliff' : c.kind === 'lava' || c.kind === 'steam' || c.kind === 'cliff' ? c.kind : 'walk'; // die Tierinsel ist fest wie die Insel
       if (kind !== want || (want !== 'cliff' && cell.h !== c.h))
         bad.push(`${c.u},${c.o}: ${kind} ${cell.h} statt ${want} ${c.h}`);
     }
@@ -90,7 +91,8 @@ describe('Lava-Welt: gebaut hinter dem Lavator', () => {
         ['am Gipfel', [LAVA.nest[0] + 1, LAVA.nest[1]]], // auf dem Gipfel steht der große Glutbaum
         ['Säulenfeld', LAVA.zones.saeulen.at],
         ['Farnhain', [LAVA.zones.farnhain.at[0] + 2, LAVA.zones.farnhain.at[1]]], // in der Mitte steht sein Wegzeichen
-        ['Drehkran', LAVA.crane.halt], // sein Halt (der Mast ist fest, Aufgabe 8)
+        ['Hebekran unten', LAVA.crane.halt], // seine Halte (der Mast ist fest, #125 Aufgabe 3)
+        ['Hebekran oben', LAVA.crane.top],
         ['Ballon', LAVA.balloon.at],
       ] as const)
         if (!reach.has(key(...at(u, o)))) bad.push(name);

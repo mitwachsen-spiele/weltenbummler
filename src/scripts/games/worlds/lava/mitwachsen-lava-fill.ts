@@ -64,7 +64,7 @@ function shutList(): [number, number, number][] {
   const out: [number, number, number][] = [[0, 1, k.mouth]];
   const add = (list: readonly Spot[], r: number) => list.forEach(([u, o]) => out.push([u, o, r]));
   add([LAVA.gateStone, ...LAVA.geysers, ...LAVA.trees, LAVA.nest, LAVA.mud, ...LAVA.marks], k.thing);
-  add([LAVA.balloon.at, LAVA.crane.at, LAVA.crane.halt, LAVA.topf.halt], k.halt);
+  add([LAVA.balloon.at, LAVA.crane.at, LAVA.crane.halt, LAVA.crane.top, LAVA.topf.halt], k.halt);
   add(LAVA.topf.stones, k.play);
   const organ = organSpots();
   add([...LAVA.play.numpath, ...LAVA.play.cairns, ...slidePath(), ...organ.steps.map((s) => s.at)], k.play);
@@ -147,6 +147,7 @@ const wayTargets = (): Spot[] => [
   [0, 1],
   LAVA.balloon.at,
   LAVA.crane.halt,
+  LAVA.crane.top,
   LAVA.topf.halt,
   LAVA.play.organ.at,
   ...LAVA.play.cairns,

@@ -1,25 +1,30 @@
-// Der Stapftopf im Bild und im Ton (#96, Aufgabe 7, mitwachsen-topf.ts), gleich für 2D und 3D – rein, ohne DOM und
-// Three.js. Basaltkreis am Halt: ein dunkler Ring auf dem Boden. Zahlensteine: runde, dunkle Basaltsteine mit ihrer
-// Ziffer obenauf in Vanille (nie Orange: Begehbares glüht nie offen); auf dem gewählten liegt ein kleiner heller Punkt.
-// Der Topf (Modell in src/data/games/worlds/lava/mitwachsen-topf-model.ts) steht auf dem Kreis, bis zur ersten Fahrt mit
-// goldenem Rand, und stapft mit der Figur und Glitzi auf dem Deckelknauf (`spare`, `RideSpec.perch`) um den See: die
-// Beine paarweise im Schritt, er schaukelt leicht (in 3D seitlich, in 2D auf und ab). An jedem Höhepunkt 1 bis 3 wird
-// er langsamer und steht kurz (nur im Bild, `dwell`; die Regeln fahren gleichmäßig), über ihm leuchtet die Ziffer, aus
-// der Tülle steigen so viele weiße Dampfringe: 1 am See mit einer großen Blase („blobb“), 2 an den Geysiren (er pfeift
-// mit), 3 am Nordufer, und der Kochtopfberg pustet hinter der Klippe zurück. Dazwischen pustet er unterwegs alle `PUFF`
-// Felder einen kleinen Ring aus der Tülle, er ist ja ein Kessel. Bei reduzierter Bewegung steht er in
-// festen Bildern (alle `JUMP` Felder) ohne Ringe, Schritt und Schaukeln, die Ziffer zeigt er trotzdem; bei „Kamera
-// bewegen: aus“ (`RideAt.calm`) steht still, was nur Bild ist (Schaukeln). Töne in der C-Pentatonik, leise: die
-// Kesselpfeife G5 → C6 mit „pfff“ auf G6 beim Anfahren, die Töne der Höhepunkte, „Puh“ am Ende; beim Stapfen still
-// (#122: kein „tapp“ je Feld, nichts im Takt). Kein Rot, kein Feuer, kein Rauch.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Stapftopf)
+// Das Topfboot im Bild und im Ton (#125 Aufgabe 3, mitwachsen-topf.ts; bis dahin der Stapftopf aus #96 Aufgabe 7), gleich
+// für 2D und 3D – rein, ohne DOM und Three.js. Steg: ein dunkler Basaltsteg vom Krustensaum ein Stück auf die Lava
+// hinaus. Zahlensteine: runde, dunkle Basaltsteine mit ihrer Ziffer obenauf in Vanille (nie Orange: Begehbares glüht
+// nie offen); auf dem gewählten liegt ein kleiner heller Punkt. Tierinsel: ein flacher Basaltfels im See, darauf sitzt
+// die Glutschnecke. Der Topf (Modell in src/data/games/worlds/lava/mitwachsen-topf-model.ts, ohne Beine) schwimmt vor
+// dem Steg, bis zur ersten Fahrt mit goldenem Rand, und gleitet mit der Figur und Glitzi auf dem Deckelknauf (`spare`,
+// `RideSpec.perch`) um die Insel: auf dem Bogen seiner Runde (`topfBend`, ohne Treppe und ohne Ecke), Kurs und
+// Blickrichtung stufenlos (wie der Glutballon: `yawAt`, `faces`), zwischen den Takten gleitend, so weit die Regeln mit
+// sanftem Anfahren, Anlegen und den langsamen Stellen fahren (`Ride.was`), und er wiegt sich ganz leicht auf der Lava
+// (`BOB`, nicht bei reduzierter Bewegung und nicht bei „Kamera bewegen: aus“). An jedem Höhepunkt 1 bis 3 leuchtet über
+// ihm die Ziffer, aus der Tülle steigen so viele weiße Dampfringe: 1 an der Tierinsel (die Glutschnecke winkt, mit ihrer
+// Stimme), 2 hinten, wo eine große Blase im See steigt („blobb“), 3 am Westufer, wo der Kochtopfberg zurückpustet.
+// Bei reduzierter Bewegung steht er in festen Bildern (alle `JUMP` Felder auf den Feldern) ohne Ringe und Wiegen, die
+// Ziffer zeigt er trotzdem. Töne in der C-Pentatonik, leise: die Kesselpfeife G5 → C6 mit „pfff“ auf G6 beim Anfahren,
+// die Töne der Höhepunkte, „Puh“ beim Anlegen; dazwischen still (#122: nichts im Takt, kein „tapp“, er stapft nicht
+// mehr). Kein Rot, kein Feuer, kein Rauch.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Topfboot)
 
-import { SOFT, rollAt } from '../../../../lib/games/track';
-import type { Part } from '../../../../lib/games/front';
-import type { Point } from '../../../../data/games/mitwachsen';
+import { arcAt } from '../../../../lib/games/curve';
+import { PER, bankAt, faceAt, faces, wrap, yawAt } from '../../../../lib/games/flight';
+import { rollAt } from '../../../../lib/games/track';
+import type { Dir, Part } from '../../../../lib/games/front';
 import { LAVA, LAVA_COLORS as C } from '../../../../data/games/worlds/lava/mitwachsen-lava';
+import { LAVA_FINE_MODELS } from '../../../../data/games/worlds/lava/mitwachsen-lava-models';
 import {
   KNOB_Z,
+  POT_SIZE,
   SPOUT,
   TOPF_SPARE,
   bubbleParts,
@@ -28,7 +33,7 @@ import {
   topfParts,
 } from '../../../../data/games/worlds/lava/mitwachsen-topf-model';
 import { DIGITS } from '../../../../data/games/mitwachsen-digits';
-import { DIRS, type Dir } from '../../../../lib/games/front';
+import { DIRS } from '../../../../lib/games/front';
 import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import { parked } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
@@ -39,32 +44,43 @@ import type { State } from '../../mitwachsen-state';
 import type { Box, DrawDeco } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
-import { TOPF, TOPF_SPEC, lavaField, marksOf, stonesIn, topfRoute } from './mitwachsen-topf';
+import {
+  ISLE_SNAIL,
+  TOPF,
+  TOPF_SPEC,
+  isletIn,
+  lavaField,
+  marksOf,
+  stonesIn,
+  topfBend,
+  topfRoute,
+  type Bend,
+} from './mitwachsen-topf';
+import { meetScore } from './mitwachsen-lava-tiere';
 import { CRATER } from './mitwachsen-lava-wetter-look';
 
 /** Kennung des Körpers (`ride:` trifft das Antippen) */
 export const TOPF_ID = `ride:${TOPF}`;
 /** Bei reduzierter Bewegung springt er alle so viele Felder weiter */
 export const JUMP = 8;
-/** Über so viele Felder vor und nach einem Höhepunkt wird er im Bild langsamer und wieder schneller (`dwell`) */
-export const DWELL = 3;
 /** So viele Felder nach einem Höhepunkt leuchtet seine Ziffer, steigen die Ringe */
 export const SHOW = 8;
-/** Unterwegs steigt zwischen den Höhepunkten alle so viele Felder ein kleiner weißer Ring aus der Tülle … */
-export const PUFF = 7;
-/** … über so viele Felder, dann ist er verweht */
-const PUFF_LEN = 3;
 /** Springt der Fortschritt zwischen zwei Aufrufen von `TopfFx.ambient` weiter (Pause, Menü), bleibt er still */
 export const SKIP = 2;
-/** Er schaukelt so weit seitlich (3D, Bogenmaß) bzw. hüpft so hoch (Felder) je Schritt */
-const ROCK = 0.06,
-  HOP = 0.03;
+/** So tief taucht der Topf in die Lava (Felder unter ihrer Oberfläche liegt die Unterkante seines Bauchs) */
+export const SINK = 0.08;
+/** Er wiegt sich auf der Lava so weit auf und ab (Felder) … */
+export const BOB = 0.025;
+/** … in dieser Zeit einmal (ms), ganz langsam */
+export const BOB_MS = 2400;
+/** So stark (Anteil der Neigung eines Fliegers, `bankAt`) neigt er sich in die Kurve: kaum, er schwimmt */
+const LEAN = 0.25;
 
 const memo = new Map<string, readonly Part[]>();
 /** Teile einer Variante, je Schlüssel einmal (die 3D-Ansicht baut jede Form nur einmal) */
 const model = (k: string, make: () => readonly Part[]) => memo.get(k) ?? (memo.set(k, make()), memo.get(k)!);
 
-// ---------- Basaltkreis und Zahlensteine ----------
+// ---------- Steg, Zahlensteine, Tierinsel ----------
 
 type Pair = readonly [string, string];
 const q = (x: number, y: number, z: number, w: number, d: number, h: number, [s, t]: Pair): Box => [
@@ -78,7 +94,7 @@ const q = (x: number, y: number, z: number, w: number, d: number, h: number, [s,
   t,
 ];
 
-/** Basaltkreis: ein flacher dunkler Ring, innen eine Spur heller (hier hält der Topf) */
+/** Basaltkreis: ein flacher dunkler Ring, innen eine Spur heller (hier hält ein Fahrzeug; der Hebekran nutzt ihn auch) */
 export function stopBoxes(h: number, x: number, y: number): Box[] {
   return [
     q(x + 0.2, y + 0.2, h, 0.6, 0.6, 0.012, [C.stop[1], C.stop[1]]),
@@ -87,6 +103,25 @@ export function stopBoxes(h: number, x: number, y: number): Box[] {
     q(x + 0.08, y + 0.2, h, 0.12, 0.6, 0.05, C.stop),
     q(x + 0.8, y + 0.2, h, 0.12, 0.6, 0.05, C.stop),
   ];
+}
+
+/** So weit reicht der Steg über den Rand seines Felds auf die Lava hinaus */
+export const REACH_OUT = 0.35;
+/**
+ * Der Steg auf dem Feld (x, y), Boden `h`: drei dunkle Basaltplatten quer zur Lava, die vorderste ragt `REACH_OUT` über
+ * die Kante hinaus zum Topf (`dx`, `dy`: Richtung zum Feld vor dem Steg); flach und begehbar, nie glühend
+ */
+export function stegBoxes(h: number, x: number, y: number, [dx, dy]: readonly [number, number]): Box[] {
+  const way = dx || dy || 1; // +1 oder −1 längs der Achse zum Topf
+  const plates: readonly [number, number][] = [
+    [0.05, 0.34],
+    [0.43, 0.34],
+    [0.81, 0.19 + REACH_OUT],
+  ];
+  return plates.map(([a, len]) => {
+    const lo = way > 0 ? a : 1 - a - len;
+    return dx ? q(x + lo, y + 0.15, h, len, 0.7, 0.06, C.stop) : q(x + 0.15, y + lo, h, 0.7, len, 0.06, C.stop);
+  });
 }
 
 /** Größe eines Pixels der Ziffer auf einem Zahlenstein */
@@ -105,38 +140,65 @@ export function stoneBoxes(h: number, x: number, y: number, n: number): Box[] {
   ];
 }
 
-/** Basaltkreis und Zahlensteine für die Ansichten */
-export const topfDeco: DrawDeco = (_world, c, x, y) =>
-  c.deco === 'potstop' ? stopBoxes(c.h, x, y) : stoneBoxes(c.h, x, y, c.note ?? 1);
+/** Oberkante der Tierinsel über dem Boden ihres Felds (dort sitzt die Glutschnecke) */
+export const ISLE_TOP = 0.22;
+/** Tierinsel: ein flacher, runder Basaltfels im See, oben etwas heller (fest, nie glühend) */
+export function isleBoxes(h: number, x: number, y: number): Box[] {
+  return [
+    q(x + 0.06, y + 0.12, h - 0.2, 0.88, 0.76, 0.3, C.basalt),
+    q(x + 0.12, y + 0.06, h - 0.2, 0.76, 0.88, 0.3, C.basalt),
+    q(x + 0.2, y + 0.2, h + 0.1, 0.6, 0.6, ISLE_TOP - 0.1, C.basalt),
+  ];
+}
+
+/** Steg, Zahlensteine und Tierinsel für die Ansichten */
+export const topfDeco: DrawDeco = (world, c, x, y) => {
+  if (c.deco === 'potisle') return isleBoxes(c.h, x, y);
+  if (c.deco !== 'potstop') return stoneBoxes(c.h, x, y, c.note ?? 1);
+  const seat = topfRoute(world)?.path[0];
+  return seat ? stegBoxes(c.h, x, y, [Math.sign(seat[0] - x), Math.sign(seat[1] - y)]) : stopBoxes(c.h, x, y);
+};
 
 // ---------- Lauf ----------
 
-/**
- * Fortschritt im Bild zum Fortschritt `p` der Regeln: An jedem Höhepunkt `m` (± `DWELL` Felder) wird der Topf weich
- * langsamer, steht genau dort einen Augenblick (Tempo 0) und holt danach auf; außerhalb gleich `p`. Steigt nie ab
- * (Tempo 0 … gut 1,5), an den Rändern des Bereichs stetig (Tempo 1)
- */
-export function dwell(p: number, marks: readonly number[]): number {
-  for (const m of marks) {
-    const x = p - m;
-    if (Math.abs(x) >= DWELL) continue;
-    const a = (Math.PI * x) / DWELL;
-    return p - (DWELL / (2 * Math.PI)) * Math.sin(a) - (DWELL / (4 * Math.PI)) * Math.sin(2 * a);
+type Look = { yaws: number[]; faces: Dir[] };
+const looks = new WeakMap<Bend, Look>();
+/** Kurs längs der Runde (`PER` Proben je Feld) und Blickrichtungen in 2D (mit Hysterese), je Bogen einmal */
+function courseOf(b: Bend): Look {
+  let l = looks.get(b);
+  if (!l) {
+    const len = b.arcs.length - 1;
+    const yaws = Array.from({ length: len * PER + 1 }, (_, i) => b.curve.at(arcAt(b.arcs, i / PER)).yaw);
+    looks.set(b, (l = { yaws, faces: faces(yaws) }));
   }
-  return p;
+  return l;
 }
 
+/** Wo der Topf schwimmt (Lage, Höhe, Kurs) */
+type Spot = { x: number; y: number; z: number; dir: Dir; yaw?: number; bank?: number };
+
 /**
- * Punkt bei Fortschritt `p` auf der Runde (sie schließt sich am Kreis): glatt durch die Felder mit stufenlosem Kurs
- * (`rollAt`); `glide` false (am Halt ohne Fahrt, reduzierte Bewegung): von Feld zu Feld, ohne Kurs. Höhe linear
+ * Wo der Topf bei Fortschritt `p` der Runde schwimmt: auf ihrem Bogen (stufenloser Kurs, kaum in die Kurve geneigt), auf
+ * der Lava, ganz leicht wiegend; bei reduzierter Bewegung auf den Feldern ohne Kurs und ohne Wiegen
  */
-function along(path: readonly Point[], p: number, world: World, glide: boolean) {
-  const n = path.length - 1;
-  const at = (i: number) => path[Math.max(0, Math.min(n, Math.floor(i)))]!;
-  const [a, b] = [at(p), at(p + 1)];
-  const z = world.cell(...a).h + (world.cell(...b).h - world.cell(...a).h) * (p - Math.floor(p));
-  const r = rollAt(path, p, glide ? { loop: true, width: SOFT } : { loop: true, reduced: true });
-  return { x: r.x, y: r.y, z, dir: r.dir, ...(glide && r.yaw !== undefined && { yaw: r.yaw }) };
+function along(world: World, r: RideRoute, p: number, at: RideAt): Spot {
+  const surface = world.cell(...r.path[0]!).h; // die Lava des Sees liegt überall gleich hoch
+  const z = surface - SINK - (POT_SIZE.low - 0.02);
+  const b = topfBend(r);
+  if (at.reduced || !b) {
+    const roll = rollAt(r.path, p, { loop: true, reduced: true });
+    return { x: roll.x, y: roll.y, z, dir: roll.dir };
+  }
+  const len = r.path.length - 1;
+  const qq = Math.max(0, Math.min(len, p));
+  const { x, y } = b.curve.at(arcAt(b.arcs, qq));
+  const l = courseOf(b);
+  const yaw = wrap(yawAt(l.yaws, qq));
+  const dir = faceAt(l.faces, qq);
+  if (at.calm) return { x, y, z, dir, yaw };
+  const bob = BOB * Math.sin((2 * Math.PI * at.now) / BOB_MS);
+  const bank = LEAN * bankAt(l.yaws, qq);
+  return { x, y, z: z + bob, dir, yaw, ...(bank && { bank }) };
 }
 
 /** Welcher Höhepunkt (1 bis 3) gerade läuft und wie weit (0 … 1); undefined dazwischen */
@@ -177,23 +239,8 @@ export function spoutAt(spot: { x: number; y: number; z: number; dir: Dir; yaw?:
   return { x: spot.x + dx * SPOUT.f, y: spot.y + dy * SPOUT.f, z: spot.z + SPOUT.z };
 }
 
-/**
- * Zwischen den Höhepunkten: alle `PUFF` Felder (ab dem ersten Ring hinter dem Kreis) steigt ein kleiner Ring aus der
- * Tülle, über `PUFF_LEN` Felder; keiner, dessen Weg in das Fenster eines Höhepunkts reicht (dort pustet der Höhepunkt)
- */
-export function hauch(p: number, marks: readonly number[]): number | undefined {
-  const p0 = Math.floor(p / PUFF) * PUFF;
-  if (p0 < PUFF || p - p0 >= PUFF_LEN) return undefined;
-  return marks.some((m) => m < p0 + PUFF_LEN && p0 < m + SHOW) ? undefined : (p - p0) / PUFF_LEN;
-}
-
-/** Bild an einem Höhepunkt: Ziffer über dem Topf, Ringe aus der Tülle, die Blase im See (1), der Berg pustet zurück (3) */
-function highlight(
-  world: World,
-  spot: { x: number; y: number; z: number; dir: Dir; yaw?: number },
-  m: { n: number; t: number },
-  at: RideAt,
-) {
+/** Bild an einem Höhepunkt: Ziffer über dem Topf, Ringe aus der Tülle, die Blase im See (2), der Berg pustet zurück (3) */
+function highlight(world: World, spot: Spot, m: { n: number; t: number }, at: RideAt) {
   const out: RideBody[] = [
     {
       id: 'topf:ziffer',
@@ -210,16 +257,16 @@ function highlight(
   if (at.reduced) return out;
   out.push(...rings('topf:dampf', m.n, m.t, spoutAt(spot)));
   const field = lavaField(world);
-  if (m.n === 1 && field) {
+  if (m.n === 2 && field) {
     const [x, y] = field(...LAVA.topf.bubble);
     const k = Math.round(Math.sin(Math.min(1, m.t * 1.5) * Math.PI) * 4) / 4;
     if (k > 0)
       out.push({
         id: 'topf:blase',
         key: `topf:blase:${k}`,
-        x,
-        y,
-        z: world.cell(x, y).h + 0.6,
+        x: x + 0.5,
+        y: y + 0.5,
+        z: world.cell(x, y).h,
         dir: 's',
         parts: model(`blase:${k}`, () => bubbleParts(k)),
         foot: 0,
@@ -232,7 +279,7 @@ function highlight(
   return out;
 }
 
-/** Fortschritt der Fahrt im Bild (zwischen den Takten weiter; bei reduzierter Bewegung in Sprüngen), am Kreis 0 */
+/** Fortschritt der Fahrt im Bild (zwischen den Takten weiter; bei reduzierter Bewegung in Sprüngen), am Steg 0 */
 function progressOf(ride: Ride | undefined, len: number, at: RideAt): number {
   if (!ride) return 0;
   const p = ridePos(ride, at);
@@ -240,70 +287,65 @@ function progressOf(ride: Ride | undefined, len: number, at: RideAt): number {
 }
 
 /**
- * Der Topf bei Fortschritt `p`: Lage (an den Höhepunkten verweilend), Schritt der Beine und Schaukeln nur unterwegs,
- * goldener Rand bis zur ersten Fahrt (nur solange das Kind einsteigen kann), Figur und Glitzis Platz (`spare`) nur mit ihr
+ * Der Topf bei Fortschritt `p`: Lage auf der Runde, goldener Rand bis zur ersten Fahrt (nur solange das Kind einsteigen
+ * kann), Figur und Glitzis Platz (`spare`) nur mit ihr
  */
 function potBody(state: State, world: World, r: RideRoute, ride: Ride | undefined, p: number, at: RideAt): RideBody {
-  const shown = ride && !at.reduced ? dwell(p, marksOf(world)) : p;
-  const spot = along(r.path, shown, world, !at.reduced && !!ride);
-  const moving = ride?.phase === 'go' && !at.reduced;
-  const sway = moving && !at.calm ? Math.sin(shown * Math.PI) : 0;
+  const spot = along(world, r, p, at);
   const look = {
-    step: moving ? 1 + (Math.floor(shown * 2) % 2) : 0,
     gold: !ride && !state.ride && !ridden(state.packs, TOPF) && !state.dozing?.includes(TOPF),
     rider: !!ride,
     shut: !ride && !!at.asleep?.includes(TOPF), // Gute Nacht am Kachelofen-Bett: „klapp“, der Deckel ist zu (Aufgabe 10)
   };
-  const k = `${TOPF_ID}:${look.step}${+look.gold}${+look.rider}${look.shut ? ':zu' : ''}`;
+  const k = `${TOPF_ID}:${+look.gold}${+look.rider}${look.shut ? ':zu' : ''}`;
   const pillion = !!ride && state.animals.some((a) => a.aboard); // Glitzi auf dem Deckelknauf
   return {
     id: TOPF_ID,
     key: k,
     ...spot,
-    z: spot.z + Math.abs(sway) * HOP,
     parts: model(k, () => topfParts(look)),
-    ...(sway && { bank: sway * ROCK }),
+    foot: 0, // er schwimmt: kein Fleck auf der Lava
     ...(ride && { seat: true as const, ...(pillion && { spare: TOPF_SPARE }) }),
   };
 }
 
+/** Die Glutschnecke auf der Tierinsel (sie sitzt dort immer, man trifft sie vom Topfboot aus) */
+function snailBody(world: World): RideBody[] {
+  const p = isletIn(world);
+  if (!p) return [];
+  const [x, y] = p;
+  return [
+    {
+      id: 'topf:schnecke',
+      key: 'topf:schnecke',
+      x: x + 0.5,
+      y: y + 0.5,
+      z: world.cell(x, y).h + ISLE_TOP,
+      dir: 'w', // sie schaut zur Runde des Topfboots
+      parts: LAVA_FINE_MODELS.glutschnecke,
+      foot: 0,
+    },
+  ];
+}
+
 /**
- * Körper je Bild, solange die Figur in der Lava-Welt ist oder mit ihm fährt: der Topf am Kreis (bis zur ersten Fahrt
+ * Körper je Bild, solange die Figur in der Lava-Welt ist oder mit ihm fährt: der Topf vor dem Steg (bis zur ersten Fahrt
  * mit goldenem Rand) oder unterwegs mit Figur, Glitzis Platz auf dem Knauf (`spare`) und an den Höhepunkten Ziffer,
- * Ringe und Blase; dazu der helle Punkt auf dem gewählten Zahlenstein. Leer ohne Stapftopf
+ * Ringe und Blase; die Glutschnecke auf der Tierinsel; der helle Punkt auf dem gewählten Zahlenstein. Leer ohne Topfboot
  */
 export function topfBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
   const r = topfRoute(world);
   const ride = state.ride?.id === TOPF ? state.ride : undefined;
   if (!r || (!ride && world.realm(state.player.x, state.player.y) !== 'lava')) return [];
+  const snail = snailBody(world);
   if (!ride)
     return parked(TOPF_SPEC, r, state, world)
-      ? [potBody(state, world, r, ride, 0, at), ...chosen(state, world)]
-      : chosen(state, world);
+      ? [potBody(state, world, r, ride, 0, at), ...snail, ...chosen(state, world)]
+      : [...snail, ...chosen(state, world)];
   const p = progressOf(ride, r.path.length - 1, at);
   const body = potBody(state, world, r, ride, p, at);
-  const marks = marksOf(world);
-  const mark = markAt(at.reduced ? ride.pos : p, marks); // die Ziffer auch zwischen den festen Bildern
-  if (mark) return [body, ...highlight(world, body, mark, at)];
-  const t = ride.phase === 'go' && !at.reduced ? hauch(p, marks) : undefined;
-  if (t === undefined) return [body];
-  // ein kleiner Ring (Größen 0,5 bis 1 der Ringe an den Höhepunkten), steigt und verweht
-  const k = Math.round((0.5 + t * 0.5) * 4) / 4;
-  const from = spoutAt(body);
-  return [
-    body,
-    {
-      id: 'topf:hauch',
-      key: `topf:ring:${k}`,
-      ...from,
-      z: from.z + t * 1.1,
-      dir: 's',
-      parts: model(`ring:${k}`, () => ringParts(k)),
-      sheer: true,
-      foot: 0,
-      aloft: true,
-    },
-  ];
+  const mark = markAt(at.reduced ? ride.pos : p, marksOf(world)); // die Ziffer auch zwischen den festen Bildern
+  return mark ? [body, ...snail, ...highlight(world, body, mark, at)] : [body, ...snail];
 }
 
 /** Kleiner heller Punkt auf dem gewählten Zahlenstein (Vanille, leuchtet weich) */
@@ -330,24 +372,27 @@ const puff = (at: number): Scored => [1318.51, 0.18, 'triangle', 0.014, 0.6, at]
 /** „Blobb“: tief und hinaufgleitend */
 const BLOBB: Scored = [196, 0.22, 'sine', 0.06, 1.8, 0];
 
-/** Ein Zahlenstein klingt so oft wie seine Zahl, C5 D5 E5 hinauf (wie kleine Schritte des Topfs) */
+/** Ein Zahlenstein klingt so oft wie seine Zahl, C5 D5 E5 hinauf */
 export const stoneScore = (n: number): Scored[] =>
   [523.25, 587.33, 659.25]
     .slice(0, Math.max(1, Math.min(3, n)))
     .map((f, i): Scored => [f, 0.14, 'triangle', 0.045, 1, i * 0.18]);
 
-/** Töne eines Höhepunkts: 1 „blobb“ und ein Ring, 2 die Pfeife und zwei Ringe, 3 drei Ringe und der Berg antwortet tief */
+/**
+ * Töne eines Höhepunkts: 1 ein Ring (die Glutschnecke antwortet mit ihrer Stimme, `cheer`), 2 „blobb“ und zwei Ringe,
+ * 3 drei Ringe und der Berg antwortet tief
+ */
 export function markScore(n: number): Scored[] {
   const rings = Array.from({ length: n }, (_, j) => puff(0.35 + j * 0.3));
-  if (n === 1) return [BLOBB, ...rings];
-  if (n === 2) return [...whistle(0, 0.035), ...rings];
+  if (n === 1) return rings;
+  if (n === 2) return [BLOBB, ...rings];
   return [...rings, [130.81, 0.9, 'sine', 0.05, 1, 1.4], [196, 0.6, 'sine', 0.03, 1, 1.6]];
 }
 
 /**
  * Töne aus dem Fortschritt der Fahrt (`View2D.ambient`, je Bild): nur an jedem Höhepunkt seine Töne, jedes einmal je
- * Runde, in der Reihe der Strecke; dazwischen still (#122). Springt der Fortschritt um mehr als `SKIP` Felder (das Spiel stand, etwa
- * im Menü, und holt auf), bleibt es still: keine Höhepunkte auf einmal
+ * Runde, in der Reihe der Runde; dazwischen still (#122). Springt der Fortschritt um mehr als `SKIP` Felder (das Spiel
+ * stand, etwa im Menü, und holt auf), bleibt es still: keine Höhepunkte auf einmal
  */
 export class TopfFx {
   private last: number | undefined;
@@ -360,7 +405,7 @@ export class TopfFx {
     }
     const [from, to] = [this.last, ride.pos];
     this.last = to;
-    if (from === undefined || to < from || to - from > SKIP) return []; // neue Runde am Kreis, oder nach einer Pause
+    if (from === undefined || to < from || to - from > SKIP) return []; // neue Runde am Steg, oder nach einer Pause
     const out: Scored[] = [];
     marksOf(world).forEach((m, i) => {
       if (from < m && m <= to) out.push(...markScore(i + 1));
@@ -369,7 +414,7 @@ export class TopfFx {
   }
 }
 
-/** Bild und Ton zu einem Ereignis des Stapftopfs (ein anderes Fahrzeug: undefined) */
+/** Bild und Ton zu einem Ereignis des Topfboots (ein anderes Fahrzeug: undefined) */
 export function topfFx(e: RideEvent): RideFx | undefined {
   if (e.id !== TOPF) return undefined;
   switch (e.what) {
@@ -379,7 +424,9 @@ export function topfFx(e: RideEvent): RideFx | undefined {
       return { score: whistle() };
     case 'wave': // jeder Druck ein Winken, der Topf pfeift kurz mit
       return { score: e.ring ? whistle(0, 0.03) : [[C6, 0.1, 'sine', 0.03, 1, 0]], who: 'player' };
-    case 'arrive': // zurück am Kreis, er setzt sich: „Puh“
+    case 'cheer': // an der Tierinsel: Die Glutschnecke winkt mit ihrer Stimme
+      return { score: e.who === ISLE_SNAIL ? meetScore('glutschnecke') : [] };
+    case 'arrive': // zurück am Steg, er legt an: „Puh“
       return { score: [[392, 0.35, 'sine', 0.04, 0.7, 0], puff(0.3)] };
     case 'alight':
       return {

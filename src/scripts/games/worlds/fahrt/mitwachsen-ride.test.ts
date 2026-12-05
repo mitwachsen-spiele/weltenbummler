@@ -151,6 +151,7 @@ describe('Schleife (RideRoute.loop, die Grubenbahn)', () => {
     expect(shuttles.map((r) => r.id)).toEqual(['schlitten', 'hoehle', 'wolken', 'ballon']);
     expect(shuttles.every((r) => !!r.out && !!r.pennant)).toBe(true);
     expect(RIDES.filter((r) => r.ferry).map((r) => [r.id, r.out, r.pennant, r.loop, r.slide])).toEqual([
+      ['kran', undefined, undefined, undefined, undefined], // der Hebekran der Lava-Welt (#125 Aufgabe 3)
       ['trage-berg', undefined, undefined, undefined, undefined],
       ['trage-bluete', undefined, undefined, undefined, undefined],
     ]);
@@ -159,14 +160,14 @@ describe('Schleife (RideRoute.loop, die Grubenbahn)', () => {
       ['rutsche', undefined, undefined, undefined],
       ['obsidian', undefined, undefined, undefined], // Obsidianrutsche der Lava-Welt (#96, Aufgabe 10)
     ]);
-    // fünf Rundfahrten: Funkel in der Grotte, die Schneeraupe im Eis, seit #27 die Glitzerblase in der Wolkenwelt, seit
-    // #96 der Stapftopf (Aufgabe 7) und der Drehkran (Aufgabe 8) in der Lava-Welt
+    // vier Rundfahrten: Funkel in der Grotte, die Schneeraupe im Eis, seit #27 die Glitzerblase in der Wolkenwelt, seit
+    // #96 das Topfboot in der Lava-Welt (bis #125 Aufgabe 3 der Stapftopf; der Drehkran ist seitdem der Hebekran, ein
+    // Spielgerät zwischen zwei Halten: „jede Welt hat eine Rundfahrt“, Kritik „Keine Rundfahrt mehr“)
     expect(RIDES.filter((r) => r.loop).map((r) => [r.id, r.out, r.pennant])).toEqual([
       ['grube', undefined, undefined],
       ['raupe', undefined, undefined],
       ['blase', undefined, undefined],
       ['topf', undefined, undefined],
-      ['kran', undefined, undefined],
     ]);
   });
 

@@ -45,9 +45,10 @@ const key = (x: number, y: number) => `${x},${y}`;
 
 /**
  * Art eines Felds im Grundriss: Boden, Krustensaum an der Lava, Lava, Dampfbank ganz außen am Rand, Klippe (die Insel
- * des Kochtopfbergs, zu Fuß nicht erreichbar)
+ * des Kochtopfbergs, zu Fuß nicht erreichbar), Tierinsel im See (#125 Aufgabe 3: ein flacher Basaltfels, auf dem die
+ * Glutschnecke sitzt; fest, nur vom Topfboot aus zu sehen)
  */
-export type PlanKind = 'floor' | 'crust' | 'lava' | 'steam' | 'cliff';
+export type PlanKind = 'floor' | 'crust' | 'lava' | 'steam' | 'cliff' | 'isle';
 /**
  * Dinge im Grundriss: von Wetter und Licht (Aufgabe 9) Geysirstein, Glutbaum, Blubberschlamm; Basaltbrocken am Ufer
  * (#125); hohe Wegzeichen (#125 Aufgabe 2); alle fest
@@ -116,8 +117,11 @@ function rimOf(): Map<string, number> {
 export function lavaAt(u: number, o: number): boolean {
   const { lake } = LAVA;
   const inLake = ((u - lake.at[0]) / lake.rx) ** 2 + ((o - lake.at[1]) / lake.ry) ** 2 < 1;
-  return inLake && !onIsland(u, o);
+  return inLake && !onIsland(u, o) && !onIslet(u, o);
 }
+
+/** Liegt [quer, vom Tor weg] auf der kleinen Tierinsel im Glutsee (#125 Aufgabe 3, `LAVA.topf.islet`)? */
+export const onIslet = (u: number, o: number) => u === LAVA.topf.islet[0] && o === LAVA.topf.islet[1];
 
 /** Liegt [quer, vom Tor weg] auf der Insel des Kochtopfbergs im Glutsee? */
 export const onIsland = (u: number, o: number) =>
@@ -172,6 +176,7 @@ function baseCell(u: number, o: number, rim: number): PlanCell {
       ? { u, o, kind: 'steam', h: 0, ground: 'basalt' }
       : { u, o, kind: 'lava', h: 0, ground: 'lava' };
   if (onIsland(u, o)) return { u, o, kind: 'cliff', h: LAVA.floor, ground: 'basalt' };
+  if (onIslet(u, o)) return { u, o, kind: 'isle', h: LAVA.floor, ground: 'basalt' };
   if (lavaAt(u, o)) return { u, o, kind: 'lava', h: 0, ground: 'lava' };
   const zone = zoneAt(u, o);
   if (!zone) return { u, o, kind: 'floor', h: LAVA.floor, ground: mixGround(u, o, 'basalt') };
@@ -198,7 +203,7 @@ export function lavaPlan(): ReadonlyMap<string, PlanCell> {
   for (const c of out.values())
     if (c.kind === 'floor' && AROUND.some(([du, dv]) => out.get(key(c.u + du, c.o + dv))?.kind === 'lava'))
       Object.assign(c, { kind: 'crust', h: LAVA.floor, ground: 'basalt' });
-  // was eben und frei bleibt: Ring samt Nachbarn, Plätze von Drehkran und Ballon, Zuhause
+  // was eben und frei bleibt: Ring samt Nachbarn, Plätze am Mast des Hebekrans und am Ballon, Zuhause
   const ring = lanePath();
   ring.forEach(([u, o], i) => {
     out.get(key(u, o))!.lane = i;
@@ -306,6 +311,7 @@ export function cellOf(c: PlanCell): Cell {
   if (c.kind === 'lava') return GLUT;
   const base: Cell = { h: c.h, ground: c.ground, deco: null, region: 'lava', solid: false, biome: 'lava' };
   if (c.kind === 'cliff') return { ...base, deco: 'rock', solid: true, region: 'border' };
+  if (c.kind === 'isle') return { ...base, deco: 'potisle', solid: true, region: 'border' };
   if (c.deco) return { ...base, deco: c.deco, solid: true, note: c.note };
   const rim: Cell = c.kind === 'crust' ? { ...base, crust: true } : c.trail ? { ...base, trail: true } : base;
   return c.lane === undefined ? rim : { ...rim, lane: { ride: 'topf', part: 'open', at: c.lane } };
@@ -338,8 +344,8 @@ export function buildLava(
     for (let u = -gang.half - gang.wall; u <= gang.half + gang.wall; u++) realm.add(key(...gang.at(u, t)));
   const home = placeHome('lava', bed);
   homeGround(home, put);
-  placeTopf(at, map, put); // Basaltkreis und Zahlensteine des Stapftopfs (Aufgabe 7): dort wohnt niemand
-  placeKran(at, map, put); // Mast und Basaltkreis des Drehkrans (Aufgabe 8)
+  placeTopf(at, map, put); // Steg und Zahlensteine des Topfboots (#125 Aufgabe 3): dort wohnt niemand
+  placeKran(at, map, put); // Mast und beide Basaltkreise des Hebekrans (#125 Aufgabe 3)
   placePlay(at, map, put); // Spielorte (Aufgabe 10): Zahlenpfad, Säulenorgel, Obsidianrutsche, Kullerglut, Steinmännchen
   const plan = [...lavaPlan().values()];
   const ways = placeGlow(seed, plan, at, home.wake, map); // Glutblumen, Bernsteinsteine, Dampflöcher (Aufgabe 18)

@@ -34,8 +34,8 @@ export type RideId =
   | 'trage-berg'
   | 'trage-bluete'
   | 'rutsche'
-  | 'topf' // Stapftopf, die Rundfahrt der Lava-Welt (#96, Aufgabe 7): ein Kupfertopf auf vier Beinen, einmal um den Glutsee
-  | 'kran' // Drehkran, die zweite Rundfahrt der Lava-Welt (#96, Aufgabe 8): ein Topf am Metallarm, einmal herum über den See
+  | 'topf' // Topfboot, die Rundfahrt der Lava-Welt (#125 Aufgabe 3, vorher der Stapftopf): ein Kupfertopf gleitet um die Insel im Glutsee
+  | 'kran' // Hebekran der Lava-Welt (#125 Aufgabe 3, vorher der Drehkran): hebt den Topf am Arm auf den Terrassenberg und zurück
   | 'ballon' // Glutballon, das Pendel der Lava-Welt zur Lichtung (#96, Aufgabe 6)
   | 'obsidian'; // Obsidianrutsche der Lava-Welt (#96, Aufgabe 10): nur bergab vom Terrassenberg ans Dampftal
 
@@ -81,7 +81,7 @@ type RideBase = {
   /**
    * Glitzi, der Begleiter, hat darin einen sichtbaren Platz und fährt mit (`aboard`, wie im Tunnel; das Fahrzeug gibt
    * ihm im Bild den Platz, `RideBody.spare`): der Glutballon (auf dem Korbrand neben der Figur, #96 Aufgabe 6), der
-   * Stapftopf (auf dem Deckelknauf, #96 Aufgabe 7), der Drehkran (auf der Spitze des Arms, #96 Aufgabe 8), die
+   * Topfboot (auf dem Deckelknauf, #96 Aufgabe 7, #125 Aufgabe 3), der Hebekran (auf der Kugel an der Spitze des Arms), die
    * Obsidianrutsche (auf der Moosmatte neben der Figur, #96 Aufgabe 10). Ohne fliegt er nebenher, nur durch einen Tunnel (`tunnel`) sitzt er
    * auch mit darin
    */
@@ -234,39 +234,41 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     loop: true,
     always: true,
   },
-  // Stapftopf, die Rundfahrt der Lava-Welt (#96, Aufgabe 7): ein Kupfertopf auf vier Stummelbeinen stapft vom
-  // Basaltkreis beim Dampftal einmal auf dem Ring um den Glutsee und zurück (78 Felder, mit 2 Feldern je s wie geplant
-  // 39 s; der Entwurf rechnete 60 Felder, also 30 s, der gebaute Ring hat 76; mindestens 25 s). Langsamer als die
-  // Figur zu Fuß (knapp 4 je s) und als jede andere Rundfahrt. Vom ersten Besuch an da (`always`), Glitzi sitzt auf dem
-  // Deckelknauf (`perch`). Signal: die Kesselpfeife G5 → C6, darüber ihr „pfff“ auf G6 (G5 → C6 allein ist der Ruf
-  // eines Wolken-Tiers)
+  // Topfboot, die Rundfahrt der Lava-Welt (#125 Aufgabe 3; bis dahin der Stapftopf aus #96 Aufgabe 7, der auf vier
+  // Beinen mit 2 Feldern je s um den See stapfte): ein Kupfertopf ohne Beine schwimmt vor dem Steg am Vorderufer des
+  // Glutsees und gleitet einmal um die Insel des Kochtopfbergs (gut 30 Felder je Runde, Zahlensteine: bis 3 Runden).
+  // Mit der gemeinsamen Glättung wie der Glutballon: `pace` 0,8 wie Schlitten und Zug, gemessen längs der Runde, die man
+  // sieht (`RideRoute.seen`), sanft an- und anlegen (`RideRoute.ease`), an jedem der drei Höhepunkte weich langsamer
+  // (`RideRoute.slow`); keine feste Dauer (`ticks` 20 bis 450 halten nur Ausreißer). Schwimmt (`RideRoute.air`), vom
+  // ersten Besuch an da (`always`), Glitzi sitzt auf dem Deckelknauf (`perch`). Signal: die Kesselpfeife G5 → C6,
+  // darüber ihr „pfff“ auf G6 (G5 → C6 allein ist der Ruf eines Wolken-Tiers)
   {
     id: 'topf',
     gate: 'lava',
-    ticks: [250, 450],
-    pace: 0.2,
+    ticks: [20, 450],
+    pace: 0.8,
     signal: [783.99, 1046.5, 1567.98],
     color: '#c87a3e',
     loop: true,
     always: true,
     perch: true,
   },
-  // Drehkran, die zweite Rundfahrt der Lava-Welt (#96, Aufgabe 8): ein geschlossener Kupfertopf (der Topf des
-  // Stapftopfs ohne Beine und Deckel, mit Bügel) hängt an einem langen Metallarm, der sich langsam wie ein Karussell um
-  // seinen Mast am Ostufer dreht. Vom Halt am Fuß des Masts fährt der Topf am Arm hinaus bis über die Mitte des Glutsees,
-  // dreht sich einmal herum (über dem See weit draußen, hinter dem Mast eingezogen, nie über die Klippen) und kommt
-  // zurück: knapp 100 Felder mit 3 Feldern je s, gut 30 s (`ticks` 250 bis 450 wie beim Stapftopf). Fliegt
-  // (`RideRoute.air`, Höhe nur im Bild), vom ersten Besuch an da (`always`), Glitzi sitzt auf der Spitze des Arms
-  // (`perch`). Signal: eine kleine Spieluhr C5 → G5 → A5 (C5 E5 G5 ist der Ruf eines Tiers)
+  // Hebekran der Lava-Welt (#125 Aufgabe 3; bis dahin der Drehkran aus #96 Aufgabe 8, ein Karussell am See): ein
+  // geschlossener Kupfertopf (der Topf des Topfboots, mit Bügel) hängt am Arm eines Masts am Fuß des Terrassenbergs. Ein
+  // Spielgerät zwischen zwei Halten (`ferry`, wie die Trage-Wölkchen): unten am Rundweg und oben auf dem Gipfel, eine
+  // Viertelrunde um den Mast (gut 10 Felder Bogen, dazu vier Stufen hinauf). Gemeinsame Glättung: `pace` 0,8 wie
+  // Schlitten und Zug längs dessen, was man sieht (Bogen samt Heben, `RideRoute.seen`), sanft heben und aufsetzen
+  // (`RideRoute.ease`); keine feste Dauer (`ticks` 10 bis 200 halten nur Ausreißer). Schwebt (`RideRoute.air`), Glitzi
+  // sitzt auf der Kugel an der Spitze des Arms (`perch`). Signal: eine kleine Spieluhr C5 → G5 → A5 (C5 E5 G5 ist der
+  // Ruf eines Tiers)
   {
     id: 'kran',
     gate: 'lava',
-    ticks: [250, 450],
-    pace: 0.3,
+    ticks: [10, 200],
+    pace: 0.8,
     signal: [523.25, 783.99, 880],
     color: '#6d8a9c',
-    loop: true,
-    always: true,
+    ferry: true,
     perch: true,
   },
   // Glitzi, der Glitzerdrache (Paket der Wolkenwelt, Plan docs/games/wolkenwelt.md, Teil A): Die Figur sitzt im Sattel;

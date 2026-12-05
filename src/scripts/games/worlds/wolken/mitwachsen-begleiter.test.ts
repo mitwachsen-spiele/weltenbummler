@@ -380,7 +380,7 @@ describe('Glitzi bleibt: Fahrzeuge und Hinführen', () => {
   });
 
   it.each(['topf', 'kran', 'obsidian'] as const)(
-    'auf dem Stapftopf (Deckelknauf), am Drehkran (Spitze des Arms) und auf der Obsidianrutsche (Matte) der Lava-Welt (#96, `RideSpec.perch`, hier %s) sitzt er mit, auch auf einer Runde ohne Tunnel; danach landet er bei ihr',
+    'im Topfboot (Deckelknauf), am Hebekran (Kugel an der Spitze des Arms) und auf der Obsidianrutsche (Matte) der Lava-Welt (#96, #125, `RideSpec.perch`, hier %s) sitzt er mit, auch ohne Tunnel; danach landet er bei ihr',
     (id) => {
       const w = worldFor(1);
       const s = following(w);

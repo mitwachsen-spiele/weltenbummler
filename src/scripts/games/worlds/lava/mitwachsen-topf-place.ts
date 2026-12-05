@@ -1,13 +1,14 @@
-// Halt und Zahlensteine des Stapftopfs in den Bau der Lava-Welt setzen (#96, Aufgabe 7; die Rundfahrt selbst:
-// mitwachsen-topf.ts) – rein, eigene Datei, damit der Bau (mitwachsen-lava.ts) die Regeln des Topfs nicht importiert.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Stapftopf)
+// Steg und Zahlensteine des Topfboots in den Bau der Lava-Welt setzen (#125 Aufgabe 3, vorher der Stapftopf aus #96
+// Aufgabe 7; die Rundfahrt selbst: mitwachsen-topf.ts) – rein, eigene Datei, damit der Bau (mitwachsen-lava.ts) die
+// Regeln des Topfs nicht importiert.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Topfboot)
 
 import type { Point } from '../../../../data/games/mitwachsen';
 import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import type { Cell } from '../../mitwachsen-cell';
 import { key } from '../../mitwachsen-ride-kit';
 
-/** Freier Basaltboden der Lava-Welt: dort darf der Bau Halt und Zahlensteine setzen */
+/** Freier Basaltboden der Lava-Welt (auch Krustensaum): dort darf der Bau Halte und Zahlensteine setzen */
 export const bare = (c: Cell | undefined): c is Cell =>
   !!c &&
   c.ground === 'basalt' &&
@@ -19,8 +20,9 @@ export const bare = (c: Cell | undefined): c is Cell =>
   c.note === undefined;
 
 /**
- * Basaltkreis und Zahlensteine setzen (aus `buildLava`, vor der Suche, was man erreicht: Dort wohnt niemand); nur, wenn
- * alle vier Felder freier Basalt sind (sonst gibt es keinen Stapftopf; die Tests prüfen jede Lage)
+ * Steg (auf dem Krustensaum am Vorderufer des Glutsees) und Zahlensteine setzen (aus `buildLava`, vor der Suche, was
+ * man erreicht: Dort wohnt niemand); nur, wenn alle vier Felder freier Basalt sind (sonst gibt es kein Topfboot; die
+ * Tests prüfen jede Lage)
  */
 export function placeTopf(
   at: (u: number, o: number) => Point,

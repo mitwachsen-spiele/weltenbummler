@@ -7,7 +7,17 @@ import { describe, expect, it } from 'vitest';
 import { START_REVEAL } from '../../mitwachsen-fog';
 import { REGIONS } from '../../../../data/games/mitwachsen';
 import { LAVA, LAVA_ROOM, type Spot, type ZoneId } from '../../../../data/games/worlds/lava/mitwachsen-lava';
-import { coastAt, inShape, lanePath, lavaAt, lavaPlan, onIsland, zoneAt, type PlanCell } from './mitwachsen-lava';
+import {
+  coastAt,
+  inShape,
+  lanePath,
+  lavaAt,
+  lavaPlan,
+  onIsland,
+  onIslet,
+  zoneAt,
+  type PlanCell,
+} from './mitwachsen-lava';
 import { MIX, boulderSpot, mixGround } from './mitwachsen-lava-ufer';
 
 const key = (u: number, o: number) => `${u},${o}`;
@@ -276,12 +286,23 @@ describe('Lava-Welt, Grundriss: Gegenden', () => {
     const island = [...plan.values()].filter((c) => onIsland(c.u, c.o));
     expect(island.length).toBeGreaterThanOrEqual(25);
     expect(island.every((c) => c.kind === 'cliff' && c.h === LAVA.floor)).toBe(true);
-    // ringsum Lava: zwischen Insel und Saum mindestens 3 Felder
+    // ringsum Lava: zwischen Insel und Saum mindestens 3 Felder (nur die kleine Tierinsel liegt darin, #125 Aufgabe 3)
     for (const [du, dv] of FOUR)
       for (let k = 1; k <= 3; k++) {
         const r = LAVA.lake.island + k;
-        expect(at(Math.round(du * r), LAVA.lake.at[1] + Math.round(dv * r))?.kind).toBe('lava');
+        const [u, o] = [Math.round(du * r), LAVA.lake.at[1] + Math.round(dv * r)];
+        expect(at(u, o)?.kind).toBe(onIslet(u, o) ? 'isle' : 'lava');
       }
+  });
+
+  it('die Tierinsel (#125 Aufgabe 3): ein einzelnes festes Feld im See, ringsum Lava, weder an der Insel noch am Ufer', () => {
+    const isle = [...plan.values()].filter((c) => c.kind === 'isle');
+    expect(isle.map((c) => [c.u, c.o])).toEqual([[...LAVA.topf.islet]]);
+    expect(isle[0]).toMatchObject({ h: LAVA.floor, ground: 'basalt' });
+    const [u, o] = LAVA.topf.islet;
+    for (let dv = -1; dv <= 1; dv++)
+      for (let du = -1; du <= 1; du++) if (du || dv) expect(at(u + du, o + dv)?.kind, `${du},${dv}`).toBe('lava');
+    expect(lavaAt(u, o)).toBe(false);
   });
 });
 
@@ -351,7 +372,7 @@ describe('Lava-Welt, Grundriss: Ring des Stapftopfs, Drehkran, Glutballon', () =
     expect(ring.every((p) => s.has(key(...p)))).toBe(true); // vom Bett aus einmal ganz herum
   });
 
-  it('Drehkran am Ostufer außerhalb des Rings, sein Arm reicht über den See; Ballon-Halt in der Bucht; beide eben und frei', () => {
+  it('Hebekran am Fuß des Terrassenbergs (#125 Aufgabe 3): beide Halte gleich weit vom Mast, eine Viertelrunde, unten am Rundweg, oben auf dem Gipfel; Ballon-Halt in der Bucht; Mast und Ballon eben und frei', () => {
     const { crane, balloon } = LAVA;
     const pads = (p: Spot, r: number) =>
       [...plan.values()].filter((c) => Math.max(Math.abs(c.u - p[0]), Math.abs(c.o - p[1])) <= r);
@@ -363,8 +384,13 @@ describe('Lava-Welt, Grundriss: Ring des Stapftopfs, Drehkran, Glutballon', () =
         keep: true,
         lane: undefined,
       });
-    const toLake = Math.hypot(crane.at[0] - LAVA.lake.at[0], crane.at[1] - LAVA.lake.at[1]);
-    expect(crane.arm).toBeGreaterThanOrEqual(toLake); // der Topf schwebt bis über die Mitte des Sees
+    const arm = (p: Spot) => [p[0] - crane.at[0], p[1] - crane.at[1]] as const;
+    const [d, t] = [arm(crane.halt), arm(crane.top)];
+    expect(Math.hypot(...d)).toBeCloseTo(Math.hypot(...t), 6);
+    expect(d[0] * t[0] + d[1] * t[1]).toBe(0); // eine Viertelrunde
+    expect(at(...crane.halt)).toMatchObject({ kind: 'floor', h: 1, trail: true });
+    expect(at(...crane.top)).toMatchObject({ kind: 'floor', h: LAVA.zones.terrassen.peak.h, zone: 'terrassen' });
+    expect(at(...crane.at)?.zone).toBe('terrassen'); // am Fuß des Bergs, nicht am See
     expect(Math.min(...ring.map(([u, o]) => Math.hypot(u - crane.at[0], o - crane.at[1])))).toBeGreaterThan(2);
     expect(zoneAt(...balloon.at) ?? 'bucht').toBe('bucht');
     expect(Math.hypot(balloon.at[0] - LAVA.zones.bucht.at[0], balloon.at[1] - LAVA.zones.bucht.at[1])).toBeLessThan(
@@ -379,7 +405,8 @@ describe('Lava-Welt, Grundriss: zu Fuß erreichbar, ohne Sackgassen', () => {
     ['Bett', LAVA.bed],
     ['Säulenfeld', LAVA.zones.saeulen.at],
     ['Farnhain', LAVA.zones.farnhain.at],
-    ['Drehkran', LAVA.crane.at],
+    ['Hebekran unten', LAVA.crane.halt],
+    ['Hebekran oben', LAVA.crane.top],
     ['Ballon', LAVA.balloon.at],
     ['Ring', LAVA.lane.start],
   ];
