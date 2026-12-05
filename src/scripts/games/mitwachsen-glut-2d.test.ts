@@ -1,0 +1,70 @@
+// Block-Lava in 2D (#125, Aufgabe 1): Rechtecke auf ganzen Bildpunkten, je Reihe gesammelt, erst der Grund, dann die
+// Flecken; die Flecken eines Bilds zusammengefasst wie im Raster.
+import { describe, expect, it } from 'vitest';
+import type { Projection } from '../../lib/games/front';
+import { GLUT_FRAMES, ringColors } from './mitwachsen-glut-block';
+import { GlutRow, RUNS } from './mitwachsen-glut-2d';
+
+/** Projektion ohne Tiefe: ein Feld 40,3 × 20,7 Punkte */
+const P: Projection = (x, y) => [x * 40.3 + 5.2, y * 20.7 + 3.1];
+const lake = {
+  cell: (x: number, y: number) => ({ ground: x >= 0 && x < 9 && y >= 0 && y < 9 ? 'lava' : 'basalt' }),
+} as never;
+
+/** Zeichenfläche, die festhält, was gefüllt wird */
+function recorder() {
+  const log: { color: string; rect: [number, number, number, number] }[] = [];
+  const ctx = {
+    fillStyle: '',
+    fillRect(x: number, y: number, w: number, h: number) {
+      log.push({ color: ctx.fillStyle, rect: [x, y, w, h] });
+    },
+  };
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, log };
+}
+
+describe('Block-Lava in 2D', () => {
+  it('die Flecken eines Bilds sind die Zeichen des Rasters, nebeneinander gleiche als ein Rechteck', () => {
+    RUNS.forEach((runs, f) => {
+      const cells = new Set<string>();
+      for (const r of runs) for (let i = r.i; i < r.i + r.n; i++) cells.add(`${i},${r.j},${r.light ? 'e' : 'd'}`);
+      const want = new Set<string>();
+      GLUT_FRAMES[f]!.forEach((row, j) => [...row].forEach((ch, i) => ch !== '.' && want.add(`${i},${j},${ch}`)));
+      expect(cells).toEqual(want);
+    });
+    expect(RUNS[2]!.some((r) => r.n === 2 && r.light)).toBe(true); // die Blase: zwei helle nebeneinander
+  });
+
+  it('je Feld der Grund und die Flecken auf ganzen Bildpunkten, erst gezeichnet, wenn die Reihe fertig ist', () => {
+    const { ctx, log } = recorder();
+    const row = new GlutRow();
+    const at = { now: 0, reduced: true };
+    for (let x = 2; x < 6; x++) row.add(P, lake, x, 4, at, 0, 2);
+    expect(log).toEqual([]); // vorgemerkt, noch nichts gezeichnet
+    row.flush(ctx);
+    const pal = ringColors(2, 0, 0); // mitten im See: das Herz
+    const bases = log.filter((e) => e.color === pal.base);
+    expect(bases).toHaveLength(4);
+    const firstSpot = log.findIndex((e) => e.color !== pal.base);
+    expect(firstSpot).toBe(4); // erst alle Gründe, dann die Flecken
+    for (const { rect } of log) for (const v of rect) expect(Math.abs(v * 2 - Math.round(v * 2))).toBeLessThan(1e-9);
+    // die Felder schließen ohne Fuge aneinander
+    const sorted = bases.map((b) => b.rect).sort((a, b) => a[0] - b[0]);
+    for (let i = 1; i < sorted.length; i++) expect(sorted[i]![0]).toBeCloseTo(sorted[i - 1]![0] + sorted[i - 1]![2]);
+    const drawn = log.length;
+    row.flush(ctx);
+    expect(log).toHaveLength(drawn); // nach dem Zeichnen ist die Reihe leer
+  });
+
+  it('am Ufer der äußere Ring, nachts abgekühlt; reduziert bleibt das Bild stehen', () => {
+    const { ctx, log } = recorder();
+    const row = new GlutRow();
+    row.add(P, lake, 0, 4, { now: 0, reduced: true }, 1, 1);
+    row.flush(ctx);
+    expect(log[0]!.color).toBe(ringColors(0, 0, 8).base);
+    const again = recorder();
+    row.add(P, lake, 0, 4, { now: 7777, reduced: true }, 1, 1);
+    row.flush(again.ctx);
+    expect(again.log).toEqual(log);
+  });
+});

@@ -37,7 +37,7 @@ const red = (c: string) => {
   return r > 150 && g < 90 && b < 90;
 };
 
-/** Unter dem Säulendach trockener Sand, die Wiese aus Ockergras, Kürbisse und Quelle nicht auf der Wiese */
+/** Unter dem Säulendach Steinboden (#125: kein Sand), die Wiese aus Ockergras, Kürbisse und Quelle nicht auf der Wiese */
 function groundFaults(w: World): string[] {
   const home = w.homes.lava;
   const [bx, by] = home.bed;
@@ -47,7 +47,7 @@ function groundFaults(w: World): string[] {
   for (let y = y0; y <= y1; y++)
     for (let x = x0; x <= x1; x++) {
       const c = w.cell(x, y);
-      if (c.ground !== 'sand' || !c.roof || !c.garden || c.solid) bad.push(`Unterstand ${x},${y}`);
+      if (c.ground !== 'basalt' || !c.roof || !c.garden || c.solid) bad.push(`Unterstand ${x},${y}`); // Steinboden (#125)
     }
   for (let x = x0; x <= x1; x++) if (w.cell(x, y0 - 1).deco !== 'pillarroof') bad.push(`Rückwand ${x}`);
   if (w.cell(bx + 2, by + 2).ground !== 'ochre' || !w.cell(bx + 2, by + 2).garden) bad.push('Wiese');

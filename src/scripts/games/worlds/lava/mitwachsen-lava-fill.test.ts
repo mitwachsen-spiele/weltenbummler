@@ -1,5 +1,5 @@
-// Rand sichtbar, Boden lebendig (#96, Aufgabe 18; Plan docs/games/lavawelt.md): Der Krustensaum hat eine eigene Farbe in
-// 2D, 3D und auf der Karte, gemessen gegen Boden und Lava (Kontrast, Farbabstand); die Fülle am Boden liegt über Seeds
+// Rand sichtbar, Boden lebendig (#96, Aufgabe 18; Plan docs/games/lavawelt.md): Der Krustensaum ist seit #125 dunkle
+// Kruste mit Glutfugen in 2D, 3D und auf der Karte, gemessen gegen Boden und Lava (Kontrast, Farbabstand); die Fülle am Boden liegt über Seeds
 // fest je Seed, nie auf Saum, Lava, Brücke, Ring, Garten oder freigehaltenen Plätzen, Festes nur neben den Wegen und
 // ringsum frei (alles bleibt erreichbar), so dicht wie in den anderen Welten und am Bett, an Wegen und Ufer dichter;
 // ihr Bild ohne Rot, ohne Gold, ohne Zacken, nichts Begehbares leuchtet, der Dampf ist weiß und ruht bei reduzierter
@@ -10,7 +10,7 @@ import { LAVA, LAVA_COLORS as C } from '../../../../data/games/worlds/lava/mitwa
 import { haloCompact } from '../../../../lib/games/shade';
 import type { Cell } from '../../mitwachsen-cell';
 import { CRUST, flatColors } from '../../mitwachsen-ground-2d';
-import { crustEdges, mapColor } from '../../mitwachsen-map';
+import { mapColor } from '../../mitwachsen-map';
 import type { RideAt } from '../../mitwachsen-ride-view';
 import { initialState, type State } from '../../mitwachsen-state';
 import type { Box } from '../../mitwachsen-view';
@@ -19,9 +19,9 @@ import { EIS_PACK, LAVA_PACK, reachable, seedRange, seedsFor, worldOf } from '..
 import { lavaPlan, placeLava } from './mitwachsen-lava';
 import { FLAT_DECOS, GLOW_DECOS, isFill, waysOf } from './mitwachsen-lava-fill';
 import { VENT, fillBoxes, puffParts, ventBodies, ventPuff, ventsOf } from './mitwachsen-lava-fill-look';
-import { COOL_STEPS, glutPalette } from './mitwachsen-lava-wetter-look';
-import { CRUST_3D, view3d } from './view-3d';
-import { CRUST_SEAM } from './mitwachsen-lava-look';
+import { COOL_STEPS, GLUT_DAY, GLUT_NIGHT, ringColors } from '../../mitwachsen-glut-block';
+import { crustOf, view3d } from './view-3d';
+import { DOT, crustDot } from './mitwachsen-lava-look';
 import { view } from './view-2d';
 
 const SEEDS = seedsFor(seedRange(1, 20));
@@ -59,17 +59,15 @@ const reddish = (hex: string) => {
   return r > 150 && g < 0.45 * r;
 };
 
-/** Oberseite eines Bodens der Lava-Welt in 2D (Sand zeichnet der Kern als Textur: seine Grundfarbe) */
-const topOf = (c: Cell) => flatColors(c)?.[1] ?? (c.ground === 'sand' ? '#e3cf95' : undefined);
-/** Alle Farben der Lava: am Tag, jede Stufe des Abkühlens bis ganz abgekühlt in der Herdplatten-Nacht */
-const GLUT = Array.from({ length: COOL_STEPS + 1 }, (_, i) => glutPalette(i / COOL_STEPS)).flatMap((g) => [
-  g.orange,
-  g.yellow,
-  g.glint,
-]);
+/** Oberseite eines Bodens der Lava-Welt in 2D */
+const topOf = (c: Cell) => flatColors(c)?.[1];
+/** Alle Farben der Block-Lava: jeder Ring, am Tag und in jeder Stufe des Abkühlens bis zur Herdplatten-Nacht */
+const GLUT = Array.from({ length: COOL_STEPS + 1 }, (_, step) =>
+  [0, 1, 2].flatMap((r) => Object.values(ringColors(r, 0, step))),
+).flat();
 
-describe('Krustensaum: eigene Farbe (Aufgabe 18)', () => {
-  it('in 2D, 3D und auf der Karte; hebt sich von Basalt, Boden und Lava ab, auch in der Herdplatten-Nacht, und glüht nie', () => {
+describe('Krustensaum: dunkle Kruste mit Glutfugen (Aufgabe 18, seit #125 Ufer A)', () => {
+  it('in 2D, 3D und auf der Karte fast schwarzbraun, dunkler als der Boden; die Lava bleibt das Hellste, nichts glüht', () => {
     const crust: Cell = {
       h: 1,
       ground: 'basalt',
@@ -80,57 +78,51 @@ describe('Krustensaum: eigene Farbe (Aufgabe 18)', () => {
       crust: true,
     };
     const floor: Cell = { ...crust, crust: undefined };
-    // 2D: dunkler Block, darauf etwas kleiner der helle Stein (feine dunkle Fuge ringsum); 3D ebenso (`inlay`)
-    expect(flatColors(crust)).toEqual([CRUST.side, CRUST.side]);
-    const stone = view.ground(crust, 4, 7, true)!;
-    expect(stone[0]).toBeCloseTo(4 + CRUST_SEAM);
-    expect(stone[1]).toBeCloseTo(7 + CRUST_SEAM);
-    expect(stone[3]).toBeCloseTo(1 - 2 * CRUST_SEAM);
-    expect(stone[7]).toBe(CRUST.top);
-    expect(stone[8]).toBeUndefined(); // kein Leuchten
-    expect(view.ground(floor, 4, 7, true)).toBeNull();
+    expect(flatColors(crust)).toEqual([CRUST.side, CRUST.top]);
     expect(mapColor(crust)).toBe(CRUST.top);
-    expect(view3d.ground(crust, [], 0, 0)).toEqual(CRUST_3D);
-    expect(CRUST_3D).toMatchObject({
-      top: CRUST.side,
-      side: CRUST.side,
-      inlay: { color: CRUST.top, seam: CRUST_SEAM },
-    });
-    expect(CRUST_3D.glow).toBeUndefined();
-    // Karte: hell, zur Lava hin eine dunkle Fuge (nur an Kanten zur Lava)
-    const lavaCell: Cell = { ...floor, ground: 'lava' };
-    const around = (x: number, y: number) => (x === 0 && y === 0 ? crust : y === -1 || x === 1 ? lavaCell : floor);
-    expect(crustEdges(around, 0, 0)).toEqual([
-      [1, 0],
-      [0, -1],
-    ]);
-    expect(crustEdges((x, y) => (x || y ? lavaCell : floor), 0, 0)).toEqual([]); // kein Saum, keine Fuge
-    // Kontrast (WCAG): hell gegen den Basaltboden, dunkel gegen jede Lava (Tag und Herdplatten-Nacht), hell gegen dunkel
+    // Glutfugen: auf gut jedem dritten Feld ein kleiner Punkt Honig an einer Fuge, in 2D und 3D an derselben Stelle
+    let dots = 0;
+    for (let y = 0; y < 30; y++)
+      for (let x = 0; x < 30; x++) {
+        const dot = crustDot(x, y);
+        const flat = view.ground(crust, x, y, true);
+        const own = view3d.ground(crust, [], x, y)!;
+        expect(own).toMatchObject({ top: CRUST.top, side: CRUST.side });
+        if (!dot) {
+          expect(flat).toBeNull();
+          expect(own.inlay).toBeUndefined();
+          continue;
+        }
+        dots++;
+        expect(flat!.slice(0, 5)).toEqual([x + dot[0], y + dot[1], 1, DOT, DOT]);
+        expect(flat![7]).toBe(CRUST.fuge);
+        expect(flat![8]).toBeUndefined(); // kein Leuchten
+        expect(own.inlay).toEqual({ color: CRUST.fuge, rect: [dot[0], dot[1], DOT, DOT] });
+        expect(own).toEqual(crustOf(x, y));
+        for (const v of dot) expect(v > 0 && v < 1 - DOT + 1e-9).toBe(true); // im Block, nie an seinem Rand
+      }
+    expect(dots / 900).toBeGreaterThan(0.25); // gut jedes dritte Feld …
+    expect(dots / 900).toBeLessThan(0.42); // … nicht mehr: nur wenige Punkte
+    expect(view.ground(floor, 4, 7, true)).toBeNull();
+    // dunkler als Boden und Dampftal, die Lava (Tag und Herdplatten-Nacht) weit heller als die Kruste
     const basalt = flatColors(floor)!;
-    expect(contrast(CRUST.top, basalt[1])).toBeGreaterThanOrEqual(6); // gemessen 6,4 : 1
-    expect(contrast(CRUST.top, basalt[0])).toBeGreaterThanOrEqual(6);
-    // Was in jeder Ansicht an die Lava stößt, ist dunkel (Fuge und Seiten), nie der helle Stein: mindestens 3 : 1 gegen
-    // jede Farbe der Lava, am Tag und in jeder Stufe der Herdplatten-Nacht (gemessen ab 3,7 : 1); auf der Karte gegen
-    // ihre Lava
-    const touching = {
-      '2D Seiten': flatColors(crust)![0],
-      '2D Fuge': flatColors(crust)![1],
-      '3D Seiten': CRUST_3D.side!,
-      '3D Fuge': CRUST_3D.top!,
-    };
-    for (const [where, color] of Object.entries(touching))
-      for (const g of GLUT) expect(contrast(color, g), `${where} ${g}`).toBeGreaterThanOrEqual(3.5);
-    expect(contrast(CRUST.side, mapColor(lavaCell)), 'Karte').toBeGreaterThanOrEqual(3.5);
-    expect(stone[6]).toBe(CRUST.side); // Seiten des hellen Steins in 2D
-    expect(contrast(CRUST.top, CRUST.side)).toBeGreaterThanOrEqual(7); // gemessen 8,3 : 1
-    for (const g of GLUT) expect(deltaE(CRUST.top, g), g).toBeGreaterThanOrEqual(30); // hell, aber grau statt Honig (gemessen ab 35)
+    expect(luminance(CRUST.top)).toBeLessThan(luminance(basalt[1]));
+    expect(contrast(CRUST.top, basalt[1])).toBeGreaterThanOrEqual(1.6); // gemessen 1,7 : 1 (Dampftal 3,6 : 1)
+    // gegen jede Farbe der Lava, auch den dunklen Fleck der Herdplatten-Nacht: oben gemessen ab 3,44 : 1, Seite ab 3,02 : 1
+    for (const g of GLUT) expect(contrast(CRUST.top, g), g).toBeGreaterThanOrEqual(3.4);
+    for (const g of GLUT) expect(contrast(CRUST.side, g), g).toBeGreaterThanOrEqual(3);
+    expect(contrast(CRUST.top, mapColor({ ...floor, ground: 'lava' })), 'Karte').toBeGreaterThanOrEqual(3.5);
+    // die Glutfuge ist gedämpft: dunkler als jede Farbe der Lava am Tag, kein Rot, kein Gold
+    for (const pal of GLUT_DAY)
+      for (const g of Object.values(pal)) expect(luminance(CRUST.fuge)).toBeLessThan(luminance(g));
+    expect(GLUT_NIGHT).toHaveLength(3);
+    expect(CRUST.fuge).not.toBe(ACTION_GOLD);
+    for (const c of Object.values(CRUST)) expect(reddish(c), c).toBe(false);
     expect(chroma(CRUST.top)).toBeLessThanOrEqual(10); // matt, kein Schein
-    expect(chroma(CRUST.side)).toBeLessThanOrEqual(10);
-    expect(reddish(CRUST.top) || reddish(CRUST.side)).toBe(false);
   });
 
   it.each(SEEDS)(
-    'Seed %i: jedes Feld des Saums trägt die Farbe, jeder Nachbar am Boden ist deutlich heller oder dunkler',
+    'Seed %i: jedes Feld des Saums trägt die Farbe, jeder Nachbar am Boden ist deutlich heller',
     (seed) => {
       const w = lavaWorld(seed);
       const { at } = placeOf(seed);
@@ -147,7 +139,7 @@ describe('Krustensaum: eigene Farbe (Aufgabe 18)', () => {
           const m = w.cell(p[0] + dx, p[1] + dy);
           const top = topOf(m);
           if (m.crust || m.region !== 'lava' || m.ground === 'lava' || !top) continue;
-          if (deltaE(top, CRUST.top) < 25 || contrast(top, CRUST.top) < 3)
+          if (deltaE(top, CRUST.top) < 15 || contrast(top, CRUST.top) < 1.6)
             bad.push(`${key(...p)}: Nachbar ${m.ground} ${top}`);
         }
       }

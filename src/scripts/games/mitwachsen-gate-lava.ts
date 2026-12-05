@@ -6,7 +6,8 @@
 // Stein mit glimmenden Fugen; dann sinken die Stufen zu einem flachen Basaltweg ab (anders als im Entwurf, wo man die
 // Treppe hinaufsteigt: Im Spiel läuft die Figur auf dem Gelände). Neben dem Gang steht ein großer Glutbaum als
 // Wahrzeichen (feines Modell, mitwachsen-gate-flora.ts: leuchtende Krone wie eine Laterne, nichts brennt), an ihm
-// das Flammenzeichen als Schild zur Kamera.
+// ein Glutstein mit dem Zeichen eines Topfdeckels als Schild zur Kamera (#125: keine Flamme, nichts Feuriges). Alle Glut
+// in Honigfarben wie die Block-Lava (mitwachsen-glut-block.ts), nie Rot.
 // Gehört zur 3D-Ansicht und wird nur mit ihr nachgeladen (Three.js).
 
 import {
@@ -31,12 +32,13 @@ const SIDE = ['#4a4c56', '#50525c', '#565964'] as const; // Säulen, je Säule e
 const DECK = '#8a8c98'; // Säulen-Deckel, Oberkante der Wangen
 const STONE = '#45474f'; // Stein der Stufen
 const STONE_TOP = '#5a5d68';
-const LAVA = ['#ff9a30', '#ff8a24', '#ffa23c'] as const; // auf den Tritten
-const FALL = ['#f26a1a', '#ea6218', '#f47422'] as const; // an den Stirnseiten tiefer: So liest man die Stufen
-const POND = '#ff8424'; // Teich oben
+const LAVA = ['#ffbf3c', '#ffb436', '#ffc84a'] as const; // auf den Tritten: Honig wie die Block-Lava (#125)
+const FALL = ['#f7a636', '#f39c30', '#faae40'] as const; // an den Stirnseiten tiefer: So liest man die Stufen
+const POND = '#ffc23d'; // Teich oben
 const SAUM = ['#fff0b0', '#fff8dc'] as const; // wo die Lava über die Kante quillt
-const CRUST = '#7a3018'; // Glut kurz vor dem Erkalten
-const FUGE = '#ff7a1a';
+const CRUST = '#b07a3a'; // Glut kurz vor dem Erkalten: Honigbraun, nie Rotbraun (#125)
+/** Glimmende Fuge im erkalteten Stein der Kaskade (Honig, #125) */
+export const FUGE = '#f0a040';
 /**
  * Fugen im offenen Weg (abgesunken, begehbar): nur noch gedämpft warm, nie offene Glut (Regel „Begehbares glüht nie
  * offen“, Nachtrag zu #96); beim Absinken geht die Fuge von `FUGE` dorthin über
@@ -131,7 +133,7 @@ function surface(i: number, j: number, k: number, f: Flow) {
   return k === step(r.n).kf && j >= below(r.n, f) ? r.n : -1;
 }
 
-/** Farbe einer Lava-Oberfläche je nach Erkalten: Glut, dunkelrot, dann Stein mit glimmenden Fugen */
+/** Farbe einer Lava-Oberfläche je nach Erkalten: Glut, honigbraun, dann Stein mit glimmenden Fugen */
 function lavaCell(i: number, j: number, k: number, n: number, f: Flow): Cell {
   const c = f.cool[n] ?? 1;
   if (c < 0.35) {
@@ -278,28 +280,29 @@ export const treeAt = (cam: readonly [number, number]): Tree => ({
   k: 1.4,
 });
 
-/* ---------- Weltzeichen: Flamme auf runder Basaltplakette, schaut zur Kamera ---------- */
-const FLAME = [
+/* ---------- Weltzeichen: Glutstein mit Topfdeckel, schaut zur Kamera (#125: statt einer Flamme) ---------- */
+const LID = [
   '...oooooo...',
   '..oddddddo..',
-  '.oddddrdddo.',
-  'oddddrrddddo',
-  'odddrrrdrddo',
-  'oddrrRrrrddo',
-  'oddrRRRrrddo',
-  'odrrRYYRrrdo',
-  'odrRYYYYRrdo',
-  '.odrRYYRrdo.',
+  '.odddYYdddo.',
+  'oddddRRddddo',
+  'oddYYYYYYddo',
+  'odYYYYYYYYdo',
+  'odYYYYYYYYdo',
+  'oRRRRRRRRRRo',
+  'oddddddddddo',
+  '.oddddddddo.',
   '..oddddddo..',
   '...oooooo...',
 ];
 export const SIGN_D = 1.125; // vor dem Stamm und vor der Krone
 export const SIGN_Y = 3.875; // über dem Säulenbasalt und dem Felsring
 
+/** Glutstein: runde Plakette aus dunkler Kruste mit Rand in Schokobraun, darauf ein Topfdeckel in Honig */
 function sign(vox: Vox, t: Tree, cam: readonly [number, number]) {
   const [x, z] = [t.x + cam[0] * SIGN_D, t.z + cam[1] * SIGN_D];
-  vox.image(x, SIGN_Y, z, FLAME, { o: '#6b6f78', d: RIM }, cam, 'solid', 2);
-  vox.image(x, SIGN_Y, z, FLAME, { r: '#ff7a1a', R: '#ff9a3c', Y: '#ffe08a' }, cam, 'bright', 2);
+  vox.image(x, SIGN_Y, z, LID, { o: '#6a5444', d: '#3a2d26' }, cam, 'solid', 2);
+  vox.image(x, SIGN_Y, z, LID, { Y: '#ffd35e', R: '#f8aa34' }, cam, 'bright', 2);
 }
 
 /** Alle festen Voxel des Zugangs in einem Raster (auch für Tests) */

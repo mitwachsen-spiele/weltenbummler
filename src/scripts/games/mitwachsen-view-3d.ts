@@ -7,7 +7,6 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Welt-Pakete“)
 
 import type { Object3D } from 'three';
-import type { Fillet } from '../../lib/games/shore';
 import type { GateId, RegionId } from '../../data/games/mitwachsen';
 import type { Cell } from './mitwachsen-cell';
 import type { GateLook } from './mitwachsen-gate-kit';
@@ -26,43 +25,16 @@ const WHITE = [1, 1, 1] as const;
 /**
  * Boden eines Felds: Kacheln oben, oberste Seitenkachel, Seiten darunter; `top` färbt die Oberseite (Rutschspur),
  * `side` die Seiten (Eisfall); `light` macht die Oberseite so viel heller (0,35: um 35 %, Lichtfleck in der Grotte), negativ
- * dunkler (−0,25: Rand im Dunkel). Auf Lava zählen nur die obere Kachel, `top` und `glow`: Lava einer Welt leuchtet in
- * `glow` (Lava-Welt: Orange, nie Rot), sonst wie die Lava draußen. `inlay`: ein flacher Stein in dieser Farbe etwas kleiner
- * obenauf, ringsum bleibt `seam` (Anteil eines Felds) der Oberseite als Fuge stehen (Krustensaum der Lava-Welt: heller
- * Stein, dunkle Fuge wie in 2D)
+ * dunkler (−0,25: Rand im Dunkel). Lava zeichnet der Kern immer als Block-Lava (mitwachsen-glut-3d.ts), dort zählt
+ * `Ground` nicht. `inlay`: ein flacher Stein in dieser Farbe obenauf, Lage und Größe als Anteil eines Felds [quer, nach
+ * vorn, breit, tief] (Krustensaum der Lava-Welt: eine Glutfuge, wie in 2D)
  */
 export type Ground = {
   tiles: readonly [Tile, Tile, Tile];
   top?: string;
   side?: string;
   light?: number;
-  glow?: string;
-  inlay?: { color: string; seam: number };
-};
-
-/**
- * Feine Fläche eines Bodens eine Stufe unter seinem Rand (Lava der Lava-Welt, #96 Aufgabe 16): statt einer Farbe je
- * Feld ein Gitter von (n + 1) × (n + 1) Farben (RGB 0 … 255, mit dem Bild des Fließens multipliziert; Zeile für
- * Zeile von hinten nach vorn, je Zeile von links), Höhe `z`, und runde Bögen aus Rand in den inneren Ecken (`fillets`,
- * lib/games/shore.ts; gebaut in mitwachsen-shore-3d.ts)
- */
-export type Sheet = {
-  n: number;
-  z: number;
-  colors: readonly (readonly [number, number, number])[];
-  fillets: readonly Fillet[];
-};
-
-/**
- * Fließen über den feinen Flächen (`Sheet`) mit eigenem Leuchten: ein farbiges Bild `size` × `size` (RGBA in sRGB,
- * wiederholt sich ohne Naht, über `per` Felder gelegt, mit den Farben je Ecke multipliziert), um `at` Felder verschoben
- * (je Bild gefragt; bei reduzierter Bewegung steht es)
- */
-export type Flow = {
-  pixels: Uint8Array;
-  size: number;
-  per: number;
-  at(now: number, reduced: boolean): readonly [number, number];
+  inlay?: { color: string; rect: readonly [number, number, number, number] };
 };
 
 /**
@@ -118,13 +90,6 @@ export type View3D = {
    * Lage braucht, wer je Feld fest anders aussieht wie in 2D, etwa die Lava der Lava-Welt)
    */
   ground(c: Cell, open: readonly GateId[], x: number, y: number): Ground | null;
-  /**
-   * Feine Fläche auf einem Feld mit eigenem Leuchten (`Ground.glow`; Lava der Lava-Welt: Honig, runde Ufer), sonst null:
-   * eine Fläche in der Farbe `top`
-   */
-  sheet?(world: World, c: Cell, x: number, y: number): Sheet | null;
-  /** Fließen über den feinen Flächen dieser Welt (`Sheet`) */
-  flow?: Flow;
   /** Rahmen des Betts dieser Welt, sonst null: Holz */
   bedFrame?(c: Cell): Frame | null;
   /** Gleis auf Feldern mit Strecke (wie in 2D, `DrawRails`) */
@@ -143,23 +108,15 @@ export type View3D = {
   /** was sich je Bild ändert (Eis-Welt: Fußspuren und Schneespur); die 3D-Ansicht hängt es in ihre Szene */
   layer?: Layer;
   /**
-   * Wie weit die Lava dieser Welt mit eigenem Leuchten (`Ground.glow`) gerade abgekühlt ist (0 hell … 1 tiefer
-   * Bernstein; Lava-Welt: Herdplatten-Nacht), je Bild gefragt; fehlt es, leuchtet sie wie gebaut
+   * Wie weit die Lava gerade abgekühlt ist (0 hell … 1 tiefer Bernstein; Lava-Welt: Herdplatten-Nacht), je Bild
+   * gefragt; fehlt es, leuchtet sie wie am Tag
    */
   cool?(sc: Pick<Scene, 'evening' | 'night'>): number;
-  /**
-   * Womit das Material der Lava ganz abgekühlt (`cool` = 1) multipliziert wird, je Kanal linear 0 … 1 (dazwischen weich
-   * von Weiß aus); fehlt es, dunkelt sie gleichmäßig ab (`COOL_GREY`)
-   */
-  coolTint?: readonly [number, number, number];
   /** Himmel und Nebel-Maske in ihrer Gegend (Grotte), sonst wie auf der Lichtung */
   air?: Air;
   /** Farbe des Wassers dieser Welt (Grotte: türkis), sonst blau wie überall */
   water?: string;
 };
-
-/** Ganz abgekühlte Lava ohne eigene Tönung: gleichmäßig dunkler */
-export const COOL_GREY = [0.65, 0.65, 0.65] as const;
 
 /** Die 3D-Teile der Welt-Pakete, die die 3D-Ansicht schon hat, und ihr Nachladen */
 export class Views3D {
@@ -212,20 +169,6 @@ export class Views3D {
     return null;
   }
 
-  /** Feine Fläche eines Felds aus dem 3D-Teil eines Pakets (`View3D.sheet`), sonst null */
-  sheet(world: World, c: Cell, x: number, y: number): Sheet | null {
-    for (const v of this.views) {
-      const own = v.sheet?.(world, c, x, y);
-      if (own) return own;
-    }
-    return null;
-  }
-
-  /** Fließen über den feinen Flächen (`View3D.flow` des ersten Pakets, das es hat), sonst undefined */
-  flow(): Flow | undefined {
-    return this.views.find((v) => v.flow)?.flow;
-  }
-
   /** Farbe des Wassers auf einem Feld aus dem 3D-Teil der Welt des Felds (`biome`), sonst undefined: blau */
   water(c: Cell): string | undefined {
     return c.biome && this.views.find((v) => v.gate === c.biome)?.water;
@@ -237,16 +180,10 @@ export class Views3D {
     return WHITE;
   }
 
-  /** Wie weit die Lava mit eigenem Leuchten abgekühlt ist (`View3D.cool` des ersten Pakets, das es sagt), sonst 0 */
+  /** Wie weit die Lava abgekühlt ist (`View3D.cool` des ersten Pakets, das es sagt), sonst 0 */
   cool(sc: Pick<Scene, 'evening' | 'night'>): number {
     for (const v of this.views) if (v.cool) return v.cool(sc);
     return 0;
-  }
-
-  /** Farbe der ganz abgekühlten Lava (`View3D.coolTint` des ersten Pakets, das es sagt), sonst gleichmäßig dunkler */
-  coolTint(): readonly [number, number, number] {
-    for (const v of this.views) if (v.coolTint) return v.coolTint;
-    return COOL_GREY;
   }
 
   /**

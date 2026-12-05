@@ -36,6 +36,7 @@ import {
   ringAt,
   treesLit,
 } from './mitwachsen-lava-wetter';
+import { COOL_STEPS, coolStep } from '../../mitwachsen-glut-block';
 
 const STEIN: Fine = {};
 const PX = 0.08; // ein Pixel der Ziffer auf dem Geysirstein
@@ -99,7 +100,9 @@ export function wetterBoxes(c: Cell, x: number, y: number): readonly Box[] | nul
 /** Für die Ansichten (Haken `drawDeco`) */
 export const wetterDeco: DrawDeco = (_world, c, x, y) => wetterBoxes(c, x, y);
 
-/* ---------- Farben der Lava zur Nacht (Herdplatte) ---------- */
+/* ---------- Farben der Lava-Dinge zur Nacht (Herdplatte; Stufen wie die Block-Lava, mitwachsen-glut-block.ts) ---------- */
+
+export { COOL_STEPS, coolStep };
 
 const mixHex = (a: string, b: string, k: number) => {
   const p = (s: string, i: number) => parseInt(s.slice(1 + 2 * i, 3 + 2 * i), 16);
@@ -107,8 +110,6 @@ const mixHex = (a: string, b: string, k: number) => {
   return `#${[0, 1, 2].map((i) => c(i).toString(16).padStart(2, '0')).join('')}`;
 };
 
-/** So viele Stufen hat das Abkühlen in 2D (feste Farben, keine Rechnung je Feld und Bild) */
-export const COOL_STEPS = 8;
 const PALETTES = Array.from({ length: COOL_STEPS + 1 }, (_, i) => {
   const k = i / COOL_STEPS;
   return {
@@ -118,8 +119,6 @@ const PALETTES = Array.from({ length: COOL_STEPS + 1 }, (_, i) => {
   };
 });
 
-/** Stufe des Abkühlens (0 … `COOL_STEPS`) zu `cool` (0 … 1, `coolOf`) */
-export const coolStep = (cool: number) => Math.round(Math.min(1, Math.max(0, cool)) * COOL_STEPS);
 /** Farben der Lava bei diesem Abkühlen (0 … 1, `coolOf`), in `COOL_STEPS` Stufen */
 export const glutPalette = (cool: number) => PALETTES[coolStep(cool)]!;
 

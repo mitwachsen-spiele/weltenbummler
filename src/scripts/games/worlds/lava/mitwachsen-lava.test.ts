@@ -17,7 +17,7 @@ import { PACK_IDS } from '../../mitwachsen-packs';
 import { EIS_PACK, LAVA_PACK, PACKS, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { lanePath, lavaPlan, onStegOf, placeLava } from './mitwachsen-lava';
 import { organSpots } from './mitwachsen-lava-spielorte-place';
-import { glutBox, glutTop, knobBoxes } from './mitwachsen-lava-look';
+import { knobBoxes } from './mitwachsen-lava-look';
 import { FLAT_DECOS } from './mitwachsen-lava-fill';
 import { pack } from '.';
 
@@ -246,43 +246,21 @@ describe('Lava-Welt: Paket und Entwickler-Schalter', () => {
     expect(v3.ground(c, [], 3, 4)).toBeNull();
   });
 
-  it('Lava der Lava-Welt wie Honig: nur Orange und Gelb der Glut, Glanz in Vanille, kein Rot; die Lava draußen bleibt', async () => {
+  it('Lava der Lava-Welt zeichnet der Kern als Block-Lava wie jede andere Lava; das Paket nur den Saum (#125)', async () => {
     const red = (c: string) => {
       const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) as [number, number, number];
       return r > 150 && g < 90 && b < 90;
     };
-    const { glut } = LAVA_COLORS;
-    expect([glut.orange, glut.yellow]).toEqual([THEME_COLORS.lava.portal, '#ffd34d']); // die Glut des Tors
-    for (const c of Object.values(glut)) expect(red(c), c).toBe(false);
-    expect(red('#b8380a')).toBe(true); // die Prüfung erkennt das Rost der Lava draußen
+    for (const c of Object.values(LAVA_COLORS.glut)) expect(red(c), c).toBe(false);
+    expect(red('#b8380a')).toBe(true); // die Prüfung erkennt das alte Rost
+    expect(THEME_COLORS.lava.glow).toBeDefined();
+    expect(red(THEME_COLORS.lava.glow!)).toBe(false); // auch die Lava der Torhäuser leuchtet nie Rot
     const lava = { h: 0, ground: 'lava', deco: null, region: 'lava', solid: false, biome: 'lava' } as const;
-    const tops = new Map<string, number>();
-    for (let y = 0; y < 40; y++)
-      for (let x = 0; x < 40; x++) {
-        const b = glutBox(lava, x, y)!;
-        expect(b.slice(0, 6)).toEqual([x, y, 0, 1, 1, 0.6]); // eine Stufe unter dem Saum wie die Lava draußen
-        expect([b[6], b[7]].some(red)).toBe(false);
-        expect(b[7]).toBe(glutTop(x, y)); // fest je Feld, flackert nicht
-        tops.set(b[7], (tops.get(b[7]) ?? 0) + 1);
-      }
-    expect([...tops.keys()].sort()).toEqual([glut.orange, glut.yellow, glut.glint].sort());
-    expect(tops.get(glut.yellow)!).toBeGreaterThan(tops.get(glut.orange)!); // meist Gelb, …
-    expect(tops.get(glut.orange)!).toBeGreaterThan(tops.get(glut.glint)!); // … Glanz nur ab und zu
-    expect(pack.view?.ground(lava, 3, 4, false)).toEqual(glutBox(lava, 3, 4));
-    const v3 = await pack.view3d!();
-    const own = v3.ground(lava, [], 3, 4)!;
-    expect(own.glow).toBe(glut.orange); // leuchtet Orange statt Rot-Orange
-    expect(own.tiles[0]).not.toBe('lava'); // nicht die Kachel der Lava draußen (mit dunklem Rost)
-    for (const c of [own.top!, own.glow!]) expect(red(c), c).toBe(false);
-    // 3D wie 2D: oben je Feld dieselbe Farbe wie der Block in 2D (ein Aussehen für beide Ansichten)
-    const apart: string[] = [];
-    for (let y = 0; y < 40; y++)
-      for (let x = 0; x < 40; x++)
-        if (v3.ground(lava, [], x, y)?.top !== glutBox(lava, x, y)![7]) apart.push(key(x, y));
-    expect(apart).toEqual([]);
-    // die Lava draußen in der Landschaft (nicht Gegend `lava`) zeichnet weiter der Kern
     const wild = { ...lava, region: 'wild' } as const;
-    expect(pack.view?.ground(wild, 3, 4, false)).toBeNull();
-    expect(v3.ground(wild, [], 3, 4)).toBeNull();
+    const v3 = await pack.view3d!();
+    for (const c of [lava, wild]) {
+      expect(pack.view?.ground(c, 3, 4, false)).toBeNull();
+      expect(v3.ground(c, [], 3, 4)).toBeNull();
+    }
   });
 });

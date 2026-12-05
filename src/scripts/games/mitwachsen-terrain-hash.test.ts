@@ -37,7 +37,8 @@ describe('Gelände bleibt Block', () => {
     vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) });
     atlas();
     expect(log.length).toBeGreaterThan(5000);
-    expect(fnv(log.join('|'))).toBe('cb385b38'); // neu gesetzt mit der Kachel `rainbow` (Wolkenwelt, Lieferung 1)
+    // neu gesetzt mit #125 (Block-Lava): Kachel `lava` der Torhäuser in Honig statt Rost, `basalt` schokobraun statt Blaugrau
+    expect(fnv(log.join('|'))).toBe('d8b24e5c');
   });
 
   /**
@@ -47,11 +48,15 @@ describe('Gelände bleibt Block', () => {
   function terrainOf(world: World, cx: number, cy: number, views: Views3D, opened: readonly GateId[]): string[] {
     const geos = [new Geo(), new Geo(), new Geo()];
     const only = (g: Geo) =>
-      ({ quad: (...a: Parameters<Geo['quad']>) => g.quad(...a), box: () => {} }) as unknown as Geo;
+      ({
+        quad: (...a: Parameters<Geo['quad']>) => g.quad(...a),
+        paint: (...a: Parameters<Geo['paint']>) => g.paint(...a), // Block-Lava mit eigener Textur (#125)
+        box: () => {},
+      }) as unknown as Geo;
     const view = Object.assign(Object.create(World3D.prototype) as object, { views, opened });
     const terrain = (World3D.prototype as unknown as Record<string, (...a: unknown[]) => void>).terrain!;
-    // Boden, Wasser und Lava (die Lava je Leuchtfarbe aus einer Hand; hier alle in einer Geometrie)
-    const lands = [only(geos[0]!), only(geos[1]!), () => only(geos[2]!)];
+    // Boden, Wasser und Lava (Block-Lava, #125: eine Geometrie mit eigener Textur)
+    const lands = [only(geos[0]!), only(geos[1]!), only(geos[2]!)];
     for (let y = cy * CHUNK; y < (cy + 1) * CHUNK; y++)
       for (let x = cx * CHUNK; x < (cx + 1) * CHUNK; x++)
         terrain.call(view, ...lands, world, grown(world.seed, 0, x, y, world.cell(x, y)), x, y);
@@ -103,6 +108,6 @@ describe('Gelände bleibt Block', () => {
         views,
         ['hoehle'],
       ),
-    ).toEqual(['389:e3ec6570', '436:bd38e0ff']);
+    ).toEqual(['389:0fe1ade6', '436:bd38e0ff']); // #125: die Lava mit der Kachel der Block-Lava (eigene Textur), Flächen gleich
   });
 });

@@ -82,6 +82,7 @@ import { stoneOf } from './mitwachsen-waystone';
 import { waystoneBoxes } from './mitwachsen-waystone-look';
 import type { PlateFx } from './mitwachsen-plate';
 import type { PackId } from './mitwachsen-pack-types';
+import { GlutRow } from './mitwachsen-glut-2d';
 import { BED_SNOW, flatColors } from './mitwachsen-ground-2d';
 import { bigGate } from './mitwachsen-gate-look';
 import type { Guest } from './mitwachsen-guest-look';
@@ -222,6 +223,8 @@ export class Renderer {
   private halos = new HaloPass(); // Leuchten über allem (mitwachsen-halo.ts)
   private guest: Guest | null = null; // der Pinguin am Tor, solange er führt (Umriss, goldene Torplatte; nachgeladen)
   private blocks: Record<'grass' | 'dirt' | 'stone' | 'ring' | 'sand' | 'path' | 'leaves' | 'log', HTMLCanvasElement>;
+  private glut = new GlutRow(); // Block-Lava der Reihe, am Ende der Reihe gezeichnet (mitwachsen-glut-2d.ts)
+  private dpr = 1; // Bildpunkte des Geräts je Punkt des Kontexts (Raster der Block-Lava auf ganzen Bildpunkten)
 
   constructor(private readonly ctx: CanvasRenderingContext2D) {
     this.blocks = {
@@ -240,6 +243,7 @@ export class Renderer {
     const { ctx } = this;
     const z = sc.zoom;
     const P = projection(sc.cam.x + 0.5, sc.cam.y + 0.5, sc.width / 2, sc.height / 2 + 30 * z, z);
+    this.dpr = ctx.getTransform().a || 1;
     this.sky(sc);
 
     const cols = Math.ceil(sc.width / 2 / (TILE_W * z)) + 1;
@@ -273,6 +277,7 @@ export class Renderer {
     this.guest = this.guestAt(world, state);
     for (let y = y0; y <= y1; y++) {
       for (let x = x0; x <= x1; x++) this.ground(P, world, x, y, sc);
+      this.glut.flush(ctx); // Block-Lava der Reihe
       for (const b of marks.get(y) ?? []) if (sc.explored(Math.floor(b[0]), y)) drawMark(ctx, P, b); // weicher Rand
       for (const v of this.views.values()) v.trail?.draw(ctx, world, P, y); // Fußspuren im Schnee (aus dem Welt-Paket)
       this.spots.row(ctx, P, y);
@@ -464,14 +469,10 @@ export class Renderer {
     if (!sc.explored(x, y)) return; // im Nebel: nichts, der Himmel scheint durch
     if (c.ground === 'water') return this.water(P, world, x, y, sc);
     if (c.ground === 'sky') return; // zwischen den Wolken: nur Himmel
-    // Lava: aus dem Paket ihrer Welt (Lava-Welt: wie Honig, nie Rot), sonst die Lava draußen in Rost und Orange
-    if (c.ground === 'lava') {
-      if (c.biome && this.views.get(c.biome)?.paint?.(this.ctx, P, world, c, x, y, sc)) return; // fein gemalt
-      const own = c.biome && this.views.get(c.biome)?.ground(c, x, y, sc.gates.has(c.biome), sc.evening, sc.night);
-      return own
-        ? drawBox(this.ctx, P, own, null)
-        : box(this.ctx, P, x, y, 0, 1, 1, 0.6, '#b8380a', '#ff7a1a', undefined, null);
-    }
+    // Lava: überall dieselbe Block-Lava in Honigfarben (mitwachsen-glut-2d.ts), in der Lava-Welt nachts abgekühlt;
+    // vorgemerkt und am Ende der Reihe mit einer Füllung je Farbe gezeichnet
+    if (c.ground === 'lava')
+      return this.glut.add(P, world, x, y, sc, (c.biome && this.views.get(c.biome)?.cool?.(sc)) || 0, this.dpr);
     const flat = flatColors(c);
     if (flat) {
       // Böden der Welten hinter den Toren: einfache Blöcke in ihren Farben

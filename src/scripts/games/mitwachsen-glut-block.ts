@@ -1,0 +1,151 @@
+// Block-Lava (#125, Aufgabe 1): Jede Lava im Spiel ist wieder ein Block mit 8 × 8 Bildpunkten wie der Boden, in
+// Honigfarben statt Rost, und sieht überall gleich aus (Lava-Welt, Lava draußen in der Landschaft, vor dem Lavator).
+// Rein gerechnet, gleich für 2D (mitwachsen-glut-2d.ts) und 3D (mitwachsen-glut-3d.ts):
+// - Bildwechsel: Jede Kachel hat vier Bilder (`GLUT_FRAMES`, ein heller Fleck rückt einen Block weiter, eine eckige Blase
+//   wächst und ist weg). Jedes Feld gehört zu einem von `GLUT_SLOTS` Takten (`slotOf`), jeder Takt wechselt alle 1 bis
+//   1,5 s zu einer eigenen Zeit (`frameOf`): nie alle zugleich. Bei reduzierter Bewegung steht das Bild.
+// - Ringe: Die Farbe hängt vom Abstand zum Ufer ab, in klaren Stufen (`ringOf`): außen tiefes Orange, dann Honig, in der
+//   Mitte ein Herz in Vanille (`GLUT_DAY`). Nie Rot: Grün bleibt in jeder Farbe über 0,5 · Rot.
+// - Atmen: Langsam wird nacheinander jeder Ring einen Ton heller und wieder dunkler, vom Herz nach außen (`breathOf`), alle
+//   `BREATH_MS`; bei reduzierter Bewegung ruht es.
+// - Herdplatten-Nacht: Zur Bettzeit und nachts mischt sich jeder Ring in `COOL_STEPS` Stufen zu tiefem Bernstein
+//   (`GLUT_NIGHT`); wie stark, sagt die Welt der Lava (`View2D.cool`, `View3D.cool`).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, „Block-Lava“)
+
+import { hash } from '../../lib/games/rng';
+import type { Cell } from './mitwachsen-cell';
+
+/** Farben eines Rings: Grund, dunkler und heller Fleck (#rrggbb) */
+export type GlutRing = { readonly base: string; readonly dark: string; readonly light: string };
+
+/** So viele Ringe: 0 am Ufer (tiefes Orange), 1 Honig, 2 das Herz (Vanille) */
+export const GLUT_RINGS = 3;
+/** Farben je Ring am Tag */
+export const GLUT_DAY: readonly GlutRing[] = [
+  { base: '#f7942c', dark: '#ec8424', light: '#ffae48' },
+  { base: '#ffbf3c', dark: '#f8aa34', light: '#ffd35e' },
+  { base: '#ffdf86', dark: '#ffcd62', light: '#fff0c0' },
+];
+/** Farben je Ring ganz abgekühlt (Herdplatten-Nacht): tiefer Bernstein, nie Rot und nie Schwarz */
+export const GLUT_NIGHT: readonly GlutRing[] = [
+  { base: '#c46c14', dark: '#b66312', light: '#d07a1e' },
+  { base: '#d8952c', dark: '#c98626', light: '#e0a234' },
+  { base: '#e8b458', dark: '#dca448', light: '#efc272' },
+];
+/** So viel wird ein Ring beim Atmen heller (Anteil zu `BREATH_TO`): ein Ton */
+const BREATH_K = 0.4;
+const BREATH_TO = '#fff6d8';
+
+/** Bilder der Kachel: `.` Grund, `d` dunkler Fleck, `e` heller Fleck (Zeile 0 hinten, Spalte 0 links) */
+export const GLUT_FRAMES: readonly (readonly string[])[] = [
+  ['........', '.e....d.', '........', '...dd...', '........', 'd.....e.', '...e....', '.d......'],
+  ['........', '..e...d.', '........', '....d...', '.....d..', 'd......e', '........', '.d.e....'],
+  ['......d.', '..e.....', '........', '....ee..', 'd...ee..', '........', '.d.....e', '........'],
+  ['......d.', '...e....', '.d......', '........', 'd.......', '..d.....', '.......e', '.e......'],
+];
+/** So viele Takte für den Bildwechsel */
+export const GLUT_SLOTS = 12;
+/** Bildwechsel: der langsamste und der schnellste Takt in ms */
+export const FRAME_MS = [1000, 1500] as const;
+
+/** Takt des Felds (x, y): fest je Feld */
+export const slotOf = (x: number, y: number) => hash(125, x, y) % GLUT_SLOTS;
+
+/** Takt `slot`: Dauer eines Bilds, Versatz, erstes Bild */
+const SLOT = Array.from({ length: GLUT_SLOTS }, (_, k) => {
+  const period = FRAME_MS[0] + Math.round(((FRAME_MS[1] - FRAME_MS[0]) * k) / (GLUT_SLOTS - 1));
+  return { period, offset: hash(126, k) % period, first: k % GLUT_FRAMES.length };
+});
+
+/** Bild des Takts `slot` zur Zeit `now` (ms); bei reduzierter Bewegung immer sein erstes */
+export function frameOf(slot: number, now: number, reduced: boolean): number {
+  const s = SLOT[slot % GLUT_SLOTS]!;
+  if (reduced) return s.first;
+  return (s.first + Math.floor((now + s.offset) / s.period)) % GLUT_FRAMES.length;
+}
+
+/** Ein Atemzug dauert so lange; darin leuchtet jeder Ring `BREATH_ON` ms, der nächste `BREATH_STEP` ms später */
+export const BREATH_MS = 12_000;
+const BREATH_ON = 2400;
+const BREATH_STEP = 1600;
+
+/** Ist der Ring `ring` zur Zeit `now` einen Ton heller (1) oder nicht (0)? Erst das Herz, dann nach außen; reduziert: 0 */
+export function breathOf(ring: number, now: number, reduced: boolean): 0 | 1 {
+  if (reduced) return 0;
+  const t = (((now - (GLUT_RINGS - 1 - ring) * BREATH_STEP) % BREATH_MS) + BREATH_MS) % BREATH_MS;
+  return t < BREATH_ON ? 1 : 0;
+}
+
+/** So viele Stufen hat das Abkühlen (feste Farben, keine Rechnung je Feld und Bild) */
+export const COOL_STEPS = 8;
+/** Stufe des Abkühlens (0 … `COOL_STEPS`) zu `cool` (0 … 1) */
+export const coolStep = (cool: number) => Math.round(Math.min(1, Math.max(0, cool)) * COOL_STEPS);
+
+const rgbOf = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+const mixRgb = (a: string, b: string, k: number) => {
+  const [p, q] = [rgbOf(a), rgbOf(b)];
+  return p.map((v, i) => Math.round(v + (q[i]! - v) * k)) as [number, number, number];
+};
+const hexOf = (c: readonly number[]) => `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+
+/** Farben des Rings `ring` beim Abkühlen `step` (0 … `COOL_STEPS`) und Atmen `breath` */
+export function ringColors(ring: number, breath: 0 | 1, step: number): GlutRing {
+  const r = Math.min(GLUT_RINGS - 1, Math.max(0, ring));
+  const k = Math.min(COOL_STEPS, Math.max(0, step)) / COOL_STEPS;
+  const one = (key: keyof GlutRing) => {
+    const cooled = hexOf(mixRgb(GLUT_DAY[r]![key], GLUT_NIGHT[r]![key], k));
+    return breath ? hexOf(mixRgb(cooled, BREATH_TO, BREATH_K)) : cooled;
+  };
+  return { base: one('base'), dark: one('dark'), light: one('light') };
+}
+
+const tiles = new Map<string, Uint8ClampedArray>();
+/**
+ * Bildpunkte einer Kachel: Bild `frame`, Ring `ring`, Atmen `breath`, Abkühlen `step`; 8 × 8 RGBA, Zeile 0 hinten.
+ * Einmal je Art gebaut
+ */
+export function glutPixels(frame: number, ring: number, breath: 0 | 1, step: number): Uint8ClampedArray {
+  const k = `${frame}|${ring}|${breath}|${step}`;
+  const known = tiles.get(k);
+  if (known) return known;
+  const pal = ringColors(ring, breath, step);
+  const grid = GLUT_FRAMES[frame % GLUT_FRAMES.length]!;
+  const out = new Uint8ClampedArray(8 * 8 * 4);
+  grid.forEach((row, j) => {
+    for (let i = 0; i < 8; i++) {
+      const ch = row[i];
+      out.set([...rgbOf(ch === 'd' ? pal.dark : ch === 'e' ? pal.light : pal.base), 255], (j * 8 + i) * 4);
+    }
+  });
+  tiles.set(k, out);
+  return out;
+}
+
+/** Was `ringOf` von einer Welt braucht */
+type Cells = { cell(x: number, y: number): Pick<Cell, 'ground'> };
+const rings = new WeakMap<object, Map<number, number>>();
+const at = (x: number, y: number) => (x & 0xffff) * 65536 + (y & 0xffff);
+
+/**
+ * Ring des Lavafelds (x, y): 0, wenn ein Nachbar (auch schräg) keine Lava ist, 1 im Abstand zwei, sonst 2 (Herz).
+ * Gemerkt je Welt (die Lava ändert sich nie, eine neue Welt ist ein neues Objekt)
+ */
+export function ringOf(world: Cells, x: number, y: number): number {
+  let known = rings.get(world);
+  if (!known) rings.set(world, (known = new Map<number, number>()));
+  const k = at(x, y);
+  const hit = known.get(k);
+  if (hit !== undefined) return hit;
+  let ring = GLUT_RINGS - 1;
+  for (let r = 1; r < GLUT_RINGS && ring === GLUT_RINGS - 1; r++)
+    for (let dy = -r; dy <= r && ring === GLUT_RINGS - 1; dy++)
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        if (world.cell(x + dx, y + dy).ground !== 'lava') {
+          ring = r - 1;
+          break;
+        }
+      }
+  known.set(k, ring);
+  return ring;
+}
