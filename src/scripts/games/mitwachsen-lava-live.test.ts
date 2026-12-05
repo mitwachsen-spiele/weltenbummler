@@ -66,8 +66,9 @@ describe('mit LAVA_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // Fülle kommt nach Wohnplätzen und Wohnorten (Befund der Prüfung), so wohnen die Tiere wie ohne sie: vorher 307b23fa;
     // #124 (Rand der Grotte als Tiefstein, `Cell.rim`, nur Bild; ohne das Merkmal genau der Abdruck davor): vorher 8b261f6f;
     // #125 Aufgabe 1 (Basaltbrocken an den Orten, Dampftal ohne Moospolster mit gemischtem Rand, Säulenfeld und
-    // Säulendach ohne Sand, nur Felder der Lava-Welt): vorher 25155a9d
-    expect(printOf(w)).toBe('0163486e');
+    // Säulendach ohne Sand, nur Felder der Lava-Welt): vorher 25155a9d; #125 Aufgabe 2 (runder Krater mit See, Rand aus
+    // Lava und Dampfbank, Rundweg, Wegzeichen, Lava-Damm, Glutpfütze, kein Fluss und keine Brücken): vorher 0163486e
+    expect(printOf(w)).toBe('ec26732e');
     expect(w.worlds).toContain('lava');
     const bare = worldOf(1, PACKS);
     // das Bett der Lava-Welt kennt erst ihr Paket (ohne steht dort ein Ersatz)

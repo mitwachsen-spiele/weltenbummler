@@ -26,15 +26,15 @@ const STEG_MAX = 50;
  * Seeds, in denen die Wolkenwelt seit der Lava-Welt (Freischaltung, Aufgabe 12 von #96) nicht mehr nah neben ihrem Gang
  * Platz hat: Sie hält Abstand zur Lava-Welt, die nach ihr kommt, der Steg wird länger (gemessen über Seeds 1–900, zu
  * Fuß; vorher alle unter 50). Je Seed der längste erlaubte Steg: gemessen plus eins. Glitzi fliegt dort weiter in
- * höchstens gut 23 s (gemessen in Aufgabe 12; seit Aufgabe 15 sind 5, 61, 295, 715 und 836 länger). Offen in docs/todo.md
+ * höchstens gut 23 s (gemessen in Aufgabe 12; seit Aufgabe 15 sind 5, 61, 295, 715 und 836 länger, seit dem Krater von #125 wieder etwas kürzer). Offen in docs/todo.md
  */
 const LAVA_STEG: ReadonlyMap<number, number> = new Map([
-  [5, 166], // gemessen 165 (seit Aufgabe 15 von #96, die Lava-Welt ist schmal und tief; vorher 137)
-  [836, 145], // 144 (vorher 130)
+  [5, 148], // gemessen 147 (seit dem Krater, #125 Aufgabe 2; seit Aufgabe 15 von #96 165, vorher 137)
+  [836, 136], // 135 (vorher 144, davor 130)
   [71, 121], // 120
   [115, 93], // 92
-  [295, 118], // 117 (vorher 92)
-  [61, 119], // 118 (vorher 89)
+  [295, 106], // 105 (vorher 117, davor 92)
+  [61, 105], // 104 (vorher 118, davor 89)
   [715, 121], // 120 (vorher 89)
   [793, 88], // 87
 ]);

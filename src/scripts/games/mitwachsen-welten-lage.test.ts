@@ -10,8 +10,13 @@ import { EIS_PACK, HOEHLE_PACK, LAVA_PACK, WOLKEN_PACK, seedChunks, seedRange, s
 
 /** Seeds, in denen Wolken- und Lava-Welt vor dem Nachtrag übereinander lagen (beide gerückt) */
 const CLASHED = [61, 295];
+/**
+ * Seeds, in denen heute beide Welten neben ihren Gang rücken (seit dem Krater der Lava-Welt, #125 Aufgabe 2, gemessen über
+ * Seeds 1–900: 5, 295, 474, 715, 836; vorher 61, 295, 474, 715)
+ */
+const BOTH = [295, 715];
 /** Im tiefen Lauf alle Seeds 1–900 in Abschnitten, sonst die üblichen und die beiden von früher */
-const CHUNKS = seedChunks(seedsFor(seedRange(1, 900), [1, 7, 42, 2026, 123456, ...CLASHED]), 100);
+const CHUNKS = seedChunks(seedsFor(seedRange(1, 900), [1, 7, 42, 2026, 123456, ...CLASHED, ...BOTH]), 100);
 
 const PACKS = { eis: EIS_PACK, wolken: WOLKEN_PACK, lava: LAVA_PACK, hoehle: HOEHLE_PACK } as const;
 type Id = keyof typeof PACKS;
@@ -37,8 +42,8 @@ function clashes(seed: number): string[] {
 }
 
 describe('Welten hinter den Toren liegen nie übereinander (auch wenn zwei neben ihren Gang rücken)', () => {
-  it('in Seed 61 und 295 rücken beide Welten, die Wolkenwelt und die Lava-Welt', () => {
-    for (const seed of CLASHED) {
+  it('in Seed 295 und 715 rücken beide Welten, die Wolkenwelt und die Lava-Welt', () => {
+    for (const seed of BOTH) {
       expect((kesselPlace(seed, WOLKEN_PACK) as { side?: number }).side, `Seed ${seed}`).not.toBe(0);
       expect((kesselPlace(seed, LAVA_PACK) as { side?: number }).side, `Seed ${seed}`).not.toBe(0);
     }

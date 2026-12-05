@@ -36,10 +36,11 @@ const TWO_CORNERS = [221];
 /**
  * Seeds, deren Grotte seit der Lava-Welt (Freischaltung, Aufgabe 12 von #96) weit draußen liegt: Der Weg vom Felsring
  * bis an die Klippen ist länger als 100 Felder (gemessen über Seeds 1–900: 186 mit 160, 657 mit 134, 418 mit 114;
- * vorher 852 mit 139, wie Seed 221 mit 138; seit die Lava-Welt schmal und tief ist, Aufgabe 15: 418 mit 210). Offen
- * in docs/todo.md
+ * vorher 852 mit 139, wie Seed 221 mit 138; seit die Lava-Welt schmal und tief ist, Aufgabe 15: 418 mit 210; seit dem
+ * Krater, #125 Aufgabe 2: 80 mit 219, 186 mit 161, 657 mit 138, 418 mit 137, 146 mit 119, 852 mit 139, 712 nicht mehr).
+ * Offen in docs/todo.md
  */
-const FAR_OUT = [186, 657, 418, 852];
+const FAR_OUT = [186, 657, 418, 852, 80, 146];
 /** Eigenschafts-Tests, die ganze Welten bauen: wenige Seeds, im tiefen Lauf 20 */
 const SEEDS = seedsFor(seedRange(1, 20), [...SAMPLE_SEEDS, ...TURNED]);
 
