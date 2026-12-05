@@ -2530,15 +2530,20 @@ test('Spiel: Krustensaum der Lava-Welt sichtbar, Fülle am Boden, ohne Fehler', 
 // Block-Lava (#125, Aufgabe 1): Die Figur steht am Ufer des Glutsees. Auf einem Block von 3 × 3 Feldern in der Lava ist
 // jedes Feld ein Block mit 8 × 8 Bildpunkten (wenige Farben je Feld, keine weichen Verläufe), nie Rot, und das Bild
 // wechselt langsam (an derselben Stelle der Welt ändert sich das Bild nach ein paar Sekunden); bei reduzierter Bewegung
-// steht es. In 3D wechselt dazu die kleine Textur der Block-Lava.
+// steht es. In 3D wechselt dazu die kleine Textur der Block-Lava. Der Block liegt frei im Bild: Hinter ihm liegt noch eine
+// Reihe Lava, keine Dampfbank (ihr weicher Nebelsaum mischt die Farben der Reihe davor), neben ihm nichts Hohes (die
+// Insel des Kochtopfbergs verdeckt sonst die Spalte neben ihr). Im runden Krater (#125 Aufgabe 2) gibt es so einen Block
+// nicht in jeder Welt (See und Rand sind 3 bis 4 Felder breit; liegt die Welt quer, findet sich keiner nah am Bett),
+// darum eine feste Welt (Seed 1, Block im See zwischen Insel und Ufer); ohne festen Seed scheiterte der Test in 11 von
+// 16 Läufen
 test(
   'Spiel: Block-Lava der Lava-Welt in Honigfarben, wechselt langsam das Bild, steht bei reduzierter Bewegung',
   { tag: '@3d' },
   async ({ page }) => {
     const errors = watchErrors(page);
-    type Cell = { ground: string; solid: boolean; region: string; deco: string | null };
+    type Cell = { ground: string; solid: boolean; region: string; deco: string | null; h: number };
     type Game = {
-      world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+      world: { seed: number; realm(x: number, y: number): string; cell(x: number, y: number): Cell };
       state: { player: { x: number; y: number; dir: string } };
       apply(cmd: { type: 'move'; dir: string }): void;
       lift(): void;
@@ -2546,12 +2551,20 @@ test(
       r3d: unknown;
       gl3d: { glut: { data: Uint8Array } } | null;
     };
+    await page.addInitScript(() => {
+      const real = crypto.getRandomValues.bind(crypto);
+      const fixed = (a: ArrayBufferView<ArrayBuffer>) =>
+        a instanceof Uint32Array && a.length === 1 ? a.fill(1) : real(a);
+      Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
+    });
     const game = await openGame(page, { clock: true, dev: 'lava' });
+    expect(await game.evaluate((node) => (node as unknown as Game).world.seed)).toBe(1);
     const webgl = await expectView(page);
     await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
     await ticks(page, 10);
     // ein Block von 3 × 3 Lavafeldern nah an einem begehbaren Ufer, davor noch eine Reihe Lava (der höhere Rand vorn und
-    // die Figur verdecken sie im Bild); die Figur auf das Ufer davor
+    // die Figur verdecken sie im Bild), dahinter auch (sonst zeigt sich oben die Seite des Saums), dort keine Dampfbank,
+    // links und rechts nichts Hohes; die Figur auf das Ufer davor
     const block = await game.evaluate((node) => {
       const el = node as unknown as Game;
       const { x: px, y: py } = el.state.player;
@@ -2559,8 +2572,12 @@ test(
         const c = el.world.cell(x, y);
         return c.ground === 'lava' && c.region === 'lava' && !c.deco; // frei, ohne Brücke oder Ding
       };
+      const tall = (c: Cell) => c.ground !== 'lava' && c.deco !== 'dampfbank' && (c.solid || c.h > 1);
       const inner = (x: number, y: number) => {
-        for (let dy = -1; dy <= 2; dy++) for (let dx = -1; dx <= 1; dx++) if (!glut(x + dx, y + dy)) return false;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -1; dx <= 1; dx++) if (!glut(x + dx, y + dy)) return false;
+        for (let dx = -2; dx <= 2; dx++) if (el.world.cell(x + dx, y - 2).deco === 'dampfbank') return false;
+        for (let dy = -1; dy <= 2; dy++)
+          for (const dx of [-2, 2]) if (tall(el.world.cell(x + dx, y + dy))) return false;
         return true;
       };
       // Ufer: vor dem Block (zur Kamera hin) das erste begehbare Feld der Lava-Welt
