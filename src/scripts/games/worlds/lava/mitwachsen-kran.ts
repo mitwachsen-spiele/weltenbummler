@@ -12,6 +12,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Drehkran)
 
 import { flightPath } from '../../../../lib/games/flight';
+import { smoothRamp } from '../../../../lib/games/smooth-ramp';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
@@ -27,6 +28,12 @@ export const KRAN = 'kran';
 export const KRAN_SPEC = RIDES.find((r) => r.id === KRAN)!;
 /** So viele Stützpunkte hat die Runde (der Feldweg verbindet sie Schritt für Schritt) */
 const STEPS = 96;
+/**
+ * Über so viele Felder wird der Winkel des Arms geglättet (`smoothRamp`, zweimal, Aufgabe 17 „Kran ohne Ruckeln“): Die
+ * Felder der Runde liegen ungleich dicht auf dem Bogen (der Winkel springt je Feld 0 bis 0,2), Feld für Feld gelesen stand
+ * der Arm fast still und ruckte wieder an. Geglättet dreht er gleichmäßig, das Bild bleibt gut ein Feld beim Feld der Regeln
+ */
+export const SMOOTH = 5;
 
 const { at: MAST, arm: ARM, back: BACK } = LAVA.crane;
 
@@ -39,8 +46,11 @@ export const spotAt = (a: number, r: number): [number, number] => [
   MAST[1] - r * Math.sin(a),
 ];
 
-/** Die Stücke der Strecke und je Feld der Runde der Winkel des Arms (stetig, 0 … 2π, steigt nie ab) */
-type Legs = { out: Point[]; round: Point[]; back: Point[]; angles: number[] };
+/**
+ * Die Stücke der Strecke, je Feld der Runde der Winkel des Arms (stetig, 0 … 2π, steigt nie ab) und der glatte Winkel
+ * beim Fortschritt auf der Runde (`turn`, 0 … Felder der Runde)
+ */
+type Legs = { out: Point[]; round: Point[]; back: Point[]; angles: number[]; turn: (t: number) => number };
 let legs: Legs | undefined;
 /**
  * Die drei Stücke der Strecke als Feldwege [quer, vom Tor weg]: hinaus vom Halt (ein Feld vor dem Mast) bis über die
@@ -69,6 +79,7 @@ export function kranLegs(): Legs {
       round: ring,
       back: flightPath([tip, LAVA.crane.halt]),
       angles,
+      turn: smoothRamp(angles, SMOOTH),
     };
   }
   return legs;
@@ -86,7 +97,7 @@ export function kranPath(): Point[] {
  * herein geradeaus. Am Anfang und am Ende der Halt
  */
 export function swingAt(p: number): { a: number; r: number; at: [number, number] } {
-  const { out, round, back, angles } = kranLegs();
+  const { out, round, back, turn } = kranLegs();
   const [n1, n2, n3] = [out.length - 1, round.length - 1, back.length - 1];
   const t = Math.max(0, Math.min(n1 + n2 + n3, p));
   const near = 1; // der Halt liegt ein Feld vor dem Mast
@@ -94,9 +105,8 @@ export function swingAt(p: number): { a: number; r: number; at: [number, number]
   let r: number;
   if (t <= n1) r = near + ((ARM - near) * t) / n1;
   else if (t <= n1 + n2) {
-    // der Winkel folgt den Feldern der Runde (so bleibt das Bild beim Feld der Regeln), dazwischen gleitend
-    const i = Math.min(n2 - 1, Math.floor(t - n1));
-    a = angles[i]! + (angles[i + 1]! - angles[i]!) * (t - n1 - i);
+    // der Winkel folgt den Feldern der Runde (so bleibt das Bild beim Feld der Regeln), geglättet: gleichmäßig, ohne Ruck
+    a = turn(t - n1);
     r = reachAt(a);
   } else r = ARM - ((ARM - near) * (t - n1 - n2)) / n3;
   return { a, r, at: spotAt(a, r) };
