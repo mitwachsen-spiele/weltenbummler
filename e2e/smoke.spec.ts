@@ -2407,6 +2407,110 @@ test('Spiel: Welt lava wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ p
   expect(errors).toEqual([]);
 });
 
+// Rand sichtbar, Boden lebendig (#96, Aufgabe 18): Am Ufer des Glutsees steht die Figur vor einem Feld Krustensaum, hinter
+// ihm Lava, vor ihm Basaltboden. Im Bild (2D und 3D) ist der helle Stein des Saums deutlich heller als der Basalt davor
+// und ganz anders als die Lava dahinter. Rings um das Kachelofen-Bett liegt Fülle am Boden (Glutblumen,
+// Bernsteinsteine, Farn, Gras, Moos, Kiesel), in 3D zeichnet sie der 3D-Teil des Pakets
+test('Spiel: Krustensaum der Lava-Welt sichtbar, Fülle am Boden, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Cell = { ground: string; solid: boolean; deco: string | null; region: string; crust?: true; h: number };
+  type Game = {
+    world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+    state: { player: { x: number; y: number; dir: string } };
+    apply(cmd: { type: 'move'; dir: string }): void;
+    lift(): void;
+    project(x: number, y: number, z: number): [number, number];
+    r3d: unknown;
+    gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+  };
+  const game = await openGame(page, { clock: true, dev: 'lava' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 10);
+  // Fülle rings um das Bett (20 Felder): fest und flach, alle Arten des Festen
+  const fill = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const { x: px, y: py } = el.state.player;
+    const seen: Record<string, number> = {};
+    for (let y = py - 30; y <= py + 30; y++)
+      for (let x = px - 30; x <= px + 30; x++) {
+        const d = el.world.cell(x, y).deco;
+        if (d && /^(glutblume|bernstein|dampfloch|lavafarn|lavamoos|lavakiesel)$/.test(d)) seen[d] = (seen[d] ?? 0) + 1;
+      }
+    return seen;
+  });
+  expect(Object.values(fill).reduce((a, b) => a + b, 0)).toBeGreaterThan(30);
+  expect(fill.glutblume ?? 0).toBeGreaterThan(0);
+  // ein Feld Saum mit Lava dahinter (Norden) und freiem Basalt davor (Süden); die Figur zwei Felder davor
+  const spot = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const { x: px, y: py } = el.state.player;
+    const bare = (x: number, y: number) => {
+      const c = el.world.cell(x, y);
+      return !c.crust && !c.solid && !c.deco && c.ground === 'basalt' && el.world.realm(x, y) === 'lava';
+    };
+    for (let r = 1; r < 120; r++)
+      for (let y = py - r; y <= py + r; y++)
+        for (let x = px - r; x <= px + r; x++) {
+          if (Math.max(Math.abs(x - px), Math.abs(y - py)) !== r) continue;
+          const c = el.world.cell(x, y);
+          if (!c.crust || c.deco || el.world.cell(x, y - 1).ground !== 'lava') continue;
+          if (![1, 2, 3].every((k) => bare(x, y + k)) || !bare(x - 1, y + 1) || !bare(x + 1, y + 1)) continue;
+          el.state = { ...el.state, player: { x, y: y + 3, dir: 'n' } };
+          el.lift();
+          return { x, y, h: c.h };
+        }
+    return null;
+  });
+  expect(spot).not.toBeNull();
+  await ticks(page, 4);
+  // in 3D: warten, bis der 3D-Teil der Lava-Welt da ist (er zeichnet die Fülle)
+  if (webgl)
+    await expect
+      .poll(async () => {
+        await render(page);
+        return game.evaluate((el) => !!(el as unknown as Game).gl3d?.views.decos.decos.glutblume);
+      })
+      .toBe(true);
+  await render(page, 10);
+  const canvas = await page.locator('canvas.mw-canvas').boundingBox();
+  // Farbe je Stelle: Mitte des Saums, Mitte des Basalts davor, Mitte der Lava dahinter (je ein kleines Feld gemittelt)
+  const points = await game.evaluate((node, s) => {
+    const el = node as unknown as Game;
+    return [
+      el.project(s.x + 0.5, s.y + 0.5, s.h),
+      el.project(s.x + 0.5, s.y + 1.5, s.h),
+      el.project(s.x + 0.5, s.y - 0.5, 0.6),
+    ];
+  }, spot!);
+  const shot = await page.screenshot({ scale: 'css', clip: canvas! });
+  const [crust, ground, lava] = await page.evaluate(
+    async ([b64, pts]) => {
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const img = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const cv = new OffscreenCanvas(img.width, img.height);
+      const ctx = cv.getContext('2d')!;
+      ctx.drawImage(img, 0, 0);
+      return pts.map(([x, y]) => {
+        const d = ctx.getImageData(Math.round(x) - 1, Math.round(y) - 1, 3, 3).data;
+        const sum = [0, 0, 0];
+        for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k]! += d[i + k]!;
+        return sum.map((v) => v / 9);
+      });
+    },
+    [shot.toString('base64'), points] as const,
+  );
+  const lum = (c: number[]) => {
+    const lin = (v: number) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * lin(c[0]!) + 0.7152 * lin(c[1]!) + 0.0722 * lin(c[2]!);
+  };
+  const contrast = (a: number[], b: number[]) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  const apart = (a: number[], b: number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+  expect(contrast(crust!, ground!), JSON.stringify({ crust, ground })).toBeGreaterThanOrEqual(3);
+  expect(apart(crust!, lava!), JSON.stringify({ crust, lava })).toBeGreaterThanOrEqual(60);
+  expect(errors).toEqual([]);
+});
+
 // Die acht Tierarten der Lava-Welt (#96, Aufgabe 3) über den Entwickler-Schalter (`?entwickler=lava`): Alle acht wohnen
 // dort, je viermal, mit Modell aus dem Paket (vom ersten Besuch an). Die Figur stellt sich neben das Wasserschwein an der
 // Warmquelle, den Kleinen Panda oben auf dem Terrassenberg und den Langhals-Dino im Säulenfeld und läuft hinein: Das Tier
