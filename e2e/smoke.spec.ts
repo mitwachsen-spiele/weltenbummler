@@ -2889,7 +2889,8 @@ test(
 
 // Wetter und Licht der Lava-Welt (#96, Aufgabe 9) über den Entwickler-Schalter (`?entwickler=lava`, die Figur wacht im
 // Bett im Dampftal auf): mitten in der Dampfzeit pusten die Geysirsteine weiße Wolken, über dem mittleren steht der
-// kleine Regenbogen mit allen sechs Bändern; der Kochtopfberg steht auf seiner Insel im Glutsee; die Geysirsteine und
+// kleine Regenbogen mit allen sechs Bändern; der Kochtopfberg steht auf seiner Insel im Glutsee, im Krater brennt seine
+// Flamme (#137 Aufgabe 4); die Geysirsteine und
 // Glutbäume stehen in der Welt, in 3D aus dem 3D-Teil des Pakets; gespeichert wird nichts
 test('Spiel: Dampfzeit und Kochtopfberg in der Lava-Welt, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
@@ -2930,6 +2931,8 @@ test('Spiel: Dampfzeit und Kochtopfberg in der Lava-Welt, ohne Fehler', { tag: '
   const now = await keys();
   expect(now).toContain('lava:bogen:6');
   expect(now.some((k) => k.startsWith('lava:berg:'))).toBe(true);
+  // der filigrane Kochtopfberg (#137 Aufgabe 4): im Krater brennt eine Flamme, auch über dem Nebel (2D und 3D)
+  expect(now.some((k) => k.startsWith('lava:bergfeuer:true:'))).toBe(true);
   const under = await game.evaluate((node) => {
     const el = node as unknown as Game;
     const b = el.rides.find((r) => r.id === 'lava:bogen')!;

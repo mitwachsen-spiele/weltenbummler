@@ -9,11 +9,13 @@
 // Kronen der Glutbäume nacheinander von der Bucht zum Bett. Bei reduzierter Bewegung und `RideAt.calm` keine Teilchen: Die Wolken der Dampfzeit stehen
 // still, der Regenbogen steht ganz da, keine Ringe, Blasen oder Bänder im Lavafall. Seit #137 Aufgabe 3 brennen auf den
 // Kronen der Glutbäume kleine Flammen (am Tag klein und fest, am Abend groß und langsam wiegend,
-// mitwachsen-lava-feuer-look.ts) und die Lava ist rot bis gelbweiß; Dampf bleibt weiß, nichts Begehbares glüht. Die Töne dazu: mitwachsen-lava-wetter-ton.ts. Teil des Welt-Pakets der Lava-Welt.
+// mitwachsen-lava-feuer-look.ts) und die Lava ist rot bis gelbweiß; Dampf bleibt weiß, nichts Begehbares glüht. Seit
+// #137 Aufgabe 4 ist der Kochtopfberg (auf seiner Insel im Glutsee) ein feines Modell wie die Bäume: schlanker Kegel aus
+// sieben runden Stufen, Kraterrand, Lavarinnen, glühende Risse, im Krater eine Flamme, darüber Rauch und Funken.
+// Die Töne dazu: mitwachsen-lava-wetter-ton.ts. Teil des Welt-Pakets der Lava-Welt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Wetter und Licht)
 
-import type { Dir, Fine, Part } from '../../../../lib/games/front';
-import type { Point } from '../../../../data/games/mitwachsen';
+import type { Fine, Part } from '../../../../lib/games/front';
 import { DIGITS } from '../../../../data/games/mitwachsen-digits';
 import { dress } from '../../../../data/games/mitwachsen-fine';
 import { RAINBOW_SOFT } from '../../../../data/games/mitwachsen-wolken';
@@ -33,12 +35,11 @@ import {
   inLava,
   lakeBeat,
   lakeBubbles,
-  lavaField,
-  ringAt,
   treesLit,
 } from './mitwachsen-lava-wetter';
 import { COOL_STEPS, coolStep } from '../../mitwachsen-glut-block';
 import { litFlames, stillFire, sway, treeFlameBoxes } from './mitwachsen-lava-feuer-look';
+import { bergBodies, disc } from './mitwachsen-lava-berg-look';
 
 const STEIN: Fine = {};
 const PX = 0.08; // ein Pixel der Ziffer auf dem Geysirstein
@@ -75,18 +76,6 @@ export function treeBoxes(c: Cell, x: number, y: number): Box[] {
   ];
 }
 
-/**
- * Runde Scheibe aus zwei gekreuzten Quadern (wie die Stufen des Kochtopfbergs): Mitte (cx, cy), Halbmesser r, Höhe z,
- * Dicke h (Feinere Lava, Aufgabe 16: rund statt eckig)
- */
-function disc(cx: number, cy: number, r: number, z: number, h: number, side: string, top: string, fine?: Fine): Box[] {
-  const k = r * 0.62;
-  return [
-    [cx - r, cy - k, z, 2 * r, 2 * k, h, side, top, undefined, fine],
-    [cx - k, cy - r, z, 2 * k, 2 * r, h, side, top, undefined, fine],
-  ];
-}
-
 /** Blubberschlamm: niedriger runder Topf aus Basalt, darin warmer brauner Schlamm, rund (Aufgabe 16) */
 export function mudBoxes(c: Cell, x: number, y: number): Box[] {
   const m = C.mud;
@@ -109,36 +98,10 @@ export const wetterDeco: DrawDeco = (_world, c, x, y) => wetterBoxes(c, x, y);
 /* ---------- Farben der Lava-Dinge zur Nacht (Herdplatte; Stufen wie die Block-Lava, mitwachsen-glut-block.ts) ---------- */
 
 export { COOL_STEPS, coolStep };
-
-const mixHex = (a: string, b: string, k: number) => {
-  const p = (s: string, i: number) => parseInt(s.slice(1 + 2 * i, 3 + 2 * i), 16);
-  const c = (i: number) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * k);
-  return `#${[0, 1, 2].map((i) => c(i).toString(16).padStart(2, '0')).join('')}`;
-};
-
-const PALETTES = Array.from({ length: COOL_STEPS + 1 }, (_, i) => {
-  const k = i / COOL_STEPS;
-  return {
-    orange: mixHex(C.glut.orange, C.cool.orange, k),
-    yellow: mixHex(C.glut.yellow, C.cool.yellow, k),
-    glint: mixHex(C.glut.glint, C.cool.glint, k),
-  };
-});
-
-/** Farben der Lava bei diesem Abkühlen (0 … 1, `coolOf`), in `COOL_STEPS` Stufen */
-export const glutPalette = (cool: number) => PALETTES[coolStep(cool)]!;
-
 /** Abkühlen der Lava aus Abend und Nacht der Szene (für die 2D-Ansicht und `View3D.cool`) */
 export const coolNow = (sc: { evening?: number; night?: number }) => coolOf(sc.evening, sc.night);
 
 /* ---------- Körper ---------- */
-
-/** Blickrichtung der Körper, deren „vorn“ zum Tor zeigt (weg von der Klippe dahinter) */
-export function facing(out: Point): Dir {
-  if (out[1] < 0) return 's';
-  if (out[1] > 0) return 'n';
-  return out[0] > 0 ? 'w' : 'e';
-}
 
 /** Runde weiße Dampfwolke in Stufe `s` (1 … 4): drei Polster, jede Stufe größer */
 const CLOUDS = new Map<number, readonly Part[]>();
@@ -215,162 +178,6 @@ function geyserBodies(world: World, s: State, steam: number, at: RideAt): RideBo
       parts: arcParts(bands),
       foot: 0,
       aloft: true,
-    });
-  }
-  return out;
-}
-
-/**
- * Der Kochtopfberg steht [quer, vom Tor weg] an `LAVA.berg`, mitten im Glutsee auf seiner Insel (#125 Aufgabe 2: vorher
- * als Bild hinter der oberen Klippe); gezeichnet ab der Mitte der Insel, auch über dem Nebel (`landmark`): von überall
- * zu sehen
- */
-export const BERG_AT = LAVA.berg;
-/** So weit hinter `BERG_AT` liegt die Mitte des Bergs (seit dem Krater genau dort) */
-const BACK = 0;
-/** Stufen des Bergs: Halbmesser, Unterkante, Oberkante (so schmal, dass er auf seiner Insel steht) */
-const LAYERS = [
-  [4.2, 0, 3],
-  [3.4, 3, 5.5],
-  [2.6, 5.5, 7.5],
-  [1.9, 7.5, 9],
-] as const;
-/** Bis hierher (Felder ab der Mitte) reicht die Insel; dahinter fällt der Lavafall in den See */
-const SHORE = LAVA.lake.island + 0.4;
-/** Höhe der Mulde oben */
-export const CRATER = 9;
-
-/** Lagen des Lavafalls: wie weit vor der Stufe, halbe Breite, Farben (Seite, oben), wie hoch über der Stufenkante */
-const STRANDS = (g: { orange: string; yellow: string; glint: string }) =>
-  [
-    [0, 0.45, g.orange, g.yellow, 0],
-    [0.03, 0.26, g.yellow, g.yellow, 0.015],
-    [0.05, 0.07, g.glint, g.glint, 0.03],
-  ] as const;
-
-/**
- * Der Kochtopfberg: runde Stufen aus Basalt mit Moospolstern, oben die Mulde (glimmt), vorn der Lavafall; beide in den
- * Farben der Lava bei der Stufe `step` des Abkühlens (0 … `COOL_STEPS`, Herdplatte wie See und Fluss)
- */
-const BERGE = new Map<number, readonly Part[]>();
-export function bergParts(step: number): readonly Part[] {
-  const had = BERGE.get(step);
-  if (had) return had;
-  const b = C.berg;
-  const g = glutPalette(step / COOL_STEPS);
-  const c = -BACK;
-  const parts: Part[] = LAYERS.flatMap(([r, z0, z1]): Part[] => [
-    [c - r, -r * 0.62, z0, 2 * r, 1.24 * r, z1 - z0, b.side, b.top, undefined, STEIN],
-    [c - r * 0.62, -r, z0, 1.24 * r, 2 * r, z1 - z0, b.side, b.top, undefined, STEIN],
-  ]);
-  parts.push(
-    // Mulde wie unter einem Topfdeckel, rund (Aufgabe 16): außen Orange, innen Honig mit Glanz
-    ...(disc(c, 0, 1.6, CRATER, 0.1, g.orange, g.yellow) as Part[]),
-    ...(disc(c, 0, 0.7, CRATER + 0.1, 0.02, g.yellow, g.glint) as Part[]),
-    [c - 3.4, 2.2, 3, 1.2, 1.0, 0.12, b.moss, b.moss], // Moospolster an den Stufenkanten
-    [c + 1.2, -3.6, 5.5, 1.0, 1.2, 0.12, b.moss, b.moss],
-  );
-  // Lavafall wie Honig aus dem Glas: vorn an jeder Stufe hinunter und über ihre Kante, ohne Spritzer; fein (Aufgabe 16)
-  // in drei Lagen wie ein runder Strang: außen Orange, davor schmaler Honig, ganz vorn ein dünner Glanz. Seit dem Krater
-  // (#125 Aufgabe 2) läuft er unten über die Insel weiter und fällt eine Stufe tief in den See: der kurze Lavafall
-  const foot = c + LAYERS[0][0] * 0.62;
-  for (const [, half, side, top, lift] of STRANDS(g)) {
-    parts.push([foot, -half, 0, SHORE - foot, 2 * half, 0.06 + lift, side, top]);
-    parts.push([SHORE, -half, -1, 0.14, 2 * half, 1.06 + lift, side, top]);
-  }
-  LAYERS.forEach(([r, z0, z1], i) => {
-    const f = c + r * 0.62;
-    for (const [out, half, side, top] of STRANDS(g))
-      parts.push([f - 0.02 + out, -half, z0, 0.14, 2 * half, z1 - z0, side, top]);
-    const next = LAYERS[i + 1];
-    if (next) {
-      const n = c + next[0] * 0.62;
-      for (const [, half, side, top, lift] of STRANDS(g))
-        parts.push([n, -half, z1, f - n, 2 * half, 0.06 + lift, side, top]);
-    }
-  });
-  BERGE.set(step, parts);
-  return parts;
-}
-
-/** So viele Stufen hat das helle Band im Lavafall, je so viele ms (fein seit Aufgabe 16: doppelt so viele, halb so lang) */
-export const FALL_STEPS = 16;
-const FALL_MS = 225;
-/**
- * Helles Band, das durch den Lavafall hinunterwandert (Stufe `i`, oben 0), im Glanz der Lava bei der Stufe `step`: ein
- * schmaler Glanz vorn, dahinter ein breiterer, weicher Saum in Gelb
- */
-const FALLS = new Map<string, readonly Part[]>();
-export function fallBand(i: number, step: number): readonly Part[] {
-  const k = `${i}:${step}`;
-  let parts = FALLS.get(k);
-  if (!parts) {
-    const c = -BACK;
-    const z = CRATER - 0.3 - (i * (CRATER - 0.4)) / (FALL_STEPS - 1);
-    const layer = LAYERS.find(([, z0, z1]) => z >= z0 && z <= z1) ?? LAYERS[0];
-    const f = c + layer[0] * 0.62 + 0.16; // vor den drei Lagen des Falls
-    const { glint, yellow } = glutPalette(step / COOL_STEPS);
-    FALLS.set(
-      k,
-      (parts = [
-        [f, -0.2, z, 0.06, 0.4, 0.2, glint, glint],
-        [f - 0.03, -0.34, z - 0.06, 0.06, 0.68, 0.32, yellow, yellow],
-      ]),
-    );
-  }
-  return parts;
-}
-
-/** Dampfring in Stufe `s` (1 … 4): zehn runde weiße Polster im Kreis, jede Stufe größer und höher (immer weiß) */
-const RINGS = new Map<number, readonly Part[]>();
-export function ringParts(s: number): readonly Part[] {
-  let parts = RINGS.get(s);
-  if (!parts) {
-    const R = 0.7 + 0.35 * s;
-    const z = CRATER + 0.6 + s * 0.8;
-    const color = C.steam.white;
-    const t = 0.32 - 0.03 * s;
-    parts = Array.from({ length: 10 }, (_, i): Part => {
-      const a = (Math.PI * 2 * i) / 10;
-      return [-BACK + R * Math.cos(a) - t, R * Math.sin(a) - t, z, 2 * t, 2 * t, t * 1.2, color, color];
-    });
-    RINGS.set(s, parts);
-  }
-  return parts;
-}
-
-/**
- * Berg, Lavafall und Dampfring. Mulde und Fall kühlen wie See und Fluss (`coolOf` aus `RideAt.evening` und `night`);
- * ganz abgekühlt läuft kein helles Band mehr hinunter
- */
-function bergBodies(world: World, s: State, at: RideAt): RideBody[] {
-  const g = world.gates.get('lava');
-  const field = lavaField(world);
-  if (!g || !field) return [];
-  const [x, y] = field(...BERG_AT);
-  const dir = facing(g.out);
-  const still = at.reduced || !!at.calm;
-  const asleep = s.sleeping;
-  const step = coolStep(coolOf(at.evening, at.night));
-  // liegt der Berg zur Kamera hin (die Welt vor dem Tor nach unten), wird er durchscheinend, wenn die Figur nah ist
-  const near = dir === 'n' && Math.max(Math.abs(s.player.x - x), Math.abs(s.player.y - y)) <= 16;
-  const z = world.cell(x, y).h; // auf der Insel
-  const spot = { x, y, z, dir, foot: 0, landmark: true as const, ...(near ? { sheer: true as const } : {}) };
-  const out: RideBody[] = [{ id: 'lava:berg', key: `lava:berg:${step}`, ...spot, parts: bergParts(step) }];
-  if (still) return out;
-  const i = Math.floor(at.now / FALL_MS) % FALL_STEPS;
-  if (step < COOL_STEPS)
-    out.push({ id: 'lava:fall', key: `lava:fall:${i}:${step}`, ...spot, parts: fallBand(i, step) });
-  if (asleep) return out; // nachts schläft der Berg
-  const p = ringAt(at.now, at.warm ? T.evening : 1);
-  if (p !== null) {
-    const rise = Math.min(4, 1 + Math.floor(p * 4));
-    out.push({
-      id: 'lava:ring',
-      key: `lava:ring:${rise}`,
-      ...spot,
-      ...(rise >= 3 ? { sheer: true as const } : {}),
-      parts: ringParts(rise),
     });
   }
   return out;

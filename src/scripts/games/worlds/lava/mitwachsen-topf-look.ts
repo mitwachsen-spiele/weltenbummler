@@ -61,7 +61,7 @@ import {
 } from './mitwachsen-topf';
 import { meetScore } from './mitwachsen-lava-tiere';
 import { herzBody } from './mitwachsen-lava-orte-look';
-import { CRATER } from './mitwachsen-lava-wetter-look';
+import { CRATER } from './mitwachsen-lava-berg-look';
 
 /** Kennung des Körpers (`ride:` trifft das Antippen) */
 export const TOPF_ID = `ride:${TOPF}`;
