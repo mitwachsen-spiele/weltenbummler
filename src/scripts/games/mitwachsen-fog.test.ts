@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHUNK } from '../../lib/games/chunks';
-import { Fog, REVEAL, lookAround } from './mitwachsen-fog';
+import { Fog, REVEAL, WALLED, hideOf, liftAt, lookAround } from './mitwachsen-fog';
+import type { RegionId } from '../../data/games/mitwachsen';
 import { gatePlaces } from './mitwachsen-world';
 
 describe('Nebel', () => {
@@ -100,5 +101,29 @@ describe('Nebel', () => {
         if (g.deep >= 18) deep++;
       }
     expect(deep).toBeGreaterThan(5); // genug lange Gänge, in denen „noch nicht“ tiefer blickt
+  });
+
+  it('hinter der Dampfbank der Lava-Welt bleibt Nebel (#125 Aufgabe 2): nur Felder ihrer eigenen Welt werden aufgedeckt', () => {
+    expect([...WALLED]).toEqual(['lava']);
+    // eine Welt `lava` links von x = 0, rechts die Landschaft der Lichtung
+    const world = { realm: (x: number): RegionId => (x < 0 ? 'lava' : 'lichtung') };
+    const fog = new Fog();
+    const hide = hideOf(world, -2, 0);
+    expect(hide).toBeDefined();
+    liftAt(fog, [], -2, 0, undefined, false, hide);
+    expect(fog.has(-2, 0)).toBe(true);
+    expect(fog.has(-2 - REVEAL, 0)).toBe(true);
+    expect(fog.has(0, 0)).toBe(false); // dahinter: Nebel
+    expect(fog.has(3, 1)).toBe(false);
+    // auf der Lichtung (und in jeder anderen Welt) wie immer
+    expect(hideOf(world, 2, 0)).toBeUndefined();
+    liftAt(fog, [], 2, 0, undefined, false, hideOf(world, 2, 0));
+    expect(fog.has(0, 0)).toBe(true);
+    expect(fog.has(-1, 0)).toBe(true);
+    // auch der Anfang um das Bett (`START_REVEAL`) hält sich daran
+    const start = new Fog();
+    start.reveal(-3, 0, 10, hideOf(world, -3, 0));
+    expect(start.has(-1, 0)).toBe(true);
+    expect(start.has(1, 0)).toBe(false);
   });
 });

@@ -120,8 +120,8 @@ export type Deco =
   | 'kitepole' // Pfahl des Papierdrachen auf der Blütenwolke (#71; fest, nur Kulisse, den Drachen zeichnet das Paket als Körper)
   | 'cloudtower' // Wolkentürmchen auf Hüpfwolke, Blütenwolke und Regenbogenberg (U7 #51; fest, nur Zierde, `color` sein Fähnchen)
   // Lava-Welt (zeichnet nur ihr Welt-Paket)
-  | 'lavaknob' // runder Steinknubbel am Geländer einer Basaltbrücke (`note`: welche; fest, nie betretbar)
-  | 'lavaswitch' // Glutstein am Brückenkopf einer Basaltbrücke (`note`: welche): Hineinlaufen lässt die Laternen ihres Geländers leuchten (fest)
+  | 'dampfbank' // Dampfbank ganz außen am Rand der Lava-Welt (#125 Aufgabe 2): warmweiße Dampfwolken, fest; hier endet die Welt
+  | 'wegzeichen' // hohes Wegzeichen einer Gegend der Lava-Welt (#125 Aufgabe 2; `note`: welches; fest)
   | 'geysir' // Geysirstein im Dampftal (`note`: seine Ziffer 1 bis 3; fest): pustet in der Dampfzeit, Hineinlaufen lässt ihn pusten
   | 'glutbaum' // Glutbaum mit Krone wie eine Laterne (`note`: seine Stelle von der Bucht zum Bett, der große auf dem Terrassenberg zuletzt; fest), geht abends an
   | 'lavamud' // Blubberschlamm im Säulenfeld (fest, nur Bild und Ton)
@@ -175,9 +175,9 @@ export type Cell = {
   shade?: number; // Farbfleck im Boden: −1 dunkler … +1 heller (große, weiche Flecken)
   tint?: string; // Farbe, mit der Gras und Blätter auf der Lichtung getönt sind (Stimmung der Richtung)
   story?: StoryId; // Klangstein dieser Geschichte
-  note?: number; // Tonhöhe eines Eiszapfens im Glockenspiel: 0 tief (lang) … 6 hoch (kurz); Kristallgrotte: Ton einer Säule, Teil, Höhe oder Ende des Stegs, Mitte eines Kristallfelds, Richtung einer Ader, Seite der Wand am Leuchtmoos; Wolkenwelt: welche Regenbogenbrücke (0 = A … 4 = E) auf ihrem Boden und an ihrem Schalter, Nummer eines Wolkenhaufens (0 … 2), Zahl eines Sternchens (1 … 9), Platz auf dem Trampolin (0 … 8), Ton im Sternenteich (0 … 3); Lava-Welt: welche Basaltbrücke (0 = A … 2 = C) auf ihrem Boden und an ihrem Geländer
-  tone?: number; // Lava-Welt: Ton einer Brückenplatte im Steinxylophon (0 … 4), hinauf und hinab entlang ihrer Brücke
+  note?: number; // Tonhöhe eines Eiszapfens im Glockenspiel: 0 tief (lang) … 6 hoch (kurz); Kristallgrotte: Ton einer Säule, Teil, Höhe oder Ende des Stegs, Mitte eines Kristallfelds, Richtung einer Ader, Seite der Wand am Leuchtmoos; Wolkenwelt: welche Regenbogenbrücke (0 = A … 4 = E) auf ihrem Boden und an ihrem Schalter, Nummer eines Wolkenhaufens (0 … 2), Zahl eines Sternchens (1 … 9), Platz auf dem Trampolin (0 … 8), Ton im Sternenteich (0 … 3); Lava-Welt: Ziffer eines Geysirsteins, Stelle eines Glutbaums, Art eines Wegzeichens
   crust?: true; // Lava-Welt: Krustensaum an der Lava (begehbar, dunkle Kruste mit Glutfugen in 2D, 3D und auf der Karte, `CRUST` in mitwachsen-ground-2d.ts)
+  trail?: true; // Lava-Welt: Platte des Rundwegs um den Glutsee (#125 Aufgabe 2; begehbar, helle Basaltplatten in 2D, 3D und auf der Karte, `TRAIL` in mitwachsen-ground-2d.ts)
   way?: GateId; // Weltpfad der Lichtung zu diesem Tor (Boden im Material der Welt, mitwachsen-worldpath.ts)
   waystone?: GateId; // Wegstein neben dem Weltpfad zu diesem Tor (flach, begehbar, nur Bild; mitwachsen-waystone.ts)
   lamp?: true; // Laternen-Tanne der Eis-Welt: Die Tanne trägt eine Kristall-Laterne zum Anzünden (zeichnet nur das Paket)

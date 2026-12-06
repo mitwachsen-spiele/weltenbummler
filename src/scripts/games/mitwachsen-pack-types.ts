@@ -96,8 +96,6 @@ export type PackEvent =
   | { type: 'fountain'; x: number; y: number } // Glitzerbrunnen der Wolkenwelt sprudelt und spielt seine Melodie
   | { type: 'pond'; x: number; y: number; n: number } // Sternenteich der Wolkenwelt klingt (Ton `n`, 0 … 3)
   | { type: 'dandelion'; x: number; y: number } // Pusteblume der Wolkenwelt: Die Schirmchen fliegen
-  | { type: 'glutbridge'; x: number; y: number; n: number } // Glutstein der Lava-Welt: die Laternen der Brücke `n` (0 = A … 2 = C) gehen an (bleibt an, gleich gespeichert; #96)
-  | { type: 'xylo'; x: number; y: number; n: number } // Platte einer angeschalteten Basaltbrücke klingt beim Betreten wie ein Steinxylophon (Ton 0 … 4)
   // Geysirstein der Lava-Welt (Ziffer `n`, 1 … 3) pustet (#96); `bumped`: angestoßen, Wolke und Ton erst nach `BUMP_DELAY`
   | { type: 'geysir'; x: number; y: number; n: number; bumped?: true }
   // Ruf einer Art der Lava-Welt, die das Kind noch nicht getroffen hat (Begegnung, #96 Aufgabe 3): nur ihr Ruf mit der
@@ -116,10 +114,10 @@ export type PackEvent =
   | { type: 'punkt'; x: number; y: number };
 
 /**
- * Bekommt die Figur zu diesem Ereignis einen Hüpfer und Glitzern, und wird gesichert (Spielseite)? An einem Glutstein,
- * der seine Brücke anschaltet, und an einem Steinmännchen, das wächst; ist es schon voll (`full`), klackt es nur
+ * Bekommt die Figur zu diesem Ereignis einen Hüpfer und Glitzern, und wird gesichert (Spielseite)? An einem Steinmännchen,
+ * das wächst; ist es schon voll (`full`), klackt es nur
  */
-export const cheers = (e: PackEvent): boolean => e.type === 'glutbridge' || (e.type === 'cairn' && !e.full);
+export const cheers = (e: PackEvent): boolean => e.type === 'cairn' && !e.full;
 
 /**
  * Was die Regeln einer Welt vom Zustand sehen und ändern dürfen: den gespeicherten Zustand der Welt-Pakete (`packs`, je

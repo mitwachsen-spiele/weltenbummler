@@ -1,8 +1,8 @@
 // Die gebaute Lava-Welt (#96, Aufgabe 1 „Grundriss“, Plan docs/games/lavawelt.md) über Seeds, wie die Tests der
 // Wolkenwelt: Sie liegt hinter dem Lavator, der Grundriss (`lavaPlan`, geprüft in mitwachsen-lava-plan.test.ts) steht so
 // in der Welt, Lava ist nie begehbar, alles ist vom Bett und von der Mündung aus zu Fuß erreichbar, der Ring des
-// Stapftopfs ist frei, Lava und Klippen antworten als Rand `lava`, das Vorfeld des Lavators hält Platz für die
-// Plattenreihe frei. Nur mit dem Schalter (`tryLive('lava')`); ohne ihn bleibt die Welt des Kindes, wie sie ist
+// Stapftopfs ist frei, Lava und Dampfbank antworten als Rand `lava`, der Lava-Damm führt vom Gang in die Bucht (#125
+// Aufgabe 2), das Vorfeld des Lavators hält Platz für die Plattenreihe frei. Nur mit dem Schalter (`tryLive('lava')`); ohne ihn bleibt die Welt des Kindes, wie sie ist
 // (mitwachsen-lava-live.test.ts). Ganze Welten: im tiefen Lauf Seeds 1–20 (Regel „Welten bauen ~20 Seeds tief“).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { keyInPlay } from '../../../../data/games/mitwachsen';
@@ -17,7 +17,9 @@ import { PACK_IDS } from '../../mitwachsen-packs';
 import { EIS_PACK, LAVA_PACK, PACKS, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { lanePath, lavaPlan, onStegOf, placeLava } from './mitwachsen-lava';
 import { organSpots } from './mitwachsen-lava-spielorte-place';
-import { knobBoxes } from './mitwachsen-lava-look';
+import { bankBoxes, plinthBoxes } from './mitwachsen-lava-rand-look';
+import { TRAIL } from '../../mitwachsen-ground-2d';
+import { TRAIL_3D } from './view-3d';
 import { FLAT_DECOS } from './mitwachsen-lava-fill';
 import { pack } from '.';
 
@@ -58,12 +60,12 @@ describe('Lava-Welt: gebaut hinter dem Lavator', () => {
       const kind =
         cell.ground === 'lava'
           ? 'lava'
-          : cell.deco === 'lavaknob'
-            ? 'knob'
+          : cell.deco === 'dampfbank'
+            ? 'steam'
             : cell.region === 'border'
               ? 'cliff'
               : 'walk';
-      const want = c.kind === 'lava' || c.kind === 'knob' || c.kind === 'cliff' ? c.kind : 'walk';
+      const want = c.kind === 'lava' || c.kind === 'steam' || c.kind === 'cliff' ? c.kind : 'walk';
       if (kind !== want || (want !== 'cliff' && cell.h !== c.h))
         bad.push(`${c.u},${c.o}: ${kind} ${cell.h} statt ${want} ${c.h}`);
     }
@@ -75,6 +77,7 @@ describe('Lava-Welt: gebaut hinter dem Lavator', () => {
     (seed) => {
       const w = lavaWorld(seed);
       const { at, bed } = placeOf(seed);
+      const onSteg = onStegOf(placeOf(seed));
       const reach = new Set(reachable(w, [], w.homes.lava.wake[0]!).map(([x, y]) => key(x, y)));
       const bad: string[] = [];
       for (const k of reach) {
@@ -84,9 +87,9 @@ describe('Lava-Welt: gebaut hinter dem Lavator', () => {
       for (const [name, [u, o]] of [
         ['Mündung', [0, 1]],
         ['Bucht', LAVA.zones.bucht.at],
-        ['Insel', LAVA.lake.at],
-        ['Gipfel', LAVA.zones.terrassen.at],
+        ['am Gipfel', [LAVA.nest[0] + 1, LAVA.nest[1]]], // auf dem Gipfel steht der große Glutbaum
         ['Säulenfeld', LAVA.zones.saeulen.at],
+        ['Farnhain', [LAVA.zones.farnhain.at[0] + 2, LAVA.zones.farnhain.at[1]]], // in der Mitte steht sein Wegzeichen
         ['Drehkran', LAVA.crane.halt], // sein Halt (der Mast ist fest, Aufgabe 8)
         ['Ballon', LAVA.balloon.at],
       ] as const)
@@ -94,12 +97,13 @@ describe('Lava-Welt: gebaut hinter dem Lavator', () => {
       for (const [u, o] of lanePath()) if (!reach.has(key(...at(u, o)))) bad.push(`Ring ${u},${o}`);
       // jede Lava der Welt: nie ein Stand, eine Stufe unter jedem begehbaren Nachbarn
       for (const c of lavaPlan().values()) {
-        if (c.kind !== 'lava') continue;
+        if (c.kind !== 'lava' || onSteg(c.u, c.o)) continue; // über den Rand vorn führt der Damm
         const p = at(c.u, c.o);
         if (standHeight(w, ['lava'], ...p) !== null) bad.push(`Stand auf Lava ${c.u},${c.o}`);
       }
       expect(bad, `Seed ${seed}`).toEqual([]);
       expect(reach.has(key(...bed))).toBe(false); // das Bett ist fest (man legt sich hinein)
+      expect(reach.has(key(...at(...LAVA.lake.at)))).toBe(false); // die Insel des Kochtopfbergs nur mit dem Topfboot
     },
   );
 
@@ -138,12 +142,12 @@ describe('Lava-Welt: gebaut hinter dem Lavator', () => {
   );
 
   it.each(SEEDS)(
-    'Seed %i: Wohnplätze nur auf Boden der Lava-Welt, nie auf Ring, Brücke, Lava, Wiese, Steg oder Dingen (Flaches erlaubt)',
+    'Seed %i: Wohnplätze nur auf Boden der Lava-Welt, nie auf Ring, Lava, Wiese, Damm oder Dingen (Flaches erlaubt)',
     (seed) => {
       const w = lavaWorld(seed);
       const { centre } = placeOf(seed);
       const spots = w.spotsOf('lava');
-      expect(spots.length).toBeGreaterThan(1500);
+      expect(spots.length).toBeGreaterThan(1200);
       const bad = spots.filter(([x, y]) => {
         const c = w.cell(x, y);
         // flache Fülle (Aufgabe 18) kommt erst nach den Wohnplätzen und liegt auch auf ihnen (begehbar, mit `note`)
@@ -157,22 +161,61 @@ describe('Lava-Welt: gebaut hinter dem Lavator', () => {
   );
 });
 
+describe('Lava-Welt: Ankunft über den Lava-Damm (#125 Aufgabe 2, Bett-Tor A)', () => {
+  it.each(SEEDS)(
+    'Seed %i: vom Gang bis zur Mündung ein Damm, links und rechts zwei Felder Lava, dahinter Dampf; nirgends eine Klippe',
+    (seed) => {
+      const w = lavaWorld(seed);
+      const place = placeOf(seed);
+      const { at } = place;
+      const bad: string[] = [];
+      if (!place.side) {
+        // gerade hinter dem Gang: Reihe für Reihe ab der Mündung zurück bis zum Felsring
+        let o = 0;
+        for (; o > -40 && w.cell(...at(3, o)).ground === 'lava'; o--) {
+          for (let u = -2; u <= 2; u++) {
+            const c = w.cell(...at(u, o));
+            if (c.solid || c.ground === 'lava' || c.region !== 'lava') bad.push(`Damm ${u},${o}`);
+            if (!!c.crust !== (Math.abs(u) === 2)) bad.push(`Kruste ${u},${o}`);
+          }
+          for (const u of [-4, -3, 3, 4]) if (w.cell(...at(u, o)).ground !== 'lava') bad.push(`Lava ${u},${o}`);
+          for (const u of [-5, 5]) {
+            const c = w.cell(...at(u, o));
+            if (c.deco !== 'dampfbank' && c.ground !== 'lava') bad.push(`Dampf ${u},${o}`);
+          }
+        }
+        const rows = -o;
+        expect(rows, `Seed ${seed}`).toBeGreaterThanOrEqual(LAVA.margin);
+        expect(rows, `Seed ${seed}`).toBeLessThanOrEqual(LAVA.margin + 6);
+      }
+      // keine Klippe mehr in der Welt außer der Insel des Kochtopfbergs (früher Wände am Steg und Klippen ringsum)
+      for (const c of lavaPlan().values()) {
+        const p = at(c.u, c.o);
+        const cell = w.cell(...p);
+        if (cell.deco === 'rock' && c.kind !== 'cliff') bad.push(`Klippe ${c.u},${c.o}`);
+      }
+      expect(bad, `Seed ${seed}`).toEqual([]);
+    },
+  );
+});
+
 describe('Lava-Welt: Rand `lava`', () => {
-  it('Lava und Basaltklippen der Lava-Welt antworten als Rand `lava`, Knubbel und die Lava draußen nicht', () => {
+  it('Lava, Dampfbank und die Insel der Lava-Welt antworten als Rand `lava`, Boden, Saum und die Lava draußen nicht', () => {
     const w = lavaWorld(1);
     const { at } = placeOf(1);
     const onSteg = onStegOf(placeOf(1));
     const kinds = new Map<string, Set<string | null>>();
     for (const c of lavaPlan().values()) {
-      if (onSteg(c.u, c.o)) continue;
+      if (onSteg(c.u, c.o) || Math.hypot(c.u - LAVA.bed[0], c.o - LAVA.bed[1]) < 9) continue; // Damm, Glutpfütze am Bett
       const set = kinds.get(c.kind) ?? new Set();
       set.add(edgeOf(w.cell(...at(c.u, c.o))));
       kinds.set(c.kind, set);
     }
     expect([...kinds.get('lava')!]).toEqual(['lava']);
+    expect([...kinds.get('steam')!]).toEqual(['lava']);
     expect([...kinds.get('cliff')!]).toEqual(['lava']);
-    expect([...kinds.get('knob')!]).toEqual([null]);
     expect([...kinds.get('floor')!]).toEqual([null]);
+    expect([...kinds.get('crust')!]).toEqual([null]);
     expect(edgeOf({ h: 0, ground: 'lava', deco: null, region: 'wild', solid: false, biome: 'lava' })).toBeNull();
   });
 
@@ -230,20 +273,48 @@ describe('Lava-Welt: Paket und Entwickler-Schalter', () => {
     expect(keyInPlay('lava', ['eis', 'hoehle'])).toBe(false);
   });
 
-  it('Steinknubbel: Sockel, Bauch, Laterne (blass, ohne Spielstand) und Steinhut, in der Hülle des Felds', async () => {
-    const c = { h: 1, ground: 'basalt', deco: 'lavaknob', region: 'lava', solid: true, biome: 'lava' } as const;
-    const boxes = knobBoxes(c, 3, 4, false);
-    expect(boxes).toHaveLength(4);
-    expect(boxes[2]!.slice(6, 8)).toEqual([...LAVA_COLORS.lantern.off]); // die Laterne schläft noch
-    expect(boxes.every(([x, y, z, wd, d]) => x >= 3 && y >= 4 && x + wd <= 4 && y + d <= 5 && z >= 1)).toBe(true);
+  it('Dampfbank und Sockel der Wegzeichen: in 2D und 3D dieselben Quader, in der Hülle des Felds; der Rundweg in hellen Platten', async () => {
+    const bank = { h: 0, ground: 'basalt', deco: 'dampfbank', region: 'border', solid: true, biome: 'lava' } as const;
+    const mark = {
+      h: 1,
+      ground: 'basalt',
+      deco: 'wegzeichen',
+      region: 'lava',
+      solid: true,
+      biome: 'lava',
+      note: 0,
+    } as const;
     const w = {} as World;
-    expect(pack.view?.decos.lavaknob?.(w, { ...c, deco: 'rock' }, 3, 4, { picked: {}, packs: {} } as never)).toBeNull();
-    expect(pack.view?.decos.lavaknob?.(w, c, 3, 4, { picked: {}, packs: {} } as never)).toEqual(boxes);
-    expect(pack.view?.ground(c, 3, 4, false)).toBeNull();
+    const at = { picked: {}, packs: {} } as never;
     const v3 = await pack.view3d!();
     expect(v3.gate).toBe('lava');
-    expect(v3.decos.lavaknob?.(w, c, 3, 4, { picked: {}, packs: {} } as never)).toEqual(boxes);
-    expect(v3.ground(c, [], 3, 4)).toBeNull();
+    for (const [c, boxes] of [
+      [bank, bankBoxes(3, 4)],
+      [mark, plinthBoxes(mark, 3, 4)],
+    ] as const) {
+      expect(boxes.every(([x, y, , wd, d]) => x >= 3 && y >= 4 && x + wd <= 4 && y + d <= 5)).toBe(true);
+      expect(pack.view?.decos[c.deco]?.(w, c, 3, 4, at)).toEqual(boxes);
+      expect(v3.decos[c.deco]?.(w, c, 3, 4, at)).toEqual(boxes);
+      expect(pack.view?.decos[c.deco]?.(w, { ...c, deco: 'rock' }, 3, 4, at)).toBeNull();
+    }
+    // die Dampfbank ist warmweiß und hoch genug, dass man über sie nicht hinwegsieht; je Feld etwas anders
+    const tops = new Set([0, 1, 2, 3, 4, 5, 6, 7].map((x) => Math.max(...bankBoxes(x, 0).map((b) => b[2] + b[5]))));
+    expect(tops.size).toBeGreaterThan(1);
+    expect(Math.min(...tops)).toBeGreaterThanOrEqual(1);
+    expect(
+      bankBoxes(0, 0).every((b) => [b[6], b[7]].every((c) => c === LAVA_COLORS.bank[0] || c === LAVA_COLORS.bank[1])),
+    ).toBe(true);
+    const trail = {
+      h: 1,
+      ground: 'basalt',
+      deco: null,
+      region: 'lava',
+      solid: false,
+      biome: 'lava',
+      trail: true,
+    } as const;
+    expect(v3.ground(trail, [], 3, 4)).toEqual(TRAIL_3D);
+    expect([TRAIL_3D.top, TRAIL_3D.side]).toEqual([TRAIL.top, TRAIL.side]);
   });
 
   it('Lava der Lava-Welt zeichnet der Kern als Block-Lava wie jede andere Lava; das Paket nur den Saum (#125)', async () => {

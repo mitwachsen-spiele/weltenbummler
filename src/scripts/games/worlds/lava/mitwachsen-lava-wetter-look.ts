@@ -214,17 +214,23 @@ function geyserBodies(world: World, s: State, steam: number, at: RideAt): RideBo
   return out;
 }
 
-/** Der Kochtopfberg steht [quer, vom Tor weg] an `LAVA.berg`, gezeichnet ab dieser Lage in der Klippe (dort erkundet) */
-export const BERG_AT = [LAVA.berg[0], LAVA.shape.ry * 2 + 2] as const;
-/** So weit hinter `BERG_AT` liegt die Mitte des Bergs */
-const BACK = LAVA.berg[1] - BERG_AT[1];
-/** Stufen des Bergs: Halbmesser, Unterkante, Oberkante */
+/**
+ * Der Kochtopfberg steht [quer, vom Tor weg] an `LAVA.berg`, mitten im Glutsee auf seiner Insel (#125 Aufgabe 2: vorher
+ * als Bild hinter der oberen Klippe); gezeichnet ab der Mitte der Insel, auch über dem Nebel (`landmark`): von überall
+ * zu sehen
+ */
+export const BERG_AT = LAVA.berg;
+/** So weit hinter `BERG_AT` liegt die Mitte des Bergs (seit dem Krater genau dort) */
+const BACK = 0;
+/** Stufen des Bergs: Halbmesser, Unterkante, Oberkante (so schmal, dass er auf seiner Insel steht) */
 const LAYERS = [
-  [6, 0, 3],
-  [4.8, 3, 5.5],
-  [3.6, 5.5, 7.5],
-  [2.6, 7.5, 9],
+  [4.2, 0, 3],
+  [3.4, 3, 5.5],
+  [2.6, 5.5, 7.5],
+  [1.9, 7.5, 9],
 ] as const;
+/** Bis hierher (Felder ab der Mitte) reicht die Insel; dahinter fällt der Lavafall in den See */
+const SHORE = LAVA.lake.island + 0.4;
 /** Höhe der Mulde oben */
 export const CRATER = 9;
 
@@ -259,7 +265,13 @@ export function bergParts(step: number): readonly Part[] {
     [c + 1.2, -3.6, 5.5, 1.0, 1.2, 0.12, b.moss, b.moss],
   );
   // Lavafall wie Honig aus dem Glas: vorn an jeder Stufe hinunter und über ihre Kante, ohne Spritzer; fein (Aufgabe 16)
-  // in drei Lagen wie ein runder Strang: außen Orange, davor schmaler Honig, ganz vorn ein dünner Glanz
+  // in drei Lagen wie ein runder Strang: außen Orange, davor schmaler Honig, ganz vorn ein dünner Glanz. Seit dem Krater
+  // (#125 Aufgabe 2) läuft er unten über die Insel weiter und fällt eine Stufe tief in den See: der kurze Lavafall
+  const foot = c + LAYERS[0][0] * 0.62;
+  for (const [, half, side, top, lift] of STRANDS(g)) {
+    parts.push([foot, -half, 0, SHORE - foot, 2 * half, 0.06 + lift, side, top]);
+    parts.push([SHORE, -half, -1, 0.14, 2 * half, 1.06 + lift, side, top]);
+  }
   LAYERS.forEach(([r, z0, z1], i) => {
     const f = c + r * 0.62;
     for (const [out, half, side, top] of STRANDS(g))
@@ -336,7 +348,8 @@ function bergBodies(world: World, s: State, at: RideAt): RideBody[] {
   const step = coolStep(coolOf(at.evening, at.night));
   // liegt der Berg zur Kamera hin (die Welt vor dem Tor nach unten), wird er durchscheinend, wenn die Figur nah ist
   const near = dir === 'n' && Math.max(Math.abs(s.player.x - x), Math.abs(s.player.y - y)) <= 16;
-  const spot = { x, y, z: 0, dir, foot: 0, ...(near ? { sheer: true as const } : {}) };
+  const z = world.cell(x, y).h; // auf der Insel
+  const spot = { x, y, z, dir, foot: 0, landmark: true as const, ...(near ? { sheer: true as const } : {}) };
   const out: RideBody[] = [{ id: 'lava:berg', key: `lava:berg:${step}`, ...spot, parts: bergParts(step) }];
   if (still) return out;
   const i = Math.floor(at.now / FALL_MS) % FALL_STEPS;

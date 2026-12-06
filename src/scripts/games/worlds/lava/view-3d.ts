@@ -3,22 +3,21 @@
 // mitwachsen-glut-3d.ts). Aufgabe 2 (Zuhause): Kürbisse (mit
 // oder ohne Kürbis; das Stück wird bei `pick`, `feed`, `pour` und `regrow` neu gebaut), Futterkrippe und Steinschale
 // (leer oder voll), Warmquelle, Säulendach (das Vordach vor der Figur durchsichtig), Pünktchens warmer Stein
-// (mitwachsen-lava-home-look.ts, wie in 2D) und das Kachelofen-Bett (`bedFrame`). Aufgabe 4 (Brücken): Knubbel mit
-// Laternen und der Glutstein am Brückenkopf (Quader aus mitwachsen-lava-bruecken-look.ts, wie in 2D); geht eine Brücke
-// an, baut 3D die Stücke neu (`stamp`). Seit Aufgabe 9 Geysirsteine, Glutbäume und Blubberschlamm (Quader wie in 2D)
+// (mitwachsen-lava-home-look.ts, wie in 2D) und das Kachelofen-Bett (`bedFrame`). Seit Aufgabe 9 Geysirsteine, Glutbäume und Blubberschlamm (Quader wie in 2D)
 // und die Herdplatten-Nacht (`cool`). Aufgabe 7: Basaltkreis und Zahlensteine des Stapftopfs (mitwachsen-topf-look.ts;
 // den Topf selbst zeichnet die Ebene der Körper). Aufgabe 8: Mast und Basaltkreis des Drehkrans (mitwachsen-kran-look.ts). Braucht Three.js (wie die 3D-Ansicht) und kommt darum erst, wenn die 3D-Ansicht
 // es will (`pack.view3d`, index.ts). #125 Aufgabe 1: dunkle Kruste mit Glutfugen (`crustOf`), Basaltbrocken an den Orten
-// (`brocken`). Im Build
+// (`brocken`). #125 Aufgabe 2: Rundweg aus hellen Platten (`TRAIL_3D`), Dampfbank und Sockel der Wegzeichen
+// (mitwachsen-lava-rand-look.ts). Im Build
 // `_astro/welt-lava-3d.<hash>.js` mit eigener Grenze (scripts/verify-bundles.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
 import { LAVA_BED } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import type { Ground, View3D } from '../../mitwachsen-view-3d';
-import { CRUST, OCHRE } from '../../mitwachsen-ground-2d';
+import { CRUST, OCHRE, TRAIL } from '../../mitwachsen-ground-2d';
 import type { DrawDeco } from '../../mitwachsen-view';
 import { DOT, brocken, crustDot } from './mitwachsen-lava-look';
-import { bridgeDeco, lavaBridgeStamp } from './mitwachsen-lava-bruecken-look';
+import { randDeco } from './mitwachsen-lava-rand-look';
 import { coolNow, wetterDeco } from './mitwachsen-lava-wetter-look';
 import { topfDeco } from './mitwachsen-topf-look';
 import { homeBoxes } from './mitwachsen-lava-home-look';
@@ -40,6 +39,9 @@ export const OCHRE_3D: Ground = { tiles: ['fur', 'fur', 'fur'], top: OCHRE.top, 
  */
 export const LAVA_AIR = { realm: 'lava', sky: '#f1e4cc', mist: '#eadbc0' } as const;
 
+/** Rundweg um den Glutsee (#125 Aufgabe 2): helle Basaltplatten in den Farben der 2D-Ansicht (`TRAIL`), fein gekörnt */
+export const TRAIL_3D: Ground = { tiles: ['fur', 'fur', 'fur'], top: TRAIL.top, side: TRAIL.side };
+
 /**
  * Krustensaum (#125 Aufgabe 1, Ufer A): fein gekörnte Kachel in den Farben der 2D-Ansicht (`CRUST`), fast schwarzbraun,
  * auf gut jedem dritten Feld eine Glutfuge an derselben Stelle wie in 2D (`crustDot`); leuchtet nie
@@ -54,8 +56,8 @@ export const view3d: View3D = {
   gate: 'lava',
   air: LAVA_AIR,
   decos: {
-    lavaknob: bridgeDeco,
-    lavaswitch: bridgeDeco,
+    dampfbank: randDeco, // Rand und Wege (#125 Aufgabe 2)
+    wegzeichen: randDeco,
     geysir: wetterDeco,
     glutbaum: wetterDeco,
     lavamud: wetterDeco,
@@ -83,9 +85,9 @@ export const view3d: View3D = {
     lavakiesel: fillDeco,
     brocken, // Basaltbrocken an den Orten (#125)
   },
-  // Krustensaum und Dampftal in ihren Farben wie in 2D; Basalt wie im Atlas (mitwachsen-geo.ts)
-  ground: (c, _open, x, y) => (c.crust ? crustOf(x, y) : c.ground === 'ochre' ? OCHRE_3D : null),
+  // Krustensaum, Rundweg und Dampftal in ihren Farben wie in 2D; Basalt wie im Atlas (mitwachsen-geo.ts)
+  ground: (c, _open, x, y) => (c.crust ? crustOf(x, y) : c.trail ? TRAIL_3D : c.ground === 'ochre' ? OCHRE_3D : null),
   bedFrame: (c) => (c.biome === 'lava' ? LAVA_BED : null), // Kachelofen-Bett
-  stamp: (packs) => `${lavaBridgeStamp(packs)}|${cairnStamp(packs)}`, // Brücke an, Steinmännchen gewachsen
+  stamp: (packs) => cairnStamp(packs), // Steinmännchen gewachsen
   cool: coolNow, // Herdplatten-Nacht: Die Block-Lava kühlt zur Bettzeit und nachts zu tiefem Bernstein ab (Aufgabe 9)
 };

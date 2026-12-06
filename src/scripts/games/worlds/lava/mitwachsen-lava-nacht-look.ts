@@ -20,7 +20,7 @@
 
 import type { Part } from '../../../../lib/games/front';
 import { LAVA_SPECIES, type LavaSpeciesId } from '../../../../data/games/mitwachsen-lava';
-import { LAVA, LAVA_COLORS as C } from '../../../../data/games/worlds/lava/mitwachsen-lava';
+import { LAVA_COLORS as C } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import { STONE_PARTS, curledParts } from '../../../../data/games/worlds/lava/mitwachsen-puenktchen-model';
 import { BEDTIME } from '../../mitwachsen-bedtime';
 import type { GoodNight, RideAt, RideBody } from '../../mitwachsen-ride-view';
@@ -124,7 +124,7 @@ const BIG_RINGS = new Map<number, readonly Part[]>();
 export function bigRingParts(s: number): readonly Part[] {
   let parts = BIG_RINGS.get(s);
   if (!parts) {
-    const back = LAVA.berg[1] - BERG_AT[1];
+    const back = 0; // die Mitte des Bergs (seit dem Krater genau an `BERG_AT`)
     const R = 1.6 + 0.7 * s;
     const z = CRATER + 0.8 + s * 1.1;
     const t = 0.42 - 0.04 * s;
@@ -140,7 +140,8 @@ export function bigRingParts(s: number): readonly Part[] {
 
 /**
  * Blick auf den Glutsee beim Einschlafen (aus Aufgabe 2): ein Schlafbild über dem Kachelofen-Bett, eine runde weiße
- * Dampfwolke, darin der Glutsee in sanftem Bernstein mit der grünen Muschelinsel; drei kleine Wölkchen steigen vom Bett
+ * Dampfwolke, darin der Glutsee in sanftem Bernstein mit dem Kochtopfberg auf seiner Insel (#125 Aufgabe 2); drei kleine
+ * Wölkchen steigen vom Bett
  * zu ihm auf. Ruhig, ohne Wechsel (auch bei reduzierter Bewegung gleich), nichts Rotes, nichts Begehbares
  */
 const PX = 0.1;
@@ -157,8 +158,9 @@ export const LAKE_DREAM: readonly Part[] = [
   [0.15, -0.42, LIFT + 0.24, 0.03, 0.84, 0.3, C.cool.orange, C.cool.yellow],
   [0.15, -0.32, LIFT + 0.16, 0.03, 0.64, 0.46, C.cool.orange, C.cool.yellow],
   [0.18, -0.22, LIFT + 0.46, 0.02, 0.24, 0.04, C.cool.glint, C.cool.glint], // ein Glanz
-  // die Muschelinsel in der Mitte
-  [0.18, 0.02, LIFT + 0.28, 0.03, 0.18, 0.12, C.berg.moss, C.berg.moss],
+  // der Kochtopfberg auf seiner Insel in der Mitte: zwei Stufen aus Basalt
+  [0.18, -0.06, LIFT + 0.28, 0.03, 0.26, 0.1, C.berg.side, C.berg.top],
+  [0.19, -0.02, LIFT + 0.38, 0.03, 0.14, 0.1, C.berg.side, C.berg.top],
 ];
 
 /**
@@ -231,7 +233,7 @@ export function nightBodies(state: State, world: World, at: RideAt): readonly Ri
       key: `lava:letzter-ring:${s}`,
       x: bx,
       y: by,
-      z: 0,
+      z: world.cell(bx, by).h, // auf der Insel im See (#125 Aufgabe 2)
       dir: facing(g.out),
       parts: bigRingParts(s),
       foot: 0,

@@ -51,8 +51,14 @@ function planFaults(w: World, seed: number): string[] {
     if (ORGAN.has(`${c.u},${c.o}`)) continue; // die Säulen der Orgel stehen höher (Aufgabe 10, eigener Test)
     const cell = w.cell(...p);
     const kind =
-      cell.ground === 'lava' ? 'lava' : cell.deco === 'lavaknob' ? 'knob' : cell.region === 'border' ? 'cliff' : 'walk';
-    const want = c.kind === 'lava' || c.kind === 'knob' || c.kind === 'cliff' ? c.kind : 'walk';
+      cell.ground === 'lava'
+        ? 'lava'
+        : cell.deco === 'dampfbank'
+          ? 'steam'
+          : cell.region === 'border'
+            ? 'cliff'
+            : 'walk';
+    const want = c.kind === 'lava' || c.kind === 'steam' || c.kind === 'cliff' ? c.kind : 'walk';
     if (kind !== want || (want !== 'cliff' && cell.h !== c.h))
       bad.push(`${c.u},${c.o}: ${kind} ${cell.h} statt ${want} ${c.h}`);
   }
@@ -104,8 +110,7 @@ function reachFaults(w: World, seed: number): string[] {
     for (const [name, [u, o]] of [
       ['Mündung', [0, 1]],
       ['Bucht', LAVA.zones.bucht.at],
-      ['Insel', LAVA.lake.at],
-      ['Gipfel', LAVA.zones.terrassen.at],
+      ['am Gipfel', [LAVA.nest[0] + 1, LAVA.nest[1]]], // auf dem Gipfel steht der große Glutbaum
       ['Säulenfeld', LAVA.zones.saeulen.at],
       ['Drehkran', LAVA.crane.halt], // sein Halt (der Mast ist fest, Aufgabe 8)
       ['Ballon', LAVA.balloon.at],

@@ -30,6 +30,7 @@ export type RideBody = {
   sheer?: true; // durchscheinend gezeichnet (Dachplatte eines Bahnhofs, solange die Figur darunter steht)
   beacon?: true; // der Körper selbst glimmt, wie weit die Figur auch weg ist (kleines Loch der Dunkelmaske mitten auf ihm: der Erdhügel)
   foot?: number; // Halbbreite des weichen Flecks am Boden (sonst `RIDE_FOOT`); 0: kein Fleck (schwebt, liegt flach, steht nicht in der Mitte)
+  landmark?: true; // hohes Wegzeichen (Lava-Welt, #125): auch über dem Nebel gezeichnet, so sieht man es von weitem
   aloft?: true; // hoch in der Luft (Glitzi im Flug): 2D zeichnet ihn nach allen Reihen, sonst verdeckten ihn Bäume weiter vorn
   yaw?: number; // stufenloser Kurs (`Math.atan2(dy, dx)` in Feldern, nur 3D; sonst `dir`), #65
   bank?: number; // Neigung in die Kurve (Bogenmaß, positiv nach rechts, nur 3D)

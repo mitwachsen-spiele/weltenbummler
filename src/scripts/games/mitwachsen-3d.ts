@@ -171,6 +171,8 @@ export class World3D {
   // Farbe je Feld (Grotte: türkis, `View3D.water`), sonst blau
   private water = new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.8 });
   private explored: (x: number, y: number) => boolean = () => true;
+  /** Ist ein Körper zu sehen? Im Nebel nicht, ein hohes Wegzeichen (`landmark`) immer */
+  private shown = (r: RideBody) => !!r.landmark || this.explored(Math.round(r.x), Math.round(r.y));
   // Nebel: weiche Maske der erkundeten Felder um die Figur; ein Zusatz im Shader mischt die Welt dort in die
   // Himmelsfarbe. Keine Blöcke: Die Welt verschwindet einfach im Dunst.
   private fogData = new Uint8Array(FOG_N * FOG_N);
@@ -890,7 +892,7 @@ export class World3D {
       }
     }
     for (const r of sc.rides)
-      if (this.explored(Math.round(r.x), Math.round(r.y))) {
+      if (this.shown(r)) {
         place(r.id, this.model(r.key, r.parts), 1, r.dir, r, footOf(r), undefined, r);
         this.bodies.get(r.id)!.material = r.sheer ? this.sheer : this.entity;
       }

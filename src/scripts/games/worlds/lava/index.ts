@@ -1,11 +1,11 @@
 // Welt-Paket der Lava-Welt: einziger Einstieg (`import('./worlds/lava')`). Alles, was nur die Lava-Welt braucht, kommt
 // von hier. Aufgabe 1 des Plans docs/games/lavawelt.md (Grundriss, #96): Lage hinter dem Lavator, Bucht, Dampftal mit
-// Zuhause (seit Aufgabe 2: Kachelofen-Bett, Kürbisbeet und Futterkrippe, Warmquelle und Steinschale, Säulendach,
-// Klangstein am Bett, Pünktchens warmer Stein; Aussehen in mitwachsen-lava-home-look.ts), Glutsee mit Muschelinsel, Glutfluss mit Glutpfütze, Krustensaum, Terrassenberg,
-// Säulenfeld, drei Basaltbrücken mit Geländer, freigehaltener Ring des Stapftopfs, Plätze für Drehkran und Glutballon
-// (mitwachsen-lava.ts) und die Zeichenteile (view-2d.ts). Aufgabe 4 (Lavarand und Brücken): Glutsteine am Brückenkopf,
-// die die Laternen des Geländers anschalten, Steinxylophon auf den Platten (`rules.bump`) und die Glutsteine als
-// Sehenswürdigkeiten, zu denen Glitzi führt (mitwachsen-lava-bruecken.ts). Aufgabe 5: Pünktchen, der Salamander, als Bote
+// Zuhause (seit Aufgabe 2: Kachelofen-Bett, Glutpfütze, Kürbisse und Futterkrippe, Warmquelle und Steinschale,
+// Säulendach, Klangstein am Bett, Pünktchens warmer Stein; Aussehen in mitwachsen-lava-home-look.ts), seit #125 Aufgabe
+// 2 ein runder Krater: Glutsee mit der Insel des Kochtopfbergs, Rundweg aus hellen Platten (zugleich der freigehaltene
+// Ring des Stapftopfs), Rand aus Lava und Dampfbank, Lava-Damm vom Gang, Krustensaum, Terrassenberg, Säulenfeld,
+// Farnhain, hohe Wegzeichen, Plätze für Drehkran und Glutballon (mitwachsen-lava.ts) und die Zeichenteile (view-2d.ts,
+// mitwachsen-lava-rand-look.ts). Die Basaltbrücken aus Aufgabe 4 fallen mit dem Krater weg. Aufgabe 5: Pünktchen, der Salamander, als Bote
 // (`rules.herald`, mitwachsen-puenktchen.ts: fällig beim Einschlafen, wenn alle Arten samt Wolken getroffen sind; seit
 // Aufgabe 14 steht morgens der Glutballon neben dem Bett und fliegt zum Vorfeld, mitwachsen-ballon-tor.ts, dort wartet
 // er, klopft, legt die Plattenreihe und hüpft voraus) samt der Glutkaskade am Lavator (`rules.ritual`,
@@ -40,7 +40,6 @@ import { ballon } from './mitwachsen-ballon';
 import { notDuringTor, torSight } from './mitwachsen-ballon-tor';
 import { GLUT } from './mitwachsen-glut';
 import { buildLava, placeLava } from './mitwachsen-lava';
-import { LAVA_BRIDGE_SIGHTS, lavaBridgeBump } from './mitwachsen-lava-bruecken';
 import { dawnLava } from './mitwachsen-lava-save';
 import { PUNKT_RULES, punktBump } from './mitwachsen-puenktchen';
 import { STONES_SIGHT, topf, topfBump } from './mitwachsen-topf';
@@ -61,7 +60,6 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   gate: 'lava',
   build: buildLava,
   place: placeLava,
-  // Hineinlaufen in einen Glutstein, Betreten einer Platte einer angeschalteten Brücke (mitwachsen-lava-bruecken.ts),
   // Hineinlaufen in einen Geysirstein (Aufgabe 9, mitwachsen-lava-wetter.ts), Betreten eines Zahlensteins des
   // Stapftopfs; Pünktchen, der Bote (mitwachsen-puenktchen.ts), und die Glutkaskade am Lavator (mitwachsen-glut.ts); der
   // Glutballon (mitwachsen-ballon.ts): Pendel zwischen der Bucht und dem Basaltkreis am Portalstein der Lichtung; der
@@ -70,7 +68,6 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   rules: {
     bump: (s, c, x, y, events, move) =>
       geyserBump(s, c, x, y, events, move) ||
-      lavaBridgeBump(s, c, x, y, events, move) ||
       topfBump(s, c, x, y, events, move) ||
       kullerBump(s, c, x, y, events, move) ||
       playBump(s, c, x, y, events, move) ||
@@ -80,12 +77,11 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     vehicle: ballon,
     more: [topf, kran, obsidian],
   },
-  // die Glutsteine, bis ihre Brücke an ist, und die Geysirsteine, bis einer angestoßen ist (zum nächsten vom Bett aus
+  // die Geysirsteine, bis einer angestoßen ist (zum nächsten vom Bett aus
   // führt Glitzi, sonst der Funkelfreund); die Halte des Glutballons, des Stapftopfs und des Drehkrans locken bis zur
   // ersten Fahrt, die Zahlensteine des Stapftopfs, bis einer betreten ist (alles vom ersten Besuch an), Glitzi führt hin
   // jede der acht Arten am Tagesplatz ihres ersten Tiers, bis ein Tier von ihr getroffen ist (Aufgabe 3, mitwachsen-lava-tiere.ts)
   sights: [
-    ...LAVA_BRIDGE_SIGHTS,
     GEYSER_SIGHT,
     torSight(ballon), // beim Ereignis (Aufgabe 14): zum Ballon am Bett, er fliegt zum Lavator
     notDuringTor(haltSight(ballon)),

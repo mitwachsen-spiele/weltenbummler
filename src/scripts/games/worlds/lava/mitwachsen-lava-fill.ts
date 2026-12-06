@@ -4,8 +4,8 @@
 // je für sich mit allen acht Nachbarn frei, so stellt keins einen Durchgang zu). Was begehbar ist, leuchtet nie (Regel
 // „nichts Begehbares glüht“) und liegt flach darunter: Farn, Grasbüschel, Moospolster, Basaltkiesel, ganz zuletzt nach
 // Wohnplätzen und Wohnorten der Tiere (so würfelt es nichts neu). An Bett, Wegen und Seeufer dichter, in weichen
-// Flecken. Frei bleiben Garten, Mündung, Halte, Brückenköpfe, Spielorte, die Dinge von Wetter und Licht, Lieblingsorte
-// der Tiere und alles, was der Grundriss freihält (`keep`); nie auf Krustensaum, Lava, Brücke oder Ring. Teil des
+// Flecken. Frei bleiben Garten, Mündung, Halte, Wegzeichen, Spielorte, die Dinge von Wetter und Licht, Lieblingsorte
+// der Tiere und alles, was der Grundriss freihält (`keep`); nie auf Krustensaum, Lava, Rundweg oder Ring. Teil des
 // Welt-Pakets der Lava-Welt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Fülle am Boden)
 
@@ -17,7 +17,7 @@ import { organSpots, slidePath } from './mitwachsen-lava-spielorte-place';
 
 type At = (u: number, o: number) => Point;
 /** Ein Feld des Grundrisses, so weit die Fülle es braucht (`PlanCell` in mitwachsen-lava.ts, hereingereicht: ohne Kreis der Importe) */
-export type Planned = { u: number; o: number; kind: string; keep?: true; lane?: number };
+export type Planned = { u: number; o: number; kind: string; keep?: true; lane?: number; trail?: true };
 const key = (x: number, y: number) => `${x},${y}`;
 const STEPS = [
   [1, 0],
@@ -39,12 +39,13 @@ export const isFill = (c: Pick<Cell, 'deco'>) => FILL.has(c.deco);
 const stand = (c: Cell | undefined): c is Cell =>
   !!c && !c.solid && !c.gate && c.ground !== 'water' && c.ground !== 'lava';
 
-/** Freier Boden der Lava-Welt: nichts darauf, kein Saum, keine Brücke, kein Ring, kein Garten, kein Halt */
+/** Freier Boden der Lava-Welt: nichts darauf, kein Saum, kein Rundweg, kein Ring, kein Garten, kein Halt */
 export const bare = (c: Cell | undefined): c is Cell =>
   stand(c) &&
   c.region === 'lava' &&
   !c.deco &&
   !c.crust &&
+  !c.trail &&
   !c.color && // Moospolster im Ockergras (Nachtrag „Lücken aus der Abnahme“) bleiben frei
   !c.garden &&
   !c.roof &&
@@ -55,20 +56,16 @@ export const bare = (c: Cell | undefined): c is Cell =>
 
 /**
  * Mitten der Sperrliste [quer, vom Tor weg] mit Radius: Mündung, Klangstein des Tors, Halte von Glutballon, Drehkran
- * und Stapftopf samt Zahlensteinen, Brückenköpfe beider Enden und Glutsteine, Spielorte, Geysirsteine, Glutbäume,
+ * und Stapftopf samt Zahlensteinen, Wegzeichen, Spielorte, Geysirsteine, Glutbäume,
  * Blubberschlamm, Lieblingsorte der Tiere
  */
-function shutList(plan: Iterable<Planned>): [number, number, number][] {
+function shutList(): [number, number, number][] {
   const k = F.keep;
   const out: [number, number, number][] = [[0, 1, k.mouth]];
   const add = (list: readonly Spot[], r: number) => list.forEach(([u, o]) => out.push([u, o, r]));
-  add([LAVA.gateStone, ...LAVA.geysers, ...LAVA.trees, LAVA.nest, LAVA.mud], k.thing);
+  add([LAVA.gateStone, ...LAVA.geysers, ...LAVA.trees, LAVA.nest, LAVA.mud, ...LAVA.marks], k.thing);
   add([LAVA.balloon.at, LAVA.crane.at, LAVA.crane.halt, LAVA.topf.halt], k.halt);
   add(LAVA.topf.stones, k.play);
-  add(
-    LAVA.bridges.flatMap((b) => [b.from, b.to]),
-    k.head,
-  );
   const organ = organSpots();
   add([...LAVA.play.numpath, ...LAVA.play.cairns, ...slidePath(), ...organ.steps.map((s) => s.at)], k.play);
   add(
@@ -80,16 +77,15 @@ function shutList(plan: Iterable<Planned>): [number, number, number][] {
     LAVA.animals.map((a) => a.at),
     k.haunt,
   );
-  for (const c of plan) if (c.kind === 'switch') out.push([c.u, c.o, k.head]);
   return out;
 }
 
 /** Felder der Lava-Welt, auf die Fülle darf: [quer, vom Tor weg], Feld der Karte; fern der Sperrliste und des Gartens */
 function openSpots(plan: readonly Planned[], at: At, bed: Point): { u: number; o: number; p: Point }[] {
-  const shut = shutList(plan);
+  const shut = shutList();
   const out: { u: number; o: number; p: Point }[] = [];
   for (const c of plan) {
-    if (c.keep || c.kind !== 'floor' || c.lane !== undefined) continue;
+    if (c.keep || c.kind !== 'floor' || c.lane !== undefined || c.trail) continue;
     if (shut.some(([u, o, r]) => Math.hypot(c.u - u, c.o - o) <= r)) continue;
     const p = at(c.u, c.o);
     if (Math.hypot(p[0] - bed[0], p[1] - bed[1]) <= F.keep.garden) continue;
@@ -146,10 +142,9 @@ function wayTo(to: Point, bed: Point, dist: ReadonlyMap<string, number>): Point[
   return way;
 }
 
-/** Ziele der Wege des Kinds [quer, vom Tor weg]: Mündung, Brückenköpfe, Halte, Spielorte, Wetter, Klangstein */
+/** Ziele der Wege des Kinds [quer, vom Tor weg]: Mündung, Halte, Spielorte, Wetter, Klangstein */
 const wayTargets = (): Spot[] => [
   [0, 1],
-  ...LAVA.bridges.flatMap((b) => [b.from, b.to]),
   LAVA.balloon.at,
   LAVA.crane.halt,
   LAVA.topf.halt,

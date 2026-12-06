@@ -1,7 +1,7 @@
 // Stapftopf, die Rundfahrt der Lava-Welt (#96, Aufgabe 7, Plan docs/games/lavawelt.md): Eintrag (Schleife, 25–45 s,
 // vom ersten Besuch an, Glitzi sitzt mit), Lage je Seed (Basaltkreis und Zahlensteine auf freiem Basalt neben dem
-// Anfang des Rings, zu Fuß erreichbar, niemand wohnt dort; die Strecke umrundet den Glutsee auf dem Ring, nie über eine
-// Brücke, nie auf Lava und nie neben ihr; drei Höhepunkte in der Reihe), fahren (einsteigen, einmal herum, aussteigen
+// Anfang des Rings, zu Fuß erreichbar, niemand wohnt dort; die Strecke umrundet den Glutsee auf dem Ring (dem Rundweg),
+// nie auf Lava und nie neben ihr; drei Höhepunkte in der Reihe), fahren (einsteigen, einmal herum, aussteigen
 // neben dem Kreis, nie auf Lava, auch bei Druck), Zahlensteine wählen die Runden vom ersten Besuch an, Sehenswürdigkeiten,
 // Bild (Topf am Kreis mit goldenem Rand bis zur ersten Fahrt, unterwegs mit Figur, Glitzis Platz auf dem Knauf, Ziffer
 // und Ringe an den Höhepunkten, ruhig bei reduzierter Bewegung, kein Rot) und Töne. Reine Regeln über `step` mit der
@@ -48,7 +48,6 @@ import {
   topfDeco,
   topfFx,
 } from './mitwachsen-topf-look';
-import { LAVA_BRIDGE_SIGHTS } from './mitwachsen-lava-bruecken';
 import { GEYSER_SIGHT } from './mitwachsen-lava-wetter';
 import { MEET_SIGHTS } from './mitwachsen-lava-tiere';
 import { PLAY_SIGHTS } from './mitwachsen-lava-spielorte';
@@ -189,13 +188,13 @@ describe('Stapftopf: Lage', () => {
     return bad;
   }
 
-  /** Ein Feld der Strecke: Basalt der Lava-Welt auf Höhe des Bodens, keine Brücke, keine Lava darunter oder daneben */
+  /** Ein Feld der Strecke: Basalt der Lava-Welt auf Höhe des Bodens, kein Ding mit Nummer, keine Lava darunter oder daneben */
   function cellFaults(w: World, p: Point): string[] {
     const bad: string[] = [];
     const c = w.cell(...p);
     if (c.region !== 'lava' || c.ground !== 'basalt' || c.solid || c.h !== LAVA.floor)
       bad.push(`${key(p)}: ${c.ground}`);
-    if (c.note !== undefined && c.deco !== 'potstop') bad.push(`${key(p)} auf einer Brücke`);
+    if (c.note !== undefined && c.deco !== 'potstop') bad.push(`${key(p)} auf einem Ding`);
     for (let dy = -1; dy <= 1; dy++)
       for (let dx = -1; dx <= 1; dx++)
         if (w.cell(p[0] + dx, p[1] + dy).ground === 'lava') bad.push(`Lava neben ${key(p)}`);
@@ -276,9 +275,9 @@ describe('Stapftopf: vom ersten Besuch an', () => {
   it('Sehenswürdigkeiten: der Halt bis zur ersten Fahrt, die Zahlensteine bis einer betreten ist, beide gleich', () => {
     const w = lavaWorld(1);
     const s = awake(w);
-    // nach den Glutsteinen der Brücken (Aufgabe 4), den Geysirsteinen (Aufgabe 9) und dem Halt des Glutballons (Aufgabe 6)
+    // nach den Geysirsteinen (Aufgabe 9) und dem Halt des Glutballons (Aufgabe 6); die Glutsteine der Brücken gibt es
+    // seit dem Krater nicht mehr (#125 Aufgabe 2)
     expect(pack.sights?.map((x) => x.id)).toEqual([
-      ...LAVA_BRIDGE_SIGHTS.map((x) => x.id),
       GEYSER_SIGHT.id,
       'lava:ballon-tor', // der Ballon am Bett beim Ereignis (Aufgabe 14)
       'halt:ballon',

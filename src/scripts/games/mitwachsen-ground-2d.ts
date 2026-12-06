@@ -33,6 +33,14 @@ export const BASALT = { side: '#4a3a32', top: '#5a4638', fleck: '#6a5444' } as c
  * und auf der Karte gleich. Geprüft in worlds/lava/mitwachsen-lava-fill.test.ts
  */
 export const CRUST = { side: '#3a2d26', top: '#2e241f', fuge: '#c98a34' } as const;
+/**
+ * Rundweg der Lava-Welt um den Glutsee (`Cell.trail`, #125 Aufgabe 2, Wege C): helle, flache Basaltplatten, deutlich
+ * heller als der Boden und ganz anders als die fast schwarze Kruste am Saum, so folgt das Kind ihm einmal herum. In 2D,
+ * 3D und auf der Karte gleich
+ */
+export const TRAIL = { side: '#5e4c40', top: '#8c7766' } as const;
+/** Dampfbank ganz außen am Rand der Lava-Welt auf der Karte (warmweiß wie der Dampf, #125 Aufgabe 2) */
+export const BANK_MAP = '#f4ede2';
 const FLAT: Partial<Record<Cell['ground'], Colors>> = {
   snow: ['#cfd8de', SNOW_TOP],
   ice: ICE,
@@ -54,12 +62,14 @@ const iceWall = (c: Cell) => c.biome === 'eis' && (c.region === 'border' || (c.g
 export const flatColors = (c: Cell): Colors | undefined =>
   c.crust
     ? [CRUST.side, CRUST.top] // Krustensaum der Lava-Welt: dunkle Kruste, die Glutfuge legt das Paket darauf
-    : iceWall(c)
-      ? c.color
-        ? [c.color, ICE[1]]
-        : [ICE[0], SNOW_TOP]
-      : c.ground === 'rainbow'
-        ? [FLAT.cloud![0], c.color ?? RAINBOW_SOFT[0]] // Regenbogenbrücke: ihr Band obenauf, Seiten aus Wolke
-        : c.ground === 'ochre'
-          ? [OCHRE.side, OCHRE.top] // Dampftal: dunkles Bernstein
-          : FLAT[c.ground];
+    : c.trail
+      ? [TRAIL.side, TRAIL.top] // Rundweg der Lava-Welt: helle Basaltplatten
+      : iceWall(c)
+        ? c.color
+          ? [c.color, ICE[1]]
+          : [ICE[0], SNOW_TOP]
+        : c.ground === 'rainbow'
+          ? [FLAT.cloud![0], c.color ?? RAINBOW_SOFT[0]] // Regenbogenbrücke: ihr Band obenauf, Seiten aus Wolke
+          : c.ground === 'ochre'
+            ? [OCHRE.side, OCHRE.top] // Dampftal: dunkles Bernstein
+            : FLAT[c.ground];

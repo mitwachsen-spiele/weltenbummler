@@ -49,7 +49,7 @@ export const AFAR_SEEDS: readonly number[] = [657, 48, 186, 107, 588, 62, 26, 31
 /**
  * Seeds, in denen Glitzis Flug aus der Grotte bis aufs Kissen am Wolkenbett seit der Lava-Welt (Freischaltung, Aufgabe
  * 12 von #96) länger als 30 s dauert, gemessen über Seeds 1–900: Die Grotte liegt hinter der Lava-Welt weiter draußen
- * (657, 186, 418) oder die Wolkenwelt weiter neben ihrem Gang (5); schneller als 13,2 Felder je s fliegt er nie. Je Seed
+ * (657, 186, 418, seit dem Krater von #125 auch 80 und 146) oder die Wolkenwelt weiter neben ihrem Gang (5); schneller als 13,2 Felder je s fliegt er nie. Je Seed
  * der längste erlaubte Flug in Takten: gemessen plus eins; seit Aufgabe 15 (die Lava-Welt ist schmal und tief, die
  * Grotte rückt in 186, 418 und 657 weiter) gilt das auch für den ersten Flug aus der Grotte. Ob ein Flug länger als 30 s dauern darf, entscheidet der
  * Vater (offen in docs/todo.md)
@@ -59,6 +59,8 @@ const LONG_BUDDY: ReadonlyMap<number, number> = new Map([
   [186, 346], // 455 in 34,5 s (vorher 439 in 33,3 s)
   [418, 391], // 514 in 39 s (vorher 418 in 31,7 s)
   [5, 333], // 438 in 33,2 s (vorher 410 in 31,1 s)
+  [80, 358], // 470 in 35,7 s (seit dem kleineren Krater mit dem See vorn; vorher 466 in 35,4 s, #125 Aufgabe 2)
+  [146, 320], // 420 in 31,9 s (ebenso)
 ]);
 /**
  * Seeds der Strecken-Tests: Stichprobe bzw. 1–20 im tiefen Lauf, dazu die Regressions-Seeds der Flüge (auch #52) und

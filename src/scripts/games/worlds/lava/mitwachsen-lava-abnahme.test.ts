@@ -82,7 +82,7 @@ describe('Ockergras statt Lila (Abnahme, Punkt 1; seit #125 dunkles Bernstein oh
         for (const color of [...flatColors(c)!, mapColor(c)]) expect(LILAC, `${x},${y}`).not.toContain(color);
       }
     expect(w.cell(bx + 2, by + 2)).toMatchObject({ ground: 'ochre', garden: true }); // die Wiese
-    expect(grass).toBeGreaterThan(200);
+    expect(grass).toBeGreaterThan(150); // gemessen 170 und 175: Vorn ist der runde Krater schmaler, der Rundweg ist Basalt (#125)
   });
 
   it('Farben: dunkles Bernstein, kein Lila, kein Grün, kein Rot; in 2D, 3D und auf der Karte gleich', async () => {

@@ -2,10 +2,7 @@
 // (Grundriss, #96): der Krustensaum an der Lava. Die Lava selbst zeichnet seit #125 der Kern als Block-Lava
 // (mitwachsen-glut-2d.ts), überall gleich. Aufgabe 2 (Zuhause): Kürbisse, Futterkrippe, Warmquelle, Steinschale, Säulendach und Pünktchens
 // warmer Stein (mitwachsen-lava-home-look.ts), je ein weicher Fleck darunter (`foot`), und das Kachelofen-Bett
-// (`bedFrame`, `LAVA_BED`). Aufgabe 4 (Lavarand und Brücken): Knubbel am Geländer der Basaltbrücken mit Laternen (blass
-// oder an) und der Glutstein am Brückenkopf (Quader aus mitwachsen-lava-bruecken-look.ts, am Haken `drawDeco` des Kerns),
-// die Laternen, die nacheinander angehen (`bodies`), und die Töne: Tonleiter beim Anschalten, Steinxylophon auf den
-// Platten (`score`). Aufgabe 5 (Pünktchen und das Ereignis, seit Aufgabe 14 mit dem Ballon zum Tor): die fünf Pünktchen
+// (`bedFrame`, `LAVA_BED`). Aufgabe 5 (Pünktchen und das Ereignis, seit Aufgabe 14 mit dem Ballon zum Tor): die fünf Pünktchen
 // in der Nacht neben dem Bett, seine Punkte am warmen Stein und die Plattenreihe am Vorfeld (`bodies`, in 2D und 3D
 // gleich), Ton und Bild zu seinen Ereignissen (`heraldFx`), sein Umriss als fehlender Schritt am Lavator (`lacks`)
 // und das Tor beim Erkalten der Glutkaskade (`ajar`, mitwachsen-puenktchen-look.ts, mitwachsen-glut.ts). Basalt, Moos
@@ -18,7 +15,9 @@
 // (mitwachsen-ballon-look.ts; Körper zeichnet auch die 3D-Ansicht). Aufgabe 7: der Stapftopf mit Basaltkreis,
 // Zahlensteinen, Höhepunkten und Tönen (mitwachsen-topf-look.ts). Aufgabe 8: der Drehkran mit Mast, Basaltkreis, Arm,
 // Topf und Spieluhr (mitwachsen-kran-look.ts). #125 Aufgabe 1 (Block-Lava): auf dem dunklen Krustensaum hier und da eine
-// Glutfuge (`ground`, `crustBox`), einzelne Basaltbrocken an den Orten (`brocken`).
+// Glutfuge (`ground`, `crustBox`), einzelne Basaltbrocken an den Orten (`brocken`). #125 Aufgabe 2 (Krater): Dampfbank
+// am Rand, hohe Wegzeichen auch über dem Nebel, die kleine Fontäne in der Glutpfütze am Bett
+// (mitwachsen-lava-rand-look.ts); die Basaltbrücken fallen weg.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
 import { LAVA_BED, LAVA_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-lava';
@@ -27,7 +26,7 @@ import type { PackEvent } from '../../mitwachsen-pack-types';
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
 import { glutAjar } from './mitwachsen-glut';
 import { brocken, crustBox } from './mitwachsen-lava-look';
-import { bridgeDeco, glowScore, lanternBodies, xyloScore } from './mitwachsen-lava-bruecken-look';
+import { fountainBodies, markBodies, randDeco } from './mitwachsen-lava-rand-look';
 import { homeBoxes } from './mitwachsen-lava-home-look';
 import { coolNow, wetterBodies, wetterDeco } from './mitwachsen-lava-wetter-look';
 import { WetterSound, geyserEventScore } from './mitwachsen-lava-wetter-ton';
@@ -79,8 +78,8 @@ const playScore = (e: PackEvent) =>
 /** Zeichenteile der Lava-Welt */
 export const view: View2D = {
   decos: {
-    lavaknob: bridgeDeco,
-    lavaswitch: bridgeDeco,
+    dampfbank: randDeco, // Rand und Wege (#125 Aufgabe 2)
+    wegzeichen: randDeco,
     geysir: wetterDeco,
     glutbaum: wetterDeco,
     lavamud: wetterDeco,
@@ -113,10 +112,11 @@ export const view: View2D = {
   dusk: LAVA_COLORS.amber, // Bernsteinabend
   foot: (_world, c, x, y) => (FOOTED.has(c.deco) ? [x + 0.5, y + 0.5, c.h, 0.42, 0.32] : null),
   bedFrame: (c) => (c.biome === 'lava' ? LAVA_BED : null), // Kachelofen-Bett
-  // Laternen gehen nacheinander an; Pünktchen, sein Stein und die Plattenreihe; Wetter und Licht (Aufgabe 9); der
-  // Glutballon (Aufgabe 6); der Stapftopf am Kreis und unterwegs (Aufgabe 7); Topf und Arm des Drehkrans (Aufgabe 8)
+  // Pünktchen, sein Stein und die Plattenreihe; Wetter und Licht (Aufgabe 9); der Glutballon (Aufgabe 6); der Stapftopf
+  // am Kreis und unterwegs (Aufgabe 7); Topf und Arm des Drehkrans (Aufgabe 8); Wegzeichen und Fontäne (#125)
   bodies: (state, world, at) => [
-    ...lanternBodies(state, world, at),
+    ...markBodies(state, world), // hohe Wegzeichen, auch über dem Nebel (#125 Aufgabe 2)
+    ...fountainBodies(state, world, at), // die kleine Fontäne in der Glutpfütze am Bett, stumm
     ...punktBodies(state, world, at),
     ...dayBodies(state, world, at), // tagsüber nach dem Öffnen: Pünktchen auf seinem warmen Stein am Kachelofen-Bett
     ...wetterBodies(state, world, at),
@@ -134,22 +134,18 @@ export const view: View2D = {
     ...topfSound.ambient(world, state),
     ...kranSound.ambient(state),
   ],
-  // Laternen einer Brücke gehen an, eine Platte klingt, ein Geysirstein pustet, ein Zahlenstein klingt, eine Art, die
-  // noch niemand getroffen hat, ruft an ihrem Lieblingsort (Aufgabe 3), Pünktchen antwortet am warmen Stein
+  // ein Geysirstein pustet, ein Zahlenstein klingt, eine Art, die noch niemand getroffen hat, ruft an ihrem
+  // Lieblingsort (Aufgabe 3), Pünktchen antwortet am warmen Stein
   score: (e) =>
-    e.type === 'glutbridge'
-      ? glowScore()
-      : e.type === 'xylo'
-        ? xyloScore(e.n)
-        : e.type === 'geysir'
-          ? geyserEventScore(e)
-          : e.type === 'potstone'
-            ? stoneScore(e.n)
-            : e.type === 'meet'
-              ? meetScore(e.voice)
-              : e.type === 'punkt'
-                ? dayScore()
-                : playScore(e),
+    e.type === 'geysir'
+      ? geyserEventScore(e)
+      : e.type === 'potstone'
+        ? stoneScore(e.n)
+        : e.type === 'meet'
+          ? meetScore(e.voice)
+          : e.type === 'punkt'
+            ? dayScore()
+            : playScore(e),
   rideFx: (e, state) => ballonFx(e, state) ?? topfFx(e) ?? kranFx(e) ?? obsidianFx(e),
   // im Kachelofen-Bett „Gute Nacht, Lava-Welt“ (Aufgabe 10), im Bett der Lichtung der Glutballon
   goodNight: (state, world) => lavaNight(state, world) ?? ballonGoodNight(state, world),

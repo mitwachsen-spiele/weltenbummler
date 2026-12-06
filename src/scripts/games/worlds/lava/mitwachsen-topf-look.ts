@@ -40,6 +40,7 @@ import type { Box, DrawDeco } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { TOPF, TOPF_SPEC, lavaField, marksOf, stonesIn, topfRoute } from './mitwachsen-topf';
+import { CRATER } from './mitwachsen-lava-wetter-look';
 
 /** Kennung des Körpers (`ride:` trifft das Antippen) */
 export const TOPF_ID = `ride:${TOPF}`;
@@ -226,7 +227,7 @@ function highlight(
   }
   if (m.n === 3 && field && m.t > 0.35) {
     const [x, y] = field(...LAVA.topf.answer);
-    out.push(...rings('topf:berg', 1, (m.t - 0.35) / 0.65, { x, y, z: world.cell(x, y).h + 1 }));
+    out.push(...rings('topf:berg', 1, (m.t - 0.35) / 0.65, { x, y, z: world.cell(x, y).h + CRATER }));
   }
   return out;
 }
