@@ -260,7 +260,7 @@ describe('Gute Nacht in der Lava-Welt: Bild', () => {
     expect(sleepers(night, w).map((x) => x.id)).toContain(a.id);
   });
 
-  it('Blick auf den Glutsee: ein ruhiges Schlafbild über dem Bett, solange die Figur dort schläft; kein Rot', () => {
+  it('Blick auf den Glutsee: ein ruhiges Schlafbild über dem Bett, solange die Figur dort schläft; Lava in der Glut-Nacht', () => {
     const w = lavaWorld(1);
     const [bx, by] = w.homes.lava.bed;
     for (const reduced of [false, true])
@@ -269,7 +269,8 @@ describe('Gute Nacht in der Lava-Welt: Bild', () => {
         expect(dream).toMatchObject({ x: bx, y: by, key: 'lava:seebild', parts: LAKE_DREAM });
         expect(dream.z).toBe(w.cell(bx, by).h);
       }
-    expect(colors(LAKE_DREAM).filter((c) => c && reddish(c))).toEqual([]);
+    // Rot nur in der Lava (seit #137 Aufgabe 3 Feuerfarben): in den Farben der Glut-Nacht
+    for (const c of colors(LAKE_DREAM).filter((c) => c && reddish(c))) expect(Object.values(C.cool)).toContain(c);
     expect(colors(LAKE_DREAM)).toEqual(expect.arrayContaining([C.cool.orange, C.berg.top, C.steam.white])); // Berg im See (#125)
     expect(Math.min(...LAKE_DREAM.map((p) => p[2]))).toBeGreaterThan(0.8); // über Bett und Rückwand
     expect(nightBodies({ ...asleep(w, 3), sleeping: false }, w, AT)).toEqual([]);

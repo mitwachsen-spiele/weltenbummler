@@ -37,8 +37,9 @@ describe('Gelände bleibt Block', () => {
     vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) });
     atlas();
     expect(log.length).toBeGreaterThan(5000);
-    // neu gesetzt mit #125 (Block-Lava): Kachel `lava` der Torhäuser in Honig statt Rost, `basalt` schokobraun statt Blaugrau
-    expect(fnv(log.join('|'))).toBe('d8b24e5c');
+    // neu gesetzt mit #125 (Block-Lava): Kachel `lava` der Torhäuser in Honig statt Rost, `basalt` schokobraun statt
+    // Blaugrau; mit #137 Aufgabe 3 die Kachel `lava` in Feuerfarben (Orangerot, rote Flecken, gelbweiße Glut)
+    expect(fnv(log.join('|'))).toBe('efed1d6c');
   });
 
   /**

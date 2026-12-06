@@ -427,15 +427,16 @@ export const LAVA_COLORS = {
   frond: ['#5a4a2c', '#7d9a3c'] as const,
   /**
    * Lava der Lava-Dinge (Mulde und Lavafall des Kochtopfbergs, Blasen): dieselben Farben wie die Ringe der Block-Lava am
-   * Boden (#125, `GLUT_DAY` in src/scripts/games/mitwachsen-glut-block.ts: außen tiefes Orange, Honig, Herz in Vanille),
-   * so sieht jede Lava gleich aus; gleich gehalten durch den Test
+   * Boden (`GLUT_DAY` in src/scripts/games/mitwachsen-glut-block.ts), so sieht jede Lava gleich aus; gleich gehalten
+   * durch den Test. Die Namen sind die Stellen der Ringe von außen nach innen (#125: Orange, Honig, Vanille); seit #137
+   * Aufgabe 3 Feuer: `orange` ist der rote Rand, `yellow` Orangerot, `glint` das gelbweiße Herz
    */
-  glut: { orange: '#f7942c', yellow: '#ffbf3c', glint: '#ffdf86' },
+  glut: { orange: '#ec4a20', yellow: '#fa7a24', glint: '#ffe07a' },
   /**
-   * Herdplatten-Nacht (Aufgabe 9): So dunkel wird die Lava zur Bettzeit und nachts, tiefer Bernstein wie eine
-   * ausgeschaltete Herdplatte, nie Rot und nie Schwarz; wie die Ringe der Block-Lava (`GLUT_NIGHT`)
+   * Glut-Nacht (Aufgabe 9, vorher Herdplatten-Nacht): So wird die Lava zur Bettzeit und nachts, ruhigere Glut, der Rand
+   * Rot, das Herz Orange, nie Schwarz; wie die Ringe der Block-Lava (`GLUT_NIGHT`)
    */
-  cool: { orange: '#c46c14', yellow: '#d8952c', glint: '#e8b458' },
+  cool: { orange: '#dc4820', yellow: '#ea6424', glint: '#f8a640' },
   /** Dampf: Wolken, Ringe und Blasenhauch immer weiß (der Bernsteinabend tönt das ganze Bild, nicht den Dampf) */
   steam: { white: '#ffffff', shade: '#e8eef4' },
   /** Kochtopfberg: Basalt schokobraun, Moospolster in Oliv, die Mulde oben glimmt wie unter einem Topfdeckel */

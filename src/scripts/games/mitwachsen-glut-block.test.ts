@@ -1,5 +1,5 @@
 // Block-Lava (#125, Aufgabe 1): Kacheln 8 × 8, Bildwechsel alle 1 bis 1,5 s und nie alle zugleich, Ringe, Atmen,
-// Herdplatten-Nacht, kein Rot; bei reduzierter Bewegung steht alles.
+// Glut-Nacht, seit #137 Aufgabe 3 Feuerfarben (außen Rot, im Herz Gelbweiß); bei reduzierter Bewegung steht alles.
 import { describe, expect, it } from 'vitest';
 import {
   BREATH_LEVELS,
@@ -21,8 +21,10 @@ import {
 } from './mitwachsen-glut-block';
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
-/** Rot: viel Rot und Grün unter der Hälfte davon (Honig-Orange #f7942c ist es nicht, Rost #b8380a und das alte #ff7a1a schon) */
+/** Rot: viel Rot und Grün unter der Hälfte davon (Honig-Orange #f7942c ist es nicht, Rost #b8380a schon) */
 const reddish = ([r, g]: readonly number[]) => r! > 150 && g! < 0.5 * r!;
+/** Feuer: warm (Rot ≥ Grün ≥ Blau, also nie Rosa oder Lila) und hell genug (Rot über 190, nie Schwarz) */
+const fiery = ([r, g, b]: readonly number[]) => r! > 190 && r! >= g! && g! >= b!;
 
 /** Welt aus einer Karte: `#` ist Lava, alles andere Boden */
 function worldOf(rows: readonly string[]) {
@@ -126,10 +128,17 @@ describe('Block-Lava', () => {
     expect(lum(GLUT_DAY[1]!.base)).toBeLessThan(lum(GLUT_DAY[2]!.base));
   });
 
-  it('nie Rot: jede Farbe in jedem Ring, Atemzug und jeder Stufe des Abkühlens', () => {
-    expect(reddish(rgb('#b8380a'))).toBe(true); // die Prüfung erkennt Rost
+  it('Feuerfarben: außen Rot, im Herz Gelbweiß, jede Farbe warm in jedem Ring, Atemzug und jeder Stufe der Glut-Nacht', () => {
+    expect(reddish(rgb('#b8380a'))).toBe(true); // die Prüfung erkennt Rot
+    expect(fiery(rgb('#f6c1d1'))).toBe(false); // und Rosa ist kein Feuer
+    expect(reddish(rgb(GLUT_DAY[0]!.base))).toBe(true); // der Rand am Ufer ist Rot …
+    expect(reddish(rgb(GLUT_NIGHT[0]!.base))).toBe(true); // … auch nachts
+    const [hr, hg, hb] = rgb(GLUT_DAY[2]!.base); // … das Herz Gelbweiß: hell, viel Grün, etwas Blau
+    expect(hr).toBe(255);
+    expect(hg).toBeGreaterThan(200);
+    expect(hb).toBeGreaterThan(90);
     for (const pal of [...GLUT_DAY, ...GLUT_NIGHT])
-      for (const c of Object.values(pal)) expect(reddish(rgb(c)), c).toBe(false);
+      for (const c of Object.values(pal)) expect(fiery(rgb(c)), c).toBe(true);
     const kinds = Array.from({ length: GLUT_RINGS * 2 * (COOL_STEPS + 1) * GLUT_FRAMES.length }, (_, i) => {
       const [f, rest] = [i % GLUT_FRAMES.length, Math.floor(i / GLUT_FRAMES.length)];
       return [f, rest % GLUT_RINGS, Math.floor(rest / GLUT_RINGS) % 2, Math.floor(rest / GLUT_RINGS / 2)] as const;
@@ -138,13 +147,13 @@ describe('Block-Lava', () => {
       const px = glutPixels(f, r, b * BREATH_LEVELS, step); // ruhig und auf der hellsten Stufe
       expect(px).toHaveLength(8 * 8 * 4);
       for (let i = 0; i < px.length; i += 4) {
-        expect(reddish([px[i]!, px[i + 1]!]), `${r} ${b} ${step}`).toBe(false);
+        expect(fiery([px[i]!, px[i + 1]!, px[i + 2]!]), `${r} ${b} ${step}`).toBe(true);
         expect(px[i + 3]).toBe(255);
       }
     }
   });
 
-  it('abgekühlt zu tiefem Bernstein, beim Atmen einen Ton heller', () => {
+  it('abgekühlt zu ruhigerer Glut (das Herz wird Orange), beim Atmen einen Ton heller', () => {
     expect(coolStep(0)).toBe(0);
     expect(coolStep(1)).toBe(COOL_STEPS);
     expect(coolStep(2)).toBe(COOL_STEPS);

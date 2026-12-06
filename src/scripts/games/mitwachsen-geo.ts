@@ -92,8 +92,9 @@ const COLS = 4;
 const PAL_SAND: Palette = { D: [['#e3cf95', 1]], d: [['#d4bd7d', 1]], e: [['#efdeaa', 1]] };
 const PAL_PATH: Palette = { D: [['#c9a46e', 1]], d: [['#b48d58', 1]], e: [['#d8b783', 1]] };
 // Themen-Blöcke auf den großen Toren
-// Lava der Torhäuser in den Farben der Block-Lava (mitwachsen-glut-block.ts): Honig, tiefes Orange, Vanille; nie Rost
-const PAL_LAVA: Palette = { D: [['#ffbf3c', 1]], d: [['#f7942c', 1]], e: [['#ffdf86', 1]] };
+// Lava der Torhäuser in den Farben der Block-Lava (mitwachsen-glut-block.ts): seit #137 Aufgabe 3 Feuer, Orangerot mit
+// roten Flecken und gelbweißer Glut
+const PAL_LAVA: Palette = { D: [['#fa7a24', 1]], d: [['#ec4a20', 1]], e: [['#ffe07a', 1]] };
 const PAL_ICE: Palette = { S: [['#bfe6f5', 1]], s: [['#a2d6ee', 1]], r: [['#f2fbff', 1]] };
 const PAL_CAVE: Palette = { S: [['#3c3f47', 1]], s: [['#2a2c33', 1]], r: [['#5a5f70', 1]] };
 const PAL_WATER: Palette = { D: [['#3f8fd8', 1]], d: [['#2f6fb8', 1]], e: [['#8cc6f0', 1]] };

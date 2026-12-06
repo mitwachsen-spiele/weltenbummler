@@ -54,7 +54,7 @@ const WORLD_GROUND: Partial<Record<Cell['ground'], string>> = {
   snow: '#f4f8fb',
   ice: '#bfe6f5',
   basalt: BASALT.top, // Schokobraun (Lava-Welt und Lava-Gegend)
-  lava: '#ffbf3c', // Honig wie der Ring in der Mitte der Block-Lava
+  lava: '#fa7a24', // Orangerot wie der mittlere Ring der Block-Lava (#137 Aufgabe 3)
   cave: '#3c3f47',
   cloud: '#ffffff',
   sky: '#c9e6f7',

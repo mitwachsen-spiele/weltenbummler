@@ -4,7 +4,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Part } from '../../../../lib/games/front';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
-import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
+import { LAVA, LAVA_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import type { RideAt } from '../../mitwachsen-ride-view';
 import { initialState, type State } from '../../mitwachsen-state';
 import { EIS_PACK, LAVA_PACK, worldOf } from '../../test-worlds';
@@ -91,7 +91,7 @@ describe('Lava-Welt: kleine Fontäne in der Glutpfütze am Bett (Bett-Tor C, sei
     expect(FOUNTAIN.hop + 2 * FOUNTAIN.step).toBeLessThan(FOUNTAIN.every);
   });
 
-  it('der Tropfen über der Pfütze: Honig ohne Rot, ohne Licht auf dem Boden; nie bei reduzierter Bewegung, ruhiger Kamera oder im Schlaf', () => {
+  it('der Tropfen über der Pfütze: in den Farben der Block-Lava, ohne Licht auf dem Boden; nie bei reduzierter Bewegung, ruhiger Kamera oder im Schlaf', () => {
     const world = w();
     const s = inLava();
     const at = { ...AT, now: FOUNTAIN.hop / 2 };
@@ -109,7 +109,9 @@ describe('Lava-Welt: kleine Fontäne in der Glutpfütze am Bett (Bett-Tor C, sei
       expect(drop.glow).toBeUndefined();
       expect(drop.parts.every((p) => !p[9]?.halo)).toBe(true);
     }
-    for (const stage of [0, 1, 2, 3, 4]) expect(colors(dropParts(stage)).filter(red)).toEqual([]);
+    // in den Farben der Block-Lava (seit #137 Aufgabe 3 Feuer: Rot, Orangerot, Gelbweiß)
+    for (const stage of [0, 1, 2, 3, 4])
+      for (const c of colors(dropParts(stage))) expect(Object.values(LAVA_COLORS.glut)).toContain(c);
     expect(fountainBodies(s, world, { ...at, reduced: true })).toEqual([]);
     expect(fountainBodies(s, world, { ...at, calm: true })).toEqual([]);
     expect(fountainBodies({ ...s, sleeping: true }, world, at)).toEqual([]);

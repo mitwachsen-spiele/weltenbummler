@@ -311,7 +311,7 @@ describe('Takt der Welt: Geysire, Kochtopfberg, Blasen', () => {
 });
 
 describe('Licht: Bernsteinabend, Glutbäume, Herdplatte', () => {
-  it('die Lava kühlt erst ab der Bettzeit ab, ganz in der Nacht; nie Rot, nie Schwarz', () => {
+  it('die Lava kühlt erst ab der Bettzeit ab, ganz in der Nacht; der Rand bleibt Rot, nie Schwarz', () => {
     expect(coolOf(0, 0)).toBe(0);
     expect(coolOf(0.6, 0)).toBe(0);
     expect(coolOf(0.8, 0)).toBeCloseTo(0.5);
@@ -322,9 +322,10 @@ describe('Licht: Bernsteinabend, Glutbäume, Herdplatte', () => {
     expect(glutPalette(1)).toEqual(C.cool);
     for (let k = 0; k <= 1; k += 0.125)
       for (const c of Object.values(glutPalette(k))) {
-        expect(reddish(c), c).toBe(false);
-        expect(parseInt(c.slice(1, 3), 16)).toBeGreaterThan(150); // tiefer Bernstein, nie Schwarz
+        expect(parseInt(c.slice(1, 3), 16)).toBeGreaterThan(190); // Glut, nie Schwarz
+        expect(parseInt(c.slice(3, 5), 16)).toBeGreaterThanOrEqual(parseInt(c.slice(5, 7), 16)); // warm, nie Rosa
       }
+    for (const k of [0, 1]) expect(reddish(glutPalette(k).orange)).toBe(true); // Feuer (#137): der äußere Ring ist Rot
   });
 
   it('2D: die Block-Lava kühlt in der Lava-Welt mit Abend und Nacht ab (Haken `cool`), der Abend ist Bernstein', () => {
@@ -471,7 +472,7 @@ describe('Körper je Bild', () => {
     expect(wetterBodies({ ...s, player: { ...s.player, x, y } }, w(), AT)).toEqual([]);
   });
 
-  it('der Berg steht hinter der oberen Klippe und schaut zum Tor; kein Rot an Berg, Ringen, Dingen und Regenbogen', () => {
+  it('der Berg steht hinter der oberen Klippe und schaut zum Tor; Rot nur in der Glut, nie an Stein, Ringen, Dingen und Regenbogen', () => {
     const g = w().gates.get('lava')!;
     const body = wetterBodies(atBed(w(), 10), w(), AT).find((b) => b.id === 'lava:berg')!;
     expect([body.x, body.y]).toEqual(lavaField(w())!(...BERG_AT));
@@ -488,7 +489,14 @@ describe('Körper je Bild', () => {
       ...arcParts(6),
       ...CROWN_LIT,
     ];
-    for (const c of colorsOf(all)) expect(reddish(c), c).toBe(false);
+    // Rot gibt es seit #137 Aufgabe 3 in der Lava-Welt, aber nur als Glut (Mulde und Lavafall); Dampf, Stein, Regenbogen
+    // und die leuchtende Krone nie
+    const glut = new Set(
+      Array.from({ length: COOL_STEPS + 1 }, (_, k) => Object.values(glutPalette(k / COOL_STEPS))).flat(),
+    );
+    for (const c of colorsOf(all)) if (reddish(c)) expect(glut.has(c), c).toBe(true);
+    for (const c of colorsOf([...ringParts(1), ...ringParts(4), ...arcParts(6), ...CROWN_LIT]))
+      expect(reddish(c), c).toBe(false);
     for (const deco of ['geysir', 'glutbaum', 'lavamud'] as const)
       for (const box of wetterBoxes({ deco, h: 1, note: 2 } as never, 0, 0)!)
         for (const c of [box[6], box[7] ?? box[6]]) expect(reddish(c), c).toBe(false);

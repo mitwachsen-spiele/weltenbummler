@@ -2541,7 +2541,8 @@ test(
 );
 
 // Block-Lava (#125, Aufgabe 1): Die Figur steht am Ufer des Glutsees. Auf einem Block von 3 × 3 Feldern in der Lava ist
-// jedes Feld ein Block mit 8 × 8 Bildpunkten (wenige Farben je Feld, keine weichen Verläufe), nie Rot, und das Bild
+// jedes Feld ein Block mit 8 × 8 Bildpunkten (wenige Farben je Feld, keine weichen Verläufe), in Feuerfarben (seit #137
+// Aufgabe 3: Rot bis Gelbweiß, warm und hell, nie Rosa oder Schwarz), und das Bild
 // wechselt langsam (an derselben Stelle der Welt ändert sich das Bild nach ein paar Sekunden); bei reduzierter Bewegung
 // steht es. In 3D wechselt dazu die kleine Textur der Block-Lava. Der Block liegt frei im Bild: Hinter ihm liegt noch eine
 // Reihe Lava, keine Dampfbank (ihr weicher Nebelsaum mischt die Farben der Reihe davor), neben ihm nichts Hohes (die
@@ -2550,7 +2551,7 @@ test(
 // darum eine feste Welt (Seed 1, Block im See zwischen Insel und Ufer); ohne festen Seed scheiterte der Test in 11 von
 // 16 Läufen
 test(
-  'Spiel: Block-Lava der Lava-Welt in Honigfarben, wechselt langsam das Bild, steht bei reduzierter Bewegung',
+  'Spiel: Block-Lava der Lava-Welt in Feuerfarben, wechselt langsam das Bild, steht bei reduzierter Bewegung',
   { tag: '@3d' },
   async ({ page }) => {
     const errors = watchErrors(page);
@@ -2643,7 +2644,7 @@ test(
       );
     };
     const first = await sample();
-    // Blöcke: je Feld nur wenige Farben, alle warm und nie Rot
+    // Blöcke: je Feld nur wenige Farben, alle warm (Feuer)
     for (let f = 0; f < 9; f++) {
       const [fx, fy] = [f % 3, Math.floor(f / 3)];
       const field = first.filter(
@@ -2657,9 +2658,8 @@ test(
       const top = [...count.values()].sort((a, b) => b - a).slice(0, 3);
       expect(top.reduce((a, b) => a + b, 0) / field.length, JSON.stringify([...count])).toBeGreaterThanOrEqual(0.8);
     }
-    const red = first.filter(([r, g]) => r! > 150 && g! < 0.5 * r!);
-    expect(red).toEqual([]);
-    expect(first.every(([r, g, b]) => r! > 150 && g! > 80 && b! < g!)).toBe(true); // Honig: warm, hell
+    // Feuer: warm und hell (viel Rot, Grün nie über Rot, Blau unter Grün), nie Rosa, nie Schwarz
+    expect(first.every(([r, g, b]) => r! > 150 && g! <= r! + 4 && b! < g!)).toBe(true);
     const changed = (a: number[][], b: number[][]) =>
       a.filter((p, i) => p.some((v, k) => Math.abs(v - b[i]![k]!) > 6)).length / a.length;
     // 3D: die Textur der Block-Lava (im Bild verschiebt die Kamera beim Ausschwingen jeden Punkt um Bruchteile eines

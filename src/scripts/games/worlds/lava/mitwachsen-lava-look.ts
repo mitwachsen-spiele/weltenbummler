@@ -20,8 +20,9 @@ export const isGlut = (c: Pick<Cell, 'ground' | 'region'>) => c.ground === 'lava
 export const DOT = 1 / 8;
 
 /**
- * Glutfuge auf dem Krustensaum (x, y): ein kleiner Punkt Honig an einer Fuge des Blocks [quer, nach vorn] als Anteil
- * eines Felds, auf gut jedem dritten Feld, fest je Feld; sonst null. Nur wenige, klein und gedämpft: Er leuchtet nie
+ * Glutfuge auf dem Krustensaum (x, y): ein kleiner glühend roter Riss (seit #137 Aufgabe 3, vorher ein Punkt Honig) an
+ * einer Fuge des Blocks [quer, nach vorn] als Anteil eines Felds, auf gut jedem dritten Feld, fest je Feld; sonst null.
+ * Nur wenige und klein, dunkler als jede Lava: So bleibt die Lava das Hellste
  */
 export function crustDot(x: number, y: number): readonly [number, number] | null {
   const n = hash(125, x, y, 7);

@@ -133,12 +133,13 @@ describe('Krustensaum: dunkle Kruste mit Glutfugen (Aufgabe 18, seit #125 Ufer A
     for (const g of GLUT) expect(contrast(CRUST.top, g), g).toBeGreaterThanOrEqual(3.4);
     for (const g of GLUT) expect(contrast(CRUST.side, g), g).toBeGreaterThanOrEqual(3);
     expect(contrast(CRUST.top, mapColor({ ...floor, ground: 'lava' })), 'Karte').toBeGreaterThanOrEqual(3.5);
-    // die Glutfuge ist gedämpft: dunkler als jede Farbe der Lava am Tag, kein Rot, kein Gold
+    // die Glutfuge ist ein roter Riss (#137 Aufgabe 3): dunkler als jede Farbe der Lava am Tag, kein Gold
     for (const pal of GLUT_DAY)
       for (const g of Object.values(pal)) expect(luminance(CRUST.fuge)).toBeLessThan(luminance(g));
     expect(GLUT_NIGHT).toHaveLength(3);
     expect(CRUST.fuge).not.toBe(ACTION_GOLD);
-    for (const c of Object.values(CRUST)) expect(reddish(c), c).toBe(false);
+    expect(reddish(CRUST.fuge)).toBe(true); // glüht rot …
+    for (const c of [CRUST.top, CRUST.side]) expect(reddish(c), c).toBe(false); // … in der matten Kruste
     expect(chroma(CRUST.top)).toBeLessThanOrEqual(10); // matt, kein Schein
   });
 

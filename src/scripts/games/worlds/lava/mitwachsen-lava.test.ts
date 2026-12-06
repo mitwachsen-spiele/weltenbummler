@@ -323,10 +323,18 @@ describe('Lava-Welt: Paket und Entwickler-Schalter', () => {
       const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) as [number, number, number];
       return r > 150 && g < 90 && b < 90;
     };
-    for (const c of Object.values(LAVA_COLORS.glut)) expect(red(c), c).toBe(false);
-    expect(red('#b8380a')).toBe(true); // die Prüfung erkennt das alte Rost
+    // Feuerfarben (#137 Aufgabe 3): der äußere Ring Rot, das Herz hell
+    expect(red(LAVA_COLORS.glut.orange)).toBe(true);
+    expect(red(LAVA_COLORS.glut.glint)).toBe(false);
+    expect(red('#b8380a')).toBe(true); // die Prüfung erkennt Rot
     expect(THEME_COLORS.lava.glow).toBeDefined();
-    expect(red(THEME_COLORS.lava.glow!)).toBe(false); // auch die Lava der Torhäuser leuchtet nie Rot
+    // die Lava der Torhäuser leuchtet warm in Orangerot, nie Rosa
+    const [gr, gg, gb] = [1, 3, 5].map((i) => parseInt(THEME_COLORS.lava.glow!.slice(i, i + 2), 16)) as [
+      number,
+      number,
+      number,
+    ];
+    expect(gr > gg && gg > gb).toBe(true);
     const lava = { h: 0, ground: 'lava', deco: null, region: 'lava', solid: false, biome: 'lava' } as const;
     const wild = { ...lava, region: 'wild' } as const;
     const v3 = await pack.view3d!();

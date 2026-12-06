@@ -28,11 +28,12 @@ export const BASALT = { side: '#4a3a32', top: '#5a4638', fleck: '#6a5444' } as c
 /**
  * Krustensaum der Lava-Welt (`Cell.crust`, #125 Aufgabe 1, Ufer A „dunkle Kruste mit Glutfugen“): fast schwarzbraune
  * Krustenblöcke, deutlich dunkler als der Boden (`BASALT`), so bleibt die Lava das Hellste im Bild und der Rand sagt
- * „Stopp“ statt „hier lang“ wie früher der helle Bordstein. In den Fugen glimmt hier und da ein kleiner Punkt Honig
- * (`fuge`, `crustDot` in worlds/lava/mitwachsen-lava-look.ts): nur wenige, klein, gedämpft, er leuchtet nie. In 2D, 3D
- * und auf der Karte gleich. Geprüft in worlds/lava/mitwachsen-lava-orte.test.ts
+ * „Stopp“ statt „hier lang“ wie früher der helle Bordstein. In den Fugen glüht hier und da ein kleiner roter Riss
+ * (`fuge`, `crustDot` in worlds/lava/mitwachsen-lava-look.ts; seit #137 Aufgabe 3 Rot statt Honig): nur wenige, klein,
+ * dunkler als jede Lava. Seit #137 noch etwas dunkler (die rote Lava ist dunkler als der Honig davor; die Lava bleibt
+ * das Hellste). In 2D, 3D und auf der Karte gleich. Geprüft in worlds/lava/mitwachsen-lava-orte.test.ts
  */
-export const CRUST = { side: '#3a2d26', top: '#2e241f', fuge: '#c98a34' } as const;
+export const CRUST = { side: '#30251f', top: '#261d19', fuge: '#c23a1a' } as const;
 /**
  * Rundweg der Lava-Welt um den Glutsee (`Cell.trail`, #125 Aufgabe 2, Wege C): helle, flache Basaltplatten, deutlich
  * heller als der Boden und ganz anders als die fast schwarze Kruste am Saum, so folgt das Kind ihm einmal herum. In 2D,
