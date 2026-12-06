@@ -3,15 +3,15 @@
 // Zuhause (seit Aufgabe 2: Kachelofen-Bett, Glutpfütze, Kürbisse und Futterkrippe, Warmquelle und Steinschale,
 // Säulendach, Klangstein am Bett, Pünktchens warmer Stein; Aussehen in mitwachsen-lava-home-look.ts), seit #125 Aufgabe
 // 2 ein runder Krater: Glutsee mit der Insel des Kochtopfbergs, Rundweg aus hellen Platten (zugleich der freigehaltene
-// Ring des Stapftopfs), Rand aus Lava und Dampfbank, Lava-Damm vom Gang, Krustensaum, Terrassenberg, Säulenfeld,
-// Farnhain, hohe Wegzeichen, Plätze für Drehkran und Glutballon (mitwachsen-lava.ts) und die Zeichenteile (view-2d.ts,
+// Ring, auf dem bis #125 Aufgabe 3 der Stapftopf fuhr), Rand aus Lava und Dampfbank, Lava-Damm vom Gang, Krustensaum, Terrassenberg, Säulenfeld,
+// Farnhain, hohe Wegzeichen, Plätze für Hebekran und Glutballon (mitwachsen-lava.ts) und die Zeichenteile (view-2d.ts,
 // mitwachsen-lava-rand-look.ts). Die Basaltbrücken aus Aufgabe 4 fallen mit dem Krater weg. Aufgabe 5: Pünktchen, der Salamander, als Bote
 // (`rules.herald`, mitwachsen-puenktchen.ts: fällig beim Einschlafen, wenn alle Arten samt Wolken getroffen sind; seit
 // Aufgabe 14 steht morgens der Glutballon neben dem Bett und fliegt zum Vorfeld, mitwachsen-ballon-tor.ts, dort wartet
 // er, klopft, legt die Plattenreihe und hüpft voraus) samt der Glutkaskade am Lavator (`rules.ritual`,
-// mitwachsen-glut.ts), Modell (`PUNKT_FINE`) und Spielstand (mitwachsen-lava-save.ts). Aufgabe 7: der Stapftopf, die
-// Rundfahrt um den Glutsee, mit Zahlensteinen (`rules.more`, mitwachsen-topf.ts, Bild und Ton in
-// mitwachsen-topf-look.ts). Hinter dem Schalter `LAVA_LIVE` (src/data/games/mitwachsen-live.ts), seit Aufgabe 12 an:
+// mitwachsen-glut.ts), Modell (`PUNKT_FINE`) und Spielstand (mitwachsen-lava-save.ts). Aufgabe 7 (seit #125 Aufgabe 3 das
+// Topfboot): die Rundfahrt auf dem Glutsee um die Insel, mit Zahlensteinen (`rules.more`, mitwachsen-topf.ts, Bild und
+// Ton in mitwachsen-topf-look.ts). Hinter dem Schalter `LAVA_LIVE` (src/data/games/mitwachsen-live.ts), seit Aufgabe 12 an:
 // Das Spiel holt dieses Paket, sobald Pünktchen kommen kann (`lavaWanted`) oder das Lavator eine Rolle spielt; bis dahin
 // holte es nur der Entwickler-Schalter (`/?entwickler=lava`, mitwachsen-dev.ts). Seit Aufgabe 9 Wetter und Licht (mitwachsen-lava-wetter.ts: Geysirsteine pusten beim
 // Hineinlaufen, `rules.bump`; Glitzi führt zu ihnen, `sights`). Nichts außerhalb dieses Ordners importiert statisch
@@ -19,8 +19,10 @@
 // (scripts/verify-bundles.ts). Sein 3D-Teil (view-3d.ts) kommt erst, wenn die 3D-Ansicht ihn will (`view3d`):
 // `_astro/welt-lava-3d.<hash>.js`, ebenfalls mit eigener Grenze. Aufgabe 6: der Glutballon, das Pendel zur Lichtung
 // (`rules.vehicle`, mitwachsen-ballon.ts; seine Fahrregeln bringt das Paket der Fahrzeuge), vom ersten Besuch an da,
-// sein Halt lockt bis zur ersten Fahrt (`haltSight`). Aufgabe 8: der Drehkran, die zweite Rundfahrt: ein Topf am Arm,
-// einmal herum über dem See (`rules.more`, mitwachsen-kran.ts, Bild und Ton in mitwachsen-kran-look.ts).
+// sein Halt lockt bis zur ersten Fahrt (`haltSight`). Aufgabe 8 (seit #125 Aufgabe 3 der Hebekran): hebt den Topf am Arm
+// auf den Terrassenberg und wieder hinunter (`rules.more`, mitwachsen-kran.ts, Bild und Ton in mitwachsen-kran-look.ts).
+// Jedes Fahrzeug hat seine Aufgabe (#125, Ballon A): der Ballon bringt in die Welt und hinaus, das Topfboot fährt über
+// den See, der Kran bringt auf den Berg, die Obsidianrutsche hinunter.
 // Aufgabe 3: die acht Tierarten mit Modellen (`models`, `outlines`, `dressed`), Lieblingsorten (`spawnsOf` im Bau) und
 // Begegnung (`MEET_SIGHTS`, mitwachsen-lava-tiere.ts). Aufgabe 10: die Spielorte (mitwachsen-lava-spielorte.ts:
 // Zahlenpfad, Säulenorgel, Obsidianrutsche als weiteres Fahrzeug in `rules.more`, Kullerglut, Steinmännchen; alle
@@ -61,10 +63,10 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   build: buildLava,
   place: placeLava,
   // Hineinlaufen in einen Geysirstein (Aufgabe 9, mitwachsen-lava-wetter.ts), Betreten eines Zahlensteins des
-  // Stapftopfs; Pünktchen, der Bote (mitwachsen-puenktchen.ts), und die Glutkaskade am Lavator (mitwachsen-glut.ts); der
-  // Glutballon (mitwachsen-ballon.ts): Pendel zwischen der Bucht und dem Basaltkreis am Portalstein der Lichtung; der
-  // Stapftopf, die Rundfahrt um den Glutsee (Aufgabe 7, mitwachsen-topf.ts), und der Drehkran, einmal herum über dem See
-  // (Aufgabe 8, mitwachsen-kran.ts; Fahrregeln aus dem Paket der Fahrzeuge)
+  // Topfboots; Pünktchen, der Bote (mitwachsen-puenktchen.ts), und die Glutkaskade am Lavator (mitwachsen-glut.ts); der
+  // Glutballon (mitwachsen-ballon.ts): Pendel zwischen der Bucht und dem Basaltkreis am Portalstein der Lichtung; das
+  // Topfboot, die Rundfahrt auf dem Glutsee (mitwachsen-topf.ts), und der Hebekran auf den Terrassenberg
+  // (mitwachsen-kran.ts; Fahrregeln aus dem Paket der Fahrzeuge)
   rules: {
     bump: (s, c, x, y, events, move) =>
       geyserBump(s, c, x, y, events, move) ||
@@ -78,8 +80,8 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     more: [topf, kran, obsidian],
   },
   // die Geysirsteine, bis einer angestoßen ist (zum nächsten vom Bett aus
-  // führt Glitzi, sonst der Funkelfreund); die Halte des Glutballons, des Stapftopfs und des Drehkrans locken bis zur
-  // ersten Fahrt, die Zahlensteine des Stapftopfs, bis einer betreten ist (alles vom ersten Besuch an), Glitzi führt hin
+  // führt Glitzi, sonst der Funkelfreund); die Halte des Glutballons, des Topfboots und des Hebekrans locken bis zur
+  // ersten Fahrt, die Zahlensteine des Topfboots, bis einer betreten ist (alles vom ersten Besuch an), Glitzi führt hin
   // jede der acht Arten am Tagesplatz ihres ersten Tiers, bis ein Tier von ihr getroffen ist (Aufgabe 3, mitwachsen-lava-tiere.ts)
   sights: [
     GEYSER_SIGHT,

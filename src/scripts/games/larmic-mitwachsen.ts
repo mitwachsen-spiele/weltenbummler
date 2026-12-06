@@ -766,12 +766,15 @@ class LarmicMitwachsen extends HTMLElement {
     if (fx?.voice) this.sfx.say(fx.voice); // ein eingesprochener Satz (Wolkenwelt: „Halt dich gut fest!“)
     if (fx?.who) this.hops.set(fx.who, now);
     if (fx?.who && fx.heart) this.float('heart', fx.who, GAME_COLORS.heart, now + 150);
+    const [x, y, h] = [e.x, e.y, this.world.cell(e.x, e.y).h]; // Ort statt Wesen: die Glutschnecke auf der Tierinsel
+    const spot = { who: 'spot', x, y, age: 0 };
+    if (fx?.heartAt !== undefined)
+      this.floats.push({ ...spot, kind: 'heart', color: GAME_COLORS.heart, born: now + 150, z: h + fx.heartAt });
     for (const id of fx?.chorus ?? []) this.hops.set(id, now + CHORUS_MS); // antworten kurz danach (Pfeif-Gruß)
-    if (fx?.burst) this.burst('', fx.burst, 24, { x: e.x, y: e.y, z: this.world.cell(e.x, e.y).h + 0.4 });
-    if (fx?.zzz && !this.reduced.matches) {
-      const z = this.world.cell(e.x, e.y).h + 1.2; // ein schlafendes Fahrzeug: Zzz über dem Dach (Ort statt Wesen)
-      this.floats.push({ kind: 'zzz', who: 'spot', color: GAME_COLORS.star, born: now, x: e.x, y: e.y, z, age: 0 });
-    }
+    if (fx?.burst) this.burst('', fx.burst, 24, { x, y, z: h + 0.4 });
+    // ein schlafendes Fahrzeug: Zzz über dem Dach (Ort statt Wesen)
+    if (fx?.zzz && !this.reduced.matches)
+      this.floats.push({ ...spot, kind: 'zzz', color: GAME_COLORS.star, born: now, z: h + 1.2 });
     if (e.type === 'herald' && e.relay) this.relay();
     if (e.persist) this.save();
   }

@@ -4,8 +4,8 @@
 // oder ohne Kürbis; das Stück wird bei `pick`, `feed`, `pour` und `regrow` neu gebaut), Futterkrippe und Steinschale
 // (leer oder voll), Warmquelle, Säulendach (das Vordach vor der Figur durchsichtig), Pünktchens warmer Stein
 // (mitwachsen-lava-home-look.ts, wie in 2D) und das Kachelofen-Bett (`bedFrame`). Seit Aufgabe 9 Geysirsteine, Glutbäume und Blubberschlamm (Quader wie in 2D)
-// und die Herdplatten-Nacht (`cool`). Aufgabe 7: Basaltkreis und Zahlensteine des Stapftopfs (mitwachsen-topf-look.ts;
-// den Topf selbst zeichnet die Ebene der Körper). Aufgabe 8: Mast und Basaltkreis des Drehkrans (mitwachsen-kran-look.ts). Braucht Three.js (wie die 3D-Ansicht) und kommt darum erst, wenn die 3D-Ansicht
+// und die Herdplatten-Nacht (`cool`). Aufgabe 7: Steg, Zahlensteine und Tierinsel des Topfboots (mitwachsen-topf-look.ts;
+// den Topf selbst zeichnet die Ebene der Körper). Aufgabe 8: Mast und Basaltkreise des Hebekrans (mitwachsen-kran-look.ts). Braucht Three.js (wie die 3D-Ansicht) und kommt darum erst, wenn die 3D-Ansicht
 // es will (`pack.view3d`, index.ts). #125 Aufgabe 1: dunkle Kruste mit Glutfugen (`crustOf`), Basaltbrocken an den Orten
 // (`brocken`). #125 Aufgabe 2: Rundweg aus hellen Platten (`TRAIL_3D`), Dampfbank und Sockel der Wegzeichen
 // (mitwachsen-lava-rand-look.ts). Im Build
@@ -61,15 +61,16 @@ export const view3d: View3D = {
     geysir: wetterDeco,
     glutbaum: wetterDeco,
     lavamud: wetterDeco,
-    potstop: topfDeco, // Stapftopf (Aufgabe 7): Kreis und Zahlensteine
+    potstop: topfDeco, // Topfboot (#125 Aufgabe 3): Steg und Zahlensteine
     potstone: topfDeco,
+    potisle: topfDeco, // Tierinsel im Glutsee (#125 Aufgabe 3)
     pumpkin: home,
     basaltcrib: home,
     warmspring: home,
     stonebowl: home,
     pillarroof: home,
     warmstone: home,
-    cranemast: kranDeco, // Drehkran (Aufgabe 8): Mast und Kreis
+    cranemast: kranDeco, // Hebekran (#125 Aufgabe 3): Mast und Kreise
     cranestop: kranDeco,
     lavanum: playDeco, // Spielorte (Aufgabe 10)
     lavaorgan: playDeco,

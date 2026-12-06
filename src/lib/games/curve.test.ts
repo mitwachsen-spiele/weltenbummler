@@ -137,4 +137,17 @@ describe('cellsAlong: die Felder unter dem Bogen', () => {
     expect(arcAt([], 1)).toBe(0);
     expect(arcAt([2], 1)).toBe(2);
   });
+
+  it('ein Feld knapp links der 0 heißt 0, nicht -0', () => {
+    const c = roundPath(
+      [
+        [-0.3, -0.2],
+        [-0.3, 3],
+      ],
+      1,
+    );
+    const { path } = cellsAlong(c);
+    expect(path[0]).toEqual([0, 0]);
+    expect(path.flat().some((v) => Object.is(v, -0))).toBe(false);
+  });
 });

@@ -18,7 +18,7 @@
 // wenn die Figur am leeren Halt steht.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Der Schlitten“ und „Tok und die Bahn“, Fahren)
 
-import { gait, ramp, seenRest } from '../../../../lib/games/ramp';
+import { dip, gait, ramp, seenRest } from '../../../../lib/games/ramp';
 import { DIRS } from '../../../../lib/games/front';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDE_PRELOAD, alwaysThere, type RideId } from '../../../../data/games/mitwachsen-rides';
@@ -352,6 +352,25 @@ function tunnelAhead(c: Ctx, ride: Ride, from: number, to: number, here = from):
   return undefined;
 }
 
+/**
+ * Unterwegs am Weg: Auf der Festfahrt winken die Tiere, und das Fahrzeug selbst schaut, woran es gerade vorbeifährt
+ * (`Vehicle.pass`: das Topfboot an der Tierinsel); `was` der Fortschritt vor diesem Takt
+ */
+function passBy(c: Ctx, s: Rider, world: World, was: number, events: RideEvents) {
+  if (s.ride!.feast) cheer(c, s, world, events, false);
+  c.v.pass?.(s, world, was, events);
+}
+
+/**
+ * So weit fährt es in diesem Takt: sein Tempo, sanft anfahren und ankommen (`RideRoute.ease`), im Bild gleichmäßig
+ * (`RideRoute.seen`: der Glutballon), an langsamen Stellen weich langsamer (`RideRoute.slow`: das Topfboot an seinen
+ * Höhepunkten)
+ */
+function stepAt(r: RideRoute, ride: Ride, len: number): number {
+  const slow = r.slow ? dip(ride.pos, r.slow.at, r.slow.width) : 1;
+  return ride.speed * ramp(ride.pos, len, r.ease) * gait(r.seen, ride.pos) * slow;
+}
+
 /** Ein Takt unterwegs: hält vor Tieren, sonst ein Stück weiter; Tunnel, Wechsel der Gegend, Winken am Weg, Ankunft */
 function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
   const ride = s.ride!;
@@ -374,8 +393,8 @@ function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
   // beginnt die Fahrt mitten auf der Strecke (`Ride.from`), schaut der erste Schritt auch auf die Felder bis zum Start:
   // Liegt der Tunnel schon näher als `WARN`, kommt das „Uh-uh“ gleich
   const first = ride.from !== undefined && ride.pos === ride.from.pos;
-  // sanft anfahren und ankommen (`RideRoute.ease`), im Bild gleichmäßig (`RideRoute.seen`): der Glutballon
-  const v = ride.speed * ramp(ride.pos, len, c.r.ease) * gait(c.r.seen, ride.pos);
+  const v = stepAt(c.r, ride, len);
+  const was = ride.pos;
   ride.pos = goal - ride.pos - v < EPS ? goal : ride.pos + v;
   const warn = tunnelAhead(c, ride, first ? i + 1 - WARN : i + 1, Math.floor(ride.pos + EPS), i);
   if (warn) events.push(ev(c, 'tunnel', warn));
@@ -384,7 +403,7 @@ function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
   const realm = world.realm(p.x, p.y);
   if (x !== p.x || y !== p.y) s.player = { x, y, dir: dirTo(x - p.x, y - p.y) };
   if (world.realm(x, y) !== realm) events.push({ type: 'realm', to: world.realm(x, y) });
-  if (ride.feast) cheer(c, s, world, events, false);
+  passBy(c, s, world, was, events);
   if (ride.pos < len || moreLaps(ride)) return; // es kommen noch Runden: im nächsten Takt weiter
   ride.phase = 'arrive';
   ride.at = s.tick;

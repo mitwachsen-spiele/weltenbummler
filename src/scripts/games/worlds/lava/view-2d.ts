@@ -12,8 +12,8 @@
 // Kronen am Abend (`bodies`, gleich in 2D und 3D) samt ihren Tönen (`ambient`, `score`); die Lava kühlt zur Bettzeit
 // und nachts ab wie eine Herdplatte (`cool`), der Abend ist hier Bernstein (`dusk`). Aufgabe 6:
 // der Glutballon mit Basaltkreisen, Pünktchens Stein und Pünktchen, seine Töne und sein „Gute Nacht“
-// (mitwachsen-ballon-look.ts; Körper zeichnet auch die 3D-Ansicht). Aufgabe 7: der Stapftopf mit Basaltkreis,
-// Zahlensteinen, Höhepunkten und Tönen (mitwachsen-topf-look.ts). Aufgabe 8: der Drehkran mit Mast, Basaltkreis, Arm,
+// (mitwachsen-ballon-look.ts; Körper zeichnet auch die 3D-Ansicht). Aufgabe 7: das Topfboot mit Steg,
+// Zahlensteinen, Tierinsel, Höhepunkten und Tönen (mitwachsen-topf-look.ts). Aufgabe 8: der Hebekran mit Mast, Kreisen, Arm,
 // Topf und Spieluhr (mitwachsen-kran-look.ts). #125 Aufgabe 1 (Block-Lava): auf dem dunklen Krustensaum hier und da eine
 // Glutfuge (`ground`, `crustBox`), einzelne Basaltbrocken an den Orten (`brocken`). #125 Aufgabe 2 (Krater): Dampfbank
 // am Rand, hohe Wegzeichen auch über dem Nebel, die kleine Fontäne in der Glutpfütze am Bett
@@ -49,9 +49,9 @@ import { fillDeco, ventBodies } from './mitwachsen-lava-fill-look';
 
 /** Töne von Geysiren, Blasen und Schlamm (je Wolke bzw. Blase einmal) */
 const sound = new WetterSound();
-/** Töne des Stapftopfs aus dem Fortschritt seiner Fahrt („tapp“, Höhepunkte) */
+/** Töne des Topfboots aus dem Fortschritt seiner Fahrt (nur an den Höhepunkten) */
 const topfSound = new TopfFx();
-/** Töne des Drehkrans aus dem Fortschritt seiner Fahrt (Spieluhr, über dem See) */
+/** Töne des Hebekrans aus dem Fortschritt seiner Fahrt (Glockenspiel oben über dem Berg) */
 const kranSound = new KranFx();
 
 /**
@@ -83,15 +83,16 @@ export const view: View2D = {
     geysir: wetterDeco,
     glutbaum: wetterDeco,
     lavamud: wetterDeco,
-    potstop: topfDeco, // Stapftopf (Aufgabe 7): Basaltkreis am Halt und Zahlensteine
+    potstop: topfDeco, // Topfboot (#125 Aufgabe 3): Steg und Zahlensteine
     potstone: topfDeco,
+    potisle: topfDeco, // Tierinsel im Glutsee (#125 Aufgabe 3)
     pumpkin: home,
     basaltcrib: home,
     warmspring: home,
     stonebowl: home,
     pillarroof: home,
     warmstone: home,
-    cranemast: kranDeco, // Drehkran (Aufgabe 8): Mast und Basaltkreis am Halt
+    cranemast: kranDeco, // Hebekran (#125 Aufgabe 3): Mast und Basaltkreise der Halte
     cranestop: kranDeco,
     lavanum: playDeco, // Spielorte (Aufgabe 10)
     lavaorgan: playDeco,
@@ -112,8 +113,8 @@ export const view: View2D = {
   dusk: LAVA_COLORS.amber, // Bernsteinabend
   foot: (_world, c, x, y) => (FOOTED.has(c.deco) ? [x + 0.5, y + 0.5, c.h, 0.42, 0.32] : null),
   bedFrame: (c) => (c.biome === 'lava' ? LAVA_BED : null), // Kachelofen-Bett
-  // Pünktchen, sein Stein und die Plattenreihe; Wetter und Licht (Aufgabe 9); der Glutballon (Aufgabe 6); der Stapftopf
-  // am Kreis und unterwegs (Aufgabe 7); Topf und Arm des Drehkrans (Aufgabe 8); Wegzeichen und Fontäne (#125)
+  // Pünktchen, sein Stein und die Plattenreihe; Wetter und Licht (Aufgabe 9); der Glutballon (Aufgabe 6); das Topfboot
+  // am Steg und unterwegs mit der Glutschnecke auf der Tierinsel (#125 Aufgabe 3); Topf und Arm des Hebekrans; Wegzeichen und Fontäne (#125)
   bodies: (state, world, at) => [
     ...markBodies(state, world), // hohe Wegzeichen, auch über dem Nebel (#125 Aufgabe 2)
     ...fountainBodies(state, world, at), // die kleine Fontäne in der Glutpfütze am Bett, stumm
@@ -128,11 +129,11 @@ export const view: View2D = {
     ...festBodies(state, world, at), // nach der Festfahrt des Glutballons fünf Dampfwölkchen (Aufgabe 10)
     ...ventBodies(state, world, at), // Wölkchen über den Dampflöchern (Aufgabe 18)
   ],
-  // Wetter und Licht; „tapp“ und die Höhepunkte des Stapftopfs unterwegs, die Spieluhr des Drehkrans
+  // Wetter und Licht; die Höhepunkte des Topfboots unterwegs, das Glockenspiel des Hebekrans oben
   ambient: (world, state, now, explored, still) => [
     ...sound.take(world, state, now, explored, still),
     ...topfSound.ambient(world, state),
-    ...kranSound.ambient(state),
+    ...kranSound.ambient(state, world),
   ],
   // ein Geysirstein pustet, ein Zahlenstein klingt, eine Art, die noch niemand getroffen hat, ruft an ihrem
   // Lieblingsort (Aufgabe 3), Pünktchen antwortet am warmen Stein

@@ -121,6 +121,12 @@ export type RideRoute = {
    * fliegt (`gait` in src/lib/games/ramp.ts). Fehlt: jedes Feld ein Feld
    */
   seen?: readonly number[];
+  /**
+   * Langsamere Stellen unterwegs (das Topfboot an seinen Höhepunkten, #125 Aufgabe 3): an jeder Stelle `at` (Fortschritt,
+   * je Runde gleich) wird es über `width` Felder davor und danach weich langsamer und wieder schneller, ohne anzuhalten
+   * (`dip` in src/lib/games/ramp.ts); die Fahrt dauert dadurch etwas länger als `rideTicks`
+   */
+  slow?: { at: readonly number[]; width: number };
 };
 
 /** Die Fahrzeuge der Pakete `packs`: je Paket seines (`rules.vehicle`) und seine weiteren (`rules.more`) */
@@ -173,6 +179,11 @@ export type Vehicle = {
   feast?(s: Rider, world: World): boolean;
   exit?(s: Rider, world: World, end: End): readonly Point[];
   onward?(s: Rider, world: World, at: End): { to: End; pos: number } | undefined;
+  /**
+   * Bei jedem Takt unterwegs, nachdem es weitergefahren ist (das Topfboot, #125 Aufgabe 3: fährt es an der Insel vorbei,
+   * gilt die Glutschnecke dort als getroffen); `from` der Fortschritt vor dem Takt (in derselben Runde: `from` ≤ `ride.pos`)
+   */
+  pass?(s: Rider, world: World, from: number, events: RideEvents): void;
   /** Rundfahrt (`RideRoute.loop`): so viele Runden fährt sie beim nächsten Einsteigen (1 bis `MAX_LAPS`; ohne: eine) */
   laps?(s: Rider, world: World): number;
   /**

@@ -107,34 +107,45 @@ export const LAVA = {
    */
   lane: { at: [0, 24] as Spot, rx: 10, ry: 8.5, start: [8, 18] as Spot, trail: 3 },
   /**
-   * Der Stapftopf (Aufgabe 7): Halt auf einem Basaltkreis `halt` am Anfang des Rings (zur Bucht hin), davor drei
-   * Zahlensteine `stones` 1 bis 3 in einer Reihe (dunkler Basalt, begehbar: so viele Runden). Höhepunkte unterwegs `marks`
-   * 1 bis 3 in der Reihe der Runde (vom Halt aus erst nach rechts), je das Feld des Rings am nächsten bei der Lage: 1 am
-   * Ostufer (eine große Blase steigt im See bei `bubble`), 2 am Nordufer, 3 am Westufer, wo der Kochtopfberg auf seiner
-   * Insel `answer` zurückpustet
+   * Das Topfboot (#125 Aufgabe 3, Topf A „Topfboot – Rundfahrt auf dem großen Lava-See“; bis dahin der Stapftopf aus
+   * Aufgabe 7, der auf Beinen um den See stapfte). Am Vorderufer des Glutsees, zum Bett hin, liegt sein Steg `halt` auf
+   * dem Krustensaum (ein dunkler Basaltsteg, begehbar); davor auf dem Rundweg drei Zahlensteine `stones` 1 bis 3 (so viele
+   * Runden). Der Topf schwimmt gleich vor dem Steg auf der Lava und gleitet einmal um die Insel des Kochtopfbergs: eine
+   * Ellipse `loop` um die Mitte des Sees (vorn genau vor dem Steg, so beginnt und endet die Runde dort, ohne zu wenden).
+   * Höhepunkte `marks` 1 bis 3 in der Reihe der Runde (vom Steg aus erst nach rechts), je die Stelle der Runde am
+   * nächsten bei der Lage: 1 am Ostufer an der kleinen Tierinsel `islet` (darauf sitzt die Glutschnecke, Kritik „Tiere
+   * passen nicht zu den Fahrten“; der Glutklecks kommt mit Aufgabe 5 dazu), 2 hinten, wo eine große Blase im See bei
+   * `bubble` steigt, 3 am Westufer, wo der Kochtopfberg auf seiner Insel `answer` zurückpustet. Unterwegs wird er an
+   * jedem Höhepunkt langsamer (`slow` Felder davor und danach) und wieder schneller
    */
   topf: {
-    halt: [9, 16] as Spot,
+    halt: [0, 17] as Spot,
     stones: [
-      [7, 14],
-      [9, 14],
-      [11, 14],
+      [-2, 15],
+      [0, 15],
+      [2, 15],
     ] as readonly Spot[],
+    loop: { rx: 4.8, ry: 5.8 },
+    islet: [6, 24] as Spot,
     marks: [
-      [10, 25],
-      [0, 33],
-      [-10, 24],
+      [5, 24],
+      [0, 30],
+      [-5, 24],
     ] as readonly Spot[],
-    bubble: [5, 25] as Spot,
+    bubble: [0, 28] as Spot,
     answer: [0, 24] as Spot,
+    slow: 5,
   },
   /**
-   * Drehkran (Aufgabe 8) am Ostufer, außerhalb des Rings: `r` Felder ringsum eben und frei. Mast bei `at`, sein Halt
-   * (Basaltkreis) `halt` gleich davor zum See hin. Der Arm reicht `arm` Felder weit bis über die Mitte des Sees; auf der
-   * Runde zieht er sich hinter dem Mast bis auf `back` Felder ein (Radius `back` + (`arm` − `back`) · (1 + cos Winkel) / 2,
-   * Winkel 0 zum See), so bleibt der Topf über der Lava-Welt. Aufgabe 3 macht ihn zum Hebekran auf den Terrassenberg
+   * Der Hebekran (#125 Aufgabe 3, Kran A „Hebekran auf den Terrassenberg“; bis dahin der Drehkran aus Aufgabe 8, ein
+   * Karussell am See): Sein Mast `at` steht am Fuß des Terrassenbergs zum Rundweg hin (`r` Felder ringsum eben und frei),
+   * sein Halt unten `halt` (Basaltkreis am Rundweg) und sein Halt oben `top` (Basaltkreis auf dem Gipfel, neben dem großen
+   * Glutbaum) liegen gleich weit vom Mast, eine Viertelrunde voneinander: Der Arm hebt den Topf am Halt unten, schwenkt
+   * eine Viertelrunde und setzt ihn oben ab. `clear`: so hoch hängt der Topf über dem Gipfel, wenn er schwenkt. Hinunter
+   * geht es zu Fuß über die Terrassen oder mit der Obsidianrutsche; oben wohnen mit Aufgabe 5 Bimsschäfchen und
+   * Bernsteinkäfer
    */
-  crane: { at: [14, 24] as Spot, r: 1, arm: 14, back: 5, halt: [13, 24] as Spot },
+  crane: { at: [-11, 38] as Spot, r: 1, halt: [-8, 32] as Spot, top: [-17, 35] as Spot, clear: 0.7 },
   /** Halt des Glutballons in der Bucht (Basaltkreis, Aufgabe 6): `r` Felder ringsum eben und frei, rechts neben dem Zuhause */
   balloon: { at: [8, 11] as Spot, r: 1 },
   /** Platz des Klangsteins des Tors (zweite Fassung, sobald es die Geschichte gibt): rechts der Mündung, fern vom Zuhause */

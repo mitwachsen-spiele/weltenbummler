@@ -1,17 +1,22 @@
-// Der Stapftopf, die Rundfahrt der Lava-Welt (#96, Aufgabe 7 des Plans docs/games/lavawelt.md, Teil D) – rein, ohne
-// DOM: was der Bau setzt (`placeTopf`: Basaltkreis am Halt und drei Zahlensteine, vor der Suche, was man erreicht), was
-// die Fahr-Engine über ihn wissen muss (`topf`, `WorldRules.more`) und die Regeln zu Fuß (`topfBump`). Ein Kupfertopf
-// auf vier Stummelbeinen steht auf dem Basaltkreis gleich westlich neben dem Anfang seines Rings beim Dampftal; wer
-// hineinläuft oder ihn antippt, sitzt darin, und er stapft einmal auf dem freigehaltenen Ring (`LAVA.lane`, Felder mit
-// `Cell.lane` `'topf'`) um den Glutsee und zurück an den Kreis (`RideRoute.loop`). Er geht über keine Brücke, und unter
-// ihm liegt nie Lava: Der Ring ist Basalt außerhalb des Krustensaums. Er steht vom ersten Besuch der Lava-Welt an da
-// (`RideSpec.always`, ohne Stufe im Spielstand; „Alles auf einmal“), seine Zahlensteine wählen ebenso vom ersten Besuch
-// an die Runden (`Rider.laps`, nicht gespeichert, wie bei Funkel und der Glitzerblase). Unterwegs drei Höhepunkte mit
-// den Ziffern 1 bis 3 (`marksOf`; Bild und Ton in mitwachsen-topf-look.ts): 1 am See (eine große Blase), 2 an den
-// Geysiren, 3 der Berg antwortet. Glitzi, der Begleiter, sitzt auf dem Deckelknauf (`RideSpec.perch`).
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Stapftopf)
+// Das Topfboot, die Rundfahrt der Lava-Welt (#125 Aufgabe 3, Topf A; bis dahin der Stapftopf aus #96 Aufgabe 7, der auf
+// vier Beinen um den See stapfte) – rein, ohne DOM: was der Bau setzt (`placeTopf`: Steg am Vorderufer und drei
+// Zahlensteine, vor der Suche, was man erreicht), was die Fahr-Engine über das Boot wissen muss (`topf`, `WorldRules.more`)
+// und die Regeln zu Fuß (`topfBump`). Ein Kupfertopf ohne Beine schwimmt vor dem Steg auf der Lava; wer vom Steg
+// hineinläuft oder ihn antippt, sitzt darin, und er gleitet einmal um die Insel des Kochtopfbergs und legt wieder am Steg
+// an (`RideRoute.loop`). Er schwimmt (`RideRoute.air`): Die Figur steht in den Regeln auf dem Feld unter ihm, darunter
+// ist Lava, die Höhe kennt nur das Bild. Er fährt mit der gemeinsamen Glättung wie der Glutballon (#125, „Fahrten wie Zug
+// und Schlitten“): Die Runde ist eine glatte Ellipse (`roundPath`), die Felder folgen ihr (`cellsAlong`), er fährt sanft
+// an und legt sanft an (`RideRoute.ease`), im Bild gleichmäßig (`RideRoute.seen`), und an jedem Höhepunkt wird er weich
+// langsamer und wieder schneller (`RideRoute.slow`, Gleiten statt Stapfen). Er steht vom ersten Besuch der Lava-Welt an
+// da (`RideSpec.always`, „Alles auf einmal“), seine Zahlensteine wählen die Runden (`Rider.laps`, nicht gespeichert).
+// Unterwegs drei Höhepunkte mit den Ziffern 1 bis 3 (`marksOf`; Bild und Ton in mitwachsen-topf-look.ts): 1 an der
+// Tierinsel, wo die Glutschnecke sitzt (fährt er an ihr vorbei, gilt sie als getroffen, `pass`: Kritik „Tiere auf den
+// Inseln“), 2 hinten eine große Blase im See, 3 der Kochtopfberg pustet zurück. Glitzi, der Begleiter, sitzt auf dem
+// Deckelknauf (`RideSpec.perch`).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Topfboot)
 
-import { flightPath } from '../../../../lib/games/flight';
+import { cellsAlong, roundPath, type Curve } from '../../../../lib/games/curve';
+import { animalId } from '../../../../data/games/mitwachsen';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
@@ -21,9 +26,8 @@ import { withRiddenAlways } from '../../mitwachsen-ride-save';
 import { lapsIn, type RideRoute, type Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
 import { standHeight, type World } from '../../mitwachsen-world';
-import { lanePath } from './mitwachsen-lava';
 
-/** Kennung des Stapftopfs in `RIDES` */
+/** Kennung des Topfboots in `RIDES` (bis #125 der Stapftopf) */
 export const TOPF = 'topf';
 /** Sein Eintrag in `RIDES` */
 export const TOPF_SPEC = RIDES.find((r) => r.id === TOPF)!;
@@ -47,8 +51,8 @@ export function lavaField(world: World): ((u: number, o: number) => Point) | und
 }
 
 /**
- * Begehbare Felder der Lava-Welt nah bei `p`, nicht auf `skip` und nicht im Ring des Stapftopfs (dort stünde ein
- * wartendes Tier ihm im Weg), die nächsten zuerst; auch für den Drehkran (mitwachsen-kran.ts)
+ * Begehbare Felder der Lava-Welt nah bei `p`, nicht auf `skip` und nicht auf dem Ring des Rundwegs (`Cell.lane`, dort
+ * stünde ein wartendes Tier im Weg), die nächsten zuerst; auch für den Hebekran (mitwachsen-kran.ts)
  */
 export function seatsNear(world: World, p: Point, skip: ReadonlySet<string>): Point[] {
   const out: Point[] = [];
@@ -69,72 +73,138 @@ export function seatsNear(world: World, p: Point, skip: ReadonlySet<string>): Po
   return out;
 }
 
+/** So viele Wegpunkte hat die Ellipse der Runde (gerundet mit `BEND` wird daraus eine glatte Runde) */
+const POINTS = 16;
+/** Halbmesser der Bögen an den Wegpunkten (Felder) */
+export const BEND = 5;
+/** Über so viele Felder fährt es sanft an und legt sanft an (`RideRoute.ease`) */
+export const EASE = 6;
+
+/** Der Bogen einer Runde und je Feld die Stelle darauf (`cellsAlong`); das Bild liest ihn (`topfBend`) */
+export type Bend = { curve: Curve; arcs: readonly number[] };
+const bends = new WeakMap<RideRoute, Bend>();
+/** Der Bogen, dem die Runde `r` folgt (undefined: keine Runde des Topfboots) */
+export const topfBend = (r: RideRoute): Bend | undefined => bends.get(r);
+
+/**
+ * Wegpunkte der Runde [quer, vom Tor weg]: eine Ellipse (`LAVA.topf.loop`) um die Mitte des Sees, vom vordersten Punkt
+ * (gleich vor dem Steg) erst nach rechts, einmal herum und zurück zu ihm
+ */
+export function loopPoints(): [number, number][] {
+  const [cu, co] = LAVA.lake.at;
+  const { rx, ry } = LAVA.topf.loop;
+  return Array.from({ length: POINTS + 1 }, (_, k) => {
+    const a = -Math.PI / 2 + (2 * Math.PI * k) / POINTS;
+    return [cu + rx * Math.cos(a), co + ry * Math.sin(a)];
+  });
+}
+
 const routes = new WeakMap<World, RideRoute | null>();
 /**
- * Strecke des Stapftopfs (je Welt einmal): vom Basaltkreis auf den Ring, einmal herum und zurück auf den Kreis; die
- * Tiere warten neben dem Kreis (nicht auf den Zahlensteinen). Undefined ohne Lava-Welt, ohne Kreis oder ohne Ring
+ * Runde des Topfboots (je Welt einmal): vom Feld vor dem Steg einmal glatt um die Insel und zurück; jedes Feld darunter
+ * ist Lava. Die Tiere warten neben dem Steg (nicht auf den Zahlensteinen, nicht auf dem Rundweg). Undefined ohne
+ * Lava-Welt, ohne Steg oder wenn ein Feld der Runde keine Lava ist
  */
 export function topfRoute(world: World): RideRoute | undefined {
-  if (!routes.has(world)) {
-    const at = lavaField(world);
-    const halt = at?.(...LAVA.topf.halt);
-    const lane = at ? lanePath().map((p) => at(...p)) : [];
-    const ok =
-      !!halt && world.cell(...halt).deco === 'potstop' && lane.every((p) => world.cell(...p).lane?.ride === TOPF);
-    if (ok) {
-      const path = [...flightPath([halt, lane[0]!]), ...lane.slice(1), ...flightPath([lane[0]!, halt])];
-      const on = new Set(path.map((p) => key(...p)));
-      const seats = seatsNear(world, halt, new Set([...on, ...stonesIn(world).map((p) => key(...p))]));
-      routes.set(world, {
-        path,
-        stops: { home: halt, out: halt },
-        shed: [],
-        seats: { home: seats, out: seats },
-        on,
-        solo: true,
-        loop: true,
-      });
-    } else routes.set(world, null);
-  }
+  if (!routes.has(world)) routes.set(world, buildRoute(world));
   return routes.get(world) ?? undefined;
 }
 
-/** Die Zahlensteine einer Welt in der Reihe 1 bis 3 (leer ohne Lava-Welt oder ohne Stapftopf) */
+function buildRoute(world: World): RideRoute | null {
+  const at = lavaField(world);
+  const steg = at?.(...LAVA.topf.halt);
+  if (!at || !steg || world.cell(...steg).deco !== 'potstop') return null;
+  const curve = roundPath(
+    loopPoints().map(([u, o]) => at(u, o)),
+    BEND,
+  );
+  const { path, arcs } = cellsAlong(curve);
+  const seat = path[0]!;
+  if (Math.abs(seat[0] - steg[0]) + Math.abs(seat[1] - steg[1]) !== 1) return null; // gleich vor dem Steg
+  if (path.some(([x, y]) => world.cell(x, y).ground !== 'lava')) return null;
+  const on = new Set(path.map((p) => key(...p)));
+  const seats = seatsNear(world, steg, new Set([...on, ...stonesIn(world).map((p) => key(...p))]));
+  const r: RideRoute = {
+    path,
+    stops: { home: seat, out: seat },
+    shed: [],
+    seats: { home: seats, out: seats },
+    on,
+    solo: true,
+    loop: true,
+    air: true, // schwimmt: Die Figur steht in den Regeln auf der Lava darunter, die Höhe kennt nur das Bild
+    ease: EASE,
+    seen: arcs,
+    slow: { at: marksAt(path, at), width: LAVA.topf.slow },
+  };
+  bends.set(r, { curve, arcs });
+  return r;
+}
+
+/** Die Zahlensteine einer Welt in der Reihe 1 bis 3 (leer ohne Lava-Welt oder ohne Topfboot) */
 export function stonesIn(world: World): Point[] {
   const at = lavaField(world);
   return at ? LAVA.topf.stones.map(([u, o]) => at(u, o)).filter((p) => world.cell(...p).deco === 'potstone') : [];
 }
 
-const marks = new WeakMap<World, readonly number[]>();
 /**
- * Die drei Höhepunkte als Fortschritt auf der Strecke (Stelle in `path`, aufsteigend): je das Feld des Rings am nächsten
- * bei `LAVA.topf.marks` (1 am Südwestufer, 2 am Ostufer, 3 am Nordufer); leer ohne Stapftopf
+ * Die drei Höhepunkte als Fortschritt auf der Runde (Stelle in `path`, aufsteigend): je das Feld der Runde am nächsten
+ * bei `LAVA.topf.marks` (1 an der Tierinsel, 2 hinten an der Blase, 3 am Kochtopfberg), ohne Anfang und Ende am Steg
  */
-export function marksOf(world: World): readonly number[] {
-  let m = marks.get(world);
-  if (!m) {
-    const r = topfRoute(world);
-    const at = lavaField(world);
-    m =
-      r && at
-        ? LAVA.topf.marks.map(([u, o]) => {
-            const [x, y] = at(u, o);
-            const last = r.path.length - 2; // ohne die Rückkehr auf den Kreis
-            let best = 1;
-            for (let i = 1; i <= last; i++) {
-              const [px, py] = r.path[i]!;
-              const [bx, by] = r.path[best]!;
-              if (Math.hypot(px - x, py - y) < Math.hypot(bx - x, by - y)) best = i;
-            }
-            return best;
-          })
-        : [];
-    marks.set(world, m);
-  }
-  return m;
+function marksAt(path: readonly Point[], at: (u: number, o: number) => Point): number[] {
+  return LAVA.topf.marks.map(([u, o]) => {
+    const [x, y] = at(u, o);
+    let best = 1;
+    for (let i = 1; i < path.length - 1; i++) {
+      const [px, py] = path[i]!;
+      const [bx, by] = path[best]!;
+      if (Math.hypot(px - x, py - y) < Math.hypot(bx - x, by - y)) best = i;
+    }
+    return best;
+  });
 }
 
-/** Der Stapftopf für die Fahr-Engine: Eintrag, Runde, aussteigen neben dem Kreis, Runden der Zahlensteine */
+/** Die drei Höhepunkte als Fortschritt auf der Runde (aufsteigend); leer ohne Topfboot */
+export const marksOf = (world: World): readonly number[] => topfRoute(world)?.slow?.at ?? [];
+
+/** Die Tierinsel einer Welt (undefined ohne Lava-Welt oder ohne Insel) */
+export function isletIn(world: World): Point | undefined {
+  const p = lavaField(world)?.(...LAVA.topf.islet);
+  return p && world.cell(...p).deco === 'potisle' ? p : undefined;
+}
+
+/** Kennung der Glutschnecke, die auf der Tierinsel sitzt (das erste Tier ihrer Art, `animalId`) */
+export const ISLE_SNAIL = animalId('lava', 'glutschnecke');
+
+/**
+ * Am ersten Höhepunkt fährt das Boot langsam an der Tierinsel vorbei: Die Glutschnecke dort winkt (`cheer`; im Bild hüpft
+ * sie, ein Herz steigt über der Insel auf), und war sie noch nicht getroffen, gilt sie jetzt als getroffen (Kritik „Tiere
+ * auf den Inseln“: Zu Fuß kommt niemand hin) – mit dem Klang des ersten Treffens und gleich gespeichert (`first`,
+ * `persist`), auch mitten in einer späteren Fahrt. Kein Ereignis `sing`: Ihre Kennung gehört auch der Glutschnecke, die
+ * anderswo in der Lava-Welt umherkriecht, die hüpfte sonst dort
+ */
+const pass: NonNullable<Vehicle['pass']> = (s, world, from, events) => {
+  const ride = s.ride;
+  const isle = isletIn(world);
+  const m = marksOf(world)[0];
+  if (!ride || !isle || m === undefined || !(from < m && m <= ride.pos)) return;
+  const first = !s.met.includes(ISLE_SNAIL);
+  if (first) s.met = [...s.met, ISLE_SNAIL].sort();
+  events.push({
+    type: 'ride',
+    what: 'cheer',
+    id: TOPF,
+    x: isle[0],
+    y: isle[1],
+    who: ISLE_SNAIL,
+    ...(first && { first: true as const, persist: true as const }),
+  });
+};
+
+/**
+ * Das Topfboot für die Fahr-Engine: Eintrag, Runde, aussteigen neben dem Steg, Runden der Zahlensteine, an der Tierinsel
+ * vorbei (`pass`)
+ */
 export const topf: Vehicle = {
   spec: TOPF_SPEC,
   route: topfRoute,
@@ -143,6 +213,7 @@ export const topf: Vehicle = {
     s.packs = withRiddenAlways(s.packs, TOPF);
   },
   laps: (s) => lapsIn(s.laps?.[TOPF]),
+  pass,
 };
 
 /**

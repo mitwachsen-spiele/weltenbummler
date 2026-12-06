@@ -121,7 +121,8 @@ export const SPREAD = 2;
 export function cellsAlong(curve: Curve): { path: [number, number][]; arcs: number[] } {
   const cell = (s: number): [number, number] => {
     const p = curve.at(s);
-    return [Math.round(p.x), Math.round(p.y)];
+    // + 0 macht aus einer gerundeten -0 eine 0: Felder vergleichen Tests und Aufrufer mit toEqual/Object.is
+    return [Math.round(p.x) + 0, Math.round(p.y) + 0];
   };
   const path: [number, number][] = [cell(0)];
   const span: [number, number][] = [[0, 0]];

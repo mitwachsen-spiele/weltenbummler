@@ -1,6 +1,7 @@
-// Sanft anfahren und ankommen (#96, Aufgabe 19 „Ballon geschmeidig“): `ramp`, `rampTicks`, `seenRest`, `gait`.
+// Sanft anfahren und ankommen (#96, Aufgabe 19 „Ballon geschmeidig“): `ramp`, `rampTicks`, `seenRest`, `gait`; langsame
+// Stellen unterwegs (#125 Aufgabe 3, das Topfboot): `dip`.
 import { describe, expect, it } from 'vitest';
-import { CRAWL, GAIT, gait, ramp, rampTicks, seenRest } from './ramp';
+import { CRAWL, GAIT, SLOW, dip, gait, ramp, rampTicks, seenRest } from './ramp';
 
 describe('ramp: sanft anfahren und ankommen', () => {
   it('am Start und am Ziel langsam, dazwischen voll, weich und gleich an beiden Enden; ohne `ease` immer voll', () => {
@@ -49,5 +50,23 @@ describe('ramp: sanft anfahren und ankommen', () => {
     expect(gait([0, 0, 0], 0)).toBe(1);
     expect(gait([0], 0)).toBe(1);
     expect(gait(undefined, 3)).toBe(1);
+  });
+});
+
+describe('dip: langsame Stellen unterwegs', () => {
+  it('an jeder Stelle `SLOW`, weich davor und danach, außerhalb voll; ohne Stellen immer voll; nie ganz still', () => {
+    expect(dip(20, [20, 40], 5)).toBeCloseTo(SLOW);
+    expect(dip(40, [20, 40], 5)).toBeCloseTo(SLOW);
+    expect(dip(30, [20, 40], 5)).toBe(1);
+    expect(dip(15, [20, 40], 5)).toBe(1);
+    expect(dip(17, [20], 5)).toBeCloseTo(dip(23, [20], 5));
+    expect(dip(20, undefined, 5)).toBe(1);
+    expect(dip(20, [], 5)).toBe(1);
+    expect(dip(20, [20], 0)).toBe(1);
+    expect(SLOW).toBeGreaterThan(0);
+    for (let p = 15; p < 20; p += 0.25) {
+      expect(dip(p + 0.25, [20], 5)).toBeLessThanOrEqual(dip(p, [20], 5));
+      expect(dip(p, [20], 5) - dip(p + 0.25, [20], 5)).toBeLessThan(0.06); // kein Ruck
+    }
   });
 });

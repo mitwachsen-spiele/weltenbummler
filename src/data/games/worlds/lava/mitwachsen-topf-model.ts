@@ -1,12 +1,12 @@
-// Modell des Stapftopfs, der Rundfahrt der Lava-Welt (#96, Aufgabe 7), nur im Welt-Paket der Lava-Welt (Teile wie in
-// `front.ts`: vorn, rechts, unten, Länge, Breite, Höhe, Farbe, oben; eigene Voxel-Grafik, fein): ein großer, runder
-// Kupfertopf auf vier kurzen, dicken Stummelbeinen mit runden Tellerfüßen, wie ein Teekessel, der laufen gelernt hat.
-// Zwei Henkel sind seine Ohren, vorn zwei runde Bullaugen als freundliche Augen und darunter die Tülle als Nase, aus der
+// Modell des Topfboots, der Rundfahrt der Lava-Welt (#125 Aufgabe 3; bis dahin der Stapftopf aus #96 Aufgabe 7 mit vier
+// Stummelbeinen), nur im Welt-Paket der Lava-Welt (Teile wie in `front.ts`: vorn, rechts, unten, Länge, Breite, Höhe,
+// Farbe, oben; eigene Voxel-Grafik, fein): ein großer, runder Kupfertopf ohne Beine, der wie ein Kesselboot auf der Lava
+// schwimmt. Zwei Henkel sind seine Ohren, vorn zwei runde Bullaugen als freundliche Augen und darunter die Tülle als Nase, aus der
 // weiße Dampfringe kommen. Der Deckel steht hinten schräg offen wie ein Sonnendach (nie über der Figur: Von oben sieht
 // man das Kind), oben auf ihm der Knauf mit Kesselpfeife; dort sitzt Glitzi (`TOPF_SPARE`). Die Figur sitzt drin auf
 // einem weichen Kissen, der Rand reicht ihr bis zur Brust: geschlossen, nie offen wie eine Lore. Gold nur am Rand und nur bis zur ersten Fahrt. Kein Rot, keine Zähne,
 // keine Spitzen; der Dampf ist weiß. Dazu die Dampfringe, die große Blase im See und die leuchtende Ziffer der Höhepunkte.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Stapftopf)
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Topfboot)
 
 import type { Part } from '../../../../lib/games/front';
 import { LOOK, figureParts } from '../../mitwachsen';
@@ -20,8 +20,6 @@ export const TOPF_COLORS = {
   copper: COPPER,
   band: ['#8f5226', '#a8642f'], // dunkleres Band um den Bauch
   rim: ['#a85f2c', '#d48c50'], // Rand, Kupfer (bis zur ersten Fahrt Gold)
-  leg: ['#7a4a2a', '#94603a'],
-  foot: ['#4a3a32', '#5e4a3e'], // Tellerfüße aus Basalt
   brass: ['#c9973e', '#e3b45a'], // Fassung der Bullaugen, Kesselpfeife, Henkel
   glass: '#2e3a46',
   glint: '#ffe9a8',
@@ -33,14 +31,13 @@ export const TOPF_COLORS = {
   digit: '#ffe9a8', // Ziffer der Höhepunkte: Vanille, leuchtet weich
 } as const;
 
-/** Feinheit: Topf, Deckel und Rand aus Metall, Beine in Lack, Kissen aus Stoff, Füße schlicht */
+/** Feinheit: Topf, Deckel und Rand aus Metall, Kissen aus Stoff */
 const TOPF_DRESS: Dress = {
   [COPPER[0]]: { skin: 'metall' },
   [TOPF_COLORS.band[0]]: { skin: 'metall' },
   [TOPF_COLORS.rim[0]]: { skin: 'metall' },
   [TOPF_COLORS.lid[0]]: { skin: 'metall' },
   [TOPF_COLORS.brass[0]]: { skin: 'metall' },
-  [TOPF_COLORS.leg[0]]: { skin: 'lack' },
   [TOPF_COLORS.cushion[0]]: { skin: 'stoff' },
 };
 
@@ -50,25 +47,6 @@ const LOW = 0.2;
 const TOP = 0.64;
 /** Dicke der Wand */
 const WALL = 0.08;
-
-/** Stummelbein mit Tellerfuß an (f, r), um `lift` angehoben (stapfen) */
-const leg = (f: number, r: number, lift: number): Part[] =>
-  dress(
-    [
-      [f - 0.1, r - 0.1, lift, 0.2, 0.2, 0.04, ...TOPF_COLORS.foot],
-      [f - 0.06, r - 0.06, lift + 0.04, 0.12, 0.12, LOW - 0.04 - lift + 0.02, ...TOPF_COLORS.leg],
-    ],
-    TOPF_DRESS,
-  );
-/** Die Beine paarweise über Kreuz (vorn rechts mit hinten links): Schritt 0 alle unten, 1 und 2 je ein Paar oben */
-const LEGS = [0, 1, 2].map((step) =>
-  [
-    [0.22, 0.22],
-    [-0.22, -0.22],
-    [0.22, -0.22],
-    [-0.22, 0.22],
-  ].flatMap(([f, r], i) => leg(f!, r!, step && i < 2 === (step === 1) ? 0.06 : 0)),
-);
 
 /** Bauch und Wände: unten schmaler (rund), die Wand rings um die Figur, ein dunkles Band um den Bauch */
 const POT: readonly Part[] = dress(
@@ -167,18 +145,17 @@ const FIGURE: readonly Part[] = figureParts(LOOK)
   .map(([f, r, z, ...rest]): Part => [f, r, z + 0.06, ...rest]);
 
 /**
- * Der Stapftopf: Beine im Schritt `step` (0 still, 1 und 2 stapfend), goldener Rand bis zur ersten Fahrt (`gold`), die
- * Figur darin (`rider`), der Deckel zu zur guten Nacht (`shut`, nur ohne Figur)
+ * Das Topfboot: goldener Rand bis zur ersten Fahrt (`gold`), die Figur darin (`rider`), der Deckel zu zur guten Nacht
+ * (`shut`, nur ohne Figur). Die Unterkante des Bauchs liegt bei `POT_SIZE.low`: so tief taucht er in die Lava
  */
-export const topfParts = (k: { step?: number; gold?: boolean; rider?: boolean; shut?: boolean }): Part[] => [
-  ...(LEGS[k.step ?? 0] ?? LEGS[0]!),
+export const topfParts = (k: { gold?: boolean; rider?: boolean; shut?: boolean }): Part[] => [
   ...potParts(k),
   ...(k.shut && !k.rider ? LID_SHUT : LID_PARTS),
 ];
 
 /**
  * Der Topf allein, ohne Beine und Deckel: Bauch mit Kissen, Rand (Gold bis zur ersten Fahrt), Henkel, Gesicht und die
- * Figur darin (`rider`). Der Drehkran (#96, Aufgabe 8) hängt genau diesen Topf an seinen Arm
+ * Figur darin (`rider`). Der Hebekran (#125 Aufgabe 3) hängt genau diesen Topf an seinen Arm
  */
 export const potParts = (k: { gold?: boolean; rider?: boolean }): Part[] => [
   ...POT,

@@ -83,6 +83,7 @@ export type RideFx = {
   score: readonly Scored[];
   who?: string;
   heart?: true;
+  heartAt?: number; // ein Herz über dem Ort des Ereignisses, so hoch über seinem Boden (ein Wesen, das kein Tier ist)
   burst?: readonly string[];
   zzz?: true;
   chorus?: readonly string[];

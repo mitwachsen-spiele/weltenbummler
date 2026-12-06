@@ -1,15 +1,15 @@
-// Modell des Drehkrans, der zweiten Rundfahrt der Lava-Welt (#96, Aufgabe 8), nur im Welt-Paket der Lava-Welt (Teile wie
-// in `front.ts`: vorn, rechts, unten, Länge, Breite, Höhe, Farbe, oben; eigene Voxel-Grafik, fein). Der Topf ist der
-// Kupfertopf des Stapftopfs ohne Beine und Deckel (`potParts`): geschlossen, der Rand reicht der Figur bis zur Brust, sie
+// Modell des Hebekrans der Lava-Welt (#125 Aufgabe 3; bis dahin der Drehkran aus #96 Aufgabe 8), nur im Welt-Paket der
+// Lava-Welt (Teile wie in `front.ts`: vorn, rechts, unten, Länge, Breite, Höhe, Farbe, oben; eigene Voxel-Grafik, fein).
+// Der Topf ist der Kupfertopf des Topfboots ohne Deckel (`potParts`): geschlossen, der Rand reicht der Figur bis zur Brust, sie
 // sitzt auf dem weichen Kissen. Über ihm ein runder Bügel aus Messing (wie der Henkel eines Korbs, hoch über dem Kopf der
 // Figur), daran das Seil hinauf bis in das letzte Glied des Arms; obenauf auf diesem Glied eine runde Messingkugel
 // (`tipParts`, sie gehört zum Glied, seit Aufgabe 17 „Kran ohne Ruckeln“: so bleibt sie fest am Arm, während der Topf
 // stufenlos steigt und sinkt), auf der Glitzi sitzt (`kranSpare`): Kugel und Glitzi liegen über dem Arm, nichts verdeckt sie.
 // Der Arm ist eine Reihe runder Glieder aus blaugrauem Metall (`linkParts`, je ein Körper, so liegt er in 2D und 3D
-// gleich, wie weit und wohin er auch zeigt). Der Mast steht fest am Ostufer (`mastBoxes`, Quader wie die Dinge der Welt):
-// runder Fuß aus Basalt, eine glatte Säule mit Messingringen, obenauf ein runder Drehkranz. Gold nur am Rand des Topfs
+// gleich, wie weit und wohin er auch zeigt). Der Mast steht fest am Fuß des Terrassenbergs (`mastBoxes`, Quader wie die
+// Dinge der Welt): runder Fuß aus Basalt, eine hohe glatte Säule mit Messingringen, obenauf ein runder Drehkranz. Gold nur am Rand des Topfs
 // und nur bis zur ersten Fahrt. Kein Rot, keine Spitzen, keine Haken mit Spitze.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Drehkran)
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Hebekran)
 
 import type { Part } from '../../../../lib/games/front';
 import { fine } from '../../mitwachsen-fine';
@@ -30,8 +30,11 @@ const metal = (p: Part): Part => fine(p, { skin: 'metall' });
 
 // ---------- Höhen (Felder über dem Boden am Mast) ----------
 
-/** So hoch hängt der Topf unterwegs (Unterkante des Bauchs): über Figur, Tieren und dem Stapftopf mit Glitzi auf dem Knauf */
-export const HANG = 2;
+/**
+ * So hoch hängt der Topf, wenn er schwenkt (Unterkante des Bauchs über dem Boden am Mast): über dem Gipfel des
+ * Terrassenbergs, vier Stufen über dem Fuß, und noch 0,7 darüber (`LAVA.crane.clear`; gleich gehalten durch den Test)
+ */
+export const HANG = 4.7;
 /** Oberkante des Bügels über der Unterkante des Topfs (über dem Kopf der Figur) */
 export const BAIL = 1.4;
 /** Länge des Seils unterwegs, vom Bügel bis zur Spitze des Arms */
@@ -100,7 +103,7 @@ const box = (x: number, y: number, z: number, w: number, d: number, h: number, [
   [x, y, z, w, d, h, s, t] as Box;
 
 /**
- * Der Mast auf dem Feld (x, y) mit Boden `h`: runder Fuß aus Basalt, die Säule bis unter den Arm, zwei Messingringe,
+ * Der Mast auf dem Feld (x, y) mit Boden `h`: runder Fuß aus Basalt, die Säule bis unter den Arm, vier Messingringe,
  * obenauf ein runder Drehkranz (zwei gekreuzte flache Quader), auf dessen Höhe der Arm ansetzt
  */
 export function mastBoxes(h: number, x: number, y: number): Box[] {
@@ -109,8 +112,7 @@ export function mastBoxes(h: number, x: number, y: number): Box[] {
     box(x + 0.08, y + 0.18, h, 0.84, 0.64, 0.22, KRAN_COLORS.base),
     box(x + 0.18, y + 0.08, h, 0.64, 0.84, 0.22, KRAN_COLORS.base),
     box(x + 0.32, y + 0.32, h + 0.22, 0.36, 0.36, top - h - 0.22, KRAN_COLORS.steel),
-    box(x + 0.28, y + 0.28, h + 1.2, 0.44, 0.44, 0.08, KRAN_COLORS.brass),
-    box(x + 0.28, y + 0.28, h + 2.4, 0.44, 0.44, 0.08, KRAN_COLORS.brass),
+    ...[1.2, 2.4, 3.6, 4.8].map((z) => box(x + 0.28, y + 0.28, h + z, 0.44, 0.44, 0.08, KRAN_COLORS.brass)),
     box(x + 0.14, y + 0.24, top, 0.72, 0.52, 0.4, KRAN_COLORS.steel),
     box(x + 0.24, y + 0.14, top, 0.52, 0.72, 0.4, KRAN_COLORS.steel),
     box(x + 0.34, y + 0.34, top + 0.4, 0.32, 0.32, 0.08, KRAN_COLORS.brass),

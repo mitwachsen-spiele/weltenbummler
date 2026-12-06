@@ -1,10 +1,12 @@
-// Stapftopf, die Rundfahrt der Lava-Welt (#96, Aufgabe 7, Plan docs/games/lavawelt.md): Eintrag (Schleife, 25–45 s,
-// vom ersten Besuch an, Glitzi sitzt mit), Lage je Seed (Basaltkreis und Zahlensteine auf freiem Basalt neben dem
-// Anfang des Rings, zu Fuß erreichbar, niemand wohnt dort; die Strecke umrundet den Glutsee auf dem Ring (dem Rundweg),
-// nie auf Lava und nie neben ihr; drei Höhepunkte in der Reihe), fahren (einsteigen, einmal herum, aussteigen
-// neben dem Kreis, nie auf Lava, auch bei Druck), Zahlensteine wählen die Runden vom ersten Besuch an, Sehenswürdigkeiten,
-// Bild (Topf am Kreis mit goldenem Rand bis zur ersten Fahrt, unterwegs mit Figur, Glitzis Platz auf dem Knauf, Ziffer
-// und Ringe an den Höhepunkten, ruhig bei reduzierter Bewegung, kein Rot) und Töne. Reine Regeln über `step` mit der
+// Topfboot, die Rundfahrt der Lava-Welt (#125 Aufgabe 3, Plan docs/games/lavawelt.md; bis dahin der Stapftopf aus #96
+// Aufgabe 7): Eintrag (Schleife, Tempo wie Schlitten und Zug, vom ersten Besuch an, Glitzi sitzt mit), Lage je Seed (Steg
+// auf dem Krustensaum am Vorderufer, Zahlensteine auf freiem Basalt, zu Fuß erreichbar, niemand wohnt dort; die Runde
+// liegt ganz auf der Lava des Glutsees um die Insel, nie auf Insel oder Ufer; drei Höhepunkte in der Reihe, die
+// Tierinsel mit der Glutschnecke), fahren (vom Steg einsteigen, einmal herum, aussteigen neben dem Steg auf festen Boden,
+// auch bei Druck; an der Tierinsel gilt die Glutschnecke als getroffen), Zahlensteine wählen die Runden, Sehenswürdigkeiten,
+// Bild (Topf vor dem Steg mit goldenem Rand bis zur ersten Fahrt, ohne Beine, unterwegs mit Figur, Glitzis Platz auf dem
+// Knauf, Bild für Bild glatt wie der Glutballon, langsamer an den Höhepunkten, Ziffer und Ringe dort, ruhig bei
+// reduzierter Bewegung, kein Rot) und Töne (nur Anfahren, Höhepunkte, Ankommen). Reine Regeln über `step` mit der
 // Lava-Welt und der Fahr-Engine, nur mit Schalter (`tryLive('lava')`). Ganze Welten: Seeds 1–20 im tiefen Lauf.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Point } from '../../../../data/games/mitwachsen';
@@ -12,42 +14,49 @@ import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import { SPOUT, TOPF_COLORS, TOPF_SPARE } from '../../../../data/games/worlds/lava/mitwachsen-topf-model';
+import { SLOW } from '../../../../lib/games/ramp';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import { haltSight, parked } from '../../mitwachsen-ride-kit';
 import { ridden, stageOf } from '../../mitwachsen-ride-save';
 import { withPillion, type RideBody } from '../../mitwachsen-ride-view';
 import type { RideRoute } from '../../mitwachsen-rider';
 import { SIGHT_OF, goalsOf, sightsOf } from '../../mitwachsen-sight';
-import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
+import { initialState, progressOf, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
+import { loadWorld, newWorld, progressFrom, saveWorld, withProgress, type Store } from '../../mitwachsen-save';
 import { canStep, kesselPlace, standHeight, type World } from '../../mitwachsen-world';
 import { EIS_PACK, FAHRT_PACK, LAVA_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
-import { lanePath, lavaPlan, type placeLava } from './mitwachsen-lava';
+import { lavaPlan, type placeLava } from './mitwachsen-lava';
 import {
+  EASE,
+  ISLE_SNAIL,
   STONES_SIGHT,
   TOPF,
   TOPF_SPEC,
+  isletIn,
   lavaField,
   marksOf,
   stonesIn,
   topf,
+  topfBend,
   topfBump,
   topfRoute,
 } from './mitwachsen-topf';
 import {
-  DWELL,
-  PUFF,
+  ISLE_TOP,
   SHOW,
   SKIP,
   TOPF_ID,
   TopfFx,
-  dwell,
+  WAVE_HOP,
   markAt,
   markScore,
+  snailDir,
   stoneScore,
   topfBodies,
   topfDeco,
   topfFx,
 } from './mitwachsen-topf-look';
+import { meetScore } from './mitwachsen-lava-tiere';
 import { GEYSER_SIGHT } from './mitwachsen-lava-wetter';
 import { MEET_SIGHTS } from './mitwachsen-lava-tiere';
 import { PLAY_SIGHTS } from './mitwachsen-lava-spielorte';
@@ -64,8 +73,12 @@ const ticks = (n: number): Cmd[] => Array.from({ length: n }, () => TICK);
 const key = ([x, y]: readonly [number, number]) => `${x},${y}`;
 const cheb = (a: Point, b: Point) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
 const AT = { now: 0, frac: 1, reduced: false, lit: false };
-/** Takte einer Runde (wie `rideTicks` der Fahr-Engine, solange sie in `ticks` liegt): Länge / Tempo */
-const lapTicks = (len: number) => Math.round(len / TOPF_SPEC.pace!);
+/**
+ * So viele Takte fährt er eine Runde mindestens und höchstens (Phase `go`; gemessen über die Seeds des Laufs: 75 Takte,
+ * gut 7 s, mit sanftem Anfahren, Anlegen und den drei langsamen Stellen an den Höhepunkten; die Runde ist in jeder Welt
+ * gleich, der Grundriss hängt nicht vom Seed ab)
+ */
+const LAP = [65, 85] as const;
 const lavaWorld = (seed: number) => worldOf(seed, [EIS_PACK, LAVA_PACK]);
 
 type Run = { s: State; events: GameEvent[] };
@@ -99,28 +112,41 @@ function beside(s: State, w: World, p: Point, skip: ReadonlySet<string> = new Se
   throw new Error(`kein Platz neben ${key(p)}`);
 }
 
-/** Einsteigen am Kreis und fahren, bis er ausgestiegen ist; `press` drückt unterwegs alle paar Takte */
-function ride(s: State, w: World, press = false): Run & { lava: string[]; took: number } {
+/** Die Figur auf dem Steg, zum Topf schauend (er schwimmt gleich davor); ein Tier dort geht aus dem Weg */
+function onSteg(s: State, w: World): { s: State; dir: Dir } {
   const r = topfRoute(w)!;
-  const { s: at, dir } = beside(s, w, r.stops.home, new Set([...r.on, ...stonesIn(w).map(key)]));
+  const steg = lavaField(w)!(...LAVA.topf.halt);
+  const seat = r.stops.home;
+  const dir = (Object.entries(DIRS) as [Dir, readonly [number, number]][]).find(
+    ([, [dx, dy]]) => steg[0] + dx === seat[0] && steg[1] + dy === seat[1],
+  )![0];
+  const animals = s.animals.filter((a) => a.aloft || a.buddy || cheb([a.x, a.y], steg) > 1);
+  return { s: { ...s, animals, player: { x: steg[0], y: steg[1], dir } }, dir };
+}
+
+/** Vom Steg einsteigen und fahren, bis die Figur ausgestiegen ist; `press` drückt unterwegs alle paar Takte */
+function ride(s: State, w: World, press = false): Run & { lava: string[]; took: number } {
+  const { s: at, dir } = onSteg(s, w);
   let cur = run(at, w, [{ type: 'move', dir, fresh: true }]);
   const events = [...cur.events];
   const lava: string[] = [];
-  let took = 0;
+  let took = 0; // Takte unterwegs (Phase `go`)
   for (let i = 0; i < 2500 && (cur.s.ride || i === 0); i++) {
     const p = press && i > 25 && i % 7 === 0;
+    if (cur.s.ride?.phase === 'go' && !p) took++; // ein Druck ist kein Takt
     cur = run(cur.s, w, [p ? { type: 'move', dir: 'n', fresh: true } : TICK]);
     events.push(...cur.events);
-    if (cur.s.ride) took = i + 1;
     const { x, y } = cur.s.player;
-    if (w.cell(x, y).ground === 'lava') lava.push(`${key([x, y])} nach Takt ${i}`);
+    if (!cur.s.ride && w.cell(x, y).ground === 'lava') lava.push(`${key([x, y])} nach Takt ${i}`);
   }
   return { s: cur.s, events, lava, took };
 }
 
-describe('Stapftopf: Eintrag', () => {
-  it('eine Rundfahrt der Lava-Welt in `RIDES` (Schleife, ohne Wimpel, Halt auf der Lichtung und Tunnel), immer da, Glitzi sitzt mit; Signal eindeutig; im Paket', () => {
-    expect(TOPF_SPEC).toMatchObject({ id: 'topf', gate: 'lava', loop: true, always: true, perch: true, pace: 0.2 });
+describe('Topfboot: Eintrag', () => {
+  it('eine Rundfahrt der Lava-Welt in `RIDES` (Schleife, ohne Wimpel, Halt auf der Lichtung und Tunnel), immer da, Glitzi sitzt mit; Tempo wie Schlitten und Zug; Signal eindeutig; im Paket', () => {
+    expect(TOPF_SPEC).toMatchObject({ id: 'topf', gate: 'lava', loop: true, always: true, perch: true, pace: 0.8 });
+    expect(TOPF_SPEC.pace).toBe(RIDES.find((r) => r.id === 'hoehle')!.pace); // wie der Zug (#125: wie Zug und Schlitten)
+    expect(TOPF_SPEC.ticks[0]).toBeLessThan(30); // keine feste Dauer, die das Tempo erzwingt
     expect(TOPF_SPEC.signal).toEqual([783.99, 1046.5, 1567.98]); // die Kesselpfeife G5 → C6, „pfff“ auf G6
     expect(TOPF_SPEC.out).toBeUndefined();
     expect(TOPF_SPEC.pennant).toBeUndefined();
@@ -130,8 +156,6 @@ describe('Stapftopf: Eintrag', () => {
     expect(pack.rules?.more).toContain(topf);
     expect(topf.spec).toBe(TOPF_SPEC);
     expect('ready' in topf).toBe(false); // er ist immer da (`RideSpec.always`), kein Bote
-    // langsamer als die Figur zu Fuß (knapp 4 Felder je s) und als jede andere Rundfahrt
-    for (const r of RIDES.filter((x) => x.loop && x.id !== TOPF)) expect(TOPF_SPEC.pace!).toBeLessThan(r.pace!);
   });
 
   it('kein Rot: Farben des Topfs, der Blase und der Ziffer sind warm, aber nie rot; der Dampf ist weiß', () => {
@@ -153,7 +177,7 @@ describe('Stapftopf: Eintrag', () => {
   });
 });
 
-describe('Stapftopf: Lage', () => {
+describe('Topfboot: Lage', () => {
   it.each(SEEDS)('Seed %i: die Felder der Lava-Welt [quer, vom Tor weg] liegen, wo der Bau sie hinlegt', (seed) => {
     const w = lavaWorld(seed);
     const at = lavaField(w)!;
@@ -165,109 +189,139 @@ describe('Stapftopf: Lage', () => {
     expect(bad, `Seed ${seed}`).toEqual([]);
   });
 
-  /** Kreis und Zahlensteine: am Platz, freier Basalt, begehbar, zu Fuß erreichbar, niemand wohnt dort */
+  /** Steg und Zahlensteine: am Platz, Steg auf dem Krustensaum, Steine auf Basalt, begehbar, zu Fuß erreichbar, niemand wohnt dort */
   function placeFaults(w: World, r: RideRoute): string[] {
     const bad: string[] = [];
-    const halt = r.stops.home;
+    const steg = lavaField(w)!(...LAVA.topf.halt);
     const stones = stonesIn(w);
-    if (key(halt) !== key(lavaField(w)!(...LAVA.topf.halt))) bad.push('Kreis nicht am Platz');
+    if (cheb(r.stops.home, steg) !== 1 || key(r.stops.home) === key(steg)) bad.push('Topf nicht gleich vor dem Steg');
     if (stones.length !== 3) bad.push(`${stones.length} Zahlensteine`);
     const foot = new Set(reachable(w, [], w.homes.lava.wake[0]!).map(key));
     const spawns = new Set([...w.spawns.values()].map(key));
-    for (const [i, p] of [halt, ...stones].entries()) {
+    for (const [i, p] of [steg, ...stones].entries()) {
       const c = w.cell(...p);
       const want = { deco: i ? 'potstone' : 'potstop', note: i || undefined, region: 'lava', ground: 'basalt' };
       const got = { deco: c.deco, note: c.note, region: c.region, ground: c.ground };
       if (JSON.stringify(got) !== JSON.stringify(want) || c.solid || c.lane) bad.push(`${i}: ${c.deco} ${c.note}`);
       if (!foot.has(key(p)) || spawns.has(key(p))) bad.push(`${i}: nicht zu Fuß oder dort wohnt ein Tier`);
     }
+    if (!w.cell(...steg).crust) bad.push('Steg nicht auf dem Krustensaum');
     for (const q of r.seats.home)
-      if (cheb(q, halt) > 3 || r.on.has(key(q)) || stones.some((p) => key(p) === key(q)))
+      if (cheb(q, steg) > 3 || r.on.has(key(q)) || stones.some((p) => key(p) === key(q)) || !foot.has(key(q)))
         bad.push(`Warteplatz ${key(q)}`);
     if (r.seats.home.length < 3) bad.push('keine Warteplätze');
     return bad;
   }
 
-  /** Ein Feld der Strecke: Basalt der Lava-Welt auf Höhe des Bodens, kein Ding mit Nummer, keine Lava darunter oder daneben */
-  function cellFaults(w: World, p: Point): string[] {
-    const bad: string[] = [];
-    const c = w.cell(...p);
-    if (c.region !== 'lava' || c.ground !== 'basalt' || c.solid || c.h !== LAVA.floor)
-      bad.push(`${key(p)}: ${c.ground}`);
-    if (c.note !== undefined && c.deco !== 'potstop') bad.push(`${key(p)} auf einem Ding`);
-    for (let dy = -1; dy <= 1; dy++)
-      for (let dx = -1; dx <= 1; dx++)
-        if (w.cell(p[0] + dx, p[1] + dy).ground === 'lava') bad.push(`Lava neben ${key(p)}`);
-    return bad;
-  }
-
-  /** Die Strecke: vom Kreis auf den Ring, ganz herum, zurück; Schritt für Schritt; in 25–45 s */
+  /**
+   * Die Runde: vor dem Steg los und dorthin zurück, Schritt für Schritt, jedes Feld Lava des Glutsees; das Bild (der
+   * Bogen) liegt überall über Lava, nie über der Insel, der Tierinsel oder dem Ufer; glatt (Kurs je Feld höchstens knapp
+   * 30°), schwimmt, mit sanftem Anfahren und Anlegen, sichtbarer Länge und langsamen Stellen
+   */
   function routeFaults(w: World, r: RideRoute): string[] {
     const bad: string[] = [];
-    const halt = r.stops.home;
-    const lane = lanePath().map((p) => lavaField(w)!(...p));
-    if (key(r.path[0]!) !== key(halt) || key(r.path.at(-1)!) !== key(halt)) bad.push('Enden');
-    if (!lane.every((p) => r.on.has(key(p))) || r.path.length - 1 < lane.length) bad.push('nicht der ganze Ring');
+    const seat = r.stops.home;
+    if (key(r.path[0]!) !== key(seat) || key(r.path.at(-1)!) !== key(seat)) bad.push('Enden');
     r.path.forEach((p, i) => {
       const q = r.path[i + 1];
       if (q && Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) !== 1) bad.push(`Sprung bei ${i}`);
-      bad.push(...cellFaults(w, p));
+      if (w.cell(...p).ground !== 'lava') bad.push(`${key(p)} keine Lava`);
     });
-    if (!r.loop || !r.solo || r.air) bad.push('kein Topf auf Beinen im Kreis');
-    const n = lapTicks(r.path.length - 1);
-    if (n < 250 || n > 450) bad.push(`${n} Takte`);
-    return bad;
+    const b = topfBend(r)!;
+    let last = b.curve.at(0).yaw;
+    for (let t = 0; t <= b.curve.length; t += 0.1) {
+      const c = b.curve.at(t);
+      // die Mitte des Topfs über Lava, sein Rand (0,4) nie über der Insel oder dem Ufer
+      for (const [dx, dy] of [
+        [0, 0],
+        [0.4, 0],
+        [-0.4, 0],
+        [0, 0.4],
+        [0, -0.4],
+      ] as const) {
+        const cell = w.cell(Math.round(c.x + dx), Math.round(c.y + dy));
+        if (cell.ground !== 'lava' && !(dx || dy ? cell.crust : false))
+          bad.push(`Bogen bei ${t.toFixed(1)} über ${cell.deco ?? cell.ground}`);
+      }
+      const turn = Math.abs(Math.atan2(Math.sin(c.yaw - last), Math.cos(c.yaw - last)));
+      if (turn > 0.06) bad.push(`Ecke bei ${t.toFixed(1)}`);
+      last = c.yaw;
+    }
+    if (!r.loop || !r.solo || !r.air || r.ease !== EASE || !r.seen || !r.slow) bad.push('kein Boot mit Glättung');
+    return [...new Set(bad)];
   }
 
-  /** Drei Höhepunkte in der Reihe der Strecke, weit genug voneinander und vom Kreis, nahe ihrer Lage; die Blase im See */
+  /** Drei Höhepunkte in der Reihe der Runde, weit genug voneinander und vom Steg, nahe ihrer Lage; Blase und Tierinsel */
   function markFaults(w: World, r: RideRoute): string[] {
     const bad: string[] = [];
     const at = lavaField(w)!;
     const marks = marksOf(w);
     if (marks.length !== 3) bad.push(`${marks.length} Höhepunkte`);
     marks.forEach((m, i) => {
-      if (m < DWELL + 1 || m > r.path.length - 2 - SHOW) bad.push(`Höhepunkt ${i + 1} am Ende`);
-      if (i && m - marks[i - 1]! < SHOW + 2 * DWELL) bad.push(`Höhepunkt ${i + 1} zu nah`);
+      if (m < EASE || m > r.path.length - 1 - EASE) bad.push(`Höhepunkt ${i + 1} am Steg`);
+      if (i && m - marks[i - 1]! < SHOW) bad.push(`Höhepunkt ${i + 1} zu nah`);
       if (cheb(r.path[m]!, at(...LAVA.topf.marks[i]!)) > 2) bad.push(`Höhepunkt ${i + 1} nicht an seinem Ort`);
     });
     if (w.cell(...at(...LAVA.topf.bubble)).ground !== 'lava') bad.push('Blase nicht im See');
+    const isle = isletIn(w);
+    if (!isle) bad.push('keine Tierinsel');
+    else {
+      const c = w.cell(...isle);
+      if (!c.solid || c.region !== 'border') bad.push('Tierinsel begehbar');
+      const near = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ].every(([dx, dy]) => w.cell(isle[0] + dx!, isle[1] + dy!).ground === 'lava');
+      if (!near) bad.push('Tierinsel nicht ringsum im See');
+      if (marks[0] !== undefined && cheb(r.path[marks[0]]!, isle) > 1) bad.push('Höhepunkt 1 nicht an der Tierinsel');
+    }
     return bad;
   }
 
   function faults(w: World): string[] {
     const r = topfRoute(w);
-    return r ? [...placeFaults(w, r), ...routeFaults(w, r), ...markFaults(w, r)] : ['kein Stapftopf'];
+    return r ? [...placeFaults(w, r), ...routeFaults(w, r), ...markFaults(w, r)] : ['kein Topfboot'];
   }
 
   it.each(SEEDS)(
-    'Seed %i: Kreis und Zahlensteine beim Dampftal; die Strecke umrundet den Glutsee auf Basalt in 25–45 s',
+    'Seed %i: Steg am Vorderufer, Zahlensteine davor; die Runde liegt glatt auf der Lava um die Insel; drei Höhepunkte, die Tierinsel',
     (seed) => {
       expect(faults(lavaWorld(seed)), `Seed ${seed}`).toEqual([]);
     },
   );
 
-  it('ohne Lava-Welt gibt es keinen Stapftopf (keine Strecke, keine Zahlensteine, keine Körper)', () => {
+  it('ohne Lava-Welt gibt es kein Topfboot (keine Strecke, keine Zahlensteine, keine Tierinsel, keine Körper)', () => {
     const w = worldOf(1, [EIS_PACK]);
     expect(lavaField(w)).toBeUndefined();
     expect(topfRoute(w)).toBeUndefined();
     expect(stonesIn(w)).toEqual([]);
     expect(marksOf(w)).toEqual([]);
+    expect(isletIn(w)).toBeUndefined();
     const s = initialState(w, { openGates: [...OPEN], packs: {}, position: [...w.homes.lichtung.bed] });
     expect(topfBodies(s, w, AT)).toEqual([]);
   });
 });
 
-describe('Stapftopf: vom ersten Besuch an', () => {
-  it('ohne Eintrag im Spielstand steht er am Kreis (mit goldenem Rand), die Zahlensteine wählen Runden', () => {
+describe('Topfboot: vom ersten Besuch an', () => {
+  it('ohne Eintrag im Spielstand schwimmt er vor dem Steg (mit goldenem Rand), die Glutschnecke sitzt auf der Tierinsel, die Zahlensteine wählen Runden', () => {
     const w = lavaWorld(1);
     const r = topfRoute(w)!;
     const s = awake(w);
     expect(stageOf(s.packs, TOPF)).toBeUndefined();
     expect(parked(TOPF_SPEC, r, s, w)?.seat).toEqual(r.stops.home);
-    const body = topfBodies(s, w, AT).find((b) => b.id === TOPF_ID)!;
-    expect(body).toMatchObject({ x: r.stops.home[0], y: r.stops.home[1] });
+    const all = topfBodies(s, w, AT);
+    const body = all.find((b) => b.id === TOPF_ID)!;
+    const start = topfBend(r)!.curve.at(0);
+    expect(Math.hypot(body.x - start.x, body.y - start.y)).toBeLessThan(1e-9);
+    expect(body.z).toBeLessThan(w.cell(...r.stops.home).h); // er liegt ein wenig in der Lava
     expect(body.seat).toBeUndefined();
-    expect(body.key.endsWith(':010')).toBe(true); // still, goldener Rand, ohne Figur
+    expect(body.foot).toBe(0);
+    expect(body.key.endsWith(':10')).toBe(true); // goldener Rand, ohne Figur
+    const snail = all.find((b) => b.id === 'topf:schnecke')!;
+    const isle = isletIn(w)!;
+    expect([Math.floor(snail.x), Math.floor(snail.y)]).toEqual(isle);
     const dot = topfBodies({ ...s, laps: { [TOPF]: 2 } }, w, AT).find((b) => b.id === 'topf:wahl');
     expect(dot).toMatchObject({ x: stonesIn(w)[1]![0], y: stonesIn(w)[1]![1] });
   });
@@ -283,7 +337,7 @@ describe('Stapftopf: vom ersten Besuch an', () => {
       'halt:ballon',
       'halt:topf',
       'lava:zahlensteine',
-      'halt:kran', // der Drehkran (Aufgabe 8)
+      'halt:kran', // der Hebekran (#125 Aufgabe 3)
       ...MEET_SIGHTS.map((x) => x.id), // danach die Begegnungen mit den acht Arten (Aufgabe 3)
       ...PLAY_SIGHTS.map((x) => x.id), // und die Spielorte samt dem Halt der Obsidianrutsche (Aufgabe 10)
       'halt:obsidian',
@@ -321,57 +375,94 @@ describe('Stapftopf: vom ersten Besuch an', () => {
   });
 });
 
-describe('Stapftopf: fahren', () => {
+describe('Topfboot: fahren', () => {
   it.each(seedsFor(seedRange(1, 6)))(
-    'Seed %i: einsteigen am Kreis, einmal herum (25–45 s), aussteigen neben dem Kreis; nie auf Lava, auch bei Druck; die erste Fahrt gemerkt',
+    'Seed %i: vom Steg einsteigen, einmal um die Insel, aussteigen neben dem Steg auf festen Boden, auch bei Druck; an der Tierinsel die Glutschnecke getroffen; die erste Fahrt gemerkt',
     (seed) => {
       const w = lavaWorld(seed);
       const bad: string[] = [];
       const s = awake(w);
       const r = topfRoute(w)!;
-      if (!parked(TOPF_SPEC, r, s, w)) bad.push('steht nicht am Kreis');
+      if (!parked(TOPF_SPEC, r, s, w)) bad.push('steht nicht am Steg');
+      if (s.met.includes(ISLE_SNAIL)) bad.push('Glutschnecke schon getroffen');
       const done = ride(s, w, true);
       bad.push(...done.lava);
       const ev = done.events.flatMap((e) => (e.type === 'ride' && e.id === TOPF ? [e.what] : []));
-      for (const what of ['board', 'go', 'wave', 'arrive', 'alight'] as const)
+      for (const what of ['board', 'go', 'wave', 'cheer', 'arrive', 'alight'] as const)
         if (!ev.includes(what)) bad.push(`ohne ${what}`);
-      if (done.took < 250 || done.took > 450 + 60) bad.push(`${done.took} Takte`);
-      if (cheb([done.s.player.x, done.s.player.y], r.stops.home) > 3) bad.push('nicht am Kreis ausgestiegen');
+      if (done.took < LAP[0] || done.took > LAP[1]) bad.push(`${done.took} Takte`);
+      const steg = lavaField(w)!(...LAVA.topf.halt);
+      const p: Point = [done.s.player.x, done.s.player.y];
+      if (cheb(p, steg) > 3 || standHeight(w, [], ...p) === null) bad.push('nicht neben dem Steg ausgestiegen');
+      if (!done.s.met.includes(ISLE_SNAIL)) bad.push('Glutschnecke nicht getroffen');
       if (!ridden(done.s.packs, TOPF)) bad.push('erste Fahrt nicht gemerkt');
       if (stageOf(done.s.packs, TOPF) !== 'bereit') bad.push('ohne Eintrag nach der ersten Fahrt');
-      if (!parked(TOPF_SPEC, r, done.s, w)) bad.push('danach nicht wieder am Kreis');
+      if (!parked(TOPF_SPEC, r, done.s, w)) bad.push('danach nicht wieder am Steg');
+      // die Begegnung mit der Art ist damit erledigt (Kritik „Tiere auf den Inseln“: zu Fuß kommt niemand hin)
+      const sight = MEET_SIGHTS.find((x) => x.id === 'lava:glutschnecke')!;
+      if (!sight.done?.(done.s)) bad.push('Begegnung nicht erledigt');
       expect(bad, `Seed ${seed}`).toEqual([]);
     },
   );
 
-  it('ein Zahlenstein wählt so viele Runden; der Topf stapft sie am Stück', () => {
+  it('ein Zahlenstein wählt so viele Runden; der Topf fährt sie am Stück, die Glutschnecke winkt jede Runde', () => {
     const w = lavaWorld(2);
     const s0 = awake(w);
     const stones = stonesIn(w);
     const r = topfRoute(w)!;
-    const by = beside(s0, w, stones[2]!, new Set([...r.on, key(r.stops.home)]));
+    const by = beside(s0, w, stones[2]!, new Set([...r.on, key(lavaField(w)!(...LAVA.topf.halt))]));
     const on = run(by.s, w, [{ type: 'move', dir: by.dir, fresh: true }]);
     expect(on.events.find((x) => x.type === 'potstone')).toMatchObject({ type: 'potstone', n: 3 });
     expect([on.s.player.x, on.s.player.y]).toEqual(stones[2]); // begehbar: die Figur steht darauf
     expect(on.s.laps?.[TOPF]).toBe(3);
     expect(on.s.packs).toEqual(by.s.packs);
     expect(stoneScore(3)).toHaveLength(3);
-    const one = lapTicks(r.path.length - 1);
+    const one = ride(awake(w), w).took;
     const three = ride(on.s, w);
-    expect(three.took).toBeGreaterThan(3 * one - 10);
-    expect(three.took).toBeLessThan(3 * one + 80);
+    expect(three.took).toBeGreaterThanOrEqual(3 * one - 3); // jede Runde legt sanft an und fährt sanft wieder los
+    expect(three.took).toBeLessThanOrEqual(3 * one + 3);
     expect(three.lava).toEqual([]);
+    expect(three.events.filter((e) => e.type === 'ride' && e.what === 'cheer')).toHaveLength(3);
+  });
+
+  it('trifft er die Glutschnecke erst auf einer späteren Fahrt, wird das gleich gespeichert (`persist`, `first`) und überlebt Speichern und Laden; schon getroffen: nichts zu speichern', () => {
+    const w = lavaWorld(3);
+    const once = ride(awake(w), w).s;
+    expect(ridden(once.packs, TOPF)).toBe(true);
+    const later = { ...once, met: once.met.filter((id) => id !== ISLE_SNAIL) }; // die erste Fahrt ist schon gemerkt
+    const done = ride(later, w);
+    expect(done.s.packs).toEqual(later.packs); // am Aussteigen ändert sich nichts, das allein speicherte
+    const cheers = done.events.filter((e) => e.type === 'ride' && e.what === 'cheer');
+    expect(cheers).toHaveLength(1);
+    expect(cheers[0]).toMatchObject({ who: ISLE_SNAIL, first: true, persist: true });
+    expect(done.s.met).toContain(ISLE_SNAIL);
+    // Speichern und Laden (wie die Spielseite bei `persist`)
+    const data = new Map<string, string>();
+    const store: Store = {
+      getItem: (k) => data.get(k) ?? null,
+      setItem: (k, v) => void data.set(k, v),
+      removeItem: (k) => void data.delete(k),
+    };
+    expect(saveWorld(store, withProgress(newWorld('w3', 3, 'Welt'), progressOf(done.s)))).toBe(true);
+    const loaded = loadWorld(store, 'w3')!;
+    expect(loaded.metAnimals).toContain(ISLE_SNAIL);
+    expect(initialState(w, progressFrom(loaded)).met).toContain(ISLE_SNAIL);
+    // noch eine Fahrt: Sie winkt wieder, aber es gibt nichts Neues zu speichern
+    const again = ride(done.s, w).events.filter((e) => e.type === 'ride' && e.what === 'cheer');
+    expect(again).toHaveLength(1);
+    expect(again[0]).not.toHaveProperty('persist');
+    expect(again[0]).not.toHaveProperty('first');
   });
 });
 
-describe('Stapftopf: Bild', () => {
+describe('Topfboot: Bild', () => {
   /** Ein Zustand mitten in der Fahrt bei Fortschritt `pos` */
   const riding = (s: State, pos: number): State => ({
     ...s,
-    ride: { id: TOPF, phase: 'go', at: s.tick, pos, speed: 0.2, to: 'home', feast: false, jingleAt: 0, greeted: [] },
+    ride: { id: TOPF, phase: 'go', at: s.tick, pos, speed: 0.8, to: 'home', feast: false, jingleAt: 0, greeted: [] },
   });
 
-  it('unterwegs sitzt die Figur darin, Glitzi auf dem Deckelknauf (Mitfahrer im Platz `spare`); kein Gold mehr', () => {
+  it('unterwegs sitzt die Figur darin, Glitzi auf dem Deckelknauf (Mitfahrer im Platz `spare`); kein Gold mehr; keine Beine', () => {
     const w = lavaWorld(1);
     const s = riding(awake(w), 20);
     const body = topfBodies(s, w, AT).find((b) => b.id === TOPF_ID)!;
@@ -398,25 +489,73 @@ describe('Stapftopf: Bild', () => {
     const top = Math.max(...withG.parts.map((p) => p[2] + p[5]));
     expect(sat[0]!.parts.some((p) => p[2] >= top - 0.01 && p[6] === '#8fe0c4')).toBe(true); // oben auf dem Knauf
     expect(withG.parts.some((p) => p[6] === '#f0a531' || p[6] === '#b46a0c')).toBe(false); // Gold nur bis zur ersten Fahrt
+    // ohne Beine: nichts unter dem Bauch des Topfs
+    expect(Math.min(...body.parts.map((p) => p[2]))).toBeGreaterThan(0.15);
   });
 
-  it('er stapft (Beine im Schritt) und schaukelt; bei reduzierter Bewegung und `calm` ruhig', () => {
+  it('er wiegt sich leicht auf der Lava; bei reduzierter Bewegung und `calm` ruhig, reduziert auf den Feldern', () => {
     const w = lavaWorld(1);
     const s = awake(w);
-    const keys = new Set(
-      [10.2, 10.7, 11.2].map((p) => topfBodies(riding(s, p), w, AT).find((b) => b.id === TOPF_ID)!.key),
+    const at = (now: number) => topfBodies(riding(s, 10.5), w, { ...AT, now }).find((b) => b.id === TOPF_ID)!;
+    expect(new Set([0, 600, 1200].map((n) => at(n).z.toFixed(4))).size).toBeGreaterThan(1);
+    const calm = [0, 600].map((now) =>
+      topfBodies(riding(s, 10.5), w, { ...AT, now, calm: true }).find((b) => b.id === TOPF_ID)!,
     );
-    expect(keys.size).toBe(2); // zwei Schritte im Wechsel
-    expect(topfBodies(riding(s, 10.5), w, AT).find((b) => b.id === TOPF_ID)!.bank).toBeDefined();
-    const calm = topfBodies(riding(s, 10.5), w, { ...AT, calm: true }).find((b) => b.id === TOPF_ID)!;
-    expect(calm.bank).toBeUndefined();
+    expect(calm[0]!.z).toBe(calm[1]!.z);
+    expect(calm[0]!.bank).toBeUndefined();
     const reduced = topfBodies(riding(s, 10.5), w, { ...AT, reduced: true }).find((b) => b.id === TOPF_ID)!;
     expect(reduced.bank).toBeUndefined();
-    expect(reduced.key).toBe(`${TOPF_ID}:001`);
     expect(reduced.yaw).toBeUndefined();
+    expect(Number.isInteger(reduced.x) && Number.isInteger(reduced.y)).toBe(true);
   });
 
-  it('an jedem Höhepunkt: Ziffer 1 bis 3 über dem Topf, so viele Ringe; 1 mit der Blase im See, 3 mit dem Berg; reduziert nur die Ziffer', () => {
+  it('Bild für Bild (#125: wie Zug und Schlitten): ohne Sprung, ohne Ecke und ohne Ruck, sanft an- und anlegen, an den Höhepunkten langsamer', () => {
+    const w = lavaWorld(1);
+    const r = topfRoute(w)!;
+    const { s: at, dir } = onSteg(awake(w), w);
+    let cur = run(at, w, [{ type: 'move', dir, fresh: true }]).s;
+    type Frame = { x: number; y: number; yaw: number; pos: number; go: boolean };
+    const frames: Frame[] = [];
+    for (let k = 0; k < 300 && cur.ride; k++) {
+      for (const frac of [0, 0.5]) {
+        const b = topfBodies(cur, w, { ...AT, now: 0, frac, calm: true }).find((x) => x.id === TOPF_ID)!;
+        frames.push({ x: b.x, y: b.y, yaw: b.yaw ?? NaN, pos: cur.ride.pos, go: cur.ride.phase === 'go' });
+      }
+      cur = run(cur, w, [TICK]).s;
+    }
+    expect(cur.ride).toBeUndefined();
+    const going = frames.filter((f) => f.go);
+    expect(going.length).toBeGreaterThan(80);
+    const steps = going.slice(1).map((f, i) => Math.hypot(f.x - going[i]!.x, f.y - going[i]!.y));
+    const turns = going
+      .slice(1)
+      .map((f, i) => Math.abs(Math.atan2(Math.sin(f.yaw - going[i]!.yaw), Math.cos(f.yaw - going[i]!.yaw))));
+    // je Bild (50 ms) höchstens ein knappes halbes Feld, der Kurs höchstens knapp 6° (keine Ecke), kein Ruck im Tempo
+    expect(Math.max(...steps)).toBeLessThan(0.45);
+    expect(Math.max(...turns)).toBeLessThan(0.1);
+    const jerk = steps.slice(1).map((d, i) => Math.abs(d - steps[i]!));
+    expect(Math.max(...jerk)).toBeLessThan(0.08);
+    // zwischen den Höhepunkten so schnell wie Schlitten (6,6 bis 9 Felder je s) und Zug (bis 8)
+    const top = Math.max(...steps) * 20;
+    expect(top).toBeGreaterThanOrEqual(6.6);
+    expect(top).toBeLessThanOrEqual(9);
+    // an jedem Höhepunkt langsamer (gut `SLOW` des Tempos), dann wieder schneller
+    for (const m of marksOf(w)) {
+      const near = going.slice(1).flatMap((f, i) => (Math.abs(f.pos - m) < 0.5 ? [steps[i]!] : []));
+      expect(near.length).toBeGreaterThan(0);
+      expect(Math.max(...near) * 20).toBeLessThan((SLOW + 0.15) * top);
+    }
+    // sanft an- und anlegen: die ersten und letzten Bilder deutlich langsamer als unterwegs
+    const mean = (v: readonly number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+    expect(mean(steps.slice(0, 6)) * 20).toBeLessThan(0.4 * top);
+    expect(mean(steps.slice(-6)) * 20).toBeLessThan(0.4 * top);
+    // zurück vor dem Steg
+    const end = topfBodies(cur, w, AT).find((b) => b.id === TOPF_ID)!;
+    const start = topfBend(r)!.curve.at(0);
+    expect(Math.hypot(end.x - start.x, end.y - start.y)).toBeLessThan(1e-9);
+  });
+
+  it('an jedem Höhepunkt: Ziffer 1 bis 3 über dem Topf, so viele Ringe aus der Tülle; 2 mit der Blase im See, 3 mit dem Berg; reduziert nur die Ziffer', () => {
     const w = lavaWorld(1);
     const s = awake(w);
     const marks = marksOf(w);
@@ -436,84 +575,103 @@ describe('Stapftopf: Bild', () => {
         expect(Math.hypot(dx, dy)).toBeCloseTo(SPOUT.f, 5);
         expect(dx * Math.cos(pot.yaw!) + dy * Math.sin(pot.yaw!)).toBeCloseTo(SPOUT.f, 5);
       }
-      expect(bodies.some((b) => b.id === 'topf:blase')).toBe(n === 1);
+      expect(bodies.some((b) => b.id === 'topf:blase')).toBe(n === 2);
       expect(bodies.some((b) => b.id.startsWith('topf:berg'))).toBe(n === 3);
       const reduced = topfBodies(riding(s, m + SHOW * 0.5), w, { ...AT, reduced: true });
-      expect(reduced.filter((b) => b.id.startsWith('topf:')).map((b) => b.id)).toEqual(['topf:ziffer']);
+      expect(reduced.filter((b) => b.id.startsWith('topf:') && b.id !== 'topf:schnecke').map((b) => b.id)).toEqual([
+        'topf:ziffer',
+      ]);
     });
     expect(topfBodies(riding(s, marks[0]! - 2), w, AT).some((b) => b.id === 'topf:ziffer')).toBe(false);
+    // am ersten Höhepunkt winkt die Glutschnecke auf der Tierinsel: Sie hüpft (zweimal), sonst sitzt sie still
+    const isle = isletIn(w)!;
+    const rest = w.cell(...isle).h + ISLE_TOP;
+    const snailZ = (pos: number, reduced = false) =>
+      topfBodies(riding(s, pos), w, { ...AT, reduced }).find((b) => b.id === 'topf:schnecke')!.z;
+    expect(snailZ(marks[0]! + SHOW * 0.25)).toBeCloseTo(rest + WAVE_HOP);
+    expect(snailZ(marks[0]! + SHOW * 0.75)).toBeCloseTo(rest + WAVE_HOP);
+    expect(snailZ(marks[0]! + SHOW * 0.25, true)).toBeCloseTo(rest); // reduziert: kein Hüpfer (das Herz bleibt)
+    for (const pos of [marks[0]! - 1, marks[1]! + SHOW * 0.25, marks[2]! + SHOW * 0.25])
+      expect(snailZ(pos)).toBeCloseTo(rest);
+    // dazu ein Herz über der Insel (ein Ort, kein Tier: Ihre Kennung gehört auch der Glutschnecke, die umherkriecht)
+    const cheer = topfFx({ type: 'ride', what: 'cheer', id: TOPF, x: isle[0], y: isle[1], who: ISLE_SNAIL })!;
+    expect(cheer.heartAt).toBe(ISLE_TOP);
+    expect(cheer.who).toBeUndefined();
     expect(markAt(marks[1]! + SHOW, marks)).toBeUndefined();
+    // zwischen den Höhepunkten nichts als der Topf und die Glutschnecke (kein Dampf im Takt)
+    const between = topfBodies(riding(s, marks[0]! + SHOW + 0.5), w, AT).map((b) => b.id);
+    expect(between.sort()).toEqual([TOPF_ID, 'topf:schnecke'].sort());
   });
 
-  it('zwischen den Höhepunkten pustet er ab und zu einen kleinen weißen Ring aus der Tülle; reduziert und am Halt nie', () => {
-    const w = lavaWorld(1);
-    const s = awake(w);
-    const marks = marksOf(w);
-    const len = topfRoute(w)!.path.length - 1;
-    const puffs = new Set<number>();
-    for (let pos = 0; pos < len; pos += 0.25) {
-      const bodies = topfBodies(riding(s, pos), w, AT);
-      const ring = bodies.find((b) => b.id === 'topf:hauch');
-      if (ring) {
-        puffs.add(Math.floor(pos / PUFF));
-        expect(markAt(pos, marks)).toBeUndefined(); // nie zugleich mit einem Höhepunkt
-        expect(ring.sheer).toBe(true);
-        const pot = bodies.find((b) => b.id === TOPF_ID)!;
-        expect(Math.hypot(ring.x - pot.x, ring.y - pot.y)).toBeCloseTo(SPOUT.f, 5); // aus der Tülle
-      }
-      expect(topfBodies(riding(s, pos), w, { ...AT, reduced: true }).some((b) => b.id === 'topf:hauch')).toBe(false);
+  it('die Glutschnecke schaut in jeder Welt zur Runde des Topfboots, wie auch das Tor der Lava-Welt liegt', () => {
+    const outs = new Set<string>();
+    for (const seed of SEEDS) {
+      const w = lavaWorld(seed);
+      const r = topfRoute(w)!;
+      const isle = isletIn(w)!;
+      outs.add(w.gates.get('lava')!.out.join());
+      const snail = topfBodies(awake(w), w, AT).find((b) => b.id === 'topf:schnecke')!;
+      expect(snail.dir, `Seed ${seed}`).toBe(snailDir(r, isle));
+      // zur Runde: Ein Schritt in ihre Blickrichtung kommt dem nächsten Feld der Runde näher
+      const [dx, dy] = DIRS[snail.dir];
+      const near = (p: Point) => Math.min(...r.path.map(([x, y]) => Math.hypot(x - p[0], y - p[1])));
+      expect(near([isle[0] + dx, isle[1] + dy]), `Seed ${seed}`).toBeLessThan(near(isle));
     }
-    // zwischen den Höhepunkten mehrmals, also auch vor dem ersten, dazwischen und danach
-    expect(puffs.size).toBeGreaterThanOrEqual(4);
-    expect([...puffs].some((i) => i * PUFF < marks[0]!)).toBe(true);
-    expect([...puffs].some((i) => i * PUFF > marks[0]! + SHOW && i * PUFF < marks[1]!)).toBe(true);
-    expect([...puffs].some((i) => i * PUFF > marks[2]! + SHOW)).toBe(true);
-    const seated = riding(s, PUFF + 1);
-    const still: State = { ...seated, ride: { ...seated.ride!, phase: 'seated' } };
-    expect(topfBodies(still, w, AT).some((b) => b.id === 'topf:hauch')).toBe(false); // nur unterwegs
+    expect(outs.size).toBeGreaterThan(1); // die Seeds decken verschiedene Richtungen des Tors ab
   });
 
-  it('an einem Höhepunkt verweilt er im Bild: Tempo dort 0, nie rückwärts, außerhalb gleich der Fahrt', () => {
-    const marks = [20, 40];
-    expect(dwell(20, marks)).toBeCloseTo(20);
-    expect(dwell(20 - DWELL, marks)).toBeCloseTo(20 - DWELL);
-    expect(dwell(20 + DWELL, marks)).toBeCloseTo(20 + DWELL);
-    expect(dwell(30, marks)).toBe(30);
-    let last = -Infinity;
-    for (let p = 15; p <= 45; p += 0.05) {
-      const d = dwell(p, marks);
-      expect(d).toBeGreaterThanOrEqual(last - 1e-9);
-      expect(Math.abs(d - p)).toBeLessThan(1);
-      last = d;
-    }
-    expect(dwell(20.05, marks) - dwell(19.95, marks)).toBeLessThan(0.01); // steht fast
-  });
-
-  it('Kreis und Zahlenstein: dunkel und flach, die Ziffer in Vanille, nie Orange', () => {
+  it('Steg, Zahlenstein und Tierinsel: dunkel und flach, die Ziffer in Vanille, nie Orange; der Steg ragt zum Topf hinaus', () => {
     const w = lavaWorld(1);
-    const [halt, stone] = [topfRoute(w)!.stops.home, stonesIn(w)[0]!];
+    const steg = lavaField(w)!(...LAVA.topf.halt);
+    const stone = stonesIn(w)[0]!;
+    const isle = isletIn(w)!;
+    const stegBoxes = topfDeco(w, w.cell(...steg), ...steg, {} as never) ?? [];
     const boxes = [
-      ...(topfDeco(w, w.cell(...halt), ...halt, {} as never) ?? []),
+      ...stegBoxes,
       ...(topfDeco(w, w.cell(...stone), ...stone, {} as never) ?? []),
+      ...(topfDeco(w, w.cell(...isle), ...isle, {} as never) ?? []),
     ];
     expect(boxes.length).toBeGreaterThan(5);
-    expect(boxes.every((b) => b[5] <= 0.1)).toBe(true);
+    expect(boxes.every((b) => b[5] <= 0.31)).toBe(true);
     expect(
       boxes.map((b) => b[6]).filter((c) => c.toLowerCase() === '#ff7a1a' || c.toLowerCase() === '#ffb347'),
     ).toEqual([]);
+    // der Steg reicht über sein Feld hinaus zum Topf (er schwimmt gleich davor)
+    const seat = topfRoute(w)!.stops.home;
+    const [dx, dy] = [seat[0] - steg[0], seat[1] - steg[1]];
+    const far = Math.max(
+      ...stegBoxes.map((b) =>
+        dx > 0
+          ? b[0] + b[3] - steg[0] - 1
+          : dx < 0
+            ? steg[0] - b[0]
+            : dy > 0
+              ? b[1] + b[4] - steg[1] - 1
+              : steg[1] - b[1],
+      ),
+    );
+    expect(far).toBeGreaterThan(0.2);
   });
 });
 
-describe('Stapftopf: Töne', () => {
-  it('Signal, Einsteigen, Winken, Ankommen, Aussteigen; ein anderes Fahrzeug nicht', () => {
+describe('Topfboot: Töne', () => {
+  it('Signal, Einsteigen, Winken, Ankommen, Aussteigen; die Glutschnecke winkt mit ihrer Stimme; ein anderes Fahrzeug nicht', () => {
     for (const what of ['board', 'go', 'wave', 'arrive', 'alight', 'nudge', 'stop'] as const)
       expect(topfFx({ type: 'ride', what, id: TOPF, x: 0, y: 0 } as never)?.score.length, what).toBeGreaterThan(0);
     expect(topfFx({ type: 'ride', what: 'go', id: 'blase', x: 0, y: 0 } as never)).toBeUndefined();
-    expect(markScore(1).length).toBe(2);
+    expect(topfFx({ type: 'ride', what: 'cheer', id: TOPF, x: 0, y: 0, who: ISLE_SNAIL })?.score).toEqual(
+      meetScore('glutschnecke'),
+    );
+    // beim ersten Treffen dazu der Klang des ersten Treffens (wie zu Fuß), nach ihrer Stimme
+    const first = topfFx({ type: 'ride', what: 'cheer', id: TOPF, x: 0, y: 0, who: ISLE_SNAIL, first: true })!.score;
+    expect(first.slice(0, meetScore('glutschnecke').length)).toEqual(meetScore('glutschnecke'));
+    expect(first.length).toBe(meetScore('glutschnecke').length + 4);
+    expect(topfFx({ type: 'ride', what: 'lap', id: TOPF, x: 0, y: 0 })?.score).toEqual([]); // eine neue Runde ist still
+    expect(markScore(1).length).toBe(1);
     expect(markScore(3).length).toBeGreaterThan(3);
   });
 
-  it('unterwegs kein „tapp“ (#122): nur jeder Höhepunkt einmal je Runde, in der Reihe, dazwischen still', () => {
+  it('unterwegs nichts im Takt (#122): nur jeder Höhepunkt einmal je Runde, in der Reihe, dazwischen still', () => {
     const w = lavaWorld(1);
     const s = awake(w);
     const marks = marksOf(w);
@@ -522,7 +680,7 @@ describe('Stapftopf: Töne', () => {
     for (let pos = 0; pos <= marks[2]! + 2; pos += 0.2) {
       const out = fx.ambient(w, {
         ...s,
-        ride: { id: TOPF, phase: 'go', at: 0, pos, speed: 0.2, to: 'home', feast: false, jingleAt: 0, greeted: [] },
+        ride: { id: TOPF, phase: 'go', at: 0, pos, speed: 0.8, to: 'home', feast: false, jingleAt: 0, greeted: [] },
       });
       if (out.length) heard.push(pos);
     }
@@ -536,7 +694,7 @@ describe('Stapftopf: Töne', () => {
     const marks = marksOf(w);
     const at = (pos: number): State => ({
       ...s,
-      ride: { id: TOPF, phase: 'go', at: 0, pos, speed: 0.2, to: 'home', feast: false, jingleAt: 0, greeted: [] },
+      ride: { id: TOPF, phase: 'go', at: 0, pos, speed: 0.8, to: 'home', feast: false, jingleAt: 0, greeted: [] },
     });
     const fx = new TopfFx();
     fx.ambient(w, at(marks[0]! - 1));

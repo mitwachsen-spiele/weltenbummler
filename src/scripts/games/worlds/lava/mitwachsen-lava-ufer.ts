@@ -12,7 +12,7 @@ import type { Ground } from '../../mitwachsen-cell';
 type UferCell = {
   u: number;
   o: number;
-  kind: 'floor' | 'crust' | 'lava' | 'steam' | 'cliff';
+  kind: 'floor' | 'crust' | 'lava' | 'steam' | 'cliff' | 'isle';
   keep?: true;
   lane?: number;
   deco?: string;
