@@ -3396,11 +3396,16 @@ test('Spiel: Hebekran ohne Ruckeln, auch bei unruhigem Takt', { tag: '@3d' }, as
   const moving = all.length - 1 - [...all].reverse().findIndex((d) => d > 1e-9); // das letzte Bild, das sich bewegt
   expect(mean(all.slice(moving - 6, moving))).toBeLessThan(0.4 * cruise); // sanft aufsetzen
   expect(all.slice(-5).every((d) => d < 1e-9)).toBe(true); // dann steht er
+  // unterwegs (vom ersten bis zum letzten Bild mit vollem Tempo, zwischen Heben und Aufsetzen) steht er nie still: ein
+  // Bild ohne Schritt und danach ein doppelter fiele auf (gemessen mindestens 0,82 des Tempos)
+  const [c0, c1] = [all.findIndex((d) => d >= 0.9 * cruise), all.findLastIndex((d) => d >= 0.9 * cruise)];
+  expect(c1 - c0).toBeGreaterThan(10);
+  expect(Math.min(...all.slice(c0, c1 + 1))).toBeGreaterThan(0.5 * cruise);
   // Höhe: steigt stufenlos, ohne Ruck (beim Drehkran stieg der Topf nur 2 Felder, darum 0,05 fest; der Hebekran hebt
-  // gut 4 Felder auf kurzer Strecke, darum wie beim Modell in 3D gemessen am Tempo: gemessen 0,061 bei 0,25 je Bild)
+  // gut 4 Felder auf kurzer Strecke: gemessen 0,0612 (Test-Uhr, unruhiger Takt, 2D und 3D gleich), Grenze gemessen + 10 %)
   const dz = frames.slice(1).map((f, i) => f.pot[2]! - frames[i]!.pot[2]!);
   expect(dz.filter((d) => d > 1e-6).length).toBeGreaterThan(5);
-  expect(jerk(dz)).toBeLessThan(0.3 * cruise);
+  expect(jerk(dz)).toBeLessThan(0.067);
   // der Arm: das Glied an der Spitze genau über dem Topf; jedes andere dreht mit, nie weiter als der Topf an der Spitze
   for (const [i, f] of frames.entries()) {
     const tip = f.links['kran:glied:spitze']!;

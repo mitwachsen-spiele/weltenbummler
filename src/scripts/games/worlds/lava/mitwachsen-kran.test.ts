@@ -46,7 +46,19 @@ import {
   liftAt,
   mastIn,
 } from './mitwachsen-kran';
-import { JUMP, KRAN_ID, KranFx, ON_TOP, SKIP, kranBodies, kranDeco, kranFx, potAt } from './mitwachsen-kran-look';
+import {
+  JUMP,
+  KRAN_ID,
+  KranFx,
+  ON_TOP,
+  SKIP,
+  TICK_MS,
+  kranBodies,
+  kranDeco,
+  kranFx,
+  potAt,
+  swingPos,
+} from './mitwachsen-kran-look';
 import { pack } from '.';
 
 beforeAll(() => tryLive('lava'));
@@ -344,13 +356,57 @@ describe('Hebekran: fahren', () => {
     const s = { ...awake(w), docked: { [KRAN]: 'out' as const } };
     expect(parked(KRAN_SPEC, r, s, w)?.end).toBe('out');
     const { s: at } = beside(s, w, r.stops.home, r.on);
-    const called = run(at, w, [TICK]); // beim nächsten Takt ist er da (in den Regeln sofort, im Bild schwenkt er herbei)
+    const called = run(at, w, [TICK]); // beim nächsten Takt ist er da (in den Regeln sofort; das Bild: der nächste Test)
     expect(called.s.docked?.[KRAN]).toBe('home');
     expect(called.events.some((e) => e.type === 'ride' && e.what === 'appear')).toBe(true);
   });
 });
 
 describe('Hebekran: Bild', () => {
+  it('holt er das Kind am anderen Halt ab, schwenkt er im Bild leer herbei: Bild für Bild ohne Sprung und ohne Ruck, wie eine Fahrt; reduziert gleich dort', () => {
+    const w = lavaWorld(1);
+    const r = kranRoute(w)!;
+    const l = kranLift(w)!;
+    const s = { ...awake(w), docked: { [KRAN]: 'out' as const } };
+    const { s: at } = beside(s, w, r.stops.home, r.on);
+    const called = run(at, w, [TICK]);
+    const appear = called.events.find((e) => e.type === 'ride' && e.what === 'appear');
+    expect(appear).toBeDefined();
+    const pot = (st: State, now: number, reduced = false) =>
+      kranBodies(st, w, { ...AT, now, reduced }).find((b) => b.id === KRAN_ID)!;
+    const before = pot(at, 1000); // oben auf dem Kreis
+    expect(kranFx(appear as never)?.score.length).toBeGreaterThan(0); // ein leises Gleiten, und das Bild schwenkt
+    const frames: { x: number; y: number; z: number; tip: RideBody }[] = [];
+    for (let now = 1050; now < 1050 + 8000; now += 50) {
+      const bodies = kranBodies(called.s, w, { ...AT, now });
+      frames.push({ ...bodies.find((b) => b.id === KRAN_ID)!, tip: bodies.find((b) => b.id === 'kran:glied:spitze')! });
+    }
+    const all = [before, ...frames];
+    const steps = all.slice(1).map((f, i) => Math.hypot(f.x - all[i]!.x, f.y - all[i]!.y, f.z - all[i]!.z));
+    // keine Viertelrunde in einem Bild: je Bild (50 ms) höchstens ein knappes halbes Feld, kein Ruck im Tempo
+    expect(Math.max(...steps)).toBeLessThan(0.45);
+    const jerk = steps.slice(1).map((d, i) => Math.abs(d - steps[i]!));
+    expect(Math.max(...jerk)).toBeLessThan(0.08);
+    expect(steps.filter((d) => d > 1e-6).length).toBeGreaterThan(30); // er schwenkt in vielen kleinen Schritten
+    // so schnell wie eine Fahrt (Schlitten und Zug), keine feste Dauer: angekommen nach so vielen Takten wie hinauf
+    const top = Math.max(...steps) * 20;
+    expect(top).toBeGreaterThanOrEqual(6.6);
+    expect(top).toBeLessThanOrEqual(9);
+    const moving = steps.length - 1 - [...steps].reverse().findIndex((d) => d > 1e-9);
+    expect(moving * 50).toBeGreaterThan(TRIP[0] * TICK_MS);
+    expect(moving * 50).toBeLessThan(TRIP[1] * TICK_MS);
+    // am Ende unten auf dem Kreis, wie ohne Schwenk; der Arm hält ihn die ganze Zeit an der Spitze
+    const down = potAt(l, 0);
+    const last = frames.at(-1)!;
+    expect(Math.hypot(last.x - down.x, last.y - down.y, last.z - down.z)).toBeLessThan(1e-9);
+    for (const f of frames) expect(Math.hypot(f.tip.x - f.x, f.tip.y - f.y)).toBeLessThan(1e-9);
+    // bei reduzierter Bewegung gleich unten
+    expect(swingPos(l, 0)).toBe(0);
+    kranFx(appear as never);
+    const jump = pot(called.s, 1e6, true);
+    expect(Math.hypot(jump.x - down.x, jump.y - down.y)).toBeLessThan(1e-9);
+  });
+
   it('oben hängt der Topf über dem Gipfel am Arm, die Figur darin, Glitzi auf der Spitze (Mitfahrer im Platz `spare`); kein Gold mehr', () => {
     const w = lavaWorld(1);
     const len = kranRoute(w)!.path.length - 1;

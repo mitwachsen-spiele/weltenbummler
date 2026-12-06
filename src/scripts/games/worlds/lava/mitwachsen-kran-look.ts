@@ -7,9 +7,12 @@
 // auf den Kreis (hinunter ebenso rückwärts); zwischen den Takten gleitet er, so weit die Regeln mit sanftem Heben und
 // Aufsetzen fahren (`Ride.was`). Der Arm ist eine Reihe runder Glieder vom Drehkranz des Masts bis zur Kugel an seiner
 // Spitze (`armBodies`), dort sitzt Glitzi (`spare`). Die Figur schaut hinaus (der Topf zeigt sein Gesicht vom Mast weg).
+// Holt er das Kind am anderen Halt ab (`appear`: in den Regeln steht er sofort dort), schwenkt er im Bild leer herbei,
+// genau so, wie er mit dem Kind führe: dieselbe Form, dasselbe Tempo, sanft heben und aufsetzen (`swingPos`), ohne feste
+// Dauer; bei reduzierter Bewegung steht er gleich dort.
 // Bei reduzierter Bewegung steht er in festen Bildern (alle `JUMP` Felder). Töne in der C-Pentatonik, leise: die
-// Spieluhr (Signal C5 → G5 → A5) beim Anheben, oben über dem Berg ein weiches Glockenspiel, „Puh“ beim Aufsetzen;
-// dazwischen still (#122: nichts im Takt). Kein Rot, kein Feuer, kein Rauch.
+// Spieluhr (Signal C5 → G5 → A5) beim Anheben, oben über dem Berg ein weiches Glockenspiel, „Puh“ beim Aufsetzen, ein
+// leises Gleiten, wenn er leer herbeischwenkt; dazwischen still (#122: nichts im Takt). Kein Rot, kein Feuer, kein Rauch.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Hebekran)
 
 import {
@@ -25,6 +28,8 @@ import {
   tipParts,
 } from '../../../../data/games/worlds/lava/mitwachsen-kran-model';
 import type { Dir, Part } from '../../../../lib/games/front';
+import { ramp } from '../../../../lib/games/ramp';
+import type { Point } from '../../../../data/games/mitwachsen';
 import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import { parked } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
@@ -34,7 +39,7 @@ import type { State } from '../../mitwachsen-state';
 import type { DrawDeco } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
-import { KRAN, KRAN_SPEC, arcOfLift, kranLift, liftAt, type Lift } from './mitwachsen-kran';
+import { EASE, KRAN, KRAN_SPEC, arcOfLift, kranLift, liftAt, type Lift } from './mitwachsen-kran';
 import { stopBoxes } from './mitwachsen-topf-look';
 
 /** Kennung des Körpers mit dem Topf (`ride:` trifft das Antippen) */
@@ -134,13 +139,69 @@ export function armBodies(l: Lift, s: number): RideBody[] {
   });
 }
 
+/** Takt der Regeln (ms): je Takt fährt der Kran einen Schritt (`swingPos`) */
+export const TICK_MS = 100;
+
+const sweeps = new WeakMap<Lift, readonly number[]>();
+/**
+ * Fortschritt nach jedem Takt einer Fahrt über die ganze Strecke, gerechnet wie die Fahr-Engine fährt: Tempo aus Länge
+ * und `pace` (`rideTicks`), je Takt `speed · ramp(pos)` weiter (sanft heben und aufsetzen über `EASE` Felder), der letzte
+ * Schritt genau ans Ziel. Je Kran einmal
+ */
+function sweepOf(l: Lift): readonly number[] {
+  let out = sweeps.get(l);
+  if (!out) {
+    const len = l.r.path.length - 1;
+    const [lo, hi] = KRAN_SPEC.ticks;
+    const speed = len / Math.min(hi, Math.max(lo, Math.round(len / (KRAN_SPEC.pace ?? 0.8))));
+    const pos = [0];
+    for (let p = 0; p < len;) {
+      const v = speed * ramp(p, len, EASE);
+      p = len - p - v < 1e-6 ? len : p + v;
+      pos.push(p);
+    }
+    sweeps.set(l, (out = pos));
+  }
+  return out;
+}
+
+/**
+ * Fortschritt des leeren Schwenks `ms` nach seinem Beginn (zwischen den Takten linear, wie das Bild einer Fahrt gleitet);
+ * undefined, wenn er angekommen ist. Die Dauer ergibt sich aus Länge und Tempo, sie ist nicht fest
+ */
+export function swingPos(l: Lift, ms: number): number | undefined {
+  const pos = sweepOf(l);
+  const k = Math.max(0, ms) / TICK_MS;
+  const i = Math.floor(k);
+  if (i >= pos.length - 1) return undefined;
+  return pos[i]! + (pos[i + 1]! - pos[i]!) * (k - i);
+}
+
+/** Ein Abholen, das das Bild noch nicht zeichnet (`appear`, aus `kranFx`): der Halt, an dem das Kind wartet */
+let pending: Point | undefined;
+/** Leerer Schwenk zum Halt `to` je Welt, seit `t0` (Bildzeit, ms) */
+const swings = new WeakMap<World, { to: 'home' | 'out'; t0: number }>();
+
 /** Wo der Kran gerade ist (Stelle auf dem Bogen) und ob die Figur mitfährt; undefined, wenn er nicht zu sehen ist */
 function placeOf(state: State, world: World, l: Lift, at: RideAt): { s: number; ride?: Ride } | undefined {
   const ride = state.ride?.id === KRAN ? state.ride : undefined;
-  if (ride) return { s: arcOfLift(l, progressOf(ride, l.arcs.length - 1, at), ride.to), ride };
+  if (ride) {
+    swings.delete(world);
+    pending = undefined;
+    return { s: arcOfLift(l, progressOf(ride, l.arcs.length - 1, at), ride.to), ride };
+  }
   if (world.realm(state.player.x, state.player.y) !== 'lava') return undefined;
   const p = parked(KRAN_SPEC, l.r, state, world);
-  return p ? { s: p.end === 'out' ? l.curve.length : 0 } : undefined;
+  if (!p) return undefined;
+  if (pending && pending[0] === p.seat[0] && pending[1] === p.seat[1]) {
+    swings.set(world, { to: p.end, t0: at.now }); // er holt das Kind hier ab: vom anderen Halt herbei
+    pending = undefined;
+  }
+  const sw = swings.get(world);
+  const q = sw?.to === p.end && !at.reduced ? swingPos(l, at.now - sw.t0) : undefined;
+  if (q !== undefined) return { s: arcOfLift(l, q, p.end) };
+  swings.delete(world);
+  return { s: p.end === 'out' ? l.curve.length : 0 };
 }
 
 /**
@@ -212,6 +273,9 @@ export function kranFx(e: RideEvent): RideFx | undefined {
       return { score: e.ring ? chime(0, 0.025) : [[G5, 0.14, 'triangle', 0.03, 1, 0]], who: 'player' };
     case 'arrive': // auf dem Kreis: „Puh“
       return { score: [PUH] };
+    case 'appear': // er holt das Kind am anderen Halt ab: Das Bild schwenkt ihn leer herbei, ein leises Gleiten
+      pending = [e.x, e.y];
+      return { score: [[C5, 0.4, 'sine', 0.025, G5 / C5, 0]] };
     case 'alight':
       return {
         score: [

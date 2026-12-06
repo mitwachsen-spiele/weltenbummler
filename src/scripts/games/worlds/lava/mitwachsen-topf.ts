@@ -177,16 +177,28 @@ export function isletIn(world: World): Point | undefined {
 export const ISLE_SNAIL = animalId('lava', 'glutschnecke');
 
 /**
- * Am ersten Höhepunkt fährt das Boot langsam an der Tierinsel vorbei: Die Glutschnecke dort winkt (`cheer`, ein Herz), und
- * war sie noch nicht getroffen, gilt sie jetzt als getroffen (Kritik „Tiere auf den Inseln“: Zu Fuß kommt niemand hin)
+ * Am ersten Höhepunkt fährt das Boot langsam an der Tierinsel vorbei: Die Glutschnecke dort winkt (`cheer`; im Bild hüpft
+ * sie, ein Herz steigt über der Insel auf), und war sie noch nicht getroffen, gilt sie jetzt als getroffen (Kritik „Tiere
+ * auf den Inseln“: Zu Fuß kommt niemand hin) – mit dem Klang des ersten Treffens und gleich gespeichert (`first`,
+ * `persist`), auch mitten in einer späteren Fahrt. Kein Ereignis `sing`: Ihre Kennung gehört auch der Glutschnecke, die
+ * anderswo in der Lava-Welt umherkriecht, die hüpfte sonst dort
  */
 const pass: NonNullable<Vehicle['pass']> = (s, world, from, events) => {
   const ride = s.ride;
   const isle = isletIn(world);
   const m = marksOf(world)[0];
   if (!ride || !isle || m === undefined || !(from < m && m <= ride.pos)) return;
-  if (!s.met.includes(ISLE_SNAIL)) s.met = [...s.met, ISLE_SNAIL].sort();
-  events.push({ type: 'ride', what: 'cheer', id: TOPF, x: isle[0], y: isle[1], who: ISLE_SNAIL });
+  const first = !s.met.includes(ISLE_SNAIL);
+  if (first) s.met = [...s.met, ISLE_SNAIL].sort();
+  events.push({
+    type: 'ride',
+    what: 'cheer',
+    id: TOPF,
+    x: isle[0],
+    y: isle[1],
+    who: ISLE_SNAIL,
+    ...(first && { first: true as const, persist: true as const }),
+  });
 };
 
 /**

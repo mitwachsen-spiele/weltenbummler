@@ -21,7 +21,8 @@ import { ridden, stageOf } from '../../mitwachsen-ride-save';
 import { withPillion, type RideBody } from '../../mitwachsen-ride-view';
 import type { RideRoute } from '../../mitwachsen-rider';
 import { SIGHT_OF, goalsOf, sightsOf } from '../../mitwachsen-sight';
-import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
+import { initialState, progressOf, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
+import { loadWorld, newWorld, progressFrom, saveWorld, withProgress, type Store } from '../../mitwachsen-save';
 import { canStep, kesselPlace, standHeight, type World } from '../../mitwachsen-world';
 import { EIS_PACK, FAHRT_PACK, LAVA_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { lavaPlan, type placeLava } from './mitwachsen-lava';
@@ -41,12 +42,15 @@ import {
   topfRoute,
 } from './mitwachsen-topf';
 import {
+  ISLE_TOP,
   SHOW,
   SKIP,
   TOPF_ID,
   TopfFx,
+  WAVE_HOP,
   markAt,
   markScore,
+  snailDir,
   stoneScore,
   topfBodies,
   topfDeco,
@@ -420,6 +424,35 @@ describe('Topfboot: fahren', () => {
     expect(three.lava).toEqual([]);
     expect(three.events.filter((e) => e.type === 'ride' && e.what === 'cheer')).toHaveLength(3);
   });
+
+  it('trifft er die Glutschnecke erst auf einer späteren Fahrt, wird das gleich gespeichert (`persist`, `first`) und überlebt Speichern und Laden; schon getroffen: nichts zu speichern', () => {
+    const w = lavaWorld(3);
+    const once = ride(awake(w), w).s;
+    expect(ridden(once.packs, TOPF)).toBe(true);
+    const later = { ...once, met: once.met.filter((id) => id !== ISLE_SNAIL) }; // die erste Fahrt ist schon gemerkt
+    const done = ride(later, w);
+    expect(done.s.packs).toEqual(later.packs); // am Aussteigen ändert sich nichts, das allein speicherte
+    const cheers = done.events.filter((e) => e.type === 'ride' && e.what === 'cheer');
+    expect(cheers).toHaveLength(1);
+    expect(cheers[0]).toMatchObject({ who: ISLE_SNAIL, first: true, persist: true });
+    expect(done.s.met).toContain(ISLE_SNAIL);
+    // Speichern und Laden (wie die Spielseite bei `persist`)
+    const data = new Map<string, string>();
+    const store: Store = {
+      getItem: (k) => data.get(k) ?? null,
+      setItem: (k, v) => void data.set(k, v),
+      removeItem: (k) => void data.delete(k),
+    };
+    expect(saveWorld(store, withProgress(newWorld('w3', 3, 'Welt'), progressOf(done.s)))).toBe(true);
+    const loaded = loadWorld(store, 'w3')!;
+    expect(loaded.metAnimals).toContain(ISLE_SNAIL);
+    expect(initialState(w, progressFrom(loaded)).met).toContain(ISLE_SNAIL);
+    // noch eine Fahrt: Sie winkt wieder, aber es gibt nichts Neues zu speichern
+    const again = ride(done.s, w).events.filter((e) => e.type === 'ride' && e.what === 'cheer');
+    expect(again).toHaveLength(1);
+    expect(again[0]).not.toHaveProperty('persist');
+    expect(again[0]).not.toHaveProperty('first');
+  });
 });
 
 describe('Topfboot: Bild', () => {
@@ -550,10 +583,41 @@ describe('Topfboot: Bild', () => {
       ]);
     });
     expect(topfBodies(riding(s, marks[0]! - 2), w, AT).some((b) => b.id === 'topf:ziffer')).toBe(false);
+    // am ersten Höhepunkt winkt die Glutschnecke auf der Tierinsel: Sie hüpft (zweimal), sonst sitzt sie still
+    const isle = isletIn(w)!;
+    const rest = w.cell(...isle).h + ISLE_TOP;
+    const snailZ = (pos: number, reduced = false) =>
+      topfBodies(riding(s, pos), w, { ...AT, reduced }).find((b) => b.id === 'topf:schnecke')!.z;
+    expect(snailZ(marks[0]! + SHOW * 0.25)).toBeCloseTo(rest + WAVE_HOP);
+    expect(snailZ(marks[0]! + SHOW * 0.75)).toBeCloseTo(rest + WAVE_HOP);
+    expect(snailZ(marks[0]! + SHOW * 0.25, true)).toBeCloseTo(rest); // reduziert: kein Hüpfer (das Herz bleibt)
+    for (const pos of [marks[0]! - 1, marks[1]! + SHOW * 0.25, marks[2]! + SHOW * 0.25])
+      expect(snailZ(pos)).toBeCloseTo(rest);
+    // dazu ein Herz über der Insel (ein Ort, kein Tier: Ihre Kennung gehört auch der Glutschnecke, die umherkriecht)
+    const cheer = topfFx({ type: 'ride', what: 'cheer', id: TOPF, x: isle[0], y: isle[1], who: ISLE_SNAIL })!;
+    expect(cheer.heartAt).toBe(ISLE_TOP);
+    expect(cheer.who).toBeUndefined();
     expect(markAt(marks[1]! + SHOW, marks)).toBeUndefined();
     // zwischen den Höhepunkten nichts als der Topf und die Glutschnecke (kein Dampf im Takt)
     const between = topfBodies(riding(s, marks[0]! + SHOW + 0.5), w, AT).map((b) => b.id);
     expect(between.sort()).toEqual([TOPF_ID, 'topf:schnecke'].sort());
+  });
+
+  it('die Glutschnecke schaut in jeder Welt zur Runde des Topfboots, wie auch das Tor der Lava-Welt liegt', () => {
+    const outs = new Set<string>();
+    for (const seed of SEEDS) {
+      const w = lavaWorld(seed);
+      const r = topfRoute(w)!;
+      const isle = isletIn(w)!;
+      outs.add(w.gates.get('lava')!.out.join());
+      const snail = topfBodies(awake(w), w, AT).find((b) => b.id === 'topf:schnecke')!;
+      expect(snail.dir, `Seed ${seed}`).toBe(snailDir(r, isle));
+      // zur Runde: Ein Schritt in ihre Blickrichtung kommt dem nächsten Feld der Runde näher
+      const [dx, dy] = DIRS[snail.dir];
+      const near = (p: Point) => Math.min(...r.path.map(([x, y]) => Math.hypot(x - p[0], y - p[1])));
+      expect(near([isle[0] + dx, isle[1] + dy]), `Seed ${seed}`).toBeLessThan(near(isle));
+    }
+    expect(outs.size).toBeGreaterThan(1); // die Seeds decken verschiedene Richtungen des Tors ab
   });
 
   it('Steg, Zahlenstein und Tierinsel: dunkel und flach, die Ziffer in Vanille, nie Orange; der Steg ragt zum Topf hinaus', () => {
@@ -598,6 +662,10 @@ describe('Topfboot: Töne', () => {
     expect(topfFx({ type: 'ride', what: 'cheer', id: TOPF, x: 0, y: 0, who: ISLE_SNAIL })?.score).toEqual(
       meetScore('glutschnecke'),
     );
+    // beim ersten Treffen dazu der Klang des ersten Treffens (wie zu Fuß), nach ihrer Stimme
+    const first = topfFx({ type: 'ride', what: 'cheer', id: TOPF, x: 0, y: 0, who: ISLE_SNAIL, first: true })!.score;
+    expect(first.slice(0, meetScore('glutschnecke').length)).toEqual(meetScore('glutschnecke'));
+    expect(first.length).toBe(meetScore('glutschnecke').length + 4);
     expect(topfFx({ type: 'ride', what: 'lap', id: TOPF, x: 0, y: 0 })?.score).toEqual([]); // eine neue Runde ist still
     expect(markScore(1).length).toBe(1);
     expect(markScore(3).length).toBeGreaterThan(3);

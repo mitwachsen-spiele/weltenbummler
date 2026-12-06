@@ -181,7 +181,7 @@ export type Ride = {
  * winkt am Weg (`cheer`, `who`), der Pinguin winkt zum Abschied (`farewell`), gleich kommt ein Tunnel (`tunnel`:
  * „Uh-uh“), ein Gast steigt nach der Fahrt aus und geht an seinen Platz (`guest`, `who`: Tok an seinem Platz neben der
  * Torplatte). `from`: Feld, von dem es herbeitrabt (`appear`); `ring`: das Fahrzeug bimmelt bzw. tutet dazu (`wave`,
- * höchstens alle 1,5 s)
+ * höchstens alle 1,5 s); `first`: das Tier am Weg ist damit zum ersten Mal getroffen (`cheer`, mit `persist` gespeichert)
  */
 export type RideEvent = {
   type: 'ride';
@@ -212,6 +212,7 @@ export type RideEvent = {
   from?: Point;
   ring?: true;
   persist?: true;
+  first?: true;
 };
 
 /**
