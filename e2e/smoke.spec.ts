@@ -3108,7 +3108,7 @@ test(
 test('Spiel: Topfboot gleitet eine Runde um die Insel im Glutsee, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
   type Cell = { ground: string; solid: boolean; deco: string | null; note?: number };
-  type Body = { id: string; key: string; x: number; y: number; seat?: true };
+  type Body = { id: string; key: string; x: number; y: number; z: number; seat?: true; parts: number[][] };
   type Game = {
     world: { cell(x: number, y: number): Cell; homes: { lava: { bed: [number, number] } } };
     state: {
@@ -3210,6 +3210,14 @@ test('Spiel: Topfboot gleitet eine Runde um die Insel im Glutsee, ohne Fehler', 
       };
     }),
   ).toEqual({ ride: 'topf', seat: true, ground: 'lava' });
+  // #137 Aufgabe 1: er schwimmt auf der Lava, wie sie im Bild liegt (0,6, eine Stufe unter dem Saum; `LAVA_TOP`), nicht
+  // darunter: der Bauch ein wenig eingetaucht, die Figur darüber (bis #137 lag die Unterkante bei −0,08)
+  const bottom = await game.evaluate((node) => {
+    const b = (node as unknown as Game).rides.find((r) => r.id === 'ride:topf')!;
+    return b.z + Math.min(...b.parts.map((p) => p[2]!));
+  });
+  expect(bottom).toBeGreaterThan(0.6 - 0.15);
+  expect(bottom).toBeLessThan(0.6);
   await ticks(page, 120); // der Rest der Runde: gut 7 s unterwegs (gemessen 75 Takte), dazu Anlegen und Aussteigen
   await render(page, 2);
   expect(

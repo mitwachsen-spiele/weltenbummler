@@ -7,7 +7,8 @@
 // `RideSpec.perch`) um die Insel: auf dem Bogen seiner Runde (`topfBend`, ohne Treppe und ohne Ecke), Kurs und
 // Blickrichtung stufenlos (wie der Glutballon: `yawAt`, `faces`), zwischen den Takten gleitend, so weit die Regeln mit
 // sanftem Anfahren, Anlegen und den langsamen Stellen fahren (`Ride.was`), und er wiegt sich ganz leicht auf der Lava
-// (`BOB`, nicht bei reduzierter Bewegung und nicht bei „Kamera bewegen: aus“). An jedem Höhepunkt 1 bis 3 leuchtet über
+// (`BOB`, nicht bei reduzierter Bewegung und nicht bei „Kamera bewegen: aus“): Er schwimmt auf der Lava, wie sie im Bild liegt
+// (`LAVA_TOP`, eine Stufe unter dem Saum; #137), der Bauch ein wenig eingetaucht, Wand, Figur und Glitzi darüber. An jedem Höhepunkt 1 bis 3 leuchtet über
 // ihm die Ziffer, aus der Tülle steigen so viele weiße Dampfringe: 1 an der Tierinsel (Glutschnecke und Glutklecks
 // winken: Sie hüpfen zweimal, ein Herz steigt über der Insel auf, mit ihren Stimmen; sie schauen immer zur Runde hin), 2 hinten, wo die große Fontäne im Herz des Sees aufsteigt (#125 Aufgabe 4, „blobb“), 3 am Westufer, wo der Kochtopfberg zurückpustet.
 // Bei reduzierter Bewegung steht er in festen Bildern (alle `JUMP` Felder auf den Feldern) ohne Ringe und Wiegen, die
@@ -43,7 +44,7 @@ import { ridePos } from '../../../../lib/games/glide-clock';
 import { lapsIn, type RideRoute } from '../../mitwachsen-rider';
 import type { State } from '../../mitwachsen-state';
 import type { Box, DrawDeco } from '../../mitwachsen-view';
-import type { World } from '../../mitwachsen-world';
+import { LAVA_TOP, surfaceOf, type World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import {
   ISLE_KLECKS,
@@ -70,10 +71,14 @@ export const JUMP = 8;
 export const SHOW = 8;
 /** Springt der Fortschritt zwischen zwei Aufrufen von `TopfFx.ambient` weiter (Pause, Menü), bleibt er still */
 export const SKIP = 2;
-/** So tief taucht der Topf in die Lava (Felder unter ihrer Oberfläche liegt die Unterkante seines Bauchs) */
+/**
+ * So tief taucht der Topf in die Lava (Felder unter ihrer Oberfläche im Bild, `LAVA_TOP`, liegt die Unterkante seines
+ * Bauchs). Bis #137 maß er an der Höhe des Lavafelds (0) statt an der Lava im Bild (0,6, eine Stufe unter dem Saum): Er
+ * fuhr unter der Lava, nur der Kopf der Figur schaute heraus (Spieltest 06.12.2026)
+ */
 export const SINK = 0.08;
-/** Er wiegt sich auf der Lava so weit auf und ab (Felder) … */
-export const BOB = 0.025;
+/** Er wiegt sich auf der Lava so weit auf und ab (Felder; kleiner als `SINK`: Der Bauch bleibt immer in der Lava) … */
+export const BOB = 0.04;
 /** … in dieser Zeit einmal (ms), ganz langsam */
 export const BOB_MS = 2400;
 /** So hoch hüpft die Glutschnecke auf der Tierinsel, wenn sie am ersten Höhepunkt winkt (zweimal) */
@@ -187,8 +192,8 @@ type Spot = { x: number; y: number; z: number; dir: Dir; yaw?: number; bank?: nu
  * der Lava, ganz leicht wiegend; bei reduzierter Bewegung auf den Feldern ohne Kurs und ohne Wiegen
  */
 function along(world: World, r: RideRoute, p: number, at: RideAt): Spot {
-  const surface = world.cell(...r.path[0]!).h; // die Lava des Sees liegt überall gleich hoch
-  const z = surface - SINK - (POT_SIZE.low - 0.02);
+  const surface = surfaceOf(world.cell(...r.path[0]!)) ?? LAVA_TOP; // die Lava des Sees, im Bild überall gleich hoch
+  const z = floatZ(surface);
   const b = topfBend(r);
   if (at.reduced || !b) {
     const roll = rollAt(r.path, p, { loop: true, reduced: true });
@@ -205,6 +210,12 @@ function along(world: World, r: RideRoute, p: number, at: RideAt): Spot {
   const bank = LEAN * bankAt(l.yaws, qq);
   return { x, y, z: z + bob, dir, yaw, ...(bank && { bank }) };
 }
+
+/**
+ * Höhe des Topfs (Unterkante seiner Teile) auf einer Oberfläche `surface` (im Bild, `surfaceOf`): Die Unterkante seines
+ * Bauchs (`POT_SIZE.low` − 0,02) liegt `SINK` darunter, Wand, Rand, Figur und Glitzi ragen heraus
+ */
+export const floatZ = (surface: number) => surface - SINK - (POT_SIZE.low - 0.02);
 
 /** Welcher Höhepunkt (1 bis 3) gerade läuft und wie weit (0 … 1); undefined dazwischen */
 export function markAt(p: number, marks: readonly number[]): { n: number; t: number } | undefined {
