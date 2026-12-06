@@ -1,13 +1,15 @@
 // Gute Nacht in der Lava-Welt (#96, Aufgabe 10, Plan docs/games/lavawelt.md): nur im Kachelofen-Bett; die Tiere je Art
-// ganz leise, Pünktchens Punkte gehen fünf, vier, drei, zwei, eins aus mit fünf Tönen abwärts (die Ziffer zählt mit),
-// der letzte große blasse Ring des Kochtopfbergs, „klapp“ des Stapftopfs als letzter Ton und danach sein Deckel zu;
+// ganz leise, Pünktchens Punkte gehen fünf, vier, drei, zwei, eins aus mit fünf Tönen abwärts (die Ziffer zählt mit);
+// seit #125 Aufgabe 6 alles am Bett: Der kleine Topf auf dem Kachelofen klappt zu („klapp“, ein einziger weicher Ton, der
+// letzte), sein letzter kleiner Dampfring steigt stumm auf; danach steht das Topfboot mit geschlossenem Deckel am Steg;
 // zusammen in der Zeit der guten Nacht (`BEDTIME`); bei reduzierter Bewegung ein ruhiges Bild ohne Wechsel; kein Rot.
-// Der Satz zum Vorlesen wortgleich in der Doku. Nur mit dem Schalter (`tryLive('lava')`).
+// Die Sätze zum Vorlesen wortgleich in der Doku. Nur mit dem Schalter (`tryLive('lava')`).
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { LAVA_SPECIES } from '../../../../data/games/mitwachsen-lava';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { LAVA_LINES, LAVA_VOICES } from '../../../../data/games/worlds/lava/mitwachsen-lava-saetze';
+import { NACHT_TOP, TOPF_COLORS, nachtTopfParts } from '../../../../data/games/worlds/lava/mitwachsen-topf-model';
 import { DOT, DOT_OUT, curledParts } from '../../../../data/games/worlds/lava/mitwachsen-puenktchen-model';
 import { LAVA_COLORS as C } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import { LAVA_CURLED, LAVA_FINE_MODELS } from '../../../../data/games/worlds/lava/mitwachsen-lava-models';
@@ -21,9 +23,12 @@ import { EIS_PACK, LAVA_PACK, worldOf } from '../../test-worlds';
 import { yardOf } from './mitwachsen-lava';
 import {
   KLAPP,
+  NACHT_POT_AT,
   NIGHT,
   NIGHT_ID,
-  bigRingParts,
+  bedPotBodies,
+  lastRingParts,
+  lidShut,
   countAt,
   dotsLit,
   lavaNight,
@@ -77,7 +82,7 @@ describe('Gute Nacht in der Lava-Welt: wann und wie lange', () => {
     expect(view.goodNight!(asleep(w, 0), w)?.id).toBe(NIGHT_ID);
   });
 
-  it('die Töne: je schlafendes Tier einer ganz leise (höchstens acht), fünf abwärts, „klapp“ zuletzt; alles in der Zeit', () => {
+  it('die Töne: je schlafendes Tier einer ganz leise (höchstens acht), fünf abwärts, ein weiches „klapp“ zuletzt; alles in der Zeit', () => {
     const w = lavaWorld(1);
     const s = asleep(w, 0);
     const sleeping = sleepers(s, w);
@@ -91,18 +96,24 @@ describe('Gute Nacht in der Lava-Welt: wann und wie lange', () => {
     expect(animals.every((n) => n[3] <= 0.02)).toBe(true); // ganz leise
     // zwei Tiere: zwei Töne, auch von derselben Art
     expect(nightScore({ animals: sleeping.slice(0, 2) }, w).filter((n) => n[5] < NIGHT.dots)).toHaveLength(2);
-    const down = score.filter((n) => n[5] >= NIGHT.dots && n[5] < NIGHT.ring).map((n) => n[0]);
+    const down = score.filter((n) => n[5] >= NIGHT.dots && n[5] < NIGHT.lid).map((n) => n[0]);
     expect(down).toHaveLength(5);
     for (let i = 1; i < 5; i++) expect(down[i]!).toBeLessThan(down[i - 1]!);
     const last = Math.max(...score.map((n) => n[5]));
     expect(score.filter((n) => n[5] >= NIGHT.lid).map((n) => n[0])).toEqual(KLAPP.map((k) => k[0]));
+    // „klapp“ ist ein einziger weicher Ton (kein heller Anschlag), der Ring danach stumm: nach den fünf Tönen genau einer
+    expect(KLAPP).toHaveLength(1);
+    expect(KLAPP[0]![2]).toBe('sine');
+    expect(KLAPP[0]![3]).toBeLessThanOrEqual(0.035);
+    expect(score.filter((n) => n[5] > NIGHT.dots + 4 * NIGHT.gap)).toHaveLength(1);
+    expect(NIGHT.ring).toBeGreaterThan(NIGHT.lid); // erst zu, dann der Ring
     expect(last).toBeGreaterThanOrEqual(NIGHT.lid);
     expect(Math.max(...score.map((n) => n[5] + n[1]))).toBeLessThanOrEqual(BEDTIME.max);
     // die Spielseite nimmt alle Töne in den Plan, danach ist der Stapftopf „aus“ (sein Deckel zu)
     const plan = bedtime([{ id: NIGHT_ID, score }]);
     expect(plan.tones).toHaveLength(score.length);
     expect(plan.off[NIGHT_ID]).toBeGreaterThan(BEDTIME.from + NIGHT.lid);
-    // ohne Tiere: nur Punkte, Ring und Deckel
+    // ohne Tiere: nur Punkte und Deckel
     expect(nightScore({ animals: [] }, w).filter((n) => n[5] < NIGHT.dots)).toEqual([]);
   });
 
@@ -120,7 +131,7 @@ describe('Gute Nacht in der Lava-Welt: wann und wie lange', () => {
 });
 
 describe('Gute Nacht in der Lava-Welt: Bild', () => {
-  it('Pünktchen eingerollt auf seinem warmen Stein links neben dem Bett, Punkte gehen aus; Ziffer, Steine, letzter Ring', () => {
+  it('Pünktchen eingerollt auf seinem warmen Stein links neben dem Bett, Punkte gehen aus; Ziffer, letzter Ring über dem kleinen Topf', () => {
     const w = lavaWorld(1);
     const warm = yardOf(w.homes.lava.bed).warm;
     const body = (secs: number, reduced = false) => nightBodies(asleep(w, BEDTIME.from + secs), w, { ...AT, reduced });
@@ -135,6 +146,18 @@ describe('Gute Nacht in der Lava-Welt: Bild', () => {
     expect(start.some((b) => b.id === 'lava:letzter-ring')).toBe(false);
     const ring = body(NIGHT.ring + 0.5).find((b) => b.id === 'lava:letzter-ring')!;
     expect(ring.sheer).toBe(true);
+    // am Bett, nicht fern am Kochtopfberg: auf dem Feld des Betts, über dem kleinen Topf, und er steigt
+    expect([ring.x, ring.y]).toEqual(w.homes.lava.bed);
+    const mid = (ps: readonly Part[]) => {
+      const f = ps.map((p) => p[0] + p[3] / 2);
+      const r = ps.map((p) => p[1] + p[4] / 2);
+      return [(Math.min(...f) + Math.max(...f)) / 2, (Math.min(...r) + Math.max(...r)) / 2];
+    };
+    expect(mid(ring.parts)[0]).toBeCloseTo(NACHT_POT_AT.f, 5);
+    expect(mid(ring.parts)[1]).toBeCloseTo(NACHT_POT_AT.r, 5);
+    const low = (ps: readonly Part[]) => Math.min(...ps.map((p) => p[2]));
+    expect(low(lastRingParts(1))).toBeGreaterThan(NACHT_POT_AT.z + NACHT_TOP);
+    for (let s = 2; s <= 4; s++) expect(low(lastRingParts(s))).toBeGreaterThan(low(lastRingParts(s - 1)));
     expect(body(NIGHT.ring + NIGHT.rise + 0.1).some((b) => b.id === 'lava:letzter-ring')).toBe(false);
     // ruhiges Bild: Punkte aus, kein Ring, keine Ziffer
     const calm = body(NIGHT.ring + 0.5, true);
@@ -230,10 +253,45 @@ describe('Gute Nacht in der Lava-Welt: Bild', () => {
       expect(parts.filter((p) => p[6] === DOT_OUT)).toHaveLength(5 - lit);
       expect(colors(parts).filter((c) => c && reddish(c))).toEqual([]);
     }
-    for (let s = 1; s <= 4; s++) expect(new Set(colors(bigRingParts(s)))).toEqual(new Set(['#e8eef4']));
+    // der Ring weiß, nie grau
+    for (let s = 1; s <= 4; s++) expect(new Set(colors(lastRingParts(s)))).toEqual(new Set(TOPF_COLORS.steam));
   });
 
-  it('Deckel drauf: Nach der guten Nacht steht der Stapftopf mit geschlossenem Deckel am Kreis', () => {
+  it('der kleine Topf auf dem Kachelofen-Bett: tags offen, zur guten Nacht beim „klapp“ zu, bis die Figur aufwacht', () => {
+    const w = lavaWorld(1);
+    const bed = w.homes.lava.bed;
+    const pot = (s: State, reduced = false) => {
+      const all = bedPotBodies(s, w, { ...AT, reduced });
+      expect(all).toHaveLength(1);
+      return all[0]!;
+    };
+    const day = pot({ ...asleep(w, 0), sleeping: false });
+    expect([day.x, day.y, day.z]).toEqual([...bed, w.cell(...bed).h]);
+    expect(day.key).toBe('lava:nachttopf:offen');
+    expect(pot(asleep(w, BEDTIME.from + NIGHT.lid - 0.2)).key).toBe('lava:nachttopf:offen');
+    expect(pot(asleep(w, BEDTIME.from + NIGHT.lid + 0.1)).key).toBe('lava:nachttopf:zu');
+    expect(pot(asleep(w, 30)).key).toBe('lava:nachttopf:zu');
+    expect(pot(asleep(w, 0), true).key).toBe('lava:nachttopf:zu'); // ruhiges Bild: gleich zu
+    expect([lidShut(0, false), lidShut(NIGHT.lid, false), lidShut(0, true)]).toEqual([false, true, true]);
+    // klein, oben auf der Kachelrückwand (hinten), am rechten Ende; der Deckel zu ist niedriger als offen
+    const top = (ps: readonly Part[]) => Math.max(...ps.map((p) => p[2] + p[5]));
+    const [open, shut] = [nachtTopfParts(false), nachtTopfParts(true)];
+    expect(top(shut)).toBeLessThan(top(open));
+    expect(top(shut)).toBeCloseTo(NACHT_TOP, 5);
+    for (const ps of [open, shut]) {
+      // höchstens gut ein Viertel Feld breit und tief
+      expect(Math.max(...ps.flatMap((p) => [Math.abs(p[0]), Math.abs(p[0] + p[3])]))).toBeLessThan(0.15);
+      expect(Math.max(...ps.flatMap((p) => [Math.abs(p[1]), Math.abs(p[1] + p[4])]))).toBeLessThan(0.15);
+      expect(colors(ps).filter((c) => c && reddish(c))).toEqual([]);
+    }
+    expect(Math.min(...day.parts.map((p) => p[2]))).toBeCloseTo(NACHT_POT_AT.z, 5);
+    expect(NACHT_POT_AT.f).toBeLessThan(-0.35);
+    // ohne Lava-Welt kein Topf
+    const bare = worldOf(1, [EIS_PACK]);
+    expect(bedPotBodies(initialState(bare), bare, AT)).toEqual([]);
+  });
+
+  it('Deckel drauf: Nach der guten Nacht steht das Topfboot mit geschlossenem Deckel am Steg', () => {
     const w = lavaWorld(1);
     const s = { ...asleep(w, 8), sleeping: false };
     const pot = (asleepIds: readonly string[]) =>
@@ -250,11 +308,16 @@ describe('Gute Nacht in der Lava-Welt: Bild', () => {
   });
 });
 
-describe('Gute Nacht in der Lava-Welt: Satz zum Vorlesen', () => {
-  it('„Deckel drauf, gute Nacht, Lava-Welt.“ wortgleich in der Doku; noch keine Aufnahme', () => {
+describe('Lava-Welt: Sätze zum Vorlesen', () => {
+  it('fünf Sätze wie in der Wolkenwelt, „Deckel drauf, gute Nacht, Lava-Welt.“ zuerst; wortgleich in der Doku; noch keine Aufnahme', () => {
     expect(LAVA_LINES.deckel).toBe('Deckel drauf, gute Nacht, Lava-Welt.');
+    expect(Object.keys(LAVA_LINES)).toHaveLength(5);
     const doc = readFileSync('docs/games/lavawelt.md', 'utf8').replace(/\s+/g, ' ');
-    expect(doc).toContain(`„${LAVA_LINES.deckel}“`);
+    for (const line of Object.values(LAVA_LINES)) {
+      expect(doc).toContain(`„${line}“`);
+      expect(line, line).not.toMatch(/Feuer|heiß|brennt|Gefahr|Flamme/i);
+      expect(line.length, line).toBeLessThan(60); // kurz, gut 1 s gesprochen
+    }
     expect(LAVA_VOICES).toEqual({});
   });
 });

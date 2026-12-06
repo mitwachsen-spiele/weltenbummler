@@ -183,6 +183,47 @@ export const ringParts = (k: number): Part[] => {
   ];
 };
 
+/** Halbe Breite, Höhe des Bauchs und Oberkante des Rands des kleinen Topfs am Bett */
+const NW = 0.09;
+const NB = 0.11;
+const NTOP = NB + 0.025;
+/** Der kleine Topf am Kachelofen-Bett: runder Bauch mit Band, Rand, zwei Henkel; ohne Gesicht, ohne Figur */
+const NACHT_POT: readonly Part[] = dress(
+  [
+    [-NW + 0.015, -NW + 0.015, 0, 2 * NW - 0.03, 2 * NW - 0.03, 0.02, ...COPPER], // unten schmaler, rund
+    [-NW, -NW, 0.02, 2 * NW, 2 * NW, NB - 0.02, ...COPPER],
+    [-NW - 0.004, -NW - 0.004, 0.05, 2 * NW + 0.008, 2 * NW + 0.008, 0.022, TOPF_COLORS.band[0]],
+    [-NW - 0.01, -NW - 0.01, NB, 2 * NW + 0.02, 2 * NW + 0.02, NTOP - NB, ...TOPF_COLORS.rim],
+    [-0.025, -NW - 0.035, 0.07, 0.05, 0.035, 0.03, ...TOPF_COLORS.brass], // Henkel links
+    [-0.025, NW, 0.07, 0.05, 0.035, 0.03, ...TOPF_COLORS.brass], // Henkel rechts
+  ],
+  TOPF_DRESS,
+);
+/** Sein Deckel offen: hinten aufgestellt, oben der Knauf */
+const NACHT_OPEN: readonly Part[] = dress(
+  [
+    [-NW - 0.035, -NW + 0.01, NTOP, 0.025, 2 * NW - 0.02, 0.15, ...TOPF_COLORS.lid],
+    [-NW - 0.045, -0.025, NTOP + 0.15, 0.045, 0.05, 0.03, ...TOPF_COLORS.knob],
+  ],
+  TOPF_DRESS,
+);
+/** Sein Deckel zu: flach obenauf, in der Mitte der Knauf */
+const NACHT_SHUT: readonly Part[] = dress(
+  [
+    [-NW, -NW, NTOP, 2 * NW, 2 * NW, 0.025, ...TOPF_COLORS.lid],
+    [-0.025, -0.025, NTOP + 0.025, 0.05, 0.05, 0.03, ...TOPF_COLORS.knob],
+  ],
+  TOPF_DRESS,
+);
+/**
+ * Der kleine Topf der guten Nacht (#125 Aufgabe 6, Gute Nacht A „Kleine Gute Nacht direkt am Bett“): steht oben auf der
+ * Kachelrückwand des Kachelofen-Betts, der Deckel offen, bis er zur guten Nacht sachte zuklappt (`shut`); kein Gesicht,
+ * kein Rot
+ */
+export const nachtTopfParts = (shut: boolean): Part[] => [...NACHT_POT, ...(shut ? NACHT_SHUT : NACHT_OPEN)];
+/** Oberkante des kleinen Topfs mit geschlossenem Deckel: dort steigt sein letzter Dampfring auf */
+export const NACHT_TOP = NTOP + 0.055;
+
 /** So groß ist ein Pixel der Ziffer über dem Topf (Felder) */
 const PX = 0.1;
 /** Die Ziffer `n` groß über dem Topf, zur Kamera, in Vanille, leuchtet weich (von vorn liegt „rechts“ links im Bild) */

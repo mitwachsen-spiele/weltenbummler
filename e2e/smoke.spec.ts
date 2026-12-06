@@ -3472,7 +3472,8 @@ test('Spiel: Hebekran ohne Ruckeln, auch bei unruhigem Takt', { tag: '@3d' }, as
 // Spielorte und Gute Nacht der Lava-Welt (#96, Aufgabe 10) über den Entwickler-Schalter (`?entwickler=lava,fahrt`): Auf
 // einem Zahlenstein schwebt seine Ziffer über der Figur, das Steinmännchen bekommt einen Stein (gespeichert nur im
 // Zustand, der Entwickler-Schalter speichert nichts), in 3D kommen die Dinge aus dem 3D-Teil; im Kachelofen-Bett liegt
-// Pünktchen eingerollt, seine Punkte gehen aus, und nach der guten Nacht ist der Deckel des Topfboots zu
+// Pünktchen eingerollt, seine Punkte gehen aus, der kleine Topf auf dem Bett klappt zu (#125 Aufgabe 6), und nach der
+// guten Nacht ist auch der Deckel des Topfboots zu
 test('Spiel: Spielorte und Gute Nacht der Lava-Welt, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
   type Cell = { ground: string; solid: boolean; deco: string | null; note?: number; h: number };
@@ -3563,7 +3564,7 @@ test('Spiel: Spielorte und Gute Nacht der Lava-Welt, ohne Fehler', { tag: '@3d' 
       });
     })
     .toBe(true);
-  // ins Kachelofen-Bett: Pünktchen eingerollt, nach der guten Nacht sind seine Punkte aus und der Deckel ist zu
+  // ins Kachelofen-Bett: Pünktchen eingerollt, nach der guten Nacht sind seine Punkte aus und die Deckel sind zu
   await game.evaluate((node) => {
     const el = node as unknown as Game;
     const [bx, by] = el.world.homes.lava!.bed;
@@ -3578,12 +3579,13 @@ test('Spiel: Spielorte und Gute Nacht der Lava-Welt, ohne Fehler', { tag: '@3d' 
         sleeping: el.state.sleeping,
         punkt: el.rides.find((b) => b.id === 'lava:punkt:nacht')?.key ?? null,
         lid: el.rides.find((b) => b.id === 'ride:topf')?.key.endsWith(':zu') ?? null,
+        pot: el.rides.find((b) => b.id === 'lava:nachttopf')?.key ?? null,
       };
     });
-  expect(await night()).toMatchObject({ sleeping: true, punkt: 'lava:punkt:nacht:5' });
+  expect(await night()).toMatchObject({ sleeping: true, punkt: 'lava:punkt:nacht:5', pot: 'lava:nachttopf:offen' });
   await ticks(page, 70); // 7 s: Schlaflied, dann zählen die Punkte rückwärts
   await render(page, 40, 200);
-  expect(await night()).toEqual({ sleeping: true, punkt: 'lava:punkt:nacht:0', lid: true });
+  expect(await night()).toEqual({ sleeping: true, punkt: 'lava:punkt:nacht:0', lid: true, pot: 'lava:nachttopf:zu' });
   expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
   expect(errors).toEqual([]);
 });
@@ -4444,7 +4446,9 @@ test(
 // echten Schritten wie mit den Pfeilen (kein Versetzen der Figur) geht sie zum Ballon und steigt mit einem neuen Druck
 // ein; Glitzi sitzt auf dem Korbrand, der Ballon fliegt zum Vorfeld des Lavators. Dort wartet Pünktchen, klopft
 // dreimal, die Plattenreihe legt sich, er hüpft voraus und wartet, die Figur folgt ihm Schritt für Schritt bis auf die
-// Torplatte; still stehen: Die Glutkaskade erkaltet, das Tor geht auf. Gespeichert wird nichts
+// Torplatte; still stehen: Die Glutkaskade erkaltet, das Tor geht auf. Gespeichert wird nichts. Seit #125 Aufgabe 6
+// (Morgen-Ereignis „So lassen, nur den Ablauf prüfen“): Glitzi bleibt vom Abheben bis nach dem Öffnen bei der Figur und
+// fliegt nie woandershin (bei der Aufnahme zum Review flog er in die Wolkenwelt; das lag an der Abkürzung der Aufnahme)
 for (const bett of ['lichtung', 'wolken'] as const)
   test(
     `Spiel: Mit dem Ballon vom Bett ${bett} zum Lavator, Pünktchen führt, das Tor geht auf, ohne Fehler`,
@@ -4516,6 +4520,22 @@ for (const bett of ['lichtung', 'wolken'] as const)
             three: !!(node as unknown as { r3d: unknown }).r3d,
           };
         });
+      /** Wo Glitzi ist: Gegend und Abstand zur Figur (Felder) */
+      const glitzi = () =>
+        game.evaluate((node) => {
+          const el = node as unknown as Game;
+          const g = el.state.animals.find((a) => a.id === 'wolken:drache');
+          const { x, y } = el.state.player;
+          return g
+            ? { realm: el.world.realm(Math.round(g.x), Math.round(g.y)), far: Math.hypot(g.x - x, g.y - y) }
+            : { realm: '', far: Infinity };
+        });
+      /** Glitzi nach der Landung: immer auf der Lichtung und nah bei der Figur; jede Abweichung kommt in `strays` */
+      const strays: string[] = [];
+      const watchGlitzi = async (when: string) => {
+        const g = await glitzi();
+        if (g.realm !== 'lichtung' || g.far > 8) strays.push(`${when}: ${g.realm} ${g.far.toFixed(1)}`);
+      };
       /** Das Ziel: der Sitz des Ballons oder die Torplatte des Lavators */
       const goalOf = (goal: 'ballon' | 'torplatte') =>
         game.evaluate((node, target) => {
@@ -4623,10 +4643,12 @@ for (const bett of ['lichtung', 'wolken'] as const)
       for (let i = 0; i < 40 && (await look()).ride; i++) await ticks(page, 25);
       await render(page, 3);
       expect(await look()).toMatchObject({ ride: undefined, realm: 'lichtung', ballon: 'tor', punkt: 'lichtung' });
+      await watchGlitzi('gelandet');
       // Pünktchen begrüßt, klopft dreimal, die Reihe legt sich
       await ticks(page, 60);
       await render(page, 3);
       expect(await look()).toMatchObject({ stage: 'bereit', platten: 7, plates: 7, three: webgl });
+      await watchGlitzi('Platten gelegt');
       // ihm nach, Schritt für Schritt: Er hüpft voraus und wartet, bis die Figur nah ist, bis neben die Torplatte
       const hops = new Set<string>();
       for (let i = 0; i < 150; i++) {
@@ -4635,6 +4657,7 @@ for (const bett of ['lichtung', 'wolken'] as const)
         if (p.done) break;
         await stepTo(p.at, 'beside');
         await ticks(page, 3);
+        await watchGlitzi(`Pünktchen nach ${i}`);
       }
       expect((await punkt()).done, JSON.stringify({ hops: [...hops], player: await look() })).toBe(true);
       // dann auf die Torplatte
@@ -4647,6 +4670,12 @@ for (const bett of ['lichtung', 'wolken'] as const)
       await ticks(page, 70);
       await render(page, 3);
       expect(await look()).toMatchObject({ open: true, stage: 'offen', plates: 7, three: webgl });
+      // nach dem Öffnen noch eine Weile still stehen: Glitzi bleibt da und fliegt nicht in die Wolkenwelt
+      for (let i = 0; i < 4; i++) {
+        await ticks(page, 50);
+        await watchGlitzi(`offen nach ${(i + 1) * 5} s`);
+      }
+      expect(strays).toEqual([]);
       await page.evaluate(() => dispatchEvent(new Event('pagehide')));
       expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
         [],
