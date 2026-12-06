@@ -302,11 +302,16 @@ describe('Orte statt Streu: Lage (#125 Aufgabe 4)', () => {
       const near = RING.map(([dx, dy]) => steps.get(key(p[0] + dx, p[1] + dy)) ?? Infinity);
       expect(Math.min(...near), `${s.deco} ${s.at.join(',')}`).toBeLessThanOrEqual(80);
     }
-    // keine Sehenswürdigkeit an einem Ort: sie riefe sonst
+    // keine Sehenswürdigkeit an einem Ort: sie riefe sonst. Nur der Feuersalamander liegt eingerollt auf dem Glutstern
+    // (#137 Aufgabe 5): Glitzi führt zu ihm, dem Wesen, nicht zum Ort
     const placed = new Set(orteSpots().map((s) => key(...at(...s.at))));
     const sighted = initialState(w);
     for (const sight of LAVA_PACK.sights ?? [])
-      for (const p of sight.cells(w, sighted)) expect(placed.has(key(...p)), sight.id).toBe(false);
+      for (const p of sight.cells(w, sighted))
+        expect(
+          placed.has(key(...p)) && !(sight.id === 'lava:feuersalamander' && w.cell(...p).deco === 'glutstern'),
+          sight.id,
+        ).toBe(false);
   });
 });
 

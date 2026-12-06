@@ -11,6 +11,7 @@ import { KEEPER, PUNKT_FINE } from '../../../../data/games/worlds/lava/mitwachse
 import type { Part } from '../../../../lib/games/front';
 import { haloCompact } from '../../../../lib/games/shade';
 import { addModels } from '../../mitwachsen-packs';
+import { perchesOf } from '../../mitwachsen-roost';
 import { HEAR, callOk, sightStep, sightsOf, type Lure, type SightEvent } from '../../mitwachsen-sight';
 import { initialState, step, type Cmd, type State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
@@ -62,14 +63,15 @@ const awake = (w: World): State =>
 
 describe('Das warme Becken am See (#125 Aufgabe 5, Tierleben A)', () => {
   it.each([1, 7, 42])(
-    'Seed %i: vier Sitzplätze auf freiem, ebenem Boden am Ostufer, begehbar, nicht auf dem Rundweg',
+    'Seed %i: vier Felder auf freiem, ebenem Boden am Ostufer, begehbar, nicht auf dem Rundweg; kein Sitzplatz',
     (seed) => {
       const w = lavaWorld(seed);
       const cells = poolCells(w);
       expect(cells).toHaveLength(LAVA.pool.length);
       for (const p of cells) {
         const c = w.cell(...p);
-        expect(c.perch, key(p)).toBe(0);
+        expect(c.bath, key(p)).toBe(true);
+        expect(c.perch, key(p)).toBeUndefined(); // seit #137 Aufgabe 5 badet keiner, ein Sitzplatz hielte Tiere fest
         expect(c.solid || c.deco !== null || !!c.lane || !!c.trail || !!c.crust || c.ground === 'lava', key(p)).toBe(
           false,
         );
@@ -78,8 +80,9 @@ describe('Das warme Becken am See (#125 Aufgabe 5, Tierleben A)', () => {
           key(p),
         ).toBe(true); // erreichbar
       }
-      // nirgends sonst in der Lava-Welt ein Sitzplatz
-      expect(w.spotsOf('lava').filter((p) => w.cell(...p).perch !== undefined)).toHaveLength(cells.length);
+      expect(w.spotsOf('lava').filter((p) => w.cell(...p).bath)).toHaveLength(cells.length);
+      // der einzige Sitzplatz der Lava-Welt ist der Glutstern (fest, der Feuersalamander liegt darauf)
+      expect(perchesOf(w, 'lava').map((p) => w.cell(...p).deco)).toEqual(['glutstern']);
     },
   );
 
@@ -90,9 +93,11 @@ describe('Das warme Becken am See (#125 Aufgabe 5, Tierleben A)', () => {
       const s: State = { ...initialState(w, { openGates: [...OPEN] }), sleeping: false };
       const lava = s.animals.filter((a) => a.id.startsWith('lava:'));
       expect(lava.length).toBeGreaterThan(0);
-      for (const a of lava) expect(w.cell(a.x, a.y).perch, a.id).toBeUndefined();
-      for (const id of Object.keys(SPECIES))
-        if (id in (pack.models ?? {})) expect(SPECIES[id as 'phoenix'].roost).toBeUndefined();
+      for (const a of lava) expect(w.cell(a.x, a.y).bath, a.id).toBeFalsy();
+      // eine Ruhehaltung hat nur der Feuersalamander (eingerollt auf dem Glutstern)
+      expect(Object.keys(pack.models ?? {}).filter((id) => SPECIES[id as 'phoenix'].roost !== undefined)).toEqual([
+        'feuersalamander',
+      ]);
     },
   );
 
@@ -270,7 +275,7 @@ describe('Pünktchen als Hüter am Bett (#125 Aufgabe 5, Begegnung D)', () => {
     const near = { ...s, player: { ...s.player, x: x + 1, y } };
     const c = new PunktCheer();
     expect(c.step(near, w, 0)).toEqual([]); // beim Laden Gefundenes gilt als erzählt
-    const found = (st: State) => ({ ...st, met: [...st.met, 'lava:bimsschaefchen:2'] });
+    const found = (st: State) => ({ ...st, met: [...st.met, 'lava:glutdino:2'] });
     expect(c.step(found(far), w, 100)).toEqual([]); // weit weg: noch nicht
     expect(c.step(found(near), w, 200)).toEqual([...TOCK]);
     expect(c.step(found(near), w, 300)).toEqual([]); // nur einmal
@@ -281,7 +286,10 @@ describe('Pünktchen als Hüter am Bett (#125 Aufgabe 5, Begegnung D)', () => {
       expect(t[0]).toBeLessThan(300); // tief
       expect(t[3]).toBeLessThanOrEqual(0.04); // leise
     }
-    expect(metLava(['lava:salamander', 'lava:glutklecks', 'lava:glutklecks:2', 'eis:pinguin'])).toBe(1);
+    expect(metLava(['lava:salamander', 'lava:flaemmchen', 'lava:flaemmchen:2', 'eis:pinguin'])).toBe(1);
+    // der Feuersalamander ist ein Wesen der Leiste, nicht Pünktchen: Er zählt
+    expect(metLava(['lava:salamander', 'lava:feuersalamander'])).toBe(1);
+    expect(metLava(['lava:feuersalamander', 'lava:feuersalamander:3', 'lava:flaemmchen'])).toBe(2);
     // ohne geöffnetes Lavator kein Hüter
     expect(new PunktCheer().step({ ...found(near), packs: {} }, w, 0)).toEqual([]);
   });
@@ -292,7 +300,7 @@ describe('Pünktchen als Hüter am Bett (#125 Aufgabe 5, Begegnung D)', () => {
     const [x, y] = yardOf(w.homes.lava.bed).warm;
     const near: State = { ...s, player: { ...s.player, x: x + 1, y } };
     view.ambient?.(w, near, 0, () => true, false); // merkt sich, was schon gefunden ist
-    const more = { ...near, met: [...near.met, 'lava:dampfpuffchen'] };
+    const more = { ...near, met: [...near.met, 'lava:glutqualle'] };
     const out = view.ambient?.(w, more, 1000, () => true, false) ?? [];
     expect(out).toEqual(expect.arrayContaining([...TOCK]));
     const z = (now: number) => dayBodies(more, w, { ...AT, now })[0]!.z;

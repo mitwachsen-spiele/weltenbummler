@@ -28,7 +28,17 @@ import type { State } from '../../mitwachsen-state';
 import { LAVA_TOP, type World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { inLava, lavaField } from './mitwachsen-lava-wetter';
-import { SEEPFERDCHEN, WAL, WAL_LOOP, fieldOf, hopOf, loopAngle, puddleIn, walSpot } from './mitwachsen-lava-schwimmer';
+import {
+  SEEPFERDCHEN,
+  WAL,
+  WAL_LOOP,
+  fieldOf,
+  hopOf,
+  loopAngle,
+  puddleIn,
+  walAngle,
+  walSpot,
+} from './mitwachsen-lava-schwimmer';
 import { meetScore } from './mitwachsen-lava-tiere';
 import { SHIMMER_PARTS, SHIMMER_UP } from './mitwachsen-lava-tiere-look';
 
@@ -146,9 +156,12 @@ export function walBodies(state: State, world: World, at: RideAt, boat?: Boat): 
   const back = fieldOf(world);
   if (!field || !back) return [];
   const still = at.reduced || !!at.calm;
+  // ohne Fahrt aus dem Takt (`walAngle`), wie die Regeln, die ihn vom Ufer aus treffen (`walShore`)
   const target = boat
     ? loopAngle(back(boat.x, boat.y)) + WAL_LOOP.lead
-    : WAL_LOOP.rest + (still ? 0 : (TAU * at.now) / WAL_LOOP.lap);
+    : still
+      ? WAL_LOOP.rest
+      : walAngle(state.tick, at.frac);
   const a = swim.at(target, at.now, still);
   const [x, y] = field(...walSpot(a));
   const [x2, y2] = field(...walSpot(a + 0.01));

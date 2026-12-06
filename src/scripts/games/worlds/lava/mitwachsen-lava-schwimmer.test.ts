@@ -27,9 +27,11 @@ import {
   hopOf,
   loopAngle,
   puddleIn,
-  smallLava,
+  WAL_SHORE,
+  walAngle,
   walCheerCell,
   walSpot,
+  walSpots,
 } from './mitwachsen-lava-schwimmer';
 import {
   BOB,
@@ -58,7 +60,6 @@ const OPEN: State['openGates'] = ['eis', 'hoehle', 'wolken'];
 const AT = { now: 0, frac: 0, reduced: false, lit: false };
 const lavaWorld = (seed: number) => worldOf(seed, [EIS_PACK, LAVA_PACK]);
 const key = ([x, y]: readonly [number, number]) => `${x},${y}`;
-const cell = (w: World) => (x: number, y: number) => w.cell(x, y);
 const top = (parts: readonly Part[]) => Math.max(...parts.map((p) => p[2] + p[5]));
 
 /** Wach in der Lava-Welt, gleich neben dem Bett */
@@ -66,6 +67,32 @@ function awake(w: World): State {
   const [x, y] = w.homes.lava.bed;
   const s0 = initialState(w, { openGates: [...OPEN] });
   return { ...s0, sleeping: false, player: { x, y: y + 1, dir: 's' } };
+}
+
+/** Die vier Richtungen eines Schritts */
+const SIDES = [
+  ['e', 1, 0],
+  ['w', -1, 0],
+  ['s', 0, 1],
+  ['n', 0, -1],
+] as const;
+
+/**
+ * Jede kleine Lava der ganzen Welt (höchstens vier Felder Lava im Umkreis 2): So erkannte die Regel die Glutpfütze bis
+ * zur Prüfung von #137 Aufgabe 5; es gibt aber auch andere kleine Zipfel (Seeds 7 und 42)
+ */
+function smallLavaOf(w: World): Point[] {
+  const [bx, by] = w.homes.lava.bed;
+  const lavaAt = (x: number, y: number) => w.cell(x, y).ground === 'lava';
+  const out: Point[] = [];
+  for (let y = by - 110; y <= by + 110; y++)
+    for (let x = bx - 110; x <= bx + 110; x++) {
+      if (!lavaAt(x, y)) continue;
+      let n = 0;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) n += Number(lavaAt(x + dx, y + dy));
+      if (n <= 4) out.push([x, y]);
+    }
+  return out;
 }
 
 describe('Die Lavaschwimmer: in der Lava, nie an Land', () => {
@@ -86,7 +113,7 @@ describe('Die Lavaschwimmer: in der Lava, nie an Land', () => {
     const rim = new Set(yardOf(w.homes.lava.bed).rim.map(key));
     expect(pferd.cells(w, s).length).toBeGreaterThan(0);
     for (const p of pferd.cells(w, s)) expect(rim.has(key(p)) && !!w.cell(...p).crust, key(p)).toBe(true);
-    expect(wal.cells(w, s)).toEqual([topfRoute(w)!.stops.home]); // ans Boot vor dem Steg: getroffen wird er vom Boot aus
+    expect(wal.cells(w, s)).toEqual([topfRoute(w)!.stops.home]); // ans Boot vor dem Steg: dort trifft man ihn sicher (vom Ufer nur, wenn er vorbeischwimmt)
     for (const [sight, id, voice] of [
       [pferd, SEEPFERDCHEN, 'glutseepferdchen'],
       [wal, WAL, 'lavawal'],
@@ -101,15 +128,30 @@ describe('Die Lavaschwimmer: in der Lava, nie an Land', () => {
     expect(SIGHT_OF.wesen).toBeNull();
   });
 
-  it.each([1, 7, 42])('Seed %i: die Glutpfütze ist die einzige kleine Lava, der Glutsee nicht', (seed) => {
-    const w = lavaWorld(seed);
-    const puddle = puddleIn(w);
-    expect(puddle).toHaveLength(4);
-    for (const p of puddle) expect(smallLava(...p, cell(w)), key(p)).toBe(true);
-    const lake = lavaField(w)!(...LAVA.lake.at);
-    expect(smallLava(lake[0] + 5, lake[1], cell(w))).toBe(false);
-    expect(smallLava(...walCheerCell(w)!, cell(w))).toBe(false);
-  });
+  it.each([1, 7, 42])(
+    'Seed %i: getroffen nur an der Glutpfütze am Bett, nie an einem anderen kleinen Zipfel Lava',
+    (seed) => {
+      const w = lavaWorld(seed);
+      const puddle = puddleIn(w);
+      expect(puddle).toHaveLength(4);
+      // die ganze Welt abgesucht: jede kleine Lava (höchstens vier Felder Lava im Umkreis 2, so erkannte die Regel die
+      // Pfütze bis zur Prüfung) außer der Pfütze; von jedem begehbaren Nachbarn aus gegen sie gelaufen: kein Treffen
+      const lavaAt = (x: number, y: number) => w.cell(x, y).ground === 'lava';
+      const near = (x: number, y: number) => puddle.some(([u, v]) => Math.max(Math.abs(u - x), Math.abs(v - y)) <= 1);
+      const s0 = awake(w);
+      let tried = 0;
+      for (const [x, y] of smallLavaOf(w).filter((p) => !puddle.some((q) => key(q) === key(p))))
+        for (const [dir, dx, dy] of SIDES) {
+          const [px, py] = [x - dx, y - dy];
+          if (w.cell(px, py).solid || lavaAt(px, py) || near(px, py)) continue;
+          const at: State = { ...s0, animals: [], player: { x: px, y: py, dir } };
+          const r = step(at, w, { type: 'move', dir, fresh: true }, undefined, undefined, [LAVA_PACK]);
+          expect(r.state.met, `${seed}: ${key([x, y])}`).not.toContain(SEEPFERDCHEN);
+          tried++;
+        }
+      if (seed !== 1) expect(tried).toBeGreaterThan(0); // es gibt solche Zipfel (gemessen: Seeds 7 und 42)
+    },
+  );
 });
 
 describe('Das Glutseepferdchen in der Glutpfütze', () => {
@@ -124,11 +166,11 @@ describe('Das Glutseepferdchen in der Glutpfütze', () => {
       const DIRS = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] } as const;
       const from = (Object.entries(DIRS) as [keyof typeof DIRS, readonly [number, number]][]).find(([, [dx, dy]]) => {
         const c = w.cell(rim[0] - dx, rim[1] - dy);
+        const [px, py] = [rim[0] - dx, rim[1] - dy];
         return (
           !c.solid &&
           c.ground !== 'lava' &&
-          !smallLava(rim[0] - dx, rim[1] - dy, cell(w)) &&
-          ![-1, 0, 1].some((a) => [-1, 0, 1].some((b) => smallLava(rim[0] - dx + a, rim[1] - dy + b, cell(w))))
+          !puddleIn(w).some(([u, v]) => Math.max(Math.abs(u - px), Math.abs(v - py)) <= 1)
         );
       });
       expect(from).toBeDefined();
@@ -201,6 +243,81 @@ describe('Das Glutseepferdchen in der Glutpfütze', () => {
 });
 
 describe('Der Lavawal im Glutsee', () => {
+  it.each([1, 7, 42])(
+    'Seed %i: vom Ufer getroffen: Das Kind steht auf dem Krustensaum am See, er schwimmt vorbei (Regeln und Bild aus dem Takt)',
+    (seed) => {
+      const w = lavaWorld(seed);
+      const s0 = awake(w);
+      const field = lavaField(w)!;
+      const rest = field(...walSpot(WAL_LOOP.rest));
+      // ein Stück Ufer gegenüber seinem Ruheplatz: Dort ist er nur, wenn er vorbeischwimmt
+      const half = Math.floor(WAL_LOOP.lap / 100 / 2);
+      const there = field(...walSpot(walAngle(half)));
+      const shore = w
+        .spotsOf('lava')
+        .filter(([x, y]) => w.cell(x, y).crust && Math.hypot(x - there[0], y - there[1]) <= WAL_SHORE)
+        .filter(([x, y]) => Math.hypot(x - rest[0], y - rest[1]) > WAL_SHORE + 2)
+        .sort((p, q) => Math.hypot(p[0] - there[0], p[1] - there[1]) - Math.hypot(q[0] - there[0], q[1] - there[1]))[0];
+      expect(shore, 'ein Ufer nah an seiner Runde').toBeDefined();
+      const [x, y] = shore!;
+      // Regeln und Bild kennen dieselbe Stelle
+      const b = walBodies({ ...s0, tick: half }, w, { ...AT, now: 1e9 }).find((q) => q.id === 'lava:wal')!; // nach einer Pause gleich da
+      expect(Math.hypot(b.x - there[0], b.y - there[1])).toBeLessThan(1e-6);
+      expect(walSpots(w, half)![0]).toEqual(there);
+      // er ist weit weg (am Anfang der Runde, nah an seinem Ruheplatz): still
+      const far: State = { ...s0, player: { x, y, dir: 's' }, tick: 0 };
+      const quiet = step(far, w, { type: 'tick' }, undefined, undefined, [LAVA_PACK]);
+      expect(quiet.events.some((e) => e.type === 'wesen')).toBe(false);
+      expect(quiet.state.met).not.toContain(WAL);
+      // er schwimmt vorbei, das Kind steht still am Ufer: getroffen, einmal, das Herz über ihm
+      let st: State = { ...s0, player: { x, y, dir: 's' }, tick: half - 120 };
+      const met: { x: number; y: number }[] = [];
+      for (let i = 0; i < 240; i++) {
+        const r = step(st, w, { type: 'tick' }, undefined, undefined, [LAVA_PACK]);
+        st = r.state;
+        for (const e of r.events) if (e.type === 'wesen') met.push(e);
+      }
+      expect(met).toHaveLength(1);
+      expect(st.met).toContain(WAL);
+      expect(Math.hypot(met[0]!.x - x, met[0]!.y - y)).toBeLessThanOrEqual(WAL_SHORE + 1);
+      expect(w.cell(met[0]!.x, met[0]!.y).ground).toBe('lava');
+      // nicht vom Rundweg oder sonst vom Land aus, nur vom Krustensaum
+      const inland = w
+        .spotsOf('lava')
+        .find(([u, v]) => !w.cell(u, v).crust && Math.hypot(u - there[0], v - there[1]) <= WAL_SHORE);
+      if (inland) {
+        const r = step(
+          { ...s0, player: { x: inland[0], y: inland[1], dir: 's' }, tick: half },
+          w,
+          { type: 'tick' },
+          undefined,
+          undefined,
+          [LAVA_PACK],
+        );
+        expect(r.state.met).not.toContain(WAL);
+      }
+    },
+  );
+
+  it('vom Ufer: an seinem Ruheplatz (so liegt er bei reduzierter Bewegung) gilt das Ufer immer', () => {
+    const w = lavaWorld(1);
+    const s0 = awake(w);
+    const rest = lavaField(w)!(...walSpot(WAL_LOOP.rest));
+    const shore = w
+      .spotsOf('lava')
+      .find(([x, y]) => w.cell(x, y).crust && Math.hypot(x - rest[0], y - rest[1]) <= WAL_SHORE)!;
+    const far = Math.floor(WAL_LOOP.lap / 100 / 2); // er selbst ist gerade auf der anderen Seite
+    const r = step(
+      { ...s0, player: { x: shore[0], y: shore[1], dir: 's' }, tick: far },
+      w,
+      { type: 'tick' },
+      undefined,
+      undefined,
+      [LAVA_PACK],
+    );
+    expect(r.state.met).toContain(WAL);
+  });
+
   it('seine Runde: um die Insel des Kochtopfbergs, weit genug vom Fuß des Bergs, innen an der Runde des Topfboots', () => {
     const [cu, co] = LAVA.lake.at;
     for (let k = 0; k < 64; k++) {
@@ -226,7 +343,8 @@ describe('Der Lavawal im Glutsee', () => {
       expect(back(...field(3.5, 21.25))[1]).toBeCloseTo(21.25);
       let last: { x: number; y: number } | undefined;
       for (let now = 0; now <= WAL_LOOP.lap; now += 250) {
-        const b = walBodies(s, w, { ...AT, now }).find((x) => x.id === 'lava:wal')!;
+        const t = { ...s, tick: Math.floor(now / 100) }; // er schwimmt nach dem Takt (`walAngle`)
+        const b = walBodies(t, w, { ...AT, now, frac: (now % 100) / 100 }).find((x) => x.id === 'lava:wal')!;
         expect(w.cell(Math.round(b.x), Math.round(b.y)).ground, `${now}`).toBe('lava');
         expect(b.z).toBeLessThan(LAVA_TOP); // der Bauch liegt in der Lava
         expect(b.z + top(WAL_PARTS)).toBeGreaterThan(LAVA_TOP + 0.25); // Kopf und Rücken weit darüber
@@ -236,7 +354,9 @@ describe('Der Lavawal im Glutsee', () => {
         last = b;
       }
       // reduziert: er liegt still an seinem Ruheplatz, ohne Fontäne
-      const calm = [0, 30_000, 61_000].map((now) => walBodies(s, w, { ...AT, now, reduced: true }));
+      const calm = [0, 30_000, 61_000].map((now) =>
+        walBodies({ ...s, tick: now / 100 }, w, { ...AT, now, reduced: true }),
+      );
       for (const bodies of calm) {
         expect(bodies.find((b) => b.id === 'lava:wal')).toMatchObject({ x: calm[0]![0]!.x, y: calm[0]![0]!.y });
         expect(bodies.some((b) => b.id === 'lava:wal:fontaene')).toBe(false);

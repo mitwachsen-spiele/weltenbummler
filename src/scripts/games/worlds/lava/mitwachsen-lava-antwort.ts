@@ -2,7 +2,9 @@
 // zu sollen, aber es passiert nichts“) – rein, ohne DOM. Orte, die nach Spielen aussehen, antworten jetzt klein und
 // freundlich, einmal je Mal, nie im Takt:
 // - Glutstern mitten auf dem Glutriss-Platz (fest): Läuft die Figur hinein, glühen die Risse vom Herz nach außen auf,
-//   aus dem Herz steigt eine kleine Feuerfontäne mit Funken und sinkt zurück (`stern`).
+//   aus dem Herz steigt eine kleine Feuerfontäne mit Funken und sinkt zurück (`stern`). Liegt der Feuersalamander darauf
+//   (#137 Aufgabe 5, `Cell.perch`), wacht er auf, sobald die Figur den Platz betritt: Die Risse leuchten unter ihm einmal
+//   hell auf und klingen ab, ohne Feuer und stumm bis auf seinen Ruf beim Treffen (`wach`, `wakeBump`).
 // - Dampfgarten: Tritt die Figur in den freien Platz mitten im Kreis, pusten alle sechs Dampflöcher schnell
 //   nacheinander rund um sie herum (`garten`); läuft sie in ein Dampfloch, pustet es gleich (`loch`).
 // - Warmes Becken: Tritt die Figur hinein, spritzt es (`becken`).
@@ -19,6 +21,7 @@ import { key } from '../../mitwachsen-ride-kit';
 /** So lange (Takte zu 0,1 s) antwortet ein Ort; so lange antwortet er nicht noch einmal */
 export const ANSWER_TICKS: Readonly<Record<LavaOrt, number>> = {
   stern: 30,
+  wach: 30,
   garten: 20,
   loch: 14,
   becken: 8,
@@ -79,7 +82,7 @@ function placeOf(c: Cell, x: number, y: number, walks: boolean, cell: (x: number
   if (c.deco === 'dampfloch') return 'loch';
   if (c.deco === 'lavamud') return 'schlamm';
   if (!walks) return null;
-  if (c.perch === 0) return 'becken';
+  if (c.bath) return 'becken';
   return !c.deco && gardenMid(x, y, cell) ? 'garten' : null;
 }
 
@@ -96,4 +99,30 @@ export const answerBump: WorldRules['bump'] = (s, c, x, y, events, { walks, cell
     events.push({ type: 'lavaort', x, y, ort: what });
   }
   return c.solid;
+};
+
+/** Die acht Nachbarn eines Felds */
+const AROUND = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].flatMap((dx) => (dx || dy ? [[dx, dy] as const] : [])));
+
+/**
+ * Der Feuersalamander wacht auf (#137 Aufgabe 5, Auswahl der Feuerwesen: „Betritt das Kind den Platz, wacht er auf … und
+ * die Risse des Glutsterns leuchten unter ihm einmal hell auf“): Tritt die Figur auf ein Feld des Glutriss-Platzes (rings
+ * um den Glutstern) und liegt ein Feuersalamander eingerollt auf dem Stern, leuchtet der Stern unter ihm auf (Ereignis
+ * `lavaort` mit `wach` am Stern; einmal je Mal, nicht, solange der Stern noch antwortet). Danach läuft die Figur
+ * weiter; das Treffen selbst ist das gewöhnliche Hineinlaufen in das Tier. Erledigt den Zug nie
+ */
+export const wakeBump: WorldRules['bump'] = (s, c, x, y, events, { walks, cell }) => {
+  if (c.region !== 'lava' || !walks) return false;
+  for (const [dx, dy] of AROUND) {
+    const [sx, sy] = [x + dx, y + dy];
+    if (cell(sx, sy).deco !== 'glutstern') continue;
+    const lies = s.animals.some(
+      (a) => a.x === sx && a.y === sy && a.mode === 'wander' && a.species === 'feuersalamander',
+    );
+    if (!lies || busy(sx, sy, s.tick)) return false;
+    told.set(key(sx, sy), { what: 'wach', tick: s.tick });
+    events.push({ type: 'lavaort', x: sx, y: sy, ort: 'wach' });
+    return false;
+  }
+  return false;
 };

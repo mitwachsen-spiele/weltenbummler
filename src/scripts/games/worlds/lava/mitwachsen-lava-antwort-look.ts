@@ -2,7 +2,8 @@
 // gleich für 2D und 3D – rein, ohne DOM und Three.js:
 // - Glutstern: Die Risse glühen vom Herz nach außen hell auf, aus dem Herz steigt eine kleine Feuerfontäne (unten Rot,
 //   darüber Orangerot und Honig, Spitze in Vanille, sie flackert) mit vier Funken und sinkt zurück; dazu ein warmes
-//   „wuff“ und drei Töne aufwärts.
+//   „wuff“ und drei Töne aufwärts. Wacht der Feuersalamander auf dem Stern auf (`wach`, #137 Aufgabe 5), glühen nur die
+//   Risse unter ihm auf und klingen ab, ohne Feuer und stumm.
 // - Dampfgarten: Die sechs Dampflöcher pusten schnell nacheinander rund um die Figur, sechs leise Töne aufwärts;
 //   ein angelaufenes Dampfloch pustet ein großes Wölkchen mit einem „pff“.
 // - Warmes Becken: vier weiße Tropfen spritzen auseinander, eine Welle läuft um die Füße, „plitsch“.
@@ -84,15 +85,16 @@ export const flameParts = (s: number, f: number): readonly Part[] => tongue((FLA
 /**
  * Der Glutstern antwortet bei Fortschritt `p` (0 … 1): erst glühen die Risse auf (bis 0,2), dann steigt die Fontäne
  * (0,15 … 0,9, ein Bogen hinauf und zurück) mit vier Funken, die steigen und schräg auseinandergehen; danach erlöschen
- * die Risse wieder. Bei stillem Bild nur die ganz aufgeglühten Risse
+ * die Risse wieder. Bei stillem Bild nur die ganz aufgeglühten Risse. Ohne `fire` (der Feuersalamander wacht auf ihm
+ * auf) nur die Risse, keine Fontäne durch ihn hindurch
  */
-export function starBodies(a: Answer, z: number, at: RideAt): RideBody[] {
+export function starBodies(a: Answer, z: number, at: RideAt, fire = true): RideBody[] {
   const p = still(at) ? 0.5 : a.p;
   const lit = p < 0.92 ? Math.max(1, Math.min(STAR_STEPS, 1 + Math.floor(p * 15))) : 0;
   const out: RideBody[] = [];
   const base = { x: a.x, y: a.y, z, dir: 's' as const, foot: 0 };
   if (lit) out.push({ ...base, id: idOf('lava:stern:risse', a), key: `lava:stern:risse:${lit}`, parts: litParts(lit) });
-  if (still(at)) return out;
+  if (still(at) || !fire) return out;
   const q = (p - 0.15) / 0.75;
   const s = Math.round(arc(q) * FLAME_STEPS);
   if (q > 0 && q < 1 && s > 0) {
@@ -243,6 +245,8 @@ export function answerBodies(state: State, world: World, at: RideAt): readonly R
     switch (a.what) {
       case 'stern':
         return starBodies(a, z, at);
+      case 'wach':
+        return starBodies(a, z, at, false);
       case 'garten':
         return gardenBodies(world, a, at);
       case 'loch':
@@ -267,6 +271,8 @@ export const ANSWER_SCORE: Readonly<Record<LavaOrt, readonly Scored[]>> = {
     [329.63, 0.22, 'triangle', 0.04, 1, 0.44],
     [392, 0.35, 'triangle', 0.04, 1, 0.58],
   ],
+  // stumm: es klingt nur der Ruf des Feuersalamanders, wenn das Kind ihn trifft
+  wach: [],
   // sechs leise Töne aufwärts, je ein Dampfloch, jeder gleitet ein wenig hinab wie ein „pff“
   garten: PENTA.map((f, i): Scored => [f, 0.25, 'sine', 0.03, 0.85, i * 0.2]),
   loch: [[330, 0.3, 'sine', 0.035, 0.8, 0]],

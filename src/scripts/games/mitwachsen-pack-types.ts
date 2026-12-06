@@ -116,11 +116,15 @@ export type PackEvent =
   // Dampfgarten, Dampfloch, warmes Becken, Blubberschlamm; worlds/lava/mitwachsen-lava-antwort.ts)
   | { type: 'lavaort'; x: number; y: number; ort: LavaOrt }
   // Ein Lavaschwimmer der Lava-Welt ist getroffen (#137 Aufgabe 5): das Glutseepferdchen, wenn die Figur an seine
-  // Glutpfütze kommt (x, y: das Feld der Pfütze; `who` seine Kennung; gleich gespeichert, Bild und Ton aus dem Paket)
+  // Glutpfütze kommt (x, y: das Feld der Pfütze), der Lavawal, wenn sie am Ufer steht und er vorbeischwimmt (x, y: sein
+  // Feld); `who` die Kennung; gleich gespeichert, Bild und Ton aus dem Paket
   | { type: 'wesen'; x: number; y: number; who: string };
 
-/** Orte der Lava-Welt, die antworten (#137 Aufgabe 2) */
-export type LavaOrt = 'stern' | 'garten' | 'loch' | 'becken' | 'schlamm';
+/**
+ * Orte der Lava-Welt, die antworten (#137 Aufgabe 2); `wach`: der Glutstern leuchtet unter dem Feuersalamander auf, wenn
+ * das Kind den Glutriss-Platz betritt und er aufwacht (#137 Aufgabe 5)
+ */
+export type LavaOrt = 'stern' | 'wach' | 'garten' | 'loch' | 'becken' | 'schlamm';
 
 /**
  * Bekommt die Figur zu diesem Ereignis einen Hüpfer und Glitzern, und wird gesichert (Spielseite)? An einem Steinmännchen,
@@ -138,7 +142,6 @@ export type Ruled = {
   tick: number;
   ritual: number;
   player: { x: number; y: number };
-  met: string[]; // getroffene Tiere (die Lava-Welt trifft das Glutseepferdchen an seiner Pfütze, #137 Aufgabe 5)
   animals: {
     id: string;
     species: SpeciesId;

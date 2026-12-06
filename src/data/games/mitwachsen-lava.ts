@@ -28,7 +28,7 @@ export type LavaSpeciesId =
 /**
  * Die beiden Lavaschwimmer: Sie leben in der Lava (Lavawal im Glutsee, Glutseepferdchen in der Glutpfütze am Bett),
  * kommen nie an Land und folgen nicht. Ihre Gegend hat kein Tier von ihnen (`herd` 0), das Welt-Paket zeichnet sie
- * und meldet, wann das Kind sie trifft (vom Topfboot aus bzw. am Rand der Pfütze)
+ * und meldet, wann das Kind sie trifft (vom Topfboot oder vom Ufer aus bzw. am Rand der Pfütze)
  */
 export const LAVA_SWIMMERS = ['lavawal', 'glutseepferdchen'] as const satisfies readonly LavaSpeciesId[];
 
@@ -57,6 +57,8 @@ export const LAVA_SPECIES: { [K in LavaSpeciesId]: SpeciesOf<K> } = {
     name: 'Feuersalamander',
     scale: 1.25,
     gait: 'huschen', // flach und gemächlich
+    // liegt eingerollt auf dem Glutstern (`Cell.perch`), bis man ihn trifft; Modell dazu aus dem Welt-Paket
+    roost: [],
     // leises Schnurren „rrr-lupp“: A3, dann hinauf zu C4
     tone: { notes: [220, 261.63], wave: 'triangle', len: 0.18, gap: 0.04, slide: 1.04, gain: 0.1 },
     parts: [],

@@ -2797,10 +2797,12 @@ test(
             !el.state.animals.some((t) => t.x === u && t.y === v)
           );
         });
-      const [px, py] = el.world.homes.lava.bed; // die Glutpfütze liegt im Hof am Bett
+      // die Glutpfütze liegt im Hof am Bett (höchstens `LAVA.home` + 1 Felder weit); nur sie zählt, kein anderer kleiner
+      // Zipfel Lava (#137 Aufgabe 5, Nachtrag der Prüfung)
+      const [px, py] = el.world.homes.lava.bed;
       const cells = Array.from(
-        { length: 81 * 81 },
-        (_, i) => [px - 40 + (i % 81), py - 40 + Math.floor(i / 81)] as const,
+        { length: 17 * 17 },
+        (_, i) => [px - 8 + (i % 17), py - 8 + Math.floor(i / 17)] as const,
       );
       for (const [x, y] of cells.filter(([x, y]) => small(x, y))) {
         const side = free(x, y);

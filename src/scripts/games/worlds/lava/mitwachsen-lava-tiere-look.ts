@@ -27,11 +27,11 @@ const WASSER: Fine = { skin: 'lack' };
 export const RIM_TOP = 0.14;
 export const WATER_TOP = 0.09;
 
-/** Felder des warmen Beckens dieser Welt (Sitzplätze, `Cell.perch` 0); leer ohne Lava-Welt */
+/** Felder des warmen Beckens dieser Welt (`Cell.bath`); leer ohne Lava-Welt */
 export function poolCells(world: World): Point[] {
   const field = lavaField(world);
   if (!field) return [];
-  return LAVA.pool.map((s) => field(...s)).filter(([x, y]) => world.cell(x, y).perch === 0);
+  return LAVA.pool.map((s) => field(...s)).filter(([x, y]) => world.cell(x, y).bath);
 }
 
 /**

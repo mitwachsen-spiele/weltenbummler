@@ -179,7 +179,7 @@ export const ISLE_FOLK = [WAL] as const;
 /**
  * Am ersten Höhepunkt fährt das Boot langsam an der Tierinsel vorbei: Der Lavawal, der ein Stück vor ihm herschwimmt,
  * taucht auf und pustet seine Feuerfontäne (`cheer`; im Bild, ein Herz steigt über ihm auf, `walCheerCell`), und war er
- * noch nicht getroffen, ist er es jetzt (zu Fuß kommt niemand an ihn heran) – mit dem Klang des ersten Treffens und
+ * noch nicht getroffen, ist er es jetzt (zu Fuß nur vom Ufer, wenn er vorbeischwimmt: `walShore`) – mit dem Klang des ersten Treffens und
  * gleich gespeichert (`persist`), auch mitten in einer späteren Fahrt. Höchstens einmal je Vorbeifahrt der Klang des
  * ersten Treffens (`first`). Kein Ereignis `sing`: Er ist kein Tier, das umherläuft (`LAVA_SWIMMERS`)
  */
@@ -237,7 +237,7 @@ export const topfBump: WorldRules['bump'] = (s, c, x, y, events, { walks }) => {
 };
 
 /**
- * Begegnung mit dem Lavawal (#137 Aufgabe 5): Getroffen wird er vom Topfboot aus, also führt Glitzi zum Boot vor dem Steg,
+ * Begegnung mit dem Lavawal (#137 Aufgabe 5): Sicher getroffen wird er vom Topfboot aus (vom Ufer nur, wenn er gerade vorbeischwimmt), also führt Glitzi zum Boot vor dem Steg,
  * bis der Wal getroffen ist; er zeigt sich, statt zu rufen (höchstens ein leiser Ruf je Spieltag mit seiner Stimme)
  */
 export const WAL_SIGHT: Sight = {

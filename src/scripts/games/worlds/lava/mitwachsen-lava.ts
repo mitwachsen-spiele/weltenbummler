@@ -404,14 +404,15 @@ export function placeGateStone(
 
 /**
  * Das warme Becken am Ostufer des Glutsees (#125 Aufgabe 5, `LAVA.pool`): jedes seiner Felder, das freier ebener Boden
- * ist, wird ein Sitzplatz auf Höhe 0 (`Cell.perch`); begehbar bleibt es, das Wasser zeichnet das Paket als Körper
- * (mitwachsen-lava-tiere-look.ts)
+ * ist, wird ein Feld des Beckens (`Cell.bath`; bis #137 Aufgabe 5 ein Sitzplatz auf Höhe 0 für badende Tiere, seitdem
+ * badet keins, und ein Sitzplatz hielte den Feuersalamander fest); begehbar bleibt es, das Wasser zeichnet das Paket als
+ * Körper (mitwachsen-lava-tiere-look.ts)
  */
 export function placePool(at: (u: number, o: number) => Point, map: Map<string, Cell>) {
   for (const spot of LAVA.pool) {
     const k = key(...at(...spot));
     const c = map.get(k);
-    if (c && c.region === 'lava' && stand(c) && !c.deco && !c.lane && !c.crust) map.set(k, { ...c, perch: 0 });
+    if (c && c.region === 'lava' && stand(c) && !c.deco && !c.lane && !c.crust) map.set(k, { ...c, bath: true });
   }
 }
 

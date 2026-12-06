@@ -1,6 +1,6 @@
 // Ruhehaltung – rein, ohne DOM: Tiere einer Art mit Ruhehaltung (`Species.roost`) hängen kopfüber an einem Sitzplatz
-// (`Cell.perch`, die Fledermaus in der Grotte unter dem Kristallbogen) oder sitzen darin (bis #137 Aufgabe 5 Tiere im
-// warmen Becken der Lava-Welt, Sitzplatz auf Höhe 0). Beim Verteilen bekommen sie zuerst die freien
+// (`Cell.perch`, die Fledermaus in der Grotte unter dem Kristallbogen) oder liegen darauf (seit #137 Aufgabe 5 der
+// Feuersalamander eingerollt auf dem Glutstern der Lava-Welt; bis dahin saßen Tiere im warmen Becken). Beim Verteilen bekommen sie zuerst die freien
 // Sitzplätze ihrer Gegend (mitwachsen-scatter.ts), dort bleiben sie, solange sie frei umherlaufen (mitwachsen-state.ts),
 // bis man sie findet; die Ansichten zeigen sie dann mit dem Modell der Ruhehaltung an der Höhe des Sitzplatzes.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Höhlen-Tiere“)
@@ -58,7 +58,28 @@ export const labelHeight = (a: { species: SpeciesId; mode: string }, c: Cell, ho
   return perch !== undefined && perch > 0 ? perch + HANG_LABEL : hop + 1.05 * SPECIES[a.species].scale * 0.75;
 };
 
-/** Erreichbare Felder einer Gegend mit Sitzplatz (je Welt und Gegend einmal gesucht) */
-export const perchesOf = perRealm((world: World, realm): Point[] =>
-  world.spotsOf(realm).filter(([x, y]) => world.cell(x, y).perch !== undefined),
-);
+/** Die vier Nachbarn eines Felds */
+const NEXT = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+
+/**
+ * Sitzplätze einer Gegend (je Welt und Gegend einmal gesucht): erreichbare Felder mit Sitzplatz (der Kristallbogen der
+ * Grotte), danach feste Felder mit Sitzplatz gleich neben einem erreichbaren (der Glutstern der Lava-Welt, auf dem der
+ * Feuersalamander liegt, #137 Aufgabe 5: Man läuft nicht hinauf, aber an ihn heran)
+ */
+export const perchesOf = perRealm((world: World, realm): Point[] => {
+  const spots = world.spotsOf(realm);
+  const open = spots.filter(([x, y]) => world.cell(x, y).perch !== undefined);
+  const solid = new Map<string, Point>();
+  for (const [x, y] of spots)
+    for (const [dx, dy] of NEXT) {
+      const [nx, ny] = [x + dx, y + dy];
+      const c = world.cell(nx, ny);
+      if (c.solid && c.perch !== undefined && world.realm(nx, ny) === realm) solid.set(`${nx},${ny}`, [nx, ny]);
+    }
+  return [...open, ...solid.values()];
+});

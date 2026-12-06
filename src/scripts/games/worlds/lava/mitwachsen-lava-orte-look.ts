@@ -24,6 +24,7 @@ import type { World } from '../../mitwachsen-world';
 import { lavaPlan } from './mitwachsen-lava';
 import { inLava, lavaField } from './mitwachsen-lava-wetter';
 import { hopFlame } from './mitwachsen-lava-feuer-look';
+import { STAR_TOP } from './mitwachsen-lava-orte';
 
 const K = C.orte;
 const STEIN: Fine = {};
@@ -120,7 +121,7 @@ export function starBoxes(c: Cell, x: number, y: number): Box[] {
   const h = c.h;
   const [side, top] = C.basalt;
   const [deep, honey] = K.crack;
-  const z = h + 0.2;
+  const z = h + STAR_TOP;
   const out: Box[] = [
     [x + 0.06, y + 0.06, h, 0.88, 0.88, 0.14, C.shade, side, undefined, STEIN],
     [x + 0.1, y + 0.1, h + 0.14, 0.8, 0.8, 0.06, side, top, undefined, STEIN],

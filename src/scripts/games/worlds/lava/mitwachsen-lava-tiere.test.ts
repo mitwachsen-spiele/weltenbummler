@@ -21,6 +21,7 @@ import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import {
   LAVA_ANIMAL_COLORS,
   LAVA_ANIMAL_FINE,
+  LAVA_CURLED,
   LAVA_FINE_MODELS,
   LAVA_MODELS,
 } from '../../../../data/games/worlds/lava/mitwachsen-lava-models';
@@ -40,7 +41,7 @@ import { pack } from '.';
 
 beforeAll(() => {
   tryLive('lava');
-  addModels(pack.models, {}, {}, pack.outlines); // wie im Spiel, wenn das Paket ankommt
+  addModels(pack.models, pack.roosts, {}, pack.outlines); // wie im Spiel, wenn das Paket ankommt (samt Ruhehaltung)
 });
 afterAll(() => tryLive('lava', false));
 
@@ -152,16 +153,17 @@ describe('Die acht Feuerwesen der Lava-Welt', () => {
       expect(LAVA_SPECIES[id].scale).toBeLessThan(LAVA_SPECIES.lavawal.scale);
   });
 
-  it('das Paket trägt die Modelle ein (fein, die Grundform als Umriss), samt Pünktchen; niemand sitzt im Becken', () => {
+  it('das Paket trägt die Modelle ein (fein, die Grundform als Umriss), samt Pünktchen; niemand sitzt im Becken, nur der Feuersalamander liegt eingerollt auf dem Glutstern', () => {
     for (const id of LAVA_IDS) {
       expect(SPECIES[id].parts, id).toBe(LAVA_FINE_MODELS[id]);
       expect(SPECIES[id].outline, id).toBe(LAVA_MODELS[id]);
       expect(LAVA_MODELS[id].length, id).toBeGreaterThan(8);
-      expect(SPECIES[id].roost, id).toBeUndefined();
+      if (id === 'feuersalamander') expect(SPECIES[id].roost, id).toBe(LAVA_CURLED.feuersalamander);
+      else expect(SPECIES[id].roost, id).toBeUndefined();
     }
     expect(Object.keys(pack.models ?? {})).toEqual([...LAVA_IDS, 'salamander']);
     expect(Object.keys(pack.outlines ?? {})).toEqual([...LAVA_IDS, 'salamander']);
-    expect(pack.roosts).toBeUndefined();
+    expect(pack.roosts).toEqual({ feuersalamander: LAVA_CURLED.feuersalamander });
   });
 });
 
@@ -325,7 +327,9 @@ describe('Wohnorte, Lieblingsorte, Treffen', () => {
         }
         const from = (Object.entries(DIRS) as [Dir, readonly [number, number]][]).find(([, [dx, dy]]) => {
           const [x, y] = [a.x - dx, a.y - dy];
-          return standHeight(w, [], x, y) !== null && canStep(w, [], x, y, a.x, a.y);
+          // auf den Glutstern (fest) läuft man nicht hinauf, aber an den Feuersalamander darauf heran
+          const onto = canStep(w, [], x, y, a.x, a.y) || w.cell(a.x, a.y).perch !== undefined;
+          return standHeight(w, [], x, y) !== null && onto;
         });
         if (!from) {
           bad.push(`${id}: kein Nachbarfeld`);
@@ -355,7 +359,9 @@ describe('Wohnorte, Lieblingsorte, Treffen', () => {
         for (const a of s.animals)
           if (
             ids.includes(a.id) &&
-            (standHeight(w, s.openGates, a.x, a.y) === null || w.cell(a.x, a.y).ground === 'lava')
+            // der Feuersalamander liegt auf dem Glutstern (fest, ein Sitzplatz), bis man ihn trifft
+            ((standHeight(w, s.openGates, a.x, a.y) === null && w.cell(a.x, a.y).perch === undefined) ||
+              w.cell(a.x, a.y).ground === 'lava')
           )
             bad.push(`${when}: ${a.id} auf ${a.x},${a.y}`);
       };

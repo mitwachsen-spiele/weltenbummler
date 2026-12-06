@@ -403,7 +403,7 @@ describe('Topfboot: fahren', () => {
       if (!ridden(done.s.packs, TOPF)) bad.push('erste Fahrt nicht gemerkt');
       if (stageOf(done.s.packs, TOPF) !== 'bereit') bad.push('ohne Eintrag nach der ersten Fahrt');
       if (!parked(TOPF_SPEC, r, done.s, w)) bad.push('danach nicht wieder am Steg');
-      // die Begegnung mit der Art ist damit erledigt (zu Fuß kommt niemand an ihn heran)
+      // die Begegnung mit der Art ist damit erledigt (vom Boot aus; vom Ufer nur, wenn er vorbeischwimmt)
       const sight = WAL_SIGHT;
       if (!sight.done?.(done.s)) bad.push('Begegnung nicht erledigt');
       expect(bad, `Seed ${seed}`).toEqual([]);
