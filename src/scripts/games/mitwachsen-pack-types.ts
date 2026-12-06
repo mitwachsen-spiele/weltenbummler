@@ -111,7 +111,13 @@ export type PackEvent =
   | { type: 'cairn'; x: number; y: number; n: number; stage: number; full?: true }
   // Pünktchen sitzt tagsüber auf seinem warmen Stein am Kachelofen-Bett (Nachtrag zu #96): Hineinlaufen, er antwortet
   // freundlich mit seinen fünf Tönen, die Punkte leuchten nacheinander auf (führt nie, folgt nie)
-  | { type: 'punkt'; x: number; y: number };
+  | { type: 'punkt'; x: number; y: number }
+  // Kein stummer Platz (#137 Aufgabe 2): ein Ort der Lava-Welt antwortet, wenn die Figur hineinläuft (Glutstern,
+  // Dampfgarten, Dampfloch, warmes Becken, Blubberschlamm; worlds/lava/mitwachsen-lava-antwort.ts)
+  | { type: 'lavaort'; x: number; y: number; ort: LavaOrt };
+
+/** Orte der Lava-Welt, die antworten (#137 Aufgabe 2) */
+export type LavaOrt = 'stern' | 'garten' | 'loch' | 'becken' | 'schlamm';
 
 /**
  * Bekommt die Figur zu diesem Ereignis einen Hüpfer und Glitzern, und wird gesichert (Spielseite)? An einem Steinmännchen,

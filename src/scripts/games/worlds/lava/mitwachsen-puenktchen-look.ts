@@ -67,7 +67,7 @@ const ZZZ: Scored = [392, 0.5, 'sine', 0.03, 329.63 / 392, 0];
 const knock = (at = 0): Scored => [196, 0.08, 'triangle', 0.06, 0.9, at];
 /** Leises, aufsteigendes „blubb“ je Platte: tief, von Platte zu Platte einen Ton höher (C3 … D4) */
 const BLUBB = [130.81, 146.83, 164.81, 196, 220, 261.63, 293.66];
-const blubb = (n: number): Scored => [
+export const blubb = (n: number): Scored => [
   BLUBB[Math.max(0, Math.min(BLUBB.length - 1, n - 1))]!,
   0.18,
   'sine',

@@ -96,6 +96,7 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   organ: 'lava:orgel',
   kuller: 'lava:kullerglut',
   cairn: 'lava:steinmaennchen',
+  lavaort: null, // Orte der Lava-Welt, die antworten (#137 Aufgabe 2): kleine Antworten schöner Orte, kein Spielzeug; sie rufen nicht (ruhig spielen, #122)
   punkt: null, // Pünktchen am warmen Stein (am Kachelofen-Bett, nach dem Öffnen): keine Sehenswürdigkeit, er führt nie (Entscheidung 2)
 };
 

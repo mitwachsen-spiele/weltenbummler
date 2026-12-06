@@ -3479,7 +3479,8 @@ test('Spiel: Hebekran ohne Ruckeln, auch bei unruhigem Takt', { tag: '@3d' }, as
 
 // Spielorte und Gute Nacht der Lava-Welt (#96, Aufgabe 10) über den Entwickler-Schalter (`?entwickler=lava,fahrt`): Auf
 // einem Zahlenstein schwebt seine Ziffer über der Figur, das Steinmännchen bekommt einen Stein (gespeichert nur im
-// Zustand, der Entwickler-Schalter speichert nichts), in 3D kommen die Dinge aus dem 3D-Teil; im Kachelofen-Bett liegt
+// Zustand, der Entwickler-Schalter speichert nichts), in 3D kommen die Dinge aus dem 3D-Teil; Glutstern und Dampfloch
+// antworten (#137 Aufgabe 2); im Kachelofen-Bett liegt
 // Pünktchen eingerollt, seine Punkte gehen aus, der kleine Topf auf dem Bett klappt zu (#125 Aufgabe 6), und nach der
 // guten Nacht ist auch der Deckel des Topfboots zu
 test('Spiel: Spielorte und Gute Nacht der Lava-Welt, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
@@ -3572,6 +3573,19 @@ test('Spiel: Spielorte und Gute Nacht der Lava-Welt, ohne Fehler', { tag: '@3d' 
       });
     })
     .toBe(true);
+  // kein stummer Platz (#137 Aufgabe 2): Der Glutstern antwortet mit aufglühenden Rissen und einer kleinen
+  // Feuerfontäne, ein Dampfloch pustet (Körper, in 2D und 3D gleich)
+  const answer = async (deco: string, ids: string[]) => {
+    const to = await besideOf(deco, 0);
+    expect(to, deco).not.toBeNull();
+    await step(to!);
+    await ticks(page, deco === 'glutstern' ? 12 : 5);
+    await render(page, 2);
+    const seen = await game.evaluate((node) => (node as unknown as Game).rides.map((b) => b.id));
+    for (const id of ids) expect(seen, deco).toContain(id);
+  };
+  await answer('glutstern', ['lava:stern:risse', 'lava:stern:feuer']);
+  await answer('dampfloch', ['lava:loch']);
   // ins Kachelofen-Bett: Pünktchen eingerollt, nach der guten Nacht sind seine Punkte aus und die Deckel sind zu
   await game.evaluate((node) => {
     const el = node as unknown as Game;
