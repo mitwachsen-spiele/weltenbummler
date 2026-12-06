@@ -184,17 +184,21 @@ export const ISLE_FOLK = [ISLE_SNAIL, ISLE_KLECKS] as const;
  * Am ersten Höhepunkt fährt das Boot langsam an der Tierinsel vorbei: Glutschnecke und Glutklecks dort winken (`cheer`;
  * im Bild hüpfen sie, ein Herz steigt über der Insel auf), und war eins noch nicht getroffen, gilt es jetzt als getroffen
  * (Kritik „Tiere auf den Inseln“: Zu Fuß kommt niemand hin) – mit dem Klang des ersten Treffens und gleich gespeichert
- * (`first`, `persist`), auch mitten in einer späteren Fahrt. Kein Ereignis `sing`: Ihre Kennungen gehören auch den
- * Tieren, die anderswo in der Lava-Welt umherlaufen, die hüpften sonst dort
+ * (`persist`), auch mitten in einer späteren Fahrt. Den Klang des ersten Treffens (`first`) trägt nur das erste neue
+ * der Vorbeifahrt: Sind beide neu, klingt er einmal, nicht zweimal übereinander (Ton: leise und selten). Kein Ereignis
+ * `sing`: Ihre Kennungen gehören auch den Tieren, die anderswo in der Lava-Welt umherlaufen, die hüpften sonst dort
  */
 const pass: NonNullable<Vehicle['pass']> = (s, world, from, events) => {
   const ride = s.ride;
   const isle = isletIn(world);
   const m = marksOf(world)[0];
   if (!ride || !isle || m === undefined || !(from < m && m <= ride.pos)) return;
+  let rang = false; // der Klang des ersten Treffens: höchstens einmal je Vorbeifahrt
   for (const who of ISLE_FOLK) {
-    const first = !s.met.includes(who);
-    if (first) s.met = [...s.met, who].sort();
+    const fresh = !s.met.includes(who);
+    if (fresh) s.met = [...s.met, who].sort();
+    const first = fresh && !rang;
+    rang ||= fresh;
     events.push({
       type: 'ride',
       what: 'cheer',
@@ -202,7 +206,8 @@ const pass: NonNullable<Vehicle['pass']> = (s, world, from, events) => {
       x: isle[0],
       y: isle[1],
       who,
-      ...(first && { first: true as const, persist: true as const }),
+      ...(fresh && { persist: true as const }),
+      ...(first && { first: true as const }),
     });
   }
 };

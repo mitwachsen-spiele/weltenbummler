@@ -59,9 +59,10 @@ export type SpeciesOf<Id extends string> = {
   greet?: Greet;
   /**
    * Eins der Tiere trägt etwas (das zweite Wasserschwein eine Orange auf dem Kopf): Modell des Tiers mit der Nummer `n`
-   * (Kennung `<gegend>:<art>:<n>`); das Modell bringt das Welt-Paket mit (`WorldPack.dressed`)
+   * (Kennung `<gegend>:<art>:<n>`); das Modell bringt das Welt-Paket mit (`WorldPack.dressed`). `roost`: dasselbe Tier
+   * in der Ruhehaltung (das Wasserschwein badet mit der Orange auf dem Kopf, #125 Aufgabe 5)
    */
-  dressed?: { n: number; parts: readonly Part[] };
+  dressed?: { n: number; parts: readonly Part[]; roost?: readonly Part[] };
   /**
    * Eingerollt im Schlaf (Lava-Welt: zur guten Nacht auf dem warmen Stein): Schläft die Figur in der Gegend, in der das
    * Tier ist, und folgt es ihr nicht, zeigen die Ansichten dieses Modell (`curledOf` in mitwachsen-roost.ts); das Modell
@@ -73,3 +74,10 @@ export type SpeciesOf<Id extends string> = {
 /** Modell eines Tiers, das etwas trägt (`Species.dressed`), sonst undefined */
 export const dressedOf = (id: string, sp: Pick<SpeciesOf<string>, 'dressed'>): readonly Part[] | undefined =>
   sp.dressed && id.endsWith(`:${sp.dressed.n}`) ? sp.dressed.parts : undefined;
+
+/**
+ * Modell in der Ruhehaltung (`Species.roost`): für das Tier, das etwas trägt, seine eigene (`dressed.roost`), damit
+ * man es schon im Becken erkennt; sonst das der Art
+ */
+export const roostOf = (id: string, sp: Pick<SpeciesOf<string>, 'dressed' | 'roost'>): readonly Part[] | undefined =>
+  (sp.dressed && id.endsWith(`:${sp.dressed.n}`) && sp.dressed.roost) || sp.roost;

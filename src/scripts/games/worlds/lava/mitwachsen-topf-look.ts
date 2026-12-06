@@ -464,9 +464,9 @@ export function topfFx(e: RideEvent): RideFx | undefined {
       return { score: whistle() };
     case 'wave': // jeder Druck ein Winken, der Topf pfeift kurz mit
       return { score: e.ring ? whistle(0, 0.03) : [[C6, 0.1, 'sine', 0.03, 1, 0]], who: 'player' };
-    case 'cheer': // an der Tierinsel: Die Glutschnecke winkt mit ihrer Stimme, ein Herz über der Insel; beim ersten Mal
-      // dazu der Klang des ersten Treffens (wie zu Fuß)
-      // dazu der Klang des ersten Treffens (wie zu Fuß); der Glutklecks antwortet kurz danach mit seinem „plopp“
+    case 'cheer': // an der Tierinsel: Die Glutschnecke winkt mit ihrer Stimme, ein Herz über der Insel; der Glutklecks
+      // antwortet kurz danach mit seinem „plopp“. Beim ersten Mal dazu der Klang des ersten Treffens (wie zu Fuß), je
+      // Vorbeifahrt nur einmal (`first` trägt nur das erste neue der beiden, `pass` in mitwachsen-topf.ts)
       return e.who === ISLE_SNAIL
         ? { score: [...meetScore('glutschnecke'), ...(e.first ? FRIEND : [])], heartAt: ISLE_TOP }
         : e.who === ISLE_KLECKS

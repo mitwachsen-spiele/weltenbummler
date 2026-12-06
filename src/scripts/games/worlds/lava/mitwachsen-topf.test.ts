@@ -461,6 +461,26 @@ describe('Topfboot: fahren', () => {
       expect(e).not.toHaveProperty('first');
     }
   });
+
+  it('sind beide auf der Tierinsel neu, klingt das erste Treffen nur einmal (leise und selten); der Glutklecks antwortet nur mit „plopp“', () => {
+    const w = lavaWorld(3);
+    const s0 = awake(w);
+    const fresh = { ...s0, met: s0.met.filter((id) => id !== ISLE_SNAIL && id !== ISLE_KLECKS) };
+    const cheers = ride(fresh, w).events.filter((e) => e.type === 'ride' && e.what === 'cheer');
+    expect(cheers).toHaveLength(2);
+    expect(cheers[0]).toMatchObject({ who: ISLE_SNAIL, first: true, persist: true });
+    expect(cheers[1]).toMatchObject({ who: ISLE_KLECKS, persist: true }); // getroffen und gespeichert wird auch er
+    expect(cheers[1]).not.toHaveProperty('first');
+    const score = cheers.flatMap((e) => (e.type === 'ride' ? topfFx(e)!.score : []));
+    // beide Stimmen und einmal die vier Töne des ersten Treffens (C5 bis C6), nicht zweimal übereinander
+    expect(score).toHaveLength(meetScore('glutschnecke').length + meetScore('glutklecks').length + 4);
+    expect(score.filter((t) => t[0] === 1046.5)).toHaveLength(1); // das hohe C6 schließt es einmal ab
+    // ist nur der Glutklecks neu, trägt er den Klang
+    const klecks = { ...s0, met: [...new Set([...s0.met, ISLE_SNAIL])].filter((id) => id !== ISLE_KLECKS) };
+    const only = ride(klecks, w).events.filter((e) => e.type === 'ride' && e.what === 'cheer');
+    expect(only[0]).not.toHaveProperty('first');
+    expect(only[1]).toMatchObject({ who: ISLE_KLECKS, first: true, persist: true });
+  });
 });
 
 describe('Topfboot: Bild', () => {

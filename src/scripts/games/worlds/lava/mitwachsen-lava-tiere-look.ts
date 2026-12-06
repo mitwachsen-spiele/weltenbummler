@@ -158,7 +158,7 @@ const glide = new Glide();
  * (`landmark`). Nicht im Schlaf und nicht beim Fahren
  */
 export function shimmerBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
-  if (state.sleeping || !inLava(world, state)) return [];
+  if (state.sleeping || state.ride || !inLava(world, state)) return []; // beim Fahren (Topfboot, Kran, Ballon) keiner
   const unmet = unmetOf(state.met);
   if (!unmet.size) return [];
   const { x: px, y: py } = state.player;

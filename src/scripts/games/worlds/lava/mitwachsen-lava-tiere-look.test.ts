@@ -4,6 +4,12 @@
 // Wesen freut und nie führt. Ganze Welten nur für wenige Seeds (die Wohnorte prüft mitwachsen-lava-tiere.test.ts).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SPECIES, animalId } from '../../../../data/games/mitwachsen';
+import { roostOf } from '../../../../data/games/mitwachsen-species';
+import {
+  LAVA_BATHING,
+  LAVA_DRESSED,
+  LAVA_FINE_MODELS,
+} from '../../../../data/games/worlds/lava/mitwachsen-lava-models';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { LAVA, LAVA_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import { KEEPER, PUNKT_FINE } from '../../../../data/games/worlds/lava/mitwachsen-puenktchen-model';
@@ -12,7 +18,7 @@ import { haloCompact } from '../../../../lib/games/shade';
 import { addModels } from '../../mitwachsen-packs';
 import { labelHeight, roostAt } from '../../mitwachsen-roost';
 import { scatter } from '../../mitwachsen-scatter';
-import { HEAR, callOk, sightStep, sightsOf, type Lure, type SightEvent } from '../../mitwachsen-sight';
+import { HEAR, LURE, callOk, sightStep, sightsOf, type Lure, type SightEvent } from '../../mitwachsen-sight';
 import { initialState, step, type Cmd, type State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import { EIS_PACK, LAVA_PACK, worldOf } from '../../test-worlds';
@@ -34,7 +40,7 @@ import { pack } from '.';
 
 beforeAll(() => {
   tryLive('lava');
-  addModels(pack.models, pack.roosts, {}, pack.outlines); // wie im Spiel, wenn das Paket ankommt
+  addModels(pack.models, pack.roosts, pack.solos, pack.outlines, pack.dressed, pack.curls); // wie im Spiel, wenn das Paket ankommt
 });
 afterAll(() => tryLive('lava', false));
 
@@ -80,6 +86,20 @@ describe('Das warme Becken am See (#125 Aufgabe 5, Tierleben A)', () => {
     },
   );
 
+  it('nah genug am Bett: Von der Glutpfütze des Glutkleckses lockt Glitzi bis ins Becken (Glitzi führt wie bisher)', () => {
+    // höchstens LURE Felder von jedem Feld der Pfütze und ihres Saums bis zum nächsten Platz im Becken, in jeder
+    // Richtung des Tors (20 Seeds; gemessen höchstens 22,4)
+    for (let seed = 1; seed <= 20; seed++) {
+      const w = lavaWorld(seed);
+      const cells = poolCells(w);
+      const yard = yardOf(w.homes.lava.bed);
+      for (const [x, y] of [...yard.puddle, ...yard.rim]) {
+        const gap = Math.min(...cells.map(([px, py]) => Math.hypot(px - x, py - y)));
+        expect(gap, `Seed ${seed}: ${x},${y}`).toBeLessThanOrEqual(LURE - 2);
+      }
+    }
+  });
+
   it.each([1, 7])(
     'Seed %i: Wasserschwein und Badeäffchen sitzen darin, jeden Morgen wieder, und laufen nicht fort',
     (seed) => {
@@ -118,6 +138,28 @@ describe('Das warme Becken am See (#125 Aufgabe 5, Tierleben A)', () => {
     expect(labelHeight(a, c, 0)).toBeCloseTo(1.05 * SPECIES.wasserschwein.scale * 0.75); // über dem Kopf, nicht im Wasser
     expect(roostAt({ ...a, mode: 'follow' }, c)).toBeUndefined();
     expect(roostAt({ ...a, species: 'guerteltier' }, c)).toBeUndefined(); // nur wer badet
+  });
+
+  it('das zweite Wasserschwein badet mit seiner Orange: Man sieht sie schon im Becken, bevor man es findet', () => {
+    const w = lavaWorld(1);
+    const s = initialState(w, { openGates: [...OPEN] });
+    const a = s.animals.find((t) => t.id === 'lava:wasserschwein:2')!;
+    expect(roostAt(a, w.cell(a.x, a.y))).toBe(0); // es sitzt im Becken
+    const sp = SPECIES.wasserschwein;
+    const parts = roostOf(a.id, sp)!;
+    expect(parts).toBe(LAVA_DRESSED.wasserschwein.roost);
+    const orange = LAVA_DRESSED.wasserschwein.parts.slice(LAVA_FINE_MODELS.wasserschwein.length); // Orange, Blättchen
+    expect(orange.length).toBeGreaterThanOrEqual(3);
+    expect(parts).toHaveLength(LAVA_BATHING.wasserschwein.length + orange.length); // sonst badet es wie die anderen
+    const lift = LAVA_BATHING.wasserschwein[0]![2] - LAVA_FINE_MODELS.wasserschwein.find((p) => p[2] > 1e-6)![2];
+    for (const p of orange)
+      // die Orange sitzt im Badebild genauso auf dem Kopf, nur mit ihm gesenkt
+      expect(
+        parts.some((q) => q[6] === p[6] && q[0] === p[0] && q[1] === p[1] && Math.abs(q[2] - p[2] - lift) < 1e-9),
+      ).toBe(true);
+    // die anderen baden ohne sie
+    expect(roostOf('lava:wasserschwein', sp)).toBe(sp.roost);
+    expect(roostOf('lava:badeaeffchen:2', SPECIES.badeaeffchen)).toBe(SPECIES.badeaeffchen.roost);
   });
 
   it('Bild: Wasser in hellem Creme (nie Honig) in einem niedrigen Steinrand, zwei weiße Dampffäden; still bei reduzierter Bewegung', () => {
@@ -167,8 +209,20 @@ describe('Die Wesen zeigen sich, statt zu rufen (#125 Aufgabe 5, Begegnung A)', 
     const met = { ...s, met: [...s.met, `lava:${sp}:3`] };
     expect(shimmerBodies(met, w, AT).some((b) => b.id.split(':')[3] === sp)).toBe(false);
     expect(unmetOf(met.met).has(sp)).toBe(false);
-    // im Schlaf keiner
+    // im Schlaf keiner, beim Fahren auch nicht (Topfboot, Kran, Ballon)
     expect(shimmerBodies({ ...s, sleeping: true }, w, AT)).toEqual([]);
+    const ride: State['ride'] = {
+      id: 'topf',
+      phase: 'go',
+      at: s.tick,
+      pos: 1,
+      speed: 0.8,
+      to: 'home',
+      feast: false,
+      jingleAt: 0,
+      greeted: [],
+    };
+    expect(shimmerBodies({ ...s, ride }, w, AT)).toEqual([]);
   });
 
   it('der Schimmer gleitet mit, wenn das Tier ein Feld weiterläuft; bei reduzierter Bewegung springt er gleich', () => {

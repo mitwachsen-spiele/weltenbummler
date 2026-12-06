@@ -329,10 +329,10 @@ describe('Begegnungen führen zum Tier, wo es gerade ist (Abnahme, Punkt 3)', ()
       let switched = 0;
       const leaves: GameEvent[] = [];
       for (let n = 0; n < 1500; n++) {
+        const f = s.lure?.friend;
         const cmds: Cmd[] = [TICK];
-        const to = targetOf(s);
-        if (to && n % 3 === 0) {
-          const dir = toward(to);
+        if (f && n % 3 === 0) {
+          const dir = toward(f.at);
           if (dir) cmds.push({ type: 'move', dir });
         }
         const r = run(s, w, cmds);
@@ -350,14 +350,6 @@ describe('Begegnungen führen zum Tier, wo es gerade ist (Abnahme, Punkt 3)', ()
     }
   });
 });
-
-/**
- * Wohin das Kind geht: dem Freund nach; ohne ihn von selbst zum nächsten Ziel (seit #125 Aufgabe 5 liegt das warme
- * Becken am See, weiter als der Freund lockt)
- */
-function targetOf(s: State): Point | undefined {
-  return s.lure?.friend?.at ?? s.lure?.goal?.at;
-}
 
 describe('Entwickler-Schalter `&salamander=1`: kein führender Pinguin (Abnahme, Punkt 4)', () => {
   it('der Pinguin wohnt auf der Schneewiese; nichts hält das Hinführen auf (Glitzi führt in der Lava-Welt)', () => {

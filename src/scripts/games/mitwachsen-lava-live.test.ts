@@ -73,8 +73,9 @@ describe('mit LAVA_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // des Topfboots, Hebekran am Terrassenberg mit zwei Kreisen, nur Felder der Lava-Welt): vorher 02218e98; #125 Aufgabe 4
     // (Orte statt Streu: Dampfgarten, Säulenwald, Obsidianfeld, Glutriss-Platz, Farne, Glutblumen am Rundweg; die
     // gewürfelte Fülle fällt weg, nur Felder der Lava-Welt): vorher 62b797f3; #125 Aufgabe 5 (warmes Becken am See:
-    // vier Sitzplätze, nur Felder der Lava-Welt): vorher 5858f71f
-    expect(printOf(w)).toBe('7fa37344');
+    // vier Sitzplätze, nur Felder der Lava-Welt): vorher 5858f71f; Becken vorn an der Bucht, nah genug, dass Glitzi von
+    // der Glutpfütze hinlockt (nur Felder der Lava-Welt): vorher 7fa37344
+    expect(printOf(w)).toBe('3a772f0d');
     expect(w.worlds).toContain('lava');
     const bare = worldOf(1, PACKS);
     // das Bett der Lava-Welt kennt erst ihr Paket (ohne steht dort ein Ersatz)

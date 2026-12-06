@@ -278,8 +278,8 @@ export const LAVA = {
    * Terrassenberg (Kritik „Tiere passen nicht zu den Fahrten“: oben am Kran)
    */
   animals: [
-    { species: 'wasserschwein', at: [18, 23] },
-    { species: 'badeaeffchen', at: [19, 24] },
+    { species: 'wasserschwein', at: [13, 15] },
+    { species: 'badeaeffchen', at: [14, 16] },
     { species: 'guerteltier', at: [18, 35] },
     { species: 'glutschnecke', at: [-13, 29] },
     { species: 'glutklecks', at: [0, 8], near: 'pfuetze' },
@@ -289,15 +289,16 @@ export const LAVA = {
   ] satisfies readonly LavaHaunt[],
   /**
    * Das warme Becken (#125 Aufgabe 5, Tierleben A; Kritik „Zu viel am Bett“: das Becken kommt an den See): 2 × 2 Felder
-   * am Ostufer des Glutsees gleich hinter dem Rundweg, flach und begehbar, hellcremefarbenes Wasser in einem niedrigen
+   * am Ostufer des Glutsees vorn an der Bucht gleich hinter dem Rundweg, nah genug, dass Glitzi vom Glutklecks an der
+   * Pfütze im Hof bis hierher lockt (höchstens `LURE` 25 Felder, in jeder Richtung des Tors), flach und begehbar, hellcremefarbenes Wasser in einem niedrigen
    * Steinrand, darüber weiße Dampffäden. Jedes Feld ist ein Sitzplatz (`Cell.perch` 0): Wasserschwein und Badeäffchen
    * sitzen darin und laufen nicht umher, bis man sie findet (`Species.roost`)
    */
   pool: [
-    [18, 23],
-    [19, 23],
-    [18, 24],
-    [19, 24],
+    [13, 15],
+    [14, 15],
+    [13, 16],
+    [14, 16],
   ] as readonly Spot[],
   /**
    * Orte statt Streu (#125 Aufgabe 4, Lava-Leben B mit den Regeln aus A; bis dahin die gewürfelte Fülle am Boden aus

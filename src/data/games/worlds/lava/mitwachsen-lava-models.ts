@@ -220,25 +220,36 @@ for (const id of Object.keys(LAVA_MODELS) as LavaSpeciesId[]) {
 }
 
 /**
+ * Im warmen Becken sitzen (#125 Aufgabe 5, Tierleben A, `Species.roost`): das feine Modell ohne Beine (Teile, die am
+ * Boden beginnen), so weit gesenkt, dass der Bauch auf dem Sitzplatz aufliegt; den Rest verdeckt das Wasser
+ */
+export const bathe = (parts: readonly Part[]): Part[] => {
+  const body = parts.filter((p) => p[2] > 1e-6);
+  const low = Math.min(...body.map((p) => p[2]));
+  return body.map(([f, r, z, ...rest]): Part => [f, r, z - low, ...rest]);
+};
+
+/** Das zweite Wasserschwein mit der Orange: das feine Modell, obenauf rund die Orange mit einem Blättchen */
+const ORANGE_PIG: readonly Part[] = [
+  ...LAVA_FINE_MODELS.wasserschwein,
+  ...dress(
+    [
+      [0.2, -0.06, 0.42, 0.12, 0.12, 0.1, C.orange, C.orangeTop],
+      [0.22, -0.04, 0.52, 0.08, 0.08, 0.02, C.orangeTop],
+      [0.25, -0.015, 0.54, 0.03, 0.03, 0.03, C.leaf],
+    ],
+    all([C.orange, C.orangeTop], LACK),
+  ),
+];
+
+/**
  * Das zweite Wasserschwein trägt eine kleine Orange auf dem Kopf (Entwurf Teil C; `Species.dressed`): rund, mit einem
- * Blättchen obenauf, fein wie die Art
+ * Blättchen obenauf, fein wie die Art. Auch im warmen Becken (`roost`, #125 Aufgabe 5): Es badet mit der Orange, so
+ * erkennt man es, bevor man es findet
  */
 export const LAVA_DRESSED = {
-  wasserschwein: {
-    n: 2,
-    parts: [
-      ...LAVA_FINE_MODELS.wasserschwein,
-      ...dress(
-        [
-          [0.2, -0.06, 0.42, 0.12, 0.12, 0.1, C.orange, C.orangeTop],
-          [0.22, -0.04, 0.52, 0.08, 0.08, 0.02, C.orangeTop],
-          [0.25, -0.015, 0.54, 0.03, 0.03, 0.03, C.leaf],
-        ],
-        all([C.orange, C.orangeTop], LACK),
-      ),
-    ],
-  },
-} as const satisfies Partial<Record<LavaSpeciesId, { n: number; parts: readonly Part[] }>>;
+  wasserschwein: { n: 2, parts: ORANGE_PIG, roost: bathe(ORANGE_PIG) },
+} as const satisfies Partial<Record<LavaSpeciesId, { n: number; parts: readonly Part[]; roost?: readonly Part[] }>>;
 
 const SHINE = '#ffffff';
 /**
@@ -252,16 +263,6 @@ export const curl = (parts: readonly Part[]): Part[] =>
       const eye = rest[0] === C.eye && !!rest[2];
       return [f * 0.7, r, z * 0.5 + (eye ? h * 0.25 : 0), w * 0.8, d, eye ? Math.min(h, 0.015) : h * 0.6, ...rest];
     });
-
-/**
- * Im warmen Becken sitzen (#125 Aufgabe 5, Tierleben A, `Species.roost`): das feine Modell ohne Beine (Teile, die am
- * Boden beginnen), so weit gesenkt, dass der Bauch auf dem Sitzplatz aufliegt; den Rest verdeckt das Wasser
- */
-export const bathe = (parts: readonly Part[]): Part[] => {
-  const body = parts.filter((p) => p[2] > 1e-6);
-  const low = Math.min(...body.map((p) => p[2]));
-  return body.map(([f, r, z, ...rest]): Part => [f, r, z - low, ...rest]);
-};
 
 /** Wasserschwein und Badeäffchen im warmen Becken am Glutsee */
 export const LAVA_BATHING = {
