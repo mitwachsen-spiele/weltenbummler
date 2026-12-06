@@ -127,7 +127,7 @@ export type Deco =
   | 'lavamud' // Blubberschlamm im Säulenfeld (fest, nur Bild und Ton)
   | 'potstop' // Basaltsteg am Vorderufer des Glutsees: Halt des Topfboots (#125 Aufgabe 3; begehbar, davor schwimmt es)
   | 'potstone' // Zahlenstein des Topfboots, runder dunkler Basalt (flach, begehbar; `note`: seine Zahl 1 bis 3)
-  | 'potisle' // kleine Tierinsel im Glutsee, ein flacher Basaltfels (#125 Aufgabe 3; fest, die Glutschnecke darauf zeichnet das Paket)
+  | 'potisle' // kleine Tierinsel im Glutsee, ein flacher Basaltfels (#125 Aufgabe 3; fest, dort taucht seit #137 Aufgabe 5 der Lavawal neben dem Topfboot auf)
   | 'pumpkin' // Kürbis im Kürbisbeet am Lava-Bett: Hineinlaufen legt Kürbisse in den Korb (fest wie ein Busch)
   | 'basaltcrib' // Futterkrippe aus Basalt am Lava-Bett (Futter: Kürbisse aus dem Korb, fest)
   | 'warmspring' // Warmquelle neben dem Säulendach: Hineinlaufen füllt den Eimer mit lauwarmem Wasser (fest)
@@ -185,7 +185,8 @@ export type Cell = {
   light?: number; // so viel heller (0 … 0,5) ist das Feld in der Grotte: Lichtschacht, Kristall oder Leuchtpilz daneben
   shaft?: number; // Lichtfleck dieses Lichtschachts der Grotte liegt hier (0 über dem Bett, 1 Kristallhalle, 2 am See): abends golden-orange, Fledermaus-Runden
   dim?: number; // so viel dunkler (0 … 0,3) ist das Feld in der Grotte: Felswand oder Boden nah an ihr (nie auf Wegen, am Bett, im Licht)
-  perch?: number; // Sitzplatz so hoch über dem Feld: zum Hängen unter dem Kristallbogen der Grotte (über 0), in der Lava-Welt das warme Becken (0, #125 Aufgabe 5); Tiere mit Ruhehaltung hängen bzw. sitzen dort (`Species.roost`)
+  perch?: number; // Sitzplatz so hoch über dem Feld: zum Hängen unter dem Kristallbogen der Grotte (über 0), in der Lava-Welt der Glutstern (fest, Oberkante der Platte; dort liegt der Feuersalamander eingerollt, #137 Aufgabe 5); Tiere mit Ruhehaltung hängen bzw. liegen dort (`Species.roost`)
+  bath?: true; // Lava-Welt: Feld des warmen Beckens (begehbar; bis #137 Aufgabe 5 ein Sitzplatz `perch` 0 für badende Tiere)
   slide?: true; // Rutschspur vom Eistor zum Schneebett (begehbar; glänzt, sobald das Tor offen ist)
   plate?: GateId; // Torplatte vor diesem Tor (mitten in der Bucht, eben und frei; Bild und Ton, öffnet das Eistor, mitwachsen-plate.ts)
   ride?: RideId; // Strecke dieses Fahrzeugs (begehbar wie die Rutschspur; Welt-Paket): Schneespur in der Eis-Welt, Gleis der Höhlenbahn auf Lichtung und Grotte

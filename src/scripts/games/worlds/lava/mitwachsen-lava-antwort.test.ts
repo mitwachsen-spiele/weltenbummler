@@ -4,10 +4,10 @@
 // Glutstern, bei reduzierter Bewegung still; Töne tief und warm, kein Takt. Ganze Welten: Seeds wie die anderen Tests
 // der Lava-Welt (im tiefen Lauf 1–20).
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { Point } from '../../../../data/games/mitwachsen';
+import { animalId, type Point } from '../../../../data/games/mitwachsen';
 import { LAVA, LAVA_COLORS as C } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
-import type { LavaOrt } from '../../mitwachsen-pack-types';
+import type { LavaOrt, PackEvent } from '../../mitwachsen-pack-types';
 import { SIGHT_OF } from '../../mitwachsen-sight';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
@@ -23,6 +23,7 @@ import {
   answerScore,
 } from './mitwachsen-lava-antwort-look';
 import { orteOf } from './mitwachsen-lava-orte-look';
+import { STAR_TOP } from './mitwachsen-lava-orte';
 import { ROW, withPlatten } from './mitwachsen-lava-save';
 import { poolCells } from './mitwachsen-lava-tiere-look';
 import { fieldsOf, lavaField } from './mitwachsen-lava-wetter';
@@ -76,7 +77,7 @@ function beside(w: World, [x, y]: Point): { g: G; dir: (typeof DIRS)[number][0] 
 }
 
 /** Die Orte der Welt, die antworten, je Art: ein Feld (der erste) */
-function places(w: World): Record<LavaOrt, Point> {
+function places(w: World): Record<Exclude<LavaOrt, 'wach'>, Point> {
   const field = lavaField(w)!;
   const vents = orteOf(w, 'dampfloch');
   const [gx, gy] = field(...LAVA.orte.dampfgarten.at);
@@ -97,7 +98,7 @@ describe('Kein stummer Platz (#137 Aufgabe 2): Regeln', () => {
     'Seed %i: jeder Ort antwortet beim Hineinlaufen, fest bleibt die Figur stehen, ohne Anstoßen',
     (seed) => {
       const w = lavaWorld(seed);
-      for (const [ort, at] of Object.entries(places(w)) as [LavaOrt, Point][]) {
+      for (const [ort, at] of Object.entries(places(w)) as [Exclude<LavaOrt, 'wach'>, Point][]) {
         const { g, dir } = beside(w, at);
         const ev = play(g, w, { type: 'move', dir });
         expect(answers(ev), `${seed} ${ort}`).toEqual([ort]);
@@ -163,7 +164,7 @@ describe('Kein stummer Platz (#137 Aufgabe 2): Regeln', () => {
     for (let y = by - 40; y <= by + 60; y += 3)
       for (let x = bx - 30; x <= bx + 30; x += 3) {
         const c = w.cell(x, y);
-        if (c.deco || c.solid || c.perch !== undefined || w.realm(x, y) !== 'lava') continue;
+        if (c.deco || c.solid || c.bath || w.realm(x, y) !== 'lava') continue;
         if (gardenMid(x, y, (a, b) => w.cell(a, b))) continue;
         if (standHeight(w, ['lava'], x, y) === null) continue;
         const { g, dir } = beside(w, [x, y]);
@@ -175,11 +176,86 @@ describe('Kein stummer Platz (#137 Aufgabe 2): Regeln', () => {
   });
 });
 
+describe('Der Feuersalamander auf dem Glutstern (#137 Aufgabe 5): der Platz tut etwas', () => {
+  const SALAMANDER = animalId('lava', 'feuersalamander');
+
+  /** Wach in der Lava-Welt, nur der erste Feuersalamander; die Figur zwei Felder vor dem Stern, zu ihm gewandt */
+  function before(w: World): { g: G; dir: (typeof DIRS)[number][0]; star: Point; platz: Point } {
+    const star = places(w).stern;
+    const s0 = initialState(w, { openGates: ['eis', 'hoehle', 'wolken', 'lava'] });
+    for (const [dir, dx, dy] of DIRS) {
+      const platz: Point = [star[0] - dx, star[1] - dy];
+      const from: Point = [star[0] - 2 * dx, star[1] - 2 * dy];
+      if ([platz, from].some(([x, y]) => standHeight(w, ['lava'], x, y) === null || w.cell(x, y).solid)) continue;
+      const s: State = {
+        ...s0,
+        sleeping: false,
+        wokeAt: -1000,
+        tick: 5000,
+        player: { ...s0.player, x: from[0], y: from[1], dir },
+        animals: s0.animals.filter((a) => a.id === SALAMANDER),
+      };
+      return { g: { s }, dir, star, platz };
+    }
+    throw new Error('kein Weg zum Stern');
+  }
+
+  it.each([1, 7, 42])(
+    'Seed %i: Salamander auf dem Stern, Stern leuchtet beim Treffen (ohne Feuer durch ihn, stumm bis auf seinen Ruf)',
+    (seed) => {
+      const w = lavaWorld(seed);
+      const { g, dir, star, platz } = before(w);
+      const sal = () => g.s.animals.find((a) => a.id === SALAMANDER)!;
+      // er liegt eingerollt auf dem Stern (fest, ein Sitzplatz) und bleibt dort, bis man ihn trifft
+      expect(w.cell(...star)).toMatchObject({ deco: 'glutstern', solid: true, perch: STAR_TOP });
+      expect([sal().x, sal().y, sal().mode]).toEqual([...star, 'wander']);
+      for (let i = 0; i < 60; i++) play(g, w, { type: 'tick' });
+      expect([sal().x, sal().y]).toEqual(star);
+      // die Figur betritt den Glutriss-Platz: er wacht auf, der Stern leuchtet unter ihm auf
+      const ev = play(g, w, { type: 'move', dir });
+      expect([g.s.player.x, g.s.player.y]).toEqual(platz);
+      expect(ev.filter((e) => e.type === 'lavaort')).toEqual([
+        { type: 'lavaort', x: star[0], y: star[1], ort: 'wach' },
+      ]);
+      expect(answerScore(ev.find((e) => e.type === 'lavaort') as PackEvent)).toEqual([]); // stumm
+      const lit = answerBodies(g.s, w, AT);
+      expect(lit.map((b) => b.id)).toEqual([`lava:stern:risse:${star[0]},${star[1]}`]); // nur die Risse, kein Feuer
+      // reduzierte Bewegung: nur ein ruhiges Aufhellen (ein festes Bild der Risse)
+      const calm = answerBodies(g.s, w, { ...AT, reduced: true });
+      expect(calm.map((b) => b.id)).toEqual(lit.map((b) => b.id));
+      expect(answerBodies({ ...g.s, tick: g.s.tick + 9 }, w, { ...AT, reduced: true })).toEqual(calm);
+      // ins Tier auf dem Stern laufen: das Treffen (sein Ruf), der Stern leuchtet noch
+      const meet = play(g, w, { type: 'move', dir });
+      expect(meet).toContainEqual(expect.objectContaining({ type: 'sing', id: SALAMANDER, first: true }));
+      expect(g.s.met).toContain(SALAMANDER);
+      expect(answering(g.s.tick).map((a) => [a.what, a.x, a.y])).toEqual([['wach', ...star]]);
+      expect(sal().mode).toBe('follow');
+      // geht das Kind weiter, folgt er und verlässt den Stern
+      play(g, w, { type: 'move', dir: ({ e: 'w', w: 'e', s: 'n', n: 's' } as const)[dir] });
+      expect([sal().x, sal().y]).toEqual(platz);
+    },
+  );
+
+  it('gewöhnliche Felder neben dem Stern ohne Salamander darauf: still; einmal je Mal', () => {
+    const w = lavaWorld(1);
+    const { g, dir, star } = before(w);
+    const empty: G = { s: { ...g.s, animals: [] } };
+    expect(answers(play(empty, w, { type: 'move', dir }))).toEqual([]);
+    expect(answers(play(g, w, { type: 'move', dir }))).toEqual(['wach']);
+    // zurück und wieder auf den Platz, solange der Stern noch leuchtet: nichts Neues
+    const back = ({ e: 'w', w: 'e', s: 'n', n: 's' } as const)[dir];
+    play(g, w, { type: 'move', dir: back });
+    expect(answers(play(g, w, { type: 'move', dir }))).toEqual([]);
+    expect(answering(g.s.tick)).toHaveLength(1);
+    expect(answering(g.s.tick)[0]).toMatchObject({ x: star[0], y: star[1], what: 'wach' });
+  });
+});
+
 /* ---------- Bild ---------- */
 
 const colorsOf = (bs: readonly RideBody[]) => bs.flatMap((b) => b.parts.flatMap((p) => [p[6], p[7] ?? p[6]]));
 /** Bild eines Orts bei Fortschritt `p` (der Takt, an dem er antwortet, plus Bruchteil) */
-function lookAt(w: World, ort: LavaOrt, p: number, at: Partial<RideAt> = {}): readonly RideBody[] {
+function lookAt(w: World, ort: Exclude<LavaOrt, 'wach'>, p: number, at: Partial<RideAt> = {}): readonly RideBody[] {
   const where = places(w)[ort];
   const { g, dir } = beside(w, where);
   play(g, w, { type: 'move', dir });
@@ -266,6 +342,11 @@ describe('Kein stummer Platz: Bild in 2D und 3D (Körper)', () => {
 describe('Kein stummer Platz: Töne', () => {
   it('jeder Ort klingt einmal, tief und warm, leise, nie im Takt wiederholt', () => {
     for (const [ort, score] of Object.entries(ANSWER_SCORE) as [LavaOrt, readonly (readonly unknown[])[]][]) {
+      // stumm nur das Aufwachen des Feuersalamanders auf dem Stern: Es klingt sein Ruf, wenn das Kind ihn trifft
+      if (ort === 'wach') {
+        expect(score).toEqual([]);
+        continue;
+      }
       expect(score.length, ort).toBeGreaterThan(0);
       for (const [f, , , gain] of score as readonly [number, number, string, number][]) {
         expect(f).toBeLessThan(1000);

@@ -1,16 +1,17 @@
 // Das Topfboot im Bild und im Ton (#125 Aufgabe 3, mitwachsen-topf.ts; bis dahin der Stapftopf aus #96 Aufgabe 7), gleich
 // für 2D und 3D – rein, ohne DOM und Three.js. Steg: ein dunkler Basaltsteg vom Krustensaum ein Stück auf die Lava
 // hinaus. Zahlensteine: runde, dunkle Basaltsteine mit ihrer Ziffer obenauf in Vanille (nie Orange: Begehbares glüht
-// nie offen); auf dem gewählten liegt ein kleiner heller Punkt. Tierinsel: ein flacher Basaltfels im See, darauf sitzen
-// die Glutschnecke und (seit #125 Aufgabe 5) der Glutklecks. Der Topf (Modell in src/data/games/worlds/lava/mitwachsen-topf-model.ts, ohne Beine) schwimmt vor
+// nie offen); auf dem gewählten liegt ein kleiner heller Punkt. Tierinsel: ein flacher Basaltfels im See (bis #137
+// Aufgabe 5 saßen Glutschnecke und Glutklecks darauf; seitdem schwimmt der Lavawal um die Insel des Kochtopfbergs und ein
+// Stück vor dem Boot her, mitwachsen-lava-schwimmer-look.ts). Der Topf (Modell in src/data/games/worlds/lava/mitwachsen-topf-model.ts, ohne Beine) schwimmt vor
 // dem Steg, bis zur ersten Fahrt mit goldenem Rand, und gleitet mit der Figur und Glitzi auf dem Deckelknauf (`spare`,
 // `RideSpec.perch`) um die Insel: auf dem Bogen seiner Runde (`topfBend`, ohne Treppe und ohne Ecke), Kurs und
 // Blickrichtung stufenlos (wie der Glutballon: `yawAt`, `faces`), zwischen den Takten gleitend, so weit die Regeln mit
 // sanftem Anfahren, Anlegen und den langsamen Stellen fahren (`Ride.was`), und er wiegt sich ganz leicht auf der Lava
 // (`BOB`, nicht bei reduzierter Bewegung und nicht bei „Kamera bewegen: aus“): Er schwimmt auf der Lava, wie sie im Bild liegt
 // (`LAVA_TOP`, eine Stufe unter dem Saum; #137), der Bauch ein wenig eingetaucht, Wand, Figur und Glitzi darüber. An jedem Höhepunkt 1 bis 3 leuchtet über
-// ihm die Ziffer, aus der Tülle steigen so viele weiße Dampfringe: 1 an der Tierinsel (Glutschnecke und Glutklecks
-// winken: Sie hüpfen zweimal, ein Herz steigt über der Insel auf, mit ihren Stimmen; sie schauen immer zur Runde hin), 2 hinten, wo die große Fontäne im Herz des Sees aufsteigt (#125 Aufgabe 4, „blobb“), 3 am Westufer, wo der Kochtopfberg zurückpustet.
+// ihm die Ziffer, aus der Tülle steigen so viele weiße Dampfringe: 1 an der Tierinsel (der Lavawal taucht neben dem
+// Boot auf und pustet seine Feuerfontäne, ein Herz steigt über ihm auf, mit seiner Stimme), 2 hinten, wo die große Fontäne im Herz des Sees aufsteigt (#125 Aufgabe 4, „blobb“), 3 am Westufer, wo der Kochtopfberg zurückpustet.
 // Bei reduzierter Bewegung steht er in festen Bildern (alle `JUMP` Felder auf den Feldern) ohne Ringe und Wiegen, die
 // Ziffer zeigt er trotzdem. Töne in der C-Pentatonik, leise: die Kesselpfeife G5 → C6 mit „pfff“ auf G6 beim Anfahren,
 // die Töne der Höhepunkte, „Puh“ beim Anlegen; dazwischen still (#122: nichts im Takt, kein „tapp“, er stapft nicht
@@ -21,9 +22,7 @@ import { arcAt } from '../../../../lib/games/curve';
 import { PER, bankAt, faceAt, faces, wrap, yawAt } from '../../../../lib/games/flight';
 import { rollAt } from '../../../../lib/games/track';
 import type { Dir, Part } from '../../../../lib/games/front';
-import type { Point } from '../../../../data/games/mitwachsen';
 import { LAVA, LAVA_COLORS as C } from '../../../../data/games/worlds/lava/mitwachsen-lava';
-import { LAVA_FINE_MODELS } from '../../../../data/games/worlds/lava/mitwachsen-lava-models';
 import {
   KNOB_Z,
   POT_SIZE,
@@ -35,7 +34,6 @@ import {
 } from '../../../../data/games/worlds/lava/mitwachsen-topf-model';
 import { DIGITS } from '../../../../data/games/mitwachsen-digits';
 import { DIRS } from '../../../../lib/games/front';
-import { dirTo } from '../../mitwachsen-free';
 import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import { parked } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
@@ -46,20 +44,10 @@ import type { State } from '../../mitwachsen-state';
 import type { Box, DrawDeco } from '../../mitwachsen-view';
 import { LAVA_TOP, surfaceOf, type World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
-import {
-  ISLE_KLECKS,
-  ISLE_SNAIL,
-  TOPF,
-  TOPF_SPEC,
-  isletIn,
-  lavaField,
-  marksOf,
-  stonesIn,
-  topfBend,
-  topfRoute,
-  type Bend,
-} from './mitwachsen-topf';
+import { TOPF, TOPF_SPEC, lavaField, marksOf, stonesIn, topfBend, topfRoute, type Bend } from './mitwachsen-topf';
 import { meetScore } from './mitwachsen-lava-tiere';
+import { FRIEND, walBodies } from './mitwachsen-lava-schwimmer-look';
+import { WAL } from './mitwachsen-lava-schwimmer';
 import { herzBody } from './mitwachsen-lava-orte-look';
 import { CRATER } from './mitwachsen-lava-berg-look';
 
@@ -81,8 +69,6 @@ export const SINK = 0.08;
 export const BOB = 0.04;
 /** … in dieser Zeit einmal (ms), ganz langsam */
 export const BOB_MS = 2400;
-/** So hoch hüpft die Glutschnecke auf der Tierinsel, wenn sie am ersten Höhepunkt winkt (zweimal) */
-export const WAVE_HOP = 0.25;
 /** So stark (Anteil der Neigung eines Fliegers, `bankAt`) neigt er sich in die Kurve: kaum, er schwimmt */
 const LEAN = 0.25;
 
@@ -150,7 +136,7 @@ export function stoneBoxes(h: number, x: number, y: number, n: number): Box[] {
   ];
 }
 
-/** Oberkante der Tierinsel über dem Boden ihres Felds (dort sitzt die Glutschnecke) */
+/** Oberkante der Tierinsel über dem Boden ihres Felds */
 export const ISLE_TOP = 0.22;
 /** Tierinsel: ein flacher, runder Basaltfels im See, oben etwas heller (fest, nie glühend) */
 export function isleBoxes(h: number, x: number, y: number): Box[] {
@@ -318,71 +304,26 @@ function potBody(state: State, world: World, r: RideRoute, ride: Ride | undefine
 }
 
 /**
- * Wohin die Glutschnecke auf der Tierinsel `p` schaut: zum nächsten Feld der Runde, in Feldern der Welt (die Lava-Welt
- * liegt je nach Richtung des Tors anders in ihr, `lavaField`)
- */
-export function snailDir(r: RideRoute, [x, y]: Point): Dir {
-  let best = r.path[0]!;
-  for (const c of r.path) if (Math.hypot(c[0] - x, c[1] - y) < Math.hypot(best[0] - x, best[1] - y)) best = c;
-  return dirTo(best[0] - x, best[1] - y);
-}
-
-/** Wo Glutschnecke und Glutklecks auf der Tierinsel sitzen (Versatz vom Mittelpunkt des Felds) */
-export const ISLE_SEATS = [
-  [-0.14, -0.1],
-  [0.2, 0.16],
-] as const;
-
-/**
- * Glutschnecke und Glutklecks auf der Tierinsel (sie sitzen dort immer, man trifft sie vom Topfboot aus), zur Runde
- * schauend. Am ersten Höhepunkt (`mark` 1) winken sie: Sie hüpfen zweimal, der Klecks ein wenig später (nicht bei
- * reduzierter Bewegung; das Herz über der Insel kommt aus `topfFx`)
- */
-function snailBody(world: World, r: RideRoute, mark: { n: number; t: number } | undefined, at: RideAt): RideBody[] {
-  const p = isletIn(world);
-  if (!p) return [];
-  const [x, y] = p;
-  const hop = (lag: number) =>
-    mark?.n === 1 && !at.reduced ? WAVE_HOP * Math.abs(Math.sin(Math.max(0, mark.t - lag) * 2 * Math.PI)) : 0;
-  const folk = [
-    ['topf:schnecke', LAVA_FINE_MODELS.glutschnecke, 0],
-    ['topf:klecks', LAVA_FINE_MODELS.glutklecks, 0.15],
-  ] as const;
-  return folk.map(([id, parts, lag], i): RideBody => {
-    const [dx, dy] = ISLE_SEATS[i]!;
-    return {
-      id,
-      key: id,
-      x: x + 0.5 + dx,
-      y: y + 0.5 + dy,
-      z: world.cell(x, y).h + ISLE_TOP + hop(lag),
-      dir: snailDir(r, p),
-      parts,
-      foot: 0,
-    };
-  });
-}
-
-/**
  * Körper je Bild, solange die Figur in der Lava-Welt ist oder mit ihm fährt: der Topf vor dem Steg (bis zur ersten Fahrt
  * mit goldenem Rand) oder unterwegs mit Figur, Glitzis Platz auf dem Knauf (`spare`) und an den Höhepunkten Ziffer,
- * Ringe und Blase; die Glutschnecke auf der Tierinsel; der helle Punkt auf dem gewählten Zahlenstein. Leer ohne Topfboot
+ * Ringe und Blase; der Lavawal auf seiner Runde, unterwegs ein Stück vor dem Boot (`walBodies`); der helle Punkt auf dem
+ * gewählten Zahlenstein. Leer ohne Topfboot
  */
 export function topfBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
   const r = topfRoute(world);
   const ride = state.ride?.id === TOPF ? state.ride : undefined;
   if (!r || (!ride && world.realm(state.player.x, state.player.y) !== 'lava')) return [];
   if (!ride) {
-    const snail = snailBody(world, r, undefined, at);
+    const wal = walBodies(state, world, at);
     return parked(TOPF_SPEC, r, state, world)
-      ? [potBody(state, world, r, ride, 0, at), ...snail, ...chosen(state, world)]
-      : [...snail, ...chosen(state, world)];
+      ? [potBody(state, world, r, ride, 0, at), ...wal, ...chosen(state, world)]
+      : [...wal, ...chosen(state, world)];
   }
   const p = progressOf(ride, r.path.length - 1, at);
   const body = potBody(state, world, r, ride, p, at);
   const mark = markAt(at.reduced ? ride.pos : p, marksOf(world)); // die Ziffer auch zwischen den festen Bildern
-  const snail = snailBody(world, r, mark, at);
-  return mark ? [body, ...snail, ...highlight(world, body, mark, at)] : [body, ...snail];
+  const wal = walBodies(state, world, at, { x: body.x, y: body.y, ...(mark && { mark }) });
+  return mark ? [body, ...wal, ...highlight(world, body, mark, at)] : [body, ...wal];
 }
 
 /** Kleiner heller Punkt auf dem gewählten Zahlenstein (Vanille, leuchtet weich) */
@@ -409,20 +350,6 @@ const puff = (at: number): Scored => [1318.51, 0.18, 'triangle', 0.014, 0.6, at]
 /** „Blobb“: tief und hinaufgleitend */
 const BLOBB: Scored = [196, 0.22, 'sine', 0.06, 1.8, 0];
 
-/** Das erste Treffen eines Tiers (wie `Sfx.friend` zu Fuß): C5 E5 G5 C6 hinauf, nach ihrer Stimme */
-const FRIEND: readonly Scored[] = [523.25, 659.25, 783.99, 1046.5].map((f, i): Scored => [
-  f,
-  0.16,
-  'triangle',
-  0.1,
-  1,
-  0.6 + i * 0.08,
-]);
-
-/** Dieselben Töne `by` s später */
-const later = (by: number, score: readonly Scored[]): Scored[] =>
-  score.map(([f, len, wave, gain, slide, at]): Scored => [f, len, wave, gain, slide, at + by]);
-
 /** Ein Zahlenstein klingt so oft wie seine Zahl, C5 D5 E5 hinauf */
 export const stoneScore = (n: number): Scored[] =>
   [523.25, 587.33, 659.25]
@@ -430,7 +357,7 @@ export const stoneScore = (n: number): Scored[] =>
     .map((f, i): Scored => [f, 0.14, 'triangle', 0.045, 1, i * 0.18]);
 
 /**
- * Töne eines Höhepunkts: 1 ein Ring (die Glutschnecke antwortet mit ihrer Stimme, `cheer`), 2 „blobb“ und zwei Ringe,
+ * Töne eines Höhepunkts: 1 ein Ring (der Lavawal antwortet mit seiner Stimme, `cheer`), 2 „blobb“ und zwei Ringe,
  * 3 drei Ringe und der Berg antwortet tief
  */
 export function markScore(n: number): Scored[] {
@@ -475,14 +402,11 @@ export function topfFx(e: RideEvent): RideFx | undefined {
       return { score: whistle() };
     case 'wave': // jeder Druck ein Winken, der Topf pfeift kurz mit
       return { score: e.ring ? whistle(0, 0.03) : [[C6, 0.1, 'sine', 0.03, 1, 0]], who: 'player' };
-    case 'cheer': // an der Tierinsel: Die Glutschnecke winkt mit ihrer Stimme, ein Herz über der Insel; der Glutklecks
-      // antwortet kurz danach mit seinem „plopp“. Beim ersten Mal dazu der Klang des ersten Treffens (wie zu Fuß), je
-      // Vorbeifahrt nur einmal (`first` trägt nur das erste neue der beiden, `pass` in mitwachsen-topf.ts)
-      return e.who === ISLE_SNAIL
-        ? { score: [...meetScore('glutschnecke'), ...(e.first ? FRIEND : [])], heartAt: ISLE_TOP }
-        : e.who === ISLE_KLECKS
-          ? { score: later(0.5, [...meetScore('glutklecks'), ...(e.first ? FRIEND : [])]) }
-          : { score: [] };
+    case 'cheer': // an der Tierinsel: Der Lavawal taucht auf und pustet mit seiner Stimme, ein Herz steigt über ihm auf.
+      // Beim ersten Mal dazu der Klang des ersten Treffens (wie zu Fuß; `pass` in mitwachsen-topf.ts)
+      return e.who === WAL
+        ? { score: [...meetScore('lavawal'), ...(e.first ? FRIEND : [])], heartAt: LAVA_TOP + 0.7 }
+        : { score: [] };
     case 'arrive': // zurück am Steg, er legt an: „Puh“
       return { score: [[392, 0.35, 'sine', 0.04, 0.7, 0], puff(0.3)] };
     case 'alight':

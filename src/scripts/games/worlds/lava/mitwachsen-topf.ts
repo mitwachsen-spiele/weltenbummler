@@ -10,13 +10,12 @@
 // langsamer und wieder schneller (`RideRoute.slow`, Gleiten statt Stapfen). Er steht vom ersten Besuch der Lava-Welt an
 // da (`RideSpec.always`, „Alles auf einmal“), seine Zahlensteine wählen die Runden (`Rider.laps`, nicht gespeichert).
 // Unterwegs drei Höhepunkte mit den Ziffern 1 bis 3 (`marksOf`; Bild und Ton in mitwachsen-topf-look.ts): 1 an der
-// Tierinsel, wo Glutschnecke und Glutklecks sitzen (fährt er an ihr vorbei, gelten sie als getroffen, `pass`: Kritik
-// „Tiere auf den Inseln“), 2 hinten eine große Blase im See, 3 der Kochtopfberg pustet zurück. Glitzi, der Begleiter, sitzt auf dem
+// Tierinsel, wo der Lavawal neben dem Boot auftaucht und pustet (fährt er dort vorbei, ist der Wal getroffen, `pass`;
+// #137 Aufgabe 5, bis dahin saßen Glutschnecke und Glutklecks auf der Insel), 2 hinten eine große Blase im See, 3 der Kochtopfberg pustet zurück. Glitzi, der Begleiter, sitzt auf dem
 // Deckelknauf (`RideSpec.perch`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Topfboot)
 
 import { cellsAlong, roundPath, type Curve } from '../../../../lib/games/curve';
-import { animalId } from '../../../../data/games/mitwachsen';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
@@ -25,6 +24,7 @@ import { key } from '../../mitwachsen-ride-kit';
 import { withRiddenAlways } from '../../mitwachsen-ride-save';
 import { lapsIn, type RideRoute, type Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
+import { SWIM_MARK, WAL, walCheerCell } from './mitwachsen-lava-schwimmer';
 import { standHeight, type World } from '../../mitwachsen-world';
 
 /** Kennung des Topfboots in `RIDES` (bis #125 der Stapftopf) */
@@ -173,26 +173,22 @@ export function isletIn(world: World): Point | undefined {
   return p && world.cell(...p).deco === 'potisle' ? p : undefined;
 }
 
-/** Kennung der Glutschnecke, die auf der Tierinsel sitzt (das erste Tier ihrer Art, `animalId`) */
-export const ISLE_SNAIL = animalId('lava', 'glutschnecke');
-/** Kennung des Glutkleckses, der neben ihr sitzt (#125 Aufgabe 5, Kritik „Tiere passen nicht zu den Fahrten“) */
-export const ISLE_KLECKS = animalId('lava', 'glutklecks');
-/** Wer auf der Tierinsel sitzt, in dieser Reihe winken sie */
-export const ISLE_FOLK = [ISLE_SNAIL, ISLE_KLECKS] as const;
+/** Wer am ersten Höhepunkt neben dem Boot auftaucht (#137 Aufgabe 5: der Lavawal; bis dahin Glutschnecke und Glutklecks) */
+export const ISLE_FOLK = [WAL] as const;
 
 /**
- * Am ersten Höhepunkt fährt das Boot langsam an der Tierinsel vorbei: Glutschnecke und Glutklecks dort winken (`cheer`;
- * im Bild hüpfen sie, ein Herz steigt über der Insel auf), und war eins noch nicht getroffen, gilt es jetzt als getroffen
- * (Kritik „Tiere auf den Inseln“: Zu Fuß kommt niemand hin) – mit dem Klang des ersten Treffens und gleich gespeichert
- * (`persist`), auch mitten in einer späteren Fahrt. Den Klang des ersten Treffens (`first`) trägt nur das erste neue
- * der Vorbeifahrt: Sind beide neu, klingt er einmal, nicht zweimal übereinander (Ton: leise und selten). Kein Ereignis
- * `sing`: Ihre Kennungen gehören auch den Tieren, die anderswo in der Lava-Welt umherlaufen, die hüpften sonst dort
+ * Am ersten Höhepunkt fährt das Boot langsam an der Tierinsel vorbei: Der Lavawal, der ein Stück vor ihm herschwimmt,
+ * taucht auf und pustet seine Feuerfontäne (`cheer`; im Bild, ein Herz steigt über ihm auf, `walCheerCell`), und war er
+ * noch nicht getroffen, ist er es jetzt (zu Fuß nur vom Ufer, wenn er vorbeischwimmt: `walShore`) – mit dem Klang des ersten Treffens und
+ * gleich gespeichert (`persist`), auch mitten in einer späteren Fahrt. Höchstens einmal je Vorbeifahrt der Klang des
+ * ersten Treffens (`first`). Kein Ereignis `sing`: Er ist kein Tier, das umherläuft (`LAVA_SWIMMERS`)
  */
 const pass: NonNullable<Vehicle['pass']> = (s, world, from, events) => {
   const ride = s.ride;
   const isle = isletIn(world);
   const m = marksOf(world)[0];
   if (!ride || !isle || m === undefined || !(from < m && m <= ride.pos)) return;
+  const [x, y] = walCheerCell(world) ?? isle;
   let rang = false; // der Klang des ersten Treffens: höchstens einmal je Vorbeifahrt
   for (const who of ISLE_FOLK) {
     const fresh = !s.met.includes(who);
@@ -203,8 +199,8 @@ const pass: NonNullable<Vehicle['pass']> = (s, world, from, events) => {
       type: 'ride',
       what: 'cheer',
       id: TOPF,
-      x: isle[0],
-      y: isle[1],
+      x,
+      y,
       who,
       ...(fresh && { persist: true as const }),
       ...(first && { first: true as const }),
@@ -238,6 +234,23 @@ export const topfBump: WorldRules['bump'] = (s, c, x, y, events, { walks }) => {
     events.push({ type: 'potstone', x, y, n: c.note });
   }
   return false;
+};
+
+/**
+ * Begegnung mit dem Lavawal (#137 Aufgabe 5): Sicher getroffen wird er vom Topfboot aus (vom Ufer nur, wenn er gerade vorbeischwimmt), also führt Glitzi zum Boot vor dem Steg,
+ * bis der Wal getroffen ist; er zeigt sich, statt zu rufen (höchstens ein leiser Ruf je Spieltag mit seiner Stimme)
+ */
+export const WAL_SIGHT: Sight = {
+  id: 'lava:lavawal',
+  cells: (world) => {
+    const r = topfRoute(world);
+    return r ? [r.stops.home] : [];
+  },
+  once: true,
+  done: (s) => s.met.includes(WAL),
+  call: (_, [x, y]) => ({ type: 'meet', x, y, voice: 'lavawal' }),
+  color: SWIM_MARK,
+  marks: () => [],
 };
 
 /**

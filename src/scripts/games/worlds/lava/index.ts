@@ -23,9 +23,10 @@
 // auf den Terrassenberg und wieder hinunter (`rules.more`, mitwachsen-kran.ts, Bild und Ton in mitwachsen-kran-look.ts).
 // Jedes Fahrzeug hat seine Aufgabe (#125, Ballon A): der Ballon bringt in die Welt und hinaus, das Topfboot fährt über
 // den See, der Kran bringt auf den Berg, die Obsidianrutsche hinunter.
-// Aufgabe 3: die acht Tierarten mit Modellen (`models`, `outlines`, `dressed`), Lieblingsorten (`spawnsOf` im Bau) und
-// Begegnung (`MEET_SIGHTS`, mitwachsen-lava-tiere.ts); seit #125 Aufgabe 5 vier Tiere und vier Lava-Wesen, jedes bei
-// seinem Lava-Ding, Wasserschwein und Badeäffchen im warmen Becken (`roosts`), die Wesen zeigen sich statt zu rufen. Aufgabe 10: die Spielorte (mitwachsen-lava-spielorte.ts:
+// Aufgabe 3: die acht Tierarten mit Modellen (`models`, `outlines`), Lieblingsorten (`spawnsOf` im Bau) und Begegnung
+// (`MEET_SIGHTS`, mitwachsen-lava-tiere.ts); seit #137 Aufgabe 5 die acht Feuerwesen, jedes an seinem Ort, die beiden
+// Lavaschwimmer in der Lava (mitwachsen-lava-schwimmer.ts: `seepferdchenStep`, `walShore`, `SWIM_SIGHTS`); die Wesen zeigen sich
+// statt zu rufen. Aufgabe 10: die Spielorte (mitwachsen-lava-spielorte.ts:
 // Zahlenpfad, Säulenorgel, Obsidianrutsche als weiteres Fahrzeug in `rules.more`, Kullerglut, Steinmännchen; alle
 // Sehenswürdigkeiten) und die gute Nacht am Kachelofen-Bett (mitwachsen-lava-nacht-look.ts, nur Bild und Ton). #137
 // Aufgabe 2: kein stummer Platz, Glutstern, Dampfgarten, Becken, Blubberschlamm und Plattenreihe antworten
@@ -47,20 +48,15 @@ import { GLUT } from './mitwachsen-glut';
 import { buildLava, placeLava } from './mitwachsen-lava';
 import { dawnLava } from './mitwachsen-lava-save';
 import { PUNKT_RULES, punktBump } from './mitwachsen-puenktchen';
-import { STONES_SIGHT, topf, topfBump } from './mitwachsen-topf';
+import { STONES_SIGHT, WAL_SIGHT, topf, topfBump } from './mitwachsen-topf';
 import { kran } from './mitwachsen-kran';
 import { view } from './view-2d';
-import {
-  LAVA_BATHING,
-  LAVA_CURLED,
-  LAVA_DRESSED,
-  LAVA_FINE_MODELS,
-  LAVA_MODELS,
-} from '../../../../data/games/worlds/lava/mitwachsen-lava-models';
+import { LAVA_CURLED, LAVA_FINE_MODELS, LAVA_MODELS } from '../../../../data/games/worlds/lava/mitwachsen-lava-models';
 import { MEET_SIGHTS } from './mitwachsen-lava-tiere';
+import { SWIM_SIGHTS, seepferdchenStep, walShore } from './mitwachsen-lava-schwimmer';
 import { GEYSER_SIGHT, geyserBump } from './mitwachsen-lava-wetter';
 import { PLAY_SIGHTS, kullerBump, obsidian, playBump } from './mitwachsen-lava-spielorte';
-import { answerBump } from './mitwachsen-lava-antwort';
+import { answerBump, wakeBump } from './mitwachsen-lava-antwort';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
   id: 'lava',
@@ -79,8 +75,18 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
       kullerBump(s, c, x, y, events, move) ||
       playBump(s, c, x, y, events, move) ||
       answerBump(s, c, x, y, events, move) || // kein stummer Platz (#137 Aufgabe 2, mitwachsen-lava-antwort.ts)
+      wakeBump(s, c, x, y, events, move) || // der Feuersalamander wacht auf dem Glutstern auf (#137 Aufgabe 5)
       punktBump(s, c, x, y, events, move), // Pünktchen auf seinem warmen Stein antwortet (Nachtrag zu #96)
-    herald: PUNKT_RULES,
+    // Pünktchen, der Bote; dazu die Lavaschwimmer (#137 Aufgabe 5; sie brauchen die Welt, die `bump` nicht kennt): nach
+    // jedem Schritt das Glutseepferdchen an seiner Pfütze, bei jedem Schritt und Takt der Lavawal, getroffen vom Ufer
+    herald: {
+      ...PUNKT_RULES,
+      step: (s, world, cmd, events, explored) => {
+        PUNKT_RULES.step(s, world, cmd, events, explored);
+        if (cmd === 'move') seepferdchenStep(s, world, events);
+        walShore(s, world, events);
+      },
+    },
     ritual: GLUT,
     vehicle: ballon,
     more: [topf, kran, obsidian],
@@ -88,7 +94,8 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   // die Geysirsteine, bis einer angestoßen ist (zum nächsten vom Bett aus
   // führt Glitzi, sonst der Funkelfreund); die Halte des Glutballons, des Topfboots und des Hebekrans locken bis zur
   // ersten Fahrt, die Zahlensteine des Topfboots, bis einer betreten ist (alles vom ersten Besuch an), Glitzi führt hin
-  // jede der acht Arten am Tagesplatz ihres ersten Tiers, bis ein Tier von ihr getroffen ist (Aufgabe 3, mitwachsen-lava-tiere.ts)
+  // jede der sechs Arten an Land am Tagesplatz ihres ersten Tiers, bis ein Tier von ihr getroffen ist (Aufgabe 3,
+  // mitwachsen-lava-tiere.ts), die beiden Lavaschwimmer an ihrer Pfütze bzw. am Steg des Topfboots (#137 Aufgabe 5)
   sights: [
     GEYSER_SIGHT,
     torSight(ballon), // beim Ereignis (Aufgabe 14): zum Ballon am Bett, er fliegt zum Lavator
@@ -97,17 +104,19 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     STONES_SIGHT,
     haltSight(kran),
     ...MEET_SIGHTS,
+    ...SWIM_SIGHTS,
+    WAL_SIGHT,
     ...PLAY_SIGHTS,
     haltSight(obsidian),
   ],
   dawn: dawnLava, // am nächsten echten Spieltag wacht Pünktchen auf, wenn er am Abend schlafend kam
   view,
   view3d: () => import('./view-3d').then((m) => m.view3d),
-  // die acht Arten (Aufgabe 3, seit #125 Aufgabe 5 vier Tiere und vier Lava-Wesen) und Pünktchen fein (Fell, Lack, Dampf
-  // wie Schnee; Spirale der Schnecke, Spitze des Glutkleckses und Pünktchens Punkte leuchten weich)
+  // die acht Feuerwesen (seit #137 Aufgabe 5) und Pünktchen fein (Federn, Lack; die gelben Spitzen der Flammen und
+  // Pünktchens Punkte leuchten weich)
   models: { ...LAVA_FINE_MODELS, salamander: PUNKT_FINE },
-  roosts: LAVA_BATHING, // Wasserschwein und Badeäffchen sitzen im warmen Becken am See (#125 Aufgabe 5)
   outlines: { ...LAVA_MODELS, salamander: PUNKT_MODEL }, // Grundform: Umriss von „Noch nicht“ und der Leiste
-  dressed: LAVA_DRESSED, // die Orange auf dem Kopf des zweiten Wasserschweins
   curls: LAVA_CURLED, // eingerollt zur guten Nacht auf dem warmen Stein (Aufgabe 10)
+  // der erste Feuersalamander liegt eingerollt auf dem Glutstern, bis man ihn trifft (#137 Aufgabe 5)
+  roosts: { feuersalamander: LAVA_CURLED.feuersalamander },
 };

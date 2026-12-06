@@ -36,7 +36,8 @@ import { coolNow, wetterBodies, wetterDeco } from './mitwachsen-lava-wetter-look
 import { WetterSound, geyserEventScore } from './mitwachsen-lava-wetter-ton';
 import { ballonBodies, ballonFx, ballonGoodNight, festBodies } from './mitwachsen-ballon-look';
 import { cheer, dayBodies, dayScore, lacks, punktBodies, punktFx } from './mitwachsen-puenktchen-look';
-import { poolBodies, shimmerBodies } from './mitwachsen-lava-tiere-look';
+import { eggBodies, poolBodies, shimmerBodies } from './mitwachsen-lava-tiere-look';
+import { pferdBodies, wesenScore } from './mitwachsen-lava-schwimmer-look';
 import { TopfFx, stoneScore, topfBodies, topfDeco, topfFx } from './mitwachsen-topf-look';
 import { KranFx, kranBodies, kranDeco, kranFx } from './mitwachsen-kran-look';
 import { meetScore } from './mitwachsen-lava-tiere';
@@ -121,10 +122,12 @@ export const view: View2D = {
   foot: (_world, c, x, y) => (FOOTED.has(c.deco) ? [x + 0.5, y + 0.5, c.h, 0.42, 0.32] : null),
   bedFrame: (c) => (c.biome === 'lava' ? LAVA_BED : null), // Kachelofen-Bett
   // Pünktchen, sein Stein und die Plattenreihe; Wetter und Licht (Aufgabe 9); der Glutballon (Aufgabe 6); das Topfboot
-  // am Steg und unterwegs mit der Glutschnecke auf der Tierinsel (#125 Aufgabe 3); Topf und Arm des Hebekrans; Wegzeichen und Fontäne (#125)
+  // am Steg und unterwegs mit dem Lavawal, der um die Insel schwimmt (#125 Aufgabe 3, #137 Aufgabe 5); Topf und Arm des
+  // Hebekrans; Wegzeichen und Fontäne (#125)
   bodies: (state, world, at) => [
     ...markBodies(state, world), // hohe Wegzeichen, auch über dem Nebel (#125 Aufgabe 2)
-    ...fountainBodies(state, world, at), // die kleine Fontäne in der Glutpfütze am Bett, stumm
+    ...fountainBodies(state, world, at), // die kleine Fontäne in der Glutpfütze am Bett, stumm,
+    ...pferdBodies(state, world, at), // darin das Glutseepferdchen (#137 Aufgabe 5)
     ...punktBodies(state, world, at),
     ...dayBodies(state, world, at), // tagsüber nach dem Öffnen: Pünktchen auf seinem warmen Stein am Kachelofen-Bett
     ...wetterBodies(state, world, at),
@@ -142,6 +145,7 @@ export const view: View2D = {
     ...herzBodies(state, world, at), // und die große Fontäne im Herz des Glutsees
     ...poolBodies(state, world, at), // Tiere und Wesen (#125 Aufgabe 5): das warme Becken am See,
     ...shimmerBodies(state, world, at), // der Schimmer über jedem Wesen, das das Kind noch nicht getroffen hat
+    ...eggBodies(state, world), // die Eierschale des Glutdinos im Obsidianfeld (#137 Aufgabe 5)
     ...answerBodies(state, world, at), // kein stummer Platz (#137 Aufgabe 2): Orte, die antworten,
     ...tritt.bodies(world, at), // und die Plattenreihe vor dem Lavator
     ...feuerBodies(state, world, at), // Feuer (#137 Aufgabe 3): Funkenschauer am Glutstern, Glutfunken über der Lava
@@ -165,7 +169,7 @@ export const view: View2D = {
           ? meetScore(e.voice)
           : e.type === 'punkt'
             ? dayScore()
-            : (answerScore(e) ?? playScore(e)),
+            : (answerScore(e) ?? wesenScore(e) ?? playScore(e)),
   rideFx: (e, state) => ballonFx(e, state) ?? topfFx(e) ?? kranFx(e) ?? obsidianFx(e),
   // im Kachelofen-Bett „Gute Nacht, Lava-Welt“ (Aufgabe 10), im Bett der Lichtung der Glutballon
   goodNight: (state, world) => lavaNight(state, world) ?? ballonGoodNight(state, world),

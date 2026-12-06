@@ -50,7 +50,6 @@ import {
   type GateId,
   type Look,
 } from '../../data/games/mitwachsen';
-import { dressedOf, roostOf } from '../../data/games/mitwachsen-species';
 import { carried, carryKey } from './mitwachsen-carry';
 import { Geo, atlas, snapToShadowTexel, type Tile, type V3 } from './mitwachsen-geo';
 import { grown } from './mitwachsen-growth';
@@ -812,10 +811,9 @@ export class World3D {
     return m;
   }
 
-  /** Modell in der Ruhehaltung, mit dem, was das Tier trägt (die Orange des zweiten Wasserschweins im Becken) */
-  private roostModel(id: string, species: string, sp: (typeof SPECIES)[keyof typeof SPECIES]): Model {
-    const parts = roostOf(id, sp) ?? [];
-    return this.model(`${species}-roost${parts === sp.roost ? '' : '-dressed'}`, parts, sp.scale);
+  /** Modell in der Ruhehaltung (die Fledermaus kopfüber im Bogen) */
+  private roostModel(species: string, sp: (typeof SPECIES)[keyof typeof SPECIES]): Model {
+    return this.model(`${species}-roost`, sp.roost ?? [], sp.scale);
   }
 
   /**
@@ -886,18 +884,12 @@ export class World3D {
       if (perch !== undefined && sc.away(a.x, a.y)) continue; // gerade auf ihrer Runde (Bild des Welt-Pakets)
       const curl = this.world && curledOf(state, this.world, a);
       if (b && perch !== undefined && sp.roost) {
-        const roost = this.roostModel(a.id, a.species, sp);
+        const roost = this.roostModel(a.species, sp);
         place(a.id, roost, sp.scale, a.dir, { ...b, z: b.z + perch, hop: 0 }, 0.24, b.z);
       } else if (curl)
         place(a.id, this.model(`${a.species}-curled`, curl, sp.scale), sp.scale, a.dir); // eingerollt im Schlaf
       else if (a.solo && sp.solo) place(a.id, this.model(`${a.species}-solo`, sp.solo, sp.scale), sp.scale, a.dir);
-      else {
-        const dressed = dressedOf(a.id, sp); // eins der Tiere trägt etwas (die Orange auf dem Kopf eines Wasserschweins)
-        const model = dressed
-          ? this.model(`${a.species}-dressed`, dressed, sp.scale)
-          : this.model(a.species, sp.parts, sp.scale);
-        place(a.id, model, sp.scale, a.dir);
-      }
+      else place(a.id, this.model(a.species, sp.parts, sp.scale), sp.scale, a.dir);
     }
     for (const r of sc.rides)
       if (this.shown(r)) {

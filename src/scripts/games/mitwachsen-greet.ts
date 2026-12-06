@@ -2,10 +2,9 @@
 // je Zeit seit dem ersten Treffen, je Art (`Species.greet`). Die Ansicht legt sie auf das gleitende Wesen (Versatz,
 // Höhe, Hüpfer, Größe), in 2D und 3D gleich. Kurz (`GREET_MS`), weich, endet in der Ruhehaltung; bei reduzierter
 // Bewegung keiner (dann bleibt nur der Ton). Nie auf das Kind zu: Nichts kommt ihm näher als `BOW` Felder (eine
-// Handbreit Abstand), das Dampfpuffchen sinkt sanft, nie im Sturzflug. Seit #125 Aufgabe 5 mit den vier Lava-Wesen
-// (Glutklecks, Dampfpuffchen, Bernsteinkäfer, Bimsschäfchen); Kuckuck, Flattern, Picken und Verbeugen gingen mit Panda,
-// Glutküken, Kiwi und Dino. Jeder Trick beginnt und endet in der Haltung davor (Wasserschwein und Badeäffchen im
-// warmen Becken: Sie steigen beim Treffen heraus und folgen).
+// Handbreit Abstand), die Glutqualle sinkt sanft, nie im Sturzflug. Seit #137 Aufgabe 5 die Tricks der Feuerwesen:
+// Phönix (Flügel), Feuersalamander (strecken), Flämmchen (auflodern), Glutqualle (schweben), Glutraupe (aufrollen) und
+// Glutdino (hinsetzen); die Lavaschwimmer zeichnet ihr Paket. Jeder Trick beginnt und endet in der Haltung davor.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Tiere)
 
 import type { Greet } from '../../data/games/mitwachsen-species';
@@ -28,27 +27,29 @@ const arc = (t: number, a: number, b: number) => (t <= a || t >= b ? 0 : Math.si
  * Ruhehaltung, damit nichts springt
  */
 const POSES: Record<Greet, (t: number) => { f?: number; q?: number; dz?: number; hop?: number; puff?: number }> = {
-  // steigt aus dem warmen Becken (ein Schritt hinauf) und schüttelt sich (quer, schnell, klingt ab)
-  shake: (t) => ({ hop: arc(t, 0, 0.25) * 0.08, q: Math.sin(t * Math.PI * 14) * 0.05 * arc(t, 0.25, 0.9) }),
-  // rollt sich zur Steinkugel (klein, rund), rollt sich wieder auf und lacht (ein Hüpfer)
-  unroll: (t) => ({ puff: 1 - 0.28 * arc(t, 0, 0.5), hop: arc(t, 0.5, 0.8) * 0.14 }),
-  // das Haus leuchtet einmal hell (die Ansicht glitzert dazu), die Schnecke plustert sich ein wenig
-  glow: (t) => ({ puff: 1 + arc(t, 0, 1) * 0.08 }),
-  // winkt und klatscht zweimal (zwei kleine Hüpfer)
-  clap: (t) => ({ hop: (arc(t, 0.1, 0.3) + arc(t, 0.35, 0.55)) * 0.1 }),
-  // der Glutklecks duckt sich flach wie ein Tropfen und hüpft hoch, als käme er aus der Glutpfütze, dann noch ein
-  // kleiner Hopser
-  plopp: (t) => ({ puff: 1 - 0.22 * arc(t, 0, 0.3), hop: arc(t, 0.3, 0.65) * 0.3 + arc(t, 0.7, 0.9) * 0.08 }),
-  // das Dampfpuffchen steigt wie aus dem Dampfloch, wird dabei ein wenig größer, wiegt sich und sinkt sanft zurück
+  // der Phönix breitet die Flügel aus (er wird breiter), hebt ein Stückchen ab und setzt sich wieder
+  wings: (t) => ({
+    puff: 1 + arc(t, 0, 0.8) * 0.12,
+    dz: arc(t, 0.15, 0.85) * 0.22,
+    q: Math.sin(t * Math.PI * 16) * 0.01,
+  }),
+  // der Feuersalamander wacht auf und streckt sich (wird kurz ein wenig größer), dann ein kleiner Hüpfer
+  stretch: (t) => ({ puff: 1 + arc(t, 0, 0.55) * 0.1, hop: arc(t, 0.6, 0.85) * 0.08 }),
+  // das Flämmchen duckt sich flach, springt hoch und wird kurz groß wie ein Lagerfeuer, das lacht, dann wieder klein
+  blaze: (t) => ({
+    puff: 1 - 0.2 * arc(t, 0, 0.25) + 0.2 * arc(t, 0.3, 0.85),
+    hop: arc(t, 0.25, 0.6) * 0.28,
+  }),
+  // die Glutqualle zieht den Schirm zusammen und steigt ein Stück wie beim Schwimmen, wiegt sich und sinkt sanft zurück
   drift: (t) => ({
     dz: arc(t, 0, 1) * 0.3,
     q: Math.sin(t * Math.PI * 4) * 0.05 * arc(t, 0.1, 0.9),
-    puff: 1 + arc(t, 0, 1) * 0.12,
+    puff: 1 - arc(t, 0, 0.3) * 0.1 + arc(t, 0.3, 1) * 0.1,
   }),
-  // der Bernsteinkäfer klappt die Flügel auf (er wird breiter), hebt ein Stückchen ab und landet wieder
-  wings: (t) => ({ puff: 1 + arc(t, 0, 0.8) * 0.1, dz: arc(t, 0.2, 0.8) * 0.15, q: Math.sin(t * Math.PI * 20) * 0.01 }),
-  // das Bimsschäfchen hüpft zweimal, ganz leicht, und plustert die Wolle auf
-  fluff: (t) => ({ hop: (arc(t, 0.05, 0.3) + arc(t, 0.35, 0.6)) * 0.14, puff: 1 + arc(t, 0.6, 1) * 0.12 }),
+  // die Glutraupe rollt sich zum glühenden Ring (klein, rund), rollt sich wieder auf und streckt sich (ein Hüpfer)
+  unroll: (t) => ({ puff: 1 - 0.25 * arc(t, 0, 0.5), hop: arc(t, 0.5, 0.8) * 0.12 }),
+  // der Glutdino setzt sich auf den Po (er sinkt ein wenig und wird breiter), freut sich und steht wieder auf
+  sit: (t) => ({ dz: -arc(t, 0, 0.8) * 0.05, puff: 1 + arc(t, 0.1, 0.8) * 0.06, hop: arc(t, 0.8, 0.98) * 0.06 }),
 };
 
 /**

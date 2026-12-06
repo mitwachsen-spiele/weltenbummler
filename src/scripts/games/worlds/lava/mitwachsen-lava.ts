@@ -45,8 +45,8 @@ const key = (x: number, y: number) => `${x},${y}`;
 
 /**
  * Art eines Felds im Grundriss: Boden, Krustensaum an der Lava, Lava, Dampfbank ganz außen am Rand, Klippe (die Insel
- * des Kochtopfbergs, zu Fuß nicht erreichbar), Tierinsel im See (#125 Aufgabe 3: ein flacher Basaltfels, auf dem die
- * Glutschnecke sitzt; fest, nur vom Topfboot aus zu sehen)
+ * des Kochtopfbergs, zu Fuß nicht erreichbar), Tierinsel im See (#125 Aufgabe 3: ein flacher Basaltfels, an dem seit
+ * #137 Aufgabe 5 der Lavawal neben dem Topfboot auftaucht; fest, nur vom Topfboot aus zu sehen)
  */
 export type PlanKind = 'floor' | 'crust' | 'lava' | 'steam' | 'cliff' | 'isle';
 /**
@@ -349,7 +349,7 @@ export function buildLava(
   placeKran(at, map, put); // Mast und beide Basaltkreise des Hebekrans (#125 Aufgabe 3)
   placePlay(at, map, put); // Spielorte (Aufgabe 10): Zahlenpfad, Säulenorgel, Obsidianrutsche, Kullerglut, Steinmännchen
   placeOrte([...lavaPlan().values()], at, map); // Orte statt Streu (#125 Aufgabe 4): Glutstern, Dampfgarten, Säulen, Obsidian, Glutblumen
-  placePool(at, map); // das warme Becken am See (#125 Aufgabe 5): Sitzplätze für Wasserschwein und Badeäffchen
+  placePool(at, map); // das warme Becken am See (#125 Aufgabe 5), seit #137 Aufgabe 5 ohne Bewohner
   placeGateStone(at, map, put); // Klangstein des Tors rechts der Mündung (#125 Aufgabe 6), zweite Fassung `lava-offen`
   const reach = reachOf(home.wake, map);
   // was man nicht erreicht, wird Klippe: keine Ecke, die man sieht, aber nie betritt
@@ -404,14 +404,15 @@ export function placeGateStone(
 
 /**
  * Das warme Becken am Ostufer des Glutsees (#125 Aufgabe 5, `LAVA.pool`): jedes seiner Felder, das freier ebener Boden
- * ist, wird ein Sitzplatz auf Höhe 0 (`Cell.perch`); begehbar bleibt es, das Wasser zeichnet das Paket als Körper
- * (mitwachsen-lava-tiere-look.ts)
+ * ist, wird ein Feld des Beckens (`Cell.bath`; bis #137 Aufgabe 5 ein Sitzplatz auf Höhe 0 für badende Tiere, seitdem
+ * badet keins, und ein Sitzplatz hielte den Feuersalamander fest); begehbar bleibt es, das Wasser zeichnet das Paket als
+ * Körper (mitwachsen-lava-tiere-look.ts)
  */
 export function placePool(at: (u: number, o: number) => Point, map: Map<string, Cell>) {
   for (const spot of LAVA.pool) {
     const k = key(...at(...spot));
     const c = map.get(k);
-    if (c && c.region === 'lava' && stand(c) && !c.deco && !c.lane && !c.crust) map.set(k, { ...c, perch: 0 });
+    if (c && c.region === 'lava' && stand(c) && !c.deco && !c.lane && !c.crust) map.set(k, { ...c, bath: true });
   }
 }
 

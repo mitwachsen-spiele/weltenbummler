@@ -2683,21 +2683,27 @@ test(
   },
 );
 
-// Die acht Arten der Lava-Welt (#96, Aufgabe 3; seit #125 Aufgabe 5 vier Tiere und vier Lava-Wesen) über den
-// Entwickler-Schalter (`?entwickler=lava`): Alle acht wohnen dort, je viermal, mit Modell aus dem Paket (vom ersten
-// Besuch an); das warme Becken am See ist im Bild, über ungetroffenen Wesen schwebt ein Schimmer. Die Figur stellt sich
-// neben das Wasserschwein im warmen Becken, das Bimsschäfchen oben auf dem Terrassenberg und das Dampfpuffchen im
-// Dampfgarten und läuft hinein: Das Tier ist getroffen, folgt und wird gezeichnet (2D und 3D); keins steht je auf Lava;
-// gespeichert wird nichts
+// Die acht Feuerwesen der Lava-Welt (#96, Aufgabe 3; seit #137 Aufgabe 5 Phönix, Feuersalamander, Lavawal,
+// Glutseepferdchen, Flämmchen, Glutqualle, Glutraupe, Glutdino) über den Entwickler-Schalter (`?entwickler=lava`): Die
+// sechs an Land wohnen dort, je viermal, mit Modell aus dem Paket (vom ersten Besuch an); die beiden Lavaschwimmer
+// schwimmen in der Lava (im Bild, kein Tier läuft von ihnen umher); das warme Becken am See ist im Bild, über
+// ungetroffenen Wesen schwebt ein Schimmer. Die Figur stellt sich neben den Phönix oben auf dem Terrassenberg, die
+// Glutqualle im Dampfgarten und den Glutdino im Obsidianfeld und läuft hinein: Das Wesen ist getroffen, folgt und wird
+// gezeichnet (2D und 3D); keins steht je auf Lava. An der Glutpfütze ist das Glutseepferdchen getroffen; gespeichert
+// wird nichts
 test(
-  'Spiel: die acht Tiere und Wesen der Lava-Welt, Becken und Schimmer, treffen und folgen, ohne Fehler',
+  'Spiel: die acht Feuerwesen der Lava-Welt, Becken und Schimmer, treffen und folgen, ohne Fehler',
   { tag: '@3d' },
   async ({ page }) => {
     const errors = watchErrors(page);
     type Cell = { ground: string; solid: boolean };
     type Animal = { id: string; x: number; y: number; realm: string; mode: string };
     type Game = {
-      world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+      world: {
+        realm(x: number, y: number): string;
+        cell(x: number, y: number): Cell;
+        homes: { lava: { bed: [number, number] } };
+      };
       state: { player: { x: number; y: number; dir: string }; animals: Animal[]; met: string[] };
       apply(cmd: { type: 'move'; dir: string }): void;
       lift(): void;
@@ -2718,25 +2724,21 @@ test(
         onLava: mine.filter((a) => el.world.cell(a.x, a.y).ground === 'lava').length,
         pool: el.rides.some((r) => r.id.startsWith('lava:becken:reihe:')),
         shimmer: el.rides.some((r) => r.id.startsWith('lava:schimmer:')),
+        swimmers: el.rides
+          .filter((r) => r.id === 'lava:wal' || r.id === 'lava:seepferdchen')
+          .map((r) => r.id)
+          .sort(),
       };
     });
     expect(census).toEqual({
-      kinds: [
-        'badeaeffchen',
-        'bernsteinkaefer',
-        'bimsschaefchen',
-        'dampfpuffchen',
-        'glutklecks',
-        'glutschnecke',
-        'guerteltier',
-        'wasserschwein',
-      ],
-      count: 32,
+      kinds: ['feuersalamander', 'flaemmchen', 'glutdino', 'glutqualle', 'glutraupe', 'phoenix'],
+      count: 24,
       onLava: 0,
       pool: true,
       shimmer: true,
+      swimmers: ['lava:seepferdchen', 'lava:wal'],
     });
-    for (const id of ['lava:wasserschwein', 'lava:bimsschaefchen', 'lava:dampfpuffchen']) {
+    for (const id of ['lava:phoenix', 'lava:glutqualle', 'lava:glutdino']) {
       // die Figur steht auf einem freien Nachbarfeld des Tiers und schaut zu ihm
       const dir = await game.evaluate((node, who) => {
         const el = node as unknown as Game;
@@ -2768,6 +2770,54 @@ test(
       expect(seen, id).toEqual({ met: true, mode: 'follow' });
       await render(page, 3);
     }
+    // an die Glutpfütze am Bett: von ihrem Krustenrand gegen die Lava, das Glutseepferdchen ist getroffen
+    const toPuddle = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const lava = (x: number, y: number) => el.world.cell(x, y).ground === 'lava';
+      const small = (x: number, y: number) => {
+        let n = 0;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (lava(x + dx, y + dy)) n++;
+        return lava(x, y) && n <= 4;
+      };
+      const sides = [
+        [0, 1, 'n'],
+        [1, 0, 'w'],
+        [-1, 0, 'e'],
+        [0, -1, 's'],
+      ] as const;
+      /** Ein freier Platz neben der Lava (x, y), zu ihr schauend */
+      const free = (x: number, y: number) =>
+        sides.find(([dx, dy]) => {
+          const [u, v] = [x + dx, y + dy];
+          const c = el.world.cell(u, v);
+          return (
+            !c.solid &&
+            !lava(u, v) &&
+            el.world.realm(u, v) === 'lava' &&
+            !el.state.animals.some((t) => t.x === u && t.y === v)
+          );
+        });
+      // die Glutpfütze liegt im Hof am Bett (höchstens `LAVA.home` + 1 Felder weit); nur sie zählt, kein anderer kleiner
+      // Zipfel Lava (#137 Aufgabe 5, Nachtrag der Prüfung)
+      const [px, py] = el.world.homes.lava.bed;
+      const cells = Array.from(
+        { length: 17 * 17 },
+        (_, i) => [px - 8 + (i % 17), py - 8 + Math.floor(i / 17)] as const,
+      );
+      for (const [x, y] of cells.filter(([x, y]) => small(x, y))) {
+        const side = free(x, y);
+        if (!side) continue;
+        el.state = { ...el.state, player: { x: x + side[0], y: y + side[1], dir: side[2] } };
+        el.lift();
+        return side[2];
+      }
+      return null;
+    });
+    expect(toPuddle).not.toBeNull();
+    await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), toPuddle!);
+    await ticks(page, 2);
+    await render(page, 3);
+    expect(await game.evaluate((el) => (el as unknown as Game).state.met.includes('lava:glutseepferdchen'))).toBe(true);
     expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
     await page.evaluate(() => dispatchEvent(new Event('pagehide')));
     expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
@@ -3575,7 +3625,7 @@ test('Spiel: Spielorte und Gute Nacht der Lava-Welt, ohne Fehler', { tag: '@3d' 
     world: { cell(x: number, y: number): Cell; homes: Record<string, { bed: [number, number] }> };
     state: {
       player: { x: number; y: number; dir: string };
-      animals: { x: number; y: number }[];
+      animals: { x: number; y: number; species: string; mode: string }[];
       packs: Record<string, unknown>;
       sleeping: boolean;
       wokeAt: number;
@@ -3673,6 +3723,54 @@ test('Spiel: Spielorte und Gute Nacht der Lava-Welt, ohne Fehler', { tag: '@3d' 
         `${deco} ${id}`,
       ).toBe(true);
   };
+  // Liegt der Feuersalamander eingerollt auf dem Stern (#137 Aufgabe 5), weckt ihn schon der Schritt auf den Platz: Die
+  // Risse leuchten unter ihm auf, ohne Feuerfontäne. Danach geht er (hier aus dem Zustand genommen), und der freie Stern
+  // antwortet wie sonst
+  const toPlatz = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const [bx, by] = el.world.homes.lava!.bed;
+    for (let y = by - 110; y <= by + 110; y++)
+      for (let x = bx - 110; x <= bx + 110; x++) {
+        if (el.world.cell(x, y).deco !== 'glutstern') continue;
+        const lies = el.state.animals.some(
+          (a) => a.x === x && a.y === y && a.species === 'feuersalamander' && a.mode === 'wander',
+        );
+        if (!lies) continue;
+        const busy = (u: number, v: number) => el.state.animals.some((a) => a.x === u && a.y === v);
+        const free = (u: number, v: number) => {
+          const c = el.world.cell(u, v);
+          return !c.solid && !c.deco && c.ground !== 'lava' && !busy(u, v);
+        };
+        for (const [dir, dx, dy] of [
+          ['e', 1, 0],
+          ['w', -1, 0],
+          ['s', 0, 1],
+          ['n', 0, -1],
+        ] as const) {
+          const [nx, ny] = [x - dx, y - dy];
+          const [px, py] = [x - 2 * dx, y - 2 * dy];
+          if (!free(nx, ny) || !free(px, py)) continue;
+          if (Math.abs(el.world.cell(px, py).h - el.world.cell(nx, ny).h) > 1) continue;
+          el.state = { ...el.state, player: { x: px, y: py, dir } };
+          el.lift();
+          return { dir, x, y };
+        }
+      }
+    return null;
+  });
+  if (toPlatz) {
+    await step(toPlatz.dir);
+    await ticks(page, 5);
+    await render(page, 2);
+    const seen = await game.evaluate((node) => (node as unknown as Game).rides.map((b) => b.id));
+    expect(seen.some((s) => s.startsWith('lava:stern:risse:'))).toBe(true);
+    expect(seen.some((s) => s.startsWith('lava:stern:feuer:'))).toBe(false);
+    await game.evaluate((node, { x, y }) => {
+      const el = node as unknown as Game;
+      el.state = { ...el.state, animals: el.state.animals.filter((a) => a.x !== x || a.y !== y) };
+    }, toPlatz);
+    await ticks(page, 30); // der Stern antwortet erst wieder, wenn das Aufwachen vorbei ist
+  }
   await answer('glutstern', ['lava:stern:risse', 'lava:stern:feuer']);
   await answer('dampfloch', ['lava:loch']);
   // ins Kachelofen-Bett: Pünktchen eingerollt, nach der guten Nacht sind seine Punkte aus und die Deckel sind zu

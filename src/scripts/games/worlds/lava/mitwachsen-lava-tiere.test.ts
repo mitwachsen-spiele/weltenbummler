@@ -1,7 +1,7 @@
-// Die acht Arten der Lava-Welt (#96, Aufgabe 3 „Alle acht Tierarten“, Plan docs/games/lavawelt.md, Entwurf Teil C; seit
-// #125 Aufgabe 5 vier Tiere und vier Lava-Wesen): Namen, Töne, Gangarten, Modelle (fein, Grundform als Umriss),
-// Lieblingsorte bei ihren Lava-Dingen, warmes Becken, Treffen und Folgen, Leiste und Begegnung (Glitzi führt hin, die
-// Wesen zeigen sich statt zu rufen); wie die Tests der Tiere der Wolkenwelt. Gebaut nur mit dem Schalter (`tryLive('lava')`); ohne ihn
+// Die acht Feuerwesen der Lava-Welt (#96, Aufgabe 3 „Alle acht Tierarten“, Plan docs/games/lavawelt.md; seit #137
+// Aufgabe 5 „Acht Feuerwesen“): Namen, Töne, Gangarten, Modelle (fein, Grundform als Umriss, Flammen), Lieblingsorte an
+// ihren Orten, Treffen und Folgen, Leiste und Begegnung (Glitzi führt hin, die Wesen zeigen sich statt zu rufen); die
+// Lavaschwimmer in mitwachsen-lava-schwimmer.test.ts; wie die Tests der Tiere der Wolkenwelt. Gebaut nur mit dem Schalter (`tryLive('lava')`); ohne ihn
 // haben die Tiere keine Wohnorte, die Welt des Kindes bleibt (mitwachsen-lava-live.test.ts). Ganze Welten: im tiefen
 // Lauf Seeds 1–20.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -14,14 +14,14 @@ import {
   speciesOf,
   type Point,
 } from '../../../../data/games/mitwachsen';
-import { LAVA_SPECIES, type LavaSpeciesId } from '../../../../data/games/mitwachsen-lava';
+import { LAVA_SPECIES, LAVA_SWIMMERS, type LavaSpeciesId } from '../../../../data/games/mitwachsen-lava';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import {
   LAVA_ANIMAL_COLORS,
   LAVA_ANIMAL_FINE,
-  LAVA_BATHING,
+  LAVA_CURLED,
   LAVA_FINE_MODELS,
   LAVA_MODELS,
 } from '../../../../data/games/worlds/lava/mitwachsen-lava-models';
@@ -34,14 +34,14 @@ import { SIGHT_OF, goalsOf, sightsOf } from '../../mitwachsen-sight';
 import { initialState, step, type Cmd, type State } from '../../mitwachsen-state';
 import { canStep, kesselPlace, standHeight } from '../../mitwachsen-world';
 import { EIS_PACK, LAVA_PACK, PACKS, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
-import { yardOf, type placeLava } from './mitwachsen-lava';
-import { LAVA_IDS, MEET_SIGHTS, meetId, meetScore } from './mitwachsen-lava-tiere';
+import type { placeLava } from './mitwachsen-lava';
+import { LAND_IDS, LAVA_IDS, MEET_SIGHTS, meetId, meetScore } from './mitwachsen-lava-tiere';
 import { view } from './view-2d';
 import { pack } from '.';
 
 beforeAll(() => {
   tryLive('lava');
-  addModels(pack.models, pack.roosts, {}, pack.outlines); // wie im Spiel, wenn das Paket ankommt
+  addModels(pack.models, pack.roosts, {}, pack.outlines); // wie im Spiel, wenn das Paket ankommt (samt Ruhehaltung)
 });
 afterAll(() => tryLive('lava', false));
 
@@ -68,30 +68,37 @@ const fieldOf = (seed: number, p: readonly [number, number]): Point =>
 const around = (x: number, y: number, r: number): Point[] =>
   Array.from({ length: (2 * r + 1) ** 2 }, (_, i) => [x - r + (i % (2 * r + 1)), y - r + Math.floor(i / (2 * r + 1))]);
 
-describe('Die acht Tierarten der Lava-Welt', () => {
-  it('Namen und Reihenfolge: erst die vier Tiere, dann die vier Wesen, je vier, nur in der Lava-Welt; Pünktchen nicht', () => {
+describe('Die acht Feuerwesen der Lava-Welt', () => {
+  it('Namen und Reihenfolge wie in der Auswahl, je vier an Land, keins von den Lavaschwimmern; nur in der Lava-Welt; Pünktchen nicht', () => {
     expect(LAVA_IDS).toEqual([
-      'wasserschwein',
-      'badeaeffchen',
-      'guerteltier',
-      'glutschnecke',
-      'glutklecks',
-      'dampfpuffchen',
-      'bernsteinkaefer',
-      'bimsschaefchen',
+      'phoenix',
+      'feuersalamander',
+      'lavawal',
+      'glutseepferdchen',
+      'flaemmchen',
+      'glutqualle',
+      'glutraupe',
+      'glutdino',
     ]);
     expect(LAVA_IDS.map((id) => LAVA_SPECIES[id].name)).toEqual([
-      'Wasserschwein',
-      'Badeäffchen',
-      'Gürteltier',
-      'Glutschnecke',
-      'Glutklecks',
-      'Dampfpuffchen',
-      'Bernsteinkäfer',
-      'Bimsschäfchen',
+      'Phönix',
+      'Feuersalamander',
+      'Lavawal',
+      'Glutseepferdchen',
+      'Flämmchen',
+      'Glutqualle',
+      'Glutraupe',
+      'Glutdino',
     ]);
+    expect([...LAVA_SWIMMERS]).toEqual(['lavawal', 'glutseepferdchen']);
+    expect(LAND_IDS).toEqual(LAVA_IDS.filter((id) => !(LAVA_SWIMMERS as readonly string[]).includes(id)));
     expect(lavaRegion.animals.map((a) => a.species)).toEqual(LAVA_IDS);
-    expect(regionAnimalList(lavaRegion)).toHaveLength(32);
+    expect(regionAnimalList(lavaRegion)).toHaveLength(24); // sechs Arten an Land zu je vier
+    for (const id of LAVA_SWIMMERS)
+      expect(
+        regionAnimalList(lavaRegion).some((a) => a.species === id),
+        id,
+      ).toBe(false);
     expect(lavaRegion.animals.some((a) => a.species === 'salamander')).toBe(false);
     const names = Object.values(SPECIES).map((s) => s.name);
     for (const id of LAVA_IDS) {
@@ -99,59 +106,64 @@ describe('Die acht Tierarten der Lava-Welt', () => {
       for (const r of REGIONS.filter((g) => g.id !== 'lava'))
         expect(r.animals.some((a) => a.species === id)).toBe(false);
       expect(speciesOf(`lava:${id}:4`)).toBe(id);
-      // keine Dopplung mit den anderen Welten, auch nicht im Namen
+      // keine Dopplung mit den anderen Welten, auch nicht im Namen; Pünktchen heißt anders
       expect(
         names.filter((n) => n === LAVA_SPECIES[id].name),
         id,
       ).toHaveLength(1);
     }
     expect(LAVA.animals.map((a) => a.species)).toEqual(LAVA_IDS);
+    // die alten acht sind weg
+    for (const old of ['wasserschwein', 'badeaeffchen', 'guerteltier', 'glutschnecke', 'glutklecks', 'dampfpuffchen'])
+      expect(old in SPECIES, old).toBe(false);
   });
 
-  it('Töne tief und weich, pentatonisch, keine hohen Pieptöne; Gangarten', () => {
+  it('Töne tief und weich, pentatonisch, unter C5; Gangarten verschieden verteilt, die Lavaschwimmer laufen nicht', () => {
     const PENTA = [0, 2, 4, 7, 9];
     const tone = (id: LavaSpeciesId) => LAVA_SPECIES[id].tone;
-    expect(tone('wasserschwein').notes[0]).toBe(130.81); // tiefes C
-    expect(tone('guerteltier').notes).toEqual([783.99, 392]); // „klick-klack“ in G
-    expect(tone('glutschnecke').notes.at(-1)).toBe(880); // langer Ton A
-    expect(tone('badeaeffchen').notes).toEqual([329.63, 392]); // „uuh-uuh“ E, G
-    expect(tone('glutklecks').notes).toEqual([196, 261.63]); // „plopp“ G hinauf zu C
-    expect(tone('dampfpuffchen').notes).toEqual([329.63, 293.66]); // „puff“ E, D
-    expect(tone('bernsteinkaefer').notes).toEqual([293.66, 220]); // „summ“ D, A
-    expect(tone('bimsschaefchen').notes).toEqual([220, 196]); // „mäh“ A, G
-    for (const id of LAVA_IDS)
+    expect(tone('phoenix').notes).toEqual([440]); // „hu-uu“: A4 gleitet hinab …
+    expect(tone('phoenix').slide).toBeLessThan(1); // … zu E4
+    expect(tone('feuersalamander').notes).toEqual([220, 261.63]); // „rrr-lupp“ A3, C4
+    expect(tone('lavawal').notes).toEqual([98]); // „fuuuh“: G2 gleitet hinauf …
+    expect(98 * tone('lavawal').slide!).toBeCloseTo(130.81, 0); // … zu C3
+    expect(tone('glutseepferdchen').notes).toEqual([329.63, 392]); // „plipp-plipp“ E4, G4
+    expect(293.66 * tone('flaemmchen').slide!).toBeCloseTo(392, 0); // „wupp“ D4 hinauf zu G4
+    expect(329.63 * tone('glutqualle').slide!).toBeCloseTo(261.63, 0); // „blubb-ooo“ E4 hinab zu C4
+    expect(tone('glutraupe').notes).toEqual([196, 220]); // „mampf-mampf“ G3, A3
+    expect(tone('glutdino').notes).toEqual([220, 261.63]); // „mmmuh-hu“ A3, C4
+    for (const id of LAVA_IDS) {
       for (const f of tone(id).notes) {
         expect(PENTA, `${id} ${f}`).toContain(((Math.round(12 * Math.log2(f / 261.63)) % 12) + 12) % 12);
-        expect(f, `${id}: kein Piepen`).toBeLessThan(1000); // die hohen Pieptöne gingen mit Panda und Glutküken
+        expect(f, `${id}: unter C5`).toBeLessThan(523.25);
       }
-    // die vier Wesen tief und weich: unter C5
-    for (const id of ['glutklecks', 'dampfpuffchen', 'bernsteinkaefer', 'bimsschaefchen'] as const)
-      expect(Math.max(...tone(id).notes), id).toBeLessThan(523.25);
+      expect(tone(id).gain ?? 0, id).toBeLessThanOrEqual(0.18); // weich
+    }
     expect(Object.fromEntries(LAVA_IDS.map((id) => [id, LAVA_SPECIES[id].gait]))).toEqual({
-      wasserschwein: 'watscheln',
-      badeaeffchen: 'huepfen',
-      guerteltier: 'huepfen',
-      glutschnecke: 'robben',
-      glutklecks: 'huepfen',
-      dampfpuffchen: 'flattern',
-      bernsteinkaefer: 'huschen',
-      bimsschaefchen: 'watscheln',
+      phoenix: 'flattern',
+      feuersalamander: 'huschen',
+      lavawal: undefined,
+      glutseepferdchen: undefined,
+      flaemmchen: 'huepfen',
+      glutqualle: 'flattern',
+      glutraupe: 'robben',
+      glutdino: 'watscheln',
     });
-    // das Wasserschwein ist das größte Tier der Welt
-    for (const id of LAVA_IDS.filter((x) => x !== 'wasserschwein'))
-      expect(LAVA_SPECIES[id].scale).toBeLessThan(LAVA_SPECIES.wasserschwein.scale);
+    // der Lavawal ist das größte der acht
+    for (const id of LAVA_IDS.filter((x) => x !== 'lavawal'))
+      expect(LAVA_SPECIES[id].scale).toBeLessThan(LAVA_SPECIES.lavawal.scale);
   });
 
-  it('das Paket trägt die Modelle ein (fein, die Grundform als Umriss, im Becken sitzend), samt Pünktchen', () => {
+  it('das Paket trägt die Modelle ein (fein, die Grundform als Umriss), samt Pünktchen; niemand sitzt im Becken, nur der Feuersalamander liegt eingerollt auf dem Glutstern', () => {
     for (const id of LAVA_IDS) {
       expect(SPECIES[id].parts, id).toBe(LAVA_FINE_MODELS[id]);
       expect(SPECIES[id].outline, id).toBe(LAVA_MODELS[id]);
       expect(LAVA_MODELS[id].length, id).toBeGreaterThan(8);
+      if (id === 'feuersalamander') expect(SPECIES[id].roost, id).toBe(LAVA_CURLED.feuersalamander);
+      else expect(SPECIES[id].roost, id).toBeUndefined();
     }
     expect(Object.keys(pack.models ?? {})).toEqual([...LAVA_IDS, 'salamander']);
     expect(Object.keys(pack.outlines ?? {})).toEqual([...LAVA_IDS, 'salamander']);
-    expect(Object.keys(pack.roosts ?? {})).toEqual(['wasserschwein', 'badeaeffchen']); // im warmen Becken
-    expect(SPECIES.wasserschwein.roost).toBe(LAVA_BATHING.wasserschwein);
+    expect(pack.roosts).toEqual({ feuersalamander: LAVA_CURLED.feuersalamander });
   });
 });
 
@@ -189,7 +201,7 @@ describe('Feinheit und Farben der Tiere der Lava-Welt', () => {
     expect(bad).toEqual([]);
   });
 
-  it('freundlich: kein Aktionsgold (Rot ist seit #137 erlaubt); Augen mit Glanzpunkt, nie leuchtend; Leuchten nur an Spirale und Spitze des Kleckses', () => {
+  it('freundlich: kein Aktionsgold; Augen mit Glanzpunkt, nie leuchtend; leuchten dürfen nur die gelben Spitzen der Flammen', () => {
     const bad: string[] = [];
     const golds = new Set<string>([ACTION_GOLD, GOLD.top, GOLD.side, GOLD.light]);
     for (const id of LAVA_IDS) {
@@ -199,78 +211,84 @@ describe('Feinheit und Farben der Tiere der Lava-Welt', () => {
           if (golds.has(c)) bad.push(`${id}: Gold ${c}`);
         }
         if (p[8] && p[9]?.halo) bad.push(`${id}: Auge leuchtet`);
-        const glows =
-          (id === 'glutschnecke' && p[6] === LAVA_ANIMAL_COLORS.glow) ||
-          (id === 'glutklecks' && p[6] === LAVA_ANIMAL_COLORS.tip);
-        if (p[9]?.halo && (!glows || !haloCompact(p[3], p[4], p[5]))) bad.push(`${id}: Leuchten ${p[6]}`);
+        if (p[9]?.halo && (p[6] !== LAVA_ANIMAL_COLORS.flameTip || !haloCompact(p[3], p[4], p[5])))
+          bad.push(`${id}: Leuchten ${p[6]}`);
       }
       // große Augen mit Glanzpunkt (vier Flächen Auge, vier Glanzpunkte: `eyes`)
       if (parts.filter((p) => p[8] && p[6] === '#ffffff').length !== 4) bad.push(`${id}: Glanzpunkte`);
     }
     expect(bad).toEqual([]);
-    expect(LAVA_FINE_MODELS.glutschnecke.filter((p) => p[9]?.halo)).toHaveLength(2); // die Spirale an beiden Seiten
-    expect(LAVA_FINE_MODELS.glutklecks.filter((p) => p[9]?.halo)).toHaveLength(1); // die kleine Spitze
   });
 
-  it('jede Art auf einen Blick: Klecks in Honig, Puffchen weiß und schwebend, Käfer in Bernstein, Schäfchen wie Bimsstein', () => {
-    const colors = (id: LavaSpeciesId) => new Set(LAVA_MODELS[id].flatMap((p) => [p[6], p[7] ?? p[6]]));
+  it('Feuerwesen: jedes trägt Rot und Flammen (außer dem Wal, er pustet sie), freundlich ohne Spitzes; keins wie Glitzi oder Pünktchen', () => {
     const C = LAVA_ANIMAL_COLORS;
-    // der Glutklecks: Honig, Orange bis Gelb; ein Glanztropfen in Creme
-    for (const c of [C.honeyDeep, C.honey, C.honeyTop]) {
-      const [hue] = hueSat(c);
-      expect(hue, c).toBeGreaterThan(28);
-      expect(hue, c).toBeLessThan(50);
+    const colors = (id: LavaSpeciesId) => new Set(LAVA_FINE_MODELS[id].flatMap((p) => [p[6], p[7] ?? p[6]]));
+    const flames = (id: LavaSpeciesId) => LAVA_FINE_MODELS[id].filter((p) => p[6] === C.flameTip).length;
+    // Rot ist seit dem 06.12.2026 in der Lava-Welt gewollt: jedes Wesen zeigt es, in Flammen, Flügelspitzen oder Schirm
+    for (const id of LAVA_IDS.filter((x) => x !== 'lavawal')) {
+      expect(
+        [...colors(id)].some((c) => {
+          const [h, sat] = hueSat(c);
+          return (h < 15 || h > 330) && sat > 0.5;
+        }),
+        id,
+      ).toBe(true);
+      if (id !== 'glutqualle') expect(flames(id), id).toBeGreaterThan(0); // eine Flamme, die oben gelb leuchtet
     }
-    expect(LAVA_ANIMAL_FINE.glutklecks.extra.map((p) => p[6])).toEqual([C.cream]);
-    // das Dampfpuffchen ist weiß wie Dampf (nie grau, nur die Bäckchen in Apricot) und schwebt
-    for (const c of colors('dampfpuffchen')) expect([C.puff, C.puffShade, C.apricot, C.eye, '#ffffff'], c).toContain(c);
-    expect(Math.min(...LAVA_MODELS.dampfpuffchen.map((p) => p[2]))).toBeGreaterThan(0.1);
-    // der Bernsteinkäfer: zwei Flügeldecken in Bernstein, sechs Beinchen
-    expect(LAVA_MODELS.bernsteinkaefer.filter((p) => p[6] === C.beetle)).toHaveLength(2);
-    expect(LAVA_MODELS.bernsteinkaefer.filter((p) => p[2] === 0 && p[6] === C.head)).toHaveLength(6);
-    // das Bimsschäfchen: helle Wolle, Poren an den Seiten
-    expect(hueSat(C.pumice)[1]).toBeLessThan(0.5);
-    expect(LAVA_ANIMAL_FINE.bimsschaefchen.extra.filter((p) => p[6] === C.pore)).toHaveLength(2);
-    // Gürteltier: vier Bänder in Basaltgrau, drei Fugen in Bernstein
-    expect(LAVA_MODELS.guerteltier.filter((p) => p[6] === C.band && p[4] === 0.28)).toHaveLength(4);
-    expect(LAVA_MODELS.guerteltier.filter((p) => p[6] === C.amber)).toHaveLength(3);
-    // keins ein Verwandter von Glitzi (Mint oder Türkis)
+    expect(flames('phoenix')).toBeGreaterThanOrEqual(4); // Schopf und Schweif
+    expect(flames('glutdino')).toBe(4); // vier Flammenbüschel statt Rückenplatten
+    // der Phönix hat einen langen Flammenschweif, weit nach hinten
+    const back = (id: LavaSpeciesId) => Math.min(...LAVA_MODELS[id].map((p) => p[0]));
+    expect(back('phoenix')).toBeLessThan(-0.45);
+    // der Feuersalamander ist schlank und lang, schwarz mit Zitronengelb; ohne Pünktchens leuchtende Punkte
+    const sal = LAVA_MODELS.feuersalamander;
+    const len = Math.max(...sal.map((p) => p[0] + p[3])) - Math.min(...sal.map((p) => p[0]));
+    const wide = Math.max(...sal.map((p) => p[1] + p[4])) - Math.min(...sal.map((p) => p[1]));
+    expect(len / wide).toBeGreaterThan(2);
+    expect(sal.filter((p) => p[6] === C.lemon).length).toBeGreaterThanOrEqual(4);
+    expect(LAVA_FINE_MODELS.feuersalamander.filter((p) => p[9]?.halo && p[6] !== C.flameTip)).toEqual([]);
+    // die Glutqualle schwebt über dem Boden, das Seepferdchen steht aufrecht
+    expect(Math.min(...LAVA_MODELS.glutqualle.map((p) => p[2]))).toBeGreaterThan(0.05);
+    const horse = LAVA_MODELS.glutseepferdchen;
+    expect(Math.max(...horse.map((p) => p[2] + p[5]))).toBeGreaterThan(
+      1.5 * (Math.max(...horse.map((p) => p[0] + p[3])) - Math.min(...horse.map((p) => p[0]))),
+    );
+    // die Glutraupe: sechs Glieder abwechselnd Kohle und Glut
+    const seg = LAVA_MODELS.glutraupe.filter((p) => p[6] === C.coal || p[6] === C.ember).filter((p) => p[4] === 0.16);
+    expect(seg.map((p) => p[6])).toEqual([C.coal, C.ember, C.coal, C.ember, C.coal, C.ember]);
+    // keins ein Verwandter von Glitzi (Mint oder Türkis), keins schokobraun wie Pünktchen
     for (const id of LAVA_IDS)
       for (const c of colors(id)) {
-        const [h, s] = hueSat(c);
-        expect(h >= 140 && h <= 200 && s > 0.2, `${id} ${c}`).toBe(false);
+        const [h, sat] = hueSat(c);
+        expect(h >= 140 && h <= 200 && sat > 0.2, `${id} ${c}`).toBe(false);
+        expect(h >= 15 && h <= 35 && sat > 0.3 && parseInt(c.slice(1, 3), 16) < 0x90, `${id} ${c} schokobraun`).toBe(
+          false,
+        );
       }
-  });
-
-  it('im warmen Becken: ohne Beine, der Bauch liegt auf dem Sitzplatz, sonst wie das feine Modell', () => {
-    for (const id of ['wasserschwein', 'badeaeffchen'] as const) {
-      const bath = LAVA_BATHING[id];
-      const fine = LAVA_FINE_MODELS[id];
-      expect(Math.min(...bath.map((p) => p[2])), id).toBe(0);
-      expect(bath.length, id).toBe(fine.filter((p) => p[2] > 0).length); // nur die Beine fehlen
-      expect(
-        bath.filter((p) => p[8] && p[6] === '#ffffff'),
-        id,
-      ).toHaveLength(4); // Augen mit Glanzpunkt
-    }
   });
 });
 
-/** Bernsteinkäfer und Bimsschäfchen oben auf dem Terrassenberg (beim Kran): am großen Glutbaum bzw. am Steinmännchen */
-function onTop(seed: number, w: ReturnType<typeof lavaWorld>, first: (id: LavaSpeciesId) => Point): string[] {
+/** Die Wesen an Land wohnen an ihren Orten: Phönix am großen Glutbaum oben auf dem Terrassenberg, die anderen an ihrem Ding */
+function atHome(seed: number, w: ReturnType<typeof lavaWorld>, first: (id: LavaSpeciesId) => Point): string[] {
   const nest = fieldOf(seed, LAVA.nest);
   if (w.cell(...nest).deco !== 'glutbaum') return ['kein großer Glutbaum auf dem Terrassenberg'];
-  const near = (id: LavaSpeciesId, deco: string) =>
-    around(...first(id), 2).some(([u, v]) => w.cell(u, v).deco === deco) ? [] : [`${id} nicht bei ${deco}`];
-  const bad = [...near('bernsteinkaefer', 'glutbaum'), ...near('bimsschaefchen', 'cairn')];
-  for (const id of ['bernsteinkaefer', 'bimsschaefchen'] as const)
-    if (w.cell(...first(id)).h < 3) bad.push(`${id} nicht oben auf dem Terrassenberg`);
+  const near = (id: LavaSpeciesId, deco: string, r = 2) =>
+    around(...first(id), r).some(([u, v]) => w.cell(u, v).deco === deco) ? [] : [`${id} nicht bei ${deco}`];
+  const bad = [
+    ...near('phoenix', 'glutbaum'),
+    ...near('feuersalamander', 'glutstern'),
+    ...near('flaemmchen', 'glutblume'),
+    ...near('glutqualle', 'dampfloch'),
+    ...near('glutdino', 'splitter'),
+    ...near('glutraupe', 'lavafarn', 3),
+  ];
+  if (w.cell(...first('phoenix')).h < 3) bad.push('Phönix nicht oben auf dem Terrassenberg');
   return bad;
 }
 
 describe('Wohnorte, Lieblingsorte, Treffen', () => {
   it.each(SEEDS)(
-    'Seed %i: alle 32 Tiere wohnen auf eigenen, zu Fuß erreichbaren Feldern der Lava-Welt, die ersten an ihrem Lieblingsort',
+    'Seed %i: alle 24 Tiere an Land wohnen auf eigenen, zu Fuß erreichbaren Feldern der Lava-Welt, die ersten an ihrem Ort',
     (seed) => {
       const w = lavaWorld(seed);
       const reach = new Set(reachable(w, [], w.homes.lava.wake[0]!).map(key)); // das Bett selbst ist fest
@@ -289,25 +307,8 @@ describe('Wohnorte, Lieblingsorte, Treffen', () => {
           bad.push(`${id}: ${key(at)} ${c.ground}`);
       }
       const first = (id: LavaSpeciesId) => w.spawns.get(animalId('lava', id))!;
-      const near = (id: LavaSpeciesId, deco: string) =>
-        around(...first(id), 2).some(([x, y]) => w.cell(x, y).deco === deco);
-      // Wasserschwein und Badeäffchen im warmen Becken am See (#125 Aufgabe 5, Tierleben A)
-      for (const id of ['wasserschwein', 'badeaeffchen'] as const)
-        if (w.cell(...first(id)).perch !== 0) bad.push(`${id} nicht im warmen Becken`);
-      if (!near('dampfpuffchen', 'dampfloch')) bad.push('Dampfpuffchen fern vom Dampfgarten');
-      // der Glutklecks an der Glutpfütze am Bett, die Glutschnecke am Westufer des Sees
-      const [kx, ky] = first('glutklecks');
-      if (!yardOf(w.homes.lava.bed).puddle.some(([x, y]) => Math.max(Math.abs(kx - x), Math.abs(ky - y)) <= 2))
-        bad.push('Glutklecks fern der Glutpfütze');
-      const [sx, sy] = fieldOf(seed, LAVA.animals.find((a) => a.species === 'glutschnecke')!.at);
-      if (Math.hypot(first('glutschnecke')[0] - sx, first('glutschnecke')[1] - sy) > 3)
-        bad.push('Glutschnecke fern von ihrem Lieblingsort');
-      bad.push(...onTop(seed, w, first));
-      const pillars = fieldOf(seed, LAVA.zones.saeulen.at); // seit #125 Basalt statt Sand: gezählt wird die Gegend
-      if (
-        Math.hypot(first('guerteltier')[0] - pillars[0], first('guerteltier')[1] - pillars[1]) >= LAVA.zones.saeulen.r
-      )
-        bad.push('Gürteltier nicht zwischen den Säulen');
+      bad.push(...atHome(seed, w, first));
+      for (const id of LAVA_SWIMMERS) if (w.spawns.has(animalId('lava', id))) bad.push(`${id}: Wohnort an Land`);
       expect(bad, `Seed ${seed}`).toEqual([]);
     },
   );
@@ -326,7 +327,9 @@ describe('Wohnorte, Lieblingsorte, Treffen', () => {
         }
         const from = (Object.entries(DIRS) as [Dir, readonly [number, number]][]).find(([, [dx, dy]]) => {
           const [x, y] = [a.x - dx, a.y - dy];
-          return standHeight(w, [], x, y) !== null && canStep(w, [], x, y, a.x, a.y);
+          // auf den Glutstern (fest) läuft man nicht hinauf, aber an den Feuersalamander darauf heran
+          const onto = canStep(w, [], x, y, a.x, a.y) || w.cell(a.x, a.y).perch !== undefined;
+          return standHeight(w, [], x, y) !== null && onto;
         });
         if (!from) {
           bad.push(`${id}: kein Nachbarfeld`);
@@ -356,15 +359,17 @@ describe('Wohnorte, Lieblingsorte, Treffen', () => {
         for (const a of s.animals)
           if (
             ids.includes(a.id) &&
-            (standHeight(w, s.openGates, a.x, a.y) === null || w.cell(a.x, a.y).ground === 'lava')
+            // der Feuersalamander liegt auf dem Glutstern (fest, ein Sitzplatz), bis man ihn trifft
+            ((standHeight(w, s.openGates, a.x, a.y) === null && w.cell(a.x, a.y).perch === undefined) ||
+              w.cell(a.x, a.y).ground === 'lava')
           )
             bad.push(`${when}: ${a.id} auf ${a.x},${a.y}`);
       };
       // frei umher: 400 Takte
       for (let i = 0; i < 400; i++) s = step(s, w, { type: 'tick' }).state;
       check('frei');
-      // alle acht ersten Tiere folgen, die Figur geht vom Südufer des Glutsees den Saum entlang (#125: keine Brücke mehr)
-      const firsts = LAVA_IDS.map((id) => animalId('lava', id));
+      // alle sechs ersten Tiere an Land folgen, die Figur geht vom Südufer des Glutsees den Saum entlang (#125: keine Brücke mehr)
+      const firsts = LAND_IDS.map((id) => animalId('lava', id));
       s = {
         ...s,
         followers: firsts,
@@ -418,21 +423,24 @@ describe('Wohnorte, Lieblingsorte, Treffen', () => {
 describe('Leiste und Begegnung', () => {
   it('die Leiste zeigt in der Lava-Welt genau ihre acht Arten; getroffen genügt zum Abhaken', () => {
     const w = lavaWorld(1);
-    const s = { ...initialState(w, { openGates: [...OPEN] }), met: ['lava:dampfpuffchen', 'lava:badeaeffchen:3'] };
+    const s = {
+      ...initialState(w, { openGates: [...OPEN] }),
+      met: ['lava:glutqualle', 'lava:phoenix:3', 'lava:lavawal'],
+    };
     const groups = slots(s, 'lava');
     expect(groups).toHaveLength(1);
     const bar = groups[0]!;
     expect(bar.map((x) => x.species)).toEqual(LAVA_IDS);
-    expect(bar.filter((x) => x.met).map((x) => x.species)).toEqual(['badeaeffchen', 'dampfpuffchen']);
+    expect(bar.filter((x) => x.met).map((x) => x.species)).toEqual(['phoenix', 'lavawal', 'glutqualle']);
   });
 
   it('je Art eine Begegnung bei ihren Tieren, wo sie gerade sind, gefunden mit dem ersten getroffenen Tier, ohne Zeichen', () => {
     const w = lavaWorld(1);
     const s = initialState(w, { openGates: [...OPEN] });
-    expect(MEET_SIGHTS.map((x) => x.id)).toEqual(LAVA_IDS.map(meetId));
+    expect(MEET_SIGHTS.map((x) => x.id)).toEqual(LAND_IDS.map(meetId));
     expect(pack.sights).toEqual(expect.arrayContaining([...MEET_SIGHTS]));
     for (const [i, sight] of MEET_SIGHTS.entries()) {
-      const id = LAVA_IDS[i]!;
+      const id = LAND_IDS[i]!;
       const first = s.animals.find((a) => a.id === animalId('lava', id))!;
       expect(sight.cells(w, s)).toContainEqual([first.x, first.y]); // beim Tier, nicht auf seinem Tagesplatz (Nachtrag)
       expect(sight.roams).toBe(true);
@@ -459,7 +467,7 @@ describe('Leiste und Begegnung', () => {
         let r = rng * 7919;
         scatter(s, w, () => (r = (r * 48271) % 2147483647) / 2147483647); // ein neuer Morgen
         for (const [i, sight] of MEET_SIGHTS.entries()) {
-          const id = animalId('lava', LAVA_IDS[i]!);
+          const id = animalId('lava', LAND_IDS[i]!);
           const a = s.animals.find((x) => x.id === id)!;
           expect(sight.cells(w, s), id).toContainEqual([a.x, a.y]); // beim Tier
           expect(Math.max(Math.abs(a.spawn[0] - a.x), Math.abs(a.spawn[1] - a.y)), id).toBeLessThanOrEqual(1);
@@ -482,11 +490,12 @@ describe('Leiste und Begegnung', () => {
       };
       const ids = goalsOf(s, w, sightsOf([LAVA_PACK])).map((g) => g.sight.id);
       expect(ids).toEqual(expect.arrayContaining(LAVA_IDS.map(meetId)));
-      const met = { ...s, met: ['lava:wasserschwein', 'lava:bimsschaefchen:2'] };
+      const met = { ...s, met: ['lava:phoenix', 'lava:glutdino:2', 'lava:glutseepferdchen'] };
       const left = goalsOf(met, w, sightsOf([LAVA_PACK])).map((g) => g.sight.id);
-      expect(left).not.toContain(meetId('wasserschwein'));
-      expect(left).not.toContain(meetId('bimsschaefchen'));
-      expect(left).toContain(meetId('dampfpuffchen'));
+      expect(left).not.toContain(meetId('phoenix'));
+      expect(left).not.toContain(meetId('glutdino'));
+      expect(left).not.toContain(meetId('glutseepferdchen'));
+      expect(left).toContain(meetId('glutqualle'));
     },
   );
 

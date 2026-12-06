@@ -126,6 +126,7 @@ const PACK_TYPES: Record<PackEvent['type'], true> = {
   cairn: true,
   punkt: true,
   lavaort: true,
+  wesen: true,
 };
 const PACKED: ReadonlySet<string> = new Set(Object.keys(PACK_TYPES));
 const packed = (e: { type: string }): e is PackEvent => PACKED.has(e.type);
@@ -768,7 +769,7 @@ class LarmicMitwachsen extends HTMLElement {
     if (fx?.voice) this.sfx.say(fx.voice); // ein eingesprochener Satz (Wolkenwelt: „Halt dich gut fest!“)
     if (fx?.who) this.hops.set(fx.who, now);
     if (fx?.who && fx.heart) this.float('heart', fx.who, GAME_COLORS.heart, now + 150);
-    const [x, y, h] = [e.x, e.y, this.world.cell(e.x, e.y).h]; // Ort statt Wesen: die Glutschnecke auf der Tierinsel
+    const [x, y, h] = [e.x, e.y, this.world.cell(e.x, e.y).h]; // Ort statt Wesen: der Lavawal neben dem Topfboot
     const spot = { who: 'spot', x, y, age: 0 };
     if (fx?.heartAt !== undefined)
       this.floats.push({ ...spot, kind: 'heart', color: GAME_COLORS.heart, born: now + 150, z: h + fx.heartAt });
@@ -943,14 +944,14 @@ class LarmicMitwachsen extends HTMLElement {
   }
 
   /**
-   * Kleiner Trick beim ersten Treffen (`Species.greet`, mitwachsen-greet.ts): Die Haltung legt `glide` auf das Wesen;
-   * Tropfen beim Schütteln und das Leuchten im Haus der Schnecke glitzern (auch bei reduzierter Bewegung still)
+   * Kleiner Trick beim ersten Treffen (`Species.greet`, mitwachsen-greet.ts): Die Haltung legt `glide` auf das Wesen.
+   * Phönix, Flämmchen und Glutdino lodern dabei auf: ein paar Funken in Gelb, Orange und Rot, die verglühen (nicht bei
+   * reduzierter Bewegung); die Glieder der Glutraupe leuchten auf (ein stilles Glitzern, auch bei reduzierter Bewegung)
    */
   private greet(id: string, greet: Greet | undefined, now: number) {
     if (!greet) return;
     this.hops.set(`greet:${id}`, now);
-    if (greet === 'shake') this.burst(id, ['#ffffff', '#d8f0ff', '#bfe6f5'], 6, undefined, true);
-    if (greet === 'glow') this.burst(id, SPARKS.lava, 6, undefined, true);
+    if (greet !== 'drift' && greet !== 'stretch') this.burst(id, SPARKS.feuer, 8, undefined, greet === 'unroll');
   }
 
   /** Haltung des Tricks beim ersten Treffen, solange er läuft (sonst die Ruhehaltung `STILL`) */
@@ -1042,6 +1043,11 @@ class LarmicMitwachsen extends HTMLElement {
     if (packOnly(e)) return; // Säule, Grottenolm, Netz, Klingeltor: Bild und Ton aus dem Paket
     // Laternen-Tanne angezündet, Leuchtpilz geweckt, Türmchen gewachsen: Es bleibt (Bild und Ton aus dem Paket)
     if (e.type === 'treelamp' || e.type === 'caveshroom' || e.type === 'cavetower') return void this.save();
+    if (e.type === 'wesen') {
+      const at = { x: e.x, y: e.y, z: this.world.cell(e.x, e.y).h + 0.6 }; // Lavaschwimmer getroffen (#137): Herz, Glutfunken
+      this.floats.push({ who: 'spot', ...at, age: 0, kind: 'heart', color: GAME_COLORS.heart, born: now + 150 });
+      return void (this.burst('', SPARKS.feuer, 14, at), this.save());
+    }
     if (e.type === 'cairn') {
       if (!cheers(e)) return; // ein volles Steinmännchen klackt nur (Ton aus dem Paket), ohne Hüpfer und ohne Sichern
       // … wie am Brückenschalter der Wolkenwelt: Die Figur hüpft, am Steinmännchen glitzert es kurz in Weiß, Vanille und

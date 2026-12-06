@@ -110,6 +110,12 @@ export function blumenSpots(plan: readonly Planned[]): Point[] {
 }
 
 /**
+ * Oberkante der Platte des Glutsterns über seinem Feld: Dort liegt der Feuersalamander eingerollt (`Cell.perch`, #137
+ * Aufgabe 5), bis das Kind ihn trifft; das Bild der Platte (mitwachsen-lava-orte-look.ts) hat dieselbe Höhe
+ */
+export const STAR_TOP = 0.2;
+
+/**
  * Die festen Dinge der Orte setzen (aus `buildLava`, nach Zuhause, Fahrzeugen und Spielorten, vor der Suche, was man
  * erreicht): Glutstern samt Platz aus dunkler Kruste ringsum, Dampfgarten, Säulenwald, Obsidianfeld und die Glutblumen
  * am Rundweg; jedes nur auf freiem Boden mit allen acht Nachbarn begehbar. Liefert, wie viele es wurden
@@ -120,7 +126,8 @@ export function placeOrte(plan: readonly Planned[], at: At, map: Map<string, Cel
     const p = at(u, o);
     const c = map.get(key(...p));
     if (!bare(c) || !roomy(map, p)) return false;
-    map.set(key(...p), { ...c, deco, note, solid: true });
+    // auf dem Glutstern ein Sitzplatz: der Feuersalamander liegt dort eingerollt (#137 Aufgabe 5)
+    map.set(key(...p), { ...c, deco, note, solid: true, ...(deco === 'glutstern' && { perch: STAR_TOP }) });
     n++;
     return true;
   };

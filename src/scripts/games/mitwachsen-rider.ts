@@ -181,7 +181,7 @@ export type Vehicle = {
   onward?(s: Rider, world: World, at: End): { to: End; pos: number } | undefined;
   /**
    * Bei jedem Takt unterwegs, nachdem es weitergefahren ist (das Topfboot, #125 Aufgabe 3: fährt es an der Insel vorbei,
-   * gilt die Glutschnecke dort als getroffen); `from` der Fortschritt vor dem Takt (in derselben Runde: `from` ≤ `ride.pos`)
+   * gilt der Lavawal dort als getroffen); `from` der Fortschritt vor dem Takt (in derselben Runde: `from` ≤ `ride.pos`)
    */
   pass?(s: Rider, world: World, from: number, events: RideEvents): void;
   /** Rundfahrt (`RideRoute.loop`): so viele Runden fährt sie beim nächsten Einsteigen (1 bis `MAX_LAPS`; ohne: eine) */

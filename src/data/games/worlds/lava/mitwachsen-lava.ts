@@ -17,7 +17,7 @@ export type Spot = readonly [number, number];
 export type LavaHaunt = {
   species: LavaSpeciesId;
   at: Spot;
-  near?: 'glutbaum' | 'cairn' | 'dampfloch' | 'pfuetze';
+  near?: 'glutbaum' | 'glutstern' | 'dampfloch' | 'glutblume' | 'splitter' | 'pfuetze';
 };
 
 /**
@@ -116,8 +116,8 @@ export const LAVA = {
    * Runden). Der Topf schwimmt gleich vor dem Steg auf der Lava und gleitet einmal um die Insel des Kochtopfbergs: eine
    * Ellipse `loop` um die Mitte des Sees (vorn genau vor dem Steg, so beginnt und endet die Runde dort, ohne zu wenden).
    * Höhepunkte `marks` 1 bis 3 in der Reihe der Runde (vom Steg aus erst nach rechts), je die Stelle der Runde am
-   * nächsten bei der Lage: 1 am Ostufer an der kleinen Tierinsel `islet` (darauf sitzt die Glutschnecke, Kritik „Tiere
-   * passen nicht zu den Fahrten“; seit Aufgabe 5 sitzt der Glutklecks daneben), 2 hinten, wo eine große Blase im See bei
+   * nächsten bei der Lage: 1 am Ostufer an der kleinen Tierinsel `islet` (dort taucht seit #137 Aufgabe 5 der Lavawal
+   * neben dem Boot auf und pustet seine Feuerfontäne; bis dahin saßen Glutschnecke und Glutklecks darauf), 2 hinten, wo eine große Blase im See bei
    * `bubble` steigt, 3 am Westufer, wo der Kochtopfberg auf seiner Insel `answer` zurückpustet. Unterwegs wird er an
    * jedem Höhepunkt langsamer (`slow` Felder davor und danach) und wieder schneller
    */
@@ -145,8 +145,8 @@ export const LAVA = {
    * sein Halt unten `halt` (Basaltkreis am Rundweg) und sein Halt oben `top` (Basaltkreis auf dem Gipfel, neben dem großen
    * Glutbaum) liegen gleich weit vom Mast, eine Viertelrunde voneinander: Der Arm hebt den Topf am Halt unten, schwenkt
    * eine Viertelrunde und setzt ihn oben ab. `clear`: so hoch hängt der Topf über dem Gipfel, wenn er schwenkt. Hinunter
-   * geht es zu Fuß über die Terrassen oder mit der Obsidianrutsche; oben wohnen seit Aufgabe 5 Bimsschäfchen und
-   * Bernsteinkäfer
+   * geht es zu Fuß über die Terrassen oder mit der Obsidianrutsche; oben im großen Glutbaum nistet seit #137 Aufgabe 5
+   * der Phönix
    */
   crane: { at: [-11, 38] as Spot, r: 1, halt: [-8, 32] as Spot, top: [-17, 35] as Spot, clear: 0.7 },
   /** Halt des Glutballons in der Bucht (Basaltkreis, Aufgabe 6): `r` Felder ringsum eben und frei, rechts neben dem Zuhause */
@@ -270,32 +270,33 @@ export const LAVA = {
     ] as readonly Spot[],
   },
   /**
-   * Lieblingsorte der acht Arten (Aufgabe 3, Entwurf Teil C; seit #125 Aufgabe 5 „Jedes Wesen wohnt in seinem Lava-Ding“):
-   * Das erste Tier jeder Art wohnt dort, die anderen drei verteilt der Seed über die ganze Welt (`spawnsOf` in
-   * worlds/lava/mitwachsen-lava-tiere.ts). `at` ist der Platz [quer, vom Tor weg]; mit `near` zählt das Ding dieser Art,
-   * das dem Platz am nächsten liegt, und dort der nächste freie Wohnplatz. Wasserschwein und Badeäffchen im warmen
-   * Becken am Ostufer des Sees (`pool`, Tierleben A: Dort sitzen sie, bis man sie findet), Gürteltier zwischen den
-   * Säulen, Glutschnecke am Westufer des Sees (eine zweite sitzt auf der Tierinsel), der Glutklecks an der Glutpfütze
-   * am Bett (aus ihr hüpft er; ein zweiter sitzt auf der Tierinsel), das Dampfpuffchen im Dampfgarten hinten (aus den
-   * Dampflöchern steigt es), Bernsteinkäfer am großen Glutbaum und Bimsschäfchen beim Steinmännchen oben auf dem
-   * Terrassenberg (Kritik „Tiere passen nicht zu den Fahrten“: oben am Kran)
+   * Lieblingsorte der acht Feuerwesen (Aufgabe 3, Entwurf Teil C; seit #137 Aufgabe 5 „Acht Feuerwesen“, jedes Wesen an
+   * seinem Ort, jeder Ort mit einem Bewohner): Das erste Tier jeder Art wohnt dort, die anderen drei verteilt der Seed
+   * über die ganze Welt (`spawnsOf` in worlds/lava/mitwachsen-lava-tiere.ts). `at` ist der Platz [quer, vom Tor weg]; mit
+   * `near` zählt das Ding dieser Art, das dem Platz am nächsten liegt, und dort der nächste freie Wohnplatz. Der Phönix
+   * am großen Glutbaum auf dem Gipfel (oberer Halt des Hebekrans), der Feuersalamander auf dem Glutriss-Platz am
+   * Glutstern (er gibt dem Platz eine Aufgabe), das Flämmchen bei den Glutblumen am Rundweg, die Glutqualle im
+   * Dampfgarten zwischen den Dampflöchern, die Glutraupe im Farnhain (die Farne kommen erst nach den Wohnorten, darum
+   * ohne `near`), der Glutdino im Obsidianfeld an seiner Eierschale. Die beiden Lavaschwimmer (`LAVA_SWIMMERS`) haben
+   * keine Tiere, die umherlaufen; ihr Platz zählt nur für die Reihe der Leiste: der Lavawal im Glutsee an der
+   * Tierinsel (gezeichnet um die Insel des Kochtopfbergs), das Glutseepferdchen in der Glutpfütze am Bett
    */
   animals: [
-    { species: 'wasserschwein', at: [13, 15] },
-    { species: 'badeaeffchen', at: [14, 16] },
-    { species: 'guerteltier', at: [18, 35] },
-    { species: 'glutschnecke', at: [-13, 29] },
-    { species: 'glutklecks', at: [0, 8], near: 'pfuetze' },
-    { species: 'dampfpuffchen', at: [-14, 51], near: 'dampfloch' },
-    { species: 'bernsteinkaefer', at: [-18, 34], near: 'glutbaum' },
-    { species: 'bimsschaefchen', at: [-15, 36], near: 'cairn' },
+    { species: 'phoenix', at: [-18, 34], near: 'glutbaum' },
+    { species: 'feuersalamander', at: [-7, 63], near: 'glutstern' },
+    { species: 'lavawal', at: [6, 24] },
+    { species: 'glutseepferdchen', at: [0, 8], near: 'pfuetze' },
+    { species: 'flaemmchen', at: [9, 20], near: 'glutblume' },
+    { species: 'glutqualle', at: [-14, 51], near: 'dampfloch' },
+    { species: 'glutraupe', at: [0, 53] },
+    { species: 'glutdino', at: [10, 58], near: 'splitter' },
   ] satisfies readonly LavaHaunt[],
   /**
    * Das warme Becken (#125 Aufgabe 5, Tierleben A; Kritik „Zu viel am Bett“: das Becken kommt an den See): 2 × 2 Felder
-   * am Ostufer des Glutsees vorn an der Bucht gleich hinter dem Rundweg, nah genug, dass Glitzi vom Glutklecks an der
-   * Pfütze im Hof bis hierher lockt (höchstens `LURE` 25 Felder, in jeder Richtung des Tors), flach und begehbar, hellcremefarbenes Wasser in einem niedrigen
-   * Steinrand, darüber weiße Dampffäden. Jedes Feld ist ein Sitzplatz (`Cell.perch` 0): Wasserschwein und Badeäffchen
-   * sitzen darin und laufen nicht umher, bis man sie findet (`Species.roost`)
+   * am Ostufer des Glutsees vorn an der Bucht gleich hinter dem Rundweg, flach und begehbar, hellcremefarbenes Wasser in
+   * einem niedrigen Steinrand, darüber weiße Dampffäden; tritt die Figur hinein, spritzt es (#137 Aufgabe 2). Jedes Feld
+   * ist ein Sitzplatz (`Cell.perch` 0); bis #137 Aufgabe 5 saßen Wasserschwein und Badeäffchen darin, seitdem ist es der
+   * einzige Ort ohne Bewohner
    */
   pool: [
     [13, 15],
