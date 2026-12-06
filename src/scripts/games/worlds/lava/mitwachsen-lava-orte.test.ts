@@ -27,15 +27,22 @@ import {
   herzAt,
   herzBodies,
   herzParts,
+  hopBodies,
+  hopLifts,
+  hopSpots,
   orteBoxes,
   orteOf,
   puffParts,
+  threadAt,
+  threadBodies,
+  threadSpots,
   ventBodies,
   ventPuff,
 } from './mitwachsen-lava-orte-look';
 import { COOL_STEPS, GLUT_DAY, GLUT_NIGHT, ringColors } from '../../mitwachsen-glut-block';
 import { crustOf, view3d } from './view-3d';
 import { DOT, crustDot } from './mitwachsen-lava-look';
+import { organBoxes, pipeBoxes } from './mitwachsen-lava-spielorte-look';
 import { view } from './view-2d';
 
 const SEEDS = seedsFor(seedRange(1, 20));
@@ -335,6 +342,17 @@ describe('Orte statt Streu: Bild (#125 Aufgabe 4)', () => {
     expect(tops).toEqual([...tops].sort((a, b) => a - b));
     expect(new Set(tops).size).toBe(4);
     expect(orteBoxes(cell('lavanum'), 0, 0)).toBeNull();
+    // die festen Säulen des Säulenwalds sehen anders aus als die Säulen der Orgel, auf die man steigt: keine gemeinsame
+    // Farbe, kein Klangring, oben eine runde Kuppe (schmaler als der Stamm)
+    const colours = (boxes: readonly (readonly unknown[])[]) => new Set(boxes.flatMap((b) => [b[6], b[7]]));
+    const wald = colours(all('saeule'));
+    const orgel = colours(
+      [0, 1, 2].flatMap((n) => [...organBoxes(cell('lavaorgan', n), 3, 4), ...pipeBoxes(cell('lavapipe', n), 3, 4)]),
+    );
+    expect([...wald].filter((col) => orgel.has(col))).toEqual([]);
+    expect(wald.has(C.ring)).toBe(false);
+    const [stamm, ...kuppe] = orteBoxes(cell('saeule', 2), 0, 0)!;
+    for (const b of kuppe) expect(b[3]).toBeLessThan(stamm![3]);
     for (const d of [...SOLID_ORTE, 'lavafarn'] as const) expect(view.decos[d], d).toBe(view3d.decos[d]); // gleich in 2D und 3D
   });
 });
@@ -413,7 +431,7 @@ describe('Lava-Leben: stumm und ohne Licht (#125 Aufgabe 4)', () => {
   it('Herz des Sees: die große Fontäne steigt alle 20 bis 30 s, langsam, rund, ohne Licht und ohne Spritzer ans Ufer', () => {
     // Beginn jeder Fontäne über eine Stunde: Abstände 20 bis 30 s, nie im festen Takt
     const starts: number[] = [];
-    let was = false;
+    let was = herzAt(-50) !== null; // eine Fontäne, die schon vor 0 begann, zählt nicht
     for (let t = 0; t < 3_600_000; t += 50) {
       const on = herzAt(t) !== null;
       if (on && !was) starts.push(t);
@@ -449,5 +467,81 @@ describe('Lava-Leben: stumm und ohne Licht (#125 Aufgabe 4)', () => {
     for (const more of resting) expect(herzBodies(s, w, at(t, more))).toEqual([]);
     expect(herzBodies({ ...s, sleeping: true }, w, at(t))).toEqual([]);
     expect(herzBodies({ ...s, ride: { id: 'topf' } as State['ride'] }, w, at(t))).toEqual([]);
+  });
+
+  it('am Ufer: kleine Fontänen auf der Lava, drei Würfelchen hüpfen nacheinander einen Block, versetzt, ohne Licht; ruhen', () => {
+    const spots = hopSpots(w);
+    expect(spots).toHaveLength(LAVA.orte.fontaenen.length);
+    for (const p of spots) expect(w.cell(...p).ground).toBe('lava');
+    // am Ufer: in zwei Feldern liegt der Saum, nie auf der Bahn des Topfboots (`loop`) oder an der Tierinsel
+    const { loop, islet } = LAVA.topf;
+    for (const [u, o] of LAVA.orte.fontaenen) {
+      const [a, b] = LAVA.lake.at;
+      expect(((u - a) / LAVA.lake.rx) ** 2 + ((o - b) / LAVA.lake.ry) ** 2).toBeGreaterThan(0.6);
+      expect(((u - a) / loop.rx) ** 2 + ((o - b) / loop.ry) ** 2).toBeGreaterThan(1.1);
+      expect(Math.hypot(u - islet[0], o - islet[1])).toBeGreaterThan(3);
+    }
+    // je Fontäne: drei Hüpfer nacheinander, nie zwei Fontänen im Takt, die meiste Zeit Ruhe
+    const starts = spots.map((_, k) => {
+      const out: number[] = [];
+      let was = hopLifts(k, -50)[0] !== null;
+      for (let t = 0; t < 600_000; t += 50) {
+        const on = hopLifts(k, t)[0] !== null;
+        if (on && !was) out.push(t);
+        was = on;
+      }
+      return out;
+    });
+    const [every, jitter] = T.hop;
+    for (const list of starts) {
+      const gaps = list.slice(1).map((t, i) => t - list[i]!);
+      expect(Math.min(...gaps)).toBeGreaterThanOrEqual(every - 2 * jitter - 100);
+      expect(Math.max(...gaps)).toBeLessThanOrEqual(every + 2 * jitter + 100);
+      expect(new Set(gaps.map((g) => Math.round(g / 500))).size).toBeGreaterThan(3);
+    }
+    expect(starts[0]).not.toEqual(starts[1]);
+    let busy = 0;
+    for (let t = 0; t < 60_000; t += 50) if (hopLifts(0, t).some((l) => l !== null)) busy++;
+    expect(busy / 1200).toBeLessThan(0.35);
+    const t0 = starts[0]![0]!;
+    const [, , hop, step] = T.hop;
+    const mid = hopLifts(0, t0 + step + hop / 2);
+    expect(mid[1]).toBeGreaterThan(0.95); // Beginn auf 50 ms genau gemessen
+    expect(mid[0]).not.toBeNull();
+    const s = near(spots[0]!);
+    const bodies = hopBodies(s, w, at(t0 + step + hop / 2)).filter((b) => b.id.startsWith('lava:huepfer:0:'));
+    expect(bodies.length).toBeGreaterThanOrEqual(2);
+    const base = w.cell(...spots[0]!).h;
+    for (const b of bodies) {
+      expect(b.z - base).toBeLessThanOrEqual(1); // höchstens einen Block
+      expect(b.glow).toBeUndefined();
+      expect(b.parts.some((p) => p[9]?.halo)).toBe(false);
+      expect(b.parts.every((p) => Object.values(C.glut).includes(p[6]))).toBe(true);
+      expect(Math.hypot(b.x - spots[0]![0], b.y - spots[0]![1])).toBeLessThan(0.3);
+    }
+    for (const more of resting) expect(hopBodies(s, w, at(t0 + step + hop / 2, more))).toEqual([]);
+    expect(hopBodies({ ...s, sleeping: true }, w, at(t0 + step + hop / 2))).toEqual([]);
+  });
+
+  it('über dem See: weiße Dampffäden steigen einer nach dem anderen, nie alle zugleich; ruhen', () => {
+    const spots = threadSpots(w);
+    expect(spots).toHaveLength(LAVA.orte.faeden.length);
+    for (const p of spots) expect(w.cell(...p).ground).toBe('lava');
+    const [period, step, show] = T.thread;
+    expect(threadAt(0, 0)).toBe(0);
+    expect(threadAt(1, step)).toBe(0);
+    expect(threadAt(0, show + 1)).toBeNull();
+    for (let t = 0; t < period; t += 100)
+      expect(spots.filter((_, k) => threadAt(k, t) !== null).length).toBeLessThan(spots.length);
+    const s = near(spots[0]!);
+    const early = threadBodies(s, w, at(100)).find((b) => b.id === 'lava:faden:0')!;
+    const late = threadBodies(s, w, at(show - 100)).find((b) => b.id === 'lava:faden:0')!;
+    expect(late.z).toBeGreaterThan(early.z);
+    for (const p of early.parts) {
+      expect([p[6], p[7]].every((col) => col === C.steam.white || col === C.steam.shade)).toBe(true);
+      expect(p[9]?.halo).toBeUndefined();
+    }
+    for (const more of resting) expect(threadBodies(s, w, at(100, more))).toEqual([]);
+    expect(threadBodies({ ...s, sleeping: true }, w, at(100))).toEqual([]);
   });
 });

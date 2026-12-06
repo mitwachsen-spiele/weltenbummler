@@ -292,7 +292,9 @@ export const LAVA = {
    * rechts hinten, dunkle Splitter, die ab und zu glitzern; `glutriss` der Glutriss-Platz hinten links, ein Platz aus
    * dunkler Kruste mit dem Glutstern in der Mitte (fest: nichts Begehbares glüht); `farn` Farne rings um den großen Farn
    * im Farnhain (flach, begehbar, leuchten nie); `blumen`: Glutblumen am Rundweg, je `every` Felder des Rings eine,
-   * `out` Felder (sonst eins mehr) außerhalb des Rings, gleich hinter den Platten. Alles fest gesetzt, unabhängig vom Seed, und stumm;
+   * `out` Felder (sonst eins mehr) außerhalb des Rings, gleich hinter den Platten. An der Lava (Regeln aus A):
+   * `fontaenen` kleine Fontänen auf der Lava am Ufer des Glutsees (zwischen Ufer und Bahn des Topfboots, fern der
+   * Tierinsel), `faeden` weiße Dampffäden über dem See. Alles fest gesetzt, unabhängig vom Seed, und stumm;
    * nichts davon ist eine Sehenswürdigkeit (nur schön anzusehen, ruft nie). Ein Ding steht nur auf freiem Boden mit
    * allen acht Nachbarn begehbar (so stellt es keinen Durchgang zu)
    */
@@ -333,6 +335,17 @@ export const LAVA = {
       [0, 49],
     ] as readonly Spot[],
     blumen: { every: 4, out: 4 },
+    fontaenen: [
+      [-5, 20],
+      [5, 20],
+      [-7, 25],
+      [5, 28],
+    ] as readonly Spot[],
+    faeden: [
+      [-6, 22],
+      [6, 26],
+      [-2, 30],
+    ] as readonly Spot[],
   },
 } as const;
 
@@ -345,7 +358,10 @@ export const LAVA = {
  * (#125 Aufgabe 4): Die große Fontäne im Herz des Sees steigt etwa alle `herz[0]` ms (je Runde bis `herz[1]` früher oder
  * später, also alle 20 bis 30 s) und dauert `show` ms; im Dampfgarten pustet je Runde von `vent[0]` ms ein Dampfloch
  * nach dem anderen (je `vent[1]` ms später, ein Wölkchen steigt `vent[2]` ms); ein Obsidiansplitter glitzert alle
- * `glint[0]` ms (plus bis `glint[1]` je Splitter) für `glint[2]` ms
+ * `glint[0]` ms (plus bis `glint[1]` je Splitter) für `glint[2]` ms; eine kleine Fontäne am Ufer hüpft etwa alle
+ * `hop[0]` ms (je Fontäne und Runde bis `hop[1]` früher oder später), drei Würfelchen nacheinander, je `hop[3]` ms
+ * später, jedes `hop[2]` ms lang; ein Dampffaden über dem See steigt je Runde von `thread[0]` ms einer nach dem anderen
+ * (je `thread[1]` ms später), jeder `thread[2]` ms lang
  */
 export const LAVA_TIMES = {
   geyser: 9000,
@@ -361,6 +377,8 @@ export const LAVA_TIMES = {
   show: 5000,
   vent: [12_000, 1200, 2400] as const,
   glint: [5200, 2600, 600] as const,
+  hop: [9000, 2500, 1200, 450] as const,
+  thread: [15_000, 5000, 6000] as const,
 } as const;
 
 /** Platz der Lava-Welt hinter ihrem Tor (`Region.room` der Gegend `lava`): Fläche samt Rand, Abstand ringsum */
@@ -450,7 +468,7 @@ export const LAVA_COLORS = {
   /**
    * Orte statt Streu (#125 Aufgabe 4): Glutblumen am Rundweg mit Kelchen in Bernstein und Honig (weicher Schein, nie Rot,
    * keine Flamme), Dampflöcher im Dampfgarten (heller Steinring, dunkles Loch, Dampf weiß aus `steam`), Farn im Farnhain
-   * in Oliv (flach, leuchtet nie); Säulen des Säulenwalds wie die der Orgel (`column`, `ring`), Splitter des
+   * in Oliv (flach, leuchtet nie); Säulen des Säulenwalds dunkel aus `basalt` und `shade` (anders als die Orgel), Splitter des
    * Obsidianfelds wie die Rutsche (`obsidian`, Glitzern in `gloss`); der Glutstern: Risse in Honig mit hellem Herz auf
    * einer dunklen Basaltplatte (fest, weicher Schein nur an der Platte, nie auf dem Boden)
    */

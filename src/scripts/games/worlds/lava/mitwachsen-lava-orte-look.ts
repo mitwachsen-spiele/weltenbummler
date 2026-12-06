@@ -1,9 +1,11 @@
 // Aussehen der Orte und des Lava-Lebens der Lava-Welt (#125 Aufgabe 4 „Lava-Leben“, Orte statt Streu und der See als
 // Herz), gleich für 2D und 3D – rein, ohne DOM und Three.js. Glutblumen am Rundweg (Kelche in Bernstein und Honig mit
 // weichem Schein, nie Rot, keine Flamme), Dampflöcher im Dampfgarten (heller Steinring, dunkles Loch; reihum steigt ein
-// kleines weißes Wölkchen, `ventBodies`), Basaltsäulen des Säulenwalds (verschieden hoch, heller Klangring wie an der
-// Orgel), Obsidiansplitter (dunkel, ab und zu glitzert einer kurz, `glintBodies`), der Glutstern (dunkle Platte mit
-// Rissen in Honig wie ein Stern, fest), Farn im Farnhain (flach, begehbar, leuchtet nie). Im Herz des Glutsees steigt alle
+// kleines weißes Wölkchen, `ventBodies`), Basaltsäulen des Säulenwalds (verschieden hoch, dunkel mit runder Kuppe, ohne
+// Klangring: anders als die begehbare Orgel), Obsidiansplitter (dunkel, ab und zu glitzert einer kurz, `glintBodies`),
+// der Glutstern (dunkle Platte mit Rissen in Honig wie ein Stern, fest), Farn im Farnhain (flach, begehbar, leuchtet
+// nie). An der Lava: kleine Fontänen am Ufer des Glutsees (drei Honig-Würfelchen hüpfen nacheinander einen Block hoch,
+// je Runde versetzt, `hopBodies`) und weiße Dampffäden über dem See (`threadBodies`). Im Herz des Glutsees steigt alle
 // 20 bis 30 s langsam eine große Fontäne aus Blöcken auf, oben zerfällt sie in Würfelchen und sinkt zurück
 // (`herzBodies`): ohne Licht auf dem Boden, ohne Spritzer ans Ufer. Alles stumm. Bewegtes ruht bei reduzierter Bewegung,
 // bei „Kamera bewegen: aus“ (`calm`), in der Nacht und im Schlaf (dann schläft die Lava-Welt). Teil des Welt-Pakets der
@@ -80,17 +82,18 @@ export function fernBoxes(c: Cell, x: number, y: number): Box[] {
 export const columnTall = (note: number) => 1 + 0.45 * Math.max(0, Math.min(3, note));
 
 /**
- * Basaltsäule des Säulenwalds: zwei gekreuzte Blöcke wie die Säulen der Orgel (eckig, sechsseitig zu lesen), oben ein
- * heller Klangring und ein flacher Deckel; je `note` verschieden hoch
+ * Basaltsäule des Säulenwalds: ein dunkler, gerader Stamm aus einem Block (Seiten `C.shade`, oben `C.basalt`), oben eine
+ * runde, gestufte Kuppe in Basalt, ohne Klangring; je `note` verschieden hoch. Bewusst anders als die Säulen der
+ * Säulenorgel (gekreuzte Blöcke in `C.column` mit hellem Klangring), auf die man steigen kann: Diese hier sind fest
  */
 export function columnBoxes(c: Cell, x: number, y: number): Box[] {
   const h = c.h;
   const t = columnTall(c.note ?? 0);
-  const [side, top] = C.column;
+  const [dark, mid] = C.basalt;
   return [
-    [x + 0.24, y + 0.28, h, 0.52, 0.44, t, side, top, undefined, STEIN],
-    [x + 0.28, y + 0.24, h, 0.44, 0.52, t, side, top, undefined, STEIN],
-    [x + 0.26, y + 0.26, h + t - 0.3, 0.48, 0.48, 0.06, C.ring, C.ring],
+    [x + 0.24, y + 0.24, h, 0.52, 0.52, t, C.shade, dark, undefined, STEIN],
+    [x + 0.3, y + 0.3, h + t, 0.4, 0.4, 0.08, dark, mid, undefined, STEIN],
+    [x + 0.38, y + 0.38, h + t + 0.08, 0.24, 0.24, 0.06, dark, mid, undefined, STEIN],
   ];
 }
 
@@ -263,6 +266,110 @@ export function glintBodies(state: State, world: World, at: RideAt): readonly Ri
   });
 }
 
+/* ---------- An der Lava: kleine Fontänen am Ufer und Dampffäden über dem See ---------- */
+
+/** Wo die drei Würfelchen einer kleinen Fontäne aufsteigen (eng beieinander, im Feld) */
+const HOP_AT = [
+  [-0.14, -0.06],
+  [0.12, -0.1],
+  [0, 0.14],
+] as const;
+
+/**
+ * Höhen der drei Würfelchen der kleinen Fontäne `k` zur Zeit `now` (je 0 … 1, ein Bogen hinauf und zurück, null: das
+ * Würfelchen ruht gerade). Runde r der Fontäne beginnt bei r · `hop[0]` ms plus einem festen Versatz je Fontäne, dazu
+ * je Runde bis ± `hop[1]` ms: So hüpfen sie nie zugleich und nie im Takt
+ */
+export function hopLifts(k: number, now: number): readonly (number | null)[] {
+  const [every, jitter, hop, step] = T.hop;
+  const shift = k * Math.round(every / 2.7);
+  const r0 = Math.floor((now - shift) / every);
+  const out: (number | null)[] = [null, null, null];
+  for (const r of [r0 + 1, r0, r0 - 1]) {
+    const start = shift + r * every + ((hash(125, k, r, 9) % (2 * jitter + 1)) - jitter);
+    HOP_AT.forEach((_, i) => {
+      const p = (now - start - i * step) / hop;
+      if (p >= 0 && p < 1) out[i] = 4 * p * (1 - p);
+    });
+  }
+  return out;
+}
+
+/** Ein Würfelchen der kleinen Fontäne: Honig mit hellem Glanz obenauf, ohne Licht */
+const HOP: readonly Part[] = [[-0.08, -0.08, 0, 0.16, 0.16, 0.16, C.glut.yellow, C.glut.glint]];
+
+/** Felder einer Liste von Lagen auf der Lava (je Welt und Liste einmal gesucht) */
+type Spots = readonly (readonly [number, number])[];
+const onLava = new WeakMap<World, Map<Spots, readonly Point[]>>();
+function lavaSpots(world: World, list: Spots): readonly Point[] {
+  let known = onLava.get(world);
+  if (!known) onLava.set(world, (known = new Map<Spots, readonly Point[]>()));
+  let out = known.get(list);
+  if (!out) {
+    const at = lavaField(world);
+    out = at ? list.map(([u, o]) => at(u, o)).filter((p) => world.cell(...p).ground === 'lava') : [];
+    known.set(list, out);
+  }
+  return out;
+}
+
+/** Die Felder der kleinen Fontänen am Ufer (`LAVA.orte.fontaenen`) in dieser Welt */
+export const hopSpots = (world: World) => lavaSpots(world, LAVA.orte.fontaenen);
+/** Die Felder der Dampffäden über dem See (`LAVA.orte.faeden`) in dieser Welt */
+export const threadSpots = (world: World) => lavaSpots(world, LAVA.orte.faeden);
+
+/** Kleine Fontänen am Ufer des Glutsees: drei Würfelchen hüpfen nacheinander höchstens einen Block; stumm, ohne Licht */
+export function hopBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
+  if (resting(state, world, at)) return [];
+  return hopSpots(world).flatMap(([x, y], k) => {
+    const z = world.cell(x, y).h;
+    return hopLifts(k, at.now).flatMap((lift, i): RideBody[] => {
+      const [dx, dy] = HOP_AT[i] ?? [0, 0];
+      if (lift === null) return [];
+      return [
+        {
+          id: `lava:huepfer:${k}:${i}`,
+          key: 'lava:huepfer',
+          x: x + dx,
+          y: y + dy,
+          z: z + 0.84 * lift,
+          dir: 's',
+          parts: HOP,
+          foot: 0,
+        },
+      ];
+    });
+  });
+}
+
+/**
+ * Wie weit der Dampffaden `k` gerade ist (0 … 1), null: gerade keiner. Je Runde von `thread[0]` ms steigt einer nach
+ * dem anderen, je `thread[1]` ms später
+ */
+export function threadAt(k: number, now: number): number | null {
+  const [period, step, show] = T.thread;
+  const phase = (((now - k * step) % period) + period) % period;
+  return phase < show ? phase / show : null;
+}
+
+/** Dampffaden: drei dünne weiße Stücke übereinander, jedes etwas schmaler und leicht versetzt (kein Rauch, nie grau) */
+const THREAD: readonly Part[] = [
+  [-0.05, -0.05, 0, 0.1, 0.1, 0.34, C.steam.shade, C.steam.white],
+  [-0.02, -0.06, 0.4, 0.08, 0.08, 0.3, C.steam.white, C.steam.white],
+  [-0.06, -0.02, 0.76, 0.06, 0.06, 0.24, C.steam.white, C.steam.white],
+];
+
+/** Dampffäden über dem Glutsee: steigen langsam einer nach dem anderen; stumm, ruhen wie alles Lava-Leben */
+export function threadBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
+  if (resting(state, world, at)) return [];
+  return threadSpots(world).flatMap(([x, y], k): RideBody[] => {
+    const p = threadAt(k, at.now);
+    if (p === null) return [];
+    const z = world.cell(x, y).h + 0.3 + 1.2 * p;
+    return [{ id: `lava:faden:${k}`, key: 'lava:faden', x, y, z, dir: 's', parts: THREAD, foot: 0 }];
+  });
+}
+
 /* ---------- Der See als Herz: die große stumme Fontäne ---------- */
 
 /** So viele Stufen hat das Bild der Fontäne (je Stufe ein Modell) */
@@ -277,7 +384,7 @@ export const HERZ_TALL = 2.4;
 export function herzAt(now: number): number | null {
   const [every, jitter] = T.herz;
   const k = Math.floor(now / every);
-  for (const r of [k, k - 1]) {
+  for (const r of [k + 1, k, k - 1]) {
     const start = r * every + ((hash(125, r, 7) % (2 * jitter + 1)) - jitter);
     const t = now - start;
     if (t >= 0 && t < T.show) return t / T.show;

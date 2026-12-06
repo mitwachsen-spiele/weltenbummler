@@ -112,8 +112,11 @@ export function markBodies(state: State, world: World): RideBody[] {
   });
 }
 
-/** So oft hüpft die kleine Fontäne der Glutpfütze (ms), so lange dauert ein Hüpfer */
-export const FOUNTAIN = { every: 5200, hop: 1400 } as const;
+/**
+ * So oft hüpft die kleine Fontäne der Glutpfütze (ms), so lange dauert ein Hüpfer; je Runde hüpfen drei Tropfen
+ * nacheinander, je `step` ms später (#125 Aufgabe 4, Fontänenhof: drei kleine Hüpfer statt einem)
+ */
+export const FOUNTAIN = { every: 7000, hop: 1400, step: 600 } as const;
 
 /**
  * Höhe des Tropfens der kleinen Fontäne zur Zeit `now` (ms; 0 … 1, ein Bogen hinauf und zurück), null: gerade keiner.
@@ -144,20 +147,43 @@ export function dropParts(stage: number): readonly Part[] {
   return parts;
 }
 
+/** Wo die drei Tropfen in der Pfütze (2 × 2 Felder) aufsteigen, von ihrer Mitte aus */
+export const PUDDLE_DROPS = [
+  [-0.4, -0.3],
+  [0.35, -0.2],
+  [-0.05, 0.4],
+] as const;
+
+/** Höhen der drei Tropfen zur Zeit `now` (je 0 … 1 oder null), nacheinander je `FOUNTAIN.step` ms später */
+export const puddleLifts = (now: number) => PUDDLE_DROPS.map((_, i) => fountainLift(now - i * FOUNTAIN.step));
+
 /**
- * Die kleine Fontäne in der Glutpfütze am Kachelofen-Bett (#125 Aufgabe 2, Bett-Tor C): stumm, ohne Licht auf dem Boden;
- * bei reduzierter Bewegung, bei „Kamera bewegen: aus“ und nachts im Schlaf nie
+ * Die kleine Fontäne in der Glutpfütze am Kachelofen-Bett (#125 Aufgabe 2, Bett-Tor C; seit Aufgabe 4 drei kleine
+ * Hüpfer nacheinander): stumm, ohne Licht auf dem Boden; bei reduzierter Bewegung, bei „Kamera bewegen: aus“ und nachts
+ * im Schlaf nie
  */
 export function fountainBodies(state: State, world: World, at: RideAt): RideBody[] {
   if (at.reduced || at.calm || state.sleeping || !inLava(world, state)) return [];
-  const lift = fountainLift(at.now);
   const bed = world.homes.lava?.bed;
-  if (lift === null || !bed) return [];
+  if (!bed) return [];
   const [[dx, dy] = [0, 0]] = LAVA.yard.puddle;
   const [x, y] = [bed[0] + dx + 0.5, bed[1] + dy + 0.5]; // Mitte der Pfütze (2 × 2 Felder)
   if (world.cell(Math.floor(x), Math.floor(y)).ground !== 'lava') return [];
-  const stage = Math.round(lift * 4);
-  return [
-    { id: 'lava:fontaene', key: `lava:fontaene:${stage}`, x, y, z: 0, dir: 's', parts: dropParts(stage), foot: 0 },
-  ];
+  return puddleLifts(at.now).flatMap((lift, i): RideBody[] => {
+    const [ox, oy] = PUDDLE_DROPS[i] ?? [0, 0];
+    if (lift === null) return [];
+    const stage = Math.round(lift * 3); // kleine Hüpfer: höchstens Stufe 3 von 4
+    return [
+      {
+        id: `lava:fontaene:${i}`,
+        key: `lava:fontaene:${stage}`,
+        x: x + ox,
+        y: y + oy,
+        z: 0,
+        dir: 's',
+        parts: dropParts(stage),
+        foot: 0,
+      },
+    ];
+  });
 }

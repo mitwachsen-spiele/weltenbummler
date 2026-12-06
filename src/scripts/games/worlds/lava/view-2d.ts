@@ -45,7 +45,7 @@ import {
   playDeco,
 } from './mitwachsen-lava-spielorte-look';
 import { lavaNight, nightBodies } from './mitwachsen-lava-nacht-look';
-import { glintBodies, herzBodies, orteDeco, ventBodies } from './mitwachsen-lava-orte-look';
+import { glintBodies, herzBodies, hopBodies, orteDeco, threadBodies, ventBodies } from './mitwachsen-lava-orte-look';
 
 /** Töne von Geysiren, Blasen und Schlamm (je Wolke bzw. Blase einmal) */
 const sound = new WetterSound();
@@ -129,6 +129,8 @@ export const view: View2D = {
     ...festBodies(state, world, at), // nach der Festfahrt des Glutballons fünf Dampfwölkchen (Aufgabe 10)
     ...ventBodies(state, world, at), // Lava-Leben (#125 Aufgabe 4), stumm: Wölkchen reihum im Dampfgarten,
     ...glintBodies(state, world, at), // Glitzern im Obsidianfeld
+    ...hopBodies(state, world, at), // kleine Fontänen am Ufer des Glutsees
+    ...threadBodies(state, world, at), // Dampffäden über dem See
     ...herzBodies(state, world, at), // und die große Fontäne im Herz des Glutsees
   ],
   // Wetter und Licht; die Höhepunkte des Topfboots unterwegs, das Glockenspiel des Hebekrans oben

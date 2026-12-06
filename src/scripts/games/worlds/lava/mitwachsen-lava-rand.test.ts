@@ -14,6 +14,8 @@ import {
   dropParts,
   fountainBodies,
   fountainLift,
+  PUDDLE_DROPS,
+  puddleLifts,
   markBodies,
   markParts,
 } from './mitwachsen-lava-rand-look';
@@ -71,7 +73,7 @@ describe('Lava-Welt: Wegzeichen und Kochtopfberg', () => {
   });
 });
 
-describe('Lava-Welt: kleine Fontäne in der Glutpfütze am Bett (Bett-Tor C)', () => {
+describe('Lava-Welt: kleine Fontäne in der Glutpfütze am Bett (Bett-Tor C, seit #125 Aufgabe 4 drei Hüpfer)', () => {
   it('selten und kurz: ein Bogen hinauf und zurück, die meiste Zeit keiner', () => {
     expect(FOUNTAIN.every).toBeGreaterThanOrEqual(4000);
     expect(fountainLift(0)).toBe(0);
@@ -80,24 +82,37 @@ describe('Lava-Welt: kleine Fontäne in der Glutpfütze am Bett (Bett-Tor C)', (
     let on = 0;
     for (let t = 0; t < 60_000; t += 50) if (fountainLift(t) !== null) on++;
     expect(on / 1200).toBeLessThan(0.35);
+    // drei kleine Hüpfer nacheinander, alle drei zusammen noch weniger als die halbe Zeit
+    let any = 0;
+    for (let t = 0; t < 60_000; t += 50) if (puddleLifts(t).some((l) => l !== null)) any++;
+    expect(any / 1200).toBeLessThan(0.5);
+    expect(puddleLifts(FOUNTAIN.hop / 2)).toEqual([1, expect.any(Number), null]);
+    expect(puddleLifts(FOUNTAIN.step * 2 + FOUNTAIN.hop / 2)[2]).toBeCloseTo(1);
+    expect(FOUNTAIN.hop + 2 * FOUNTAIN.step).toBeLessThan(FOUNTAIN.every);
   });
 
   it('der Tropfen über der Pfütze: Honig ohne Rot, ohne Licht auf dem Boden; nie bei reduzierter Bewegung, ruhiger Kamera oder im Schlaf', () => {
     const world = w();
     const s = inLava();
     const at = { ...AT, now: FOUNTAIN.hop / 2 };
-    const [drop] = fountainBodies(s, world, at);
-    expect(drop).toBeDefined();
+    const drops = fountainBodies(s, world, at);
+    expect(drops.map((d) => d.id)).toEqual(['lava:fontaene:0', 'lava:fontaene:1']);
     const [dx, dy] = LAVA.yard.puddle[0]!;
     const bed = world.homes.lava.bed;
-    expect([drop!.x, drop!.y]).toEqual([bed[0] + dx + 0.5, bed[1] + dy + 0.5]);
+    const mid = [bed[0] + dx + 0.5, bed[1] + dy + 0.5] as const;
     expect(world.cell(bed[0] + dx, bed[1] + dy).ground).toBe('lava');
-    expect(drop!.glow).toBeUndefined();
-    expect(drop!.parts.every((p) => !p[9]?.halo)).toBe(true);
+    // jeder Tropfen in der Pfütze (2 × 2 Felder um ihre Mitte), klein: höchstens Stufe 3
+    for (const [ox, oy] of PUDDLE_DROPS) expect(Math.max(Math.abs(ox), Math.abs(oy))).toBeLessThan(0.5);
+    expect([drops[0]!.x, drops[0]!.y]).toEqual([mid[0] + PUDDLE_DROPS[0][0], mid[1] + PUDDLE_DROPS[0][1]]);
+    expect(drops[0]!.key).toBe('lava:fontaene:3');
+    for (const drop of drops) {
+      expect(drop.glow).toBeUndefined();
+      expect(drop.parts.every((p) => !p[9]?.halo)).toBe(true);
+    }
     for (const stage of [0, 1, 2, 3, 4]) expect(colors(dropParts(stage)).filter(red)).toEqual([]);
     expect(fountainBodies(s, world, { ...at, reduced: true })).toEqual([]);
     expect(fountainBodies(s, world, { ...at, calm: true })).toEqual([]);
     expect(fountainBodies({ ...s, sleeping: true }, world, at)).toEqual([]);
-    expect(fountainBodies(s, world, { ...AT, now: FOUNTAIN.hop + 10 })).toEqual([]);
+    expect(fountainBodies(s, world, { ...AT, now: FOUNTAIN.hop + 2 * FOUNTAIN.step + 10 })).toEqual([]);
   });
 });
