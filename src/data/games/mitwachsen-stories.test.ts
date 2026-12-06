@@ -19,6 +19,7 @@ describe('Geschichten der Klangsteine', () => {
         'wolkenbett',
         'lavabett',
         'wolken-offen',
+        'lava-offen',
       ].sort(),
     );
     expect(Object.keys(STORY_TEXTS).sort()).toEqual(Object.keys(STORIES).sort());
@@ -70,6 +71,14 @@ describe('Geschichten der Klangsteine', () => {
     });
     for (const s of Object.values(STORY_TEXTS)) expect(s.text, s.title).not.toMatch(/Gefahr/i);
     expect(STORIES.grube.melody.notes.length).toBeGreaterThan(4);
+  });
+
+  it('die Lava-Geschichte hat zwei Fassungen (#125 Aufgabe 6): gleicher erster Satz, gleiche Melodie, ruhig', () => {
+    const [first, open] = [STORY_TEXTS.lava, STORY_TEXTS['lava-offen']];
+    expect(first.text.split('. ')[0]).toBe(open.text.split('. ')[0]);
+    expect(open.text.split('. ')[1]).toMatch(/^Jetzt ist das Tor offen, weil Pünktchen/);
+    expect(open.text).not.toMatch(/Feuer|heiß|brennt|Flamme/);
+    expect(STORIES['lava-offen'].melody).toEqual(STORIES.lava.melody);
   });
 
   it('die Geschichte am Kachelofen-Bett (#96, Aufgabe 2): sagt „Lava-Welt“, die Tor-Geschichte bleibt „Lavaberge“', () => {

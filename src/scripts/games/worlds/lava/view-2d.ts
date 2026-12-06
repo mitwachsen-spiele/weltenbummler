@@ -47,7 +47,7 @@ import {
   playBodies,
   playDeco,
 } from './mitwachsen-lava-spielorte-look';
-import { lavaNight, nightBodies } from './mitwachsen-lava-nacht-look';
+import { bedPotBodies, lavaNight, nightBodies } from './mitwachsen-lava-nacht-look';
 import { glintBodies, herzBodies, hopBodies, orteDeco, threadBodies, ventBodies } from './mitwachsen-lava-orte-look';
 
 /** Töne von Geysiren, Blasen und Schlamm (je Wolke bzw. Blase einmal) */
@@ -128,6 +128,7 @@ export const view: View2D = {
     ...topfBodies(state, world, at),
     ...kranBodies(state, world, at),
     ...playBodies(state, world, at), // Spielorte (Aufgabe 10): Kullerglut, Ziffern, Obsidianrutsche
+    ...bedPotBodies(state, world, at), // der kleine Topf oben auf dem Kachelofen-Bett (#125 Aufgabe 6)
     ...nightBodies(state, world, at), // Gute Nacht am Kachelofen-Bett (Aufgabe 10)
     ...festBodies(state, world, at), // nach der Festfahrt des Glutballons fünf Dampfwölkchen (Aufgabe 10)
     ...ventBodies(state, world, at), // Lava-Leben (#125 Aufgabe 4), stumm: Wölkchen reihum im Dampfgarten,

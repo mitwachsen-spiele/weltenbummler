@@ -297,6 +297,10 @@ Das Kind kann noch nicht lesen, darum erzählen die Geschichten Klangsteine. Ein
 
 > Hinter diesem Tor sind hohe Berge, und ganz oben dampft es ein bisschen, so wie bei einem Kochtopf. Das sieht wilder aus, als es ist. Dort leben Salamander mit leuchtend orangen Punkten, die sich gern auf die warmen Steine legen und blinzeln. Wenn das Tor einmal aufgeht, bleiben wir auf den Wegen, dann kann gar nichts passieren.
 
+**Am offenen Lavator** (`lava-offen`, zweite Fassung: Klangstein vor dem offenen Lavator und an der Mündung in der Lava-Welt rechts vom Damm, seit #125 Aufgabe 6, mit derselben Melodie, der erste Satz gleich; Text noch nicht vom Vater freigegeben)
+
+> Hinter diesem Tor sind hohe Berge, und ganz oben dampft es ein bisschen, so wie bei einem Kochtopf. Jetzt ist das Tor offen, weil Pünktchen angeklopft hat: tock, tock. Über den Damm kommst du zum Kachelofen-Bett. Ein Weg führt rund um den Lava-See und immer wieder nach Hause. Mit dem Topfboot schwimmst du um die Insel, und der Kran hebt dich auf den Berg.
+
 **Tor zur Höhlenwelt** (`hoehle`)
 
 > Hinter diesem Tor geht es unter die Erde, in eine große Höhle. Dunkel ist es dort nur ein bisschen, und die Laterne macht es hell. An den Wänden wachsen Kristalle, die in allen Farben glitzern. Eine Fledermaus wohnt da. Sie schläft am Tag mit dem Kopf nach unten und wacht erst auf, wenn du ins Bett gehst. Vielleicht weckst du sie später einmal.

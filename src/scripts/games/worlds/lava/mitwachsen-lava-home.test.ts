@@ -143,6 +143,36 @@ describe('Lava-Welt, Zuhause im Dampftal', () => {
       expect(all, `Seed ${seed}`).toEqual({ pumpkin: 2, warmspring: 1, warmstone: 1 });
     },
   );
+
+  it.each(SEEDS)(
+    'Seed %i: Klangstein des Lavators rechts der Mündung (lava-offen, #125 Aufgabe 6): fest, in Höhe des Bodens, zu Fuß erreichbar, fern vom Zuhause',
+    (seed) => {
+      const w = lavaWorld(seed);
+      const p = w.stones.get('lava-offen');
+      expect(p, `Seed ${seed}`).toBeDefined();
+      const [sx, sy] = p!;
+      const c = w.cell(sx, sy);
+      expect([c.deco, c.story, c.solid, c.h, w.realm(sx, sy)], `Seed ${seed}`).toEqual([
+        'klangstein',
+        'lava-offen',
+        true,
+        LAVA.floor,
+        'lava',
+      ]);
+      const home = w.homes.lava;
+      const reach = new Set(reachable(w, ['lava'], home.wake[0]!).map(([x, y]) => key(x, y)));
+      expect(
+        N4.some(([dx, dy]) => reach.has(key(sx + dx, sy + dy))),
+        `Seed ${seed}`,
+      ).toBe(true);
+      expect(Math.hypot(sx - home.bed[0], sy - home.bed[1]), `Seed ${seed}`).toBeGreaterThan(home.meadow + 1);
+      // kein Nachbar ist Lava (der Stein steht nicht am Glutsaum)
+      expect(
+        N4.filter(([dx, dy]) => w.cell(sx + dx, sy + dy).ground === 'lava'),
+        `Seed ${seed}`,
+      ).toEqual([]);
+    },
+  );
 });
 
 describe('Lava-Welt, Zuhause: Aussehen in 2D und 3D', () => {

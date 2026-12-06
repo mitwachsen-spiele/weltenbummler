@@ -57,6 +57,10 @@ export const STORY_TEXTS: Record<StoryId, { title: string; text: string }> = {
     title: 'Am Wolkenbett',
     text: 'Hier oben schlafen die Wolken. Wenn du müde bist, deckt dich das Wolkenbett zu, und die Sterne sagen Gute Nacht.',
   },
+  'lava-offen': {
+    title: 'Am offenen Lavator',
+    text: 'Hinter diesem Tor sind hohe Berge, und ganz oben dampft es ein bisschen, so wie bei einem Kochtopf. Jetzt ist das Tor offen, weil Pünktchen angeklopft hat: tock, tock. Über den Damm kommst du zum Kachelofen-Bett. Ein Weg führt rund um den Lava-See und immer wieder nach Hause. Mit dem Topfboot schwimmst du um die Insel, und der Kran hebt dich auf den Berg.',
+  },
   lavabett: {
     title: 'Am Kachelofen-Bett',
     text: 'Hier im Dampftal ist es warm wie an einem Kachelofen. Dein Bett steht auf einer warmen Steinbank. Hinter dem Dampftal leuchtet der Glutsee. Die Lava ist warm wie eine Laterne. Wir schauen sie nur an. Im Beet wachsen runde Kürbisse, und die Quelle hat warmes Wasser, für alle Tiere der Lava-Welt.',
