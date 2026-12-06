@@ -13,7 +13,7 @@ import { NACHT_TOP, TOPF_COLORS, nachtTopfParts } from '../../../../data/games/w
 import { DOT, DOT_OUT, curledParts } from '../../../../data/games/worlds/lava/mitwachsen-puenktchen-model';
 import { LAVA_COLORS as C } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import { LAVA_CURLED, LAVA_FINE_MODELS } from '../../../../data/games/worlds/lava/mitwachsen-lava-models';
-import { DIRS, type Dir, type Part } from '../../../../lib/games/front';
+import { DIRS, LEVEL_H, TILE_D, TILE_W, type Dir, type Part } from '../../../../lib/games/front';
 import { BEDTIME, bedtime } from '../../mitwachsen-bedtime';
 import type { RideAt } from '../../mitwachsen-ride-view';
 import { curledOf } from '../../mitwachsen-roost';
@@ -145,7 +145,7 @@ describe('Gute Nacht in der Lava-Welt: Bild', () => {
     expect(body(NIGHT.dots + 0.05).find((b) => b.id === 'lava:zaehlt')?.key).toBe('lava:zaehlt:5');
     expect(start.some((b) => b.id === 'lava:letzter-ring')).toBe(false);
     const ring = body(NIGHT.ring + 0.5).find((b) => b.id === 'lava:letzter-ring')!;
-    expect(ring.sheer).toBe(true);
+    expect(ring.sheer).toBeUndefined(); // ganz weiß, nicht durchscheinend
     // am Bett, nicht fern am Kochtopfberg: auf dem Feld des Betts, über dem kleinen Topf, und er steigt
     expect([ring.x, ring.y]).toEqual(w.homes.lava.bed);
     const mid = (ps: readonly Part[]) => {
@@ -165,6 +165,35 @@ describe('Gute Nacht in der Lava-Welt: Bild', () => {
     expect(calm.some((b) => b.id === 'lava:letzter-ring' || b.id === 'lava:zaehlt')).toBe(false);
     // wach: nichts
     expect(nightBodies({ ...asleep(w, 3), sleeping: false }, w, AT)).toEqual([]);
+  });
+
+  it('man sieht, was am Bett passiert: kleiner Topf und letzter Ring liegen im Bild neben dem Schlafbild, nie in ihm', () => {
+    const w = lavaWorld(1);
+    // Rechteck eines Körpers mit Blick `s` im Bild (Ansicht von vorn, front.ts): „vorn“ geht nach unten, „rechts“ des
+    // Körpers nach links im Bild, Höhe nach oben
+    const rect = (ps: readonly Part[]) => {
+      const xs = ps.flatMap(([, r, , , dr]) => [-(r + dr) * TILE_W, -r * TILE_W]);
+      const ys = ps.flatMap(([f, , z, df, , dz]) => [f * TILE_D - (z + dz) * LEVEL_H, (f + df) * TILE_D - z * LEVEL_H]);
+      return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+    };
+    type Rect = ReturnType<typeof rect>;
+    const apart = (a: Rect, b: Rect) => a.x1 <= b.x0 || b.x1 <= a.x0 || a.y1 <= b.y0 || b.y1 <= a.y0;
+    // die Wolke selbst: ihre beiden Quader mit dem Glutsee darin (ohne die drei Wölkchen, die vom Bett aufsteigen)
+    const dream = rect(LAKE_DREAM.slice(3));
+    const pot = (s: State) => bedPotBodies(s, w, AT)[0]!.parts;
+    expect(apart(rect(pot({ ...asleep(w, 0), sleeping: false })), dream)).toBe(true);
+    expect(apart(rect(pot(asleep(w, 30))), dream)).toBe(true);
+    for (let s = 1; s <= 4; s++) {
+      expect(apart(rect(lastRingParts(s)), dream)).toBe(true);
+      expect(apart(rect(lastRingParts(s)), rect(LAKE_DREAM))).toBe(true); // auch nicht in den Wölkchen
+      // der Ring steigt gerade über dem Topf auf: im Bild über ihm, nicht zur Seite
+      const [ring, under] = [rect(lastRingParts(s)), rect(pot(asleep(w, 30)))];
+      expect((ring.x0 + ring.x1) / 2).toBeCloseTo((under.x0 + under.x1) / 2, 5);
+      expect(ring.y0).toBeLessThan(under.y0);
+    }
+    // der Ring ist dick genug, dass man ihn im Bild sieht (mindestens 3 Pixel je Leiste)
+    for (let s = 1; s <= 4; s++)
+      expect(Math.min(...lastRingParts(s).map((p) => Math.min(p[3], p[4])))).toBeGreaterThanOrEqual(3 / TILE_W);
   });
 
   it('jedes Tier, das in der Lava-Welt schläft, liegt eingerollt auf einem warmen Stein: zu Hause und frei unterwegs', () => {
@@ -273,7 +302,7 @@ describe('Gute Nacht in der Lava-Welt: Bild', () => {
     expect(pot(asleep(w, 30)).key).toBe('lava:nachttopf:zu');
     expect(pot(asleep(w, 0), true).key).toBe('lava:nachttopf:zu'); // ruhiges Bild: gleich zu
     expect([lidShut(0, false), lidShut(NIGHT.lid, false), lidShut(0, true)]).toEqual([false, true, true]);
-    // klein, oben auf der Kachelrückwand (hinten), am rechten Ende; der Deckel zu ist niedriger als offen
+    // klein, oben auf der Kachelrückwand (hinten), am linken Ende im Bild; der Deckel zu ist niedriger als offen
     const top = (ps: readonly Part[]) => Math.max(...ps.map((p) => p[2] + p[5]));
     const [open, shut] = [nachtTopfParts(false), nachtTopfParts(true)];
     expect(top(shut)).toBeLessThan(top(open));

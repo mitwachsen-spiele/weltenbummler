@@ -4446,9 +4446,11 @@ test(
 // echten Schritten wie mit den Pfeilen (kein Versetzen der Figur) geht sie zum Ballon und steigt mit einem neuen Druck
 // ein; Glitzi sitzt auf dem Korbrand, der Ballon fliegt zum Vorfeld des Lavators. Dort wartet Pünktchen, klopft
 // dreimal, die Plattenreihe legt sich, er hüpft voraus und wartet, die Figur folgt ihm Schritt für Schritt bis auf die
-// Torplatte; still stehen: Die Glutkaskade erkaltet, das Tor geht auf. Gespeichert wird nichts. Seit #125 Aufgabe 6
-// (Morgen-Ereignis „So lassen, nur den Ablauf prüfen“): Glitzi bleibt vom Abheben bis nach dem Öffnen bei der Figur und
-// fliegt nie woandershin (bei der Aufnahme zum Review flog er in die Wolkenwelt; das lag an der Abkürzung der Aufnahme)
+// Torplatte; still stehen: Die Glutkaskade erkaltet, das Tor geht auf, die Postkarte der Torfront kommt (in 3D mit
+// Bewegung dreht statt dessen die Kamera zur Front). Gespeichert wird nichts. Seit #125 Aufgabe 6 (Morgen-Ereignis „So
+// lassen, nur den Ablauf prüfen“): Glitzi bleibt vom Einsteigen bis nach dem Öffnen bei der Figur und fliegt nie
+// woandershin, im Flug sitzt er auf dem Korbrand (bei der Aufnahme zum Review flog er in die Wolkenwelt; das lag an der
+// Abkürzung der Aufnahme). Pünktchen fliegt nicht mit: Er wartet am Vorfeld (so geplant, Aufgabe 14), der Test prüft es
 for (const bett of ['lichtung', 'wolken'] as const)
   test(
     `Spiel: Mit dem Ballon vom Bett ${bett} zum Lavator, Pünktchen führt, das Tor geht auf, ohne Fehler`,
@@ -4535,6 +4537,11 @@ for (const bett of ['lichtung', 'wolken'] as const)
       const watchGlitzi = async (when: string) => {
         const g = await glitzi();
         if (g.realm !== 'lichtung' || g.far > 8) strays.push(`${when}: ${g.realm} ${g.far.toFixed(1)}`);
+      };
+      /** Glitzi im Flug: auf dem Korbrand und dicht bei der Figur (die Gegend wechselt unter dem Ballon) */
+      const watchAboard = async (when: string) => {
+        const [g, l] = [await glitzi(), await look()];
+        if (!l.perch || g.far > 2) strays.push(`${when}: Korbrand ${l.perch} ${g.realm} ${g.far.toFixed(1)}`);
       };
       /** Das Ziel: der Sitz des Ballons oder die Torplatte des Lavators */
       const goalOf = (goal: 'ballon' | 'torplatte') =>
@@ -4637,13 +4644,30 @@ for (const bett of ['lichtung', 'wolken'] as const)
         await ticks(page, 3);
       }
       expect((await look()).ride).toBe('ballon');
-      await ticks(page, 40); // abgehoben
+      // abheben: Glitzi steigt mit ein und sitzt ab dem ersten Takt auf dem Korbrand
+      for (let i = 0; i < 4; i++) {
+        await ticks(page, 10);
+        await watchAboard(`abheben ${i}`);
+      }
       await render(page, 3);
       expect(await look()).toMatchObject({ ride: 'ballon', perch: true, three: webgl });
-      for (let i = 0; i < 40 && (await look()).ride; i++) await ticks(page, 25);
+      // der Flug: Glitzi bleibt auf dem Korbrand, bis der Ballon landet
+      for (let i = 0; i < 40 && (await look()).ride; i++) {
+        await watchAboard(`Flug ${i}`);
+        await ticks(page, 25);
+      }
       await render(page, 3);
       expect(await look()).toMatchObject({ ride: undefined, realm: 'lichtung', ballon: 'tor', punkt: 'lichtung' });
       await watchGlitzi('gelandet');
+      // Pünktchen flog nicht mit: Er wartet am Vorfeld nah beim Ballon, steigt nicht auf Glitzi
+      expect(
+        await game.evaluate((node) => {
+          const el = node as unknown as Game;
+          const d = el.state.animals.find((a) => a.id === 'lava:salamander')!;
+          const { x, y } = el.state.player;
+          return { aboard: !!d.aboard, near: Math.hypot(d.x - x, d.y - y) <= 8 };
+        }),
+      ).toEqual({ aboard: false, near: true });
       // Pünktchen begrüßt, klopft dreimal, die Reihe legt sich
       await ticks(page, 60);
       await render(page, 3);
@@ -4670,6 +4694,22 @@ for (const bett of ['lichtung', 'wolken'] as const)
       await ticks(page, 70);
       await render(page, 3);
       expect(await look()).toMatchObject({ open: true, stage: 'offen', plates: 7, three: webgl });
+      // die Postkarte der Torfront kommt (`postcard` in mitwachsen-plate.ts; in 3D mit Bewegung dreht statt dessen die
+      // Kamera zur Front, mitwachsen-card.ts); das Lavator liegt nicht im Norden, sonst gäbe es keine
+      const front = () =>
+        game.evaluate((node) => {
+          const el = node as unknown as Game & { gl3d?: { turn?: { front?: string } } };
+          return {
+            north: el.world.gates.get('lava')!.out[1] === -1,
+            shown: !!document.querySelector('canvas.mw-card.on') || (!!el.gl3d && el.gl3d.turn?.front === 'lava'),
+          };
+        });
+      await expect
+        .poll(async () => {
+          await render(page);
+          return front();
+        })
+        .toEqual({ north: false, shown: true });
       // nach dem Öffnen noch eine Weile still stehen: Glitzi bleibt da und fliegt nicht in die Wolkenwelt
       for (let i = 0; i < 4; i++) {
         await ticks(page, 50);

@@ -171,10 +171,9 @@ export const SPOUT = { f: HW + 0.13, z: 0.44 } as const;
 /** Der Knauf: dort pfeift es (in seinen Maßen) */
 export const KNOB_Z = LID + 0.12;
 
-/** Ein Dampfring, flach liegend, `k` groß: vier weiße Leisten im Quadrat */
-export const ringParts = (k: number): Part[] => {
+/** Ein Dampfring, flach liegend, `k` groß: vier weiße Leisten im Quadrat, `t` dick (sonst mit der Größe) */
+export const ringParts = (k: number, t = 0.06 * k): Part[] => {
   const w = 0.3 * k;
-  const t = 0.06 * k;
   return [
     [-w, -w, 0, 2 * w, t, t, ...TOPF_COLORS.steam],
     [-w, w - t, 0, 2 * w, t, t, ...TOPF_COLORS.steam],

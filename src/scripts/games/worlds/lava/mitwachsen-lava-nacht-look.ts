@@ -9,7 +9,8 @@
 // - Die Tiere: Wer der Figur folgte, ist beim Einschlafen heimgegangen (wie in jeder Welt); jedes Tier, das in der
 //   Lava-Welt schläft (zu Hause oder frei unterwegs), liegt eingerollt auf einem warmen Stein (`Species.curled`) und gibt
 //   noch einmal ganz leise seinen Ton (der erste Ton seines Rufs; höchstens acht, die nächsten am Bett).
-// - Blick auf den Glutsee: Über dem Bett steht ein Schlafbild, eine weiße Dampfwolke mit dem Glutsee und der Insel.
+// - Blick auf den Glutsee: Rechts oben über dem Bett steht ein Schlafbild, eine weiße Dampfwolke mit dem Glutsee und
+//   der Insel; links davon bleibt der kleine Topf frei zu sehen.
 // - Fünf, vier, drei, zwei, eins: Pünktchen liegt eingerollt auf seinem warmen Stein links neben dem Bett, seine fünf
 //   Punkte gehen einer nach dem anderen aus, mit fünf Tönen abwärts; über ihm zählt die Ziffer mit.
 // - Deckel drauf: Oben auf der Kachelrückwand des Betts steht ein kleiner Topf (`nachtTopfParts`, auch am Tag, mit
@@ -120,26 +121,30 @@ export function countAt(t: number, reduced: boolean): number | undefined {
 /**
  * Blick auf den Glutsee beim Einschlafen (aus Aufgabe 2): ein Schlafbild über dem Kachelofen-Bett, eine runde weiße
  * Dampfwolke, darin der Glutsee in sanftem Bernstein mit dem Kochtopfberg auf seiner Insel (#125 Aufgabe 2); drei kleine
- * Wölkchen steigen vom Bett
- * zu ihm auf. Ruhig, ohne Wechsel (auch bei reduzierter Bewegung gleich), nichts Rotes, nichts Begehbares
+ * Wölkchen steigen vom Bett zu ihm auf. Seit #125 Aufgabe 6 steht die Wolke rechts oben über dem Bett (`DREAM_SIDE`), so
+ * bleibt links über der Kachelrückwand der kleine Topf mit seinem letzten Dampfring frei zu sehen. Ruhig, ohne Wechsel
+ * (auch bei reduzierter Bewegung gleich), nichts Rotes, nichts Begehbares
  */
 const PX = 0.1;
 const LIFT = 1.55;
+/** Hier steht die Mitte der Wolke, rechts im Bild (Blick `s`: „rechts“ des Körpers ist links im Bild, also negativ) */
+export const DREAM_SIDE = -0.62;
+const D = DREAM_SIDE;
 export const LAKE_DREAM: readonly Part[] = [
-  // drei Wölkchen vom Bett hinauf
-  [-0.05, 0.12, LIFT - 0.62, 0.1, 0.1, 0.1, C.steam.white, C.steam.white],
-  [-0.07, 0.22, LIFT - 0.42, 0.14, 0.14, 0.14, C.steam.white, C.steam.white],
-  [-0.08, 0.34, LIFT - 0.2, 0.16, 0.16, 0.16, C.steam.white, C.steam.white],
+  // drei Wölkchen vom Bett hinauf, nach rechts im Bild zur Wolke
+  [-0.05, -0.24, LIFT - 0.62, 0.1, 0.1, 0.1, C.steam.white, C.steam.white],
+  [-0.07, -0.44, LIFT - 0.42, 0.14, 0.14, 0.14, C.steam.white, C.steam.white],
+  [-0.08, -0.62, LIFT - 0.2, 0.16, 0.16, 0.16, C.steam.white, C.steam.white],
   // die Wolke: zwei gekreuzte Quader, rund genug, von jeder Seite der Kamera zu sehen
-  [-0.15, -0.62, LIFT + PX, 0.3, 1.24, 0.78 - 2 * PX, C.steam.shade, C.steam.white],
-  [-0.15, -0.62 + PX, LIFT, 0.3, 1.24 - 2 * PX, 0.78, C.steam.shade, C.steam.white],
+  [-0.15, D - 0.62, LIFT + PX, 0.3, 1.24, 0.78 - 2 * PX, C.steam.shade, C.steam.white],
+  [-0.15, D - 0.62 + PX, LIFT, 0.3, 1.24 - 2 * PX, 0.78, C.steam.shade, C.steam.white],
   // vorn der Glutsee darin, gekreuzt zum Oval
-  [0.15, -0.42, LIFT + 0.24, 0.03, 0.84, 0.3, C.cool.orange, C.cool.yellow],
-  [0.15, -0.32, LIFT + 0.16, 0.03, 0.64, 0.46, C.cool.orange, C.cool.yellow],
-  [0.18, -0.22, LIFT + 0.46, 0.02, 0.24, 0.04, C.cool.glint, C.cool.glint], // ein Glanz
+  [0.15, D - 0.42, LIFT + 0.24, 0.03, 0.84, 0.3, C.cool.orange, C.cool.yellow],
+  [0.15, D - 0.32, LIFT + 0.16, 0.03, 0.64, 0.46, C.cool.orange, C.cool.yellow],
+  [0.18, D - 0.22, LIFT + 0.46, 0.02, 0.24, 0.04, C.cool.glint, C.cool.glint], // ein Glanz
   // der Kochtopfberg auf seiner Insel in der Mitte: zwei Stufen aus Basalt
-  [0.18, -0.06, LIFT + 0.28, 0.03, 0.26, 0.1, C.berg.side, C.berg.top],
-  [0.19, -0.02, LIFT + 0.38, 0.03, 0.14, 0.1, C.berg.side, C.berg.top],
+  [0.18, D - 0.06, LIFT + 0.28, 0.03, 0.26, 0.1, C.berg.side, C.berg.top],
+  [0.19, D - 0.02, LIFT + 0.38, 0.03, 0.14, 0.1, C.berg.side, C.berg.top],
 ];
 
 const CURLED = new Map<number, readonly Part[]>();
@@ -150,19 +155,24 @@ const keeperCurled = (lit: number) =>
 /**
  * Wo der kleine Topf am Bett steht, in den Maßen eines Körpers auf dem Feld des Betts (Blick `s`: vorn zur Kamera,
  * rechts im Bild links): oben auf der Kachelrückwand (`bedBoxes` in mitwachsen-yard-look.ts: hinten bei 0,03 … 0,11,
- * 0,84 hoch), am rechten Ende über dem Kissen, fern von Pünktchens Stein links und vom Schlafbild in der Mitte
+ * 0,84 hoch), am linken Ende im Bild über dem Kissen, fern vom Zzz der Figur und vom Schlafbild rechts oben: Topf
+ * und Ring liegen im Bild neben der Wolke, nie in ihr (vor dunklem Grund, so sieht man den weißen Ring)
  */
-export const NACHT_POT_AT = { f: -0.43, r: -0.3, z: 0.84 } as const;
+export const NACHT_POT_AT = { f: -0.43, r: 0.3, z: 0.84 } as const;
 const shift = (parts: readonly Part[], dz = 0): Part[] =>
   parts.map(([f, r, z, ...rest]): Part => [f + NACHT_POT_AT.f, r + NACHT_POT_AT.r, z + NACHT_POT_AT.z + dz, ...rest]);
 const NACHT_POT = { open: shift(nachtTopfParts(false)), shut: shift(nachtTopfParts(true)) } as const;
 
-/** Der letzte kleine Dampfring aus dem kleinen Topf, Stufe `s` 1 … 4: steigt und wird dabei etwas größer, weiß */
+/**
+ * Der letzte kleine Dampfring aus dem kleinen Topf, Stufe `s` 1 … 4: steigt und wird dabei etwas größer, weiß, mit
+ * dicken Leisten (`RING_T`), damit er im Bild nicht zum Strich wird
+ */
+const RING_T = 0.05;
 const RINGS = new Map<number, readonly Part[]>();
 export function lastRingParts(s: number): readonly Part[] {
   let parts = RINGS.get(s);
   if (!parts) {
-    parts = shift(ringParts(0.28 + 0.06 * s), NACHT_TOP + 0.04 + 0.12 * s);
+    parts = shift(ringParts(0.34 + 0.08 * s, RING_T), NACHT_TOP + 0.04 + 0.12 * s);
     RINGS.set(s, parts);
   }
   return parts;
@@ -263,9 +273,8 @@ export function nightBodies(state: State, world: World, at: RideAt): readonly Ri
       y: by,
       z: world.cell(bx, by).h, // über dem kleinen Topf auf dem Bett
       dir: 's',
-      parts: lastRingParts(s),
+      parts: lastRingParts(s), // ganz weiß, nicht durchscheinend: vor dem dunklen Grund gut zu sehen
       foot: 0,
-      sheer: true,
     });
   }
   return out;
