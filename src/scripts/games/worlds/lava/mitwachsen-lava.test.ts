@@ -20,7 +20,6 @@ import { organSpots } from './mitwachsen-lava-spielorte-place';
 import { bankBoxes, plinthBoxes } from './mitwachsen-lava-rand-look';
 import { TRAIL } from '../../mitwachsen-ground-2d';
 import { TRAIL_3D } from './view-3d';
-import { FLAT_DECOS } from './mitwachsen-lava-fill';
 import { pack } from '.';
 
 beforeAll(() => tryLive('lava'));
@@ -144,7 +143,7 @@ describe('Lava-Welt: gebaut hinter dem Lavator', () => {
   );
 
   it.each(SEEDS)(
-    'Seed %i: Wohnplätze nur auf Boden der Lava-Welt, nie auf Ring, Lava, Wiese, Damm oder Dingen (Flaches erlaubt)',
+    'Seed %i: Wohnplätze nur auf Boden der Lava-Welt, nie auf Ring, Lava, Wiese, Damm oder Dingen (Farn erlaubt)',
     (seed) => {
       const w = lavaWorld(seed);
       const { centre } = placeOf(seed);
@@ -152,8 +151,8 @@ describe('Lava-Welt: gebaut hinter dem Lavator', () => {
       expect(spots.length).toBeGreaterThan(1200);
       const bad = spots.filter(([x, y]) => {
         const c = w.cell(x, y);
-        // flache Fülle (Aufgabe 18) kommt erst nach den Wohnplätzen und liegt auch auf ihnen (begehbar, mit `note`)
-        const flat = (FLAT_DECOS as readonly (string | null)[]).includes(c.deco);
+        // Farne im Farnhain (#125 Aufgabe 4) kommen erst nach den Wohnplätzen und liegen auch auf ihnen (begehbar, mit `note`)
+        const flat = c.deco === 'lavafarn';
         const thing = !flat && (c.note !== undefined || !!c.deco);
         return c.region !== 'lava' || c.ground === 'lava' || !!c.lane || thing || !!c.garden;
       });

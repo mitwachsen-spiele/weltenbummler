@@ -2401,131 +2401,144 @@ test('Spiel: Welt lava wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ p
 // Rand sichtbar, Boden lebendig (#96, Aufgabe 18; seit #125 dunkle Kruste statt hellem Bordstein): Am Ufer des Glutsees
 // steht die Figur vor einem Feld Krustensaum, hinter ihm Lava, vor ihm Basaltboden. Im Bild (2D und 3D), am Tag und in der
 // Herdplatten-Nacht, ist die Kruste dunkler als der schokobraune Boden davor und weit dunkler als die Lava dahinter
-// (Kontrast gegen die Lava mindestens 3 : 1): Die Lava bleibt das Hellste. Rings um das Kachelofen-Bett liegt Fülle am
-// Boden (Glutblumen, Bernsteinsteine, Farn, Gras, Moos, Kiesel), in 3D zeichnet sie der 3D-Teil des Pakets
-test('Spiel: Krustensaum der Lava-Welt sichtbar, Fülle am Boden, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
-  const errors = watchErrors(page);
-  type Cell = { ground: string; solid: boolean; deco: string | null; region: string; crust?: true; h: number };
-  type Game = {
-    world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
-    state: { player: { x: number; y: number; dir: string }; animals: { x: number; y: number }[] };
-    apply(cmd: { type: 'move'; dir: string }): void;
-    lift(): void;
-    project(x: number, y: number, z: number): [number, number];
-    r3d: unknown;
-    gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
-  };
-  const game = await openGame(page, { clock: true, dev: 'lava' });
-  const webgl = await expectView(page);
-  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
-  await ticks(page, 10);
-  // Fülle rings um das Bett (20 Felder): fest und flach, alle Arten des Festen
-  const fill = await game.evaluate((node) => {
-    const el = node as unknown as Game;
-    const { x: px, y: py } = el.state.player;
-    const seen: Record<string, number> = {};
-    for (let y = py - 30; y <= py + 30; y++)
-      for (let x = px - 30; x <= px + 30; x++) {
-        const d = el.world.cell(x, y).deco;
-        if (d && /^(glutblume|bernstein|dampfloch|lavafarn|lavamoos|lavakiesel)$/.test(d)) seen[d] = (seen[d] ?? 0) + 1;
-      }
-    return seen;
-  });
-  expect(Object.values(fill).reduce((a, b) => a + b, 0)).toBeGreaterThan(30);
-  expect(fill.glutblume ?? 0).toBeGreaterThan(0);
-  // ein Feld Saum mit Lava dahinter (Norden) und freiem Basalt davor (Süden); die Figur zwei Felder davor
-  const spot = await game.evaluate((node) => {
-    const el = node as unknown as Game;
-    const { x: px, y: py } = el.state.player;
-    const bare = (x: number, y: number) => {
-      const c = el.world.cell(x, y);
-      return !c.crust && !c.solid && !c.deco && c.ground === 'basalt' && el.world.realm(x, y) === 'lava';
+// (Kontrast gegen die Lava mindestens 3 : 1): Die Lava bleibt das Hellste. Statt gewürfelter Fülle hat die Welt feste
+// Orte (#125 Aufgabe 4): Dampfgarten, Säulenwald, Obsidianfeld, Glutriss-Platz, Farne im Farnhain, Glutblumen am Rundweg;
+// in 3D zeichnet sie der 3D-Teil des Pakets
+test(
+  'Spiel: Krustensaum der Lava-Welt sichtbar, feste Orte statt Streu, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Cell = { ground: string; solid: boolean; deco: string | null; region: string; crust?: true; h: number };
+    type Game = {
+      world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+      state: { player: { x: number; y: number; dir: string }; animals: { x: number; y: number }[] };
+      apply(cmd: { type: 'move'; dir: string }): void;
+      lift(): void;
+      project(x: number, y: number, z: number): [number, number];
+      r3d: unknown;
+      gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
     };
-    for (let r = 1; r < 120; r++)
-      for (let y = py - r; y <= py + r; y++)
-        for (let x = px - r; x <= px + r; x++) {
-          if (Math.max(Math.abs(x - px), Math.abs(y - py)) !== r) continue;
-          const c = el.world.cell(x, y);
-          if (!c.crust || c.deco || el.world.cell(x, y - 1).ground !== 'lava') continue;
-          if (![1, 2, 3].every((k) => bare(x, y + k)) || !bare(x - 1, y + 1) || !bare(x + 1, y + 1)) continue;
-          // Tiere in der Nähe gehen weg: Ein Tier auf dem Saum verdeckt die Kruste, die das Bild misst
-          const animals = el.state.animals.filter((a) => Math.max(Math.abs(a.x - x), Math.abs(a.y - y)) > 5);
-          el.state = { ...el.state, animals, player: { x, y: y + 3, dir: 'n' } };
-          el.lift();
-          return { x, y, h: c.h };
-        }
-    return null;
-  });
-  expect(spot).not.toBeNull();
-  await ticks(page, 4);
-  // in 3D: warten, bis der 3D-Teil der Lava-Welt da ist (er zeichnet die Fülle)
-  if (webgl)
-    await expect
-      .poll(async () => {
-        await render(page);
-        return game.evaluate((el) => !!(el as unknown as Game).gl3d?.views.decos.decos.glutblume);
-      })
-      .toBe(true);
-  const canvas = await page.locator('canvas.mw-canvas').boundingBox();
-  const lum = (c: number[]) => {
-    const lin = (v: number) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-    return 0.2126 * lin(c[0]!) + 0.7152 * lin(c[1]!) + 0.0722 * lin(c[2]!);
-  };
-  const contrast = (a: number[], b: number[]) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
-  const apart = (a: number[], b: number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
-  // Farbe je Stelle: Saum (links vorn auf dem Feld, wo nie eine Glutfuge liegt), Mitte des Basalts davor, Mitte der Lava
-  // dahinter (je ein kleines Feld gemittelt)
-  const measure = async () => {
-    await render(page, 10);
-    const points = await game.evaluate((node, s) => {
+    const game = await openGame(page, { clock: true, dev: 'lava' });
+    const webgl = await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 10);
+    // die Orte der ganzen Lava-Welt (bis 70 Felder vom Bett): jede Art da, zusammen wenige Dinge statt Streu
+    const orte = await game.evaluate((node) => {
       const el = node as unknown as Game;
-      return [
-        el.project(s.x + 0.25, s.y + 0.75, s.h),
-        el.project(s.x + 0.5, s.y + 1.5, s.h),
-        el.project(s.x + 0.5, s.y - 0.5, 0.6),
-      ];
-    }, spot!);
-    const shot = await page.screenshot({ scale: 'css', clip: canvas! });
-    return page.evaluate(
-      async ([b64, pts]) => {
-        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-        const img = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
-        const cv = new OffscreenCanvas(img.width, img.height);
-        const ctx = cv.getContext('2d')!;
-        ctx.drawImage(img, 0, 0);
-        const [mid, front, back] = pts.map(([x, y]) => {
-          const d = ctx.getImageData(Math.round(x) - 1, Math.round(y) - 1, 3, 3).data;
-          const sum = [0, 0, 0];
-          for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k]! += d[i + k]!;
-          return sum.map((v) => v / 9);
-        }) as [number[], number[], number[]];
-        return { crust: mid, ground: front, lava: back };
-      },
-      [shot.toString('base64'), points] as const,
-    );
-  };
-  // am Tag, dann in der Herdplatten-Nacht (spät am Abend: Die Lava ist ganz abgekühlt, das Bild bernsteinfarben). Der
-  // Bernsteinabend legt bis zu 46 % Bernstein über das ganze Bild und drückt jeden Kontrast (Weiß gegen Schwarz hätte
-  // darunter gut 5 : 1): abends gegen die abgekühlte Lava 1,7 : 1 (gemessen 1,9 bis 2,1), gegen den Boden 1,15 : 1
-  // (gemessen 1,3). Am Tag gegen die Lava 3 : 1, gegen den Boden 1,25 : 1 (gerechnet 1,7 : 1)
-  for (const [time, least, below] of [
-    ['Tag', 3, 1.25],
-    ['Herdplatten-Nacht', 1.7, 1.15],
-  ] as const) {
-    if (time !== 'Tag')
-      await game.evaluate((node) => {
-        const el = node as unknown as { tired: { played: number } };
-        el.tired = { ...el.tired, played: 40 * 60_000 }; // 40 min gespielt: Abend ganz da
-      });
-    const { crust, ground, lava } = await measure();
-    const seen = JSON.stringify({ time, crust, ground, lava });
-    expect(lum(crust), seen).toBeLessThan(lum(ground)); // dunkler als der Boden: ein Rand, kein Weg
-    expect(contrast(crust, ground), seen).toBeGreaterThanOrEqual(below);
-    expect(apart(crust, lava), seen).toBeGreaterThanOrEqual(60);
-    expect(contrast(crust, lava), seen).toBeGreaterThanOrEqual(least); // die Lava bleibt das Hellste
-  }
-  expect(errors).toEqual([]);
-});
+      const { x: px, y: py } = el.state.player;
+      const seen: Record<string, number> = {};
+      for (let y = py - 70; y <= py + 70; y++)
+        for (let x = px - 70; x <= px + 70; x++) {
+          const d = el.world.cell(x, y).deco;
+          if (d && /^(glutblume|dampfloch|lavafarn|saeule|splitter|glutstern|bernstein|lavamoos|lavakiesel)$/.test(d))
+            seen[d] = (seen[d] ?? 0) + 1;
+        }
+      return seen;
+    });
+    expect(orte).toMatchObject({ dampfloch: 6, saeule: 8, splitter: 7, glutstern: 1 });
+    expect(orte.glutblume ?? 0).toBeGreaterThanOrEqual(12);
+    expect(orte.lavafarn ?? 0).toBeGreaterThanOrEqual(10);
+    expect(orte.bernstein ?? orte.lavamoos ?? orte.lavakiesel).toBeUndefined(); // keine Streu mehr
+    expect(Object.values(orte).reduce((a, b) => a + b, 0)).toBeLessThan(80);
+    // ein Feld Saum mit Lava dahinter (Norden) und freiem Basalt davor (Süden); die Figur zwei Felder davor
+    const spot = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x: px, y: py } = el.state.player;
+      const bare = (x: number, y: number) => {
+        const c = el.world.cell(x, y);
+        return !c.crust && !c.solid && !c.deco && c.ground === 'basalt' && el.world.realm(x, y) === 'lava';
+      };
+      for (let r = 1; r < 120; r++)
+        for (let y = py - r; y <= py + r; y++)
+          for (let x = px - r; x <= px + r; x++) {
+            if (Math.max(Math.abs(x - px), Math.abs(y - py)) !== r) continue;
+            const c = el.world.cell(x, y);
+            if (!c.crust || c.deco || el.world.cell(x, y - 1).ground !== 'lava') continue;
+            if (![1, 2, 3].every((k) => bare(x, y + k)) || !bare(x - 1, y + 1) || !bare(x + 1, y + 1)) continue;
+            // Tiere in der Nähe gehen weg: Ein Tier auf dem Saum verdeckt die Kruste, die das Bild misst
+            const animals = el.state.animals.filter((a) => Math.max(Math.abs(a.x - x), Math.abs(a.y - y)) > 5);
+            el.state = { ...el.state, animals, player: { x, y: y + 3, dir: 'n' } };
+            el.lift();
+            return { x, y, h: c.h };
+          }
+      return null;
+    });
+    expect(spot).not.toBeNull();
+    await ticks(page, 4);
+    // in 3D: warten, bis der 3D-Teil der Lava-Welt da ist (er zeichnet die Orte)
+    if (webgl)
+      await expect
+        .poll(async () => {
+          await render(page);
+          return game.evaluate((el) => {
+            const decos = (el as unknown as Game).gl3d?.views.decos.decos;
+            return !!decos?.glutblume && !!decos.saeule && !!decos.glutstern;
+          });
+        })
+        .toBe(true);
+    const canvas = await page.locator('canvas.mw-canvas').boundingBox();
+    const lum = (c: number[]) => {
+      const lin = (v: number) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * lin(c[0]!) + 0.7152 * lin(c[1]!) + 0.0722 * lin(c[2]!);
+    };
+    const contrast = (a: number[], b: number[]) =>
+      (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+    const apart = (a: number[], b: number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+    // Farbe je Stelle: Saum (links vorn auf dem Feld, wo nie eine Glutfuge liegt), Mitte des Basalts davor, Mitte der Lava
+    // dahinter (je ein kleines Feld gemittelt)
+    const measure = async () => {
+      await render(page, 10);
+      const points = await game.evaluate((node, s) => {
+        const el = node as unknown as Game;
+        return [
+          el.project(s.x + 0.25, s.y + 0.75, s.h),
+          el.project(s.x + 0.5, s.y + 1.5, s.h),
+          el.project(s.x + 0.5, s.y - 0.5, 0.6),
+        ];
+      }, spot!);
+      const shot = await page.screenshot({ scale: 'css', clip: canvas! });
+      return page.evaluate(
+        async ([b64, pts]) => {
+          const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+          const img = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+          const cv = new OffscreenCanvas(img.width, img.height);
+          const ctx = cv.getContext('2d')!;
+          ctx.drawImage(img, 0, 0);
+          const [mid, front, back] = pts.map(([x, y]) => {
+            const d = ctx.getImageData(Math.round(x) - 1, Math.round(y) - 1, 3, 3).data;
+            const sum = [0, 0, 0];
+            for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k]! += d[i + k]!;
+            return sum.map((v) => v / 9);
+          }) as [number[], number[], number[]];
+          return { crust: mid, ground: front, lava: back };
+        },
+        [shot.toString('base64'), points] as const,
+      );
+    };
+    // am Tag, dann in der Herdplatten-Nacht (spät am Abend: Die Lava ist ganz abgekühlt, das Bild bernsteinfarben). Der
+    // Bernsteinabend legt bis zu 46 % Bernstein über das ganze Bild und drückt jeden Kontrast (Weiß gegen Schwarz hätte
+    // darunter gut 5 : 1): abends gegen die abgekühlte Lava 1,7 : 1 (gemessen 1,9 bis 2,1), gegen den Boden 1,15 : 1
+    // (gemessen 1,3). Am Tag gegen die Lava 3 : 1, gegen den Boden 1,25 : 1 (gerechnet 1,7 : 1)
+    for (const [time, least, below] of [
+      ['Tag', 3, 1.25],
+      ['Herdplatten-Nacht', 1.7, 1.15],
+    ] as const) {
+      if (time !== 'Tag')
+        await game.evaluate((node) => {
+          const el = node as unknown as { tired: { played: number } };
+          el.tired = { ...el.tired, played: 40 * 60_000 }; // 40 min gespielt: Abend ganz da
+        });
+      const { crust, ground, lava } = await measure();
+      const seen = JSON.stringify({ time, crust, ground, lava });
+      expect(lum(crust), seen).toBeLessThan(lum(ground)); // dunkler als der Boden: ein Rand, kein Weg
+      expect(contrast(crust, ground), seen).toBeGreaterThanOrEqual(below);
+      expect(apart(crust, lava), seen).toBeGreaterThanOrEqual(60);
+      expect(contrast(crust, lava), seen).toBeGreaterThanOrEqual(least); // die Lava bleibt das Hellste
+    }
+    expect(errors).toEqual([]);
+  },
+);
 
 // Block-Lava (#125, Aufgabe 1): Die Figur steht am Ufer des Glutsees. Auf einem Block von 3 × 3 Feldern in der Lava ist
 // jedes Feld ein Block mit 8 × 8 Bildpunkten (wenige Farben je Feld, keine weichen Verläufe), nie Rot, und das Bild

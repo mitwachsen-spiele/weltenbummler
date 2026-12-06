@@ -9,7 +9,7 @@
 // sanftem Anfahren, Anlegen und den langsamen Stellen fahren (`Ride.was`), und er wiegt sich ganz leicht auf der Lava
 // (`BOB`, nicht bei reduzierter Bewegung und nicht bei „Kamera bewegen: aus“). An jedem Höhepunkt 1 bis 3 leuchtet über
 // ihm die Ziffer, aus der Tülle steigen so viele weiße Dampfringe: 1 an der Tierinsel (die Glutschnecke winkt: Sie hüpft
-// zweimal, ein Herz steigt über der Insel auf, mit ihrer Stimme; sie schaut immer zur Runde hin), 2 hinten, wo eine große Blase im See steigt („blobb“), 3 am Westufer, wo der Kochtopfberg zurückpustet.
+// zweimal, ein Herz steigt über der Insel auf, mit ihrer Stimme; sie schaut immer zur Runde hin), 2 hinten, wo die große Fontäne im Herz des Sees aufsteigt (#125 Aufgabe 4, „blobb“), 3 am Westufer, wo der Kochtopfberg zurückpustet.
 // Bei reduzierter Bewegung steht er in festen Bildern (alle `JUMP` Felder auf den Feldern) ohne Ringe und Wiegen, die
 // Ziffer zeigt er trotzdem. Töne in der C-Pentatonik, leise: die Kesselpfeife G5 → C6 mit „pfff“ auf G6 beim Anfahren,
 // die Töne der Höhepunkte, „Puh“ beim Anlegen; dazwischen still (#122: nichts im Takt, kein „tapp“, er stapft nicht
@@ -28,7 +28,6 @@ import {
   POT_SIZE,
   SPOUT,
   TOPF_SPARE,
-  bubbleParts,
   digitParts,
   ringParts,
   topfParts,
@@ -59,6 +58,7 @@ import {
   type Bend,
 } from './mitwachsen-topf';
 import { meetScore } from './mitwachsen-lava-tiere';
+import { herzBody } from './mitwachsen-lava-orte-look';
 import { CRATER } from './mitwachsen-lava-wetter-look';
 
 /** Kennung des Körpers (`ride:` trifft das Antippen) */
@@ -243,7 +243,10 @@ export function spoutAt(spot: { x: number; y: number; z: number; dir: Dir; yaw?:
   return { x: spot.x + dx * SPOUT.f, y: spot.y + dy * SPOUT.f, z: spot.z + SPOUT.z };
 }
 
-/** Bild an einem Höhepunkt: Ziffer über dem Topf, Ringe aus der Tülle, die Blase im See (2), der Berg pustet zurück (3) */
+/**
+ * Bild an einem Höhepunkt: Ziffer über dem Topf, Ringe aus der Tülle, die große Fontäne im Herz des Sees steigt (2, #125
+ * Aufgabe 4: solange das Boot fährt, nur hier), der Berg pustet zurück (3)
+ */
 function highlight(world: World, spot: Spot, m: { n: number; t: number }, at: RideAt) {
   const out: RideBody[] = [
     {
@@ -263,18 +266,7 @@ function highlight(world: World, spot: Spot, m: { n: number; t: number }, at: Ri
   const field = lavaField(world);
   if (m.n === 2 && field) {
     const [x, y] = field(...LAVA.topf.bubble);
-    const k = Math.round(Math.sin(Math.min(1, m.t * 1.5) * Math.PI) * 4) / 4;
-    if (k > 0)
-      out.push({
-        id: 'topf:blase',
-        key: `topf:blase:${k}`,
-        x: x + 0.5,
-        y: y + 0.5,
-        z: world.cell(x, y).h,
-        dir: 's',
-        parts: model(`blase:${k}`, () => bubbleParts(k)),
-        foot: 0,
-      });
+    out.push(herzBody(x, y, world.cell(x, y).h, m.t));
   }
   if (m.n === 3 && field && m.t > 0.35) {
     const [x, y] = field(...LAVA.topf.answer);
