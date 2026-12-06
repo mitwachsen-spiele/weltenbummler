@@ -20,7 +20,8 @@
 // (mitwachsen-lava-rand-look.ts); die Basaltbrücken fallen weg. #125 Aufgabe 5 (Tiere und Wesen): das warme Becken am See
 // und der Schimmer über Wesen, die das Kind noch nicht getroffen hat (mitwachsen-lava-tiere-look.ts), Pünktchen als
 // größerer Hüter am Bett mit Freudenhüpfer (`cheer`, mitwachsen-puenktchen-look.ts). #137 Aufgabe 2: Orte, die
-// antworten, und die Plattenreihe, die unter den Füßen klingt (mitwachsen-lava-antwort-look.ts).
+// antworten, und die Plattenreihe, die unter den Füßen klingt (mitwachsen-lava-antwort-look.ts). #137 Aufgabe 3: Feuer,
+// Funkenschauer am Glutstern und Glutfunken über der Lava (mitwachsen-lava-feuer-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
 import { LAVA_BED, LAVA_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-lava';
@@ -51,6 +52,7 @@ import {
 import { bedPotBodies, lavaNight, nightBodies } from './mitwachsen-lava-nacht-look';
 import { glintBodies, herzBodies, hopBodies, orteDeco, threadBodies, ventBodies } from './mitwachsen-lava-orte-look';
 import { answerBodies, answerScore, tritt } from './mitwachsen-lava-antwort-look';
+import { feuerBodies } from './mitwachsen-lava-feuer-look';
 
 /** Töne von Geysiren, Blasen und Schlamm (je Wolke bzw. Blase einmal) */
 const sound = new WetterSound();
@@ -142,6 +144,7 @@ export const view: View2D = {
     ...shimmerBodies(state, world, at), // der Schimmer über jedem Wesen, das das Kind noch nicht getroffen hat
     ...answerBodies(state, world, at), // kein stummer Platz (#137 Aufgabe 2): Orte, die antworten,
     ...tritt.bodies(world, at), // und die Plattenreihe vor dem Lavator
+    ...feuerBodies(state, world, at), // Feuer (#137 Aufgabe 3): Funkenschauer am Glutstern, Glutfunken über der Lava
   ],
   // Wetter und Licht; die Höhepunkte des Topfboots unterwegs, das Glockenspiel des Hebekrans oben
   ambient: (world, state, now, explored, still) => [

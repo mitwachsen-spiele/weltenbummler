@@ -26,9 +26,9 @@ import { orteOf, puffParts } from './mitwachsen-lava-orte-look';
 import { ROW, plattenOf } from './mitwachsen-lava-save';
 import { GATE, rowAt } from './mitwachsen-puenktchen';
 import { blubb } from './mitwachsen-puenktchen-look';
+import { SPARK, tongue } from './mitwachsen-lava-feuer-look';
 
 const K = C.orte;
-const F = K.flame;
 /** Steht das Bild still (reduzierte Bewegung, „Kamera bewegen: aus“)? Dann zeigt jeder Ort ein festes Bild */
 const still = (at: RideAt) => at.reduced || !!at.calm;
 /**
@@ -75,31 +75,11 @@ export function litParts(s: number): readonly Part[] {
 /** So viele Stufen hat die Höhe der Feuerfontäne (je Stufe ein Modell) */
 export const FLAME_STEPS = 8;
 /**
- * Feuerfontäne in Stufe `s` (1 … `FLAME_STEPS`, so hoch) und Flackern `f` (0 … 2): unten ein breiter roter Fuß, darüber
- * Orangerot, Honig und eine Spitze in Vanille, nach oben schmaler; nur die Spitze leuchtet weich (`halo`)
+ * Feuerfontäne in Stufe `s` (1 … `FLAME_STEPS`, so hoch) und Flackern `f` (0 … 2): die Flammenzunge des Feuers der
+ * Lava-Welt (`tongue` in mitwachsen-lava-feuer-look.ts, #137 Aufgabe 3): unten ein breiter roter Fuß, darüber
+ * Orangerot, Honig und eine gelbweiße Spitze, nur die Spitze leuchtet weich
  */
-const FLAMES = new Map<string, readonly Part[]>();
-export function flameParts(s: number, f: number): readonly Part[] {
-  const k = `${s}:${f}`;
-  let parts = FLAMES.get(k);
-  if (parts) return parts;
-  const t = (FLAME_TALL * s) / FLAME_STEPS;
-  const lean = (f - 1) * 0.025; // das Flackern neigt die oberen Teile ein wenig
-  parts = dress(
-    [
-      [-0.2, -0.2, 0, 0.4, 0.4, t * 0.4, F.red, F.ember],
-      [-0.15 + lean, -0.15, t * 0.3, 0.3, 0.3, t * 0.35, F.ember, F.honey],
-      [-0.09 + 2 * lean, -0.09, t * 0.6, 0.18, 0.18, t * 0.28, F.honey, F.tip],
-      [-0.04 + 3 * lean, -0.04, t * 0.85, 0.08, 0.08, t * 0.15 + 0.04, F.tip, F.tip],
-    ],
-    { [F.tip]: { halo: true } },
-  );
-  FLAMES.set(k, parts);
-  return parts;
-}
-
-/** Ein Funke: ein Würfelchen in Honig mit heller Oberseite */
-const SPARK: readonly Part[] = [[-0.035, -0.035, 0, 0.07, 0.07, 0.07, F.honey, F.tip]];
+export const flameParts = (s: number, f: number): readonly Part[] => tongue((FLAME_TALL * s) / FLAME_STEPS, f);
 
 /**
  * Der Glutstern antwortet bei Fortschritt `p` (0 … 1): erst glühen die Risse auf (bis 0,2), dann steigt die Fontäne

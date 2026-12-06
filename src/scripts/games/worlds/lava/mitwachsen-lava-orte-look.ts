@@ -23,6 +23,7 @@ import type { Box, DrawDeco } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import { lavaPlan } from './mitwachsen-lava';
 import { inLava, lavaField } from './mitwachsen-lava-wetter';
+import { hopFlame } from './mitwachsen-lava-feuer-look';
 
 const K = C.orte;
 const STEIN: Fine = {};
@@ -295,7 +296,7 @@ export function hopLifts(k: number, now: number): readonly (number | null)[] {
   return out;
 }
 
-/** Ein Würfelchen der kleinen Fontäne: Honig mit hellem Glanz obenauf, ohne Licht */
+/** Ein Würfelchen der kleinen Fontäne: in den Farben der Block-Lava (seit #137 Orangerot) mit gelbweißem Glanz obenauf, ohne Licht */
 const HOP: readonly Part[] = [[-0.08, -0.08, 0, 0.16, 0.16, 0.16, C.glut.yellow, C.glut.glint]];
 
 /** Felder einer Liste von Lagen auf der Lava (je Welt und Liste einmal gesucht) */
@@ -318,27 +319,34 @@ export const hopSpots = (world: World) => lavaSpots(world, LAVA.orte.fontaenen);
 /** Die Felder der Dampffäden über dem See (`LAVA.orte.faeden`) in dieser Welt */
 export const threadSpots = (world: World) => lavaSpots(world, LAVA.orte.faeden);
 
-/** Kleine Fontänen am Ufer des Glutsees: drei Würfelchen hüpfen nacheinander höchstens einen Block; stumm, ohne Licht */
+/**
+ * Kleine Fontänen am Ufer des Glutsees: drei Würfelchen in Orangerot mit gelbweißer Oberseite hüpfen nacheinander
+ * höchstens einen Block, darunter steht so lange eine kleine Flamme (#137 Aufgabe 3, `hopFlame`); stumm, ohne Licht
+ */
 export function hopBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
   if (resting(state, world, at)) return [];
   return hopSpots(world).flatMap(([x, y], k) => {
     const z = world.cell(x, y).h;
-    return hopLifts(k, at.now).flatMap((lift, i): RideBody[] => {
-      const [dx, dy] = HOP_AT[i] ?? [0, 0];
-      if (lift === null) return [];
-      return [
-        {
-          id: `lava:huepfer:${k}:${i}`,
-          key: 'lava:huepfer',
-          x: x + dx,
-          y: y + dy,
-          z: z + 0.84 * lift,
-          dir: 's',
-          parts: HOP,
-          foot: 0,
-        },
-      ];
-    });
+    const lifts = hopLifts(k, at.now);
+    return [
+      ...hopFlame(k, x, y, lifts, at),
+      ...lifts.flatMap((lift, i): RideBody[] => {
+        const [dx, dy] = HOP_AT[i] ?? [0, 0];
+        if (lift === null) return [];
+        return [
+          {
+            id: `lava:huepfer:${k}:${i}`,
+            key: 'lava:huepfer',
+            x: x + dx,
+            y: y + dy,
+            z: z + 0.84 * lift,
+            dir: 's',
+            parts: HOP,
+            foot: 0,
+          },
+        ];
+      }),
+    ];
   });
 }
 
@@ -393,9 +401,10 @@ export function herzAt(now: number): number | null {
 }
 
 /**
- * Bild der Fontäne in Stufe `s` (0 … `HERZ_STEPS`; bis zur Hälfte steigt sie, danach sinkt sie): eine runde Säule aus
- * Honig-Blöcken mit hellem Kern, oben eine Kappe in Vanille; im Sinken zerfällt die Kappe in vier Würfelchen, die eng bei
- * der Säule bleiben (keine Spritzer ans Ufer). Ohne `halo`: kein Licht auf dem Boden
+ * Bild der Fontäne in Stufe `s` (0 … `HERZ_STEPS`; bis zur Hälfte steigt sie, danach sinkt sie): seit #137 Aufgabe 3 eine
+ * Feuer-Fontäne, außen eine rote Säule mit orangerotem Kopf, innen ein Kern aus Honig mit gelbweißer Spitze, oben eine
+ * Kappe in Gelbweiß; im Sinken zerfällt die Kappe in vier Funken, die eng bei der Säule bleiben (keine Spritzer ans
+ * Ufer). Ohne `halo`: kein Licht auf dem Boden
  */
 const HERZ = new Map<number, readonly Part[]>();
 export function herzParts(s: number): readonly Part[] {
@@ -404,12 +413,12 @@ export function herzParts(s: number): readonly Part[] {
   const p = s / HERZ_STEPS;
   const lift = Math.sin(Math.PI * p); // sanft hinauf und wieder hinab
   const tall = Math.max(0.1, HERZ_TALL * lift);
-  const { orange, yellow, glint } = C.glut;
+  const { red, ember, honey, tip } = K.flame;
   const out: Part[] = [
-    [-0.25, -0.25, 0, 0.5, 0.5, tall * 0.7, orange, yellow],
-    [-0.15, -0.15, 0, 0.3, 0.3, tall, yellow, glint],
+    [-0.25, -0.25, 0, 0.5, 0.5, tall * 0.7, red, ember],
+    [-0.15, -0.15, 0, 0.3, 0.3, tall, honey, tip],
   ];
-  if (p <= 0.5) out.push([-0.2, -0.2, tall, 0.4, 0.4, 0.18, yellow, glint]);
+  if (p <= 0.5) out.push([-0.2, -0.2, tall, 0.4, 0.4, 0.18, honey, tip]);
   else {
     const spread = 0.12 + 0.3 * (p - 0.5); // höchstens gut ein halbes Feld breit
     for (const [dx, dy] of [
@@ -418,7 +427,7 @@ export function herzParts(s: number): readonly Part[] {
       [-1, 1],
       [1, 1],
     ] as const)
-      out.push([dx * spread - 0.07, dy * spread - 0.07, tall + 0.05, 0.14, 0.14, 0.14, yellow, glint]);
+      out.push([dx * spread - 0.05, dy * spread - 0.05, tall + 0.05, 0.1, 0.1, 0.1, honey, tip]);
   }
   HERZ.set(s, (parts = out));
   return parts;

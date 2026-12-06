@@ -7,8 +7,9 @@
 // weißen Dampfring pustet (am Abend langsamer, nachts schläft er); Mulde und Lavafall kühlen wie See und Fluss ab
 // (Herdplatte, `coolOf`), nachts ohne helles Band; Blasen im Glutsee und im Blubberschlamm; am Abend leuchten die
 // Kronen der Glutbäume nacheinander von der Bucht zum Bett. Bei reduzierter Bewegung und `RideAt.calm` keine Teilchen: Die Wolken der Dampfzeit stehen
-// still, der Regenbogen steht ganz da, keine Ringe, Blasen oder Bänder im Lavafall. Kein Rot, keine Flammen, Dampf ist
-// weiß; nichts Begehbares glüht. Die Töne dazu: mitwachsen-lava-wetter-ton.ts. Teil des Welt-Pakets der Lava-Welt.
+// still, der Regenbogen steht ganz da, keine Ringe, Blasen oder Bänder im Lavafall. Seit #137 Aufgabe 3 brennen auf den
+// Kronen der Glutbäume kleine Flammen (am Tag klein und fest, am Abend groß und langsam wiegend,
+// mitwachsen-lava-feuer-look.ts) und die Lava ist rot bis gelbweiß; Dampf bleibt weiß, nichts Begehbares glüht. Die Töne dazu: mitwachsen-lava-wetter-ton.ts. Teil des Welt-Pakets der Lava-Welt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Wetter und Licht)
 
 import type { Dir, Fine, Part } from '../../../../lib/games/front';
@@ -37,6 +38,7 @@ import {
   treesLit,
 } from './mitwachsen-lava-wetter';
 import { COOL_STEPS, coolStep } from '../../mitwachsen-glut-block';
+import { litFlames, stillFire, sway, treeFlameBoxes } from './mitwachsen-lava-feuer-look';
 
 const STEIN: Fine = {};
 const PX = 0.08; // ein Pixel der Ziffer auf dem Geysirstein
@@ -58,7 +60,10 @@ export function geyserBoxes(c: Cell, x: number, y: number): Box[] {
   return out;
 }
 
-/** Glutbaum: dunkler Stamm, runde Krone aus Glut wie eine Laterne, am Tag gedämpft (leuchten: `crownLit`) */
+/**
+ * Glutbaum: dunkler Stamm, runde Krone aus Glut wie eine Laterne, am Tag gedämpft (leuchten: `crownLit`); obenauf seit
+ * #137 Aufgabe 3 drei kleine Flammen (fest, `treeFlameBoxes`)
+ */
 export function treeBoxes(c: Cell, x: number, y: number): Box[] {
   const t = C.tree;
   const h = c.h;
@@ -66,6 +71,7 @@ export function treeBoxes(c: Cell, x: number, y: number): Box[] {
     [x + 0.38, y + 0.38, h, 0.24, 0.24, 1.05, t.bark, t.barkTop, undefined, { skin: 'holz' }],
     [x + 0.1, y + 0.1, h + 1.0, 0.8, 0.8, 0.55, t.crown, t.crownTop],
     [x + 0.22, y + 0.22, h + 1.55, 0.56, 0.56, 0.3, t.crown, t.crownTop],
+    ...(treeFlameBoxes(x, y, h) as Box[]),
   ];
 }
 
@@ -447,7 +453,10 @@ function bubbleBodies(world: World, at: RideAt): RideBody[] {
   return out;
 }
 
-/** Leuchtende Krone eines Glutbaums: etwas größer als die gedämpfte, wie eine Laterne von innen (Halo), keine Flamme */
+/**
+ * Leuchtende Krone eines Glutbaums: etwas größer als die gedämpfte, wie eine Laterne von innen (Halo); die Flammen darüber
+ * kommen seit #137 Aufgabe 3 dazu (`crownParts`)
+ */
 export const CROWN_LIT: readonly Part[] = dress(
   [
     [-0.42, -0.42, 0.98, 0.84, 0.84, 0.59, C.tree.lit, C.tree.litTop],
@@ -455,6 +464,14 @@ export const CROWN_LIT: readonly Part[] = dress(
   ],
   { [C.tree.lit]: { halo: true } },
 );
+
+/** Leuchtende Krone mit ihren Flammen im Wiegen `f` (0 … 2), je Stufe einmal gebaut */
+const CROWNS = new Map<number, readonly Part[]>();
+export function crownParts(f: number): readonly Part[] {
+  let parts = CROWNS.get(f);
+  if (!parts) CROWNS.set(f, (parts = [...CROWN_LIT, ...litFlames(f)]));
+  return parts;
+}
 
 /** Der große Glutbaum auf dem Terrassenberg (eigene Liste für `fieldsOf`) */
 const NEST = [LAVA.nest];
@@ -468,17 +485,20 @@ function crownBodies(world: World, at: RideAt): RideBody[] {
   const nest = lit >= LAVA.trees.length ? fieldsOf(world, NEST) : [];
   return [...fieldsOf(world, LAVA.trees).slice(0, lit), ...nest]
     .filter(([x, y]) => world.cell(x, y).deco === 'glutbaum')
-    .map(([x, y], k): RideBody => ({
-      id: `lava:krone:${k}`,
-      key: 'lava:krone',
-      x,
-      y,
-      z: world.cell(x, y).h,
-      dir: 's',
-      parts: CROWN_LIT,
-      foot: 0,
-      glow: true,
-    }));
+    .map(([x, y], k): RideBody => {
+      const f = sway(at.now, stillFire(at), k * 211); // jede Krone wiegt sich zu ihrer eigenen Zeit
+      return {
+        id: `lava:krone:${k}`,
+        key: `lava:krone:${f}`,
+        x,
+        y,
+        z: world.cell(x, y).h,
+        dir: 's',
+        parts: crownParts(f),
+        foot: 0,
+        glow: true,
+      };
+    });
 }
 
 /** Körper je Bild in der Lava-Welt: Geysirwolken und Regenbogen, Berg, Lavafall und Ring, Blasen, leuchtende Kronen */

@@ -2944,6 +2944,87 @@ test('Spiel: Dampfzeit und Kochtopfberg in der Lava-Welt, ohne Fehler', { tag: '
   expect(errors).toEqual([]);
 });
 
+// Feuer der Lava-Welt (#137 Aufgabe 3) über den Entwickler-Schalter: Am Ufer mit viel Lava steigen Glutfunken einzeln
+// auf (Körper, in 2D und 3D gezeichnet), am Abend brennen Flammen auf den leuchtenden Kronen der Glutbäume; bei
+// reduzierter Bewegung keine Funken, die Flammen stehen still; ohne Fehler, gespeichert wird nichts
+test(
+  'Spiel: Feuer der Lava-Welt, Glutfunken und Flammen, ruhig bei reduzierter Bewegung, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Body = { id: string; key: string };
+    type Cell = { ground: string; solid: boolean; region: string };
+    type Game = {
+      world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+      state: { player: { x: number; y: number; dir: string } };
+      rides: readonly Body[];
+      tired: { played: number };
+      apply(cmd: { type: 'move'; dir: string }): void;
+      lift(): void;
+      r3d: unknown;
+    };
+    const game = await openGame(page, { clock: true, dev: 'lava' });
+    const webgl = await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 5);
+    // auf das Ufer mit der meisten Lava ringsum
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x: px, y: py } = el.state.player;
+      const lavaAround = (x: number, y: number) => {
+        let n = 0;
+        for (let dy = -5; dy <= 5; dy++)
+          for (let dx = -5; dx <= 5; dx++) if (el.world.cell(x + dx, y + dy).ground === 'lava') n++;
+        return n;
+      };
+      let best: [number, number, number] | null = null;
+      for (let y = py - 60; y <= py + 60; y++)
+        for (let x = px - 60; x <= px + 60; x++) {
+          const c = el.world.cell(x, y);
+          if (c.ground === 'lava' || c.solid || el.world.realm(x, y) !== 'lava') continue;
+          const n = lavaAround(x, y);
+          if (!best || n > best[2]) best = [x, y, n];
+        }
+      el.state = { ...el.state, player: { x: best![0], y: best![1], dir: 'n' } };
+      el.lift();
+    });
+    const keys = () => game.evaluate((node) => (node as unknown as Game).rides.map((r) => r.key));
+    await expect
+      .poll(async () => {
+        await render(page, 4, 250);
+        return (await keys()).some((k) => k.startsWith('lava:glutfunke:'));
+      })
+      .toBe(true);
+    // am Abend: Flammen auf den Kronen (die Kronen leuchten nacheinander), sie wiegen sich langsam
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      el.tired = { ...el.tired, played: 40 * 60_000 };
+    });
+    await expect
+      .poll(async () => {
+        await render(page, 4, 500);
+        return (await keys()).filter((k) => k.startsWith('lava:krone:')).length;
+      })
+      .toBeGreaterThan(2);
+    // reduzierte Bewegung: keine Funken, die Flammen stehen (immer dieselbe Stufe)
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const seen = new Set<string>();
+    for (let i = 0; i < 12; i++) {
+      await render(page, 2, 250);
+      const now = await keys();
+      expect(now.filter((k) => k.startsWith('lava:glutfunke:'))).toEqual([]);
+      for (const k of now.filter((k) => k.startsWith('lava:krone:'))) seen.add(k);
+    }
+    expect([...seen]).toEqual(['lava:krone:1']);
+    expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Glutballon, das Pendel der Lava-Welt (#96, Aufgabe 6), über den Entwickler-Schalter (`?entwickler=lava,fahrt`): Das
 // Lavator öffnet sonst erst Pünktchens Ereignis (Aufgabe 5), darum öffnet der Test es im Zustand. Beim
 // ersten Besuch steht der Ballon am Basaltkreis in der Bucht (ohne Eintrag im Spielstand), daneben Pünktchens Stein; in

@@ -442,8 +442,11 @@ describe('Lava-Leben: stumm und ohne Licht (#125 Aufgabe 4)', () => {
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(20_000 - 100);
     expect(Math.max(...gaps)).toBeLessThanOrEqual(30_000 + 100);
     expect(new Set(gaps.map((g) => Math.round(g / 1000))).size).toBeGreaterThan(3);
-    // das Bild: Farben der Lava, kein Schein, eng bei der Säule, höchstens so hoch wie geplant
-    const glut = new Set(Object.values(C.glut));
+    // das Bild: eine Feuer-Fontäne (#137 Aufgabe 3) in den Farben der Flamme, kein Schein, eng bei der Säule, höchstens
+    // so hoch wie geplant; unten Rot, oben Gelbweiß
+    const glut = new Set(Object.values(C.orte.flame));
+    expect(herzParts(HERZ_STEPS / 2)[0]![6]).toBe(C.orte.flame.red);
+    expect(herzParts(HERZ_STEPS / 2).at(-1)![7]).toBe(C.orte.flame.tip);
     for (let s = 0; s <= HERZ_STEPS; s++)
       for (const p of herzParts(s)) {
         expect(p[9]?.halo).toBeUndefined();

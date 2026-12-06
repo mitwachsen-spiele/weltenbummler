@@ -43,6 +43,7 @@ import {
   COOL_STEPS,
   CRATER,
   CROWN_LIT,
+  crownParts,
   MUD,
   arcParts,
   bergParts,
@@ -56,6 +57,7 @@ import {
   wetterBodies,
   wetterBoxes,
 } from './mitwachsen-lava-wetter-look';
+import { CROWN_TOP } from './mitwachsen-lava-feuer-look';
 import { HEAR, SPOT, WetterSound, geyserScore, lag, voiced } from './mitwachsen-lava-wetter-ton';
 import { anyContext } from '../../test-canvas';
 import { moodLife, type SkyScene } from '../../mitwachsen-sky';
@@ -447,9 +449,11 @@ describe('Körper je Bild', () => {
     }
   });
 
-  it('am Abend leuchten die Kronen der Glutbäume nacheinander, mit Halo, keine Flamme', () => {
+  it('am Abend leuchten die Kronen der Glutbäume nacheinander, mit Halo und Flammen, die sich langsam wiegen', () => {
     treesLit(false, 0, false);
     const s = atBed(w(), 10);
+    const keys = (st: State, at: Partial<RideAt>) =>
+      wetterBodies(st, w(), { ...AT, ...at }).map((b) => (b.key.startsWith('lava:krone:') ? 'lava:krone' : b.key));
     expect(keys(s, { now: 100 }).filter((k) => k === 'lava:krone')).toHaveLength(0);
     expect(keys(s, { now: 1000, warm: true }).filter((k) => k === 'lava:krone')).toHaveLength(1);
     expect(keys(s, { now: 1000 + 10 * T.tree, warm: true }).filter((k) => k === 'lava:krone')).toHaveLength(
@@ -463,6 +467,30 @@ describe('Körper je Bild', () => {
     )!;
     expect([first.x, first.y]).toEqual(fieldsOf(w(), LAVA.trees)[0]);
     expect(CROWN_LIT.some((p) => p[9]?.halo)).toBe(true);
+    // Feuer (#137 Aufgabe 3): über der Krone drei Flammen, unten Rot, die Spitze gelbweiß und leuchtend
+    expect(first.parts).toEqual(crownParts(Number(first.key.split(':')[2])));
+    const flames = first.parts.slice(CROWN_LIT.length);
+    expect(flames.length).toBe(12);
+    expect(flames.some((p) => p[6] === C.orte.flame.red)).toBe(true);
+    expect(flames.filter((p) => p[9]?.halo).every((p) => p[6] === C.orte.flame.tip)).toBe(true);
+    expect(Math.min(...flames.map((p) => p[2]))).toBeGreaterThanOrEqual(CROWN_TOP); // auf der Krone
+    // langsam: eine Stufe des Wiegens hält `flacker` ms, bei ruhigem Bild steht sie
+    const at = (now: number, reduced = false) =>
+      wetterBodies(s, w(), { ...AT, now, reduced, warm: true }).find((b) => b.id === 'lava:krone:0')!.key;
+    const seen = new Set<string>();
+    let changes = 0;
+    for (let t = 20_000; t < 30_000; t += 20) {
+      if (seen.size && !seen.has(at(t))) changes++;
+      seen.add(at(t));
+    }
+    expect(changes).toBeGreaterThan(0); // sie wiegt sich …
+    expect(changes).toBeLessThanOrEqual(10_000 / T.flacker + 1); // … höchstens eine Stufe je `flacker` ms
+    expect(T.flacker).toBeGreaterThanOrEqual(250);
+    expect(new Set(Array.from({ length: 50 }, (_, i) => at(20_000 + i * 97, true))).size).toBe(1);
+    // in der Krone am Tag kleine feste Flammen
+    const boxes = wetterBoxes({ deco: 'glutbaum', h: 1 } as never, 0, 0)!;
+    expect(boxes.some((b) => b[6] === C.orte.flame.red)).toBe(true);
+    expect(boxes.every((b) => !b[9]?.halo)).toBe(true); // am Tag ohne Leuchten
     treesLit(false, 0, false);
   });
 
@@ -497,9 +525,11 @@ describe('Körper je Bild', () => {
     for (const c of colorsOf(all)) if (reddish(c)) expect(glut.has(c), c).toBe(true);
     for (const c of colorsOf([...ringParts(1), ...ringParts(4), ...arcParts(6), ...CROWN_LIT]))
       expect(reddish(c), c).toBe(false);
+    // Rot an den Dingen nur im Feuer: die Flammen der Glutbäume (#137 Aufgabe 3)
+    const fire = new Set<string>(Object.values(C.orte.flame));
     for (const deco of ['geysir', 'glutbaum', 'lavamud'] as const)
       for (const box of wetterBoxes({ deco, h: 1, note: 2 } as never, 0, 0)!)
-        for (const c of [box[6], box[7] ?? box[6]]) expect(reddish(c), c).toBe(false);
+        for (const c of [box[6], box[7] ?? box[6]]) if (reddish(c)) expect(fire.has(c), c).toBe(true);
   });
 });
 
