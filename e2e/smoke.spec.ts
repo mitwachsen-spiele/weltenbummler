@@ -2699,7 +2699,11 @@ test(
     type Cell = { ground: string; solid: boolean };
     type Animal = { id: string; x: number; y: number; realm: string; mode: string };
     type Game = {
-      world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+      world: {
+        realm(x: number, y: number): string;
+        cell(x: number, y: number): Cell;
+        homes: { lava: { bed: [number, number] } };
+      };
       state: { player: { x: number; y: number; dir: string }; animals: Animal[]; met: string[] };
       apply(cmd: { type: 'move'; dir: string }): void;
       lift(): void;
@@ -2793,7 +2797,7 @@ test(
             !el.state.animals.some((t) => t.x === u && t.y === v)
           );
         });
-      const { x: px, y: py } = el.state.player;
+      const [px, py] = el.world.homes.lava.bed; // die Glutpfütze liegt im Hof am Bett
       const cells = Array.from(
         { length: 81 * 81 },
         (_, i) => [px - 40 + (i % 81), py - 40 + Math.floor(i / 81)] as const,
