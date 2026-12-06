@@ -8,10 +8,10 @@
 
 import type { Projection } from '../../lib/games/front';
 import { GLUT_FRAMES, breathOf, coolStep, frameOf, ringColors, ringOf, slotOf } from './mitwachsen-glut-block';
-import type { World } from './mitwachsen-world';
+import { LAVA_TOP, type World } from './mitwachsen-world';
 
-/** Höhe der Lava: eine Stufe unter dem Saum */
-export const GLUT_Z = 0.6;
+/** Höhe der Lava: eine Stufe unter dem Saum (`LAVA_TOP`, daran schwimmt auch das Topfboot) */
+export const GLUT_Z = LAVA_TOP;
 
 /** Fleck einer Kachel: Spalte, Zeile, Länge (Bildpunkte in der Zeile), dunkel oder hell */
 type Run = { i: number; j: number; n: number; light: boolean };

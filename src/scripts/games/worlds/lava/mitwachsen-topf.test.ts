@@ -13,7 +13,7 @@ import type { Point } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
-import { SPOUT, TOPF_COLORS, TOPF_SPARE } from '../../../../data/games/worlds/lava/mitwachsen-topf-model';
+import { POT_SIZE, SPOUT, TOPF_COLORS, TOPF_SPARE } from '../../../../data/games/worlds/lava/mitwachsen-topf-model';
 import { SLOW } from '../../../../lib/games/ramp';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import { haltSight, parked } from '../../mitwachsen-ride-kit';
@@ -23,7 +23,7 @@ import type { RideRoute } from '../../mitwachsen-rider';
 import { SIGHT_OF, goalsOf, sightsOf } from '../../mitwachsen-sight';
 import { initialState, progressOf, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import { loadWorld, newWorld, progressFrom, saveWorld, withProgress, type Store } from '../../mitwachsen-save';
-import { canStep, kesselPlace, standHeight, type World } from '../../mitwachsen-world';
+import { LAVA_TOP, canStep, kesselPlace, standHeight, type World } from '../../mitwachsen-world';
 import { EIS_PACK, FAHRT_PACK, LAVA_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { lavaPlan, type placeLava } from './mitwachsen-lava';
 import {
@@ -43,12 +43,16 @@ import {
   topfRoute,
 } from './mitwachsen-topf';
 import {
+  BOB,
+  BOB_MS,
   ISLE_TOP,
   SHOW,
+  SINK,
   SKIP,
   TOPF_ID,
   TopfFx,
   WAVE_HOP,
+  floatZ,
   markAt,
   markScore,
   snailDir,
@@ -316,7 +320,10 @@ describe('Topfboot: vom ersten Besuch an', () => {
     const body = all.find((b) => b.id === TOPF_ID)!;
     const start = topfBend(r)!.curve.at(0);
     expect(Math.hypot(body.x - start.x, body.y - start.y)).toBeLessThan(1e-9);
-    expect(body.z).toBeLessThan(w.cell(...r.stops.home).h); // er liegt ein wenig in der Lava
+    // er liegt ein wenig in der Lava, wie sie im Bild liegt (#137: nicht unter ihr, `LAVA_TOP` statt der Höhe 0 des Felds)
+    expect(w.cell(...r.stops.home).ground).toBe('lava');
+    expect(body.z + POT_SIZE.low).toBeLessThan(LAVA_TOP);
+    expect(body.z + POT_SIZE.top).toBeGreaterThan(LAVA_TOP);
     expect(body.seat).toBeUndefined();
     expect(body.foot).toBe(0);
     expect(body.key.endsWith(':10')).toBe(true); // goldener Rand, ohne Figur
@@ -535,6 +542,36 @@ describe('Topfboot: Bild', () => {
     expect(reduced.bank).toBeUndefined();
     expect(reduced.yaw).toBeUndefined();
     expect(Number.isInteger(reduced.x) && Number.isInteger(reduced.y)).toBe(true);
+  });
+
+  // #137 Aufgabe 1 (Spieltest: „das gefährt ist unter der lava und dann schaut nur der kopf heraus“): Er maß an der Höhe
+  // des Lavafelds (0) statt an der Lava im Bild (`LAVA_TOP`, eine Stufe unter dem Saum)
+  it('er schwimmt auf der Lava, wie sie im Bild liegt: Bauch ein wenig eingetaucht, Rand, Figur und Glitzi darüber', () => {
+    const w = lavaWorld(1);
+    const s = awake(w);
+    const glitzi = {
+      ...riding(s, 10.5),
+      animals: [{ ...s.animals[0]!, id: 'drache', aboard: true as const }],
+    } as State;
+    expect(BOB).toBeLessThan(SINK); // der Bauch bleibt beim Wiegen immer in der Lava, nie schwebt er
+    for (const now of [0, BOB_MS / 4, BOB_MS / 2, (3 * BOB_MS) / 4]) {
+      const body = topfBodies(glitzi, w, { ...AT, now }).find((b) => b.id === TOPF_ID)!;
+      const bottom = body.z + Math.min(...body.parts.map((p) => p[2]));
+      expect(bottom).toBeLessThan(LAVA_TOP); // eingetaucht …
+      expect(bottom).toBeGreaterThanOrEqual(LAVA_TOP - SINK - BOB - 1e-9); // … nur ein wenig
+      expect(body.z + POT_SIZE.top).toBeGreaterThan(LAVA_TOP + 0.3); // die Wand ragt deutlich heraus
+      // die Figur sitzt ganz über der Lava (ihr Kopf ist das Höchste im Topf außer dem Deckel), Glitzi auf dem Knauf
+      const inner = body.parts.filter((p) => Math.abs(p[0]) < POT_SIZE.hw - 0.1 && Math.abs(p[1]) < POT_SIZE.hw - 0.1);
+      const rider = inner.filter((p) => p[2] > POT_SIZE.low + 0.2);
+      expect(rider.length).toBeGreaterThan(0);
+      expect(body.z + Math.min(...rider.map((p) => p[2]))).toBeGreaterThan(LAVA_TOP);
+      expect(body.z + body.spare!.z).toBeGreaterThan(LAVA_TOP + 1);
+    }
+    // vor dem Steg genauso hoch wie unterwegs (ohne Wiegen)
+    const parked = topfBodies(s, w, { ...AT, calm: true }).find((b) => b.id === TOPF_ID)!;
+    const going = topfBodies(riding(s, 10.5), w, { ...AT, calm: true }).find((b) => b.id === TOPF_ID)!;
+    expect(parked.z).toBe(going.z);
+    expect(parked.z).toBeCloseTo(floatZ(LAVA_TOP));
   });
 
   it('Bild für Bild (#125: wie Zug und Schlitten): ohne Sprung, ohne Ecke und ohne Ruck, sanft an- und anlegen, an den Höhepunkten langsamer', () => {

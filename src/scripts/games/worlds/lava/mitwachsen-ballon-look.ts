@@ -21,7 +21,7 @@ import { arcAt } from '../../../../lib/games/curve';
 import { PER, bankAt, faceAt, faces, flightTop, flightZ, wrap, yawAt } from '../../../../lib/games/flight';
 import type { Dir, Part } from '../../../../lib/games/front';
 import { rollAt } from '../../../../lib/games/track';
-import type { Point } from '../../../../data/games/mitwachsen';
+import type { GateId, Point } from '../../../../data/games/mitwachsen';
 import {
   BALLON_PERCH,
   CIRCLE_PARTS,
@@ -40,7 +40,7 @@ import type { GoodNight, RideAt, RideBody, RideFx } from '../../mitwachsen-ride-
 import type { RideRoute } from '../../mitwachsen-rider';
 import { ridePos } from '../../../../lib/games/glide-clock';
 import type { State } from '../../mitwachsen-state';
-import { standHeight, type World } from '../../mitwachsen-world';
+import { standHeight, surfaceOf, type World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { BALLON, BALLON_SPEC, EASE, ballon, bendOf, isTor, type Bend } from './mitwachsen-ballon';
 import { torAsleep, torOn } from './mitwachsen-ballon-tor';
@@ -103,7 +103,72 @@ function yawOn(b: Bend, p: number, back: boolean): number {
  * Wo er bei Fortschritt `p` der Fahrt `ride` ist: auf dem Bogen seiner Strecke (stufenloser Kurs, Neigung in die Kurve,
  * in der Luft ein sanftes Wiegen), bei reduzierter Bewegung auf den Feldern; Höhe im Bild
  */
-function along(r: RideRoute, ride: Pick<Ride, 'to'>, p: number, world: World, h: H, at: RideAt): Spot {
+function along(r: RideRoute, ride: Pick<Ride, 'to'>, p: number, world: World, h: H, floor: H, at: RideAt): Spot {
+  const s = flying(r, ride, p, world, h, at);
+  return { ...s, z: Math.max(s.z, floorNear(r, ride, p, world, h, floor, at)) };
+}
+
+/** Was unter dem Korb gezeichnet wird: Stehhöhe, sonst die Oberfläche im Bild (Lava auf `LAVA_TOP`, nicht auf 0) */
+export const floorOf =
+  (world: World, open: readonly GateId[]): H =>
+  (x, y) => {
+    const c = world.cell(x, y);
+    return standHeight(world, open, x, y) ?? surfaceOf(c) ?? c.h;
+  };
+
+/** Halbe Breite des Korbs samt Rand (Felder, um seine Mitte bei x + 0,5) */
+export const REACH = 0.35;
+/** So viele Felder Fortschritt liegen zwischen zwei Proben des Bodens längs der Fahrt */
+const PROBE = 0.1;
+/** So weit (Felder Fortschritt) schaut er voraus und zurück */
+const LOOK = 3;
+/** So steil (Felder hoch je Feld Fortschritt) steigt er vor einer Stufe und sinkt hinter ihr: weich, ohne Sprung */
+export const CLIMB = 1.5;
+/** Beim Abheben und Landen fährt er langsam (`EASE`): dort darf es je Feld steiler sein, höchstens um so viel */
+const SLOW = 0.3;
+
+/**
+ * Höchste Oberfläche unter dem Korb bei (x, y) (`floor`, gezeichnet wie im Bild: Lava auf `LAVA_TOP`, nicht auf der Höhe
+ * ihres Felds), über allen Feldern, die er überdeckt; nie ein Mittel, sonst schnitte er mit der Hälfte in die höhere
+ * Seite einer Stufe. `pad`: um so viel breiter (so weit wiegt er sich gerade)
+ */
+export function floorAt(floor: H, x: number, y: number, pad = 0): number {
+  const [cx, cy] = [x + 0.5, y + 0.5];
+  const r = REACH + pad;
+  let best = -Infinity;
+  for (let gx = Math.floor(cx - r); gx <= Math.floor(cx + r - 1e-9); gx++)
+    for (let gy = Math.floor(cy - r); gy <= Math.floor(cy + r - 1e-9); gy++) best = Math.max(best, floor(gx, gy));
+  return best;
+}
+
+/**
+ * Boden unter dem Korb bei Fortschritt `p`: über Proben längs der Fahrt (alle `PROBE` Felder, fest, damit nichts
+ * springt) der höchste Boden unter ihm (`floorAt`), je Feld Abstand im Fortschritt um `CLIMB` tiefer. Beim Sinken zum
+ * Halt (`flightZ` kennt nur Start, Reisehöhe und Ziel) fuhr der Korb sonst durch eine Stufe vor einem tieferen Halt (#137
+ * Aufgabe 1, „Andere Fahrzeuge auf dieselbe Höhe prüfen“); so steigt er vor ihr sacht an und sinkt hinter ihr sacht
+ * wieder, statt zu springen. Seine eigene Stelle zählt immer ganz (nie unter dem Boden unter ihm, auch zwischen zwei
+ * Proben). Am Halt steht er mitten auf seinem Feld: Dort zählt nur dieses
+ */
+function floorNear(r: RideRoute, ride: Pick<Ride, 'to'>, p: number, world: World, h: H, floor: H, at: RideAt): number {
+  const len = r.path.length - 1;
+  const calm = { ...at, calm: true };
+  // je Bild steigt er höchstens etwa gleich viel: wo er langsam fährt (abheben, landen), je Feld steiler
+  const climb = CLIMB / Math.max(SLOW, Math.min(1, Math.min(p, len - p) / EASE));
+  const sway = at.reduced || at.calm ? 0 : SWAY; // so weit wiegt er sich quer (in der Luft, am Halt nicht)
+  const under = (q: number) => {
+    const s = flying(r, ride, q, world, h, calm);
+    const pad = sway * Math.min(1, Math.min(q, len - q) / EASE);
+    return floorAt(floor, s.x, s.y, pad) - climb * Math.abs(p - q);
+  };
+  let best = under(Math.max(0, Math.min(len, p)));
+  const look = LOOK * (CLIMB / climb) + PROBE; // weiter weg liegt nichts, das ihn hebt
+  for (let k = Math.ceil(Math.max(0, p - look) / PROBE); k * PROBE <= Math.min(len, p + look); k++)
+    best = Math.max(best, under(k * PROBE));
+  return best;
+}
+
+/** Wie `along`, ohne Rücksicht auf den Boden unter dem Korb */
+function flying(r: RideRoute, ride: Pick<Ride, 'to'>, p: number, world: World, h: H, at: RideAt): Spot {
   const len = r.path.length - 1;
   const z = flightZ(p, len, {
     from: h(...cellOf(r, ride, 0)),
@@ -194,7 +259,7 @@ function halts(state: State, world: World, r: RideRoute, h: H, frac: number): Ri
 }
 
 /** Wo der Ballon im Bild ist: unterwegs (zwischen den Takten weiter, reduziert in Sprüngen) oder am Halt; sonst undefined */
-function spotOf(state: State, world: World, r: RideRoute, h: H, at: RideAt): Spot | undefined {
+function spotOf(state: State, world: World, r: RideRoute, h: H, floor: H, at: RideAt): Spot | undefined {
   const ride = own(state);
   const len = r.path.length - 1;
   if (ride) {
@@ -202,7 +267,7 @@ function spotOf(state: State, world: World, r: RideRoute, h: H, at: RideAt): Spo
     // fuhren (auch der letzte, kürzere Schritt ans Ziel: nie zurück), nach der glatten Uhr (`ridePos`, Aufgabe 17)
     let p = ridePos(ride, at);
     if (at.reduced && p < len) p = Math.floor(p / JUMP) * JUMP;
-    return along(r, ride, p, world, h, at);
+    return along(r, ride, p, world, h, floor, at);
   }
   const stop = parked(BALLON_SPEC, r, state, world);
   if (!stop) return undefined;
@@ -238,8 +303,9 @@ export function ballonBodies(state: State, world: World, at: RideAt): readonly R
   const r = ballon.route(world, state);
   if (!r) return [];
   const h: H = (x, y) => standHeight(world, state.openGates, x, y) ?? world.cell(x, y).h;
+  const floor = floorOf(world, state.openGates); // `h` bleibt für Start, Ziel und Reisehöhe
   const out = isTor(r) ? [] : halts(state, world, r, h, at.frac); // beim Ereignis ohne Basaltkreis und Stein
-  const spot = spotOf(state, world, r, h, at);
+  const spot = spotOf(state, world, r, h, floor, at);
   if (!spot) return out;
   const look = lookOf(state, at);
   const key = `${BALLON_ID}:${+look.gold}${+look.pennant}${+look.lit}${+look.seated}${+look.puff}${+!!look.dots}`;

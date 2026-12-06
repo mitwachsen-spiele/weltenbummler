@@ -18,13 +18,13 @@ import {
   slotOf,
 } from './mitwachsen-glut-block';
 import type { Geo } from './mitwachsen-geo';
-import type { World } from './mitwachsen-world';
+import { LAVA_TOP, type World } from './mitwachsen-world';
 
 /** Größe der Textur in Bildpunkten */
 export const GLUT_W = GLUT_SLOTS * 8;
 export const GLUT_H = GLUT_RINGS * 8;
-/** Höhe der Lava: eine Stufe unter dem Saum (wie in 2D) */
-const Z = 0.6;
+/** Höhe der Lava: eine Stufe unter dem Saum (wie in 2D, `LAVA_TOP`) */
+const Z = LAVA_TOP;
 const WHITE = new Color('#ffffff');
 
 /** Was `lavaCool` von der Szene und den 3D-Teilen der Welt-Pakete braucht */
