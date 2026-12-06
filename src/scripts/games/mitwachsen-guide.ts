@@ -142,12 +142,16 @@ export const lost = (id: string, open: readonly GateId[]) =>
 
 /**
  * Die erste Art einer Gegend (sonst der Lichtung), von der noch kein Tier auf ihrer Wiese wohnt (undefined: ihre Leiste
- * ist voll). Tiere der Landschaft zählen nicht; in der Eis-Welt zählt der Pinguin mit.
+ * ist voll). Tiere der Landschaft zählen nicht; in der Eis-Welt zählt der Pinguin mit. Eine Art ohne Tiere (`herd` 0:
+ * die Lavaschwimmer der Lava-Welt, #137 Aufgabe 5) kann nie zu Hause wohnen und zählt hier nicht
  */
 const lacking = (s: Pick<Guided, 'garden'>, region: Region = REGIONS[0]) => {
   const home = new Set(s.garden.map((p) => p.id));
   const all = regionAnimalList(region);
-  return region.animals.find(({ species }) => !all.some((a) => a.species === species && home.has(a.id)))?.species;
+  return region.animals.find(
+    ({ species }) =>
+      all.some((a) => a.species === species) && !all.some((a) => a.species === species && home.has(a.id)),
+  )?.species;
 };
 /** Was `unmet` vom Spielstand braucht: offene Tore, getroffene Tiere und, wenn bekannt, die Tiere zu Hause */
 export type Meeting = { openGates: readonly GateId[]; met: readonly string[]; garden?: readonly { id: string }[] };

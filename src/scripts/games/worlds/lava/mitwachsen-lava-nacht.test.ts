@@ -47,7 +47,7 @@ import { pack } from '.';
 
 beforeAll(() => {
   tryLive('lava');
-  addModels({}, {}, {}, {}, {}, pack.curls); // wie im Spiel, wenn das Paket ankommt: eingerollt im Schlaf
+  addModels({}, {}, {}, {}, pack.curls); // wie im Spiel, wenn das Paket ankommt: eingerollt im Schlaf
 });
 afterAll(() => tryLive('lava', false));
 
@@ -204,10 +204,10 @@ describe('Gute Nacht in der Lava-Welt: Bild', () => {
     const [bx, by] = w.homes.lava.bed;
     const spot = [bx + 2, by + 2] as const;
     expect(w.cell(...spot).garden).toBe(true);
-    const base = s.animals.find((a) => a.species === 'bimsschaefchen')!;
-    const home = { ...base, id: 'lava:bimsschaefchen:9', x: spot[0], y: spot[1], mode: 'home' as const };
-    const wander = s.animals.find((a) => a.species === 'guerteltier' && a.mode === 'wander')!;
-    const follow = { ...base, id: 'lava:bimsschaefchen:8', x: bx + 3, y: by, mode: 'follow' as const };
+    const base = s.animals.find((a) => a.species === 'glutdino')!;
+    const home = { ...base, id: 'lava:glutdino:9', x: spot[0], y: spot[1], mode: 'home' as const };
+    const wander = s.animals.find((a) => a.species === 'glutraupe' && a.mode === 'wander')!;
+    const follow = { ...base, id: 'lava:glutdino:8', x: bx + 3, y: by, mode: 'follow' as const };
     const night = { ...s, animals: [home, wander, follow] };
     const stones = nightBodies(night, w, AT).filter((b) => b.key === 'lava:schlafstein');
     expect(stones.map((b) => [b.x, b.y])).toEqual(
@@ -218,8 +218,8 @@ describe('Gute Nacht in der Lava-Welt: Bild', () => {
     );
     expect(stones).toHaveLength(2); // wer noch folgt (gleich nach dem Einschlafen nie), bekommt keinen
     // eingerollt: das Modell der Art flach geduckt, Augen zu; die Ansichten zeigen es (`curledOf`)
-    expect(curledOf(night, w, home)).toBe(LAVA_CURLED.bimsschaefchen);
-    expect(curledOf(night, w, wander)).toBe(LAVA_CURLED.guerteltier);
+    expect(curledOf(night, w, home)).toBe(LAVA_CURLED.glutdino);
+    expect(curledOf(night, w, wander)).toBe(LAVA_CURLED.glutraupe);
     expect(curledOf(night, w, follow)).toBeUndefined();
     expect(curledOf({ ...night, sleeping: false }, w, home)).toBeUndefined();
     const top = (ps: readonly Part[]) => Math.max(...ps.map((p) => p[2] + p[5]));

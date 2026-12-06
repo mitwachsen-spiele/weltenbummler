@@ -1,7 +1,8 @@
-// Aussehen der Tiere und Wesen der Lava-Welt neben ihren Modellen (#125 Aufgabe 5 „Tiere und Lava-Wesen“), gleich für
-// 2D und 3D – rein, ohne DOM und Three.js. Das warme Becken am Ostufer des Glutsees (Tierleben A): hellcremefarbenes
-// Wasser in einem niedrigen Steinrand, darüber zwei weiße Dampffäden, die sich langsam heben und senken (`poolBodies`);
-// darin sitzen Wasserschwein und Badeäffchen (Ruhehaltung, `LAVA_BATHING`). Die Wesen zeigen sich, statt zu rufen
+// Aussehen der Feuerwesen der Lava-Welt neben ihren Modellen (#125 Aufgabe 5 „Tiere und Lava-Wesen“, seit #137 Aufgabe 5
+// die acht Feuerwesen), gleich für 2D und 3D – rein, ohne DOM und Three.js. Das warme Becken am Ostufer des Glutsees
+// (Tierleben A): hellcremefarbenes Wasser in einem niedrigen Steinrand, darüber zwei weiße Dampffäden, die sich langsam
+// heben und senken (`poolBodies`); seit #137 Aufgabe 5 sitzt niemand mehr darin. Die Eierschale des Glutdinos liegt an
+// seinem Wohnort im Obsidianfeld (`eggBodies`). Die Wesen zeigen sich, statt zu rufen
 // (Begegnung A): Über jedem Tier einer Art, die das Kind noch nicht getroffen hat, schwebt in Hörweite ein kleiner warmer
 // Schimmer in Vanille (`shimmerBodies`, weicher Schein `halo`, nie Licht auf dem Boden), auch über dem Nebel ein wenig zu
 // sehen; er gleitet mit dem Tier mit (`Glide`). Bewegtes ruht bei reduzierter Bewegung und bei „Kamera bewegen: aus“.
@@ -9,8 +10,9 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Tiere)
 
 import type { Fine, Part } from '../../../../lib/games/front';
-import { SPECIES, speciesOf, type Point } from '../../../../data/games/mitwachsen';
+import { SPECIES, animalId, speciesOf, type Point } from '../../../../data/games/mitwachsen';
 import { LAVA, LAVA_COLORS as C } from '../../../../data/games/worlds/lava/mitwachsen-lava';
+import { EGGSHELL } from '../../../../data/games/worlds/lava/mitwachsen-lava-models';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import { HEAR } from '../../mitwachsen-sight';
 import type { State } from '../../mitwachsen-state';
@@ -113,7 +115,9 @@ export function poolBodies(state: State, world: World, at: RideAt): readonly Rid
 }
 
 /** Der Schimmer über einem Wesen, das noch niemand getroffen hat: ein kleiner Würfel in Vanille, leuchtet weich */
-const GLINT: readonly Part[] = [[-0.05, -0.05, 0, 0.1, 0.1, 0.1, C.tip, C.tip, undefined, { halo: true }]];
+export const SHIMMER_PARTS: readonly Part[] = [
+  [-0.05, -0.05, 0, 0.1, 0.1, 0.1, C.tip, C.tip, undefined, { halo: true }],
+];
 /** So hoch über dem Kopf schwebt der Schimmer */
 export const SHIMMER_UP = 0.3;
 /** So lange (ms) gleitet der Schimmer zum neuen Feld, wenn das Tier weiterläuft (wie ein Schritt) */
@@ -178,8 +182,7 @@ export function shimmerBodies(state: State, world: World, at: RideAt): readonly 
     if (Math.hypot(a.x - px, a.y - py) > HEAR) continue;
     const [x, y] = glide.pos(a.id, [a.x + 0.5, a.y + 0.5], at.now, at.reduced);
     const bob = at.reduced || at.calm ? 0 : 0.04 * Math.sin((at.now / 1800 + (a.x + a.y) * 0.3) * 2 * Math.PI);
-    const sits = world.cell(a.x, a.y).perch === 0 && !!SPECIES[sp].roost?.length; // im Becken ohne Beine
-    const top = topOf(sp) - (sits ? 0.12 : 0);
+    const top = topOf(sp);
     out.push({
       id: `lava:schimmer:${a.id}`,
       key: 'lava:schimmer',
@@ -187,10 +190,35 @@ export function shimmerBodies(state: State, world: World, at: RideAt): readonly 
       y,
       z: world.cell(a.x, a.y).h + top + SHIMMER_UP + bob,
       dir: 's',
-      parts: GLINT,
+      parts: SHIMMER_PARTS,
       foot: 0,
       landmark: true,
     });
   }
   return out;
+}
+
+/** Ein wenig neben dem Wohnort des ersten Glutdinos liegt seine Eierschale (Versatz in Feldern) */
+export const EGG_AT = [0.42, -0.3] as const;
+
+/**
+ * Die Eierschale des Glutdinos (#137 Aufgabe 5): Obsidianschwarz mit glimmendem Rand, neben dem Wohnort seines ersten
+ * Tiers im Obsidianfeld, aus der er geschlüpft ist; stumm, bleibt liegen. Leer ohne Lava-Welt oder ohne Glutdino
+ */
+export function eggBodies(state: State, world: World): readonly RideBody[] {
+  const home = world.spawns.get(animalId('lava', 'glutdino'));
+  if (!home || !inLava(world, state)) return [];
+  const [x, y] = home;
+  return [
+    {
+      id: 'lava:eierschale',
+      key: 'lava:eierschale',
+      x: x + EGG_AT[0],
+      y: y + EGG_AT[1],
+      z: world.cell(x, y).h,
+      dir: 's',
+      parts: EGGSHELL,
+      foot: 0,
+    },
+  ];
 }

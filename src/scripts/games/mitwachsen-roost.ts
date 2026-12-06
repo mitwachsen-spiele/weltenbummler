@@ -1,6 +1,6 @@
 // Ruhehaltung – rein, ohne DOM: Tiere einer Art mit Ruhehaltung (`Species.roost`) hängen kopfüber an einem Sitzplatz
-// (`Cell.perch`, die Fledermaus in der Grotte unter dem Kristallbogen) oder sitzen darin (Wasserschwein und Badeäffchen
-// im warmen Becken der Lava-Welt, #125 Aufgabe 5: Sitzplatz auf Höhe 0). Beim Verteilen bekommen sie zuerst die freien
+// (`Cell.perch`, die Fledermaus in der Grotte unter dem Kristallbogen) oder sitzen darin (bis #137 Aufgabe 5 Tiere im
+// warmen Becken der Lava-Welt, Sitzplatz auf Höhe 0). Beim Verteilen bekommen sie zuerst die freien
 // Sitzplätze ihrer Gegend (mitwachsen-scatter.ts), dort bleiben sie, solange sie frei umherlaufen (mitwachsen-state.ts),
 // bis man sie findet; die Ansichten zeigen sie dann mit dem Modell der Ruhehaltung an der Höhe des Sitzplatzes.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Höhlen-Tiere“)

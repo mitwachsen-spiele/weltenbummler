@@ -127,7 +127,7 @@ export type Deco =
   | 'lavamud' // Blubberschlamm im Säulenfeld (fest, nur Bild und Ton)
   | 'potstop' // Basaltsteg am Vorderufer des Glutsees: Halt des Topfboots (#125 Aufgabe 3; begehbar, davor schwimmt es)
   | 'potstone' // Zahlenstein des Topfboots, runder dunkler Basalt (flach, begehbar; `note`: seine Zahl 1 bis 3)
-  | 'potisle' // kleine Tierinsel im Glutsee, ein flacher Basaltfels (#125 Aufgabe 3; fest, die Glutschnecke darauf zeichnet das Paket)
+  | 'potisle' // kleine Tierinsel im Glutsee, ein flacher Basaltfels (#125 Aufgabe 3; fest, dort taucht seit #137 Aufgabe 5 der Lavawal neben dem Topfboot auf)
   | 'pumpkin' // Kürbis im Kürbisbeet am Lava-Bett: Hineinlaufen legt Kürbisse in den Korb (fest wie ein Busch)
   | 'basaltcrib' // Futterkrippe aus Basalt am Lava-Bett (Futter: Kürbisse aus dem Korb, fest)
   | 'warmspring' // Warmquelle neben dem Säulendach: Hineinlaufen füllt den Eimer mit lauwarmem Wasser (fest)

@@ -1,34 +1,31 @@
-// Tiere und Lava-Wesen im Bild (#125 Aufgabe 5, Plan docs/games/lavawelt.md): das warme Becken am See mit Wasserschwein
-// und Badeäffchen, die darin sitzen, bis man sie findet; der Schimmer über Wesen, die das Kind noch nicht getroffen hat
+// Die Feuerwesen im Bild (#125 Aufgabe 5, seit #137 Aufgabe 5 die acht Feuerwesen; Plan docs/games/lavawelt.md): das
+// warme Becken am See (seit #137 ohne Bewohner), die Eierschale des Glutdinos; der Schimmer über Wesen, die das Kind noch nicht getroffen hat
 // (zeigen sich statt zu rufen, nur einmal ein leiser Ruf); Pünktchen als größerer Hüter am Bett, der sich über jedes neue
 // Wesen freut und nie führt. Ganze Welten nur für wenige Seeds (die Wohnorte prüft mitwachsen-lava-tiere.test.ts).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SPECIES, animalId } from '../../../../data/games/mitwachsen';
-import { roostOf } from '../../../../data/games/mitwachsen-species';
-import {
-  LAVA_BATHING,
-  LAVA_DRESSED,
-  LAVA_FINE_MODELS,
-} from '../../../../data/games/worlds/lava/mitwachsen-lava-models';
+import { EGGSHELL } from '../../../../data/games/worlds/lava/mitwachsen-lava-models';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { LAVA, LAVA_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import { KEEPER, PUNKT_FINE } from '../../../../data/games/worlds/lava/mitwachsen-puenktchen-model';
 import type { Part } from '../../../../lib/games/front';
 import { haloCompact } from '../../../../lib/games/shade';
 import { addModels } from '../../mitwachsen-packs';
-import { labelHeight, roostAt } from '../../mitwachsen-roost';
-import { scatter } from '../../mitwachsen-scatter';
-import { HEAR, LURE, callOk, sightStep, sightsOf, type Lure, type SightEvent } from '../../mitwachsen-sight';
+import { HEAR, callOk, sightStep, sightsOf, type Lure, type SightEvent } from '../../mitwachsen-sight';
 import { initialState, step, type Cmd, type State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import { EIS_PACK, LAVA_PACK, worldOf } from '../../test-worlds';
 import { yardOf } from './mitwachsen-lava';
 import { MEET_SIGHTS, meetId } from './mitwachsen-lava-tiere';
+import { SWIM_SIGHTS } from './mitwachsen-lava-schwimmer';
+import { WAL_SIGHT } from './mitwachsen-topf';
 import {
+  EGG_AT,
   Glide,
   RIM_TOP,
   SHIMMER_GLIDE,
   WATER_TOP,
+  eggBodies,
   poolBodies,
   poolCells,
   shimmerBodies,
@@ -40,7 +37,7 @@ import { pack } from '.';
 
 beforeAll(() => {
   tryLive('lava');
-  addModels(pack.models, pack.roosts, pack.solos, pack.outlines, pack.dressed, pack.curls); // wie im Spiel, wenn das Paket ankommt
+  addModels(pack.models, pack.roosts, pack.solos, pack.outlines, pack.curls); // wie im Spiel, wenn das Paket ankommt
 });
 afterAll(() => tryLive('lava', false));
 
@@ -86,81 +83,18 @@ describe('Das warme Becken am See (#125 Aufgabe 5, Tierleben A)', () => {
     },
   );
 
-  it('nah genug am Bett: Von der Glutpfütze des Glutkleckses lockt Glitzi bis ins Becken (Glitzi führt wie bisher)', () => {
-    // höchstens LURE Felder von jedem Feld der Pfütze und ihres Saums bis zum nächsten Platz im Becken, in jeder
-    // Richtung des Tors (20 Seeds; gemessen höchstens 22,4)
-    for (let seed = 1; seed <= 20; seed++) {
-      const w = lavaWorld(seed);
-      const cells = poolCells(w);
-      const yard = yardOf(w.homes.lava.bed);
-      for (const [x, y] of [...yard.puddle, ...yard.rim]) {
-        const gap = Math.min(...cells.map(([px, py]) => Math.hypot(px - x, py - y)));
-        expect(gap, `Seed ${seed}: ${x},${y}`).toBeLessThanOrEqual(LURE - 2);
-      }
-    }
-  });
-
   it.each([1, 7])(
-    'Seed %i: Wasserschwein und Badeäffchen sitzen darin, jeden Morgen wieder, und laufen nicht fort',
+    'Seed %i: seit #137 Aufgabe 5 sitzt niemand im Becken, auch nicht nach einem neuen Morgen',
     (seed) => {
       const w = lavaWorld(seed);
-      let s: State = { ...initialState(w, { openGates: [...OPEN] }), sleeping: false };
-      const inPool = (s: State, id: string) => {
-        const a = s.animals.find((t) => t.id === id)!;
-        return w.cell(a.x, a.y).perch === 0;
-      };
-      const firsts = ['wasserschwein', 'badeaeffchen'].map((sp) => animalId('lava', sp as 'wasserschwein'));
-      for (const id of firsts) expect(inPool(s, id), id).toBe(true);
-      // die anderen beiden Plätze: die zweiten beider Arten (das zweite Wasserschwein mit der Orange)
-      const sitting = s.animals.filter((a) => a.mode === 'wander' && w.cell(a.x, a.y).perch === 0).map((a) => a.id);
-      expect(sitting.sort()).toEqual([...firsts, 'lava:wasserschwein:2', 'lava:badeaeffchen:2'].sort());
-      const before = sitting.map((id) =>
-        key([s.animals.find((a) => a.id === id)!.x, s.animals.find((a) => a.id === id)!.y]),
-      );
-      for (let i = 0; i < 300; i++) s = step(s, w, TICK).state;
-      expect(
-        sitting.map((id) => key([s.animals.find((a) => a.id === id)!.x, s.animals.find((a) => a.id === id)!.y])),
-      ).toEqual(before);
-      // ein neuer Morgen: wieder im Becken
-      let r = 7919;
-      scatter(s, w, () => (r = (r * 48271) % 2147483647) / 2147483647);
-      for (const id of firsts) expect(inPool(s, id), id).toBe(true);
+      const s: State = { ...initialState(w, { openGates: [...OPEN] }), sleeping: false };
+      const lava = s.animals.filter((a) => a.id.startsWith('lava:'));
+      expect(lava.length).toBeGreaterThan(0);
+      for (const a of lava) expect(w.cell(a.x, a.y).perch, a.id).toBeUndefined();
+      for (const id of Object.keys(SPECIES))
+        if (id in (pack.models ?? {})) expect(SPECIES[id as 'phoenix'].roost).toBeUndefined();
     },
   );
-
-  it('im Becken zeigen sie ihr Badebild (Ruhehaltung), das Zeichen steht über dem Kopf; wer folgt, steigt aus', () => {
-    const w = lavaWorld(1);
-    const s = initialState(w, { openGates: [...OPEN] });
-    const a = s.animals.find((t) => t.id === animalId('lava', 'wasserschwein'))!;
-    const c = w.cell(a.x, a.y);
-    expect(roostAt(a, c)).toBe(0);
-    expect(SPECIES.wasserschwein.roost?.length).toBeGreaterThan(0);
-    expect(labelHeight(a, c, 0)).toBeCloseTo(1.05 * SPECIES.wasserschwein.scale * 0.75); // über dem Kopf, nicht im Wasser
-    expect(roostAt({ ...a, mode: 'follow' }, c)).toBeUndefined();
-    expect(roostAt({ ...a, species: 'guerteltier' }, c)).toBeUndefined(); // nur wer badet
-  });
-
-  it('das zweite Wasserschwein badet mit seiner Orange: Man sieht sie schon im Becken, bevor man es findet', () => {
-    const w = lavaWorld(1);
-    const s = initialState(w, { openGates: [...OPEN] });
-    const a = s.animals.find((t) => t.id === 'lava:wasserschwein:2')!;
-    expect(roostAt(a, w.cell(a.x, a.y))).toBe(0); // es sitzt im Becken
-    const sp = SPECIES.wasserschwein;
-    const parts = roostOf(a.id, sp)!;
-    expect(parts).toBe(LAVA_DRESSED.wasserschwein.roost);
-    const orange = LAVA_DRESSED.wasserschwein.parts.slice(LAVA_FINE_MODELS.wasserschwein.length); // Orange, Blättchen
-    expect(orange.length).toBeGreaterThanOrEqual(3);
-    expect(parts).toHaveLength(LAVA_BATHING.wasserschwein.length + orange.length); // sonst badet es wie die anderen
-    const lift = LAVA_BATHING.wasserschwein[0]![2] - LAVA_FINE_MODELS.wasserschwein.find((p) => p[2] > 1e-6)![2];
-    for (const p of orange)
-      // die Orange sitzt im Badebild genauso auf dem Kopf, nur mit ihm gesenkt
-      expect(
-        parts.some((q) => q[6] === p[6] && q[0] === p[0] && q[1] === p[1] && Math.abs(q[2] - p[2] - lift) < 1e-9),
-      ).toBe(true);
-    // die anderen baden ohne sie
-    expect(roostOf('lava:wasserschwein', sp)).toBe(sp.roost);
-    expect(roostOf('lava:badeaeffchen:2', SPECIES.badeaeffchen)).toBe(SPECIES.badeaeffchen.roost);
-  });
 
   it('Bild: Wasser in hellem Creme (nie Honig) in einem niedrigen Steinrand, zwei weiße Dampffäden; still bei reduzierter Bewegung', () => {
     const w = lavaWorld(1);
@@ -199,6 +133,26 @@ describe('Das warme Becken am See (#125 Aufgabe 5, Tierleben A)', () => {
     // außerhalb der Lava-Welt nichts
     expect(poolBodies({ ...s, player: { ...s.player, x: 0, y: 0 } }, w, AT)).toEqual([]);
   });
+});
+
+describe('Die Eierschale des Glutdinos (#137 Aufgabe 5)', () => {
+  it.each([1, 7])(
+    'Seed %i: liegt neben seinem Wohnort im Obsidianfeld, Obsidianschwarz mit glimmendem Rand, nichts leuchtet',
+    (seed) => {
+      const w = lavaWorld(seed);
+      const s = awake(w);
+      const home = w.spawns.get(animalId('lava', 'glutdino'))!;
+      const [egg] = eggBodies(s, w);
+      expect(egg).toBeDefined();
+      expect(egg!.x).toBeCloseTo(home[0] + EGG_AT[0]);
+      expect(egg!.y).toBeCloseTo(home[1] + EGG_AT[1]);
+      expect(egg!.z).toBe(w.cell(...home).h);
+      expect(egg!.parts).toBe(EGGSHELL);
+      expect(EGGSHELL.some((p) => p[9]?.halo)).toBe(false);
+      expect(view.bodies?.(s, w, AT).some((b) => b.id === 'lava:eierschale')).toBe(true);
+      expect(eggBodies({ ...s, player: { ...s.player, x: 0, y: 0 } }, w)).toEqual([]); // außerhalb der Lava-Welt nichts
+    },
+  );
 });
 
 describe('Die Wesen zeigen sich, statt zu rufen (#125 Aufgabe 5, Begegnung A)', () => {
@@ -249,11 +203,11 @@ describe('Die Wesen zeigen sich, statt zu rufen (#125 Aufgabe 5, Begegnung A)', 
   it('der Ruf kommt höchstens einmal je Spieltag, wenn das Kind zum ersten Mal in Hörweite kommt, auch nicht, wenn es näher kommt', () => {
     const l: Lure = { day: 1, tries: {}, callAt: -1000, restUntil: 0 };
     const s = { tick: 2000, still: 0, player: { x: 0, y: 0 } };
-    expect(callOk(s, l, 'lava:glutklecks', 10, true)).toBe(true);
-    l.calls = { 'lava:glutklecks': { n: 1, gap: 10, at: [10, 0] } };
-    expect(callOk({ ...s, tick: 9000, player: { x: 9, y: 0 } }, l, 'lava:glutklecks', 1, true)).toBe(false);
-    expect(callOk({ ...s, tick: 9000, player: { x: 9, y: 0 } }, l, 'lava:glutklecks', 1, false)).toBe(true); // ohne `once`: wie bisher
-    for (const sight of MEET_SIGHTS) expect(sight.once, sight.id).toBe(true);
+    expect(callOk(s, l, 'lava:flaemmchen', 10, true)).toBe(true);
+    l.calls = { 'lava:flaemmchen': { n: 1, gap: 10, at: [10, 0] } };
+    expect(callOk({ ...s, tick: 9000, player: { x: 9, y: 0 } }, l, 'lava:flaemmchen', 1, true)).toBe(false);
+    expect(callOk({ ...s, tick: 9000, player: { x: 9, y: 0 } }, l, 'lava:flaemmchen', 1, false)).toBe(true); // ohne `once`: wie bisher
+    for (const sight of [...MEET_SIGHTS, ...SWIM_SIGHTS, WAL_SIGHT]) expect(sight.once, sight.id).toBe(true);
   });
 
   it('zehn Minuten in der Lava-Welt unterwegs: je Art höchstens ein Ruf', () => {
@@ -272,20 +226,20 @@ describe('Die Wesen zeigen sich, statt zu rufen (#125 Aufgabe 5, Begegnung A)', 
             e.type === 'sight' &&
             e.what === 'call' &&
             e.id.startsWith('lava:') &&
-            MEET_SIGHTS.some((m) => m.id === e.id)
+            [...MEET_SIGHTS, ...SWIM_SIGHTS, WAL_SIGHT].some((m) => m.id === e.id)
           )
             calls.set(e.id, (calls.get(e.id) ?? 0) + 1);
       }
     }
     for (const [id, n] of calls) expect(n, id).toBeLessThanOrEqual(1);
-    expect(meetId('glutklecks')).toBe('lava:glutklecks');
+    expect(meetId('flaemmchen')).toBe('lava:flaemmchen');
   });
 
   it('sightStep: Ein Wesen, das schon gerufen hat, ruft am selben Tag nicht wieder', () => {
     const w = lavaWorld(1);
     const s = { ...awake(w), wokeAt: -1000, still: 0, found: ['klangstein'] };
-    const id = meetId('glutklecks');
-    const only = sightsOf([{ sights: MEET_SIGHTS.filter((x) => x.id === id) }]);
+    const id = meetId('glutseepferdchen'); // das Wesen gleich am Bett, in seiner Glutpfütze
+    const only = sightsOf([{ sights: SWIM_SIGHTS.filter((x) => x.id === id) }]);
     const events: SightEvent[] = [];
     for (let n = 0; n < 3000; n++) {
       s.tick++;
@@ -305,7 +259,7 @@ describe('Pünktchen als Hüter am Bett (#125 Aufgabe 5, Begegnung D)', () => {
     const size = (ps: readonly Part[]) => Math.max(...ps.map((p) => p[2] + p[5]));
     expect(size(KEEPER_PARTS)).toBeCloseTo(size(PUNKT_FINE) * KEEPER);
     expect(KEEPER).toBeGreaterThan(1.2);
-    expect(s.animals.some((a) => a.id.endsWith('salamander'))).toBe(false); // kein Tier, kein Führer
+    expect(s.animals.some((a) => a.species === 'salamander')).toBe(false); // kein Tier, kein Führer (Pünktchen, nicht der Feuersalamander)
   });
 
   it('freut sich einmal je neuem Wesen, wenn das Kind an seinen Stein kommt: Hüpfer und zwei leise Klopfer', () => {

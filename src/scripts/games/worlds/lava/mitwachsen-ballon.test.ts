@@ -10,6 +10,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Part } from '../../../../lib/games/front';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
+import { LAVA_SWIMMERS } from '../../../../data/games/mitwachsen-lava';
 import { RIDES, RIDE_PRELOAD } from '../../../../data/games/mitwachsen-rides';
 import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import { BALLON_PERCH, PUENKTCHEN_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-ballon-model';
@@ -648,6 +649,11 @@ describe('Glutballon: Festfahrt (Aufgabe 10)', () => {
     expect(feastDue({ packs: bereit, garden: FULL })).toBe(true);
     expect(feastDue({ packs: {}, garden: FULL })).toBe(true); // auch ohne erste Fahrt
     expect(feastDue({ packs: bereit, garden: FULL.slice(1) })).toBe(false);
+    // die Lavaschwimmer kommen nie mit nach Hause (#137 Aufgabe 5): voll ist die Leiste schon mit den Wesen an Land
+    const land = FULL.filter((a) => !(LAVA_SWIMMERS as readonly string[]).includes(a.species));
+    expect(land).toHaveLength(6);
+    expect(feastDue({ packs: bereit, garden: land })).toBe(true);
+    expect(feastDue({ packs: bereit, garden: land.slice(1) })).toBe(false);
     expect(feastDue({ packs: { fahrt: { ballon: { stage: 'fest' } } }, garden: FULL })).toBe(false);
   });
 

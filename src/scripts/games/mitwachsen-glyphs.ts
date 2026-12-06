@@ -52,7 +52,9 @@ export const SPARKS = {
   eis: ['#7fd6ff', '#ffffff', '#3f8fd8'], // … auf der Schneewiese: eine Funkenwolke in Eisblau
   hoehle: ['#b48cf0', '#ffffff', '#a07cff'], // … in der Grotte: Lila wie ihr Portal
   wolken: WOLKEN_SPARKS, // … auf der Kuschelwolke: Weiß und Pastell
-  lava: ['#ffffff', '#fff0b8', '#f2c27a'], // … im Dampftal: Weiß, Vanille und Honig, nie Rot
+  lava: ['#ffffff', '#fff0b8', '#f2c27a'], // … im Dampftal: Weiß, Vanille und Honig
+  // Funken der Feuerwesen der Lava-Welt beim ersten Treffen (#137 Aufgabe 5): Gelb, Orange, Rot, sie verglühen
+  feuer: ['#ffe46a', '#ff8a2a', '#e2402c', '#fff0b8'],
 } as const;
 
 /**

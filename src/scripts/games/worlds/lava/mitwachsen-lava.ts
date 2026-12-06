@@ -45,8 +45,8 @@ const key = (x: number, y: number) => `${x},${y}`;
 
 /**
  * Art eines Felds im Grundriss: Boden, Krustensaum an der Lava, Lava, Dampfbank ganz außen am Rand, Klippe (die Insel
- * des Kochtopfbergs, zu Fuß nicht erreichbar), Tierinsel im See (#125 Aufgabe 3: ein flacher Basaltfels, auf dem die
- * Glutschnecke sitzt; fest, nur vom Topfboot aus zu sehen)
+ * des Kochtopfbergs, zu Fuß nicht erreichbar), Tierinsel im See (#125 Aufgabe 3: ein flacher Basaltfels, an dem seit
+ * #137 Aufgabe 5 der Lavawal neben dem Topfboot auftaucht; fest, nur vom Topfboot aus zu sehen)
  */
 export type PlanKind = 'floor' | 'crust' | 'lava' | 'steam' | 'cliff' | 'isle';
 /**
@@ -349,7 +349,7 @@ export function buildLava(
   placeKran(at, map, put); // Mast und beide Basaltkreise des Hebekrans (#125 Aufgabe 3)
   placePlay(at, map, put); // Spielorte (Aufgabe 10): Zahlenpfad, Säulenorgel, Obsidianrutsche, Kullerglut, Steinmännchen
   placeOrte([...lavaPlan().values()], at, map); // Orte statt Streu (#125 Aufgabe 4): Glutstern, Dampfgarten, Säulen, Obsidian, Glutblumen
-  placePool(at, map); // das warme Becken am See (#125 Aufgabe 5): Sitzplätze für Wasserschwein und Badeäffchen
+  placePool(at, map); // das warme Becken am See (#125 Aufgabe 5), seit #137 Aufgabe 5 ohne Bewohner
   placeGateStone(at, map, put); // Klangstein des Tors rechts der Mündung (#125 Aufgabe 6), zweite Fassung `lava-offen`
   const reach = reachOf(home.wake, map);
   // was man nicht erreicht, wird Klippe: keine Ecke, die man sieht, aber nie betritt

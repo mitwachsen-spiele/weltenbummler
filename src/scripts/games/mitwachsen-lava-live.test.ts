@@ -75,8 +75,9 @@ describe('mit LAVA_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // gewürfelte Fülle fällt weg, nur Felder der Lava-Welt): vorher 62b797f3; #125 Aufgabe 5 (warmes Becken am See:
     // vier Sitzplätze, nur Felder der Lava-Welt): vorher 5858f71f; Becken vorn an der Bucht, nah genug, dass Glitzi von
     // der Glutpfütze hinlockt (nur Felder der Lava-Welt): vorher 7fa37344; #125 Aufgabe 6 (Klangstein des Lavators
-    // `lava-offen` rechts der Mündung, ein Feld der Lava-Welt): vorher 3a772f0d
-    expect(printOf(w)).toBe('a0d7574d');
+    // `lava-offen` rechts der Mündung, ein Feld der Lava-Welt): vorher 3a772f0d; #137 Aufgabe 5 (acht Feuerwesen: neue
+    // Wohnorte der Tiere der Lava-Welt, keine für die Lavaschwimmer; kein Feld ändert sich): vorher a0d7574d
+    expect(printOf(w)).toBe('7f1737bb');
     expect(w.worlds).toContain('lava');
     const bare = worldOf(1, PACKS);
     // das Bett der Lava-Welt kennt erst ihr Paket (ohne steht dort ein Ersatz)

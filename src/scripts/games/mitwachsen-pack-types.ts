@@ -114,7 +114,10 @@ export type PackEvent =
   | { type: 'punkt'; x: number; y: number }
   // Kein stummer Platz (#137 Aufgabe 2): ein Ort der Lava-Welt antwortet, wenn die Figur hineinläuft (Glutstern,
   // Dampfgarten, Dampfloch, warmes Becken, Blubberschlamm; worlds/lava/mitwachsen-lava-antwort.ts)
-  | { type: 'lavaort'; x: number; y: number; ort: LavaOrt };
+  | { type: 'lavaort'; x: number; y: number; ort: LavaOrt }
+  // Ein Lavaschwimmer der Lava-Welt ist getroffen (#137 Aufgabe 5): das Glutseepferdchen, wenn die Figur an seine
+  // Glutpfütze kommt (x, y: das Feld der Pfütze; `who` seine Kennung; gleich gespeichert, Bild und Ton aus dem Paket)
+  | { type: 'wesen'; x: number; y: number; who: string };
 
 /** Orte der Lava-Welt, die antworten (#137 Aufgabe 2) */
 export type LavaOrt = 'stern' | 'garten' | 'loch' | 'becken' | 'schlamm';
@@ -135,6 +138,7 @@ export type Ruled = {
   tick: number;
   ritual: number;
   player: { x: number; y: number };
+  met: string[]; // getroffene Tiere (die Lava-Welt trifft das Glutseepferdchen an seiner Pfütze, #137 Aufgabe 5)
   animals: {
     id: string;
     species: SpeciesId;
@@ -287,8 +291,7 @@ export type Laid = {
  * `away`: Tiere, die nach dem Spielstand der Pakete gerade nicht in ihrer Welt wohnen (Bahn: der erste Maulwurf sitzt
  * bis Bau 2 auf Toks Helm); die Welt merkt sie sich (`World.away`), sie werden nicht verteilt. `solos`: Modell einer
  * Art ohne den, der auf ihr sitzt (Tok ohne den Maulwurf), für Tiere mit `solo`. `outlines`: Grundform einer Art ohne
- * ihre Feinteile (`Species.outline`, Eis-Tiere): Daraus entsteht der Umriss von „Noch nicht“. `dressed`: Modell eines
- * Tiers der Art, das etwas trägt (`Species.dressed`, Lava-Welt: die Orange auf dem Kopf eines Wasserschweins). `curls`:
+ * ihre Feinteile (`Species.outline`, Eis-Tiere): Daraus entsteht der Umriss von „Noch nicht“. `curls`:
  * Modell der Art eingerollt im Schlaf (`Species.curled`, Lava-Welt: zur guten Nacht auf dem warmen Stein).
  */
 export type WorldPack<
@@ -338,6 +341,5 @@ export type WorldPack<
   roosts?: Partial<Record<SpeciesId, readonly Part[]>>;
   solos?: Partial<Record<SpeciesId, readonly Part[]>>;
   outlines?: Partial<Record<SpeciesId, readonly Part[]>>;
-  dressed?: Partial<Record<SpeciesId, { n: number; parts: readonly Part[]; roost?: readonly Part[] }>>;
   curls?: Partial<Record<SpeciesId, readonly Part[]>>;
 };

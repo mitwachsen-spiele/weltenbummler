@@ -9,6 +9,7 @@ import { CARRY_DRESS, dress, fineBook, fineFigure, fineSpecies } from './mitwach
 import type { SpeciesOf } from './mitwachsen-species';
 import { liveOn, wolkenOn, type LiveId } from './mitwachsen-live';
 import { LAVA_BEINGS, LAVA_SPECIES, type LavaBeingId, type LavaSpeciesId } from './mitwachsen-punkt';
+import { LAVA_SWIMMERS } from './mitwachsen-lava';
 import { WOLKEN_BEINGS, WOLKEN_SPECIES, type WolkenBeingId, type WolkenSpeciesId } from './mitwachsen-wolken';
 
 /**
@@ -51,9 +52,10 @@ export type Region = {
   shape?: { rx: number; ry: number };
   /**
    * Tiere, in der Reihenfolge der Leiste, mit ungefährem Wohnort (`at`, relativ zum Bett); die Welt sucht das nächste
-   * Feld, das vom Bett aus erreichbar ist. Hinter einem Tor kennt nur das Welt-Paket die Wohnorte.
+   * Feld, das vom Bett aus erreichbar ist. Hinter einem Tor kennt nur das Welt-Paket die Wohnorte. `herd`: so viele
+   * Tiere dieser Art statt `Region.herd` (die Lavaschwimmer der Lava-Welt, #137 Aufgabe 5: keins, ihr Paket zeichnet sie)
    */
-  animals: readonly { species: SpeciesId; at?: Point }[];
+  animals: readonly { species: SpeciesId; at?: Point; herd?: number }[];
   /** So viele Tiere je Art leben hier: das erste am Wohnort oben, die anderen verteilt die Welt aus dem Seed */
   herd: number;
   /** Tor, hinter dem die Gegend liegt: Solange es zu ist, kommt man nicht hin (die Lichtung liegt hinter keinem) */
@@ -127,11 +129,12 @@ export function realmOfAnimal(id: string): RegionId {
   return REGIONS.find((r) => r.id === region)?.id ?? REGIONS[0].id;
 }
 
-/** Alle Tiere einer Gegend: je Art `herd` Stück, in fester Reihenfolge */
+/** Alle Tiere einer Gegend: je Art `herd` Stück (oder so viele, wie bei der Art steht), in fester Reihenfolge */
 export function regionAnimalList(region: Region): { id: string; species: SpeciesId; n: number }[] {
   const out: { id: string; species: SpeciesId; n: number }[] = [];
   for (let n = 1; n <= region.herd; n++)
-    for (const { species } of region.animals) out.push({ id: animalId(region.id, species, n), species, n });
+    for (const { species, herd } of region.animals)
+      if (n <= (herd ?? region.herd)) out.push({ id: animalId(region.id, species, n), species, n });
   return out;
 }
 
@@ -190,8 +193,11 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     // Lava-Welt hinter dem Lavator (Plan docs/games/lavawelt.md, #96): Grundriss, Gelände und Zuhause kommen mit ihrem
     // Welt-Paket (worlds/lava/). Hinter dem Schalter `LAVA_LIVE`, seit Aufgabe 12 an (bis dahin ohne Platz, `roomOf`, das
     // Tor ging nie auf). Vor der Höhlenwelt, weil die Gegend mit `bend` die letzte bleibt
-    animals: (Object.keys(LAVA_SPECIES) as LavaSpeciesId[]).map((species) => ({ species })),
-    herd: 4, // acht Arten zu je vier, alle mit der Öffnung (Aufgabe 3, Entscheidung 1)
+    // die Lavaschwimmer laufen nie an Land: kein Tier, das umherläuft, ihr Paket zeichnet sie (#137 Aufgabe 5)
+    animals: (Object.keys(LAVA_SPECIES) as LavaSpeciesId[]).map((species) =>
+      (LAVA_SWIMMERS as readonly string[]).includes(species) ? { species, herd: 0 } : { species },
+    ),
+    herd: 4, // acht Arten, je vier von den sechs an Land, alle mit der Öffnung (Aufgabe 3, Entscheidung 1)
     behind: 'lava',
     room: { rx: 33, ry: 40, gap: 2 }, // `LAVA_ROOM`: Fläche 29 × 36 (Halbachsen, Krater seit #125), Rand 4 (Lava und Dampfbank), Abstand 2 (Test hält es gleich)
     live: 'lava',

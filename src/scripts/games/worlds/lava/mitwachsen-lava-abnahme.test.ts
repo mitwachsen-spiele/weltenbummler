@@ -22,7 +22,8 @@ import { initialState, step, type Cmd, type GameEvent, type State } from '../../
 import { canStep, standHeight, type World } from '../../mitwachsen-world';
 import { EIS_PACK, LAVA_PACK, worldOf } from '../../test-worlds';
 import { yardOf } from './mitwachsen-lava';
-import { LAVA_IDS, MEET_SIGHTS, meetId } from './mitwachsen-lava-tiere';
+import { LAND_IDS, LAVA_IDS, MEET_SIGHTS, meetId } from './mitwachsen-lava-tiere';
+import { SWIM_SIGHTS } from './mitwachsen-lava-schwimmer';
 import { KOMM_FOR, PUNKT, greetedAt } from './mitwachsen-puenktchen';
 import { KEEPER_PARTS, KOMM_TICKS, ON_STONE, dayBodies } from './mitwachsen-puenktchen-look';
 import { LAVA_AIR } from './view-3d';
@@ -215,7 +216,7 @@ describe('Begegnungen führen zum Tier, wo es gerade ist (Abnahme, Punkt 3)', ()
     throw new Error('kein Feld');
   }
 
-  it.each(LAVA_IDS)('%s: lief das Tier 9 Felder fort, lockt die Begegnung dort, wo es jetzt ist', (species) => {
+  it.each(LAND_IDS)('%s: lief das Tier 9 Felder fort, lockt die Begegnung dort, wo es jetzt ist', (species) => {
     const w = lavaWorld(1);
     const s = awake(w, {});
     const sight = MEET_SIGHTS.find((x) => x.id === meetId(species))!;
@@ -239,18 +240,18 @@ describe('Begegnungen führen zum Tier, wo es gerade ist (Abnahme, Punkt 3)', ()
   it('läuft das Tier weiter, während Glitzi (oder der Funkelfreund) führt, bleibt der Freund und führt dorthin', () => {
     const w = lavaWorld(1);
     const base = awake(w, {});
-    const id = meetId('guerteltier');
-    const tier = base.animals.find((a) => a.id === animalId('lava', 'guerteltier'))!;
-    const others = base.animals.filter((a) => !a.id.startsWith('lava:guerteltier'));
+    const id = meetId('glutraupe');
+    const tier = base.animals.find((a) => a.id === animalId('lava', 'glutraupe'))!;
+    const others = base.animals.filter((a) => !a.id.startsWith('lava:glutraupe'));
     const s: State = {
       ...base,
-      animals: [...others, tier], // von den Gürteltieren nur das erste: das einzige Ziel
+      animals: [...others, tier], // von den Glutraupen nur das erste: das einzige Ziel
       tick: 1000,
       wokeAt: 0,
       found: ['klangstein'], // die Klangsteine sind gehört: nur die Begegnung lockt
       player: { x: tier.x + 8, y: tier.y, dir: 'w' },
     };
-    const only = sightsOf([{ sights: MEET_SIGHTS.filter((x) => x.id === id) }]); // nur die Begegnung des Gürteltiers
+    const only = sightsOf([{ sights: MEET_SIGHTS.filter((x) => x.id === id) }]); // nur die Begegnung der Glutraupe
     expect(quiet(s)).toBe(false);
     const goal = goalsOf(s, w, only)[0]!;
     expect(goal.sight.id).toBe(id);
@@ -290,7 +291,9 @@ describe('Begegnungen führen zum Tier, wo es gerade ist (Abnahme, Punkt 3)', ()
       // Zahlenpfad gleich neben dem Bett und käme sonst zwischen die Arten)
       const others = sightsOf([LAVA_PACK])
         .map((x) => x.id)
-        .filter((id) => !MEET_SIGHTS.some((m) => m.id === id));
+        // die Begegnungen samt dem Glutseepferdchen in der Pfütze; den Lavawal trifft man nur vom Topfboot aus (Einsteigen
+        // braucht einen frischen Druck), seine Begegnung zählt hier wie die Halte als gefunden
+        .filter((id) => ![...MEET_SIGHTS, ...SWIM_SIGHTS].some((m) => m.id === id));
       let s: State = { ...awake(w), found: ['klangstein', ...others], wokeAt: -CALM };
       expect(LAVA_IDS.every((sp) => !s.met.some((m) => m.startsWith(`lava:${sp}`)))).toBe(true);
       /** Nächster Schritt der Figur zum Tier auf `to`: kürzester Weg bis daneben, dann hinein (wie ein Kind, das folgt) */
