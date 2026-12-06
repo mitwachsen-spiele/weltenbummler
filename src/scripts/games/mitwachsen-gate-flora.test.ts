@@ -25,7 +25,7 @@ import {
   type GateBox,
 } from './mitwachsen-gate-flora';
 import { PALMS } from './mitwachsen-gate-sand';
-import { build as buildLava, treeAt, treeLit } from './mitwachsen-gate-lava';
+import { CROWN_FIRE, build as buildLava, treeAt, treeLit } from './mitwachsen-gate-lava';
 import { partHalos, parts, plantInto } from './mitwachsen-gate-kit';
 import { HALO_MAX } from '../../lib/games/shade';
 
@@ -190,10 +190,11 @@ describe('Glutbaum am Lavator', () => {
     expect(halos.some((h) => h.color === glowColors(0.75).crack)).toBe(false); // Riss: zu lang
     // Torhaus-Koordinaten wie ein Modell: z ist die Höhe (in der Krone), y nach vorn (vor der Mitte des Baums)
     expect(Math.min(...halos.map((h) => h.z))).toBeGreaterThan(t.h - 1);
-    // das ganze Lavator baut sie mit
+    // das ganze Lavator baut sie mit, dazu leuchten die Spitzen der drei Flammen auf der Krone (#137 Aufgabe 3)
     const gate = parts();
     buildLava(gate, { open: 0, outline: false, lit: 0, cam: [0, 1] });
-    expect(partHalos(gate)).toHaveLength(halos.length);
+    expect(partHalos(gate)).toHaveLength(halos.length + 3);
+    expect(partHalos(gate).filter((h) => h.color === CROWN_FIRE[3])).toHaveLength(3);
   });
 
   it('glüht heller, sobald der Weg frei ist', () => {

@@ -5,9 +5,11 @@
 // wandern langsam über Tritte und Fälle nach unten. Beim Öffnen erkaltet die Glut von oben Stufe für Stufe zu dunklem
 // Stein mit glimmenden Fugen; dann sinken die Stufen zu einem flachen Basaltweg ab (anders als im Entwurf, wo man die
 // Treppe hinaufsteigt: Im Spiel läuft die Figur auf dem Gelände). Neben dem Gang steht ein großer Glutbaum als
-// Wahrzeichen (feines Modell, mitwachsen-gate-flora.ts: leuchtende Krone wie eine Laterne, nichts brennt), an ihm
-// ein Glutstein mit dem Zeichen eines Topfdeckels als Schild zur Kamera (#125: keine Flamme, nichts Feuriges). Alle Glut
-// in Honigfarben wie die Block-Lava (mitwachsen-glut-block.ts), nie Rot.
+// Wahrzeichen (feines Modell, mitwachsen-gate-flora.ts: leuchtende Krone wie eine Laterne), an ihm ein Glutstein mit
+// einem Flammenzeichen als Schild zur Kamera. Seit #137 Aufgabe 3 (Entscheidung des Vaters vom 06.12.2026: in der
+// Lava-Welt echtes Feuer) brennen oben auf der Krone drei Flammen (`crownFire`), und alle Glut hat die Feuerfarben der
+// Block-Lava (mitwachsen-glut-block.ts): Tritte Orangerot, Stirnseiten Rot, oben der Teich gelbweiß; bis dahin (#125)
+// Honig und ein Topfdeckel statt der Flamme.
 // Gehört zur 3D-Ansicht und wird nur mit ihr nachgeladen (Three.js).
 
 import {
@@ -23,8 +25,9 @@ import {
   type GateMotion,
   type Part,
 } from './mitwachsen-gate-kit';
-import { glowTreeBoxes, type GlowTree } from './mitwachsen-gate-flora';
+import { glowTreeBoxes, type GateBox, type GlowTree } from './mitwachsen-gate-flora';
 import type { PlateLook } from './mitwachsen-plate';
+import type { Fine } from '../../lib/games/front';
 
 /* ---------- Farben ---------- */
 const RIM = '#2a2b30'; // Fugen im Basalt, Rand am Fuß
@@ -32,19 +35,19 @@ const SIDE = ['#4a4c56', '#50525c', '#565964'] as const; // Säulen, je Säule e
 const DECK = '#8a8c98'; // Säulen-Deckel, Oberkante der Wangen
 const STONE = '#45474f'; // Stein der Stufen
 const STONE_TOP = '#5a5d68';
-const LAVA = ['#ffbf3c', '#ffb436', '#ffc84a'] as const; // auf den Tritten: Honig wie die Block-Lava (#125)
-const FALL = ['#f7a636', '#f39c30', '#faae40'] as const; // an den Stirnseiten tiefer: So liest man die Stufen
-const POND = '#ffc23d'; // Teich oben
+const LAVA = ['#fa7a24', '#f86c22', '#fc8a2c'] as const; // auf den Tritten: Orangerot wie die Block-Lava (#137)
+const FALL = ['#ec4a20', '#e4421e', '#f05626'] as const; // an den Stirnseiten Rot: So liest man die Stufen
+const POND = '#ffe07a'; // Teich oben: das gelbweiße Herz
 const SAUM = ['#fff0b0', '#fff8dc'] as const; // wo die Lava über die Kante quillt
-const CRUST = '#b07a3a'; // Glut kurz vor dem Erkalten: Honigbraun, nie Rotbraun (#125)
-/** Glimmende Fuge im erkalteten Stein der Kaskade (Honig, #125) */
-export const FUGE = '#f0a040';
+const CRUST = '#8a3a22'; // Glut kurz vor dem Erkalten: dunkles Rotbraun (#137; vorher Honigbraun)
+/** Glimmende Fuge im erkalteten Stein der Kaskade (Rot wie die Risse der Kruste, #137) */
+export const FUGE = '#e0441e';
 /**
  * Fugen im offenen Weg (abgesunken, begehbar): nur noch gedämpft warm, nie offene Glut (Regel „Begehbares glüht nie
  * offen“, Nachtrag zu #96); beim Absinken geht die Fuge von `FUGE` dorthin über
  */
 export const FUGE_DIM = '#7a5a40';
-const BAND = ['#ffe2a0', '#ffc066', '#ffa443'] as const; // Glutbänder: Mitte, halb, Rand
+const BAND = ['#fff2c0', '#ffc060', '#ff8a3a'] as const; // Glutbänder: Mitte gelbweiß, halb, Rand Orangerot
 
 /** Farbe zwischen a und b (#rrggbb), t 0 … 1 */
 function mix(a: string, b: string, t: number) {
@@ -280,17 +283,17 @@ export const treeAt = (cam: readonly [number, number]): Tree => ({
   k: 1.4,
 });
 
-/* ---------- Weltzeichen: Glutstein mit Topfdeckel, schaut zur Kamera (#125: statt einer Flamme) ---------- */
-const LID = [
+/* ---------- Weltzeichen: Glutstein mit Flamme, schaut zur Kamera (#137 Aufgabe 3; #125 bis dahin ein Topfdeckel) ---------- */
+const FLAME = [
   '...oooooo...',
-  '..oddddddo..',
-  '.odddYYdddo.',
-  'oddddRRddddo',
-  'oddYYYYYYddo',
-  'odYYYYYYYYdo',
-  'odYYYYYYYYdo',
-  'oRRRRRRRRRRo',
-  'oddddddddddo',
+  '..oddRdddo..',
+  '.odddRRdddo.',
+  'odddRORddddo',
+  'odddROORdddo',
+  'oddROYYORddo',
+  'oddROYYORddo',
+  'oddROYYYORdo',
+  'oddRRRRRRddo',
   '.oddddddddo.',
   '..oddddddo..',
   '...oooooo...',
@@ -298,11 +301,13 @@ const LID = [
 export const SIGN_D = 1.125; // vor dem Stamm und vor der Krone
 export const SIGN_Y = 3.875; // über dem Säulenbasalt und dem Felsring
 
-/** Glutstein: runde Plakette aus dunkler Kruste mit Rand in Schokobraun, darauf ein Topfdeckel in Honig */
+/** Farben der Flamme auf dem Glutstein: Rot außen, Orangerot, gelbweiß innen */
+export const SIGN_FIRE = { R: '#e0401e', O: '#f8742a', Y: '#ffe07a' } as const;
+/** Glutstein: runde Plakette aus dunkler Kruste mit Rand in Basalt, darauf eine Flamme in Rot, Orangerot und Gelbweiß */
 function sign(vox: Vox, t: Tree, cam: readonly [number, number]) {
   const [x, z] = [t.x + cam[0] * SIGN_D, t.z + cam[1] * SIGN_D];
-  vox.image(x, SIGN_Y, z, LID, { o: '#6a5444', d: '#3a2d26' }, cam, 'solid', 2);
-  vox.image(x, SIGN_Y, z, LID, { Y: '#ffd35e', R: '#f8aa34' }, cam, 'bright', 2);
+  vox.image(x, SIGN_Y, z, FLAME, { o: '#6a5444', d: '#3a2d26' }, cam, 'solid', 2);
+  vox.image(x, SIGN_Y, z, FLAME, SIGN_FIRE, cam, 'bright', 2);
 }
 
 /** Alle festen Voxel des Zugangs in einem Raster (auch für Tests) */
@@ -321,12 +326,48 @@ export function voxels(g: GateCtx): Vox {
 /** Wie hell der Glutbaum glüht: heller, sobald der Weg frei ist */
 export const treeLit = (open: number) => 0.75 + 0.25 * ease(seg(open, 0.7, 1));
 
+/** Farben der Flammen auf der Krone (wie die Flammen der Lava-Welt): Rot, Orangerot, Honig, gelbweiße Spitze */
+export const CROWN_FIRE = ['#d9381e', '#f0602a', '#ffbf3c', '#fff1c4'] as const;
+/**
+ * Drei feste Flammen oben auf der Krone des Glutbaums (Höhe `top`, Mitte über dem Stamm): je unten ein roter Fuß,
+ * darüber Orangerot und Honig, die Spitze gelbweiß und weich leuchtend (`halo`); die mittlere am größten. Sie stehen
+ * still, nichts flackert
+ */
+export function crownFire(t: Tree, top: number): GateBox[] {
+  const [red, ember, honey, tip] = CROWN_FIRE;
+  const glow: Fine = { halo: true };
+  const out: GateBox[] = [];
+  for (const [dx, dz, s] of [
+    [0, 0, 1],
+    [-0.45, 0.2, 0.7],
+    [0.42, -0.18, 0.75],
+  ] as const) {
+    const [x, z, w, h] = [t.x + dx * t.k, t.z + dz * t.k, 0.3 * s * t.k, 0.62 * s * t.k];
+    const lay = (k: number, y0: number, y1: number, side: string, crown: string, fine: Fine = {}): GateBox => [
+      x - (w * k) / 2,
+      top - 0.05 + y0 * h,
+      z - (w * k) / 2,
+      w * k,
+      (y1 - y0) * h,
+      w * k,
+      side,
+      crown,
+      fine,
+    ];
+    out.push(lay(1, 0, 0.4, red, ember), lay(0.72, 0.38, 0.68, ember, honey), lay(0.46, 0.66, 0.88, honey, tip));
+    out.push(lay(0.22, 0.86, 1, tip, tip, glow));
+  }
+  return out;
+}
+
 export const build: GateBuild = (p, g) => {
   voxels(g).emit(p);
-  // Glutbaum als feines Modell (mitwachsen-gate-flora.ts): Stamm mit Rinde, Krone leuchtet von innen
-  const tree = glowTreeBoxes(treeAt(homeOf(g)), treeLit(g.open));
+  // Glutbaum als feines Modell (mitwachsen-gate-flora.ts): Stamm mit Rinde, Krone leuchtet von innen, obenauf Flammen
+  const t = treeAt(homeOf(g));
+  const tree = glowTreeBoxes(t, treeLit(g.open));
   plantInto(p, tree.solid);
   plantInto(p, tree.bright, true);
+  plantInto(p, crownFire(t, Math.max(...tree.bright.map((b) => b[1] + b[4]))), true);
   return [];
 };
 
