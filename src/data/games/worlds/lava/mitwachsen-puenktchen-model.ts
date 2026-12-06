@@ -2,10 +2,10 @@
 // rechts, unten, Länge, Breite, Höhe, Farbe, oben). Nach dem Plan docs/games/lavawelt.md (Teil E, Aufgabe 5): rundlich
 // wie eine Bohne, aber auf den ersten Blick ein Salamander, dunkel schokobraun, fünf runde orange leuchtende Punkte
 // entlang des Rückens, kurzer dicker Schwanz, vier Stummelbeine, große Augen mit Glanzpunkt, ein kleines Lächeln, keine
-// Zähne, kein Rot. Leuchten (`halo`) nur an den kompakten Punkten. Seit #125 (Boden schokobraun wie er) mit hellem Bauch
-// in Creme, der seitlich unter dem Körper und als Kinnfleck vorn zu sehen ist: so hebt er sich vom Boden ab. Die Grundform `PUNKT_MODEL` ist der Umriss von „Noch
-// nicht“ (`WorldPack.outlines`), fein ist `PUNKT_FINE`. Dazu der warme Stein, auf dem er am Bett sitzt, und die Teile der
-// Plattenreihe am Vorfeld (dunkle Basaltplatten, Glut nur gedämpft in den Fugen).
+// Zähne. Leuchten (`halo`) nur an den kompakten Punkten. Seit #125 (Boden damals schokobraun wie er, seit #137
+// dunkler Basalt) mit hellem Bauch in Creme, der seitlich unter dem Körper und als Kinnfleck vorn zu sehen ist: so hebt
+// er sich vom Boden ab. Die Grundform `PUNKT_MODEL` ist der Umriss von „Noch nicht“ (`WorldPack.outlines`), fein ist
+// `PUNKT_FINE`. Dazu der warme Stein, auf dem er am Bett sitzt, und die Teile der Plattenreihe am Vorfeld (dunkle Basaltplatten, Glut nur gedämpft in den Fugen).
 // Spec: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Pünktchen)
 
 import { eyes, type Part } from '../../../../lib/games/front';
@@ -17,7 +17,7 @@ const BROWN_TOP = '#7a5440';
 export const BELLY = '#f0d6a4';
 const SMILE = '#3a2418';
 const EYE = '#2a1c14';
-/** Seine fünf Punkte: warmes Orange (Glut der Lava-Welt, kein Rot) */
+/** Seine fünf Punkte: warmes Orange (Glut der Lava-Welt) */
 export const DOT = '#ffa53a';
 /** Glanz der Punkte, wenn sie aufleuchten (Vanille) */
 export const DOT_LIT = '#ffd98a';

@@ -416,9 +416,9 @@ export const LAVA_ROOM = {
 };
 
 /**
- * Farben der Lava-Welt (Plan, „Das Grundbild“ und „Farben und Licht“): Basalt schokobraun statt schwarz, Glut wie Honig
- * nur in Orange und Gelb (`THEME_COLORS.lava`), Glanz in Vanille, nie Rot; die Steinknubbel am Geländer dunkel, ihre
- * Laternen (Aufgabe 4) in Vanille
+ * Farben der Lava-Welt (Plan, „Das Grundbild“ und „Farben und Licht“): seit #137 Aufgabe 3 Farbkonzept „Feuer“ (dunkler
+ * Basalt, Rot, Orange, Gelb): Glut in Rot bis Orangerot mit gelbweißem Herz (`glut`, `cool`), Flammen und Funken
+ * (`orte.flame`), Glanz in Vanille; die Steinknubbel am Geländer dunkel, ihre Laternen (Aufgabe 4) in Vanille
  */
 export const LAVA_COLORS = {
   shade: '#2e241f',
@@ -449,7 +449,10 @@ export const LAVA_COLORS = {
   berg: { side: '#5a4336', top: '#6e5444', moss: '#7d8a3a' },
   /** Geysirstein: heller runder Stein, dunkles Loch, Ziffer in Vanille (nie Orange) */
   geysir: { side: '#8a7666', top: '#a8927e', hole: '#3a2d26', digit: '#fff3c4' },
-  /** Glutbaum: Stamm dunkel, Krone aus Glut wie eine Laterne: am Tag gedämpft, am Abend hell (keine Flamme) */
+  /**
+   * Glutbaum: Stamm dunkel, Krone aus Glut wie eine Laterne: am Tag gedämpft, am Abend hell; auf der Krone brennen seit
+   * #137 Aufgabe 3 drei Flammen (am Tag klein, am Abend groß; `treeFlameBoxes` in mitwachsen-lava-feuer-look.ts)
+   */
   tree: {
     bark: '#4a352a',
     barkTop: '#5c4434',
@@ -494,8 +497,7 @@ export const LAVA_COLORS = {
   core: '#e8a54a',
   pebble: ['#7d6e64', '#978677'] as const,
   /**
-   * Orte statt Streu (#125 Aufgabe 4): Glutblumen am Rundweg mit Kelchen in Bernstein und Honig (weicher Schein, nie Rot,
-   * keine Flamme), Dampflöcher im Dampfgarten (heller Steinring, dunkles Loch, Dampf weiß aus `steam`), Farn im Farnhain
+   * Orte statt Streu (#125 Aufgabe 4): Glutblumen am Rundweg mit Kelchen in Bernstein und Honig (weicher Schein), Dampflöcher im Dampfgarten (heller Steinring, dunkles Loch, Dampf weiß aus `steam`), Farn im Farnhain
    * in Oliv (flach, leuchtet nie); Säulen des Säulenwalds dunkel aus `basalt` und `shade` (anders als die Orgel), Splitter des
    * Obsidianfelds wie die Rutsche (`obsidian`, Glitzern in `gloss`); der Glutstern: Risse in Honig mit hellem Herz auf
    * einer dunklen Basaltplatte (fest, weicher Schein nur an der Platte, nie auf dem Boden)

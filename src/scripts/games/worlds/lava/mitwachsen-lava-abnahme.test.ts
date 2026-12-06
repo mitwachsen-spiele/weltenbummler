@@ -85,7 +85,7 @@ describe('Ockergras statt Lila (Abnahme, Punkt 1; seit #125 dunkles Bernstein oh
     expect(grass).toBeGreaterThan(150); // gemessen 170 und 175: Vorn ist der runde Krater schmaler, der Rundweg ist Basalt (#125)
   });
 
-  it('Farben: dunkles Bernstein, kein Lila, kein Grün, kein Rot; in 2D, 3D und auf der Karte gleich', async () => {
+  it('Ockergras: dunkles Bernstein (Farbton 25–45°), kein Lila, kein Grün; in 2D, 3D und auf der Karte gleich', async () => {
     expect(hue(OCHRE.top)).toBeGreaterThan(25);
     expect(hue(OCHRE.top)).toBeLessThan(45);
     const plain: Cell = { h: 1, ground: 'ochre', deco: null, region: 'lava', solid: false, biome: 'lava' };
@@ -121,7 +121,7 @@ describe('Pünktchen tagsüber auf seinem warmen Stein (Abnahme, Punkt 2)', () =
     expect(s.animals.some((a) => a.id === PUNKT)).toBe(false);
   });
 
-  it('auf schokobraunem Boden gut zu sehen (#125): heller Bauch in Creme seitlich unter dem Körper, Kinnfleck, Punkte leuchten', () => {
+  it('auf dunklem Basalt gut zu sehen (#125, seit #137 Grau statt Schokobraun): heller Bauch in Creme seitlich unter dem Körper, Kinnfleck, Punkte leuchten', () => {
     const lum = (hex: string) => {
       const [r, g, b] = [1, 3, 5]
         .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)

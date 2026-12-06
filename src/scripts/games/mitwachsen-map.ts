@@ -53,7 +53,7 @@ const COLORS = {
 const WORLD_GROUND: Partial<Record<Cell['ground'], string>> = {
   snow: '#f4f8fb',
   ice: '#bfe6f5',
-  basalt: BASALT.top, // Schokobraun (Lava-Welt und Lava-Gegend)
+  basalt: BASALT.top, // dunkler Basalt (Lava-Welt und Lava-Gegend, seit #137)
   lava: '#fa7a24', // Orangerot wie der mittlere Ring der Block-Lava (#137 Aufgabe 3)
   cave: '#3c3f47',
   cloud: '#ffffff',

@@ -1,6 +1,6 @@
 // Aussehen der Orte und des Lava-Lebens der Lava-Welt (#125 Aufgabe 4 „Lava-Leben“, Orte statt Streu und der See als
 // Herz), gleich für 2D und 3D – rein, ohne DOM und Three.js. Glutblumen am Rundweg (Kelche in Bernstein und Honig mit
-// weichem Schein, nie Rot, keine Flamme), Dampflöcher im Dampfgarten (heller Steinring, dunkles Loch; reihum steigt ein
+// weichem Schein), Dampflöcher im Dampfgarten (heller Steinring, dunkles Loch; reihum steigt ein
 // kleines weißes Wölkchen, `ventBodies`), Basaltsäulen des Säulenwalds (verschieden hoch, dunkel mit runder Kuppe, ohne
 // Klangring: anders als die begehbare Orgel), Obsidiansplitter (dunkel, ab und zu glitzert einer kurz, `glintBodies`),
 // der Glutstern (dunkle Platte mit Rissen in Honig wie ein Stern, fest), Farn im Farnhain (flach, begehbar, leuchtet

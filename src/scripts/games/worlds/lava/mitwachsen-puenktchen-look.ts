@@ -7,9 +7,9 @@
 // Lavators: dunkle Basaltplatten, die Glut nur gedämpft in den Fugen, nie unter dem Fuß (sie bleibt nach dem Öffnen als
 // Weg). Töne in der C-Pentatonik, nichts lauter als die Tiere: „tschipp“, fünf Töne aufwärts, leises „Zzz“, ein weiches
 // Klopfen, je Platte ein leises aufsteigendes „blubb“ (jede zweite mit einem weißen Dampfwölkchen), an der Kaskade vier
-// weiche „tsss“ mit tiefem Ton und der Akkord beim Öffnen. Kein Rot, kein Feuer, keine Funken: Was aufstiebt, ist
-// weißer Dampf oder das Glitzern der Lava-Welt in Weiß, Vanille und Honig. Was dem Lavator fehlt (`lacks`): die erste
-// noch nicht getroffene Art (alle offenen Welten samt Wolken), dann Pünktchen selbst, bis er bereit ist und die Reihe
+// weiche „tsss“ mit tiefem Ton und der Akkord beim Öffnen. Was aufstiebt, ist ruhig: weißer Dampf oder das Glitzern
+// der Lava-Welt in Weiß, Vanille und Honig (die Flammen am Lavator brennen daneben, #137). Was dem Lavator fehlt
+// (`lacks`): die erste noch nicht getroffene Art (alle offenen Welten samt Wolken), dann Pünktchen selbst, bis er bereit ist und die Reihe
 // liegt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Pünktchen)
 

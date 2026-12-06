@@ -8,7 +8,7 @@
 // Der Arm ist eine Reihe runder Glieder aus blaugrauem Metall (`linkParts`, je ein Körper, so liegt er in 2D und 3D
 // gleich, wie weit und wohin er auch zeigt). Der Mast steht fest am Fuß des Terrassenbergs (`mastBoxes`, Quader wie die
 // Dinge der Welt): runder Fuß aus Basalt, eine hohe glatte Säule mit Messingringen, obenauf ein runder Drehkranz. Gold nur am Rand des Topfs
-// und nur bis zur ersten Fahrt. Kein Rot, keine Spitzen, keine Haken mit Spitze.
+// und nur bis zur ersten Fahrt. Stahl und Messing, keine Spitzen, keine Haken mit Spitze.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Hebekran)
 
 import type { Part } from '../../../../lib/games/front';

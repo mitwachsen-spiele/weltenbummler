@@ -2,8 +2,8 @@
 // Kullerglut und Steinmännchen liegen in jeder Welt (Seeds 1–20 im tiefen Lauf), erreichbar, nie an der Lava, nie im
 // Zuhause oder im Ring des Stapftopfs; die Treppe der Orgel hat je eine Stufe und keine Naht über eins, die Rutsche geht
 // nie bergauf; Hineinlaufen klingt (über `step`), die Kullerglut kullert zur Seite und rollt zurück, das Steinmännchen
-// wächst bis drei und merkt es sich; Glitzi führt zu jedem Ort; Bild und Ton ohne Rot, ohne Gold, nichts Begehbares
-// glüht. Nur mit dem Schalter (`tryLive('lava')`); ohne ihn bleibt die Welt des Kindes (mitwachsen-lava-live.test.ts).
+// wächst bis drei und merkt es sich; Glitzi führt zu jedem Ort; Bild und Ton ohne Aktionsgold, nichts Begehbares
+// glüht (Rot ist seit #137 in der Lava-Welt erlaubt). Nur mit dem Schalter (`tryLive('lava')`); ohne ihn bleibt die Welt des Kindes (mitwachsen-lava-live.test.ts).
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Part } from '../../../../lib/games/front';
 import type { Point } from '../../../../data/games/mitwachsen';
@@ -98,10 +98,6 @@ function play(g: G, w: World, cmd: Cmd, more: readonly (typeof pack)[] = []): Ga
 const walk = (g: G, w: World, dir: 'n' | 's' | 'e' | 'w') => play(g, w, { type: 'move', dir });
 const dirOf = (dx: number, dy: number) => (dx > 0 ? 'e' : dx < 0 ? 'w' : dy > 0 ? 's' : 'n');
 
-const reddish = (hex: string) => {
-  const [r, g] = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16)];
-  return r > 150 && g < 0.45 * r;
-};
 const boxColors = (bs: readonly Box[]) => bs.flatMap((b) => [b[6], b[7]]);
 const partColors = (ps: readonly Part[]) => ps.flatMap((p) => [p[6], p[7] ?? p[6]]);
 
@@ -317,7 +313,7 @@ describe('Spielorte der Lava-Welt: Regeln', () => {
 });
 
 describe('Spielorte der Lava-Welt: Bild und Ton', () => {
-  it('Dinge ohne Rot und ohne Aktionsgold; die Ziffer gedämpft, erst über der Figur hell', () => {
+  it('Dinge ohne Aktionsgold; die Ziffer gedämpft, erst über der Figur hell', () => {
     const w = lavaWorld(1);
     const cell = (deco: Cell['deco'], note?: number): Cell => ({
       h: 1,
@@ -333,10 +329,7 @@ describe('Spielorte der Lava-Welt: Bild und Ton', () => {
       ...obsidianBoxes(cell('obsidian'), 0, 0),
       ...cairnBoxes(cell('cairn', 0), 0, 0, 3),
     ];
-    for (const c of boxColors(all)) {
-      expect(reddish(c), c).toBe(false);
-      expect(c).not.toBe(ACTION_GOLD);
-    }
+    for (const c of boxColors(all)) expect(c).not.toBe(ACTION_GOLD);
     expect(boxColors(numBoxes(cell('lavanum', 7), 0, 0))).not.toContain(C.numlit);
     expect(all.some((b) => b[9]?.halo)).toBe(false); // nichts Begehbares glüht
     expect(cairnBoxes(cell('cairn', 0), 0, 0, 0)).toHaveLength(1);

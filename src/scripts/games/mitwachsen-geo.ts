@@ -107,8 +107,8 @@ const PAL_SNOW: Palette = {
   d: [['#7d5232', 1]],
   e: [['#b27f53', 1]],
 };
-// Basalt warm schokobraun wie in 2D (`BASALT` in mitwachsen-ground-2d.ts; #125, „Schoko und Honig“)
-const PAL_BASALT: Palette = { S: [['#5a4638', 1]], s: [['#4a3a32', 1]], r: [['#6a5444', 1]] };
+// dunkler Basalt wie in 2D (`BASALT` in mitwachsen-ground-2d.ts; seit #137 Aufgabe 3 „Feuer“ statt Schokobraun)
+const PAL_BASALT: Palette = { S: [['#4a4446', 1]], s: [['#3a3537', 1]], r: [['#585153', 1]] };
 const PAL_CLOUD: Palette = { D: [['#fbfdff', 1]], d: [['#e6eef7', 1]], e: [['#ffffff', 1]] };
 const PAL_MOSS: Palette = {
   G: [['#8a76cc', 1]],

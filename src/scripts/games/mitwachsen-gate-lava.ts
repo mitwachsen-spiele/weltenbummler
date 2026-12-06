@@ -371,7 +371,7 @@ export const build: GateBuild = (p, g) => {
   return [];
 };
 
-/** Torplatte vor dem Zugang (mitwachsen-plate-3d.ts, Zeichen in Farben aus `PALETTE`): Basalt mit warm glimmenden Rissen (Orange und Gelb der Glut, kein Rot) */
+/** Torplatte vor dem Zugang (mitwachsen-plate-3d.ts, Zeichen in Farben aus `PALETTE`): Basalt mit warm glimmenden Rissen in Orange und Gelb der Glut (Rot ist seit #137 erlaubt, die Platte bleibt hell wie das Herz der Lava) */
 export const plate: PlateLook = {
   face: [STONE, STONE_TOP],
   mark: ['...r.........r....', '....rr......r.....', '......rRr..rr....r', '.rr......rR....rr.', 'r..........r......'],

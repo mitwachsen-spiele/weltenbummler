@@ -15,16 +15,18 @@ export const BED_SNOW: Colors = ['#d5e4f0', '#f6f9fc'];
 const ICE: Colors = ['#9fd6ef', '#d4f1ff'];
 const SNOW_TOP = '#f4f8fb';
 /**
- * Dampftal der Lava-Welt (Ockerboden: Wiese am Kachelofen-Bett und Tal ringsum; #125 Aufgabe 1, Farbkonzept „Schoko und
- * Honig“ mit dem Stück Bernstein): dunkles Bernstein wie warme Asche, ohne grüne Polster, Seite warme Erde. Dieselben
+ * Dampftal der Lava-Welt (Ockerboden: Wiese am Kachelofen-Bett und Tal ringsum; #125 Aufgabe 1, das Stück Bernstein,
+ * seit #137 im Farbkonzept „Feuer“ geblieben): dunkles Bernstein wie warme Asche, ohne grüne Polster, Seite warme Erde. Dieselben
  * Farben auf der Karte und in 3D (worlds/lava/view-3d.ts)
  */
 export const OCHRE = { side: '#6c5036', top: '#9a7444' } as const;
 /**
- * Boden der Lava-Welt und der Lava-Gegend draußen (Basalt; #125 Aufgabe 1, „Schoko und Honig“): warmes Schokobraun statt
- * Blaugrau. Dieselben Farben im Atlas der 3D-Ansicht (`PAL_BASALT` in mitwachsen-geo.ts) und auf der Karte
+ * Boden der Lava-Welt und der Lava-Gegend draußen (Basalt; seit #137 Aufgabe 3 Farbkonzept „Feuer“): dunkler Basalt,
+ * ein Grau mit einem Hauch Wärme statt des Schokobrauns aus #125 („Schoko und Honig“), so steht das Rot der Lava klar
+ * davor. Heller als die Kruste am Saum, dunkler als der Rundweg. Dieselben Farben im Atlas der 3D-Ansicht (`PAL_BASALT`
+ * in mitwachsen-geo.ts) und auf der Karte
  */
-export const BASALT = { side: '#4a3a32', top: '#5a4638', fleck: '#6a5444' } as const;
+export const BASALT = { side: '#3a3537', top: '#4a4446', fleck: '#585153' } as const;
 /**
  * Krustensaum der Lava-Welt (`Cell.crust`, #125 Aufgabe 1, Ufer A „dunkle Kruste mit Glutfugen“): fast schwarzbraune
  * Krustenblöcke, deutlich dunkler als der Boden (`BASALT`), so bleibt die Lava das Hellste im Bild und der Rand sagt

@@ -180,7 +180,7 @@ describe('Feuer am Lavator (#137 Aufgabe 3)', () => {
 });
 
 describe('Torplatte vor dem Zugang (lava)', () => {
-  it('Basalt mit warm glimmenden Rissen in Orange und Gelb der Glut, kein Rot; flackert nicht, liegt in der Bucht, höchstens so viele Voxel', () => {
+  it('Basalt mit warm glimmenden Rissen in Orange und Gelb der Glut (wie das Herz der Lava); flackert nicht, liegt in der Bucht, höchstens so viele Voxel', () => {
     expect(checkPlate('lava', plate)).toBeLessThanOrEqual(176);
     const cracks = new Set(plate.mark.join('').replace(/\./g, ''));
     expect([...cracks].sort()).toEqual(['R', 'r']);

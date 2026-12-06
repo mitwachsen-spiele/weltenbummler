@@ -50,11 +50,6 @@ const OPEN: State['openGates'] = ['eis', 'hoehle', 'wolken'];
 const lavaRegion = REGIONS.find((r) => r.id === 'lava')!;
 const lavaWorld = (seed: number) => worldOf(seed, [EIS_PACK, LAVA_PACK]);
 const key = ([x, y]: readonly [number, number]) => `${x},${y}`;
-/** Rot im Sinn des Plans („kein Rot“): kräftiger Rotanteil ohne Grün und Blau */
-const red = (c: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) as [number, number, number];
-  return r > 150 && g < 90 && b < 90;
-};
 /** Farbton in Grad (0 … 360) und Sättigung */
 function hueSat(hex: string): [number, number] {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
@@ -194,14 +189,13 @@ describe('Feinheit und Farben der Tiere der Lava-Welt', () => {
     expect(bad).toEqual([]);
   });
 
-  it('kein Rot, kein Aktionsgold; Augen mit Glanzpunkt, nie leuchtend; Leuchten nur an Spirale und Spitze des Kleckses', () => {
+  it('freundlich: kein Aktionsgold (Rot ist seit #137 erlaubt); Augen mit Glanzpunkt, nie leuchtend; Leuchten nur an Spirale und Spitze des Kleckses', () => {
     const bad: string[] = [];
     const golds = new Set<string>([ACTION_GOLD, GOLD.top, GOLD.side, GOLD.light]);
     for (const id of LAVA_IDS) {
       const parts = LAVA_FINE_MODELS[id];
       for (const p of parts) {
         for (const c of [p[6], p[7]].filter((x): x is string => !!x)) {
-          if (red(c)) bad.push(`${id}: Rot ${c}`);
           if (golds.has(c)) bad.push(`${id}: Gold ${c}`);
         }
         if (p[8] && p[9]?.halo) bad.push(`${id}: Auge leuchtet`);
@@ -221,7 +215,7 @@ describe('Feinheit und Farben der Tiere der Lava-Welt', () => {
   it('jede Art auf einen Blick: Klecks in Honig, Puffchen weiß und schwebend, Käfer in Bernstein, Schäfchen wie Bimsstein', () => {
     const colors = (id: LavaSpeciesId) => new Set(LAVA_MODELS[id].flatMap((p) => [p[6], p[7] ?? p[6]]));
     const C = LAVA_ANIMAL_COLORS;
-    // der Glutklecks: Honig wie die Block-Lava, Orange bis Gelb, nie Rot; keine Funken, ein Glanztropfen in Creme
+    // der Glutklecks: Honig, Orange bis Gelb; ein Glanztropfen in Creme
     for (const c of [C.honeyDeep, C.honey, C.honeyTop]) {
       const [hue] = hueSat(c);
       expect(hue, c).toBeGreaterThan(28);

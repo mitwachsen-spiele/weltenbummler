@@ -2,8 +2,8 @@
 // Glutfugen in 2D, 3D und auf der Karte, gemessen gegen Boden und Lava (Kontrast, Farbabstand; Aufgabe 18 von #96). Seit
 // #125 Aufgabe 4 („Lava-Leben“) liegt keine gewürfelte Fülle mehr am Boden: Die Welt hat feste Orte (Dampfgarten,
 // Säulenwald, Obsidianfeld, Glutriss-Platz, Farne im Farnhain, Glutblumen am Rundweg), gleich in jedem Seed, jedes Ding
-// ringsum frei (alles bleibt erreichbar), bis nach hinten verteilt, dazwischen ruhiger Boden. Ihr Bild ohne Rot und Gold,
-// nichts Begehbares leuchtet; das Lava-Leben (Dampf reihum, Glitzern, die große Fontäne im Herz des Sees) ist stumm,
+// ringsum frei (alles bleibt erreichbar), bis nach hinten verteilt, dazwischen ruhiger Boden. Ihr Bild ohne Aktionsgold (Rot
+// ist seit #137 erlaubt), nichts Begehbares leuchtet; das Lava-Leben (Dampf reihum, Glitzern, die große Fontäne im Herz des Sees) ist stumm,
 // wirft kein Licht und ruht bei reduzierter Bewegung, `calm`, nachts und im Schlaf. Ganze Welten: im tiefen Lauf Seeds
 // 1–20 (Regel „Welten bauen ~20 Seeds tief“).
 import { describe, expect, it } from 'vitest';
@@ -322,13 +322,13 @@ describe('Orte statt Streu: Bild (#125 Aufgabe 4)', () => {
   });
   const all = (d: Cell['deco']) => [0, 1, 2, 3].flatMap((n) => orteBoxes(cell(d, n), 3, 4) ?? []);
 
-  it('ohne Rot und Gold, im Feld; nur Kelche der Glutblumen und der Glutstern leuchten, nichts Begehbares', () => {
+  it('ohne Aktionsgold, im Feld; nur Kelche der Glutblumen und der Glutstern leuchten, nichts Begehbares', () => {
     const bad: string[] = [];
     for (const d of [...SOLID_ORTE, 'lavafarn'] as const) {
       const boxes = all(d);
       expect(boxes.length, d).toBeGreaterThan(0);
       for (const b of boxes) {
-        for (const col of [b[6], b[7]]) if (reddish(col) || col === ACTION_GOLD) bad.push(`${d}: ${col}`);
+        for (const col of [b[6], b[7]]) if (col === ACTION_GOLD) bad.push(`${d}: ${col}`);
         if (b[0] < 2.95 || b[1] < 3.95 || b[0] + b[3] > 4.05 || b[1] + b[4] > 5.05) bad.push(`${d}: aus dem Feld`);
         if (b[2] + b[5] > 1 + 2.5) bad.push(`${d}: zu hoch`);
       }
