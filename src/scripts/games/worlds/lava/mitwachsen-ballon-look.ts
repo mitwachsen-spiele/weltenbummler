@@ -104,6 +104,24 @@ function yawOn(b: Bend, p: number, back: boolean): number {
  * in der Luft ein sanftes Wiegen), bei reduzierter Bewegung auf den Feldern; Höhe im Bild
  */
 function along(r: RideRoute, ride: Pick<Ride, 'to'>, p: number, world: World, h: H, at: RideAt): Spot {
+  const s = flying(r, ride, p, world, h, at);
+  return { ...s, z: Math.max(s.z, groundAt(h, s.x, s.y)) };
+}
+
+/**
+ * Boden unter der Mitte des Korbs bei (x, y), weich zwischen den vier Feldern ringsum (bilinear über ihre Mitten): Beim
+ * Sinken zum Halt (`flightZ` kennt nur Start, Reisehöhe und Ziel) fuhr der Korb sonst durch eine Stufe, die vor einem
+ * tieferen Halt liegt (#137 Aufgabe 1, „Andere Fahrzeuge auf dieselbe Höhe prüfen“). Weich, damit er nicht springt
+ */
+export function groundAt(h: H, x: number, y: number): number {
+  const [x0, y0] = [Math.floor(x), Math.floor(y)];
+  const [fx, fy] = [x - x0, y - y0];
+  const row = (yy: number) => h(x0, yy) * (1 - fx) + h(x0 + 1, yy) * fx;
+  return row(y0) * (1 - fy) + row(y0 + 1) * fy;
+}
+
+/** Wie `along`, ohne Rücksicht auf den Boden unter dem Korb */
+function flying(r: RideRoute, ride: Pick<Ride, 'to'>, p: number, world: World, h: H, at: RideAt): Spot {
   const len = r.path.length - 1;
   const z = flightZ(p, len, {
     from: h(...cellOf(r, ride, 0)),
