@@ -6,7 +6,7 @@
 // Kochtopfbergs (zu Fuß nicht erreichbar), darum der Rundweg aus hellen Basaltplatten (zugleich der Ring des Stapftopfs,
 // `Cell.lane`, Aufgabe 7) und an ihm die Gegenden mit je einem hohen Wegzeichen: links der Terrassenberg (vier Terrassen,
 // je eine Stufe), rechts das Säulenfeld, hinten der Farnhain; am Ostufer der Platz des Drehkrans (Aufgabe 8), in der
-// Bucht der Halt des Glutballons (Aufgabe 6). Lava ist Gelände auf Höhe 0 (nie begehbar), um jede Lava läuft ein Feld
+// Bucht der Halt des Glutballons (Aufgabe 6); feste Orte statt Streu bis nach hinten (#125 Aufgabe 4, mitwachsen-lava-orte.ts). Lava ist Gelände auf Höhe 0 (nie begehbar), um jede Lava läuft ein Feld
 // breit der begehbare Krustensaum auf Höhe 1: Das Kind steht nie direkt an der Glut. Ringsum endet die Welt mit Lava
 // (Rand A und Wand A als ein Rand): hinter dem Saum `LAVA.margin` − 1 Felder Lava, ganz außen eine feste Dampfbank
 // (`dampfbank`); beides antwortet beim Dagegenlaufen als Rand der Art `lava` (mitwachsen-edge.ts), hinter der Dampfbank

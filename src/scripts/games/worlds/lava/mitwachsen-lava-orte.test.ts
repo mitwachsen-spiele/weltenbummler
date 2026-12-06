@@ -251,14 +251,16 @@ describe('Orte statt Streu: Lage (#125 Aufgabe 4)', () => {
     for (const o of [co, LAVA.orte.saeulen[0]![1], LAVA.orte.obsidian[0]![1], LAVA.orte.glutriss[1]])
       expect(o).toBeGreaterThan(LAVA.shape.ry + 6);
     if (seed !== SEEDS[0]) return;
-    // gleich in jedem Seed: dieselben Dinge an denselben Lagen [quer, vom Tor weg]
+    // gleich in jedem Seed: dieselben Dinge an denselben Lagen [quer, vom Tor weg] (ein Seed mit 14 Glutblumen: 3)
     const sig = (s: number) =>
       fieldsIn(lavaWorld(s), s)
-        .filter(({ c }) => isOrt(c) && c.deco !== 'lavafarn') // auf einem Farn kann ein Tier wohnen
+        // auf einem Farn kann ein Tier wohnen; einer Glutblume nimmt je nach Lage des Säulendachs das Zuhause den Platz
+        .filter(({ c }) => isOrt(c) && c.deco !== 'lavafarn' && c.deco !== 'glutblume')
         .map(({ plan, c }) => `${plan.u},${plan.o}:${c.deco}:${c.note}`)
         .sort()
         .join('|');
     expect(sig(seed + 1)).toBe(sig(seed));
+    expect(sig(3)).toBe(sig(seed));
     expect(createWorld(seed, [EIS_PACK, LAVA_PACK]).cell(...placeOf(seed).at(...LAVA.orte.glutriss)).deco).toBe(
       'glutstern',
     );
