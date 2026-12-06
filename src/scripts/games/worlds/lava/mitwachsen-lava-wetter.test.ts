@@ -39,24 +39,18 @@ import {
   treesLit,
 } from './mitwachsen-lava-wetter';
 import {
-  BERG_AT,
   COOL_STEPS,
-  CRATER,
   CROWN_LIT,
   crownParts,
   MUD,
   arcParts,
-  bergParts,
   cloudParts,
   coolNow,
   coolStep,
-  facing,
-  fallBand,
-  glutPalette,
-  ringParts,
   wetterBodies,
   wetterBoxes,
 } from './mitwachsen-lava-wetter-look';
+import { BERG_AT, CRATER, bergParts, facing, fallBand, glutPalette, ringParts } from './mitwachsen-lava-berg-look';
 import { CROWN_TOP } from './mitwachsen-lava-feuer-look';
 import { HEAR, SPOT, WetterSound, geyserScore, lag, voiced } from './mitwachsen-lava-wetter-ton';
 import { anyContext } from '../../test-canvas';
@@ -422,9 +416,10 @@ describe('Körper je Bild', () => {
       // Mulde und Fall in denselben Farben wie die Block-Lava am Boden (äußerer Ring, gleiche Stufe des Abkühlens)
       expect(crater(berg)[6]).toBe(pal.orange);
       expect(crater(berg)[6]).toBe(ringColors(0, 0, step).base);
-      const lava = berg.parts.filter((p) => p[6] !== C.berg.side && p[6] !== C.berg.moss);
-      expect(lava.length).toBeGreaterThan(1); // Mulde und Lavafall
-      // fein (Aufgabe 16): Mulde rund, Fall in drei Lagen, alles in den Farben der Lava bei dieser Stufe
+      const stone = new Set<string>(Object.values(C.berg));
+      const lava = berg.parts.filter((p) => !stone.has(p[6]));
+      expect(lava.length).toBeGreaterThan(1); // Mulde, Lavafall und Rinnen
+      // fein (Aufgabe 16, #137 Aufgabe 4): Mulde rund, Fall in drei Lagen, alles in den Farben der Lava bei dieser Stufe
       expect(new Set(colorsOf(lava))).toEqual(new Set([pal.orange, pal.yellow, pal.glint]));
       const fall = bodies.find((b) => b.id === 'lava:fall');
       if (step < COOL_STEPS) expect(colorsOf(fall!.parts)).toEqual([pal.glint, pal.glint, pal.yellow, pal.yellow]);
@@ -440,7 +435,7 @@ describe('Körper je Bild', () => {
       for (let now = 0; now < 60_000; now += 777) {
         const k = keys(s, { now, ...still });
         expect(
-          k.some((x) => /^lava:(ring|fall|blase)/.test(x)),
+          k.some((x) => /^lava:(ring|fall|blase|rauch|bergfunke)/.test(x)),
           `${now}`,
         ).toBe(false);
         expect(k.filter((x) => x.startsWith('lava:dampf:'))).toEqual(['lava:dampf:3', 'lava:dampf:3', 'lava:dampf:3']);
@@ -500,7 +495,7 @@ describe('Körper je Bild', () => {
     expect(wetterBodies({ ...s, player: { ...s.player, x, y } }, w(), AT)).toEqual([]);
   });
 
-  it('der Berg steht hinter der oberen Klippe und schaut zum Tor; Rot nur in der Glut, nie an Stein, Ringen, Dingen und Regenbogen', () => {
+  it('der Berg steht auf seiner Insel und schaut zum Tor; Rot nur in der Glut, nie an Stein, Ringen, Dingen und Regenbogen', () => {
     const g = w().gates.get('lava')!;
     const body = wetterBodies(atBed(w(), 10), w(), AT).find((b) => b.id === 'lava:berg')!;
     expect([body.x, body.y]).toEqual(lavaField(w())!(...BERG_AT));
@@ -517,11 +512,12 @@ describe('Körper je Bild', () => {
       ...arcParts(6),
       ...CROWN_LIT,
     ];
-    // Rot gibt es seit #137 Aufgabe 3 in der Lava-Welt, aber nur als Glut (Mulde und Lavafall); Dampf, Stein, Regenbogen
-    // und die leuchtende Krone nie
-    const glut = new Set(
-      Array.from({ length: COOL_STEPS + 1 }, (_, k) => Object.values(glutPalette(k / COOL_STEPS))).flat(),
-    );
+    // Rot gibt es seit #137 Aufgabe 3 in der Lava-Welt, aber nur als Glut (Mulde, Lavafall und Rinnen) und in den
+    // glühenden Rissen des Bergs (#137 Aufgabe 4); Dampf, Regenbogen und die leuchtende Krone nie
+    const glut = new Set([
+      ...Array.from({ length: COOL_STEPS + 1 }, (_, k) => Object.values(glutPalette(k / COOL_STEPS))).flat(),
+      C.berg.crack,
+    ]);
     for (const c of colorsOf(all)) if (reddish(c)) expect(glut.has(c), c).toBe(true);
     for (const c of colorsOf([...ringParts(1), ...ringParts(4), ...arcParts(6), ...CROWN_LIT]))
       expect(reddish(c), c).toBe(false);

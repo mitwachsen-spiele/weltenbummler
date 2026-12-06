@@ -21,7 +21,8 @@ import {
   markParts,
 } from './mitwachsen-lava-rand-look';
 import { lavaField } from './mitwachsen-lava-wetter';
-import { BERG_AT, wetterBodies } from './mitwachsen-lava-wetter-look';
+import { BERG_AT } from './mitwachsen-lava-berg-look';
+import { wetterBodies } from './mitwachsen-lava-wetter-look';
 
 beforeAll(() => tryLive('lava'));
 afterAll(() => tryLive('lava', false));

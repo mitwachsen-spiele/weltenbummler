@@ -385,7 +385,9 @@ export const LAVA = {
  * (je `thread[1]` ms später), jeder `thread[2]` ms lang. Feuer (#137 Aufgabe 3): Aus dem Herz des Glutsterns stiebt etwa
  * alle `funken[0]` ms (je Runde bis `funken[1]` früher oder später) ein Funkenschauer, `funken[2]` ms lang; über der Lava
  * nah bei der Figur steigen Glutfunken einzeln auf, Funke k alle `glut[0]` + k · `glut[1]` ms, jeder `glut[2]` ms lang;
- * Flammen wiegen sich alle `flacker` ms eine Stufe weiter (langsam, kein Flackersturm)
+ * Flammen wiegen sich alle `flacker` ms eine Stufe weiter (langsam, kein Flackersturm). Kochtopfberg (#137 Aufgabe 4):
+ * Aus dem Krater steigen drei Rauchwölkchen nacheinander, jedes `rauch[0]` ms lang, je Runde bis `rauch[1]` ms später
+ * (nie im Takt)
  */
 export const LAVA_TIMES = {
   geyser: 9000,
@@ -406,6 +408,7 @@ export const LAVA_TIMES = {
   funken: [13_000, 3000, 1800] as const,
   glut: [6000, 900, 2400] as const,
   flacker: 320,
+  rauch: [7200, 1400] as const,
 } as const;
 
 /** Platz der Lava-Welt hinter ihrem Tor (`Region.room` der Gegend `lava`): Fläche samt Rand, Abstand ringsum */
@@ -445,8 +448,23 @@ export const LAVA_COLORS = {
   cool: { orange: '#dc4820', yellow: '#ea6424', glint: '#f8a640' },
   /** Dampf: Wolken, Ringe und Blasenhauch immer weiß (der Bernsteinabend tönt das ganze Bild, nicht den Dampf) */
   steam: { white: '#ffffff', shade: '#e8eef4' },
-  /** Kochtopfberg: Basalt schokobraun, Moospolster in Oliv, die Mulde oben glimmt wie unter einem Topfdeckel */
-  berg: { side: '#5a4336', top: '#6e5444', moss: '#7d8a3a' },
+  /**
+   * Kochtopfberg (seit #137 Aufgabe 4 ein feines Modell): Basalt in fünf warmen Grautönen, unten dunkel, oben hell
+   * (`under` … `top`, Tritte der Stufen in `top`), heller Kraterrand (`rim`, `rimTop`), glühend rote Risse (`crack`, wie
+   * die Glutfugen der Kruste), Rauch in warmem Grau (`smoke`, `smokeTop`); die Lava auf ihm in den Farben der Ringe
+   */
+  berg: {
+    under: '#4f4646',
+    side: '#5e5554',
+    main: '#6b605e',
+    light: '#756a67',
+    top: '#877b78',
+    rim: '#6e6264',
+    rimTop: '#988a85',
+    crack: '#c23a1a',
+    smoke: '#b3aaa6',
+    smokeTop: '#d8d1cc',
+  },
   /** Geysirstein: heller runder Stein, dunkles Loch, Ziffer in Vanille (nie Orange) */
   geysir: { side: '#8a7666', top: '#a8927e', hole: '#3a2d26', digit: '#fff3c4' },
   /**
