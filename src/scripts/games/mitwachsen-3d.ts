@@ -50,7 +50,7 @@ import {
   type GateId,
   type Look,
 } from '../../data/games/mitwachsen';
-import { dressedOf } from '../../data/games/mitwachsen-species';
+import { dressedOf, roostOf } from '../../data/games/mitwachsen-species';
 import { carried, carryKey } from './mitwachsen-carry';
 import { Geo, atlas, snapToShadowTexel, type Tile, type V3 } from './mitwachsen-geo';
 import { grown } from './mitwachsen-growth';
@@ -810,6 +810,12 @@ export class World3D {
     return m;
   }
 
+  /** Modell in der Ruhehaltung, mit dem, was das Tier trägt (die Orange des zweiten Wasserschweins im Becken) */
+  private roostModel(id: string, species: string, sp: (typeof SPECIES)[keyof typeof SPECIES]): Model {
+    const parts = roostOf(id, sp) ?? [];
+    return this.model(`${species}-roost${parts === sp.roost ? '' : '-dressed'}`, parts, sp.scale);
+  }
+
   /**
    * Wesen an ihren Platz; `facing`: zur Kamera (die lesende Figur schaut zum Betrachter). Dazu die Körper eines
    * Fahrzeugs (`Scene.rides`, aus dem Welt-Paket, wie in 2D); im Fahrzeug sitzt die Figur in seinem Modell
@@ -878,7 +884,7 @@ export class World3D {
       if (perch !== undefined && sc.away(a.x, a.y)) continue; // gerade auf ihrer Runde (Bild des Welt-Pakets)
       const curl = this.world && curledOf(state, this.world, a);
       if (b && perch !== undefined && sp.roost) {
-        const roost = this.model(`${a.species}-roost`, sp.roost, sp.scale);
+        const roost = this.roostModel(a.id, a.species, sp);
         place(a.id, roost, sp.scale, a.dir, { ...b, z: b.z + perch, hop: 0 }, 0.24, b.z);
       } else if (curl)
         place(a.id, this.model(`${a.species}-curled`, curl, sp.scale), sp.scale, a.dir); // eingerollt im Schlaf

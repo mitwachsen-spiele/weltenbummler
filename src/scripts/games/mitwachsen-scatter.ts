@@ -54,9 +54,9 @@ const isFirst = (id: string) => speciesOf(id) !== null && id.split(':').length =
 /**
  * Tiere der Gegenden, die frei umherlaufen, an neue Plätze verteilen (beim Öffnen und an jedem neuen Morgen):
  * zufällige erreichbare Felder ihrer Gegend, mit Abstand zu deren Bett und zueinander (`SCATTER`); das erste Tier
- * jeder Art bleibt, wo die Gegend es will (`haunt`), nah an seinem Lieblingsort. Tiere mit Ruhehaltung (die Fledermaus)
- * bekommen vorher die freien Sitzplätze ihrer Gegend (`Cell.perch`, eng nebeneinander), die übrigen verteilen sich wie
- * alle. Gleicher Zustand, gleiche Plätze.
+ * jeder Art bleibt, wo die Gegend es will (`haunt`), nah an seinem Lieblingsort. Tiere mit Ruhehaltung (die Fledermaus,
+ * Wasserschwein und Badeäffchen) bekommen vorher die freien Sitzplätze ihrer Gegend (`Cell.perch`, eng nebeneinander;
+ * die ersten jeder Art zuerst), die übrigen verteilen sich wie alle. Gleicher Zustand, gleiche Plätze.
  */
 export function scatter(s: Scattered, world: World, random: () => number) {
   const placed: Point[] = []; // die Gegenden liegen weit auseinander: eine Liste für alle genügt
@@ -72,8 +72,9 @@ export function scatter(s: Scattered, world: World, random: () => number) {
   const wild: Wild[] = [];
   for (const a of s.animals) if (a.mode === 'wander' && a.home.kind === 'region') wild.push(a);
   const done = new Set<string>();
-  // Zuerst die Tiere mit Ruhehaltung an die Sitzplätze ihrer Gegend, der Reihe nach (die Fledermäuse unter den Bogen)
-  for (const a of wild) {
+  // Zuerst die Tiere mit Ruhehaltung an die Sitzplätze ihrer Gegend, die ersten jeder Art vorn, sonst der Reihe nach
+  // (die Fledermäuse unter den Bogen; im warmen Becken der Lava-Welt sitzen so Wasserschwein und Badeäffchen zusammen)
+  for (const a of [...wild].sort((p, q) => Number(isFirst(q.id)) - Number(isFirst(p.id)))) {
     const at = perchFor(s, world, a, placed);
     if (!at) continue;
     put(a, at);

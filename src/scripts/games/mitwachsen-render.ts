@@ -43,7 +43,7 @@ import {
   type Look,
   type RegionId,
 } from '../../data/games/mitwachsen';
-import { dressedOf } from '../../data/games/mitwachsen-species';
+import { dressedOf, roostOf } from '../../data/games/mitwachsen-species';
 import { carried } from './mitwachsen-carry';
 import { grown } from './mitwachsen-growth';
 import {
@@ -308,7 +308,7 @@ export class Renderer {
         contactShadow(ctx, P, b.x + 0.5, b.y + 0.5, b.z, 0.24 * scale, perch === undefined ? b.hop : 0, sc.reduced);
         const parts =
           perch !== undefined && sp.roost
-            ? sp.roost
+            ? roostOf(a.id, sp)! // mit dem, was es trägt (die Orange des zweiten Wasserschweins im Becken)
             : curledOf(state, world, a) || (a.solo && sp.solo) || dressedOf(a.id, sp) || sp.parts; // eingerollt im Schlaf
         this.model(P, parts, partsId(parts), perch !== undefined && sp.roost ? { ...b, hop: perch } : b, a.dir, scale);
       }

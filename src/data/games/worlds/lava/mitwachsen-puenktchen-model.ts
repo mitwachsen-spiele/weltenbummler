@@ -48,6 +48,15 @@ export const PUNKT_MODEL: readonly Part[] = [
   ...DOTS_F.map((f): Part => [f, -DOT_SIZE / 2, DOT_Z, DOT_SIZE, DOT_SIZE, 0.03, DOT]), // fünf Punkte
 ];
 
+/**
+ * Als Hüter am Bett (#125 Aufgabe 5, Begegnung D) sitzt er so viel größer auf seinem warmen Stein, tags und zur guten
+ * Nacht, damit man ihn auf dem dunklen Boden neben der großen Glitzi sieht
+ */
+export const KEEPER = 1.35;
+/** Ein Modell `k`-mal so groß (um seinen Fußpunkt) */
+export const grow = (parts: readonly Part[], k: number): Part[] =>
+  parts.map(([f, r, z, w, d, h, ...rest]): Part => [f * k, r * k, z * k, w * k, d * k, h * k, ...rest]);
+
 /** Feinheit: glatte, glänzende Haut (Lack), die Punkte leuchten weich */
 const BY: Dress = { [BROWN]: { skin: 'lack' }, [BROWN_TOP]: { skin: 'lack' }, [DOT]: { halo: true } };
 export const PUNKT_FINE: readonly Part[] = dress(PUNKT_MODEL, BY);

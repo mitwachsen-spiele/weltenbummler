@@ -24,7 +24,8 @@
 // Jedes Fahrzeug hat seine Aufgabe (#125, Ballon A): der Ballon bringt in die Welt und hinaus, das Topfboot fährt über
 // den See, der Kran bringt auf den Berg, die Obsidianrutsche hinunter.
 // Aufgabe 3: die acht Tierarten mit Modellen (`models`, `outlines`, `dressed`), Lieblingsorten (`spawnsOf` im Bau) und
-// Begegnung (`MEET_SIGHTS`, mitwachsen-lava-tiere.ts). Aufgabe 10: die Spielorte (mitwachsen-lava-spielorte.ts:
+// Begegnung (`MEET_SIGHTS`, mitwachsen-lava-tiere.ts); seit #125 Aufgabe 5 vier Tiere und vier Lava-Wesen, jedes bei
+// seinem Lava-Ding, Wasserschwein und Badeäffchen im warmen Becken (`roosts`), die Wesen zeigen sich statt zu rufen. Aufgabe 10: die Spielorte (mitwachsen-lava-spielorte.ts:
 // Zahlenpfad, Säulenorgel, Obsidianrutsche als weiteres Fahrzeug in `rules.more`, Kullerglut, Steinmännchen; alle
 // Sehenswürdigkeiten) und die gute Nacht am Kachelofen-Bett (mitwachsen-lava-nacht-look.ts, nur Bild und Ton).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
@@ -48,6 +49,7 @@ import { STONES_SIGHT, topf, topfBump } from './mitwachsen-topf';
 import { kran } from './mitwachsen-kran';
 import { view } from './view-2d';
 import {
+  LAVA_BATHING,
   LAVA_CURLED,
   LAVA_DRESSED,
   LAVA_FINE_MODELS,
@@ -97,9 +99,10 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   dawn: dawnLava, // am nächsten echten Spieltag wacht Pünktchen auf, wenn er am Abend schlafend kam
   view,
   view3d: () => import('./view-3d').then((m) => m.view3d),
-  // die acht Arten (Aufgabe 3) und Pünktchen fein (Fell, Federn, glänzende Haut; Spirale der Schnecke und Pünktchens Punkte
-  // leuchten weich)
+  // die acht Arten (Aufgabe 3, seit #125 Aufgabe 5 vier Tiere und vier Lava-Wesen) und Pünktchen fein (Fell, Lack, Dampf
+  // wie Schnee; Spirale der Schnecke, Spitze des Glutkleckses und Pünktchens Punkte leuchten weich)
   models: { ...LAVA_FINE_MODELS, salamander: PUNKT_FINE },
+  roosts: LAVA_BATHING, // Wasserschwein und Badeäffchen sitzen im warmen Becken am See (#125 Aufgabe 5)
   outlines: { ...LAVA_MODELS, salamander: PUNKT_MODEL }, // Grundform: Umriss von „Noch nicht“ und der Leiste
   dressed: LAVA_DRESSED, // die Orange auf dem Kopf des zweiten Wasserschweins
   curls: LAVA_CURLED, // eingerollt zur guten Nacht auf dem warmen Stein (Aufgabe 10)

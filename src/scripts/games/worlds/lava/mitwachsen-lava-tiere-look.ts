@@ -1,0 +1,188 @@
+// Aussehen der Tiere und Wesen der Lava-Welt neben ihren Modellen (#125 Aufgabe 5 „Tiere und Lava-Wesen“), gleich für
+// 2D und 3D – rein, ohne DOM und Three.js. Das warme Becken am Ostufer des Glutsees (Tierleben A): hellcremefarbenes
+// Wasser in einem niedrigen Steinrand, darüber zwei weiße Dampffäden, die sich langsam heben und senken (`poolBodies`);
+// darin sitzen Wasserschwein und Badeäffchen (Ruhehaltung, `LAVA_BATHING`). Die Wesen zeigen sich, statt zu rufen
+// (Begegnung A): Über jedem Tier einer Art, die das Kind noch nicht getroffen hat, schwebt in Hörweite ein kleiner warmer
+// Schimmer in Vanille (`shimmerBodies`, weicher Schein `halo`, nie Licht auf dem Boden), auch über dem Nebel ein wenig zu
+// sehen; er gleitet mit dem Tier mit (`Glide`). Bewegtes ruht bei reduzierter Bewegung und bei „Kamera bewegen: aus“.
+// Alles stumm. Teil des Welt-Pakets der Lava-Welt.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Tiere)
+
+import type { Fine, Part } from '../../../../lib/games/front';
+import { SPECIES, speciesOf, type Point } from '../../../../data/games/mitwachsen';
+import { LAVA, LAVA_COLORS as C } from '../../../../data/games/worlds/lava/mitwachsen-lava';
+import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
+import { HEAR } from '../../mitwachsen-sight';
+import type { State } from '../../mitwachsen-state';
+import type { World } from '../../mitwachsen-world';
+import { inLava, lavaField } from './mitwachsen-lava-wetter';
+import { LAVA_IDS } from './mitwachsen-lava-tiere';
+
+const STEIN: Fine = {};
+const WASSER: Fine = { skin: 'lack' };
+
+/** Oberkante des Steinrands und Höhe des Wassers im Becken über dem Boden */
+export const RIM_TOP = 0.14;
+export const WATER_TOP = 0.09;
+
+/** Felder des warmen Beckens dieser Welt (Sitzplätze, `Cell.perch` 0); leer ohne Lava-Welt */
+export function poolCells(world: World): Point[] {
+  const field = lavaField(world);
+  if (!field) return [];
+  return LAVA.pool.map((s) => field(...s)).filter(([x, y]) => world.cell(x, y).perch === 0);
+}
+
+/**
+ * Das Becken als ein Körper über seinen Feldern (`w` × `d` Felder um die Mitte): Wasser, ringsum der Steinrand, der an
+ * den Ecken nicht doppelt liegt
+ */
+const POOLS = new Map<string, readonly Part[]>();
+export function poolParts(w: number, d: number): readonly Part[] {
+  const k = `${w}x${d}`;
+  const had = POOLS.get(k);
+  if (had) return had;
+  const [rs, rt] = C.pool.rim;
+  const [ws, wt] = C.pool.water;
+  const [hw, hd] = [w / 2, d / 2];
+  const t = 0.08; // Breite des Rands
+  const parts: Part[] = [
+    [-hw + t, -hd + t, 0, w - 2 * t, d - 2 * t, WATER_TOP, ws, wt, undefined, WASSER],
+    [hw - t, -hd, 0, t, d, RIM_TOP, rs, rt, undefined, STEIN],
+    [-hw, -hd, 0, t, d, RIM_TOP, rs, rt, undefined, STEIN],
+    [-hw + t, -hd, 0, w - 2 * t, t, RIM_TOP, rs, rt, undefined, STEIN],
+    [-hw + t, hd - t, 0, w - 2 * t, t, RIM_TOP, rs, rt, undefined, STEIN],
+  ];
+  POOLS.set(k, parts);
+  return parts;
+}
+
+/** Ein weißer Dampffaden über dem Becken (nie grau) */
+const WISP: readonly Part[] = [
+  [-0.04, -0.04, 0, 0.08, 0.08, 0.22, C.steam.shade, C.steam.white],
+  [-0.03, -0.05, 0.26, 0.06, 0.06, 0.18, C.steam.white, C.steam.white],
+];
+/** So lange (ms) hebt und senkt sich ein Dampffaden einmal, ganz langsam */
+export const WISP_MS = 5200;
+
+/**
+ * Körper des warmen Beckens, solange die Figur in der Lava-Welt ist: Wasser mit Steinrand und zwei Dampffäden (bei
+ * reduzierter Bewegung und „Kamera bewegen: aus“ stehen sie still). Leer ohne Becken
+ */
+export function poolBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
+  const cells = poolCells(world);
+  if (!cells.length || !inLava(world, state)) return [];
+  const xs = cells.map((p) => p[0]);
+  const ys = cells.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs) + 1, Math.min(...ys), Math.max(...ys) + 1];
+  const [x, y] = [(x0 + x1) / 2, (y0 + y1) / 2];
+  const h = world.cell(...cells[0]!).h;
+  // der Körper schaut nach Süden: vorn ist +y der Welt, rechts −x (`DIRS` in front.ts); quer und längs vertauscht
+  const pool: RideBody = {
+    id: 'lava:becken',
+    key: `lava:becken:${y1 - y0}x${x1 - x0}`,
+    x,
+    y,
+    z: h,
+    dir: 's',
+    parts: poolParts(y1 - y0, x1 - x0),
+    foot: 0,
+  };
+  const still = at.reduced || !!at.calm;
+  const wisps = [0, 1].map((k): RideBody => {
+    const phase = still ? 0.5 : 0.5 + 0.5 * Math.sin((at.now / WISP_MS + k * 0.45) * 2 * Math.PI);
+    return {
+      id: `lava:becken:dampf:${k}`,
+      key: 'lava:becken:dampf',
+      x: x + (k ? 0.45 : -0.4),
+      y: y + (k ? -0.35 : 0.3),
+      z: h + RIM_TOP + 0.25 + 0.15 * phase,
+      dir: 's',
+      parts: WISP,
+      foot: 0,
+    };
+  });
+  return [pool, ...wisps];
+}
+
+/** Der Schimmer über einem Wesen, das noch niemand getroffen hat: ein kleiner Würfel in Vanille, leuchtet weich */
+const GLINT: readonly Part[] = [[-0.05, -0.05, 0, 0.1, 0.1, 0.1, C.tip, C.tip, undefined, { halo: true }]];
+/** So hoch über dem Kopf schwebt der Schimmer */
+export const SHIMMER_UP = 0.3;
+/** So lange (ms) gleitet der Schimmer zum neuen Feld, wenn das Tier weiterläuft (wie ein Schritt) */
+export const SHIMMER_GLIDE = 400;
+
+/** Arten der Lava-Welt, die das Kind noch nicht getroffen hat */
+export const unmetOf = (met: readonly string[]): ReadonlySet<string> =>
+  new Set<string>(LAVA_IDS.filter((id) => !met.some((m) => m.startsWith('lava:') && speciesOf(m) === id)));
+
+/** Oberkante des Modells einer Art über ihren Füßen (in Feldern, mit ihrer Größe) */
+const tops = new Map<string, number>();
+const topOf = (id: keyof typeof SPECIES) => {
+  const sp = SPECIES[id];
+  let t = tops.get(id);
+  if (t === undefined && sp.parts.length) tops.set(id, (t = Math.max(...sp.parts.map((p) => p[2] + p[5])) * sp.scale));
+  return t ?? 0.6 * sp.scale;
+};
+
+/**
+ * Gleitet ein Feld zum nächsten (je Kennung): Springt das Ziel, wandert die Lage in `SHIMMER_GLIDE` ms dorthin, damit
+ * der Schimmer dem Tier folgt statt zu springen; bei reduzierter Bewegung sofort
+ */
+export class Glide {
+  private at = new Map<string, { from: Point; to: Point; t: number }>();
+
+  pos(id: string, to: Point, now: number, reduced: boolean): Point {
+    const had = this.at.get(id);
+    if (!had || reduced) {
+      this.at.set(id, { from: to, to, t: now });
+      return to;
+    }
+    if (had.to[0] !== to[0] || had.to[1] !== to[1]) {
+      const cur = this.lerp(had, now);
+      this.at.set(id, { from: cur, to, t: now });
+    }
+    return this.lerp(this.at.get(id)!, now);
+  }
+
+  private lerp({ from, to, t }: { from: Point; to: Point; t: number }, now: number): Point {
+    const k = Math.max(0, Math.min(1, (now - t) / SHIMMER_GLIDE));
+    return [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k];
+  }
+}
+const glide = new Glide();
+
+/**
+ * Schimmer über den Tieren der Arten, die das Kind noch nicht getroffen hat (#125 Aufgabe 5, „zeigen sich statt zu
+ * rufen“): je Tier, das frei in der Lava-Welt umherläuft oder sitzt (nicht in der Luft, nicht zu Hause), höchstens
+ * `HEAR` Felder von der Figur, ein Schimmer über dem Kopf, der sich sanft wiegt; als Wegzeichen auch über dem Nebel
+ * (`landmark`). Nicht im Schlaf und nicht beim Fahren
+ */
+export function shimmerBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
+  if (state.sleeping || state.ride || !inLava(world, state)) return []; // beim Fahren (Topfboot, Kran, Ballon) keiner
+  const unmet = unmetOf(state.met);
+  if (!unmet.size) return [];
+  const { x: px, y: py } = state.player;
+  const out: RideBody[] = [];
+  for (const a of state.animals) {
+    if (!a.id.startsWith('lava:') || (a.mode !== 'wander' && a.mode !== 'wait') || a.aloft) continue;
+    const sp = speciesOf(a.id);
+    if (!sp || !unmet.has(sp) || world.realm(a.x, a.y) !== 'lava') continue;
+    if (Math.hypot(a.x - px, a.y - py) > HEAR) continue;
+    const [x, y] = glide.pos(a.id, [a.x + 0.5, a.y + 0.5], at.now, at.reduced);
+    const bob = at.reduced || at.calm ? 0 : 0.04 * Math.sin((at.now / 1800 + (a.x + a.y) * 0.3) * 2 * Math.PI);
+    const sits = world.cell(a.x, a.y).perch === 0 && !!SPECIES[sp].roost?.length; // im Becken ohne Beine
+    const top = topOf(sp) - (sits ? 0.12 : 0);
+    out.push({
+      id: `lava:schimmer:${a.id}`,
+      key: 'lava:schimmer',
+      x,
+      y,
+      z: world.cell(a.x, a.y).h + top + SHIMMER_UP + bob,
+      dir: 's',
+      parts: GLINT,
+      foot: 0,
+      landmark: true,
+    });
+  }
+  return out;
+}

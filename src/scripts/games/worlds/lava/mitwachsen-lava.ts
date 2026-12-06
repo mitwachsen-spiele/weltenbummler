@@ -349,6 +349,7 @@ export function buildLava(
   placeKran(at, map, put); // Mast und beide Basaltkreise des Hebekrans (#125 Aufgabe 3)
   placePlay(at, map, put); // Spielorte (Aufgabe 10): Zahlenpfad, Säulenorgel, Obsidianrutsche, Kullerglut, Steinmännchen
   placeOrte([...lavaPlan().values()], at, map); // Orte statt Streu (#125 Aufgabe 4): Glutstern, Dampfgarten, Säulen, Obsidian, Glutblumen
+  placePool(at, map); // das warme Becken am See (#125 Aufgabe 5): Sitzplätze für Wasserschwein und Badeäffchen
   const reach = reachOf(home.wake, map);
   // was man nicht erreicht, wird Klippe: keine Ecke, die man sieht, aber nie betritt
   for (const k of realm) {
@@ -382,6 +383,19 @@ export function buildLava(
     stone: at(...LAVA.gateStone),
     more: [['lavabett', [bed[0] + LAVA_STONE[0], bed[1] + LAVA_STONE[1]]]], // Klangstein am Kachelofen-Bett
   };
+}
+
+/**
+ * Das warme Becken am Ostufer des Glutsees (#125 Aufgabe 5, `LAVA.pool`): jedes seiner Felder, das freier ebener Boden
+ * ist, wird ein Sitzplatz auf Höhe 0 (`Cell.perch`); begehbar bleibt es, das Wasser zeichnet das Paket als Körper
+ * (mitwachsen-lava-tiere-look.ts)
+ */
+export function placePool(at: (u: number, o: number) => Point, map: Map<string, Cell>) {
+  for (const spot of LAVA.pool) {
+    const k = key(...at(...spot));
+    const c = map.get(k);
+    if (c && c.region === 'lava' && stand(c) && !c.deco && !c.lane && !c.crust) map.set(k, { ...c, perch: 0 });
+  }
 }
 
 /** So weit neben der Mitte der Rückwand des Säulendachs liegt je ein Durchgang */

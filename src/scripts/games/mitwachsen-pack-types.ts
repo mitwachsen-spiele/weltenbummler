@@ -332,6 +332,6 @@ export type WorldPack<
   roosts?: Partial<Record<SpeciesId, readonly Part[]>>;
   solos?: Partial<Record<SpeciesId, readonly Part[]>>;
   outlines?: Partial<Record<SpeciesId, readonly Part[]>>;
-  dressed?: Partial<Record<SpeciesId, { n: number; parts: readonly Part[] }>>;
+  dressed?: Partial<Record<SpeciesId, { n: number; parts: readonly Part[]; roost?: readonly Part[] }>>;
   curls?: Partial<Record<SpeciesId, readonly Part[]>>;
 };

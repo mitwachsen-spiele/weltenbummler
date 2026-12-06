@@ -2683,76 +2683,99 @@ test(
   },
 );
 
-// Die acht Tierarten der Lava-Welt (#96, Aufgabe 3) über den Entwickler-Schalter (`?entwickler=lava`): Alle acht wohnen
-// dort, je viermal, mit Modell aus dem Paket (vom ersten Besuch an). Die Figur stellt sich neben das Wasserschwein an der
-// Warmquelle, den Kleinen Panda oben auf dem Terrassenberg und den Langhals-Dino im Säulenfeld und läuft hinein: Das Tier
-// ist getroffen, folgt und wird gezeichnet (2D und 3D); keins steht je auf Lava; gespeichert wird nichts
-test('Spiel: die acht Tiere der Lava-Welt, treffen und folgen, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
-  const errors = watchErrors(page);
-  type Cell = { ground: string; solid: boolean };
-  type Animal = { id: string; x: number; y: number; realm: string; mode: string };
-  type Game = {
-    world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
-    state: { player: { x: number; y: number; dir: string }; animals: Animal[]; met: string[] };
-    apply(cmd: { type: 'move'; dir: string }): void;
-    lift(): void;
-    r3d: unknown;
-  };
-  const game = await openGame(page, { clock: true, dev: 'lava' });
-  const webgl = await expectView(page);
-  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
-  await ticks(page, 10);
-  const census = await game.evaluate((node) => {
-    const el = node as unknown as Game;
-    const mine = el.state.animals.filter((a) => a.realm === 'lava');
-    return {
-      kinds: [...new Set(mine.map((a) => a.id.split(':')[1]))].sort(),
-      count: mine.length,
-      onLava: mine.filter((a) => el.world.cell(a.x, a.y).ground === 'lava').length,
+// Die acht Arten der Lava-Welt (#96, Aufgabe 3; seit #125 Aufgabe 5 vier Tiere und vier Lava-Wesen) über den
+// Entwickler-Schalter (`?entwickler=lava`): Alle acht wohnen dort, je viermal, mit Modell aus dem Paket (vom ersten
+// Besuch an); das warme Becken am See ist im Bild, über ungetroffenen Wesen schwebt ein Schimmer. Die Figur stellt sich
+// neben das Wasserschwein im warmen Becken, das Bimsschäfchen oben auf dem Terrassenberg und das Dampfpuffchen im
+// Dampfgarten und läuft hinein: Das Tier ist getroffen, folgt und wird gezeichnet (2D und 3D); keins steht je auf Lava;
+// gespeichert wird nichts
+test(
+  'Spiel: die acht Tiere und Wesen der Lava-Welt, Becken und Schimmer, treffen und folgen, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Cell = { ground: string; solid: boolean };
+    type Animal = { id: string; x: number; y: number; realm: string; mode: string };
+    type Game = {
+      world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+      state: { player: { x: number; y: number; dir: string }; animals: Animal[]; met: string[] };
+      apply(cmd: { type: 'move'; dir: string }): void;
+      lift(): void;
+      r3d: unknown;
+      rides: readonly { id: string }[];
     };
-  });
-  expect(census).toEqual({
-    kinds: ['badeaeffchen', 'dino', 'glutkueken', 'glutschnecke', 'guerteltier', 'kiwi', 'panda', 'wasserschwein'],
-    count: 32,
-    onLava: 0,
-  });
-  for (const id of ['lava:wasserschwein', 'lava:panda', 'lava:dino']) {
-    // die Figur steht auf einem freien Nachbarfeld des Tiers und schaut zu ihm
-    const dir = await game.evaluate((node, who) => {
+    const game = await openGame(page, { clock: true, dev: 'lava' });
+    const webgl = await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 10);
+    await render(page, 2); // ein Bild nach dem Aufwachen: die Körper dieses Bilds
+    const census = await game.evaluate((node) => {
       const el = node as unknown as Game;
-      const a = el.state.animals.find((t) => t.id === who)!;
-      const sides = [
-        [0, 1, 'n'],
-        [1, 0, 'w'],
-        [-1, 0, 'e'],
-        [0, -1, 's'],
-      ] as const;
-      for (const [dx, dy, d] of sides) {
-        const [x, y] = [a.x + dx, a.y + dy];
-        const c = el.world.cell(x, y);
-        if (c.solid || c.ground === 'lava' || el.world.realm(x, y) !== 'lava') continue;
-        if (el.state.animals.some((t) => t.x === x && t.y === y)) continue;
-        el.state = { ...el.state, player: { x, y, dir: d } };
-        el.lift();
-        return d;
-      }
-      return null;
-    }, id);
-    expect(dir, id).not.toBeNull();
-    await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), dir!);
-    await ticks(page, 2);
-    const seen = await game.evaluate((node, who) => {
-      const el = node as unknown as Game;
-      return { met: el.state.met.includes(who), mode: el.state.animals.find((t) => t.id === who)?.mode };
-    }, id);
-    expect(seen, id).toEqual({ met: true, mode: 'follow' });
-    await render(page, 3);
-  }
-  expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
-  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
-  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
-  expect(errors).toEqual([]);
-});
+      const mine = el.state.animals.filter((a) => a.realm === 'lava');
+      return {
+        kinds: [...new Set(mine.map((a) => a.id.split(':')[1]))].sort(),
+        count: mine.length,
+        onLava: mine.filter((a) => el.world.cell(a.x, a.y).ground === 'lava').length,
+        pool: el.rides.some((r) => r.id === 'lava:becken'),
+        shimmer: el.rides.some((r) => r.id.startsWith('lava:schimmer:')),
+      };
+    });
+    expect(census).toEqual({
+      kinds: [
+        'badeaeffchen',
+        'bernsteinkaefer',
+        'bimsschaefchen',
+        'dampfpuffchen',
+        'glutklecks',
+        'glutschnecke',
+        'guerteltier',
+        'wasserschwein',
+      ],
+      count: 32,
+      onLava: 0,
+      pool: true,
+      shimmer: true,
+    });
+    for (const id of ['lava:wasserschwein', 'lava:bimsschaefchen', 'lava:dampfpuffchen']) {
+      // die Figur steht auf einem freien Nachbarfeld des Tiers und schaut zu ihm
+      const dir = await game.evaluate((node, who) => {
+        const el = node as unknown as Game;
+        const a = el.state.animals.find((t) => t.id === who)!;
+        const sides = [
+          [0, 1, 'n'],
+          [1, 0, 'w'],
+          [-1, 0, 'e'],
+          [0, -1, 's'],
+        ] as const;
+        for (const [dx, dy, d] of sides) {
+          const [x, y] = [a.x + dx, a.y + dy];
+          const c = el.world.cell(x, y);
+          if (c.solid || c.ground === 'lava' || el.world.realm(x, y) !== 'lava') continue;
+          if (el.state.animals.some((t) => t.x === x && t.y === y)) continue;
+          el.state = { ...el.state, player: { x, y, dir: d } };
+          el.lift();
+          return d;
+        }
+        return null;
+      }, id);
+      expect(dir, id).not.toBeNull();
+      await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), dir!);
+      await ticks(page, 2);
+      const seen = await game.evaluate((node, who) => {
+        const el = node as unknown as Game;
+        return { met: el.state.met.includes(who), mode: el.state.animals.find((t) => t.id === who)?.mode };
+      }, id);
+      expect(seen, id).toEqual({ met: true, mode: 'follow' });
+      await render(page, 3);
+    }
+    expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
 
 // Krater, Rand und Wege der Lava-Welt (#125 Aufgabe 2) über den Entwickler-Schalter (`?entwickler=lava`): Der Rand ist
 // Lava mit einer Dampfbank ganz außen (in 3D aus dem 3D-Teil des Pakets), hinter der nichts aufgedeckt wird; um den See

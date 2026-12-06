@@ -1,9 +1,12 @@
-// Die acht Tiere der Lava-Welt (Plan docs/games/lavawelt.md, Aufgabe 3 „Alle acht Tierarten“, #96) – rein und
-// deterministisch: Wohnorte und Lieblingsorte (`spawnsOf`, nach dem Muster der Wolkenwelt, worlds/wolken/
-// mitwachsen-wolken-haunts.ts) und die Begegnung: Zu jeder Art, die das Kind noch nicht getroffen hat, führt Glitzi
-// (sonst der Funkelfreund), je zum nächsten Tier der Art, wo es gerade umherläuft (`MEET_SIGHTS`); dort ruft sie leise
-// mit ihrer eigenen Stimme (`meetScore`). Gefunden, sobald ein Tier der Art getroffen ist. Alle acht vom ersten Besuch an
-// (Entscheidung 1 „Alles auf einmal“). Kein Gold, kein Zeichen auf der Karte. Teil des Welt-Pakets der Lava-Welt.
+// Die acht Arten der Lava-Welt (Plan docs/games/lavawelt.md, Aufgabe 3 „Alle acht Tierarten“, #96; seit #125 Aufgabe 5
+// vier Tiere und vier Lava-Wesen) – rein und deterministisch: Wohnorte und Lieblingsorte (`spawnsOf`, nach dem Muster
+// der Wolkenwelt, worlds/wolken/mitwachsen-wolken-haunts.ts; jedes Wesen wohnt bei seinem Lava-Ding) und die Begegnung:
+// Zu jeder Art, die das Kind noch nicht getroffen hat, führt Glitzi (sonst der Funkelfreund), je zum nächsten Tier der
+// Art, wo es gerade umherläuft (`MEET_SIGHTS`). Die Wesen zeigen sich, statt zu rufen (#125 Aufgabe 5, Begegnung A):
+// über ihnen ein warmer Schimmer (mitwachsen-lava-tiere-look.ts), und nur einmal je Spieltag, wenn das Kind zum ersten
+// Mal in Hörweite kommt, ihre eigene Stimme, leise (`Sight.once`, `meetScore`). Gefunden, sobald ein Tier der Art
+// getroffen ist. Alle acht vom ersten Besuch an (Entscheidung 1 „Alles auf einmal“). Kein Gold, kein Zeichen auf der
+// Karte. Teil des Welt-Pakets der Lava-Welt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Tiere)
 
 import { REGIONS, animalId, speciesOf, type Point, type Region } from '../../../../data/games/mitwachsen';
@@ -17,13 +20,13 @@ import type { Scored } from '../../sfx';
 const LAVA_REGION = REGIONS.find((r) => r.id === 'lava')!; // die Gegend gibt es immer (mitwachsen.ts)
 const d2 = (p: Point, q: Point) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
 
-/** Die Arten der Lava-Welt in der Reihenfolge der Leiste */
+/** Die Arten der Lava-Welt in der Reihenfolge der Leiste (erst die vier Tiere, dann die vier Wesen) */
 export const LAVA_IDS = Object.keys(LAVA_SPECIES) as LavaSpeciesId[];
 
 /**
  * Wohnorte der Tiere der Lava-Welt (Kennung → Feld): Das erste Tier jeder Art wohnt an seinem Lieblingsort
  * (`LAVA.animals`): am Platz `at` [quer, vom Tor weg] bzw. am nächsten Ding der Art `near` und dort auf dem nächsten
- * Wohnplatz (`spots`: erreichbar, nicht Wiese, nichts darauf, nicht im Ring des Stapftopfs, nicht auf Brücke oder freien
+ * Wohnplatz (`spots`: erreichbar, nicht Wiese, nichts darauf, nicht auf dem Ring des Rundwegs, nicht auf freien
  * Plätzen). Die anderen drei verteilt der Seed über die ganze Welt (`findSpawns`)
  */
 export function spawnsOf(
@@ -36,9 +39,11 @@ export function spawnsOf(
 ): Map<string, Point> {
   const things = (near: NonNullable<LavaHaunt['near']>) =>
     [...realm].flatMap((k) => {
-      if (map.get(k)?.deco !== near) return [];
+      const c = map.get(k);
       const [x, y] = k.split(',').map(Number) as [number, number];
-      return [[x, y] as Point];
+      // die Glutpfütze im Hof: Lava nah am Bett (sonst liegt dort keine)
+      const puddle = c?.ground === 'lava' && Math.max(Math.abs(x - bed[0]), Math.abs(y - bed[1])) <= LAVA.home + 1;
+      return (near === 'pfuetze' ? puddle : c?.deco === near) ? [[x, y] as Point] : [];
     });
   const animals = (LAVA.animals as readonly LavaHaunt[]).map(({ species, at: spot, near }) => {
     const want = at(...spot);
@@ -72,7 +77,8 @@ function daySpot(world: Parameters<Sight['cells']>[0], s: Sighted, species: Lava
  * die Tiere der Art, die frei in der Lava-Welt umherlaufen (nicht in der Luft, nicht zu Hause); das Hinführen nimmt das
  * der Figur nächste (`goalsOf`) und führt weiter, wenn es weiterläuft (`roams`). Ohne ein solches Tier: der Tagesplatz
  * des ersten (`spawn`), sonst der Wohnort der Welt. Zuerst zum nächsten vom Bett aus, wie jede Sehenswürdigkeit; die
- * Reihenfolge zählt nach diesem festen Tagesplatz (`order`), nicht nach den Tieren, die umherlaufen
+ * Reihenfolge zählt nach diesem festen Tagesplatz (`order`), nicht nach den Tieren, die umherlaufen. Sie zeigen sich,
+ * statt zu rufen (`once`, #125 Aufgabe 5): höchstens ein leiser Ruf je Spieltag
  */
 export const MEET_SIGHTS: readonly Sight[] = LAVA_IDS.map((species): Sight => ({
   id: meetId(species),
@@ -90,6 +96,7 @@ export const MEET_SIGHTS: readonly Sight[] = LAVA_IDS.map((species): Sight => ({
     return p ? [p] : [];
   },
   roams: true,
+  once: true,
   order: (world, s) => daySpot(world, s, species),
   done: (s) => s.met.some((id) => id.startsWith('lava:') && speciesOf(id) === species),
   call: (_, [x, y]) => ({ type: 'meet', x, y, voice: species }),
@@ -97,7 +104,7 @@ export const MEET_SIGHTS: readonly Sight[] = LAVA_IDS.map((species): Sight => ({
   marks: () => [], // Tiere bekommen kein Zeichen auf der Karte (sie laufen umher)
 }));
 
-/** Der Ruf einer Art, die noch niemand getroffen hat: ihre eigene Stimme, leise */
+/** Der Ruf einer Art, die noch niemand getroffen hat (einmal, wenn das Kind in Hörweite kommt): ihre eigene Stimme, leise */
 export function meetScore(species: string): Scored[] {
   const tone = (LAVA_SPECIES as Partial<Record<string, (typeof LAVA_SPECIES)[LavaSpeciesId]>>)[species]?.tone;
   if (!tone) return [];

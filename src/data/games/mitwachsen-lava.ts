@@ -1,20 +1,32 @@
-// Die Tiere der Lava-Welt, was der Kern über sie wissen muss (Plan docs/games/lavawelt.md, Aufgabe 3 „Alle acht
-// Tierarten“, #96; Entwurf Teil C): Name, Ton und Gangart, ohne Modell. Ihre Modelle, Wohnorte und Lieblingsorte bringt
-// das Welt-Paket der Lava-Welt mit (src/scripts/games/worlds/lava/, Modelle in src/data/games/worlds/lava/
-// mitwachsen-lava-models.ts, eingetragen mit `addModels`), denn ein Lava-Tier zeigt sich erst mit ihm. Alle acht kommen
-// mit der Öffnung (Entscheidung 1 „Alles auf einmal“), keins doppelt mit einer anderen Welt, keins rot. Pünktchen, der
-// Bote, steht in mitwachsen-punkt.ts und zählt nicht mit.
+// Die Tiere und Lava-Wesen der Lava-Welt, was der Kern über sie wissen muss (Plan docs/games/lavawelt.md, Aufgabe 3
+// „Alle acht Tierarten“, #96; seit #125 Aufgabe 5 „Halb und halb“): Name, Ton und Gangart, ohne Modell. Vier Tiere, die
+// Wärme mögen (Wasserschwein und Badeäffchen baden warm, das Gürteltier rollt sich zur Steinkugel, die Glutschnecke),
+// und vier freundliche Wesen aus Lava-Stoff (Glutklecks, Dampfpuffchen, Bernsteinkäfer, Bimsschäfchen); Kleiner Panda,
+// Glutküken, Kiwi und Langhals-Dino sind weg. Ihre Modelle, Wohnorte und Lieblingsorte bringt das Welt-Paket der
+// Lava-Welt mit (src/scripts/games/worlds/lava/, Modelle in src/data/games/worlds/lava/mitwachsen-lava-models.ts,
+// eingetragen mit `addModels`), denn ein Lava-Tier zeigt sich erst mit ihm. Alle acht kommen mit der Öffnung
+// (Entscheidung 1 „Alles auf einmal“), keins doppelt mit einer anderen Welt, keins rot. Pünktchen, der Bote, steht in
+// mitwachsen-punkt.ts und zählt nicht mit.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Tiere)
 
 import type { SpeciesOf } from './mitwachsen-species';
 
-/** Die Arten der Lava-Welt, in der Reihenfolge der Leiste (Entwurf Teil C: erst die vier des ersten Teils, dann die anderen) */
+/** Die Arten der Lava-Welt, in der Reihenfolge der Leiste (#125 Aufgabe 5: erst die vier Tiere, dann die vier Wesen) */
 export type LavaSpeciesId =
-  'wasserschwein' | 'guerteltier' | 'glutschnecke' | 'panda' | 'glutkueken' | 'badeaeffchen' | 'kiwi' | 'dino';
+  | 'wasserschwein'
+  | 'badeaeffchen'
+  | 'guerteltier'
+  | 'glutschnecke'
+  | 'glutklecks'
+  | 'dampfpuffchen'
+  | 'bernsteinkaefer'
+  | 'bimsschaefchen';
 
 /**
- * Name, Ton und Gangart der acht Tiere der Lava-Welt wie im Entwurf (Teil C, „Klang“). Alle Töne in der Pentatonik
- * C–D–E–G–A; tief und gemütlich nur die großen (Wasserschwein, Dino), hell die kleinen
+ * Name, Ton und Gangart der acht Arten der Lava-Welt. Alle Töne in der Pentatonik C–D–E–G–A, tief und weich (#125
+ * Aufgabe 5: keine hohen Pieptöne mehr, sie gingen mit Panda und Glutküken): die Wesen machen „plopp“, „puff“, „summ“
+ * und „mäh“. Wasserschwein und Badeäffchen sitzen im warmen Becken am See (`roost`: Ruhehaltung, bis man sie findet;
+ * das Modell bringt das Welt-Paket mit)
  */
 export const LAVA_SPECIES: { [K in LavaSpeciesId]: SpeciesOf<K> } = {
   wasserschwein: {
@@ -26,6 +38,18 @@ export const LAVA_SPECIES: { [K in LavaSpeciesId]: SpeciesOf<K> } = {
     // tiefes, gemütliches „brumm-gurr“: C3, dann noch einmal etwas höher (G3)
     tone: { notes: [130.81, 196], wave: 'triangle', len: 0.26, gap: 0.05, slide: 0.94, gain: 0.2 },
     parts: [], // Modell aus dem Welt-Paket der Lava-Welt (LAVA_MODELS)
+    roost: [], // sitzt im warmen Becken (Modell aus dem Welt-Paket, LAVA_BATHING)
+  },
+  badeaeffchen: {
+    id: 'badeaeffchen',
+    greet: 'clap',
+    name: 'Badeäffchen',
+    scale: 1.3,
+    gait: 'huepfen',
+    // gemütliches „uuh-uuh“: E4, G4, beide gleiten leicht hinauf
+    tone: { notes: [329.63, 392], wave: 'sine', len: 0.22, gap: 0.08, slide: 1.06, gain: 0.17 },
+    parts: [],
+    roost: [],
   },
   guerteltier: {
     id: 'guerteltier',
@@ -47,54 +71,44 @@ export const LAVA_SPECIES: { [K in LavaSpeciesId]: SpeciesOf<K> } = {
     tone: { notes: [440, 880], wave: 'sine', len: 0.2, gap: 0.04, gain: 0.1 },
     parts: [],
   },
-  panda: {
-    id: 'panda',
-    greet: 'peek',
-    name: 'Kleiner Panda',
-    scale: 1.3,
-    gait: 'huschen',
-    // zwei helle Pfeiftöne aufwärts: D6, E6
-    tone: { notes: [1174.66, 1318.51], wave: 'sine', len: 0.09, gap: 0.04, slide: 1.03, gain: 0.06 },
+  glutklecks: {
+    id: 'glutklecks',
+    greet: 'plopp',
+    name: 'Glutklecks',
+    scale: 1.2,
+    gait: 'huepfen', // ein hüpfender Honigtropfen
+    // „plopp“: G3 springt weich hinauf zu C4
+    tone: { notes: [196, 261.63], wave: 'sine', len: 0.12, gap: 0.03, slide: 1.12, gain: 0.16 },
     parts: [],
   },
-  glutkueken: {
-    id: 'glutkueken',
-    greet: 'flutter',
-    name: 'Glutküken',
-    scale: 1.3,
-    gait: 'huepfen',
-    // „piep-piep-pieep“: hohes C, E, G, das G doppelt (das lange „pieep“; C–E–G allein ist schon ein Fahrzeug abwärts)
-    tone: { notes: [1046.5, 1318.51, 1567.98, 1567.98], wave: 'sine', len: 0.07, gap: 0.02, gain: 0.05 },
+  dampfpuffchen: {
+    id: 'dampfpuffchen',
+    greet: 'drift',
+    name: 'Dampfpuffchen',
+    scale: 1.2,
+    gait: 'flattern', // schwebt
+    // „puff“: ein weicher Hauch auf E4, der hinabgleitet, dann D4
+    tone: { notes: [329.63, 293.66], wave: 'triangle', len: 0.18, gap: 0.06, slide: 0.85, gain: 0.12 },
     parts: [],
   },
-  badeaeffchen: {
-    id: 'badeaeffchen',
-    greet: 'clap',
-    name: 'Badeäffchen',
-    scale: 1.3,
-    gait: 'huepfen',
-    // gemütliches „uuh-uuh“: E4, G4, beide gleiten leicht hinauf
-    tone: { notes: [329.63, 392], wave: 'sine', len: 0.22, gap: 0.08, slide: 1.06, gain: 0.17 },
-    parts: [],
-  },
-  kiwi: {
-    id: 'kiwi',
-    greet: 'peck',
-    name: 'Kiwi',
-    scale: 1.3,
+  bernsteinkaefer: {
+    id: 'bernsteinkaefer',
+    greet: 'wings',
+    name: 'Bernsteinkäfer',
+    scale: 1.2,
     gait: 'huschen', // trippelt
-    // „Ki-wi!“: G5 abwärts zu E5
-    tone: { notes: [783.99, 659.25], wave: 'triangle', len: 0.11, gap: 0.05, gain: 0.1 },
+    // „summ“: ein langes, tiefes D4, dazu A3
+    tone: { notes: [293.66, 220], wave: 'triangle', len: 0.3, gap: 0.04, slide: 1.02, gain: 0.12 },
     parts: [],
   },
-  dino: {
-    id: 'dino',
-    greet: 'bow',
-    name: 'Langhals-Dino',
-    scale: 1.5, // das größte Tier der Welt
-    gait: 'watscheln', // stapft
-    // tiefes, freundliches „mmmuh-hu“: A3, dann C4
-    tone: { notes: [220, 261.63], wave: 'sine', len: 0.32, gap: 0.06, slide: 1.04, gain: 0.21 },
+  bimsschaefchen: {
+    id: 'bimsschaefchen',
+    greet: 'fluff',
+    name: 'Bimsschäfchen',
+    scale: 1.3,
+    gait: 'watscheln', // ganz leicht, wackelt
+    // „mäh“: A3, das ein wenig hinaufgleitet, dann G3
+    tone: { notes: [220, 196], wave: 'sine', len: 0.28, gap: 0.05, slide: 1.04, gain: 0.17 },
     parts: [],
   },
 };

@@ -185,7 +185,7 @@ export type Cell = {
   light?: number; // so viel heller (0 … 0,5) ist das Feld in der Grotte: Lichtschacht, Kristall oder Leuchtpilz daneben
   shaft?: number; // Lichtfleck dieses Lichtschachts der Grotte liegt hier (0 über dem Bett, 1 Kristallhalle, 2 am See): abends golden-orange, Fledermaus-Runden
   dim?: number; // so viel dunkler (0 … 0,3) ist das Feld in der Grotte: Felswand oder Boden nah an ihr (nie auf Wegen, am Bett, im Licht)
-  perch?: number; // Sitzplatz zum Hängen so hoch über dem Feld (unter dem Kristallbogen): Tiere mit Ruhehaltung hängen dort (`Species.roost`)
+  perch?: number; // Sitzplatz so hoch über dem Feld: zum Hängen unter dem Kristallbogen der Grotte (über 0), in der Lava-Welt das warme Becken (0, #125 Aufgabe 5); Tiere mit Ruhehaltung hängen bzw. sitzen dort (`Species.roost`)
   slide?: true; // Rutschspur vom Eistor zum Schneebett (begehbar; glänzt, sobald das Tor offen ist)
   plate?: GateId; // Torplatte vor diesem Tor (mitten in der Bucht, eben und frei; Bild und Ton, öffnet das Eistor, mitwachsen-plate.ts)
   ride?: RideId; // Strecke dieses Fahrzeugs (begehbar wie die Rutschspur; Welt-Paket): Schneespur in der Eis-Welt, Gleis der Höhlenbahn auf Lichtung und Grotte

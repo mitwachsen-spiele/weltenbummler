@@ -24,7 +24,7 @@ import { EIS_PACK, LAVA_PACK, worldOf } from '../../test-worlds';
 import { yardOf } from './mitwachsen-lava';
 import { LAVA_IDS, MEET_SIGHTS, meetId } from './mitwachsen-lava-tiere';
 import { KOMM_FOR, PUNKT, greetedAt } from './mitwachsen-puenktchen';
-import { KOMM_TICKS, ON_STONE, dayBodies } from './mitwachsen-puenktchen-look';
+import { KEEPER_PARTS, KOMM_TICKS, ON_STONE, dayBodies } from './mitwachsen-puenktchen-look';
 import { LAVA_AIR } from './view-3d';
 import { view } from './view-2d';
 import { pack } from '.';
@@ -111,7 +111,8 @@ describe('Pünktchen tagsüber auf seinem warmen Stein (Abnahme, Punkt 2)', () =
     const body = dayBodies(s, w, AT);
     expect(body).toHaveLength(1); // keine leuchtenden Punkte über dem Rücken, solange niemand hineinläuft
     expect(body[0]).toMatchObject({ id: 'lava:punkt:tag', x, y, z: w.cell(x, y).h + ON_STONE, foot: 0 });
-    expect(body[0]!.parts).toBe(PUNKT_FINE); // fein, mit offenen Augen; die Punkte leuchten weich (`halo`)
+    expect(body[0]!.parts).toBe(KEEPER_PARTS); // fein, mit offenen Augen; die Punkte leuchten weich (`halo`)
+    expect(KEEPER_PARTS).toHaveLength(PUNKT_FINE.length); // als Hüter am Bett größer (#125 Aufgabe 5)
     expect(PUNKT_FINE.some((p) => p[9]?.halo)).toBe(true);
     const [dx, dy] = DIRS[body[0]!.dir];
     expect(Math.sign(s.player.x - x) === dx || Math.sign(s.player.y - y) === dy).toBe(true); // schaut zur Figur
@@ -238,22 +239,22 @@ describe('Begegnungen führen zum Tier, wo es gerade ist (Abnahme, Punkt 3)', ()
   it('läuft das Tier weiter, während Glitzi (oder der Funkelfreund) führt, bleibt der Freund und führt dorthin', () => {
     const w = lavaWorld(1);
     const base = awake(w, {});
-    const id = meetId('panda');
-    const panda = base.animals.find((a) => a.id === animalId('lava', 'panda'))!;
-    const others = base.animals.filter((a) => !a.id.startsWith('lava:panda'));
+    const id = meetId('guerteltier');
+    const tier = base.animals.find((a) => a.id === animalId('lava', 'guerteltier'))!;
+    const others = base.animals.filter((a) => !a.id.startsWith('lava:guerteltier'));
     const s: State = {
       ...base,
-      animals: [...others, panda], // von den Pandas nur der erste: das einzige Ziel
+      animals: [...others, tier], // von den Gürteltieren nur das erste: das einzige Ziel
       tick: 1000,
       wokeAt: 0,
       found: ['klangstein'], // die Klangsteine sind gehört: nur die Begegnung lockt
-      player: { x: panda.x + 8, y: panda.y, dir: 'w' },
+      player: { x: tier.x + 8, y: tier.y, dir: 'w' },
     };
-    const only = sightsOf([{ sights: MEET_SIGHTS.filter((x) => x.id === id) }]); // nur die Begegnung des Pandas
+    const only = sightsOf([{ sights: MEET_SIGHTS.filter((x) => x.id === id) }]); // nur die Begegnung des Gürteltiers
     expect(quiet(s)).toBe(false);
     const goal = goalsOf(s, w, only)[0]!;
     expect(goal.sight.id).toBe(id);
-    const at: Point = [panda.x, panda.y];
+    const at: Point = [tier.x, tier.y];
     const lure: Lure = {
       day: s.day,
       tries: {},
@@ -264,7 +265,7 @@ describe('Begegnungen führen zum Tier, wo es gerade ist (Abnahme, Punkt 3)', ()
     };
     s.lure = lure;
     const to = away(w, s, at, 3);
-    [panda.x, panda.y] = to;
+    [tier.x, tier.y] = to;
     const events: SightEvent[] = [];
     sightStep(s, w, 'tick', events, only);
     expect(events.filter((e) => e.what === 'leave')).toEqual([]);
@@ -273,7 +274,7 @@ describe('Begegnungen führen zum Tier, wo es gerade ist (Abnahme, Punkt 3)', ()
     // das Tier läuft weiter fort, schneller, als das Kind folgt: Der Fortschritt zählt je neuem Feld, kein Fehlversuch
     for (let n = 1; n <= GIVE_UP * 2; n++) {
       s.tick++;
-      if (n % 10 === 0 && w.realm(panda.x - 1, panda.y) === 'lava') panda.x--;
+      if (n % 10 === 0 && w.realm(tier.x - 1, tier.y) === 'lava') tier.x--;
       if (n % 20 === 0) s.player = { ...s.player, x: s.player.x - 1 };
       sightStep(s, w, 'tick', events, only);
       expect(s.lure?.friend?.id).toBe(id);

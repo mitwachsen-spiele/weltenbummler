@@ -17,7 +17,9 @@
 // Topf und Spieluhr (mitwachsen-kran-look.ts). #125 Aufgabe 1 (Block-Lava): auf dem dunklen Krustensaum hier und da eine
 // Glutfuge (`ground`, `crustBox`), einzelne Basaltbrocken an den Orten (`brocken`). #125 Aufgabe 2 (Krater): Dampfbank
 // am Rand, hohe Wegzeichen auch über dem Nebel, die kleine Fontäne in der Glutpfütze am Bett
-// (mitwachsen-lava-rand-look.ts); die Basaltbrücken fallen weg.
+// (mitwachsen-lava-rand-look.ts); die Basaltbrücken fallen weg. #125 Aufgabe 5 (Tiere und Wesen): das warme Becken am See
+// und der Schimmer über Wesen, die das Kind noch nicht getroffen hat (mitwachsen-lava-tiere-look.ts), Pünktchen als
+// größerer Hüter am Bett mit Freudenhüpfer (`cheer`, mitwachsen-puenktchen-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
 import { LAVA_BED, LAVA_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-lava';
@@ -31,7 +33,8 @@ import { homeBoxes } from './mitwachsen-lava-home-look';
 import { coolNow, wetterBodies, wetterDeco } from './mitwachsen-lava-wetter-look';
 import { WetterSound, geyserEventScore } from './mitwachsen-lava-wetter-ton';
 import { ballonBodies, ballonFx, ballonGoodNight, festBodies } from './mitwachsen-ballon-look';
-import { dayBodies, dayScore, lacks, punktBodies, punktFx } from './mitwachsen-puenktchen-look';
+import { cheer, dayBodies, dayScore, lacks, punktBodies, punktFx } from './mitwachsen-puenktchen-look';
+import { poolBodies, shimmerBodies } from './mitwachsen-lava-tiere-look';
 import { TopfFx, stoneScore, topfBodies, topfDeco, topfFx } from './mitwachsen-topf-look';
 import { KranFx, kranBodies, kranDeco, kranFx } from './mitwachsen-kran-look';
 import { meetScore } from './mitwachsen-lava-tiere';
@@ -132,12 +135,15 @@ export const view: View2D = {
     ...hopBodies(state, world, at), // kleine Fontänen am Ufer des Glutsees
     ...threadBodies(state, world, at), // Dampffäden über dem See
     ...herzBodies(state, world, at), // und die große Fontäne im Herz des Glutsees
+    ...poolBodies(state, world, at), // Tiere und Wesen (#125 Aufgabe 5): das warme Becken am See,
+    ...shimmerBodies(state, world, at), // der Schimmer über jedem Wesen, das das Kind noch nicht getroffen hat
   ],
   // Wetter und Licht; die Höhepunkte des Topfboots unterwegs, das Glockenspiel des Hebekrans oben
   ambient: (world, state, now, explored, still) => [
     ...sound.take(world, state, now, explored, still),
     ...topfSound.ambient(world, state),
     ...kranSound.ambient(state, world),
+    ...cheer.step(state, world, now), // Pünktchen freut sich am Bett über ein neues Wesen (#125 Aufgabe 5)
   ],
   // ein Geysirstein pustet, ein Zahlenstein klingt, eine Art, die noch niemand getroffen hat, ruft an ihrem
   // Lieblingsort (Aufgabe 3), Pünktchen antwortet am warmen Stein

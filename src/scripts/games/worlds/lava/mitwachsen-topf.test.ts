@@ -28,6 +28,7 @@ import { EIS_PACK, FAHRT_PACK, LAVA_PACK, reachable, seedRange, seedsFor, worldO
 import { lavaPlan, type placeLava } from './mitwachsen-lava';
 import {
   EASE,
+  ISLE_KLECKS,
   ISLE_SNAIL,
   STONES_SIGHT,
   TOPF,
@@ -385,6 +386,7 @@ describe('Topfboot: fahren', () => {
       const r = topfRoute(w)!;
       if (!parked(TOPF_SPEC, r, s, w)) bad.push('steht nicht am Steg');
       if (s.met.includes(ISLE_SNAIL)) bad.push('Glutschnecke schon getroffen');
+      if (s.met.includes(ISLE_KLECKS)) bad.push('Glutklecks schon getroffen');
       const done = ride(s, w, true);
       bad.push(...done.lava);
       const ev = done.events.flatMap((e) => (e.type === 'ride' && e.id === TOPF ? [e.what] : []));
@@ -395,6 +397,7 @@ describe('Topfboot: fahren', () => {
       const p: Point = [done.s.player.x, done.s.player.y];
       if (cheb(p, steg) > 3 || standHeight(w, [], ...p) === null) bad.push('nicht neben dem Steg ausgestiegen');
       if (!done.s.met.includes(ISLE_SNAIL)) bad.push('Glutschnecke nicht getroffen');
+      if (!done.s.met.includes(ISLE_KLECKS)) bad.push('Glutklecks nicht getroffen'); // #125 Aufgabe 5: sitzt daneben
       if (!ridden(done.s.packs, TOPF)) bad.push('erste Fahrt nicht gemerkt');
       if (stageOf(done.s.packs, TOPF) !== 'bereit') bad.push('ohne Eintrag nach der ersten Fahrt');
       if (!parked(TOPF_SPEC, r, done.s, w)) bad.push('danach nicht wieder am Steg');
@@ -422,7 +425,8 @@ describe('Topfboot: fahren', () => {
     expect(three.took).toBeGreaterThanOrEqual(3 * one - 3); // jede Runde legt sanft an und fährt sanft wieder los
     expect(three.took).toBeLessThanOrEqual(3 * one + 3);
     expect(three.lava).toEqual([]);
-    expect(three.events.filter((e) => e.type === 'ride' && e.what === 'cheer')).toHaveLength(3);
+    // je Runde winken Glutschnecke und Glutklecks
+    expect(three.events.filter((e) => e.type === 'ride' && e.what === 'cheer')).toHaveLength(6);
   });
 
   it('trifft er die Glutschnecke erst auf einer späteren Fahrt, wird das gleich gespeichert (`persist`, `first`) und überlebt Speichern und Laden; schon getroffen: nichts zu speichern', () => {
@@ -433,8 +437,10 @@ describe('Topfboot: fahren', () => {
     const done = ride(later, w);
     expect(done.s.packs).toEqual(later.packs); // am Aussteigen ändert sich nichts, das allein speicherte
     const cheers = done.events.filter((e) => e.type === 'ride' && e.what === 'cheer');
-    expect(cheers).toHaveLength(1);
+    expect(cheers).toHaveLength(2); // der Glutklecks winkt mit, er war schon getroffen
     expect(cheers[0]).toMatchObject({ who: ISLE_SNAIL, first: true, persist: true });
+    expect(cheers[1]).toMatchObject({ who: ISLE_KLECKS });
+    expect(cheers[1]).not.toHaveProperty('first');
     expect(done.s.met).toContain(ISLE_SNAIL);
     // Speichern und Laden (wie die Spielseite bei `persist`)
     const data = new Map<string, string>();
@@ -449,9 +455,31 @@ describe('Topfboot: fahren', () => {
     expect(initialState(w, progressFrom(loaded)).met).toContain(ISLE_SNAIL);
     // noch eine Fahrt: Sie winkt wieder, aber es gibt nichts Neues zu speichern
     const again = ride(done.s, w).events.filter((e) => e.type === 'ride' && e.what === 'cheer');
-    expect(again).toHaveLength(1);
-    expect(again[0]).not.toHaveProperty('persist');
-    expect(again[0]).not.toHaveProperty('first');
+    expect(again).toHaveLength(2);
+    for (const e of again) {
+      expect(e).not.toHaveProperty('persist');
+      expect(e).not.toHaveProperty('first');
+    }
+  });
+
+  it('sind beide auf der Tierinsel neu, klingt das erste Treffen nur einmal (leise und selten); der Glutklecks antwortet nur mit „plopp“', () => {
+    const w = lavaWorld(3);
+    const s0 = awake(w);
+    const fresh = { ...s0, met: s0.met.filter((id) => id !== ISLE_SNAIL && id !== ISLE_KLECKS) };
+    const cheers = ride(fresh, w).events.filter((e) => e.type === 'ride' && e.what === 'cheer');
+    expect(cheers).toHaveLength(2);
+    expect(cheers[0]).toMatchObject({ who: ISLE_SNAIL, first: true, persist: true });
+    expect(cheers[1]).toMatchObject({ who: ISLE_KLECKS, persist: true }); // getroffen und gespeichert wird auch er
+    expect(cheers[1]).not.toHaveProperty('first');
+    const score = cheers.flatMap((e) => (e.type === 'ride' ? topfFx(e)!.score : []));
+    // beide Stimmen und einmal die vier Töne des ersten Treffens (C5 bis C6), nicht zweimal übereinander
+    expect(score).toHaveLength(meetScore('glutschnecke').length + meetScore('glutklecks').length + 4);
+    expect(score.filter((t) => t[0] === 1046.5)).toHaveLength(1); // das hohe C6 schließt es einmal ab
+    // ist nur der Glutklecks neu, trägt er den Klang
+    const klecks = { ...s0, met: [...new Set([...s0.met, ISLE_SNAIL])].filter((id) => id !== ISLE_KLECKS) };
+    const only = ride(klecks, w).events.filter((e) => e.type === 'ride' && e.what === 'cheer');
+    expect(only[0]).not.toHaveProperty('first');
+    expect(only[1]).toMatchObject({ who: ISLE_KLECKS, first: true, persist: true });
   });
 });
 
@@ -578,7 +606,8 @@ describe('Topfboot: Bild', () => {
       expect(bodies.some((b) => b.id === 'lava:herz')).toBe(n === 2); // die große Fontäne im Herz des Sees (#125 Aufgabe 4)
       expect(bodies.some((b) => b.id.startsWith('topf:berg'))).toBe(n === 3);
       const reduced = topfBodies(riding(s, m + SHOW * 0.5), w, { ...AT, reduced: true });
-      expect(reduced.filter((b) => b.id.startsWith('topf:') && b.id !== 'topf:schnecke').map((b) => b.id)).toEqual([
+      const isle = new Set(['topf:schnecke', 'topf:klecks']);
+      expect(reduced.filter((b) => b.id.startsWith('topf:') && !isle.has(b.id)).map((b) => b.id)).toEqual([
         'topf:ziffer',
       ]);
     });
@@ -600,7 +629,11 @@ describe('Topfboot: Bild', () => {
     expect(markAt(marks[1]! + SHOW, marks)).toBeUndefined();
     // zwischen den Höhepunkten nichts als der Topf und die Glutschnecke (kein Dampf im Takt)
     const between = topfBodies(riding(s, marks[0]! + SHOW + 0.5), w, AT).map((b) => b.id);
-    expect(between.sort()).toEqual([TOPF_ID, 'topf:schnecke'].sort());
+    expect(between.sort()).toEqual([TOPF_ID, 'topf:schnecke', 'topf:klecks'].sort());
+    // der Glutklecks sitzt daneben auf der Insel und winkt mit, ein wenig später
+    const klecksZ = (pos: number) => topfBodies(riding(s, pos), w, AT).find((b) => b.id === 'topf:klecks')!.z;
+    expect(klecksZ(marks[0]! - 1)).toBeCloseTo(rest);
+    expect(Math.max(...[0.3, 0.4, 0.5].map((t) => klecksZ(marks[0]! + SHOW * t)))).toBeGreaterThan(rest + 0.1);
   });
 
   it('die Glutschnecke schaut in jeder Welt zur Runde des Topfboots, wie auch das Tor der Lava-Welt liegt', () => {
@@ -666,6 +699,10 @@ describe('Topfboot: Töne', () => {
     const first = topfFx({ type: 'ride', what: 'cheer', id: TOPF, x: 0, y: 0, who: ISLE_SNAIL, first: true })!.score;
     expect(first.slice(0, meetScore('glutschnecke').length)).toEqual(meetScore('glutschnecke'));
     expect(first.length).toBe(meetScore('glutschnecke').length + 4);
+    // der Glutklecks antwortet kurz danach mit seinem „plopp“
+    const klecks = topfFx({ type: 'ride', what: 'cheer', id: TOPF, x: 0, y: 0, who: ISLE_KLECKS })!.score;
+    expect(klecks.map((t) => t[0])).toEqual(meetScore('glutklecks').map((t) => t[0]));
+    expect(Math.min(...klecks.map((t) => t[5]))).toBeGreaterThan(0.3);
     expect(topfFx({ type: 'ride', what: 'lap', id: TOPF, x: 0, y: 0 })?.score).toEqual([]); // eine neue Runde ist still
     expect(markScore(1).length).toBe(1);
     expect(markScore(3).length).toBeGreaterThan(3);
