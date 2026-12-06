@@ -22,7 +22,7 @@ import { ridden, stageOf } from '../../mitwachsen-ride-save';
 import type { RideAt } from '../../mitwachsen-ride-view';
 import { vehiclesOf } from '../../mitwachsen-rider';
 import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
-import { canStep, standHeight, type World } from '../../mitwachsen-world';
+import { LAVA_TOP, canStep, standHeight, type World } from '../../mitwachsen-world';
 import {
   FAHRT_PACK,
   LAVA_PACK,
@@ -62,6 +62,8 @@ import {
   FEST_PUFFS,
   FEST_RISE,
   festBodies,
+  floorAt,
+  floorOf,
   forgetFest,
   greeting,
   puff,
@@ -575,6 +577,63 @@ describe('Glutballon: Bild und Töne', () => {
     expect(dark.key).not.toBe(lit.key);
     expect(dark.parts.filter((p) => p[9]?.halo).length).toBeLessThan(lit.parts.filter((p) => p[9]?.halo).length);
   });
+});
+
+describe('Glutballon: Boden unter dem Korb (#137 Aufgabe 1)', () => {
+  /** So viel (Felder) ändert sich seine Höhe höchstens von Bild zu Bild */
+  const HOP = 0.64;
+  /** Kleine Welt aus Feldern: x < 0 Basalt auf `hi`, sonst Lava (Feld 0, im Bild `LAVA_TOP`) */
+  const tiny = (hi: number) =>
+    ({
+      cell: (x: number) => (x < 0 ? { ground: 'basalt', h: hi } : { ground: 'lava', h: 0 }),
+    }) as unknown as World;
+
+  it('über Lava zählt die Lava, wie sie im Bild liegt, nicht ihr Feld (0)', () => {
+    const floor = floorOf(tiny(1), OPEN);
+    expect(floor(3, 0)).toBe(LAVA_TOP);
+    expect(floorAt(floor, 3, 0)).toBe(LAVA_TOP);
+    expect(floorAt(floor, 3.4, 0.3)).toBe(LAVA_TOP);
+  });
+
+  it('über einer Stufe zählt die höhere Seite, nie ein Mittel; mitten im Feld nur dieses', () => {
+    const floor = floorOf(tiny(3), OPEN);
+    // halb über der Stufe (Korb 0,7 breit, seine Mitte bei x + 0,5): ganz auf der Höhe des Basalts
+    expect(floorAt(floor, -0.5, 0)).toBe(3);
+    expect(floorAt(floor, -0.2, 0)).toBe(3);
+    expect(floorAt(floor, -0.16, 0)).toBe(3); // der Rand reicht noch über die Stufe
+    // mitten auf dem Lavafeld neben der Stufe und knapp davor: nur die Lava
+    expect(floorAt(floor, 0, 0)).toBe(LAVA_TOP);
+    expect(floorAt(floor, -0.14, 0)).toBe(LAVA_TOP);
+    // wiegt er sich, ist er um so viel breiter
+    expect(floorAt(floor, -0.14, 0, 0.06)).toBe(3);
+  });
+
+  it.each([1, 42])(
+    'Seed %i, hin und zurück: Bild für Bild ohne Sprung in der Höhe, landet so hoch, wie er am Halt steht',
+    (seed) => {
+      const w = worldFor(seed);
+      const r = ballonRoute(w)!;
+      for (const seat of [r.stops.home, r.stops.out]) {
+        const { s, dir } = nextTo(w, seat);
+        let cur = play(s, w, [{ type: 'move', dir, fresh: true }]).s;
+        const zs: number[] = [];
+        for (let k = 0; k < 600 && cur.ride; k++) {
+          for (const frac of [0, 0.5]) {
+            const at = { ...AT, now: (cur.tick + frac) * 100, frac, calm: true };
+            zs.push(ballonBodies(cur, w, at).find((x) => x.id === BALLON_ID)!.z);
+          }
+          cur = play(cur, w, [TICK]).s;
+        }
+        expect(cur.ride).toBeUndefined();
+        const parkedZ = ballonBodies(cur, w, { ...AT, calm: true }).find((x) => x.id === BALLON_ID)!.z;
+        const jumps = zs.slice(1).map((z, i) => Math.abs(z - zs[i]!));
+        // je Bild (50 ms) höchstens `HOP`: so schnell sinkt er hinter einer Stufe vor dem Halt (gemessen 0,58 + 10 %),
+        // unterwegs steigt und sinkt er nur etwa 0,25
+        expect(Math.max(...jumps), `Seed ${seed}: Sprung in der Höhe`).toBeLessThan(HOP);
+        expect(zs.at(-1)!, `Seed ${seed}: landet nicht so hoch, wie er steht`).toBeCloseTo(parkedZ, 5);
+      }
+    },
+  );
 });
 
 describe('Glutballon: Festfahrt (Aufgabe 10)', () => {

@@ -68,7 +68,7 @@ import type { LoadedPack } from './mitwachsen-packs';
 import type { Scene } from './mitwachsen-render';
 import { footOf, SHEER, type RideBody } from './mitwachsen-ride-view';
 import type { State } from './mitwachsen-state';
-import type { Cell, World } from './mitwachsen-world';
+import { WATER_TOP, type Cell, type World } from './mitwachsen-world';
 import { homeAt, openRoof } from './mitwachsen-home';
 import { turnHead } from './mitwachsen-air';
 import { drawDeco, railed, type DecoAt } from './mitwachsen-view';
@@ -700,11 +700,13 @@ export class World3D {
     if (c.ground === 'lava') return this.lavaAt(g, lava, world, x, y);
     if (c.ground === 'water') {
       g.quad([x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y], [0, 1, 0], 'sand', new Color('#9db0a0'));
+      // wie bisher 0,02 über `WATER_TOP` (2D), damit flach auf 0,8 Liegendes nicht mit dem Wasser flackert
+      const top = WATER_TOP + 0.02;
       water.quad(
-        [x, 0.82, y + 1],
-        [x + 1, 0.82, y + 1],
-        [x + 1, 0.82, y],
-        [x, 0.82, y],
+        [x, top, y + 1],
+        [x + 1, top, y + 1],
+        [x + 1, top, y],
+        [x, top, y],
         [0, 1, 0],
         'white',
         new Color(this.views.water(c) ?? GAME_COLORS.water),

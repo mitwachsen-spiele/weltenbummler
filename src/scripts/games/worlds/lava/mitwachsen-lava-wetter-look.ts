@@ -22,7 +22,7 @@ import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { Box, DrawDeco } from '../../mitwachsen-view';
 import { weatherLook } from '../../mitwachsen-weather';
-import type { World } from '../../mitwachsen-world';
+import { LAVA_TOP, type World } from '../../mitwachsen-world';
 import {
   bubbleStage,
   bumpPuff,
@@ -419,7 +419,7 @@ function bubbleBodies(world: World, at: RideAt): RideBody[] {
         key: `lava:blase:${stage}:false`,
         x,
         y,
-        z: 0.6,
+        z: LAVA_TOP,
         dir: 's',
         parts: bubbleParts(stage, false),
         foot: 0,
