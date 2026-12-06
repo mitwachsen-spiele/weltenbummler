@@ -25,6 +25,7 @@ import {
   rauchParts,
 } from './mitwachsen-lava-berg-look';
 import { COOL_STEPS } from '../../mitwachsen-glut-block';
+import { CRUST } from '../../mitwachsen-ground-2d';
 import { wetterBodies } from './mitwachsen-lava-wetter-look';
 
 beforeAll(() => tryLive('lava'));
@@ -96,6 +97,24 @@ describe('Modell', () => {
     );
   });
 
+  it('der Stein hebt sich von der Kruste ab (WCAG-Kontrast ≥ 1,6 : 1 wie der Boden), sonst läge er in 3D von vorn als dunkler Klotz da', () => {
+    const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    const luminance = (hex: string) =>
+      [1, 3, 5]
+        .map((i) => lin(parseInt(hex.slice(i, i + 2), 16) / 255))
+        .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+    const contrast = (a: string, b: string) => {
+      const [lo, hi] = [luminance(a), luminance(b)].sort((p, q) => p - q) as [number, number];
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const b = C.berg;
+    const stone = [b.under, b.side, b.main, b.light, b.top, b.rim, b.rimTop];
+    // gemessen: der dunkelste Ton `under` 1,81 : 1 gegen die Krustenoberseite, 1,63 : 1 gegen ihre Seite
+    for (const tone of stone)
+      for (const crust of [CRUST.top, CRUST.side])
+        expect(contrast(tone, crust), `${tone} ${crust}`).toBeGreaterThanOrEqual(1.6);
+  });
+
   it('Krater mit Rand: acht helle Steine im Kreis, Lücken vorn, hinten, links und rechts, wo die Rinnen über den Rand laufen; das Herz leuchtet', () => {
     const parts = bergParts(0);
     const rim = parts.filter((p) => p[6] === C.berg.rim);
@@ -161,6 +180,11 @@ describe('Flamme und Rauch', () => {
     const night = flame({ ...s, sleeping: true }, { now: 1234, night: 0.75, warm: true })!;
     expect(night.key).toBe('lava:bergfeuer:false:1');
     expect(night.parts).toBe(bergFlame(false, 1));
+    // wach in der Glut-Nacht (die Lava ganz abgekühlt): klein; am Abend, solange die Lava noch glüht: groß
+    const cooled = flame(s, { now: 1234, night: 1 })!;
+    expect(cooled.key.startsWith('lava:bergfeuer:false:'), cooled.key).toBe(true);
+    const evening = flame(s, { now: 1234, evening: 0.5 })!;
+    expect(evening.key.startsWith('lava:bergfeuer:true:'), evening.key).toBe(true);
     const top = (parts: readonly Part[]) => Math.max(...parts.map((p) => p[2] + p[5]));
     expect(top(bergFlame(true, 1))).toBeGreaterThan(top(bergFlame(false, 1)));
     for (const still of [{ reduced: true }, { calm: true }])

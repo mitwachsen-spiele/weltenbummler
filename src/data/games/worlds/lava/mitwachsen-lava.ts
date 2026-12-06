@@ -454,9 +454,9 @@ export const LAVA_COLORS = {
    * die Glutfugen der Kruste), Rauch in warmem Grau (`smoke`, `smokeTop`); die Lava auf ihm in den Farben der Ringe
    */
   berg: {
-    under: '#3d3637',
-    side: '#4f4748',
-    main: '#615756',
+    under: '#4f4646',
+    side: '#5e5554',
+    main: '#6b605e',
     light: '#756a67',
     top: '#877b78',
     rim: '#6e6264',

@@ -68,7 +68,6 @@ export const glutPalette = (cool: number) => PALETTES[coolStep(cool)]!;
 /* ---------- Körper ---------- */
 
 /** Blickrichtung der Körper, deren „vorn“ zum Tor zeigt (weg von der Klippe dahinter) */
-/** Blickrichtung der Körper, deren „vorn“ zum Tor zeigt (weg von der Klippe dahinter) */
 export function facing(out: Point): Dir {
   if (out[1] < 0) return 's';
   if (out[1] > 0) return 'n';
@@ -86,8 +85,8 @@ const BACK = 0;
 /**
  * Stufen des Bergs: Halbmesser, Unterkante, Oberkante. Seit #137 Aufgabe 4 („der berg in der mitte darf filigraner sein
  * - wie die bäume oder so“) ein schlanker Kegel aus sieben runden Stufen statt vier breiter Blöcke: ein flacher Fuß, der
- * die Insel deckt (vorher 4,2 breit, jetzt 3,3), darüber ein immer schmalerer Hals bis zum Krater; gleich hoch wie
- * vorher, so steht er von weitem an derselben Stelle
+ * genau die Insel deckt (vorher ragten die gekreuzten Quader 4,2 weit bis in den See, jetzt 3,2), darüber ein immer
+ * schmalerer Hals bis zum Krater, der auf 7,6 statt 9 liegt; der Platz bleibt derselbe
  */
 export const TIERS = [
   [3.2, 0, 0.6],
@@ -135,7 +134,8 @@ function tier(r: number, z0: number, z1: number, side: string, top: string): Par
 
 /**
  * Töne je Stufe (Seite, Tritt): unten dunkel, oben hell, wie die Krone eines Baums; der flache Fuß ist dunkel wie der
- * Fels der Insel, sonst läge er als helle Platte im See
+ * Fels der Insel, sonst läge er als helle Platte im See, aber heller als die fast schwarze Kruste (mindestens 1,6 : 1),
+ * sonst verschwände er in 3D von vorn im Schatten
  */
 const TONE = [
   ['under', 'side'],
