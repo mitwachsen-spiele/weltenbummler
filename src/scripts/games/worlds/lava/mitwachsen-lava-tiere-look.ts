@@ -74,7 +74,9 @@ export function poolBodies(state: State, world: World, at: RideAt): readonly Rid
   const xs = cells.map((p) => p[0]);
   const ys = cells.map((p) => p[1]);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs) + 1, Math.min(...ys), Math.max(...ys) + 1];
-  const [x, y] = [(x0 + x1) / 2, (y0 + y1) / 2];
+  // Mitte der Felder: Ein Körper steht mit x, y auf der Mitte des Felds (x + 0,5, `RideBody`), darum ein halbes Feld
+  // weniger als die Mitte der Kanten x0 … x1 (bis #137 lag das Becken ein halbes Feld daneben, die Figur stand am Rand)
+  const [x, y] = [(x0 + x1 - 1) / 2, (y0 + y1 - 1) / 2];
   const h = world.cell(...cells[0]!).h;
   // der Körper schaut nach Süden: vorn ist +y der Welt, rechts −x (`DIRS` in front.ts); quer und längs vertauscht
   const pool: RideBody = {

@@ -169,8 +169,10 @@ describe('Das warme Becken am See (#125 Aufgabe 5, Tierleben A)', () => {
     const pool = bodies.find((b) => b.id === 'lava:becken')!;
     expect(pool.foot).toBe(0);
     const cells = poolCells(w);
-    expect(pool.x).toBeCloseTo(Math.min(...cells.map((p) => p[0])) + 1);
-    expect(pool.y).toBeCloseTo(Math.min(...cells.map((p) => p[1])) + 1);
+    // mitten über seinen Feldern (ein Körper steht mit x, y auf der Mitte eines Felds): 2 × 2 Felder, also ein halbes
+    // Feld neben dem ersten (#137 Aufgabe 2: vorher lag es ein halbes Feld daneben, wer hineinlief, stand am Rand)
+    expect(pool.x).toBeCloseTo(Math.min(...cells.map((p) => p[0])) + 0.5);
+    expect(pool.y).toBeCloseTo(Math.min(...cells.map((p) => p[1])) + 0.5);
     const water = pool.parts.filter((p) => p[6] === LAVA_COLORS.pool.water[0]);
     expect(water).toHaveLength(1);
     expect(water[0]![5]).toBe(WATER_TOP);
