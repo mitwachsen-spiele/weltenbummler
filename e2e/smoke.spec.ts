@@ -3625,7 +3625,7 @@ test('Spiel: Spielorte und Gute Nacht der Lava-Welt, ohne Fehler', { tag: '@3d' 
     world: { cell(x: number, y: number): Cell; homes: Record<string, { bed: [number, number] }> };
     state: {
       player: { x: number; y: number; dir: string };
-      animals: { x: number; y: number }[];
+      animals: { x: number; y: number; species: string; mode: string }[];
       packs: Record<string, unknown>;
       sleeping: boolean;
       wokeAt: number;
@@ -3723,6 +3723,54 @@ test('Spiel: Spielorte und Gute Nacht der Lava-Welt, ohne Fehler', { tag: '@3d' 
         `${deco} ${id}`,
       ).toBe(true);
   };
+  // Liegt der Feuersalamander eingerollt auf dem Stern (#137 Aufgabe 5), weckt ihn schon der Schritt auf den Platz: Die
+  // Risse leuchten unter ihm auf, ohne Feuerfontäne. Danach geht er (hier aus dem Zustand genommen), und der freie Stern
+  // antwortet wie sonst
+  const toPlatz = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const [bx, by] = el.world.homes.lava!.bed;
+    for (let y = by - 110; y <= by + 110; y++)
+      for (let x = bx - 110; x <= bx + 110; x++) {
+        if (el.world.cell(x, y).deco !== 'glutstern') continue;
+        const lies = el.state.animals.some(
+          (a) => a.x === x && a.y === y && a.species === 'feuersalamander' && a.mode === 'wander',
+        );
+        if (!lies) continue;
+        const busy = (u: number, v: number) => el.state.animals.some((a) => a.x === u && a.y === v);
+        const free = (u: number, v: number) => {
+          const c = el.world.cell(u, v);
+          return !c.solid && !c.deco && c.ground !== 'lava' && !busy(u, v);
+        };
+        for (const [dir, dx, dy] of [
+          ['e', 1, 0],
+          ['w', -1, 0],
+          ['s', 0, 1],
+          ['n', 0, -1],
+        ] as const) {
+          const [nx, ny] = [x - dx, y - dy];
+          const [px, py] = [x - 2 * dx, y - 2 * dy];
+          if (!free(nx, ny) || !free(px, py)) continue;
+          if (Math.abs(el.world.cell(px, py).h - el.world.cell(nx, ny).h) > 1) continue;
+          el.state = { ...el.state, player: { x: px, y: py, dir } };
+          el.lift();
+          return { dir, x, y };
+        }
+      }
+    return null;
+  });
+  if (toPlatz) {
+    await step(toPlatz.dir);
+    await ticks(page, 5);
+    await render(page, 2);
+    const seen = await game.evaluate((node) => (node as unknown as Game).rides.map((b) => b.id));
+    expect(seen.some((s) => s.startsWith('lava:stern:risse:'))).toBe(true);
+    expect(seen.some((s) => s.startsWith('lava:stern:feuer:'))).toBe(false);
+    await game.evaluate((node, { x, y }) => {
+      const el = node as unknown as Game;
+      el.state = { ...el.state, animals: el.state.animals.filter((a) => a.x !== x || a.y !== y) };
+    }, toPlatz);
+    await ticks(page, 30); // der Stern antwortet erst wieder, wenn das Aufwachen vorbei ist
+  }
   await answer('glutstern', ['lava:stern:risse', 'lava:stern:feuer']);
   await answer('dampfloch', ['lava:loch']);
   // ins Kachelofen-Bett: Pünktchen eingerollt, nach der guten Nacht sind seine Punkte aus und die Deckel sind zu
