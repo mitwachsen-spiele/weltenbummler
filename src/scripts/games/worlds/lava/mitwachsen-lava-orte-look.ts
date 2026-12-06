@@ -299,7 +299,7 @@ export function herzParts(s: number): readonly Part[] {
   const tall = Math.max(0.1, HERZ_TALL * lift);
   const { orange, yellow, glint } = C.glut;
   const out: Part[] = [
-    [-0.22, -0.22, 0, 0.44, 0.44, tall * 0.55, orange, yellow],
+    [-0.25, -0.25, 0, 0.5, 0.5, tall * 0.7, orange, yellow],
     [-0.15, -0.15, 0, 0.3, 0.3, tall, yellow, glint],
   ];
   if (p <= 0.5) out.push([-0.2, -0.2, tall, 0.4, 0.4, 0.18, yellow, glint]);
