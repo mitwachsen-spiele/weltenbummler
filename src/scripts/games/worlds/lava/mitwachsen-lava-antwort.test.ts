@@ -139,6 +139,23 @@ describe('Kein stummer Platz (#137 Aufgabe 2): Regeln', () => {
     expect(answers(play(g, w, { type: 'move', dir }))).toEqual(['stern']);
   });
 
+  it('eine neue Welt (Takt wieder bei 0) vergisst die Antworten des alten Spiels: nichts spielt von selbst', () => {
+    const w = lavaWorld(3);
+    const at = places(w).stern;
+    const { g, dir } = beside(w, at);
+    expect(answers(play(g, w, { type: 'move', dir }))).toEqual(['stern']);
+    const old = g.s.tick;
+    expect(answering(old)).toHaveLength(1);
+    // neue Welt: der Takt beginnt vorn
+    expect(answering(3)).toEqual([]);
+    // später erreicht der neue Takt die Zeit der alten Antwort: still
+    expect(answering(old + 2)).toEqual([]);
+    // und echtes Hineinlaufen in diesem Fenster wird nicht als „antwortet noch“ verschluckt
+    const { g: g2, dir: d2 } = beside(w, at);
+    g2.s = { ...g2.s, tick: old + 2 };
+    expect(answers(play(g2, w, { type: 'move', dir: d2 }))).toEqual(['stern']);
+  });
+
   it('gewöhnlicher Boden, Rundweg und Farn antworten nicht; keine Sehenswürdigkeit', () => {
     const w = lavaWorld(7);
     const [bx, by] = w.homes.lava.bed;
@@ -179,9 +196,9 @@ describe('Kein stummer Platz: Bild in 2D und 3D (Körper)', () => {
   it('Glutstern: Risse glühen auf, Feuerfontäne mit Rot und Funken, höchstens so hoch wie geplant, sinkt zurück', () => {
     const [x, y] = places(w).stern;
     const z = w.cell(x, y).h;
-    expect(lookAt(w, 'stern', 0.02).map((b) => b.id)).toEqual(['lava:stern:risse']);
+    expect(lookAt(w, 'stern', 0.02).map((b) => b.id)).toEqual([`lava:stern:risse:${x},${y}`]);
     const mid = lookAt(w, 'stern', 0.5);
-    const fire = mid.find((b) => b.id === 'lava:stern:feuer')!;
+    const fire = mid.find((b) => b.id === `lava:stern:feuer:${x},${y}`)!;
     expect(fire).toBeDefined();
     expect(colorsOf([fire])).toContain(C.orte.flame.red);
     expect(Math.max(...fire.parts.map((p) => p[2] + p[5]))).toBeLessThanOrEqual(FLAME_TALL + 0.05);
@@ -213,6 +230,27 @@ describe('Kein stummer Platz: Bild in 2D und 3D (Körper)', () => {
     expect(lookAt(w, 'becken', 0.5)).toHaveLength(5); // Welle und vier Tropfen
     expect(lookAt(w, 'schlamm', 0.4)[0]!.key).toMatch(/^lava:schlamm:gross:/);
     expect(lookAt(w, 'schlamm', 0.9)[0]!.key).toMatch(/^lava:dampf:/); // geplatzt: ein weißer Hauch
+  });
+
+  it('zwei gleiche Orte zugleich (zwei Felder des Beckens, zwei Dampflöcher): beide zeigen sich, jede Kennung einmal', () => {
+    for (const [ort, cells] of [
+      ['becken', poolCells(w).slice(0, 2)],
+      ['loch', orteOf(w, 'dampfloch').slice(0, 2)],
+    ] as const) {
+      const [first, second] = cells as readonly Point[];
+      const one = beside(w, first!);
+      play(one.g, w, { type: 'move', dir: one.dir });
+      const two = beside(w, second!);
+      two.g.s = { ...two.g.s, tick: one.g.s.tick + 1 };
+      expect(answers(play(two.g, w, { type: 'move', dir: two.dir })), ort).toEqual([ort]);
+      const s = { ...two.g.s, tick: two.g.s.tick + 2 };
+      const bodies = answerBodies(s, w, { ...AT, now: 300 });
+      const ids = bodies.map((b) => b.id);
+      expect(new Set(ids).size, ort).toBe(ids.length);
+      const name = ort === 'becken' ? 'lava:becken:welle' : 'lava:loch';
+      for (const [x, y] of [first!, second!]) expect(ids, `${ort} ${x},${y}`).toContain(`${name}:${x},${y}`);
+      forgetAnswers();
+    }
   });
 
   it('nichts im Schlaf', () => {

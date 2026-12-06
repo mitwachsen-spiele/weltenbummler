@@ -3582,7 +3582,12 @@ test('Spiel: Spielorte und Gute Nacht der Lava-Welt, ohne Fehler', { tag: '@3d' 
     await ticks(page, deco === 'glutstern' ? 12 : 5);
     await render(page, 2);
     const seen = await game.evaluate((node) => (node as unknown as Game).rides.map((b) => b.id));
-    for (const id of ids) expect(seen, deco).toContain(id);
+    // die Kennung trägt das Feld des Orts (zwei gleiche Orte antworten oft zugleich)
+    for (const id of ids)
+      expect(
+        seen.some((s) => s.startsWith(`${id}:`)),
+        `${deco} ${id}`,
+      ).toBe(true);
   };
   await answer('glutstern', ['lava:stern:risse', 'lava:stern:feuer']);
   await answer('dampfloch', ['lava:loch']);

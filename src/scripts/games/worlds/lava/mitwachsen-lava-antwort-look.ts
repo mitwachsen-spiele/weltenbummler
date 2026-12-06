@@ -31,6 +31,12 @@ const K = C.orte;
 const F = K.flame;
 /** Steht das Bild still (reduzierte Bewegung, „Kamera bewegen: aus“)? Dann zeigt jeder Ort ein festes Bild */
 const still = (at: RideAt) => at.reduced || !!at.calm;
+/**
+ * Kennung eines Körpers einer Antwort mit ihrem Feld: Zwei Orte derselben Art antworten oft zugleich (die Figur läuft
+ * über zwei Felder des Beckens, stößt zwei Dampflöcher kurz nacheinander an); 3D hält je Kennung einen Körper, ohne das
+ * Feld zeigte es nur einen und 2D und 3D wichen voneinander ab
+ */
+const idOf = (name: string, a: Answer, i?: number) => `${name}:${a.x},${a.y}${i === undefined ? '' : `:${i}`}`;
 /** Ein Bogen hinauf und zurück (0 … 1 … 0) */
 const arc = (p: number) => Math.sin(Math.PI * Math.max(0, Math.min(1, p)));
 
@@ -105,7 +111,7 @@ export function starBodies(a: Answer, z: number, at: RideAt): RideBody[] {
   const lit = p < 0.92 ? Math.max(1, Math.min(STAR_STEPS, 1 + Math.floor(p * 15))) : 0;
   const out: RideBody[] = [];
   const base = { x: a.x, y: a.y, z, dir: 's' as const, foot: 0 };
-  if (lit) out.push({ ...base, id: 'lava:stern:risse', key: `lava:stern:risse:${lit}`, parts: litParts(lit) });
+  if (lit) out.push({ ...base, id: idOf('lava:stern:risse', a), key: `lava:stern:risse:${lit}`, parts: litParts(lit) });
   if (still(at)) return out;
   const q = (p - 0.15) / 0.75;
   const s = Math.round(arc(q) * FLAME_STEPS);
@@ -113,7 +119,7 @@ export function starBodies(a: Answer, z: number, at: RideAt): RideBody[] {
     const f = Math.floor(at.now / 90) % 3;
     out.push({
       ...base,
-      id: 'lava:stern:feuer',
+      id: idOf('lava:stern:feuer', a),
       key: `lava:stern:feuer:${s}:${f}`,
       z: z + 0.2,
       parts: flameParts(s, f),
@@ -124,7 +130,7 @@ export function starBodies(a: Answer, z: number, at: RideAt): RideBody[] {
       const ang = (i * Math.PI) / 2 + 0.6;
       out.push({
         ...base,
-        id: `lava:stern:funke:${i}`,
+        id: idOf('lava:stern:funke', a, i),
         key: 'lava:stern:funke',
         x: a.x + Math.cos(ang) * 0.35 * r,
         y: a.y + Math.sin(ang) * 0.35 * r,
@@ -154,7 +160,7 @@ function puffAt(id: string, x: number, y: number, z: number, p: number): RideBod
 /** Die Dampflöcher rund um die Mitte des Dampfgartens pusten schnell nacheinander (je 0,1 der Zeit später) */
 function gardenBodies(world: World, a: Answer, at: RideAt): RideBody[] {
   return ringOf(world, a.x, a.y).flatMap(([x, y], i) =>
-    puffAt(`lava:garten:${i}`, x, y, world.cell(x, y).h, still(at) ? 0.5 : (a.p - i * 0.1) / 0.45),
+    puffAt(idOf('lava:garten', a, i), x, y, world.cell(x, y).h, still(at) ? 0.5 : (a.p - i * 0.1) / 0.45),
   );
 }
 
@@ -186,7 +192,7 @@ function splashBodies(world: World, a: Answer, at: RideAt): RideBody[] {
   const z = world.cell(a.x, a.y).h + 0.1;
   const s = Math.min(WAVE_STEPS, 1 + Math.floor(p * WAVE_STEPS));
   const wave: RideBody = {
-    id: 'lava:becken:welle',
+    id: idOf('lava:becken:welle', a),
     key: `lava:becken:welle:${s}`,
     x: a.x,
     y: a.y,
@@ -200,7 +206,7 @@ function splashBodies(world: World, a: Answer, at: RideAt): RideBody[] {
     ...[0, 1, 2, 3].map((i): RideBody => {
       const ang = (i * Math.PI) / 2 + Math.PI / 4;
       return {
-        id: `lava:becken:tropfen:${i}`,
+        id: idOf('lava:becken:tropfen', a, i),
         key: 'lava:becken:tropfen',
         x: a.x + Math.cos(ang) * 0.5 * p,
         y: a.y + Math.sin(ang) * 0.5 * p,
@@ -235,7 +241,7 @@ function mudBodies(world: World, a: Answer, at: RideAt): RideBody[] {
     const s = Math.min(3, 1 + Math.floor((p / 0.75) * 3));
     return [
       {
-        id: 'lava:schlamm:gross',
+        id: idOf('lava:schlamm:gross', a),
         key: `lava:schlamm:gross:${s}`,
         x: a.x,
         y: a.y,
@@ -246,7 +252,7 @@ function mudBodies(world: World, a: Answer, at: RideAt): RideBody[] {
       },
     ];
   }
-  return puffAt('lava:schlamm:hauch', a.x, a.y, z - 0.3, (p - 0.75) / 0.25);
+  return puffAt(idOf('lava:schlamm:hauch', a), a.x, a.y, z - 0.3, (p - 0.75) / 0.25);
 }
 
 /** Körper der Orte, die gerade antworten (nur in der Welt, deren Ort antwortet; leer im Schlaf) */
@@ -260,7 +266,7 @@ export function answerBodies(state: State, world: World, at: RideAt): readonly R
       case 'garten':
         return gardenBodies(world, a, at);
       case 'loch':
-        return puffAt('lava:loch', a.x, a.y, z + 0.1, still(at) ? 0.5 : a.p);
+        return puffAt(idOf('lava:loch', a), a.x, a.y, z + 0.1, still(at) ? 0.5 : a.p);
       case 'becken':
         return splashBodies(world, a, at);
       case 'schlamm':

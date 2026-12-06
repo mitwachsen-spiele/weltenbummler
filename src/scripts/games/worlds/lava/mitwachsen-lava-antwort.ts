@@ -33,8 +33,18 @@ export const forgetAnswers = () => told.clear();
 /** Ein Ort, der gerade antwortet: Feld, Art und wie weit (0 … 1) */
 export type Answer = { x: number; y: number; what: LavaOrt; p: number };
 
+/**
+ * Antworten aus einem früheren Spiel vergessen: Eine neue oder gewechselte Welt beginnt wieder bei Takt 0, alte Einträge
+ * lägen dann in der Zukunft und spielten von selbst, sobald der Takt sie erreicht (die Lava-Welt liegt in jedem Seed
+ * gleich, die Felder passen also auch dort), und verschluckten echtes Hineinlaufen als „antwortet noch“
+ */
+function forgetLater(tick: number) {
+  for (const [k, a] of told) if (a.tick > tick) told.delete(k);
+}
+
 /** Die Orte, die zur Zeit `tick` (plus `frac` eines Takts) gerade antworten */
 export function answering(tick: number, frac = 0): Answer[] {
+  forgetLater(tick);
   const out: Answer[] = [];
   for (const [k, a] of told) {
     const p = (tick - a.tick + frac) / ANSWER_TICKS[a.what];
@@ -47,6 +57,7 @@ export function answering(tick: number, frac = 0): Answer[] {
 
 /** Antwortet der Ort auf (x, y) gerade? */
 const busy = (x: number, y: number, tick: number) => {
+  forgetLater(tick);
   const a = told.get(key(x, y));
   return !!a && tick >= a.tick && tick - a.tick < ANSWER_TICKS[a.what];
 };
