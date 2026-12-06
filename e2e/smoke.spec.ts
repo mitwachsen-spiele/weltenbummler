@@ -2716,7 +2716,7 @@ test(
         kinds: [...new Set(mine.map((a) => a.id.split(':')[1]))].sort(),
         count: mine.length,
         onLava: mine.filter((a) => el.world.cell(a.x, a.y).ground === 'lava').length,
-        pool: el.rides.some((r) => r.id === 'lava:becken'),
+        pool: el.rides.some((r) => r.id.startsWith('lava:becken:reihe:')),
         shimmer: el.rides.some((r) => r.id.startsWith('lava:schimmer:')),
       };
     });

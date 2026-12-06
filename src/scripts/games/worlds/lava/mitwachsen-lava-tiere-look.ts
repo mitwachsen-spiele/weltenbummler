@@ -33,25 +33,27 @@ export function poolCells(world: World): Point[] {
 }
 
 /**
- * Das Becken als ein Körper über seinen Feldern (`w` × `d` Felder um die Mitte): Wasser, ringsum der Steinrand, der an
- * den Ecken nicht doppelt liegt
+ * Ein Stück des Beckens als Körper (`w` Felder nach vorn, also nach Süden, × `d` Felder quer, um die Mitte): Wasser,
+ * ringsum der Steinrand, der an den Ecken nicht doppelt liegt; `north`/`south`: ob dort der Rand liegt (sonst geht das
+ * Wasser in das nächste Stück über)
  */
 const POOLS = new Map<string, readonly Part[]>();
-export function poolParts(w: number, d: number): readonly Part[] {
-  const k = `${w}x${d}`;
+export function poolParts(w: number, d: number, north = true, south = true): readonly Part[] {
+  const k = `${w}x${d}:${north}:${south}`;
   const had = POOLS.get(k);
   if (had) return had;
   const [rs, rt] = C.pool.rim;
   const [ws, wt] = C.pool.water;
   const [hw, hd] = [w / 2, d / 2];
   const t = 0.08; // Breite des Rands
+  const [a, b] = [north ? t : 0, south ? t : 0];
   const parts: Part[] = [
-    [-hw + t, -hd + t, 0, w - 2 * t, d - 2 * t, WATER_TOP, ws, wt, undefined, WASSER],
-    [hw - t, -hd, 0, t, d, RIM_TOP, rs, rt, undefined, STEIN],
-    [-hw, -hd, 0, t, d, RIM_TOP, rs, rt, undefined, STEIN],
-    [-hw + t, -hd, 0, w - 2 * t, t, RIM_TOP, rs, rt, undefined, STEIN],
-    [-hw + t, hd - t, 0, w - 2 * t, t, RIM_TOP, rs, rt, undefined, STEIN],
+    [-hw + a, -hd + t, 0, w - a - b, d - 2 * t, WATER_TOP, ws, wt, undefined, WASSER],
+    [-hw + a, -hd, 0, w - a - b, t, RIM_TOP, rs, rt, undefined, STEIN],
+    [-hw + a, hd - t, 0, w - a - b, t, RIM_TOP, rs, rt, undefined, STEIN],
   ];
+  if (south) parts.push([hw - t, -hd, 0, t, d, RIM_TOP, rs, rt, undefined, STEIN]);
+  if (north) parts.push([-hw, -hd, 0, t, d, RIM_TOP, rs, rt, undefined, STEIN]);
   POOLS.set(k, parts);
   return parts;
 }
@@ -78,17 +80,21 @@ export function poolBodies(state: State, world: World, at: RideAt): readonly Rid
   // weniger als die Mitte der Kanten x0 … x1 (bis #137 lag das Becken ein halbes Feld daneben, die Figur stand am Rand)
   const [x, y] = [(x0 + x1 - 1) / 2, (y0 + y1 - 1) / 2];
   const h = world.cell(...cells[0]!).h;
-  // der Körper schaut nach Süden: vorn ist +y der Welt, rechts −x (`DIRS` in front.ts); quer und längs vertauscht
-  const pool: RideBody = {
-    id: 'lava:becken',
-    key: `lava:becken:${y1 - y0}x${x1 - x0}`,
+  // Je Reihe ein Stück: 2D zeichnet einen Körper in der Reihe seiner Mitte, nach dem Boden dieser Reihe und vor den
+  // Wesen darin. Ein Körper über zwei Reihen läge in der hinteren über der Figur, den Tieren und der Welle, die in der
+  // vorderen Reihe des Beckens stehen (die Figur nur noch halb durchsichtig obenauf); 3D zeigt beides gleich.
+  // Der Körper schaut nach Süden: vorn ist +y der Welt, rechts −x (`DIRS` in front.ts); quer und längs vertauscht
+  const rows = y1 - y0;
+  const pool = Array.from({ length: rows }, (_, i): RideBody => ({
+    id: `lava:becken:reihe:${i}`,
+    key: `lava:becken:${x1 - x0}:${i === 0}:${i === rows - 1}`,
     x,
-    y,
+    y: y0 + i,
     z: h,
     dir: 's',
-    parts: poolParts(y1 - y0, x1 - x0),
+    parts: poolParts(1, x1 - x0, i === 0, i === rows - 1),
     foot: 0,
-  };
+  }));
   const still = at.reduced || !!at.calm;
   const wisps = [0, 1].map((k): RideBody => {
     const phase = still ? 0.5 : 0.5 + 0.5 * Math.sin((at.now / WISP_MS + k * 0.45) * 2 * Math.PI);
@@ -103,7 +109,7 @@ export function poolBodies(state: State, world: World, at: RideAt): readonly Rid
       foot: 0,
     };
   });
-  return [pool, ...wisps];
+  return [...pool, ...wisps];
 }
 
 /** Der Schimmer über einem Wesen, das noch niemand getroffen hat: ein kleiner Würfel in Vanille, leuchtet weich */
