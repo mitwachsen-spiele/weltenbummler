@@ -10,11 +10,14 @@ import type { LavaSpeciesId } from '../../mitwachsen-lava';
 /** Eine Lage [quer, vom Tor weg] */
 export type Spot = readonly [number, number];
 
-/** Lieblingsort einer Art (`LAVA.animals`): Platz und, wenn es eins gibt, das Ding, an dem sie wohnt */
+/**
+ * Lieblingsort einer Art (`LAVA.animals`): Platz und, wenn es eins gibt, das Ding, an dem sie wohnt (`pfuetze`: die
+ * Glutpfütze im Hof des Betts, deren Lage mit der Richtung des Tors wechselt)
+ */
 export type LavaHaunt = {
   species: LavaSpeciesId;
   at: Spot;
-  near?: 'warmspring' | 'stonebowl' | 'lavamud' | 'glutbaum';
+  near?: 'glutbaum' | 'cairn' | 'dampfloch' | 'pfuetze';
 };
 
 /**
@@ -114,7 +117,7 @@ export const LAVA = {
    * Ellipse `loop` um die Mitte des Sees (vorn genau vor dem Steg, so beginnt und endet die Runde dort, ohne zu wenden).
    * Höhepunkte `marks` 1 bis 3 in der Reihe der Runde (vom Steg aus erst nach rechts), je die Stelle der Runde am
    * nächsten bei der Lage: 1 am Ostufer an der kleinen Tierinsel `islet` (darauf sitzt die Glutschnecke, Kritik „Tiere
-   * passen nicht zu den Fahrten“; der Glutklecks kommt mit Aufgabe 5 dazu), 2 hinten, wo eine große Blase im See bei
+   * passen nicht zu den Fahrten“; seit Aufgabe 5 sitzt der Glutklecks daneben), 2 hinten, wo eine große Blase im See bei
    * `bubble` steigt, 3 am Westufer, wo der Kochtopfberg auf seiner Insel `answer` zurückpustet. Unterwegs wird er an
    * jedem Höhepunkt langsamer (`slow` Felder davor und danach) und wieder schneller
    */
@@ -142,7 +145,7 @@ export const LAVA = {
    * sein Halt unten `halt` (Basaltkreis am Rundweg) und sein Halt oben `top` (Basaltkreis auf dem Gipfel, neben dem großen
    * Glutbaum) liegen gleich weit vom Mast, eine Viertelrunde voneinander: Der Arm hebt den Topf am Halt unten, schwenkt
    * eine Viertelrunde und setzt ihn oben ab. `clear`: so hoch hängt der Topf über dem Gipfel, wenn er schwenkt. Hinunter
-   * geht es zu Fuß über die Terrassen oder mit der Obsidianrutsche; oben wohnen mit Aufgabe 5 Bimsschäfchen und
+   * geht es zu Fuß über die Terrassen oder mit der Obsidianrutsche; oben wohnen seit Aufgabe 5 Bimsschäfchen und
    * Bernsteinkäfer
    */
   crane: { at: [-11, 38] as Spot, r: 1, halt: [-8, 32] as Spot, top: [-17, 35] as Spot, clear: 0.7 },
@@ -264,24 +267,38 @@ export const LAVA = {
     ] as readonly Spot[],
   },
   /**
-   * Lieblingsorte der acht Tiere (Aufgabe 3, Entwurf Teil C): Das erste Tier jeder Art wohnt dort, die anderen drei verteilt
-   * der Seed über die ganze Welt (`spawnsOf` in worlds/lava/mitwachsen-lava-tiere.ts). `at` ist der Platz [quer, vom Tor
-   * weg]; mit `near` zählt das Ding dieser Art, das dem Platz am nächsten liegt, und dort der nächste freie Wohnplatz.
-   * Wasserschwein an der Warmquelle und Badeäffchen an der Steinschale (die warmen Becken im Dampftal), Glutschnecke am
-   * Westufer des Sees, Kiwi im Farnhain, Kleiner Panda und Glutküken am großen Glutbaum oben auf dem Terrassenberg
-   * (`nest`; Belohnung fürs Klettern), Gürteltier zwischen den Säulen, Langhals-Dino am Blubberschlamm im Säulenfeld.
-   * Aufgabe 5 von #125 gibt jedem Wesen sein Lava-Ding
+   * Lieblingsorte der acht Arten (Aufgabe 3, Entwurf Teil C; seit #125 Aufgabe 5 „Jedes Wesen wohnt in seinem Lava-Ding“):
+   * Das erste Tier jeder Art wohnt dort, die anderen drei verteilt der Seed über die ganze Welt (`spawnsOf` in
+   * worlds/lava/mitwachsen-lava-tiere.ts). `at` ist der Platz [quer, vom Tor weg]; mit `near` zählt das Ding dieser Art,
+   * das dem Platz am nächsten liegt, und dort der nächste freie Wohnplatz. Wasserschwein und Badeäffchen im warmen
+   * Becken am Ostufer des Sees (`pool`, Tierleben A: Dort sitzen sie, bis man sie findet), Gürteltier zwischen den
+   * Säulen, Glutschnecke am Westufer des Sees (eine zweite sitzt auf der Tierinsel), der Glutklecks an der Glutpfütze
+   * am Bett (aus ihr hüpft er; ein zweiter sitzt auf der Tierinsel), das Dampfpuffchen im Dampfgarten hinten (aus den
+   * Dampflöchern steigt es), Bernsteinkäfer am großen Glutbaum und Bimsschäfchen beim Steinmännchen oben auf dem
+   * Terrassenberg (Kritik „Tiere passen nicht zu den Fahrten“: oben am Kran)
    */
   animals: [
-    { species: 'wasserschwein', at: [0, 8], near: 'warmspring' },
+    { species: 'wasserschwein', at: [18, 23] },
+    { species: 'badeaeffchen', at: [19, 24] },
     { species: 'guerteltier', at: [18, 35] },
     { species: 'glutschnecke', at: [-13, 29] },
-    { species: 'panda', at: [-18, 34], near: 'glutbaum' },
-    { species: 'glutkueken', at: [-15, 30], near: 'glutbaum' },
-    { species: 'badeaeffchen', at: [0, 8], near: 'stonebowl' },
-    { species: 'kiwi', at: [3, 53] },
-    { species: 'dino', at: [21, 38], near: 'lavamud' },
+    { species: 'glutklecks', at: [0, 8], near: 'pfuetze' },
+    { species: 'dampfpuffchen', at: [-14, 51], near: 'dampfloch' },
+    { species: 'bernsteinkaefer', at: [-18, 34], near: 'glutbaum' },
+    { species: 'bimsschaefchen', at: [-15, 36], near: 'cairn' },
   ] satisfies readonly LavaHaunt[],
+  /**
+   * Das warme Becken (#125 Aufgabe 5, Tierleben A; Kritik „Zu viel am Bett“: das Becken kommt an den See): 2 × 2 Felder
+   * am Ostufer des Glutsees gleich hinter dem Rundweg, flach und begehbar, hellcremefarbenes Wasser in einem niedrigen
+   * Steinrand, darüber weiße Dampffäden. Jedes Feld ist ein Sitzplatz (`Cell.perch` 0): Wasserschwein und Badeäffchen
+   * sitzen darin und laufen nicht umher, bis man sie findet (`Species.roost`)
+   */
+  pool: [
+    [18, 23],
+    [19, 23],
+    [18, 24],
+    [19, 24],
+  ] as readonly Spot[],
   /**
    * Orte statt Streu (#125 Aufgabe 4, Lava-Leben B mit den Regeln aus A; bis dahin die gewürfelte Fülle am Boden aus
    * Aufgabe 18): Die Welt hat feste Orte mit eigenem Gesicht, verteilt bis nach hinten, dazwischen ist der Boden ruhig.
@@ -481,6 +498,11 @@ export const LAVA_COLORS = {
     fern: ['#5f7a2e', '#7d9a3c'] as const,
     crack: ['#f7942c', '#ffbf3c'] as const,
   },
+  /**
+   * Das warme Becken (#125 Aufgabe 5): niedriger Steinrand wie die Dampflöcher (Seite, oben), lauwarmes Wasser in hellem
+   * Creme (Seite, oben; nie Honig, das sähe nach Lava aus), Dampffäden weiß aus `steam`
+   */
+  pool: { rim: ['#6e5e52', '#8a786a'] as const, water: ['#e9dcc0', '#f6eedb'] as const },
 };
 
 /**

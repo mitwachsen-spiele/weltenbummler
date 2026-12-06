@@ -1,5 +1,5 @@
-// Kleine Tricks beim ersten Treffen (Lava-Welt, #96 Aufgabe 3): jede Art ihr Trick wie im Entwurf, kurz, weich, nie auf
-// das Kind zu, bei reduzierter Bewegung keiner
+// Kleine Tricks beim ersten Treffen (Lava-Welt, #96 Aufgabe 3, seit #125 Aufgabe 5 mit den Lava-Wesen): jede Art ihr
+// Trick, kurz, weich, nie auf das Kind zu, bei reduzierter Bewegung keiner
 import { describe, expect, it } from 'vitest';
 import { SPECIES } from '../../data/games/mitwachsen';
 import { LAVA_SPECIES, type LavaSpeciesId } from '../../data/games/mitwachsen-lava';
@@ -19,13 +19,13 @@ describe('Tricks beim ersten Treffen', () => {
   it('jede Art der Lava-Welt hat ihren Trick wie im Entwurf, die anderen Welten keinen', () => {
     expect(Object.fromEntries(IDS.map((id) => [id, LAVA_SPECIES[id].greet]))).toEqual({
       wasserschwein: 'shake',
+      badeaeffchen: 'clap',
       guerteltier: 'unroll',
       glutschnecke: 'glow',
-      panda: 'peek',
-      glutkueken: 'flutter',
-      badeaeffchen: 'clap',
-      kiwi: 'peck',
-      dino: 'bow',
+      glutklecks: 'plopp',
+      dampfpuffchen: 'drift',
+      bernsteinkaefer: 'wings',
+      bimsschaefchen: 'fluff',
     });
     for (const sp of Object.values(SPECIES)) if (!(sp.id in LAVA_SPECIES)) expect(sp.greet, sp.id).toBeUndefined();
   });
@@ -59,30 +59,36 @@ describe('Tricks beim ersten Treffen', () => {
     }
   });
 
-  it('der Dino beugt sich zur Figur, eine Handbreit Abstand; das Kiwi pickt vor sich, das Wasserschwein schüttelt sich quer', () => {
+  it('kein Trick kommt der Figur näher als eine Handbreit; das Wasserschwein schüttelt sich quer', () => {
+    expect(BOW).toBeLessThan(0.5); // die Figur steht ein Feld weit weg: nie berührt
     for (const dir of Object.keys(DIRS) as Dir[]) {
       const [fx, fy] = DIRS[dir];
-      const reach = (id: LavaSpeciesId) => Math.max(...poses(id, dir).map((p) => p.dx * fx + p.dy * fy));
-      expect(reach('dino')).toBeCloseTo(BOW, 2);
-      expect(BOW).toBeLessThan(0.5); // die Figur steht ein Feld weit weg: nie berührt
-      expect(reach('kiwi')).toBeGreaterThan(0.05);
+      for (const id of IDS) expect(Math.max(...poses(id, dir).map((p) => p.dx * fx + p.dy * fy)), id).toBeLessThan(BOW);
       const shake = poses('wasserschwein', dir);
       expect(Math.max(...shake.map((p) => Math.abs(p.dx * fx + p.dy * fy)))).toBeLessThan(1e-9); // nur quer
       expect(Math.max(...shake.map((p) => Math.abs(p.dy * fx - p.dx * fy)))).toBeGreaterThan(0.03);
     }
   });
 
-  it('das Küken flattert auf und sinkt sanft vor dem Kind herunter, nie im Sturzflug; Gürteltier und Panda werden kleiner', () => {
-    const chick = poses('glutkueken');
-    const top = chick.reduce((i, p, k) => (p.dz > chick[i]!.dz ? k : i), 0);
-    expect(chick[top]!.dz).toBeGreaterThan(0.25);
-    for (let i = top + 1; i < chick.length; i++) expect(chick[i - 1]!.dz - chick[i]!.dz).toBeLessThan(0.015); // je 10 ms: höchstens 1,5 Felder je Sekunde
-    expect(Math.max(...chick.map((p) => p.puff))).toBeGreaterThan(1.1); // plustert sich auf
+  it('der Glutklecks duckt sich und hüpft hoch, das Dampfpuffchen steigt und sinkt sanft, der Käfer klappt die Flügel auf', () => {
+    const klecks = poses('glutklecks');
+    expect(Math.min(...klecks.map((p) => p.puff))).toBeLessThan(0.85); // flach wie ein Tropfen
+    expect(Math.max(...klecks.map((p) => p.hop))).toBeGreaterThan(0.25); // plopp: hoch
+    const puff = poses('dampfpuffchen');
+    const top = puff.reduce((i, p, k) => (p.dz > puff[i]!.dz ? k : i), 0);
+    expect(puff[top]!.dz).toBeGreaterThan(0.25);
+    for (let i = top + 1; i < puff.length; i++) expect(puff[i - 1]!.dz - puff[i]!.dz).toBeLessThan(0.015); // je 10 ms: nie im Sturzflug
+    expect(Math.max(...puff.map((p) => p.puff))).toBeGreaterThan(1.1); // wird ein wenig größer
+    const wings = poses('bernsteinkaefer');
+    expect(Math.max(...wings.map((p) => p.puff))).toBeGreaterThan(1.05); // Flügel auf
+    expect(Math.max(...wings.map((p) => p.dz))).toBeGreaterThan(0.1); // hebt kurz ab
     expect(Math.min(...poses('guerteltier').map((p) => p.puff))).toBeLessThan(0.75); // Steinkugel
-    expect(Math.min(...poses('panda').map((p) => p.puff))).toBeLessThan(0.9); // Kuckuck
-    const claps = poses('badeaeffchen').map((p) => p.hop);
-    const peaks = claps.filter((h, i) => i > 0 && h > 0.09 && h >= claps[i - 1]! && h >= (claps[i + 1] ?? 0));
-    expect(peaks).toHaveLength(2); // klatscht zweimal
+    const twice = (id: LavaSpeciesId, at: number) => {
+      const hops = poses(id).map((p) => p.hop);
+      return hops.filter((h, i) => i > 0 && h > at && h > hops[i - 1]! && h >= (hops[i + 1] ?? 0));
+    };
+    expect(twice('badeaeffchen', 0.09)).toHaveLength(2); // klatscht zweimal
+    expect(twice('bimsschaefchen', 0.12)).toHaveLength(2); // hüpft zweimal, ganz leicht
   });
 
   it('bei reduzierter Bewegung und ohne Trick keiner', () => {

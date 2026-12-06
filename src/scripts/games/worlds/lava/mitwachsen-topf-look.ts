@@ -1,15 +1,15 @@
 // Das Topfboot im Bild und im Ton (#125 Aufgabe 3, mitwachsen-topf.ts; bis dahin der Stapftopf aus #96 Aufgabe 7), gleich
 // für 2D und 3D – rein, ohne DOM und Three.js. Steg: ein dunkler Basaltsteg vom Krustensaum ein Stück auf die Lava
 // hinaus. Zahlensteine: runde, dunkle Basaltsteine mit ihrer Ziffer obenauf in Vanille (nie Orange: Begehbares glüht
-// nie offen); auf dem gewählten liegt ein kleiner heller Punkt. Tierinsel: ein flacher Basaltfels im See, darauf sitzt
-// die Glutschnecke. Der Topf (Modell in src/data/games/worlds/lava/mitwachsen-topf-model.ts, ohne Beine) schwimmt vor
+// nie offen); auf dem gewählten liegt ein kleiner heller Punkt. Tierinsel: ein flacher Basaltfels im See, darauf sitzen
+// die Glutschnecke und (seit #125 Aufgabe 5) der Glutklecks. Der Topf (Modell in src/data/games/worlds/lava/mitwachsen-topf-model.ts, ohne Beine) schwimmt vor
 // dem Steg, bis zur ersten Fahrt mit goldenem Rand, und gleitet mit der Figur und Glitzi auf dem Deckelknauf (`spare`,
 // `RideSpec.perch`) um die Insel: auf dem Bogen seiner Runde (`topfBend`, ohne Treppe und ohne Ecke), Kurs und
 // Blickrichtung stufenlos (wie der Glutballon: `yawAt`, `faces`), zwischen den Takten gleitend, so weit die Regeln mit
 // sanftem Anfahren, Anlegen und den langsamen Stellen fahren (`Ride.was`), und er wiegt sich ganz leicht auf der Lava
 // (`BOB`, nicht bei reduzierter Bewegung und nicht bei „Kamera bewegen: aus“). An jedem Höhepunkt 1 bis 3 leuchtet über
-// ihm die Ziffer, aus der Tülle steigen so viele weiße Dampfringe: 1 an der Tierinsel (die Glutschnecke winkt: Sie hüpft
-// zweimal, ein Herz steigt über der Insel auf, mit ihrer Stimme; sie schaut immer zur Runde hin), 2 hinten, wo die große Fontäne im Herz des Sees aufsteigt (#125 Aufgabe 4, „blobb“), 3 am Westufer, wo der Kochtopfberg zurückpustet.
+// ihm die Ziffer, aus der Tülle steigen so viele weiße Dampfringe: 1 an der Tierinsel (Glutschnecke und Glutklecks
+// winken: Sie hüpfen zweimal, ein Herz steigt über der Insel auf, mit ihren Stimmen; sie schauen immer zur Runde hin), 2 hinten, wo die große Fontäne im Herz des Sees aufsteigt (#125 Aufgabe 4, „blobb“), 3 am Westufer, wo der Kochtopfberg zurückpustet.
 // Bei reduzierter Bewegung steht er in festen Bildern (alle `JUMP` Felder auf den Feldern) ohne Ringe und Wiegen, die
 // Ziffer zeigt er trotzdem. Töne in der C-Pentatonik, leise: die Kesselpfeife G5 → C6 mit „pfff“ auf G6 beim Anfahren,
 // die Töne der Höhepunkte, „Puh“ beim Anlegen; dazwischen still (#122: nichts im Takt, kein „tapp“, er stapft nicht
@@ -46,6 +46,7 @@ import type { Box, DrawDeco } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import {
+  ISLE_KLECKS,
   ISLE_SNAIL,
   TOPF,
   TOPF_SPEC,
@@ -315,28 +316,40 @@ export function snailDir(r: RideRoute, [x, y]: Point): Dir {
   return dirTo(best[0] - x, best[1] - y);
 }
 
+/** Wo Glutschnecke und Glutklecks auf der Tierinsel sitzen (Versatz vom Mittelpunkt des Felds) */
+export const ISLE_SEATS = [
+  [-0.14, -0.1],
+  [0.2, 0.16],
+] as const;
+
 /**
- * Die Glutschnecke auf der Tierinsel (sie sitzt dort immer, man trifft sie vom Topfboot aus), zur Runde schauend. Am
- * ersten Höhepunkt (`mark` 1) winkt sie: Sie hüpft zweimal (nicht bei reduzierter Bewegung; das Herz über der Insel
- * kommt aus `topfFx`)
+ * Glutschnecke und Glutklecks auf der Tierinsel (sie sitzen dort immer, man trifft sie vom Topfboot aus), zur Runde
+ * schauend. Am ersten Höhepunkt (`mark` 1) winken sie: Sie hüpfen zweimal, der Klecks ein wenig später (nicht bei
+ * reduzierter Bewegung; das Herz über der Insel kommt aus `topfFx`)
  */
 function snailBody(world: World, r: RideRoute, mark: { n: number; t: number } | undefined, at: RideAt): RideBody[] {
   const p = isletIn(world);
   if (!p) return [];
   const [x, y] = p;
-  const hop = mark?.n === 1 && !at.reduced ? WAVE_HOP * Math.abs(Math.sin(mark.t * 2 * Math.PI)) : 0;
-  return [
-    {
-      id: 'topf:schnecke',
-      key: 'topf:schnecke',
-      x: x + 0.5,
-      y: y + 0.5,
-      z: world.cell(x, y).h + ISLE_TOP + hop,
+  const hop = (lag: number) =>
+    mark?.n === 1 && !at.reduced ? WAVE_HOP * Math.abs(Math.sin(Math.max(0, mark.t - lag) * 2 * Math.PI)) : 0;
+  const folk = [
+    ['topf:schnecke', LAVA_FINE_MODELS.glutschnecke, 0],
+    ['topf:klecks', LAVA_FINE_MODELS.glutklecks, 0.15],
+  ] as const;
+  return folk.map(([id, parts, lag], i): RideBody => {
+    const [dx, dy] = ISLE_SEATS[i]!;
+    return {
+      id,
+      key: id,
+      x: x + 0.5 + dx,
+      y: y + 0.5 + dy,
+      z: world.cell(x, y).h + ISLE_TOP + hop(lag),
       dir: snailDir(r, p),
-      parts: LAVA_FINE_MODELS.glutschnecke,
+      parts,
       foot: 0,
-    },
-  ];
+    };
+  });
 }
 
 /**
@@ -395,6 +408,10 @@ const FRIEND: readonly Scored[] = [523.25, 659.25, 783.99, 1046.5].map((f, i): S
   0.6 + i * 0.08,
 ]);
 
+/** Dieselben Töne `by` s später */
+const later = (by: number, score: readonly Scored[]): Scored[] =>
+  score.map(([f, len, wave, gain, slide, at]): Scored => [f, len, wave, gain, slide, at + by]);
+
 /** Ein Zahlenstein klingt so oft wie seine Zahl, C5 D5 E5 hinauf */
 export const stoneScore = (n: number): Scored[] =>
   [523.25, 587.33, 659.25]
@@ -449,9 +466,12 @@ export function topfFx(e: RideEvent): RideFx | undefined {
       return { score: e.ring ? whistle(0, 0.03) : [[C6, 0.1, 'sine', 0.03, 1, 0]], who: 'player' };
     case 'cheer': // an der Tierinsel: Die Glutschnecke winkt mit ihrer Stimme, ein Herz über der Insel; beim ersten Mal
       // dazu der Klang des ersten Treffens (wie zu Fuß)
+      // dazu der Klang des ersten Treffens (wie zu Fuß); der Glutklecks antwortet kurz danach mit seinem „plopp“
       return e.who === ISLE_SNAIL
         ? { score: [...meetScore('glutschnecke'), ...(e.first ? FRIEND : [])], heartAt: ISLE_TOP }
-        : { score: [] };
+        : e.who === ISLE_KLECKS
+          ? { score: later(0.5, [...meetScore('glutklecks'), ...(e.first ? FRIEND : [])]) }
+          : { score: [] };
     case 'arrive': // zurück am Steg, er legt an: „Puh“
       return { score: [[392, 0.35, 'sine', 0.04, 0.7, 0], puff(0.3)] };
     case 'alight':

@@ -13,16 +13,18 @@
 // liegt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Pünktchen)
 
-import { DIRS, type Dir } from '../../../../lib/games/front';
+import { DIRS, type Dir, type Part } from '../../../../lib/games/front';
 import { keyInPlay, type GateId, type SpeciesId } from '../../../../data/games/mitwachsen';
 import {
   DOTS_F,
   DOT_PARTS,
   DOT_SIZE,
   DOT_Z,
+  KEEPER,
   PLATE_PARTS,
   PUNKT_FINE,
   SEAM_PARTS,
+  grow,
 } from '../../../../data/games/worlds/lava/mitwachsen-puenktchen-model';
 import { dirTo } from '../../mitwachsen-free';
 import { SPARKS } from '../../mitwachsen-glyphs';
@@ -170,18 +172,19 @@ function nightDots(state: State, [x, y]: readonly [number, number], z: number, a
 
 /**
  * Seine Punkte über dem Rücken, die nacheinander aufleuchten: `t` Takte, nachdem es begann, je `KOMM_TICKS` einer mehr,
- * `KOMM_FOR` Takte lang (reduzierte Bewegung: alle zugleich); Pünktchen steht auf (x, y) in der Höhe `z`, schaut nach `dir`
+ * `KOMM_FOR` Takte lang (reduzierte Bewegung: alle zugleich); Pünktchen steht auf (x, y) in der Höhe `z`, schaut nach
+ * `dir`, so groß wie `k`
  */
-function litDots(x: number, y: number, z: number, dir: Dir, t: number, reduced: boolean): RideBody[] {
+function litDots(x: number, y: number, z: number, dir: Dir, t: number, reduced: boolean, k = 1): RideBody[] {
   if (t < 0 || t >= KOMM_FOR) return [];
   const lit = reduced ? 5 : Math.max(0, Math.min(5, Math.floor(t / KOMM_TICKS) + 1));
   const [fx, fy] = DIRS[dir];
   return DOTS_F.slice(0, lit).map((f, i): RideBody => ({
     id: `lava:punkt:${i}`,
     key: 'lava:punkt',
-    x: x + fx * (f + DOT_SIZE / 2),
-    y: y + fy * (f + DOT_SIZE / 2),
-    z: z + DOT_Z + 0.01,
+    x: x + fx * (f + DOT_SIZE / 2) * k,
+    y: y + fy * (f + DOT_SIZE / 2) * k,
+    z: z + DOT_Z * k + 0.01,
     dir,
     parts: DOT_PARTS,
     foot: 0,
@@ -190,10 +193,61 @@ function litDots(x: number, y: number, z: number, dir: Dir, t: number, reduced: 
 
 /** Wie hoch Pünktchen auf seinem warmen Stein sitzt (über dem Boden: so hoch ist der Stein, wie zur guten Nacht) */
 export const ON_STONE = 0.2;
+/** Pünktchen als Hüter am Bett: sein Modell `KEEPER`-mal so groß (#125 Aufgabe 5) */
+export const KEEPER_PARTS: readonly Part[] = grow(PUNKT_FINE, KEEPER);
+
+/** So nah (Felder, nach Chebyshev) muss die Figur an seinen Stein kommen, damit er sich über ein neues Wesen freut */
+export const CHEER_NEAR = 2;
+/** So lange (ms) dauert sein Freudenhüpfer: zweimal hoch */
+export const CHEER_MS = 900;
+/** So hoch hüpft er dabei */
+export const CHEER_HOP = 0.22;
+/** Zwei leise Klopfer mit dem Schwanz („tock tock“), tief und weich, nach dem Hüpfer */
+export const TOCK: readonly Scored[] = [
+  [196, 0.07, 'triangle', 0.035, 1, 0.55],
+  [196, 0.07, 'triangle', 0.03, 1, 0.8],
+];
+
+/** Wie viele Arten der Lava-Welt das Kind schon getroffen hat (Pünktchen selbst zählt nicht) */
+export const metLava = (met: readonly string[]) =>
+  new Set(met.filter((m) => m.startsWith('lava:') && !m.startsWith(PUNKT)).map((m) => m.split(':')[1])).size;
+
+/**
+ * Pünktchen als Hüter am Bett (#125 Aufgabe 5, Begegnung D; er führt weiter nie): Kommt die Figur an seinen Stein
+ * (`CHEER_NEAR`), nachdem sie seit dem letzten Mal ein neues Wesen gefunden hat, macht er einen Freudenhüpfer und klopft
+ * zweimal leise mit dem Schwanz. Nur einmal je neuem Fund, nie im Takt; was beim Laden schon gefunden war, zählt als
+ * erzählt (nicht gespeichert). `step` je Bild (Ton aus `View2D.ambient`), `hop` die Höhe im Bild
+ */
+export class PunktCheer {
+  private told: number | undefined;
+  private at: number | undefined;
+
+  step(state: State, world: World, now: number): Scored[] {
+    const bed = world.homes.lava?.bed;
+    if (!bed || state.sleeping || !punktHome(state.packs)) return [];
+    const n = metLava(state.met);
+    if (this.told === undefined || n < this.told) this.told = n;
+    const [x, y] = yardOf(bed).warm;
+    const near = Math.max(Math.abs(state.player.x - x), Math.abs(state.player.y - y)) <= CHEER_NEAR;
+    if (!near || n <= this.told) return [];
+    this.told = n;
+    this.at = now;
+    return [...TOCK];
+  }
+
+  hop(now: number, reduced: boolean): number {
+    if (reduced || this.at === undefined) return 0;
+    const t = now - this.at;
+    return t >= 0 && t < CHEER_MS ? CHEER_HOP * Math.abs(Math.sin((t / CHEER_MS) * 2 * Math.PI)) : 0;
+  }
+}
+/** Sein Freudenhüpfer in dieser Ansicht (Ton und Bild lesen dasselbe) */
+export const cheer = new PunktCheer();
 
 /**
  * Tagsüber nach dem Öffnen (Nachtrag zu #96): Pünktchen sitzt auf seinem warmen Stein links neben dem Kachelofen-Bett,
- * ruhig, mit offenen Augen, seine fünf Punkte glimmen weich (`PUNKT_FINE`), und schaut zur Figur. Ist sie in den Stein
+ * ruhig, mit offenen Augen, seine fünf Punkte glimmen weich (`PUNKT_FINE`), und schaut zur Figur; seit #125 Aufgabe 5
+ * als Hüter am Bett größer (`KEEPER`), und er freut sich über jedes neue Wesen (`cheer`). Ist sie in den Stein
  * gelaufen, leuchten seine Punkte über dem Rücken nacheinander auf (`greetedAt`, `litDots`). Schläft die Figur,
  * liegt er dort zur guten Nacht eingerollt (mitwachsen-lava-nacht-look.ts), sonst ist er nicht da. Leer ohne Lava-Welt
  * oder bevor das Lavator mit ihm aufging
@@ -203,11 +257,11 @@ export function dayBodies(state: State, world: World, at: RideAt): RideBody[] {
   if (!bed || state.sleeping || !punktHome(state.packs)) return [];
   const [x, y] = yardOf(bed).warm;
   if (world.cell(x, y).deco !== 'warmstone') return [];
-  const z = world.cell(x, y).h + ON_STONE;
+  const z = world.cell(x, y).h + ON_STONE + cheer.hop(at.now, at.reduced);
   const dir = dirTo(state.player.x - x, state.player.y - y);
   const since = greetedAt(state.tick);
-  const lit = since === undefined ? [] : litDots(x, y, z, dir, state.tick - since + at.frac, at.reduced);
-  return [{ id: 'lava:punkt:tag', key: 'lava:punkt:tag', x, y, z, dir, parts: PUNKT_FINE, foot: 0 }, ...lit];
+  const lit = since === undefined ? [] : litDots(x, y, z, dir, state.tick - since + at.frac, at.reduced, KEEPER);
+  return [{ id: 'lava:punkt:tag', key: 'lava:punkt:tag', x, y, z, dir, parts: KEEPER_PARTS, foot: 0 }, ...lit];
 }
 
 /** Seine Antwort am warmen Stein (Ereignis `punkt`): „tschipp“, dann seine fünf Töne aufwärts, je ein Punkt */

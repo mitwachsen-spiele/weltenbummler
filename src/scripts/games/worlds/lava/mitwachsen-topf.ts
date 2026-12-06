@@ -10,8 +10,8 @@
 // langsamer und wieder schneller (`RideRoute.slow`, Gleiten statt Stapfen). Er steht vom ersten Besuch der Lava-Welt an
 // da (`RideSpec.always`, „Alles auf einmal“), seine Zahlensteine wählen die Runden (`Rider.laps`, nicht gespeichert).
 // Unterwegs drei Höhepunkte mit den Ziffern 1 bis 3 (`marksOf`; Bild und Ton in mitwachsen-topf-look.ts): 1 an der
-// Tierinsel, wo die Glutschnecke sitzt (fährt er an ihr vorbei, gilt sie als getroffen, `pass`: Kritik „Tiere auf den
-// Inseln“), 2 hinten eine große Blase im See, 3 der Kochtopfberg pustet zurück. Glitzi, der Begleiter, sitzt auf dem
+// Tierinsel, wo Glutschnecke und Glutklecks sitzen (fährt er an ihr vorbei, gelten sie als getroffen, `pass`: Kritik
+// „Tiere auf den Inseln“), 2 hinten eine große Blase im See, 3 der Kochtopfberg pustet zurück. Glitzi, der Begleiter, sitzt auf dem
 // Deckelknauf (`RideSpec.perch`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Topfboot)
 
@@ -175,30 +175,36 @@ export function isletIn(world: World): Point | undefined {
 
 /** Kennung der Glutschnecke, die auf der Tierinsel sitzt (das erste Tier ihrer Art, `animalId`) */
 export const ISLE_SNAIL = animalId('lava', 'glutschnecke');
+/** Kennung des Glutkleckses, der neben ihr sitzt (#125 Aufgabe 5, Kritik „Tiere passen nicht zu den Fahrten“) */
+export const ISLE_KLECKS = animalId('lava', 'glutklecks');
+/** Wer auf der Tierinsel sitzt, in dieser Reihe winken sie */
+export const ISLE_FOLK = [ISLE_SNAIL, ISLE_KLECKS] as const;
 
 /**
- * Am ersten Höhepunkt fährt das Boot langsam an der Tierinsel vorbei: Die Glutschnecke dort winkt (`cheer`; im Bild hüpft
- * sie, ein Herz steigt über der Insel auf), und war sie noch nicht getroffen, gilt sie jetzt als getroffen (Kritik „Tiere
- * auf den Inseln“: Zu Fuß kommt niemand hin) – mit dem Klang des ersten Treffens und gleich gespeichert (`first`,
- * `persist`), auch mitten in einer späteren Fahrt. Kein Ereignis `sing`: Ihre Kennung gehört auch der Glutschnecke, die
- * anderswo in der Lava-Welt umherkriecht, die hüpfte sonst dort
+ * Am ersten Höhepunkt fährt das Boot langsam an der Tierinsel vorbei: Glutschnecke und Glutklecks dort winken (`cheer`;
+ * im Bild hüpfen sie, ein Herz steigt über der Insel auf), und war eins noch nicht getroffen, gilt es jetzt als getroffen
+ * (Kritik „Tiere auf den Inseln“: Zu Fuß kommt niemand hin) – mit dem Klang des ersten Treffens und gleich gespeichert
+ * (`first`, `persist`), auch mitten in einer späteren Fahrt. Kein Ereignis `sing`: Ihre Kennungen gehören auch den
+ * Tieren, die anderswo in der Lava-Welt umherlaufen, die hüpften sonst dort
  */
 const pass: NonNullable<Vehicle['pass']> = (s, world, from, events) => {
   const ride = s.ride;
   const isle = isletIn(world);
   const m = marksOf(world)[0];
   if (!ride || !isle || m === undefined || !(from < m && m <= ride.pos)) return;
-  const first = !s.met.includes(ISLE_SNAIL);
-  if (first) s.met = [...s.met, ISLE_SNAIL].sort();
-  events.push({
-    type: 'ride',
-    what: 'cheer',
-    id: TOPF,
-    x: isle[0],
-    y: isle[1],
-    who: ISLE_SNAIL,
-    ...(first && { first: true as const, persist: true as const }),
-  });
+  for (const who of ISLE_FOLK) {
+    const first = !s.met.includes(who);
+    if (first) s.met = [...s.met, who].sort();
+    events.push({
+      type: 'ride',
+      what: 'cheer',
+      id: TOPF,
+      x: isle[0],
+      y: isle[1],
+      who,
+      ...(first && { first: true as const, persist: true as const }),
+    });
+  }
 };
 
 /**

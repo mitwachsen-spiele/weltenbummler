@@ -21,7 +21,7 @@
 import type { Part } from '../../../../lib/games/front';
 import { LAVA_SPECIES, type LavaSpeciesId } from '../../../../data/games/mitwachsen-lava';
 import { LAVA_COLORS as C } from '../../../../data/games/worlds/lava/mitwachsen-lava';
-import { STONE_PARTS, curledParts } from '../../../../data/games/worlds/lava/mitwachsen-puenktchen-model';
+import { KEEPER, STONE_PARTS, curledParts, grow } from '../../../../data/games/worlds/lava/mitwachsen-puenktchen-model';
 import { BEDTIME } from '../../mitwachsen-bedtime';
 import type { GoodNight, RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
@@ -163,6 +163,11 @@ export const LAKE_DREAM: readonly Part[] = [
   [0.19, -0.02, LIFT + 0.38, 0.03, 0.14, 0.1, C.berg.side, C.berg.top],
 ];
 
+const CURLED = new Map<number, readonly Part[]>();
+/** Pünktchen eingerollt, so groß wie als Hüter am Bett (`KEEPER`), je Zahl leuchtender Punkte einmal */
+const keeperCurled = (lit: number) =>
+  CURLED.get(lit) ?? (CURLED.set(lit, grow(curledParts(lit), KEEPER)), CURLED.get(lit)!);
+
 /**
  * Körper der guten Nacht je Bild, solange die Figur im Kachelofen-Bett schläft: Pünktchen eingerollt auf seinem warmen
  * Stein (Punkte gehen aus, die Ziffer zählt mit), ein warmer Stein unter jedem Tier, das in der Lava-Welt schläft, das
@@ -182,7 +187,7 @@ export function nightBodies(state: State, world: World, at: RideAt): readonly Ri
       y: wy,
       z,
       dir: 's',
-      parts: curledParts(lit),
+      parts: keeperCurled(lit), // so groß wie tags als Hüter am Bett (#125 Aufgabe 5)
       foot: 0,
     },
   ];

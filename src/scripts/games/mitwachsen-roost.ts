@@ -1,5 +1,6 @@
-// Ruhehaltung – rein, ohne DOM: Tiere einer Art mit Ruhehaltung (`Species.roost`, die Fledermaus) hängen kopfüber an
-// einem Sitzplatz (`Cell.perch`, in der Grotte unter dem Kristallbogen). Beim Verteilen bekommen sie zuerst die freien
+// Ruhehaltung – rein, ohne DOM: Tiere einer Art mit Ruhehaltung (`Species.roost`) hängen kopfüber an einem Sitzplatz
+// (`Cell.perch`, die Fledermaus in der Grotte unter dem Kristallbogen) oder sitzen darin (Wasserschwein und Badeäffchen
+// im warmen Becken der Lava-Welt, #125 Aufgabe 5: Sitzplatz auf Höhe 0). Beim Verteilen bekommen sie zuerst die freien
 // Sitzplätze ihrer Gegend (mitwachsen-scatter.ts), dort bleiben sie, solange sie frei umherlaufen (mitwachsen-state.ts),
 // bis man sie findet; die Ansichten zeigen sie dann mit dem Modell der Ruhehaltung an der Höhe des Sitzplatzes.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Höhlen-Tiere“)
@@ -49,11 +50,12 @@ export const HANG_LABEL = 0.3;
 
 /**
  * Höhe des Zeichens über einem Tier (Herz, Fragezeichen) über dem Boden seines Felds: über dem Kopf, bei einem
- * hängenden Tier knapp über seinem Sitzplatz, damit es zu ihm gehört und nicht zum leeren Boden darunter
+ * hängenden Tier knapp über seinem Sitzplatz, damit es zu ihm gehört und nicht zum leeren Boden darunter. Wer im
+ * Becken sitzt (Sitzplatz nicht über dem Boden), hat es über dem Kopf wie im Stehen
  */
 export const labelHeight = (a: { species: SpeciesId; mode: string }, c: Cell, hop: number): number => {
   const perch = hangAt(a, c);
-  return perch !== undefined ? perch + HANG_LABEL : hop + 1.05 * SPECIES[a.species].scale * 0.75;
+  return perch !== undefined && perch > 0 ? perch + HANG_LABEL : hop + 1.05 * SPECIES[a.species].scale * 0.75;
 };
 
 /** Erreichbare Felder einer Gegend mit Sitzplatz (je Welt und Gegend einmal gesucht) */

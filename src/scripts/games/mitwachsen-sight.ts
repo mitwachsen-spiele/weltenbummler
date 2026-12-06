@@ -127,7 +127,9 @@ export type Sighted = Rider &
  * neues Feld desselben Ziels schickt den Freund nicht fort, er führt dorthin weiter (Fortschritt ab dem neuen Feld),
  * und solange er führt, bleibt es sein Ziel, auch wenn ein anderes inzwischen näher am Bett läuft. `order`: festes Feld,
  * nach dessen Abstand vom Bett das Ziel eingereiht wird (ohne: sein dem Bett nächstes Feld); wandern die Felder, bleibt
- * so die Reihenfolge der Ziele fest
+ * so die Reihenfolge der Ziele fest. `once`: Es zeigt sich, statt zu rufen (die Tiere der Lava-Welt, #125 Aufgabe 5,
+ * Begegnung A): höchstens ein Ruf je Spieltag, wenn das Kind zum ersten Mal in Hörweite kommt, auch nicht wieder, wenn
+ * es näher kommt
  */
 export type Sight = {
   id: string;
@@ -140,6 +142,7 @@ export type Sight = {
   first?: true;
   roams?: true;
   order?(world: World, s: Sighted): Point | undefined;
+  once?: true;
 };
 
 /**
@@ -434,17 +437,20 @@ function retarget(s: Sighted, world: World, l: Lure, events: Events, sights: rea
  * Darf das Ziel `id` jetzt rufen (#122)? Nur in Hörweite, nur solange das Kind läuft, nicht in einer Ruhe (nach einem
  * Versuch, nach dem Finden), frühestens zum Takt `callNext`, höchstens `CALLS` Mal je Spieltag; danach je einmal,
  * wenn das Kind von selbst `NEARER` Felder näher ist als beim letzten Ruf. Gemessen wird vom Kind zu dem Feld, auf dem
- * das Ziel beim letzten Ruf war (`at`): Ein Tier, das dem stehenden Kind entgegenläuft, zählt nicht als näher
+ * das Ziel beim letzten Ruf war (`at`): Ein Tier, das dem stehenden Kind entgegenläuft, zählt nicht als näher. Mit
+ * `once` (`Sight.once`) ruft es höchstens einmal je Spieltag
  */
 export function callOk(
   s: Pick<Sighted, 'tick' | 'still'> & { player: { x: number; y: number } },
   l: Lure,
   id: string,
   gap: number,
+  once = false,
 ): boolean {
   if (gap > HEAR || !moving(s) || s.tick < l.restUntil) return false;
   if (s.tick < (l.callNext ?? l.callAt + CALL_EVERY)) return false;
   const had = l.calls?.[id];
+  if (once) return !had;
   return !had || had.n < CALLS || dist(s.player, had.at) <= had.gap - NEARER;
 }
 
@@ -474,7 +480,7 @@ export function sightStep(
   if (!l.goal || !sight) return;
   const [x, y] = l.goal.at;
   const gap = dist(s.player, l.goal.at);
-  if (callOk(s, l, sight.id, gap)) {
+  if (callOk(s, l, sight.id, gap, sight.once)) {
     const had = l.calls?.[sight.id];
     // nach `CALLS` Rufen bleibt es dabei: Jeder weitere braucht wieder `NEARER` Felder eigenen Weg
     l.calls = { ...l.calls, [sight.id]: { n: Math.min((had?.n ?? 0) + 1, CALLS), gap, at: l.goal.at } };
