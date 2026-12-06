@@ -14,7 +14,7 @@
 // Bei reduzierter Bewegung steht er in festen Bildern (alle `JUMP` Felder auf den Feldern) ohne Ringe und Wiegen, die
 // Ziffer zeigt er trotzdem. Töne in der C-Pentatonik, leise: die Kesselpfeife G5 → C6 mit „pfff“ auf G6 beim Anfahren,
 // die Töne der Höhepunkte, „Puh“ beim Anlegen; dazwischen still (#122: nichts im Takt, kein „tapp“, er stapft nicht
-// mehr). Kein Rot, kein Feuer, kein Rauch.
+// mehr). Farben Kupfer, Messing und Vanille, Dampf weiß, kein Rauch.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Topfboot)
 
 import { arcAt } from '../../../../lib/games/curve';

@@ -5,10 +5,10 @@
 // erreichbar, niemand wohnt dort), fahren (hinauf und hinunter, aussteigen neben dem Kreis am Ziel, holt das Kind am
 // anderen Halt ab, die erste Fahrt gemerkt), Sehenswürdigkeit, Bild (Topf am Kreis mit goldenem Rand bis zur ersten
 // Fahrt, Bild für Bild glatt wie der Glutballon, Glitzis Platz an der Spitze, Glieder des Arms vom Mast bis zur Spitze,
-// ruhig bei reduzierter Bewegung, kein Rot) und Töne (nur Anheben, oben, Aufsetzen). Reine Regeln über `step` mit der
+// ruhig bei reduzierter Bewegung, kein Aktionsgold) und Töne (nur Anheben, oben, Aufsetzen). Reine Regeln über `step` mit der
 // Lava-Welt und der Fahr-Engine, nur mit Schalter (`tryLive('lava')`). Ganze Welten: Seeds 1–20 im tiefen Lauf.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Point } from '../../../../data/games/mitwachsen';
+import { ACTION_GOLD, type Point } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
@@ -149,17 +149,12 @@ describe('Hebekran: Eintrag', () => {
     expect('laps' in kran).toBe(false); // keine Zahlensteine
   });
 
-  it('kein Rot: Farben von Mast, Arm, Bügel und Seil', () => {
-    const hue = (hex: string) => {
-      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
-      const [max, min] = [Math.max(r, g, b), Math.min(r, g, b)];
-      if (max === min) return -1;
-      const h =
-        max === r ? ((g - b) / (max - min)) % 6 : max === g ? (b - r) / (max - min) + 2 : (r - g) / (max - min) + 4;
-      return (h * 60 + 360) % 360;
-    };
+  it('Farben von Mast, Arm, Bügel und Seil: blaugrauer Stahl, Messing, Basalt und Seil, kein Aktionsgold', () => {
+    // Seit #137 (Lava- und Feuerwelt) ist Rot hier erlaubt; der Kran bleibt Stahl und Messing
     const colors = Object.values(KRAN_COLORS).flatMap((c) => [...c]);
-    expect(colors.filter((c) => hue(c) >= 0 && (hue(c) < 18 || hue(c) > 330))).toEqual([]);
+    expect(colors.filter((c) => c.toLowerCase() === ACTION_GOLD)).toEqual([]);
+    const blueish = (hex: string) => parseInt(hex.slice(5, 7), 16) > parseInt(hex.slice(1, 3), 16);
+    expect(KRAN_COLORS.steel.every(blueish)).toBe(true);
   });
 });
 

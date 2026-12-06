@@ -7,8 +7,7 @@
 // (Aktionsgold: Hier geht es los), Wimpel mit drei Glutkugeln nach der Festfahrt (Aufgabe 10), Glutstein aus nach
 // „Gute Nacht“, die Hülle kurz praller beim „Puff“. Dazu der Basaltkreis an beiden Halten und Pünktchen, der am Halt
 // in der Bucht auf seinem Stein sitzt und grüßt (fünf Punkte, die nacheinander aufleuchten); beim Ereignis (Aufgabe
-// 14) seine fünf Punkte ringsum auf dem Korb. Kein Rot, keine Zähne,
-// keine Stacheln, alles rund.
+// 14) seine fünf Punkte ringsum auf dem Korb. Keine Zähne, keine Stacheln, alles rund.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Glutballon)
 
 import type { Fine, Part } from '../../../../lib/games/front';
@@ -25,7 +24,7 @@ export const BALLON_COLORS = {
   rim: ['#8a5c30', '#b07a45'] as const,
   rope: '#7a5c44',
   stone: LAVA_COLORS.knob,
-  ember: ['#ff9a3a', '#ffc46b'] as const, // glimmt wie eine Laterne, Orange und Honig, nie Rot
+  ember: ['#ff9a3a', '#ffc46b'] as const, // glimmt wie eine Laterne, Orange und Honig
   dark: ['#5a4438', '#6e5446'] as const, // Glutstein nach „Gute Nacht“
   basalt: ['#4a3a32', '#5c4a40'] as const,
   basaltRim: ['#3e302a', '#52423a'] as const,

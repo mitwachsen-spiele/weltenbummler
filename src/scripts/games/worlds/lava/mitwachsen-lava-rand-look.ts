@@ -50,7 +50,7 @@ export const MARK_TALL = 3;
 /**
  * Das hohe Zeichen über dem Sockel, je Art (`note`, die Stelle in `LAVA.marks`): 0 im Dampftal ein schlanker Dampfstein
  * aus Basalt mit einem weißen Wölkchen obenauf, 1 im Säulenfeld die höchste Basaltsäule mit einer Spitze in Vanille
- * (weicher Schein, keine Flamme), 2 im Farnhain ein großer Farn mit Wedeln in Oliv. Mitte des Felds bei (0, 0)
+ * (weicher Schein), 2 im Farnhain ein großer Farn mit Wedeln in Oliv. Mitte des Felds bei (0, 0)
  */
 export function markParts(note: number): readonly Part[] {
   const z = 0.22;

@@ -3,8 +3,9 @@
 // Glutpfütze am Bett (selten, ohne Licht auf dem Boden, bei reduzierter Bewegung nie). Nur mit Schalter (`tryLive('lava')`).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Part } from '../../../../lib/games/front';
+import { ACTION_GOLD } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
-import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
+import { LAVA, LAVA_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import type { RideAt } from '../../mitwachsen-ride-view';
 import { initialState, type State } from '../../mitwachsen-state';
 import { EIS_PACK, LAVA_PACK, worldOf } from '../../test-worlds';
@@ -33,21 +34,15 @@ function inLava(): State {
   const [x, y] = world.homes.lava.bed;
   return { ...initialState(world), sleeping: false, player: { x, y: y + 1, dir: 's' } };
 }
-/** Rot im Sinn des Plans („kein Rot“): kräftiger Rotanteil ohne Grün und Blau */
-const red = (c: string | null | undefined) => {
-  if (!c) return false;
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) as [number, number, number];
-  return r > 150 && g < 0.5 * r && b < 90;
-};
 const colors = (parts: readonly Part[]) => parts.flatMap((p) => [p[6], p[7]]);
 
 describe('Lava-Welt: Wegzeichen und Kochtopfberg', () => {
-  it('drei hohe Wegzeichen (Dampfstein, höchste Säule, großer Farn): höher als alles ringsum, ohne Rot', () => {
+  it('drei hohe Wegzeichen (Dampfstein, höchste Säule, großer Farn): höher als alles ringsum, ohne Aktionsgold', () => {
     for (const note of [0, 1, 2]) {
       const parts = markParts(note);
       const top = Math.max(...parts.map((p) => p[2] + p[5]));
       expect(top, `Art ${note}`).toBeGreaterThanOrEqual(MARK_TALL - 0.1);
-      expect(colors(parts).filter(red), `Art ${note}`).toEqual([]);
+      expect(colors(parts), `Art ${note}`).not.toContain(ACTION_GOLD); // Rot ist seit #137 erlaubt
       expect(
         parts.every((p) => Math.abs(p[0]) <= 0.5 && Math.abs(p[1]) <= 0.5),
         `Art ${note}`,
@@ -91,7 +86,7 @@ describe('Lava-Welt: kleine Fontäne in der Glutpfütze am Bett (Bett-Tor C, sei
     expect(FOUNTAIN.hop + 2 * FOUNTAIN.step).toBeLessThan(FOUNTAIN.every);
   });
 
-  it('der Tropfen über der Pfütze: Honig ohne Rot, ohne Licht auf dem Boden; nie bei reduzierter Bewegung, ruhiger Kamera oder im Schlaf', () => {
+  it('der Tropfen über der Pfütze: in den Farben der Block-Lava, ohne Licht auf dem Boden; nie bei reduzierter Bewegung, ruhiger Kamera oder im Schlaf', () => {
     const world = w();
     const s = inLava();
     const at = { ...AT, now: FOUNTAIN.hop / 2 };
@@ -109,7 +104,9 @@ describe('Lava-Welt: kleine Fontäne in der Glutpfütze am Bett (Bett-Tor C, sei
       expect(drop.glow).toBeUndefined();
       expect(drop.parts.every((p) => !p[9]?.halo)).toBe(true);
     }
-    for (const stage of [0, 1, 2, 3, 4]) expect(colors(dropParts(stage)).filter(red)).toEqual([]);
+    // in den Farben der Block-Lava (seit #137 Aufgabe 3 Feuer: Rot, Orangerot, Gelbweiß)
+    for (const stage of [0, 1, 2, 3, 4])
+      for (const c of colors(dropParts(stage))) expect(Object.values(LAVA_COLORS.glut)).toContain(c);
     expect(fountainBodies(s, world, { ...at, reduced: true })).toEqual([]);
     expect(fountainBodies(s, world, { ...at, calm: true })).toEqual([]);
     expect(fountainBodies({ ...s, sleeping: true }, world, at)).toEqual([]);

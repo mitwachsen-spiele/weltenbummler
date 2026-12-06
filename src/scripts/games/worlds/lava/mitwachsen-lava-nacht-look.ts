@@ -123,7 +123,7 @@ export function countAt(t: number, reduced: boolean): number | undefined {
  * Dampfwolke, darin der Glutsee in sanftem Bernstein mit dem Kochtopfberg auf seiner Insel (#125 Aufgabe 2); drei kleine
  * Wölkchen steigen vom Bett zu ihm auf. Seit #125 Aufgabe 6 steht die Wolke rechts oben über dem Bett (`DREAM_SIDE`), so
  * bleibt links über der Kachelrückwand der kleine Topf mit seinem letzten Dampfring frei zu sehen. Ruhig, ohne Wechsel
- * (auch bei reduzierter Bewegung gleich), nichts Rotes, nichts Begehbares
+ * (auch bei reduzierter Bewegung gleich), Rot nur in den Farben der Glut, nichts Begehbares
  */
 const PX = 0.1;
 const LIFT = 1.55;

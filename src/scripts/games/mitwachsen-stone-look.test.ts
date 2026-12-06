@@ -31,7 +31,7 @@ import { fineBox } from './mitwachsen-fine-chunk-3d';
 import { faces, fightingFaces } from './test-plates';
 import { waystoneBoxes } from './mitwachsen-waystone-look';
 import { before } from './mitwachsen-row';
-import { DOOR, bigGate, type GateRow } from './mitwachsen-gate-look';
+import { DOOR, TORCH, bigGate, type GateRow } from './mitwachsen-gate-look';
 import { anyContext } from './test-canvas';
 import type { Box } from './mitwachsen-view';
 
@@ -207,6 +207,21 @@ describe('Großes Tor in 2D: Tür und Beschläge fein', () => {
   it('ohne Maler (Postkarte) wie bisher flach', () => {
     const { face } = paint(null);
     expect(face).not.toHaveBeenCalled();
+  });
+
+  it('auf den Türmen des Lavators brennt ein festes Feuer (#137 Aufgabe 3), auf den anderen Toren nicht', () => {
+    const fills = (id: GateId) => {
+      const seen: string[] = [];
+      const ctx: CanvasRenderingContext2D = anyContext(() => seen.push(ctx.fillStyle as string));
+      bigGate(ctx, P, world, { deco: 'gatetower', part: { id } } as never, 3, 0, 0, new Map(), null);
+      return new Set(seen);
+    };
+    const lava = fills('lava');
+    for (const c of TORCH.fire) expect(lava.has(c), c).toBe(true); // Rot unten bis Gelbweiß oben
+    expect(lava.has(THEME_COLORS.lava.portal)).toBe(false);
+    const eis = fills('eis');
+    for (const c of TORCH.fire) expect(eis.has(c), c).toBe(false); // in den anderen Welten kein Feuer
+    expect(eis.has(THEME_COLORS.eis.portal)).toBe(true);
   });
 
   it('Bänder in Metallgrau, kein Gold', () => {

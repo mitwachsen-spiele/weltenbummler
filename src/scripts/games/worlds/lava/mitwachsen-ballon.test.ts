@@ -436,6 +436,7 @@ describe('Glutballon: Bild und Töne', () => {
     r = ballonRoute(w)!;
   });
   afterAll(() => forgetWorlds());
+  // Der Ballon und Pünktchen fliegen zur Lichtung, dort gilt „kein Rot“ weiter (auch nach #137)
   const red = (c: string | null | undefined) => {
     if (!c) return false;
     const [rr, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) as [number, number, number];

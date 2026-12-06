@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { BEATS, VOX, parts, type GateCtx } from './mitwachsen-gate-kit';
-import { SIGN_D, SIGN_Y, bands, build, flow, motion, treeAt, voxels, plate } from './mitwachsen-gate-lava';
+import {
+  CROWN_FIRE,
+  FUGE,
+  SIGN_D,
+  SIGN_FIRE,
+  SIGN_Y,
+  bands,
+  build,
+  crownFire,
+  flow,
+  motion,
+  treeAt,
+  voxels,
+  plate,
+} from './mitwachsen-gate-lava';
 import { checkPlate } from './test-plates';
 import { GLOW, PALETTE } from '../../data/games/mitwachsen-portals';
 
@@ -128,8 +142,45 @@ describe('Zugang der Lavaberge: Glutkaskade über Basaltstufen', () => {
   });
 });
 
+describe('Feuer am Lavator (#137 Aufgabe 3)', () => {
+  const red = (c: string) => {
+    const [r, g] = [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16)];
+    return r > 150 && g < 0.5 * r;
+  };
+  it('die Glutkaskade glüht in Feuerfarben: rote Stirnseiten, ein gelbweißer Teich; erkaltet glimmen die Fugen rot', () => {
+    const lava = [...voxels({ open: 0, outline: false, lit: 0, cam: [0, 1] }).voxels()].filter(
+      (v) => v.part === 'bright',
+    );
+    expect(lava.some((v) => red(v.c))).toBe(true);
+    expect(lava.some((v) => v.c === '#ffe07a')).toBe(true);
+    expect(red(FUGE)).toBe(true);
+  });
+
+  it('auf dem Glutstein eine Flamme statt des Topfdeckels: Rot, Orangerot, Gelbweiß, leuchtend', () => {
+    const v = [...voxels({ open: 0, outline: false, lit: 0, cam: [0, 1] }).voxels()];
+    for (const c of Object.values(SIGN_FIRE))
+      expect(
+        v.some((x) => x.c === c && x.part === 'bright'),
+        c,
+      ).toBe(true);
+  });
+
+  it('drei feste Flammen auf der Krone des Glutbaums: unten Rot, die Spitze gelbweiß und leuchtend, über der Krone', () => {
+    const t = treeAt([0, 1]);
+    const fire = crownFire(t, 7);
+    expect(fire).toHaveLength(12);
+    expect(fire.filter((b) => b[6] === CROWN_FIRE[0])).toHaveLength(3);
+    expect(fire.filter((b) => b[8].halo).map((b) => b[6])).toEqual(Array(3).fill(CROWN_FIRE[3]));
+    expect(Math.min(...fire.map((b) => b[1]))).toBeGreaterThanOrEqual(7 - 0.05);
+    expect(Math.max(...fire.map((b) => b[1] + b[4]))).toBeLessThan(7 + 1.4);
+    // nach oben schmaler
+    const mid = fire.slice(0, 4);
+    for (let i = 1; i < 4; i++) expect(mid[i]![3]).toBeLessThan(mid[i - 1]![3]);
+  });
+});
+
 describe('Torplatte vor dem Zugang (lava)', () => {
-  it('Basalt mit warm glimmenden Rissen in Orange und Gelb der Glut, kein Rot; flackert nicht, liegt in der Bucht, höchstens so viele Voxel', () => {
+  it('Basalt mit warm glimmenden Rissen in Orange und Gelb der Glut (wie das Herz der Lava); flackert nicht, liegt in der Bucht, höchstens so viele Voxel', () => {
     expect(checkPlate('lava', plate)).toBeLessThanOrEqual(176);
     const cracks = new Set(plate.mark.join('').replace(/\./g, ''));
     expect([...cracks].sort()).toEqual(['R', 'r']);

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { GAME_COLORS, THEME_COLORS, type GateId } from '../../data/games/mitwachsen';
 import type { Guest } from './mitwachsen-guest-look';
 import { CARD_CELLS, drawFront } from './mitwachsen-postcard';
+import { TORCH } from './mitwachsen-gate-look';
 import { gatePlaces } from './mitwachsen-world';
 
 const DOOR = '#6b4423'; // Vorderseite der Tür (mitwachsen-gate-look.ts)
@@ -72,9 +73,23 @@ describe('Postkarte der Torfront (2D)', () => {
 
   it('die Lage bekommt die Zeichnung gar nicht: jedes Tor in den Farben seiner Welt, sonst gleich', () => {
     expect(drawFront.length).toBe(6); // Canvas, Breite, Höhe, Tor, wie offen, Pinguin; keine Lage
-    const [eis, lava] = [draw('eis'), draw('lava')];
-    expect(eis).not.toEqual(lava);
-    expect(eis.map((r) => [r.x, r.y, r.w, r.h])).toEqual(lava.map((r) => [r.x, r.y, r.w, r.h])); // gleiche Form
+    const [eis, sand, lava] = [draw('eis'), draw('sand'), draw('lava')];
+    expect(eis).not.toEqual(sand);
+    expect(eis.map((r) => [r.x, r.y, r.w, r.h])).toEqual(sand.map((r) => [r.x, r.y, r.w, r.h])); // gleiche Form
+    // das Lavator trägt auf den Türmen ein Feuer in einer Basaltschale statt des Blocks (#137 Aufgabe 3), sonst gleich
+    // ohne die Quader in Farbe des Portals oder des Feuers (samt ihren Schatten in rgba) gleich
+    const shape = (rs: readonly Rect[], id: GateId) => {
+      const drop = new Set<string>([...TORCH.fire, ...TORCH.bowl, THEME_COLORS[id].portal]);
+      let skip = false;
+      return rs
+        .filter((r) => {
+          if (!r.color.startsWith('rgba')) skip = drop.has(r.color);
+          return !skip;
+        })
+        .map((r) => [r.x, r.y, r.w, r.h]);
+    };
+    expect(lava.some((r) => r.color === TORCH.fire[0])).toBe(true);
+    expect(shape(lava, 'lava')).toEqual(shape(eis, 'eis'));
   });
 
   it('offen: die Flügel stehen an den Angeln, in der Mitte der dunkle Gang', () => {

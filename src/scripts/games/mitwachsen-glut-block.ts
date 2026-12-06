@@ -1,16 +1,20 @@
-// Block-Lava (#125, Aufgabe 1): Jede Lava im Spiel ist wieder ein Block mit 8 × 8 Bildpunkten wie der Boden, in
-// Honigfarben statt Rost, und sieht überall gleich aus (Lava-Welt, Lava draußen in der Landschaft, vor dem Lavator).
+// Block-Lava (#125, Aufgabe 1): Jede Lava im Spiel ist wieder ein Block mit 8 × 8 Bildpunkten wie der Boden und sieht
+// überall gleich aus (Lava-Welt, Lava draußen in der Landschaft, vor dem Lavator). Seit #137 Aufgabe 3 in Feuerfarben
+// (Entscheidung des Vaters vom 06.12.2026: „es ist eine Lava- und Feuerwelt“): außen Rot, dann Orangerot, im Herz eine
+// helle, gelbweiße Glut; bis dahin „Schoko und Honig“ ohne Rot.
 // Rein gerechnet, gleich für 2D (mitwachsen-glut-2d.ts) und 3D (mitwachsen-glut-3d.ts):
 // - Bildwechsel: Jede Kachel hat vier Bilder (`GLUT_FRAMES`, ein heller Fleck rückt einen Block weiter, eine eckige Blase
 //   wächst und ist weg). Jedes Feld gehört zu einem von `GLUT_SLOTS` Takten (`slotOf`), jeder Takt wechselt alle 1 bis
 //   1,5 s zu einer eigenen Zeit (`frameOf`): nie alle zugleich. Bei reduzierter Bewegung steht das Bild.
 // - Ringe: Die Farbe hängt vom Abstand zum Ufer ab, in klaren Stufen (`ringOf`): außen tiefes Orange, dann Honig, in der
-//   Mitte ein Herz in Vanille (`GLUT_DAY`). Nie Rot: Grün bleibt in jeder Farbe über 0,5 · Rot.
+//   Mitte ein Herz in Vanille (`GLUT_DAY`); seit #137 außen Rot, dann Orangerot, im Herz Gelbweiß. Nie Schwarz, und das
+//   Herz bleibt das Hellste.
 // - Atmen: Langsam wird nacheinander jeder Ring heller und wieder dunkler, vom Herz nach außen (`breathOf`), alle
 //   `BREATH_MS`; weich an- und abschwellend in `BREATH_LEVELS` kleinen Stufen (nie ein Sprung, kein Blinken); bei
 //   reduzierter Bewegung ruht es.
-// - Herdplatten-Nacht: Zur Bettzeit und nachts mischt sich jeder Ring in `COOL_STEPS` Stufen zu tiefem Bernstein
-//   (`GLUT_NIGHT`); wie stark, sagt die Welt der Lava (`View2D.cool`, `View3D.cool`).
+// - Glut-Nacht (vorher Herdplatten-Nacht): Zur Bettzeit und nachts mischt sich jeder Ring in `COOL_STEPS` Stufen zu
+//   ruhigerer Glut (`GLUT_NIGHT`): Der Rand bleibt leuchtend Rot, das gelbweiße Herz wird Orange; so bleibt die Lava
+//   nachts das Hellste und gut zu lesen. Wie stark, sagt die Welt der Lava (`View2D.cool`, `View3D.cool`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, „Block-Lava“)
 
 import { hash } from '../../lib/games/rng';
@@ -19,25 +23,32 @@ import type { Cell } from './mitwachsen-cell';
 /** Farben eines Rings: Grund, dunkler und heller Fleck (#rrggbb) */
 export type GlutRing = { readonly base: string; readonly dark: string; readonly light: string };
 
-/** So viele Ringe: 0 am Ufer (tiefes Orange), 1 Honig, 2 das Herz (Vanille) */
+/** So viele Ringe: 0 am Ufer (Rot), 1 Orangerot, 2 das Herz (Gelbweiß) */
 export const GLUT_RINGS = 3;
-/** Farben je Ring am Tag */
+/** Farben je Ring am Tag (#137 Aufgabe 3: Feuerfarben) */
 export const GLUT_DAY: readonly GlutRing[] = [
-  { base: '#f7942c', dark: '#ec8424', light: '#ffae48' },
-  { base: '#ffbf3c', dark: '#f8aa34', light: '#ffd35e' },
-  { base: '#ffdf86', dark: '#ffcd62', light: '#fff0c0' },
+  { base: '#ec4a20', dark: '#e0421c', light: '#fa6230' },
+  { base: '#fa7a24', dark: '#f0661e', light: '#ff9638' },
+  { base: '#ffe07a', dark: '#ffc650', light: '#fff6d0' },
 ];
-/** Farben je Ring ganz abgekühlt (Herdplatten-Nacht): tiefer Bernstein, nie Rot und nie Schwarz */
+/**
+ * Farben je Ring ganz abgekühlt (Glut-Nacht): der Rand ein ruhigeres Rot, das Herz Orange; nie Schwarz. Der Rand bleibt
+ * so hell, dass die Kruste davor auch unter dem Abendlicht klar dunkler ist (Browser-Test „Krustensaum …“)
+ */
 export const GLUT_NIGHT: readonly GlutRing[] = [
-  { base: '#c46c14', dark: '#b66312', light: '#d07a1e' },
-  { base: '#d8952c', dark: '#c98626', light: '#e0a234' },
-  { base: '#e8b458', dark: '#dca448', light: '#efc272' },
+  { base: '#dc4820', dark: '#d4421e', light: '#e85a28' },
+  { base: '#ea6424', dark: '#de561e', light: '#f47a30' },
+  { base: '#f8a640', dark: '#f09234', light: '#fcbc58' },
 ];
 /** So viele Stufen hat ein Atemzug bis zum hellsten Ton (feste Farben, Kacheln und Textur bleiben gemerkt) */
 export const BREATH_LEVELS = 3;
 /** So viel wird ein Ring auf der höchsten Stufe heller (Anteil zu `BREATH_TO`); je Stufe ein Drittel davon */
 const BREATH_K = 0.3;
-const BREATH_TO = '#fff6d8';
+/**
+ * Wohin ein Ring beim Atmen glüht, je Ring: Rot zu hellem Orangerot, Orangerot zu Gelb, das Herz zu Weiß (ein Rot, das
+ * zu Weiß gemischt wird, sähe rosa aus)
+ */
+const BREATH_TO = ['#ff8a3c', '#ffc050', '#fffbe8'] as const;
 
 /** Bilder der Kachel: `.` Grund, `d` dunkler Fleck, `e` heller Fleck (Zeile 0 hinten, Spalte 0 links) */
 export const GLUT_FRAMES: readonly (readonly string[])[] = [
@@ -110,7 +121,7 @@ export function ringColors(ring: number, breath: number, step: number): GlutRing
   const [k, b] = [s / COOL_STEPS, (l / BREATH_LEVELS) * BREATH_K];
   const one = (part: keyof GlutRing) => {
     const cooled = hexOf(mixRgb(GLUT_DAY[r]![part], GLUT_NIGHT[r]![part], k));
-    return b ? hexOf(mixRgb(cooled, BREATH_TO, b)) : cooled;
+    return b ? hexOf(mixRgb(cooled, BREATH_TO[r]!, b)) : cooled;
   };
   const pal = { base: one('base'), dark: one('dark'), light: one('light') };
   palettes.set(key, pal);

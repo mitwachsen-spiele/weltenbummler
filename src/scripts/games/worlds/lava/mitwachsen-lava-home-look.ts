@@ -2,7 +2,7 @@
 // des Plans docs/games/lavawelt.md, #96): Kürbisse im Kürbisbeet auf warmer Vulkanerde (voll oder gepflückt),
 // Futterkrippe aus Basalt (leer oder mit Kürbissen), Warmquelle mit lauwarmem Wasser und einem kleinen weißen
 // Dampfwölkchen, runde Steinschale (leer oder voll), das Säulendach (Rückwand aus Basaltsäulen, ihre Mitte trägt das
-// schräge Steinvordach auf zwei Säulen vorn) und Pünktchens warmer Stein. Alles rund und freundlich, nichts Rotes, nichts
+// schräge Steinvordach auf zwei Säulen vorn) und Pünktchens warmer Stein. Alles rund und freundlich, nichts
 // glüht offen (kein `halo`): Orange sind nur die Kürbisse, der warme Stein ist oben nur gedämpft warm. Fein: Stein ohne
 // Muster wie der Klangstein, Kürbisse in Lack, Blätter als Blatt. Rein (ohne DOM und Three.js), Teil des Welt-Pakets der
 // Lava-Welt.

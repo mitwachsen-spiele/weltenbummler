@@ -2,8 +2,8 @@
 // Glutfugen in 2D, 3D und auf der Karte, gemessen gegen Boden und Lava (Kontrast, Farbabstand; Aufgabe 18 von #96). Seit
 // #125 Aufgabe 4 („Lava-Leben“) liegt keine gewürfelte Fülle mehr am Boden: Die Welt hat feste Orte (Dampfgarten,
 // Säulenwald, Obsidianfeld, Glutriss-Platz, Farne im Farnhain, Glutblumen am Rundweg), gleich in jedem Seed, jedes Ding
-// ringsum frei (alles bleibt erreichbar), bis nach hinten verteilt, dazwischen ruhiger Boden. Ihr Bild ohne Rot und Gold,
-// nichts Begehbares leuchtet; das Lava-Leben (Dampf reihum, Glitzern, die große Fontäne im Herz des Sees) ist stumm,
+// ringsum frei (alles bleibt erreichbar), bis nach hinten verteilt, dazwischen ruhiger Boden. Ihr Bild ohne Aktionsgold (Rot
+// ist seit #137 erlaubt), nichts Begehbares leuchtet; das Lava-Leben (Dampf reihum, Glitzern, die große Fontäne im Herz des Sees) ist stumm,
 // wirft kein Licht und ruht bei reduzierter Bewegung, `calm`, nachts und im Schlaf. Ganze Welten: im tiefen Lauf Seeds
 // 1–20 (Regel „Welten bauen ~20 Seeds tief“).
 import { describe, expect, it } from 'vitest';
@@ -133,12 +133,13 @@ describe('Krustensaum: dunkle Kruste mit Glutfugen (Aufgabe 18, seit #125 Ufer A
     for (const g of GLUT) expect(contrast(CRUST.top, g), g).toBeGreaterThanOrEqual(3.4);
     for (const g of GLUT) expect(contrast(CRUST.side, g), g).toBeGreaterThanOrEqual(3);
     expect(contrast(CRUST.top, mapColor({ ...floor, ground: 'lava' })), 'Karte').toBeGreaterThanOrEqual(3.5);
-    // die Glutfuge ist gedämpft: dunkler als jede Farbe der Lava am Tag, kein Rot, kein Gold
+    // die Glutfuge ist ein roter Riss (#137 Aufgabe 3): dunkler als jede Farbe der Lava am Tag, kein Gold
     for (const pal of GLUT_DAY)
       for (const g of Object.values(pal)) expect(luminance(CRUST.fuge)).toBeLessThan(luminance(g));
     expect(GLUT_NIGHT).toHaveLength(3);
     expect(CRUST.fuge).not.toBe(ACTION_GOLD);
-    for (const c of Object.values(CRUST)) expect(reddish(c), c).toBe(false);
+    expect(reddish(CRUST.fuge)).toBe(true); // glüht rot …
+    for (const c of [CRUST.top, CRUST.side]) expect(reddish(c), c).toBe(false); // … in der matten Kruste
     expect(chroma(CRUST.top)).toBeLessThanOrEqual(10); // matt, kein Schein
   });
 
@@ -321,13 +322,13 @@ describe('Orte statt Streu: Bild (#125 Aufgabe 4)', () => {
   });
   const all = (d: Cell['deco']) => [0, 1, 2, 3].flatMap((n) => orteBoxes(cell(d, n), 3, 4) ?? []);
 
-  it('ohne Rot und Gold, im Feld; nur Kelche der Glutblumen und der Glutstern leuchten, nichts Begehbares', () => {
+  it('ohne Aktionsgold, im Feld; nur Kelche der Glutblumen und der Glutstern leuchten, nichts Begehbares', () => {
     const bad: string[] = [];
     for (const d of [...SOLID_ORTE, 'lavafarn'] as const) {
       const boxes = all(d);
       expect(boxes.length, d).toBeGreaterThan(0);
       for (const b of boxes) {
-        for (const col of [b[6], b[7]]) if (reddish(col) || col === ACTION_GOLD) bad.push(`${d}: ${col}`);
+        for (const col of [b[6], b[7]]) if (col === ACTION_GOLD) bad.push(`${d}: ${col}`);
         if (b[0] < 2.95 || b[1] < 3.95 || b[0] + b[3] > 4.05 || b[1] + b[4] > 5.05) bad.push(`${d}: aus dem Feld`);
         if (b[2] + b[5] > 1 + 2.5) bad.push(`${d}: zu hoch`);
       }
@@ -441,8 +442,11 @@ describe('Lava-Leben: stumm und ohne Licht (#125 Aufgabe 4)', () => {
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(20_000 - 100);
     expect(Math.max(...gaps)).toBeLessThanOrEqual(30_000 + 100);
     expect(new Set(gaps.map((g) => Math.round(g / 1000))).size).toBeGreaterThan(3);
-    // das Bild: Farben der Lava, kein Schein, eng bei der Säule, höchstens so hoch wie geplant
-    const glut = new Set(Object.values(C.glut));
+    // das Bild: eine Feuer-Fontäne (#137 Aufgabe 3) in den Farben der Flamme, kein Schein, eng bei der Säule, höchstens
+    // so hoch wie geplant; unten Rot, oben Gelbweiß
+    const glut = new Set(Object.values(C.orte.flame));
+    expect(herzParts(HERZ_STEPS / 2)[0]![6]).toBe(C.orte.flame.red);
+    expect(herzParts(HERZ_STEPS / 2).at(-1)![7]).toBe(C.orte.flame.tip);
     for (let s = 0; s <= HERZ_STEPS; s++)
       for (const p of herzParts(s)) {
         expect(p[9]?.halo).toBeUndefined();

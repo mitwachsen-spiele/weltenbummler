@@ -2,10 +2,12 @@
 // ganz leise, Pünktchens Punkte gehen fünf, vier, drei, zwei, eins aus mit fünf Tönen abwärts (die Ziffer zählt mit);
 // seit #125 Aufgabe 6 alles am Bett: Der kleine Topf auf dem Kachelofen klappt zu („klapp“, ein einziger weicher Ton, der
 // letzte), sein letzter kleiner Dampfring steigt stumm auf; danach steht das Topfboot mit geschlossenem Deckel am Steg;
-// zusammen in der Zeit der guten Nacht (`BEDTIME`); bei reduzierter Bewegung ein ruhiges Bild ohne Wechsel; kein Rot.
+// zusammen in der Zeit der guten Nacht (`BEDTIME`); bei reduzierter Bewegung ein ruhiges Bild ohne Wechsel; Rot nur
+// in den Farben der Glut (seit #137), kein Aktionsgold.
 // Die Sätze zum Vorlesen wortgleich in der Doku. Nur mit dem Schalter (`tryLive('lava')`).
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ACTION_GOLD } from '../../../../data/games/mitwachsen';
 import { LAVA_SPECIES } from '../../../../data/games/mitwachsen-lava';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { LAVA_LINES, LAVA_VOICES } from '../../../../data/games/worlds/lava/mitwachsen-lava-saetze';
@@ -260,7 +262,7 @@ describe('Gute Nacht in der Lava-Welt: Bild', () => {
     expect(sleepers(night, w).map((x) => x.id)).toContain(a.id);
   });
 
-  it('Blick auf den Glutsee: ein ruhiges Schlafbild über dem Bett, solange die Figur dort schläft; kein Rot', () => {
+  it('Blick auf den Glutsee: ein ruhiges Schlafbild über dem Bett, solange die Figur dort schläft; Lava in der Glut-Nacht', () => {
     const w = lavaWorld(1);
     const [bx, by] = w.homes.lava.bed;
     for (const reduced of [false, true])
@@ -269,18 +271,19 @@ describe('Gute Nacht in der Lava-Welt: Bild', () => {
         expect(dream).toMatchObject({ x: bx, y: by, key: 'lava:seebild', parts: LAKE_DREAM });
         expect(dream.z).toBe(w.cell(bx, by).h);
       }
-    expect(colors(LAKE_DREAM).filter((c) => c && reddish(c))).toEqual([]);
+    // Rot nur in der Lava (seit #137 Aufgabe 3 Feuerfarben): in den Farben der Glut-Nacht
+    for (const c of colors(LAKE_DREAM).filter((c) => c && reddish(c))) expect(Object.values(C.cool)).toContain(c);
     expect(colors(LAKE_DREAM)).toEqual(expect.arrayContaining([C.cool.orange, C.berg.top, C.steam.white])); // Berg im See (#125)
     expect(Math.min(...LAKE_DREAM.map((p) => p[2]))).toBeGreaterThan(0.8); // über Bett und Rückwand
     expect(nightBodies({ ...asleep(w, 3), sleeping: false }, w, AT)).toEqual([]);
   });
 
-  it('Pünktchen eingerollt: so viele Punkte in Orange, wie leuchten, die anderen dunkel; kein Rot; der Ring blass', () => {
+  it('Pünktchen eingerollt: so viele Punkte in Orange, wie leuchten, die anderen dunkel; kein Aktionsgold; der Ring blass', () => {
     for (let lit = 0; lit <= 5; lit++) {
       const parts = curledParts(lit);
       expect(parts.filter((p) => p[6] === DOT)).toHaveLength(lit);
       expect(parts.filter((p) => p[6] === DOT_OUT)).toHaveLength(5 - lit);
-      expect(colors(parts).filter((c) => c && reddish(c))).toEqual([]);
+      expect(colors(parts)).not.toContain(ACTION_GOLD);
     }
     // der Ring weiß, nie grau
     for (let s = 1; s <= 4; s++) expect(new Set(colors(lastRingParts(s)))).toEqual(new Set(TOPF_COLORS.steam));
@@ -311,7 +314,7 @@ describe('Gute Nacht in der Lava-Welt: Bild', () => {
       // höchstens gut ein Viertel Feld breit und tief
       expect(Math.max(...ps.flatMap((p) => [Math.abs(p[0]), Math.abs(p[0] + p[3])]))).toBeLessThan(0.15);
       expect(Math.max(...ps.flatMap((p) => [Math.abs(p[1]), Math.abs(p[1] + p[4])]))).toBeLessThan(0.15);
-      expect(colors(ps).filter((c) => c && reddish(c))).toEqual([]);
+      expect(colors(ps)).not.toContain(ACTION_GOLD);
     }
     expect(Math.min(...day.parts.map((p) => p[2]))).toBeCloseTo(NACHT_POT_AT.z, 5);
     expect(NACHT_POT_AT.f).toBeLessThan(-0.35);

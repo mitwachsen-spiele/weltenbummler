@@ -4,7 +4,7 @@
 // die Tests des Zuhauses der Wolkenwelt. Gebaut nur mit dem Schalter (`tryLive('lava')`); ohne ihn bleibt die Welt des
 // Kindes, wie sie ist (mitwachsen-lava-live.test.ts). Ganze Welten: im tiefen Lauf Seeds 1–20.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { GAME_COLORS, type Point } from '../../../../data/games/mitwachsen';
+import { ACTION_GOLD, GAME_COLORS, type Point } from '../../../../data/games/mitwachsen';
 import { HOMES } from '../../../../data/games/mitwachsen-homes';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { LAVA_STONE } from '../../../../data/games/mitwachsen-stories';
@@ -32,11 +32,6 @@ const N4 = [
   [0, 1],
   [0, -1],
 ] as const;
-/** Rot im Sinn des Plans („kein Rot“): kräftiger Rotanteil ohne Grün und Blau */
-const red = (c: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) as [number, number, number];
-  return r > 150 && g < 90 && b < 90;
-};
 
 /** Unter dem Säulendach Steinboden (#125: kein Sand), die Wiese aus Ockergras, Kürbisse und Quelle nicht auf der Wiese */
 function groundFaults(w: World): string[] {
@@ -189,7 +184,7 @@ describe('Lava-Welt, Zuhause: Aussehen in 2D und 3D', () => {
   });
   const DECOS = ['pumpkin', 'basaltcrib', 'warmspring', 'stonebowl', 'pillarroof', 'warmstone'] as const;
 
-  it('jedes Ding des Zuhauses bleibt in seinem Feld (± 0,05), ohne Rot, ohne Leuchten, in 2D und 3D gleich', async () => {
+  it('jedes Ding des Zuhauses bleibt in seinem Feld (± 0,05), ohne Aktionsgold, ohne Leuchten, in 2D und 3D gleich', async () => {
     const v3 = await pack.view3d!();
     for (const deco of DECOS)
       for (const marked of [false, true]) {
@@ -202,10 +197,7 @@ describe('Lava-Welt, Zuhause: Aussehen in 2D und 3D', () => {
         );
         expect(out, deco).toEqual([]);
         for (const b of boxes) {
-          expect(
-            [b[6], b[7]].filter((col) => !!col && red(col)),
-            deco,
-          ).toEqual([]);
+          expect([b[6], b[7]], deco).not.toContain(ACTION_GOLD); // Rot ist seit #137 erlaubt, Gold bleibt der Aktion
           expect(b[9]?.halo, deco).toBeUndefined(); // nichts glüht offen
         }
         const at = { picked: marked ? { [key(x, y)]: 0 } : {} } as never;
@@ -261,6 +253,6 @@ describe('Lava-Welt, Zuhause: Aussehen in 2D und 3D', () => {
     expect(sleeper.at(-1)![6]).toBe(LAVA_BED[3]);
     const back = bench[0]!;
     expect(sleeper[0]![1]).toBeGreaterThanOrEqual(back[1] + back[4]);
-    for (const c of [LAVA_BED[0], LAVA_BED[1], LAVA_BED[3]]) expect(red(c), c).toBe(false);
+    expect([LAVA_BED[0], LAVA_BED[1], LAVA_BED[3]]).not.toContain(ACTION_GOLD);
   });
 });

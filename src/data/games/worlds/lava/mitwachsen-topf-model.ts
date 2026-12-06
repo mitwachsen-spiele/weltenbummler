@@ -4,7 +4,7 @@
 // schwimmt. Zwei Henkel sind seine Ohren, vorn zwei runde Bullaugen als freundliche Augen und darunter die Tülle als Nase, aus der
 // weiße Dampfringe kommen. Der Deckel steht hinten schräg offen wie ein Sonnendach (nie über der Figur: Von oben sieht
 // man das Kind), oben auf ihm der Knauf mit Kesselpfeife; dort sitzt Glitzi (`TOPF_SPARE`). Die Figur sitzt drin auf
-// einem weichen Kissen, der Rand reicht ihr bis zur Brust: geschlossen, nie offen wie eine Lore. Gold nur am Rand und nur bis zur ersten Fahrt. Kein Rot, keine Zähne,
+// einem weichen Kissen, der Rand reicht ihr bis zur Brust: geschlossen, nie offen wie eine Lore. Gold nur am Rand und nur bis zur ersten Fahrt. Kupfer und Messing, keine Zähne,
 // keine Spitzen; der Dampf ist weiß. Dazu die Dampfringe, die große Blase im See und die leuchtende Ziffer der Höhepunkte.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Topfboot)
 
@@ -217,7 +217,7 @@ const NACHT_SHUT: readonly Part[] = dress(
 /**
  * Der kleine Topf der guten Nacht (#125 Aufgabe 6, Gute Nacht A „Kleine Gute Nacht direkt am Bett“): steht oben auf der
  * Kachelrückwand des Kachelofen-Betts, der Deckel offen, bis er zur guten Nacht sachte zuklappt (`shut`); kein Gesicht,
- * kein Rot
+ * Kupfer wie das Topfboot
  */
 export const nachtTopfParts = (shut: boolean): Part[] => [...NACHT_POT, ...(shut ? NACHT_SHUT : NACHT_OPEN)];
 /** Oberkante des kleinen Topfs mit geschlossenem Deckel: dort steigt sein letzter Dampfring auf */

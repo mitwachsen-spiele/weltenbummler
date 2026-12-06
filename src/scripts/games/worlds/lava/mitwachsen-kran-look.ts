@@ -12,7 +12,7 @@
 // Dauer; bei reduzierter Bewegung steht er gleich dort.
 // Bei reduzierter Bewegung steht er in festen Bildern (alle `JUMP` Felder). Töne in der C-Pentatonik, leise: die
 // Spieluhr (Signal C5 → G5 → A5) beim Anheben, oben über dem Berg ein weiches Glockenspiel, „Puh“ beim Aufsetzen, ein
-// leises Gleiten, wenn er leer herbeischwenkt; dazwischen still (#122: nichts im Takt). Kein Rot, kein Feuer, kein Rauch.
+// leises Gleiten, wenn er leer herbeischwenkt; dazwischen still (#122: nichts im Takt). Stahl und Messing, kein Rauch.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Hebekran)
 
 import {

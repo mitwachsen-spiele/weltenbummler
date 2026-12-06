@@ -6,7 +6,7 @@
 // gleitet sie hinab), unten ein weiches Mooskissen. Kullerglut: kleine runde warme Steine, der Kern glimmt gedämpft (nie
 // offen); hineingelaufen kullert der Stein zwei Felder zur Seite und rollt später zurück (bei reduzierter Bewegung ohne
 // Rollen). Steinmännchen: ein flacher Stein, darauf so viele runde graue Basaltkiesel, wie hineingelaufen wurde (bis
-// drei, die Ziffer erscheint kurz). Töne tief und warm in der C-Pentatonik. Kein Rot, keine Flamme, kein Aktionsgold.
+// drei, die Ziffer erscheint kurz). Töne tief und warm in der C-Pentatonik. Kein Aktionsgold, nichts Begehbares glüht.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Spielorte)
 
 import type { Fine, Part } from '../../../../lib/games/front';

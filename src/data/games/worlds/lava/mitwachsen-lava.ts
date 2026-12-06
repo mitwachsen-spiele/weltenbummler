@@ -382,7 +382,10 @@ export const LAVA = {
  * `glint[0]` ms (plus bis `glint[1]` je Splitter) für `glint[2]` ms; eine kleine Fontäne am Ufer hüpft etwa alle
  * `hop[0]` ms (je Fontäne und Runde bis `hop[1]` früher oder später), drei Würfelchen nacheinander, je `hop[3]` ms
  * später, jedes `hop[2]` ms lang; ein Dampffaden über dem See steigt je Runde von `thread[0]` ms einer nach dem anderen
- * (je `thread[1]` ms später), jeder `thread[2]` ms lang
+ * (je `thread[1]` ms später), jeder `thread[2]` ms lang. Feuer (#137 Aufgabe 3): Aus dem Herz des Glutsterns stiebt etwa
+ * alle `funken[0]` ms (je Runde bis `funken[1]` früher oder später) ein Funkenschauer, `funken[2]` ms lang; über der Lava
+ * nah bei der Figur steigen Glutfunken einzeln auf, Funke k alle `glut[0]` + k · `glut[1]` ms, jeder `glut[2]` ms lang;
+ * Flammen wiegen sich alle `flacker` ms eine Stufe weiter (langsam, kein Flackersturm)
  */
 export const LAVA_TIMES = {
   geyser: 9000,
@@ -400,6 +403,9 @@ export const LAVA_TIMES = {
   glint: [5200, 2600, 600] as const,
   hop: [9000, 2500, 1200, 450] as const,
   thread: [15_000, 5000, 6000] as const,
+  funken: [13_000, 3000, 1800] as const,
+  glut: [6000, 900, 2400] as const,
+  flacker: 320,
 } as const;
 
 /** Platz der Lava-Welt hinter ihrem Tor (`Region.room` der Gegend `lava`): Fläche samt Rand, Abstand ringsum */
@@ -410,9 +416,9 @@ export const LAVA_ROOM = {
 };
 
 /**
- * Farben der Lava-Welt (Plan, „Das Grundbild“ und „Farben und Licht“): Basalt schokobraun statt schwarz, Glut wie Honig
- * nur in Orange und Gelb (`THEME_COLORS.lava`), Glanz in Vanille, nie Rot; die Steinknubbel am Geländer dunkel, ihre
- * Laternen (Aufgabe 4) in Vanille
+ * Farben der Lava-Welt (Plan, „Das Grundbild“ und „Farben und Licht“): seit #137 Aufgabe 3 Farbkonzept „Feuer“ (dunkler
+ * Basalt, Rot, Orange, Gelb): Glut in Rot bis Orangerot mit gelbweißem Herz (`glut`, `cool`), Flammen und Funken
+ * (`orte.flame`), Glanz in Vanille; die Steinknubbel am Geländer dunkel, ihre Laternen (Aufgabe 4) in Vanille
  */
 export const LAVA_COLORS = {
   shade: '#2e241f',
@@ -427,22 +433,26 @@ export const LAVA_COLORS = {
   frond: ['#5a4a2c', '#7d9a3c'] as const,
   /**
    * Lava der Lava-Dinge (Mulde und Lavafall des Kochtopfbergs, Blasen): dieselben Farben wie die Ringe der Block-Lava am
-   * Boden (#125, `GLUT_DAY` in src/scripts/games/mitwachsen-glut-block.ts: außen tiefes Orange, Honig, Herz in Vanille),
-   * so sieht jede Lava gleich aus; gleich gehalten durch den Test
+   * Boden (`GLUT_DAY` in src/scripts/games/mitwachsen-glut-block.ts), so sieht jede Lava gleich aus; gleich gehalten
+   * durch den Test. Die Namen sind die Stellen der Ringe von außen nach innen (#125: Orange, Honig, Vanille); seit #137
+   * Aufgabe 3 Feuer: `orange` ist der rote Rand, `yellow` Orangerot, `glint` das gelbweiße Herz
    */
-  glut: { orange: '#f7942c', yellow: '#ffbf3c', glint: '#ffdf86' },
+  glut: { orange: '#ec4a20', yellow: '#fa7a24', glint: '#ffe07a' },
   /**
-   * Herdplatten-Nacht (Aufgabe 9): So dunkel wird die Lava zur Bettzeit und nachts, tiefer Bernstein wie eine
-   * ausgeschaltete Herdplatte, nie Rot und nie Schwarz; wie die Ringe der Block-Lava (`GLUT_NIGHT`)
+   * Glut-Nacht (Aufgabe 9, vorher Herdplatten-Nacht): So wird die Lava zur Bettzeit und nachts, ruhigere Glut, der Rand
+   * Rot, das Herz Orange, nie Schwarz; wie die Ringe der Block-Lava (`GLUT_NIGHT`)
    */
-  cool: { orange: '#c46c14', yellow: '#d8952c', glint: '#e8b458' },
+  cool: { orange: '#dc4820', yellow: '#ea6424', glint: '#f8a640' },
   /** Dampf: Wolken, Ringe und Blasenhauch immer weiß (der Bernsteinabend tönt das ganze Bild, nicht den Dampf) */
   steam: { white: '#ffffff', shade: '#e8eef4' },
   /** Kochtopfberg: Basalt schokobraun, Moospolster in Oliv, die Mulde oben glimmt wie unter einem Topfdeckel */
   berg: { side: '#5a4336', top: '#6e5444', moss: '#7d8a3a' },
   /** Geysirstein: heller runder Stein, dunkles Loch, Ziffer in Vanille (nie Orange) */
   geysir: { side: '#8a7666', top: '#a8927e', hole: '#3a2d26', digit: '#fff3c4' },
-  /** Glutbaum: Stamm dunkel, Krone aus Glut wie eine Laterne: am Tag gedämpft, am Abend hell (keine Flamme) */
+  /**
+   * Glutbaum: Stamm dunkel, Krone aus Glut wie eine Laterne: am Tag gedämpft, am Abend hell; auf der Krone brennen seit
+   * #137 Aufgabe 3 drei Flammen (am Tag klein, am Abend groß; `treeFlameBoxes` in mitwachsen-lava-feuer-look.ts)
+   */
   tree: {
     bark: '#4a352a',
     barkTop: '#5c4434',
@@ -487,8 +497,7 @@ export const LAVA_COLORS = {
   core: '#e8a54a',
   pebble: ['#7d6e64', '#978677'] as const,
   /**
-   * Orte statt Streu (#125 Aufgabe 4): Glutblumen am Rundweg mit Kelchen in Bernstein und Honig (weicher Schein, nie Rot,
-   * keine Flamme), Dampflöcher im Dampfgarten (heller Steinring, dunkles Loch, Dampf weiß aus `steam`), Farn im Farnhain
+   * Orte statt Streu (#125 Aufgabe 4): Glutblumen am Rundweg mit Kelchen in Bernstein und Honig (weicher Schein), Dampflöcher im Dampfgarten (heller Steinring, dunkles Loch, Dampf weiß aus `steam`), Farn im Farnhain
    * in Oliv (flach, leuchtet nie); Säulen des Säulenwalds dunkel aus `basalt` und `shade` (anders als die Orgel), Splitter des
    * Obsidianfelds wie die Rutsche (`obsidian`, Glitzern in `gloss`); der Glutstern: Risse in Honig mit hellem Herz auf
    * einer dunklen Basaltplatte (fest, weicher Schein nur an der Platte, nie auf dem Boden)
@@ -507,6 +516,9 @@ export const LAVA_COLORS = {
      * Vanille; die Risse glühen hell auf (`lit`)
      */
     flame: { red: '#d9381e', ember: '#f0602a', honey: '#ffbf3c', tip: '#fff1c4' },
+    /** Feuer der Lava-Welt (#137 Aufgabe 3): Glutfunken und Funkenschauer, Seite und Oberseite (hell, nie Gold) */
+    spark: ['#ffbf3c', '#fff1c4'] as const,
+    ember: ['#f0602a', '#ffbf3c'] as const,
     lit: ['#ffbf3c', '#fff1c4'] as const,
   },
   /**

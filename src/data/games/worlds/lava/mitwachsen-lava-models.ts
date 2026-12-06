@@ -9,7 +9,7 @@
 // Wölkchen, das schwebt, mit apricotfarbenen Bäckchen), Bernsteinkäfer (zwei glänzende Flügeldecken wie Bonbons in
 // Bernstein, Kopf in Karamell, Fühler mit Knubbeln) und Bimsschäfchen (ein flauschiger, ganz leichter Stein in hellem
 // Bimsgrau mit Gesicht, Poren an den Seiten). Alle rund, aus wenigen Quadern, große Augen mit Glanzpunkt; keine Zähne,
-// Stacheln oder Zacken, kein Rot, keine Flamme und keine Funken, kein Aktionsgold, kein Auge leuchtet. Leuchten dürfen
+// Stacheln oder Zacken, kein Aktionsgold, kein Auge leuchtet (Rot und Feuer sind seit #137 in der Lava-Welt erlaubt). Leuchten dürfen
 // nur kompakte Teile: die Spirale im Haus der Schnecke und die Spitze des Glutkleckses. Die Grundform `LAVA_MODELS`
 // ist der Umriss von „Noch nicht“ und der Leiste (`WorldPack.outlines`); fein (Muster je Material und ein paar
 // Zusatzquader in der Hülle) sind `LAVA_FINE_MODELS`; Wasserschwein und Badeäffchen sitzen im warmen Becken
@@ -42,7 +42,7 @@ export const LAVA_ANIMAL_COLORS = {
   monkeyDark: '#7e6f63',
   apricot: '#f5c49a',
   steam: '#ffffff',
-  orange: '#f29a3a', // die Orange auf dem Kopf eines Wasserschweins (Orange, nie Rot)
+  orange: '#f29a3a', // die Orange auf dem Kopf eines Wasserschweins (Orange)
   orangeTop: '#f7b05a',
   leaf: '#6fae4a',
   // Glutklecks: Honig wie die Block-Lava (unten tiefer, oben heller), Spitze in Vanille (glimmt weich), Glanz in Creme

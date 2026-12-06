@@ -5,7 +5,8 @@
 // 3D-Torhäuser baut mitwachsen-gatehouse.ts. Die Postkarte der Torfront (mitwachsen-postcard.ts) zeichnet mit `bigGate`
 // jedes Tor wie eines im Norden, also von vorn. Fein (Entwurf „Feine Grafik“, Paket P7) sind nur Tür und Beschläge,
 // wenn ein Maler mitkommt (`door`): Holz mit Fugen zwischen den Feldern, Eisenbänder aus Metall mit je einer Niete; Türme,
-// Torbogen und Zeichen bleiben Block wie alle Torhäuser.
+// Torbogen und Zeichen bleiben Block wie alle Torhäuser. Auf den Türmen des Lavators brennt seit #137 Aufgabe 3 ein Feuer
+// in einer Basaltschale (`TORCH`), die anderen Tore tragen ihren Block in der Farbe des Portals.
 // Spezifikation: docs/specs/mitwachsen.md („Was angezeigt wird“: Große Tore)
 
 import { box, type Fine, type FinePainter, type Projection } from '../../lib/games/front';
@@ -54,6 +55,22 @@ function doorPart(
   }
 }
 
+/**
+ * Feuer auf den Türmen des Lavators (#137 Aufgabe 3, Entscheidung des Vaters vom 06.12.2026: in der Lava-Welt echtes
+ * Feuer): eine Schale aus dunklem Basalt, darin eine feste Flamme aus Blöcken, unten Rot, darüber Orangerot und Honig,
+ * oben gelbweiß (wie die Flammen der Lava-Welt, `LAVA_COLORS.orte.flame`); sie steht still, nichts flackert
+ */
+export const TORCH = { bowl: ['#30251f', '#4a3a32'], fire: ['#d9381e', '#f0602a', '#ffbf3c', '#fff1c4'] } as const;
+function torch(ctx: CanvasRenderingContext2D, P: Projection, x: number, y: number, z: number) {
+  const [bowl, rim] = TORCH.bowl;
+  const [red, ember, honey, tip] = TORCH.fire;
+  box(ctx, P, x + 0.2, y + 0.2, z, 0.6, 0.6, 0.18, bowl, rim);
+  box(ctx, P, x + 0.27, y + 0.27, z + 0.18, 0.46, 0.46, 0.3, red, ember);
+  box(ctx, P, x + 0.33, y + 0.33, z + 0.48, 0.34, 0.34, 0.28, ember, honey);
+  box(ctx, P, x + 0.39, y + 0.39, z + 0.76, 0.22, 0.22, 0.22, honey, tip);
+  box(ctx, P, x + 0.45, y + 0.45, z + 0.98, 0.1, 0.1, 0.14, tip, tip);
+}
+
 /** Umriss des Pinguins auf dieser Tür: solange er hierher führt und die Tür noch zu ist */
 const outlineOn = (guest: Guest | null, id: GateId, open: number) =>
   guest?.gate === id && open === 0 ? guest.outline : null;
@@ -79,7 +96,8 @@ export function bigGate(
   if (c.deco === 'gatetower') {
     const theme = THEME_COLORS[c.part!.id];
     box(ctx, P, x, y, h, 1, 1, 6.6, theme.side, theme.top);
-    box(ctx, P, x + 0.3, y + 0.3, h + 6.6, 0.4, 0.4, 0.6, theme.portal);
+    if (c.part!.id === 'lava') torch(ctx, P, x, y, h + 6.6);
+    else box(ctx, P, x + 0.3, y + 0.3, h + 6.6, 0.4, 0.4, 0.6, theme.portal);
     return;
   }
   const g = world.gates.get(c.gate!)!;

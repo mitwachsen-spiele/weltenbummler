@@ -6,10 +6,10 @@
 // auch bei Druck; an der Tierinsel gilt die Glutschnecke als getroffen), Zahlensteine wählen die Runden, Sehenswürdigkeiten,
 // Bild (Topf vor dem Steg mit goldenem Rand bis zur ersten Fahrt, ohne Beine, unterwegs mit Figur, Glitzis Platz auf dem
 // Knauf, Bild für Bild glatt wie der Glutballon, langsamer an den Höhepunkten, Ziffer und Ringe dort, ruhig bei
-// reduzierter Bewegung, kein Rot) und Töne (nur Anfahren, Höhepunkte, Ankommen). Reine Regeln über `step` mit der
+// reduzierter Bewegung, kein Aktionsgold außer dem Rand) und Töne (nur Anfahren, Höhepunkte, Ankommen). Reine Regeln über `step` mit der
 // Lava-Welt und der Fahr-Engine, nur mit Schalter (`tryLive('lava')`). Ganze Welten: Seeds 1–20 im tiefen Lauf.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Point } from '../../../../data/games/mitwachsen';
+import { ACTION_GOLD, type Point } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
@@ -163,22 +163,13 @@ describe('Topfboot: Eintrag', () => {
     expect('ready' in topf).toBe(false); // er ist immer da (`RideSpec.always`), kein Bote
   });
 
-  it('kein Rot: Farben des Topfs, der Blase und der Ziffer sind warm, aber nie rot; der Dampf ist weiß', () => {
-    const hue = (hex: string) => {
-      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
-      const [max, min] = [Math.max(r, g, b), Math.min(r, g, b)];
-      if (max === min) return -1; // grau oder weiß
-      const h =
-        max === r ? ((g - b) / (max - min)) % 6 : max === g ? (b - r) / (max - min) + 2 : (r - g) / (max - min) + 4;
-      return (h * 60 + 360) % 360;
-    };
+  it('Farben: Kupfer, Messing, Vanille und Glas, kein Aktionsgold (Gold nur am Rand bis zur ersten Fahrt, im Bild); der Dampf ist weiß', () => {
+    // Seit #137 (Lava- und Feuerwelt) ist Rot hier erlaubt; der Topf bleibt trotzdem Kupfer, Messing und Vanille
     const colors = Object.values(TOPF_COLORS).flatMap((c) => (typeof c === 'string' ? [c] : [...c]));
-    const red = colors.filter((c) => {
-      const h = hue(c);
-      return h >= 0 && (h < 18 || h > 330);
-    });
-    expect(red).toEqual([]);
-    expect(TOPF_COLORS.steam.every((c) => hue(c) < 0 || parseInt(c.slice(1, 3), 16) > 0xf0)).toBe(true);
+    expect(colors.filter((c) => c.toLowerCase() === ACTION_GOLD)).toEqual([]);
+    expect(
+      TOPF_COLORS.steam.every((c) => parseInt(c.slice(1, 3), 16) > 0xf0 && parseInt(c.slice(5, 7), 16) > 0xf0),
+    ).toBe(true);
   });
 });
 
