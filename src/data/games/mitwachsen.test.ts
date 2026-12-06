@@ -39,16 +39,19 @@ describe('Gegenden und Tore', () => {
 });
 
 describe('Was ein Klangstein erzählt (told)', () => {
-  it('die zweite Fassung je Tor, wenn es eine gibt und das Tor offen ist: Eis-, Höhlen- und Wolken-Geschichte', () => {
+  it('die zweite Fassung je Tor, wenn es eine gibt und das Tor offen ist: Eis-, Höhlen-, Wolken- und Lava-Geschichte', () => {
     expect(openStory('eis')).toBe('eis-offen');
     expect(openStory('hoehle')).toBe('hoehle-offen');
     expect(openStory('wolken')).toBe('wolken-offen');
     expect(told('wolken', ['wolken'])).toBe('wolken-offen');
+    expect(openStory('lava')).toBe('lava-offen'); // seit #125 Aufgabe 6
+    expect(told('lava', [])).toBe('lava');
+    expect(told('lava', ['lava'])).toBe('lava-offen');
     expect(
       GATES.filter((g) => openStory(g.id))
         .map((g) => g.id)
         .sort(),
-    ).toEqual(['eis', 'hoehle', 'wolken']);
+    ).toEqual(['eis', 'hoehle', 'lava', 'wolken']);
     expect(told('eis', [])).toBe('eis');
     expect(told('eis', ['eis'])).toBe('eis-offen');
     expect(told('hoehle', ['eis'])).toBe('hoehle'); // Höhlentor zu: die erste Fassung

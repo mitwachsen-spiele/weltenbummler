@@ -350,6 +350,7 @@ export function buildLava(
   placePlay(at, map, put); // Spielorte (Aufgabe 10): Zahlenpfad, Säulenorgel, Obsidianrutsche, Kullerglut, Steinmännchen
   placeOrte([...lavaPlan().values()], at, map); // Orte statt Streu (#125 Aufgabe 4): Glutstern, Dampfgarten, Säulen, Obsidian, Glutblumen
   placePool(at, map); // das warme Becken am See (#125 Aufgabe 5): Sitzplätze für Wasserschwein und Badeäffchen
+  placeGateStone(at, map, put); // Klangstein des Tors rechts der Mündung (#125 Aufgabe 6), zweite Fassung `lava-offen`
   const reach = reachOf(home.wake, map);
   // was man nicht erreicht, wird Klippe: keine Ecke, die man sieht, aber nie betritt
   for (const k of realm) {
@@ -383,6 +384,22 @@ export function buildLava(
     stone: at(...LAVA.gateStone),
     more: [['lavabett', [bed[0] + LAVA_STONE[0], bed[1] + LAVA_STONE[1]]]], // Klangstein am Kachelofen-Bett
   };
+}
+
+/**
+ * Der Klangstein des Lavators in der Lava-Welt (#125 Aufgabe 6, `LAVA.gateStone`): rechts der Mündung in der Bucht, fern
+ * vom Zuhause, auf ebenem Basalt in Höhe des Bodens; er erzählt die zweite Fassung der Lava-Geschichte (`lava-offen`, wie
+ * `behind` sie einträgt). Ein Brocken, der dort lag, weicht
+ */
+export function placeGateStone(
+  at: (u: number, o: number) => Point,
+  map: Map<string, Cell>,
+  put: (p: Point, c: Cell) => void,
+) {
+  const p = at(...LAVA.gateStone);
+  const c = map.get(key(...p));
+  const h = c && c.region === 'lava' && c.ground !== 'lava' ? c.h : LAVA.floor;
+  put(p, { h, ground: 'basalt', deco: 'klangstein', region: 'lava', solid: true, biome: 'lava', story: 'lava-offen' });
 }
 
 /**

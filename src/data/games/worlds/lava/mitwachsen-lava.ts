@@ -151,7 +151,10 @@ export const LAVA = {
   crane: { at: [-11, 38] as Spot, r: 1, halt: [-8, 32] as Spot, top: [-17, 35] as Spot, clear: 0.7 },
   /** Halt des Glutballons in der Bucht (Basaltkreis, Aufgabe 6): `r` Felder ringsum eben und frei, rechts neben dem Zuhause */
   balloon: { at: [8, 11] as Spot, r: 1 },
-  /** Platz des Klangsteins des Tors (zweite Fassung, sobald es die Geschichte gibt): rechts der Mündung, fern vom Zuhause */
+  /**
+   * Platz des Klangsteins des Tors (zweite Fassung `lava-offen`, seit #125 Aufgabe 6): rechts der Mündung in der Bucht,
+   * fern vom Zuhause
+   */
   gateStone: [5, 3] as Spot,
   /**
    * Zuhause im Dampftal (Aufgabe 2), Lagen relativ zum Bett im Raster der Karte wie `HOMES` (dort Futterkrippe, Steinschale

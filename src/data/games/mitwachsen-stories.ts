@@ -5,7 +5,8 @@
 // Lokschuppen ab Bau 2 (worlds/bahn/mitwachsen-stones.ts), und der Stein am Grubenhalt, den der Maulwurf mit dem
 // Glitzergang bringt (`grube`, Paket der Grubenbahn, worlds/grube/mitwachsen-funkel.ts), und der Stein am Wolkenbett
 // der Wolkenwelt (`wolkenbett`, Paket der Wolkenwelt, hinter `WOLKEN_LIVE`) und der Stein am Kachelofen-Bett der
-// Lava-Welt (`lavabett`, Paket der Lava-Welt, hinter `LAVA_LIVE`). Läuft die Figur hinein, erklingt die
+// Lava-Welt (`lavabett`, Paket der Lava-Welt, hinter `LAVA_LIVE`); seit #125 Aufgabe 6 die zweite Fassung der Lava-Geschichte
+// (`lava-offen`) am offenen Lavator und an der Mündung in der Lava-Welt. Läuft die Figur hinein, erklingt die
 // Melodie des Ortes, später danach die eingesprochene Geschichte. Titel und Texte stehen in mitwachsen-story-texts.ts
 // (nicht im Spiel, das nur Melodie und Aufnahme spielt).
 // Aufnahmen: public/games/mitwachsen/stimme/<id>.m4a ablegen und hier bei `voice` eintragen (ein Test prüft die Datei).
@@ -18,6 +19,7 @@ export type StoryId =
   | 'eis-offen'
   | 'hoehle-offen'
   | 'wolken-offen'
+  | 'lava-offen'
   | 'lichtgeister'
   | 'lokschuppen'
   | 'bahnhof'
@@ -117,6 +119,21 @@ const CLOUD_MELODY: Melody = {
   ],
 };
 
+/** Melodie der Lava-Geschichte, beide Fassungen: tief und gemütlich brummend */
+const LAVA_MELODY: Melody = {
+  wave: 'triangle',
+  gap: 0.06,
+  notes: [
+    [C3, 0.32, 0.2],
+    [G3, 0.32, 0.2],
+    [C4, 0.4],
+    [G3, 0.32, 0.2],
+    [A3, 0.32, 0.2],
+    [G3, 0.32, 0.2],
+    [C3, 0.8, 0.2],
+  ],
+};
+
 export const STORIES: Record<StoryId, Story> = {
   bett: {
     // Schlaflied: langsam und weich
@@ -178,20 +195,11 @@ export const STORIES: Record<StoryId, Story> = {
     },
   },
   lava: {
-    // tief und gemütlich brummend
-    melody: {
-      wave: 'triangle',
-      gap: 0.06,
-      notes: [
-        [C3, 0.32, 0.2],
-        [G3, 0.32, 0.2],
-        [C4, 0.4],
-        [G3, 0.32, 0.2],
-        [A3, 0.32, 0.2],
-        [G3, 0.32, 0.2],
-        [C3, 0.8, 0.2],
-      ],
-    },
+    melody: LAVA_MELODY,
+  },
+  // Zweite Fassung der Lava-Geschichte (Pünktchen hat das Tor geöffnet, #125 Aufgabe 6), an der Mündung in der Lava-Welt
+  'lava-offen': {
+    melody: LAVA_MELODY,
   },
   hoehle: {
     melody: CAVE_MELODY,
@@ -347,7 +355,7 @@ export const STORIES: Record<StoryId, Story> = {
 };
 
 /**
- * Zweite Fassung der Geschichte eines Tors, „Wenn das Tor offen ist“ (`<tor>-offen`: Eis, Höhle und Wolken);
+ * Zweite Fassung der Geschichte eines Tors, „Wenn das Tor offen ist“ (`<tor>-offen`: Eis, Höhle, Wolken und Lava);
  * undefined, wenn es keine gibt. Sie erzählen der Stein vor dem offenen Tor und der Stein am Bett der Welt dahinter.
  */
 export function openStory(gate: GateId): StoryId | undefined {
