@@ -19,7 +19,8 @@
 // am Rand, hohe Wegzeichen auch über dem Nebel, die kleine Fontäne in der Glutpfütze am Bett
 // (mitwachsen-lava-rand-look.ts); die Basaltbrücken fallen weg. #125 Aufgabe 5 (Tiere und Wesen): das warme Becken am See
 // und der Schimmer über Wesen, die das Kind noch nicht getroffen hat (mitwachsen-lava-tiere-look.ts), Pünktchen als
-// größerer Hüter am Bett mit Freudenhüpfer (`cheer`, mitwachsen-puenktchen-look.ts).
+// größerer Hüter am Bett mit Freudenhüpfer (`cheer`, mitwachsen-puenktchen-look.ts). #137 Aufgabe 2: Orte, die
+// antworten, und die Plattenreihe, die unter den Füßen klingt (mitwachsen-lava-antwort-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
 import { LAVA_BED, LAVA_COLORS } from '../../../../data/games/worlds/lava/mitwachsen-lava';
@@ -49,6 +50,7 @@ import {
 } from './mitwachsen-lava-spielorte-look';
 import { bedPotBodies, lavaNight, nightBodies } from './mitwachsen-lava-nacht-look';
 import { glintBodies, herzBodies, hopBodies, orteDeco, threadBodies, ventBodies } from './mitwachsen-lava-orte-look';
+import { answerBodies, answerScore, tritt } from './mitwachsen-lava-antwort-look';
 
 /** Töne von Geysiren, Blasen und Schlamm (je Wolke bzw. Blase einmal) */
 const sound = new WetterSound();
@@ -138,6 +140,8 @@ export const view: View2D = {
     ...herzBodies(state, world, at), // und die große Fontäne im Herz des Glutsees
     ...poolBodies(state, world, at), // Tiere und Wesen (#125 Aufgabe 5): das warme Becken am See,
     ...shimmerBodies(state, world, at), // der Schimmer über jedem Wesen, das das Kind noch nicht getroffen hat
+    ...answerBodies(state, world, at), // kein stummer Platz (#137 Aufgabe 2): Orte, die antworten,
+    ...tritt.bodies(world, at), // und die Plattenreihe vor dem Lavator
   ],
   // Wetter und Licht; die Höhepunkte des Topfboots unterwegs, das Glockenspiel des Hebekrans oben
   ambient: (world, state, now, explored, still) => [
@@ -145,6 +149,7 @@ export const view: View2D = {
     ...topfSound.ambient(world, state),
     ...kranSound.ambient(state, world),
     ...cheer.step(state, world, now), // Pünktchen freut sich am Bett über ein neues Wesen (#125 Aufgabe 5)
+    ...tritt.step(state, world, now), // die Plattenreihe vor dem Lavator klingt unter den Füßen (#137 Aufgabe 2)
   ],
   // ein Geysirstein pustet, ein Zahlenstein klingt, eine Art, die noch niemand getroffen hat, ruft an ihrem
   // Lieblingsort (Aufgabe 3), Pünktchen antwortet am warmen Stein
@@ -157,7 +162,7 @@ export const view: View2D = {
           ? meetScore(e.voice)
           : e.type === 'punkt'
             ? dayScore()
-            : playScore(e),
+            : (answerScore(e) ?? playScore(e)),
   rideFx: (e, state) => ballonFx(e, state) ?? topfFx(e) ?? kranFx(e) ?? obsidianFx(e),
   // im Kachelofen-Bett „Gute Nacht, Lava-Welt“ (Aufgabe 10), im Bett der Lichtung der Glutballon
   goodNight: (state, world) => lavaNight(state, world) ?? ballonGoodNight(state, world),

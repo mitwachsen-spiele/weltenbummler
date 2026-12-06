@@ -27,7 +27,9 @@
 // Begegnung (`MEET_SIGHTS`, mitwachsen-lava-tiere.ts); seit #125 Aufgabe 5 vier Tiere und vier Lava-Wesen, jedes bei
 // seinem Lava-Ding, Wasserschwein und Badeäffchen im warmen Becken (`roosts`), die Wesen zeigen sich statt zu rufen. Aufgabe 10: die Spielorte (mitwachsen-lava-spielorte.ts:
 // Zahlenpfad, Säulenorgel, Obsidianrutsche als weiteres Fahrzeug in `rules.more`, Kullerglut, Steinmännchen; alle
-// Sehenswürdigkeiten) und die gute Nacht am Kachelofen-Bett (mitwachsen-lava-nacht-look.ts, nur Bild und Ton).
+// Sehenswürdigkeiten) und die gute Nacht am Kachelofen-Bett (mitwachsen-lava-nacht-look.ts, nur Bild und Ton). #137
+// Aufgabe 2: kein stummer Platz, Glutstern, Dampfgarten, Becken, Blubberschlamm und Plattenreihe antworten
+// (mitwachsen-lava-antwort.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -58,6 +60,7 @@ import {
 import { MEET_SIGHTS } from './mitwachsen-lava-tiere';
 import { GEYSER_SIGHT, geyserBump } from './mitwachsen-lava-wetter';
 import { PLAY_SIGHTS, kullerBump, obsidian, playBump } from './mitwachsen-lava-spielorte';
+import { answerBump } from './mitwachsen-lava-antwort';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
   id: 'lava',
@@ -75,6 +78,7 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
       topfBump(s, c, x, y, events, move) ||
       kullerBump(s, c, x, y, events, move) ||
       playBump(s, c, x, y, events, move) ||
+      answerBump(s, c, x, y, events, move) || // kein stummer Platz (#137 Aufgabe 2, mitwachsen-lava-antwort.ts)
       punktBump(s, c, x, y, events, move), // Pünktchen auf seinem warmen Stein antwortet (Nachtrag zu #96)
     herald: PUNKT_RULES,
     ritual: GLUT,

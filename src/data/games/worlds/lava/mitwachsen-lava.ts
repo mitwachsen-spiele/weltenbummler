@@ -501,6 +501,13 @@ export const LAVA_COLORS = {
     hole: '#3a2d26',
     fern: ['#5f7a2e', '#7d9a3c'] as const,
     crack: ['#f7942c', '#ffbf3c'] as const,
+    /**
+     * Kein stummer Platz (#137 Aufgabe 2): Der Glutstern antwortet mit einer kleinen Feuerfontäne (in der Lava-Welt seit
+     * dem 06.12.2026 erlaubt): unten Rot, darüber Orangerot und Honig, oben eine Spitze in Vanille; Funken in Honig und
+     * Vanille; die Risse glühen hell auf (`lit`)
+     */
+    flame: { red: '#d9381e', ember: '#f0602a', honey: '#ffbf3c', tip: '#fff1c4' },
+    lit: ['#ffbf3c', '#fff1c4'] as const,
   },
   /**
    * Das warme Becken (#125 Aufgabe 5): niedriger Steinrand wie die Dampflöcher (Seite, oben), lauwarmes Wasser in hellem

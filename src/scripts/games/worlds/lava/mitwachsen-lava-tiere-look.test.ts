@@ -166,16 +166,28 @@ describe('Das warme Becken am See (#125 Aufgabe 5, Tierleben A)', () => {
     const w = lavaWorld(1);
     const s = awake(w);
     const bodies = poolBodies(s, w, AT);
-    const pool = bodies.find((b) => b.id === 'lava:becken')!;
-    expect(pool.foot).toBe(0);
+    const rows = bodies.filter((b) => b.id.startsWith('lava:becken:reihe:'));
     const cells = poolCells(w);
-    expect(pool.x).toBeCloseTo(Math.min(...cells.map((p) => p[0])) + 1);
-    expect(pool.y).toBeCloseTo(Math.min(...cells.map((p) => p[1])) + 1);
-    const water = pool.parts.filter((p) => p[6] === LAVA_COLORS.pool.water[0]);
-    expect(water).toHaveLength(1);
-    expect(water[0]![5]).toBe(WATER_TOP);
-    expect(Math.max(...pool.parts.map((p) => p[2] + p[5]))).toBe(RIM_TOP);
-    expect(pool.parts.some((p) => p[9]?.halo)).toBe(false); // nichts leuchtet
+    const [x0, y0] = [Math.min(...cells.map((p) => p[0])), Math.min(...cells.map((p) => p[1]))];
+    // je Reihe ein Stück, genau in seiner Reihe (2D zeichnet es dort vor der Figur und den Tieren darin) und mitten über
+    // seinen Feldern (ein Körper steht mit x, y auf der Mitte eines Felds): 2 Felder breit, also ein halbes Feld neben dem
+    // ersten (#137 Aufgabe 2: vorher lag es ein halbes Feld daneben, wer hineinlief, stand am Rand, und in 2D lag das
+    // Becken über der Figur in der vorderen Reihe)
+    expect(rows.map((b) => b.y)).toEqual([y0, y0 + 1]);
+    for (const pool of rows) {
+      expect(pool.foot).toBe(0);
+      expect(pool.x).toBeCloseTo(x0 + 0.5);
+      const water = pool.parts.filter((p) => p[6] === LAVA_COLORS.pool.water[0]);
+      expect(water).toHaveLength(1);
+      expect(water[0]![5]).toBe(WATER_TOP);
+      expect(Math.max(...pool.parts.map((p) => p[2] + p[5]))).toBe(RIM_TOP);
+      expect(pool.parts.some((p) => p[9]?.halo)).toBe(false); // nichts leuchtet
+    }
+    // das Wasser geht ohne Rand von Reihe zu Reihe: vorn (Süden, +x im Modell) endet es in der ersten Reihe am Feldrand,
+    // hinten in der zweiten ebenso, sonst liegt dort der Rand
+    const waterOf = (b: (typeof rows)[number]) => b.parts.find((p) => p[6] === LAVA_COLORS.pool.water[0])!;
+    expect(waterOf(rows[0]!)[0] + waterOf(rows[0]!)[3]).toBeCloseTo(0.5);
+    expect(waterOf(rows[1]!)[0]).toBeCloseTo(-0.5);
     const wisps = bodies.filter((b) => b.id.startsWith('lava:becken:dampf'));
     expect(wisps).toHaveLength(2);
     for (const b of wisps) for (const p of b.parts) expect(['#ffffff', LAVA_COLORS.steam.shade]).toContain(p[6]);
@@ -183,7 +195,7 @@ describe('Das warme Becken am See (#125 Aufgabe 5, Tierleben A)', () => {
       poolBodies(s, w, { ...AT, now, reduced }).find((b) => b.id === 'lava:becken:dampf:0')!.z;
     expect(z(0)).not.toBeCloseTo(z(1300), 3);
     expect(z(0, true)).toBeCloseTo(z(1300, true));
-    expect(view.bodies?.(s, w, AT).some((b) => b.id === 'lava:becken')).toBe(true);
+    expect(view.bodies?.(s, w, AT).some((b) => b.id === 'lava:becken:reihe:0')).toBe(true);
     // außerhalb der Lava-Welt nichts
     expect(poolBodies({ ...s, player: { ...s.player, x: 0, y: 0 } }, w, AT)).toEqual([]);
   });

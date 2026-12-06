@@ -163,8 +163,10 @@ export const RULES: Rule[] = [
     // 100,6 KB (04.12.2026, Aufgabe 14, mit dem Ballon zum Tor: Strecken von jedem Bett, Weg hinaus `wayOut`, Lockruf,
     // Pünktchen führt, auf Aufgabe 19): unter 3 % Luft, darum gemessen + 10 %. Gemessen 109,3 KB (05.12.2026, Aufgabe 18,
     // Krustensaum in eigener Farbe und Fülle am Boden: Glutblumen, Bernsteinsteine, Dampflöcher, Farn, Gras, Moos,
-    // Kiesel, auf Aufgabe 15): 1,3 % Luft, darum gemessen + 10 %
-    budget: 120.2 * 1024,
+    // Kiesel, auf Aufgabe 15): 1,3 % Luft, darum gemessen + 10 %. Gemessen 122,5 KB (06.12.2026, #137 Aufgabe 2, kein
+    // stummer Platz: Glutstern mit Feuerfontäne, Dampfgarten, Dampfloch, Becken, Blubberschlamm und Plattenreihe
+    // antworten, auf #137 Aufgabe 1 mit 116,8 KB): über der Grenze, darum gemessen + 10 %
+    budget: 134.8 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
