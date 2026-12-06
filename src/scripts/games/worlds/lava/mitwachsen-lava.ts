@@ -6,7 +6,7 @@
 // Kochtopfbergs (zu Fuß nicht erreichbar), darum der Rundweg aus hellen Basaltplatten (zugleich der Ring des Stapftopfs,
 // `Cell.lane`, Aufgabe 7) und an ihm die Gegenden mit je einem hohen Wegzeichen: links der Terrassenberg (vier Terrassen,
 // je eine Stufe), rechts das Säulenfeld, hinten der Farnhain; am Ostufer der Platz des Drehkrans (Aufgabe 8), in der
-// Bucht der Halt des Glutballons (Aufgabe 6). Lava ist Gelände auf Höhe 0 (nie begehbar), um jede Lava läuft ein Feld
+// Bucht der Halt des Glutballons (Aufgabe 6); feste Orte statt Streu bis nach hinten (#125 Aufgabe 4, mitwachsen-lava-orte.ts). Lava ist Gelände auf Höhe 0 (nie begehbar), um jede Lava läuft ein Feld
 // breit der begehbare Krustensaum auf Höhe 1: Das Kind steht nie direkt an der Glut. Ringsum endet die Welt mit Lava
 // (Rand A und Wand A als ein Rand): hinter dem Saum `LAVA.margin` − 1 Felder Lava, ganz außen eine feste Dampfbank
 // (`dampfbank`); beides antwortet beim Dagegenlaufen als Rand der Art `lava` (mitwachsen-edge.ts), hinter der Dampfbank
@@ -29,7 +29,7 @@ import { placeTopf } from './mitwachsen-topf-place';
 import { placeKran } from './mitwachsen-kran-place';
 import { placePlay } from './mitwachsen-lava-spielorte-place';
 import { spawnsOf } from './mitwachsen-lava-tiere';
-import { adornLava, placeGlow } from './mitwachsen-lava-fill';
+import { placeFarn, placeOrte } from './mitwachsen-lava-orte';
 import { boulderSpot, mixGround } from './mitwachsen-lava-ufer';
 
 const { rx, ry } = LAVA.shape;
@@ -320,7 +320,8 @@ export function cellOf(c: PlanCell): Cell {
 /**
  * Die Lava-Welt in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Lava-Damm in die
  * Bucht (`dam`), Zuhause im Dampftal (Aufgabe 2). Liefert Bett, Felder (`realm`), Wohnplätze und Wohnorte der acht Arten (Aufgabe
- * 3, `spawnsOf`), Klangstein des Tors und am Kachelofen-Bett (`more`); kein Portal. Flache Fülle erst danach
+ * 3, `spawnsOf`), Klangstein des Tors und am Kachelofen-Bett (`more`); kein Portal. Die festen Orte (#125 Aufgabe 4)
+ * kommen vor der Suche, was man erreicht, die Farne im Farnhain erst ganz zuletzt
  */
 export function buildLava(
   seed: number,
@@ -347,8 +348,7 @@ export function buildLava(
   placeTopf(at, map, put); // Steg und Zahlensteine des Topfboots (#125 Aufgabe 3): dort wohnt niemand
   placeKran(at, map, put); // Mast und beide Basaltkreise des Hebekrans (#125 Aufgabe 3)
   placePlay(at, map, put); // Spielorte (Aufgabe 10): Zahlenpfad, Säulenorgel, Obsidianrutsche, Kullerglut, Steinmännchen
-  const plan = [...lavaPlan().values()];
-  const ways = placeGlow(seed, plan, at, home.wake, map); // Glutblumen, Bernsteinsteine, Dampflöcher (Aufgabe 18)
+  placeOrte([...lavaPlan().values()], at, map); // Orte statt Streu (#125 Aufgabe 4): Glutstern, Dampfgarten, Säulen, Obsidian, Glutblumen
   const reach = reachOf(home.wake, map);
   // was man nicht erreicht, wird Klippe: keine Ecke, die man sieht, aber nie betritt
   for (const k of realm) {
@@ -373,7 +373,7 @@ export function buildLava(
     return ok && !away.has(k) ? [[x, y] as Point] : [];
   });
   const spawns = spawnsOf(seed, at, bed, map, realm, spots); // die acht Arten (Aufgabe 3): Lieblingsorte, die anderen verteilt
-  adornLava(seed, plan, at, bed, ways, map); // flache Fülle (Aufgabe 18) ganz zuletzt: Sie würfelt nichts neu
+  placeFarn(at, map); // Farne im Farnhain (#125 Aufgabe 4) ganz zuletzt: flach, sie würfeln nichts neu
   return {
     bed,
     realm,

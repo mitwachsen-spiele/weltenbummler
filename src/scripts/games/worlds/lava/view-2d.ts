@@ -45,7 +45,7 @@ import {
   playDeco,
 } from './mitwachsen-lava-spielorte-look';
 import { lavaNight, nightBodies } from './mitwachsen-lava-nacht-look';
-import { fillDeco, ventBodies } from './mitwachsen-lava-fill-look';
+import { glintBodies, herzBodies, hopBodies, orteDeco, threadBodies, ventBodies } from './mitwachsen-lava-orte-look';
 
 /** Töne von Geysiren, Blasen und Schlamm (je Wolke bzw. Blase einmal) */
 const sound = new WetterSound();
@@ -100,12 +100,12 @@ export const view: View2D = {
     obsidian: playDeco,
     kullerglut: playDeco,
     cairn: playDeco,
-    glutblume: fillDeco, // Fülle am Boden (Aufgabe 18)
-    bernstein: fillDeco,
-    dampfloch: fillDeco,
-    lavafarn: fillDeco,
-    lavamoos: fillDeco,
-    lavakiesel: fillDeco,
+    glutblume: orteDeco, // Orte statt Streu (#125 Aufgabe 4)
+    dampfloch: orteDeco,
+    lavafarn: orteDeco,
+    saeule: orteDeco,
+    splitter: orteDeco,
+    glutstern: orteDeco,
     brocken, // Basaltbrocken an den Orten (#125)
   },
   ground: (c, x, y) => crustBox(c, x, y), // Glutfuge im dunklen Krustensaum (#125)
@@ -127,7 +127,11 @@ export const view: View2D = {
     ...playBodies(state, world, at), // Spielorte (Aufgabe 10): Kullerglut, Ziffern, Obsidianrutsche
     ...nightBodies(state, world, at), // Gute Nacht am Kachelofen-Bett (Aufgabe 10)
     ...festBodies(state, world, at), // nach der Festfahrt des Glutballons fünf Dampfwölkchen (Aufgabe 10)
-    ...ventBodies(state, world, at), // Wölkchen über den Dampflöchern (Aufgabe 18)
+    ...ventBodies(state, world, at), // Lava-Leben (#125 Aufgabe 4), stumm: Wölkchen reihum im Dampfgarten,
+    ...glintBodies(state, world, at), // Glitzern im Obsidianfeld
+    ...hopBodies(state, world, at), // kleine Fontänen am Ufer des Glutsees
+    ...threadBodies(state, world, at), // Dampffäden über dem See
+    ...herzBodies(state, world, at), // und die große Fontäne im Herz des Glutsees
   ],
   // Wetter und Licht; die Höhepunkte des Topfboots unterwegs, das Glockenspiel des Hebekrans oben
   ambient: (world, state, now, explored, still) => [

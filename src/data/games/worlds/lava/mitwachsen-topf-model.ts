@@ -27,7 +27,6 @@ export const TOPF_COLORS = {
   knob: ['#7a4a2a', '#94603a'],
   cushion: ['#f2c98a', '#ffe0a8'], // weiches Kissen in Vanille
   steam: ['#f4f7fa', '#ffffff'], // Dampfringe: weiß, nie grau
-  bubble: ['#ffb347', '#ffe9a8'], // die große Blase im See: Honig mit Glanz in Vanille, nie Rot
   digit: '#ffe9a8', // Ziffer der Höhepunkte: Vanille, leuchtet weich
 } as const;
 
@@ -181,17 +180,6 @@ export const ringParts = (k: number): Part[] => {
     [-w, w - t, 0, 2 * w, t, t, ...TOPF_COLORS.steam],
     [-w, -w + t, 0, t, 2 * w - 2 * t, t, ...TOPF_COLORS.steam],
     [w - t, -w + t, 0, t, 2 * w - 2 * t, t, ...TOPF_COLORS.steam],
-  ];
-};
-
-/** Die große Blase im See, `k` (0 … 1) aufgewölbt: eine runde Kuppel aus Honig mit Glanzpunkt */
-export const bubbleParts = (k: number): Part[] => {
-  const h = 0.1 + 0.3 * k;
-  return [
-    [-0.36, -0.36, 0, 0.72, 0.72, h * 0.5, ...TOPF_COLORS.bubble],
-    [-0.26, -0.26, h * 0.5, 0.52, 0.52, h * 0.35, ...TOPF_COLORS.bubble],
-    [-0.14, -0.14, h * 0.85, 0.28, 0.28, h * 0.15, ...TOPF_COLORS.bubble],
-    [0.06, -0.16, h * 0.7, 0.06, 0.06, 0.04, TOPF_COLORS.digit],
   ];
 };
 

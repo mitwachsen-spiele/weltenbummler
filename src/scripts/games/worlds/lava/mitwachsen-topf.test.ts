@@ -555,7 +555,7 @@ describe('Topfboot: Bild', () => {
     expect(Math.hypot(end.x - start.x, end.y - start.y)).toBeLessThan(1e-9);
   });
 
-  it('an jedem Höhepunkt: Ziffer 1 bis 3 über dem Topf, so viele Ringe aus der Tülle; 2 mit der Blase im See, 3 mit dem Berg; reduziert nur die Ziffer', () => {
+  it('an jedem Höhepunkt: Ziffer 1 bis 3 über dem Topf, so viele Ringe aus der Tülle; 2 mit der Fontäne im See, 3 mit dem Berg; reduziert nur die Ziffer', () => {
     const w = lavaWorld(1);
     const s = awake(w);
     const marks = marksOf(w);
@@ -575,7 +575,7 @@ describe('Topfboot: Bild', () => {
         expect(Math.hypot(dx, dy)).toBeCloseTo(SPOUT.f, 5);
         expect(dx * Math.cos(pot.yaw!) + dy * Math.sin(pot.yaw!)).toBeCloseTo(SPOUT.f, 5);
       }
-      expect(bodies.some((b) => b.id === 'topf:blase')).toBe(n === 2);
+      expect(bodies.some((b) => b.id === 'lava:herz')).toBe(n === 2); // die große Fontäne im Herz des Sees (#125 Aufgabe 4)
       expect(bodies.some((b) => b.id.startsWith('topf:berg'))).toBe(n === 3);
       const reduced = topfBodies(riding(s, m + SHOW * 0.5), w, { ...AT, reduced: true });
       expect(reduced.filter((b) => b.id.startsWith('topf:') && b.id !== 'topf:schnecke').map((b) => b.id)).toEqual([

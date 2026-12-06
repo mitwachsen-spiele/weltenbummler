@@ -23,7 +23,7 @@ import { topfDeco } from './mitwachsen-topf-look';
 import { homeBoxes } from './mitwachsen-lava-home-look';
 import { kranDeco } from './mitwachsen-kran-look';
 import { cairnStamp, playDeco } from './mitwachsen-lava-spielorte-look';
-import { fillDeco } from './mitwachsen-lava-fill-look';
+import { orteDeco } from './mitwachsen-lava-orte-look';
 
 const home: DrawDeco = (world, c, x, y, { picked }) => homeBoxes(world, c, x, y, `${x},${y}` in picked);
 
@@ -78,12 +78,12 @@ export const view3d: View3D = {
     obsidian: playDeco,
     kullerglut: playDeco,
     cairn: playDeco,
-    glutblume: fillDeco, // Fülle am Boden (Aufgabe 18)
-    bernstein: fillDeco,
-    dampfloch: fillDeco,
-    lavafarn: fillDeco,
-    lavamoos: fillDeco,
-    lavakiesel: fillDeco,
+    glutblume: orteDeco, // Orte statt Streu (#125 Aufgabe 4)
+    dampfloch: orteDeco,
+    lavafarn: orteDeco,
+    saeule: orteDeco,
+    splitter: orteDeco,
+    glutstern: orteDeco,
     brocken, // Basaltbrocken an den Orten (#125)
   },
   // Krustensaum, Rundweg und Dampftal in ihren Farben wie in 2D; Basalt wie im Atlas (mitwachsen-geo.ts)

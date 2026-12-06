@@ -283,21 +283,69 @@ export const LAVA = {
     { species: 'dino', at: [21, 38], near: 'lavamud' },
   ] satisfies readonly LavaHaunt[],
   /**
-   * Fülle am Boden (Aufgabe 18 „Rand sichtbar, Boden lebendig“, worlds/lava/mitwachsen-lava-fill.ts; fällt mit Aufgabe 4
-   * von #125 weg): Was weich leuchtet, steht fest neben den Wegen (`solid`: Glutblumen, Bernsteinsteine, kleine
-   * Dampflöcher; bis `count`, je `apart` Felder voneinander, ringsum frei, nie im Streifen von `band` Feldern an den Wegen
-   * des Kinds), was flach ist, liegt begehbar darunter (`flat`: Farn, Grasbüschel, Moospolster, Basaltkiesel; ein Anteil
-   * `share` der freien Felder, an Wegen und Seeufer `near`-mal so dicht, am Bett `bed`-mal, in weichen Flecken `patch`).
-   * Frei bleiben (Radius in Feldern, `keep`): Garten ums Bett, Mündung, Halte, Spielorte und die Dinge von Wetter und
-   * Licht, Wegzeichen, Lieblingsorte der Tiere; nie auf Krustensaum, Lava, Rundweg, Moospolster oder einem freigehaltenen
-   * Platz. Der Krater ist halb so groß wie die Welt davor, darum gut halb so viele feste Dinge (gemessen über Seeds 1–20
-   * 72 bis 76); ums Bett 7-mal so dicht, weil dort Rundweg und Halte viel Platz freihalten (mit 5 war es in Seed 17
-   * dort dünner als weiter weg)
+   * Orte statt Streu (#125 Aufgabe 4, Lava-Leben B mit den Regeln aus A; bis dahin die gewürfelte Fülle am Boden aus
+   * Aufgabe 18): Die Welt hat feste Orte mit eigenem Gesicht, verteilt bis nach hinten, dazwischen ist der Boden ruhig.
+   * Am Bett der Fontänenhof (die Glutpfütze, `yard.puddle`), auf der Insel der Kochtopfberg mit Lavafall, im Glutsee das
+   * Herz (`LAVA_TIMES.herz`), dazu hier: `dampfgarten` links hinten, sechs Dampflöcher im Kreis (Radius `r`) um einen
+   * freien Platz, die nacheinander pusten; `saeulen` der Säulenwald rechts hinter dem Säulenfeld, Basaltsäulen
+   * verschieden hoch [quer, vom Tor weg, Höhe 0 … 3], je mindestens ein Feld frei dazwischen; `obsidian` das Obsidianfeld
+   * rechts hinten, dunkle Splitter, die ab und zu glitzern; `glutriss` der Glutriss-Platz hinten links, ein Platz aus
+   * dunkler Kruste mit dem Glutstern in der Mitte (fest: nichts Begehbares glüht); `farn` Farne rings um den großen Farn
+   * im Farnhain (flach, begehbar, leuchten nie); `blumen`: Glutblumen am Rundweg, je `every` Felder des Rings eine,
+   * `out` Felder (sonst eins mehr) außerhalb des Rings, gleich hinter den Platten. An der Lava (Regeln aus A):
+   * `fontaenen` kleine Fontänen auf der Lava am Ufer des Glutsees (zwischen Ufer und Bahn des Topfboots, fern der
+   * Tierinsel), `faeden` weiße Dampffäden über dem See. Alles fest gesetzt, unabhängig vom Seed, und stumm;
+   * nichts davon ist eine Sehenswürdigkeit (nur schön anzusehen, ruft nie). Ein Ding steht nur auf freiem Boden mit
+   * allen acht Nachbarn begehbar (so stellt es keinen Durchgang zu)
    */
-  fill: {
-    solid: { count: 76, apart: 4, band: 2, vents: 12 },
-    flat: { share: 0.075, near: 2.4, bed: 7, patch: 5 },
-    keep: { garden: 6.5, mouth: 3, halt: 2.5, play: 1.5, thing: 1.5, haunt: 1.5 },
+  orte: {
+    dampfgarten: { at: [-14, 51] as Spot, r: 2 },
+    saeulen: [
+      [19, 47, 3],
+      [17, 45, 1],
+      [21, 45, 2],
+      [16, 48, 2],
+      [22, 48, 1],
+      [18, 50, 2],
+      [21, 50, 3],
+      [19, 43, 1],
+    ] as readonly (readonly [number, number, number])[],
+    obsidian: [
+      [10, 58],
+      [12, 59],
+      [8, 59],
+      [11, 56],
+      [9, 61],
+      [13, 57],
+      [7, 57],
+    ] as readonly Spot[],
+    glutriss: [-7, 63] as Spot,
+    farn: [
+      [-3, 53],
+      [-2, 56],
+      [0, 57],
+      [2, 56],
+      [3, 53],
+      [1, 51],
+      [-1, 51],
+      [-4, 56],
+      [4, 56],
+      [-2, 50],
+      [2, 50],
+      [0, 49],
+    ] as readonly Spot[],
+    blumen: { every: 4, out: 4 },
+    fontaenen: [
+      [-5, 20],
+      [5, 20],
+      [-7, 25],
+      [5, 28],
+    ] as readonly Spot[],
+    faeden: [
+      [-6, 22],
+      [6, 26],
+      [-2, 30],
+    ] as readonly Spot[],
   },
 } as const;
 
@@ -306,7 +354,14 @@ export const LAVA = {
  * `geyser` ms nacheinander (eins, zwei, drei, je `step` ms später), eine Wolke wächst `puff` ms lang und steigt; der
  * Kochtopfberg pustet am Tag alle 30 bis 40 s einen Dampfring (`ring`: Abstand und Streuung), am Abend langsamer
  * (`evening`-fach), nachts nie; ein Ring steigt `rise` ms lang. Blasen im Glutsee kommen je Stelle alle `bubble` ms
- * (plus Streuung), im Blubberschlamm alle `mud` ms; Glutbäume gehen am Abend je `tree` ms nacheinander an
+ * (plus Streuung), im Blubberschlamm alle `mud` ms; Glutbäume gehen am Abend je `tree` ms nacheinander an. Lava-Leben
+ * (#125 Aufgabe 4): Die große Fontäne im Herz des Sees steigt etwa alle `herz[0]` ms (je Runde bis `herz[1]` früher oder
+ * später, also alle 20 bis 30 s) und dauert `show` ms; im Dampfgarten pustet je Runde von `vent[0]` ms ein Dampfloch
+ * nach dem anderen (je `vent[1]` ms später, ein Wölkchen steigt `vent[2]` ms); ein Obsidiansplitter glitzert alle
+ * `glint[0]` ms (plus bis `glint[1]` je Splitter) für `glint[2]` ms; eine kleine Fontäne am Ufer hüpft etwa alle
+ * `hop[0]` ms (je Fontäne und Runde bis `hop[1]` früher oder später), drei Würfelchen nacheinander, je `hop[3]` ms
+ * später, jedes `hop[2]` ms lang; ein Dampffaden über dem See steigt je Runde von `thread[0]` ms einer nach dem anderen
+ * (je `thread[1]` ms später), jeder `thread[2]` ms lang
  */
 export const LAVA_TIMES = {
   geyser: 9000,
@@ -318,6 +373,12 @@ export const LAVA_TIMES = {
   bubble: [7000, 3000] as const,
   mud: 2600,
   tree: 900,
+  herz: [25_000, 2500] as const,
+  show: 5000,
+  vent: [12_000, 1200, 2400] as const,
+  glint: [5200, 2600, 600] as const,
+  hop: [9000, 2500, 1200, 450] as const,
+  thread: [15_000, 5000, 6000] as const,
 } as const;
 
 /** Platz der Lava-Welt hinter ihrem Tor (`Region.room` der Gegend `lava`): Fläche samt Rand, Abstand ringsum */
@@ -405,22 +466,20 @@ export const LAVA_COLORS = {
   core: '#e8a54a',
   pebble: ['#7d6e64', '#978677'] as const,
   /**
-   * Fülle am Boden (Aufgabe 18): Glutblumen mit Kelchen in Bernstein und Honig (weicher Schein, nie Rot, keine Flamme),
-   * Bernsteinsteine (dunkler runder Basalt, darin ein Bernstein mit sanftem Leuchten von innen), Dampflöcher (heller
-   * Steinring, dunkles Loch, Dampf weiß aus `steam`); flach und ohne Leuchten: Farn in Oliv, Grasbüschel in warmem Gelb,
-   * Moospolster in Oliv mit Honigtupfen, Basaltkiesel (`pebble`)
+   * Orte statt Streu (#125 Aufgabe 4): Glutblumen am Rundweg mit Kelchen in Bernstein und Honig (weicher Schein, nie Rot,
+   * keine Flamme), Dampflöcher im Dampfgarten (heller Steinring, dunkles Loch, Dampf weiß aus `steam`), Farn im Farnhain
+   * in Oliv (flach, leuchtet nie); Säulen des Säulenwalds dunkel aus `basalt` und `shade` (anders als die Orgel), Splitter des
+   * Obsidianfelds wie die Rutsche (`obsidian`, Glitzern in `gloss`); der Glutstern: Risse in Honig mit hellem Herz auf
+   * einer dunklen Basaltplatte (fest, weicher Schein nur an der Platte, nie auf dem Boden)
    */
-  fill: {
+  orte: {
     stem: ['#4f6a2a', '#62803a'] as const,
     cup: ['#f0a640', '#ffd27a'] as const,
     heart: '#fff1c4',
-    amber: ['#e8a54a', '#ffd27a'] as const,
     vent: ['#6e5e52', '#8a786a'] as const,
     hole: '#3a2d26',
     fern: ['#5f7a2e', '#7d9a3c'] as const,
-    grass: ['#b99a3a', '#d8bc56'] as const,
-    moss: ['#6f7d34', '#8e9c44'] as const,
-    dot: '#e9c46a',
+    crack: ['#f7942c', '#ffbf3c'] as const,
   },
 };
 

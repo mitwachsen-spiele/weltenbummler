@@ -30,7 +30,7 @@ export const BASALT = { side: '#4a3a32', top: '#5a4638', fleck: '#6a5444' } as c
  * Krustenblöcke, deutlich dunkler als der Boden (`BASALT`), so bleibt die Lava das Hellste im Bild und der Rand sagt
  * „Stopp“ statt „hier lang“ wie früher der helle Bordstein. In den Fugen glimmt hier und da ein kleiner Punkt Honig
  * (`fuge`, `crustDot` in worlds/lava/mitwachsen-lava-look.ts): nur wenige, klein, gedämpft, er leuchtet nie. In 2D, 3D
- * und auf der Karte gleich. Geprüft in worlds/lava/mitwachsen-lava-fill.test.ts
+ * und auf der Karte gleich. Geprüft in worlds/lava/mitwachsen-lava-orte.test.ts
  */
 export const CRUST = { side: '#3a2d26', top: '#2e241f', fuge: '#c98a34' } as const;
 /**
