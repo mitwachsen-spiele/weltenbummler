@@ -2708,6 +2708,7 @@ test(
     const webgl = await expectView(page);
     await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
     await ticks(page, 10);
+    await render(page, 2); // ein Bild nach dem Aufwachen: die Körper dieses Bilds
     const census = await game.evaluate((node) => {
       const el = node as unknown as Game;
       const mine = el.state.animals.filter((a) => a.realm === 'lava');
