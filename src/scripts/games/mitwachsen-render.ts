@@ -72,7 +72,7 @@ import { heardStone, noteFloat } from './mitwachsen-story';
 import { STONE_FOOT, drawStone } from './mitwachsen-stone-look';
 import type { WeatherLook } from './mitwachsen-weather';
 import type { Pose } from './mitwachsen-tired';
-import type { Climate } from './mitwachsen-world';
+import { WATER_TOP, type Climate } from './mitwachsen-world';
 import type { State } from './mitwachsen-state';
 import { cycle, hash } from '../../lib/games/rng';
 import type { Cell, Deco, World } from './mitwachsen-world';
@@ -592,8 +592,8 @@ export class Renderer {
 
   private water(P: Projection, world: World, x: number, y: number, sc: Scene) {
     const { ctx } = this;
-    const [ax, ay] = P(x, y, 0.8);
-    const [bx, by] = P(x + 1, y + 1, 0.8);
+    const [ax, ay] = P(x, y, WATER_TOP);
+    const [bx, by] = P(x + 1, y + 1, WATER_TOP);
     const w = bx - ax,
       d = by - ay;
     const biome = world.cell(x, y).biome;

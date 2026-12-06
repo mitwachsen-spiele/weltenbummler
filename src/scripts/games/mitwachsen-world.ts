@@ -886,6 +886,24 @@ function build(
   return { world: withPacks(built), chunks: [...chunks] };
 }
 
+/**
+ * Höhe der Lava im Bild (2D und 3D, mitwachsen-glut-2d.ts und mitwachsen-glut-3d.ts): eine Stufe unter dem Saum. Ihr
+ * Feld hat die Höhe 0 (Basalt am Grund); was auf ihr schwimmt, richtet sich nach dieser Höhe, nie nach der des Felds
+ */
+export const LAVA_TOP = 0.6;
+/** Höhe des Wassers im Bild (2D, mitwachsen-render.ts); sein Feld hat die Höhe 0 (Sand am Grund) */
+export const WATER_TOP = 0.8;
+
+/**
+ * Höhe der Oberfläche, die auf einem Feld gezeichnet wird: Lava und Wasser auf ihrer Höhe im Bild (`LAVA_TOP`,
+ * `WATER_TOP`), sonst die Höhe des Felds; null zwischen den Wolken (dort ist nur Himmel). Daran messen Fahrzeuge, die
+ * auf etwas schwimmen (das Topfboot der Lava-Welt, #137), und der Test, dass keins darunter fährt
+ */
+export function surfaceOf(c: Pick<Cell, 'ground' | 'h'>): number | null {
+  if (c.ground === 'sky') return null;
+  return c.ground === 'lava' ? LAVA_TOP : c.ground === 'water' ? WATER_TOP : c.h;
+}
+
 /** Höhe, auf der man auf einem Feld steht – null, wenn man dort nicht stehen kann */
 export function standHeight(world: World, open: readonly GateId[], x: number, y: number): number | null {
   const c = world.cell(x, y);
