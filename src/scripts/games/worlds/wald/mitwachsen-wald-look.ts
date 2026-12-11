@@ -1,8 +1,8 @@
 // Aussehen der Dinge der Wald-Welt, gleich für 2D und 3D (Quader `Box`, Entwurf „Feine Grafik“, Blöcke 8 × 8). Aufgabe 1
 // (Grundriss, #147): Stamm und Wurzeln des Riesenbaums und der Wurzelbogen (Rinde), die Rinde des hohlen Baumfußes am
-// Waldbett, Trittsteine mit Moos, der Biberdamm aus Ästen und das Tannendickicht am Rand (dunkle Tannen mit hellem
-// Moossaum, Platzhalter bis Aufgabe 2). Jedes Ding bleibt in seinem Feld; nichts ist rot. Rein (ohne DOM und Three.js),
-// Teil des Welt-Pakets der Wald-Welt.
+// Waldbett, Trittsteine mit Moos und der Biberdamm aus Ästen (das Tannendickicht am Rand seit Aufgabe 2 in
+// mitwachsen-wald-rand-look.ts: Es fragt die Welt nach seinen offenen Seiten). Jedes Ding bleibt in seinem Feld; nichts
+// ist rot. Rein (ohne DOM und Three.js), Teil des Welt-Pakets der Wald-Welt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { Fine } from '../../../../lib/games/front';
@@ -11,7 +11,6 @@ import type { Cell, Deco } from '../../mitwachsen-cell';
 import type { Box } from '../../mitwachsen-view';
 
 const RINDE: Fine = { skin: 'rinde' };
-const NADEL: Fine = { skin: 'nadel' };
 const HOLZ: Fine = { skin: 'holz' };
 const STEIN: Fine = {};
 
@@ -66,16 +65,6 @@ function damBoxes(c: Cell, x: number, y: number): Box[] {
   return [0, 1, 2].map((i): Box => [x, y + 0.1 + i * 0.3, c.h - 0.05, 1, 0.22, 0.12, side, top, undefined, HOLZ]);
 }
 
-/** Tannendickicht am Rand: dunkle Tanne aus zwei Stufen auf hellem Moossaum (Platzhalter bis Aufgabe 2) */
-function thicketBoxes(c: Cell, x: number, y: number): Box[] {
-  const [side, top] = C.thicket;
-  return [
-    [x, y, c.h, 1, 1, 0.1, C.mossSeam, C.mossSeam, undefined, STEIN],
-    [x, y, c.h + 0.1, 1, 1, 1.4, side, top, undefined, NADEL],
-    [x + 0.2, y + 0.2, c.h + 1.5, 0.6, 0.6, 0.9, side, top, undefined, NADEL],
-  ];
-}
-
 const LOOKS: Partial<Record<Deco, (c: Cell, x: number, y: number) => Box[]>> = {
   riesenstamm: trunkBoxes,
   wurzel: rootBoxes,
@@ -83,7 +72,6 @@ const LOOKS: Partial<Record<Deco, (c: Cell, x: number, y: number) => Box[]>> = {
   baumfuss: footBoxes,
   trittstein: stoneBoxes,
   biberdamm: damBoxes,
-  dickicht: thicketBoxes,
 };
 
 /** Die Deko-Arten, die nur die Wald-Welt zeichnet */

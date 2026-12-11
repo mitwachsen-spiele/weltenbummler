@@ -42,6 +42,15 @@ export const CRUST = { side: '#30251f', top: '#261d19', fuge: '#c23a1a' } as con
  * 3D und auf der Karte gleich
  */
 export const TRAIL = { side: '#5e4c40', top: '#8c7766' } as const;
+/**
+ * Ringweg der Wald-Welt um den Riesenbaum (`Cell.trail` in der Gegend `wald`, #147 Aufgabe 2): eine eigene helle Farbe
+ * aus Laub und Sand, deutlich heller als der grüne Waldboden, der braune Waldweg und das fast schwarze Tannendickicht am
+ * Rand; auf gut jedem dritten Feld ein Blatt in Gold oder Ocker (`leaf`, `leafDot` in worlds/wald/mitwachsen-wald-rand-look.ts),
+ * nie Rot. In 2D, 3D und auf der Karte gleich. Geprüft in worlds/wald/mitwachsen-wald-rand.test.ts
+ */
+export const WALD_RING = { side: '#9c7f52', top: '#e8d6a2', leaf: ['#e8b04c', '#d49a3e'] } as const;
+/** Platte eines Rundwegs: Ringweg der Wald-Welt (Laub und Sand) oder Rundweg der Lava-Welt (helle Basaltplatten) */
+export const trailOf = (c: Pick<Cell, 'biome'>) => (c.biome === 'wald' ? WALD_RING : TRAIL);
 /** Dampfbank ganz außen am Rand der Lava-Welt auf der Karte (warmweiß wie der Dampf, #125 Aufgabe 2) */
 export const BANK_MAP = '#f4ede2';
 const FLAT: Partial<Record<Cell['ground'], Colors>> = {
@@ -66,7 +75,7 @@ export const flatColors = (c: Cell): Colors | undefined =>
   c.crust
     ? [CRUST.side, CRUST.top] // Krustensaum der Lava-Welt: dunkle Kruste, die Glutfuge legt das Paket darauf
     : c.trail
-      ? [TRAIL.side, TRAIL.top] // Rundweg der Lava-Welt: helle Basaltplatten
+      ? [trailOf(c).side, trailOf(c).top] // Rundweg der Lava-Welt (helle Basaltplatten), Ringweg der Wald-Welt
       : iceWall(c)
         ? c.color
           ? [c.color, ICE[1]]

@@ -187,8 +187,11 @@ export const WALD_ROOM = {
 
 /**
  * Farben der Wald-Welt (Entwurf D, „Grundton: Waldgrün mit Sonnengold“): Rinde von Riesenbaum, Wurzeln und hohlem
- * Baumfuß (Seite, oben, dunkle Fuge), Trittsteine grau mit Moos, Biberdamm aus hellen Ästen, das Tannendickicht dunkel
- * mit hellem Moossaum (Platzhalter bis Aufgabe 2). Kein Lila, kein neues Rot
+ * Baumfuß (Seite, oben, dunkle Fuge), Trittsteine grau mit Moos, Biberdamm aus hellen Ästen. Kein Lila, kein neues Rot.
+ * Das Tannendickicht am Rand (Aufgabe 2, Entwurf D „Rand: das Tannendickicht“): fast schwarze Tannen (`fir`, Seite und
+ * oben), darüber die flache dunkle Dachplatte (`roof`), am Boden dunkle Nadeln (`needles`), an der Seite zur Welt helle
+ * Moospolster (`mossSeam`) und davor ein Schleier aus Nebel (`mist`). Der Ringweg aus Laub und Sand steht im Kern
+ * (`WALD_RING` in mitwachsen-ground-2d.ts), weil 2D-Ansicht und Karte ihn ohne das Paket zeichnen
  */
 export const WALD_COLORS = {
   bark: ['#6b4a2b', '#7d5836'] as const,
@@ -196,6 +199,9 @@ export const WALD_COLORS = {
   stone: ['#8f949b', '#a9aeb4'] as const,
   moss: '#6f9a3a',
   log: ['#8a6a45', '#b08a5a'] as const,
-  thicket: ['#22451f', '#2f5e2a'] as const,
-  mossSeam: '#7fae4a',
+  fir: ['#1f3d1c', '#2f5e2a'] as const,
+  roof: ['#18301a', '#22451f'] as const,
+  needles: '#1b3418',
+  mossSeam: '#8fbf5a',
+  mist: '#dfe8d9',
 };

@@ -2499,6 +2499,129 @@ test('Spiel: Welt wald wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ p
   expect(errors).toEqual([]);
 });
 
+// Rand der Wald-Welt (#147 Aufgabe 2): Die Figur steht vor dem Tannendickicht am hinteren Rand, Waldboden davor. Im Bild
+// (2D und 3D) ist das Dickicht deutlich dunkler als der Waldboden (ein Rand, kein Weg), der Ringweg aus Laub und Sand
+// heller als der Waldboden und anders im Farbton. Läuft sie gegen das Dickicht, bleibt sie stehen, ohne Fehler
+test('Spiel: Rand der Wald-Welt sichtbar und freundlich, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Cell = { ground: string; solid: boolean; deco: string | null; trail?: true; h: number; garden?: true };
+  type Game = {
+    world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+    state: { player: { x: number; y: number; dir: string } };
+    apply(cmd: { type: 'move'; dir: string }): void;
+    lift(): void;
+    project(x: number, y: number, z: number): [number, number];
+    r3d: unknown;
+    gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+  };
+  const game = await openGame(page, { clock: true, dev: 'wald' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 10);
+  // ein Feld Waldboden mit Dickicht dahinter (Norden) und freiem Waldboden davor; ein Feld Ringweg mitten im Weg
+  const spots = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const { x: px, y: py } = el.state.player;
+    const floor = (x: number, y: number) => {
+      const c = el.world.cell(x, y);
+      return !c.solid && !c.deco && !c.trail && !c.garden && c.ground === 'grass' && el.world.realm(x, y) === 'wald';
+    };
+    let rim: { x: number; y: number; h: number } | null = null;
+    let ring: { x: number; y: number; h: number } | null = null;
+    for (let y = py - 90; y <= py + 90; y++)
+      for (let x = px - 90; x <= px + 90; x++) {
+        const c = el.world.cell(x, y);
+        const around = [-1, 0, 1].flatMap((d) => [el.world.cell(x + d, y - 1), el.world.cell(x + d, y + 1)]);
+        if (!ring && c.trail && el.world.realm(x, y) === 'wald' && around.every((n) => n.trail))
+          ring = { x, y, h: c.h };
+        if (rim || !floor(x, y) || el.world.cell(x, y - 1).deco !== 'dickicht') continue;
+        if ([1, 2, 3].every((k) => floor(x, y + k)) && floor(x - 1, y + 1) && floor(x + 1, y + 1))
+          rim = { x, y, h: c.h };
+      }
+    return { rim, ring };
+  });
+  expect(spots.rim).not.toBeNull();
+  expect(spots.ring).not.toBeNull();
+  if (webgl)
+    await expect
+      .poll(async () => {
+        await render(page);
+        return game.evaluate((el) => !!(el as unknown as Game).gl3d?.views.decos.decos.dickicht);
+      })
+      .toBe(true);
+  const canvas = await page.locator('canvas.mw-canvas').boundingBox();
+  const lum = (c: number[]) => {
+    const lin = (v: number) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * lin(c[0]!) + 0.7152 * lin(c[1]!) + 0.0722 * lin(c[2]!);
+  };
+  const contrast = (a: number[], b: number[]) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  const apart = (a: number[], b: number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+  /** Figur drei Felder vor (x, y), nach Norden; dann die Farben an den Punkten [x, y, z] (je 3 × 3 Bildpunkte gemittelt) */
+  const colorsAt = async (at: { x: number; y: number }, pts: [number, number, number][]) => {
+    await game.evaluate((node, p) => {
+      const el = node as unknown as Game;
+      el.state = { ...el.state, player: { x: p.x, y: p.y + 3, dir: 'n' } };
+      el.lift();
+    }, at);
+    await ticks(page, 4);
+    await render(page, 10);
+    const points = await game.evaluate(
+      (node, list) => list.map(([x, y, z]) => (node as unknown as Game).project(x, y, z)),
+      pts,
+    );
+    const shot = await page.screenshot({ scale: 'css', clip: canvas! });
+    return page.evaluate(
+      async ([b64, list]) => {
+        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const img = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+        const cv = new OffscreenCanvas(img.width, img.height);
+        const ctx = cv.getContext('2d')!;
+        ctx.drawImage(img, 0, 0);
+        return list.map(([x, y]) => {
+          const d = ctx.getImageData(Math.round(x) - 1, Math.round(y) - 1, 3, 3).data;
+          const sum = [0, 0, 0];
+          for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k]! += d[i + k]!;
+          return sum.map((v) => v / 9);
+        });
+      },
+      [shot.toString('base64'), points] as const,
+    );
+  };
+  const { rim, ring } = spots as {
+    rim: { x: number; y: number; h: number };
+    ring: { x: number; y: number; h: number };
+  };
+  // die Vorderseite der Tanne in der vordersten Reihe (halbe Höhe, über dem Moos) und der Waldboden davor
+  const [fir, floor] = await colorsAt(rim, [
+    [rim.x + 0.5, rim.y - 0.2, rim.h + 0.5],
+    [rim.x + 0.5, rim.y + 1.5, rim.h],
+  ]);
+  const seen = JSON.stringify({ fir, floor });
+  expect(lum(fir!), seen).toBeLessThan(lum(floor!)); // dunkler als der Boden: ein Rand, kein Weg
+  expect(contrast(fir!, floor!), seen).toBeGreaterThanOrEqual(2);
+  // der Ringweg: heller als der Waldboden und anders im Farbton
+  const [way] = await colorsAt(ring, [[ring.x + 0.5, ring.y + 0.5, ring.h]]);
+  expect(lum(way!), JSON.stringify({ way, floor })).toBeGreaterThan(lum(floor!));
+  expect(apart(way!, floor!), JSON.stringify({ way, floor })).toBeGreaterThanOrEqual(40);
+  // gegen das Dickicht laufen: Die Figur bleibt vor ihm stehen
+  await game.evaluate((node, p) => {
+    const el = node as unknown as Game;
+    el.state = { ...el.state, player: { x: p.x, y: p.y, dir: 'n' } };
+    el.lift();
+  }, rim);
+  for (let i = 0; i < 3; i++) {
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 'n' }));
+    await ticks(page, 4);
+  }
+  await render(page, 5);
+  const after = await game.evaluate((node) => {
+    const { x, y } = (node as unknown as Game).state.player;
+    return [x, y];
+  });
+  expect(after).toEqual([rim.x, rim.y]);
+  expect(errors).toEqual([]);
+});
+
 // Rand sichtbar, Boden lebendig (#96, Aufgabe 18; seit #125 dunkle Kruste statt hellem Bordstein): Am Ufer des Glutsees
 // steht die Figur vor einem Feld Krustensaum, hinter ihm Lava, vor ihm Basaltboden. Im Bild (2D und 3D), am Tag und in der
 // Herdplatten-Nacht, ist die Kruste dunkler als der schokobraune Boden davor und weit dunkler als die Lava dahinter

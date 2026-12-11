@@ -841,7 +841,12 @@ export class Renderer {
     }
     for (const p of sc.particles) {
       ctx.fillStyle = p.color;
-      if (!p.soft) ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+      if (p.leaf) {
+        // Blatt aus dem Tannendickicht: flach, breiter als hoch, verblasst am Ende
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 20));
+        ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size * 1.6, p.size * 0.8);
+        ctx.globalAlpha = 1;
+      } else if (!p.soft) ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
       else if (p.soft.wait <= 0) {
         // Dampf: rund, halb durchsichtig, verblasst über seine Lebenszeit
         ctx.globalAlpha = 0.75 * Math.max(0, Math.min(1, p.life / p.soft.full));

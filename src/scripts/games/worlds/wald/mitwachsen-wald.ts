@@ -7,7 +7,7 @@
 // Moosfelsen. Ganz rechts außerhalb des Rings der kurze Bach mit Trittsteinen und Biberdamm bis in den Biberteich; er
 // berührt weder den Rand noch die Mitte, um Quelle und Teich herum ist Boden. Bäume stehen in Gruppen an den Orten
 // (`WALD.groves`), fest gesetzt, mit Abstand zum Weg und zueinander. Ringsum das Tannendickicht (`dickicht`, fest;
-// Aufgabe 2 baut es aus). Die Lage gerade hinter dem Gang wie das Gletschertal (`straightCentre`); wäre der Weg dort
+// seit Aufgabe 2 mit Dachplatte, Moospolstern und Nebel, mitwachsen-wald-rand-look.ts). Die Lage gerade hinter dem Gang wie das Gletschertal (`straightCentre`); wäre der Weg dort
 // lang, rückt der Wald neben seinen Gang (`Gang.aside`, wie Wolken- und Lava-Welt). Der Grundriss hängt nicht vom Seed
 // ab (`waldPlan`). Teil des Welt-Pakets der Wald-Welt (index.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
@@ -84,11 +84,13 @@ export const onTrunk = (u: number, v: number) => {
 /** Liegt [quer, vom Riesenbaum weg] auf dem Hügel des Riesenbaums (eine Stufe hoch)? */
 export const onHill = (u: number, v: number) => Math.hypot(u + 0.5, v + 0.5) <= WALD.tree.hill;
 
+/** Liegt [quer, vom Riesenbaum weg] auf dem Ringweg (Laub und Sand, eigene helle Farbe; Aufgabe 2)? */
+export const ringAt = (u: number, v: number) => Math.abs(Math.hypot(u, v) - WALD.ring.r) <= WALD.ring.wide / 2;
+
 /** Ist [quer, vom Riesenbaum weg] Weg: Ringweg oder Waldweg der Ankunft? */
 export function pathAt(u: number, v: number): boolean {
-  const { ring, arrival } = WALD;
-  if (Math.abs(Math.hypot(u, v) - ring.r) <= ring.wide / 2) return true;
-  return segDist(u, v, arrival.from, arrival.to) <= arrival.wide / 2;
+  const { arrival } = WALD;
+  return ringAt(u, v) || segDist(u, v, arrival.from, arrival.to) <= arrival.wide / 2;
 }
 
 /** Gegend an [quer, vom Riesenbaum weg] (die erste, in deren Kreis es liegt) */
@@ -266,7 +268,10 @@ export function placeWald(_seed: number, gang: Gang, beyond: Beyond): Place {
 }
 
 const base = (h: number): Cell => ({ h, ground: 'grass', deco: null, region: 'wald', solid: false, biome: 'wald' });
-/** Ein Feld des Tannendickichts am Rand: fest, dunkel (Platzhalter bis Aufgabe 2), hier endet die Welt */
+/**
+ * Ein Feld des Tannendickichts am Rand: fest, hier endet die Welt (Aussehen in mitwachsen-wald-rand-look.ts, Antwort
+ * beim Dagegenlaufen in mitwachsen-edge.ts)
+ */
 export const THICKET: Cell = { ...base(WALD.floor), deco: 'dickicht', solid: true, region: 'border' };
 
 /** Ein Feld der Wald-Welt aus dem Grundriss */
@@ -291,7 +296,8 @@ export function cellOf(c: PlanCell): Cell {
     case 'tree':
       return { ...base(c.h), deco: 'tree', tree: c.tree, solid: true };
     case 'path':
-      return { ...base(c.h), ground: 'path' };
+      // der Ringweg in seiner eigenen hellen Farbe aus Laub und Sand (`trail`, `WALD_RING`), der Waldweg braun wie jeder Weg
+      return ringAt(c.u, c.v) ? { ...base(c.h), ground: 'path', trail: true } : { ...base(c.h), ground: 'path' };
     default:
       return base(c.h);
   }

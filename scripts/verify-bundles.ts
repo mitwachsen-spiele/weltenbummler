@@ -175,15 +175,17 @@ export const RULES: Rule[] = [
     parts: [
       // Wald-Welt „Der Baumwald“ hinter dem Tor im Spechtbaum (Plan docs/games/waldwelt.md, #147), Aufgabe 1: Gegend,
       // Grundriss und Bäume (Waldkessel mit Riesenbaum auf dem Hügel, Wurzeln und Wurzelbogen, Ringweg, Bach mit
-      // Trittsteinen und Biberdamm, Biberteich, Baumgruppen, Tannendickicht als Platzhalter-Rand, Waldweg vom Gang,
-      // Zuhause im hohlen Baumfuß) und die Zeichenteile; hinter `WALD_LIVE`, bis Aufgabe 9 nur per Entwickler-Schalter
+      // Trittsteinen und Biberdamm, Biberteich, Baumgruppen, Waldweg vom Gang, Zuhause im hohlen Baumfuß) und die
+      // Zeichenteile; Aufgabe 2: Rand (Tannendickicht mit Dachplatte, Moos und Nebel, Ringweg mit Blättern, Waldluft in
+      // 3D); hinter `WALD_LIVE`, bis Aufgabe 9 nur per Entwickler-Schalter
       { chunks: /\/welt-wald\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-wald-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wald)\.[\w-]+\.js$/ },
     ],
     // Gemessen 9,8 KB (11.12.2026, Aufgabe 1): neues Paket, Startgrenze nach gemessen + 10 % (Plan: 100–130 KB für die
-    // ganze Welt, wächst mit jeder Aufgabe nach der Regel)
-    budget: 10.8 * 1024,
+    // ganze Welt, wächst mit jeder Aufgabe nach der Regel); gemessen 11,8 KB (11.12.2026, Aufgabe 2 Rand: über der
+    // Grenze), darum gemessen + 10 %
+    budget: 13.0 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

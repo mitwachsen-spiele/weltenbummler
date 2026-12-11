@@ -24,7 +24,7 @@ import {
 import { LANTERN_SPARKS } from '../../data/games/mitwachsen-hoehle';
 import { tryLive } from '../../data/games/mitwachsen-live';
 import { Renderer, type Body, type Float, type Particle, type Scene } from './mitwachsen-render';
-import { SPARKS, choreSparks, fly, glints, sparks, steamPuff, BIRD_COLOR } from './mitwachsen-glyphs';
+import { SPARKS, choreSparks, edgeParticles, fly, glints, sparks, BIRD_COLOR } from './mitwachsen-glyphs';
 import { Sfx } from './sfx';
 import { nightIn, tunnelNight } from './mitwachsen-dusk';
 import { plateToy } from './mitwachsen-plate-toy';
@@ -888,7 +888,7 @@ class LarmicMitwachsen extends HTMLElement {
   /**
    * Der Rand einer Welt antwortet: weicher Ton; aus der Hecke schaut ein Vogel, vom Eis rieselt Glitzer, die Grotte hallt,
    * der Wolkenwulst federt mit „boing“ und lässt Wölkchen aufstieben; an der Lava wärmt die Figur die Hände, es macht
-   * „blubb“ und ein weißes Dampfwölkchen steigt auf (bei reduzierter Bewegung ohne Wölkchen)
+   * „blubb“ und ein weißes Dampfwölkchen steigt auf (bei reduzierter Bewegung nicht); im Wald fallen zwei Blätter
    */
   private edge(e: EdgeEvent, now: number) {
     const at = { x: e.x, y: e.y, z: this.world.cell(e.x, e.y).h };
@@ -897,8 +897,8 @@ class LarmicMitwachsen extends HTMLElement {
     else if (a.sound === 'boing') this.sfx.boing();
     else this.sfx.edge(a.sound === 'echo');
     if (a.warm) this.warmUntil = now + WARM_MS;
-    if (a.show === 'steam')
-      this.particles.push(...steamPuff(this.project(e.x + 0.5, e.y + 0.5, at.z + 0.6), this.size.zoom));
+    const lift = (dz: number) => this.project(e.x + 0.5, e.y + 0.5, at.z + dz);
+    this.particles.push(...edgeParticles(a.show, lift, this.size.zoom, this.reduced.matches)); // Dampf, Blätter
     if (a.show === 'glint') this.burst('', SPARKS.eis, 6, at, true);
     if (a.show === 'puffs') this.burst('', SPARKS.snow, 6, at); // ein paar Wölkchen stieben auf
     // der Vogel sitzt vorn auf der Hecke (ein Zeichen schwebt 0,9 über seinem Ort), nicht oben auf dem Fels dahinter

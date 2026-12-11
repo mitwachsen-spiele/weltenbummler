@@ -21,6 +21,11 @@ export type Particle = {
    * wartet `wait` Bilder unsichtbar, wächst je Bild um `grow` und verblasst über seine Lebenszeit `full`
    */
   soft?: { wait: number; grow: number; full: number };
+  /**
+   * Blatt, das aus dem Tannendickicht der Wald-Welt fällt (#147 Aufgabe 2): langsam und gleichmäßig, ohne Schwerkraft,
+   * pendelt dabei sacht hin und her (`sway` Punkte weit) und verblasst am Ende; flach gezeichnet, breiter als hoch
+   */
+  leaf?: { sway: number };
 };
 
 export const HEART = ['.rr.rr.', 'rrrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'];
@@ -167,9 +172,49 @@ export function steamPuff([sx, sy]: readonly [number, number], zoom: number): Pa
   return [bubble, ...puffs];
 }
 
+/** Farben der zwei Blätter am Tannendickicht: Sonnengold und helles Moosgrün, nie Rot */
+export const LEAF_COLORS = ['#e8b04c', '#8fbf5a'] as const;
+/** So lange schwebt ein Blatt (Bilder bei 60 Hz) */
+export const LEAF_LIFE = 80;
+
 /**
- * Funken fliegen `dt` Sekunden weiter (in Zeit, nicht in Bildern: 120-Hz-Schirme) und fallen (Dampf steigt ohne
- * Schwerkraft); verloschene fallen weg
+ * Zwei Blätter fallen aus dem Tannendickicht (#147 Aufgabe 2), vom Bildschirmpunkt (sx, sy) oben am Dickicht: langsam,
+ * gleichmäßig, sacht pendelnd, nebeneinander versetzt. Bei reduzierter Bewegung (`still`) erscheinen sie nur still an
+ * ihrem Platz und verblassen
+ */
+export function leafFall([sx, sy]: readonly [number, number], zoom: number, still: boolean): Particle[] {
+  return LEAF_COLORS.map((color, i): Particle => {
+    const leaf: Particle = {
+      x: sx + (i ? 7 : -9) * zoom,
+      y: sy + (i ? 6 : 0) * zoom,
+      vx: 0,
+      vy: (0.42 + i * 0.08) * zoom,
+      life: LEAF_LIFE - i * 8,
+      color,
+      size: 5 * zoom,
+      leaf: { sway: (5 + i) * zoom },
+    };
+    return still ? { ...leaf, vy: 0, life: 40, still: true } : leaf;
+  });
+}
+
+/**
+ * Was am Rand einer Welt aufsteigt oder fällt (`edgeAnswer` in mitwachsen-edge.ts, `show`): Dampf an der Lava etwas über
+ * dem Boden, zwei Blätter oben am Tannendickicht; `at(dz)` ist der Bildschirmpunkt `dz` Blöcke über dem Rand. Sonst nichts
+ */
+export function edgeParticles(
+  show: string | null,
+  at: (dz: number) => readonly [number, number],
+  zoom: number,
+  still: boolean,
+): Particle[] {
+  if (show === 'steam') return steamPuff(at(0.6), zoom);
+  return show === 'leaves' ? leafFall(at(2), zoom, still) : [];
+}
+
+/**
+ * Funken fliegen `dt` Sekunden weiter (in Zeit, nicht in Bildern: 120-Hz-Schirme) und fallen (Dampf steigt, Blätter
+ * schweben, beide ohne Schwerkraft); verloschene fallen weg
  */
 export function fly(particles: Particle[], dt: number): Particle[] {
   const k = dt * 60;
@@ -182,7 +227,9 @@ export function fly(particles: Particle[], dt: number): Particle[] {
     if (p.still) continue;
     p.x += p.vx * k;
     p.y += p.vy * k;
-    if (p.soft)
+    if (p.leaf)
+      p.x += Math.sin(p.life / 9) * p.leaf.sway * (k / 9) * 0.5; // pendelt sacht, fällt gleichmäßig
+    else if (p.soft)
       p.size += p.soft.grow * k; // Dampf steigt ohne Schwerkraft und wächst ein wenig
     else p.vy += 0.22 * k;
   }

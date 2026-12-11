@@ -14,7 +14,7 @@ import { guideGate } from './mitwachsen-guide';
 import { heraldOf } from './mitwachsen-herald';
 import { isRing } from './mitwachsen-rim';
 import { RIM_COLORS } from './mitwachsen-rim-look';
-import { BANK_MAP, BASALT, CRUST, OCHRE, TRAIL } from './mitwachsen-ground-2d';
+import { BANK_MAP, BASALT, CRUST, OCHRE, trailOf } from './mitwachsen-ground-2d';
 import type { MapFrame } from './mitwachsen-map-frame';
 import type { Point } from '../../data/games/mitwachsen';
 
@@ -78,12 +78,15 @@ const tinted = (c: Cell): string | undefined => (c.biome === 'eis' && c.color) |
 const rimColor = (c: Cell) =>
   c.biome === 'hoehle' ? RIM_COLORS.map.cave : c.biome ? RIM_COLORS.map.ice : RIM_COLORS.map.hedge;
 
-/** Eigene Farbe eines Felds der Lava-Welt: Krustensaum, Rundweg, Dampfbank am Rand; sonst undefined */
+/**
+ * Eigene Farbe eines Felds der Lava-Welt: Krustensaum, Rundweg, Dampfbank am Rand (der Ringweg der Wald-Welt in Laub und
+ * Sand, `trailOf`); sonst undefined
+ */
 const lavaColor = (c: Cell): string | undefined =>
-  c.crust ? CRUST.top : c.trail ? TRAIL.top : c.deco === 'dampfbank' ? BANK_MAP : undefined;
+  c.crust ? CRUST.top : c.trail ? trailOf(c).top : c.deco === 'dampfbank' ? BANK_MAP : undefined;
 
 /**
- * Farben der Wald-Welt auf der Karte (#147): das Tannendickicht am Rand dunkelgrün wie seine Tannen (`WALD_COLORS.thicket`),
+ * Farben der Wald-Welt auf der Karte (#147): das Tannendickicht am Rand dunkelgrün wie seine Dachplatte (`WALD_COLORS.roof`),
  * Stamm und Wurzeln des Riesenbaums und die Rinde des hohlen Baumfußes in Rinde (`WALD_COLORS.bark`, oben). So sieht der
  * Rand nie wie Boden aus (wie bei der Lava-Welt, #125). Die Werte stehen hier, weil der Kern die Daten des Pakets nicht
  * lädt (worlds/wald/mitwachsen-wald.test.ts hält sie gleich)
