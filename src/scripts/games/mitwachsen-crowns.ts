@@ -1,0 +1,269 @@
+// Kronen über Figur, Tieren und Fahrzeugen durchsichtig (#147 Aufgabe 3, Wald-Welt „Der Baumwald“, Entwurf D: „Über
+// Figur und Tieren wird jede Krone durchsichtig, in 2D und in 3D; das gilt für die Spechte im Riesenbaum genauso wie für
+// die Gondel“). Rein, ohne DOM und Three.js: welche Körper eine Krone in 2D verdeckt (Rechtecke im Bild, Reihe der
+// Zeichenfolge) und auf welche Körper die 3D-Ansicht außer der Figur durch das Laub blickt (Durchblick des Shaders in
+// mitwachsen-fine-3d.ts; die Maße hier sind seine, `seeCut` rechnet ihn nach). Nur in Welten, deren Paket es will
+// (`View2D.crowns`, `View3D.crowns`); sonst bleibt alles, wie es war: die Figur wie überall, Tiere ohne Durchblick.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
+
+import { LEVEL_H, TILE_D, TILE_W, type Projection } from '../../lib/games/front';
+import { SPECIES, type SpeciesId } from '../../data/games/mitwachsen';
+import { ROOF_LEFT, type OpenRoof } from './mitwachsen-home';
+import { TREE_HULL } from './mitwachsen-tree-look';
+import type { Box, View2D } from './mitwachsen-view';
+import type { World } from './mitwachsen-world';
+
+/** So deckend zeichnet 2D Laub (`see`), das einen Körper verdeckt: Er scheint deutlich durch */
+export const CROWN_SEE = 0.4;
+/**
+ * So deckend zeichnet 2D einen Körper unter Laub am Ende noch einmal obenauf (sonst die Figur mit 0,35): Mehrere Lagen
+ * durchscheinendes Laub (Stamm, Krone) ließen sonst zu wenig von ihm übrig
+ */
+export const CROWN_GHOST = 0.6;
+
+/** Rechteck im Bild bei Maßstab 1, ohne Kamera (links, oben, rechts, unten); die Kamera verschiebt nur, alle gleich */
+export type Rect = readonly [number, number, number, number];
+/** Ein Körper in 2D: Reihe, in der er gezeichnet wird, und sein Rechteck */
+export type Seen = { readonly row: number; readonly rect: Rect };
+
+/** Rechteck eines Quaders [x0, x1] × [y0, y1] × [z0, z1] im Bild (Projektion von src/lib/games/front.ts) */
+export const rectOf = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): Rect => [
+  x0 * TILE_W,
+  y0 * TILE_D - z1 * LEVEL_H,
+  x1 * TILE_W,
+  y1 * TILE_D - z0 * LEVEL_H,
+];
+
+/** Rechteck eines Quaders (`Box`) */
+export const boxRect = ([x, y, z, w, d, h]: Box): Rect => rectOf(x, y, z, x + w, y + d, z + h);
+
+/** Rechteck um alle Quader */
+export function boxesRect(boxes: readonly Box[]): Rect {
+  const r = boxes.map(boxRect);
+  return [
+    Math.min(...r.map((q) => q[0])),
+    Math.min(...r.map((q) => q[1])),
+    Math.max(...r.map((q) => q[2])),
+    Math.max(...r.map((q) => q[3])),
+  ];
+}
+
+/** Maße eines Körpers (Figur, Tier, Gondel) in Feldern und Blöcken, großzügig: Halbbreite um die Mitte, Höhe */
+export const BODY = { r: 0.4, h: 1.5 } as const;
+
+/**
+ * Ein Körper in 2D: Lage wie in `Scene.bodies` (Ecke seines Felds, Höhe), Größe; gezeichnet in der Reihe
+ * `ceil(y)` (wie mitwachsen-render.ts die Wesen und Fahrzeuge reiht)
+ */
+export function bodySeen(x: number, y: number, z: number, scale = 1): Seen {
+  const r = BODY.r * Math.max(1, scale),
+    h = BODY.h * Math.max(1, scale);
+  return { row: Math.ceil(y - 1e-6), rect: rectOf(x + 0.5 - r, y + 0.5 - r, z, x + 0.5 + r, y + 0.5 + r, z + h) };
+}
+
+/** Ein Körper in 2D mit seiner Kennung (Figur `player`, Tier, Körper eines Fahrzeugs) */
+export type SeenBody = Seen & { readonly id: string };
+
+/** Was 2D von Figur, Tieren und Fahrzeugen eines Bilds braucht (Teil von `Scene` und `State`) */
+type Bodies = {
+  bodies: ReadonlyMap<string, { x: number; y: number; z: number; hop: number }>;
+  rides: readonly { id: string; x: number; y: number; z: number; aloft?: true }[];
+  explored(x: number, y: number): boolean;
+};
+
+/**
+ * Körper eines Bilds, unter denen Laub durchscheinen soll: die Figur (nicht im Bett, nicht im Fahrzeug), Tiere
+ * außerhalb des Nebels (`animals`: Art je Kennung), Fahrzeuge am Boden (in der Luft kommen sie in 2D zuletzt)
+ */
+export function seenOf(
+  state: { sleeping?: boolean; ride?: unknown },
+  sc: Bodies,
+  animals: ReadonlyMap<string, { species: SpeciesId }>,
+): SeenBody[] {
+  const out: SeenBody[] = [];
+  for (const [id, b] of sc.bodies) {
+    const a = animals.get(id);
+    if (id === 'player' ? state.sleeping || !!state.ride : !a || !sc.explored(Math.round(b.x), Math.round(b.y)))
+      continue;
+    out.push({ id, ...bodySeen(b.x, b.y, b.z + b.hop, a ? SPECIES[a.species].scale : 1) });
+  }
+  for (const r of sc.rides) if (!r.aloft) out.push({ id: r.id, ...bodySeen(r.x, r.y, r.z) });
+  return out;
+}
+
+/** Ein großes Ding über mehrere Reihen in einem Bild (`View2D.wide`): Reihe, Quader, Schlüssel im Bild-Cache, Anker */
+export type Wide = { row: number; boxes: readonly Box[]; key: string; at: readonly [number, number, number] };
+
+/** Felder unter den Quadern (Grundriss, ganze Felder): links, hinten, rechts, vorn (je einschließlich) */
+export function footprint(boxes: readonly Box[]): readonly [number, number, number, number] {
+  return [
+    Math.floor(Math.min(...boxes.map((b) => b[0])) + 1e-6),
+    Math.floor(Math.min(...boxes.map((b) => b[1])) + 1e-6),
+    Math.ceil(Math.max(...boxes.map((b) => b[0] + b[3])) - 1e-6) - 1,
+    Math.ceil(Math.max(...boxes.map((b) => b[1] + b[4])) - 1e-6) - 1,
+  ];
+}
+
+/** Ist eines der Felder unter den Quadern schon bekannt? (Wie 3D: Dort zeigt der Nebel die Krone über jedem bekannten Feld) */
+function known(boxes: readonly Box[], explored: (x: number, y: number) => boolean): boolean {
+  const [x0, y0, x1, y1] = footprint(boxes);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (explored(x, y)) return true;
+  return false;
+}
+
+/**
+ * Große Dinge der Welt-Pakete über mehrere Reihen (`View2D.wide`: Krone des Riesenbaums, Baumhaus), die in das Bild
+ * (`width` × `height`, Projektion `P`) ragen und unter denen schon ein Feld bekannt ist (irgendeins, nicht nur ihr
+ * Anker: Kommt das Kind von hinten, steht die Krone schon über ihm, wie in 3D): je Ding die Reihe seiner Vorderkante,
+ * seine Quader (sortiert), ein Schlüssel für den Bild-Cache und sein Anker
+ */
+export function wideIn(
+  views: Iterable<Pick<View2D, 'wide'>>,
+  world: World,
+  sc: { width: number; height: number; explored(x: number, y: number): boolean },
+  P: Projection,
+): Wide[] {
+  const out: Wide[] = [];
+  for (const v of views)
+    for (const [x, y] of v.wide?.at(world) ?? []) {
+      const boxes = v.wide!.draw(world, x, y);
+      if (!boxes?.length || !known(boxes, (ex, ey) => sc.explored(ex, ey))) continue;
+      const r = boxesRect(boxes);
+      const [l, t] = P(r[0] / TILE_W, r[1] / TILE_D, 0); // Rechteck ohne Kamera ins Bild
+      const [rr, bb] = P(r[2] / TILE_W, r[3] / TILE_D, 0);
+      if (rr < 0 || l > sc.width || bb < 0 || t > sc.height) continue; // ganz außerhalb des Bilds
+      const row = Math.max(y, ...boxes.map((b) => Math.ceil(b[1] + b[4] - 1e-6) - 1));
+      out.push({ row, boxes, key: `wide|${x},${y}`, at: [x + 0.5, y + 0.5, world.cell(x, y).h] });
+    }
+  return out;
+}
+
+/** Überdecken sich zwei Rechtecke? */
+export const overlap = (a: Rect, b: Rect) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+
+/**
+ * Verdeckt Laub, das in Reihe `row` gezeichnet wird, mit dem Rechteck `rect` einen Körper? Nur wer vorher gezeichnet ist
+ * (eine Reihe weiter hinten), liegt darunter; dann zeichnet 2D dieses Laub durchscheinend (`CROWN_SEE`)
+ */
+export const covers = (rect: Rect, row: number, seen: readonly Seen[]) =>
+  seen.some((s) => s.row < row && overlap(rect, s.rect));
+
+/**
+ * Durchblick des Shaders (mitwachsen-fine-3d.ts): Maße in Blöcken, Anteil der weggelassenen Bildpunkte. Erst `near`
+ * vor dem Ziel (der Figur) fängt er an; bei Tieren und Fahrzeugen schon `nearMore` davor: Sie stehen auch dicht hinter
+ * einem Baum, dessen untere Zweige über ihr Feld reichen (Tanne)
+ */
+export const SEE = { near: 0.8, nearMore: 0.35, below: 0.7, inner: 0.9, outer: 1.7, cut: 0.75 } as const;
+/** So viele Körper außer der Figur bekommen in 3D einen Durchblick (Größe des Felds im Shader) */
+export const SEE_MORE = 4;
+/** … höchstens so weit (Felder) von der Figur: weiter weg liegt der Nebel */
+export const SEE_REACH = 14;
+/** Höhe über dem Fuß eines Körpers, auf die der Durchblick zielt (die Figur: 0,9) */
+export const SEE_LIFT = 0.6;
+
+type V3 = readonly [number, number, number];
+
+/**
+ * Ziele des Durchblicks in 3D (x, Höhe, z wie in der 3D-Ansicht) außer der Figur: Körper (Lage wie in `Scene.bodies`) im
+ * Umkreis `SEE_REACH` um `at`, die zu sehen sind (`shown`), höchstens `SEE_MORE`. Zuerst die, vor denen Laub liegt
+ * (`hides`: Sichtlinie der Kamera durch eine Krone, `crossesCrown`), je die nächsten; freie Plätze bekommen die nächsten
+ * übrigen. So bleibt ein Tier unter einer Krone sichtbar, auch wenn näher mehr als `SEE_MORE` Körper frei stehen
+ */
+export function seeTargets(
+  bodies: Iterable<{ x: number; y: number; z: number }>,
+  at: readonly [number, number],
+  shown: (x: number, y: number) => boolean = () => true,
+  hides: (target: V3) => boolean = () => false,
+): V3[] {
+  const near: [number, V3][] = [];
+  for (const b of bodies) {
+    const d = Math.hypot(b.x - at[0], b.y - at[1]);
+    if (d > SEE_REACH || !shown(Math.round(b.x), Math.round(b.y))) continue;
+    near.push([d, [b.x + 0.5, b.z + SEE_LIFT, b.y + 0.5]]);
+  }
+  // Nur wenn es mehr Körper als Plätze gibt, zählt, ob Laub vor ihnen liegt: verdeckte vor allen freien
+  if (near.length > SEE_MORE) for (const n of near) if (!hides(n[1])) n[0] += 2 * SEE_REACH;
+  return near
+    .sort((a, b) => a[0] - b[0])
+    .slice(0, SEE_MORE)
+    .map(([, t]) => t);
+}
+
+/** Schrittweite (Blöcke), mit der `crossesCrown` die Sichtlinie abtastet: schmaler als jedes Büschel */
+export const SEE_STEP = 0.4;
+
+/**
+ * Liegt zwischen Kamera (`eye`) und Ziel (`target`, beide wie in der 3D-Ansicht: x, Höhe, z) Laub? `inCrown(x, y, h)`
+ * sagt, ob der Punkt (Feld-Koordinaten x, y, Höhe h in Blöcken) in der Hülle einer Krone liegt. Abgetastet bis
+ * `SEE.nearMore` vor dem Ziel (dort fängt auch der Durchblick an)
+ */
+export function crossesCrown(eye: V3, target: V3, inCrown: (x: number, y: number, h: number) => boolean): boolean {
+  const len = Math.hypot(target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]);
+  const n = Math.ceil((len - SEE.nearMore) / SEE_STEP);
+  for (let i = 1; i <= n; i++) {
+    const s = Math.min(len - SEE.nearMore, i * SEE_STEP) / len;
+    const p = [0, 1, 2].map((k) => eye[k]! + (target[k]! - eye[k]!) * s);
+    if (inCrown(p[0]!, p[2]!, p[1]!)) return true;
+  }
+  return false;
+}
+
+/** Laub der feinen Bäume beginnt so hoch über ihrem Feld (darunter der Stamm) */
+const LEAF_FROM = 1;
+
+/**
+ * Liegt der Punkt (Feld-Koordinaten x, y, Höhe h) in der Hülle der Krone eines Baums (`TREE_HULL`, Bäume des Kerns, in
+ * jeder Welt gleich)? Die Hüllen reichen höchstens ein halbes Feld über ihr Feld hinaus: die Nachbarn genügen
+ */
+export function treeCrownAt(world: Pick<World, 'cell'>, x: number, y: number, h: number): boolean {
+  const fx = Math.floor(x),
+    fy = Math.floor(y);
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++) {
+      const c = world.cell(fx + dx, fy + dy);
+      if (c.deco !== 'tree' || !c.tree) continue;
+      const hull = TREE_HULL[c.tree];
+      const [u, v] = [x - fx - dx, y - fy - dy];
+      if (
+        u >= hull.x[0] &&
+        u <= hull.x[1] &&
+        v >= hull.y[0] &&
+        v <= hull.y[1] &&
+        h > c.h + LEAF_FROM &&
+        h < c.h + hull.z
+      )
+        return true;
+    }
+  return false;
+}
+
+/**
+ * Deckkraft von Laub (`see`) am Zuhause in 2D wie in 3D (`mwRoof` in mitwachsen-fine-3d.ts): durchscheinend
+ * (`ROOF_LEFT`, je nachdem wie offen) nur, was im Kreis des offenen Dachs liegt (`openRoof`: Mitte, Halbmesser); was
+ * weiter weg steht (die Krone des Riesenbaums), bleibt ganz. Gemessen an der Mitte des Grundrisses der Quader
+ */
+export function roofAlpha(boxes: readonly Box[], roof: OpenRoof): number {
+  if (!roof.open || !boxes.length) return 1;
+  const cx = (Math.min(...boxes.map((b) => b[0])) + Math.max(...boxes.map((b) => b[0] + b[3]))) / 2;
+  const cy = (Math.min(...boxes.map((b) => b[1])) + Math.max(...boxes.map((b) => b[1] + b[4]))) / 2;
+  return Math.hypot(cx - roof.x, cy - roof.y) < roof.r ? 1 - (1 - ROOF_LEFT) * roof.open : 1;
+}
+
+const smooth = (e0: number, e1: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * Wie viel Laub (`see`) am Punkt `p` der Shader weglässt, wenn die Kamera bei `eye` auf `target` blickt (0 … `SEE.cut`,
+ * im 2 × 2-Muster): nachgerechnet wie in mitwachsen-fine-3d.ts (`SEE_FRAGMENT`), für die Tests; `near`: für die
+ * Figur `SEE.near`, für Tiere und Fahrzeuge `SEE.nearMore`
+ */
+export function seeCut(eye: V3, target: V3, p: V3, near: number = SEE.near): number {
+  const len = Math.hypot(target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]);
+  const dir = [0, 1, 2].map((i) => (target[i]! - eye[i]!) / len);
+  const t = [0, 1, 2].reduce((s, i) => s + (p[i]! - eye[i]!) * dir[i]!, 0);
+  const d = Math.hypot(...[0, 1, 2].map((i) => p[i]! - (eye[i]! + dir[i]! * t)));
+  if (!(t < len - near && p[1] > target[1] - SEE.below)) return 0;
+  return SEE.cut * smooth(SEE.outer, SEE.inner, d);
+}

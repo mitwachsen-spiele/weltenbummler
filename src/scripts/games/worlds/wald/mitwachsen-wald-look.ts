@@ -1,30 +1,21 @@
 // Aussehen der Dinge der Wald-Welt, gleich für 2D und 3D (Quader `Box`, Entwurf „Feine Grafik“, Blöcke 8 × 8). Aufgabe 1
 // (Grundriss, #147): Stamm und Wurzeln des Riesenbaums und der Wurzelbogen (Rinde), die Rinde des hohlen Baumfußes am
-// Waldbett, Trittsteine mit Moos und der Biberdamm aus Ästen (das Tannendickicht am Rand seit Aufgabe 2 in
-// mitwachsen-wald-rand-look.ts: Es fragt die Welt nach seinen offenen Seiten). Jedes Ding bleibt in seinem Feld; nichts
-// ist rot. Rein (ohne DOM und Three.js), Teil des Welt-Pakets der Wald-Welt.
+// Waldbett, Trittsteine mit Moos und der Biberdamm aus Ästen. Seit Aufgabe 2 das Tannendickicht am Rand in
+// mitwachsen-wald-rand-look.ts (es fragt die Welt nach seinen offenen Seiten), seit Aufgabe 3 der Stamm samt
+// Spechtlöchern, Krone und Baumhaus in mitwachsen-wald-baum-look.ts. Jedes Ding bleibt in seinem Feld (die Spechtlöcher
+// als Plättchen vor dem Stamm, Krone und Baumhaus über mehrere Reihen: `waldWide`); nichts ist rot. Rein (ohne DOM und Three.js), Teil des Welt-Pakets der Wald-Welt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { Fine } from '../../../../lib/games/front';
 import { WALD_COLORS as C } from '../../../../data/games/worlds/wald/mitwachsen-wald';
 import type { Cell, Deco } from '../../mitwachsen-cell';
 import type { Box } from '../../mitwachsen-view';
+import type { World } from '../../mitwachsen-world';
+import { trunkBoxes } from './mitwachsen-wald-baum-look';
 
 const RINDE: Fine = { skin: 'rinde' };
 const HOLZ: Fine = { skin: 'holz' };
 const STEIN: Fine = {};
-
-/** So hoch ragt der Stamm des Riesenbaums über seinen Hügel (die Krone kommt mit Aufgabe 3) */
-export const TRUNK_H = 5;
-
-/** Ein Feld Stamm des Riesenbaums: Rinde bis `TRUNK_H` hoch, an seinem Fuß eine dunkle Fuge */
-function trunkBoxes(c: Cell, x: number, y: number): Box[] {
-  const [side, top] = C.bark;
-  return [
-    [x, y, c.h, 1, 1, 0.2, C.seam, side, undefined, RINDE],
-    [x, y, c.h + 0.2, 1, 1, TRUNK_H - 0.2, side, top, undefined, RINDE],
-  ];
-}
 
 /** Eine Wurzel: flacher Rindenbuckel, in der Mitte am höchsten */
 function rootBoxes(c: Cell, x: number, y: number): Box[] {
@@ -65,8 +56,8 @@ function damBoxes(c: Cell, x: number, y: number): Box[] {
   return [0, 1, 2].map((i): Box => [x, y + 0.1 + i * 0.3, c.h - 0.05, 1, 0.22, 0.12, side, top, undefined, HOLZ]);
 }
 
-const LOOKS: Partial<Record<Deco, (c: Cell, x: number, y: number) => Box[]>> = {
-  riesenstamm: trunkBoxes,
+const LOOKS: Partial<Record<Deco, (c: Cell, x: number, y: number, world: World) => Box[]>> = {
+  riesenstamm: (c, x, y, world) => trunkBoxes(world, c, x, y),
   wurzel: rootBoxes,
   wurzelbogen: archBoxes,
   baumfuss: footBoxes,
@@ -77,7 +68,7 @@ const LOOKS: Partial<Record<Deco, (c: Cell, x: number, y: number) => Box[]>> = {
 /** Die Deko-Arten, die nur die Wald-Welt zeichnet */
 export const WALD_DECOS = Object.keys(LOOKS) as Deco[];
 
-/** Dinge der Wald-Welt je Deko-Art, sonst null */
-export function waldBoxes(c: Cell, x: number, y: number): readonly Box[] | null {
-  return (c.deco && LOOKS[c.deco]?.(c, x, y)) || null;
+/** Dinge der Wald-Welt je Deko-Art, sonst null (der Stamm des Riesenbaums fragt `world` nach seinen Spechtlöchern) */
+export function waldBoxes(world: World, c: Cell, x: number, y: number): readonly Box[] | null {
+  return (c.deco && LOOKS[c.deco]?.(c, x, y, world)) || null;
 }

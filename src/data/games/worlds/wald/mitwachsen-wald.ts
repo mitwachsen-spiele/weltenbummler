@@ -76,6 +76,15 @@ export const WALD = {
     ] as readonly (readonly Spot[])[],
     /** die große Wurzel nach Westen: fest von quer −4 bis `to`, außer im Bogen (`from` … `from` − 2), dort begehbar */
     arch: { v: 0, to: -10, from: -6 },
+    /**
+     * Die Krone (Aufgabe 3, Entwurf D: „groß durch Höhe und Stamm, nicht durch Breite“): ein feines Modell in Stufen,
+     * golden und orange, über dem Stamm ab `base` Blöcken über dem Hügel bis `top`, nie weiter als `r` Felder von der
+     * Mitte des Stamms (Hülle `RIESEN_HULL`); so bleibt sie über dem Hügel, weg vom Ringweg und von der Station der
+     * Eichelgondel. Die Spechtlöcher (`holes`, ein Loch je junger Specht, Aufgabe 4) sitzen am Stamm auf `holeAt` Blöcken
+     */
+    crown: { r: 6, base: 5, top: 11.5 },
+    holes: 4,
+    holeAt: 3.4,
   },
   /**
    * Station der Eichelgondel am Südfuß des Riesenbaums, am Boden (Aufgabe 6): `r` Felder ringsum eben und frei, auf dem
@@ -171,6 +180,11 @@ export const WALD = {
     { at: [14, 32], r: 3, count: 3, kinds: ['pine', 'birch'] },
     { at: [-12, 32], r: 3, count: 3, kinds: ['birch', 'oak'] },
   ] satisfies readonly Grove[],
+  /**
+   * Höchstens so viele feine Bäume hat die Wald-Welt (Entwurf D und I, Leistung): die Baumgruppen, der Riesenbaum und
+   * der hohle Baum am Waldbett (Aufgabe 3). Das Tannendickicht am Rand zählt nicht: Es sind einfache Quader (Aufgabe 2)
+   */
+  fineMax: 110,
   /** Baumabstand (Schachbrett) zum Weg, mindestens zwei Felder dazwischen, und zum nächsten Baum, eins dazwischen */
   pathGap: 3,
   apart: 2,
@@ -204,4 +218,17 @@ export const WALD_COLORS = {
   needles: '#1b3418',
   mossSeam: '#8fbf5a',
   mist: '#dfe8d9',
+  /**
+   * Krone des Riesenbaums (Aufgabe 3): nur Gold und Orange, kein Herbstrot (Entscheidung 6); unten dunkel, oben hell.
+   * Dazu das Dunkel der Spechtlöcher mit hellerem Rand, das Baumhaus über dem Waldbett (Holz, Dach aus Rinde, Fenster
+   * und Laterne in warmem Licht `#fff2a8`, Entwurf D) und seine grüne Krone, die Blätterdecke auf dem Bett
+   */
+  gold: ['#c9962a', '#e0b23c', '#f0cc5a', '#f8e08a'] as const,
+  orange: ['#c98f30', '#e2a843'] as const, // Bernstein-Orange: Rot überwiegt nie deutlich vor Grün
+  hole: '#2e2116',
+  holeRim: '#8f6a42',
+  house: ['#9a7448', '#b88d5a'] as const,
+  window: '#fff2a8',
+  homeCrown: ['#4f8f3a', '#6aab48', '#8cc463'] as const,
+  quilt: '#d9a441',
 };

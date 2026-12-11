@@ -177,15 +177,17 @@ export const RULES: Rule[] = [
       // Grundriss und Bäume (Waldkessel mit Riesenbaum auf dem Hügel, Wurzeln und Wurzelbogen, Ringweg, Bach mit
       // Trittsteinen und Biberdamm, Biberteich, Baumgruppen, Waldweg vom Gang, Zuhause im hohlen Baumfuß) und die
       // Zeichenteile; Aufgabe 2: Rand (Tannendickicht mit Dachplatte, Moos und Nebel, Ringweg mit Blättern, Waldluft in
-      // 3D); hinter `WALD_LIVE`, bis Aufgabe 9 nur per Entwickler-Schalter
+      // 3D); Aufgabe 3: feine Bäume (Krone des Riesenbaums, Spechtlöcher, hohler Baum mit Baumhaus und Laterne,
+      // Blätterdecke); hinter `WALD_LIVE`, bis Aufgabe 9 nur per Entwickler-Schalter
       { chunks: /\/welt-wald\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-wald-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wald)\.[\w-]+\.js$/ },
     ],
     // Gemessen 9,8 KB (11.12.2026, Aufgabe 1): neues Paket, Startgrenze nach gemessen + 10 % (Plan: 100–130 KB für die
     // ganze Welt, wächst mit jeder Aufgabe nach der Regel); gemessen 11,8 KB (11.12.2026, Aufgabe 2 Rand: über der
+    // Grenze), darum gemessen + 10 %; gemessen 15,6 KB (16 020 Bytes, 11.12.2026, Aufgabe 3 Feine Bäume: über der
     // Grenze), darum gemessen + 10 %
-    budget: 13.0 * 1024,
+    budget: 17.2 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

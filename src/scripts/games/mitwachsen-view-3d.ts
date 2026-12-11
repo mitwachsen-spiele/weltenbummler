@@ -116,6 +116,17 @@ export type View3D = {
   air?: Air;
   /** Farbe des Wassers dieser Welt (Grotte: türkis), sonst blau wie überall */
   water?: string;
+  /**
+   * Laub wird in dieser Welt (`air.realm`) nicht nur vor der Figur durchsichtig, sondern auch vor den nächsten Tieren und
+   * Fahrzeugen (Wald-Welt, #147 Aufgabe 3: `seeTargets` in mitwachsen-crowns.ts)
+   */
+  crowns?: true;
+  /**
+   * Große Kronen dieser Welt, die der Kern nicht kennt (Wald-Welt: Riesenbaum, hohler Baum am Bett): Liegt der Punkt
+   * (Feld-Koordinaten x, y, Höhe h in Blöcken) in ihrer Hülle? Damit wählt der Durchblick zuerst Körper, vor denen Laub
+   * liegt (`seeTargets`, `crossesCrown` in mitwachsen-crowns.ts); die Bäume des Kerns prüft er selbst (`treeCrownAt`)
+   */
+  canopy?(world: World, x: number, y: number, h: number): boolean;
 };
 
 /** Die 3D-Teile der Welt-Pakete, die die 3D-Ansicht schon hat, und ihr Nachladen */
@@ -201,6 +212,16 @@ export class Views3D {
   /** Himmel und Nebel-Maske der Gegend `realm` aus dem 3D-Teil ihres Pakets, sonst undefined (wie auf der Lichtung) */
   air(realm: RegionId): Air | undefined {
     return this.views.find((v) => v.air?.realm === realm)?.air;
+  }
+
+  /** Wird Laub in der Gegend `realm` auch vor Tieren und Fahrzeugen durchsichtig (`View3D.crowns`)? */
+  crowns(realm: RegionId): boolean {
+    return this.views.some((v) => v.crowns && v.air?.realm === realm);
+  }
+
+  /** Liegt der Punkt (x, y, Höhe h) in einer großen Krone eines Pakets der Gegend `realm` (`View3D.canopy`)? */
+  canopy(realm: RegionId, world: World, x: number, y: number, h: number): boolean {
+    return this.views.some((v) => v.air?.realm === realm && !!v.canopy?.(world, x, y, h));
   }
 
   /** Rahmen des Betts aus dem 3D-Teil eines Pakets, sonst `wood` */

@@ -2,16 +2,25 @@
 // Stamm, Wurzeln und Wurzelbogen des Riesenbaums, Rinde des hohlen Baumfußes, Trittsteine und Biberdamm (Quader aus
 // mitwachsen-wald-look.ts, wie in 2D). Aufgabe 2 (Rand): das Tannendickicht aus einfachen Quadern mit Dachplatte,
 // Moospolstern und Nebel, der Ringweg aus Laub und Sand mit seinen Blättern und die Luft der Wald-Welt (Waldnebel,
-// mitwachsen-wald-rand-look.ts). Braucht Three.js (wie die 3D-Ansicht) und kommt darum erst, wenn die 3D-Ansicht es will
-// (`pack.view3d`, index.ts): im Build `_astro/welt-wald-3d.<hash>.js` mit eigener Grenze (scripts/verify-bundles.ts).
+// mitwachsen-wald-rand-look.ts). Aufgabe 3 (Feine Bäume): Spechtlöcher, Krone des Riesenbaums, hohler Baum mit Baumhaus
+// und Laterne (mitwachsen-wald-baum-look.ts, im Stück ihres Felds), Blätterdecke auf dem Bett, und das Laub wird auch vor
+// den nächsten Tieren und Fahrzeugen durchsichtig (`crowns`). Braucht Three.js (wie die 3D-Ansicht) und kommt darum
+// erst, wenn die 3D-Ansicht es will (`pack.view3d`, index.ts): im Build `_astro/welt-wald-3d.<hash>.js` mit eigener
+// Grenze (scripts/verify-bundles.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { View3D } from '../../mitwachsen-view-3d';
 import type { DrawDeco } from '../../mitwachsen-view';
 import { WALD_DECOS, waldBoxes } from './mitwachsen-wald-look';
+import { WALD_BED, waldCanopy, waldWide } from './mitwachsen-wald-baum-look';
 import { WALD_AIR, ringOf, thicketDeco } from './mitwachsen-wald-rand-look';
 
-const look: DrawDeco = (_world, c, x, y) => waldBoxes(c, x, y);
+/** Dinge der Wald-Welt wie in 2D, dazu am selben Feld ihr großes Ding (Krone, Baumhaus): In 3D gibt es keine Reihen */
+const look: DrawDeco = (world, c, x, y) => {
+  const own = waldBoxes(world, c, x, y);
+  const wide = waldWide(world, c, x, y);
+  return wide ? [...(own ?? []), ...wide] : own;
+};
 
 export const view3d: View3D = {
   gate: 'wald',
@@ -19,4 +28,7 @@ export const view3d: View3D = {
   decos: { ...Object.fromEntries(WALD_DECOS.map((d) => [d, look])), dickicht: thicketDeco },
   // Ringweg in Laub und Sand wie in 2D; Waldboden, Waldweg und Wasser wie im Atlas (mitwachsen-geo.ts)
   ground: (c, _open, x, y) => (c.trail && c.biome === 'wald' ? ringOf(x, y) : null),
+  bedFrame: (c) => (c.biome === 'wald' ? WALD_BED : null), // Blätterdecke
+  crowns: true,
+  canopy: waldCanopy, // Riesenbaum und hohler Baum: Laub vor einem Tier zählt für den Durchblick zuerst
 };
