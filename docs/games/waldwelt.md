@@ -48,7 +48,7 @@ Alles entsteht hinter `WALD_LIVE` (aus bis Aufgabe 11) und `?entwickler=wald`; m
 | 3 | Feine Bäume und Leistung (**gebaut**, unten) | Riesenbaum als feines Modell mit Hülle, höchstens etwa 110 feine Bäume, Instanzen, Kronen über Figur, Tieren und Gondel durchsichtig | Bildrate in 2D und 3D, Hüllen-Test, Figur und Tier unter jeder Krone sichtbar |
 | 4 | Tiere (**gebaut**, unten) | `src/data/games/mitwachsen-wald.ts`, 8 Arten zu je 4, Lieblingsorte, Töne, Modelle unter `worlds/wald/`; der Eichelhäher füllt den Futtertrog | Dopplung gegen alle Arten-Listen, ein Ton je Treffen (Pentatonik) |
 | 5 | Orte (**gebaut**, unten; dazu die Rückmeldung des Vaters zum Riesenbaum) | Wurzelbogen, Rindenschiffchen, Laubhaufen, Klanghölzer, Zahlenpfad 1–5, Beerenhecken, Biberteich; `SIGHT_OF`/`PACK_TYPES`; Wurzeln begehbar, Baum niedriger | kein stummer Platz; Wurzeln rundum begehbar; Wurzeln, Stamm und Krone im Bild der Kamera |
-| 6 | Eichelgondel | `RideId` `'krone'`, Schleife mit Flughöhe (`flightTop` + 2), `slow` an drei Höhepunkten, `perch` für Glitzi, Zahlensteine, Station am Boden; seit Aufgabe 5 liegt die Krone auf Höhe der Gondel (Hügel plus 2,4 bis 6,4 Blöcke): die Runde bleibt außerhalb ihrer Hülle (mindestens 6,5 Felder von der Mitte des Stamms) | `scripts/measure-ride.ts` (110–140 Felder, mindestens so schnell wie zu Fuß), Glätte, an jedem Höhepunkt in 2D und 3D sichtbar |
+| 6 | Eichelgondel (**gebaut**, unten) | `RideId` `'krone'`, Schleife mit Flughöhe (`flightTop` + 2), `slow` an drei Höhepunkten, `perch` für Glitzi, Zahlensteine, Station am Boden; seit Aufgabe 5 liegt die Krone auf Höhe der Gondel (Hügel plus 2,4 bis 6,4 Blöcke): die Runde bleibt außerhalb ihrer Hülle (mindestens 6,5 Felder von der Mitte des Stamms) | `scripts/measure-ride.ts` (110–140 Felder, mindestens so schnell wie zu Fuß), Glätte, an jedem Höhepunkt in 2D und 3D sichtbar |
 | 7 | Traktor | `RideId` `'traktor'`: Pendel Lichtungshalt ↔ Waldbett, Portalstein mit Strohballen, `RIDE_PRELOAD`, Glitzi auf der Bordwand, Specht auf dem Dach, Beerenkorb zum Futtertrog | Glätte wie Zug und Schlitten, keine feste Dauer, Platz im Kreis der Portale gemessen |
 | 8 | Wetter, Abend, Gute Nacht | `kindOf` für `wald` (Sonnenflecken, Blätterwind, Herbstregen), goldenes Abendlicht, Gute Nacht am Waldbett („hu-hu“ des Kauzes) | 10 Minuten Stillstand |
 | 9 | Öffnung | `OPENING.wald`, `waldWanted`/`spechtWanted`, Nachtblatt, Traktor am Bett (`seatAt`) über `wayOut`, Sonderfall Wolkenbett, „Noch nicht“ an der Baumscheibe (`lacks`), `opens: {key: 'specht', after: 'lava'}`, Ritual mit `KNOCK` bei 3,5 s, `torSight` | aus jedem Bett, Bettzeit (Specht schläft), offene Tore fragen nicht nach Wald-Arten |
@@ -396,4 +396,76 @@ Gemessen nach dem Build: Welt-Paket Wald 41,9 KB (42 912 Bytes) über der Grenze
 - In 2D scheint seit dieser Prüfung nur das Büschel der Krone durch, das selbst einen Körper verdeckt (`wideAlphas` in `mitwachsen-crowns.ts`, wie 3D je Bildpunkt); vorher die ganze Krone. Steht die Figur neben dem Stamm auf dem Hügel, bleibt die Front der Krone ganz (Test). Ob das beim Laufen über den Hügel ruhig genug aussieht, mit Jonas ansehen.
 - Bildrate: hinter dem Stamm in 3D ein Drittel schneller (oben, „Gemessen, Bildrate“); der blockierende Punkt vor Aufgabe 9 (Gerät des Kindes) bleibt. Die Messung am Waldbett ist von vor dem Blickrahmen: Seitdem zeigt die Kamera dort weit mehr Welt (in 3D quer gut dreimal so weit weg), am Bett also auf dem Gerät des Kindes neu messen. Schatten gibt es in 3D nur ±18 Felder um den Blickpunkt (Schattenkamera), am Rand des weiten Bilds fehlen sie.
 - Farninsel für das Rehkitz (Entwurf D) ist nicht gebaut; die Fülle (8–10 Dinge je 100 Felder) ist eine Frage an den Vater in #147 (oben, „Fülle“).
-- Treffen aus der Eichelgondel und ihre Runde außerhalb der niedrigen Krone: Aufgabe 6.
+- Treffen aus der Eichelgondel und ihre Runde außerhalb der niedrigen Krone: Aufgabe 6 (gebaut, unten).
+
+## Aufgabe 6: Eichelgondel (#147, 11.12.2026)
+
+Gebaut auf Zweig `feat/147-wald-6`, gestapelt auf Aufgabe 5. Regeln in `worlds/wald/mitwachsen-gondel.ts` (`krone` in `rules.more`, `gondelBump`, Hinführen), Station und Baumscheiben setzt der Bau (`mitwachsen-gondel-place.ts`), Bild und Ton in `mitwachsen-gondel-look.ts`, das Modell in `src/data/games/worlds/wald/mitwachsen-gondel-model.ts`, Lagen in `WALD.gondel`. Die Fahrregeln bringt wie immer das Paket der Fahrzeuge; an der Fahr-Engine ist nichts neu.
+
+### Station und Baumscheiben
+
+- **Station** (`gondelhalt`, flach, begehbar) mitten auf dem 3 × 3 freien Platz am Südfuß des Riesenbaums (`WALD.station`, auf dem Hügel, unter freiem Himmel, gut 26 Felder vom Bett): eine große runde Holzscheibe mit zwei Jahresringen und einer kleinen Eichel in der Mitte. Darauf steht die Gondel, vom ersten Besuch an (`RideSpec.always`), bis zur ersten Fahrt mit goldenem Rand am Hut. Einsteigen heißt hineinlaufen oder antippen.
+- **Baumscheiben 1 bis 3** (`gondelzahl`, flach, begehbar, `note` 1 … 3) in der Reihe davor zur Ankunft hin, gezeichnet wie die Scheiben des Zahlenpfads (Ziffer und so viele Eicheln): Betreten wählt so viele Runden (`Rider.laps`, nicht gespeichert, Ereignis `gondelzahl`, C4 E4 G4 so oft wie die Zahl); auf der gewählten liegt eine kleine goldene Eichel. Nach den Runden hält die Gondel.
+- Glitzi führt zur Station bis zur ersten Fahrt (`haltSight`) und zu den Baumscheiben, bis eine betreten ist (`STONES_SIGHT`, `wald:gondelzahlen`).
+
+### Die Runde
+
+Gebaut wie der Glutballon auf fester Runde: Wegpunkte (`WALD.gondel.loop`), zu Kreisbögen gerundet (`roundPath`, Halbmesser `BEND` 6), die Felder folgen dem Bogen (`cellsAlong`), sie fliegt (`air`), hebt sanft ab und setzt sanft auf (`ease` 8), fährt im Bild gleichmäßig (`seen`) mit `pace` 0,8 wie Schlitten und Zug und wird an jedem Höhepunkt weich langsamer (`slow`, 6 Felder davor und danach). Keine feste Dauer (`ticks` 20 bis 450 halten nur Ausreißer).
+
+Von der Station nach rechts zum Biberdamm, den Bach hinauf, im Bogen hinter der Krone des Riesenbaums herum, über die Blätterlichtung und von links zurück auf die Station. Geschlossen, ohne Kreuzung, an der Station ohne Knick: Sie kommt auf derselben Geraden an, auf der sie losfährt (zwischen zwei Runden dreht sie nicht), und diese Gerade läuft quer zum Stamm in der Reihe der Station, so bleibt sie beim Ab- und Aufsetzen vor der Krone.
+
+| Nr. | Höhepunkt | Bild | Ton | Wer antwortet |
+| --- | --- | --- | --- | --- |
+| 1 | Biberdamm | Ziffer 1 über der Gondel, zwei Ringe laufen übers Wasser, wo der Biber mit dem Schwanz klatscht | Klatschen G3 (kurz), dann E4 | Biber und Waschbär im Umkreis 8 hüpfen |
+| 2 | Riesenkrone (hinter dem Stamm, im Bogen um die Krone) | Ziffer 2, sechs goldene Blätter rieseln neben der Gondel, aus dem nächsten Spechtloch schaut ein junger Specht | A4 | die jungen Spechte (Umkreis 16: sie sitzen vorn am Stamm) hüpfen |
+| 3 | Blätterlichtung | Ziffer 3, acht Blätter wirbeln über der Lichtung hoch | C5 | Rehkitz und Frischling im Umkreis 10 hüpfen |
+
+**Abweichung vom Entwurf:** Der Entwurf zählt die Krone zuerst (Krone, Damm, Lichtung). Die Station liegt zwischen Krone, Damm und Lichtung; jede Runde, die mit der Krone beginnt und dann zum Damm geht, kreuzt sich oder wendet an der Station (ein Sprung im Kurs zwischen zwei Runden). Darum liegt die Krone in der Mitte: 1 Damm, 2 Krone, 3 Lichtung. Über Tannenecke und Kauzbaum führt sie nicht, sonst wäre die Runde über 170 Felder lang.
+
+### Höhe
+
+Wie der Ballon, nur höher: Reisehöhe der Flüge über den Feldern der Runde (`flightTop`, zwei über dem Hügel) plus `LIFT` 2, also 6 Blöcke, in der Mitte der Runde ein flacher Bogen bis 7 (`flightZ`); von der Station in `RISE` 10 Feldern sanft hinauf und am Ende wieder hinab. So fährt sie knapp über den Wipfeln (die höchsten feinen Bäume enden bei 4,15) und neben der Krone (2,4 bis 6,4 über dem Hügel, also 4,4 bis 8,4). In der Luft hängt sie am Seil (nur ein Bild: vom Stiel hinauf an ein Stück Seil längs der Fahrt) und pendelt ganz leicht quer zur Fahrt; höher als 1 über der Station zeichnet 2D sie nach allen Reihen (`aloft`), kein Baum verdeckt sie.
+
+### Treffen aus der Gondel
+
+Entwurf A: Ein Tier, das die Gondel überfliegt (`PASS` 1 Feld um das Feld unter ihr), ist getroffen, gleich gespeichert (`persist`); an jedem Höhepunkt antworten die Tiere dort (oben), getroffen oder nicht, und hüpfen. Nur das erste neu getroffene Tier eines Takts singt mit seiner Stimme und dem Klang des ersten Treffens (`first`), weitere im selben Takt bekommen still ein Herz (die vier jungen Spechte an der Krone klingen so nur einmal); schon getroffene hüpfen still. Gemessen auf der ersten Runde über Seeds 1–20: 6 bis 12 Tiere neu getroffen (Median 9), davon 2 bis 8 mit Stimme (mit `PASS` 2 waren es 10 bis 14, zu viel auf einmal).
+
+### Bild
+
+Eine große Eichel: hellbrauner Körper aus Holz (`#c99a62`) mit kleiner Spitze unten, rundum geschlossen bis zur Brust der Figur, darüber an jeder Seite ein großes Fenster mit gerundeten Ecken (man sieht das Kind von jeder Seite), obenauf der dunkle Eichelhut (`#6b4a2b`, Rinde) in drei Stufen mit zwei Reihen Schuppen und dem Stiel. Glitzi sitzt vorn oben auf dem Hut (`GONDEL_SPARE`, `RideSpec.perch`). Gold nur am Rand des Huts bis zur ersten Fahrt; kein Rot. Bei reduzierter Bewegung steht sie in festen Bildern (alle 8 Felder auf den Feldern), ohne Pendeln, Blätter und Spritzer; die Ziffer zeigt sie trotzdem.
+
+### Töne dieser Aufgabe
+
+| Wann | Ton | Wie oft |
+| --- | --- | --- |
+| Einsteigen | leiser Holzklang C4 | einmal |
+| Losfahren | Holzklang C4 (Signal C4 G4 C5) | Anfang der Fahrt |
+| Höhepunkte | 1: Klatschen G3 und E4, 2: A4, 3: C5 (Sinus, leise, höchstens 0,45 s) | je Höhepunkt einmal je Runde |
+| Ankommen | G4 C5 | Ende der Fahrt |
+| Aussteigen | C5 G4 | einmal |
+| Baumscheibe | C4 E4 G4 so oft wie die Zahl | je Betreten |
+| Treffen aus der Gondel | Stimme der Art und Klang des ersten Treffens | höchstens einmal je Takt, nur beim ersten Treffen |
+| unterwegs, zwischen den Runden | stumm | – |
+
+### Gemessen
+
+- **Länge** der Runde: 126 Felder (in jeder Lage gleich, der Grundriss hängt nicht vom Seed ab; Bogen im Bild 100,9 Felder). Plan: 110–140.
+- **Dauer** einer Runde: 173 Takte, gut 17 s (Phase `go`, mit Ab- und Aufsetzen und drei langsamen Stellen), im Mittel 5,8 Felder je s längs des Bogens, schneller als die Figur zu Fuß (knapp 4); zwischen den Höhepunkten 6,6 bis 9 Felder je s wie Schlitten und Zug (Test Bild für Bild). Drei Runden gut 52 s.
+- **Krone:** am nächsten 7,5 Felder von der Mitte des Stamms (an der Station; die Hülle reicht 6 Felder Schachbrett), sonst hinter dem Stamm gut 10.
+- **Im Browser** (`KRONE=1 node scripts/measure-ride.ts` nach dem Build, 2 CPUs mit `taskset -c 0,1`, Software-WebGL 960 × 540, Seed 1): eine Fahrt samt Einsteigen, Ab- und Aufsetzen und Aussteigen 21,3 s, unterwegs 28,4 Bilder je s (Median 33,3 ms, 95 % höchstens 50 ms, 9 bis 20 Bilder über 50 ms, höchstens 66,7 ms), `render` im Mittel 0,75 ms, 35 Stücke nachgebaut, kein Bild mit Loch; die Figur sitzt auf 118 verschiedenen Feldern (schräg fährt sie je Takt bis zwei Felder, die Runde hat 126). Im Stand an der Station 21,1 Bilder je s (der Blickrahmen zeigt dort den ganzen Riesenbaum).
+
+### Budget
+
+Gemessen nach dem Build: Welt-Paket Wald 65,5 KB (67 023 Bytes) über der Grenze 46,1 KB, nach der Regel auf gemessen + 10 % = 72,0 KB. Davon gut 12 KB eigene Teile der Gondel (Regeln, Modell, Bild, Töne) und gut 10 KB gemeinsame Teile der Fahrten im Bild (`curve`, `flight`, `glide-clock`, `track`), die der Kern nicht lädt und das Paket erstmals braucht (der Traktor in Aufgabe 7 braucht sie auch). Welt-Paket Fahrzeuge unverändert 12,3 von 12,8 KB (an der Fahr-Engine ist nichts neu), Kern 239,7 von 249,9 KB, vorab gespeichert ohne Three.js 1 121,7 KiB von 1 176,3 KiB (4,6 % Luft, nicht angehoben).
+
+### Tests
+
+`worlds/wald/mitwachsen-gondel.test.ts`: Eintrag (Schleife, immer da, Glitzi, Tempo wie der Zug, Signal eindeutig, im Paket), Farben (kein Rot, kein Aktionsgold); Lage über die Seeds der Stichprobe (Station und Baumscheiben begehbar und vom Bett erreichbar, unter freiem Himmel; Runde 110–140 Felder, geschlossen, ohne Kreuzung, ohne Knick an der Station, Höhepunkte über Damm, Krone und Lichtung; im Bild außerhalb der Hülle der Krone, über jedem feinen Baum, nie unter der Station; Höhe `flightTop` + 2); vom ersten Besuch an (auf der Station mit Gold, Hinführen, Baumscheiben zu Fuß); fahren (einsteigen, eine Runde, aussteigen neben der Station auch bei Druck, erste Fahrt gemerkt; drei Runden am Stück; Treffen aus der Gondel samt Speichern, höchstens ein Klang je Takt); Bild (Figur, Glitzi auf dem Hut, Seil nur in der Luft, Pendeln, reduziert und `calm` still; **Bild für Bild über zwei Runden**: je 50 ms höchstens 0,45 Felder, Kurs höchstens 0,1, kein Ruck, sanft hinauf und hinab, an den Höhepunkten langsamer; Bilder der Höhepunkte; **an jedem Höhepunkt zu sehen** in 2D und 3D auf drei Fenstern, in 3D nimmt der Durchblick Laub davor weg; Station und Baumscheiben); Töne (Pentatonik, leise, nichts im Takt, nach einer Pause still). `mitwachsen-ride-height.test.ts`: die Gondel fliegt über der Oberfläche und schneidet nie hinein (Seeds der Stichprobe, mit dem Schalter gebaut). Browser-Test „Spiel: Eichelgondel fährt eine Runde über die Wipfel, ohne Fehler“ (2D und 3D). Messung: `KRONE=1 node scripts/measure-ride.ts`.
+
+### Offen
+
+- Gute Nacht: Die Gondel fährt zur Bettzeit noch zur Station zurück und hält dann (Entwurf E) und sagt leise Gute Nacht: mit Aufgabe 8.
+- Die Krone ist der zweite Höhepunkt statt des ersten (oben, „Abweichung vom Entwurf“); mit dem Vater ansehen.
+- Im Fenster der Browser-Tests (960 × 540) steht die Gondel in 2D in der Luft im oberen Viertel des Bilds (die Kamera folgt in 2D nur der Lage, nicht der Höhe); auf dem Tablet in der Mitte der oberen Hälfte.
+- Glitzi auf dem Hut: geprüft über den Platz (`spare`) und die gemeinsame Regel `perch`; ein eigener Test des Begleiters in der Gondel (wie für Topfboot, Hebekran und Obsidianrutsche in `mitwachsen-begleiter.test.ts`) fehlt, weil jener Test ohne Wald-Welt baut.
+
