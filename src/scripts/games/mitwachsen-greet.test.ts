@@ -120,7 +120,8 @@ describe('Tricks beim ersten Treffen', () => {
     expect(Math.max(...poses('eichelhaeher').map((p) => p.puff))).toBeGreaterThan(1.08); // zeigt das Flügelfeld
     const blink = poses('waldkauz');
     expect(Math.max(...blink.map((p) => Math.abs(p.dx) + Math.abs(p.dy) + Math.abs(p.hop)))).toBe(0); // bleibt sitzen
-    expect(Math.max(...blink.map((p) => p.puff))).toBeGreaterThan(1.04); // öffnet langsam die Augen    // Funken stieben nur bei Feuerwesen, nie im Wald (kein Feuer außer der Spechtkappe)
+    expect(Math.max(...blink.map((p) => p.puff))).toBeGreaterThan(1.04); // öffnet langsam die Augen
+    // Funken stieben nur bei Feuerwesen, nie im Wald (kein Feuer außer der Spechtkappe)
     for (const id of Object.keys(WALD_SPECIES) as WaldSpeciesId[])
       expect(FIERY.has(WALD_SPECIES[id].greet!), id).toBe(false);
     expect([...FIERY].sort()).toEqual(['blaze', 'sit', 'unroll', 'wings']);

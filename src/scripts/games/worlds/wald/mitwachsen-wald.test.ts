@@ -186,6 +186,61 @@ describe('Wald-Welt: Paket und Entwickler-Schalter', () => {
     expect(waldBoxes(w, { h: 1, ground: 'grass', deco: 'rock', region: 'wald', solid: true }, 3, 4)).toBeNull();
   });
 
+  it('jedes Ding im Grundriss wird gezeichnet: was nicht der Kern zeichnet (Felsen, Bäume), hat seine Quader in 2D und 3D', async () => {
+    const w = { cell: () => ({ h: 1, ground: 'grass', deco: null }), homes: {} } as unknown as World;
+    const v3 = await pack.view3d!();
+    const CORE = new Set(['rock', 'tree']); // Felsen und Bäume zeichnet der Kern wie überall
+    const decos = new Set([...waldPlan().values()].map((c) => cellOf(c).deco).filter((d) => d !== null));
+    expect(decos).toContain('biberburg');
+    expect(decos).toContain('weidenstumpf');
+    for (const deco of decos) {
+      if (CORE.has(deco)) continue;
+      const c = { ...THICKET, deco, region: 'wald' as const };
+      expect(pack.view?.decos[deco], deco).toBeDefined();
+      expect(v3.decos[deco], deco).toBeDefined();
+      if (deco === 'dickicht') continue; // das Dickicht zeichnet mitwachsen-wald-rand-look.ts (eigener Test)
+      expect(WALD_DECOS, deco).toContain(deco);
+      expect(waldBoxes(w, c, 3, 4)?.length ?? 0, deco).toBeGreaterThan(0);
+    }
+  });
+
+  it('Biberburg: ein runder Haufen über ihren 2 × 2 Feldern, der Weidenstumpf öffnet sich zum Bach', () => {
+    const [bx, by] = [10, 20];
+    const burg = (x: number, y: number) => x >= bx && x < bx + 2 && y >= by && y < by + 2;
+    const water = { h: 0, ground: 'water', deco: null };
+    const w = {
+      cell: (x: number, y: number) =>
+        burg(x, y)
+          ? { ...water, deco: 'biberburg', solid: true }
+          : x === 7
+            ? water
+            : { h: 1, ground: 'grass', deco: null },
+      homes: {},
+    } as unknown as World;
+    const cell = { h: 0, ground: 'water', deco: 'biberburg', region: 'wald', solid: true, biome: 'wald' } as const;
+    // der höchste Teil jedes Viertels liegt an der gemeinsamen Ecke, alles im eigenen Feld
+    for (const [x, y] of [
+      [bx, by],
+      [bx + 1, by],
+      [bx, by + 1],
+      [bx + 1, by + 1],
+    ] as const) {
+      const boxes = waldBoxes(w, cell, x, y)!;
+      expect(
+        boxes.every(([x0, y0, , wd, d]) => x0 >= x && y0 >= y && x0 + wd <= x + 1 + 1e-9 && y0 + d <= y + 1 + 1e-9),
+      ).toBe(true);
+      const tip = boxes.reduce((a, b) => (b[2] + b[5] > a[2] + a[5] ? b : a));
+      const touches = (v: number, lo: number, len: number) => Math.abs(lo - v) < 1e-9 || Math.abs(lo + len - v) < 1e-9;
+      expect(touches(bx + 1, tip[0], tip[3]) && touches(by + 1, tip[1], tip[4])).toBe(true);
+      expect(tip[2] + tip[5]).toBeGreaterThan(1);
+    }
+    // Weidenstumpf in x = 8, der Bach in x = 7: die dunkle Öffnung sitzt an der Seite nach -x
+    const stump = { h: 1, ground: 'grass', deco: 'weidenstumpf', region: 'wald', solid: true, biome: 'wald' } as const;
+    const hole = waldBoxes(w, stump, 8, 4)!.filter((b) => b[6] === WALD_COLORS.hole && b[5] > 0.3);
+    expect(hole).toHaveLength(1);
+    expect(hole[0]![0]).toBeLessThan(8.2);
+  });
+
   it('Karte (`mapColor`): Rand dunkelgrün wie die Dachplatte des Dickichts, Riesenbaum und Baumfuß in Rinde, nie wie der Waldboden', () => {
     expect(WALD_MAP).toEqual({ thicket: WALD_COLORS.roof[1], bark: WALD_COLORS.bark[1] });
     const kinds = new Map([...waldPlan().values()].map((c) => [c.kind, cellOf(c)]));

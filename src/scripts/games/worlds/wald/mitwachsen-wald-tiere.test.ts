@@ -18,7 +18,7 @@ import {
 import { WALD_SPECIES, type WaldSpeciesId } from '../../../../data/games/mitwachsen-wald';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
-import { WALD } from '../../../../data/games/worlds/wald/mitwachsen-wald';
+import { WALD, WALD_COLORS } from '../../../../data/games/worlds/wald/mitwachsen-wald';
 import {
   EICHELN,
   SPECHT_PEEK,
@@ -38,6 +38,7 @@ import { PACKS, WALD_PACK, reachable, seedRange, seedsFor, worldOf } from '../..
 import type { placeWald } from './mitwachsen-wald';
 import { burgSpots } from './mitwachsen-wald';
 import { HOLES } from './mitwachsen-wald-baum-look';
+import { waldBoxes } from './mitwachsen-wald-look';
 import { MEET_SIGHTS, WALD_IDS, holesOf, jayHome, meetId, meetScore } from './mitwachsen-wald-tiere';
 import { EICHEL_Z, acornBodies } from './mitwachsen-wald-tiere-look';
 import { view } from './view-2d';
@@ -440,6 +441,22 @@ describe('Wohnorte, Lieblingsorte, Treffen', () => {
         [0, -1],
       ].some(([du, dv]) => w.cell(...fieldOf(1, [WALD.stump[0] + du!, WALD.stump[1] + dv!])).ground === 'water'),
     ).toBe(true);
+    // sichtbar in 2D und 3D (mitwachsen-wald-look.ts): die vier Viertel der Burg haben ihre Spitze an derselben Ecke
+    const tips = new Set(
+      burgSpots().map((p) => {
+        const [x, y] = fieldOf(1, p);
+        const boxes = waldBoxes(w, w.cell(x, y), x, y)!;
+        const tip = boxes.reduce((a, b) => (b[2] + b[5] > a[2] + a[5] ? b : a));
+        const corner = (lo: number, len: number, at: number) => (Math.abs(lo - at) < 1e-9 ? lo : lo + len);
+        return `${corner(tip[0], tip[3], x)},${corner(tip[1], tip[4], y)}`;
+      }),
+    );
+    expect(tips.size).toBe(1);
+    // die dunkle Öffnung des Stumpfs liegt an der Seite, hinter der Wasser kommt
+    const [sx, sy] = fieldOf(1, WALD.stump);
+    const hole = waldBoxes(w, w.cell(sx, sy), sx, sy)!.find((b) => b[6] === WALD_COLORS.hole && b[5] > 0.3)!;
+    const [dx, dy] = [Math.sign(hole[0] + hole[3] / 2 - sx - 0.5), Math.sign(hole[1] + hole[4] / 2 - sy - 0.5)];
+    expect([1, 2, 3].some((n) => w.cell(sx + dx * n, sy + dy * n).ground === 'water')).toBe(true);
   });
 
   it('ohne ihr Paket haben die Tiere der Wald-Welt keine Wohnorte und fehlen (noch nicht da)', () => {

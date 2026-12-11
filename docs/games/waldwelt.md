@@ -271,7 +271,7 @@ Zweig `feat/147-wald-4`, gestapelt auf Aufgabe 3. Alles hinter `WALD_LIVE`, zu s
 
 ### Lieblingsorte
 
-`WALD.animals`, das erste Tier jeder Art wohnt dort, die anderen drei verteilt der Seed: Rehkitz auf der Blätterlichtung, Frischling an ihrem Rand (dort kommt mit Aufgabe 5 der Laubhaufen hin), Biber an der neuen **Biberburg** (2 × 2 Felder Äste im Biberteich, fest), Eichelhäher im Eichenhain, Waldkauz-Küken am Fuß des Kauzbaums, Waschbär am neuen **hohlen Weidenstumpf** am Westufer gleich neben den Trittsteinen (fest), Zapfling in der Tannenecke unter der größten Tanne. Burg und Stumpf ändern die Zahl der Bäume nicht (96 feine).
+`WALD.animals`, das erste Tier jeder Art wohnt dort, die anderen drei verteilt der Seed: Rehkitz auf der Blätterlichtung, Frischling an ihrem Rand (dort kommt mit Aufgabe 5 der Laubhaufen hin), Biber an der neuen **Biberburg** (2 × 2 Felder Äste im Biberteich, fest), Eichelhäher im Eichenhain, Waldkauz-Küken am Fuß des Kauzbaums, Waschbär am neuen **hohlen Weidenstumpf** am Westufer gleich neben den Trittsteinen (fest), Zapfling in der Tannenecke unter der größten Tanne. Burg und Stumpf ändern die Zahl der Bäume nicht (96 feine). Beide zeichnet `mitwachsen-wald-look.ts` in 2D und 3D (`burgBoxes`: jedes der vier Felder ein Viertel eines runden Haufens aus Ästen in den Farben des Biberdamms, im Wasser stehend; `stumpBoxes`: Stumpf aus Rinde, oben hohl mit Moos am Rand, die dunkle Öffnung zum Bach). Ein Test prüft, dass jedes Ding im Grundriss, das nicht der Kern zeichnet, Quader in 2D und 3D hat („jedes Ding im Grundriss wird gezeichnet …“ in `worlds/wald/mitwachsen-wald.test.ts`).
 
 ### Die jungen Spechte im Riesenbaum
 
