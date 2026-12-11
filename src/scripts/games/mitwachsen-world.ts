@@ -393,13 +393,15 @@ function buildBehind(seed: number, places: readonly Layout[], packs: readonly Wo
  * `moved`: Rückt eine frühere Welt neben ihren Gang (`Region.aside`), bleibt auch ihr Land dort frei, ihre Hülle samt
  * Steg und Abstand (`landOf`); seit Aufgabe 15 von #96 rücken zwei Welten (Wolken- und Lava-Welt), ohne das lagen sie in
  * Seed 61 und 295 übereinander. Ohne `moved` nur die Hüllen gerade hinter den Gängen: So liegen die späteren Welten für
- * die Suche einer rückenden Welt (`takenAfter`), die selbst nicht wissen kann, wohin sie rückt
+ * die Suche einer rückenden Welt (`takenAfter`), die selbst nicht wissen kann, wohin sie rückt; eine Welt, die selbst
+ * ausweicht (`Region.yields`, die Wald-Welt), fehlt dann ganz: Die späteren liegen für diese Suche, wie sie ohne sie lägen
  */
 function roomOf(places: readonly Layout[], gate: GateId, moved = true): Beyond {
   const own = roomBehind(outside, GATE_HALF + TOWER, places, gate);
   const hulls: Beyond[] = [];
   for (const r of REGIONS) {
     if (r.behind === gate) break;
+    if (!moved && r.yields) continue;
     const room = liveRoom(r); // ohne Schalter fehlt die Wolkenwelt hier (`WOLKEN_LIVE`)
     const gang = r.behind && room && gangOf(places, r.behind);
     const land = gang && moved && r.aside ? landBehind(places, r.behind!) : undefined;
@@ -453,13 +455,14 @@ function asideFor(places: readonly Layout[], gate: GateId): Aside | undefined {
  * Was die Welten nach der hinter dem Tor `gate` in `REGIONS` belegen: die Grotte an ihrer Lage (`siteOf` samt Gang,
  * `footprintOf`), eine Welt gerade hinter ihrem Gang mit ihrer Hülle. Sie liegen, wie sie ohne die gerückte Welt liegen
  * (ihr Platz `roomOf` ohne `moved` hält die Hülle gerade hinter deren Gang frei; mit `moved` meidet eine spätere Welt
- * zusätzlich das Land der gerückten, so trennt sie immer der Abstand beider Hüllen)
+ * zusätzlich das Land der gerückten, so trennt sie immer der Abstand beider Hüllen). Eine Welt, die selbst ausweicht
+ * (`Region.yields`, die Wald-Welt), zählt nicht: Sie meidet das Land der gerückten und rückt selbst
  */
 function takenAfter(places: readonly Layout[], gate: GateId): Beyond {
   const parts: Beyond[] = [];
   for (const r of REGIONS.slice(REGIONS.findIndex((g) => g.behind === gate) + 1)) {
     const room = liveRoom(r);
-    if (!room || !r.behind) continue;
+    if (!room || !r.behind || r.yields) continue;
     const [gang, beyond] = [gangOf(places, r.behind), roomOf(places, r.behind, false)];
     parts.push(
       room.bend

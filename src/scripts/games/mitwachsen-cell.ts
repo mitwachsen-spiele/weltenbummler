@@ -150,6 +150,14 @@ export type Deco =
   | 'brocken' // Basaltbrocken am Ufer eines Orts (#125, fest)
   | 'kullerglut' // Kullerglut im Säulenfeld: kleiner runder warmer Stein (begehbar; zeichnet das Paket als Körper, er kullert beiseite)
   | 'cairn' // Steinmännchen auf der obersten Terrasse (`note`: seine Nummer 0 … 2; fest): Hineinlaufen setzt einen Stein obendrauf
+  // Wald-Welt (#147; zeichnet nur ihr Welt-Paket)
+  | 'dickicht' // Tannendickicht am Rand der Wald-Welt (fest; hier endet die Welt; Platzhalter bis Aufgabe 2)
+  | 'riesenstamm' // Stamm des Riesenbaums in der Mitte (fest; die Krone kommt mit Aufgabe 3)
+  | 'wurzel' // Wurzel des Riesenbaums (fest)
+  | 'wurzelbogen' // Wurzelbogen: die große Wurzel hebt sich vom Boden, darunter ein offener Durchgang (begehbar)
+  | 'baumfuss' // Rinde des hohlen Baumfußes am Waldbett, Rückwand und Seiten seiner Höhlung (fest)
+  | 'trittstein' // Trittstein über den Bach (flach, begehbar)
+  | 'biberdamm' // Biberdamm über den Bach vor dem Biberteich, Äste und Zweige (flach, begehbar)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =

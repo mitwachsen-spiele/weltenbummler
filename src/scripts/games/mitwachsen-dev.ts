@@ -38,8 +38,8 @@
 // Wolkenwelt und die Fahr-Engine kommen mit); die Figur wacht im Bett aus `&bett=` auf (`lichtung`, `eis`, `hoehle`,
 // `wolken`, sonst die Lichtung), daneben steht seit Aufgabe 14 der Glutballon, Pünktchen wartet am Vorfeld des
 // Lavators; mit `&abend=1` kam er schlafend (der Ballon schläft mit). Die Wald-Welt (`wald`, hinter `WALD_LIVE`, #147):
-// schaltet nur ihren Schalter an (`livesIn`, `tryLive`) und speichert nichts; sie hat noch kein Paket und keine Gegend,
-// also bleibt die Welt bis Aufgabe 1 dieselbe.
+// schaltet ihren Schalter an (`livesIn`, `tryLive`), holt ihr Paket (seit Aufgabe 1, Grundriss) und speichert nichts;
+// die Figur wacht im Waldbett im hohlen Baumfuß auf, das Tor im Spechtbaum bleibt zu.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
 import { REGIONS, animalId, type RegionId } from '../../data/games/mitwachsen';
@@ -141,7 +141,7 @@ export type Glimpse = { packs: PackId[]; home: RegionId | null };
 /**
  * Welten hinter einem Schalter, die der Blick hinein anschaltet (`?entwickler=wolken`, `?entwickler=lava`,
  * `?entwickler=wald`, auch mit Komma): `tryLive` je Welt, nur für diese Seite. Mit einer davon speichert die Seite
- * nichts, auch ohne Paket (`wald` bis Aufgabe 1 von #147)
+ * nichts, auch ohne Paket
  */
 export const livesIn = (search: string): LiveId[] => {
   const named = (new URLSearchParams(search).get(DEV_PARAM) ?? '').split(',');

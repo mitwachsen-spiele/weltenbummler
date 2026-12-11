@@ -318,6 +318,7 @@ describe('Zuhause je Gegend', () => {
           hoehle: ['shroombowl', 'stonetrough', 'shed'],
           wolken: ['cloudtrough', 'cloudbowl', 'rainbowroof'],
           lava: ['basaltcrib', 'stonebowl', 'pillarroof'],
+          wald: ['trough', 'watertrough', 'baumfuss'],
         }[r.id];
         const many = r.id === 'lichtung' ? 1000 : 500;
         expect(w.cell(...home.food).deco).toBe(food);

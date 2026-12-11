@@ -1,0 +1,31 @@
+// Welt-Paket der Wald-Welt „Der Baumwald“: einziger Einstieg (`import('./worlds/wald')`). Alles, was nur die Wald-Welt
+// braucht, kommt von hier. Aufgabe 1 des Plans docs/games/waldwelt.md (Gegend, Grundriss und Bäume, #147): Lage hinter
+// dem Tor im Spechtbaum, Waldweg vom Gang, runder Waldkessel mit Riesenbaum auf dem Hügel, Wurzeln und Wurzelbogen,
+// Ringweg, Bach mit Trittsteinen und Biberdamm, Biberteich, Baumgruppen, Tannendickicht als Rand und das Zuhause im
+// hohlen Baumfuß (mitwachsen-wald.ts) samt Zeichenteilen (view-2d.ts). Hinter dem Schalter `WALD_LIVE`
+// (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das Tor im
+// Spechtbaum hat noch keinen Schlüssel) und baut es nicht ein; nur der Entwickler-Schalter holt es
+// (`/?entwickler=wald`, mitwachsen-dev.ts). Nichts außerhalb dieses Ordners importiert statisch von hier (geprüft durch
+// `npm run arch`): im Build `_astro/welt-wald.<hash>.js` (Name aus astro.config.mjs), gemessen mit eigener Grenze
+// (scripts/verify-bundles.ts). Sein 3D-Teil (view-3d.ts) kommt erst, wenn die 3D-Ansicht ihn will (`view3d`):
+// `_astro/welt-wald-3d.<hash>.js`, ebenfalls mit eigener Grenze.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
+
+import type { GuideRules } from '../../mitwachsen-guide';
+import type { HeraldRules } from '../../mitwachsen-herald';
+import type { WorldPack } from '../../mitwachsen-pack-types';
+import type { RideEngine, Vehicle } from '../../mitwachsen-rider';
+import type { Sight } from '../../mitwachsen-sight';
+import type { View2D } from '../../mitwachsen-view';
+import type { View3D } from '../../mitwachsen-view-3d';
+import { buildWald, placeWald } from './mitwachsen-wald';
+import { view } from './view-2d';
+
+export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
+  id: 'wald',
+  gate: 'wald',
+  build: buildWald,
+  place: placeWald,
+  view,
+  view3d: () => import('./view-3d').then((m) => m.view3d),
+};
