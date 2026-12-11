@@ -33,7 +33,7 @@ type El = {
   state: {
     player: { x: number; y: number; dir: string };
     animals: { id: string; x: number; y: number }[];
-    ride?: { speed: number; pos: number; phase: string };
+    ride?: { id: string; speed: number; pos: number; phase: string };
   };
   world: { cell(x: number, y: number): { stop?: string } };
   rides: { id: string; x: number; y: number }[];

@@ -9,8 +9,8 @@
 // und hinab (`flightZ`). In der Luft hängt sie am Seil (nur ein Bild, ein Stück über ihr längs der Fahrt) und pendelt
 // ganz leicht (`SWAY`), hoch genug zeichnet 2D sie nach allen Reihen (`aloft`), so verdeckt sie kein Baum. An jedem
 // Höhepunkt leuchtet über ihr die Ziffer: 1 am Biberdamm spritzt das Wasser, wo der Biber mit dem Schwanz klatscht, 2 an
-// der Riesenkrone rieseln goldene Blätter und ein junger Specht schaut aus seinem Loch, 3 über der Blätterlichtung
-// wirbelt Laub hoch; die Tiere dort hüpfen (`cheer`). Bei reduzierter Bewegung steht sie in festen Bildern (alle
+// der Riesenkrone rieseln goldene Blätter und ein junger Specht flattert aus der Krone kurz neben die Gondel, 3 über
+// der Blätterlichtung wirbelt Laub hoch; die Tiere dort hüpfen (`cheer`). Bei reduzierter Bewegung steht sie in festen Bildern (alle
 // `JUMP` Felder auf den Feldern) ohne Pendeln, Blätter und Spritzer; die Ziffer zeigt sie trotzdem. Töne in der
 // C-Pentatonik, leise (Entwurf H): ein Holzklang C4 beim Losfahren, je ein sanfter Ton an den drei Höhepunkten (am Damm
 // dazu das kurze Klatschen des Bibers), G4 C5 beim Ankommen; dazwischen still (#122).
@@ -22,6 +22,7 @@ import { rollAt } from '../../../../lib/games/track';
 import type { Dir, Part } from '../../../../lib/games/front';
 import { ridePos } from '../../../../lib/games/glide-clock';
 import { WALD_COLORS as C } from '../../../../data/games/worlds/wald/mitwachsen-wald';
+import { WALD_FINE_MODELS } from '../../../../data/games/worlds/wald/mitwachsen-wald-models';
 import {
   GONDEL_SIZE,
   GONDEL_SPARE,
@@ -39,7 +40,8 @@ import type { Box, DrawDeco } from '../../mitwachsen-view';
 import { surfaceOf, type World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { KRONE, KRONE_SPEC, kroneBend, kroneRoute, markSpots, marksOf, stonesIn, type Bend } from './mitwachsen-gondel';
-import { ORTE_COLORS, badgeParts, leafParts, peekBodies, sliceBoxes } from './mitwachsen-wald-orte-look';
+import { ORTE_COLORS, badgeParts, leafParts, sliceBoxes } from './mitwachsen-wald-orte-look';
+import { crownPeek } from './mitwachsen-wald-baum-look';
 import { meetScore } from './mitwachsen-wald-tiere';
 
 /** Kennung des Körpers (`ride:` trifft das Antippen) */
@@ -287,14 +289,56 @@ function whirlBodies(world: World, t: number): RideBody[] {
   });
 }
 
+/** So weit (Felder) neben der Gondel flattert der junge Specht an der Riesenkrone, so hoch über ihrer Unterkante */
+export const VISIT = { side: 1, z: 0.45 } as const;
+
+/** Richtung (n, s, e, w) eines Wegs (dx, dy): die größere Achse */
+const dirOf = (dx: number, dy: number): Dir =>
+  Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'e' : 'w') : dy >= 0 ? 's' : 'n';
+
+/**
+ * An der Riesenkrone (Höhepunkt 2): Ein junger Specht flattert aus dem Laub der Krone (am Rand des Büschels zur Gondel
+ * hin, `crownPeek`) zur Gondel, schaut neben ihr kurz zum Fenster hinein (`VISIT`, quer zur Seite der Krone) und
+ * flattert zurück. Nicht aus seinem Loch: Die Löcher sitzen vorn am Stamm, die Gondel fährt hinter ihm herum, und die
+ * Kamera folgt ihr (in 2D nur der Lage, die Gondel steht in der Luft oben im Bild); weder Loch noch Krone wären dort
+ * immer im Bild. Neben der Gondel ist er es
+ */
+function visitBodies(world: World, spot: Spot, t: number): RideBody[] {
+  const [gx, gy] = [spot.x + 0.5, spot.y + 0.5];
+  const from = crownPeek(world, gx, gy);
+  if (!from) return [];
+  const side = Math.sign(from.x - gx) || 1;
+  const to = { x: gx + side * VISIT.side, y: gy, z: spot.z + VISIT.z };
+  const smooth = (q: number) => q * q * (3 - 2 * q);
+  const e = smooth(Math.min(1, t / 0.3)) * (1 - smooth(Math.max(0, (t - 0.7) / 0.3)));
+  const back = t > 0.7;
+  const x = from.x + (to.x - from.x) * e;
+  const y = from.y + (to.y - from.y) * e;
+  const flap = 0.05 * Math.sin(t * 60); // flattern: ein wenig auf und ab
+  return [
+    {
+      id: `${KRONE_ID}:specht`,
+      key: 'wald:specht:flattert',
+      x: x - 0.5,
+      y: y - 0.5,
+      z: from.z + (to.z - from.z) * e + flap,
+      // hin und neben der Gondel zu ihr, zurück zur Krone
+      dir: e > 0.98 ? (side > 0 ? 'w' : 'e') : back ? dirOf(from.x - x, from.y - y) : dirOf(to.x - x, to.y - y),
+      parts: WALD_FINE_MODELS.jungspecht,
+      foot: 0,
+      aloft: true,
+    },
+  ];
+}
+
 /** So hoch über der Gondel schwebt die Ziffer eines Höhepunkts (über dem Seil) */
 export const DIGIT_Z = ROPE.z + 0.2;
 
 /**
- * Bild an einem Höhepunkt: die Ziffer über der Gondel; 1 Spritzer am Damm, 2 goldene Blätter und ein junger Specht im
- * Loch, 3 Laub über der Lichtung (nicht bei reduzierter Bewegung)
+ * Bild an einem Höhepunkt: die Ziffer über der Gondel; 1 Spritzer am Damm, 2 goldene Blätter und ein junger Specht, der
+ * kurz neben die Gondel flattert, 3 Laub über der Lichtung (nicht bei reduzierter Bewegung)
  */
-function highlight(state: State, world: World, spot: Spot, m: { n: number; t: number }, at: RideAt): RideBody[] {
+function highlight(world: World, spot: Spot, m: { n: number; t: number }, at: RideAt): RideBody[] {
   const out: RideBody[] = [
     {
       id: `${KRONE_ID}:ziffer`,
@@ -311,9 +355,7 @@ function highlight(state: State, world: World, spot: Spot, m: { n: number; t: nu
   if (still(at)) return out;
   if (m.n === 1) out.push(...splashBodies(world, m.t));
   if (m.n === 2) {
-    out.push(...trickleBodies(spot, m.t));
-    const halt = kroneRoute(world)?.stops.home;
-    if (halt) out.push(...peekBodies(state, world, { x: halt[0], y: halt[1], what: 'bogen', p: m.t }, at));
+    out.push(...trickleBodies(spot, m.t), ...visitBodies(world, spot, m.t));
   }
   if (m.n === 3) out.push(...whirlBodies(world, m.t));
   return out;
@@ -359,7 +401,7 @@ export function gondelBodies(state: State, world: World, at: RideAt): readonly R
   const p = progressOf(ride, r.path.length - 1, at);
   const body = gondelBody(state, world, r, ride, p, at);
   const mark = markAt(at.reduced ? ride.pos : p, marksOf(world)); // die Ziffer auch zwischen den festen Bildern
-  return mark ? [body, ...highlight(state, world, body, mark, at)] : [body];
+  return mark ? [body, ...highlight(world, body, mark, at)] : [body];
 }
 
 // ---------- Ton ----------

@@ -3025,7 +3025,7 @@ test('Spiel: Eichelgondel fährt eine Runde über die Wipfel, ohne Fehler', { ta
     z: number;
     seat?: true;
     aloft?: true;
-    parts: number[][];
+    parts: readonly (number | string | undefined)[][];
   };
   type Game = {
     world: {

@@ -5,7 +5,7 @@
 // Höhepunkt in 2D und 3D zu sehen, Töne (Pentatonik, leise, nichts im Takt). Ganze Welten: Seeds der Stichprobe.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three';
-import { ACTION_GOLD, LOOK, figureParts, type Point } from '../../../../data/games/mitwachsen';
+import { ACTION_GOLD, LOOK, animalId, figureParts, type Point } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { WALD } from '../../../../data/games/worlds/wald/mitwachsen-wald';
@@ -27,7 +27,7 @@ import { SIGHT_OF, sightsOf } from '../../mitwachsen-sight';
 import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import { TREE_HULL } from '../../mitwachsen-tree-look';
 import { canStep, standHeight, type World } from '../../mitwachsen-world';
-import { FAHRT_PACK, WALD_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
+import { FAHRT_PACK, PACKS, WALD_PACK, WOLKEN_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import {
   BEND,
   KRONE,
@@ -88,10 +88,10 @@ const LAP = [160, 190] as const;
 const waldWorld = (seed: number) => worldOf(seed, [WALD_PACK]);
 
 type Run = { s: State; events: GameEvent[] };
-function run(s: State, w: World, cmds: readonly Cmd[]): Run {
+function run(s: State, w: World, cmds: readonly Cmd[], rules = RULES): Run {
   const events: GameEvent[] = [];
   for (const c of cmds) {
-    const r = step(s, w, c, undefined, undefined, RULES);
+    const r = step(s, w, c, undefined, undefined, rules);
     s = r.state;
     events.push(...r.events);
   }
@@ -124,18 +124,23 @@ function board(s: State, w: World): Run {
   return run(at.s, w, [{ type: 'move', dir: at.dir, fresh: true }]);
 }
 
-/** Einsteigen und fahren, bis die Figur ausgestiegen ist; `press` drückt unterwegs alle paar Takte */
-function ride(s: State, w: World, press = false): Run & { took: number } {
+/**
+ * Einsteigen und fahren, bis die Figur ausgestiegen ist; `press` drückt unterwegs alle paar Takte. `ticks`: die
+ * Ereignisse je Schritt (Einsteigen, dann je Takt oder Druck einer)
+ */
+function ride(s: State, w: World, press = false): Run & { took: number; ticks: GameEvent[][] } {
   let cur = board(s, w);
   const events = [...cur.events];
+  const ticks = [cur.events];
   let took = 0;
   for (let i = 0; i < 3000 && (cur.s.ride || i === 0); i++) {
     const p = press && i > 25 && i % 7 === 0;
     if (cur.s.ride?.phase === 'go' && !p) took++;
     cur = run(cur.s, w, [p ? { type: 'move', dir: 'n', fresh: true } : TICK]);
     events.push(...cur.events);
+    ticks.push(cur.events);
   }
-  return { s: cur.s, events, took };
+  return { s: cur.s, events, took, ticks };
 }
 
 const rideEvents = (events: readonly GameEvent[]) =>
@@ -411,13 +416,12 @@ describe('Eichelgondel: fahren', () => {
     for (const a of at) expect(done.s.met).toContain(a.id);
     // überflogen: höchstens `PASS` Felder neben der Runde (oder an einem Höhepunkt)
     expect(PASS).toBe(1);
-    // je Takt höchstens ein erstes Treffen mit Klang
-    const byTick = new Map<number, number>();
-    let tick = 0;
-    for (const e of done.events) {
-      if (e.type === 'ride' && e.id === KRONE && e.first) byTick.set(tick, (byTick.get(tick) ?? 0) + 1);
-      if (e.type === 'ride' && e.what === 'go') tick++;
-    }
+    // je Takt höchstens ein erstes Treffen mit Klang, auch wo mehrere zugleich neu getroffen sind (die vier jungen
+    // Spechte an der Krone antworten im selben Takt)
+    const perTick = done.ticks.map((t) => rideEvents(t).filter((e) => e.what === 'cheer'));
+    expect(Math.max(...perTick.map((t) => t.filter((e) => e.first).length))).toBe(1);
+    expect(perTick.some((t) => t.filter((e) => e.persist).length > 1)).toBe(true); // sonst prüfte das nichts
+    expect(perTick.flat()).toEqual(cheers);
     expect(cheers.filter((e) => e.first).length).toBeGreaterThan(0);
     expect(cheers.filter((e) => e.first && !e.persist)).toEqual([]);
     // noch eine Fahrt: Die Tiere an den Höhepunkten hüpfen wieder; neu getroffen ist nur, wer noch nicht getroffen war
@@ -429,7 +433,101 @@ describe('Eichelgondel: fahren', () => {
   });
 });
 
+describe('Eichelgondel: Glitzi fährt mit', () => {
+  /** Mit der Wolkenwelt (Glitzi und seine Regeln kommen aus ihrem Paket) */
+  const GLITZI_RULES = [...PACKS, WOLKEN_PACK, pack];
+  const DRACHE = animalId('wolken', 'drache');
+  const glitzi = (s: State) => s.animals.find((a) => a.id === DRACHE);
+
+  it('Glitzi folgt, sie steigt ein: Er sitzt unterwegs auf dem Eichelhut (`aboard`, Platz `spare`), danach ist er wieder freier Begleiter', () => {
+    const w = worldOf(1, [...PACKS, WOLKEN_PACK, WALD_PACK]);
+    const r = kroneRoute(w)!;
+    const at = beside(awake(w), w, r.stops.home, new Set(r.on));
+    const { x, y } = at.s.player;
+    // Glitzi folgt ihr (Wolkenwelt offen, Stufe `offen`: Begleiter), auf einem freien Feld nah bei ihr
+    const skip = new Set([...r.on, key(r.stops.home), ...stonesIn(w).map(key), key([x, y])]);
+    const near: Point[] = [];
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dx = -2; dx <= 2; dx++) {
+        const p: Point = [x + dx, y + dy];
+        if (skip.has(key(p)) || standHeight(w, [], ...p) === null || w.realm(...p) !== 'wald') continue;
+        if (!w.cell(...p).deco && !at.s.animals.some((a) => a.x === p[0] && a.y === p[1])) near.push(p);
+      }
+    const spot = near[0]!;
+    const d = {
+      id: DRACHE,
+      species: 'drache',
+      x: spot[0],
+      y: spot[1],
+      dir: 's',
+      mode: 'herald',
+      home: { kind: 'region', region: 'wolken' },
+      realm: 'wolken',
+      spawn: spot,
+      rest: 200,
+      buddy: true,
+      solo: true,
+    } as unknown as State['animals'][number];
+    const s0: State = {
+      ...at.s,
+      openGates: [...new Set([...at.s.openGates, 'wolken' as const])],
+      packs: { ...at.s.packs, fahrt: { wolken: { stage: 'offen' } }, wolken: { bett: 'lichtung' } },
+      animals: [...at.s.animals, d],
+    };
+    const ready = run(s0, w, [TICK], GLITZI_RULES).s;
+    expect(glitzi(ready)).toMatchObject({ buddy: true });
+    expect(glitzi(ready)!.aboard).toBeUndefined();
+    // einsteigen (hineinlaufen) und fahren
+    let cur = run(ready, w, [{ type: 'move', dir: at.dir, fresh: true }], GLITZI_RULES).s;
+    expect(cur.ride?.id).toBe(KRONE);
+    const bad: string[] = [];
+    let going = 0;
+    let mid: State | undefined;
+    for (let i = 0; i < 400 && cur.ride; i++) {
+      cur = run(cur, w, [TICK], GLITZI_RULES).s;
+      if (cur.ride?.phase !== 'go') continue;
+      going++;
+      const g = glitzi(cur);
+      if (!g?.aboard || !g.aloft || g.x !== cur.player.x || g.y !== cur.player.y) bad.push(`Takt ${i}: nicht an Bord`);
+      const body = gondelBodies(cur, w, AT).find((b) => b.id === KRONE_ID)!;
+      if (body.spare !== GONDEL_SPARE) bad.push(`Takt ${i}: ohne Platz auf dem Hut`);
+      if (going === 60) mid = cur;
+    }
+    expect(bad.slice(0, 5)).toEqual([]);
+    expect(going).toBeGreaterThan(LAP[0] - 10);
+    // im Bild: Der Mitfahrer sitzt oben auf dem Hut (`withPillion` rückt ihn an den Platz der Gondel)
+    const body = gondelBodies(mid!, w, AT).find((b) => b.id === KRONE_ID)!;
+    const rider: RideBody = {
+      id: 'glitzi:mit',
+      key: 'g',
+      x: 0,
+      y: 0,
+      z: 0,
+      dir: 's',
+      parts: [[0, 0, 0, 1, 1, 1, '#8fe0c4']],
+      pillion: true,
+    };
+    const sat = withPillion([body, rider]);
+    expect(sat).toHaveLength(1);
+    expect(sat[0]!.parts.some((p) => p[2] >= GONDEL_SIZE.top - 0.01 && p[6] === '#8fe0c4')).toBe(true);
+    // ausgestiegen: wieder freier Begleiter am Boden in ihrer Nähe
+    expect(cur.ride).toBeUndefined();
+    const after = run(cur, w, [TICK, TICK, TICK], GLITZI_RULES).s;
+    const g = glitzi(after)!;
+    expect(g.buddy).toBe(true);
+    expect(g.aboard).toBeUndefined();
+    expect(g.aloft).toBeUndefined();
+    expect(cheb([g.x, g.y], [after.player.x, after.player.y])).toBeLessThanOrEqual(10);
+  });
+});
+
 describe('Eichelgondel: Bild', () => {
+  /** Fenster der Prüfungen im Bild: Tablet quer und hoch, Browser-Tests */
+  const SCREENS = [
+    [1180, 820],
+    [820, 1180],
+    [960, 540],
+  ] as const;
   /** Ein Zustand mitten in der Fahrt bei Fortschritt `pos` */
   const riding = (s: State, pos: number): State => ({
     ...s,
@@ -557,7 +655,7 @@ describe('Eichelgondel: Bild', () => {
       expect(digit.z).toBeCloseTo(gondel.z + DIGIT_Z);
       expect(bodies.some((b) => b.id.startsWith(`${KRONE_ID}:spritzer`))).toBe(n === 1);
       expect(bodies.some((b) => b.id.startsWith(`${KRONE_ID}:blatt`))).toBe(n === 2);
-      expect(bodies.some((b) => b.key === 'wald:specht:guckt')).toBe(n === 2);
+      expect(bodies.some((b) => b.key === 'wald:specht:flattert')).toBe(n === 2);
       expect(bodies.some((b) => b.id.startsWith(`${KRONE_ID}:laub`))).toBe(n === 3);
       const reduced = gondelBodies(riding(s, m + SHOW * 0.4), w, { ...AT, reduced: true });
       expect(reduced.map((b) => b.id).sort()).toEqual([KRONE_ID, `${KRONE_ID}:ziffer`].sort());
@@ -568,18 +666,13 @@ describe('Eichelgondel: Bild', () => {
     const figure = new Set(figureParts(LOOK).map((p) => p[6]));
     const all = marks
       .flatMap((m) => gondelBodies(riding(s, m + SHOW * 0.4), w, AT))
-      .filter((b) => b.key !== 'wald:specht:guckt') // die rote Kappe des Spechts ist die eine Ausnahme
+      .filter((b) => b.key !== 'wald:specht:flattert') // die rote Kappe des Spechts ist die eine Ausnahme
       .flatMap((b) => b.parts);
     expect(all.map((p) => p[6]).filter((c) => !figure.has(c) && !notRed(c))).toEqual([]);
   });
 
-  /**
-   * Die Gondel `b` im Bild auf einem Fenster W × H, mit der Kamera wie im Spiel während der Fahrt (sie folgt dem Sitz,
-   * ohne Blickrahmen): Was fehlt, ist in der Liste. In 3D nimmt der Durchblick auf die Figur (ihr Sitz, `SEE`) Laub
-   * zwischen Kamera und Gondel weg
-   */
-  function unseen(w: World, b: RideBody, [W, H]: readonly [number, number], label: string): string[] {
-    const bad: string[] = [];
+  /** Die Kamera wie im Spiel während der Fahrt auf einem Fenster W × H: Sie folgt dem Sitz in `b`, ohne Blickrahmen */
+  function cameraOn(b: RideBody, [W, H]: readonly [number, number]) {
     const aspect = W / H;
     const k = Math.min(1.8, Math.max(1, 0.95 / aspect));
     const zoom = Math.min(1.25, Math.max(0.5, W / (18 * 64)));
@@ -589,12 +682,44 @@ describe('Eichelgondel: Bild', () => {
     cam.position.set(...eye);
     cam.lookAt(...look);
     cam.updateMatrixWorld();
-    for (const pz of [b.z, b.z + GONDEL_SIZE.top]) {
-      const [sx, sy] = P(b.x + 0.5, b.y + 0.5, pz);
-      if (sx < 0 || sx > W || sy < 0 || sy > H) bad.push(`2D ${W}×${H} ${label}: ${sy.toFixed(0)}`);
-      const q = new Vector3(b.x + 0.5, pz, b.y + 0.5).project(cam);
+    return { P, cam, eye };
+  }
+
+  /**
+   * Die Punkte `pts` (Feld-Koordinaten wie ein Körper, Höhe) im Bild auf einem Fenster W × H, mit der Kamera, die der
+   * Gondel `b` folgt: Was nicht im Bild ist, steht in der Liste
+   */
+  function offFrame(
+    b: RideBody,
+    pts: readonly (readonly [number, number, number])[],
+    screen: readonly [number, number],
+    label: string,
+  ): string[] {
+    const [W, H] = screen;
+    const { P, cam } = cameraOn(b, screen);
+    const bad: string[] = [];
+    for (const [x, y, z] of pts) {
+      const [sx, sy] = P(x + 0.5, y + 0.5, z);
+      if (sx < 0 || sx > W || sy < 0 || sy > H) bad.push(`2D ${W}×${H} ${label}: ${sx.toFixed(0)},${sy.toFixed(0)}`);
+      const q = new Vector3(x + 0.5, z, y + 0.5).project(cam);
       if (Math.abs(q.x) > 0.98 || Math.abs(q.y) > 0.98) bad.push(`3D ${W}×${H} ${label}`);
     }
+    return bad;
+  }
+
+  /**
+   * Die Gondel `b` im Bild auf einem Fenster W × H (`offFrame`, Unterkante und Hut): Was fehlt, ist in der Liste. In 3D
+   * nimmt der Durchblick auf die Figur (ihr Sitz, `SEE`) Laub zwischen Kamera und Gondel weg
+   */
+  function unseen(w: World, b: RideBody, screen: readonly [number, number], label: string): string[] {
+    const [W, H] = screen;
+    const { eye } = cameraOn(b, screen);
+    const bad = offFrame(
+      b,
+      [b.z, b.z + GONDEL_SIZE.top].map((z) => [b.x, b.y, z] as const),
+      screen,
+      label,
+    );
     const target: [number, number, number] = [b.x + 0.5, b.z + 0.9, b.y + 0.5];
     const aim: [number, number, number] = [b.x + 0.5, b.z + 0.6, b.y + 0.5];
     const len = Math.hypot(aim[0] - eye[0], aim[1] - eye[1], aim[2] - eye[2]);
@@ -606,12 +731,60 @@ describe('Eichelgondel: Bild', () => {
     return bad;
   }
 
+  it.each(SEEDS)(
+    'Seed %i: an der Riesenkrone flattert ein junger Specht aus der Krone neben die Gondel und zurück, dort im Bild in 2D und 3D (seine Stimme gehört zu ihm)',
+    (seed) => {
+      const w = waldWorld(seed);
+      const s = awake(w);
+      const c = riesenCentre(w)!;
+      const m = marksOf(w)[1]!;
+      const bad: string[] = [];
+      const at = (t: number) => {
+        const bodies = gondelBodies(riding(s, m + t * SHOW), w, AT);
+        return {
+          b: bodies.find((x) => x.id === KRONE_ID)!,
+          bird: bodies.find((x) => x.key === 'wald:specht:flattert'),
+        };
+      };
+      // los geht es am Rand der Krone (in ihrer Hülle, über ihrem Fuß), auf der Seite der Gondel
+      const start = at(0.01);
+      if (!start.bird) bad.push('kein Specht am Anfang');
+      else {
+        const [px, py] = [start.bird.x + 0.5, start.bird.y + 0.5];
+        const off = Math.max(Math.abs(px - c[0]), Math.abs(py - c[1]));
+        if (off > WALD.tree.crown.r || off < 3) bad.push(`Anfang ${off.toFixed(1)} Felder vom Stamm`);
+        const [gx, gy] = [start.b.x + 0.5, start.b.y + 0.5];
+        if (Math.hypot(px - gx, py - gy) >= Math.hypot(c[0] - gx, c[1] - gy))
+          bad.push('nicht auf der Seite der Gondel');
+        if (start.bird.z < c[2] + WALD.tree.crown.base) bad.push('unter der Krone');
+      }
+      // neben der Gondel: nah, quer neben ihr, auf Höhe des Fensters, im Bild auf jedem Fenster
+      for (const t of [0.35, 0.5, 0.65]) {
+        const { b, bird } = at(t);
+        if (!bird) {
+          bad.push(`bei ${t}: kein Specht`);
+          continue;
+        }
+        if (!bird.aloft) bad.push(`bei ${t}: nicht über allen Reihen`);
+        const d = Math.hypot(bird.x - b.x, bird.y - b.y);
+        if (d < GONDEL_SIZE.hw + 0.2 || d > 1.2) bad.push(`bei ${t}: ${d.toFixed(2)} Felder neben der Gondel`);
+        if (bird.z < b.z || bird.z > b.z + GONDEL_SIZE.cap) bad.push(`bei ${t}: nicht auf Höhe des Fensters`);
+        const pts: [number, number, number][] = [
+          [bird.x, bird.y, bird.z],
+          [bird.x, bird.y, bird.z + 0.5],
+        ];
+        for (const screen of SCREENS) bad.push(...offFrame(b, pts, screen, `bei ${t}`));
+      }
+      // am Ende wieder in der Krone, danach fort
+      const end = at(0.999).bird;
+      if (end && Math.max(Math.abs(end.x + 0.5 - c[0]), Math.abs(end.y + 0.5 - c[1])) > WALD.tree.crown.r)
+        bad.push('am Ende nicht zurück in der Krone');
+      if (at(1.01).bird) bad.push('nach dem Höhepunkt noch da');
+      expect(bad).toEqual([]);
+    },
+  );
+
   it('an jedem Höhepunkt zu sehen, in 2D und 3D: im Bild, in 2D über allen Reihen, in 3D wird Laub davor durchsichtig', () => {
-    const SCREENS = [
-      [1180, 820],
-      [820, 1180],
-      [960, 540],
-    ] as const;
     for (const seed of [1, 2, 3]) {
       const w = waldWorld(seed);
       const s = awake(w);

@@ -11,7 +11,7 @@
 // Nichts ist rot. Rein (ohne DOM und Three.js), Teil des Welt-Pakets der Wald-Welt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
-import type { Fine } from '../../../../lib/games/front';
+import type { Dir, Fine } from '../../../../lib/games/front';
 import { WALD, WALD_COLORS as C } from '../../../../data/games/worlds/wald/mitwachsen-wald';
 import type { Cell } from '../../mitwachsen-cell';
 import type { Hull } from '../../mitwachsen-tree-look';
@@ -124,6 +124,8 @@ const SIDE = { at: 3.9, r: 1.5 } as const;
  * über die Front des Stamms, so verdeckt sie den Stamm von vorn nicht; die Kamera schaut immer von vorn
  */
 export const FRONT = 0.3;
+/** Halbmesser des goldenen Kerns der Krone (Felder von der Mitte des Stamms) */
+const CORE = 2.0;
 
 /** Die vier Richtungen quer und nach vorn (x, y), dazu die vier Ecken */
 const AXES = [
@@ -157,7 +159,7 @@ export function crownBoxes(cx: number, cy: number, h: number): Box[] {
   const top = WALD.tree.crown.top - TRUNK_H; // Höhe der Krone über ihrem Fuß
   const leaf = (q: readonly [number, number, number, number, number, number], side: string, top: string) =>
     out.push(leafAt(cx, cy, h, q, side, top));
-  const core = 2.0; // Halbmesser des Kerns
+  const core = CORE; // Halbmesser des Kerns
   const front = half + FRONT; // Vorderkante der Krone
   // Äste: aus der Mitte der Seiten und der Rückseite des Stamms unter die Büschel der ersten Stufe (Rinde); vorn keiner,
   // dort sitzen die Spechte, und die Krone ragt kaum über den Stamm
@@ -198,6 +200,38 @@ export function crownBoxes(cx: number, cy: number, h: number): Box[] {
   ] as const)
     out.push(leafAt(cx, cy, h, [dx, at, dz, w, PLATE, hh], c, c));
   return out;
+}
+
+/**
+ * Die Büschel der ersten Stufe der Krone (wie in `crownBoxes`): Mitte quer und nach vorn (Felder von der Mitte des
+ * Stamms), halbe Breite und Tiefe, Oberkante über dem Fuß der Krone
+ */
+const TUFTS: readonly (readonly [number, number, number, number, number])[] = (() => {
+  const front = WALD.tree.trunk / 2 + FRONT;
+  return [
+    ...AXES.filter(([, ay]) => ay <= 0).map(([ax, ay]) => [ax * SIDE.at, ay * SIDE.at, SIDE.r, SIDE.r, 1.4] as const),
+    [0, (CORE + front) / 2, 1.4, (front - CORE) / 2, 1.4] as const,
+    ...CORNERS.map(([ax, ay]) => [ax * 3.6, ay > 0 ? front - 0.9 : ay * 3.6, 0.9, 0.9, 1.3] as const),
+  ];
+})();
+
+/**
+ * Wo ein junger Specht aus der Krone des Riesenbaums zur Stelle (x, y) hin herausschaut (Aufgabe 6, Höhepunkt
+ * Riesenkrone der Eichelgondel): am äußeren Rand des Büschels der ersten Stufe, das (x, y) am nächsten ist, an seiner
+ * Oberkante (`z`), Blick nach außen zu (x, y). Lage in Feld-Koordinaten (Ecken); null ohne Riesenbaum
+ */
+export function crownPeek(world: World, x: number, y: number): { x: number; y: number; z: number; dir: Dir } | null {
+  const c = riesenCentre(world);
+  if (!c) return null;
+  const [u, v] = [x - c[0], y - c[1]];
+  let best = TUFTS[0]!;
+  for (const t of TUFTS) if (Math.hypot(u - t[0], v - t[1]) < Math.hypot(u - best[0], v - best[1])) best = t;
+  const [tx, ty, rx, ry, top] = best;
+  const across = Math.abs(u - tx) * ry >= Math.abs(v - ty) * rx; // zur Seite heraus, sonst nach vorn oder hinten
+  const ex = across ? Math.sign(u - tx) * rx : 0;
+  const ey = across ? 0 : Math.sign(v - ty) * ry;
+  const dir: Dir = across ? (ex > 0 ? 'e' : 'w') : ey > 0 ? 's' : 'n';
+  return { x: c[0] + tx + ex, y: c[1] + ty + ey, z: c[2] + TRUNK_H + top, dir };
 }
 
 /**
