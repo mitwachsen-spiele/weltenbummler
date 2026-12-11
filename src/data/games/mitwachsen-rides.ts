@@ -37,7 +37,8 @@ export type RideId =
   | 'topf' // Topfboot, die Rundfahrt der Lava-Welt (#125 Aufgabe 3, vorher der Stapftopf): ein Kupfertopf gleitet um die Insel im Glutsee
   | 'kran' // Hebekran der Lava-Welt (#125 Aufgabe 3, vorher der Drehkran): hebt den Topf am Arm auf den Terrassenberg und zurück
   | 'ballon' // Glutballon, das Pendel der Lava-Welt zur Lichtung (#96, Aufgabe 6)
-  | 'obsidian'; // Obsidianrutsche der Lava-Welt (#96, Aufgabe 10): nur bergab vom Terrassenberg ans Dampftal
+  | 'obsidian' // Obsidianrutsche der Lava-Welt (#96, Aufgabe 10): nur bergab vom Terrassenberg ans Dampftal
+  | 'krone'; // Eichelgondel, die Rundfahrt der Wald-Welt (#147 Aufgabe 6): von der Station am Riesenbaum über die Wipfel
 
 /**
  * Vorladen am Halt (`RIDE_PRELOAD`, Konzept „Reisewege“): Steht die Figur höchstens so viele Felder (Schachbrett) vor
@@ -82,7 +83,8 @@ type RideBase = {
    * Glitzi, der Begleiter, hat darin einen sichtbaren Platz und fährt mit (`aboard`, wie im Tunnel; das Fahrzeug gibt
    * ihm im Bild den Platz, `RideBody.spare`): der Glutballon (auf dem Korbrand neben der Figur, #96 Aufgabe 6), der
    * Topfboot (auf dem Deckelknauf, #96 Aufgabe 7, #125 Aufgabe 3), der Hebekran (auf der Kugel an der Spitze des Arms), die
-   * Obsidianrutsche (auf der Moosmatte neben der Figur, #96 Aufgabe 10). Ohne fliegt er nebenher, nur durch einen Tunnel (`tunnel`) sitzt er
+   * Obsidianrutsche (auf der Moosmatte neben der Figur, #96 Aufgabe 10), die Eichelgondel (oben auf dem Eichelhut, #147
+   * Aufgabe 6). Ohne fliegt er nebenher, nur durch einen Tunnel (`tunnel`) sitzt er
    * auch mit darin
    */
   perch?: true;
@@ -354,6 +356,25 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     signal: [1318.51, 1174.66, 880],
     color: '#3a3242',
     slide: true,
+    perch: true,
+  },
+  // Eichelgondel, die Rundfahrt der Wald-Welt (#147 Aufgabe 6, Plan docs/games/waldwelt.md): eine große Eichel mit
+  // dunklem Hut hängt an einem Seil, das nur als Bild über ihr läuft. Von der Station am Südfuß des Riesenbaums hebt sie
+  // sanft ab und fährt niedrig über die Wipfel einmal rund: über den Biberdamm, im Bogen hinter der Krone des Riesenbaums
+  // herum, über die Blätterlichtung und zurück (gut 130 Felder, Zahlensteine: bis 3 Runden). Wie Topfboot und Glutballon:
+  // `pace` 0,8 wie Schlitten und Zug, gemessen längs der Runde, die man sieht (`RideRoute.seen`), sanft ab- und aufsetzen
+  // (`RideRoute.ease`), an jedem der drei Höhepunkte weich langsamer (`RideRoute.slow`); keine feste Dauer (`ticks` 20 bis
+  // 450 halten nur Ausreißer). Fliegt (`RideRoute.air`), vom ersten Besuch an da (`always`), Glitzi sitzt oben auf dem
+  // Eichelhut (`perch`). Signal: ein Holzklang C4 → G4 → C5 (Entwurf H: „Holzklang C4 beim Losfahren“)
+  {
+    id: 'krone',
+    gate: 'wald',
+    ticks: [20, 450],
+    pace: 0.8,
+    signal: [261.63, 392, 523.25],
+    color: '#c99a62',
+    loop: true,
+    always: true,
     perch: true,
   },
 ];

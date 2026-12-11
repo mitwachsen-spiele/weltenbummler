@@ -105,6 +105,45 @@ export const WALD = {
    * Hügel
    */
   station: { at: [0, -8] as Spot, r: 1 },
+  /**
+   * Die Eichelgondel (Aufgabe 6, Entwurf E „Rundfahrt: die Eichelgondel“; Regeln in
+   * worlds/wald/mitwachsen-gondel.ts): Sie steht auf der Station (`station.at`), davor zur Ankunft hin die drei
+   * Baumscheiben der Runden `stones` (1 bis 3, auf der Station). Die Runde `loop` als Wegpunkte, gerundet zu Bögen: vom
+   * Halt nach rechts zum Biberdamm, den Bach hinauf, im Bogen hinter der Krone des Riesenbaums herum (mindestens 6,5
+   * Felder von der Mitte des Stamms, außerhalb der Hülle der Krone), über die Blätterlichtung und von links zurück auf
+   * die Station; geschlossen, ohne Kreuzung, an der Station ohne Knick (sie kommt auf derselben Geraden an, auf der sie
+   * losfährt: zwischen zwei Runden dreht sie nicht). Diese Gerade läuft quer zum Stamm in der Reihe der Station: So
+   * bleibt die Gondel beim Ab- und Aufsetzen vor der Krone, die mit Ästen bis 6 Felder (Schachbrett) um den Stamm reicht.
+   * Darum liegt die Krone in der Mitte der drei Höhepunkte `marks` (1 Biberdamm, 2 Riesenkrone, 3 Blätterlichtung; der
+   * Entwurf zählt die Krone zuerst, doch jede Runde, die mit ihr beginnt und zum Damm geht, kreuzt sich oder wendet an
+   * der Station): je die Stelle, an deren nächstem Feld der Runde die Gondel langsamer wird, wer dort antwortet (`who`,
+   * im Umkreis `r` Felder; die jungen Spechte sitzen vorn am Stamm, darum weiter), `slow` Felder davor und danach
+   */
+  gondel: {
+    stones: [
+      [-1, -9],
+      [0, -9],
+      [1, -9],
+    ] as readonly Spot[],
+    loop: [
+      [0, -8],
+      [12, -8],
+      [26, -6],
+      [22, 6],
+      [7, 10],
+      [-8, 9],
+      [-17, 2],
+      [-20, -5],
+      [-14, -8],
+      [0, -8],
+    ] as readonly Spot[],
+    marks: [
+      { at: [26, -6] as Spot, who: ['biber', 'waschbaer'] as readonly WaldSpeciesId[], r: 8 },
+      { at: [0, 10] as Spot, who: ['jungspecht'] as readonly WaldSpeciesId[], r: 16 },
+      { at: [-19, -3] as Spot, who: ['rehkitz', 'frischling'] as readonly WaldSpeciesId[], r: 10 },
+    ],
+    slow: 6,
+  },
   /** Ringweg um den Riesenbaum: Mittellinie mit Halbmesser `r`, `wide` Felder breit (Weg aus Laub und Sand) */
   ring: { r: 20, wide: 3 },
   /**

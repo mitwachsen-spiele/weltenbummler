@@ -49,6 +49,7 @@ describe('Grubenbähnchen Funkel', () => {
       'trage-bluete',
       'rutsche',
       'obsidian',
+      'krone', // Eichelgondel der Wald-Welt (#147 Aufgabe 6)
     ]);
     expect(funkel.spec).toBe(FUNKEL);
     expect('ready' in funkel).toBe(false); // es erscheint nie von selbst: der Maulwurf gräbt den Gang

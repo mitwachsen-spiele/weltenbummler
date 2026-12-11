@@ -14,7 +14,10 @@
 // Grundriss, Eicheln im Futtertrog, wenn ein Eichelhäher auf der Wiese wohnt. Aufgabe 5: die Orte, die antworten
 // (mitwachsen-wald-orte.ts: Wurzelbogen, Rindenschiffchen, Laubhaufen, Klanghölzer, Zahlenpfad; `rules.bump`, die
 // Schiffchen landen im Schritt `rules.herald`; Glitzi führt hin, `ORTE_SIGHTS`), Beerenhecken und Biberteich nach den
-// gebauten Handgriffen; die Wurzeln des Riesenbaums sind begehbar, Stamm und Krone niedrig.
+// gebauten Handgriffen; die Wurzeln des Riesenbaums sind begehbar, Stamm und Krone niedrig. Aufgabe 6: die
+// Eichelgondel, die Rundfahrt über die Wipfel mit Baumscheiben (`rules.more`, mitwachsen-gondel.ts; Bild und Ton in
+// mitwachsen-gondel-look.ts; ihre Fahrregeln bringt das Paket der Fahrzeuge), vom ersten Besuch an da, Station und
+// Baumscheiben locken, bis sie gebraucht sind (`haltSight`, `STONES_SIGHT`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -29,16 +32,24 @@ import { buildWald, placeWald } from './mitwachsen-wald';
 import { MEET_SIGHTS } from './mitwachsen-wald-tiere';
 import { ORTE_RULES, ORTE_SIGHTS, orteBump } from './mitwachsen-wald-orte';
 import { view } from './view-2d';
+import { haltSight } from '../../mitwachsen-ride-kit';
+import { STONES_SIGHT, gondelBump, krone } from './mitwachsen-gondel';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
   id: 'wald',
   gate: 'wald',
   build: buildWald,
   place: placeWald,
-  // Orte, die antworten (Aufgabe 5): Hineinlaufen, und die Rindenschiffchen landen, wenn das Kind am Biberteich ist
-  rules: { bump: orteBump, herald: ORTE_RULES },
-  // Glitzi führt zu jeder der acht Arten, bis ein Tier von ihr getroffen ist (Aufgabe 4), und zu jedem Ort (Aufgabe 5)
-  sights: [...MEET_SIGHTS, ...ORTE_SIGHTS],
+  // Orte, die antworten (Aufgabe 5): Hineinlaufen, und die Rindenschiffchen landen, wenn das Kind am Biberteich ist;
+  // die Baumscheiben der Eichelgondel und die Gondel selbst (Aufgabe 6)
+  rules: {
+    bump: (s, c, x, y, events, move) => orteBump(s, c, x, y, events, move) || gondelBump(s, c, x, y, events, move),
+    herald: ORTE_RULES,
+    more: [krone],
+  },
+  // Glitzi führt zu jeder der acht Arten, bis ein Tier von ihr getroffen ist (Aufgabe 4), zu jedem Ort (Aufgabe 5), zur
+  // Station der Eichelgondel bis zur ersten Fahrt und zu ihren Baumscheiben (Aufgabe 6)
+  sights: [...MEET_SIGHTS, ...ORTE_SIGHTS, haltSight(krone), STONES_SIGHT],
   view,
   view3d: () => import('./view-3d').then((m) => m.view3d),
   models: WALD_FINE_MODELS, // die acht Arten fein (Fell, Federn, Holz)

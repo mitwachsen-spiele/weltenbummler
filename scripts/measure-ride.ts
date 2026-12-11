@@ -7,7 +7,9 @@
 // Aufruf: `node scripts/measure-ride.ts` (mit `taskset -c 0,1` auf 2 CPUs wie gates:ci). Ergebnis als Tabelle;
 // die Zahlen stehen in der Spec (Abschnitt „Tok und die Bahn“, Messen). Mit `FLY=1` statt des Zugs Glitzis Flug aus der
 // Grotte bis zum Wolkenbett (#65, `?entwickler=wolken&tor=1&bett=hoehle`, Seed 1, sein eigenes Tempo), dazu ein Lauf
-// im Stand; `SPEEDS` zählt dann nicht.
+// im Stand; `SPEEDS` zählt dann nicht. Mit `KRONE=1` eine Runde der Eichelgondel der Wald-Welt (#147 Aufgabe 6,
+// `?entwickler=wald,fahrt`, Seed 1, ihr eigenes Tempo): dazu die Länge der Runde in Feldern (Felder, über die die Figur
+// in den Regeln fährt) und ihre Dauer; ebenso mit einem Lauf im Stand.
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from '@playwright/test';
 
@@ -16,6 +18,7 @@ const BASE = `http://localhost:${PORT}`;
 /** Tempo je Lauf in Feldern je Sekunde (0: im Stand, so lange wie die Fahrt bei 6) */
 const SPEEDS = (process.env.SPEEDS ?? '0,6,8,10').split(',').map(Number);
 const FLY = !!process.env.FLY;
+const KRONE = !!process.env.KRONE;
 
 type Stats = {
   frames: number;
@@ -30,7 +33,7 @@ type El = {
   state: {
     player: { x: number; y: number; dir: string };
     animals: { id: string; x: number; y: number }[];
-    ride?: { speed: number; pos: number; phase: string };
+    ride?: { id: string; speed: number; pos: number; phase: string };
   };
   world: { cell(x: number, y: number): { stop?: string } };
   rides: { id: string; x: number; y: number }[];
@@ -39,8 +42,11 @@ type El = {
   apply(cmd: { type: 'move'; dir: string; fresh?: boolean }): void;
 };
 
-/** Eigene Bildschleife der Messung im Fenster */
-type Probe = { __gaps: number[]; __stop: boolean; __until: number };
+/**
+ * Eigene Bildschleife der Messung im Fenster; `__cells`: verschiedene Felder, auf denen die Figur bei einem Bild in der
+ * Eichelgondel saß (schräg fährt sie je Takt bis zwei Felder weit, dann fehlt eins: eine untere Grenze der Länge)
+ */
+type Probe = { __gaps: number[]; __stop: boolean; __until: number; __cells?: number };
 
 async function waitServer() {
   for (let i = 0; i < 100; i++) {
@@ -197,6 +203,60 @@ async function flight(page: Page, still: boolean, stillMs: number) {
   return finish(page);
 }
 
+/**
+ * Eine Runde der Eichelgondel (`KRONE`): aufwachen im Waldbett, neben die Station treten und hineinlaufen, fahren bis
+ * zum Aussteigen (bzw. im Stand warten); dazu die Länge der Runde (gezählte Wechsel des Felds der Figur)
+ */
+async function gondel(page: Page, still: boolean, stillMs: number) {
+  await page.goto(`${BASE}/?entwickler=wald,fahrt`);
+  await page.waitForSelector('larmic-mitwachsen.settled.three', { timeout: 60_000 });
+  const ok = page.getByRole('button', { name: /Verstanden/ });
+  if (await ok.isVisible()) await ok.click();
+  const game = page.locator('larmic-mitwachsen');
+  await game.evaluate((node) => (node as unknown as El).apply({ type: 'move', dir: 's' })); // aufwachen
+  await page.waitForFunction(() => {
+    const el = document.querySelector('larmic-mitwachsen') as unknown as El;
+    return el.rides.some((r) => r.id === 'ride:krone');
+  });
+  await game.evaluate(
+    (node, [s, ms]) => {
+      const el = node as unknown as El;
+      const g = el.rides.find((r) => r.id === 'ride:krone')!;
+      const [gx, gy] = [Math.round(g.x), Math.round(g.y)];
+      const steps = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] } as const;
+      for (const [dir, [dx, dy]] of Object.entries(steps)) {
+        const [x, y] = [gx - dx, gy - dy];
+        const c = el.world.cell(x, y) as { solid?: boolean; ground?: string };
+        if (c.solid || c.ground === 'water') continue;
+        el.state = { ...el.state, animals: [], player: { x, y, dir } };
+        (el as unknown as { lift(): void }).lift(); // Nebel wie beim Gehen
+        if (!s) el.apply({ type: 'move', dir, fresh: true });
+        break;
+      }
+      Object.assign(el.gl3d!.stats, { frames: 0, ms: 0, maxMs: 0, built: 0, buildMs: 0, maxBuildMs: 0, holes: 0 });
+      const w = window as unknown as Probe;
+      w.__gaps = [];
+      w.__stop = false;
+      w.__cells = 0;
+      w.__until = el.state.ride ? Infinity : performance.now() + ms;
+      let last = performance.now();
+      const seen = new Set<string>(); // die Runde ist geschlossen und kreuzt sich nicht: jedes Feld einmal
+      const loop = (t: number) => {
+        w.__gaps.push(t - last);
+        last = t;
+        if (el.state.ride?.id === 'krone') seen.add(`${el.state.player.x},${el.state.player.y}`);
+        w.__cells = seen.size;
+        if (!w.__stop) requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    },
+    [still, stillMs] as const,
+  );
+  const out = await finish(page);
+  const cells = await page.evaluate(() => (window as unknown as Probe).__cells ?? 0);
+  return { felder: cells, ...out };
+}
+
 const server = spawn(process.execPath, ['e2e/serve.ts'], {
   env: { ...process.env, PORT: String(PORT) },
   stdio: 'ignore',
@@ -205,7 +265,7 @@ try {
   await waitServer();
   const browser = await chromium.launch();
   const rows: Record<string, unknown>[] = [];
-  for (const v of FLY ? [0, 1, 1] : SPEEDS) {
+  for (const v of FLY || KRONE ? [0, 1, 1] : SPEEDS) {
     const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
     // Seed 1 (wie der Browser-Test des Zugs): die erste neue Welt bekommt den Seed aus crypto.getRandomValues
     await ctx.addInitScript(() => {
@@ -216,9 +276,11 @@ try {
     });
     const page = await ctx.newPage();
     rows.push(
-      FLY
-        ? { flug: v ? 'Glitzi Grotte → Wolkenbett' : 'Stand', ...(await flight(page, !v, 12_000)) }
-        : { tempo: v ? `${v} Felder/s` : 'Stand', ...(await run(page, v, 12_000)) },
+      KRONE
+        ? { fahrt: v ? 'Eichelgondel, eine Runde' : 'Stand', ...(await gondel(page, !v, 12_000)) }
+        : FLY
+          ? { flug: v ? 'Glitzi Grotte → Wolkenbett' : 'Stand', ...(await flight(page, !v, 12_000)) }
+          : { tempo: v ? `${v} Felder/s` : 'Stand', ...(await run(page, v, 12_000)) },
     );
     await ctx.close();
   }

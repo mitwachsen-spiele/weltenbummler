@@ -3008,6 +3008,159 @@ test(
   },
 );
 
+// Eichelgondel, die Rundfahrt der Wald-Welt (#147 Aufgabe 6), über den Entwickler-Schalter (`?entwickler=wald,fahrt`:
+// direkt in die Wald-Welt, mit der Fahr-Engine), beim ersten Besuch (ohne Eintrag im Spielstand steht sie mit goldenem
+// Rand am Hut auf ihrer Station): Station und Baumscheiben werden in 2D und 3D gezeichnet, Baumscheibe 1 wählt eine
+// Runde (eine kleine goldene Eichel darauf); in die Gondel hinein, sie hebt ab und fährt über den Wipfeln (hoch über dem
+// Boden, in 2D über allen Reihen), an den Höhepunkten leuchten die Ziffern 1, 2 und 3 in der Reihe, danach steht sie
+// wieder auf der Station und die Figur auf festem Boden daneben; gespeichert wird im Entwickler-Schalter nichts
+test('Spiel: Eichelgondel fährt eine Runde über die Wipfel, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Cell = { ground: string; solid: boolean; deco: string | null; note?: number; h: number };
+  type Body = {
+    id: string;
+    key: string;
+    x: number;
+    y: number;
+    z: number;
+    seat?: true;
+    aloft?: true;
+    parts: readonly (number | string | undefined)[][];
+  };
+  type Game = {
+    world: {
+      cell(x: number, y: number): Cell;
+      realm(x: number, y: number): string;
+      homes: { wald: { bed: [number, number] } };
+    };
+    state: {
+      player: { x: number; y: number; dir: string };
+      animals: { id: string; x: number; y: number }[];
+      followers: string[];
+      packs: Record<string, unknown>;
+      ride?: { id: string };
+      laps?: Record<string, number>;
+    };
+    rides: readonly Body[];
+    apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+    lift(): void;
+    r3d: unknown;
+    gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+  };
+  const game = await openGame(page, { clock: true, dev: 'wald,fahrt' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  expect(
+    await game.evaluate((node) => ((node as unknown as Game).state.packs.fahrt as Record<string, unknown>)?.krone),
+  ).toBeUndefined();
+  /** Neben die Baumscheibe 1 oder die Gondel auf ihrer Station stellen (kein Tier daneben), zu ihr schauend */
+  const besides = (target: 'gondelzahl' | 'ride:krone') =>
+    game.evaluate((node, t) => {
+      const el = node as unknown as Game;
+      const [bx, by] = el.world.homes.wald.bed;
+      let at: [number, number] | undefined;
+      for (let y = by - 80; y <= by + 80 && !at; y++)
+        for (let x = bx - 80; x <= bx + 80 && !at; x++) {
+          const c = el.world.cell(x, y);
+          if (t === 'gondelzahl' ? c.deco === t && c.note === 1 : c.deco === 'gondelhalt') at = [x, y];
+        }
+      if (!at) return null;
+      const [sx, sy] = at;
+      const near = (a: { id: string; x: number; y: number }) =>
+        !el.state.followers.includes(a.id) && Math.abs(a.x - sx) <= 4 && Math.abs(a.y - sy) <= 4;
+      const animals = el.state.animals.filter((a) => !near(a));
+      const dirs: [string, number, number][] = [
+        ['e', 1, 0],
+        ['w', -1, 0],
+        ['s', 0, 1],
+        ['n', 0, -1],
+      ];
+      for (const [dir, dx, dy] of dirs) {
+        const [px, py] = [sx - dx, sy - dy];
+        const c = el.world.cell(px, py);
+        if (c.solid || c.ground === 'water' || el.world.realm(px, py) !== 'wald') continue;
+        if (Math.abs(c.h - el.world.cell(sx, sy).h) > 1) continue;
+        if (t === 'gondelzahl' && c.deco) continue;
+        el.state = { ...el.state, animals, player: { x: px, y: py, dir } };
+        el.lift();
+        return { dir, at };
+      }
+      return null;
+    }, target);
+  const stone = await besides('gondelzahl');
+  expect(stone).not.toBeNull();
+  await ticks(page, 2);
+  if (webgl)
+    await expect
+      .poll(async () => {
+        await render(page);
+        return game.evaluate((node) => {
+          const d = (node as unknown as Game).gl3d?.views.decos.decos;
+          return !!d?.gondelhalt && !!d.gondelzahl; // Station und Baumscheiben aus dem 3D-Teil
+        });
+      })
+      .toBe(true);
+  await render(page, 2);
+  const parked = await game.evaluate((node) => {
+    const b = (node as unknown as Game).rides.find((r) => r.id === 'ride:krone');
+    return b ? { seat: !!b.seat, gold: b.parts.some((p) => p[6] === '#b46a0c') } : null;
+  });
+  expect(parked).toEqual({ seat: false, gold: true }); // auf der Station, goldener Rand am Hut bis zur ersten Fahrt
+  await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), stone!.dir);
+  await ticks(page, 2);
+  await render(page, 2);
+  expect(
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      return { laps: el.state.laps?.krone, dot: el.rides.some((r) => r.id === 'krone:wahl') };
+    }),
+  ).toEqual({ laps: 1, dot: true });
+  // in die Gondel hinein: Sie hebt ab, die Figur sitzt darin, hoch über dem Boden; die Ziffern der Höhepunkte in der Reihe
+  const gondel = await besides('ride:krone');
+  expect(gondel).not.toBeNull();
+  await ticks(page, 2);
+  await render(page, 2);
+  await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d, fresh: true }), gondel!.dir);
+  const digits: string[] = [];
+  let high = false;
+  for (let i = 0; i < 70; i++) {
+    await ticks(page, 4);
+    await render(page);
+    const now = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const b = el.rides.find((r) => r.id === 'ride:krone');
+      const d = el.rides.find((r) => r.id === 'ride:krone:ziffer');
+      const { x, y } = el.state.player;
+      return {
+        ride: el.state.ride?.id ?? null,
+        up: !!b?.seat && !!b.aloft && b.z > el.world.cell(x, y).h + 3,
+        digit: d?.key ?? null,
+      };
+    });
+    high ||= now.up;
+    if (now.digit && digits.at(-1) !== now.digit) digits.push(now.digit);
+    if (!now.ride && i > 5) break;
+  }
+  expect(high).toBe(true);
+  expect(digits).toEqual(['krone:ziffer:1', 'krone:ziffer:2', 'krone:ziffer:3']);
+  await ticks(page, 30); // aufsetzen und aussteigen
+  await render(page, 2);
+  expect(
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const b = el.rides.find((r) => r.id === 'ride:krone');
+      const { x, y } = el.state.player;
+      const c = el.world.cell(x, y);
+      return { ride: el.state.ride?.id ?? null, home: !!b && !b.seat, ground: !c.solid && c.ground !== 'water' };
+    }),
+  ).toEqual({ ride: null, home: true, ground: true });
+  expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Rand sichtbar, Boden lebendig (#96, Aufgabe 18; seit #125 dunkle Kruste statt hellem Bordstein): Am Ufer des Glutsees
 // steht die Figur vor einem Feld Krustensaum, hinter ihm Lava, vor ihm Basaltboden. Im Bild (2D und 3D), am Tag und in der
 // Herdplatten-Nacht, ist die Kruste dunkler als der schokobraune Boden davor und weit dunkler als die Lava dahinter

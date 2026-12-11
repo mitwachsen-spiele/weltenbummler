@@ -160,14 +160,16 @@ describe('Schleife (RideRoute.loop, die Grubenbahn)', () => {
       ['rutsche', undefined, undefined, undefined],
       ['obsidian', undefined, undefined, undefined], // Obsidianrutsche der Lava-Welt (#96, Aufgabe 10)
     ]);
-    // vier Rundfahrten: Funkel in der Grotte, die Schneeraupe im Eis, seit #27 die Glitzerblase in der Wolkenwelt, seit
+    // fünf Rundfahrten: Funkel in der Grotte, die Schneeraupe im Eis, seit #27 die Glitzerblase in der Wolkenwelt, seit
     // #96 das Topfboot in der Lava-Welt (bis #125 Aufgabe 3 der Stapftopf; der Drehkran ist seitdem der Hebekran, ein
-    // Spielgerät zwischen zwei Halten: „jede Welt hat eine Rundfahrt“, Kritik „Keine Rundfahrt mehr“)
+    // Spielgerät zwischen zwei Halten: „jede Welt hat eine Rundfahrt“, Kritik „Keine Rundfahrt mehr“), seit #147 Aufgabe 6
+    // die Eichelgondel in der Wald-Welt
     expect(RIDES.filter((r) => r.loop).map((r) => [r.id, r.out, r.pennant])).toEqual([
       ['grube', undefined, undefined],
       ['raupe', undefined, undefined],
       ['blase', undefined, undefined],
       ['topf', undefined, undefined],
+      ['krone', undefined, undefined],
     ]);
   });
 

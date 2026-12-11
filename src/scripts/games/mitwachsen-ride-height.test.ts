@@ -9,8 +9,10 @@
 // nie unter der höchsten Oberfläche unter dem, was unten an ihm ist (`FLY`, Review zu #137 Aufgabe 1: Ein Mittel zweier
 // Felder ließ den Korb mit der Hälfte durch die höhere Stufe fahren). Über einigen Seeds (`SAMPLE_SEEDS`; Strecken,
 // Halte und Stufen hängen am Seed) und an mehreren Stellen zwischen zwei Takten (`GLIDES`, nach der glatten Uhr).
-// Im Kern, weil ein Welt-Paket kein anderes importiert (world-packs-stay-apart)
+// Im Kern, weil ein Welt-Paket kein anderes importiert (world-packs-stay-apart). Seit #147 Aufgabe 6 auch die
+// Eichelgondel der Wald-Welt (hinter `WALD_LIVE`: ihre Welten baut der Test mit dem Schalter, die anderen ohne)
 import { describe, expect, it } from 'vitest';
+import { tryLive } from '../../data/games/mitwachsen-live';
 import type { GateId } from '../../data/games/mitwachsen';
 import type { RideId } from '../../data/games/mitwachsen-rides';
 import type { Ride } from './mitwachsen-pack-types';
@@ -26,6 +28,7 @@ import {
   HOEHLE_PACK,
   LAVA_PACK,
   SAMPLE_SEEDS,
+  WALD_PACK,
   WOLKEN_PACK,
   worldOf,
 } from './test-worlds';
@@ -35,7 +38,7 @@ const DIP = 0.15;
 /** So hoch muss die Oberkante mindestens über der Oberfläche liegen */
 const ABOVE = 0.3;
 /** Was fliegt: Seine Unterkante liegt nie unter der höchsten Oberfläche unter ihm */
-const FLY: readonly RideId[] = ['ballon', 'wolken', 'blase'];
+const FLY: readonly RideId[] = ['ballon', 'wolken', 'blase', 'krone'];
 /** Was zur Unterseite zählt: Teile, die höchstens so viel über der Unterkante beginnen (Felder) */
 const BOTTOM = 0.2;
 
@@ -97,7 +100,7 @@ function highest(w: World, b: RideBody, lo: number): number {
 
 type Worst = { dip: number; above: number; cut: number; seats: number; where: string };
 /** Tiefste Unterkante, niedrigste Oberkante und tiefster Schnitt in eine Oberfläche längs der ganzen Strecke von `v` */
-function measure(w: World, v: Vehicle): Worst | undefined {
+function measure(w: World, v: Vehicle, views = VIEWS): Worst | undefined {
   const s0 = initialState(w, { packs: packsFor(v.spec.id), openGates: OPEN });
   const r = v.route(w, s0);
   if (!r) return undefined;
@@ -119,7 +122,7 @@ function measure(w: World, v: Vehicle): Worst | undefined {
       const s: State = { ...s0, sleeping: false, player: { x: px, y: py, dir: 's' }, ride };
       const seat = seatOf(
         ownSeat(
-          VIEWS.flatMap((view) => view.bodies?.(s, w, at) ?? []),
+          views.flatMap((view) => view.bodies?.(s, w, at) ?? []),
           v.spec.id,
         ),
       );
@@ -149,7 +152,7 @@ describe('Fahrzeuge fahren auf der Oberfläche, nie darunter (#137)', () => {
   it('jedes Fahrzeug jeder Welt ist dabei', () => {
     expect(ids).toEqual(expect.arrayContaining(['schlitten', 'rodel', 'raupe', 'hoehle', 'grube', 'wolken', 'blase']));
     expect(ids).toEqual(expect.arrayContaining(['ballon', 'topf', 'kran', 'obsidian', 'rutsche']));
-    expect(ids).toEqual(expect.arrayContaining([...FLY]));
+    expect(ids).toEqual(expect.arrayContaining(FLY.filter((id) => id !== 'krone')));
   });
 
   describe.each(SAMPLE_SEEDS)('Seed %i', (seed) => {
@@ -165,5 +168,29 @@ describe('Fahrzeuge fahren auf der Oberfläche, nie darunter (#137)', () => {
       if (FLY.includes(id))
         expect(m.cut, `Seed ${seed}, ${id}: schneidet in eine Oberfläche, ${m.where}`).toBeLessThanOrEqual(1e-9);
     });
+  });
+});
+
+describe('Die Eichelgondel der Wald-Welt fährt über der Oberfläche, nie darunter (#147 Aufgabe 6)', () => {
+  const r = WALD_PACK.rules as { more?: readonly Vehicle[] } | undefined;
+  const krone = r?.more?.find((v) => v.spec.id === 'krone');
+  it('sie ist im Paket der Wald-Welt und fliegt', () => {
+    expect(krone).toBeDefined();
+    expect(FLY).toContain('krone');
+  });
+
+  it.each(SAMPLE_SEEDS)('Seed %i: über der Oberfläche, schneidet nie in sie hinein', (seed) => {
+    tryLive('wald');
+    try {
+      const w = worldOf(seed, [WALD_PACK]);
+      const m = measure(w, krone!, WALD_PACK.view ? [WALD_PACK.view] : []);
+      expect(m, `Seed ${seed}: keine Strecke`).toBeDefined();
+      expect(m!.seats).toBeGreaterThan(0);
+      expect(m!.dip, `Seed ${seed}: Unterkante zu tief`).toBeLessThanOrEqual(DIP);
+      expect(m!.above, `Seed ${seed}: Oberkante zu niedrig`).toBeGreaterThanOrEqual(ABOVE);
+      expect(m!.cut, `Seed ${seed}: schneidet in eine Oberfläche, ${m!.where}`).toBeLessThanOrEqual(1e-9);
+    } finally {
+      tryLive('wald', false);
+    }
   });
 });

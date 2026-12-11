@@ -6,7 +6,8 @@
 // und Laterne (mitwachsen-wald-baum-look.ts, im Stück ihres Felds), Blätterdecke auf dem Bett, und das Laub wird auch vor
 // den nächsten Tieren und Fahrzeugen durchsichtig (`crowns`). Braucht Three.js (wie die 3D-Ansicht) und kommt darum
 // erst, wenn die 3D-Ansicht es will (`pack.view3d`, index.ts): im Build `_astro/welt-wald-3d.<hash>.js` mit eigener
-// Grenze (scripts/verify-bundles.ts). Aufgabe 5: die Dinge der Orte (mitwachsen-wald-orte-look.ts, wie in 2D).
+// Grenze (scripts/verify-bundles.ts). Aufgabe 5: die Dinge der Orte (mitwachsen-wald-orte-look.ts, wie in 2D). Aufgabe 6:
+// Station und Baumscheiben der Eichelgondel (mitwachsen-gondel-look.ts; die Gondel selbst zeichnet die Ebene der Körper).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { View3D } from '../../mitwachsen-view-3d';
@@ -15,6 +16,7 @@ import { WALD_DECOS, waldBoxes } from './mitwachsen-wald-look';
 import { WALD_BED, waldCanopy, waldWide } from './mitwachsen-wald-baum-look';
 import { WALD_AIR, ringOf, thicketDeco } from './mitwachsen-wald-rand-look';
 import { ORTE_DECOS, orteDeco } from './mitwachsen-wald-orte-look';
+import { GONDEL_DECOS, gondelDeco } from './mitwachsen-gondel-look';
 
 /** Dinge der Wald-Welt wie in 2D, dazu am selben Feld ihr großes Ding (Krone, Baumhaus): In 3D gibt es keine Reihen */
 const look: DrawDeco = (world, c, x, y) => {
@@ -29,6 +31,7 @@ export const view3d: View3D = {
   decos: {
     ...Object.fromEntries(WALD_DECOS.map((d) => [d, look])),
     ...Object.fromEntries(ORTE_DECOS.map((d) => [d, orteDeco])), // Orte, die antworten (Aufgabe 5)
+    ...Object.fromEntries(GONDEL_DECOS.map((d) => [d, gondelDeco])), // Station und Baumscheiben (Aufgabe 6)
     dickicht: thicketDeco,
   },
   // Ringweg in Laub und Sand wie in 2D; Waldboden, Waldweg und Wasser wie im Atlas (mitwachsen-geo.ts)

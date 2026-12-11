@@ -26,6 +26,7 @@ import { placeHome, type Homestead } from '../../mitwachsen-home';
 import { gangCoords, stegOf, straightCentre } from '../../mitwachsen-behind';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 import { placeHoles, spawnsOf } from './mitwachsen-wald-tiere';
+import { placeGondel } from './mitwachsen-gondel-place';
 
 const { rx, ry } = WALD.shape;
 const OUTER = { rx: rx + WALD.margin, ry: ry + WALD.margin };
@@ -414,7 +415,7 @@ function orteCell(c: PlanCell): Cell | null {
  * Die Wald-Welt in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Waldweg vom Gang
  * bis in den Kessel, Zuhause im hohlen Baumfuß, Sitzplätze vor den Spechtlöchern. Liefert Bett, Felder (`realm`),
  * Wohnplätze, Wohnorte der acht Arten (Aufgabe 4, `spawnsOf`) und den Platz des Klangsteins des Tors (der Stein selbst
- * kommt mit Aufgabe 10); kein Portal
+ * kommt mit Aufgabe 10); kein Portal. Seit Aufgabe 6 Station und Baumscheiben der Eichelgondel (`placeGondel`)
  */
 export function buildWald(
   seed: number,
@@ -431,6 +432,7 @@ export function buildWald(
     realm.add(key(...p));
   };
   for (const c of waldPlan().values()) put(at(c.u, c.v), cellOf(c));
+  placeGondel(at, map, put); // Station und Baumscheiben der Eichelgondel (Aufgabe 6)
   const onSteg = steg(gang, place, passage, map, put);
   // Gang ab seiner Mitte gehört zur Wald-Welt (dort wechselt die Tieranzeige), wie bei Gletschertal und Wolkenwelt
   for (let t = gang.depth + 1 + Math.floor((gang.end - gang.depth) / 2); t <= gang.end; t++)

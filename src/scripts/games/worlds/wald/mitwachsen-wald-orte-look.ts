@@ -13,6 +13,8 @@
 //   die Ziffer groß über der Scheibe, die Eicheln leuchten nacheinander golden auf, ein Ton der Zahl (C5 D5 E5 G5 A5).
 // Bei reduzierter Bewegung und „Kamera bewegen: aus“ steht das Bild still (ein festes Bild je Ort), die Töne bleiben.
 // Nichts ist rot, nichts leuchtet außer den Eicheln des Zahlenpfads beim Betreten. Teil des Welt-Pakets der Wald-Welt.
+// Baumscheibe, Blatt, Ziffer und der junge Specht im Loch dienen auch der Eichelgondel (Aufgabe 6,
+// mitwachsen-gondel-look.ts: ihre Baumscheiben und die Bilder an ihren Höhepunkten).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“, Orte)
 
 import { DIGITS } from '../../../../data/games/mitwachsen-digits';
@@ -144,7 +146,7 @@ function barBoxes(c: Cell, x: number, y: number, world: World): Box[] {
 
 const PX = 0.07; // ein Pixel der Ziffer auf der Baumscheibe
 /** Baumscheibe des Zahlenpfads: runde Holzscheibe mit Ring, darauf die Ziffer `note` dunkel, vorn ihre Eicheln */
-function sliceBoxes(c: Cell, x: number, y: number): Box[] {
+export function sliceBoxes(c: Cell, x: number, y: number): Box[] {
   const [side, top] = K.slice;
   const n = c.note ?? 1;
   const z = c.h + 0.06;
@@ -200,7 +202,7 @@ export const ORTE_DECOS = ['rindenstapel', 'anleger', 'laubhaufen', 'klangpfoste
 
 /** Ein Blatt: flach, zwei Töne */
 const LEAF = new Map<string, readonly Part[]>();
-function leafParts(color: string): readonly Part[] {
+export function leafParts(color: string): readonly Part[] {
   let p = LEAF.get(color);
   if (!p) LEAF.set(color, (p = [[-0.11, -0.08, 0, 0.22, 0.16, 0.03, color, color]]));
   return p;
@@ -301,7 +303,7 @@ function holesNear(world: World, x: number, y: number): (readonly [number, numbe
  * (so ist es beim ersten Besuch: Jeder wartet in seinem Loch, bis man ihn trifft), reckt sich der im nächsten Loch ein
  * Stück weiter heraus und sinkt zurück
  */
-function peekBodies(state: State, world: World, a: Answer, at: RideAt): RideBody[] {
+export function peekBodies(state: State, world: World, a: Answer, at: RideAt): RideBody[] {
   const holes = holesNear(world, a.x, a.y);
   const taken = (h: readonly [number, number]) => state.animals.some((b) => b.x === h[0] && b.y === h[1]);
   const free = holes.find((h) => !taken(h));
@@ -327,7 +329,7 @@ function peekBodies(state: State, world: World, a: Answer, at: RideAt): RideBody
 
 /** Die Ziffer `n` groß und hell (wie die Marken der Halte, nur größer), aufrecht, zum Betrachter */
 const BADGE = new Map<number, readonly Part[]>();
-function badgeParts(n: number): readonly Part[] {
+export function badgeParts(n: number): readonly Part[] {
   let parts = BADGE.get(n);
   if (parts) return parts;
   const px = 0.1;

@@ -130,7 +130,8 @@ describe('Hinführen: jede Sehenswürdigkeit ist eingetragen', () => {
 
   it('jedes Paket mit Fahrzeug trägt dessen Halt ein (`haltSight`), auch für seine weiteren (`rules.more`)', () => {
     const withRide = ALL.filter((p) => p.rules?.vehicle || p.rules?.more?.length);
-    expect(withRide.map((p) => p.id).sort()).toEqual(['bahn', 'eis', 'grube', 'lava', 'wolken']);
+    // seit #147 Aufgabe 6 auch die Wald-Welt mit der Eichelgondel
+    expect(withRide.map((p) => p.id).sort()).toEqual(['bahn', 'eis', 'grube', 'lava', 'wald', 'wolken']);
     for (const p of withRide)
       for (const v of [...(p.rules!.vehicle ? [p.rules!.vehicle] : []), ...(p.rules!.more ?? [])])
         expect(
