@@ -11,7 +11,9 @@
 // und der leise Ruf einer Art, die noch niemand getroffen hat (`score`, Ereignis `meet`). Die Tiere selbst zeichnet der
 // Kern mit den Modellen aus dem Paket. Aufgabe 5 (Orte): Stapel Rindenschiffchen, Landeplatz, Laubhaufen,
 // Klanghölzer und Baumscheiben des Zahlenpfads (`decos`), die Schiffchen, Hölzer und Antworten als Körper und ihre Töne
-// (mitwachsen-wald-orte-look.ts).
+// (mitwachsen-wald-orte-look.ts). Aufgabe 6 (Eichelgondel): Station und Baumscheiben (`decos`), die Gondel auf der
+// Station und unterwegs mit Seil, Ziffern und Bildern der Höhepunkte (`bodies`, gleich in 2D und 3D), ihre Töne an den
+// Höhepunkten (`ambient`), zu ihren Ereignissen (`rideFx`) und der Baumscheiben (`score`, mitwachsen-gondel-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -22,6 +24,10 @@ import { meetScore } from './mitwachsen-wald-tiere';
 import { acornBodies } from './mitwachsen-wald-tiere-look';
 import { ORTE_DECOS, orteBodies, orteDeco, orteScore } from './mitwachsen-wald-orte-look';
 import { waldFrame } from './mitwachsen-wald-blick';
+import { GONDEL_DECOS, KroneFx, gondelBodies, gondelDeco, gondelScore, kroneFx } from './mitwachsen-gondel-look';
+
+/** Töne der Eichelgondel aus dem Fortschritt ihrer Fahrt (nur an den Höhepunkten) */
+const kroneSound = new KroneFx();
 
 /** Dinge der Wald-Welt: Quader wie in 3D */
 export const look: DrawDeco = (world, c, x, y) => waldBoxes(world, c, x, y);
@@ -31,6 +37,7 @@ export const view: View2D = {
   decos: {
     ...Object.fromEntries(WALD_DECOS.map((d) => [d, look])),
     ...Object.fromEntries(ORTE_DECOS.map((d) => [d, orteDeco])), // Orte, die antworten (Aufgabe 5)
+    ...Object.fromEntries(GONDEL_DECOS.map((d) => [d, gondelDeco])), // Station und Baumscheiben (Aufgabe 6)
     dickicht: thicketDeco,
   },
   ground: (c, x, y) => leafBox(c, x, y), // ein Blatt auf dem Ringweg
@@ -38,8 +45,16 @@ export const view: View2D = {
   wide: WALD_WIDE, // Krone des Riesenbaums, Baumhaus
   crowns: true,
   frame: waldFrame, // der Riesenbaum im Bild, vom Bett und vom Ringweg aus (2D und 3D, mitwachsen-wald-blick.ts)
-  // Eicheln im Futtertrog (Aufgabe 4); Klanghölzer, Rindenschiffchen und die Antworten der Orte (Aufgabe 5)
-  bodies: (state, world, at) => [...acornBodies(state, world), ...orteBodies(state, world, at)],
-  // eine Art, die noch niemand getroffen hat, ruft leise mit ihrer Stimme (Aufgabe 4); die Orte (Aufgabe 5)
-  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : orteScore(e)),
+  // Eicheln im Futtertrog (Aufgabe 4); Klanghölzer, Rindenschiffchen und die Antworten der Orte (Aufgabe 5); die
+  // Eichelgondel (Aufgabe 6)
+  bodies: (state, world, at) => [
+    ...acornBodies(state, world),
+    ...orteBodies(state, world, at),
+    ...gondelBodies(state, world, at),
+  ],
+  ambient: (world, state) => kroneSound.ambient(world, state), // die Höhepunkte der Gondel unterwegs
+  // eine Art, die noch niemand getroffen hat, ruft leise mit ihrer Stimme (Aufgabe 4); die Orte (Aufgabe 5); die
+  // Baumscheiben der Gondel (Aufgabe 6)
+  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : (orteScore(e) ?? gondelScore(e))),
+  rideFx: (e, state) => kroneFx(e, state),
 };

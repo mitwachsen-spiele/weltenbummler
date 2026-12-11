@@ -135,6 +135,7 @@ const PACK_TYPES: Record<PackEvent['type'], true> = {
   waldzahl: true,
   waldbeeren: true,
   waldteich: true,
+  gondelzahl: true,
 };
 const PACKED: ReadonlySet<string> = new Set(Object.keys(PACK_TYPES));
 const packed = (e: { type: string }): e is PackEvent => PACKED.has(e.type);
@@ -169,6 +170,7 @@ const PACK_ONLY_TYPES = [
   'waldzahl',
   'waldbeeren', // nur für das Hinführen; den Handgriff zeigt und spielt der Kern
   'waldteich',
+  'gondelzahl', // Baumscheiben der Eichelgondel (#147 Aufgabe 6)
 ] as const satisfies readonly PackEvent['type'][];
 type PackOnly = Extract<PackEvent, { type: (typeof PACK_ONLY_TYPES)[number] }>;
 const PACK_ONLY: ReadonlySet<string> = new Set<string>(PACK_ONLY_TYPES);

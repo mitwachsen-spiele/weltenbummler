@@ -106,6 +106,7 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   waldzahl: 'wald:zahlenpfad',
   waldbeeren: 'wald:beeren', // Beeren an einer Hecke der Wald-Welt gepflückt (nicht auf der Lichtung)
   waldteich: 'wald:biberteich', // am Biberteich geschöpft
+  gondelzahl: 'wald:gondelzahlen', // Baumscheiben der Eichelgondel (#147 Aufgabe 6)
 };
 
 /** Womit ein Ding ruft: sein eigenes Ereignis (die Ansicht spielt dessen Klang leiser) oder die Melodie seines Steins */

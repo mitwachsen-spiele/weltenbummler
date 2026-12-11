@@ -205,6 +205,8 @@ const SCENERY: Readonly<Partial<Record<Deco, string>>> = {
   fern: 'Farn am Boden (Zierde wie überall, man läuft darüber)',
   trough: 'Futtertrog (Handgriff)',
   watertrough: 'Wassertrog (Handgriff)',
+  gondelhalt: 'Station der Eichelgondel: Hineinlaufen steigt ein (Aufgabe 6, mitwachsen-gondel.test.ts)',
+  gondelzahl: 'Baumscheibe der Eichelgondel: klingt und wählt die Runden (Aufgabe 6, mitwachsen-gondel.test.ts)',
 };
 
 describe('Kein stummer Platz (Aufgabe 5): jeder Ort antwortet auf Hineinlaufen', () => {

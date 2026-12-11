@@ -140,7 +140,9 @@ export type PackEvent =
   // Beeren an einer Beerenhecke der Wald-Welt gepflückt bzw. am Biberteich Wasser geschöpft (x, y: Busch bzw. Wasser):
   // nur für das Hinführen (gefunden), Bild und Ton macht der Handgriff des Kerns
   | { type: 'waldbeeren'; x: number; y: number }
-  | { type: 'waldteich'; x: number; y: number };
+  | { type: 'waldteich'; x: number; y: number }
+  // Baumscheibe vor der Station der Eichelgondel betreten (#147 Aufgabe 6): so viele Runden (`n` 1 … 3)
+  | { type: 'gondelzahl'; x: number; y: number; n: number };
 
 /**
  * Orte der Lava-Welt, die antworten (#137 Aufgabe 2); `wach`: der Glutstern leuchtet unter dem Feuersalamander auf, wenn
