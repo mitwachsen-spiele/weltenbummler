@@ -40,9 +40,10 @@ const key = (x: number, y: number) => `${x},${y}`;
 
 /**
  * Art eines Felds im Grundriss: Waldboden, Weg (Ringweg und Waldweg der Ankunft), Wasser (Bach und Teich), Trittstein
- * und Biberdamm (begehbar über dem Wasser), Stamm und Wurzel des Riesenbaums (fest), Wurzelbogen (begehbar), Baum,
- * Moosfelsen an der Quelle (fest), Tannendickicht am Rand (fest); seit Aufgabe 4 die Biberburg im Teich und der hohle
- * Weidenstumpf an den Trittsteinen (beide fest)
+ * und Biberdamm (begehbar über dem Wasser), Stamm des Riesenbaums (fest), Wurzel (seit Aufgabe 5 ein flacher Buckel,
+ * begehbar), Fuß des Wurzelbogens (`knee`, fest), Wurzelbogen (begehbar), Baum, Moosfelsen an der Quelle (fest),
+ * Tannendickicht am Rand (fest); seit Aufgabe 4 die Biberburg im Teich und der hohle Weidenstumpf an den Trittsteinen
+ * (beide fest)
  */
 export type PlanKind =
   | 'floor'
@@ -52,6 +53,7 @@ export type PlanKind =
   | 'dam'
   | 'trunk'
   | 'root'
+  | 'knee'
   | 'arch'
   | 'tree'
   | 'rock'
@@ -116,6 +118,18 @@ export function zoneAt(u: number, v: number): ZoneId | undefined {
 
 /** Die drei Felder des Wurzelbogens [quer, vom Riesenbaum weg] */
 export const archSpots = (): Spot[] => [0, 1, 2].map((i): Spot => [WALD.tree.arch.from - i, WALD.tree.arch.v]);
+
+/**
+ * Die beiden Füße des Wurzelbogens gleich neben dem Durchgang [quer, vom Riesenbaum weg]: Hier steigt die große Wurzel
+ * zum Bogen auf (fest, Aufgabe 5). Alle anderen Felder der Wurzeln sind flach und begehbar
+ */
+export const kneeSpots = (): Spot[] => {
+  const { from, v } = WALD.tree.arch;
+  return [
+    [from + 1, v],
+    [from - 3, v],
+  ];
+};
 
 /** Felder der Wurzeln des Riesenbaums (fest), samt der großen Wurzel nach Westen ohne ihren Bogen */
 export function rootSpots(): Spot[] {
@@ -200,6 +214,7 @@ export function waldPlan(): ReadonlyMap<string, PlanCell> {
   };
   for (const p of rootSpots()) set(p, 'root');
   for (const p of archSpots()) set(p, 'arch');
+  for (const p of kneeSpots()) set(p, 'knee');
   set(WALD.brook.spring, 'rock'); // Moosfelsen an der Quelle
   set(WALD.stump, 'stump'); // hohler Weidenstumpf an den Trittsteinen (Aufgabe 4)
   for (const p of burgSpots()) set(p, 'burg'); // Biberburg im Teich (Aufgabe 4)
@@ -259,9 +274,15 @@ function plantGroves(out: Map<string, PlanCell>) {
   });
 }
 
-/** Ist ein Feld des Grundrisses begehbar (Boden, Weg, Trittstein, Damm, Wurzelbogen)? */
+/** Ist ein Feld des Grundrisses begehbar (Boden, Weg, Trittstein, Damm, Wurzel, Wurzelbogen)? */
 export const walkable = (c: PlanCell | undefined): c is PlanCell =>
-  !!c && (c.kind === 'floor' || c.kind === 'path' || c.kind === 'stone' || c.kind === 'dam' || c.kind === 'arch');
+  !!c &&
+  (c.kind === 'floor' ||
+    c.kind === 'path' ||
+    c.kind === 'stone' ||
+    c.kind === 'dam' ||
+    c.kind === 'root' ||
+    c.kind === 'arch');
 
 /**
  * Lage der Wald-Welt: Mitte (der Riesenbaum; t im Raster des Gangs), quer versetzt um `side` (sonst 0), Reihe der Ecke
@@ -310,7 +331,9 @@ export function cellOf(c: PlanCell): Cell {
     case 'trunk':
       return { ...base(c.h), deco: 'riesenstamm', solid: true };
     case 'root':
-      return { ...base(c.h), deco: 'wurzel', solid: true };
+      return { ...base(c.h), deco: 'wurzel' }; // ein flacher Buckel aus Rinde, man läuft darüber (Aufgabe 5)
+    case 'knee':
+      return { ...base(c.h), deco: 'wurzel', solid: true }; // Fuß des Wurzelbogens
     case 'arch':
       return { ...base(c.h), deco: 'wurzelbogen' };
     case 'rock':

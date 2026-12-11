@@ -11,6 +11,7 @@ import { TREE_HULL } from '../../mitwachsen-tree-look';
 import {
   archSpots,
   inShape,
+  kneeSpots,
   onHill,
   onTrunk,
   pathAt,
@@ -158,12 +159,17 @@ describe('Wald-Welt, Grundriss: Platz, Größe und Wege', () => {
 });
 
 describe('Wald-Welt, Grundriss: Riesenbaum, Ringweg und Gegenden', () => {
-  it('der Riesenbaum: Stamm 6 × 6 in der Mitte auf dem Hügel, fest; Wurzeln fest; der Wurzelbogen drei Felder breit begehbar', () => {
+  it('der Riesenbaum: Stamm 6 × 6 in der Mitte auf dem Hügel, fest; Wurzeln begehbar, nur die Füße des Bogens fest; der Wurzelbogen drei Felder breit begehbar', () => {
     const trunk = cells.filter((c) => c.kind === 'trunk');
     expect(trunk).toHaveLength(WALD.tree.trunk ** 2);
     const bad: string[] = [];
     for (const c of trunk) if (!onTrunk(c.u, c.v) || !onHill(c.u, c.v)) bad.push(`Stamm ${key(c.u, c.v)}`);
-    for (const [u, v] of rootSpots()) if (at(u, v)?.kind !== 'root') bad.push(`Wurzel ${key(u, v)}`);
+    const knees = kneeSpots().map(([u, v]) => key(u, v));
+    for (const [u, v] of rootSpots()) {
+      const want = knees.includes(key(u, v)) ? 'knee' : 'root';
+      if (at(u, v)?.kind !== want) bad.push(`Wurzel ${key(u, v)}`);
+      if (want === 'root' && !walkable(at(u, v))) bad.push(`Wurzel nicht begehbar ${key(u, v)}`);
+    }
     const arch = archSpots();
     expect(arch).toHaveLength(3);
     // der Bogen begehbar, quer durch ihn oben und unten auch
@@ -171,9 +177,39 @@ describe('Wald-Welt, Grundriss: Riesenbaum, Ringweg und Gegenden', () => {
       if (at(u, v)?.kind !== 'arch' || !walkable(at(u, v + 1)) || !walkable(at(u, v - 1)))
         bad.push(`Bogen ${key(u, v)}`);
     expect(bad).toEqual([]);
-    // links und rechts des Bogens die Wurzel (fest)
-    expect(at(arch[0]![0] + 1, arch[0]![1])?.kind).toBe('root');
-    expect(at(arch[2]![0] - 1, arch[2]![1])?.kind).toBe('root');
+    // links und rechts des Bogens seine Füße (fest)
+    expect(at(arch[0]![0] + 1, arch[0]![1])?.kind).toBe('knee');
+    expect(at(arch[2]![0] - 1, arch[2]![1])?.kind).toBe('knee');
+    expect(walkable(at(arch[0]![0] + 1, arch[0]![1]))).toBe(false);
+  });
+
+  it('rund um den Stamm begehbar (Rückmeldung des Vaters vom 11.12.2026): jedes Feld am Stamm, ein Rundgang ohne Umweg über die Wurzeln, Stufen höchstens eins', () => {
+    const half = WALD.tree.trunk / 2;
+    // der Ring der Felder gleich am Stamm, auch über Eck, im Kreis gelaufen: jedes begehbar, jeder Schritt höchstens eine Stufe
+    const loop: [number, number][] = [];
+    for (let u = -half - 1; u <= half; u++) loop.push([u, -half - 1]);
+    for (let v = -half; v <= half; v++) loop.push([half, v]);
+    for (let u = half - 1; u >= -half - 1; u--) loop.push([u, half]);
+    for (let v = half - 1; v >= -half; v--) loop.push([-half - 1, v]);
+    const bad: string[] = [];
+    loop.forEach(([u, v], i) => {
+      const c = at(u, v);
+      if (!walkable(c)) bad.push(`fest ${key(u, v)}`);
+      const [nu, nv] = loop[(i + 1) % loop.length]!;
+      const n = at(nu, nv);
+      if (c && n && Math.abs(c.h - n.h) > 1) bad.push(`Stufe ${key(u, v)}`);
+    });
+    expect(bad).toEqual([]);
+    // vom Fuß des Stamms vorn zu jedem Feld des Hügels: über die Wurzeln hinweg höchstens 8 Schritte Umweg (der Weg
+    // um den Stamm herum); vorher führte er hinaus bis an die Enden der Wurzeln
+    const from: Spot = [0, -half - 2];
+    const far = steps(from);
+    for (const c of cells.filter((c) => onHill(c.u, c.v) && walkable(c))) {
+      const d = far.get(key(c.u, c.v));
+      const line = manhattan(from, [c.u, c.v]);
+      if (d === undefined || d > line + 8) bad.push(`Umweg ${key(c.u, c.v)}: ${d} statt ${line}`);
+    }
+    expect(bad).toEqual([]);
   });
 
   it('Station der Eichelgondel am Südfuß des Riesenbaums: eben, frei, auf dem Hügel, über 20 Felder vom Bett', () => {

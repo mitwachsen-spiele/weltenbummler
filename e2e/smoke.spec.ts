@@ -2706,8 +2706,9 @@ test(
       return sum / 81;
     };
     // vor dem Baum: das vordere Büschel der Krone golden (Rot und Grün weit über Blau, Rot nie weit über Grün: kein
-    // Herbstrot)
-    const [top] = await colorsAt({ x: tree.fx!, y: tree.y0 + 9 }, [[tree.x0 + 3.2, tree.y0 + 8.4, tree.h + 5 + 0.6]]);
+    // Herbstrot); seit Aufgabe 5 sitzt die Krone niedrig (ab 2,4 Blöcken über dem Hügel) und vorn knapp über der Front
+    // des Stamms
+    const [top] = await colorsAt({ x: tree.fx!, y: tree.y0 + 9 }, [[tree.x0 + 3.6, tree.y0 + 6.2, tree.h + 2.4 + 0.8]]);
     const gold = mean(top!);
     expect(gold[0]! - gold[2]!, JSON.stringify(gold)).toBeGreaterThan(40);
     expect(gold[1]! - gold[2]!, JSON.stringify(gold)).toBeGreaterThan(20);
@@ -2777,7 +2778,7 @@ test(
       kinds: ['biber', 'eichelhaeher', 'frischling', 'jungspecht', 'rehkitz', 'waldkauz', 'waschbaer', 'zapfling'],
       count: 32,
       wet: 0,
-      holes: ['e', 's', 's', 'w'],
+      holes: ['s', 's', 's', 's'], // seit Aufgabe 5 alle vier Löcher vorn am Stamm
     });
     // der Specht im vorderen Loch: die Figur steht ein Feld vor ihm (Süden) und schaut zu ihm
     const specht = await game.evaluate((node) => {

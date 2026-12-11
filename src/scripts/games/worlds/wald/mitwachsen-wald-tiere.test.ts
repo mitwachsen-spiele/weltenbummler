@@ -355,7 +355,7 @@ describe('Wohnorte, Lieblingsorte, Treffen', () => {
           if (w.cell(p[0] - fx, p[1] - fy).deco !== 'riesenstamm') bad.push(`${key(p)}: schaut nicht vom Stamm weg`);
         }
       expect(perches, `Seed ${seed}`).toHaveLength(HOLES.length);
-      expect(new Set(perches.map((p) => w.cell(...p).perchDir)), `Seed ${seed}`).toEqual(new Set(['s', 'w', 'e']));
+      expect(new Set(perches.map((p) => w.cell(...p).perchDir)), `Seed ${seed}`).toEqual(new Set(['s'])); // seit Aufgabe 5 alle vorn
       const spechte = s.animals.filter((a) => a.species === 'jungspecht');
       expect(spechte).toHaveLength(4);
       for (const a of spechte) {

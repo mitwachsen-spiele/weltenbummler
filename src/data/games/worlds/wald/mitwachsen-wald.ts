@@ -54,8 +54,10 @@ export const WALD = {
   floor: 1,
   /**
    * Der Riesenbaum in der Mitte: Stamm `trunk` × `trunk` Felder (fest, Rinde), auf einem flachen Hügel (Radius `hill`,
-   * eine Stufe hoch). Wurzeln `roots` laufen vom Stamm schräg nach außen (fest); die große Wurzel nach Westen `arch`
-   * hebt sich auf drei Feldern vom Boden: der Wurzelbogen, ein offener Durchgang, drei Felder breit (Entwurf D)
+   * eine Stufe hoch). Wurzeln `roots` laufen vom Stamm schräg nach außen; die große Wurzel nach Westen `arch` hebt sich
+   * auf drei Feldern vom Boden: der Wurzelbogen, ein offener Durchgang, drei Felder breit (Entwurf D). Seit Aufgabe 5
+   * (Rückmeldung des Vaters vom 11.12.2026: „man kann nicht über die Wurzeln gehen“) sind alle Wurzeln flache Buckel,
+   * über die man läuft; fest sind nur die beiden Füße des Bogens gleich neben dem Durchgang
    */
   tree: {
     trunk: 6,
@@ -85,14 +87,18 @@ export const WALD = {
     /** die große Wurzel nach Westen: fest von quer −4 bis `to`, außer im Bogen (`from` … `from` − 2), dort begehbar */
     arch: { v: 0, to: -10, from: -6 },
     /**
-     * Die Krone (Aufgabe 3, Entwurf D: „groß durch Höhe und Stamm, nicht durch Breite“): ein feines Modell in Stufen,
-     * golden und orange, über dem Stamm ab `base` Blöcken über dem Hügel bis `top`, nie weiter als `r` Felder von der
-     * Mitte des Stamms (Hülle `RIESEN_HULL`); so bleibt sie über dem Hügel, weg vom Ringweg und von der Station der
-     * Eichelgondel. Die Spechtlöcher (`holes`, ein Loch je junger Specht, Aufgabe 4) sitzen am Stamm auf `holeAt` Blöcken
+     * Die Krone (Aufgabe 3): ein feines Modell in Stufen, golden und orange, über dem Stamm ab `base` Blöcken über dem
+     * Hügel bis `top`, nie weiter als `r` Felder von der Mitte des Stamms (Hülle `RIESEN_HULL`); so bleibt sie über dem
+     * Hügel, weg vom Ringweg und von der Station der Eichelgondel. Seit Aufgabe 5 niedrig (vorher 5 bis 11,5 Blöcke):
+     * Die Kamera des Spiels schaut 55° von oben und zeigt vor der Figur nur gut 6 Blöcke Höhe, vom hohen Baum sah man
+     * nur die Krone von oben oder eine Wand aus Rinde (Rückmeldung des Vaters vom 11.12.2026). Jetzt sieht man Wurzeln,
+     * Stamm und Krone zusammen (mitwachsen-wald-blick.test.ts); er bleibt das Größte der Welt: höher als jeder Baum und
+     * der hohle Baum am Bett, zwölf Felder breit. Die Spechtlöcher (`holes`, ein Loch je junger Specht, Aufgabe 4)
+     * sitzen am Stamm auf `holeAt` Blöcken, unter der Krone
      */
-    crown: { r: 6, base: 5, top: 11.5 },
+    crown: { r: 6, base: 2.4, top: 6.4 },
     holes: 4,
-    holeAt: 3.4,
+    holeAt: 0.8,
   },
   /**
    * Station der Eichelgondel am Südfuß des Riesenbaums, am Boden (Aufgabe 6): `r` Felder ringsum eben und frei, auf dem

@@ -27,13 +27,14 @@ import {
 } from '../../mitwachsen-crowns';
 import { openRoof } from '../../mitwachsen-home';
 import { clampRow, sortBoxes } from '../../mitwachsen-row';
-import { treeBoxes } from '../../mitwachsen-tree-look';
+import { TREE_HULL, treeBoxes } from '../../mitwachsen-tree-look';
 import type { Box } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import { WALD_PACK, worldOf } from '../../test-worlds';
 import { waldPlan } from './mitwachsen-wald';
 import { waldBoxes } from './mitwachsen-wald-look';
 import {
+  FRONT,
   HOLES,
   HOME_HULL,
   RIESEN_HULL,
@@ -64,7 +65,7 @@ const red = (hex: string) => parseInt(hex.slice(1, 3), 16) - parseInt(hex.slice(
 describe('Riesenbaum: Krone als feines Modell mit Hülle', () => {
   const boxes = crownBoxes(0, 0, 0);
 
-  it('bleibt in ihrer Hülle: nie weiter als 6 Felder von der Mitte des Stamms, bis 11,5 Blöcke über dem Hügel', () => {
+  it('bleibt in ihrer Hülle: nie weiter als 6 Felder von der Mitte des Stamms, bis 6,4 Blöcke über dem Hügel', () => {
     for (const [x, y, z, w, d, h] of boxes) {
       expect(x).toBeGreaterThanOrEqual(RIESEN_HULL.x[0] - EPS);
       expect(x + w).toBeLessThanOrEqual(RIESEN_HULL.x[1] + EPS);
@@ -76,18 +77,27 @@ describe('Riesenbaum: Krone als feines Modell mit Hülle', () => {
     expect(Math.max(...boxes.map((b) => b[2] + b[5]))).toBeCloseTo(WALD.tree.crown.top - TRUNK_H);
   });
 
-  it('hoch und schmal: samt Stamm höher als breit, jede Stufe schmaler als die darunter, aus Büscheln mit Lücken', () => {
+  it('das Größte der Welt, aber niedrig: höher als jeder Baum und der hohle Baum am Bett, breiter als hoch (Aufgabe 5)', () => {
     const wide = (z0: number, z1: number) =>
       Math.max(...boxes.filter((b) => b[2] >= z0 && b[2] < z1).map((b) => Math.max(-b[0], b[0] + b[3])));
     const width = 2 * wide(-1, 99);
-    expect(WALD.tree.crown.top).toBeGreaterThan(width);
-    const bands = [wide(0, 2.1), wide(2.1, 3.8), wide(3.8, 5.2), wide(5.2, 9)];
+    // über dem Waldboden (der Hügel ist eine Stufe hoch) höher als jeder feine Baum und als der hohle Baum am Bett
+    const tallest = Math.max(...Object.values(TREE_HULL).map((t) => t.z), HOME_HULL.z);
+    expect(1 + WALD.tree.crown.top).toBeGreaterThan(tallest + 1);
+    expect(width).toBeGreaterThan(10);
+    expect(width).toBeGreaterThan(WALD.tree.crown.top); // Rückmeldung des Vaters: nicht mehr so hoch
+    const bands = [wide(0, 1.4), wide(1.4, 2.4), wide(2.4, 3.2), wide(3.2, 9)];
     for (let i = 1; i < bands.length; i++) expect(bands[i]).toBeLessThan(bands[i - 1]!);
     // Lücken: Auf halbem Weg zwischen den Büscheln an Seite und Ecke ist kein Laub
     const at = (x: number, y: number) => boxes.some((b) => x > b[0] && x < b[0] + b[3] && y > b[1] && y < b[1] + b[4]);
     expect(at(3.9, 0)).toBe(true);
-    expect(at(4.2, 2.6)).toBe(false);
+    expect(at(4.2, -2.6)).toBe(false);
     expect(at(0, 0)).toBe(true);
+  });
+
+  it('vorn zurückgesetzt: Nichts ragt mehr als FRONT über die Front des Stamms (die Kamera sieht den Stamm)', () => {
+    const half = WALD.tree.trunk / 2;
+    expect(Math.max(...boxes.map((b) => b[1] + b[4]))).toBeLessThanOrEqual(half + FRONT + 0.02 + EPS); // Lichtblätter als Plättchen vorn darauf
   });
 
   it('Teile stoßen aneinander, statt ineinander zu stecken (2D malt Quader nacheinander)', () => {
@@ -167,12 +177,13 @@ describe('Feine Bäume in der gebauten Welt (Seed 1)', () => {
     expect(pack.view!.wide!.at(w)).toBe(waldAnchors(w));
   });
 
-  it('vier Spechtlöcher an den Außenflächen des Stamms (zwei vorn), je dunkles Loch mit hellem Rand', () => {
+  it('vier Spechtlöcher vorn am Stamm (seit Aufgabe 5), nie in der Mitte der Front, je dunkles Loch mit hellem Rand', () => {
     const holes = of('riesenstamm').flatMap(({ x, y }) =>
       waldBoxes(w, w.cell(x, y), x, y)!.filter((b) => b[6] === WALD_COLORS.hole),
     );
     expect(holes).toHaveLength(WALD.tree.holes);
-    expect(HOLES.filter((h) => h.face === 'front')).toHaveLength(2);
+    expect(HOLES.filter((h) => h.face === 'front')).toHaveLength(4);
+    expect(HOLES.filter((h) => h.at === 2 || h.at === 3)).toEqual([]); // dort stößt manchmal die große Wurzel an
     const trunk = of('riesenstamm');
     const [x0, x1] = [Math.min(...trunk.map((c) => c.x)), Math.max(...trunk.map((c) => c.x)) + 1];
     const y1 = Math.max(...trunk.map((c) => c.y)) + 1;
