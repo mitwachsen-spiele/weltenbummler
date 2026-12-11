@@ -2,7 +2,8 @@
 // Solange der Schalter aus ist, ändert sich an der Welt des Kindes nichts: Der Abdruck je Seed ist derselbe wie in
 // mitwachsen-wolken-live.test.ts und mitwachsen-lava-live.test.ts, dazu die ganze Welt des Kindes mit allen Paketen und
 // ganz gebautem Gleis. Ändert eine Aufgabe von #147 ihn ohne Schalter, ist das ein Fehler, keine neue Zahl. Mit dem
-// Schalter rückt ab Aufgabe 1 (Gegend `wald` vor `hoehle`) die Grotte in einem Teil der Seeds (gemessen in Aufgabe 0).
+// Schalter rückt ab Aufgabe 1 (Gegend `wald` vor `hoehle`) die Grotte in 145 von 900 Seeds, in 17 die Wolken- oder die
+// Lava-Welt neben ihren Gang (gemessen in Aufgabe 0).
 // Plan: docs/games/waldwelt.md (Aufgabe 0)
 import { afterEach, describe, expect, it } from 'vitest';
 import { GATES, REGIONS, animalId, roomOf, type GateId, type Region } from '../../data/games/mitwachsen';
@@ -91,17 +92,22 @@ describe('ohne WALD_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', ()
     expect(printOf(worldOf(seed, [...PACKS, LAVA_PACK]))).toBe(print);
   });
 
-  // die ganze Welt des Kindes, Gleis der Höhlenbahn eingeschlossen: Es rückt mit der Grotte (Messung in Aufgabe 0)
+  // die ganze Welt des Kindes, Gleis der Höhlenbahn eingeschlossen, in Seeds, die eine Gegend `wald` vor `hoehle` ändert
+  // (Messung in Aufgabe 0, docs/games/waldwelt.md): In 7 und 339 rücken Grotte und Gleis (339 am weitesten, der Weg vom
+  // Gang zum Höhlenbett von 34 auf 242 Schritte), in 16 rückt die Wolkenwelt, in 588 die Lava-Welt neben ihren Gang.
+  // Ohne Schalter muss jede von ihnen bleiben, wie sie ist (auf origin/main gemessen, gleich)
   it.each([
-    [3, '56acef67'],
-    [186, '16221aca'],
+    [7, 'dc164e3e'],
+    [16, '07146c7c'],
+    [339, '8749267d'],
+    [588, '29fa11a7'],
   ])('Seed %i mit allen Paketen und ganz gebautem Gleis', (seed, print) => {
     expect(printOf(worldOf(seed, CHILD, BUILT))).toBe(print);
   });
 
   it('der Blick hinein ändert bis Aufgabe 1 nichts: Es gibt noch keine Gegend, die Platz bekäme', () => {
-    const before = printOf(worldOf(3, CHILD, BUILT));
+    const before = printOf(worldOf(7, CHILD, BUILT));
     tryLive('wald');
-    expect(printOf(createWorld(3, CHILD, BUILT))).toBe(before);
+    expect(printOf(createWorld(7, CHILD, BUILT))).toBe(before);
   });
 });
