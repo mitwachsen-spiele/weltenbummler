@@ -8,6 +8,8 @@
 
 import { LEVEL_H, TILE_D, TILE_W, type Projection } from '../../lib/games/front';
 import { SPECIES, type SpeciesId } from '../../data/games/mitwachsen';
+import { ROOF_LEFT, type OpenRoof } from './mitwachsen-home';
+import { TREE_HULL } from './mitwachsen-tree-look';
 import type { Box, View2D } from './mitwachsen-view';
 import type { World } from './mitwachsen-world';
 
@@ -92,9 +94,27 @@ export function seenOf(
 /** Ein großes Ding über mehrere Reihen in einem Bild (`View2D.wide`): Reihe, Quader, Schlüssel im Bild-Cache, Anker */
 export type Wide = { row: number; boxes: readonly Box[]; key: string; at: readonly [number, number, number] };
 
+/** Felder unter den Quadern (Grundriss, ganze Felder): links, hinten, rechts, vorn (je einschließlich) */
+export function footprint(boxes: readonly Box[]): readonly [number, number, number, number] {
+  return [
+    Math.floor(Math.min(...boxes.map((b) => b[0])) + 1e-6),
+    Math.floor(Math.min(...boxes.map((b) => b[1])) + 1e-6),
+    Math.ceil(Math.max(...boxes.map((b) => b[0] + b[3])) - 1e-6) - 1,
+    Math.ceil(Math.max(...boxes.map((b) => b[1] + b[4])) - 1e-6) - 1,
+  ];
+}
+
+/** Ist eines der Felder unter den Quadern schon bekannt? (Wie 3D: Dort zeigt der Nebel die Krone über jedem bekannten Feld) */
+function known(boxes: readonly Box[], explored: (x: number, y: number) => boolean): boolean {
+  const [x0, y0, x1, y1] = footprint(boxes);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (explored(x, y)) return true;
+  return false;
+}
+
 /**
  * Große Dinge der Welt-Pakete über mehrere Reihen (`View2D.wide`: Krone des Riesenbaums, Baumhaus), die in das Bild
- * (`width` × `height`, Projektion `P`) ragen und deren Feld schon bekannt ist: je Ding die Reihe seiner Vorderkante,
+ * (`width` × `height`, Projektion `P`) ragen und unter denen schon ein Feld bekannt ist (irgendeins, nicht nur ihr
+ * Anker: Kommt das Kind von hinten, steht die Krone schon über ihm, wie in 3D): je Ding die Reihe seiner Vorderkante,
  * seine Quader (sortiert), ein Schlüssel für den Bild-Cache und sein Anker
  */
 export function wideIn(
@@ -106,8 +126,8 @@ export function wideIn(
   const out: Wide[] = [];
   for (const v of views)
     for (const [x, y] of v.wide?.at(world) ?? []) {
-      const boxes = sc.explored(x, y) ? v.wide!.draw(world, x, y) : null;
-      if (!boxes?.length) continue;
+      const boxes = v.wide!.draw(world, x, y);
+      if (!boxes?.length || !known(boxes, (ex, ey) => sc.explored(ex, ey))) continue;
       const r = boxesRect(boxes);
       const [l, t] = P(r[0] / TILE_W, r[1] / TILE_D, 0); // Rechteck ohne Kamera ins Bild
       const [rr, bb] = P(r[2] / TILE_W, r[3] / TILE_D, 0);
@@ -144,13 +164,16 @@ export const SEE_LIFT = 0.6;
 type V3 = readonly [number, number, number];
 
 /**
- * Ziele des Durchblicks in 3D (x, Höhe, z wie in der 3D-Ansicht) außer der Figur: die `SEE_MORE` nächsten Körper (Lage
- * wie in `Scene.bodies`) im Umkreis `SEE_REACH` um `at`, die zu sehen sind (`shown`)
+ * Ziele des Durchblicks in 3D (x, Höhe, z wie in der 3D-Ansicht) außer der Figur: Körper (Lage wie in `Scene.bodies`) im
+ * Umkreis `SEE_REACH` um `at`, die zu sehen sind (`shown`), höchstens `SEE_MORE`. Zuerst die, vor denen Laub liegt
+ * (`hides`: Sichtlinie der Kamera durch eine Krone, `crossesCrown`), je die nächsten; freie Plätze bekommen die nächsten
+ * übrigen. So bleibt ein Tier unter einer Krone sichtbar, auch wenn näher mehr als `SEE_MORE` Körper frei stehen
  */
 export function seeTargets(
   bodies: Iterable<{ x: number; y: number; z: number }>,
   at: readonly [number, number],
   shown: (x: number, y: number) => boolean = () => true,
+  hides: (target: V3) => boolean = () => false,
 ): V3[] {
   const near: [number, V3][] = [];
   for (const b of bodies) {
@@ -158,10 +181,72 @@ export function seeTargets(
     if (d > SEE_REACH || !shown(Math.round(b.x), Math.round(b.y))) continue;
     near.push([d, [b.x + 0.5, b.z + SEE_LIFT, b.y + 0.5]]);
   }
+  // Nur wenn es mehr Körper als Plätze gibt, zählt, ob Laub vor ihnen liegt: verdeckte vor allen freien
+  if (near.length > SEE_MORE) for (const n of near) if (!hides(n[1])) n[0] += 2 * SEE_REACH;
   return near
     .sort((a, b) => a[0] - b[0])
     .slice(0, SEE_MORE)
     .map(([, t]) => t);
+}
+
+/** Schrittweite (Blöcke), mit der `crossesCrown` die Sichtlinie abtastet: schmaler als jedes Büschel */
+export const SEE_STEP = 0.4;
+
+/**
+ * Liegt zwischen Kamera (`eye`) und Ziel (`target`, beide wie in der 3D-Ansicht: x, Höhe, z) Laub? `inCrown(x, y, h)`
+ * sagt, ob der Punkt (Feld-Koordinaten x, y, Höhe h in Blöcken) in der Hülle einer Krone liegt. Abgetastet bis
+ * `SEE.nearMore` vor dem Ziel (dort fängt auch der Durchblick an)
+ */
+export function crossesCrown(eye: V3, target: V3, inCrown: (x: number, y: number, h: number) => boolean): boolean {
+  const len = Math.hypot(target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]);
+  const n = Math.ceil((len - SEE.nearMore) / SEE_STEP);
+  for (let i = 1; i <= n; i++) {
+    const s = Math.min(len - SEE.nearMore, i * SEE_STEP) / len;
+    const p = [0, 1, 2].map((k) => eye[k]! + (target[k]! - eye[k]!) * s);
+    if (inCrown(p[0]!, p[2]!, p[1]!)) return true;
+  }
+  return false;
+}
+
+/** Laub der feinen Bäume beginnt so hoch über ihrem Feld (darunter der Stamm) */
+const LEAF_FROM = 1;
+
+/**
+ * Liegt der Punkt (Feld-Koordinaten x, y, Höhe h) in der Hülle der Krone eines Baums (`TREE_HULL`, Bäume des Kerns, in
+ * jeder Welt gleich)? Die Hüllen reichen höchstens ein halbes Feld über ihr Feld hinaus: die Nachbarn genügen
+ */
+export function treeCrownAt(world: Pick<World, 'cell'>, x: number, y: number, h: number): boolean {
+  const fx = Math.floor(x),
+    fy = Math.floor(y);
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++) {
+      const c = world.cell(fx + dx, fy + dy);
+      if (c.deco !== 'tree' || !c.tree) continue;
+      const hull = TREE_HULL[c.tree];
+      const [u, v] = [x - fx - dx, y - fy - dy];
+      if (
+        u >= hull.x[0] &&
+        u <= hull.x[1] &&
+        v >= hull.y[0] &&
+        v <= hull.y[1] &&
+        h > c.h + LEAF_FROM &&
+        h < c.h + hull.z
+      )
+        return true;
+    }
+  return false;
+}
+
+/**
+ * Deckkraft von Laub (`see`) am Zuhause in 2D wie in 3D (`mwRoof` in mitwachsen-fine-3d.ts): durchscheinend
+ * (`ROOF_LEFT`, je nachdem wie offen) nur, was im Kreis des offenen Dachs liegt (`openRoof`: Mitte, Halbmesser); was
+ * weiter weg steht (die Krone des Riesenbaums), bleibt ganz. Gemessen an der Mitte des Grundrisses der Quader
+ */
+export function roofAlpha(boxes: readonly Box[], roof: OpenRoof): number {
+  if (!roof.open || !boxes.length) return 1;
+  const cx = (Math.min(...boxes.map((b) => b[0])) + Math.max(...boxes.map((b) => b[0] + b[3]))) / 2;
+  const cy = (Math.min(...boxes.map((b) => b[1])) + Math.max(...boxes.map((b) => b[1] + b[4]))) / 2;
+  return Math.hypot(cx - roof.x, cy - roof.y) < roof.r ? 1 - (1 - ROOF_LEFT) * roof.open : 1;
 }
 
 const smooth = (e0: number, e1: number, x: number) => {

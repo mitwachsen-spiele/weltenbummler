@@ -9,7 +9,23 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { WALD, WALD_COLORS } from '../../../../data/games/worlds/wald/mitwachsen-wald';
 import { CAM_REST, camPose } from '../../mitwachsen-camera';
-import { BODY, SEE, SEE_LIFT, boxRect, bodySeen, covers, overlap, seeCut, type Seen } from '../../mitwachsen-crowns';
+import {
+  BODY,
+  SEE,
+  SEE_LIFT,
+  SEE_MORE,
+  boxRect,
+  bodySeen,
+  covers,
+  crossesCrown,
+  overlap,
+  roofAlpha,
+  seeCut,
+  seeTargets,
+  treeCrownAt,
+  type Seen,
+} from '../../mitwachsen-crowns';
+import { openRoof } from '../../mitwachsen-home';
 import { clampRow, sortBoxes } from '../../mitwachsen-row';
 import { treeBoxes } from '../../mitwachsen-tree-look';
 import type { Box } from '../../mitwachsen-view';
@@ -24,6 +40,7 @@ import {
   TRUNK_H,
   WALD_BED,
   waldAnchors,
+  waldCanopy,
   crownBoxes,
   homeTreeBoxes,
   waldWide,
@@ -349,5 +366,43 @@ describe('Feine Bäume in der gebauten Welt (Seed 1)', () => {
       }
     expect(checked).toBeGreaterThan(1000);
     expect(bad.slice(0, 20)).toEqual([]);
+  });
+
+  it('3D: ein Tier unter jeder Krone bekommt den Durchblick, auch wenn näher mehr als vier Körper frei stehen', () => {
+    const bad: string[] = [];
+    let under = 0;
+    const inCrown = (x: number, y: number, h: number) => treeCrownAt(w, x, y, h) || waldCanopy(w, x, y, h);
+    for (const { name, boxes, spots } of crowns())
+      for (const [[x, y], k] of spots.flatMap((s) => [1, 1.8].map((k) => [s, k] as const))) {
+        const z = w.cell(x, y).h;
+        const cam = [x, y + 3] as const;
+        const { eye } = camPose([cam[0] + 0.5, w.cell(...cam).h, cam[1] + 0.5], CAM_REST, k, [0, 0]);
+        const target: V3 = [x + 0.5, z + SEE_LIFT, y + 0.5];
+        // Laub auf der Sichtlinie (ohne Durchblick), bis dorthin, wo der Durchblick anfängt
+        const len = Math.hypot(...[0, 1, 2].map((i) => target[i]! - eye[i]!));
+        const leaf = boxes.some((b) => b[8] === 'see' && (hit(eye, target, b) ?? 1) < 1 - SEE.nearMore / len);
+        if (!leaf) continue;
+        under++;
+        if (!crossesCrown(eye, target, inCrown)) bad.push(`${name}: Hülle fehlt vor ${x},${y} k ${k}`);
+        // fünf freie Körper gleich bei der Kamera, hoch über allem Laub; das Tier liegt am weitesten weg
+        const free = Array.from({ length: SEE_MORE + 1 }, (_, i) => ({ x: cam[0] + (i % 2), y: cam[1], z: z + 30 }));
+        const picked = seeTargets([...free, { x, y, z }], cam, undefined, (t) => crossesCrown(eye, t, inCrown));
+        if (!picked.some((t) => t[0] === target[0] && t[2] === target[2]))
+          bad.push(`${name}: Tier ${x},${y} k ${k} nicht gewählt`);
+      }
+    expect(under).toBeGreaterThan(100);
+    expect(bad.slice(0, 20)).toEqual([]);
+  });
+
+  it('2D wie 3D: das offene Dach am Bett macht nur den hohlen Baum durchscheinend, die Krone des Riesenbaums bleibt', () => {
+    const [bx, by] = w.homes.wald.bed;
+    const roof = openRoof(w, bx, by);
+    expect(roof.open).toBe(1);
+    expect(roofAlpha(homeTreeBoxes(bx, by, w.cell(bx, by).h), roof)).toBeLessThan(1);
+    const [ax, ay] = waldAnchors(w)[0]!;
+    const crown = waldWide(w, w.cell(ax, ay), ax, ay)!;
+    expect(roofAlpha(crown, roof)).toBe(1);
+    for (const { x, y } of of('riesenstamm'))
+      for (const b of waldBoxes(w, w.cell(x, y), x, y)!) expect(roofAlpha([b], roof)).toBe(1);
   });
 });

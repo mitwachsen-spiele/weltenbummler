@@ -81,7 +81,7 @@ import { stoneOf } from './mitwachsen-waystone';
 import { waystoneBoxes } from './mitwachsen-waystone-look';
 import type { PlateTurn } from './mitwachsen-turn-3d';
 import { CAM_REST, camPose, type CamView } from './mitwachsen-camera';
-import { SEE_MORE, seeTargets } from './mitwachsen-crowns';
+import { SEE_MORE, crossesCrown, seeTargets, treeCrownAt } from './mitwachsen-crowns';
 import { curledOf, hangAt } from './mitwachsen-roost';
 import { workOf } from './mitwachsen-herald';
 import { composeShader, skinTexture, type Compose } from './mitwachsen-fine-3d';
@@ -387,11 +387,17 @@ export class World3D {
   }
 
   /**
-   * Durchblick auf die nächsten Tiere und Fahrzeuge (`mwMore`), nur in einer Welt, deren Paket es will
-   * (`View3D.crowns`, Wald-Welt): Kronen über ihnen werden durchsichtig wie vor der Figur; sonst keiner
+   * Durchblick auf Tiere und Fahrzeuge (`mwMore`), nur in einer Welt, deren Paket es will (`View3D.crowns`, Wald-Welt):
+   * Kronen über ihnen werden durchsichtig wie vor der Figur; zuerst auf die, vor denen Laub liegt, dann auf die nächsten
+   * (`seeTargets`); sonst keiner
    */
   private seeMore(sc: Scene) {
     const more = this.fogUniforms.mwMore.value;
+    const world = this.world!;
+    const { x: ex, y: ey, z: ez } = this.camera.position;
+    // Laub in der Hülle eines Baums des Kerns oder einer großen Krone des Pakets (Riesenbaum, hohler Baum)
+    const inCrown = (x: number, y: number, h: number) =>
+      treeCrownAt(world, x, y, h) || this.views.canopy(sc.realm, world, x, y, h);
     const targets = this.views.crowns(sc.realm)
       ? seeTargets(
           [
@@ -400,6 +406,7 @@ export class World3D {
           ],
           [sc.cam.x, sc.cam.y],
           (x, y) => this.explored(x, y),
+          (t) => crossesCrown([ex, ey, ez], t, inCrown),
         )
       : [];
     more.forEach((v, i) => {

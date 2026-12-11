@@ -15,13 +15,19 @@ import {
   boxRect,
   boxesRect,
   covers,
+  crossesCrown,
+  footprint,
   overlap,
   rectOf,
   seeCut,
+  roofAlpha,
   seeTargets,
   seenOf,
+  treeCrownAt,
   wideIn,
 } from './mitwachsen-crowns';
+import { ROOF_LEFT } from './mitwachsen-home';
+import { TREE_HULL } from './mitwachsen-tree-look';
 import { SPECIES } from '../../data/games/mitwachsen';
 import type { Box } from './mitwachsen-view';
 import type { World } from './mitwachsen-world';
@@ -75,6 +81,39 @@ describe('Ziele des Durchblicks in 3D', () => {
     expect(seeTargets(bodies, [0, 0], (x) => x > 3).map((p) => p[0])).toEqual([4.5, 6.5, 8.5, 10.5]);
   });
 
+  it('verdeckte Körper zuerst: Das Tier unter Laub wird gewählt, auch wenn es am weitesten weg ist', () => {
+    const bodies = Array.from({ length: SEE_MORE + 2 }, (_, i) => ({ x: i, y: 0, z: 1 }));
+    const far = { x: 12, y: 0, z: 1 };
+    const hides = (t: readonly number[]) => t[0] === 12.5;
+    const t = seeTargets([...bodies, far], [0, 0], undefined, hides);
+    expect(t).toHaveLength(SEE_MORE);
+    expect(t[0]).toEqual([12.5, 1 + SEE_LIFT, 0.5]);
+    expect(t.slice(1).map((p) => p[0])).toEqual([0.5, 1.5, 2.5]); // die übrigen Plätze: die nächsten
+    // ohne Laub: die nächsten wie bisher; genug Plätze: jeder, ohne zu fragen
+    expect(seeTargets([...bodies, far], [0, 0]).map((p) => p[0])).toEqual([0.5, 1.5, 2.5, 3.5]);
+    let asked = 0;
+    seeTargets(bodies.slice(0, SEE_MORE), [0, 0], undefined, () => (asked++, true));
+    expect(asked).toBe(0);
+  });
+
+  it('Sichtlinie durch eine Krone: abgetastet bis kurz vor das Ziel, schmaler als jedes Büschel', () => {
+    const box = (x: number, y: number, h: number) => Math.abs(x - 5) < 0.2 && Math.abs(y) < 0.2 && h > 2 && h < 3;
+    expect(crossesCrown([0, 5, 0], [10, 0.5, 0], box)).toBe(true); // geht bei x 5 auf Höhe 2,75 durch
+    expect(crossesCrown([0, 9, 0], [10, 0.5, 0], box)).toBe(false); // darüber
+    expect(crossesCrown([0, 5, 0], [5.1, 2.5, 0], box)).toBe(false); // dicht davor zählt nicht (Durchblick ab `nearMore`)
+  });
+
+  it('Bäume des Kerns: Laub in ihrer Hülle, über dem Stamm, auch über die Nachbarfelder', () => {
+    const tree = { deco: 'tree', tree: 'oak', h: 1 };
+    const world = { cell: (x: number, y: number) => (x === 3 && y === 3 ? tree : { h: 1 }) } as never;
+    const hull = TREE_HULL.oak;
+    expect(treeCrownAt(world, 3.5, 3.5, 2.5)).toBe(true);
+    expect(treeCrownAt(world, 3 + hull.x[0] + 0.05, 3.5, 2.5)).toBe(true); // ragt ins Nachbarfeld
+    expect(treeCrownAt(world, 3.5, 3.5, 1.5)).toBe(false); // Stamm
+    expect(treeCrownAt(world, 3.5, 3.5, 1 + hull.z + 0.1)).toBe(false); // darüber
+    expect(treeCrownAt(world, 6.5, 3.5, 2.5)).toBe(false);
+  });
+
   it('nachgerechneter Shader: auf der Sichtlinie vor dem Ziel weg, hinter und unter ihm nicht, seitlich weich', () => {
     const eye = [0, 10, 10] as const,
       target = [0, 1, 0] as const;
@@ -89,6 +128,17 @@ describe('Ziele des Durchblicks in 3D', () => {
     expect(side(1.3)).toBeGreaterThan(0);
     expect(side(1.3)).toBeLessThan(SEE.cut);
     expect(side(2)).toBe(0);
+  });
+});
+
+describe('Dach am Zuhause', () => {
+  it('durchscheinend nur im Kreis des offenen Dachs (wie 3D `mwRoof`), je nachdem wie offen', () => {
+    const at = (x: number): Box => [x, 0, 2, 2, 2, 1, '#000000', '#000000', 'see'];
+    const roof = { x: 1, y: 1, r: 4, open: 1 };
+    expect(roofAlpha([at(0)], roof)).toBeCloseTo(ROOF_LEFT);
+    expect(roofAlpha([at(0)], { ...roof, open: 0.5 })).toBeCloseTo(1 - (1 - ROOF_LEFT) / 2);
+    expect(roofAlpha([at(10)], roof)).toBe(1); // weiter weg: bleibt ganz
+    expect(roofAlpha([at(0)], { ...roof, open: 0 })).toBe(1);
   });
 });
 
@@ -138,8 +188,12 @@ describe('Körper eines Bilds in 2D und große Dinge im Bild', () => {
       },
     };
     const P = projection(0, 0, 400, 300, 1);
-    const out = wideIn([view, {}], world, { width: 800, height: 600, explored: (x) => x > -5 }, P);
+    const out = wideIn([view, {}], world, { width: 800, height: 600, explored: (x) => x > -1 }, P);
     expect(out).toEqual([{ row: 1, boxes: [crown], key: 'wide|0,0', at: [0.5, 0.5, 2] }]);
+    // irgendein Feld unter dem Ding genügt (Kind kommt von hinten), nicht nur sein Anker: wie in 3D der Nebel je Feld
+    expect(footprint([crown])).toEqual([-2, -4, 3, 1]);
+    const back = wideIn([view], world, { width: 800, height: 600, explored: (x, y) => x === 3 && y === -4 }, P);
+    expect(back.map((w) => w.key)).toEqual(['wide|0,0']);
     const none = { wide: { at: () => [[0, 0]] as const, draw: () => null } };
     expect(wideIn([none], world, { width: 800, height: 600, explored: () => true }, P)).toEqual([]);
   });

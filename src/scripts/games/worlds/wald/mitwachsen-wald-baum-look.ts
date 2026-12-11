@@ -113,6 +113,9 @@ const leafAt = (
 const tuft = (dx: number, dy: number, r: number, z0: number, z1: number) =>
   [dx - r, dy - r, z0, 2 * r, 2 * r, z1 - z0] as const;
 
+/** Büschel der ersten Stufe an den Seiten: Mitte und Halbmesser (Felder von der Mitte des Stamms), bis 5,4 Felder */
+const SIDE = { at: 3.9, r: 1.5 } as const;
+
 /** Die vier Richtungen quer und nach vorn (x, y), dazu die vier Ecken */
 const AXES = [
   [1, 0],
@@ -130,9 +133,9 @@ const CORNERS = [
 /**
  * Krone des Riesenbaums um die Mitte des Stamms (cx, cy, Ecken der Felder), ihr Fuß `h` (Hügel plus Stamm), filigran
  * aus Büscheln statt aus vollen Platten (zwischen ihnen fällt Licht auf den Hügel, man sieht hindurch): vier Äste aus
- * dem Stamm, unten ein Kern über dem Stamm mit vier Büscheln an den Seiten und vier kleineren an den Ecken (orange), darüber
- * zwei Stufen nach oben schmaler (golden, hell), die Spitze und Lichtblätter vorn. Teile stoßen aneinander, statt
- * ineinander zu stecken
+ * dem Stamm, ein goldener Kern als Säule auf dem Stamm, unten vier Büschel an den Seiten und vier kleinere an den Ecken
+ * (orange), darüber zwei Stufen nach oben schmaler (golden, hell), die Spitze und Lichtblätter vorn. Teile stoßen
+ * aneinander, statt ineinander zu stecken
  */
 export function crownBoxes(cx: number, cy: number, h: number): Box[] {
   const [g0, g1, g2, g3] = C.gold;
@@ -150,12 +153,14 @@ export function crownBoxes(cx: number, cy: number, h: number): Box[] {
     const y = ay > 0 ? half : ay < 0 ? -half - 1.2 : -0.3;
     out.push([cx + x, cy + y, h - 0.5, w, d, 0.5, bark, barkTop, 'see', RINDE]);
   }
-  // erste Stufe: Kern auf dem Stamm, Büschel an den Seiten (bis 5,4 Felder), kleinere an den Ecken, frei schwebend
-  leaf(tuft(0, 0, 2.4, 0, 2.1), o0, lit(o1));
-  for (const [ax, ay] of AXES) leaf(tuft(ax * 3.9, ay * 3.9, 1.5, 0.3, 1.9), o1, lit(g1));
+  // erste Stufe: Büschel an den Seiten (bis 5,4 Felder) und kleinere an den Ecken, frei schwebend, um den Kern (unten)
+  for (const [ax, ay] of AXES) leaf(tuft(ax * SIDE.at, ay * SIDE.at, SIDE.r, 0.3, 1.9), o1, lit(g1));
   for (const [ax, ay] of CORNERS) leaf(tuft(ax * 3.6, ay * 3.6, 1.0, 0.6, 1.8), mix(o0, '#000000', 0.1), lit(o1));
-  // zweite Stufe: Kern und vier Büschel, golden
-  leaf(tuft(0, 0, 2.0, 2.1, 3.8), g1, lit(g2));
+  // Kern: eine Säule vom Stamm bis über die zweite Stufe, golden. Nicht zwei Kerne übereinander: Jede Lage, die die
+  // Kamera nah von oben durch die Krone sieht, kostet Füllrate (gemessen, docs/games/waldwelt.md); zwischen Kern und
+  // Büscheln fällt Licht auf den Stamm
+  leaf(tuft(0, 0, 2.0, 0, 3.8), g1, lit(g2));
+  // zweite Stufe: vier Büschel am Kern, golden
   for (const [ax, ay] of AXES) leaf(tuft(ax * 2.9, ay * 2.9, 0.9, 2.1, 3.5), g0, lit(g2));
   // dritte Stufe: schmaler und heller
   leaf(tuft(0, 0, 1.4, 3.8, 5.2), g2, lit(g3));
@@ -164,9 +169,9 @@ export function crownBoxes(cx: number, cy: number, h: number): Box[] {
   leaf(tuft(0, 0, 0.35, 6.0, WALD.tree.crown.top - TRUNK_H), g3, '#fbecb4');
   // Lichtblätter vorn: kleine Plättchen auf den Fronten, golden und hell
   for (const [dx, dz, w, hh, front, c] of [
-    [-0.9, 0.8, 0.5, 0.35, 5.4, g2], // vorderes Büschel der ersten Stufe
-    [0.5, 1.3, 0.45, 0.3, 5.4, g3],
-    [-2.2, 1.0, 0.4, 0.3, 2.4, g3], // Kern der ersten Stufe neben dem Büschel
+    [-0.9, 0.8, 0.5, 0.35, SIDE.at + SIDE.r, g2], // vorderes Büschel der ersten Stufe
+    [0.5, 1.3, 0.45, 0.3, SIDE.at + SIDE.r, g3],
+    [-1.8, 1.0, 0.4, 0.3, 2.0, g3], // Kern, unten
     [-1.6, 2.6, 0.45, 0.35, 2.0, g3], // Kern der zweiten Stufe
     [1.2, 3.0, 0.4, 0.3, 2.0, g0],
     [-0.95, 4.4, 0.4, 0.3, 1.4, '#fbecb4'], // dritte Stufe
@@ -253,6 +258,46 @@ export function waldAnchors(world: World): readonly (readonly [number, number])[
   }
   anchors.set(world, out);
   return out;
+}
+
+const centres = new WeakMap<World, readonly [number, number, number] | null>();
+
+/** Mitte des Stamms des Riesenbaums (Ecken der Felder) und Höhe seines Hügels (je Welt einmal gesucht), ohne Wald keine */
+function riesenCentre(world: World): readonly [number, number, number] | null {
+  if (centres.has(world)) return centres.get(world)!;
+  const home = world.homes.wald;
+  const trunk = home ? firstTrunk(world, home.bed) : null; // das erste gefundene Feld liegt oben links
+  const half = WALD.tree.trunk / 2;
+  const out = trunk ? ([trunk[0] + half, trunk[1] + half, world.cell(trunk[0], trunk[1]).h] as const) : null;
+  centres.set(world, out);
+  return out;
+}
+
+/**
+ * Große Kronen der Wald-Welt für den Durchblick in 3D (`View3D.canopy`): Liegt der Punkt (Feld-Koordinaten x, y, Höhe h)
+ * in der Hülle des Riesenbaums (Krone samt Ästen `RIESEN_HULL`, Stamm über seiner Fuge, beides `see`) oder des hohlen
+ * Baums über dem Bett (`HOME_HULL`, über 1,5 Blöcken)?
+ */
+export function waldCanopy(world: World, x: number, y: number, h: number): boolean {
+  const c = riesenCentre(world);
+  if (c) {
+    const [u, v, z] = [x - c[0], y - c[1], h - c[2]];
+    const r = WALD.tree.crown.r,
+      half = WALD.tree.trunk / 2;
+    if (Math.abs(u) <= r && Math.abs(v) <= r && z > TRUNK_H - 0.5 && z < WALD.tree.crown.top) return true;
+    if (Math.abs(u) <= half && Math.abs(v) <= half && z > 0.2 && z < TRUNK_H) return true;
+  }
+  const home = world.homes.wald;
+  if (!home) return false;
+  const [u, v, z] = [x - home.bed[0], y - home.bed[1], h - world.cell(home.bed[0], home.bed[1]).h];
+  return (
+    u >= HOME_HULL.x[0] &&
+    u <= HOME_HULL.x[1] &&
+    v >= HOME_HULL.y[0] &&
+    v <= HOME_HULL.y[1] &&
+    z > 1.5 &&
+    z < HOME_HULL.z
+  );
 }
 
 /** Große Dinge der Wald-Welt für 2D (`View2D.wide`): ihre Felder und ihre Quader */

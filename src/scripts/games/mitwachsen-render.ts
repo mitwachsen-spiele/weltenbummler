@@ -75,7 +75,7 @@ import { WATER_TOP, type Climate } from './mitwachsen-world';
 import type { State } from './mitwachsen-state';
 import { cycle, hash } from '../../lib/games/rng';
 import type { Cell, Deco, World } from './mitwachsen-world';
-import { ROOF_LEFT, homeAt, openRoof } from './mitwachsen-home';
+import { ROOF_LEFT, homeAt, openRoof, type OpenRoof } from './mitwachsen-home';
 import { drawPlate, drawPlatform } from './mitwachsen-platform-2d';
 import { stoneOf } from './mitwachsen-waystone';
 import { waystoneBoxes } from './mitwachsen-waystone-look';
@@ -114,6 +114,7 @@ import {
   boxesRect,
   covers,
   seenOf,
+  roofAlpha,
   wideIn,
   type SeenBody,
   type Wide,
@@ -232,6 +233,7 @@ export class Renderer {
   private at: DecoAt = { now: 0, reduced: false, picked: {}, packs: {} };
   private album = new Album(); // Leiste unten
   private roof = 1; // Deckkraft der Dächer am Zuhause in diesem Bild (`openRoof`)
+  private roofAt: OpenRoof = { x: 0, y: 0, r: 0, open: 0 }; // Kreis des offenen Dachs (`roofAlpha`, wie 3D)
   private things = rowCache(); // Quader der Dinge je Feld, geklemmt und sortiert (nicht jedes Bild neu)
   private fine = new Fine2D(); // Muster und Verlauf der Dinge, sammelt das Leuchten
   private sprites = new Sprites(); // Dinge und Modelle als Bild je Maßstab (mitwachsen-fine-2d.ts)
@@ -295,7 +297,8 @@ export class Renderer {
     paintWith(ctx, this.fine); // Dinge fein; Gelände, Böden und Torhäuser zeichnen ausdrücklich flach
     this.sprites.begin(ctx, world);
     this.spots.begin();
-    this.roof = 1 - (1 - ROOF_LEFT) * openRoof(world, state.player.x, state.player.y).open;
+    this.roofAt = openRoof(world, state.player.x, state.player.y);
+    this.roof = 1 - (1 - ROOF_LEFT) * this.roofAt.open;
     this.guest = this.guestAt(world, state);
     for (let y = y0; y <= last; y++) {
       const out = y > y1; // unter dem Bild: nur noch große Dinge, die von dort hineinragen
@@ -342,13 +345,14 @@ export class Renderer {
 
   /**
    * Quader der Welt-Pakete, deren Vorderkante in Reihe `y` liegt, dann die großen Dinge dieser Reihe (`View2D.wide`) als
-   * Ganzes. Dach am Zuhause durchscheinend (`openRoof`), Laub über einem Körper auch (`View2D.crowns`)
+   * Ganzes. Dach am Zuhause durchscheinend, nur im Kreis des offenen Dachs wie in 3D (`roofAlpha`), Laub über einem
+   * Körper auch (`View2D.crowns`)
    */
   private laterRow(P: Projection, y: number) {
     const { ctx } = this;
     for (const b of this.later)
       if (Math.ceil(b[1] + b[4] - 1e-6) - 1 === y) {
-        ctx.globalAlpha = b[8] === 'see' ? Math.min(this.roof, this.seeAlpha(b, y)) : 1;
+        ctx.globalAlpha = b[8] === 'see' ? Math.min(roofAlpha([b], this.roofAt), this.seeAlpha(b, y)) : 1;
         drawBox(ctx, P, b, b[8] === 'sway' || b[8] === 'glow' ? null : undefined); // Leuchtschrift, Lichtpunkte: scharf
         if (b[8] === 'glow') glowHalo(this.fine, b); // scharf, leuchtet aber weich in den Raum wie in 3D
         ctx.globalAlpha = 1;
@@ -358,10 +362,11 @@ export class Renderer {
       // Ganz aus Laub (Krone, Baumhaus): als ein Bild aus dem Cache, durchscheinend als Ganzes, wenn es einen Körper
       // verdeckt oder das Dach am Zuhause offen ist; sonst Quader einzeln
       const see = boxes.every((b) => b[8] === 'see');
-      const alpha = Math.min(this.roof, boxes.filter((b) => this.seeAlpha(b, y) < 1).length ? CROWN_SEE : 1);
+      const roof = roofAlpha(boxes, this.roofAt); // nur im Kreis des offenen Dachs (Baumhaus), nicht die Krone weiter weg
+      const alpha = Math.min(roof, boxes.filter((b) => this.seeAlpha(b, y) < 1).length ? CROWN_SEE : 1);
       if (!see && alpha < 1) {
         for (const b of boxes) {
-          ctx.globalAlpha = b[8] === 'see' ? Math.min(this.roof, this.seeAlpha(b, y)) : 1;
+          ctx.globalAlpha = b[8] === 'see' ? Math.min(roof, this.seeAlpha(b, y)) : 1;
           drawBox(ctx, P, b);
         }
         ctx.globalAlpha = 1;

@@ -12,7 +12,7 @@
 import type { View3D } from '../../mitwachsen-view-3d';
 import type { DrawDeco } from '../../mitwachsen-view';
 import { WALD_DECOS, waldBoxes } from './mitwachsen-wald-look';
-import { WALD_BED, waldWide } from './mitwachsen-wald-baum-look';
+import { WALD_BED, waldCanopy, waldWide } from './mitwachsen-wald-baum-look';
 import { WALD_AIR, ringOf, thicketDeco } from './mitwachsen-wald-rand-look';
 
 /** Dinge der Wald-Welt wie in 2D, dazu am selben Feld ihr großes Ding (Krone, Baumhaus): In 3D gibt es keine Reihen */
@@ -30,4 +30,5 @@ export const view3d: View3D = {
   ground: (c, _open, x, y) => (c.trail && c.biome === 'wald' ? ringOf(x, y) : null),
   bedFrame: (c) => (c.biome === 'wald' ? WALD_BED : null), // Blätterdecke
   crowns: true,
+  canopy: waldCanopy, // Riesenbaum und hohler Baum: Laub vor einem Tier zählt für den Durchblick zuerst
 };
