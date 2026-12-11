@@ -276,8 +276,31 @@ export const boatStep: HeraldRules['step'] = (s, _world, _cmd, events) => {
   events.push({ type: 'schiffchen', x: waiting.landing[0], y: waiting.landing[1], boat: 'an' });
 };
 
-/** Die Orte für die Regeln eines Boten (`rules.herald`): nur der Schritt der Schiffchen, treffen kann man sie nicht */
-export const ORTE_RULES: HeraldRules = { step: boatStep, meet: () => false };
+/**
+ * Nach jedem Schritt: Hat die Figur in der Wald-Welt Beeren gepflückt oder Wasser geschöpft (Handgriffe des Kerns,
+ * mitwachsen-chores.ts), meldet das die Beerenhecken bzw. den Biberteich als gefunden (`waldbeeren`, `waldteich`); auf
+ * der Lichtung zählt es nicht
+ */
+export const fundStep: HeraldRules['step'] = (_s, world, _cmd, events) => {
+  for (const e of [...events]) {
+    if (e.type !== 'pick' && e.type !== 'fill') continue;
+    const { x, y } = e as unknown as { x: number; y: number };
+    if (world.cell(x, y).region !== 'wald') continue;
+    events.push({ type: e.type === 'pick' ? 'waldbeeren' : 'waldteich', x, y });
+  }
+};
+
+/**
+ * Die Orte für die Regeln eines Boten (`rules.herald`): der Schritt der Schiffchen und was die Handgriffe finden,
+ * treffen kann man sie nicht
+ */
+export const ORTE_RULES: HeraldRules = {
+  step: (...a) => {
+    boatStep(...a);
+    fundStep(...a);
+  },
+  meet: () => false,
+};
 
 const found = new WeakMap<World, Map<Deco, Point[]>>();
 /** Alle Dinge der Wald-Welt je Art, vom Bett aus nach Nähe (im Umkreis der ganzen Wald-Welt um ihr Bett) */
@@ -306,12 +329,22 @@ export function decoCells(world: World, deco: Deco): readonly Point[] {
 }
 
 /** Farbe der Zeichen der Orte auf der Karte, sobald gefunden (Gold nur der Riesenkrone, darum Laub, Holz, Moos) */
-const MARK = { bogen: '#7d5836', schiffchen: '#b08a5a', laub: '#d9a441', klang: '#9a7448', zahl: '#c99a62' } as const;
+const MARK = {
+  bogen: '#7d5836',
+  schiffchen: '#b08a5a',
+  laub: '#d9a441',
+  klang: '#9a7448',
+  zahl: '#c99a62',
+  beeren: '#6f8f4e',
+  teich: '#6a9bb0',
+} as const;
 
 /**
  * Sehenswürdigkeiten der Orte (Entwurf E: „Glitzi führt zu jedem Ort“): Wurzelbogen, Stapel der Rindenschiffchen,
- * Laubhaufen, Klanghölzer (das erste Holz), Zahlenpfad (die Scheibe 1); gefunden mit ihrem ersten Ereignis (`SIGHT_OF`).
- * Beerenhecken und Biberteich sind gebaute Handgriffe wie auf der Lichtung, dorthin führt niemand
+ * Laubhaufen, Klanghölzer (das erste Holz), Zahlenpfad (die Scheibe 1), Beerenhecken (der Busch, der dem Bett am
+ * nächsten ist) und Biberteich (der Landeplatz am Ufer); gefunden mit ihrem ersten Ereignis (`SIGHT_OF`): Hecke und
+ * Teich, sobald dort gepflückt bzw. geschöpft ist (`fundStep`). Ihr Ruf ist stumm wie der des Bogens: Den Ton dazu
+ * spielt der Handgriff des Kerns
  */
 export const ORTE_SIGHTS: readonly Sight[] = [
   {
@@ -343,5 +376,17 @@ export const ORTE_SIGHTS: readonly Sight[] = [
     cells: (world) => decoCells(world, 'waldzahl').filter((p) => world.cell(...p).note === 1),
     call: (_, [x, y]) => ({ type: 'waldzahl', x, y, n: 1 }),
     color: MARK.zahl,
+  },
+  {
+    id: 'wald:beeren',
+    cells: (world) => decoCells(world, 'bush').slice(0, 1),
+    call: (_, [x, y]) => ({ type: 'waldbeeren', x, y }),
+    color: MARK.beeren,
+  },
+  {
+    id: 'wald:biberteich',
+    cells: (world) => decoCells(world, 'anleger').slice(0, 1),
+    call: (_, [x, y]) => ({ type: 'waldteich', x, y }),
+    color: MARK.teich,
   },
 ];

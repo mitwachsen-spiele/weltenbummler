@@ -136,7 +136,11 @@ export type PackEvent =
   | { type: 'laubhaufen'; x: number; y: number }
   | { type: 'schiffchen'; x: number; y: number; boat: 'ab' | 'voll' | 'an' }
   | { type: 'klangholz'; x: number; y: number; n: number }
-  | { type: 'waldzahl'; x: number; y: number; n: number };
+  | { type: 'waldzahl'; x: number; y: number; n: number }
+  // Beeren an einer Beerenhecke der Wald-Welt gepflückt bzw. am Biberteich Wasser geschöpft (x, y: Busch bzw. Wasser):
+  // nur für das Hinführen (gefunden), Bild und Ton macht der Handgriff des Kerns
+  | { type: 'waldbeeren'; x: number; y: number }
+  | { type: 'waldteich'; x: number; y: number };
 
 /**
  * Orte der Lava-Welt, die antworten (#137 Aufgabe 2); `wach`: der Glutstern leuchtet unter dem Feuersalamander auf, wenn

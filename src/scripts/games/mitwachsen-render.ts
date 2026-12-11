@@ -106,6 +106,7 @@ import {
   glowHalo,
   modelExtent,
 } from './mitwachsen-fine-2d';
+import type { Fit3D } from './mitwachsen-frame';
 import { HaloPass, type HaloLit, type HaloView } from './mitwachsen-halo';
 import {
   CROWN_GHOST,
@@ -115,6 +116,7 @@ import {
   covers,
   seenOf,
   roofAlpha,
+  wideAlphas,
   wideIn,
   type SeenBody,
   type Wide,
@@ -137,6 +139,10 @@ export type Scene = {
   height: number;
   zoom: number;
   cam: { x: number; y: number };
+  /** Mitte der 2D-Ansicht, wenn ein Blickrahmen sie von der Figur rückt (mitwachsen-frame.ts), sonst wie `cam` */
+  view?: { x: number; y: number };
+  /** Blickrahmen der 3D-Kamera (mitwachsen-frame.ts): Abstandsfaktor und Rücken des Blickpunkts, sonst wie immer */
+  frame3d?: Fit3D;
   bodies: Map<string, Body>; // Tiere nach Kennung, die Figur unter 'player'
   gates: Map<GateId, number>; // Öffnung 0…1 je Tor
   night: number; // 0 Tag … 1 Nacht
@@ -260,15 +266,16 @@ export class Renderer {
   draw(world: World, state: State, sc: Scene) {
     const { ctx } = this;
     const z = sc.zoom;
-    const P = projection(sc.cam.x + 0.5, sc.cam.y + 0.5, sc.width / 2, sc.height / 2 + 30 * z, z);
+    const eye = sc.view ?? sc.cam; // Mitte des Bilds: die Figur, außer ein Blickrahmen rückt sie
+    const P = projection(eye.x + 0.5, eye.y + 0.5, sc.width / 2, sc.height / 2 + 30 * z, z);
     this.dpr = ctx.getTransform().a || 1;
     this.sky(sc);
 
     const cols = Math.ceil(sc.width / 2 / (TILE_W * z)) + 1;
-    const x0 = Math.floor(sc.cam.x) - cols,
-      x1 = Math.ceil(sc.cam.x) + cols;
-    const y0 = Math.floor(sc.cam.y - sc.height / 2 / (TILE_D * z)) - 2;
-    const y1 = Math.ceil(sc.cam.y + (sc.height / 2 + 4 * LEVEL_H * z) / (TILE_D * z)) + 2;
+    const x0 = Math.floor(eye.x) - cols,
+      x1 = Math.ceil(eye.x) + cols;
+    const y0 = Math.floor(eye.y - sc.height / 2 / (TILE_D * z)) - 2;
+    const y1 = Math.ceil(eye.y + (sc.height / 2 + 4 * LEVEL_H * z) / (TILE_D * z)) + 2;
 
     // Wesen nach der Reihe, in der sie gezeichnet werden: beim Gehen nach vorn schon in der Zielreihe. Im Fahrzeug
     // sitzt die Figur in seinem Modell, im Bett liegt sie im Bett
@@ -359,20 +366,20 @@ export class Renderer {
       }
     for (const { row, boxes, key, at } of this.wide) {
       if (row !== y) continue;
-      // Ganz aus Laub (Krone, Baumhaus): als ein Bild aus dem Cache, durchscheinend als Ganzes, wenn es einen Körper
-      // verdeckt oder das Dach am Zuhause offen ist; sonst Quader einzeln
-      const see = boxes.every((b) => b[8] === 'see');
+      // Verdeckt nichts einen Körper: als ein Bild aus dem Cache (ganz aus Laub: im Kreis des offenen Dachs als Ganzes
+      // durchscheinend); sonst Quader einzeln, durchscheinend nur das Laub, das einen Körper verdeckt (`wideAlphas`)
       const roof = roofAlpha(boxes, this.roofAt); // nur im Kreis des offenen Dachs (Baumhaus), nicht die Krone weiter weg
-      const alpha = Math.min(roof, boxes.filter((b) => this.seeAlpha(b, y) < 1).length ? CROWN_SEE : 1);
-      if (!see && alpha < 1) {
-        for (const b of boxes) {
-          ctx.globalAlpha = b[8] === 'see' ? Math.min(roof, this.seeAlpha(b, y)) : 1;
+      const alphas = wideAlphas(boxes, row, this.seen, roof);
+      if (alphas) {
+        boxes.forEach((b, i) => {
+          // `seeAlpha` merkt, wer darunter liegt (`ghosts`); die Deckkraft steht schon in `alphas`
+          ctx.globalAlpha = b[8] === 'see' ? Math.min(alphas[i]!, this.seeAlpha(b, y)) : alphas[i]!;
           drawBox(ctx, P, b);
-        }
+        });
         ctx.globalAlpha = 1;
         continue;
       }
-      ctx.globalAlpha = alpha;
+      ctx.globalAlpha = roof;
       this.sprites.draw(
         ctx,
         P,

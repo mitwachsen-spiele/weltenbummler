@@ -283,7 +283,7 @@ export function waldAnchors(world: World): readonly (readonly [number, number])[
 const centres = new WeakMap<World, readonly [number, number, number] | null>();
 
 /** Mitte des Stamms des Riesenbaums (Ecken der Felder) und Höhe seines Hügels (je Welt einmal gesucht), ohne Wald keine */
-function riesenCentre(world: World): readonly [number, number, number] | null {
+export function riesenCentre(world: World): readonly [number, number, number] | null {
   if (centres.has(world)) return centres.get(world)!;
   const home = world.homes.wald;
   const trunk = home ? firstTrunk(world, home.bed) : null; // das erste gefundene Feld liegt oben links

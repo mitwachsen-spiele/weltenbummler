@@ -26,7 +26,7 @@ import type { State } from '../../mitwachsen-state';
 import type { Box, DrawDeco } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
-import { answering, decoCells, type Answer } from './mitwachsen-wald-orte';
+import { ANSWER_TICKS, answering, decoCells, type Answer } from './mitwachsen-wald-orte';
 import { boatBodies, rippleBodies } from './mitwachsen-wald-boot-look';
 
 const RINDE: Fine = { skin: 'rinde' };
@@ -229,6 +229,39 @@ function whirlBodies(world: World, a: Answer, at: RideAt): RideBody[] {
   });
 }
 
+/** So nah (Felder, Schachbrett) muss ein Frischling am Laubhaufen sein, damit er mitwühlt */
+export const ROOT_NEAR = 3;
+
+/**
+ * Laubhaufen (Entwurf E: „ein Frischling wühlt manchmal mit“): Steht ein Frischling höchstens `ROOT_NEAR` Felder vom
+ * Haufen, wirbelt bei jedem zweiten Sprung (nach dem Takt, an dem er anfing) auch um ihn Laub hoch, als wühlte er mit.
+ * Nur Bild, stumm; bei reduzierter Bewegung ein festes Bild wie der Haufen
+ */
+function rootleBodies(state: State, world: World, a: Answer, at: RideAt): RideBody[] {
+  const start = Math.round(state.tick - a.p * ANSWER_TICKS.laub);
+  if (start % 2 !== 0) return [];
+  const pig = state.animals.find(
+    (b) => b.species === 'frischling' && Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) <= ROOT_NEAR,
+  );
+  if (!pig) return [];
+  const h = world.cell(pig.x, pig.y).h;
+  const p = still(at) ? 0.3 : a.p;
+  const up = Math.min(1, p / 0.3) * (1 - Math.max(0, (p - 0.3) / 0.7));
+  return Array.from({ length: 5 }, (_, i): RideBody => {
+    const ang = (i / 5) * 2 * Math.PI + p * 4;
+    return {
+      id: idOf('wuehlt', a, i),
+      key: `wald:frischling:wuehlt:${i % 4}`,
+      x: pig.x + Math.cos(ang) * 0.45,
+      y: pig.y + Math.sin(ang) * 0.35,
+      z: h + 0.2 + (0.5 + (i % 2) * 0.2) * up,
+      dir: 's',
+      parts: leafParts(K.leaves[(i + 1) % 4]!),
+      foot: 0,
+    };
+  });
+}
+
 /** Wurzelbogen: acht goldene Blätter rieseln aus der Krone über dem Bogen und sinken pendelnd bis auf den Boden */
 function trickleBodies(world: World, a: Answer, at: RideAt): RideBody[] {
   const h = world.cell(a.x, a.y).h;
@@ -252,34 +285,39 @@ function trickleBodies(world: World, a: Answer, at: RideAt): RideBody[] {
   }).filter((b): b is RideBody => b !== null);
 }
 
-/** Das Spechtloch (Sitzplatz davor) am nächsten beim Feld (x, y), im Umkreis von 12 Feldern */
-function nearestHole(world: World, x: number, y: number): readonly [number, number] | undefined {
-  let best: readonly [number, number] | undefined;
-  let gap = Infinity;
+/** Die Spechtlöcher (Sitzplätze davor) im Umkreis von 12 Feldern um (x, y), das nächste zuerst */
+function holesNear(world: World, x: number, y: number): (readonly [number, number])[] {
+  const out: [number, number, number][] = [];
   for (let dy = -12; dy <= 12; dy++)
     for (let dx = -12; dx <= 12; dx++) {
       const c = world.cell(x + dx, y + dy);
-      if (c.perch === undefined || c.region !== 'wald') continue;
-      const d = Math.hypot(dx, dy);
-      if (d < gap) [best, gap] = [[x + dx, y + dy], d];
+      if (c.perch !== undefined && c.region === 'wald') out.push([x + dx, y + dy, Math.hypot(dx, dy)]);
     }
-  return best;
+  return out.sort((p, q) => p[2] - q[2]).map(([hx, hy]) => [hx, hy] as const);
 }
 
-/** Wurzelbogen: Aus dem nächsten Spechtloch schaut kurz ein junger Specht (nicht, wenn dort gerade einer sitzt) */
+/**
+ * Wurzelbogen: Aus dem nächsten freien Spechtloch schaut kurz ein junger Specht heraus. Sitzen in allen Löchern Spechte
+ * (so ist es beim ersten Besuch: Jeder wartet in seinem Loch, bis man ihn trifft), reckt sich der im nächsten Loch ein
+ * Stück weiter heraus und sinkt zurück
+ */
 function peekBodies(state: State, world: World, a: Answer, at: RideAt): RideBody[] {
-  const hole = nearestHole(world, a.x, a.y);
+  const holes = holesNear(world, a.x, a.y);
+  const taken = (h: readonly [number, number]) => state.animals.some((b) => b.x === h[0] && b.y === h[1]);
+  const free = holes.find((h) => !taken(h));
+  const hole = free ?? holes[0];
   if (!hole) return [];
-  if (state.animals.some((b) => b.x === hole[0] && b.y === hole[1])) return [];
   const c = world.cell(...hole);
   const p = still(at) ? 0.5 : a.p;
+  const rise = arc(p * 1.2);
   return [
     {
       id: idOf('specht', a),
       key: 'wald:specht:guckt',
       x: hole[0],
       y: hole[1],
-      z: c.h + (c.perch ?? 0) - 0.3 + 0.3 * arc(p * 1.2),
+      // frei: aus dem Loch herauf; besetzt: der Specht dort reckt sich über seinen Platz hinaus
+      z: c.h + (c.perch ?? 0) + (free ? -0.3 + 0.3 * rise : 0.25 * rise),
       dir: c.perchDir ?? 's',
       parts: SPECHT_PEEK,
       foot: 0,
@@ -391,7 +429,7 @@ export function orteBodies(state: State, world: World, at: RideAt): readonly Rid
     ...now.flatMap((a): RideBody[] => {
       switch (a.what) {
         case 'laub':
-          return whirlBodies(world, a, at);
+          return [...whirlBodies(world, a, at), ...rootleBodies(state, world, a, at)];
         case 'bogen':
           return [...trickleBodies(world, a, at), ...peekBodies(state, world, a, at)];
         case 'zahl':
@@ -442,6 +480,9 @@ export function orteScore(e: PackEvent): Scored[] | undefined {
     }
     case 'waldzahl':
       return [[pick(ZAHL, e.n - 1), 0.28, 'sine', 0.045, 1, 0]];
+    case 'waldbeeren': // den Ton spielt der Handgriff des Kerns (pflücken, schöpfen)
+    case 'waldteich':
+      return [];
     default:
       return undefined;
   }

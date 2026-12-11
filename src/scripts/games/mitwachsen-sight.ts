@@ -104,6 +104,8 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   schiffchen: 'wald:schiffchen',
   klangholz: 'wald:klanghoelzer',
   waldzahl: 'wald:zahlenpfad',
+  waldbeeren: 'wald:beeren', // Beeren an einer Hecke der Wald-Welt gepflückt (nicht auf der Lichtung)
+  waldteich: 'wald:biberteich', // am Biberteich geschöpft
 };
 
 /** Womit ein Ding ruft: sein eigenes Ereignis (die Ansicht spielt dessen Klang leiser) oder die Melodie seines Steins */

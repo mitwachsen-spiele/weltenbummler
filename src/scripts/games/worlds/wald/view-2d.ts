@@ -21,6 +21,7 @@ import { leafBox, thicketDeco } from './mitwachsen-wald-rand-look';
 import { meetScore } from './mitwachsen-wald-tiere';
 import { acornBodies } from './mitwachsen-wald-tiere-look';
 import { ORTE_DECOS, orteBodies, orteDeco, orteScore } from './mitwachsen-wald-orte-look';
+import { waldFrame } from './mitwachsen-wald-blick';
 
 /** Dinge der Wald-Welt: Quader wie in 3D */
 export const look: DrawDeco = (world, c, x, y) => waldBoxes(world, c, x, y);
@@ -36,6 +37,7 @@ export const view: View2D = {
   bedFrame: (c) => (c.biome === 'wald' ? WALD_BED : null), // Blätterdecke
   wide: WALD_WIDE, // Krone des Riesenbaums, Baumhaus
   crowns: true,
+  frame: waldFrame, // der Riesenbaum im Bild, vom Bett und vom Ringweg aus (2D und 3D, mitwachsen-wald-blick.ts)
   // Eicheln im Futtertrog (Aufgabe 4); Klanghölzer, Rindenschiffchen und die Antworten der Orte (Aufgabe 5)
   bodies: (state, world, at) => [...acornBodies(state, world), ...orteBodies(state, world, at)],
   // eine Art, die noch niemand getroffen hat, ruft leise mit ihrer Stimme (Aufgabe 4); die Orte (Aufgabe 5)

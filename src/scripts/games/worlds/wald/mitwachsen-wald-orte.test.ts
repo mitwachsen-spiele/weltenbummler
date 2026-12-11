@@ -26,6 +26,7 @@ import {
   BEACHED_TICKS,
   ORTE_SIGHTS,
   along,
+  fundStep,
   answering,
   boatsAt,
   decoCells,
@@ -34,7 +35,15 @@ import {
   travelOf,
   type WaldOrt,
 } from './mitwachsen-wald-orte';
-import { ORTE_COLORS, ORTE_DECOS, orteBodies, orteDeco, orteScore, swingOf } from './mitwachsen-wald-orte-look';
+import {
+  ORTE_COLORS,
+  ORTE_DECOS,
+  ROOT_NEAR,
+  orteBodies,
+  orteDeco,
+  orteScore,
+  swingOf,
+} from './mitwachsen-wald-orte-look';
 import { view } from './view-2d';
 import { pack } from '.';
 
@@ -420,6 +429,53 @@ describe('Bild und Ton der Orte', () => {
     expect(Math.abs(swingOf(0.99))).toBeLessThan(0.01);
   });
 
+  it('Laubhaufen: Ein Frischling daneben wühlt bei jedem zweiten Sprung mit, weiter weg nicht', () => {
+    const w = waldWorld(1);
+    const heap = first(w, 'laubhaufen');
+    const jump = (tick: number, pigAt: readonly [number, number]) => {
+      forgetOrte();
+      const { g, dir } = beside(w, heap);
+      const s0 = initialState(w);
+      const pig = s0.animals.find((a) => a.species === 'frischling')!;
+      g.s = { ...g.s, tick, animals: [{ ...pig, x: pigAt[0], y: pigAt[1] }] };
+      play(g, w, { type: 'move', dir });
+      play(g, w, { type: 'tick' });
+      return orteBodies(g.s, w, AT).filter((b) => b.key.startsWith('wald:frischling:wuehlt'));
+    };
+    const near: [number, number] = [heap[0] + ROOT_NEAR, heap[1]];
+    expect(jump(6000, near)).toHaveLength(5);
+    expect(jump(6001, near)).toHaveLength(0); // nur manchmal
+    expect(jump(6000, [heap[0] + ROOT_NEAR + 1, heap[1]])).toHaveLength(0);
+    for (const b of jump(6000, near)) expect(Math.hypot(b.x - near[0], b.y - near[1])).toBeLessThan(1);
+  });
+
+  it('Wurzelbogen beim ersten Besuch: Alle jungen Spechte sitzen in ihren Löchern, einer reckt sich heraus', () => {
+    for (const seed of [1, 2, 42]) {
+      const w = waldWorld(seed);
+      forgetOrte();
+      const s0 = initialState(w);
+      const perches = s0.animals.filter((a) => w.cell(a.x, a.y).perch !== undefined && a.species === 'jungspecht');
+      expect(perches.length, `Seed ${seed}`).toBe(WALD.tree.holes); // alle Löcher besetzt
+      const arch = decoCells(w, 'wurzelbogen');
+      const { g, dir } = beside(w, arch[0]!);
+      g.s = { ...g.s, animals: s0.animals };
+      expect(play(g, w, { type: 'move', dir }).some((e) => e.type === 'wurzelbogen')).toBe(true);
+      play(g, w, { type: 'tick' });
+      const peek = orteBodies(g.s, w, { ...AT, frac: 0.5 }).filter((b) => b.key === 'wald:specht:guckt');
+      expect(peek, `Seed ${seed}`).toHaveLength(1);
+      // in einem besetzten Loch: der Specht dort reckt sich über seinen Platz hinaus
+      const sitter = s0.animals.find((a) => a.x === peek[0]!.x && a.y === peek[0]!.y);
+      expect(sitter?.species).toBe('jungspecht');
+      const c = w.cell(peek[0]!.x, peek[0]!.y);
+      expect(peek[0]!.z).toBeGreaterThan(c.h + (c.perch ?? 0));
+      // ist ein Loch frei, schaut der Specht dort heraus statt dessen
+      const free = { ...g.s, animals: g.s.animals.filter((a) => a.id !== sitter!.id) };
+      const out = orteBodies(free, w, { ...AT, frac: 0.5 }).filter((b) => b.key === 'wald:specht:guckt');
+      expect(out).toHaveLength(1);
+      expect([out[0]!.x, out[0]!.y]).toEqual([sitter!.x, sitter!.y]);
+    }
+  });
+
   it('Dinge der Orte in ihrem Feld, in 2D und 3D dieselben, nichts rot, nichts leuchtet', async () => {
     const w = waldWorld(1);
     const v3 = await pack.view3d!();
@@ -487,6 +543,8 @@ describe('Hinführen: Glitzi führt zu jedem Ort', () => {
       'wald:laubhaufen',
       'wald:klanghoelzer',
       'wald:zahlenpfad',
+      'wald:beeren',
+      'wald:biberteich',
     ]);
     for (const s of ORTE_SIGHTS) expect(pack.sights).toContain(s);
     for (const [type, id] of [
@@ -495,9 +553,32 @@ describe('Hinführen: Glitzi führt zu jedem Ort', () => {
       ['schiffchen', 'wald:schiffchen'],
       ['klangholz', 'wald:klanghoelzer'],
       ['waldzahl', 'wald:zahlenpfad'],
+      ['waldbeeren', 'wald:beeren'],
+      ['waldteich', 'wald:biberteich'],
     ] as const)
       expect(SIGHT_OF[type]).toBe(id);
     expect(sightsOf([pack]).map((s) => s.id)).toEqual(expect.arrayContaining(ORTE_SIGHTS.map((s) => s.id)));
+  });
+
+  it('Beerenhecken und Biberteich: gefunden, sobald dort gepflückt bzw. geschöpft ist, nicht auf der Lichtung', () => {
+    const w = waldWorld(1);
+    const bush = first(w, 'bush');
+    const b = beside(w, bush);
+    const picked = play(b.g, w, { type: 'move', dir: b.dir });
+    expect(picked.map((e) => e.type)).toEqual(expect.arrayContaining(['pick', 'waldbeeren']));
+    expect(b.g.s.found).toContain('wald:beeren');
+    const shore = first(w, 'anleger');
+    const t = standing(w, shore);
+    const wet = DIRS.find(([, dx, dy]) => w.cell(shore[0] + dx, shore[1] + dy).ground === 'water')!;
+    const filled = play(t, w, { type: 'move', dir: wet[0] });
+    expect(filled.map((e) => e.type)).toEqual(expect.arrayContaining(['fill', 'waldteich']));
+    expect(t.s.found).toContain('wald:biberteich');
+    // auf der Lichtung zählt Pflücken nicht für die Wald-Welt
+    const [lx, ly] = w.homes.lichtung.bed;
+    const events: GameEvent[] = [{ type: 'pick', x: lx, y: ly }];
+    expect(w.cell(lx, ly).region).not.toBe('wald');
+    fundStep(t.s, w, 'move', events, undefined as never);
+    expect(events).toHaveLength(1);
   });
 
   it.each(SEEDS)('Seed %i: jede Sehenswürdigkeit liegt an ihrem Ort, ihr Ruf ist ihr eigener Ton', (seed) => {
@@ -509,6 +590,8 @@ describe('Hinführen: Glitzi führt zu jedem Ort', () => {
       'wald:laubhaufen': 'laubhaufen',
       'wald:klanghoelzer': 'klangholz',
       'wald:zahlenpfad': 'waldzahl',
+      'wald:beeren': 'bush',
+      'wald:biberteich': 'anleger',
     };
     for (const sight of ORTE_SIGHTS) {
       const cells = sight.cells(w, s);

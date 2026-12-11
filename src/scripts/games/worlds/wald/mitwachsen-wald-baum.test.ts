@@ -23,6 +23,7 @@ import {
   seeCut,
   seeTargets,
   treeCrownAt,
+  wideAlphas,
   type Seen,
 } from '../../mitwachsen-crowns';
 import { openRoof } from '../../mitwachsen-home';
@@ -315,6 +316,36 @@ describe('Feine Bäume in der gebauten Welt (Seed 1)', () => {
       }
     expect(checked).toBeGreaterThan(500);
     expect(bad.slice(0, 20)).toEqual([]);
+  });
+
+  it('2D: Steht die Figur neben dem Stamm auf dem Hügel, scheint nur das Laub über ihr durch, die Front bleibt ganz', () => {
+    const trunk = of('riesenstamm');
+    const x0 = Math.min(...trunk.map((c) => c.x)),
+      y0 = Math.min(...trunk.map((c) => c.y));
+    const n = WALD.tree.trunk;
+    const wide = waldWide(w, w.cell(x0, y0 + n - 1), x0, y0 + n - 1)!;
+    const row = Math.max(...wide.map((b) => Math.ceil(b[1] + b[4] - 1e-6) - 1));
+    const frontY = Math.max(...wide.filter((b) => b[8] === 'see').map((b) => b[1] + b[4]));
+    // das flache Büschel vorn in der Mitte (die kleinen an den vorderen Ecken reichen bis über die Felder daneben)
+    const front = wide
+      .map((b, i) => [b, i] as const)
+      .filter(([b]) => b[8] === 'see' && b[1] + b[4] > frontY - 0.05 && b[0] >= x0 + 1 && b[0] + b[3] <= x0 + n - 1);
+    expect(front.length).toBeGreaterThan(0);
+    let checked = 0;
+    // westlich und östlich des Stamms, auf dem Hügel, in jeder Reihe des Stamms
+    for (let y = y0; y < y0 + n; y++)
+      for (const x of [x0 - 2, x0 - 1, x0 + n, x0 + n + 1]) {
+        if (w.cell(x, y).solid) continue;
+        const body = bodySeen(x, y, w.cell(x, y).h);
+        const alphas = wideAlphas(wide, row, [body], 1);
+        expect(alphas, `${x},${y}`).not.toBeNull(); // das Laub über ihr scheint durch …
+        expect(alphas!.filter((a) => a < 1).length, `${x},${y}`).toBeLessThan(wide.length / 2);
+        for (const [, i] of front) expect(alphas![i], `vorn ${x},${y}`).toBe(1); // … die Front der Krone nicht
+        checked++;
+      }
+    expect(checked).toBeGreaterThan(10);
+    // ohne Körper: als Ganzes aus dem Cache
+    expect(wideAlphas(wide, row, [], 1)).toBeNull();
   });
 
   /** Trifft der Strahl e → q den Quader b (3D: x, Höhe, z)? Dann der Anteil des Wegs, an dem er hineingeht */
