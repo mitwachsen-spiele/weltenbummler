@@ -99,6 +99,13 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   wesen: null, // ein Lavaschwimmer der Lava-Welt ist getroffen (#137 Aufgabe 5): Hinführen über seine Begegnung (`SWIM_SIGHTS`)
   lavaort: null, // Orte der Lava-Welt, die antworten (#137 Aufgabe 2): kleine Antworten schöner Orte, kein Spielzeug; sie rufen nicht (ruhig spielen, #122)
   punkt: null, // Pünktchen am warmen Stein (am Kachelofen-Bett, nach dem Öffnen): keine Sehenswürdigkeit, er führt nie (Entscheidung 2)
+  wurzelbogen: 'wald:wurzelbogen', // Orte der Wald-Welt, die antworten (#147 Aufgabe 5)
+  laubhaufen: 'wald:laubhaufen',
+  schiffchen: 'wald:schiffchen',
+  klangholz: 'wald:klanghoelzer',
+  waldzahl: 'wald:zahlenpfad',
+  waldbeeren: 'wald:beeren', // Beeren an einer Hecke der Wald-Welt gepflückt (nicht auf der Lichtung)
+  waldteich: 'wald:biberteich', // am Biberteich geschöpft
 };
 
 /** Womit ein Ding ruft: sein eigenes Ereignis (die Ansicht spielt dessen Klang leiser) oder die Melodie seines Steins */

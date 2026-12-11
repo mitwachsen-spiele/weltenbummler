@@ -149,6 +149,18 @@ export const covers = (rect: Rect, row: number, seen: readonly Seen[]) =>
   seen.some((s) => s.row < row && overlap(rect, s.rect));
 
 /**
+ * Deckkraft je Quader eines großen Dings (`View2D.wide`: Krone des Riesenbaums, Baumhaus) in Reihe `row`: Laub (`see`)
+ * scheint nur dort durch, wo es selbst einen Körper verdeckt (je Büschel, wie 3D je Bildpunkt; seit #147 Aufgabe 5: Läuft
+ * das Kind über den Hügel, bleibt der Rest der Krone ganz zu sehen), dazu höchstens `roof` (Kreis des offenen Dachs);
+ * Festes ganz. null: Nichts verdeckt etwas, und das Ding ist ganz aus Laub: als Ganzes mit `roof` (ein Bild aus dem Cache)
+ */
+export function wideAlphas(boxes: readonly Box[], row: number, seen: readonly Seen[], roof: number): number[] | null {
+  const hides = boxes.map((b) => b[8] === 'see' && covers(boxRect(b), row, seen));
+  if (!hides.some(Boolean) && (roof >= 1 || boxes.every((b) => b[8] === 'see'))) return null;
+  return boxes.map((b, i) => (b[8] === 'see' ? Math.min(roof, hides[i] ? CROWN_SEE : 1) : 1));
+}
+
+/**
  * Durchblick des Shaders (mitwachsen-fine-3d.ts): Maße in Blöcken, Anteil der weggelassenen Bildpunkte. Erst `near`
  * vor dem Ziel (der Figur) fängt er an; bei Tieren und Fahrzeugen schon `nearMore` davor: Sie stehen auch dicht hinter
  * einem Baum, dessen untere Zweige über ihr Feld reichen (Tanne)

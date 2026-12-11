@@ -13,6 +13,7 @@ import { kesselPlace, standHeight, stegPlace, type World } from '../../mitwachse
 import { PACK_IDS } from '../../mitwachsen-packs';
 import { WALD_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { THICKET, cellOf, placeWald, waldPlan, walkable } from './mitwachsen-wald';
+import { ORTE_DECOS, orteDeco } from './mitwachsen-wald-orte-look';
 import { WALD_DECOS, waldBoxes } from './mitwachsen-wald-look';
 import { pack } from '.';
 
@@ -189,7 +190,7 @@ describe('Wald-Welt: Paket und Entwickler-Schalter', () => {
   it('jedes Ding im Grundriss wird gezeichnet: was nicht der Kern zeichnet (Felsen, Bäume), hat seine Quader in 2D und 3D', async () => {
     const w = { cell: () => ({ h: 1, ground: 'grass', deco: null }), homes: {} } as unknown as World;
     const v3 = await pack.view3d!();
-    const CORE = new Set(['rock', 'tree']); // Felsen und Bäume zeichnet der Kern wie überall
+    const CORE = new Set(['rock', 'tree', 'bush']); // Felsen, Bäume und Beerenbüsche zeichnet der Kern wie überall
     const decos = new Set([...waldPlan().values()].map((c) => cellOf(c).deco).filter((d) => d !== null));
     expect(decos).toContain('biberburg');
     expect(decos).toContain('weidenstumpf');
@@ -199,6 +200,11 @@ describe('Wald-Welt: Paket und Entwickler-Schalter', () => {
       expect(pack.view?.decos[deco], deco).toBeDefined();
       expect(v3.decos[deco], deco).toBeDefined();
       if (deco === 'dickicht') continue; // das Dickicht zeichnet mitwachsen-wald-rand-look.ts (eigener Test)
+      if ((ORTE_DECOS as readonly string[]).includes(deco)) {
+        // die Orte zeichnet mitwachsen-wald-orte-look.ts (Aufgabe 5)
+        expect(orteDeco(w, c, 3, 4, {} as never)?.length ?? 0, deco).toBeGreaterThan(0);
+        continue;
+      }
       expect(WALD_DECOS, deco).toContain(deco);
       expect(waldBoxes(w, c, 3, 4)?.length ?? 0, deco).toBeGreaterThan(0);
     }

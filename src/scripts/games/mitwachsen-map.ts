@@ -97,6 +97,8 @@ const WALD_DECO: Partial<Record<Deco, string>> = {
   riesenstamm: WALD_MAP.bark,
   wurzel: WALD_MAP.bark,
   baumfuss: WALD_MAP.bark,
+  rindenstapel: WALD_MAP.bark, // Stapel Rindenschiffchen und Pfosten der Klanghölzer (#147 Aufgabe 5, fest)
+  klangpfosten: WALD_MAP.bark,
 };
 
 /** Eigene Farbe eines Felds der Lava- oder Wald-Welt (Saum, Weg und Rand; Riesenbaum und Baumfuß); sonst undefined */

@@ -52,6 +52,7 @@ import { drawMap } from './mitwachsen-map';
 import { WHOLE, homeWay, mapFrame } from './mitwachsen-map-frame';
 import { homeAt } from './mitwachsen-home';
 import { Fog, START_REVEAL, hideOf, liftAt } from './mitwachsen-fog';
+import { figurePts, fit2d, fit3d, type Fit2D, type P3 } from './mitwachsen-frame';
 import { attachPack, initialState, progressOf, step, type Cmd, type GameEvent, type State } from './mitwachsen-state';
 import { reshapes, type ChoreEvent } from './mitwachsen-chores';
 import { createWorld, gatePlaces, standHeight, type World } from './mitwachsen-world';
@@ -127,6 +128,13 @@ const PACK_TYPES: Record<PackEvent['type'], true> = {
   punkt: true,
   lavaort: true,
   wesen: true,
+  wurzelbogen: true,
+  laubhaufen: true,
+  schiffchen: true,
+  klangholz: true,
+  waldzahl: true,
+  waldbeeren: true,
+  waldteich: true,
 };
 const PACKED: ReadonlySet<string> = new Set(Object.keys(PACK_TYPES));
 const packed = (e: { type: string }): e is PackEvent => PACKED.has(e.type);
@@ -154,6 +162,13 @@ const PACK_ONLY_TYPES = [
   'kuller',
   'punkt',
   'lavaort',
+  'wurzelbogen', // Orte der Wald-Welt (#147 Aufgabe 5): Bild und Ton aus ihrem Paket
+  'laubhaufen',
+  'schiffchen',
+  'klangholz',
+  'waldzahl',
+  'waldbeeren', // nur für das Hinführen; den Handgriff zeigt und spielt der Kern
+  'waldteich',
 ] as const satisfies readonly PackEvent['type'][];
 type PackOnly = Extract<PackEvent, { type: (typeof PACK_ONLY_TYPES)[number] }>;
 const PACK_ONLY: ReadonlySet<string> = new Set<string>(PACK_ONLY_TYPES);
@@ -213,6 +228,7 @@ class LarmicMitwachsen extends HTMLElement {
   private lastSave = 0;
   private pace = new InputPace(); // ruhiger Takt: Tippen ist nicht schneller als Halten
   private size = { w: 0, h: 0, zoom: 1, dpr: 1 };
+  private view2d: Fit2D | null = null; // Blickrahmen der 2D-Ansicht im letzten Bild (mitwachsen-frame.ts), sonst null
   private bodies = new Map<string, Body>();
   private hops = new Map<string, number>(); // Zeitpunkt des letzten Sing-Hüpfers je Wesen
   // Takt der Regeln, an dem die Flügel eines Tors aufschwingen (0 = schon offen): Ruht der Takt (Menü, Hinweis, Tab
@@ -540,6 +556,9 @@ class LarmicMitwachsen extends HTMLElement {
     const air = this.state.ride?.id === 'wolken'; // Glitzi fliegt: über Erkundetem nichts aufdecken (#52)
     const hide = hideOf(this.world, x, y); // hinter der Dampfbank der Lava-Welt bleibt Nebel (#125)
     const changed = liftAt(this.fog, this.world.gates.values(), x, y, peek, air, hide); // auch durchs Tor in den Gang
+    // was ein Blickrahmen zeigt, liegt nicht im Nebel (Wald-Welt: der Riesenbaum auf seinem Hügel)
+    const seen = this.state.ride ? undefined : this.renderer.first((v) => v.frame?.(this.world, x, y)?.reveal);
+    if (seen) changed.push(...this.fog.reveal(seen[0], seen[1], seen[2], hide));
     if (changed.length) this.gl3d?.invalidate(changed);
   };
 
@@ -967,9 +986,23 @@ class LarmicMitwachsen extends HTMLElement {
   /** Bildschirmpunkt eines Weltpunkts – aus der 3D-Kamera, sonst aus der Ansicht von vorn */
   private project(x: number, y: number, z: number): [number, number] {
     if (this.r3d) return this.r3d.project(x, y, z);
-    const cam = this.camera();
-    const { w, h, zoom } = this.size;
-    return projection(cam.x + 0.5, cam.y + 0.5, w / 2, h / 2 + 30 * zoom, zoom)(x, y, z);
+    const cam = this.view2d ?? { ...this.camera(), zoom: this.size.zoom }; // wie das Bild, samt Blickrahmen
+    const { w, h } = this.size;
+    return projection(cam.x + 0.5, cam.y + 0.5, w / 2, h / 2 + 30 * cam.zoom, cam.zoom)(x, y, z);
+  }
+
+  /**
+   * Blickrahmen (mitwachsen-frame.ts): Will ein Paket etwas Großes mit im Bild (Wald-Welt: der Riesenbaum), rückt die
+   * Kamera so weit zurück und zur Seite wie nötig; nicht während einer Fahrt. 2D merkt ihn sich für `project`
+   */
+  private framing(player: Body, cam: { x: number; y: number }) {
+    const { w, h } = this.size;
+    const wish = this.state.ride ? undefined : this.renderer.first((v) => v.frame?.(this.world, player.x, player.y));
+    const k3 = Math.min(1.8, Math.max(1, (0.95 * h) / w)); // wie die 3D-Ansicht im Hochformat (mitwachsen-3d.ts)
+    const pts: P3[] = wish ? [...wish.pts, ...figurePts(cam.x, cam.y, player.z)] : [];
+    const frame3d = wish && this.r3d ? fit3d([cam.x + 0.5, cam.y + 0.5, player.z], pts, w / h, k3, wish.w) : undefined;
+    this.view2d = wish && !this.r3d ? fit2d(cam.x, cam.y, pts, w, h, this.size.zoom, wish.w) : null;
+    return { zoom: this.view2d?.zoom ?? this.size.zoom / (frame3d?.out ?? 1), frame3d };
   }
 
   private camera() {
@@ -1209,7 +1242,8 @@ class LarmicMitwachsen extends HTMLElement {
     const ajar = this.renderer.first((v) => v.ajar?.(this.state, this.reduced.matches));
     if (ajar) gates.set(ajar[0], ajar[1]);
 
-    const { dpr, w, h, zoom } = this.size;
+    const { dpr, w, h } = this.size;
+    const { zoom, frame3d } = this.framing(player, cam);
     const mood = this.world.climate(Math.round(player.x), Math.round(player.y));
     const realm = this.world.realm(Math.round(player.x), Math.round(player.y));
     const { weather, glance, aurora } = this.air.frame(this.world, this.state, this.paused(), this.reduced.matches);
@@ -1220,6 +1254,8 @@ class LarmicMitwachsen extends HTMLElement {
       height: h,
       zoom,
       cam,
+      ...(this.view2d && { view: this.view2d }),
+      ...(frame3d && { frame3d }),
       bodies: this.bodies,
       gates: gates as Scene['gates'],
       // die Grotte bleibt hell wie die Dämmerung; im Tunnel gedimmt, nie dunkler als sie

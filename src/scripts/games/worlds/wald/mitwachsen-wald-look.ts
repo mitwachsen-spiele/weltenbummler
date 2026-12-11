@@ -15,22 +15,90 @@ import type { World } from '../../mitwachsen-world';
 import { trunkBoxes } from './mitwachsen-wald-baum-look';
 
 const RINDE: Fine = { skin: 'rinde' };
+/** Die vier Nachbarn eines Felds [dx, dy] und die vier Ecken */
+const SIDES = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+const CORNERS = [
+  [1, 1],
+  [-1, 1],
+  [1, -1],
+  [-1, -1],
+] as const;
 const HOLZ: Fine = { skin: 'holz' };
 const STEIN: Fine = {};
 
-/** Eine Wurzel: flacher Rindenbuckel, in der Mitte am höchsten */
-function rootBoxes(c: Cell, x: number, y: number): Box[] {
+/** Liegt an (x, y) ein Stück des Riesenbaums: Stamm, Wurzel oder Wurzelbogen? */
+const ofTree = (world: World, x: number, y: number) => {
+  const d = world.cell(x, y).deco;
+  return d === 'riesenstamm' || d === 'wurzel' || d === 'wurzelbogen';
+};
+
+/**
+ * Eine Wurzel (seit Aufgabe 5 begehbar, Rückmeldung des Vaters vom 11.12.2026): ein flacher, runder Strang aus Rinde
+ * schräg oder gerade durch das Feld, in der Richtung zum nächsten Stück des Baums (Stamm, Wurzel, Bogen), am Stamm etwas
+ * dicker; obenauf ein Fleck Moos. Höchstens `ROOT_TOP` hoch, so verschwinden nur die Sohlen der Figur darin, wenn sie
+ * darüber läuft. Der Fuß des Wurzelbogens (fest) steigt dagegen bis an den Bogen
+ */
+export const ROOT_TOP = 0.3;
+function rootBoxes(c: Cell, x: number, y: number, world: World): Box[] {
   const [side, top] = C.bark;
+  if (c.solid) return kneeBoxes(c, x, y, world);
+  const near = [...SIDES, ...CORNERS].some(([dx, dy]) => world.cell(x + dx, y + dy).deco === 'riesenstamm');
+  // Richtung des Strangs: zum Stamm, sonst zum nächsten Stück des Baums, gerade vor schräg
+  const toward = (d: string | null) => [...SIDES, ...CORNERS].find(([dx, dy]) => world.cell(x + dx, y + dy).deco === d);
+  const [dx, dy] = toward('riesenstamm') ?? toward('wurzelbogen') ?? toward('wurzel') ?? [1, 0];
+  const [lo, hi] = near ? [0.18, ROOT_TOP - 0.18] : [0.13, 0.11];
+  const out: Box[] = [];
+  for (const t of [-0.28, -0.093, 0.093, 0.28]) {
+    const [mx, my] = [x + 0.5 + dx * t, y + 0.5 + dy * t];
+    out.push([mx - 0.22, my - 0.22, c.h, 0.44, 0.44, lo, side, top, undefined, RINDE]);
+    out.push([mx - 0.13, my - 0.13, c.h + lo, 0.26, 0.26, hi, side, top, undefined, RINDE]);
+  }
+  out.push([x + 0.44, y + 0.44, c.h + lo + hi, 0.14, 0.12, 0.02, C.moss, C.moss, undefined, STEIN]);
+  return out;
+}
+
+/** Läuft der Wurzelbogen an (x, y) quer im Bild (seine Nachbarn links oder rechts gehören zum Baum)? */
+const across = (world: World, x: number, y: number) => ofTree(world, x - 1, y) || ofTree(world, x + 1, y);
+
+/** Unterkante und Dicke des Wurzelbogens über dem Durchgang (die Figur ist 1,5 Blöcke hoch) */
+const ARCH = { z: 1.6, d: 0.35 } as const;
+
+/**
+ * Fuß des Wurzelbogens (fest): Die große Wurzel steigt neben dem Durchgang dick aus dem Boden bis an den Bogen, oben
+ * schmaler (`see`: vor einem Körper dahinter durchsichtig)
+ */
+function kneeBoxes(c: Cell, x: number, y: number, world: World): Box[] {
+  const [side, top] = C.bark;
+  const along = across(world, x, y);
+  const [w, d] = along ? [1, 0.6] : [0.6, 1];
+  const [ox, oy] = along ? [0, 0.2] : [0.2, 0];
   return [
-    [x + 0.05, y + 0.05, c.h, 0.9, 0.9, 0.35, side, top, undefined, RINDE],
-    [x + 0.2, y + 0.2, c.h + 0.35, 0.6, 0.6, 0.25, side, top, undefined, RINDE],
+    [x + 0.05, y + 0.05, c.h, 0.9, 0.9, 0.8, side, top, undefined, RINDE],
+    [x + ox, y + oy, c.h + 0.8, w, d, ARCH.z + ARCH.d - 0.8, side, top, 'see', RINDE],
   ];
 }
 
-/** Wurzelbogen: die Wurzel hebt sich vom Boden, ein Bogen aus Rinde hoch über dem Durchgang (begehbar darunter) */
-function archBoxes(c: Cell, x: number, y: number): Box[] {
+/**
+ * Wurzelbogen: Die Wurzel hebt sich vom Boden, ein Bogen aus Rinde hoch über dem Durchgang (begehbar darunter), entlang
+ * der Wurzel von Fuß zu Fuß; oben ein Streifen Moos
+ */
+function archBoxes(c: Cell, x: number, y: number, world: World): Box[] {
   const [side, top] = C.bark;
-  return [[x, y + 0.3, c.h + 1.6, 1, 0.4, 0.35, side, top, 'see', RINDE]];
+  const z = c.h + ARCH.z;
+  return across(world, x, y)
+    ? [
+        [x, y + 0.3, z, 1, 0.4, ARCH.d, side, top, 'see', RINDE],
+        [x + 0.1, y + 0.4, z + ARCH.d, 0.8, 0.2, 0.04, C.moss, C.moss, 'see', STEIN],
+      ]
+    : [
+        [x + 0.3, y, z, 0.4, 1, ARCH.d, side, top, 'see', RINDE],
+        [x + 0.4, y + 0.1, z + ARCH.d, 0.2, 0.8, 0.04, C.moss, C.moss, 'see', STEIN],
+      ];
 }
 
 /** Rinde des hohlen Baumfußes: eine hohe Wand aus Rinde, oben mit Moos */
@@ -56,14 +124,6 @@ function damBoxes(c: Cell, x: number, y: number): Box[] {
   const [side, top] = C.log;
   return [0, 1, 2].map((i): Box => [x, y + 0.1 + i * 0.3, c.h - 0.05, 1, 0.22, 0.12, side, top, undefined, HOLZ]);
 }
-
-/** Die vier Nachbarn eines Felds [dx, dy] */
-const SIDES = [
-  [1, 0],
-  [-1, 0],
-  [0, 1],
-  [0, -1],
-] as const;
 
 /**
  * Biberburg: ein runder Haufen aus Ästen über ihren 2 × 2 Feldern, mitten im Wasser. Jedes Feld zeichnet sein Viertel:

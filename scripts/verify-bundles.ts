@@ -179,7 +179,9 @@ export const RULES: Rule[] = [
       // Zeichenteile; Aufgabe 2: Rand (Tannendickicht mit Dachplatte, Moos und Nebel, Ringweg mit Blättern, Waldluft in
       // 3D); Aufgabe 3: feine Bäume (Krone des Riesenbaums, Spechtlöcher, hohler Baum mit Baumhaus und Laterne,
       // Blätterdecke); Aufgabe 4: die acht Tierarten (Modelle, Lieblingsorte, Spechte im Riesenbaum, Begegnung, Biberburg,
-      // Weidenstumpf, Eicheln im Futtertrog); hinter `WALD_LIVE`, bis Aufgabe 9 nur per Entwickler-Schalter
+      // Weidenstumpf, Eicheln im Futtertrog); Aufgabe 5: die Orte, die antworten (Wurzelbogen, Rindenschiffchen,
+      // Laubhaufen, Klanghölzer, Zahlenpfad, Beerenhecken; Regeln, Bild und Töne), begehbare Wurzeln, niedriger Baum;
+      // hinter `WALD_LIVE`, bis Aufgabe 9 nur per Entwickler-Schalter
       { chunks: /\/welt-wald\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-wald-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wald)\.[\w-]+\.js$/ },
@@ -188,8 +190,9 @@ export const RULES: Rule[] = [
     // ganze Welt, wächst mit jeder Aufgabe nach der Regel); gemessen 11,8 KB (11.12.2026, Aufgabe 2 Rand: über der
     // Grenze), darum gemessen + 10 %; gemessen 15,6 KB (16 020 Bytes, 11.12.2026, Aufgabe 3 Feine Bäume: über der
     // Grenze), darum gemessen + 10 %; gemessen 25,4 KB (26 022 Bytes, 11.12.2026, Aufgabe 4 Tiere: über der Grenze),
-    // darum gemessen + 10 %
-    budget: 27.9 * 1024,
+    // darum gemessen + 10 %; gemessen 41,9 KB (42 912 Bytes, 11.12.2026, Aufgabe 5 Orte: über der Grenze), darum
+    // gemessen + 10 %
+    budget: 46.1 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

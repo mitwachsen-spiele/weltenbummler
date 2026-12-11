@@ -2532,7 +2532,22 @@ test('Spiel: Rand der Wald-Welt sichtbar und freundlich, ohne Fehler', { tag: '@
       for (let x = px - 90; x <= px + 90; x++) {
         const c = el.world.cell(x, y);
         const around = [-1, 0, 1].flatMap((d) => [el.world.cell(x + d, y - 1), el.world.cell(x + d, y + 1)]);
-        if (!ring && c.trail && el.world.realm(x, y) === 'wald' && around.every((n) => n.trail))
+        // ohne Ding darauf (auf dem Westbogen liegen seit Aufgabe 5 die Baumscheiben des Zahlenpfads) und ohne etwas
+        // Festes oder Hohes zwischen ihm und der Kamera (vier Reihen davor, dort steht die Figur)
+        const open = [1, 2, 3, 4].every((k) =>
+          [-1, 0, 1].every((d) => {
+            const n = el.world.cell(x + d, y + k);
+            return !n.solid && !n.deco;
+          }),
+        );
+        if (
+          !ring &&
+          open &&
+          c.trail &&
+          !c.deco &&
+          el.world.realm(x, y) === 'wald' &&
+          around.every((n) => n.trail && !n.deco)
+        )
           ring = { x, y, h: c.h };
         if (rim || !floor(x, y) || el.world.cell(x, y - 1).deco !== 'dickicht') continue;
         if ([1, 2, 3].every((k) => floor(x, y + k)) && floor(x - 1, y + 1) && floor(x + 1, y + 1))
@@ -2706,8 +2721,14 @@ test(
       return sum / 81;
     };
     // vor dem Baum: das vordere Büschel der Krone golden (Rot und Grün weit über Blau, Rot nie weit über Grün: kein
-    // Herbstrot)
-    const [top] = await colorsAt({ x: tree.fx!, y: tree.y0 + 9 }, [[tree.x0 + 3.2, tree.y0 + 8.4, tree.h + 5 + 0.6]]);
+    // Herbstrot); seit Aufgabe 5 sitzt die Krone niedrig (ab 2,4 Blöcken über dem Hügel) und vorn knapp über der Front
+    // des Stamms
+    // ohne Tiere: Steht eins unter der niedrigen Krone, zeichnet 2D sie durchscheinend (Aufgabe 3)
+    await game.evaluate((node) => {
+      const el = node as unknown as { state: { animals: unknown[] } };
+      el.state = { ...el.state, animals: [] };
+    });
+    const [top] = await colorsAt({ x: tree.fx!, y: tree.y0 + 9 }, [[tree.x0 + 3.9, tree.y0 + 6.2, tree.h + 2.4 + 0.8]]);
     const gold = mean(top!);
     expect(gold[0]! - gold[2]!, JSON.stringify(gold)).toBeGreaterThan(40);
     expect(gold[1]! - gold[2]!, JSON.stringify(gold)).toBeGreaterThan(20);
@@ -2777,7 +2798,7 @@ test(
       kinds: ['biber', 'eichelhaeher', 'frischling', 'jungspecht', 'rehkitz', 'waldkauz', 'waschbaer', 'zapfling'],
       count: 32,
       wet: 0,
-      holes: ['e', 's', 's', 'w'],
+      holes: ['s', 's', 's', 's'], // seit Aufgabe 5 alle vier Löcher vorn am Stamm
     });
     // der Specht im vorderen Loch: die Figur steht ein Feld vor ihm (Süden) und schaut zu ihm
     const specht = await game.evaluate((node) => {
@@ -2860,6 +2881,129 @@ test(
     expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
       [],
     );
+    expect(errors).toEqual([]);
+  },
+);
+
+// Orte der Wald-Welt, die antworten (#147 Aufgabe 5), über den Entwickler-Schalter (`?entwickler=wald`): Die Figur läuft
+// über eine Wurzel des Riesenbaums und unter dem Wurzelbogen hindurch (Rückmeldung des Vaters: „man kann nicht über die
+// Wurzeln gehen“), goldene Blätter rieseln; sie springt in einen Laubhaufen (Blätter wirbeln), läuft unter dem tiefsten
+// Klangholz durch (es schwingt), auf die Baumscheibe 1 des Zahlenpfads (die Ziffer schwebt) und in den Stapel
+// Rindenschiffchen (ein Schiffchen schwimmt los). In 2D und 3D dieselben Körper, in 3D zeichnet der 3D-Teil die Dinge.
+// Ohne Fehler
+test(
+  'Spiel: Orte der Wald-Welt antworten, über die Wurzeln und unter dem Wurzelbogen hindurch, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Cell = { ground: string; solid: boolean; deco: string | null; note?: number; h: number };
+    type Body = { id: string; key: string; x: number; y: number };
+    type Game = {
+      world: { cell(x: number, y: number): Cell; realm(x: number, y: number): string };
+      state: { player: { x: number; y: number; dir: string }; animals: { x: number; y: number }[] };
+      rides: readonly Body[];
+      apply(cmd: { type: 'move'; dir: string }): void;
+      lift(): void;
+      r3d: unknown;
+      gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+    };
+    const game = await openGame(page, { clock: true, dev: 'wald' });
+    const webgl = await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 5);
+    if (webgl)
+      await expect
+        .poll(async () => {
+          await render(page);
+          return game.evaluate((node) => {
+            const d = (node as unknown as Game).gl3d?.views.decos.decos;
+            return !!d?.rindenstapel && !!d.waldzahl && !!d.klangholz && !!d.laubhaufen;
+          });
+        })
+        .toBe(true);
+    /**
+     * Neben ein Ding `deco` (mit `note`, wenn angegeben; begehbar oder nicht, `solid`) auf freien Boden der Wald-Welt
+     * stellen, zu ihm schauend; liefert Richtung und Feld des Dings
+     */
+    const besideOf = (deco: string, note?: number, solid?: boolean) =>
+      game.evaluate(
+        (node, [d, n, s]) => {
+          const el = node as unknown as Game;
+          const { x: px, y: py } = el.state.player;
+          const busy = (x: number, y: number) => el.state.animals.some((a) => a.x === x && a.y === y);
+          // die Dinge der Art, nach Abstand von der Figur
+          const things: [number, number][] = [];
+          for (let y = py - 90; y <= py + 90; y++)
+            for (let x = px - 90; x <= px + 90; x++) {
+              const c = el.world.cell(x, y);
+              if (c.deco !== d || (n !== null && c.note !== n) || (s !== null && c.solid !== s)) continue;
+              if (el.world.realm(x, y) === 'wald' && !busy(x, y)) things.push([x, y]);
+            }
+          things.sort((p, q) => Math.hypot(p[0] - px, p[1] - py) - Math.hypot(q[0] - px, q[1] - py));
+          const dirs = [
+            ['n', 0, -1],
+            ['s', 0, 1],
+            ['e', 1, 0],
+            ['w', -1, 0],
+          ] as const;
+          for (const [x, y] of things)
+            for (const [dir, dx, dy] of dirs) {
+              const [fx, fy] = [x - dx, y - dy];
+              const f = el.world.cell(fx, fy);
+              if (f.solid || f.deco || f.ground === 'water' || busy(fx, fy)) continue;
+              if (Math.abs(f.h - el.world.cell(x, y).h) > 1) continue;
+              el.state = { ...el.state, player: { x: fx, y: fy, dir } };
+              el.lift();
+              return { dir, x, y };
+            }
+          return null;
+        },
+        [deco, note ?? null, solid ?? null] as const,
+      );
+    const step = (dir: string) =>
+      game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), dir);
+    const player = () => game.evaluate((node) => (node as unknown as Game).state.player);
+    const bodies = async (n: number) => {
+      await ticks(page, n);
+      await render(page, 2);
+      return game.evaluate((node) => (node as unknown as Game).rides.map((b) => ({ ...b })));
+    };
+    // über eine Wurzel des Riesenbaums: Die Figur steht darauf
+    const root = await besideOf('wurzel', undefined, false);
+    expect(root).not.toBeNull();
+    await step(root!.dir);
+    expect(await player()).toMatchObject({ x: root!.x, y: root!.y });
+    // unter dem Wurzelbogen hindurch: goldene Blätter rieseln (Körper mit dem Feld des Bogens)
+    const arch = await besideOf('wurzelbogen');
+    expect(arch).not.toBeNull();
+    await step(arch!.dir);
+    expect(await player()).toMatchObject({ x: arch!.x, y: arch!.y });
+    expect((await bodies(4)).some((b) => b.id.startsWith('wald:bogen:'))).toBe(true);
+    // in den Laubhaufen: Blätter wirbeln
+    const heap = await besideOf('laubhaufen');
+    expect(heap).not.toBeNull();
+    await step(heap!.dir);
+    expect((await bodies(4)).some((b) => b.id.startsWith(`wald:laub:${heap!.x},${heap!.y}:`))).toBe(true);
+    // unter dem tiefsten Klangholz durch: Es schwingt (sein Körper hängt nicht mehr über seinem Feld)
+    const wood = await besideOf('klangholz', 0);
+    expect(wood).not.toBeNull();
+    const rest = (await bodies(1)).find((b) => b.id === `wald:klangholz:${wood!.x},${wood!.y}`)!;
+    expect([rest.x, rest.y]).toEqual([wood!.x, wood!.y]);
+    await step(wood!.dir);
+    const swing = (await bodies(2)).find((b) => b.id === `wald:klangholz:${wood!.x},${wood!.y}`)!;
+    expect(Math.hypot(swing.x - wood!.x, swing.y - wood!.y)).toBeGreaterThan(0.05);
+    // auf die Baumscheibe 1: Die Ziffer schwebt groß über ihr
+    const slice = await besideOf('waldzahl', 1);
+    expect(slice).not.toBeNull();
+    await step(slice!.dir);
+    expect((await bodies(2)).find((b) => b.id === `wald:zahl:${slice!.x},${slice!.y}`)?.key).toBe('wald:ziffer:1');
+    // in den Stapel Rindenschiffchen: Die Figur bleibt stehen, ein Schiffchen schwimmt los
+    const stack = await besideOf('rindenstapel');
+    expect(stack).not.toBeNull();
+    const before = await player();
+    await step(stack!.dir);
+    expect(await player()).toMatchObject({ x: before.x, y: before.y });
+    expect((await bodies(10)).some((b) => b.key === 'wald:schiffchen')).toBe(true);
     expect(errors).toEqual([]);
   },
 );

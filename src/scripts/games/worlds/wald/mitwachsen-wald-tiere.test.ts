@@ -355,7 +355,7 @@ describe('Wohnorte, Lieblingsorte, Treffen', () => {
           if (w.cell(p[0] - fx, p[1] - fy).deco !== 'riesenstamm') bad.push(`${key(p)}: schaut nicht vom Stamm weg`);
         }
       expect(perches, `Seed ${seed}`).toHaveLength(HOLES.length);
-      expect(new Set(perches.map((p) => w.cell(...p).perchDir)), `Seed ${seed}`).toEqual(new Set(['s', 'w', 'e']));
+      expect(new Set(perches.map((p) => w.cell(...p).perchDir)), `Seed ${seed}`).toEqual(new Set(['s'])); // seit Aufgabe 5 alle vorn
       const spechte = s.animals.filter((a) => a.species === 'jungspecht');
       expect(spechte).toHaveLength(4);
       for (const a of spechte) {
@@ -553,6 +553,9 @@ describe('Leiste, Begegnung und Eicheln', () => {
       animals: s.animals.map((a) => (a.id === animalId('wald', 'rehkitz') ? { ...a, mode: 'home' as const } : a)),
     };
     expect(acornBodies(other, w)).toEqual([]);
-    expect(view.bodies?.(home, w, {} as never)).toEqual(acornBodies(home, w));
+    // die Ansicht zeichnet sie (dazu seit Aufgabe 5 die Klanghölzer und die Orte)
+    expect(view.bodies?.(home, w, { now: 0, frac: 0, reduced: false, lit: false })).toEqual(
+      expect.arrayContaining([...acornBodies(home, w)]),
+    );
   });
 });

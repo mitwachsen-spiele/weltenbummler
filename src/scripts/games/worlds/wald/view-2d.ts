@@ -9,7 +9,9 @@
 // feine Baummodelle). Aufgabe 4 (Tiere): Biberburg und Weidenstumpf (Quader aus mitwachsen-wald-look.ts), die Eicheln
 // im Futtertrog, wenn ein Eichelhäher auf der Wiese wohnt (`bodies`, gleich in 2D und 3D, mitwachsen-wald-tiere-look.ts),
 // und der leise Ruf einer Art, die noch niemand getroffen hat (`score`, Ereignis `meet`). Die Tiere selbst zeichnet der
-// Kern mit den Modellen aus dem Paket.
+// Kern mit den Modellen aus dem Paket. Aufgabe 5 (Orte): Stapel Rindenschiffchen, Landeplatz, Laubhaufen,
+// Klanghölzer und Baumscheiben des Zahlenpfads (`decos`), die Schiffchen, Hölzer und Antworten als Körper und ihre Töne
+// (mitwachsen-wald-orte-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -18,18 +20,26 @@ import { WALD_BED, WALD_WIDE } from './mitwachsen-wald-baum-look';
 import { leafBox, thicketDeco } from './mitwachsen-wald-rand-look';
 import { meetScore } from './mitwachsen-wald-tiere';
 import { acornBodies } from './mitwachsen-wald-tiere-look';
+import { ORTE_DECOS, orteBodies, orteDeco, orteScore } from './mitwachsen-wald-orte-look';
+import { waldFrame } from './mitwachsen-wald-blick';
 
 /** Dinge der Wald-Welt: Quader wie in 3D */
 export const look: DrawDeco = (world, c, x, y) => waldBoxes(world, c, x, y);
 
 /** Zeichenteile der Wald-Welt */
 export const view: View2D = {
-  decos: { ...Object.fromEntries(WALD_DECOS.map((d) => [d, look])), dickicht: thicketDeco },
+  decos: {
+    ...Object.fromEntries(WALD_DECOS.map((d) => [d, look])),
+    ...Object.fromEntries(ORTE_DECOS.map((d) => [d, orteDeco])), // Orte, die antworten (Aufgabe 5)
+    dickicht: thicketDeco,
+  },
   ground: (c, x, y) => leafBox(c, x, y), // ein Blatt auf dem Ringweg
   bedFrame: (c) => (c.biome === 'wald' ? WALD_BED : null), // Blätterdecke
   wide: WALD_WIDE, // Krone des Riesenbaums, Baumhaus
   crowns: true,
-  bodies: (state, world) => acornBodies(state, world), // Eicheln im Futtertrog (Aufgabe 4)
-  // eine Art, die noch niemand getroffen hat, ruft leise mit ihrer Stimme (Aufgabe 4)
-  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : undefined),
+  frame: waldFrame, // der Riesenbaum im Bild, vom Bett und vom Ringweg aus (2D und 3D, mitwachsen-wald-blick.ts)
+  // Eicheln im Futtertrog (Aufgabe 4); Klanghölzer, Rindenschiffchen und die Antworten der Orte (Aufgabe 5)
+  bodies: (state, world, at) => [...acornBodies(state, world), ...orteBodies(state, world, at)],
+  // eine Art, die noch niemand getroffen hat, ruft leise mit ihrer Stimme (Aufgabe 4); die Orte (Aufgabe 5)
+  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : orteScore(e)),
 };

@@ -161,6 +161,13 @@ export type Deco =
   | 'biberdamm' // Biberdamm über den Bach vor dem Biberteich, Äste und Zweige (flach, begehbar)
   | 'biberburg' // Biberburg im Biberteich, ein runder Haufen aus Ästen (fest; dort wohnt der erste Biber, #147 Aufgabe 4)
   | 'weidenstumpf' // hohler Weidenstumpf an den Trittsteinen des Bachs (fest; dort wohnt der erste Waschbär, #147 Aufgabe 4)
+  // Orte der Wald-Welt, die antworten (#147 Aufgabe 5, worlds/wald/mitwachsen-wald-orte.ts)
+  | 'rindenstapel' // Stapel Rindenschiffchen an der Quelle (fest): Hineinlaufen schickt ein Schiffchen den Bach hinunter
+  | 'anleger' // Landeplatz am Biberteich, ein Brett aus Rinde (begehbar): Dort stupst der Biber das Schiffchen ans Ufer
+  | 'laubhaufen' // Laubhaufen am Rand der Blätterlichtung (begehbar): Hineinspringen wirbelt Blätter hoch
+  | 'klangpfosten' // Pfosten der Klanghölzer am Waldbett (fest)
+  | 'klangholz' // unter einem hängenden Klangholz (begehbar; `note`: sein Ton 0 … 4)
+  | 'waldzahl' // Baumscheibe des Zahlenpfads auf dem Ringweg (flach, begehbar; `note`: ihre Zahl 1 … 5)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =

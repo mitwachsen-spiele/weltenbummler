@@ -199,9 +199,11 @@ describe('Wald-Welt, Rand: Tannendickicht aus einfachen Quadern', () => {
 describe('Wald-Welt, Rand: Ringweg aus Laub und Sand', () => {
   it('jedes Feld des Ringwegs ist Rundweg (`trail`), sonst kein Weg; der Waldweg der Ankunft bleibt braun', () => {
     const plan = [...waldPlan().values()];
-    const ring = plan.filter((c) => c.kind === 'path' && ringAt(c.u, c.v));
+    // die Baumscheiben des Zahlenpfads liegen auf dem Ringweg (Aufgabe 5)
+    const way = (c: { kind: string }) => c.kind === 'path' || c.kind === 'zahl';
+    const ring = plan.filter((c) => way(c) && ringAt(c.u, c.v));
     expect(ring.length).toBeGreaterThan(300);
-    for (const c of plan) expect(!!cellOf(c).trail, `${c.u},${c.v}`).toBe(c.kind === 'path' && ringAt(c.u, c.v));
+    for (const c of plan) expect(!!cellOf(c).trail, `${c.u},${c.v}`).toBe(way(c) && ringAt(c.u, c.v));
   });
 
   it('auf gut jedem dritten Feld ein Blatt in Gold oder Ocker, im Feld, in 2D und 3D an derselben Stelle', () => {
