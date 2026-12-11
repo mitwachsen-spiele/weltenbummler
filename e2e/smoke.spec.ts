@@ -2622,6 +2622,121 @@ test('Spiel: Rand der Wald-Welt sichtbar und freundlich, ohne Fehler', { tag: '@
   expect(errors).toEqual([]);
 });
 
+// Feine Bäume der Wald-Welt (#147 Aufgabe 3): Der Riesenbaum trägt seine goldene Krone, in 2D und 3D. Steht die Figur
+// gleich hinter dem Stamm unter der Krone (von der Kamera aus verdeckt), bleibt sie zu sehen: Am selben Punkt der Welt
+// sieht das Bild anders aus, je nachdem ob die Figur dort steht oder ein Feld daneben (wäre die Krone dicht, sähe man
+// beide Male nur Laub). Ohne Fehler
+test(
+  'Spiel: Riesenbaum mit goldener Krone, die Figur hinter dem Stamm bleibt sichtbar, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Cell = { solid: boolean; deco: string | null; h: number };
+    type Game = {
+      world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+      state: { player: { x: number; y: number; dir: string } };
+      renderer: { hidden: Set<string>; wide: { key: string }[] };
+      apply(cmd: { type: 'move'; dir: string }): void;
+      lift(): void;
+      project(x: number, y: number, z: number): [number, number];
+      gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+    };
+    const game = await openGame(page, { clock: true, dev: 'wald' });
+    const webgl = await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 10);
+    // der Stamm: oberste Reihe und linke Spalte; dahinter (Norden) zwei freie Felder nebeneinander (die große Wurzel
+    // liegt je nach Lage der Welt woanders), davor (Süden) ein freies Feld mit Blick auf die Krone
+    const tree = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x: px, y: py } = el.state.player;
+      let at: [number, number] | null = null;
+      for (let y = py - 90; y <= py + 90 && !at; y++)
+        for (let x = px - 90; x <= px + 90 && !at; x++) if (el.world.cell(x, y).deco === 'riesenstamm') at = [x, y];
+      const [x0, y0] = at!;
+      const free = (x: number, y: number) => !el.world.cell(x, y).solid && el.world.realm(x, y) === 'wald';
+      const back = [1, 2, 3, 0, 4].find((d) => free(x0 + d, y0 - 1) && free(x0 + d + 1, y0 - 1));
+      const front = [2, 3, 1, 4].find((d) => free(x0 + d, y0 + 9));
+      const bx = back === undefined ? null : x0 + back;
+      return { x0, y0, h: el.world.cell(x0, y0).h, bx, fx: front === undefined ? null : x0 + front };
+    });
+    expect(tree.bx).not.toBeNull();
+    expect(tree.fx).not.toBeNull();
+    if (webgl)
+      await expect
+        .poll(async () => {
+          await render(page);
+          return game.evaluate((el) => !!(el as unknown as Game).gl3d?.views.decos.decos.riesenstamm);
+        })
+        .toBe(true);
+    const canvas = await page.locator('canvas.mw-canvas').boundingBox();
+    /** Figur auf (x, y) nach Norden; dann die Bildpunkte um die Punkte [x, y, z] der Welt */
+    const colorsAt = async (at: { x: number; y: number }, pts: [number, number, number][]) => {
+      await game.evaluate((node, p) => {
+        const el = node as unknown as Game;
+        el.state = { ...el.state, player: { x: p.x, y: p.y, dir: 'n' } };
+        el.lift();
+      }, at);
+      await ticks(page, 4);
+      await render(page, 10);
+      const points = await game.evaluate(
+        (node, list) => list.map(([x, y, z]) => (node as unknown as Game).project(x, y, z)),
+        pts,
+      );
+      const shot = await page.screenshot({ scale: 'css', clip: canvas! });
+      return page.evaluate(
+        async ([b64, list]) => {
+          const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+          const img = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+          const cv = new OffscreenCanvas(img.width, img.height);
+          const ctx = cv.getContext('2d')!;
+          ctx.drawImage(img, 0, 0);
+          // je Punkt die Bildpunkte im Quadrat 9 × 9 (Farben einzeln, für den Vergleich Punkt für Punkt)
+          return list.map(([x, y]) => [...ctx.getImageData(Math.round(x) - 4, Math.round(y) - 4, 9, 9).data]);
+        },
+        [shot.toString('base64'), points] as const,
+      );
+    };
+    const mean = (d: number[]) => [0, 1, 2].map((k) => d.filter((_, i) => i % 4 === k).reduce((a, b) => a + b, 0) / 81);
+    /** mittlerer Abstand zweier Ausschnitte, Bildpunkt für Bildpunkt (RGB) */
+    const apart = (a: number[], b: number[]) => {
+      let sum = 0;
+      for (let i = 0; i < a.length; i += 4)
+        sum += Math.hypot(a[i]! - b[i]!, a[i + 1]! - b[i + 1]!, a[i + 2]! - b[i + 2]!);
+      return sum / 81;
+    };
+    // vor dem Baum: das vordere Büschel der Krone golden (Rot und Grün weit über Blau, Rot nie weit über Grün: kein
+    // Herbstrot)
+    const [top] = await colorsAt({ x: tree.fx!, y: tree.y0 + 9 }, [[tree.x0 + 3.2, tree.y0 + 8.4, tree.h + 5 + 0.6]]);
+    const gold = mean(top!);
+    expect(gold[0]! - gold[2]!, JSON.stringify(gold)).toBeGreaterThan(40);
+    expect(gold[1]! - gold[2]!, JSON.stringify(gold)).toBeGreaterThan(20);
+    expect(gold[0]! - gold[1]!, JSON.stringify(gold)).toBeLessThan(60);
+    // hinter dem Stamm unter der Krone
+    const behind = { x: tree.bx!, y: tree.y0 - 1 };
+    const body: [number, number, number] = [behind.x + 0.5, behind.y + 0.5, tree.h + 0.8]; // Brust der Figur
+    const [withFigure] = await colorsAt(behind, [body]);
+    const drawn = await game.evaluate((node) => {
+      const { renderer } = node as unknown as Game;
+      return { hidden: [...renderer.hidden], wide: renderer.wide.map((w) => w.key) };
+    });
+    const [without] = await colorsAt({ x: behind.x + 1, y: behind.y }, [body]);
+    const seen = JSON.stringify({ figure: apart(withFigure!, without!), drawn });
+    if (webgl) {
+      // 3D: Durch Stamm und Krone sieht die Kamera die Figur (Durchblick um die Sichtlinie): Am Punkt ihrer Brust hängt
+      // das Bild davon ab, ob sie dort steht oder ein Feld daneben
+      expect(apart(withFigure!, without!), seen).toBeGreaterThanOrEqual(30);
+    } else {
+      // 2D: Die Krone ist im Bild (als Ganzes, auch ihr Feld liegt weiter vorn), sie und der Stamm verdecken die Figur und
+      // scheinen darum durch, und die Figur kommt deutlich obenauf (`hidden`); das Bild an ihrer Brust unterscheidet das
+      // nicht vom halb durchsichtigen Obenauf, das es schon gab
+      expect(drawn.wide.length, seen).toBeGreaterThanOrEqual(1);
+      expect(drawn.hidden, seen).toContain('player');
+    }
+    expect(errors).toEqual([]);
+  },
+);
+
 // Rand sichtbar, Boden lebendig (#96, Aufgabe 18; seit #125 dunkle Kruste statt hellem Bordstein): Am Ufer des Glutsees
 // steht die Figur vor einem Feld Krustensaum, hinter ihm Lava, vor ihm Basaltboden. Im Bild (2D und 3D), am Tag und in der
 // Herdplatten-Nacht, ist die Kruste dunkler als der schokobraune Boden davor und weit dunkler als die Lava dahinter
