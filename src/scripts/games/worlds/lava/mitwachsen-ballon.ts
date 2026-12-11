@@ -25,15 +25,15 @@ import { REGIONS, type Point, type RegionId } from '../../../../data/games/mitwa
 import { RIDES, type RideId } from '../../../../data/games/mitwachsen-rides';
 import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import { BESIDE, plateRow } from '../../mitwachsen-bay';
-import { platformCells } from '../../mitwachsen-portal';
 import { key } from '../../mitwachsen-ride-kit';
+import { CIRCLE, circleOf, portalStand } from '../../mitwachsen-ride-stand';
+export { CIRCLE, STOP_REACH, circleOf } from '../../mitwachsen-ride-stand';
 import { full } from '../../mitwachsen-guide';
 import { stageOf, withRiddenAlways } from '../../mitwachsen-ride-save';
 import { ballonAtGate, punktBett, withBallonAt, withPunktBett } from './mitwachsen-lava-save';
 import { torAsleep, torBed, torOn, torWays } from './mitwachsen-ballon-tor';
 import { BEDS } from './mitwachsen-puenktchen';
 import type { RideRoute, Rider, Vehicle } from '../../mitwachsen-rider';
-import { line } from '../../mitwachsen-worldpath';
 import { GATE_HALF, standHeight, type GatePlace, type World } from '../../mitwachsen-world';
 
 /** Seine Kennung */
@@ -46,10 +46,6 @@ export const FRONT = 4;
 export const BEND = 8;
 /** Über so viele Felder hebt er sanft ab und landet sanft (`RideRoute.ease`, Aufgabe 19) */
 export const EASE = 10;
-/** Halt auf der Lichtung: höchstens so weit (Luftlinie) vom Portalstein der Lava am Bett */
-export const STOP_REACH = 12;
-/** So viele Felder ringsum (Schachbrett) ist der Basaltkreis eines Halts breit: 3 × 3 */
-export const CIRCLE = 1;
 /** Feste Warteplätze je Halt für folgende Tiere, höchstens so weit (Schachbrett) vom Sitz */
 export const SEATS = 8;
 const SEAT_REACH = 6;
@@ -61,13 +57,6 @@ const perp = (g: Pick<GatePlace, 'out'>): Point => [-g.out[1], g.out[0]];
 const gateAt = (g: Pick<GatePlace, 'mid' | 'out'>, t: number, u: number): Point =>
   add(add(g.mid, g.out, t), perp(g), u);
 const cheb = (a: Point, b: Point) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
-/** Die Felder eines Basaltkreises um `at` (3 × 3) */
-export const circleOf = ([x, y]: Point): Point[] => {
-  const out: Point[] = [];
-  for (let dy = -CIRCLE; dy <= CIRCLE; dy++) for (let dx = -CIRCLE; dx <= CIRCLE; dx++) out.push([x + dx, y + dy]);
-  return out;
-};
-
 /**
  * Felder der Lava-Welt [quer, vom Tor weg] dieser Welt, aus dem Bett im Dampftal (wie das Raster des Gangs,
  * mitwachsen-world.ts); undefined ohne Lavator oder ohne die gebaute Lava-Welt
@@ -88,68 +77,11 @@ function sideOf(world: World, g: GatePlace): number | null {
 }
 
 /**
- * Darf auf (x, y) der Basaltkreis auf der Lichtung liegen? Begehbar auf der Lichtung, nichts darauf (Ding, Plattform,
- * Torplatte, Gleis, Halt oder Strecke eines anderen Fahrzeugs, Klangstein samt Nachbarn), kein Wasser daneben, nicht auf
- * der Wiese oder im Kreis der Portalsteine (`portalRing` + 2 ums Bett)
- */
-function free(world: World, busy: ReadonlySet<string>, [x, y]: Point): boolean {
-  const home = world.homes.lichtung;
-  if (Math.hypot(x - home.bed[0], y - home.bed[1]) <= home.portalRing + 2) return false;
-  return circleOf([x, y]).every(([cx, cy]) => {
-    const c = world.cell(cx, cy);
-    return (
-      c.region === 'lichtung' &&
-      world.realm(cx, cy) === 'lichtung' &&
-      standHeight(world, [], cx, cy) !== null &&
-      !c.deco &&
-      !c.portal &&
-      !c.plate &&
-      !c.ride &&
-      !c.rail &&
-      !c.stop &&
-      !c.lane &&
-      !c.garden &&
-      !busy.has(key(cx, cy)) &&
-      [-1, 0, 1].every((dy) => [-1, 0, 1].every((dx) => world.cell(cx + dx, cy + dy).ground !== 'water'))
-    );
-  });
-}
-
-const stops = new WeakMap<World, Point | null>();
-
-/**
  * Halt auf der Lichtung (je Welt einmal): der Basaltkreis am Portalstein der Lava (Reiseknoten, wie der Schlitten am
- * Eis-Portal): zuerst auf der Linie des Weltpfads vom Portalstein zum Tor bis `STOP_REACH` weit, das nächste freie
- * Feld am Stein (Stein, Ballon und Pfad in einer Reihe); ist dort nichts frei, so nah wie möglich am Stein, höchstens
- * `STOP_REACH` weit, sonst doppelt so weit. Undefined ohne Lavator, Portal oder Platz
+ * Eis-Portal), nach der Regel aller Stellplätze am Portalstein (`portalStand` in mitwachsen-ride-stand.ts: zuerst auf der
+ * Linie des Weltpfads vom Stein zum Tor, sonst so nah wie möglich am Stein). Undefined ohne Lavator, Portal oder Platz
  */
-export function ballonStop(world: World): Point | undefined {
-  if (!stops.has(world)) stops.set(world, findStop(world));
-  return stops.get(world) ?? undefined;
-}
-
-function findStop(world: World): Point | null {
-  const portal = world.portals.get('lava');
-  if (!portal) return null;
-  const plates = [...world.portals.values()].flatMap((p) =>
-    [p.gate, p.home].flatMap((c) => platformCells(c).map((f) => key(f.x, f.y))),
-  );
-  const stones = [...world.stones.values()].flatMap((p) => circleOf(p).map((q) => key(...q)));
-  const ok = (p: Point) => free(world, new Set([...plates, ...stones]), p);
-  const [hx, hy] = portal.home;
-  const far = ([x, y]: Point) => Math.hypot(x - hx, y - hy);
-  const row = line(portal.home, portal.gate).filter((p) => far(p) <= STOP_REACH);
-  return row.find(ok) ?? nearest(portal.home, STOP_REACH, ok) ?? nearest(portal.home, 2 * STOP_REACH, ok);
-}
-
-/** Das nächste Feld um `at` (Luftlinie höchstens `reach`), das `ok` ist; bei Gleichstand nach x, dann y */
-function nearest([hx, hy]: Point, reach: number, ok: (p: Point) => boolean): Point | null {
-  const near: { p: Point; d: number }[] = [];
-  for (let dy = -reach; dy <= reach; dy++)
-    for (let dx = -reach; dx <= reach; dx++) near.push({ p: [hx + dx, hy + dy], d: Math.hypot(dx, dy) });
-  near.sort((a, b) => a.d - b.d || a.p[0] - b.p[0] || a.p[1] - b.p[1]);
-  return near.find(({ p, d }) => d <= reach && ok(p))?.p ?? null;
-}
+export const ballonStop = (world: World): Point | undefined => portalStand(world, 'lava');
 
 /**
  * Feste Warteplätze an einem Halt: Wohnplätze der Gegend bis `SEAT_REACH` vom Sitz, nicht im Basaltkreis und nicht auf

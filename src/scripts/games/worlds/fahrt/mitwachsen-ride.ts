@@ -364,11 +364,14 @@ function passBy(c: Ctx, s: Rider, world: World, was: number, events: RideEvents)
 /**
  * So weit fährt es in diesem Takt: sein Tempo, sanft anfahren und ankommen (`RideRoute.ease`), im Bild gleichmäßig
  * (`RideRoute.seen`: der Glutballon), an langsamen Stellen weich langsamer (`RideRoute.slow`: das Topfboot an seinen
- * Höhepunkten)
+ * Höhepunkten, der Traktor in engen Kurven). Mit `RideRoute.both` (der Traktor, #147 Aufgabe 7) gelten `seen` und
+ * `slow` vom Halt `home` aus gezählt auch heim (rückwärts auf `path`): Dort zählt das Feld, auf dem es gerade fährt
  */
 function stepAt(r: RideRoute, ride: Ride, len: number): number {
-  const slow = r.slow ? dip(ride.pos, r.slow.at, r.slow.width) : 1;
-  return ride.speed * ramp(ride.pos, len, r.ease) * gait(r.seen, ride.pos) * slow;
+  // heim (`both` nur bei einem Pendel): das Feld vor ihm, vom Halt `home` aus gezählt
+  const at = r.both && ride.to === 'home' ? Math.max(0, len - ride.pos - 1e-3) : ride.pos;
+  const slow = r.slow ? dip(at, r.slow.at, r.slow.width) : 1;
+  return ride.speed * ramp(ride.pos, len, r.ease) * gait(r.seen, at) * slow;
 }
 
 /** Ein Takt unterwegs: hält vor Tieren, sonst ein Stück weiter; Tunnel, Wechsel der Gegend, Winken am Weg, Ankunft */

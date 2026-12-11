@@ -112,15 +112,15 @@ module.exports = {
       name: 'ride-kit-is-for-packs',
       severity: 'error',
       comment:
-        'Was alle Fahrzeuge teilen (mitwachsen-ride-kit.ts: Zeiten, Halte, wo ein Fahrzeug steht; mitwachsen-ride-save.ts: Spielstand packs.fahrt; mitwachsen-ride-toots.ts: alle tuten zum Fest) brauchen nur Pakete: die Fahr-Engine (worlds/fahrt/) und das Bild jedes Fahrzeugs (Schlitten in worlds/eis/, Zug in worlds/bahn/). Nur Pakete und Tests importieren es, so landet es nie im Kern der Spielseite; die Fahr-Engine selbst kennt kein Fahrzeug (world-packs-stay-apart).',
+        'Was alle Fahrzeuge teilen (mitwachsen-ride-kit.ts: Zeiten, Halte, wo ein Fahrzeug steht; mitwachsen-ride-save.ts: Spielstand packs.fahrt; mitwachsen-ride-toots.ts: alle tuten zum Fest; mitwachsen-ride-stand.ts: Stellplätze am Portalstein, Glutballon und Traktor) brauchen nur Pakete: die Fahr-Engine (worlds/fahrt/) und das Bild jedes Fahrzeugs (Schlitten in worlds/eis/, Zug in worlds/bahn/). Nur Pakete und Tests importieren es, so landet es nie im Kern der Spielseite; die Fahr-Engine selbst kennt kein Fahrzeug (world-packs-stay-apart).',
       from: {
         pathNot: [
           '^src/scripts/games/worlds/',
           '\\.test\\.ts$',
-          '^src/scripts/games/mitwachsen-ride-(kit|toots)\\.ts$',
+          '^src/scripts/games/mitwachsen-ride-(kit|toots|stand)\\.ts$',
         ],
       },
-      to: { path: '^src/scripts/games/mitwachsen-ride-(kit|save|toots)\\.ts$' },
+      to: { path: '^src/scripts/games/mitwachsen-ride-(kit|save|toots|stand)\\.ts$' },
     },
     {
       name: 'turn-lives-in-3d',

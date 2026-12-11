@@ -94,6 +94,8 @@ export type RideRoute = {
   path: readonly Point[];
   stops: { home: Point; out: Point };
   shed: readonly Point[];
+  /** Feste Felder am Halt `out` wie `shed` (der Strohballen des Traktors am Portalstein des Waldes, #147 Aufgabe 7) */
+  shedOut?: readonly Point[];
   seats: { home: readonly Point[]; out: readonly Point[] };
   on: ReadonlySet<string>;
   cars?: Record<End, readonly Point[]>;
@@ -127,6 +129,12 @@ export type RideRoute = {
    * (`dip` in src/lib/games/ramp.ts); die Fahrt dauert dadurch etwas länger als `rideTicks`
    */
   slow?: { at: readonly number[]; width: number };
+  /**
+   * `seen` und `slow` gelten in beiden Richtungen am selben Ort (der Traktor, #147 Aufgabe 7: langsam in jeder engen
+   * Kurve, hin wie zurück): Heim zählt die Engine sie vom Halt `home` aus. Ohne liest die Heimfahrt sie wie die Hinfahrt
+   * ab ihrem Start (so fahren Glutballon und Topfboot seit je)
+   */
+  both?: true;
 };
 
 /** Die Fahrzeuge der Pakete `packs`: je Paket seines (`rules.vehicle`) und seine weiteren (`rules.more`) */
