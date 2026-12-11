@@ -91,10 +91,17 @@ export const WALD = {
   arrival: { from: [2, -36] as Spot, to: [8, -19] as Spot, wide: 3 },
   /**
    * Waldbett im hohlen Fuß eines dicken Baums, ebenerdig (Entwurf D, „Waldbett unter dem Baumhaus“); ringsum bleibt
-   * alles in `home` Feldern eben und frei, so weit wie die Wiese (`HOMES.wald.meadow` + 0,5). Höchstens 20 Schritte
-   * hinter dem Ende des Gangs (Test)
+   * alles in `home` Feldern eben und frei, so weit wie die Wiese (`HOMES.wald.meadow` + 0,5). So nah an der Mündung, wie
+   * dieser Kreis in der Fläche bleibt: höchstens 20 Schritte hinter dem Ende des Gangs, wenn der Wald gerade dahinter
+   * liegt (Test). Die Höhlung liegt immer im Norden des Betts (`HOMES.wald.shelter`, vorn offen nach Süden)
    */
   bed: [-3, -29] as Spot,
+  /**
+   * Das Bett, wenn die Höhlung zur Mündung hin liegt (der Wald liegt im Süden seines Tors, die Mündung im Norden): links
+   * gleich an der Mündung, die Rinde der Höhlung lehnt am Tannendickicht. Man geht an ihr vorbei ans Bett statt um sie
+   * herum (an `bed` wären es 4 Schritte mehr); vom Kreis `home` liegt dann nur der Teil in der Fläche frei
+   */
+  bedTurned: [-6, -31] as Spot,
   home: 6.5,
   /**
    * Der Bach (Entwurf D, „Der Bach teilt die Welt nicht“): von der Quelle `spring` am Moosfelsen (fest) durch die Punkte

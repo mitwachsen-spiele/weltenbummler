@@ -36,6 +36,8 @@ const EIGHT = [...FOUR, [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 const MOUTH: Spot = [0, -WALD.shape.ry + 1];
 /** Neben dem Bett (das Bett selbst ist fest, man legt sich hinein) */
 const BED: Spot = [WALD.bed[0] + 1, WALD.bed[1]];
+/** Neben dem Bett, wenn die Höhlung zur Mündung hin liegt (`WALD.bedTurned`; die Höhlung zeichnet erst der Bau) */
+const BED_TURNED: Spot = [WALD.bedTurned[0] + 1, WALD.bedTurned[1]];
 
 /** Schritte zu Fuß von `from` im Grundriss (eine Stufe hinauf, hinab immer) je Feld */
 function steps(from: Spot): Map<string, number> {
@@ -101,7 +103,9 @@ describe('Wald-Welt, Grundriss: Platz, Größe und Wege', () => {
   it('kurze Wege: kein Feld weiter als 80 Schritte vom Bett, das Bett höchstens 10 Schritte hinter der Mündung', () => {
     const dist = steps(BED);
     expect(Math.max(...dist.values())).toBeLessThanOrEqual(80); // gemessen 77: ganz hinten am Kauzbaum
+    expect(Math.max(...steps(BED_TURNED).values())).toBeLessThanOrEqual(80); // gemessen 80
     expect(steps(MOUTH).get(key(...BED))).toBeLessThanOrEqual(10); // gemessen 8
+    expect(steps(MOUTH).get(key(...BED_TURNED))).toBeLessThanOrEqual(10); // gemessen 9
   });
 
   it('kein großer Umweg (Schlauch-Test): Wege höchstens 1,5-mal so lang wie ohne Hindernis (Schritte über Eck)', () => {
@@ -148,7 +152,8 @@ describe('Wald-Welt, Grundriss: Platz, Größe und Wege', () => {
       }
     expect(bad).toEqual([]);
     expect(new Set(cells.filter(walkable).map((c) => c.h))).toEqual(new Set([WALD.floor, WALD.floor + 1]));
-    for (const c of cells.filter(walkable)) expect(c.h, key(c.u, c.v)).toBe(onHill(c.u, c.v) ? 2 : 1);
+    const off = cells.filter((c) => walkable(c) && c.h !== (onHill(c.u, c.v) ? 2 : 1)).map((c) => key(c.u, c.v));
+    expect(off).toEqual([]);
   });
 });
 
@@ -156,18 +161,16 @@ describe('Wald-Welt, Grundriss: Riesenbaum, Ringweg und Gegenden', () => {
   it('der Riesenbaum: Stamm 6 × 6 in der Mitte auf dem Hügel, fest; Wurzeln fest; der Wurzelbogen drei Felder breit begehbar', () => {
     const trunk = cells.filter((c) => c.kind === 'trunk');
     expect(trunk).toHaveLength(WALD.tree.trunk ** 2);
-    for (const c of trunk) {
-      expect(onTrunk(c.u, c.v)).toBe(true);
-      expect(onHill(c.u, c.v)).toBe(true);
-    }
-    for (const [u, v] of rootSpots()) expect(at(u, v)?.kind, key(u, v)).toBe('root');
+    const bad: string[] = [];
+    for (const c of trunk) if (!onTrunk(c.u, c.v) || !onHill(c.u, c.v)) bad.push(`Stamm ${key(c.u, c.v)}`);
+    for (const [u, v] of rootSpots()) if (at(u, v)?.kind !== 'root') bad.push(`Wurzel ${key(u, v)}`);
     const arch = archSpots();
     expect(arch).toHaveLength(3);
-    for (const [u, v] of arch) {
-      expect(at(u, v)?.kind).toBe('arch');
-      // quer durch den Bogen: oben und unten begehbar
-      expect(walkable(at(u, v + 1)) && walkable(at(u, v - 1)), key(u, v)).toBe(true);
-    }
+    // der Bogen begehbar, quer durch ihn oben und unten auch
+    for (const [u, v] of arch)
+      if (at(u, v)?.kind !== 'arch' || !walkable(at(u, v + 1)) || !walkable(at(u, v - 1)))
+        bad.push(`Bogen ${key(u, v)}`);
+    expect(bad).toEqual([]);
     // links und rechts des Bogens die Wurzel (fest)
     expect(at(arch[0]![0] + 1, arch[0]![1])?.kind).toBe('root');
     expect(at(arch[2]![0] - 1, arch[2]![1])?.kind).toBe('root');
@@ -175,37 +178,37 @@ describe('Wald-Welt, Grundriss: Riesenbaum, Ringweg und Gegenden', () => {
 
   it('Station der Eichelgondel am Südfuß des Riesenbaums: eben, frei, auf dem Hügel, über 20 Felder vom Bett', () => {
     const { at: s, r } = WALD.station;
+    const bad: string[] = [];
     for (let dv = -r; dv <= r; dv++)
       for (let du = -r; du <= r; du++) {
         const c = at(s[0] + du, s[1] + dv);
-        expect(c?.kind === 'floor' && c.keep && c.h === WALD.floor + 1, key(s[0] + du, s[1] + dv)).toBe(true);
+        if (!(c?.kind === 'floor' && c.keep && c.h === WALD.floor + 1)) bad.push(key(s[0] + du, s[1] + dv));
       }
-    expect(Math.hypot(s[0] - WALD.bed[0], s[1] - WALD.bed[1])).toBeGreaterThan(20);
+    expect(bad).toEqual([]);
+    for (const b of [WALD.bed, WALD.bedTurned]) expect(Math.hypot(s[0] - b[0], s[1] - b[1])).toBeGreaterThan(20);
   });
 
   it('Ringweg um den Hügel, geschlossen und drei Felder breit, nie auf Hügel oder Wasser', () => {
     const ring = cells.filter((c) => c.kind === 'path' && Math.abs(Math.hypot(c.u, c.v) - WALD.ring.r) <= 1.5);
     expect(ring.length).toBeGreaterThan(2 * Math.PI * WALD.ring.r * 2.5);
+    const bad: string[] = [];
     for (let a = 0; a < 360; a += 2) {
       const [u, v] = [
         Math.round(WALD.ring.r * Math.cos((a * Math.PI) / 180)),
         Math.round(WALD.ring.r * Math.sin((a * Math.PI) / 180)),
       ];
-      expect(at(u, v)?.kind, `${a}°`).toBe('path');
+      if (at(u, v)?.kind !== 'path') bad.push(`Lücke bei ${a}°`);
     }
-    for (const c of cells.filter((c) => c.kind === 'path')) {
-      expect(onHill(c.u, c.v)).toBe(false);
-      expect(waterAt(c.u, c.v)).toBe(false);
-    }
+    for (const c of cells.filter((c) => c.kind === 'path'))
+      if (onHill(c.u, c.v) || waterAt(c.u, c.v)) bad.push(`Weg auf Hügel oder Wasser ${key(c.u, c.v)}`);
+    expect(bad).toEqual([]);
     // der Waldweg führt von der Mündung an den Ring
     expect(pathAt(...WALD.arrival.from) && pathAt(...WALD.arrival.to)).toBe(true);
   });
 
   it('die Gegenden liegen in der Fläche: Blätterlichtung offen ohne Baum, Eichenhain und Tannenecke mit vielen Bäumen', () => {
-    for (const [id, z] of Object.entries(WALD.zones)) {
-      expect(inShape(...z.at), id).toBe(true);
-      expect(zoneAt(...z.at)).toBe(id);
-    }
+    const outside = Object.entries(WALD.zones).filter(([id, z]) => !inShape(...z.at) || zoneAt(...z.at) !== id);
+    expect(outside.map(([id]) => id)).toEqual([]);
     const inZone = (id: string) => trees.filter((c) => c.zone === id).length;
     expect(inZone('lichtung')).toBe(0);
     expect(inZone('eichenhain')).toBeGreaterThanOrEqual(8); // gemessen 12
@@ -217,13 +220,31 @@ describe('Wald-Welt, Grundriss: Riesenbaum, Ringweg und Gegenden', () => {
   it('das Zuhause hat Platz: rund um das Bett eben und frei auf dem Waldboden, so weit wie Wiese, Höhlung und Tröge', () => {
     const r = HOMES.wald.meadow + 0.5;
     expect(WALD.home).toBe(r);
+    const bad: string[] = [];
+    // an beiden Plätzen des Betts; an der Mündung (`bedTurned`) nur, was in der Fläche liegt (davor steht das Dickicht)
+    for (const b of [WALD.bed, WALD.bedTurned])
+      for (const c of cells)
+        if (Math.hypot(c.u - b[0], c.v - b[1]) <= r && inShape(c.u, c.v))
+          if (!(c.keep && c.h === WALD.floor && (c.kind === 'floor' || c.kind === 'path'))) bad.push(key(c.u, c.v));
+    // `bed` ganz in der Fläche
     for (const c of cells)
-      if (Math.hypot(c.u - WALD.bed[0], c.v - WALD.bed[1]) <= r)
-        expect(c.keep && c.h === WALD.floor && (c.kind === 'floor' || c.kind === 'path'), key(c.u, c.v)).toBe(true);
+      if (Math.hypot(c.u - WALD.bed[0], c.v - WALD.bed[1]) <= r && !inShape(c.u, c.v))
+        bad.push(`Rand ${key(c.u, c.v)}`);
     // Höhlung samt Rinde und Tröge liegen in diesem Kreis, wie auch immer das Tor liegt
     const { shelter: s, food, water } = HOMES.wald;
     for (const [x, y] of [food, water, [s.x0 - 1, s.y0 - 1], [s.x1 + 1, s.y0 - 1]] as const)
-      expect(Math.hypot(x, y)).toBeLessThanOrEqual(r);
+      if (Math.hypot(x, y) > r) bad.push(`außerhalb ${x},${y}`);
+    expect(bad).toEqual([]);
+  });
+
+  it('liegt die Höhlung zur Mündung hin (`bedTurned`), lehnt ihre Rinde am Dickicht und lässt den Waldweg frei', () => {
+    // im Grundriss liegt die Höhlung dann vor dem Bett: Rückwand vier Reihen davor, Seiten vier Felder daneben
+    const { shelter: s } = HOMES.wald;
+    const [bu, bv] = WALD.bedTurned;
+    const back = bv + (s.y0 - 1); // Norden der Karte ist dort vorn im Grundriss (`v` kleiner)
+    expect(back).toBe(-WALD.shape.ry + 1); // die vorderste Reihe der Fläche, gleich am Dickicht
+    // der Waldweg kommt quer über die drei Felder um die Mitte an; die Rinde bleibt links davon
+    expect(bu + s.x1 + 1).toBeLessThan(-1);
   });
 });
 
@@ -231,33 +252,32 @@ describe('Wald-Welt, Grundriss: der Bach teilt die Welt nicht', () => {
   const water = cells.filter((c) => c.kind === 'water' || c.kind === 'stone' || c.kind === 'dam');
 
   it('Bach und Teich liegen ganz im Osten außerhalb des Ringwegs; sie berühren weder den Rand noch die Mitte', () => {
+    const bad: string[] = [];
     for (const c of water) {
-      expect(c.u, key(c.u, c.v)).toBeGreaterThan(WALD.ring.r);
-      expect(Math.hypot(c.u, c.v), key(c.u, c.v)).toBeGreaterThan(WALD.ring.r + WALD.ring.wide / 2 + 1);
+      if (c.u <= WALD.ring.r) bad.push(`im Ring ${key(c.u, c.v)}`);
+      if (Math.hypot(c.u, c.v) <= WALD.ring.r + WALD.ring.wide / 2 + 1) bad.push(`am Ringweg ${key(c.u, c.v)}`);
       // mindestens zwei Felder Boden bis zum Dickicht (Schachbrett)
       for (let dv = -2; dv <= 2; dv++)
-        for (let du = -2; du <= 2; du++) expect(at(c.u + du, c.v + dv)?.kind, key(c.u, c.v)).not.toBe('thicket');
+        for (let du = -2; du <= 2; du++)
+          if (at(c.u + du, c.v + dv)?.kind === 'thicket') bad.push(`am Rand ${key(c.u, c.v)}`);
     }
+    expect([...new Set(bad)]).toEqual([]);
     expect(water.length).toBeGreaterThan(60); // gemessen 101: Bach etwa 22 Felder lang, dazu der Teich
   });
 
   it('Wasser eine Stufe tiefer, nie begehbar; Trittsteine und Biberdamm führen quer hinüber, auf Höhe des Bodens', () => {
-    for (const c of water.filter((c) => c.kind === 'water')) {
-      expect(c.h).toBe(0);
-      expect(walkable(c)).toBe(false);
-    }
+    const bad = water.filter((c) => c.kind === 'water' && (c.h !== 0 || walkable(c))).map((c) => key(c.u, c.v));
     for (const kind of ['stone', 'dam'] as const) {
       const row = water.filter((c) => c.kind === kind);
-      expect(row.length, kind).toBeGreaterThanOrEqual(2);
-      const v = row[0]!.v;
-      expect(
-        row.every((c) => c.v === v && c.h === WALD.floor && walkable(c)),
-        kind,
-      ).toBe(true);
+      if (row.length < 2) bad.push(`${kind}: nur ${row.length}`);
+      const v = row[0]?.v;
+      if (!row.every((c) => c.v === v && c.h === WALD.floor && walkable(c))) bad.push(`${kind}: nicht eine Reihe`);
       // an beiden Enden Boden: links und rechts der Reihe
       const us = row.map((c) => c.u);
-      expect(walkable(at(Math.min(...us) - 1, v)) && walkable(at(Math.max(...us) + 1, v)), kind).toBe(true);
+      if (v === undefined || !walkable(at(Math.min(...us) - 1, v)) || !walkable(at(Math.max(...us) + 1, v)))
+        bad.push(`${kind}: ohne Boden an den Enden`);
     }
+    expect(bad).toEqual([]);
   });
 
   it('um Quelle und Teich herum ist Boden: Der Weg hinter den Bach geht auch ohne Trittsteine und Damm', () => {

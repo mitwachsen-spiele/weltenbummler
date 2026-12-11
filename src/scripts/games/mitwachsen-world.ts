@@ -393,20 +393,22 @@ function buildBehind(seed: number, places: readonly Layout[], packs: readonly Wo
  * `moved`: Rückt eine frühere Welt neben ihren Gang (`Region.aside`), bleibt auch ihr Land dort frei, ihre Hülle samt
  * Steg und Abstand (`landOf`); seit Aufgabe 15 von #96 rücken zwei Welten (Wolken- und Lava-Welt), ohne das lagen sie in
  * Seed 61 und 295 übereinander. Ohne `moved` nur die Hüllen gerade hinter den Gängen: So liegen die späteren Welten für
- * die Suche einer rückenden Welt (`takenAfter`), die selbst nicht wissen kann, wohin sie rückt; eine Welt, die selbst
- * ausweicht (`Region.yields`, die Wald-Welt), fehlt dann ganz: Die späteren liegen für diese Suche, wie sie ohne sie lägen
+ * die Suche einer rückenden Welt (`takenAfter`), die selbst nicht wissen kann, wohin sie rückt. Ohne `yields` fehlt eine
+ * Welt, die selbst ausweicht (`Region.yields`, die Wald-Welt), ganz (ohne `moved` immer): Die späteren liegen für die
+ * Suche, wie sie ohne sie lägen
  */
-function roomOf(places: readonly Layout[], gate: GateId, moved = true): Beyond {
+function roomOf(places: readonly Layout[], gate: GateId, moved = true, yields = moved): Beyond {
   const own = roomBehind(outside, GATE_HALF + TOWER, places, gate);
   const hulls: Beyond[] = [];
   for (const r of REGIONS) {
     if (r.behind === gate) break;
-    if (!moved && r.yields) continue;
+    // eine Welt, die ausweicht, fern dessen, was die späteren ohne sie belegen (`yieldsClear`): Sie liegen wie ohne sie
+    if (r.yields && (!yields || yieldsClear(places, r.behind!))) continue;
     const room = liveRoom(r); // ohne Schalter fehlt die Wolkenwelt hier (`WOLKEN_LIVE`)
     const gang = r.behind && room && gangOf(places, r.behind);
     const land = gang && moved && r.aside ? landBehind(places, r.behind!) : undefined;
     if (gang && room)
-      hulls.push(land ?? hullOf(gang, straightCentre(gang, roomOf(places, r.behind!, moved), room), room));
+      hulls.push(land ?? hullOf(gang, straightCentre(gang, roomOf(places, r.behind!, moved, yields), room), room));
   }
   return hulls.length ? (x, y) => own(x, y) && !hulls.some((h) => h(x, y)) : own;
 }
@@ -445,25 +447,39 @@ function asideFor(places: readonly Layout[], gate: GateId): Aside | undefined {
   if (!aside) {
     if (asides.size > 500) asides.clear();
     const taken = () => takenAfter(places, gate);
-    aside = asideOf(gangOf(places, gate), roomOf(places, gate), room, r.aside, taken, outside, r.asideFrom);
+    const opts = { from: r.asideFrom, yields: r.yields };
+    aside = asideOf(gangOf(places, gate), roomOf(places, gate), room, r.aside, taken, outside, opts);
     asides.set(k, aside);
   }
   return aside;
 }
 
 /**
+ * Liegt die Welt hinter dem Tor `gate`, die ausweicht (`Region.yields`, die Wald-Welt), samt Steg und Abstand fern dessen,
+ * was die späteren Welten ohne sie belegen (`takenAfter`, `Aside.clear`)? Dann suchen die späteren ihren Platz, als gäbe
+ * es sie nicht (`roomOf`): Die Grotte liegt genau, wie sie ohne den Wald liegt, auch ihre Bucht, die sich nach dem freien
+ * Platz ringsum richtet. Sonst meiden sie ihr Land wie das jeder anderen Welt
+ */
+const yieldsClear = (places: readonly Layout[], gate: GateId) => !!asideFor(places, gate)?.clear;
+
+/**
  * Was die Welten nach der hinter dem Tor `gate` in `REGIONS` belegen: die Grotte an ihrer Lage (`siteOf` samt Gang,
  * `footprintOf`), eine Welt gerade hinter ihrem Gang mit ihrer Hülle. Sie liegen, wie sie ohne die gerückte Welt liegen
  * (ihr Platz `roomOf` ohne `moved` hält die Hülle gerade hinter deren Gang frei; mit `moved` meidet eine spätere Welt
  * zusätzlich das Land der gerückten, so trennt sie immer der Abstand beider Hüllen). Eine Welt, die selbst ausweicht
- * (`Region.yields`, die Wald-Welt), zählt nicht: Sie meidet das Land der gerückten und rückt selbst
+ * (`Region.yields`, die Wald-Welt), zählt nicht: Sie meidet das Land der gerückten und rückt selbst. Für sie selbst
+ * liegen die späteren genau, wie sie ohne sie liegen (`roomOf` mit dem Land der gerückten früheren Welten, ohne sie):
+ * Sie rückt auch dann, wenn sie gerade hinter ihrem Gang dort läge (`asideOf` mit `yields`), so bleibt die Grotte, wo
+ * sie ohne den Wald liegt
  */
 function takenAfter(places: readonly Layout[], gate: GateId): Beyond {
   const parts: Beyond[] = [];
-  for (const r of REGIONS.slice(REGIONS.findIndex((g) => g.behind === gate) + 1)) {
+  const own = REGIONS.findIndex((g) => g.behind === gate);
+  const yields = !!REGIONS[own]?.yields;
+  for (const r of REGIONS.slice(own + 1)) {
     const room = liveRoom(r);
     if (!room || !r.behind || r.yields) continue;
-    const [gang, beyond] = [gangOf(places, r.behind), roomOf(places, r.behind, false)];
+    const [gang, beyond] = [gangOf(places, r.behind), roomOf(places, r.behind, yields, false)];
     parts.push(
       room.bend
         ? footprintOf(siteOf(gang, beyond, room, outside), room)
@@ -785,6 +801,25 @@ export const kesselPlace = (seed: number, p: WorldPack) => {
   if (!p.place || !p.gate) throw new Error(`Paket ${p.id} hat keine eigene Welt`);
   return p.place(seed, movedGang(l, p.gate), roomOf(l, p.gate));
 };
+/**
+ * Die Welt eines Pakets hinter seinem Tor allein gebaut (ohne Lichtung, Landschaft und andere Welten), samt ihrem Steg
+ * vom Ende des Gangs, und der Gang dorthin (`Gang.aside`, wenn sie rückt); schnell, für Tests über viele Seeds (Weg vom
+ * Gang zum Bett). Nur für Pakete mit eigener Welt (`build`, `gate`)
+ */
+export function kesselBuild(seed: number, p: WorldPack) {
+  const l = layouts(seed);
+  if (!p.build || !p.gate) throw new Error(`Paket ${p.id} hat keine eigene Welt`);
+  const gate = p.gate;
+  const [gang, map] = [movedGang(l, gate), new Map<string, Cell>()];
+  // der Gang durch den Felsring, wie ihn die Welt vor ihr legt: Boden und Wände
+  for (let t = gang.depth; t <= gang.end; t++)
+    for (let u = -gang.half - gang.wall; u <= gang.half + gang.wall; u++) {
+      const [x, y] = gang.at(u, t);
+      map.set(`${x},${y}`, Math.abs(u) <= gang.half ? passage(seed, gate, x, y) : rock(3));
+    }
+  const kessel = p.build(seed, gang, roomOf(l, gate), (x, y) => passage(seed, gate, x, y), map);
+  return { map, bed: kessel.bed, gang };
+}
 /**
  * Steg der Welt hinter dem Tor `gate` vom Ende des Gangs bis vor ihre Mündung, wenn sie neben ihren Gang rücken darf
  * (`Region.aside`; gerade oder mit Ecke, `stegOf`), ohne Wulst; schnell, ohne die Welt zu bauen. Leer für jede andere

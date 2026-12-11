@@ -7,6 +7,7 @@
 import { THEME_COLORS } from '../../data/games/mitwachsen';
 import type { State } from './mitwachsen-state';
 import type { Cell, World } from './mitwachsen-world';
+import type { Deco } from './mitwachsen-cell';
 import { homeAt } from './mitwachsen-home';
 import { portalColor } from './mitwachsen-portal';
 import { guideGate } from './mitwachsen-guide';
@@ -81,6 +82,23 @@ const rimColor = (c: Cell) =>
 const lavaColor = (c: Cell): string | undefined =>
   c.crust ? CRUST.top : c.trail ? TRAIL.top : c.deco === 'dampfbank' ? BANK_MAP : undefined;
 
+/**
+ * Farben der Wald-Welt auf der Karte (#147): das Tannendickicht am Rand dunkelgrün wie seine Tannen (`WALD_COLORS.thicket`),
+ * Stamm und Wurzeln des Riesenbaums und die Rinde des hohlen Baumfußes in Rinde (`WALD_COLORS.bark`, oben). So sieht der
+ * Rand nie wie Boden aus (wie bei der Lava-Welt, #125). Die Werte stehen hier, weil der Kern die Daten des Pakets nicht
+ * lädt (worlds/wald/mitwachsen-wald.test.ts hält sie gleich)
+ */
+export const WALD_MAP = { thicket: '#22451f', bark: '#7d5836' } as const;
+const WALD_DECO: Partial<Record<Deco, string>> = {
+  dickicht: WALD_MAP.thicket,
+  riesenstamm: WALD_MAP.bark,
+  wurzel: WALD_MAP.bark,
+  baumfuss: WALD_MAP.bark,
+};
+
+/** Eigene Farbe eines Felds der Lava- oder Wald-Welt (Saum, Weg und Rand; Riesenbaum und Baumfuß); sonst undefined */
+const worldColor = (c: Cell): string | undefined => lavaColor(c) ?? (c.deco ? WALD_DECO[c.deco] : undefined);
+
 /** Farbe eines Felds auf der Karte (auch für Dinge, deren Zeichnung noch lädt: mitwachsen-view.ts) */
 export function mapColor(c: Cell): string {
   if (c.gate) return THEME_COLORS[c.gate].side;
@@ -89,8 +107,8 @@ export function mapColor(c: Cell): string {
   const own = tinted(c);
   if (own) return own;
   if (c.rim) return rimColor(c);
-  const lava = lavaColor(c); // Krustensaum, Rundweg, Dampfbank der Lava-Welt
-  if (lava) return lava;
+  const world = worldColor(c);
+  if (world) return world;
   if (WORLD_GROUND[c.ground]) return WORLD_GROUND[c.ground]!;
   if (c.ground === 'water') return COLORS.water;
   if (c.deco === 'tree') return COLORS.tree;

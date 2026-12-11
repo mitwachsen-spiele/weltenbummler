@@ -6,12 +6,13 @@
 // tiefen Lauf Seeds 1–20 (Regel „Welten bauen ~20 Seeds tief“).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
-import { WALD } from '../../../../data/games/worlds/wald/mitwachsen-wald';
+import { WALD, WALD_COLORS } from '../../../../data/games/worlds/wald/mitwachsen-wald';
+import { WALD_MAP, mapColor } from '../../mitwachsen-map';
 import { glimpse } from '../../mitwachsen-dev';
 import { kesselPlace, standHeight, stegPlace, type World } from '../../mitwachsen-world';
 import { PACK_IDS } from '../../mitwachsen-packs';
 import { WALD_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
-import { placeWald, waldPlan, walkable } from './mitwachsen-wald';
+import { THICKET, cellOf, placeWald, waldPlan, walkable } from './mitwachsen-wald';
 import { WALD_DECOS, waldBoxes } from './mitwachsen-wald-look';
 import { pack } from '.';
 
@@ -181,5 +182,28 @@ describe('Wald-Welt: Paket und Entwickler-Schalter', () => {
         }
     }
     expect(waldBoxes({ h: 1, ground: 'grass', deco: 'rock', region: 'wald', solid: true }, 3, 4)).toBeNull();
+  });
+
+  it('Karte (`mapColor`): Rand dunkelgrün wie das Dickicht, Riesenbaum und Baumfuß in Rinde, nie wie der Waldboden', () => {
+    expect(WALD_MAP).toEqual({ thicket: WALD_COLORS.thicket[0], bark: WALD_COLORS.bark[1] });
+    const kinds = new Map([...waldPlan().values()].map((c) => [c.kind, cellOf(c)]));
+    const floor = mapColor(kinds.get('floor')!);
+    const fixed = { h: 1, ground: 'grass', region: 'wald', solid: true, biome: 'wald' } as const;
+    const seen = {
+      rand: mapColor(THICKET),
+      stamm: mapColor(kinds.get('trunk')!),
+      wurzel: mapColor(kinds.get('root')!),
+      baumfuss: mapColor({ ...fixed, deco: 'baumfuss', garden: true }),
+    };
+    expect(seen).toEqual({
+      rand: WALD_MAP.thicket,
+      stamm: WALD_MAP.bark,
+      wurzel: WALD_MAP.bark,
+      baumfuss: WALD_MAP.bark,
+    });
+    expect(Object.values(seen)).not.toContain(floor);
+    // was man betritt, bleibt Boden: der Wurzelbogen wie der Waldboden auf seiner Höhe (am Hügel)
+    const arch = kinds.get('arch')!;
+    expect(mapColor(arch)).toBe(mapColor({ ...arch, deco: null }));
   });
 });

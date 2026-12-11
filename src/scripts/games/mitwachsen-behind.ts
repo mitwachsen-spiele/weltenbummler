@@ -116,7 +116,9 @@ const MAX_SIDE = 80;
  * solange sie dort höchstens `from` Felder (sonst `LONG_STEG`) hinter dem Ende des Gangs beginnt. Sonst die Lage mit dem kürzesten Steg
  * (Felder geradeaus plus quer, eine Ecke): ihre Hülle in `beyond` und fern dessen, was spätere Welten belegen (`taken`,
  * erst bei Bedarf gerechnet: die Grotte, wie sie ohne diese Lage liegt, so rückt sie nie), ebenso ihr Steg samt Wulst
- * (`turnOf`). `mouth`: so viele Reihen hinter dem Rand ihres Platzes beginnt ihr Boden. Ohne bessere Lage gerade dahinter
+ * (`turnOf`). `mouth`: so viele Reihen hinter dem Rand ihres Platzes beginnt ihr Boden. Ohne bessere Lage gerade dahinter.
+ * `yields` (`Region.yields`, die Wald-Welt): Sie rückt auch, wenn ihre Hülle gerade dahinter in `taken` läge, und ihre
+ * Lage sagt, ob sie samt Steg und Abstand fern von `taken` liegt (`Aside.clear`, #147)
  */
 export function asideOf(
   gang: Gang,
@@ -125,27 +127,59 @@ export function asideOf(
   mouth: number,
   taken: () => Beyond,
   ring: Beyond, // ganz hinter dem Felsring (`beyondRing` in mitwachsen-world.ts)
-  from = LONG_STEG, // ab so vielen Feldern Steg sucht sie (`Region.asideFrom`)
+  { from = LONG_STEG, yields = false }: { from?: number | undefined; yields?: boolean | undefined } = {},
 ): Aside {
   const straight = straightCentre(gang, beyond, room);
   const long = straight - gang.end - room.ry;
   const plain: Aside = { centre: straight, side: 0, turn: gang.end };
-  if (long <= from) return plain;
   const [A, B] = [room.rx + room.gap, room.ry + room.gap];
   let other: Beyond | undefined;
   // je Feld einmal gefragt: Die Lagen überdecken sich fast ganz, und eine große Welt (die Lava-Welt seit Aufgabe 15 von
   // #96, Hülle 36 × 97) prüfte sonst Millionen Felder (bis 5,7 s in Seed 302)
   const near = remember(beyond);
   const free = remember((x, y) => !(other ??= taken())(x, y));
-  for (let cost = 1; cost < long; cost++)
+  // Eine Welt, die ausweicht (`Region.yields`), rückt auch, wenn sie gerade dahinter belegte, was spätere Welten ohne sie
+  // belegen (die Grotte); dann sucht sie weiter als bis zur Länge des geraden Stegs (`YIELD_REACH`)
+  const clash = yields && !plainFree(gang, straight, room, free);
+  if (long <= from && !clash) return yields ? { ...plain, clear: true } : plain;
+  const reach = clash ? Math.max(long, YIELD_REACH) : long;
+  for (let cost = 1; cost < reach; cost++)
     for (let s = 1; s <= Math.min(cost, MAX_SIDE); s++)
       for (const side of [s, -s]) {
         const centre = gang.end + room.ry + cost - s;
         if (!hullClear(gang, side, centre, A, B, near) || !areaFree(gang, side, centre, A, B, free)) continue;
         const turn = turnOf(gang, side, centre, room, mouth, (x, y) => near(x, y) && free(x, y), ring);
-        if (turn !== undefined) return { centre, side, turn };
+        if (turn === undefined) continue;
+        const aside = { centre, side, turn };
+        // ihr Land samt Steg und Abstand (`movedLand`) ganz fern der späteren Welten: Die Grotte bleibt, wo sie ohne sie liegt
+        if (!yields) return aside;
+        if (stegFree(gang, aside, centre - room.ry + mouth, room.gap, free)) return { ...aside, clear: true };
       }
-  return plain;
+  // ohne bessere Lage gerade dahinter; eine Welt, die ausweicht, dort fern der späteren nur, wenn ihre Hülle frei ist
+  return yields && !clash ? { ...plain, clear: true } : plain;
+}
+
+/** Liegt der Steg einer gerückten Welt samt Abstand (wie in `movedLand`) hinter dem Ende des Gangs ganz in `free`? */
+function stegFree(gang: Gang, aside: Aside, mouth: number, gap: number, free: Beyond): boolean {
+  const near = 1 + gap;
+  for (const [u, t] of stegOf(gang, aside, mouth))
+    for (let du = -near; du <= near; du++)
+      for (let dt = -near; dt <= near; dt++) if (t + dt > gang.end && !free(...gang.at(u + du, t + dt))) return false;
+  return true;
+}
+
+/**
+ * So weit (Felder Steg geradeaus plus quer) sucht eine Welt, die ausweicht (`Region.yields`), eine Lage neben ihrem
+ * Gang, wenn sie gerade dahinter belegte, was spätere Welten ohne sie belegen; findet sie keine, bleibt sie gerade dahinter
+ */
+const YIELD_REACH = 120;
+
+/** Liegt die Hülle gerade hinter dem Gang (`hullOf` um `centre`: Fläche samt Abstand und der Steg bis dorthin) in `free`? */
+function plainFree(gang: Gang, centre: number, room: Room, free: Beyond): boolean {
+  const [A, B, side] = [room.rx + room.gap, room.ry + room.gap, gang.half + gang.wall + room.gap];
+  for (let t = gang.end + 1; t < centre; t++)
+    for (let u = -side; u <= side; u++) if (!free(...gang.at(u, t))) return false;
+  return areaFree(gang, 0, centre, A, B, free);
 }
 
 /** `f` mit Gedächtnis: jedes Feld wird nur einmal gefragt */
@@ -272,9 +306,13 @@ export function landOf(
   if (!room || room.bend) return undefined;
   let hull: Beyond | undefined;
   let moved: Beyond | null | undefined;
-  return (x, y) =>
-    (hull ??= hullOf(gang, straightCentre(gang, beyond(), room), room))(x, y) ||
-    !!(moved === undefined ? (moved = movedLand(gang, aside(), room, region?.aside ?? 0)) : moved)?.(x, y);
+  return (x, y) => {
+    const there = moved === undefined ? (moved = movedLand(gang, aside(), room, region?.aside ?? 0)) : moved;
+    // Eine Welt, die ausweicht (`Region.yields`), gibt die Lage gerade hinter dem Gang frei, wenn sie rückt: Dort liegt
+    // vielleicht die Grotte, wie sie ohne sie liegt
+    if (there && region?.yields) return there(x, y);
+    return (hull ??= hullOf(gang, straightCentre(gang, beyond(), room), room))(x, y) || !!there?.(x, y);
+  };
 }
 
 /** Land einer gerückten Welt (`Aside` mit `side`): ihre Hülle dort und ihr Steg samt Wulst und Abstand; sonst null */

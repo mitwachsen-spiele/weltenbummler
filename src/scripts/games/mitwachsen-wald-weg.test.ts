@@ -1,87 +1,72 @@
-// Weg vom Ende des Gangs zum Waldbett und Lage der früheren Welten (#147, Aufgabe 1, Plan docs/games/waldwelt.md), zu
-// Fuß in der gebauten Welt gezählt: vom Ende des Gangs über den Waldweg (gerade oder mit Ecke, wenn der Wald neben seinem
-// Gang liegt) bis neben das Bett. Gemessen über Seeds 1–900 (docs/games/waldwelt.md, Aufgabe 1); geprüft im tiefen Lauf
-// über 1–100 und die gemessenen Ausnahmen, sonst über die üblichen Seeds. Dazu: Der Wald weicht selbst aus
-// (`Region.yields`): Wolken- und Lava-Welt liegen mit ihm, wo sie ohne ihn liegen. Hier im Kern statt in worlds/wald/,
-// wie mitwachsen-lava-weg.test.ts.
+// Weg vom Ende des Gangs zum Waldbett (#147, Aufgabe 1, Plan docs/games/waldwelt.md), zu Fuß gezählt: vom Ende des
+// Gangs über den Waldweg (gerade oder mit Ecke, wenn der Wald neben seinem Gang liegt) bis neben das Bett. Im tiefen
+// Lauf über alle Seeds 1–900, sonst über die üblichen Seeds. Damit 900 Seeds in die Frist passen, baut der Test nur die
+// Wald-Welt samt Waldweg (`kesselBuild`); dass das derselbe Weg ist wie in der ganzen Welt, prüft er an den üblichen
+// Seeds. Lage der früheren Welten mit dem Wald: mitwachsen-wald-lage.test.ts. Hier im Kern statt in worlds/wald/, wie
+// mitwachsen-lava-weg.test.ts.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { GateId, Point } from '../../data/games/mitwachsen';
 import { tryLive } from '../../data/games/mitwachsen-live';
 import { DIRS } from '../../lib/games/front';
-import { canStep, kesselPlace, type World } from './mitwachsen-world';
-import {
-  LAVA_PACK,
-  SAMPLE_SEEDS,
-  WALD_PACK,
-  WOLKEN_PACK,
-  seedChunks,
-  seedRange,
-  seedsFor,
-  worldOf,
-} from './test-worlds';
+import type { Cell } from './mitwachsen-cell';
+import { canStep, kesselBuild, kesselPlace } from './mitwachsen-world';
+import { SAMPLE_SEEDS, WALD_PACK, seedChunks, seedRange, seedsFor, worldOf } from './test-worlds';
 
 beforeAll(() => tryLive('wald'));
 afterAll(() => tryLive('wald', false));
 
 /**
- * Höchstens so viele Schritte vom Ende des Gangs ins Bett, wenn der Wald gerade hinter seinem Gang liegt (Entwurf D:
- * „höchstens 15 bis 20 Schritte hinter dem Ende des Gangs“): gemessen über Seeds 1–900 in 505 von 524 Seeds 14 bis 22,
- * im Median 16; 21 und 22 nur, wo die Höhlung des Baumfußes zum Weg hin liegt (man geht um sie herum)
+ * Höchstens so viele Schritte vom Ende des Gangs ins Bett (Entwurf D: „höchstens 15 bis 20 Schritte hinter dem Ende des
+ * Gangs“). Gemessen über Seeds 1–900, wo der Wald gerade hinter seinem Gang liegt (392 Seeds): 15 bis 20, im Median 16,
+ * außer `OPEN`
  */
-const STRAIGHT = 22;
-/** ebenso, wenn er neben seinem Gang liegt (376 von 900 Seeds, gemessen 12 bis 80 außer in `FAR`, im Median 34) */
+const MAX = 20;
+/**
+ * Offen, der Vater entscheidet vor dem Merge (#147): Seeds, in denen das Bett weiter als `MAX` hinter dem Gang liegt,
+ * mit dem gemessenen Weg. Der Wald liegt dort neben seinem Gang (`Gang.aside`, 508 von 900 Seeds: 13 bis 171 Schritte,
+ * im Median 38, nur 43 höchstens 20) oder gerade dahinter, aber weiter draußen, weil sein Platz erst dort frei ist und
+ * daneben keiner (10 Seeds, 21 bis 148). Der Weg folgt dem Steg bis zur Mündung vorn; kürzer ginge es nur mit einer
+ * Mündung zum Gang hin (docs/games/waldwelt.md, „Bett hinter dem Gang“). Bis zur Entscheidung hält der Test hier die
+ * Messung: neben dem Gang höchstens `ASIDE`, die weiteren je Seed (`FAR`, gemessen plus eins)
+ */
 const ASIDE = 80;
-/**
- * Seeds, in denen der Weg länger ist (je Seed gemessen): gerade hinter dem Gang, wo sein Platz erst weiter draußen frei
- * ist und daneben keiner (19 Seeds, 23 bis 147 Schritte), oder neben dem Gang weit draußen (9 Seeds, 82 bis 168); je
- * Seed gemessen plus eins.
- * Offen in docs/todo.md: Der Vater entscheidet (wie bei der Lava-Welt, #111); zur Öffnung fährt der Traktor bis ans
- * Bett (Aufgabe 9), niemand muss laufen
- */
 const FAR: ReadonlyMap<number, number> = new Map([
-  [66, 169],
-  [423, 168],
-  [96, 156],
-  [312, 155],
-  [370, 154],
-  [495, 148],
-  [777, 136],
-  [67, 116],
-  [513, 113],
-  [729, 106],
-  [260, 86],
-  [231, 83],
-  [172, 82],
-  [245, 80],
-  [49, 75],
-  [431, 73],
-  [138, 71],
-  [450, 70],
-  [643, 64],
-  [184, 53],
-  [434, 52],
-  [356, 50],
-  [421, 45],
-  [178, 34],
-  [635, 27],
-  [276, 26],
-  [647, 24],
-  [493, 24],
+  // neben dem Gang, über `ASIDE`
+  [66, 172],
+  [423, 164],
+  [312, 160],
+  [96, 159],
+  [370, 156],
+  [67, 117],
+  [513, 114],
+  [245, 112],
+  [729, 107],
+  [138, 102],
+  [431, 99],
+  [184, 86],
+  [231, 85],
+  // gerade hinter dem Gang, weiter draußen
+  [495, 149],
+  [777, 137],
+  [260, 84],
+  [172, 83],
+  [49, 73],
+  [450, 71],
+  [356, 51],
+  [178, 32],
+  [635, 28],
+  [446, 22],
 ]);
-/** Von der Mündung höchstens so viele Schritte ins Bett (gemessen 9 bis 13 je nach Lage der Höhlung zum Tor) */
-const MOUTH_BED = 13;
-/**
- * Seeds, in denen Wolken- oder Lava-Welt in Aufgabe 0 wegen einer Gegend `wald` neben ihren Gang rückten (Wege vom Gang
- * zum Bett bis 187 Schritte); seit `Region.yields` liegen sie dort, wo sie ohne den Wald liegen
- */
-const MOVED = [16, 82, 123, 176, 333, 510, 533, 741, 829, 140, 155, 341, 588, 590, 666, 761, 877];
+/** Von der Mündung höchstens so viele Schritte ins Bett (gemessen 9, liegt die Höhlung zur Mündung hin 10) */
+const MOUTH_BED = 10;
 
 const OPEN: GateId[] = ['wald'];
 const key = ([x, y]: Point) => `${x},${y}`;
+const stand = (c: Cell | undefined) => !!c && !c.solid && !c.gate && c.ground !== 'water';
 
 /** Schritte zu Fuß von `from` bis neben `goal` (der letzte Schritt hinein zählt mit; -1 ohne Weg) */
-function stepsTo(w: World, from: Point, goal: Point): number {
-  const seen = new Map([[key(from), 0]]);
+function stepsTo(step: (p: Point, q: Point) => boolean, from: Point, goal: Point, first = 0): number {
+  const seen = new Map([[key(from), first]]);
   const queue: Point[] = [from];
   for (let i = 0; i < queue.length; i++) {
     const p = queue[i]!;
@@ -89,60 +74,63 @@ function stepsTo(w: World, from: Point, goal: Point): number {
     if (Math.abs(p[0] - goal[0]) + Math.abs(p[1] - goal[1]) === 1) return d + 1;
     for (const [dx, dy] of Object.values(DIRS)) {
       const q: Point = [p[0] + dx, p[1] + dy];
-      if (seen.has(key(q)) || !canStep(w, OPEN, ...p, ...q)) continue;
+      if (seen.has(key(q)) || !step(p, q)) continue;
       seen.set(key(q), d + 1);
       if (seen.size < 60000) queue.push(q);
     }
   }
   return -1;
 }
-const placeOf = (seed: number) =>
-  kesselPlace(seed, WALD_PACK) as unknown as { side: number; at: (u: number, v: number) => Point };
 
-const SEEDS = seedsFor([...seedRange(1, 100), ...FAR.keys()], [...SAMPLE_SEEDS, 635]);
+/**
+ * Weg vom Ende des Gangs ins Bett und von der Mündung ins Bett, in der Wald-Welt allein (`kesselBuild`): Der erste
+ * Schritt geht vom Ende des Gangs auf den Waldweg; gezählt wie in der Welt (eine Stufe hinauf, hinab immer)
+ */
+function walkOf(seed: number) {
+  const { map, bed, gang } = kesselBuild(seed, WALD_PACK);
+  const step = ([px, py]: Point, [qx, qy]: Point) => {
+    const [a, b] = [map.get(key([px, py])), map.get(key([qx, qy]))];
+    return stand(a) && stand(b) && b!.h - a!.h <= 1;
+  };
+  const place = kesselPlace(seed, WALD_PACK) as unknown as { side: number; at: (u: number, v: number) => Point };
+  return {
+    gate: stepsTo(step, gang.at(0, gang.end + 1), bed, 1),
+    mouth: stepsTo(step, place.at(0, -35), bed),
+    side: place.side,
+  };
+}
+
+/** Seed 4: gerade hinter dem Gang, die Mündung im Norden (`WALD.bedTurned`) */
+const SEEDS = seedsFor(seedRange(1, 900), [...SAMPLE_SEEDS, 4, 635, 812, 446]);
 
 describe('Weg vom Gang zum Waldbett (Aufgabe 1, Entwurf D „Bett ≤ 20 hinter dem Gang“)', () => {
   it('die üblichen Seeds haben beide Lagen: gerade hinter dem Gang und daneben', () => {
-    expect(placeOf(7).side).toBe(0);
-    expect(placeOf(1).side).not.toBe(0);
+    expect(walkOf(2).side).toBe(0);
+    expect(walkOf(1).side).not.toBe(0);
   });
 
-  it.each(seedChunks(SEEDS, 10))(
-    'Seeds $label: zu Fuß vom Ende des Gangs bis ans Bett, von der Mündung höchstens 13 Schritte',
-    ({ seeds }) => {
-      const bad: string[] = [];
-      for (const seed of seeds) {
-        const w = worldOf(seed, [WALD_PACK]); // nur ihr Paket: Lage und Weg hängen nicht an den anderen
-        const g = w.gates.get('wald')!;
-        const end: Point = [g.mid[0] + g.out[0] * g.deep, g.mid[1] + g.out[1] * g.deep];
-        const n = stepsTo(w, end, w.homes.wald.bed);
-        const place = placeOf(seed);
-        const max = FAR.get(seed) ?? (place.side ? ASIDE : STRAIGHT);
-        if (n < 0 || n > max) bad.push(`Seed ${seed}: ${n} Schritte (höchstens ${max})`);
-        const m = stepsTo(w, place.at(0, -35), w.homes.wald.bed);
-        if (m < 0 || m > MOUTH_BED) bad.push(`Seed ${seed}: von der Mündung ${m} Schritte ins Bett`);
-      }
-      expect(bad).toEqual([]);
-    },
-  );
-});
+  it('der Weg in der Wald-Welt allein ist derselbe wie in der ganzen Welt', () => {
+    const bad: string[] = [];
+    for (const seed of [...SAMPLE_SEEDS, 4]) {
+      const w = worldOf(seed, [WALD_PACK]); // nur ihr Paket: Lage und Weg hängen nicht an den anderen
+      const g = w.gates.get('wald')!;
+      const end: Point = [g.mid[0] + g.out[0] * g.deep, g.mid[1] + g.out[1] * g.deep];
+      const whole = stepsTo((p, q) => canStep(w, OPEN, ...p, ...q), end, w.homes.wald.bed);
+      const alone = walkOf(seed).gate;
+      if (whole !== alone) bad.push(`Seed ${seed}: ${alone} statt ${whole} Schritte`);
+    }
+    expect(bad).toEqual([]);
+  });
 
-describe('Der Wald weicht selbst aus (`Region.yields`): frühere Welten bleiben, wo sie ohne ihn liegen', () => {
-  const where = (seed: number) =>
-    [WOLKEN_PACK, LAVA_PACK].map((p) => {
-      const { bed, side } = kesselPlace(seed, p) as { bed: Point; side?: number };
-      return `${p.id} ${key(bed)} ${side ?? 0}`;
-    });
-  it.each(seedChunks(seedsFor([...seedRange(1, 100), ...MOVED], [...SAMPLE_SEEDS, 16, 123, 588, 761]), 40))(
-    'Seeds $label: Wolken- und Lava-Welt liegen mit und ohne Wald gleich',
+  it.each(seedChunks(SEEDS, 50))(
+    `Seeds $label: zu Fuß vom Ende des Gangs höchstens ${MAX} Schritte ins Bett, von der Mündung höchstens ${MOUTH_BED}`,
     ({ seeds }) => {
       const bad: string[] = [];
       for (const seed of seeds) {
-        tryLive('wald', false);
-        const without = where(seed);
-        tryLive('wald');
-        const within = where(seed);
-        if (within.join() !== without.join()) bad.push(`Seed ${seed}: ${within.join()} statt ${without.join()}`);
+        const { gate, mouth, side } = walkOf(seed);
+        const max = FAR.get(seed) ?? (side ? ASIDE : MAX);
+        if (gate < 0 || gate > max) bad.push(`Seed ${seed}: ${gate} Schritte (höchstens ${max})`);
+        if (mouth < 0 || mouth > MOUTH_BED) bad.push(`Seed ${seed}: von der Mündung ${mouth} Schritte ins Bett`);
       }
       expect(bad).toEqual([]);
     },

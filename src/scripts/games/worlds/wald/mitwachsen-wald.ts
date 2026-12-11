@@ -23,7 +23,7 @@ import {
 } from '../../../../data/games/worlds/wald/mitwachsen-wald';
 import type { Cell } from '../../mitwachsen-cell';
 import { placeHome, type Homestead } from '../../mitwachsen-home';
-import { stegOf, straightCentre } from '../../mitwachsen-behind';
+import { gangCoords, stegOf, straightCentre } from '../../mitwachsen-behind';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 
 const { rx, ry } = WALD.shape;
@@ -179,12 +179,14 @@ export function waldPlan(): ReadonlyMap<string, PlanCell> {
   for (const p of rootSpots()) set(p, 'root');
   for (const p of archSpots()) set(p, 'arch');
   set(WALD.brook.spring, 'rock'); // Moosfelsen an der Quelle
-  // was eben und frei bleibt: Zuhause, Station der Eichelgondel, Wurzelbogen samt Zugang, Klangstein des Tors
+  // was eben und frei bleibt: Zuhause (an beiden Plätzen des Betts), Station der Eichelgondel, Wurzelbogen samt Zugang,
+  // Klangstein des Tors
   const keep = (p: Spot) => {
     const c = out.get(key(...p));
     if (c && (c.kind === 'floor' || c.kind === 'path' || c.kind === 'arch')) c.keep = true;
   };
-  for (const c of out.values()) if (Math.hypot(c.u - WALD.bed[0], c.v - WALD.bed[1]) <= WALD.home) keep([c.u, c.v]);
+  for (const c of out.values())
+    if ([WALD.bed, WALD.bedTurned].some((b) => Math.hypot(c.u - b[0], c.v - b[1]) <= WALD.home)) keep([c.u, c.v]);
   pad(WALD.station.at, WALD.station.r).forEach(keep);
   for (const [u, v] of archSpots()) pad([u, v], 1).forEach(keep);
   keep(WALD.gateStone);
@@ -244,6 +246,15 @@ export const walkable = (c: PlanCell | undefined): c is PlanCell =>
 type Place = KesselPlace & { centre: number; side: number; turn: number; at: (across: number, out: number) => Point };
 
 /**
+ * Platz des Betts im Grundriss: `WALD.bed`, außer die Höhlung (im Norden des Betts, `HOMES.wald.shelter`) läge zur
+ * Mündung hin, also Norden im Grundriss nach vorn (zum Gang, `v` kleiner): dann `WALD.bedTurned`
+ */
+export function bedSpot(gang: Pick<Gang, 'at'>): Spot {
+  const [x, y] = gang.at(0, 0);
+  return gangCoords(gang, [x, y - 1])[1] < 0 ? WALD.bedTurned : WALD.bed;
+}
+
+/**
  * Wo die Wald-Welt liegt: Bett und alle Felder samt Tannendickicht (ohne sie zu bauen); hängt nicht vom Seed ab. Gerade
  * hinter dem Gang oder, wenn der Kern sie gerückt hat (`Gang.aside`, wie Wolken- und Lava-Welt), neben ihm
  */
@@ -251,7 +262,7 @@ export function placeWald(_seed: number, gang: Gang, beyond: Beyond): Place {
   const { centre, side, turn } = gang.aside ?? { centre: straightCentre(gang, beyond, WALD_ROOM), side: 0, turn: 0 };
   const at = (u: number, v: number) => gang.at(side + u, centre + v);
   const cells = [...waldPlan().values()].map((c) => at(c.u, c.v));
-  return { bed: at(...WALD.bed), cells, centre, side, turn, at };
+  return { bed: at(...bedSpot(gang)), cells, centre, side, turn, at };
 }
 
 const base = (h: number): Cell => ({ h, ground: 'grass', deco: null, region: 'wald', solid: false, biome: 'wald' });
@@ -311,7 +322,7 @@ export function buildWald(
   for (let t = gang.depth + 1 + Math.floor((gang.end - gang.depth) / 2); t <= gang.end; t++)
     for (let u = -gang.half - gang.wall; u <= gang.half + gang.wall; u++) realm.add(key(...gang.at(u, t)));
   const home = placeHome('wald', bed);
-  homeGround(home, put);
+  homeGround(home, map, onSteg, put);
   const reach = reachOf(home.wake, map);
   // was man nicht erreicht, wird Dickicht: keine Ecke, die man sieht, aber nie betritt
   for (const k of realm) {
@@ -369,13 +380,23 @@ function steg(
  * Waldgras, Bett, Futtertrog und Wassertrog aus Holz wie auf der Lichtung, dahinter die Höhlung des Baums (Unterstand,
  * vorn offen; Rückwand und Seiten aus Rinde, `baumfuss`, fest). Baumhaus, Laterne und Blätterdecke zeichnet Aufgabe 3
  */
-function homeGround(h: Homestead, put: (p: Point, c: Cell) => void) {
+function homeGround(
+  h: Homestead,
+  map: ReadonlyMap<string, Cell>,
+  steg: ReadonlySet<string>,
+  put: (p: Point, c: Cell) => void,
+) {
   const [bx, by] = h.bed;
   const meadow = (): Cell => ({ ...base(WALD.floor), garden: true });
   const fixed = (deco: Cell['deco']): Cell => ({ ...meadow(), deco, solid: true });
+  // die Wiese nur auf dem Waldboden: Liegt das Bett an der Mündung (`WALD.bedTurned`), bleiben das Dickicht davor und
+  // der Waldweg vom Gang, wie sie sind
   for (let dy = -h.meadow; dy <= h.meadow; dy++)
-    for (let dx = -h.meadow; dx <= h.meadow; dx++)
-      if (Math.hypot(dx, dy) <= h.meadow + 0.5) put([bx + dx, by + dy], meadow());
+    for (let dx = -h.meadow; dx <= h.meadow; dx++) {
+      const k = key(bx + dx, by + dy);
+      if (Math.hypot(dx, dy) <= h.meadow + 0.5 && map.get(k)?.deco !== 'dickicht' && !steg.has(k))
+        put([bx + dx, by + dy], meadow());
+    }
   put(h.bed, { ...base(WALD.floor), deco: 'bed', solid: true });
   put(h.food, fixed('trough'));
   put(h.water, fixed('watertrough'));

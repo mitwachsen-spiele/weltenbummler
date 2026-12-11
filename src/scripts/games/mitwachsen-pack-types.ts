@@ -37,7 +37,16 @@ export type Gang = {
  * ihr Steg wäre bis 184 Felder lang): Mitte bei t = `centre`, quer um `side` Felder versetzt; ihr Steg biegt in der
  * Reihe `turn` quer zur Seite (`stegOf` in mitwachsen-behind.ts). Ohne Versatz (`side` 0) liegt sie gerade dahinter
  */
-export type Aside = { centre: number; side: number; turn: number };
+export type Aside = {
+  centre: number;
+  side: number;
+  turn: number;
+  /**
+   * Nur bei einer Welt, die ausweicht (`Region.yields`, die Wald-Welt): Sie liegt samt Steg und Abstand fern dessen, was
+   * die späteren Welten ohne sie belegen (die Grotte); dann suchen diese ihren Platz, als gäbe es sie nicht (`roomOf`)
+   */
+  clear?: true;
+};
 
 /** Lage einer Welt hinter ihrem Gang: ihr Bett und alle Felder samt Klippen (wo ihre Mitte liegt, weiß nur ihr Paket) */
 export type KesselPlace = { bed: Point; cells: readonly Point[] };
