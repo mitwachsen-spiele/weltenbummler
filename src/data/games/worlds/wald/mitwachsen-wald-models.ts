@@ -279,15 +279,24 @@ for (const id of Object.keys(WALD_MODELS) as WaldSpeciesId[]) {
  * Der junge Specht, wie er aus seinem Loch im Riesenbaum schaut (Ruhehaltung `Species.roost`, Sitzplatz `Cell.perch`
  * auf dem Feld vor dem Loch, Blick `Cell.perchDir` vom Stamm weg): nur Kopf mit Kappe, Wangen und Schnabel und ein
  * Streifen weißer Brust, nach hinten bis an den Stamm gerückt, unten auf Höhe 0 (die Ansicht hängt ihn an die Höhe des
- * Lochs). So sitzt er im Loch, der Körper steckt im Stamm
+ * Lochs). So sitzt er im Loch, der Körper steckt im Stamm. Etwas größer (`PEEK`), damit man ihn im Loch gut sieht
  */
+const PEEK = 1.4;
 export const SPECHT_PEEK: readonly Part[] = dress(
   (
     [
       [0.1, -0.06, 0.24, 0.01, 0.12, 0.06, C.white], // ein Streifen weißer Brust unter dem Kopf
       ...SPECHT_HEAD,
     ] as Part[]
-  ).map(([f, r, z, ...rest]): Part => [f - 0.41, r, z - 0.24, ...rest]), // knapp vor den Plättchen des Lochs
+  ).map(([f, r, z, w, d, h, ...rest]): Part => [
+    f * PEEK - 0.41, // knapp vor den Plättchen des Lochs
+    r * PEEK,
+    (z - 0.24) * PEEK,
+    w * PEEK,
+    d * PEEK,
+    h * PEEK,
+    ...rest,
+  ]),
   all([C.black, C.blackTop], FELL),
 );
 

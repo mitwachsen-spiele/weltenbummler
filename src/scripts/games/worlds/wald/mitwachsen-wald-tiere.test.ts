@@ -280,7 +280,7 @@ describe('Feinheit und Farben der Tiere der Wald-Welt', () => {
     const front = Math.max(...SPECHT_PEEK.map((p) => p[0] + p[3]));
     expect(back).toBeGreaterThan(-0.5); // knapp vor der Fläche des Stamms (Plättchen des Lochs)
     expect(back).toBeLessThan(-0.4);
-    expect(front).toBeLessThan(-0.15); // ragt nur ein kleines Stück aus dem Loch
+    expect(front).toBeLessThan(-0.1); // ragt nur ein kleines Stück aus dem Loch
     const z = SPECHT_PEEK.map((p) => [p[2], p[2] + p[5]] as const);
     expect(Math.min(...z.map(([a]) => a))).toBeGreaterThanOrEqual(-1e-9);
     expect(Math.max(...z.map(([, b]) => b))).toBeLessThan(0.52); // passt in das Loch (0,52 hoch)
