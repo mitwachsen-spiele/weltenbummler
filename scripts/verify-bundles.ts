@@ -181,7 +181,9 @@ export const RULES: Rule[] = [
       // Blätterdecke); Aufgabe 4: die acht Tierarten (Modelle, Lieblingsorte, Spechte im Riesenbaum, Begegnung, Biberburg,
       // Weidenstumpf, Eicheln im Futtertrog); Aufgabe 5: die Orte, die antworten (Wurzelbogen, Rindenschiffchen,
       // Laubhaufen, Klanghölzer, Zahlenpfad, Beerenhecken; Regeln, Bild und Töne), begehbare Wurzeln, niedriger Baum;
-      // hinter `WALD_LIVE`, bis Aufgabe 9 nur per Entwickler-Schalter
+      // Aufgabe 6: die Eichelgondel (Runde, Station, Baumscheiben, Modell, Bild und Töne; dazu erstmals die gemeinsamen
+      // Teile curve, flight, glide-clock und track, die der Kern nicht lädt); hinter `WALD_LIVE`, bis Aufgabe 9 nur per
+      // Entwickler-Schalter
       { chunks: /\/welt-wald\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-wald-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wald)\.[\w-]+\.js$/ },
@@ -191,8 +193,9 @@ export const RULES: Rule[] = [
     // Grenze), darum gemessen + 10 %; gemessen 15,6 KB (16 020 Bytes, 11.12.2026, Aufgabe 3 Feine Bäume: über der
     // Grenze), darum gemessen + 10 %; gemessen 25,4 KB (26 022 Bytes, 11.12.2026, Aufgabe 4 Tiere: über der Grenze),
     // darum gemessen + 10 %; gemessen 41,9 KB (42 912 Bytes, 11.12.2026, Aufgabe 5 Orte: über der Grenze), darum
-    // gemessen + 10 %
-    budget: 46.1 * 1024,
+    // gemessen + 10 %; gemessen 65,5 KB (67 023 Bytes, 11.12.2026, Aufgabe 6 Eichelgondel: über der Grenze; gut 12 KB
+    // eigene Teile, gut 10 KB gemeinsame Teile der Fahrten im Bild, die das Paket erstmals braucht), darum gemessen + 10 %
+    budget: 72.0 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
