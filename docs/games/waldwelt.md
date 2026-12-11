@@ -43,7 +43,7 @@ Alles entsteht hinter `WALD_LIVE` (aus bis Aufgabe 11) und `?entwickler=wald`; m
 | Nr. | Aufgabe | Inhalt | Prüfung |
 | --- | --- | --- | --- |
 | 0 | Schalter, Messung, Budget | `WALD_LIVE` (aus) in `LIVE_IDS`, `liveOn`/`tryLive`, `?entwickler=wald`, `OPENING.wald`; Verschiebung durch `wald` vor `hoehle` über 900 Seeds gemessen; Planzahlen (gebaut, unten) | Abdruck-Test, Messbericht mit Satz zur Welt des Kindes |
-| 1 | Gegend, Grundriss und Bäume | `REGIONS.wald` (Kessel, `room`), Riesenbaum-Hügel, Ringweg, Bach mit Trittsteinen und Damm, Teich, Zuhause in `mitwachsen-homes.ts` (Bett ebenerdig im Baumfuß), Baumgruppen als Hüllen aus `TREE_HULL` | 900 Seeds mit Bäumen: begehbar 3 400–4 000, weitester Weg ≤ 80, Bett ≤ 20 hinter dem Gang, Umweg ≤ 1,5 × Luftlinie, Bach berührt weder Rand noch Mitte, Stufen ≤ 1; Wege zu Wolken- und Lava-Bett (unten, „Offen für Aufgabe 1“) |
+| 1 | Gegend, Grundriss und Bäume (**gebaut**, unten) | `REGIONS.wald` (Kessel, `room`), Riesenbaum-Hügel, Ringweg, Bach mit Trittsteinen und Damm, Teich, Zuhause in `mitwachsen-homes.ts` (Bett ebenerdig im Baumfuß), Baumgruppen als Hüllen aus `TREE_HULL` | 900 Seeds mit Bäumen: begehbar 3 400–4 000, weitester Weg ≤ 80, Bett ≤ 20 hinter dem Gang, Umweg ≤ 1,5 × Luftlinie, Bach berührt weder Rand noch Mitte, Stufen ≤ 1; Wege zu Wolken- und Lava-Bett (unten, „Offen für Aufgabe 1“) |
 | 2 | Rand | Tannendickicht aus instanzierten Quadern, flache Dachplatte, Nebel, Rand-Ton in `mitwachsen-edge.ts` | Rand, Boden und Weg in 2D deutlich verschieden, nichts Fremdes sichtbar |
 | 3 | Feine Bäume und Leistung | Riesenbaum als feines Modell mit Hülle, höchstens etwa 110 feine Bäume, Instanzen, Kronen über Figur, Tieren und Gondel durchsichtig | Bildrate in 2D und 3D, Hüllen-Test, Figur und Tier unter jeder Krone sichtbar |
 | 4 | Tiere | `src/data/games/mitwachsen-wald.ts`, 8 Arten zu je 4, Lieblingsorte, Töne, Modelle unter `worlds/wald/`; der Eichelhäher füllt den Futtertrog | Dopplung gegen alle Arten-Listen, ein Ton je Treffen (Pentatonik) |
@@ -115,3 +115,50 @@ Keine Grenze ändert sich in Aufgabe 0: Der Schalter und die Liste kosten im Ker
 ### Tests
 
 `mitwachsen-wald-live.test.ts` (Schalter, Tor bleibt zu, Platzhalter-Gegend ohne Platz, `OPENING`, Abdrücke ohne Schalter: Seeds 1, 42, 48, 123 mit Eis-Welt und Grotte, 7 ohne Pakete, 1 mit Lava-Welt, dazu die ganze Welt des Kindes mit ganz gebautem Gleis in den Seeds 7 und 339 (Grotte und Gleis rücken mit dem Wald), 16 (Wolkenwelt rückt) und 588 (Lava-Welt rückt); der Blick hinein ändert bis Aufgabe 1 nichts), `mitwachsen-dev.test.ts` (`?entwickler=wald`), `mitwachsen-lava-live.test.ts` (`LIVE_IDS`).
+
+## Aufgabe 1: Gegend, Grundriss und Bäume (#147, 11.12.2026)
+
+Gebaut hinter `WALD_LIVE` (aus); zu sehen mit `?entwickler=wald` (holt das Paket, die Figur wacht im Waldbett auf, gespeichert wird nichts). Das Tor im Spechtbaum bleibt zu.
+
+### Gegend und Lage
+
+- Gegend `wald` in `REGION_IDS`/`REGIONS` vor `hoehle`, `room` 38 × 39 mit Abstand 2 (`WALD_ROOM`: Fläche 35 × 36, Tannendickicht 3). Der Entwurf nannte 80 × 84 Felder samt Rand; gebaut ist sein Ausweg `ry 36`, sonst lägen die hinteren Ecken über 80 Schritte vom Bett.
+- Lage wie Wolken- und Lava-Welt: gerade hinter dem Gang (`straightCentre`) oder, wäre der Weg dort länger als 4 Felder (`asideFrom: 4`), neben dem Gang (`aside: 4`, `Gang.aside`).
+- **Der Wald weicht selbst aus** (`Region.yields`, neu): Frühere Welten, die neben ihren Gang rücken, meiden sein Land nicht mehr (`takenAfter`), und spätere Welten werden für ihre Suche so reserviert, als gäbe es ihn nicht (`roomOf` ohne `moved`). Er selbst meidet deren Land und rückt neben seinen Gang. Gemessen über Seeds 1–900 mit der ganzen Welt des Kindes (alle Pakete, ganz gebautes Gleis): **Wolken- und Lava-Welt liegen in allen 900 Seeds genau dort, wo sie ohne den Wald liegen** (in Aufgabe 0 rückten sie in 17 Seeds, bis 187 Schritte vom Gang zum Bett). Damit ist der erste Teil von „Offen für Aufgabe 1“ gelöst.
+- Die Grotte rückt mit dem Wald in 157 von 900 Seeds (Weg vom Gang zum Höhlenbett dort im Median 43 → 65 Schritte); über 80 Schritte liegt das Höhlenbett in 56 statt 36 Seeds (gezählt vom Ende des Gangs bis neben das Bett), am weitesten Seed 339 (34 → 242). Das bleibt offen (die Grotte darf als letzte Welt um die Ecke, ihr Platz ist, was die anderen lassen); spätestens vor dem Freischalten entscheidet der Vater, ob sie selbst kürzer werden soll.
+
+### Grundriss (`waldPlan`, unabhängig vom Seed)
+
+Alle Lagen [quer, vom Riesenbaum weg], das Tor im Süden (`WALD` in `src/data/games/worlds/wald/mitwachsen-wald.ts`).
+
+- **Fläche:** Ellipse 35 × 36 um den Riesenbaum, die beiden hinteren Ecken abgeschnitten (|quer| + Norden ≤ 44). Ringsum 3 Felder **Tannendickicht** (`dickicht`, fest, Gegend `border`; dunkle Tannen auf hellem Moossaum als Platzhalter, Aufgabe 2 baut den Rand aus).
+- **Riesenbaum:** Stamm 6 × 6 (`riesenstamm`, fest, 5 Blöcke hohe Rinde; die Krone kommt mit Aufgabe 3) auf einem flachen **Hügel** (Halbmesser 10, eine Stufe). Vier kurze Wurzeln schräg (`wurzel`, fest), die große Wurzel nach Westen mit dem **Wurzelbogen** (`wurzelbogen`, drei Felder begehbar, darüber ein Bogen aus Rinde). **Station der Eichelgondel** am Südfuß (0, −8), 3 × 3 frei und eben auf dem Hügel.
+- **Ringweg:** Halbmesser 20, drei Felder breit, Boden `path` (Laub und Sand wie der Waldweg vor dem Tor). Ein **Waldweg** führt von der Mündung an der Wiese des Betts vorbei an den Ring.
+- **Waldbett im hohlen Baumfuß** (−3, −29), ebenerdig: Wiese (Halbmesser 6), Futtertrog und Wassertrog aus Holz wie auf der Lichtung, hinter dem Bett die Höhlung des Baums als Unterstand (`HOMES.wald`: 7 × 3 Felder `roof`, vorn offen), Rückwand und Seiten aus Rinde (`baumfuss`, Mitte der Rückwand `shelterStem`). Alles auf einem Boden; Baumhaus, Laterne und Blätterdecke zeichnet Aufgabe 3.
+- **Bach:** von der Quelle am **Moosfelsen** (23, 15) nach Süden bis in den **Biberteich** (Ellipse 4,2 × 3,6 um (25, −11)), etwa 22 Felder lang, eine Stufe tiefer, nie begehbar. Ganz im Osten außerhalb des Rings: Er berührt weder Rand (mindestens zwei Felder Boden) noch Mitte; um Quelle und Teich herum ist Boden. Hinüber über die **Trittsteine** (Reihe 5, `trittstein`) und den **Biberdamm** gleich vor dem Teich (Reihe −6, `biberdamm`, Äste).
+- **Gegenden:** Blätterlichtung links (offen, ohne Baum), Eichenhain links hinten, Kauzbaum hinten (eine alte Eiche), Tannenecke rechts hinten (die größte Tanne in ihrer Mitte).
+- **Bäume:** 94 feine Bäume (`tree`: Eiche, Birke, Tanne, Herbstbaum, nie der rote) in 28 Gruppen an den Orten (`WALD.groves`), fest gesetzt. Jeder steht auf Waldboden, mindestens zwei Felder vom Weg, alle acht Nachbarn frei (kein Durchgang zu, keine Sackgasse); keine Hülle (`TREE_HULL`) reicht über den Weg.
+
+### Gemessen
+
+| Prüfung (Entwurf) | gemessen |
+| --- | --- |
+| begehbar 3 400–4 000 Felder, mit den Bäumen | 3 522 |
+| kein Feld weiter als 80 Schritte vom Bett | 77 (ganz hinten am Kauzbaum) |
+| Bett hinter der Mündung | 8 Schritte im Grundriss, 9–13 in der Welt (je nach Lage der Höhlung zum Tor) |
+| Umweg ≤ 1,5 × Luftlinie (Schritte über Eck) | vom Bett zu jedem Feld außerhalb des Hügels höchstens 1,50 (gleich hinter dem Stamm), von Ort zu Ort höchstens 1,33 |
+| Bach berührt weder Rand noch Mitte | ja; 101 Felder Wasser samt Trittsteinen und Damm |
+| Stufen ≤ 1 | ja (Hügel eine Stufe, Wasser eine tiefer) |
+| keine Sackgasse | ja |
+| Bett ≤ 20 hinter dem Gang | in 518 von 900 Seeds; gerade hinter dem Gang (524 Seeds) 14–22, im Median 16, außer 19 Seeds (23–147); neben dem Gang (376 Seeds) 12–80, im Median 34, außer 9 Seeds (82–168) |
+
+**Bett hinter dem Gang (offen):** Wie bei der Lava-Welt (#111) liegt der Platz hinter dem Tor oft nicht gerade frei; dann rückt der Wald neben seinen Gang, und der Waldweg führt um die Ecke. Kürzer ginge es nur mit einem Wald, dessen Mündung zum Gang zeigt (die Rechnung im Kern kennt nur Mündungen nach vorn). Für das Kind zählt vor allem die Öffnung: Dort fährt der Traktor bis ans Waldbett (Aufgabe 9), und später pendelt er (Aufgabe 7). Der Vater entscheidet, ob das reicht.
+
+### Budget
+
+Neues Welt-Paket Wald (`welt-wald` samt `welt-wald-3d`): gemessen 9,8 KB, Startgrenze 10,8 KB (gemessen + 10 %, neue Zeile in `scripts/verify-bundles.ts`). Vorab gespeichert ohne Three.js 1 065,3 KiB von 1 099,2 KiB (3,1 % Luft): nicht angehoben; das kommt voraussichtlich mit Aufgabe 2 oder 3.
+
+### Tests
+
+`worlds/wald/mitwachsen-wald-plan.test.ts` (Grundriss einmal, schnell: Platz, Größe, Wege, Umweg, Stufen, Riesenbaum, Station, Ringweg, Gegenden, Zuhause, Bach, Bäume und Hüllen), `worlds/wald/mitwachsen-wald.test.ts` (gebaute Welt, Seeds 1–20 im tiefen Lauf: Grundriss steht so, Wasser nie begehbar, alles erreichbar, Zuhause im Baumfuß, Waldweg mit Dickicht, Wohnplätze; Paket, Entwickler-Schalter, Dinge in 2D und 3D gleich, nie rot), `mitwachsen-wald-weg.test.ts` (Weg vom Gang zum Bett, im tiefen Lauf Seeds 1–100 und die gemessenen Ausnahmen; Wolken- und Lava-Welt liegen mit und ohne Wald gleich, dazu die 17 Seeds aus Aufgabe 0), `mitwachsen-welten-lage.test.ts` (mit dem Wald: keine zwei Welten teilen ein Feld, Seeds 1–900 im tiefen Lauf), `mitwachsen-wald-live.test.ts` (ohne Schalter derselbe Abdruck, auch mit dem Paket; mit Blick hinein baut es den Wald), Browser-Test „Spiel: Welt wald wird gezeichnet, ohne Fehler“ (2D und 3D).
+
