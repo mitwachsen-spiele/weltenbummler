@@ -70,8 +70,8 @@ export type Region = {
   /** So dunkel wird die Nacht hier höchstens (0 … 1; 0,8 heißt Tageslicht 0,4, die Dämmerung der Lichtung) */
   night?: number;
   /**
-   * Hinter einem Schalter (`'wolken'`: `WOLKEN_LIVE`, `'lava'`: `LAVA_LIVE` in mitwachsen-live.ts): Solange er aus ist,
-   * hat die Gegend keinen Platz (`roomOf`), hinter ihrem Tor steht wie bisher nichts
+   * Hinter einem Schalter (`'wolken'`: `WOLKEN_LIVE`, `'lava'`: `LAVA_LIVE`, `'wald'`: `WALD_LIVE` in mitwachsen-live.ts):
+   * Solange er aus ist, hat die Gegend keinen Platz (`roomOf`), hinter ihrem Tor steht wie bisher nichts
    */
   live?: LiveId;
   /**
@@ -93,8 +93,8 @@ export type Room = { rx: number; ry: number; gap: number; bend?: true };
 
 /**
  * Platz der Welt einer Gegend, wie das Spiel ihn gerade sieht: `Region.room`, aber nichts, solange ihr Schalter aus ist
- * (`Region.live`: die Wolkenwelt hinter `WOLKEN_LIVE`, die Lava-Welt hinter `LAVA_LIVE`): Dann fehlt sie in der
- * Hüllenrechnung, und hinter ihrem Tor steht, was ohne Welt dort steht
+ * (`Region.live`: die Wolkenwelt hinter `WOLKEN_LIVE`, die Lava-Welt hinter `LAVA_LIVE`, die Wald-Welt hinter
+ * `WALD_LIVE`): Dann fehlt sie in der Hüllenrechnung, und hinter ihrem Tor steht, was ohne Welt dort steht
  */
 export const roomOf = (r: Region | undefined): Room | undefined => (r?.live && !liveOn(r.live) ? undefined : r?.room);
 
@@ -249,6 +249,9 @@ export const GATES: readonly Gate[] = [
     leadsTo: 'Höhlenwelt',
     opens: { key: 'tok', after: 'eis' },
   },
+  // Die Wald-Welt „Der Baumwald“ (Plan docs/games/waldwelt.md, #147): bleibt zu, auch mit `?entwickler=wald`, bis
+  // Aufgabe 9 den alten Specht als Schlüssel bringt (dann ein Getter hinter `liveOn('wald')` wie beim Lavator,
+  // `after: 'lava'`)
   { id: 'wald', theme: 'wald', kind: 'grosstor', region: 'lichtung', leadsTo: 'Wald', opens: 'never' },
   {
     id: 'wolken',

@@ -46,6 +46,13 @@ describe('Entwickler-Schalter', () => {
     expect(livesIn('')).toEqual([]);
   });
 
+  it('schaltet die Wald-Welt an: `?entwickler=wald` ohne Paket und ohne Bett, auch mit Komma (#147 Aufgabe 0)', () => {
+    expect(livesIn('?entwickler=wald')).toEqual(['wald']);
+    expect(glimpse('?entwickler=wald', PACK_IDS)).toEqual({ packs: [], home: null }); // noch kein Paket, kein Bett
+    expect(livesIn('?entwickler=wald,lava')).toEqual(['lava', 'wald']);
+    expect(livesIn('?entwickler=walde')).toEqual([]);
+  });
+
   it('die Bahn: holt die Grotte mit, die Figur wacht im Bett der Lichtung auf (oder der zuerst genannten Welt)', () => {
     expect(glimpse('?entwickler=bahn', PACK_IDS)).toEqual({ packs: ['bahn', 'hoehle', 'fahrt'], home: 'lichtung' });
     expect(glimpse('?entwickler=hoehle,bahn', PACK_IDS)).toEqual({

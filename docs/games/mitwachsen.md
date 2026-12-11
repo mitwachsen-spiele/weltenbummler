@@ -154,6 +154,7 @@ Große, freie Wiese (gut 160 × 136 Felder) mit sanften Hügeln, Teichen, einzel
 - **Aussehen:** Dichter, aber lichter Wald mit Eichen, Birken, Tannen und Herbstbäumen, Beerenbüsche, Farne, Pilze, kleine Teiche.
 - **Tiere (Ideen):** Reh, Wildschwein, Eule, Dachs, Specht.
 - **Portal-Plattform:** Baumstumpf mit Jahresringen, Moos und Farn in den Ecken; Bild: Blatt.
+- **Geplant (11.12.2026, Wunsch meines Sohnes, „Baum-Wald“):** Die Wald-Welt „Der Baumwald“ kommt als **sechste Welt, vor der Wasserwelt**; der Otter kommt erst danach. Hat das Kind jede Lava-Art getroffen und schläft, steht morgens der grüne Traktor mit dem alten Specht am Bett und fährt zum Spechtbaum; der Specht klopft das Tor auf. Dahinter der Riesenbaum mit Ringweg, Bach mit Rindenschiffchen, acht Tierarten (Rehkitz, Specht, Frischling, Biber, Eichelhäher, Waldkauz-Küken, Waschbär, Zapfling) und die Eichelgondel. Plan mit Entscheidungen, Aufgaben 0–12 und Messungen: [waldwelt.md](waldwelt.md). Die Ideen oben gelten nur, soweit der Plan sie nicht ersetzt.
 
 ### Wolkenwelt
 

@@ -27,7 +27,7 @@ const OPEN: GateId[] = ['eis', 'hoehle', 'wolken'];
 
 describe('Schalter LAVA_LIVE (Freischaltung, Aufgabe 12)', () => {
   it('ist an, wie der Schalter der Wolkenwelt; der Blick hinein ändert daran nichts', () => {
-    expect(LIVE_IDS).toEqual(['wolken', 'lava']);
+    expect(LIVE_IDS).toEqual(['wolken', 'lava', 'wald']); // seit #147 Aufgabe 0 dazu die Wald-Welt (aus)
     expect(LAVA_LIVE).toBe(true);
     expect(liveOn('lava')).toBe(true);
     tryLive('lava', false);
