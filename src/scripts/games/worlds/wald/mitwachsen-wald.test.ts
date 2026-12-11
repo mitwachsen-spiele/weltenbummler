@@ -184,8 +184,8 @@ describe('Wald-Welt: Paket und Entwickler-Schalter', () => {
     expect(waldBoxes({ h: 1, ground: 'grass', deco: 'rock', region: 'wald', solid: true }, 3, 4)).toBeNull();
   });
 
-  it('Karte (`mapColor`): Rand dunkelgrün wie das Dickicht, Riesenbaum und Baumfuß in Rinde, nie wie der Waldboden', () => {
-    expect(WALD_MAP).toEqual({ thicket: WALD_COLORS.thicket[0], bark: WALD_COLORS.bark[1] });
+  it('Karte (`mapColor`): Rand dunkelgrün wie die Dachplatte des Dickichts, Riesenbaum und Baumfuß in Rinde, nie wie der Waldboden', () => {
+    expect(WALD_MAP).toEqual({ thicket: WALD_COLORS.roof[1], bark: WALD_COLORS.bark[1] });
     const kinds = new Map([...waldPlan().values()].map((c) => [c.kind, cellOf(c)]));
     const floor = mapColor(kinds.get('floor')!);
     const fixed = { h: 1, ground: 'grass', region: 'wald', solid: true, biome: 'wald' } as const;

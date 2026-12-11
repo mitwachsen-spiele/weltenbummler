@@ -104,7 +104,7 @@ describe('Nebel', () => {
   });
 
   it('hinter der Dampfbank der Lava-Welt bleibt Nebel (#125 Aufgabe 2): nur Felder ihrer eigenen Welt werden aufgedeckt', () => {
-    expect([...WALLED]).toEqual(['lava']);
+    expect([...WALLED]).toEqual(['lava', 'wald']);
     // eine Welt `lava` links von x = 0, rechts die Landschaft der Lichtung
     const world = { realm: (x: number): RegionId => (x < 0 ? 'lava' : 'lichtung') };
     const fog = new Fog();

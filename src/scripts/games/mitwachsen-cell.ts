@@ -186,7 +186,7 @@ export type Cell = {
   story?: StoryId; // Klangstein dieser Geschichte
   note?: number; // Tonhöhe eines Eiszapfens im Glockenspiel: 0 tief (lang) … 6 hoch (kurz); Kristallgrotte: Ton einer Säule, Teil, Höhe oder Ende des Stegs, Mitte eines Kristallfelds, Richtung einer Ader, Seite der Wand am Leuchtmoos; Wolkenwelt: welche Regenbogenbrücke (0 = A … 4 = E) auf ihrem Boden und an ihrem Schalter, Nummer eines Wolkenhaufens (0 … 2), Zahl eines Sternchens (1 … 9), Platz auf dem Trampolin (0 … 8), Ton im Sternenteich (0 … 3); Lava-Welt: Ziffer eines Geysirsteins, Stelle eines Glutbaums, Art eines Wegzeichens
   crust?: true; // Lava-Welt: Krustensaum an der Lava (begehbar, dunkle Kruste mit Glutfugen in 2D, 3D und auf der Karte, `CRUST` in mitwachsen-ground-2d.ts)
-  trail?: true; // Lava-Welt: Platte des Rundwegs um den Glutsee (#125 Aufgabe 2; begehbar, helle Basaltplatten in 2D, 3D und auf der Karte, `TRAIL` in mitwachsen-ground-2d.ts)
+  trail?: true; // Rundweg: Lava-Welt Platte des Rundwegs um den Glutsee (#125 Aufgabe 2; helle Basaltplatten, `TRAIL`), Wald-Welt Ringweg um den Riesenbaum (#147 Aufgabe 2; Laub und Sand, `WALD_RING`); begehbar, in 2D, 3D und auf der Karte gleich (mitwachsen-ground-2d.ts)
   way?: GateId; // Weltpfad der Lichtung zu diesem Tor (Boden im Material der Welt, mitwachsen-worldpath.ts)
   waystone?: GateId; // Wegstein neben dem Weltpfad zu diesem Tor (flach, begehbar, nur Bild; mitwachsen-waystone.ts)
   lamp?: true; // Laternen-Tanne der Eis-Welt: Die Tanne trägt eine Kristall-Laterne zum Anzünden (zeichnet nur das Paket)

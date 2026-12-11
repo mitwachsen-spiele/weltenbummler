@@ -108,9 +108,10 @@ export type Hide = (x: number, y: number) => boolean;
 
 /**
  * Welten, hinter deren Rand nichts aufgedeckt wird: Die Lava-Welt endet an einer festen Dampfbank (#125 Aufgabe 2, Rand
- * A); was dahinter liegt (Landschaft und Nachbarwelten), bleibt im Nebel, solange die Figur in ihr ist
+ * A), die Wald-Welt am Tannendickicht (#147 Aufgabe 2, „es wird nichts Fremdes aufgedeckt“); was dahinter liegt
+ * (Landschaft und Nachbarwelten), bleibt im Nebel, solange die Figur in ihr ist
  */
-export const WALLED: ReadonlySet<RegionId> = new Set<RegionId>(['lava']);
+export const WALLED: ReadonlySet<RegionId> = new Set<RegionId>(['lava', 'wald']);
 
 /**
  * Was die Figur bei (x, y) nicht aufdeckt (nach der Gegend jedes Felds, `World.realm`): Steht sie in einer Welt mit

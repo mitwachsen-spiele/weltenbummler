@@ -1,5 +1,6 @@
 // Eigene Antwort am Rand einer Welt (Issue 41) – rein: Läuft die Figur gegen den Rand (die Hecke am Felsring der
-// Lichtung, die Eisklippen des Gletschertals, die Felswand der Grotte, der Wolkenwulst am Rand einer Wolkeninsel), antwortet er anders als ein Baum oder ein Stein:
+// Lichtung, die Eisklippen des Gletschertals, die Felswand der Grotte, der Wolkenwulst am Rand einer Wolkeninsel, das
+// Tannendickicht der Wald-Welt), antwortet er anders als ein Baum oder ein Stein:
 // ein weicher, tiefer Ton und je Welt etwas Kleines (Ereignis `edge`; Bild und Ton in larmic-mitwachsen.ts und sfx.ts).
 // Höchstens alle `EDGE_EVERY` Takte; dazwischen bleibt es still, die Figur bleibt einfach stehen. Nie ein Fehlerton, kein
 // Wackeln: Der Rand sagt freundlich „hier geht es nicht weiter“.
@@ -13,9 +14,9 @@ import { handsFree, type Carry } from './mitwachsen-carry';
 export const EDGE_EVERY = 15;
 /**
  * Art des Rands: Hecke der Lichtung, Eisklippe der Eis-Welt, Felswand der Grotte, Wolkenwulst der Wolkenwelt, Lava und
- * Basaltklippen der Lava-Welt (eine Art für beide, #96)
+ * Basaltklippen der Lava-Welt (eine Art für beide, #96), Tannendickicht der Wald-Welt (#147 Aufgabe 2)
  */
-export type EdgeKind = 'hedge' | 'ice' | 'cave' | 'cloud' | 'lava';
+export type EdgeKind = 'hedge' | 'ice' | 'cave' | 'cloud' | 'lava' | 'wald';
 export type EdgeEvent = { type: 'edge'; kind: EdgeKind; x: number; y: number };
 
 /** Welcher Rand das Feld ist; null: keiner (Baum, Stein, Wasser, Zaun antworten wie immer) */
@@ -30,6 +31,8 @@ export function edgeOf(c: Cell): EdgeKind | null {
   // Landschaft draußen); ohne `LAVA_LIVE` gibt es beides nicht (Gegend `lava` ohne Platz, mitwachsen-behind.ts)
   if (c.biome === 'lava' && ((c.ground === 'lava' && c.region === 'lava') || (c.solid && c.region === 'border')))
     return 'lava';
+  // Wald-Welt: das Tannendickicht ringsum und am Waldweg (es gibt es nur dort; ohne `WALD_LIVE` nie)
+  if (c.solid && c.deco === 'dickicht') return 'wald';
   return null;
 }
 
@@ -58,7 +61,9 @@ export function bumpEdge(
  * Wie der Rand `kind` am Feld `c` antwortet (Bild und Ton in larmic-mitwachsen.ts): Ton (`sound`), ob die Figur die
  * Hände wärmt (`warm`) und was dort kurz zu sehen ist (`show`). Nur die Lava selbst antwortet mit „blubb“, warmen
  * Händen und einem Dampfwölkchen; die Basaltklippen der Lava-Welt (dieselbe Art) mit dem weichen Ton wie jeder Rand.
- * Bei reduzierter Bewegung fliegt nichts auf (nur das stille Glitzern am Eis bleibt), die Hände wärmen trotzdem; mit
+ * Aus dem Tannendickicht der Wald-Welt fallen zwei Blätter (`leaves`), dazu der weiche Ton wie an jedem Rand.
+ * Bei reduzierter Bewegung fliegt nichts auf (nur das stille Glitzern am Eis und die still verblassenden Blätter im
+ * Wald bleiben), die Hände wärmen trotzdem; mit
  * vollen Händen (`carry`: Eimer, Netz, Laterne; `handsFree`) wärmt sie nicht, „blubb“ und Dampf bleiben. Nie ein
  * Fehlerton, nie Anstoßen
  */
@@ -67,10 +72,23 @@ export function edgeAnswer(
   c: Pick<Cell, 'ground'>,
   reduced: boolean,
   carry: Partial<Carry> = {},
-): { sound: 'blubb' | 'boing' | 'soft' | 'echo'; warm: boolean; show: 'steam' | 'glint' | 'puffs' | 'bird' | null } {
+): {
+  sound: 'blubb' | 'boing' | 'soft' | 'echo';
+  warm: boolean;
+  show: 'steam' | 'glint' | 'puffs' | 'bird' | 'leaves' | null;
+} {
   if (kind === 'lava' && c.ground === 'lava')
     return { sound: 'blubb', warm: handsFree(carry), show: reduced ? null : 'steam' };
   const sound = kind === 'cloud' ? 'boing' : kind === 'cave' ? 'echo' : 'soft';
-  const show = kind === 'ice' ? 'glint' : kind === 'cloud' ? 'puffs' : kind === 'hedge' ? 'bird' : null;
+  const show =
+    kind === 'ice'
+      ? 'glint'
+      : kind === 'cloud'
+        ? 'puffs'
+        : kind === 'hedge'
+          ? 'bird'
+          : kind === 'wald'
+            ? 'leaves'
+            : null;
   return { sound, warm: false, show: reduced && show === 'puffs' ? null : show };
 }
