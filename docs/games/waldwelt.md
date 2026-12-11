@@ -45,7 +45,7 @@ Alles entsteht hinter `WALD_LIVE` (aus bis Aufgabe 11) und `?entwickler=wald`; m
 | 0 | Schalter, Messung, Budget | `WALD_LIVE` (aus) in `LIVE_IDS`, `liveOn`/`tryLive`, `?entwickler=wald`, `OPENING.wald`; Verschiebung durch `wald` vor `hoehle` über 900 Seeds gemessen; Planzahlen (gebaut, unten) | Abdruck-Test, Messbericht mit Satz zur Welt des Kindes |
 | 1 | Gegend, Grundriss und Bäume (**gebaut, Bett hinter dem Gang offen**: der Vater entscheidet vor dem Merge, unten) | `REGIONS.wald` (Kessel, `room`), Riesenbaum-Hügel, Ringweg, Bach mit Trittsteinen und Damm, Teich, Zuhause in `mitwachsen-homes.ts` (Bett ebenerdig im Baumfuß), Baumgruppen als Hüllen aus `TREE_HULL` | 900 Seeds mit Bäumen: begehbar 3 400–4 000, weitester Weg ≤ 80, Bett ≤ 20 hinter dem Gang, Umweg ≤ 1,5 × Luftlinie, Bach berührt weder Rand noch Mitte, Stufen ≤ 1; Wege zu Wolken- und Lava-Bett (unten, „Offen für Aufgabe 1“) |
 | 2 | Rand (**gebaut**, unten) | Tannendickicht aus einfachen Quadern, flache Dachplatte, Nebel, Rand-Antwort in `mitwachsen-edge.ts`, Ringweg in eigener heller Farbe | Rand, Boden und Weg in 2D deutlich verschieden, nichts Fremdes sichtbar |
-| 3 | Feine Bäume und Leistung | Riesenbaum als feines Modell mit Hülle, höchstens etwa 110 feine Bäume, Instanzen, Kronen über Figur, Tieren und Gondel durchsichtig | Bildrate in 2D und 3D, Hüllen-Test, Figur und Tier unter jeder Krone sichtbar |
+| 3 | Feine Bäume und Leistung (**gebaut**, unten) | Riesenbaum als feines Modell mit Hülle, höchstens etwa 110 feine Bäume, Instanzen, Kronen über Figur, Tieren und Gondel durchsichtig | Bildrate in 2D und 3D, Hüllen-Test, Figur und Tier unter jeder Krone sichtbar |
 | 4 | Tiere | `src/data/games/mitwachsen-wald.ts`, 8 Arten zu je 4, Lieblingsorte, Töne, Modelle unter `worlds/wald/`; der Eichelhäher füllt den Futtertrog | Dopplung gegen alle Arten-Listen, ein Ton je Treffen (Pentatonik) |
 | 5 | Orte | Wurzelbogen, Rindenschiffchen, Laubhaufen, Klanghölzer, Zahlenpfad 1–5, Beerenhecken, Biberteich; `SIGHT_OF`/`PACK_TYPES` | kein stummer Platz |
 | 6 | Eichelgondel | `RideId` `'krone'`, Schleife mit Flughöhe (`flightTop` + 2), `slow` an drei Höhepunkten, `perch` für Glitzi, Zahlensteine, Station am Boden | `scripts/measure-ride.ts` (110–140 Felder, mindestens so schnell wie zu Fuß), Glätte, an jedem Höhepunkt in 2D und 3D sichtbar |
@@ -133,9 +133,9 @@ Gebaut hinter `WALD_LIVE` (aus); zu sehen mit `?entwickler=wald` (holt das Paket
 Alle Lagen [quer, vom Riesenbaum weg], das Tor im Süden (`WALD` in `src/data/games/worlds/wald/mitwachsen-wald.ts`).
 
 - **Fläche:** Ellipse 35 × 36 um den Riesenbaum, die beiden hinteren Ecken abgeschnitten (|quer| + Norden ≤ 44). Ringsum 3 Felder **Tannendickicht** (`dickicht`, fest, Gegend `border`; in Aufgabe 1 ein Platzhalter, seit Aufgabe 2 ausgebaut, unten).
-- **Riesenbaum:** Stamm 6 × 6 (`riesenstamm`, fest, 5 Blöcke hohe Rinde; die Krone kommt mit Aufgabe 3) auf einem flachen **Hügel** (Halbmesser 10, eine Stufe). Vier kurze Wurzeln schräg (`wurzel`, fest), die große Wurzel nach Westen mit dem **Wurzelbogen** (`wurzelbogen`, drei Felder begehbar, darüber ein Bogen aus Rinde). **Station der Eichelgondel** am Südfuß (0, −8), 3 × 3 frei und eben auf dem Hügel.
+- **Riesenbaum:** Stamm 6 × 6 (`riesenstamm`, fest, 5 Blöcke hohe Rinde; die Krone seit Aufgabe 3, unten) auf einem flachen **Hügel** (Halbmesser 10, eine Stufe). Vier kurze Wurzeln schräg (`wurzel`, fest), die große Wurzel nach Westen mit dem **Wurzelbogen** (`wurzelbogen`, drei Felder begehbar, darüber ein Bogen aus Rinde). **Station der Eichelgondel** am Südfuß (0, −8), 3 × 3 frei und eben auf dem Hügel.
 - **Ringweg:** Halbmesser 20, drei Felder breit, Boden `path` (Laub und Sand wie der Waldweg vor dem Tor). Ein **Waldweg** führt von der Mündung an der Wiese des Betts vorbei an den Ring.
-- **Waldbett im hohlen Baumfuß** (−3, −29), ebenerdig, so nah an der Mündung, wie der Kreis des Zuhauses (Halbmesser 6,5) in der Fläche bleibt. Die Höhlung liegt immer im Norden des Betts (`HOMES.wald` liegt im Raster der Karte); liegt der Wald im Süden seines Tors, wäre sie zwischen Mündung und Bett, und man ginge 4 Schritte um sie herum. Dann steht das Bett links gleich an der Mündung (`WALD.bedTurned`, (−6, −31), `bedSpot`): Die Rinde der Höhlung lehnt am Dickicht, rechts daneben kommt der Waldweg an, die Wiese bleibt auf dem Waldboden (nie auf Dickicht oder Waldweg). Ausstattung: Wiese (Halbmesser 6), Futtertrog und Wassertrog aus Holz wie auf der Lichtung, hinter dem Bett die Höhlung des Baums als Unterstand (`HOMES.wald`: 7 × 3 Felder `roof`, vorn offen), Rückwand und Seiten aus Rinde (`baumfuss`, Mitte der Rückwand `shelterStem`). Alles auf einem Boden; Baumhaus, Laterne und Blätterdecke zeichnet Aufgabe 3.
+- **Waldbett im hohlen Baumfuß** (−3, −29), ebenerdig, so nah an der Mündung, wie der Kreis des Zuhauses (Halbmesser 6,5) in der Fläche bleibt. Die Höhlung liegt immer im Norden des Betts (`HOMES.wald` liegt im Raster der Karte); liegt der Wald im Süden seines Tors, wäre sie zwischen Mündung und Bett, und man ginge 4 Schritte um sie herum. Dann steht das Bett links gleich an der Mündung (`WALD.bedTurned`, (−6, −31), `bedSpot`): Die Rinde der Höhlung lehnt am Dickicht, rechts daneben kommt der Waldweg an, die Wiese bleibt auf dem Waldboden (nie auf Dickicht oder Waldweg). Ausstattung: Wiese (Halbmesser 6), Futtertrog und Wassertrog aus Holz wie auf der Lichtung, hinter dem Bett die Höhlung des Baums als Unterstand (`HOMES.wald`: 7 × 3 Felder `roof`, vorn offen), Rückwand und Seiten aus Rinde (`baumfuss`, Mitte der Rückwand `shelterStem`). Alles auf einem Boden; Baumhaus, Laterne und Blätterdecke zeichnet Aufgabe 3 (gebaut, unten).
 - **Bach:** von der Quelle am **Moosfelsen** (23, 15) nach Süden bis in den **Biberteich** (Ellipse 4,2 × 3,6 um (25, −11)), etwa 22 Felder lang, eine Stufe tiefer, nie begehbar. Ganz im Osten außerhalb des Rings: Er berührt weder Rand (mindestens zwei Felder Boden) noch Mitte; um Quelle und Teich herum ist Boden. Hinüber über die **Trittsteine** (Reihe 5, `trittstein`) und den **Biberdamm** gleich vor dem Teich (Reihe −6, `biberdamm`, Äste).
 - **Gegenden:** Blätterlichtung links (offen, ohne Baum), Eichenhain links hinten, Kauzbaum hinten (eine alte Eiche), Tannenecke rechts hinten (die größte Tanne in ihrer Mitte).
 - **Bäume:** 94 feine Bäume (`tree`: Eiche, Birke, Tanne, Herbstbaum, nie der rote) in 28 Gruppen an den Orten (`WALD.groves`), fest gesetzt. Jeder steht auf Waldboden, mindestens zwei Felder vom Weg, alle acht Nachbarn frei (kein Durchgang zu, keine Sackgasse); keine Hülle (`TREE_HULL`) reicht über den Weg.
@@ -194,3 +194,64 @@ Gemessen nach dem Build: Welt-Paket Wald 11,8 KB (12 122 Bytes) über der Grenze
 ### Tests
 
 `worlds/wald/mitwachsen-wald-rand.test.ts` (Dickicht: tief ein Quader, flache Platte, Tannenspitzen knapp darüber, Moos an jeder offenen Seite, Nebel in Schwaden, alles im Feld, nichts leuchtet, nie rot; 2D-Kontraste von Rand, Waldboden, Waldweg und Ringweg; Karte; Ringweg mit Blättern in 2D und 3D; 3D-Teil und Luft; in der gebauten Welt Seed 1: offene Seiten, Moos, Zahl der Quader, nichts Fremdes aufgedeckt; Antwort am Rand im Spiel, höchstens alle 1,5 s; fallende Blätter), `mitwachsen-fog.test.ts` (`WALLED`), `worlds/wald/mitwachsen-wald.test.ts` (Karte: Rand wie die Dachplatte), Browser-Test „Spiel: Rand der Wald-Welt sichtbar und freundlich, ohne Fehler“ (2D und 3D: Tanne dunkler als der Waldboden, Ringweg heller, gegen das Dickicht bleibt die Figur stehen).
+
+## Aufgabe 3: Feine Bäume und Leistung (#147, 11.12.2026)
+
+Zweig `feat/147-wald-3` (auf Aufgabe 2 gestapelt, bis sie gemergt ist). Entwurf D „Bäume als Hauptdarsteller, aber nichts wird verdeckt“ und „Waldbett unter dem Baumhaus“, Abschnitt I Zeile 3.
+
+### Riesenbaum
+
+- **Krone als feines Modell** (`crownBoxes` in `worlds/wald/mitwachsen-wald-baum-look.ts`, Maße `WALD.tree.crown`): hoch und schmal, filigran aus **Büscheln** statt voller Platten. Unten ein Kern auf dem Stamm mit vier Büscheln an den Seiten und vier kleineren an den Ecken (Orange), darüber zwei Stufen nach oben schmaler (Gold, hell), die Spitze und sechs Lichtblätter vorn; vier Äste kommen aus den Seiten des Stamms. Zwischen den Büscheln fällt Licht auf den Hügel. 31 Quader, Teile stoßen aneinander (Test). Farben `WALD_COLORS.gold` und `.orange` (Bernstein): nur Gold und Orange, kein Herbstrot (Rot nie 60 über Grün).
+- **Hülle** `RIESEN_HULL`: höchstens 6 Felder von der Mitte des Stamms, 5 bis 11,5 Blöcke über dem Hügel. Samt Stamm höher (11,5) als breit (10,8). Die Hülle liegt ganz über dem Hügel, nie über Ringweg, Station der Eichelgondel (sie bleibt unter freiem Himmel) oder einem anderen Baum.
+- **Spechtlöcher** (`HOLES`, `WALD.tree.holes` 4, auf `holeAt` 3,4 Blöcken): zwei vorn, je eins links und rechts am Stamm, dunkles Loch mit hellem Holzrand als Plättchen vor der Rinde. Die jungen Spechte setzt Aufgabe 4 hinein.
+- Der **Stamm** über seiner dunklen Fuge ist wie das Laub `see`: Steht ein Körper dahinter, wird er durchsichtig (unten).
+
+### Hohler Baum am Waldbett
+
+- Auf den Wänden aus Rinde eine grüne **Krone** in zwei Stufen über der Höhlung, darin das **Baumhaus** aus Holz mit Dach aus Rinde und leuchtendem Fenster (`#fff2a8`), vorn über dem Bett an einer Schnur die kleine **Laterne** (`#fff2a8`) (`homeTreeBoxes`, Hülle `HOME_HULL`, alles über 1,5 Blöcken, über dem Kopf der Figur). Solange die Figur zu Hause ist, ist die Krone durchscheinend wie die Dächer der anderen Zuhause (`openRoof`).
+- **Blätterdecke** auf dem Bett: Rahmen aus Rinde, Decke in Gold (`WALD_BED`, `bedFrame` in 2D und 3D; Betten anderer Welten bleiben, wie sie sind).
+
+### Höchstens 110 feine Bäume
+
+`WALD.fineMax` 110: 94 Bäume in Gruppen, der Riesenbaum und der hohle Baum am Bett, zusammen 96 (Test). Das Tannendickicht zählt nicht, es sind einfache Quader.
+
+### Kronen über Figur, Tieren und Fahrzeugen durchsichtig
+
+Nur in der Wald-Welt (`View2D.crowns`, `View3D.crowns` ihres Pakets); auf der Lichtung und in den anderen Welten bleibt alles, wie es war. Rein und für beide Ansichten: `src/scripts/games/mitwachsen-crowns.ts`.
+
+- **2D:** Welche Körper Laub (`see`) verdeckt, rechnet `covers` im Bild: Laub, das nach einem Körper gezeichnet wird (eine Reihe weiter vorn) und im Bild über ihm liegt. Ein Baum, dessen Krone einen Körper verdeckt, wird Quader für Quader gezeichnet, sein Laub mit Deckkraft 0,4 (`CROWN_SEE`); Krone und Baumhaus werden als Ganzes durchscheinend. Was so unter Laub lag, kommt am Ende des Bilds noch einmal mit 0,6 obenauf (`CROWN_GHOST`; die Figur sonst wie überall mit 0,35): Mehrere Lagen durchscheinender Rinde und Krone ließen sonst zu wenig übrig. Gilt für die Figur, Tiere außerhalb des Nebels und Fahrzeuge am Boden (in der Luft zeichnet 2D sie ohnehin zuletzt).
+- **3D:** Der Durchblick des Shaders (Bildpunkte im 2 × 2-Muster weglassen, nah an der Sichtlinie Kamera → Ziel) gilt außer für die Figur für die vier nächsten Tiere und Fahrzeuge im Umkreis von 14 Feldern (`seeTargets`, Uniform `mwMore`, `mwMoreN`; ohne sie kostet es einen Vergleich je Bildpunkt). Bei Tieren beginnt er schon 0,35 Blöcke vor dem Ziel (`SEE.nearMore`; bei der Figur 0,8 wie bisher): Ein Tier steht auch dicht hinter einer Tanne, deren untere Zweige über sein Feld reichen.
+- **Große Dinge über mehrere Reihen** (`View2D.wide`): Krone und Baumhaus gehören je einem Feld (vorn links am Stamm, Mitte der Rückwand des Baumfußes, `waldAnchors`). 2D zeichnet sie als Ganzes und sortiert in der Reihe ihrer Vorderkante, auch wenn ihr Feld neben oder unter dem Bild liegt, als ein Bild aus dem Bild-Cache; 3D baut sie in das Stück ihres Felds.
+
+### Instanzen und Leistung
+
+- **Instanzen:** In 3D fasst jedes Stück alle feinen Dinge in wenige Gitter, ein Zeichenaufruf je Material (gemessen 72 bis 79 Aufrufe im dichtesten Baumstück); ein `InstancedMesh` je Baumart brächte keinen Aufruf weniger und ist darum nicht gebaut. In 2D ist jeder Baum ein Bild aus dem Bild-Cache, Krone und Baumhaus je eins.
+- **Gemessen** (Messung nicht im Repo: Tablet-Fenster 1180 × 820 mit doppelter Pixeldichte, Chromium ohne Grafikkarte, also Software-WebGL in 3D, Seed 1, echte Uhr, je 6 s, Stand von Aufgabe 2 und dieser Zweig im selben Lauf abwechselnd, zweimal; mittlere Zeit je Bild):
+
+| Ort | 2D vorher | 2D nachher | 3D vorher | 3D nachher |
+| --- | --- | --- | --- | --- |
+| Figur gleich hinter dem Stamm, unter der Krone | 38,5–39,6 ms | 40,4 ms | 233–237 ms | 482–483 ms |
+| dichtestes Baumstück (16 Bäume im Umkreis 6), stehen | 31,1–32,1 ms | 32,6 ms | 187–190 ms | 192–196 ms |
+| dasselbe, gehen | 33,4–34,7 ms | 34,8–35,2 ms | 199–201 ms | 202–205 ms |
+| am Waldbett | 29,0–30,0 ms | 30,1–30,5 ms | 89,6–91,5 ms | 109,6–110,5 ms |
+
+  Rechenzeit in `render` (3D, ohne Rastern) 0,5 bis 0,9 ms vorher wie nachher; Dreiecke am Stamm 53 800 → 54 700, am Bett 64 300 → 64 800, Aufrufe am Bett 64 → 66. **Ehrlich gesagt:** In 3D kostet die Krone im Container dort, wo sie das Bild füllt, viel: hinter dem Stamm die doppelte Zeit, am Bett gut ein Fünftel mehr. Das ist das Rastern ohne Grafikkarte (die Krone bedeckt nah an der Kamera fast das ganze Bild), nicht das Skript; auf einem Tablet mit Grafikkarte fallen 1 000 Dreiecke nicht ins Gewicht, gemessen ist es dort nicht. Ein erster Stand (Krone aus vollen Platten, Schleife über die Ziele ohne `mwMoreN`, Krone in 2D Quader für Quader) lag in 2D hinter dem Stamm bei 50 ms und am Bett bei 33 bis 35 ms; darum Büschel, Bild-Cache und `mwMoreN`.
+
+### Töne dieser Aufgabe
+
+Keine.
+
+### Budget
+
+Gemessen nach dem Build: Welt-Paket Wald 15,6 KB (16 020 Bytes) über der Grenze 13,0 KB, nach der Regel auf gemessen + 10 % = 17,2 KB. Vorab gespeichert ohne Three.js 1 077,1 KiB von 1 176,3 KiB (8,4 % Luft, nicht angehoben). Kern 234,1 KB von 249,9 KB, 3D-Ansicht 100,3 KB von 105,1 KB.
+
+### Tests
+
+`worlds/wald/mitwachsen-wald-baum.test.ts` (Krone in ihrer Hülle, hoch und schmal aus Büscheln mit Lücken, Teile stoßen aneinander, Gold und Orange, nie rot, alles `see`; Hülle über dem Hügel, weg von Ringweg, Station und Bäumen; höchstens 110 feine Bäume; in der gebauten Welt Seed 1: genau ein Feld mit Krone und eins mit Baumhaus, sortiert; vier Spechtlöcher als Plättchen außen am Stamm; hohler Baum mit Fenster und Laterne in seiner Hülle; 2D und 3D dieselben Quader, Blätterdecke; **„2D: unter und hinter jeder Krone verdeckt Festes einen Körper kaum, Laub darüber scheint durch“** und **„3D: die Kamera sieht durch jede Krone auf die Figur darunter und auf jedes Tier“** für alle 96 feinen Bäume, je an jedem Feld darunter und gleich dahinter, Figur und kleines Tier, Hoch- und Querformat; der Durchblick nachgerechnet in `seeCut`; beide Tests schlagen an, wenn der Stamm nicht durchsichtig wird), `mitwachsen-crowns.test.ts` (Rechtecke wie die Projektion, wer unter Laub liegt, Körper eines Bilds, große Dinge im Bild, Ziele und Durchblick in 3D), `mitwachsen-fine-3d.test.ts` (Shader mit `mwMore`/`mwMoreN`, dieselben Maße), Browser-Test „Spiel: Riesenbaum mit goldener Krone, die Figur hinter dem Stamm bleibt sichtbar, ohne Fehler“ (2D und 3D: die Krone golden; 3D: Am Punkt der Brust hängt das Bild davon ab, ob die Figur dort steht; 2D: die Krone ist im Bild, die Figur liegt unter Laub und kommt obenauf).
+
+### Offen
+
+- Bildrate auf dem Gerät des Kindes in 2D und 3D (im Container 3D hinter dem Stamm doppelt so lang, am Bett gut ein Fünftel länger, siehe oben).
+- Ob die Krone in 3D hinter dem Stamm zu viel vom Bild nimmt (die Kamera schaut dort von oben in die Büschel, um die Figur das Loch des Durchblicks): ansehen und entscheiden; kleiner ginge es mit Halbmesser 5 statt 6.
+- Glitzi auf seinen Wegen in der Luft und die Gondel (Aufgabe 6) bekommen den Durchblick als Fahrzeug; geprüft wird er mit der Gondel an jedem Höhepunkt in Aufgabe 6.
+
