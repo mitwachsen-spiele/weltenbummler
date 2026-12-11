@@ -81,6 +81,7 @@ import { stoneOf } from './mitwachsen-waystone';
 import { waystoneBoxes } from './mitwachsen-waystone-look';
 import type { PlateTurn } from './mitwachsen-turn-3d';
 import { CAM_REST, camPose, type CamView } from './mitwachsen-camera';
+import { SEE_MORE, seeTargets } from './mitwachsen-crowns';
 import { curledOf, hangAt } from './mitwachsen-roost';
 import { workOf } from './mitwachsen-herald';
 import { composeShader, skinTexture, type Compose } from './mitwachsen-fine-3d';
@@ -184,6 +185,9 @@ export class World3D {
     // Durchblick: Was zwischen Kamera und Figur steht, wird dort halb durchsichtig
     mwEye: { value: new Vector3() },
     mwTarget: { value: new Vector3() },
+    // … und in einer Welt mit `View3D.crowns` (Wald-Welt) auf die nächsten Tiere und Fahrzeuge (w = 1: belegt)
+    mwMore: { value: Array.from({ length: SEE_MORE }, () => new Vector4()) },
+    mwMoreN: { value: 0 },
     // Unterstand am Zuhause: Mitte (x, z), Radius, wie weit offen (`openRoof`); Dach darüber wird zum Gitter
     mwRoof: { value: new Vector4() },
     // Wind: Grasbüschel wiegen sich
@@ -382,6 +386,30 @@ export class World3D {
     return { rise: riseOf(this.cam.tilt), to: [Math.sin(yaw), Math.cos(yaw)], seen };
   }
 
+  /**
+   * Durchblick auf die nächsten Tiere und Fahrzeuge (`mwMore`), nur in einer Welt, deren Paket es will
+   * (`View3D.crowns`, Wald-Welt): Kronen über ihnen werden durchsichtig wie vor der Figur; sonst keiner
+   */
+  private seeMore(sc: Scene) {
+    const more = this.fogUniforms.mwMore.value;
+    const targets = this.views.crowns(sc.realm)
+      ? seeTargets(
+          [
+            ...[...sc.bodies].flatMap(([id, b]) => (id === 'player' ? [] : [b])),
+            ...sc.rides.filter((r) => !r.seat && !r.pillion),
+          ],
+          [sc.cam.x, sc.cam.y],
+          (x, y) => this.explored(x, y),
+        )
+      : [];
+    more.forEach((v, i) => {
+      const t = targets[i];
+      if (t) v.set(t[0], t[1], t[2], 1);
+      else v.set(0, 0, 0, 0);
+    });
+    this.fogUniforms.mwMoreN.value = targets.length;
+  }
+
   render(world: World, state: State, sc: Scene) {
     const t0 = performance.now();
     if (this.world !== world) this.reset(world);
@@ -414,6 +442,7 @@ export class World3D {
     this.camera.lookAt(...look);
     this.fogUniforms.mwEye.value.copy(this.camera.position);
     this.fogUniforms.mwTarget.value.set(tx, ty + 0.9, tz);
+    this.seeMore(sc);
     const roof = openRoof(this.world!, Math.round(tx - 0.5), Math.round(tz - 0.5));
     this.fogUniforms.mwRoof.value.set(roof.x, roof.y, roof.r, roof.open);
     this.fogUniforms.mwTime.value = sc.now / 1000;

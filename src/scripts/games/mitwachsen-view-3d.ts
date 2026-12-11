@@ -116,6 +116,11 @@ export type View3D = {
   air?: Air;
   /** Farbe des Wassers dieser Welt (Grotte: türkis), sonst blau wie überall */
   water?: string;
+  /**
+   * Laub wird in dieser Welt (`air.realm`) nicht nur vor der Figur durchsichtig, sondern auch vor den nächsten Tieren und
+   * Fahrzeugen (Wald-Welt, #147 Aufgabe 3: `seeTargets` in mitwachsen-crowns.ts)
+   */
+  crowns?: true;
 };
 
 /** Die 3D-Teile der Welt-Pakete, die die 3D-Ansicht schon hat, und ihr Nachladen */
@@ -201,6 +206,11 @@ export class Views3D {
   /** Himmel und Nebel-Maske der Gegend `realm` aus dem 3D-Teil ihres Pakets, sonst undefined (wie auf der Lichtung) */
   air(realm: RegionId): Air | undefined {
     return this.views.find((v) => v.air?.realm === realm)?.air;
+  }
+
+  /** Wird Laub in der Gegend `realm` auch vor Tieren und Fahrzeugen durchsichtig (`View3D.crowns`)? */
+  crowns(realm: RegionId): boolean {
+    return this.views.some((v) => v.crowns && v.air?.realm === realm);
   }
 
   /** Rahmen des Betts aus dem 3D-Teil eines Pakets, sonst `wood` */

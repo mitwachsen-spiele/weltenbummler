@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LinearMipmapLinearFilter, MeshBasicMaterial, MeshLambertMaterial, SRGBColorSpace } from 'three';
 import { SKINS, skinPixels } from '../../lib/games/skins';
 import { SKIN_GUTTER, SKIN_PX, composeShader, shaderKey, skinAtlasPixels, skinTexture } from './mitwachsen-fine-3d';
+import { SEE, SEE_MORE } from './mitwachsen-crowns';
 
 describe('Muster der feinen Dinge in 3D', () => {
   it('legt jede Kachel mit Rand in den Atlas: innen das Muster, im Rand gekachelt weiter', () => {
@@ -77,6 +78,20 @@ describe('Shader-Zusatz der 3D-Ansicht', () => {
     expect(s.fragmentShader).toContain('mwSeen'); // Nebel
     // Muster nach den Vertex-Farben (die Farbe des Teils), vor dem Licht
     expect(s.fragmentShader.indexOf('textureGrad')).toBeGreaterThan(s.fragmentShader.indexOf('<color_fragment>'));
+  });
+
+  it('Durchblick auch auf die nächsten Tiere und Fahrzeuge (`mwMore`, Wald-Welt #147): unbelegt (w = 0) wie bisher', () => {
+    const { s } = compile({ fog: true, see: true });
+    expect(s.fragmentShader).toContain(`uniform vec4 mwMore[${SEE_MORE}];`);
+    expect(s.fragmentShader).toContain(`for (int mwK = 0; mwK < ${SEE_MORE}; mwK++)`);
+    expect(s.fragmentShader).toContain('if (mwK >= mwMoreN) break;'); // ohne Tiere nur ein Vergleich
+    expect(s.fragmentShader).toContain('if (mwO.w > 0.5)');
+    // dieselben Maße wie `seeCut` (mitwachsen-crowns.ts); vor der Figur wie bisher
+    expect(s.fragmentShader).toContain(`mwT < mwLen - ${SEE.near.toFixed(1)}`);
+    expect(s.fragmentShader).toContain(`distance(mwO.xyz, mwEye) - ${SEE.nearMore.toFixed(2)}`);
+    expect(s.fragmentShader).toContain(
+      `${SEE.cut.toFixed(2)} * smoothstep(${SEE.outer.toFixed(1)}, ${SEE.inner.toFixed(1)}`,
+    );
   });
 
   it('lässt weg, was ein Material nicht braucht', () => {

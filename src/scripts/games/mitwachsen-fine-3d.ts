@@ -17,6 +17,7 @@ import {
   type MeshLambertMaterial,
 } from 'three';
 import { SKINS, skinPixels } from '../../lib/games/skins';
+import { SEE, SEE_MORE } from './mitwachsen-crowns';
 
 /** Pixel einer Kachel im Atlas */
 export const SKIN_PX = 64;
@@ -92,16 +93,32 @@ const FINE_FRAGMENT = `
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), vMwSkin.y * (1.0 - smoothstep(0.0, mwPx * 1.2, mwE)));
   }`;
 
-/** Durchblick: nah an der Sichtlinie Kamera → Figur Pixel im 2 × 2-Muster weglassen, dazu das offene Dach */
+/**
+ * Durchblick: nah an der Sichtlinie Kamera → Figur Pixel im 2 × 2-Muster weglassen, dazu das offene Dach. In einer Welt,
+ * die es will (`View3D.crowns`, Wald-Welt), auch auf die nächsten Tiere und Fahrzeuge (`mwMore`, die ersten `mwMoreN`; ohne sie
+ * kostet es einen Vergleich je Bildpunkt; Maße
+ * `SEE` in mitwachsen-crowns.ts, dort nachgerechnet)
+ */
 const SEE_FRAGMENT = `
   vec3 mwDir = normalize(mwTarget - mwEye);
   float mwLen = distance(mwTarget, mwEye);
   float mwT = dot(vMwWorld - mwEye, mwDir);
   float mwD = distance(vMwWorld, mwEye + mwDir * mwT);
   float mwBayer = (mod(floor(gl_FragCoord.x), 2.0) * 2.0 + mod(floor(gl_FragCoord.y), 2.0)) / 4.0;
-  if (mwT < mwLen - 0.8 && vMwWorld.y > mwTarget.y - 0.7) {
-    float mwCut = 0.75 * smoothstep(1.7, 0.9, mwD);
+  if (mwT < mwLen - ${f(SEE.near)} && vMwWorld.y > mwTarget.y - ${f(SEE.below)}) {
+    float mwCut = ${SEE.cut.toFixed(2)} * smoothstep(${f(SEE.outer)}, ${f(SEE.inner)}, mwD);
     if (mwBayer < mwCut) discard;
+  }
+  for (int mwK = 0; mwK < ${SEE_MORE}; mwK++) {
+    if (mwK >= mwMoreN) break;
+    vec4 mwO = mwMore[mwK];
+    if (mwO.w > 0.5) {
+      vec3 mwDo = normalize(mwO.xyz - mwEye);
+      float mwTo = dot(vMwWorld - mwEye, mwDo);
+      float mwDd = distance(vMwWorld, mwEye + mwDo * mwTo);
+      if (mwTo < distance(mwO.xyz, mwEye) - ${SEE.nearMore.toFixed(2)} && vMwWorld.y > mwO.y - ${f(SEE.below)}
+        && mwBayer < ${SEE.cut.toFixed(2)} * smoothstep(${f(SEE.outer)}, ${f(SEE.inner)}, mwDd)) discard;
+    }
   }
   if (distance(vMwWorld.xz, mwRoof.xy) < mwRoof.z && vMwWorld.y > mwTarget.y + 0.3) {
     float mwChk = mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0);
@@ -153,6 +170,7 @@ export function composeShader(
     shader.fragmentShader =
       'uniform sampler2D mwFogMap;\nuniform vec2 mwFogOrigin;\nuniform float mwFogSize;\nuniform vec3 mwFogTint;\n' +
       'uniform vec3 mwEye;\nuniform vec3 mwTarget;\nuniform vec4 mwRoof;\nvarying vec3 vMwWorld;\n' +
+      `uniform vec4 mwMore[${SEE_MORE}];\nuniform int mwMoreN;\n` +
       (fine ? 'uniform sampler2D mwSkin;\nvarying vec4 vMwFine;\nvarying vec3 vMwSkin;\n' : '') +
       frag;
   };

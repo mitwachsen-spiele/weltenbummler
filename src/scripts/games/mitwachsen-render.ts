@@ -107,6 +107,17 @@ import {
   modelExtent,
 } from './mitwachsen-fine-2d';
 import { HaloPass, type HaloLit, type HaloView } from './mitwachsen-halo';
+import {
+  CROWN_GHOST,
+  CROWN_SEE,
+  boxRect,
+  boxesRect,
+  covers,
+  seenOf,
+  wideIn,
+  type SeenBody,
+  type Wide,
+} from './mitwachsen-crowns';
 
 /** Gleitende Position eines Wesens auf dem Bildschirm (in Feldern), dazu Hüpfer und Blickrichtung */
 export type Body = { x: number; y: number; z: number; hop: number; puff?: number }; // puff: Haltung im Iglu (Größe)
@@ -210,6 +221,12 @@ const heightOrNull = (c: Cell): number | null =>
 export class Renderer {
   /** Quader der Welt-Pakete im Bild (Iglu, Eisschale, Trog, Kristallwand): jeder kommt in der Reihe seiner Vorderkante dran */
   private later: Box[] = [];
+  /** Große Dinge der Welt-Pakete über mehrere Reihen (`View2D.wide`): je Ding seine Reihe und seine sortierten Quader */
+  private wide: Wide[] = [];
+  /** Körper in diesem Bild, unter denen Laub durchscheint (`View2D.crowns`, sonst leer): Figur, Tiere, Fahrzeuge */
+  private seen: SeenBody[] = [];
+  /** Körper, die in diesem Bild unter Laub liegen (`View2D.crowns`): Sie kommen am Ende noch einmal obenauf */
+  private hidden = new Set<string>();
   /** Zeichenteile je Welt aus ihrem Welt-Paket (nach ihrem Tor, ein Paket ohne eigene Welt nach seiner Kennung), sobald es geladen ist */
   views = new Map<GateId | PackId, View2D>();
   private at: DecoAt = { now: 0, reduced: false, picked: {}, packs: {} };
@@ -260,35 +277,39 @@ export class Renderer {
       rows.set(row, [...(rows.get(row) ?? []), id]);
     }
     const byId = new Map(state.animals.map((a) => [a.id, a]));
+    // große Dinge über mehrere Reihen (Krone des Riesenbaums), auch wenn ihr Feld neben oder unter dem Bild liegt
+    this.wide = wideIn(this.views.values(), world, sc, P);
+    const last = Math.max(y1, ...this.wide.map((w) => w.row));
     const rides = new Map<number, RideBody[]>();
     for (const r of sc.rides) {
-      const row = r.aloft ? y1 : Math.ceil(r.y - 1e-6); // hoch in der Luft: nach allen Reihen
+      const row = r.aloft ? last : Math.ceil(r.y - 1e-6); // hoch in der Luft: nach allen Reihen
       rides.set(row, [...(rides.get(row) ?? []), r]);
     }
     const marks = byRow(this.all((v) => v.marks?.(state, world) ?? [])); // Schneespur des Fahrzeugs
 
     this.later = [];
+    const own = REGIONS.find((r) => r.id === sc.realm)?.behind; // Laub durchscheinend nur, wo das Paket es will
+    this.seen = own && this.views.get(own)?.crowns ? seenOf(state, sc, byId) : [];
+    this.hidden.clear();
     this.at = { now: sc.now, reduced: sc.reduced, picked: state.picked, packs: state.packs, work: workOf(state) };
     paintWith(ctx, this.fine); // Dinge fein; Gelände, Böden und Torhäuser zeichnen ausdrücklich flach
     this.sprites.begin(ctx, world);
     this.spots.begin();
     this.roof = 1 - (1 - ROOF_LEFT) * openRoof(world, state.player.x, state.player.y).open;
     this.guest = this.guestAt(world, state);
-    for (let y = y0; y <= y1; y++) {
-      for (let x = x0; x <= x1; x++) this.ground(P, world, x, y, sc);
-      this.glut.flush(ctx); // Block-Lava der Reihe
-      for (const b of marks.get(y) ?? []) if (sc.explored(Math.floor(b[0]), y)) drawMark(ctx, P, b); // weicher Rand
-      for (const v of this.views.values()) v.trail?.draw(ctx, world, P, y); // Fußspuren im Schnee (aus dem Welt-Paket)
-      this.spots.row(ctx, P, y);
-      for (let x = x0; x <= x1; x++) this.deco(P, world, state, sc, x, y);
-      for (const b of this.later)
-        if (Math.ceil(b[1] + b[4] - 1e-6) - 1 === y) {
-          ctx.globalAlpha = b[8] === 'see' ? this.roof : 1; // Dach am Zuhause durchscheinend (`openRoof`)
-          drawBox(ctx, P, b, b[8] === 'sway' || b[8] === 'glow' ? null : undefined); // Leuchtschrift, Lichtpunkte: scharf
-          if (b[8] === 'glow') glowHalo(this.fine, b); // scharf, leuchtet aber weich in den Raum wie in 3D
-          ctx.globalAlpha = 1;
-        }
+    for (let y = y0; y <= last; y++) {
+      const out = y > y1; // unter dem Bild: nur noch große Dinge, die von dort hineinragen
+      if (!out) {
+        for (let x = x0; x <= x1; x++) this.ground(P, world, x, y, sc);
+        this.glut.flush(ctx); // Block-Lava der Reihe
+        for (const b of marks.get(y) ?? []) if (sc.explored(Math.floor(b[0]), y)) drawMark(ctx, P, b); // weicher Rand
+        for (const v of this.views.values()) v.trail?.draw(ctx, world, P, y); // Fußspuren im Schnee (aus dem Welt-Paket)
+        this.spots.row(ctx, P, y);
+      }
+      if (!out) for (let x = x0; x <= x1; x++) this.deco(P, world, state, sc, x, y);
+      this.laterRow(P, y);
       for (const r of rides.get(y) ?? []) this.ride(P, sc, r);
+      if (out) continue;
       const ids = (rows.get(y) ?? []).sort((a, b) => sc.bodies.get(a)!.x - sc.bodies.get(b)!.x);
       for (const id of ids) {
         const b = sc.bodies.get(id)!;
@@ -299,22 +320,16 @@ export class Renderer {
           continue;
         }
         const a = byId.get(id);
-        if (!a || !sc.explored(Math.round(b.x), Math.round(b.y))) continue; // Tiere im Nebel bleiben verborgen
-        const sp = SPECIES[a.species];
-        const scale = sp.scale * (b.puff ?? 1);
-        const perch = hangAt(a, world.cell(a.x, a.y)); // hängt kopfüber an seinem Sitzplatz (Fledermaus im Bogen)
-        if (perch !== undefined && sc.away(a.x, a.y)) continue; // gerade auf ihrer Runde (Bild des Welt-Pakets)
-        contactShadow(ctx, P, b.x + 0.5, b.y + 0.5, b.z, 0.24 * scale, perch === undefined ? b.hop : 0, sc.reduced);
-        const parts =
-          perch !== undefined && sp.roost ? sp.roost : curledOf(state, world, a) || (a.solo && sp.solo) || sp.parts; // eingerollt im Schlaf
-        this.model(P, parts, partsId(parts), perch !== undefined && sp.roost ? { ...b, hop: perch } : b, a.dir, scale);
+        if (a) this.animal(P, world, state, sc, a, b);
       }
     }
 
-    // Die Figur noch einmal halb durchsichtig obenauf: Steht sie hinter einem Hügel oder Baum, bleibt sie sichtbar
+    // Die Figur noch einmal halb durchsichtig obenauf: Steht sie hinter einem Hügel oder Baum, bleibt sie sichtbar; unter
+    // Laub einer Welt mit `View2D.crowns` deutlicher, Tiere und Fahrzeuge dort auch
+    this.ghosts(P, world, state, sc, byId);
     const me = sc.bodies.get('player');
     if (me && !state.sleeping && !state.ride) {
-      ctx.globalAlpha = 0.35;
+      ctx.globalAlpha = this.hidden.has('player') ? CROWN_GHOST : 0.35;
       const parts = figure(state, sc, world);
       this.model(P, parts, JSON.stringify(parts), me, facing(state, sc), 1, false); // ihre Leuchten zählen schon
       ctx.globalAlpha = 1;
@@ -323,6 +338,104 @@ export class Renderer {
 
     this.atmosphere(sc);
     this.overlay(world, state, sc, P, this.fine.take());
+  }
+
+  /**
+   * Quader der Welt-Pakete, deren Vorderkante in Reihe `y` liegt, dann die großen Dinge dieser Reihe (`View2D.wide`) als
+   * Ganzes. Dach am Zuhause durchscheinend (`openRoof`), Laub über einem Körper auch (`View2D.crowns`)
+   */
+  private laterRow(P: Projection, y: number) {
+    const { ctx } = this;
+    for (const b of this.later)
+      if (Math.ceil(b[1] + b[4] - 1e-6) - 1 === y) {
+        ctx.globalAlpha = b[8] === 'see' ? Math.min(this.roof, this.seeAlpha(b, y)) : 1;
+        drawBox(ctx, P, b, b[8] === 'sway' || b[8] === 'glow' ? null : undefined); // Leuchtschrift, Lichtpunkte: scharf
+        if (b[8] === 'glow') glowHalo(this.fine, b); // scharf, leuchtet aber weich in den Raum wie in 3D
+        ctx.globalAlpha = 1;
+      }
+    for (const { row, boxes, key, at } of this.wide) {
+      if (row !== y) continue;
+      // Ganz aus Laub (Krone, Baumhaus): als ein Bild aus dem Cache, durchscheinend als Ganzes, wenn es einen Körper
+      // verdeckt oder das Dach am Zuhause offen ist; sonst Quader einzeln
+      const see = boxes.every((b) => b[8] === 'see');
+      const alpha = Math.min(this.roof, boxes.filter((b) => this.seeAlpha(b, y) < 1).length ? CROWN_SEE : 1);
+      if (!see && alpha < 1) {
+        for (const b of boxes) {
+          ctx.globalAlpha = b[8] === 'see' ? Math.min(this.roof, this.seeAlpha(b, y)) : 1;
+          drawBox(ctx, P, b);
+        }
+        ctx.globalAlpha = 1;
+        continue;
+      }
+      ctx.globalAlpha = alpha;
+      this.sprites.draw(
+        ctx,
+        P,
+        key,
+        at,
+        boxesExtent(boxes, at),
+        (cc, Q) => {
+          for (const b of boxes) drawBox(cc, Q, b);
+        },
+        this.fine,
+      );
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /** Deckkraft von Laub (`see`) in Reihe `row`: durchscheinend, wo es einen Körper verdeckt, sonst ganz */
+  private seeAlpha(b: Box, row: number): number {
+    if (!this.seen.length) return 1;
+    const rect = boxRect(b);
+    const under = this.seen.filter((s) => covers(rect, row, [s]));
+    for (const s of under) this.hidden.add(s.id);
+    return under.length ? CROWN_SEE : 1;
+  }
+
+  /**
+   * Was in diesem Bild unter Laub lag (`View2D.crowns`), noch einmal deutlich obenauf (`CROWN_GHOST`): Tiere und
+   * Fahrzeuge; mehrere Lagen durchscheinendes Laub (Stamm, Krone) ließen sonst kaum etwas von ihnen übrig
+   */
+  private ghosts(
+    P: Projection,
+    world: World,
+    state: State,
+    sc: Scene,
+    byId: ReadonlyMap<string, State['animals'][number]>,
+  ) {
+    const { ctx } = this;
+    ctx.globalAlpha = CROWN_GHOST;
+    for (const id of this.hidden) {
+      const a = byId.get(id);
+      const b = sc.bodies.get(id);
+      if (a && b) this.animal(P, world, state, sc, a, b, false);
+      const r = sc.rides.find((q) => q.id === id);
+      if (r) drawModel(ctx, P, r.parts, r.x + 0.5, r.y + 0.5, r.z, r.dir);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Ein Tier an seinem Platz: Fleck am Boden, Modell (eingerollt, hängend); `full`: mit Fleck und Leuchten */
+  private animal(
+    P: Projection,
+    world: World,
+    state: State,
+    sc: Scene,
+    a: State['animals'][number],
+    b: Body,
+    full = true,
+  ) {
+    if (!sc.explored(Math.round(b.x), Math.round(b.y))) return; // Tiere im Nebel bleiben verborgen
+    const sp = SPECIES[a.species];
+    const scale = sp.scale * (b.puff ?? 1);
+    const perch = hangAt(a, world.cell(a.x, a.y)); // hängt kopfüber an seinem Sitzplatz (Fledermaus im Bogen)
+    if (perch !== undefined && sc.away(a.x, a.y)) return; // gerade auf ihrer Runde (Bild des Welt-Pakets)
+    if (full)
+      contactShadow(this.ctx, P, b.x + 0.5, b.y + 0.5, b.z, 0.24 * scale, perch === undefined ? b.hop : 0, sc.reduced);
+    const parts =
+      perch !== undefined && sp.roost ? sp.roost : curledOf(state, world, a) || (a.solo && sp.solo) || sp.parts; // eingerollt im Schlaf
+    const at = perch !== undefined && sp.roost ? { ...b, hop: perch } : b;
+    this.model(P, parts, partsId(parts), at, a.dir, scale, full);
   }
 
   /** Ein Modell (Figur, Tier) aus dem Bild-Cache: je Teile, Richtung und Größe einmal fein gezeichnet */
@@ -748,6 +861,15 @@ export class Renderer {
       if (c.deco === 'shelterpilz') {
         for (const b of things) {
           ctx.globalAlpha = b[8] === 'see' ? this.roof : 1;
+          drawBox(ctx, P, b);
+        }
+        ctx.globalAlpha = 1;
+        return;
+      }
+      // ein Baum, dessen Krone einen Körper verdeckt (`View2D.crowns`): Quader einzeln, das Laub durchscheinend
+      if (c.deco === 'tree' && this.seen.length && covers(boxesRect(things), y, this.seen)) {
+        for (const b of things) {
+          ctx.globalAlpha = b[8] === 'see' ? this.seeAlpha(b, y) : 1;
           drawBox(ctx, P, b);
         }
         ctx.globalAlpha = 1;

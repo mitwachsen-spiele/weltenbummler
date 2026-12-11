@@ -253,6 +253,21 @@ export type View2D = {
   rails?: DrawRails;
   /** Rahmen des Betts dieser Welt in 2D (Lava-Welt: Kachelofen-Bett), sonst null: wie der Kern es zeichnet */
   bedFrame?(c: Cell): BedFrame | null;
+  /**
+   * Laub (`see`) wird in dieser Welt durchscheinend, wo es einen Körper verdeckt: die Figur, Tiere und Fahrzeuge (Wald-
+   * Welt, #147 Aufgabe 3, mitwachsen-crowns.ts); sonst nur das Dach am Zuhause, und die Figur scheint wie überall durch
+   */
+  crowns?: true;
+  /**
+   * Große Dinge über mehrere Reihen (Wald-Welt: Krone des Riesenbaums, Baumhaus): `at` ihre Felder (je Welt fest), `draw`
+   * die Quader eines Felds schon in Zeichenreihenfolge (`sortBoxes`). 2D zeichnet sie als Ganzes in der Reihe ihrer
+   * Vorderkante, auch wenn ihr Feld neben oder unter dem Bild liegt, als ein Bild aus dem Cache, solange nichts darin
+   * durchscheint
+   */
+  wide?: {
+    at(world: World): readonly (readonly [number, number])[];
+    draw(world: World, x: number, y: number): readonly Box[] | null;
+  };
   sky?: Sky;
   /** Himmel hinter der Welt in 2D (drei Streifen von oben), solange die Figur in ihr ist (Grotte), sonst blau */
   heaven?: readonly string[];
