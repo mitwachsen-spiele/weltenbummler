@@ -2398,6 +2398,107 @@ test('Spiel: Welt lava wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ p
   expect(errors).toEqual([]);
 });
 
+// Die Wald-Welt „Der Baumwald“ (Plan docs/games/waldwelt.md, #147, Aufgabe 1: Gegend, Grundriss und Bäume), hinter
+// `WALD_LIVE`; der Test geht über den Entwickler-Schalter (`?entwickler=wald`): Die Figur wacht im Waldbett im hohlen
+// Baumfuß auf, die Welt wird in 2D gezeichnet, in 3D samt dem Tannendickicht aus dem 3D-Teil ihres Pakets; Riesenbaum,
+// Bäume und Bach sind da; am Bach kommt die Figur nicht ins Wasser; gespeichert wird nichts
+test('Spiel: Welt wald wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Cell = { ground: string; solid: boolean; deco: string | null; region: string };
+  type Game = {
+    world: { worlds: string[]; realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+    state: { player: { x: number; y: number; dir: string } };
+    apply(cmd: { type: 'move'; dir: string }): void;
+    lift(): void;
+    r3d: unknown;
+    gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+  };
+  const game = await openGame(page, { clock: true, dev: 'wald' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 10);
+  await render(page, 10);
+  const where = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const { x, y } = el.state.player;
+    const decos = new Set<string>();
+    for (let dy = -60; dy <= 60; dy++)
+      for (let dx = -60; dx <= 60; dx++) {
+        const c = el.world.cell(x + dx, y + dy);
+        if (c.deco && el.world.realm(x + dx, y + dy) === 'wald') decos.add(c.deco);
+      }
+    return {
+      realm: el.world.realm(x, y),
+      worlds: el.world.worlds.includes('wald'),
+      has: ['riesenstamm', 'wurzelbogen', 'tree', 'trittstein', 'biberdamm', 'baumfuss', 'dickicht'].filter((d) =>
+        decos.has(d),
+      ),
+    };
+  });
+  expect(where).toEqual({
+    realm: 'wald',
+    worlds: true,
+    has: ['riesenstamm', 'wurzelbogen', 'tree', 'trittstein', 'biberdamm', 'baumfuss', 'dickicht'],
+  });
+  const drawn = () =>
+    expect
+      .poll(async () => {
+        await render(page);
+        return game.evaluate((node) => {
+          const el = node as unknown as Game;
+          if (el.r3d) return !!el.gl3d?.views.decos.decos.dickicht; // der 3D-Teil der Wald-Welt ist da
+          const cv = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
+          const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+          const colors = new Set<number>();
+          for (let i = 0; i < data.length; i += 64) colors.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+          return colors.size > 8;
+        });
+      })
+      .toBe(true);
+  await drawn();
+  expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
+  // ans Ufer des Bachs gestellt: gegen das Wasser laufen, die Figur bleibt am Ufer stehen
+  const bank = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const { x: px, y: py } = el.state.player;
+    const sides = [
+      [0, 1],
+      [1, 0],
+      [-1, 0],
+      [0, -1],
+    ] as const;
+    for (let y = py - 70; y <= py + 70; y++)
+      for (let x = px - 70; x <= px + 70; x++) {
+        const c = el.world.cell(x, y);
+        if (c.ground !== 'grass' || c.solid || c.deco || el.world.realm(x, y) !== 'wald') continue;
+        const water = sides.find(([dx, dy]) => el.world.cell(x + dx, y + dy).ground === 'water');
+        if (water) {
+          el.state = { ...el.state, player: { x, y, dir: 's' } };
+          el.lift();
+          return { x, y, water };
+        }
+      }
+    return null;
+  });
+  expect(bank).not.toBeNull();
+  await ticks(page, 5);
+  await drawn();
+  const dir = { '0,1': 's', '1,0': 'e', '-1,0': 'w', '0,-1': 'n' }[bank!.water.join(',')]!;
+  for (let i = 0; i < 3; i++) {
+    await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), dir);
+    await ticks(page, 4);
+  }
+  const after = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const { x, y } = el.state.player;
+    return { at: [x, y], ground: el.world.cell(x, y).ground };
+  });
+  expect(after).toEqual({ at: [bank!.x, bank!.y], ground: 'grass' });
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Rand sichtbar, Boden lebendig (#96, Aufgabe 18; seit #125 dunkle Kruste statt hellem Bordstein): Am Ufer des Glutsees
 // steht die Figur vor einem Feld Krustensaum, hinter ihm Lava, vor ihm Basaltboden. Im Bild (2D und 3D), am Tag und in der
 // Herdplatten-Nacht, ist die Kruste dunkler als der schokobraune Boden davor und weit dunkler als die Lava dahinter
