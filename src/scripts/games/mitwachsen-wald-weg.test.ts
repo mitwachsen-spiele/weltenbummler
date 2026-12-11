@@ -18,16 +18,16 @@ afterAll(() => tryLive('wald', false));
 /**
  * Höchstens so viele Schritte vom Ende des Gangs ins Bett (Entwurf D: „höchstens 15 bis 20 Schritte hinter dem Ende des
  * Gangs“). Gemessen über Seeds 1–900, wo der Wald gerade hinter seinem Gang liegt (392 Seeds): 15 bis 20, im Median 16,
- * außer `OPEN`
+ * außer `FAR`
  */
 const MAX = 20;
 /**
- * Offen, der Vater entscheidet vor dem Merge (#147): Seeds, in denen das Bett weiter als `MAX` hinter dem Gang liegt,
+ * Vom Vater angenommen am 11.12.2026 (#147, „So lassen“): Seeds, in denen das Bett weiter als `MAX` hinter dem Gang liegt,
  * mit dem gemessenen Weg. Der Wald liegt dort neben seinem Gang (`Gang.aside`, 508 von 900 Seeds: 13 bis 171 Schritte,
  * im Median 38, nur 43 höchstens 20) oder gerade dahinter, aber weiter draußen, weil sein Platz erst dort frei ist und
  * daneben keiner (10 Seeds, 21 bis 148). Der Weg folgt dem Steg bis zur Mündung vorn; kürzer ginge es nur mit einer
- * Mündung zum Gang hin (docs/games/waldwelt.md, „Bett hinter dem Gang“). Bis zur Entscheidung hält der Test hier die
- * Messung: neben dem Gang höchstens `ASIDE`, die weiteren je Seed (`FAR`, gemessen plus eins)
+ * Mündung zum Gang hin (docs/games/waldwelt.md, „Bett hinter dem Gang“). Die gemessenen Grenzen sind die angenommenen:
+ * neben dem Gang höchstens `ASIDE`, die weiteren je Seed (`FAR`, gemessen plus eins)
  */
 const ASIDE = 80;
 const FAR: ReadonlyMap<number, number> = new Map([

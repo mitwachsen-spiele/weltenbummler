@@ -29,7 +29,7 @@ afterAll(() => tryLive('wald', false));
 const MOVED = [16, 82, 123, 176, 333, 510, 533, 741, 829, 140, 155, 341, 588, 590, 666, 761, 877];
 
 /**
- * Offen, der Vater entscheidet vor dem Merge (#147): Seeds, in denen die Grotte mit dem Wald doch rückt. Dort läge der
+ * Vom Vater angenommen am 11.12.2026 (#147, „So lassen“): Seeds, in denen die Grotte mit dem Wald doch rückt. Dort läge der
  * Wald gerade hinter seinem Gang auf ihr, und neben dem Gang findet er keinen Platz (gesucht bis `YIELD_REACH` Felder
  * Steg). Je Seed der Weg vom Ende des Höhlengangs bis neben das Höhlenbett ohne und mit Wald (gemessen). Über 80
  * Schritte liegt das Höhlenbett mit dem Wald nur dort, wo es schon ohne ihn darüber lag (861, 94, 571, 592, 310, 722)
