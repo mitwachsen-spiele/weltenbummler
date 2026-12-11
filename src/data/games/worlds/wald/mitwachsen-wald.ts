@@ -5,8 +5,16 @@
 // das Tor liegt im Süden, bei negativen Werten), wie die Koordinaten des Entwurfs (Abschnitt D).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
+import type { WaldSpeciesId } from '../../mitwachsen-wald';
+
 /** Eine Lage [quer, vom Riesenbaum weg zum Norden] */
 export type Spot = readonly [number, number];
+
+/**
+ * Lieblingsort einer Art (`WALD.animals`, Aufgabe 4): Platz und, wenn es eins gibt, das Ding, an dem sie wohnt
+ * (Biberburg, hohler Weidenstumpf)
+ */
+export type WaldHaunt = { species: WaldSpeciesId; at: Spot; near?: 'biberburg' | 'weidenstumpf' };
 
 /** Baumart einer Gruppe im Wald: nur die feinen Modelle aus mitwachsen-tree-look.ts, nie der rote Herbstbaum */
 export type WaldTree = 'oak' | 'birch' | 'pine' | 'autumn';
@@ -130,10 +138,20 @@ export const WALD = {
   },
   /** Biberteich am Ende des Bachs: Ellipse um `at`, eine Stufe tiefer, nie begehbar */
   pond: { at: [25, -11] as Spot, rx: 4.2, ry: 3.6 },
-  /** Trittsteine über den Bach (begehbar, quer über das Wasser in Reihe `v`), daneben später der Weidenstumpf (Aufgabe 4) */
+  /** Trittsteine über den Bach (begehbar, quer über das Wasser in Reihe `v`) */
   stones: { v: 5 },
-  /** Biberdamm über den Bach gleich vor dem Teich (begehbar, in Reihe `v`); am Teich später die Biberburg (Aufgabe 4) */
+  /**
+   * Hohler Weidenstumpf am Westufer gleich neben den Trittsteinen (fest, Aufgabe 4): Dort wohnt der erste Waschbär und
+   * wäscht sich im Bach die Pfoten
+   */
+  stump: [23, 7] as Spot,
+  /** Biberdamm über den Bach gleich vor dem Teich (begehbar, in Reihe `v`) */
   dam: { v: -6 },
+  /**
+   * Biberburg im Biberteich (Aufgabe 4): ein runder Haufen aus Ästen, 2 × 2 Felder ab `at` (quer und nach Norden), ganz
+   * im Wasser, fest. Am Ufer davor wohnt der erste Biber
+   */
+  burg: { at: [27, -13] as Spot, size: 2 },
   /**
    * Die Gegenden (Entwurf D, Plan von oben): Blätterlichtung links (offen, ohne Bäume: Farninsel und Laubhaufen kommen
    * mit Aufgabe 5), Eichenhain links hinten, Kauzbaum hinten, Tannenecke rechts hinten. Kreise: Mitte und Halbmesser
@@ -190,6 +208,26 @@ export const WALD = {
   apart: 2,
   /** Platz des Klangsteins des Tors (zweite Fassung `wald-offen`, Aufgabe 10): rechts vorn an der Ankunft */
   gateStone: [7, -32] as Spot,
+  /**
+   * Lieblingsorte der acht Arten (Aufgabe 4, Entwurf Abschnitt A, Spalte „Wohnt“): Das erste Tier jeder Art wohnt dort,
+   * die anderen drei verteilt der Seed über die ganze Welt (`spawnsOf` in worlds/wald/mitwachsen-wald-tiere.ts). `at` ist
+   * der Platz [quer, vom Riesenbaum weg]; mit `near` zählt das Ding dieser Art, das dem Platz am nächsten liegt, und dort
+   * der nächste freie Wohnplatz. Das Rehkitz auf der Blätterlichtung (die Farninsel kommt mit Aufgabe 5), die jungen
+   * Spechte in ihren Löchern im Riesenbaum (Sitzplätze vor den Löchern, `Cell.perch`; ihr Wohnort am Fuß des Stamms), der
+   * Frischling am Rand der Blätterlichtung (dort kommt mit Aufgabe 5 der Laubhaufen hin), der Biber an der Biberburg, der
+   * Eichelhäher im Eichenhain, das Waldkauz-Küken am Fuß des Kauzbaums, der Waschbär am Weidenstumpf an den
+   * Trittsteinen, der Zapfling in der Tannenecke unter der größten Tanne
+   */
+  animals: [
+    { species: 'rehkitz', at: [-22, -3] },
+    { species: 'jungspecht', at: [0, -5] },
+    { species: 'frischling', at: [-18, -13] },
+    { species: 'biber', at: [27, -13], near: 'biberburg' },
+    { species: 'eichelhaeher', at: [-15, 23] },
+    { species: 'waldkauz', at: [0, 28] },
+    { species: 'waschbaer', at: [23, 7], near: 'weidenstumpf' },
+    { species: 'zapfling', at: [17, 22] },
+  ] satisfies readonly WaldHaunt[],
 } as const;
 
 /** Platz der Wald-Welt hinter ihrem Tor (`Region.room` der Gegend `wald`): Fläche samt Rand, Abstand ringsum */

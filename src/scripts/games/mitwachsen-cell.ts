@@ -4,6 +4,7 @@
 // Spezifikation: docs/specs/mitwachsen.md
 
 import type { GateId, RegionId } from '../../data/games/mitwachsen';
+import type { Dir } from '../../lib/games/front';
 import type { RideId } from '../../data/games/mitwachsen-rides';
 import type { StoryId } from '../../data/games/mitwachsen-stories';
 import type { PlatformSpot } from './mitwachsen-portal';
@@ -158,6 +159,8 @@ export type Deco =
   | 'baumfuss' // Rinde des hohlen Baumfußes am Waldbett, Rückwand und Seiten seiner Höhlung (fest)
   | 'trittstein' // Trittstein über den Bach (flach, begehbar)
   | 'biberdamm' // Biberdamm über den Bach vor dem Biberteich, Äste und Zweige (flach, begehbar)
+  | 'biberburg' // Biberburg im Biberteich, ein runder Haufen aus Ästen (fest; dort wohnt der erste Biber, #147 Aufgabe 4)
+  | 'weidenstumpf' // hohler Weidenstumpf an den Trittsteinen des Bachs (fest; dort wohnt der erste Waschbär, #147 Aufgabe 4)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =
@@ -194,6 +197,7 @@ export type Cell = {
   shaft?: number; // Lichtfleck dieses Lichtschachts der Grotte liegt hier (0 über dem Bett, 1 Kristallhalle, 2 am See): abends golden-orange, Fledermaus-Runden
   dim?: number; // so viel dunkler (0 … 0,3) ist das Feld in der Grotte: Felswand oder Boden nah an ihr (nie auf Wegen, am Bett, im Licht)
   perch?: number; // Sitzplatz so hoch über dem Feld: zum Hängen unter dem Kristallbogen der Grotte (über 0), in der Lava-Welt der Glutstern (fest, Oberkante der Platte; dort liegt der Feuersalamander eingerollt, #137 Aufgabe 5); Tiere mit Ruhehaltung hängen bzw. liegen dort (`Species.roost`)
+  perchDir?: Dir; // Wald-Welt: Wohin ein Tier an diesem Sitzplatz schaut (der junge Specht aus seinem Loch im Riesenbaum, #147 Aufgabe 4); nur die Ansichten, sonst schaut es, wohin es will
   bath?: true; // Lava-Welt: Feld des warmen Beckens (begehbar; bis #137 Aufgabe 5 ein Sitzplatz `perch` 0 für badende Tiere)
   slide?: true; // Rutschspur vom Eistor zum Schneebett (begehbar; glänzt, sobald das Tor offen ist)
   plate?: GateId; // Torplatte vor diesem Tor (mitten in der Bucht, eben und frei; Bild und Ton, öffnet das Eistor, mitwachsen-plate.ts)

@@ -1,21 +1,23 @@
-// Kleine Tricks beim ersten Treffen (Lava-Welt, #96 Aufgabe 3, seit #137 Aufgabe 5 mit den Feuerwesen): jede Art an Land
-// ihr Trick, kurz, weich, nie auf das Kind zu, bei reduzierter Bewegung keiner
+// Kleine Tricks beim ersten Treffen (Lava-Welt, #96 Aufgabe 3, seit #137 Aufgabe 5 mit den Feuerwesen; Wald-Welt seit
+// #147 Aufgabe 4): jede Art an Land ihr Trick, kurz, weich, nie auf das Kind zu, bei reduzierter Bewegung keiner
 import { describe, expect, it } from 'vitest';
 import { SPECIES } from '../../data/games/mitwachsen';
 import { LAVA_SPECIES, type LavaSpeciesId } from '../../data/games/mitwachsen-lava';
+import { WALD_SPECIES, type WaldSpeciesId } from '../../data/games/mitwachsen-wald';
 import { DIRS, type Dir } from '../../lib/games/front';
-import { BOW, GREET_MS, greetPose, type GreetPose } from './mitwachsen-greet';
+import { BOW, FIERY, GREET_MS, greetPose, type GreetPose } from './mitwachsen-greet';
 
-/** Die Arten mit Trick: alle an Land (die Lavaschwimmer zeichnet ihr Paket) */
-const IDS = (Object.keys(LAVA_SPECIES) as LavaSpeciesId[]).filter((id) => LAVA_SPECIES[id].greet);
+/** Die Arten mit Trick: alle an Land (die Lavaschwimmer zeichnet ihr Paket), dazu alle acht der Wald-Welt */
+type Id = LavaSpeciesId | WaldSpeciesId;
+const WITH = { ...LAVA_SPECIES, ...WALD_SPECIES };
+const IDS = (Object.keys(WITH) as Id[]).filter((id) => WITH[id].greet);
 const TIMES = Array.from({ length: 181 }, (_, i) => (i * GREET_MS) / 180).filter((t) => t < GREET_MS);
-const poses = (id: LavaSpeciesId, dir: Dir = 'e') =>
-  TIMES.map((t) => greetPose(LAVA_SPECIES[id].greet, t, dir, false)!);
+const poses = (id: Id, dir: Dir = 'e') => TIMES.map((t) => greetPose(WITH[id].greet, t, dir, false)!);
 const still = (p: GreetPose) =>
   Math.max(Math.abs(p.dx), Math.abs(p.dy), Math.abs(p.dz), Math.abs(p.hop), Math.abs(p.puff - 1));
 
 describe('Tricks beim ersten Treffen', () => {
-  it('jede Art der Lava-Welt hat ihren Trick wie im Entwurf, die anderen Welten keinen', () => {
+  it('jede Art der Lava- und der Wald-Welt hat ihren Trick wie im Entwurf, die anderen Welten keinen', () => {
     const all = Object.keys(LAVA_SPECIES) as LavaSpeciesId[];
     expect(Object.fromEntries(all.map((id) => [id, LAVA_SPECIES[id].greet]))).toEqual({
       phoenix: 'wings',
@@ -27,21 +29,33 @@ describe('Tricks beim ersten Treffen', () => {
       glutraupe: 'unroll',
       glutdino: 'sit',
     });
-    for (const sp of Object.values(SPECIES)) if (!(sp.id in LAVA_SPECIES)) expect(sp.greet, sp.id).toBeUndefined();
+    const wald = Object.keys(WALD_SPECIES) as WaldSpeciesId[];
+    expect(Object.fromEntries(wald.map((id) => [id, WALD_SPECIES[id].greet]))).toEqual({
+      rehkitz: 'leap',
+      jungspecht: 'knock',
+      frischling: 'root',
+      biber: 'slap',
+      eichelhaeher: 'flash',
+      waldkauz: 'blink',
+      waschbaer: 'wash',
+      zapfling: 'roll',
+    });
+    for (const sp of Object.values(SPECIES))
+      if (!(sp.id in LAVA_SPECIES) && !(sp.id in WALD_SPECIES)) expect(sp.greet, sp.id).toBeUndefined();
   });
 
   it('kurz und weich: beginnt und endet in der Ruhehaltung, springt nie, danach nichts mehr', () => {
     for (const id of IDS) {
       const ps = poses(id);
       expect(still(ps[0]!), id).toBeLessThan(0.02);
-      expect(still(greetPose(LAVA_SPECIES[id].greet, GREET_MS - 1, 'e', false)!), id).toBeLessThan(0.02);
+      expect(still(greetPose(WITH[id].greet, GREET_MS - 1, 'e', false)!), id).toBeLessThan(0.02);
       for (let i = 1; i < ps.length; i++) {
         const [a, b] = [ps[i - 1]!, ps[i]!];
         const jump = Math.max(...(['dx', 'dy', 'dz', 'hop', 'puff'] as const).map((k) => Math.abs(a[k] - b[k])));
         expect(jump, `${id} bei ${TIMES[i]} ms`).toBeLessThan(0.06); // je 10 ms
       }
-      expect(greetPose(LAVA_SPECIES[id].greet, GREET_MS, 'e', false)).toBeNull();
-      expect(greetPose(LAVA_SPECIES[id].greet, -1, 'e', false)).toBeNull();
+      expect(greetPose(WITH[id].greet, GREET_MS, 'e', false)).toBeNull();
+      expect(greetPose(WITH[id].greet, -1, 'e', false)).toBeNull();
     }
   });
 
@@ -89,8 +103,31 @@ describe('Tricks beim ersten Treffen', () => {
     expect(Math.max(...sit.map((p) => p.dz))).toBeLessThanOrEqual(0); // er steigt nicht
   });
 
+  it('Wald-Welt: das Rehkitz springt hoch und duckt sich, der Specht nickt einmal, der Zapfling kugelt sich und rollt', () => {
+    const leap = poses('rehkitz');
+    const top = leap.reduce((i, p, k) => (p.hop > leap[i]!.hop ? k : i), 0);
+    expect(leap[top]!.hop).toBeGreaterThan(0.25); // mit allen vier Beinen hoch …
+    expect(Math.min(...leap.slice(top).map((p) => p.dz))).toBeLessThan(-0.04); // … dann ins Farn geduckt
+    const knock = poses('jungspecht', 'e');
+    expect(Math.max(...knock.map((p) => p.dx))).toBeGreaterThan(0.06); // ein Nicken nach vorn …
+    // … genau einmal: ein Bogen, kein Hämmern im Takt
+    const forward = knock.map((p) => p.dx > 0.01);
+    expect(forward.filter((f, i) => f && !forward[i - 1]).length).toBe(1);
+    const roll = poses('zapfling');
+    expect(Math.min(...roll.map((p) => p.puff))).toBeLessThan(0.8); // eingekugelt
+    expect(Math.max(...roll.map((p) => Math.hypot(p.dx, p.dy)))).toBeGreaterThan(0.15); // rollt ein Stück
+    expect(Math.min(...poses('frischling').map((p) => p.dz))).toBeLessThan(-0.05); // aus dem Laub gewühlt
+    expect(Math.max(...poses('eichelhaeher').map((p) => p.puff))).toBeGreaterThan(1.08); // zeigt das Flügelfeld
+    const blink = poses('waldkauz');
+    expect(Math.max(...blink.map((p) => Math.abs(p.dx) + Math.abs(p.dy) + Math.abs(p.hop)))).toBe(0); // bleibt sitzen
+    expect(Math.max(...blink.map((p) => p.puff))).toBeGreaterThan(1.04); // öffnet langsam die Augen    // Funken stieben nur bei Feuerwesen, nie im Wald (kein Feuer außer der Spechtkappe)
+    for (const id of Object.keys(WALD_SPECIES) as WaldSpeciesId[])
+      expect(FIERY.has(WALD_SPECIES[id].greet!), id).toBe(false);
+    expect([...FIERY].sort()).toEqual(['blaze', 'sit', 'unroll', 'wings']);
+  });
+
   it('bei reduzierter Bewegung und ohne Trick keiner', () => {
-    for (const id of IDS) expect(greetPose(LAVA_SPECIES[id].greet, 500, 'e', true)).toBeNull();
+    for (const id of IDS) expect(greetPose(WITH[id].greet, 500, 'e', true)).toBeNull();
     expect(greetPose(undefined, 500, 'e', false)).toBeNull();
   });
 });

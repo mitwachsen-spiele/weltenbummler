@@ -67,7 +67,7 @@ import { HOME_STAGGER, SNAP_DELAY, hopOf, nibblers, snaps } from './mitwachsen-g
 import { windAt } from './mitwachsen-weather';
 import { Air, postures, stepSound } from './mitwachsen-air';
 import { heldTired, restPose, type Pose } from './mitwachsen-tired';
-import { STILL, greetPose, type GreetPose } from './mitwachsen-greet';
+import { FIERY, STILL, greetPose, type GreetPose } from './mitwachsen-greet';
 import type { Greet } from '../../data/games/mitwachsen-species';
 import { advance, evening, freshDay, late, loadTired, newDay, saveTired, type Tired } from './mitwachsen-tired';
 import type { TiredEvent } from './mitwachsen-tired';
@@ -946,12 +946,12 @@ class LarmicMitwachsen extends HTMLElement {
   /**
    * Kleiner Trick beim ersten Treffen (`Species.greet`, mitwachsen-greet.ts): Die Haltung legt `glide` auf das Wesen.
    * Phönix, Flämmchen und Glutdino lodern dabei auf: ein paar Funken in Gelb, Orange und Rot, die verglühen (nicht bei
-   * reduzierter Bewegung); die Glieder der Glutraupe leuchten auf (ein stilles Glitzern, auch bei reduzierter Bewegung)
+   * reduzierter Bewegung); die Glieder der Glutraupe leuchten auf (ein stilles Glitzern); Wald-Tiere ohne Funken (`FIERY`)
    */
   private greet(id: string, greet: Greet | undefined, now: number) {
     if (!greet) return;
     this.hops.set(`greet:${id}`, now);
-    if (greet !== 'drift' && greet !== 'stretch') this.burst(id, SPARKS.feuer, 8, undefined, greet === 'unroll');
+    if (FIERY.has(greet)) this.burst(id, SPARKS.feuer, 8, undefined, greet === 'unroll');
   }
 
   /** Haltung des Tricks beim ersten Treffen, solange er läuft (sonst die Ruhehaltung `STILL`) */

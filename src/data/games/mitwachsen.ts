@@ -11,6 +11,7 @@ import { liveOn, wolkenOn, type LiveId } from './mitwachsen-live';
 import { LAVA_BEINGS, LAVA_SPECIES, type LavaBeingId, type LavaSpeciesId } from './mitwachsen-punkt';
 import { LAVA_SWIMMERS } from './mitwachsen-lava';
 import { WOLKEN_BEINGS, WOLKEN_SPECIES, type WolkenBeingId, type WolkenSpeciesId } from './mitwachsen-wolken';
+import { WALD_SPECIES, type WaldSpeciesId } from './mitwachsen-wald';
 
 /**
  * Die Gegenden, in fester Reihenfolge: zuerst die Lichtung, dann die Welten hinter ihren Toren (Eis-Welt, Wolkenwelt,
@@ -36,6 +37,7 @@ export type SpeciesId =
   | IceSpeciesId // die Tiere der Eis-Welt stehen in mitwachsen-eis.ts
   | WolkenBeingId // die Tiere der Wolkenwelt in mitwachsen-wolken.ts, dazu Glitzi, ihr Bote (`WOLKEN_BEINGS`)
   | LavaBeingId // die Tiere der Lava-Welt in mitwachsen-lava.ts, dazu Pünktchen, ihr Bote (`LAVA_BEINGS` in mitwachsen-punkt.ts)
+  | WaldSpeciesId // die Tiere der Wald-Welt in mitwachsen-wald.ts (#147 Aufgabe 4; der alte Specht kommt mit Aufgabe 9)
   | CaveBeingId; // die Tiere der Höhlenwelt in mitwachsen-hoehle.ts, dazu Tok, ihr Bote (kein Tier der Leiste, `TOK_SPECIES`)
 export type GateTheme = 'eis' | 'sand' | 'wasser' | 'lava' | 'hoehle' | 'wald' | 'wolken' | 'pilze';
 export type GateId = GateTheme; // je Welt genau ein Tor
@@ -220,8 +222,8 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     // Zuhause kommen mit ihrem Welt-Paket (worlds/wald/). Hinter dem Schalter `WALD_LIVE`: bis Aufgabe 12 ohne Platz
     // (`roomOf`), das Tor geht nie auf; zu sehen nur über den Entwickler-Schalter. Vor der Höhlenwelt, weil die Gegend
     // mit `bend` die letzte bleibt
-    animals: [], // die acht Arten kommen mit Aufgabe 4, alle auf einmal
-    herd: 4,
+    animals: (Object.keys(WALD_SPECIES) as WaldSpeciesId[]).map((species) => ({ species })),
+    herd: 4, // acht Arten zu je vier, alle ab dem ersten Besuch (Aufgabe 4, Entwurf Abschnitt A)
     behind: 'wald',
     room: { rx: 38, ry: 39, gap: 2 }, // `WALD_ROOM`: Fläche 35 × 36 (Halbachsen), Tannendickicht 3, Abstand 2 (Test hält es gleich)
     live: 'wald',
@@ -604,6 +606,7 @@ export const SPECIES: Record<SpeciesId, Species> = fineSpecies({
   ...WOLKEN_BEINGS,
   ...CAVE_BEINGS,
   ...LAVA_BEINGS,
+  ...WALD_SPECIES,
 });
 
 /** Arten, die frei in der endlosen Landschaft unterwegs sind */

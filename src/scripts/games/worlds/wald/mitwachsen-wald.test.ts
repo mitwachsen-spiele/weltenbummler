@@ -44,7 +44,8 @@ describe('Wald-Welt: gebaut hinter dem Tor im Spechtbaum', () => {
       if (nearBed(bed, ...p) || steg.has(key(...p))) continue;
       const cell = w.cell(...p);
       const kind = cell.ground === 'water' ? 'water' : cell.solid ? 'solid' : 'walk';
-      const want = c.kind === 'water' ? 'water' : walkable(c) ? 'walk' : 'solid';
+      // die Biberburg steht im Teich (Aufgabe 4): fest, darunter Wasser
+      const want = c.kind === 'water' || c.kind === 'burg' ? 'water' : walkable(c) ? 'walk' : 'solid';
       if (kind !== want || cell.h !== c.h) bad.push(`${c.u},${c.v}: ${kind} ${cell.h} statt ${want} ${c.h}`);
       if (c.kind === 'tree' && (cell.deco !== 'tree' || cell.tree !== c.tree)) bad.push(`Baum ${c.u},${c.v}`);
     }

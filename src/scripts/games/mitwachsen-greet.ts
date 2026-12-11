@@ -4,7 +4,9 @@
 // Bewegung keiner (dann bleibt nur der Ton). Nie auf das Kind zu: Nichts kommt ihm näher als `BOW` Felder (eine
 // Handbreit Abstand), die Glutqualle sinkt sanft, nie im Sturzflug. Seit #137 Aufgabe 5 die Tricks der Feuerwesen:
 // Phönix (Flügel), Feuersalamander (strecken), Flämmchen (auflodern), Glutqualle (schweben), Glutraupe (aufrollen) und
-// Glutdino (hinsetzen); die Lavaschwimmer zeichnet ihr Paket. Jeder Trick beginnt und endet in der Haltung davor.
+// Glutdino (hinsetzen); die Lavaschwimmer zeichnet ihr Paket. Seit #147 Aufgabe 4 die Tricks der Wald-Welt: Rehkitz
+// (hochspringen), Specht (klopfen), Frischling (wühlen), Biber (klatschen), Eichelhäher (zeigen), Waldkauz-Küken
+// (blinzeln), Waschbär (waschen), Zapfling (kugeln). Jeder Trick beginnt und endet in der Haltung davor.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Tiere)
 
 import type { Greet } from '../../data/games/mitwachsen-species';
@@ -16,6 +18,11 @@ export const GREET_MS = 1800;
 export const BOW = 0.3;
 /** Haltung obenauf: Versatz zur Figur hin bzw. quer (`dx`, `dy`), Höhe (`dz`), Hüpfer, Größe (`puff`, 1: wie immer) */
 export type GreetPose = { dx: number; dy: number; dz: number; hop: number; puff: number };
+/**
+ * Tricks der Feuerwesen der Lava-Welt, bei denen Funken stieben (#137 Aufgabe 5); die Tiere der Wald-Welt (#147
+ * Aufgabe 4) zeigen nur ihren Trick, ohne Funken
+ */
+export const FIERY: ReadonlySet<Greet> = new Set<Greet>(['wings', 'blaze', 'unroll', 'sit']);
 /** Ruhehaltung: kein Trick */
 export const STILL: GreetPose = { dx: 0, dy: 0, dz: 0, hop: 0, puff: 1 };
 
@@ -50,6 +57,22 @@ const POSES: Record<Greet, (t: number) => { f?: number; q?: number; dz?: number;
   unroll: (t) => ({ puff: 1 - 0.25 * arc(t, 0, 0.5), hop: arc(t, 0.5, 0.8) * 0.12 }),
   // der Glutdino setzt sich auf den Po (er sinkt ein wenig und wird breiter), freut sich und steht wieder auf
   sit: (t) => ({ dz: -arc(t, 0, 0.8) * 0.05, puff: 1 + arc(t, 0.1, 0.8) * 0.06, hop: arc(t, 0.8, 0.98) * 0.06 }),
+  // Wald-Welt (#147 Aufgabe 4): das Rehkitz hüpft mit allen vier Beinen hoch und duckt sich danach ins Farn
+  leap: (t) => ({ hop: arc(t, 0.05, 0.45) * 0.3, dz: -arc(t, 0.5, 0.98) * 0.06, puff: 1 - arc(t, 0.5, 0.98) * 0.08 }),
+  // der Specht klopft einmal: ein kurzes Nicken nach vorn und zurück
+  knock: (t) => ({ f: arc(t, 0.3, 0.5) * 0.08, dz: -arc(t, 0.3, 0.5) * 0.02 }),
+  // der Frischling wühlt sich aus dem Laub: erst tief geduckt und klein, dann taucht er auf und hüpft
+  root: (t) => ({ dz: -arc(t, 0, 0.5) * 0.08, puff: 1 - arc(t, 0, 0.5) * 0.15, hop: arc(t, 0.5, 0.75) * 0.12 }),
+  // der Biber klatscht einmal mit dem Schwanz: hebt sich hinten ein wenig und setzt kräftig auf
+  slap: (t) => ({ hop: arc(t, 0.2, 0.45) * 0.1, puff: 1 + arc(t, 0.45, 0.6) * 0.06 }),
+  // der Eichelhäher hüpft und breitet die Flügel ein wenig (sein blaues Flügelfeld)
+  flash: (t) => ({ hop: arc(t, 0.05, 0.35) * 0.15, puff: 1 + arc(t, 0.3, 0.9) * 0.12 }),
+  // das Waldkauz-Küken öffnet langsam die Augen: es plustert sich ganz langsam ein wenig auf, sonst still
+  blink: (t) => ({ puff: 1 + arc(t, 0, 1) * 0.07 }),
+  // der Waschbär wäscht sich die Pfoten: ein kleines Hin und Her quer zur Figur
+  wash: (t) => ({ q: Math.sin(t * Math.PI * 6) * 0.06 * arc(t, 0.05, 0.95), dz: -arc(t, 0, 1) * 0.04 }),
+  // der Zapfling kugelt sich ein (klein und rund), rollt ein Stück zur Seite, rollt zurück und steht wieder auf
+  roll: (t) => ({ puff: 1 - 0.25 * arc(t, 0, 1), q: arc(t, 0.1, 0.9) * 0.22, hop: arc(t, 0.85, 1) * 0.06 }),
 };
 
 /**
