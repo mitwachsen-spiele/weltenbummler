@@ -160,13 +160,14 @@ describe('Wald-Welt: Paket und Entwickler-Schalter', () => {
   });
 
   it('die Dinge der Wald-Welt: in 2D und 3D dieselben Quader, im eigenen Feld, nie rot', async () => {
-    const w = {} as World;
+    // eine Welt ohne Nachbarn: Der Stamm steht allein (ohne Spechtloch, ohne Krone; die prüft mitwachsen-wald-baum.test.ts)
+    const w = { cell: () => ({ h: 1, ground: 'grass', deco: null }), homes: {} } as unknown as World;
     const at = { picked: {}, packs: {} } as never;
     const v3 = await pack.view3d!();
     expect(v3.gate).toBe('wald');
     for (const deco of WALD_DECOS) {
       const c = { h: 1, ground: 'grass', deco, region: 'wald', solid: true, biome: 'wald' } as const;
-      const boxes = waldBoxes(c, 3, 4)!;
+      const boxes = waldBoxes(w, c, 3, 4)!;
       expect(boxes.length, deco).toBeGreaterThan(0);
       expect(
         boxes.every(([x, y, , wd, d]) => x >= 3 && y >= 4 && x + wd <= 4 && y + d <= 5),
@@ -181,7 +182,7 @@ describe('Wald-Welt: Paket und Entwickler-Schalter', () => {
           expect(r - g, `${deco} ${hex}`).toBeLessThan(60);
         }
     }
-    expect(waldBoxes({ h: 1, ground: 'grass', deco: 'rock', region: 'wald', solid: true }, 3, 4)).toBeNull();
+    expect(waldBoxes(w, { h: 1, ground: 'grass', deco: 'rock', region: 'wald', solid: true }, 3, 4)).toBeNull();
   });
 
   it('Karte (`mapColor`): Rand dunkelgrün wie die Dachplatte des Dickichts, Riesenbaum und Baumfuß in Rinde, nie wie der Waldboden', () => {
