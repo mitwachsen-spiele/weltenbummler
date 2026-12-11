@@ -47,8 +47,8 @@ Alles entsteht hinter `WALD_LIVE` (aus bis Aufgabe 11) und `?entwickler=wald`; m
 | 2 | Rand (**gebaut**, unten) | Tannendickicht aus einfachen Quadern, flache Dachplatte, Nebel, Rand-Antwort in `mitwachsen-edge.ts`, Ringweg in eigener heller Farbe | Rand, Boden und Weg in 2D deutlich verschieden, nichts Fremdes sichtbar |
 | 3 | Feine Bäume und Leistung (**gebaut**, unten) | Riesenbaum als feines Modell mit Hülle, höchstens etwa 110 feine Bäume, Instanzen, Kronen über Figur, Tieren und Gondel durchsichtig | Bildrate in 2D und 3D, Hüllen-Test, Figur und Tier unter jeder Krone sichtbar |
 | 4 | Tiere (**gebaut**, unten) | `src/data/games/mitwachsen-wald.ts`, 8 Arten zu je 4, Lieblingsorte, Töne, Modelle unter `worlds/wald/`; der Eichelhäher füllt den Futtertrog | Dopplung gegen alle Arten-Listen, ein Ton je Treffen (Pentatonik) |
-| 5 | Orte | Wurzelbogen, Rindenschiffchen, Laubhaufen, Klanghölzer, Zahlenpfad 1–5, Beerenhecken, Biberteich; `SIGHT_OF`/`PACK_TYPES` | kein stummer Platz |
-| 6 | Eichelgondel | `RideId` `'krone'`, Schleife mit Flughöhe (`flightTop` + 2), `slow` an drei Höhepunkten, `perch` für Glitzi, Zahlensteine, Station am Boden | `scripts/measure-ride.ts` (110–140 Felder, mindestens so schnell wie zu Fuß), Glätte, an jedem Höhepunkt in 2D und 3D sichtbar |
+| 5 | Orte (**gebaut**, unten; dazu die Rückmeldung des Vaters zum Riesenbaum) | Wurzelbogen, Rindenschiffchen, Laubhaufen, Klanghölzer, Zahlenpfad 1–5, Beerenhecken, Biberteich; `SIGHT_OF`/`PACK_TYPES`; Wurzeln begehbar, Baum niedriger | kein stummer Platz; Wurzeln rundum begehbar; Wurzeln, Stamm und Krone im Bild der Kamera |
+| 6 | Eichelgondel | `RideId` `'krone'`, Schleife mit Flughöhe (`flightTop` + 2), `slow` an drei Höhepunkten, `perch` für Glitzi, Zahlensteine, Station am Boden; seit Aufgabe 5 liegt die Krone auf Höhe der Gondel (Hügel plus 2,4 bis 6,4 Blöcke): die Runde bleibt außerhalb ihrer Hülle (mindestens 6,5 Felder von der Mitte des Stamms) | `scripts/measure-ride.ts` (110–140 Felder, mindestens so schnell wie zu Fuß), Glätte, an jedem Höhepunkt in 2D und 3D sichtbar |
 | 7 | Traktor | `RideId` `'traktor'`: Pendel Lichtungshalt ↔ Waldbett, Portalstein mit Strohballen, `RIDE_PRELOAD`, Glitzi auf der Bordwand, Specht auf dem Dach, Beerenkorb zum Futtertrog | Glätte wie Zug und Schlitten, keine feste Dauer, Platz im Kreis der Portale gemessen |
 | 8 | Wetter, Abend, Gute Nacht | `kindOf` für `wald` (Sonnenflecken, Blätterwind, Herbstregen), goldenes Abendlicht, Gute Nacht am Waldbett („hu-hu“ des Kauzes) | 10 Minuten Stillstand |
 | 9 | Öffnung | `OPENING.wald`, `waldWanted`/`spechtWanted`, Nachtblatt, Traktor am Bett (`seatAt`) über `wayOut`, Sonderfall Wolkenbett, „Noch nicht“ an der Baumscheibe (`lacks`), `opens: {key: 'specht', after: 'lava'}`, Ritual mit `KNOCK` bei 3,5 s, `torSight` | aus jedem Bett, Bettzeit (Specht schläft), offene Tore fragen nicht nach Wald-Arten |
@@ -202,7 +202,7 @@ Zweig `feat/147-wald-3` (auf `main` mit Aufgabe 2). Entwurf D „Bäume als Haup
 ### Riesenbaum
 
 - **Krone als feines Modell** (`crownBoxes` in `worlds/wald/mitwachsen-wald-baum-look.ts`, Maße `WALD.tree.crown`): hoch und schmal, filigran aus **Büscheln** statt voller Platten. Ein goldener Kern als eine Säule auf dem Stamm (nicht zwei Kerne übereinander, siehe Leistung), unten vier Büschel an den Seiten und vier kleinere an den Ecken (Orange), darüber zwei Stufen nach oben schmaler (Gold, hell), die Spitze und sechs Lichtblätter vorn; vier Äste kommen aus den Seiten des Stamms. Zwischen den Büscheln fällt Licht auf Hügel und Stamm. 30 Quader, Teile stoßen aneinander (Test). Farben `WALD_COLORS.gold` und `.orange` (Bernstein): nur Gold und Orange, kein Herbstrot (Rot nie 60 über Grün).
-- **Hülle** `RIESEN_HULL`: höchstens 6 Felder von der Mitte des Stamms, 5 bis 11,5 Blöcke über dem Hügel. Samt Stamm höher (11,5) als breit (10,8). Die Hülle liegt ganz über dem Hügel, nie über Ringweg, Station der Eichelgondel (sie bleibt unter freiem Himmel) oder einem anderen Baum.
+- **Hülle** `RIESEN_HULL`: höchstens 6 Felder von der Mitte des Stamms, 5 bis 11,5 Blöcke über dem Hügel. Samt Stamm höher (11,5) als breit (10,8). **Seit Aufgabe 5 niedriger** (Rückmeldung des Vaters): Stamm 2,4, Krone 2,4 bis 6,4 Blöcke, vorn zurückgesetzt, Spechtlöcher alle vorn auf 0,8 Blöcken, Wurzeln begehbar (unten, Aufgabe 5). Die Hülle liegt ganz über dem Hügel, nie über Ringweg, Station der Eichelgondel (sie bleibt unter freiem Himmel) oder einem anderen Baum.
 - **Spechtlöcher** (`HOLES`, `WALD.tree.holes` 4, auf `holeAt` 3,4 Blöcken): zwei vorn, je eins links und rechts am Stamm, dunkles Loch mit hellem Holzrand als Plättchen vor der Rinde. Die jungen Spechte setzt Aufgabe 4 hinein.
 - Der **Stamm** über seiner dunklen Fuge ist wie das Laub `see`: Steht ein Körper dahinter, wird er durchsichtig (unten).
 
@@ -312,3 +312,79 @@ Gemessen nach dem Build: Welt-Paket Wald 25,4 KB (26 022 Bytes) über der Grenze
 - Die Eicheln liegen im Trog, solange ein Eichelhäher zu Hause wohnt, ohne Bild des Hineinlegens am Morgen.
 - Lieblingsorte, die erst mit Aufgabe 5 ihr Ding bekommen (Farninsel für das Rehkitz, Laubhaufen für den Frischling): Die Plätze sind schon dort; Aufgabe 5 setzt die Dinge daneben.
 
+## Aufgabe 5: Orte und Rückmeldung zum Riesenbaum (#147, 11.12.2026)
+
+Zweig `feat/147-wald-5`, gestapelt auf Aufgabe 4. Alles hinter `WALD_LIVE`, zu sehen mit `?entwickler=wald`. Entwurf E „Orte, die antworten“, Abschnitt H (Töne), Abschnitt I Zeile 5.
+
+### Rückmeldung des Vaters zum Riesenbaum (11.12.2026, nach dem Ausprobieren mit Aufgaben 0–3)
+
+„Der Baum ist sehr groß, das ist schön, aber man kann nicht über die Wurzeln gehen und man sieht auch nichts vom Baum, weil der so hoch ist.“
+
+- **Über die Wurzeln:** Alle Felder der Wurzeln sind jetzt flache, begehbare Stränge aus Rinde (`wurzel`, nicht fest, höchstens `ROOT_TOP` 0,3 Blöcke hoch, am Stamm etwas dicker, jeder Strang zeigt zum Stamm; Höhe des Felds wie der Hügel, also kein Höhenunterschied). Fest sind nur noch die beiden **Füße des Wurzelbogens** gleich neben dem Durchgang (`knee`, `kneeSpots`): Dort steigt die große Wurzel dick aus dem Boden bis an den Bogen (Unterkante 1,6 Blöcke, die Figur ist 1,5 hoch). Damit läuft man rund um den Stamm (jedes Feld am Stamm begehbar, auch über Eck, Stufen höchstens 1) und vom Fuß des Stamms zu jedem Feld des Hügels mit höchstens 8 Schritten Umweg; vorher führte der Weg hinaus bis an die Enden der schrägen Wurzeln, denn eine schräge Reihe fester Felder ist für Schritte in vier Richtungen eine Wand.
+- **Den Baum sehen:** Die Kamera schaut in Ruhe 55° von oben aus Süden (Blickwinkel 34°, `CAM_REST`). Vor der Figur zeigt sie nur gut 6 Blöcke Höhe, 4 Felder weiter nur noch gut 3; die 2D-Ansicht zeigt im Tablet-Fenster etwa 10 Reihen nach vorn. Der alte Baum (Stamm 5 Blöcke, Krone bis 11,5 über dem Hügel) lief darum oben aus dem Bild: von vorn eine Wand aus Rinde, von hinten nur die Krone von oben. Jetzt: **Stamm 2,4 Blöcke** über dem Hügel, **Krone von 2,4 bis 6,4** (`WALD.tree.crown`, vorher 5 bis 11,5), dieselben Stufen aus Büscheln, aber niedriger (4 Blöcke statt 6,5), und **vorn zurückgesetzt**: Nichts ragt mehr als `FRONT` 0,3 über die Front des Stamms (vorn ein flaches Büschel vom Kern bis knapp über die Front, kein Ast vorn). Hinten und an den Seiten reicht die Krone weiter bis 5,4 Felder (Hülle `RIESEN_HULL` unverändert 6). Der Baum bleibt das Größte der Welt: 7,4 Blöcke über dem Waldboden (Bäume höchstens 3,15, der hohle Baum am Bett 6,2), zwölf Felder breit.
+- **Spechtlöcher:** alle vier vorn am Stamm, je zwei an den Enden der Front (Spalten 0, 1, 4, 5, nie in der Mitte, wo die große Wurzel anstoßen kann), auf `holeAt` 0,8 statt 3,4 Blöcken. Seitlich saßen die jungen Spechte unter den Büscheln der niedrigen Krone, und 2D zeichnet eine Krone, unter der ein Körper liegt, ganz durchscheinend (Aufgabe 3): mit Spechten an den Seiten wäre die Krone in 2D immer blass gewesen. Vorn liegen sie in derselben Reihe wie die Krone und werden nach ihr gezeichnet.
+- **Gemessen** (`mitwachsen-wald-blick.test.ts`, mit der Kamera des Spiels: 3D in Ruhe im Tablet-Fenster quer 1180 × 820 und hoch 820 × 1180 und im Fenster der Browser-Tests 960 × 540, 2D mit ihrem Zoom): Steht die Figur eine oder zwei Reihen vor der Front, sind in allen sechs Ansichten zugleich im Bild: mindestens eine Wurzel, die ganze Front des Stamms (Fuß und Oberkante an beiden Ecken) und die Front der Krone bis zur Oberkante ihres unteren Büschels und des Büschels der zweiten Stufe. Die Spitze der Krone liegt dabei in 3D quer über dem Bildrand (das lässt diese Kamera bei keinem Baum zu, der höher als etwa 3 Blöcke über der Mitte steht); man sieht die goldene Front, nicht das Dach. Mit der Krone von früher (ab 5 Blöcken) läge schon ihr unteres Büschel vorn über dem Bild (Test).
+- **Nicht erreichbar mit dieser Kamera:** „Vom Waldbett und vom Ringweg aus“ ist der Riesenbaum nicht im Bild, egal wie niedrig: Vom Bett bis zur Front des Stamms sind es 26 Reihen, vom inneren Rand des Ringwegs 15; die Kamera zeigt in 3D quer 8 bis 9 Reihen nach vorn (hoch etwa 12), 2D etwa 10. Der Baum kommt ins Bild, sobald das Kind auf den Hügel läuft, und ist von dort als Baum zu lesen. Soll man ihn schon vom Bett oder vom Ring sehen, ginge das nur mit einer anderen Kamera am Hügel (wie die Drehung auf der Torplatte, `mitwachsen-turn.ts`) oder einem kleineren Ring; beides ist nicht gebaut (Offen).
+- **Bilder** (nicht im Repo, aus der Kamera des Spiels im Tablet-Fenster, angesehen): vorher von vorn eine Wand aus Rinde bis über den Bildrand, von hinten die Krone von oben; nachher von vorn die Wurzeln als schräge Stränge, der Stamm mit den vier Spechten und darüber die goldene Front der Krone, in 2D von der Seite die ganze Krone über dem Stamm.
+
+### Die Orte
+
+Regeln in `worlds/wald/mitwachsen-wald-orte.ts` (`orteBump` beim Hineinlaufen, `boatStep` je Schritt und Takt als `rules.herald`), Bild und Ton in `mitwachsen-wald-orte-look.ts` und `mitwachsen-wald-boot-look.ts` (Körper `RideBody`, in 2D und 3D dieselben; Dinge als Quader `orteDeco`), Lagen in `WALD.orte`. Solange ein Ort antwortet, antwortet er nicht noch einmal; gespeichert wird nichts. Alles vom ersten Besuch an.
+
+| Ort | Lage | Was das Kind tut | Antwort | Ton |
+| --- | --- | --- | --- | --- |
+| **Wurzelbogen** (`wurzelbogen`, seit Aufgabe 1) | große Wurzel nach Westen | hindurchlaufen | 8 goldene Blätter rieseln aus der Krone, aus dem nächsten Spechtloch schaut kurz ein junger Specht (nicht, wenn dort gerade einer sitzt); der Bogen antwortet als Ganzes | stumm |
+| **Rindenschiffchen** (`rindenstapel`, fest; `anleger`) | Stapel links neben dem ersten Wasser der Quelle [21, 13], Landeplatz am Westufer des Biberteichs [20, −11] | in den Stapel laufen | ein Schiffchen gleitet ins Wasser und schwimmt den Bach hinunter (`BOAT_SPEED` 2 Felder je Sekunde, die Figur läuft knapp 4), hüpft sacht über Trittsteine und Damm, wartet vor dem Landeplatz und wiegt sich; ist das Kind höchstens 2 Felder vom Landeplatz (`LAND_NEAR`), taucht der Biber hinter ihm auf und stupst es ans Ufer, dort liegt es 6 s; höchstens 3 zugleich, sonst wackelt nur der Stapel (Welle im Wasser); auf dem Landeplatz laufen Ringe übers Wasser | „plopp“ G4 (gleitet hinauf), leise G5, einmal je Schiffchen beim Anlanden; losschwimmen stumm |
+| **Laubhaufen** (`laubhaufen`, begehbar) | zwei am Rand der Blätterlichtung beim Lieblingsort des Frischlings | hineinspringen | 10 Blätter in Gold, Ocker und Braun wirbeln im Kreis hoch und sinken langsam pendelnd zurück, der Haufen bleibt | kurzes Rascheln: G5 E5 D5 C5, ganz leise, je Sprung |
+| **Klanghölzer** (`klangpfosten` fest, `klangholz` begehbar, `note` 0 … 4) | zwischen Waldbett und Ringweg, Reihe −22, 7 Felder vom Bett | unter den fünf hängenden Hölzern durchlaufen | das Holz schwingt quer zur Reihe aus (`swingOf`, 1,4 s) | C4 D4 E4 G4 A4 (Dreieck, leise Oktave darüber), nur bei Berührung |
+| **Zahlenpfad 1–5** (`waldzahl`, begehbar, `note` 1 … 5) | Westbogen des Ringwegs, von Süden nach Norden, je ein Feld Weg dazwischen | über die Baumscheiben laufen | Baumscheibe mit Ring und dunkler Ziffer, vorn so viele Eicheln; betreten schwebt die Ziffer groß über ihr, die Eicheln leuchten nacheinander golden auf | C5 D5 E5 G5 A5 (Sinus), je Scheibe |
+| **Beerenhecken** (`bush`, gebaut) | vier Büsche im Eichenhain, je zwei nebeneinander | hineinlaufen | Beeren pflücken, sie wandern in den Futtertrog am Waldbett | Pflück-Ton (gebaut) |
+| **Biberteich** | Ufer, etwa am Landeplatz | ans Wasser laufen | Eimer schöpfen, in den Wassertrog | gebaut |
+
+- **Glitzi führt hin** (`ORTE_SIGHTS`, im Paket eingetragen): Wurzelbogen, Stapel der Rindenschiffchen, Laubhaufen, das tiefste Klangholz, die Scheibe 1, je bis zum ersten Ereignis (`SIGHT_OF`: `wurzelbogen`, `schiffchen`, `laubhaufen`, `klangholz`, `waldzahl`); der Ruf ist der eigene Ton des Orts (der Stapel lockt mit dem „plopp“, der Bogen stumm). Zu Beerenhecken und Biberteich führt niemand, wie zu den Büschen und dem Wasser der Lichtung.
+- **Kein Rot, nichts leuchtet** außer den Eicheln des Zahlenpfads beim Betreten (Gold, kein Leuchten im Sinn von `glow`). Bei reduzierter Bewegung und „Kamera bewegen: aus“ steht jedes Bild still (ein festes Bild je Ort, kein Wiegen, kein Biber), die Töne bleiben; die Schiffchen schwimmen trotzdem (wie ein Fahrzeug).
+- **Kulisse** (antwortet nicht selbst, mit Grund im Test „jedes Ding der Wald-Welt ist ein Ort, der antwortet, oder steht mit Grund in der Liste der Kulisse“): Stamm (die Spechte antworten beim Treffen), Wurzeln (Weg), Rinde des Baumfußes, Trittsteine und Damm (Wege), Biberburg und Weidenstumpf (Wohnorte, die Tiere antworten), Moosfelsen (daneben der Stapel), Dickicht (Rand-Antwort), Bäume, Pfosten der Klanghölzer, Bett und Tröge, Blumen, Pilze und Farn am Boden.
+- **Fülle:** 20 neue Dinge an den Orten (1 Stapel, 1 Landeplatz, 2 Laubhaufen, 2 Pfosten, 5 Hölzer, 5 Scheiben, 4 Büsche), dazu die 3 Felder des Bogens, auf gut 3 500 begehbaren Feldern. Der Entwurf nannte 8–10 Dinge je 100 Felder samt Tieren und Bäumen; mit den 32 Tieren und 96 feinen Bäumen sind es gut 4 je 100. Mehr Dinge (Farninsel, Pilzringe) wären möglich, sind aber nicht verlangt.
+- **Farninsel** für das Rehkitz (Entwurf D) ist nicht gebaut: Sie steht nicht in der Liste dieser Aufgabe (Offen).
+
+### Gemessen, Bildrate
+
+Wie in Aufgabe 3 (Messung nicht im Repo: Tablet-Fenster 1180 × 820 mit doppelter Pixeldichte, Chromium ohne Grafikkarte, also Software-WebGL in 3D, derselbe Seed, echte Uhr, je 6 s; Stand von Aufgabe 4 und dieser Stand im selben Lauf nacheinander; mittlere Zeit je Bild):
+
+| Ort | 2D vorher | 2D nachher | 3D vorher | 3D nachher |
+| --- | --- | --- | --- | --- |
+| Figur gleich hinter dem Stamm, unter der Krone | 39,6 ms | 34,8 ms | 486 ms | 326 ms |
+| dichtestes Baumstück, stehen | 31,8 ms | 31,2 ms | 202 ms | 194 ms |
+| dasselbe, gehen | 34,1 ms | 33,7 ms | 202 ms | 202 ms |
+| am Waldbett | 29,5 ms | 29,6 ms | 110 ms | 112 ms |
+
+Hinter dem Stamm ein Drittel weniger Zeit je Bild in 3D: Die niedrige Krone füllt dort weniger vom Bild (Füllrate, Aufgabe 3). Dreiecke hinter dem Stamm 55 900 → 61 200 (die Wurzeln als Stränge), am Bett 65 100 → 65 900 (die Klanghölzer). Der blockierende Punkt vor Aufgabe 9 (Bildrate auf dem Gerät des Kindes) bleibt, ist aber kleiner geworden.
+
+### Töne dieser Aufgabe
+
+| Wann | Ton | Wie oft |
+| --- | --- | --- |
+| Rindenschiffchen landet | „plopp“ G4 (Sinus, gleitet hinauf, 0,09 s), G5 leise | einmal je Schiffchen |
+| Laubhaufen | G5 E5 D5 C5, Dreieck und Sinus, Lautstärke höchstens 0,014 | je Sprung |
+| Klanghölzer | C4 D4 E4 G4 A4 (Dreieck, 0,35 s) | nur bei Berührung |
+| Zahlenpfad | C5 D5 E5 G5 A5 (Sinus, 0,28 s) | je Scheibe |
+| Wurzelbogen, losschwimmen, Stapel wackelt, Landeplatz | stumm | – |
+
+Alle aus der Pentatonik, höchstens 0,4 s, Lautstärke höchstens 0,06, nur auf Hineinlaufen: 10 Minuten Stillstand am Waldbett ergeben kein Ereignis der Orte (Test).
+
+### Budget
+
+Gemessen nach dem Build: Welt-Paket Wald 41,9 KB (42 912 Bytes) über der Grenze 27,9 KB, nach der Regel auf gemessen + 10 % = 46,1 KB. Die Orte (Regeln, Aussehen von sechs Dingen, Schiffchen, Töne) kosten gut 16 KB. Vorab gespeichert ohne Three.js 1 106,9 KiB von 1 176,3 KiB (5,9 % Luft, nicht angehoben), Kern 237,9 KB von 249,9 KB. Die ESLint-Grenze von `larmic-mitwachsen.ts` steigt nach ihrer Regel (gemessen + 5 %) von 1 121 auf 1 188 Zeilen: Die neuen Ereignisse brauchen ihre Einträge in `PACK_TYPES` und `PACK_ONLY_TYPES`.
+
+### Tests
+
+`worlds/wald/mitwachsen-wald-orte.test.ts` (Grundriss: jeder Ort an seinem Platz, begehbar oder fest; Seeds 1–20 im tiefen Lauf: jeder Ort da und vom Bett erreichbar, der Bach führt vom Stapel zum Landeplatz; **kein stummer Platz**: jeder Ort antwortet beim Hineinlaufen, begehbare läuft die Figur hinein, ohne Anstoßen; Beerenhecken und Teich mit den gebauten Handgriffen; jedes Ding der Welt antwortet oder steht mit Grund in der Kulisse; einmal je Mal, der Bogen als Ganzes; jedes Holz und jede Scheibe mit ihrem Ton; Schiffchen: langsamer als die Figur, gleich weit je Bild abgetastet, sanfte Höhe, wartet, landet einmal mit „plopp“, höchstens drei, im Bild mit dem Biber; Körper in 2D und 3D, still bei reduzierter Bewegung; Dinge im Feld, nie rot; Töne; Hinführen), `worlds/wald/mitwachsen-wald-blick.test.ts` (der Riesenbaum aus der Kamera des Spiels, Höhe begrenzt), `worlds/wald/mitwachsen-wald-plan.test.ts` (Wurzeln begehbar, Füße des Bogens fest, rund um den Stamm begehbar ohne Umweg), `worlds/wald/mitwachsen-wald-baum.test.ts` (das Größte der Welt, aber niedrig; vorn zurückgesetzt; vier Löcher vorn), `mitwachsen-sight.test.ts` (das Paket der Wald-Welt in der Liste), Browser-Test „Spiel: Orte der Wald-Welt antworten, über die Wurzeln und unter dem Wurzelbogen hindurch, ohne Fehler“ (2D und 3D), angepasst: „Riesenbaum mit goldener Krone …“ (Punkt der Krone auf neuer Höhe, ohne Tiere) und „Rand der Wald-Welt …“ (Feld des Ringwegs ohne Ding und ohne Hohes davor).
+
+### Offen
+
+- **Vom Waldbett und vom Ringweg aus** ist der Riesenbaum mit der Kamera des Spiels nicht im Bild (oben, 26 bzw. 15 Reihen; die Kamera zeigt 8 bis 12). Möglich wären eine weitere Kamera am Hügel wie auf der Torplatte oder ein kleinerer Ring; der Vater entscheidet.
+- In 3D liegt von vorn die Spitze der Krone über dem Bildrand (man sieht die goldene Front, nicht das Dach); niedriger ginge es nur, wenn der Baum nicht mehr das Größte der Welt wäre.
+- In 2D wird die ganze Krone durchscheinend, sobald ein Tier oder die Figur unter ihr steht (Regel aus Aufgabe 3); unter der niedrigen Krone geschieht das öfter. Ob das stört, mit Jonas ansehen.
+- Bildrate: hinter dem Stamm in 3D ein Drittel schneller (oben, „Gemessen, Bildrate“); der blockierende Punkt vor Aufgabe 9 (Gerät des Kindes) bleibt.
+- Farninsel für das Rehkitz (Entwurf D) und der Frischling, der im Laubhaufen „manchmal mitwühlt“ (Entwurf E), sind nicht gebaut.
+- Treffen aus der Eichelgondel und ihre Runde außerhalb der niedrigen Krone: Aufgabe 6.
