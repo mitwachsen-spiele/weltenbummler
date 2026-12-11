@@ -14,10 +14,11 @@ import { WOLKEN_BEINGS, WOLKEN_SPECIES, type WolkenBeingId, type WolkenSpeciesId
 
 /**
  * Die Gegenden, in fester Reihenfolge: zuerst die Lichtung, dann die Welten hinter ihren Toren (Eis-Welt, Wolkenwelt,
- * Lava-Welt, Höhlenwelt; die Welt, deren Gang biegen darf, zuletzt). Eine neue Gegend kommt hier dazu; TypeScript verlangt dann
- * ihren Eintrag überall, wo es je Gegend etwas gibt (Zuhause in mitwachsen-homes.ts, Wohnorte, Verteilen).
+ * Lava-Welt, Wald-Welt, Höhlenwelt; die Welt, deren Gang biegen darf, zuletzt). Eine neue Gegend kommt hier dazu;
+ * TypeScript verlangt dann ihren Eintrag überall, wo es je Gegend etwas gibt (Zuhause in mitwachsen-homes.ts, Wohnorte,
+ * Verteilen).
  */
-export const REGION_IDS = ['lichtung', 'eis', 'wolken', 'lava', 'hoehle'] as const;
+export const REGION_IDS = ['lichtung', 'eis', 'wolken', 'lava', 'wald', 'hoehle'] as const;
 export type RegionId = (typeof REGION_IDS)[number];
 export type SpeciesId =
   | 'hase'
@@ -86,6 +87,13 @@ export type Region = {
    * #96): Ihr Bett liegt gleich an der Mündung, jeder Schritt Steg ist ein Schritt mehr vom Tor zum Bett
    */
   asideFrom?: number;
+  /**
+   * Weicht sie selbst aus (nur mit `aside`)? Dann meiden frühere Welten, die neben ihren Gang rücken, ihr Land nicht
+   * (`takenAfter` in mitwachsen-world.ts): Sie liegen, wie sie ohne sie lägen, und sie meidet deren Land und rückt
+   * selbst neben ihren Gang. Die Wald-Welt (#147 Aufgabe 1): Sonst rückten Wolken- und Lava-Welt in 17 von 900 Seeds weit
+   * weg, bis 187 Schritte vom Gang zum Bett (Messung in Aufgabe 0)
+   */
+  yields?: true;
 };
 
 /** Platz einer Welt hinter ihrem Tor: Halbachsen samt Klippen und Abstand ringsum (`Region.room`) */
@@ -204,6 +212,22 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     aside: 5, // rückt neben den Gang, wenn der Damm sonst lang wird (wie die Wolkenwelt, Aufgabe 15); Mündung 5 Reihen hinter dem Rand (#125)
     asideFrom: 4, // schon ab 4 Feldern Steg (Damm über 8 Reihen), wenn es neben dem Gang kürzer wird (Bett am Tor, Aufgabe 15; #125 Aufgabe 2: Damm höchstens 5 bis 8)
     night: 0.75, // die Lava ist nachts ein warmes Nachtlicht: nie dunkler als die Lichtung in der Dämmerung (Aufgabe 9)
+  },
+  {
+    id: 'wald',
+    name: 'Wald-Welt',
+    // Wald-Welt „Der Baumwald“ hinter dem Tor im Spechtbaum (Plan docs/games/waldwelt.md, #147): Grundriss, Gelände und
+    // Zuhause kommen mit ihrem Welt-Paket (worlds/wald/). Hinter dem Schalter `WALD_LIVE`: bis Aufgabe 12 ohne Platz
+    // (`roomOf`), das Tor geht nie auf; zu sehen nur über den Entwickler-Schalter. Vor der Höhlenwelt, weil die Gegend
+    // mit `bend` die letzte bleibt
+    animals: [], // die acht Arten kommen mit Aufgabe 4, alle auf einmal
+    herd: 4,
+    behind: 'wald',
+    room: { rx: 38, ry: 39, gap: 2 }, // `WALD_ROOM`: Fläche 35 × 36 (Halbachsen), Tannendickicht 3, Abstand 2 (Test hält es gleich)
+    live: 'wald',
+    aside: 4, // rückt neben den Gang, wenn der Weg sonst lang wird (wie Wolken- und Lava-Welt); Boden 4 Reihen hinter dem Rand
+    asideFrom: 4, // schon ab 4 Feldern Weg: Das Bett liegt höchstens 20 Schritte hinter dem Gang (Entwurf D)
+    yields: true, // frühere Welten rücken ihretwegen nicht (Aufgabe 1: sonst bis 187 Schritte zum Wolken- oder Lava-Bett)
   },
   {
     id: 'hoehle',

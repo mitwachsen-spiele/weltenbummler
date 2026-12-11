@@ -109,8 +109,8 @@ describe('Steg zur Wolkenwelt (U4 #48)', () => {
     expect(r.aside).toBe(WOLKEN.margin + 1);
     expect(r.room).toEqual(WOLKEN_ROOM);
     expect(WOLKEN_ROOM.ry).toBe(WOLKEN.shape.ry + WOLKEN.margin);
-    // seit Aufgabe 15 von #96 rückt auch die Lava-Welt neben ihren Gang
-    expect(REGIONS.filter((g) => g.aside).map((g) => g.id)).toEqual(['wolken', 'lava']);
+    // seit Aufgabe 15 von #96 rückt auch die Lava-Welt neben ihren Gang, seit #147 (Aufgabe 1) die Wald-Welt
+    expect(REGIONS.filter((g) => g.aside).map((g) => g.id)).toEqual(['wolken', 'lava', 'wald']);
   });
 });
 

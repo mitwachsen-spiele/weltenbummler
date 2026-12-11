@@ -1,0 +1,201 @@
+// Wald-Welt „Der Baumwald“: Maße, Gegenden, Riesenbaum mit Hügel, Ringweg, Bach mit Trittsteinen und Biberdamm,
+// Biberteich, Baumgruppen und freigehaltene Plätze (Plan docs/games/waldwelt.md, Aufgabe 1 „Gegend, Grundriss und
+// Bäume“, #147). Nur das Welt-Paket der Wald-Welt (src/scripts/games/worlds/wald/) liest diese Daten; es wird
+// nachgeladen. Alle Lagen [quer, vom Riesenbaum weg] relativ zur Mitte der Welt, dem Riesenbaum (quer: links negativ;
+// das Tor liegt im Süden, bei negativen Werten), wie die Koordinaten des Entwurfs (Abschnitt D).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
+
+/** Eine Lage [quer, vom Riesenbaum weg zum Norden] */
+export type Spot = readonly [number, number];
+
+/** Baumart einer Gruppe im Wald: nur die feinen Modelle aus mitwachsen-tree-look.ts, nie der rote Herbstbaum */
+export type WaldTree = 'oak' | 'birch' | 'pine' | 'autumn';
+
+/**
+ * Eine Baumgruppe an einem Ort (Entwurf Abschnitt D, „Bäume als Hauptdarsteller“, Regel 7: Gruppen statt Streu): um
+ * `at` im Umkreis `r` stehen bis zu `count` Bäume der Arten `kinds` (abwechselnd), fest gesetzt (unabhängig vom Seed);
+ * `first` steht genau auf `at` (der Kauzbaum, die größte Tanne)
+ */
+export type Grove = { at: Spot; r: number; count: number; kinds: readonly WaldTree[]; first?: true };
+
+/** Kennung einer Gegend des Waldes (Plan von oben, Orte 2 bis 9) */
+export type ZoneId = 'lichtung' | 'eichenhain' | 'kauzbaum' | 'tannenecke';
+
+/**
+ * Der Baumwald hinter dem Tor im Spechtbaum (Entwurf Abschnitt D, Leitidee „Rund um den Riesenbaum“): ein fast runder
+ * Waldkessel, in der Mitte der Riesenbaum auf einem flachen Hügel (eine Stufe), darum der Ringweg; vorn links das
+ * Waldbett im hohlen Fuß eines dicken Baums, links die Blätterlichtung, links hinten der Eichenhain, hinten der
+ * Kauzbaum, rechts hinten die Tannenecke mit der Quelle, rechts außerhalb des Rings der kurze Bach mit Trittsteinen und
+ * Biberdamm bis in den Biberteich. Ringsum das Tannendickicht als Rand (Aufgabe 2 baut es aus). Nichts teilt die Welt:
+ * Der Bach berührt weder den Rand noch die Mitte, um Quelle und Teich herum kommt man auch.
+ */
+export const WALD = {
+  /**
+   * Halbachsen der Fläche um den Riesenbaum (ohne Rand): etwa 70 × 72 Felder, fast rund (Entwurf: „etwa 80 × 84 Felder
+   * samt Rand“, mit `ry` 36 statt 40, dem Ausweg des Entwurfs, wenn die Wege zu lang werden). Hinten links und rechts schneidet `corner` die Ecken ab: Bis dorthin wären es vom Bett aus über 80
+   * Schritte (Entwurf: „kein Feld weiter als 80 Schritte vom Bett“)
+   */
+  shape: { rx: 35, ry: 36 },
+  /** quer plus vom Riesenbaum weg höchstens so viel (|quer| + Norden ≤ `corner`): die beiden hinteren Ecken abgerundet */
+  corner: 44,
+  /** so viele Felder Tannendickicht ringsum außerhalb der Fläche (gezählt wie ein Schritt, auch schräg) */
+  margin: 3,
+  /** so viele Felder Abstand hält der Wald vom Felsring, von anderen Gängen und Welten */
+  gap: 2,
+  /** Höhe des Waldbodens; der Hügel des Riesenbaums liegt eine Stufe höher, Bach und Teich eine tiefer (0) */
+  floor: 1,
+  /**
+   * Der Riesenbaum in der Mitte: Stamm `trunk` × `trunk` Felder (fest, Rinde), auf einem flachen Hügel (Radius `hill`,
+   * eine Stufe hoch). Wurzeln `roots` laufen vom Stamm schräg nach außen (fest); die große Wurzel nach Westen `arch`
+   * hebt sich auf drei Feldern vom Boden: der Wurzelbogen, ein offener Durchgang, drei Felder breit (Entwurf D)
+   */
+  tree: {
+    trunk: 6,
+    hill: 10,
+    roots: [
+      [
+        [-4, -4],
+        [-5, -5],
+        [-6, -6],
+      ],
+      [
+        [3, -4],
+        [4, -5],
+        [5, -6],
+      ],
+      [
+        [3, 3],
+        [4, 4],
+        [5, 5],
+      ],
+      [
+        [-4, 3],
+        [-5, 4],
+        [-6, 5],
+      ],
+    ] as readonly (readonly Spot[])[],
+    /** die große Wurzel nach Westen: fest von quer −4 bis `to`, außer im Bogen (`from` … `from` − 2), dort begehbar */
+    arch: { v: 0, to: -10, from: -6 },
+  },
+  /**
+   * Station der Eichelgondel am Südfuß des Riesenbaums, am Boden (Aufgabe 6): `r` Felder ringsum eben und frei, auf dem
+   * Hügel
+   */
+  station: { at: [0, -8] as Spot, r: 1 },
+  /** Ringweg um den Riesenbaum: Mittellinie mit Halbmesser `r`, `wide` Felder breit (Weg aus Laub und Sand) */
+  ring: { r: 20, wide: 3 },
+  /**
+   * Waldweg von der Mündung bis an den Ringweg (`from` → `to`, `wide` Felder breit): an der Wiese des Betts vorbei, der
+   * Blick geht geradeaus auf den Riesenbaum
+   */
+  arrival: { from: [2, -36] as Spot, to: [8, -19] as Spot, wide: 3 },
+  /**
+   * Waldbett im hohlen Fuß eines dicken Baums, ebenerdig (Entwurf D, „Waldbett unter dem Baumhaus“); ringsum bleibt
+   * alles in `home` Feldern eben und frei, so weit wie die Wiese (`HOMES.wald.meadow` + 0,5). So nah an der Mündung, wie
+   * dieser Kreis in der Fläche bleibt: höchstens 20 Schritte hinter dem Ende des Gangs, wenn der Wald gerade dahinter
+   * liegt (Test). Die Höhlung liegt immer im Norden des Betts (`HOMES.wald.shelter`, vorn offen nach Süden)
+   */
+  bed: [-3, -29] as Spot,
+  /**
+   * Das Bett, wenn die Höhlung zur Mündung hin liegt (der Wald liegt im Süden seines Tors, die Mündung im Norden): links
+   * gleich an der Mündung, die Rinde der Höhlung lehnt am Tannendickicht. Man geht an ihr vorbei ans Bett statt um sie
+   * herum (an `bed` wären es 4 Schritte mehr); vom Kreis `home` liegt dann nur der Teil in der Fläche frei
+   */
+  bedTurned: [-6, -31] as Spot,
+  home: 6.5,
+  /**
+   * Der Bach (Entwurf D, „Der Bach teilt die Welt nicht“): von der Quelle `spring` am Moosfelsen (fest) durch die Punkte
+   * `path` nach Süden bis in den Biberteich, `half` Felder zu jeder Seite der Linie, eine Stufe tiefer als der Boden,
+   * nie begehbar. Ganz im Osten außerhalb des Ringwegs; um Quelle und Teich herum ist Boden
+   */
+  brook: {
+    spring: [23, 15] as Spot,
+    path: [
+      [23, 13],
+      [24, 8],
+      [25, 3],
+      [26, -2],
+      [26, -6],
+    ] as readonly Spot[],
+    half: 1.1,
+  },
+  /** Biberteich am Ende des Bachs: Ellipse um `at`, eine Stufe tiefer, nie begehbar */
+  pond: { at: [25, -11] as Spot, rx: 4.2, ry: 3.6 },
+  /** Trittsteine über den Bach (begehbar, quer über das Wasser in Reihe `v`), daneben später der Weidenstumpf (Aufgabe 4) */
+  stones: { v: 5 },
+  /** Biberdamm über den Bach gleich vor dem Teich (begehbar, in Reihe `v`); am Teich später die Biberburg (Aufgabe 4) */
+  dam: { v: -6 },
+  /**
+   * Die Gegenden (Entwurf D, Plan von oben): Blätterlichtung links (offen, ohne Bäume: Farninsel und Laubhaufen kommen
+   * mit Aufgabe 5), Eichenhain links hinten, Kauzbaum hinten, Tannenecke rechts hinten. Kreise: Mitte und Halbmesser
+   */
+  zones: {
+    lichtung: { at: [-23, -6] as Spot, r: 8 },
+    eichenhain: { at: [-15, 23] as Spot, r: 7 },
+    kauzbaum: { at: [0, 30] as Spot, r: 5 },
+    tannenecke: { at: [17, 24] as Spot, r: 7 },
+  } satisfies Record<ZoneId, { at: Spot; r: number }>,
+  /**
+   * Baumgruppen (Entwurf D: gemischt aus Eiche, Birke, Tanne und Herbstbaum, in Gruppen an den Orten statt gleichmäßig
+   * gestreut; höchstens etwa 110 feine Bäume). Jeder Baum hält mindestens `pathGap` Felder Abstand zum Weg (der
+   * Ringweg bleibt frei) und `apart` Felder (Schachbrett) zum nächsten Baum, nie auf Wasser, Hügel, Plätzen oder dem
+   * Zuhause
+   */
+  groves: [
+    { at: [0, 30], r: 0, count: 1, kinds: ['oak'], first: true }, // der Kauzbaum, alt und dick
+    { at: [17, 24], r: 0, count: 1, kinds: ['pine'], first: true }, // die größte Tanne der Tannenecke
+    { at: [17, 24], r: 7, count: 14, kinds: ['pine'] }, // Tannenecke
+    { at: [-15, 23], r: 7, count: 12, kinds: ['oak', 'oak', 'autumn'] }, // Eichenhain
+    { at: [-5, 31], r: 5, count: 4, kinds: ['birch', 'oak'] }, // am Kauzbaum
+    { at: [7, 31], r: 5, count: 4, kinds: ['birch', 'autumn'] },
+    { at: [-29, 8], r: 5, count: 6, kinds: ['birch', 'birch', 'autumn'] }, // Birken am Rand der Blätterlichtung
+    { at: [-29, -17], r: 5, count: 5, kinds: ['birch', 'autumn'] },
+    { at: [-17, -23], r: 4, count: 4, kinds: ['oak', 'autumn'] }, // zwischen Lichtung und Bett
+    { at: [10, -30], r: 4, count: 4, kinds: ['oak', 'birch'] }, // rechts der Ankunft
+    { at: [16, -24], r: 3, count: 3, kinds: ['autumn', 'oak'] },
+    { at: [31, -2], r: 4, count: 4, kinds: ['pine'] }, // schmaler Tannensaum hinter dem Bach
+    { at: [31, 9], r: 3, count: 3, kinds: ['pine'] },
+    { at: [-11, -9], r: 3, count: 3, kinds: ['autumn', 'birch'] }, // im Ring, zwischen Hügel und Weg
+    { at: [12, -10], r: 3, count: 3, kinds: ['birch', 'autumn'] },
+    { at: [-12, 11], r: 3, count: 3, kinds: ['oak', 'autumn'] },
+    { at: [12, 11], r: 3, count: 3, kinds: ['autumn', 'birch'] },
+    { at: [-31, -3], r: 2, count: 2, kinds: ['pine'] },
+    { at: [-23, 15], r: 3, count: 3, kinds: ['oak', 'birch'] },
+    { at: [25, 21], r: 3, count: 3, kinds: ['pine'] },
+    { at: [-27, 22], r: 4, count: 4, kinds: ['oak', 'birch'] }, // hinter dem Eichenhain
+    { at: [-8, 18], r: 3, count: 2, kinds: ['autumn'] },
+    { at: [6, 17], r: 3, count: 2, kinds: ['birch'] },
+    { at: [-24, -26], r: 3, count: 3, kinds: ['oak', 'autumn'] }, // links vorn
+    { at: [22, -24], r: 4, count: 4, kinds: ['oak', 'birch', 'autumn'] }, // rechts vorn, vor dem Teich
+    { at: [-33, 0], r: 2, count: 2, kinds: ['pine'] },
+    { at: [14, 32], r: 3, count: 3, kinds: ['pine', 'birch'] },
+    { at: [-12, 32], r: 3, count: 3, kinds: ['birch', 'oak'] },
+  ] satisfies readonly Grove[],
+  /** Baumabstand (Schachbrett) zum Weg, mindestens zwei Felder dazwischen, und zum nächsten Baum, eins dazwischen */
+  pathGap: 3,
+  apart: 2,
+  /** Platz des Klangsteins des Tors (zweite Fassung `wald-offen`, Aufgabe 10): rechts vorn an der Ankunft */
+  gateStone: [7, -32] as Spot,
+} as const;
+
+/** Platz der Wald-Welt hinter ihrem Tor (`Region.room` der Gegend `wald`): Fläche samt Rand, Abstand ringsum */
+export const WALD_ROOM = {
+  rx: WALD.shape.rx + WALD.margin,
+  ry: WALD.shape.ry + WALD.margin,
+  gap: WALD.gap,
+};
+
+/**
+ * Farben der Wald-Welt (Entwurf D, „Grundton: Waldgrün mit Sonnengold“): Rinde von Riesenbaum, Wurzeln und hohlem
+ * Baumfuß (Seite, oben, dunkle Fuge), Trittsteine grau mit Moos, Biberdamm aus hellen Ästen, das Tannendickicht dunkel
+ * mit hellem Moossaum (Platzhalter bis Aufgabe 2). Kein Lila, kein neues Rot
+ */
+export const WALD_COLORS = {
+  bark: ['#6b4a2b', '#7d5836'] as const,
+  seam: '#4a3220',
+  stone: ['#8f949b', '#a9aeb4'] as const,
+  moss: '#6f9a3a',
+  log: ['#8a6a45', '#b08a5a'] as const,
+  thicket: ['#22451f', '#2f5e2a'] as const,
+  mossSeam: '#7fae4a',
+};

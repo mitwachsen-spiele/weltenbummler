@@ -94,6 +94,19 @@ export const HOMES: Record<RegionId, HomePlan> = {
     shelter: { x0: -3, y0: -5, x1: 3, y1: -3 }, // unter dem Säulendach
     shelterStem: [0, -6], // Mitte der Rückwand (x −3 … 3), sie zeichnet Vordach und Säulen
   },
+  // Waldbett der Wald-Welt (#147, Aufgabe 1): Bett ebenerdig im hohlen Fuß eines dicken Baums, Wiese aus Waldgras,
+  // Futtertrog und Wassertrog aus Holz; dahinter die Höhlung des Baums (Unterstand, vorn offen, Rückwand und Seiten aus
+  // Rinde), so liegen Bett, Wiese, Tröge und Kreis der Portale auf einem Boden. Baumhaus und Laterne zeichnet ihr Paket
+  wald: {
+    wake: WAKE,
+    clear: 2,
+    portalRing: 9, // Portal-Partner kommt mit dem Traktor (Aufgabe 7)
+    meadow: 6,
+    food: [-4, 3], // Futtertrog
+    water: [4, 3], // Wassertrog
+    shelter: { x0: -3, y0: -3, x1: 3, y1: -1 }, // in der Höhlung des Baumfußes, gleich hinter dem Bett
+    shelterStem: [0, -4], // Mitte der Rückwand aus Rinde (x −4 … 4); die Seiten (x ±4) reichen bis an die Reihe vor dem Bett
+  },
   hoehle: {
     wake: WAKE,
     clear: 2,

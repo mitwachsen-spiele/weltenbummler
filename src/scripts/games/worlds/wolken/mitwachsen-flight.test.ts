@@ -185,6 +185,7 @@ function buddyBad(w: World, check: Check, bad: string[]) {
     eis: 'wolken',
     hoehle: 'wolken',
     lava: 'wolken',
+    wald: 'wolken',
   };
   const deep = [BESIDE, -BESIDE].map((u) =>
     key([g.mid[0] + g.out[0] * g.deep - g.out[1] * u, g.mid[1] + g.out[1] * g.deep + g.out[0] * u]),

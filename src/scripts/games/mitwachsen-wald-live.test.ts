@@ -1,15 +1,15 @@
 // Schalter der Wald-Welt „Der Baumwald“ (`WALD_LIVE`, aus bis Aufgabe 12 von #147, src/data/games/mitwachsen-live.ts).
 // Solange der Schalter aus ist, ändert sich an der Welt des Kindes nichts: Der Abdruck je Seed ist derselbe wie in
 // mitwachsen-wolken-live.test.ts und mitwachsen-lava-live.test.ts, dazu die ganze Welt des Kindes mit allen Paketen und
-// ganz gebautem Gleis. Ändert eine Aufgabe von #147 ihn ohne Schalter, ist das ein Fehler, keine neue Zahl. Mit dem
-// Schalter rückt ab Aufgabe 1 (Gegend `wald` vor `hoehle`) die Grotte in 145 von 900 Seeds, in 17 die Wolken- oder die
-// Lava-Welt neben ihren Gang (gemessen in Aufgabe 0).
+// ganz gebautem Gleis, auch mit dem Paket der Wald-Welt. Ändert eine Aufgabe von #147 ihn ohne Schalter, ist das ein
+// Fehler, keine neue Zahl. Mit dem Schalter liegt seit Aufgabe 1 die Gegend `wald` vor `hoehle`: Die Grotte rückt in
+// einem Teil der Seeds, Wolken- und Lava-Welt bleiben, wo sie sind (`Region.yields`; gemessen in Aufgabe 1).
 // Plan: docs/games/waldwelt.md (Aufgabe 0)
 import { afterEach, describe, expect, it } from 'vitest';
 import { GATES, REGIONS, animalId, roomOf, type GateId, type Region } from '../../data/games/mitwachsen';
 import { LAVA_LIVE, LIVE_IDS, WALD_LIVE, WOLKEN_LIVE, liveOn, tryLive } from '../../data/games/mitwachsen-live';
 import { OPENING, allMet, unmet } from './mitwachsen-guide';
-import { BAHN_PACK, BUILT, LAVA_PACK, PACKS, WOLKEN_PACK, bareOf, printOf, worldOf } from './test-worlds';
+import { BAHN_PACK, BUILT, LAVA_PACK, PACKS, WALD_PACK, WOLKEN_PACK, bareOf, printOf, worldOf } from './test-worlds';
 import { createWorld } from './mitwachsen-world';
 
 afterEach(() => tryLive('wald', false));
@@ -38,18 +38,18 @@ describe('Schalter WALD_LIVE (Aufgabe 0)', () => {
     expect(liveOn('lava')).toBe(true);
   });
 
-  it('das Tor im Spechtbaum geht nie auf, eine Gegend `wald` gibt es noch nicht (Aufgaben 1 und 9)', () => {
+  it('das Tor im Spechtbaum geht nie auf, auch mit dem Blick hinein (bis Aufgabe 9); die Gegend `wald` steht vor der Grotte', () => {
     tryLive('wald');
     expect(GATES.find((g) => g.id === 'wald')?.opens).toBe('never');
-    expect(REGIONS.some((r) => r.id === ('wald' as string) || r.live === 'wald')).toBe(false);
+    expect(REGIONS.map((r) => r.id).slice(-2)).toEqual(['wald', 'hoehle']);
+    expect(REGIONS.find((r) => r.id === 'wald')?.live).toBe('wald');
   });
 
-  it('eine Gegend hinter `WALD_LIVE` hat ohne Schalter keinen Platz, mit dem Blick hinein ihren `room`', () => {
-    // Platzhalter, wie Aufgabe 1 die Gegend anlegt (Halbachsen aus dem Plan, Abschnitt D)
-    const wald = { ...REGIONS.find((r) => r.id === 'lava')!, live: 'wald', room: { rx: 38, ry: 40, gap: 2 } } as Region;
+  it('die Gegend `wald` hat ohne Schalter keinen Platz, mit dem Blick hinein ihren `room` (Aufgabe 1)', () => {
+    const wald = REGIONS.find((r) => r.id === 'wald') as Region;
     expect(roomOf(wald)).toBeUndefined();
     tryLive('wald');
-    expect(roomOf(wald)).toEqual({ rx: 38, ry: 40, gap: 2 });
+    expect(roomOf(wald)).toEqual({ rx: 38, ry: 39, gap: 2 });
   });
 });
 
@@ -105,9 +105,18 @@ describe('ohne WALD_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', ()
     expect(printOf(worldOf(seed, CHILD, BUILT))).toBe(print);
   });
 
-  it('der Blick hinein ändert bis Aufgabe 1 nichts: Es gibt noch keine Gegend, die Platz bekäme', () => {
+  it('auch mit dem Paket der Wald-Welt: ohne Schalter baut es nichts, die Welt des Kindes bleibt Feld für Feld', () => {
+    // ungespeichert gebaut: Der Speicher der Welten kennt den Schalter nicht
+    expect(printOf(createWorld(7, [...CHILD, WALD_PACK], BUILT))).toBe('dc164e3e');
+    expect(printOf(createWorld(1, [...PACKS, WALD_PACK]))).toBe('2e381fc0');
+  });
+
+  it('mit dem Blick hinein baut das Paket den Wald hinter dem Tor im Spechtbaum (Aufgabe 1)', () => {
     const before = printOf(worldOf(7, CHILD, BUILT));
     tryLive('wald');
-    expect(printOf(createWorld(7, CHILD, BUILT))).toBe(before);
+    const w = createWorld(7, [...CHILD, WALD_PACK], BUILT);
+    expect(w.worlds).toContain('wald');
+    expect(w.cell(...w.homes.wald.bed).deco).toBe('bed');
+    expect(printOf(w)).not.toBe(before);
   });
 });

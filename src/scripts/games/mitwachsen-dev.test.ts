@@ -46,9 +46,9 @@ describe('Entwickler-Schalter', () => {
     expect(livesIn('')).toEqual([]);
   });
 
-  it('schaltet die Wald-Welt an: `?entwickler=wald` ohne Paket und ohne Bett, auch mit Komma (#147 Aufgabe 0)', () => {
+  it('schaltet die Wald-Welt an: `?entwickler=wald` holt ihr Paket und weckt im Waldbett, auch mit Komma (#147 Aufgabe 1)', () => {
     expect(livesIn('?entwickler=wald')).toEqual(['wald']);
-    expect(glimpse('?entwickler=wald', PACK_IDS)).toEqual({ packs: [], home: null }); // noch kein Paket, kein Bett
+    expect(glimpse('?entwickler=wald', PACK_IDS)).toEqual({ packs: ['wald'], home: 'wald' });
     expect(livesIn('?entwickler=wald,lava')).toEqual(['lava', 'wald']);
     expect(livesIn('?entwickler=walde')).toEqual([]);
   });
@@ -287,7 +287,7 @@ describe('Entwickler-Schalter', () => {
   });
 
   it('Höhlenpaket und Bahn gibt es (Lader); das Höhlentor hat seinen Schlüssel Tok, mit und ohne Schalter', () => {
-    expect(PACK_IDS).toEqual(['eis', 'hoehle', 'bahn', 'fahrt', 'grube', 'wolken', 'lava']);
+    expect(PACK_IDS).toEqual(['eis', 'hoehle', 'bahn', 'fahrt', 'grube', 'wolken', 'lava', 'wald']);
     expect(GATES.find((g) => g.id === 'hoehle')?.opens).toEqual({ key: 'tok', after: 'eis' });
     expect(keyOf('hoehle')).toBe('tok');
     expect(keyOf('eis')).toBe('pinguin');

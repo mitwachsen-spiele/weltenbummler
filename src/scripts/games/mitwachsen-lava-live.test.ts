@@ -42,7 +42,7 @@ describe('Schalter LAVA_LIVE (Freischaltung, Aufgabe 12)', () => {
     expect(GATES.find((g) => g.id === 'lava')?.opens).toEqual({ key: 'salamander', after: 'wolken' });
     expect(roomOf(lava)).toEqual(lava?.room);
     // vor der Höhlenwelt: Die Gegend, deren Gang biegen darf, bleibt die letzte
-    expect(REGIONS.map((r) => r.id)).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'hoehle']);
+    expect(REGIONS.map((r) => r.id)).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'wald', 'hoehle']);
   });
 });
 

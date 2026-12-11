@@ -4,8 +4,8 @@ import { HOMES } from './mitwachsen-homes';
 import { STORIES, openStory, told } from './mitwachsen-stories';
 
 describe('Gegenden und Tore', () => {
-  it('die Gegenden als Liste: Lichtung, Eis-Welt, Wolkenwelt, Lava-Welt, Höhlenwelt (die Welt mit Biegung zuletzt), in dieser Reihe auch in REGIONS und HOMES', () => {
-    expect(REGION_IDS).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'hoehle']);
+  it('die Gegenden als Liste: Lichtung, Eis-Welt, Wolkenwelt, Lava-Welt, Wald-Welt, Höhlenwelt (die Welt mit Biegung zuletzt), in dieser Reihe auch in REGIONS und HOMES', () => {
+    expect(REGION_IDS).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'wald', 'hoehle']);
     expect(REGIONS.map((r) => r.id)).toEqual([...REGION_IDS]);
     expect(Object.keys(HOMES)).toEqual([...REGION_IDS]);
   });

@@ -14,6 +14,7 @@ import { pack as fahrt } from './worlds/fahrt';
 import { pack as grube } from './worlds/grube';
 import { pack as wolken } from './worlds/wolken';
 import { pack as lava } from './worlds/lava';
+import { pack as wald } from './worlds/wald';
 import { DIRS } from '../../lib/games/front';
 import type { GateId } from '../../data/games/mitwachsen';
 import { canStep, createWorld, type World } from './mitwachsen-world';
@@ -56,6 +57,12 @@ export const WOLKEN_PACK = wolken;
  * (`worldOf(seed, [EIS_PACK, LAVA_PACK])`)
  */
 export const LAVA_PACK = lava;
+/**
+ * Das Paket der Wald-Welt (#147, hinter `WALD_LIVE`, aus bis Aufgabe 12): nicht in `PACKS`; ohne Schalter baut es nichts.
+ * Tests der Wald-Welt schalten ihn an (`tryLive('wald')`) und reichen es herein (`worldOf(seed, [WALD_PACK])`, nur mit
+ * Schalter: Der Speicher der Welten kennt ihn nicht)
+ */
+export const WALD_PACK = wald;
 /** Spielstand der Pakete mit gegrabenem Gang der Grubenbahn (`packs.fahrt.grube`, Stufe `bereit`), für `worldOf` */
 export const DUG: Readonly<Record<string, unknown>> = { fahrt: { grube: { stage: 'bereit' } } };
 /** Spielstand der Pakete mit ganz gebautem Gleis (`packs.bahn.built` 2), für `worldOf` */
