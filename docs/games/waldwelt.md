@@ -175,7 +175,7 @@ Zweig `feat/147-wald-2` (auf Aufgabe 1 gestapelt, bis sie gemergt ist). Entwurf 
 - **Vorderste Reihe** (eine Seite oder Ecke zur Welt): eine fast schwarze **Tanne in Stufen** (`WALD_COLORS.fir`, Muster `nadel`) auf dunklen Nadeln, je Feld fest etwas anders hoch und versetzt; ihre Spitze ragt knapp über die Platte (eine Reihe Tannenspitzen vor dem flachen Dach, höchstens 0,8 Blöcke darüber, nichts Hohes vor der Figur). An jeder offenen Seite ein helles **Moospolster** am Fuß (`mossSeam`), auf gut der Hälfte dieser Seiten ein **Nebelschleier** davor (helles Band auf halber Höhe, je Feld anders lang und hoch: Schwaden statt einer Linie).
 - **3D:** die Luft der Wald-Welt (`WALD_AIR`: Himmel `#d4e9ea`, Nebel `#d6e3d2`), so verschwimmt das Dickicht nach hinten im Waldnebel statt im Blau der Lichtung.
 - **Nichts Fremdes:** `wald` steht in `WALLED` (`mitwachsen-fog.ts`) wie die Lava-Welt: In der Wald-Welt deckt die Figur nur ihre Felder auf, Landschaft und Nachbarwelten hinter dem Dickicht bleiben im Nebel.
-- **Gemessen** (Seed 1): 846 Felder Dickicht samt dem am Waldweg, 450 davon vorn (auch schräg), 3 339 Quader (der Platzhalter hatte 3 je Feld, also 2 538). Die Bildrate auf dem Gerät des Kindes misst Aufgabe 3 mit den feinen Bäumen.
+- **Gemessen** (Seed 1): 846 Felder Dickicht samt dem am Waldweg, 291 davon vorn zur Wald-Welt hin (auch schräg), 2 462 Quader (der Platzhalter hatte 3 je Feld, also 2 538). Vorn zählt nur, wer zu einem Feld der Wald-Welt zeigt, auf dem man steht (`openOf` fragt `realm`): Die äußere Reihe zur Landschaft draußen bleibt tiefes Dach ohne Tanne, Moos und Nebel (vorher 450 vorn und 3 339 Quader). Die Bildrate auf dem Gerät des Kindes misst Aufgabe 3 mit den feinen Bäumen.
 
 ### Ringweg
 

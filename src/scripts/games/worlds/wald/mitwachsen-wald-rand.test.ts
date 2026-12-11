@@ -271,20 +271,34 @@ describe('Wald-Welt, Rand: in der gebauten Welt', () => {
       const got = thicketDeco(w, w.cell(x, y), x, y, at)!;
       boxes += got.length;
       if (front(open)) fronts++;
-      // an jeder Seite, an der man steht, ein Moospolster
+      // an jeder Seite, an der man in der Wald-Welt steht, ein Moospolster; zur Landschaft draußen hin keins
       SIDES.forEach(([dx, dy], i) => {
         const n = w.cell(x + dx, y + dy);
         const stand = !n.solid && n.ground !== 'water' && n.deco !== 'dickicht' && !n.gate;
-        expect(open.sides[i], `${x},${y} Seite ${i}`).toBe(stand);
+        expect(open.sides[i], `${x},${y} Seite ${i}`).toBe(stand && w.realm(x + dx, y + dy) === 'wald');
       });
       expect(got.filter((b) => b[7] === WALD_COLORS.mossSeam)).toHaveLength(open.sides.filter(Boolean).length);
+      // keine Tanne und kein Moos zeigt auf ein Feld außerhalb der Wald-Welt: Liegt dort keins der Wald-Welt, auf dem man
+      // steht (auch schräg), ist das Feld tiefes Dach (ein Quader)
+      const inner = [-1, 0, 1].some((dx) =>
+        [-1, 0, 1].some((dy) => {
+          const n = w.cell(x + dx, y + dy);
+          const stand = !n.solid && n.ground !== 'water' && n.deco !== 'dickicht' && !n.gate;
+          return stand && w.realm(x + dx, y + dy) === 'wald';
+        }),
+      );
+      if (!inner) {
+        expect(front(open), `${x},${y}`).toBe(false);
+        expect(got, `${x},${y}`).toHaveLength(1);
+      }
     }
-    // gemessen Seed 1: 846 Felder Dickicht samt dem am Waldweg, 450 davon vorn (auch schräg), 3 339 Quader (der Platzhalter
-    // aus Aufgabe 1 hatte 3 je Feld): einfache Quader, wenige je Feld, tief im Dickicht nur einer
+    // gemessen Seed 1: 846 Felder Dickicht samt dem am Waldweg, 291 davon vorn zur Wald-Welt hin (auch schräg), 2 462 Quader
+    // (2,91 je Feld; der Platzhalter aus Aufgabe 1 hatte 3 je Feld, 2 538): einfache Quader, wenige je Feld, tief im
+    // Dickicht und an der äußeren Reihe zur Landschaft draußen nur einer. Grenze: gemessen + 10 %
     expect(all.length).toBeGreaterThan(700);
     expect(fronts / all.length).toBeGreaterThan(0.25);
-    expect(fronts / all.length).toBeLessThan(0.6);
-    expect(boxes / all.length).toBeLessThan(4.5);
+    expect(fronts / all.length).toBeLessThan(0.45);
+    expect(boxes / all.length).toBeLessThan(3.2);
   });
 
   it('hinter dem Dickicht wird nichts Fremdes aufgedeckt: an jedem Feld am Rand nur Felder der Wald-Welt', () => {

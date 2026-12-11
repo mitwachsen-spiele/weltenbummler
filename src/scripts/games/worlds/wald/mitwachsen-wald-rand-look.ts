@@ -9,6 +9,7 @@
 
 import type { Fine } from '../../../../lib/games/front';
 import { hash } from '../../../../lib/games/rng';
+import type { RegionId } from '../../../../data/games/mitwachsen';
 import { WALD_COLORS as C } from '../../../../data/games/worlds/wald/mitwachsen-wald';
 import type { Cell } from '../../mitwachsen-cell';
 import { WALD_RING } from '../../mitwachsen-ground-2d';
@@ -33,13 +34,23 @@ export const SIDES = [
 /** Welche der vier Seiten zur Welt hin offen sind (dort steht man) und ob die Ecken schräg offen sind */
 export type Open = { sides: readonly boolean[]; corner: boolean };
 
-/** Steht man auf dem Feld (kein Dickicht, nicht fest, kein Wasser)? */
-const free = (c: Cell) => !c.solid && c.deco !== 'dickicht' && c.ground !== 'water' && !c.gate;
+/** Was `openOf` von der Welt braucht: Felder und die Welt, zu der ein Feld gehört */
+export type RimWorld = { cell(x: number, y: number): Cell; realm(x: number, y: number): RegionId };
 
-/** Offene Seiten des Dickichtfelds (x, y) in der Welt `world` */
-export function openOf(world: { cell(x: number, y: number): Cell }, x: number, y: number): Open {
-  const sides = SIDES.map(([dx, dy]) => free(world.cell(x + dx, y + dy)));
-  const corner = [-1, 1].some((dx) => [-1, 1].some((dy) => free(world.cell(x + dx, y + dy))));
+/**
+ * Steht man auf dem Feld (x, y) der Wald-Welt (kein Dickicht, nicht fest, kein Wasser)? Felder außerhalb der Wald-Welt
+ * zählen nie: Zur Landschaft draußen hin steht niemand, dort bleibt die äußere Reihe tiefes Dach ohne Tanne, Moos und
+ * Nebel
+ */
+const free = (world: RimWorld, x: number, y: number) => {
+  const c = world.cell(x, y);
+  return !c.solid && c.deco !== 'dickicht' && c.ground !== 'water' && !c.gate && world.realm(x, y) === 'wald';
+};
+
+/** Offene Seiten des Dickichtfelds (x, y) in der Welt `world`: nur zu Feldern der Wald-Welt, auf denen man steht */
+export function openOf(world: RimWorld, x: number, y: number): Open {
+  const sides = SIDES.map(([dx, dy]) => free(world, x + dx, y + dy));
+  const corner = [-1, 1].some((dx) => [-1, 1].some((dy) => free(world, x + dx, y + dy)));
   return { sides, corner };
 }
 

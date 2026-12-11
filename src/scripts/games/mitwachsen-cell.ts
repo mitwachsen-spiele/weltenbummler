@@ -151,7 +151,7 @@ export type Deco =
   | 'kullerglut' // Kullerglut im Säulenfeld: kleiner runder warmer Stein (begehbar; zeichnet das Paket als Körper, er kullert beiseite)
   | 'cairn' // Steinmännchen auf der obersten Terrasse (`note`: seine Nummer 0 … 2; fest): Hineinlaufen setzt einen Stein obendrauf
   // Wald-Welt (#147; zeichnet nur ihr Welt-Paket)
-  | 'dickicht' // Tannendickicht am Rand der Wald-Welt (fest; hier endet die Welt; Platzhalter bis Aufgabe 2)
+  | 'dickicht' // Tannendickicht am Rand der Wald-Welt (fest; hier endet die Welt; Aussehen in worlds/wald/mitwachsen-wald-rand-look.ts, Antwort `wald` in mitwachsen-edge.ts)
   | 'riesenstamm' // Stamm des Riesenbaums in der Mitte (fest; die Krone kommt mit Aufgabe 3)
   | 'wurzel' // Wurzel des Riesenbaums (fest)
   | 'wurzelbogen' // Wurzelbogen: die große Wurzel hebt sich vom Boden, darunter ein offener Durchgang (begehbar)
