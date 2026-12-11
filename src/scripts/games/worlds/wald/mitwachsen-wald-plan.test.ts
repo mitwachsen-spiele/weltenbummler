@@ -225,7 +225,9 @@ describe('Wald-Welt, Grundriss: Riesenbaum, Ringweg und Gegenden', () => {
   });
 
   it('Ringweg um den Hügel, geschlossen und drei Felder breit, nie auf Hügel oder Wasser', () => {
-    const ring = cells.filter((c) => c.kind === 'path' && Math.abs(Math.hypot(c.u, c.v) - WALD.ring.r) <= 1.5);
+    // die Baumscheiben des Zahlenpfads liegen auf dem Ringweg (Aufgabe 5)
+    const way = (c: { kind: string } | undefined) => c?.kind === 'path' || c?.kind === 'zahl';
+    const ring = cells.filter((c) => way(c) && Math.abs(Math.hypot(c.u, c.v) - WALD.ring.r) <= 1.5);
     expect(ring.length).toBeGreaterThan(2 * Math.PI * WALD.ring.r * 2.5);
     const bad: string[] = [];
     for (let a = 0; a < 360; a += 2) {
@@ -233,7 +235,7 @@ describe('Wald-Welt, Grundriss: Riesenbaum, Ringweg und Gegenden', () => {
         Math.round(WALD.ring.r * Math.cos((a * Math.PI) / 180)),
         Math.round(WALD.ring.r * Math.sin((a * Math.PI) / 180)),
       ];
-      if (at(u, v)?.kind !== 'path') bad.push(`Lücke bei ${a}°`);
+      if (!way(at(u, v))) bad.push(`Lücke bei ${a}°`);
     }
     for (const c of cells.filter((c) => c.kind === 'path'))
       if (onHill(c.u, c.v) || waterAt(c.u, c.v)) bad.push(`Weg auf Hügel oder Wasser ${key(c.u, c.v)}`);

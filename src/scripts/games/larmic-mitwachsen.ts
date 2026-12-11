@@ -127,6 +127,11 @@ const PACK_TYPES: Record<PackEvent['type'], true> = {
   punkt: true,
   lavaort: true,
   wesen: true,
+  wurzelbogen: true,
+  laubhaufen: true,
+  schiffchen: true,
+  klangholz: true,
+  waldzahl: true,
 };
 const PACKED: ReadonlySet<string> = new Set(Object.keys(PACK_TYPES));
 const packed = (e: { type: string }): e is PackEvent => PACKED.has(e.type);
@@ -154,6 +159,11 @@ const PACK_ONLY_TYPES = [
   'kuller',
   'punkt',
   'lavaort',
+  'wurzelbogen', // Orte der Wald-Welt (#147 Aufgabe 5): Bild und Ton aus ihrem Paket
+  'laubhaufen',
+  'schiffchen',
+  'klangholz',
+  'waldzahl',
 ] as const satisfies readonly PackEvent['type'][];
 type PackOnly = Extract<PackEvent, { type: (typeof PACK_ONLY_TYPES)[number] }>;
 const PACK_ONLY: ReadonlySet<string> = new Set<string>(PACK_ONLY_TYPES);

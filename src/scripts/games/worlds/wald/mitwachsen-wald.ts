@@ -43,7 +43,8 @@ const key = (x: number, y: number) => `${x},${y}`;
  * und Biberdamm (begehbar über dem Wasser), Stamm des Riesenbaums (fest), Wurzel (seit Aufgabe 5 ein flacher Buckel,
  * begehbar), Fuß des Wurzelbogens (`knee`, fest), Wurzelbogen (begehbar), Baum, Moosfelsen an der Quelle (fest),
  * Tannendickicht am Rand (fest); seit Aufgabe 4 die Biberburg im Teich und der hohle Weidenstumpf an den Trittsteinen
- * (beide fest)
+ * (beide fest); seit Aufgabe 5 die Orte, die antworten: Stapel Rindenschiffchen (fest), Landeplatz, Laubhaufen,
+ * Pfosten (fest) und Hölzer der Klanghölzer, Baumscheiben des Zahlenpfads (auf dem Ringweg), Beerenbüsche (fest)
  */
 export type PlanKind =
   | 'floor'
@@ -59,10 +60,18 @@ export type PlanKind =
   | 'rock'
   | 'thicket'
   | 'burg'
-  | 'stump';
+  | 'stump'
+  | 'stapel'
+  | 'anleger'
+  | 'laub'
+  | 'post'
+  | 'klang'
+  | 'zahl'
+  | 'bush';
 /**
  * Ein Feld des Grundrisses [quer, vom Riesenbaum weg]: Art, Höhe; `zone` die Gegend, in der es liegt; `tree` die Art
- * eines Baums; `keep`: bleibt eben und frei (Zuhause, Station der Eichelgondel, Wurzelbogen, Klangstein)
+ * eines Baums; `keep`: bleibt eben und frei (Zuhause, Station der Eichelgondel, Wurzelbogen, Klangstein); `note`: Ton
+ * eines Klangholzes (0 … 4) bzw. Zahl einer Baumscheibe des Zahlenpfads (1 … 5)
  */
 export type PlanCell = {
   u: number;
@@ -72,6 +81,7 @@ export type PlanCell = {
   zone?: ZoneId;
   tree?: WaldTree;
   keep?: true;
+  note?: number;
 };
 
 /** Liegt [quer, vom Riesenbaum weg] in der Fläche (ohne das Tannendickicht)? Ellipse, hinten die Ecken abgeschnitten */
@@ -218,6 +228,7 @@ export function waldPlan(): ReadonlyMap<string, PlanCell> {
   set(WALD.brook.spring, 'rock'); // Moosfelsen an der Quelle
   set(WALD.stump, 'stump'); // hohler Weidenstumpf an den Trittsteinen (Aufgabe 4)
   for (const p of burgSpots()) set(p, 'burg'); // Biberburg im Teich (Aufgabe 4)
+  placeOrte(out); // Orte, die antworten (Aufgabe 5)
   // was eben und frei bleibt: Zuhause (an beiden Plätzen des Betts), Station der Eichelgondel, Wurzelbogen samt Zugang,
   // Klangstein des Tors
   const keep = (p: Spot) => {
@@ -232,6 +243,27 @@ export function waldPlan(): ReadonlyMap<string, PlanCell> {
   plantGroves(out);
   plan = out;
   return out;
+}
+
+/**
+ * Die Orte, die antworten, in den Grundriss setzen (Aufgabe 5, `WALD.orte`): Stapel Rindenschiffchen und Landeplatz,
+ * Laubhaufen, Klanghölzer (Pfosten an den Enden, dazwischen die Hölzer mit ihren Tönen), Baumscheiben des Zahlenpfads
+ * mit ihren Zahlen (bleiben Ringweg), Beerenbüsche. Bäume halten Abstand (`treeFits`: alle Nachbarn Waldboden)
+ */
+function placeOrte(out: Map<string, PlanCell>) {
+  const { stapel, anleger, laub, klang, zahlen, beeren } = WALD.orte;
+  const set = (p: Spot, kind: PlanKind, note?: number) => {
+    const c = out.get(key(...p));
+    if (c) Object.assign(c, { kind }, note === undefined ? {} : { note });
+  };
+  set(stapel, 'stapel');
+  set(anleger, 'anleger');
+  for (const p of laub) set(p, 'laub');
+  for (let u = klang.from; u <= klang.to; u++)
+    if (u === klang.from || u === klang.to) set([u, klang.v], 'post');
+    else set([u, klang.v], 'klang', u - klang.from - 1);
+  zahlen.forEach((p, i) => set(p, 'zahl', i + 1));
+  for (const p of beeren) set(p, 'bush');
 }
 
 /**
@@ -282,7 +314,11 @@ export const walkable = (c: PlanCell | undefined): c is PlanCell =>
     c.kind === 'stone' ||
     c.kind === 'dam' ||
     c.kind === 'root' ||
-    c.kind === 'arch');
+    c.kind === 'arch' ||
+    c.kind === 'anleger' ||
+    c.kind === 'laub' ||
+    c.kind === 'klang' ||
+    c.kind === 'zahl');
 
 /**
  * Lage der Wald-Welt: Mitte (der Riesenbaum; t im Raster des Gangs), quer versetzt um `side` (sonst 0), Reihe der Ecke
@@ -348,7 +384,29 @@ export function cellOf(c: PlanCell): Cell {
       // der Ringweg in seiner eigenen hellen Farbe aus Laub und Sand (`trail`, `WALD_RING`), der Waldweg braun wie jeder Weg
       return ringAt(c.u, c.v) ? { ...base(c.h), ground: 'path', trail: true } : { ...base(c.h), ground: 'path' };
     default:
-      return base(c.h);
+      return orteCell(c) ?? base(c.h);
+  }
+}
+
+/** Ein Feld eines Orts, der antwortet (Aufgabe 5, worlds/wald/mitwachsen-wald-orte.ts), sonst null */
+function orteCell(c: PlanCell): Cell | null {
+  switch (c.kind) {
+    case 'stapel':
+      return { ...base(c.h), deco: 'rindenstapel', solid: true };
+    case 'anleger':
+      return { ...base(c.h), deco: 'anleger' };
+    case 'laub':
+      return { ...base(c.h), deco: 'laubhaufen' };
+    case 'post':
+      return { ...base(c.h), deco: 'klangpfosten', solid: true };
+    case 'klang':
+      return { ...base(c.h), deco: 'klangholz', note: c.note ?? 0 };
+    case 'zahl':
+      return { ...base(c.h), ground: 'path', trail: true, deco: 'waldzahl', note: c.note ?? 1 };
+    case 'bush':
+      return { ...base(c.h), deco: 'bush', solid: true };
+    default:
+      return null;
   }
 }
 

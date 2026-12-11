@@ -553,6 +553,9 @@ describe('Leiste, Begegnung und Eicheln', () => {
       animals: s.animals.map((a) => (a.id === animalId('wald', 'rehkitz') ? { ...a, mode: 'home' as const } : a)),
     };
     expect(acornBodies(other, w)).toEqual([]);
-    expect(view.bodies?.(home, w, {} as never)).toEqual(acornBodies(home, w));
+    // die Ansicht zeichnet sie (dazu seit Aufgabe 5 die Klanghölzer und die Orte)
+    expect(view.bodies?.(home, w, { now: 0, frac: 0, reduced: false, lit: false })).toEqual(
+      expect.arrayContaining([...acornBodies(home, w)]),
+    );
   });
 });

@@ -212,6 +212,38 @@ export const WALD = {
   /** Baumabstand (Schachbrett) zum Weg, mindestens zwei Felder dazwischen, und zum nächsten Baum, eins dazwischen */
   pathGap: 3,
   apart: 2,
+  /**
+   * Orte, die antworten (Aufgabe 5, Entwurf E „Orte, die antworten“; Regeln in worlds/wald/mitwachsen-wald-orte.ts):
+   * - `stapel`: Stapel Rindenschiffchen gleich links neben dem ersten Wasser der Quelle (fest); `anleger`: Landeplatz am
+   *   Westufer des Biberteichs (begehbar), dort stupst der Biber das Schiffchen ans Ufer
+   * - `laub`: Laubhaufen am Rand der Blätterlichtung, beim Lieblingsort des Frischlings (begehbar)
+   * - `klang`: Klanghölzer zwischen Bett und Ringweg in Reihe `v`: Pfosten bei `from` und `to` (fest), dazwischen fünf
+   *   hängende Hölzer (begehbar darunter, Töne 0 … 4 von `from` aus)
+   * - `zahlen`: Zahlenpfad 1–5 auf dem Westbogen des Ringwegs, von Süden nach Norden, je ein Feld Weg dazwischen
+   * - `beeren`: Beerenhecken im Eichenhain, je zwei Büsche nebeneinander (die gebauten Beerenbüsche)
+   */
+  orte: {
+    stapel: [21, 13] as Spot,
+    anleger: [20, -11] as Spot,
+    laub: [
+      [-20, -13],
+      [-23, -11],
+    ] as readonly Spot[],
+    klang: { v: -22, from: -6, to: 0 },
+    zahlen: [
+      [-20, -4],
+      [-20, -2],
+      [-20, 0],
+      [-20, 2],
+      [-20, 4],
+    ] as readonly Spot[],
+    beeren: [
+      [-12, 25],
+      [-11, 25],
+      [-18, 20],
+      [-18, 19],
+    ] as readonly Spot[],
+  },
   /** Platz des Klangsteins des Tors (zweite Fassung `wald-offen`, Aufgabe 10): rechts vorn an der Ankunft */
   gateStone: [7, -32] as Spot,
   /**

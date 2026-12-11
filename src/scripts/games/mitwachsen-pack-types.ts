@@ -127,7 +127,16 @@ export type PackEvent =
   // Ein Lavaschwimmer der Lava-Welt ist getroffen (#137 Aufgabe 5): das Glutseepferdchen, wenn die Figur an seine
   // Glutpfütze kommt (x, y: das Feld der Pfütze), der Lavawal, wenn sie am Ufer steht und er vorbeischwimmt (x, y: sein
   // Feld); `who` die Kennung; gleich gespeichert, Bild und Ton aus dem Paket
-  | { type: 'wesen'; x: number; y: number; who: string };
+  | { type: 'wesen'; x: number; y: number; who: string }
+  // Orte der Wald-Welt, die antworten (#147 Aufgabe 5, worlds/wald/mitwachsen-wald-orte.ts): unter dem Wurzelbogen
+  // hindurch, in einen Laubhaufen, ein Rindenschiffchen schwimmt los (`boat` `ab`; `voll`: der Bach ist voll, der Stapel wackelt
+  // nur) bzw. landet am Biberteich (`an`, x, y: der Landeplatz), ein Klangholz klingt (Ton `n` 0 … 4), eine Baumscheibe
+  // des Zahlenpfads (Zahl `n` 1 … 5)
+  | { type: 'wurzelbogen'; x: number; y: number }
+  | { type: 'laubhaufen'; x: number; y: number }
+  | { type: 'schiffchen'; x: number; y: number; boat: 'ab' | 'voll' | 'an' }
+  | { type: 'klangholz'; x: number; y: number; n: number }
+  | { type: 'waldzahl'; x: number; y: number; n: number };
 
 /**
  * Orte der Lava-Welt, die antworten (#137 Aufgabe 2); `wach`: der Glutstern leuchtet unter dem Feuersalamander auf, wenn
