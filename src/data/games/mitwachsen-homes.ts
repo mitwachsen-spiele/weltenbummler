@@ -100,7 +100,7 @@ export const HOMES: Record<RegionId, HomePlan> = {
   wald: {
     wake: WAKE,
     clear: 2,
-    portalRing: 9, // Portal-Partner kommt mit dem Traktor (Aufgabe 7)
+    portalRing: 9, // im Kreis steht der Halt des Traktors (Aufgabe 7, #147); einen Portal-Partner gibt es nicht
     meadow: 6,
     food: [-4, 3], // Futtertrog
     water: [4, 3], // Wassertrog

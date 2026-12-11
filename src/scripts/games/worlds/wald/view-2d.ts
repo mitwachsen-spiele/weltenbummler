@@ -14,6 +14,8 @@
 // (mitwachsen-wald-orte-look.ts). Aufgabe 6 (Eichelgondel): Station und Baumscheiben (`decos`), die Gondel auf der
 // Station und unterwegs mit Seil, Ziffern und Bildern der Höhepunkte (`bodies`, gleich in 2D und 3D), ihre Töne an den
 // Höhepunkten (`ambient`), zu ihren Ereignissen (`rideFx`) und der Baumscheiben (`score`, mitwachsen-gondel-look.ts).
+// Aufgabe 7 (Traktor): Strohflecken, Strohballen, Anhänger und Traktor, die Beeren im Futtertrog (`bodies`, gleich in 2D
+// und 3D), seine Töne (`rideFx`) und sein „Gute Nacht“ (`goodNight`, mitwachsen-traktor-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -25,6 +27,7 @@ import { acornBodies } from './mitwachsen-wald-tiere-look';
 import { ORTE_DECOS, orteBodies, orteDeco, orteScore } from './mitwachsen-wald-orte-look';
 import { waldFrame } from './mitwachsen-wald-blick';
 import { GONDEL_DECOS, KroneFx, gondelBodies, gondelDeco, gondelScore, kroneFx } from './mitwachsen-gondel-look';
+import { traktorBodies, traktorFx, traktorGoodNight } from './mitwachsen-traktor-look';
 
 /** Töne der Eichelgondel aus dem Fortschritt ihrer Fahrt (nur an den Höhepunkten) */
 const kroneSound = new KroneFx();
@@ -46,15 +49,17 @@ export const view: View2D = {
   crowns: true,
   frame: waldFrame, // der Riesenbaum im Bild, vom Bett und vom Ringweg aus (2D und 3D, mitwachsen-wald-blick.ts)
   // Eicheln im Futtertrog (Aufgabe 4); Klanghölzer, Rindenschiffchen und die Antworten der Orte (Aufgabe 5); die
-  // Eichelgondel (Aufgabe 6)
+  // Eichelgondel (Aufgabe 6); der Traktor mit Strohflecken, Strohballen und Beeren im Futtertrog (Aufgabe 7)
   bodies: (state, world, at) => [
     ...acornBodies(state, world),
     ...orteBodies(state, world, at),
     ...gondelBodies(state, world, at),
+    ...traktorBodies(state, world, at),
   ],
   ambient: (world, state) => kroneSound.ambient(world, state), // die Höhepunkte der Gondel unterwegs
   // eine Art, die noch niemand getroffen hat, ruft leise mit ihrer Stimme (Aufgabe 4); die Orte (Aufgabe 5); die
   // Baumscheiben der Gondel (Aufgabe 6)
   score: (e) => (e.type === 'meet' ? meetScore(e.voice) : (orteScore(e) ?? gondelScore(e))),
-  rideFx: (e, state) => kroneFx(e, state),
+  rideFx: (e, state) => kroneFx(e, state) ?? traktorFx(e),
+  goodNight: (state, world) => traktorGoodNight(state, world), // der Traktor in Sichtweite des Lichtungsbetts (Aufgabe 7)
 };

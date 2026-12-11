@@ -145,10 +145,10 @@ describe('Schleife (RideRoute.loop, die Grubenbahn)', () => {
     expect(loop.loop).toBe(true);
     expect(loop.out).toBeUndefined();
     expect(loop.pennant).toBeUndefined();
-    // Schlitten, Zug, Glitzi und der Glutballon (#96) pendeln, nur Funkel (die Grubenbahn) fährt eine Schleife; der
+    // Schlitten, Zug, Glitzi, der Glutballon (#96) und der Traktor (#147 Aufgabe 7) pendeln, nur Funkel (die Grubenbahn) fährt eine Schleife; der
     // Rodelreifen fährt nur bergab, die Trage-Wölkchen sind Spielgeräte zwischen zwei Halten derselben Welt
     const shuttles = RIDES.filter((r) => !r.loop && !r.slide && !r.ferry);
-    expect(shuttles.map((r) => r.id)).toEqual(['schlitten', 'hoehle', 'wolken', 'ballon']);
+    expect(shuttles.map((r) => r.id)).toEqual(['schlitten', 'hoehle', 'wolken', 'ballon', 'traktor']);
     expect(shuttles.every((r) => !!r.out && !!r.pennant)).toBe(true);
     expect(RIDES.filter((r) => r.ferry).map((r) => [r.id, r.out, r.pennant, r.loop, r.slide])).toEqual([
       ['kran', undefined, undefined, undefined, undefined], // der Hebekran der Lava-Welt (#125 Aufgabe 3)

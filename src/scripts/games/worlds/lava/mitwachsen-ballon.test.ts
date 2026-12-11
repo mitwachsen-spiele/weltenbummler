@@ -203,8 +203,16 @@ describe('Glutballon: Eintrag', () => {
     expect(BALLON_SPEC.signal).toEqual([110, 164.81]);
     expect(BALLON_SPEC.signal.every(penta)).toBe(true);
     // nur der Glutballon, das Topfboot und der Hebekran (#125 Aufgabe 3), die Obsidianrutsche (Aufgabe 10) und seit #147
-    // Aufgabe 6 die Eichelgondel der Wald-Welt haben einen Platz für Glitzi; die anderen bleiben, wie sie waren
-    expect(RIDES.filter((r) => r.perch).map((r) => r.id)).toEqual(['topf', 'kran', 'ballon', 'obsidian', 'krone']);
+    // Aufgabe 6 die Eichelgondel und Aufgabe 7 der Traktor der Wald-Welt haben einen Platz für Glitzi; die anderen
+    // bleiben, wie sie waren
+    expect(RIDES.filter((r) => r.perch).map((r) => r.id)).toEqual([
+      'topf',
+      'kran',
+      'ballon',
+      'obsidian',
+      'krone',
+      'traktor',
+    ]);
     // samt Topfboot, Hebekran und Obsidianrutsche (`rules.more`, Aufgabe 10)
     expect(vehiclesOf([LAVA_PACK]).map((v) => v.spec.id)).toEqual(['ballon', 'topf', 'kran', 'obsidian']);
     expect(LAVA_PACK.sights!.map((x) => x.id)).toContain('halt:ballon');

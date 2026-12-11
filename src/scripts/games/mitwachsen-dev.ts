@@ -39,7 +39,8 @@
 // `wolken`, sonst die Lichtung), daneben steht seit Aufgabe 14 der Glutballon, Pünktchen wartet am Vorfeld des
 // Lavators; mit `&abend=1` kam er schlafend (der Ballon schläft mit). Die Wald-Welt (`wald`, hinter `WALD_LIVE`, #147):
 // schaltet ihren Schalter an (`livesIn`, `tryLive`), holt ihr Paket (seit Aufgabe 1, Grundriss) und speichert nichts;
-// die Figur wacht im Waldbett im hohlen Baumfuß auf, das Tor im Spechtbaum bleibt zu.
+// die Figur wacht im Waldbett im hohlen Baumfuß auf, das Tor im Spechtbaum bleibt zu; mit `&tor=1` (#147 Aufgabe 7) ist
+// es offen, und die Fahr-Engine kommt mit: Der Traktor pendelt zwischen Waldbett und Lichtung.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
 import { REGIONS, animalId, type RegionId } from '../../data/games/mitwachsen';
@@ -175,7 +176,11 @@ export function glimpse(search: string, ids: readonly PackId[]): Glimpse {
   // Pünktchen kommt erst nach der Wolkenwelt; Glitzi fliegt ihn mit der Fahr-Engine zum Vorfeld
   const salamander = salamanderIn(own, new URLSearchParams(search));
   const punkt: PackId[] = salamander ? ['eis', 'hoehle', 'wolken', 'fahrt'] : [];
-  const packs = [...new Set([...own, ...brought, ...tok, ...glitzi, ...punkt])].filter((id) => ids.includes(id));
+  // die Wald-Welt mit `&tor=1`: Das Tor im Spechtbaum ist offen, der Traktor fährt mit der Fahr-Engine (#147 Aufgabe 7)
+  const wood: PackId[] = own.includes('wald') && new URLSearchParams(search).get(DEV_OPEN) === '1' ? ['fahrt'] : [];
+  const packs = [...new Set([...own, ...brought, ...tok, ...glitzi, ...punkt, ...wood])].filter((id) =>
+    ids.includes(id),
+  );
   // Laternenfahrt vorspielen nur, wo `devProgress` es tut (Ausbau 2, Tor offen, also nicht mit `&vorladen=1`)
   const q = new URLSearchParams(search);
   const feasting = own.includes('bahn') && q.get(DEV_FEAST) === '1' && builtIn(search) === 2;
@@ -205,7 +210,8 @@ export function devProgress(dev: readonly PackId[], search: string, given: Progr
   const dragon = dragonIn(dev, q0);
   const dragoned = dragon ? withDragon(grubed, dragon, q0.get(DEV_EVENING) === '1', q0.get(DEV_OPEN) === '1') : grubed;
   const salamander = salamanderIn(dev, q0);
-  const p = salamander ? withSalamander(dragoned, salamander, q0.get(DEV_EVENING) === '1') : dragoned;
+  const lit = salamander ? withSalamander(dragoned, salamander, q0.get(DEV_EVENING) === '1') : dragoned;
+  const p = withWoodGate(dev, q0, lit);
   if (!dev.includes('bahn')) return p;
   const built = builtIn(search);
   const packs = { ...p.packs, bahn: { built } };
@@ -255,6 +261,12 @@ function withDragon(p: Progress, bed: RegionId, late: boolean, open = false): Pr
  * wie beim Kind, das so weit kam): sonst wartete er an der Mündung der Eis-Welt und führte (`lead`), und solange er
  * führt, lockt nichts (`quiet`), Glitzi führte in der Lava-Welt nie (Nachtrag zu #96)
  */
+/** Die Wald-Welt mit `&tor=1`: das Tor im Spechtbaum offen, der Traktor pendelt (#147 Aufgabe 7); sonst wie gegeben */
+const withWoodGate = (dev: readonly PackId[], q: URLSearchParams, p: Progress): Progress =>
+  dev.includes('wald') && q.get(DEV_OPEN) === '1'
+    ? { ...p, openGates: [...new Set([...p.openGates, 'wald' as const])] }
+    : p;
+
 function withSalamander(p: Progress, bed: RegionId, late: boolean): Progress {
   const record = (v: unknown) => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {});
   const fahrt = record(p.packs.fahrt);

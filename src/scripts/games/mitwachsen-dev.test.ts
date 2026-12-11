@@ -53,6 +53,13 @@ describe('Entwickler-Schalter', () => {
     expect(livesIn('?entwickler=walde')).toEqual([]);
   });
 
+  it('die Wald-Welt mit `&tor=1`: das Tor im Spechtbaum offen, die Fahr-Engine kommt mit, der Traktor pendelt (#147 Aufgabe 7)', () => {
+    expect(glimpse('?entwickler=wald&tor=1', PACK_IDS)).toEqual({ packs: ['wald', 'fahrt'], home: 'wald' });
+    const given: Progress = { ...saved, openGates: ['eis'] };
+    expect(devProgress(['wald', 'fahrt'], '?entwickler=wald&tor=1', given).openGates).toEqual(['eis', 'wald']);
+    expect(devProgress(['wald'], '?entwickler=wald', given)).toBe(given); // ohne `&tor=1` bleibt das Tor zu
+  });
+
   it('die Bahn: holt die Grotte mit, die Figur wacht im Bett der Lichtung auf (oder der zuerst genannten Welt)', () => {
     expect(glimpse('?entwickler=bahn', PACK_IDS)).toEqual({ packs: ['bahn', 'hoehle', 'fahrt'], home: 'lichtung' });
     expect(glimpse('?entwickler=hoehle,bahn', PACK_IDS)).toEqual({
