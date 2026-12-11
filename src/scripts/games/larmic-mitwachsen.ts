@@ -244,7 +244,7 @@ class LarmicMitwachsen extends HTMLElement {
   private dimmed = 1; // Licht im Tunnel (1: wie immer), gleitet zum Ziel der Pakete (`View2D.dim`)
   // Entwickler-Schalter (`?entwickler=hoehle`, mitwachsen-dev.ts): Pakete, in die geblickt wird; dann wird nichts gespeichert
   private glimpse = glimpse(location.search, PACK_IDS);
-  private dev = this.glimpse.packs.length > 0 || livesIn(location.search).length > 0; // auch `?entwickler=lava` ohne Paket
+  private dev = this.glimpse.packs.length > 0 || livesIn(location.search).length > 0; // auch `?entwickler=wald` ohne Paket
   private opening = ''; // Welt, die gerade öffnet (wartet vielleicht auf ein Paket)
   private live = ''; // Welt, zu der `state` gehört; solange sie nicht `opening` ist, ruhen Takt und Speichern
   // Postkarte der Torfront, nachgeladen mit der ersten
@@ -280,7 +280,7 @@ class LarmicMitwachsen extends HTMLElement {
     this.sfx.muted = this.store.getItem('larmic.games.muted') === '1';
     this.tired = loadTired(this.store, Date.now());
     this.packs.extra = this.glimpse.packs; // seine Pakete holen, auch ohne Bedarf
-    for (const id of livesIn(location.search)) tryLive(id); // Blick hinein: die Welt ist an (`WOLKEN_LIVE`, `LAVA_LIVE`)
+    for (const id of livesIn(location.search)) tryLive(id); // Blick hinein: die Welt ist an (`WOLKEN_LIVE`, `LAVA_LIVE`, `WALD_LIVE`)
     void this.openWorld(loadIndex(this.store).current).then(() => this.begin());
   }
 

@@ -37,7 +37,9 @@
 // Höhlen- und Wolkentor offen, Glitzi Begleiter, jede Art samt Wolken getroffen (die Pakete von Eis-Welt, Grotte,
 // Wolkenwelt und die Fahr-Engine kommen mit); die Figur wacht im Bett aus `&bett=` auf (`lichtung`, `eis`, `hoehle`,
 // `wolken`, sonst die Lichtung), daneben steht seit Aufgabe 14 der Glutballon, Pünktchen wartet am Vorfeld des
-// Lavators; mit `&abend=1` kam er schlafend (der Ballon schläft mit).
+// Lavators; mit `&abend=1` kam er schlafend (der Ballon schläft mit). Die Wald-Welt (`wald`, hinter `WALD_LIVE`, #147):
+// schaltet nur ihren Schalter an (`livesIn`, `tryLive`) und speichert nichts; sie hat noch kein Paket und keine Gegend,
+// also bleibt die Welt bis Aufgabe 1 dieselbe.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
 import { REGIONS, animalId, type RegionId } from '../../data/games/mitwachsen';
@@ -137,8 +139,9 @@ const BED: Partial<Record<PackId, RegionId | null>> = { bahn: null, fahrt: null,
 export type Glimpse = { packs: PackId[]; home: RegionId | null };
 
 /**
- * Welten hinter einem Schalter, die der Blick hinein anschaltet (`?entwickler=wolken`, `?entwickler=lava`, auch mit
- * Komma): `tryLive` je Welt, nur für diese Seite. Mit einer davon speichert die Seite nichts, auch ohne Paket (`lava`)
+ * Welten hinter einem Schalter, die der Blick hinein anschaltet (`?entwickler=wolken`, `?entwickler=lava`,
+ * `?entwickler=wald`, auch mit Komma): `tryLive` je Welt, nur für diese Seite. Mit einer davon speichert die Seite
+ * nichts, auch ohne Paket (`wald` bis Aufgabe 1 von #147)
  */
 export const livesIn = (search: string): LiveId[] => {
   const named = (new URLSearchParams(search).get(DEV_PARAM) ?? '').split(',');
