@@ -46,7 +46,7 @@ Alles entsteht hinter `WALD_LIVE` (aus bis Aufgabe 11) und `?entwickler=wald`; m
 | 1 | Gegend, Grundriss und Bäume (**gebaut, Bett hinter dem Gang offen**: der Vater entscheidet vor dem Merge, unten) | `REGIONS.wald` (Kessel, `room`), Riesenbaum-Hügel, Ringweg, Bach mit Trittsteinen und Damm, Teich, Zuhause in `mitwachsen-homes.ts` (Bett ebenerdig im Baumfuß), Baumgruppen als Hüllen aus `TREE_HULL` | 900 Seeds mit Bäumen: begehbar 3 400–4 000, weitester Weg ≤ 80, Bett ≤ 20 hinter dem Gang, Umweg ≤ 1,5 × Luftlinie, Bach berührt weder Rand noch Mitte, Stufen ≤ 1; Wege zu Wolken- und Lava-Bett (unten, „Offen für Aufgabe 1“) |
 | 2 | Rand (**gebaut**, unten) | Tannendickicht aus einfachen Quadern, flache Dachplatte, Nebel, Rand-Antwort in `mitwachsen-edge.ts`, Ringweg in eigener heller Farbe | Rand, Boden und Weg in 2D deutlich verschieden, nichts Fremdes sichtbar |
 | 3 | Feine Bäume und Leistung (**gebaut**, unten) | Riesenbaum als feines Modell mit Hülle, höchstens etwa 110 feine Bäume, Instanzen, Kronen über Figur, Tieren und Gondel durchsichtig | Bildrate in 2D und 3D, Hüllen-Test, Figur und Tier unter jeder Krone sichtbar |
-| 4 | Tiere | `src/data/games/mitwachsen-wald.ts`, 8 Arten zu je 4, Lieblingsorte, Töne, Modelle unter `worlds/wald/`; der Eichelhäher füllt den Futtertrog | Dopplung gegen alle Arten-Listen, ein Ton je Treffen (Pentatonik) |
+| 4 | Tiere (**gebaut**, unten) | `src/data/games/mitwachsen-wald.ts`, 8 Arten zu je 4, Lieblingsorte, Töne, Modelle unter `worlds/wald/`; der Eichelhäher füllt den Futtertrog | Dopplung gegen alle Arten-Listen, ein Ton je Treffen (Pentatonik) |
 | 5 | Orte | Wurzelbogen, Rindenschiffchen, Laubhaufen, Klanghölzer, Zahlenpfad 1–5, Beerenhecken, Biberteich; `SIGHT_OF`/`PACK_TYPES` | kein stummer Platz |
 | 6 | Eichelgondel | `RideId` `'krone'`, Schleife mit Flughöhe (`flightTop` + 2), `slow` an drei Höhepunkten, `perch` für Glitzi, Zahlensteine, Station am Boden | `scripts/measure-ride.ts` (110–140 Felder, mindestens so schnell wie zu Fuß), Glätte, an jedem Höhepunkt in 2D und 3D sichtbar |
 | 7 | Traktor | `RideId` `'traktor'`: Pendel Lichtungshalt ↔ Waldbett, Portalstein mit Strohballen, `RIDE_PRELOAD`, Glitzi auf der Bordwand, Specht auf dem Dach, Beerenkorb zum Futtertrog | Glätte wie Zug und Schlitten, keine feste Dauer, Platz im Kreis der Portale gemessen |
@@ -257,4 +257,58 @@ Gemessen nach dem Build: Welt-Paket Wald 15,6 KB (16 020 Bytes) über der Grenze
 - Ob die Krone in 3D hinter dem Stamm zu viel vom Bild nimmt (die Kamera schaut dort von oben in die Büschel, um die Figur das Loch des Durchblicks): ansehen und entscheiden. Halbmesser 5 statt 6 macht es nicht schneller (gemessen).
 - Krone als Wegmarke über dem Nebel (Entwurf D: „aus jeder Ecke zu sehen“, „schon am Bett sieht man den goldenen Riesenbaum“): gebaut ist, dass 2D und 3D sie über jedem bekannten Feld zeigen; über dem Nebel bräuchte 3D sie außerhalb der Nebelmaske. Der Vater entscheidet.
 - Glitzi auf seinen Wegen in der Luft und die Gondel (Aufgabe 6) bekommen den Durchblick als Fahrzeug; geprüft wird er mit der Gondel an jedem Höhepunkt in Aufgabe 6.
+
+## Aufgabe 4: Tiere (#147, 11.12.2026)
+
+Zweig `feat/147-wald-4`, gestapelt auf Aufgabe 3. Alles hinter `WALD_LIVE`, zu sehen mit `?entwickler=wald`.
+
+### Die acht Arten
+
+- **Kern** (`WALD_SPECIES` in `src/data/games/mitwachsen-wald.ts`): Name, Ton, Gangart und Trick beim ersten Treffen, ohne Modell, je vier Tiere (`REGIONS.wald`), alle ab dem ersten Besuch. Rehkitz, Specht, Frischling, Biber, Eichelhäher, Waldkauz-Küken, Waschbär, Zapfling. Die jungen Spechte heißen im Code `jungspecht`: Der Schlüssel des Tors im Spechtbaum wird mit Aufgabe 9 der alte Specht (`specht`), er zählt nie in der Leiste.
+- **Dopplung:** gegen alle Arten-Listen geprüft, die gebauten Welten samt Boten und die geplanten (Wasserwelt, Pilzwald), auch im Namen. Die drei Grenzfälle des Entwurfs bleiben, wie entschieden (Waldkauz-Küken neben der Schneeeule, Waschbär neben dem Bären, Biber neben dem geplanten Otter).
+- **Modelle** (`src/data/games/worlds/wald/mitwachsen-wald-models.ts`, vom Paket eingetragen): Rehkitz hellbraun mit Tupfen zum Zählen und langen Beinen, Specht schwarz mit weißer Brust und Wangen und kleiner roter Kappe, Frischling rund mit drei Streifen und Rüsselscheibe in Pfirsich, Biber mit flachem Schwanz und Gitterrillen, Eichelhäher rosabraun mit blauem Flügelfeld und Bärtchen, Waldkauz-Küken ganz rund mit sehr großen Augen und ohne Federohren, Waschbär grau mit Maske und Ringelschwanz, Zapfling als Tannenzapfen in Stufen mit Moos als Hut. Fein mit Fell (Federn wie Fell) bzw. Holz; nichts leuchtet, kein Gold, kein Lila. **Rot nur die Kappe des Spechts** (Entscheidung 6).
+- **Tricks beim ersten Treffen** (Entwurf A, „Tut beim Treffen“): hochspringen und ins Farn ducken (Rehkitz), einmal nicken (Specht), aus dem Laub wühlen (Frischling), mit dem Schwanz klatschen (Biber), hüpfen und das Flügelfeld zeigen (Eichelhäher), langsam die Augen öffnen (Waldkauz-Küken), Pfoten waschen (Waschbär), einkugeln und rollen (Zapfling). Keine Funken im Wald (`FIERY` nur für die Feuerwesen).
+
+### Lieblingsorte
+
+`WALD.animals`, das erste Tier jeder Art wohnt dort, die anderen drei verteilt der Seed: Rehkitz auf der Blätterlichtung, Frischling an ihrem Rand (dort kommt mit Aufgabe 5 der Laubhaufen hin), Biber an der neuen **Biberburg** (2 × 2 Felder Äste im Biberteich, fest), Eichelhäher im Eichenhain, Waldkauz-Küken am Fuß des Kauzbaums, Waschbär am neuen **hohlen Weidenstumpf** am Westufer gleich neben den Trittsteinen (fest), Zapfling in der Tannenecke unter der größten Tanne. Burg und Stumpf ändern die Zahl der Bäume nicht (96 feine). Beide zeichnet `mitwachsen-wald-look.ts` in 2D und 3D (`burgBoxes`: jedes der vier Felder ein Viertel eines runden Haufens aus Ästen in den Farben des Biberdamms, im Wasser stehend; `stumpBoxes`: Stumpf aus Rinde, oben hohl mit Moos am Rand, die dunkle Öffnung zum Bach). Ein Test prüft, dass jedes Ding im Grundriss, das nicht der Kern zeichnet, Quader in 2D und 3D hat („jedes Ding im Grundriss wird gezeichnet …“ in `worlds/wald/mitwachsen-wald.test.ts`).
+
+### Die jungen Spechte im Riesenbaum
+
+Das Feld vor jedem der vier Spechtlöcher ist ein Sitzplatz (`Cell.perch`) auf Höhe des Lochs, mit Blick vom Stamm weg (`Cell.perchDir`, neu; nur die Ansichten lesen ihn über `roostDir`). Dort schaut je ein junger Specht aus seinem Loch (`SPECHT_PEEK`, Kopf und Brust, 1,4-fach, damit man ihn im Loch sieht), bis das Kind ihn trifft: Hineinlaufen wie bei jedem Tier, dann kommt er herunter und folgt. Die beiden seitlichen Löcher sitzen seit Aufgabe 4 eine Reihe weiter außen (Reihe 1 bzw. 4 statt 2 bzw. 3): In der Mitte einer Fläche stößt in manchen Lagen des Tors die große Wurzel des Wurzelbogens an den Stamm, dort wäre kein Sitzplatz.
+
+### Eicheln im Futtertrog
+
+Wohnt ein Eichelhäher auf der Wiese am Waldbett, liegen fünf Eicheln im Futtertrog (ein Körper in 2D und 3D, stumm). Vereinfacht: Sie liegen dort, solange er dort wohnt; ein eigenes Bild, wie er sie morgens hineinlegt, gibt es nicht.
+
+### Töne dieser Aufgabe
+
+| Wann | Ton | Wie oft |
+| --- | --- | --- |
+| Rehkitz beim Treffen | „fiep“ A4 (Sinus) | beim Hineinlaufen (gebaute Regel), Folgen und Wohnen stumm |
+| Specht | „tock“ G3 (Dreieck, 0,07 s) | ebenso |
+| Frischling | „grunz“ D4 (Dreieck) | ebenso |
+| Biber | „platsch“ C4 (Sinus) | ebenso |
+| Eichelhäher | E5, G5 (Sinus, leise) | ebenso |
+| Waldkauz-Küken | „hu“ E4 (Sinus, 0,36 s) | ebenso |
+| Waschbär | „tschirr“ D5 (Dreieck, leise) | ebenso |
+| Zapfling | „klock“ C5 (Dreieck, 0,06 s) | ebenso |
+| Begegnung einer ungetroffenen Art | dieselbe Stimme, Lautstärke 0,05 | höchstens einmal je Spieltag, wenn das Kind in Hörweite kommt (`Sight.once`) |
+
+Alle aus der Pentatonik, ohne Gleiten, höchstens 0,4 s; nichts wiederholt sich im Takt. Eicheln, Sitzplätze, Burg und Stumpf sind stumm.
+
+### Budget
+
+Gemessen nach dem Build: Welt-Paket Wald 25,4 KB (26 022 Bytes) über der Grenze 17,2 KB, nach der Regel auf gemessen + 10 % = 27,9 KB. Vorab gespeichert ohne Three.js 1 090,6 KiB von 1 176,3 KiB (nicht angehoben), Kern 237,5 KB von 249,9 KB.
+
+### Tests
+
+`worlds/wald/mitwachsen-wald-tiere.test.ts` (Namen und Reihenfolge; Dopplung gegen alle Arten-Listen; Töne; Modelle fein mit Zusatzteilen in der Hülle, Farben, nur die Kappe rot, Aussehen je Art; der Specht im Loch; Seeds 1–20 im tiefen Lauf: alle 32 Tiere auf eigenen erreichbaren Feldern, die ersten an ihrem Ort, vier Sitzplätze vor den Löchern mit den vier Spechten; jedes Tier lässt sich treffen, singt einmal und folgt stumm; frei umher nie ins Wasser, die Spechte bleiben im Loch; Biberburg und Weidenstumpf; ohne Paket keine Wohnorte; Leiste, Begegnung, Glitzi führt hin, Ruf; Eicheln im Futtertrog), `mitwachsen-greet.test.ts` (Tricks der Wald-Welt, keine Funken), `worlds/wald/mitwachsen-wald.test.ts` (die Biberburg steht im Wasser), `mitwachsen-dev.test.ts` (Glitzi und Pünktchen zählen die Wald-Arten nicht), Browser-Test „Spiel: die acht Tierarten der Wald-Welt, Spechte im Riesenbaum, treffen und folgen, ohne Fehler“ (2D und 3D).
+
+### Offen
+
+- **Treffen aus der Eichelgondel** (`Vehicle.pass`, Entwurf A): kommt mit der Gondel in Aufgabe 6; die Strecke soll über Specht, Biber und Rehkitze führen.
+- In 2D liegt der untere Rand der Riesenkrone vor den beiden vorderen Löchern: Der Specht im Loch kommt dort wie jeder Körper unter Laub mit 0,6 obenauf (Aufgabe 3). Mit Jonas schauen, ob er ihn findet.
+- Die Eicheln liegen im Trog, solange ein Eichelhäher zu Hause wohnt, ohne Bild des Hineinlegens am Morgen.
+- Lieblingsorte, die erst mit Aufgabe 5 ihr Ding bekommen (Farninsel für das Rehkitz, Laubhaufen für den Frischling): Die Plätze sind schon dort; Aufgabe 5 setzt die Dinge daneben.
 

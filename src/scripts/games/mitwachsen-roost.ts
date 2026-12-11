@@ -5,7 +5,7 @@
 // bis man sie findet; die Ansichten zeigen sie dann mit dem Modell der Ruhehaltung an der Höhe des Sitzplatzes.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Höhlen-Tiere“)
 
-import type { Part } from '../../lib/games/front';
+import type { Dir, Part } from '../../lib/games/front';
 import { SPECIES, type Point, type SpeciesId } from '../../data/games/mitwachsen';
 import type { Cell } from './mitwachsen-cell';
 import { perRealm } from './mitwachsen-home';
@@ -28,6 +28,14 @@ export const roostAt = (a: { species: SpeciesId; mode: string }, c: Cell): numbe
  */
 export const hangAt = (a: { species: SpeciesId; mode: string }, c: Cell): number | undefined =>
   SPECIES[a.species].roost?.length ? roostAt(a, c) : undefined;
+
+/**
+ * Blickrichtung, in der die Ansichten ein Tier an seinem Sitzplatz zeichnen: die des Sitzplatzes (`Cell.perchDir`, der
+ * junge Specht schaut aus seinem Loch im Riesenbaum, #147 Aufgabe 4), sonst seine eigene. Nur die Ansichten; der Zustand
+ * behält, wohin es schaut
+ */
+export const roostDir = (a: { species: SpeciesId; mode: string; dir: Dir }, c: Cell): Dir =>
+  (hangAt(a, c) !== undefined && c.perchDir) || a.dir;
 
 /**
  * Modell eines Tiers, das eingerollt schläft (`Species.curled`, Lava-Welt): Die Figur schläft in derselben Gegend, das

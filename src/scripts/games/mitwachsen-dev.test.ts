@@ -322,8 +322,8 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
   it('spielt vor: Eis- und Höhlentor offen, alle Arten getroffen, Glitzi fällig am Bett; `&abend=1` schlafend', () => {
     const p = devProgress(['wolken', 'eis', 'hoehle'], '?entwickler=wolken&drache=1&bett=eis', given);
     expect(p.openGates).toEqual(['eis', 'hoehle']);
-    // die Lava-Welt (hinter dem Wolkentor, seit #96 Aufgabe 3 mit Tieren) zählt für Glitzi nie mit (`OPENING.wolken`)
-    const all = REGIONS.filter((x) => x.id !== 'wolken' && x.id !== 'lava').flatMap((r) =>
+    // Lava- und Wald-Welt (seit #96 Aufgabe 3 bzw. #147 Aufgabe 4 mit Tieren) zählen für Glitzi nie mit (`OPENING.wolken`)
+    const all = REGIONS.filter((x) => x.id !== 'wolken' && x.id !== 'lava' && x.id !== 'wald').flatMap((r) =>
       r.animals.map((a) => `${r.id}:${a.species}`),
     );
     expect(all.filter((id) => !p.met.includes(id))).toEqual([]);
@@ -365,7 +365,10 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
       given,
     );
     expect(p.openGates).toEqual(['eis', 'hoehle', 'wolken']);
-    const all = REGIONS.filter((x) => x.id !== 'lava').flatMap((r) => r.animals.map((a) => `${r.id}:${a.species}`));
+    // die Wald-Welt (#147 Aufgabe 4) zählt für Pünktchen nie mit (`OPENING.lava`)
+    const all = REGIONS.filter((x) => x.id !== 'lava' && x.id !== 'wald').flatMap((r) =>
+      r.animals.map((a) => `${r.id}:${a.species}`),
+    );
     expect(all.filter((id) => !p.met.includes(id))).toEqual([]);
     expect(p.packs.fahrt).toEqual({ wolken: { stage: 'offen' } });
     expect(p.packs.wolken).toEqual({ gast: 1, bett: 'wolken' }); // andere Felder bleiben

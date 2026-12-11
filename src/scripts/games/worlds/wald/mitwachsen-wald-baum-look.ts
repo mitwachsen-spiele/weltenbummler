@@ -52,13 +52,15 @@ export function trunkCorner(world: World, x: number, y: number): readonly [numbe
 
 /**
  * Spechtlöcher (`WALD.tree.holes`): je Fläche des Stamms, an der es liegt, die Lage im Raster des Stamms (Spalte bzw.
- * Reihe): zwei vorn, je eins links und rechts; vorn sieht man sie in 2D und 3D
+ * Reihe): zwei vorn, je eins links und rechts; vorn sieht man sie in 2D und 3D. Seit Aufgabe 4 schaut aus jedem ein
+ * junger Specht, das Feld davor ist sein Sitzplatz: Darum nie in der Mitte einer Fläche (Spalte bzw. Reihe 2 oder 3),
+ * denn dort stößt in manchen Lagen des Tors die große Wurzel des Wurzelbogens an den Stamm
  */
 export const HOLES: readonly { face: 'front' | 'west' | 'east'; at: number }[] = [
   { face: 'front', at: 1 },
   { face: 'front', at: 4 },
-  { face: 'west', at: 2 },
-  { face: 'east', at: 3 },
+  { face: 'west', at: 1 },
+  { face: 'east', at: 4 },
 ];
 
 /** Spechtloch: dunkles Loch mit hellerem Rand aus Holz, ein Plättchen vor der Fläche; `at` Mitte des Lochs */

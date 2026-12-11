@@ -2737,6 +2737,133 @@ test(
   },
 );
 
+// Die acht Tierarten der Wald-Welt (#147 Aufgabe 4: Rehkitz, Specht, Frischling, Biber, Eichelhäher, Waldkauz-Küken,
+// Waschbär, Zapfling) über den Entwickler-Schalter (`?entwickler=wald`): je vier wohnen dort, mit Modell aus dem Paket
+// (vom ersten Besuch an), keins im Wasser; die vier jungen Spechte schauen aus ihren Löchern im Riesenbaum (Sitzplatz
+// vor dem Loch). Die Figur stellt sich vor den Specht im vorderen Loch: Am Punkt des Lochs hängt das Bild davon ab, ob er
+// darin sitzt (2D und 3D). Sie läuft hinein, er ist getroffen und folgt; dann Rehkitz und Biber ebenso. Gespeichert wird
+// nichts, ohne Fehler
+test(
+  'Spiel: die acht Tierarten der Wald-Welt, Spechte im Riesenbaum, treffen und folgen, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Cell = { ground: string; solid: boolean; h: number; perch?: number; perchDir?: string; deco: string | null };
+    type Animal = { id: string; species: string; x: number; y: number; realm: string; mode: string };
+    type Game = {
+      world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+      state: { player: { x: number; y: number; dir: string }; animals: Animal[]; met: string[] };
+      apply(cmd: { type: 'move'; dir: string }): void;
+      lift(): void;
+      project(x: number, y: number, z: number): [number, number];
+    };
+    const game = await openGame(page, { clock: true, dev: 'wald' });
+    const webgl = await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 10);
+    await render(page, 2);
+    const census = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const mine = el.state.animals.filter((a) => a.realm === 'wald');
+      const spechte = mine.filter((a) => a.species === 'jungspecht');
+      return {
+        kinds: [...new Set(mine.map((a) => a.species))].sort(),
+        count: mine.length,
+        wet: mine.filter((a) => el.world.cell(a.x, a.y).ground === 'water').length,
+        holes: spechte.map((a) => el.world.cell(a.x, a.y).perchDir ?? null).sort(),
+      };
+    });
+    expect(census).toEqual({
+      kinds: ['biber', 'eichelhaeher', 'frischling', 'jungspecht', 'rehkitz', 'waldkauz', 'waschbaer', 'zapfling'],
+      count: 32,
+      wet: 0,
+      holes: ['e', 's', 's', 'w'],
+    });
+    // der Specht im vorderen Loch: die Figur steht ein Feld vor ihm (Süden) und schaut zu ihm
+    const specht = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const a = el.state.animals.find((t) => t.species === 'jungspecht' && el.world.cell(t.x, t.y).perchDir === 's')!;
+      const c = el.world.cell(a.x, a.y);
+      const others = el.state.animals.filter((t) => t.x !== a.x || t.y !== a.y + 1);
+      el.state = { ...el.state, animals: others, player: { x: a.x, y: a.y + 1, dir: 'n' } };
+      el.lift();
+      return { id: a.id, x: a.x, y: a.y, z: c.h + c.perch! + 0.13 };
+    });
+    const canvas = await page.locator('canvas.mw-canvas').boundingBox();
+    /** die Bildpunkte im Quadrat 9 × 9 um den Kopf des Spechts im Loch */
+    const atHole = async () => {
+      await render(page, 6);
+      const [x, y] = await game.evaluate(
+        (node, p) => (node as unknown as Game).project(p.x + 0.5, p.y + 0.14, p.z),
+        specht,
+      );
+      const shot = await page.screenshot({ scale: 'css', clip: canvas! });
+      return page.evaluate(
+        async ([b64, px, py]) => {
+          const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+          const img = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+          const cv = new OffscreenCanvas(img.width, img.height);
+          const ctx = cv.getContext('2d')!;
+          ctx.drawImage(img, 0, 0);
+          return [...ctx.getImageData(Math.round(px) - 4, Math.round(py) - 4, 9, 9).data];
+        },
+        [shot.toString('base64'), x, y] as const,
+      );
+    };
+    await ticks(page, 2);
+    const inHole = await atHole();
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 'n' }));
+    await ticks(page, 2);
+    const met = await game.evaluate((node, who) => {
+      const el = node as unknown as Game;
+      return { met: el.state.met.includes(who), mode: el.state.animals.find((t) => t.id === who)?.mode };
+    }, specht.id);
+    expect(met).toEqual({ met: true, mode: 'follow' });
+    const empty = await atHole();
+    let diff = 0;
+    for (let i = 0; i < inHole.length; i += 4)
+      diff += Math.hypot(inHole[i]! - empty[i]!, inHole[i + 1]! - empty[i + 1]!, inHole[i + 2]! - empty[i + 2]!);
+    // sitzt er im Loch, sieht man ihn (schwarz, weiße Wangen, rote Kappe); danach ist das Loch leer
+    expect(diff / 81, JSON.stringify({ webgl })).toBeGreaterThan(20);
+    for (const species of ['rehkitz', 'biber']) {
+      const dir = await game.evaluate((node, sp) => {
+        const el = node as unknown as Game;
+        const a = el.state.animals.find((t) => t.id === `wald:${sp}`)!;
+        const sides = [
+          [0, 1, 'n'],
+          [1, 0, 'w'],
+          [-1, 0, 'e'],
+          [0, -1, 's'],
+        ] as const;
+        for (const [dx, dy, d] of sides) {
+          const [x, y] = [a.x + dx, a.y + dy];
+          const c = el.world.cell(x, y);
+          if (c.solid || c.ground === 'water' || el.world.realm(x, y) !== 'wald') continue;
+          if (el.state.animals.some((t) => t.x === x && t.y === y)) continue;
+          el.state = { ...el.state, player: { x, y, dir: d } };
+          el.lift();
+          return d;
+        }
+        return null;
+      }, species);
+      expect(dir, species).not.toBeNull();
+      await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), dir!);
+      await ticks(page, 2);
+      const seen = await game.evaluate((node, who) => {
+        const el = node as unknown as Game;
+        return { met: el.state.met.includes(who), mode: el.state.animals.find((t) => t.id === who)?.mode };
+      }, `wald:${species}`);
+      expect(seen, species).toEqual({ met: true, mode: 'follow' });
+      await render(page, 3);
+    }
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Rand sichtbar, Boden lebendig (#96, Aufgabe 18; seit #125 dunkle Kruste statt hellem Bordstein): Am Ufer des Glutsees
 // steht die Figur vor einem Feld Krustensaum, hinter ihm Lava, vor ihm Basaltboden. Im Bild (2D und 3D), am Tag und in der
 // Herdplatten-Nacht, ist die Kruste dunkler als der schokobraune Boden davor und weit dunkler als die Lava dahinter

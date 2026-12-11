@@ -6,13 +6,18 @@
 // große Dinge über mehrere Reihen (`wide`), die Blätterdecke auf dem Bett (`bedFrame`), und Laub wird durchscheinend, wo
 // es Figur, Tiere oder Fahrzeuge verdeckt (`crowns`, mitwachsen-wald-baum-look.ts und mitwachsen-crowns.ts). Waldboden, Weg,
 // Ringweg (Laub und Sand, `WALD_RING` im Kern), Wasser und die Bäume zeichnet der Kern wie überall (Atlas, Blöcke 8 × 8,
-// feine Baummodelle).
+// feine Baummodelle). Aufgabe 4 (Tiere): Biberburg und Weidenstumpf (Quader aus mitwachsen-wald-look.ts), die Eicheln
+// im Futtertrog, wenn ein Eichelhäher auf der Wiese wohnt (`bodies`, gleich in 2D und 3D, mitwachsen-wald-tiere-look.ts),
+// und der leise Ruf einer Art, die noch niemand getroffen hat (`score`, Ereignis `meet`). Die Tiere selbst zeichnet der
+// Kern mit den Modellen aus dem Paket.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
 import { WALD_DECOS, waldBoxes } from './mitwachsen-wald-look';
 import { WALD_BED, WALD_WIDE } from './mitwachsen-wald-baum-look';
 import { leafBox, thicketDeco } from './mitwachsen-wald-rand-look';
+import { meetScore } from './mitwachsen-wald-tiere';
+import { acornBodies } from './mitwachsen-wald-tiere-look';
 
 /** Dinge der Wald-Welt: Quader wie in 3D */
 export const look: DrawDeco = (world, c, x, y) => waldBoxes(world, c, x, y);
@@ -24,4 +29,7 @@ export const view: View2D = {
   bedFrame: (c) => (c.biome === 'wald' ? WALD_BED : null), // Blätterdecke
   wide: WALD_WIDE, // Krone des Riesenbaums, Baumhaus
   crowns: true,
+  bodies: (state, world) => acornBodies(state, world), // Eicheln im Futtertrog (Aufgabe 4)
+  // eine Art, die noch niemand getroffen hat, ruft leise mit ihrer Stimme (Aufgabe 4)
+  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : undefined),
 };

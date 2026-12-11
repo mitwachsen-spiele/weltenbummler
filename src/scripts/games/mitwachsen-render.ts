@@ -92,7 +92,7 @@ import { turnHead } from './mitwachsen-air';
 import { Album } from './mitwachsen-album';
 import { ASK, BIRD, BIRD_EYE, HEART, NOTE, ZZZ, sprite, type Particle } from './mitwachsen-glyphs';
 import { byRow, drawRide, footOf, type RideBody } from './mitwachsen-ride-view';
-import { curledOf, hangAt, labelHeight } from './mitwachsen-roost';
+import { curledOf, hangAt, labelHeight, roostDir } from './mitwachsen-roost';
 import { isRing } from './mitwachsen-rim';
 import { PAL_RING, rimBlossoms } from './mitwachsen-rim-look';
 import { workOf } from './mitwachsen-herald';
@@ -440,7 +440,7 @@ export class Renderer {
     const parts =
       perch !== undefined && sp.roost ? sp.roost : curledOf(state, world, a) || (a.solo && sp.solo) || sp.parts; // eingerollt im Schlaf
     const at = perch !== undefined && sp.roost ? { ...b, hop: perch } : b;
-    this.model(P, parts, partsId(parts), at, a.dir, scale, full);
+    this.model(P, parts, partsId(parts), at, roostDir(a, world.cell(a.x, a.y)), scale, full); // der Specht schaut aus dem Loch
   }
 
   /** Ein Modell (Figur, Tier) aus dem Bild-Cache: je Teile, Richtung und Größe einmal fein gezeichnet */

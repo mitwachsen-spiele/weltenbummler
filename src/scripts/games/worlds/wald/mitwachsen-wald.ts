@@ -25,6 +25,7 @@ import type { Cell } from '../../mitwachsen-cell';
 import { placeHome, type Homestead } from '../../mitwachsen-home';
 import { gangCoords, stegOf, straightCentre } from '../../mitwachsen-behind';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
+import { placeHoles, spawnsOf } from './mitwachsen-wald-tiere';
 
 const { rx, ry } = WALD.shape;
 const OUTER = { rx: rx + WALD.margin, ry: ry + WALD.margin };
@@ -40,10 +41,23 @@ const key = (x: number, y: number) => `${x},${y}`;
 /**
  * Art eines Felds im Grundriss: Waldboden, Weg (Ringweg und Waldweg der Ankunft), Wasser (Bach und Teich), Trittstein
  * und Biberdamm (begehbar über dem Wasser), Stamm und Wurzel des Riesenbaums (fest), Wurzelbogen (begehbar), Baum,
- * Moosfelsen an der Quelle (fest), Tannendickicht am Rand (fest)
+ * Moosfelsen an der Quelle (fest), Tannendickicht am Rand (fest); seit Aufgabe 4 die Biberburg im Teich und der hohle
+ * Weidenstumpf an den Trittsteinen (beide fest)
  */
 export type PlanKind =
-  'floor' | 'path' | 'water' | 'stone' | 'dam' | 'trunk' | 'root' | 'arch' | 'tree' | 'rock' | 'thicket';
+  | 'floor'
+  | 'path'
+  | 'water'
+  | 'stone'
+  | 'dam'
+  | 'trunk'
+  | 'root'
+  | 'arch'
+  | 'tree'
+  | 'rock'
+  | 'thicket'
+  | 'burg'
+  | 'stump';
 /**
  * Ein Feld des Grundrisses [quer, vom Riesenbaum weg]: Art, Höhe; `zone` die Gegend, in der es liegt; `tree` die Art
  * eines Baums; `keep`: bleibt eben und frei (Zuhause, Station der Eichelgondel, Wurzelbogen, Klangstein)
@@ -109,6 +123,12 @@ export function rootSpots(): Spot[] {
   const big: Spot[] = [];
   for (let u = -trunk / 2 - 1; u >= arch.to; u--) if (u > arch.from || u < arch.from - 2) big.push([u, arch.v]);
   return [...roots.flat(), ...big];
+}
+
+/** Felder der Biberburg im Biberteich [quer, vom Riesenbaum weg] (Aufgabe 4) */
+export function burgSpots(): Spot[] {
+  const { at, size } = WALD.burg;
+  return Array.from({ length: size * size }, (_, i): Spot => [at[0] + (i % size), at[1] + Math.floor(i / size)]);
 }
 
 /** Felder eines freien Platzes: Mitte `at`, `r` Felder ringsum (Schachbrett) */
@@ -181,6 +201,8 @@ export function waldPlan(): ReadonlyMap<string, PlanCell> {
   for (const p of rootSpots()) set(p, 'root');
   for (const p of archSpots()) set(p, 'arch');
   set(WALD.brook.spring, 'rock'); // Moosfelsen an der Quelle
+  set(WALD.stump, 'stump'); // hohler Weidenstumpf an den Trittsteinen (Aufgabe 4)
+  for (const p of burgSpots()) set(p, 'burg'); // Biberburg im Teich (Aufgabe 4)
   // was eben und frei bleibt: Zuhause (an beiden Plätzen des Betts), Station der Eichelgondel, Wurzelbogen samt Zugang,
   // Klangstein des Tors
   const keep = (p: Spot) => {
@@ -293,6 +315,10 @@ export function cellOf(c: PlanCell): Cell {
       return { ...base(c.h), deco: 'wurzelbogen' };
     case 'rock':
       return { ...base(c.h), deco: 'rock', solid: true };
+    case 'burg':
+      return { ...base(0), ground: 'water', deco: 'biberburg', solid: true };
+    case 'stump':
+      return { ...base(c.h), deco: 'weidenstumpf', solid: true };
     case 'tree':
       return { ...base(c.h), deco: 'tree', tree: c.tree, solid: true };
     case 'path':
@@ -305,8 +331,9 @@ export function cellOf(c: PlanCell): Cell {
 
 /**
  * Die Wald-Welt in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Waldweg vom Gang
- * bis in den Kessel, Zuhause im hohlen Baumfuß. Liefert Bett, Felder (`realm`), Wohnplätze (noch ohne Tiere: Die acht
- * Arten kommen mit Aufgabe 4) und den Platz des Klangsteins des Tors (der Stein selbst kommt mit Aufgabe 10); kein Portal
+ * bis in den Kessel, Zuhause im hohlen Baumfuß, Sitzplätze vor den Spechtlöchern. Liefert Bett, Felder (`realm`),
+ * Wohnplätze, Wohnorte der acht Arten (Aufgabe 4, `spawnsOf`) und den Platz des Klangsteins des Tors (der Stein selbst
+ * kommt mit Aufgabe 10); kein Portal
  */
 export function buildWald(
   seed: number,
@@ -342,7 +369,9 @@ export function buildWald(
     const ok = c.region === 'wald' && !c.garden && !c.deco && !c.roof && !onSteg.has(k) && !away.has(k);
     return ok ? [[x, y] as Point] : [];
   });
-  return { bed, realm, spots, spawns: new Map<string, Point>(), stone: at(...WALD.gateStone) };
+  placeHoles(map, realm); // Sitzplätze der jungen Spechte vor ihren Löchern im Riesenbaum (Aufgabe 4)
+  const spawns = spawnsOf(seed, at, bed, map, realm, spots); // die acht Arten (Aufgabe 4): Lieblingsorte, die anderen verteilt
+  return { bed, realm, spots, spawns, stone: at(...WALD.gateStone) };
 }
 
 /**

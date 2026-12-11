@@ -82,7 +82,7 @@ import { waystoneBoxes } from './mitwachsen-waystone-look';
 import type { PlateTurn } from './mitwachsen-turn-3d';
 import { CAM_REST, camPose, type CamView } from './mitwachsen-camera';
 import { SEE_MORE, crossesCrown, seeTargets, treeCrownAt } from './mitwachsen-crowns';
-import { curledOf, hangAt } from './mitwachsen-roost';
+import { curledOf, hangAt, roostDir } from './mitwachsen-roost';
 import { workOf } from './mitwachsen-herald';
 import { composeShader, skinTexture, type Compose } from './mitwachsen-fine-3d';
 import { Contacts, placeHalos, type Contact } from './mitwachsen-fine-bodies-3d';
@@ -921,7 +921,8 @@ export class World3D {
       const curl = this.world && curledOf(state, this.world, a);
       if (b && perch !== undefined && sp.roost) {
         const roost = this.roostModel(a.species, sp);
-        place(a.id, roost, sp.scale, a.dir, { ...b, z: b.z + perch, hop: 0 }, 0.24, b.z);
+        const dir = roostDir(a, this.world!.cell(a.x, a.y)); // der junge Specht schaut aus seinem Loch
+        place(a.id, roost, sp.scale, dir, { ...b, z: b.z + perch, hop: 0 }, 0.24, b.z);
       } else if (curl)
         place(a.id, this.model(`${a.species}-curled`, curl, sp.scale), sp.scale, a.dir); // eingerollt im Schlaf
       else if (a.solo && sp.solo) place(a.id, this.model(`${a.species}-solo`, sp.solo, sp.scale), sp.scale, a.dir);
