@@ -6612,7 +6612,8 @@ test('Spiel: Lava-Welt für das Kind – nach der Wolkenwelt kommt Pünktchen be
 // vor dem Freischalten schrieb. Das Spiel holt das Paket der Wald-Welt schon vor ihrem Tor (der alte Specht kann
 // kommen), das Tor im Spechtbaum ist zu. Schläft die Figur im Bett der Lichtung ein, wird der Specht fällig (gespeichert
 // samt Bett); nach dem Neuladen und Aufwachen wartet der Traktor mit ihm auf dem Dach neben dem Bett. Die Fahrt danach
-// (Baumscheibe, Ritual, Waldbett) prüft der Test mit `?entwickler=wald&specht=1`
+// (Baumscheibe, Ritual, Waldbett) prüft der Test mit `?entwickler=wald&specht=1`, ohne Schalter samt Speichern und
+// Neuladen bis zum offenen Tor „Freigeschaltet: das Tor im Spechtbaum …“ in mitwachsen-specht.test.ts
 test('Spiel: Wald-Welt für das Kind – nach der Lava-Welt kommt der alte Specht beim Einschlafen, gespeichert, ohne Fehler', async ({
   page,
 }) => {

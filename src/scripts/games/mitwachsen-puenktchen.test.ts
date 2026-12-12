@@ -23,6 +23,7 @@ import { wayOut } from './mitwachsen-way-out';
 import { canStep, createWorld, standHeight, type World } from './mitwachsen-world';
 import { BAHN_PACK, BUILT, EIS_PACK, FAHRT_PACK, HOEHLE_PACK, LAVA_PACK, WOLKEN_PACK } from './test-worlds';
 import { DRACHE, cushionOf, saddled } from './worlds/wolken/mitwachsen-drache';
+import { rideTicks } from './worlds/fahrt/mitwachsen-ride-pace';
 import { BALLON_SPEC, ballon, torRoute } from './worlds/lava/mitwachsen-ballon';
 import { BALLON_ID, ballonBodies } from './worlds/lava/mitwachsen-ballon-look';
 import { FRONT, torAsleep, torOn, torSight } from './worlds/lava/mitwachsen-ballon-tor';
@@ -417,6 +418,32 @@ describe('Mit dem Ballon zum Tor: Strecke (Aufgabe 14)', () => {
         if (!atApron({ player: { x: land![0], y: land![1], dir: 's' } }, w))
           bad.push(`Seed ${seed}: Landeplatz weit weg`);
         if (rowAt(w).some((p) => key(p) === key(land!))) bad.push(`Seed ${seed}: Landeplatz auf der Reihe`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  // Tempo wie der Glutballon (Aufgabe 19): keine feste Dauer, die Takte ohne Abheben und Landen aus dem Bogen, den man
+  // sieht (`RideRoute.seen`), unter der Obergrenze in `ticks`, im Reiseflug 8 Felder je s; nur die kurzen Flüge vom
+  // Lichtungsbett halten die Untergrenze (90 Takte) und fliegen langsamer. Dazu die Seeds, deren Grotte seit der
+  // Wald-Welt (Freischaltung, Aufgabe 12 von #147) weit hinaus rückt (94, 571, 861; gemessen vom Grottenbett 367, 392
+  // und 386 Takte bei 450 Obergrenze) und 178 (Grotte etwas weiter)
+  it('von jedem Bett so schnell wie der Glutballon, nie an der Obergrenze, auch wo die Grotte weit draußen liegt', () => {
+    const bad: string[] = [];
+    for (const seed of [1, 7, 42, 2026, 123456, 94, 571, 861, 178]) {
+      const w = worldFor(seed);
+      for (const bett of BEDS) {
+        const seen = torRoute(w, bett)?.seen?.at(-1);
+        if (seen === undefined) {
+          bad.push(`Seed ${seed} ${bett}: keine Strecke`);
+          continue;
+        }
+        const base = rideTicks(BALLON_SPEC, seen);
+        const speed = (10 * seen) / base;
+        if (base >= BALLON_SPEC.ticks[1]) bad.push(`Seed ${seed} ${bett}: ${base} Takte, an der Obergrenze`);
+        if (speed > 8.1) bad.push(`Seed ${seed} ${bett}: ${speed.toFixed(2)} Felder je s`);
+        if (base > BALLON_SPEC.ticks[0] && speed < 7.9)
+          bad.push(`Seed ${seed} ${bett}: ${speed.toFixed(2)} Felder je s`);
       }
     }
     expect(bad).toEqual([]);

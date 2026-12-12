@@ -2,8 +2,8 @@
 // Entwurf Abschnitt A): Namen, Dopplung gegen alle Arten-Listen (auch die geplanten Welten), Töne (Pentatonik, einer je
 // Treffen), Gangarten, Modelle (fein, Grundform als Umriss, nur die Kappe des Spechts rot), Lieblingsorte an ihren Orten,
 // die jungen Spechte in ihren Löchern im Riesenbaum, Treffen und Folgen, Leiste und Begegnung (Glitzi führt hin), die
-// Eicheln des Eichelhähers im Futtertrog. Wie die Tests der Tiere der Lava-Welt. Gebaut nur mit dem Schalter
-// (`tryLive('wald')`); ohne ihn haben die Tiere keine Wohnorte, die Welt des Kindes bleibt (mitwachsen-wald-live.test.ts).
+// Eicheln des Eichelhähers im Futtertrog. Wie die Tests der Tiere der Lava-Welt. Bis Aufgabe 12 nur mit dem Schalter
+// gebaut (`tryLive('wald')`, hier geblieben); seit der Freischaltung ist `WALD_LIVE` an (mitwachsen-wald-live.test.ts).
 // Ganze Welten: im tiefen Lauf Seeds 1–20.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {

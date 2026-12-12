@@ -2,7 +2,7 @@
 // Moospolstern und Nebel, der Ringweg in seiner eigenen hellen Farbe aus Laub und Sand; Rand, Waldboden, Waldweg und
 // Ringweg in 2D deutlich verschieden (relative Luminanz wie WCAG, wie #119 am Krustensaum und #124 an der Grotte); die
 // freundliche Antwort beim Dagegenlaufen (zwei Blätter, weicher Rand-Ton, höchstens alle 1,5 s, nie ein Fehlerton);
-// hinter dem Dickicht wird nichts Fremdes aufgedeckt. Nur mit Schalter (`tryLive('wald')`).
+// hinter dem Dickicht wird nichts Fremdes aufgedeckt. Bis Aufgabe 12 nur mit Schalter (`tryLive('wald')`), seitdem an.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PAL_GRASS } from '../../../../lib/voxel/textures';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
