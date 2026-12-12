@@ -1,8 +1,8 @@
 // Modell der Apfelnester oben auf der Krone des Riesenbaums (#161 Aufgabe B4), nur im Welt-Paket der Wald-Welt (Teile
 // wie in `front.ts`: vorn, rechts, unten, Länge, Breite, Höhe, Farbe, oben; eigene Voxel-Grafik, fein): ein kleines,
 // rundliches Nest aus dunklem Laub mit zwei Zweiglein aus Holz, etwas höher als die Büschel der Krone (sonst steckten
-// die Äpfel in einem Büschel), darin drei Äpfel mit Stiel, je Nest zwei in seiner Farbe und einer in der anderen (rot
-// und grün, Farben aus src/data/games/mitwachsen-apfel.ts, wie im Korb der Figur). Leer liegt nur das Nest da. Keine
+// die Äpfel in einem Büschel), darin drei Äpfel mit Stiel nebeneinander, je Nest zwei in seiner Farbe und einer in der
+// anderen (rot und grün, Farben aus src/data/games/mitwachsen-apfel.ts, wie im Korb der Figur). Leer liegt nur das Nest da. Keine
 // Spitzen, nichts leuchtet, kein Gold (die Äpfel sind keine Aktion, man geht einfach darüber).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“, Äpfel auf der Krone)
 
@@ -21,13 +21,13 @@ export const NEST_COLORS = {
 /** Höhe des Nests über der Oberseite der Krone: etwas über den Büscheln (`TUFT` 0,25), die Äpfel liegen obenauf */
 export const NEST_H = 0.28;
 /** Kantenlänge eines Apfels */
-export const APPLE = 0.2;
+export const APPLE = 0.21;
 /** Halbe Breite des Nests: Es bleibt in seinem Feld */
 const HW = 0.34;
 
 /**
- * Teile eines Apfelnests: voll (`full`) mit drei Äpfeln, zwei in der Farbe des Nests (`red`: rot, sonst grün) und einer in
- * der anderen, der erste mit einem Blatt; leer nur das Nest
+ * Teile eines Apfelnests: voll (`full`) mit drei Äpfeln nebeneinander, außen zwei in der Farbe des Nests (`red`: rot, sonst
+ * grün), in der Mitte einer in der anderen, der erste mit einem Blatt; leer nur das Nest
  */
 export function nestParts(full: boolean, red: boolean): Part[] {
   const [leaf, leafTop] = NEST_COLORS.leaf;
@@ -40,8 +40,10 @@ export function nestParts(full: boolean, red: boolean): Part[] {
   if (!full) return parts;
   return [
     ...parts,
-    ...apple(-0.25, -0.22, NEST_H, APPLE, red, true),
-    ...apple(0.03, -0.05, NEST_H, APPLE, red),
-    ...apple(-0.2, 0.08, NEST_H, APPLE, !red),
+    // nebeneinander quer zum Blick (in 2D von vorn sieht man alle drei), leicht gegeneinander versetzt; ihre Mitten liegen
+    // vor der Mitte des Nests, so malt 2D sie nach ihm (`drawModel` ordnet die Teile nach ihrer Mitte)
+    ...apple(-0.06, -0.32, NEST_H, APPLE, red, true),
+    ...apple(0, -0.105, NEST_H, APPLE, !red),
+    ...apple(-0.08, 0.11, NEST_H, APPLE, red),
   ];
 }

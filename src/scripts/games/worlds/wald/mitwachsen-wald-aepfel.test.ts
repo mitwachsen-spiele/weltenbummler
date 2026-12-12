@@ -352,7 +352,10 @@ describe('Äpfel: Bild in 2D und 3D', () => {
         for (const c of [...NEST_COLORS.leaf, ...NEST_COLORS.twig]) expect(red(c)).toBeLessThan(60);
         const apples = parts.filter((p) => p[6] === APPLE_COLORS.red[0] || p[6] === APPLE_COLORS.green[0]);
         expect(apples).toHaveLength(full ? 3 : 0);
-        for (const a of apples) expect(a[2]).toBeCloseTo(NEST_H, 6);
+        for (const a of apples) {
+          expect(a[2]).toBeCloseTo(NEST_H, 6);
+          expect(a[0] + a[3] / 2).toBeGreaterThan(0); // vor der Mitte des Nests: 2D malt sie danach
+        }
         for (let i = 0; i < apples.length; i++)
           for (let j = i + 1; j < apples.length; j++) {
             const [a, b] = [apples[i]!, apples[j]!];
