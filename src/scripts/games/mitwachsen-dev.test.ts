@@ -390,4 +390,33 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
     expect(late.packs.lava).toEqual({ punkt: { stage: 'faellig', schlaeft: true }, bett: 'lichtung' });
     expect(devProgress(['lava'], '?entwickler=lava', given)).toBe(given); // ohne `&salamander=1` nichts
   });
+
+  it('`?entwickler=wald&specht=1` (#147, Aufgabe 9): holt Eis-Welt, Grotte, Wolken- und Lava-Welt und Fahr-Engine, Bett aus `&bett=`', () => {
+    expect(glimpse('?entwickler=wald&specht=1', PACK_IDS)).toEqual({
+      packs: ['wald', 'eis', 'hoehle', 'wolken', 'lava', 'fahrt'],
+      home: 'lichtung',
+    });
+    expect(glimpse('?entwickler=wald&specht=1&bett=lava', PACK_IDS).home).toBe('lava');
+    expect(glimpse('?entwickler=wald&specht=1&bett=wolken', PACK_IDS).home).toBe('wolken');
+    expect(glimpse('?entwickler=wald&specht=1&bett=mond', PACK_IDS).home).toBe('lichtung');
+    expect(glimpse('?entwickler=lava&specht=1', PACK_IDS).packs).toEqual(['lava']); // nur mit der Wald-Welt
+  });
+
+  it('spielt den alten Specht vor: Eis-, Höhlen-, Wolken- und Lavator offen, alle Arten samt Lava getroffen, der Specht fällig am Bett; `&abend=1` schlafend', () => {
+    const p = devProgress(
+      ['wald', 'eis', 'hoehle', 'wolken', 'lava', 'fahrt'],
+      '?entwickler=wald&specht=1&bett=lava',
+      given,
+    );
+    expect(p.openGates).toEqual(['eis', 'hoehle', 'wolken', 'lava']);
+    // die Wald-Welt zählt für den Specht nie mit (`OPENING.wald`), alle anderen ganz
+    const all = REGIONS.filter((x) => x.id !== 'wald').flatMap((r) => r.animals.map((a) => `${r.id}:${a.species}`));
+    expect(all.filter((id) => !p.met.includes(id))).toEqual([]);
+    expect(p.packs.fahrt).toEqual({ wolken: { stage: 'offen' } });
+    expect(p.packs.lava).toEqual({ punkt: { stage: 'offen' } });
+    expect(p.packs.wald).toEqual({ specht: { stage: 'faellig' }, bett: 'lava' });
+    const late = devProgress(['wald'], '?entwickler=wald&specht=1&abend=1', given);
+    expect(late.packs.wald).toEqual({ specht: { stage: 'faellig', schlaeft: true }, bett: 'lichtung' });
+    expect(devProgress(['wald'], '?entwickler=wald', given)).toBe(given); // ohne `&specht=1` nichts
+  });
 });

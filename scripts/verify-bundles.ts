@@ -184,8 +184,9 @@ export const RULES: Rule[] = [
       // Aufgabe 6: die Eichelgondel (Runde, Station, Baumscheiben, Modell, Bild und Töne; dazu erstmals die gemeinsamen
       // Teile curve, flight, glide-clock und track, die der Kern nicht lädt); Aufgabe 7: der Traktor (Halte, Weg über die
       // Felder, Glättung, Tempo in engen Kurven, Modell, Bild, Beeren und Töne); Aufgabe 8: Wetter, Abend und Gute Nacht
-      // (Sonnenflecken, Blätterwind, Herbstregen, Pfützen, Licht im Baumhaus, Blatt der guten Nacht, „hu-hu“); hinter
-      // `WALD_LIVE`, bis Aufgabe 9 nur per Entwickler-Schalter
+      // (Sonnenflecken, Blätterwind, Herbstregen, Pfützen, Licht im Baumhaus, Blatt der guten Nacht, „hu-hu“); Aufgabe 9:
+      // die Öffnung (der alte Specht, Traktor vom Bett über die Baumscheibe, Ritual, goldenes Blatt); hinter `WALD_LIVE`,
+      // seit Aufgabe 9 auch, sobald der Specht kommen kann (`waldWanted`)
       { chunks: /\/welt-wald\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-wald-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wald)\.[\w-]+\.js$/ },
@@ -200,8 +201,11 @@ export const RULES: Rule[] = [
     // gemessen 86,1 KB (88 198 Bytes, 11.12.2026, Aufgabe 7 Traktor: über der Grenze; gut 20 KB eigene Teile des Traktors:
     // Wegsuche, Glättung und Tempo, Halte, Modell, Bild und Töne), darum gemessen + 10 %; gemessen 98,7 KB (101 029 Bytes,
     // 12.12.2026, Aufgabe 8 Wetter, Abend, Gute Nacht: über der Grenze; gut 5 KB eigene Teile: Sonnenflecken, Blätter,
-    // Tropfen, Pfützen, Laubhaufen, Licht im Baumhaus, Blatt und Ruf der guten Nacht), darum gemessen + 10 %
-    budget: 108.5 * 1024,
+    // Tropfen, Pfützen, Laubhaufen, Licht im Baumhaus, Blatt und Ruf der guten Nacht), darum gemessen + 10 %; gemessen
+    // 110,2 KB (112 876 Bytes, 12.12.2026, Aufgabe 9 Öffnung: über der Grenze; gut 11 KB eigene Teile: der alte Specht,
+    // die Fahrt des Traktors von jedem Bett mit eigener Wegsuche durch die Welten, Halt auf der Baumscheibe, Ritual,
+    // goldenes Blatt, Flug ins Spechtloch, Töne), darum gemessen + 10 %
+    budget: 121.3 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

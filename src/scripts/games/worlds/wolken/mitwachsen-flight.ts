@@ -38,6 +38,7 @@ import { RIDE, SHUTTLE, buddy, cushionOf, dracheAt, dracheOf, saddled } from './
 import { AFAR, add, gateAt, glides, perp, sideOf } from './mitwachsen-flight-way';
 import { wayOut } from '../../mitwachsen-way-out';
 import { bettOf, withBett } from './mitwachsen-wolken-save';
+import { spechtWaits } from '../../mitwachsen-specht-save';
 import { key } from '../../mitwachsen-ride-kit';
 
 /** Sein Eintrag in `RIDES` */
@@ -164,6 +165,30 @@ function buildBuddy(world: World, bett: RegionId, straight: boolean): RideRoute 
   );
 }
 
+const feet = new WeakMap<World, RideRoute | null>();
+/**
+ * Zum Fuß der Treppe (#147 Aufgabe 9, Sonderfall Wolkenbett): Wartet morgens der Traktor mit dem alten Specht der
+ * Wald-Welt (`spechtWaits`), fliegt Glitzi das Kind vom Kissen am Wolkenbett wie heim durch Gang und Tür, neben der
+ * Platte vorbei, aber nur bis vor die Bucht des Wolkentors (das Ende des Wegs hinaus, `wayOut`): Dort wartet der
+ * Traktor, und Glitzi steht als Wesen neben dem Kind (wie nach dem ersten Flug) und fährt mit. Je Welt einmal;
+ * undefined ohne Wolkentor, Kissen oder Weg
+ */
+export function footRoute(world: World): RideRoute | undefined {
+  if (!feet.has(world)) {
+    const w = world.gates.get('wolken');
+    const u = w && sideOf(world, w);
+    const cloud = cushionOf(world, 'wolken');
+    const foot = wayOut(world, 'wolken')?.at(-1);
+    feet.set(
+      world,
+      w && u !== null && u !== undefined && cloud && foot
+        ? airRoute(world, [cloud, gateAt(w, w.deep, u), gateAt(w, 0, u), plateRow(w, u), foot], 0, true)
+        : null,
+    );
+  }
+  return feet.get(world) ?? undefined;
+}
+
 /**
  * Das Bett, an dessen Kissen eine Strecke endet (#47: Lichtung oder Wolkenwelt; seit #52 Wolkenwelt auch aus Gletschertal
  * und Grotte); undefined, wenn sie neben der Torplatte endet (der erste Flug)
@@ -266,6 +291,8 @@ export const drache: Vehicle = {
       bett === 'wolken' && (ride?.id === RIDE ? ride.feast : !!garden && feastDue({ packs: s.packs, garden }));
     if (buddy(dracheOf(s.packs))) {
       if (!open) return undefined;
+      // vom Wolkenbett zum Traktor am Fuß der Treppe, solange der alte Specht wartet (#147 Aufgabe 9)
+      if (bett === 'wolken' && spechtWaits(s.packs, s.openGates)) return footRoute(world);
       return (fest && feastRoute(world)) || buddyRoute(world, bett, glides(world, bett));
     }
     return open ? undefined : flightRoute(world, bett);
@@ -282,8 +309,9 @@ export const drache: Vehicle = {
     s.packs = withRidden(s.packs, RIDE);
     const w = world.gates.get('wolken')!; // ohne Wolkentor gibt es keinen Flug
     const goal = pal ? bedOfStop(world, r) : undefined; // erst die Strecke, dann das neue Bett
-    // wieder als Wesen, neben der Figur in der Bucht des Wolkentors, zum Tor gewandt
-    if (!goal) return void s.animals.push(dracheAt(r.stops.out, w.mid));
+    // wieder als Wesen, neben der Figur in der Bucht des Wolkentors, zum Tor gewandt; als Begleiter am Fuß der Treppe
+    // (#147 Aufgabe 9, `footRoute`): Er bleibt Begleiter und steigt mit in den Traktor
+    if (!goal) return void s.animals.push({ ...dracheAt(r.stops.out, w.mid), ...(pal && { buddy: true as const }) });
     // am Kissen des neuen Betts (auch der Rückfall aus Gletschertal und Grotte, #52): Er liegt gleich wieder mit Sattel
     // dort, die Figur steht mit ihm am Bett und kann sofort weiterfliegen (#73)
     s.packs = withBett(s.packs, goal);

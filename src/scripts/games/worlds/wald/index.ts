@@ -21,7 +21,13 @@
 // zwischen Waldbett und Lichtung (`rules.vehicle`, mitwachsen-traktor.ts; Bild und Ton in mitwachsen-traktor-look.ts),
 // vom ersten Besuch an da, sein Halt lockt bis zur ersten Fahrt. Aufgabe 8: Wetter, Abend und Gute Nacht im Bild
 // (mitwachsen-wald-wetter.ts, mitwachsen-wald-wetter-look.ts; die Wetterreihe steht im Kern), das Rehkitz liegt am Abend
-// im Farn (`curls`), die Eichelgondel fährt zur Bettzeit nur ihre Runde zu Ende.
+// im Farn (`curls`), die Eichelgondel fährt zur Bettzeit nur ihre Runde zu Ende. Aufgabe 9 (Öffnung): der alte Specht
+// als Bote (`rules.herald`, mitwachsen-specht.ts: fällig beim Einschlafen, wenn alle Arten samt Wolken und Lava
+// getroffen sind; nachts das goldene Blatt), morgens wartet der Traktor mit ihm am Bett und fährt das Kind über die
+// Baumscheibe bis ans Waldbett (mitwachsen-traktor-tor.ts), dort klopft er das Tor auf (`rules.ritual`,
+// mitwachsen-ritual.ts); Glitzi führt zum Traktor am Bett (`torSight`), am nächsten Spieltag wacht der Specht auf
+// (`dawn`); sein Umriss in „Noch nicht“ (`outlines`). Bild und Ton in mitwachsen-specht-look.ts. Das Spiel holt dieses
+// Paket schon vor dem Tor, sobald der Specht kommen kann (`waldWanted`, nur mit dem Schalter).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -44,6 +50,10 @@ import { view } from './view-2d';
 import { haltSight } from '../../mitwachsen-ride-kit';
 import { STONES_SIGHT, gondelBump, krone } from './mitwachsen-gondel';
 import { traktor } from './mitwachsen-traktor';
+import { notDuringTor, torSight } from './mitwachsen-traktor-tor';
+import { SPECHT_RULES } from './mitwachsen-specht';
+import { RITUAL } from './mitwachsen-ritual';
+import { dawnWald } from '../../mitwachsen-specht-save';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
   id: 'wald',
@@ -54,18 +64,36 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   // die Baumscheiben der Eichelgondel und die Gondel selbst (Aufgabe 6)
   rules: {
     bump: (s, c, x, y, events, move) => orteBump(s, c, x, y, events, move) || gondelBump(s, c, x, y, events, move),
-    herald: ORTE_RULES,
-    vehicle: traktor, // das Pendel zur Lichtung (Aufgabe 7)
+    // die Schiffchen der Orte (Aufgabe 5) und der alte Specht, der Bote (Aufgabe 9)
+    herald: {
+      step: (...a) => {
+        ORTE_RULES.step(...a);
+        SPECHT_RULES.step(...a);
+      },
+      meet: (...a) => ORTE_RULES.meet(...a) || SPECHT_RULES.meet(...a),
+    },
+    ritual: RITUAL, // der Specht klopft das Tor im Spechtbaum auf (Aufgabe 9)
+    vehicle: traktor, // das Pendel zur Lichtung (Aufgabe 7), morgens die Fahrt der Öffnung vom Bett (Aufgabe 9)
     more: [krone],
   },
   // Glitzi führt zu jeder der acht Arten, bis ein Tier von ihr getroffen ist (Aufgabe 4), zu jedem Ort (Aufgabe 5), zur
   // Station der Eichelgondel bis zur ersten Fahrt und zu ihren Baumscheiben (Aufgabe 6), zum Traktor bis zur ersten Fahrt
   // (Aufgabe 7)
-  sights: [...MEET_SIGHTS, ...ORTE_SIGHTS, haltSight(krone), STONES_SIGHT, haltSight(traktor)],
+  // (Aufgabe 7); beim Ereignis der Öffnung zuerst zum Traktor am Bett (Aufgabe 9)
+  sights: [
+    torSight(traktor),
+    ...MEET_SIGHTS,
+    ...ORTE_SIGHTS,
+    haltSight(krone),
+    STONES_SIGHT,
+    notDuringTor(haltSight(traktor)),
+  ],
+  dawn: dawnWald, // am nächsten echten Spieltag wacht der alte Specht auf, wenn er zur Bettzeit schlafend kam
   view,
   view3d: () => import('./view-3d').then((m) => m.view3d),
-  models: WALD_FINE_MODELS, // die acht Arten fein (Fell, Federn, Holz)
-  outlines: WALD_MODELS, // Grundform: Umriss von „Noch nicht“ und der Leiste
+  // die acht Arten fein (Fell, Federn, Holz), der alte Specht wie die jungen (seine Größe aus `Species.scale`)
+  models: { ...WALD_FINE_MODELS, specht: WALD_FINE_MODELS.jungspecht },
+  outlines: { ...WALD_MODELS, specht: WALD_MODELS.jungspecht }, // Grundform: Umriss von „Noch nicht“ und der Leiste
   roosts: { jungspecht: SPECHT_PEEK }, // die jungen Spechte schauen aus ihren Löchern im Riesenbaum
   curls: { rehkitz: REH_LIES }, // das Rehkitz liegt am Abend und im Schlaf im Farn (Aufgabe 8)
 };
