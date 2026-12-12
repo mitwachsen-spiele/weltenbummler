@@ -30,6 +30,7 @@ export const WALD_SPECIES: { [K in WaldSpeciesId]: SpeciesOf<K> } = {
     name: 'Rehkitz',
     scale: 1.3,
     gait: 'huepfen', // springt leicht auf langen Beinen
+    lies: true, // legt sich am Abend ins Farn (Aufgabe 8; Modell `curled` aus dem Welt-Paket)
     // sanftes „fiep“: A4, kurz
     tone: { notes: [440], wave: 'sine', len: 0.16, gap: 0, gain: 0.1 },
     parts: [], // Modell aus dem Welt-Paket der Wald-Welt (WALD_MODELS)

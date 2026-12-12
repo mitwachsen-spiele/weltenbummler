@@ -19,7 +19,9 @@
 // mitwachsen-gondel-look.ts; ihre Fahrregeln bringt das Paket der Fahrzeuge), vom ersten Besuch an da, Station und
 // Baumscheiben locken, bis sie gebraucht sind (`haltSight`, `STONES_SIGHT`). Aufgabe 7: der Traktor, das Pendel
 // zwischen Waldbett und Lichtung (`rules.vehicle`, mitwachsen-traktor.ts; Bild und Ton in mitwachsen-traktor-look.ts),
-// vom ersten Besuch an da, sein Halt lockt bis zur ersten Fahrt.
+// vom ersten Besuch an da, sein Halt lockt bis zur ersten Fahrt. Aufgabe 8: Wetter, Abend und Gute Nacht im Bild
+// (mitwachsen-wald-wetter.ts, mitwachsen-wald-wetter-look.ts; die Wetterreihe steht im Kern), das Rehkitz liegt am Abend
+// im Farn (`curls`), die Eichelgondel fährt zur Bettzeit nur ihre Runde zu Ende.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -29,7 +31,12 @@ import type { RideEngine, Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
 import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
-import { SPECHT_PEEK, WALD_FINE_MODELS, WALD_MODELS } from '../../../../data/games/worlds/wald/mitwachsen-wald-models';
+import {
+  REH_LIES,
+  SPECHT_PEEK,
+  WALD_FINE_MODELS,
+  WALD_MODELS,
+} from '../../../../data/games/worlds/wald/mitwachsen-wald-models';
 import { buildWald, placeWald } from './mitwachsen-wald';
 import { MEET_SIGHTS } from './mitwachsen-wald-tiere';
 import { ORTE_RULES, ORTE_SIGHTS, orteBump } from './mitwachsen-wald-orte';
@@ -60,4 +67,5 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   models: WALD_FINE_MODELS, // die acht Arten fein (Fell, Federn, Holz)
   outlines: WALD_MODELS, // Grundform: Umriss von „Noch nicht“ und der Leiste
   roosts: { jungspecht: SPECHT_PEEK }, // die jungen Spechte schauen aus ihren Löchern im Riesenbaum
+  curls: { rehkitz: REH_LIES }, // das Rehkitz liegt am Abend und im Schlaf im Farn (Aufgabe 8)
 };

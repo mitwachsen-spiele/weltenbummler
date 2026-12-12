@@ -32,11 +32,12 @@ const DIST = 'dist';
  * Gemessen 929,8 KiB (04.12.2026, mit dem Glutballon der Lava-Welt, #96 Aufgabe 6: 2,9 % Luft zu 958 KiB); Grenze
  * gemessen + 10 % zuletzt gesetzt bei 929,8 KiB (zusammen mit Wetter und Licht, Aufgabe 9: 940,3 KiB, 8 % Luft); gemessen
  * 999,3 KiB (04.12.2026, #96 Aufgabe 10, Spielorte und Gute Nacht der Lava-Welt: 2,3 % Luft), darum gemessen + 10 %;
- * gemessen 1 069,4 KiB (11.12.2026, #147 Aufgabe 2, Rand der Wald-Welt: 2,7 % Luft), darum gemessen + 10 %.
+ * gemessen 1 069,4 KiB (11.12.2026, #147 Aufgabe 2, Rand der Wald-Welt: 2,7 % Luft), darum gemessen + 10 %; gemessen
+ * 1 150,5 KiB (12.12.2026, #147 Aufgabe 8, Wetter, Abend und Gute Nacht der Wald-Welt: 2,2 % Luft), darum gemessen + 10 %.
  * Angehoben wird erst, wenn weniger als 3 % Luft bleiben, dann wieder auf gemessen + 10 %, mit einem Satz Begründung in
  * der Commit-Nachricht.
  */
-const PRECACHE_BUDGET = 1176.3 * 1024;
+const PRECACHE_BUDGET = 1265.6 * 1024;
 const PRECACHE_WITHOUT = ['Three.js'];
 const OPTS: PwaOptions = { origin: SITE.url, manifest: '/manifest.webmanifest', sw: SERVICE_WORKER };
 

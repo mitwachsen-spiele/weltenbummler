@@ -39,19 +39,23 @@ export const roostDir = (a: { species: SpeciesId; mode: string; dir: Dir }, c: C
 
 /**
  * Modell eines Tiers, das eingerollt schläft (`Species.curled`, Lava-Welt): Die Figur schläft in derselben Gegend, das
- * Tier folgt ihr nicht und fliegt nicht. Sonst undefined (die Ansichten zeigen es wie immer)
+ * Tier folgt ihr nicht und fliegt nicht. Ein Tier, das sich am Abend hinlegt (`Species.lies`, das Rehkitz der Wald-Welt,
+ * #147 Aufgabe 8), zeigt dieses Modell auch ab dem goldenen Abend (`evening` > 0, wie in der Szene), wenn es nicht folgt.
+ * Sonst undefined (die Ansichten zeigen es wie immer)
  */
 export const curledOf = (
   state: { sleeping: boolean; player: { x: number; y: number } },
   world: Pick<World, 'realm'>,
   a: { species: SpeciesId; mode: string; x: number; y: number; aloft?: boolean },
-): readonly Part[] | undefined =>
-  state.sleeping &&
-  a.mode !== 'follow' &&
-  !a.aloft &&
-  world.realm(a.x, a.y) === world.realm(state.player.x, state.player.y)
-    ? SPECIES[a.species].curled
+  evening = 0,
+): readonly Part[] | undefined => {
+  if (a.mode === 'follow' || a.aloft) return undefined;
+  const sp = SPECIES[a.species];
+  if (evening > 0 && sp.lies) return sp.curled;
+  return state.sleeping && world.realm(a.x, a.y) === world.realm(state.player.x, state.player.y)
+    ? sp.curled
     : undefined;
+};
 
 /** Abstand des Zeichens über einem hängenden Tier (Fragezeichen) über seinem Sitzplatz */
 export const HANG_LABEL = 0.3;

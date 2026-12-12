@@ -315,3 +315,16 @@ export const EICHELN: readonly Part[] = [
   [f!, r!, z!, w!, d!, 0.09, C.nut, C.nutTop, undefined, HOLZ],
   [f! + 0.01, r! + 0.01, z! + 0.09, w! - 0.02, d! - 0.02, 0.03, C.hat, C.hat, undefined, HOLZ],
 ]);
+
+/**
+ * Das Rehkitz liegt im Farn (#147 Aufgabe 8, `Species.curled` mit `lies`): am Abend und im Schlaf. Die langen Beine
+ * sind untergeschlagen (sie fallen weg, zwei kurze Polster liegen seitlich am Bauch), alles andere sinkt um ihre Länge;
+ * Kopf und große Augen bleiben wach. Aus dem feinen Modell
+ */
+const LEGS = 0.2;
+export const REH_LIES: readonly Part[] = [
+  ...WALD_FINE_MODELS.rehkitz
+    .filter(([, , z, , , h]) => !(z < 0.05 && z + h <= 0.23)) // Beine und Hufe
+    .map(([f, r, z, ...rest]): Part => [f, r, Math.max(0, z - LEGS), ...rest]),
+  ...both([-0.12, -0.15, 0, 0.3, 0.05, 0.05, C.fawn, C.fawnTop]), // untergeschlagene Beine
+];
