@@ -3104,6 +3104,169 @@ test(
   },
 );
 
+// Äpfel oben auf der Krone (#161 Aufgabe B4) über den Entwickler-Schalter (`?entwickler=wald,fahrt`), beim ersten Besuch:
+// Schon unten liegen zehn Apfelnester oben auf der Krone (Körper auf ihrer Höhe, rote und grüne Äpfel). Mit dem Seilzug
+// hinauf; gleich vor dem Feld zum Aussteigen liegt das erste Nest, im Bild sind dort rote Äpfel zu sehen. Ein Schritt
+// darauf: Die Äpfel kommen in den Korb auf dem Rücken (die Figur geht weiter, bleibt oben), das Nest ist leer, im Bild
+// dort kein Rot mehr. Unten am Futtertrog des Waldbetts kommen sie hinein wie Beeren, der Korb ist leer. 2D und 3D,
+// gespeichert wird im Entwickler-Schalter nichts, ohne Fehler
+test(
+  'Spiel: Äpfel oben auf der Krone sammeln und unten in den Futtertrog bringen, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Body = { id: string; x: number; y: number; z: number; parts: readonly (number | string)[][] };
+    type Game = {
+      world: {
+        cell(x: number, y: number): { solid: boolean; ground: string; h: number; deco: string | null };
+        homes: { wald: { food: [number, number] } };
+      };
+      state: {
+        player: { x: number; y: number; dir: string };
+        animals: { id: string; x: number; y: number }[];
+        ride?: { id: string };
+        deck?: { ride: string; z: number };
+        basket: boolean;
+        apples?: boolean;
+      };
+      rides: readonly Body[];
+      apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+      lift(): void;
+      project(x: number, y: number, z: number): [number, number];
+      r3d: unknown;
+    };
+    const RED = '#c8323a';
+    const GREEN = '#79b83a';
+    const game = await openGame(page, { clock: true, dev: 'wald,fahrt' });
+    const webgl = await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 5);
+    await render(page, 2);
+    const nests = () =>
+      game.evaluate(
+        (node, [r, g]) =>
+          (node as unknown as Game).rides
+            .filter((b) => b.id.startsWith('wald:apfel:'))
+            .map((b) => ({
+              x: b.x,
+              y: b.y,
+              z: b.z,
+              red: b.parts.filter((p) => p[6] === r).length,
+              green: b.parts.filter((p) => p[6] === g).length,
+            })),
+        [RED, GREEN] as const,
+      );
+    // vor den Korb stellen (ohne Tiere), dabei liegen die Nester schon oben auf der Krone
+    const at = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const b = el.rides.find((r) => r.id === 'ride:seilzug')!;
+      el.state = { ...el.state, animals: [], player: { x: b.x, y: b.y + 1, dir: 'n' } };
+      el.lift();
+      return { x: b.x, y: b.y, floor: b.z };
+    });
+    await ticks(page, 2);
+    await render(page, 2);
+    const below = await nests();
+    expect(below).toHaveLength(10);
+    for (const n of below) {
+      expect(n.z - at.floor).toBeCloseTo(3.6, 5); // oben auf der Krone
+      expect(n.red * n.green).toBeGreaterThan(0); // rote und grüne Äpfel
+    }
+    // hinauf
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 'n', fresh: true }));
+    for (let i = 0; i < 60; i++) {
+      await ticks(page, 1);
+      if (await game.evaluate((node) => !!(node as unknown as Game).state.deck)) break;
+    }
+    await ticks(page, 4);
+    await render(page, 6);
+    const exit = await game.evaluate((node) => (node as unknown as Game).state.player);
+    expect([exit.x, exit.y]).toEqual([at.x, at.y + 1]);
+    const first = (await nests()).find((n) => n.x === exit.x && n.y === exit.y + 1)!;
+    expect(first).toBeDefined(); // gleich vor dem Feld zum Aussteigen
+    expect(first.red).toBeGreaterThan(first.green); // das erste Nest: mehr rote
+    // im Bild: rote Äpfel im Nest (das Kind steht zwei Felder daneben)
+    const canvas = await page.locator('canvas.mw-canvas').boundingBox();
+    const redAt = async () => {
+      await ticks(page, 2);
+      await render(page, 10);
+      const [sx, sy] = await game.evaluate(
+        (node, n) => (node as unknown as Game).project(n.x + 0.5, n.y + 0.5, n.z + 0.4),
+        first,
+      );
+      const shot = await page.screenshot({ scale: 'css', clip: canvas! });
+      return page.evaluate(
+        async ([b64, x, y]) => {
+          const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+          const img = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+          const cv = new OffscreenCanvas(img.width, img.height);
+          const ctx = cv.getContext('2d')!;
+          ctx.drawImage(img, 0, 0);
+          const d = ctx.getImageData(Math.round(x) - 15, Math.round(y) - 15, 31, 31).data;
+          let n = 0;
+          for (let i = 0; i < d.length; i += 4)
+            if (d[i]! > 120 && d[i]! > d[i + 1]! + 60 && d[i]! > d[i + 2]! + 40) n++;
+          return n;
+        },
+        [shot.toString('base64'), sx, sy] as const,
+      );
+    };
+    const aside = async () => {
+      await game.evaluate((node, p) => {
+        const el = node as unknown as Game;
+        el.state = { ...el.state, player: { x: p.x + 2, y: p.y, dir: 's' } };
+        el.lift();
+      }, first);
+    };
+    await aside();
+    const full = await redAt();
+    expect(full).toBeGreaterThan(3);
+    // zurück vor das Nest und darauf: Die Äpfel kommen in den Korb, sie bleibt oben und steht auf dem Nest
+    await game.evaluate((node, p) => {
+      const el = node as unknown as Game;
+      el.state = { ...el.state, player: { x: p.x, y: p.y, dir: 's' } };
+    }, exit);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's', fresh: true }));
+    await ticks(page, 2);
+    await render(page, 2);
+    const picked = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      return { p: el.state.player, basket: el.state.basket, apples: !!el.state.apples, deck: !!el.state.deck };
+    });
+    expect(picked).toMatchObject({ basket: true, apples: true, deck: true });
+    expect([picked.p.x, picked.p.y]).toEqual([first.x, first.y]);
+    const empty = (await nests()).find((n) => n.x === first.x && n.y === first.y)!;
+    expect(empty.red + empty.green).toBe(0);
+    await aside();
+    expect(await redAt()).toBeLessThan(full / 3); // im Bild: kein Rot mehr im Nest
+    // unten an den Futtertrog des Waldbetts (hingestellt) und hinein wie mit Beeren
+    const fed = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const [fx, fy] = el.world.homes.wald.food;
+      const from = [
+        [0, 1],
+        [1, 0],
+        [-1, 0],
+        [0, -1],
+      ]
+        .map(([dx, dy]) => [fx + dx!, fy + dy!] as const)
+        .find(([x, y]) => !el.world.cell(x, y).solid && !el.world.cell(x, y).deco)!;
+      el.state = { ...el.state, deck: undefined, player: { x: from[0], y: from[1], dir: 'n' } };
+      el.lift();
+      const dir = fx > from[0] ? 'e' : fx < from[0] ? 'w' : fy > from[1] ? 's' : 'n';
+      el.apply({ type: 'move', dir, fresh: true });
+      return { trough: el.world.cell(fx, fy).deco, basket: el.state.basket, apples: !!el.state.apples };
+    });
+    expect(fed).toEqual({ trough: 'trough', basket: false, apples: false });
+    expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Die acht Tierarten der Wald-Welt (#147 Aufgabe 4: Rehkitz, Specht, Frischling, Biber, Eichelhäher, Waldkauz-Küken,
 // Waschbär, Zapfling) über den Entwickler-Schalter (`?entwickler=wald`): je vier wohnen dort, mit Modell aus dem Paket
 // (vom ersten Besuch an), keins im Wasser; die vier jungen Spechte schauen aus ihren Löchern im Riesenbaum (Sitzplatz
