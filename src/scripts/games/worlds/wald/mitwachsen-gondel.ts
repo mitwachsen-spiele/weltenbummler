@@ -203,12 +203,14 @@ export function answerersAt(s: Pick<Rider, 'animals'>, world: World, i: number):
 /**
  * Unterwegs (`Vehicle.pass`, je Takt): Jedes Tier, das die Gondel in diesem Takt nah überfliegt (`PASS` Felder um die
  * Felder unter ihr), ist getroffen; an einem Höhepunkt antworten die Tiere dort und hüpfen, getroffen oder nicht (so
- * sieht das Kind sie jede Runde). Schon getroffene Tiere unterwegs bleiben still
+ * sieht das Kind sie jede Runde). Schon getroffene Tiere unterwegs bleiben still. Wird es unterwegs Bettzeit
+ * (`State.late`, Aufgabe 8, Entwurf E „Ins Bett“), fährt sie nur die laufende Runde zu Ende und hält an der Station
  */
 const pass: NonNullable<Vehicle['pass']> = (s, world, from, events) => {
   const ride = s.ride;
   const r = kroneRoute(world);
   if (!ride || !r) return;
+  if (s.late) delete ride.laps; // Bettzeit (Aufgabe 8): nur noch diese Runde zurück zur Station, dann hält sie
   const rang = { v: false };
   const done = new Set<string>();
   marksOf(world).forEach((m, i) => {
@@ -236,7 +238,7 @@ export const krone: Vehicle = {
   landed(s) {
     s.packs = withRiddenAlways(s.packs, KRONE);
   },
-  laps: (s) => lapsIn(s.laps?.[KRONE]),
+  laps: (s) => (s.late ? 1 : lapsIn(s.laps?.[KRONE])), // zur Bettzeit nur eine Runde (Aufgabe 8)
   pass,
 };
 
