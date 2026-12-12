@@ -36,7 +36,8 @@
 // (`aboard`, dazu `aloft`: das Bild setzt ihn hinter ihren Sitz) und steigt am Ziel mit ihr aus (landet neben ihr in
 // ihrer Gegend, in der Höhlenwelt wie zurück auf der Lichtung); bei einer Runde durch einen Tunnel (Funkel, `loop`: Start
 // gleich Ziel) wartet er am Halt (`bench`), bis die Figur wieder nah ist. Führt der Funkelfreund zu Neuem, fliegt er an dessen Stelle voraus (`Friend.by`,
-// mitwachsen-sight.ts) und landet danach wieder bei ihr.
+// mitwachsen-sight.ts) und landet danach wieder bei ihr. Steht sie oben auf der flachen Krone des Riesenbaums (`deck`,
+// #161 Aufgabe B3), fliegt er neben ihr, statt unten zu landen.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Glitzi kommt)
 
 import { DIRS } from '../../../../lib/games/front';
@@ -243,6 +244,7 @@ function buddyStep(s: Heralded, world: World, d: Walker | undefined, cmd: Cmd, e
   if (d.nap && !s.sleeping) return rise(s, world, events); // morgens: Er wacht mit ihr auf (#73)
   if (d.nap || s.sleeping || cmd !== 'tick') return;
   if (s.ride) return alongside(s, world, d);
+  if (s.deck) return overhead(s, d); // oben auf der Krone des Riesenbaums (#161 Aufgabe B3): Er fliegt neben ihr
   if (d.bench) {
     if (cheb(d, s.player) > LOST || world.realm(d.x, d.y) !== world.realm(s.player.x, s.player.y)) return;
     delete d.bench; // sie ist wieder da
@@ -309,6 +311,18 @@ function alongside(s: Heralded, world: World, d: Walker) {
   if (spec?.tunnel || spec?.perch)
     d.aboard = true; // im Tunnel und wo er einen Platz hat (Glutballon: Korbrand, Stapftopf: Deckelknauf, Drehkran: Arm)
   else delete d.aboard;
+  [d.x, d.y, d.dir] = [s.player.x, s.player.y, s.player.dir];
+}
+
+/**
+ * Die Figur steht oben auf einer Ebene über den Feldern (`Heralded.deck`, die flache Krone des Riesenbaums, #161 Aufgabe
+ * B3): Er fliegt neben ihr (`aloft`, auf ihrem Feld, ohne es zu besetzen; das Bild setzt ihn neben sie auf die Höhe der
+ * Ebene), statt unten zu landen. Steigt sie wieder in den Korb, sitzt er auf dem Korbrand (`alongside`), unten landet er
+ */
+function overhead(s: Heralded, d: Walker) {
+  d.aloft = true;
+  delete d.aboard;
+  delete d.bench;
   [d.x, d.y, d.dir] = [s.player.x, s.player.y, s.player.dir];
 }
 

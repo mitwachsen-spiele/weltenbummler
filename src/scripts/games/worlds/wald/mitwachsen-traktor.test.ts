@@ -174,8 +174,9 @@ describe('Traktor: Eintrag', () => {
       'obsidian',
       'krone',
       'traktor',
+      'seilzug', // der Korbrand des Seilzugs (#161 Aufgabe B3)
     ]);
-    expect(vehiclesOf([WALD_PACK]).map((v) => v.spec.id)).toEqual(['traktor', 'krone']);
+    expect(vehiclesOf([WALD_PACK]).map((v) => v.spec.id)).toEqual(['traktor', 'krone', 'seilzug']);
     expect(pack.sights!.map((x) => x.id)).toContain('halt:traktor');
     expect('ready' in traktor).toBe(false); // er ist immer da (`RideSpec.always`), kein Bote
   });

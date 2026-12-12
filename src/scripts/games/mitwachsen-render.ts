@@ -275,10 +275,10 @@ export class Renderer {
     const y1 = Math.ceil(sc.cam.y + (sc.height / 2 + 4 * LEVEL_H * z) / (TILE_D * z)) + 2;
 
     // Wesen nach der Reihe, in der sie gezeichnet werden: beim Gehen nach vorn schon in der Zielreihe. Im Fahrzeug
-    // sitzt die Figur in seinem Modell, im Bett liegt sie im Bett
+    // sitzt die Figur in seinem Modell, im Bett liegt sie im Bett; oben auf der Krone (`State.deck`) nach allen Reihen
     const rows = new Map<number, string[]>();
     for (const [id, b] of sc.bodies) {
-      if (id === 'player' && (state.sleeping || state.ride)) continue;
+      if (id === 'player' && (state.sleeping || state.ride || state.deck)) continue;
       const row = Math.ceil(b.y - 1e-6);
       rows.set(row, [...(rows.get(row) ?? []), id]);
     }
@@ -320,16 +320,13 @@ export class Renderer {
       const ids = (rows.get(y) ?? []).sort((a, b) => sc.bodies.get(a)!.x - sc.bodies.get(b)!.x);
       for (const id of ids) {
         const b = sc.bodies.get(id)!;
-        if (id === 'player') {
-          contactShadow(ctx, P, b.x + 0.5, b.y + 0.5, b.z, 0.3, b.hop, sc.reduced);
-          const me = figure(state, sc, world);
-          this.model(P, me, JSON.stringify(me), b, facing(state, sc), 1);
-          continue;
-        }
         const a = byId.get(id);
-        if (a) this.animal(P, world, state, sc, a, b);
+        if (id === 'player') this.me(P, world, state, sc, b);
+        else if (a) this.animal(P, world, state, sc, a, b);
       }
     }
+    const top = state.deck && !state.sleeping && !state.ride && sc.bodies.get('player'); // oben auf der Krone (#161 B3)
+    if (top) this.me(P, world, state, sc, top);
 
     // Die Figur noch einmal halb durchsichtig obenauf: Steht sie hinter einem Hügel oder Baum, bleibt sie sichtbar; unter
     // Laub einer Welt mit `View2D.crowns` deutlicher, Tiere und Fahrzeuge dort auch
@@ -345,6 +342,13 @@ export class Renderer {
 
     this.atmosphere(sc);
     this.overlay(world, state, sc, P, this.fine.take());
+  }
+
+  /** Die Figur mit ihrem weichen Fleck am Boden (bzw. oben auf der Krone des Riesenbaums) */
+  private me(P: Projection, world: World, state: State, sc: Scene, b: Body) {
+    contactShadow(this.ctx, P, b.x + 0.5, b.y + 0.5, b.z, 0.3, b.hop, sc.reduced);
+    const me = figure(state, sc, world);
+    this.model(P, me, JSON.stringify(me), b, facing(state, sc), 1);
   }
 
   /**

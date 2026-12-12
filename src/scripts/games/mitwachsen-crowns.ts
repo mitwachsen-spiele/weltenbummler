@@ -72,20 +72,25 @@ type Bodies = {
 };
 
 /**
- * Körper eines Bilds, unter denen Laub durchscheinen soll: die Figur (nicht im Bett, nicht im Fahrzeug), Tiere
+ * Körper eines Bilds, unter denen Laub durchscheinen soll: die Figur (nicht im Bett, nicht im Fahrzeug, nicht oben auf
+ * der Krone des Riesenbaums: `deck`, #161 Aufgabe B3), Tiere
  * außerhalb des Nebels (`animals`: Art je Kennung), Fahrzeuge am Boden (in der Luft kommen sie in 2D zuletzt); nicht,
  * was selbst durchscheint (`sheer`: Sonnenflecken am Boden der Wald-Welt, seit #161 Aufgabe B1: Unter dem breiten
  * Blätterdach des Riesenbaums machten sie sonst die ganze Krone durchscheinend)
  */
 export function seenOf(
-  state: { sleeping?: boolean; ride?: unknown },
+  state: { sleeping?: boolean; ride?: unknown; deck?: unknown },
   sc: Bodies,
   animals: ReadonlyMap<string, { species: SpeciesId }>,
 ): SeenBody[] {
   const out: SeenBody[] = [];
   for (const [id, b] of sc.bodies) {
     const a = animals.get(id);
-    if (id === 'player' ? state.sleeping || !!state.ride : !a || !sc.explored(Math.round(b.x), Math.round(b.y)))
+    if (
+      id === 'player'
+        ? state.sleeping || !!state.ride || !!state.deck
+        : !a || !sc.explored(Math.round(b.x), Math.round(b.y))
+    )
       continue;
     out.push({ id, ...bodySeen(b.x, b.y, b.z + b.hop, a ? SPECIES[a.species].scale : 1) });
   }

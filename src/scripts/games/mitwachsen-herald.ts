@@ -32,6 +32,7 @@ export type Heralded = Guided & {
   work?: Work;
   dig?: Work;
   ride?: Ride; // die Fahrt, in der die Figur sitzt (Glitzi: im Flug zeigt ihn das Fahrzeug, nicht der Bote)
+  deck?: { ride: string; z: number }; // die Figur steht oben auf der Krone (`State.deck`, #161 Aufgabe B3): Glitzi fliegt neben ihr
 };
 
 /**

@@ -33,7 +33,7 @@ import { dirTo, freeNear, occupied } from './mitwachsen-free';
 import { crossBorder, type BorderEvent, type Mode } from './mitwachsen-border';
 import { lost, type GuideEvent, type GuideRules, type Heave } from './mitwachsen-guide';
 import type { PackEvent, Ride, RideEvent, WorldRules } from './mitwachsen-pack-types';
-import type { MoveCmd, RideEngine, RideRules, Vehicle } from './mitwachsen-rider';
+import type { MoveCmd, OnDeck, RideEngine, RideRules, Vehicle } from './mitwachsen-rider';
 import type { RideId } from '../../data/games/mitwachsen-rides';
 import { hooksOf, type HeraldEvent, type HeraldRules, type Work } from './mitwachsen-herald';
 import { sightStep, sightsOf, type Lure, type Sight, type SightEvent } from './mitwachsen-sight';
@@ -92,6 +92,7 @@ export type State = Omit<Progress, 'position'> & {
   still: number; // Takte, die die Figur auf demselben Feld steht: jeder Schritt setzt ihn auf 0 (nicht gespeichert; Torplatte)
   held?: readonly [number, number]; // gespeicherte Position, solange ein Welt-Paket fehlt: bleibt im Spielstand (Abschnitt „Welt-Pakete“)
   ride?: Ride; // laufende Fahrt mit einem Fahrzeug (nicht gespeichert; Regeln aus dem Welt-Paket, `WorldRules.ride`)
+  deck?: OnDeck; // oben auf der Ebene eines Fahrzeugs (der Seilzug auf die Krone des Riesenbaums, #161 Aufgabe B3; Schritte regelt die Fahr-Engine; nicht gespeichert)
   rideDue: number; // Takt, ab dem das Fahrzeug erscheint, danach: herbeigetrabt bzw. angestoßen (-1: nie; nicht gespeichert)
   nudged?: { id: RideId; at: number }; // zuletzt angestoßenes Fahrzeug, das nicht von selbst erscheint (Zug), und wann (nicht gespeichert)
   docked?: Partial<Record<RideId, 'home' | 'out'>>; // an welchem Halt ein Fahrzeug zuletzt ankam (beide Halte in einer Gegend; nicht gespeichert)
@@ -166,6 +167,9 @@ function mayWalk(s: State, world: World, a: Animal, away: boolean, tx: number, t
     !ride?.blocks(s, world, a, tx, ty)
   );
 }
+
+/** Steht die Figur gleich neben dem Tier, unten bei ihm (nicht oben auf der Krone des Riesenbaums, `deck`)? */
+const beside = (s: State, a: Animal) => !s.deck && cheb(a.x, a.y, s.player.x, s.player.y) <= 1;
 
 function random(s: State): number {
   const [v, next] = nextRandom(s.rng);
@@ -357,7 +361,11 @@ export function step(
       landed(s, world, events);
       crossBorder(s, world, from, events);
     }
-  } else if (cmd.type === 'action' && !s.ride) action(s, world, events); // im Fahrzeug: kein Singen, kein Schlafen
+  } else if (cmd.type === 'action' && !s.ride) {
+    // im Fahrzeug: kein Singen, kein Schlafen; oben auf der Krone (`deck`) ruft die Figur nur, die Tiere sind unten
+    if (s.deck) events.push({ type: 'call' });
+    else action(s, world, events);
+  }
   wakePortals(s, world, explored, events); // Portal-Plattformen in der Nähe erwachen (mitwachsen-travel.ts)
   guide?.guide(s, world, cmd.type, events, explored); // der verlaufene Pinguin taucht auf und führt
   herald.step(s, world, cmd.type, events, explored); // der Bote einer Welt (Tok) taucht auf und wartet
@@ -396,7 +404,7 @@ function tick(s: State, world: World, events: GameEvent[], ride?: RideRules) {
       continue;
     }
     // Steht die Figur daneben, bleibt das Tier stehen und schaut sie an
-    if (!arriving && cheb(a.x, a.y, s.player.x, s.player.y) <= 1) {
+    if (!arriving && beside(s, a)) {
       a.dir = dirTo(s.player.x - a.x, s.player.y - a.y);
       a.rest = Math.max(a.rest, 5);
       continue;
@@ -510,6 +518,8 @@ function move(
   events: GameEvent[],
   packs: readonly { rules?: WorldRules<unknown, unknown, unknown> }[],
 ) {
+  // oben auf einer Ebene geht nur, wer die Fahr-Engine hat (`deckMove`); kommt ein Schritt hierher, fehlt sie: am Boden
+  delete s.deck;
   const p = s.player;
   p.dir = dir;
   const [dx, dy] = DIRS[dir];
@@ -635,6 +645,7 @@ function sleep(s: State, world: World, events: GameEvent[]) {
   s.followers = [];
   s.arrived = null;
   delete s.lamp; // die Laterne steht über Nacht wieder auf ihrem Platz am Bett
+  delete s.deck; // im Bett ist niemand mehr oben auf der Krone
   s.player = { x: bx, y: by, dir: 's' };
   events.push({ type: 'sleep' });
 }

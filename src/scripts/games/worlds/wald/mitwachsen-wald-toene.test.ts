@@ -21,6 +21,7 @@ import { DISC, KNOCKS, MORNING, SONG } from './mitwachsen-specht-look';
 import { SPECHT } from './mitwachsen-specht';
 import { ANKUNFT, BRUMM, TRAKTOR_NIGHT } from './mitwachsen-traktor-look';
 import { TRAKTOR, TRAKTOR_SPEC } from './mitwachsen-traktor';
+import { SEILZUG } from './mitwachsen-seilzug';
 import { orteScore } from './mitwachsen-wald-orte-look';
 import { HUHU } from './mitwachsen-wald-wetter';
 import { view } from './view-2d';
@@ -224,8 +225,21 @@ function packRows(e: PackEvent): string[] {
   }
 }
 
-/** Die Zeilen eines Fahrzeug-Ereignisses der Wald-Welt (Eichelgondel, Traktor) */
+/** Die Zeilen eines Fahrzeug-Ereignisses der Wald-Welt (Eichelgondel, Traktor, Seilzug) */
 function rideRows(e: RideEvent): string[] {
+  if (e.id === SEILZUG) {
+    const rows: Partial<Record<RideEvent['what'], string[]>> = {
+      board: ['Seilzug: Einsteigen'],
+      go: ['Seilzug: Anziehen'],
+      wave: ['Seilzug: Winken'],
+      arrive: ['Seilzug: Absetzen'],
+      alight: ['Seilzug: Aussteigen'],
+      nudge: ['Seilzug: Anstoßen'],
+      appear: ['Seilzug: holt das Kind ab'],
+      snore: ['Seilzug: schläft'],
+    };
+    return rows[e.what] ?? [];
+  }
   if (e.id === KRONE) {
     const rows: Partial<Record<RideEvent['what'], string[]>> = {
       board: ['Eichelgondel: Einsteigen'],
@@ -278,7 +292,7 @@ describe('Wald-Welt: jedes Ereignis, das klingt, steht mit seinen Noten in der L
 
   it('die Fahrzeuge der Wald-Welt (`rideFx`): jedes Ereignis mit und ohne Bimmeln, Tier und erstes Treffen', () => {
     const extras = [{}, { ring: true }, { persist: true }, { persist: true, first: true }] as const;
-    const events = [KRONE, TRAKTOR].flatMap((id) =>
+    const events = [KRONE, TRAKTOR, SEILZUG].flatMap((id) =>
       keys(RIDE_WHATS).flatMap((what) =>
         [undefined, ...SPECIES.map((s) => `t-${s}`)].flatMap((who) =>
           extras.map((extra) => ({ type: 'ride', what, id, x: 0, y: 0, ...(who && { who }), ...extra }) as RideEvent),
@@ -299,6 +313,7 @@ describe('Wald-Welt: jedes Ereignis, das klingt, steht mit seinen Noten in der L
           (w) => `${KRONE} ${w}`,
         ),
         ...['board', 'go', 'arrive', 'nudge', 'stop', 'snort', 'leave'].map((w) => `${TRAKTOR} ${w}`),
+        ...['board', 'go', 'wave', 'arrive', 'alight', 'nudge', 'appear', 'snore'].map((w) => `${SEILZUG} ${w}`),
       ].sort(),
     );
   });
