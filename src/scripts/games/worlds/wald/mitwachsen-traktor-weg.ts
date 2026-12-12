@@ -299,7 +299,7 @@ export const WIDE = 4;
 /** Vor und hinter einer engen Kurve wird er über so viele Felder weich langsamer und wieder schneller (`RideRoute.slow`) */
 export const SLOW_WIDTH = 5;
 /** So weit (Bogenmaß) dreht er sich je Bild höchstens; so weit fährt er je Bild bei vollem Tempo (8 Felder je s, 20 Bilder) */
-export const TURN = 0.07;
+export const TURN = 0.085;
 const FRAME_STEP = 0.4;
 /** Über so viele Felder um eine enge Stelle herum wird er weich langsamer (`paced`) */
 const PACE_REACH = 6;

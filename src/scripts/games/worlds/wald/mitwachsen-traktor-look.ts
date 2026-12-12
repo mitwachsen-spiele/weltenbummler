@@ -52,7 +52,10 @@ export const TURN_TICKS = 12;
 const RAMP = 1.5;
 /** Beeren im Futtertrog: so hoch über seinem Boden (in der Mulde, wie die Eicheln) */
 export const BERRY_Z = 0.3;
-/** Auskippen am Waldbett: so viele Beeren, je so viele Takte nacheinander, jede so lange unterwegs, so hoch der Bogen */
+/**
+ * Auskippen am Waldbett: so viele Beeren, je so viele Takte nacheinander, jede so lange unterwegs (dazu ein Takt je Feld
+ * bis zum Trog), so hoch der Bogen (dazu ein Zehntel je Feld): Der Halt liegt 5 bis 14 Felder vom Trog
+ */
 export const TIP = { berries: 5, gap: 2, flight: 8, lift: 1.2 } as const;
 
 type Spot = { x: number; y: number; z: number; yaw: number };
@@ -231,18 +234,21 @@ function berries(state: State, world: World, r: RideRoute, at: RideAt): RideBody
   ];
   // gerade am Waldbett ausgestiegen: der Korb kippt, fünf Beeren fliegen im Bogen in den Trog
   const since = state.alighted?.id === TRAKTOR ? state.tick - state.alighted.at + at.frac : Infinity;
-  if (at.reduced || state.docked?.[TRAKTOR] !== 'home' || since > TIP.berries * TIP.gap + TIP.flight) return out;
   const [hx, hy] = r.stops.home;
+  const far = Math.hypot(fx - hx, fy - hy);
+  const flight = TIP.flight + Math.round(far);
+  if (at.reduced || state.docked?.[TRAKTOR] !== 'home' || since > TIP.berries * TIP.gap + flight) return out;
   const hz = world.cell(hx, hy).h + 0.45;
+  const lift = TIP.lift + far / 10;
   for (let k = 0; k < TIP.berries; k++) {
-    const t = (since - k * TIP.gap) / TIP.flight;
+    const t = (since - k * TIP.gap) / flight;
     if (t < 0 || t > 1) continue;
     out.push({
       id: `traktor:beere:${k}`,
       key: 'traktor:beere',
       x: hx + (fx - hx) * t,
       y: hy + (fy - hy) * t,
-      z: hz + (fz - hz) * t + 4 * TIP.lift * t * (1 - t),
+      z: hz + (fz - hz) * t + 4 * lift * t * (1 - t),
       dir: 's',
       parts: BERRY,
       foot: 0,

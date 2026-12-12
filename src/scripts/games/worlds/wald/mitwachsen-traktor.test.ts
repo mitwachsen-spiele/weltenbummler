@@ -47,7 +47,7 @@ import {
   traktorRoute,
   traktorStop,
 } from './mitwachsen-traktor';
-import { TURN, drivable } from './mitwachsen-traktor-weg';
+import { drivable } from './mitwachsen-traktor-weg';
 import {
   ANKUNFT,
   BRUMM,
@@ -421,11 +421,11 @@ describe('Traktor: Bild für Bild (wie Zug und Schlitten)', () => {
         // der Anhänger hängt immer `HITCH` hinter dem Traktor
         const hitch = f.map((g) => Math.abs(Math.hypot(g.tx - g.x, g.ty - g.y) - HITCH));
         expect(Math.max(...hitch)).toBeLessThan(0.06); // in der Kurve die Sehne
-        // unterwegs: der Kurs je Bild höchstens um `TURN` (+ kleine Rundung), kein Ruck im Tempo
+        // unterwegs: der Kurs je Bild unter 0,1 (er regelt auf `TURN`), kein Ruck im Tempo
         const going = all.filter(({ g, h }) => g.go && h.go);
         expect(going.length).toBeGreaterThan(100);
         const turns = going.map(({ g, h }) => Math.max(turn(g.yaw, h.yaw), turn(g.tyaw, h.tyaw)));
-        expect(Math.max(...turns)).toBeLessThan(TURN + 0.03);
+        expect(Math.max(...turns)).toBeLessThan(0.1); // wie der Glutballon: knapp 6° je Bild
         const steps = going.map(({ g, h }) => Math.hypot(g.x - h.x, g.y - h.y));
         const jerk = steps.slice(1).map((d, i) => Math.abs(d - steps[i]!));
         expect(Math.max(...jerk)).toBeLessThan(0.08);
@@ -518,7 +518,7 @@ describe('Traktor: Bild und Töne', () => {
     const food = w.homes.wald.food;
     let flew = 0;
     let pile = true;
-    for (let k = 0; k < TIP.berries * TIP.gap + TIP.flight + 2; k++) {
+    for (let k = 0; k < TIP.berries * TIP.gap + TIP.flight + 20; k++) {
       const bodies = traktorBodies(cur, w, AT);
       const b = bodyOf(bodies, 'traktor:beeren');
       pile &&= b?.x === food[0] && b.y === food[1];
