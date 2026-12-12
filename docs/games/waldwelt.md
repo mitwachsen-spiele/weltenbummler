@@ -1,6 +1,6 @@
 # Die Wald-Welt „Der Baumwald“: Plan
 
-Im Repo seit Aufgabe 0 (Tracking #147). **Status: Aufgaben 0–11 gebaut (0–9 gemergt), hinter dem Schalter `WALD_LIVE` (aus); es fehlt das Freischalten (Aufgabe 12).** Die sechste Welt, vor der Wasserwelt, Wunsch meines Sohnes (er sagt „Baum-Wald“). Entwurf mit Skizzen im Hub-Artefakt, Seite „Wald-Welt öffnen: Specht, Riesenbaum und Eichelgondel“ (`waldwelt.html`). Am 11.12.2026 entschieden: Alle Fragen des Entwurfs gelten nach seiner Empfehlung. Wo der Entwurf von den Entscheidungen unten abweicht, gelten die Entscheidungen. Im Code heißt die Gegend `wald`, die Tor-Geschichte „Wald“ (`NAMES.wald`) bleibt wörtlich, in den neuen Texten heißt die Welt „Der Baumwald“, in Vorlesetexten „Wald“, „Riesenbaum“, „Specht“ und „Eichel-Gondel“.
+Im Repo seit Aufgabe 0 (Tracking #147). **Status: Aufgaben 0–11 gebaut und gemergt (#148–#160), hinter dem Schalter `WALD_LIVE` (aus); es fehlt das Freischalten (Aufgabe 12).** Die sechste Welt, vor der Wasserwelt, Wunsch meines Sohnes (er sagt „Baum-Wald“). Entwurf mit Skizzen im Hub-Artefakt, Seite „Wald-Welt öffnen: Specht, Riesenbaum und Eichelgondel“ (`waldwelt.html`). Am 11.12.2026 entschieden: Alle Fragen des Entwurfs gelten nach seiner Empfehlung. Wo der Entwurf von den Entscheidungen unten abweicht, gelten die Entscheidungen. Im Code heißt die Gegend `wald`, die Tor-Geschichte „Wald“ (`NAMES.wald`) bleibt wörtlich, in den neuen Texten heißt die Welt „Der Baumwald“, in Vorlesetexten „Wald“, „Riesenbaum“, „Specht“ und „Eichel-Gondel“.
 
 ## Kurz gesagt
 
@@ -709,7 +709,7 @@ Gebaut auf Zweig `feat/147-wald-10`, gestapelt auf Aufgabe 9. Alles hinter `WALD
 
 ## Aufgabe 11: Doku (#147, 12.12.2026)
 
-Zweig `feat/147-wald-11`, gestapelt auf Aufgabe 10. Nur Doku und ein Test, der sie mit dem Code abgleicht; am Spiel ändert sich nichts (Abdruck-Test aus Aufgabe 0 grün). Angeglichen: dieser Plan (Stand, Tabelle der Aufgaben, Zahlen aus dem Review von Aufgabe 7, Rückmeldung zum Riesenbaum als erledigt, die vollständige Liste der Töne, offene Punkte vor dem Freischalten), der Spec-Abschnitt „Die Wald-Welt“ (Zeilen „Töne der Wald-Welt“ und „Otter nach dem Wald“), `docs/todo.md` (Aufgaben 0–9 gemergt, Aufgabe 11, Otter), `lavawelt.md` Aufgabe 0 und Abschluss (Otter nach dem Wald), `mitwachsen.md` (Wasserwelt als siebte Welt).
+Zweig `feat/147-wald-11`, gestapelt auf Aufgabe 10. Nur Doku und ein Test, der sie mit dem Code abgleicht; am Spiel ändert sich nichts (Abdruck-Test aus Aufgabe 0 grün). Angeglichen: dieser Plan (Stand, Tabelle der Aufgaben, Zahlen aus dem Review von Aufgabe 7, Rückmeldung zum Riesenbaum als erledigt, die vollständige Liste der Töne, offene Punkte vor dem Freischalten), der Spec-Abschnitt „Die Wald-Welt“ (Zeilen „Töne der Wald-Welt“ und „Otter nach dem Wald“), `docs/todo.md` (Aufgaben 0–11 gemergt, Otter), `lavawelt.md` Aufgabe 0 und Abschluss (Otter nach dem Wald), `mitwachsen.md` (Wasserwelt als siebte Welt).
 
 ### Der Baumwald auf einen Blick (was in den Aufgaben 0–10 gebaut ist)
 
