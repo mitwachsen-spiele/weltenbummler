@@ -113,6 +113,7 @@ import {
   boxRect,
   boxesRect,
   covers,
+  deckOrder,
   seenOf,
   roofAlpha,
   wideAlphas,
@@ -275,10 +276,10 @@ export class Renderer {
     const y1 = Math.ceil(sc.cam.y + (sc.height / 2 + 4 * LEVEL_H * z) / (TILE_D * z)) + 2;
 
     // Wesen nach der Reihe, in der sie gezeichnet werden: beim Gehen nach vorn schon in der Zielreihe. Im Fahrzeug
-    // sitzt die Figur in seinem Modell, im Bett liegt sie im Bett
+    // sitzt die Figur in seinem Modell, im Bett liegt sie im Bett; oben auf der Krone (`State.deck`) eigens (`deckOrder`)
     const rows = new Map<number, string[]>();
     for (const [id, b] of sc.bodies) {
-      if (id === 'player' && (state.sleeping || state.ride)) continue;
+      if (id === 'player' && (state.sleeping || state.ride || state.deck)) continue;
       const row = Math.ceil(b.y - 1e-6);
       rows.set(row, [...(rows.get(row) ?? []), id]);
     }
@@ -292,6 +293,9 @@ export class Renderer {
       rides.set(row, [...(rides.get(row) ?? []), r]);
     }
     const marks = byRow(this.all((v) => v.marks?.(state, world) ?? [])); // Schneespur des Fahrzeugs
+    // oben auf der Krone (`State.deck`, #161 B3): nach der Krone, vor dem, was oben vor ihr steht, wie in 3D (`deckOrder`)
+    const top = (state.deck && !state.sleeping && !state.ride && sc.bodies.get('player')) || undefined;
+    const deck = top && deckOrder(this.wide, top);
 
     this.later = [];
     const own = REGIONS.find((r) => r.id === sc.realm)?.behind; // Laub durchscheinend nur, wo das Paket es will
@@ -316,19 +320,13 @@ export class Renderer {
       if (!out) for (let x = x0; x <= x1; x++) this.deco(P, world, state, sc, x, y);
       this.laterRow(P, y);
       for (const r of rides.get(y) ?? []) this.ride(P, sc, r);
-      if (out) continue;
-      const ids = (rows.get(y) ?? []).sort((a, b) => sc.bodies.get(a)!.x - sc.bodies.get(b)!.x);
+      const ids = out ? [] : (rows.get(y) ?? []).sort((a, b) => sc.bodies.get(a)!.x - sc.bodies.get(b)!.x);
       for (const id of ids) {
         const b = sc.bodies.get(id)!;
-        if (id === 'player') {
-          contactShadow(ctx, P, b.x + 0.5, b.y + 0.5, b.z, 0.3, b.hop, sc.reduced);
-          const me = figure(state, sc, world);
-          this.model(P, me, JSON.stringify(me), b, facing(state, sc), 1);
-          continue;
-        }
-        const a = byId.get(id);
-        if (a) this.animal(P, world, state, sc, a, b);
+        if (id === 'player') this.me(P, world, state, sc, b);
+        else if (byId.has(id)) this.animal(P, world, state, sc, byId.get(id)!, b);
       }
+      if (top && deck?.row === y) this.me(P, world, state, sc, top, deck.after);
     }
 
     // Die Figur noch einmal halb durchsichtig obenauf: Steht sie hinter einem Hügel oder Baum, bleibt sie sichtbar; unter
@@ -345,6 +343,17 @@ export class Renderer {
 
     this.atmosphere(sc);
     this.overlay(world, state, sc, P, this.fine.take());
+  }
+
+  /**
+   * Die Figur mit ihrem weichen Fleck am Boden (bzw. oben auf der Krone des Riesenbaums, danach noch einmal, was dort vor
+   * ihr steht: `after`, Galgen und Birnen am Rand, ohne zweiten Schein)
+   */
+  private me(P: Projection, world: World, state: State, sc: Scene, b: Body, after: readonly Box[] = []) {
+    contactShadow(this.ctx, P, b.x + 0.5, b.y + 0.5, b.z, 0.3, b.hop, sc.reduced);
+    const me = figure(state, sc, world);
+    this.model(P, me, JSON.stringify(me), b, facing(state, sc), 1);
+    for (const q of after) drawLater(this.ctx, P, q, {});
   }
 
   /**

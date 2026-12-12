@@ -15,11 +15,14 @@
 // Ein Fahrzeug nur bergab (`RideSpec.slide`, der Rodelreifen) ist immer da und steht immer oben an `home`: Es fährt
 // hinab ans Ende seiner Strecke, die Figur steigt aus, und es steht wieder oben. Ein Spielgerät zwischen zwei Halten
 // derselben Welt (`RideSpec.ferry`, die Trage-Wölkchen) ist ebenso immer da, fährt hin und zurück und schwebt herbei,
-// wenn die Figur am leeren Halt steht.
+// wenn die Figur am leeren Halt steht. Liegt ein Halt oben auf einer begehbaren Ebene (`RideRoute.deck`, der Seilzug
+// auf die flache Krone des Riesenbaums, #161 Aufgabe B3), steigt die Figur dort auf die Ebene aus und geht oben nur über
+// deren Felder (`deckMove`), bis sie oben wieder einsteigt; ein Halt antwortet nur auf der Ebene, auf der die Figur ist.
+// Tempo und Dauer einer Fahrt rechnet mitwachsen-ride-pace.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Der Schlitten“ und „Tok und die Bahn“, Fahren)
 
-import { dip, gait, ramp, seenRest } from '../../../../lib/games/ramp';
 import { holdRamp } from '../../../../lib/games/hold-ramp';
+import { emptyTicks, speedOf, stepAt } from './mitwachsen-ride-pace';
 import { DIRS } from '../../../../lib/games/front';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDE_PRELOAD, alwaysThere, type RideId } from '../../../../data/games/mitwachsen-rides';
@@ -66,6 +69,13 @@ type Ctx = { v: Vehicle; id: RideId; r: RideRoute };
 type Walker = Rider['animals'][number];
 
 const cheb = (ax: number, ay: number, bx: number, by: number) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
+/** Liegt der Halt `end` oben auf der Ebene der Strecke (`RideRoute.deck`)? */
+const upper = (c: Ctx, end: End) => !!c.r.deck && end === 'out';
+/** Steht die Figur oben auf der Ebene dieses Fahrzeugs (`Rider.deck`)? */
+const onDeck = (c: Ctx, s: Rider) => s.deck?.ride === c.id;
+/** Liegt der Halt `end` auf der Ebene, auf der die Figur ist (ohne Ebene immer)? */
+const level = (c: Ctx, s: Rider, end: End) => !c.r.deck || upper(c, end) === onDeck(c, s);
+
 const ev = (c: Ctx, what: RideEvent['what'], [x, y]: readonly [number, number], more: Partial<RideEvent> = {}) =>
   ({ type: 'ride', what, id: c.id, x, y, ...more }) as RideEvent;
 
@@ -112,30 +122,6 @@ function due(c: Ctx, s: Rider, world: World, events: RideEvents) {
   s.rideDue = s.tick + COME; // dann ist es herbeigetrabt
   events.push(ev(c, 'appear', at.seat, { from: trotFrom(c.r, world, at.seat), persist: true }));
   clear(c, s, world, at, events);
-}
-
-/** So weit (Faktor) darf eine lange Strecke in 20 s über das Tempo gehen; noch länger, dauert die Fahrt länger (Seed 221) */
-export const LONG = 1.1;
-
-/**
- * Dauer einer Fahrt in Takten, in `ticks` gehalten (15–20 s): mit Tempo (`spec.pace`, der Zug) Länge / Tempo, das
- * Tempo ist also die Höchstgeschwindigkeit (eine kurze Strecke, etwa bis zum Prellbock in der Bucht, fährt langsamer;
- * eine lange darf in 20 s bis `LONG` darüber, eine noch längere, wenn die Grotte sehr weit weg liegt wie in Seed 221,
- * dauert länger als 20 s, schneller fährt sie nie); sonst Länge × 1,5 (der Schlitten)
- */
-export function rideTicks(spec: Pick<Vehicle['spec'], 'ticks' | 'pace'>, len: number): number {
-  const [lo, hi] = spec.ticks;
-  const cap = spec.pace ? Math.max(hi, Math.ceil(len / (spec.pace * LONG))) : hi;
-  return Math.min(cap, Math.max(lo, Math.round(spec.pace ? len / spec.pace : len * 1.5)));
-}
-
-/**
- * Tempo einer Fahrt ab Fortschritt `pos` auf der Strecke `r`: aus der Restlänge, damit auch eine Fahrt, die mitten auf
- * der Strecke beginnt (`Vehicle.onward`), in `ticks` bleibt; die Dauer aus der sichtbaren Restlänge (`RideRoute.seen`)
- */
-function speedOf(spec: Vehicle['spec'], r: RideRoute, pos: number): number {
-  const rest = r.path.length - 1 - pos;
-  return rest / rideTicks(spec, r.seen ? seenRest(r.seen, pos) : rest);
 }
 
 /** Erste Heimfahrt eines Fahrzeugs, das erst danach auf der Lichtung hält (Schlitten, `spec.out` `'fest'`; nie eine Schleife) */
@@ -225,6 +211,12 @@ function nudge(c: Ctx, s: Rider, at: Parked, events: RideEvents) {
   events.push(ev(c, 'nudge', at.seat));
 }
 
+/**
+ * Fährt es noch leer herbei (`Rider.fetching`, `call`: der Korb des Seilzugs von der anderen Ebene)? Bis es im Bild
+ * angekommen ist, steigt niemand ein (Antippen und Hineinlaufen stoßen es nur an), sonst spränge das Bild
+ */
+const fetching = (c: Ctx, s: Rider) => s.fetching?.id === c.id && s.tick < s.fetching.until;
+
 /** Gerade aus ihm ausgestiegen (`RideSpec.tapCalm`, Glitzi #73): Antippen stupst nur an, ein neuer Pfeil steigt ein */
 const calm = (c: Ctx, s: Rider) =>
   !!c.v.spec.tapCalm && s.alighted?.id === c.id && s.tick - s.alighted.at < c.v.spec.tapCalm;
@@ -237,7 +229,7 @@ function atStop(c: Ctx, s: Rider, world: World, at: Parked, cmd: MoveCmd, events
   const p = s.player;
   if (cmd.tap) {
     if (cheb(p.x, p.y, ...at.seat) > TAP_REACH) return true; // Laufen per Antippen gibt es nicht
-    if (calm(c, s)) nudge(c, s, at, events);
+    if (calm(c, s) || fetching(c, s)) nudge(c, s, at, events);
     else board(c, s, world, at, events);
     return true;
   }
@@ -248,7 +240,7 @@ function atStop(c: Ctx, s: Rider, world: World, at: Parked, cmd: MoveCmd, events
   if (!seat && tx === at.pull[0] && ty === at.pull[1]) events.push(ev(c, 'snort', at.pull));
   else if (!seat)
     events.push({ type: 'bump' }); // Laternenpfahl
-  else if (cmd.fresh) board(c, s, world, at, events);
+  else if (cmd.fresh && !fetching(c, s)) board(c, s, world, at, events);
   else nudge(c, s, at, events);
   return true;
 }
@@ -256,14 +248,20 @@ function atStop(c: Ctx, s: Rider, world: World, at: Parked, cmd: MoveCmd, events
 /**
  * Ein Spielgerät zwischen zwei Halten (`RideSpec.ferry`, Trage-Wölkchen): Steht die Figur höchstens `TAP_REACH` Felder
  * vom leeren Halt (und näher an ihm), schwebt es leer hinüber: In den Regeln steht es sofort dort (`docked`, so sitzt das
- * Kind nie auf der falschen Seite fest), das Bild lässt es herbeischweben (`appear` mit `from`). Liefert, wo es steht
+ * Kind nie auf der falschen Seite fest), das Bild lässt es herbeischweben (`appear` mit `from`). Halte übereinander (der
+ * Seilzug) kommen zur Ebene der Figur; einsteigen geht dort erst, wenn er im Bild angekommen ist (`fetching`). Liefert,
+ * wo es steht
  */
 function call(c: Ctx, s: Rider, at: Parked, events: RideEvents): Parked {
   const there = stopsOf(c.r)[at.end === 'home' ? 'out' : 'home'];
   const { x, y } = s.player;
   const far = cheb(x, y, ...there.seat);
-  if (far > TAP_REACH || far >= cheb(x, y, ...at.seat)) return at;
+  // Halte übereinander (`RideRoute.deck`, der Seilzug): Es kommt zur Ebene, auf der die Figur ist
+  const away = c.r.deck ? level(c, s, at.end) : far >= cheb(x, y, ...at.seat);
+  if (far > TAP_REACH || away) return at;
   s.docked = { ...s.docked, [c.id]: there.end };
+  // übereinander fährt das Bild ihn leer herbei wie eine Fahrt (`emptyTicks`): bis dahin steigt niemand ein (`fetching`)
+  if (c.r.deck) s.fetching = { id: c.id, until: s.tick + emptyTicks(c.v.spec, c.r) + 1 };
   events.push(ev(c, 'appear', there.seat, { from: at.seat }));
   return there;
 }
@@ -295,14 +293,18 @@ function doze(c: Ctx, s: Rider, at: Parked, cmd: MoveCmd, events: RideEvents): b
 
 /**
  * Ein Pfeil im Fahrzeug: in den ersten 2 s weg vom Fahrzeug wieder aussteigen (am echten Start-Halt, `Ride.from`: aus der
- * Bucht wieder in die Bucht), sonst winken (gedrosselt bimmeln)
+ * Bucht wieder in die Bucht; oben auf einer Ebene auf eines ihrer Felder, `RideRoute.deck`), sonst winken (gedrosselt
+ * bimmeln)
  */
 function inside(c: Ctx, s: Rider, world: World, cmd: MoveCmd, events: RideEvents) {
   const ride = s.ride!;
   const p = s.player;
   const [tx, ty] = [p.x + DIRS[cmd.dir][0], p.y + DIRS[cmd.dir][1]];
-  const at = stopsOf(c.r)[ride.from?.end ?? (ride.to === 'out' ? 'home' : 'out')];
-  const off = !at.cells.has(key(tx, ty)) && canStep(world, s.openGates, p.x, p.y, tx, ty) && !occupied(s, tx, ty);
+  const start = ride.from?.end ?? (ride.to === 'out' ? 'home' : 'out');
+  const at = stopsOf(c.r)[start];
+  const off = upper(c, start)
+    ? !!c.r.deck?.cells.has(key(tx, ty))
+    : !at.cells.has(key(tx, ty)) && canStep(world, s.openGates, p.x, p.y, tx, ty) && !occupied(s, tx, ty);
   if (ride.phase === 'seated' && off && !cmd.tap) {
     delete s.ride;
     s.player = { x: tx, y: ty, dir: cmd.dir };
@@ -360,19 +362,6 @@ function tunnelAhead(c: Ctx, ride: Ride, from: number, to: number, here = from):
 function passBy(c: Ctx, s: Rider, world: World, was: number, events: RideEvents) {
   if (s.ride!.feast) cheer(c, s, world, events, false);
   c.v.pass?.(s, world, was, events);
-}
-
-/**
- * So weit fährt es in diesem Takt: sein Tempo, sanft anfahren und ankommen (`RideRoute.ease`), im Bild gleichmäßig
- * (`RideRoute.seen`: der Glutballon), an langsamen Stellen weich langsamer (`RideRoute.slow`: das Topfboot an seinen
- * Höhepunkten, der Traktor in engen Kurven). Mit `RideRoute.both` (der Traktor, #147 Aufgabe 7) gelten `seen` und
- * `slow` vom Halt `home` aus gezählt auch heim (rückwärts auf `path`): Dort zählt das Feld, auf dem es gerade fährt
- */
-function stepAt(r: RideRoute, ride: Ride, len: number): number {
-  // heim (`both` nur bei einem Pendel): das Feld vor ihm, vom Halt `home` aus gezählt
-  const at = r.both && ride.to === 'home' ? Math.max(0, len - ride.pos - 1e-3) : ride.pos;
-  const slow = r.slow ? dip(at, r.slow.at, r.slow.width) : 1;
-  return ride.speed * ramp(ride.pos, len, r.ease) * gait(r.seen, at) * slow;
 }
 
 /** Ein Takt unterwegs: hält vor Tieren, sonst ein Stück weiter; Tunnel, Wechsel der Gegend, Winken am Weg, Ankunft */
@@ -442,13 +431,9 @@ function cheer(c: Ctx, s: Rider, world: World, events: RideEvents, start: boolea
 function alight(c: Ctx, s: Rider, world: World, events: RideEvents) {
   const ride = s.ride!;
   const seat = stopsOf(c.r)[ride.to].seat;
-  const h = standHeight(world, s.openGates, ...seat) ?? 1;
-  const ok = aside(c, world, seat);
-  const near = (x: number, y: number) =>
-    ok(x, y) && !world.cell(x, y).plate && Math.abs((standHeight(world, s.openGates, x, y) ?? h) - h) <= 1;
-  const fits = ([x, y]: Point) => near(x, y) && standHeight(world, s.openGates, x, y) !== null && !occupied(s, x, y);
-  const spot = c.v.exit?.(s, world, ride.to).find(fits) ?? freeNear(s, world, seat, near);
+  const spot = upper(c, ride.to) ? deckSpot(c, s, world, seat) : groundSpot(c, s, world, seat, ride.to);
   if (!spot) return; // gleich noch einmal
+  if (upper(c, ride.to)) s.deck = { ride: c.id, z: c.r.deck!.z }; // oben auf der Ebene (der Seilzug: auf der Krone)
   delete s.ride;
   s.docked = { ...s.docked, [c.id]: ride.to };
   s.alighted = { id: c.id, at: s.tick }; // im Bild steht die Tür kurz offen, die Figur hüpft hindurch
@@ -462,6 +447,47 @@ function alight(c: Ctx, s: Rider, world: World, events: RideEvents) {
   const packs = s.packs;
   c.v.landed?.(s, world, ride.to, events);
   if (s.packs !== packs) off.persist = true; // was das Paket des Fahrzeugs dabei merkt (Zug: `gefahren`), gleich speichern
+}
+
+/** Wo die Figur am Halt `to` am Boden aussteigt: wo das Fahrzeug es will (`Vehicle.exit`), sonst das nächste freie Feld */
+function groundSpot(c: Ctx, s: Rider, world: World, seat: Point, to: End): Point | undefined {
+  const h = standHeight(world, s.openGates, ...seat) ?? 1;
+  const ok = aside(c, world, seat);
+  const near = (x: number, y: number) =>
+    ok(x, y) && !world.cell(x, y).plate && Math.abs((standHeight(world, s.openGates, x, y) ?? h) - h) <= 1;
+  const fits = ([x, y]: Point) => near(x, y) && standHeight(world, s.openGates, x, y) !== null && !occupied(s, x, y);
+  return c.v.exit?.(s, world, to).find(fits) ?? freeNear(s, world, seat, near) ?? undefined;
+}
+
+/**
+ * Wo die Figur oben auf der Ebene aussteigt (`RideRoute.deck`): das erste Feld aus `Vehicle.exit`, das auf der Ebene
+ * liegt, sonst ein Nachbarfeld des Sitzes auf ihr. Unten stört dort nichts (Tiere, Wurzeln und Stamm liegen darunter)
+ */
+function deckSpot(c: Ctx, s: Rider, world: World, seat: Point): Point | undefined {
+  const on = ([x, y]: Point) => !!c.r.deck?.cells.has(key(x, y));
+  const around = Object.values(DIRS).map(([dx, dy]): Point => [seat[0] + dx, seat[1] + dy]);
+  return (c.v.exit?.(s, world, 'out') ?? []).find(on) ?? around.find(on);
+}
+
+/**
+ * Oben auf der Ebene des Fahrzeugs (`RideRoute.deck`, der Seilzug auf die Krone): Ein Pfeil in den Korb am Halt oben
+ * steigt ein (oder stößt an), Antippen des Korbs ebenso (`atStop`); sonst geht die Figur nur über die Felder der Ebene,
+ * am Rand bleibt sie stehen (`bump`, wie an jeder Wand: nichts fällt). Tiere, Klangsteine, Handgriffe und Betten darunter
+ * zählen hier oben nicht, gesungen wird nicht. Immer erledigt (true)
+ */
+function deckMove(c: Ctx, s: Rider, world: World, at: Parked | undefined, cmd: MoveCmd, events: RideEvents): boolean {
+  const p = s.player;
+  const [tx, ty] = [p.x + DIRS[cmd.dir][0], p.y + DIRS[cmd.dir][1]];
+  if (at?.end === 'out' && (cmd.tap || at.cells.has(key(tx, ty)))) return atStop(c, s, world, at, cmd, events);
+  if (cmd.tap) return true; // Laufen per Antippen gibt es nicht
+  if (c.r.deck?.cells.has(key(tx, ty))) {
+    s.player = { x: tx, y: ty, dir: cmd.dir };
+    events.push({ type: 'step', climb: 0 });
+  } else {
+    p.dir = cmd.dir;
+    events.push({ type: 'bump' });
+  }
+  return true;
 }
 
 /**
@@ -498,6 +524,7 @@ function drive(c: Ctx, s: Rider, world: World, events: RideEvents) {
     if (since < DEPART) return;
     ride.phase = 'go';
     ride.at = s.tick;
+    if (c.r.deck && ride.to === 'home') delete s.deck; // oben eingestiegen: Mit der Abfahrt ist sie nicht mehr oben
     const go = ev(c, 'go', [s.player.x, s.player.y]);
     events.push(go);
     depart(c, s, world, go, events);
@@ -520,6 +547,19 @@ function drive(c: Ctx, s: Rider, world: World, events: RideEvents) {
     ride.at = s.tick;
   }
   go(c, s, world, events);
+}
+
+/**
+ * Der Halt liegt auf der anderen Ebene als die Figur (der Korb des Seilzugs oben, sie unten; er kommt gleich, `call`):
+ * Antippen tut nichts, in sein Feld läuft sie nicht (sie bleibt stehen), sonst geht es weiter wie immer
+ */
+function offLevel(at: Parked, s: Rider, cmd: MoveCmd, events: RideEvents): boolean {
+  if (cmd.tap) return true;
+  const [tx, ty] = [s.player.x + DIRS[cmd.dir][0], s.player.y + DIRS[cmd.dir][1]];
+  if (!at.cells.has(key(tx, ty))) return false;
+  s.player.dir = cmd.dir;
+  events.push({ type: 'bump' });
+  return true;
 }
 
 /** Regeln eines Fahrzeugs samt seiner Kennung (wem eine Fahrt oder ein Antippen gehört) */
@@ -548,10 +588,11 @@ export function rideRules(v: Vehicle): One {
         // es schläft, bis sein Paket da ist: schnarcht leise, wenn die Figur nah ist (kein `come`)
         const near = cheb(s.player.x, s.player.y, ...at.seat) <= RIDE_PRELOAD;
         if (near && s.tick % SNORE_EVERY === 0) events.push(ev(c, 'snore', at.seat));
-        return clear(c, s, world, at, events);
+        return void (!upper(c, at.end) && clear(c, s, world, at, events));
       }
       if (v.ready && s.tick === s.rideDue) events.push(ev(c, 'come', at.seat)); // herbeigetrabt: bimmelt, schnaubt, Herz
-      clear(c, s, world, v.spec.ferry ? call(c, s, at, events) : at, events);
+      const here = v.spec.ferry ? call(c, s, at, events) : at;
+      if (!upper(c, here.end)) clear(c, s, world, here, events); // oben auf der Ebene steht unten niemand im Weg
     },
     move(s, world, cmd, events) {
       if (s.ride && s.ride.id !== id) return false;
@@ -564,6 +605,8 @@ export function rideRules(v: Vehicle): One {
         return true; // gelenkt wird nie
       }
       const at = parked(v.spec, c.r, s, world);
+      if (s.deck) return onDeck(c, s) && deckMove(c, s, world, at, cmd, events); // oben: Sache des Fahrzeugs der Ebene
+      if (at && !level(c, s, at.end)) return offLevel(at, s, cmd, events);
       if (at) return dozes(c, s) ? doze(c, s, at, cmd, events) : atStop(c, s, world, at, cmd, events);
       return !!cmd.tap; // Antippen ohne Fahrzeug am Halt (Laternenpfahl von fern): nichts, nie laufen
     },

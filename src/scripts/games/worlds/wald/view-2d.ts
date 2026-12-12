@@ -23,7 +23,8 @@
 // Flug ins Spechtloch (im Bild des Traktors), seine Töne (`heraldFx`), wie weit das Tor im Ritual offen ist (`ajar`) und
 // was ihm fehlt (`lacks`, „Noch nicht“ an der Baumscheibe; mitwachsen-specht-look.ts, mitwachsen-ritual.ts).
 // #161 Aufgabe B1: Die Krone des Riesenbaums ist ein flaches Blätterdach aus Kacheln (`wide`), die Kamera zoomt nicht
-// mehr (kein Blickrahmen).
+// mehr (kein Blickrahmen). Aufgabe B3: der Korb des Seilzugs mit Seil (`bodies`, gleich in 2D und 3D) und seine Töne
+// (`rideFx`, mitwachsen-seilzug-look.ts); Loch und Galgen gehören zur Krone.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -35,6 +36,7 @@ import { acornBodies } from './mitwachsen-wald-tiere-look';
 import { ORTE_DECOS, orteBodies, orteDeco, orteScore } from './mitwachsen-wald-orte-look';
 import { GONDEL_DECOS, KroneFx, gondelBodies, gondelDeco, gondelScore, kroneFx } from './mitwachsen-gondel-look';
 import { traktorBodies, traktorFx, traktorGoodNight } from './mitwachsen-traktor-look';
+import { seilzugBodies, seilzugFx } from './mitwachsen-seilzug-look';
 import { waldNight, wetterBodies } from './mitwachsen-wald-wetter-look';
 import { duckedAt } from './mitwachsen-wald-wetter';
 import type { World } from '../../mitwachsen-world';
@@ -75,13 +77,14 @@ export const view: View2D = {
       ...gondelBodies(state, world, at),
       ...traktorBodies(state, world, at),
       ...spechtBodies(state, world, at),
+      ...seilzugBodies(state, world, at), // der Korb des Seilzugs (#161 Aufgabe B3)
     ];
   },
   ambient: (world, state) => kroneSound.ambient(world, state), // die Höhepunkte der Gondel unterwegs
   // eine Art, die noch niemand getroffen hat, ruft leise mit ihrer Stimme (Aufgabe 4); die Orte (Aufgabe 5); die
   // Baumscheiben der Gondel (Aufgabe 6)
   score: (e) => (e.type === 'meet' ? meetScore(e.voice) : (orteScore(e) ?? gondelScore(e))),
-  rideFx: (e, state) => kroneFx(e, state) ?? traktorFx(e),
+  rideFx: (e, state) => kroneFx(e, state) ?? traktorFx(e) ?? seilzugFx(e),
   // im Waldbett der Waldkauz (Aufgabe 8), sonst der Traktor in Sichtweite des Lichtungsbetts (Aufgabe 7)
   goodNight: (state, world) => waldNight(state, world) ?? traktorGoodNight(state, world),
   // am Abend ducken sich die jungen Spechte in ihre Löcher im Riesenbaum (Aufgabe 8)

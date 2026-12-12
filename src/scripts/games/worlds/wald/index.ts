@@ -30,7 +30,10 @@
 // Paket schon vor dem Tor, sobald der Specht kommen kann (`waldWanted`, nur mit dem Schalter). Aufgabe 10: der Klangstein
 // an der Ankunft (`WALD.gateStone`, im Grundriss) erzählt die Geschichte „Am offenen Spechtbaum“. Alle Töne des Pakets
 // stehen in einer Liste im Plan (Aufgabe 11, geprüft durch mitwachsen-wald-toene.test.ts). #161 Aufgabe B1: der
-// Riesenbaum als flaches, breites, grünes Blätterdach (mitwachsen-wald-baum-look.ts), kein Zoom der Kamera mehr.
+// Riesenbaum als flaches, breites, grünes Blätterdach (mitwachsen-wald-baum-look.ts), kein Zoom der Kamera mehr. #161
+// Aufgabe B3: der Seilzug (`rules.more`, mitwachsen-seilzug.ts; Bild und Ton in mitwachsen-seilzug-look.ts), ein Korb am
+// Seil vor dem Stamm hinauf auf die flache Krone, oben läuft man herum; vom ersten Besuch an da, sein Halt lockt bis zur
+// ersten Fahrt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -53,6 +56,7 @@ import { view } from './view-2d';
 import { haltSight } from '../../mitwachsen-ride-kit';
 import { STONES_SIGHT, gondelBump, krone } from './mitwachsen-gondel';
 import { traktor } from './mitwachsen-traktor';
+import { seilzug } from './mitwachsen-seilzug';
 import { notDuringTor, torSight } from './mitwachsen-traktor-tor';
 import { SPECHT_RULES } from './mitwachsen-specht';
 import { RITUAL } from './mitwachsen-ritual';
@@ -77,7 +81,7 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     },
     ritual: RITUAL, // der Specht klopft das Tor im Spechtbaum auf (Aufgabe 9)
     vehicle: traktor, // das Pendel zur Lichtung (Aufgabe 7), morgens die Fahrt der Öffnung vom Bett (Aufgabe 9)
-    more: [krone],
+    more: [krone, seilzug], // die Eichelgondel (Aufgabe 6) und der Seilzug auf die Krone (#161 Aufgabe B3)
   },
   // Glitzi führt zu jeder der acht Arten, bis ein Tier von ihr getroffen ist (Aufgabe 4), zu jedem Ort (Aufgabe 5), zur
   // Station der Eichelgondel bis zur ersten Fahrt und zu ihren Baumscheiben (Aufgabe 6), zum Traktor bis zur ersten Fahrt
@@ -89,6 +93,7 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     ...ORTE_SIGHTS,
     haltSight(krone),
     STONES_SIGHT,
+    haltSight(seilzug), // der Korb des Seilzugs bis zur ersten Fahrt (#161 Aufgabe B3)
     notDuringTor(haltSight(traktor)),
   ],
   dawn: dawnWald, // am nächsten echten Spieltag wacht der alte Specht auf, wenn er zur Bettzeit schlafend kam

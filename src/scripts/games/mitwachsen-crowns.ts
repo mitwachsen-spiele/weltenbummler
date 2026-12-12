@@ -10,6 +10,7 @@ import { LEVEL_H, TILE_D, TILE_W, type Projection } from '../../lib/games/front'
 import { SPECIES, type SpeciesId } from '../../data/games/mitwachsen';
 import { ROOF_LEFT, type OpenRoof } from './mitwachsen-home';
 import { TREE_HULL } from './mitwachsen-tree-look';
+import { before } from './mitwachsen-row';
 import type { Box, View2D } from './mitwachsen-view';
 import type { World } from './mitwachsen-world';
 
@@ -72,20 +73,25 @@ type Bodies = {
 };
 
 /**
- * Körper eines Bilds, unter denen Laub durchscheinen soll: die Figur (nicht im Bett, nicht im Fahrzeug), Tiere
+ * Körper eines Bilds, unter denen Laub durchscheinen soll: die Figur (nicht im Bett, nicht im Fahrzeug, nicht oben auf
+ * der Krone des Riesenbaums: `deck`, #161 Aufgabe B3), Tiere
  * außerhalb des Nebels (`animals`: Art je Kennung), Fahrzeuge am Boden (in der Luft kommen sie in 2D zuletzt); nicht,
  * was selbst durchscheint (`sheer`: Sonnenflecken am Boden der Wald-Welt, seit #161 Aufgabe B1: Unter dem breiten
  * Blätterdach des Riesenbaums machten sie sonst die ganze Krone durchscheinend)
  */
 export function seenOf(
-  state: { sleeping?: boolean; ride?: unknown },
+  state: { sleeping?: boolean; ride?: unknown; deck?: unknown },
   sc: Bodies,
   animals: ReadonlyMap<string, { species: SpeciesId }>,
 ): SeenBody[] {
   const out: SeenBody[] = [];
   for (const [id, b] of sc.bodies) {
     const a = animals.get(id);
-    if (id === 'player' ? state.sleeping || !!state.ride : !a || !sc.explored(Math.round(b.x), Math.round(b.y)))
+    if (
+      id === 'player'
+        ? state.sleeping || !!state.ride || !!state.deck
+        : !a || !sc.explored(Math.round(b.x), Math.round(b.y))
+    )
       continue;
     out.push({ id, ...bodySeen(b.x, b.y, b.z + b.hop, a ? SPECIES[a.species].scale : 1) });
   }
@@ -141,10 +147,35 @@ export function wideIn(
       const [l, t] = P(r[0] / TILE_W, r[1] / TILE_D, 0); // Rechteck ohne Kamera ins Bild
       const [rr, bb] = P(r[2] / TILE_W, r[3] / TILE_D, 0);
       if (rr < 0 || l > sc.width || bb < 0 || t > sc.height) continue; // ganz außerhalb des Bilds
-      const row = Math.max(y, ...boxes.map((b) => Math.ceil(b[1] + b[4] - 1e-6) - 1));
-      out.push({ row, boxes, key: `wide|${x},${y}`, at: [x + 0.5, y + 0.5, world.cell(x, y).h] });
+      out.push({ row: wideRow(y, boxes), boxes, key: `wide|${x},${y}`, at: [x + 0.5, y + 0.5, world.cell(x, y).h] });
     }
   return out;
+}
+
+/** Reihe, in der 2D ein großes Ding mit Anker in Reihe `y` zeichnet: die seiner Vorderkante */
+export const wideRow = (y: number, boxes: readonly Box[]) =>
+  Math.max(y, ...boxes.map((b) => Math.ceil(b[1] + b[4] - 1e-6) - 1));
+
+const EPS = 1e-6;
+
+/**
+ * Die Figur oben auf einer begehbaren Ebene in 2D (`State.deck`, die Krone des Riesenbaums, #161 Aufgabe B3), so wie 3D
+ * sie zeigt: gezeichnet nach dem großen Ding, dessen Oberseite die Ebene ist (auf Höhe `z`; in der Reihe seiner
+ * Vorderkante, nach allem darunter, aber vor allem, was weiter vorn steht und höher ragt), und vor den Quadern, die oben
+ * auf der Ebene vor ihr stehen (Galgen, Birnen am Rand: `after`, 2D malt sie danach noch einmal; nicht Laub, `see`: Das
+ * wird in 3D vor der Figur durchsichtig). Ohne solches Ding in ihrer eigenen Reihe. `x`, `y`: Ecke ihres Felds wie in `Scene.bodies`
+ */
+export function deckOrder(
+  wides: readonly Pick<Wide, 'row' | 'boxes'>[],
+  b: { x: number; y: number; z: number },
+): { row: number; after: Box[] } {
+  const r = BODY.r / 2; // die Figur selbst, schmaler als der großzügige `BODY`
+  const me: Box = [b.x + 0.5 - r, b.y + 0.5 - r, b.z, 2 * r, 2 * r, BODY.h, '', ''];
+  const under = wides.filter((w) => w.boxes.some((q) => Math.abs(q[2] + q[5] - b.z) < EPS));
+  return {
+    row: Math.max(Math.ceil(b.y - EPS), ...under.map((w) => w.row)),
+    after: under.flatMap((w) => w.boxes.filter((q) => q[8] !== 'see' && q[2] >= b.z - EPS && before(me, q))),
+  };
 }
 
 /** Überdecken sich zwei Rechtecke? */

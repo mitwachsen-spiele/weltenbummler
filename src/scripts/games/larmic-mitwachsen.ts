@@ -9,7 +9,7 @@ import { due } from './mitwachsen-waystone';
 import { waystoneSparks } from './mitwachsen-waystone-look';
 import { later } from '../../lib/games/later';
 import { chunkOf } from '../../lib/games/chunks';
-import { projection } from '../../lib/games/front';
+import { LEVEL_H, TILE_D, projection } from '../../lib/games/front';
 import { glide, glideFrac, type Glide } from '../../lib/games/glide-clock';
 import type { World3D as World3DType } from './mitwachsen-3d';
 import {
@@ -993,8 +993,27 @@ class LarmicMitwachsen extends HTMLElement {
     return projection(cam.x + 0.5, cam.y + 0.5, w / 2, h / 2 + 30 * zoom, zoom)(x, y, z);
   }
 
+  /**
+   * Mitte der Kamera: die Figur. In 2D hebt sie sich mit ihr über ihren Boden, wenn sie oben auf einer Ebene steht
+   * (`State.deck`, die Krone des Riesenbaums) oder in einem Fahrzeug fährt, das sie dorthin bringt (`RideBody.rise`, der
+   * Seilzug, #161 Aufgabe B3): So bleibt sie in der Mitte des Bilds wie in 3D, ohne Zoom
+   */
   private camera() {
-    return this.bodies.get('player') ?? { x: this.state.player.x, y: this.state.player.y };
+    const b = this.bodies.get('player');
+    if (!b) return { x: this.state.player.x, y: this.state.player.y };
+    if (this.r3d || !(this.state.deck || seatOf(this.rides)?.rise)) return b;
+    const lift = Math.max(0, b.z - this.world.cell(Math.round(b.x), Math.round(b.y)).h);
+    return { x: b.x, y: b.y - (lift * LEVEL_H) / TILE_D };
+  }
+
+  /**
+   * Boden unter einem Wesen auf dem Feld `t`: auf einer Portal-Plattform etwas höher (Sockel bzw. Mittelfeld); die Figur
+   * oben auf der Krone des Riesenbaums (`State.deck`, #161 Aufgabe B3) auf deren Oberseite
+   */
+  private groundOf(id: string, t: { x: number; y: number }): number {
+    if (id === 'player' && this.state.deck) return this.state.deck.z;
+    const c = this.world.cell(t.x, t.y);
+    return (standHeight(this.world, this.state.openGates, t.x, t.y) ?? c.h) + platformLift(c);
   }
 
   /**
@@ -1017,8 +1036,7 @@ class LarmicMitwachsen extends HTMLElement {
     const poses = postures(this.world, this.state); // Pustewind: zusammenrücken, aufplustern; Eule auf dem Iglu
     for (const [id, t] of targets) {
       const pose = poses.get(id);
-      const c = this.world.cell(t.x, t.y); // auf einer Portal-Plattform etwas höher (Sockel bzw. Mittelfeld)
-      const ground = (standHeight(this.world, this.state.openGates, t.x, t.y) ?? c.h) + platformLift(c);
+      const ground = this.groundOf(id, t);
       const sits =
         id === 'player' && (now < this.sitUntil || this.pose !== 'stand' || (this.listening && !!this.story.playing)); // müde, lesend, zuhörend
       const g = this.greeting(id, now); // kleiner Trick beim ersten Treffen (Lava-Welt)
@@ -1200,7 +1218,7 @@ class LarmicMitwachsen extends HTMLElement {
 
     const bump = t - (this.hops.get('bump') ?? -1e9);
     const shake = !this.reduced.matches && bump < 200 ? Math.sin(bump / 18) * 0.06 * (1 - bump / 200) : 0;
-    const player = this.bodies.get('player')!;
+    const player = this.camera();
     const cam = { x: player.x + shake, y: player.y };
 
     this.pose = restPose(this.state, this.paused(), t - this.lastInput);

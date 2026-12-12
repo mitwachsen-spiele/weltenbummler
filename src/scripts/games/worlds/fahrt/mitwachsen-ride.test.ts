@@ -23,7 +23,8 @@ import { stageOf } from '../../mitwachsen-ride-save';
 import { initialState, type State } from '../../mitwachsen-state';
 import { canStep, standHeight } from '../../mitwachsen-world';
 import { bareOf } from '../../test-worlds';
-import { rideRules, rideTicks } from './mitwachsen-ride';
+import { rideRules } from './mitwachsen-ride';
+import { rideTicks } from './mitwachsen-ride-pace';
 
 const [SLED, TRAIN] = [RIDES.find((r) => r.id === 'schlitten')!, RIDES.find((r) => r.id === 'hoehle')!];
 
@@ -154,6 +155,7 @@ describe('Schleife (RideRoute.loop, die Grubenbahn)', () => {
       ['kran', undefined, undefined, undefined, undefined], // der Hebekran der Lava-Welt (#125 Aufgabe 3)
       ['trage-berg', undefined, undefined, undefined, undefined],
       ['trage-bluete', undefined, undefined, undefined, undefined],
+      ['seilzug', undefined, undefined, undefined, undefined], // der Seilzug auf die Krone der Wald-Welt (#161 Aufgabe B3)
     ]);
     expect(RIDES.filter((r) => r.slide).map((r) => [r.id, r.out, r.pennant, r.loop])).toEqual([
       ['rodel', undefined, undefined, undefined],

@@ -236,8 +236,10 @@ export const RULES: Rule[] = [
     // Flüge (`RideRoute.air`, `oneway`: Glitzi)
     chunks: /\/welt-fahrt\.[\w-]+\.js$/,
     // Gemessen 11,6 KB (#96, Aufgabe 19: sanftes Anfahren und Ankommen, `RideRoute.ease` und lib/games/ramp.ts; vorher
-    // 11,3 KB): unter 3 % Luft, darum Grenze nach gemessen + 10 %
-    budget: 12.8 * 1024,
+    // 11,3 KB): unter 3 % Luft, darum Grenze nach gemessen + 10 %. #161 Aufgabe B3: die begehbare Ebene über den Feldern
+    // (`RideRoute.deck`, der Seilzug auf die Krone des Riesenbaums: oben aussteigen, oben gehen, Halte übereinander)
+    // brachte 13,6 KB (13 947 Bytes; vorher 12,6 KB) über die Grenze von 12,8 KB, darum gemessen + 10 %
+    budget: 15.0 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

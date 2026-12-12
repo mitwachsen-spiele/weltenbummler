@@ -46,15 +46,31 @@ export type Rider = Guided & {
   dozing?: readonly RideId[];
   snored?: { id: RideId; at: number };
   alighted?: { id: RideId; at: number };
+  fetching?: { id: RideId; until: number }; // fährt leer herbei bis zu diesem Takt, so lange steigt niemand ein (Seilzug; nicht gespeichert)
   laps?: Partial<Record<RideId, number>>; // gewählte Runden je Rundfahrt (Zahlensteine; nicht gespeichert, ohne Wahl eine)
   work?: { from: number; to: number; laid?: true }; // ein Bote baut (`Work` in mitwachsen-herald.ts; Bau 2 wartet auf den Zug)
   late?: boolean; // Bettzeit (`State.late`, nur lesen): Die Eichelgondel fährt dann nur noch ihre Runde zu Ende (#147 Aufgabe 8)
+  deck?: OnDeck; // oben auf der Ebene eines Fahrzeugs (`RideRoute.deck`, der Seilzug auf die Krone, #161 Aufgabe B3; nicht gespeichert)
 };
 
 /**
+ * Eine begehbare Ebene über den Feldern (#161 Aufgabe B3: die flache Krone des Riesenbaums, `RideRoute.deck`): ihre Höhe
+ * (Blöcke, wie `Cell.h`) und die Felder, auf denen man oben gehen darf ("x,y"). Die Welt kennt je Feld nur eine Höhe,
+ * darunter bleibt der Boden begehbar; oben ist eine eigene Ebene, die nur die Fahr-Engine kennt
+ */
+export type Deck = { z: number; cells: ReadonlySet<string> };
+
+/**
+ * Die Figur steht oben auf der Ebene eines Fahrzeugs (`Rider.deck`, `State.deck`): welches und in welcher Höhe (das Bild
+ * zeichnet sie dort). Gesetzt beim Aussteigen oben, gelöscht, wenn sie oben wieder einsteigt und es losgeht; nie
+ * gespeichert (nach dem Laden wacht sie ohnehin im Bett auf)
+ */
+export type OnDeck = { ride: RideId; z: number };
+
+/**
  * Ereignisse, die ein Fahrzeug ausgibt: seine eigenen, dazu Warten der folgenden Tiere, Wechsel der Gegend, `bump`
- * (gegen den Laternenpfahl gelaufen, wie gegen jede Wand), `home` (ein Tier zieht nach der Fahrt ein: der Maulwurf nach
- * Bau 2) und, was ein Bote dabei tut (`herald`, `sink`: Tok beginnt Bau 2 am Prellbock; `HeraldEvent` in
+ * (gegen den Laternenpfahl gelaufen, wie gegen jede Wand; oben auf einer Ebene an ihrem Rand), `step` (ein Schritt oben
+ * auf einer Ebene, `RideRoute.deck`), `home` (ein Tier zieht nach der Fahrt ein: der Maulwurf nach Bau 2) und, was ein Bote dabei tut (`herald`, `sink`: Tok beginnt Bau 2 am Prellbock; `HeraldEvent` in
  * mitwachsen-herald.ts, das diese Datei nicht importiert)
  */
 export type RideEvents = {
@@ -65,6 +81,7 @@ export type RideEvents = {
       | { type: 'herald'; what: 'sink'; id: string; x: number; y: number }
       | { type: 'bump' }
       | { type: 'home'; id: string; species: SpeciesId }
+      | { type: 'step'; climb: number }
     )[]
   ): unknown;
 };
@@ -136,6 +153,16 @@ export type RideRoute = {
    * ab ihrem Start (so fahren Glutballon und Topfboot seit je)
    */
   both?: true;
+  /**
+   * Der Halt `out` liegt oben auf einer begehbaren Ebene (`Deck`; der Seilzug auf die flache Krone des Riesenbaums, #161
+   * Aufgabe B3): Beide Halte dürfen übereinander auf demselben Feld liegen (`path` darf ein Feld wiederholen, die Höhe
+   * kennt nur das Bild). Am Halt `out` steigt die Figur auf die Ebene aus (`Rider.deck`, auf ein Feld aus `Vehicle.exit`,
+   * das auf der Ebene liegt); oben geht sie nur über deren Felder (am Rand bleibt sie freundlich stehen, nichts fällt),
+   * Tiere und Dinge darunter stören nicht; oben steigt sie wieder ein, und mit der Abfahrt ist sie nicht mehr oben. Ein
+   * Spielgerät (`RideSpec.ferry`) kommt zur Ebene, auf der die Figur ist, sobald sie höchstens `TAP_REACH` Felder von
+   * seinem Halt dort steht; ein Halt auf der anderen Ebene antwortet ihr nicht
+   */
+  deck?: Deck;
 };
 
 /** Die Fahrzeuge der Pakete `packs`: je Paket seines (`rules.vehicle`) und seine weiteren (`rules.more`) */
