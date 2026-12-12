@@ -20,7 +20,6 @@ import type { Cell, World } from './mitwachsen-world';
 import type { Scored, Sfx } from './sfx';
 import type { Hint } from './mitwachsen-guide';
 import type { PlateLook } from './mitwachsen-plate';
-import type { FrameWish } from './mitwachsen-frame';
 
 /**
  * Quader: x (rechts), y (nach vorn), z (Höhe), Breite, Tiefe, Höhe, Farbe der Seiten und oben, Art in 3D: `see` wird
@@ -269,6 +268,11 @@ export type View2D = {
     at(world: World): readonly (readonly [number, number])[];
     draw(world: World, x: number, y: number): readonly Box[] | null;
   };
+  /**
+   * Wahrzeichen, die als Ganzes aus dem Nebel kommen, sobald eins ihrer Felder erkundet ist (Wald-Welt: das Blätterdach
+   * des Riesenbaums, #161 Aufgabe B1; `revealWhole` in mitwachsen-fog.ts): je Wahrzeichen seine Felder, je Welt fest
+   */
+  landmarks?(world: World): readonly (readonly (readonly [number, number])[])[];
   sky?: Sky;
   /** Himmel hinter der Welt in 2D (drei Streifen von oben), solange die Figur in ihr ist (Grotte), sonst blau */
   heaven?: readonly string[];
@@ -297,11 +301,6 @@ export type View2D = {
     explored: (x: number, y: number) => boolean,
     still?: boolean,
   ): readonly Scored[];
-  /**
-   * Blickrahmen (Wald-Welt: der Riesenbaum, #147 Aufgabe 5): Punkte, die die Kamera bei der Figur auf (x, y, gleitend)
-   * mit ins Bild nimmt, in 2D und 3D (mitwachsen-frame.ts); sonst null. Nicht während einer Fahrt
-   */
-  frame?(world: World, x: number, y: number): FrameWish | null;
   /** Klang der Torplatte vor dem Tor dieser Welt statt des Klonks (Eis-Welt: Klirren; `plateTones` in sfx.ts) */
   clink?: readonly Scored[];
   /** Schmuck der Torplatte vor dem Tor dieser Welt (Eis-Welt: Scholle mit Schneeflocke; wie `GateLook.plate` in 3D) */

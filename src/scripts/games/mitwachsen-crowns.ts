@@ -67,13 +67,15 @@ export type SeenBody = Seen & { readonly id: string };
 /** Was 2D von Figur, Tieren und Fahrzeugen eines Bilds braucht (Teil von `Scene` und `State`) */
 type Bodies = {
   bodies: ReadonlyMap<string, { x: number; y: number; z: number; hop: number }>;
-  rides: readonly { id: string; x: number; y: number; z: number; aloft?: true }[];
+  rides: readonly { id: string; x: number; y: number; z: number; aloft?: true; sheer?: true }[];
   explored(x: number, y: number): boolean;
 };
 
 /**
  * Körper eines Bilds, unter denen Laub durchscheinen soll: die Figur (nicht im Bett, nicht im Fahrzeug), Tiere
- * außerhalb des Nebels (`animals`: Art je Kennung), Fahrzeuge am Boden (in der Luft kommen sie in 2D zuletzt)
+ * außerhalb des Nebels (`animals`: Art je Kennung), Fahrzeuge am Boden (in der Luft kommen sie in 2D zuletzt); nicht,
+ * was selbst durchscheint (`sheer`: Sonnenflecken am Boden der Wald-Welt, seit #161 Aufgabe B1: Unter dem breiten
+ * Blätterdach des Riesenbaums machten sie sonst die ganze Krone durchscheinend)
  */
 export function seenOf(
   state: { sleeping?: boolean; ride?: unknown },
@@ -87,7 +89,7 @@ export function seenOf(
       continue;
     out.push({ id, ...bodySeen(b.x, b.y, b.z + b.hop, a ? SPECIES[a.species].scale : 1) });
   }
-  for (const r of sc.rides) if (!r.aloft) out.push({ id: r.id, ...bodySeen(r.x, r.y, r.z) });
+  for (const r of sc.rides) if (!r.aloft && !r.sheer) out.push({ id: r.id, ...bodySeen(r.x, r.y, r.z) });
   return out;
 }
 
@@ -104,11 +106,18 @@ export function footprint(boxes: readonly Box[]): readonly [number, number, numb
   ];
 }
 
-/** Ist eines der Felder unter den Quadern schon bekannt? (Wie 3D: Dort zeigt der Nebel die Krone über jedem bekannten Feld) */
-function known(boxes: readonly Box[], explored: (x: number, y: number) => boolean): boolean {
-  const [x0, y0, x1, y1] = footprint(boxes);
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (explored(x, y)) return true;
-  return false;
+/**
+ * Ist eines der Felder unter einem der Quader schon bekannt? Je Quader gefragt, nicht im Rechteck um alle (#161 Aufgabe
+ * B1): Das runde Blätterdach des Riesenbaums füllt sein Rechteck nicht, und ein bekanntes Eckfeld daneben zeigte es in 2D,
+ * während 3D (Nebel je Bildpunkt) dort noch nichts zeigt. Ganz aus dem Nebel kommt das Dach mit seinem ersten bekannten
+ * Feld (`View2D.landmarks`, `revealWhole` in mitwachsen-fog.ts), in 2D und 3D zugleich
+ */
+export function known(boxes: readonly Box[], explored: (x: number, y: number) => boolean): boolean {
+  return boxes.some((b) => {
+    const [x0, y0, x1, y1] = footprint([b]);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (explored(x, y)) return true;
+    return false;
+  });
 }
 
 /**

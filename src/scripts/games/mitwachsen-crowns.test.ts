@@ -25,6 +25,7 @@ import {
   seenOf,
   treeCrownAt,
   wideIn,
+  known,
 } from './mitwachsen-crowns';
 import { ROOF_LEFT } from './mitwachsen-home';
 import { TREE_HULL } from './mitwachsen-tree-look';
@@ -153,6 +154,7 @@ describe('Körper eines Bilds in 2D und große Dinge im Bild', () => {
     rides: [
       { id: 'ride:krone', x: 1, y: 1, z: 1 },
       { id: 'ride:flug', x: 1, y: 1, z: 6, aloft: true as const },
+      { id: 'wald:fleck:0', x: 0, y: 0, z: 1, sheer: true as const }, // ein Sonnenfleck scheint selbst durch
     ],
     explored: (x: number) => x < 20,
   };
@@ -162,7 +164,7 @@ describe('Körper eines Bilds in 2D und große Dinge im Bild', () => {
     ['fern', { species }],
   ]);
 
-  it('Figur (wach, zu Fuß), Tiere außerhalb des Nebels, Fahrzeuge am Boden; Größe nach der Art', () => {
+  it('Figur (wach, zu Fuß), Tiere außerhalb des Nebels, Fahrzeuge am Boden (nicht, was selbst durchscheint); Größe nach der Art', () => {
     const seen = seenOf({}, sc, animals);
     expect(seen.map((s) => s.id)).toEqual(['player', 'fuchs-1', 'ride:krone']);
     expect(seen[0]).toEqual({ id: 'player', ...bodySeen(0, 0, 1.2) });
@@ -194,6 +196,13 @@ describe('Körper eines Bilds in 2D und große Dinge im Bild', () => {
     expect(footprint([crown])).toEqual([-2, -4, 3, 1]);
     const back = wideIn([view], world, { width: 800, height: 600, explored: (x, y) => x === 3 && y === -4 }, P);
     expect(back.map((w) => w.key)).toEqual(['wide|0,0']);
+    // je Quader gefragt, nicht im Rechteck um alle: ein bekanntes Feld in der Lücke zwischen zwei Quadern zeigt nichts
+    const pair: Box[] = [
+      [0, 0, 6, 1, 1, 1, '#000000', '#000000', 'see'],
+      [4, 4, 6, 1, 1, 1, '#000000', '#000000', 'see'],
+    ];
+    expect(known(pair, (x, y) => x === 4 && y === 0)).toBe(false);
+    expect(known(pair, (x, y) => x === 4 && y === 4)).toBe(true);
     const none = { wide: { at: () => [[0, 0]] as const, draw: () => null } };
     expect(wideIn([none], world, { width: 800, height: 600, explored: () => true }, P)).toEqual([]);
   });

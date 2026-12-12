@@ -106,7 +106,6 @@ import {
   glowHalo,
   modelExtent,
 } from './mitwachsen-fine-2d';
-import type { Fit3D } from './mitwachsen-frame';
 import { HaloPass, type HaloLit, type HaloView } from './mitwachsen-halo';
 import {
   CROWN_GHOST,
@@ -139,10 +138,6 @@ export type Scene = {
   height: number;
   zoom: number;
   cam: { x: number; y: number };
-  /** Mitte der 2D-Ansicht, wenn ein Blickrahmen sie von der Figur rückt (mitwachsen-frame.ts), sonst wie `cam` */
-  view?: { x: number; y: number };
-  /** Blickrahmen der 3D-Kamera (mitwachsen-frame.ts): Abstandsfaktor und Rücken des Blickpunkts, sonst wie immer */
-  frame3d?: Fit3D;
   bodies: Map<string, Body>; // Tiere nach Kennung, die Figur unter 'player'
   gates: Map<GateId, number>; // Öffnung 0…1 je Tor
   night: number; // 0 Tag … 1 Nacht
@@ -234,6 +229,8 @@ export class Renderer {
   private seen: SeenBody[] = [];
   /** Körper, die in diesem Bild unter Laub liegen (`View2D.crowns`): Sie kommen am Ende noch einmal obenauf */
   private hidden = new Set<string>();
+  /** Kamera des letzten Bilds (Mitte, Zoom): Prüfstein für Tests, dass keine Welt zoomt (#161 Aufgabe B1) */
+  eye: { x: number; y: number; zoom: number } | null = null;
   /** Zeichenteile je Welt aus ihrem Welt-Paket (nach ihrem Tor, ein Paket ohne eigene Welt nach seiner Kennung), sobald es geladen ist */
   views = new Map<GateId | PackId, View2D>();
   private at: DecoAt = { now: 0, reduced: false, picked: {}, packs: {} };
@@ -266,16 +263,16 @@ export class Renderer {
   draw(world: World, state: State, sc: Scene) {
     const { ctx } = this;
     const z = sc.zoom;
-    const eye = sc.view ?? sc.cam; // Mitte des Bilds: die Figur, außer ein Blickrahmen rückt sie
-    const P = projection(eye.x + 0.5, eye.y + 0.5, sc.width / 2, sc.height / 2 + 30 * z, z);
+    const P = projection(sc.cam.x + 0.5, sc.cam.y + 0.5, sc.width / 2, sc.height / 2 + 30 * z, z);
+    this.eye = { x: sc.cam.x, y: sc.cam.y, zoom: z };
     this.dpr = ctx.getTransform().a || 1;
     this.sky(sc);
 
     const cols = Math.ceil(sc.width / 2 / (TILE_W * z)) + 1;
-    const x0 = Math.floor(eye.x) - cols,
-      x1 = Math.ceil(eye.x) + cols;
-    const y0 = Math.floor(eye.y - sc.height / 2 / (TILE_D * z)) - 2;
-    const y1 = Math.ceil(eye.y + (sc.height / 2 + 4 * LEVEL_H * z) / (TILE_D * z)) + 2;
+    const x0 = Math.floor(sc.cam.x) - cols,
+      x1 = Math.ceil(sc.cam.x) + cols;
+    const y0 = Math.floor(sc.cam.y - sc.height / 2 / (TILE_D * z)) - 2;
+    const y1 = Math.ceil(sc.cam.y + (sc.height / 2 + 4 * LEVEL_H * z) / (TILE_D * z)) + 2;
 
     // Wesen nach der Reihe, in der sie gezeichnet werden: beim Gehen nach vorn schon in der Zielreihe. Im Fahrzeug
     // sitzt die Figur in seinem Modell, im Bett liegt sie im Bett

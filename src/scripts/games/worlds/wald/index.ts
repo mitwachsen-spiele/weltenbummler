@@ -29,7 +29,8 @@
 // (`dawn`); sein Umriss in „Noch nicht“ (`outlines`). Bild und Ton in mitwachsen-specht-look.ts. Das Spiel holt dieses
 // Paket schon vor dem Tor, sobald der Specht kommen kann (`waldWanted`, nur mit dem Schalter). Aufgabe 10: der Klangstein
 // an der Ankunft (`WALD.gateStone`, im Grundriss) erzählt die Geschichte „Am offenen Spechtbaum“. Alle Töne des Pakets
-// stehen in einer Liste im Plan (Aufgabe 11, geprüft durch mitwachsen-wald-toene.test.ts).
+// stehen in einer Liste im Plan (Aufgabe 11, geprüft durch mitwachsen-wald-toene.test.ts). #161 Aufgabe B1: der
+// Riesenbaum als flaches, breites, grünes Blätterdach (mitwachsen-wald-baum-look.ts), kein Zoom der Kamera mehr.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';

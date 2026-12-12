@@ -87,16 +87,19 @@ export const WALD = {
     /** die große Wurzel nach Westen: fest von quer −4 bis `to`, außer im Bogen (`from` … `from` − 2), dort begehbar */
     arch: { v: 0, to: -10, from: -6 },
     /**
-     * Die Krone (Aufgabe 3): ein feines Modell in Stufen, golden und orange, über dem Stamm ab `base` Blöcken über dem
-     * Hügel bis `top`, nie weiter als `r` Felder von der Mitte des Stamms (Hülle `RIESEN_HULL`); so bleibt sie über dem
-     * Hügel, weg vom Ringweg und von der Station der Eichelgondel. Seit Aufgabe 5 niedrig (vorher 5 bis 11,5 Blöcke):
-     * Die Kamera des Spiels schaut 55° von oben und zeigt vor der Figur nur gut 6 Blöcke Höhe, vom hohen Baum sah man
-     * nur die Krone von oben oder eine Wand aus Rinde (Rückmeldung des Vaters vom 11.12.2026). Jetzt sieht man Wurzeln,
-     * Stamm und Krone zusammen (mitwachsen-wald-blick.test.ts); er bleibt das Größte der Welt: höher als jeder Baum und
-     * der hohle Baum am Bett, zwölf Felder breit. Die Spechtlöcher (`holes`, ein Loch je junger Specht, Aufgabe 4)
-     * sitzen am Stamm auf `holeAt` Blöcken, unter der Krone
+     * Die Krone (seit #161 Aufgabe B1, Rückmeldung des Vaters vom 12.12.2026 „flacher, aber breiter … schön grün“): ein
+     * breites, flaches Blätterdach in Grüntönen über dem ganzen Hügel, wie ein Schirm. Ihre Unterseite liegt `base`
+     * Blöcke über dem Hügel (Figur und Tiere laufen darunter, wie unter den kleinen Bäumen wird das Laub über ihnen
+     * durchscheinend), ihre Oberseite ist ganz eben auf `top` Blöcken: Dort soll man mit dem Seilzug hinauf und
+     * herumlaufen (#161 Aufgabe B3). Sie deckt jedes Feld, dessen Mitte höchstens `r` Felder von der Mitte des Stamms
+     * liegt (20 Felder breit, bis an den Rand des Hügels), außer zum Tor hin: Felder, deren Mitte mehr als `cut` Felder vom Stamm zum Tor hin liegt,
+     * bleiben frei, dort stehen die Station der Eichelgondel unter freiem Himmel und ihre Gerade beim Ab- und Aufsetzen.
+     * Sie bleibt das Größte der Welt (mehr Fläche als alles andere, höher als jeder feine Baum) und liegt ganz über dem
+     * Hügel, weg vom Ringweg. Bis #161 war sie golden und hoch (zuletzt 2,4 bis 6,4 Blöcke, zwölf Felder breit), die
+     * Kamera rückte dafür zurück; das Zoomen ist wieder heraus. Die Spechtlöcher (`holes`, ein Loch je junger Specht,
+     * Aufgabe 4) sitzen am Stamm auf `holeAt` Blöcken, unter der Krone
      */
-    crown: { r: 6, base: 2.4, top: 6.4 },
+    crown: { r: 9.6, cut: 6, base: 2.5, top: 3.6 },
     holes: 4,
     holeAt: 0.8,
   },
@@ -109,11 +112,11 @@ export const WALD = {
    * Die Eichelgondel (Aufgabe 6, Entwurf E „Rundfahrt: die Eichelgondel“; Regeln in
    * worlds/wald/mitwachsen-gondel.ts): Sie steht auf der Station (`station.at`), davor zur Ankunft hin die drei
    * Baumscheiben der Runden `stones` (1 bis 3, auf der Station). Die Runde `loop` als Wegpunkte, gerundet zu Bögen: vom
-   * Halt nach rechts zum Biberdamm, den Bach hinauf, im Bogen hinter der Krone des Riesenbaums herum (mindestens 6,5
-   * Felder von der Mitte des Stamms, außerhalb der Hülle der Krone), über die Blätterlichtung und von links zurück auf
-   * die Station; geschlossen, ohne Kreuzung, an der Station ohne Knick (sie kommt auf derselben Geraden an, auf der sie
-   * losfährt: zwischen zwei Runden dreht sie nicht). Diese Gerade läuft quer zum Stamm in der Reihe der Station: So
-   * bleibt die Gondel beim Ab- und Aufsetzen vor der Krone, die mit Ästen bis 6 Felder (Schachbrett) um den Stamm reicht.
+   * Halt nach rechts zum Biberdamm, den Bach hinauf, im Bogen hinter der Krone des Riesenbaums herum (fast 10 Felder
+   * von der Mitte des Stamms, am Rand des Blätterdachs vorbei, #161 Aufgabe B1), über die Blätterlichtung und von links
+   * zurück auf die Station; geschlossen, ohne Kreuzung, an der Station ohne Knick (sie kommt auf derselben Geraden an,
+   * auf der sie losfährt: zwischen zwei Runden dreht sie nicht). Diese Gerade läuft quer zum Stamm in der Reihe der
+   * Station: So bleibt die Gondel beim Ab- und Aufsetzen vor der Krone, die zum Tor hin nur bis `tree.crown.cut` reicht.
    * Darum liegt die Krone in der Mitte der drei Höhepunkte `marks` (1 Biberdamm, 2 Riesenkrone, 3 Blätterlichtung; der
    * Entwurf zählt die Krone zuerst, doch jede Runde, die mit ihr beginnt und zum Damm geht, kreuzt sich oder wendet an
    * der Station): je die Stelle, an deren nächstem Feld der Runde die Gondel langsamer wird, wer dort antwortet (`who`,
@@ -337,10 +340,17 @@ export const WALD_COLORS = {
   mossSeam: '#8fbf5a',
   mist: '#dfe8d9',
   /**
-   * Krone des Riesenbaums (Aufgabe 3): nur Gold und Orange, kein Herbstrot (Entscheidung 6); unten dunkel, oben hell.
-   * Dazu das Dunkel der Spechtlöcher mit hellerem Rand, das Baumhaus über dem Waldbett (Holz, Dach aus Rinde, Fenster
-   * und Laterne in warmem Licht `#fff2a8`, Entwurf D) und seine grüne Krone, die Blätterdecke auf dem Bett
+   * Krone des Riesenbaums (seit #161 Aufgabe B1 grün statt golden): Unterseite und Fransen dunkel (`crownUnder`), Seite
+   * (`crownSide`), oben in drei Tönen gewürfelt (`crown`) mit Blätterbüscheln und hellen Lichtflecken (`crownLight`),
+   * satter und kühler als der Waldboden (sonst sah sie von oben aus wie Wiese). Gold und Orange bleiben
+   * für fallende Blätter (Blätterwind, das goldene Blatt der Nacht). Dazu das Dunkel der Spechtlöcher mit hellerem Rand,
+   * das Baumhaus über dem Waldbett (Holz, Dach aus Rinde, Fenster und Laterne in warmem Licht `#fff2a8`, Entwurf D) und
+   * seine grüne Krone, die Blätterdecke auf dem Bett
    */
+  crown: ['#2f7a36', '#38863c', '#429343'] as const, // satter und kühler als der helle Waldboden, damit sie sich abhebt
+  crownSide: '#286b2f',
+  crownUnder: '#1d4e23',
+  crownLight: '#5fae4f',
   gold: ['#c9962a', '#e0b23c', '#f0cc5a', '#f8e08a'] as const,
   orange: ['#c98f30', '#e2a843'] as const, // Bernstein-Orange: Rot überwiegt nie deutlich vor Grün
   hole: '#2e2116',
