@@ -2646,12 +2646,14 @@ test('Spiel: Rand der Wald-Welt sichtbar und freundlich, ohne Fehler', { tag: '@
   expect(errors).toEqual([]);
 });
 
-// Feine Bäume der Wald-Welt (#147 Aufgabe 3): Der Riesenbaum trägt seine goldene Krone, in 2D und 3D. Steht die Figur
-// gleich hinter dem Stamm unter der Krone (von der Kamera aus verdeckt), bleibt sie zu sehen: Am selben Punkt der Welt
-// sieht das Bild anders aus, je nachdem ob die Figur dort steht oder ein Feld daneben (wäre die Krone dicht, sähe man
-// beide Male nur Laub). Ohne Fehler
+// Feine Bäume der Wald-Welt (#147 Aufgabe 3, seit #161 Aufgabe B1 flach, breit und grün): Der Riesenbaum trägt sein
+// grünes Blätterdach, in 2D und 3D. Die Kamera zoomt nirgends (das Zoomen aus #147 Aufgabe 5 ist heraus): Ein Block
+// Höhe an der Figur ist am Bett, vor dem Baum und unter der Krone gleich groß im Bild. Steht die Figur gleich hinter dem
+// Stamm unter der Krone (von der Kamera aus verdeckt), bleibt sie zu sehen: Am selben Punkt der Welt sieht das Bild
+// anders aus, je nachdem ob die Figur dort steht oder ein Feld daneben (wäre die Krone dicht, sähe man beide Male nur
+// Laub). Ohne Fehler
 test(
-  'Spiel: Riesenbaum mit goldener Krone, die Figur hinter dem Stamm bleibt sichtbar, ohne Fehler',
+  'Spiel: Riesenbaum mit flacher grüner Krone, ohne Zoom, die Figur unter der Krone bleibt sichtbar, ohne Fehler',
   { tag: '@3d' },
   async ({ page }) => {
     const errors = watchErrors(page);
@@ -2670,7 +2672,8 @@ test(
     await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
     await ticks(page, 10);
     // der Stamm: oberste Reihe und linke Spalte; dahinter (Norden) zwei freie Felder nebeneinander (die große Wurzel
-    // liegt je nach Lage der Welt woanders), davor (Süden) ein freies Feld mit Blick auf die Krone
+    // liegt je nach Lage der Welt woanders), davor (Süden) ein freies Feld mit Blick auf die Krone (zwei Reihen vor dem
+    // Stamm: weiter weg liegt sie samt ihrer Höhe oben über dem Bild)
     const tree = await game.evaluate((node) => {
       const el = node as unknown as Game;
       const { x: px, y: py } = el.state.player;
@@ -2680,7 +2683,7 @@ test(
       const [x0, y0] = at!;
       const free = (x: number, y: number) => !el.world.cell(x, y).solid && el.world.realm(x, y) === 'wald';
       const back = [1, 2, 3, 0, 4].find((d) => free(x0 + d, y0 - 1) && free(x0 + d + 1, y0 - 1));
-      const front = [2, 3, 1, 4].find((d) => free(x0 + d, y0 + 9));
+      const front = [2, 3, 1, 4].find((d) => free(x0 + d, y0 + 8));
       const bx = back === undefined ? null : x0 + back;
       return { x0, y0, h: el.world.cell(x0, y0).h, bx, fx: front === undefined ? null : x0 + front };
     });
@@ -2729,19 +2732,27 @@ test(
         sum += Math.hypot(a[i]! - b[i]!, a[i + 1]! - b[i + 1]!, a[i + 2]! - b[i + 2]!);
       return sum / 81;
     };
-    // vor dem Baum: das vordere Büschel der Krone golden (Rot und Grün weit über Blau, Rot nie weit über Grün: kein
-    // Herbstrot); seit Aufgabe 5 sitzt die Krone niedrig (ab 2,4 Blöcken über dem Hügel) und vorn knapp über der Front
-    // des Stamms
-    // ohne Tiere: Steht eins unter der niedrigen Krone, zeichnet 2D sie durchscheinend (Aufgabe 3)
+    // ohne Tiere: Steht eins unter der Krone, zeichnet 2D das Laub über ihm durchscheinend (Aufgabe 3)
     await game.evaluate((node) => {
       const el = node as unknown as { state: { animals: unknown[] } };
       el.state = { ...el.state, animals: [] };
     });
-    const [top] = await colorsAt({ x: tree.fx!, y: tree.y0 + 9 }, [[tree.x0 + 3.9, tree.y0 + 6.2, tree.h + 2.4 + 0.8]]);
-    const gold = mean(top!);
-    expect(gold[0]! - gold[2]!, JSON.stringify(gold)).toBeGreaterThan(40);
-    expect(gold[1]! - gold[2]!, JSON.stringify(gold)).toBeGreaterThan(20);
-    expect(gold[0]! - gold[1]!, JSON.stringify(gold)).toBeLessThan(60);
+    /** So groß ist ein Block Höhe an der Figur im Bild (Bildpunkte): gleich überall, wenn die Kamera nicht zoomt */
+    const scale = () =>
+      game.evaluate((node) => {
+        const el = node as unknown as Game;
+        const { x, y } = el.state.player;
+        const z = el.world.cell(x, y).h;
+        const [a, b] = [el.project(x + 0.5, y + 0.5, z), el.project(x + 0.5, y + 0.5, z + 1)];
+        return Math.hypot(a[0] - b[0], a[1] - b[1]);
+      });
+    const atBed = await scale(); // die Figur wacht am Waldbett auf
+    const [top] = await colorsAt({ x: tree.fx!, y: tree.y0 + 8 }, [[tree.x0 + 3.9, tree.y0 + 6.6, tree.h + 3.8]]);
+    const atFront = await scale();
+    // vor dem Baum: oben auf dem Blätterdach grün (Grün weit über Rot und Blau), nicht gelb-orange wie bis #161
+    const green = mean(top!);
+    expect(green[1]! - green[0]!, JSON.stringify(green)).toBeGreaterThan(30);
+    expect(green[1]! - green[2]!, JSON.stringify(green)).toBeGreaterThan(30);
     // hinter dem Stamm unter der Krone
     const behind = { x: tree.bx!, y: tree.y0 - 1 };
     const body: [number, number, number] = [behind.x + 0.5, behind.y + 0.5, tree.h + 0.8]; // Brust der Figur
@@ -2750,8 +2761,13 @@ test(
       const { renderer } = node as unknown as Game;
       return { hidden: [...renderer.hidden], wide: renderer.wide.map((w) => w.key) };
     });
+    const atBehind = await scale();
     const [without] = await colorsAt({ x: behind.x + 1, y: behind.y }, [body]);
     const seen = JSON.stringify({ figure: apart(withFigure!, without!), drawn });
+    // kein Zoom: am Bett, vor dem Baum und unter der Krone ist ein Block an der Figur gleich groß im Bild
+    const scales = JSON.stringify({ atBed, atFront, atBehind });
+    expect(atBed, scales).toBeGreaterThan(10);
+    for (const s of [atFront, atBehind]) expect(Math.abs(s / atBed - 1), scales).toBeLessThan(0.02);
     if (webgl) {
       // 3D: Durch Stamm und Krone sieht die Kamera die Figur (Durchblick um die Sichtlinie): Am Punkt ihrer Brust hängt
       // das Bild davon ab, ob sie dort steht oder ein Feld daneben

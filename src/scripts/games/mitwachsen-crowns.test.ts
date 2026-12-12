@@ -153,6 +153,7 @@ describe('Körper eines Bilds in 2D und große Dinge im Bild', () => {
     rides: [
       { id: 'ride:krone', x: 1, y: 1, z: 1 },
       { id: 'ride:flug', x: 1, y: 1, z: 6, aloft: true as const },
+      { id: 'wald:fleck:0', x: 0, y: 0, z: 1, sheer: true as const }, // ein Sonnenfleck scheint selbst durch
     ],
     explored: (x: number) => x < 20,
   };
@@ -162,7 +163,7 @@ describe('Körper eines Bilds in 2D und große Dinge im Bild', () => {
     ['fern', { species }],
   ]);
 
-  it('Figur (wach, zu Fuß), Tiere außerhalb des Nebels, Fahrzeuge am Boden; Größe nach der Art', () => {
+  it('Figur (wach, zu Fuß), Tiere außerhalb des Nebels, Fahrzeuge am Boden (nicht, was selbst durchscheint); Größe nach der Art', () => {
     const seen = seenOf({}, sc, animals);
     expect(seen.map((s) => s.id)).toEqual(['player', 'fuchs-1', 'ride:krone']);
     expect(seen[0]).toEqual({ id: 'player', ...bodySeen(0, 0, 1.2) });

@@ -247,7 +247,7 @@ function splashBodies(world: World, t: number): RideBody[] {
   });
 }
 
-/** An der Riesenkrone (Höhepunkt 2): sechs goldene Blätter rieseln neben der Gondel aus der Krone und sinken pendelnd */
+/** An der Riesenkrone (Höhepunkt 2): sechs grüne Blätter rieseln neben der Gondel aus der Krone und sinken pendelnd (seit #161 grün wie die Krone) */
 function trickleBodies(spot: Spot, t: number): RideBody[] {
   return Array.from({ length: 6 }, (_, i): RideBody | null => {
     const q = (t - i * 0.08) / 0.6;
@@ -256,12 +256,12 @@ function trickleBodies(spot: Spot, t: number): RideBody[] {
     const dy = ((i * 53) % 5) / 2.5 - 1;
     return {
       id: `${KRONE_ID}:blatt:${i}`,
-      key: `krone:goldblatt:${i % 4}`,
+      key: `krone:blatt:${i % 4}`,
       x: spot.x + dx + 0.25 * Math.sin(q * 7 + i),
       y: spot.y + dy * 0.8,
       z: spot.z + GONDEL_SIZE.top - 2.4 * q,
       dir: 's',
-      parts: leafParts(C.gold[i % 4]!),
+      parts: leafParts([...C.crown, C.crownLight][i % 4]!),
       foot: 0,
     };
   }).filter((b): b is RideBody => b !== null);

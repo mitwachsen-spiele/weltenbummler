@@ -61,7 +61,7 @@ import {
   stoneScore,
   topOf,
 } from './mitwachsen-gondel-look';
-import { riesenCentre, waldCanopy } from './mitwachsen-wald-baum-look';
+import { RIESEN_HULL, crownDeck, riesenCentre, underCrown, waldCanopy } from './mitwachsen-wald-baum-look';
 import { decoCells } from './mitwachsen-wald-orte';
 import { view } from './view-2d';
 import { view3d } from './view-3d';
@@ -190,9 +190,8 @@ describe('Eichelgondel: Lage', () => {
         expect(reach.has(key(p))).toBe(true);
       }
       // die Station liegt an der Seite zur Ankunft hin vor dem Stamm, unter freiem Himmel (nicht unter der Krone)
-      const c = riesenCentre(w)!;
-      const r = WALD.tree.crown.r;
-      expect(Math.max(Math.abs(halt[0] + 0.5 - c[0]), Math.abs(halt[1] + 0.5 - c[1]))).toBeGreaterThan(r + 0.5);
+      const deck = new Set(crownDeck(w)!.cells.map(key));
+      for (const p of [halt, ...stones]) expect(deck.has(key(p))).toBe(false);
       // über 20 Felder vom Bett (eigener Ort, Entwurf E)
       const [bx, by] = w.homes.wald.bed;
       expect(Math.hypot(halt[0] - bx, halt[1] - by)).toBeGreaterThan(20);
@@ -258,10 +257,14 @@ describe('Eichelgondel: Lage', () => {
         );
         const z = heightAt(r, w, p);
         const [cx, cy] = [x + 0.5, y + 0.5];
-        // Krone samt Ästen: höchstens `crown.r` Felder (Schachbrett) von der Mitte des Stamms, über dem Stamm
-        const off = Math.max(Math.abs(cx - c[0]), Math.abs(cy - c[1])) - hw;
+        // Krone (seit #161 Aufgabe B1 ein flaches Blätterdach, `underCrown`) samt Fransen und Ästen darunter: Kein Feld
+        // unter der Gondel gehört zum Dach, solange sie auf seiner Höhe ist (darüber hinweg dürfte sie)
         closest = Math.min(closest, Math.hypot(cx - c[0], cy - c[1]));
-        if (off <= WALD.tree.crown.r && z + GONDEL_SIZE.stem > c[2] + WALD.tree.crown.base - 0.5)
+        const { base, top } = WALD.tree.crown;
+        const level = z + GONDEL_SIZE.stem > c[2] + base - 0.5 && z < c[2] + top;
+        const out = w.gates.get('wald')!.out;
+        const corners = [-hw, hw].flatMap((dx) => [-hw, hw].map((dy) => [cx + dx - c[0], cy + dy - c[1]] as const));
+        if (level && corners.some(([u, v]) => underCrown(Math.floor(u) + 0.5, Math.floor(v) + 0.5, out)))
           bad.push(`Krone bei ${p}`);
         // feine Bäume: die Unterkante über jeder Krone, deren Hülle sie überdeckt
         for (let gy = Math.floor(cy - hw - 1.5); gy <= Math.floor(cy + hw + 1.5); gy++)
@@ -752,7 +755,7 @@ describe('Eichelgondel: Bild', () => {
       else {
         const [px, py] = [start.bird.x + 0.5, start.bird.y + 0.5];
         const off = Math.max(Math.abs(px - c[0]), Math.abs(py - c[1]));
-        if (off > WALD.tree.crown.r || off < 3) bad.push(`Anfang ${off.toFixed(1)} Felder vom Stamm`);
+        if (off > RIESEN_HULL.x[1] || off < 3) bad.push(`Anfang ${off.toFixed(1)} Felder vom Stamm`);
         const [gx, gy] = [start.b.x + 0.5, start.b.y + 0.5];
         if (Math.hypot(px - gx, py - gy) >= Math.hypot(c[0] - gx, c[1] - gy))
           bad.push('nicht auf der Seite der Gondel');
@@ -777,7 +780,7 @@ describe('Eichelgondel: Bild', () => {
       }
       // am Ende wieder in der Krone, danach fort
       const end = at(0.999).bird;
-      if (end && Math.max(Math.abs(end.x + 0.5 - c[0]), Math.abs(end.y + 0.5 - c[1])) > WALD.tree.crown.r)
+      if (end && Math.max(Math.abs(end.x + 0.5 - c[0]), Math.abs(end.y + 0.5 - c[1])) > RIESEN_HULL.x[1])
         bad.push('am Ende nicht zurück in der Krone');
       if (at(1.01).bird) bad.push('nach dem Höhepunkt noch da');
       expect(bad).toEqual([]);
