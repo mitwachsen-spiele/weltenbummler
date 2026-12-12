@@ -176,15 +176,13 @@ function ride(
 }
 
 describe('Der alte Specht: Schlüssel und Auslöser', () => {
-  it('er ist der Schlüssel des Tors im Spechtbaum nach der Lava-Welt, nur mit dem Schalter; aus bleibt es zu', () => {
+  it('er ist der Schlüssel des Tors im Spechtbaum nach der Lava-Welt, freigeschaltet seit Aufgabe 12 (ohne Blick hinein)', () => {
+    tryLive('wald', false); // der Blick hinein ändert nichts: `WALD_LIVE` ist an
     expect(keyOf('wald')).toBe('specht');
     expect(GATES.find((g) => g.id === 'wald')?.opens).toEqual({ key: 'specht', after: 'lava' });
     expect(keyInPlay('wald', ['eis', 'hoehle', 'wolken'])).toBe(false);
     expect(keyInPlay('wald', [...OPEN_GATES])).toBe(true);
-    tryLive('wald', false);
-    expect(keyOf('wald')).toBeUndefined();
-    expect(GATES.find((g) => g.id === 'wald')?.opens).toBe('never');
-    expect(waldWanted({ openGates: [...OPEN_GATES], met: ALL_MET })).toBe(false);
+    expect(waldWanted({ openGates: [...OPEN_GATES], met: ALL_MET })).toBe(true);
   });
 
   it('getroffen genügt, samt Wolken- und Lava-Welt; Wald-Arten braucht es nicht; das Tor muss zu sein', () => {
@@ -373,10 +371,11 @@ describe('Der alte Specht: Nacht und Morgen', () => {
     expect(torAsleep(evening.s)).toBe(true);
   });
 
-  it('ohne Schalter kommt er nie, und die Baumscheibe zeigt nichts von ihm', () => {
+  it('vor der Lava-Welt kommt er nie, auch wenn jede Art getroffen ist, und die Baumscheibe zeigt nichts von ihm', () => {
+    // bis Aufgabe 12 prüfte dieser Fall den Schalter (aus: nie); seitdem ist es die Reihe der Welten (`after: 'lava'`)
     const w = worldFor(7);
-    const s = awake(w, 'lichtung');
-    tryLive('wald', false);
+    const s = { ...awake(w, 'lichtung'), openGates: ['eis', 'hoehle', 'wolken'] as State['openGates'] };
+    expect(waldWanted(s)).toBe(false);
     const night = sleepThere(s, w);
     expect(spechtOf(night.s.packs)).toBeUndefined();
     expect(lacks(night.s, 'wald')).toBeUndefined();

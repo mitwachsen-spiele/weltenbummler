@@ -157,12 +157,14 @@ describe('Start auf der Lichtung', () => {
           expect(standHeight(w, [], x, y)).toBeNull();
         }
         // das Eistor öffnet der Pinguin, das Höhlentor Tok, das Wolkentor Glitzi (seit der Freischaltung, Lieferung 4),
-        // das Lavator Pünktchen (seit der Freischaltung der Lava-Welt, Aufgabe 12 von #96)
+        // das Lavator Pünktchen (seit der Freischaltung der Lava-Welt, Aufgabe 12 von #96), das Tor im Spechtbaum der
+        // alte Specht (seit der Freischaltung der Wald-Welt, Aufgabe 12 von #147)
         const opens = {
           eis: { key: 'pinguin' },
           hoehle: { key: 'tok', after: 'eis' },
           wolken: { key: 'drache', after: 'hoehle' },
           lava: { key: 'salamander', after: 'wolken' },
+          wald: { key: 'specht', after: 'lava' },
         } as Record<string, unknown>;
         expect(g.opens).toEqual(opens[g.id] ?? 'never');
       }
@@ -477,10 +479,11 @@ describe('Welt-Pakete', () => {
 
     it(`Seed ${seed}: Hinter dem Höhlentor steht ohne Paket eine Felswand, mit Paket die Grotte`, () => {
       // gebaut hinter den vier Toren mit Welt: Eisklippe, Wolkenklippe (seit der Freischaltung), Klippe der Lava-Welt
-      // (seit ihrer Freischaltung, Aufgabe 12 von #96) und Felswand
-      expect(bare.worlds).toEqual(['eis', 'wolken', 'lava', 'hoehle']);
+      // (seit ihrer Freischaltung, Aufgabe 12 von #96), Klippe der Wald-Welt (seit ihrer Freischaltung, Aufgabe 12 von #147)
+      // und Felswand
+      expect(bare.worlds).toEqual(['eis', 'wolken', 'lava', 'wald', 'hoehle']);
       expect(bare.spotsOf('hoehle')).toEqual([]);
-      expect(crossings(bare).map((c) => c.gate.id)).toEqual(['eis', 'wolken', 'lava', 'hoehle']);
+      expect(crossings(bare).map((c) => c.gate.id)).toEqual(['eis', 'wolken', 'lava', 'wald', 'hoehle']);
       expect(bare.homes.hoehle.realm).toBe('hoehle'); // ein Zuhause hat sie trotzdem (TypeScript verlangt es)
       const gate = bare.gates.get('hoehle')!;
       // gleich hinter der Mündung des Gangs: drei Reihen Fels, Reihe für Reihe höher, so breit wie Gang und Türme

@@ -2,10 +2,12 @@
 // früheren Welten (Wolken- und Lava-Welt) und die Grotte dort, wo sie ohne ihn liegen. Die Grotte steht in `REGIONS`
 // nach ihm; er meidet, was sie ohne ihn belegt (`takenAfter`), auch wenn er dafür neben seinen Gang rückt, und dann
 // sucht sie ihren Platz, als gäbe es ihn nicht. Gezählt mit `kesselPlace` (ohne die Welt zu bauen), im tiefen Lauf über
-// alle Seeds 1–900. Hier im Kern statt in worlds/wald/, wie mitwachsen-lava-weg.test.ts.
-import { afterAll, describe, expect, it } from 'vitest';
+// alle Seeds 1–900. Hier im Kern statt in worlds/wald/, wie mitwachsen-lava-weg.test.ts. Seit der Freischaltung
+// (Aufgabe 12, `WALD_LIVE` an) nimmt `tryLive('wald', false)` nur den Blick hinein zurück; die Welt ohne Wald baut dieser
+// Test deshalb mit `withoutLive('wald', …)`, damit der Vergleich nicht leer läuft.
+import { describe, expect, it } from 'vitest';
+import { withoutLive } from '../../data/games/mitwachsen-live';
 import type { GateId, Point } from '../../data/games/mitwachsen';
-import { tryLive } from '../../data/games/mitwachsen-live';
 import { DIRS } from '../../lib/games/front';
 import { canStep, createWorld, kesselPlace, type World } from './mitwachsen-world';
 import {
@@ -19,8 +21,6 @@ import {
   seedRange,
   seedsFor,
 } from './test-worlds';
-
-afterAll(() => tryLive('wald', false));
 
 /**
  * Seeds, in denen Wolken- oder Lava-Welt in Aufgabe 0 wegen einer Gegend `wald` neben ihren Gang rückten (Wege vom Gang
@@ -58,9 +58,7 @@ function both(seed: number, pack: typeof HOEHLE_PACK) {
     const p = kesselPlace(seed, pack) as { bed: Point; cells: readonly Point[]; side?: number };
     return `${key(p.bed)} ${p.side ?? 0} ${p.cells.length} ${p.cells.map(key).join(';')}`;
   };
-  tryLive('wald', false);
-  const without = where();
-  tryLive('wald');
+  const without = withoutLive('wald', where);
   return { without, within: where() };
 }
 
@@ -122,9 +120,7 @@ describe('Die Grotte liegt mit dem Wald, wo sie ohne ihn liegt (`yieldsClear`)',
       const bad: string[] = [];
       for (const seed of seeds) {
         const [, max] = GROTTE_MOVES.get(seed)!; // die Seeds kommen aus `GROTTE_MOVES`
-        tryLive('wald', false);
-        const without = grotteWalk(createWorld(seed, [HOEHLE_PACK]));
-        tryLive('wald');
+        const without = withoutLive('wald', () => grotteWalk(createWorld(seed, [HOEHLE_PACK])));
         const within = grotteWalk(createWorld(seed, [HOEHLE_PACK, WALD_PACK]));
         const limit = without <= GROTTE_WALK ? GROTTE_WALK : max;
         if (within < 0 || within > limit)

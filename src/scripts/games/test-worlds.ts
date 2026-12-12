@@ -58,9 +58,9 @@ export const WOLKEN_PACK = wolken;
  */
 export const LAVA_PACK = lava;
 /**
- * Das Paket der Wald-Welt (#147, hinter `WALD_LIVE`, aus bis Aufgabe 12): nicht in `PACKS`; ohne Schalter baut es nichts.
- * Tests der Wald-Welt schalten ihn an (`tryLive('wald')`) und reichen es herein (`worldOf(seed, [WALD_PACK])`, nur mit
- * Schalter: Der Speicher der Welten kennt ihn nicht)
+ * Das Paket der Wald-Welt (#147, freigeschaltet seit Aufgabe 12, `WALD_LIVE`): nicht in `PACKS`, damit die übrigen
+ * Tests ihre Welten ohne sie bauen (ohne Paket steht hinter dem Tor im Spechtbaum eine Klippe); Tests der Wald-Welt
+ * reichen es herein (`worldOf(seed, [WALD_PACK])`)
  */
 export const WALD_PACK = wald;
 /** Spielstand der Pakete mit gegrabenem Gang der Grubenbahn (`packs.fahrt.grube`, Stufe `bereit`), für `worldOf` */
@@ -176,7 +176,8 @@ const REACH = 320;
 /**
  * Fingerabdruck einer Welt (Abdruck-Tests der Schalter: mitwachsen-wolken-live.test.ts, mitwachsen-lava-live.test.ts):
  * alle Felder im Quadrat `REACH` um die Mitte, dazu Wohnorte, Steine,
- * Portale und Betten (seit der Freischaltung der Lava-Welt, Aufgabe 12 von #96, auch ihr Bett)
+ * Portale und Betten (seit der Freischaltung der Lava-Welt, Aufgabe 12 von #96, auch ihr Bett; seit der Freischaltung der
+ * Wald-Welt, Aufgabe 12 von #147, auch das Waldbett)
  */
 export function printOf(world: World): string {
   const rows: string[] = [];
@@ -185,7 +186,9 @@ export function printOf(world: World): string {
     for (let x = -REACH; x <= REACH; x++) row += JSON.stringify(world.cell(x, y));
     rows.push(fnv(row));
   }
-  const homes = (['lichtung', 'eis', 'hoehle', 'wolken', 'lava'] as const).map((r) => JSON.stringify(world.homes[r]));
+  const homes = (['lichtung', 'eis', 'hoehle', 'wolken', 'lava', 'wald'] as const).map((r) =>
+    JSON.stringify(world.homes[r]),
+  );
   const extra = [
     [...world.spawns].sort(),
     [...world.stones].sort(),

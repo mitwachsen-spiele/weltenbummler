@@ -37,8 +37,8 @@
 // Höhlen- und Wolkentor offen, Glitzi Begleiter, jede Art samt Wolken getroffen (die Pakete von Eis-Welt, Grotte,
 // Wolkenwelt und die Fahr-Engine kommen mit); die Figur wacht im Bett aus `&bett=` auf (`lichtung`, `eis`, `hoehle`,
 // `wolken`, sonst die Lichtung), daneben steht seit Aufgabe 14 der Glutballon, Pünktchen wartet am Vorfeld des
-// Lavators; mit `&abend=1` kam er schlafend (der Ballon schläft mit). Die Wald-Welt (`wald`, hinter `WALD_LIVE`, #147):
-// schaltet ihren Schalter an (`livesIn`, `tryLive`), holt ihr Paket (seit Aufgabe 1, Grundriss) und speichert nichts;
+// Lavators; mit `&abend=1` kam er schlafend (der Ballon schläft mit). Die Wald-Welt (`wald`, `WALD_LIVE`, #147, seit
+// Aufgabe 12 an): schaltet ihren Schalter an (`livesIn`, `tryLive`), holt ihr Paket (seit Aufgabe 1, Grundriss) und speichert nichts;
 // die Figur wacht im Waldbett im hohlen Baumfuß auf, das Tor im Spechtbaum bleibt zu; mit `&tor=1` (#147 Aufgabe 7) ist
 // es offen (`devGates`, nach dem Start), und die Fahr-Engine kommt mit: Der Traktor pendelt zwischen Waldbett und
 // Lichtung. Mit `&specht=1` (#147 Aufgabe 9) ist der alte Specht fällig: Eis-, Höhlen-, Wolken- und Lavator offen,

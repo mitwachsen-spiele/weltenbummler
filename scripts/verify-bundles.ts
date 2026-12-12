@@ -185,8 +185,8 @@ export const RULES: Rule[] = [
       // Teile curve, flight, glide-clock und track, die der Kern nicht lädt); Aufgabe 7: der Traktor (Halte, Weg über die
       // Felder, Glättung, Tempo in engen Kurven, Modell, Bild, Beeren und Töne); Aufgabe 8: Wetter, Abend und Gute Nacht
       // (Sonnenflecken, Blätterwind, Herbstregen, Pfützen, Licht im Baumhaus, Blatt der guten Nacht, „hu-hu“); Aufgabe 9:
-      // die Öffnung (der alte Specht, Traktor vom Bett über die Baumscheibe, Ritual, goldenes Blatt); hinter `WALD_LIVE`,
-      // seit Aufgabe 9 auch, sobald der Specht kommen kann (`waldWanted`)
+      // die Öffnung (der alte Specht, Traktor vom Bett über die Baumscheibe, Ritual, goldenes Blatt); Aufgabe 12:
+      // freigeschaltet (`WALD_LIVE`), geholt, sobald der Specht kommen kann (`waldWanted`) oder das Tor eine Rolle spielt
       { chunks: /\/welt-wald\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-wald-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wald)\.[\w-]+\.js$/ },

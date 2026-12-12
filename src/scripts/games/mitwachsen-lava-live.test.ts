@@ -4,6 +4,8 @@
 // Grotte rückt in manchen Seeds (sie kommt nach der Lava-Welt), ebenso die Wolkenwelt, wo sie neben ihren Gang rückt.
 // Der Abdruck je Seed ist derselbe wie in mitwachsen-wolken-live.test.ts; bis Aufgabe 11 hielt er die Welt ohne den
 // Schalter fest (Seed 1: 926f2695, 42: 20ee5a17, 7: ab27a77d). Ändert er sich, dann nur mit Absicht und Begründung.
+// Bewusst neu gesetzt mit der Freischaltung der Wald-Welt (Aufgabe 12 von #147, mitwachsen-wald-live.test.ts): vorher
+// Seed 1: 2e381fc0, 42: 13fdbe93, 7 ohne Pakete: 7eec5614, mit Lava-Welt 1: 776d65da.
 // Plan: docs/games/lavawelt.md (Aufgaben 0 und 12)
 import { afterEach, describe, expect, it } from 'vitest';
 import { GATES, REGIONS, REGION_IDS, animalId, roomOf, type GateId, type SpeciesId } from '../../data/games/mitwachsen';
@@ -49,13 +51,13 @@ describe('Schalter LAVA_LIVE (Freischaltung, Aufgabe 12)', () => {
 describe('mit LAVA_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewusst neu gesetzt (Abdruck)', () => {
   // dieselben Abdrücke wie in mitwachsen-wolken-live.test.ts (seit #124 mit dem Rand der Grotte, dort begründet)
   it.each([
-    [1, '2e381fc0'],
-    [42, '13fdbe93'],
+    [1, 'c8ee5092'],
+    [42, '9dce873a'],
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed, PACKS))).toBe(print);
   });
 
-  it.each([[7, '7eec5614']])('Seed %i ohne Pakete', (seed, print) => {
+  it.each([[7, 'bc7d6284']])('Seed %i ohne Pakete', (seed, print) => {
     expect(printOf(bareOf(seed))).toBe(print);
   });
 
@@ -78,8 +80,9 @@ describe('mit LAVA_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // `lava-offen` rechts der Mündung, ein Feld der Lava-Welt): vorher 3a772f0d; #137 Aufgabe 5 (acht Feuerwesen: neue
     // Wohnorte der Tiere der Lava-Welt, keine für die Lavaschwimmer; kein Feld ändert sich): vorher a0d7574d; Nachtrag
     // der Prüfung (das Becken `bath` statt Sitzplatz, der Glutstern ein Sitzplatz für den Feuersalamander; nur Felder der
-    // Lava-Welt): vorher 7f1737bb
-    expect(printOf(w)).toBe('776d65da');
+    // Lava-Welt): vorher 7f1737bb; #147 Aufgabe 12 (Platz der Wald-Welt, ohne Paket eine Klippe, Waldbett im Abdruck):
+    // vorher 776d65da
+    expect(printOf(w)).toBe('1ad34df2');
     expect(w.worlds).toContain('lava');
     const bare = worldOf(1, PACKS);
     // das Bett der Lava-Welt kennt erst ihr Paket (ohne steht dort ein Ersatz)

@@ -10,9 +10,8 @@
 // Felder ließ den Korb mit der Hälfte durch die höhere Stufe fahren). Über einigen Seeds (`SAMPLE_SEEDS`; Strecken,
 // Halte und Stufen hängen am Seed) und an mehreren Stellen zwischen zwei Takten (`GLIDES`, nach der glatten Uhr).
 // Im Kern, weil ein Welt-Paket kein anderes importiert (world-packs-stay-apart). Seit #147 Aufgabe 6 auch die
-// Eichelgondel der Wald-Welt (hinter `WALD_LIVE`: ihre Welten baut der Test mit dem Schalter, die anderen ohne)
+// Eichelgondel der Wald-Welt (`WALD_LIVE`, seit #147 Aufgabe 12 an)
 import { describe, expect, it } from 'vitest';
-import { tryLive } from '../../data/games/mitwachsen-live';
 import type { GateId } from '../../data/games/mitwachsen';
 import type { RideId } from '../../data/games/mitwachsen-rides';
 import type { Ride } from './mitwachsen-pack-types';
@@ -180,17 +179,12 @@ describe('Die Eichelgondel der Wald-Welt fährt über der Oberfläche, nie darun
   });
 
   it.each(SAMPLE_SEEDS)('Seed %i: über der Oberfläche, schneidet nie in sie hinein', (seed) => {
-    tryLive('wald');
-    try {
-      const w = worldOf(seed, [WALD_PACK]);
-      const m = measure(w, krone!, WALD_PACK.view ? [WALD_PACK.view] : []);
-      expect(m, `Seed ${seed}: keine Strecke`).toBeDefined();
-      expect(m!.seats).toBeGreaterThan(0);
-      expect(m!.dip, `Seed ${seed}: Unterkante zu tief`).toBeLessThanOrEqual(DIP);
-      expect(m!.above, `Seed ${seed}: Oberkante zu niedrig`).toBeGreaterThanOrEqual(ABOVE);
-      expect(m!.cut, `Seed ${seed}: schneidet in eine Oberfläche, ${m!.where}`).toBeLessThanOrEqual(1e-9);
-    } finally {
-      tryLive('wald', false);
-    }
+    const w = worldOf(seed, [WALD_PACK]);
+    const m = measure(w, krone!, WALD_PACK.view ? [WALD_PACK.view] : []);
+    expect(m, `Seed ${seed}: keine Strecke`).toBeDefined();
+    expect(m!.seats).toBeGreaterThan(0);
+    expect(m!.dip, `Seed ${seed}: Unterkante zu tief`).toBeLessThanOrEqual(DIP);
+    expect(m!.above, `Seed ${seed}: Oberkante zu niedrig`).toBeGreaterThanOrEqual(ABOVE);
+    expect(m!.cut, `Seed ${seed}: schneidet in eine Oberfläche, ${m!.where}`).toBeLessThanOrEqual(1e-9);
   });
 });
