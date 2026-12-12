@@ -140,6 +140,7 @@ Große, freie Wiese (gut 160 × 136 Felder) mit sanften Hügeln, Teichen, einzel
 - **Besonderes:** Wasser bleibt nicht begehbar, die Wege führen darüber. Wellen und Glitzern, leises Plätschern.
 - **Tiere (Ideen):** Fisch (springt aus dem Wasser), Krebs, Seestern, Möwe, Otter.
 - **Portal-Plattform:** Brunnenrand mit Wellensteinen, Muscheln in den Ecken; Bild: Wassertropfen.
+- **Reihenfolge (Stand 11.12.2026, #147):** Die Wasserwelt ist die **siebte Welt**, nach Wolken, Lava und dem Baumwald. Der Otter kommt als Bote, wenn die Wald-Leiste voll ist (das Merkmal „heimgeflogen“ des Glutballons wird dafür nicht mehr gebraucht). Im Code gibt es ihn noch nicht; Einzelheiten in [waldwelt.md](waldwelt.md), Abschnitt „Der Otter nach dem Wald“.
 
 ### Lavaberge
 
