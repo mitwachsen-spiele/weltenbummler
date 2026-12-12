@@ -3279,6 +3279,77 @@ test('Spiel: Traktor fährt vom Waldbett auf die Lichtung, ohne Fehler', { tag: 
   expect(errors).toEqual([]);
 });
 
+// Wetter, Abend und Gute Nacht der Wald-Welt (#147 Aufgabe 8) über den Entwickler-Schalter (`?entwickler=wald`, die Figur
+// wacht im Waldbett auf): mitten im Herbstregen fallen Tropfen, im Blätterwind wehen Blätter, sonst wandern Sonnenflecken
+// über den Waldboden; am goldenen Abend sind sie golden, und Fenster und Laterne am Baumhaus leuchten; bei reduzierter
+// Bewegung keine Tropfen und Blätter. Körper in 2D und 3D, ohne Fehler, gespeichert wird nichts
+test('Spiel: Wetter und Abend in der Wald-Welt, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Game = {
+    world: { seed: number };
+    state: { tick: number; dayStart: number; day: number };
+    rides: readonly { id: string; key: string }[];
+    tired: { played: number };
+    apply(cmd: { type: 'move'; dir: string }): void;
+    r3d: unknown;
+  };
+  const game = await openGame(page, { clock: true, dev: 'wald' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  const { seed, day } = await game.evaluate((node) => {
+    const { world, state } = node as unknown as Game;
+    return { seed: world.seed, day: state.day };
+  });
+  const blockOf = (want: string) => {
+    let b = 1;
+    while (kindOf(seed, day, b, 'wald') !== want) b++;
+    return b;
+  };
+  // die Uhr des Tages mitten in ein Wetter stellen (nur das Wetter rechnet damit) und warten, bis es zu sehen ist
+  const shows = async (block: number, prefix: string) => {
+    await game.evaluate(
+      (node, t) => {
+        const el = node as unknown as Game;
+        el.state = { ...el.state, dayStart: el.state.tick - t };
+      },
+      block * BLOCK + 400,
+    );
+    await expect
+      .poll(async () => {
+        await render(page, 2);
+        return game.evaluate((node, p) => (node as unknown as Game).rides.some((r) => r.key.startsWith(p)), prefix);
+      })
+      .toBe(true);
+  };
+  await shows(blockOf('drizzle'), 'wald:tropfen');
+  await shows(blockOf('leaves'), 'wald:wind:');
+  await shows(0, 'wald:fleck:');
+  // goldener Abend: Sonnenflecken golden, Licht im Baumhaus an
+  await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    el.tired = { ...el.tired, played: 24 * 60_000 };
+  });
+  await expect
+    .poll(async () => {
+      await render(page, 2);
+      const keys = await game.evaluate((node) => (node as unknown as Game).rides.map((r) => r.key));
+      return keys.some((k) => /^wald:fleck:\d:true$/.test(k)) && keys.includes('wald:baumhaus:licht:true');
+    })
+    .toBe(true);
+  // reduzierte Bewegung: keine Teilchen
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await shows(blockOf('drizzle'), 'wald:baumhaus');
+  await render(page, 2);
+  expect(await game.evaluate((node) => (node as unknown as Game).rides.some((r) => r.key === 'wald:tropfen'))).toBe(
+    false,
+  );
+  expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Rand sichtbar, Boden lebendig (#96, Aufgabe 18; seit #125 dunkle Kruste statt hellem Bordstein): Am Ufer des Glutsees
 // steht die Figur vor einem Feld Krustensaum, hinter ihm Lava, vor ihm Basaltboden. Im Bild (2D und 3D), am Tag und in der
 // Herdplatten-Nacht, ist die Kruste dunkler als der schokobraune Boden davor und weit dunkler als die Lava dahinter

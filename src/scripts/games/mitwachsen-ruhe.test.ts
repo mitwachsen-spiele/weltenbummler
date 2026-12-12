@@ -3,9 +3,10 @@
 // umherlaufenden Tieren, Glitzi). Gezählt werden die Töne des Hinführens, die man hört: Rufe der Sehenswürdigkeiten
 // und das Zwitschern des Funkelfreunds (nicht, wenn ein Begleiter statt seiner führt), dazu je Bild die Töne der
 // Umgebung aus den Paketen (`View2D.ambient`). Weil an den Betten selbst nichts von selbst klingt, steht die Figur
-// auch zehn Minuten dort, wo es klingt: an der Tropfquelle, am Glutsee, am Blubberschlamm und am Geysir. Regeln je Fall:
+// auch zehn Minuten dort, wo es klingt: an der Tropfquelle, am Glutsee, am Blubberschlamm und am Geysir. Seit #147
+// Aufgabe 8 auch am Waldbett (mit dem Schalter, über zwei Wetter-Abschnitte; das Wetter des Walds ist stumm). Regeln je Fall:
 // mitwachsen-sight.test.ts; Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Hinführen“, Tonregeln)
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Dir } from '../../lib/games/front';
 import { CALLS, type SightEvent } from './mitwachsen-sight';
 import { friendScore } from './mitwachsen-sight-look';
@@ -13,7 +14,8 @@ import { CALLS_KEY, callsOn, toggleCalls } from './mitwachsen-menu';
 import { initialState, step, type Cmd, type State } from './mitwachsen-state';
 import type { View2D } from './mitwachsen-view';
 import { kesselPlace, type World } from './mitwachsen-world';
-import { EIS_PACK, FAHRT_PACK, HOEHLE_PACK, LAVA_PACK, WOLKEN_PACK, worldOf } from './test-worlds';
+import { EIS_PACK, FAHRT_PACK, HOEHLE_PACK, LAVA_PACK, WALD_PACK, WOLKEN_PACK, worldOf } from './test-worlds';
+import { tryLive } from '../../data/games/mitwachsen-live';
 import { LAVA } from '../../data/games/worlds/lava/mitwachsen-lava';
 import { fieldsOf, lakeBubbles } from './worlds/lava/mitwachsen-lava-wetter';
 import { MUD } from './worlds/lava/mitwachsen-lava-wetter-look';
@@ -215,6 +217,47 @@ describe('Ruhig spielen (#122): zehn Minuten an jedem Bett', () => {
       expect(ambient.length).toBeLessThanOrEqual(SELDOM);
     },
   );
+
+  describe('Waldbett (#147 Aufgabe 8, mit dem Schalter)', () => {
+    beforeAll(() => tryLive('wald'));
+    afterAll(() => tryLive('wald', false));
+    /**
+     * Das Waldbett beim ersten Besuch, Tor im Spechtbaum offen (wie `?entwickler=wald&tor=1`; das Tor hat noch keinen
+     * Schlüssel, darum setzt der Test es selbst), die Figur schläft im Waldbett; erst mit dem Schalter gebaut, darum hier
+     */
+    const wald = (): Bed => {
+      const world = worldOf(1, [WALD_PACK]);
+      const s0 = initialState(world, { openGates: ['eis', 'hoehle', 'wolken', 'lava'] });
+      const [x, y] = world.homes.wald.bed;
+      return {
+        name: 'Wald',
+        world,
+        state: { ...s0, openGates: [...s0.openGates, 'wald'], sleeping: true, player: { x, y, dir: 's' } },
+        rules: [WALD_PACK, FAHRT_PACK] as Rules,
+      };
+    };
+
+    it('10 Minuten Stillstand am Waldbett: kein Ruf, nichts klingt im Takt, und selten', () => {
+      const bed = wald();
+      expect(bed.world.realm(bed.state.player.x, bed.state.player.y)).toBe('wald');
+      const { heard, ambient } = tenMinutes(bed, 0);
+      expect(heard).toEqual([]);
+      const all = [...new Set([...ambient, ...heard.map((h) => h.at)])].sort((a, b) => a - b);
+      expect(beats(all)).toEqual([]);
+      expect(all.length).toBeLessThanOrEqual(SELDOM);
+    });
+
+    it('10 Minuten hin und her am Waldbett: höchstens 2 Rufe je Ding, kein regelmäßiger Takt, und doch wird geführt', () => {
+      const { heard, awake } = tenMinutes(wald(), 20);
+      expect(awake).toBe(true);
+      const calls = callsBy(heard);
+      for (const n of Object.values(calls)) expect(n).toBeLessThanOrEqual(CALLS);
+      expect(beats(heard.filter((h) => h.what === 'call').map((h) => h.at))).toEqual([]);
+      expect(beats(heard.map((h) => h.at))).toEqual([]);
+      expect(new Set(heard.map((h) => h.at)).size).toBeLessThanOrEqual(MINUTES_10 / 300);
+      expect(Object.keys(calls).length).toBeGreaterThan(0);
+    });
+  });
 
   it('ein Takt wird erkannt: vier Töne in gleichem Abstand', () => {
     expect(beats([0, 70, 140, 210])).toEqual([210]);
