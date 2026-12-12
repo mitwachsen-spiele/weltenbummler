@@ -11,6 +11,8 @@ import { needsBlink } from '../src/scripts/games/mitwachsen-turn';
 import { GROTTE, GROTTE_COLORS } from '../src/data/games/worlds/hoehle/mitwachsen-grotte';
 import { REGIONS, animalId } from '../src/data/games/mitwachsen';
 import { BLOCK, SHOWER, kindOf } from '../src/scripts/games/mitwachsen-weather';
+import { hash } from '../src/lib/games/rng';
+import { WETTER } from '../src/scripts/games/worlds/wald/mitwachsen-wald-wetter';
 import {
   FRAME_MS,
   type RidePose,
@@ -2506,7 +2508,7 @@ test('Spiel: Rand der Wald-Welt sichtbar und freundlich, ohne Fehler', { tag: '@
   const errors = watchErrors(page);
   type Cell = { ground: string; solid: boolean; deco: string | null; trail?: true; h: number; garden?: true };
   type Game = {
-    world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+    world: { seed: number; realm(x: number, y: number): string; cell(x: number, y: number): Cell };
     state: { player: { x: number; y: number; dir: string } };
     apply(cmd: { type: 'move'; dir: string }): void;
     lift(): void;
@@ -2526,7 +2528,7 @@ test('Spiel: Rand der Wald-Welt sichtbar und freundlich, ohne Fehler', { tag: '@
       const c = el.world.cell(x, y);
       return !c.solid && !c.deco && !c.trail && !c.garden && c.ground === 'grass' && el.world.realm(x, y) === 'wald';
     };
-    let rim: { x: number; y: number; h: number } | null = null;
+    const rims: { x: number; y: number; h: number }[] = [];
     let ring: { x: number; y: number; h: number } | null = null;
     for (let y = py - 90; y <= py + 90; y++)
       for (let x = px - 90; x <= px + 90; x++) {
@@ -2549,13 +2551,18 @@ test('Spiel: Rand der Wald-Welt sichtbar und freundlich, ohne Fehler', { tag: '@
           around.every((n) => n.trail && !n.deco)
         )
           ring = { x, y, h: c.h };
-        if (rim || !floor(x, y) || el.world.cell(x, y - 1).deco !== 'dickicht') continue;
+        if (!floor(x, y) || el.world.cell(x, y - 1).deco !== 'dickicht') continue;
         if ([1, 2, 3].every((k) => floor(x, y + k)) && floor(x - 1, y + 1) && floor(x + 1, y + 1))
-          rim = { x, y, h: c.h };
+          rims.push({ x, y, h: c.h });
       }
-    return { rim, ring };
+    return { rims, ring, seed: el.world.seed };
   });
-  expect(spots.rim).not.toBeNull();
+  // seit Aufgabe 8 wandern Sonnenflecken über freien Waldboden (mitwachsen-wald-wetter.ts, `flecksNear`): ein Rand,
+  // auf dessen Boden davor kein Fleck wandern kann (kein Feld eines Flecks in der gemessenen Reihe bis ein Feld daneben;
+  // ein Fleck wandert höchstens `WETTER.drift` weit, aus der Reihe davor oder dahinter erreicht er die Mitte nicht)
+  const fleck = (x: number, y: number) => hash(spots.seed, x, y, 147) % WETTER.every === 0;
+  const rim0 = spots.rims.find((r) => [-2, -1, 0, 1, 2].every((dx) => !fleck(r.x + dx, r.y + 1)));
+  expect(rim0).toBeDefined();
   expect(spots.ring).not.toBeNull();
   if (webgl)
     await expect
@@ -2602,15 +2609,17 @@ test('Spiel: Rand der Wald-Welt sichtbar und freundlich, ohne Fehler', { tag: '@
       [shot.toString('base64'), points] as const,
     );
   };
-  const { rim, ring } = spots as {
-    rim: { x: number; y: number; h: number };
-    ring: { x: number; y: number; h: number };
-  };
-  // die Vorderseite der Tanne in der vordersten Reihe (halbe Höhe, über dem Moos) und der Waldboden davor
-  const [fir, floor] = await colorsAt(rim, [
+  const rim = rim0!;
+  const ring = spots.ring!;
+  // die Vorderseite der Tanne in der vordersten Reihe (halbe Höhe, über dem Moos) und der Waldboden davor, an drei
+  // Feldern nebeneinander gemessen; der mittlere Wert zählt (ein Tier auf einem Feld verfälscht ihn nicht)
+  const [fir, ...floors] = await colorsAt(rim, [
     [rim.x + 0.5, rim.y - 0.2, rim.h + 0.5],
+    [rim.x - 0.5, rim.y + 1.5, rim.h],
     [rim.x + 0.5, rim.y + 1.5, rim.h],
+    [rim.x + 1.5, rim.y + 1.5, rim.h],
   ]);
+  const floor = floors.sort((a, b) => lum(a) - lum(b))[1];
   const seen = JSON.stringify({ fir, floor });
   expect(lum(fir!), seen).toBeLessThan(lum(floor!)); // dunkler als der Boden: ein Rand, kein Weg
   expect(contrast(fir!, floor!), seen).toBeGreaterThanOrEqual(2);
@@ -3273,6 +3282,77 @@ test('Spiel: Traktor fährt vom Waldbett auf die Lichtung, ohne Fehler', { tag: 
       };
     }),
   ).toEqual({ ride: null, realm: 'lichtung', ground: true, bale: true, parked: true });
+  expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+// Wetter, Abend und Gute Nacht der Wald-Welt (#147 Aufgabe 8) über den Entwickler-Schalter (`?entwickler=wald`, die Figur
+// wacht im Waldbett auf): mitten im Herbstregen fallen Tropfen, im Blätterwind wehen Blätter, sonst wandern Sonnenflecken
+// über den Waldboden; am goldenen Abend sind sie golden, und Fenster und Laterne am Baumhaus leuchten; bei reduzierter
+// Bewegung keine Tropfen und Blätter. Körper in 2D und 3D, ohne Fehler, gespeichert wird nichts
+test('Spiel: Wetter und Abend in der Wald-Welt, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Game = {
+    world: { seed: number };
+    state: { tick: number; dayStart: number; day: number };
+    rides: readonly { id: string; key: string }[];
+    tired: { played: number };
+    apply(cmd: { type: 'move'; dir: string }): void;
+    r3d: unknown;
+  };
+  const game = await openGame(page, { clock: true, dev: 'wald' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  const { seed, day } = await game.evaluate((node) => {
+    const { world, state } = node as unknown as Game;
+    return { seed: world.seed, day: state.day };
+  });
+  const blockOf = (want: string) => {
+    let b = 1;
+    while (kindOf(seed, day, b, 'wald') !== want) b++;
+    return b;
+  };
+  // die Uhr des Tages mitten in ein Wetter stellen (nur das Wetter rechnet damit) und warten, bis es zu sehen ist
+  const shows = async (block: number, prefix: string) => {
+    await game.evaluate(
+      (node, t) => {
+        const el = node as unknown as Game;
+        el.state = { ...el.state, dayStart: el.state.tick - t };
+      },
+      block * BLOCK + 400,
+    );
+    await expect
+      .poll(async () => {
+        await render(page, 2);
+        return game.evaluate((node, p) => (node as unknown as Game).rides.some((r) => r.key.startsWith(p)), prefix);
+      })
+      .toBe(true);
+  };
+  await shows(blockOf('drizzle'), 'wald:tropfen');
+  await shows(blockOf('leaves'), 'wald:wind:');
+  await shows(0, 'wald:fleck:');
+  // goldener Abend: Sonnenflecken golden, Licht im Baumhaus an
+  await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    el.tired = { ...el.tired, played: 24 * 60_000 };
+  });
+  await expect
+    .poll(async () => {
+      await render(page, 2);
+      const keys = await game.evaluate((node) => (node as unknown as Game).rides.map((r) => r.key));
+      return keys.some((k) => /^wald:fleck:\d:true$/.test(k)) && keys.includes('wald:baumhaus:licht:true');
+    })
+    .toBe(true);
+  // reduzierte Bewegung: keine Teilchen
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await shows(blockOf('drizzle'), 'wald:baumhaus');
+  await render(page, 2);
+  expect(await game.evaluate((node) => (node as unknown as Game).rides.some((r) => r.key === 'wald:tropfen'))).toBe(
+    false,
+  );
   expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);

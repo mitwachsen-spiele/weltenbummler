@@ -81,4 +81,9 @@ export type SpeciesOf<Id extends string> = {
    * bringt das Welt-Paket mit (`WorldPack.curls`)
    */
   curled?: readonly Part[];
+  /**
+   * Legt sich am Abend hin (Wald-Welt: das Rehkitz legt sich ins Farn, #147 Aufgabe 8): Ab dem goldenen Abend zeigen die
+   * Ansichten es mit `curled`, solange es der Figur nicht folgt (`curledOf`); ohne `curled` wie immer
+   */
+  lies?: true;
 };

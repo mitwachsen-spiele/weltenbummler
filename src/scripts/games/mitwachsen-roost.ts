@@ -38,20 +38,45 @@ export const roostDir = (a: { species: SpeciesId; mode: string; dir: Dir }, c: C
   (hangAt(a, c) !== undefined && c.perchDir) || a.dir;
 
 /**
+ * Liegt dieses Tier für die Regeln still? Eine Art, die sich am Abend hinlegt (`Species.lies`, das Rehkitz der Wald-Welt,
+ * #147 Aufgabe 8), läuft am Abend für die Regeln (`State.late`) nicht mehr umher: Es bleibt im Farn liegen (mitwachsen-
+ * state.ts, `tick`)
+ */
+export const liesStill = (a: { species: SpeciesId }, late: boolean): boolean => late && !!SPECIES[a.species].lies;
+
+/**
+ * Bleibt dieses frei umherlaufende Tier in diesem Takt, wo es ist (mitwachsen-state.ts, `tick`)? Es hängt an seinem
+ * Sitzplatz (`roostAt`, `c`: sein Feld), bis man es findet, oder es liegt am Abend still (`liesStill`), außer es ist
+ * gerade auf dem Weg zu seinem Platz auf der Wiese (`arriving`)
+ */
+export const staysPut = (a: { species: SpeciesId; mode: string }, c: Cell, late: boolean, arriving: boolean): boolean =>
+  roostAt(a, c) !== undefined || (!arriving && liesStill(a, late));
+
+/** Ruht der Körper eines Tiers im Bild auf seinem Feld (kein Hüpfer, kein Gleiten zum nächsten Feld)? Ohne Körper: ja */
+export const atRest = (a: { x: number; y: number }, b?: { x: number; y: number; hop: number }): boolean =>
+  !b || (b.hop === 0 && b.x === a.x && b.y === a.y);
+
+/**
  * Modell eines Tiers, das eingerollt schläft (`Species.curled`, Lava-Welt): Die Figur schläft in derselben Gegend, das
- * Tier folgt ihr nicht und fliegt nicht. Sonst undefined (die Ansichten zeigen es wie immer)
+ * Tier folgt ihr nicht und fliegt nicht. Ein Tier, das sich am Abend hinlegt (`Species.lies`, das Rehkitz der Wald-Welt,
+ * #147 Aufgabe 8), zeigt dieses Modell auch ab dem goldenen Abend (`evening` > 0, wie in der Szene), wenn es nicht folgt
+ * und sein Körper im Bild ruht (`body`, `atRest`): Hüpft oder gleitet es zum nächsten Feld oder zeigt es seinen Trick, steht es.
+ * Sonst undefined (die Ansichten zeigen es wie immer)
  */
 export const curledOf = (
   state: { sleeping: boolean; player: { x: number; y: number } },
   world: Pick<World, 'realm'>,
   a: { species: SpeciesId; mode: string; x: number; y: number; aloft?: boolean },
-): readonly Part[] | undefined =>
-  state.sleeping &&
-  a.mode !== 'follow' &&
-  !a.aloft &&
-  world.realm(a.x, a.y) === world.realm(state.player.x, state.player.y)
-    ? SPECIES[a.species].curled
+  evening = 0,
+  body?: { x: number; y: number; hop: number },
+): readonly Part[] | undefined => {
+  if (a.mode === 'follow' || a.aloft) return undefined;
+  const sp = SPECIES[a.species];
+  if (evening > 0 && sp.lies && atRest(a, body)) return sp.curled;
+  return state.sleeping && world.realm(a.x, a.y) === world.realm(state.player.x, state.player.y)
+    ? sp.curled
     : undefined;
+};
 
 /** Abstand des Zeichens über einem hängenden Tier (Fragezeichen) über seinem Sitzplatz */
 export const HANG_LABEL = 0.3;

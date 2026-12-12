@@ -50,7 +50,7 @@ Alles entsteht hinter `WALD_LIVE` (aus bis Aufgabe 11) und `?entwickler=wald`; m
 | 5 | Orte (**gebaut**, unten; dazu die Rückmeldung des Vaters zum Riesenbaum) | Wurzelbogen, Rindenschiffchen, Laubhaufen, Klanghölzer, Zahlenpfad 1–5, Beerenhecken, Biberteich; `SIGHT_OF`/`PACK_TYPES`; Wurzeln begehbar, Baum niedriger | kein stummer Platz; Wurzeln rundum begehbar; Wurzeln, Stamm und Krone im Bild der Kamera |
 | 6 | Eichelgondel (**gebaut**, unten) | `RideId` `'krone'`, Schleife mit Flughöhe (`flightTop` + 2), `slow` an drei Höhepunkten, `perch` für Glitzi, Zahlensteine, Station am Boden; seit Aufgabe 5 liegt die Krone auf Höhe der Gondel (Hügel plus 2,4 bis 6,4 Blöcke): die Runde bleibt außerhalb ihrer Hülle (mindestens 6,5 Felder von der Mitte des Stamms) | `scripts/measure-ride.ts` (110–140 Felder, mindestens so schnell wie zu Fuß), Glätte, an jedem Höhepunkt in 2D und 3D sichtbar |
 | 7 | Traktor (**gebaut**, unten) | `RideId` `'traktor'`: Pendel Lichtungshalt ↔ Waldbett auf dem Boden, Portalstein mit Strohballen, `RIDE_PRELOAD`, Glitzi auf der Bordwand, Specht auf dem Dach, Beerenkorb zum Futtertrog; in engen Kurven langsamer, hin wie zurück | Glätte wie Zug und Schlitten (Bild für Bild, Anhänger und Traktor), keine feste Dauer, Platz neben allen Plattformen und Fahrzeugen |
-| 8 | Wetter, Abend, Gute Nacht | `kindOf` für `wald` (Sonnenflecken, Blätterwind, Herbstregen), goldenes Abendlicht, Gute Nacht am Waldbett („hu-hu“ des Kauzes) | 10 Minuten Stillstand |
+| 8 | Wetter, Abend, Gute Nacht (**gebaut**, unten) | `kindOf` für `wald` (Sonnenflecken, Blätterwind, Herbstregen), goldenes Abendlicht, Gute Nacht am Waldbett („hu-hu“ des Kauzes), Gondel zur Bettzeit | 10 Minuten Stillstand |
 | 9 | Öffnung | `OPENING.wald`, `waldWanted`/`spechtWanted`, Nachtblatt, Traktor am Bett (`seatAt`) über `wayOut`, Sonderfall Wolkenbett, „Noch nicht“ an der Baumscheibe (`lacks`), `opens: {key: 'specht', after: 'lava'}`, Ritual mit `KNOCK` bei 3,5 s, `torSight` | aus jedem Bett, Bettzeit (Specht schläft), offene Tore fragen nicht nach Wald-Arten |
 | 10 | Texte | Geschichte `wald-offen`, Melodie, alter Klangstein-Text unverändert | Text-Test |
 | 11 | Doku | dieser Plan, Spec, `docs/todo.md`, `lavawelt.md` (Otter nach dem Wald), Hub-Einträge „reisewege“ und „rundfahrten“ | – |
@@ -466,7 +466,7 @@ Gemessen nach dem Build: Welt-Paket Wald 65,5 KB (67 023 Bytes) über der Grenze
 
 ### Offen
 
-- Gute Nacht: Die Gondel fährt zur Bettzeit noch zur Station zurück und hält dann (Entwurf E) und sagt leise Gute Nacht: mit Aufgabe 8.
+- Gute Nacht: Die Gondel fährt zur Bettzeit noch zur Station zurück und hält dann (Entwurf E): gebaut mit Aufgabe 8 (unten). Ein eigenes „Gute Nacht“ hat sie nicht, ihre Station steht nicht in Sichtweite des Betts.
 - Die Krone ist der zweite Höhepunkt statt des ersten (oben, „Abweichung vom Entwurf“); mit dem Vater ansehen.
 - Im Fenster der Browser-Tests (960 × 540) steht die Gondel in 2D in der Luft im oberen Viertel des Bilds (die Kamera folgt in 2D nur der Lage, nicht der Höhe); auf dem Tablet in der Mitte der oberen Hälfte.
 
@@ -532,3 +532,71 @@ Gemessen nach dem Build: Welt-Paket Wald 86,1 KB (88 198 Bytes) über der Grenze
 - In 5 von 100 Seeds bleibt eine Kurve enger als 1 Feld (oben); dort fährt er sehr langsam, die Drehung je Bild kann über 0,1 gehen. Mit dem Vater ansehen, ob das stört.
 - Die Beeren fliegen im Median 12 Felder weit in den Trog (der Halt mit den weitesten Kurven liegt oft auf der Seite des Gangs); mit dem Vater ansehen.
 - Die Rechenzeit der Strecke (bis gut 0,4 s in Node) auf Jonas' Gerät messen, wenn das Tor offen ist.
+
+## Aufgabe 8: Wetter, Abend, Gute Nacht (#147, 12.12.2026)
+
+Gebaut auf Zweig `feat/147-wald-8`, gestapelt auf Aufgabe 7. Die Wetterreihe steht im Kern (`mitwachsen-weather.ts`), wo und wann im Paket in `worlds/wald/mitwachsen-wald-wetter.ts`, Bild und Ton in `mitwachsen-wald-wetter-look.ts`, gleich in 2D und 3D (Körper am Haken `View2D.bodies`). Alles hinter `WALD_LIVE`; ausprobieren mit `?entwickler=wald`.
+
+### Wetter
+
+Eigene Reihe `wald` (Salz 67), je Abschnitt von 5 Minuten, weich über 20 s überblendet, jeder Tag beginnt mit Sonnenflecken:
+
+| Wetter | Anteil | Bild | Ton |
+| --- | --- | --- | --- |
+| **Sonnenflecken** (`sun`, der Normalzustand) | 50 % | blasse, warme Lichtflecken auf jedem sechsten freien Feld Waldboden bis 7 Felder um die Figur (höchstens 14, durchscheinend); jeder wandert langsam eine kleine Runde (24 s, höchstens 0,35 Felder). Im Wind und im Regen blassen sie aus, nachts keine | stumm |
+| **Blätterwind** (`leaves`) | 25 % | bis zu 12 Blätter in Gold, Bernstein und Grün lösen sich aus Kronenhöhe, wehen gut drei Felder mit dem Wind und sinken pendelnd; der Laubhaufen bekommt obenauf bis zu drei neue Lagen; die Bäume wiegen sich stärker (`windAt`) | stumm |
+| **Herbstregen** (`drizzle`) | 25 % | bis zu 22 Tropfen fallen senkrecht aus den Kronen auf freien Waldboden, das Licht ist nur leicht gedämpft (kein grauer Himmel); danach glänzen 1,5 Minuten Pfützen (hellblau mit Glanzstreifen, auf jedem dreizehnten freien Feld) | stumm |
+
+Kein Gewitter, kein Nebel, keine Leuchtpilze, keine Glühwürmchen; die Tiere suchen keinen Schutz. Bei reduzierter Bewegung und „Kamera bewegen: aus“ keine Teilchen: keine Blätter und Tropfen, die Sonnenflecken stehen still, Laubhaufen und Pfützen bleiben.
+
+### Abend
+
+Ab 20 Minuten wird das Licht golden (der Abend des Kerns). Dazu im Wald:
+
+- Die Sonnenflecken werden golden (`#f0cc5a`) und lang quer im Bild: Das Licht fällt schräg durch die Kronen.
+- Fenster und Laterne am Baumhaus leuchten warm mit Halo, sobald es abendlich genug ist (`RideAt.lit`) und die ganze Nacht, bis zur guten Nacht.
+- Die jungen Spechte ducken sich in ihre Löcher (ab dem warmen Licht, nachts und im Schlaf; `View2D.away`, `duckedAt`).
+- Das Rehkitz legt sich ins Farn: neu im Kern `Species.lies`, dann zeigt `curledOf` ab dem Abend der Szene sein liegendes Modell (`REH_LIES`: Beine untergeschlagen, Kopf oben, Augen offen), in 2D und 3D, solange sein Körper auf seinem Feld ruht (`atRest`: kein Hüpfer, kein Gleiten, kein Trick); folgt es der Figur, steht es. Am Abend für die Regeln (`State.late`, ab 25 min) läuft es nicht mehr umher und bleibt liegen (`liesStill` über `staysPut` in `tick`); davor, im ersten goldenen Licht, steht es zu jedem Schritt kurz auf.
+
+**Abweichung vom Entwurf:** „Das Waldkauz-Küken öffnet die Augen“ ist nicht gebaut; das Küken schaut am Tag schon mit großen Augen (Modell aus Aufgabe 4), ein Modell mit geschlossenen Augen am Tag hätte das erste Treffen verändert. Es legt sich als Einziges nicht schlafen (`curls` nur für das Rehkitz).
+
+### Gute Nacht am Waldbett
+
+Ein Geräusch, ein Bild (der Satz „Gute Nacht, Riesenbaum.“ kommt mit den Texten, Aufgabe 10):
+
+- **Geräusch:** nach dem Schlaflied einmal das leise „hu-hu“ des Waldkauzes, E4 dann C4 (`HUHU`, `View2D.goodNight` über `waldNight`). Es läuft unter der Kennung des Traktors, der am Waldbett steht (`GoodNight.id`): Sein „Licht aus“ ist das Licht im Baumhaus. Am Lichtungsbett sagt weiter der Traktor in Sichtweite gute Nacht (Aufgabe 7).
+- **Bild:** Nach dem Ruf werden Fenster und Laterne dunkel (`#5e5038`, kein Halo). Nach dem Ruf, wenn das Licht aus ist, und einer kleinen Pause (0,3 s) löst sich ein einzelnes goldenes Blatt (`LEAF_FALL.from` aus dem Plan der guten Nacht, `bedtime`: 3,28 s nach dem Einschlafen) von der Krone des hohlen Baums, segelt in 3,2 s pendelnd auf die Bettdecke und bleibt dort, bis die Figur aufwacht. Bei reduzierter Bewegung liegt es gleich da.
+- Danach klingt nichts mehr.
+
+### Gondel zur Bettzeit
+
+Entwurf E „Ins Bett“: Wird es unterwegs Bettzeit (`State.late`, neu lesbar als `Rider.late`), fährt die Eichelgondel nur die laufende Runde zu Ende und hält an der Station (`krone.pass` streicht die übrigen Runden); wer zur Bettzeit einsteigt, fährt eine Runde, auch wenn eine Baumscheibe mehr wählte. An der Fahr-Engine ist nichts neu.
+
+### Töne dieser Aufgabe
+
+| Wann | Ton | Wie oft |
+| --- | --- | --- |
+| Gute Nacht im Waldbett | „hu-hu“ des Waldkauzes E4 C4 (Sinus, 0,035 und 0,03, gleitet ganz leicht abwärts) | einmal |
+| Sonnenflecken, Blätterwind, Herbstregen, Pfützen, Laubhaufen, Licht im Baumhaus, das Blatt der guten Nacht | stumm | – |
+
+### Gemessen
+
+- **Zehn Minuten Stillstand am Waldbett** (Seed 1, beim ersten Besuch, über zwei Wetter-Abschnitte): kein Ruf, nichts klingt von selbst, kein Takt; hin und her höchstens zwei Rufe je Ding, kein Takt, und Glitzi führt (`mitwachsen-ruhe.test.ts`).
+- **Anteile** über Seeds 1–30, je 4 Tage zu 20 Abschnitten: Sonnenflecken über 42 %, Blätterwind und Herbstregen je über 18 % (Test).
+- **Bilder** (Seed 1, 2D und 3D, im Container): Sonnenflecken, Blätter, Tropfen und Pfützen und die goldenen Flecken am Abend sind am Waldbett zu sehen; die Blätter sind klein (0,22 × 0,16 Felder) und fallen eher als Punkte auf.
+
+### Budget
+
+Gemessen nach dem Build: Welt-Paket Wald 98,7 KB (101 029 Bytes) über der Grenze 94,7 KB, nach der Regel auf gemessen + 10 % = 108,5 KB (gut 5 KB eigene Teile: Sonnenflecken, Blätter, Tropfen, Pfützen, Laubhaufen, Licht im Baumhaus, Blatt und Ruf der guten Nacht). Kern 240,9 von 249,9 KB. Vorab gespeichert ohne Three.js 1 150,5 KiB von 1 176,3 KiB: 2,2 % Luft, unter 3 %, darum nach der Regel auf gemessen + 10 % = 1 265,6 KiB (`PRECACHE_BUDGET`).
+
+### Tests
+
+`worlds/wald/mitwachsen-wald-wetter.test.ts`: Wetterreihe (Anteile, jeder Tag mit Sonnenflecken, die anderen Gegenden unverändert, weich, Pfützen 1,5 Minuten nach dem Regen, kein Schutz, mehr Wind im Blätterwind); Bild über die Seeds der Stichprobe (Sonnenflecken nur auf freiem Waldboden um die Figur, durchscheinend, höchstens 14; wandern je Bild fast nicht, in 12 s ein Stück, reduziert still; am Abend golden und lang, nachts keine; Blätterwind mit Blättern und wachsendem Laubhaufen, reduziert und `calm` ohne Blätter; Herbstregen mit Tropfen auf freiem Waldboden, danach Pfützen, reduziert ohne Tropfen; außerhalb des Walds nichts; kein Rot, kein Aktionsgold); Abend (Licht im Baumhaus mit Halo, Spechte im Loch über `away`, das Rehkitz liegt, folgt es, steht es; liegt nie, während es zum nächsten Feld hüpft, und bleibt am Abend der Regeln auf seinem Feld); Gute Nacht (einmal „hu-hu“ E4 C4, leise, Pentatonik, Kennung des Traktors; danach Licht aus; das Blatt löst sich erst, wenn der letzte Ton des Rufs verklungen und das Licht aus ist, segelt auf die Decke und bleibt, reduziert gleich da); Gondel zur Bettzeit (drei Runden gewählt, unterwegs Bettzeit: eine Runde; zur Bettzeit eingestiegen: eine Runde). `mitwachsen-ruhe.test.ts`: zehn Minuten am Waldbett, stehend und hin und her. Browser-Test „Spiel: Wetter und Abend in der Wald-Welt, ohne Fehler“ (2D und 3D: Tropfen, Blätter, Sonnenflecken, am Abend golden und Licht im Baumhaus, reduziert keine Tropfen).
+
+### Offen
+
+- Waldkauz-Küken öffnet am Abend die Augen: nicht gebaut (oben, „Abweichung vom Entwurf“); mit dem Vater ansehen, ob es fehlt.
+- Das Rehkitz liegt auf dem Waldboden, ein Farn darunter ist nicht gezeichnet.
+- Gute Nacht am Waldbett mit Jonas ansehen: ob das „hu-hu“ leise genug ist und ob er das Blatt auf der Decke sieht (in 3D hängt die Kamera am Bett weit zurück, Aufgabe 5).
+- Der Traktor am Waldbett sagt keinen eigenen Ton zur guten Nacht (nur ein Geräusch, Entwurf E „ein Geräusch“); sein „Licht aus“ ist das Licht im Baumhaus.
+
