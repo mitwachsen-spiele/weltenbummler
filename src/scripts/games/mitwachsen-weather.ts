@@ -5,7 +5,9 @@
 // zeichnet ihr Paket). In der Kristallgrotte gibt es kein Wetter: Unter Tage regnet es nie, die Luft bleibt still (#67;
 // ihr Leben in der Luft – Tropfen, Lichtgeister, Fledermäuse am Abend – zeichnet ihr Paket). In der Lava-Welt gibt es
 // Sonne und die Dampfzeit: Die Geysire pusten große weiße Wolken, im Dampf steht ein kleiner Regenbogen (#96, Aufgabe 9;
-// das Bild zeichnet ihr Paket), nie Regen, nie Glimmerflocken. Kein Gewitter, nichts Unheimliches. Gleicher Seed, gleicher Tag, gleiche Spielzeit, gleiche Gegend: gleiches Wetter. Jeder Tag beginnt mit
+// das Bild zeichnet ihr Paket), nie Regen, nie Glimmerflocken. In der Wald-Welt wandern Sonnenflecken über den Boden, ab
+// und zu weht der Blätterwind oder fällt ein Herbstregen von den Blättern, danach glänzen Pfützen (#147, Aufgabe 8; das
+// Bild zeichnet ihr Paket, alles stumm). Kein Gewitter, kein Nebel, nichts Unheimliches. Gleicher Seed, gleicher Tag, gleiche Spielzeit, gleiche Gegend: gleiches Wetter. Jeder Tag beginnt mit
 // Sonne. Die Regeln fragen nur, ob die Tiere der Wiese Schutz suchen (Regen bzw. Pustewind); alles andere ist Bild.
 // Spezifikation: docs/specs/mitwachsen.md
 
@@ -13,7 +15,7 @@ import { hash } from '../../lib/games/rng';
 import type { RegionId } from '../../data/games/mitwachsen';
 import type { Climate } from './mitwachsen-world';
 
-export type WeatherKind = 'sun' | 'clouds' | 'rain' | 'snow' | 'wind' | 'shower' | 'steam';
+export type WeatherKind = 'sun' | 'clouds' | 'rain' | 'snow' | 'wind' | 'shower' | 'steam' | 'leaves' | 'drizzle';
 export const BLOCK = 3000; // Takte je Wetter (5 Minuten)
 export const FADE = 200; // Takte für den Übergang (20 Sekunden)
 export const RAINBOW = 900; // so lange steht der Regenbogen nach dem Regen (1,5 Minuten)
@@ -30,6 +32,8 @@ const EDGE = 50; // Takte zum Ein- und Ausblenden von Sonnenregen und kleinem Re
  * Wolkenwelt (eigene Reihe): Sonne 75 %, Sonnenregen 25 % (er fällt nur `SHOWER` Takte lang, danach scheint die Sonne).
  * Grotte (#67): immer stille Höhlenluft (`sun`, kein Wetter), nie Regen, ihre Tiere bleiben an ihren Plätzen.
  * Lava-Welt (eigene Reihe, #96 Aufgabe 9): Sonne 75 %, Dampfzeit 25 % (den ganzen Abschnitt lang), nie Regen.
+ * Wald-Welt (eigene Reihe, #147 Aufgabe 8): Sonnenflecken 50 % (`sun`, der Normalzustand), Blätterwind 25 % (`leaves`),
+ * Herbstregen 25 % (`drizzle`), je den ganzen Abschnitt; nie Gewitter, Nebel, Schnee oder grauer Regen.
  */
 export function kindOf(
   seed: number,
@@ -41,6 +45,10 @@ export function kindOf(
   if (block <= 0 || realm === 'hoehle') return 'sun';
   if (realm === 'wolken') return hash(seed, day, block, 59) % 4 === 3 ? 'shower' : 'sun';
   if (realm === 'lava') return hash(seed, day, block, 61) % 4 === 3 ? 'steam' : 'sun';
+  if (realm === 'wald') {
+    const roll = hash(seed, day, block, 67) % 4;
+    return roll < 2 ? 'sun' : roll === 2 ? 'leaves' : 'drizzle';
+  }
   if (realm === 'eis') {
     const roll = hash(seed, day, block, 53) % 4;
     return roll < 2 ? 'sun' : roll === 2 ? 'snow' : windOk ? 'wind' : 'sun';
@@ -97,6 +105,9 @@ export type WeatherLook = {
   shower?: number; // Sonnenregen der Wolkenwelt (ohne Wolken: Den Himmel dämpft er nicht)
   bow?: number; // kleiner Regenbogen der Wolkenwelt nach dem Sonnenregen
   steam?: number; // Dampfzeit der Lava-Welt: Geysire, weiße Wolken, kleiner Regenbogen (dämpft den Himmel nicht)
+  leaves?: number; // Blätterwind der Wald-Welt: Blätter wehen aus den Kronen, der Laubhaufen wird größer
+  drizzle?: number; // Herbstregen der Wald-Welt: Tropfen fallen von den Blättern (dämpft den Himmel nur leicht)
+  puddle?: number; // Pfützen glänzen nach dem Herbstregen
 };
 
 /** Wolken, Regen, Schneefall und Wind je Wetter; Schnee und Wind lassen den Himmel hell (höchstens leicht milchig) */
@@ -108,6 +119,8 @@ const LOOKS: Record<WeatherKind, readonly [number, number, number, number]> = {
   wind: [0.2, 0, 0, 1],
   shower: [0, 0, 0, 0], // Sonnenregen: Tropfen und Regenbogen zeichnet das Paket der Wolkenwelt
   steam: [0, 0, 0, 0], // Dampfzeit: Geysire, Wolken und Regenbogen zeichnet das Paket der Lava-Welt
+  leaves: [0, 0, 0, 0], // Blätterwind: Blätter und Laubhaufen zeichnet das Paket der Wald-Welt (den Wind gibt `windAt`)
+  drizzle: [0.2, 0, 0, 0], // Herbstregen: etwas gedämpftes Licht, die Tropfen zeichnet das Paket der Wald-Welt
 };
 
 /** Nach einem Wetter eine Weile Regenbogen bzw. Glitzerluft, weich ein- und ausgeblendet */
@@ -146,17 +159,29 @@ export function weatherLook(
   if (now === 'shower') return { ...look, shower: soft(into, SHOWER), bow: soft(into - SHOWER + EDGE, BOW) };
   // Dampfzeit: weich über den Wechsel der Abschnitte (wie Wolken und Regen)
   const steam = +(now === 'steam') * t + +(before === 'steam') * (1 - t);
-  return steam > 0 ? { ...look, steam } : look;
+  if (steam > 0) return { ...look, steam };
+  // Blätterwind und Herbstregen der Wald-Welt ebenso weich; nach dem Herbstregen glänzen die Pfützen eine Weile
+  const leaves = +(now === 'leaves') * t + +(before === 'leaves') * (1 - t);
+  const drizzle = +(now === 'drizzle') * t + +(before === 'drizzle') * (1 - t);
+  const puddle = now !== 'drizzle' && before === 'drizzle' && block > 0 ? after(into, RAINBOW) : 0;
+  if (!leaves && !drizzle && !puddle) return look;
+  return { ...look, ...(leaves > 0 && { leaves }), ...(drizzle > 0 && { drizzle }), ...(puddle > 0 && { puddle }) };
 }
 
 /**
  * Wind: überall eine leichte Brise, stärker Richtung Wolken und Wald, bei Wolken und Regen und am stärksten beim
- * Pustewind mit seinen Böen (0 … 1)
+ * Pustewind mit seinen Böen; der Blätterwind der Wald-Welt wiegt die Bäume etwas stärker (0 … 1)
  */
 export function windAt(mood: Climate, look: WeatherLook): number {
   const dir = mood.id === 'wolken' ? 0.4 : mood.id === 'wald' ? 0.25 : 0;
   return Math.min(
     1,
-    0.15 + dir * mood.strength + look.cloud * 0.15 + look.rain * 0.25 + look.wind * 0.5 + look.gust * 0.3,
+    0.15 +
+      dir * mood.strength +
+      look.cloud * 0.15 +
+      look.rain * 0.25 +
+      look.wind * 0.5 +
+      look.gust * 0.3 +
+      (look.leaves ?? 0) * 0.35,
   );
 }
