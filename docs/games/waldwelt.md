@@ -51,7 +51,7 @@ Alles entsteht hinter `WALD_LIVE` (aus bis Aufgabe 11) und `?entwickler=wald`; m
 | 6 | Eichelgondel (**gebaut**, unten) | `RideId` `'krone'`, Schleife mit Flughöhe (`flightTop` + 2), `slow` an drei Höhepunkten, `perch` für Glitzi, Zahlensteine, Station am Boden; seit Aufgabe 5 liegt die Krone auf Höhe der Gondel (Hügel plus 2,4 bis 6,4 Blöcke): die Runde bleibt außerhalb ihrer Hülle (mindestens 6,5 Felder von der Mitte des Stamms) | `scripts/measure-ride.ts` (110–140 Felder, mindestens so schnell wie zu Fuß), Glätte, an jedem Höhepunkt in 2D und 3D sichtbar |
 | 7 | Traktor (**gebaut**, unten) | `RideId` `'traktor'`: Pendel Lichtungshalt ↔ Waldbett auf dem Boden, Portalstein mit Strohballen, `RIDE_PRELOAD`, Glitzi auf der Bordwand, Specht auf dem Dach, Beerenkorb zum Futtertrog; in engen Kurven langsamer, hin wie zurück | Glätte wie Zug und Schlitten (Bild für Bild, Anhänger und Traktor), keine feste Dauer, Platz neben allen Plattformen und Fahrzeugen |
 | 8 | Wetter, Abend, Gute Nacht (**gebaut**, unten) | `kindOf` für `wald` (Sonnenflecken, Blätterwind, Herbstregen), goldenes Abendlicht, Gute Nacht am Waldbett („hu-hu“ des Kauzes), Gondel zur Bettzeit | 10 Minuten Stillstand |
-| 9 | Öffnung | `OPENING.wald`, `waldWanted`/`spechtWanted`, Nachtblatt, Traktor am Bett (`seatAt`) über `wayOut`, Sonderfall Wolkenbett, „Noch nicht“ an der Baumscheibe (`lacks`), `opens: {key: 'specht', after: 'lava'}`, Ritual mit `KNOCK` bei 3,5 s, `torSight` | aus jedem Bett, Bettzeit (Specht schläft), offene Tore fragen nicht nach Wald-Arten |
+| 9 | Öffnung (**gebaut**, unten) | `OPENING.wald`, `waldWanted`/`spechtWanted`, Nachtblatt, Traktor am Bett (`seatAt`) über `wayOut`, Sonderfall Wolkenbett, „Noch nicht“ an der Baumscheibe (`lacks`), `opens: {key: 'specht', after: 'lava'}`, Ritual mit `KNOCK` bei 3,5 s, `torSight` | aus jedem Bett, Bettzeit (Specht schläft), offene Tore fragen nicht nach Wald-Arten |
 | 10 | Texte | Geschichte `wald-offen`, Melodie, alter Klangstein-Text unverändert | Text-Test |
 | 11 | Doku | dieser Plan, Spec, `docs/todo.md`, `lavawelt.md` (Otter nach dem Wald), Hub-Einträge „reisewege“ und „rundfahrten“ | – |
 | 12 | Freischalten | `WALD_LIVE = true`; Abdrücke bewusst neu, Bahn-Tests erneut | alle Gates, Spieltest |
@@ -599,4 +599,80 @@ Gemessen nach dem Build: Welt-Paket Wald 98,7 KB (101 029 Bytes) über der Grenz
 - Das Rehkitz liegt auf dem Waldboden, ein Farn darunter ist nicht gezeichnet.
 - Gute Nacht am Waldbett mit Jonas ansehen: ob das „hu-hu“ leise genug ist und ob er das Blatt auf der Decke sieht (in 3D hängt die Kamera am Bett weit zurück, Aufgabe 5).
 - Der Traktor am Waldbett sagt keinen eigenen Ton zur guten Nacht (nur ein Geräusch, Entwurf E „ein Geräusch“); sein „Licht aus“ ist das Licht im Baumhaus.
+
+## Aufgabe 9: Öffnung (#147, 12.12.2026)
+
+Gebaut auf Zweig `feat/147-wald-9`, gestapelt auf Aufgabe 8. Alles hinter `WALD_LIVE`; ausprobieren mit `?entwickler=wald&specht=1` (der Specht ist fällig, die Figur wacht im Lichtungsbett auf; `&bett=eis|hoehle|lava|wolken` für die anderen Betten, `&abend=1` für die Bettzeit). Ohne Schalter bleibt die Welt des Kindes Feld für Feld gleich (Abdruck-Test aus Aufgabe 0 grün).
+
+Die offene Frage der Bildrate in 3D auf Jonas' Gerät (Aufgabe 3, im Issue „blockierend vor Aufgabe 9“) ist damit nicht beantwortet: Sie bleibt beim Vater, das Freischalten (Aufgabe 12) wartet darauf.
+
+### Schlüssel und Auslöser
+
+- **Schlüssel:** `GATES.wald.opens` ist ein Getter wie beim Lavator: mit Schalter `{ key: 'specht', after: 'lava' }`, ohne `'never'`. Der alte Specht ist eine eigene Art (`specht` in `WALD_BEINGS`, `src/data/games/mitwachsen-wald.ts`), nie in der Leiste (keine Art in `REGIONS`), sein Modell sind die jungen Spechte (etwas größer), sein Umriss steht in „Noch nicht“.
+- **Auslöser** (Entwurf B, Empfehlung): Jede Art der erreichten Welten ist getroffen, Wolken- und Lava-Welt eingeschlossen (`OPENING.wald`, „getroffen“ wie die Leiste; die Lavaschwimmer zählen auch vom Topfboot aus). Dann holt das Spiel das Paket der Wald-Welt schon vor ihrem Tor (`waldWanted` in `mitwachsen-pack.ts`, `TRIGGERS` in `mitwachsen-packs.ts`), und beim nächsten Einschlafen in irgendeinem Bett wird der Specht fällig (`spechtWanted`, `worlds/wald/mitwachsen-specht.ts`).
+- **Offene Tore fragen nie nach Wald-Arten:** Glitzi (`OPENING.wolken`), Pünktchen (`OPENING.lava`) und der Specht selbst (`OPENING.wald`) überspringen die Wald-Welt, auch wenn ihr Tor offen ist (Test über jede fehlende Art).
+- **Spielstand:** `packs.wald.specht` (`faellig`, `offen`; `schlaeft` zur Bettzeit) und `packs.wald.bett` (das Bett, an dem morgens der Traktor wartet). Er liegt im Kern (`mitwachsen-specht-save.ts`), weil auch die Wolkenwelt ihn liest (Glitzis kurzer Flug, unten); kein neues Format.
+
+### Nacht und Morgen, von jedem Bett aus
+
+| Schritt | Was passiert | Ton |
+| --- | --- | --- |
+| Nacht | Ein goldenes Eichenblatt (`#e8b84a`) löst sich 1 s nach dem Einschlafen über dem Bett und segelt in 3,2 s pendelnd auf die Decke; dort liegt es bis zum Aufwachen. Bei reduzierter Bewegung liegt es gleich da | stumm |
+| Morgen | Der Traktor steht neben genau dem Bett, in dem das Kind einschlief (`seatAt` in `worlds/wald/mitwachsen-traktor-tor.ts`: das freie Feld am nächsten bei „rechts daneben, ein Feld nach vorn“, höchstens 7 Felder vom Bett, ein Platz 3 × 3, wo er fährt, nie auf Glitzis Kissen, ohne Strohfleck). Auf dem Kabinendach klopft der Specht einmal „tock-tock-tock“. Glitzi führt hin (`torSight`, Vorrang) | G3 A3 C4, einmal |
+| Einsteigen | Das Kind läuft in den Anhänger; Glitzi setzt sich vorn auf die Bordwand (sein Platz `perch`, wie im Pendel) | Tut, Brummen beim Anfahren (gebaut) |
+| Fahrt | Auf dem Boden aus der Welt des Betts durch Gang und Tür ihres Tors hinaus (wie der Glutballon, `wayOut`; hier über die günstigsten Felder, `treeFrom`), quer über die Lichtung und gerade auf die Baumscheibe; davor wird er weich langsamer und hält mit dem Anhänger auf ihr | stumm |
+| Ritual, danach | Unten, „Das Ritual“. Danach fährt er weich wieder an, durch den Stamm und den Waldweg bis an seinen Halt am Waldbett; die Figur steigt aus, die Wald-Welt ist offen (`offen`), er pendelt ab jetzt | zwei Töne beim Ankommen (gebaut) |
+
+- **Weg** (`torRoad`): wo das Pendel fährt (Lichtung, Gang, Wald-Welt), dazu die Welt des Betts mit ihrem offenen Tor; nie auf eine andere Torplatte, kein Unterstand, kein Halt einer Bahn; Wiese, Gleis, fremde Strecken, Plattformrand und Schilf nur mit Aufpreis, wo es sein muss (in Seed 19 schließen Plattform und Torplatte die Bucht des Eistors fast). Das gerade Stück über die Baumscheibe beginnt bis zu 6 Reihen vor ihr (liegt dort ein Teich vor dem Tor, näher) und reicht 3 Reihen hinter die Tür; dort glättet `bendOf` kaum (`pin`), so fährt der Anhänger genau darüber.
+- **Glätte und Tempo** wie das Pendel: geglättet und gerundet (`bendOf`, `paced`, `sharpAt`), `pace` 0,8 wie Schlitten und Zug, keine feste Dauer. Neu in der Fahr-Engine: Ein Halt unterwegs ist für Strecken mit `ease` sanft (`holdRamp` in `src/lib/games/hold-ramp.ts`: über 8 Felder davor bis `CRAWL` langsamer, danach ebenso weich an, `Ride.held`); der Zug ohne `ease` hält wie bisher.
+- **Sonderfall Wolkenbett** (Entscheidung J 3 b): Über die Treppe der Wolkenwelt fährt kein Rad. Liegt Glitzi am Wolkenbett und wartet der Specht (`spechtWaits`), fliegt er das Kind vom Kissen durch Gang und Tür nur bis zum Fuß der Treppe auf der Lichtung (`footRoute` in `worlds/wolken/mitwachsen-flight.ts`, das Ende von `wayOut`) und steht dort als Begleiter neben ihm; der Traktor wartet 4 Reihen weiter auf der Lichtung (`footSeat`, mindestens 3 Felder von Glitzis Landeplatz) und fährt wie oben.
+- **Bettzeit** (die gebaute Boten-Regel): Schläft das Kind zur „ins Bett“-Zeit ein, kommt der Specht schlafend (`schlaeft`, geduckt auf dem Dach, `SPECHT_NAP`); der Traktor schläft mit (`Vehicle.asleep`: Anstoßen zeigt nur „Zzz“, still, niemand steigt ein), Glitzi lockt nicht. Am nächsten echten Spieltag wacht er auf (`dawnWald`). Wird es Abend, bevor das Kind einsteigt, steckt er ebenso den Kopf ins Gefieder. Schläft das Kind vor der Fahrt in einem anderen Bett, wartet der Traktor morgens dort.
+- **Nach dem Laden mitten in der Fahrt** (das Ritual ist nicht gespeichert): Ist das Tor noch zu, wartet der Traktor wieder am Bett; ging es schon auf, ist der Specht `offen`, und der Traktor pendelt.
+
+### Das Ritual am Spechtbaum
+
+`worlds/wald/mitwachsen-ritual.ts` (`rules.ritual`), Muster der Glutkaskade, Zustand in `State.heave` mit dem Tor `wald` (nicht gespeichert):
+
+| Schritt | Bild | Zeit | Ton |
+| --- | --- | --- | --- |
+| Ankommen | Der Anhänger steht auf der Baumscheibe, das Kind sitzt darin. Im Vorspiel dreht die Kamera zur Front (`leadTicks`), der Specht fliegt im Bogen vom Kabinendach ins Spechtloch (`spechtFlight`) und bleibt danach im Nest (das Dach ist leer, `SPECHT_FLY`) | Vorspiel | hohler Ton der Baumscheibe (gebaut; im Fahrzeug klingt die Platte sonst nicht, darum spielt ihn das Ritual) |
+| Drei Klopfer | Im Bild des Torhauses klopft der Specht, ein grünes Licht läuft über die Tür, je eine Rindenbahn gleitet in den Stamm (`waldAjar` führt `KNOCK` = 0,1, 0,4, 0,7 des Öffnens) | Takt 4, 14, 25 von 35 (3,5 s) | „tock“ G3, A3, C4 |
+| Offen | Das Tor ist offen (Ereignis `gate`, gleich gespeichert), ein paar Blätter in Grün und Gold, ein Herz | 3,5 s | Vogellied E5 G5 A5 G5 E5, einmal |
+| Hinein | Noch 3 s (`HEAVE_END`), dann fährt der Traktor weiter | – | – |
+
+Jede Taste lässt die Figur im Anhänger hüpfen, nie ein Fehlerton. Zu Fuß auf der Baumscheibe geht das Tor nie auf.
+
+### „Noch nicht“ an der Baumscheibe
+
+`lacks` (`worlds/wald/mitwachsen-specht-look.ts`): die erste noch nicht getroffene Art (alle erreichten Welten samt Wolken und Lava), sonst der Umriss des alten Spechts (er kommt mit dem Traktor). Nicht, solange das Kind im Traktor sitzt oder das Ritual läuft; mit offenem Tor oder ohne Schalter nichts davon. Kein Zähler, kein Rot.
+
+### Töne dieser Aufgabe
+
+| Wann | Ton | Wie oft |
+| --- | --- | --- |
+| Morgen: der Specht auf dem Dach | „tock-tock-tock“ G3 A3 C4 (Dreieck, 0,12) | einmal je Morgen |
+| Ritual: Halt auf der Baumscheibe | ihr hohler Ton (gebaut, `plateTones`) | einmal |
+| Ritual: drei Klopfer | „tock“ G3, A3, C4 | je Klopfer einmal |
+| Ritual: offen | Vogellied E5 G5 A5 G5 E5 (Sinus, 0,04) | einmal |
+| Nachtblatt, Flug ins Spechtloch, Einnicken, der schlafende Traktor („Zzz“) | stumm | – |
+
+### Gemessen
+
+- **Strecken** über Seeds 1–100, von jedem der fünf Betten (500 Fahrten): alle da. Länge in Feldern (min / Median / max): Lichtung 115 / 164 / 311, Schneebett 172 / 289 / 370, Grottenbett 190 / 306 / 535, Kachelofen-Bett 139 / 269 / 419, Wolkenbett (ab dem Fuß der Treppe) 114 / 208 / 362. Bei 8 Feldern je Sekunde sind das gut 14 s bis 67 s Fahrt, dazu das Ritual (Vorspiel, 3,5 s, 3 s). Die Grotte ist die längste: Ihr Gang darf um eine Ecke.
+- **Glätte** (Seeds 7, 42, 2026 von Lichtung, Grotte und Lava-Welt): je Bild höchstens ein knappes halbes Feld, Kurs je Bild unter 0,1, kein Ruck; vor dem Halt auf der Baumscheibe und beim Wiederanfahren unter 0,4 des Reisetempos.
+
+### Budget
+
+Gemessen nach dem Build: Welt-Paket Wald 110,2 KB (112 876 Bytes) über der Grenze 108,5 KB, nach der Regel auf gemessen + 10 % = 121,3 KB (gut 11 KB eigene Teile: Specht, Fahrt von jedem Bett mit eigener Wegsuche, Halt auf der Baumscheibe, Ritual, Nachtblatt, Flug, Töne). Lava-Welt 134,7 von 134,8 KB (unverändert; darum teilt sie die Regel der Plätze neben dem Bett nicht, `mitwachsen-bedside.ts`), Wolkenwelt 91,9 von 96,8 KB, Fahrzeuge 12,6 von 12,8 KB, Kern 241,1 von 249,9 KB. Vorab gespeichert ohne Three.js 1 161,9 KiB von 1 265,6 KiB. ESLint-Grenze der Fahr-Engine nach der Regel: gemessen 423 Zeilen, Grenze 465.
+
+### Tests
+
+`mitwachsen-specht.test.ts` (im Kern, weil es Wald-Welt und Glitzi zusammen prüft): Schlüssel nur mit Schalter, Auslöser (getroffen genügt, samt Wolken und Lava, ohne Wald-Arten, Tor zu), offene Tore fragen nie nach Wald-Arten, Spielstand; je Bett fällig beim Einschlafen, Nachtblatt stumm auf der Decke (reduziert gleich da), morgens „tock-tock-tock“ und der Traktor neben genau diesem Bett (Wolkenbett: am Fuß der Treppe), Glitzi führt hin; Glitzis Kissen wie in der Wolkenwelt; neues Bett vor der Fahrt; Bettzeit (Specht schläft, Traktor schnarcht still, am nächsten Spieltag wach); Abend vor dem Einsteigen; ohne Schalter nichts; Strecken von jedem Bett (Seeds 7, 42, 2026: auf dem Boden, über keine fremde Torplatte, Halt auf der Baumscheibe, durch die Tür bis ans Waldbett, nur die Welt des Betts, Lichtung und Wald); Glitzis Flug zum Fuß der Treppe; **Ablauf aus jedem Bett** bis ans Waldbett (Glitzi auf der Bordwand, Halt auf der Baumscheibe, Flug ins Loch, drei Klopfer, offen, ein Vogellied, niemand steigt um, `offen`, Pendel); Töne; „Noch nicht“; zu Fuß geht das Tor nie auf; Laden mitten in der Fahrt; Bild für Bild (Seeds 7, 42, 2026). `src/lib/games/hold-ramp.test.ts`, `mitwachsen-dev.test.ts` (`&specht=1`), `mitwachsen-wald-live.test.ts` (Schlüssel mit Schalter). Browser-Test „Spiel: Traktor fährt vom Bett über die Baumscheibe ins Waldbett, ohne Fehler“ (2D und 3D).
+
+### Offen
+
+- Bildrate in 3D auf Jonas' Gerät (Aufgabe 3) bleibt beim Vater; dazu seine neue Rückmeldung zum Riesenbaum (sehr groß und schön, aber über die Wurzeln kommt man nicht, und vom Baum sieht man nichts, weil er so hoch ist): noch nicht eingeplant in dieser Aufgabe, gehört in eine eigene Nacharbeit.
+- Aus der Grotte dauert die Fahrt bis gut eine Minute (bis 535 Felder): mit Jonas ansehen, ob ihm das zu lang ist.
+- Festfahrt des Traktors (Herbstblätter, Rehkitze laufen mit) ist nicht Teil dieser Aufgabe (offen aus Aufgabe 7).
+- Die Geschichte `wald-offen` und ihr Klangstein kommen mit Aufgabe 10.
 
