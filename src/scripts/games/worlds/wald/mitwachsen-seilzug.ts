@@ -22,6 +22,7 @@ import { withRiddenAlways } from '../../mitwachsen-ride-save';
 import type { Deck, RideRoute, Vehicle } from '../../mitwachsen-rider';
 import { standHeight, type World } from '../../mitwachsen-world';
 import { crownCells, riesenCentre, shaftOf } from './mitwachsen-wald-baum-look';
+import { pickApples } from './mitwachsen-wald-aepfel';
 
 export { shaftOf, type Shaft } from './mitwachsen-wald-baum-look';
 
@@ -138,11 +139,15 @@ export function liftOf(world: World, p: number, to: 'home' | 'out'): number {
   return ((deck.z - s.floor) * q) / STEPS;
 }
 
-/** Der Seilzug für die Fahr-Engine: Eintrag, Strecke, oben aussteigen neben dem Loch, unten vom Stamm weg */
+/**
+ * Der Seilzug für die Fahr-Engine: Eintrag, Strecke, oben aussteigen neben dem Loch, unten vom Stamm weg; oben auf der
+ * Krone kommen die Äpfel eines Nests in den Korb, wenn die Figur darauf geht (`tread`, #161 Aufgabe B4)
+ */
 export const seilzug: Vehicle = {
   spec: SEILZUG_SPEC,
   route: seilzugRoute,
   exit: (_, world, end) => (end === 'out' ? topExits(world) : footSeats(world)),
+  tread: pickApples,
   landed(s) {
     s.packs = withRiddenAlways(s.packs, SEILZUG);
   },

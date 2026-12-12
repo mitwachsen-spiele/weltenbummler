@@ -2,6 +2,7 @@
 // Begegnungen aufspringen, mit ihren Farben. Gleich für 2D und die Ebene über 3D.
 
 import { PUMPKIN_SPARKS, type RegionId } from '../../data/games/mitwachsen';
+import { APPLE_SPARKS } from '../../data/games/mitwachsen-apfel';
 import { FISH_SPARKS } from '../../data/games/mitwachsen-eis';
 import { SHROOM_SPARKS } from '../../data/games/mitwachsen-hoehle';
 import { WOLKEN_SPARKS } from '../../data/games/mitwachsen-wolken';
@@ -63,17 +64,25 @@ export const SPARKS = {
   feuer: ['#ffe46a', '#ff8a2a', '#e2402c', '#fff0b8'],
 } as const;
 
+/** Waren es Äpfel von der Krone des Riesenbaums (Ereignis `pick` oder `feed` mit `apple`, #161 Aufgabe B4)? */
+export const isApple = (e: { type: string; apple?: true }): boolean => !!e.apple;
+
 /**
  * Farben der Funken, die bei einem Handgriff (`kind`) von der Figur aufspringen, die an der Stelle `at` steht, in der
  * Gegend dort (`world.realm`): In der Lava-Welt kommen beim Pflücken am Kürbisbeet und an der Futterkrippe Kürbisse statt
- * roter Beeren (`PUMPKIN_SPARKS`)
+ * roter Beeren (`PUMPKIN_SPARKS`); waren es Äpfel von der Krone des Riesenbaums (`apple`, #161 Aufgabe B4), rote und
+ * grüne (`APPLE_SPARKS`)
  */
 export const choreSparks = (
   kind: keyof typeof SPARKS,
   world: { realm(x: number, y: number): RegionId },
   at: { x: number; y: number },
-): readonly string[] =>
-  world.realm(at.x, at.y) === 'lava' && (kind === 'pick' || kind === 'berries') ? PUMPKIN_SPARKS : SPARKS[kind];
+  apple = false,
+): readonly string[] => {
+  const fruit = kind === 'pick' || kind === 'berries';
+  if (fruit && apple) return APPLE_SPARKS;
+  return world.realm(at.x, at.y) === 'lava' && fruit ? PUMPKIN_SPARKS : SPARKS[kind];
+};
 
 /** Pixel-Zeichen zeichnen: unten mittig bei (cx, bottom), jedes Pixel `px` groß */
 export function sprite(

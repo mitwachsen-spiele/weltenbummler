@@ -24,7 +24,7 @@ import {
 import { LANTERN_SPARKS } from '../../data/games/mitwachsen-hoehle';
 import { tryLive } from '../../data/games/mitwachsen-live';
 import { Renderer, type Body, type Float, type Particle, type Scene } from './mitwachsen-render';
-import { SPARKS, choreSparks, edgeParticles, fly, glints, sparks, BIRD_COLOR } from './mitwachsen-glyphs';
+import { SPARKS, choreSparks, edgeParticles, isApple, fly, glints, sparks, BIRD_COLOR } from './mitwachsen-glyphs';
 import { Sfx } from './sfx';
 import { nightIn, tunnelNight } from './mitwachsen-dusk';
 import { plateToy } from './mitwachsen-plate-toy';
@@ -1112,10 +1112,11 @@ class LarmicMitwachsen extends HTMLElement {
     if (e.type === 'regrow') return;
     if (e.type === 'pick' || e.type === 'catch' || e.type === 'gather' || e.type === 'fill' || e.type === 'snowman') {
       // Die Figur hüpft vor Freude: Beeren (in der Lava-Welt Kürbisse) springen heraus, Fische platschen, Leuchtpilze
-      // hüpfen in den Korb, beim Schöpfen spritzen Tropfen, Schnee stiebt
+      // hüpfen in den Korb, beim Schöpfen spritzen Tropfen, Schnee stiebt; Äpfel von der Krone rot und grün (#161 B4)
       if (e.type !== 'snowman') this.sfx[e.type]();
       this.hops.set('player', now);
-      this.burst('player', choreSparks(e.type === 'snowman' ? 'snow' : e.type, this.world, this.state.player), 12);
+      const kind = e.type === 'snowman' ? 'snow' : e.type;
+      this.burst('player', choreSparks(kind, this.world, this.state.player, isApple(e)), 12);
       if (e.type === 'snowman') this.save();
       return;
     }
@@ -1123,7 +1124,8 @@ class LarmicMitwachsen extends HTMLElement {
     this.sfx[e.type === 'feed' ? 'feed' : 'pour']();
     // Fischfresser schnappen nach Fisch, Pilzfresser naschen Pilze, Moosfresser am Tropfmoos des Steintrogs
     const food = e.type === 'feed' ? e.food : 'water';
-    this.burst('player', choreSparks(e.type === 'feed' ? e.food : 'pour', this.world, this.state.player), 16);
+    const kind = e.type === 'feed' ? e.food : 'pour'; // Äpfel in den Trog: rote und grüne Funken (`isApple`)
+    this.burst('player', choreSparks(kind, this.world, this.state.player, isApple(e)), 16);
     e.ids.forEach((id, i) => {
       this.hops.set(id, now);
       if (snaps(id, food)) this.hops.set(`snap:${id}`, now + SNAP_DELAY);

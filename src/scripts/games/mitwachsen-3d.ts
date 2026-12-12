@@ -402,8 +402,9 @@ export class World3D {
       ? seeTargets(
           [
             ...[...sc.bodies].flatMap(([id, b]) => (id === 'player' ? [] : [b])),
-            // nicht, was selbst durchscheint (Sonnenflecken unter dem Blätterdach des Riesenbaums, #161 Aufgabe B1)
-            ...sc.rides.filter((r) => !r.seat && !r.pillion && !r.sheer),
+            // nicht, was selbst durchscheint (Sonnenflecken unter dem Blätterdach des Riesenbaums, #161 Aufgabe B1), und
+            // nicht, was oben auf der Krone liegt (die Apfelnester, #161 Aufgabe B4)
+            ...sc.rides.filter((r) => !r.seat && !r.pillion && !r.sheer && !r.deck),
           ],
           [sc.cam.x, sc.cam.y],
           (x, y) => this.explored(x, y),

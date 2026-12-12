@@ -473,7 +473,8 @@ function deckSpot(c: Ctx, s: Rider, world: World, seat: Point): Point | undefine
  * Oben auf der Ebene des Fahrzeugs (`RideRoute.deck`, der Seilzug auf die Krone): Ein Pfeil in den Korb am Halt oben
  * steigt ein (oder stößt an), Antippen des Korbs ebenso (`atStop`); sonst geht die Figur nur über die Felder der Ebene,
  * am Rand bleibt sie stehen (`bump`, wie an jeder Wand: nichts fällt). Tiere, Klangsteine, Handgriffe und Betten darunter
- * zählen hier oben nicht, gesungen wird nicht. Immer erledigt (true)
+ * zählen hier oben nicht, gesungen wird nicht; was oben auf einem Feld liegt, sagt das Fahrzeug (`Vehicle.tread`: die
+ * Äpfel der Krone, #161 Aufgabe B4). Immer erledigt (true)
  */
 function deckMove(c: Ctx, s: Rider, world: World, at: Parked | undefined, cmd: MoveCmd, events: RideEvents): boolean {
   const p = s.player;
@@ -482,7 +483,8 @@ function deckMove(c: Ctx, s: Rider, world: World, at: Parked | undefined, cmd: M
   if (cmd.tap) return true; // Laufen per Antippen gibt es nicht
   if (c.r.deck?.cells.has(key(tx, ty))) {
     s.player = { x: tx, y: ty, dir: cmd.dir };
-    events.push({ type: 'step', climb: 0 });
+    // ein Handgriff dort (Äpfel in den Korb, `Vehicle.tread`) klingt statt des Schritts
+    if (!c.v.tread?.(s, world, tx, ty, events)) events.push({ type: 'step', climb: 0 });
   } else {
     p.dir = cmd.dir;
     events.push({ type: 'bump' });

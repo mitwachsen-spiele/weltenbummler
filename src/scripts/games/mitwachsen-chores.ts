@@ -17,6 +17,7 @@ export type Hands = {
   tick: number;
   picked: Record<string, number>; // leere Büsche, Fischkisten und Pilzbeete: "x,y" → Takt des Leerens; volle Pilzschale und volle Steintröge der Grotte: Takt des Füllens
   basket: boolean; // Korb mit Beeren auf dem Rücken
+  apples?: boolean; // im Korb liegen Äpfel von der Krone des Riesenbaums statt Beeren (#161 Aufgabe B4; dasselbe Tragen)
   shrooms: boolean; // Korb mit Leuchtpilzen auf dem Rücken (nie zugleich mit Beeren)
   fish: boolean; // Netz mit Fischen in der linken Hand
   bucket: boolean; // Eimer mit Wasser in der rechten Hand
@@ -24,11 +25,11 @@ export type Hands = {
 };
 
 export type ChoreEvent =
-  | { type: 'pick'; x: number; y: number } // Beeren gepflückt
+  | { type: 'pick'; x: number; y: number; apple?: true } // Beeren gepflückt (`apple`: Äpfel oben auf der Krone, #161 B4)
   | { type: 'catch'; x: number; y: number } // Fische ins Netz gefangen
   | { type: 'gather'; x: number; y: number } // Leuchtpilze aus dem Beet in den Korb gesammelt
   | { type: 'regrow'; x: number; y: number } // neue Beeren am Busch, neue Fische in der Kiste, neue Pilze im Beet; Pilzschale oder Steintrog wieder leer
-  | { type: 'feed'; food: 'berries' | 'fish' | 'pilze'; ids: string[]; x: number; y: number } // Futter in Trog (x, y), Eisschale oder Pilzschale: diese Tiere freuen sich
+  | { type: 'feed'; food: 'berries' | 'fish' | 'pilze'; ids: string[]; x: number; y: number; apple?: true } // Futter in Trog (x, y), Eisschale oder Pilzschale: diese Tiere freuen sich (`apple`: es waren Äpfel)
   | { type: 'fill'; x: number; y: number } // Eimer am Wasser (oder Kanne an der Tropfquelle) gefüllt
   | { type: 'pour'; ids: string[]; x: number; y: number }; // Wasser in den Wassertrog oder Steintrog (x, y): diese Tiere der Wiese freuen sich
 
@@ -111,7 +112,9 @@ function harvest(s: Hands, c: Cell, x: number, y: number, events: Events): boole
   const source = c.deco && c.deco in SOURCES ? SOURCES[c.deco as keyof typeof SOURCES] : null;
   if (!source || `${x},${y}` in s.picked) return false;
   s.picked[`${x},${y}`] = s.tick;
-  // Der Korb trägt eine Sorte: Was schon darin liegt, macht der neuen Platz (nie ein Hindernis, nichts ist versperrt)
+  // Der Korb trägt eine Sorte: Was schon darin liegt, macht der neuen Platz (nie ein Hindernis, nichts ist versperrt);
+  // Beeren und Pilze nehmen auch den Äpfeln den Platz (das Netz trägt die Fische daneben)
+  if (source !== 'catch') delete s.apples;
   if (source === 'pick') [s.basket, s.shrooms] = [true, false];
   else if (source === 'catch') s.fish = true;
   else [s.basket, s.shrooms] = [false, true];
@@ -123,12 +126,15 @@ function harvest(s: Hands, c: Cell, x: number, y: number, events: Events): boole
 function feed(s: Hands, world: World, c: Cell, x: number, y: number, events: Events): boolean {
   const food = c.deco && c.deco in BOWLS ? BOWLS[c.deco as keyof typeof BOWLS] : null;
   if (!food || !carries(s, food)) return false;
-  // Beeren und Pilze kommen samt Korb weg, die Fische rutschen in die Schale (das Netz ist leer)
-  if (food === 'berries') s.basket = false;
-  else if (food === 'fish') s.fish = false;
+  // Beeren (oder Äpfel) und Pilze kommen samt Korb weg, die Fische rutschen in die Schale (das Netz ist leer)
+  const apple = food === 'berries' && !!s.apples;
+  if (food === 'berries') {
+    s.basket = false;
+    delete s.apples;
+  } else if (food === 'fish') s.fish = false;
   else s.shrooms = false;
   if (SHOWS_FULL.has(c.deco)) s.picked[`${x},${y}`] = s.tick;
-  events.push({ type: 'feed', food, ids: meadowAnimals(s, world, x, y), x, y });
+  events.push({ type: 'feed', food, ids: meadowAnimals(s, world, x, y), x, y, ...(apple && { apple: true as const }) });
   return true;
 }
 

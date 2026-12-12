@@ -68,7 +68,7 @@ export type SeenBody = Seen & { readonly id: string };
 /** Was 2D von Figur, Tieren und Fahrzeugen eines Bilds braucht (Teil von `Scene` und `State`) */
 type Bodies = {
   bodies: ReadonlyMap<string, { x: number; y: number; z: number; hop: number }>;
-  rides: readonly { id: string; x: number; y: number; z: number; aloft?: true; sheer?: true }[];
+  rides: readonly { id: string; x: number; y: number; z: number; aloft?: true; sheer?: true; deck?: true }[];
   explored(x: number, y: number): boolean;
 };
 
@@ -77,7 +77,8 @@ type Bodies = {
  * der Krone des Riesenbaums: `deck`, #161 Aufgabe B3), Tiere
  * außerhalb des Nebels (`animals`: Art je Kennung), Fahrzeuge am Boden (in der Luft kommen sie in 2D zuletzt); nicht,
  * was selbst durchscheint (`sheer`: Sonnenflecken am Boden der Wald-Welt, seit #161 Aufgabe B1: Unter dem breiten
- * Blätterdach des Riesenbaums machten sie sonst die ganze Krone durchscheinend)
+ * Blätterdach des Riesenbaums machten sie sonst die ganze Krone durchscheinend), und nicht, was oben auf der Krone liegt
+ * (`deck`: die Apfelnester, #161 Aufgabe B4)
  */
 export function seenOf(
   state: { sleeping?: boolean; ride?: unknown; deck?: unknown },
@@ -95,7 +96,7 @@ export function seenOf(
       continue;
     out.push({ id, ...bodySeen(b.x, b.y, b.z + b.hop, a ? SPECIES[a.species].scale : 1) });
   }
-  for (const r of sc.rides) if (!r.aloft && !r.sheer) out.push({ id: r.id, ...bodySeen(r.x, r.y, r.z) });
+  for (const r of sc.rides) if (!r.aloft && !r.sheer && !r.deck) out.push({ id: r.id, ...bodySeen(r.x, r.y, r.z) });
   return out;
 }
 
@@ -171,11 +172,44 @@ export function deckOrder(
 ): { row: number; after: Box[] } {
   const r = BODY.r / 2; // die Figur selbst, schmaler als der großzügige `BODY`
   const me: Box = [b.x + 0.5 - r, b.y + 0.5 - r, b.z, 2 * r, 2 * r, BODY.h, '', ''];
-  const under = wides.filter((w) => w.boxes.some((q) => Math.abs(q[2] + q[5] - b.z) < EPS));
+  const under = decksUnder(wides, b.z);
   return {
     row: Math.max(Math.ceil(b.y - EPS), ...under.map((w) => w.row)),
     after: under.flatMap((w) => w.boxes.filter((q) => q[8] !== 'see' && q[2] >= b.z - EPS && before(me, q))),
   };
+}
+
+/** Die großen Dinge, deren Oberseite auf Höhe `z` liegt (die Krone des Riesenbaums für die Ebene darauf) */
+const decksUnder = <W extends Pick<Wide, 'boxes'>>(wides: readonly W[], z: number) =>
+  wides.filter((w) => w.boxes.some((q) => Math.abs(q[2] + q[5] - z) < EPS));
+
+/**
+ * Reihe, in der 2D etwas zeichnet, das oben auf einer begehbaren Ebene liegt (`RideBody.deck`, die Apfelnester auf der
+ * Krone, #161 Aufgabe B4): wie die Figur dort (`deckOrder`), nach dem großen Ding darunter
+ */
+export const deckRow = (wides: readonly Pick<Wide, 'row' | 'boxes'>[], b: { y: number; z: number }) =>
+  Math.max(Math.ceil(b.y - EPS), ...decksUnder(wides, b.z).map((w) => w.row));
+
+/**
+ * Körper der Fahrzeuge je Reihe, in der 2D sie zeichnet: hoch in der Luft (`aloft`) nach allen Reihen (`last`), oben auf
+ * der Krone (`deck`, die Apfelnester) in der Reihe wie die Figur dort (`deckRow`), sonst in der ihres Felds. `late`: was
+ * oben auf der Krone in derselben Reihe vor der Figur dort (`top`) liegt; 2D zeichnet es erst nach ihr
+ */
+export function ridesByRow<R extends { x: number; y: number; z: number; aloft?: true; deck?: true }>(
+  rides: readonly R[],
+  last: number,
+  wides: readonly Pick<Wide, 'row' | 'boxes'>[],
+  top?: { y: number; z: number },
+): { rows: Map<number, R[]>; late: Set<R> } {
+  const rows = new Map<number, R[]>();
+  const late = new Set<R>();
+  const at = top && deckRow(wides, top);
+  for (const r of rides) {
+    const row = r.aloft ? last : r.deck ? deckRow(wides, r) : Math.ceil(r.y - EPS);
+    rows.set(row, [...(rows.get(row) ?? []), r]);
+    if (r.deck && top && row === at && r.y > top.y) late.add(r);
+  }
+  return { rows, late };
 }
 
 /** Überdecken sich zwei Rechtecke? */

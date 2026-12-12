@@ -51,6 +51,11 @@ export type Rider = Guided & {
   work?: { from: number; to: number; laid?: true }; // ein Bote baut (`Work` in mitwachsen-herald.ts; Bau 2 wartet auf den Zug)
   late?: boolean; // Bettzeit (`State.late`, nur lesen): Die Eichelgondel fährt dann nur noch ihre Runde zu Ende (#147 Aufgabe 8)
   deck?: OnDeck; // oben auf der Ebene eines Fahrzeugs (`RideRoute.deck`, der Seilzug auf die Krone, #161 Aufgabe B3; nicht gespeichert)
+  // Handgriffe oben auf der Ebene (die Äpfel auf der Krone, #161 Aufgabe B4, `Vehicle.tread`): wie `State` (mitwachsen-chores.ts)
+  picked?: Record<string, number>;
+  basket?: boolean;
+  shrooms?: boolean;
+  apples?: boolean;
 };
 
 /**
@@ -70,7 +75,7 @@ export type OnDeck = { ride: RideId; z: number };
 /**
  * Ereignisse, die ein Fahrzeug ausgibt: seine eigenen, dazu Warten der folgenden Tiere, Wechsel der Gegend, `bump`
  * (gegen den Laternenpfahl gelaufen, wie gegen jede Wand; oben auf einer Ebene an ihrem Rand), `step` (ein Schritt oben
- * auf einer Ebene, `RideRoute.deck`), `home` (ein Tier zieht nach der Fahrt ein: der Maulwurf nach Bau 2) und, was ein Bote dabei tut (`herald`, `sink`: Tok beginnt Bau 2 am Prellbock; `HeraldEvent` in
+ * auf einer Ebene, `RideRoute.deck`), `pick` (Äpfel oben auf der Krone gesammelt, `Vehicle.tread`), `home` (ein Tier zieht nach der Fahrt ein: der Maulwurf nach Bau 2) und, was ein Bote dabei tut (`herald`, `sink`: Tok beginnt Bau 2 am Prellbock; `HeraldEvent` in
  * mitwachsen-herald.ts, das diese Datei nicht importiert)
  */
 export type RideEvents = {
@@ -82,6 +87,7 @@ export type RideEvents = {
       | { type: 'bump' }
       | { type: 'home'; id: string; species: SpeciesId }
       | { type: 'step'; climb: number }
+      | { type: 'pick'; x: number; y: number; apple: true }
     )[]
   ): unknown;
 };
@@ -227,6 +233,12 @@ export type Vehicle = {
    * Dann wie ein Fahrzeug, dem ein Paket fehlt (`Rider.dozing`): Es schnarcht beim Anstoßen, niemand steigt ein
    */
   asleep?(s: Pick<Rider, 'packs' | 'openGates'>): boolean;
+  /**
+   * Oben auf seiner Ebene (`RideRoute.deck`) ist die Figur gerade auf das Feld (x, y) gegangen (die Äpfel auf der Krone
+   * des Riesenbaums, #161 Aufgabe B4: liegen dort welche, kommen sie in den Korb). true: Es geschah ein Handgriff, sein
+   * Ereignis klingt statt des Schritts
+   */
+  tread?(s: Rider, world: World, x: number, y: number, events: RideEvents): boolean;
 };
 
 /** Die Fahr-Engine (Paket der Fahrzeuge, `WorldRules.ride`): macht aus den Fahrzeugen der geladenen Pakete ihre Regeln */
