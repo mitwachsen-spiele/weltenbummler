@@ -2981,16 +2981,33 @@ test(
     await ticks(page, 2);
     await render(page, 2);
     expect(await basket()).toMatchObject({ seat: false, gold: true, z: at.floor }); // unten, goldener Rand
-    // hinein: Er zieht hinauf, die Figur im Korb, bis auf die Oberseite der Krone; oben steigt sie aus
+    // hinein: Er zieht hinauf, die Figur im Korb, bis auf die Oberseite der Krone; oben steigt sie aus. In 3D nur jedes
+    // zehnte Bild an WebGL (geprüft werden Posen, nicht Pixel; Software-WebGL in der Pipeline ist langsam)
+    if (webgl) await drawEvery(page, 10);
     await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 'n', fresh: true }));
-    let high = 0;
-    for (let i = 0; i < 60; i++) {
-      await ticks(page, 1);
-      await render(page);
-      const b = await basket();
-      if (b?.seat) high = Math.max(high, b.z);
-      if (await game.evaluate((node) => !!(node as unknown as Game).state.deck)) break;
-    }
+    // Takt für Takt mit Bild in einem Aufruf (wie `rideFrames`): bis sie oben auf der Krone steht
+    const high = await game.evaluate(async (node, frame) => {
+      const el = node as unknown as Omit<Game, 'apply'> & {
+        apply(cmd: { type: 'tick'; held: unknown }): void;
+        frame(t: number): void;
+        pace: { held(): unknown };
+      };
+      const clock = (window as unknown as { __MW_TEST: { ms: number; idle(el: unknown): Promise<void> | null } })
+        .__MW_TEST;
+      let top = 0;
+      for (let i = 0; i < 60 && !el.state.deck; i++) {
+        await clock.idle(el);
+        clock.ms += frame;
+        el.apply({ type: 'tick', held: el.pace.held() });
+        await clock.idle(el);
+        clock.ms += frame;
+        el.frame(performance.now());
+        const b = el.rides.find((r) => r.id === 'ride:seilzug');
+        if (b?.seat) top = Math.max(top, b.z);
+      }
+      return top;
+    }, FRAME_MS);
+    if (webgl) await drawEvery(page, 1);
     await ticks(page, 4);
     await render(page, 6);
     const top = await game.evaluate((node) => {
@@ -3046,7 +3063,8 @@ test(
       );
     expect(apart / 81, JSON.stringify({ hidden })).toBeGreaterThanOrEqual(30);
     if (!webgl) expect(hidden).not.toContain('player'); // in 2D nicht unter dem Laub: nach der Krone gezeichnet
-    // bis an den Rand (nach vorn, vom Stamm weg): Dort bleibt sie oben stehen
+    // bis an den Rand (nach vorn, vom Stamm weg): Dort bleibt sie oben stehen; bis unten wieder nur Posen
+    if (webgl) await drawEvery(page, 10);
     await game.evaluate(
       (node, p) => {
         const el = node as unknown as Game;
@@ -3073,11 +3091,8 @@ test(
       await ticks(page, 3);
     }
     expect(await game.evaluate((node) => (node as unknown as Game).state.ride?.id)).toBe('seilzug');
-    for (let i = 0; i < 60; i++) {
-      await ticks(page, 1);
-      await render(page);
-      if (!(await game.evaluate((node) => !!(node as unknown as Game).state.ride))) break;
-    }
+    await rideFrames(page, 'ride:seilzug', { max: 60 });
+    if (webgl) await drawEvery(page, 1);
     await ticks(page, 4);
     await render(page, 4);
     const down = await game.evaluate((node) => {
