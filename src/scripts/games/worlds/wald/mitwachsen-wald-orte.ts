@@ -279,11 +279,11 @@ export const boatStep: HeraldRules['step'] = (s, _world, _cmd, events) => {
 /**
  * Nach jedem Schritt: Hat die Figur in der Wald-Welt Beeren gepflückt oder Wasser geschöpft (Handgriffe des Kerns,
  * mitwachsen-chores.ts), meldet das die Beerenhecken bzw. den Biberteich als gefunden (`waldbeeren`, `waldteich`); auf
- * der Lichtung zählt es nicht
+ * der Lichtung zählt es nicht, die Äpfel oben auf der Krone (`apple`, #161 Aufgabe B4) auch nicht
  */
 export const fundStep: HeraldRules['step'] = (_s, world, _cmd, events) => {
   for (const e of [...events]) {
-    if (e.type !== 'pick' && e.type !== 'fill') continue;
+    if ((e.type !== 'pick' && e.type !== 'fill') || ('apple' in e && e.apple)) continue;
     const { x, y } = e as unknown as { x: number; y: number };
     if (world.cell(x, y).region !== 'wald') continue;
     events.push({ type: e.type === 'pick' ? 'waldbeeren' : 'waldteich', x, y });
