@@ -1,6 +1,6 @@
 # Die Wald-Welt „Der Baumwald“: Plan
 
-Im Repo seit Aufgabe 0 (Tracking #147). **Status: Aufgaben 0–11 gebaut und gemergt (#148–#160), hinter dem Schalter `WALD_LIVE` (aus). Danach die Rückmeldung des Vaters und seines Sohnes (#161, unten): B1 Riesenbaum neu (gebaut, kein Zoom, flach, breit und grün), B2 Lichterketten (gebaut, bunt rund um den Rand und unter den Ästen), B3 Seilzug und begehbare Krone (gebaut, ein Weidenkorb vor dem Stamm hinauf, oben auf 246 Feldern herumlaufen), B4 Äpfel; erst dann das Freischalten (Aufgabe 12).** Die sechste Welt, vor der Wasserwelt, Wunsch meines Sohnes (er sagt „Baum-Wald“). Entwurf mit Skizzen im Hub-Artefakt, Seite „Wald-Welt öffnen: Specht, Riesenbaum und Eichelgondel“ (`waldwelt.html`). Am 11.12.2026 entschieden: Alle Fragen des Entwurfs gelten nach seiner Empfehlung. Wo der Entwurf von den Entscheidungen unten abweicht, gelten die Entscheidungen. Im Code heißt die Gegend `wald`, die Tor-Geschichte „Wald“ (`NAMES.wald`) bleibt wörtlich, in den neuen Texten heißt die Welt „Der Baumwald“, in Vorlesetexten „Wald“, „Riesenbaum“, „Specht“ und „Eichel-Gondel“.
+Im Repo seit Aufgabe 0 (Tracking #147). **Status: Aufgaben 0–11 gebaut und gemergt (#148–#160), hinter dem Schalter `WALD_LIVE` (aus). Danach die Rückmeldung des Vaters und seines Sohnes (#161, unten): B1 Riesenbaum neu (gebaut, kein Zoom, flach, breit und grün), B2 Lichterketten (gebaut, bunt rund um den Rand und unter den Ästen), B3 Seilzug und begehbare Krone (gebaut, ein Weidenkorb vor dem Stamm hinauf, oben auf 246 Feldern herumlaufen), B4 Äpfel (gebaut, zehn Nester mit roten und grünen Äpfeln oben auf der Krone, Futter wie Beeren); dann das Freischalten (Aufgabe 12).** Die sechste Welt, vor der Wasserwelt, Wunsch meines Sohnes (er sagt „Baum-Wald“). Entwurf mit Skizzen im Hub-Artefakt, Seite „Wald-Welt öffnen: Specht, Riesenbaum und Eichelgondel“ (`waldwelt.html`). Am 11.12.2026 entschieden: Alle Fragen des Entwurfs gelten nach seiner Empfehlung. Wo der Entwurf von den Entscheidungen unten abweicht, gelten die Entscheidungen. Im Code heißt die Gegend `wald`, die Tor-Geschichte „Wald“ (`NAMES.wald`) bleibt wörtlich, in den neuen Texten heißt die Welt „Der Baumwald“, in Vorlesetexten „Wald“, „Riesenbaum“, „Specht“ und „Eichel-Gondel“.
 
 ## Kurz gesagt
 
@@ -775,6 +775,8 @@ Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/wald/mitwachsen-
 | Seilzug: Anstoßen | das Signal G4 D5 G5, leise | gedrosselt wie bei allen Fahrzeugen | B3 |
 | Seilzug: holt das Kind ab (fährt leer zur anderen Ebene) | leises Gleiten G4 hinauf | je Abholen | B3 |
 | Oben auf der Krone: Schritte, Rand | Schritt-Ton und weicher Anstoß-Ton des Kerns (gebaut) | je Schritt bzw. am Rand je Druck | B3 |
+| Äpfel oben auf der Krone sammeln | Pflück-Ton des Kerns (gebaut, wie an den Beerenhecken), statt des Schritt-Tons | je volles Nest einmal; ein leeres Nest gibt den Schritt-Ton | B4 |
+| Äpfel in den Futtertrog | Futter-Ton des Kerns (gebaut, wie mit Beeren) | je Füttern | B4 |
 | Seilzug: schläft, solange sein Paket lädt | Schnarchen G3 (ganz leise) und „Zzz“ | nur nah am Halt und nur, bis das Paket da ist (Regel der Fahr-Engine für alle Fahrzeuge) | B3 |
 | Morgen: der alte Specht auf dem Dach | „tock-tock-tock“ G3 A3 C4 (Dreieck) | einmal je Morgen; am Wolkenbett erst beim Absetzen am Fuß der Treppe | 9 |
 | Ritual: Halt auf der Baumscheibe | ihr hohler Ton F#4 (gebaut, `plateTones`) | einmal | 9 |
@@ -785,7 +787,7 @@ Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/wald/mitwachsen-
 | Rand: Tannendickicht | gebauter weicher Rand-Ton G3 und D3 | höchstens alle 1,5 s | 2 |
 | Gute Nacht im Waldbett | „hu-hu“ des Waldkauzes E4 C4 (Sinus, ganz leise) | einmal, danach alles still | 8 |
 | Hinführen (Glitzi oder der Funkelfreund) | der Ruf des Ziels, leiser: Tiere ihre Stimme, Orte ihr Ton, Klangstein die ersten drei Töne, Halte der Anstoß-Ton | gebaute Regel: höchstens zweimal je Ding und Spieltag, mindestens 30 s auseinander, nur wenn das Kind läuft | 4, 5, 6, 7, 9 |
-| Immer stumm | Bach, Wind, Sonnenflecken, Blätterwind, Herbstregen, Pfützen, Laubhaufen wächst, Wurzelbogen, Lichterketten am Riesenbaum (#161 B2), Rindenschiffchen beim Schwimmen, Eicheln, Biberburg, Weidenstumpf, Licht im Baumhaus, das Blatt der guten Nacht, das Nachtblatt, der Flug des Spechts ins Loch, Einnicken, der schlafende Traktor („Zzz“), Gondel, Traktor und Seilzug unterwegs, Beeren in den Trog, Winken aus dem Traktor, ein schon getroffenes Tier antwortet der Gondel | – | alle |
+| Immer stumm | Bach, Wind, Sonnenflecken, Blätterwind, Herbstregen, Pfützen, Laubhaufen wächst, Wurzelbogen, Lichterketten am Riesenbaum (#161 B2), Rindenschiffchen beim Schwimmen, Eicheln, Biberburg, Weidenstumpf, Licht im Baumhaus, das Blatt der guten Nacht, das Nachtblatt, der Flug des Spechts ins Loch, Einnicken, der schlafende Traktor („Zzz“), Gondel, Traktor und Seilzug unterwegs, Äpfel wachsen nach (#161 B4), Beeren in den Trog, Winken aus dem Traktor, ein schon getroffenes Tier antwortet der Gondel | – | alle |
 
 ### Der Otter nach dem Wald
 
@@ -797,8 +799,8 @@ Gesammelt aus den Aufgaben oben; Einzelheiten dort.
 
 - **Beim Vater, blockierend:** Bildrate in 3D auf Jonas' Gerät hinter dem Stamm, unter dem neuen Blätterdach und am Waldbett (Aufgabe 3; seit #161 Aufgabe B1 ohne Blickrahmen, mit dem flachen, breiten Baum neu messen).
 - **Welt des Kindes:** Mit dem Freischalten rückt in gut jeder sechsten Welt die Grotte samt Gleis (Aufgabe 0) und nur noch in 11 Seeds (`GROTTE_MOVES`, Aufgabe 1), Wolken- und Lava-Welt nie. Den Welt-Code von Jonas' Welt (Menü) vorher prüfen; dann die Abdrücke von `mitwachsen-wolken-live.test.ts`, `mitwachsen-lava-live.test.ts` und `mitwachsen-wald-live.test.ts` bewusst neu setzen und die Tests der Bahn, der Wege und des Hau-rucks erneut laufen lassen.
-- **Budget** (Stand #161 Aufgabe B3): Welt-Paket Wald 118,5 von 121,3 KB (im Plan 100–130 KB), Kern 240,9 von 249,9 KB, Fahrzeuge 13,6 von 15,0 KB (mit der Ebene über den Feldern nach der Regel angehoben), vorab gespeichert ohne Three.js 1 171,0 von 1 265,6 KiB.
-- **Mit Jonas ansehen** (Spieltest): der neue flache, grüne Baum und die Figur darunter (#161 Aufgabe B1), der Seilzug (Tempo 1,8 s) und das Laufen oben auf der Krone (#161 Aufgabe B3), Fahrt aus der Grotte bis gut eine Minute (Aufgabe 9), die Spechte unter dem Kronenrand in 2D (Aufgabe 4), ob er das Blatt auf der Decke sieht und ob das „hu-hu“ leise genug ist (Aufgabe 8), die Krone als zweiter Höhepunkt der Gondel (Aufgabe 6).
+- **Budget** (Stand #161 Aufgabe B4): Welt-Paket Wald 120,3 von 121,3 KB (im Plan 100–130 KB; 0,8 % Luft: die nächste Änderung am Paket hebt nach der Regel an), Kern 242,7 von 249,9 KB, Fahrzeuge 13,9 von 15,0 KB (mit der Ebene über den Feldern nach der Regel angehoben), vorab gespeichert ohne Three.js 1 174,9 von 1 265,6 KiB.
+- **Mit Jonas ansehen** (Spieltest): der neue flache, grüne Baum und die Figur darunter (#161 Aufgabe B1), der Seilzug (Tempo 1,8 s) und das Laufen oben auf der Krone (#161 Aufgabe B3), ob er die Äpfel oben findet und gern zum Trog trägt (#161 Aufgabe B4), Fahrt aus der Grotte bis gut eine Minute (Aufgabe 9), die Spechte unter dem Kronenrand in 2D (Aufgabe 4), ob er das Blatt auf der Decke sieht und ob das „hu-hu“ leise genug ist (Aufgabe 8), die Krone als zweiter Höhepunkt der Gondel (Aufgabe 6).
 - **Dem Vater vorlegen:** Krone als Wegmarke über dem Nebel (Aufgabe 3), Fülle am Boden (8–10 Dinge je 100 Felder, gebaut gut 4; Frage in #147) und Farninsel (Aufgabe 5), leises Rascheln am Rand (Aufgabe 2), Waldkauz-Küken öffnet am Abend die Augen und Farn unter dem liegenden Rehkitz (Aufgabe 8), enge Kurven des Traktors in Seed 37 und 48 und der Halt 12 Felder vom Trog in Seed 48 (Aufgabe 7).
 - **Nicht gebaut, später:** Festfahrt des Traktors (Herbstblätter, die Rehkitze laufen mit; Aufgabe 7), Text und Satz einsprechen (Aufgabe 10), Traktor selbst fahren (Entscheidung 10: ab 5 Jahren).
 - **Hub-Artefakt:** Die Einträge „reisewege“ und „rundfahrten“ (Traktor und Eichelgondel in den Reihen der Fahrzeuge, Wasserwelt als siebte Welt) gleicht die Hauptsitzung im Artefakt „larmic.de und Mitwachsen“ an; sie liegen nicht im Repo.
@@ -820,7 +822,7 @@ Der Vater und sein Sohn haben die Wald-Welt mit `?entwickler=wald` ausprobiert (
 | B1 | Riesenbaum neu: kein Zoom, flach und breit, grün, Figur und Tiere unter der Krone sichtbar | **gebaut** (unten) |
 | B2 | Bunte Lichterketten am Riesenbaum | **gebaut** (unten) |
 | B3 | Seilzug und begehbare Krone | **gebaut** (unten) |
-| B4 | Äpfel auf der Krone als Futter für die Tiere | offen |
+| B4 | Äpfel auf der Krone als Futter für die Tiere | **gebaut** (unten) |
 
 ### Aufgabe B1: Riesenbaum neu (12.12.2026)
 
@@ -938,4 +940,37 @@ Fahr-Engine angehoben (oben, nach der Regel). Welt-Paket Wald ohne neue Grenze.
 
 - Mit Jonas ansehen: Ist der Seilzug schnell genug (1,8 s)? Schneller ginge nur mit mehr Ruck beim Anziehen (mit `pace` 0,8 wie der Zug: 1,3 s). Findet er oben den Weg zurück zum Korb (der Galgen steht als Zeichen daneben)?
 - Die Schritte oben klingen wie auf dem Boden darunter (Gras), nicht nach Laub.
-- B4 (Äpfel oben auf der Krone) baut auf der Ebene auf: sammeln oben über `deckMove`.
+- B4 (Äpfel oben auf der Krone) baut auf der Ebene auf: sammeln oben über `deckMove` (gebaut, Aufgabe B4 unten: `Vehicle.tread`).
+
+### Aufgabe B4: Äpfel auf der Krone als Futter (12.12.2026)
+
+Zweig `feat/161-baum-4` (auf B3 gestapelt). Wunsch des Sohnes: „vielleicht kann man da äpfel sammeln für die tiere?“
+
+- **Wo** (`worlds/wald/mitwachsen-wald-aepfel.ts`, `appleNests`): **zehn Apfelnester** oben auf der begehbaren Krone, je Welt einmal aus dem Riesenbaum gerechnet (kein Ding der Welt, keine Zelle ändert sich): nur auf Feldern mindestens 2 vom Loch des Seilzugs (dort steigt man aus und ein, dort steht der Galgen), nur über Feldern ohne Ding (so meint `picked` nie einen Busch oder Trog darunter), je mindestens 3 Felder auseinander, über die ganze Krone verteilt, abwechselnd mehr rote und mehr grüne. Das **erste liegt einen Schritt geradeaus vor dem Feld zum Aussteigen**: Wer oben aussteigt, steht gleich vor Äpfeln.
+- **Sammeln** (Handgriff der Ebene, `Vehicle.tread`, vom Seilzug `pickApples`; die Fahr-Engine ruft ihn bei jedem Schritt oben, `deckMove`): Geht die Figur auf ein volles Nest, kommen die Äpfel in den **Korb auf dem Rücken**, dasselbe Tragen wie Beeren (`basket`, dazu `State.apples`: Im Korb liegen Äpfel, nie gespeichert). Der Pflück-Ton des Kerns klingt statt des Schritts, die Figur hüpft, rote und grüne Funken (`APPLE_SPARKS`). **Anders als am Busch bleibt sie nicht stehen:** Die Äpfel liegen flach im Laub, sie geht darüber; so bleibt jedes Feld der Krone begehbar (B3). Der Korb trägt eine Sorte: Beeren oder Pilze nehmen den Äpfeln den Platz und umgekehrt, das Netz mit Fischen trägt sie daneben. Die Beerenhecken zählen Äpfel nicht als gefunden (`fundStep`).
+- **Nachwachsen:** Das leere Nest merkt sich `picked` wie ein leerer Busch (Takt des Leerens); nach `REGROW` Takten (30 s) liegen wieder Äpfel darin, auch nachts, stumm (`regrow` im Kern).
+- **Füttern:** Unten in den Futtertrog wie Beeren (`BOWLS.trough`: Futter `berries`): Äpfel samt Korb hinein, alle Tiere der Wiese am Waldbett freuen sich (Ereignis `feed` mit `apple`: rote und grüne Funken statt der Beeren). Kein neuer Trog, kein neuer Weg: derselbe Handgriff wie mit den Beeren der Beerenhecken.
+- **Vom ersten Besuch an** da, wie der Seilzug. Glitzi führt nicht eigens zu den Äpfeln: Sein Halt-Hinführen bringt das Kind zum Korb (bis zur ersten Fahrt), und oben liegt das erste Nest gleich vor dem Ausstieg; Hinführen kennt nur den Boden, nicht die Ebene darüber.
+- **Bild** (Modell `src/data/games/worlds/wald/mitwachsen-apfel-model.ts`, Körper `worlds/wald/mitwachsen-wald-aepfel-look.ts`, 2D und 3D dieselben Körper): ein kleines Nest aus dunklem Laub (0,68 breit, 0,28 hoch, etwas über den Büscheln der Krone mit 0,25) mit zwei Zweiglein, darauf drei Äpfel mit Stiel nebeneinander, außen zwei in der Farbe des Nests, in der Mitte einer in der anderen, einer mit Blatt; leer nur das Nest. Die Äpfel liegen quer zum Blick und mit ihrer Mitte vor der Mitte des Nests: 2D ordnet die Teile eines Modells nach ihrer Mitte (`drawModel`), sonst verschwänden zwei unter der Oberseite des Nests. Die Körper liegen oben auf der Ebene (`RideBody.deck`): 2D zeichnet sie in der Reihe der Krone wie die Figur dort oben, was vor ihr liegt, erst nach ihr (`ridesByRow` in `mitwachsen-crowns.ts`); Laub wird für sie nicht durchscheinend (`seenOf`), in 3D zählen sie nicht für den Durchblick. Der Korb der Figur zeigt Äpfel (`APPLE_BASKET_PARTS`, im Kern: `src/data/games/mitwachsen-apfel.ts`, dort auch die Farben, eine Quelle). Nichts leuchtet, kein Gold (die Äpfel sind keine Aktion). **Rot** dürfen seit #161 die Äpfel sein (wie die Lichterketten); Nest und Zweige nie.
+- **Bilder** (nicht im Repo, aus der Kamera des Spiels, 2D 1280 × 720 und 3D 960 × 540, angesehen): oben auf der grünen Krone die Nester mit je drei Äpfeln (rot, grün, rot bzw. grün, rot, grün), das erste vor dem Korb; nach dem Sammeln nur das Nest.
+
+#### Gemessen
+
+Seeds 1–40 (alle vier Lagen des Tors): immer 10 Nester, das erste einen Schritt vom Ausstieg, das weiteste 10 bis 14 Felder (Schachbrett) vom Ausstieg. Im Browser-Test im Fenster von 31 × 31 Bildpunkten um das erste Nest 243 rote Bildpunkte in 2D, 259 in 3D, nach dem Sammeln 0. Bundle: Welt-Paket Wald 120,3 von 121,3 KB (vorher 118,5), Kern 242,7 von 249,9 KB (Korb mit Äpfeln, Reihen der Körper oben), Fahrzeuge 13,9 von 15,0 KB (Haken `tread`), vorab gespeichert ohne Three.js 1 174,9 von 1 265,6 KiB. Keine Grenze angehoben, auch nicht bei ESLint (die Reihen der Fahrzeuge in 2D stehen jetzt in `mitwachsen-crowns.ts`).
+
+#### Töne dieser Aufgabe
+
+In der Liste oben („Alle Töne der Wald-Welt“, Zeilen „Äpfel …“): beim Sammeln der Pflück-Ton des Kerns statt des Schritts (ein Ton je Schritt, nie beides), beim Füttern der Futter-Ton des Kerns wie mit Beeren; das Nachwachsen ist stumm. Kein neuer Ton.
+
+#### Budget
+
+Keine Grenze angehoben.
+
+#### Tests
+
+`worlds/wald/mitwachsen-wald-aepfel.test.ts` (neu): die Nester (zehn, auf der Krone, frei um das Loch, über Feldern ohne Ding, drei auseinander, rot und grün im Wechsel, das erste einen Schritt geradeaus vor dem Ausstieg, auch weit vom Loch, je Welt einmal und gleich; in allen vier Lagen des Tors; ohne Wald keine); sammeln (vom ersten Besuch an hinauf und auf das erste Nest: Äpfel im Korb, sie steht auf dem Nest, bleibt oben, nur der Pflück-Ton, die Beerenhecken zählen es nicht; leer gibt es nur den Schritt); alle zehn erreichbar und gesammelt, jeder Schritt oben klingt genau einmal (kein stummer Platz); nachwachsen nach `REGROW` Takten, stumm, dann wieder sammeln; füttern (mit dem Korb hinunter, in den Futtertrog am Waldbett: `feed` mit `apple`, das Tier der Wiese freut sich, der Korb ist leer); eine Sorte im Korb; der Korb der Figur und die Funken; Bild (zehn Körper oben auf der Krone, voll mit beiden Farben, nach dem Sammeln leer, nur in der Wald-Welt, 2D und 3D dieselben; Nest nie rot, kein Gold, nichts leuchtet, höher als die Büschel, Äpfel ohne Überlappung und vor der Mitte des Nests; Reihen in 2D und kein Durchblick). Browser-Test `e2e/smoke.spec.ts` „Spiel: Äpfel oben auf der Krone sammeln und unten in den Futtertrog bringen“ (2D und 3D): zehn Nester schon beim ersten Besuch oben auf der Krone, hinauf, das erste vor dem Ausstieg mit roten Äpfeln im Bild, ein Schritt darauf legt sie in den Korb (oben, auf dem Nest), das Nest leer und im Bild kein Rot mehr, unten in den Futtertrog, der Korb leer.
+
+#### Offen
+
+- Mit Jonas ansehen: Findet er die Äpfel oben (das erste liegt gleich vor dem Ausstieg)? Trägt er sie gern hinunter bis zum Trog am Waldbett (vom Baum ein Stück zu laufen; oder fährt er mit dem Traktor)? Sind die Äpfel in 2D groß genug (je etwa 0,2 Felder)?
+- Ein eigener Trog am Fuß des Riesenbaums ist nicht gebaut (die Aufgabe will den Trog wie bei den Beeren).
