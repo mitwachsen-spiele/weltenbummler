@@ -2,12 +2,13 @@
 // – rein, ohne DOM und Three.js (#147 Aufgabe 7; Regeln: mitwachsen-traktor.ts). Körper: an beiden Halten ein flacher
 // Strohfleck, auf der Lichtung daneben der Strohballen; der Anhänger (darin die Figur, vorn auf der Bordwand Glitzi) und
 // vor ihm der Traktor (auf dem Dach der alte Specht) am Halt der Gegend der Figur oder unterwegs. Unterwegs folgen beide
-// dem Bogen der Strecke (`traktorBend`): der Anhänger an der Stelle der Fahrt, der Traktor `HITCH` Felder voraus, der
-// Anhänger schaut immer zum Traktor (so läuft er in der Kurve hinterher), zwischen den Takten gleitend wie die Regeln
-// fahren (`ridePos`), die Höhe sanft über Stufen (`smoothRamp`), bei reduzierter Bewegung in ruhigen Sprüngen (`JUMP`).
-// Am Halt steht der Traktor vor dem Anhänger in der Richtung der nächsten Fahrt; nach dem Ankommen schwenkt er in
-// `TURN_TICKS` Takten um den Anhänger herum dorthin (wendet, statt zu springen). Am Waldbett kippt er nach dem Aussteigen
-// den Beerenkorb aus: Fünf Beeren fliegen in den Futtertrog (`TIP`), dort liegen seit der ersten Fahrt Beeren.
+// dem Bogen der Strecke (`traktorBend`): der Anhänger an der Stelle der Fahrt, der Traktor eine Deichsel (`HITCH`)
+// voraus (`leadAt`), der Anhänger schaut immer zum Traktor (so läuft er in der Kurve hinterher), zwischen den Takten
+// gleitend wie die Regeln fahren (`ridePos`), die Höhe sanft über Stufen (`smoothRamp`), bei reduzierter Bewegung in
+// ruhigen Sprüngen (`JUMP`). Am Halt steht der Traktor vor dem Anhänger in der Richtung der nächsten Fahrt; nach dem
+// Ankommen schwenkt er in `TURN_TICKS` Takten um den Anhänger herum dorthin (wendet, statt zu springen), auf der Seite
+// weg vom Strohballen (`swingOf`). Am Waldbett kippt er nach dem Aussteigen den Beerenkorb aus: Fünf Beeren fliegen in
+// den Futtertrog (`TIP`), dort liegen seit der ersten Fahrt Beeren.
 // Töne (Entwurf H, ruhig): ein weiches Brummen D3 → A3 nur beim Anfahren, zwei Töne beim Ankommen, sonst ein leises
 // „Tut“ beim Anstoßen; nie im Takt, unterwegs still. „Gute Nacht“: Steht er in Sichtweite des Lichtungsbetts, brummt er
 // leise und tief.
@@ -54,7 +55,8 @@ const RAMP = 1.5;
 export const BERRY_Z = 0.3;
 /**
  * Auskippen am Waldbett: so viele Beeren, je so viele Takte nacheinander, jede so lange unterwegs (dazu ein Takt je Feld
- * bis zum Trog), so hoch der Bogen (dazu ein Zehntel je Feld): Der Halt liegt 5 bis 14 Felder vom Trog
+ * bis zum Trog), so hoch der Bogen (dazu ein Zehntel je Feld): Der Halt liegt höchstens
+ * `NEAR_TROUGH` Felder vom Trog (mitwachsen-traktor.ts)
  */
 export const TIP = { berries: 5, gap: 2, flight: 8, lift: 1.2 } as const;
 
@@ -125,12 +127,32 @@ function facesOf(b: Bend, back: boolean): Look {
   return l[k];
 }
 
-/** Anhänger an der Stelle `s` des Bogens, der Traktor `HITCH` voraus in Fahrtrichtung; der Anhänger schaut zum Traktor */
+/**
+ * Wie weit (Felder längs des Bogens) der Traktor vor dem Anhänger an der Stelle `s` fährt: so weit, dass die Deichsel
+ * genau `HITCH` lang bleibt (in der Kurve ist die Sehne kürzer als der Bogen, dort fährt er etwas weiter voraus)
+ */
+function leadAt(b: Bend, s: number, back: boolean): number {
+  const at = pointAt(b, s);
+  let d = HITCH;
+  for (let k = 0; k < 6; k++) {
+    const t = pointAt(b, back ? s - d : s + d);
+    const chord = Math.hypot(t.x - at.x, t.y - at.y);
+    if (chord < 1e-6 || Math.abs(chord - HITCH) < 1e-4) break;
+    d = Math.min(2 * HITCH, d * (HITCH / chord));
+  }
+  return d;
+}
+
+/**
+ * Anhänger an der Stelle `s` des Bogens, der Traktor voraus in Fahrtrichtung (Deichsel `HITCH`, `leadAt`); der Anhänger
+ * schaut zum Traktor
+ */
 function poseAt(b: Bend, s: number, back: boolean) {
   const trailer = pointAt(b, s);
-  const t = pointAt(b, back ? s - HITCH : s + HITCH);
+  const lead = leadAt(b, s, back);
+  const t = pointAt(b, back ? s - lead : s + lead);
   const tractor = { ...t, yaw: back ? wrap(t.yaw + Math.PI) : t.yaw };
-  return { trailer, tractor, trailerYaw: Math.atan2(tractor.y - trailer.y, tractor.x - trailer.x) };
+  return { trailer, tractor, lead, trailerYaw: Math.atan2(tractor.y - trailer.y, tractor.x - trailer.x) };
 }
 
 /** Kurs zum Winkel als Blickrichtung in 2D (ohne Hysterese) */
@@ -163,7 +185,7 @@ function posesOf(
     const came = pointAt(b, home ? -HITCH : b.curve.length + HITCH);
     const from = Math.atan2(came.y - sy, came.x - sx);
     const t = Math.max(0, since) / TURN_TICKS;
-    yaw = from + wrap(yaw - from) * t * t * (3 - 2 * t);
+    yaw = from + swingOf(r, stop.end, stop.seat, from, yaw) * t * t * (3 - 2 * t);
   }
   const tx = sx + Math.cos(yaw) * HITCH;
   const ty = sy + Math.sin(yaw) * HITCH;
@@ -172,6 +194,36 @@ function posesOf(
     trailer: { x: sx, y: sy, z: z(p), yaw, dir: dirOf(yaw) },
     tractor: { x: tx, y: ty, z: tz, yaw, dir: dirOf(yaw) },
   };
+}
+
+/** So viele Proben je Schwenk prüft `swingOf` */
+const SWING_PROBES = 24;
+const swings = new WeakMap<RideRoute, Partial<Record<'home' | 'out', number>>>();
+/**
+ * Um wie viel (Bogenmaß, mit Vorzeichen) der Traktor am Halt `end` nach dem Ankommen um den Anhänger schwenkt, von `from`
+ * nach `to`: der kürzere Weg, außer der andere bleibt weiter weg vom Strohballen (`shedOut`, `shed`); so fährt er nie
+ * durch den Ballen (je Strecke und Halt einmal)
+ */
+function swingOf(r: RideRoute, end: 'home' | 'out', [sx, sy]: Point, from: number, to: number): number {
+  let memo = swings.get(r);
+  if (!memo) swings.set(r, (memo = {}));
+  const known = memo[end];
+  if (known !== undefined) return known;
+  const short = wrap(to - from);
+  const long = short - Math.sign(short) * 2 * Math.PI;
+  const bales = end === 'out' ? (r.shedOut ?? []) : r.shed;
+  const clear = (turn: number) => {
+    let min = Infinity;
+    for (let k = 0; k <= SWING_PROBES; k++) {
+      const a = from + (turn * k) / SWING_PROBES;
+      const [x, y] = [sx + Math.cos(a) * HITCH, sy + Math.sin(a) * HITCH];
+      for (const [bx, by] of bales) min = Math.min(min, Math.hypot(x - bx, y - by));
+    }
+    return min;
+  };
+  const turn = short && bales.length && clear(long) > clear(short) + 1e-9 ? long : short;
+  memo[end] = turn;
+  return turn;
 }
 
 /** Unterwegs: zwischen den Takten weiter wie die Regeln fahren, bei reduzierter Bewegung in Sprüngen auf den Feldern */
@@ -195,7 +247,7 @@ function riding(r: RideRoute, b: Bend, ride: Ride, z: (p: number) => number, at:
   }
   const s = arcAt(b.arcs, p);
   const pose = poseAt(b, s, back);
-  const pt = progressAt(b.arcs, back ? s - HITCH : s + HITCH);
+  const pt = progressAt(b.arcs, back ? s - pose.lead : s + pose.lead);
   return {
     trailer: { ...pose.trailer, z: z(p), yaw: pose.trailerYaw, dir: faceAt(l.trailer, q) },
     tractor: { ...pose.tractor, z: z(pt), dir: faceAt(l.tractor, q) },

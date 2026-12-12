@@ -29,6 +29,7 @@ import {
   FAHRT_PACK,
   LAVA_PACK,
   PACKS,
+  SAMPLE_SEEDS,
   WALD_PACK,
   WOLKEN_PACK,
   forgetWorlds,
@@ -39,6 +40,7 @@ import {
 import {
   EASE,
   HALT_RING,
+  NEAR_TROUGH,
   STOP_REACH,
   TRAKTOR,
   TRAKTOR_SPEC,
@@ -85,8 +87,13 @@ const penta = (hz: number) => PENTA.includes(((Math.round(12 * Math.log2(hz / 26
 const notRed = (hex: string) => parseInt(hex.slice(1, 3), 16) - parseInt(hex.slice(3, 5), 16) < 60;
 /** Die Welt eines Seeds mit allen Paketen samt Wolkenwelt, Lava-Welt und Wald-Welt (nur mit Schalter) */
 const worldFor = (seed: number) => worldOf(seed, [...PACKS, WOLKEN_PACK, LAVA_PACK, WALD_PACK]);
-/** Stichprobe und Regressions-Seeds, im tiefen Lauf Seeds 1–20 (wie der Glutballon) */
-const SEEDS = seedsFor(seedRange(1, 20));
+/**
+ * Stichprobe und Regressions-Seeds, im tiefen Lauf Seeds 1–20 (wie der Glutballon); dazu in jedem Lauf die Seeds, an
+ * denen der Traktor im tiefen Lauf einmal scheiterte (5: Halt auf der Strecke des Schlittens, 8: Lücke im Felsring vor
+ * dem Tor, 17: zu langsam vor lauter Kurven). Nicht in `REGRESSION_SEEDS`: Dort liefen sie in jedem Eigenschafts-Test
+ * mit, und das Gletschertal der Eis-Welt scheitert an Seed 17 (vorher, unabhängig vom Traktor)
+ */
+const SEEDS = seedsFor(seedRange(1, 20), [...SAMPLE_SEEDS, 5, 8, 17]);
 
 /** Ein Feld neben dem Sitz `seat` (in seiner Gegend, begehbar, nicht auf Halt oder Strecke) und die Richtung zu ihm */
 function besideSeat(w: World, r: RideRoute, seat: Point): { at: Point; dir: Dir } {
@@ -200,7 +207,7 @@ describe('Traktor: Halte und Strecke', () => {
       expect(d).toBeGreaterThanOrEqual(HALT_RING.from);
       expect(d).toBeLessThanOrEqual(HALT_RING.to);
       expect(w.cell(...r.stops.home).ground).not.toBe('path');
-      expect(throwOf(w, r)).toBeLessThanOrEqual(16); // so weit fliegen die Beeren in den Trog
+      expect(throwOf(w, r)).toBeLessThanOrEqual(NEAR_TROUGH); // so weit fliegen die Beeren in den Trog: sichtbar hinein
       // Halt auf der Lichtung am Portalstein des Waldes, außerhalb der Wiese und des Kreises der Portalsteine
       const portal = w.portals.get('wald')!;
       const lbed = w.homes.lichtung.bed;
@@ -440,6 +447,15 @@ describe('Traktor: Bild für Bild (wie Zug und Schlitten)', () => {
         // beim Wenden am Halt: der Traktor schwenkt in kleinen Schritten um den Anhänger
         const after = all.slice(-2 * TURN_TICKS);
         expect(Math.max(...after.map(({ g, h }) => turn(g.yaw, h.yaw)))).toBeLessThan(0.45);
+        // nie durch den Strohballen (auch nicht beim Wenden am Halt auf der Lichtung), nur über befahrbare Felder
+        const [bale] = r.shedOut!;
+        const both = f.flatMap((g): Point[] => [
+          [g.tx, g.ty],
+          [g.x, g.y],
+        ]);
+        expect(Math.min(...both.map(([x, y]) => Math.hypot(x - bale![0], y - bale![1])))).toBeGreaterThanOrEqual(0.8);
+        const off = both.filter(([x, y]) => !drivable(w, Math.round(x), Math.round(y)));
+        expect(off.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`)).toEqual([]);
       }
     },
   );

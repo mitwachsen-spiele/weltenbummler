@@ -2,10 +2,11 @@
 // ohne DOM: seine Halte, seine Strecke und was die Fahr-Engine über ihn wissen muss (`traktor`, `WorldRules.vehicle` aus
 // dem Welt-Paket der Wald-Welt). Ein kleiner grüner Traktor mit niedrigem Anhänger pendelt zwischen seinem Halt am
 // Waldbett (`home`, `haltSpots`: im Kreis der Portale ums Waldbett, außerhalb der Wiese, nicht auf dem Waldweg, mit
-// Raum ringsum; unter den nächsten am Futtertrog und denen mit dem kürzesten Weg der mit den weitesten Kurven) und dem
+// Raum ringsum; `bestOf`: mit Kurven, die weit genug sind, so nah am Futtertrog wie möglich, `NEAR_TROUGH`) und dem
 // Halt am Portalstein des Waldes auf der Lichtung (`out`, `traktorStop`: wie der Glutballon zuerst auf der Linie vom
 // Portalstein zum Tor, „Stein, Fahrzeug und Pfad in einer Linie“, außerhalb des Kreises der Portalsteine, weg vom
-// Basaltkreis des Glutballons). Daneben steht ein Strohballen (`RideRoute.shedOut`, fest wie eine Wand: der „Hofplatz“).
+// Basaltkreis des Glutballons und von Strecke, Halt und Warteplätzen des Schlittens, `fleetOf`). Daneben steht ein
+// Strohballen (`RideRoute.shedOut`, fest wie eine Wand: der „Hofplatz“), nie dort, wo der Traktor ankommt.
 // Er fährt auf dem Boden (nicht `air`): vom Halt am Waldbett über den Waldweg, gerade durch das Tor im Spechtbaum neben
 // der Baumscheibe vorbei (`lanesOf`) und den Weltpfad entlang; wie er den Weg über die Felder findet, glättet und wo er
 // langsamer fährt, steht in mitwachsen-traktor-weg.ts. So fährt er geschwungen wie Glutballon und Gondel, sanft an- und
@@ -23,6 +24,7 @@ import { BESIDE } from '../../mitwachsen-bay';
 import { PLATE_ROW } from '../../mitwachsen-plate';
 import { platformCells } from '../../mitwachsen-portal';
 import { key } from '../../mitwachsen-ride-kit';
+import { sledOnLichtung } from '../../mitwachsen-ride-sled';
 import { CIRCLE, STANDS, STOP_REACH, nearest, portalStand } from '../../mitwachsen-ride-stand';
 export { STOP_REACH };
 import { withRiddenAlways } from '../../mitwachsen-ride-save';
@@ -84,25 +86,37 @@ const roomy = (world: World, [x, y]: Point) => {
   return true;
 };
 
-const others = new WeakMap<World, Set<string>>();
+const others = new WeakMap<World, { near: Set<string>; stops: Point[] }>();
 /**
- * Liegt p auf oder neben dem Stellplatz eines anderen Fahrzeugs am Portalstein (`portalStand`, `STANDS`: der Glutballon
- * auf seinem Basaltkreis, ein Feld Abstand)? Dort stehen Halt, Strohballen und Warteplätze des Traktors nicht
+ * Was auf der Lichtung anderen Fahrzeugen gehört (je Welt einmal): `near` die Stellplätze am Portalstein (`portalStand`,
+ * `STANDS`: der Glutballon auf seinem Basaltkreis) samt einem Feld Abstand, dazu Strecke, Halt und Warteplätze des
+ * Schlittens (`sledOnLichtung`, die nur sein Paket ins Bild setzt); `stops` die Sitze ihrer Halte auf der Lichtung (auch
+ * die Bahnsteige der Höhlenbahn, `Cell.stop`, sucht `seatsAt` selbst). Gleis und Bahnsteige liegen im Feld, die meidet
+ * er ohnehin (`drivable`)
  */
-function otherStands(world: World, [x, y]: Point): boolean {
-  let near = others.get(world);
-  if (!near) {
-    near = new Set();
+function fleetOf(world: World): { near: Set<string>; stops: Point[] } {
+  let fleet = others.get(world);
+  if (!fleet) {
+    fleet = { near: new Set(), stops: [] };
     for (const gate of STANDS) {
       const at = gate === GATE ? undefined : portalStand(world, gate);
       if (!at) continue;
+      fleet.stops.push(at);
       for (let dy = -CIRCLE - 1; dy <= CIRCLE + 1; dy++)
-        for (let dx = -CIRCLE - 1; dx <= CIRCLE + 1; dx++) near.add(key(at[0] + dx, at[1] + dy));
+        for (let dx = -CIRCLE - 1; dx <= CIRCLE + 1; dx++) fleet.near.add(key(at[0] + dx, at[1] + dy));
     }
-    others.set(world, near);
+    const sled = sledOnLichtung(world);
+    if (sled) {
+      fleet.stops.push(sled.halt[0]!);
+      for (const p of [...sled.path, ...sled.halt, ...sled.seats]) fleet.near.add(key(...p));
+    }
+    others.set(world, fleet);
   }
-  return near.has(key(x, y));
+  return fleet;
 }
+
+/** Gehört p einem anderen Fahrzeug (`fleetOf`)? Dort stehen Halt, Strohballen und Warteplätze des Traktors nicht */
+const otherStands = (world: World, [x, y]: Point): boolean => fleetOf(world).near.has(key(x, y));
 
 const stops = new WeakMap<World, Point | null>();
 
@@ -161,31 +175,77 @@ export function haltSpots(world: World, room = true): Point[] {
   return out.map((o) => o.p);
 }
 
-/** So viele Plätze am Waldbett versucht er (die Hälfte nah am Trog, die Hälfte mit kurzem Weg), den mit den weitesten Kurven nimmt er */
+/** So viele Plätze am Waldbett versucht er je Spur: die nächsten am Futtertrog, dazu die mit dem kürzesten Weg */
 const TRIES = 8;
-/** Ein Feld näher am Futtertrog (dorthin fliegen die Beeren) ist ihm so viel wert wie so viele Felder kürzerer Weg */
-const TROUGH = 2;
-/** Ist die engste Kurve enger als so viel (Halbmesser, Felder), versucht er auch Plätze mit weniger Raum ringsum */
+/** Bleibt die engste Kurve so eng (Halbmesser, Felder), ist der Bogen dort eine Treppe der Felder (`bendOf`) */
+const STAIR = 0.5;
+/**
+ * Höchstens so weit (Schachbrett) vom Futtertrog soll sein Halt am Waldbett liegen: Dann kippt er die Beeren sichtbar
+ * hinein (`bestOf`; nur wo dort jede Strecke zu enge Kurven hätte, weiter weg)
+ */
+export const NEAR_TROUGH = 8;
+/** Kurven mindestens so weit (Halbmesser, Felder) gelten als weit: Dort zählt die Nähe zum Trog vor den Kurven */
 const SNUG = 1.5;
+/**
+ * So eng (Halbmesser, Felder) darf seine engste Kurve höchstens sein: Enger knickte das Gespann sichtbar, und die Engine
+ * führe dort nicht langsam genug, dass er sich je Bild höchstens um `TURN` dreht
+ */
+const MIN_RADIUS = 1;
+/**
+ * Mindestens dieser Anteil der Fahrt (Stelle im Bild, `seen`) mit fast vollem Tempo (`FULL`): sonst führe er vor lauter
+ * engen Kurven langsamer als Schlitten und Zug
+ */
+const FAST = 0.45;
+const FULL = 0.85;
 
-/** Wohin der Strohballen am Halt `stop` kommt: neben den Sitz, quer zur Strecke (dann ein anderes Feld des Platzes), nicht auf ihr, lieber nicht auf dem Weltpfad */
-function baleAt(world: World, stop: Point, prev: Point, on: ReadonlySet<string>): Point | undefined {
-  const [dx, dy] = [Math.sign(prev[0] - stop[0]), Math.sign(prev[1] - stop[1])];
-  const sides: Point[] = [[stop[0] - dy, stop[1] + dx], [stop[0] + dy, stop[1] - dx], ...padOf(stop)];
-  const fits = sides.filter((p) => cheb(p, stop) === 1 && !on.has(key(...p)) && cheb(p, prev) > 1);
-  return fits.find((p) => world.cell(...p).way !== GATE) ?? fits[0];
+/**
+ * Wohin der Strohballen am Halt `stop` kommt: ein Feld des Platzes neben dem Sitz, nicht auf der Strecke und nicht neben
+ * dem Feld davor (`prev`, dort steht der Traktor vor der nächsten Fahrt); nie geradeaus in der Richtung, in der er
+ * ankommt (`yaw`: Dort steht der Traktor kurz vor dem Anhänger, bevor er wendet), sondern so weit davon weg wie möglich,
+ * bei Gleichstand lieber nicht auf dem Weltpfad
+ */
+function baleAt(world: World, stop: Point, prev: Point, on: ReadonlySet<string>, yaw: number): Point | undefined {
+  const off = (p: Point) => {
+    const a = Math.atan2(p[1] - stop[1], p[0] - stop[0]) - yaw;
+    return Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+  };
+  const fits = padOf(stop).filter(
+    (p) => cheb(p, stop) === 1 && !on.has(key(...p)) && cheb(p, prev) > 1 && off(p) >= Math.PI / 4 - 1e-9,
+  );
+  const wayless = (p: Point) => (world.cell(...p).way === GATE ? 1 : 0);
+  return fits.sort((a, b) => off(b) - off(a) || wayless(a) - wayless(b))[0];
 }
 
-/** Feste Warteplätze an einem Halt: Wohnplätze der Gegend bis `SEAT_REACH` vom Sitz, nicht auf `keep`; die nächsten zuerst */
+/**
+ * Feste Warteplätze an einem Halt: Wohnplätze der Gegend bis `SEAT_REACH` vom Sitz, nicht auf `keep` und auf nichts, was
+ * einem anderen Fahrzeug gehört (`fleetOf`); auf der Lichtung nur, die seinem Sitz näher liegen als dem Halt jedes
+ * anderen Fahrzeugs (dort warten dessen Tiere); die nächsten zuerst
+ */
 function seatsAt(world: World, realm: 'wald' | 'lichtung', at: Point, keep: ReadonlySet<string>): Point[] {
+  const theirs = realm === 'lichtung' ? [...fleetOf(world).stops, ...railStops(world, at, 2 * SEAT_REACH + 2)] : [];
   const near = (reach: number) =>
     world
       .spotsOf(realm)
-      .filter((p) => cheb(p, at) <= reach && cheb(p, at) > 1 && !keep.has(key(...p)) && !otherStands(world, p))
+      .filter(
+        (p) =>
+          cheb(p, at) <= reach &&
+          cheb(p, at) > 1 &&
+          !keep.has(key(...p)) &&
+          !otherStands(world, p) &&
+          theirs.every((o) => cheb(p, at) < cheb(p, o)),
+      )
       .sort((a, b) => cheb(a, at) - cheb(b, at) || a[0] - b[0] || a[1] - b[1])
       .slice(0, SEATS);
   const first = near(SEAT_REACH);
   return first.length >= SEATS / 2 ? first : near(2 * SEAT_REACH); // am Weltpfad wohnt oft niemand: weiter suchen
+}
+
+/** Bahnsteige anderer Fahrzeuge im Feld (`Cell.stop`, die Höhlenbahn) bis `reach` (Schachbrett) um `at` */
+function railStops(world: World, [x, y]: Point, reach: number): Point[] {
+  const out: Point[] = [];
+  for (let dy = -reach; dy <= reach; dy++)
+    for (let dx = -reach; dx <= reach; dx++) if (world.cell(x + dx, y + dy).stop) out.push([x + dx, y + dy]);
+  return out;
 }
 
 /** So viele Reihen hinter der Tür beginnt seine Spur durchs Tor höchstens: am Ende des Gangs, wie beim Glutballon */
@@ -267,58 +327,120 @@ export function traktorRoute(world: World): RideRoute | undefined {
   return routes.get(world) ?? undefined;
 }
 
+/** Anteil der Fahrt (Stelle im Bild, `seen`), auf dem er fast mit vollem Tempo fährt (`FULL`, nicht in engen Kurven) */
+function fastShare(r: RideRoute, arcs: readonly number[]): number {
+  const seen = r.seen!;
+  let fast = 0;
+  for (let i = 1; i < seen.length; i++) {
+    const d = seen[i]! - seen[i - 1]!;
+    if (d > 0 && (arcs[i]! - arcs[i - 1]!) / d >= FULL) fast += d;
+  }
+  return fast / seen.at(-1)!;
+}
+
+type Try = { r: RideRoute; radius: number; fast: number; throw: number; cost: number };
+
+/**
+ * Die beste Strecke unter den Versuchen; zählen nur die, die meist mit vollem Tempo fahren (`FAST`), wenn es welche gibt.
+ * Zuerst die mit weiten Kurven (`SNUG`) und dem Halt nah am Futtertrog (`NEAR_TROUGH`, dorthin kippt er die Beeren): die
+ * nächste am Trog, dann die mit den weiteren Kurven (bis `WIDE`), dann die kürzere. Sonst nah am Trog mit Kurven, die
+ * weit genug sind (`MIN_RADIUS`), die mit den weitesten; sonst irgendwo mit Kurven, die weit genug sind, die nächste am
+ * Trog; sonst die mit den weitesten Kurven
+ */
+function bestOf(all: readonly Try[]): RideRoute | null {
+  const quick = all.filter((t) => t.fast >= FAST);
+  const tries = quick.length ? quick : all;
+  const wide = (t: Try) => Math.min(WIDE, t.radius);
+  const near = tries.filter((t) => t.throw <= NEAR_TROUGH);
+  const byTrough = (a: Try, b: Try) => a.throw - b.throw || wide(b) - wide(a) || a.cost - b.cost;
+  const tiers: [Try[], (a: Try, b: Try) => number][] = [
+    [near.filter((t) => t.radius >= SNUG), byTrough],
+    [near.filter((t) => t.radius >= MIN_RADIUS), (a, b) => b.radius - a.radius || a.throw - b.throw || a.cost - b.cost],
+    [tries.filter((t) => t.radius >= MIN_RADIUS), byTrough],
+    [[...tries], (a, b) => b.radius - a.radius || a.throw - b.throw || a.cost - b.cost],
+  ];
+  for (const [list, order] of tiers) if (list.length) return list.sort(order)[0]!.r;
+  return null;
+}
+
+type Bent = { curve: Curve; path: Point[]; arcs: number[] };
+/** Ein Platz am Waldbett mit dem Bogen seiner Strecke (`bend`) und dessen engster Kurve (`radius`) */
+type Plan = { home: Point; cost: number; bend?: Bent; radius: number };
+
 function build(world: World): RideRoute | null {
   const g = world.gates.get(GATE);
   const out = traktorStop(world);
   const bed = world.homes.wald?.bed;
   if (!g || !out || !bed) return null;
-  // Lichtung: von der Spur zum Halt am Portalstein, das gerade Stück dort in die Richtung, aus der der Weg kommt; von
-  // den beiden Spuren die, hinter der er weiter schwingt (vor manchem Tor liegen Felsen oder ein Teich)
-  let pick: { lane: Point[]; tail: Point[]; outStub: Point[]; radius: number } | undefined;
-  for (const lane of lanesOf(world, g)) {
-    const lichtung = treeFrom(world, lane.at(-1)!, boxOf([lane.at(-1)!, out], BOX));
-    const toOut = lichtung.to(out);
-    if (!toOut.length) continue;
-    const outStub = stubOf(world, out, toOut[Math.max(0, toOut.length - 1 - AIM)]!);
-    const tail = lichtung.to(outStub.at(-1)!);
-    const part = tail.length
-      ? bendOf(world, [...lane.slice(-AIM), ...tail.slice(1), ...outStub.slice(0, -1).reverse()])
-      : undefined;
-    const radius = part ? tightest(part.curve) : -1;
-    if (part && (!pick || radius > pick.radius)) pick = { lane, tail, outStub, radius };
-  }
-  if (!pick) return null;
-  const { lane, tail, outStub } = pick;
-  // Wald: von der Spur zu den Plätzen am Waldbett, die mit dem kürzesten Weg und nah am Futtertrog zuerst
-  const wald = treeFrom(world, lane[0]!, boxOf([lane[0]!, bed], Math.ceil(HALT_RING.to) + BOX));
   const food = world.homes.wald.food;
-  const rank = (p: Point) => wald.cost(p) + TROUGH * 10 * Math.hypot(p[0] - food[0], p[1] - food[1]);
-  const spots = haltSpots(world).filter((p) => wald.cost(p) < Infinity);
-  // die nächsten am Trog und die mit dem kürzesten Weg (am Trog wird es manchmal eng zwischen Wiese und Dickicht)
-  const near = [...spots].sort((a, b) => rank(a) - rank(b)).slice(0, TRIES / 2);
-  const short = [...spots].sort((a, b) => wald.cost(a) - wald.cost(b)).slice(0, TRIES / 2);
-  const homes = [...new Map([...near, ...short].map((p) => [key(...p), p])).values()];
-  const chosen = { best: null as RideRoute | null, wide: -1 };
-  const attempt = (home: Point) => {
-    const fromHome = wald.to(home).reverse();
-    const homeStub = stubOf(world, home, fromHome[Math.min(fromHome.length - 1, AIM)]!);
-    const head = wald.to(homeStub.at(-1)!).reverse();
-    if (!head.length) return;
-    const grid = [...homeStub, ...head.slice(1), ...lane.slice(1), ...tail.slice(1), ...outStub.slice(0, -1).reverse()];
-    const bend = bendOf(world, grid);
-    const r = bend && routeOf(world, home, out, bend);
-    if (!r) return;
-    const radius = tightest(bend.curve);
-    if (radius > chosen.wide + 0.25) [chosen.best, chosen.wide] = [r, radius]; // ein späterer Platz nur, wenn er deutlich weiter fährt
+  const plans: Plan[] = [];
+  const near = (p: Plan) => cheb(p.home, food) <= NEAR_TROUGH;
+  const good = (p: Plan) => near(p) && p.radius >= MIN_RADIUS;
+  /** Bögen zu den Plätzen `spots` (je Spur die nächsten am Futtertrog und die mit dem kürzesten Weg) */
+  const lay = (spots: (lane: Point[], wald: ReturnType<typeof treeFrom>) => Point[]): Plan[] => {
+    const laid: Plan[] = [];
+    for (const lane of lanesOf(world, g)) {
+      // Lichtung: von der Spur zum Halt am Portalstein, das gerade Stück dort in die Richtung, aus der der Weg kommt
+      const lichtung = treeFrom(world, lane.at(-1)!, boxOf([lane.at(-1)!, out], BOX));
+      const toOut = lichtung.to(out);
+      if (!toOut.length) continue;
+      const outStub = stubOf(world, out, toOut[Math.max(0, toOut.length - 1 - AIM)]!);
+      const tail = lichtung.to(outStub.at(-1)!);
+      if (!tail.length) continue;
+      // Wald: von der Spur zu den Plätzen am Waldbett
+      const wald = treeFrom(world, lane[0]!, boxOf([lane[0]!, bed], Math.ceil(HALT_RING.to) + BOX));
+      let tried = 0;
+      for (const home of spots(lane, wald)) {
+        const fromHome = wald.to(home).reverse();
+        const homeStub = stubOf(world, home, fromHome[Math.min(fromHome.length - 1, AIM)]!);
+        const head = wald.to(homeStub.at(-1)!).reverse();
+        if (!head.length) continue;
+        const grid = [
+          ...homeStub,
+          ...head.slice(1),
+          ...lane.slice(1),
+          ...tail.slice(1),
+          ...outStub.slice(0, -1).reverse(),
+        ];
+        const bend = bendOf(world, grid);
+        const radius = bend ? tightest(bend.curve) : -1;
+        laid.push({ home, cost: wald.cost(home), bend, radius });
+        // ist schon jeder Bogen dieser Spur eine Treppe (die Enge liegt auf der Lichtung), helfen andere Plätze nicht
+        const mine = laid.slice(-++tried);
+        if (tried >= 2 && mine.every((p) => p.radius < STAIR && Math.abs(p.radius - radius) < 0.05)) break;
+      }
+    }
+    return laid;
   };
-  for (const home of homes) if (chosen.wide < WIDE) attempt(home);
-  // bleibt es eng (der Platz zwischen Wiese und Dickicht), auch Plätze mit weniger Raum ringsum, die mit kurzem Weg zuerst
-  if (chosen.wide < SNUG) {
-    const tried = new Set(homes.map((p) => key(...p)));
-    const more = haltSpots(world, false).filter((p) => !tried.has(key(...p)) && wald.cost(p) < Infinity);
-    for (const home of more.sort((a, b) => wald.cost(a) - wald.cost(b)).slice(0, TRIES / 2)) attempt(home);
+  /** Sind alle Bögen gleich eng, liegt die Enge nicht am Waldbett (vor dem Tor, auf der Lichtung) */
+  const elsewhere = (laid: Plan[]) => {
+    const radii = laid.map((p) => p.radius);
+    return radii.length > 1 && Math.max(...radii) < MIN_RADIUS && Math.max(...radii) - Math.min(...radii) < 0.05;
+  };
+  const pick = (spots: Point[]) => (_: Point[], wald: ReturnType<typeof treeFrom>) => {
+    const reach = spots.filter((p) => wald.cost(p) < Infinity);
+    const byTrough = [...reach].sort((a, b) => cheb(a, food) - cheb(b, food) || wald.cost(a) - wald.cost(b));
+    const short = [...reach].sort((a, b) => wald.cost(a) - wald.cost(b));
+    return [
+      ...new Map([...byTrough.slice(0, TRIES), ...short.slice(0, TRIES / 2)].map((p) => [key(...p), p])).values(),
+    ];
+  };
+  const first = lay(pick(haltSpots(world)));
+  const shared = elsewhere(first);
+  plans.push(...first);
+  // bleibt es nah am Trog eng (der Platz zwischen Wiese und Dickicht), auch Plätze mit weniger Raum ringsum
+  if (!shared && !first.some(good)) {
+    const tried = new Set(first.map((p) => key(...p.home)));
+    const more = lay(pick(haltSpots(world, false).filter((p) => !tried.has(key(...p)))));
+    plans.push(...more);
   }
-  return chosen.best;
+  const tries: Try[] = [];
+  for (const p of plans) {
+    const r = p.bend && routeOf(world, p.home, out, p.bend);
+    if (r)
+      tries.push({ r, radius: p.radius, fast: fastShare(r, p.bend!.arcs), throw: cheb(p.home, food), cost: p.cost });
+  }
+  return bestOf(tries);
 }
 
 /** Die Strecke aus dem Bogen `bend` zwischen den Halten `home` und `out` (undefined ohne Platz für den Strohballen) */
@@ -329,7 +451,7 @@ function routeOf(
   { curve, path, arcs }: { curve: Curve; path: Point[]; arcs: number[] },
 ): RideRoute | undefined {
   const on = new Set(path.map((p) => key(...p)));
-  const bale = baleAt(world, out, path.at(-2)!, on);
+  const bale = baleAt(world, out, path.at(-2)!, on, curve.at(curve.length).yaw);
   if (!bale) return undefined;
   const keep = new Set([...padOf(home), ...padOf(out), ...path].map((p) => key(...p)));
   const slow = sharpAt(curve, arcs);

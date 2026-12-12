@@ -269,7 +269,6 @@ function withDragon(p: Progress, bed: RegionId, late: boolean, open = false): Pr
  * wie beim Kind, das so weit kam): sonst wartete er an der Mündung der Eis-Welt und führte (`lead`), und solange er
  * führt, lockt nichts (`quiet`), Glitzi führte in der Lava-Welt nie (Nachtrag zu #96)
  */
-
 function withSalamander(p: Progress, bed: RegionId, late: boolean): Progress {
   const record = (v: unknown) => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {});
   const fahrt = record(p.packs.fahrt);

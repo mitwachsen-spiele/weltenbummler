@@ -15,6 +15,8 @@ import type { GateId, Point } from '../../../../data/games/mitwachsen';
 import { HITCH } from '../../../../data/games/worlds/wald/mitwachsen-traktor-model';
 import type { Cell } from '../../mitwachsen-cell';
 import { key } from '../../mitwachsen-ride-kit';
+import { sledOnLichtung } from '../../mitwachsen-ride-sled';
+import { STANDS, circleOf, portalStand } from '../../mitwachsen-ride-stand';
 import { standHeight, type World } from '../../mitwachsen-world';
 
 /** Die Felder eines Platzes um `at` (3 × 3) */
@@ -29,8 +31,12 @@ export const BEND = 4;
 const LAST_BEND = 0.35;
 /** Halbe Breite des Fensters, mit dem er die Treppe der Felder glättet (zweimal das gleitende Mittel) */
 export const WINDOW = 8;
-/** Wird das Fenster an einer Stelle schmaler, dann um so viel (Punkte), und weich bis so viele Punkte daneben */
-const STEP = 1;
+/**
+ * Wird das Fenster an einer Stelle schmaler, dann um so viel (Punkte), und weich bis so viele Punkte daneben: in kleinen
+ * Schritten, so bleibt es an engen Stellen (eine Lücke im Felsring vor dem Tor, ein Gang zwischen Wiese und Dickicht) so
+ * breit wie möglich und die Kurve weit
+ */
+const STEP = 0.25;
 const EASE_WIN = 14;
 /** So weit (Felder) reicht er quer zur Fahrt: Darunter muss überall befahrbarer Boden sein */
 export const WIDTH = 0.3;
@@ -56,7 +62,8 @@ const drivables = new WeakMap<World, Map<string, boolean>>();
 /**
  * Darf er über (x, y) fahren? Auf der Lichtung, im Gang oder in der Wald-Welt, begehbar mit offenem Tor im Spechtbaum
  * (kein anderes Tor), keine Torplatte, kein Portal, keine Wiese, kein Unterstand, kein Gleis, kein Halt und keine
- * Schleife eines anderen Fahrzeugs, nichts darauf außer flacher Zierde, kein Klangstein samt Nachbarn (je Welt gemerkt)
+ * Schleife eines anderen Fahrzeugs (auch nicht die Halte, die nicht im Feld liegen, `haltsNear`), nichts darauf außer
+ * flacher Zierde, kein Klangstein samt Nachbarn (je Welt gemerkt)
  */
 export function drivable(world: World, x: number, y: number): boolean {
   let memo = drivables.get(world);
@@ -74,6 +81,24 @@ function stonesNear(world: World): Set<string> {
     stoneSets.set(world, (s = new Set([...world.stones.values()].flatMap((p) => padOf(p).map((q) => key(...q))))));
   return s;
 }
+const haltSets = new WeakMap<World, Set<string>>();
+/**
+ * Halte anderer Fahrzeuge auf der Lichtung, die nicht im Feld liegen: der Stellplatz des Glutballons am Portalstein
+ * (`portalStand`, `STANDS`, 3 × 3) und Sitz und Feld davor des Schlittens (`sledOnLichtung`). Dort fährt er nicht durch
+ */
+function haltsNear(world: World): Set<string> {
+  let s = haltSets.get(world);
+  if (!s) {
+    s = new Set<string>();
+    for (const gate of STANDS) {
+      const at = gate === GATE ? undefined : portalStand(world, gate);
+      if (at) for (const q of circleOf(at)) s.add(key(...q));
+    }
+    for (const q of sledOnLichtung(world)?.halt ?? []) s.add(key(...q));
+    haltSets.set(world, s);
+  }
+  return s;
+}
 function drive(world: World, x: number, y: number): boolean {
   const realm = world.realm(x, y);
   if (realm !== 'lichtung' && realm !== 'wald') return false;
@@ -82,7 +107,7 @@ function drive(world: World, x: number, y: number): boolean {
   if (standHeight(world, [GATE], x, y) === null) return false;
   if (c.plate || c.portal || c.garden || c.roof || c.ride || c.rail || c.stop || c.lane) return false;
   if (c.deco && !SOFT.has(c.deco) && !c.gate) return false; // im Tor steht das Tor selbst (`biggate`), offen begehbar
-  return !stonesNear(world).has(key(x, y));
+  return !stonesNear(world).has(key(x, y)) && !haltsNear(world).has(key(x, y));
 }
 /** Höhe, auf der er bei (x, y) fährt (mit offenem Tor) */
 export const heightAt = (world: World, x: number, y: number) => standHeight(world, [GATE], x, y) ?? world.cell(x, y).h;
@@ -264,7 +289,7 @@ function faults(world: World, pts: readonly Point[], curve: Curve, path: readonl
 /**
  * Geschwungene Linie aus der Treppe `g`: geglättet (`smooth`), zu Bögen gerundet (`BEND`) und auf Felder gelegt
  * (`cellsAlong`). Wo er dabei samt Breite nicht auf befahrbarem Boden bliebe, wird das Fenster dort Schritt für Schritt
- * schmaler (bis auf die Treppe selbst). Undefined, wenn es nicht geht
+ * (`STEP`) schmaler (bis auf die Treppe selbst). Undefined, wenn es nicht geht
  */
 export function bendOf(world: World, g: readonly Point[]): { curve: Curve; path: Point[]; arcs: number[] } | undefined {
   const levels = Array.from({ length: WINDOW + 1 }, (_, w) => smooth(g, w));
