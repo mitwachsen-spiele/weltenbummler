@@ -283,8 +283,11 @@ export const WALD = {
       [-18, 19],
     ] as readonly Spot[],
   },
-  /** Platz des Klangsteins des Tors (zweite Fassung `wald-offen`, Aufgabe 10): rechts vorn an der Ankunft */
-  gateStone: [7, -32] as Spot,
+  /**
+   * Platz des Klangsteins des Tors (zweite Fassung `wald-offen`, Aufgabe 10): rechts vorn an der Ankunft, acht Felder
+   * neben dem Waldweg, damit der Traktor dort in der Mitte des Wegs bleibt (er hält drei Felder Abstand zu allem Festen)
+   */
+  gateStone: [14, -29] as Spot,
   /**
    * Lieblingsorte der acht Arten (Aufgabe 4, Entwurf Abschnitt A, Spalte „Wohnt“): Das erste Tier jeder Art wohnt dort,
    * die anderen drei verteilt der Seed über die ganze Welt (`spawnsOf` in worlds/wald/mitwachsen-wald-tiere.ts). `at` ist

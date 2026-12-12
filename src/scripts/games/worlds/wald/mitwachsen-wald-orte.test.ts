@@ -207,6 +207,8 @@ const SCENERY: Readonly<Partial<Record<Deco, string>>> = {
   watertrough: 'Wassertrog (Handgriff)',
   gondelhalt: 'Station der Eichelgondel: Hineinlaufen steigt ein (Aufgabe 6, mitwachsen-gondel.test.ts)',
   gondelzahl: 'Baumscheibe der Eichelgondel: klingt und wählt die Runden (Aufgabe 6, mitwachsen-gondel.test.ts)',
+  klangstein:
+    'Klangstein des Tors: Hineinlaufen spielt die Geschichte `wald-offen` (Aufgabe 10, Kern, mitwachsen-wald.test.ts)',
 };
 
 describe('Kein stummer Platz (Aufgabe 5): jeder Ort antwortet auf Hineinlaufen', () => {
@@ -252,6 +254,18 @@ describe('Kein stummer Platz (Aufgabe 5): jeder Ort antwortet auf Hineinlaufen',
     expect(silent).toEqual([]);
     for (const d of answers) expect(decos.has(d), d).toBe(true);
   });
+
+  it.each(SEEDS)(
+    'Seed %i: der Klangstein an der Ankunft (Aufgabe 10) antwortet beim Hineinlaufen mit der Geschichte `wald-offen`',
+    (seed) => {
+      const w = waldWorld(seed);
+      const stone = w.stones.get('wald-offen')!;
+      const { g, dir } = beside(w, stone);
+      const told = play(g, w, { type: 'move', dir }).filter((e) => e.type === 'story');
+      expect(told, `Seed ${seed}`).toEqual([{ type: 'story', id: 'wald-offen', first: true }]);
+      expect(g.s.heard).toContain('wald-offen');
+    },
+  );
 
   it('antwortet nicht noch einmal, solange er antwortet, danach wieder; der Bogen antwortet als Ganzes', () => {
     const w = waldWorld(1);

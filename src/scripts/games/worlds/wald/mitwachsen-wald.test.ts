@@ -142,6 +142,46 @@ describe('Wald-Welt: gebaut hinter dem Tor im Spechtbaum', () => {
     },
   );
 
+  it.each(SEEDS)(
+    'Seed %i: Klangstein des Tors rechts vorn an der Ankunft (wald-offen, Aufgabe 10): fest, in Höhe des Bodens, zu Fuß erreichbar, fern vom Zuhause, nicht im Wasser',
+    (seed) => {
+      const w = waldWorld(seed);
+      const { at } = placeOf(seed);
+      const p = w.stones.get('wald-offen');
+      expect(p, `Seed ${seed}`).toEqual(at(...WALD.gateStone));
+      const [sx, sy] = p!;
+      const c = w.cell(sx, sy);
+      expect([c.deco, c.story, c.solid, c.h, w.realm(sx, sy)], `Seed ${seed}`).toEqual([
+        'klangstein',
+        'wald-offen',
+        true,
+        WALD.floor,
+        'wald',
+      ]);
+      const home = w.homes.wald;
+      const reach = new Set(reachable(w, ['wald'], home.wake[0]!).map(([x, y]) => key(x, y)));
+      const N4 = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const;
+      expect(
+        N4.some(([dx, dy]) => reach.has(key(sx + dx, sy + dy))),
+        `Seed ${seed}`,
+      ).toBe(true);
+      expect(Math.hypot(sx - home.bed[0], sy - home.bed[1]), `Seed ${seed}`).toBeGreaterThan(home.meadow + 1);
+      expect(
+        N4.filter(([dx, dy]) => w.cell(sx + dx, sy + dy).ground === 'water'),
+        `Seed ${seed}`,
+      ).toEqual([]);
+      // nur dieser eine Klangstein in der Wald-Welt
+      let stones = 0;
+      for (const q of waldPlan().values()) if (w.cell(...at(q.u, q.v)).deco === 'klangstein') stones++;
+      expect(stones, `Seed ${seed}`).toBe(1);
+    },
+  );
+
   it.each(SEEDS)('Seed %i: Wohnplätze nur auf Waldboden, nie auf Wiese, Weg vom Gang, Station oder Dingen', (seed) => {
     const w = waldWorld(seed);
     const spots = w.spotsOf('wald');
@@ -190,7 +230,8 @@ describe('Wald-Welt: Paket und Entwickler-Schalter', () => {
   it('jedes Ding im Grundriss wird gezeichnet: was nicht der Kern zeichnet (Felsen, Bäume), hat seine Quader in 2D und 3D', async () => {
     const w = { cell: () => ({ h: 1, ground: 'grass', deco: null }), homes: {} } as unknown as World;
     const v3 = await pack.view3d!();
-    const CORE = new Set(['rock', 'tree', 'bush']); // Felsen, Bäume und Beerenbüsche zeichnet der Kern wie überall
+    // Felsen, Bäume, Beerenbüsche und den Klangstein (Aufgabe 10) zeichnet der Kern wie überall
+    const CORE = new Set(['rock', 'tree', 'bush', 'klangstein']);
     const decos = new Set([...waldPlan().values()].map((c) => cellOf(c).deco).filter((d) => d !== null));
     expect(decos).toContain('biberburg');
     expect(decos).toContain('weidenstumpf');
