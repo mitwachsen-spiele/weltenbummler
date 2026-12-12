@@ -106,11 +106,18 @@ export function footprint(boxes: readonly Box[]): readonly [number, number, numb
   ];
 }
 
-/** Ist eines der Felder unter den Quadern schon bekannt? (Wie 3D: Dort zeigt der Nebel die Krone über jedem bekannten Feld) */
-function known(boxes: readonly Box[], explored: (x: number, y: number) => boolean): boolean {
-  const [x0, y0, x1, y1] = footprint(boxes);
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (explored(x, y)) return true;
-  return false;
+/**
+ * Ist eines der Felder unter einem der Quader schon bekannt? Je Quader gefragt, nicht im Rechteck um alle (#161 Aufgabe
+ * B1): Das runde Blätterdach des Riesenbaums füllt sein Rechteck nicht, und ein bekanntes Eckfeld daneben zeigte es in 2D,
+ * während 3D (Nebel je Bildpunkt) dort noch nichts zeigt. Ganz aus dem Nebel kommt das Dach mit seinem ersten bekannten
+ * Feld (`View2D.landmarks`, `revealWhole` in mitwachsen-fog.ts), in 2D und 3D zugleich
+ */
+export function known(boxes: readonly Box[], explored: (x: number, y: number) => boolean): boolean {
+  return boxes.some((b) => {
+    const [x0, y0, x1, y1] = footprint([b]);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (explored(x, y)) return true;
+    return false;
+  });
 }
 
 /**

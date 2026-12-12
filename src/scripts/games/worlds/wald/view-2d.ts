@@ -28,7 +28,7 @@
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
 import { WALD_DECOS, waldBoxes } from './mitwachsen-wald-look';
-import { WALD_BED, WALD_WIDE } from './mitwachsen-wald-baum-look';
+import { WALD_BED, WALD_WIDE, waldLandmarks } from './mitwachsen-wald-baum-look';
 import { leafBox, thicketDeco } from './mitwachsen-wald-rand-look';
 import { meetScore } from './mitwachsen-wald-tiere';
 import { acornBodies } from './mitwachsen-wald-tiere-look';
@@ -61,6 +61,7 @@ export const view: View2D = {
   ground: (c, x, y) => leafBox(c, x, y), // ein Blatt auf dem Ringweg
   bedFrame: (c) => (c.biome === 'wald' ? WALD_BED : null), // Blätterdecke
   wide: WALD_WIDE, // Krone des Riesenbaums, Baumhaus
+  landmarks: waldLandmarks, // das Blätterdach kommt als Ganzes aus dem Nebel (2D wie 3D)
   crowns: true,
   // Eicheln im Futtertrog (Aufgabe 4); Klanghölzer, Rindenschiffchen und die Antworten der Orte (Aufgabe 5); die
   // Eichelgondel (Aufgabe 6); der Traktor mit Strohflecken, Strohballen und Beeren im Futtertrog (Aufgabe 7); Wetter,

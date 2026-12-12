@@ -25,8 +25,12 @@ import {
   seeTargets,
   treeCrownAt,
   wideAlphas,
+  wideIn,
+  footprint,
   type Seen,
 } from '../../mitwachsen-crowns';
+import { Fog, revealWhole } from '../../mitwachsen-fog';
+import { projection } from '../../../../lib/games/front';
 import { openRoof } from '../../mitwachsen-home';
 import { clampRow, sortBoxes } from '../../mitwachsen-row';
 import { TREE_HULL, treeBoxes } from '../../mitwachsen-tree-look';
@@ -53,6 +57,8 @@ import {
   crownBoxes,
   homeTreeBoxes,
   waldWide,
+  waldLandmarks,
+  WALD_WIDE,
 } from './mitwachsen-wald-baum-look';
 import { pack } from '.';
 
@@ -271,6 +277,38 @@ describe('Feine Bäume in der gebauten Welt (Seed 1)', () => {
     expect(Math.hypot(peek.x - c[0], peek.y - c[1])).toBeGreaterThan(5.5);
     expect(Math.hypot(peek.x - c[0], peek.y - c[1])).toBeLessThanOrEqual(WALD.tree.crown.r + 1);
     expect(crownDeck({ homes: {} } as unknown as World)).toBeNull();
+  });
+
+  it('Nebel: 2D und 3D zeigen das Dach gleich, als Ganzes ab seinem ersten bekannten Feld, nie über Nebel', () => {
+    const deck = crownDeck(w)!;
+    const c = riesenCentre(w)!;
+    const anchor = waldAnchors(w)[0]!;
+    const boxes = waldWide(w, w.cell(...anchor), ...anchor)!;
+    const P = projection(c[0], c[1] + 6, 590, 410, 1);
+    const sc = (fog: Fog) => ({ width: 1180, height: 820, explored: (x: number, y: number) => fog.has(x, y) });
+    const under = new Set(deck.cells.map(([x, y]) => `${x},${y}`));
+    // ein Eckfeld im Rechteck um das runde Dach, aber nicht darunter: Weder 2D noch 3D zeigen etwas
+    const [x0, y0] = footprint(boxes);
+    expect(under.has(`${x0},${y0}`)).toBe(false);
+    const corner = new Fog();
+    corner.reveal(x0, y0, 0);
+    expect(wideIn([{ wide: WALD_WIDE }], w, sc(corner), P)).toEqual([]);
+    expect(revealWhole(corner, waldLandmarks(w)[0]!)).toEqual([]);
+    // die Figur kommt von Süden an den Rand: Ein Teil des Dachs ist erkundet, dann kommt es ganz aus dem Nebel
+    const fog = new Fog();
+    const front = deck.cells.reduce((a, b) => (b[1] > a[1] ? b : a));
+    fog.reveal(front[0], front[1] + 7, 7);
+    const part = deck.cells.filter(([x, y]) => fog.has(x, y)).length;
+    expect(part).toBeGreaterThan(0);
+    expect(part).toBeLessThan(deck.cells.length / 2);
+    revealWhole(fog, waldLandmarks(w)[0]!);
+    for (const [x, y] of deck.cells) expect(fog.has(x, y), `${x},${y}`).toBe(true);
+    // 2D zeichnet das Dach, und unter jedem seiner Quader ist jedes Feld bekannt (3D zeigt dort dasselbe)
+    expect(wideIn([{ wide: WALD_WIDE }], w, sc(fog), P).map((d) => d.key)).toContain(`wide|${anchor[0]},${anchor[1]}`);
+    for (const b of boxes) {
+      const [bx0, by0, bx1, by1] = footprint([b]);
+      for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) expect(fog.has(x, y), `${x},${y}`).toBe(true);
+    }
   });
 
   it('vier Spechtlöcher vorn am Stamm (seit Aufgabe 5), nie in der Mitte der Front, je dunkles Loch mit hellem Rand', () => {

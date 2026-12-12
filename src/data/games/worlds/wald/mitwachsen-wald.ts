@@ -92,14 +92,14 @@ export const WALD = {
      * Blöcke über dem Hügel (Figur und Tiere laufen darunter, wie unter den kleinen Bäumen wird das Laub über ihnen
      * durchscheinend), ihre Oberseite ist ganz eben auf `top` Blöcken: Dort soll man mit dem Seilzug hinauf und
      * herumlaufen (#161 Aufgabe B3). Sie deckt jedes Feld, dessen Mitte höchstens `r` Felder von der Mitte des Stamms
-     * liegt (18 Felder breit), außer zum Tor hin: Felder, deren Mitte mehr als `cut` Felder vom Stamm zum Tor hin liegt,
+     * liegt (20 Felder breit, bis an den Rand des Hügels), außer zum Tor hin: Felder, deren Mitte mehr als `cut` Felder vom Stamm zum Tor hin liegt,
      * bleiben frei, dort stehen die Station der Eichelgondel unter freiem Himmel und ihre Gerade beim Ab- und Aufsetzen.
      * Sie bleibt das Größte der Welt (mehr Fläche als alles andere, höher als jeder feine Baum) und liegt ganz über dem
      * Hügel, weg vom Ringweg. Bis #161 war sie golden und hoch (zuletzt 2,4 bis 6,4 Blöcke, zwölf Felder breit), die
      * Kamera rückte dafür zurück; das Zoomen ist wieder heraus. Die Spechtlöcher (`holes`, ein Loch je junger Specht,
      * Aufgabe 4) sitzen am Stamm auf `holeAt` Blöcken, unter der Krone
      */
-    crown: { r: 8.6, cut: 6, base: 2.6, top: 3.8 },
+    crown: { r: 9.6, cut: 6, base: 2.5, top: 3.6 },
     holes: 4,
     holeAt: 0.8,
   },

@@ -367,6 +367,21 @@ export function crownDeck(world: World): { z: number; cells: readonly (readonly 
   return { z: c[2] + WALD.tree.crown.top, cells };
 }
 
+const marks = new WeakMap<World, readonly (readonly (readonly [number, number])[])[]>();
+
+/**
+ * Wahrzeichen der Wald-Welt (`View2D.landmarks`): Das Blätterdach des Riesenbaums kommt mit seinem ersten bekannten Feld
+ * ganz aus dem Nebel, in 2D und 3D zugleich (#161 Aufgabe B1; vorher deckte es der Blickrahmen auf). Ohne Riesenbaum keine
+ */
+export function waldLandmarks(world: World): readonly (readonly (readonly [number, number])[])[] {
+  let out = marks.get(world);
+  if (!out) {
+    const deck = crownDeck(world);
+    marks.set(world, (out = deck ? [deck.cells] : []));
+  }
+  return out;
+}
+
 /**
  * Große Kronen der Wald-Welt für den Durchblick in 3D (`View3D.canopy`): Liegt der Punkt (Feld-Koordinaten x, y, Höhe h)
  * im Blätterdach des Riesenbaums (samt Ästen und Fransen darunter, `underCrown`), im Stamm über seiner Fuge (beides `see`)
@@ -378,7 +393,8 @@ export function waldCanopy(world: World, x: number, y: number, h: number): boole
     const [u, v, z] = [x - c[0], y - c[1], h - c[2]];
     const half = WALD.tree.trunk / 2;
     const { base, top } = WALD.tree.crown;
-    if (z > base - 0.5 && z < top && underCrown(Math.floor(u) + 0.5, Math.floor(v) + 0.5, outOf(world))) return true;
+    if (z > base - 0.5 && z < top + TUFT && underCrown(Math.floor(u) + 0.5, Math.floor(v) + 0.5, outOf(world)))
+      return true;
     if (Math.abs(u) <= half && Math.abs(v) <= half && z > 0.2 && z < TRUNK_H) return true;
   }
   const home = world.homes.wald;

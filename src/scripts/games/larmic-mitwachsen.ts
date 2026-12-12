@@ -51,7 +51,7 @@ import { listenTouch } from './mitwachsen-touch';
 import { drawMap } from './mitwachsen-map';
 import { WHOLE, homeWay, mapFrame } from './mitwachsen-map-frame';
 import { homeAt } from './mitwachsen-home';
-import { Fog, START_REVEAL, hideOf, liftAt } from './mitwachsen-fog';
+import { Fog, START_REVEAL, hideOf, liftAt, revealWhole } from './mitwachsen-fog';
 import { attachPack, initialState, progressOf, step, type Cmd, type GameEvent, type State } from './mitwachsen-state';
 import { reshapes, type ChoreEvent } from './mitwachsen-chores';
 import { createWorld, gatePlaces, standHeight, type World } from './mitwachsen-world';
@@ -558,6 +558,9 @@ class LarmicMitwachsen extends HTMLElement {
     const air = this.state.ride?.id === 'wolken'; // Glitzi fliegt: über Erkundetem nichts aufdecken (#52)
     const hide = hideOf(this.world, x, y); // hinter der Dampfbank der Lava-Welt bleibt Nebel (#125)
     const changed = liftAt(this.fog, this.world.gates.values(), x, y, peek, air, hide); // auch durchs Tor in den Gang
+    // Wahrzeichen (Wald-Welt: das Blätterdach des Riesenbaums) als Ganzes, sobald eins ihrer Felder bekannt ist
+    for (const cells of this.renderer.first((v) => v.landmarks?.(this.world)) ?? [])
+      changed.push(...revealWhole(this.fog, cells, hide));
     if (changed.length) this.gl3d?.invalidate(changed);
   };
 

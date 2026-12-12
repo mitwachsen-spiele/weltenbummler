@@ -229,6 +229,8 @@ export class Renderer {
   private seen: SeenBody[] = [];
   /** Körper, die in diesem Bild unter Laub liegen (`View2D.crowns`): Sie kommen am Ende noch einmal obenauf */
   private hidden = new Set<string>();
+  /** Kamera des letzten Bilds (Mitte, Zoom): Prüfstein für Tests, dass keine Welt zoomt (#161 Aufgabe B1) */
+  eye: { x: number; y: number; zoom: number } | null = null;
   /** Zeichenteile je Welt aus ihrem Welt-Paket (nach ihrem Tor, ein Paket ohne eigene Welt nach seiner Kennung), sobald es geladen ist */
   views = new Map<GateId | PackId, View2D>();
   private at: DecoAt = { now: 0, reduced: false, picked: {}, packs: {} };
@@ -262,6 +264,7 @@ export class Renderer {
     const { ctx } = this;
     const z = sc.zoom;
     const P = projection(sc.cam.x + 0.5, sc.cam.y + 0.5, sc.width / 2, sc.height / 2 + 30 * z, z);
+    this.eye = { x: sc.cam.x, y: sc.cam.y, zoom: z };
     this.dpr = ctx.getTransform().a || 1;
     this.sky(sc);
 

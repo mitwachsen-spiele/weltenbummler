@@ -152,6 +152,19 @@ export function lookAround(
 }
 
 /**
+ * Ein Wahrzeichen (`cells`, Wald-Welt: die Felder unter dem Blätterdach des Riesenbaums, #161 Aufgabe B1) kommt als
+ * Ganzes aus dem Nebel, sobald eins seiner Felder erkundet ist, ohne die Felder, die `hide` verbirgt. So zeigen 2D (das
+ * Dach als Ganzes über bekanntem Boden) und 3D (Nebel je Bildpunkt) dasselbe. Kein Zoom, nur Nebel. Liefert die Stücke,
+ * in denen sich etwas geändert hat
+ */
+export function revealWhole(fog: Fog, cells: readonly (readonly [number, number])[], hide?: Hide): string[] {
+  if (!cells.some(([x, y]) => fog.has(x, y))) return [];
+  const changed = new Set<string>();
+  for (const [x, y] of cells) if (!fog.has(x, y)) for (const k of fog.reveal(x, y, 0, hide)) changed.add(k);
+  return [...changed];
+}
+
+/**
  * Nebel lichten, wo die Figur ist (`lookAround`); fliegt sie mit Glitzi (`air`), nur wo er noch über Nebel fliegt (dann
  * wie zu Fuß, damit beide zu sehen sind): Über Erkundetem deckt sein Flug nichts auf (#52, gerade über die Felsen)
  */

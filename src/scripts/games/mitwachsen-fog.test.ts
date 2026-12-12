@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHUNK } from '../../lib/games/chunks';
-import { Fog, REVEAL, WALLED, hideOf, liftAt, lookAround } from './mitwachsen-fog';
+import { Fog, REVEAL, WALLED, hideOf, liftAt, lookAround, revealWhole } from './mitwachsen-fog';
 import type { RegionId } from '../../data/games/mitwachsen';
 import { gatePlaces } from './mitwachsen-world';
 
@@ -125,5 +125,18 @@ describe('Nebel', () => {
     start.reveal(-3, 0, 10, hideOf(world, -3, 0));
     expect(start.has(-1, 0)).toBe(true);
     expect(start.has(1, 0)).toBe(false);
+  });
+
+  it('ein Wahrzeichen kommt als Ganzes aus dem Nebel, sobald eins seiner Felder erkundet ist (#161 Aufgabe B1)', () => {
+    const cells = Array.from({ length: 30 }, (_, i) => [i - 10, (i % 5) - 2] as const);
+    const fog = new Fog();
+    expect(revealWhole(fog, cells)).toEqual([]); // nichts bekannt: bleibt im Nebel
+    expect(fog.size).toBe(0);
+    fog.reveal(-10, -2, 0); // ein Feld am Rand
+    const changed = revealWhole(fog, cells, (x) => x === 19);
+    expect(changed.length).toBeGreaterThan(0);
+    for (const [x, y] of cells) expect(fog.has(x, y), `${x},${y}`).toBe(x !== 19); // ohne Verborgenes
+    expect(fog.size).toBe(cells.length - 1);
+    expect(revealWhole(fog, cells, (x) => x === 19)).toEqual([]); // schon ganz: nichts mehr zu tun
   });
 });

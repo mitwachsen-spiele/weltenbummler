@@ -268,6 +268,11 @@ export type View2D = {
     at(world: World): readonly (readonly [number, number])[];
     draw(world: World, x: number, y: number): readonly Box[] | null;
   };
+  /**
+   * Wahrzeichen, die als Ganzes aus dem Nebel kommen, sobald eins ihrer Felder erkundet ist (Wald-Welt: das Blätterdach
+   * des Riesenbaums, #161 Aufgabe B1; `revealWhole` in mitwachsen-fog.ts): je Wahrzeichen seine Felder, je Welt fest
+   */
+  landmarks?(world: World): readonly (readonly (readonly [number, number])[])[];
   sky?: Sky;
   /** Himmel hinter der Welt in 2D (drei Streifen von oben), solange die Figur in ihr ist (Grotte), sonst blau */
   heaven?: readonly string[];

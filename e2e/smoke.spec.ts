@@ -2661,7 +2661,14 @@ test(
     type Game = {
       world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
       state: { player: { x: number; y: number; dir: string } };
-      renderer: { hidden: Set<string>; wide: { key: string }[] };
+      renderer: {
+        hidden: Set<string>;
+        wide: { key: string }[];
+        eye: { x: number; y: number; zoom: number } | null;
+      };
+      size: { zoom: number };
+      bodies: Map<string, { x: number; y: number }>;
+      r3d: { project(x: number, y: number, z: number): [number, number] } | null;
       apply(cmd: { type: 'move'; dir: string }): void;
       lift(): void;
       project(x: number, y: number, z: number): [number, number];
@@ -2737,17 +2744,28 @@ test(
       const el = node as unknown as { state: { animals: unknown[] } };
       el.state = { ...el.state, animals: [] };
     });
-    /** So groß ist ein Block Höhe an der Figur im Bild (Bildpunkte): gleich überall, wenn die Kamera nicht zoomt */
+    /**
+     * So groß ist ein Block Höhe an der Figur im Bild (Bildpunkte): gleich überall, wenn die Kamera nicht zoomt. In 3D
+     * aus der echten Kamera (`r3d.project`); in 2D aus der Kamera, mit der der Renderer das letzte Bild wirklich gezeichnet
+     * hat (`renderer.eye`, Block = 40 Bildpunkte × Zoom): Sie muss den Zoom aller Welten haben (`size.zoom`, nur aus der
+     * Breite des Fensters) und auf der Figur stehen (höchstens ein halbes Feld, sie gleitet), sonst zählt sie als Zoom (-1)
+     */
     const scale = () =>
       game.evaluate((node) => {
         const el = node as unknown as Game;
         const { x, y } = el.state.player;
         const z = el.world.cell(x, y).h;
-        const [a, b] = [el.project(x + 0.5, y + 0.5, z), el.project(x + 0.5, y + 0.5, z + 1)];
+        if (!el.r3d) {
+          const eye = el.renderer.eye;
+          const body = el.bodies.get('player');
+          if (!eye || !body || eye.zoom !== el.size.zoom || Math.hypot(eye.x - body.x, eye.y - body.y) > 0.5) return -1;
+          return 40 * eye.zoom;
+        }
+        const [a, b] = [el.r3d.project(x + 0.5, y + 0.5, z), el.r3d.project(x + 0.5, y + 0.5, z + 1)];
         return Math.hypot(a[0] - b[0], a[1] - b[1]);
       });
     const atBed = await scale(); // die Figur wacht am Waldbett auf
-    const [top] = await colorsAt({ x: tree.fx!, y: tree.y0 + 8 }, [[tree.x0 + 3.9, tree.y0 + 6.6, tree.h + 3.8]]);
+    const [top] = await colorsAt({ x: tree.fx!, y: tree.y0 + 8 }, [[tree.x0 + 3.9, tree.y0 + 6.6, tree.h + 3.6]]);
     const atFront = await scale();
     // vor dem Baum: oben auf dem Blätterdach grün (Grün weit über Rot und Blau), nicht gelb-orange wie bis #161
     const green = mean(top!);
