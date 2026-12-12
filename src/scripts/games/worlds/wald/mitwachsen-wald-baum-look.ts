@@ -10,7 +10,9 @@
 // darum ist das Blätterdach aus Kacheln von 2 × 2 Feldern: Durchscheinend wird nur die Kachel über einem Körper. Große
 // Dinge über mehrere Reihen gehören dem Feld vorn links am Stamm (Krone) bzw. der Mitte der Rückwand des Baumfußes
 // (Baumhaus): 2D zeichnet sie als Ganzes in der Reihe ihrer Vorderkante (`View2D.wide`), schon sortiert; 3D baut sie in
-// das Stück dieses Felds. Nichts ist rot. Rein (ohne DOM und Three.js), Teil des Welt-Pakets der Wald-Welt.
+// das Stück dieses Felds. Das Laub ist nie rot; bunt, auch rot, sind nur die Lichterketten an Rand und Ästen
+// (#161 Aufgabe B2, mitwachsen-wald-licht-look.ts, mit der Krone in `riesenBoxes`). Rein (ohne DOM und Three.js), Teil
+// des Welt-Pakets der Wald-Welt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { Dir, Fine } from '../../../../lib/games/front';
@@ -21,6 +23,7 @@ import { mix } from '../../mitwachsen-tree-look';
 import { sortBoxes } from '../../mitwachsen-row';
 import type { Box } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
+import { lightBoxes } from './mitwachsen-wald-licht-look';
 
 const RINDE: Fine = { skin: 'rinde' };
 const BLATT: Fine = { skin: 'blatt' };
@@ -177,21 +180,8 @@ const pick = (a: number, b: number, n: number) => (((a * 73856093) ^ (b * 193496
  * ineinander zu stecken (2D malt Quader nacheinander)
  */
 export function crownBoxes(cx: number, cy: number, h: number, out: Out = NORTH): Box[] {
-  const [bark, barkTop] = C.bark;
   const thick = WALD.tree.crown.top - WALD.tree.crown.base; // Dicke des Dachs
-  const res: Box[] = [];
-  const half = WALD.tree.trunk / 2;
-  // Äste: aus der Mitte der Seiten und der Rückseite des Stamms schräg unter das Dach (Rinde), zwei Felder lang
-  for (const [ax, ay] of [
-    [1, 0],
-    [-1, 0],
-    [0, -1],
-  ] as const) {
-    const [w, d] = ax ? [2, 0.6] : [0.6, 2];
-    const x = ax > 0 ? half : ax < 0 ? -half - 2 : -0.3;
-    const y = ay < 0 ? -half - 2 : -0.3;
-    res.push([cx + x, cy + y, h - 0.5, w, d, 0.5, bark, barkTop, 'see', RINDE]);
-  }
+  const res: Box[] = branchBoxes(cx, cy, h);
   const cells = crownCells(out);
   const has = new Set(cells.map(([x, y]) => `${x},${y}`));
   const in_ = (x: number, y: number) => has.has(`${x},${y}`);
@@ -226,6 +216,37 @@ export function crownBoxes(cx: number, cy: number, h: number, out: Out = NORTH):
       res.push(leafAt(cx, cy, h, [x + 0.15, y + 0.15, -FRINGE, 0.7, 0.7, FRINGE], C.crownUnder, C.crownUnder));
   }
   return res;
+}
+
+/**
+ * Äste des Riesenbaums um die Mitte des Stamms (cx, cy), unter der Unterseite der Krone auf `h`: aus der Mitte der Seiten
+ * und der Rückseite des Stamms unter das Dach (Rinde), zwei Felder lang; vorn keiner, dort sitzen die Spechte. Unter
+ * ihnen hängen kurze Lichterketten (mitwachsen-wald-licht-look.ts)
+ */
+export function branchBoxes(cx: number, cy: number, h: number): Box[] {
+  const [bark, barkTop] = C.bark;
+  const half = WALD.tree.trunk / 2;
+  return (
+    [
+      [1, 0],
+      [-1, 0],
+      [0, -1],
+    ] as const
+  ).map(([ax, ay]): Box => {
+    const [w, d] = ax ? [2, 0.6] : [0.6, 2];
+    const x = ax > 0 ? half : ax < 0 ? -half - 2 : -0.3;
+    const y = ay < 0 ? -half - 2 : -0.3;
+    return [cx + x, cy + y, h - 0.5, w, d, 0.5, bark, barkTop, 'see', RINDE];
+  });
+}
+
+/**
+ * Die Krone des Riesenbaums samt ihren bunten Lichterketten (#161 Aufgabe B2): rund um den Rand der Oberseite und unter
+ * den Ästen (`lightBoxes`); das große Ding am Feld vorn links des Stamms, in 2D und 3D dasselbe
+ */
+export function riesenBoxes(cx: number, cy: number, h: number, out: Out = NORTH): Box[] {
+  const top = h + WALD.tree.crown.top - WALD.tree.crown.base;
+  return [...crownBoxes(cx, cy, h, out), ...lightBoxes(cx, cy, top, crownCells(out), branchBoxes(cx, cy, h))];
 }
 
 /** Ein Quader in Lagen um die Mitte (cx, cy): quer, nach vorn (Süden im Bild), Höhe; Maße; Farben; Laub */
@@ -304,7 +325,7 @@ export function waldWide(world: World, c: Cell, x: number, y: number): readonly 
     const [x0, y0] = trunkCorner(world, x, y);
     const n = WALD.tree.trunk;
     if (x === x0 && y === y0 + n - 1 && isTrunk(world, x0 + n - 1, y0))
-      out = sortBoxes(crownBoxes(x0 + n / 2, y0 + n / 2, c.h + TRUNK_H, outOf(world)));
+      out = sortBoxes(riesenBoxes(x0 + n / 2, y0 + n / 2, c.h + TRUNK_H, outOf(world)));
   } else {
     const home = world.homes.wald;
     if (home && home.shelterStem[0] === x && home.shelterStem[1] === y)

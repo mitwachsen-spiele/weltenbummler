@@ -7,6 +7,7 @@
 
 import {
   TILE_W,
+  box,
   paintWith,
   projection,
   type FaceRect,
@@ -141,6 +142,17 @@ export class Fine2D implements FinePainter {
 export function glowHalo(pen: Pick<FinePainter, 'halo'>, [x, y, z, w, d, h, color, , , fine]: Box) {
   if (fine?.halo && haloCompact(w, d, h))
     pen.halo?.({ x: x + w / 2, y: y + d / 2, z: z + h / 2, size: Math.max(w, d, h), color });
+}
+
+/**
+ * Quader eines Welt-Pakets zeichnen, der spät drankommt (`later`) oder in einem großen Ding liegt (`View2D.wide`):
+ * Leuchtschrift und Lichtpunkte (`'sway'`, `'glow'`) scharf, ohne Maler (die Birnen der Lichterketten, wie in 3D im
+ * Leuchtmaterial ohne Schattierung); ihr weicher Schein geht trotzdem an `pen`. Alles andere mit dem Maler des Kontexts
+ */
+export function drawLater(ctx: CanvasRenderingContext2D, P: Projection, b: Box, pen: Pick<FinePainter, 'halo'>) {
+  const sharp = b[8] === 'sway' || b[8] === 'glow';
+  box(ctx, P, b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[9], sharp ? null : undefined);
+  if (b[8] === 'glow') glowHalo(pen, b); // scharf, leuchtet aber weich in den Raum wie in 3D
 }
 
 // ---------- Weicher Fleck ----------

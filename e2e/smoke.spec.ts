@@ -13,6 +13,7 @@ import { REGIONS, animalId } from '../src/data/games/mitwachsen';
 import { BLOCK, SHOWER, kindOf } from '../src/scripts/games/mitwachsen-weather';
 import { hash } from '../src/lib/games/rng';
 import { WETTER } from '../src/scripts/games/worlds/wald/mitwachsen-wald-wetter';
+import { WALD_COLORS } from '../src/data/games/worlds/wald/mitwachsen-wald';
 import {
   FRAME_MS,
   type RidePose,
@@ -2797,6 +2798,131 @@ test(
       expect(drawn.wide.length, seen).toBeGreaterThanOrEqual(1);
       expect(drawn.hidden, seen).toContain('player');
     }
+    expect(errors).toEqual([]);
+  },
+);
+
+// Bunte Lichterketten am Riesenbaum (#161 Aufgabe B2): rund um den Rand des Blätterdachs hängen bunte Birnen, auch rote.
+// Die Figur steht vor oder unter der vordersten roten Birne am Rand; dort, wo die Birne im Bild liegt, ist das Bild rot
+// (in 2D aus dem großen Ding der Krone, in 3D aus dem Stück ihres Felds im Leuchtmaterial). Ohne Fehler
+test(
+  'Spiel: bunte Lichterketten am Riesenbaum, auch Rot, in 2D und 3D, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Box = [number, number, number, number, number, number, string, string, string?];
+    type Game = {
+      world: {
+        realm(x: number, y: number): string;
+        cell(x: number, y: number): { solid: boolean; deco: string | null };
+      };
+      state: { player: { x: number; y: number; dir: string }; animals: unknown[] };
+      renderer: { wide: { key: string; boxes: Box[] }[] };
+      gl3d: { views: { decos: { decos: Record<string, (...a: unknown[]) => Box[] | null> } } } | null;
+      apply(cmd: { type: 'move'; dir: string }): void;
+      lift(): void;
+      project(x: number, y: number, z: number): [number, number];
+    };
+    const red = WALD_COLORS.lights[0];
+    expect(parseInt(red.slice(1, 3), 16) - parseInt(red.slice(3, 5), 16)).toBeGreaterThan(100);
+    const game = await openGame(page, { clock: true, dev: 'wald' });
+    const webgl = await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 10);
+    /** Figur auf (x, y) nach Norden, ohne Tiere (keins steht im Bild vor der Birne) */
+    const stand = async (x: number, y: number) => {
+      await game.evaluate(
+        (node, p) => {
+          const el = node as unknown as Game;
+          el.state = { ...el.state, animals: [], player: { x: p[0], y: p[1], dir: 'n' } };
+          el.lift();
+        },
+        [x, y] as const,
+      );
+      await ticks(page, 4);
+      await render(page, 10);
+    };
+    // der Stamm (oberste Reihe, linke Spalte) und das Feld des großen Dings vorn links daran
+    const tree = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x: px, y: py } = el.state.player;
+      for (let y = py - 90; y <= py + 90; y++)
+        for (let x = px - 90; x <= px + 90; x++) if (el.world.cell(x, y).deco === 'riesenstamm') return [x, y] as const;
+      return null;
+    });
+    expect(tree).not.toBeNull();
+    const [x0, y0] = tree!;
+    await stand(x0 + 3, y0 + 8);
+    if (webgl)
+      await expect
+        .poll(async () => {
+          await render(page);
+          return game.evaluate((el) => !!(el as unknown as Game).gl3d?.views.decos.decos.riesenstamm);
+        })
+        .toBe(true);
+    // die Birnen aus dem, was das Bild zeichnet: 2D das große Ding der Krone, 3D das Stück am selben Feld
+    const bulbs = await game.evaluate(
+      (node, [ax, ay, colors]) => {
+        const el = node as unknown as Game;
+        const boxes = el.gl3d
+          ? (el.gl3d.views.decos.decos.riesenstamm!(el.world, el.world.cell(ax, ay), ax, ay, {
+              picked: {},
+              packs: {},
+            }) ?? [])
+          : (el.renderer.wide.find((w) => w.key === `wide|${ax},${ay}`)?.boxes ?? []);
+        return boxes.filter((b) => b[8] === 'glow' && colors.includes(b[6]));
+      },
+      [x0, y0 + 5, [...WALD_COLORS.lights] as string[]] as const,
+    );
+    expect(new Set(bulbs.map((b) => b[6])).size, JSON.stringify(bulbs.length)).toBe(WALD_COLORS.lights.length);
+    // die vorderste rote Birne oben am Rand, nah an der Mitte
+    const top = Math.max(...bulbs.map((b) => b[2]));
+    const reds = bulbs.filter((b) => b[6] === red && b[2] === top);
+    const front = Math.max(...reds.map((b) => b[1]));
+    const bulb = reds
+      .filter((b) => b[1] > front - 1)
+      .sort((a, b) => Math.abs(a[0] - x0 - 3) - Math.abs(b[0] - x0 - 3))[0]!;
+    const [bx, by] = [Math.floor(bulb[0]), Math.floor(bulb[1])];
+    const canvas = await page.locator('canvas.mw-canvas').boundingBox();
+    // die Figur vor oder unter der Birne, so dass sie gut im Bild liegt (in 3D liegt sie von weiter vorn über dem Bild)
+    let at: [number, number] | null = null;
+    for (const d of [3, 2, 1, -1, -2, -3]) {
+      const free = await game.evaluate(
+        (node, [x, y]) => {
+          const el = node as unknown as Game;
+          return !el.world.cell(x, y).solid && el.world.realm(x, y) === 'wald';
+        },
+        [bx, by + d] as const,
+      );
+      if (!free) continue;
+      await stand(bx, by + d);
+      const p = await game.evaluate(
+        (node, b) => (node as unknown as Game).project(b[0] + b[3] / 2, b[1] + b[4] / 2, b[2] + b[5] / 2),
+        bulb,
+      );
+      if (p[0] > 40 && p[1] > 40 && p[0] < canvas!.width - 40 && p[1] < canvas!.height - 40) {
+        at = p;
+        break;
+      }
+    }
+    expect(at, JSON.stringify(bulb)).not.toBeNull();
+    const shot = await page.screenshot({ scale: 'css', clip: canvas! });
+    const reddest = await page.evaluate(
+      async ([b64, [x, y]]) => {
+        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const img = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+        const cv = new OffscreenCanvas(img.width, img.height);
+        const ctx = cv.getContext('2d')!;
+        ctx.drawImage(img, 0, 0);
+        const d = ctx.getImageData(Math.round(x) - 3, Math.round(y) - 3, 7, 7).data;
+        let best = -255;
+        for (let i = 0; i < d.length; i += 4) best = Math.max(best, Math.min(d[i]! - d[i + 1]!, d[i]! - d[i + 2]!));
+        return best;
+      },
+      [shot.toString('base64'), at!] as const,
+    );
+    // rot: Rot liegt deutlich über Grün und Blau (das Laub drumherum ist grün)
+    expect(reddest, JSON.stringify({ at, bulb })).toBeGreaterThan(60);
     expect(errors).toEqual([]);
   },
 );

@@ -1,6 +1,6 @@
 # Die Wald-Welt „Der Baumwald“: Plan
 
-Im Repo seit Aufgabe 0 (Tracking #147). **Status: Aufgaben 0–11 gebaut und gemergt (#148–#160), hinter dem Schalter `WALD_LIVE` (aus). Danach die Rückmeldung des Vaters und seines Sohnes (#161, unten): B1 Riesenbaum neu (gebaut, kein Zoom, flach, breit und grün), B2 Lichterketten, B3 Seilzug und begehbare Krone, B4 Äpfel; erst dann das Freischalten (Aufgabe 12).** Die sechste Welt, vor der Wasserwelt, Wunsch meines Sohnes (er sagt „Baum-Wald“). Entwurf mit Skizzen im Hub-Artefakt, Seite „Wald-Welt öffnen: Specht, Riesenbaum und Eichelgondel“ (`waldwelt.html`). Am 11.12.2026 entschieden: Alle Fragen des Entwurfs gelten nach seiner Empfehlung. Wo der Entwurf von den Entscheidungen unten abweicht, gelten die Entscheidungen. Im Code heißt die Gegend `wald`, die Tor-Geschichte „Wald“ (`NAMES.wald`) bleibt wörtlich, in den neuen Texten heißt die Welt „Der Baumwald“, in Vorlesetexten „Wald“, „Riesenbaum“, „Specht“ und „Eichel-Gondel“.
+Im Repo seit Aufgabe 0 (Tracking #147). **Status: Aufgaben 0–11 gebaut und gemergt (#148–#160), hinter dem Schalter `WALD_LIVE` (aus). Danach die Rückmeldung des Vaters und seines Sohnes (#161, unten): B1 Riesenbaum neu (gebaut, kein Zoom, flach, breit und grün), B2 Lichterketten (gebaut, bunt rund um den Rand und unter den Ästen), B3 Seilzug und begehbare Krone, B4 Äpfel; erst dann das Freischalten (Aufgabe 12).** Die sechste Welt, vor der Wasserwelt, Wunsch meines Sohnes (er sagt „Baum-Wald“). Entwurf mit Skizzen im Hub-Artefakt, Seite „Wald-Welt öffnen: Specht, Riesenbaum und Eichelgondel“ (`waldwelt.html`). Am 11.12.2026 entschieden: Alle Fragen des Entwurfs gelten nach seiner Empfehlung. Wo der Entwurf von den Entscheidungen unten abweicht, gelten die Entscheidungen. Im Code heißt die Gegend `wald`, die Tor-Geschichte „Wald“ (`NAMES.wald`) bleibt wörtlich, in den neuen Texten heißt die Welt „Der Baumwald“, in Vorlesetexten „Wald“, „Riesenbaum“, „Specht“ und „Eichel-Gondel“.
 
 ## Kurz gesagt
 
@@ -30,7 +30,7 @@ Dahinter: ein runder Waldkessel mit dem Riesenbaum (seit #161 ein flaches, breit
 - **Fahrten geschmeidig:** Tempo wie Zug und Schlitten (`pace 0,8`), gemeinsame Glättung (`roundPath`, `RideRoute.ease`, `glide-clock`), keine feste Fahrtdauer (`ticks` fängt nur Ausreißer); je Fahrzeug ein Test, der Bilder abtastet (Glätte).
 - **Ruhiger Klang:** wenige sanfte Töne aus der Pentatonik, nichts wiederholt sich im Takt; die vollständige Liste steht unten (Aufgabe 11, „Alle Töne der Wald-Welt“, mit dem Code abgeglichen durch einen Test); jede Aufgabe, die einen Ton bringt, trägt ihn dort ein. „Tock“ gehört nur dem Specht.
 - **Keine langen Wege bei Ereignissen:** Das Fahrzeug steht am Bett, niemand läuft über mehrere Welten.
-- **Jeder Platz antwortet**, nichts tut weh oder jagt. **Kein Rot und kein Feuer** außer der Spechtkappe.
+- **Jeder Platz antwortet**, nichts tut weh oder jagt. **Kein Rot und kein Feuer** außer der Spechtkappe, seit #161 auch den Lichterketten am Riesenbaum und den Äpfeln (B2, B4); Feuer gibt es weiter nicht.
 - **Eigene Grafik** im Stil der Blöcke 8 × 8, feine Modelle für Bäume, Tiere und Fahrzeuge, in 2D und 3D.
 - **Spielstände dürfen verloren gehen** (keine Migration); die Figur wacht immer in einem Bett auf.
 
@@ -492,7 +492,7 @@ Auf dem Boden (nicht `air`): Er hält vor Tieren auf der Strecke, nach 1 s hüpf
 
 ### Bild
 
-Zwei Körper, gleich in 2D und 3D: der **Traktor** in Grasgrün (`#5fae3a`) mit großen dunklen Hinterrädern, runden Kotflügeln, Motorhaube mit Grill und zwei Lampen, kurzem Auspuff (stumm, kein Rauch), offener Kabine mit hellem Dach, darauf der **alte Specht** (das Modell der jungen Spechte, etwas größer; seine kleine rote Kappe bleibt das einzige Rot) und hinten am Dach der **Wimpel „Blatt“**; dahinter der **Anhänger** aus Holz mit niedriger Bordwand: die Figur sitzt gut sichtbar darin, **Glitzi vorn auf der Bordwand** neben ihr (`TRAKTOR_PERCH`), hinten der Korb mit Heidelbeeren (blau, kein Rot), vorn die Deichsel. Der Traktor fährt 1,05 Felder vor dem Anhänger auf dem Bogen, der Anhänger schaut immer zu ihm: In der Kurve läuft er hinterher. Am Halt steht der Traktor in der Richtung der nächsten Fahrt; nach dem Ankommen schwenkt er in 1,2 s um den Anhänger herum dorthin (wendet, statt zu springen). Gold oben auf der Bordwand bis zur ersten Fahrt. Bei reduzierter Bewegung in Sprüngen von 4 Feldern auf den Feldern, ohne Wenden.
+Zwei Körper, gleich in 2D und 3D: der **Traktor** in Grasgrün (`#5fae3a`) mit großen dunklen Hinterrädern, runden Kotflügeln, Motorhaube mit Grill und zwei Lampen, kurzem Auspuff (stumm, kein Rauch), offener Kabine mit hellem Dach, darauf der **alte Specht** (das Modell der jungen Spechte, etwas größer; seine kleine rote Kappe bleibt das einzige Rot am Traktor, Rot sonst im Wald nur an den Lichterketten und Äpfeln, #161) und hinten am Dach der **Wimpel „Blatt“**; dahinter der **Anhänger** aus Holz mit niedriger Bordwand: die Figur sitzt gut sichtbar darin, **Glitzi vorn auf der Bordwand** neben ihr (`TRAKTOR_PERCH`), hinten der Korb mit Heidelbeeren (blau, kein Rot), vorn die Deichsel. Der Traktor fährt 1,05 Felder vor dem Anhänger auf dem Bogen, der Anhänger schaut immer zu ihm: In der Kurve läuft er hinterher. Am Halt steht der Traktor in der Richtung der nächsten Fahrt; nach dem Ankommen schwenkt er in 1,2 s um den Anhänger herum dorthin (wendet, statt zu springen). Gold oben auf der Bordwand bis zur ersten Fahrt. Bei reduzierter Bewegung in Sprüngen von 4 Feldern auf den Feldern, ohne Wenden.
 
 **Beerenkorb zum Futtertrog** (Entwurf B, „seine sichtbare Aufgabe“): Steigt das Kind am Waldbett aus, kippt der Korb, fünf Beeren fliegen nacheinander im Bogen in den Futtertrog (je weiter der Halt, desto länger und höher); seit der ersten Fahrt liegt dort ein Häufchen Heidelbeeren. Bei reduzierter Bewegung fliegt nichts, die Beeren liegen gleich im Trog.
 
@@ -776,7 +776,7 @@ Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/wald/mitwachsen-
 | Rand: Tannendickicht | gebauter weicher Rand-Ton G3 und D3 | höchstens alle 1,5 s | 2 |
 | Gute Nacht im Waldbett | „hu-hu“ des Waldkauzes E4 C4 (Sinus, ganz leise) | einmal, danach alles still | 8 |
 | Hinführen (Glitzi oder der Funkelfreund) | der Ruf des Ziels, leiser: Tiere ihre Stimme, Orte ihr Ton, Klangstein die ersten drei Töne, Halte der Anstoß-Ton | gebaute Regel: höchstens zweimal je Ding und Spieltag, mindestens 30 s auseinander, nur wenn das Kind läuft | 4, 5, 6, 7, 9 |
-| Immer stumm | Bach, Wind, Sonnenflecken, Blätterwind, Herbstregen, Pfützen, Laubhaufen wächst, Wurzelbogen, Rindenschiffchen beim Schwimmen, Eicheln, Biberburg, Weidenstumpf, Licht im Baumhaus, das Blatt der guten Nacht, das Nachtblatt, der Flug des Spechts ins Loch, Einnicken, der schlafende Traktor („Zzz“), Gondel und Traktor unterwegs, Beeren in den Trog, Winken aus dem Traktor, ein schon getroffenes Tier antwortet der Gondel | – | alle |
+| Immer stumm | Bach, Wind, Sonnenflecken, Blätterwind, Herbstregen, Pfützen, Laubhaufen wächst, Wurzelbogen, Lichterketten am Riesenbaum (#161 B2), Rindenschiffchen beim Schwimmen, Eicheln, Biberburg, Weidenstumpf, Licht im Baumhaus, das Blatt der guten Nacht, das Nachtblatt, der Flug des Spechts ins Loch, Einnicken, der schlafende Traktor („Zzz“), Gondel und Traktor unterwegs, Beeren in den Trog, Winken aus dem Traktor, ein schon getroffenes Tier antwortet der Gondel | – | alle |
 
 ### Der Otter nach dem Wald
 
@@ -809,7 +809,7 @@ Der Vater und sein Sohn haben die Wald-Welt mit `?entwickler=wald` ausprobiert (
 | Nr. | Aufgabe | Stand |
 | --- | --- | --- |
 | B1 | Riesenbaum neu: kein Zoom, flach und breit, grün, Figur und Tiere unter der Krone sichtbar | **gebaut** (unten) |
-| B2 | Bunte Lichterketten am Riesenbaum | offen |
+| B2 | Bunte Lichterketten am Riesenbaum | **gebaut** (unten) |
 | B3 | Seilzug und begehbare Krone | offen (Plan der Oberseite unten bei B1) |
 | B4 | Äpfel auf der Krone als Futter für die Tiere | offen |
 
@@ -862,3 +862,37 @@ Keine.
 - Mit Jonas ansehen: der flache, grüne Baum, ob die Kacheln über der Figur in 2D beim Laufen ruhig genug wirken.
 - Bildrate in 3D auf Jonas' Gerät unter dem neuen Dach (der Durchblick schneidet jetzt durch eine Lage Laub statt durch mehrere Stufen; die Füllrate von oben ist eine große Fläche statt vieler Büschel).
 
+### Aufgabe B2: Bunte Lichterketten am Riesenbaum (12.12.2026)
+
+Zweig `feat/161-baum-2` (auf B1 gestapelt).
+
+- **Wo** (`worlds/wald/mitwachsen-wald-licht-look.ts`, `lightBoxes`; mit dem Dach zusammen in `riesenBoxes` in `mitwachsen-wald-baum-look.ts`, also im großen Ding der Krone, `waldWide`): eine Kette **rund um den Rand des Blätterdachs**, oben an seiner Kante: ganz außen ein dunkles Kabel (`WALD_COLORS.lightCord`, 0,03 dick, an den Ecken gekürzt, so stoßen die Stücke aneinander), innen daneben in der Mitte jeder Kante eines Randfelds eine Birne (0,16 × 0,16 × 0,18). Bei 248 Feldern sind das **72 Birnen am Rand**. Dazu unter jedem der **drei Äste** eine kurze Kette (Kabel an der Unterseite, drei Birnen darunter, die unterste 1,79 Blöcke über dem Hügel, über dem Kopf der Figur). Alles liegt in den Feldern unter der Krone (kommt also mit dem Dach aus dem Nebel und bleibt in seiner Hülle), oben höchstens 0,2 von der Kante (dort beginnen die Büschel auf den Kacheln) und höchstens 0,18 über der Oberseite (für das Laufen oben in B3); Birnen und Kabel stoßen an das Laub, statt hineinzustecken (2D malt Quader nacheinander).
+- **Bunt, auch Rot** (`WALD_COLORS.lights`): Rot `#ff5a5a`, Zitronengelb `#fff06a` (nicht das Aktionsgold), Hellgrün `#8dff7a` (heller als jedes Laub), Blau `#5aa8ff`, Rosa `#ff8fd0`, Violett `#b88cff`, reihum um die Mitte des Stamms (nach dem Winkel der Kante), so haben Nachbarn nie dieselbe Farbe; jeder Ast fängt mit einer anderen an. Die Regel „nur die Kappe des Spechts ist rot“ gilt für die Lichter nicht mehr (Entscheidung 6 oben, gelockert am 12.12.2026); das Dach selbst bleibt grün (Test „schön grün“ unverändert).
+- **Leuchten:** Die Birnen leuchten aus sich selbst (Art `'glow'`): in 3D im Leuchtmaterial (`MeshBasicMaterial`, das das Abendlicht nicht dunkler macht; seine Farbe setzt nur das Polarlicht im Schneebett, dort ist der Wald nie im Bild), in 2D scharf, ohne Schattierung (`drawLater` in mitwachsen-fine-2d.ts, auch im großen Ding der Krone, einzeln und im Bild des Caches). Jede zweite Birne am Rand (jede Runde der sechs Farben die anderen, so leuchtet jede Farbe) trägt den **weichen Schein** (`halo`): **36 Leuchten**. Die Birnen unter den Ästen leuchten ohne Schein: Sie hängen unter dem Dach, und der Durchgang der Leuchten malt über das fertige Bild, ohne das Dach davor zu kennen (`standing` in mitwachsen-halo.ts); ihr Schein läge sonst als bunter Fleck auf dem Laub. Der Schein ist tagsüber leise und wird zum Abend und in der Nacht kräftiger (`haloAlpha` in mitwachsen-halo.ts: 0,3 am Tag, 0,55 in der Nacht). Höchstens 40, weil der Durchgang der Leuchten höchstens 64 zugleich zeigt (`HALO_LIMIT`): Laterne und Fenster am Baumhaus, Glitzi und die leuchtenden Eicheln behalten ihre.
+- **Nichts blinkt:** Die Quader hängen von keiner Zeit ab und werden einmal gebaut (2D: mit dem Dach ein Bild im Cache, 3D: im Stück seines Felds). Es gibt keinen Takt und auch kein Schimmern; darum muss bei reduzierter Bewegung nichts anhalten. Die Lichter sind stumm.
+- **Bilder** (nicht im Repo, Tablet-Fenster aus der Kamera des Spiels, angesehen): in 3D eine bunte Kette entlang der ganzen Dachkante, vor dem Baum und unter dem Dach (die Birnen bleiben im Durchblick um die Figur sichtbar, sie sind Lichter); in 2D farbige Punkte an der vorderen und den seitlichen Kanten, mit leisem Schein.
+
+#### Gemessen, Bildrate
+
+Wie in Aufgabe 3 (Messung nicht im Repo: Tablet-Fenster 1180 × 820 mit doppelter Pixeldichte, Chromium ohne Grafikkarte, also Software-WebGL in 3D, derselbe Seed, echte Uhr, je 6 s; derselbe Stand einmal ohne und einmal mit den Ketten gebaut, zwei Durchgänge in umgekehrter Reihenfolge; mittlere Zeit je Bild, ohne → mit):
+
+| Ort | 2D | 3D |
+| --- | --- | --- |
+| vor dem Baum (Dach im Bild, 2D aus dem Cache) | 33,7 / 34,0 → 34,3 / 34,5 ms | 106,5 / 111,1 → 109,1 / 108,5 ms |
+| unter dem Dach, vorn (2D malt die Quader einzeln) | 57,2 / 58,1 → 57,9 / 58,3 ms | 301,7 / 314,0 → 314,0 / 312,3 ms |
+| dasselbe, gehen | 52,2 / 53,2 → 52,8 / 53,1 ms | 293,3 / 297,5 → 298,3 / 296,7 ms |
+
+In 2D höchstens 0,7 ms mehr je Bild (gut 1 %), in 3D im Rauschen zwischen den Durchgängen; in 3D 2 300 Dreiecke mehr (vor dem Baum 59 600 → 61 900). Kein Instanzieren nötig: Die 156 Quader der Ketten gehen in die Geometrie des Stücks (3D) bzw. in das Bild des Dachs (2D) ein. Bundle: Welt-Paket Wald 112,4 KB von 121,3 KB (keine Grenze angehoben).
+
+#### Töne dieser Aufgabe
+
+Keine (die Lichter sind stumm, in der Liste unter „Immer stumm“).
+
+#### Tests
+
+`worlds/wald/mitwachsen-wald-licht.test.ts` (neu): sechs Farben reihum (Rot, Gelb, Grün, Blau, Rosa, Violett, je nach Farbton), hell und satt, nie das Aktionsgold, Rot dabei, das Grün heller als das Laub, das Kabel dunkel; an jeder Kante eines Randfelds eine Birne, Nachbarn verschieden, je Ast drei; der Schein bei jeder zweiten am Rand (genau die Hälfte), keiner unter den Ästen, jede Farbe dabei, höchstens 40, kompakt; in allen vier Lagen des Tors in den Feldern unter der Krone, im Streifen an der Kante, niedrig, unter den Ästen über dem Kopf; nichts steckt im Laub oder ineinander; weniger als 200 Quader; nichts hängt von der Zeit ab, je Welt einmal gebaut; der Schein abends und nachts kräftiger; in der gebauten Welt 2D und 3D dieselben Quader, 2D meldet den Schein jeder leuchtenden Birne beim Zeichnen und zeichnet die Birnen im großen Ding scharf (`drawLater`, ohne Maler), dabei meldet es ihren Schein weiter, 3D baut sie ins Leuchtmaterial und meldet ihren Schein. `worlds/wald/mitwachsen-wald-baum.test.ts`: das große Ding ist jetzt Dach samt Ketten (`riesenBoxes`); die Tests „Figur und Tier unter jeder Krone sichtbar“ (2D und 3D) laufen mit den Ketten. Browser-Test `e2e/smoke.spec.ts` „Spiel: bunte Lichterketten am Riesenbaum, auch Rot, in 2D und 3D“: alle sechs Farben im Bild der Krone, und dort, wo die vorderste rote Birne im Bild liegt, ist es rot (2D und 3D).
+
+#### Offen
+
+- Mit Jonas ansehen: Sind die Birnen in 2D groß genug (dort nur etwa 7 Bildpunkte, das Dach ist von vorn flach), leuchten sie am Abend schön genug? Größer ginge nur mit Platz auf der Oberseite (die Büschel beginnen 0,2 vom Rand) oder mit Ketten an den Seiten, die in 2D aber nur vorn zu sehen sind.
+- Ein ganz langsames Schimmern ist nicht gebaut (die Aufgabe erlaubt höchstens eins); ruhiger geht es nicht.
