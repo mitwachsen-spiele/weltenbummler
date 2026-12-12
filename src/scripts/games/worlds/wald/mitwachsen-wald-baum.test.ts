@@ -55,6 +55,7 @@ import {
   waldAnchors,
   waldCanopy,
   crownBoxes,
+  riesenBoxes,
   homeTreeBoxes,
   waldWide,
   waldLandmarks,
@@ -253,7 +254,8 @@ describe('Feine Bäume in der gebauten Welt (Seed 1)', () => {
     expect(boxes).toEqual(sortBoxes(boxes));
     const cx = x0 + 3,
       cy = y1 - 2;
-    expect(boxes).toEqual(sortBoxes(crownBoxes(cx, cy, w.cell(x0, y1).h + TRUNK_H, w.gates.get('wald')!.out)));
+    // Dach samt Lichterketten (#161 Aufgabe B2, mitwachsen-wald-licht.test.ts)
+    expect(boxes).toEqual(sortBoxes(riesenBoxes(cx, cy, w.cell(x0, y1).h + TRUNK_H, w.gates.get('wald')!.out)));
     const homes = of('baumfuss').filter(({ x, y }) => waldWide(w, w.cell(x, y), x, y));
     expect(homes).toEqual([{ x: w.homes.wald.shelterStem[0], y: w.homes.wald.shelterStem[1] }]);
     // 2D kennt genau diese beiden Felder (`View2D.wide.at`)

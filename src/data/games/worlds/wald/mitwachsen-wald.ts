@@ -359,4 +359,11 @@ export const WALD_COLORS = {
   window: '#fff2a8',
   homeCrown: ['#4f8f3a', '#6aab48', '#8cc463'] as const,
   quilt: '#d9a441',
+  /**
+   * Bunte Lichterketten am Riesenbaum (#161 Aufgabe B2, Wunsch des Sohnes „schöne bunte Lichterketten“): die Birnen
+   * reihum in Rot, Gelb, Grün, Blau, Rosa und Violett, hell und freundlich (Rot ist hier seit #161 erlaubt; das Gelb ist
+   * Zitronengelb, nicht das Aktionsgold, das Grün heller als jedes Laub), dazu das dunkle Kabel
+   */
+  lights: ['#ff5a5a', '#fff06a', '#8dff7a', '#5aa8ff', '#ff8fd0', '#b88cff'] as const,
+  lightCord: '#1f3a24',
 };
