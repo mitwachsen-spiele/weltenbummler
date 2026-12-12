@@ -86,7 +86,7 @@ describe('Wald-Welt, Grundriss: Platz, Größe und Wege', () => {
 
   it('begehbar 3 400 bis 4 000 Felder, gezählt mit den Bäumen (Entwurf D und Frage 8)', () => {
     const floor = cells.filter(walkable).length;
-    expect(floor).toBeGreaterThanOrEqual(3400); // gemessen 3 522
+    expect(floor).toBeGreaterThanOrEqual(3400); // gemessen 3 522 (Aufgabe 1), seit den begehbaren Wurzeln (Aufgabe 5) 3 527
     expect(floor).toBeLessThanOrEqual(4000);
   });
 
@@ -103,7 +103,7 @@ describe('Wald-Welt, Grundriss: Platz, Größe und Wege', () => {
 
   it('kurze Wege: kein Feld weiter als 80 Schritte vom Bett, das Bett höchstens 10 Schritte hinter der Mündung', () => {
     const dist = steps(BED);
-    expect(Math.max(...dist.values())).toBeLessThanOrEqual(80); // gemessen 77: ganz hinten am Kauzbaum
+    expect(Math.max(...dist.values())).toBeLessThanOrEqual(80); // gemessen 77 in Aufgabe 1 (ganz hinten am Kauzbaum), seit Aufgabe 5 75
     expect(Math.max(...steps(BED_TURNED).values())).toBeLessThanOrEqual(80); // gemessen 80
     expect(steps(MOUTH).get(key(...BED))).toBeLessThanOrEqual(10); // gemessen 8
     expect(steps(MOUTH).get(key(...BED_TURNED))).toBeLessThanOrEqual(10); // gemessen 9

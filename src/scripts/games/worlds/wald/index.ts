@@ -27,7 +27,9 @@
 // Baumscheibe bis ans Waldbett (mitwachsen-traktor-tor.ts), dort klopft er das Tor auf (`rules.ritual`,
 // mitwachsen-ritual.ts); Glitzi führt zum Traktor am Bett (`torSight`), am nächsten Spieltag wacht der Specht auf
 // (`dawn`); sein Umriss in „Noch nicht“ (`outlines`). Bild und Ton in mitwachsen-specht-look.ts. Das Spiel holt dieses
-// Paket schon vor dem Tor, sobald der Specht kommen kann (`waldWanted`, nur mit dem Schalter).
+// Paket schon vor dem Tor, sobald der Specht kommen kann (`waldWanted`, nur mit dem Schalter). Aufgabe 10: der Klangstein
+// an der Ankunft (`WALD.gateStone`, im Grundriss) erzählt die Geschichte „Am offenen Spechtbaum“. Alle Töne des Pakets
+// stehen in einer Liste im Plan (Aufgabe 11, geprüft durch mitwachsen-wald-toene.test.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
