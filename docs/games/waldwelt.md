@@ -49,7 +49,7 @@ Alles entsteht hinter `WALD_LIVE` (aus bis Aufgabe 11) und `?entwickler=wald`; m
 | 4 | Tiere (**gebaut**, unten) | `src/data/games/mitwachsen-wald.ts`, 8 Arten zu je 4, Lieblingsorte, Töne, Modelle unter `worlds/wald/`; der Eichelhäher füllt den Futtertrog | Dopplung gegen alle Arten-Listen, ein Ton je Treffen (Pentatonik) |
 | 5 | Orte (**gebaut**, unten; dazu die Rückmeldung des Vaters zum Riesenbaum) | Wurzelbogen, Rindenschiffchen, Laubhaufen, Klanghölzer, Zahlenpfad 1–5, Beerenhecken, Biberteich; `SIGHT_OF`/`PACK_TYPES`; Wurzeln begehbar, Baum niedriger | kein stummer Platz; Wurzeln rundum begehbar; Wurzeln, Stamm und Krone im Bild der Kamera |
 | 6 | Eichelgondel (**gebaut**, unten) | `RideId` `'krone'`, Schleife mit Flughöhe (`flightTop` + 2), `slow` an drei Höhepunkten, `perch` für Glitzi, Zahlensteine, Station am Boden; seit Aufgabe 5 liegt die Krone auf Höhe der Gondel (Hügel plus 2,4 bis 6,4 Blöcke): die Runde bleibt außerhalb ihrer Hülle (mindestens 6,5 Felder von der Mitte des Stamms) | `scripts/measure-ride.ts` (110–140 Felder, mindestens so schnell wie zu Fuß), Glätte, an jedem Höhepunkt in 2D und 3D sichtbar |
-| 7 | Traktor | `RideId` `'traktor'`: Pendel Lichtungshalt ↔ Waldbett, Portalstein mit Strohballen, `RIDE_PRELOAD`, Glitzi auf der Bordwand, Specht auf dem Dach, Beerenkorb zum Futtertrog | Glätte wie Zug und Schlitten, keine feste Dauer, Platz im Kreis der Portale gemessen |
+| 7 | Traktor (**gebaut**, unten) | `RideId` `'traktor'`: Pendel Lichtungshalt ↔ Waldbett auf dem Boden, Portalstein mit Strohballen, `RIDE_PRELOAD`, Glitzi auf der Bordwand, Specht auf dem Dach, Beerenkorb zum Futtertrog; in engen Kurven langsamer, hin wie zurück | Glätte wie Zug und Schlitten (Bild für Bild, Anhänger und Traktor), keine feste Dauer, Platz neben allen Plattformen und Fahrzeugen |
 | 8 | Wetter, Abend, Gute Nacht | `kindOf` für `wald` (Sonnenflecken, Blätterwind, Herbstregen), goldenes Abendlicht, Gute Nacht am Waldbett („hu-hu“ des Kauzes) | 10 Minuten Stillstand |
 | 9 | Öffnung | `OPENING.wald`, `waldWanted`/`spechtWanted`, Nachtblatt, Traktor am Bett (`seatAt`) über `wayOut`, Sonderfall Wolkenbett, „Noch nicht“ an der Baumscheibe (`lacks`), `opens: {key: 'specht', after: 'lava'}`, Ritual mit `KNOCK` bei 3,5 s, `torSight` | aus jedem Bett, Bettzeit (Specht schläft), offene Tore fragen nicht nach Wald-Arten |
 | 10 | Texte | Geschichte `wald-offen`, Melodie, alter Klangstein-Text unverändert | Text-Test |
@@ -470,3 +470,65 @@ Gemessen nach dem Build: Welt-Paket Wald 65,5 KB (67 023 Bytes) über der Grenze
 - Die Krone ist der zweite Höhepunkt statt des ersten (oben, „Abweichung vom Entwurf“); mit dem Vater ansehen.
 - Im Fenster der Browser-Tests (960 × 540) steht die Gondel in 2D in der Luft im oberen Viertel des Bilds (die Kamera folgt in 2D nur der Lage, nicht der Höhe); auf dem Tablet in der Mitte der oberen Hälfte.
 
+## Aufgabe 7: Traktor (#147, 12.12.2026)
+
+Gebaut auf Zweig `feat/147-wald-7`, gestapelt auf Aufgabe 6. Halte, Strecke und Fahrzeug in `worlds/wald/mitwachsen-traktor.ts` (`traktor` als `rules.vehicle`, das Pendel der Welt wie der Glutballon), der Weg über die Felder, die Glättung und das Tempo in engen Kurven in `mitwachsen-traktor-weg.ts`, Bild und Ton in `mitwachsen-traktor-look.ts`, das Modell in `src/data/games/worlds/wald/mitwachsen-traktor-model.ts`. Alles hinter `WALD_LIVE`; ausprobieren mit `?entwickler=wald&tor=1` (das Tor im Spechtbaum ist dann offen, die Fahr-Engine kommt mit).
+
+### Halte
+
+- **Am Waldbett** (`home`): im Kreis der Portale ums Bett (8,5 bis 11,5 Felder, `HALT_RING`), außerhalb der Wiese, der Sitz nicht auf dem Waldweg (dort liefe das Kind vom Gang zum Bett hinein und stiege ein), ein Platz 3 × 3 befahrbar und zwei Felder Raum ringsum. Versucht werden die vier nächsten am Futtertrog und die vier mit dem kürzesten Weg; er nimmt den mit den weitesten Kurven. Bleibt jede Kurve enger als 1,5 Felder (am Trog liegt die Wiese oft dicht am Dickicht), versucht er auch Plätze mit weniger Raum. Darunter ein flacher Strohfleck.
+- **Auf der Lichtung** (`out`): am Portalstein des Waldes nach der Regel der Stellplätze (wie der Glutballon: zuerst auf der Linie vom Portalstein zum Tor, „Stein, Fahrzeug und Pfad in einer Linie“, außerhalb des Kreises der Portalsteine), dazu weg vom Basaltkreis des Glutballons (ein Feld Abstand). Die Regel steht seit dieser Aufgabe in `mitwachsen-ride-stand.ts` (`portalStand`): Die Pakete importieren einander nicht, so rechnen Ballon und Traktor nach derselben Regel. Neben dem Sitz, quer zur Strecke, ein **Strohballen** (`RideRoute.shedOut`, fest wie eine Wand), darunter der Strohfleck: der „Hofplatz“.
+- **Platz im Kreis der Portale** (Prüfung des Plans): Halt, Traktor und Ballen liegen über die Seeds der Stichprobe auf keiner Plattform und keinem Halt, Sitz oder Warteplatz eines anderen Fahrzeugs, die Strecke führt durch keinen fremden Halt (Test). Für einen Schuppen oder große Hofdeko ist neben Schlitten, Zug, Ballon und Glitzi kein Platz; es bleibt beim Strohballen (Entwurf B).
+
+### Strecke
+
+Auf dem Boden (nicht `air`): Er hält vor Tieren auf der Strecke, nach 1 s hüpfen sie beiseite (wie Schlitten und Zug), und umherlaufende Tiere meiden seine Strecke.
+
+1. **Durchs Tor im Spechtbaum** (`lanesOf`): gerade neben der Baumscheibe vorbei (quer 2, wie Glutballon und Schlitten; über die Torplatte nie), vom Ende des Gangs bis zwei Reihen vor der Platte, auf der Seite, hinter der er auf der Lichtung weiter schwingt (vor manchem Tor liegen Felsen oder ein Teich).
+2. **Wald und Lichtung**: günstigster Weg über befahrbare Felder (`treeFrom`, acht Nachbarn, schräg nur ohne Ecke; befahrbar: Lichtung, Gang, Wald-Welt, höchstens eine Stufe, keine Wiese, kein Portal, keine Torplatte, nichts darauf außer flacher Zierde, kein Klangstein samt Nachbarn), lieber auf Wegen (Weltpfad, Waldweg) und in der Mitte zwischen Hindernissen (`costOf`); an jedem Halt drei Felder gerade an und ab.
+3. **Geschwungen** (`bendOf`): die Treppe der Felder zweimal mit dem gleitenden Mittel geglättet (Fenster 8 Felder), wo er dabei samt Breite nicht auf befahrbarem Boden bliebe, weich schmaler; Ecken gerundet (`roundPath`, Halbmesser 4), die Felder längs des Bogens (`cellsAlong`).
+4. **Tempo** wie Schlitten und Zug (`pace` 0,8), sanft an- und abfahren (`ease` 8), keine feste Dauer (`ticks` 20 bis 450 halten nur Ausreißer). In engen Kurven fährt er langsamer, damit er sich je Bild höchstens um 0,085 dreht (Anhänger und Traktor): weich langsamer an jeder engen Stelle samt dem Stück, auf dem der Traktor vor dem Anhänger dreht (`RideRoute.slow`), dazu die Stelle im Bild dort gestreckt (`RideRoute.seen`, `paced`). Neu in der Fahr-Engine: `RideRoute.both`, dann gelten `seen` und `slow` auch heim am selben Ort (der Glutballon und das Topfboot lesen sie weiter wie bisher).
+
+### Bild
+
+Zwei Körper, gleich in 2D und 3D: der **Traktor** in Grasgrün (`#5fae3a`) mit großen dunklen Hinterrädern, runden Kotflügeln, Motorhaube mit Grill und zwei Lampen, kurzem Auspuff (stumm, kein Rauch), offener Kabine mit hellem Dach, darauf der **alte Specht** (das Modell der jungen Spechte, etwas größer; seine kleine rote Kappe bleibt das einzige Rot) und hinten am Dach der **Wimpel „Blatt“**; dahinter der **Anhänger** aus Holz mit niedriger Bordwand: die Figur sitzt gut sichtbar darin, **Glitzi vorn auf der Bordwand** neben ihr (`TRAKTOR_PERCH`), hinten der Korb mit Heidelbeeren (blau, kein Rot), vorn die Deichsel. Der Traktor fährt 1,05 Felder vor dem Anhänger auf dem Bogen, der Anhänger schaut immer zu ihm: In der Kurve läuft er hinterher. Am Halt steht der Traktor in der Richtung der nächsten Fahrt; nach dem Ankommen schwenkt er in 1,2 s um den Anhänger herum dorthin (wendet, statt zu springen). Gold oben auf der Bordwand bis zur ersten Fahrt. Bei reduzierter Bewegung in Sprüngen von 4 Feldern auf den Feldern, ohne Wenden.
+
+**Beerenkorb zum Futtertrog** (Entwurf B, „seine sichtbare Aufgabe“): Steigt das Kind am Waldbett aus, kippt der Korb, fünf Beeren fliegen nacheinander im Bogen in den Futtertrog (je weiter der Halt, desto länger und höher); seit der ersten Fahrt liegt dort ein Häufchen Heidelbeeren. Bei reduzierter Bewegung fliegt nichts, die Beeren liegen gleich im Trog.
+
+### Töne dieser Aufgabe
+
+| Wann | Ton | Wie oft |
+| --- | --- | --- |
+| Einsteigen | leises „Tut“ A3 und ein Herz | einmal |
+| Anfahren | weiches Brummen D3 → A3 (0,6 s, darunter D2) | Anfang jeder Fahrt, nie im Takt |
+| Ankommen | A3, D3 | Ende jeder Fahrt |
+| Aussteigen | still, ein Herz | einmal |
+| Anstoßen, vor einem Tier warten, gegen den Traktor laufen | leises „Tut“ A3 | gedrosselt wie bei allen Fahrzeugen |
+| Gute Nacht (im Lichtungsbett, Traktor in Sichtweite) | D2 ganz leise, zweimal | einmal |
+| unterwegs, Winken, Beeren | stumm | – |
+
+### Gemessen
+
+Seeds 1–100, mit allen Paketen, Messung nicht im Repo:
+
+- **Länge**: 91 bis 284 Felder (Median 130), längs des Bogens 74 bis 257 (Median 105).
+- **Dauer** von Halt zu Halt (Phase `go`): 11,8 bis 40,1 s (Median 20,5 s), im Mittel 2,9 bis 6,7 Felder je s längs des Bogens (Median 5,5; der Glutballon 5,9 bis 7,3). Auf geraden Stücken 8 Felder je s wie Schlitten und Zug (Test Bild für Bild: 6,6 bis 9). Langsamer in engen Kurven auf 0 bis 55 % der Felder (Median 19 %). Seed 1: 136 Felder, 25,4 s; Seed 42: 91 Felder, 11,8 s.
+- **Kurven**: engster Halbmesser im Median 2,8 Felder; unter 1 Feld in 5 von 100 Seeds (8, 37, 48, 59, 81: Felsen oder Bäume dicht vor dem Tor bzw. die Wiese dicht am Dickicht), dort fährt er am langsamsten.
+- **Halte**: am Waldbett 9,1 bis 10,8 Felder vom Bett, 5 bis 14 Felder vom Futtertrog (Median 12: so weit fliegen die Beeren); auf der Lichtung 3 bis 11,4 Felder vom Portalstein (Median 3,2).
+- **Rechenzeit** der Strecke (je Welt einmal, beim ersten Blick auf das Fahrzeug): 82 bis 460 ms in Node im Container (Median 122 ms).
+
+### Budget
+
+Gemessen nach dem Build: Welt-Paket Wald 86,1 KB (88 198 Bytes) über der Grenze 72,0 KB, nach der Regel auf gemessen + 10 % = 94,7 KB (gut 20 KB eigene Teile des Traktors). Welt-Paket Fahrzeuge 12,4 von 12,8 KB, vorab gespeichert ohne Three.js 1 140,7 KiB von 1 176,3 KiB (3,0 % Luft, nicht angehoben).
+
+### Tests
+
+`worlds/wald/mitwachsen-traktor.test.ts`: Eintrag (Pendel, immer da, Glitzi, Tempo wie der Zug, keine feste Dauer, Signal eindeutig, im Paket mit Hinführen), Farben; Halte und Strecke über die Seeds der Stichprobe und die Regressions-Seeds (im tiefen Lauf 1–20: am Waldbett im Kreis der Portale, auf der Lichtung am Portalstein, Strohballen fest, Schritt für Schritt befahrbar, über keine Torplatte und keine Wiese, durch das Tor im Spechtbaum; Platz neben allen Plattformen und allen anderen Fahrzeugen, auch dem Glutballon; Warteplätze); nur mit offenem Tor; fahren (an beiden Halten vom ersten Besuch an, Traktor und Ballen fest, hin und zurück, erste Fahrt gemerkt, aussteigen in den ersten 2 s, Vorladen am Halt); **Bild für Bild** hin und zurück über die Seeds: je 50 ms höchstens 0,45 Felder (Anhänger und Traktor, auch am Halt und beim Wenden), Kurs höchstens 0,1, kein Ruck, Reisetempo 6,6 bis 9 Felder je s, sanft an- und abfahren; Bild (Strohflecken, Ballen, Gold bis zur ersten Fahrt, Specht auf dem Dach, fein, kein Rot außer der Kappe; Figur, Glitzi vorn auf der Bordwand, reduziert auf den Feldern; Beeren in den Trog); Töne (nur Einsteigen, Anfahren, Ankommen klingen, unterwegs still, Pentatonik, leise; Gute Nacht). `mitwachsen-dev.test.ts`: `?entwickler=wald&tor=1`. Browser-Test „Spiel: Traktor fährt vom Waldbett auf die Lichtung, ohne Fehler“ (2D und 3D).
+
+### Offen
+
+- Festfahrt (erste Heimfahrt mit Herbstblättern, die eigenen Rehkitze laufen mit, Entwurf B „Heimweg“): kommt mit der Öffnung (Aufgabe 9) oder danach; der Wimpel „Blatt“ ist schon von Anfang an da.
+- Morgens am Bett, die Fahrt über `wayOut` bis auf die Baumscheibe und der Specht, der vom Dach ins Spechtloch fliegt: Aufgabe 9.
+- In 5 von 100 Seeds bleibt eine Kurve enger als 1 Feld (oben); dort fährt er sehr langsam, die Drehung je Bild kann über 0,1 gehen. Mit dem Vater ansehen, ob das stört.
+- Die Beeren fliegen im Median 12 Felder weit in den Trog (der Halt mit den weitesten Kurven liegt oft auf der Seite des Gangs); mit dem Vater ansehen.
+- Die Rechenzeit der Strecke (bis gut 0,4 s in Node) auf Jonas' Gerät messen, wenn das Tor offen ist.
