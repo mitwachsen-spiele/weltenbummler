@@ -15,7 +15,7 @@ import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { NEST_COLORS, NEST_H, nestParts } from '../../../../data/games/worlds/wald/mitwachsen-apfel-model';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import { carried, carryKey } from '../../mitwachsen-carry';
-import { REGROW } from '../../mitwachsen-chores';
+import { REGROW, reshapes } from '../../mitwachsen-chores';
 import { ridesByRow, seenOf } from '../../mitwachsen-crowns';
 import { SPARKS, choreSparks, isApple } from '../../mitwachsen-glyphs';
 import type { RideAt } from '../../mitwachsen-ride-view';
@@ -206,9 +206,33 @@ describe('Äpfel: sammeln, nachwachsen, füttern', () => {
     }
     expect(ticks).toBeGreaterThanOrEqual(REGROW - 2);
     expect(ticks).toBeLessThanOrEqual(REGROW + 1);
-    expect(regrown).toEqual([{ type: 'regrow', x: nest.at[0], y: nest.at[1] }]);
+    expect(regrown).toEqual([{ type: 'regrow', x: nest.at[0], y: nest.at[1], apple: true }]);
     const again = run(s, w, [{ type: 'move', dir: toward(back, nest.at), fresh: true }]);
     expect(picks(again.events)).toHaveLength(1);
+  });
+
+  it('Pflücken und Nachwachsen der Äpfel bauen in 3D kein Stück neu (die Nester sind Körper, das Stück unter dem Baum ist schwer); Busch, Trog und Futter mit Äpfeln schon', () => {
+    const w = waldWorld(1);
+    const top = up(w).s;
+    const nest = appleNests(w)[0]!;
+    const got = run(top, w, [{ type: 'move', dir: toward([top.player.x, top.player.y], nest.at), fresh: true }]);
+    const back: Point = [top.player.x, top.player.y];
+    let s = run(got.s, w, [{ type: 'move', dir: toward(nest.at, back), fresh: true }]).s;
+    const events: GameEvent[] = [...got.events];
+    for (let i = 0; i < REGROW + 5 && !hasApples(s, w, ...nest.at); i++) {
+      const r = run(s, w, [TICK]);
+      s = r.s;
+      events.push(...r.events);
+    }
+    const own = events.filter(
+      (e) => (e.type === 'pick' || e.type === 'regrow') && e.x === nest.at[0] && e.y === nest.at[1],
+    );
+    expect(own.map((e) => e.type)).toEqual(['pick', 'regrow']);
+    expect(own.filter((e) => reshapes(e))).toEqual([]);
+    // am Busch und am Trog bleibt es beim Neubau
+    expect(reshapes({ type: 'pick' })).toBe(true);
+    expect(reshapes({ type: 'regrow' })).toBe(true);
+    expect(reshapes({ type: 'feed', apple: true })).toBe(true);
   });
 
   it('unten in den Futtertrog wie Beeren: Äpfel samt Korb hinein, die Tiere der Wiese am Waldbett freuen sich (`feed` mit `apple`); mit dem Korb voller Äpfel hinunter', () => {

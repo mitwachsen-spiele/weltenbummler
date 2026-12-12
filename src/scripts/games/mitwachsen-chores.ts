@@ -28,7 +28,7 @@ export type ChoreEvent =
   | { type: 'pick'; x: number; y: number; apple?: true } // Beeren gepflückt (`apple`: Äpfel oben auf der Krone, #161 B4)
   | { type: 'catch'; x: number; y: number } // Fische ins Netz gefangen
   | { type: 'gather'; x: number; y: number } // Leuchtpilze aus dem Beet in den Korb gesammelt
-  | { type: 'regrow'; x: number; y: number } // neue Beeren am Busch, neue Fische in der Kiste, neue Pilze im Beet; Pilzschale oder Steintrog wieder leer
+  | { type: 'regrow'; x: number; y: number; apple?: true } // neue Beeren am Busch, neue Fische in der Kiste, neue Pilze im Beet; Pilzschale oder Steintrog wieder leer (`apple`: neue Äpfel in einem Nest auf der Krone)
   | { type: 'feed'; food: 'berries' | 'fish' | 'pilze'; ids: string[]; x: number; y: number; apple?: true } // Futter in Trog (x, y), Eisschale oder Pilzschale: diese Tiere freuen sich (`apple`: es waren Äpfel)
   | { type: 'fill'; x: number; y: number } // Eimer am Wasser (oder Kanne an der Tropfquelle) gefüllt
   | { type: 'pour'; ids: string[]; x: number; y: number }; // Wasser in den Wassertrog oder Steintrog (x, y): diese Tiere der Wiese freuen sich
@@ -37,15 +37,19 @@ export type ChoreEvent =
  * Nach diesen Ereignissen sieht ein Feld anders aus (Busch, Fischkiste oder Pilzbeet leer bzw. wieder voll, Pilzschale
  * oder Steintrog voll bzw. wieder leer, Schneehaufen um eine Kugel gewachsen, Leuchtpilz der Grotte geweckt,
  * Kristalltürmchen gewachsen): Die 3D-Ansicht baut sein Stück neu.
- * Ausdrücklich aufgezählt, damit ein neues Ereignis mit Feld nicht unbemerkt Stücke neu bauen lässt.
+ * Ausdrücklich aufgezählt, damit ein neues Ereignis mit Feld nicht unbemerkt Stücke neu bauen lässt. Äpfel gepflückt
+ * oder nachgewachsen (`apple`, #161 B4) baut nichts neu: Die Apfelnester sind Körper oben auf der Krone (RideBody.deck),
+ * kein Schmuck eines Felds; das Stück unter dem Riesenbaum ist eines der schwersten der Welt. Futter mit Äpfeln im Trog
+ * dagegen schon (der Trog ist voll).
  */
 const RESHAPES = new Set(['pick', 'catch', 'gather', 'regrow', 'snowman', 'feed', 'pour', 'caveshroom', 'cavetower']);
 export const reshapes = (e: {
   type: string;
+  apple?: boolean;
 }): e is Extract<
   ChoreEvent | PackEvent,
   { type: 'pick' | 'catch' | 'gather' | 'regrow' | 'snowman' | 'feed' | 'pour' | 'caveshroom' | 'cavetower' }
-> => RESHAPES.has(e.type);
+> => RESHAPES.has(e.type) && !(e.apple && (e.type === 'pick' || e.type === 'regrow'));
 
 /** Wohin die Ereignisse gehen (die Liste der Regeln, die auch andere Ereignisse enthält) */
 type Events = { push(e: ChoreEvent): unknown };
@@ -165,13 +169,15 @@ export function chore(s: Hands, world: World, x: number, y: number, events: Even
 
 /**
  * Nach `REGROW` Takten hängen am Busch neue Beeren, liegen in der Kiste neue Fische und stehen im Beet neue Pilze, auch
- * nachts; Pilzschale und Steintrog der Grotte sind dann leer gefressen und getrunken
+ * nachts; Pilzschale und Steintrog der Grotte sind dann leer gefressen und getrunken. Ein geleertes Feld ohne Ding kann
+ * nur ein Apfelnest oben auf der Krone sein (es liegt nur über Feldern ohne Ding, mitwachsen-wald-aepfel.ts): Sein
+ * Ereignis trägt `apple`, so baut 3D nichts neu
  */
-export function regrow(s: Hands, events: Events) {
+export function regrow(s: Hands, world: World, events: Events) {
   for (const [k, at] of Object.entries(s.picked))
     if (s.tick - at >= REGROW) {
       delete s.picked[k];
       const [x, y] = fromKey(k);
-      events.push({ type: 'regrow', x, y });
+      events.push({ type: 'regrow', x, y, ...(!world.cell(x, y).deco && { apple: true as const }) });
     }
 }

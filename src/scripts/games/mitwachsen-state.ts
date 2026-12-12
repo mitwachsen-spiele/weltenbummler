@@ -386,7 +386,7 @@ function keepLamp(s: State, world: World) {
 
 function tick(s: State, world: World, events: GameEvent[], ride?: RideRules) {
   s.tick++;
-  regrow(s, events); // Beeren, Fische und Leuchtpilze wachsen nach, auch nachts
+  regrow(s, world, events); // Beeren, Fische und Leuchtpilze wachsen nach, auch nachts
   if (s.sleeping) return; // nachts ist es still
   syncWild(s, world);
   // Regnet es auf der Lichtung bzw. weht in der Eis-Welt der Pustewind, gehen die Tiere der Wiese dieser Gegend unter
