@@ -1,6 +1,6 @@
 # Die Wald-Welt „Der Baumwald“: Plan
 
-Im Repo seit Aufgabe 0 (Tracking #147). **Status: in Arbeit, hinter dem Schalter `WALD_LIVE` (aus).** Die sechste Welt, vor der Wasserwelt, Wunsch meines Sohnes (er sagt „Baum-Wald“). Entwurf mit Skizzen im Hub-Artefakt, Seite „Wald-Welt öffnen: Specht, Riesenbaum und Eichelgondel“ (`waldwelt.html`). Am 11.12.2026 entschieden: Alle Fragen des Entwurfs gelten nach seiner Empfehlung. Wo der Entwurf von den Entscheidungen unten abweicht, gelten die Entscheidungen. Im Code heißt die Gegend `wald`, die Tor-Geschichte „Wald“ (`NAMES.wald`) bleibt wörtlich, in den neuen Texten heißt die Welt „Der Baumwald“, in Vorlesetexten „Wald“, „Riesenbaum“, „Specht“ und „Eichel-Gondel“.
+Im Repo seit Aufgabe 0 (Tracking #147). **Status: Aufgaben 0–11 gebaut (0–9 gemergt), hinter dem Schalter `WALD_LIVE` (aus); es fehlt das Freischalten (Aufgabe 12).** Die sechste Welt, vor der Wasserwelt, Wunsch meines Sohnes (er sagt „Baum-Wald“). Entwurf mit Skizzen im Hub-Artefakt, Seite „Wald-Welt öffnen: Specht, Riesenbaum und Eichelgondel“ (`waldwelt.html`). Am 11.12.2026 entschieden: Alle Fragen des Entwurfs gelten nach seiner Empfehlung. Wo der Entwurf von den Entscheidungen unten abweicht, gelten die Entscheidungen. Im Code heißt die Gegend `wald`, die Tor-Geschichte „Wald“ (`NAMES.wald`) bleibt wörtlich, in den neuen Texten heißt die Welt „Der Baumwald“, in Vorlesetexten „Wald“, „Riesenbaum“, „Specht“ und „Eichel-Gondel“.
 
 ## Kurz gesagt
 
@@ -28,7 +28,7 @@ Dahinter: ein runder Waldkessel mit dem Riesenbaum (goldene Krone, Wurzelbogen, 
 - **Alles ab dem ersten Besuch:** keine gestuften Freigaben; Tiere, Orte, Gondel und Traktor sind sofort nutzbar.
 - **Glitzi bleibt fester Begleiter:** Er führt zu allem Neuen (`Sight.by`, `torSight`) und hat in jedem Fahrzeug einen sichtbaren Platz: auf dem Traktor vorn auf der Bordwand, in der Eichelgondel oben auf dem Eichelhut (`perch`), wie auf dem Deckelknauf des Topfboots.
 - **Fahrten geschmeidig:** Tempo wie Zug und Schlitten (`pace 0,8`), gemeinsame Glättung (`roundPath`, `RideRoute.ease`, `glide-clock`), keine feste Fahrtdauer (`ticks` fängt nur Ausreißer); je Fahrzeug ein Test, der Bilder abtastet (Glätte).
-- **Ruhiger Klang:** wenige sanfte Töne aus der Pentatonik, nichts wiederholt sich im Takt; die vollständige Liste steht im Entwurf (Abschnitt H) und wird mit jeder Aufgabe, die einen Ton bringt, hier fortgeschrieben. „Tock“ gehört nur dem Specht.
+- **Ruhiger Klang:** wenige sanfte Töne aus der Pentatonik, nichts wiederholt sich im Takt; die vollständige Liste steht unten (Aufgabe 11, „Alle Töne der Wald-Welt“, mit dem Code abgeglichen durch einen Test); jede Aufgabe, die einen Ton bringt, trägt ihn dort ein. „Tock“ gehört nur dem Specht.
 - **Keine langen Wege bei Ereignissen:** Das Fahrzeug steht am Bett, niemand läuft über mehrere Welten.
 - **Jeder Platz antwortet**, nichts tut weh oder jagt. **Kein Rot und kein Feuer** außer der Spechtkappe.
 - **Eigene Grafik** im Stil der Blöcke 8 × 8, feine Modelle für Bäume, Tiere und Fahrzeuge, in 2D und 3D.
@@ -43,7 +43,7 @@ Alles entsteht hinter `WALD_LIVE` (aus bis Aufgabe 11) und `?entwickler=wald`; m
 | Nr. | Aufgabe | Inhalt | Prüfung |
 | --- | --- | --- | --- |
 | 0 | Schalter, Messung, Budget | `WALD_LIVE` (aus) in `LIVE_IDS`, `liveOn`/`tryLive`, `?entwickler=wald`, `OPENING.wald`; Verschiebung durch `wald` vor `hoehle` über 900 Seeds gemessen; Planzahlen (gebaut, unten) | Abdruck-Test, Messbericht mit Satz zur Welt des Kindes |
-| 1 | Gegend, Grundriss und Bäume (**gebaut, Bett hinter dem Gang offen**: der Vater entscheidet vor dem Merge, unten) | `REGIONS.wald` (Kessel, `room`), Riesenbaum-Hügel, Ringweg, Bach mit Trittsteinen und Damm, Teich, Zuhause in `mitwachsen-homes.ts` (Bett ebenerdig im Baumfuß), Baumgruppen als Hüllen aus `TREE_HULL` | 900 Seeds mit Bäumen: begehbar 3 400–4 000, weitester Weg ≤ 80, Bett ≤ 20 hinter dem Gang, Umweg ≤ 1,5 × Luftlinie, Bach berührt weder Rand noch Mitte, Stufen ≤ 1; Wege zu Wolken- und Lava-Bett (unten, „Offen für Aufgabe 1“) |
+| 1 | Gegend, Grundriss und Bäume (**gebaut**; Bett hinter dem Gang vom Vater entschieden: „So lassen“, unten) | `REGIONS.wald` (Kessel, `room`), Riesenbaum-Hügel, Ringweg, Bach mit Trittsteinen und Damm, Teich, Zuhause in `mitwachsen-homes.ts` (Bett ebenerdig im Baumfuß), Baumgruppen als Hüllen aus `TREE_HULL` | 900 Seeds mit Bäumen: begehbar 3 400–4 000, weitester Weg ≤ 80, Bett ≤ 20 hinter dem Gang, Umweg ≤ 1,5 × Luftlinie, Bach berührt weder Rand noch Mitte, Stufen ≤ 1; Wege zu Wolken- und Lava-Bett (unten, „Offen für Aufgabe 1“) |
 | 2 | Rand (**gebaut**, unten) | Tannendickicht aus einfachen Quadern, flache Dachplatte, Nebel, Rand-Antwort in `mitwachsen-edge.ts`, Ringweg in eigener heller Farbe | Rand, Boden und Weg in 2D deutlich verschieden, nichts Fremdes sichtbar |
 | 3 | Feine Bäume und Leistung (**gebaut**, unten) | Riesenbaum als feines Modell mit Hülle, höchstens etwa 110 feine Bäume, Instanzen, Kronen über Figur, Tieren und Gondel durchsichtig | Bildrate in 2D und 3D, Hüllen-Test, Figur und Tier unter jeder Krone sichtbar |
 | 4 | Tiere (**gebaut**, unten) | `src/data/games/mitwachsen-wald.ts`, 8 Arten zu je 4, Lieblingsorte, Töne, Modelle unter `worlds/wald/`; der Eichelhäher füllt den Futtertrog | Dopplung gegen alle Arten-Listen, ein Ton je Treffen (Pentatonik) |
@@ -53,7 +53,7 @@ Alles entsteht hinter `WALD_LIVE` (aus bis Aufgabe 11) und `?entwickler=wald`; m
 | 8 | Wetter, Abend, Gute Nacht (**gebaut**, unten) | `kindOf` für `wald` (Sonnenflecken, Blätterwind, Herbstregen), goldenes Abendlicht, Gute Nacht am Waldbett („hu-hu“ des Kauzes), Gondel zur Bettzeit | 10 Minuten Stillstand |
 | 9 | Öffnung (**gebaut**, unten) | `OPENING.wald`, `waldWanted`/`spechtWanted`, Nachtblatt, Traktor am Bett (`seatAt`) über `wayOut`, Sonderfall Wolkenbett, „Noch nicht“ an der Baumscheibe (`lacks`), `opens: {key: 'specht', after: 'lava'}`, Ritual mit `KNOCK` bei 3,5 s, `torSight` | aus jedem Bett, Bettzeit (Specht schläft), offene Tore fragen nicht nach Wald-Arten |
 | 10 | Texte (**gebaut**, unten) | Geschichte `wald-offen` mit Melodie und Klangstein an der Ankunft, alter Klangstein-Text unverändert, Satz „Gute Nacht, Riesenbaum.“ zum Vorlesen | Text-Test |
-| 11 | Doku | dieser Plan, Spec, `docs/todo.md`, `lavawelt.md` (Otter nach dem Wald), Hub-Einträge „reisewege“ und „rundfahrten“ | – |
+| 11 | Doku (**gebaut**, unten) | dieser Plan mit der vollständigen Liste der Töne, Spec, `docs/todo.md`, `lavawelt.md` (Otter nach dem Wald); die Hub-Einträge „reisewege“ und „rundfahrten“ liegen im Artefakt (Hauptsitzung) | Test: die Liste der Töne nennt jeden Ton des Codes |
 | 12 | Freischalten | `WALD_LIVE = true`; Abdrücke bewusst neu, Bahn-Tests erneut | alle Gates, Spieltest |
 
 **Streichliste, wenn das Budget knapp wird:** zuerst der Zahlenpfad (die Lava-Welt hat schon einen), dann der Blätterwind, dann die Klanghölzer. Tiere, Gondel, Traktor und Bach bleiben.
@@ -516,10 +516,11 @@ Seeds 1–100, mit allen Paketen, Messung nicht im Repo:
 - **Kurven**: engster Halbmesser im Median 2,8 Felder; unter 1 Feld in 5 von 100 Seeds (8, 37, 48, 59, 81: Felsen oder Bäume dicht vor dem Tor bzw. die Wiese dicht am Dickicht), dort fährt er am langsamsten.
 - **Halte**: am Waldbett 9,1 bis 10,8 Felder vom Bett, 5 bis 14 Felder vom Futtertrog (Median 12: so weit fliegen die Beeren); auf der Lichtung 3 bis 11,4 Felder vom Portalstein (Median 3,2).
 - **Rechenzeit** der Strecke (je Welt einmal, beim ersten Blick auf das Fahrzeug): 82 bis 460 ms in Node im Container (Median 122 ms).
+- **Nach dem Review** (294b8d7, Seeds 1–100; die Zahlen oben sind der erste Stand): Halte und Warteplätze auf der Lichtung meiden jedes andere Fahrzeug (der Teil des Schlittens auf der Lichtung liegt dafür gemeinsam in `mitwachsen-ride-sled.ts`); die Glättung wird in Schritten von 0,25 statt 1 schmaler, die Deichsel bleibt in Kurven genau lang (`leadAt`), Strecken mit viel vollem Tempo gehen vor; der Traktor schwenkt auf der Seite weg vom Strohballen (mindestens 0,8 Felder Abstand in jedem Bild). Kurven enger als 1 Feld nur noch in **2 von 100** Seeds (37: eine Treppe enger Lücken auf der Lichtung, 48: dicht vor dem Tor). Der Halt am Waldbett liegt im Median **5 Felder vom Futtertrog**, in 99 Seeds höchstens 8 (Seed 48: 12). Rechenzeit der Strecke im Median **0,32 s**, 90 % bis 0,42 s, höchstens 2,4 s (Seed 48).
 
 ### Budget
 
-Gemessen nach dem Build: Welt-Paket Wald 86,1 KB (88 198 Bytes) über der Grenze 72,0 KB, nach der Regel auf gemessen + 10 % = 94,7 KB (gut 20 KB eigene Teile des Traktors). Welt-Paket Fahrzeuge 12,4 von 12,8 KB, vorab gespeichert ohne Three.js 1 140,7 KiB von 1 176,3 KiB (3,0 % Luft, nicht angehoben).
+Gemessen nach dem Build: Welt-Paket Wald 86,1 KB (88 198 Bytes) über der Grenze 72,0 KB, nach der Regel auf gemessen + 10 % = 94,7 KB (gut 20 KB eigene Teile des Traktors). Nach dem Review 93,1 KB (mit dem Teil des Schlittens auf der Lichtung), Grenze unverändert. Welt-Paket Fahrzeuge 12,4 von 12,8 KB, vorab gespeichert ohne Three.js 1 140,7 KiB von 1 176,3 KiB (3,0 % Luft, nicht angehoben).
 
 ### Tests
 
@@ -529,9 +530,10 @@ Gemessen nach dem Build: Welt-Paket Wald 86,1 KB (88 198 Bytes) über der Grenze
 
 - Festfahrt (erste Heimfahrt mit Herbstblättern, die eigenen Rehkitze laufen mit, Entwurf B „Heimweg“): kommt mit der Öffnung (Aufgabe 9) oder danach; der Wimpel „Blatt“ ist schon von Anfang an da.
 - Morgens am Bett, die Fahrt über `wayOut` bis auf die Baumscheibe und der Specht, der vom Dach ins Spechtloch fliegt: Aufgabe 9.
-- In 5 von 100 Seeds bleibt eine Kurve enger als 1 Feld (oben); dort fährt er sehr langsam, die Drehung je Bild kann über 0,1 gehen. Mit dem Vater ansehen, ob das stört.
-- Die Beeren fliegen im Median 12 Felder weit in den Trog (der Halt mit den weitesten Kurven liegt oft auf der Seite des Gangs); mit dem Vater ansehen.
-- Die Rechenzeit der Strecke (bis gut 0,4 s in Node) auf Jonas' Gerät messen, wenn das Tor offen ist.
+- Seit dem Review bleibt nur in 2 von 100 Seeds (37, 48) eine Kurve enger als 1 Feld (oben); dort fährt er sehr langsam, die Drehung je Bild kann über 0,1 gehen. Mit dem Vater ansehen, ob das stört.
+- Die Beeren fliegen seit dem Review im Median 5 Felder weit in den Trog, in Seed 48 12 Felder (enges Tor); dem Vater vorlegen.
+- Die Rechenzeit der Strecke (Median 0,32 s, bis 2,4 s in Node) auf Jonas' Gerät messen, wenn das Tor offen ist.
+- Glutballon und Topfboot lesen `seen` heim weiter ab dem Start (ihr Bild ist darauf abgestimmt); richtig wäre wie beim Traktor (`RideRoute.both`).
 
 ## Aufgabe 8: Wetter, Abend, Gute Nacht (#147, 12.12.2026)
 
@@ -671,7 +673,7 @@ Gemessen nach dem Build: Welt-Paket Wald 110,2 KB (112 876 Bytes) über der Gren
 
 ### Offen
 
-- Bildrate in 3D auf Jonas' Gerät (Aufgabe 3) bleibt beim Vater; dazu seine neue Rückmeldung zum Riesenbaum (sehr groß und schön, aber über die Wurzeln kommt man nicht, und vom Baum sieht man nichts, weil er so hoch ist): noch nicht eingeplant in dieser Aufgabe, gehört in eine eigene Nacharbeit.
+- Bildrate in 3D auf Jonas' Gerät (Aufgabe 3) bleibt beim Vater. Seine Rückmeldung zum Riesenbaum (sehr groß und schön, aber über die Wurzeln kommt man nicht, und vom Baum sieht man nichts, weil er so hoch ist) ist mit Aufgabe 5 umgesetzt: Wurzeln begehbar, Baum niedriger und vorn zurückgesetzt, Blickrahmen vom Bett und vom Ringweg (oben, Aufgabe 5).
 - Aus der Grotte dauert die Fahrt bis gut eine Minute (bis 535 Felder): mit Jonas ansehen, ob ihm das zu lang ist.
 - Festfahrt des Traktors (Herbstblätter, Rehkitze laufen mit) ist nicht Teil dieser Aufgabe (offen aus Aufgabe 7).
 - Die Geschichte `wald-offen` und ihr Klangstein kamen mit Aufgabe 10 (unten).
@@ -704,3 +706,93 @@ Gebaut auf Zweig `feat/147-wald-10`, gestapelt auf Aufgabe 9. Alles hinter `WALD
 ### Offen
 
 - Text und Satz einsprechen (`voice` in `STORIES`, `WALD_VOICES`); der Text kommt aus dem entschiedenen Entwurf, vorgelesen hat ihn Jonas noch nicht.
+
+## Aufgabe 11: Doku (#147, 12.12.2026)
+
+Zweig `feat/147-wald-11`, gestapelt auf Aufgabe 10. Nur Doku und ein Test, der sie mit dem Code abgleicht; am Spiel ändert sich nichts (Abdruck-Test aus Aufgabe 0 grün). Angeglichen: dieser Plan (Stand, Tabelle der Aufgaben, Zahlen aus dem Review von Aufgabe 7, Rückmeldung zum Riesenbaum als erledigt, die vollständige Liste der Töne, offene Punkte vor dem Freischalten), der Spec-Abschnitt „Die Wald-Welt“ (Zeilen „Töne der Wald-Welt“ und „Otter nach dem Wald“), `docs/todo.md` (Aufgaben 0–9 gemergt, Aufgabe 11, Otter), `lavawelt.md` Aufgabe 0 und Abschluss (Otter nach dem Wald), `mitwachsen.md` (Wasserwelt als siebte Welt).
+
+### Der Baumwald auf einen Blick (was in den Aufgaben 0–10 gebaut ist)
+
+| Bereich | Was das Kind erlebt | Aufgabe |
+| --- | --- | --- |
+| Öffnung | Hat es jede Art aller erreichten Welten getroffen (Wolken und Lava eingeschlossen) und schläft in irgendeinem Bett, segelt nachts ein goldenes Eichenblatt auf die Decke. Morgens steht neben genau diesem Bett der grüne Traktor mit dem alten Specht auf dem Dach (am Wolkenbett fliegt Glitzi es erst zum Fuß der Regenbogentreppe). Es steigt in den Anhänger, Glitzi setzt sich vorn auf die Bordwand, der Traktor fährt ohne Umsteigen bis auf die Baumscheibe, der Specht klopft das Tor dreimal auf, ein Vogel singt, und der Traktor fährt durch den Stamm bis ans Waldbett. Zur Bettzeit schlafen Specht und Traktor bis zum nächsten Spieltag. Vorher zeigt „Noch nicht“ an der Baumscheibe die fehlende Art | 9 |
+| Grundriss | Runder Waldkessel (3 522 begehbare Felder, höchstens 77 Schritte vom Bett) mit dem Riesenbaum auf einem Hügel, Ringweg aus Laub und Sand, Bach mit Trittsteinen und Biberdamm, Biberteich, Blätterlichtung, Eichenhain, Kauzbaum, Tannenecke; Waldbett im hohlen Baumfuß mit Baumhaus, Laterne und Blätterdecke; ringsum Tannendickicht, das freundlich antwortet | 1, 2, 3 |
+| Riesenbaum | Goldene Krone aus Büscheln (2,4 bis 6,4 Blöcke über dem Hügel, vorn zurückgesetzt), vier Spechtlöcher vorn, begehbare Wurzeln und der Wurzelbogen; vom Bett und vom Ringweg nimmt die Kamera den ganzen Baum mit ins Bild; Laub und Stamm werden über Figur, Tieren und Fahrzeugen durchsichtig | 3, 5 |
+| Tiere | acht Arten zu je vier (Rehkitz, Specht, Frischling, Biber, Eichelhäher, Waldkauz-Küken, Waschbär, Zapfling), je ein Ruf und ein Trick beim ersten Treffen, Lieblingsorte (Biberburg, Weidenstumpf, Spechtlöcher), Eicheln im Futtertrog | 4 |
+| Orte | Wurzelbogen, Rindenschiffchen mit dem Biber am Landeplatz, Laubhaufen, Klanghölzer, Zahlenpfad 1–5, Beerenhecken, Biberteich, Klangstein an der Ankunft; jeder Ort antwortet, Glitzi führt hin | 5, 10 |
+| Eichelgondel | Rundfahrt über die Wipfel und hinter der Krone herum (126 Felder, gut 17 s je Runde), Baumscheiben 1–3 wählen die Runden, Glitzi oben auf dem Eichelhut, Tiere unten sind im Vorbeifahren getroffen | 6 |
+| Traktor | Pendel zwischen Waldbett und Lichtung, der Specht auf dem Dach, Glitzi auf der Bordwand, Beeren fliegen in den Futtertrog | 7 |
+| Wetter und Abend | Sonnenflecken, Blätterwind, Herbstregen mit Pfützen; am Abend goldene Flecken, Licht im Baumhaus, die Spechte ducken sich, das Rehkitz legt sich hin; zur guten Nacht einmal „hu-hu“, das Licht geht aus, ein Blatt segelt auf die Decke | 8 |
+| Texte | Geschichte „Am offenen Spechtbaum“ (`wald-offen`) am Stein vor dem offenen Tor und an der Ankunft, der alte Text bleibt; „Gute Nacht, Riesenbaum.“ zum Vorlesen (noch ohne Aufnahme) | 10 |
+
+**Ausprobieren** (alles nur für diese Seite, gespeichert wird nichts): `?entwickler=wald` (die Figur wacht im Waldbett auf), `&tor=1` (das Tor im Spechtbaum ist offen, der Traktor pendelt), `&specht=1` (der Specht ist fällig, Aufwachen im Lichtungsbett), dazu `&bett=eis|hoehle|lava|wolken` (ein anderes Bett) und `&abend=1` (Bettzeit).
+
+### Alle Töne der Wald-Welt
+
+Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/wald/mitwachsen-wald-toene.test.ts`: jeder Ton, den die Wald-Welt selbst spielt, steht hier mit seinen Noten). Alle aus der Pentatonik, kurz und leise; nichts kehrt von selbst in festem Abstand wieder (`mitwachsen-ruhe.test.ts`: zehn Minuten Stillstand am Waldbett ergeben keinen Ruf). „Tock“ gehört nur dem Specht. Neue Töne gegenüber dem Entwurf (Abschnitt H) gibt es nicht; der Entwurf nennt sie nur gröber.
+
+| Wann | Ton | Wie oft | Aufgabe |
+| --- | --- | --- | --- |
+| Rehkitz beim ersten Treffen | „fiep“ A4 (Sinus) | einmal je Tier; Folgen und Wohnen stumm | 4 |
+| Specht (die jungen) beim ersten Treffen | „tock“ G3 (Dreieck, 0,07 s) | ebenso | 4 |
+| Frischling beim ersten Treffen | „grunz“ D4 (Dreieck) | ebenso | 4 |
+| Biber beim ersten Treffen | „platsch“ C4 (Sinus) | ebenso | 4 |
+| Eichelhäher beim ersten Treffen | E5, G5 (Sinus, leise) | ebenso | 4 |
+| Waldkauz-Küken beim ersten Treffen | „hu“ E4 (Sinus, 0,36 s) | ebenso | 4 |
+| Waschbär beim ersten Treffen | „tschirr“ D5 (Dreieck, leise) | ebenso | 4 |
+| Zapfling beim ersten Treffen | „klock“ C5 (Dreieck, 0,06 s) | ebenso | 4 |
+| Klang des ersten Treffens | C5 E5 G5 C6 nach der Stimme (gebaut, `Sfx.friend`; aus der Gondel dasselbe als `FRIEND`) | einmal je Tier; aus der Gondel höchstens einmal je Takt | 4, 6 |
+| Begegnung einer ungetroffenen Art | die Stimme der Art, Lautstärke 0,05 | höchstens einmal je Spieltag in Hörweite (`Sight.once`) | 4 |
+| Rindenschiffchen landet | „plopp“ G4 (gleitet hinauf), G5 leise | einmal je Schiffchen; losschwimmen, Stapel wackelt, Landeplatz stumm | 5 |
+| Laubhaufen | Rascheln G5 E5 D5 C5, Lautstärke höchstens 0,014 | je Sprung | 5 |
+| Klanghölzer | C4 D4 E4 G4 A4 (Dreieck, leise Oktave darüber) | nur bei Berührung | 5 |
+| Zahlenpfad | C5 D5 E5 G5 A5 (Sinus) | je Scheibe | 5 |
+| Beerenhecken, Biberteich | Pflück- und Schöpf-Ton des Kerns (gebaut) | je Handgriff | 5 |
+| Klangstein an der Ankunft und vor dem offenen Tor | Melodie der Wald-Geschichte: dreimal G3, dann E5 G5 A5 G5 E5 (gebaut, dieselbe wie am geschlossenen Tor) | je Hineinlaufen, noch einmal hält an | 10 |
+| Eichelgondel: Einsteigen | leiser Holzklang C4 | einmal | 6 |
+| Eichelgondel: Losfahren | Holzklang, Signal C4 G4 C5 | Anfang der Fahrt | 6 |
+| Eichelgondel: Höhepunkt 1 | Klatschen G3 (kurz), dann E4 | einmal je Runde | 6 |
+| Eichelgondel: Höhepunkt 2 | A4 | einmal je Runde | 6 |
+| Eichelgondel: Höhepunkt 3 | C5 | einmal je Runde | 6 |
+| Eichelgondel: Ankommen | G4 C5 | Ende der Fahrt | 6 |
+| Eichelgondel: Aussteigen | C5 G4 | einmal | 6 |
+| Baumscheiben der Gondel | C4 E4 G4, so oft wie die Zahl | je Betreten | 6 |
+| Traktor: Einsteigen | leises „Tut“ A3 und ein Herz | einmal | 7 |
+| Traktor: Anfahren | weiches Brummen D3 → A3 (0,6 s), darunter D2 → A2 ganz leise | Anfang jeder Fahrt, nie im Takt | 7 |
+| Traktor: Ankommen | A3, D3 | Ende jeder Fahrt | 7 |
+| Traktor: Anstoßen, vor einem Tier warten, dagegenlaufen | leises „Tut“ A3 | gedrosselt wie bei allen Fahrzeugen | 7 |
+| Traktor: Gute Nacht im Lichtungsbett (in Sichtweite) | D2 ganz leise, zweimal | einmal | 7 |
+| Morgen: der alte Specht auf dem Dach | „tock-tock-tock“ G3 A3 C4 (Dreieck) | einmal je Morgen; am Wolkenbett erst beim Absetzen am Fuß der Treppe | 9 |
+| Ritual: Halt auf der Baumscheibe | ihr hohler Ton (gebaut, `plateTones`) | einmal | 9 |
+| Ritual: drei Klopfer | „tock“ G3, A3, C4 | je Klopfer einmal | 9 |
+| Ritual: offen | Vogellied E5 G5 A5 G5 E5 (Sinus) | einmal | 9 |
+| „Noch nicht“ an der Baumscheibe | „hm-hm?“ in der Tonart der Baumscheibe (gebaut, `notYet`) | je Versuch, nie ein Fehlerton | 9 |
+| Glitzis Flug vom Wolkenbett zum Fuß der Treppe | die gebauten Töne seines Flugs | wie jeder Flug | 9 |
+| Rand: Tannendickicht | gebauter weicher Rand-Ton G3 und D3 | höchstens alle 1,5 s | 2 |
+| Gute Nacht im Waldbett | „hu-hu“ des Waldkauzes E4 C4 (Sinus, ganz leise) | einmal, danach alles still | 8 |
+| Hinführen (Glitzi oder der Funkelfreund) | der Ruf des Ziels, leiser: Tiere ihre Stimme, Orte ihr Ton, Klangstein die ersten drei Töne, Halte der Anstoß-Ton | gebaute Regel: höchstens zweimal je Ding und Spieltag, mindestens 30 s auseinander, nur wenn das Kind läuft | 4, 5, 6, 7, 9 |
+| Immer stumm | Bach, Wind, Sonnenflecken, Blätterwind, Herbstregen, Pfützen, Laubhaufen wächst, Wurzelbogen, Rindenschiffchen beim Schwimmen, Eicheln, Biberburg, Weidenstumpf, Licht im Baumhaus, das Blatt der guten Nacht, das Nachtblatt, der Flug des Spechts ins Loch, Einnicken, der schlafende Traktor („Zzz“), Gondel und Traktor unterwegs, Beeren in den Trog, Winken | – | alle |
+
+### Der Otter nach dem Wald
+
+Entscheidung 0: Erst der Wald, dann die Wasserwelt. Die Wasserwelt mit dem Otter ist damit die siebte Welt und die nächste nach dem Baumwald. Der Otter kommt, wenn die Wald-Leiste voll ist (alle acht Arten getroffen; Entwurf, Frage 0 a). Wie er dann kommt (Bote am Bett, Fahrzeug), plant die Wasserwelt. Einen Auslöser im Code gibt es noch nicht, auch keinen Schalter `WASSER_LIVE`; das plant die Wasserwelt selbst. Das Merkmal „heimgeflogen“ aus der Lava-Welt (`docs/todo.md`, „der Glutballon hat das Kind einmal heimgeflogen“) wird damit nicht mehr gebraucht (Entwurf B, „Auslöser“): Seine Bedingung hängt jetzt am Wald, nicht am Glutballon. `OPENING.wald` ist so gebaut, dass der alte Specht nie nach Wald-Arten fragt; der Otter bekäme später eine eigene Liste, in der die Wald-Welt mitzählt.
+
+### Offen vor dem Freischalten (Aufgabe 12)
+
+Gesammelt aus den Aufgaben oben; Einzelheiten dort.
+
+- **Beim Vater, blockierend:** Bildrate in 3D auf Jonas' Gerät hinter dem Stamm und am Waldbett (Aufgabe 3; seit Aufgabe 5 hinter dem Stamm ein Drittel schneller, am Bett mit dem Blickrahmen neu messen).
+- **Welt des Kindes:** Mit dem Freischalten rückt in gut jeder sechsten Welt die Grotte samt Gleis (Aufgabe 0) und nur noch in 11 Seeds (`GROTTE_MOVES`, Aufgabe 1), Wolken- und Lava-Welt nie. Den Welt-Code von Jonas' Welt (Menü) vorher prüfen; dann die Abdrücke von `mitwachsen-wolken-live.test.ts`, `mitwachsen-lava-live.test.ts` und `mitwachsen-wald-live.test.ts` bewusst neu setzen und die Tests der Bahn, der Wege und des Hau-rucks erneut laufen lassen.
+- **Budget** (Stand Aufgabe 9): Welt-Paket Wald 110,2 von 121,3 KB (im Plan 100–130 KB), Kern 241,1 von 249,9 KB, Fahrzeuge 12,6 von 12,8 KB (1,6 % Luft: die nächste Änderung an der Fahr-Engine hebt nach der Regel an), vorab gespeichert ohne Three.js 1 161,9 von 1 265,6 KiB.
+- **Mit Jonas ansehen** (Spieltest): Kamera am Bett weit zurück (Aufgabe 5), Fahrt aus der Grotte bis gut eine Minute (Aufgabe 9), die Spechte unter dem Kronenrand in 2D (Aufgabe 4), ob er das Blatt auf der Decke sieht und ob das „hu-hu“ leise genug ist (Aufgabe 8), die Krone als zweiter Höhepunkt der Gondel (Aufgabe 6).
+- **Dem Vater vorlegen:** Krone als Wegmarke über dem Nebel (Aufgabe 3), Fülle am Boden (8–10 Dinge je 100 Felder, gebaut gut 4; Frage in #147) und Farninsel (Aufgabe 5), leises Rascheln am Rand (Aufgabe 2), Waldkauz-Küken öffnet am Abend die Augen und Farn unter dem liegenden Rehkitz (Aufgabe 8), enge Kurven des Traktors in Seed 37 und 48 und der Halt 12 Felder vom Trog in Seed 48 (Aufgabe 7).
+- **Nicht gebaut, später:** Festfahrt des Traktors (Herbstblätter, die Rehkitze laufen mit; Aufgabe 7), Text und Satz einsprechen (Aufgabe 10), Traktor selbst fahren (Entscheidung 10: ab 5 Jahren).
+- **Hub-Artefakt:** Die Einträge „reisewege“ und „rundfahrten“ (Traktor und Eichelgondel in den Reihen der Fahrzeuge, Wasserwelt als siebte Welt) gleicht die Hauptsitzung im Artefakt „larmic.de und Mitwachsen“ an; sie liegen nicht im Repo.
+
+### Töne dieser Aufgabe
+
+Keine.
+
+### Tests
+
+`worlds/wald/mitwachsen-wald-toene.test.ts` (neu): Die Liste „Alle Töne der Wald-Welt“ nennt jeden Ton, den die Wald-Welt spielt, mit seinen Noten (aus den Frequenzen gerechnet): die Rufe der acht Arten aus `WALD_SPECIES`, die Orte (`orteScore`), die Melodie des Klangsteins (`STORIES['wald-offen']`), die Eichelgondel (Signal, Höhepunkte `markScore`, Baumscheiben `stoneScore`, `FRIEND`), der Traktor (Signal, `BRUMM`, `ANKUNFT`, `TRAKTOR_NIGHT`), der Specht (`MORNING`, `KNOCKS`, `SONG`) und das „hu-hu“ (`HUHU`); was stumm ist (Wurzelbogen, Losschwimmen), steht unter „Immer stumm“ bzw. bei seinem Ort.
