@@ -24,7 +24,8 @@
 // was ihm fehlt (`lacks`, „Noch nicht“ an der Baumscheibe; mitwachsen-specht-look.ts, mitwachsen-ritual.ts).
 // #161 Aufgabe B1: Die Krone des Riesenbaums ist ein flaches Blätterdach aus Kacheln (`wide`), die Kamera zoomt nicht
 // mehr (kein Blickrahmen). Aufgabe B3: der Korb des Seilzugs mit Seil (`bodies`, gleich in 2D und 3D) und seine Töne
-// (`rideFx`, mitwachsen-seilzug-look.ts); Loch und Galgen gehören zur Krone.
+// (`rideFx`, mitwachsen-seilzug-look.ts); Loch und Galgen gehören zur Krone. Aufgabe B4: die Apfelnester oben auf der
+// Krone (`bodies`, gleich in 2D und 3D, mitwachsen-wald-aepfel-look.ts), voll oder gesammelt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -37,6 +38,7 @@ import { ORTE_DECOS, orteBodies, orteDeco, orteScore } from './mitwachsen-wald-o
 import { GONDEL_DECOS, KroneFx, gondelBodies, gondelDeco, gondelScore, kroneFx } from './mitwachsen-gondel-look';
 import { traktorBodies, traktorFx, traktorGoodNight } from './mitwachsen-traktor-look';
 import { seilzugBodies, seilzugFx } from './mitwachsen-seilzug-look';
+import { appleBodies } from './mitwachsen-wald-aepfel-look';
 import { waldNight, wetterBodies } from './mitwachsen-wald-wetter-look';
 import { duckedAt } from './mitwachsen-wald-wetter';
 import type { World } from '../../mitwachsen-world';
@@ -78,6 +80,7 @@ export const view: View2D = {
       ...traktorBodies(state, world, at),
       ...spechtBodies(state, world, at),
       ...seilzugBodies(state, world, at), // der Korb des Seilzugs (#161 Aufgabe B3)
+      ...appleBodies(state, world), // die Apfelnester auf der Krone (#161 Aufgabe B4)
     ];
   },
   ambient: (world, state) => kroneSound.ambient(world, state), // die Höhepunkte der Gondel unterwegs

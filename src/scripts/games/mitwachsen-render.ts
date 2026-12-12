@@ -114,6 +114,7 @@ import {
   boxesRect,
   covers,
   deckOrder,
+  ridesByRow,
   seenOf,
   roofAlpha,
   wideAlphas,
@@ -287,15 +288,12 @@ export class Renderer {
     // große Dinge über mehrere Reihen (Krone des Riesenbaums), auch wenn ihr Feld neben oder unter dem Bild liegt
     this.wide = wideIn(this.views.values(), world, sc, P);
     const last = Math.max(y1, ...this.wide.map((w) => w.row));
-    const rides = new Map<number, RideBody[]>();
-    for (const r of sc.rides) {
-      const row = r.aloft ? last : Math.ceil(r.y - 1e-6); // hoch in der Luft: nach allen Reihen
-      rides.set(row, [...(rides.get(row) ?? []), r]);
-    }
-    const marks = byRow(this.all((v) => v.marks?.(state, world) ?? [])); // Schneespur des Fahrzeugs
     // oben auf der Krone (`State.deck`, #161 B3): nach der Krone, vor dem, was oben vor ihr steht, wie in 3D (`deckOrder`)
     const top = (state.deck && !state.sleeping && !state.ride && sc.bodies.get('player')) || undefined;
     const deck = top && deckOrder(this.wide, top);
+    // Fahrzeuge je Reihe; was oben auf der Krone vor der Figur liegt (`late`, die Apfelnester), erst nach ihr
+    const { rows: rides, late } = ridesByRow(sc.rides, last, this.wide, deck ? top : undefined);
+    const marks = byRow(this.all((v) => v.marks?.(state, world) ?? [])); // Schneespur des Fahrzeugs
 
     this.later = [];
     const own = REGIONS.find((r) => r.id === sc.realm)?.behind; // Laub durchscheinend nur, wo das Paket es will
@@ -319,7 +317,7 @@ export class Renderer {
       }
       if (!out) for (let x = x0; x <= x1; x++) this.deco(P, world, state, sc, x, y);
       this.laterRow(P, y);
-      for (const r of rides.get(y) ?? []) this.ride(P, sc, r);
+      for (const r of rides.get(y) ?? []) if (!late.has(r)) this.ride(P, sc, r);
       const ids = out ? [] : (rows.get(y) ?? []).sort((a, b) => sc.bodies.get(a)!.x - sc.bodies.get(b)!.x);
       for (const id of ids) {
         const b = sc.bodies.get(id)!;
@@ -327,6 +325,7 @@ export class Renderer {
         else if (byId.has(id)) this.animal(P, world, state, sc, byId.get(id)!, b);
       }
       if (top && deck?.row === y) this.me(P, world, state, sc, top, deck.after);
+      for (const r of rides.get(y) ?? []) if (late.has(r)) this.ride(P, sc, r);
     }
 
     // Die Figur noch einmal halb durchsichtig obenauf: Steht sie hinter einem Hügel oder Baum, bleibt sie sichtbar; unter

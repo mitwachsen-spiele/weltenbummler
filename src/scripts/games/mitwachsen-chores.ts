@@ -17,6 +17,7 @@ export type Hands = {
   tick: number;
   picked: Record<string, number>; // leere Büsche, Fischkisten und Pilzbeete: "x,y" → Takt des Leerens; volle Pilzschale und volle Steintröge der Grotte: Takt des Füllens
   basket: boolean; // Korb mit Beeren auf dem Rücken
+  apples?: boolean; // im Korb liegen Äpfel von der Krone des Riesenbaums statt Beeren (#161 Aufgabe B4; dasselbe Tragen)
   shrooms: boolean; // Korb mit Leuchtpilzen auf dem Rücken (nie zugleich mit Beeren)
   fish: boolean; // Netz mit Fischen in der linken Hand
   bucket: boolean; // Eimer mit Wasser in der rechten Hand
@@ -24,11 +25,11 @@ export type Hands = {
 };
 
 export type ChoreEvent =
-  | { type: 'pick'; x: number; y: number } // Beeren gepflückt
+  | { type: 'pick'; x: number; y: number; apple?: true } // Beeren gepflückt (`apple`: Äpfel oben auf der Krone, #161 B4)
   | { type: 'catch'; x: number; y: number } // Fische ins Netz gefangen
   | { type: 'gather'; x: number; y: number } // Leuchtpilze aus dem Beet in den Korb gesammelt
-  | { type: 'regrow'; x: number; y: number } // neue Beeren am Busch, neue Fische in der Kiste, neue Pilze im Beet; Pilzschale oder Steintrog wieder leer
-  | { type: 'feed'; food: 'berries' | 'fish' | 'pilze'; ids: string[]; x: number; y: number } // Futter in Trog (x, y), Eisschale oder Pilzschale: diese Tiere freuen sich
+  | { type: 'regrow'; x: number; y: number; apple?: true } // neue Beeren am Busch, neue Fische in der Kiste, neue Pilze im Beet; Pilzschale oder Steintrog wieder leer (`apple`: neue Äpfel in einem Nest auf der Krone)
+  | { type: 'feed'; food: 'berries' | 'fish' | 'pilze'; ids: string[]; x: number; y: number; apple?: true } // Futter in Trog (x, y), Eisschale oder Pilzschale: diese Tiere freuen sich (`apple`: es waren Äpfel)
   | { type: 'fill'; x: number; y: number } // Eimer am Wasser (oder Kanne an der Tropfquelle) gefüllt
   | { type: 'pour'; ids: string[]; x: number; y: number }; // Wasser in den Wassertrog oder Steintrog (x, y): diese Tiere der Wiese freuen sich
 
@@ -36,15 +37,19 @@ export type ChoreEvent =
  * Nach diesen Ereignissen sieht ein Feld anders aus (Busch, Fischkiste oder Pilzbeet leer bzw. wieder voll, Pilzschale
  * oder Steintrog voll bzw. wieder leer, Schneehaufen um eine Kugel gewachsen, Leuchtpilz der Grotte geweckt,
  * Kristalltürmchen gewachsen): Die 3D-Ansicht baut sein Stück neu.
- * Ausdrücklich aufgezählt, damit ein neues Ereignis mit Feld nicht unbemerkt Stücke neu bauen lässt.
+ * Ausdrücklich aufgezählt, damit ein neues Ereignis mit Feld nicht unbemerkt Stücke neu bauen lässt. Äpfel gepflückt
+ * oder nachgewachsen (`apple`, #161 B4) baut nichts neu: Die Apfelnester sind Körper oben auf der Krone (RideBody.deck),
+ * kein Schmuck eines Felds; das Stück unter dem Riesenbaum ist eines der schwersten der Welt. Futter mit Äpfeln im Trog
+ * dagegen schon (der Trog ist voll).
  */
 const RESHAPES = new Set(['pick', 'catch', 'gather', 'regrow', 'snowman', 'feed', 'pour', 'caveshroom', 'cavetower']);
 export const reshapes = (e: {
   type: string;
+  apple?: boolean;
 }): e is Extract<
   ChoreEvent | PackEvent,
   { type: 'pick' | 'catch' | 'gather' | 'regrow' | 'snowman' | 'feed' | 'pour' | 'caveshroom' | 'cavetower' }
-> => RESHAPES.has(e.type);
+> => RESHAPES.has(e.type) && !(e.apple && (e.type === 'pick' || e.type === 'regrow'));
 
 /** Wohin die Ereignisse gehen (die Liste der Regeln, die auch andere Ereignisse enthält) */
 type Events = { push(e: ChoreEvent): unknown };
@@ -111,7 +116,9 @@ function harvest(s: Hands, c: Cell, x: number, y: number, events: Events): boole
   const source = c.deco && c.deco in SOURCES ? SOURCES[c.deco as keyof typeof SOURCES] : null;
   if (!source || `${x},${y}` in s.picked) return false;
   s.picked[`${x},${y}`] = s.tick;
-  // Der Korb trägt eine Sorte: Was schon darin liegt, macht der neuen Platz (nie ein Hindernis, nichts ist versperrt)
+  // Der Korb trägt eine Sorte: Was schon darin liegt, macht der neuen Platz (nie ein Hindernis, nichts ist versperrt);
+  // Beeren und Pilze nehmen auch den Äpfeln den Platz (das Netz trägt die Fische daneben)
+  if (source !== 'catch') delete s.apples;
   if (source === 'pick') [s.basket, s.shrooms] = [true, false];
   else if (source === 'catch') s.fish = true;
   else [s.basket, s.shrooms] = [false, true];
@@ -123,12 +130,15 @@ function harvest(s: Hands, c: Cell, x: number, y: number, events: Events): boole
 function feed(s: Hands, world: World, c: Cell, x: number, y: number, events: Events): boolean {
   const food = c.deco && c.deco in BOWLS ? BOWLS[c.deco as keyof typeof BOWLS] : null;
   if (!food || !carries(s, food)) return false;
-  // Beeren und Pilze kommen samt Korb weg, die Fische rutschen in die Schale (das Netz ist leer)
-  if (food === 'berries') s.basket = false;
-  else if (food === 'fish') s.fish = false;
+  // Beeren (oder Äpfel) und Pilze kommen samt Korb weg, die Fische rutschen in die Schale (das Netz ist leer)
+  const apple = food === 'berries' && !!s.apples;
+  if (food === 'berries') {
+    s.basket = false;
+    delete s.apples;
+  } else if (food === 'fish') s.fish = false;
   else s.shrooms = false;
   if (SHOWS_FULL.has(c.deco)) s.picked[`${x},${y}`] = s.tick;
-  events.push({ type: 'feed', food, ids: meadowAnimals(s, world, x, y), x, y });
+  events.push({ type: 'feed', food, ids: meadowAnimals(s, world, x, y), x, y, ...(apple && { apple: true as const }) });
   return true;
 }
 
@@ -159,13 +169,15 @@ export function chore(s: Hands, world: World, x: number, y: number, events: Even
 
 /**
  * Nach `REGROW` Takten hängen am Busch neue Beeren, liegen in der Kiste neue Fische und stehen im Beet neue Pilze, auch
- * nachts; Pilzschale und Steintrog der Grotte sind dann leer gefressen und getrunken
+ * nachts; Pilzschale und Steintrog der Grotte sind dann leer gefressen und getrunken. Ein geleertes Feld ohne Ding kann
+ * nur ein Apfelnest oben auf der Krone sein (es liegt nur über Feldern ohne Ding, mitwachsen-wald-aepfel.ts): Sein
+ * Ereignis trägt `apple`, so baut 3D nichts neu
  */
-export function regrow(s: Hands, events: Events) {
+export function regrow(s: Hands, world: World, events: Events) {
   for (const [k, at] of Object.entries(s.picked))
     if (s.tick - at >= REGROW) {
       delete s.picked[k];
       const [x, y] = fromKey(k);
-      events.push({ type: 'regrow', x, y });
+      events.push({ type: 'regrow', x, y, ...(!world.cell(x, y).deco && { apple: true as const }) });
     }
 }

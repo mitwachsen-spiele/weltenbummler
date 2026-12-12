@@ -33,6 +33,7 @@ export type RideBody = {
   landmark?: true; // hohes Wegzeichen (Lava-Welt, #125): auch über dem Nebel gezeichnet, so sieht man es von weitem
   aloft?: true; // hoch in der Luft (Glitzi im Flug): 2D zeichnet ihn nach allen Reihen, sonst verdeckten ihn Bäume weiter vorn
   rise?: true; // mit `seat`: Die Kamera in 2D hebt sich mit dem Sitz über den Boden (der Seilzug auf die Krone, #161 Aufgabe B3)
+  deck?: true; // liegt oben auf einer begehbaren Ebene (die Apfelnester auf der Krone, #161 Aufgabe B4): 2D zeichnet es wie die Figur dort (`deckOrder`), kein Durchblick
   yaw?: number; // stufenloser Kurs (`Math.atan2(dy, dx)` in Feldern, nur 3D; sonst `dir`), #65
   bank?: number; // Neigung in die Kurve (Bogenmaß, positiv nach rechts, nur 3D)
   /**
