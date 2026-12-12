@@ -716,7 +716,7 @@ Zweig `feat/147-wald-11`, gestapelt auf Aufgabe 10. Nur Doku und ein Test, der s
 | Bereich | Was das Kind erlebt | Aufgabe |
 | --- | --- | --- |
 | Öffnung | Hat es jede Art aller erreichten Welten getroffen (Wolken und Lava eingeschlossen) und schläft in irgendeinem Bett, segelt nachts ein goldenes Eichenblatt auf die Decke. Morgens steht neben genau diesem Bett der grüne Traktor mit dem alten Specht auf dem Dach (am Wolkenbett fliegt Glitzi es erst zum Fuß der Regenbogentreppe). Es steigt in den Anhänger, Glitzi setzt sich vorn auf die Bordwand, der Traktor fährt ohne Umsteigen bis auf die Baumscheibe, der Specht klopft das Tor dreimal auf, ein Vogel singt, und der Traktor fährt durch den Stamm bis ans Waldbett. Zur Bettzeit schlafen Specht und Traktor bis zum nächsten Spieltag. Vorher zeigt „Noch nicht“ an der Baumscheibe die fehlende Art | 9 |
-| Grundriss | Runder Waldkessel (3 522 begehbare Felder, höchstens 77 Schritte vom Bett) mit dem Riesenbaum auf einem Hügel, Ringweg aus Laub und Sand, Bach mit Trittsteinen und Biberdamm, Biberteich, Blätterlichtung, Eichenhain, Kauzbaum, Tannenecke; Waldbett im hohlen Baumfuß mit Baumhaus, Laterne und Blätterdecke; ringsum Tannendickicht, das freundlich antwortet | 1, 2, 3 |
+| Grundriss | Runder Waldkessel (gut 3 500 begehbare Felder: im Grundriss 3 522 in Aufgabe 1, 3 527 seit Aufgabe 5 mit begehbaren Wurzeln, in der Welt mit den Orten gemessen 3 560 und 3 585; kein Feld weiter als 80 Schritte vom Bett, gemessen seit Aufgabe 5 höchstens 75, beim gedrehten Bett 80) mit dem Riesenbaum auf einem Hügel, Ringweg aus Laub und Sand, Bach mit Trittsteinen und Biberdamm, Biberteich, Blätterlichtung, Eichenhain, Kauzbaum, Tannenecke; Waldbett im hohlen Baumfuß mit Baumhaus, Laterne und Blätterdecke; ringsum Tannendickicht, das freundlich antwortet | 1, 2, 3 |
 | Riesenbaum | Goldene Krone aus Büscheln (2,4 bis 6,4 Blöcke über dem Hügel, vorn zurückgesetzt), vier Spechtlöcher vorn, begehbare Wurzeln und der Wurzelbogen; vom Bett und vom Ringweg nimmt die Kamera den ganzen Baum mit ins Bild; Laub und Stamm werden über Figur, Tieren und Fahrzeugen durchsichtig | 3, 5 |
 | Tiere | acht Arten zu je vier (Rehkitz, Specht, Frischling, Biber, Eichelhäher, Waldkauz-Küken, Waschbär, Zapfling), je ein Ruf und ein Trick beim ersten Treffen, Lieblingsorte (Biberburg, Weidenstumpf, Spechtlöcher), Eicheln im Futtertrog | 4 |
 | Orte | Wurzelbogen, Rindenschiffchen mit dem Biber am Landeplatz, Laubhaufen, Klanghölzer, Zahlenpfad 1–5, Beerenhecken, Biberteich, Klangstein an der Ankunft; jeder Ort antwortet, Glitzi führt hin | 5, 10 |
@@ -729,7 +729,7 @@ Zweig `feat/147-wald-11`, gestapelt auf Aufgabe 10. Nur Doku und ein Test, der s
 
 ### Alle Töne der Wald-Welt
 
-Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/wald/mitwachsen-wald-toene.test.ts`: jeder Ton, den die Wald-Welt selbst spielt, steht hier mit seinen Noten). Alle aus der Pentatonik, kurz und leise; nichts kehrt von selbst in festem Abstand wieder (`mitwachsen-ruhe.test.ts`: zehn Minuten Stillstand am Waldbett ergeben keinen Ruf). „Tock“ gehört nur dem Specht. Neue Töne gegenüber dem Entwurf (Abschnitt H) gibt es nicht; der Entwurf nennt sie nur gröber.
+Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/wald/mitwachsen-wald-toene.test.ts`): Jedes Ereignis, das es gibt (alle Arten von `PackEvent`, `RideEvent` und `HeraldEvent`, der Typprüfer verlangt sie vollständig), läuft durch die Ton-Haken des Wald-Bilds (`score`, `rideFx`, `heraldFx`); klingt es, muss es hier in seiner Zeile mit seinen Noten stehen. Die gute Nacht und die Höhepunkte der Gondel prüft der Test über ihre Noten, die gebauten Töne des Kerns stehen nur mit Namen da. Alle aus der Pentatonik, kurz und leise; nichts kehrt von selbst in festem Abstand wieder (`mitwachsen-ruhe.test.ts`: zehn Minuten Stillstand am Waldbett ergeben keinen Ruf). „Tock“ gehört nur dem Specht. Neue Töne gegenüber dem Entwurf (Abschnitt H) gibt es nicht; der Entwurf nennt sie nur gröber.
 
 | Wann | Ton | Wie oft | Aufgabe |
 | --- | --- | --- | --- |
@@ -745,25 +745,29 @@ Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/wald/mitwachsen-
 | Begegnung einer ungetroffenen Art | die Stimme der Art, Lautstärke 0,05 | höchstens einmal je Spieltag in Hörweite (`Sight.once`) | 4 |
 | Rindenschiffchen landet | „plopp“ G4 (gleitet hinauf), G5 leise | einmal je Schiffchen; losschwimmen, Stapel wackelt, Landeplatz stumm | 5 |
 | Laubhaufen | Rascheln G5 E5 D5 C5, Lautstärke höchstens 0,014 | je Sprung | 5 |
-| Klanghölzer | C4 D4 E4 G4 A4 (Dreieck, leise Oktave darüber) | nur bei Berührung | 5 |
+| Klanghölzer | C4 D4 E4 G4 A4 (Dreieck), leise die Oktave darüber C5 D5 E5 G5 A5 | nur bei Berührung | 5 |
 | Zahlenpfad | C5 D5 E5 G5 A5 (Sinus) | je Scheibe | 5 |
 | Beerenhecken, Biberteich | Pflück- und Schöpf-Ton des Kerns (gebaut) | je Handgriff | 5 |
 | Klangstein an der Ankunft und vor dem offenen Tor | Melodie der Wald-Geschichte: dreimal G3, dann E5 G5 A5 G5 E5 (gebaut, dieselbe wie am geschlossenen Tor) | je Hineinlaufen, noch einmal hält an | 10 |
-| Eichelgondel: Einsteigen | leiser Holzklang C4 | einmal | 6 |
-| Eichelgondel: Losfahren | Holzklang, Signal C4 G4 C5 | Anfang der Fahrt | 6 |
+| Eichelgondel: Einsteigen | leiser Holzklang C4, die Oktave C5 ganz leise | einmal | 6 |
+| Eichelgondel: Losfahren | Holzklang C4 (Oktave C5 ganz leise), Signal C4 G4 C5 | Anfang der Fahrt | 6 |
 | Eichelgondel: Höhepunkt 1 | Klatschen G3 (kurz), dann E4 | einmal je Runde | 6 |
 | Eichelgondel: Höhepunkt 2 | A4 | einmal je Runde | 6 |
 | Eichelgondel: Höhepunkt 3 | C5 | einmal je Runde | 6 |
 | Eichelgondel: Ankommen | G4 C5 | Ende der Fahrt | 6 |
 | Eichelgondel: Aussteigen | C5 G4 | einmal | 6 |
+| Eichelgondel: Winken (Pfeil während der Fahrt) | kurzes G4 (Sinus, leise); darf sie bimmeln, Holzklang G4 mit der Oktave G5 ganz leise | je Druck, das Bimmeln gedrosselt wie bei allen Fahrzeugen | 6 |
+| Eichelgondel: Anstoßen, vor einem Tier halten | leiser Holzklang C4, Oktave C5 ganz leise | gedrosselt wie bei allen Fahrzeugen | 6 |
+| Eichelgondel: ein Tier hüpft vom Weg | kurzes G4 (Sinus, leise) | je Tier | 6 |
+| Eichelgondel: schläft, solange ihr Paket lädt | Schnarchen C4 (gleitet leicht hinab, ganz leise) und „Zzz“ | nur nah am Halt und nur, bis das Paket da ist (Regel der Fahr-Engine für alle Fahrzeuge) | 6 |
 | Baumscheiben der Gondel | C4 E4 G4, so oft wie die Zahl | je Betreten | 6 |
 | Traktor: Einsteigen | leises „Tut“ A3 und ein Herz | einmal | 7 |
 | Traktor: Anfahren | weiches Brummen D3 → A3 (0,6 s), darunter D2 → A2 ganz leise | Anfang jeder Fahrt, nie im Takt | 7 |
 | Traktor: Ankommen | A3, D3 | Ende jeder Fahrt | 7 |
-| Traktor: Anstoßen, vor einem Tier warten, dagegenlaufen | leises „Tut“ A3 | gedrosselt wie bei allen Fahrzeugen | 7 |
+| Traktor: Anstoßen, vor einem Tier warten, dagegenlaufen, gleich wieder aussteigen | leises „Tut“ A3 | gedrosselt wie bei allen Fahrzeugen | 7 |
 | Traktor: Gute Nacht im Lichtungsbett (in Sichtweite) | D2 ganz leise, zweimal | einmal | 7 |
 | Morgen: der alte Specht auf dem Dach | „tock-tock-tock“ G3 A3 C4 (Dreieck) | einmal je Morgen; am Wolkenbett erst beim Absetzen am Fuß der Treppe | 9 |
-| Ritual: Halt auf der Baumscheibe | ihr hohler Ton (gebaut, `plateTones`) | einmal | 9 |
+| Ritual: Halt auf der Baumscheibe | ihr hohler Ton F#4 (gebaut, `plateTones`) | einmal | 9 |
 | Ritual: drei Klopfer | „tock“ G3, A3, C4 | je Klopfer einmal | 9 |
 | Ritual: offen | Vogellied E5 G5 A5 G5 E5 (Sinus) | einmal | 9 |
 | „Noch nicht“ an der Baumscheibe | „hm-hm?“ in der Tonart der Baumscheibe (gebaut, `notYet`) | je Versuch, nie ein Fehlerton | 9 |
@@ -771,7 +775,7 @@ Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/wald/mitwachsen-
 | Rand: Tannendickicht | gebauter weicher Rand-Ton G3 und D3 | höchstens alle 1,5 s | 2 |
 | Gute Nacht im Waldbett | „hu-hu“ des Waldkauzes E4 C4 (Sinus, ganz leise) | einmal, danach alles still | 8 |
 | Hinführen (Glitzi oder der Funkelfreund) | der Ruf des Ziels, leiser: Tiere ihre Stimme, Orte ihr Ton, Klangstein die ersten drei Töne, Halte der Anstoß-Ton | gebaute Regel: höchstens zweimal je Ding und Spieltag, mindestens 30 s auseinander, nur wenn das Kind läuft | 4, 5, 6, 7, 9 |
-| Immer stumm | Bach, Wind, Sonnenflecken, Blätterwind, Herbstregen, Pfützen, Laubhaufen wächst, Wurzelbogen, Rindenschiffchen beim Schwimmen, Eicheln, Biberburg, Weidenstumpf, Licht im Baumhaus, das Blatt der guten Nacht, das Nachtblatt, der Flug des Spechts ins Loch, Einnicken, der schlafende Traktor („Zzz“), Gondel und Traktor unterwegs, Beeren in den Trog, Winken | – | alle |
+| Immer stumm | Bach, Wind, Sonnenflecken, Blätterwind, Herbstregen, Pfützen, Laubhaufen wächst, Wurzelbogen, Rindenschiffchen beim Schwimmen, Eicheln, Biberburg, Weidenstumpf, Licht im Baumhaus, das Blatt der guten Nacht, das Nachtblatt, der Flug des Spechts ins Loch, Einnicken, der schlafende Traktor („Zzz“), Gondel und Traktor unterwegs, Beeren in den Trog, Winken aus dem Traktor, ein schon getroffenes Tier antwortet der Gondel | – | alle |
 
 ### Der Otter nach dem Wald
 
@@ -795,4 +799,4 @@ Keine.
 
 ### Tests
 
-`worlds/wald/mitwachsen-wald-toene.test.ts` (neu): Die Liste „Alle Töne der Wald-Welt“ nennt jeden Ton, den die Wald-Welt spielt, mit seinen Noten (aus den Frequenzen gerechnet): die Rufe der acht Arten aus `WALD_SPECIES`, die Orte (`orteScore`), die Melodie des Klangsteins (`STORIES['wald-offen']`), die Eichelgondel (Signal, Höhepunkte `markScore`, Baumscheiben `stoneScore`, `FRIEND`), der Traktor (Signal, `BRUMM`, `ANKUNFT`, `TRAKTOR_NIGHT`), der Specht (`MORNING`, `KNOCKS`, `SONG`) und das „hu-hu“ (`HUHU`); was stumm ist (Wurzelbogen, Losschwimmen), steht unter „Immer stumm“ bzw. bei seinem Ort.
+`worlds/wald/mitwachsen-wald-toene.test.ts` (neu): Die Liste „Alle Töne der Wald-Welt“ nennt jeden Ton, den die Wald-Welt spielt, mit seinen Noten (aus den Frequenzen gerechnet). Jedes Ereignis jeder Art (`PackEvent`, `RideEvent`, `HeraldEvent`, vollständig vom Typprüfer verlangt, mit jeder Zahl, jedem Schiffchen, jeder Stimme, mit und ohne Bimmeln und erstes Treffen) läuft durch `score`, `rideFx` und `heraldFx` des Wald-Bilds; klingt es, muss es einer Zeile zugeordnet sein, die seine Noten nennt, und wer klingt, steht fest (Orte: `gondelzahl`, `klangholz`, `laubhaufen`, `meet`, `schiffchen`, `waldzahl`; Specht: `tap`, `arrive`, `song`). Dabei kamen vier Töne der Gondel ans Licht, die vorher fehlten (Winken, Anstoßen, ein Tier hüpft, Schnarchen, solange ihr Paket lädt), und die Noten des Baumscheiben-Halts (F#4) und der Oktave der Klanghölzer. Dazu einzeln: die Rufe der acht Arten aus `WALD_SPECIES`, die Orte (`orteScore`), die Melodie des Klangsteins (`STORIES['wald-offen']`), die Eichelgondel (Signal, Höhepunkte `markScore`, Baumscheiben `stoneScore`, `FRIEND`), der Traktor (Signal, `BRUMM`, `ANKUNFT`, `TRAKTOR_NIGHT`), der Specht (`MORNING`, `KNOCKS`, `SONG`) und das „hu-hu“ (`HUHU`); was stumm ist (Wurzelbogen, Losschwimmen), steht unter „Immer stumm“ bzw. bei seinem Ort.
