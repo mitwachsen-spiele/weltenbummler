@@ -14,6 +14,7 @@ import {
   fahrtWanted,
   lavaWanted,
   needsPack,
+  waldWanted,
   wolkenWanted,
   type GateAt,
   type Need,
@@ -25,6 +26,16 @@ import type { HeraldRules } from './mitwachsen-herald';
 import type { View2D } from './mitwachsen-view';
 import type { View3D } from './mitwachsen-view-3d';
 import { beyondRing } from './mitwachsen-world';
+
+/**
+ * Auslöser der späten Welten: Ihr Paket kommt schon vor dem Tor, sobald ihr Bote kommen kann (Glitzi `wolkenWanted`,
+ * Pünktchen `lavaWanted`, der alte Specht `waldWanted`, #147 Aufgabe 9)
+ */
+const TRIGGERS: Partial<Record<PackId, (need: Need) => boolean>> = {
+  wolken: wolkenWanted,
+  lava: lavaWanted,
+  wald: waldWanted,
+};
 
 /** Ein geladenes Welt-Paket mit den Regeln und Zeichenteilen, die es der Ansicht mitbringt (3D-Teil auf Abruf) */
 export type LoadedPack = WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight>;
@@ -59,7 +70,7 @@ const LOADERS: Partial<Record<PackId, () => Promise<LoadedPack>>> = {
   grube: () => import('./worlds/grube').then((m) => m.pack),
   wolken: () => import('./worlds/wolken').then((m) => m.pack), // hinter `WOLKEN_LIVE`; schon vor dem Tor, wenn Glitzi kommen kann (`wolkenWanted`)
   lava: () => import('./worlds/lava').then((m) => m.pack), // hinter `LAVA_LIVE` (#96); schon vor dem Tor, wenn Pünktchen kommen kann (`lavaWanted`)
-  wald: () => import('./worlds/wald').then((m) => m.pack), // hinter `WALD_LIVE` (#147): bis Aufgabe 9 nur per Entwickler-Schalter
+  wald: () => import('./worlds/wald').then((m) => m.pack), // hinter `WALD_LIVE` (#147); schon vor dem Tor, wenn der alte Specht kommen kann (`waldWanted`, Aufgabe 9)
 };
 /** Pakete, die immer mit einem anderen kommen: die Grubenbahn mit der Grotte (dort liegt ihre Schleife) */
 export const ALONG: Partial<Record<PackId, PackId>> = { grube: 'hoehle' };
@@ -150,8 +161,7 @@ export class Packs {
       this.extra.includes(id) ||
       this.extra.includes(as) ||
       !!need.ride?.includes(as) ||
-      (as === 'wolken' && wolkenWanted(need)) ||
-      (as === 'lava' && lavaWanted(need)) ||
+      !!TRIGGERS[as]?.(need) ||
       (gate ? needsPack(need, gates, beyondRing, gate) : own);
     if (this.get(id) || !wanted) return Promise.resolve();
     if (!this.loading.has(id) && now - (this.failedAt.get(id) ?? -Infinity) >= RETRY_MS)

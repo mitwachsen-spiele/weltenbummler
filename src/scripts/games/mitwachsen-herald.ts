@@ -81,7 +81,8 @@ export type HeraldEvent = {
     | 'glitter'
     | 'tap' // Pünktchen klopft am Vorfeld des Lavators (`n`: der wievielte Klopfer, 0 … 2)
     | 'plate' // eine Basaltplatte der Plattenreihe legt sich (`n`: wie viele jetzt liegen, 1 … 7)
-    | 'cool';
+    | 'cool'
+    | 'song'; // der alte Specht hat das Tor im Spechtbaum aufgeklopft: Ein Vogel singt einmal (#147 Aufgabe 9)
   id: string;
   x: number;
   y: number;

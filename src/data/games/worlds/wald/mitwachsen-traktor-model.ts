@@ -74,8 +74,22 @@ const SPECHT: readonly Part[] = placed(WALD_FINE_MODELS.jungspecht, 1.2, [-0.12,
   p[8] || p[9] ? p : fine(p, {}),
 ); // was am jungen Specht kein Muster hat (Schnabel, Wangen, Kappe), bleibt ausdrücklich glatt
 
-/** Der Traktor (vorn ist +f): Räder, Rahmen, Haube, Kabine, Dach, Specht und Wimpel */
-const TRACTOR: readonly Part[] = [
+/**
+ * Der alte Specht schläft auf dem Dach (#147 Aufgabe 9, zur „ins Bett“-Zeit): geduckt, den Kopf im Gefieder (flacher und
+ * etwas tiefer)
+ */
+const SPECHT_NAP: readonly Part[] = SPECHT.map(([f, r, z, l, w, h, ...rest]): Part => [
+  f,
+  r,
+  ROOF_TOP + (z - ROOF_TOP) * 0.6,
+  l,
+  w,
+  h * 0.6,
+  ...rest,
+]);
+
+/** Der Traktor ohne den Specht (vorn ist +f): Räder, Rahmen, Haube, Kabine, Dach und Wimpel */
+const BODY: readonly Part[] = [
   ...dress(
     [
       ...both([-0.4, -0.38, 0, 0.42, 0.12, 0.42, ...C.tire]), // große Hinterräder
@@ -101,8 +115,9 @@ const TRACTOR: readonly Part[] = [
     ],
     TRAKTOR_DRESS,
   ),
-  ...SPECHT,
 ];
+const TRACTOR: readonly Part[] = [...BODY, ...SPECHT];
+const TRACTOR_NAP: readonly Part[] = [...BODY, ...SPECHT_NAP];
 
 /** Boden des Anhängers, Oberkante der Bordwand */
 const BED = 0.24;
@@ -155,8 +170,19 @@ export const TRAKTOR_PERCH = { f: HL - WALL / 2, r: -0.18, z: BOARD_TOP, scale: 
 /** Abstand (Felder) von der Mitte des Anhängers zur Mitte des Traktors: so weit fährt der Traktor vor ihm */
 export const HITCH = 1.05;
 
-/** Der Traktor */
-export const tractorParts = (): readonly Part[] => TRACTOR;
+/**
+ * Der Traktor; auf dem Dach der alte Specht (`wach`), geduckt schlafend (`schlaeft`, #147 Aufgabe 9) oder nicht
+ * (`weg`: Im Ritual fliegt er ins Spechtloch und bleibt im Nest)
+ */
+export const tractorParts = (specht: 'wach' | 'schlaeft' | 'weg' = 'wach'): readonly Part[] =>
+  specht === 'weg' ? BODY : specht === 'schlaeft' ? TRACTOR_NAP : TRACTOR;
+/** Der alte Specht allein (#147 Aufgabe 9: sein Flug vom Dach ins Spechtloch), wie er auf dem Dach sitzt, ab Höhe 0 */
+export const SPECHT_FLY: readonly Part[] = SPECHT.map(([f, r, z, ...rest]): Part => [
+  f + 0.12,
+  r,
+  z - ROOF_TOP,
+  ...rest,
+]);
 /** Der Anhänger: Gold oben auf der Bordwand bis zur ersten Fahrt (`gold`), die Figur darin (`rider`) */
 export const trailerParts = (k: { gold?: boolean; rider?: boolean }): Part[] => [
   ...trailer(!!k.gold),

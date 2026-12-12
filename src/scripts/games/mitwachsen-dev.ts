@@ -41,7 +41,11 @@
 // schaltet ihren Schalter an (`livesIn`, `tryLive`), holt ihr Paket (seit Aufgabe 1, Grundriss) und speichert nichts;
 // die Figur wacht im Waldbett im hohlen Baumfuß auf, das Tor im Spechtbaum bleibt zu; mit `&tor=1` (#147 Aufgabe 7) ist
 // es offen (`devGates`, nach dem Start), und die Fahr-Engine kommt mit: Der Traktor pendelt zwischen Waldbett und
-// Lichtung.
+// Lichtung. Mit `&specht=1` (#147 Aufgabe 9) ist der alte Specht fällig: Eis-, Höhlen-, Wolken- und Lavator offen,
+// Glitzi Begleiter, Pünktchen zu Hause, jede Art samt Wolken und Lava getroffen (die Pakete von Eis-Welt, Grotte,
+// Wolkenwelt, Lava-Welt und die Fahr-Engine kommen mit); die Figur wacht im Bett aus `&bett=` auf (`lichtung`, `eis`,
+// `hoehle`, `lava`, `wolken`, sonst die Lichtung), daneben wartet der Traktor mit dem Specht (am Wolkenbett am Fuß der
+// Treppe, Glitzi fliegt hin); mit `&abend=1` kam er schlafend (der Traktor schläft mit).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
 import { REGIONS, animalId, type GateId, type RegionId } from '../../data/games/mitwachsen';
@@ -107,6 +111,21 @@ export const DEV_DRAGON = 'drache';
  * Pünktchen wartet am Vorfeld des Lavators. Mit `&abend=1` kam er schlafend (`schlaeft`, der Ballon schläft mit)
  */
 export const DEV_SALAMANDER = 'salamander';
+/**
+ * Den alten Specht vorspielen (`&specht=1`, mit `?entwickler=wald`, #147 Aufgabe 9): wie Pünktchen, dazu das Lavator
+ * offen (Pünktchen zu Hause, Stufe `offen`), jede Art auch der Lava-Welt getroffen, der Specht fällig
+ * (`packs.wald.specht`, Stufe `faellig`) am Bett aus `&bett=` (`lichtung`, `eis`, `hoehle`, `lava` oder `wolken`, sonst
+ * die Lichtung); die Figur wacht dort auf, daneben wartet morgens der Traktor. Mit `&abend=1` kam er schlafend
+ */
+export const DEV_SPECHT = 'specht';
+/** Betten, die `&bett=` mit `&specht=1` kennt */
+const SPECHT_BEDS: readonly RegionId[] = ['lichtung', 'eis', 'hoehle', 'lava', 'wolken'];
+/** Bett aus `&bett=` (sonst die Lichtung), wenn der alte Specht vorgespielt wird; sonst null */
+const spechtIn = (own: readonly PackId[], q: URLSearchParams): RegionId | null => {
+  if (!own.includes('wald') || q.get(DEV_SPECHT) !== '1') return null;
+  const bed = q.get(DEV_BED) as RegionId;
+  return SPECHT_BEDS.includes(bed) ? bed : 'lichtung';
+};
 /** Der Pinguin, der zur Eis-Welt führt (`PENGUIN` in mitwachsen-meadow.ts) */
 const PINGUIN = animalId('eis', 'pinguin');
 /** Betten, die `&bett=` mit `&salamander=1` kennt */
@@ -172,14 +191,9 @@ export function glimpse(search: string, ids: readonly PackId[]): Glimpse {
   const later = new URLSearchParams(search).get(DEV_PRELOAD) === '1' && !own.includes('hoehle');
   const brought = own.flatMap((id) => WITH[id] ?? []).filter((id) => !(later && id === 'hoehle'));
   const dragon = dragonIn(own, new URLSearchParams(search));
-  // Glitzi kommt erst nach Eis-Welt und Höhlenwelt; er fliegt mit der Fahr-Engine
-  const glitzi: PackId[] = dragon ? ['eis', 'hoehle', 'fahrt'] : [];
-  // Pünktchen kommt erst nach der Wolkenwelt; Glitzi fliegt ihn mit der Fahr-Engine zum Vorfeld
   const salamander = salamanderIn(own, new URLSearchParams(search));
-  const punkt: PackId[] = salamander ? ['eis', 'hoehle', 'wolken', 'fahrt'] : [];
-  // die Wald-Welt mit `&tor=1`: Das Tor im Spechtbaum ist offen, der Traktor fährt mit der Fahr-Engine (#147 Aufgabe 7)
-  const wood: PackId[] = own.includes('wald') && new URLSearchParams(search).get(DEV_OPEN) === '1' ? ['fahrt'] : [];
-  const packs = [...new Set([...own, ...brought, ...tok, ...glitzi, ...punkt, ...wood])].filter((id) =>
+  const specht = spechtIn(own, new URLSearchParams(search));
+  const packs = [...new Set([...own, ...brought, ...tok, ...heraldPacks(own, search)])].filter((id) =>
     ids.includes(id),
   );
   // Laternenfahrt vorspielen nur, wo `devProgress` es tut (Ausbau 2, Tor offen, also nicht mit `&vorladen=1`)
@@ -187,8 +201,25 @@ export function glimpse(search: string, ids: readonly PackId[]): Glimpse {
   const feasting = own.includes('bahn') && q.get(DEV_FEAST) === '1' && builtIn(search) === 2;
   const feast = feasting && q.get(DEV_PRELOAD) !== '1' ? 'hoehle' : null;
   const beds = own.map((id) => (id in BED ? (BED[id] ?? null) : (id as RegionId)));
-  const home = salamander ?? dragon ?? beds.find((r) => r !== null) ?? feast ?? (own.length ? 'lichtung' : null);
+  const home =
+    specht ?? salamander ?? dragon ?? beds.find((r) => r !== null) ?? feast ?? (own.length ? 'lichtung' : null);
   return { packs, home };
+}
+
+/**
+ * Pakete, die ein vorgespielter Bote braucht: Glitzi kommt erst nach Eis-Welt und Höhlenwelt und fliegt mit der
+ * Fahr-Engine; Pünktchen erst nach der Wolkenwelt (der Glutballon fliegt mit der Fahr-Engine zum Vorfeld); der alte
+ * Specht erst nach der Lava-Welt (der Traktor fährt mit der Fahr-Engine durch die anderen Welten, #147 Aufgabe 9); die
+ * Wald-Welt mit `&tor=1`: Das Tor im Spechtbaum ist offen, der Traktor fährt mit der Fahr-Engine (#147 Aufgabe 7)
+ */
+function heraldPacks(own: readonly PackId[], search: string): PackId[] {
+  const q = new URLSearchParams(search);
+  return [
+    ...(dragonIn(own, q) ? (['eis', 'hoehle', 'fahrt'] as const) : []),
+    ...(salamanderIn(own, q) ? (['eis', 'hoehle', 'wolken', 'fahrt'] as const) : []),
+    ...(own.includes('wald') && q.get(DEV_OPEN) === '1' ? (['fahrt'] as const) : []),
+    ...(spechtIn(own, q) ? (['eis', 'hoehle', 'wolken', 'lava', 'fahrt'] as const) : []),
+  ];
 }
 
 /**
@@ -219,7 +250,9 @@ export function devProgress(dev: readonly PackId[], search: string, given: Progr
   const dragon = dragonIn(dev, q0);
   const dragoned = dragon ? withDragon(grubed, dragon, q0.get(DEV_EVENING) === '1', q0.get(DEV_OPEN) === '1') : grubed;
   const salamander = salamanderIn(dev, q0);
-  const p = salamander ? withSalamander(dragoned, salamander, q0.get(DEV_EVENING) === '1') : dragoned;
+  const lavaed = salamander ? withSalamander(dragoned, salamander, q0.get(DEV_EVENING) === '1') : dragoned;
+  const specht = spechtIn(dev, q0);
+  const p = specht ? withSpecht(lavaed, specht, q0.get(DEV_EVENING) === '1') : lavaed;
   if (!dev.includes('bahn')) return p;
   const built = builtIn(search);
   const packs = { ...p.packs, bahn: { built } };
@@ -289,6 +322,29 @@ function withSalamander(p: Progress, bed: RegionId, late: boolean): Progress {
       fahrt: { ...fahrt, wolken: glitzi },
       wolken: { ...record(p.packs.wolken), bett: bed },
       lava: { ...lava, punkt, bett: bed },
+    },
+  };
+}
+
+/**
+ * Den alten Specht vorspielen: wie Pünktchen (`withSalamander`, mit Glitzi am Bett `bed`), dazu das Lavator offen
+ * (Pünktchen zu Hause, Stufe `offen`), jede Art der Lava-Welt getroffen und der Specht fällig am Bett `bed` (mit `late`
+ * schlafend, `schlaeft`), außer der Spielstand ist schon weiter
+ */
+function withSpecht(given: Progress, bed: RegionId, late: boolean): Progress {
+  const record = (v: unknown) => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {});
+  const p = withSalamander(given, bed, late);
+  const lava = REGIONS.find((r) => r.id === 'lava')?.animals.map(({ species }) => animalId('lava', species)) ?? [];
+  const wald = record(p.packs.wald);
+  const specht = record(wald.specht).stage ? wald.specht : { stage: 'faellig', ...(late && { schlaeft: true }) };
+  return {
+    ...p,
+    openGates: [...new Set([...p.openGates, 'lava' as const])],
+    met: [...new Set([...p.met, ...lava])].sort(),
+    packs: {
+      ...p.packs,
+      lava: { ...record(given.packs.lava), punkt: { stage: 'offen' } },
+      wald: { ...wald, specht, bett: bed },
     },
   };
 }

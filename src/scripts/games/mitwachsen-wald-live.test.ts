@@ -38,9 +38,10 @@ describe('Schalter WALD_LIVE (Aufgabe 0)', () => {
     expect(liveOn('lava')).toBe(true);
   });
 
-  it('das Tor im Spechtbaum geht nie auf, auch mit dem Blick hinein (bis Aufgabe 9); die Gegend `wald` steht vor der Grotte', () => {
-    tryLive('wald');
+  it('das Tor im Spechtbaum geht ohne Schalter nie auf, mit ihm öffnet es der alte Specht (Aufgabe 9); `wald` vor der Grotte', () => {
     expect(GATES.find((g) => g.id === 'wald')?.opens).toBe('never');
+    tryLive('wald');
+    expect(GATES.find((g) => g.id === 'wald')?.opens).toEqual({ key: 'specht', after: 'lava' });
     expect(REGIONS.map((r) => r.id).slice(-2)).toEqual(['wald', 'hoehle']);
     expect(REGIONS.find((r) => r.id === 'wald')?.live).toBe('wald');
   });

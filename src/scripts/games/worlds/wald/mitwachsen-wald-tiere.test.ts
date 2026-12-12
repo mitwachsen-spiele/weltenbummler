@@ -15,7 +15,7 @@ import {
   speciesOf,
   type Point,
 } from '../../../../data/games/mitwachsen';
-import { WALD_SPECIES, type WaldSpeciesId } from '../../../../data/games/mitwachsen-wald';
+import { WALD_BEINGS, WALD_SPECIES, type WaldSpeciesId } from '../../../../data/games/mitwachsen-wald';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { WALD, WALD_COLORS } from '../../../../data/games/worlds/wald/mitwachsen-wald';
@@ -117,7 +117,9 @@ describe('Die acht Tierarten der Wald-Welt', () => {
     expect(waldRegion.animals.map((a) => a.species)).toEqual(WALD_IDS);
     expect(waldRegion.herd).toBe(4);
     expect(regionAnimalList(waldRegion)).toHaveLength(32);
-    expect('specht' in SPECIES).toBe(false); // der Bote (Aufgabe 9) zählt nie in der Leiste
+    // der alte Specht, der Bote (Aufgabe 9), ist eine Art wie Pünktchen und Glitzi, zählt aber nie in der Leiste
+    expect(SPECIES.specht).toBe(WALD_BEINGS.specht);
+    expect(waldRegion.animals.some((a) => a.species === 'specht')).toBe(false);
     for (const id of WALD_IDS) {
       expect(SPECIES[id], id).toBe(WALD_SPECIES[id]);
       for (const r of REGIONS.filter((g) => g.id !== 'wald'))
@@ -128,7 +130,8 @@ describe('Die acht Tierarten der Wald-Welt', () => {
   });
 
   it('keine Dopplung gegen alle Arten-Listen: gebaute Welten, Boten und die geplanten Welten', () => {
-    const others = Object.values(SPECIES).filter((s) => !(s.id in WALD_SPECIES));
+    // der alte Specht (Aufgabe 9) ist der Bote der Wald-Welt, „Specht“ wie die jungen: keine Dopplung, dieselbe Familie
+    const others = Object.values(SPECIES).filter((s) => !(s.id in WALD_BEINGS));
     const taken = new Set([...others.map((s) => stem(s.name)), ...PLANNED.map(stem)]);
     for (const id of WALD_IDS) {
       expect(taken.has(stem(WALD_SPECIES[id].name)), id).toBe(false);
@@ -184,8 +187,11 @@ describe('Die acht Tierarten der Wald-Welt', () => {
       if (id === 'jungspecht') expect(SPECIES[id].roost, id).toBe(SPECHT_PEEK);
       else expect(SPECIES[id].roost, id).toBeUndefined();
     }
-    expect(Object.keys(pack.models ?? {})).toEqual(WALD_IDS);
-    expect(Object.keys(pack.outlines ?? {})).toEqual(WALD_IDS);
+    // dazu der alte Specht (Aufgabe 9): wie die jungen Spechte, seine Größe aus `Species.scale`
+    expect(Object.keys(pack.models ?? {})).toEqual([...WALD_IDS, 'specht']);
+    expect(Object.keys(pack.outlines ?? {})).toEqual([...WALD_IDS, 'specht']);
+    expect(SPECIES.specht.parts).toBe(WALD_FINE_MODELS.jungspecht);
+    expect(SPECIES.specht.outline).toBe(WALD_MODELS.jungspecht);
     expect(pack.roosts).toEqual({ jungspecht: SPECHT_PEEK });
   });
 });

@@ -24,6 +24,7 @@ import {
   BERRY,
   BERRY_PILE,
   HITCH,
+  ROOF_TOP,
   STRAW_BALE,
   STRAW_PAD,
   TRAKTOR_PERCH,
@@ -40,6 +41,9 @@ import type { State } from '../../mitwachsen-state';
 import { standHeight, type World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { TRAKTOR, TRAKTOR_SPEC, traktor, traktorBend, type Bend } from './mitwachsen-traktor';
+import { holdOf, torAsleep } from './mitwachsen-traktor-tor';
+import { GATE } from './mitwachsen-traktor-weg';
+import { spechtFlight } from './mitwachsen-specht-look';
 
 /** Kennung des Anhängers, in dem die Figur sitzt (`ride:` trifft das Antippen) */
 export const TRAKTOR_ID = `ride:${TRAKTOR}`;
@@ -319,9 +323,14 @@ export function traktorBodies(state: State, world: World, at: RideAt): readonly 
   const b = r && traktorBend(r);
   if (!r || !b) return [];
   const h: H = (x, y) => standHeight(world, state.openGates, x, y) ?? world.cell(x, y).h;
-  const out = [...halts(r, h), ...berries(state, world, r, at)];
+  const tor = holdOf(r) !== undefined; // die Fahrt der Öffnung (Aufgabe 9): ohne Strohflecken, er kommt nur einmal
+  const out = [...(tor ? [] : halts(r, h)), ...berries(state, world, r, at)];
   const poses = posesOf(state, world, r, b, h, at);
   if (!poses) return out;
+  // der alte Specht auf dem Dach: im Ritual fliegt er ins Spechtloch und bleibt im Nest, zur Bettzeit schläft er
+  const away = tor && (state.heave?.gate === GATE || state.openGates.includes(GATE));
+  const specht = away ? 'weg' : torAsleep(state) ? 'schlaeft' : 'wach';
+  if (away) out.push(...spechtFlight(state, world, at, [poses.tractor.x, poses.tractor.y, poses.tractor.z + ROOF_TOP]));
   const ride = !!own(state);
   const gold = !ride && !ridden(state.packs, TRAKTOR) && !state.dozing?.includes(TRAKTOR);
   const perch = ride && state.animals.some((a) => a.aboard); // Glitzi sitzt vorn auf der Bordwand
@@ -329,9 +338,9 @@ export function traktorBodies(state: State, world: World, at: RideAt): readonly 
   out.push(
     {
       id: TRACTOR_ID,
-      key: TRACTOR_ID,
+      key: specht === 'wach' ? TRACTOR_ID : `${TRACTOR_ID}:${specht}`, // je Bild des Spechts ein eigenes Modell
       ...poses.tractor,
-      parts: tractorParts(),
+      parts: tractorParts(specht),
     },
     {
       id: TRAKTOR_ID,
@@ -367,7 +376,7 @@ export const TRAKTOR_NIGHT: readonly Scored[] = [
 /**
  * Bild und Ton zu einem Ereignis des Traktors (ein anderes Fahrzeug: undefined): beim Einsteigen ein Herz und ein
  * leises Tut, Brummen nur beim Anfahren, zwei Töne beim Ankommen, beim Aussteigen ein Herz (still); Anstoßen, vor einem
- * Tier warten und dagegenlaufen: ein leises Tut; Winken unterwegs still
+ * Tier warten und dagegenlaufen: ein leises Tut; schläft er mit dem Specht, nur „Zzz“ (still); Winken unterwegs still
  */
 export function traktorFx(e: RideEvent): RideFx | undefined {
   if (e.id !== TRAKTOR) return undefined;
@@ -385,6 +394,9 @@ export function traktorFx(e: RideEvent): RideFx | undefined {
     case 'snort':
     case 'leave':
       return { score: TUT };
+    case 'snore':
+      return { score: [], zzz: true }; // schläft mit dem Specht (#147 Aufgabe 9): nur „Zzz“, still
+
     default:
       return { score: [] };
   }

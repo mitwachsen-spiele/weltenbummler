@@ -11,7 +11,7 @@ import { liveOn, wolkenOn, type LiveId } from './mitwachsen-live';
 import { LAVA_BEINGS, LAVA_SPECIES, type LavaBeingId, type LavaSpeciesId } from './mitwachsen-punkt';
 import { LAVA_SWIMMERS } from './mitwachsen-lava';
 import { WOLKEN_BEINGS, WOLKEN_SPECIES, type WolkenBeingId, type WolkenSpeciesId } from './mitwachsen-wolken';
-import { WALD_SPECIES, type WaldSpeciesId } from './mitwachsen-wald';
+import { WALD_BEINGS, WALD_SPECIES, type WaldBeingId, type WaldSpeciesId } from './mitwachsen-wald';
 
 /**
  * Die Gegenden, in fester Reihenfolge: zuerst die Lichtung, dann die Welten hinter ihren Toren (Eis-Welt, Wolkenwelt,
@@ -37,7 +37,7 @@ export type SpeciesId =
   | IceSpeciesId // die Tiere der Eis-Welt stehen in mitwachsen-eis.ts
   | WolkenBeingId // die Tiere der Wolkenwelt in mitwachsen-wolken.ts, dazu Glitzi, ihr Bote (`WOLKEN_BEINGS`)
   | LavaBeingId // die Tiere der Lava-Welt in mitwachsen-lava.ts, dazu Pünktchen, ihr Bote (`LAVA_BEINGS` in mitwachsen-punkt.ts)
-  | WaldSpeciesId // die Tiere der Wald-Welt in mitwachsen-wald.ts (#147 Aufgabe 4; der alte Specht kommt mit Aufgabe 9)
+  | WaldBeingId // die Tiere der Wald-Welt in mitwachsen-wald.ts (#147 Aufgabe 4), dazu der alte Specht, ihr Bote (Aufgabe 9, `WALD_BEINGS`)
   | CaveBeingId; // die Tiere der Höhlenwelt in mitwachsen-hoehle.ts, dazu Tok, ihr Bote (kein Tier der Leiste, `TOK_SPECIES`)
 export type GateTheme = 'eis' | 'sand' | 'wasser' | 'lava' | 'hoehle' | 'wald' | 'wolken' | 'pilze';
 export type GateId = GateTheme; // je Welt genau ein Tor
@@ -275,10 +275,19 @@ export const GATES: readonly Gate[] = [
     leadsTo: 'Höhlenwelt',
     opens: { key: 'tok', after: 'eis' },
   },
-  // Die Wald-Welt „Der Baumwald“ (Plan docs/games/waldwelt.md, #147): bleibt zu, auch mit `?entwickler=wald`, bis
-  // Aufgabe 9 den alten Specht als Schlüssel bringt (dann ein Getter hinter `liveOn('wald')` wie beim Lavator,
-  // `after: 'lava'`)
-  { id: 'wald', theme: 'wald', kind: 'grosstor', region: 'lichtung', leadsTo: 'Wald', opens: 'never' },
+  {
+    id: 'wald',
+    theme: 'wald',
+    kind: 'grosstor',
+    region: 'lichtung',
+    leadsTo: 'Wald',
+    // Die Wald-Welt „Der Baumwald“ (Plan docs/games/waldwelt.md, #147, Aufgabe 9): Der alte Specht klopft das Tor im
+    // Spechtbaum nach der Lava-Welt auf (worlds/wald/mitwachsen-specht.ts, mitwachsen-ritual.ts), nur mit dem Schalter
+    // (`liveOn('wald')`); aus bleibt es zu
+    get opens() {
+      return liveOn('wald') ? { key: 'specht' as const, after: 'lava' as const } : ('never' as const);
+    },
+  },
   {
     id: 'wolken',
     theme: 'wolken',
@@ -606,7 +615,7 @@ export const SPECIES: Record<SpeciesId, Species> = fineSpecies({
   ...WOLKEN_BEINGS,
   ...CAVE_BEINGS,
   ...LAVA_BEINGS,
-  ...WALD_SPECIES,
+  ...WALD_BEINGS,
 });
 
 /** Arten, die frei in der endlosen Landschaft unterwegs sind */

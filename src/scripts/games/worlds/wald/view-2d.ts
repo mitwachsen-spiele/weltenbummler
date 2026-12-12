@@ -19,6 +19,9 @@
 // Abend, Gute Nacht): Sonnenflecken, Blätterwind mit wachsendem Laubhaufen, Herbstregen und Pfützen, Licht im Baumhaus
 // am Abend, das Blatt der guten Nacht (`bodies`), die jungen Spechte ducken sich am Abend in ihre Löcher (`away`), und
 // im Waldbett ruft einmal der Waldkauz „hu-hu“ (`goodNight`, mitwachsen-wald-wetter-look.ts). Alles Wetter ist stumm.
+// Aufgabe 9 (Öffnung): das goldene Blatt in der Nacht auf der Decke (`bodies`), der Specht auf dem Traktor und sein
+// Flug ins Spechtloch (im Bild des Traktors), seine Töne (`heraldFx`), wie weit das Tor im Ritual offen ist (`ajar`) und
+// was ihm fehlt (`lacks`, „Noch nicht“ an der Baumscheibe; mitwachsen-specht-look.ts, mitwachsen-ritual.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -34,6 +37,8 @@ import { traktorBodies, traktorFx, traktorGoodNight } from './mitwachsen-traktor
 import { waldNight, wetterBodies } from './mitwachsen-wald-wetter-look';
 import { duckedAt } from './mitwachsen-wald-wetter';
 import type { World } from '../../mitwachsen-world';
+import { lacks, spechtBodies, spechtFx } from './mitwachsen-specht-look';
+import { waldAjar } from './mitwachsen-ritual';
 
 /** Die Welt, die das Bild zuletzt zeichnete: `away` fragt nur nach dem Feld (die Spechte ducken sich am Abend) */
 let shown: World | undefined;
@@ -59,7 +64,7 @@ export const view: View2D = {
   frame: waldFrame, // der Riesenbaum im Bild, vom Bett und vom Ringweg aus (2D und 3D, mitwachsen-wald-blick.ts)
   // Eicheln im Futtertrog (Aufgabe 4); Klanghölzer, Rindenschiffchen und die Antworten der Orte (Aufgabe 5); die
   // Eichelgondel (Aufgabe 6); der Traktor mit Strohflecken, Strohballen und Beeren im Futtertrog (Aufgabe 7); Wetter,
-  // Licht im Baumhaus und das Blatt der guten Nacht (Aufgabe 8)
+  // Licht im Baumhaus und das Blatt der guten Nacht (Aufgabe 8); das goldene Blatt, wenn der Specht fällig wird (Aufgabe 9)
   bodies: (state, world, at) => {
     shown = world;
     return [
@@ -68,6 +73,7 @@ export const view: View2D = {
       ...orteBodies(state, world, at),
       ...gondelBodies(state, world, at),
       ...traktorBodies(state, world, at),
+      ...spechtBodies(state, world, at),
     ];
   },
   ambient: (world, state) => kroneSound.ambient(world, state), // die Höhepunkte der Gondel unterwegs
@@ -79,4 +85,7 @@ export const view: View2D = {
   goodNight: (state, world) => waldNight(state, world) ?? traktorGoodNight(state, world),
   // am Abend ducken sich die jungen Spechte in ihre Löcher im Riesenbaum (Aufgabe 8)
   away: (x, y) => !!shown && duckedAt(shown, x, y),
+  heraldFx: (e) => spechtFx(e), // der alte Specht (Aufgabe 9)
+  ajar: (state, reduced) => waldAjar(state, reduced), // das Tor im Spechtbaum im Ritual (Aufgabe 9)
+  lacks, // „Noch nicht“ an der Baumscheibe: eine Art, sonst der alte Specht (Aufgabe 9)
 };

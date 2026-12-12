@@ -28,7 +28,9 @@ import { sledOnLichtung } from '../../mitwachsen-ride-sled';
 import { CIRCLE, STANDS, STOP_REACH, nearest, portalStand } from '../../mitwachsen-ride-stand';
 export { STOP_REACH };
 import { withRiddenAlways } from '../../mitwachsen-ride-save';
-import type { RideRoute, Vehicle } from '../../mitwachsen-rider';
+import type { RideRoute, Rider, Vehicle } from '../../mitwachsen-rider';
+import { spechtOf, withSpecht } from '../../mitwachsen-specht-save';
+import { holdOf, torAsleep, torBed, torOn, torRoute } from './mitwachsen-traktor-tor';
 import { line } from '../../mitwachsen-worldpath';
 import type { GatePlace, World } from '../../mitwachsen-world';
 import {
@@ -39,6 +41,7 @@ import {
   WIDE,
   bendOf,
   boxOf,
+  rememberBend,
   drivable,
   heightAt,
   padOf,
@@ -48,6 +51,7 @@ import {
   tightest,
   treeFrom,
 } from './mitwachsen-traktor-weg';
+export { traktorBend, type Bend } from './mitwachsen-traktor-weg';
 
 /** Seine Kennung */
 export const TRAKTOR: RideId = 'traktor';
@@ -62,12 +66,6 @@ export const SEATS = 8;
 const SEAT_REACH = 6;
 
 const cheb = (a: Point, b: Point) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
-
-/** Der Bogen einer Strecke und je Feld die Stelle darauf (`cellsAlong`); das Bild liest ihn (`traktorBend`) */
-export type Bend = { curve: Curve; arcs: readonly number[] };
-const bends = new WeakMap<RideRoute, Bend>();
-/** Der Bogen, dem die Strecke `r` folgt (undefined: keine Strecke des Traktors) */
-export const traktorBend = (r: RideRoute): Bend | undefined => bends.get(r);
 
 /** Ist p ein Platz für einen Halt: 3 × 3 befahrbar, eben bis auf eine Stufe, kein Wasser daneben? */
 function padFree(world: World, p: Point): boolean {
@@ -468,18 +466,46 @@ function routeOf(
     ...(slow.length && { slow: { at: slow, width: SLOW_WIDTH } }),
     both: true, // langsam in jeder engen Kurve, hin wie zurück
   };
-  bends.set(r, { curve, arcs });
+  rememberBend(r, { curve, arcs });
   return r;
 }
 
 /**
  * Der Traktor für die Fahr-Engine (`pack.rules.vehicle`): Strecke nur bei offenem Tor im Spechtbaum, vom ersten Besuch
- * an da (`always`), nach der ersten Fahrt gemerkt (`gefahren`, `withRiddenAlways`)
+ * an da (`always`), nach der ersten Fahrt gemerkt (`gefahren`, `withRiddenAlways`). Seit Aufgabe 9 die Fahrt der
+ * Öffnung (mitwachsen-traktor-tor.ts): Solange der alte Specht fällig ist (`torOn`), steht er morgens neben dem Bett, in
+ * dem das Kind einschlief, und fährt nur hin, über die Baumscheibe (dort hält er, bis das Ritual vorbei ist, `hold`)
+ * bis an seinen Halt am Waldbett; nachts steht er nicht am Bett (dort segelt das goldene Blatt), am Abend schläft er
+ * mit dem Specht (`asleep`). Angekommen ist die Wald-Welt offen (Stufe `offen`), und er pendelt
  */
 export const traktor: Vehicle = {
   spec: TRAKTOR_SPEC,
-  route: (world, s) => (s.openGates.includes(GATE) ? traktorRoute(world) : undefined),
+  route(world, s) {
+    if (torOn(s)) {
+      const r = s as Partial<Rider> & Pick<Rider, 'packs'>;
+      const bett = torBed(r);
+      if (!bett || (r.sleeping && r.ride?.id !== TRAKTOR)) return undefined;
+      return torRoute(world, bett, traktorRoute(world)?.stops.home);
+    }
+    return s.openGates.includes(GATE) ? traktorRoute(world) : undefined;
+  },
+  // die Fahrt der Öffnung hält unterwegs einmal: auf der Baumscheibe, bis der Specht das Tor aufgeklopft hat
+  depart(s, world) {
+    const r = torOn(s) ? traktor.route(world, s) : undefined;
+    return !!r && holdOf(r) !== undefined;
+  },
+  hold(s, world) {
+    const r = traktor.route(world, s);
+    const at = r && holdOf(r);
+    return at !== undefined && (!s.openGates.includes(GATE) || s.heave?.gate === GATE) ? at : undefined;
+  },
+  asleep: (s) => torAsleep(s),
   landed(s) {
     s.packs = withRiddenAlways(s.packs, TRAKTOR);
+    // die Fahrt der Öffnung (der Specht war fällig, das Tor ging unterwegs auf; die Figur ist schon ausgestiegen)
+    if (spechtOf(s.packs)?.stage !== 'faellig' || !s.openGates.includes(GATE)) return;
+    // angekommen am Waldbett: Die Wald-Welt ist offen, er steht an seinem Halt dort und pendelt ab jetzt
+    s.packs = withSpecht(s.packs, { stage: 'offen' });
+    s.docked = { ...s.docked, [TRAKTOR]: 'home' };
   },
 };

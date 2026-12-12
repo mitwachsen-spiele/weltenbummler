@@ -86,6 +86,19 @@ export const lavaWanted = (s: Pick<Need, 'openGates' | 'met'> & Partial<Pick<Nee
   allMet({ openGates: s.openGates, met: s.met ?? [], garden: s.garden }, OPENING.lava);
 
 /**
+ * Auslöser der Wald-Welt (#147 Aufgabe 9, Plan docs/games/waldwelt.md, Entwurf B „Auslöser“): Kann der alte Specht kommen?
+ * Sein Schlüssel ist im Spiel (`keyInPlay`: nur mit dem Schalter `WALD_LIVE` oder `?entwickler=wald`, nach der
+ * Lava-Welt), das Tor im Spechtbaum ist zu und jede Art der erreichten Gegenden getroffen, Wolken- und Lava-Welt
+ * eingeschlossen (`OPENING.wald`; die Lavaschwimmer zählen auch vom Topfboot aus). Dann holt das Spiel das Paket der
+ * Wald-Welt schon vor ihrem Tor (`Packs.want`), damit der Specht beim nächsten Einschlafen in jedem Bett fällig werden
+ * kann (worlds/wald/mitwachsen-specht.ts)
+ */
+export const waldWanted = (s: Pick<Need, 'openGates' | 'met'> & Partial<Pick<Need, 'garden'>>): boolean =>
+  keyInPlay('wald', s.openGates) &&
+  !s.openGates.includes('wald') &&
+  allMet({ openGates: s.openGates, met: s.met ?? [], garden: s.garden }, OPENING.wald);
+
+/**
  * Braucht das Spiel das Paket der Fahrzeuge (worlds/fahrt/: die Fahr-Engine)? Sobald es ein Fahrzeug geben kann: Das
  * Eistor ist offen (der Schlitten; die Bahn kommt erst danach, `bahnWanted`). Ohne es fährt nichts, zu Fuß geht alles
  */

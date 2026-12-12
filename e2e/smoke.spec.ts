@@ -3288,6 +3288,121 @@ test('Spiel: Traktor fährt vom Waldbett auf die Lichtung, ohne Fehler', { tag: 
   expect(errors).toEqual([]);
 });
 
+// Öffnung der Wald-Welt (#147 Aufgabe 9) über den Entwickler-Schalter (`?entwickler=wald&specht=1`: der alte Specht ist
+// fällig, die Figur wacht im Lichtungsbett auf): Daneben wartet der Traktor mit dem Specht auf dem Dach (ohne
+// Strohfleck); in den Anhänger hinein, er fährt über die Lichtung und hält auf der Baumscheibe vor dem Tor im
+// Spechtbaum, der Specht klopft das Tor auf (das Ritual läuft, die Figur sitzt auf der Baumscheibe), dann fährt er durch
+// den Stamm bis an seinen Halt am Waldbett; die Figur steigt in der Wald-Welt aus, das Tor ist offen; 2D und 3D;
+// gespeichert wird im Entwickler-Schalter nichts
+test(
+  'Spiel: Traktor fährt vom Bett über die Baumscheibe ins Waldbett, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Body = { id: string; key: string; x: number; y: number; seat?: true };
+    type Game = {
+      world: {
+        cell(x: number, y: number): { plate?: string; solid: boolean; deco: string | null };
+        realm(x: number, y: number): string;
+      };
+      state: {
+        player: { x: number; y: number; dir: string };
+        openGates: string[];
+        heave?: { gate: string };
+        ride?: { id: string };
+        packs: Record<string, unknown>;
+      };
+      rides: readonly Body[];
+      apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+      lift(): void;
+      r3d: unknown;
+    };
+    const game = await openGame(page, { clock: true, dev: 'wald&specht=1' });
+    const webgl = await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 5);
+    await render(page, 2);
+    const parked = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const trailer = el.rides.find((r) => r.id === 'ride:traktor');
+      const tractor = el.rides.find((r) => r.id === 'ride:traktor:zug');
+      return trailer && tractor
+        ? {
+            at: [trailer.x, trailer.y] as [number, number],
+            realm: el.world.realm(trailer.x, trailer.y),
+            straw: el.rides.some((r) => r.id.startsWith('traktor:stroh')),
+            specht: tractor.key === 'ride:traktor:zug', // wach auf dem Dach
+          }
+        : null;
+    });
+    expect(parked).toMatchObject({ realm: 'lichtung', straw: false, specht: true });
+    // neben den Anhänger stellen, zu ihm schauend, und hineinlaufen
+    const beside = await game.evaluate((node, [sx, sy]) => {
+      const el = node as unknown as Game;
+      const tractor = el.rides.find((r) => r.id === 'ride:traktor:zug')!;
+      const dirs: [string, number, number][] = [
+        ['e', 1, 0],
+        ['w', -1, 0],
+        ['s', 0, 1],
+        ['n', 0, -1],
+      ];
+      for (const [dir, dx, dy] of dirs) {
+        const [px, py] = [sx - dx, sy - dy];
+        const c = el.world.cell(px, py);
+        if (c.solid || c.deco || el.world.realm(px, py) !== 'lichtung') continue;
+        if (Math.hypot(px - tractor.x, py - tractor.y) < 0.9) continue;
+        el.state = { ...el.state, player: { x: px, y: py, dir } };
+        el.lift();
+        return dir;
+      }
+      return null;
+    }, parked!.at);
+    expect(beside).not.toBeNull();
+    await ticks(page, 2);
+    await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d, fresh: true }), beside!);
+    let rode = false;
+    let onDisc = false;
+    for (let i = 0; i < 90; i++) {
+      await ticks(page, 10);
+      await render(page);
+      const now = await game.evaluate((node) => {
+        const el = node as unknown as Game;
+        const { x, y } = el.state.player;
+        return {
+          ride: el.state.ride?.id ?? null,
+          seat: !!el.rides.find((r) => r.id === 'ride:traktor')?.seat,
+          disc: el.state.heave?.gate === 'wald' && el.world.cell(x, y).plate === 'wald',
+        };
+      });
+      rode ||= !!now.ride && now.seat;
+      onDisc ||= now.disc;
+      if (!now.ride && i > 3) break;
+    }
+    expect(rode).toBe(true);
+    expect(onDisc).toBe(true); // das Ritual lief, während der Anhänger auf der Baumscheibe stand
+    await ticks(page, 15); // aussteigen
+    await render(page, 2);
+    expect(
+      await game.evaluate((node) => {
+        const el = node as unknown as Game;
+        const { x, y } = el.state.player;
+        return {
+          ride: el.state.ride?.id ?? null,
+          realm: el.world.realm(x, y),
+          open: el.state.openGates.includes('wald'),
+          stage: (el.state.packs.wald as { specht?: { stage?: string } } | undefined)?.specht?.stage,
+        };
+      }),
+    ).toEqual({ ride: null, realm: 'wald', open: true, stage: 'offen' });
+    expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Wetter, Abend und Gute Nacht der Wald-Welt (#147 Aufgabe 8) über den Entwickler-Schalter (`?entwickler=wald`, die Figur
 // wacht im Waldbett auf): mitten im Herbstregen fallen Tropfen, im Blätterwind wehen Blätter, sonst wandern Sonnenflecken
 // über den Waldboden; am goldenen Abend sind sie golden, und Fenster und Laterne am Baumhaus leuchten; bei reduzierter
