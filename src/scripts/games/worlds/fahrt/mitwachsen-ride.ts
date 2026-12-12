@@ -19,6 +19,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Der Schlitten“ und „Tok und die Bahn“, Fahren)
 
 import { dip, gait, ramp, seenRest } from '../../../../lib/games/ramp';
+import { holdRamp } from '../../../../lib/games/hold-ramp';
 import { DIRS } from '../../../../lib/games/front';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDE_PRELOAD, alwaysThere, type RideId } from '../../../../data/games/mitwachsen-rides';
@@ -391,12 +392,13 @@ function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
   }
   const cap = ride.stopover === 'ahead' ? c.v.hold?.(s, world, events) : undefined;
   if (ride.stopover === 'ahead' && cap === undefined) ride.stopover = 'done';
-  if (cap !== undefined && ride.pos >= cap - EPS) return; // wartet am Halt unterwegs (Zug: Tok versenkt den Prellbock)
+  // wartet am Halt unterwegs (Zug: Tok versenkt den Prellbock; der Traktor auf der Baumscheibe, #147 Aufgabe 9)
+  if (cap !== undefined && ride.pos >= cap - EPS) return void (ride.held = ride.pos);
   const goal = Math.min(len, cap ?? len);
   // beginnt die Fahrt mitten auf der Strecke (`Ride.from`), schaut der erste Schritt auch auf die Felder bis zum Start:
   // Liegt der Tunnel schon näher als `WARN`, kommt das „Uh-uh“ gleich
   const first = ride.from !== undefined && ride.pos === ride.from.pos;
-  const v = stepAt(c.r, ride, len);
+  const v = stepAt(c.r, ride, len) * holdRamp(ride.pos, cap, ride.held, c.r.ease); // sanft am Halt unterwegs
   const was = ride.pos;
   ride.pos = goal - ride.pos - v < EPS ? goal : ride.pos + v;
   const warn = tunnelAhead(c, ride, first ? i + 1 - WARN : i + 1, Math.floor(ride.pos + EPS), i);

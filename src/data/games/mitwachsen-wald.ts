@@ -108,3 +108,24 @@ export const WALD_SPECIES: { [K in WaldSpeciesId]: SpeciesOf<K> } = {
     parts: [],
   },
 };
+
+/** Die Arten der Wald-Welt und der alte Specht, ihr Bote (Aufgabe 9; kein Tier der Leiste, Schlüssel des Tors im Spechtbaum) */
+export type WaldBeingId = WaldSpeciesId | 'specht';
+
+/**
+ * Der alte Specht (Aufgabe 9, Entwurf A „Der Bote“): Er fährt morgens auf dem Kabinendach des Traktors mit, klopft am
+ * Morgen einmal „tock-tock-tock“ und im Ritual das Tor im Spechtbaum auf. Er zählt nie in der Leiste (keine Art in
+ * `REGIONS`), sein Umriss steht in „Noch nicht“ an der Baumscheibe. Ton wie die jungen Spechte, nur ein Holz-„tock“ (G3);
+ * Modell aus dem Welt-Paket (die jungen Spechte, etwas größer, wie auf dem Dach des Traktors)
+ */
+export const WALD_BEINGS: { [K in WaldBeingId]: SpeciesOf<K> } = {
+  ...WALD_SPECIES,
+  specht: {
+    id: 'specht',
+    name: 'Specht',
+    scale: 1.2,
+    gait: 'flattern',
+    tone: { notes: [196], wave: 'triangle', len: 0.07, gap: 0, gain: 0.14 },
+    parts: [], // Modell aus dem Welt-Paket der Wald-Welt (`SPECHT_MODEL`)
+  },
+};

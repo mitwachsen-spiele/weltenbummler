@@ -208,6 +208,7 @@ export type Ride = {
   laps?: number; // Rundfahrt: so viele Runden kommen noch, die laufende mitgezählt (fehlt: eine)
   was?: number; // Fortschritt vor dem letzten Takt unterwegs: Von dort gleitet das Bild zum neuen (der Glutballon)
   before?: number; // Fortschritt vor dem vorletzten Takt: Das Bild läuft einen halben Takt hinterher (glide-clock.ts)
+  held?: number; // Fortschritt, an dem es zuletzt unterwegs hielt (`Vehicle.hold`): Von dort fährt es sanft wieder an
 };
 
 /**
