@@ -46,6 +46,7 @@ export type Rider = Guided & {
   dozing?: readonly RideId[];
   snored?: { id: RideId; at: number };
   alighted?: { id: RideId; at: number };
+  fetching?: { id: RideId; until: number }; // fährt leer herbei bis zu diesem Takt, so lange steigt niemand ein (Seilzug; nicht gespeichert)
   laps?: Partial<Record<RideId, number>>; // gewählte Runden je Rundfahrt (Zahlensteine; nicht gespeichert, ohne Wahl eine)
   work?: { from: number; to: number; laid?: true }; // ein Bote baut (`Work` in mitwachsen-herald.ts; Bau 2 wartet auf den Zug)
   late?: boolean; // Bettzeit (`State.late`, nur lesen): Die Eichelgondel fährt dann nur noch ihre Runde zu Ende (#147 Aufgabe 8)

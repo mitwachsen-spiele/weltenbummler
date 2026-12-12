@@ -23,7 +23,8 @@ import { stageOf } from '../../mitwachsen-ride-save';
 import { initialState, type State } from '../../mitwachsen-state';
 import { canStep, standHeight } from '../../mitwachsen-world';
 import { bareOf } from '../../test-worlds';
-import { rideRules, rideTicks } from './mitwachsen-ride';
+import { rideRules } from './mitwachsen-ride';
+import { rideTicks } from './mitwachsen-ride-pace';
 
 const [SLED, TRAIN] = [RIDES.find((r) => r.id === 'schlitten')!, RIDES.find((r) => r.id === 'hoehle')!];
 

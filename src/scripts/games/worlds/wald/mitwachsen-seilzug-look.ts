@@ -6,7 +6,8 @@
 // (`liftOf`): Der Korb steigt bzw. sinkt stufenlos, zwischen den Takten gleitet er nach der glatten Uhr (`ridePos`), so
 // weit die Regeln mit sanftem Anziehen und Absetzen fahren; das Kind steht darin, Glitzi sitzt auf dem Korbrand
 // (`spare`). Holt er das Kind auf der anderen Ebene ab (`appear`: in den Regeln ist er sofort dort), fährt er im Bild
-// leer hin, genau so wie mit dem Kind: dasselbe Tempo, sanft anziehen und absetzen (`sweepPos`), ohne feste Dauer; bei
+// leer hin, genau so wie mit dem Kind: dasselbe Tempo, sanft anziehen und absetzen (`sweepPos`), ohne feste Dauer (so
+// lange steigt in den Regeln niemand ein, `Rider.fetching`: Das Bild springt nie von der leeren Fahrt in die Fahrt); bei
 // reduzierter Bewegung steht er gleich dort, und unterwegs springt er in festen Bildern (alle `JUMP` Schritte). Ist sein
 // Rand über der Krone, kommt er in 2D nach allen Reihen (`aloft`), sonst scheint das Laub über ihm durch wie über der
 // Figur. Töne in der C-Pentatonik, leise: das Signal G4 → D5 → G5 beim Anziehen, ein weiches „Plopp“ beim Ankommen,

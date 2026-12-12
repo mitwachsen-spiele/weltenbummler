@@ -3,8 +3,9 @@
 // Vorderseite des Stamms, Boden frei und zu Fuß erreichbar, Galgen auf der Krone), die begehbare Krone (jedes Feld oben
 // erreichbar, am Rand bleibt man stehen, nichts fällt), fahren (hinauf, oben aussteigen, herumlaufen, wieder hinunter;
 // der Korb kommt zur Ebene der Figur; Tiere darunter stören nicht), Glitzi (im Korb auf dem Rand, oben neben dem Kind),
-// Bild für Bild geschmeidig wie Zug und Schlitten (abgetastet je Bild, auch das leere Herbeifahren), Bild in 2D und 3D
-// (Loch und Galgen in der Krone, die Figur oben nicht unter dem Laub) und Töne (Pentatonik, leise, nichts im Takt).
+// Bild für Bild geschmeidig wie Zug und Schlitten (abgetastet je Bild, auch das leere Herbeifahren und gleich danach
+// einsteigen), Bild in 2D und 3D (Loch und Galgen in der Krone, die Figur oben nicht unter dem Laub, oben in 2D in
+// derselben Reihenfolge wie in 3D) und Töne (Pentatonik, leise, nichts im Takt).
 // Ganze Welten: Seeds 1–20 (alle vier Lagen des Tors).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ACTION_GOLD, animalId, type Point } from '../../../../data/games/mitwachsen';
@@ -22,7 +23,7 @@ import {
   seilzugParts,
 } from '../../../../data/games/worlds/wald/mitwachsen-seilzug-model';
 import { DIRS, type Dir } from '../../../../lib/games/front';
-import { seenOf } from '../../mitwachsen-crowns';
+import { deckOrder, seenOf, wideRow } from '../../mitwachsen-crowns';
 import { haltSight, parked } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
 import { withPillion, type RideAt, type RideBody } from '../../mitwachsen-ride-view';
@@ -403,7 +404,8 @@ describe('Seilzug: fahren', () => {
     // weit weg unten: Er bleibt oben
     const far = run({ ...upThere, player: { x: r.stops.home[0], y: r.stops.home[1] + 6, dir: 'n' } }, w, [TICK]);
     expect(far.s.docked?.[SEILZUG]).toBe('out');
-    // oben, der Korb unten (etwa nach einem Laden): Er zieht leer hinauf
+    // oben, der Korb unten (kommt heute nicht vor: oben ist der Korb immer da, `deck` und `docked` werden nicht
+    // gespeichert; die Regel gilt trotzdem für beide Ebenen): Er zieht leer hinauf
     const top = up(w).s;
     const lowered = run({ ...top, docked: { [SEILZUG]: 'home' as const } }, w, [TICK]);
     expect(lowered.s.docked?.[SEILZUG]).toBe('out');
@@ -578,6 +580,35 @@ describe('Seilzug: Bild', () => {
     expect(seilzugBodies(upThere.s, w, { ...AT, now: 5000, reduced: true })[0]!.z).toBe(s.floor);
   });
 
+  it('holt er das Kind ab, steigt es erst ein, wenn er im Bild angekommen ist: Bild für Bild vom Herbeifahren bis oben ohne Sprung', () => {
+    const w = waldWorld(1);
+    const s = shaftOf(w)!;
+    const b = before(awake(w), w);
+    let cur = run({ ...b.s, docked: { [SEILZUG]: 'out' as const } }, w, [TICK]);
+    const appear = own(cur.events).find((e) => e.what === 'appear')!;
+    seilzugFx(appear); // so meldet das Spiel dem Bild das Abholen (`rideFx`)
+    const zs: number[] = [];
+    const tried: string[] = [];
+    let boardedAt = -1;
+    for (let k = 0; k < 80 && (boardedAt < 0 || cur.s.ride); k++) {
+      for (const frac of [0, 0.25, 0.5, 0.75])
+        zs.push(seilzugBodies(cur.s, w, { ...AT, now: 1000 + (k + frac) * 100, frac })[0]!.z);
+      // jeden Takt sofort hinein (ein neuer Druck), bis er sie aufnimmt
+      const step = cur.s.ride ? [TICK] : [{ type: 'move', dir: b.dir, fresh: true } as Cmd, TICK];
+      cur = run(cur.s, w, step);
+      tried.push(...own(cur.events).map((e) => e.what));
+      if (boardedAt < 0 && cur.s.ride) boardedAt = k;
+    }
+    // bis er unten ist, stößt jeder Druck ihn nur an (gedrosselt), dann steigt sie ein
+    expect(tried.slice(0, tried.indexOf('board'))).toContain('nudge');
+    expect(boardedAt).toBeGreaterThan(10);
+    expect(sweepPos(RISE, boardedAt * 100)).toBeUndefined(); // im Bild schon angekommen
+    expect(zs[0]).toBeCloseTo(s.floor + RISE, 1);
+    expect(cur.s.deck?.ride).toBe(SEILZUG); // und oben ausgestiegen
+    smooth(zs); // herab, warten, hinauf: kein Sprung, kein Ruck
+    expect(Math.min(...zs)).toBe(s.floor);
+  });
+
   it('bei reduzierter Bewegung in festen Bildern (`JUMP` Schritte)', () => {
     const w = waldWorld(1);
     const b = before(awake(w), w);
@@ -669,7 +700,7 @@ describe('Seilzug: Bild', () => {
     );
   });
 
-  it('oben auf der Krone liegt die Figur nicht unter Laub: 2D macht für sie kein Laub durchscheinend (sie kommt nach allen Reihen)', () => {
+  it('oben auf der Krone liegt die Figur nicht unter Laub: 2D macht für sie kein Laub durchscheinend (sie kommt nach der Krone)', () => {
     const w = waldWorld(1);
     const top = up(w).s;
     const bodies = new Map([['player', { x: top.player.x, y: top.player.y, z: top.deck!.z, hop: 0 }]]);
@@ -680,6 +711,43 @@ describe('Seilzug: Bild', () => {
     const two = view.bodies!(top, w, AT).filter((b) => b.id === SEILZUG_ID);
     expect(two).toHaveLength(1);
     expect(two[0]!.aloft).toBe(true); // oben im Loch: nach allen Reihen
+  });
+});
+
+describe('Seilzug: oben auf der Krone in 2D wie in 3D', () => {
+  it('hinter dem Galgen kommt sein Pfosten in 2D nach der Figur (in 3D steht er vor ihr), davor nicht; an der Vorderkante die Birnen davor nach ihr; gezeichnet in der Reihe der Krone, nach allem darunter', () => {
+    for (const seed of [1, 2, 9, 42]) {
+      const w = waldWorld(seed);
+      const s = shaftOf(w)!;
+      const deck = crownWalk(w)!;
+      const c = riesenCentre(w)!;
+      const anchor: Point = [c[0] - WALD.tree.trunk / 2, c[1] + WALD.tree.trunk / 2 - 1];
+      const boxes = waldWide(w, w.cell(...anchor), ...anchor)!;
+      const wides = [{ row: wideRow(anchor[1], boxes), boxes }];
+      const post = gallowsBoxes(s.at[0], s.at[1], s.post[0], s.post[1], deck.z)[1]!;
+      const behind: Point = [s.at[0], s.at[1] - 2];
+      expect(deck.cells.has(key(behind)), `Seed ${seed}`).toBe(true);
+      const back = deckOrder(wides, { x: behind[0], y: behind[1], z: deck.z });
+      // 3D: Der Pfosten steht weiter vorn (im Süden), über ihre Füße hinaus hoch, im selben Streifen
+      expect(post[1]).toBeGreaterThan(behind[1] + 1);
+      expect(post[0] < behind[0] + 0.7 && post[0] + post[3] > behind[0] + 0.3).toBe(true);
+      expect(back.after, `Seed ${seed}`).toContainEqual(post);
+      expect(back.row).toBe(wides[0]!.row); // nach der Krone und allem darunter
+      // vor dem Loch steht nichts vom Galgen vor ihr
+      const ahead = [1, 2, 3].map((d): Point => [s.at[0], s.at[1] + d]).find((p) => deck.cells.has(key(p)))!;
+      const front = deckOrder(wides, { x: ahead[0], y: ahead[1], z: deck.z });
+      expect(front.after).not.toContainEqual(post);
+      // ganz vorn am Rand: die Birnen an der Vorderkante kommen nach ihr, Laub (Büschel) nicht
+      const rim = [...deck.cells]
+        .map((k) => k.split(',').map(Number) as unknown as Point)
+        .filter(([x]) => x === ahead[0])
+        .sort((p, q) => q[1] - p[1])[0]!;
+      const edge = deckOrder(wides, { x: rim[0], y: rim[1], z: deck.z });
+      expect(edge.after.some((q) => q[8] === 'glow')).toBe(true);
+      expect(edge.after.some((q) => q[8] === 'see')).toBe(false);
+    }
+    // ohne Krone unter ihr: in ihrer eigenen Reihe, nichts danach
+    expect(deckOrder([], { x: 3, y: 7.4, z: 5 })).toEqual({ row: 8, after: [] });
   });
 });
 

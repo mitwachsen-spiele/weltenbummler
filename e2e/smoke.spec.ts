@@ -3045,7 +3045,7 @@ test(
         withFigure[i + 2]! - without[i + 2]!,
       );
     expect(apart / 81, JSON.stringify({ hidden })).toBeGreaterThanOrEqual(30);
-    if (!webgl) expect(hidden).not.toContain('player'); // in 2D nicht unter dem Laub: nach allen Reihen gezeichnet
+    if (!webgl) expect(hidden).not.toContain('player'); // in 2D nicht unter dem Laub: nach der Krone gezeichnet
     // bis an den Rand (nach vorn, vom Stamm weg): Dort bleibt sie oben stehen
     await game.evaluate(
       (node, p) => {

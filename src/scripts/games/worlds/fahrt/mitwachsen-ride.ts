@@ -18,10 +18,11 @@
 // wenn die Figur am leeren Halt steht. Liegt ein Halt oben auf einer begehbaren Ebene (`RideRoute.deck`, der Seilzug
 // auf die flache Krone des Riesenbaums, #161 Aufgabe B3), steigt die Figur dort auf die Ebene aus und geht oben nur über
 // deren Felder (`deckMove`), bis sie oben wieder einsteigt; ein Halt antwortet nur auf der Ebene, auf der die Figur ist.
+// Tempo und Dauer einer Fahrt rechnet mitwachsen-ride-pace.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Der Schlitten“ und „Tok und die Bahn“, Fahren)
 
-import { dip, gait, ramp, seenRest } from '../../../../lib/games/ramp';
 import { holdRamp } from '../../../../lib/games/hold-ramp';
+import { emptyTicks, speedOf, stepAt } from './mitwachsen-ride-pace';
 import { DIRS } from '../../../../lib/games/front';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDE_PRELOAD, alwaysThere, type RideId } from '../../../../data/games/mitwachsen-rides';
@@ -123,30 +124,6 @@ function due(c: Ctx, s: Rider, world: World, events: RideEvents) {
   clear(c, s, world, at, events);
 }
 
-/** So weit (Faktor) darf eine lange Strecke in 20 s über das Tempo gehen; noch länger, dauert die Fahrt länger (Seed 221) */
-export const LONG = 1.1;
-
-/**
- * Dauer einer Fahrt in Takten, in `ticks` gehalten (15–20 s): mit Tempo (`spec.pace`, der Zug) Länge / Tempo, das
- * Tempo ist also die Höchstgeschwindigkeit (eine kurze Strecke, etwa bis zum Prellbock in der Bucht, fährt langsamer;
- * eine lange darf in 20 s bis `LONG` darüber, eine noch längere, wenn die Grotte sehr weit weg liegt wie in Seed 221,
- * dauert länger als 20 s, schneller fährt sie nie); sonst Länge × 1,5 (der Schlitten)
- */
-export function rideTicks(spec: Pick<Vehicle['spec'], 'ticks' | 'pace'>, len: number): number {
-  const [lo, hi] = spec.ticks;
-  const cap = spec.pace ? Math.max(hi, Math.ceil(len / (spec.pace * LONG))) : hi;
-  return Math.min(cap, Math.max(lo, Math.round(spec.pace ? len / spec.pace : len * 1.5)));
-}
-
-/**
- * Tempo einer Fahrt ab Fortschritt `pos` auf der Strecke `r`: aus der Restlänge, damit auch eine Fahrt, die mitten auf
- * der Strecke beginnt (`Vehicle.onward`), in `ticks` bleibt; die Dauer aus der sichtbaren Restlänge (`RideRoute.seen`)
- */
-function speedOf(spec: Vehicle['spec'], r: RideRoute, pos: number): number {
-  const rest = r.path.length - 1 - pos;
-  return rest / rideTicks(spec, r.seen ? seenRest(r.seen, pos) : rest);
-}
-
 /** Erste Heimfahrt eines Fahrzeugs, das erst danach auf der Lichtung hält (Schlitten, `spec.out` `'fest'`; nie eine Schleife) */
 const firstHome = (c: Ctx, s: Rider) => stageOf(s.packs, c.id) === 'bereit' && c.v.spec.out === 'fest';
 
@@ -234,6 +211,12 @@ function nudge(c: Ctx, s: Rider, at: Parked, events: RideEvents) {
   events.push(ev(c, 'nudge', at.seat));
 }
 
+/**
+ * Fährt es noch leer herbei (`Rider.fetching`, `call`: der Korb des Seilzugs von der anderen Ebene)? Bis es im Bild
+ * angekommen ist, steigt niemand ein (Antippen und Hineinlaufen stoßen es nur an), sonst spränge das Bild
+ */
+const fetching = (c: Ctx, s: Rider) => s.fetching?.id === c.id && s.tick < s.fetching.until;
+
 /** Gerade aus ihm ausgestiegen (`RideSpec.tapCalm`, Glitzi #73): Antippen stupst nur an, ein neuer Pfeil steigt ein */
 const calm = (c: Ctx, s: Rider) =>
   !!c.v.spec.tapCalm && s.alighted?.id === c.id && s.tick - s.alighted.at < c.v.spec.tapCalm;
@@ -246,7 +229,7 @@ function atStop(c: Ctx, s: Rider, world: World, at: Parked, cmd: MoveCmd, events
   const p = s.player;
   if (cmd.tap) {
     if (cheb(p.x, p.y, ...at.seat) > TAP_REACH) return true; // Laufen per Antippen gibt es nicht
-    if (calm(c, s)) nudge(c, s, at, events);
+    if (calm(c, s) || fetching(c, s)) nudge(c, s, at, events);
     else board(c, s, world, at, events);
     return true;
   }
@@ -257,7 +240,7 @@ function atStop(c: Ctx, s: Rider, world: World, at: Parked, cmd: MoveCmd, events
   if (!seat && tx === at.pull[0] && ty === at.pull[1]) events.push(ev(c, 'snort', at.pull));
   else if (!seat)
     events.push({ type: 'bump' }); // Laternenpfahl
-  else if (cmd.fresh) board(c, s, world, at, events);
+  else if (cmd.fresh && !fetching(c, s)) board(c, s, world, at, events);
   else nudge(c, s, at, events);
   return true;
 }
@@ -265,7 +248,9 @@ function atStop(c: Ctx, s: Rider, world: World, at: Parked, cmd: MoveCmd, events
 /**
  * Ein Spielgerät zwischen zwei Halten (`RideSpec.ferry`, Trage-Wölkchen): Steht die Figur höchstens `TAP_REACH` Felder
  * vom leeren Halt (und näher an ihm), schwebt es leer hinüber: In den Regeln steht es sofort dort (`docked`, so sitzt das
- * Kind nie auf der falschen Seite fest), das Bild lässt es herbeischweben (`appear` mit `from`). Liefert, wo es steht
+ * Kind nie auf der falschen Seite fest), das Bild lässt es herbeischweben (`appear` mit `from`). Halte übereinander (der
+ * Seilzug) kommen zur Ebene der Figur; einsteigen geht dort erst, wenn er im Bild angekommen ist (`fetching`). Liefert,
+ * wo es steht
  */
 function call(c: Ctx, s: Rider, at: Parked, events: RideEvents): Parked {
   const there = stopsOf(c.r)[at.end === 'home' ? 'out' : 'home'];
@@ -275,6 +260,8 @@ function call(c: Ctx, s: Rider, at: Parked, events: RideEvents): Parked {
   const away = c.r.deck ? level(c, s, at.end) : far >= cheb(x, y, ...at.seat);
   if (far > TAP_REACH || away) return at;
   s.docked = { ...s.docked, [c.id]: there.end };
+  // übereinander fährt das Bild ihn leer herbei wie eine Fahrt (`emptyTicks`): bis dahin steigt niemand ein (`fetching`)
+  if (c.r.deck) s.fetching = { id: c.id, until: s.tick + emptyTicks(c.v.spec, c.r) + 1 };
   events.push(ev(c, 'appear', there.seat, { from: at.seat }));
   return there;
 }
@@ -375,19 +362,6 @@ function tunnelAhead(c: Ctx, ride: Ride, from: number, to: number, here = from):
 function passBy(c: Ctx, s: Rider, world: World, was: number, events: RideEvents) {
   if (s.ride!.feast) cheer(c, s, world, events, false);
   c.v.pass?.(s, world, was, events);
-}
-
-/**
- * So weit fährt es in diesem Takt: sein Tempo, sanft anfahren und ankommen (`RideRoute.ease`), im Bild gleichmäßig
- * (`RideRoute.seen`: der Glutballon), an langsamen Stellen weich langsamer (`RideRoute.slow`: das Topfboot an seinen
- * Höhepunkten, der Traktor in engen Kurven). Mit `RideRoute.both` (der Traktor, #147 Aufgabe 7) gelten `seen` und
- * `slow` vom Halt `home` aus gezählt auch heim (rückwärts auf `path`): Dort zählt das Feld, auf dem es gerade fährt
- */
-function stepAt(r: RideRoute, ride: Ride, len: number): number {
-  // heim (`both` nur bei einem Pendel): das Feld vor ihm, vom Halt `home` aus gezählt
-  const at = r.both && ride.to === 'home' ? Math.max(0, len - ride.pos - 1e-3) : ride.pos;
-  const slow = r.slow ? dip(at, r.slow.at, r.slow.width) : 1;
-  return ride.speed * ramp(ride.pos, len, r.ease) * gait(r.seen, at) * slow;
 }
 
 /** Ein Takt unterwegs: hält vor Tieren, sonst ein Stück weiter; Tunnel, Wechsel der Gegend, Winken am Weg, Ankunft */
