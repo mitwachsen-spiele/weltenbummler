@@ -3,9 +3,10 @@
 // des Blätterdachs, oben an seiner Kante (ein dunkles Kabel ganz außen, daneben je Kante eines Randfelds eine Birne),
 // je eine kurze Kette hängt unter den drei Ästen. Die Birnen reihum in Rot, Gelb, Grün, Blau, Rosa und Violett
 // (`WALD_COLORS.lights`; Rot ist für Lichter und Äpfel seit #161 erlaubt). Sie leuchten aus sich selbst (Art `'glow'`:
-// in 3D im Leuchtmaterial, das nicht dunkler wird, wenn es Abend wird; in 2D scharf), jede zweite am Rand und die
-// mittlere unter jedem Ast mit weichem Schein (`halo`), der am Abend und in der Nacht kräftiger wird (`haloAlpha` in
-// mitwachsen-halo.ts). Nichts blinkt: Die Quader hängen von keiner Zeit ab und werden einmal gebaut (2D: ein Bild im
+// in 3D im Leuchtmaterial, das nicht dunkler wird, wenn es Abend wird; in 2D scharf), jede zweite am Rand mit weichem
+// Schein (`halo`), der am Abend und in der Nacht kräftiger wird (`haloAlpha` in mitwachsen-halo.ts). Die Birnen unter
+// den Ästen leuchten ohne Schein: Sie hängen unter dem Dach, und der Durchgang der Leuchten malt über das fertige Bild
+// und weiß nichts vom Dach (`standing` in mitwachsen-halo.ts), ihr Schein läge sonst als Fleck auf dem Laub. Nichts blinkt: Die Quader hängen von keiner Zeit ab und werden einmal gebaut (2D: ein Bild im
 // Cache, 3D: im Stück des Felds), es gibt keinen Takt und kein Schimmern, also auch nichts, was bei reduzierter
 // Bewegung anhalten müsste. Alles liegt in den Feldern unter der Krone (Nebel und Hülle wie das Dach), stößt an das
 // Laub, statt hineinzustecken, und bleibt unter 0,2 Blöcken über der Oberseite (Aufgabe B3 läuft dort). Rein (ohne DOM
@@ -97,7 +98,7 @@ export const BRANCH_BULBS = 3;
 
 /**
  * Kurze Kette unter einem Ast (ein Quader aus Rinde, längs quer oder nach vorn): das Kabel an seiner Unterseite entlang,
- * darunter `BRANCH_BULBS` Birnen; die mittlere mit Schein, die Farben reihum ab `from`
+ * darunter `BRANCH_BULBS` Birnen ohne Schein (das Dach davor verdeckt ihn nicht, siehe oben), die Farben reihum ab `from`
  */
 function branchLights([x, y, z, w, d]: Box, from: number): Box[] {
   const cord = C.lightCord;
@@ -113,7 +114,7 @@ function branchLights([x, y, z, w, d]: Box, from: number): Box[] {
     const t = ((k + 0.5) / BRANCH_BULBS) * len - BULB.w / 2;
     const color = C.lights[(from + k) % C.lights.length]!;
     const [bx, by] = along ? [x + t, my - BULB.w / 2] : [mx - BULB.w / 2, y + t];
-    res.push([bx, by, z - CORD - BULB.h, BULB.w, BULB.w, BULB.h, color, color, 'glow', k % 2 ? LIT : BARE]);
+    res.push([bx, by, z - CORD - BULB.h, BULB.w, BULB.w, BULB.h, color, color, 'glow', BARE]);
   }
   return res;
 }

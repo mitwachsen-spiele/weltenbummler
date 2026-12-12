@@ -8,7 +8,8 @@ import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { ACTION_GOLD } from '../../../../data/games/mitwachsen';
 import { WALD, WALD_COLORS } from '../../../../data/games/worlds/wald/mitwachsen-wald';
 import { HALO_LIMIT, haloCompact } from '../../../../lib/games/shade';
-import { projection, type HaloAt } from '../../../../lib/games/front';
+import { paintWith, projection, type HaloAt } from '../../../../lib/games/front';
+import { drawLater } from '../../mitwachsen-fine-2d';
 import { haloAlpha } from '../../mitwachsen-halo';
 import { Geo } from '../../mitwachsen-geo';
 import { drawBox, type Box } from '../../mitwachsen-view';
@@ -96,8 +97,11 @@ describe('Lichterketten: bunt, auch Rot (#161 Aufgabe B2)', () => {
     expect(bulbs.filter((b) => b[2] < 0)).toHaveLength(3 * BRANCH_BULBS);
   });
 
-  it('der weiche Schein: jede zweite Birne am Rand, die mittlere unter jedem Ast, jede Farbe dabei; höchstens 40 Leuchten', () => {
+  it('der weiche Schein: jede zweite Birne am Rand, jede Farbe dabei, keine unter den Ästen; höchstens 40 Leuchten', () => {
     const lit = bulbs.filter(halo);
+    // unter dem Dach kein Schein: Der Durchgang der Leuchten malt über das Bild und kennt das Dach davor nicht
+    expect(bulbs.filter((b) => b[2] < 0 && halo(b))).toEqual([]);
+    expect(lit.length).toBe(bulbs.filter((b) => b[2] >= THICK - EPS).length / 2);
     for (const b of lit) expect(haloCompact(b[3], b[4], b[5])).toBe(true);
     expect(lit.length).toBeLessThanOrEqual(40);
     expect(lit.length).toBeLessThan(HALO_LIMIT / 1.5); // Laterne, Baumhaus, Glitzi und Eicheln behalten ihre Leuchten
@@ -216,6 +220,27 @@ describe('Lichterketten in der gebauten Welt (Seed 1), 2D und 3D', () => {
     const pen = { face: noop, halo: (h: HaloAt) => void got.push(h) };
     const P = projection(0, 0, 590, 410, 1);
     for (const b of wide) drawBox(ctx, P, b, pen);
+    const lit = wide.filter((b) => isBulb(b) && halo(b));
+    expect(got.length).toBe(lit.length);
+    expect(new Set(got.map((h) => h.color))).toEqual(new Set(lit.map((b) => b[6])));
+  });
+
+  it('2D zeichnet die Birnen im großen Ding scharf (ohne Maler, wie in 3D), meldet aber ihren Schein', () => {
+    // wie `laterRow` in mitwachsen-render.ts das große Ding zeichnet (einzeln oder ins Bild des Caches): `drawLater`
+    let faces = 0;
+    const got: HaloAt[] = [];
+    const noop = () => undefined;
+    const ctx = new Proxy({}, { get: () => noop, set: () => true }) as unknown as CanvasRenderingContext2D;
+    const painter = { face: () => void faces++, halo: noop };
+    paintWith(ctx, painter); // der Maler des Kontexts, wie im Spiel
+    const P = projection(0, 0, 590, 410, 1);
+    for (const b of wide) {
+      const before = faces;
+      drawLater(ctx, P, b, { halo: (h: HaloAt) => void got.push(h) });
+      if (isBulb(b)) expect(faces, 'Birne ohne Maler').toBe(before);
+      else expect(faces, 'Laub und Kabel fein').toBeGreaterThan(before);
+    }
+    paintWith(ctx, null);
     const lit = wide.filter((b) => isBulb(b) && halo(b));
     expect(got.length).toBe(lit.length);
     expect(new Set(got.map((h) => h.color))).toEqual(new Set(lit.map((b) => b[6])));

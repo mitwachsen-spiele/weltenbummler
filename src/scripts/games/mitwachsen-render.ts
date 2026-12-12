@@ -102,8 +102,8 @@ import {
   Sprites,
   boxesExtent,
   contactShadow,
+  drawLater,
   edgeShade,
-  glowHalo,
   modelExtent,
 } from './mitwachsen-fine-2d';
 import { HaloPass, type HaloLit, type HaloView } from './mitwachsen-halo';
@@ -357,8 +357,7 @@ export class Renderer {
     for (const b of this.later)
       if (Math.ceil(b[1] + b[4] - 1e-6) - 1 === y) {
         ctx.globalAlpha = b[8] === 'see' ? Math.min(roofAlpha([b], this.roofAt), this.seeAlpha(b, y)) : 1;
-        drawBox(ctx, P, b, b[8] === 'sway' || b[8] === 'glow' ? null : undefined); // Leuchtschrift, Lichtpunkte: scharf
-        if (b[8] === 'glow') glowHalo(this.fine, b); // scharf, leuchtet aber weich in den Raum wie in 3D
+        drawLater(ctx, P, b, this.fine); // Leuchtschrift, Lichtpunkte: scharf, mit weichem Schein
         ctx.globalAlpha = 1;
       }
     for (const { row, boxes, key, at } of this.wide) {
@@ -371,7 +370,7 @@ export class Renderer {
         boxes.forEach((b, i) => {
           // `seeAlpha` merkt, wer darunter liegt (`ghosts`); die Deckkraft steht schon in `alphas`
           ctx.globalAlpha = b[8] === 'see' ? Math.min(alphas[i]!, this.seeAlpha(b, y)) : alphas[i]!;
-          drawBox(ctx, P, b);
+          drawLater(ctx, P, b, this.fine); // Birnen der Lichterketten scharf wie in `later`
         });
         ctx.globalAlpha = 1;
         continue;
@@ -383,8 +382,8 @@ export class Renderer {
         key,
         at,
         boxesExtent(boxes, at),
-        (cc, Q) => {
-          for (const b of boxes) drawBox(cc, Q, b);
+        (cc, Q, pen) => {
+          for (const b of boxes) drawLater(cc, Q, b, pen); // der Schein der Birnen geht an das Bild (`pen`)
         },
         this.fine,
       );
