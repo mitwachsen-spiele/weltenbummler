@@ -440,12 +440,8 @@ export class World3D {
     // Torplatte dreht die Kamera zur Front, neigt sich, rückt heran und schaut etwas höher (bei p = 0 wie immer)
     const k = Math.min(1.8, Math.max(1, 0.95 / this.camera.aspect));
     this.wantTurn(world, cam, sc.reduced);
-    const turned = this.turn?.frame(world, state, sc) ?? CAM_REST;
-    // Blickrahmen (mitwachsen-frame.ts, Wald-Welt: der Riesenbaum): weiter weg und der Blickpunkt zur Seite gerückt
-    const fr = sc.frame3d;
-    const view = (this.cam = fr ? { ...turned, dist: turned.dist * fr.out } : turned);
-    const at: [number, number, number] = fr ? [tx + fr.shift[0], ty, tz + fr.shift[1]] : [tx, ty, tz];
-    const { eye, look, dist } = camPose(at, view, k, this.turn?.to ?? [0, 0]);
+    const view = (this.cam = this.turn?.frame(world, state, sc) ?? CAM_REST);
+    const { eye, look, dist } = camPose([tx, ty, tz], view, k, this.turn?.to ?? [0, 0]);
     const fog = this.scene.fog as Fog;
     fog.near = dist + 8;
     fog.far = dist + 40;

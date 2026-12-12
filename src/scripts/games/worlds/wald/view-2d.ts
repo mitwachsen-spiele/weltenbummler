@@ -22,6 +22,8 @@
 // Aufgabe 9 (Öffnung): das goldene Blatt in der Nacht auf der Decke (`bodies`), der Specht auf dem Traktor und sein
 // Flug ins Spechtloch (im Bild des Traktors), seine Töne (`heraldFx`), wie weit das Tor im Ritual offen ist (`ajar`) und
 // was ihm fehlt (`lacks`, „Noch nicht“ an der Baumscheibe; mitwachsen-specht-look.ts, mitwachsen-ritual.ts).
+// #161 Aufgabe B1: Die Krone des Riesenbaums ist ein flaches Blätterdach aus Kacheln (`wide`), die Kamera zoomt nicht
+// mehr (kein Blickrahmen).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -31,7 +33,6 @@ import { leafBox, thicketDeco } from './mitwachsen-wald-rand-look';
 import { meetScore } from './mitwachsen-wald-tiere';
 import { acornBodies } from './mitwachsen-wald-tiere-look';
 import { ORTE_DECOS, orteBodies, orteDeco, orteScore } from './mitwachsen-wald-orte-look';
-import { waldFrame } from './mitwachsen-wald-blick';
 import { GONDEL_DECOS, KroneFx, gondelBodies, gondelDeco, gondelScore, kroneFx } from './mitwachsen-gondel-look';
 import { traktorBodies, traktorFx, traktorGoodNight } from './mitwachsen-traktor-look';
 import { waldNight, wetterBodies } from './mitwachsen-wald-wetter-look';
@@ -61,7 +62,6 @@ export const view: View2D = {
   bedFrame: (c) => (c.biome === 'wald' ? WALD_BED : null), // Blätterdecke
   wide: WALD_WIDE, // Krone des Riesenbaums, Baumhaus
   crowns: true,
-  frame: waldFrame, // der Riesenbaum im Bild, vom Bett und vom Ringweg aus (2D und 3D, mitwachsen-wald-blick.ts)
   // Eicheln im Futtertrog (Aufgabe 4); Klanghölzer, Rindenschiffchen und die Antworten der Orte (Aufgabe 5); die
   // Eichelgondel (Aufgabe 6); der Traktor mit Strohflecken, Strohballen und Beeren im Futtertrog (Aufgabe 7); Wetter,
   // Licht im Baumhaus und das Blatt der guten Nacht (Aufgabe 8); das goldene Blatt, wenn der Specht fällig wird (Aufgabe 9)
