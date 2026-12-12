@@ -46,10 +46,10 @@ function bearInSight(w: World, r: NonNullable<ReturnType<typeof trainRoute>>): b
 
 /**
  * Seeds, deren Grotte seit der Lava-Welt (Freischaltung, Aufgabe 12 von #96) weit draußen liegt (`FAR_OUT` in
- * mitwachsen-grotte.test.ts; seit dem Krater von #125 auch 80 und 146): Ihre Linie ist die längste, sie laufen immer
- * mit, damit die Ausnahmen unten geprüft sind
+ * mitwachsen-grotte.test.ts; seit dem Krater von #125 auch 80 und 146, seit der Wald-Welt, Aufgabe 12 von #147, auch
+ * 94, 571 und 861): Ihre Linie ist die längste, sie laufen immer mit, damit die Ausnahmen unten geprüft sind
  */
-const FAR_OUT = [186, 657, 418, 80, 146];
+const FAR_OUT = [186, 657, 418, 80, 146, 94, 571, 861];
 const SEEDS = seedsFor([...seedRange(1, 20), ...TURNED, ...FAR_OUT], [...SAMPLE_SEEDS, ...TURNED, ...FAR_OUT]);
 /** Seed, auf dem zwei Felder vom Bahnhof Bär kein Platz für den Klangstein passt (aus einer Probe über Seeds 21–140) */
 const BEAR_FAR = 38;
@@ -71,7 +71,10 @@ const LONG_RIDE = [2, 26, 221, ...FAR_OUT];
  * (247 Felder, 28,1 s, vorher 194 und 22,1 s) und 418 (242 Felder, 27,5 s, vorher unter 20 s). Seit die Lava-Welt
  * schmal und tief ist (Aufgabe 15): 186 mit 280 Felder in 31,9 s, 657 mit 259 in 29,5 s, 418 mit 338 in 38,5 s. Seit
  * dem Krater (#125 Aufgabe 2) liegt die Grotte in 80 und 146 weit draußen: 80 mit 350 Feldern in 39,8 s, 146 mit 252 in
- * 28,7 s; seit der Krater kleiner ist und der See vorn liegt, 80 mit 354 Feldern in 40,3 s. Gemessen über Seeds 1–900 (docs/games/lavawelt.md, Aufgaben 12 und 15); offen in docs/todo.md
+ * 28,7 s; seit der Krater kleiner ist und der See vorn liegt, 80 mit 354 Feldern in 40,3 s. Gemessen über Seeds 1–900 (docs/games/lavawelt.md, Aufgaben 12 und 15); offen in docs/todo.md.
+ * Seit der Wald-Welt (Freischaltung, Aufgabe 12 von #147) rückt die Grotte in den Seeds aus `GROTTE_MOVES`
+ * (mitwachsen-wald-lage.test.ts, vom Vater angenommen); länger als 20 s: 94 mit 255 Feldern in 29 s (vorher 172 in
+ * 20 s), 571 mit 261 in 29,7 s (vorher 176 in 20 s), 861 mit 254 in 28,9 s (vorher 192 in 21,9 s); docs/games/waldwelt.md
  */
 const LONGER: ReadonlyMap<number, number> = new Map([
   [221, 282],
@@ -80,13 +83,17 @@ const LONGER: ReadonlyMap<number, number> = new Map([
   [418, 385],
   [80, 403],
   [146, 287],
+  [94, 290],
+  [571, 297],
+  [861, 289],
 ]);
 /**
  * Seeds, deren Grotte um zwei Ecken liegt (`zigzag` in mitwachsen-site.ts, seit der Wolkenwelt Seed 221, seit der
  * Lava-Welt dazu 186 und 657; gemessen über Seeds 1–900): Das Gleis wechselt im Gang einmal die Seite, die Mündung
- * erreicht man vom Höhlenbett nur über das Gleis (offen in docs/todo.md)
+ * erreicht man vom Höhlenbett nur über das Gleis (offen in docs/todo.md). Seit der Wald-Welt (Freischaltung, Aufgabe 12
+ * von #147) ebenso 94 und 571, deren Grotte weit hinaus rückt (`GROTTE_MOVES` in mitwachsen-wald-lage.test.ts)
  */
-const TWO_CORNERS = [221, 186, 657];
+const TWO_CORNERS = [221, 186, 657, 94, 571];
 /**
  * Seeds, in denen der Klangstein am Bahnhof Bär nicht näher am Kopf als am anderen Ende steht, seit der Bahnhof am
  * Höhlen-Portalstein liegt (Weltpfade, Schritt 5): Am Kopf biegt dort das Gleis ab oder liegt der Portalstein, der
