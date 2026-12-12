@@ -34,10 +34,12 @@ import {
   WALD_PACK,
   WOLKEN_PACK,
   forgetWorlds,
+  seedRange,
+  seedsFor,
   worldOf,
 } from './test-worlds';
 import { DRACHE, cushionOf, saddled } from './worlds/wolken/mitwachsen-drache';
-import { footRoute } from './worlds/wolken/mitwachsen-flight';
+import { drache, footRoute } from './worlds/wolken/mitwachsen-flight';
 import { KNOCK, KNOCK_TICKS, OPEN, waldAjar } from './worlds/wald/mitwachsen-ritual';
 import { SPECHT, spechtWanted } from './worlds/wald/mitwachsen-specht';
 import { MORNING, SONG, lacks, spechtBodies, spechtFx } from './worlds/wald/mitwachsen-specht-look';
@@ -234,6 +236,7 @@ describe('Der alte Specht: Spielstand', () => {
     expect(spechtWaits(same, [...OPEN_GATES])).toBe(true);
     expect(spechtWaits(same, [...OPEN_GATES, 'wald'])).toBe(false);
     expect(spechtWaits(withSpecht({}, { stage: 'offen' }), [...OPEN_GATES])).toBe(false);
+    expect(spechtWaits(nap, [...OPEN_GATES])).toBe(false); // seit dem Abend schlafend: erst am nächsten Spieltag
   });
 });
 
@@ -260,7 +263,9 @@ describe('Der alte Specht: Nacht und Morgen', () => {
       expect(spechtBodies(night.s, w, { ...AT, reduced: true })[0]!.z).toBeCloseTo(late.z);
       const morning = wake(night.s, w);
       expect(torOn(morning.s)).toBe(true);
-      expect(spechts(morning.events)).toContain('tap'); // morgens einmal tock-tock-tock
+      // morgens einmal tock-tock-tock, wo das Kind ihn sieht; am Wolkenbett erst am Fuß der Treppe (unten)
+      if (realm === 'wolken') expect(spechts(morning.events)).not.toContain('tap');
+      else expect(spechts(morning.events)).toContain('tap');
       expect(spechtFx({ type: 'herald', what: 'tap', id: SPECHT, x: 0, y: 0 })?.score).toEqual(MORNING);
       expect(spechtBodies(morning.s, w, AT)).toEqual([]); // wach: kein Blatt mehr
       const seat = seatAt(w, realm)!;
@@ -332,6 +337,33 @@ describe('Der alte Specht: Nacht und Morgen', () => {
     ).toEqual([key(seat)]);
   });
 
+  it('zur „ins Bett“-Zeit am Wolkenbett: Glitzi fliegt wie sonst (nicht zum schlafenden Traktor), am nächsten Spieltag zum Fuß', () => {
+    const w = worldFor(7);
+    const foot = footRoute(w)!;
+    const lichtung = key(cushionOf(w, 'lichtung')!);
+    // eingeschlafen zur „ins Bett“-Zeit
+    const night = sleepThere(awake(w, 'wolken'), w, true);
+    expect(spechtOf(night.s.packs)).toEqual({ stage: 'faellig', schlaeft: true });
+    const morning = wake(night.s, w).s;
+    expect(spechtWaits(morning.packs, morning.openGates)).toBe(false);
+    const r = drache.route(w, morning)!;
+    expect(r).toBeDefined();
+    expect(r).not.toBe(foot);
+    expect(key(r.stops.out)).toBe(lichtung); // heim ans Bett der Lichtung, nicht weit davon
+    // ein neuer echter Spieltag: Er wacht auf, Glitzi fliegt wieder zum Fuß der Treppe
+    const next = { ...morning, packs: dawnWald(morning.packs) as Record<string, unknown> };
+    expect(drache.route(w, next)).toBe(foot);
+    // es wird Abend, bevor das Kind eingestiegen ist
+    const s = due(w, 'wolken').s;
+    expect(drache.route(w, s)).toBe(foot);
+    const evening = run({ ...s, late: true }, w, [TICK]).s;
+    expect(spechtOf(evening.packs)?.schlaeft).toBe(true);
+    const r2 = drache.route(w, evening)!;
+    expect(r2).not.toBe(foot);
+    expect(key(r2.stops.out)).toBe(lichtung);
+    expect(drache.route(w, { ...evening, packs: dawnWald(evening.packs) })).toBe(foot);
+  });
+
   it('wird es Abend, bevor das Kind einsteigt, steckt er den Kopf ins Gefieder (gleich gespeichert)', () => {
     const w = worldFor(7);
     const s = due(w, 'lichtung').s;
@@ -386,6 +418,20 @@ describe('Mit dem Traktor zum Spechtbaum: Strecke', () => {
     }
   });
 
+  // jede Welt eine Strecke von jedem Bett: sonst schliefe das Kind dort ein, und nichts antwortete (kein Blatt, kein
+  // Traktor); im tiefen Lauf Seeds 1–100
+  it.each(seedsFor(seedRange(1, 100)))('Seed %i: an jedem Bett Platz für den Traktor und eine Strecke', (seed) => {
+    const w = worldFor(seed);
+    const halt = traktorRoute(w)?.stops.home;
+    expect(halt, 'Halt am Waldbett').toBeDefined();
+    expect(footRoute(w), 'Glitzis Flug zum Fuß der Treppe').toBeDefined();
+    for (const bett of BEDS) {
+      expect(seatAt(w, bett), `Platz am Bett ${bett}`).not.toBeNull();
+      expect(torRoute(w, bett, halt), `Strecke vom Bett ${bett}`).toBeDefined();
+    }
+    forgetWorlds(1);
+  });
+
   it('am Wolkenbett fliegt Glitzi nur bis zum Fuß der Treppe; der Traktor wartet dort, nicht auf Glitzis Landeplatz', () => {
     const w = worldFor(7);
     const fr = footRoute(w)!;
@@ -415,8 +461,16 @@ describe('Mit dem Traktor zum Spechtbaum: von jedem Bett bis ans Waldbett', () =
         const near = beside(s, w, cushion)!;
         let cur = run(near, w, [{ type: 'move', dir: near.player.dir, fresh: true }]).s;
         expect(cur.ride?.id).toBe('wolken');
-        for (let i = 0; i < 2000 && cur.ride; i++) cur = run(cur, w, [TICK]).s;
+        const taps: (number | undefined)[] = [];
+        for (let i = 0; i < 2000 && cur.ride; i++) {
+          const t = run(cur, w, [TICK]);
+          cur = t.s;
+          for (const e of t.events) if (e.type === 'herald' && e.id === SPECHT && e.what === 'tap') taps.push(e.n);
+        }
         expect(w.realm(cur.player.x, cur.player.y)).toBe('lichtung');
+        // erst hier, beim Absteigen am Fuß der Treppe, klopft er einmal sein Morgen-„tock-tock-tock“
+        expect(taps).toEqual([undefined]);
+        expect(spechts(run(cur, w, ticks(20)).events)).not.toContain('tap');
         expect(cur.animals.some((a) => a.id === DRACHE)).toBe(true); // Glitzi steht als Begleiter neben ihr
         s = run(cur, w, ticks(2)).s;
       }

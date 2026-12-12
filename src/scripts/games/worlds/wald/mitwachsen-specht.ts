@@ -6,7 +6,8 @@
 // Bett fällig: gespeichert `packs.wald.specht = { stage: 'faellig' }` und das Bett `packs.wald.bett`
 // (mitwachsen-specht-save.ts). In dieser Nacht segelt ein goldenes Eichenblatt auf die Bettdecke (stumm, Bild in
 // mitwachsen-specht-look.ts). Morgens steht der Traktor mit ihm auf dem Kabinendach neben diesem Bett (am Wolkenbett am
-// Fuß der Treppe, mitwachsen-traktor-tor.ts), und er klopft einmal „tock-tock-tock“ (`tap`). Schläft das Kind zur „ins
+// Fuß der Treppe, mitwachsen-traktor-tor.ts), und er klopft einmal „tock-tock-tock“ (`tap`, nur wo das Kind ihn
+// sieht: am Wolkenbett erst, wenn Glitzi es am Fuß der Treppe absetzt). Schläft das Kind zur „ins
 // Bett“-Zeit ein (`late`) oder wird es Abend, bevor es eingestiegen ist, schläft er mit dem Kopf im Gefieder
 // (`schlaeft`, auch der Traktor schläft) und wacht am nächsten echten Spieltag auf (`dawnWald` als Haken `dawn`).
 // Schläft das Kind wieder ein, bevor es losfuhr, wartet der Traktor morgens am neuen Bett. Er ist kein Wesen unter den
@@ -14,7 +15,7 @@
 // Ist das Tor offen und das Kind sitzt nicht im Traktor (nach dem Laden mitten in der Fahrt hinein), ist er `offen`.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“, Öffnung)
 
-import { animalId, keyInPlay } from '../../../../data/games/mitwachsen';
+import { animalId, keyInPlay, type RegionId } from '../../../../data/games/mitwachsen';
 import { OPENING, allMet } from '../../mitwachsen-guide';
 import type { HeraldEvents as Events, HeraldRules, Heralded } from '../../mitwachsen-herald';
 import {
@@ -60,9 +61,30 @@ export function spechtStep(s: Heralded, world: World, _cmd: 'move' | 'action' | 
   const bett = spechtBett(s.packs);
   const seat = bett && seatAt(world, bett);
   if (!seat) return;
-  if (events.some((e) => e.type === 'wake') && !saved.schlaeft)
+  if (!saved.schlaeft && knocks(s, world, bett, seat, events))
     events.push({ type: 'herald', what: 'tap', id: SPECHT, x: seat[0], y: seat[1] }); // morgens: tock-tock-tock
   evening(s, saved, seat, events);
+}
+
+/** Glitzis Fahrzeug (`RIDE` im Paket der Wolkenwelt; hier ohne den Import, Pakete importieren einander nicht) */
+const GLITZI = 'wolken';
+/** So nah (Schachbrett) am Traktor steigt das Kind am Fuß der Treppe aus Glitzis Sattel (`FOOT_BACK` und Bucht) */
+const FOOT_NEAR = 16;
+
+/**
+ * Klopft er jetzt einmal? Nur wo das Kind ihn auch sieht: Morgens beim Aufwachen in der Welt seines Platzes; am
+ * Wolkenbett steht er auf der Lichtung, dort klopft er erst, wenn Glitzi das Kind am Fuß der Treppe absetzt (das
+ * Aussteigen ist ein Ereignis, so klopft er je Landung einmal)
+ */
+function knocks(s: Heralded, world: World, bett: RegionId, seat: readonly [number, number], events: Events): boolean {
+  const { x, y } = s.player;
+  if (world.realm(x, y) !== world.realm(seat[0], seat[1])) return false;
+  if (events.some((e) => e.type === 'wake')) return true;
+  if (bett !== 'wolken' || Math.max(Math.abs(x - seat[0]), Math.abs(y - seat[1])) > FOOT_NEAR) return false;
+  return events.some((e) => {
+    const r = e as { type: string; what?: string; id?: string };
+    return r.type === 'ride' && r.what === 'alight' && r.id === GLITZI;
+  });
 }
 
 /** Wird es Abend, bevor das Kind eingestiegen ist, steckt er den Kopf ins Gefieder (gleich gespeichert), der Traktor schläft */

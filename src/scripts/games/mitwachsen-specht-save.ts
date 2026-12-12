@@ -4,7 +4,7 @@
 // ans Waldbett gebracht hat; `schlaeft`: kam zur „ins Bett“-Zeit schlafend, wacht am nächsten echten Spieltag auf) und
 // `bett`, das Bett, an dem morgens der Traktor mit ihm wartet (das zuletzt beschlafene, seit er fällig ist). Liegt im
 // Kern, nicht im Paket, weil zwei Pakete ihn lesen: die Wald-Welt (Traktor, Specht, Ritual) und die Wolkenwelt (Glitzi
-// fliegt das Kind vom Wolkenbett zum Fuß der Treppe, wo der Traktor wartet, `spechtWaits`); Pakete importieren einander
+// fliegt das Kind vom Wolkenbett zum Fuß der Treppe, wo der Traktor wach wartet, `spechtWaits`); Pakete importieren einander
 // nicht. Wie `mitwachsen-way-out.ts` nur von Paketen importiert, nie vom Kern. Kein neues Format des Spielstands
 // (`VERSION` bleibt): Ältere Stände ohne Eintrag gelten als „noch nicht da“, ein kaputter Eintrag oder ein unbekanntes
 // Bett fällt weg, andere Felder bleiben, wie sie sind.
@@ -54,9 +54,13 @@ export function dawnWald(packs: Packs): Packs {
 }
 
 /**
- * Wartet der alte Specht mit dem Traktor (das Ereignis der Öffnung)? Er ist fällig, sein Schlüssel im Spiel
+ * Wartet der alte Specht wach mit dem Traktor (das Ereignis der Öffnung)? Er ist fällig, nicht seit dem Abend schlafend
+ * (`schlaeft`: Er klopft erst am nächsten Spieltag, der Traktor nimmt dann niemanden mit), sein Schlüssel im Spiel
  * (`keyInPlay`: nur mit dem Schalter `WALD_LIVE`, nach der Lava-Welt) und das Tor im Spechtbaum zu. Dann fliegt Glitzi
- * das Kind vom Wolkenbett nur bis zum Fuß der Treppe (Paket der Wolkenwelt), und der Traktor steht morgens am Bett
+ * das Kind vom Wolkenbett nur bis zum Fuß der Treppe (Paket der Wolkenwelt), wo der Traktor wartet; schläft er, fliegt
+ * Glitzi wie sonst
  */
-export const spechtWaits = (packs: Packs, open: readonly GateId[]): boolean =>
-  spechtOf(packs)?.stage === 'faellig' && !open.includes(SPECHT_GATE) && keyInPlay(SPECHT_GATE, open);
+export function spechtWaits(packs: Packs, open: readonly GateId[]): boolean {
+  const p = spechtOf(packs);
+  return p?.stage === 'faellig' && !p.schlaeft && !open.includes(SPECHT_GATE) && keyInPlay(SPECHT_GATE, open);
+}
