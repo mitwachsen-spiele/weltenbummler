@@ -767,6 +767,15 @@ Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/wald/mitwachsen-
 | Traktor: Ankommen | A3, D3 | Ende jeder Fahrt | 7 |
 | Traktor: Anstoßen, vor einem Tier warten, dagegenlaufen, gleich wieder aussteigen | leises „Tut“ A3 | gedrosselt wie bei allen Fahrzeugen | 7 |
 | Traktor: Gute Nacht im Lichtungsbett (in Sichtweite) | D2 ganz leise, zweimal | einmal | 7 |
+| Seilzug: Einsteigen | leises G4 (Dreieck) und ein Herz | einmal | B3 |
+| Seilzug: Anziehen | Signal G4 D5 G5 (Dreieck, leise) | Anfang jeder Fahrt, hinauf wie hinunter | B3 |
+| Seilzug: Absetzen | „Plopp“ D5, G4 (Sinus) | Ende jeder Fahrt | B3 |
+| Seilzug: Aussteigen | G5, D5 und ein Herz | einmal | B3 |
+| Seilzug: Winken (Pfeil während der Fahrt) | kurzes D5 (leise); darf er bimmeln, das Signal G4 D5 G5 leiser | je Druck, das Bimmeln gedrosselt wie bei allen Fahrzeugen | B3 |
+| Seilzug: Anstoßen | das Signal G4 D5 G5, leise | gedrosselt wie bei allen Fahrzeugen | B3 |
+| Seilzug: holt das Kind ab (fährt leer zur anderen Ebene) | leises Gleiten G4 hinauf | je Abholen | B3 |
+| Oben auf der Krone: Schritte, Rand | Schritt-Ton und weicher Anstoß-Ton des Kerns (gebaut) | je Schritt bzw. am Rand je Druck | B3 |
+| Seilzug: schläft, solange sein Paket lädt | Schnarchen G3 (ganz leise) und „Zzz“ | nur nah am Halt und nur, bis das Paket da ist (Regel der Fahr-Engine für alle Fahrzeuge) | B3 |
 | Morgen: der alte Specht auf dem Dach | „tock-tock-tock“ G3 A3 C4 (Dreieck) | einmal je Morgen; am Wolkenbett erst beim Absetzen am Fuß der Treppe | 9 |
 | Ritual: Halt auf der Baumscheibe | ihr hohler Ton F#4 (gebaut, `plateTones`) | einmal | 9 |
 | Ritual: drei Klopfer | „tock“ G3, A3, C4 | je Klopfer einmal | 9 |
@@ -776,7 +785,7 @@ Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/wald/mitwachsen-
 | Rand: Tannendickicht | gebauter weicher Rand-Ton G3 und D3 | höchstens alle 1,5 s | 2 |
 | Gute Nacht im Waldbett | „hu-hu“ des Waldkauzes E4 C4 (Sinus, ganz leise) | einmal, danach alles still | 8 |
 | Hinführen (Glitzi oder der Funkelfreund) | der Ruf des Ziels, leiser: Tiere ihre Stimme, Orte ihr Ton, Klangstein die ersten drei Töne, Halte der Anstoß-Ton | gebaute Regel: höchstens zweimal je Ding und Spieltag, mindestens 30 s auseinander, nur wenn das Kind läuft | 4, 5, 6, 7, 9 |
-| Immer stumm | Bach, Wind, Sonnenflecken, Blätterwind, Herbstregen, Pfützen, Laubhaufen wächst, Wurzelbogen, Lichterketten am Riesenbaum (#161 B2), Rindenschiffchen beim Schwimmen, Eicheln, Biberburg, Weidenstumpf, Licht im Baumhaus, das Blatt der guten Nacht, das Nachtblatt, der Flug des Spechts ins Loch, Einnicken, der schlafende Traktor („Zzz“), Gondel und Traktor unterwegs, Beeren in den Trog, Winken aus dem Traktor, ein schon getroffenes Tier antwortet der Gondel | – | alle |
+| Immer stumm | Bach, Wind, Sonnenflecken, Blätterwind, Herbstregen, Pfützen, Laubhaufen wächst, Wurzelbogen, Lichterketten am Riesenbaum (#161 B2), Rindenschiffchen beim Schwimmen, Eicheln, Biberburg, Weidenstumpf, Licht im Baumhaus, das Blatt der guten Nacht, das Nachtblatt, der Flug des Spechts ins Loch, Einnicken, der schlafende Traktor („Zzz“), Gondel, Traktor und Seilzug unterwegs, Beeren in den Trog, Winken aus dem Traktor, ein schon getroffenes Tier antwortet der Gondel | – | alle |
 
 ### Der Otter nach dem Wald
 

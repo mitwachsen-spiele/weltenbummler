@@ -39,7 +39,8 @@ export type RideId =
   | 'ballon' // Glutballon, das Pendel der Lava-Welt zur Lichtung (#96, Aufgabe 6)
   | 'obsidian' // Obsidianrutsche der Lava-Welt (#96, Aufgabe 10): nur bergab vom Terrassenberg ans Dampftal
   | 'krone' // Eichelgondel, die Rundfahrt der Wald-Welt (#147 Aufgabe 6): von der Station am Riesenbaum über die Wipfel
-  | 'traktor'; // Traktor mit Anhänger, das Pendel der Wald-Welt zur Lichtung (#147 Aufgabe 7)
+  | 'traktor' // Traktor mit Anhänger, das Pendel der Wald-Welt zur Lichtung (#147 Aufgabe 7)
+  | 'seilzug'; // Seilzug der Wald-Welt (#161 Aufgabe B3): ein Korb am Seil am Stamm hinauf auf die flache Krone und zurück
 
 /**
  * Vorladen am Halt (`RIDE_PRELOAD`, Konzept „Reisewege“): Steht die Figur höchstens so viele Felder (Schachbrett) vor
@@ -398,6 +399,27 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     pennant: 'blatt',
     out: 'bereit',
     always: true,
+    perch: true,
+  },
+  // Seilzug der Wald-Welt (#161 Aufgabe B3, Wunsch des Sohnes: „auf den Baum gezogen werden und oben drauf herumlaufen“):
+  // ein Weidenkorb hängt vor dem Stamm des Riesenbaums an einem Seil, das oben auf der Krone über eine Rolle am Galgen
+  // läuft (nur ein Bild). Ein Spielgerät zwischen zwei Halten übereinander (`ferry`, wie der Hebekran): unten am Fuß des
+  // Stamms und oben im Loch des Blätterdachs, 3,6 Blöcke höher; oben steigt das Kind auf die flache Krone aus
+  // (`RideRoute.deck`). Gemeinsame Glättung wie Hebekran und Gondel: Tempo längs dessen, was man sieht (die Höhe,
+  // `RideRoute.seen`), sanft anziehen und absetzen über die ganze kurze Strecke (`RideRoute.ease`); keine feste Dauer
+  // (`ticks` 5 bis 60 halten nur Ausreißer). `pace` 0,5: so schnell, wie es auf 3,6 Blöcken ohne Ruck geht (dieselbe
+  // Grenze wie Hebekran und Gondel, je Bild von 50 ms höchstens 0,08 Blöcke mehr oder weniger als im Bild davor); mit
+  // 0,8 wie der Zug wäre er in 1,3 s oben und ruckte beim Anziehen (0,145). Gemessen 1,8 s hinauf, höchstens 5,1 Blöcke
+  // je s (Schlitten 6,6 bis 9, Zug 8, Glitzerblase 3). Schwebt (`RideRoute.air`), immer da (`ferry`), Glitzi sitzt auf dem
+  // Korbrand (`perch`). Signal: ein weiches Hinauf G4 → D5 → G5
+  {
+    id: 'seilzug',
+    gate: 'wald',
+    ticks: [5, 60],
+    pace: 0.5,
+    signal: [392, 587.33, 783.99],
+    color: '#b5894f',
+    ferry: true,
     perch: true,
   },
 ];

@@ -11,18 +11,22 @@
 // Dinge über mehrere Reihen gehören dem Feld vorn links am Stamm (Krone) bzw. der Mitte der Rückwand des Baumfußes
 // (Baumhaus): 2D zeichnet sie als Ganzes in der Reihe ihrer Vorderkante (`View2D.wide`), schon sortiert; 3D baut sie in
 // das Stück dieses Felds. Das Laub ist nie rot; bunt, auch rot, sind nur die Lichterketten an Rand und Ästen
-// (#161 Aufgabe B2, mitwachsen-wald-licht-look.ts, mit der Krone in `riesenBoxes`). Rein (ohne DOM und Three.js), Teil
+// (#161 Aufgabe B2, mitwachsen-wald-licht-look.ts, mit der Krone in `riesenBoxes`). Seit Aufgabe B3 hat das Dach vor
+// der Mitte der Vorderseite des Stamms ein Loch für den Korb des Seilzugs (`shaftOf`), daneben steht oben auf der Krone
+// der Galgen mit der Rolle (mitwachsen-seilzug.ts, Modell in mitwachsen-seilzug-model.ts). Rein (ohne DOM und Three.js), Teil
 // des Welt-Pakets der Wald-Welt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { Dir, Fine } from '../../../../lib/games/front';
+import type { Point } from '../../../../data/games/mitwachsen';
 import { WALD, WALD_COLORS as C } from '../../../../data/games/worlds/wald/mitwachsen-wald';
+import { gallowsBoxes } from '../../../../data/games/worlds/wald/mitwachsen-seilzug-model';
 import type { Cell } from '../../mitwachsen-cell';
 import type { Hull } from '../../mitwachsen-tree-look';
 import { mix } from '../../mitwachsen-tree-look';
 import { sortBoxes } from '../../mitwachsen-row';
 import type { Box } from '../../mitwachsen-view';
-import type { World } from '../../mitwachsen-world';
+import { standHeight, type World } from '../../mitwachsen-world';
 import { lightBoxes } from './mitwachsen-wald-licht-look';
 
 const RINDE: Fine = { skin: 'rinde' };
@@ -179,10 +183,11 @@ const pick = (a: number, b: number, n: number) => (((a * 73856093) ^ (b * 193496
  * Darunter tragen Äste aus dem Stamm das Dach (vorn keiner, dort sitzen die Spechte). Teile stoßen aneinander, statt
  * ineinander zu stecken (2D malt Quader nacheinander)
  */
-export function crownBoxes(cx: number, cy: number, h: number, out: Out = NORTH): Box[] {
+export function crownBoxes(cx: number, cy: number, h: number, out: Out = NORTH, hole?: Point): Box[] {
   const thick = WALD.tree.crown.top - WALD.tree.crown.base; // Dicke des Dachs
   const res: Box[] = branchBoxes(cx, cy, h);
-  const cells = crownCells(out);
+  // ohne das Loch für den Korb des Seilzugs (Aufgabe B3): Die Kachel daneben zerfällt in einzelne Felder
+  const cells = crownCells(out).filter(([x, y]) => !hole || x !== hole[0] || y !== hole[1]);
   const has = new Set(cells.map(([x, y]) => `${x},${y}`));
   const in_ = (x: number, y: number) => has.has(`${x},${y}`);
   const slab = (x: number, y: number, w: number, d: number, top: string) => {
@@ -242,11 +247,25 @@ export function branchBoxes(cx: number, cy: number, h: number): Box[] {
 
 /**
  * Die Krone des Riesenbaums samt ihren bunten Lichterketten (#161 Aufgabe B2): rund um den Rand der Oberseite und unter
- * den Ästen (`lightBoxes`); das große Ding am Feld vorn links des Stamms, in 2D und 3D dasselbe
+ * den Ästen (`lightBoxes`); mit dem Seilzug (`lift`, Aufgabe B3: Loch und Pfosten relativ zur Mitte des Stamms) das Loch
+ * im Dach und der Galgen mit der Rolle darüber. Das große Ding am Feld vorn links des Stamms, in 2D und 3D dasselbe
  */
-export function riesenBoxes(cx: number, cy: number, h: number, out: Out = NORTH): Box[] {
+export function riesenBoxes(
+  cx: number,
+  cy: number,
+  h: number,
+  out: Out = NORTH,
+  lift?: { hole: Point; post: Point },
+): Box[] {
   const top = h + WALD.tree.crown.top - WALD.tree.crown.base;
-  return [...crownBoxes(cx, cy, h, out), ...lightBoxes(cx, cy, top, crownCells(out), branchBoxes(cx, cy, h))];
+  const gallows = lift
+    ? gallowsBoxes(cx + lift.hole[0], cy + lift.hole[1], cx + lift.post[0], cy + lift.post[1], top)
+    : [];
+  return [
+    ...crownBoxes(cx, cy, h, out, lift?.hole),
+    ...lightBoxes(cx, cy, top, crownCells(out), branchBoxes(cx, cy, h)),
+    ...gallows,
+  ];
 }
 
 /** Ein Quader in Lagen um die Mitte (cx, cy): quer, nach vorn (Süden im Bild), Höhe; Maße; Farben; Laub */
@@ -324,8 +343,12 @@ export function waldWide(world: World, c: Cell, x: number, y: number): readonly 
   if (c.deco === 'riesenstamm') {
     const [x0, y0] = trunkCorner(world, x, y);
     const n = WALD.tree.trunk;
-    if (x === x0 && y === y0 + n - 1 && isTrunk(world, x0 + n - 1, y0))
-      out = sortBoxes(riesenBoxes(x0 + n / 2, y0 + n / 2, c.h + TRUNK_H, outOf(world)));
+    if (x === x0 && y === y0 + n - 1 && isTrunk(world, x0 + n - 1, y0)) {
+      const s = shaftOf(world);
+      const [cx, cy] = [x0 + n / 2, y0 + n / 2];
+      const lift = s ? { hole: rel(s.at, cx, cy), post: rel(s.post, cx, cy) } : undefined;
+      out = sortBoxes(riesenBoxes(cx, cy, c.h + TRUNK_H, outOf(world), lift));
+    }
   } else {
     const home = world.homes.wald;
     if (home && home.shelterStem[0] === x && home.shelterStem[1] === y)
@@ -386,6 +409,41 @@ export function crownDeck(world: World): { z: number; cells: readonly (readonly 
   if (!c) return null;
   const cells = crownCells(outOf(world)).map(([x, y]) => [c[0] + x, c[1] + y] as const);
   return { z: c[2] + WALD.tree.crown.top, cells };
+}
+
+const rel = ([x, y]: Point, cx: number, cy: number): Point => [x - cx, y - cy];
+
+/**
+ * Das Loch im Blätterdach für den Korb des Seilzugs und sein Halt unten (dasselbe Feld, #161 Aufgabe B3,
+ * mitwachsen-seilzug.ts): vor der Mitte der Vorderseite des Stamms (vorn im Bild; dort sitzen die Spechte nur an den
+ * Enden, und kein Ast trägt), in einer der beiden mittleren Spalten, deren Boden frei ist (in einer Lage des Tors liegt
+ * dort die große Wurzel des Wurzelbogens). Dazu das Feld des Pfostens des Galgens dahinter (über dem Stamm) und die Höhe
+ * des Bodens (Hügel). Je Welt einmal; null ohne Riesenbaum oder ohne freien Boden
+ */
+export type Shaft = { at: Point; post: Point; floor: number };
+const shafts = new WeakMap<World, Shaft | null>();
+export function shaftOf(world: World): Shaft | null {
+  if (shafts.has(world)) return shafts.get(world)!;
+  const c = riesenCentre(world);
+  let out: Shaft | null = null;
+  if (c) {
+    const y = c[1] + WALD.tree.trunk / 2; // die Reihe vor der Vorderseite des Stamms
+    const free = (x: number) => {
+      const cell = world.cell(x, y);
+      return (
+        world.realm(x, y) === 'wald' &&
+        !cell.deco &&
+        !cell.solid &&
+        !cell.perch &&
+        cell.h === c[2] &&
+        standHeight(world, [], x, y) !== null
+      );
+    };
+    const x = [c[0] - 1, c[0]].find(free);
+    if (x !== undefined) out = { at: [x, y], post: [x, y - 1], floor: c[2] };
+  }
+  shafts.set(world, out);
+  return out;
 }
 
 const marks = new WeakMap<World, readonly (readonly (readonly [number, number])[])[]>();

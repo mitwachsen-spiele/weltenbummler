@@ -2927,6 +2927,183 @@ test(
   },
 );
 
+// Seilzug und begehbare Krone (#161 Aufgabe B3) über den Entwickler-Schalter (`?entwickler=wald,fahrt`: direkt in die
+// Wald-Welt, mit der Fahr-Engine), beim ersten Besuch: Vor dem Stamm steht der Weidenkorb unten (goldener Rand bis zur
+// ersten Fahrt). Hinein, er zieht sanft hinauf (die Figur im Korb, er steigt bis auf die Oberseite der Krone), oben steigt
+// die Figur auf die Krone aus und steht dort auf deren Höhe; dort ist sie zu sehen (am Punkt ihrer Brust sieht das Bild
+// anders aus, je nachdem ob sie dort steht oder ein Feld daneben; in 2D liegt sie nicht unter dem Laub). Sie läuft bis an
+// den Rand und bleibt dort oben stehen, läuft zurück in den Korb und fährt hinunter; unten steht sie auf festem Boden neben
+// dem Korb. 2D und 3D, gespeichert wird im Entwickler-Schalter nichts, ohne Fehler
+test(
+  'Spiel: Seilzug hinauf auf die Krone, oben laufen, wieder hinunter, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Body = { id: string; x: number; y: number; z: number; seat?: true; parts: readonly (number | string)[][] };
+    type Game = {
+      world: { cell(x: number, y: number): { solid: boolean; ground: string; h: number } };
+      state: {
+        player: { x: number; y: number; dir: string };
+        animals: { id: string; x: number; y: number }[];
+        ride?: { id: string };
+        deck?: { ride: string; z: number };
+      };
+      rides: readonly Body[];
+      bodies: Map<string, { x: number; y: number; z: number }>;
+      renderer: { hidden: Set<string> };
+      apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+      lift(): void;
+      project(x: number, y: number, z: number): [number, number];
+      r3d: unknown;
+    };
+    const game = await openGame(page, { clock: true, dev: 'wald,fahrt' });
+    const webgl = await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 5);
+    await render(page, 2);
+    const basket = () =>
+      game.evaluate((node) => {
+        const b = (node as unknown as Game).rides.find((r) => r.id === 'ride:seilzug');
+        return b ? { x: b.x, y: b.y, z: b.z, seat: !!b.seat, gold: b.parts.some((p) => p[6] === '#b46a0c') } : null;
+      });
+    // vor den Korb stellen (ohne Tiere: unter der Krone machen sie in 2D das Laub durchscheinend)
+    const at = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x: px, y: py } = el.state.player;
+      // der Korb ist im Bild, sobald die Figur in der Wald-Welt ist, auch vom Bett aus, wo er weit weg steht
+      const b = el.rides.find((r) => r.id === 'ride:seilzug');
+      if (!b) return { px, py, x: NaN, y: NaN, floor: NaN };
+      el.state = { ...el.state, animals: [], player: { x: b.x, y: b.y + 1, dir: 'n' } };
+      el.lift();
+      return { px, py, x: b.x, y: b.y, floor: b.z };
+    });
+    expect(Number.isNaN(at.x)).toBe(false);
+    await ticks(page, 2);
+    await render(page, 2);
+    expect(await basket()).toMatchObject({ seat: false, gold: true, z: at.floor }); // unten, goldener Rand
+    // hinein: Er zieht hinauf, die Figur im Korb, bis auf die Oberseite der Krone; oben steigt sie aus
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 'n', fresh: true }));
+    let high = 0;
+    for (let i = 0; i < 60; i++) {
+      await ticks(page, 1);
+      await render(page);
+      const b = await basket();
+      if (b?.seat) high = Math.max(high, b.z);
+      if (await game.evaluate((node) => !!(node as unknown as Game).state.deck)) break;
+    }
+    await ticks(page, 4);
+    await render(page, 6);
+    const top = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      return {
+        deck: el.state.deck ?? null,
+        ride: el.state.ride?.id ?? null,
+        body: el.bodies.get('player')!.z,
+        p: el.state.player,
+      };
+    });
+    expect(top.deck).toMatchObject({ ride: 'seilzug' });
+    expect(top.ride).toBeNull();
+    expect(top.deck!.z - at.floor).toBeCloseTo(3.6, 5);
+    expect(high).toBeGreaterThan(top.deck!.z - 0.2); // der Korb stieg mit ihr bis oben
+    expect(Math.abs(top.body - top.deck!.z)).toBeLessThan(0.05); // die Figur steht im Bild oben auf der Krone
+    expect([top.p.x, top.p.y]).toEqual([at.x, at.y + 1]);
+    // oben zu sehen: am Punkt ihrer Brust hängt das Bild davon ab, ob sie dort steht oder ein Feld daneben
+    const canvas = await page.locator('canvas.mw-canvas').boundingBox();
+    const colorsAt = async (p: { x: number; y: number }, pt: [number, number, number]) => {
+      await game.evaluate((node, q) => {
+        const el = node as unknown as Game;
+        el.state = { ...el.state, player: { x: q.x, y: q.y, dir: 's' } };
+        el.lift();
+      }, p);
+      await ticks(page, 2);
+      await render(page, 10);
+      const [sx, sy] = await game.evaluate((node, q) => (node as unknown as Game).project(...q), pt);
+      const shot = await page.screenshot({ scale: 'css', clip: canvas! });
+      return page.evaluate(
+        async ([b64, x, y]) => {
+          const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+          const img = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+          const cv = new OffscreenCanvas(img.width, img.height);
+          const ctx = cv.getContext('2d')!;
+          ctx.drawImage(img, 0, 0);
+          return [...ctx.getImageData(Math.round(x) - 4, Math.round(y) - 4, 9, 9).data];
+        },
+        [shot.toString('base64'), sx, sy] as const,
+      );
+    };
+    const spot = { x: at.x, y: at.y + 2 };
+    const chest: [number, number, number] = [spot.x + 0.5, spot.y + 0.5, top.deck!.z + 0.8];
+    const withFigure = await colorsAt(spot, chest);
+    const hidden = await game.evaluate((node) => [...(node as unknown as Game).renderer.hidden]);
+    const without = await colorsAt({ x: spot.x + 1, y: spot.y }, chest);
+    let apart = 0;
+    for (let i = 0; i < withFigure.length; i += 4)
+      apart += Math.hypot(
+        withFigure[i]! - without[i]!,
+        withFigure[i + 1]! - without[i + 1]!,
+        withFigure[i + 2]! - without[i + 2]!,
+      );
+    expect(apart / 81, JSON.stringify({ hidden })).toBeGreaterThanOrEqual(30);
+    if (!webgl) expect(hidden).not.toContain('player'); // in 2D nicht unter dem Laub: nach allen Reihen gezeichnet
+    // bis an den Rand (nach vorn, vom Stamm weg): Dort bleibt sie oben stehen
+    await game.evaluate(
+      (node, p) => {
+        const el = node as unknown as Game;
+        el.state = { ...el.state, player: { x: p.x, y: p.y, dir: 's' } };
+        el.lift();
+      },
+      { x: at.x, y: at.y + 1 },
+    );
+    const path: number[] = [];
+    for (let i = 0; i < 14; i++) {
+      await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's', fresh: true }));
+      await ticks(page, 3);
+      path.push(await game.evaluate((node) => (node as unknown as Game).state.player.y));
+    }
+    const rim = await game.evaluate((node) => (node as unknown as Game).state.deck?.ride ?? null);
+    expect(rim).toBe('seilzug');
+    expect(path.at(-1)).toBeGreaterThanOrEqual(at.y + 2); // gelaufen (zum Tor hin endet die Krone schon zwei Felder weiter)
+    expect(path.at(-1)).toBe(path.at(-4)); // am Rand stehen geblieben
+    // zurück in den Korb und hinunter
+    for (let i = 0; i < 20; i++) {
+      const riding = await game.evaluate((node) => !!(node as unknown as Game).state.ride);
+      if (riding) break;
+      await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 'n', fresh: true }));
+      await ticks(page, 3);
+    }
+    expect(await game.evaluate((node) => (node as unknown as Game).state.ride?.id)).toBe('seilzug');
+    for (let i = 0; i < 60; i++) {
+      await ticks(page, 1);
+      await render(page);
+      if (!(await game.evaluate((node) => !!(node as unknown as Game).state.ride))) break;
+    }
+    await ticks(page, 4);
+    await render(page, 4);
+    const down = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      const c = el.world.cell(x, y);
+      return {
+        deck: el.state.deck ?? null,
+        ride: el.state.ride?.id ?? null,
+        x,
+        y,
+        ground: !c.solid && c.ground !== 'water',
+      };
+    });
+    expect(down).toMatchObject({ deck: null, ride: null, ground: true });
+    expect(Math.max(Math.abs(down.x - at.x), Math.abs(down.y - at.y))).toBe(1);
+    expect(await basket()).toMatchObject({ seat: false, gold: false, z: at.floor });
+    expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Die acht Tierarten der Wald-Welt (#147 Aufgabe 4: Rehkitz, Specht, Frischling, Biber, Eichelhäher, Waldkauz-Küken,
 // Waschbär, Zapfling) über den Entwickler-Schalter (`?entwickler=wald`): je vier wohnen dort, mit Modell aus dem Paket
 // (vom ersten Besuch an), keins im Wasser; die vier jungen Spechte schauen aus ihren Löchern im Riesenbaum (Sitzplatz

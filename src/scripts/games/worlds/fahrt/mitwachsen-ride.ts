@@ -15,7 +15,9 @@
 // Ein Fahrzeug nur bergab (`RideSpec.slide`, der Rodelreifen) ist immer da und steht immer oben an `home`: Es fährt
 // hinab ans Ende seiner Strecke, die Figur steigt aus, und es steht wieder oben. Ein Spielgerät zwischen zwei Halten
 // derselben Welt (`RideSpec.ferry`, die Trage-Wölkchen) ist ebenso immer da, fährt hin und zurück und schwebt herbei,
-// wenn die Figur am leeren Halt steht.
+// wenn die Figur am leeren Halt steht. Liegt ein Halt oben auf einer begehbaren Ebene (`RideRoute.deck`, der Seilzug
+// auf die flache Krone des Riesenbaums, #161 Aufgabe B3), steigt die Figur dort auf die Ebene aus und geht oben nur über
+// deren Felder (`deckMove`), bis sie oben wieder einsteigt; ein Halt antwortet nur auf der Ebene, auf der die Figur ist.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Der Schlitten“ und „Tok und die Bahn“, Fahren)
 
 import { dip, gait, ramp, seenRest } from '../../../../lib/games/ramp';
@@ -66,6 +68,13 @@ type Ctx = { v: Vehicle; id: RideId; r: RideRoute };
 type Walker = Rider['animals'][number];
 
 const cheb = (ax: number, ay: number, bx: number, by: number) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
+/** Liegt der Halt `end` oben auf der Ebene der Strecke (`RideRoute.deck`)? */
+const upper = (c: Ctx, end: End) => !!c.r.deck && end === 'out';
+/** Steht die Figur oben auf der Ebene dieses Fahrzeugs (`Rider.deck`)? */
+const onDeck = (c: Ctx, s: Rider) => s.deck?.ride === c.id;
+/** Liegt der Halt `end` auf der Ebene, auf der die Figur ist (ohne Ebene immer)? */
+const level = (c: Ctx, s: Rider, end: End) => !c.r.deck || upper(c, end) === onDeck(c, s);
+
 const ev = (c: Ctx, what: RideEvent['what'], [x, y]: readonly [number, number], more: Partial<RideEvent> = {}) =>
   ({ type: 'ride', what, id: c.id, x, y, ...more }) as RideEvent;
 
@@ -262,7 +271,9 @@ function call(c: Ctx, s: Rider, at: Parked, events: RideEvents): Parked {
   const there = stopsOf(c.r)[at.end === 'home' ? 'out' : 'home'];
   const { x, y } = s.player;
   const far = cheb(x, y, ...there.seat);
-  if (far > TAP_REACH || far >= cheb(x, y, ...at.seat)) return at;
+  // Halte übereinander (`RideRoute.deck`, der Seilzug): Es kommt zur Ebene, auf der die Figur ist
+  const away = c.r.deck ? level(c, s, at.end) : far >= cheb(x, y, ...at.seat);
+  if (far > TAP_REACH || away) return at;
   s.docked = { ...s.docked, [c.id]: there.end };
   events.push(ev(c, 'appear', there.seat, { from: at.seat }));
   return there;
@@ -295,14 +306,18 @@ function doze(c: Ctx, s: Rider, at: Parked, cmd: MoveCmd, events: RideEvents): b
 
 /**
  * Ein Pfeil im Fahrzeug: in den ersten 2 s weg vom Fahrzeug wieder aussteigen (am echten Start-Halt, `Ride.from`: aus der
- * Bucht wieder in die Bucht), sonst winken (gedrosselt bimmeln)
+ * Bucht wieder in die Bucht; oben auf einer Ebene auf eines ihrer Felder, `RideRoute.deck`), sonst winken (gedrosselt
+ * bimmeln)
  */
 function inside(c: Ctx, s: Rider, world: World, cmd: MoveCmd, events: RideEvents) {
   const ride = s.ride!;
   const p = s.player;
   const [tx, ty] = [p.x + DIRS[cmd.dir][0], p.y + DIRS[cmd.dir][1]];
-  const at = stopsOf(c.r)[ride.from?.end ?? (ride.to === 'out' ? 'home' : 'out')];
-  const off = !at.cells.has(key(tx, ty)) && canStep(world, s.openGates, p.x, p.y, tx, ty) && !occupied(s, tx, ty);
+  const start = ride.from?.end ?? (ride.to === 'out' ? 'home' : 'out');
+  const at = stopsOf(c.r)[start];
+  const off = upper(c, start)
+    ? !!c.r.deck?.cells.has(key(tx, ty))
+    : !at.cells.has(key(tx, ty)) && canStep(world, s.openGates, p.x, p.y, tx, ty) && !occupied(s, tx, ty);
   if (ride.phase === 'seated' && off && !cmd.tap) {
     delete s.ride;
     s.player = { x: tx, y: ty, dir: cmd.dir };
@@ -442,13 +457,9 @@ function cheer(c: Ctx, s: Rider, world: World, events: RideEvents, start: boolea
 function alight(c: Ctx, s: Rider, world: World, events: RideEvents) {
   const ride = s.ride!;
   const seat = stopsOf(c.r)[ride.to].seat;
-  const h = standHeight(world, s.openGates, ...seat) ?? 1;
-  const ok = aside(c, world, seat);
-  const near = (x: number, y: number) =>
-    ok(x, y) && !world.cell(x, y).plate && Math.abs((standHeight(world, s.openGates, x, y) ?? h) - h) <= 1;
-  const fits = ([x, y]: Point) => near(x, y) && standHeight(world, s.openGates, x, y) !== null && !occupied(s, x, y);
-  const spot = c.v.exit?.(s, world, ride.to).find(fits) ?? freeNear(s, world, seat, near);
+  const spot = upper(c, ride.to) ? deckSpot(c, s, world, seat) : groundSpot(c, s, world, seat, ride.to);
   if (!spot) return; // gleich noch einmal
+  if (upper(c, ride.to)) s.deck = { ride: c.id, z: c.r.deck!.z }; // oben auf der Ebene (der Seilzug: auf der Krone)
   delete s.ride;
   s.docked = { ...s.docked, [c.id]: ride.to };
   s.alighted = { id: c.id, at: s.tick }; // im Bild steht die Tür kurz offen, die Figur hüpft hindurch
@@ -462,6 +473,47 @@ function alight(c: Ctx, s: Rider, world: World, events: RideEvents) {
   const packs = s.packs;
   c.v.landed?.(s, world, ride.to, events);
   if (s.packs !== packs) off.persist = true; // was das Paket des Fahrzeugs dabei merkt (Zug: `gefahren`), gleich speichern
+}
+
+/** Wo die Figur am Halt `to` am Boden aussteigt: wo das Fahrzeug es will (`Vehicle.exit`), sonst das nächste freie Feld */
+function groundSpot(c: Ctx, s: Rider, world: World, seat: Point, to: End): Point | undefined {
+  const h = standHeight(world, s.openGates, ...seat) ?? 1;
+  const ok = aside(c, world, seat);
+  const near = (x: number, y: number) =>
+    ok(x, y) && !world.cell(x, y).plate && Math.abs((standHeight(world, s.openGates, x, y) ?? h) - h) <= 1;
+  const fits = ([x, y]: Point) => near(x, y) && standHeight(world, s.openGates, x, y) !== null && !occupied(s, x, y);
+  return c.v.exit?.(s, world, to).find(fits) ?? freeNear(s, world, seat, near) ?? undefined;
+}
+
+/**
+ * Wo die Figur oben auf der Ebene aussteigt (`RideRoute.deck`): das erste Feld aus `Vehicle.exit`, das auf der Ebene
+ * liegt, sonst ein Nachbarfeld des Sitzes auf ihr. Unten stört dort nichts (Tiere, Wurzeln und Stamm liegen darunter)
+ */
+function deckSpot(c: Ctx, s: Rider, world: World, seat: Point): Point | undefined {
+  const on = ([x, y]: Point) => !!c.r.deck?.cells.has(key(x, y));
+  const around = Object.values(DIRS).map(([dx, dy]): Point => [seat[0] + dx, seat[1] + dy]);
+  return (c.v.exit?.(s, world, 'out') ?? []).find(on) ?? around.find(on);
+}
+
+/**
+ * Oben auf der Ebene des Fahrzeugs (`RideRoute.deck`, der Seilzug auf die Krone): Ein Pfeil in den Korb am Halt oben
+ * steigt ein (oder stößt an), Antippen des Korbs ebenso (`atStop`); sonst geht die Figur nur über die Felder der Ebene,
+ * am Rand bleibt sie stehen (`bump`, wie an jeder Wand: nichts fällt). Tiere, Klangsteine, Handgriffe und Betten darunter
+ * zählen hier oben nicht, gesungen wird nicht. Immer erledigt (true)
+ */
+function deckMove(c: Ctx, s: Rider, world: World, at: Parked | undefined, cmd: MoveCmd, events: RideEvents): boolean {
+  const p = s.player;
+  const [tx, ty] = [p.x + DIRS[cmd.dir][0], p.y + DIRS[cmd.dir][1]];
+  if (at?.end === 'out' && (cmd.tap || at.cells.has(key(tx, ty)))) return atStop(c, s, world, at, cmd, events);
+  if (cmd.tap) return true; // Laufen per Antippen gibt es nicht
+  if (c.r.deck?.cells.has(key(tx, ty))) {
+    s.player = { x: tx, y: ty, dir: cmd.dir };
+    events.push({ type: 'step', climb: 0 });
+  } else {
+    p.dir = cmd.dir;
+    events.push({ type: 'bump' });
+  }
+  return true;
 }
 
 /**
@@ -498,6 +550,7 @@ function drive(c: Ctx, s: Rider, world: World, events: RideEvents) {
     if (since < DEPART) return;
     ride.phase = 'go';
     ride.at = s.tick;
+    if (c.r.deck && ride.to === 'home') delete s.deck; // oben eingestiegen: Mit der Abfahrt ist sie nicht mehr oben
     const go = ev(c, 'go', [s.player.x, s.player.y]);
     events.push(go);
     depart(c, s, world, go, events);
@@ -520,6 +573,19 @@ function drive(c: Ctx, s: Rider, world: World, events: RideEvents) {
     ride.at = s.tick;
   }
   go(c, s, world, events);
+}
+
+/**
+ * Der Halt liegt auf der anderen Ebene als die Figur (der Korb des Seilzugs oben, sie unten; er kommt gleich, `call`):
+ * Antippen tut nichts, in sein Feld läuft sie nicht (sie bleibt stehen), sonst geht es weiter wie immer
+ */
+function offLevel(at: Parked, s: Rider, cmd: MoveCmd, events: RideEvents): boolean {
+  if (cmd.tap) return true;
+  const [tx, ty] = [s.player.x + DIRS[cmd.dir][0], s.player.y + DIRS[cmd.dir][1]];
+  if (!at.cells.has(key(tx, ty))) return false;
+  s.player.dir = cmd.dir;
+  events.push({ type: 'bump' });
+  return true;
 }
 
 /** Regeln eines Fahrzeugs samt seiner Kennung (wem eine Fahrt oder ein Antippen gehört) */
@@ -548,10 +614,11 @@ export function rideRules(v: Vehicle): One {
         // es schläft, bis sein Paket da ist: schnarcht leise, wenn die Figur nah ist (kein `come`)
         const near = cheb(s.player.x, s.player.y, ...at.seat) <= RIDE_PRELOAD;
         if (near && s.tick % SNORE_EVERY === 0) events.push(ev(c, 'snore', at.seat));
-        return clear(c, s, world, at, events);
+        return void (!upper(c, at.end) && clear(c, s, world, at, events));
       }
       if (v.ready && s.tick === s.rideDue) events.push(ev(c, 'come', at.seat)); // herbeigetrabt: bimmelt, schnaubt, Herz
-      clear(c, s, world, v.spec.ferry ? call(c, s, at, events) : at, events);
+      const here = v.spec.ferry ? call(c, s, at, events) : at;
+      if (!upper(c, here.end)) clear(c, s, world, here, events); // oben auf der Ebene steht unten niemand im Weg
     },
     move(s, world, cmd, events) {
       if (s.ride && s.ride.id !== id) return false;
@@ -564,6 +631,8 @@ export function rideRules(v: Vehicle): One {
         return true; // gelenkt wird nie
       }
       const at = parked(v.spec, c.r, s, world);
+      if (s.deck) return onDeck(c, s) && deckMove(c, s, world, at, cmd, events); // oben: Sache des Fahrzeugs der Ebene
+      if (at && !level(c, s, at.end)) return offLevel(at, s, cmd, events);
       if (at) return dozes(c, s) ? doze(c, s, at, cmd, events) : atStop(c, s, world, at, cmd, events);
       return !!cmd.tap; // Antippen ohne Fahrzeug am Halt (Laternenpfahl von fern): nichts, nie laufen
     },

@@ -26,6 +26,7 @@ import {
   waldAnchors,
   waldWide,
   type Out,
+  shaftOf,
 } from './mitwachsen-wald-baum-look';
 import { BAND, BRANCH_BULBS, BULB, isBulb, lightBoxes, rimEdges } from './mitwachsen-wald-licht-look';
 import { pack } from '.';
@@ -207,9 +208,13 @@ describe('Lichterketten in der gebauten Welt (Seed 1), 2D und 3D', () => {
     const in3d = v3.decos[c.deco!]!(w, c, ax, ay, at)!;
     for (const b of bulbs) expect(in3d).toContainEqual(b);
     expect(pack.view!.wide!.draw(w, ax, ay)).toEqual(wide);
-    // Dach und Ketten zusammen, sortiert (das Feld vorn links am Stamm: die Mitte liegt drei Felder rechts, zwei hinten)
+    // Dach und Ketten zusammen, sortiert (das Feld vorn links am Stamm: die Mitte liegt drei Felder rechts, zwei hinten);
+    // dazu Loch und Galgen des Seilzugs (#161 Aufgabe B3)
     const n = WALD.tree.trunk;
-    const all = riesenBoxes(ax + n / 2, ay - n / 2 + 1, c.h + TRUNK_H, w.gates.get('wald')!.out);
+    const [cx, cy] = [ax + n / 2, ay - n / 2 + 1];
+    const s = shaftOf(w)!;
+    const lift = { hole: [s.at[0] - cx, s.at[1] - cy] as const, post: [s.post[0] - cx, s.post[1] - cy] as const };
+    const all = riesenBoxes(cx, cy, c.h + TRUNK_H, w.gates.get('wald')!.out, lift);
     expect(wide).toEqual(sortBoxes(all));
   });
 

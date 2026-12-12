@@ -200,7 +200,7 @@ function aloft(state: State, at: RideAt, h: H): RideBody[] {
   if (!d || d.aboard) flown = null;
   if (!d) return [];
   if (d.aboard) return [ABOARD];
-  const side = state.ride ? SIDE : 0; // neben dem Fahrzeug, nicht darin
+  const side = state.ride || state.deck ? SIDE : 0; // neben dem Fahrzeug, nicht darin; oben auf der Krone neben der Figur
   const [tx, ty] = [d.x + side, d.y - side / 2];
   const from = flown ?? { x: tx, y: ty, t: at.now, yaw: axisOf(d.dir), dir: d.dir };
   const dt = Math.max(0, at.now - from.t);
@@ -214,9 +214,10 @@ function aloft(state: State, at: RideAt, h: H): RideBody[] {
   }
   flown = { x, y, t: at.now, yaw, dir };
   const bob = at.reduced ? 0 : Math.sin(at.now / 300) * 0.08;
+  const floor = state.deck && !state.ride ? state.deck.z : h(d.x, d.y); // oben auf der Krone: über ihrer Oberseite
   const spot: Spot = at.reduced
-    ? { x, y, z: h(d.x, d.y) + HIGH + bob, dir: d.dir }
-    : { x, y, z: h(d.x, d.y) + HIGH + bob, dir, yaw };
+    ? { x, y, z: floor + HIGH + bob, dir: d.dir }
+    : { x, y, z: floor + HIGH + bob, dir, yaw };
   const wing = at.reduced ? 0 : flapOf(at.now);
   const key = `glitzi:flug:${wing}`;
   const body: RideBody = {

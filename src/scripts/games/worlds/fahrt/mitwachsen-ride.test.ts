@@ -154,6 +154,7 @@ describe('Schleife (RideRoute.loop, die Grubenbahn)', () => {
       ['kran', undefined, undefined, undefined, undefined], // der Hebekran der Lava-Welt (#125 Aufgabe 3)
       ['trage-berg', undefined, undefined, undefined, undefined],
       ['trage-bluete', undefined, undefined, undefined, undefined],
+      ['seilzug', undefined, undefined, undefined, undefined], // der Seilzug auf die Krone der Wald-Welt (#161 Aufgabe B3)
     ]);
     expect(RIDES.filter((r) => r.slide).map((r) => [r.id, r.out, r.pennant, r.loop])).toEqual([
       ['rodel', undefined, undefined, undefined],
