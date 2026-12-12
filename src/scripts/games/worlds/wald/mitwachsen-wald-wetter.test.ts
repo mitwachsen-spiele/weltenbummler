@@ -10,18 +10,27 @@ import type { Part } from '../../../../lib/games/front';
 import { ACTION_GOLD } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { REH_LIES, WALD_FINE_MODELS } from '../../../../data/games/worlds/wald/mitwachsen-wald-models';
+import { BEDTIME, LATE_EVENING, bedtime } from '../../mitwachsen-bedtime';
 import { addModels } from '../../mitwachsen-packs';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
-import { curledOf } from '../../mitwachsen-roost';
+import { atRest, curledOf } from '../../mitwachsen-roost';
 import { initialState, step, type Cmd, type State } from '../../mitwachsen-state';
 import { BLOCK, FADE, RAINBOW, kindOf, sheltering, weatherLook, windAt } from '../../mitwachsen-weather';
 import type { Climate, World } from '../../mitwachsen-world';
 import { FAHRT_PACK, WALD_PACK, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { decoCells } from './mitwachsen-wald-orte';
 import { KRONE, kroneRoute } from './mitwachsen-gondel';
-import { LEAF_FALL, WETTER, duckedAt, forgetNight, heapGrowth, nightLeaf, openFloor } from './mitwachsen-wald-wetter';
 import {
   HUHU,
+  LEAF_FALL,
+  WETTER,
+  duckedAt,
+  forgetNight,
+  heapGrowth,
+  nightLeaf,
+  openFloor,
+} from './mitwachsen-wald-wetter';
+import {
   WETTER_COLORS,
   fleckParts,
   heapParts,
@@ -270,6 +279,37 @@ describe('Abend: Licht im Baumhaus, Spechte im Loch, das Rehkitz liegt im Farn',
     expect(Math.min(...REH_LIES.map((p) => p[2]))).toBeGreaterThanOrEqual(0);
     for (const c of colorsOf(REH_LIES)) expect(notRed(c)).toBe(true);
   });
+  it('das Rehkitz liegt nur still: am Abend der Regeln bleibt es auf seinem Feld, hüpft es zum nächsten, steht es', () => {
+    const w = waldWorld(1);
+    const fawns = (s: State) =>
+      s.animals.filter((a) => a.species === 'rehkitz' && (a.mode === 'wander' || a.mode === 'home'));
+    // Tag: die Rehkitze laufen umher; Abend der Regeln (`State.late`): keins wechselt das Feld, solange es liegt
+    const walk = (late: boolean) => {
+      let s = at(w, 100, undefined, { late });
+      s = step(s, w, { type: 'tick' }).state; // die Tiere der Landschaft sind da
+      const start = new Map(fawns(s).map((a) => [a.id, `${a.x},${a.y}`]));
+      let moved = 0;
+      for (let i = 0; i < 400; i++) {
+        s = step(s, w, { type: 'tick' }).state;
+        for (const a of fawns(s)) {
+          if (start.get(a.id) !== `${a.x},${a.y}`) moved++;
+          if (late) expect(curledOf(s, w, a, LATE_EVENING)).toBe(REH_LIES); // liegt die ganze Zeit
+        }
+      }
+      return { n: start.size, moved };
+    };
+    const day = walk(false);
+    expect(day.n).toBeGreaterThan(0);
+    expect(day.moved).toBeGreaterThan(0);
+    expect(walk(true).moved).toBe(0);
+    // im Bild: liegend nur, solange der Körper auf seinem Feld ruht (kein Hüpfer, kein Gleiten, kein Trick)
+    const s = at(w, 100);
+    const reh = { species: 'rehkitz' as const, mode: 'wild', x: 5, y: 7 };
+    expect(curledOf(s, w, reh, 0.4, { x: 5, y: 7, hop: 0 })).toBe(REH_LIES);
+    expect(curledOf(s, w, reh, 0.4, { x: 5.4, y: 7, hop: 0 })).toBeUndefined(); // gleitet zum nächsten Feld
+    expect(curledOf(s, w, reh, 0.4, { x: 5, y: 7, hop: 0.12 })).toBeUndefined(); // hüpft
+    expect(atRest(reh)).toBe(true); // ohne Körper (3D vor dem ersten Bild)
+  });
 });
 
 describe('Gute Nacht am Waldbett', () => {
@@ -309,6 +349,12 @@ describe('Gute Nacht am Waldbett', () => {
     const h = w.cell(...w.homes.wald.bed).h;
     const leaf = (now: number) => wetterBodies(s, w, { ...AT, now }).filter((b) => b.id === 'wald:nachtblatt');
     expect(leaf(1000)).toEqual([]); // eingeschlafen bei 1000, erst nach dem Schlaflied und dem Ruf
+    // erst nach dem Ruf: wenn der letzte Ton des „hu-hu“ verklungen und das Licht im Baumhaus aus ist (Plan der guten Nacht)
+    const plan = bedtime([waldNight(s, w)!]);
+    const lastTone = Math.max(...plan.tones.map(([, len, , , , t0]) => t0 + len));
+    expect(lastTone).toBeGreaterThan(BEDTIME.from);
+    expect(LEAF_FALL.from).toBeGreaterThanOrEqual(lastTone * 1000);
+    expect(LEAF_FALL.from).toBeGreaterThanOrEqual((plan.off.traktor ?? Infinity) * 1000);
     expect(nightLeaf(w, s, 1000 + LEAF_FALL.from - 10, false)).toBeNull();
     for (const q of [0.2, 0.5, 0.8, 1])
       expect(nightLeaf(w, s, 1000 + LEAF_FALL.from + q * LEAF_FALL.ms, false)).toBeCloseTo(q, 5);

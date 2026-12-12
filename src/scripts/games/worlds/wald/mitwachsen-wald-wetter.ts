@@ -4,15 +4,17 @@
 // hier steht, wo die Sonnenflecken liegen und wie sie langsam wandern, wo Blätter wehen und Tropfen fallen, wo nach dem
 // Regen Pfützen glänzen, wie weit der Laubhaufen im Blätterwind wächst, dass sich am Abend die jungen Spechte in ihre
 // Löcher ducken, und wie zur guten Nacht am Waldbett ein einzelnes Blatt auf die Bettdecke segelt. Alles stumm, bis auf
-// das „hu-hu“ des Waldkauzes zur guten Nacht (mitwachsen-wald-wetter-look.ts). Nur Bild, nichts wird gespeichert; gleiche
+// das „hu-hu“ des Waldkauzes zur guten Nacht (`HUHU`, gespielt über `waldNight` in mitwachsen-wald-wetter-look.ts). Nur Bild, nichts wird gespeichert; gleiche
 // Welt, gleicher Tag, gleiche Zeit: gleiches Bild. Teil des Welt-Pakets der Wald-Welt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“, Wetter, Abend und Gute Nacht)
 
 import { hash } from '../../../../lib/games/rng';
+import { bedtime } from '../../mitwachsen-bedtime';
 import type { Point } from '../../../../data/games/mitwachsen';
 import type { State } from '../../mitwachsen-state';
 import { weatherLook, type WeatherLook } from '../../mitwachsen-weather';
 import type { World } from '../../mitwachsen-world';
+import type { Scored } from '../../sfx';
 
 /**
  * Maße des Wetters: Sonnenflecken bis `reach` Felder um die Figur, höchstens `most`, auf jedem `every`-ten freien Feld,
@@ -162,8 +164,24 @@ export function duckedAt(world: World, x: number, y: number): boolean {
   return c.perch !== undefined && !!c.perchDir && c.region === 'wald';
 }
 
-/** Gute Nacht am Waldbett: Das Blatt löst sich so lange (ms) nach dem Einschlafen und segelt so lange (ms) */
-export const LEAF_FALL = { from: 2400, ms: 3200 } as const;
+/** „hu-hu“ des Waldkauzes zur guten Nacht am Waldbett: E4, dann C4, leise und weich, ganz leicht abwärts gleitend */
+export const HUHU: readonly Scored[] = [
+  [329.63, 0.32, 'sine', 0.035, 0.97, 0],
+  [261.63, 0.5, 'sine', 0.03, 0.97, 0.48],
+];
+
+/** Kleine Pause (ms), nachdem das Licht im Baumhaus aus ist, bevor sich das Blatt löst */
+const LEAF_PAUSE = 300;
+
+/**
+ * Gute Nacht am Waldbett: Das Blatt löst sich so lange (ms) nach dem Einschlafen und segelt so lange (ms). Der Beginn
+ * kommt aus dem Plan der guten Nacht (`bedtime`, mitwachsen-bedtime.ts): Erst ruft der Kauz, mit seinem letzten Ton geht
+ * das Licht im Baumhaus aus, nach einer kleinen Pause löst sich das Blatt
+ */
+export const LEAF_FALL = {
+  from: Math.round((bedtime([{ id: 'traktor', score: HUHU }]).off.traktor ?? 0) * 1000) + LEAF_PAUSE,
+  ms: 3200,
+} as const;
 
 /** Wann die Figur im Waldbett eingeschlafen ist (das Bild merkt es sich, nicht der Spielstand) */
 let dozed: number | undefined;

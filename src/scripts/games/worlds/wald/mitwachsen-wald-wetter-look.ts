@@ -21,11 +21,11 @@ import { WALD_COLORS as C } from '../../../../data/games/worlds/wald/mitwachsen-
 import type { GoodNight, RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
-import type { Scored } from '../../sfx';
 import { decoCells } from './mitwachsen-wald-orte';
 import { leafParts } from './mitwachsen-wald-orte-look';
 import { TRAKTOR } from './mitwachsen-traktor';
 import {
+  HUHU,
   WETTER,
   asleepInWald,
   dropAt,
@@ -287,15 +287,10 @@ export function wetterBodies(state: State, world: World, at: RideAt): readonly R
   return [...weather, ...homeLights(world, state, at), ...nightLeafBody(world, state, at)];
 }
 
-/** „hu-hu“ des Waldkauzes: E4, dann C4, leise und weich, ganz leicht abwärts gleitend */
-export const HUHU: readonly Scored[] = [
-  [329.63, 0.32, 'sine', 0.035, 0.97, 0],
-  [261.63, 0.5, 'sine', 0.03, 0.97, 0.48],
-];
-
 /**
  * Gute Nacht am Waldbett (`View2D.goodNight`): Schläft die Figur im Waldbett, ruft nach dem Schlaflied einmal der
- * Waldkauz „hu-hu“; danach ist das Licht im Baumhaus aus (Kennung des Traktors am Waldbett). Sonst undefined
+ * Waldkauz „hu-hu“ (`HUHU`, mitwachsen-wald-wetter.ts); danach ist das Licht im Baumhaus aus (Kennung des Traktors am
+ * Waldbett). Sonst undefined
  */
 export function waldNight(state: State, world: World): GoodNight | undefined {
   return asleepInWald(world, state) ? { id: TRAKTOR, score: HUHU } : undefined;

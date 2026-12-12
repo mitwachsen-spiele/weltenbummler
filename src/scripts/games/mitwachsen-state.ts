@@ -39,7 +39,7 @@ import { hooksOf, type HeraldEvent, type HeraldRules, type Work } from './mitwac
 import { sightStep, sightsOf, type Lure, type Sight, type SightEvent } from './mitwachsen-sight';
 import { dozingOf } from './mitwachsen-preload';
 import { listen } from './mitwachsen-listen';
-import { roostAt } from './mitwachsen-roost';
+import { staysPut } from './mitwachsen-roost';
 
 export const SLEEP_LOCK = 30; // Takte nach dem Einschlafen, in denen Tasten nicht wecken (3 s)
 export const WAKE_GRACE = 15; // Takte nach dem Aufwachen, in denen das Bett nur ein Hindernis ist (1,5 s)
@@ -401,7 +401,7 @@ function tick(s: State, world: World, events: GameEvent[], ride?: RideRules) {
       a.rest = Math.max(a.rest, 5);
       continue;
     }
-    if (roostAt(a, world.cell(a.x, a.y)) !== undefined) continue; // hängt an seinem Sitzplatz, bis man es findet
+    if (staysPut(a, world.cell(a.x, a.y), s.late, arriving)) continue; // hängt am Sitzplatz, liegt am Abend im Farn
     if (--a.rest > 0) continue;
     a.rest = arriving ? 3 : 8 + Math.floor(random(s) * 18);
     if (!arriving && random(s) < 0.3) {

@@ -445,7 +445,7 @@ export class Renderer {
     if (full)
       contactShadow(this.ctx, P, b.x + 0.5, b.y + 0.5, b.z, 0.24 * scale, perch === undefined ? b.hop : 0, sc.reduced);
     const parts =
-      (perch !== undefined && sp.roost) || curledOf(state, world, a, sc.evening) || (a.solo && sp.solo) || sp.parts; // eingerollt
+      (perch !== undefined && sp.roost) || curledOf(state, world, a, sc.evening, b) || (a.solo && sp.solo) || sp.parts; // eingerollt
     const at = perch !== undefined && sp.roost ? { ...b, hop: perch } : b;
     this.model(P, parts, partsId(parts), at, roostDir(a, world.cell(a.x, a.y)), scale, full); // der Specht schaut aus dem Loch
   }
