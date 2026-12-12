@@ -61,7 +61,7 @@ import { GUIDE_GATE, pending, type GuideRules } from './mitwachsen-guide';
 import { PACK_IDS, Packs, dawnOf, type LoadedPack } from './mitwachsen-packs';
 import { preloadOf } from './mitwachsen-preload';
 import type { Need } from './mitwachsen-pack';
-import { devLamp, devLate, devProgress, glimpse, livesIn, sandbox } from './mitwachsen-dev';
+import { devGates, devLamp, devLate, devProgress, glimpse, livesIn, sandbox } from './mitwachsen-dev';
 import { randomId, randomSeed, savedOrNew, showName } from './mitwachsen-world-list';
 import { platformLift, portalColor } from './mitwachsen-portal';
 import { HOME_STAGGER, SNAP_DELAY, hopOf, nibblers, snaps } from './mitwachsen-gait';
@@ -396,6 +396,8 @@ class LarmicMitwachsen extends HTMLElement {
     this.world = createWorld(this.saved.seed, this.packs.loaded, progress.packs);
     this.seenAt = '';
     this.state = initialState(this.world, progress, this.saved.seed ^ this.saved.visits);
+    const forced = this.dev ? devGates(this.glimpse.packs, location.search) : []; // `?entwickler=wald&tor=1`
+    if (forced.length) this.state = { ...this.state, openGates: [...new Set([...this.state.openGates, ...forced])] };
     // Entwickler-Schalter: Die Figur schläft im Bett der Welt, in die geblickt wird (nur, wenn ihr Paket da ist; die Bahn
     // allein: im Bett der Lichtung)
     const { home } = this.glimpse;

@@ -17,7 +17,9 @@
 // gebauten Handgriffen; die Wurzeln des Riesenbaums sind begehbar, Stamm und Krone niedrig. Aufgabe 6: die
 // Eichelgondel, die Rundfahrt über die Wipfel mit Baumscheiben (`rules.more`, mitwachsen-gondel.ts; Bild und Ton in
 // mitwachsen-gondel-look.ts; ihre Fahrregeln bringt das Paket der Fahrzeuge), vom ersten Besuch an da, Station und
-// Baumscheiben locken, bis sie gebraucht sind (`haltSight`, `STONES_SIGHT`).
+// Baumscheiben locken, bis sie gebraucht sind (`haltSight`, `STONES_SIGHT`). Aufgabe 7: der Traktor, das Pendel
+// zwischen Waldbett und Lichtung (`rules.vehicle`, mitwachsen-traktor.ts; Bild und Ton in mitwachsen-traktor-look.ts),
+// vom ersten Besuch an da, sein Halt lockt bis zur ersten Fahrt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -34,6 +36,7 @@ import { ORTE_RULES, ORTE_SIGHTS, orteBump } from './mitwachsen-wald-orte';
 import { view } from './view-2d';
 import { haltSight } from '../../mitwachsen-ride-kit';
 import { STONES_SIGHT, gondelBump, krone } from './mitwachsen-gondel';
+import { traktor } from './mitwachsen-traktor';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
   id: 'wald',
@@ -45,11 +48,13 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   rules: {
     bump: (s, c, x, y, events, move) => orteBump(s, c, x, y, events, move) || gondelBump(s, c, x, y, events, move),
     herald: ORTE_RULES,
+    vehicle: traktor, // das Pendel zur Lichtung (Aufgabe 7)
     more: [krone],
   },
   // Glitzi führt zu jeder der acht Arten, bis ein Tier von ihr getroffen ist (Aufgabe 4), zu jedem Ort (Aufgabe 5), zur
-  // Station der Eichelgondel bis zur ersten Fahrt und zu ihren Baumscheiben (Aufgabe 6)
-  sights: [...MEET_SIGHTS, ...ORTE_SIGHTS, haltSight(krone), STONES_SIGHT],
+  // Station der Eichelgondel bis zur ersten Fahrt und zu ihren Baumscheiben (Aufgabe 6), zum Traktor bis zur ersten Fahrt
+  // (Aufgabe 7)
+  sights: [...MEET_SIGHTS, ...ORTE_SIGHTS, haltSight(krone), STONES_SIGHT, haltSight(traktor)],
   view,
   view3d: () => import('./view-3d').then((m) => m.view3d),
   models: WALD_FINE_MODELS, // die acht Arten fein (Fell, Federn, Holz)

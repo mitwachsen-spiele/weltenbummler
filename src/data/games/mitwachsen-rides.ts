@@ -38,7 +38,8 @@ export type RideId =
   | 'kran' // Hebekran der Lava-Welt (#125 Aufgabe 3, vorher der Drehkran): hebt den Topf am Arm auf den Terrassenberg und zurück
   | 'ballon' // Glutballon, das Pendel der Lava-Welt zur Lichtung (#96, Aufgabe 6)
   | 'obsidian' // Obsidianrutsche der Lava-Welt (#96, Aufgabe 10): nur bergab vom Terrassenberg ans Dampftal
-  | 'krone'; // Eichelgondel, die Rundfahrt der Wald-Welt (#147 Aufgabe 6): von der Station am Riesenbaum über die Wipfel
+  | 'krone' // Eichelgondel, die Rundfahrt der Wald-Welt (#147 Aufgabe 6): von der Station am Riesenbaum über die Wipfel
+  | 'traktor'; // Traktor mit Anhänger, das Pendel der Wald-Welt zur Lichtung (#147 Aufgabe 7)
 
 /**
  * Vorladen am Halt (`RIDE_PRELOAD`, Konzept „Reisewege“): Steht die Figur höchstens so viele Felder (Schachbrett) vor
@@ -49,9 +50,10 @@ export const RIDE_PRELOAD = 6;
 /**
  * Zeichen auf dem Wimpel nach der Festfahrt (Schlitten: Schneeflocke; Zug: Kristall, kommt mit der Laternenfahrt;
  * Glitzi: Stern, seine Festfahrt kommt mit Lieferung 6 der Wolkenwelt; Glutballon: Glut, drei runde Kugeln wie ein
- * Häufchen Glut, ohne Zungen, seine Festfahrt kommt mit Aufgabe 10 der Lava-Welt)
+ * Häufchen Glut, ohne Zungen, seine Festfahrt kommt mit Aufgabe 10 der Lava-Welt; Traktor: Blatt, er trägt es von Anfang an
+ * auf der Kabine, #147 Aufgabe 7)
  */
-export type Pennant = 'flocke' | 'kristall' | 'stern' | 'glut';
+export type Pennant = 'flocke' | 'kristall' | 'stern' | 'glut' | 'blatt';
 
 /** Was jedes Fahrzeug hat */
 type RideBase = {
@@ -84,7 +86,7 @@ type RideBase = {
    * ihm im Bild den Platz, `RideBody.spare`): der Glutballon (auf dem Korbrand neben der Figur, #96 Aufgabe 6), der
    * Topfboot (auf dem Deckelknauf, #96 Aufgabe 7, #125 Aufgabe 3), der Hebekran (auf der Kugel an der Spitze des Arms), die
    * Obsidianrutsche (auf der Moosmatte neben der Figur, #96 Aufgabe 10), die Eichelgondel (oben auf dem Eichelhut, #147
-   * Aufgabe 6). Ohne fliegt er nebenher, nur durch einen Tunnel (`tunnel`) sitzt er
+   * Aufgabe 6), der Traktor (vorn auf der Bordwand des Anhängers neben der Figur, #147 Aufgabe 7). Ohne fliegt er nebenher, nur durch einen Tunnel (`tunnel`) sitzt er
    * auch mit darin
    */
   perch?: true;
@@ -374,6 +376,27 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     signal: [261.63, 392, 523.25],
     color: '#c99a62',
     loop: true,
+    always: true,
+    perch: true,
+  },
+  // Traktor der Wald-Welt (#147 Aufgabe 7, Plan docs/games/waldwelt.md, Entwurf B): ein kleiner grasgrüner Traktor mit
+  // großen dunklen Hinterrädern, Kabine und Blatt-Wimpel, dahinter ein Holzanhänger mit niedriger Bordwand; das Kind sitzt
+  // im Anhänger, Glitzi vorn auf der Bordwand (`perch`), der alte Specht auf dem Kabinendach, hinten der Beerenkorb. Vom
+  // ersten Besuch an da (`always`), pendelt auf dem Boden (nicht `air`) zwischen seinem Halt am Waldbett und dem Halt mit
+  // Strohballen am Portalstein des Waldes auf der Lichtung: über den Waldweg, durch Gang und Tor im Spechtbaum neben der
+  // Baumscheibe vorbei und den Weltpfad entlang. Wie Glutballon und Gondel: `pace` 0,8 wie Schlitten und Zug, gemessen
+  // längs des Bogens, den man sieht (`RideRoute.seen`), sanft an- und abfahren (`RideRoute.ease`); keine feste Dauer
+  // (`ticks` 20 bis 450 halten nur Ausreißer). Signal: ein weiches Brummen D3 → A3, nur beim Anfahren (Entwurf H: „nie im
+  // Takt“), beim Ankommen zwei Töne
+  {
+    id: 'traktor',
+    gate: 'wald',
+    ticks: [20, 450],
+    pace: 0.8,
+    signal: [146.83, 220],
+    color: '#5fae3a',
+    pennant: 'blatt',
+    out: 'bereit',
     always: true,
     perch: true,
   },

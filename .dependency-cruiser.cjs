@@ -104,23 +104,30 @@ module.exports = {
       name: 'bay-is-for-packs',
       severity: 'error',
       comment:
-        'Die Bucht vor einem Tor (mitwachsen-bay.ts: Felder vor der Tür, Reihe der Torplatte, Platz eines Boten) und der Weg aus einer Welt hinaus (mitwachsen-way-out.ts: Glitzi und der Glutballon des Ereignisses) gelten für jedes Tor gleich, brauchen aber nur Welt-Pakete (Bote, Fahrzeug-Halt, Flug): Nur Pakete und Tests importieren sie, so landet sie nie im Kern der Spielseite.',
-      from: { pathNot: ['^src/scripts/games/worlds/', '\\.test\\.ts$', '^src/scripts/games/mitwachsen-way-out\\.ts$'] },
+        'Die Bucht vor einem Tor (mitwachsen-bay.ts: Felder vor der Tür, Reihe der Torplatte, Platz eines Boten) und der Weg aus einer Welt hinaus (mitwachsen-way-out.ts: Glitzi und der Glutballon des Ereignisses) gelten für jedes Tor gleich, brauchen aber nur Welt-Pakete (Bote, Fahrzeug-Halt, Flug; dazu mitwachsen-ride-sled.ts, der Schlitten auf der Lichtung, den auch der Traktor kennt): Nur Pakete und Tests importieren sie, so landet sie nie im Kern der Spielseite.',
+      from: {
+        pathNot: [
+          '^src/scripts/games/worlds/',
+          '\\.test\\.ts$',
+          '^src/scripts/games/mitwachsen-way-out\\.ts$',
+          '^src/scripts/games/mitwachsen-ride-sled\\.ts$',
+        ],
+      },
       to: { path: '^src/scripts/games/mitwachsen-(bay|way-out)\\.ts$' },
     },
     {
       name: 'ride-kit-is-for-packs',
       severity: 'error',
       comment:
-        'Was alle Fahrzeuge teilen (mitwachsen-ride-kit.ts: Zeiten, Halte, wo ein Fahrzeug steht; mitwachsen-ride-save.ts: Spielstand packs.fahrt; mitwachsen-ride-toots.ts: alle tuten zum Fest) brauchen nur Pakete: die Fahr-Engine (worlds/fahrt/) und das Bild jedes Fahrzeugs (Schlitten in worlds/eis/, Zug in worlds/bahn/). Nur Pakete und Tests importieren es, so landet es nie im Kern der Spielseite; die Fahr-Engine selbst kennt kein Fahrzeug (world-packs-stay-apart).',
+        'Was alle Fahrzeuge teilen (mitwachsen-ride-kit.ts: Zeiten, Halte, wo ein Fahrzeug steht; mitwachsen-ride-save.ts: Spielstand packs.fahrt; mitwachsen-ride-toots.ts: alle tuten zum Fest; mitwachsen-ride-stand.ts: Stellplätze am Portalstein, Glutballon und Traktor; mitwachsen-ride-sled.ts: wo der Schlitten auf der Lichtung fährt, hält und wartet, für den Traktor) brauchen nur Pakete: die Fahr-Engine (worlds/fahrt/) und das Bild jedes Fahrzeugs (Schlitten in worlds/eis/, Zug in worlds/bahn/). Nur Pakete und Tests importieren es, so landet es nie im Kern der Spielseite; die Fahr-Engine selbst kennt kein Fahrzeug (world-packs-stay-apart).',
       from: {
         pathNot: [
           '^src/scripts/games/worlds/',
           '\\.test\\.ts$',
-          '^src/scripts/games/mitwachsen-ride-(kit|toots)\\.ts$',
+          '^src/scripts/games/mitwachsen-ride-(kit|toots|stand|sled)\\.ts$',
         ],
       },
-      to: { path: '^src/scripts/games/mitwachsen-ride-(kit|save|toots)\\.ts$' },
+      to: { path: '^src/scripts/games/mitwachsen-ride-(kit|save|toots|stand|sled)\\.ts$' },
     },
     {
       name: 'turn-lives-in-3d',

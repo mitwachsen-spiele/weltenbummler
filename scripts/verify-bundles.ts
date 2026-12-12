@@ -182,8 +182,9 @@ export const RULES: Rule[] = [
       // Weidenstumpf, Eicheln im Futtertrog); Aufgabe 5: die Orte, die antworten (Wurzelbogen, Rindenschiffchen,
       // Laubhaufen, Klanghölzer, Zahlenpfad, Beerenhecken; Regeln, Bild und Töne), begehbare Wurzeln, niedriger Baum;
       // Aufgabe 6: die Eichelgondel (Runde, Station, Baumscheiben, Modell, Bild und Töne; dazu erstmals die gemeinsamen
-      // Teile curve, flight, glide-clock und track, die der Kern nicht lädt); hinter `WALD_LIVE`, bis Aufgabe 9 nur per
-      // Entwickler-Schalter
+      // Teile curve, flight, glide-clock und track, die der Kern nicht lädt); Aufgabe 7: der Traktor (Halte, Weg über die
+      // Felder, Glättung, Tempo in engen Kurven, Modell, Bild, Beeren und Töne); hinter `WALD_LIVE`, bis Aufgabe 9 nur
+      // per Entwickler-Schalter
       { chunks: /\/welt-wald\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-wald-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wald)\.[\w-]+\.js$/ },
@@ -195,7 +196,9 @@ export const RULES: Rule[] = [
     // darum gemessen + 10 %; gemessen 41,9 KB (42 912 Bytes, 11.12.2026, Aufgabe 5 Orte: über der Grenze), darum
     // gemessen + 10 %; gemessen 65,5 KB (67 023 Bytes, 11.12.2026, Aufgabe 6 Eichelgondel: über der Grenze; gut 12 KB
     // eigene Teile, gut 10 KB gemeinsame Teile der Fahrten im Bild, die das Paket erstmals braucht), darum gemessen + 10 %
-    budget: 72.0 * 1024,
+    // gemessen 86,1 KB (88 198 Bytes, 11.12.2026, Aufgabe 7 Traktor: über der Grenze; gut 20 KB eigene Teile des Traktors:
+    // Wegsuche, Glättung und Tempo, Halte, Modell, Bild und Töne), darum gemessen + 10 %
+    budget: 94.7 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

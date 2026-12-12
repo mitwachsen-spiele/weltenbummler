@@ -61,7 +61,7 @@ export function loopOk(r: Pick<RideRoute, 'path' | 'stops' | 'seats' | 'loop'>):
 }
 /**
  * Beide Halte einer Strecke: am Halt `home` der Sitz auf dem ersten Feld, auf der Lichtung auf dem letzten, das Zugtier
- * davor; ein Fahrzeug mit Wagen belegt dort die Felder seiner Wagen (`RideRoute.cars`). Eine Schleife
+ * davor, dazu die festen Felder des Halts (`shed`, `shedOut`); ein Fahrzeug mit Wagen belegt dort die Felder seiner Wagen (`RideRoute.cars`). Eine Schleife
  * (`RideRoute.loop`) hat nur einen Halt: Beide Enden sind derselbe (`end` `'home'`, Sitz auf dem ersten Feld, Zugtier
  * auf dem zweiten)
  */
@@ -76,7 +76,7 @@ export function stopsOf(r: RideRoute): Record<End, Parked> {
     };
     const [first, second] = [r.path[0]!, r.path[1] ?? r.path[0]!];
     const home = park('home', first, second, r.shed);
-    out = { home, out: r.loop ? home : park('out', r.path.at(-1)!, r.path.at(-2) ?? first) };
+    out = { home, out: r.loop ? home : park('out', r.path.at(-1)!, r.path.at(-2) ?? first, r.shedOut) };
     halts.set(r, out);
   }
   return out;

@@ -3161,6 +3161,124 @@ test('Spiel: Eichelgondel fährt eine Runde über die Wipfel, ohne Fehler', { ta
   expect(errors).toEqual([]);
 });
 
+// Traktor, das Pendel der Wald-Welt (#147 Aufgabe 7), über den Entwickler-Schalter (`?entwickler=wald&tor=1`: direkt in
+// die Wald-Welt, das Tor im Spechtbaum offen, mit der Fahr-Engine), beim ersten Besuch (ohne Eintrag im Spielstand steht
+// er mit goldener Bordwand an seinem Halt am Waldbett, der Traktor vor dem Anhänger, darauf der alte Specht): in den
+// Anhänger hinein, er fährt los (die Figur sitzt im Anhänger, der Traktor fährt vor ihm her, beide auf dem Boden), durch
+// das Tor im Spechtbaum auf die Lichtung und hält am Portalstein mit dem Strohballen; die Figur steigt auf festem Boden
+// der Lichtung aus, der Traktor steht wieder da, 2D und 3D; gespeichert wird im Entwickler-Schalter nichts
+test('Spiel: Traktor fährt vom Waldbett auf die Lichtung, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Cell = { ground: string; solid: boolean; deco: string | null; h: number; garden?: true };
+  type Body = { id: string; key: string; x: number; y: number; z: number; seat?: true; parts: readonly unknown[][] };
+  type Game = {
+    world: { cell(x: number, y: number): Cell; realm(x: number, y: number): string };
+    state: {
+      player: { x: number; y: number; dir: string };
+      animals: { id: string; x: number; y: number }[];
+      followers: string[];
+      packs: Record<string, unknown>;
+      ride?: { id: string };
+    };
+    rides: readonly Body[];
+    apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+    lift(): void;
+    r3d: unknown;
+  };
+  const game = await openGame(page, { clock: true, dev: 'wald&tor=1' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  await render(page, 2);
+  // am Halt am Waldbett: Anhänger mit goldener Bordwand, davor der Traktor, ein Strohfleck darunter
+  const parked = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const trailer = el.rides.find((r) => r.id === 'ride:traktor');
+    const tractor = el.rides.find((r) => r.id === 'ride:traktor:zug');
+    return trailer && tractor
+      ? {
+          at: [trailer.x, trailer.y] as [number, number],
+          gold: trailer.parts.some((p) => p[6] === '#b46a0c'),
+          ahead: Math.hypot(tractor.x - trailer.x, tractor.y - trailer.y),
+          realm: el.world.realm(trailer.x, trailer.y),
+          straw: el.rides.some((r) => r.id === 'traktor:stroh:home'),
+        }
+      : null;
+  });
+  expect(parked).toMatchObject({ gold: true, realm: 'wald', straw: true });
+  expect(parked!.ahead).toBeGreaterThan(0.9);
+  // neben den Anhänger stellen (kein Tier daneben), zu ihm schauend, und hineinlaufen
+  const beside = await game.evaluate((node, [sx, sy]) => {
+    const el = node as unknown as Game;
+    const animals = el.state.animals.filter(
+      (a) => el.state.followers.includes(a.id) || Math.abs(a.x - sx) > 4 || Math.abs(a.y - sy) > 4,
+    );
+    const tractor = el.rides.find((r) => r.id === 'ride:traktor:zug')!;
+    const dirs: [string, number, number][] = [
+      ['e', 1, 0],
+      ['w', -1, 0],
+      ['s', 0, 1],
+      ['n', 0, -1],
+    ];
+    for (const [dir, dx, dy] of dirs) {
+      const [px, py] = [sx - dx, sy - dy];
+      const c = el.world.cell(px, py);
+      if (c.solid || c.deco || c.garden || el.world.realm(px, py) !== 'wald') continue;
+      if (Math.hypot(px - tractor.x, py - tractor.y) < 0.9) continue;
+      el.state = { ...el.state, animals, player: { x: px, y: py, dir } };
+      el.lift();
+      return dir;
+    }
+    return null;
+  }, parked!.at);
+  expect(beside).not.toBeNull();
+  await ticks(page, 2);
+  await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d, fresh: true }), beside!);
+  let rode = false;
+  let ahead = true;
+  for (let i = 0; i < 60; i++) {
+    await ticks(page, 10);
+    await render(page);
+    const now = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const trailer = el.rides.find((r) => r.id === 'ride:traktor');
+      const tractor = el.rides.find((r) => r.id === 'ride:traktor:zug');
+      return {
+        ride: el.state.ride?.id ?? null,
+        seat: !!trailer?.seat,
+        gap: trailer && tractor ? Math.hypot(tractor.x - trailer.x, tractor.y - trailer.y) : 0,
+      };
+    });
+    if (now.ride) {
+      rode ||= now.seat;
+      ahead &&= now.gap > 0.9 && now.gap < 1.2; // der Traktor fährt vor dem Anhänger her
+    }
+    if (!now.ride && i > 3) break;
+  }
+  expect(rode).toBe(true);
+  expect(ahead).toBe(true);
+  await ticks(page, 15); // aussteigen
+  await render(page, 2);
+  expect(
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      const c = el.world.cell(x, y);
+      return {
+        ride: el.state.ride?.id ?? null,
+        realm: el.world.realm(x, y),
+        ground: !c.solid && c.ground !== 'water',
+        bale: el.rides.some((r) => r.id === 'traktor:ballen'),
+        parked: el.rides.some((r) => r.id === 'ride:traktor' && !r.seat),
+      };
+    }),
+  ).toEqual({ ride: null, realm: 'lichtung', ground: true, bale: true, parked: true });
+  expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Rand sichtbar, Boden lebendig (#96, Aufgabe 18; seit #125 dunkle Kruste statt hellem Bordstein): Am Ufer des Glutsees
 // steht die Figur vor einem Feld Krustensaum, hinter ihm Lava, vor ihm Basaltboden. Im Bild (2D und 3D), am Tag und in der
 // Herdplatten-Nacht, ist die Kruste dunkler als der schokobraune Boden davor und weit dunkler als die Lava dahinter
