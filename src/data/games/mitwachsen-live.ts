@@ -3,7 +3,8 @@
 // bleibt, bis eine spätere Aufräumarbeit ihn entfernt (wie `BAHN_LIVE` mit acf81f0). Die Lava-Welt (Plan
 // docs/games/lavawelt.md, Tracking #96): `LAVA_LIVE`, seit Aufgabe 12 („Freischalten“, 04.12.2026) an; er bleibt wie
 // `WOLKEN_LIVE`, bis eine spätere Aufräumarbeit ihn entfernt. Die Wald-Welt „Der Baumwald“ (Plan docs/games/waldwelt.md,
-// Tracking #147): `WALD_LIVE`, aus bis Aufgabe 12 („Freischalten“). Eigene Datei ohne
+// Tracking #147): `WALD_LIVE`, seit Aufgabe 12 („Freischalten“, 12.12.2026) an; er bleibt wie die anderen, bis eine
+// spätere Aufräumarbeit ihn entfernt. Eigene Datei ohne
 // Importe, weil die Daten der Gegenden (mitwachsen.ts, `roomOf`) und die Regeln der Pakete sie brauchen. Muster des
 // früheren `BAHN_LIVE` (entfernt mit acf81f0).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Freigabe; Abschnitte „Die Lava-Welt“ und „Die
@@ -27,21 +28,37 @@ export const WOLKEN_LIVE: boolean = true;
  */
 export const LAVA_LIVE: boolean = true;
 /**
- * Freigabe der Wald-Welt „Der Baumwald“ (#147), aus bis Aufgabe 12: Ihre Gegend hat dann keinen Platz (`roomOf`), das
- * Tor im Spechtbaum geht nie auf, und die Welt des Kindes bleibt Feld für Feld, wie sie ist (Abdruck-Test
- * `mitwachsen-wald-live.test.ts`). Nur der Entwickler-Schalter (`?entwickler=wald`) schaltet sie für eine Seite an
+ * Freigabe der Wald-Welt „Der Baumwald“, seit Aufgabe 12 (#147) an: Ihre Gegend hat ihren Platz (`roomOf`), der alte
+ * Specht klopft das Tor im Spechtbaum nach der Lava-Welt auf, ihr Paket kommt, sobald der Specht kommen kann
+ * (`waldWanted`) oder ihr Tor eine Rolle spielt. Aus (bis Aufgabe 11) hatte ihre Gegend keinen Platz, das Tor ging nie
+ * auf, und nur der Entwickler-Schalter (`?entwickler=wald`) zeigte sie (Abdruck-Test `mitwachsen-wald-live.test.ts`,
+ * seitdem mit neuem Abdruck)
  */
-export const WALD_LIVE: boolean = false;
+export const WALD_LIVE: boolean = true;
 const LIVE: Readonly<Record<LiveId, boolean>> = { wolken: WOLKEN_LIVE, lava: LAVA_LIVE, wald: WALD_LIVE };
 const tried = new Set<LiveId>(); // Blick hinein: diese Welten nur für diese Seite an (Entwickler-Schalter)
+const held = new Set<LiveId>(); // nur Tests: diese Welten zum Vergleich aus, auch wenn freigeschaltet (`withoutLive`)
 
 /**
  * Ist die Welt `id` an? Freigeschaltet (`WOLKEN_LIVE`, `LAVA_LIVE`, `WALD_LIVE`) oder im Blick hinein (`tryLive`, nur der
- * Entwickler-Schalter `?entwickler=<welt>`, nichts wird gespeichert)
+ * Entwickler-Schalter `?entwickler=<welt>`, nichts wird gespeichert); nie, während ein Test sie zurückhält (`withoutLive`)
  */
-export const liveOn = (id: LiveId): boolean => LIVE[id] || tried.has(id);
+export const liveOn = (id: LiveId): boolean => !held.has(id) && (LIVE[id] || tried.has(id));
 /** Welt `id` für diese Seite an- oder ausschalten (Entwickler-Schalter, Tests); nur im Arbeitsspeicher */
 export const tryLive = (id: LiveId, on = true) => void (on ? tried.add(id) : tried.delete(id));
+/**
+ * Nur Tests: `run` so ausführen, als wäre die Welt `id` nicht freigeschaltet (Vergleich der Welt des Kindes mit und ohne
+ * sie, z. B. mitwachsen-wald-lage.test.ts); danach gilt wieder, was vorher galt, auch wenn `run` wirft. Nötig, seit die
+ * Wald-Welt an ist (#147 Aufgabe 12): `tryLive(id, false)` nimmt nur den Blick hinein zurück
+ */
+export function withoutLive<T>(id: LiveId, run: () => T): T {
+  held.add(id);
+  try {
+    return run();
+  } finally {
+    held.delete(id);
+  }
+}
 
 /** Ist die Wolkenwelt an? (`liveOn('wolken')`) */
 export const wolkenOn = (): boolean => liveOn('wolken');

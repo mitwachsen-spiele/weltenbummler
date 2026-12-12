@@ -7,7 +7,10 @@
 // 7: 6fa7ca53). Ändert er sich, dann nur mit Absicht und Begründung. Bewusst neu gesetzt mit der Freischaltung der
 // Lava-Welt (Aufgabe 12 von #96: ihr Platz vor der Grotte, die Grotte rückt in 141 von 900 Seeds, rings um den Bahnsteig
 // der Grubenbahn bleibt ein Feld frei, der Abdruck nimmt ihr Bett mit; mitwachsen-lava-live.test.ts); vorher Seed 1: 926f2695, 42: 20ee5a17, 48: d57d6421, 123: d230b8f8, mit
-// Wolkenwelt 1: a0748c0b, 7: ab27a77d.
+// Wolkenwelt 1: a0748c0b, 7: ab27a77d. Bewusst neu gesetzt mit der Freischaltung der Wald-Welt (Aufgabe 12 von #147: ihr
+// Platz hinter dem Tor im Spechtbaum, ohne Paket eine Klippe, der Abdruck nimmt das Waldbett mit;
+// mitwachsen-wald-live.test.ts); vorher Seed 1: 2e381fc0, 42: 13fdbe93, 48: 2b12b6c4, 123: f32cc31d, mit Wolkenwelt
+// 1: 8530016b, 7: 7eec5614.
 // Plan: docs/games/wolkenwelt.md (Teil F, Schritt 4; Tests „Welt“)
 import { describe, expect, it } from 'vitest';
 import { REGION_IDS } from '../../data/games/mitwachsen';
@@ -19,8 +22,8 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
   // #124 (Rand der Grotte als Tiefstein, `Cell.rim`, nur Bild): bewusst neu gesetzt; ohne das Merkmal genau die
   // Abdrücke davor (1: 295604e6, 42: 4b37a9cd, 48: c6b6d590, 123: 3fe6c1ff, mit Wolkenwelt 1: 0d890d2d)
   it.each([
-    [1, '2e381fc0'],
-    [42, '13fdbe93'],
+    [1, 'c8ee5092'],
+    [42, '9dce873a'],
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed))).toBe(print);
   });
@@ -30,8 +33,8 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
   // (Abdrücke vor U4 auf 41b17cd gemessen, ebenso gleich für 5, 6, 16, 39, 87, 147, 193, 273, 350, 625); seit der
   // Lava-Welt (Aufgabe 12 von #96) mit ihrem Platz neu gesetzt
   it.each([
-    [48, '2b12b6c4'],
-    [123, 'f32cc31d'],
+    [48, 'c5d34875'],
+    [123, 'd50e5d77'],
   ])('Seed %i mit Eis-Welt und Grotte, Wolkenwelt neben dem Gang: wie vor U4', (seed, print) => {
     expect(printOf(worldOf(seed))).toBe(print);
   });
@@ -44,11 +47,11 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
   // in Lage Süd, Ausbuchtung und Gieß-Wölkchen bleiben dort); 905dc578 mit U5 #49, Layout V2 und flache Füllung; 9b358805 mit #26,
   // Spielorte; 00b25e84 mit #35, 9fcebffc mit #34, 81b3f46f mit Lieferung 5, davor 41e9c811); ohne ihr Paket bleibt die Welt
   // des Kindes gleich (oben)
-  it.each([[1, '8530016b']])('Seed %i mit Eis-Welt, Grotte und Wolkenwelt', (seed, print) => {
+  it.each([[1, 'a5b87d37']])('Seed %i mit Eis-Welt, Grotte und Wolkenwelt', (seed, print) => {
     expect(printOf(worldOf(seed, [...PACKS, WOLKEN_PACK]))).toBe(print);
   });
 
-  it.each([[7, '7eec5614']])('Seed %i ohne Pakete', (seed, print) => {
+  it.each([[7, 'bc7d6284']])('Seed %i ohne Pakete', (seed, print) => {
     expect(printOf(bareOf(seed))).toBe(print);
   });
 });

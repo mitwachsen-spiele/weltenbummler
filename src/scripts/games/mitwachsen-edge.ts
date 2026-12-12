@@ -31,7 +31,7 @@ export function edgeOf(c: Cell): EdgeKind | null {
   // Landschaft draußen); ohne `LAVA_LIVE` gibt es beides nicht (Gegend `lava` ohne Platz, mitwachsen-behind.ts)
   if (c.biome === 'lava' && ((c.ground === 'lava' && c.region === 'lava') || (c.solid && c.region === 'border')))
     return 'lava';
-  // Wald-Welt: das Tannendickicht ringsum und am Waldweg (es gibt es nur dort; ohne `WALD_LIVE` nie)
+  // Wald-Welt: das Tannendickicht ringsum und am Waldweg (es gibt es nur dort)
   if (c.solid && c.deco === 'dickicht') return 'wald';
   return null;
 }

@@ -70,7 +70,7 @@ const LOADERS: Partial<Record<PackId, () => Promise<LoadedPack>>> = {
   grube: () => import('./worlds/grube').then((m) => m.pack),
   wolken: () => import('./worlds/wolken').then((m) => m.pack), // hinter `WOLKEN_LIVE`; schon vor dem Tor, wenn Glitzi kommen kann (`wolkenWanted`)
   lava: () => import('./worlds/lava').then((m) => m.pack), // hinter `LAVA_LIVE` (#96); schon vor dem Tor, wenn Pünktchen kommen kann (`lavaWanted`)
-  wald: () => import('./worlds/wald').then((m) => m.pack), // hinter `WALD_LIVE` (#147); schon vor dem Tor, wenn der alte Specht kommen kann (`waldWanted`, Aufgabe 9)
+  wald: () => import('./worlds/wald').then((m) => m.pack), // `WALD_LIVE` (#147, seit Aufgabe 12 an); schon vor dem Tor, wenn der alte Specht kommen kann (`waldWanted`, Aufgabe 9)
 };
 /** Pakete, die immer mit einem anderen kommen: die Grubenbahn mit der Grotte (dort liegt ihre Schleife) */
 export const ALONG: Partial<Record<PackId, PackId>> = { grube: 'hoehle' };

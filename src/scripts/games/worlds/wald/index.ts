@@ -3,8 +3,8 @@
 // dem Tor im Spechtbaum, Waldweg vom Gang, runder Waldkessel mit Riesenbaum auf dem Hügel, Wurzeln und Wurzelbogen,
 // Ringweg, Bach mit Trittsteinen und Biberdamm, Biberteich, Baumgruppen, Tannendickicht als Rand und das Zuhause im
 // hohlen Baumfuß (mitwachsen-wald.ts) samt Zeichenteilen (view-2d.ts). Hinter dem Schalter `WALD_LIVE`
-// (src/data/games/mitwachsen-live.ts): Solange er aus ist, holt das Spiel dieses Paket nie von selbst (das Tor im
-// Spechtbaum hat noch keinen Schlüssel) und baut es nicht ein; nur der Entwickler-Schalter holt es
+// (src/data/games/mitwachsen-live.ts), seit Aufgabe 12 an: Das Spiel holt dieses Paket, sobald der alte Specht kommen
+// kann (`waldWanted`) oder das Tor im Spechtbaum eine Rolle spielt; bis dahin holte es nur der Entwickler-Schalter
 // (`/?entwickler=wald`, mitwachsen-dev.ts). Nichts außerhalb dieses Ordners importiert statisch von hier (geprüft durch
 // `npm run arch`): im Build `_astro/welt-wald.<hash>.js` (Name aus astro.config.mjs), gemessen mit eigener Grenze
 // (scripts/verify-bundles.ts). Sein 3D-Teil (view-3d.ts) kommt erst, wenn die 3D-Ansicht ihn will (`view3d`):

@@ -61,6 +61,11 @@ const LONG_BUDDY: ReadonlyMap<number, number> = new Map([
   [5, 333], // 438 in 33,2 s (vorher 410 in 31,1 s)
   [80, 358], // 470 in 35,7 s (seit dem kleineren Krater mit dem See vorn; vorher 466 in 35,4 s, #125 Aufgabe 2)
   [146, 320], // 420 in 31,9 s (ebenso)
+  // seit der Wald-Welt (Freischaltung, Aufgabe 12 von #147): Die Grotte rückt in den Seeds aus `GROTTE_MOVES`
+  // (mitwachsen-wald-lage.test.ts, vom Vater angenommen) weit hinaus
+  [94, 325], // 427 in 32,4 s
+  [571, 317], // 416 in 31,6 s
+  [861, 318], // 418 in 31,7 s
 ]);
 /**
  * Seeds der Strecken-Tests: Stichprobe bzw. 1–20 im tiefen Lauf, dazu die Regressions-Seeds der Flüge (auch #52) und

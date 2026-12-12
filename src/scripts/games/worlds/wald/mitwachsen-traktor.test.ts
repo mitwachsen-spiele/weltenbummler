@@ -85,7 +85,7 @@ const PENTA = [0, 2, 4, 7, 9];
 const penta = (hz: number) => PENTA.includes(((Math.round(12 * Math.log2(hz / 261.63)) % 12) + 12) % 12);
 /** Rot überwiegt Grün nie deutlich (kein Rot in der Wald-Welt außer der Kappe des Spechts) */
 const notRed = (hex: string) => parseInt(hex.slice(1, 3), 16) - parseInt(hex.slice(3, 5), 16) < 60;
-/** Die Welt eines Seeds mit allen Paketen samt Wolkenwelt, Lava-Welt und Wald-Welt (nur mit Schalter) */
+/** Die Welt eines Seeds mit allen Paketen samt Wolkenwelt, Lava-Welt und Wald-Welt (bis Aufgabe 12 nur mit Schalter) */
 const worldFor = (seed: number) => worldOf(seed, [...PACKS, WOLKEN_PACK, LAVA_PACK, WALD_PACK]);
 /**
  * Stichprobe und Regressions-Seeds, im tiefen Lauf Seeds 1–20 (wie der Glutballon); dazu in jedem Lauf die Seeds, an

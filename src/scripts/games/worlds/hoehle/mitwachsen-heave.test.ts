@@ -98,14 +98,15 @@ const begun = (world: World) => play(onPlate(world), world, ticks(OPEN_TICKS));
 /**
  * Seeds, deren Grotte um zwei Ecken liegt (`zigzag` in mitwachsen-site.ts, seit der Wolkenwelt Seed 221, seit der
  * Lava-Welt dazu 186 und 657; gemessen über Seeds 1–900): Das Gleis wechselt im Gang einmal die Seite, der Weg zu Fuß
- * kreuzt es dort (offen in docs/todo.md)
+ * kreuzt es dort (offen in docs/todo.md). Seit der Wald-Welt (Freischaltung, Aufgabe 12 von #147) ebenso 94 und 571,
+ * deren Grotte weit hinaus rückt (`GROTTE_MOVES` in mitwachsen-wald-lage.test.ts, vom Vater angenommen)
  */
-const TWO_CORNERS = [221, 186, 657];
+const TWO_CORNERS = [221, 186, 657, 94, 571];
 /**
  * Seeds, deren Grotte seit der Lava-Welt weit draußen liegt (`FAR_OUT` in mitwachsen-grotte.test.ts): Sie laufen immer
- * mit, damit die Ausnahme `TWO_CORNERS` an ihnen geprüft ist
+ * mit, damit die Ausnahme `TWO_CORNERS` an ihnen geprüft ist; seit der Wald-Welt auch 94, 571 und 861
  */
-const FAR_OUT = [186, 657, 418];
+const FAR_OUT = [186, 657, 418, 94, 571, 861];
 
 /** Weg zu Fuß (Breitensuche mit `canStep`, ohne Gleis und ohne Tok) vom Feld der Figur bis zu `goal` */
 

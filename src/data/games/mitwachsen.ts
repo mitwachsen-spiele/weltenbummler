@@ -219,9 +219,8 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     id: 'wald',
     name: 'Wald-Welt',
     // Wald-Welt „Der Baumwald“ hinter dem Tor im Spechtbaum (Plan docs/games/waldwelt.md, #147): Grundriss, Gelände und
-    // Zuhause kommen mit ihrem Welt-Paket (worlds/wald/). Hinter dem Schalter `WALD_LIVE`: bis Aufgabe 12 ohne Platz
-    // (`roomOf`), das Tor geht nie auf; zu sehen nur über den Entwickler-Schalter. Vor der Höhlenwelt, weil die Gegend
-    // mit `bend` die letzte bleibt
+    // Zuhause kommen mit ihrem Welt-Paket (worlds/wald/). Hinter dem Schalter `WALD_LIVE`, seit Aufgabe 12 an (bis dahin
+    // ohne Platz, `roomOf`, das Tor ging nie auf). Vor der Höhlenwelt, weil die Gegend mit `bend` die letzte bleibt
     animals: (Object.keys(WALD_SPECIES) as WaldSpeciesId[]).map((species) => ({ species })),
     herd: 4, // acht Arten zu je vier, alle ab dem ersten Besuch (Aufgabe 4, Entwurf Abschnitt A)
     behind: 'wald',
@@ -282,8 +281,8 @@ export const GATES: readonly Gate[] = [
     region: 'lichtung',
     leadsTo: 'Wald',
     // Die Wald-Welt „Der Baumwald“ (Plan docs/games/waldwelt.md, #147, Aufgabe 9): Der alte Specht klopft das Tor im
-    // Spechtbaum nach der Lava-Welt auf (worlds/wald/mitwachsen-specht.ts, mitwachsen-ritual.ts), nur mit dem Schalter
-    // (`liveOn('wald')`); aus bleibt es zu
+    // Spechtbaum nach der Lava-Welt auf (worlds/wald/mitwachsen-specht.ts, mitwachsen-ritual.ts), mit dem Schalter
+    // (`liveOn('wald')`, seit Aufgabe 12 an); aus blieb es zu
     get opens() {
       return liveOn('wald') ? { key: 'specht' as const, after: 'lava' as const } : ('never' as const);
     },

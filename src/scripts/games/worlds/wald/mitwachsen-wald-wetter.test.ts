@@ -3,8 +3,8 @@
 // und 3D (Sonnenflecken auf freiem Waldboden, wandernd und am Abend golden, nachts keine; Blätter, Laubhaufen, Tropfen,
 // Pfützen; bei reduzierter Bewegung keine Teilchen), das Licht im Baumhaus, die Spechte im Loch und das liegende
 // Rehkitz am Abend, die gute Nacht am Waldbett (einmal „hu-hu“, Licht aus, ein Blatt auf der Decke) und die Gondel zur
-// Bettzeit. Alles stumm bis auf das „hu-hu“; die zehn Minuten Stillstand prüft mitwachsen-ruhe.test.ts. Nur mit dem
-// Schalter (`tryLive('wald')`).
+// Bettzeit. Alles stumm bis auf das „hu-hu“; die zehn Minuten Stillstand prüft mitwachsen-ruhe.test.ts. Bis Aufgabe 12
+// nur mit dem Schalter (`tryLive('wald')`), seitdem an.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Part } from '../../../../lib/games/front';
 import { ACTION_GOLD } from '../../../../data/games/mitwachsen';

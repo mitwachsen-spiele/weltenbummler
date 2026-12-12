@@ -38,9 +38,11 @@ const TWO_CORNERS = [221];
  * bis an die Klippen ist länger als 100 Felder (gemessen über Seeds 1–900: 186 mit 160, 657 mit 134, 418 mit 114;
  * vorher 852 mit 139, wie Seed 221 mit 138; seit die Lava-Welt schmal und tief ist, Aufgabe 15: 418 mit 210; seit dem
  * Krater, #125 Aufgabe 2: 80 mit 219, 186 mit 161, 657 mit 138, 418 mit 137, 146 mit 119, 852 mit 139, 712 nicht mehr;
- * seit der Krater kleiner ist und der See vorn liegt: 80 mit 223). Offen in docs/todo.md
+ * seit der Krater kleiner ist und der See vorn liegt: 80 mit 223). Seit der Wald-Welt (Freischaltung, Aufgabe 12 von #147,
+ * Seeds aus `GROTTE_MOVES` in mitwachsen-wald-lage.test.ts, vom Vater angenommen): 94 mit 150 (vorher 71), 571 mit 146
+ * (57), 861 mit 147 (81); dabei 146 mit 105, 418 mit 120. Offen in docs/todo.md
  */
-const FAR_OUT = [186, 657, 418, 852, 80, 146];
+const FAR_OUT = [186, 657, 418, 852, 80, 146, 94, 571, 861];
 /** Höchstens so lang ist der Weg bis an die Klippen in `FAR_OUT` (Seed 80 gemessen 223, die übrigen unter 220) */
 const FAR_MAX: ReadonlyMap<number, number> = new Map([[80, 224]]);
 /** Eigenschafts-Tests, die ganze Welten bauen: wenige Seeds, im tiefen Lauf 20 */
@@ -535,7 +537,8 @@ describe('Kristallgrotte: Lage', () => {
     for (const seed of long)
       expect(placeOf(seed).site.floor.length / 5, `Seed ${seed}`).toBeLessThan(FAR_MAX.get(seed) ?? 220);
     // ganz kurz (gerade dahinter): seit der Lava-Welt weniger oft, gemessen bei Seeds 1–60 28 von 60, 1–300 161 von
-    // 299, 1–900 514 von 899 (vorher 37, 206 und 638); darum mindestens 45 % statt mehr als die Hälfte
+    // 299, 1–900 514 von 899 (vorher 37, 206 und 638); darum mindestens 45 % statt mehr als die Hälfte. Seit der
+    // Wald-Welt (Aufgabe 12 von #147) 509 von 900, ohne sie 514 (die Grotte rückt in fünf kurzen Seeds zur Seite)
     expect(lengths.filter((l) => l <= 10).length).toBeGreaterThanOrEqual(lengths.length * 0.45);
   });
 });

@@ -1,16 +1,27 @@
-// Schalter der Wald-Welt „Der Baumwald“ (`WALD_LIVE`, aus bis Aufgabe 12 von #147, src/data/games/mitwachsen-live.ts).
-// Solange der Schalter aus ist, ändert sich an der Welt des Kindes nichts: Der Abdruck je Seed ist derselbe wie in
-// mitwachsen-wolken-live.test.ts und mitwachsen-lava-live.test.ts, dazu die ganze Welt des Kindes mit allen Paketen und
-// ganz gebautem Gleis, auch mit dem Paket der Wald-Welt. Ändert eine Aufgabe von #147 ihn ohne Schalter, ist das ein
-// Fehler, keine neue Zahl. Mit dem Schalter liegt seit Aufgabe 1 die Gegend `wald` vor `hoehle`: Die Grotte rückt in
-// einem Teil der Seeds, Wolken- und Lava-Welt bleiben, wo sie sind (`Region.yields`; gemessen in Aufgabe 1).
-// Plan: docs/games/waldwelt.md (Aufgabe 0)
+// Freischaltung der Wald-Welt „Der Baumwald“ (`WALD_LIVE` an seit Aufgabe 12 von #147, src/data/games/mitwachsen-live.ts)
+// und ihr Auslöser (Entscheidung 4: alle Arten samt Wolken- und Lava-Welt getroffen, dann in irgendeinem Bett schlafen;
+// `OPENING.wald`). Damit ändert sich die Welt des Kindes bewusst: Hinter dem Tor im Spechtbaum liegt jetzt ihr Platz
+// (ohne Paket eine Klippe), die Grotte rückt in den 11 Seeds aus `GROTTE_MOVES` (mitwachsen-wald-lage.test.ts, vom Vater
+// angenommen), Wolken- und Lava-Welt bleiben, wo sie sind (`Region.yields`). Der Abdruck nimmt seitdem das Waldbett mit.
+// Bis Aufgabe 11 hielt dieser Test die Welt ohne den Schalter fest (Seed 1: 2e381fc0, 42: 13fdbe93, 48: 2b12b6c4,
+// 123: f32cc31d, 7 ohne Pakete: 7eec5614, 1 mit Lava-Welt: 776d65da, ganze Welt des Kindes 7: dc164e3e, 16: 07146c7c,
+// 339: 8749267d, 588: 29fa11a7). Ändert er sich, dann nur mit Absicht und Begründung.
+// Plan: docs/games/waldwelt.md (Aufgaben 0 und 12)
 import { afterEach, describe, expect, it } from 'vitest';
-import { GATES, REGIONS, animalId, roomOf, type GateId, type Region } from '../../data/games/mitwachsen';
-import { LAVA_LIVE, LIVE_IDS, WALD_LIVE, WOLKEN_LIVE, liveOn, tryLive } from '../../data/games/mitwachsen-live';
+import { GATES, REGIONS, REGION_IDS, animalId, roomOf, type GateId, type Region } from '../../data/games/mitwachsen';
+import {
+  LAVA_LIVE,
+  LIVE_IDS,
+  WALD_LIVE,
+  WOLKEN_LIVE,
+  liveOn,
+  tryLive,
+  withoutLive,
+} from '../../data/games/mitwachsen-live';
 import { OPENING, allMet, unmet } from './mitwachsen-guide';
 import { BAHN_PACK, BUILT, LAVA_PACK, PACKS, WALD_PACK, WOLKEN_PACK, bareOf, printOf, worldOf } from './test-worlds';
-import { createWorld } from './mitwachsen-world';
+import { initialState } from './mitwachsen-state';
+import { createWorld, standHeight } from './mitwachsen-world';
 
 afterEach(() => tryLive('wald', false));
 
@@ -24,33 +35,42 @@ const OPEN: GateId[] = ['eis', 'hoehle', 'wolken', 'lava'];
 /** Die ganze Welt des Kindes: alle Pakete mit eigener Welt, die Bahn mit ganz gebautem Gleis */
 const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK] as const;
 
-describe('Schalter WALD_LIVE (Aufgabe 0)', () => {
-  it('ist aus, der Blick hinein schaltet ihn nur im Arbeitsspeicher an; Wolken- und Lava-Welt bleiben an', () => {
+describe('Schalter WALD_LIVE (Freischaltung, Aufgabe 12)', () => {
+  it('ist an, wie die Schalter von Wolken- und Lava-Welt; der Blick hinein ändert daran nichts', () => {
     expect(LIVE_IDS).toEqual(['wolken', 'lava', 'wald']);
-    expect(WALD_LIVE).toBe(false);
-    expect(liveOn('wald')).toBe(false);
-    tryLive('wald');
+    expect(WALD_LIVE).toBe(true);
+    expect(liveOn('wald')).toBe(true);
+    tryLive('wald', false);
     expect(liveOn('wald')).toBe(true);
     expect(liveOn('wolken')).toBe(WOLKEN_LIVE);
     expect(liveOn('lava')).toBe(LAVA_LIVE);
-    tryLive('wald', false);
-    expect(liveOn('wald')).toBe(false);
-    expect(liveOn('lava')).toBe(true);
   });
 
-  it('das Tor im Spechtbaum geht ohne Schalter nie auf, mit ihm öffnet es der alte Specht (Aufgabe 9); `wald` vor der Grotte', () => {
-    expect(GATES.find((g) => g.id === 'wald')?.opens).toBe('never');
+  it('nur zum Vergleich in Tests (`withoutLive`): während `run` ist sie aus, auch mit Blick hinein, danach wieder an', () => {
     tryLive('wald');
+    const off = withoutLive('wald', () => ({
+      wald: liveOn('wald'),
+      lava: liveOn('lava'),
+      room: roomOf(REGIONS.find((r) => r.id === 'wald')),
+      opens: GATES.find((g) => g.id === 'wald')?.opens,
+    }));
+    expect(off).toEqual({ wald: false, lava: true, room: undefined, opens: 'never' });
     expect(GATES.find((g) => g.id === 'wald')?.opens).toEqual({ key: 'specht', after: 'lava' });
-    expect(REGIONS.map((r) => r.id).slice(-2)).toEqual(['wald', 'hoehle']);
-    expect(REGIONS.find((r) => r.id === 'wald')?.live).toBe('wald');
+    expect(() =>
+      withoutLive('wald', () => {
+        throw new Error('weg');
+      }),
+    ).toThrow('weg');
+    expect(liveOn('wald')).toBe(true);
+    tryLive('wald', false);
   });
 
-  it('die Gegend `wald` hat ohne Schalter keinen Platz, mit dem Blick hinein ihren `room` (Aufgabe 1)', () => {
+  it('das Tor im Spechtbaum öffnet der alte Specht nach der Lava-Welt; die Gegend `wald` hat ihren Platz, vor der Grotte', () => {
     const wald = REGIONS.find((r) => r.id === 'wald') as Region;
-    expect(roomOf(wald)).toBeUndefined();
-    tryLive('wald');
+    expect(GATES.find((g) => g.id === 'wald')?.opens).toEqual({ key: 'specht', after: 'lava' });
+    expect(wald.live).toBe('wald');
     expect(roomOf(wald)).toEqual({ rx: 38, ry: 39, gap: 2 });
+    expect(REGIONS.map((r) => r.id)).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'wald', 'hoehle']);
   });
 });
 
@@ -74,50 +94,72 @@ describe('Auslöser der späten Welten mit der Wald-Welt (`OPENING`, Entscheidun
   });
 });
 
-describe('ohne WALD_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', () => {
+describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewusst neu gesetzt (Abdruck)', () => {
   // dieselben Abdrücke wie in mitwachsen-wolken-live.test.ts und mitwachsen-lava-live.test.ts
   it.each([
-    [1, '2e381fc0'],
-    [42, '13fdbe93'],
-    [48, '2b12b6c4'],
-    [123, 'f32cc31d'],
+    [1, 'c8ee5092'],
+    [42, '9dce873a'],
+    [48, 'c5d34875'],
+    [123, 'd50e5d77'],
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed, PACKS))).toBe(print);
   });
 
-  it.each([[7, '7eec5614']])('Seed %i ohne Pakete', (seed, print) => {
+  it.each([[7, 'bc7d6284']])('Seed %i ohne Pakete', (seed, print) => {
     expect(printOf(bareOf(seed))).toBe(print);
   });
 
-  it.each([[1, '776d65da']])('Seed %i mit Eis-Welt, Grotte und Lava-Welt', (seed, print) => {
+  it.each([[1, '1ad34df2']])('Seed %i mit Eis-Welt, Grotte und Lava-Welt', (seed, print) => {
     expect(printOf(worldOf(seed, [...PACKS, LAVA_PACK]))).toBe(print);
   });
 
-  // die ganze Welt des Kindes, Gleis der Höhlenbahn eingeschlossen, in Seeds, die eine Gegend `wald` vor `hoehle` ändert
-  // (Messung in Aufgabe 0, docs/games/waldwelt.md): In 7 und 339 rücken Grotte und Gleis (339 am weitesten, der Weg vom
-  // Gang zum Höhlenbett von 34 auf 242 Schritte), in 16 rückt die Wolkenwelt, in 588 die Lava-Welt neben ihren Gang.
-  // Ohne Schalter muss jede von ihnen bleiben, wie sie ist (auf origin/main gemessen, gleich)
+  // die ganze Welt des Kindes, Gleis der Höhlenbahn eingeschlossen: In 7, 16, 339 und 588 rückten in Aufgabe 0 Grotte,
+  // Wolken- oder Lava-Welt; seit `Region.yields` (Aufgabe 1) bleiben sie dort, wo sie ohne den Wald liegen (gemessen);
+  // in 861 rückt die Grotte (`GROTTE_MOVES`, am weitesten: Höhlenbett von 103,-87 nach 8,-248)
   it.each([
-    [7, 'dc164e3e'],
-    [16, '07146c7c'],
-    [339, '8749267d'],
-    [588, '29fa11a7'],
+    [7, '69629636'],
+    [16, 'b3e058ae'],
+    [339, '3749fba1'],
+    [588, 'b1a27a12'],
+    [861, '7371b94e'],
   ])('Seed %i mit allen Paketen und ganz gebautem Gleis', (seed, print) => {
     expect(printOf(worldOf(seed, CHILD, BUILT))).toBe(print);
   });
 
-  it('auch mit dem Paket der Wald-Welt: ohne Schalter baut es nichts, die Welt des Kindes bleibt Feld für Feld', () => {
-    // ungespeichert gebaut: Der Speicher der Welten kennt den Schalter nicht
-    expect(printOf(createWorld(7, [...CHILD, WALD_PACK], BUILT))).toBe('dc164e3e');
-    expect(printOf(createWorld(1, [...PACKS, WALD_PACK]))).toBe('2e381fc0');
-  });
-
-  it('mit dem Blick hinein baut das Paket den Wald hinter dem Tor im Spechtbaum (Aufgabe 1)', () => {
-    const before = printOf(worldOf(7, CHILD, BUILT));
-    tryLive('wald');
+  it('mit dem Paket der Wald-Welt: der Wald hinter dem Tor im Spechtbaum, mit Waldbett im hohlen Baumfuß', () => {
+    // ungespeichert gebaut: Der Speicher der Welten kennt das Paket nicht
     const w = createWorld(7, [...CHILD, WALD_PACK], BUILT);
     expect(w.worlds).toContain('wald');
     expect(w.cell(...w.homes.wald.bed).deco).toBe('bed');
-    expect(printOf(w)).not.toBe(before);
+    expect(printOf(w)).toBe('f14511e2');
+    expect(printOf(createWorld(861, [...CHILD, WALD_PACK], BUILT))).toBe('9d311413');
+    expect(printOf(createWorld(1, [...PACKS, WALD_PACK]))).toBe('ea6a8187');
+    // Lichtung, Eis-, Wolken- und Lava-Welt und die Grotte liegen mit dem Paket wie ohne es
+    const bare = worldOf(7, CHILD, BUILT);
+    for (const r of ['lichtung', 'eis', 'hoehle', 'wolken', 'lava'] as const)
+      expect(w.homes[r].bed, r).toEqual(bare.homes[r].bed);
   });
+});
+
+describe('alte Spielstände nach der Freischaltung der Wald-Welt (keine Migration, kein neues Format)', () => {
+  // Höhlenbetten vor der Freischaltung, gemessen auf dem Stand von Aufgabe 11 (Schalter aus): In diesen Seeds aus
+  // `GROTTE_MOVES` rückt die Grotte am weitesten (861 nach 8,-248, 94 nach -10,-262) oder neben ihren Gang (777)
+  it.each([
+    [861, [103, -87]],
+    [94, [-66, -127]],
+    [777, [61, -107]],
+  ] as const)(
+    'Seed %i: Wer im alten Höhlenbett gespeichert war, wacht in einem Bett auf und kann aufstehen',
+    (seed, old) => {
+      const w = worldOf(seed, CHILD, BUILT);
+      expect(w.homes.hoehle.bed).not.toEqual(old);
+      const s = initialState(w, { openGates: OPEN, position: [old[0], old[1]] });
+      const { x, y } = s.player;
+      const beds = REGION_IDS.map((r) => w.homes[r].bed.join());
+      const wake = w.homes[w.realm(x, y)].wake.some(([a, b]) => standHeight(w, s.openGates, a, b) !== null);
+      expect(beds).toContain(`${x},${y}`);
+      expect(s.sleeping).toBe(true);
+      expect(wake).toBe(true);
+    },
+  );
 });

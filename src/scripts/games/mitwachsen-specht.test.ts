@@ -10,7 +10,7 @@
 // (Wald-Welt und Glitzi aus der Wolkenwelt; Pakete importieren einander nicht, auch in Tests nicht).
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GATES, REGIONS, animalId, keyInPlay, keyOf, type RegionId } from '../../data/games/mitwachsen';
-import { tryLive } from '../../data/games/mitwachsen-live';
+import { WALD_LIVE, liveOn, tryLive } from '../../data/games/mitwachsen-live';
 import { WALD_SPECIES } from '../../data/games/mitwachsen-wald';
 import { DIRS, type Dir } from '../../lib/games/front';
 import { OPENING, unmet } from './mitwachsen-guide';
@@ -19,7 +19,8 @@ import { parked } from './mitwachsen-ride-kit';
 import { ridden } from './mitwachsen-ride-save';
 import type { RideAt } from './mitwachsen-ride-view';
 import { dawnWald, spechtBett, spechtOf, spechtWaits, withSpecht, withSpechtBett } from './mitwachsen-specht-save';
-import { initialState, step, type Cmd, type GameEvent, type State } from './mitwachsen-state';
+import { migrate, newWorld, progressFrom, withProgress, type SavedWorld } from './mitwachsen-save';
+import { initialState, progressOf, step, type Cmd, type GameEvent, type State } from './mitwachsen-state';
 import { plateTones } from './sfx';
 import { canStep, standHeight, type World } from './mitwachsen-world';
 import { cushionAt } from './mitwachsen-bedside';
@@ -176,15 +177,13 @@ function ride(
 }
 
 describe('Der alte Specht: Schlüssel und Auslöser', () => {
-  it('er ist der Schlüssel des Tors im Spechtbaum nach der Lava-Welt, nur mit dem Schalter; aus bleibt es zu', () => {
+  it('er ist der Schlüssel des Tors im Spechtbaum nach der Lava-Welt, freigeschaltet seit Aufgabe 12 (ohne Blick hinein)', () => {
+    tryLive('wald', false); // der Blick hinein ändert nichts: `WALD_LIVE` ist an
     expect(keyOf('wald')).toBe('specht');
     expect(GATES.find((g) => g.id === 'wald')?.opens).toEqual({ key: 'specht', after: 'lava' });
     expect(keyInPlay('wald', ['eis', 'hoehle', 'wolken'])).toBe(false);
     expect(keyInPlay('wald', [...OPEN_GATES])).toBe(true);
-    tryLive('wald', false);
-    expect(keyOf('wald')).toBeUndefined();
-    expect(GATES.find((g) => g.id === 'wald')?.opens).toBe('never');
-    expect(waldWanted({ openGates: [...OPEN_GATES], met: ALL_MET })).toBe(false);
+    expect(waldWanted({ openGates: [...OPEN_GATES], met: ALL_MET })).toBe(true);
   });
 
   it('getroffen genügt, samt Wolken- und Lava-Welt; Wald-Arten braucht es nicht; das Tor muss zu sein', () => {
@@ -373,10 +372,11 @@ describe('Der alte Specht: Nacht und Morgen', () => {
     expect(torAsleep(evening.s)).toBe(true);
   });
 
-  it('ohne Schalter kommt er nie, und die Baumscheibe zeigt nichts von ihm', () => {
+  it('vor der Lava-Welt kommt er nie, auch wenn jede Art getroffen ist, und die Baumscheibe zeigt nichts von ihm', () => {
+    // bis Aufgabe 12 prüfte dieser Fall den Schalter (aus: nie); seitdem ist es die Reihe der Welten (`after: 'lava'`)
     const w = worldFor(7);
-    const s = awake(w, 'lichtung');
-    tryLive('wald', false);
+    const s = { ...awake(w, 'lichtung'), openGates: ['eis', 'hoehle', 'wolken'] as State['openGates'] };
+    expect(waldWanted(s)).toBe(false);
     const night = sleepThere(s, w);
     expect(spechtOf(night.s.packs)).toBeUndefined();
     expect(lacks(night.s, 'wald')).toBeUndefined();
@@ -570,6 +570,52 @@ describe('Mit dem Traktor zum Spechtbaum: von jedem Bett bis ans Waldbett', () =
     const loaded = run({ ...s0, openGates: [...OPEN_GATES, 'wald'] }, w, [TICK]).s;
     expect(spechtOf(loaded.packs)?.stage).toBe('offen');
     expect(traktor.route(w, loaded)).toBe(traktorRoute(w));
+  });
+});
+
+// Freischalten (Aufgabe 12): für das Kind, ohne Blick hinein (`tryLive`): Lava- und Wald-Welt an, nur weil `LAVA_LIVE` und
+// `WALD_LIVE` an sind. Vom fälligen Specht über Einschlafen, Aufwachen, Traktor, Baumscheibe und Ritual bis ans Waldbett,
+// dann gespeichert (durch JSON wie im localStorage) und neu geladen: Das Tor im Spechtbaum bleibt offen, der Specht
+// offen, kein neues Format. Ergänzt den Browser-Test „Spiel: Wald-Welt für das Kind …“, der beim wartenden Traktor endet
+describe('Freigeschaltet: das Tor im Spechtbaum geht für das Kind auf und bleibt gespeichert', () => {
+  beforeEach(() => {
+    tryLive('wald', false);
+    tryLive('lava', false);
+  });
+  afterEach(() => forgetWorlds(1));
+
+  it('ohne Blick hinein: fällig, Fahrt, Ritual, offen; gespeichert und neu geladen weiter offen', () => {
+    expect(liveOn('wald')).toBe(WALD_LIVE);
+    expect(WALD_LIVE).toBe(true);
+    const w = worldOf(7, [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK], BUILT);
+    // eingeschlafen im Bett der Lichtung: der Specht wird fällig, das Tor ist noch zu
+    const night = sleepThere(awake(w, 'lichtung'), w);
+    expect(spechtOf(night.s.packs)?.stage).toBe('faellig');
+    expect(night.s.openGates).not.toContain('wald');
+    // gespeichert in der Nacht und neu geladen: morgens wartet der Traktor am Bett
+    const asleep = progressFrom(
+      JSON.parse(JSON.stringify(withProgress(newWorld('a', 7, 'Welt'), progressOf(night.s)))) as SavedWorld,
+    );
+    const morning = wake(run(initialState(w, asleep), w, [TICK]).s, w).s;
+    expect(spechtOf(morning.packs)?.stage).toBe('faellig');
+    const seat = traktorAt(morning, w)!;
+    expect(seat).toBeDefined();
+    expect(w.realm(...seat)).toBe('lichtung');
+    // mitfahren bis ans Waldbett: das Tor geht auf
+    const done = ride(morning, w, seat);
+    expect(done.events.some((e) => e.type === 'gate' && e.id === 'wald')).toBe(true);
+    expect(done.s.openGates).toContain('wald');
+    expect(spechtOf(done.s.packs)?.stage).toBe('offen');
+    expect(w.realm(done.s.player.x, done.s.player.y)).toBe('wald');
+    // gespeichert wie immer (kein neues Format) und neu geladen: weiter offen, der Traktor pendelt
+    const file = JSON.parse(JSON.stringify(withProgress(newWorld('a', 7, 'Welt'), progressOf(done.s)))) as SavedWorld;
+    expect(migrate(file)).toEqual(file);
+    expect(file.openGates).toContain('wald');
+    const again = run(initialState(w, progressFrom(file)), w, [TICK]).s;
+    expect(again.openGates).toContain('wald');
+    expect(spechtOf(again.packs)?.stage).toBe('offen');
+    expect(traktor.route(w, again)).toBe(traktorRoute(w));
+    expect(liveOn('wald')).toBe(true); // niemand hat den Blick hinein eingeschaltet
   });
 });
 

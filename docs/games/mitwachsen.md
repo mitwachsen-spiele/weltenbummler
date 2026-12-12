@@ -339,7 +339,7 @@ Das Kind kann noch nicht lesen, darum erzählen die Geschichten Klangsteine. Ein
 
 > Hinter diesem Tor stehen so viele Bäume, dass die Sonne nur in kleinen Flecken bis auf den Boden kommt. Dort wohnen ein Reh und ein Specht, der den ganzen Tag an die Bäume klopft: tock, tock, tock. Das Tor ist noch zu. Aber der Specht klopft schon mal an, damit es bald aufgeht.
 
-**Am offenen Spechtbaum** (`wald-offen`, zweite Fassung: Klangstein vor dem offenen Tor im Spechtbaum und an der Ankunft im Baumwald rechts vorn, `WALD.gateStone`, seit #147 Aufgabe 10, hinter `WALD_LIVE`; dieselbe Melodie wie die erste Fassung; Text wortgleich aus dem Entwurf der Wald-Welt, Abschnitt C; er beginnt anders als die erste Fassung, die wortgleich bleibt)
+**Am offenen Spechtbaum** (`wald-offen`, zweite Fassung: Klangstein vor dem offenen Tor im Spechtbaum und an der Ankunft im Baumwald rechts vorn, `WALD.gateStone`, seit #147 Aufgabe 10, für das Kind seit Aufgabe 12; dieselbe Melodie wie die erste Fassung; Text wortgleich aus dem Entwurf der Wald-Welt, Abschnitt C; er beginnt anders als die erste Fassung, die wortgleich bleibt)
 
 > Das Tor im Spechtbaum ist offen. Der Specht hat es aufgeklopft: tock, tock, tock. Dahinter steht ein Riesenbaum, so hoch wie ein Haus mit vielen Stockwerken. Rund um ihn wohnen das Reh, der Frischling, der Biber und noch mehr Waldtiere. Und über den Bäumen schwebt eine kleine Eichel-Gondel.
 

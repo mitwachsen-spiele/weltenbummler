@@ -1,9 +1,9 @@
 // Die gebaute Wald-Welt „Der Baumwald“ (#147, Aufgabe 1 „Gegend, Grundriss und Bäume“, Plan docs/games/waldwelt.md)
 // über Seeds, wie die Tests der Lava-Welt: Sie liegt hinter dem Tor im Spechtbaum, der Grundriss (`waldPlan`, geprüft in
 // mitwachsen-wald-plan.test.ts) steht so in der Welt, Wasser ist nie begehbar, alles ist vom Bett aus zu Fuß
-// erreichbar, ein Waldweg führt vom Gang in den Kessel, das Zuhause liegt im hohlen Baumfuß. Nur mit dem Schalter
-// (`tryLive('wald')`); ohne ihn bleibt die Welt des Kindes, wie sie ist (mitwachsen-wald-live.test.ts). Ganze Welten: im
-// tiefen Lauf Seeds 1–20 (Regel „Welten bauen ~20 Seeds tief“).
+// erreichbar, ein Waldweg führt vom Gang in den Kessel, das Zuhause liegt im hohlen Baumfuß. Bis Aufgabe 12 nur mit dem
+// Schalter (`tryLive('wald')`, hier geblieben wie in den Tests der Lava-Welt); seit der Freischaltung ist `WALD_LIVE` an
+// (mitwachsen-wald-live.test.ts). Ganze Welten: im tiefen Lauf Seeds 1–20 (Regel „Welten bauen ~20 Seeds tief“).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { WALD, WALD_COLORS } from '../../../../data/games/worlds/wald/mitwachsen-wald';
@@ -22,7 +22,7 @@ afterAll(() => tryLive('wald', false));
 
 const SEEDS = seedsFor(seedRange(1, 20));
 const key = (x: number, y: number) => `${x},${y}`;
-/** Die Welt eines Seeds mit der Wald-Welt (nur mit Schalter gebaut: `beforeAll`) */
+/** Die Welt eines Seeds mit der Wald-Welt (mit ihrem Paket; bis Aufgabe 12 nur mit Schalter gebaut) */
 const waldWorld = (seed: number) => worldOf(seed, [WALD_PACK]);
 const placeOf = (seed: number) => kesselPlace(seed, WALD_PACK) as ReturnType<typeof placeWald>;
 /** Felder um das Bett (das Zuhause liegt im Raster der Karte, der Grundriss lässt dort Platz) */

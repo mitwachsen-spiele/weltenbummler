@@ -25,7 +25,7 @@ describe('Gegenden und Tore', () => {
     expect(realmOfAnimal('hoehle:hase')).toBe('hoehle');
   });
 
-  it('Schlüssel je Tor (`opens`): das Eistor öffnet der Pinguin, das Höhlentor Tok, das Wolkentor Glitzi, das Lavator Pünktchen, alle anderen gehen nie auf', () => {
+  it('Schlüssel je Tor (`opens`): das Eistor öffnet der Pinguin, das Höhlentor Tok, das Wolkentor Glitzi, das Lavator Pünktchen, das Tor im Spechtbaum der alte Specht, alle anderen gehen nie auf', () => {
     expect(keyOf('eis')).toBe('pinguin');
     expect(gateOfKey('pinguin')).toBe('eis');
     expect(keyOf('hoehle')).toBe('tok');
@@ -33,7 +33,9 @@ describe('Gegenden und Tore', () => {
     expect(gateOfKey('hase')).toBeUndefined();
     expect(keyOf('wolken')).toBe('drache'); // seit der Freischaltung der Wolkenwelt (Lieferung 4): Glitzi
     expect(keyOf('lava')).toBe('salamander'); // seit der Freischaltung der Lava-Welt (Aufgabe 12 von #96): Pünktchen
-    for (const g of GATES.filter((t) => !['eis', 'hoehle', 'wolken', 'lava'].includes(t.id)))
+    expect(keyOf('wald')).toBe('specht'); // seit der Freischaltung der Wald-Welt (Aufgabe 12 von #147): der alte Specht
+    expect(gateOfKey('specht')).toBe('wald');
+    for (const g of GATES.filter((t) => !['eis', 'hoehle', 'wolken', 'lava', 'wald'].includes(t.id)))
       expect(keyOf(g.id), g.id).toBeUndefined();
   });
 });
