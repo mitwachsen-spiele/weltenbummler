@@ -45,7 +45,8 @@ const key = (x: number, y: number) => `${x},${y}`;
  * begehbar), Fuß des Wurzelbogens (`knee`, fest), Wurzelbogen (begehbar), Baum, Moosfelsen an der Quelle (fest),
  * Tannendickicht am Rand (fest); seit Aufgabe 4 die Biberburg im Teich und der hohle Weidenstumpf an den Trittsteinen
  * (beide fest); seit Aufgabe 5 die Orte, die antworten: Stapel Rindenschiffchen (fest), Landeplatz, Laubhaufen,
- * Pfosten (fest) und Hölzer der Klanghölzer, Baumscheiben des Zahlenpfads (auf dem Ringweg), Beerenbüsche (fest)
+ * Pfosten (fest) und Hölzer der Klanghölzer, Baumscheiben des Zahlenpfads (auf dem Ringweg), Beerenbüsche (fest);
+ * seit Aufgabe 10 der Klangstein des Tors an der Ankunft (fest, erzählt `wald-offen`)
  */
 export type PlanKind =
   | 'floor'
@@ -68,7 +69,8 @@ export type PlanKind =
   | 'post'
   | 'klang'
   | 'zahl'
-  | 'bush';
+  | 'bush'
+  | 'klangstein';
 /**
  * Ein Feld des Grundrisses [quer, vom Riesenbaum weg]: Art, Höhe; `zone` die Gegend, in der es liegt; `tree` die Art
  * eines Baums; `keep`: bleibt eben und frei (Zuhause, Station der Eichelgondel, Wurzelbogen, Klangstein); `note`: Ton
@@ -242,6 +244,7 @@ export function waldPlan(): ReadonlyMap<string, PlanCell> {
   for (const [u, v] of archSpots()) pad([u, v], 1).forEach(keep);
   keep(WALD.gateStone);
   plantGroves(out);
+  Object.assign(out.get(key(...WALD.gateStone)) ?? {}, { kind: 'klangstein' }); // auf dem freien Platz (Aufgabe 10)
   plan = out;
   return out;
 }
@@ -307,19 +310,9 @@ function plantGroves(out: Map<string, PlanCell>) {
   });
 }
 
+const WALK = new Set<PlanKind>(['floor', 'path', 'stone', 'dam', 'root', 'arch', 'anleger', 'laub', 'klang', 'zahl']);
 /** Ist ein Feld des Grundrisses begehbar (Boden, Weg, Trittstein, Damm, Wurzel, Wurzelbogen)? */
-export const walkable = (c: PlanCell | undefined): c is PlanCell =>
-  !!c &&
-  (c.kind === 'floor' ||
-    c.kind === 'path' ||
-    c.kind === 'stone' ||
-    c.kind === 'dam' ||
-    c.kind === 'root' ||
-    c.kind === 'arch' ||
-    c.kind === 'anleger' ||
-    c.kind === 'laub' ||
-    c.kind === 'klang' ||
-    c.kind === 'zahl');
+export const walkable = (c: PlanCell | undefined): c is PlanCell => !!c && WALK.has(c.kind);
 
 /**
  * Lage der Wald-Welt: Mitte (der Riesenbaum; t im Raster des Gangs), quer versetzt um `side` (sonst 0), Reihe der Ecke
@@ -406,6 +399,8 @@ function orteCell(c: PlanCell): Cell | null {
       return { ...base(c.h), ground: 'path', trail: true, deco: 'waldzahl', note: c.note ?? 1 };
     case 'bush':
       return { ...base(c.h), deco: 'bush', solid: true };
+    case 'klangstein': // erzählt die zweite Fassung der Wald-Geschichte (Aufgabe 10; Bild und Ton im Kern)
+      return { ...base(c.h), deco: 'klangstein', solid: true, story: 'wald-offen' };
     default:
       return null;
   }
@@ -415,7 +410,8 @@ function orteCell(c: PlanCell): Cell | null {
  * Die Wald-Welt in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Waldweg vom Gang
  * bis in den Kessel, Zuhause im hohlen Baumfuß, Sitzplätze vor den Spechtlöchern. Liefert Bett, Felder (`realm`),
  * Wohnplätze, Wohnorte der acht Arten (Aufgabe 4, `spawnsOf`) und den Platz des Klangsteins des Tors (der Stein selbst
- * kommt mit Aufgabe 10); kein Portal. Seit Aufgabe 6 Station und Baumscheiben der Eichelgondel (`placeGondel`)
+ * steht seit Aufgabe 10 im Grundriss und erzählt `wald-offen`); kein Portal. Seit Aufgabe 6 Station und Baumscheiben
+ * der Eichelgondel (`placeGondel`)
  */
 export function buildWald(
   seed: number,

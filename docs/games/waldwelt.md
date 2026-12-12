@@ -52,7 +52,7 @@ Alles entsteht hinter `WALD_LIVE` (aus bis Aufgabe 11) und `?entwickler=wald`; m
 | 7 | Traktor (**gebaut**, unten) | `RideId` `'traktor'`: Pendel Lichtungshalt ↔ Waldbett auf dem Boden, Portalstein mit Strohballen, `RIDE_PRELOAD`, Glitzi auf der Bordwand, Specht auf dem Dach, Beerenkorb zum Futtertrog; in engen Kurven langsamer, hin wie zurück | Glätte wie Zug und Schlitten (Bild für Bild, Anhänger und Traktor), keine feste Dauer, Platz neben allen Plattformen und Fahrzeugen |
 | 8 | Wetter, Abend, Gute Nacht (**gebaut**, unten) | `kindOf` für `wald` (Sonnenflecken, Blätterwind, Herbstregen), goldenes Abendlicht, Gute Nacht am Waldbett („hu-hu“ des Kauzes), Gondel zur Bettzeit | 10 Minuten Stillstand |
 | 9 | Öffnung (**gebaut**, unten) | `OPENING.wald`, `waldWanted`/`spechtWanted`, Nachtblatt, Traktor am Bett (`seatAt`) über `wayOut`, Sonderfall Wolkenbett, „Noch nicht“ an der Baumscheibe (`lacks`), `opens: {key: 'specht', after: 'lava'}`, Ritual mit `KNOCK` bei 3,5 s, `torSight` | aus jedem Bett, Bettzeit (Specht schläft), offene Tore fragen nicht nach Wald-Arten |
-| 10 | Texte | Geschichte `wald-offen`, Melodie, alter Klangstein-Text unverändert | Text-Test |
+| 10 | Texte (**gebaut**, unten) | Geschichte `wald-offen` mit Melodie und Klangstein an der Ankunft, alter Klangstein-Text unverändert, Satz „Gute Nacht, Riesenbaum.“ zum Vorlesen | Text-Test |
 | 11 | Doku | dieser Plan, Spec, `docs/todo.md`, `lavawelt.md` (Otter nach dem Wald), Hub-Einträge „reisewege“ und „rundfahrten“ | – |
 | 12 | Freischalten | `WALD_LIVE = true`; Abdrücke bewusst neu, Bahn-Tests erneut | alle Gates, Spieltest |
 
@@ -562,7 +562,7 @@ Ab 20 Minuten wird das Licht golden (der Abend des Kerns). Dazu im Wald:
 
 ### Gute Nacht am Waldbett
 
-Ein Geräusch, ein Bild (der Satz „Gute Nacht, Riesenbaum.“ kommt mit den Texten, Aufgabe 10):
+Ein Geräusch, ein Bild (der Satz „Gute Nacht, Riesenbaum.“ kam mit den Texten, Aufgabe 10, unten):
 
 - **Geräusch:** nach dem Schlaflied einmal das leise „hu-hu“ des Waldkauzes, E4 dann C4 (`HUHU`, `View2D.goodNight` über `waldNight`). Es läuft unter der Kennung des Traktors, der am Waldbett steht (`GoodNight.id`): Sein „Licht aus“ ist das Licht im Baumhaus. Am Lichtungsbett sagt weiter der Traktor in Sichtweite gute Nacht (Aufgabe 7).
 - **Bild:** Nach dem Ruf werden Fenster und Laterne dunkel (`#5e5038`, kein Halo). Nach dem Ruf, wenn das Licht aus ist, und einer kleinen Pause (0,3 s) löst sich ein einzelnes goldenes Blatt (`LEAF_FALL.from` aus dem Plan der guten Nacht, `bedtime`: 3,28 s nach dem Einschlafen) von der Krone des hohlen Baums, segelt in 3,2 s pendelnd auf die Bettdecke und bleibt dort, bis die Figur aufwacht. Bei reduzierter Bewegung liegt es gleich da.
@@ -674,5 +674,33 @@ Gemessen nach dem Build: Welt-Paket Wald 110,2 KB (112 876 Bytes) über der Gren
 - Bildrate in 3D auf Jonas' Gerät (Aufgabe 3) bleibt beim Vater; dazu seine neue Rückmeldung zum Riesenbaum (sehr groß und schön, aber über die Wurzeln kommt man nicht, und vom Baum sieht man nichts, weil er so hoch ist): noch nicht eingeplant in dieser Aufgabe, gehört in eine eigene Nacharbeit.
 - Aus der Grotte dauert die Fahrt bis gut eine Minute (bis 535 Felder): mit Jonas ansehen, ob ihm das zu lang ist.
 - Festfahrt des Traktors (Herbstblätter, Rehkitze laufen mit) ist nicht Teil dieser Aufgabe (offen aus Aufgabe 7).
-- Die Geschichte `wald-offen` und ihr Klangstein kommen mit Aufgabe 10.
+- Die Geschichte `wald-offen` und ihr Klangstein kamen mit Aufgabe 10 (unten).
 
+## Aufgabe 10: Texte (#147, 12.12.2026)
+
+Gebaut auf Zweig `feat/147-wald-10`, gestapelt auf Aufgabe 9. Alles hinter `WALD_LIVE`; ausprobieren mit `?entwickler=wald` (der Klangstein an der Ankunft) oder `?entwickler=wald&specht=1` (nach dem Ritual erzählt der Stein vor dem Tor die zweite Fassung). Ohne Schalter bleibt die Welt des Kindes Feld für Feld gleich (Abdruck-Test aus Aufgabe 0 grün): Das Tor im Spechtbaum geht dort nie auf, sein Stein erzählt weiter nur die erste Fassung, und die Wald-Welt wird nicht gebaut.
+
+### Die Geschichte am offenen Spechtbaum
+
+- **Text** (`wald-offen`, Titel „Am offenen Spechtbaum“, in `src/data/games/mitwachsen-story-texts.ts` und wortgleich in `docs/games/mitwachsen.md`, Abschnitt „Klangsteine und Geschichten“), wortgleich aus dem Entwurf, Abschnitt C:
+
+  > Das Tor im Spechtbaum ist offen. Der Specht hat es aufgeklopft: tock, tock, tock. Dahinter steht ein Riesenbaum, so hoch wie ein Haus mit vielen Stockwerken. Rund um ihn wohnen das Reh, der Frischling, der Biber und noch mehr Waldtiere. Und über den Bäumen schwebt eine kleine Eichel-Gondel.
+
+- **Melodie** (`mitwachsen-stories.ts`): dieselbe wie die erste Fassung (`WALD_MELODY`: dreimal klopft der Specht tief G3, dann singt ein Vogel E5 G5 A5 G5 E5; Dreieck, unter 5 s, Pentatonik). Kein neuer Ton.
+- **Der alte Text bleibt wortgleich** („Tor zum Wald“, mit Reh und Specht); ein Test hält ihn fest. Anders als bei Eis, Höhle und Lava beginnt die zweite Fassung nicht mit dem ersten Satz der ersten: Der Entwurf gibt den Text so vor, und er ist entschieden.
+- **Wer sie erzählt** (`told`, `openStory`): Ist das Tor im Spechtbaum offen, erzählt der Stein davor auf der Lichtung die zweite Fassung, sonst die erste. In der Wald-Welt steht ein eigener **Klangstein an der Ankunft** (`WALD.gateStone` (14, −29), Art `klangstein` im Grundriss, fest, in Höhe des Bodens, zu Fuß erreichbar, fern vom Zuhause): rechts vorn, acht Felder neben dem Waldweg. Näher am Weg (der Entwurf hatte (7, −32)) wich der Traktor dem Stein aus und fuhr aus dem Kachelofen-Bett zu langsam (Seed 2026: Reisetempo 5,8 statt mindestens 6,6 Felder je Sekunde); er hält drei Felder Abstand zu allem Festen. Glitzi führt zu ihm wie zu jedem noch nicht gehörten Stein (gebaut).
+- **Zum Vorlesen** (Platz für die Stimme des Vaters, `WALD_LINES`/`WALD_VOICES` in `src/data/games/worlds/wald/mitwachsen-wald-saetze.ts`, noch ohne Aufnahme, nicht im Spiel geladen): zur guten Nacht am Waldbett nach dem „hu-hu“ des Kauzes „Gute Nacht, Riesenbaum.“ (Entwurf E, „ein Satz“). Weitere Sätze nennt der Entwurf nicht.
+
+### Töne dieser Aufgabe
+
+| Wann | Ton | Wie oft |
+| --- | --- | --- |
+| Hineinlaufen in den Klangstein an der Ankunft oder vor dem offenen Tor | Melodie der Wald-Geschichte (gebaut, dieselbe wie am geschlossenen Tor) | einmal je Hineinlaufen, noch einmal hält an |
+
+### Tests
+
+`mitwachsen-stories.test.ts` („die Wald-Geschichte hat zwei Fassungen“: erste wortgleich, zweite wortgleich aus dem Entwurf, gleiche Melodie, die genannten Tiere wohnen im Baumwald, nichts, was weh tut; Doku wortgleich), `mitwachsen.test.ts` (`told` und `openStory` für das Tor im Spechtbaum), `worlds/wald/mitwachsen-wald.test.ts` („Klangstein des Tors rechts vorn an der Ankunft“ je Seed: fest, in Höhe des Bodens, erreichbar, fern vom Zuhause, nicht am Wasser, nur einer), `worlds/wald/mitwachsen-wald-orte.test.ts` (er antwortet beim Hineinlaufen mit `wald-offen`, je Seed; steht in der Liste „kein stummer Platz“), `src/data/games/worlds/wald/mitwachsen-wald-saetze.test.ts` (der Satz wortgleich hier). Die Glätte des Traktors aus jedem Bett (`mitwachsen-specht.test.ts`) bleibt grün.
+
+### Offen
+
+- Text und Satz einsprechen (`voice` in `STORIES`, `WALD_VOICES`); der Text kommt aus dem entschiedenen Entwurf, vorgelesen hat ihn Jonas noch nicht.

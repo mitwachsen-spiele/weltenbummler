@@ -69,6 +69,10 @@ export const STORY_TEXTS: Record<StoryId, { title: string; text: string }> = {
     title: 'Tor zum Wald',
     text: 'Hinter diesem Tor stehen so viele Bäume, dass die Sonne nur in kleinen Flecken bis auf den Boden kommt. Dort wohnen ein Reh und ein Specht, der den ganzen Tag an die Bäume klopft: tock, tock, tock. Das Tor ist noch zu. Aber der Specht klopft schon mal an, damit es bald aufgeht.',
   },
+  'wald-offen': {
+    title: 'Am offenen Spechtbaum',
+    text: 'Das Tor im Spechtbaum ist offen. Der Specht hat es aufgeklopft: tock, tock, tock. Dahinter steht ein Riesenbaum, so hoch wie ein Haus mit vielen Stockwerken. Rund um ihn wohnen das Reh, der Frischling, der Biber und noch mehr Waldtiere. Und über den Bäumen schwebt eine kleine Eichel-Gondel.',
+  },
   wolken: {
     title: 'Tor zur Wolkenwelt',
     text: 'Hinter diesem Tor geht es hinauf bis zu den Wolken. Die sind dort so dick und weich, dass man darauf hüpfen kann wie auf einem Trampolin. Ein kleiner Drache fliegt da oben herum. Er ist ganz lieb und hat vor nichts Angst, nur vor Gewitter. Wenn du größer bist, darfst du mit ihm fliegen.',

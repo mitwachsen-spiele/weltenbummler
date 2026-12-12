@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GATES } from './mitwachsen';
+import { WALD_SPECIES } from './mitwachsen-wald';
 import { CLOUD_STONE, LAVA_STONE, STORIES, melodyLength } from './mitwachsen-stories';
 import { STORY_TEXTS } from './mitwachsen-story-texts';
 
@@ -20,6 +21,7 @@ describe('Geschichten der Klangsteine', () => {
         'lavabett',
         'wolken-offen',
         'lava-offen',
+        'wald-offen',
       ].sort(),
     );
     expect(Object.keys(STORY_TEXTS).sort()).toEqual(Object.keys(STORIES).sort());
@@ -79,6 +81,35 @@ describe('Geschichten der Klangsteine', () => {
     expect(open.text.split('. ')[1]).toMatch(/^Jetzt ist das Tor offen, weil Pünktchen/);
     expect(open.text).not.toMatch(/Feuer|heiß|brennt|Flamme/);
     expect(STORIES['lava-offen'].melody).toEqual(STORIES.lava.melody);
+  });
+
+  it('die Wald-Geschichte hat zwei Fassungen (#147 Aufgabe 10): die erste wortgleich, die zweite wortgleich aus dem Entwurf, gleiche Melodie', () => {
+    const [first, open] = [STORY_TEXTS.wald, STORY_TEXTS['wald-offen']];
+    // die erste Fassung am geschlossenen Tor ist festgeschrieben (Entwurf der Wald-Welt, Abschnitt 1: „bleibt wörtlich“)
+    expect(first).toEqual({
+      title: 'Tor zum Wald',
+      text: 'Hinter diesem Tor stehen so viele Bäume, dass die Sonne nur in kleinen Flecken bis auf den Boden kommt. Dort wohnen ein Reh und ein Specht, der den ganzen Tag an die Bäume klopft: tock, tock, tock. Das Tor ist noch zu. Aber der Specht klopft schon mal an, damit es bald aufgeht.',
+    });
+    // die zweite Fassung wortgleich aus dem Entwurf (Abschnitt C, „Klangstein `wald-offen`“)
+    expect(open).toEqual({
+      title: 'Am offenen Spechtbaum',
+      text: 'Das Tor im Spechtbaum ist offen. Der Specht hat es aufgeklopft: tock, tock, tock. Dahinter steht ein Riesenbaum, so hoch wie ein Haus mit vielen Stockwerken. Rund um ihn wohnen das Reh, der Frischling, der Biber und noch mehr Waldtiere. Und über den Bäumen schwebt eine kleine Eichel-Gondel.',
+    });
+    expect(STORIES['wald-offen'].melody).toEqual(STORIES.wald.melody);
+    // die Melodie bleibt, wie sie war: dreimal klopft der Specht tief (G3), dann singt ein Vogel
+    expect(STORIES.wald.melody.notes.slice(0, 3).map(([hz]) => hz)).toEqual([196, 196, 196]);
+    expect(STORIES.wald.melody.notes.length).toBe(8);
+    // die genannten Tiere wohnen wirklich im Baumwald (kein Versprechen, das nicht stimmt)
+    const names = Object.values(WALD_SPECIES).map((s) => s.name);
+    for (const t of ['Reh', 'Frischling', 'Biber', 'Specht']) {
+      expect(open.text, t).toContain(t);
+      expect(
+        names.some((n) => n.startsWith(t)),
+        t,
+      ).toBe(true);
+    }
+    // nichts, was weh tut oder jagt, kein Feuer in dieser Welt
+    for (const s of [first, open]) expect(s.text).not.toMatch(/Feuer|heiß|brennt|Flamme|Gefahr|Angst|Jäger|jagt/);
   });
 
   it('die Geschichte am Kachelofen-Bett (#96, Aufgabe 2): sagt „Lava-Welt“, die Tor-Geschichte bleibt „Lavaberge“', () => {

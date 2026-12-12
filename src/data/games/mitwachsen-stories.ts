@@ -6,7 +6,8 @@
 // Glitzergang bringt (`grube`, Paket der Grubenbahn, worlds/grube/mitwachsen-funkel.ts), und der Stein am Wolkenbett
 // der Wolkenwelt (`wolkenbett`, Paket der Wolkenwelt, hinter `WOLKEN_LIVE`) und der Stein am Kachelofen-Bett der
 // Lava-Welt (`lavabett`, Paket der Lava-Welt, hinter `LAVA_LIVE`); seit #125 Aufgabe 6 die zweite Fassung der Lava-Geschichte
-// (`lava-offen`) am offenen Lavator und an der Mündung in der Lava-Welt. Läuft die Figur hinein, erklingt die
+// (`lava-offen`) am offenen Lavator und an der Mündung in der Lava-Welt; seit #147 Aufgabe 10 die zweite Fassung der
+// Wald-Geschichte (`wald-offen`) am offenen Tor im Spechtbaum und an der Ankunft im Baumwald. Läuft die Figur hinein, erklingt die
 // Melodie des Ortes, später danach die eingesprochene Geschichte. Titel und Texte stehen in mitwachsen-story-texts.ts
 // (nicht im Spiel, das nur Melodie und Aufnahme spielt).
 // Aufnahmen: public/games/mitwachsen/stimme/<id>.m4a ablegen und hier bei `voice` eintragen (ein Test prüft die Datei).
@@ -20,6 +21,7 @@ export type StoryId =
   | 'hoehle-offen'
   | 'wolken-offen'
   | 'lava-offen'
+  | 'wald-offen'
   | 'lichtgeister'
   | 'lokschuppen'
   | 'bahnhof'
@@ -131,6 +133,22 @@ const LAVA_MELODY: Melody = {
     [A3, 0.32, 0.2],
     [G3, 0.32, 0.2],
     [C3, 0.8, 0.2],
+  ],
+};
+
+/** Melodie der Wald-Geschichte, beide Fassungen: dreimal klopft der Specht, dann singt ein Vogel */
+const WALD_MELODY: Melody = {
+  wave: 'triangle',
+  gap: 0.1,
+  notes: [
+    [G3, 0.06, 0.2],
+    [G3, 0.06, 0.2],
+    [G3, 0.06, 0.2],
+    [E5, 0.18],
+    [G5, 0.18],
+    [A5, 0.18],
+    [G5, 0.18],
+    [E5, 0.5],
   ],
 };
 
@@ -310,21 +328,11 @@ export const STORIES: Record<StoryId, Story> = {
     },
   },
   wald: {
-    // dreimal klopft der Specht, dann singt ein Vogel
-    melody: {
-      wave: 'triangle',
-      gap: 0.1,
-      notes: [
-        [G3, 0.06, 0.2],
-        [G3, 0.06, 0.2],
-        [G3, 0.06, 0.2],
-        [E5, 0.18],
-        [G5, 0.18],
-        [A5, 0.18],
-        [G5, 0.18],
-        [E5, 0.5],
-      ],
-    },
+    melody: WALD_MELODY,
+  },
+  // Zweite Fassung der Wald-Geschichte (der alte Specht hat das Tor aufgeklopft, #147 Aufgabe 10), an der Ankunft im Baumwald
+  'wald-offen': {
+    melody: WALD_MELODY,
   },
   wolken: {
     // langsam nach oben schwebend
@@ -355,7 +363,7 @@ export const STORIES: Record<StoryId, Story> = {
 };
 
 /**
- * Zweite Fassung der Geschichte eines Tors, „Wenn das Tor offen ist“ (`<tor>-offen`: Eis, Höhle, Wolken und Lava);
+ * Zweite Fassung der Geschichte eines Tors, „Wenn das Tor offen ist“ (`<tor>-offen`: Eis, Höhle, Wolken, Lava und Wald);
  * undefined, wenn es keine gibt. Sie erzählen der Stein vor dem offenen Tor und der Stein am Bett der Welt dahinter.
  */
 export function openStory(gate: GateId): StoryId | undefined {

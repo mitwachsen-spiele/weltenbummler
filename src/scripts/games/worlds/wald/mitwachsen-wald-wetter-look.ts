@@ -11,6 +11,7 @@
 // - Gute Nacht am Waldbett (ein Geräusch, ein Bild): einmal das leise „hu-hu“ des Waldkauzes (E4, C4), danach werden
 //   Fenster und Laterne dunkel, und ein einzelnes goldenes Blatt segelt von der Krone auf die Bettdecke. Unter der
 //   Kennung des Traktors, der am Waldbett steht (`GoodNight.id`): Sein „Licht aus“ ist das des Baumhauses.
+//   Der Satz dazu („Gute Nacht, Riesenbaum.“) steht zum Vorlesen in src/data/games/worlds/wald/mitwachsen-wald-saetze.ts.
 // Bei reduzierter Bewegung und „Kamera bewegen: aus“ keine Teilchen (keine Blätter, keine Tropfen), die Sonnenflecken
 // stehen still, das Blatt liegt gleich auf der Decke. Alles Wetter ist stumm. Kein Rot, kein Aktionsgold.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“, Wetter, Abend und Gute Nacht)
