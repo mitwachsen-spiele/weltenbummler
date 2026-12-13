@@ -204,8 +204,11 @@ export const RULES: Rule[] = [
     // Tropfen, Pfützen, Laubhaufen, Licht im Baumhaus, Blatt und Ruf der guten Nacht), darum gemessen + 10 %; gemessen
     // 110,2 KB (112 876 Bytes, 12.12.2026, Aufgabe 9 Öffnung: über der Grenze; gut 11 KB eigene Teile: der alte Specht,
     // die Fahrt des Traktors von jedem Bett mit eigener Wegsuche durch die Welten, Halt auf der Baumscheibe, Ritual,
-    // goldenes Blatt, Flug ins Spechtloch, Töne), darum gemessen + 10 %
-    budget: 121.3 * 1024,
+    // goldenes Blatt, Flug ins Spechtloch, Töne), darum gemessen + 10 %; gemessen 123,6 KB (126 559 Bytes, 13.12.2026,
+    // #168 Aufgabe C2 Seil und Masten der Eichelgondel: über der Grenze; gut 3 KB eigene Teile: Seil im Raster, Masten,
+    // Stücke je Reihe für 2D und je Mast für 3D; davor seit Aufgabe 12 mit Seilzug, Äpfeln und Höhencheck 120,4 KB, ohne
+    // Anheben), darum gemessen + 10 %
+    budget: 136.0 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

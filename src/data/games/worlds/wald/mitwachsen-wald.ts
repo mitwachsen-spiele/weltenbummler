@@ -134,7 +134,7 @@ export const WALD = {
       [26, -6],
       [22, 6],
       [7, 10],
-      [-8, 9],
+      [-8, 10],
       [-17, 2],
       [-20, -5],
       [-14, -8],
@@ -146,6 +146,22 @@ export const WALD = {
       { at: [-19, -3] as Spot, who: ['rehkitz', 'frischling'] as readonly WaldSpeciesId[], r: 10 },
     ],
     slow: 6,
+    /**
+     * Masten des Seils (#168 Aufgabe C2, Rückmeldung des Vaters vom 13.12.2026: „da fehlt das Seil rundherum“): je das
+     * Feld eines Masts, neben der Runde (nie unter ihr), außen an der Runde oder zwischen ihr und dem Ringweg, auf freiem
+     * Boden, nie auf einem Weg (Ringweg, Waldweg), nie unter der Krone und nie am Seilzug. Der erste steht an der Station
+     * (gleich neben der dritten Baumscheibe). Ein Mast ist fest (`gondelmast`, wie ein Baumstamm), man geht um ihn herum;
+     * sein Arm reicht über das Seil, das darunter durch eine kleine Rolle läuft (mitwachsen-gondel-seil-look.ts)
+     */
+    masts: [
+      [2, -9],
+      [8, -9],
+      [23, 0],
+      [4, 11],
+      [-13, 7],
+      [-17, -2],
+      [-8, -9],
+    ] as readonly Spot[],
   },
   /** Ringweg um den Riesenbaum: Mittellinie mit Halbmesser `r`, `wide` Felder breit (Weg aus Laub und Sand) */
   ring: { r: 20, wide: 3 },

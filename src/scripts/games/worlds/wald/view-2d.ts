@@ -25,7 +25,8 @@
 // #161 Aufgabe B1: Die Krone des Riesenbaums ist ein flaches Blätterdach aus Kacheln (`wide`), die Kamera zoomt nicht
 // mehr (kein Blickrahmen). Aufgabe B3: der Korb des Seilzugs mit Seil (`bodies`, gleich in 2D und 3D) und seine Töne
 // (`rideFx`, mitwachsen-seilzug-look.ts); Loch und Galgen gehören zur Krone. Aufgabe B4: die Apfelnester oben auf der
-// Krone (`bodies`, gleich in 2D und 3D, mitwachsen-wald-aepfel-look.ts), voll oder gesammelt.
+// Krone (`bodies`, gleich in 2D und 3D, mitwachsen-wald-aepfel-look.ts), voll oder gesammelt. #168 Aufgabe C2: die Masten
+// (`decos`) und das durchgehende Seil der Gondel in Stücken je Reihe (`wide`, mitwachsen-gondel-seil-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -36,6 +37,7 @@ import { meetScore } from './mitwachsen-wald-tiere';
 import { acornBodies } from './mitwachsen-wald-tiere-look';
 import { ORTE_DECOS, orteBodies, orteDeco, orteScore } from './mitwachsen-wald-orte-look';
 import { GONDEL_DECOS, KroneFx, gondelBodies, gondelDeco, gondelScore, kroneFx } from './mitwachsen-gondel-look';
+import { SEIL_WIDE, mastDeco } from './mitwachsen-gondel-seil-look';
 import { traktorBodies, traktorFx, traktorGoodNight } from './mitwachsen-traktor-look';
 import { seilzugBodies, seilzugFx } from './mitwachsen-seilzug-look';
 import { appleBodies } from './mitwachsen-wald-aepfel-look';
@@ -51,6 +53,17 @@ let shown: World | undefined;
 /** Töne der Eichelgondel aus dem Fortschritt ihrer Fahrt (nur an den Höhepunkten) */
 const kroneSound = new KroneFx();
 
+const wideAnchors = new WeakMap<World, readonly (readonly [number, number])[]>();
+/**
+ * Felder der großen Dinge in 2D (`View2D.wide.at`, fragt jedes Bild): Krone und Baumhaus, dahinter die Stücke des Seils;
+ * je Welt einmal zusammengesetzt. Die Felder des Seils weichen denen des Walds aus (`ropeAnchors`), keins doppelt
+ */
+function wideAt(world: World): readonly (readonly [number, number])[] {
+  let out = wideAnchors.get(world);
+  if (!out) wideAnchors.set(world, (out = [...WALD_WIDE.at(world), ...SEIL_WIDE.at(world)]));
+  return out;
+}
+
 /** Dinge der Wald-Welt: Quader wie in 3D */
 export const look: DrawDeco = (world, c, x, y) => waldBoxes(world, c, x, y);
 
@@ -60,11 +73,16 @@ export const view: View2D = {
     ...Object.fromEntries(WALD_DECOS.map((d) => [d, look])),
     ...Object.fromEntries(ORTE_DECOS.map((d) => [d, orteDeco])), // Orte, die antworten (Aufgabe 5)
     ...Object.fromEntries(GONDEL_DECOS.map((d) => [d, gondelDeco])), // Station und Baumscheiben (Aufgabe 6)
+    gondelmast: mastDeco, // Masten des Seils (#168 Aufgabe C2)
     dickicht: thicketDeco,
   },
   ground: (c, x, y) => leafBox(c, x, y), // ein Blatt auf dem Ringweg
   bedFrame: (c) => (c.biome === 'wald' ? WALD_BED : null), // Blätterdecke
-  wide: WALD_WIDE, // Krone des Riesenbaums, Baumhaus
+  // Krone des Riesenbaums, Baumhaus; das Seil der Gondel in Stücken je Reihe (#168 Aufgabe C2)
+  wide: {
+    at: wideAt,
+    draw: (world, x, y) => WALD_WIDE.draw(world, x, y) ?? SEIL_WIDE.draw(world, x, y),
+  },
   landmarks: waldLandmarks, // das Blätterdach kommt als Ganzes aus dem Nebel (2D wie 3D)
   crowns: true,
   deck: crownDeck, // oben auf der Krone: Höhencheck des Durchscheinens (#168 Aufgabe C1)

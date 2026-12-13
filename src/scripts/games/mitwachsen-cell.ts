@@ -171,6 +171,7 @@ export type Deco =
   // Eichelgondel der Wald-Welt (#147 Aufgabe 6, worlds/wald/mitwachsen-gondel.ts)
   | 'gondelhalt' // Station der Eichelgondel am Südfuß des Riesenbaums, eine große Holzscheibe (flach, begehbar; darauf steht sie)
   | 'gondelzahl' // Baumscheibe vor der Station (flach, begehbar; `note`: so viele Runden, 1 bis 3)
+  | 'gondelmast' // Mast des Seils der Eichelgondel neben ihrer Runde (fest wie ein Baumstamm; #168 Aufgabe C2)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =

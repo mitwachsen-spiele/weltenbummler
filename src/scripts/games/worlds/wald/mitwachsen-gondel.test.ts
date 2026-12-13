@@ -47,6 +47,7 @@ import {
 import {
   ALOFT,
   DIGIT_Z,
+  JUMP,
   KRONE_ID,
   KroneFx,
   LIFT,
@@ -63,6 +64,7 @@ import {
 } from './mitwachsen-gondel-look';
 import { RIESEN_HULL, crownDeck, riesenCentre, underCrown, waldCanopy } from './mitwachsen-wald-baum-look';
 import { decoCells } from './mitwachsen-wald-orte';
+import { ropeAt, ropeAtAnchor, seilDeco3d } from './mitwachsen-gondel-seil-look';
 import { view } from './view-2d';
 import { view3d } from './view-3d';
 import { pack } from '.';
@@ -565,10 +567,13 @@ describe('Eichelgondel: Bild', () => {
     expect(sat).toHaveLength(1);
     expect(sat[0]!.parts.some((p) => p[2] >= GONDEL_SIZE.top - 0.01 && p[6] === '#8fe0c4')).toBe(true); // auf dem Hut
     expect(withG.parts.some((p) => p[6] === '#f0a531' || p[6] === '#b46a0c')).toBe(false);
-    // das Seil läuft über ihr längs der Fahrt, nur unterwegs in der Luft
-    expect(body.parts.some((p) => p[2] >= ROPE.z - 1e-9 && p[3] >= 2 * ROPE.reach - 1e-9)).toBe(true);
+    // der Bügel mit der Klemme am Seil (#168 Aufgabe C2): immer, auch auf der Station
+    const clamp = (b: RideBody) =>
+      b.parts.some((p) => Math.abs(p[2] + p[5] / 2 - ROPE.z) < 1e-9 && Math.abs(p[3] - ROPE.clamp) < 1e-9);
+    expect(clamp(body)).toBe(true);
     const start = gondelBodies(riding(awake(w), 0.5), w, AT).find((b) => b.id === KRONE_ID)!;
-    expect(start.parts.some((p) => p[2] >= ROPE.z - 1e-9)).toBe(false);
+    expect(clamp(start)).toBe(true);
+    expect(clamp(gondelBodies(awake(w), w, AT).find((b) => b.id === KRONE_ID)!)).toBe(true);
     expect(start.aloft).toBeUndefined();
     // die Figur sitzt im Körper unter dem Hut: Kopf unter dem Hut, über der Wand
     const inner = body.parts.filter((p) => Math.abs(p[0]) < 0.35 && Math.abs(p[1]) < 0.35 && p[2] > 0.36);
@@ -577,20 +582,21 @@ describe('Eichelgondel: Bild', () => {
     expect(top).toBeGreaterThan(GONDEL_SIZE.wall + 0.3);
   });
 
-  it('sie pendelt leicht in der Luft; an der Station, bei reduzierter Bewegung und `calm` ruhig, reduziert auf den Feldern', () => {
+  it('sie hängt am Seil und pendelt nicht (#168 Aufgabe C2); bei reduzierter Bewegung in festen Bildern auf ihrem Bogen', () => {
     const w = waldWorld(1);
     const s = awake(w);
     const len = kroneRoute(w)!.path.length - 1;
     const at = (now: number) => gondelBodies(riding(s, len / 2), w, { ...AT, now }).find((b) => b.id === KRONE_ID)!;
-    expect(new Set([0, 700, 1500].map((n) => at(n).x.toFixed(4) + at(n).y.toFixed(4))).size).toBeGreaterThan(1);
-    const calm = [0, 700].map((now) =>
-      gondelBodies(riding(s, len / 2), w, { ...AT, now, calm: true }).find((b) => b.id === KRONE_ID)!,
-    );
-    expect([calm[0]!.x, calm[0]!.y]).toEqual([calm[1]!.x, calm[1]!.y]);
+    expect(new Set([0, 700, 1500].map((n) => at(n).x.toFixed(4) + at(n).y.toFixed(4))).size).toBe(1);
+    expect(at(700).bank).toBeUndefined();
     const reduced = gondelBodies(riding(s, len / 2), w, { ...AT, reduced: true }).find((b) => b.id === KRONE_ID)!;
     expect(reduced.bank).toBeUndefined();
     expect(reduced.yaw).toBeUndefined();
-    expect(Number.isInteger(reduced.x) && Number.isInteger(reduced.y)).toBe(true);
+    // am Seil: dort, wo der Bogen bei der letzten festen Stelle (`JUMP`) ist
+    const rope = ropeAt(w, Math.floor(len / 2 / JUMP) * JUMP)!;
+    expect(reduced.x + 0.5).toBeCloseTo(rope.x, 9);
+    expect(reduced.y + 0.5).toBeCloseTo(rope.y, 9);
+    expect(reduced.z + ROPE.z).toBeCloseTo(rope.z, 9);
     const parkedAt = (now: number) => gondelBodies(s, w, { ...AT, now }).find((b) => b.id === KRONE_ID)!;
     expect([parkedAt(0).x, parkedAt(0).y]).toEqual([parkedAt(700).x, parkedAt(700).y]);
   });
@@ -816,8 +822,16 @@ describe('Eichelgondel: Bild', () => {
     expect(boxes.map((b) => b[6]).filter((c) => !notRed(c))).toEqual([]);
     expect(view.decos?.gondelhalt).toBe(gondelDeco);
     expect(view.decos?.gondelzahl).toBe(gondelDeco);
-    expect(view3d.decos?.gondelhalt).toBe(gondelDeco);
-    expect(view3d.decos?.gondelzahl).toBe(gondelDeco);
+    // 3D: dieselben Quader, an der Station dazu die Stücke des Seils, die an ihr hängen (#168 Aufgabe C2)
+    expect(view3d.decos?.gondelhalt).toBe(seilDeco3d);
+    expect(view3d.decos?.gondelzahl).toBe(seilDeco3d);
+    expect(seilDeco3d(w, w.cell(...stone), ...stone, {} as never)).toEqual(
+      gondelDeco(w, w.cell(...stone), ...stone, {} as never),
+    );
+    expect(seilDeco3d(w, w.cell(...halt), ...halt, {} as never)).toEqual([
+      ...gondelDeco(w, w.cell(...halt), ...halt, {} as never)!,
+      ...ropeAtAnchor(w, ...halt),
+    ]);
     const s = { ...awake(w), laps: { [KRONE]: 2 } };
     const dot = gondelBodies(s, w, AT).find((b) => b.id === 'krone:wahl')!;
     expect(Math.round(dot.x)).toBe(stone[0]);

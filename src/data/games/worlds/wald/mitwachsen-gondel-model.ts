@@ -3,8 +3,8 @@
 // Eichel. Unten der runde hellbraune Körper (Holz, `#c99a62`) mit der kleinen Spitze, rundum geschlossen bis zur Brust
 // der Figur, darüber ringsum ein großes rundes Fenster (an den Ecken gerundet), durch das man das Kind von jeder Seite
 // sieht; obenauf der dunkle Eichelhut (`#6b4a2b`) mit Schuppen und dem Stiel. Glitzi sitzt vorn oben auf dem Hut
-// (`GONDEL_SPARE`). Das Seil ist nur ein Bild: Unterwegs hängt die Gondel am Stiel an einem kurzen Stück Seil, das längs
-// der Fahrt läuft; an der Station nicht. Gold nur am Rand des Huts und nur bis zur ersten Fahrt. Kein Rot, keine
+// (`GONDEL_SPARE`). Sie hängt immer am Seil (#168 Aufgabe C2): Vom Stiel geht ein Bügel hinauf zu einer Klemme um das
+// durchgehende Seil der Runde (worlds/wald/mitwachsen-gondel-seil-look.ts). Gold nur am Rand des Huts und nur bis zur ersten Fahrt. Kein Rot, keine
 // Spitzen, keine Zähne.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“, Eichelgondel)
 
@@ -23,7 +23,7 @@ export const GONDEL_COLORS = {
   scale: ['#8a6342', '#9a7448'], // Schuppen auf dem Hut
   stem: ['#4a3220', '#5a4026'], // Stiel
   cushion: ['#e9cf9a', '#f5e0b4'], // weiches Kissen in Haferbeige
-  rope: '#5a4026', // Seil, nur als Bild
+  rope: '#5a4026', // Seil und Bügel
 } as const;
 
 /** Feinheit: Körper und Rahmen aus Holz, Hut und Stiel aus Rinde, Kissen aus Stoff */
@@ -139,12 +139,24 @@ const cap = (gold: boolean): Part[] => {
   ];
 };
 
-/** So hoch über der Gondel läuft das Seil (nur ein Bild), so weit reicht es vor und hinter ihr */
-export const ROPE = { z: STEM_TOP + 0.5, reach: 1.2 } as const;
-/** Das Seil: vom Stiel hinauf an ein kurzes Stück Seil, das längs der Fahrt läuft (vorn ist die Fahrtrichtung) */
+/**
+ * So hoch über der Unterkante der Gondel läuft das Seil (#168 Aufgabe C2: ein durchgehendes Seil rund um die Runde,
+ * worlds/wald/mitwachsen-gondel-seil-look.ts); `clamp`: Kantenlänge der Klemme, mit der der Bügel das Seil greift (größer
+ * als das Raster des Seils, so liegt das Seil in jedem Bild in ihr)
+ */
+export const ROPE = { z: STEM_TOP + 0.5, clamp: 0.2 } as const;
+/** Der Bügel: vom Stiel hinauf an die Klemme um das Seil (immer, auch auf der Station: Sie hängt immer am Seil) */
 const ROPE_PARTS: readonly Part[] = [
   [-0.02, -0.02, STEM_TOP, 0.04, 0.04, ROPE.z - STEM_TOP, GONDEL_COLORS.rope, GONDEL_COLORS.rope],
-  [-ROPE.reach, -0.02, ROPE.z, 2 * ROPE.reach, 0.04, 0.04, GONDEL_COLORS.rope, GONDEL_COLORS.rope],
+  [
+    -ROPE.clamp / 2,
+    -ROPE.clamp / 2,
+    ROPE.z - ROPE.clamp / 2,
+    ROPE.clamp,
+    ROPE.clamp,
+    ROPE.clamp,
+    ...GONDEL_COLORS.stem,
+  ],
 ];
 
 /** Glitzi sitzt vorn oben auf dem Eichelhut (`RideSpec.perch`, `RideBody.spare`): verkleinert, vor dem Stiel */
@@ -156,15 +168,15 @@ const FIGURE: readonly Part[] = figureParts(LOOK)
   .map(([f, r, z, ...rest]): Part => [f, r, z + 0.06, ...rest]);
 
 /**
- * Die Eichelgondel: goldener Rand am Hut bis zur ersten Fahrt (`gold`), die Figur darin (`rider`), das Seil darüber
- * unterwegs (`rope`)
+ * Die Eichelgondel: goldener Rand am Hut bis zur ersten Fahrt (`gold`), die Figur darin (`rider`), immer der Bügel mit
+ * der Klemme am Seil
  */
-export const gondelParts = (k: { gold?: boolean; rider?: boolean; rope?: boolean }): Part[] => [
+export const gondelParts = (k: { gold?: boolean; rider?: boolean }): Part[] => [
   ...BODY_PARTS,
   ...WINDOWS,
   ...cap(!!k.gold),
   ...(k.rider ? FIGURE : []),
-  ...(k.rope ? ROPE_PARTS : []),
+  ...ROPE_PARTS,
 ];
 
 /** Maße der Gondel: halbe Breite (samt Hut), Oberkante der Wand, Unterkante und Oberkante des Huts, Stiel */
