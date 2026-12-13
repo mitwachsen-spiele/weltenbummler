@@ -8,6 +8,12 @@
 
 ## Später
 
+- [ ] Alle Fahrzeuge so natürlich wie der Traktor (#175):
+  - [x] D1 Gemeinsames Bogen-Modul `src/lib/games/bend.ts`, Traktor, Glutballon, Topfboot, Hebekran, Eichelgondel und Seilzug darauf, Guard `mitwachsen-bogen-guard.test.ts` mit Ausnahmeliste
+  - [ ] D2 bis D6: Höhlenbahn, Grubenbahn, Schlitten/Schneeraupe/Rodelreifen, Rutschen, Flüge und Wolkenwelt umstellen, ihre Zeilen in `EXCEPTIONS` streichen
+  - [ ] Grenzen `KNOWN_TURN` abbauen: Fahrt der Öffnung des Traktors in engen Gängen (bis 0,26 je Bild), Glutballon bei Öffnung und Festfahrt ohne Langsamer in Kurven
+  - [ ] D7 Guard ohne Ausnahmen
+
 - [ ] Teststufe (vorerst zurückgestellt)
 - [ ] Content-Security-Policy
 - [ ] Eltern-Tipp Geführter Zugriff: Eltern auf der Homepage (Repo `website`) und/oder im Hinweis für Eltern im Spiel erklären, wie das Kind im Spiel bleibt – iPad „Geführter Zugriff“ (Einstellungen → Bedienungshilfen → Geführter Zugriff) und Android „App anheften“ (Bildschirmfixierung). Vorerst nur dieser Punkt, noch kein Text in der Oberfläche

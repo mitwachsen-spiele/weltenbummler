@@ -1,7 +1,7 @@
 // Geschwungene Fahrt (#96, Aufgabe 19 „Ballon geschmeidig“): Ecken als Kreisbögen (`roundPath`, kein Knick im Kurs),
 // die Felder längs des Bogens (`cellsAlong`, Schritt für Schritt wie zu Fuß, die Stelle auf dem Bogen nie abnehmend).
 import { describe, expect, it } from 'vitest';
-import { arcAt, cellsAlong, roundPath, type Curve, type Spot } from './curve';
+import { arcAt, cellsAlong, radiusOf, roundPath, type Curve, type Spot } from './curve';
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -101,6 +101,65 @@ describe('roundPath: Ecken als Kreisbögen', () => {
       expect(turn).toBeLessThanOrEqual(0.05 + 1e-9);
     },
   );
+
+  it('radiusOf: der engste Bogen, Infinity ohne Bogen und für fremde Wege', () => {
+    const corner: Spot[] = [
+      [0, 0],
+      [10, 0],
+      [10, 10],
+    ];
+    expect(radiusOf(roundPath(corner, 4))).toBeCloseTo(4);
+    expect(
+      radiusOf(
+        roundPath(
+          [
+            [0, 0],
+            [5, 0],
+          ],
+          4,
+        ),
+      ),
+    ).toBe(Infinity);
+    expect(radiusOf({ length: 1, at: () => ({ x: 0, y: 0, yaw: 0 }) })).toBe(Infinity);
+    // zu kurze Stücke: der Bogen wird enger, radiusOf sagt wie eng
+    expect(
+      radiusOf(
+        roundPath(
+          [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [2, 1],
+          ] as Spot[],
+          4,
+        ),
+      ),
+    ).toBeLessThan(1);
+  });
+
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])(
+    'Seed %i: auf d Feldern dreht der Kurs höchstens um d / radiusOf (darauf verlässt sich der Haken-Schutz in bend.ts)',
+    (seed) => {
+      const pts = wiggly(seed, 40).map(([x, y]): Spot => [x / 6, y / 6]); // dicht: viele enge Bögen
+      const c = roundPath(pts, 2);
+      const r = radiusOf(c);
+      expect(r).toBeLessThan(2);
+      expect(jumps(c, 0.05).turn).toBeLessThanOrEqual(0.05 / r + 1e-9);
+    },
+  );
+
+  it('at auf einem langen Weg mit vielen Stücken (halbiert gesucht): stetig, Enden genau', () => {
+    const pts = wiggly(9, 300);
+    const c = roundPath(pts, 3);
+    let prev = c.at(0);
+    for (let s = 0.37; s < c.length; s += 0.37) {
+      const p = c.at(s);
+      expect(Math.hypot(p.x - prev.x, p.y - prev.y)).toBeLessThanOrEqual(0.37 + 1e-9);
+      prev = p;
+    }
+    expect(c.at(c.length)).toMatchObject({ x: pts.at(-1)![0], y: pts.at(-1)![1] });
+    expect(c.at(-1)).toMatchObject({ x: 0, y: 0 });
+  });
 });
 
 describe('cellsAlong: die Felder unter dem Bogen', () => {

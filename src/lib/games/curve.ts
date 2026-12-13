@@ -16,6 +16,23 @@ export type CurvePoint = { x: number; y: number; yaw: number };
 /** Ein geschwungener Weg: Länge (Felder längs des Bogens) und Lage samt Kurs bei Bogenlänge `s` (außerhalb am Ende) */
 export type Curve = { length: number; at(s: number): CurvePoint };
 
+const rounds = new WeakSet<Curve>();
+/** Kommt der Weg `c` aus `roundPath` (Geraden und Kreisbögen, der Kurs springt nirgends)? Das Bogen-Modul (bend.ts) nimmt nur solche */
+export const isRound = (c: Curve): boolean => rounds.has(c);
+const radii = new WeakMap<Curve, number>();
+/**
+ * Engster Kreisbogen des Wegs `c` aus `roundPath` (Halbmesser, Felder; Infinity ohne Bogen, auch für fremde Wege): Auf
+ * Geraden dreht der Kurs nicht, auf einem Bogen um 1 / Halbmesser je Feld, nie springt er. So dreht er sich auf `d`
+ * Feldern höchstens um d / `radiusOf(c)`
+ */
+export const radiusOf = (c: Curve): number => radii.get(c) ?? Infinity;
+/** Merkt `c` als Weg aus `roundPath` mit dem engsten Bogen `r` */
+function round(c: Curve, r = Infinity): Curve {
+  rounds.add(c);
+  radii.set(c, r);
+  return c;
+}
+
 type Piece =
   | { line: true; x: number; y: number; dx: number; dy: number; len: number }
   | { line: false; cx: number; cy: number; r: number; a0: number; sweep: number; len: number };
@@ -37,7 +54,7 @@ export function roundPath(points: readonly Spot[], radius: number): Curve {
   const n = pts.length;
   if (n < 2) {
     const [x, y] = pts[0] ?? [0, 0];
-    return { length: 0, at: () => ({ x, y, yaw: Math.PI / 2 }) };
+    return round({ length: 0, at: () => ({ x, y, yaw: Math.PI / 2 }) });
   }
   const seg = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i]![0], p[1] - pts[i]![1]));
   const dirs = pts.slice(1).map((p, i) => unit(p[0] - pts[i]![0], p[1] - pts[i]![1]));
@@ -85,25 +102,35 @@ export function roundPath(points: readonly Spot[], radius: number): Curve {
     total += q.len;
   }
   const end = { x: last[0], y: last[1], yaw: Math.atan2(dirs[n - 2]![1], dirs[n - 2]![0]) };
-  return {
-    length: total,
-    at(s) {
-      if (!pieces.length || s >= total) return end;
-      const q = Math.max(0, s);
-      let k = pieces.length - 1;
-      while (k > 0 && starts[k]! > q) k--;
-      const piece = pieces[k]!;
-      const f = q - starts[k]!;
-      if (piece.line)
-        return { x: piece.x + piece.dx * f, y: piece.y + piece.dy * f, yaw: Math.atan2(piece.dy, piece.dx) };
-      const ang = piece.a0 + (piece.sweep * f) / piece.len;
-      return {
-        x: piece.cx + piece.r * Math.cos(ang),
-        y: piece.cy + piece.r * Math.sin(ang),
-        yaw: wrap(ang + (Math.sign(piece.sweep) * Math.PI) / 2),
-      };
+  const tight = pieces.reduce((m, q) => (q.line ? m : Math.min(m, q.r)), Infinity);
+  return round(
+    {
+      length: total,
+      at(s) {
+        if (!pieces.length || s >= total) return end;
+        const q = Math.max(0, s);
+        // das letzte Stück, das bei q oder davor beginnt (halbiert gesucht: Lange Wege tasten das Bogen-Modul und
+        // `cellsAlong` alle 0,05 Felder ab, linear gesucht wüchse das mit dem Quadrat der Länge)
+        let [k, hi] = [0, pieces.length - 1];
+        while (k < hi) {
+          const mid = (k + hi + 1) >> 1;
+          if (starts[mid]! <= q) k = mid;
+          else hi = mid - 1;
+        }
+        const piece = pieces[k]!;
+        const f = q - starts[k]!;
+        if (piece.line)
+          return { x: piece.x + piece.dx * f, y: piece.y + piece.dy * f, yaw: Math.atan2(piece.dy, piece.dx) };
+        const ang = piece.a0 + (piece.sweep * f) / piece.len;
+        return {
+          x: piece.cx + piece.r * Math.cos(ang),
+          y: piece.cy + piece.r * Math.sin(ang),
+          yaw: wrap(ang + (Math.sign(piece.sweep) * Math.PI) / 2),
+        };
+      },
     },
-  };
+    tight,
+  );
 }
 
 /** So fein (Felder längs des Bogens) tastet `cellsAlong` den Bogen ab */

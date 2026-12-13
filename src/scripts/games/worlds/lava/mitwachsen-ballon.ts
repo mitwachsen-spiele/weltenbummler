@@ -20,7 +20,8 @@
 // derselben Glättung; schläft Pünktchen seit dem Abend, schläft er mit (`asleep`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Glutballon)
 
-import { cellsAlong, roundPath, type Curve } from '../../../../lib/games/curve';
+import { bendFor, rememberBend, type Bend } from '../../../../lib/games/bend';
+import { cellsAlong, roundPath } from '../../../../lib/games/curve';
 import { REGIONS, type Point, type RegionId } from '../../../../data/games/mitwachsen';
 import { RIDES, type RideId } from '../../../../data/games/mitwachsen-rides';
 import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
@@ -106,11 +107,9 @@ function stoneAt(home: Point, next: Point, on: ReadonlySet<string>): Point | und
   return sides.find((p) => !on.has(key(...p)) && cheb(p, home) === 1);
 }
 
-/** Der Bogen einer Strecke und je Feld die Stelle darauf (`cellsAlong`); das Bild liest ihn (`bendOf`) */
-export type Bend = { curve: Curve; arcs: readonly number[] };
-const bends = new WeakMap<RideRoute, Bend>();
-/** Der Bogen, dem die Strecke `r` folgt (undefined: keine Strecke des Glutballons) */
-export const bendOf = (r: RideRoute): Bend | undefined => bends.get(r);
+export type { Bend } from '../../../../lib/games/bend';
+/** Der Bogen, dem die Strecke `r` folgt (gemeinsames Bogen-Modul, `bendFor`, #175 D1; das Bild liest ihn) */
+export const bendOf = (r: RideRoute): Bend | undefined => bendFor(r);
 
 /**
  * Strecke aus Wegpunkten: geschwungen (Ecken als Bögen mit Halbmesser `radius`, sonst `BEND`), die Felder darunter ohne
@@ -142,7 +141,7 @@ function airRoute(world: World, points: readonly Point[], radius = BEND, tor = f
     seen: arcs, // Dauer und Tempo je Feld aus dem Bogen: im Bild gleichmäßig und so schnell, wie er aussieht
     ...(tor && { oneway: true as const }),
   };
-  bends.set(r, { curve, arcs });
+  rememberBend(r, { curve, arcs }); // auf dem gemeinsamen Bogen-Modul (#175 D1)
   return r;
 }
 
