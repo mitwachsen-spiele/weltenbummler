@@ -3119,6 +3119,126 @@ test(
   },
 );
 
+// Höhencheck beim Durchsichtigwerden (#168 Aufgabe C1) über den Entwickler-Schalter (`?entwickler=wald,fahrt`): Ein Tier
+// steht unten unter der Krone. Steht die Figur unten, scheint die Krone über ihm durch (am Punkt seiner Brust sieht das
+// Bild anders aus, je nachdem ob es dort steht oder nicht). Mit dem Seilzug hinauf: Steht die Figur oben, bleibt die
+// Krone ganz, an derselben Stelle sieht das Bild mit und ohne Tier gleich aus, und in 2D kommt es nicht als Geist
+// obenauf. 2D und 3D, ohne Fehler
+test(
+  'Spiel: oben auf der Krone wird sie nicht durchsichtig, auch nicht über einem Tier darunter, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Game = {
+      state: {
+        player: { x: number; y: number; dir: string };
+        animals: { id: string; x: number; y: number }[];
+        met: string[];
+        deck?: { ride: string; z: number };
+      };
+      rides: readonly { id: string; x: number; y: number; z: number }[];
+      world: { cell(x: number, y: number): { h: number } };
+      renderer: { hidden: Set<string> };
+      apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+      lift(): void;
+      project(x: number, y: number, z: number): [number, number];
+    };
+    const game = await openGame(page, { clock: true, dev: 'wald,fahrt' });
+    const webgl = await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 5);
+    await render(page, 2);
+    // vor den Korb; ein Tier (schon getroffen: ohne Fragezeichen) drei Felder daneben unter der Krone, die anderen weg
+    const at = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const b = el.rides.find((r) => r.id === 'ride:seilzug')!;
+      const a = { ...el.state.animals[0]!, x: b.x + 3, y: b.y - 1 };
+      el.state = { ...el.state, animals: [a], met: [...el.state.met, a.id], player: { x: b.x, y: b.y + 1, dir: 'n' } };
+      el.lift();
+      return { x: b.x, y: b.y, id: a.id, ax: a.x, ay: a.y, h: el.world.cell(a.x, a.y).h };
+    });
+    const chest: [number, number, number] = [at.ax + 0.5, at.ay + 0.5, at.h + 0.8];
+    const canvas = await page.locator('canvas.mw-canvas').boundingBox();
+    // Farben um den Punkt der Brust des Tiers, mit Tier an seinem Platz oder weit weg (Figur bleibt, wo sie ist)
+    const colorsAt = async (here: boolean) => {
+      await game.evaluate(
+        (node, q) => {
+          const el = node as unknown as Game;
+          const a = el.state.animals[0]!;
+          el.state = { ...el.state, animals: [{ ...a, x: q.here ? q.ax : q.ax + 40, y: q.ay }] };
+          el.lift();
+        },
+        { here, ax: at.ax, ay: at.ay },
+      );
+      await ticks(page, 2);
+      await render(page, 10);
+      const [sx, sy] = await game.evaluate((node, q) => (node as unknown as Game).project(...q), chest);
+      const hidden = await game.evaluate((node) => [...(node as unknown as Game).renderer.hidden]);
+      const shot = await page.screenshot({ scale: 'css', clip: canvas! });
+      const px = await page.evaluate(
+        async ([b64, x, y]) => {
+          const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+          const img = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+          const cv = new OffscreenCanvas(img.width, img.height);
+          const ctx = cv.getContext('2d')!;
+          ctx.drawImage(img, 0, 0);
+          return [...ctx.getImageData(Math.round(x) - 4, Math.round(y) - 4, 9, 9).data];
+        },
+        [shot.toString('base64'), sx, sy] as const,
+      );
+      return { px, hidden };
+    };
+    const apart = (p: number[], q: number[]) => {
+      let sum = 0;
+      for (let i = 0; i < p.length; i += 4)
+        sum += Math.hypot(p[i]! - q[i]!, p[i + 1]! - q[i + 1]!, p[i + 2]! - q[i + 2]!);
+      return sum / 81;
+    };
+    // unten: Die Krone scheint über dem Tier durch
+    const downWith = await colorsAt(true);
+    const downWithout = await colorsAt(false);
+    expect(apart(downWith.px, downWithout.px)).toBeGreaterThanOrEqual(30);
+    if (!webgl) expect(downWith.hidden).toContain(at.id);
+    // hinauf (Takt für Takt mit Bild, wie im Test des Seilzugs), oben zwei Felder vor dem Korb stehen
+    await colorsAt(true);
+    if (webgl) await drawEvery(page, 10);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 'n', fresh: true }));
+    await game.evaluate(async (node, frame) => {
+      const el = node as unknown as Omit<Game, 'apply'> & {
+        apply(cmd: { type: 'tick'; held: unknown }): void;
+        frame(t: number): void;
+        pace: { held(): unknown };
+      };
+      const clock = (window as unknown as { __MW_TEST: { ms: number; idle(el: unknown): Promise<void> | null } })
+        .__MW_TEST;
+      for (let i = 0; i < 60 && !el.state.deck; i++) {
+        await clock.idle(el);
+        clock.ms += frame;
+        el.apply({ type: 'tick', held: el.pace.held() });
+        await clock.idle(el);
+        clock.ms += frame;
+        el.frame(performance.now());
+      }
+    }, FRAME_MS);
+    if (webgl) await drawEvery(page, 1);
+    await game.evaluate(
+      (node, p) => {
+        const el = node as unknown as Game;
+        el.state = { ...el.state, player: { x: p.x, y: p.y, dir: 's' } };
+        el.lift();
+      },
+      { x: at.x, y: at.y + 2 },
+    );
+    expect(await game.evaluate((node) => (node as unknown as Game).state.deck?.ride ?? null)).toBe('seilzug');
+    // oben: Die Krone bleibt ganz, mit und ohne Tier darunter sieht das Bild dort gleich aus, kein Geist obenauf
+    const upWith = await colorsAt(true);
+    const upWithout = await colorsAt(false);
+    expect(apart(upWith.px, upWithout.px), JSON.stringify({ hidden: upWith.hidden })).toBeLessThan(6);
+    expect(upWith.hidden).toEqual([]);
+    expect(errors).toEqual([]);
+  },
+);
+
 // Äpfel oben auf der Krone (#161 Aufgabe B4) über den Entwickler-Schalter (`?entwickler=wald,fahrt`), beim ersten Besuch:
 // Schon unten liegen zehn Apfelnester oben auf der Krone (Körper auf ihrer Höhe, rote und grüne Äpfel). Mit dem Seilzug
 // hinauf; gleich vor dem Feld zum Aussteigen liegt das erste Nest, im Bild sind dort rote Äpfel zu sehen. Ein Schritt
