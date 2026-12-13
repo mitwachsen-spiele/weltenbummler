@@ -51,8 +51,7 @@ export type Rider = Guided & {
   work?: { from: number; to: number; laid?: true }; // ein Bote baut (`Work` in mitwachsen-herald.ts; Bau 2 wartet auf den Zug)
   late?: boolean; // Bettzeit (`State.late`, nur lesen): Die Eichelgondel fährt dann nur noch ihre Runde zu Ende (#147 Aufgabe 8)
   deck?: OnDeck; // oben auf der Ebene eines Fahrzeugs (`RideRoute.deck`, der Seilzug auf die Krone, #161 Aufgabe B3; nicht gespeichert)
-  // Handgriffe oben auf der Ebene (die Äpfel auf der Krone, #161 Aufgabe B4, `Vehicle.tread`): wie `State` (mitwachsen-chores.ts)
-  picked?: Record<string, number>;
+  // Handgriffe oben auf der Ebene (die Äpfel auf der Krone, #161 Aufgabe B4, `Vehicle.tread`; leere Nester in `packs`): wie `State` (mitwachsen-chores.ts)
   basket?: boolean;
   shrooms?: boolean;
   apples?: boolean;
