@@ -267,6 +267,7 @@ describe('Feine Bäume in der gebauten Welt (Seed 1)', () => {
     // mitwachsen-gondel-seil.test.ts)
     expect(waldAnchors(w)).toEqual([[x0, y1], w.homes.wald.shelterStem]);
     expect(pack.view!.wide!.at(w)).toEqual([...waldAnchors(w), ...ropeAnchors(w)]);
+    expect(pack.view!.wide!.at(w)).toBe(pack.view!.wide!.at(w)); // je Welt einmal zusammengesetzt
   });
 
   it('ebene Oberseite für Aufgabe B3: Höhe über dem Hügel, Felder unter dem Dach, Station und Baumscheiben frei', () => {

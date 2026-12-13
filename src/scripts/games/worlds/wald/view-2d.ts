@@ -53,6 +53,17 @@ let shown: World | undefined;
 /** Töne der Eichelgondel aus dem Fortschritt ihrer Fahrt (nur an den Höhepunkten) */
 const kroneSound = new KroneFx();
 
+const wideAnchors = new WeakMap<World, readonly (readonly [number, number])[]>();
+/**
+ * Felder der großen Dinge in 2D (`View2D.wide.at`, fragt jedes Bild): Krone und Baumhaus, dahinter die Stücke des Seils;
+ * je Welt einmal zusammengesetzt. Die Felder des Seils weichen denen des Walds aus (`ropeAnchors`), keins doppelt
+ */
+function wideAt(world: World): readonly (readonly [number, number])[] {
+  let out = wideAnchors.get(world);
+  if (!out) wideAnchors.set(world, (out = [...WALD_WIDE.at(world), ...SEIL_WIDE.at(world)]));
+  return out;
+}
+
 /** Dinge der Wald-Welt: Quader wie in 3D */
 export const look: DrawDeco = (world, c, x, y) => waldBoxes(world, c, x, y);
 
@@ -69,7 +80,7 @@ export const view: View2D = {
   bedFrame: (c) => (c.biome === 'wald' ? WALD_BED : null), // Blätterdecke
   // Krone des Riesenbaums, Baumhaus; das Seil der Gondel in Stücken je Reihe (#168 Aufgabe C2)
   wide: {
-    at: (world) => [...WALD_WIDE.at(world), ...SEIL_WIDE.at(world)],
+    at: wideAt,
     draw: (world, x, y) => WALD_WIDE.draw(world, x, y) ?? SEIL_WIDE.draw(world, x, y),
   },
   landmarks: waldLandmarks, // das Blätterdach kommt als Ganzes aus dem Nebel (2D wie 3D)

@@ -20,6 +20,7 @@ import type { Box, DrawDeco } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import { kroneBend, kroneRoute } from './mitwachsen-gondel';
 import { gondelDeco, heightAt } from './mitwachsen-gondel-look';
+import { waldAnchors } from './mitwachsen-wald-baum-look';
 import { decoCells } from './mitwachsen-wald-orte';
 
 /** Raster des Seils (Felder und Blöcke): ein Achtel, ein Texel der Blöcke 8 × 8 */
@@ -218,40 +219,54 @@ function anchorsOf(world: World): Map<string, Box[]> {
 /** Reihe, in der 2D einen Quader zeichnet: die seiner Vorderkante */
 const rowOf = (b: Box) => Math.ceil(b[1] + b[4] - 1e-6) - 1;
 
-const groups = new WeakMap<World, Map<string, Box[]>>();
+type Groups = { boxes: Map<string, Box[]>; anchors: readonly (readonly [number, number])[] };
+const groups = new WeakMap<World, Groups>();
 /**
  * Für 2D: das Seil in Stücken je Reihe (Vorderkante) und je `SPAN` Spalten, jedes ein großes Ding mit eigenem Feld
  * (`View2D.wide`): So zeichnet 2D jedes Stück in seiner Reihe (vor dem, was weiter hinten steht, hinter dem, was weiter
- * vorn steht), und aus dem Nebel kommt es Stück für Stück mit den Feldern darunter
+ * vorn steht), und aus dem Nebel kommt es Stück für Stück mit den Feldern darunter. Das Feld eines Stücks ist das linke
+ * seiner Reihe; liegt dort schon ein großes Ding des Walds (Krone, Baumhaus, `waldAnchors`) oder ein anderes Stück,
+ * rückt es in derselben Reihe nach rechts auf das nächste freie Feld (sonst zeichnete 2D dort nur das eine, und dem Seil
+ * fehlte ein Stück; die Lage des Walds hängt vom Seed ab)
  */
-function groupsOf(world: World): Map<string, Box[]> {
+function groupsOf(world: World): Groups {
   let out = groups.get(world);
   if (out) return out;
-  const byCell = new Map<string, Box[]>();
-  const anchorOf = new Map<string, string>();
+  const byGroup = new Map<string, { x: number; row: number; boxes: Box[] }>();
   for (const b of ropeBoxes(world)) {
     const row = rowOf(b);
     const g = `${Math.floor(b[0] / SPAN)},${row}`;
-    const list = byCell.get(g) ?? [];
-    list.push(b);
-    byCell.set(g, list);
     const x = Math.floor(b[0] + 1e-6);
-    const k = anchorOf.get(g);
-    if (!k || x < Number(k.split(',')[0])) anchorOf.set(g, `${x},${row}`);
+    const known = byGroup.get(g);
+    if (!known) byGroup.set(g, { x, row, boxes: [b] });
+    else {
+      known.boxes.push(b);
+      known.x = Math.min(known.x, x);
+    }
   }
-  out = new Map([...byCell].map(([g, boxes]) => [anchorOf.get(g)!, sortBoxes(boxes)]));
-  groups.set(world, out);
+  const taken = new Set(waldAnchors(world).map(([x, y]) => `${x},${y}`));
+  const boxes = new Map<string, Box[]>();
+  const anchors: (readonly [number, number])[] = [];
+  for (const { x, row, boxes: list } of byGroup.values()) {
+    let ax = x;
+    while (taken.has(`${ax},${row}`)) ax++;
+    const k = `${ax},${row}`;
+    taken.add(k);
+    boxes.set(k, sortBoxes(list));
+    anchors.push([ax, row]);
+  }
+  groups.set(world, (out = { boxes, anchors }));
   return out;
 }
 
-/** Felder der Stücke des Seils in 2D (`View2D.wide`), je Welt fest */
+/** Felder der Stücke des Seils in 2D (`View2D.wide`), je Welt fest (dieselbe Liste je Welt) */
 export function ropeAnchors(world: World): readonly (readonly [number, number])[] {
-  return [...groupsOf(world).keys()].map((k) => k.split(',').map(Number) as [number, number]);
+  return groupsOf(world).anchors;
 }
 
 /** Quader des Stücks des Seils an diesem Feld (2D), sonst null */
 export const ropeWide = (world: World, x: number, y: number): readonly Box[] | null =>
-  groupsOf(world).get(`${x},${y}`) ?? null;
+  groupsOf(world).boxes.get(`${x},${y}`) ?? null;
 
 /** Masten in 2D (`View2D.decos`): nur der Mast; das Seil zeichnet 2D in Stücken je Reihe (`SEIL_WIDE`) */
 export const mastDeco: DrawDeco = (world, c, x, y) => (c.deco === 'gondelmast' ? mastBoxes(world, c, x, y) : null);

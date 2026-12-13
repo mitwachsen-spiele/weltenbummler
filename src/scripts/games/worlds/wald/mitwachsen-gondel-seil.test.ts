@@ -5,8 +5,10 @@
 // Stücke, je Reihe bzw. je Mast; wenige Quader, kein Rot, kein Gold. Ganze Welten: Seeds der Stichprobe.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
+import type { Point } from '../../../../data/games/mitwachsen';
 import { GONDEL_SIZE, ROPE } from '../../../../data/games/worlds/wald/mitwachsen-gondel-model';
 import { WALD } from '../../../../data/games/worlds/wald/mitwachsen-wald';
+import type { Cell } from '../../mitwachsen-cell';
 import { wideIn, wideRow } from '../../mitwachsen-crowns';
 import { initialState, step, type Cmd, type State } from '../../mitwachsen-state';
 import type { Box } from '../../mitwachsen-view';
@@ -15,6 +17,7 @@ import { FAHRT_PACK, WALD_PACK, seedRange, seedsFor, worldOf } from '../../test-
 import { DIRS, projection, type Dir } from '../../../../lib/games/front';
 import { KRONE, kroneRoute, stonesIn } from './mitwachsen-gondel';
 import { KRONE_ID, gondelBodies } from './mitwachsen-gondel-look';
+import { bare, placeGondel } from './mitwachsen-gondel-place';
 import {
   GRID,
   MAST,
@@ -31,6 +34,7 @@ import {
   seilDeco3d,
 } from './mitwachsen-gondel-seil-look';
 import { crownDeck, shaftOf, waldAnchors } from './mitwachsen-wald-baum-look';
+import { cellOf, waldPlan } from './mitwachsen-wald';
 import { decoCells } from './mitwachsen-wald-orte';
 import { view } from './view-2d';
 import { view3d } from './view-3d';
@@ -211,6 +215,7 @@ describe('Masten: neben der Runde, abseits der Wege', () => {
       const c = w.cell(x, y);
       expect(c.solid).toBe(true);
       expect(c.trail, `Mast ${key(x, y)} auf dem Ringweg`).toBeFalsy();
+      expect(c.ground, `Mast ${key(x, y)} auf dem Waldweg`).not.toBe('path');
       expect(r.on.has(key(x, y)), `Mast ${key(x, y)} unter der Runde`).toBe(false);
       expect(seats.has(key(x, y))).toBe(false);
       expect(cheb(m.at, r.stops.home)).toBeGreaterThan(1); // die Station bleibt ringsum frei
@@ -231,8 +236,36 @@ describe('Masten: neben der Runde, abseits der Wege', () => {
     // („vom Bett aus zu Fuß jedes begehbare Feld des Grundrisses“, nur die Masten ausgenommen)
   });
 
-  it('Masten verteilt über die Runde: Station, beide Geraden und rundherum, nie mehr als 30 Felder ohne Halt', () => {
-    const w = waldWorld(1);
+  it('jeder Seed: alle Masten stehen auf freiem Boden des Grundrisses, nie auf Ringweg oder Waldweg', () => {
+    // Die Masten setzt der Bau gleich nach dem Grundriss (`placeGondel`), vor allem, was vom Seed abhängt; der Seed
+    // dreht und verschiebt den Grundriss nur (`at`). Was hier steht, gilt also für jeden Seed
+    const plan = waldPlan();
+    const map = new Map([...plan.values()].map((c) => [key(c.u, c.v), cellOf(c)]));
+    for (const [u, v] of WALD.gondel.masts) {
+      const c = map.get(key(u, v));
+      expect(bare(c), `Mast ${key(u, v)}`).toBe(true);
+      expect(c!.trail).toBeFalsy();
+      expect(c!.ground).not.toBe('path');
+    }
+    const put = (p: Point, c: Cell) => map.set(key(...p), c);
+    placeGondel((u, v) => [u, v], map, put);
+    for (const [u, v] of WALD.gondel.masts)
+      expect(map.get(key(u, v))).toMatchObject({ deco: 'gondelmast', solid: true });
+    // ein Mast auf einem Waldweg bliebe weg (und der Test „alle Masten stehen“ schlüge an)
+    const [mu, mv] = WALD.gondel.masts[0]!;
+    const onPath = new Map([...plan.values()].map((c) => [key(c.u, c.v), cellOf(c)]));
+    onPath.set(key(mu, mv), { ...onPath.get(key(mu, mv))!, ground: 'path' });
+    placeGondel(
+      (u, v) => [u, v],
+      onPath,
+      (p, c) => onPath.set(key(...p), c),
+    );
+    expect(onPath.get(key(mu, mv))!.deco).not.toBe('gondelmast');
+  });
+
+  it.each(SEEDS)('Seed %i: Masten verteilt über die Runde, nie mehr als 30 Felder ohne Halt', (seed) => {
+    const w = waldWorld(seed);
+    expect(mastsOf(w)).toHaveLength(WALD.gondel.masts.length);
     const len = kroneRoute(w)!.path.length - 1;
     const ps = [0, ...mastsOf(w).map((m) => m.p)].sort((a, b) => a - b);
     const gaps = ps.map((p, i) => (ps[i + 1] ?? ps[0]! + len) - p);
@@ -241,21 +274,35 @@ describe('Masten: neben der Runde, abseits der Wege', () => {
 });
 
 describe('Seil und Masten im Bild', () => {
-  it('2D: das Seil in Stücken je Reihe, jedes in seiner Reihe, zusammen genau das Seil; die Masten als Ding ihres Felds', () => {
+  it.each(SEEDS)(
+    'Seed %i: 2D: das Seil in Stücken je Reihe, jedes in seiner Reihe, zusammen genau das Seil',
+    (seed) => {
+      const w = waldWorld(seed);
+      const anchors = ropeAnchors(w);
+      const at = view.wide!.at(w);
+      // je Welt dieselben Listen (jedes Bild fragt danach), kein Feld doppelt, keins auf Krone oder Baumhaus
+      expect(view.wide!.at(w)).toBe(at);
+      expect(ropeAnchors(w)).toBe(anchors);
+      expect(SEIL_WIDE.at(w)).toBe(anchors);
+      expect(at).toEqual([...waldAnchors(w), ...anchors]);
+      expect(new Set(at.map(([x, y]) => key(x, y))).size).toBe(at.length);
+      const crown = new Set(waldAnchors(w).map(([x, y]) => key(x, y)));
+      const all: Box[] = [];
+      for (const [x, y] of anchors) {
+        expect(crown.has(key(x, y))).toBe(false);
+        const boxes = ropeWide(w, x, y)!;
+        expect(view.wide!.draw(w, x, y)).toBe(boxes); // so zeichnet es 2D wirklich
+        expect(wideRow(y, boxes)).toBe(y);
+        all.push(...boxes);
+      }
+      expect(all.length).toBe(ropeBoxes(w).length);
+      expect(new Set(all)).toEqual(new Set(ropeBoxes(w)));
+    },
+  );
+
+  it('2D: die Stücke kommen ins Bild, im Nebel nichts; die Masten als Ding ihres Felds', () => {
     const w = waldWorld(1);
     const anchors = ropeAnchors(w);
-    expect(new Set(anchors.map(([x, y]) => key(x, y))).size).toBe(anchors.length);
-    const crown = new Set(waldAnchors(w).map(([x, y]) => key(x, y)));
-    const all: Box[] = [];
-    for (const [x, y] of anchors) {
-      expect(crown.has(key(x, y))).toBe(false);
-      const boxes = ropeWide(w, x, y)!;
-      expect(wideRow(y, boxes)).toBe(y);
-      all.push(...boxes);
-    }
-    expect(all.length).toBe(ropeBoxes(w).length);
-    expect(new Set(all)).toEqual(new Set(ropeBoxes(w)));
-    expect(SEIL_WIDE.at(w)).toEqual(anchors);
     // mit allem bekannt kommen die Stücke ins Bild, die darin liegen
     const r = kroneRoute(w)!;
     const [hx, hy] = r.stops.home;

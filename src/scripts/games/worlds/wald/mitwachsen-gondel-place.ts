@@ -3,7 +3,8 @@
 // importiert. Die Station liegt im Grundriss eben und frei (`WALD.station`, 3 × 3 auf dem Hügel); hier bekommt ihre Mitte
 // die große Holzscheibe, auf der die Gondel steht, und die Reihe davor zur Ankunft hin die drei Baumscheiben der Runden.
 // Seit #168 Aufgabe C2 dazu die Masten des Seils (`WALD.gondel.masts`): feste Felder neben der Runde, nur auf freiem
-// Boden abseits der Wege (nie auf dem Ringweg); die Tests prüfen, dass jeder steht und alle Wege frei bleiben.
+// Boden abseits der Wege (nie auf dem Ringweg, nie auf dem Waldweg); die Tests prüfen, dass jeder steht und alle Wege
+// frei bleiben, für jeden Seed schon am Grundriss (die Masten hängen nur von ihm ab).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“, Eichelgondel)
 
 import type { Point } from '../../../../data/games/mitwachsen';
@@ -33,6 +34,6 @@ export function placeGondel(
   );
   for (const p of WALD.gondel.masts.map(([u, v]) => at(u, v))) {
     const c = map.get(key(...p));
-    if (bare(c) && !c.trail) put(p, { ...c, deco: 'gondelmast', solid: true });
+    if (bare(c) && !c.trail && c.ground !== 'path') put(p, { ...c, deco: 'gondelmast', solid: true });
   }
 }
