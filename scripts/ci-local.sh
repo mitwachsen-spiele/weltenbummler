@@ -5,7 +5,7 @@
 # Speicherlimit. Das echte Spiel rendert dort per Software-WebGL; feste Wartezeiten, die auf 18 Kernen reichen, reißen
 # erst hier. Strenger als die Pipeline: kein Wiederholen fehlgeschlagener Browser-Tests.
 # Teile wie die Jobs der Pipeline: static (Format, Lint, Architektur, Typen), build (Build, verify; einmal, sein dist/
-# bekommen die Browser-Teile), test:deep:1 bis :6 (deep), test:cov:1 bis :7 (coverage), test:cov:merge (coverage-merge,
+# bekommen die Browser-Teile), test:deep:1 bis :10 (deep), test:cov:1 bis :7 (coverage), test:cov:merge (coverage-merge,
 # mit den Blobs aller Teile), e2e-site, e2e-game-1/2 und e2e-3d-1 bis -3 (Browser-Jobs). Vorher wird geprüft, dass
 # die Pipeline und dieses Skript jedes Projekt aus playwright.config.ts aufrufen und dieselben Teile haben (Matrix der
 # Jobs in deploy.yml, Skripte test:deep:N und test:cov:N in package.json).
@@ -47,9 +47,10 @@ PARALLEL_MAX=5
 # als hier (×1,34). Bis 27.11.2026 lag der Lauf im Job static mit 5 min und durfte hier nur 150 s brauchen (#11); seit
 # 28.11.2026 (229 s mit Glitzi, #23) in Teilen (`test:deep:1` bis `test:deep:4`, seit 29.11.2026 drei, #25, seit
 # 30.11.2026 vier, #52: die Wolkenwelt lag bei 214 s; seit 01.12.2026 sechs, #90: parallel 235 und 237 s; seit
-# 11.12.2026 acht, #147: Lage der Grotte und Weg zum Waldbett über alle 900 Seeds; zusammenhängende
-# Stücke der nach Pfad sortierten Dateien, `ByFolder` in vitest.config.ts), jeder mit dieser Grenze; in der Pipeline
-# acht Jobs (Matrix `part` im Job deep). Alle Seeds bleiben
+# 11.12.2026 acht, #147: Lage der Grotte und Weg zum Waldbett über alle 900 Seeds; seit 13.12.2026 zehn: die Strecke
+# des Traktors über 100 Seeds in drei Dateien und zwei eigenen Teilen; zusammenhängende Stücke der nach Pfad sortierten
+# Dateien, `ByFolder` in vitest.config.ts), jeder mit dieser Grenze; in der Pipeline zehn Jobs (Matrix `part` im Job
+# deep). Alle Seeds bleiben
 DEEP_MAX=220
 # Die anderen Fristen warnen nur: test:cov:N 190 s (deploy.yml, Job coverage: 9 min ≈ 190 s × 2,5 + 1 min), sonst nach
 # der Regel in deploy.yml zurückgerechnet aus der Frist des Jobs: (Frist − Einrichten) / 2,5 mit Einrichten 1 min (npm ci)

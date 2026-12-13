@@ -35,8 +35,6 @@ import {
   WALD_PACK,
   WOLKEN_PACK,
   forgetWorlds,
-  seedRange,
-  seedsFor,
   worldOf,
 } from './test-worlds';
 import { DRACHE, cushionOf, saddled } from './worlds/wolken/mitwachsen-drache';
@@ -418,19 +416,7 @@ describe('Mit dem Traktor zum Spechtbaum: Strecke', () => {
     }
   });
 
-  // jede Welt eine Strecke von jedem Bett: sonst schliefe das Kind dort ein, und nichts antwortete (kein Blatt, kein
-  // Traktor); im tiefen Lauf Seeds 1–100
-  it.each(seedsFor(seedRange(1, 100)))('Seed %i: an jedem Bett Platz für den Traktor und eine Strecke', (seed) => {
-    const w = worldFor(seed);
-    const halt = traktorRoute(w)?.stops.home;
-    expect(halt, 'Halt am Waldbett').toBeDefined();
-    expect(footRoute(w), 'Glitzis Flug zum Fuß der Treppe').toBeDefined();
-    for (const bett of BEDS) {
-      expect(seatAt(w, bett), `Platz am Bett ${bett}`).not.toBeNull();
-      expect(torRoute(w, bett, halt), `Strecke vom Bett ${bett}`).toBeDefined();
-    }
-    forgetWorlds(1);
-  });
+  // jede Welt eine Strecke von jedem Bett, über die Seeds 1–100 im tiefen Lauf: in mitwachsen-specht-strecke-1 bis -3
 
   it('am Wolkenbett fliegt Glitzi nur bis zum Fuß der Treppe; der Traktor wartet dort, nicht auf Glitzis Landeplatz', () => {
     const w = worldFor(7);
