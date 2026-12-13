@@ -3239,6 +3239,144 @@ test(
   },
 );
 
+// Baumrutsche (#168 Aufgabe C4) über den Entwickler-Schalter (`?entwickler=wald,fahrt`), beim ersten Besuch: Mit dem
+// Seilzug hinauf auf die Krone, oben an den Rand vor das Startbrett der Rutsche (dort liegt die Moosmatte auf der Höhe der
+// Krone, mit goldenem Rand bis zur ersten Fahrt). Ein Schritt auf die Matte: Sie gleitet mit der Figur die Rinne hinab,
+// Bild für Bild nur bergab und stufenlos, von der Höhe der Krone bis aufs Laubkissen am Boden; unten steht die Figur auf
+// festem Boden neben dem Kissen, nicht mehr oben, und die Matte liegt wieder oben (ohne Gold). 2D und 3D, gespeichert
+// wird im Entwickler-Schalter nichts, ohne Fehler
+test('Spiel: mit dem Seilzug hinauf, die Baumrutsche hinab, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Body = { id: string; x: number; y: number; z: number; seat?: true; parts: readonly (number | string)[][] };
+  type Game = {
+    world: {
+      cell(x: number, y: number): { solid: boolean; ground: string; h: number; deco: string | null; note?: number };
+    };
+    state: {
+      player: { x: number; y: number; dir: string };
+      animals: { id: string; x: number; y: number }[];
+      ride?: { id: string; phase: string };
+      deck?: { ride: string; z: number };
+    };
+    rides: readonly Body[];
+    apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+    lift(): void;
+    r3d: unknown;
+  };
+  const game = await openGame(page, { clock: true, dev: 'wald,fahrt' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  await render(page, 2);
+  const mat = () =>
+    game.evaluate((node) => {
+      const b = (node as unknown as Game).rides.find((r) => r.id === 'ride:baumrutsche');
+      return b ? { x: b.x, y: b.y, z: b.z, seat: !!b.seat, gold: b.parts.some((p) => p[6] === '#b46a0c') } : null;
+    });
+  // vor den Korb des Seilzugs stellen (ohne Tiere) und hinauf, Takt für Takt, bis sie oben auf der Krone steht
+  const lift = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const b = el.rides.find((r) => r.id === 'ride:seilzug');
+    if (!b) return null;
+    el.state = { ...el.state, animals: [], player: { x: b.x, y: b.y + 1, dir: 'n' } };
+    el.lift();
+    return { x: b.x, y: b.y, floor: b.z };
+  });
+  expect(lift).not.toBeNull();
+  await ticks(page, 2);
+  if (webgl) await drawEvery(page, 10); // geprüft werden Posen, nicht Pixel (Software-WebGL in der Pipeline ist langsam)
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 'n', fresh: true }));
+  await ticks(page, 60);
+  const up = await game.evaluate((node) => (node as unknown as Game).state.deck ?? null);
+  expect(up).toMatchObject({ ride: 'seilzug' });
+  // oben an den Rand vor das Startbrett (über die Krone gegangen, hier gesetzt): das Feld vor dem Brett, zum Stamm hin
+  const before = await mat();
+  expect(before).toMatchObject({ seat: false, gold: true });
+  expect(before!.z).toBeCloseTo(up!.z, 5); // die Matte liegt oben auf der Höhe der Krone
+  const rim = await game.evaluate(
+    (node, m) => {
+      const el = node as unknown as Game;
+      const steps = [
+        [1, 0, 'e'],
+        [-1, 0, 'w'],
+        [0, 1, 's'],
+        [0, -1, 'n'],
+      ] as const;
+      // die Rinne geht vom Brett weg; das Randfeld liegt auf der anderen Seite, von dort geht es in ihrer Richtung
+      const [dx, dy, dir] = steps.find(([sx, sy]) => el.world.cell(m.x + sx, m.y + sy).deco === 'baumrutsche')!;
+      const p = { x: m.x - dx, y: m.y - dy, dir };
+      el.state = { ...el.state, player: p };
+      el.lift();
+      return p;
+    },
+    { x: before!.x, y: before!.y },
+  );
+  await ticks(page, 2);
+  expect(await game.evaluate((node) => (node as unknown as Game).state.deck?.ride ?? null)).toBe('seilzug');
+  // auf die Matte und hinab: Takt für Takt mit Bild in einem Aufruf, je Bild die Matte
+  await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d, fresh: true }), rim.dir);
+  await ticks(page, 1);
+  expect(await game.evaluate((node) => (node as unknown as Game).state.ride?.id)).toBe('baumrutsche');
+  const poses = await game.evaluate(async (node, frame) => {
+    const el = node as unknown as Omit<Game, 'apply'> & {
+      apply(cmd: { type: 'tick'; held: unknown }): void;
+      frame(t: number): void;
+      pace: { held(): unknown };
+    };
+    const clock = (window as unknown as { __MW_TEST: { ms: number; idle(el: unknown): Promise<void> | null } })
+      .__MW_TEST;
+    const out: { x: number; y: number; z: number; go: boolean }[] = [];
+    for (let i = 0; i < 120 && el.state.ride; i++) {
+      for (const k of [0, 1]) {
+        await clock.idle(el);
+        clock.ms += frame;
+        if (!k) el.apply({ type: 'tick', held: el.pace.held() });
+        el.frame(performance.now());
+        const b = el.rides.find((r) => r.id === 'ride:baumrutsche');
+        if (b?.seat) out.push({ x: b.x, y: b.y, z: b.z, go: el.state.ride?.phase === 'go' });
+      }
+    }
+    return out;
+  }, FRAME_MS);
+  if (webgl) await drawEvery(page, 1);
+  await ticks(page, 4);
+  await render(page, 4);
+  const going = poses.filter((p) => p.go);
+  expect(going.length).toBeGreaterThan(40);
+  expect(going[0]!.z).toBeCloseTo(up!.z, 1); // oben an der Krone los
+  expect(going.filter((p, i) => i && p.z > going[i - 1]!.z + 1e-9)).toEqual([]); // nur bergab
+  const step = going.slice(1).map((p, i) => Math.hypot(p.x - going[i]!.x, p.y - going[i]!.y, p.z - going[i]!.z));
+  expect(Math.max(...step)).toBeLessThan(0.5); // kein Sprung (je Bild von 50 ms)
+  expect(step.filter((d) => d > 1e-6).length).toBeGreaterThan(30); // stufenlos
+  const down = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const { x, y } = el.state.player;
+    const c = el.world.cell(x, y);
+    return {
+      deck: el.state.deck ?? null,
+      ride: el.state.ride?.id ?? null,
+      x,
+      y,
+      h: c.h,
+      ground: !c.solid && c.ground !== 'water',
+    };
+  });
+  expect(down).toMatchObject({ deck: null, ride: null, ground: true });
+  const last = going.at(-1)!;
+  expect(last.z).toBeLessThan(down.h + 0.5); // unten auf dem Kissen angekommen
+  expect(Math.max(Math.abs(down.x - Math.round(last.x)), Math.abs(down.y - Math.round(last.y)))).toBe(1); // daneben
+  const cushion = await game.evaluate((node, p) => (node as unknown as Game).world.cell(p.x, p.y).deco, {
+    x: Math.round(last.x),
+    y: Math.round(last.y),
+  });
+  expect(cushion).toBe('rutschkissen');
+  expect(await mat()).toMatchObject({ seat: false, gold: false, x: before!.x, y: before!.y }); // wieder oben, ohne Gold
+  expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Äpfel oben auf der Krone (#161 Aufgabe B4) über den Entwickler-Schalter (`?entwickler=wald,fahrt`), beim ersten Besuch:
 // Schon unten liegen zehn Apfelnester oben auf der Krone (Körper auf ihrer Höhe, rote und grüne Äpfel). Mit dem Seilzug
 // hinauf; gleich vor dem Feld zum Aussteigen liegt das erste Nest, im Bild sind dort rote Äpfel zu sehen. Ein Schritt
