@@ -1,8 +1,9 @@
 // Aussteigen per Antippen (#168 Aufgabe C5, mitwachsen-ride-off.ts) an einer Schleife aus dem Test, am Boden und im Flug,
 // und an einem Pendel: unterwegs antippen hält sanft am nächsten freien Platz, die Figur steigt aus, das Fahrzeug fährt
 // leer seine Runde zu Ende (es wartet vor der Figur und vor Tieren, antwortet auf Antippen nur mit einem Stups), nachts
-// steht es gleich wieder am Halt. Vor der Abfahrt steigt Antippen am Halt aus; ein anderes Fahrzeug, ein Pendel zwischen
-// den Welten und ein Fahrzeug, das nirgends halten will, winken nur. Die echten Rundfahrten prüft
+// steht es gleich wieder am Halt. Vor der Abfahrt steigt Antippen nie aus (Doppeltippen); ein anderes Fahrzeug, ein Pendel
+// zwischen den Welten und ein Fahrzeug, das nirgends halten will, winken nur. Mit der Tastatur: ein Pfeil, 1 s gehalten.
+// Im Flug setzt es nie auf ein Tier. Die echten Rundfahrten prüft
 // src/scripts/games/mitwachsen-ride-off.test.ts
 import { describe, expect, it } from 'vitest';
 import type { Point } from '../../../../data/games/mitwachsen';
@@ -14,6 +15,7 @@ import { initialState, progressOf, type State } from '../../mitwachsen-state';
 import { standHeight } from '../../mitwachsen-world';
 import { bareOf } from '../../test-worlds';
 import { rides } from './mitwachsen-ride';
+import { HOLD_OFF } from './mitwachsen-ride-off';
 
 const W = bareOf(1);
 const key = ([x, y]: readonly [number, number]) => `${x},${y}`;
@@ -158,18 +160,21 @@ describe('Aussteigen per Antippen: an einer Schleife', () => {
     expect(s.ride?.id).toBe('grube');
   });
 
-  it('vor der Abfahrt: Antippen steigt am Halt gleich wieder aus; beim Ankommen und für ein anderes Fahrzeug oder einen Boten nur Winken', () => {
+  it('vor der Abfahrt: Antippen steigt nie aus (ein Kind tippt doppelt), nur Winken; beim Ankommen und für ein anderes Fahrzeug oder einen Boten nur Winken', () => {
     const e = engine(GROUND);
     const s = awake();
     e.move(s, TAP);
-    e.tick(s, DEPART - 5);
+    expect(s.ride?.phase).toBe('seated');
+    e.tick(s); // gleich noch einmal getippt (ungeduldig, der Finger federt)
     e.log.length = 0;
     e.move(s, TAP);
-    expect(s.ride).toBeUndefined();
-    expect(whats(e.log)).toEqual(['leave']);
-    expect(standHeight(W, [], s.player.x, s.player.y)).not.toBeNull();
-    expect(ROUTE.on.has(key([s.player.x, s.player.y]))).toBe(false);
+    expect(s.ride?.phase).toBe('seated');
+    expect(s.ride!.off).toBeUndefined();
+    expect(whats(e.log)).toEqual(['wave']);
+    e.tick(s, DEPART - 5);
     e.move(s, TAP);
+    expect(s.ride?.phase).toBe('seated');
+    expect(whats(e.log)).not.toContain('leave');
     e.until(s, (x) => (x.ride?.pos ?? 0) > 5);
     for (const cmd of [
       { ...TAP, ride: 'raupe' as const },
@@ -185,6 +190,44 @@ describe('Aussteigen per Antippen: an einer Schleife', () => {
     e.until(s, (x) => x.ride?.phase === 'arrive');
     e.move(s, TAP);
     expect(s.ride!.off).toBeUndefined();
+  });
+
+  it('Tastatur: ein Pfeil, 1 s ohne Absetzen gehalten, hält wie Antippen; kürzer, neu gedrückt oder ein anderer Pfeil nur Winken', () => {
+    const arrow = (dir: MoveCmd['dir'], fresh = false): MoveCmd => ({
+      type: 'move',
+      dir,
+      ...(fresh && { fresh: true }),
+    });
+    const riding = () => {
+      const e = engine(GROUND);
+      const s = awake();
+      e.move(s, TAP); // vor der Abfahrt steigt ein Pfeil weg vom Fahrzeug wie immer gleich aus (`leave`)
+      e.until(s, (x) => (x.ride?.pos ?? 0) > 2);
+      /** `n` Takte lang den Pfeil `dir` halten (der erste Befehl ein neuer Druck), je Takt eine Wiederholung */
+      const hold = (dir: MoveCmd['dir'], n: number) => {
+        e.move(s, arrow(dir, true));
+        for (let i = 0; i < n; i++) {
+          e.tick(s);
+          e.move(s, arrow(dir));
+        }
+      };
+      return { e, s, hold };
+    };
+    const short = riding();
+    short.hold('s', HOLD_OFF - 1);
+    short.hold('s', HOLD_OFF - 1); // neu gedrückt: fängt von vorn an
+    short.hold('n', 3); // ein anderer Pfeil ebenso
+    short.hold('s', HOLD_OFF - 4);
+    expect(short.s.ride!.off).toBeUndefined();
+    expect(short.s.ride!.laps).toBe(3); // nichts geändert
+    const { e, s, hold } = riding();
+    e.log.length = 0;
+    hold('s', HOLD_OFF);
+    expect(s.ride!.off).toBeDefined();
+    expect(s.ride!.laps).toBeUndefined();
+    expect(whats(e.log).filter((w) => w !== 'wave')).toEqual([]);
+    e.until(s, (x) => !x.ride);
+    expect([s.player.x, s.player.y]).toEqual(s.empty!.off!.spot);
   });
 
   it('leer: Es wartet vor der Figur und vor Tieren auf der Strecke (ein Tier hüpft nach einer Weile beiseite), hineinlaufen und antippen stupsen es nur an', () => {
@@ -308,6 +351,46 @@ describe('Aussteigen per Antippen: an einer Schleife', () => {
     e.tick(s, 10);
     expect(s.empty!.pos).toBeGreaterThan(off.at + 0.5);
     expect(e.move(s, { type: 'move', dir: 'e', fresh: true })).toBe(false); // hindurch läuft sie unten
+  });
+
+  it('im Flug setzt es nie auf ein Tier: nicht auf dem Feld, wo eins steht; dorthin, wo es aufsetzt, geht keins, solange es sinkt, steht und aufsteigt; kam eins vorher hin, hüpft es beiseite', () => {
+    const fly = () => {
+      const e = engine(FLYER);
+      const s = awake();
+      e.move(s, TAP);
+      e.until(s, (x) => (x.ride?.pos ?? 0) > LW / 2);
+      return { e, s };
+    };
+    const probe = fly();
+    const at0 = structuredClone(probe.s);
+    probe.e.move(probe.s, TAP);
+    const free = probe.s.ride!.off!.at;
+    // ein Tier steht auf dem Feld, auf dem es sonst aufsetzte: Es nimmt ein späteres
+    const deer = { ...initialState(W, {}).animals[0]!, id: 'reh', mode: 'wander' as const };
+    const s = at0;
+    s.animals = [{ ...deer, x: PATH[free]![0], y: PATH[free]![1] }];
+    const e = engine(FLYER);
+    e.move(s, TAP);
+    const off = s.ride!.off!;
+    expect(off.at).toBeGreaterThan(free);
+    expect(cheb(PATH[off.at]!, [s.animals[0]!.x, s.animals[0]!.y])).toBeGreaterThan(0);
+    // dorthin geht kein Tier (ein fliegendes schon), solange es sinkt
+    const down = PATH[off.at]!;
+    expect(e.blocks(s, ...down)).toBe(false); // noch weit weg: frei
+    e.until(s, (x) => (x.ride?.pos ?? 0) > off.at - off.d + 1);
+    expect(e.blocks(s, ...down)).toBe(true);
+    expect(rides([FLYER]).blocks(s, W, { ...deer, aloft: true } as never, ...down)).toBe(false);
+    // ein Tier, das vorher hinkam (spawnte, folgte), hüpft beiseite, bevor es aufsetzt
+    s.animals = [{ ...deer, x: down[0], y: down[1] }];
+    e.log.length = 0;
+    e.until(s, (x) => x.ride?.phase === 'arrive');
+    expect([s.animals[0]!.x, s.animals[0]!.y]).not.toEqual(down);
+    expect(whats(e.log)).toContain('shoo');
+    expect(e.blocks(s, ...down)).toBe(true); // es steht dort
+    e.until(s, (x) => !x.ride);
+    expect(e.blocks(s, ...down)).toBe(true); // es steigt leer wieder auf
+    e.until(s, (x) => (x.empty?.pos ?? Infinity) >= off.at + off.d);
+    expect(e.blocks(s, ...down)).toBe(false);
   });
 
   it('will das Fahrzeug nirgends halten (`Vehicle.offAt`), fährt es diese Runde zu Ende und hält am Halt wie immer', () => {

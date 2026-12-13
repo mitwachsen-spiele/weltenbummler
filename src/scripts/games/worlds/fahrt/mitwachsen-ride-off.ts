@@ -4,7 +4,9 @@
 // begehbares Feld liegt, von dem man zu Fuß zu ihrem Halt zurückkommt (`Ride.off`; das Fahrzeug darf Felder
 // ausschließen, `Vehicle.offAt`). Die Figur steigt dort aus, Glitzi kommt mit, und das Fahrzeug fährt leer seine Runde
 // zu Ende (`Rider.empty`, `coast`) und steht danach wieder an seinem Halt, wo man wie immer einsteigt. Fahrten zwischen
-// Welten (Zug, Traktor, Glutballon, Glitzis Flüge), Rutschen und Spielgeräte halten weiter nur an ihren Halten.
+// Welten (Zug, Traktor, Glutballon, Glitzis Flüge), Rutschen und Spielgeräte halten weiter nur an ihren Halten. Erst nach
+// der Abfahrt (vorher steigt Antippen nie aus); mit der Tastatur: ein Pfeil, 1 s ohne Absetzen gehalten (`heldOff`). Ein
+// fliegendes Fahrzeug setzt nie auf ein Tier: Dort, wo es aufsetzt, betritt keins das Feld (`landing`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Rundfahrten“, Aussteigen per Antippen)
 
 import { holdRamp } from '../../../../lib/games/hold-ramp';
@@ -13,9 +15,9 @@ import type { Point } from '../../../../data/games/mitwachsen';
 import { dirTo, freeNear, occupied } from '../../mitwachsen-free';
 import type { Ride } from '../../mitwachsen-pack-types';
 import { JINGLE_EVERY, SHOO, brakeOf, cellOf, key, stopsOf } from '../../mitwachsen-ride-kit';
-import type { MoveCmd, RideEvents, Rider } from '../../mitwachsen-rider';
+import type { MoveCmd, RideEvents, RideRoute, Rider } from '../../mitwachsen-rider';
 import { canStep, standHeight, type World } from '../../mitwachsen-world';
-import { EPS, ahead, ev, groundSpot, hop, reachOf, still, type Ctx } from './mitwachsen-ride-core';
+import { EPS, ahead, ev, hop, reachOf, still, type Ctx } from './mitwachsen-ride-core';
 import { stepAt } from './mitwachsen-ride-pace';
 
 /** Die vier Nachbarfelder von (x, y) */
@@ -101,6 +103,8 @@ export function offFind(c: Ctx, s: Rider, world: World, ride: Ride): Ride['off']
   const ok = offOk(c, world, backHome(c, s, world));
   for (let i = Math.ceil(ride.pos + d - EPS); i < len; i++) {
     if (c.v.offAt && !c.v.offAt(s, world, i)) continue;
+    // im Flug setzt es auf dem Feld unter der Runde auf: nie auf ein Tier (Glitzi in der Luft stört nicht)
+    if (c.r.air && occupied(crowd(s), ...c.r.path[i]!)) continue;
     const spot = offSpotAt(c, s, world, i, ok);
     if (!spot) continue;
     // schwebt es zum Aussteigen hinüber (`offReach`), bremst es über mindestens doppelt so viele Felder: weich zur Seite
@@ -112,29 +116,63 @@ export function offFind(c: Ctx, s: Rider, world: World, ride: Ride): Ride['off']
 }
 
 /**
- * Antippen des eigenen Fahrzeugs während einer Rundfahrt: vor der Abfahrt gleich am Halt aussteigen; unterwegs sucht es
- * den Halt zum Aussteigen (`offFind`), und die Figur winkt mit Bimmeln (gehört); kommt in dieser Runde keiner mehr,
- * fährt es nur diese Runde zu Ende (weitere gewählte Runden fallen weg). Beim Ankommen und mit schon gesuchtem Halt wie
- * jeder Druck (false)
+ * Antippen des eigenen Fahrzeugs während einer Rundfahrt (nach der Abfahrt): Es sucht den Halt zum Aussteigen
+ * (`offFind`), und die Figur winkt mit Bimmeln (gehört); kommt in dieser Runde keiner mehr, fährt es nur diese Runde zu
+ * Ende (weitere gewählte Runden fallen weg). Vor der Abfahrt, beim Ankommen und mit schon gesuchtem Halt wie jeder Druck
+ * (false): Vor der Abfahrt steigt Antippen nie aus, sonst stiege ein Kind, das doppelt tippt (ungeduldig, der Finger
+ * federt), gleich nach dem Einsteigen wieder aus
  */
 export function tapOff(c: Ctx, s: Rider, world: World, events: RideEvents): boolean {
   const ride = s.ride!;
-  if (ride.phase === 'arrive' || ride.off) return false;
-  if (ride.phase === 'seated') {
-    const at = stopsOf(c.r).home;
-    const spot = groundSpot(c, s, world, at.seat, 'home');
-    if (!spot) return false;
-    delete s.ride;
-    s.player = { x: spot[0], y: spot[1], dir: dirTo(at.seat[0] - spot[0], at.seat[1] - spot[1]) };
-    events.push(ev(c, 'leave', spot));
-    return true;
-  }
+  if (ride.phase === 'seated' || ride.phase === 'arrive' || ride.off) return false;
   delete ride.laps;
+  delete ride.push;
   const off = offFind(c, s, world, ride);
   if (off) ride.off = off;
   ride.jingleAt = s.tick;
   events.push(ev(c, 'wave', [s.player.x, s.player.y], { ring: true }));
   return true;
+}
+
+/** So viele Takte (1 s) hält man einen Pfeil während einer Rundfahrt, bis es zum Aussteigen hält (Tastatur, `heldOff`) */
+export const HOLD_OFF = 10;
+
+/**
+ * Aussteigen per Tastatur (wie Antippen, `tapOff`): Ein Pfeil, ohne Absetzen mindestens `HOLD_OFF` Takte gehalten,
+ * während die Rundfahrt läuft. Ein neuer Druck (`MoveCmd.fresh`) oder ein anderer Pfeil fängt neu an (`Ride.push`), so
+ * steigt ein Kind, das viel drückt, nicht aus Versehen aus; vor der Abfahrt bleibt es beim Pfeil weg vom Fahrzeug. Sonst
+ * wie jeder Druck (false: winken)
+ */
+export function heldOff(c: Ctx, s: Rider, world: World, cmd: MoveCmd, events: RideEvents): boolean {
+  const ride = s.ride!;
+  if (cmd.tap || ride.phase === 'seated') return false;
+  const push = ride.push;
+  if (cmd.fresh || !push || push.dir !== cmd.dir) {
+    ride.push = { dir: cmd.dir, at: s.tick };
+    return false;
+  }
+  return s.tick - push.at >= HOLD_OFF && tapOff(c, s, world, events);
+}
+
+/**
+ * Das Feld, auf dem ein fliegendes Fahrzeug (`RideRoute.air`) zum Aussteigen per Antippen aufsetzt (das Feld der Runde
+ * am Halt `Ride.off`), solange es dorthin sinkt, dort steht oder leer wieder aufsteigt (`off.d` Felder davor und danach);
+ * dann betritt es kein Tier. Undefined: am Boden, ohne Halt, sonst
+ */
+export function landing(r: Pick<RideRoute, 'air' | 'path'>, ride: Pick<Ride, 'off' | 'pos'>): Point | undefined {
+  const o = ride.off;
+  if (!r.air || !o || Math.abs(ride.pos - o.at) >= o.d) return undefined;
+  return r.path[o.at];
+}
+
+/**
+ * Sinkt ein fliegendes Fahrzeug zum Aussteigen hinab und steht doch ein Tier auf dem Feld, auf dem es aufsetzt (es kam
+ * vor dem Sinken dorthin), hüpft es beiseite (`hop`, wie vor einem Fahrzeug am Boden): nie setzt es auf ein Tier
+ */
+export function clearLanding(c: Ctx, s: Rider, world: World, ride: Ride, events: RideEvents) {
+  const at = landing(c.r, ride);
+  if (!at) return;
+  for (const a of s.animals) if (!a.aloft && a.x === at[0] && a.y === at[1]) hop(c, s, world, a, events);
 }
 
 /**

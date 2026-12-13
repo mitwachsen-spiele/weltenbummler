@@ -215,6 +215,8 @@ export type Ride = {
    * sinkt ein fliegendes Fahrzeug im Bild zum Boden und steigt danach leer wieder auf (`offDip` in mitwachsen-ride-kit.ts)
    */
   off?: { at: number; spot: Point; d: number };
+  /** Ein Pfeil, seit Takt `at` ohne Absetzen gehalten, während eine Rundfahrt läuft (Aussteigen per Tastatur, `heldOff`) */
+  push?: { dir: Dir; at: number };
 };
 
 /**

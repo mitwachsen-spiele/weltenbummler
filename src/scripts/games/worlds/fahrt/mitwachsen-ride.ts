@@ -25,8 +25,8 @@
 // Eichelgondel, Glitzerblase, Funkel, Schneeraupe, Topfboot) auf das Fahrzeug, bremst es sanft zum nächsten Feld der Runde,
 // neben dem ein freies, begehbares Feld liegt, von dem man zu Fuß zu ihrem Halt zurückkommt (`Ride.off`; das Fahrzeug darf
 // Felder ausschließen, `Vehicle.offAt`), die Figur steigt dort aus, Glitzi kommt mit, und das Fahrzeug fährt leer seine
-// Runde zu Ende (`Rider.empty`) und steht danach wieder an seinem Halt. Fahrten zwischen Welten, Rutschen und Spielgeräte
-// halten weiter nur an ihren Halten.
+// Runde zu Ende (`Rider.empty`) und steht danach wieder an seinem Halt; mit der Tastatur ein Pfeil, 1 s gehalten. Fahrten
+// zwischen Welten, Rutschen und Spielgeräte halten weiter nur an ihren Halten.
 // Tempo und Dauer einer Fahrt rechnet mitwachsen-ride-pace.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Der Schlitten“ und „Tok und die Bahn“, Fahren)
 
@@ -51,6 +51,7 @@ import {
   key,
   parked,
   rankOf,
+  runOf,
   stopsOf,
   trotFrom,
   type Parked,
@@ -68,7 +69,7 @@ import {
 } from '../../mitwachsen-rider';
 import { canStep, type World } from '../../mitwachsen-world';
 import { EPS, WARN, ahead, aside, cheb, ev, groundSpot, hop, reachOf, still, type Ctx } from './mitwachsen-ride-core';
-import { coast, emptyMove, getOff, tapOff } from './mitwachsen-ride-off';
+import { clearLanding, coast, emptyMove, getOff, heldOff, landing, tapOff } from './mitwachsen-ride-off';
 
 export { WARN } from './mitwachsen-ride-core';
 
@@ -279,7 +280,9 @@ function doze(c: Ctx, s: Rider, at: Parked, cmd: MoveCmd, events: RideEvents): b
 function inside(c: Ctx, s: Rider, world: World, cmd: MoveCmd, events: RideEvents) {
   const ride = s.ride!;
   const p = s.player;
-  if (cmd.tap && cmd.ride === c.id && c.r.loop && tapOff(c, s, world, events)) return;
+  // Rundfahrt: aussteigen per Antippen des Fahrzeugs oder mit einem lange gehaltenen Pfeil (#168 Aufgabe C5)
+  if (c.r.loop && (cmd.tap ? cmd.ride === c.id && tapOff(c, s, world, events) : heldOff(c, s, world, cmd, events)))
+    return;
   const [tx, ty] = [p.x + DIRS[cmd.dir][0], p.y + DIRS[cmd.dir][1]];
   const start = ride.from?.end ?? (ride.to === 'out' ? 'home' : 'out');
   const at = stopsOf(c.r)[start];
@@ -344,6 +347,7 @@ function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
   const ride = s.ride!;
   const len = c.r.path.length - 1;
   nextLap(c, s, ride, len, events);
+  if (ride.off) clearLanding(c, s, world, ride, events); // ein fliegendes setzt nie auf ein Tier
   ride.before = ride.was; // für das Bild: der Takt davor (`Ride.before`, die glatte Uhr läuft ihm nach)
   ride.was = ride.pos; // für das Bild: von hier gleitet es bis zum neuen Fortschritt (`Ride.was`)
   const i = Math.floor(ride.pos + EPS);
@@ -493,6 +497,7 @@ function drive(c: Ctx, s: Rider, world: World, events: RideEvents) {
   }
   if (ride.phase === 'arrive') {
     still(ride);
+    if (ride.off) clearLanding(c, s, world, ride, events); // ein fliegendes setzt nie auf ein Tier
     if (since >= ALIGHT) (ride.off ? getOff : alight)(c, s, world, events);
     return;
   }
@@ -610,6 +615,10 @@ export function rideRules(v: Vehicle): One {
       const at = stopsOf(r);
       const k = key(x, y);
       if (at.home.cells.has(k)) return true;
+      // wo ein fliegendes Fahrzeug zum Aussteigen per Antippen aufsetzt, dort steht und wieder aufsteigt (#168 C5)
+      const run = runOf(s, id);
+      const down = run && !a.aloft && landing(r, run.ride);
+      if (down && down[0] === x && down[1] === y) return true;
       // die Lichtung erst ab `spec.out` (Schlitten: nach der ersten Heimfahrt); die eigene Strecke als Feld immer;
       // eine Schleife hat keinen Halt dort (kein `spec.out`)
       if (v.spec.out && stage < rank(v.spec.out) && world.cell(x, y).ride !== id) return false;
