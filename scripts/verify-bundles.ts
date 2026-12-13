@@ -165,8 +165,10 @@ export const RULES: Rule[] = [
     // Krustensaum in eigener Farbe und Fülle am Boden: Glutblumen, Bernsteinsteine, Dampflöcher, Farn, Gras, Moos,
     // Kiesel, auf Aufgabe 15): 1,3 % Luft, darum gemessen + 10 %. Gemessen 122,5 KB (06.12.2026, #137 Aufgabe 2, kein
     // stummer Platz: Glutstern mit Feuerfontäne, Dampfgarten, Dampfloch, Becken, Blubberschlamm und Plattenreihe
-    // antworten, auf #137 Aufgabe 1 mit 116,8 KB): über der Grenze, darum gemessen + 10 %
-    budget: 134.8 * 1024,
+    // antworten, auf #137 Aufgabe 1 mit 116,8 KB): über der Grenze, darum gemessen + 10 %. Gemessen 135,1 KB
+    // (138 316 Bytes, 13.12.2026, #168 Aufgabe C5: das Topfboot fährt nach dem Aussteigen per Antippen leer weiter, dazu
+    // `runOf` aus dem Ride-Kit; vorher 134,7 KB): über der Grenze, darum gemessen + 10 %
+    budget: 148.6 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
@@ -241,8 +243,11 @@ export const RULES: Rule[] = [
     // Gemessen 11,6 KB (#96, Aufgabe 19: sanftes Anfahren und Ankommen, `RideRoute.ease` und lib/games/ramp.ts; vorher
     // 11,3 KB): unter 3 % Luft, darum Grenze nach gemessen + 10 %. #161 Aufgabe B3: die begehbare Ebene über den Feldern
     // (`RideRoute.deck`, der Seilzug auf die Krone des Riesenbaums: oben aussteigen, oben gehen, Halte übereinander)
-    // brachte 13,6 KB (13 947 Bytes; vorher 12,6 KB) über die Grenze von 12,8 KB, darum gemessen + 10 %
-    budget: 15.0 * 1024,
+    // brachte 13,6 KB (13 947 Bytes; vorher 12,6 KB) über die Grenze von 12,8 KB, darum gemessen + 10 %. #168 Aufgabe C5:
+    // Aussteigen aus Rundfahrten per Antippen (Halt suchen, sanft halten, aussteigen, leer weiter; mitwachsen-ride-off.ts
+    // und mitwachsen-ride-core.ts) brachte 18,5 KB (18 956 Bytes; vorher 14,2 KB) über die Grenze von 15,0 KB, darum
+    // gemessen + 10 %
+    budget: 20.4 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
