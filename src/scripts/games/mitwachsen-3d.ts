@@ -81,7 +81,7 @@ import { stoneOf } from './mitwachsen-waystone';
 import { waystoneBoxes } from './mitwachsen-waystone-look';
 import type { PlateTurn } from './mitwachsen-turn-3d';
 import { CAM_REST, camPose, type CamView } from './mitwachsen-camera';
-import { SEE_MORE, crossesCrown, seeTargets, treeCrownAt } from './mitwachsen-crowns';
+import { SEE_MORE, crossesCrown, levelTargets, seeTargets, treeCrownAt } from './mitwachsen-crowns';
 import { curledOf, hangAt, roostDir } from './mitwachsen-roost';
 import { workOf } from './mitwachsen-herald';
 import { composeShader, skinTexture, type Compose } from './mitwachsen-fine-3d';
@@ -389,9 +389,10 @@ export class World3D {
   /**
    * Durchblick auf Tiere und Fahrzeuge (`mwMore`), nur in einer Welt, deren Paket es will (`View3D.crowns`, Wald-Welt):
    * Kronen über ihnen werden durchsichtig wie vor der Figur; zuerst auf die, vor denen Laub liegt, dann auf die nächsten
-   * (`seeTargets`); sonst keiner
+   * (`seeTargets`); sonst keiner. Höhencheck (#168 Aufgabe C1, `levelTargets`): nie auf, wer oben auf der Ebene einer Welt
+   * steht (`View3D.deck`, Krone des Riesenbaums), und steht die Figur oben (`up`), auf nichts, was die Ebene verdeckt
    */
-  private seeMore(sc: Scene) {
+  private seeMore(sc: Scene, up: boolean) {
     const more = this.fogUniforms.mwMore.value;
     const world = this.world!;
     const { x: ex, y: ey, z: ez } = this.camera.position;
@@ -400,12 +401,17 @@ export class World3D {
       treeCrownAt(world, x, y, h) || this.views.canopy(sc.realm, world, x, y, h);
     const targets = this.views.crowns(sc.realm)
       ? seeTargets(
-          [
-            ...[...sc.bodies].flatMap(([id, b]) => (id === 'player' ? [] : [b])),
-            // nicht, was selbst durchscheint (Sonnenflecken unter dem Blätterdach des Riesenbaums, #161 Aufgabe B1), und
-            // nicht, was oben auf der Krone liegt (die Apfelnester, #161 Aufgabe B4)
-            ...sc.rides.filter((r) => !r.seat && !r.pillion && !r.sheer && !r.deck),
-          ],
+          levelTargets(
+            [
+              ...[...sc.bodies].flatMap(([id, b]) => (id === 'player' ? [] : [b])),
+              // nicht, was selbst durchscheint (Sonnenflecken unter dem Blätterdach des Riesenbaums, #161 Aufgabe B1), und
+              // nicht, was oben auf der Krone liegt (die Apfelnester, #161 Aufgabe B4)
+              ...sc.rides.filter((r) => !r.seat && !r.pillion && !r.sheer && !r.deck),
+            ],
+            [ex, ey, ez],
+            this.views.deck(sc.realm, world),
+            up,
+          ),
           [sc.cam.x, sc.cam.y],
           (x, y) => this.explored(x, y),
           (t) => crossesCrown([ex, ey, ez], t, inCrown),
@@ -451,7 +457,7 @@ export class World3D {
     this.camera.lookAt(...look);
     this.fogUniforms.mwEye.value.copy(this.camera.position);
     this.fogUniforms.mwTarget.value.set(tx, ty + 0.9, tz);
-    this.seeMore(sc);
+    this.seeMore(sc, !!state.deck && !state.ride && !state.sleeping); // oben auf der Krone (#168 Aufgabe C1)
     const roof = openRoof(this.world!, Math.round(tx - 0.5), Math.round(tz - 0.5));
     this.fogUniforms.mwRoof.value.set(roof.x, roof.y, roof.r, roof.open);
     this.fogUniforms.mwTime.value = sc.now / 1000;

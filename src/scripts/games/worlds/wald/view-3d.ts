@@ -13,7 +13,7 @@
 import type { View3D } from '../../mitwachsen-view-3d';
 import type { DrawDeco } from '../../mitwachsen-view';
 import { WALD_DECOS, waldBoxes } from './mitwachsen-wald-look';
-import { WALD_BED, waldCanopy, waldWide } from './mitwachsen-wald-baum-look';
+import { WALD_BED, crownDeck, waldCanopy, waldWide } from './mitwachsen-wald-baum-look';
 import { WALD_AIR, ringOf, thicketDeco } from './mitwachsen-wald-rand-look';
 import { ORTE_DECOS, orteDeco } from './mitwachsen-wald-orte-look';
 import { GONDEL_DECOS, gondelDeco } from './mitwachsen-gondel-look';
@@ -39,4 +39,5 @@ export const view3d: View3D = {
   bedFrame: (c) => (c.biome === 'wald' ? WALD_BED : null), // Blätterdecke
   crowns: true,
   canopy: waldCanopy, // Riesenbaum und hohler Baum: Laub vor einem Tier zählt für den Durchblick zuerst
+  deck: crownDeck, // oben auf der Krone: Höhencheck des Durchblicks (#168 Aufgabe C1)
 };

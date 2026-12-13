@@ -297,7 +297,8 @@ export class Renderer {
 
     this.later = [];
     const own = REGIONS.find((r) => r.id === sc.realm)?.behind; // Laub durchscheinend nur, wo das Paket es will
-    this.seen = own && this.views.get(own)?.crowns ? seenOf(state, sc, byId) : [];
+    const v = own ? this.views.get(own) : undefined; // Höhencheck (#168 C1): wer oben steht, zählt nicht (`deck`)
+    this.seen = v?.crowns ? seenOf(state, sc, byId, v.deck?.(world)) : [];
     this.hidden.clear();
     this.at = { now: sc.now, reduced: sc.reduced, picked: state.picked, packs: state.packs, work: workOf(state) };
     paintWith(ctx, this.fine); // Dinge fein; Gelände, Böden und Torhäuser zeichnen ausdrücklich flach
@@ -316,7 +317,7 @@ export class Renderer {
         this.spots.row(ctx, P, y);
       }
       if (!out) for (let x = x0; x <= x1; x++) this.deco(P, world, state, sc, x, y);
-      this.laterRow(P, y);
+      this.laterRow(P, y, top && state.deck!.z); // oben auf der Krone bleibt sie ganz (#168 C1)
       for (const r of rides.get(y) ?? []) if (!late.has(r)) this.ride(P, sc, r);
       const ids = out ? [] : (rows.get(y) ?? []).sort((a, b) => sc.bodies.get(a)!.x - sc.bodies.get(b)!.x);
       for (const id of ids) {
@@ -360,7 +361,7 @@ export class Renderer {
    * Ganzes. Dach am Zuhause durchscheinend, nur im Kreis des offenen Dachs wie in 3D (`roofAlpha`), Laub über einem
    * Körper auch (`View2D.crowns`)
    */
-  private laterRow(P: Projection, y: number) {
+  private laterRow(P: Projection, y: number, up?: number) {
     const { ctx } = this;
     for (const b of this.later)
       if (Math.ceil(b[1] + b[4] - 1e-6) - 1 === y) {
@@ -373,11 +374,11 @@ export class Renderer {
       // Verdeckt nichts einen Körper: als ein Bild aus dem Cache (ganz aus Laub: im Kreis des offenen Dachs als Ganzes
       // durchscheinend); sonst Quader einzeln, durchscheinend nur das Laub, das einen Körper verdeckt (`wideAlphas`)
       const roof = roofAlpha(boxes, this.roofAt); // nur im Kreis des offenen Dachs (Baumhaus), nicht die Krone weiter weg
-      const alphas = wideAlphas(boxes, row, this.seen, roof);
+      const alphas = wideAlphas(boxes, row, this.seen, roof, up); // die Krone unter der Figur oben bleibt ganz
       if (alphas) {
         boxes.forEach((b, i) => {
-          // `seeAlpha` merkt, wer darunter liegt (`ghosts`); die Deckkraft steht schon in `alphas`
-          ctx.globalAlpha = b[8] === 'see' ? Math.min(alphas[i]!, this.seeAlpha(b, y)) : alphas[i]!;
+          // `seeAlpha` merkt, wer unter durchscheinendem Laub liegt (`ghosts`); die Deckkraft steht schon in `alphas`
+          ctx.globalAlpha = b[8] === 'see' && alphas[i]! < 1 ? Math.min(alphas[i]!, this.seeAlpha(b, y)) : alphas[i]!;
           drawLater(ctx, P, b, this.fine); // Birnen der Lichterketten scharf wie in `later`
         });
         ctx.globalAlpha = 1;

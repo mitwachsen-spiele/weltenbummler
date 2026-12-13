@@ -30,7 +30,7 @@
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
 import { WALD_DECOS, waldBoxes } from './mitwachsen-wald-look';
-import { WALD_BED, WALD_WIDE, waldLandmarks } from './mitwachsen-wald-baum-look';
+import { WALD_BED, WALD_WIDE, crownDeck, waldLandmarks } from './mitwachsen-wald-baum-look';
 import { leafBox, thicketDeco } from './mitwachsen-wald-rand-look';
 import { meetScore } from './mitwachsen-wald-tiere';
 import { acornBodies } from './mitwachsen-wald-tiere-look';
@@ -67,6 +67,7 @@ export const view: View2D = {
   wide: WALD_WIDE, // Krone des Riesenbaums, Baumhaus
   landmarks: waldLandmarks, // das Blätterdach kommt als Ganzes aus dem Nebel (2D wie 3D)
   crowns: true,
+  deck: crownDeck, // oben auf der Krone: Höhencheck des Durchscheinens (#168 Aufgabe C1)
   // Eicheln im Futtertrog (Aufgabe 4); Klanghölzer, Rindenschiffchen und die Antworten der Orte (Aufgabe 5); die
   // Eichelgondel (Aufgabe 6); der Traktor mit Strohflecken, Strohballen und Beeren im Futtertrog (Aufgabe 7); Wetter,
   // Licht im Baumhaus und das Blatt der guten Nacht (Aufgabe 8); das goldene Blatt, wenn der Specht fällig wird (Aufgabe 9)

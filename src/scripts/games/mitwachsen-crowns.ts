@@ -11,7 +11,7 @@ import { SPECIES, type SpeciesId } from '../../data/games/mitwachsen';
 import { ROOF_LEFT, type OpenRoof } from './mitwachsen-home';
 import { TREE_HULL } from './mitwachsen-tree-look';
 import { before } from './mitwachsen-row';
-import type { Box, View2D } from './mitwachsen-view';
+import type { Box, Deck, View2D } from './mitwachsen-view';
 import type { World } from './mitwachsen-world';
 
 /** So deckend zeichnet 2D Laub (`see`), das einen Körper verdeckt: Er scheint deutlich durch */
@@ -62,8 +62,11 @@ export function bodySeen(x: number, y: number, z: number, scale = 1): Seen {
   return { row: Math.ceil(y - 1e-6), rect: rectOf(x + 0.5 - r, y + 0.5 - r, z, x + 0.5 + r, y + 0.5 + r, z + h) };
 }
 
-/** Ein Körper in 2D mit seiner Kennung (Figur `player`, Tier, Körper eines Fahrzeugs) */
-export type SeenBody = Seen & { readonly id: string };
+/**
+ * Ein Körper in 2D mit seiner Kennung (Figur `player`, Tier, Körper eines Fahrzeugs) und seiner Lage (Ecke seines Felds,
+ * Höhe des Fußes, wie in `Scene.bodies`) für den Höhencheck (`levelSeen`, #168 Aufgabe C1)
+ */
+export type SeenBody = Seen & { readonly id: string; readonly x: number; readonly y: number; readonly z: number };
 
 /** Was 2D von Figur, Tieren und Fahrzeugen eines Bilds braucht (Teil von `Scene` und `State`) */
 type Bodies = {
@@ -78,12 +81,14 @@ type Bodies = {
  * außerhalb des Nebels (`animals`: Art je Kennung), Fahrzeuge am Boden (in der Luft kommen sie in 2D zuletzt); nicht,
  * was selbst durchscheint (`sheer`: Sonnenflecken am Boden der Wald-Welt, seit #161 Aufgabe B1: Unter dem breiten
  * Blätterdach des Riesenbaums machten sie sonst die ganze Krone durchscheinend), und nicht, was oben auf der Krone liegt
- * (`deck`: die Apfelnester, #161 Aufgabe B4)
+ * (`deck`: die Apfelnester, #161 Aufgabe B4). Mit der begehbaren Ebene der Welt (`deck`, `View2D.deck`) auch nicht, wer
+ * oben auf ihr steht, und steht die Figur oben, nicht, wer unter ihr steht (`levelSeen`, #168 Aufgabe C1)
  */
 export function seenOf(
   state: { sleeping?: boolean; ride?: unknown; deck?: unknown },
   sc: Bodies,
   animals: ReadonlyMap<string, { species: SpeciesId }>,
+  deck: Deck | null = null,
 ): SeenBody[] {
   const out: SeenBody[] = [];
   for (const [id, b] of sc.bodies) {
@@ -94,10 +99,12 @@ export function seenOf(
         : !a || !sc.explored(Math.round(b.x), Math.round(b.y))
     )
       continue;
-    out.push({ id, ...bodySeen(b.x, b.y, b.z + b.hop, a ? SPECIES[a.species].scale : 1) });
+    const z = b.z + b.hop;
+    out.push({ id, x: b.x, y: b.y, z, ...bodySeen(b.x, b.y, z, a ? SPECIES[a.species].scale : 1) });
   }
-  for (const r of sc.rides) if (!r.aloft && !r.sheer && !r.deck) out.push({ id: r.id, ...bodySeen(r.x, r.y, r.z) });
-  return out;
+  for (const r of sc.rides)
+    if (!r.aloft && !r.sheer && !r.deck) out.push({ id: r.id, x: r.x, y: r.y, z: r.z, ...bodySeen(r.x, r.y, r.z) });
+  return levelSeen(out, deck, !!state.deck && !state.sleeping && !state.ride);
 }
 
 /** Ein großes Ding über mehrere Reihen in einem Bild (`View2D.wide`): Reihe, Quader, Schlüssel im Bild-Cache, Anker */
@@ -212,6 +219,76 @@ export function ridesByRow<R extends { x: number; y: number; z: number; aloft?: 
   return { rows, late };
 }
 
+/**
+ * Höhencheck (#168 Aufgabe C1): Mit einer begehbaren Ebene (`Deck`, die Krone des Riesenbaums) gibt es zwei Ebenen.
+ * `below`: so weit unter ihrer Höhe steht ein Körper noch auf ihr (Hüpfer, Korb des Seilzugs oben); `above`: so hoch
+ * darüber gehört Laub noch zu ihr (Büschel und Lichtflecken obenauf); `beside`: so weit (Felder, Schachbrett) neben ihren
+ * Feldern zählt ein Körper noch zu ihr (der Korb steht im Loch des Dachs); `reach`: so weit neben ihren Feldern kann der
+ * Durchblick in 3D noch an ihren Rand reichen (Halbmesser `SEE.outer`)
+ */
+export const DECK_LEVEL = { below: 0.3, above: 0.3, beside: 1, reach: 2 } as const;
+
+type DeckIndex = { keys: Set<string>; box: readonly [number, number, number, number] };
+const deckIndex = new WeakMap<Deck, DeckIndex>();
+function indexOf(deck: Deck): DeckIndex {
+  let i = deckIndex.get(deck);
+  if (!i) {
+    const xs = deck.cells.map((c) => c[0]),
+      ys = deck.cells.map((c) => c[1]);
+    i = {
+      keys: new Set(deck.cells.map(([x, y]) => `${x},${y}`)),
+      box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
+    };
+    deckIndex.set(deck, i);
+  }
+  return i;
+}
+
+/** Liegt das Feld (x, y; ganze Zahlen) unter der Ebene? */
+export const deckHas = (deck: Deck, x: number, y: number): boolean => indexOf(deck).keys.has(`${x},${y}`);
+
+/** Liegt ein Feld der Ebene höchstens `n` Felder (Schachbrett) neben dem Feld (x, y; ganze Zahlen)? */
+export function nearDeck(deck: Deck, x: number, y: number, n: number): boolean {
+  const { keys, box } = indexOf(deck);
+  if (x < box[0] - n || x > box[2] + n || y < box[1] - n || y > box[3] + n) return false;
+  for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) if (keys.has(`${x + dx},${y + dy}`)) return true;
+  return false;
+}
+
+/**
+ * Steht ein Körper (Ecke seines Felds x, y wie in `Scene.bodies`, Fuß auf Höhe z) oben auf der Ebene oder darüber
+ * (Korb des Seilzugs oben, Glitzi über der Figur dort)? Auf ihrer Höhe (bis `DECK_LEVEL.below` darunter) über einem
+ * ihrer Felder oder höchstens `DECK_LEVEL.beside` daneben
+ */
+export const onDeck = (deck: Deck, x: number, y: number, z: number): boolean =>
+  z >= deck.z - DECK_LEVEL.below && nearDeck(deck, Math.round(x), Math.round(y), DECK_LEVEL.beside);
+
+/**
+ * Höhencheck in 2D (#168 Aufgabe C1): Wer oben auf der Ebene steht (`onDeck`), macht kein Laub durchscheinend; nichts
+ * darunter oder davor verdeckt ihn, und die Krone, auf der er steht, bleibt ganz. Steht die Figur oben (`up`), auch nicht,
+ * wer darunter steht, unter ihren Feldern oder höchstens `DECK_LEVEL.reach` daneben: Er liegt unter dem Dach, das ganz
+ * bleibt, und käme sonst als Geist obenauf (Stamm darüber durchscheinend, `CROWN_GHOST`). Ohne Ebene alle
+ */
+export const levelSeen = <S extends Pick<SeenBody, 'x' | 'y' | 'z'>>(
+  seen: readonly S[],
+  deck: Deck | null,
+  up = false,
+): S[] =>
+  deck
+    ? seen.filter(
+        (s) =>
+          !onDeck(deck, s.x, s.y, s.z) && !(up && nearDeck(deck, Math.round(s.x), Math.round(s.y), DECK_LEVEL.reach)),
+      )
+    : [...seen];
+
+/**
+ * Körper, unter denen das große Ding `w` in 2D durchscheinen darf (#168 Aufgabe C1): Steht die Figur oben auf der Ebene,
+ * deren Oberseite das Ding ist (`up`: ihre Höhe, `State.deck`), keine; die Krone unter ihren Füßen bleibt ganz, was
+ * darunter auf der niedrigeren Ebene steht, liegt unter dem Dach. Sonst alle
+ */
+export const wideSeen = <S>(w: Pick<Wide, 'boxes'>, seen: readonly S[], up?: number): readonly S[] =>
+  up !== undefined && decksUnder([w], up).length ? [] : seen;
+
 /** Überdecken sich zwei Rechtecke? */
 export const overlap = (a: Rect, b: Rect) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
@@ -226,9 +303,18 @@ export const covers = (rect: Rect, row: number, seen: readonly Seen[]) =>
  * Deckkraft je Quader eines großen Dings (`View2D.wide`: Krone des Riesenbaums, Baumhaus) in Reihe `row`: Laub (`see`)
  * scheint nur dort durch, wo es selbst einen Körper verdeckt (je Büschel, wie 3D je Bildpunkt; seit #147 Aufgabe 5: Läuft
  * das Kind über den Hügel, bleibt der Rest der Krone ganz zu sehen), dazu höchstens `roof` (Kreis des offenen Dachs);
- * Festes ganz. null: Nichts verdeckt etwas, und das Ding ist ganz aus Laub: als Ganzes mit `roof` (ein Bild aus dem Cache)
+ * Festes ganz. null: Nichts verdeckt etwas, und das Ding ist ganz aus Laub: als Ganzes mit `roof` (ein Bild aus dem Cache).
+ * `up`: Höhe der Ebene, auf der die Figur oben steht (`State.deck`); ist das Ding diese Ebene, scheint nichts durch
+ * (`wideSeen`, #168 Aufgabe C1)
  */
-export function wideAlphas(boxes: readonly Box[], row: number, seen: readonly Seen[], roof: number): number[] | null {
+export function wideAlphas(
+  boxes: readonly Box[],
+  row: number,
+  all: readonly Seen[],
+  roof: number,
+  up?: number,
+): number[] | null {
+  const seen = wideSeen({ boxes }, all, up);
   const hides = boxes.map((b) => b[8] === 'see' && covers(boxRect(b), row, seen));
   if (!hides.some(Boolean) && (roof >= 1 || boxes.every((b) => b[8] === 'see'))) return null;
   return boxes.map((b, i) => (b[8] === 'see' ? Math.min(roof, hides[i] ? CROWN_SEE : 1) : 1));
@@ -292,6 +378,40 @@ export function crossesCrown(eye: V3, target: V3, inCrown: (x: number, y: number
     if (inCrown(p[0]!, p[2]!, p[1]!)) return true;
   }
   return false;
+}
+
+/**
+ * Reicht der Durchblick in 3D von der Kamera (`eye`) auf ein Ziel (`target`, beide wie in der 3D-Ansicht: x, Höhe, z)
+ * an die Ebene (#168 Aufgabe C1)? Abgetastet wie `crossesCrown` bis `SEE.nearMore` vor dem Ziel: ein Punkt der
+ * Sichtlinie nicht höher als die Ebene (samt Büscheln obenauf, `DECK_LEVEL.above`), über einem ihrer Felder oder höchstens
+ * `DECK_LEVEL.reach` daneben (so weit lässt der Shader um die Sichtlinie weg). Steht die Figur oben, läge dort sonst ein
+ * Loch in der Krone unter ihr
+ */
+export function deckCovers(eye: V3, target: V3, deck: Deck): boolean {
+  return crossesCrown(
+    eye,
+    target,
+    (x, y, h) => h <= deck.z + DECK_LEVEL.above && nearDeck(deck, Math.floor(x), Math.floor(y), DECK_LEVEL.reach),
+  );
+}
+
+/**
+ * Höhencheck in 3D (#168 Aufgabe C1): Körper (Lage wie in `Scene.bodies`), die der Durchblick außer der Figur sehen darf.
+ * Wer oben auf der Ebene steht (`onDeck`: Korb des Seilzugs oben, Glitzi über der Figur dort), nie: Er macht die Krone
+ * unter sich sonst durchsichtig. Steht die Figur oben (`up`), auch nicht, wessen Durchblick an die Ebene reichte
+ * (`deckCovers`): Tiere und Fahrzeuge unter dem Dach, dahinter oder gleich daneben. Ohne Ebene alle
+ */
+export function levelTargets<B extends { x: number; y: number; z: number }>(
+  bodies: Iterable<B>,
+  eye: V3,
+  deck: Deck | null,
+  up: boolean,
+): B[] {
+  const out = [...bodies];
+  if (!deck) return out;
+  return out.filter(
+    (b) => !onDeck(deck, b.x, b.y, b.z) && !(up && deckCovers(eye, [b.x + 0.5, b.z + SEE_LIFT, b.y + 0.5], deck)),
+  );
 }
 
 /** Laub der feinen Bäume beginnt so hoch über ihrem Feld (darunter der Stamm) */

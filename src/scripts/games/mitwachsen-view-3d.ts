@@ -12,7 +12,7 @@ import type { Cell } from './mitwachsen-cell';
 import type { GateLook } from './mitwachsen-gate-kit';
 import type { Tile } from './mitwachsen-geo';
 import type { BedFrame } from './mitwachsen-yard-look';
-import type { Box, DecoAt, DrawDeco, DrawRails, View2D } from './mitwachsen-view';
+import type { Box, DecoAt, Deck, DrawDeco, DrawRails, View2D } from './mitwachsen-view';
 import type { WorldPack } from './mitwachsen-pack-types';
 import type { Scene } from './mitwachsen-render';
 import type { State } from './mitwachsen-state';
@@ -127,6 +127,11 @@ export type View3D = {
    * liegt (`seeTargets`, `crossesCrown` in mitwachsen-crowns.ts); die Bäume des Kerns prüft er selbst (`treeCrownAt`)
    */
   canopy?(world: World, x: number, y: number, h: number): boolean;
+  /**
+   * Begehbare Ebene dieser Welt über den Feldern (Wald-Welt: Oberseite der Krone des Riesenbaums), für den Höhencheck des
+   * Durchblicks (#168 Aufgabe C1, `levelTargets` in mitwachsen-crowns.ts); je Welt dasselbe Objekt, ohne Ebene null
+   */
+  deck?(world: World): Deck | null;
 };
 
 /** Die 3D-Teile der Welt-Pakete, die die 3D-Ansicht schon hat, und ihr Nachladen */
@@ -222,6 +227,12 @@ export class Views3D {
   /** Liegt der Punkt (x, y, Höhe h) in einer großen Krone eines Pakets der Gegend `realm` (`View3D.canopy`)? */
   canopy(realm: RegionId, world: World, x: number, y: number, h: number): boolean {
     return this.views.some((v) => v.air?.realm === realm && !!v.canopy?.(world, x, y, h));
+  }
+
+  /** Begehbare Ebene der Gegend `realm` aus dem 3D-Teil ihres Pakets (`View3D.deck`), sonst null */
+  deck(realm: RegionId, world: World): Deck | null {
+    for (const v of this.views) if (v.air?.realm === realm && v.deck) return v.deck(world);
+    return null;
   }
 
   /** Rahmen des Betts aus dem 3D-Teil eines Pakets, sonst `wood` */

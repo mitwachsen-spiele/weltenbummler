@@ -228,6 +228,13 @@ export function placeRails(
  */
 export type BedFrame = readonly [string, string | null, Skin, string?, 'bank'?];
 
+/**
+ * Eine begehbare Ebene über den Feldern (die ebene Oberseite der Krone des Riesenbaums, #161 Aufgabe B3; `View2D.deck`,
+ * `View3D.deck`): ihre Höhe (Blöcke, wie `Cell.h`) und die Felder darunter (Ecken). Damit gibt es zwei Ebenen, und das
+ * Durchscheinen fragt nach der Höhe (#168 Aufgabe C1, mitwachsen-crowns.ts)
+ */
+export type Deck = { readonly z: number; readonly cells: readonly (readonly [number, number])[] };
+
 /** Zeichenteile einer Welt aus ihrem Paket (ein Paket ohne eigene Welt, die Bahn, hat keinen Himmel, `sky`) */
 export type View2D = {
   /** je Deko-Art, die nur diese Welt hat, ihre Zeichnung */
@@ -273,6 +280,12 @@ export type View2D = {
    * des Riesenbaums, #161 Aufgabe B1; `revealWhole` in mitwachsen-fog.ts): je Wahrzeichen seine Felder, je Welt fest
    */
   landmarks?(world: World): readonly (readonly (readonly [number, number])[])[];
+  /**
+   * Begehbare Ebene dieser Welt über den Feldern (Wald-Welt: Oberseite der Krone des Riesenbaums), für den Höhencheck des
+   * Durchscheinens (#168 Aufgabe C1, `levelSeen` und `wideSeen` in mitwachsen-crowns.ts); je Welt dasselbe Objekt, ohne
+   * Ebene null
+   */
+  deck?(world: World): Deck | null;
   sky?: Sky;
   /** Himmel hinter der Welt in 2D (drei Streifen von oben), solange die Figur in ihr ist (Grotte), sonst blau */
   heaven?: readonly string[];

@@ -25,7 +25,7 @@ import type { Cell } from '../../mitwachsen-cell';
 import type { Hull } from '../../mitwachsen-tree-look';
 import { mix } from '../../mitwachsen-tree-look';
 import { sortBoxes } from '../../mitwachsen-row';
-import type { Box } from '../../mitwachsen-view';
+import type { Box, Deck } from '../../mitwachsen-view';
 import { standHeight, type World } from '../../mitwachsen-world';
 import { lightBoxes } from './mitwachsen-wald-licht-look';
 
@@ -402,13 +402,19 @@ export function riesenCentre(world: World): readonly [number, number, number] | 
 /**
  * Die ebene Oberseite der Krone (für #161 Aufgabe B3, den Seilzug und das Laufen oben): ihre Höhe (Blöcke, wie `Cell.h`)
  * und die Felder darunter (Ecken, Reihe für Reihe); ohne Riesenbaum null. Die Welt kennt je Feld nur eine Höhe, und
- * darunter bleibt der Hügel begehbar: Oben ist eine eigene Ebene über den Feldern, keine Höhe der Felder selbst
+ * darunter bleibt der Hügel begehbar: Oben ist eine eigene Ebene über den Feldern, keine Höhe der Felder selbst. Je Welt
+ * einmal (dasselbe Objekt: der Höhencheck des Durchblicks merkt sich daran seine Felder, `View2D.deck`/`View3D.deck`,
+ * #168 Aufgabe C1)
  */
-export function crownDeck(world: World): { z: number; cells: readonly (readonly [number, number])[] } | null {
+const decks = new WeakMap<World, Deck | null>();
+export function crownDeck(world: World): Deck | null {
+  if (decks.has(world)) return decks.get(world)!;
   const c = riesenCentre(world);
-  if (!c) return null;
-  const cells = crownCells(outOf(world)).map(([x, y]) => [c[0] + x, c[1] + y] as const);
-  return { z: c[2] + WALD.tree.crown.top, cells };
+  const out = c
+    ? { z: c[2] + WALD.tree.crown.top, cells: crownCells(outOf(world)).map(([x, y]) => [c[0] + x, c[1] + y] as const) }
+    : null;
+  decks.set(world, out);
+  return out;
 }
 
 const rel = ([x, y]: Point, cx: number, cy: number): Point => [x - cx, y - cy];
