@@ -3243,8 +3243,9 @@ test(
 // Schon unten liegen zehn Apfelnester oben auf der Krone (Körper auf ihrer Höhe, rote und grüne Äpfel). Mit dem Seilzug
 // hinauf; gleich vor dem Feld zum Aussteigen liegt das erste Nest, im Bild sind dort rote Äpfel zu sehen. Ein Schritt
 // darauf: Die Äpfel kommen in den Korb auf dem Rücken (die Figur geht weiter, bleibt oben), das Nest ist leer, im Bild
-// dort kein Rot mehr. Unten am Futtertrog des Waldbetts kommen sie hinein wie Beeren, der Korb ist leer. 2D und 3D,
-// gespeichert wird im Entwickler-Schalter nichts, ohne Fehler
+// dort kein Rot mehr; es wächst langsam nach (#168 Aufgabe C3): Nach 40 s Spielzeit (früher wäre es nach 30 s wieder voll)
+// ist es noch leer und steht in der Schlange `packs.wald.aepfel`. Unten am Futtertrog des Waldbetts kommen sie hinein
+// wie Beeren, der Korb ist leer. 2D und 3D, gespeichert wird im Entwickler-Schalter nichts, ohne Fehler
 test(
   'Spiel: Äpfel oben auf der Krone sammeln und unten in den Futtertrog bringen, ohne Fehler',
   { tag: '@3d' },
@@ -3263,6 +3264,7 @@ test(
         deck?: { ride: string; z: number };
         basket: boolean;
         apples?: boolean;
+        packs: { wald?: { aepfel?: { leer: string[]; wuchs: number } } };
       };
       rides: readonly Body[];
       apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
@@ -3374,6 +3376,13 @@ test(
     expect(empty.red + empty.green).toBe(0);
     await aside();
     expect(await redAt()).toBeLessThan(full / 3); // im Bild: kein Rot mehr im Nest
+    // langsam nachwachsen: nach 40 s Spielzeit noch leer, in der Schlange der leeren Nester (#168 C3)
+    await ticks(page, 400);
+    await render(page, 2);
+    expect((await nests()).find((n) => n.x === first.x && n.y === first.y)).toMatchObject({ red: 0, green: 0 });
+    const queue = await game.evaluate((node) => (node as unknown as Game).state.packs.wald?.aepfel);
+    expect(queue?.leer).toEqual([`${first.x},${first.y}`]);
+    expect(queue?.wuchs).toBeGreaterThanOrEqual(400);
     // unten an den Futtertrog des Waldbetts (hingestellt) und hinein wie mit Beeren
     const fed = await game.evaluate((node) => {
       const el = node as unknown as Game;

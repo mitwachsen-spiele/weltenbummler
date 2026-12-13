@@ -23,6 +23,7 @@ import { holds, wakeRealm } from './mitwachsen-pack';
 import { scatter, scatterArrivals } from './mitwachsen-scatter';
 import { canStay, wildAnimals } from './mitwachsen-wild';
 import { chore, regrow, type ChoreEvent } from './mitwachsen-chores';
+import { growApples } from './mitwachsen-apfel-zeit';
 import { homeAt } from './mitwachsen-home';
 import { landed, wakePortals, type PortalEvent } from './mitwachsen-travel';
 import { PORTAL_IDS, type PortalId } from '../../data/games/mitwachsen-portals';
@@ -386,8 +387,9 @@ function keepLamp(s: State, world: World) {
 
 function tick(s: State, world: World, events: GameEvent[], ride?: RideRules) {
   s.tick++;
-  regrow(s, world, events); // Beeren, Fische und Leuchtpilze wachsen nach, auch nachts
+  regrow(s, events); // Beeren, Fische und Leuchtpilze wachsen nach, auch nachts
   if (s.sleeping) return; // nachts ist es still
+  growApples(s, events); // die Äpfel auf der Krone wachsen nur am Tag nach, langsam und eins nach dem anderen (#168 C3)
   syncWild(s, world);
   // Regnet es auf der Lichtung bzw. weht in der Eis-Welt der Pustewind, gehen die Tiere der Wiese dieser Gegend unter
   // ihren Unterstand: jedes an einen eigenen Platz darunter oder dicht daneben (Riesenpilz bzw. Iglu)

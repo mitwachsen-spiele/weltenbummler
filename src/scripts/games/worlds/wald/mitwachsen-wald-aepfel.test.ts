@@ -1,8 +1,8 @@
 // Äpfel oben auf der Krone des Riesenbaums (#161 Aufgabe B4): die Nester (zehn, auf der begehbaren Krone, frei um das
 // Loch des Seilzugs, über Feldern ohne Ding, verteilt, rot und grün, das erste gleich neben dem Feld zum Aussteigen; in
 // allen vier Lagen des Tors), sammeln (vom ersten Besuch an: hinauf, auf ein Nest gehen, die Äpfel kommen in den Korb,
-// die Figur bleibt nicht stehen, ein Pflück-Ton statt des Schritts; leer gibt es nichts), nachwachsen (nach `REGROW`
-// Takten wieder voll, stumm), füttern (unten in den Futtertrog wie Beeren, die Tiere der Wiese freuen sich), der Korb
+// die Figur bleibt nicht stehen, ein Pflück-Ton statt des Schritts; leer gibt es nichts), nachwachsen (#168 C3: nach
+// `APPLE_REGROW` wachen Takten wieder voll, stumm, eins nach dem anderen, nachts nicht, übersteht das Neuladen), füttern (unten in den Futtertrog wie Beeren, die Tiere der Wiese freuen sich), der Korb
 // trägt eine Sorte (Beeren oder Pilze machen Platz, das Netz daneben nicht), die Beerenhecken zählen Äpfel nicht, das
 // Bild in 2D und 3D (Körper oben auf der Krone, voll und leer, Farben, Reihenfolge in 2D, kein Durchblick), der Korb der
 // Figur und die Funken, und dass kein Nest stumm bleibt.
@@ -15,11 +15,12 @@ import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { NEST_COLORS, NEST_H, nestParts } from '../../../../data/games/worlds/wald/mitwachsen-apfel-model';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import { carried, carryKey } from '../../mitwachsen-carry';
-import { REGROW, reshapes } from '../../mitwachsen-chores';
+import { APPLE_REGROW, aepfelOf } from '../../mitwachsen-apfel-zeit';
+import { reshapes } from '../../mitwachsen-chores';
 import { ridesByRow, seenOf } from '../../mitwachsen-crowns';
 import { SPARKS, choreSparks, isApple } from '../../mitwachsen-glyphs';
 import type { RideAt } from '../../mitwachsen-ride-view';
-import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
+import { initialState, progressOf, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import { standHeight, type World } from '../../mitwachsen-world';
 import { FAHRT_PACK, WALD_PACK, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { CLEAR, GAP, NESTS, appleNests, hasApples, isNest, pickApples } from './mitwachsen-wald-aepfel';
@@ -189,7 +190,7 @@ describe('Äpfel: sammeln, nachwachsen, füttern', () => {
     }
   });
 
-  it('nach `REGROW` Takten (30 s) liegen wieder Äpfel im Nest, auch nachts, stumm (`regrow` wie am Busch); dann lässt es sich wieder sammeln', () => {
+  it('nach `APPLE_REGROW` Takten (4 min am Tag) liegen wieder Äpfel im Nest, stumm (`regrow` mit `apple`); vorher nicht; dann lässt es sich wieder sammeln', () => {
     const w = waldWorld(1);
     const top = up(w).s;
     const nest = appleNests(w)[0]!;
@@ -198,14 +199,15 @@ describe('Äpfel: sammeln, nachwachsen, füttern', () => {
     let s = run(got.s, w, [{ type: 'move', dir: toward(nest.at, back), fresh: true }]).s;
     const regrown: GameEvent[] = [];
     let ticks = 0;
-    while (!hasApples(s, w, ...nest.at) && ticks < REGROW + 5) {
+    while (!hasApples(s, w, ...nest.at) && ticks < APPLE_REGROW + 5) {
       const r = run(s, w, [TICK]);
       s = r.s;
       regrown.push(...r.events.filter((e) => e.type === 'regrow'));
       ticks++;
     }
-    expect(ticks).toBeGreaterThanOrEqual(REGROW - 2);
-    expect(ticks).toBeLessThanOrEqual(REGROW + 1);
+    expect(APPLE_REGROW).toBe(2400); // 4 Minuten zu je 600 Takten (100 ms)
+    expect(ticks).toBeGreaterThanOrEqual(APPLE_REGROW - 2);
+    expect(ticks).toBeLessThanOrEqual(APPLE_REGROW + 1);
     expect(regrown).toEqual([{ type: 'regrow', x: nest.at[0], y: nest.at[1], apple: true }]);
     const again = run(s, w, [{ type: 'move', dir: toward(back, nest.at), fresh: true }]);
     expect(picks(again.events)).toHaveLength(1);
@@ -219,7 +221,7 @@ describe('Äpfel: sammeln, nachwachsen, füttern', () => {
     const back: Point = [top.player.x, top.player.y];
     let s = run(got.s, w, [{ type: 'move', dir: toward(nest.at, back), fresh: true }]).s;
     const events: GameEvent[] = [...got.events];
-    for (let i = 0; i < REGROW + 5 && !hasApples(s, w, ...nest.at); i++) {
+    for (let i = 0; i < APPLE_REGROW + 5 && !hasApples(s, w, ...nest.at); i++) {
       const r = run(s, w, [TICK]);
       s = r.s;
       events.push(...r.events);
@@ -233,6 +235,46 @@ describe('Äpfel: sammeln, nachwachsen, füttern', () => {
     expect(reshapes({ type: 'pick' })).toBe(true);
     expect(reshapes({ type: 'regrow' })).toBe(true);
     expect(reshapes({ type: 'feed', apple: true })).toBe(true);
+  });
+
+  it('eins nach dem anderen (#168 C3): zwei Nester gesammelt, das zuerst gepflückte wächst zuerst, das zweite erst danach volle `APPLE_REGROW` Takte; nachts wächst nichts; der Stand übersteht das Neuladen', () => {
+    const w = waldWorld(1);
+    const top = up(w).s;
+    const [a, b] = appleNests(w);
+    let s = walkTo(top, w, a!.at).s;
+    s = walkTo(s, w, b!.at).s;
+    expect(aepfelOf(s.packs).leer).toEqual([key(a!.at), key(b!.at)]);
+    const until = (n: number) => {
+      const out: GameEvent[] = [];
+      for (let i = 0; i < n; i++) {
+        const r = run(s, w, [TICK]);
+        s = r.s;
+        out.push(...r.events.filter((e) => e.type === 'regrow'));
+      }
+      return out;
+    };
+    // bis kurz vor Ablauf: beide leer, dann wächst nur das erste
+    const grown = aepfelOf(s.packs).wuchs;
+    expect(until(APPLE_REGROW - grown - 1)).toEqual([]);
+    expect([hasApples(s, w, ...a!.at), hasApples(s, w, ...b!.at)]).toEqual([false, false]);
+    expect(until(1)).toEqual([{ type: 'regrow', x: a!.at[0], y: a!.at[1], apple: true }]);
+    expect([hasApples(s, w, ...a!.at), hasApples(s, w, ...b!.at)]).toEqual([true, false]);
+    // nachts wartet das zweite: viele Takte im Schlaf, kein Wachsen
+    const half = Math.floor(APPLE_REGROW / 2);
+    expect(until(half)).toEqual([]);
+    const night = { ...s, sleeping: true };
+    let n = night;
+    for (let i = 0; i < APPLE_REGROW; i++) n = run(n, w, [TICK]).s;
+    expect(aepfelOf(n.packs)).toEqual(aepfelOf(s.packs));
+    // Neuladen: Spielstand speichern, neu laden (der Takt beginnt bei 0), weiter am Tag
+    const loaded = initialState(w, progressOf(s));
+    expect(loaded.tick).toBe(0);
+    expect(aepfelOf(loaded.packs)).toEqual({ leer: [key(b!.at)], wuchs: half });
+    s = { ...loaded, sleeping: false, wokeAt: -1000, player: s.player, deck: s.deck };
+    expect(hasApples(s, w, ...b!.at)).toBe(false);
+    expect(until(APPLE_REGROW - half - 1)).toEqual([]);
+    expect(until(1)).toEqual([{ type: 'regrow', x: b!.at[0], y: b!.at[1], apple: true }]);
+    expect(aepfelOf(s.packs)).toEqual({ leer: [], wuchs: 0 });
   });
 
   it('unten in den Futtertrog wie Beeren: Äpfel samt Korb hinein, die Tiere der Wiese am Waldbett freuen sich (`feed` mit `apple`); mit dem Korb voller Äpfel hinunter', () => {
@@ -285,9 +327,8 @@ describe('Äpfel: sammeln, nachwachsen, füttern', () => {
     expect(
       run(shrooms, w, [{ type: 'move', dir: toward([top.player.x, top.player.y], nest.at), fresh: true }]).s,
     ).toMatchObject({ basket: true, shrooms: false, apples: true });
-    // direkt am Haken: ohne `picked` (nie im Spiel) und neben einem Nest nichts
+    // direkt am Haken: neben einem Nest nichts
     const events: GameEvent[] = [];
-    expect(pickApples({ ...top, picked: undefined }, w, ...nest.at, events)).toBe(false);
     expect(pickApples(top, w, ...shaftOf(w)!.at, events)).toBe(false);
     expect(events).toEqual([]);
     expect(seilzug).toHaveProperty('tread', pickApples);

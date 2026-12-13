@@ -169,15 +169,14 @@ export function chore(s: Hands, world: World, x: number, y: number, events: Even
 
 /**
  * Nach `REGROW` Takten hängen am Busch neue Beeren, liegen in der Kiste neue Fische und stehen im Beet neue Pilze, auch
- * nachts; Pilzschale und Steintrog der Grotte sind dann leer gefressen und getrunken. Ein geleertes Feld ohne Ding kann
- * nur ein Apfelnest oben auf der Krone sein (es liegt nur über Feldern ohne Ding, mitwachsen-wald-aepfel.ts): Sein
- * Ereignis trägt `apple`, so baut 3D nichts neu
+ * nachts; Pilzschale und Steintrog der Grotte sind dann leer gefressen und getrunken. Die Apfelnester oben auf der Krone
+ * wachsen anders nach: langsam, nur am Tag, eins nach dem anderen (`growApples`, mitwachsen-apfel-zeit.ts)
  */
-export function regrow(s: Hands, world: World, events: Events) {
+export function regrow(s: Hands, events: Events) {
   for (const [k, at] of Object.entries(s.picked))
     if (s.tick - at >= REGROW) {
       delete s.picked[k];
       const [x, y] = fromKey(k);
-      events.push({ type: 'regrow', x, y, ...(!world.cell(x, y).deco && { apple: true as const }) });
+      events.push({ type: 'regrow', x, y });
     }
 }

@@ -4,13 +4,15 @@
 // die Figur oben auf ein volles Nest, kommen die Äpfel in ihren Korb (`basket` mit `apples`: dasselbe Tragen wie Beeren,
 // derselbe Pflück-Ton des Kerns, die Figur hüpft); unten bringt sie sie in den Futtertrog wie Beeren, die Tiere der
 // Wiese freuen sich. Anders als am Busch bleibt sie dabei nicht stehen: Die Äpfel liegen flach im Laub, so bleibt jedes
-// Feld der Krone begehbar. Das leere Nest merkt sich `picked` wie ein leerer Busch, nach `REGROW` Takten (30 s) liegen
-// wieder Äpfel darin, auch nachts (`regrow` im Kern). Vom ersten Besuch an da. Der Seilzug gibt seiner Ebene diesen
-// Handgriff (`Vehicle.tread`, mitwachsen-seilzug.ts), die Fahr-Engine ruft ihn bei jedem Schritt oben. Damit `picked`
-// nie einen Busch oder Trog darunter meint, liegt ein Nest nur über einem Feld ohne Ding. Bild: mitwachsen-wald-aepfel-look.ts.
+// Feld der Krone begehbar. Das leere Nest stellt sich in die Schlange der leeren Nester (`packs.wald.aepfel`, #168
+// Aufgabe C3, mitwachsen-apfel-zeit.ts im Kern): Erst nach 4 Minuten Spielzeit am Tag liegen wieder Äpfel darin, eins nach
+// dem anderen, und der Stand übersteht das Neuladen. Vom ersten Besuch an da. Der Seilzug gibt seiner Ebene diesen
+// Handgriff (`Vehicle.tread`, mitwachsen-seilzug.ts), die Fahr-Engine ruft ihn bei jedem Schritt oben. Ein Nest liegt nur
+// über einem Feld ohne Ding (kein Busch oder Trog darunter). Bild: mitwachsen-wald-aepfel-look.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“, Äpfel auf der Krone)
 
 import type { Point } from '../../../../data/games/mitwachsen';
+import { emptied, isEmptied } from '../../mitwachsen-apfel-zeit';
 import type { Rider, RideEvents } from '../../mitwachsen-rider';
 import type { World } from '../../mitwachsen-world';
 import { crownDeck, riesenCentre, shaftOf } from './mitwachsen-wald-baum-look';
@@ -74,17 +76,17 @@ function nestKeys(world: World): ReadonlySet<string> {
 export const isNest = (world: World, x: number, y: number) => nestKeys(world).has(`${x},${y}`);
 
 /** Liegen im Nest auf (x, y) gerade Äpfel (nicht gepflückt oder schon nachgewachsen)? */
-export const hasApples = (s: Pick<Rider, 'picked'>, world: World, x: number, y: number) =>
-  isNest(world, x, y) && !(`${x},${y}` in (s.picked ?? {}));
+export const hasApples = (s: Pick<Rider, 'packs'>, world: World, x: number, y: number) =>
+  isNest(world, x, y) && !isEmptied(s.packs, x, y);
 
 /**
  * Die Figur ist oben auf der Krone auf das Feld (x, y) gegangen (`Vehicle.tread` des Seilzugs): Liegen dort Äpfel, kommen
- * sie in den Korb (er trägt eine Sorte: Beeren oder Pilze darin machen ihnen Platz), das Nest ist eine Weile leer
- * (`picked`), Ereignis `pick` mit `apple`. true, wenn sie gesammelt hat
+ * sie in den Korb (er trägt eine Sorte: Beeren oder Pilze darin machen ihnen Platz), das Nest stellt sich in die Schlange
+ * der leeren Nester (`emptied`), Ereignis `pick` mit `apple`. true, wenn sie gesammelt hat
  */
 export function pickApples(s: Rider, world: World, x: number, y: number, events: RideEvents): boolean {
-  if (!s.picked || !hasApples(s, world, x, y)) return false;
-  s.picked[`${x},${y}`] = s.tick;
+  if (!hasApples(s, world, x, y)) return false;
+  s.packs = emptied(s.packs, x, y);
   [s.basket, s.shrooms, s.apples] = [true, false, true];
   events.push({ type: 'pick', x, y, apple: true });
   return true;
