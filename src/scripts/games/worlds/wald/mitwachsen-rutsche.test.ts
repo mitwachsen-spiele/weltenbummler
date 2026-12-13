@@ -3,7 +3,7 @@
 // Weg, weg von Seilzug, Gondel, Seil und Masten; das Laubkissen nah am Ringweg und zu Fuß erreichbar), die Form der Rinne
 // (oben auf der Höhe der Krone, unten auf dem Kissen, nie bergauf, geschwungen), fahren (mit dem Seilzug hinauf, oben an
 // den Rand, auf die Matte, hinab, unten aussteigen; in den ersten 2 s zurück auf die Krone; Antippen; unten antwortet sie
-// nicht; oben gehört jeder andere Schritt dem Seilzug), Glitzi (neben dem Kind auf der Matte), Bild für Bild geschmeidig
+// sanft ohne Fahrt, Glitzi lockt nur oben zur Matte; oben gehört jeder andere Schritt dem Seilzug), Glitzi (neben dem Kind auf der Matte), Bild für Bild geschmeidig
 // wie Seilzug, Zug und Schlitten (abgetastet je Bild), Bild in 2D und 3D (dieselben Quader je Feld, jedes Stück in seinem
 // Feld, die Matte liegt auf der Rinne) und Töne (ein einziger, leise, pentatonisch).
 // Ganze Welten: Seeds 1–20 (alle vier Lagen des Tors).
@@ -213,11 +213,16 @@ describe('Baumrutsche: Eintrag', () => {
     // vor dem Seilzug: Oben gehört ihr ein Schritt auf ihr Startbrett, jeder andere dem Seilzug
     expect(vehiclesOf([pack]).map((v) => v.spec.id)).toEqual(['traktor', 'krone', BAUMRUTSCHE, SEILZUG]);
     expect(pack.rules?.more).toContain(baumrutsche);
-    // Glitzi führt zur Matte oben, bis sie einmal gerutscht ist (unten zeigt er so hinauf; oben fliegt er neben ihr)
+    // Glitzi führt zur Matte, bis sie einmal gerutscht ist, aber nur oben auf der Krone: Unten steigt dort niemand ein,
+    // dorthin führt der Korb des Seilzugs (sein Halt lockt unten)
     expect(pack.sights!.map((x) => x.id)).toContain(`halt:${BAUMRUTSCHE}`);
     const w = waldWorld(1);
     const sight = pack.sights!.find((x) => x.id === `halt:${BAUMRUTSCHE}`)!;
-    expect(sight.cells(w, awake(w))).toEqual([slideCells(w)[0]]);
+    expect(sight.cells(w, awake(w))).toEqual([]);
+    expect(sight.cells(w, atRim(w).s)).toEqual([slideCells(w)[0]]);
+    expect(sight.cells(w, { ...atRim(w).s, deck: { ride: 'krone', z: 9 } })).toEqual([]); // eine andere Ebene
+    const lift = pack.sights!.find((x) => x.id === `halt:${SEILZUG}`)!;
+    expect(lift.cells(w, awake(w)).length).toBe(1);
     expect(sight.done?.({ ...awake(w), packs: { fahrt: { baumrutsche: { stage: 'offen' } } } })).toBe(true);
   });
 
@@ -403,10 +408,11 @@ describe('Baumrutsche: fahren', () => {
     expect(own(held.events).map((e) => e.what)).toEqual(['nudge']);
   });
 
-  it('unten antwortet sie nicht: Antippen tut nichts, in ihre Felder läuft niemand (fest); der Seilzug unten bleibt, wie er ist', () => {
+  it('unten antwortet sie sanft, ohne Fahrt: Antippen und gegen die Rinne stupsen an (Hüpfer, Herz, still), in ihre Felder läuft niemand (fest); auf dem Laubkissen fliegen Blätter; der Seilzug unten bleibt, wie er ist', () => {
     const w = waldWorld(1);
     const path = slideCells(w);
     const s = awake(w);
+    const answer = (events: readonly GameEvent[]) => own(events).map((e) => ({ what: e.what, fx: rutscheFx(e) }));
     // neben dem dritten Feld der Rinne am Boden
     const d: Point = [path[1]![0] - path[0]![0], path[1]![1] - path[0]![1]];
     const beside: Point = [path[2]![0] + d[1], path[2]![1] + d[0]];
@@ -414,16 +420,34 @@ describe('Baumrutsche: fahren', () => {
     const tap = run(here, w, [{ type: 'move', dir: 'n', tap: true, ride: BAUMRUTSCHE }]);
     expect(tap.s.ride).toBeUndefined();
     expect(tap.s.player).toMatchObject({ x: beside[0], y: beside[1] });
-    const into = run(here, w, [{ type: 'move', dir: toward(beside, path[2]!), fresh: true }]);
-    expect(into.s.player).toMatchObject({ x: beside[0], y: beside[1] });
-    expect(into.s.ride).toBeUndefined();
-    // aufs Laubkissen darf man laufen
+    expect(answer(tap.events)).toEqual([{ what: 'nudge', fx: { score: [], who: 'player', heart: true } }]);
+    // ein anderes Fahrzeug angetippt: Die Rutsche schweigt
+    const other = run(here, w, [{ type: 'move', dir: 'n', tap: true, ride: SEILZUG }]);
+    expect(own(other.events)).toEqual([]);
+    // gegen die Rinne: anstoßen, stehen bleiben, nicht hinein
+    for (const i of [1, 2, path.length - 2]) {
+      const spot: Point = [path[i]![0] + d[1], path[i]![1] + d[0]];
+      const into = run({ ...s, player: { x: spot[0], y: spot[1], dir: 'n' } }, w, [
+        { type: 'move', dir: toward(spot, path[i]!), fresh: true },
+      ]);
+      expect(into.s.player, `Feld ${i}`).toMatchObject({ x: spot[0], y: spot[1] });
+      expect(into.s.ride).toBeUndefined();
+      expect(answer(into.events), `Feld ${i}`).toEqual([
+        { what: 'nudge', fx: { score: [], who: 'player', heart: true } },
+      ]);
+    }
+    // aufs Laubkissen darf man laufen: ein paar Blätter fliegen auf, still, keine Fahrt
     const end = path.at(-1)!;
     const seat = footSeats(w)[0]!;
     const onto = run({ ...s, player: { x: seat[0], y: seat[1], dir: 'n' } }, w, [
       { type: 'move', dir: toward(seat, end), fresh: true },
     ]);
     expect(onto.s.player).toMatchObject({ x: end[0], y: end[1] });
+    expect(onto.s.ride).toBeUndefined();
+    const leaves = answer(onto.events);
+    expect(leaves.map((e) => e.what)).toEqual(['arrive']);
+    expect(leaves[0]!.fx?.score).toEqual([]);
+    expect(leaves[0]!.fx?.burst?.length).toBeGreaterThan(0);
     // der Seilzug unten steigt weiter ein
     expect(seilzugRoute(w)).toBeDefined();
   });
@@ -586,6 +610,7 @@ describe('Baumrutsche: Töne', () => {
     for (const what of ['board', 'wave', 'arrive', 'alight', 'nudge', 'leave', 'shoo', 'stop', 'snore'] as const)
       expect(at(what)!.score, what).toEqual([]);
     expect(at('board')).toMatchObject({ who: 'player', heart: true });
+    expect(at('nudge')).toMatchObject({ who: 'player', heart: true });
     expect(at('arrive')!.burst?.length).toBeGreaterThan(0);
     expect(rutscheFx({ type: 'ride', what: 'go', id: SEILZUG, x: 0, y: 0 })).toBeUndefined();
   });

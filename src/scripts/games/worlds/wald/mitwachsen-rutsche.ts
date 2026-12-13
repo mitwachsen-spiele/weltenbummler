@@ -6,8 +6,9 @@
 // Startbrett geht oder die Matte antippt, setzt sich darauf (Glitzi neben sie, `RideSpec.perch`) und gleitet in einer
 // geschwungenen Holzrinne hinab (oben fast eben, in der Mitte steil, unten flach) bis auf das Laubkissen am Boden, zwei
 // Felder vor dem Ringweg; dort steigt sie aus, und die Matte liegt wieder oben. Nur bergab (`RideSpec.slide`, wie
-// Rodelreifen und Obsidianrutsche); ihr Halt liegt oben auf der Ebene des Seilzugs (`RideRoute.atop`): Unten antwortet
-// er nicht, in den ersten 2 s steigt ein Pfeil zurück auf die Krone wieder aus. Gemeinsame Glättung wie Seilzug und
+// Rodelreifen und Obsidianrutsche); ihr Halt liegt oben auf der Ebene des Seilzugs (`RideRoute.atop`): Unten steigt
+// niemand ein, Glitzi lockt erst oben zur Matte; Antippen und Hineinlaufen stupsen nur an (ein Hüpfer und ein Herz),
+// auf dem Laubkissen fliegen Blätter (`rutscheFoot`). In den ersten 2 s steigt ein Pfeil zurück auf die Krone wieder aus. Gemeinsame Glättung wie Seilzug und
 // Gondel: Die Strecke zählt die Länge der Rinne samt Höhe als Weg (`RideRoute.seen`), sanft an- und auslaufen
 // (`RideRoute.ease`), Tempo wie der Seilzug, keine feste Dauer. Die Höhe kennt nur das Bild (`slideZ`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“, Baumrutsche)
@@ -16,7 +17,7 @@ import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { key } from '../../mitwachsen-ride-kit';
 import { stageOf, withRide } from '../../mitwachsen-ride-save';
-import type { RideRoute, Vehicle } from '../../mitwachsen-rider';
+import type { RideEvents, RideRoute, Rider, Vehicle } from '../../mitwachsen-rider';
 import { standHeight, type World } from '../../mitwachsen-world';
 import { waldField } from './mitwachsen-gondel';
 import { slideSpots } from './mitwachsen-rutsche-place';
@@ -174,4 +175,24 @@ export const baumrutsche: Vehicle = {
   landed(s) {
     if (!stageOf(s.packs, BAUMRUTSCHE)) s.packs = withRide(s.packs, BAUMRUTSCHE, 'offen');
   },
+  foot: rutscheFoot,
 };
+
+/**
+ * Unten antwortet sie sanft, ohne Fahrt (`Vehicle.foot`): Wer gegen die Rinne läuft, stupst sie an (`nudge`: ein Hüpfer
+ * und ein Herz, still) und bleibt stehen; wer auf das Laubkissen tritt, wirbelt ein paar Blätter auf (`arrive` wie beim
+ * Aufsetzen der Matte, still) und geht weiter. Das Startbrett beantwortet die Fahr-Engine (sein Halt liegt oben)
+ */
+export function rutscheFoot(s: Pick<Rider, 'animals'>, world: World, x: number, y: number, events: RideEvents) {
+  const path = slideCells(world);
+  const i = path.findIndex((p) => p[0] === x && p[1] === y);
+  if (i < 1) return false;
+  if (i < path.length - 1) {
+    events.push({ type: 'ride', what: 'nudge', id: BAUMRUTSCHE, x, y });
+    return true;
+  }
+  // auf dem Kissen steht ein Tier: Dann gilt die Begegnung, keine Blätter
+  if (!s.animals.some((a) => a.x === x && a.y === y && !a.aloft))
+    events.push({ type: 'ride', what: 'arrive', id: BAUMRUTSCHE, x, y });
+  return false;
+}

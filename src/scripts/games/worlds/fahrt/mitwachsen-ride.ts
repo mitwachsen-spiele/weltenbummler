@@ -574,15 +574,27 @@ function atopMove(c: Ctx, s: Rider, world: World, at: Parked | undefined, cmd: M
 
 /**
  * Der Halt liegt auf der anderen Ebene als die Figur (der Korb des Seilzugs oben, sie unten; er kommt gleich, `call`):
- * Antippen tut nichts, in sein Feld läuft sie nicht (sie bleibt stehen), sonst geht es weiter wie immer
+ * Antippen tut nichts, in sein Feld läuft sie nicht (sie bleibt stehen), sonst geht es weiter wie immer. Liegt der Halt
+ * oben auf der Ebene eines anderen Fahrzeugs (`RideRoute.atop`, das Startbrett der Baumrutsche), antwortet er unten
+ * sanft, ohne Fahrt: Antippen genau dieses Fahrzeugs und Hineinlaufen stupsen an (`nudge`, ein Hüpfer und ein Herz)
  */
-function offLevel(at: Parked, s: Rider, cmd: MoveCmd, events: RideEvents): boolean {
-  if (cmd.tap) return true;
+function offLevel(c: Ctx, at: Parked, s: Rider, cmd: MoveCmd, events: RideEvents): boolean {
   const [tx, ty] = [s.player.x + DIRS[cmd.dir][0], s.player.y + DIRS[cmd.dir][1]];
-  if (!at.cells.has(key(tx, ty))) return false;
-  s.player.dir = cmd.dir;
-  events.push({ type: 'bump' });
+  if (!cmd.tap && !at.cells.has(key(tx, ty))) return false;
+  if (!cmd.tap) s.player.dir = cmd.dir;
+  if (c.r.atop && (!cmd.tap || cmd.ride === c.id)) events.push(ev(c, 'nudge', [s.player.x, s.player.y]));
+  else if (!cmd.tap) events.push({ type: 'bump' });
   return true;
+}
+
+/**
+ * Zu Fuß am Boden, nicht angetippt: Das Fahrzeug antwortet selbst, wo sein Halt nicht ist (`Vehicle.foot`, die Rinne
+ * und das Laubkissen der Baumrutsche); true: Es hat geantwortet, die Figur bleibt stehen und schaut hin
+ */
+function afoot(c: Ctx, s: Rider, world: World, cmd: MoveCmd, events: RideEvents): boolean {
+  const done = !cmd.tap && !!c.v.foot?.(s, world, s.player.x + DIRS[cmd.dir][0], s.player.y + DIRS[cmd.dir][1], events);
+  if (done) s.player.dir = cmd.dir;
+  return done;
 }
 
 /** Regeln eines Fahrzeugs samt seiner Kennung (wem eine Fahrt oder ein Antippen gehört) */
@@ -629,7 +641,8 @@ export function rideRules(v: Vehicle): One {
       }
       const at = parked(v.spec, c.r, s, world);
       if (s.deck) return onDeck(c, s) && (c.r.atop ? atopMove : deckMove)(c, s, world, at, cmd, events); // oben
-      if (at && !level(c, s, at.end)) return offLevel(at, s, cmd, events);
+      if (afoot(c, s, world, cmd, events)) return true; // zu Fuß am Boden (die Rinne der Baumrutsche)
+      if (at && !level(c, s, at.end)) return offLevel(c, at, s, cmd, events);
       if (at) return dozes(c, s) ? doze(c, s, at, cmd, events) : atStop(c, s, world, at, cmd, events);
       return !!cmd.tap; // Antippen ohne Fahrzeug am Halt (Laternenpfahl von fern): nichts, nie laufen
     },

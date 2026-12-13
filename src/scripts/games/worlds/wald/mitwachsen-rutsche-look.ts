@@ -9,8 +9,8 @@
 // (bis zur ersten Fahrt mit goldenem Rand) oder gleitet mit dem Kind und Glitzi neben ihm die Rinne hinab
 // (`rutscheBodies`): Fortschritt nach der glatten Uhr (`ridePos`), Höhe aus derselben Kurve wie die Rinne, bei
 // reduzierter Bewegung in festen Bildern (alle `JUMP` Felder). Ton: ein einziger, weicher gleitender Ton beim
-// Losrutschen (A5 hinab zu A4, in der C-Pentatonik); alles andere ist stumm (Einsteigen und Aussteigen mit Hüpfer und
-// Herz, unten fliegen ein paar Blätter aus dem Kissen).
+// Losrutschen (A5 hinab zu A4, in der C-Pentatonik); alles andere ist stumm (Einsteigen, Aussteigen und Anstoßen, auch
+// unten an der Rinne, mit Hüpfer und Herz; ein paar Blätter fliegen aus dem Kissen, wenn die Matte oder ein Fuß es trifft).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“, Baumrutsche)
 
 import {
@@ -277,12 +277,12 @@ export function rutscheFx(e: RideEvent): RideFx | undefined {
       return { score: [], who: 'player', heart: true };
     case 'go': // los geht's: der einzige Ton
       return { score: WHEE };
-    case 'arrive': // auf dem Laubkissen: Blätter fliegen, still
+    case 'arrive': // auf dem Laubkissen (die Matte setzt auf, oder unten tritt jemand darauf): Blätter fliegen, still
       return { score: [], burst: LEAVES };
     case 'alight':
+    case 'nudge': // angestoßen (oben ein gehaltener Pfeil, unten Antippen oder gegen die Rinne): ein Hüpfer, ein Herz, still
       return { score: [], who: 'player', heart: true };
     case 'wave':
-    case 'nudge':
       return { score: [], who: 'player' };
     default:
       return { score: [] };

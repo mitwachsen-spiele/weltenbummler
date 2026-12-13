@@ -170,7 +170,8 @@ export function bedSight(
 
 /**
  * Sehenswürdigkeit Halt eines Fahrzeugs (`WorldPack.sights`, mitwachsen-sight.ts; jedes Paket mit Fahrzeug trägt sie ein): Es lockt sein Sitz, solange es in der Gegend der Figur am Halt steht, wach ist und die Figur
- * noch nie gefahren hat (so lange hat seine Tür den goldenen Rahmen). Der Ruf ist sein Anstoß-Ton
+ * noch nie gefahren hat (so lange hat seine Tür den goldenen Rahmen); liegt der Halt oben auf einer Ebene
+ * (`RideRoute.atop`), nur, solange die Figur dort oben ist. Der Ruf ist sein Anstoß-Ton
  */
 export function haltSight(v: Vehicle): Sight {
   const id = v.spec.id;
@@ -178,6 +179,9 @@ export function haltSight(v: Vehicle): Sight {
     id: `halt:${id}`,
     cells: (world, s) => {
       const r = v.route(world, s);
+      // ein Halt oben auf der Ebene eines anderen Fahrzeugs (`RideRoute.atop`, die Matte der Baumrutsche auf der Krone)
+      // lockt nur von dort oben: Unten antwortet er nicht, dorthin führt das Fahrzeug der Ebene (der Korb des Seilzugs)
+      if (r?.atop && s.deck?.ride !== r.atop.ride) return [];
       const at = r && !s.dozing?.includes(id) && parked(v.spec, r, s, world);
       return at ? [at.seat] : [];
     },

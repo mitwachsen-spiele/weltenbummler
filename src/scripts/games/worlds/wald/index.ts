@@ -99,7 +99,7 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     haltSight(krone),
     STONES_SIGHT,
     haltSight(seilzug), // der Korb des Seilzugs bis zur ersten Fahrt (#161 Aufgabe B3)
-    haltSight(baumrutsche), // die Matte oben auf dem Startbrett der Baumrutsche bis zur ersten Fahrt (#168 Aufgabe C4)
+    haltSight(baumrutsche), // die Matte auf dem Startbrett der Baumrutsche bis zur ersten Fahrt, nur oben (#168 Aufgabe C4)
     notDuringTor(haltSight(traktor)),
   ],
   dawn: dawnWald, // am nächsten echten Spieltag wacht der alte Specht auf, wenn er zur Bettzeit schlafend kam
