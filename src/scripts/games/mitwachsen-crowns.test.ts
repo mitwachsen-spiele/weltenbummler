@@ -7,6 +7,7 @@ import { projection } from '../../lib/games/front';
 import {
   BODY,
   CROWN_SEE,
+  DECK_LEVEL,
   SEE,
   SEE_LIFT,
   SEE_MORE,
@@ -16,7 +17,18 @@ import {
   boxesRect,
   covers,
   crossesCrown,
+  deckCovers,
+  deckHas,
   footprint,
+  ghostless,
+  levelSeen,
+  levelTargets,
+  nearDeck,
+  onDeck,
+  standTop,
+  standsOn,
+  wideAlphas,
+  wideSeen,
   overlap,
   rectOf,
   seeCut,
@@ -30,7 +42,7 @@ import {
 import { ROOF_LEFT } from './mitwachsen-home';
 import { TREE_HULL } from './mitwachsen-tree-look';
 import { SPECIES } from '../../data/games/mitwachsen';
-import type { Box } from './mitwachsen-view';
+import type { Box, Deck } from './mitwachsen-view';
 import type { World } from './mitwachsen-world';
 
 describe('Rechtecke im Bild', () => {
@@ -167,8 +179,8 @@ describe('Körper eines Bilds in 2D und große Dinge im Bild', () => {
   it('Figur (wach, zu Fuß), Tiere außerhalb des Nebels, Fahrzeuge am Boden (nicht, was selbst durchscheint); Größe nach der Art', () => {
     const seen = seenOf({}, sc, animals);
     expect(seen.map((s) => s.id)).toEqual(['player', 'fuchs-1', 'ride:krone']);
-    expect(seen[0]).toEqual({ id: 'player', ...bodySeen(0, 0, 1.2) });
-    expect(seen[1]).toEqual({ id: 'fuchs-1', ...bodySeen(2, 0, 1, SPECIES[species].scale) });
+    expect(seen[0]).toEqual({ id: 'player', x: 0, y: 0, z: 1.2, ...bodySeen(0, 0, 1.2) });
+    expect(seen[1]).toEqual({ id: 'fuchs-1', x: 2, y: 0, z: 1, ...bodySeen(2, 0, 1, SPECIES[species].scale) });
     expect(seenOf({ sleeping: true }, sc, animals).map((s) => s.id)).not.toContain('player');
     expect(seenOf({ ride: 'zug' }, sc, animals).map((s) => s.id)).not.toContain('player');
   });
@@ -205,5 +217,159 @@ describe('Körper eines Bilds in 2D und große Dinge im Bild', () => {
     expect(known(pair, (x, y) => x === 4 && y === 4)).toBe(true);
     const none = { wide: { at: () => [[0, 0]] as const, draw: () => null } };
     expect(wideIn([none], world, { width: 800, height: 600, explored: () => true }, P)).toEqual([]);
+  });
+});
+
+// Höhencheck (#168 Aufgabe C1): Mit der begehbaren Krone des Riesenbaums gibt es zwei Ebenen. Steht die Figur oben, wird
+// die Krone unter ihr nicht durchsichtig, weder in 2D noch in 3D; wer oben steht, macht sie nie durchsichtig. Unten wie
+// bisher. An der echten Krone: worlds/wald/mitwachsen-wald-hoehe.test.ts
+describe('Höhencheck: zwei Ebenen', () => {
+  // eine Ebene auf Höhe 5 über den Feldern 0…3 × 0…3
+  const deck: Deck = { z: 5, cells: Array.from({ length: 16 }, (_, i) => [i % 4, Math.floor(i / 4)] as const) };
+  const body = (id: string, x: number, y: number, z: number) => ({ id, x, y, z, ...bodySeen(x, y, z) });
+
+  it('Felder der Ebene, daneben, oben auf ihr (bis knapp darunter, auch im Loch daneben), nicht darunter', () => {
+    expect(deckHas(deck, 3, 3)).toBe(true);
+    expect(deckHas(deck, 4, 3)).toBe(false);
+    expect(nearDeck(deck, 4, 3, 1)).toBe(true);
+    expect(nearDeck(deck, 5, 3, 1)).toBe(false);
+    expect(nearDeck(deck, 5, 3, 2)).toBe(true);
+    expect(nearDeck(deck, -40, 3, 2)).toBe(false);
+    expect(onDeck(deck, 1, 1, 5)).toBe(true);
+    expect(onDeck(deck, 1.4, 0.6, 5 - DECK_LEVEL.below)).toBe(true); // gleitet noch, hüpft
+    expect(onDeck(deck, 4, 1, 5)).toBe(true); // im Loch gleich daneben (Korb des Seilzugs)
+    expect(onDeck(deck, 1, 1, 9)).toBe(true); // darüber (Glitzi über der Figur oben)
+    expect(onDeck(deck, 1, 1, 1)).toBe(false); // unten darunter
+    expect(onDeck(deck, 7, 1, 5)).toBe(false); // weit daneben
+    // wirklich auf ihr (`standsOn`): bis `standTop`, nicht, was höher fliegt
+    expect(standTop(deck)).toBeCloseTo(5 + DECK_LEVEL.above + SEE.below - SEE_LIFT, 9);
+    expect(standsOn(deck, 1, 1, 5)).toBe(true);
+    expect(standsOn(deck, 4, 1, 5)).toBe(true); // der Korb im Loch
+    expect(standsOn(deck, 1, 1, standTop(deck))).toBe(true);
+    expect(standsOn(deck, 1, 1, standTop(deck) + 0.01)).toBe(false);
+    expect(standsOn(deck, 1, 1, 9)).toBe(false); // Glitzi oder die Gondel darüber
+    expect(standsOn(deck, 1, 1, 1)).toBe(false);
+  });
+
+  it('das Raster der Ebene sagt dasselbe wie ein Blick auf jedes Feld (`nearDeck`, `deckHas`)', () => {
+    // eine unregelmäßige Ebene mit Loch
+    const odd: Deck = {
+      z: 3,
+      cells: [
+        [0, 0],
+        [1, 0],
+        [3, 0],
+        [0, 2],
+        [2, 2],
+        [3, 3],
+        [-2, 1],
+      ],
+    };
+    const has = new Set(odd.cells.map(([x, y]) => `${x},${y}`));
+    const brute = (x: number, y: number, n: number) => {
+      for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) if (has.has(`${x + dx},${y + dy}`)) return true;
+      return false;
+    };
+    for (const n of [0, 1, 2, 3])
+      for (let y = -7; y <= 9; y++)
+        for (let x = -8; x <= 9; x++) expect(nearDeck(odd, x, y, n), `${x},${y} n ${n}`).toBe(brute(x, y, n));
+    for (let y = -3; y <= 5; y++) for (let x = -4; x <= 5; x++) expect(deckHas(odd, x, y)).toBe(has.has(`${x},${y}`));
+  });
+
+  it('2D: wer oben steht, zählt nicht (`levelSeen`, auch in `seenOf`); ohne Ebene alle', () => {
+    const seen = [body('unten', 1, 1, 1), body('oben', 2, 2, 5), body('korb', 4, 1, 5)];
+    expect(levelSeen(seen, deck).map((s) => s.id)).toEqual(['unten']);
+    expect(levelSeen(seen, null)).toEqual(seen);
+    // steht die Figur oben, kommt nicht als Geist obenauf, wer darunter oder gleich daneben steht; weiter weg wie bisher
+    const ground = [body('unten', 1, 1, 1), body('daneben', 5, 1, 1), body('weg', 9, 1, 1)];
+    expect(ground.filter((s) => !ghostless(s, deck, true)).map((s) => s.id)).toEqual(['weg']);
+    expect(ground.filter((s) => ghostless(s, deck, false))).toEqual([]); // die Figur unten: alle wie bisher
+    expect(ground.filter((s) => ghostless(s, null, true))).toEqual([]);
+    const sc = {
+      bodies: new Map([['fuchs', { x: 1, y: 1, z: 1, hop: 0 }]]),
+      rides: [{ id: 'ride:seilzug', x: 4, y: 1, z: 5 }], // der Korb oben im Loch
+      explored: () => true,
+    };
+    const animals = new Map([['fuchs', { species: Object.keys(SPECIES)[0] as keyof typeof SPECIES }]]);
+    expect(seenOf({}, sc, animals, deck).map((s) => s.id)).toEqual(['fuchs']);
+    expect(seenOf({}, sc, animals).map((s) => s.id)).toEqual(['fuchs', 'ride:seilzug']);
+    // die Figur oben: Der Fuchs darunter zählt für kleine Bäume weiter (die Krone hält `wideSeen` ganz, `ghostless`
+    // den Geist zurück)
+    expect(seenOf({ deck: {} }, sc, animals, deck).map((s) => [s.id, s.roofed])).toEqual([['fuchs', true]]);
+    expect(seenOf({}, sc, animals, deck).map((s) => [s.id, s.roofed])).toEqual([['fuchs', undefined]]);
+  });
+
+  it('2D: steht die Figur oben, scheint die Krone unter ihr nicht durch (`wideSeen`, `wideAlphas` mit `up`); andere Dinge und unten wie bisher', () => {
+    // Dach von 3 bis 5 über den Feldern, Büschel obenauf; dahinter (Reihe -1) ein Tier darunter
+    const crown: Box[] = [
+      [0, 0, 3, 4, 4, 2, '#000000', '#000000', 'see'],
+      [3, 1, 5, 1, 1, 0.25, '#000000', '#000000', 'see'],
+    ];
+    const roofed = [{ row: 3, boxes: crown }];
+    const under = body('tier', 1, -1, 1);
+    expect(covers(boxRect(crown[0]!), 3, [under])).toBe(true);
+    expect(wideAlphas(crown, 3, [under], 1)).toEqual([CROWN_SEE, 1]); // unten: wie bisher
+    expect(wideAlphas(crown, 3, [under], 1, 5)).toBeNull(); // oben: ganz, aus dem Cache
+    expect(wideSeen(roofed[0]!, [under], 5)).toEqual([]);
+    expect(wideSeen(roofed[0]!, [under], 2)).toEqual([under]); // eine andere Höhe ist nicht diese Ebene
+    expect(wideSeen(roofed[0]!, [under])).toEqual([under]);
+    const other: Box[] = [[0, 0, 0, 2, 2, 4, '#000000', '#000000', 'see']]; // ein kleiner Baum unten
+    expect(wideAlphas(other, 3, [under], 1, 5)).not.toBeNull();
+  });
+
+  it('3D: wessen Durchblick an die Ebene reicht (`deckCovers`), darunter, dahinter und gleich daneben; davor und weit weg nicht', () => {
+    const eye: [number, number, number] = [2, 16, 14]; // vorn oben (Süden, große z)
+    const t = (x: number, y: number, z: number) => [x + 0.5, z + SEE_LIFT, y + 0.5] as const;
+    expect(deckCovers(eye, t(1, 1, 1), deck)).toBe(true); // darunter
+    expect(deckCovers(eye, t(1, -3, 1), deck)).toBe(true); // dahinter
+    expect(deckCovers(eye, t(5, 2, 1), deck)).toBe(true); // gleich daneben, unter dem Rand
+    expect(deckCovers(eye, t(1, 8, 1), deck)).toBe(false); // davor
+    expect(deckCovers(eye, t(12, 2, 1), deck)).toBe(false); // weit daneben
+  });
+
+  it('3D: Ziele außer der Figur nie oben auf der Ebene; steht die Figur oben, nichts, was die Ebene verdeckt; unten wie bisher', () => {
+    const eye: [number, number, number] = [2, 16, 14];
+    const bodies = [
+      { id: 'unter', x: 1, y: 1, z: 1 },
+      { id: 'davor', x: 1, y: 8, z: 1 },
+      { id: 'oben', x: 2, y: 2, z: 5 },
+      { id: 'flug', x: 1, y: 2, z: 6.2 },
+    ];
+    const ids = (up: boolean, d: Deck | null = deck) => levelTargets(bodies, eye, d, up).map((b) => b.id);
+    expect(ids(true)).toEqual(['davor']);
+    // die Figur unten: Was über der Ebene fliegt (Gondel, Glitzi), behält den Durchblick; es reicht nicht an ihr Laub
+    expect(ids(false)).toEqual(['unter', 'davor', 'flug']);
+    expect(ids(true, null)).toEqual(['unter', 'davor', 'oben', 'flug']);
+  });
+
+  it('3D: der schnelle Ausschluss von `deckCovers` sagt dasselbe wie das Abtasten jedes Punkts', () => {
+    const slow = (eye: readonly [number, number, number], t: readonly [number, number, number]) =>
+      crossesCrown(
+        eye,
+        t,
+        (x, y, h) => h <= deck.z + DECK_LEVEL.above && nearDeck(deck, Math.floor(x), Math.floor(y), DECK_LEVEL.reach),
+      );
+    const eyes = [
+      [2, 16, 14],
+      [-6, 12, 9],
+      [10, 4, -8],
+      [1.5, 5.2, 1.5],
+    ] as const;
+    const steps = Array.from({ length: 15 }, (_, i) => -10 + 1.5 * i);
+    const targets = steps.flatMap((y) =>
+      steps.flatMap((x) => [0.6, 4.9, 5.4, 8].map((h) => [x + 0.5, h, y + 0.5] as const)),
+    );
+    let hits = 0,
+      n = 0;
+    for (const eye of eyes)
+      for (const t of targets) {
+        const want = slow(eye, t);
+        n++;
+        if (want) hits++;
+        expect(deckCovers(eye, t, deck), `${eye.join(',')} -> ${t.join(',')}`).toBe(want);
+      }
+    expect(n).toBeGreaterThan(3000);
+    expect(hits).toBeGreaterThan(500);
+    expect(n - hits).toBeGreaterThan(500);
   });
 });
