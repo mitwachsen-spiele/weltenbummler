@@ -13,17 +13,26 @@ import {
   SEE_LIFT,
   SEE_REACH,
   bodySeen,
+  boxesRect,
+  covers,
+  crossesCrown,
   deckHas,
+  ghostless,
   levelSeen,
   levelTargets,
   onDeck,
   seeCut,
+  standsOn,
+  treeCrownAt,
   wideAlphas,
   wideRow,
 } from '../../mitwachsen-crowns';
 import type { Box, Deck } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import { WALD_PACK, worldOf } from '../../test-worlds';
+import { treeBoxes } from '../../mitwachsen-tree-look';
+import { kroneRoute } from './mitwachsen-gondel';
+import { ALOFT, baseOf, heightAt } from './mitwachsen-gondel-look';
 import { TUFT, crownDeck, riesenCentre, shaftOf, waldAnchors, waldWide } from './mitwachsen-wald-baum-look';
 import { view } from './view-2d';
 import { view3d } from './view-3d';
@@ -81,8 +90,12 @@ describe('Höhencheck: Krone des Riesenbaums in 2D', () => {
       // die Figur oben auf einer anderen Höhe (keine Ebene dieses Dings): wie unten
       expect(wideAlphas(boxes, row, faded, 1, deck.z + 1)).not.toBeNull();
       // und wer unter ihr steht, liegt unter dem Dach: kein Laub (auch nicht am Stamm) macht ihn zum Geist obenauf
-      expect(levelSeen(bodies, deck, true), `Seed ${seed}`).toEqual([]);
-      expect(levelSeen(bodies, deck, false)).toHaveLength(bodies.length);
+      expect(
+        bodies.filter((b) => !ghostless(b, deck, true)),
+        `Seed ${seed}`,
+      ).toEqual([]);
+      expect(bodies.filter((b) => ghostless(b, deck, false))).toEqual([]);
+      expect(levelSeen(bodies, deck)).toHaveLength(bodies.length);
     }
   });
 
@@ -179,3 +192,74 @@ describe('Höhencheck: Krone des Riesenbaums in 3D', () => {
     expect(bad.slice(0, 10)).toEqual([]);
   });
 });
+
+describe('Höhencheck: die anderen, die durchscheinen lassen', () => {
+  it('3D, die Figur unten: Die Gondel auf ihrer echten Runde und Glitzi in der Luft über dem Rand der Krone bleiben Ziele des Durchblicks', () => {
+    let near = 0;
+    for (const seed of SEEDS) {
+      const { w, deck } = crownOf(seed);
+      const r = kroneRoute(w)!;
+      const base = baseOf(r, w);
+      const [sx, sy] = r.path[0]!;
+      const eye = camPose([sx + 0.5, w.cell(sx, sy).h, sy + 0.5], CAM_REST, 1, [0, 0]).eye; // die Figur an der Station
+      // in der Luft, Lage auf den Feldern der Runde, Höhe wie beim Fahren
+      const flying = r.path
+        .map(([x, y], i) => ({ id: `${i}`, x, y, z: heightAt(r, w, i) }))
+        .filter((b) => b.z - base > ALOFT);
+      expect(flying.length, `Seed ${seed}`).toBeGreaterThan(50);
+      near += flying.filter((b) => onDeck(deck, b.x, b.y, b.z)).length; // so nah, dass der alte Check sie wegnahm
+      expect(
+        flying.filter((b) => standsOn(deck, b.x, b.y, b.z)),
+        `Seed ${seed}`,
+      ).toEqual([]);
+      expect(levelTargets(flying, eye, deck, false), `Seed ${seed}`).toHaveLength(flying.length);
+      // Glitzi eine Höhe über jedem Feld am Rand der Krone: unten Ziel, oben (die Figur auf der Krone) nicht
+      const edge = deck.cells.filter(([x, y]) => !deckHas(deck, x + 1, y) || !deckHas(deck, x, y + 1));
+      const glitzi = edge.map(([x, y]) => ({ x, y, z: deck.z + 1 }));
+      expect(levelTargets(glitzi, eye, deck, false)).toHaveLength(glitzi.length);
+      expect(levelTargets(glitzi, eye, deck, true)).toEqual([]);
+    }
+    expect(near).toBeGreaterThan(0);
+  });
+
+  it('ein kleiner Baum gleich neben der Krone mit einem Tier dahinter: steht die Figur oben, scheint er in 2D und 3D weiter durch', () => {
+    let both = 0;
+    for (const seed of SEEDS) {
+      const { w, deck } = crownOf(seed);
+      const [cx, cy] = [deck.cells.reduce((a, c) => a + c[0], 0), deck.cells.reduce((a, c) => a + c[1], 0)].map((v) =>
+        Math.round(v / deck.cells.length),
+      ) as [number, number];
+      const eye = camPose([cx + 0.5, deck.z, cy + 0.5], CAM_REST, 1, [0, 0]).eye; // die Figur oben in der Mitte
+      for (const [tx, ty] of groundAround(w, deck, 4).concat(treesAround(w, deck, 4))) {
+        const c = w.cell(tx, ty);
+        if (c.deco !== 'tree' || !c.tree || deckHas(deck, tx, ty)) continue;
+        const [ax, ay] = [tx, ty - 1]; // das Tier dahinter
+        const a = w.cell(ax, ay);
+        if (a.solid || a.ground === 'water') continue;
+        const animal = seenAt('tier', ax, ay, a.h);
+        // 2D: Der Baum verdeckt es und scheint durch; das Tier zählt weiter (`levelSeen`)
+        const seen = levelSeen([animal], deck);
+        const in2d = seen.length === 1 && covers(boxesRect(treeBoxes(c.tree, tx, ty, c.h)), ty, seen);
+        // 3D: Das Tier bleibt Ziel, wenn sein Durchblick die Ebene nicht erreicht, und der Baum liegt davor
+        const t: V3 = [ax + 0.5, a.h + SEE_LIFT, ay + 0.5];
+        const in3d =
+          levelTargets([{ x: ax, y: ay, z: a.h }], eye, deck, true).length === 1 &&
+          crossesCrown(eye, t, (x, y, h) => treeCrownAt(w, x, y, h));
+        if (in2d && in3d) both++;
+      }
+    }
+    expect(both).toBeGreaterThan(0);
+  });
+});
+
+/** Felder mit Baum bis `ring` Felder um die Ebene (nicht darunter) */
+function treesAround(w: World, deck: Deck, ring: number): [number, number][] {
+  const out = new Map<string, [number, number]>();
+  for (const [cx, cy] of deck.cells)
+    for (let dy = -ring; dy <= ring; dy++)
+      for (let dx = -ring; dx <= ring; dx++) {
+        const [x, y] = [cx + dx, cy + dy];
+        if (w.cell(x, y).deco === 'tree' && !deckHas(deck, x, y)) out.set(`${x},${y}`, [x, y]);
+      }
+  return [...out.values()];
+}

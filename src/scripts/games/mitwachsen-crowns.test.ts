@@ -20,10 +20,13 @@ import {
   deckCovers,
   deckHas,
   footprint,
+  ghostless,
   levelSeen,
   levelTargets,
   nearDeck,
   onDeck,
+  standTop,
+  standsOn,
   wideAlphas,
   wideSeen,
   overlap,
@@ -238,15 +241,50 @@ describe('Höhencheck: zwei Ebenen', () => {
     expect(onDeck(deck, 1, 1, 9)).toBe(true); // darüber (Glitzi über der Figur oben)
     expect(onDeck(deck, 1, 1, 1)).toBe(false); // unten darunter
     expect(onDeck(deck, 7, 1, 5)).toBe(false); // weit daneben
+    // wirklich auf ihr (`standsOn`): bis `standTop`, nicht, was höher fliegt
+    expect(standTop(deck)).toBeCloseTo(5 + DECK_LEVEL.above + SEE.below - SEE_LIFT, 9);
+    expect(standsOn(deck, 1, 1, 5)).toBe(true);
+    expect(standsOn(deck, 4, 1, 5)).toBe(true); // der Korb im Loch
+    expect(standsOn(deck, 1, 1, standTop(deck))).toBe(true);
+    expect(standsOn(deck, 1, 1, standTop(deck) + 0.01)).toBe(false);
+    expect(standsOn(deck, 1, 1, 9)).toBe(false); // Glitzi oder die Gondel darüber
+    expect(standsOn(deck, 1, 1, 1)).toBe(false);
+  });
+
+  it('das Raster der Ebene sagt dasselbe wie ein Blick auf jedes Feld (`nearDeck`, `deckHas`)', () => {
+    // eine unregelmäßige Ebene mit Loch
+    const odd: Deck = {
+      z: 3,
+      cells: [
+        [0, 0],
+        [1, 0],
+        [3, 0],
+        [0, 2],
+        [2, 2],
+        [3, 3],
+        [-2, 1],
+      ],
+    };
+    const has = new Set(odd.cells.map(([x, y]) => `${x},${y}`));
+    const brute = (x: number, y: number, n: number) => {
+      for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) if (has.has(`${x + dx},${y + dy}`)) return true;
+      return false;
+    };
+    for (const n of [0, 1, 2, 3])
+      for (let y = -7; y <= 9; y++)
+        for (let x = -8; x <= 9; x++) expect(nearDeck(odd, x, y, n), `${x},${y} n ${n}`).toBe(brute(x, y, n));
+    for (let y = -3; y <= 5; y++) for (let x = -4; x <= 5; x++) expect(deckHas(odd, x, y)).toBe(has.has(`${x},${y}`));
   });
 
   it('2D: wer oben steht, zählt nicht (`levelSeen`, auch in `seenOf`); ohne Ebene alle', () => {
     const seen = [body('unten', 1, 1, 1), body('oben', 2, 2, 5), body('korb', 4, 1, 5)];
     expect(levelSeen(seen, deck).map((s) => s.id)).toEqual(['unten']);
     expect(levelSeen(seen, null)).toEqual(seen);
-    // steht die Figur oben: auch nicht, wer darunter oder gleich daneben steht; weiter weg wie bisher
+    // steht die Figur oben, kommt nicht als Geist obenauf, wer darunter oder gleich daneben steht; weiter weg wie bisher
     const ground = [body('unten', 1, 1, 1), body('daneben', 5, 1, 1), body('weg', 9, 1, 1)];
-    expect(levelSeen(ground, deck, true).map((s) => s.id)).toEqual(['weg']);
+    expect(ground.filter((s) => !ghostless(s, deck, true)).map((s) => s.id)).toEqual(['weg']);
+    expect(ground.filter((s) => ghostless(s, deck, false))).toEqual([]); // die Figur unten: alle wie bisher
+    expect(ground.filter((s) => ghostless(s, null, true))).toEqual([]);
     const sc = {
       bodies: new Map([['fuchs', { x: 1, y: 1, z: 1, hop: 0 }]]),
       rides: [{ id: 'ride:seilzug', x: 4, y: 1, z: 5 }], // der Korb oben im Loch
@@ -255,7 +293,10 @@ describe('Höhencheck: zwei Ebenen', () => {
     const animals = new Map([['fuchs', { species: Object.keys(SPECIES)[0] as keyof typeof SPECIES }]]);
     expect(seenOf({}, sc, animals, deck).map((s) => s.id)).toEqual(['fuchs']);
     expect(seenOf({}, sc, animals).map((s) => s.id)).toEqual(['fuchs', 'ride:seilzug']);
-    expect(seenOf({ deck: {} }, sc, animals, deck)).toEqual([]); // die Figur oben: der Fuchs darunter zählt nicht
+    // die Figur oben: Der Fuchs darunter zählt für kleine Bäume weiter (die Krone hält `wideSeen` ganz, `ghostless`
+    // den Geist zurück)
+    expect(seenOf({ deck: {} }, sc, animals, deck).map((s) => [s.id, s.roofed])).toEqual([['fuchs', true]]);
+    expect(seenOf({}, sc, animals, deck).map((s) => [s.id, s.roofed])).toEqual([['fuchs', undefined]]);
   });
 
   it('2D: steht die Figur oben, scheint die Krone unter ihr nicht durch (`wideSeen`, `wideAlphas` mit `up`); andere Dinge und unten wie bisher', () => {
@@ -296,7 +337,39 @@ describe('Höhencheck: zwei Ebenen', () => {
     ];
     const ids = (up: boolean, d: Deck | null = deck) => levelTargets(bodies, eye, d, up).map((b) => b.id);
     expect(ids(true)).toEqual(['davor']);
-    expect(ids(false)).toEqual(['unter', 'davor']);
+    // die Figur unten: Was über der Ebene fliegt (Gondel, Glitzi), behält den Durchblick; es reicht nicht an ihr Laub
+    expect(ids(false)).toEqual(['unter', 'davor', 'flug']);
     expect(ids(true, null)).toEqual(['unter', 'davor', 'oben', 'flug']);
+  });
+
+  it('3D: der schnelle Ausschluss von `deckCovers` sagt dasselbe wie das Abtasten jedes Punkts', () => {
+    const slow = (eye: readonly [number, number, number], t: readonly [number, number, number]) =>
+      crossesCrown(
+        eye,
+        t,
+        (x, y, h) => h <= deck.z + DECK_LEVEL.above && nearDeck(deck, Math.floor(x), Math.floor(y), DECK_LEVEL.reach),
+      );
+    const eyes = [
+      [2, 16, 14],
+      [-6, 12, 9],
+      [10, 4, -8],
+      [1.5, 5.2, 1.5],
+    ] as const;
+    const steps = Array.from({ length: 15 }, (_, i) => -10 + 1.5 * i);
+    const targets = steps.flatMap((y) =>
+      steps.flatMap((x) => [0.6, 4.9, 5.4, 8].map((h) => [x + 0.5, h, y + 0.5] as const)),
+    );
+    let hits = 0,
+      n = 0;
+    for (const eye of eyes)
+      for (const t of targets) {
+        const want = slow(eye, t);
+        n++;
+        if (want) hits++;
+        expect(deckCovers(eye, t, deck), `${eye.join(',')} -> ${t.join(',')}`).toBe(want);
+      }
+    expect(n).toBeGreaterThan(3000);
+    expect(hits).toBeGreaterThan(500);
+    expect(n - hits).toBeGreaterThan(500);
   });
 });

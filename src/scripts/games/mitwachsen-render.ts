@@ -405,7 +405,7 @@ export class Renderer {
     if (!this.seen.length) return 1;
     const rect = boxRect(b);
     const under = this.seen.filter((s) => covers(rect, row, [s]));
-    for (const s of under) this.hidden.add(s.id);
+    for (const s of under) if (!s.roofed) this.hidden.add(s.id); // nicht unter der Krone, auf der die Figur steht (#168)
     return under.length ? CROWN_SEE : 1;
   }
 

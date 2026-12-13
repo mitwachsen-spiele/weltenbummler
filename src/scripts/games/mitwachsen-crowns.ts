@@ -66,7 +66,17 @@ export function bodySeen(x: number, y: number, z: number, scale = 1): Seen {
  * Ein Körper in 2D mit seiner Kennung (Figur `player`, Tier, Körper eines Fahrzeugs) und seiner Lage (Ecke seines Felds,
  * Höhe des Fußes, wie in `Scene.bodies`) für den Höhencheck (`levelSeen`, #168 Aufgabe C1)
  */
-export type SeenBody = Seen & { readonly id: string; readonly x: number; readonly y: number; readonly z: number };
+/**
+ * Ein Körper, unter dem Laub durchscheint; `roofed`: Er steht unter der Ebene, auf der die Figur oben ist (`ghostless`,
+ * #168 Aufgabe C1), und kommt deshalb nicht als Geist obenauf
+ */
+export type SeenBody = Seen & {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly roofed?: true;
+};
 
 /** Was 2D von Figur, Tieren und Fahrzeugen eines Bilds braucht (Teil von `Scene` und `State`) */
 type Bodies = {
@@ -82,7 +92,7 @@ type Bodies = {
  * was selbst durchscheint (`sheer`: Sonnenflecken am Boden der Wald-Welt, seit #161 Aufgabe B1: Unter dem breiten
  * Blätterdach des Riesenbaums machten sie sonst die ganze Krone durchscheinend), und nicht, was oben auf der Krone liegt
  * (`deck`: die Apfelnester, #161 Aufgabe B4). Mit der begehbaren Ebene der Welt (`deck`, `View2D.deck`) auch nicht, wer
- * oben auf ihr steht, und steht die Figur oben, nicht, wer unter ihr steht (`levelSeen`, #168 Aufgabe C1)
+ * oben auf ihr steht (`levelSeen`, #168 Aufgabe C1); steht die Figur oben, ist markiert (`roofed`), wer unter ihr steht
  */
 export function seenOf(
   state: { sleeping?: boolean; ride?: unknown; deck?: unknown },
@@ -104,7 +114,8 @@ export function seenOf(
   }
   for (const r of sc.rides)
     if (!r.aloft && !r.sheer && !r.deck) out.push({ id: r.id, x: r.x, y: r.y, z: r.z, ...bodySeen(r.x, r.y, r.z) });
-  return levelSeen(out, deck, !!state.deck && !state.sleeping && !state.ride);
+  const up = !!state.deck && !state.sleeping && !state.ride;
+  return levelSeen(out, deck).map((s) => (ghostless(s, deck, up) ? { ...s, roofed: true as const } : s));
 }
 
 /** Ein großes Ding über mehrere Reihen in einem Bild (`View2D.wide`): Reihe, Quader, Schlüssel im Bild-Cache, Anker */
@@ -228,32 +239,47 @@ export function ridesByRow<R extends { x: number; y: number; z: number; aloft?: 
  */
 export const DECK_LEVEL = { below: 0.3, above: 0.3, beside: 1, reach: 2 } as const;
 
-type DeckIndex = { keys: Set<string>; box: readonly [number, number, number, number] };
+/**
+ * Felder der Ebene als Raster (#168 Aufgabe C1): je Abstand `n` (Felder, Schachbrett) ein Byte je Feld des um `n`
+ * erweiterten Rahmens, 1, wenn ein Feld der Ebene höchstens `n` daneben liegt. Je Ebene und Abstand einmal gebaut, dann
+ * ohne Zeichenketten nachgeschlagen: `deckCovers` fragt je Bild für jeden Körper viele Punkte seiner Sichtlinie
+ */
+type Grid = { x0: number; y0: number; w: number; h: number; on: Uint8Array };
+type DeckIndex = { box: readonly [number, number, number, number]; grids: Map<number, Grid> };
 const deckIndex = new WeakMap<Deck, DeckIndex>();
 function indexOf(deck: Deck): DeckIndex {
   let i = deckIndex.get(deck);
   if (!i) {
     const xs = deck.cells.map((c) => c[0]),
       ys = deck.cells.map((c) => c[1]);
-    i = {
-      keys: new Set(deck.cells.map(([x, y]) => `${x},${y}`)),
-      box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
-    };
+    i = { box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], grids: new Map() };
     deckIndex.set(deck, i);
   }
   return i;
 }
-
-/** Liegt das Feld (x, y; ganze Zahlen) unter der Ebene? */
-export const deckHas = (deck: Deck, x: number, y: number): boolean => indexOf(deck).keys.has(`${x},${y}`);
+function gridOf(deck: Deck, n: number): Grid {
+  const i = indexOf(deck);
+  let g = i.grids.get(n);
+  if (!g) {
+    const [x0, y0] = [i.box[0] - n, i.box[1] - n];
+    const [w, h] = [i.box[2] - i.box[0] + 1 + 2 * n, i.box[3] - i.box[1] + 1 + 2 * n];
+    const on = new Uint8Array(w * h);
+    for (const [cx, cy] of deck.cells)
+      for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) on[(cy + dy - y0) * w + (cx + dx - x0)] = 1;
+    i.grids.set(n, (g = { x0, y0, w, h, on }));
+  }
+  return g;
+}
 
 /** Liegt ein Feld der Ebene höchstens `n` Felder (Schachbrett) neben dem Feld (x, y; ganze Zahlen)? */
 export function nearDeck(deck: Deck, x: number, y: number, n: number): boolean {
-  const { keys, box } = indexOf(deck);
-  if (x < box[0] - n || x > box[2] + n || y < box[1] - n || y > box[3] + n) return false;
-  for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) if (keys.has(`${x + dx},${y + dy}`)) return true;
-  return false;
+  const g = gridOf(deck, n);
+  const [u, v] = [x - g.x0, y - g.y0];
+  return u >= 0 && v >= 0 && u < g.w && v < g.h && g.on[v * g.w + u] === 1;
 }
+
+/** Liegt das Feld (x, y; ganze Zahlen) unter der Ebene? */
+export const deckHas = (deck: Deck, x: number, y: number): boolean => nearDeck(deck, x, y, 0);
 
 /**
  * Steht ein Körper (Ecke seines Felds x, y wie in `Scene.bodies`, Fuß auf Höhe z) oben auf der Ebene oder darüber
@@ -264,22 +290,35 @@ export const onDeck = (deck: Deck, x: number, y: number, z: number): boolean =>
   z >= deck.z - DECK_LEVEL.below && nearDeck(deck, Math.round(x), Math.round(y), DECK_LEVEL.beside);
 
 /**
- * Höhencheck in 2D (#168 Aufgabe C1): Wer oben auf der Ebene steht (`onDeck`), macht kein Laub durchscheinend; nichts
- * darunter oder davor verdeckt ihn, und die Krone, auf der er steht, bleibt ganz. Steht die Figur oben (`up`), auch nicht,
- * wer darunter steht, unter ihren Feldern oder höchstens `DECK_LEVEL.reach` daneben: Er liegt unter dem Dach, das ganz
- * bleibt, und käme sonst als Geist obenauf (Stamm darüber durchscheinend, `CROWN_GHOST`). Ohne Ebene alle
+ * Steht ein Körper wirklich auf der Ebene (`onDeck`, aber nicht höher als `standTop`)? Was höher fliegt (die Gondel auf
+ * ihrer Runde neben der Krone, Glitzi in der Luft, wenn er vorausfliegt), erreicht mit dem Durchblick in 3D ihr Laub
+ * nicht mehr: Der Shader lässt Laub erst ab `SEE.below` unter seinem Ziel (`SEE_LIFT` über dem Fuß) weg, und das Laub
+ * der Ebene reicht nur `DECK_LEVEL.above` über sie
  */
-export const levelSeen = <S extends Pick<SeenBody, 'x' | 'y' | 'z'>>(
-  seen: readonly S[],
-  deck: Deck | null,
-  up = false,
-): S[] =>
-  deck
-    ? seen.filter(
-        (s) =>
-          !onDeck(deck, s.x, s.y, s.z) && !(up && nearDeck(deck, Math.round(s.x), Math.round(s.y), DECK_LEVEL.reach)),
-      )
-    : [...seen];
+export const standsOn = (deck: Deck, x: number, y: number, z: number): boolean =>
+  z <= standTop(deck) && onDeck(deck, x, y, z);
+
+/** Höhe, bis zu der ein Körper noch auf der Ebene steht (`standsOn`): darüber reicht sein Durchblick nicht an ihr Laub */
+export const standTop = (deck: Deck): number => deck.z + DECK_LEVEL.above + SEE.below - SEE_LIFT;
+
+/**
+ * Höhencheck in 2D (#168 Aufgabe C1): Wer oben auf der Ebene steht (`onDeck`), macht kein Laub durchscheinend; nichts
+ * darunter oder davor verdeckt ihn, und die Krone, auf der er steht, bleibt ganz (2D zeichnet ihn ohnehin nach ihr,
+ * `deckOrder`). Wer unten steht, bleibt für kleine Bäume und alles andere wie bisher; steht die Figur oben, scheint nur
+ * die Krone unter ihr nicht durch (`wideSeen`), und wer unter ihr steht, kommt nicht als Geist obenauf (`ghostless`).
+ * Ohne Ebene alle
+ */
+export const levelSeen = <S extends Pick<SeenBody, 'x' | 'y' | 'z'>>(seen: readonly S[], deck: Deck | null): S[] =>
+  deck ? seen.filter((s) => !onDeck(deck, s.x, s.y, s.z)) : [...seen];
+
+/**
+ * Darf 2D einen Körper unter Laub am Ende noch einmal obenauf zeichnen (`CROWN_GHOST`)? Nicht, wenn die Figur oben auf
+ * der Ebene steht (`up`) und er darunter steht, unter ihren Feldern oder höchstens `DECK_LEVEL.reach` daneben: Er liegt
+ * unter dem Dach, das ganz bleibt, und käme sonst über der Krone zum Vorschein (auch wenn ein kleiner Baum vor ihm
+ * durchscheint)
+ */
+export const ghostless = (s: Pick<SeenBody, 'x' | 'y'>, deck: Deck | null, up: boolean): boolean =>
+  !!deck && up && nearDeck(deck, Math.round(s.x), Math.round(s.y), DECK_LEVEL.reach);
 
 /**
  * Körper, unter denen das große Ding `w` in 2D durchscheinen darf (#168 Aufgabe C1): Steht die Figur oben auf der Ebene,
@@ -388,18 +427,37 @@ export function crossesCrown(eye: V3, target: V3, inCrown: (x: number, y: number
  * Loch in der Krone unter ihr
  */
 export function deckCovers(eye: V3, target: V3, deck: Deck): boolean {
-  return crossesCrown(
-    eye,
-    target,
-    (x, y, h) => h <= deck.z + DECK_LEVEL.above && nearDeck(deck, Math.floor(x), Math.floor(y), DECK_LEVEL.reach),
-  );
+  const top = deck.z + DECK_LEVEL.above;
+  const { box } = indexOf(deck);
+  const n = DECK_LEVEL.reach;
+  const len = Math.hypot(target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]);
+  const end = len - SEE.nearMore;
+  const k = end / len; // Anteil der Sichtlinie bis zum letzten Punkt
+  // Schneller Ausschluss: Die abgetastete Strecke liegt ganz über der Ebene oder neben ihrem Rahmen
+  const [x1, h1, y1] = [0, 1, 2].map((i) => eye[i]! + (target[i]! - eye[i]!) * k) as [number, number, number];
+  if (Math.min(eye[1], h1) > top) return false;
+  if (Math.max(eye[0], x1) < box[0] - n || Math.min(eye[0], x1) >= box[2] + n + 1) return false;
+  if (Math.max(eye[2], y1) < box[1] - n || Math.min(eye[2], y1) >= box[3] + n + 1) return false;
+  // abgetastet wie `crossesCrown`, ohne Arrays je Punkt
+  const steps = Math.ceil(end / SEE_STEP);
+  for (let i = 1; i <= steps; i++) {
+    const s = Math.min(end, i * SEE_STEP) / len;
+    const h = eye[1] + (target[1] - eye[1]) * s;
+    if (h > top) continue;
+    const x = eye[0] + (target[0] - eye[0]) * s,
+      y = eye[2] + (target[2] - eye[2]) * s;
+    if (nearDeck(deck, Math.floor(x), Math.floor(y), n)) return true;
+  }
+  return false;
 }
 
 /**
  * Höhencheck in 3D (#168 Aufgabe C1): Körper (Lage wie in `Scene.bodies`), die der Durchblick außer der Figur sehen darf.
- * Wer oben auf der Ebene steht (`onDeck`: Korb des Seilzugs oben, Glitzi über der Figur dort), nie: Er macht die Krone
- * unter sich sonst durchsichtig. Steht die Figur oben (`up`), auch nicht, wessen Durchblick an die Ebene reichte
- * (`deckCovers`): Tiere und Fahrzeuge unter dem Dach, dahinter oder gleich daneben. Ohne Ebene alle
+ * Wer auf der Ebene steht (`standsOn`: Korb des Seilzugs oben), nie: Er macht die Krone unter sich sonst durchsichtig;
+ * was höher fliegt (die Gondel auf ihrer Runde, Glitzi in der Luft), behält den Durchblick, solange die Figur unten ist.
+ * Steht die Figur oben (`up`), auch nicht, wer über der Ebene ist (`onDeck`: Glitzi über ihr), und nicht, wessen
+ * Durchblick an die Ebene reichte (`deckCovers`): Tiere und Fahrzeuge unter dem Dach, dahinter oder gleich daneben.
+ * Ohne Ebene alle
  */
 export function levelTargets<B extends { x: number; y: number; z: number }>(
   bodies: Iterable<B>,
@@ -410,7 +468,9 @@ export function levelTargets<B extends { x: number; y: number; z: number }>(
   const out = [...bodies];
   if (!deck) return out;
   return out.filter(
-    (b) => !onDeck(deck, b.x, b.y, b.z) && !(up && deckCovers(eye, [b.x + 0.5, b.z + SEE_LIFT, b.y + 0.5], deck)),
+    (b) =>
+      !(up ? onDeck : standsOn)(deck, b.x, b.y, b.z) &&
+      !(up && deckCovers(eye, [b.x + 0.5, b.z + SEE_LIFT, b.y + 0.5], deck)),
   );
 }
 
