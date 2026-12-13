@@ -1,10 +1,11 @@
 #!/bin/sh
-# Guard-Gate vor jedem Commit: die schnellen Prüfungen der Pipeline (wenige Sekunden).
-# Build, astro check und die Prüfung der fertigen Seite laufen in der Pipeline bzw. lokal mit `npm run gates`.
+# Guard-Gate vor jedem Commit: die schnellen Prüfungen, nur für das, was der Commit berührt (seit 13.12.2026).
+# Formatierung und Lint der vorgemerkten Dateien, Architektur, dazu die Unit-Tests, die von den vorgemerkten Dateien
+# abhängen (`vitest related`, ohne Abdeckung). Den vollen Lauf (alle Unit-Tests mit Abdeckung, test:deep, Build, Prüfung
+# der fertigen Seite, Browser-Tests) macht die Pipeline des Pull Requests; sie ist das Gate (seit 05.12.2026, #123).
+# Vorher liefen hier bei jedem Commit alle Unit-Tests (10 bis 20 Minuten im Container), weit mehr als die Regel in
+# CLAUDE.md verlangt. Lokal alles: `npm run gates`.
 # Aktiviert wird der Hook durch `npm install` (Skript "prepare"). Im Notfall überspringen: git commit --no-verify
-# Unit-Tests (vitest.config.ts): Fehler nur bei Rot oder Hänger (60 s); Tests über dem Zeitbudget (scripts/test-budget.ts)
-# markiert der Bericht nur. Zu langsam? Eigenschafts-Tests über `seedsFor` (Stichprobe; die vollen Bereiche prüft
-# `npm run test:deep` in der Pipeline und in gates:ci), Welten über `worldOf`/`bareOf` (test-worlds.ts), kein `expect` in Schleifen je Takt oder Feld.
 set -e
 
 if [ ! -d node_modules ]; then
@@ -12,8 +13,29 @@ if [ ! -d node_modules ]; then
   exit 1
 fi
 
-echo "pre-commit: Formatierung, Lint, Architektur, Unit-Tests …"
-npm run --silent format:check
-npm run --silent lint
+# Vorgemerkte Dateien, die es noch gibt (nicht gelöscht), als Liste je Zeile
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+if [ -z "$staged" ]; then
+  exit 0
+fi
+
+echo "pre-commit: Formatierung, Lint, Architektur, berührte Unit-Tests …"
+
+# Formatierung: alle vorgemerkten Dateien (Prettier überspringt unbekannte und ignorierte)
+echo "$staged" | tr '\n' '\0' | xargs -0 npx --no-install prettier --check --ignore-unknown --no-error-on-unmatched-pattern
+
+# Lint: nur Quelltext
+lintable=$(echo "$staged" | grep -E '\.(ts|tsx|js|mjs|cjs|astro)$' || true)
+if [ -n "$lintable" ]; then
+  npx --no-install astro sync >/dev/null
+  echo "$lintable" | tr '\n' '\0' | xargs -0 npx --no-install eslint --no-warn-ignored
+fi
+
+# Architektur (dependency-cruiser über src, wenige Sekunden)
 npm run --silent arch
-npm test --silent
+
+# Unit-Tests, die von den vorgemerkten Quelldateien abhängen (samt geänderter Tests selbst)
+sources=$(echo "$staged" | grep -E '\.(ts|tsx|js|mjs)$' || true)
+if [ -n "$sources" ]; then
+  echo "$sources" | tr '\n' '\0' | xargs -0 npx --no-install vitest related --run --passWithNoTests
+fi
