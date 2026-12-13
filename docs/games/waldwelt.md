@@ -1053,6 +1053,10 @@ Seeds 1–20 (die Runde ist in jeder Welt gleich): Runde 121 Felder, Bogen 102,8
 
 Keine.
 
+#### Budget
+
+Welt-Paket Wald gemessen 123,6 KB (126 559 Bytes) über der Grenze von 121,3 KB (gut 3 KB eigene Teile: Seil im Raster, Masten, Stücke je Reihe und je Mast), darum nach der Regel gemessen + 10 %: 136,0 KB (`scripts/verify-bundles.ts`). Kern und 3D-Ansicht unverändert (3D-Ansicht 100,5 KB von 105,1 KB), vorab Gespeichertes ohne Three.js 1 180,2 KiB von 1 265,6 KiB.
+
 #### Tests
 
 `worlds/wald/mitwachsen-gondel-seil.test.ts` (neu: das Seil deckt die Runde, geschlossen, wenige Quader, dünn, eine einzige Kette ohne Lücke; nie über der Krone, weit weg vom Seilzug; die Gondel hängt in jedem Bild am Seil, auch auf der Station; alle Masten fest neben der Runde, nicht auf Wegen, Station, Baumscheiben, Warteplätzen, Krone oder Seilzug, Abstand zur Gondel, Rolle um das Seil; Masten über die Runde verteilt; 2D Stücke je Reihe, zusammen genau das Seil, im Nebel nichts; 3D jedes Stück an genau einem Halt; Farben), `worlds/wald/mitwachsen-gondel.test.ts` (Bügel und Klemme immer, kein Pendeln, reduziert auf dem Bogen), `worlds/wald/mitwachsen-wald.test.ts` (Masten fest, jedes andere begehbare Feld vom Bett erreichbar), `worlds/wald/mitwachsen-wald-orte.test.ts` (Mast als Kulisse), `worlds/wald/mitwachsen-wald-baum.test.ts`, `mitwachsen-wald-live.test.ts` (Abdrücke); Browser-Test „Spiel: Eichelgondel fährt eine Runde über die Wipfel, ohne Fehler“ (sieben feste Masten, Masten samt Seil aus dem 3D-Teil).
