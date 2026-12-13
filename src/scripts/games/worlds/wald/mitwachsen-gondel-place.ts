@@ -2,6 +2,8 @@
 // mitwachsen-gondel.ts) – rein, eigene Datei, damit der Bau (mitwachsen-wald.ts) die Regeln der Gondel nicht
 // importiert. Die Station liegt im Grundriss eben und frei (`WALD.station`, 3 × 3 auf dem Hügel); hier bekommt ihre Mitte
 // die große Holzscheibe, auf der die Gondel steht, und die Reihe davor zur Ankunft hin die drei Baumscheiben der Runden.
+// Seit #168 Aufgabe C2 dazu die Masten des Seils (`WALD.gondel.masts`): feste Felder neben der Runde, nur auf freiem
+// Boden abseits der Wege (nie auf dem Ringweg); die Tests prüfen, dass jeder steht und alle Wege frei bleiben.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“, Eichelgondel)
 
 import type { Point } from '../../../../data/games/mitwachsen';
@@ -15,7 +17,7 @@ export const bare = (c: Cell | undefined): c is Cell =>
   !!c && c.region === 'wald' && !c.deco && !c.solid && !c.garden && c.ground !== 'water' && c.note === undefined;
 
 /**
- * Halt und Baumscheiben setzen (aus `buildWald`, vor der Suche, was man erreicht: Dort wohnt niemand); nur, wenn alle
+ * Halt, Baumscheiben und Masten setzen (aus `buildWald`, vor der Suche, was man erreicht: Dort wohnt niemand); nur, wenn alle
  * vier Felder frei sind und gleich hoch (sonst gibt es keine Gondel; die Tests prüfen jede Lage)
  */
 export function placeGondel(
@@ -29,4 +31,8 @@ export function placeGondel(
   spots.forEach((p, i) =>
     put(p, { ...map.get(key(...p))!, ...(i ? { deco: 'gondelzahl', note: i } : { deco: 'gondelhalt' }) }),
   );
+  for (const p of WALD.gondel.masts.map(([u, v]) => at(u, v))) {
+    const c = map.get(key(...p));
+    if (bare(c) && !c.trail) put(p, { ...c, deco: 'gondelmast', solid: true });
+  }
 }

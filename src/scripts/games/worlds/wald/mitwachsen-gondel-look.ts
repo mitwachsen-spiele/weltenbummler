@@ -6,18 +6,19 @@
 // über die Wipfel: auf dem Bogen ihrer Runde (`kroneBend`), Kurs und Blickrichtung stufenlos (wie Glutballon und
 // Topfboot: `yawAt`, `faces`), zwischen den Takten gleitend (`Ride.was`), niedrig in der Höhe des Ballons: zwei über der
 // Reisehöhe der Flüge (`flightTop` + `LIFT`, knapp über den Wipfeln und neben der Krone des Riesenbaums), sanft hinauf
-// und hinab (`flightZ`). In der Luft hängt sie am Seil (nur ein Bild, ein Stück über ihr längs der Fahrt) und pendelt
-// ganz leicht (`SWAY`), hoch genug zeichnet 2D sie nach allen Reihen (`aloft`), so verdeckt sie kein Baum. An jedem
+// und hinab (`flightZ`). Sie hängt mit Bügel und Klemme immer am durchgehenden Seil der Runde (#168 Aufgabe C2,
+// mitwachsen-gondel-seil-look.ts), darum pendelt sie nicht; hoch genug zeichnet 2D sie nach allen Reihen (`aloft`), so
+// verdeckt sie kein Baum. An jedem
 // Höhepunkt leuchtet über ihr die Ziffer: 1 am Biberdamm spritzt das Wasser, wo der Biber mit dem Schwanz klatscht, 2 an
 // der Riesenkrone rieseln goldene Blätter und ein junger Specht flattert aus der Krone kurz neben die Gondel, 3 über
 // der Blätterlichtung wirbelt Laub hoch; die Tiere dort hüpfen (`cheer`). Bei reduzierter Bewegung steht sie in festen Bildern (alle
-// `JUMP` Felder auf den Feldern) ohne Pendeln, Blätter und Spritzer; die Ziffer zeigt sie trotzdem. Töne in der
+// `JUMP` Felder, am Seil auf ihrem Bogen) ohne Blätter und Spritzer; die Ziffer zeigt sie trotzdem. Töne in der
 // C-Pentatonik, leise (Entwurf H): ein Holzklang C4 beim Losfahren, je ein sanfter Ton an den drei Höhepunkten (am Damm
 // dazu das kurze Klatschen des Bibers), G4 C5 beim Ankommen; dazwischen still (#122).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“, Eichelgondel)
 
 import { arcAt } from '../../../../lib/games/curve';
-import { PER, bankAt, faceAt, faces, flightTop, flightZ, wrap, yawAt } from '../../../../lib/games/flight';
+import { PER, faceAt, faces, flightTop, flightZ, wrap, yawAt } from '../../../../lib/games/flight';
 import { rollAt } from '../../../../lib/games/track';
 import type { Dir, Part } from '../../../../lib/games/front';
 import { ridePos } from '../../../../lib/games/glide-clock';
@@ -58,13 +59,8 @@ export const LIFT = 2;
 export const RISE = 10;
 /** So hoch ist die Holzscheibe der Station: Darauf steht die Gondel */
 export const DISK = 0.08;
-/** Höher als so viel über der Station hängt sie am Seil, und 2D zeichnet sie nach allen Reihen (`aloft`) */
+/** Höher als so viel über der Station zeichnet 2D sie nach allen Reihen (`aloft`) */
 export const ALOFT = 1;
-/** So weit (Felder) pendelt sie in der Luft quer zur Fahrt, so weit (Bogenmaß) neigt sie sich dabei, so lang ist ein Hin und Her (ms) */
-export const SWAY = 0.05;
-export const SWAY_TILT = 0.05;
-export const SWAY_MS = 3000;
-
 const memo = new Map<string, readonly Part[]>();
 /** Teile einer Variante, je Schlüssel einmal (die 3D-Ansicht baut jede Form nur einmal) */
 const model = (k: string, make: () => readonly Part[]) => memo.get(k) ?? (memo.set(k, make()), memo.get(k)!);
@@ -93,7 +89,7 @@ export function stationBoxes(c: Cell, x: number, y: number): Box[] {
 export const gondelDeco: DrawDeco = (_world, c, x, y) =>
   c.deco === 'gondelhalt' ? stationBoxes(c, x, y) : c.deco === 'gondelzahl' ? sliceBoxes(c, x, y) : null;
 
-/** Deko-Arten der Eichelgondel (alle zeichnet `gondelDeco`) */
+/** Deko-Arten der Eichelgondel, die `gondelDeco` zeichnet (die Masten zeichnet mitwachsen-gondel-seil-look.ts) */
 export const GONDEL_DECOS = ['gondelhalt', 'gondelzahl'] as const;
 
 // ---------- Lauf ----------
@@ -129,16 +125,17 @@ export function heightAt(r: RideRoute, world: World, p: number): number {
 }
 
 /** Wo die Gondel ist (Lage, Höhe, Kurs) */
-type Spot = { x: number; y: number; z: number; dir: Dir; yaw?: number; bank?: number };
+type Spot = { x: number; y: number; z: number; dir: Dir; yaw?: number };
 
 /**
- * Wo die Gondel bei Fortschritt `p` der Runde ist: auf ihrem Bogen (stufenloser Kurs), in der Luft ein leichtes Pendeln
- * quer zur Fahrt (an der Station still); bei reduzierter Bewegung auf den Feldern ohne Kurs und ohne Pendeln
+ * Wo die Gondel bei Fortschritt `p` der Runde ist: auf ihrem Bogen (stufenloser Kurs), genau unter dem Seil (#168 Aufgabe
+ * C2: Sie hängt am Bügel, darum pendelt und neigt sie sich nicht mehr, sonst rutschte die Klemme vom Seil); bei
+ * reduzierter Bewegung an denselben Stellen des Bogens in festen Bildern (`progressOf`), ohne stufenlosen Kurs
  */
 function along(world: World, r: RideRoute, p: number, at: RideAt): Spot {
   const z = heightAt(r, world, p);
   const b = kroneBend(r);
-  if (at.reduced || !b) {
+  if (!b) {
     const roll = rollAt(r.path, p, { loop: true, reduced: true });
     return { x: roll.x, y: roll.y, z, dir: roll.dir };
   }
@@ -146,20 +143,9 @@ function along(world: World, r: RideRoute, p: number, at: RideAt): Spot {
   const q = Math.max(0, Math.min(len, p));
   const { x, y } = b.curve.at(arcAt(b.arcs, q));
   const l = courseOf(b);
-  const yaw = wrap(yawAt(l.yaws, q));
   const dir = faceAt(l.faces, q);
-  if (at.calm) return { x, y, z, dir, yaw };
-  const aloft = Math.min(1, Math.max(0, z - baseOf(r, world)) / (topOf(r, world) - baseOf(r, world)));
-  const swing = Math.sin((2 * Math.PI * at.now) / SWAY_MS) * aloft;
-  const bank = bankAt(l.yaws, q) + SWAY_TILT * swing;
-  return {
-    x: x - Math.sin(yaw) * SWAY * swing,
-    y: y + Math.cos(yaw) * SWAY * swing,
-    z,
-    dir,
-    yaw,
-    ...(bank && { bank }),
-  };
+  if (at.reduced) return { x, y, z, dir };
+  return { x, y, z, dir, yaw: wrap(yawAt(l.yaws, q)) };
 }
 
 /** Welcher Höhepunkt (1 bis 3) gerade läuft und wie weit (0 … 1); undefined dazwischen */
@@ -177,7 +163,7 @@ function progressOf(ride: Ride | undefined, len: number, at: RideAt): number {
 
 /**
  * Die Gondel bei Fortschritt `p`: Lage auf der Runde, goldener Rand am Hut bis zur ersten Fahrt (nur solange das Kind
- * einsteigen kann), Figur, Seil und Glitzis Platz (`spare`) nur mit ihr
+ * einsteigen kann), Figur und Glitzis Platz (`spare`) nur mit ihr; Bügel und Klemme am Seil immer
  */
 function gondelBody(state: State, world: World, r: RideRoute, ride: Ride | undefined, p: number, at: RideAt): RideBody {
   const spot = along(world, r, p, at);
@@ -185,9 +171,8 @@ function gondelBody(state: State, world: World, r: RideRoute, ride: Ride | undef
   const look = {
     gold: !ride && !state.ride && !ridden(state.packs, KRONE) && !state.dozing?.includes(KRONE),
     rider: !!ride,
-    rope: !!ride && up,
   };
-  const k = `${KRONE_ID}:${+look.gold}${+look.rider}${+look.rope}`;
+  const k = `${KRONE_ID}:${+look.gold}${+look.rider}`;
   const pillion = !!ride && state.animals.some((a) => a.aboard); // Glitzi oben auf dem Hut
   return {
     id: KRONE_ID,
@@ -387,7 +372,7 @@ function chosen(state: State, world: World): RideBody[] {
 
 /**
  * Körper je Bild, solange die Figur in der Wald-Welt ist oder mit ihr fährt: die Gondel auf der Station (bis zur ersten
- * Fahrt mit goldenem Rand) oder unterwegs mit Figur, Seil, Glitzis Platz (`spare`) und an den Höhepunkten Ziffer,
+ * Fahrt mit goldenem Rand) oder unterwegs mit Figur, Glitzis Platz (`spare`) und an den Höhepunkten Ziffer,
  * Spritzer, Blätter und Specht; die kleine goldene Eichel auf der gewählten Baumscheibe. Leer ohne Gondel
  */
 export function gondelBodies(state: State, world: World, at: RideAt): readonly RideBody[] {

@@ -62,6 +62,7 @@ import {
   WALD_WIDE,
   shaftOf,
 } from './mitwachsen-wald-baum-look';
+import { ropeAnchors } from './mitwachsen-gondel-seil-look';
 import { pack } from '.';
 
 beforeAll(() => tryLive('wald'));
@@ -262,9 +263,10 @@ describe('Feine Bäume in der gebauten Welt (Seed 1)', () => {
     expect(boxes).toEqual(sortBoxes(riesenBoxes(cx, cy, w.cell(x0, y1).h + TRUNK_H, w.gates.get('wald')!.out, lift)));
     const homes = of('baumfuss').filter(({ x, y }) => waldWide(w, w.cell(x, y), x, y));
     expect(homes).toEqual([{ x: w.homes.wald.shelterStem[0], y: w.homes.wald.shelterStem[1] }]);
-    // 2D kennt genau diese beiden Felder (`View2D.wide.at`)
+    // 2D kennt genau diese beiden Felder (`View2D.wide.at`), dahinter die Stücke des Seils der Gondel (#168 Aufgabe C2,
+    // mitwachsen-gondel-seil.test.ts)
     expect(waldAnchors(w)).toEqual([[x0, y1], w.homes.wald.shelterStem]);
-    expect(pack.view!.wide!.at(w)).toBe(waldAnchors(w));
+    expect(pack.view!.wide!.at(w)).toEqual([...waldAnchors(w), ...ropeAnchors(w)]);
   });
 
   it('ebene Oberseite für Aufgabe B3: Höhe über dem Hügel, Felder unter dem Dach, Station und Baumscheiben frei', () => {

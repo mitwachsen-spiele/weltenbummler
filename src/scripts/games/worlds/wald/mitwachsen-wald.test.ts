@@ -45,8 +45,10 @@ describe('Wald-Welt: gebaut hinter dem Tor im Spechtbaum', () => {
       if (nearBed(bed, ...p) || steg.has(key(...p))) continue;
       const cell = w.cell(...p);
       const kind = cell.ground === 'water' ? 'water' : cell.solid ? 'solid' : 'walk';
-      // die Biberburg steht im Teich (Aufgabe 4): fest, darunter Wasser
-      const want = c.kind === 'water' || c.kind === 'burg' ? 'water' : walkable(c) ? 'walk' : 'solid';
+      // die Biberburg steht im Teich (Aufgabe 4): fest, darunter Wasser; ein Mast des Seils der Gondel steht fest auf
+      // freiem Boden (#168 Aufgabe C2, mitwachsen-gondel-seil.test.ts)
+      const mast = cell.deco === 'gondelmast' && walkable(c);
+      const want = c.kind === 'water' || c.kind === 'burg' ? 'water' : walkable(c) && !mast ? 'walk' : 'solid';
       if (kind !== want || cell.h !== c.h) bad.push(`${c.u},${c.v}: ${kind} ${cell.h} statt ${want} ${c.h}`);
       if (c.kind === 'tree' && (cell.deco !== 'tree' || cell.tree !== c.tree)) bad.push(`Baum ${c.u},${c.v}`);
     }
@@ -66,7 +68,10 @@ describe('Wald-Welt: gebaut hinter dem Tor im Spechtbaum', () => {
       }
       for (const c of waldPlan().values()) {
         const p = at(c.u, c.v);
-        if (walkable(c) && !nearBed(bed, ...p) && !reach.has(key(...p))) bad.push(`nicht erreicht ${c.u},${c.v}`);
+        // jedes begehbare Feld außer den Masten des Seils der Gondel (#168 Aufgabe C2): Sie versperren keinen Weg
+        const mast = w.cell(...p).deco === 'gondelmast';
+        if (walkable(c) && !mast && !nearBed(bed, ...p) && !reach.has(key(...p)))
+          bad.push(`nicht erreicht ${c.u},${c.v}`);
         if (c.kind === 'water' && standHeight(w, ['wald'], ...p) !== null) bad.push(`Stand auf Wasser ${c.u},${c.v}`);
       }
       expect(bad, `Seed ${seed}`).toEqual([]);

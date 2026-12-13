@@ -131,9 +131,11 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     const w = createWorld(7, [...CHILD, WALD_PACK], BUILT);
     expect(w.worlds).toContain('wald');
     expect(w.cell(...w.homes.wald.bed).deco).toBe('bed');
-    expect(printOf(w)).toBe('f14511e2');
-    expect(printOf(createWorld(861, [...CHILD, WALD_PACK], BUILT))).toBe('9d311413');
-    expect(printOf(createWorld(1, [...PACKS, WALD_PACK]))).toBe('ea6a8187');
+    // seit #168 Aufgabe C2 mit den sieben Masten des Seils der Gondel (fest, neben ihrer Runde; vorher f14511e2,
+    // 9d311413, ea6a8187)
+    expect(printOf(w)).toBe('71bf916f');
+    expect(printOf(createWorld(861, [...CHILD, WALD_PACK], BUILT))).toBe('8dff69dd');
+    expect(printOf(createWorld(1, [...PACKS, WALD_PACK]))).toBe('689d1c45');
     // Lichtung, Eis-, Wolken- und Lava-Welt und die Grotte liegen mit dem Paket wie ohne es
     const bare = worldOf(7, CHILD, BUILT);
     for (const r of ['lichtung', 'eis', 'hoehle', 'wolken', 'lava'] as const)

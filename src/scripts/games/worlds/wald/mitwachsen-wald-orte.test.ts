@@ -207,6 +207,8 @@ const SCENERY: Readonly<Partial<Record<Deco, string>>> = {
   watertrough: 'Wassertrog (Handgriff)',
   gondelhalt: 'Station der Eichelgondel: Hineinlaufen steigt ein (Aufgabe 6, mitwachsen-gondel.test.ts)',
   gondelzahl: 'Baumscheibe der Eichelgondel: klingt und wählt die Runden (Aufgabe 6, mitwachsen-gondel.test.ts)',
+  gondelmast:
+    'Mast des Seils der Eichelgondel: Kulisse wie ein Baumstamm (#168 Aufgabe C2, mitwachsen-gondel-seil.test.ts)',
   klangstein:
     'Klangstein des Tors: Hineinlaufen spielt die Geschichte `wald-offen` (Aufgabe 10, Kern, mitwachsen-wald.test.ts)',
 };
