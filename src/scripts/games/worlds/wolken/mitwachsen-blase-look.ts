@@ -17,7 +17,7 @@ import { FIGURE_LEGS, dress } from '../../../../data/games/mitwachsen-fine';
 import { RAINBOW_SOFT } from '../../../../data/games/mitwachsen-wolken';
 import { WOLKEN, WOLKEN_COLORS as C } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
-import { parked } from '../../mitwachsen-ride-kit';
+import { offDip, parked, runOf } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
 import { VOICES } from '../../../../data/games/worlds/wolken/mitwachsen-wolken-stimmen';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
@@ -167,23 +167,36 @@ function hoopBody(r: RideRoute, t: Track): RideBody[] {
   return [{ id: 'blase:ring', key: 'blase:ring', x, y, z: t.z(t.hoop), dir, yaw, parts: HOOP, foot: 0, aloft: true }];
 }
 
-/** Wo die Blase unterwegs ist (Fortschritt `p`, glatt über die Felder, #65; bei reduzierter Bewegung in Sprüngen) */
-function flying(ride: Ride, r: RideRoute, t: Track, at: RideAt): Spot & { p: number } {
+/**
+ * Wo die Blase unterwegs ist (Fortschritt `p`, glatt über die Felder, #65; bei reduzierter Bewegung in Sprüngen). Zum
+ * Aussteigen per Antippen (#168 Aufgabe C5, `Ride.off`) schwebt sie weich hinüber und hinab bis knapp über das Feld, auf
+ * das die Figur aussteigt (so hoch, wie sie am Ring schwebt; `Vehicle.offReach`), und danach leer zurück auf ihre Runde
+ * (`offDip`)
+ */
+function flying(ride: Ride, r: RideRoute, t: Track, at: RideAt, world: World): Spot & { p: number } {
   let p = ridePos(ride, at);
   if (at.reduced) p = Math.floor(p / JUMP) * JUMP;
-  return { ...glide(r.path, p, at), z: t.z(p), p };
+  const z = t.z(p);
+  const lane = { ...glide(r.path, p, at), z, p };
+  if (!ride.off) return lane;
+  // zum Aussteigen hinüber über das Feld, auf das die Figur aussteigt, und hinab bis knapp darüber
+  const [sx, sy] = ride.off.spot;
+  const k = offDip(ride, p);
+  const low = world.cell(sx, sy).h + HOVER;
+  return { ...lane, x: lane.x + (sx - lane.x) * k, y: lane.y + (sy - lane.y) * k, z: z + (low - z) * k };
 }
 
 /**
  * Sitz und Hülle an `spot`: schillernd (am Regenbogenring schneller, still bei reduzierter Bewegung und `calm`), nach
  * dem Aussteigen kurz kleiner (neu gepustet, nicht bei reduzierter Bewegung)
  */
-function bubble(state: State, at: RideAt, spot: Spot, ride: boolean, near: boolean): RideBody[] {
+function bubble(state: State, at: RideAt, spot: Spot, ride: boolean, near: boolean, moving = ride): RideBody[] {
   const phase = at.reduced || at.calm ? 0 : Math.floor(at.now / (near ? 110 : 420)) % R.length;
   const since = state.alighted?.id === BLASE ? state.tick - state.alighted.at + at.frac : GROW;
-  const k = ride || at.reduced || since >= GROW ? 1 : 0.25 + 0.25 * Math.floor((since / GROW) * 3);
+  // nach dem Aussteigen am Ring neu gepustet; fährt sie leer weiter (Aussteigen per Antippen), bleibt sie groß
+  const k = moving || at.reduced || since >= GROW ? 1 : 0.25 + 0.25 * Math.floor((since / GROW) * 3);
   const kind = ride ? 'figur' : 'leer';
-  const air = ride ? { aloft: true as const } : {};
+  const air = moving ? { aloft: true as const } : {};
   return [
     {
       id: `ride:${BLASE}`,
@@ -213,11 +226,12 @@ export function blaseBodies(state: State, world: World, at: RideAt): readonly Ri
   const r = blaseRoute(world);
   const t = trackOf(world);
   if (!r || !t || world.realm(state.player.x, state.player.y) !== 'wolken') return [];
-  const ride = state.ride?.id === BLASE ? state.ride : undefined;
+  const run = runOf(state, BLASE); // mit der Figur oder leer nach dem Aussteigen per Antippen (#168 Aufgabe C5)
+  const ride = run?.rider ? run.ride : undefined;
   const out = hoopBody(r, t);
-  if (ride) {
-    const f = flying(ride, r, t, at);
-    out.push(...bubble(state, at, f, true, Math.abs(f.p - t.hoop) < 4));
+  if (run) {
+    const f = flying(run.ride, r, t, at, world);
+    out.push(...bubble(state, at, f, run.rider, Math.abs(f.p - t.hoop) < 4, true));
   } else if (parked(BLASE_SPEC, r, state, world)) {
     const [x, y] = r.stops.home;
     const bob = at.reduced || at.calm ? 0 : Math.sin(at.now / 500) * BOB;

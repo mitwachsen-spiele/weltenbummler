@@ -40,6 +40,7 @@ export type End = 'home' | 'out';
 export type Rider = Guided & {
   packs: Record<string, unknown>;
   ride?: Ride;
+  empty?: Ride; // fährt leer ihre Runde zu Ende, nachdem die Figur per Antippen ausstieg (#168 Aufgabe C5; nicht gespeichert)
   rideDue: number;
   nudged?: { id: RideId; at: number };
   docked?: Partial<Record<RideId, End>>;
@@ -253,6 +254,19 @@ export type Vehicle = {
    * Fahrzeug hat geantwortet, die Figur bleibt stehen; false: weiter wie immer (ein Ereignis darf es trotzdem ausgeben)
    */
   foot?(s: Rider, world: World, x: number, y: number, events: RideEvents): boolean;
+  /**
+   * Aussteigen per Antippen (#168 Aufgabe C5, nur Rundfahrten): Darf es am Feld `i` seiner Runde halten, damit die Figur
+   * aussteigt? Die Engine prüft das Allgemeine (ein freies, begehbares Feld daneben, von dem man zu Fuß zum Halt
+   * zurückkommt); das Fahrzeug sagt, wo es nicht landen kann (die Eichelgondel nicht zwischen Bäumen und nicht unter der
+   * Krone des Riesenbaums). Ohne: überall
+   */
+  offAt?(s: Rider, world: World, i: number): boolean;
+  /**
+   * Aussteigen per Antippen, nur im Flug (`RideRoute.air`): So weit (Felder, Schachbrett) neben ihrer Runde darf die
+   * Figur aussteigen; das Fahrzeug schwebt im Bild dorthin und danach zurück auf die Runde (die Glitzerblase fliegt
+   * über dem Himmel, 3 bis 9 Felder von den Wolken: 5). Ohne: 1, das Feld darunter oder ein Nachbarfeld
+   */
+  offReach?: number;
 };
 
 /** Die Fahr-Engine (Paket der Fahrzeuge, `WorldRules.ride`): macht aus den Fahrzeugen der geladenen Pakete ihre Regeln */

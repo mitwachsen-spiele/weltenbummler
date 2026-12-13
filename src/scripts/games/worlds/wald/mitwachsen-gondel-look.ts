@@ -32,7 +32,7 @@ import {
 } from '../../../../data/games/worlds/wald/mitwachsen-gondel-model';
 import type { Cell } from '../../mitwachsen-cell';
 import type { PackEvent, Ride, RideEvent } from '../../mitwachsen-pack-types';
-import { parked } from '../../mitwachsen-ride-kit';
+import { offDip, parked, runOf } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import { lapsIn, type RideRoute } from '../../mitwachsen-rider';
@@ -43,6 +43,7 @@ import type { Scored } from '../../sfx';
 import { KRONE, KRONE_SPEC, kroneBend, kroneRoute, markSpots, marksOf, stonesIn, type Bend } from './mitwachsen-gondel';
 import { ORTE_COLORS, badgeParts, leafParts, sliceBoxes } from './mitwachsen-wald-orte-look';
 import { crownPeek } from './mitwachsen-wald-baum-look';
+import { LOW, dropBodies } from './mitwachsen-gondel-drop-look';
 import { meetScore } from './mitwachsen-wald-tiere';
 
 /** Kennung des Körpers (`ride:` trifft das Antippen) */
@@ -124,28 +125,41 @@ export function heightAt(r: RideRoute, world: World, p: number): number {
   return flightZ(p, r.path.length - 1, { from: base, top: topOf(r, world), to: base, rise: RISE, sink: RISE });
 }
 
-/** Wo die Gondel ist (Lage, Höhe, Kurs) */
-type Spot = { x: number; y: number; z: number; dir: Dir; yaw?: number };
+/** Wo die Gondel ist (Lage, Höhe, Kurs); `drop`: so tief hängt sie unter dem Seil (Aussteigen per Antippen) */
+type Spot = { x: number; y: number; z: number; dir: Dir; yaw?: number; drop?: number };
+
+/**
+ * Höhe der Gondel bei Fortschritt `p` einer Fahrt `ride`: auf ihrer Runde (`heightAt`); zum Aussteigen per Antippen
+ * (#168 Aufgabe C5, `Ride.off`) sinkt sie weich an einem Seil unter der Klemme bis auf den Boden des Felds, über dem sie
+ * hält, und steigt danach leer wieder hinauf (`offDip`). Liefert Höhe und wie tief sie unter dem Seil hängt
+ */
+export function lowAt(r: RideRoute, world: World, ride: Ride | undefined, p: number): { z: number; drop: number } {
+  const z = heightAt(r, world, p);
+  const at = ride?.off && r.path[ride.off.at];
+  if (!ride || !at) return { z, drop: 0 };
+  const drop = (z - world.cell(...at).h) * offDip(ride, p);
+  return { z: z - drop, drop };
+}
 
 /**
  * Wo die Gondel bei Fortschritt `p` der Runde ist: auf ihrem Bogen (stufenloser Kurs), genau unter dem Seil (#168 Aufgabe
  * C2: Sie hängt am Bügel, darum pendelt und neigt sie sich nicht mehr, sonst rutschte die Klemme vom Seil); bei
  * reduzierter Bewegung an denselben Stellen des Bogens in festen Bildern (`progressOf`), ohne stufenlosen Kurs
  */
-function along(world: World, r: RideRoute, p: number, at: RideAt): Spot {
-  const z = heightAt(r, world, p);
+function along(world: World, r: RideRoute, p: number, at: RideAt, ride?: Ride): Spot {
+  const { z, drop } = lowAt(r, world, ride, p);
   const b = kroneBend(r);
   if (!b) {
     const roll = rollAt(r.path, p, { loop: true, reduced: true });
-    return { x: roll.x, y: roll.y, z, dir: roll.dir };
+    return { x: roll.x, y: roll.y, z, dir: roll.dir, drop };
   }
   const len = r.path.length - 1;
   const q = Math.max(0, Math.min(len, p));
   const { x, y } = b.curve.at(arcAt(b.arcs, q));
   const l = courseOf(b);
   const dir = faceAt(l.faces, q);
-  if (at.reduced) return { x, y, z, dir };
-  return { x, y, z, dir, yaw: wrap(yawAt(l.yaws, q)) };
+  if (at.reduced) return { x, y, z, dir, drop };
+  return { x, y, z, dir, drop, yaw: wrap(yawAt(l.yaws, q)) };
 }
 
 /** Welcher Höhepunkt (1 bis 3) gerade läuft und wie weit (0 … 1); undefined dazwischen */
@@ -165,15 +179,24 @@ function progressOf(ride: Ride | undefined, len: number, at: RideAt): number {
  * Die Gondel bei Fortschritt `p`: Lage auf der Runde, goldener Rand am Hut bis zur ersten Fahrt (nur solange das Kind
  * einsteigen kann), Figur und Glitzis Platz (`spare`) nur mit ihr; Bügel und Klemme am Seil immer
  */
-function gondelBody(state: State, world: World, r: RideRoute, ride: Ride | undefined, p: number, at: RideAt): RideBody {
-  const spot = along(world, r, p, at);
+function gondelBody(
+  state: State,
+  world: World,
+  r: RideRoute,
+  ride: Ride | undefined,
+  p: number,
+  at: RideAt,
+  rider = !!ride,
+): RideBody {
+  const { drop = 0, ...spot } = along(world, r, p, at, ride);
   const up = spot.z - baseOf(r, world) > ALOFT;
   const look = {
     gold: !ride && !state.ride && !ridden(state.packs, KRONE) && !state.dozing?.includes(KRONE),
-    rider: !!ride,
+    rider,
+    low: drop > LOW,
   };
-  const k = `${KRONE_ID}:${+look.gold}${+look.rider}`;
-  const pillion = !!ride && state.animals.some((a) => a.aboard); // Glitzi oben auf dem Hut
+  const k = `${KRONE_ID}:${+look.gold}${+look.rider}${look.low ? ':tief' : ''}`;
+  const pillion = rider && state.animals.some((a) => a.aboard); // Glitzi oben auf dem Hut
   return {
     id: KRONE_ID,
     key: k,
@@ -181,7 +204,7 @@ function gondelBody(state: State, world: World, r: RideRoute, ride: Ride | undef
     parts: model(k, () => gondelParts(look)),
     foot: 0, // sie steht auf ihrer Holzscheibe bzw. hängt in der Luft: kein Fleck
     ...(up && { aloft: true as const }),
-    ...(ride && { seat: true as const, ...(pillion && { spare: GONDEL_SPARE }) }),
+    ...(rider && { seat: true as const, ...(pillion && { spare: GONDEL_SPARE }) }),
   };
 }
 
@@ -377,16 +400,19 @@ function chosen(state: State, world: World): RideBody[] {
  */
 export function gondelBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
   const r = kroneRoute(world);
-  const ride = state.ride?.id === KRONE ? state.ride : undefined;
+  const run = runOf(state, KRONE); // mit der Figur oder leer nach dem Aussteigen per Antippen (#168 Aufgabe C5)
+  const ride = run?.ride;
   if (!r || (!ride && world.realm(state.player.x, state.player.y) !== 'wald')) return [];
   if (!ride)
     return parked(KRONE_SPEC, r, state, world)
       ? [gondelBody(state, world, r, ride, 0, at), ...chosen(state, world)]
       : chosen(state, world);
   const p = progressOf(ride, r.path.length - 1, at);
-  const body = gondelBody(state, world, r, ride, p, at);
+  const body = gondelBody(state, world, r, ride, p, at, run.rider);
+  const hang = [body, ...dropBodies(body, lowAt(r, world, ride, p).drop, KRONE_ID)];
+  if (!run.rider) return [...hang, ...chosen(state, world)]; // leer: still zurück zur Station, ohne Höhepunkte
   const mark = markAt(at.reduced ? ride.pos : p, marksOf(world)); // die Ziffer auch zwischen den festen Bildern
-  return mark ? [body, ...highlight(world, body, mark, at)] : [body];
+  return mark ? [...hang, ...highlight(world, body, mark, at)] : hang;
 }
 
 // ---------- Ton ----------

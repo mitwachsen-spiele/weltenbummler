@@ -3967,6 +3967,125 @@ test('Spiel: Eichelgondel fährt eine Runde über die Wipfel, ohne Fehler', { ta
   expect(errors).toEqual([]);
 });
 
+// Aussteigen aus Rundfahrten per Antippen (#168 Aufgabe C5): Eichelgondel (`?entwickler=wald,fahrt`) und Grubenbähnchen
+// Funkel (`?entwickler=grube`), beim ersten Besuch. Neben dem Halt das Fahrzeug antippen (steigt ein), ein Stück fahren,
+// unterwegs das Fahrzeug antippen: Es sucht den nächsten freien Platz am Boden, hält dort, die Figur steht auf festem
+// Boden außerhalb des Fahrzeugs, das Fahrzeug fährt leer (ohne Figur im Bild) seine Runde zu Ende und steht wieder an
+// seinem Halt. 2D und 3D, gespeichert wird im Entwickler-Schalter nichts, ohne Fehler
+test('Spiel: aus Eichelgondel und Funkel per Antippen aussteigen, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Cell = { ground: string; solid: boolean; deco: string | null; ride?: string; stop?: string };
+  type Body = { id: string; x: number; y: number; z: number; seat?: true };
+  type Ride = { id: string; phase: string; pos: number; off?: { at: number; spot: [number, number] } };
+  type Game = {
+    world: { cell(x: number, y: number): Cell };
+    state: {
+      player: { x: number; y: number; dir: string };
+      animals: { id: string }[];
+      ride?: Ride;
+      empty?: Ride;
+    };
+    rides: readonly Body[];
+    apply(cmd: { type: 'move'; dir: string; fresh?: true; tap?: true; ride?: string }): void;
+    lift(): void;
+    project(x: number, y: number, z: number): [number, number];
+    r3d: unknown;
+  };
+  for (const [dev, id, body] of [
+    ['wald,fahrt', 'krone', 'ride:krone'],
+    ['grube', 'grube', 'ride:grube:seat'],
+  ] as const) {
+    const game = await openGame(page, { clock: true, dev });
+    const webgl = await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 5);
+    await render(page, 2);
+    // neben den Halt stellen (ohne Tiere, nicht aufs Gleis) und das Fahrzeug antippen: Die Figur sitzt darin
+    const boarded = await game.evaluate(
+      (node, { id, body }) => {
+        const el = node as unknown as Game;
+        const b = el.rides.find((r) => r.id === body);
+        if (!b) return null;
+        const [sx, sy] = [Math.round(b.x), Math.round(b.y)];
+        for (let d = 1; d <= 3; d++)
+          for (let y = sy - d; y <= sy + d; y++)
+            for (let x = sx - d; x <= sx + d; x++) {
+              const c = el.world.cell(x, y);
+              if (c.solid || c.ground === 'water' || c.ride || c.stop || c.deco) continue;
+              el.state = {
+                ...el.state,
+                animals: el.state.animals.filter((a) => a.id === 'drache'),
+                player: { x, y, dir: 's' },
+              };
+              el.lift();
+              el.apply({ type: 'move', dir: 's', fresh: true, tap: true, ride: id });
+              return el.state.ride?.id ?? null;
+            }
+        return null;
+      },
+      { id, body },
+    );
+    expect(boarded).toBe(id);
+    // ein Stück fahren (Bild für Bild), dann unterwegs antippen
+    for (let i = 0; i < 40; i++) {
+      await ticks(page, 5);
+      await render(page);
+      const pos = await game.evaluate((node) => (node as unknown as Game).state.ride?.pos ?? 0);
+      if (pos > 25) break;
+    }
+    // ein echter Druck auf die Stelle, an der das fahrende Fahrzeug gezeichnet ist (die Gondel hoch in der Luft), wie
+    // der Finger des Kindes: Das Antippen trifft es über die Projektion der Ansicht, in 2D wie in 3D
+    await render(page, 2);
+    const moving = await game.evaluate((node, body) => {
+      const el = node as unknown as Game;
+      const b = el.rides.find((r) => r.id === body);
+      return b ? { at: el.project(b.x + 0.5, b.y + 0.5, b.z + 0.4), z: b.z } : null;
+    }, body);
+    expect(moving).not.toBeNull();
+    const before = await game.evaluate((node) => (node as unknown as Game).state.ride?.pos ?? 0);
+    await page.locator('canvas.mw-canvas').click({ position: { x: moving!.at[0], y: moving!.at[1] } });
+    const off = await game.evaluate((node) => (node as unknown as Game).state.ride?.off ?? null);
+    expect(off).not.toBeNull();
+    expect(off!.at).toBeGreaterThan(before); // unterwegs getroffen, nicht am Halt
+    for (let i = 0; i < 60; i++) {
+      await ticks(page, 5);
+      await render(page);
+      if (!(await game.evaluate((node) => !!(node as unknown as Game).state.ride))) break;
+    }
+    const out = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      const c = el.world.cell(x, y);
+      return {
+        ride: el.state.ride?.id ?? null,
+        at: [x, y],
+        ground: !c.solid && c.ground !== 'water',
+        empty: el.state.empty?.id ?? null,
+        seat: el.rides.some((r) => r.seat),
+      };
+    });
+    expect(out).toEqual({ ride: null, at: off!.spot, ground: true, empty: id, seat: false });
+    // leer zu Ende und wieder an seinem Halt
+    for (let i = 0; i < 80; i++) {
+      await ticks(page, 5);
+      await render(page);
+      if (!(await game.evaluate((node) => !!(node as unknown as Game).state.empty))) break;
+    }
+    expect(
+      await game.evaluate((node, body) => {
+        const el = node as unknown as Game;
+        return { empty: !!el.state.empty, home: el.rides.some((r) => r.id === body && !r.seat) };
+      }, body),
+    ).toEqual({ empty: false, home: true });
+    expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+  }
+  expect(errors).toEqual([]);
+});
+
 // Traktor, das Pendel der Wald-Welt (#147 Aufgabe 7), über den Entwickler-Schalter (`?entwickler=wald&tor=1`: direkt in
 // die Wald-Welt, das Tor im Spechtbaum offen, mit der Fahr-Engine), beim ersten Besuch (ohne Eintrag im Spielstand steht
 // er mit goldener Bordwand an seinem Halt am Waldbett, der Traktor vor dem Anhänger, darauf der alte Specht): in den

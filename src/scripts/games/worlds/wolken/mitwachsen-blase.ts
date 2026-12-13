@@ -108,6 +108,9 @@ export const blase: Vehicle = {
     s.packs = withRiddenAlways(s.packs, BLASE);
   },
   laps: (s) => lapsIn(s.laps?.[BLASE]),
+  // Aussteigen per Antippen (#168 Aufgabe C5): Sie fliegt über dem Himmel, 3 bis 9 Felder neben den Wolken; so weit
+  // schwebt sie zum Aussteigen hinüber (gemessen an Seeds 1 und 7: ab knapp einem Viertel der Runde überall erreichbar)
+  offReach: 5,
 };
 
 /**

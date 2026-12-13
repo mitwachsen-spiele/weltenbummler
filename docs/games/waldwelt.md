@@ -1130,3 +1130,38 @@ Keine Grenze angehoben (gemessen auf diesem Zweig): Welt-Paket Wald 130,3 KB von
 - Mit Jonas ansehen, ob ihm die Rutsche schnell genug ist (gut 4 s, sanft an- und auslaufend wie der Seilzug; schneller ruckte sie über die gemeinsame Grenze) und ob er das Startbrett oben findet (Glitzi führt oben hin; unten führt er zum Korb des Seilzugs).
 - Das Laubkissen wirbelt beim Hineinlaufen still ein paar Blätter auf (Review, „jeder Ort, der nach Spiel aussieht, antwortet“); ein eigenes Rascheln wie am Laubhaufen der Blätterlichtung hat es nicht. Mit Jonas ansehen, ob das reicht.
 - Eine echte Wendel um den Stamm wäre hübscher, liefe aber unter der Krone (unter 2,5 Blöcken Platz) oder über Station und Seil der Gondel; darum die gerade, geschwungene Rinne nach außen.
+
+### Aufgabe C5: Aussteigen aus Rundfahrten per Antippen (13.12.2026)
+
+Zweig `feat/168-c-5` (gestapelt auf C4). Wunsch des Sohnes: aus einer Rundfahrt aussteigen, ohne die ganze Runde zu fahren. Entschieden im Issue: „Tippt man auf das Fahrzeug, hält es am nächsten freien Platz am Boden (fliegende landen sanft), Figur und Glitzi steigen aus, das Fahrzeug fährt leer weiter seine Runde. Fahrten zwischen Welten (Zug, Traktor, Ballon) halten weiter nur an ihren Halten.“ Allgemein in der Fahr-Engine, Regeln im Abschnitt „Aussteigen aus Rundfahrten per Antippen“ der Spezifikation (docs/specs/mitwachsen.md).
+
+- **Für welche Fahrten:** die fünf Rundfahrten (`RideRoute.loop`): Eichelgondel (Wald), Glitzerblase (Wolken), Grubenbähnchen Funkel (Grotte), Schneeraupe (Eis), Topfboot (Lava). Unverändert bleiben die Fahrten zwischen den Welten (Schlitten, Höhlenbahn, Glitzis Flüge, Glutballon, Traktor), die vier Rutschen (Rodelreifen, Regenbogenrutsche, Obsidianrutsche, Baumrutsche: nur bergab, 4 bis 7 s) und die Spielgeräte zwischen zwei Halten (Trage-Wölkchen, Hebekran, Seilzug: kurz, über Himmel, Hang oder senkrecht am Stamm, ohne Boden dazwischen). Dort winkt ein Antippen wie bisher.
+- **Regeln** (`worlds/fahrt/mitwachsen-ride-off.ts`, gemeinsame Stücke der Engine in `mitwachsen-ride-core.ts`): Antippen unterwegs sucht den nächsten Halt zum Aussteigen (`Ride.off`): das erste Feld der laufenden Runde nach dem Bremsweg (`BRAKE` 18 Takte des Tempos, bei 8 Feldern je s gut 14 Felder), mit einem freien, begehbaren Platz daneben, von dem man zu Fuß zum Halt zurückkommt (nie Gleis oder Piste, keine Insel). Sanft gebremst wie der Traktor auf der Baumscheibe (`holdRamp`), dort steigen Figur und Glitzi aus (wartete Glitzi am Halt, wie bei Funkels Tunnel, fliegt er nach), die Fahrt zählt als gefahren. Das Fahrzeug fährt leer seine Runde zu Ende (`Rider.empty`, nicht gespeichert), wartet am Boden vor Figur und Tieren und steht danach wieder an seinem Halt; unterwegs nimmt es niemanden mit, Antippen stupst es nur an. Weitere gewählte Runden fallen weg. Erst nach der Abfahrt: Vorher winkt Antippen nur wie bisher (Durchsicht: sonst stiege ein Kind, das doppelt tippt, gleich nach dem Einsteigen wieder aus).
+- **Eichelgondel:** landet nur auf festem Boden ohne Wasser und ohne Ding darauf oder daneben, ohne Baum im Umkreis von zwei Feldern und nie unter der Krone des Riesenbaums (`landable`, `Vehicle.offAt`). Im Bild sinkt sie über den Bremsweg an einem dünnen Seil unter ihrer Klemme hinab (die Klemme bleibt oben am Seil der Runde, `mitwachsen-gondel-drop-look.ts`), steht unten auf dem Boden und steigt leer wieder hinauf. Nie auf ein Tier: Steht beim Antippen eins auf dem Feld, landet sie später; solange sie sinkt, steht und aufsteigt, betritt kein Tier das Feld (`landing`), und eins, das vorher hinkam, hüpft beiseite (`clearLanding`).
+- **Glitzerblase:** Ihre Runde liegt ganz über dem Himmel, 3 bis 9 Felder neben den Wolken. Sie darf darum bis 5 Felder neben der Runde absetzen (`Vehicle.offReach`) und schwebt dazu im Bild hinüber und hinab bis knapp über den Platz, danach zurück auf ihre Runde.
+- **Funkel, Schneeraupe, Topfboot:** halten am Boden bzw. auf dem See, die Figur steigt auf ein Nachbarfeld (Bahnsteig, Schnee, Ufer); Funkel fährt leer mit Licht weiter. Im Glitzergang (Tunnel) gibt es keinen Platz, Funkel hält erst dahinter.
+- **Tastatur:** ein Pfeil, während der Rundfahrt 1 s ohne Absetzen gehalten (`HOLD_OFF`, `heldOff`), wirkt wie Antippen; ein neuer Druck oder ein anderer Pfeil fängt neu an, kurze Drücke winken wie bisher. Keine eigene Taste (seit 3 Jahren keine Aktionstaste).
+
+#### Gemessen
+
+Antippen bei 10 % bis 80 % der Runde (Seeds 1, 7, 42), Felder bis zum Halt und Zeit bis zum Aussteigen (samt 1 s am Halt): Eichelgondel 17 bis 47 Felder, 4,9 bis 9,1 s (bei 80 % kein Platz mehr, sie fährt die Runde zu Ende); Glitzerblase 7 bis 14 Felder, 6,3 bis 10,7 s; Funkel 15 Felder und 5,6 s, im Glitzergang bis 88 Felder und 14,6 s; Schneeraupe 16 bis 17 Felder, 5,6 s; Topfboot 20 bis 29 Felder, 8,2 bis 9,6 s (seine Runde hat nur 44 Felder, ab 60 % fährt es sie zu Ende). Bild für Bild (je 50 ms) höchstens 0,08 Felder mehr oder weniger als im Bild davor; die Gondel in der Höhe höchstens 0,22 Blöcke je Bild und 0,05 Unterschied.
+
+#### Töne dieser Aufgabe
+
+Keine neuen: Antippen ist das Winken des Fahrzeugs mit Bimmeln, am Halt unterwegs klingen sein Ankommen und Aussteigen wie am Halt; leer antwortet es auf Antippen mit seinem Anstoß-Ton und fährt still (keine Höhepunkte, nichts im Takt).
+
+#### Budget
+
+Nach der Regel (gemessen + 10 %) angehoben: Fahr-Engine 18,5 KB (vorher 14,2 KB) über der Grenze von 15,0 KB, neu 20,4 KB; Welt-Paket Lava 135,1 KB (vorher 134,7 KB, war schon knapp) über 134,8 KB, neu 148,6 KB. Unverändert: Welt-Paket Wald 132,0 KB von 136,0 KB, Wolken 92,6 von 96,8 KB, Eis 95,3 von 100,9 KB, Grubenbahn 28,5 von 28,6 KB (knapp), Kern 245,6 von 249,9 KB, 3D-Ansicht 100,5 von 105,1 KB; vorab Gespeichertes ohne Three.js 1 194,2 KiB von 1 265,6 KiB.
+
+#### Tests
+
+`worlds/fahrt/mitwachsen-ride-off.test.ts` (neu, an einer Schleife aus dem Test: am Boden halten, aussteigen, leer zu Ende, wieder einsteigen; vor der Abfahrt steigt Antippen nie aus (Doppeltippen); Tastatur, 1 s gehalten; im Flug nie auf ein Tier; anderes Fahrzeug, Bote und Ankommen nur Winken; leer wartet es vor Figur und Tier, Stupsen; nachts gleich am Halt; besetzter Platz; Glitzi; im Flug auf das Feld darunter, `offDip`; `offAt` nirgends; ein Pendel winkt nur). `src/scripts/games/mitwachsen-ride-off.test.ts` (neu, je Rundfahrt mit den Paketen wie im Spiel: Platz begehbar, zu Fuß zurück zum Halt, nie auf der Strecke, gespeichert nur die Position, leer nur vorwärts bis zum Halt, wieder einsteigen, Bild für Bild ohne Ruck; Glitzi je Rundfahrt; die Gondel landet nur frei von Bäumen, Bild für Bild samt Höhe und Klemme am Seil). Browser-Test „Spiel: aus Eichelgondel und Funkel per Antippen aussteigen, ohne Fehler“ (2D und 3D, unterwegs ein echter Druck auf die gezeichnete Stelle des fahrenden Fahrzeugs).
+
+#### Offen
+
+- Mit Jonas ansehen, ob er das Antippen findet und ob die Wege bis zum Halt passen (bis gut 9 s, in Funkels Glitzergang bis knapp 15 s). Die Gondel braucht freien Boden ohne Baum in der Nähe; im dichten Wald fährt sie darum manchmal ein Stück weiter.
+- Mit der Tastatur steigt man mit einem 1 s gehaltenen Pfeil aus (Durchsicht); passt das für Jonas, oder hält er Pfeile während der Fahrt oft lange?
+- Rutschen und Spielgeräte (Seilzug, Hebekran, Trage-Wölkchen) halten weiter nur an ihren Halten; soll man auch dort unterwegs aussteigen können?
+- Folgende Tiere (nicht Glitzi) warten weiter am Halt, bis das Kind wieder dort ist.
+
