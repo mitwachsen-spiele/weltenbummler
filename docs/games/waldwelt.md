@@ -1165,3 +1165,39 @@ Nach der Regel (gemessen + 10 %) angehoben: Fahr-Engine 18,5 KB (vorher 14,2 KB)
 - Rutschen und Spielgeräte (Seilzug, Hebekran, Trage-Wölkchen) halten weiter nur an ihren Halten; soll man auch dort unterwegs aussteigen können?
 - Folgende Tiere (nicht Glitzi) warten weiter am Halt, bis das Kind wieder dort ist.
 
+
+## #175: Alle Fahrzeuge so natürlich wie der Traktor
+
+Wunsch des Vaters vom 13.12.2026 (Issue #175): Jedes Fahrzeug, Flugzeug und Reittier fährt so natürlich wie der Traktor, sichtbare Spuren liegen auf demselben Bogen, ein Guard prüft alle, auch künftige. Aufgaben D1 bis D7, je eine PR auf `feat/175-d-<n>`.
+
+### Aufgabe D1: Gemeinsames Bogen-Modul und Guard (13.12.2026)
+
+Zweig `feat/175-d-1`. Regeln im Abschnitt „Fahren auf dem Bogen“ der Spezifikation (docs/specs/mitwachsen.md).
+
+- **Modul** `src/lib/games/bend.ts` (rein, generisch, aus `worlds/wald/mitwachsen-traktor-weg.ts` gezogen): Wegsuche über acht Nachbarn (`treeFrom`, Kosten und Schritte vom Aufrufer), Glätten mit schmaler werdendem Fenster und Ecken als Bögen (`smoothLine`, `bendLine` über `roundPath`), Tempo in Kurven (`sharpAt`, `paced`, `TURN`, `tightest`), Anhänger an der Deichsel (`hitchAt`, `leadAt`, `pointAt`), Eintrag je Strecke (`rememberBend`, `bendFor`, `arcOfBend`, `liftBend`) und die Messung (`motionOf`). Der Traktor behält nur seine Welt (befahrbar, Kosten, Fehlerstellen) und die Deichsel `HITCH`.
+- **Umgestellt:** Traktor (Pendel und Fahrt der Öffnung, Bild des Gespanns), Glutballon (Pendel, Öffnung, Festfahrt), Topfboot, Hebekran (Bild längs seiner sichtbaren Länge, `Bend.arcOf`), Eichelgondel, Seilzug (senkrecht, `liftBend`). Vier eigene Ablagen für Bögen sind einer gewichen; nur Bögen aus `roundPath` werden angenommen (`isRound` in curve.ts).
+- **Haken-Schutz:** Die Messung des Guards fand an der Fahrt der Öffnung vom Lavabett (Seed 42) einen Haken gleich am Start: Der Kurs drehte sich auf 0,05 Feldern um 1,51 (Halbmesser 0,03), je Bild 0,38. `bendLine` behandelt jetzt jede Stelle enger als `KINK` 0,3 Felder wie eine unpassende Stelle, das Fenster wird dort schmaler, bis der Bogen rund ist.
+- **Guard** `src/scripts/games/mitwachsen-bogen-guard.test.ts`: jede `RideId` und jede weitere Fahrt der Figur (`JOURNEYS`: Öffnung von Traktor und Glutballon, Festfahrten, Glitzis Flüge), Bild für Bild wie die Fahr-Engine, dazu die Spur (Seil der Gondel, Seil des Seilzugs) und die Quellen (jede Datei, die eine Strecke baut, trägt sie ein). Ausnahmen (`EXCEPTIONS`, je mit der Aufgabe, die sie streicht): Schlitten, Rodelreifen, Schneeraupe (D4), Höhlenbahn (D2), Grubenbahn (D3), Regenbogen-, Obsidian- und Baumrutsche (D5), Glitzerblase, Glitzi samt erstem Flug, Flug von Bett zu Bett, Flug zum Fuß der Treppe und Festflug, Trage-Wölkchen (D6).
+
+#### Gemessen
+
+- Ohne sichtbare Änderung: Abdruck aller Strecken (Felder, Halte, Warteplätze, Strohballen, `seen`, `slow`, `ease`, Proben des Bogens je 0,25 Felder, Tafel und Bildstellen des Krans) über 46 Seeds (1–40, 42, 221, 233, 287, 2026, 123456), 1058 Strecken samt allen Fahrten der Öffnung und der Festfahrt: vor und nach dem Umbau Byte für Byte gleich. Mit dem Haken-Schutz ändern sich nur die Fahrten der Öffnung vom Lavabett in Seed 36 und 42 (beide gibt es weiter).
+- Bild für Bild (50 ms, Seeds 1–20 und Regressions-Seeds), größte Drehung je Bild und engster Bogen: Traktor 0,094 (Halbmesser 1,02), Topfboot 0,091 (4,06), Glutballon 0,085 (6,0), Eichelgondel 0,073 (5,69), Hebekran 0,054 (6,71), Seilzug 0 (senkrecht); Fahrt der Öffnung des Traktors 0,259 (0,35), Glutballon bei der Öffnung 0,169 (2,22) und bei der Festfahrt 0,155 (0,90). Weg je Bild höchstens 0,57 Felder (Glutballon), nie zurück, kein Haken mehr.
+- Guard: im normalen Lauf 18 s (10 Seeds), im tiefen 38 s (23 Seeds).
+
+#### Töne dieser Aufgabe
+
+Keine: nur Bewegung und Prüfung.
+
+#### Budget
+
+Keine Grenze angehoben; das Bogen-Modul liegt in den Paketen von Wald und Lava, die den Bogen schon hatten (die Pipeline misst).
+
+#### Tests
+
+`src/lib/games/bend.test.ts` (neu: Wegsuche um eine Mauer ohne Ecke, Glätten, schmaler an unpassenden Stellen, `pin`, Kehre ohne Haken, Tempo in Kurven, Deichsel gleich lang, Eintrag nur aus `roundPath`, Messung erkennt einen rechten Winkel). `src/scripts/games/mitwachsen-bogen-guard.test.ts` (neu, siehe oben, mit Selbsttest: eine Strecke ohne Eintrag, ein eingetragener rechter Winkel und eine Ausnahme, die schon auf dem Bogen fährt, lassen ihn anschlagen). Die Tests von Traktor, Glutballon, Topfboot, Hebekran, Gondel, Seil und Seilzug laufen unverändert.
+
+#### Offen
+
+- `KNOWN_TURN`: Die Fahrt der Öffnung des Traktors dreht in engen Gängen (Grotte, Seed 233) je Bild bis 0,26, weil `paced` höchstens auf halbes Tempo bremst (`GAIT`); der Glutballon hat bei Öffnung und Festfahrt noch kein Langsamer in Kurven (D6). Beides nachbessern und die Einträge streichen (spätestens D7).
+- Die Ausnahmen D2 bis D6 stellen ihre Fahrten um und streichen ihre Zeilen in `EXCEPTIONS` und `EXCEPTION_FILES`; D7 leert beide.
