@@ -951,7 +951,7 @@ Zweig `feat/161-baum-4` (auf B3 gestapelt). Wunsch des Sohnes: „vielleicht kan
 
 - **Wo** (`worlds/wald/mitwachsen-wald-aepfel.ts`, `appleNests`): **zehn Apfelnester** oben auf der begehbaren Krone, je Welt einmal aus dem Riesenbaum gerechnet (kein Ding der Welt, keine Zelle ändert sich): nur auf Feldern mindestens 2 vom Loch des Seilzugs (dort steigt man aus und ein, dort steht der Galgen), nur über Feldern ohne Ding (so meint `picked` nie einen Busch oder Trog darunter), je mindestens 3 Felder auseinander, über die ganze Krone verteilt, abwechselnd mehr rote und mehr grüne. Das **erste liegt einen Schritt geradeaus vor dem Feld zum Aussteigen**: Wer oben aussteigt, steht gleich vor Äpfeln.
 - **Sammeln** (Handgriff der Ebene, `Vehicle.tread`, vom Seilzug `pickApples`; die Fahr-Engine ruft ihn bei jedem Schritt oben, `deckMove`): Geht die Figur auf ein volles Nest, kommen die Äpfel in den **Korb auf dem Rücken**, dasselbe Tragen wie Beeren (`basket`, dazu `State.apples`: Im Korb liegen Äpfel, nie gespeichert). Der Pflück-Ton des Kerns klingt statt des Schritts, die Figur hüpft, rote und grüne Funken (`APPLE_SPARKS`). **Anders als am Busch bleibt sie nicht stehen:** Die Äpfel liegen flach im Laub, sie geht darüber; so bleibt jedes Feld der Krone begehbar (B3). Der Korb trägt eine Sorte: Beeren oder Pilze nehmen den Äpfeln den Platz und umgekehrt, das Netz mit Fischen trägt sie daneben. Die Beerenhecken zählen Äpfel nicht als gefunden (`fundStep`).
-- **Nachwachsen:** Das leere Nest merkt sich `picked` wie ein leerer Busch (Takt des Leerens); nach `REGROW` Takten (30 s) liegen wieder Äpfel darin, auch nachts, stumm (`regrow` im Kern).
+- **Nachwachsen:** Bis #168 nach `REGROW` Takten (30 s) wie ein Busch, seit Aufgabe C3 (unten) langsam: 4 Minuten Spielzeit am Tag je Nest, eins nach dem anderen, stumm.
 - **Füttern:** Unten in den Futtertrog wie Beeren (`BOWLS.trough`: Futter `berries`): Äpfel samt Korb hinein, alle Tiere der Wiese am Waldbett freuen sich (Ereignis `feed` mit `apple`: rote und grüne Funken statt der Beeren). Kein neuer Trog, kein neuer Weg: derselbe Handgriff wie mit den Beeren der Beerenhecken.
 - **Vom ersten Besuch an** da, wie der Seilzug. Glitzi führt nicht eigens zu den Äpfeln: Sein Halt-Hinführen bringt das Kind zum Korb (bis zur ersten Fahrt), und oben liegt das erste Nest gleich vor dem Ausstieg; Hinführen kennt nur den Boden, nicht die Ebene darüber.
 - **Bild** (Modell `src/data/games/worlds/wald/mitwachsen-apfel-model.ts`, Körper `worlds/wald/mitwachsen-wald-aepfel-look.ts`, 2D und 3D dieselben Körper): ein kleines Nest aus dunklem Laub (0,68 breit, 0,28 hoch, etwas über den Büscheln der Krone mit 0,25) mit zwei Zweiglein, darauf drei Äpfel mit Stiel nebeneinander, außen zwei in der Farbe des Nests, in der Mitte einer in der anderen, einer mit Blatt; leer nur das Nest. Die Äpfel liegen quer zum Blick und mit ihrer Mitte vor der Mitte des Nests: 2D ordnet die Teile eines Modells nach ihrer Mitte (`drawModel`), sonst verschwänden zwei unter der Oberseite des Nests. Die Körper liegen oben auf der Ebene (`RideBody.deck`): 2D zeichnet sie in der Reihe der Krone wie die Figur dort oben, was vor ihr liegt, erst nach ihr (`ridesByRow` in `mitwachsen-crowns.ts`); Laub wird für sie nicht durchscheinend (`seenOf`), in 3D zählen sie nicht für den Durchblick. Der Korb der Figur zeigt Äpfel (`APPLE_BASKET_PARTS`, im Kern: `src/data/games/mitwachsen-apfel.ts`, dort auch die Farben, eine Quelle). Nichts leuchtet, kein Gold (die Äpfel sind keine Aktion). **Rot** dürfen seit #161 die Äpfel sein (wie die Lichterketten); Nest und Zweige nie.
@@ -1065,3 +1065,34 @@ Welt-Paket Wald gemessen 123,6 KB (126 559 Bytes) über der Grenze von 121,3 KB 
 
 - Mit Jonas ansehen, ob er das Seil in 2D gut sieht (0,06 dick, knapp 4 Pixel bei voller Größe) und ob die Masten hinter der Krone und am Bach stören.
 - Die Rutsche (C4) und das Aussteigen per Tippen (C5) müssen die Masten meiden (feste Felder) und dürfen das Seil nicht kreuzen bzw. die Gondel nur an freien Feldern absetzen; beim Aussteigen unterwegs hängt die leere Gondel weiter am Seil.
+
+### Aufgabe C3: Äpfel wachsen langsam nach (13.12.2026)
+
+Zweig `feat/168-c-3` (gestapelt auf C2). Rückmeldung des Vaters: „die äpfel wachsen zu schnell. wenn man alles eingesammelt hat, gibt es da schon neue“. Vorher wuchs jedes leere Nest nach 30 s wieder voll (`picked` wie ein Busch, auch nachts); wer zehn Nester abläuft, fand am ersten schon wieder Äpfel.
+
+- **Langsam:** Ein gepflücktes Nest wächst erst nach `APPLE_REGROW` = 2400 Takten wieder voll (Takte der Regeln zu 100 ms: **4 Minuten Spielzeit**). Gewählt so, dass alle zehn Nester abgeerntet erst nach 40 Minuten wieder voll sind: eine Spielrunde lang bleibt die Krone leerer, ein einzelnes Nest kommt aber noch in derselben Runde wieder.
+- **Eins nach dem anderen:** Die leeren Nester stehen in einer Schlange in der Reihenfolge des Pflückens, nur das vorderste wächst; ist es voll, beginnt das nächste bei 0. Ein Nest, das wieder voll war und erneut gepflückt wird, stellt sich hinten an.
+- **Nur am Tag:** Gezählt werden nur wache Takte (`growApples` nach `if (s.sleeping) return` im Takt des Kerns); nachts wartet das Nest, morgens wächst es weiter. Fahren, Laufen, Stehen und Spielen in einer anderen Welt zählen gleich. Busch, Fischkiste und Pilzbeet bleiben bei 30 s, auch nachts.
+- **Gespeichert** (`src/scripts/games/mitwachsen-apfel-zeit.ts`, Kern, weil der Takt dort läuft; die Wald-Welt schreibt beim Pflücken): `packs.wald.aepfel` mit `leer` (Felder "x,y" in der Reihenfolge der Schlange) und `wuchs` (Takte, die das vorderste schon gewachsen ist). Gezählte Takte statt eines Takts des Spiels, weil der Takt nach jedem Laden bei 0 beginnt: So übersteht der Stand das Neuladen (gespeichert wie jeder Paketzustand, spätestens alle 10 s und beim Verlassen der Seite). Kein neues Format (`VERSION` bleibt): Alte Stände ohne Eintrag haben alle Nester voll, kaputte Einträge und doppelte Felder fallen weg, `wuchs` bleibt zwischen 0 und 2399. Ohne leere Nester fasst ein Takt die Pakete nicht an. Die Nester stehen nicht mehr in `picked` (dort nur noch Busch, Kiste, Beet, Tröge und Schalen), `Rider.picked` fällt weg.
+- **Bild** unverändert: leer bis zum Nachwachsen (`hasApples` liest jetzt die Schlange), 2D und 3D dieselben Körper.
+
+#### Gemessen
+
+Einheitstests: ein Nest genau am Takt 2400 voll, nicht früher; drei Nester (das erste schon 1000 Takte gewachsen) an den Takten 1400, 3800 und 6200; an der echten Krone (Seed 1) zwei gepflückte Nester nacheinander, 2400 Schlaftakte ohne Wachsen, nach Speichern und Neuladen (Takt 0) wächst das zweite genau dort weiter, wo es stand. Im Browser nach 40 s Spielzeit (früher wäre es nach 30 s voll) das gepflückte Nest im Bild noch leer.
+
+#### Töne dieser Aufgabe
+
+Keine (das Nachwachsen bleibt stumm).
+
+#### Budget
+
+Keine Grenze angehoben (gemessen auf diesem Zweig: Kern 245,4 KB von 249,9 KB, 3D-Ansicht 100,5 KB von 105,1 KB, Welt-Paket Wald 123,8 KB von 136,0 KB).
+
+#### Tests
+
+`mitwachsen-apfel-zeit.test.ts` (neu: 4 Minuten, ein Nest, drei nacheinander, wieder gepflückt, kein Anfassen ohne leere Nester, Eintrag lesen samt Kaputtem und JSON), `worlds/wald/mitwachsen-wald-aepfel.test.ts` (Nachwachsen nach `APPLE_REGROW`, eins nach dem anderen an der echten Krone, nachts nicht, Neuladen), Browser-Test „Spiel: Äpfel oben auf der Krone sammeln und unten in den Futtertrog bringen“ (nach 40 s noch leer, Schlange im Zustand).
+
+#### Offen
+
+- Mit Jonas ansehen, ob 4 Minuten passen (eher kürzer, wenn er oben enttäuscht leere Nester findet; eher länger, wenn er nur noch Äpfel sammelt).
+- Nachts wächst nichts nach. Sollen morgens alle Nester wieder voll sein (wie Blumen und Pilze an einem neuen Tag)? Bisher bewusst nicht, sonst wäre Schlafen der schnelle Weg zu neuen Äpfeln.
