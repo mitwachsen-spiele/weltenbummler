@@ -3734,6 +3734,20 @@ test('Spiel: Eichelgondel fährt eine Runde über die Wipfel, ohne Fehler', { ta
     }, target);
   const stone = await besides('gondelzahl');
   expect(stone).not.toBeNull();
+  // die sieben Masten des Seils stehen neben der Runde (#168 Aufgabe C2), fest wie ein Baumstamm
+  expect(
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const [bx, by] = el.world.homes.wald.bed;
+      let n = 0;
+      for (let y = by - 80; y <= by + 80; y++)
+        for (let x = bx - 80; x <= bx + 80; x++) {
+          const c = el.world.cell(x, y);
+          if (c.deco === 'gondelmast' && c.solid) n++;
+        }
+      return n;
+    }),
+  ).toBe(7);
   await ticks(page, 2);
   if (webgl)
     await expect
@@ -3741,7 +3755,8 @@ test('Spiel: Eichelgondel fährt eine Runde über die Wipfel, ohne Fehler', { ta
         await render(page);
         return game.evaluate((node) => {
           const d = (node as unknown as Game).gl3d?.views.decos.decos;
-          return !!d?.gondelhalt && !!d.gondelzahl; // Station und Baumscheiben aus dem 3D-Teil
+          // Station, Baumscheiben und Masten samt Seil aus dem 3D-Teil (#168 Aufgabe C2)
+          return !!d?.gondelhalt && !!d.gondelzahl && !!d.gondelmast;
         });
       })
       .toBe(true);
