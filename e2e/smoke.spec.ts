@@ -3988,6 +3988,7 @@ test('Spiel: aus Eichelgondel und Funkel per Antippen aussteigen, ohne Fehler', 
     rides: readonly Body[];
     apply(cmd: { type: 'move'; dir: string; fresh?: true; tap?: true; ride?: string }): void;
     lift(): void;
+    project(x: number, y: number, z: number): [number, number];
     r3d: unknown;
   };
   for (const [dev, id, body] of [
@@ -4032,12 +4033,20 @@ test('Spiel: aus Eichelgondel und Funkel per Antippen aussteigen, ohne Fehler', 
       const pos = await game.evaluate((node) => (node as unknown as Game).state.ride?.pos ?? 0);
       if (pos > 25) break;
     }
-    const off = await game.evaluate((node, id) => {
+    // ein echter Druck auf die Stelle, an der das fahrende Fahrzeug gezeichnet ist (die Gondel hoch in der Luft), wie
+    // der Finger des Kindes: Das Antippen trifft es über die Projektion der Ansicht, in 2D wie in 3D
+    await render(page, 2);
+    const moving = await game.evaluate((node, body) => {
       const el = node as unknown as Game;
-      el.apply({ type: 'move', dir: 's', fresh: true, tap: true, ride: id });
-      return el.state.ride?.off ?? null;
-    }, id);
+      const b = el.rides.find((r) => r.id === body);
+      return b ? { at: el.project(b.x + 0.5, b.y + 0.5, b.z + 0.4), z: b.z } : null;
+    }, body);
+    expect(moving).not.toBeNull();
+    const before = await game.evaluate((node) => (node as unknown as Game).state.ride?.pos ?? 0);
+    await page.locator('canvas.mw-canvas').click({ position: { x: moving!.at[0], y: moving!.at[1] } });
+    const off = await game.evaluate((node) => (node as unknown as Game).state.ride?.off ?? null);
     expect(off).not.toBeNull();
+    expect(off!.at).toBeGreaterThan(before); // unterwegs getroffen, nicht am Halt
     for (let i = 0; i < 60; i++) {
       await ticks(page, 5);
       await render(page);
