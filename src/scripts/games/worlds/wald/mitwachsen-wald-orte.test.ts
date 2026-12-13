@@ -209,6 +209,10 @@ const SCENERY: Readonly<Partial<Record<Deco, string>>> = {
   gondelzahl: 'Baumscheibe der Eichelgondel: klingt und wählt die Runden (Aufgabe 6, mitwachsen-gondel.test.ts)',
   gondelmast:
     'Mast des Seils der Eichelgondel: Kulisse wie ein Baumstamm (#168 Aufgabe C2, mitwachsen-gondel-seil.test.ts)',
+  baumrutsche:
+    'Startbrett und Rinne der Baumrutsche: Oben auf der Krone steigt man auf, unten fest wie ein Zaun (#168 Aufgabe C4, mitwachsen-rutsche.test.ts)',
+  rutschkissen:
+    'Laubkissen am Fuß der Baumrutsche: Dort landet die Matte, Blätter fliegen (#168 Aufgabe C4, mitwachsen-rutsche.test.ts)',
   klangstein:
     'Klangstein des Tors: Hineinlaufen spielt die Geschichte `wald-offen` (Aufgabe 10, Kern, mitwachsen-wald.test.ts)',
 };

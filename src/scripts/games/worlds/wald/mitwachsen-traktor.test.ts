@@ -175,8 +175,9 @@ describe('Traktor: Eintrag', () => {
       'krone',
       'traktor',
       'seilzug', // der Korbrand des Seilzugs (#161 Aufgabe B3)
+      'baumrutsche', // die Moosmatte der Baumrutsche (#168 Aufgabe C4)
     ]);
-    expect(vehiclesOf([WALD_PACK]).map((v) => v.spec.id)).toEqual(['traktor', 'krone', 'seilzug']);
+    expect(vehiclesOf([WALD_PACK]).map((v) => v.spec.id)).toEqual(['traktor', 'krone', 'baumrutsche', 'seilzug']);
     expect(pack.sights!.map((x) => x.id)).toContain('halt:traktor');
     expect('ready' in traktor).toBe(false); // er ist immer da (`RideSpec.always`), kein Bote
   });

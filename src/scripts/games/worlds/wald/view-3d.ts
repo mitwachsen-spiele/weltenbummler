@@ -9,7 +9,8 @@
 // Grenze (scripts/verify-bundles.ts). Aufgabe 5: die Dinge der Orte (mitwachsen-wald-orte-look.ts, wie in 2D). Aufgabe 6:
 // Station und Baumscheiben der Eichelgondel (mitwachsen-gondel-look.ts; die Gondel selbst zeichnet die Ebene der Körper).
 // #168 Aufgabe C2: Masten und das durchgehende Seil, je Stück am nächsten Mast oder an der Station gebaut
-// (mitwachsen-gondel-seil-look.ts).
+// (mitwachsen-gondel-seil-look.ts). #168 Aufgabe C4: die Baumrutsche, je Feld ihr Stück wie in 2D
+// (mitwachsen-rutsche-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { View3D } from '../../mitwachsen-view-3d';
@@ -20,6 +21,7 @@ import { WALD_AIR, ringOf, thicketDeco } from './mitwachsen-wald-rand-look';
 import { ORTE_DECOS, orteDeco } from './mitwachsen-wald-orte-look';
 import { GONDEL_DECOS } from './mitwachsen-gondel-look';
 import { seilDeco3d } from './mitwachsen-gondel-seil-look';
+import { RUTSCHE_DECOS, rutscheDeco } from './mitwachsen-rutsche-look';
 
 /** Dinge der Wald-Welt wie in 2D, dazu am selben Feld ihr großes Ding (Krone, Baumhaus): In 3D gibt es keine Reihen */
 const look: DrawDeco = (world, c, x, y) => {
@@ -36,6 +38,7 @@ export const view3d: View3D = {
     ...Object.fromEntries(ORTE_DECOS.map((d) => [d, orteDeco])), // Orte, die antworten (Aufgabe 5)
     ...Object.fromEntries(GONDEL_DECOS.map((d) => [d, seilDeco3d])), // Station und Baumscheiben (Aufgabe 6)
     gondelmast: seilDeco3d, // Masten, an ihnen und an der Station die Stücke des Seils (#168 Aufgabe C2)
+    ...Object.fromEntries(RUTSCHE_DECOS.map((d) => [d, rutscheDeco])), // Baumrutsche (#168 Aufgabe C4)
     dickicht: thicketDeco,
   },
   // Ringweg in Laub und Sand wie in 2D; Waldboden, Waldweg und Wasser wie im Atlas (mitwachsen-geo.ts)

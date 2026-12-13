@@ -27,6 +27,7 @@ import { gangCoords, stegOf, straightCentre } from '../../mitwachsen-behind';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 import { placeHoles, spawnsOf } from './mitwachsen-wald-tiere';
 import { placeGondel } from './mitwachsen-gondel-place';
+import { placeRutsche } from './mitwachsen-rutsche-place';
 
 const { rx, ry } = WALD.shape;
 const OUTER = { rx: rx + WALD.margin, ry: ry + WALD.margin };
@@ -411,7 +412,7 @@ function orteCell(c: PlanCell): Cell | null {
  * bis in den Kessel, Zuhause im hohlen Baumfuß, Sitzplätze vor den Spechtlöchern. Liefert Bett, Felder (`realm`),
  * Wohnplätze, Wohnorte der acht Arten (Aufgabe 4, `spawnsOf`) und den Platz des Klangsteins des Tors (der Stein selbst
  * steht seit Aufgabe 10 im Grundriss und erzählt `wald-offen`); kein Portal. Seit Aufgabe 6 Station und Baumscheiben
- * der Eichelgondel (`placeGondel`)
+ * der Eichelgondel (`placeGondel`), seit #168 Aufgabe C4 die Baumrutsche (`placeRutsche`)
  */
 export function buildWald(
   seed: number,
@@ -429,6 +430,7 @@ export function buildWald(
   };
   for (const c of waldPlan().values()) put(at(c.u, c.v), cellOf(c));
   placeGondel(at, map, put); // Station und Baumscheiben der Eichelgondel (Aufgabe 6)
+  placeRutsche(at, map, put); // Startbrett, Rinne und Laubkissen der Baumrutsche (#168 Aufgabe C4)
   const onSteg = steg(gang, place, passage, map, put);
   // Gang ab seiner Mitte gehört zur Wald-Welt (dort wechselt die Tieranzeige), wie bei Gletschertal und Wolkenwelt
   for (let t = gang.depth + 1 + Math.floor((gang.end - gang.depth) / 2); t <= gang.end; t++)

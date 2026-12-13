@@ -18,6 +18,9 @@
 // wenn die Figur am leeren Halt steht. Liegt ein Halt oben auf einer begehbaren Ebene (`RideRoute.deck`, der Seilzug
 // auf die flache Krone des Riesenbaums, #161 Aufgabe B3), steigt die Figur dort auf die Ebene aus und geht oben nur über
 // deren Felder (`deckMove`), bis sie oben wieder einsteigt; ein Halt antwortet nur auf der Ebene, auf der die Figur ist.
+// Ein Fahrzeug nur bergab darf oben auf der Ebene eines anderen beginnen (`RideRoute.atop`, die Baumrutsche vom Rand der
+// Krone, #168 Aufgabe C4): Oben steigt ein, wer auf seinen Sitz geht oder es antippt, jeder andere Schritt oben gehört
+// dem Fahrzeug der Ebene.
 // Tempo und Dauer einer Fahrt rechnet mitwachsen-ride-pace.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Der Schlitten“ und „Tok und die Bahn“, Fahren)
 
@@ -69,12 +72,17 @@ type Ctx = { v: Vehicle; id: RideId; r: RideRoute };
 type Walker = Rider['animals'][number];
 
 const cheb = (ax: number, ay: number, bx: number, by: number) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
-/** Liegt der Halt `end` oben auf der Ebene der Strecke (`RideRoute.deck`)? */
-const upper = (c: Ctx, end: End) => !!c.r.deck && end === 'out';
-/** Steht die Figur oben auf der Ebene dieses Fahrzeugs (`Rider.deck`)? */
-const onDeck = (c: Ctx, s: Rider) => s.deck?.ride === c.id;
+/**
+ * Liegt der Halt `end` oben auf einer Ebene: auf der eigenen (`RideRoute.deck`, Halt `out`) oder auf der eines anderen
+ * Fahrzeugs (`RideRoute.atop`, Halt `home`: die Baumrutsche)?
+ */
+const upper = (c: Ctx, end: End) => (!!c.r.deck && end === 'out') || (!!c.r.atop && end === 'home');
+/** Die Ebene, auf der ein Halt dieses Fahrzeugs liegt (eigene oder die eines anderen), sonst undefined */
+const deckOf = (c: Ctx) => c.r.deck ?? c.r.atop?.deck;
+/** Steht die Figur oben auf der Ebene, auf der ein Halt dieses Fahrzeugs liegt (`Rider.deck`)? */
+const onDeck = (c: Ctx, s: Rider) => !!s.deck && s.deck.ride === (c.r.atop ? c.r.atop.ride : c.id);
 /** Liegt der Halt `end` auf der Ebene, auf der die Figur ist (ohne Ebene immer)? */
-const level = (c: Ctx, s: Rider, end: End) => !c.r.deck || upper(c, end) === onDeck(c, s);
+const level = (c: Ctx, s: Rider, end: End) => !deckOf(c) || upper(c, end) === onDeck(c, s);
 
 const ev = (c: Ctx, what: RideEvent['what'], [x, y]: readonly [number, number], more: Partial<RideEvent> = {}) =>
   ({ type: 'ride', what, id: c.id, x, y, ...more }) as RideEvent;
@@ -303,7 +311,7 @@ function inside(c: Ctx, s: Rider, world: World, cmd: MoveCmd, events: RideEvents
   const start = ride.from?.end ?? (ride.to === 'out' ? 'home' : 'out');
   const at = stopsOf(c.r)[start];
   const off = upper(c, start)
-    ? !!c.r.deck?.cells.has(key(tx, ty))
+    ? !!deckOf(c)?.cells.has(key(tx, ty))
     : !at.cells.has(key(tx, ty)) && canStep(world, s.openGates, p.x, p.y, tx, ty) && !occupied(s, tx, ty);
   if (ride.phase === 'seated' && off && !cmd.tap) {
     delete s.ride;
@@ -526,7 +534,8 @@ function drive(c: Ctx, s: Rider, world: World, events: RideEvents) {
     if (since < DEPART) return;
     ride.phase = 'go';
     ride.at = s.tick;
-    if (c.r.deck && ride.to === 'home') delete s.deck; // oben eingestiegen: Mit der Abfahrt ist sie nicht mehr oben
+    // oben eingestiegen (Seilzug hinunter, Baumrutsche): Mit der Abfahrt ist sie nicht mehr oben
+    if (upper(c, ride.to === 'home' ? 'out' : 'home')) delete s.deck;
     const go = ev(c, 'go', [s.player.x, s.player.y]);
     events.push(go);
     depart(c, s, world, go, events);
@@ -549,6 +558,18 @@ function drive(c: Ctx, s: Rider, world: World, events: RideEvents) {
     ride.at = s.tick;
   }
   go(c, s, world, events);
+}
+
+/**
+ * Oben auf der Ebene eines anderen Fahrzeugs, auf der der Halt dieses liegt (`RideRoute.atop`, die Baumrutsche am Rand
+ * der Krone): Ein Pfeil auf seinen Sitz steigt ein (oder stößt an), Antippen genau dieses Fahrzeugs ebenso (`atStop`);
+ * jeder andere Schritt und jedes andere Antippen gehört dem Fahrzeug der Ebene (false: Es geht dort weiter)
+ */
+function atopMove(c: Ctx, s: Rider, world: World, at: Parked | undefined, cmd: MoveCmd, events: RideEvents): boolean {
+  if (!at || !upper(c, at.end)) return false;
+  const [tx, ty] = [s.player.x + DIRS[cmd.dir][0], s.player.y + DIRS[cmd.dir][1]];
+  if (cmd.tap ? cmd.ride !== c.id : !at.cells.has(key(tx, ty))) return false;
+  return atStop(c, s, world, at, cmd, events);
 }
 
 /**
@@ -607,7 +628,7 @@ export function rideRules(v: Vehicle): One {
         return true; // gelenkt wird nie
       }
       const at = parked(v.spec, c.r, s, world);
-      if (s.deck) return onDeck(c, s) && deckMove(c, s, world, at, cmd, events); // oben: Sache des Fahrzeugs der Ebene
+      if (s.deck) return onDeck(c, s) && (c.r.atop ? atopMove : deckMove)(c, s, world, at, cmd, events); // oben
       if (at && !level(c, s, at.end)) return offLevel(at, s, cmd, events);
       if (at) return dozes(c, s) ? doze(c, s, at, cmd, events) : atStop(c, s, world, at, cmd, events);
       return !!cmd.tap; // Antippen ohne Fahrzeug am Halt (Laternenpfahl von fern): nichts, nie laufen

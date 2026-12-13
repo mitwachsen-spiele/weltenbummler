@@ -33,7 +33,9 @@
 // Riesenbaum als flaches, breites, grünes Blätterdach (mitwachsen-wald-baum-look.ts), kein Zoom der Kamera mehr. #161
 // Aufgabe B3: der Seilzug (`rules.more`, mitwachsen-seilzug.ts; Bild und Ton in mitwachsen-seilzug-look.ts), ein Korb am
 // Seil vor dem Stamm hinauf auf die flache Krone, oben läuft man herum; vom ersten Besuch an da, sein Halt lockt bis zur
-// ersten Fahrt.
+// ersten Fahrt. #168 Aufgabe C4: die Baumrutsche (`rules.more`, mitwachsen-rutsche.ts; Bild und Ton in
+// mitwachsen-rutsche-look.ts), der zweite Weg von der Krone hinunter, vom ersten Besuch an da; sie steht vor dem Seilzug,
+// damit oben ein Schritt auf ihr Startbrett ihr gehört.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -57,6 +59,7 @@ import { haltSight } from '../../mitwachsen-ride-kit';
 import { STONES_SIGHT, gondelBump, krone } from './mitwachsen-gondel';
 import { traktor } from './mitwachsen-traktor';
 import { seilzug } from './mitwachsen-seilzug';
+import { baumrutsche } from './mitwachsen-rutsche';
 import { notDuringTor, torSight } from './mitwachsen-traktor-tor';
 import { SPECHT_RULES } from './mitwachsen-specht';
 import { RITUAL } from './mitwachsen-ritual';
@@ -81,7 +84,9 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     },
     ritual: RITUAL, // der Specht klopft das Tor im Spechtbaum auf (Aufgabe 9)
     vehicle: traktor, // das Pendel zur Lichtung (Aufgabe 7), morgens die Fahrt der Öffnung vom Bett (Aufgabe 9)
-    more: [krone, seilzug], // die Eichelgondel (Aufgabe 6) und der Seilzug auf die Krone (#161 Aufgabe B3)
+    // die Eichelgondel (Aufgabe 6), die Baumrutsche von der Krone (#168 Aufgabe C4; vor dem Seilzug: Oben gehört ihr ein
+    // Schritt auf ihr Startbrett, jeder andere dem Seilzug) und der Seilzug auf die Krone (#161 Aufgabe B3)
+    more: [krone, baumrutsche, seilzug],
   },
   // Glitzi führt zu jeder der acht Arten, bis ein Tier von ihr getroffen ist (Aufgabe 4), zu jedem Ort (Aufgabe 5), zur
   // Station der Eichelgondel bis zur ersten Fahrt und zu ihren Baumscheiben (Aufgabe 6), zum Traktor bis zur ersten Fahrt
@@ -94,6 +99,7 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     haltSight(krone),
     STONES_SIGHT,
     haltSight(seilzug), // der Korb des Seilzugs bis zur ersten Fahrt (#161 Aufgabe B3)
+    haltSight(baumrutsche), // die Matte oben auf dem Startbrett der Baumrutsche bis zur ersten Fahrt (#168 Aufgabe C4)
     notDuringTor(haltSight(traktor)),
   ],
   dawn: dawnWald, // am nächsten echten Spieltag wacht der alte Specht auf, wenn er zur Bettzeit schlafend kam

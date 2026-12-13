@@ -168,6 +168,14 @@ export type RideRoute = {
    * seinem Halt dort steht; ein Halt auf der anderen Ebene antwortet ihr nicht
    */
   deck?: Deck;
+  /**
+   * Der Halt `home` liegt oben auf der Ebene eines anderen Fahrzeugs (`ride`, dessen `RideRoute.deck` hier `deck` ist;
+   * die Baumrutsche oben am Rand der Krone, die der Seilzug trägt, #168 Aufgabe C4). Nur für ein Fahrzeug nur bergab
+   * (`RideSpec.slide`): Es steht oben, ein Pfeil von der Ebene auf seinen Sitz oder ein Antippen steigt ein (sonst gehört
+   * jeder Schritt oben dem Fahrzeug der Ebene); in den ersten 2 s steigt ein Pfeil zurück auf die Ebene wieder aus, mit
+   * der Abfahrt ist die Figur nicht mehr oben. Unten antwortet sein Halt nicht (er ist oben)
+   */
+  atop?: { ride: RideId; deck: Deck };
 };
 
 /** Die Fahrzeuge der Pakete `packs`: je Paket seines (`rules.vehicle`) und seine weiteren (`rules.more`) */

@@ -40,7 +40,8 @@ export type RideId =
   | 'obsidian' // Obsidianrutsche der Lava-Welt (#96, Aufgabe 10): nur bergab vom Terrassenberg ans Dampftal
   | 'krone' // Eichelgondel, die Rundfahrt der Wald-Welt (#147 Aufgabe 6): von der Station am Riesenbaum über die Wipfel
   | 'traktor' // Traktor mit Anhänger, das Pendel der Wald-Welt zur Lichtung (#147 Aufgabe 7)
-  | 'seilzug'; // Seilzug der Wald-Welt (#161 Aufgabe B3): ein Korb am Seil am Stamm hinauf auf die flache Krone und zurück
+  | 'seilzug' // Seilzug der Wald-Welt (#161 Aufgabe B3): ein Korb am Seil am Stamm hinauf auf die flache Krone und zurück
+  | 'baumrutsche'; // Baumrutsche der Wald-Welt (#168 Aufgabe C4): nur bergab vom Rand der Krone auf den Boden
 
 /**
  * Vorladen am Halt (`RIDE_PRELOAD`, Konzept „Reisewege“): Steht die Figur höchstens so viele Felder (Schachbrett) vor
@@ -420,6 +421,27 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     signal: [392, 587.33, 783.99],
     color: '#b5894f',
     ferry: true,
+    perch: true,
+  },
+  // Baumrutsche der Wald-Welt (#168 Aufgabe C4, Rückmeldung des Vaters vom 13.12.2026: „es fehlt noch eine rutsche …
+  // als zweite möglichkeit, runterzukommen“): eine hölzerne Rinne vom Rand der begehbaren Krone hinab auf den Waldboden
+  // nah am Ringweg, geschwungen (oben fast eben, in der Mitte steil, unten flach auslaufend in ein Laubkissen). Wie
+  // Rodelreifen und Obsidianrutsche nur bergab (`slide`): Eine Moosmatte liegt immer oben am Startbrett, das Kind setzt
+  // sich darauf und gleitet hinab. Ihr Halt liegt oben auf der Ebene des Seilzugs (`RideRoute.atop`). Gemeinsame Glättung
+  // wie Seilzug und Gondel: Tempo längs dessen, was man sieht (Rinne samt Höhe, `RideRoute.seen`), sanft an- und
+  // auslaufen (`RideRoute.ease`), keine feste Dauer (`ticks` 5 bis 60 halten nur Ausreißer). `pace` 0,5 wie der Seilzug:
+  // so schnell, wie es auf gut 8 Feldern Rinne ohne Ruck geht (dieselbe Grenze wie Seilzug und Gondel, je Bild von 50 ms
+  // höchstens 0,08 Felder mehr oder weniger als im Bild davor). Glitzi sitzt neben dem Kind auf der Matte (`perch`).
+  // Signal: ein weiches Hinab A5 → E5 → A4 (eigene Töne, nicht die des Seilzugs rückwärts), gespielt wird davon nur ein
+  // einziger gleitender Ton beim Losrutschen, A5 hinab zu A4
+  {
+    id: 'baumrutsche',
+    gate: 'wald',
+    ticks: [5, 60],
+    pace: 0.5,
+    signal: [880, 659.25, 440],
+    color: '#a77d4f',
+    slide: true,
     perch: true,
   },
 ];

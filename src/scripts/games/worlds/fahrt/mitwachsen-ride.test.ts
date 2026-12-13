@@ -161,6 +161,7 @@ describe('Schleife (RideRoute.loop, die Grubenbahn)', () => {
       ['rodel', undefined, undefined, undefined],
       ['rutsche', undefined, undefined, undefined],
       ['obsidian', undefined, undefined, undefined], // Obsidianrutsche der Lava-Welt (#96, Aufgabe 10)
+      ['baumrutsche', undefined, undefined, undefined], // Baumrutsche der Wald-Welt (#168 Aufgabe C4)
     ]);
     // fünf Rundfahrten: Funkel in der Grotte, die Schneeraupe im Eis, seit #27 die Glitzerblase in der Wolkenwelt, seit
     // #96 das Topfboot in der Lava-Welt (bis #125 Aufgabe 3 der Stapftopf; der Drehkran ist seitdem der Hebekran, ein
