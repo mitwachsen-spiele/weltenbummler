@@ -1183,7 +1183,18 @@ Zweig `feat/175-d-1`. Regeln im Abschnitt „Fahren auf dem Bogen“ der Spezifi
 
 - Ohne sichtbare Änderung: Abdruck aller Strecken (Felder, Halte, Warteplätze, Strohballen, `seen`, `slow`, `ease`, Proben des Bogens je 0,25 Felder, Tafel und Bildstellen des Krans) über 46 Seeds (1–40, 42, 221, 233, 287, 2026, 123456), 1058 Strecken samt allen Fahrten der Öffnung und der Festfahrt: vor und nach dem Umbau Byte für Byte gleich. Mit dem Haken-Schutz ändern sich nur die Fahrten der Öffnung vom Lavabett in Seed 36 und 42 (beide gibt es weiter).
 - Bild für Bild (50 ms, Seeds 1–20 und Regressions-Seeds), größte Drehung je Bild und engster Bogen: Traktor 0,094 (Halbmesser 1,02), Topfboot 0,091 (4,06), Glutballon 0,085 (6,0), Eichelgondel 0,073 (5,69), Hebekran 0,054 (6,71), Seilzug 0 (senkrecht); Fahrt der Öffnung des Traktors 0,259 (0,35), Glutballon bei der Öffnung 0,169 (2,22) und bei der Festfahrt 0,155 (0,90). Weg je Bild höchstens 0,57 Felder (Glutballon), nie zurück, kein Haken mehr.
-- Guard: im normalen Lauf 18 s (10 Seeds), im tiefen 38 s (23 Seeds).
+- Guard: im normalen Lauf 18 s (10 Seeds), im tiefen 38 s (23 Seeds); nach der Durchsicht (Glitzi von jedem Bett, auch gerade über die Felsen, Seilzug in der Höhe gemessen) 16 s und 35 s.
+- **Bauzeit** der Strecken des Traktors beim Laden der Welt (Pendel und Fahrten der Öffnung von allen fünf Betten, frische Welt, je drei Läufe, Container, in ms). Der Haken-Schutz tastete in jeder Runde von `bendLine` den ganzen Bogen alle 0,05 Felder ab, und `curve.at` suchte das Stück von hinten: Das kostete bis zu 37 % mehr. Seitdem sucht `curve.at` das Stück halbiert (gleiches Ergebnis), und `kinksOf` tastet nur, wenn `roundPath` einen Kreisbogen enger als 0,3 Felder gelegt hat (`radiusOf`; enger kann es sonst nirgends drehen). Abdruck aller Strecken über die 46 Seeds danach Byte für Byte gleich (1058 Strecken).
+
+  | Seed | vor dem Haken-Schutz | mit Haken-Schutz | jetzt |
+  | --- | --- | --- | --- |
+  | 1 | 1 150 | 1 580 | 1 240 |
+  | 7 | 800 | 855 | 775 |
+  | 42 | 810 | 870 | 775 |
+  | 233 | 1 545 | 2 065 | 1 320 |
+  | 2026 | 815 | 875 | 775 |
+
+  Seed 1 bleibt etwas über dem Stand davor: Dort findet der Haken-Schutz in 216 von 884 Runden einen Haken, und jede Runde mehr kostet; das Abtasten selbst nur noch 35 ms statt 140 ms.
 
 #### Töne dieser Aufgabe
 

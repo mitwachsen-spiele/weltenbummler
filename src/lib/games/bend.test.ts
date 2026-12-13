@@ -20,6 +20,7 @@ import {
   leadAt,
   liftBend,
   motionOf,
+  heightOfBend,
   nearestOf,
   paced,
   pointAt,
@@ -336,6 +337,25 @@ describe('Der Bogen je Strecke: rememberBend, bendFor, arcOfBend, liftBend', () 
     expect(b.arcs).toHaveLength(9);
     expect(b.lift).toBe(3.6);
     expect(motionOf(b, [0, 1, 2, 8])).toMatchObject({ kink: 0, turn: 0, jump: 0, back: 0, radius: Infinity });
+  });
+
+  it('heightOfBend und motionOf messen den Weg in die Höhe: je Feld gleichmäßig, Höhe je Bild, sanft an und ab', () => {
+    const b = liftBend([4, 5], 8, 3.6);
+    expect(heightOfBend(b, 0)).toBe(0);
+    expect(heightOfBend(b, 4)).toBeCloseTo(1.8);
+    expect(heightOfBend(b, 8)).toBeCloseTo(3.6);
+    expect(heightOfBend(b, 2, true)).toBeCloseTo(2.7);
+    expect(heightOfBend(b, 12)).toBeCloseTo(3.6);
+    expect(heightOfBend({ curve: b.curve, arcs: b.arcs }, 4)).toBe(0);
+    // sanft: kleine Schritte an den Enden, größere in der Mitte
+    const m = motionOf(b, [0, 0.1, 0.5, 1.5, 3, 4.5, 6, 7, 7.6, 7.9, 8]);
+    expect(m.climb).toBeCloseTo(0.675);
+    expect(m.start).toBeCloseTo(0.045);
+    expect(m.end).toBeCloseTo(0.045);
+    // ein Sprung im letzten Bild wird gemessen
+    expect(motionOf(b, [0, 0.1, 4, 8], true).end).toBeCloseTo(1.8);
+    // ohne Weg in die Höhe keine Höhe
+    expect(motionOf({ curve: b.curve, arcs: b.arcs }, [0, 4, 8])).toMatchObject({ climb: 0, start: 0, end: 0 });
   });
 });
 

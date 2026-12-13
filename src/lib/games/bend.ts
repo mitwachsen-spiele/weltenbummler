@@ -9,11 +9,11 @@
 // - Anhänger und Wagen folgen auf dem Bogen an einer Deichsel (`hitchAt`);
 // - je Strecke der Bogen, dem das Bild folgt (`rememberBend`, `bendFor`, `arcOfBend`): Wer hier eingetragen ist, fährt
 //   auf dem gemeinsamen Bogen; der Guard (src/scripts/games/mitwachsen-bogen-guard.test.ts) prüft das für jede `RideId`
-//   und misst, ob es natürlich fährt (`motionOf`: kein Knick, Krümmung und Drehung je Bild begrenzt).
+//   und misst, ob es natürlich fährt (`motionOf`: kein Knick, Krümmung, Drehung und Höhe je Bild begrenzt).
 // Inhalte (welche Felder befahrbar sind, was ein Feld kostet, wann eine Linie nicht passt) kommen als Parameter.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Fahren auf dem Bogen“)
 
-import { arcAt, cellsAlong, isRound, roundPath, type Curve, type CurvePoint, type Spot } from './curve';
+import { arcAt, cellsAlong, isRound, radiusOf, roundPath, type Curve, type CurvePoint, type Spot } from './curve';
 import { wrap } from './facing';
 import { Heap } from './heap';
 import { GAIT, dip } from './ramp';
@@ -204,6 +204,9 @@ export function bendLine(g: readonly Square[], faults: Faults, pin?: number): La
  */
 function kinksOf(pts: readonly Spot[], curve: Curve): number[] {
   const bad: number[] = [];
+  // ohne einen Kreisbogen enger als `KINK` gibt es keinen Haken (`radiusOf`): dann nicht abtasten, das kostete bei langen
+  // Wegen und vielen Runden von `bendLine` spürbar Zeit beim Laden der Welt (gemessen in docs/games/waldwelt.md)
+  if (radiusOf(curve) > KINK * (1 + 1e-6)) return bad;
   for (let s = PROBE; s <= curve.length; s += PROBE) {
     const p = curve.at(s);
     if (Math.abs(wrap(p.yaw - curve.at(s - PROBE).yaw)) > PROBE / KINK) bad.push(nearestOf(pts, p.x, p.y));
@@ -342,8 +345,8 @@ export function hitchAt(c: Curve, s: number, hitch: number, back: boolean) {
 /**
  * Der Bogen, dem das Bild einer Strecke folgt: der Weg (`roundPath`) und je Feld der Strecke die Stelle darauf (`arcs`,
  * wie `cellsAlong`). `arcOf`: Liest das Bild die Stelle anders (der Hebekran längs seiner sichtbaren Länge samt Heben),
- * die Stelle bei Fortschritt `p` einer Fahrt, rückwärts mit `back`. `deck`: Der Weg steht still und das Fahrzeug fährt
- * nur in die Höhe (der Seilzug am Stamm), so weit (Blöcke)
+ * die Stelle bei Fortschritt `p` einer Fahrt, rückwärts mit `back`. `lift`: Der Weg steht still und das Fahrzeug fährt
+ * nur in die Höhe (der Seilzug am Stamm, `heightOfBend`), so weit (Blöcke)
  */
 export type Bend = {
   curve: Curve;
@@ -373,6 +376,16 @@ export function arcOfBend(b: Bend, p: number, back = false): number {
   return arcAt(b.arcs, back ? n - p : p);
 }
 
+/**
+ * Höhe (Blöcke) über dem Anfang auf dem Bogen `b` bei Fortschritt `p` einer Fahrt, rückwärts mit `back`: beim Weg in die
+ * Höhe (`lift`) gleichmäßig je Feld der Strecke von 0 bis `lift`, sonst 0
+ */
+export function heightOfBend(b: Bend, p: number, back = false): number {
+  if (!b.lift) return 0;
+  const n = b.arcs.length - 1;
+  return n > 0 ? (b.lift * Math.max(0, Math.min(n, back ? n - p : p))) / n : 0;
+}
+
 /** Vom Bogen-Modul geführter Weg in die Höhe: ein stiller Punkt (`roundPath` aus einem Punkt), Höhe `lift` */
 export function liftBend(at: Spot, steps: number, lift: number): Bend {
   return { curve: roundPath([at], 0), arcs: Array.from({ length: steps + 1 }, () => 0), lift };
@@ -389,9 +402,20 @@ export const PROBE = 0.05;
  * - `radius`: engster Halbmesser des Bogens (Felder, aus `kink`);
  * - `turn`: größte Drehung des Kurses von einem Bild zum nächsten (Bogenmaß);
  * - `jump`: weitester Sprung der Lage von einem Bild zum nächsten (Felder);
- * - `back`: weitester Schritt zurück längs des Bogens (Felder; eine Fahrt geht nie zurück)
+ * - `back`: weitester Schritt zurück längs des Bogens (Felder; eine Fahrt geht nie zurück);
+ * - `climb`: größte Änderung der Höhe von einem Bild zum nächsten (Blöcke, `heightOfBend`; 0 ohne Weg in die Höhe);
+ * - `start`, `end`: Änderung der Höhe im ersten und im letzten Bild (sanft an und ab: deutlich unter `climb`)
  */
-export type Motion = { kink: number; radius: number; turn: number; jump: number; back: number };
+export type Motion = {
+  kink: number;
+  radius: number;
+  turn: number;
+  jump: number;
+  back: number;
+  climb: number;
+  start: number;
+  end: number;
+};
 
 /**
  * Misst die Fahrt auf dem Bogen `b`, deren Bilder an den Fortschritten `frames` stehen (Felder der Strecke, je Bild
@@ -415,5 +439,15 @@ export function motionOf(b: Bend, frames: readonly number[], back = false): Moti
     }
     last = q;
   }
-  return { kink, radius: kink > 0 ? PROBE / kink : Infinity, turn, jump, back: behind };
+  const rise = frames.slice(1).map((p, i) => Math.abs(heightOfBend(b, p, back) - heightOfBend(b, frames[i]!, back)));
+  return {
+    kink,
+    radius: kink > 0 ? PROBE / kink : Infinity,
+    turn,
+    jump,
+    back: behind,
+    climb: Math.max(0, ...rise),
+    start: rise[0] ?? 0,
+    end: rise.at(-1) ?? 0,
+  };
 }

@@ -13,9 +13,9 @@
 import { appendFileSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { bendFor, motionOf, rememberBend, type Bend } from '../../lib/games/bend';
+import { bendFor, liftBend, motionOf, rememberBend, type Bend } from '../../lib/games/bend';
 import { arcAt, roundPath } from '../../lib/games/curve';
-import type { RegionId } from '../../data/games/mitwachsen';
+import { REGION_IDS } from '../../data/games/mitwachsen';
 import { RIDES, type RideId } from '../../data/games/mitwachsen-rides';
 import { speedOf, stepAt } from './worlds/fahrt/mitwachsen-ride-pace';
 import { vehiclesOf, type End, type RideRoute, type Vehicle } from './mitwachsen-rider';
@@ -37,6 +37,7 @@ import {
 import { torRoute as traktorTor, BEDS as TRAKTOR_BEDS } from './worlds/wald/mitwachsen-traktor-tor';
 import { traktorRoute } from './worlds/wald/mitwachsen-traktor';
 import { feastRoute as ballonFeast, torRoute as ballonTor } from './worlds/lava/mitwachsen-ballon';
+import { BEDS as BALLON_BEDS } from './worlds/lava/mitwachsen-puenktchen';
 import { buddyRoute, feastRoute as dracheFeast, flightRoute, footRoute } from './worlds/wolken/mitwachsen-flight';
 import { ropeAt } from './worlds/wald/mitwachsen-gondel-seil-look';
 import { shaftOf } from './worlds/wald/mitwachsen-seilzug';
@@ -69,6 +70,13 @@ const KNOWN_TURN: Readonly<Record<string, number>> = {
 };
 /** So weit (Felder) springt es von einem Bild zum nächsten höchstens (8 Felder je Sekunde wären 0,4) */
 const MAX_JUMP = 0.6;
+/**
+ * Weg in die Höhe (`Bend.lift`, der Seilzug): So weit (Blöcke) steigt oder sinkt es von einem Bild zum nächsten
+ * höchstens, nicht schneller als Zug und Schlitten je Bild fahren (`FRAME_STEP` 0,4; gemessen 0,256), und so viel davon
+ * im ersten und letzten Bild höchstens: sanft anziehen und absetzen (gemessen 0,15 und 0,12)
+ */
+const MAX_CLIMB = 0.4;
+const EASED = 1 / 3;
 /** Bilder je Takt (100 ms): 50 ms je Bild wie `TURN` im Bogen-Modul */
 const FRAMES = 2;
 /** So weit (Felder) darf die sichtbare Spur neben dem gefahrenen Bogen liegen (das Seil im Raster von einem Achtel) */
@@ -134,8 +142,6 @@ const VEHICLES = vehiclesOf(ALL);
 const vehicle = (id: RideId) => VEHICLES.find((v) => v.spec.id === id)!;
 /** Spielstand, mit dem jedes Fahrzeug seine gewöhnliche Strecke hat (alle Tore offen, Gleis gebaut, Gang gegraben) */
 const STATE = { packs: SAVED, openGates: OPEN };
-const LAVA_BEDS: readonly RegionId[] = ['lichtung', 'eis', 'hoehle', 'wolken'];
-const WOLKEN_BEDS: readonly RegionId[] = ['lichtung', 'eis', 'hoehle', 'lava', 'wald'];
 
 /** Jede `RideId` mit ihrer gewöhnlichen Strecke (`Vehicle.route`) */
 const RIDE_JOURNEYS: Journey[] = RIDES.map((spec) => ({
@@ -158,14 +164,16 @@ const JOURNEYS: Journey[] = [
   {
     id: 'ballon-tor',
     vehicle: vehicle('ballon'),
-    routes: (w) => LAVA_BEDS.flatMap((bett) => [ballonTor(w, bett), ballonTor(w, bett, true)]),
+    routes: (w) => BALLON_BEDS.flatMap((bett) => [ballonTor(w, bett), ballonTor(w, bett, true)]),
   },
   { id: 'ballon-fest', vehicle: vehicle('ballon'), routes: (w) => [ballonFeast(w)] },
-  { id: 'glitzi-erstflug', vehicle: vehicle('wolken'), routes: (w) => [flightRoute(w, 'lichtung')] },
+  // Glitzi liegt an jedem Bett (`packs.wolken.bett`, jede Gegend): erster Flug von dort, als Begleiter von dort, auch
+  // vom Wolkenbett, und gerade über die Felsen (`glides`, wie `drache.route`)
+  { id: 'glitzi-erstflug', vehicle: vehicle('wolken'), routes: (w) => REGION_IDS.map((bett) => flightRoute(w, bett)) },
   {
     id: 'glitzi-begleiter',
     vehicle: vehicle('wolken'),
-    routes: (w) => WOLKEN_BEDS.map((bett) => buddyRoute(w, bett)),
+    routes: (w) => REGION_IDS.flatMap((bett) => [buddyRoute(w, bett), buddyRoute(w, bett, true)]),
   },
   { id: 'glitzi-treppe', vehicle: vehicle('wolken'), routes: (w) => [footRoute(w)] },
   { id: 'glitzi-fest', vehicle: vehicle('wolken'), routes: (w) => [dracheFeast(w)] },
@@ -195,6 +203,7 @@ const ends = (r: RideRoute): End[] => (r.loop || r.oneway ? ['out'] : ['out', 'h
 const EXCEPTION_FILES: ReadonlySet<string> = new Set([
   'worlds/bahn/mitwachsen-train.ts',
   'worlds/eis/mitwachsen-cat.ts',
+  'worlds/eis/mitwachsen-sled-route.ts',
   'worlds/eis/mitwachsen-tube.ts',
   'worlds/grube/mitwachsen-funkel.ts',
   'worlds/lava/mitwachsen-lava-spielorte.ts',
@@ -205,8 +214,11 @@ const EXCEPTION_FILES: ReadonlySet<string> = new Set([
   'worlds/wolken/mitwachsen-spielorte.ts',
 ]);
 
-/** Baut die Quelle eine Strecke? (`const r: RideRoute = {` oder eine Funktion, die eine Strecke zurückgibt) */
-const BUILDS = /: RideRoute = \{|\): RideRoute( \| (null|undefined))* \{/;
+/**
+ * Baut die Quelle eine Strecke? Jede Strecke hat ihre Halte (`stops: {`, auch unter einem eigenen Namen für den Typ wie
+ * beim Schlitten), dazu `const r: RideRoute = {` oder eine Funktion, die eine Strecke zurückgibt
+ */
+const BUILDS = /\bstops: \{|: RideRoute = \{|\): RideRoute( \| (null|undefined))* \{/;
 
 /** Alle Quelldateien des Spiels unter `dir` (ohne Tests), Pfad relativ zu src/scripts/games */
 function sources(dir: string, base = dir): string[] {
@@ -253,6 +265,12 @@ function problemsOf(
         if (m.turn > (KNOWN_TURN[j.id] ?? MAX_TURN)) out.push(`${at}: Drehung je Bild ${m.turn.toFixed(3)}`);
         if (m.jump > MAX_JUMP) out.push(`${at}: Sprung je Bild ${m.jump.toFixed(3)}`);
         if (m.back > 1e-9) out.push(`${at}: zurück ${m.back.toFixed(3)}`);
+        if (b.lift) {
+          if (!(m.climb > 0)) out.push(`${at}: steigt nicht`);
+          if (m.climb > MAX_CLIMB) out.push(`${at}: Höhe je Bild ${m.climb.toFixed(3)}`);
+          if (Math.max(m.start, m.end) > EASED * m.climb)
+            out.push(`${at}: ohne sanftes Anziehen und Absetzen (${m.start.toFixed(3)}, ${m.end.toFixed(3)})`);
+        }
       }
       const track = TRACKS[j.id];
       if (track) {
@@ -302,7 +320,7 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
     expect(problemsOf(JOURNEYS, worldFor(seed), EXCEPTIONS, seed)).toEqual([]);
   });
 
-  it('der Guard schlägt an: eine Fahrt ohne Eintrag, eine mit Haken, eine Ausnahme, die schon auf dem Bogen fährt', () => {
+  it('der Guard schlägt an: ohne Eintrag, mit Haken, ruckiger Weg in die Höhe, eine Ausnahme schon auf dem Bogen', () => {
     const w = worldFor(SEEDS[0]!);
     const real = vehicle('traktor').route(w, STATE)!;
     // dieselbe Strecke als neues Objekt: nicht im Bogen-Modul eingetragen (eine neue RideId ohne Nachweis)
@@ -327,6 +345,14 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
     const bad = problemsOf([{ ...bare, routes: () => [hook] }], w, {});
     expect(bad.some((m) => m.includes('Haken'))).toBe(true);
     expect(bad.some((m) => m.includes('Drehung'))).toBe(true);
+    // ein Weg in die Höhe ohne sanftes Anziehen und zu schnell: zwei Felder, 40 Blöcke hoch, ohne `ease`
+    const lift = rememberBend<RideRoute>(
+      { ...real, path: [real.path[0]!, real.path[0]!, real.path[0]!], seen: undefined, slow: undefined, ease: 0 },
+      liftBend(real.path[0]!, 2, 40),
+    );
+    const jerky = problemsOf([{ ...bare, routes: () => [lift] }], w, {});
+    expect(jerky.some((m) => m.includes('Höhe je Bild'))).toBe(true);
+    expect(jerky.some((m) => m.includes('sanftes Anziehen'))).toBe(true);
     // eine Ausnahme, die schon auf dem Bogen fährt
     const done: Journey = { id: 'fertig', vehicle: vehicle('traktor'), routes: () => [real] };
     expect(problemsOf([done], w, { fertig: 'D9' })).toEqual([
