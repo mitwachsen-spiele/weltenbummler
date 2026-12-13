@@ -21,6 +21,12 @@
 // Ein Fahrzeug nur bergab darf oben auf der Ebene eines anderen beginnen (`RideRoute.atop`, die Baumrutsche vom Rand der
 // Krone, #168 Aufgabe C4): Oben steigt ein, wer auf seinen Sitz geht oder es antippt, jeder andere Schritt oben gehört
 // dem Fahrzeug der Ebene.
+// Aussteigen per Antippen (#168 Aufgabe C5, Wunsch des Sohnes): Tippt man während einer Rundfahrt (`RideRoute.loop`:
+// Eichelgondel, Glitzerblase, Funkel, Schneeraupe, Topfboot) auf das Fahrzeug, bremst es sanft zum nächsten Feld der Runde,
+// neben dem ein freies, begehbares Feld liegt, von dem man zu Fuß zu ihrem Halt zurückkommt (`Ride.off`; das Fahrzeug darf
+// Felder ausschließen, `Vehicle.offAt`), die Figur steigt dort aus, Glitzi kommt mit, und das Fahrzeug fährt leer seine
+// Runde zu Ende (`Rider.empty`) und steht danach wieder an seinem Halt. Fahrten zwischen Welten, Rutschen und Spielgeräte
+// halten weiter nur an ihren Halten.
 // Tempo und Dauer einer Fahrt rechnet mitwachsen-ride-pace.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Der Schlitten“ und „Tok und die Bahn“, Fahren)
 
@@ -56,22 +62,16 @@ import {
   type MoveCmd,
   type RideEngine,
   type RideEvents,
-  type RideRoute,
   type RideRules,
   type Rider,
   type Vehicle,
 } from '../../mitwachsen-rider';
-import { canStep, standHeight, type World } from '../../mitwachsen-world';
+import { canStep, type World } from '../../mitwachsen-world';
+import { EPS, WARN, ahead, aside, cheb, ev, groundSpot, hop, reachOf, still, type Ctx } from './mitwachsen-ride-core';
+import { coast, emptyMove, getOff, tapOff } from './mitwachsen-ride-off';
 
-const AHEAD = 2; // so viele Felder vor dem Sitz müssen frei sein (dort geht das Zugtier), wenn die Strecke nichts sagt
-/** So viele Felder vor einem Tunnel kündigt es ihn an („Uh-uh“) */
-export const WARN = 3;
-const EPS = 1e-6;
+export { WARN } from './mitwachsen-ride-core';
 
-type Ctx = { v: Vehicle; id: RideId; r: RideRoute };
-type Walker = Rider['animals'][number];
-
-const cheb = (ax: number, ay: number, bx: number, by: number) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 /**
  * Liegt der Halt `end` oben auf einer Ebene: auf der eigenen (`RideRoute.deck`, Halt `out`) oder auf der eines anderen
  * Fahrzeugs (`RideRoute.atop`, Halt `home`: die Baumrutsche)?
@@ -83,34 +83,6 @@ const deckOf = (c: Ctx) => c.r.deck ?? c.r.atop?.deck;
 const onDeck = (c: Ctx, s: Rider) => !!s.deck && s.deck.ride === (c.r.atop ? c.r.atop.ride : c.id);
 /** Liegt der Halt `end` auf der Ebene, auf der die Figur ist (ohne Ebene immer)? */
 const level = (c: Ctx, s: Rider, end: End) => !deckOf(c) || upper(c, end) === onDeck(c, s);
-
-const ev = (c: Ctx, what: RideEvent['what'], [x, y]: readonly [number, number], more: Partial<RideEvent> = {}) =>
-  ({ type: 'ride', what, id: c.id, x, y, ...more }) as RideEvent;
-
-/**
- * Darf ein Tier hierhin beiseite hüpfen (oder die Figur aussteigen)? Nicht auf die Strecke, nicht an einen Halt, nicht
- * auf eine Plattform, in derselben Gegend
- */
-function aside(c: Ctx, world: World, from: Point) {
-  const at = stopsOf(c.r);
-  const realm = world.realm(...from);
-  return (x: number, y: number) =>
-    !c.r.on.has(key(x, y)) &&
-    !at.home.cells.has(key(x, y)) &&
-    !at.out.cells.has(key(x, y)) &&
-    !world.cell(x, y).portal &&
-    world.realm(x, y) === realm;
-}
-
-/** Ein Tier hüpft beiseite (`shoo`); false, wenn ringsum nichts frei ist (dann gleich noch einmal) */
-function hop(c: Ctx, s: Rider, world: World, a: Walker, events: RideEvents): boolean {
-  const spot = freeNear(s, world, [a.x, a.y], aside(c, world, [a.x, a.y]), a.id);
-  if (!spot) return false;
-  [a.x, a.y] = spot;
-  a.dir = dirTo(s.player.x - a.x, s.player.y - a.y);
-  events.push(ev(c, 'shoo', spot, { who: a.id }));
-  return true;
-}
 
 /** Sicherheitsnetz am Halt: Steht ein Tier auf Sitz, Zugtier, Wagen oder Laternenpfahl, hüpft es beiseite */
 function clear(c: Ctx, s: Rider, world: World, at: Parked, events: RideEvents) {
@@ -307,6 +279,7 @@ function doze(c: Ctx, s: Rider, at: Parked, cmd: MoveCmd, events: RideEvents): b
 function inside(c: Ctx, s: Rider, world: World, cmd: MoveCmd, events: RideEvents) {
   const ride = s.ride!;
   const p = s.player;
+  if (cmd.tap && cmd.ride === c.id && c.r.loop && tapOff(c, s, world, events)) return;
   const [tx, ty] = [p.x + DIRS[cmd.dir][0], p.y + DIRS[cmd.dir][1]];
   const start = ride.from?.end ?? (ride.to === 'out' ? 'home' : 'out');
   const at = stopsOf(c.r)[start];
@@ -323,28 +296,6 @@ function inside(c: Ctx, s: Rider, world: World, cmd: MoveCmd, events: RideEvents
   if (ring) ride.jingleAt = s.tick;
   events.push(ev(c, 'wave', [p.x, p.y], ring ? { ring: true } : {}));
 }
-
-/**
- * Tiere, die auf den nächsten Feldern der Fahrt stehen (Felder `from` bis `to` des Fortschritts); ein Fahrzeug mit
- * Wagen (Zug) schaut kurz vor dem Ziel auch auf die Felder, die seine Wagen dort belegen werden (hinter dem letzten Sitz)
- */
-function ahead(c: Ctx, s: Rider, ride: Ride, from: number, to: number): Walker[] {
-  const out: Walker[] = [];
-  for (let i = from; i <= to; i++) {
-    const [x, y] = cellOf(c.r, ride, i);
-    out.push(...s.animals.filter((a) => a.x === x && a.y === y && !a.aloft)); // wer fliegt (Glitzi), hält nichts auf
-  }
-  const len = c.r.path.length - 1;
-  if (c.r.cars && len - from < (c.r.ahead ?? AHEAD)) {
-    const cells = stopsOf(c.r)[ride.to].cells;
-    out.push(...s.animals.filter((a) => cells.has(key(a.x, a.y)) && !out.includes(a)));
-  }
-  return out;
-}
-
-/** Bis zu welchem Feld vor ihm frei sein muss (`RideRoute.ahead`, sonst 2: dort geht das Zugtier) */
-const reachOf = (c: Ctx, ride: Ride) =>
-  Math.min(c.r.path.length - 1, Math.floor(ride.pos + ride.speed + EPS) + (c.r.ahead ?? AHEAD));
 
 /**
  * Tunnel voraus: Ist eines der Felder `from` bis `to` (Fortschritt des Sitzes) `WARN` Felder vor dem ersten Feld eines
@@ -372,6 +323,22 @@ function passBy(c: Ctx, s: Rider, world: World, was: number, events: RideEvents)
   c.v.pass?.(s, world, was, events);
 }
 
+/**
+ * Bis wohin es höchstens fährt: zum Halt zum Aussteigen per Antippen (`Ride.off`), sonst, solange der Halt unterwegs
+ * aussteht, bis dorthin (`Vehicle.hold`; ist er gemacht, `stopover` `'done'`); undefined: bis zum Ende
+ */
+function capOf(c: Ctx, s: Rider, world: World, ride: Ride, events: RideEvents): number | undefined {
+  const held = ride.stopover === 'ahead' ? c.v.hold?.(s, world, events) : undefined;
+  if (ride.stopover === 'ahead' && held === undefined) ride.stopover = 'done';
+  return ride.off?.at ?? held;
+}
+
+/** Über so viele Felder kommt es sanft an einen Halt unterwegs: zum Aussteigen per Antippen `off.d`, sonst sein `ease` */
+const easeOf = (c: Ctx, ride: Ride) => ride.off?.d ?? c.r.ease;
+
+/** Am Halt zum Aussteigen per Antippen angekommen? */
+const atOff = (ride: Ride) => !!ride.off && ride.pos >= ride.off.at - EPS;
+
 /** Ein Takt unterwegs: hält vor Tieren, sonst ein Stück weiter; Tunnel, Wechsel der Gegend, Winken am Weg, Ankunft */
 function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
   const ride = s.ride!;
@@ -387,15 +354,14 @@ function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
     events.push(ev(c, 'stop', [block.x, block.y], { who: block.id }));
     return;
   }
-  const cap = ride.stopover === 'ahead' ? c.v.hold?.(s, world, events) : undefined;
-  if (ride.stopover === 'ahead' && cap === undefined) ride.stopover = 'done';
+  const cap = capOf(c, s, world, ride, events);
   // wartet am Halt unterwegs (Zug: Tok versenkt den Prellbock; der Traktor auf der Baumscheibe, #147 Aufgabe 9)
-  if (cap !== undefined && ride.pos >= cap - EPS) return void (ride.held = ride.pos);
+  if (!ride.off && cap !== undefined && ride.pos >= cap - EPS) return void (ride.held = ride.pos);
   const goal = Math.min(len, cap ?? len);
   // beginnt die Fahrt mitten auf der Strecke (`Ride.from`), schaut der erste Schritt auch auf die Felder bis zum Start:
   // Liegt der Tunnel schon näher als `WARN`, kommt das „Uh-uh“ gleich
   const first = ride.from !== undefined && ride.pos === ride.from.pos;
-  const v = stepAt(c.r, ride, len) * holdRamp(ride.pos, cap, ride.held, c.r.ease); // sanft am Halt unterwegs
+  const v = stepAt(c.r, ride, len) * holdRamp(ride.pos, cap, ride.held, easeOf(c, ride)); // sanft am Halt unterwegs
   const was = ride.pos;
   ride.pos = goal - ride.pos - v < EPS ? goal : ride.pos + v;
   const warn = tunnelAhead(c, ride, first ? i + 1 - WARN : i + 1, Math.floor(ride.pos + EPS), i);
@@ -406,7 +372,8 @@ function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
   if (x !== p.x || y !== p.y) s.player = { x, y, dir: dirTo(x - p.x, y - p.y) };
   if (world.realm(x, y) !== realm) events.push({ type: 'realm', to: world.realm(x, y) });
   passBy(c, s, world, was, events);
-  if (ride.pos < len || moreLaps(ride)) return; // es kommen noch Runden: im nächsten Takt weiter
+  // es kommen noch Runden: im nächsten Takt weiter (außer am Halt zum Aussteigen per Antippen)
+  if (!atOff(ride) && (ride.pos < len || moreLaps(ride))) return;
   ride.phase = 'arrive';
   ride.at = s.tick;
   events.push(ev(c, 'arrive', [x, y]));
@@ -455,16 +422,6 @@ function alight(c: Ctx, s: Rider, world: World, events: RideEvents) {
   const packs = s.packs;
   c.v.landed?.(s, world, ride.to, events);
   if (s.packs !== packs) off.persist = true; // was das Paket des Fahrzeugs dabei merkt (Zug: `gefahren`), gleich speichern
-}
-
-/** Wo die Figur am Halt `to` am Boden aussteigt: wo das Fahrzeug es will (`Vehicle.exit`), sonst das nächste freie Feld */
-function groundSpot(c: Ctx, s: Rider, world: World, seat: Point, to: End): Point | undefined {
-  const h = standHeight(world, s.openGates, ...seat) ?? 1;
-  const ok = aside(c, world, seat);
-  const near = (x: number, y: number) =>
-    ok(x, y) && !world.cell(x, y).plate && Math.abs((standHeight(world, s.openGates, x, y) ?? h) - h) <= 1;
-  const fits = ([x, y]: Point) => near(x, y) && standHeight(world, s.openGates, x, y) !== null && !occupied(s, x, y);
-  return c.v.exit?.(s, world, to).find(fits) ?? freeNear(s, world, seat, near) ?? undefined;
 }
 
 /**
@@ -516,16 +473,6 @@ function depart(c: Ctx, s: Rider, world: World, go: RideEvent, events: RideEvent
   if (r) ride.speed = speedOf(c.v.spec, r, ride.pos);
 }
 
-/**
- * Ein Takt ohne Fahrt (hält vor einem Tier, angekommen): die Stände fürs Bild rücken trotzdem nach (`Ride.was`,
- * `Ride.before`), wie bei einem Schritt der Länge 0. So holt die glatte Uhr, die einen halben Takt hinterherläuft
- * (glide-clock.ts), den letzten Schritt ohne Sprung auf und steht dann still, statt beim Halten zurückzuspringen
- */
-function still(ride: Ride) {
-  ride.before = ride.was;
-  ride.was = ride.pos;
-}
-
 /** Ein Takt mit Fahrt: abfahren, fahren, halten und Tiere verscheuchen, ankommen und aussteigen */
 function drive(c: Ctx, s: Rider, world: World, events: RideEvents) {
   const ride = s.ride!;
@@ -546,7 +493,7 @@ function drive(c: Ctx, s: Rider, world: World, events: RideEvents) {
   }
   if (ride.phase === 'arrive') {
     still(ride);
-    if (since >= ALIGHT) alight(c, s, world, events);
+    if (since >= ALIGHT) (ride.off ? getOff : alight)(c, s, world, events);
     return;
   }
   if (ride.phase === 'stop') {
@@ -597,6 +544,16 @@ function afoot(c: Ctx, s: Rider, world: World, cmd: MoveCmd, events: RideEvents)
   return done;
 }
 
+/**
+ * Gehört der Befehl einem anderen? Die Figur fährt mit einem anderen Fahrzeug, oder angetippt ist ein anderes oder ein
+ * Bote (Tok)
+ */
+const foreign = (s: Rider, cmd: MoveCmd, id: RideId) =>
+  s.ride ? s.ride.id !== id : !!cmd.tap && ((!!cmd.ride && cmd.ride !== id) || !!cmd.who);
+
+/** Fährt es gerade leer seine Runde zu Ende (`Rider.empty`), ohne die Figur? */
+const coasting = (s: Rider, id: RideId) => !s.ride && s.empty?.id === id;
+
 /** Regeln eines Fahrzeugs samt seiner Kennung (wem eine Fahrt oder ein Antippen gehört) */
 export type One = RideRules & { id: RideId };
 
@@ -610,6 +567,7 @@ export function rideRules(v: Vehicle): One {
   return {
     id,
     tick(s, world, events) {
+      if (s.empty?.id === id) return coast(ctx(world, s), s, world, events); // leer seine Runde zu Ende
       if (s.ride && s.ride.id !== id) return;
       const c = ctx(world, s);
       if (!c) return;
@@ -630,11 +588,10 @@ export function rideRules(v: Vehicle): One {
       if (!upper(c, here.end)) clear(c, s, world, here, events); // oben auf der Ebene steht unten niemand im Weg
     },
     move(s, world, cmd, events) {
-      if (s.ride && s.ride.id !== id) return false;
-      if (!s.ride && cmd.tap && cmd.ride && cmd.ride !== id) return false; // ein anderes Fahrzeug angetippt
-      if (!s.ride && cmd.tap && cmd.who) return false; // ein Bote angetippt (Tok): kein Fahrzeug
+      if (foreign(s, cmd, id)) return false;
       const c = ctx(world, s);
       if (!c) return false;
+      if (coasting(s, id)) return emptyMove(c, s, cmd, events); // fährt leer: nur anstupsen
       if (s.ride) {
         inside(c, s, world, cmd, events);
         return true; // gelenkt wird nie
@@ -671,7 +628,7 @@ export const rides: RideEngine = (vehicles) => {
   return {
     tick(s, world, events) {
       const riding = s.ride?.id;
-      for (const r of all) if (!riding || r.id === riding) r.tick(s, world, events);
+      for (const r of all) if (!riding || r.id === riding || s.empty?.id === r.id) r.tick(s, world, events);
     },
     move(s, world, cmd, events) {
       for (const r of all) if (r.move(s, world, cmd, events)) return true;

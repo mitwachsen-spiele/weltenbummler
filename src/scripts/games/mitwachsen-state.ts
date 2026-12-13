@@ -94,6 +94,7 @@ export type State = Omit<Progress, 'position'> & {
   still: number; // Takte, die die Figur auf demselben Feld steht: jeder Schritt setzt ihn auf 0 (nicht gespeichert; Torplatte)
   held?: readonly [number, number]; // gespeicherte Position, solange ein Welt-Paket fehlt: bleibt im Spielstand (Abschnitt „Welt-Pakete“)
   ride?: Ride; // laufende Fahrt mit einem Fahrzeug (nicht gespeichert; Regeln aus dem Welt-Paket, `WorldRules.ride`)
+  empty?: Ride; // eine Rundfahrt fährt leer ihre Runde zu Ende, nachdem die Figur per Antippen ausstieg (#168 Aufgabe C5; nicht gespeichert)
   deck?: OnDeck; // oben auf der Ebene eines Fahrzeugs (der Seilzug auf die Krone des Riesenbaums, #161 Aufgabe B3; Schritte regelt die Fahr-Engine; nicht gespeichert)
   rideDue: number; // Takt, ab dem das Fahrzeug erscheint, danach: herbeigetrabt bzw. angestoßen (-1: nie; nicht gespeichert)
   nudged?: { id: RideId; at: number }; // zuletzt angestoßenes Fahrzeug, das nicht von selbst erscheint (Zug), und wann (nicht gespeichert)
@@ -332,6 +333,7 @@ export function step(
     portals: [...state.portals],
     picked: { ...state.picked },
     ride: state.ride && { ...state.ride, greeted: [...state.ride.greeted] },
+    empty: copied(state.empty),
   };
   const events: GameEvent[] = [];
   // Stehzeit (Torplatte): Es zählen nur Takte ohne gedrückten Pfeil; jede Eingabe setzt sie auf 0, und nur Eingaben
@@ -384,6 +386,9 @@ export function step(
 function keepLamp(s: State, world: World) {
   if (s.lamp && world.realm(s.player.x, s.player.y) !== s.lamp) delete s.lamp;
 }
+
+/** Eigene Kopie einer leeren Fahrt (die Fahr-Engine ändert sie je Takt), sonst undefined */
+const copied = (r: Ride | undefined): Ride | undefined => r && { ...r };
 
 function tick(s: State, world: World, events: GameEvent[], ride?: RideRules) {
   s.tick++;

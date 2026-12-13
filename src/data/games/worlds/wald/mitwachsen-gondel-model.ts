@@ -146,17 +146,18 @@ const cap = (gold: boolean): Part[] => {
  */
 export const ROPE = { z: STEM_TOP + 0.5, clamp: 0.2 } as const;
 /** Der Bügel: vom Stiel hinauf an die Klemme um das Seil (immer, auch auf der Station: Sie hängt immer am Seil) */
-const ROPE_PARTS: readonly Part[] = [
-  [-0.02, -0.02, STEM_TOP, 0.04, 0.04, ROPE.z - STEM_TOP, GONDEL_COLORS.rope, GONDEL_COLORS.rope],
-  [
-    -ROPE.clamp / 2,
-    -ROPE.clamp / 2,
-    ROPE.z - ROPE.clamp / 2,
-    ROPE.clamp,
-    ROPE.clamp,
-    ROPE.clamp,
-    ...GONDEL_COLORS.stem,
-  ],
+const HANGER: Part = [-0.02, -0.02, STEM_TOP, 0.04, 0.04, ROPE.z - STEM_TOP, GONDEL_COLORS.rope, GONDEL_COLORS.rope];
+/** Die Klemme um das Seil, um ihre Mitte (so sitzt sie auch allein am Seil, wenn die Gondel hinabsinkt) */
+export const CLAMP: readonly Part[] = [
+  [-ROPE.clamp / 2, -ROPE.clamp / 2, -ROPE.clamp / 2, ROPE.clamp, ROPE.clamp, ROPE.clamp, ...GONDEL_COLORS.stem],
+];
+/**
+ * Ein Stück Seil, an dem die Gondel zum Aussteigen per Antippen (#168 Aufgabe C5) von der Klemme hinabsinkt: so dünn wie
+ * der Bügel, `DROP` hoch; so viele übereinander, wie die Gondel tiefer hängt
+ */
+export const DROP = 0.5;
+export const DROP_PARTS: readonly Part[] = [
+  [-0.02, -0.02, 0, 0.04, 0.04, DROP, GONDEL_COLORS.rope, GONDEL_COLORS.rope],
 ];
 
 /** Glitzi sitzt vorn oben auf dem Eichelhut (`RideSpec.perch`, `RideBody.spare`): verkleinert, vor dem Stiel */
@@ -168,15 +169,16 @@ const FIGURE: readonly Part[] = figureParts(LOOK)
   .map(([f, r, z, ...rest]): Part => [f, r, z + 0.06, ...rest]);
 
 /**
- * Die Eichelgondel: goldener Rand am Hut bis zur ersten Fahrt (`gold`), die Figur darin (`rider`), immer der Bügel mit
- * der Klemme am Seil
+ * Die Eichelgondel: goldener Rand am Hut bis zur ersten Fahrt (`gold`), die Figur darin (`rider`), immer der Bügel, und
+ * die Klemme am Seil, außer sie sinkt gerade hinab (`low`, Aussteigen per Antippen: Die Klemme bleibt oben am Seil)
  */
-export const gondelParts = (k: { gold?: boolean; rider?: boolean }): Part[] => [
+export const gondelParts = (k: { gold?: boolean; rider?: boolean; low?: boolean }): Part[] => [
   ...BODY_PARTS,
   ...WINDOWS,
   ...cap(!!k.gold),
   ...(k.rider ? FIGURE : []),
-  ...ROPE_PARTS,
+  HANGER,
+  ...(k.low ? [] : CLAMP.map(([f, r, z, ...rest]): Part => [f, r, z + ROPE.z, ...rest])),
 ];
 
 /** Maße der Gondel: halbe Breite (samt Hut), Oberkante der Wand, Unterkante und Oberkante des Huts, Stiel */

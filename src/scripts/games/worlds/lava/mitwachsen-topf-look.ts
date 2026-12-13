@@ -35,7 +35,7 @@ import {
 import { DIGITS } from '../../../../data/games/mitwachsen-digits';
 import { DIRS } from '../../../../lib/games/front';
 import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
-import { parked } from '../../mitwachsen-ride-kit';
+import { parked, runOf } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import { ridePos } from '../../../../lib/games/glide-clock';
@@ -284,22 +284,30 @@ function progressOf(ride: Ride | undefined, len: number, at: RideAt): number {
  * Der Topf bei Fortschritt `p`: Lage auf der Runde, goldener Rand bis zur ersten Fahrt (nur solange das Kind einsteigen
  * kann), Figur und Glitzis Platz (`spare`) nur mit ihr
  */
-function potBody(state: State, world: World, r: RideRoute, ride: Ride | undefined, p: number, at: RideAt): RideBody {
+function potBody(
+  state: State,
+  world: World,
+  r: RideRoute,
+  ride: Ride | undefined,
+  p: number,
+  at: RideAt,
+  rider = !!ride,
+): RideBody {
   const spot = along(world, r, p, at);
   const look = {
     gold: !ride && !state.ride && !ridden(state.packs, TOPF) && !state.dozing?.includes(TOPF),
-    rider: !!ride,
+    rider,
     shut: !ride && !!at.asleep?.includes(TOPF), // Gute Nacht am Kachelofen-Bett: „klapp“, der Deckel ist zu (Aufgabe 10)
   };
   const k = `${TOPF_ID}:${+look.gold}${+look.rider}${look.shut ? ':zu' : ''}`;
-  const pillion = !!ride && state.animals.some((a) => a.aboard); // Glitzi auf dem Deckelknauf
+  const pillion = rider && state.animals.some((a) => a.aboard); // Glitzi auf dem Deckelknauf
   return {
     id: TOPF_ID,
     key: k,
     ...spot,
     parts: model(k, () => topfParts(look)),
     foot: 0, // er schwimmt: kein Fleck auf der Lava
-    ...(ride && { seat: true as const, ...(pillion && { spare: TOPF_SPARE }) }),
+    ...(rider && { seat: true as const, ...(pillion && { spare: TOPF_SPARE }) }),
   };
 }
 
@@ -311,7 +319,8 @@ function potBody(state: State, world: World, r: RideRoute, ride: Ride | undefine
  */
 export function topfBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
   const r = topfRoute(world);
-  const ride = state.ride?.id === TOPF ? state.ride : undefined;
+  const run = runOf(state, TOPF); // mit der Figur oder leer nach dem Aussteigen per Antippen (#168 Aufgabe C5)
+  const ride = run?.ride;
   if (!r || (!ride && world.realm(state.player.x, state.player.y) !== 'lava')) return [];
   if (!ride) {
     const wal = walBodies(state, world, at);
@@ -320,7 +329,8 @@ export function topfBodies(state: State, world: World, at: RideAt): readonly Rid
       : [...wal, ...chosen(state, world)];
   }
   const p = progressOf(ride, r.path.length - 1, at);
-  const body = potBody(state, world, r, ride, p, at);
+  const body = potBody(state, world, r, ride, p, at, run.rider);
+  if (!run.rider) return [body, ...walBodies(state, world, at)]; // leer: still weiter, ohne Höhepunkte
   const mark = markAt(at.reduced ? ride.pos : p, marksOf(world)); // die Ziffer auch zwischen den festen Bildern
   const wal = walBodies(state, world, at, { x: body.x, y: body.y, ...(mark && { mark }) });
   return mark ? [body, ...wal, ...highlight(world, body, mark, at)] : [body, ...wal];

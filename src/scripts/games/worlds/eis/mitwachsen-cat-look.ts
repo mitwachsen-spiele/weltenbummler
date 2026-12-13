@@ -12,7 +12,7 @@ import type { Point } from '../../../../data/games/mitwachsen';
 import { CAT_COLORS, CAT_SIGN, catParts } from '../../../../data/games/worlds/eis/mitwachsen-cat-model';
 import type { Cell } from '../../mitwachsen-cell';
 import type { RideEvent } from '../../mitwachsen-pack-types';
-import { parked } from '../../mitwachsen-ride-kit';
+import { parked, runOf } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import { ridePos } from '../../../../lib/games/glide-clock';
@@ -72,7 +72,9 @@ function along(path: readonly Point[], p: number, world: World, glide: boolean) 
 export function catBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
   const r = catRoute(world);
   if (!r) return [];
-  const ride = state.ride?.id === CAT ? state.ride : undefined;
+  // mit der Figur oder leer nach dem Aussteigen per Antippen (#168 Aufgabe C5)
+  const run = runOf(state, CAT);
+  const ride = run?.ride;
   if (!ride && !parked(CAT_SPEC, r, state, world)) return [];
   let p = 0;
   if (ride) {
@@ -80,11 +82,12 @@ export function catBodies(state: State, world: World, at: RideAt): readonly Ride
     if (at.reduced && p < r.path.length - 1) p = Math.floor(ride.pos / JUMP) * JUMP;
   }
   const spot = along(r.path, p, world, !at.reduced && !!ride); // am Halt ohne Fahrt wie bisher genau auf dem Feld
+  const rider = !!run?.rider;
   const look = {
     lit: !!ride || at.lit,
     // goldener Tritt bis zur ersten Fahrt, nur solange das Kind einsteigen kann
     gold: !ride && !state.ride && !ridden(state.packs, CAT) && !state.dozing?.includes(CAT),
-    rider: !!ride,
+    rider,
   };
   const k = `${CAT_ID}:${+look.lit}${+look.gold}${+look.rider}`;
   const sign = r.seats.home.at(-1);
@@ -102,7 +105,7 @@ export function catBodies(state: State, world: World, at: RideAt): readonly Ride
           },
         ]
       : []),
-    { id: CAT_ID, key: k, ...spot, parts: model(k, look), ...(ride && { seat: true as const }) },
+    { id: CAT_ID, key: k, ...spot, parts: model(k, look), ...(rider && { seat: true as const }) },
   ];
 }
 

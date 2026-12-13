@@ -28,6 +28,7 @@ import { lapsIn, type RideRoute, type Rider, type Vehicle } from '../../mitwachs
 import type { Sight } from '../../mitwachsen-sight';
 import { standHeight, type World } from '../../mitwachsen-world';
 import { decoCells } from './mitwachsen-wald-orte';
+import { RIESEN_HULL, riesenCentre } from './mitwachsen-wald-baum-look';
 
 /** Kennung der Eichelgondel in `RIDES` */
 export const KRONE = 'krone';
@@ -241,7 +242,32 @@ export const krone: Vehicle = {
   },
   laps: (s) => (s.late ? 1 : lapsIn(s.laps?.[KRONE])), // zur Bettzeit nur eine Runde (Aufgabe 8)
   pass,
+  offAt: (_, world, i) => {
+    const p = kroneRoute(world)?.path[i];
+    return !!p && landable(world, p);
+  },
 };
+
+/** So viele Felder um das Feld, auf dem sie zum Aussteigen per Antippen aufsetzt, steht kein Baum (#168 Aufgabe C5) */
+export const CLEAR = 2;
+
+/**
+ * Darf die Gondel zum Aussteigen per Antippen (#168 Aufgabe C5) auf das Feld `p` unter ihr hinab? Fester Boden ohne
+ * Wasser; darauf und rundherum nichts (kein Mast, kein Busch, kein Stein), im Umkreis von `CLEAR` Feldern kein Baum
+ * (sie sinkt an ihrem Bügel senkrecht hinab und streift keine Krone) und nicht unter der Krone des Riesenbaums
+ */
+export function landable(world: World, [x, y]: Point): boolean {
+  const c = world.cell(x, y);
+  if (c.ground === 'water' || standHeight(world, [], x, y) === null) return false;
+  const tree = riesenCentre(world);
+  if (tree && cheb([x, y], [tree[0], tree[1]]) <= RIESEN_HULL.x[1] + CLEAR) return false;
+  for (let dy = -CLEAR; dy <= CLEAR; dy++)
+    for (let dx = -CLEAR; dx <= CLEAR; dx++) {
+      const deco = world.cell(x + dx, y + dy).deco;
+      if (deco && (deco === 'tree' || deco === 'riesenstamm' || cheb([dx, dy], [0, 0]) <= 1)) return false;
+    }
+  return true;
+}
 
 /**
  * Bei jedem Schritt (`WorldRules.bump`, nie ein Halt): auf einer Baumscheibe so viele Runden (Ereignis `gondelzahl`,

@@ -209,6 +209,12 @@ export type Ride = {
   was?: number; // Fortschritt vor dem letzten Takt unterwegs: Von dort gleitet das Bild zum neuen (der Glutballon)
   before?: number; // Fortschritt vor dem vorletzten Takt: Das Bild läuft einen halben Takt hinterher (glide-clock.ts)
   held?: number; // Fortschritt, an dem es zuletzt unterwegs hielt (`Vehicle.hold`): Von dort fährt es sanft wieder an
+  /**
+   * Aussteigen per Antippen (#168 Aufgabe C5, nur Rundfahrten): Es hält am Fortschritt `at` (ein Feld der Runde), die
+   * Figur steigt auf `spot` aus; gebremst wird sanft über die letzten `d` Felder davor (`holdRamp`), über ebenso viele
+   * sinkt ein fliegendes Fahrzeug im Bild zum Boden und steigt danach leer wieder auf (`offDip` in mitwachsen-ride-kit.ts)
+   */
+  off?: { at: number; spot: Point; d: number };
 };
 
 /**

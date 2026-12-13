@@ -23,6 +23,7 @@ import {
 } from '../../../../data/games/worlds/grube/mitwachsen-funkel-model';
 import type { Cell } from '../../mitwachsen-cell';
 import type { RideEvent } from '../../mitwachsen-pack-types';
+import { runOf } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import { ridePos } from '../../../../lib/games/glide-clock';
@@ -78,7 +79,7 @@ function along(r: Pick<RideRoute, 'path'>, p: number, world: World, still: boole
  * dem Gang an den Halt (`DIG.roll`); bei reduzierter Bewegung steht es gleich am Halt
  */
 export function funkelAt(r: RideRoute, state: State, at: Pick<RideAt, 'frac' | 'reduced'>, world: World): number {
-  const ride = state.ride?.id === FUNKEL.id ? state.ride : undefined;
+  const ride = runOf(state, FUNKEL.id)?.ride; // mit der Figur oder leer nach dem Aussteigen per Antippen (#168 C5)
   if (!ride) return rollAt(r, state, at, world);
   const p = ridePos(ride, at);
   return at.reduced ? frameOf(gangOf(world, r), p, r.path.length - 1) : p;
@@ -111,13 +112,15 @@ const lightsOf = (state: State, riding: boolean) => (riding ? (state.ride?.laps 
 /**
  * Körper von Funkel je Bild: Lok, erster Wagen (mit der Figur während seiner Fahrt), zweiter Wagen; am Halt, solange die
  * Figur in der Grotte ist, oder unterwegs. Leer, solange der Gang nicht gegraben ist oder die Figur woanders ist. Nur
- * seine eigene Fahrt bewegt ihn und setzt die Figur hinein. `rang`: wann (ms, wie `at.now`) das Kind zu Fuß zuletzt
+ * seine eigene Fahrt bewegt ihn und setzt die Figur hinein; nach dem Aussteigen per Antippen fährt er leer weiter, mit
+ * Licht (#168 Aufgabe C5). `rang`: wann (ms, wie `at.now`) das Kind zu Fuß zuletzt
  * ein Klingeltor angestoßen hat; danach blinkt die Lampe am Halt `BLINK_MS` lang (bei reduzierter Bewegung leuchtet sie)
  */
 export function funkelBodies(state: State, world: World, at: RideAt, rang = -Infinity): readonly RideBody[] {
   const r = funkelRoute(world, state);
   if (!r) return [];
   const riding = state.ride?.id === FUNKEL.id;
+  const empty = state.empty?.id === FUNKEL.id; // fährt leer seine Runde zu Ende (Aussteigen per Antippen, #168 C5)
   if (!riding && world.realm(state.player.x, state.player.y) !== world.realm(...r.stops.home)) return [];
   const p = funkelAt(r, state, at, world);
   const dozing = !!state.dozing?.includes(FUNKEL.id);
@@ -128,7 +131,7 @@ export function funkelBodies(state: State, world: World, at: RideAt, rang = -Inf
   const gold = !ridden(state.packs, FUNKEL.id) && !dozing && !state.ride && !state.dig;
   const since = at.now - rang;
   const blink = !riding && since >= 0 && since < BLINK_MS && (at.reduced || Math.floor(since / BLINK_STEP) % 2 === 0);
-  const lit = riding || at.lit || blink || rolling(state);
+  const lit = riding || empty || at.lit || blink || rolling(state);
   const lights = lightsOf(state, riding);
   const kinds = [
     ['loco', p + 1],
@@ -136,7 +139,7 @@ export function funkelBodies(state: State, world: World, at: RideAt, rang = -Inf
     ['rear', p - 1],
   ] as const;
   return kinds.map(([kind, q]): RideBody => {
-    const spot = along(r, q, world, at.reduced || (!riding && p === 0));
+    const spot = along(r, q, world, at.reduced || (!riding && !empty && p === 0));
     const side = sideOf(world, spot);
     const look: FunkelLook =
       kind === 'loco'

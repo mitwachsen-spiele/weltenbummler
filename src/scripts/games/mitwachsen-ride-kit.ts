@@ -6,7 +6,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Der Schlitten“ und „Tok und die Bahn“, Fahren)
 
 import type { Point } from '../../data/games/mitwachsen';
-import { alwaysThere, type RideSpec } from '../../data/games/mitwachsen-rides';
+import { alwaysThere, type RideId, type RideSpec } from '../../data/games/mitwachsen-rides';
 import type { Ride } from './mitwachsen-pack-types';
 import { rank, ridden, stageOf } from './mitwachsen-ride-save';
 import type { End, RideRoute, Rider, Vehicle } from './mitwachsen-rider';
@@ -111,11 +111,12 @@ const alone = (spec: Pick<RideSpec, 'id' | 'ferry'>, s: Pick<Rider, 'docked'>, a
 export function parked(
   spec: Pick<RideSpec, 'id' | 'out' | 'slide' | 'ferry' | 'always'>,
   r: RideRoute,
-  s: Pick<Rider, 'packs' | 'ride' | 'player' | 'docked'>,
+  s: Pick<Rider, 'packs' | 'ride' | 'player' | 'docked' | 'empty'>,
   world: World,
 ): Parked | undefined {
   const stage = rankOf(spec, s.packs);
-  if (s.ride?.id === spec.id || stage < rank('bereit')) return undefined;
+  // fährt es (mit der Figur oder leer nach dem Aussteigen per Antippen, `Rider.empty`), steht es an keinem Halt
+  if (s.ride?.id === spec.id || s.empty?.id === spec.id || stage < rank('bereit')) return undefined;
   const at = stopsOf(r);
   const realm = world.realm(s.player.x, s.player.y);
   const home = realm === world.realm(...at.home.seat);
@@ -124,6 +125,35 @@ export function parked(
   const out = !!spec.out && stage >= rank(spec.out) && realm === world.realm(...at.out.seat);
   if (home && out) return at[s.docked?.[spec.id] ?? 'out'];
   return home ? at.home : out ? at.out : undefined;
+}
+
+/**
+ * Aussteigen per Antippen (#168 Aufgabe C5): So viele Takte seines Tempos (`Ride.speed`) bremst eine Rundfahrt bis zum
+ * Halt unterwegs (`Ride.off`), mindestens über ihr sanftes Anfahren (`RideRoute.ease`); so lang steigt ein fliegendes
+ * Fahrzeug danach leer wieder auf. Bei 8 Feldern je s (Gondel, Funkel, Topfboot) sind das gut 14 Felder, knapp 3 s
+ */
+export const BRAKE = 18;
+/** Über so viele Felder bremst eine Rundfahrt mit Tempo `speed` (Felder je Takt) zum Aussteigen per Antippen */
+export const brakeOf = (r: Pick<RideRoute, 'ease'>, speed: number): number => Math.max(r.ease ?? 0, speed * BRAKE);
+
+/**
+ * Fährt das Fahrzeug `id` gerade: mit der Figur (`Rider.ride`, `rider`) oder leer seine Runde zu Ende, nachdem sie per
+ * Antippen ausstieg (`Rider.empty`, #168 Aufgabe C5)? Das Bild zeichnet beides auf der Runde, die Figur nur im ersten
+ */
+export function runOf(s: Pick<Rider, 'ride' | 'empty'>, id: RideId): { ride: Ride; rider: boolean } | undefined {
+  if (s.ride?.id === id) return { ride: s.ride, rider: true };
+  return s.empty?.id === id ? { ride: s.empty, rider: false } : undefined;
+}
+
+/**
+ * Wie tief ein fliegendes Fahrzeug zum Aussteigen per Antippen gesunken ist, bei Fortschritt `p` im Bild: 0 auf seiner
+ * Höhe, 1 am Halt unterwegs (`Ride.off`), weich (wie `smoothstep`) über die `d` Felder davor und danach. Ohne Halt 0
+ */
+export function offDip(ride: Pick<Ride, 'off'>, p: number): number {
+  const o = ride.off;
+  if (!o) return 0;
+  const t = 1 - Math.abs(p - o.at) / o.d;
+  return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
 }
 
 /**
@@ -159,7 +189,7 @@ export function trotFrom(r: Pick<RideRoute, 'path'>, world: World, [sx, sy]: Poi
 export function bedSight(
   spec: Pick<RideSpec, 'id' | 'out' | 'slide' | 'ferry' | 'always'>,
   r: RideRoute,
-  s: Pick<Rider, 'packs' | 'ride' | 'player' | 'docked' | 'sleeping'>,
+  s: Pick<Rider, 'packs' | 'ride' | 'player' | 'docked' | 'sleeping' | 'empty'>,
   world: World,
 ): Parked | undefined {
   const [bx, by] = world.homes.lichtung.bed;
