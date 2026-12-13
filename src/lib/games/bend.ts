@@ -115,6 +115,8 @@ export const WINDOW = 8;
  */
 export const STEP = 0.25;
 export const EASE_WIN = 14;
+/** So eng (Halbmesser, Felder) darf der Bogen aus `bendLine` nirgends werden; enger ist ein Haken (`kinksOf`) */
+export const KINK = 0.3;
 
 /**
  * Die Treppe `g` geglättet: je Punkt zweimal das Mittel über `w` Punkte davor und danach; jenseits der Enden ist die
@@ -177,7 +179,7 @@ export function bendLine(g: readonly Square[], faults: Faults, pin?: number): La
     const pts = blend(levels, win);
     const curve = roundPath(pts, radius);
     const { path, arcs } = cellsAlong(curve);
-    const bad = faults(pts, curve, path);
+    const bad = [...faults(pts, curve, path), ...kinksOf(pts, curve)];
     if (!bad.length && same(path[0]!, g[0]!) && same(path.at(-1)!, g.at(-1)!)) return { curve, path, arcs };
     // um jede schlechte Stelle herum das Fenster weich schmaler: dort am meisten, nach `EASE_WIN` Punkten nicht mehr
     let changed = false;
@@ -193,6 +195,20 @@ export function bendLine(g: readonly Square[], faults: Faults, pin?: number): La
     if (radius <= LAST_BEND) return undefined;
     radius = LAST_BEND; // schon überall so schmal wie nötig: die Ecken enger runden
   }
+}
+
+/**
+ * Haken im Bogen: Stellen, an denen er sich auf `PROBE` Feldern stärker dreht als ein Bogen mit Halbmesser `KINK`
+ * (dicht gedrängte Punkte nach dem Mischen der Fenster werden sonst zu Bögen von Hundertsteln eines Felds, ein Knick
+ * im Bild); je Stelle der nächste Punkt in `pts`
+ */
+function kinksOf(pts: readonly Spot[], curve: Curve): number[] {
+  const bad: number[] = [];
+  for (let s = PROBE; s <= curve.length; s += PROBE) {
+    const p = curve.at(s);
+    if (Math.abs(wrap(p.yaw - curve.at(s - PROBE).yaw)) > PROBE / KINK) bad.push(nearestOf(pts, p.x, p.y));
+  }
+  return bad;
 }
 
 /** Index des Punkts von `pts`, der (x, y) am nächsten liegt (für `Faults`) */

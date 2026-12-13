@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   AROUND,
   BEND,
+  KINK,
   LAST_BEND,
   SLOW_WIDTH,
   SPAN,
@@ -174,6 +175,21 @@ describe('smoothLine und bendLine: die Treppe als Bogen', () => {
     expect(last).toBeLessThanOrEqual(LAST_BEND + 0.05);
     expect(BEND).toBeGreaterThan(LAST_BEND);
     expect(WINDOW).toBe(8);
+  });
+
+  it('kein Haken: Auch eine Kehre wird ein Bogen, nirgends enger als KINK', () => {
+    // nach Osten, eine Reihe tiefer zurück nach Westen: gemittelt drängen sich die Punkte in der Kehre
+    const g: Square[] = [
+      ...Array.from({ length: 9 }, (_, i): Square => [i, 0]),
+      ...Array.from({ length: 9 }, (_, i): Square => [8 - i, 1]),
+    ];
+    const laid = bendLine(g, () => [])!;
+    expect(laid.path[0]).toEqual([0, 0]);
+    expect(laid.path.at(-1)).toEqual([0, 1]);
+    let kink = 0;
+    for (let s = 0.05; s <= laid.curve.length; s += 0.05)
+      kink = Math.max(kink, Math.abs(wrap(laid.curve.at(s).yaw - laid.curve.at(s - 0.05).yaw)));
+    expect(0.05 / kink).toBeGreaterThanOrEqual(KINK);
   });
 
   it('nearestOf: der nächste Punkt', () => {
