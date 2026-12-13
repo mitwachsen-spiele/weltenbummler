@@ -1,0 +1,363 @@
+// Das gemeinsame Bogen-Modul (#175 Aufgabe D1, aus dem Traktor der Wald-Welt): Wegsuche über acht Nachbarn, die Treppe
+// zweimal gemittelt und an engen Stellen schmaler, Ecken als Bögen, langsamer in engen Kurven, Anhänger an der Deichsel,
+// der Bogen je Strecke und die Messung, ob eine Fahrt natürlich ist.
+import { describe, expect, it } from 'vitest';
+import {
+  AROUND,
+  BEND,
+  LAST_BEND,
+  SLOW_WIDTH,
+  SPAN,
+  TURN,
+  WIDE,
+  WINDOW,
+  arcOfBend,
+  bendFor,
+  bendLine,
+  boxOf,
+  hitchAt,
+  leadAt,
+  liftBend,
+  motionOf,
+  nearestOf,
+  paced,
+  pointAt,
+  rememberBend,
+  sharpAt,
+  smoothLine,
+  tightest,
+  treeFrom,
+  turnAt,
+  type Bend,
+  type Grid,
+  type Square,
+} from './bend';
+import { cellsAlong, isRound, roundPath, type Curve } from './curve';
+
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/** Offenes Feld ohne Hindernis, jedes Feld kostet 10 */
+const open: Grid = { step: () => true, cost: () => 10 };
+/** Eine Mauer bei x = 5 von y = -10 bis 3: Der Weg muss unten herum */
+const wall: Grid = {
+  step: (_, [x, y]) => !(x === 5 && y >= -10 && y <= 3),
+  cost: () => 10,
+};
+
+/** Eine Treppe aus Feldern: `n` nach Osten, dann `m` nach Süden (ein rechter Winkel) */
+const corner = (n: number, m: number): Square[] => [
+  ...Array.from({ length: n + 1 }, (_, i): Square => [i, 0]),
+  ...Array.from({ length: m }, (_, i): Square => [n, i + 1]),
+];
+
+describe('treeFrom: Wegsuche über acht Nachbarn', () => {
+  it('kennt die acht Nachbarn', () => {
+    expect(AROUND).toHaveLength(8);
+    expect(new Set(AROUND.map(([x, y]) => `${x},${y}`)).size).toBe(8);
+  });
+
+  it('geht schräg über freies Feld: Kosten 10 je Schritt, √2-mal schräg', () => {
+    const t = treeFrom([0, 0], boxOf([[0, 0]], 6), open);
+    expect(t.cost([3, 0])).toBe(30);
+    expect(t.cost([3, 3])).toBe(3 * Math.round(10 * Math.SQRT2));
+    expect(t.to([3, 3])).toEqual([
+      [0, 0],
+      [1, 1],
+      [2, 2],
+      [3, 3],
+    ]);
+  });
+
+  it('außerhalb des Rechtecks und ohne Weg: unendlich und leer', () => {
+    const t = treeFrom([0, 0], [0, 4, 0, 4], open);
+    expect(t.cost([9, 9])).toBe(Infinity);
+    expect(t.to([9, 9])).toEqual([]);
+  });
+
+  it('um eine Mauer herum, ohne eine Ecke zu schneiden; mit Ziel nur bis dorthin', () => {
+    const t = treeFrom([0, 0], [-2, 12, -12, 8], wall, [10, 0]);
+    const way = t.to([10, 0]);
+    expect(way[0]).toEqual([0, 0]);
+    expect(way.at(-1)).toEqual([10, 0]);
+    expect(way.some(([x, y]) => x === 5 && y >= -10 && y <= 3)).toBe(false);
+    // je Schritt ein Nachbar, schräg nur, wo beide Felder daneben gehen
+    way.slice(1).forEach(([x, y], i) => {
+      const [px, py] = way[i]!;
+      expect(Math.max(Math.abs(x - px), Math.abs(y - py))).toBe(1);
+      if (x !== px && y !== py) expect(wall.step([px, py], [x, py]) && wall.step([px, py], [px, y])).toBe(true);
+    });
+    expect(way.some(([, y]) => y >= 4)).toBe(true);
+  });
+
+  it('boxOf: Rechteck um die Felder, weiter um pad', () => {
+    expect(
+      boxOf(
+        [
+          [1, 5],
+          [-2, 3],
+        ],
+        2,
+      ),
+    ).toEqual([-4, 3, 1, 7]);
+  });
+});
+
+describe('smoothLine und bendLine: die Treppe als Bogen', () => {
+  it('smoothLine lässt Anfang und Ende, wo sie sind, und glättet die Ecke', () => {
+    const g = corner(10, 10);
+    const s = smoothLine(g, 4);
+    expect(s[0]).toEqual([0, 0]);
+    expect(s.at(-1)![0]).toBeCloseTo(10);
+    expect(s.at(-1)![1]).toBeCloseTo(10);
+    expect(Math.hypot(s[10]![0] - 10, s[10]![1])).toBeGreaterThan(1); // die Ecke ist abgeschnitten
+    expect(smoothLine(g, 0)).toEqual(g.map(([x, y]) => [x, y]));
+  });
+
+  it('bendLine auf freiem Feld: weiter Bogen, Felder Schritt für Schritt, Enden genau', () => {
+    const g = corner(20, 20);
+    const laid = bendLine(g, () => [])!;
+    expect(isRound(laid.curve)).toBe(true);
+    expect(laid.path[0]).toEqual([0, 0]);
+    expect(laid.path.at(-1)).toEqual([20, 20]);
+    laid.path.slice(1).forEach(([x, y], i) => {
+      const [px, py] = laid.path[i]!;
+      expect(Math.abs(x - px) + Math.abs(y - py)).toBe(1);
+    });
+    expect(tightest(laid.curve)).toBeGreaterThan(WIDE);
+    expect(laid.arcs[0]).toBe(0);
+    expect(laid.arcs.at(-1)).toBeCloseTo(laid.curve.length);
+  });
+
+  it('wo eine Stelle nicht passt, wird das Fenster dort schmaler und die Linie folgt der Treppe enger', () => {
+    const g = corner(20, 20);
+    // Kein Punkt der Linie darf mehr als 1,2 Felder neben der Treppe liegen (wie eine enge Gasse)
+    const near = (x: number, y: number) => Math.min(Math.abs(y), Math.abs(x - 20)) <= 1.2 || x > 20 || y < 0;
+    let calls = 0;
+    const laid = bendLine(g, (pts, curve) => {
+      calls++;
+      const bad: number[] = [];
+      for (let s = 0; s <= curve.length; s += 0.25) {
+        const p = curve.at(s);
+        if (!near(p.x, p.y)) bad.push(nearestOf(pts, p.x, p.y));
+      }
+      return bad;
+    })!;
+    expect(calls).toBeGreaterThan(1);
+    for (let s = 0; s <= laid.curve.length; s += 0.25) {
+      const p = laid.curve.at(s);
+      expect(near(p.x, p.y)).toBe(true);
+    }
+    expect(tightest(laid.curve)).toBeLessThan(tightest(bendLine(g, () => [])!.curve));
+  });
+
+  it('pin hält die Linie um einen Punkt auf der Treppe', () => {
+    const g = corner(20, 20);
+    const free = bendLine(g, () => [])!;
+    const pinned = bendLine(g, () => [], 20)!;
+    const gap = (c: Curve) => {
+      let d = Infinity;
+      for (let s = 0; s <= c.length; s += 0.05) d = Math.min(d, Math.hypot(c.at(s).x - 20, c.at(s).y));
+      return d;
+    };
+    expect(gap(pinned.curve)).toBeLessThan(gap(free.curve));
+    expect(gap(pinned.curve)).toBeLessThan(0.6);
+  });
+
+  it('geht es nirgends, undefined; erst danach werden die Ecken enger', () => {
+    let last = 0;
+    expect(
+      bendLine(corner(6, 6), (_, curve) => {
+        last = tightest(curve);
+        return [0];
+      }),
+    ).toBeUndefined();
+    expect(last).toBeLessThanOrEqual(LAST_BEND + 0.05);
+    expect(BEND).toBeGreaterThan(LAST_BEND);
+    expect(WINDOW).toBe(8);
+  });
+
+  it('nearestOf: der nächste Punkt', () => {
+    expect(
+      nearestOf(
+        [
+          [0, 0],
+          [5, 0],
+          [9, 9],
+        ],
+        6,
+        1,
+      ),
+    ).toBe(1);
+  });
+});
+
+describe('Tempo in Kurven: turnAt, tightest, sharpAt, paced', () => {
+  const g = corner(20, 20);
+  const tight = roundPath(
+    [
+      [0, 0],
+      [20, 0],
+      [20, 20],
+    ],
+    1.5,
+  );
+  const wide = roundPath(
+    [
+      [0, 0],
+      [20, 0],
+      [20, 20],
+    ],
+    8,
+  );
+  const straight = roundPath(
+    [
+      [0, 0],
+      [30, 0],
+    ],
+    4,
+  );
+
+  it('turnAt und tightest messen den Halbmesser', () => {
+    expect(tightest(tight)).toBeCloseTo(1.5, 1);
+    expect(tightest(wide)).toBeCloseTo(8, 0);
+    expect(tightest(straight)).toBe(Infinity);
+    expect(turnAt(straight, 10)).toBeCloseTo(0);
+    expect(turnAt(tight, 20 - 1.5 + (Math.PI * 1.5) / 4)).toBeCloseTo(SPAN / 1.5, 2);
+  });
+
+  it('sharpAt: enge Kurven als Fortschritt, je zwei Felder eine Stelle, mit Deichsel länger', () => {
+    const { arcs } = cellsAlong(tight);
+    const at = sharpAt(tight, arcs);
+    expect(at.length).toBeGreaterThan(0);
+    at.slice(1).forEach((v, i) => expect(v - at[i]!).toBeGreaterThanOrEqual(2));
+    expect(at.every((i) => Math.abs(i - 20) < 5)).toBe(true);
+    expect(sharpAt(wide, cellsAlong(wide).arcs)).toEqual([]);
+    expect(sharpAt(tight, arcs, 1.05).length).toBeGreaterThanOrEqual(at.length);
+  });
+
+  it('paced: gerade gleich der Länge, in engen Kurven gestreckt, so dreht es je Bild höchstens um TURN', () => {
+    const s = cellsAlong(straight);
+    const flat = paced(straight, s.arcs, []);
+    flat.forEach((v, i) => expect(v).toBeCloseTo(s.arcs[i]!));
+    const t = cellsAlong(tight);
+    const slow = sharpAt(tight, t.arcs);
+    const seen = paced(tight, t.arcs, slow);
+    expect(seen.at(-1)!).toBeGreaterThan(t.arcs.at(-1)!);
+    seen.slice(1).forEach((v, i) => expect(v).toBeGreaterThanOrEqual(seen[i]!));
+    // mitten in der Kurve ist ein Feld im Bild länger als auf der Geraden (dort langsamer)
+    const k = 20;
+    expect(seen[k + 1]! - seen[k]!).toBeGreaterThan(t.arcs[k + 1]! - t.arcs[k]!);
+    expect(paced(tight, t.arcs, slow, 1.05).at(-1)!).toBeGreaterThanOrEqual(seen.at(-1)! - 1e-9);
+    expect(TURN).toBeLessThan(0.1);
+    expect(SLOW_WIDTH).toBe(5);
+    void g;
+  });
+});
+
+describe('Anhänger an der Deichsel: pointAt, leadAt, hitchAt', () => {
+  const c = roundPath(
+    [
+      [0, 0],
+      [10, 0],
+      [10, 10],
+    ],
+    3,
+  );
+
+  it('pointAt: jenseits der Enden geradeaus weiter', () => {
+    expect(pointAt(c, -2)).toEqual({ x: -2, y: 0, yaw: 0 });
+    const end = pointAt(c, c.length + 1);
+    expect(end.x).toBeCloseTo(10);
+    expect(end.y).toBeCloseTo(11);
+  });
+
+  it('die Deichsel bleibt gleich lang, auch in der Kurve; der Anhänger schaut zum Zugfahrzeug', () => {
+    for (const back of [false, true])
+      for (let s = 0; s <= c.length; s += 0.5) {
+        const h = hitchAt(c, s, 1.05, back);
+        expect(Math.hypot(h.front.x - h.trailer.x, h.front.y - h.trailer.y)).toBeCloseTo(1.05, 3);
+        expect(h.trailerYaw).toBeCloseTo(Math.atan2(h.front.y - h.trailer.y, h.front.x - h.trailer.x));
+        expect(h.lead).toBeGreaterThanOrEqual(1.05 - 1e-6);
+      }
+    // rückwärts schaut das Zugfahrzeug zum Anfang
+    expect(Math.abs(wrap(hitchAt(c, 5, 1.05, true).front.yaw - Math.PI))).toBeLessThan(1e-6);
+    expect(leadAt(c, 3, 0, false)).toBe(0);
+  });
+});
+
+describe('Der Bogen je Strecke: rememberBend, bendFor, arcOfBend, liftBend', () => {
+  const curve = roundPath(
+    [
+      [0, 0],
+      [8, 0],
+    ],
+    4,
+  );
+  const { arcs } = cellsAlong(curve);
+
+  it('trägt nur Bögen aus roundPath ein und findet sie wieder', () => {
+    const owner = {};
+    expect(bendFor(owner)).toBeUndefined();
+    expect(rememberBend(owner, { curve, arcs })).toBe(owner);
+    expect(bendFor(owner)!.curve).toBe(curve);
+    const fake: Curve = { length: 1, at: () => ({ x: 0, y: 0, yaw: 0 }) };
+    expect(() => rememberBend({}, { curve: fake, arcs: [0, 1] })).toThrow(/roundPath/);
+  });
+
+  it('arcOfBend: vorwärts und rückwärts längs arcs, oder nach arcOf', () => {
+    const b: Bend = { curve, arcs };
+    expect(arcOfBend(b, 2)).toBeCloseTo(arcs[2]!);
+    expect(arcOfBend(b, 2, true)).toBeCloseTo(arcs[arcs.length - 3]!);
+    expect(arcOfBend({ ...b, arcOf: (p, back) => (back ? -p : p * 2) }, 3)).toBe(6);
+    expect(arcOfBend({ ...b, arcOf: (p, back) => (back ? -p : p * 2) }, 3, true)).toBe(-3);
+  });
+
+  it('liftBend: ein stiller Punkt aus roundPath, nur die Höhe', () => {
+    const b = liftBend([4, 5], 8, 3.6);
+    expect(isRound(b.curve)).toBe(true);
+    expect(b.curve.length).toBe(0);
+    expect(b.curve.at(0)).toMatchObject({ x: 4, y: 5 });
+    expect(b.arcs).toHaveLength(9);
+    expect(b.lift).toBe(3.6);
+    expect(motionOf(b, [0, 1, 2, 8])).toMatchObject({ kink: 0, turn: 0, jump: 0, back: 0, radius: Infinity });
+  });
+});
+
+describe('motionOf: fährt es natürlich?', () => {
+  const round = roundPath(
+    [
+      [0, 0],
+      [10, 0],
+      [10, 10],
+    ],
+    4,
+  );
+  const b: Bend = { curve: round, arcs: cellsAlong(round).arcs };
+  const frames = (n: number, step: number) => Array.from({ length: n }, (_, i) => i * step);
+
+  it('ein runder Bogen: kein Knick, Halbmesser wie gerundet, Drehung je Bild klein', () => {
+    const m = motionOf(b, frames(200, 0.1));
+    expect(m.kink).toBeLessThan(0.05 / 4 + 1e-3);
+    expect(m.radius).toBeGreaterThan(3.9);
+    expect(m.turn).toBeLessThan(0.05);
+    expect(m.jump).toBeLessThan(0.2);
+    expect(m.back).toBe(0);
+  });
+
+  it('ein rechter Winkel ohne Bogen ist ein Knick; zurück und Sprung werden gemessen', () => {
+    const sharp: Curve = {
+      length: 20,
+      at: (s) => (s <= 10 ? { x: s, y: 0, yaw: 0 } : { x: 10, y: s - 10, yaw: Math.PI / 2 }),
+    };
+    const k: Bend = { curve: sharp, arcs: Array.from({ length: 21 }, (_, i) => i) };
+    const m = motionOf(k, [0, 9.95, 10.05, 9, 15]);
+    expect(m.kink).toBeCloseTo(Math.PI / 2);
+    expect(m.radius).toBeLessThan(0.05);
+    expect(m.turn).toBeCloseTo(Math.PI / 2);
+    expect(m.back).toBeCloseTo(1.05);
+    expect(m.jump).toBeGreaterThan(5);
+    // rückwärts gefahren: Schritte zum Anfang hin sind vorwärts
+    expect(motionOf(k, [20, 15, 10], false).back).toBeCloseTo(5);
+    expect(motionOf(k, [0, 5, 10], true).back).toBe(0);
+  });
+});

@@ -15,7 +15,8 @@
 // Deckelknauf (`RideSpec.perch`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Topfboot)
 
-import { cellsAlong, roundPath, type Curve } from '../../../../lib/games/curve';
+import { bendFor, rememberBend, type Bend } from '../../../../lib/games/bend';
+import { cellsAlong, roundPath } from '../../../../lib/games/curve';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { LAVA } from '../../../../data/games/worlds/lava/mitwachsen-lava';
@@ -80,11 +81,9 @@ export const BEND = 5;
 /** Über so viele Felder fährt es sanft an und legt sanft an (`RideRoute.ease`) */
 export const EASE = 6;
 
-/** Der Bogen einer Runde und je Feld die Stelle darauf (`cellsAlong`); das Bild liest ihn (`topfBend`) */
-export type Bend = { curve: Curve; arcs: readonly number[] };
-const bends = new WeakMap<RideRoute, Bend>();
-/** Der Bogen, dem die Runde `r` folgt (undefined: keine Runde des Topfboots) */
-export const topfBend = (r: RideRoute): Bend | undefined => bends.get(r);
+export type { Bend } from '../../../../lib/games/bend';
+/** Der Bogen, dem die Runde `r` folgt (gemeinsames Bogen-Modul, `bendFor`, #175 D1; das Bild liest ihn) */
+export const topfBend = (r: RideRoute): Bend | undefined => bendFor(r);
 
 /**
  * Wegpunkte der Runde [quer, vom Tor weg]: eine Ellipse (`LAVA.topf.loop`) um die Mitte des Sees, vom vordersten Punkt
@@ -137,7 +136,7 @@ function buildRoute(world: World): RideRoute | null {
     seen: arcs,
     slow: { at: marksAt(path, at), width: LAVA.topf.slow },
   };
-  bends.set(r, { curve, arcs });
+  rememberBend(r, { curve, arcs }); // auf dem gemeinsamen Bogen-Modul (#175 D1)
   return r;
 }
 

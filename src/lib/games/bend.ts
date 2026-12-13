@@ -1,0 +1,403 @@
+// Das gemeinsame Bogen-Modul (#175 Aufgabe D1, aus dem Traktor der Wald-Welt, #147 Aufgabe 7) – rein, generisch, läuft im
+// Browser. Jedes Fahrzeug, Flugzeug und Reittier, mit dem die Figur reist, fährt darauf so natürlich wie der Traktor:
+// - Wegsuche über die acht Nachbarn (`treeFrom`, Kosten je Feld vom Aufrufer, schräg nur ohne Ecke zu schneiden);
+// - die Treppe der Felder zweimal gleitend gemittelt (`smoothLine`, Fenster `WINDOW`), wo es eng wird, weich schmaler
+//   (`bendLine`, Schritte `STEP`, über `EASE_WIN` Punkte), die Ecken als Kreisbögen (`roundPath` in curve.ts, Halbmesser
+//   `BEND`, zuletzt `LAST_BEND`) und auf Felder gelegt (`cellsAlong`);
+// - in engen Kurven langsamer (`sharpAt` für `RideRoute.slow`, `paced` für `RideRoute.seen`), so dreht es sich je Bild
+//   höchstens um `TURN`;
+// - Anhänger und Wagen folgen auf dem Bogen an einer Deichsel (`hitchAt`);
+// - je Strecke der Bogen, dem das Bild folgt (`rememberBend`, `bendFor`, `arcOfBend`): Wer hier eingetragen ist, fährt
+//   auf dem gemeinsamen Bogen; der Guard (src/scripts/games/mitwachsen-bogen-guard.test.ts) prüft das für jede `RideId`
+//   und misst, ob es natürlich fährt (`motionOf`: kein Knick, Krümmung und Drehung je Bild begrenzt).
+// Inhalte (welche Felder befahrbar sind, was ein Feld kostet, wann eine Linie nicht passt) kommen als Parameter.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Fahren auf dem Bogen“)
+
+import { arcAt, cellsAlong, isRound, roundPath, type Curve, type CurvePoint, type Spot } from './curve';
+import { wrap } from './facing';
+import { Heap } from './heap';
+import { GAIT, dip } from './ramp';
+
+/** Ein Feld (x, y) */
+export type Square = readonly [x: number, y: number];
+
+// ── Wegsuche ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Die acht Nachbarn: Die Wegsuche geht auch schräg, so liegt die Linie auf freiem Feld schon fast gerade */
+export const AROUND = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+  [1, 1],
+  [1, -1],
+  [-1, 1],
+  [-1, -1],
+] as const;
+
+/** Rechteck [x0, x1, y0, y1], in dem eine Wegsuche bleibt */
+export type Box = readonly [number, number, number, number];
+/** Rechteck um die Felder `ps`, `pad` Felder weiter */
+export const boxOf = (ps: readonly Square[], pad: number): Box => [
+  Math.min(...ps.map((p) => p[0])) - pad,
+  Math.max(...ps.map((p) => p[0])) + pad,
+  Math.min(...ps.map((p) => p[1])) - pad,
+  Math.max(...ps.map((p) => p[1])) + pad,
+];
+
+/**
+ * Was die Wegsuche über die Felder wissen muss: ob ein Schritt von `a` nach `b` geht (hin und zurück gleich) und was
+ * das Betreten von (x, y) kostet (ganze Zahlen, etwa Zehntel eines Felds; schräg zählt es √2-mal, gerundet)
+ */
+export type Grid = { step(a: Square, b: Square): boolean; cost(x: number, y: number): number };
+
+/** Günstigste Wege ab einem Feld: wie weit (Kosten) und welcher Weg von dort zu `p` führt (leer ohne Weg) */
+export type Tree = { cost(p: Square): number; to(p: Square): [number, number][] };
+
+/**
+ * Günstigste Wege ab `root` über die Felder von `grid` (je Schritt einer der acht Nachbarn, schräg nur, wo beide Felder
+ * daneben auch gehen: Er schneidet keine Ecke), innerhalb `box`; mit `goal` nur bis dorthin
+ */
+export function treeFrom(root: Square, box: Box, grid: Grid, goal?: Square): Tree {
+  const [x0, x1, y0, y1] = box;
+  const w = x1 - x0 + 1;
+  const inside = (x: number, y: number) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+  const id = (x: number, y: number) => (y - y0) * w + (x - x0);
+  const n = w * (y1 - y0 + 1);
+  const dist = new Float64Array(n).fill(Infinity);
+  const prev = new Int32Array(n).fill(-1);
+  const heap = new Heap();
+  dist[id(...root)] = 0;
+  heap.push(id(...root));
+  const stop = goal && inside(...goal) ? id(...goal) : -1;
+  while (heap.size) {
+    const top = heap.pop();
+    const i = top % n;
+    const d = (top - i) / n;
+    if (d > dist[i]!) continue;
+    if (i === stop) break;
+    const [x, y] = [x0 + (i % w), y0 + Math.floor(i / w)];
+    for (const [dx, dy] of AROUND) {
+      const [nx, ny] = [x + dx, y + dy];
+      if (!inside(nx, ny) || !grid.step([x, y], [nx, ny])) continue;
+      if (dx && dy && !(grid.step([x, y], [nx, y]) && grid.step([x, y], [x, ny]))) continue;
+      const j = id(nx, ny);
+      const nd = d + Math.round(grid.cost(nx, ny) * (dx && dy ? Math.SQRT2 : 1));
+      if (nd >= dist[j]!) continue;
+      dist[j] = nd;
+      prev[j] = i;
+      heap.push(nd * n + j);
+    }
+  }
+  const cost = (p: Square) => (inside(...p) ? dist[id(...p)]! : Infinity);
+  return {
+    cost,
+    to(p) {
+      if (cost(p) === Infinity) return [];
+      const out: [number, number][] = [];
+      for (let i = id(...p); i >= 0; i = prev[i]!) out.push([x0 + (i % w), y0 + Math.floor(i / w)]);
+      return out.reverse();
+    },
+  };
+}
+
+// ── Glätten und Runden ──────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Halbmesser, mit dem die Ecken der geglätteten Linie zu Bögen werden (Felder); geht es so nicht, enger (`LAST_BEND`) */
+export const BEND = 4;
+/** So eng rundet `bendLine` die Ecken zuletzt, wenn das Fenster überall schon so schmal wie nötig ist */
+export const LAST_BEND = 0.35;
+/** Halbe Breite des Fensters, mit dem die Treppe der Felder geglättet wird (zweimal das gleitende Mittel) */
+export const WINDOW = 8;
+/**
+ * Wird das Fenster an einer Stelle schmaler, dann um so viel (Punkte), und weich bis `EASE_WIN` Punkte daneben: in
+ * kleinen Schritten, so bleibt es an engen Stellen so breit wie möglich und die Kurve weit
+ */
+export const STEP = 0.25;
+export const EASE_WIN = 14;
+
+/**
+ * Die Treppe `g` geglättet: je Punkt zweimal das Mittel über `w` Punkte davor und danach; jenseits der Enden ist die
+ * Treppe am Ende gespiegelt (punktsymmetrisch), so bleiben Anfang und Ende genau, und es fährt dort gerade an
+ */
+export function smoothLine(g: readonly Spot[], w: number): [number, number][] {
+  const pass = (p: readonly Spot[]): [number, number][] => {
+    const n = p.length - 1;
+    const at = (k: number): Spot => {
+      if (k >= 0 && k <= n) return p[k]!;
+      const [a, b] = k < 0 ? [p[0]!, p[Math.min(n, -k)]!] : [p[n]!, p[Math.max(0, 2 * n - k)]!];
+      return [2 * a[0] - b[0], 2 * a[1] - b[1]];
+    };
+    return p.map((_, i) => {
+      let [sx, sy] = [0, 0];
+      for (let k = i - w; k <= i + w; k++) [sx, sy] = [sx + at(k)[0], sy + at(k)[1]];
+      return [sx / (2 * w + 1), sy / (2 * w + 1)];
+    });
+  };
+  return pass(pass(g));
+}
+
+/**
+ * Die Treppe je Punkt so stark geglättet, wie `win` sagt (0 … `WINDOW`, auch gebrochen: zwischen den beiden Glättungen
+ * daneben gemischt); `levels[w]` ist die Treppe mit Fenster w
+ */
+function blend(levels: readonly (readonly Spot[])[], win: readonly number[]): [number, number][] {
+  return win.map((w, i) => {
+    const lo = Math.floor(w);
+    const t = w - lo;
+    const a = levels[lo]![i]!;
+    const b = levels[Math.min(WINDOW, lo + 1)]![i]!;
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  });
+}
+
+/** Ein geschwungener Weg samt den Feldern darunter und je Feld der Stelle darauf (wie `cellsAlong`) */
+export type Laid = { curve: Curve; path: [number, number][]; arcs: number[] };
+
+/**
+ * Wo die Linie aus den geglätteten Punkten `pts`, ihr Bogen `curve` oder die Felder darunter `path` nicht passen: je
+ * Fehler der Index des Punkts in `pts`, an dem es klemmt (leer, wenn alles geht). Vom Aufrufer: befahrbarer Boden,
+ * Breite, Stufen
+ */
+export type Faults = (pts: readonly Spot[], curve: Curve, path: readonly Square[]) => number[];
+
+/**
+ * Geschwungene Linie aus der Treppe `g` (Felder, je eins neben dem vorigen, auch schräg): geglättet (`smoothLine`,
+ * `WINDOW`), zu Bögen gerundet (`BEND`) und auf Felder gelegt (`cellsAlong`). Wo `faults` eine Stelle meldet oder die
+ * Felder nicht genau an den Enden der Treppe beginnen und enden, wird das Fenster dort Schritt für Schritt (`STEP`)
+ * schmaler (bis auf die Treppe selbst), zuletzt werden die Ecken enger (`LAST_BEND`). `pin`: Um diesen Punkt ist das
+ * Fenster schmal (je zwei Punkte eins mehr), dort bleibt die Linie auf der Treppe. Undefined, wenn es nicht geht
+ */
+export function bendLine(g: readonly Square[], faults: Faults, pin?: number): Laid | undefined {
+  const levels = Array.from({ length: WINDOW + 1 }, (_, w) => smoothLine(g, w));
+  const win = g.map((_, i) => (pin === undefined ? WINDOW : Math.min(WINDOW, Math.abs(i - pin) / 2)));
+  const same = (a: Square, b: Square) => a[0] === b[0] && a[1] === b[1];
+  let radius = BEND;
+  for (;;) {
+    const pts = blend(levels, win);
+    const curve = roundPath(pts, radius);
+    const { path, arcs } = cellsAlong(curve);
+    const bad = faults(pts, curve, path);
+    if (!bad.length && same(path[0]!, g[0]!) && same(path.at(-1)!, g.at(-1)!)) return { curve, path, arcs };
+    // um jede schlechte Stelle herum das Fenster weich schmaler: dort am meisten, nach `EASE_WIN` Punkten nicht mehr
+    let changed = false;
+    for (const i of new Set(bad))
+      for (let j = Math.max(0, i - EASE_WIN); j <= Math.min(win.length - 1, i + 1 + EASE_WIN); j++) {
+        const cut = STEP * Math.max(0, 1 - Math.abs(j - i) / (EASE_WIN + 1));
+        if (win[j]! > 0 && cut > 0) {
+          win[j] = Math.max(0, win[j]! - cut);
+          changed = true;
+        }
+      }
+    if (changed) continue;
+    if (radius <= LAST_BEND) return undefined;
+    radius = LAST_BEND; // schon überall so schmal wie nötig: die Ecken enger runden
+  }
+}
+
+/** Index des Punkts von `pts`, der (x, y) am nächsten liegt (für `Faults`) */
+export function nearestOf(pts: readonly Spot[], x: number, y: number): number {
+  let best = 0;
+  pts.forEach((p, i) => {
+    if (Math.hypot(p[0] - x, p[1] - y) < Math.hypot(pts[best]![0] - x, pts[best]![1] - y)) best = i;
+  });
+  return best;
+}
+
+// ── Tempo in Kurven ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** So weit (Felder längs des Bogens) wird gemessen, wie stark der Bogen dreht: etwa ein Bild der Fahrt (50 ms bei 8 Feldern je s) */
+export const SPAN = 0.4;
+/** Kurven mindestens so weit (Halbmesser, Felder) fährt es ohne langsamer zu werden */
+export const WIDE = 4;
+/** Vor und hinter einer engen Kurve wird es über so viele Felder weich langsamer und wieder schneller (`RideRoute.slow`) */
+export const SLOW_WIDTH = 5;
+/** So weit (Bogenmaß) dreht es sich je Bild höchstens; so weit fährt es je Bild bei vollem Tempo (8 Felder je s, 20 Bilder) */
+export const TURN = 0.085;
+export const FRAME_STEP = 0.4;
+/** Über so viele Felder um eine enge Stelle herum wird es weich langsamer (`paced`) */
+const PACE_REACH = 6;
+
+/** Drehung des Bogens über `SPAN` Felder bis zur Stelle `s` (Bogenmaß) */
+export function turnAt(c: Curve, s: number): number {
+  const [p, q] = [c.at(s), c.at(Math.max(0, s - SPAN))];
+  return Math.abs(Math.atan2(Math.sin(p.yaw - q.yaw), Math.cos(p.yaw - q.yaw)));
+}
+
+/** Engster Halbmesser des Bogens (Felder), gemessen über je `SPAN` Felder */
+export function tightest(c: Curve): number {
+  let turn = 0;
+  for (let s = SPAN; s <= c.length; s += 0.1) turn = Math.max(turn, turnAt(c, s));
+  return turn > 0 ? SPAN / turn : Infinity;
+}
+
+/**
+ * Enge Kurven (Halbmesser unter `WIDE`) als Fortschritt auf der Strecke: jedes Feld, auf dem der Bogen dort liegt, auch
+ * `hitch` davor und dahinter (dort dreht das Zugfahrzeug vor dem Anhänger), je zwei Felder eine Stelle; so bleibt es
+ * durch die ganze Kurve langsam (`dip` nimmt die langsamste Stelle)
+ */
+export function sharpAt(c: Curve, arcs: readonly number[], hitch = 0): number[] {
+  const index = (s: number) => {
+    let i = 0;
+    while (i + 1 < arcs.length && arcs[i + 1]! <= s) i++;
+    return i;
+  };
+  const tight = new Set<number>();
+  for (let s = SPAN; s <= c.length; s += 0.1)
+    if (turnAt(c, s) > SPAN / WIDE)
+      for (const d of [-hitch, 0, hitch]) tight.add(index(Math.max(0, Math.min(c.length, s + d))));
+  const out: number[] = [];
+  for (const i of [...tight].sort((a, b) => a - b)) if (!out.length || i - out.at(-1)! >= 2) out.push(i);
+  return out;
+}
+
+/**
+ * Stelle im Bild je Feld für die Fahr-Engine (`RideRoute.seen`): die Länge längs des Bogens (`arcs`), in engen Kurven
+ * gestreckt, so fährt es dort langsamer (die Engine regelt das Tempo je Feld nach `seen`, `gait`, höchstens um `GAIT`).
+ * Je Feld so viel, dass es sich je Bild höchstens um `TURN` dreht, mit dem Langsamer an den engen Stellen (`slow`,
+ * `dip`) zusammen; weich über `PACE_REACH` Felder ringsum. `hitch`: So weit fährt das Zugfahrzeug vor dem Anhänger,
+ * auch wo es gerade dreht, hin wie zurück, fährt das Gespann langsam. Das Bild liest die Lage weiter aus `arcs`
+ */
+export function paced(c: Curve, arcs: readonly number[], slow: readonly number[], hitch = 0): number[] {
+  const n = arcs.length - 1;
+  const want = Array.from({ length: n }, (_, i) => {
+    let turn = 0;
+    for (
+      let s = Math.max(SPAN, arcs[i]! - SPAN - hitch);
+      s <= Math.min(c.length, arcs[i + 1]! + SPAN + hitch);
+      s += 0.1
+    )
+      turn = Math.max(turn, turnAt(c, s));
+    const need = turn > 0 ? Math.min(1, TURN / ((turn / SPAN) * FRAME_STEP)) : 1; // Anteil des Tempos, den die Kurve erlaubt
+    const g = Math.max(1 / GAIT, Math.min(1, need / dip(i + 0.5, slow, SLOW_WIDTH)));
+    return 1 / g;
+  });
+  const near = want.map((_, i) => Math.max(...want.slice(Math.max(0, i - PACE_REACH), i + PACE_REACH + 1)));
+  const soft = near.map((_, i) => {
+    const part = near.slice(Math.max(0, i - PACE_REACH), i + PACE_REACH + 1);
+    return part.reduce((a, b) => a + b, 0) / part.length;
+  });
+  const out = [0];
+  for (let i = 0; i < n; i++) out.push(out[i]! + (arcs[i + 1]! - arcs[i]!) * soft[i]!);
+  return out;
+}
+
+// ── Anhänger ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Lage auf dem Bogen bei der Stelle `s` (Felder ab dem Anfang); jenseits der Enden geradeaus weiter */
+export function pointAt(c: Curve, s: number): CurvePoint {
+  const len = c.length;
+  if (s >= 0 && s <= len) return c.at(s);
+  const end = c.at(s < 0 ? 0 : len);
+  const d = s < 0 ? s : s - len;
+  return { x: end.x + Math.cos(end.yaw) * d, y: end.y + Math.sin(end.yaw) * d, yaw: end.yaw };
+}
+
+/**
+ * Wie weit (Felder längs des Bogens) das Zugfahrzeug vor dem Anhänger an der Stelle `s` fährt: so weit, dass die
+ * Deichsel genau `hitch` lang bleibt (in der Kurve ist die Sehne kürzer als der Bogen, dort fährt es etwas weiter voraus)
+ */
+export function leadAt(c: Curve, s: number, hitch: number, back: boolean): number {
+  const at = pointAt(c, s);
+  let d = hitch;
+  for (let k = 0; k < 6; k++) {
+    const t = pointAt(c, back ? s - d : s + d);
+    const chord = Math.hypot(t.x - at.x, t.y - at.y);
+    if (chord < 1e-6 || Math.abs(chord - hitch) < 1e-4) break;
+    d = Math.min(2 * hitch, d * (hitch / chord));
+  }
+  return d;
+}
+
+/**
+ * Gespann an der Stelle `s` des Bogens: der Anhänger dort, das Zugfahrzeug voraus in Fahrtrichtung (Deichsel `hitch`,
+ * `leadAt`, rückwärts mit `back` und dann zum Ende hin gewendet); der Anhänger schaut zum Zugfahrzeug (`trailerYaw`)
+ */
+export function hitchAt(c: Curve, s: number, hitch: number, back: boolean) {
+  const trailer = pointAt(c, s);
+  const lead = leadAt(c, s, hitch, back);
+  const t = pointAt(c, back ? s - lead : s + lead);
+  const front = { ...t, yaw: back ? wrap(t.yaw + Math.PI) : t.yaw };
+  return { trailer, front, lead, trailerYaw: Math.atan2(front.y - trailer.y, front.x - trailer.x) };
+}
+
+// ── Der Bogen je Strecke ────────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Der Bogen, dem das Bild einer Strecke folgt: der Weg (`roundPath`) und je Feld der Strecke die Stelle darauf (`arcs`,
+ * wie `cellsAlong`). `arcOf`: Liest das Bild die Stelle anders (der Hebekran längs seiner sichtbaren Länge samt Heben),
+ * die Stelle bei Fortschritt `p` einer Fahrt, rückwärts mit `back`. `deck`: Der Weg steht still und das Fahrzeug fährt
+ * nur in die Höhe (der Seilzug am Stamm), so weit (Blöcke)
+ */
+export type Bend = {
+  curve: Curve;
+  arcs: readonly number[];
+  arcOf?: (p: number, back: boolean) => number;
+  lift?: number;
+};
+const bends = new WeakMap<object, Bend>();
+
+/**
+ * Trägt den Bogen `b` für die Strecke `owner` ein (für das Bild und den Guard). Nur ein Bogen aus `roundPath` (sonst
+ * ein Fehler: Wer hier steht, fährt auf dem gemeinsamen Bogen-Modul)
+ */
+export function rememberBend<T extends object>(owner: T, b: Bend): T {
+  if (!isRound(b.curve)) throw new Error('rememberBend: Der Bogen kommt nicht aus roundPath');
+  bends.set(owner, b);
+  return owner;
+}
+
+/** Der Bogen, dem die Strecke `owner` folgt (undefined: nicht auf dem gemeinsamen Bogen-Modul) */
+export const bendFor = (owner: object): Bend | undefined => bends.get(owner);
+
+/** Stelle auf dem Bogen `b` bei Fortschritt `p` einer Fahrt (Felder der Strecke), rückwärts mit `back` (vom Ende her) */
+export function arcOfBend(b: Bend, p: number, back = false): number {
+  if (b.arcOf) return b.arcOf(p, back);
+  const n = b.arcs.length - 1;
+  return arcAt(b.arcs, back ? n - p : p);
+}
+
+/** Vom Bogen-Modul geführter Weg in die Höhe: ein stiller Punkt (`roundPath` aus einem Punkt), Höhe `lift` */
+export function liftBend(at: Spot, steps: number, lift: number): Bend {
+  return { curve: roundPath([at], 0), arcs: Array.from({ length: steps + 1 }, () => 0), lift };
+}
+
+// ── Messen: fährt es natürlich? ─────────────────────────────────────────────────────────────────────────────────────
+
+/** So fein (Felder längs des Bogens) misst `motionOf` Knicke und Krümmung */
+export const PROBE = 0.05;
+
+/**
+ * Wie natürlich eine Fahrt auf dem Bogen ist, gemessen am Bogen selbst und an den Bildern einer Fahrt:
+ * - `kink`: größte Drehung des Bogens zwischen zwei Proben im Abstand `PROBE` (Bogenmaß; ein rechter Winkel wäre π/2);
+ * - `radius`: engster Halbmesser des Bogens (Felder, aus `kink`);
+ * - `turn`: größte Drehung des Kurses von einem Bild zum nächsten (Bogenmaß);
+ * - `jump`: weitester Sprung der Lage von einem Bild zum nächsten (Felder);
+ * - `back`: weitester Schritt zurück längs des Bogens (Felder; eine Fahrt geht nie zurück)
+ */
+export type Motion = { kink: number; radius: number; turn: number; jump: number; back: number };
+
+/**
+ * Misst die Fahrt auf dem Bogen `b`, deren Bilder an den Fortschritten `frames` stehen (Felder der Strecke, je Bild
+ * einer, in der Reihenfolge der Fahrt), rückwärts mit `back`
+ */
+export function motionOf(b: Bend, frames: readonly number[], back = false): Motion {
+  const c = b.curve;
+  let kink = 0;
+  for (let s = PROBE; s <= c.length + 1e-9; s += PROBE)
+    kink = Math.max(kink, Math.abs(wrap(c.at(Math.min(s, c.length)).yaw - c.at(s - PROBE).yaw)));
+  let [turn, jump, behind] = [0, 0, 0];
+  let last: (CurvePoint & { s: number }) | undefined;
+  for (const p of frames) {
+    const s = arcOfBend(b, p, back);
+    const q = { ...c.at(s), s };
+    if (last) {
+      const moved = Math.hypot(q.x - last.x, q.y - last.y);
+      jump = Math.max(jump, moved);
+      if (moved > 1e-9) turn = Math.max(turn, Math.abs(wrap(q.yaw - last.yaw)));
+      behind = Math.max(behind, back ? q.s - last.s : last.s - q.s);
+    }
+    last = q;
+  }
+  return { kink, radius: kink > 0 ? PROBE / kink : Infinity, turn, jump, back: behind };
+}

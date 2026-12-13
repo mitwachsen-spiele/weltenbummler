@@ -3,7 +3,7 @@
 // Strohfleck, auf der Lichtung daneben der Strohballen; der Anhänger (darin die Figur, vorn auf der Bordwand Glitzi) und
 // vor ihm der Traktor (auf dem Dach der alte Specht) am Halt der Gegend der Figur oder unterwegs. Unterwegs folgen beide
 // dem Bogen der Strecke (`traktorBend`): der Anhänger an der Stelle der Fahrt, der Traktor eine Deichsel (`HITCH`)
-// voraus (`leadAt`), der Anhänger schaut immer zum Traktor (so läuft er in der Kurve hinterher), zwischen den Takten
+// voraus (`hitchAt` im Bogen-Modul), der Anhänger schaut immer zum Traktor (so läuft er in der Kurve hinterher), zwischen den Takten
 // gleitend wie die Regeln fahren (`ridePos`), die Höhe sanft über Stufen (`smoothRamp`), bei reduzierter Bewegung in
 // ruhigen Sprüngen (`JUMP`). Am Halt steht der Traktor vor dem Anhänger in der Richtung der nächsten Fahrt; nach dem
 // Ankommen schwenkt er in `TURN_TICKS` Takten um den Anhänger herum dorthin (wendet, statt zu springen), auf der Seite
@@ -14,6 +14,7 @@
 // leise und tief.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“, Traktor)
 
+import { hitchAt, pointAt as pointOn } from '../../../../lib/games/bend';
 import { arcAt } from '../../../../lib/games/curve';
 import { PER, faceAt, faces, wrap } from '../../../../lib/games/facing';
 import type { Dir } from '../../../../lib/games/front';
@@ -71,14 +72,8 @@ const cheb = (a: Point, b: Point) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[
 /** Der Traktor fährt gerade selbst */
 const own = (state: Pick<State, 'ride'>) => (state.ride?.id === TRAKTOR ? state.ride : undefined);
 
-/** Lage auf dem Bogen bei der Stelle `s` (Felder ab `home`); jenseits der Enden geradeaus weiter */
-function pointAt(b: Bend, s: number): { x: number; y: number; yaw: number } {
-  const len = b.curve.length;
-  if (s >= 0 && s <= len) return b.curve.at(s);
-  const end = b.curve.at(s < 0 ? 0 : len);
-  const d = s < 0 ? s : s - len;
-  return { x: end.x + Math.cos(end.yaw) * d, y: end.y + Math.sin(end.yaw) * d, yaw: end.yaw };
-}
+/** Lage auf dem Bogen bei der Stelle `s` (Felder ab `home`); jenseits der Enden geradeaus weiter (`pointAt` im Bogen-Modul) */
+const pointAt = (b: Bend, s: number) => pointOn(b.curve, s);
 
 /** Fortschritt (Feld der Strecke, gebrochen) an der Stelle `s` des Bogens */
 function progressAt(arcs: readonly number[], s: number): number {
@@ -132,31 +127,12 @@ function facesOf(b: Bend, back: boolean): Look {
 }
 
 /**
- * Wie weit (Felder längs des Bogens) der Traktor vor dem Anhänger an der Stelle `s` fährt: so weit, dass die Deichsel
- * genau `HITCH` lang bleibt (in der Kurve ist die Sehne kürzer als der Bogen, dort fährt er etwas weiter voraus)
- */
-function leadAt(b: Bend, s: number, back: boolean): number {
-  const at = pointAt(b, s);
-  let d = HITCH;
-  for (let k = 0; k < 6; k++) {
-    const t = pointAt(b, back ? s - d : s + d);
-    const chord = Math.hypot(t.x - at.x, t.y - at.y);
-    if (chord < 1e-6 || Math.abs(chord - HITCH) < 1e-4) break;
-    d = Math.min(2 * HITCH, d * (HITCH / chord));
-  }
-  return d;
-}
-
-/**
- * Anhänger an der Stelle `s` des Bogens, der Traktor voraus in Fahrtrichtung (Deichsel `HITCH`, `leadAt`); der Anhänger
- * schaut zum Traktor
+ * Anhänger an der Stelle `s` des Bogens, der Traktor voraus in Fahrtrichtung (Deichsel `HITCH`, `hitchAt` im
+ * Bogen-Modul: so weit voraus, dass die Deichsel genau `HITCH` lang bleibt); der Anhänger schaut zum Traktor
  */
 function poseAt(b: Bend, s: number, back: boolean) {
-  const trailer = pointAt(b, s);
-  const lead = leadAt(b, s, back);
-  const t = pointAt(b, back ? s - lead : s + lead);
-  const tractor = { ...t, yaw: back ? wrap(t.yaw + Math.PI) : t.yaw };
-  return { trailer, tractor, lead, trailerYaw: Math.atan2(tractor.y - trailer.y, tractor.x - trailer.x) };
+  const { trailer, front, lead, trailerYaw } = hitchAt(b.curve, s, HITCH, back);
+  return { trailer, tractor: front, lead, trailerYaw };
 }
 
 /** Kurs zum Winkel als Blickrichtung in 2D (ohne Hysterese) */

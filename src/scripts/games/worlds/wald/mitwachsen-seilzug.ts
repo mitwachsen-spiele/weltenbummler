@@ -14,6 +14,7 @@
 // Korbrand (`RideSpec.perch`), oben auf der Krone fliegt er neben dem Kind (worlds/wolken/mitwachsen-drache.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“, Seilzug und begehbare Krone)
 
+import { liftBend, rememberBend } from '../../../../lib/games/bend';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { WALD } from '../../../../data/games/worlds/wald/mitwachsen-wald';
@@ -116,18 +117,22 @@ function buildRoute(world: World): RideRoute | null {
   if (!s || !deck || !topExits(world).length) return null;
   const rise = deck.z - s.floor;
   const seats = footSeats(world);
-  return {
-    path: Array.from({ length: STEPS + 1 }, () => s.at),
-    stops: { home: s.at, out: s.at },
-    shed: [],
-    seats: { home: seats, out: seats }, // folgende Tiere warten unten (oben ist nur die Figur)
-    on: new Set([key(...s.at)]),
-    solo: true,
-    air: true, // schwebt: Die Figur steht in den Regeln auf dem Feld, die Höhe kennt nur das Bild
-    ease: EASE,
-    seen: Array.from({ length: STEPS + 1 }, (_, i) => (rise * i) / STEPS),
-    deck,
-  };
+  // auf dem gemeinsamen Bogen-Modul (#175 D1): ein stiller Punkt am Loch, nur die Höhe ändert sich (`liftBend`)
+  return rememberBend<RideRoute>(
+    {
+      path: Array.from({ length: STEPS + 1 }, () => s.at),
+      stops: { home: s.at, out: s.at },
+      shed: [],
+      seats: { home: seats, out: seats }, // folgende Tiere warten unten (oben ist nur die Figur)
+      on: new Set([key(...s.at)]),
+      solo: true,
+      air: true, // schwebt: Die Figur steht in den Regeln auf dem Feld, die Höhe kennt nur das Bild
+      ease: EASE,
+      seen: Array.from({ length: STEPS + 1 }, (_, i) => (rise * i) / STEPS),
+      deck,
+    },
+    liftBend(s.at, STEPS, rise),
+  );
 }
 
 /** Höhe des Korbbodens über dem Boden am Fuß bei Fortschritt `p` einer Fahrt nach `to` (hinunter rückwärts) */

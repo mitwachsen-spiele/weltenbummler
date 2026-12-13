@@ -14,6 +14,7 @@
 // Kugel an der Spitze des Arms (`RideSpec.perch`). Bild und Ton: mitwachsen-kran-look.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Hebekran)
 
+import { rememberBend } from '../../../../lib/games/bend';
 import { cellsAlong, roundPath, type Curve } from '../../../../lib/games/curve';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
@@ -114,7 +115,10 @@ function buildLift(world: World): Lift | null {
     air: true,
     ease: EASE,
   };
-  return { r, curve, arcs, mast, floor, from, to, table: len };
+  const lift: Lift = { r, curve, arcs, mast, floor, from, to, table: len };
+  // auf dem gemeinsamen Bogen-Modul (#175 D1): Das Bild geht längs der sichtbaren Länge samt Heben (`arcOfLift`)
+  rememberBend(r, { curve, arcs, arcOf: (p, back) => arcOfLift(lift, p, back ? 'home' : 'out') });
+  return lift;
 }
 
 /**

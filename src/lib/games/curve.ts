@@ -16,6 +16,15 @@ export type CurvePoint = { x: number; y: number; yaw: number };
 /** Ein geschwungener Weg: Länge (Felder längs des Bogens) und Lage samt Kurs bei Bogenlänge `s` (außerhalb am Ende) */
 export type Curve = { length: number; at(s: number): CurvePoint };
 
+const rounds = new WeakSet<Curve>();
+/** Kommt der Weg `c` aus `roundPath` (Geraden und Kreisbögen, der Kurs springt nirgends)? Das Bogen-Modul (bend.ts) nimmt nur solche */
+export const isRound = (c: Curve): boolean => rounds.has(c);
+/** Merkt `c` als Weg aus `roundPath` */
+function round(c: Curve): Curve {
+  rounds.add(c);
+  return c;
+}
+
 type Piece =
   | { line: true; x: number; y: number; dx: number; dy: number; len: number }
   | { line: false; cx: number; cy: number; r: number; a0: number; sweep: number; len: number };
@@ -37,7 +46,7 @@ export function roundPath(points: readonly Spot[], radius: number): Curve {
   const n = pts.length;
   if (n < 2) {
     const [x, y] = pts[0] ?? [0, 0];
-    return { length: 0, at: () => ({ x, y, yaw: Math.PI / 2 }) };
+    return round({ length: 0, at: () => ({ x, y, yaw: Math.PI / 2 }) });
   }
   const seg = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i]![0], p[1] - pts[i]![1]));
   const dirs = pts.slice(1).map((p, i) => unit(p[0] - pts[i]![0], p[1] - pts[i]![1]));
@@ -85,7 +94,7 @@ export function roundPath(points: readonly Spot[], radius: number): Curve {
     total += q.len;
   }
   const end = { x: last[0], y: last[1], yaw: Math.atan2(dirs[n - 2]![1], dirs[n - 2]![0]) };
-  return {
+  return round({
     length: total,
     at(s) {
       if (!pieces.length || s >= total) return end;
@@ -103,7 +112,7 @@ export function roundPath(points: readonly Spot[], radius: number): Curve {
         yaw: wrap(ang + (Math.sign(piece.sweep) * Math.PI) / 2),
       };
     },
-  };
+  });
 }
 
 /** So fein (Felder längs des Bogens) tastet `cellsAlong` den Bogen ab */

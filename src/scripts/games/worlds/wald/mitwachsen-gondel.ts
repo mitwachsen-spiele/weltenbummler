@@ -15,7 +15,8 @@
 // die jungen Spechte vorn am Stamm, 3 Rehkitz und Frischling auf der Lichtung).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“, Eichelgondel)
 
-import { cellsAlong, roundPath, type Curve } from '../../../../lib/games/curve';
+import { bendFor, rememberBend, type Bend } from '../../../../lib/games/bend';
+import { cellsAlong, roundPath } from '../../../../lib/games/curve';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { WALD } from '../../../../data/games/worlds/wald/mitwachsen-wald';
@@ -61,11 +62,9 @@ export function waldField(world: World): ((u: number, v: number) => Point) | und
   ];
 }
 
-/** Der Bogen der Runde und je Feld die Stelle darauf (`cellsAlong`); das Bild liest ihn (`kroneBend`) */
-export type Bend = { curve: Curve; arcs: readonly number[] };
-const bends = new WeakMap<RideRoute, Bend>();
-/** Der Bogen, dem die Runde `r` folgt (undefined: keine Runde der Eichelgondel) */
-export const kroneBend = (r: RideRoute): Bend | undefined => bends.get(r);
+export type { Bend } from '../../../../lib/games/bend';
+/** Der Bogen, dem die Runde `r` folgt (gemeinsames Bogen-Modul, `bendFor`, #175 D1; das Bild liest ihn) */
+export const kroneBend = (r: RideRoute): Bend | undefined => bendFor(r);
 
 /** Darf ein folgendes Tier hier an der Station warten? Begehbar, frei, in der Wald-Welt */
 const seatable = (world: World, c: Cell, x: number, y: number) =>
@@ -125,7 +124,7 @@ function buildRoute(world: World): RideRoute | null {
     seen: arcs,
     slow: { at: marksAt(path, at), width: WALD.gondel.slow },
   };
-  bends.set(r, { curve, arcs });
+  rememberBend(r, { curve, arcs }); // auf dem gemeinsamen Bogen-Modul (#175 D1)
   return r;
 }
 
