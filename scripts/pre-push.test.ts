@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // Der Hook .githooks/pre-push in einem eigenen kleinen Repo: unabhängig vom Klon der Pipeline (flach, ohne origin/main)
 const HOOK = resolve(import.meta.dirname, '../.githooks/pre-push');
 const ZERO = '0'.repeat(40);
-// Ohne geerbte GIT_*-Variablen: Der Pre-Commit-Hook (npm test) exportiert aus einem Worktree GIT_DIR und
+// Ohne geerbte GIT_*-Variablen: Der Pre-Commit-Hook (vitest) exportiert aus einem Worktree GIT_DIR und
 // GIT_INDEX_FILE; sonst würde dieser Test im echten Repo committen und `reset --hard` laufen lassen
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
 
