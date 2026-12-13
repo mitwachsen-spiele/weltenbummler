@@ -172,6 +172,8 @@ export type Deco =
   | 'gondelhalt' // Station der Eichelgondel am Südfuß des Riesenbaums, eine große Holzscheibe (flach, begehbar; darauf steht sie)
   | 'gondelzahl' // Baumscheibe vor der Station (flach, begehbar; `note`: so viele Runden, 1 bis 3)
   | 'gondelmast' // Mast des Seils der Eichelgondel neben ihrer Runde (fest wie ein Baumstamm; #168 Aufgabe C2)
+  | 'baumrutsche' // Startbrett und Rinne der Baumrutsche vom Rand der Krone (fest; `note`: Stelle längs der Bahn ab 0 oben; #168 Aufgabe C4)
+  | 'rutschkissen' // Laubkissen am Fuß der Baumrutsche (flach, begehbar; #168 Aufgabe C4)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =

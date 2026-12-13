@@ -22,6 +22,7 @@ import { SPECHT } from './mitwachsen-specht';
 import { ANKUNFT, BRUMM, TRAKTOR_NIGHT } from './mitwachsen-traktor-look';
 import { TRAKTOR, TRAKTOR_SPEC } from './mitwachsen-traktor';
 import { SEILZUG } from './mitwachsen-seilzug';
+import { BAUMRUTSCHE } from './mitwachsen-rutsche';
 import { orteScore } from './mitwachsen-wald-orte-look';
 import { HUHU } from './mitwachsen-wald-wetter';
 import { view } from './view-2d';
@@ -225,8 +226,9 @@ function packRows(e: PackEvent): string[] {
   }
 }
 
-/** Die Zeilen eines Fahrzeug-Ereignisses der Wald-Welt (Eichelgondel, Traktor, Seilzug) */
+/** Die Zeilen eines Fahrzeug-Ereignisses der Wald-Welt (Eichelgondel, Traktor, Seilzug, Baumrutsche) */
 function rideRows(e: RideEvent): string[] {
+  if (e.id === BAUMRUTSCHE) return e.what === 'go' ? ['Baumrutsche: Losrutschen'] : [];
   if (e.id === SEILZUG) {
     const rows: Partial<Record<RideEvent['what'], string[]>> = {
       board: ['Seilzug: Einsteigen'],
@@ -292,7 +294,7 @@ describe('Wald-Welt: jedes Ereignis, das klingt, steht mit seinen Noten in der L
 
   it('die Fahrzeuge der Wald-Welt (`rideFx`): jedes Ereignis mit und ohne Bimmeln, Tier und erstes Treffen', () => {
     const extras = [{}, { ring: true }, { persist: true }, { persist: true, first: true }] as const;
-    const events = [KRONE, TRAKTOR, SEILZUG].flatMap((id) =>
+    const events = [KRONE, TRAKTOR, SEILZUG, BAUMRUTSCHE].flatMap((id) =>
       keys(RIDE_WHATS).flatMap((what) =>
         [undefined, ...SPECIES.map((s) => `t-${s}`)].flatMap((who) =>
           extras.map((extra) => ({ type: 'ride', what, id, x: 0, y: 0, ...(who && { who }), ...extra }) as RideEvent),
@@ -314,6 +316,7 @@ describe('Wald-Welt: jedes Ereignis, das klingt, steht mit seinen Noten in der L
         ),
         ...['board', 'go', 'arrive', 'nudge', 'stop', 'snort', 'leave'].map((w) => `${TRAKTOR} ${w}`),
         ...['board', 'go', 'wave', 'arrive', 'alight', 'nudge', 'appear', 'snore'].map((w) => `${SEILZUG} ${w}`),
+        `${BAUMRUTSCHE} go`, // der einzige Ton der Baumrutsche (#168 Aufgabe C4)
       ].sort(),
     );
   });

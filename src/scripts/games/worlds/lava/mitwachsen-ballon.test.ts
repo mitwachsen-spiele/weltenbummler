@@ -213,6 +213,7 @@ describe('Glutballon: Eintrag', () => {
       'krone',
       'traktor',
       'seilzug', // der Korbrand des Seilzugs der Wald-Welt (#161 Aufgabe B3)
+      'baumrutsche', // die Moosmatte der Baumrutsche der Wald-Welt (#168 Aufgabe C4)
     ]);
     // samt Topfboot, Hebekran und Obsidianrutsche (`rules.more`, Aufgabe 10)
     expect(vehiclesOf([LAVA_PACK]).map((v) => v.spec.id)).toEqual(['ballon', 'topf', 'kran', 'obsidian']);

@@ -163,6 +163,15 @@ export const WALD = {
       [-8, -9],
     ] as readonly Spot[],
   },
+  /**
+   * Baumrutsche (#168 Aufgabe C4, Rückmeldung des Vaters vom 13.12.2026: „es fehlt noch eine rutsche. vielleicht auch am
+   * baum als zweite möglichkeit, runterzukommen“; Regeln in worlds/wald/mitwachsen-rutsche.ts): eine hölzerne Rinne
+   * gerade vom Rand der Krone nach außen, rechts des Riesenbaums zwischen Hügel und Ringweg, wo keine Baumgruppe steht
+   * und weder Gondel noch Seil noch Seilzug sind. `from` ist das Startbrett gleich vor dem Randfeld der Krone (in jeder
+   * Lage des Tors liegt das Feld davor, eins weiter innen, noch unter der Krone), `to` das Laubkissen auf dem Boden, zwei
+   * Felder vor dem Ringweg. Startbrett und Rinne sind fest (man geht um sie herum), das Laubkissen ist begehbar
+   */
+  rutsche: { from: [10, 0] as Spot, to: [17, 0] as Spot },
   /** Ringweg um den Riesenbaum: Mittellinie mit Halbmesser `r`, `wide` Felder breit (Weg aus Laub und Sand) */
   ring: { r: 20, wide: 3 },
   /**

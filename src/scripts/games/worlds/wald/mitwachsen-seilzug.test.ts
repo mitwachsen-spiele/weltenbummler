@@ -46,6 +46,7 @@ import {
 } from './mitwachsen-seilzug';
 import { JUMP, SEILZUG_ID, seilzugBodies, seilzugFx, sweepPos } from './mitwachsen-seilzug-look';
 import { crownCells, crownDeck, riesenBoxes, riesenCentre, waldWide } from './mitwachsen-wald-baum-look';
+import { slideCells } from './mitwachsen-rutsche';
 import { view } from './view-2d';
 import { view3d } from './view-3d';
 import { pack } from '.';
@@ -342,16 +343,17 @@ describe('Seilzug: fahren', () => {
     },
   );
 
-  it('oben am Rand bleibt die Figur stehen (sanft anstoßen), nichts fällt: von jedem Randfeld jeder Schritt hinaus', () => {
+  it('oben am Rand bleibt die Figur stehen (sanft anstoßen), nichts fällt: von jedem Randfeld jeder Schritt hinaus (außer auf das Startbrett der Baumrutsche)', () => {
     const w = waldWorld(2);
     const deck = crownWalk(w)!;
     const top = up(w).s;
+    const board = key(slideCells(w)[0]!); // dort steigt man auf die Rutsche (#168 Aufgabe C4, mitwachsen-rutsche.test.ts)
     let rims = 0;
     for (const k of deck.cells) {
       const p = k.split(',').map(Number) as unknown as Point;
       for (const [dir, [dx, dy]] of Object.entries(DIRS) as [Dir, readonly [number, number]][]) {
         const n: Point = [p[0] + dx, p[1] + dy];
-        if (deck.cells.has(key(n)) || key(n) === key(shaftOf(w)!.at)) continue;
+        if (deck.cells.has(key(n)) || key(n) === key(shaftOf(w)!.at) || key(n) === board) continue;
         rims++;
         const r = run({ ...top, player: { x: p[0], y: p[1], dir } }, w, [{ type: 'move', dir, fresh: true }]);
         expect(key([r.s.player.x, r.s.player.y])).toBe(k);

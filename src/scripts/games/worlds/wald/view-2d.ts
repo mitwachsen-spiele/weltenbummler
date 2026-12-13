@@ -26,7 +26,9 @@
 // mehr (kein Blickrahmen). Aufgabe B3: der Korb des Seilzugs mit Seil (`bodies`, gleich in 2D und 3D) und seine Töne
 // (`rideFx`, mitwachsen-seilzug-look.ts); Loch und Galgen gehören zur Krone. Aufgabe B4: die Apfelnester oben auf der
 // Krone (`bodies`, gleich in 2D und 3D, mitwachsen-wald-aepfel-look.ts), voll oder gesammelt. #168 Aufgabe C2: die Masten
-// (`decos`) und das durchgehende Seil der Gondel in Stücken je Reihe (`wide`, mitwachsen-gondel-seil-look.ts).
+// (`decos`) und das durchgehende Seil der Gondel in Stücken je Reihe (`wide`, mitwachsen-gondel-seil-look.ts). Aufgabe
+// C4: die Baumrutsche, je Feld ihr Stück (`decos`), die Matte mit Kind und Glitzi (`bodies`, gleich in 2D und 3D) und ihr
+// einziger Ton (`rideFx`, mitwachsen-rutsche-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -40,6 +42,7 @@ import { GONDEL_DECOS, KroneFx, gondelBodies, gondelDeco, gondelScore, kroneFx }
 import { SEIL_WIDE, mastDeco } from './mitwachsen-gondel-seil-look';
 import { traktorBodies, traktorFx, traktorGoodNight } from './mitwachsen-traktor-look';
 import { seilzugBodies, seilzugFx } from './mitwachsen-seilzug-look';
+import { RUTSCHE_DECOS, rutscheBodies, rutscheDeco, rutscheFx } from './mitwachsen-rutsche-look';
 import { appleBodies } from './mitwachsen-wald-aepfel-look';
 import { waldNight, wetterBodies } from './mitwachsen-wald-wetter-look';
 import { duckedAt } from './mitwachsen-wald-wetter';
@@ -74,6 +77,7 @@ export const view: View2D = {
     ...Object.fromEntries(ORTE_DECOS.map((d) => [d, orteDeco])), // Orte, die antworten (Aufgabe 5)
     ...Object.fromEntries(GONDEL_DECOS.map((d) => [d, gondelDeco])), // Station und Baumscheiben (Aufgabe 6)
     gondelmast: mastDeco, // Masten des Seils (#168 Aufgabe C2)
+    ...Object.fromEntries(RUTSCHE_DECOS.map((d) => [d, rutscheDeco])), // Baumrutsche (#168 Aufgabe C4)
     dickicht: thicketDeco,
   },
   ground: (c, x, y) => leafBox(c, x, y), // ein Blatt auf dem Ringweg
@@ -99,6 +103,7 @@ export const view: View2D = {
       ...traktorBodies(state, world, at),
       ...spechtBodies(state, world, at),
       ...seilzugBodies(state, world, at), // der Korb des Seilzugs (#161 Aufgabe B3)
+      ...rutscheBodies(state, world, at), // die Matte der Baumrutsche (#168 Aufgabe C4)
       ...appleBodies(state, world), // die Apfelnester auf der Krone (#161 Aufgabe B4)
     ];
   },
@@ -106,7 +111,7 @@ export const view: View2D = {
   // eine Art, die noch niemand getroffen hat, ruft leise mit ihrer Stimme (Aufgabe 4); die Orte (Aufgabe 5); die
   // Baumscheiben der Gondel (Aufgabe 6)
   score: (e) => (e.type === 'meet' ? meetScore(e.voice) : (orteScore(e) ?? gondelScore(e))),
-  rideFx: (e, state) => kroneFx(e, state) ?? traktorFx(e) ?? seilzugFx(e),
+  rideFx: (e, state) => kroneFx(e, state) ?? traktorFx(e) ?? seilzugFx(e) ?? rutscheFx(e),
   // im Waldbett der Waldkauz (Aufgabe 8), sonst der Traktor in Sichtweite des Lichtungsbetts (Aufgabe 7)
   goodNight: (state, world) => waldNight(state, world) ?? traktorGoodNight(state, world),
   // am Abend ducken sich die jungen Spechte in ihre Löcher im Riesenbaum (Aufgabe 8)

@@ -168,6 +168,15 @@ export type RideRoute = {
    * seinem Halt dort steht; ein Halt auf der anderen Ebene antwortet ihr nicht
    */
   deck?: Deck;
+  /**
+   * Der Halt `home` liegt oben auf der Ebene eines anderen Fahrzeugs (`ride`, dessen `RideRoute.deck` hier `deck` ist;
+   * die Baumrutsche oben am Rand der Krone, die der Seilzug trägt, #168 Aufgabe C4). Nur für ein Fahrzeug nur bergab
+   * (`RideSpec.slide`): Es steht oben, ein Pfeil von der Ebene auf seinen Sitz oder ein Antippen steigt ein (sonst gehört
+   * jeder Schritt oben dem Fahrzeug der Ebene); in den ersten 2 s steigt ein Pfeil zurück auf die Ebene wieder aus, mit
+   * der Abfahrt ist die Figur nicht mehr oben. Unten steigt niemand ein: Antippen und Hineinlaufen stupsen nur an
+   * (`nudge`), und sein Halt lockt nur von oben (`haltSight`)
+   */
+  atop?: { ride: RideId; deck: Deck };
 };
 
 /** Die Fahrzeuge der Pakete `packs`: je Paket seines (`rules.vehicle`) und seine weiteren (`rules.more`) */
@@ -238,6 +247,12 @@ export type Vehicle = {
    * Ereignis klingt statt des Schritts
    */
   tread?(s: Rider, world: World, x: number, y: number, events: RideEvents): boolean;
+  /**
+   * Zu Fuß am Boden (nicht oben auf einer Ebene, nicht angetippt): Die Figur geht von ihrem Feld auf (x, y) zu (die
+   * Baumrutsche, #168 Aufgabe C4: gegen ihre Rinne stupst sie an, auf ihrem Laubkissen fliegen Blätter). true: Das
+   * Fahrzeug hat geantwortet, die Figur bleibt stehen; false: weiter wie immer (ein Ereignis darf es trotzdem ausgeben)
+   */
+  foot?(s: Rider, world: World, x: number, y: number, events: RideEvents): boolean;
 };
 
 /** Die Fahr-Engine (Paket der Fahrzeuge, `WorldRules.ride`): macht aus den Fahrzeugen der geladenen Pakete ihre Regeln */
