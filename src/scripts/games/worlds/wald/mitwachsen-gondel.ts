@@ -7,7 +7,8 @@
 // (Plan, Aufgabe 6): Sie fliegt (`RideRoute.air`, die Figur steht in den Regeln auf dem Feld unter ihr, die Höhe kennt
 // nur das Bild), die Runde ist aus Bögen (`roundPath`), die Felder folgen ihr (`cellsAlong`), sie hebt sanft ab und setzt
 // sanft auf (`RideRoute.ease`), im Bild gleichmäßig (`RideRoute.seen`), und an jedem der drei Höhepunkte wird sie weich
-// langsamer (`RideRoute.slow`). Das Seil ist nur ein Bild. Vom ersten Besuch an da (`RideSpec.always`), die Baumscheiben
+// langsamer (`RideRoute.slow`). Seil und Masten (#168 Aufgabe C2) sind Bild und feste Felder neben der Runde
+// (mitwachsen-gondel-seil-look.ts, mitwachsen-gondel-place.ts). Vom ersten Besuch an da (`RideSpec.always`), die Baumscheiben
 // wählen die Runden (`Rider.laps`, nicht gespeichert). Glitzi sitzt oben auf dem Eichelhut (`RideSpec.perch`).
 // Treffen aus der Gondel (Entwurf A): Ein Tier, das die Gondel nah überfliegt (`PASS` Felder), ist getroffen, mit seiner
 // Stimme und gleich gespeichert; an jedem Höhepunkt antworten die Tiere dort und hüpfen (1 Biber und Waschbär am Damm, 2
