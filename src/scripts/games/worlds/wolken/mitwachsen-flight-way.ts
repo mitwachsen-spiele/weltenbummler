@@ -10,12 +10,13 @@
 // auch über Felder neben der Treppe: Geprüft wird jedes Feld unter dem Bogen bis zur Tür (`legOf`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Glitzi fliegt)
 
-import { flightPath } from '../../../../lib/games/flight';
+import { SWING, flightPath, wrap } from '../../../../lib/games/flight';
 import { REGIONS, type GateId, type Point, type RegionId } from '../../../../data/games/mitwachsen';
 import { gateAt, sideOf } from '../../mitwachsen-way-out';
 import { GATE_HALF, type GatePlace, type World } from '../../mitwachsen-world';
 import type { RideRoute } from '../../mitwachsen-rider';
 import { HOVER, airRoute } from './mitwachsen-air-route';
+import { glide } from './mitwachsen-glide';
 
 // Bausteine des Wegs hinaus (Felder am Tor, Seite neben der Platte) liegen seit #96 Aufgabe 14 im Kern für die Pakete
 // (mitwachsen-way-out.ts), denn auch der Glutballon der Lava-Welt fliegt so aus jeder Welt hinaus
@@ -57,7 +58,10 @@ function buildLeg(world: World, bett: RegionId, from: Point | null, to: Point | 
   const u = w && sideOf(world, w);
   if (!w || !from || u === null || u === undefined) return null;
   const door = gateAt(w, 0, u);
-  const route = to && airRoute(world, [from, door, gateAt(w, w.deep, u), to], bett === 'eis' ? 0 : HOVER, true);
+  const bent = to && airRoute(world, [from, door, gateAt(w, w.deep, u), to], bett === 'eis' ? 0 : HOVER, true);
+  // mit einer Kehre an der Tür, die schärfer dreht, als das Bild erlaubt (Bett jenseits des Tors, er müsste fast
+  // umkehren, etwa Seed 4 und 5 eis), fliegt er nicht gerade, sondern wie sonst durch die Tür seiner Welt
+  const route = bent && !kinked(bent) ? bent : null;
   // bis zur Tür: das erste Feld unter dem Bogen in der Öffnung des Tors (Reihe der Tür oder tiefer, quer höchstens
   // `GATE_HALF`); dahinter fliegt er durch den Gang (seine Wände sind Fels, `airFaults` lässt ihn nicht hinaus)
   const end = route ? route.path.findIndex((p) => inMouth(w, p)) : -1;
@@ -73,6 +77,21 @@ function buildLeg(world: World, bett: RegionId, from: Point | null, to: Point | 
     if (g) gates.add(g);
   }
   return { cells, plate: cells.some(([x, y]) => !!world.cell(x, y).plate), gates, door, u, route: route || null, end };
+}
+
+/**
+ * Springt der Kurs im Bild irgendwo um mehr als `SWING / 4` je Viertelfeld (dieselbe Grenze wie das glatte Bild der
+ * Flieger, mitwachsen-glide.test.ts)?
+ */
+function kinked(r: RideRoute): boolean {
+  const len = r.path.length - 1;
+  let prev = glide(r, { to: 'out' }, 0).yaw ?? 0;
+  for (let p = 0.25; p <= len; p += 0.25) {
+    const yaw = glide(r, { to: 'out' }, p).yaw ?? prev;
+    if (Math.abs(wrap(yaw - prev)) > SWING / 4) return true;
+    prev = yaw;
+  }
+  return false;
 }
 
 /** Liegt das Feld in der Öffnung des Tors `g` (ab der Reihe der Tür bis zum Ende des Gangs, quer höchstens `GATE_HALF`)? */
