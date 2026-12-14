@@ -128,8 +128,9 @@ export const RULES: Rule[] = [
       { chunks: /\/welt-wolken-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wolken)\.[\w-]+\.js$/ },
     ],
     // Gemessen 88,0 KB (#71, Papierdrache am Pfahl und Rad des Pfaus, vorher um 0,5 KB gekürzt): unter 3 % Luft, darum
-    // nach gemessen + 10 %
-    budget: 96.8 * 1024,
+    // nach gemessen + 10 %; #175 Aufgabe D5: 106,0 KB (108.499 Bytes), das Paket trägt jetzt das gemeinsame Bogen-Modul
+    // für die Regenbogenrutsche (bend.ts, curve.ts, bend-stair.ts, bend-pose.ts, band-fine.ts), gemessen + 10 %
+    budget: 116.6 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

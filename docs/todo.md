@@ -19,7 +19,9 @@
   - [ ] Offen aus D3: in 6 von 300 Seeds zwei Tore hintereinander an einem Ende (je mit eigenem Tor im Bild, vorher 26 Seeds mit unsichtbarem zweiten Feld)
   - [x] D4 Schlitten, Schneeraupe und Rodelreifen auf dem Bogen, Kufenspur, Piste und Eisrinne als feine Spuren längs des Bogens (2D und 3D), Bahn am Rodelberg in einem Schwung statt drei Kehren, ohne feste Fahrdauer (`docs/games/waldwelt.md`, Aufgabe D4)
   - [ ] Offen aus D4: Rodelberg mit Schwung statt Kehren und Halt der Schneeraupe unter dem Bogen am Gerät ansehen
-  - [ ] D5 und D6: Rutschen, Flüge und Wolkenwelt umstellen, ihre Zeilen in `EXCEPTIONS` streichen
+  - [x] D5 Rutschen auf dem Bogen: Regenbogen-, Obsidian- und Baumrutsche fahren auf dem gemeinsamen Bogen-Modul, Bahn auf den Feldern unter dem Bogen, Rinne als feines Modell längs des Bogens (2D und 3D), die Baumrutsche im weiten Bogen zur Seite, ohne feste Fahrdauer; aus `EXCEPTIONS` gestrichen (`docs/games/waldwelt.md`, Aufgabe D5)
+  - [ ] Offen aus D5: Regenbogenrutsche dauert 8,1 s statt 6,5 s (enger Bogen am Ostrand des Bergs) und die Baumrutsche schwingt jetzt zur Seite; am Gerät ansehen
+  - [ ] D6: Flüge und Wolkenwelt umstellen, ihre Zeilen in `EXCEPTIONS` streichen
   - [ ] Grenzen `KNOWN_TURN` abbauen: Fahrt der Öffnung des Traktors in engen Gängen (bis 0,26 je Bild), Glutballon bei Öffnung und Festfahrt ohne Langsamer in Kurven
   - [ ] D7 Guard ohne Ausnahmen
 

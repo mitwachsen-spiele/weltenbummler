@@ -3285,11 +3285,20 @@ test(
 // Seilzug hinauf auf die Krone, oben an den Rand vor das Startbrett der Rutsche (dort liegt die Moosmatte auf der Höhe der
 // Krone, mit goldenem Rand bis zur ersten Fahrt). Ein Schritt auf die Matte: Sie gleitet mit der Figur die Rinne hinab,
 // Bild für Bild nur bergab und stufenlos, von der Höhe der Krone bis aufs Laubkissen am Boden; unten steht die Figur auf
-// festem Boden neben dem Kissen, nicht mehr oben, und die Matte liegt wieder oben (ohne Gold). 2D und 3D, gespeichert
-// wird im Entwickler-Schalter nichts, ohne Fehler
+// festem Boden neben dem Kissen, nicht mehr oben, und die Matte liegt wieder oben (ohne Gold). Seit #175 Aufgabe D5 im
+// weiten Bogen zur Seite, in 3D mit stufenlosem Kurs ohne Ruck. 2D und 3D, gespeichert wird im Entwickler-Schalter
+// nichts, ohne Fehler
 test('Spiel: mit dem Seilzug hinauf, die Baumrutsche hinab, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
-  type Body = { id: string; x: number; y: number; z: number; seat?: true; parts: readonly (number | string)[][] };
+  type Body = {
+    id: string;
+    x: number;
+    y: number;
+    z: number;
+    yaw?: number;
+    seat?: true;
+    parts: readonly (number | string)[][];
+  };
   type Game = {
     world: {
       cell(x: number, y: number): { solid: boolean; ground: string; h: number; deco: string | null; note?: number };
@@ -3367,7 +3376,7 @@ test('Spiel: mit dem Seilzug hinauf, die Baumrutsche hinab, ohne Fehler', { tag:
     };
     const clock = (window as unknown as { __MW_TEST: { ms: number; idle(el: unknown): Promise<void> | null } })
       .__MW_TEST;
-    const out: { x: number; y: number; z: number; go: boolean }[] = [];
+    const out: { x: number; y: number; z: number; yaw?: number; go: boolean }[] = [];
     for (let i = 0; i < 120 && el.state.ride; i++) {
       for (const k of [0, 1]) {
         await clock.idle(el);
@@ -3375,7 +3384,7 @@ test('Spiel: mit dem Seilzug hinauf, die Baumrutsche hinab, ohne Fehler', { tag:
         if (!k) el.apply({ type: 'tick', held: el.pace.held() });
         el.frame(performance.now());
         const b = el.rides.find((r) => r.id === 'ride:baumrutsche');
-        if (b?.seat) out.push({ x: b.x, y: b.y, z: b.z, go: el.state.ride?.phase === 'go' });
+        if (b?.seat) out.push({ x: b.x, y: b.y, z: b.z, yaw: b.yaw, go: el.state.ride?.phase === 'go' });
       }
     }
     return out;
@@ -3390,6 +3399,20 @@ test('Spiel: mit dem Seilzug hinauf, die Baumrutsche hinab, ohne Fehler', { tag:
   const step = going.slice(1).map((p, i) => Math.hypot(p.x - going[i]!.x, p.y - going[i]!.y, p.z - going[i]!.z));
   expect(Math.max(...step)).toBeLessThan(0.5); // kein Sprung (je Bild von 50 ms)
   expect(step.filter((d) => d > 1e-6).length).toBeGreaterThan(30); // stufenlos
+  // im weiten Bogen zur Seite (#175 D5): Die Matte weicht von der geraden Linie zwischen Start und Ziel ab, in 3D mit
+  // stufenlosem Kurs, je Bild höchstens die Grenze des Guards (`MAX_TURN` 0,12)
+  const [g0, g1] = [going[0]!, going.at(-1)!];
+  const aside = going.map(
+    (p) => Math.abs((p.x - g0.x) * (g1.y - g0.y) - (p.y - g0.y) * (g1.x - g0.x)) / Math.hypot(g1.x - g0.x, g1.y - g0.y),
+  );
+  expect(Math.max(...aside)).toBeGreaterThan(0.3);
+  if (test.info().project.name === '3d') {
+    expect(going.filter((p) => p.yaw === undefined)).toEqual([]);
+    const turns = going
+      .slice(1)
+      .map((p, i) => Math.abs(Math.atan2(Math.sin(p.yaw! - going[i]!.yaw!), Math.cos(p.yaw! - going[i]!.yaw!))));
+    expect(Math.max(...turns)).toBeLessThan(0.12);
+  }
   const down = await game.evaluate((node) => {
     const el = node as unknown as Game;
     const { x, y } = el.state.player;
@@ -5402,6 +5425,119 @@ test('Spiel: Topfboot gleitet eine Runde um die Insel im Glutsee, ohne Fehler', 
   expect(errors).toEqual([]);
 });
 
+// Obsidianrutsche der Lava-Welt (#96, seit #175 Aufgabe D5 auf dem gemeinsamen Bogen-Modul) über den Entwickler-Schalter
+// (`?entwickler=lava,fahrt`): neben die Moosmatte oben am Terrassenrand stellen und hinein; die ganze Fahrt Bild für Bild
+// abgetastet: auf dem Bogen ohne Sprung und Ruck (gut 4 Felder je s), in 3D stufenlos, die Figur immer auf dem Obsidian
+// unter dem Bogen oder gleich daneben, nie bergauf; unten steigt sie aus, und die Matte liegt wieder oben. Die Rinne wird in
+// 2D und 3D gezeichnet; gespeichert wird im Entwickler-Schalter nichts
+test('Spiel: Obsidianrutsche gleitet auf ihrem Bogen hinab, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Cell = { h: number; ground: string; solid: boolean; deco: string | null };
+  type Body = { id: string; x: number; y: number; seat?: true };
+  type Game = {
+    world: { cell(x: number, y: number): Cell; homes: { lava: { bed: [number, number] } } };
+    state: {
+      player: { x: number; y: number; dir: string };
+      animals: unknown[];
+      openGates: string[];
+      ride?: { id: string };
+    };
+    rides: readonly Body[];
+    apply(cmd: { type: 'move'; dir: string; fresh?: true }): void;
+    lift(): void;
+    r3d: unknown;
+    gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+  };
+  const game = await openGame(page, { clock: true, dev: 'lava,fahrt' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  // oben an die Rutsche: das höchste Feld Obsidian, die Figur auf ein freies Feld daneben, ohne Tiere
+  const top = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const [bx, by] = el.world.homes.lava.bed;
+    let best: [number, number] | undefined;
+    for (let y = by - 90; y <= by + 90; y++)
+      for (let x = bx - 90; x <= bx + 90; x++)
+        if (el.world.cell(x, y).deco === 'obsidian' && (!best || el.world.cell(x, y).h > el.world.cell(...best).h))
+          best = [x, y];
+    if (!best) return null;
+    const dirs: [string, number, number][] = [
+      ['e', 1, 0],
+      ['w', -1, 0],
+      ['s', 0, 1],
+      ['n', 0, -1],
+    ];
+    for (const [dir, dx, dy] of dirs) {
+      const [px, py] = [best[0] - dx, best[1] - dy];
+      const c = el.world.cell(px, py);
+      if (c.solid || c.deco || c.ground === 'lava' || Math.abs(c.h - el.world.cell(...best).h) > 1) continue;
+      // wie im Spiel nach der Öffnung der Lava-Welt: das Lavator offen (der Entwickler-Schalter öffnet keine Tore)
+      el.state = { ...el.state, animals: [], openGates: ['lava'], player: { x: px, y: py, dir } };
+      el.lift();
+      return { dir, at: best, h: el.world.cell(...best).h };
+    }
+    return null;
+  });
+  expect(top).not.toBeNull();
+  await ticks(page, 2);
+  await render(page, 2);
+  // die Rinne ist gezeichnet (in 3D steht sie in den Dingen der Lava-Welt) und die Matte liegt oben, sobald die
+  // Fahr-Engine nachgeladen ist (bis dahin lädt sie nicht ein, `dozing`)
+  await expect
+    .poll(async () => {
+      await ticks(page, 1);
+      await render(page);
+      return game.evaluate((node) => !(node as unknown as { state: { dozing?: string[] } }).state.dozing?.length);
+    })
+    .toBe(true);
+  expect(
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      return {
+        mat: el.rides.some((r) => r.id === 'ride:obsidian'),
+        deco: el.r3d ? !!el.gl3d?.views.decos.decos.obsidian : true,
+      };
+    }),
+  ).toEqual({ mat: true, deco: true });
+  await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d, fresh: true }), top!.dir);
+  await ticks(page, 1);
+  await render(page, 2);
+  expect(await game.evaluate((node) => (node as unknown as Game).state.ride?.id ?? null)).toBe('obsidian');
+  const samples = await sampleRide(page, game, 'ride:obsidian', 1.1);
+  const cells = await game.evaluate(
+    (node, all) => {
+      const el = node as unknown as Game;
+      return all.map(([x, y]) => {
+        let near = false;
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) near ||= el.world.cell(x + dx, y + dy).deco === 'obsidian';
+        return { h: el.world.cell(x, y).h, near };
+      });
+    },
+    samples.map((m) => [m.px, m.py] as const),
+  );
+  expect(cells.every((c) => c.near)).toBe(true);
+  expect(cells.every((c, i) => i === 0 || c.h <= cells[i - 1]!.h)).toBe(true); // nie bergauf
+  for (let i = 0; i < 10 && (await game.evaluate((node) => !!(node as unknown as Game).state.ride)); i++) {
+    await ticks(page, 5);
+    await render(page, 1);
+  }
+  const done = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const p = el.state.player;
+    const mat = el.rides.find((r) => r.id === 'ride:obsidian');
+    return { ride: el.state.ride?.id ?? null, h: el.world.cell(p.x, p.y).h, top: !!mat && !mat.seat };
+  });
+  expect(done.ride).toBeNull();
+  expect(done.h).toBeLessThan(top!.h);
+  expect(done.top).toBe(true);
+  expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Hebekran der Lava-Welt (#125 Aufgabe 3, bis dahin der Drehkran aus #96 Aufgabe 8), über den Entwickler-Schalter
 // (`?entwickler=lava,fahrt`), beim ersten Besuch (ohne Eintrag im Spielstand steht der Topf unten auf dem Basaltkreis
 // am Rundweg): Mast und Kreise werden in 2D und 3D gezeichnet; in den Topf hinein, unterwegs hängt er hoch am Arm
@@ -6135,7 +6271,8 @@ test(
 // Spielorte der Wolkenwelt (#26) über den Entwickler-Schalter (`?entwickler=wolken`): Die Figur hüpft über das Trampolin
 // der Hüpfwolke (in 2D und 3D gezeichnet), ein Pfau daneben schlägt danach sein Rad auf (#71), der Papierdrache tanzt über
 // der Blütenwolke; dann trägt das Wolkenpolster der Regenbogenrutsche sie vom Gipfel hinab bis zum Südfuß (Körper mit
-// Sitz unterwegs, danach steht es wieder oben); gespeichert wird im Entwickler-Schalter nichts
+// Sitz unterwegs, seit #175 Aufgabe D5 Bild für Bild auf dem Bogen abgetastet, danach steht es wieder oben); gespeichert
+// wird im Entwickler-Schalter nichts
 test(
   'Spiel: Trampolin federt, Pfau schlägt sein Rad, die Rutsche trägt die Figur hinab, ohne Fehler',
   { tag: '@3d' },
@@ -6272,7 +6409,7 @@ test(
     await ticks(page, 2);
     await render(page, 2);
     await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d, fresh: true }), pad!.dir);
-    await ticks(page, 40);
+    await ticks(page, 1);
     await render(page, 2);
     expect(
       await game.evaluate((node) => {
@@ -6280,7 +6417,22 @@ test(
         return { ride: el.state.ride?.id ?? null, seat: !!el.rides.find((r) => r.id === 'ride:rutsche')?.seat };
       }),
     ).toEqual({ ride: 'rutsche', seat: true });
-    await ticks(page, 80);
+    // die ganze Fahrt Bild für Bild (#175 D5): auf dem Bogen der Spirale ohne Sprung und Ruck (4 Felder je s), in 3D
+    // stufenlos; die Figur immer auf dem Regenbogenboden unter dem Bogen oder gleich daneben (Aussteigen)
+    const samples = await sampleRide(page, game, 'ride:rutsche', 1.0);
+    const onBow = await game.evaluate(
+      (node, all) => {
+        const el = node as unknown as Game;
+        return all.every(([x, y]) => {
+          for (let dy = -1; dy <= 1; dy++)
+            for (let dx = -1; dx <= 1; dx++) if (el.world.cell(x + dx, y + dy).ground === 'rainbow') return true;
+          return false;
+        });
+      },
+      samples.map((m) => [m.px, m.py] as const),
+    );
+    expect(onBow).toBe(true);
+    await ticks(page, 20);
     await render(page, 2);
     expect(
       await game.evaluate((node) => {

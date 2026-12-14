@@ -1336,3 +1336,39 @@ Welt-Paket Eis 111,8 KB (114 461 Bytes) über der Grenze 100,9 KB: das Bogen-Mod
 - Die Schneeraupe hält auf dem Feld unter dem Bogen, das bis ein Feld neben dem gebauten Halt der Runde liegen kann; Schild und Warteplätze folgen ihm.
 - Kettenspuren in der Piste weggelassen (zu viele Quader für 3D), wie vorher nicht gebaut.
 - D5 bis D7 wie nach D3; `KNOWN_TURN` unverändert.
+
+### Aufgabe D5: Rutschen mit gebogener Rinne (14.12.2026)
+
+Zweig `feat/175-d-5` (gestapelt auf `feat/175-d-4`). Regeln in der Spezifikation, Abschnitt „Fahren auf dem Bogen“, Unterabschnitt „Rutschen auf dem Bogen“, dazu die Spielorte der Wolkenwelt (Regenbogenrutsche), der Lava-Welt (Obsidianrutsche) und die Baumrutsche der Wald-Welt.
+
+- **Gemeinsamer Unterbau** (`src/lib/games/`): `downhillStair` in `bend-stair.ts` legt eine Bahn nur bergab auf den Bogen (neben der Treppe nur auf gleicher Höhe, unter dem Bogen nie bergauf, höchstens eine Stufe); sie hängt nur an den Höhen, darum legt der Bau die Bahn auf dieselben Felder, auf denen später die Strecke fährt. `bandTexels` kennt `rise` (Höhe je Stelle längs des Bogens, die Probe nächst der Mitte eines Texels gilt): eine feine Spur, die in die Höhe läuft.
+- **Regenbogenrutsche:** die Dreiviertel-Spirale um den Gipfel auf dem Bogen, Regenbogenboden auf den Feldern unter ihm (die alte Treppe daneben ist wieder Wolke), darauf eine Rinne aus fünf Bändern des Regenbogens zwischen zwei Wällen aus Wolke (Haken `rails`, nach dem Schleier der Brücken). Das Polster gleitet auf dem Bogen, Höhe aus dem Boden (`heightUnder`).
+- **Obsidianrutsche:** die Bahn vom Terrassenrand ins Dampftal auf dem Bogen, Obsidian auf den Feldern unter ihm, darauf eine Rinne aus Obsidian mit Glanzstreifen in Vanille und einem Rand aus grauen Basaltkieseln (Haken `decos`). Die Matte gleitet auf dem Bogen.
+- **Baumrutsche:** statt gerade jetzt im weiten Bogen zur Seite (Wegpunkte `[10,0]`, `[13,0]`, `[15,1]`, `[17,2]`, die ersten zwei Felder fest, damit Startbrett und Randfeld der Krone in einer Linie liegen); Startbrett, Rinne und Laubkissen auf den Feldern unter dem Bogen. Die Rinne ist ein feines Modell längs des Bogens, jeder Texel auf der Höhe der Kurve an seiner Stelle (`slideZAt`), je Feld ein Pfosten unter dem Bogen. Die Matte gleitet genau auf dem Bogen, unterwegs mit stufenlosem Kurs.
+- **Tempo:** Regenbogen- und Obsidianrutsche mit `paceOf` (Deichsel 0,3, Grenze 1,8, weich langsamer nur über 2 Felder, sonst kröche das Polster fast den ganzen Weg: mit 5 Feldern waren es 10 s), sanft an und ab über 2 Felder; `ticks` 20 bis 450 statt fester Dauer. Die Baumrutsche zählt wie bisher die Rinne samt Höhe als Weg, jetzt längs des Bogens.
+- **Guard:** `rutsche`, `obsidian`, `baumrutsche` und ihre Dateien nicht mehr in `EXCEPTIONS`/`EXCEPTION_FILES`; ihre Rinnen liegen auf dem gefahrenen Bogen (`TRACKS`).
+- **Abdrücke** der Welten mit Wolken-, Lava- oder Wald-Welt bewusst neu gesetzt (Felder der drei Rutschen), alte Werte im Kommentar.
+
+#### Gemessen
+
+- Über Seeds 1–20 (die Bahnen sind in jeder Welt gleich): Regenbogenrutsche 21 Felder unter dem Bogen (vorher 25 der Treppe), engster Bogen 0,91 Felder am Ostrand des Bergs, 8,1 s hinab (vorher etwa 6,5 s), Drehung je Bild höchstens 0,078; Obsidianrutsche 29 Felder (vorher 31), 2,5, 5,6 s (vorher etwa 7 s), 0,087; Baumrutsche 10 Felder (vorher 8), 3,74, 3,9 s (vorher 4,1 s), 0,047. Guard-Grenze 0,12, Bogen 0,3.
+- Quader der Rinnen (Seed 1): Obsidian 584 (vorher 58 Platten), Regenbogen 430 (vorher keine, nur Boden), Baumrutsche 278 (vorher etwa 160); die Baumrutsche wird je Welt einmal in 34 ms gebaut. Die Rinnen sind feste Dinge der Stücke wie die Eisrinne am Rodelberg; eine Bildzeit habe ich für D5 nicht neu gemessen (offen).
+
+#### Töne dieser Aufgabe
+
+Keine neuen; jede Rutsche klingt wie bisher (Regenbogen G6 → E6 → C6, Obsidian E6 → D6 → A5, Baumrutsche ein gleitender Ton A5 hinab zu A4 beim Losrutschen), unterwegs still.
+
+#### Budget
+
+Welt-Paket Wolken 106,0 KB (108 499 Bytes) über der Grenze 96,8 KB: Das Paket trägt jetzt das gemeinsame Bogen-Modul für die Regenbogenrutsche (bend.ts, curve.ts, bend-stair.ts, bend-pose.ts, band-fine.ts); neue Grenze gemessen + 10 % = 116,6 KB. Lava 144,9 von 148,6 KB, Wald 140,9 von 150,9 KB, unverändert. Vorab-Speicher ohne Three.js 1 222,2 von 1 265,6 KiB.
+
+#### Tests
+
+`bend-stair.test.ts` („downhillStair …“), `band-fine.test.ts` („rise …“); `mitwachsen-lava-spielorte.test.ts`, `wolken/mitwachsen-spielorte.test.ts`, `wald/mitwachsen-rutsche.test.ts` (Bahn auf dem Bogen, Felder unter ihm, Rinne längs des Bogens, Matte und Polster auf dem Bogen, Dauer ohne feste Zeit), `mitwachsen-bruecken.test.ts` (Haken `rails` mit Schleier und Rinne), Abdrücke, Guard. Browser-Tests (2D und 3D): „Spiel: Obsidianrutsche gleitet auf ihrem Bogen hinab …“ (neu, je 0,2 s abgetastet mit `sampleRide`), „Spiel: Trampolin federt …“ (die Regenbogenrutsche je 0,2 s abgetastet), „Spiel: mit dem Seilzug hinauf, die Baumrutsche hinab …“ (seitlich gebogen, in 3D Kurs je Bild höchstens `MAX_TURN`).
+
+#### Offen
+
+- Die Regenbogenrutsche dauert 8,1 s statt 6,5 s, weil das Polster im engen Bogen am Ostrand des Bergs bremst (der Berg ist dort schmal, ein weiterer Bogen passt nicht); wie bei Zug und Funkel (A, so lassen) nicht neu gefragt.
+- Die Baumrutsche schwingt jetzt zur Seite statt gerade hinab; am Gerät ansehen.
+- Bildzeit in 3D mit den neuen Rinnen nicht gemessen (die Rinnen sind feste Quader der Stücke, Größenordnung wie die Eisrinne aus D4).
+- D6 und D7 wie nach D4; `KNOWN_TURN` unverändert.
