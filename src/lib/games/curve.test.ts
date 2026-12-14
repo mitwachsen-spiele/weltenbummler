@@ -1,7 +1,17 @@
 // Geschwungene Fahrt (#96, Aufgabe 19 „Ballon geschmeidig“): Ecken als Kreisbögen (`roundPath`, kein Knick im Kurs),
 // die Felder längs des Bogens (`cellsAlong`, Schritt für Schritt wie zu Fuß, die Stelle auf dem Bogen nie abnehmend).
 import { describe, expect, it } from 'vitest';
-import { arcAt, cellsAlong, radiusOf, roundPath, type Curve, type Spot } from './curve';
+import {
+  arcAt,
+  cellsAlong,
+  isRound,
+  radiusOf,
+  reversePath,
+  roundPath,
+  spreadArcs,
+  type Curve,
+  type Spot,
+} from './curve';
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -162,6 +172,25 @@ describe('roundPath: Ecken als Kreisbögen', () => {
   });
 });
 
+describe('reversePath: derselbe Weg vom anderen Ende her', () => {
+  it('Punkt für Punkt derselbe Weg, der Kurs umgedreht, rund wie das Vorbild mit demselben engsten Bogen', () => {
+    const c = roundPath(wiggly(3, 60), 1.5);
+    const b = reversePath(c);
+    expect(b.length).toBe(c.length);
+    expect(isRound(b)).toBe(true);
+    expect(radiusOf(b)).toBe(radiusOf(c));
+    for (let s = 0; s <= c.length; s += 0.13) {
+      const [p, q] = [c.at(s), b.at(c.length - s)];
+      expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeLessThan(1e-9);
+      expect(Math.abs(wrap(p.yaw + Math.PI - q.yaw))).toBeLessThan(1e-9);
+    }
+    // außerhalb an den Enden wie das Vorbild
+    expect(b.at(-1)).toMatchObject({ x: c.at(c.length).x, y: c.at(c.length).y });
+    expect(b.at(c.length + 1)).toMatchObject({ x: c.at(0).x, y: c.at(0).y });
+    expect(isRound(reversePath({ length: 1, at: () => ({ x: 0, y: 0, yaw: 0 }) }))).toBe(false);
+  });
+});
+
 describe('cellsAlong: die Felder unter dem Bogen', () => {
   it.each([1, 2, 3, 4])(
     'Seed %i: Schritt für Schritt, kein Hin und Zurück, Stelle auf dem Bogen nie abnehmend',
@@ -208,5 +237,31 @@ describe('cellsAlong: die Felder unter dem Bogen', () => {
     const { path } = cellsAlong(c);
     expect(path[0]).toEqual([0, 0]);
     expect(path.flat().some((v) => Object.is(v, -0))).toBe(false);
+  });
+});
+
+describe('spreadArcs: Stellen je Feld aus den Strecken über ihm', () => {
+  it('Mitten, zweimal gemittelt, Anfang 0 und Ende genau die Länge, nie abnehmend; wie cellsAlong', () => {
+    const spans: [number, number][] = [
+      [0, 0.5],
+      [0.5, 1.5],
+      [1.5, 1.7],
+      [1.7, 3],
+      [3, 3.2],
+    ];
+    const arcs = spreadArcs(spans, 3.2);
+    expect(arcs[0]).toBe(0);
+    expect(arcs.at(-1)).toBe(3.2);
+    arcs.slice(1).forEach((v, i) => expect(v).toBeGreaterThanOrEqual(arcs[i]!));
+    expect(spreadArcs([[0, 0]], 0)).toEqual([0]);
+    const c = roundPath(
+      [
+        [0, 0],
+        [6, 0],
+        [6, 6],
+      ],
+      3,
+    );
+    expect(cellsAlong(c).arcs.at(-1)).toBeCloseTo(c.length);
   });
 });

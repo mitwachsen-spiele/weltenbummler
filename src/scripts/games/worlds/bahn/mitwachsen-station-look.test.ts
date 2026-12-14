@@ -16,7 +16,7 @@ import { BAHN_PACK, FAHRT_PACK, HOEHLE_PACK, worldOf } from '../../test-worlds';
 import { withBuilt } from './mitwachsen-built';
 import { FLIES } from './mitwachsen-feast-look';
 import { PUFF_T, REAR_ROW, headingOf, puffOf, stationBodies, stationOf } from './mitwachsen-station-look';
-import { TRAIN, farOf, lineOf, trainRoute } from './mitwachsen-train';
+import { TRAIN, farOf, lineBend, lineOf, trainRoute } from './mitwachsen-train';
 
 const W1 = worldOf(1, [BAHN_PACK], { bahn: { built: 1 } });
 const W2 = worldOf(1, [HOEHLE_PACK, BAHN_PACK], { bahn: { built: 2 } });
@@ -73,10 +73,12 @@ function idxOf(line: readonly Point[], b: Pick<RideBody, 'x' | 'y'>): number {
  */
 function lookOf(f: Frame, world: World): End | '?' {
   const line = lineOf(world, farOf(f.s));
+  const bend = lineBend(world, farOf(f.s))!;
   const [l, r] = [idxOf(line, f.cars.loco), idxOf(line, f.cars.rear)];
-  const i = Math.max(1, Math.min(line.length - 2, l));
   const [dx, dy] = DIRS[f.cars.loco.dir];
-  const up = dx * (line[i + 1]![0] - line[i - 1]![0]) + dy * (line[i + 1]![1] - line[i - 1]![1]);
+  // das Gleis hinauf: der Kurs des Bogens (#175 D2) am Feld der Lok
+  const yaw = bend.curve.at(bend.arcs[l]!).yaw;
+  const up = dx * Math.cos(yaw) + dy * Math.sin(yaw);
   if (l > r && up > 0) return 'home';
   if (l < r && up < 0) return 'out';
   return '?';
@@ -325,19 +327,21 @@ describe('Glatte Fahrt des Zugs (#75)', () => {
         // der Kurs passt zur Blickrichtung in 2D (nie mehr als 90° daneben)
         const [dx, dy] = DIRS[c.dir];
         expect(Math.cos(c.yaw!) * dx + Math.sin(c.yaw!) * dy).toBeGreaterThan(0);
+        // auf der Mittellinie des Gleises (#175 D2: Punkte des Bogens je Feld, `Rail.spots`)
         const k = idxOf(line, c);
-        worstOff = Math.max(worstOff, Math.hypot(c.x - line[k]![0], c.y - line[k]![1]));
+        const spots = line.slice(Math.max(0, k - 2), k + 3).flatMap((q) => W1.cell(...q).rail?.spots ?? []);
+        worstOff = Math.max(worstOff, Math.min(...spots.map(([x, y]) => Math.hypot(c.x - x, c.y - y))));
         const p = prev?.cars[kind];
         if (!p || prev.s.ride!.phase === 'seated' || prev.s.ride!.to !== f.s.ride!.to) continue;
         worstTurn = Math.max(worstTurn, turn(c.yaw!, p.yaw!));
         if (f.s.ride!.phase === 'arrive' && prev.s.ride!.phase !== 'arrive') continue; // angekommen: steht am Ziel
-        // nie weiter als der Fortschritt zwischen zwei Bildern (ein Viertel Takt): das Mittel springt nicht
-        worstStep = Math.max(worstStep, Math.hypot(c.x - p.x, c.y - p.y) - f.s.ride!.speed / 4);
+        // je Viertel Takt (25 ms) höchstens 0,25 Felder (10 Felder je s; Tempo 8 längs des Bogens): kein Sprung
+        worstStep = Math.max(worstStep, Math.hypot(c.x - p.x, c.y - p.y));
       }
     });
     expect(worstTurn).toBeLessThan(Math.PI / 4); // nie eine Vierteldrehung auf einmal
-    expect(worstStep).toBeLessThan(1e-6);
-    expect(worstOff).toBeLessThan(0.55); // im Viertelbogen der Kurve, nie neben dem Gleis
+    expect(worstStep).toBeLessThan(0.25);
+    expect(worstOff).toBeLessThan(0.1); // genau auf dem Bogen des Gleises (Punkte je Achtel Feld)
   });
 
   it('beim Heranrollen (Bau 1) gleitet er aus dem Portal durch die Kurven, ohne Kurssprung, und steht dann wie geparkt', () => {

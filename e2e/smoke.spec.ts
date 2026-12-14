@@ -1148,14 +1148,20 @@ test(
   async ({ page }) => {
     const errors = watchErrors(page);
     type Game = {
-      world: { seed: number; cell(x: number, y: number): { stop?: string; ride?: string; plate?: string } };
+      world: {
+        seed: number;
+        cell(
+          x: number,
+          y: number,
+        ): { stop?: string; ride?: string; plate?: string; rail?: { spots?: [number, number][] } };
+      };
       state: {
         player: { x: number; y: number; dir: string };
         animals: { id: string; x: number; y: number }[];
         ride?: { id: string; phase: string };
         packs: Record<string, unknown>;
       };
-      rides: { id: string; x: number; y: number; seat?: true }[];
+      rides: { id: string; x: number; y: number; seat?: true; yaw?: number }[];
       apply(cmd: { type: 'move'; dir: string; fresh?: boolean }): void;
     };
     await page.addInitScript(() => {
@@ -1193,11 +1199,45 @@ test(
       return { phase: el.state.ride?.phase, seat: el.rides.find((r) => r.seat)?.id };
     });
     expect(riding).toEqual({ phase: 'go', seat: 'ride:hoehle:mid' });
-    // 15 bis 20 s Fahrt (bis zum Prellbock 15 s), dann steigt die Figur nach 1 s aus
-    for (let i = 0; i < 25; i++) {
-      if (!(await game.evaluate((node) => !!(node as unknown as Game).state.ride))) break;
-      await ticks(page, 10);
+    // die ganze Fahrt bis zum Prellbock, Bild für Bild je zwei Takte (#175 D2): Der mittlere Wagen liegt in jedem Bild
+    // auf der Mittellinie des gebogenen Gleises (`Rail.spots`, daraus zeichnet es Schienen und Schwellen), springt nie
+    // (höchstens 1,8 Felder je 0,2 s, das Tempo ist 8 Felder je s) und dreht sich ohne Ruck; dann steigt die Figur aus
+    const samples: { x: number; y: number; yaw?: number; off: number }[] = [];
+    for (let i = 0; i < 400; i++) {
+      const now = await game.evaluate((node) => {
+        const el = node as unknown as Game;
+        const mid = el.rides.find((r) => r.id === 'ride:hoehle:mid');
+        if (!el.state.ride || !mid) return null;
+        let off = Infinity;
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++)
+            for (const [x, y] of el.world.cell(Math.round(mid.x) + dx, Math.round(mid.y) + dy).rail?.spots ?? [])
+              off = Math.min(off, Math.hypot(x - mid.x, y - mid.y));
+        return { x: mid.x, y: mid.y, yaw: mid.yaw, off };
+      });
+      if (!now) break;
+      samples.push(now);
+      await ticks(page, 2);
+      await render(page);
     }
+    expect(samples.length).toBeGreaterThan(40);
+    expect(Math.max(...samples.map((m) => m.off))).toBeLessThan(0.15);
+    const jumps = samples.slice(1).map((m, i) => Math.hypot(m.x - samples[i]!.x, m.y - samples[i]!.y));
+    expect(Math.max(...jumps)).toBeLessThan(1.8);
+    expect(jumps.filter((d) => d > 0.05).length).toBeGreaterThan(20); // er fährt wirklich
+    // ohne Ruck: Unterwegs hat der Wagen in 3D immer einen stufenlosen Kurs (`yaw`), und er dreht sich je Probe (0,2 s,
+    // vier Bilder zu 50 ms) höchstens um die Grenze des Guards je Bild mal vier (`MAX_TURN` 0,12 in
+    // mitwachsen-bogen-guard.test.ts), nur gezählt, wo er fährt
+    const moving = samples.slice(1).flatMap((m, i) => (jumps[i]! > 0.05 ? [[samples[i]!, m] as const] : []));
+    if (test.info().project.name === '3d')
+      expect(moving.filter(([a, b]) => a.yaw === undefined || b.yaw === undefined)).toEqual([]);
+    const turns = moving
+      .filter(([a, b]) => a.yaw !== undefined && b.yaw !== undefined)
+      .map(([a, b]) => Math.abs(Math.atan2(Math.sin(b.yaw! - a.yaw!), Math.cos(b.yaw! - a.yaw!))));
+    if (test.info().project.name === '3d') expect(turns.length).toBeGreaterThan(20);
+    expect(Math.max(0, ...turns)).toBeLessThan(4 * 0.12);
+    for (let i = 0; i < 20 && (await game.evaluate((node) => !!(node as unknown as Game).state.ride)); i++)
+      await ticks(page, 10);
     await render(page, 2);
     const done = await game.evaluate((node) => {
       const el = node as unknown as Game;
@@ -1360,8 +1400,9 @@ test(
     expect(boarded).toBe('hoehle');
     await ticks(page, 30);
     expect(await game.evaluate((node) => (node as unknown as Game).state.packs.bahn?.built)).toBe(2);
-    // 15 bis 20 s Fahrt, dazu 3 s am Prellbock, dann steigt die Figur nach 1 s aus
-    for (let i = 0; i < 40; i++) {
+    // ohne feste Dauer (#175 D2: Tempo längs des gebogenen Gleises, langsamer in Kurven), dazu 3 s am Prellbock, dann
+    // steigt die Figur nach 1 s aus
+    for (let i = 0; i < 80; i++) {
       if (!(await game.evaluate((node) => !!(node as unknown as Game).state.ride))) break;
       await ticks(page, 10);
       await render(page);
@@ -1449,9 +1490,9 @@ test(
           flying: el.rides.some((r) => r.id.startsWith('glitzi:') || r.pillion),
         };
       });
-    // bis zum anderen Bahnhof (15 bis 20 s Fahrt), dann steigt die Figur nach 1 s aus
+    // bis zum anderen Bahnhof (ohne feste Dauer, #175 D2), dann steigt die Figur nach 1 s aus
     const arrive = async () => {
-      for (let i = 0; i < 40; i++) {
+      for (let i = 0; i < 80; i++) {
         if (!(await game.evaluate((node) => !!(node as unknown as Game).state.ride))) break;
         await ticks(page, 10);
         await render(page);
@@ -1609,8 +1650,8 @@ test(
       return { built: el.state.packs.bahn?.built, work: !!el.state.work, ride: !!el.state.ride };
     });
     expect(knock).toEqual({ built: 2, work: true, ride: true });
-    // 15 bis 20 s Restfahrt, dazu 3 s am Prellbock, dann steigt die Figur nach 1 s aus
-    for (let i = 0; i < 40; i++) {
+    // die Restfahrt (ohne feste Dauer, #175 D2), dazu 3 s am Prellbock, dann steigt die Figur nach 1 s aus
+    for (let i = 0; i < 80; i++) {
       if (!(await game.evaluate((node) => !!(node as unknown as Game).state.ride))) break;
       await ticks(page, 10);
       await render(page);
@@ -1735,9 +1776,9 @@ test('Spiel: Bahn und Höhle für das Kind – Tok, Bau 1, erste Fahrt, Hau-ruck
       el.apply({ type: 'move', dir, fresh: true });
       return el.state.ride?.id;
     });
-  /** Fahren, bis die Figur ausgestiegen ist (jede Fahrt 15 bis 20 s, Bau 2 dazu 3 s am Prellbock) */
+  /** Fahren, bis die Figur ausgestiegen ist (der Zug ohne feste Dauer seit #175 D2, Bau 2 dazu 3 s am Prellbock) */
   const rideOut = async () => {
-    for (let i = 0; i < 40 && (await look()).ride; i++) {
+    for (let i = 0; i < 80 && (await look()).ride; i++) {
       await ticks(page, 10);
       await render(page);
     }

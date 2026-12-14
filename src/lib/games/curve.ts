@@ -133,6 +133,22 @@ export function roundPath(points: readonly Spot[], radius: number): Curve {
   );
 }
 
+/**
+ * Derselbe Weg vom anderen Ende her: bei `s` die Lage von `c` bei `c.length - s`, der Kurs umgedreht. Kein neu
+ * gerundeter Weg, sondern genau dieselben Punkte (wer vorwärts zeichnet und wer rückwärts fährt, liegt auf einer Linie);
+ * kommt `c` aus `roundPath`, gilt das auch für die Umkehrung, mit demselben engsten Bogen
+ */
+export function reversePath(c: Curve): Curve {
+  const back: Curve = {
+    length: c.length,
+    at(s) {
+      const p = c.at(c.length - Math.max(0, Math.min(c.length, s)));
+      return { x: p.x, y: p.y, yaw: wrap(p.yaw + Math.PI) };
+    },
+  };
+  return isRound(c) ? round(back, radiusOf(c)) : back;
+}
+
 /** So fein (Felder längs des Bogens) tastet `cellsAlong` den Bogen ab */
 const PROBE = 0.05;
 /** So viele Felder je Seite mittelt `cellsAlong` die Stelle auf dem Bogen, zweimal (zusammen ein Dreieck) */
@@ -183,13 +199,21 @@ export function cellsAlong(curve: Curve): { path: [number, number][]; arcs: numb
     path.push([x, y]);
     span.push([s, s]);
   }
-  const n = path.length - 1;
-  const mids = span.map(([a, b]) => (a + b) / 2);
+  return { path, arcs: spreadArcs(span, curve.length) };
+}
+
+/**
+ * Je Feld die Stelle auf dem Bogen (wie `cellsAlong`): aus der Strecke `spans` (von, bis; Bogenlänge), die der Bogen
+ * über jedem Feld führt, deren Mitte, zweimal über `SPREAD` Felder je Seite gemittelt, am Start 0 und am Ziel `length`
+ */
+export function spreadArcs(spans: readonly (readonly [number, number])[], length: number): number[] {
+  const n = spans.length - 1;
+  const mids = spans.map(([a, b]) => (a + b) / 2);
   mids[0] = 0;
-  mids[n] = curve.length;
+  mids[n] = length;
   const arcs = n < 1 ? mids : smooth(smooth(mids, SPREAD), SPREAD);
-  if (n >= 1) [arcs[0], arcs[n]] = [0, curve.length];
-  return { path, arcs };
+  if (n >= 1) [arcs[0], arcs[n]] = [0, length];
+  return arcs;
 }
 
 /** Gleitendes Mittel über `h` Werte je Seite; jenseits der Enden punktgespiegelt (die Enden bleiben, wo sie sind) */

@@ -227,8 +227,10 @@ export const RULES: Rule[] = [
       { chunks: /\/welt-bahn-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-bahn)\.[\w-]+\.js$/ },
     ],
     // Gemessen 55,2 KB (mit feinen Flächen an Zug, Gleis, Bahnhöfen und Tok; vorher 53,5 KB): unter 3 % Luft, darum
-    // Grenze nach gemessen + 10 %
-    budget: 60.8 * 1024,
+    // Grenze nach gemessen + 10 %. #175 Aufgabe D2: das Gleis auf dem Bogen (das gemeinsame Bogen-Modul bend.ts und
+    // curve.ts beim Legen, das feine Gleis im Raster eines Achtels, der Bogen des Zugs) brachte 73,4 KB (75 168 Bytes;
+    // vorher 58,3 KB) über die Grenze von 60,8 KB, darum gemessen + 10 %
+    budget: 80.7 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
@@ -262,8 +264,10 @@ export const RULES: Rule[] = [
     // Kommt mit der Grotte
     chunks: /\/welt-grube\.[\w-]+\.js$/,
     // Gemessen 26,0 KB (#75, glatte Fahrt: track.ts samt Blickrichtung, geteilt mit Eis, Bahn und Wolken; vorher 24,2 KB,
-    // dafür die Blickrichtung aus flight.ts gelöst, so lädt keine Fahrt die Flugkurve): Grenze nach gemessen + 10 %
-    budget: 28.6 * 1024,
+    // dafür die Blickrichtung aus flight.ts gelöst, so lädt keine Fahrt die Flugkurve): Grenze nach gemessen + 10 %.
+    // #175 Aufgabe D2: `spreadArcs` aus `cellsAlong` gelöst (curve.ts, der Bogen des Zugs braucht es) brachte 28,6 KB
+    // (29 302 Bytes; vorher 29 286) knapp über die Grenze von 28,6 KB, darum gemessen + 10 %
+    budget: 31.5 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

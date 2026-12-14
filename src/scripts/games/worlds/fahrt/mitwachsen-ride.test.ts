@@ -26,7 +26,11 @@ import { bareOf } from '../../test-worlds';
 import { rideRules } from './mitwachsen-ride';
 import { rideTicks } from './mitwachsen-ride-pace';
 
-const [SLED, TRAIN] = [RIDES.find((r) => r.id === 'schlitten')!, RIDES.find((r) => r.id === 'hoehle')!];
+const [SLED, TRAIN, GRUBE] = [
+  RIDES.find((r) => r.id === 'schlitten')!,
+  RIDES.find((r) => r.id === 'hoehle')!,
+  RIDES.find((r) => r.id === 'grube')!,
+];
 
 describe('Dauer einer Fahrt (rideTicks)', () => {
   it('Schlitten: Länge × 1,5 Takte, in 15–20 s gehalten', () => {
@@ -35,22 +39,31 @@ describe('Dauer einer Fahrt (rideTicks)', () => {
     expect(rideTicks(SLED, 400)).toBe(200);
   });
 
-  it('Zug: höchstens 8 Felder je Sekunde, eine kurze Strecke (Prellbock in der Bucht) fährt langsamer und dauert doch 15 s', () => {
-    expect(TRAIN.pace).toBe(0.8);
+  // mit Tempo und Dauer 15–20 s (wie Funkel, `grube`; der Zug hatte das bis #175 Aufgabe D2)
+  const PACED = { ticks: [150, 200], pace: 0.8 } as const;
+
+  it('mit Tempo: höchstens 8 Felder je Sekunde, eine kurze Strecke fährt langsamer und dauert doch 15 s', () => {
+    expect(GRUBE.ticks).toEqual(PACED.ticks);
     for (const len of [20, 63, 91, 120, 140, 165, 176]) {
-      const t = rideTicks(TRAIN, len);
+      const t = rideTicks(PACED, len);
       expect(t, `${len} Felder`).toBeGreaterThanOrEqual(150);
       expect(t, `${len} Felder`).toBeLessThanOrEqual(200);
-      if (len / TRAIN.pace! >= 150 && len / TRAIN.pace! <= 200) expect(t).toBe(Math.round(len / TRAIN.pace!));
+      if (len / PACED.pace >= 150 && len / PACED.pace <= 200) expect(t).toBe(Math.round(len / PACED.pace));
     }
-    expect(63 / rideTicks(TRAIN, 63)).toBeLessThan(0.5); // gut 4 Felder je Sekunde bis zum Prellbock
+    expect(63 / rideTicks(PACED, 63)).toBeLessThan(0.5); // gut 4 Felder je Sekunde
   });
 
-  it('Zug: eine sehr lange Strecke (die Grotte liegt weit weg, Seed 221) dauert länger als 20 s, nie mehr als 10 % über dem Tempo', () => {
-    expect(rideTicks(TRAIN, 170)).toBe(200); // bis 10 % über dem Tempo bleibt es bei 20 s (Seeds 2 und 26)
-    expect(rideTicks(TRAIN, 189)).toBe(215);
-    expect(rideTicks(TRAIN, 300)).toBe(341);
+  it('mit Tempo: eine sehr lange Strecke dauert länger als 20 s, nie mehr als 10 % über dem Tempo', () => {
+    expect(rideTicks(PACED, 170)).toBe(200); // bis 10 % über dem Tempo bleibt es bei 20 s
+    expect(rideTicks(PACED, 189)).toBe(215);
+    expect(rideTicks(PACED, 300)).toBe(341);
     expect(rideTicks(SLED, 400)).toBe(200); // ohne Tempo bleibt es bei 20 s
+  });
+
+  it('Zug (seit #175 Aufgabe D2 wie der Traktor): ohne feste Dauer, so lange, wie die Strecke mit seinem Tempo braucht', () => {
+    expect(TRAIN.pace).toBe(0.8);
+    for (const len of [63, 91, 140, 176, 300])
+      expect(rideTicks(TRAIN, len), `${len} Felder`).toBe(Math.round(len / 0.8));
   });
 });
 

@@ -29,6 +29,10 @@ import { aroundOf, bayAt, bearFits, bearSpots, level, snapshot, wallOf, type Sta
 import { builtOf } from './mitwachsen-built';
 import { clearWay, footpath, kept, key, near, settle, standable, stepsTo, walk } from './mitwachsen-ground';
 import { LETTERS, STEPS, dirOf, gridOf, trace, type Grid, type Leg } from './mitwachsen-trace';
+import { bendOnto, clean, entryWay } from './mitwachsen-rail-ground';
+import { railTexels, type Fine } from './mitwachsen-rail-bend';
+
+export { clean } from './mitwachsen-rail-ground';
 
 const RIDE: RideId = 'hoehle';
 const RULES = { straight: LINE.straight, ramp: LINE.ramp, turn: LINE.turn };
@@ -39,12 +43,16 @@ export const APPROACH = 3 + LINE.cut + 1 + LINE.lead;
 /** t des Tunnelportals und des Einschnitts (Reihen vor der Tür, negativ) */
 export const PORTAL_T = -(3 + LINE.cut + 1);
 
-/** Die Linie, wie sie gelegt wurde: alle Felder von Bahnhof Bär an, wo Ausbau 1 endet (`buffer`), und die zwei Bahnhöfe */
+/**
+ * Die Linie, wie sie gelegt wurde: alle Felder von Bahnhof Bär an, wo Ausbau 1 endet (`buffer`), die zwei Bahnhöfe und
+ * je Feld die Punkte der Mittellinie des Bogens (`spots`, `Rail.spots`)
+ */
 export type Line = {
   cells: Point[];
   buffer: number;
   bear: { lane: Point[]; platform: Point[] };
   bat?: { lane: Point[]; platform: Point[] };
+  spots: [number, number][][];
 };
 
 /**
@@ -59,10 +67,31 @@ function gridAround(
   const xs = ends.map((p) => p[0]),
     ys = ends.map((p) => p[1]);
   const m = LINE.margin;
-  return gridOf(Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) + m, Math.max(...ys) + m, (x, y) => {
+  const [x0, y0, x1, y1] = [Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) + m, Math.max(...ys) + m];
+  // je Feld einmal (mit dem Rand für den Abstand): darf das Gleis dort liegen?
+  const far = Math.max(...LINE.room.map(([d]) => d));
+  const w = x1 - x0 + 1 + 2 * far;
+  const free = new Uint8Array(w * (y1 - y0 + 1 + 2 * far));
+  for (let y = y0 - far; y <= y1 + far; y++)
+    for (let x = x0 - far; x <= x1 + far; x++) {
+      const c = map.get(key(x, y));
+      if (c && ok(c, x, y)) free[(y - y0 + far) * w + (x - x0 + far)] = 1;
+    }
+  const freeAt = (x: number, y: number) => free[(y - y0 + far) * w + (x - x0 + far)] === 1;
+  // Abstand halten (#175 D2): je näher ein Feld, auf dem kein Gleis liegen darf (Schachbrett 1, 2), desto teurer; so
+  // bleibt innen an jeder Ecke Platz für den Bogen und die Schwellen
+  const room = (x: number, y: number) => {
+    for (const [d, extra] of LINE.room) {
+      for (let dy = -d; dy <= d; dy++)
+        for (let dx = -d; dx <= d; dx++)
+          if (Math.max(Math.abs(dx), Math.abs(dy)) === d && !freeAt(x + dx, y + dy)) return extra;
+    }
+    return 0;
+  };
+  return gridOf(x0, y0, x1, y1, (x, y) => {
     const c = map.get(key(x, y));
-    if (!c || !ok(c, x, y)) return null;
-    return c.ground === 'water' ? [1, LINE.dam] : [c.h, 0];
+    if (!c || !freeAt(x, y)) return null;
+    return c.ground === 'water' ? [1, LINE.dam + room(x, y)] : [c.h, room(x, y)];
   });
 }
 
@@ -74,14 +103,22 @@ function gridAround(
  * Bär eine Stufe über dem Gleis (Stein); Toks Platz daneben (`shedOf`) bleibt freier Boden
  */
 function write(map: Map<string, Cell>, line: Line, parts: ReadonlyMap<number, Rail['part']>, built: number) {
-  const { cells, buffer } = line;
+  const { cells, buffer, spots } = line;
+  const fine: Fine[][] = railTexels(cells, spots, (x, y) => map.get(key(x, y))?.h ?? 0);
   const rest = Math.max(1, cells.length - 1 - buffer);
   cells.forEach((p, i) => {
     const back = i > 0 ? LETTERS[dirOf(p, cells[i - 1]!)] : '';
     const on = i < cells.length - 1 ? LETTERS[dirOf(p, cells[i + 1]!)] : '';
     const part = parts.get(i);
     const along = i <= buffer ? i / Math.max(1, buffer) : (i - buffer) / rest;
-    const rail: Rail = { to: `${back}${on}`, stage: i <= buffer ? 1 : 2, along, ...(part && { part }) };
+    const rail: Rail = {
+      to: `${back}${on}`,
+      stage: i <= buffer ? 1 : 2,
+      along,
+      ...(part && { part }),
+      spots: spots[i] ?? [],
+      fine: fine[i] ?? [],
+    };
     const c = map.get(key(...p))!;
     map.set(key(...p), { ...c, ride: RIDE, rail });
   });
@@ -141,18 +178,6 @@ export function shedOf(cells: { get(k: string): Cell | undefined }, bat: Pick<St
   const far = (p: Point) => Math.hypot(p[0] - cx, p[1] - cy);
   const home = free.filter((p) => depth(p) !== Math.min(...free.map(depth))).sort((a, b) => far(a) - far(b))[0];
   return { cells: all, wall, dir, ...(home && { home }) };
-}
-
-/** Hängen die Felder als Kette von Nachbarn zusammen, ohne ein Feld zweimal und ohne sich selbst zu berühren? */
-export function clean(cells: readonly Point[]): boolean {
-  const at = new Map(cells.map((p, i) => [key(...p), i]));
-  if (at.size !== cells.length) return false;
-  return cells.every((p, i) =>
-    STEPS.every(([dx, dy]) => {
-      const j = at.get(key(p[0] + dx, p[1] + dy));
-      return j === undefined || Math.abs(j - i) === 1;
-    }),
-  );
 }
 
 /**
@@ -219,7 +244,13 @@ type Ground = {
  * zuerst innen zwischen Bahnhof und Strahl, sonst außen um ihn herum (`wallOf`); die Trasse meidet ihn. Gesucht wird nur,
  * wo Bahnhof und Ziel überhaupt zusammenhängen (`joined`), höchstens `budget.left` Mal. null, wenn nichts passt
  */
-function traceFrom(at: Ground, station: Station, walked: ReadonlySet<string>, budget: { left: number }) {
+function traceFrom(
+  at: Ground,
+  station: Station,
+  walked: ReadonlySet<string>,
+  budget: { left: number },
+  strict = false,
+) {
   const { map, g, home, fixed, reserved, goal } = at;
   const out = dirOf([0, 0], g.out);
   const all = [...station.lane, ...station.platform];
@@ -231,25 +262,26 @@ function traceFrom(at: Ground, station: Station, walked: ReadonlySet<string>, bu
     const blocked = new Set([...reserved, ...aroundOf(station), ...wallOf(station, g, home.bed, inner)]);
     const path = new Set(footpath(map, home.wake, bayAt(g)(0, -2), blocked).map((p) => key(...p)));
     if (!path.size) continue;
-    const grid = gridAround(
-      map,
-      [start, goal],
-      (c, x, y) =>
-        !c.solid &&
-        !c.gate &&
-        c.region === 'lichtung' &&
-        (walked.has(key(x, y)) || c.ground === 'water') &&
-        !taken.has(key(x, y)) &&
-        (!fixed.has(key(x, y)) || (x === goal[0] && y === goal[1])) &&
-        !path.has(key(x, y)) &&
-        !near(map, [x, y], 1, kept),
-    );
+    const ok = (c: Cell, x: number, y: number) =>
+      !c.solid &&
+      !c.gate &&
+      c.region === 'lichtung' &&
+      (walked.has(key(x, y)) || c.ground === 'water') &&
+      !taken.has(key(x, y)) &&
+      (!fixed.has(key(x, y)) || (x === goal[0] && y === goal[1])) &&
+      !path.has(key(x, y)) &&
+      !near(map, [x, y], 1, kept);
+    const grid = gridAround(map, [start, goal], ok);
     if (!joined(grid, first, goal) || budget.left <= 0) continue;
     budget.left--;
     const z = map.get(key(...start))!.h;
-    const leg: Leg = { from: start, z, dir, run: LINE.bear.long, flat: LINE.ramp, to: goal, toDir: out };
-    const found = trace(grid, leg, CUT_RULES, LINE.budget);
-    if (found) return found;
+    // vom Bahnsteig wenn möglich erst ein Stück gerade (#175 D2: dort löst sich der Bogen weich vom festen Gleis am
+    // Bahnsteig), sonst wenigstens zwei Felder, zuletzt gleich abbiegen wie zuvor
+    for (const run of strict ? [1] : [1, LINE.straight - 1, LINE.bear.long]) {
+      const leg: Leg = { from: start, z, dir, run, flat: LINE.ramp, to: goal, toDir: out };
+      const found = trace(grid, leg, CUT_RULES, LINE.budget);
+      if (found) return { ...found, ok };
+    }
   }
   return null;
 }
@@ -281,6 +313,39 @@ function lichtungLine(map: Map<string, Cell>, g: Door, home: { bed: Point; wake:
   const { approach, fixed, reserved } = approachOf(map, g, home.wake);
   const reach = walk(map, home.wake);
   const at: Ground = { map, g, home, fixed, reserved, goal: approach[0]! };
+  // zuerst nur Plätze, deren Gleis überall in weitem Bogen läuft (`LINE.bend`, vom Bahnsteig erst ein Stück gerade);
+  // passt keiner, wie zuvor der erste, auf dem überhaupt ein Gleis liegt (dann mit engerem Bogen); zuletzt, wenn eine
+  // Trasse da war, deren Bogen sich aber selbst berührt (Seed 589), wird er dort schmaler bis auf die Treppe (`tidy`):
+  // Keine Welt verliert ihr Gleis, die es vor dem Bogen hatte
+  const traced = { any: false };
+  for (const [strict, tidy] of [
+    [true, false],
+    [false, false],
+    [false, true],
+  ] as const) {
+    if (tidy && !traced.any) break;
+    const found = lichtungTry(map, g, home, at, reach, reserved, approach, strict, tidy, traced);
+    if (found) return found;
+  }
+  return null;
+}
+
+/**
+ * Ein Durchgang von `lichtungLine`: streng nur mit weitem Bogen, sonst jeder Platz, auf dem ein Gleis liegt; `tidy`:
+ * berührt sich der Bogen, wird er dort schmaler; `traced.any`: gab es eine saubere Trasse?
+ */
+function lichtungTry(
+  map: Map<string, Cell>,
+  g: Door,
+  home: { bed: Point; wake: readonly Point[] },
+  at: Ground,
+  reach: ReadonlySet<string>,
+  reserved: ReadonlySet<string>,
+  approach: readonly Point[],
+  strict: boolean,
+  tidy: boolean,
+  traced: { any: boolean },
+) {
   const budget = { left: LINE.tries };
   for (const station of spotsBy(map, g, home.bed)) {
     if (budget.left <= 0) break;
@@ -288,18 +353,20 @@ function lichtungLine(map: Map<string, Cell>, g: Door, home: { bed: Point; wake:
     const undo = snapshot(map, [...station.lane, ...station.platform]);
     level(map, station);
     const walked = walk(map, home.wake);
-    const found = bearSteps(map, station, home.wake, walked) && traceFrom(at, station, walked, budget);
+    const found = bearSteps(map, station, home.wake, walked) && traceFrom(at, station, walked, budget, strict);
     const cells = found ? [...station.lane, ...found.cells.slice(1), ...approach.slice(1)] : [];
-    if (found && clean(cells)) {
-      // Einschnitte: das Gleis tiefer als das Gelände, die Felder ringsum rücken mit herunter; Dämme durch Teiche
-      found.cells.forEach((p, i) => {
-        const c = map.get(key(...p))!;
-        if (c.ground === 'water') map.set(key(...p), { ...c, h: 1, ground: 'grass', deco: null });
-        else if (found.z[i]! < c.h) map.set(key(...p), { ...c, h: found.z[i]! });
-      });
-      settle(map, found.cells, 3);
-      return { station, cells };
-    }
+    // auf den Bogen (#175 D2): Einschnitte (das Gleis tiefer als das Gelände, die Felder ringsum rücken mit herunter),
+    // Dämme durch Teiche; Gleis am Bahnsteig und die Bucht samt Tunnelportal bleiben gerade
+    const height = (p: Point) => map.get(key(...p))!.h;
+    const z = found ? [...station.lane.map(height), ...found.z.slice(1), ...approach.slice(1).map(height)] : [];
+    // je ein Feld weiter fest als Bahnsteig und Bucht: Ein Bogen aus `roundPath` reicht bis ein Feld vor seine Ecke
+    const [lane, rest] = [station.lane.length + 1, cells.length - approach.length - 1];
+    if (found && clean(cells)) traced.any = true;
+    const lay =
+      found && clean(cells)
+        ? bendOnto(map, cells, z, (i) => i < lane || i >= rest, found.ok, true, strict ? LINE.bend : 0, tidy)
+        : undefined;
+    if (lay) return { station, cells: lay.path, spots: lay.spots };
     undo();
   }
   return null;
@@ -318,10 +385,19 @@ export function layLine({ seed, map, gates, beds, packs }: Laid): Line | null {
   const home = beds.get('lichtung');
   const lichtung = g && home && lichtungLine(map, g, home);
   if (!g || !home || !lichtung) return null;
-  const line: Line = { cells: lichtung.cells, buffer: lichtung.cells.length - 1, bear: lichtung.station };
+  const line: Line = {
+    cells: lichtung.cells,
+    buffer: lichtung.cells.length - 1,
+    bear: lichtung.station,
+    spots: lichtung.spots,
+  };
   const bat = grotto(map, g, beds.get('hoehle')?.bed, line.cells);
   if (bat) {
+    // der Bogen durch die Tür beginnt in der Mitte des Prellbocks: dessen Punkte gehen dort weiter
+    const [first, ...more] = bat.spots;
+    const buffer = line.spots.at(-1)!;
     line.cells = [...line.cells, ...bat.cells];
+    line.spots = [...line.spots.slice(0, -1), [...buffer, ...(first ?? []).slice(1)], ...more];
     line.bat = bat.station;
   }
   const portal = line.buffer - (2 + LINE.cut + 1); // Prellbock in Reihe −1, Portal in Reihe −(3 + cut + 1)
@@ -346,7 +422,7 @@ function grotto(
   g: Door,
   bed: Point | undefined,
   before: readonly Point[],
-): { station: Station; cells: Point[] } | null {
+): { station: Station; cells: Point[]; spots: [number, number][][] } | null {
   const platform: Point[] = [];
   for (const [k, c] of map) if (c.stop === RIDE && c.region === 'hoehle') platform.push(fromKey(k));
   if (!bed || !platform.length) return null;
@@ -363,7 +439,7 @@ function grotto(
   const used = new Set(before.map((p) => key(...p)));
   const start = before.at(-1)!;
   const door = bayAt(g)(LINE.lane, 0);
-  const grid = gridAround(map, [start, ...lane], (c, x, y) => {
+  const ok = (c: Cell, x: number, y: number) => {
     if (x === door[0] && y === door[1]) return c.gate === 'hoehle';
     return (
       (c.region === 'hoehle' || c.region === 'wild') &&
@@ -372,23 +448,52 @@ function grotto(
       !used.has(key(x, y)) &&
       !near(map, [x, y], 1, (n) => !!n.portal || !!n.garden || !!n.stone) // nicht am Platz des Klangsteins am Lokschuppen
     );
-  });
+  };
+  const grid = gridAround(map, [start, ...lane], ok);
   const out = dirOf([0, 0], g.out);
-  let best: { cells: Point[]; cost: number } | null = null;
+  const ways: { cells: Point[]; z: number[]; cost: number }[] = [];
   const z = map.get(key(...start))!.h;
-  for (const way of [lane, [...lane].reverse()]) {
-    const toDir = dirOf(way[0]!, way[1]!);
-    const leg: Leg = { from: start, z, dir: out, run: RULES.straight + 1, flat: LINE.ramp, to: way[0]!, toDir };
-    const found = trace(grid, leg, RULES);
-    const h = map.get(key(...way[0]!))?.h;
-    const flat = way.every(
-      (p) => grid.open[(p[1] - grid.y0) * grid.w + (p[0] - grid.x0)] && map.get(key(...p))?.h === h,
-    );
-    if (found && flat && (!best || found.cost < best.cost))
-      best = { cells: [...found.cells.slice(1), ...way.slice(1)], cost: found.cost };
+  for (const platformLane of [lane, [...lane].reverse()]) {
+    const found = entryWay(map, grid, platformLane, before, used, RULES, (to, toDir) => ({
+      from: start,
+      z,
+      dir: out,
+      run: RULES.straight + 1,
+      flat: LINE.ramp,
+      to,
+      toDir,
+    }));
+    if (found) ways.push(found);
   }
-  if (!best || !clean([...before, ...best.cells])) return null;
-  return { station: { lane: best.cells.slice(-lane.length), platform }, cells: best.cells };
+  // die günstigste Trasse, die auf den Bogen passt (#175 D2): Prellbock und Tür bleiben gerade, ebenso das Gleis am
+  // Bahnsteig von Bahnhof Fledermaus; das Gleis liegt genau auf dem Boden der Grotte
+  const sorted = ways.sort((a, b) => a.cost - b.cost);
+  // zuletzt (wie auf der Lichtung) mit Bögen, die dort schmaler werden, wo sie sich selbst berühren (`tidy`)
+  const tries = [
+    ...sorted.map((w) => [w, LINE.bend, false] as const),
+    ...sorted.map((w) => [w, 0, false] as const),
+    ...sorted.map((w) => [w, 0, true] as const),
+  ];
+  for (const [best, bend, tidy] of tries) {
+    const cells = [start, ...best.cells];
+    // gerade bleiben: Prellbock, Tür und der Gang auf der Spur bis zu seiner ersten Ecke, das Gleis am Bahnsteig, je ein
+    // Feld weiter (dort beginnt der Bogen erst; ein Bogen aus `roundPath` reicht bis ein Feld vor seine Ecke)
+    let gang = 1;
+    const [ox, oy] = g.out;
+    while (
+      gang + 1 < cells.length &&
+      cells[gang + 1]![0] === start[0] + ox * (gang + 1) &&
+      cells[gang + 1]![1] === start[1] + oy * (gang + 1) &&
+      map.get(key(...cells[gang + 1]!))?.region === 'wild'
+    )
+      gang++;
+    const fixed = (i: number) => i <= gang + 1 || i >= cells.length - lane.length - 1;
+    const lay = bendOnto(map, cells, [z, ...best.z], fixed, ok, false, bend, tidy);
+    if (!lay || !clean([...before.slice(0, -1), ...lay.path])) continue;
+    const path = lay.path.slice(1);
+    return { station: { lane: path.slice(-lane.length), platform }, cells: path, spots: lay.spots };
+  }
+  return null;
 }
 
 /** Vor Ausbau 1: Kopie der Karte je Seed, aus der `futureBear` den künftigen Bahnhof Bär rechnet (höchstens `KEEP` Seeds) */

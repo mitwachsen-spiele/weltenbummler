@@ -2,6 +2,7 @@
 // Gleis (mitwachsen-train.ts), Bild und Ton (mitwachsen-station-look.ts, mitwachsen-train-look.ts). Reine Regeln über
 // `step` mit den Paketen wie im Spiel; die Strecke über viele Seeds prüft mitwachsen-line.test.ts
 import { describe, expect, it } from 'vitest';
+import { bendFor } from '../../../../lib/games/bend';
 import { fromKey } from '../../../../lib/games/chunks';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import { animalId, type Point } from '../../../../data/games/mitwachsen';
@@ -22,7 +23,7 @@ import type { World } from '../../mitwachsen-world';
 import { BAHN_PACK, BUILT, EIS_PACK, FAHRT_PACK, HOEHLE_PACK, worldOf } from '../../test-worlds';
 import { withBuilt } from './mitwachsen-built';
 import { stationBodies, stationOf } from './mitwachsen-station-look';
-import { AHEAD, CARS, SEAT, TRAIN, lineOf, train, trainRoute } from './mitwachsen-train';
+import { AHEAD, CARS, SEAT, TRAIN, lineBend, lineOf, train, trainRoute } from './mitwachsen-train';
 import { batPlatform, bearPlatform } from './mitwachsen-platform';
 import { UH_UH, dim, trainFx, trainScores } from './mitwachsen-train-look';
 import { view } from './view-2d';
@@ -71,8 +72,22 @@ function onPlatform(world: World): { at: Point; dir: Dir } {
   return { at: row.edge, dir };
 }
 
+/**
+ * Tempo einer Fahrt ohne feste Dauer (#175 Aufgabe D2, wie der Traktor): Längs des Bogens nie schneller als `TRAIN.pace`
+ * (8 Felder je s), mit sanftem An- und Abfahren und langsamer in engen Kurven höchstens `SLOWEST`-mal so lange wie mit
+ * vollem Tempo (gemessen über die Seeds der Stichprobe höchstens 2,2)
+ */
+const SLOWEST = 2.5;
+function paceOf(r: RideRoute, took: number): string[] {
+  const shown = bendFor(r)!.curve.length;
+  const bad: string[] = [];
+  if (shown / took > TRAIN.pace! + 1e-9) bad.push(`zu schnell: ${shown.toFixed(1)} Felder in ${took} Takten`);
+  if (took > (SLOWEST * shown) / TRAIN.pace!) bad.push(`zu langsam: ${shown.toFixed(1)} Felder in ${took} Takten`);
+  return bad;
+}
+
 /** Einsteigen und fahren, bis die Figur ausgestiegen ist */
-function ride(world: World, s: State, dir: Dir, limit = 400): Run & { boardAt: number; arriveAt: number } {
+function ride(world: World, s: State, dir: Dir, limit = 900): Run & { boardAt: number; arriveAt: number } {
   let r = play(s, world, [{ type: 'move', dir, fresh: true }]);
   const boardAt = r.s.tick;
   let arriveAt = -1;
@@ -132,6 +147,26 @@ describe('Fahren mit der Höhlenbahn: Strecke und Paket (mitwachsen-train.ts)', 
     expect(open.seats.home.some((p) => W2.cell(...p).stop === 'hoehle')).toBe(true); // der Steinbahnsteig
     expect(open.path.length).toBeGreaterThan(shut.path.length);
     expect(trainRoute(W2, { packs: READY, openGates: ['hoehle'] })!.path).toEqual(shut.path); // Ausbau 1: nur bis dort
+  });
+
+  it('Regeln und Bild auf demselben Bogen: die eingetragene Strecke fährt auf `back`, Punkt für Punkt der gezeichnete `curve`', () => {
+    for (const [w, packs, open] of [
+      [W1, READY, []],
+      [W2, FAR, ['hoehle']],
+    ] as const) {
+      const far = open.length > 0;
+      const r = trainRoute(w, { packs, openGates: [...open] })!;
+      const bend = lineBend(w, far)!;
+      expect(bendFor(r)!.curve).toBe(bend.back); // die Regeln (und der Guard) messen auf diesem Bogen
+      const len = bend.curve.length;
+      expect(bend.back.length).toBe(len);
+      let off = 0;
+      for (let s = 0; s <= len; s += 0.05) {
+        const [p, q] = [bend.curve.at(s), bend.back.at(len - s)];
+        off = Math.max(off, Math.hypot(p.x - q.x, p.y - q.y));
+      }
+      expect(off).toBeLessThan(1e-3);
+    }
   });
 });
 
@@ -194,11 +229,11 @@ describe('Fahren mit der Höhlenbahn: Regeln (Fahr-Engine mit dem Zug)', () => {
   it('erste Fahrt (Ausbau 1): bis zum Prellbock in der Bucht, „Uh-uh“ vor dem Tunnel, Licht im Tunnel gedimmt, aussteigen, Tok hüpft an seinen Platz', () => {
     const run = ride(W1, awake(W1, at), dir);
     const len = r1.path.length - 1;
-    // 15–20 s wie jede Fahrt; die kurze Strecke bis zum Prellbock fährt er langsamer als sein Höchsttempo (8 Felder je s)
+    // ohne feste Dauer: so schnell wie sein Tempo erlaubt, auch die kurze Strecke bis zum Prellbock (`paceOf`)
     const took = run.arriveAt - run.boardAt - DEPART - SHOO * rides(run.events, 'stop').length;
-    expect(took).toBe(Math.max(TRAIN.ticks[0], Math.round(len / TRAIN.pace!)));
+    expect(len).toBeGreaterThan(0);
+    expect(paceOf(r1, took)).toEqual([]);
     expect(took).toBeLessThanOrEqual(TRAIN.ticks[1]);
-    expect(len / took).toBeLessThanOrEqual(TRAIN.pace!);
     expect(rides(run.events, 'tunnel')).toHaveLength(1);
     expect(rides(run.events, 'alight')).toHaveLength(1);
     const out = run.s;
@@ -415,12 +450,9 @@ describe('Fahren mit der Höhlenbahn: Regeln (Fahr-Engine mit dem Zug)', () => {
     expect(rides(run.events, 'alight')).toHaveLength(1);
     expect(W2.realm(...pos(run.s))).toBe('hoehle');
     expect(run.events.filter((e) => e.type === 'realm')).toHaveLength(1); // die Glocke einmal
-    // eine Fahrt dauert höchstens mit 8 Feldern je Sekunde 15 bis 20 s, dazu 2 s Abfahrt und je Halt vor einem Tier, das
-    // auf dem Gleis stand (wilde Tiere der Landschaft), `SHOO` Takte
-    const T = Math.min(TRAIN.ticks[1], Math.max(TRAIN.ticks[0], Math.round((r2.path.length - 1) / TRAIN.pace!)));
-    expect(T).toBeGreaterThanOrEqual(150);
-    expect(T).toBeLessThanOrEqual(200);
-    expect(run.arriveAt - run.boardAt).toBe(DEPART + T + SHOO * rides(run.events, 'stop').length);
+    // ohne feste Dauer (`paceOf`), dazu 2 s Abfahrt und je Halt vor einem Tier, das auf dem Gleis stand (wilde Tiere der
+    // Landschaft), `SHOO` Takte
+    expect(paceOf(r2, run.arriveAt - run.boardAt - DEPART - SHOO * rides(run.events, 'stop').length)).toEqual([]);
     expect(rides(run.events, 'guest')).toEqual([]); // Tok steigt nur bei der ersten Fahrt in der Bucht aus
     // nach dem Laden in der Grotte: der Zug steht am Bahnhof Fledermaus; auf der Lichtung an Bahnhof Bär
     const cave = awake(W2, pos(run.s), FAR, open);

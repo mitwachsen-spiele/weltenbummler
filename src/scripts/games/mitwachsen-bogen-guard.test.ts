@@ -88,7 +88,6 @@ const TRACK_TOL = 0.13;
  */
 const EXCEPTIONS: Readonly<Record<string, string>> = {
   schlitten: 'D4 Schlitten',
-  hoehle: 'D2 Zug Lichtung–Höhle',
   grube: 'D3 Grubenbahn im Glitzergang',
   rodel: 'D4 Rodelreifen mit Rodelbahn',
   raupe: 'D4 Schneeraupe',
@@ -119,10 +118,20 @@ const TRACKED: ReadonlySet<string> = new Set([
 
 /**
  * Die sichtbare Spur je Fahrt: Abstand (Felder) von der Spur zum gefahrenen Bogen bei Fortschritt `p` (größter Wert
- * zählt). Eichelgondel: das Seil über der Runde (`ropeAt`, Mitte eines Felds bei x + 0,5); Seilzug: das Seil hängt
+ * zählt). Höhlenbahn: die Punkte der Mittellinie des Gleises (`Rail.spots`, daraus zeichnet es Schienen und Schwellen); Eichelgondel: das Seil über der Runde (`ropeAt`, Mitte eines Felds bei x + 0,5); Seilzug: das Seil hängt
  * senkrecht über dem Loch, der Bogen ist ein stiller Punkt dort
  */
-const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number) => number>> = {
+const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRoute) => number>> = {
+  // Höhlenbahn (D2): Schienen und Schwellen zeichnet das Paket aus den Punkten der Mittellinie je Feld (`Rail.spots`,
+  // je ein Achtel Feld); der nächste davon auf dem Feld unter dem Zug und den Nachbarn
+  hoehle: (w, b, p, r) => {
+    const at = b.curve.at(arcAt(b.arcs, p));
+    const i = Math.round(p);
+    let best = Infinity;
+    for (const q of r.path.slice(Math.max(0, i - 2), i + 3))
+      for (const [x, y] of w.cell(...q).rail?.spots ?? []) best = Math.min(best, Math.hypot(x - at.x, y - at.y));
+    return best;
+  },
   krone: (w, b, p) => {
     const rope = ropeAt(w, p)!;
     const at = b.curve.at(arcAt(b.arcs, p));
@@ -201,7 +210,6 @@ const ends = (r: RideRoute): End[] => (r.loop || r.oneway ? ['out'] : ['out', 'h
  * eine Strecke (`RideRoute`) baut, trägt sie mit `rememberBend` ein
  */
 const EXCEPTION_FILES: ReadonlySet<string> = new Set([
-  'worlds/bahn/mitwachsen-train.ts',
   'worlds/eis/mitwachsen-cat.ts',
   'worlds/eis/mitwachsen-sled-route.ts',
   'worlds/eis/mitwachsen-tube.ts',
@@ -275,7 +283,7 @@ function problemsOf(
       const track = TRACKS[j.id];
       if (track) {
         let off = 0;
-        for (let p = 0; p <= r.path.length - 1; p += 0.25) off = Math.max(off, track(w, b, p));
+        for (let p = 0; p <= r.path.length - 1; p += 0.25) off = Math.max(off, track(w, b, p, r));
         if (off > TRACK_TOL) out.push(`${j.id}#${i}: Spur ${off.toFixed(2)} Felder neben dem Bogen`);
       }
     });
