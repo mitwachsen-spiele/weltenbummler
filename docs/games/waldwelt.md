@@ -1463,3 +1463,67 @@ Alle offenen Punkte aus D2 bis D7 stehen gesammelt in #189 (beim Schließen von 
 
 - Die Fahrt der Öffnung vom Grottenbett in Seed 233 dauert 73,2 s (vor D7 64,5 s); am Gerät ansehen.
 - Wald-Welt in 3D mit Software-WebGL 18,5 statt 28,4 Bilder je s (seit #161/#168, nicht durch #175): am Gerät ansehen, ob es ruckelt; sonst die Krone und die Lichterkette zusammenfassen.
+
+## #187: Wünsche des Vaters vom 14.12.2026
+
+### Aufgabe E1: Zug fährt zügig in den Bahnhof ein (14.12.2026)
+
+Wunsch: Seit der Zug auf dem Bogen-Modul fährt (#182, #175 D2), wurde er beim Einfahren in einen Bahnhof (Bahnhof Bär, Prellbock, Bahnhof Fledermaus, hin und zurück) sehr langsam, „es fühlt sich an wie eine Minute“. Soll: so kurz und sanft wie der Traktor am Ziel, höchstens wenige Sekunden; Bogen und Entscheidung „A, so lassen“ (Kurven wie der Traktor, Guard-Grenze 0,12) bleiben.
+
+Ursache: Am Ende einer Fahrt wurden drei Bremsen malgenommen. Vor dem Bahnsteig liegt fast immer eine enge Kurve (das feste gerade Stück des Bahnsteigs, `capsOf`, schließt mit einem Bogen von gut einem Feld Halbmesser an das Gleis an). Dort fährt der Zug zu Recht langsam, aber (1) das weiche Langsamer an engen Stellen (`dip`, `SLOW_WIDTH` 5 Felder, dazu die Deichsel `TRAIN_HITCH` vor und hinter dem Sitz) und (2) die Streckung im Bild aus `paced` (`PACE_REACH` 6 Felder Höchstwert, dann 6 Felder Mittel) reichten von dieser Kurve bis über das Ende der Strecke hinaus, wo nichts sie wieder löst; (3) darauf bremste das sanfte Ankommen (`ramp`, `TRAIN_EASE` 5 Felder) noch einmal bis auf `CRAWL` 0,15 dieses schon langsamen Tempos. Am Ende fuhr der Zug so mit etwa 3 bis 5 % seines Tempos, das letzte Feld dauerte bis 2,7 s. Vor #182 fuhr er mit festem Tempo und stand ohne Bremsen. `holdRamp` (Halt unterwegs) war nicht beteiligt, malte aber genauso mal.
+
+Lösung im gemeinsamen Modul, für alle Fahrten: Sanft ankommen und langsamer an engen Stellen zählen nicht doppelt, es gilt das Langsamere.
+
+- `brake` in `src/lib/games/ramp.ts` (das Kleinere von beiden); die Fahr-Engine (`stepAt`, mit `holdRamp` als Halt unterwegs) und `settleSlow` rechnen damit.
+- `paced` bekommt das `ease` der Fahrt (dazu `lead` für Glitzis senkrechten Aufstieg in `flyLine`): Nah an Start und Ziel ist das Tempo im Bild das Langsamere von sanftem Ankommen und weich gestreckter Kurve (`max(1, own, soft · arrive)`); je Feld bleibt es so langsam, wie die Kurve mit der Engine zusammen verlangt (`own`, mit dem größten `ramp` von einem Feld davor bis ans Ende des Felds danach: Die Engine nimmt `ramp` am Anfang eines Takts, und am Halt fällt `ramp` auf einem Feld schnell, die Mitte des Felds allein ließ die Schneeraupe in Seed 11 auf ihrem letzten Feld 0,136 je Bild drehen).
+- Zug, Funkel, Traktor (Pendel und Fahrt der Öffnung), Glutballon, Glitzis Flüge und Fähre geben ihr `ease` weiter; `paceOf` (Schlitten, Schneeraupe, Rodelreifen, Rutschen) teilte seine engen Stellen schon seit D4 durch `ramp` (`low / ramp`), das macht jetzt `brake` für alle.
+- Nichts davon ist eine Zahl für den Zug allein; Bogen, `TURN`, `MAX_TURN` 0,12 und die Kurven bleiben.
+
+Guard: `Motion.arrive` (in `motionOf`) zählt die Bilder am Ende einer Fahrt, in denen sie im Bild (Weg und Höhe) langsamer als halb so schnell wie gewöhnlich (Median aller Bilder) vorankommt, ohne dass ein Bogen das verlangt (Drehung je Bild unter `ARRIVE_TURN` = `TURN / 2`: Langsam in einer engen Kurve oder in der Schleife einer Festfahrt regelt `TURN`). `mitwachsen-bogen-guard.test.ts` begrenzt das für jede Fahrt auf `MAX_ARRIVE` 60 Bilder (3 s) und zeigt, dass er bei einer Fahrt anschlägt, die lange in den Halt kriecht.
+
+#### Gemessen
+
+Einfahrt (`Motion.arrive`, Bilder zu 50 ms) über Seeds 1–20 und die Regressions-Seeds, größter Wert (Median), mit dem Guard (`D1_REPORT`), Stand `origin/main` (`26d4727`) gegen E1:
+
+| Fahrt | vor E1 | nach E1 |
+| --- | --- | --- |
+| Zug zum Prellbock bzw. Bahnhof Fledermaus | 106 (38) | 20 (10) |
+| Zug zum Bahnhof Bär | 48 (30) | 18 (10) |
+| Grubenbahn Funkel | 34 (32) | 12 (10) |
+| Traktor hin / zurück | 98 (28) / 44 (26) | 36 (26) / 30 (24) |
+| Traktor, Fahrt der Öffnung | 36 (24) | 34 (24) |
+| Glutballon, Festfahrt (nach der Schleife) | 294 (246) | 6 (5) |
+| Glutballon, Fahrt der Öffnung | 110 (40) | 52 (40) |
+| Glutballon, Pendel | 46 (34) | 46 (34) |
+| Schneeraupe | 80 (14) | 22 (10) |
+| Schlitten heim / hin | 68 (12) / 14 (8) | 32 (12) / 10 (8) |
+| alle übrigen (Festfahrt des Glutballons heim, Glitzi, Eichelgondel, Rutschen …) | höchstens 42 | höchstens 42 |
+
+Die Drehung je Bild bleibt, wie sie war (höchstens 0,107, Guard 0,12). Der Glutballon landet über `EASE` 10 Felder (Aufgabe 19, „Ballon geschmeidig“), daher seine gut 2 s.
+
+Zug Lichtung–Höhle einzeln (Takte zu 100 ms, je Seed 1, 2, 3, 7, 11, 42, 287, Ausbau 1 bis zum Prellbock und Ausbau 2 bis Bahnhof Fledermaus, hin und zurück; vor #182 = `bf0823f`):
+
+| | vor #182 | vor E1 | nach E1 |
+| --- | --- | --- | --- |
+| ganze Fahrt | 150–200 | 182–399 | 169–348 |
+| letzte 6 Felder (ein Zug lang) | 7–12 | 16–71 | 16–35 |
+| letztes Feld | 1–2 (stand ohne Bremsen) | 7–27 | 6–7 |
+
+Fahrt der Öffnung des Traktors vom Grottenbett in Seed 233: 73,2 → 67,0 s; ihr Verhältnis zum gewöhnlichen Langsamer steigt von 1,236 auf 1,264, weil die gewöhnliche Fahrt mehr gewann (59,2 → 53,0 s; der enge Gang liegt gleich am Bett, dort holt `settleSlow` das Langsamer nun selbst): `LONGER` in `mitwachsen-tor-dauer.test.ts` 1,25 → 1,28. Die Restfahrt nach dem Hau-ruck (Bau 2, vom Prellbock bis Bahnhof Fledermaus) dauert 11,8 statt 15,3 s; der Test verlangte noch 15–20 s aus der Zeit der festen Dauer und hielt nur wegen des langen Einkriechens, jetzt „nie schneller als `rideTicks` aus der sichtbaren Restlänge, höchstens 20 s“.
+
+#### Töne dieser Aufgabe
+
+Keine neuen, keine geändert.
+
+#### Budget
+
+Kein Budget neu gesetzt (wenige Zeilen in Fahr-Engine und Bogen-Modul; Bundles und Vorab-Speicher misst die Pipeline).
+
+#### Tests
+
+`ramp.test.ts` („brake: sanft ankommen und Langsamer an engen Stellen zählen nicht doppelt“), `bend.test.ts` („paced mit ease: nach einer engen Kurve kurz vor dem Ziel nicht bis an den Halt gestreckt“, „Einfahrt (#187 E1) …“), `bend-stair.test.ts` (die engen Stellen bleiben, im Bild weniger gestreckt), `mitwachsen-bogen-guard.test.ts` (Einfahrt jeder Fahrt, „der Guard schlägt an: …, Kriechen in den Halt“), `mitwachsen-funkel.test.ts` (Runde wie die Engine mit `brake`), `mitwachsen-build2.test.ts` (Restfahrt), `mitwachsen-tor-dauer.test.ts` (`LONGER`), `mitwachsen-ballon.test.ts` (`paced` mit `EASE`).
+
+#### Offen
+
+- Am Gerät ansehen: Der Zug bremst weiter für die enge Kurve vor dem Bahnsteig (sie ist gut ein Feld eng); er kriecht danach aber nicht mehr. Runde Gleise mit mindestens etwa 3 Feldern Halbmesser kommen mit #188, dann fällt auch dieses Bremsen weitgehend weg.
+- Der Schlitten kommt in manchen Seeds über mehrere enge Bögen zum Schneebett (Seed 1, 17: langsam, weil die Kurven es verlangen, nicht wegen des Ankommens); auch das wird mit #188 runder.

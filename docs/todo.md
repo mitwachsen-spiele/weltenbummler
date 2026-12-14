@@ -20,6 +20,10 @@
   - [x] D6 Flüge und Wolkenwelt auf dem Bogen: alle Flüge Glitzis (auch zum Fuß der Treppe, Festfahrt mit Kreis statt Raute), Glitzerblase und Trage-Wölkchen fahren auf dem gemeinsamen Bogen-Modul (`flyLine`), das Bild liest den Bogen; der Glutballon bremst in engen Kurven (aus `KNOWN_TURN`); `EXCEPTIONS` leer; Reittiere gibt es keine (`docs/games/waldwelt.md`, Aufgabe D6)
   - [x] D7 Guard ohne Ausnahmen (Ausnahmeliste, Liste der Dateien und `KNOWN_TURN` entfernt; ein Test mit einer erfundenen `RideId` ohne Bogen zeigt, dass er scheitert), Fahrt der Öffnung des Traktors an ihren engsten Bögen Bild für Bild abgetastet langsamer (`settleSlow`), totes Glätten in `track.ts` und `flight.ts` entfernt, Doku und Bildzeit je Welt (`docs/games/waldwelt.md`, Aufgabe D7)
   - [x] Grenzen `KNOWN_TURN` abgebaut: Glutballon seit D6, Fahrt der Öffnung des Traktors seit D7
+- [ ] Wünsche des Vaters vom 14.12.2026 (#187):
+  - [x] E1 Zug fährt zügig in den Bahnhof ein: Sanft ankommen und Langsamer an engen Stellen zählen nicht doppelt (`brake`, `paced` mit `ease`), für jede Fahrt auf dem Bogen-Modul; Guard begrenzt die Einfahrt auf 3 s (`Motion.arrive`, `MAX_ARRIVE`); Zug vorher bis 5,3 s, jetzt höchstens 1,0 s (`docs/games/waldwelt.md`, Aufgabe E1)
+  - [ ] E1 am Gerät ansehen: Bremsen für die enge Kurve vor dem Bahnsteig bleibt bis #188
+  - [ ] E2 Portale abbauen
 - [ ] Offen aus #175, gesammelt in #189 (Frage an den Vater aus D6, Rest am Gerät ansehen):
   - [ ] aus D2: In 43 von 888 Seeds mit Gleis passt die Trasse nur mit engem Bogen (0,34–0,35 Felder, in 7 davon nur in der Grotte; Liste in `docs/games/waldwelt.md`, Aufgabe D2, Durchsicht). Dort dreht der Zug je Bild bis 0,28 (Guard-Grenze 0,12, der Guard prüft nur Seeds 1–20 und die Regressions-Seeds). Ein tieferes Langsamer nur dort (ausprobiert) brachte 0,13–0,16 und machte die Fahrten dort 10–25 s länger; besser wäre eine Trasse mit weiterem Bogen in diesen Seeds
   - [ ] aus D3: in 6 von 300 Seeds zwei Tore hintereinander an einem Ende (je mit eigenem Tor im Bild, vorher 26 Seeds mit unsichtbarem zweiten Feld)
