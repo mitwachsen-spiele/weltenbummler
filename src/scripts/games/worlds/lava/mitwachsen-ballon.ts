@@ -307,6 +307,8 @@ export const feastDue = (s: Pick<Rider, 'packs' | 'garden'>): boolean =>
  */
 export const ballon: Vehicle = {
   spec: BALLON_SPEC,
+  // verbunden (#187 E2): bei offenem Lavator pendelt er vom ersten Besuch an (`always`); das Ereignis ist dann vorbei
+  links: (s) => s.openGates.includes(BALLON_SPEC.gate) && !torOn(s),
   route(world, s) {
     if (torOn(s)) {
       // das Ereignis (Aufgabe 14): am Bett hin zum Vorfeld, gelandet zurück; nachts nicht am Bett (dort leuchten dann

@@ -26,6 +26,7 @@ import { chore, regrow, type ChoreEvent } from './mitwachsen-chores';
 import { growApples } from './mitwachsen-apfel-zeit';
 import { homeAt } from './mitwachsen-home';
 import { landed, wakePortals, type PortalEvent } from './mitwachsen-travel';
+import { RAZE_KEYS, razePortals, type PlatformSide, type RazeEvent } from './mitwachsen-abbau';
 import { PORTAL_IDS, type PortalId } from '../../data/games/mitwachsen-portals';
 import { sheltering } from './mitwachsen-weather';
 import { PENGUIN, atHome, meadowSpots, shelterPlaces, slipPast, windOk, type Home } from './mitwachsen-meadow';
@@ -34,7 +35,7 @@ import { dirTo, freeNear, occupied } from './mitwachsen-free';
 import { crossBorder, type BorderEvent, type Mode } from './mitwachsen-border';
 import { lost, type GuideEvent, type GuideRules, type Heave } from './mitwachsen-guide';
 import type { PackEvent, Ride, RideEvent, WorldRules } from './mitwachsen-pack-types';
-import type { MoveCmd, OnDeck, RideEngine, RideRules, Vehicle } from './mitwachsen-rider';
+import { linkedBy, type MoveCmd, type OnDeck, type RideEngine, type RideRules, type Vehicle } from './mitwachsen-rider';
 import type { RideId } from '../../data/games/mitwachsen-rides';
 import { hooksOf, type HeraldEvent, type HeraldRules, type Work } from './mitwachsen-herald';
 import { sightStep, sightsOf, type Lure, type Sight, type SightEvent } from './mitwachsen-sight';
@@ -110,6 +111,7 @@ export type State = Omit<Progress, 'position'> & {
   dig?: Work; // der Maulwurf gräbt den Glitzergang der Grubenbahn, von Takt bis Takt; solange hüpft die Figur nur (nicht gespeichert, worlds/grube/mitwachsen-dig.ts)
   lure?: Lure; // Hinführen zu Sehenswürdigkeiten: Versuche, Ruhe, der Funkelfreund (nicht gespeichert, mitwachsen-sight.ts)
   late: boolean; // Abend: Die Uhr des Kinds hat `BED_AT` erreicht (die Komponente setzt es, mitwachsen-tired.ts; nicht gespeichert)
+  razing?: { id: PortalId; side: PlatformSide; at: number }; // zuletzt begonnener Abbau einer Plattform und sein Takt (#187 E2, mitwachsen-abbau.ts; nicht gespeichert)
 };
 
 /** Was gespeichert wird (und im Zustand steht, bis auf die Position: die hat die Figur) */
@@ -122,6 +124,7 @@ export type Progress = {
   day: number; // Tage, die die Welt schon erlebt hat (jedes Schlafen zählt einen); Blumen wachsen damit
   heard: StoryId[]; // Geschichten, deren Klangstein schon einmal erklungen ist
   found: string[]; // Sehenswürdigkeiten, die das Kind schon einmal gefunden hat: Sie locken nie wieder (mitwachsen-sight.ts)
+  razed: string[]; // abgebaute Portal-Plattformen, je "Portal:Seite" (#187 E2, mitwachsen-abbau.ts): Abgebaut bleibt abgebaut
   // Zustand der Welt-Pakete je Kennung, in ihrem eigenen Format (Eis-Welt: gebaute Schneemänner); der Kern trägt ihn nur,
   // auch solange ein Paket fehlt (`WorldRules` in mitwachsen-pack-types.ts)
   packs: Record<string, unknown>;
@@ -144,6 +147,7 @@ export type GameEvent =
   | { type: 'home'; id: string; species: SpeciesId } // auf der Wiese angekommen
   | { type: 'gate'; id: GateId; at: number } // `at`: Takte, bis die Flügel aufschwingen (nach dem Vorspiel)
   | PortalEvent // Plattformen erwachen, reisen, wieder bereit (mitwachsen-travel.ts)
+  | RazeEvent // eine Plattform wird abgebaut (mitwachsen-abbau.ts)
   | ChoreEvent // Handgriffe: pflücken, fangen, nachwachsen, füttern, schöpfen, tränken (mitwachsen-chores.ts)
   | BorderEvent // Weltgrenze am Tor: warten, wieder einreihen, Gegend wechseln (mitwachsen-border.ts)
   | GuideEvent // der verlaufene Pinguin taucht auf und piept (mitwachsen-guide.ts)
@@ -227,6 +231,7 @@ export function initialState(world: World, saved: Partial<Progress> = {}, rngSee
     dayStart: 0,
     heard: (saved.heard ?? []).filter((id) => Object.hasOwn(STORIES, id)),
     found: [...(saved.found ?? [])],
+    razed: (saved.razed ?? []).filter((k) => RAZE_KEYS.includes(k)), // auch ohne Paket der Welt bleibt abgebaut
     calm: -1,
     guideDue: -1,
     ritual: -1,
@@ -297,6 +302,7 @@ export const progressOf = (s: State): Progress => ({
   day: s.day,
   heard: [...s.heard],
   found: [...s.found],
+  razed: [...s.razed],
   packs: { ...s.packs },
 });
 
@@ -331,6 +337,7 @@ export function step(
     garden: [...state.garden],
     openGates: [...state.openGates],
     portals: [...state.portals],
+    razed: [...state.razed],
     picked: { ...state.picked },
     ride: state.ride && { ...state.ride, greeted: [...state.ride.greeted] },
     empty: copied(state.empty),
@@ -372,6 +379,8 @@ export function step(
     else action(s, world, events);
   }
   wakePortals(s, world, explored, events); // Portal-Plattformen in der Nähe erwachen (mitwachsen-travel.ts)
+  // Plattformen einer Welt, die ihr Fahrzeug verbindet, werden abgebaut, wenn die Figur nah ist (mitwachsen-abbau.ts)
+  razePortals(s, world, linkedBy(rules, s), explored, events);
   guide?.guide(s, world, cmd.type, events, explored); // der verlaufene Pinguin taucht auf und führt
   herald.step(s, world, cmd.type, events, explored); // der Bote einer Welt (Tok) taucht auf und wartet
   keepLamp(s, world);

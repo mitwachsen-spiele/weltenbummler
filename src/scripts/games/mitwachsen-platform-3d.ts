@@ -2,7 +2,9 @@
 // Jede Plattform hat ihre Zustände als eigene Teile, die je nach Spiel sichtbar werden: schlafend (am Tor matt, am
 // Bett ein leerer grauer Sockel), wach mit leuchtendem Bild, Gold-Rahmen um die Mitte (bereit: hier drauf) oder goldene
 // Pfeile in den Seitenfeldern (nach der Ankunft: erst runter). Keine zwei Teile teilen einen Voxel, so flackert nichts.
-// Dazu die Torplatten vor den großen Toren (`plates`, mitwachsen-plate-3d.ts): Sie hängen in den Torhäusern.
+// Dazu die Torplatten vor den großen Toren (`plates`, mitwachsen-plate-3d.ts): Sie hängen in den Torhäusern. Abgebaut
+// (#187 E2, mitwachsen-abbau.ts) sinkt die Plattform Lage um Lage (bei reduzierter Bewegung blendet sie aus), und an
+// ihrer Stelle wachsen Blumen in den Farben ihrer Welt (`meadowVoxels`); danach ist dort nur Wiese.
 // Wird nur mit der 3D-Ansicht nachgeladen (Three.js).
 
 import { BoxGeometry, Group, type BufferGeometry, Mesh, MeshBasicMaterial, type Material } from 'three';
@@ -15,6 +17,8 @@ import {
   type PlatformVoxel,
   type PortalId,
 } from '../../data/games/mitwachsen-portals';
+import { meadowVoxels } from '../../data/games/mitwachsen-abbau';
+import { meadowSeed, razeKey } from './mitwachsen-abbau';
 import { parts, platformParts, platformSets, type GoldVoxel } from './mitwachsen-gatehouse';
 import { PLATFORM_HALF, PORTAL_WAKE, portalColor } from './mitwachsen-portal';
 import type { Scene } from './mitwachsen-render';
@@ -30,6 +34,8 @@ type Platform3D = {
   id: PortalId;
   side: 'gate' | 'home';
   centre: readonly [number, number];
+  plate: Group; // alles, was die Plattform ist (Teile, Lauflicht, Funken): sinkt beim Abbau
+  meadow: Group; // Blumen an ihrer Stelle, nach dem Abbau
   asleep: Group; // am Tor matt, am Bett ein leerer grauer Sockel
   body: Group; // wach: Sockel und Zierde
   picture: Group; // leuchtendes Bild auf dem Mittelfeld
@@ -48,6 +54,8 @@ export class Platforms3D {
   private platforms: Platform3D[] = [];
   private awakeSeen: Set<PortalId> | null = null; // wache Plattformen beim letzten Bild (null: neue Welt, noch keins)
   private wokeAt = new Map<PortalId, number>(); // gerade erwacht: Das Licht kommt in Stufen
+  private fading = new Map<Platform3D, Material[]>(); // blendet beim Abbau aus (reduzierte Bewegung): eigene Materialien
+  private ownMat = new WeakMap<object, Material>(); // … und das eigentliche Material jedes Teils, solange es ausblendet
   private sparkGeo = new BoxGeometry(0.1, 0.1, 0.1);
   private runnerGeo = new BoxGeometry(1 / SUB + 0.03, RUNNER_H, 1 / SUB + 0.03);
   private runnerMat = new MeshBasicMaterial({ color: GOLD.light });
@@ -96,6 +104,7 @@ export class Platforms3D {
       if (o instanceof Mesh && o.geometry !== this.sparkGeo && o.geometry !== this.runnerGeo)
         (o.geometry as BufferGeometry).dispose();
     });
+    for (const p of [...this.fading.keys()]) this.fade(p, null);
     this.group.clear();
     this.platforms = [];
     this.awakeSeen = null;
@@ -121,10 +130,13 @@ export class Platforms3D {
       spark.userData.phase = i / 6;
       return spark;
     });
+    const meadowAt = meadowVoxels(PORTALS[id].theme, meadowSeed(centre));
     const p: Platform3D = {
       id,
       side,
       centre,
+      plate: new Group(),
+      meadow: this.voxels(meadowAt, meadowAt),
       asleep: this.voxels(sets.asleep, sets.asleep),
       body: this.voxels(sets.body, sets.awake),
       picture: this.voxels(sets.picture, sets.awake, pictureMat),
@@ -137,7 +149,8 @@ export class Platforms3D {
       pictureMat,
       accessMat,
     };
-    host.add(p.asleep, p.body, p.picture, p.frame, p.frameOff, p.access, p.accessOff, ...p.runner, ...sparks);
+    p.plate.add(p.asleep, p.body, p.picture, p.frame, p.frameOff, p.access, p.accessOff, ...p.runner, ...sparks);
+    host.add(p.plate, p.meadow);
     this.group.add(host);
     return p;
   }
@@ -154,6 +167,7 @@ export class Platforms3D {
   }
 
   private show(p: Platform3D, state: State, sc: Scene) {
+    if (!this.standing(p, state, sc)) return;
     const t = sc.now / 1000;
     const awake = state.portals.includes(p.id);
     const [cx, cy] = p.centre;
@@ -174,6 +188,52 @@ export class Platforms3D {
     p.accessOff.visible = awake && !arrived;
     p.accessMat.color.setScalar(sc.reduced ? 1 : Math.floor(t * 3) % 2 ? 1 : 0.72); // pulsiert in Stufen
     this.sparkle(p, lively, t);
+  }
+
+  /**
+   * Abbau (#187 E2): Steht die Plattform noch (auch während ihres Abbaus)? Abgebaut ohne Szene nur Wiese; in der Szene
+   * sinkt sie (`RazeFrame.k`) bzw. blendet aus (`fade`), die Blumen wachsen (`g`)
+   */
+  private standing(p: Platform3D, state: State, sc: Scene): boolean {
+    const key = razeKey(p.id, p.side);
+    const f = sc.razing.get(key);
+    const gone = state.razed.includes(key);
+    p.meadow.visible = gone && (!f || f.g > 0);
+    p.meadow.scale.y = f ? Math.max(0.01, f.g) : 1;
+    p.plate.visible = !gone || !!f;
+    p.plate.scale.y = f && !f.fade ? Math.max(0.01, 1 - f.k) : 1;
+    this.fade(p, f?.fade ? 1 - f.k : null);
+    return p.plate.visible;
+  }
+
+  /** Bei reduzierter Bewegung blendet die Plattform aus: eigene durchsichtige Materialien, solange es dauert */
+  private fade(p: Platform3D, alpha: number | null) {
+    let mats = this.fading.get(p);
+    if (alpha === null) {
+      if (!mats) return;
+      p.plate.traverse((o) => {
+        const own = o instanceof Mesh ? this.ownMat.get(o) : undefined;
+        if (!own || !(o instanceof Mesh)) return;
+        (o.material as Material).dispose();
+        o.material = own;
+        this.ownMat.delete(o);
+      });
+      this.fading.delete(p);
+      return;
+    }
+    if (!mats) {
+      mats = [];
+      for (const o of p.plate.children.flatMap((c) => (c instanceof Group ? c.children : [c])))
+        if (o instanceof Mesh) {
+          this.ownMat.set(o, o.material as Material);
+          const m = (o.material as Material).clone();
+          m.transparent = true;
+          o.material = m;
+          mats.push(m);
+        }
+      this.fading.set(p, mats);
+    }
+    for (const m of mats) m.opacity = alpha;
   }
 
   /** Erwachen: Das Licht kommt in vier Stufen (0 bis 4; bei reduzierter Bewegung und nach dem Laden sofort ganz) */

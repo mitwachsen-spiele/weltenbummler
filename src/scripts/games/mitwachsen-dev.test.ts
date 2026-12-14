@@ -100,6 +100,7 @@ describe('Entwickler-Schalter', () => {
     day: 2,
     heard: [],
     found: [],
+    razed: [],
     packs: { eis: { snowmen: 1 }, fahrt: { hoehle: { stage: 'faellig' } } },
   };
 
@@ -314,6 +315,7 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
     day: 1,
     heard: [],
     found: [],
+    razed: [],
     packs: { wolken: { gast: 1 } },
   };
   it('`&drache=1`: holt Eis-Welt, Grotte und Fahr-Engine mit, die Figur wacht im Bett aus `&bett=` auf (sonst Lichtung)', () => {

@@ -5,7 +5,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Der Schlitten“ und „Tok und die Bahn“, Fahren)
 
 import type { Dir } from '../../lib/games/front';
-import type { Point, RegionId, SpeciesId } from '../../data/games/mitwachsen';
+import type { GateId, Point, RegionId, SpeciesId } from '../../data/games/mitwachsen';
 import type { RideId, RideSpec } from '../../data/games/mitwachsen-rides';
 import type { BorderEvent } from './mitwachsen-border';
 import type { Guided } from './mitwachsen-guide';
@@ -185,6 +185,18 @@ export type RideRoute = {
 export const vehiclesOf = (packs: readonly { rules?: { vehicle?: Vehicle; more?: readonly Vehicle[] } }[]): Vehicle[] =>
   packs.flatMap((p) => [...(p.rules?.vehicle ? [p.rules.vehicle] : []), ...(p.rules?.more ?? [])]);
 
+/**
+ * Ist die Welt hinter dem Tor `gate` mit ihrem Fahrzeug verbunden (`Vehicle.links` eines Fahrzeugs der geladenen Pakete
+ * `packs`)? Fehlt sein Paket, nicht: Dann bleiben ihre Portale (#187 E2)
+ */
+export const linkedBy =
+  (
+    packs: readonly { rules?: { vehicle?: Vehicle; more?: readonly Vehicle[] } }[],
+    s: Pick<Rider, 'packs' | 'openGates'>,
+  ) =>
+  (gate: GateId): boolean =>
+    vehiclesOf(packs).some((v) => v.spec.gate === gate && !!v.links?.(s));
+
 /** So viele Runden fährt eine Rundfahrt höchstens am Stück (Zahlensteine 1 bis 3; bis #76 waren es 4) */
 export const MAX_LAPS = 3;
 
@@ -238,6 +250,13 @@ export type Vehicle = {
   pass?(s: Rider, world: World, from: number, events: RideEvents): void;
   /** Rundfahrt (`RideRoute.loop`): so viele Runden fährt sie beim nächsten Einsteigen (1 bis `MAX_LAPS`; ohne: eine) */
   laps?(s: Rider, world: World): number;
+  /**
+   * Verbindet es seine Welt fest mit der Lichtung (#187 Aufgabe E2): Es pendelt jetzt zwischen dem Halt an ihrem Bett und
+   * dem auf der Lichtung, in beide Richtungen, ohne dass etwas fehlt (Schlitten nach der ersten Heimfahrt, Zug ab Ausbau
+   * 2, Glitzi als Begleiter, Glutballon und Traktor bei offenem Tor nach der Fahrt der Öffnung). Dann braucht es die
+   * Portale seiner Welt nicht mehr: Sie werden abgebaut, wenn die Figur nah kommt (mitwachsen-abbau.ts). Ohne: nie
+   */
+  links?(s: Pick<Rider, 'packs' | 'openGates'>): boolean;
   /**
    * Schläft es gerade am Halt (der Glutballon des Ereignisses, wenn Pünktchen seit dem Abend schläft, #96 Aufgabe 14)?
    * Dann wie ein Fahrzeug, dem ein Paket fehlt (`Rider.dozing`): Es schnarcht beim Anstoßen, niemand steigt ein

@@ -304,6 +304,8 @@ export function feastRoute(world: World): RideRoute | undefined {
  */
 export const drache: Vehicle = {
   spec: WOLKEN_SPEC,
+  // verbunden (#187 E2): als Begleiter bei offenem Wolkentor fliegt er von Bett zu Bett
+  links: (s) => s.openGates.includes('wolken') && buddy(dracheOf(s.packs)),
   route(world, s) {
     if (!saddled(s)) return undefined;
     const open = s.openGates.includes('wolken');

@@ -8,6 +8,7 @@ import type { Point } from '../../data/games/mitwachsen';
 import type { PortalId } from '../../data/games/mitwachsen-portals';
 import type { Mode } from './mitwachsen-border';
 import { freeNear, type Crowd } from './mitwachsen-free';
+import { whole } from './mitwachsen-abbau';
 import { platformsToWake, stepOn } from './mitwachsen-portal';
 import type { World } from './mitwachsen-world';
 
@@ -24,6 +25,7 @@ export type Traveller = Omit<Crowd, 'player' | 'animals'> & {
   portals: PortalId[]; // wache Portal-Plattformen (je Portal eine, mit Gegenstück am Bett)
   garden?: readonly { id: string }[]; // wer zu Hause wohnt: Ein Portal mit `later` wartet auf ein Tier (der Maulwurf)
   arrived: Point | null; // Mittelfeld, auf dem die Figur angekommen ist: erst runter, dann wieder rauf
+  razed?: readonly string[]; // abgebaute Plattformen (mitwachsen-abbau.ts): Ihr Portal erwacht und reist nicht mehr
 };
 type Events = { push(e: PortalEvent): unknown };
 
@@ -38,7 +40,7 @@ export function wakePortals(s: Traveller, world: World, explored: (x: number, y:
   const guiding = s.animals.some((a) => a.mode === 'lead');
   const home = new Set((s.garden ?? []).map((a) => a.id));
   for (const id of platformsToWake(world.portals, s.portals, s.player.x, s.player.y, explored, home)) {
-    if (guiding && world.portals.get(id)?.bed) continue;
+    if ((guiding && world.portals.get(id)?.bed) || !whole(s.razed ?? [], id)) continue;
     s.portals.push(id);
     events.push({ type: 'portal', id });
   }
@@ -52,9 +54,11 @@ export function wakePortals(s: Traveller, world: World, explored: (x: number, y:
  */
 export function landed(s: Traveller, world: World, events: Events) {
   const { x, y } = s.player;
-  const r = stepOn(world.portals, (fx, fy) => world.cell(fx, fy).portal, s.portals, s.arrived, x, y);
+  // ein Portal mit abgebauter Plattform (#187 E2) zählt wie schlafend: Es reist nicht, und nichts wird wieder bereit
+  const awake = s.portals.filter((id) => whole(s.razed ?? [], id));
+  const r = stepOn(world.portals, (fx, fy) => world.cell(fx, fy).portal, awake, s.arrived, x, y);
   s.arrived = r.arrived;
-  if (r.ready) events.push({ type: 'ready', id: r.ready });
+  if (r.ready && awake.includes(r.ready)) events.push({ type: 'ready', id: r.ready });
   if (!r.travel) return;
   const { id, to, at } = r.travel;
   Object.assign(s.player, { x: at[0], y: at[1], dir: 's' });
