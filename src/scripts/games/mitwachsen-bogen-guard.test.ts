@@ -43,7 +43,8 @@ import { feastRoute as ballonFeast, torRoute as ballonTor } from './worlds/lava/
 import { BEDS as BALLON_BEDS } from './worlds/lava/mitwachsen-puenktchen';
 import { buddyRoute, feastRoute as dracheFeast, flightRoute, footRoute } from './worlds/wolken/mitwachsen-flight';
 import { ropeAt } from './worlds/wald/mitwachsen-gondel-seil-look';
-import { BAND_TEXEL, type BandBox } from '../../lib/games/band-fine';
+import type { Sheet } from '../../lib/games/band-fine';
+import { heightOn } from '../../lib/games/ribbon';
 import { RUNNERS, spurOf } from './worlds/eis/mitwachsen-sled-look';
 import { pisteOf } from './worlds/eis/mitwachsen-cat-look';
 import { rinneOf } from './worlds/eis/mitwachsen-tube-look';
@@ -157,7 +158,7 @@ const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRout
         best = Math.min(best, Math.hypot(x - at.x, y - at.y));
     return best;
   },
-  // Schlitten (D4): die Kufenspur (`spurOf`, je Feld der Strecke die Texel der beiden Kufen); wie weit die nächste Kufe
+  // Schlitten (D4): die Kufenspur (`spurOf`, je Feld der Strecke die glatten Bänder der beiden Kufen); wie weit die nächste Kufe
   // vom Abstand `RUNNER` neben dem Bogen abweicht, über die Felder unter dem Schlitten und die Nachbarn
   schlitten: (w, b, p, r) => {
     const at = b.curve.at(arcAt(b.arcs, p));
@@ -165,21 +166,21 @@ const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRout
     const spur = spurOf(r as Route, w);
     let best = Infinity;
     for (let k = Math.max(0, i - 2); k <= Math.min(r.path.length - 1, i + 2); k++)
-      for (const [x, y] of texelCentres(r.path[k]!, spur[k] ?? []))
+      for (const [x, y] of sheetMids(r.path[k]!, spur[k] ?? []))
         best = Math.min(best, Math.abs(Math.hypot(x - at.x, y - at.y) - RUNNER));
     return best;
   },
-  // Schneeraupe (D4): die Piste (`pisteOf`, Quader je Feld der Runde, auch über den Rand); die nächste Mitte eines
-  // Texels der Piste zum Bogen unter der Raupe, nur was die Ansichten zeichnen (#188 F1: Felder mit `railed`)
+  // Schneeraupe (D4): die Piste (`pisteOf`, glatte Bänder je Feld der Runde, auch über den Rand); der nächste Punkt ihrer
+  // Mittellinie zum Bogen unter der Raupe, nur was die Ansichten zeichnen (#188 F1: Felder mit `railed`)
   raupe: (w, b, p) => nearestBox(pisteOf(w), b, p, w),
-  // Rodelreifen (D4): die Rinne (`rinneOf`, Quader je Feld der Bahn); die nächste Mitte eines Texels zum Bogen
+  // Rodelreifen (D4): die Rinne (`rinneOf`, Quader je Feld der Bahn); der nächste Punkt eines Bands zum Bogen
   rodel: (w, b, p) => nearestBox(rinneOf(w), b, p, w),
-  // Obsidianrutsche (D5): die Rinne (`obsidianRinne`, Quader je Feld der Bahn); die nächste Mitte eines Texels zum Bogen
+  // Obsidianrutsche (D5): die Rinne (`obsidianRinne`, Quader je Feld der Bahn); der nächste Punkt eines Bands zum Bogen
   obsidian: (w, b, p) => nearestBox(obsidianRinne(w), b, p), // als Zierde der Bahn gezeichnet, nicht als Gleis
-  // Regenbogenrutsche (D5): die Rinne (`slideRinne`, Quader je Feld der Bahn); die nächste Mitte eines Texels zum Bogen
+  // Regenbogenrutsche (D5): die Rinne (`slideRinne`, Quader je Feld der Bahn); der nächste Punkt eines Bands zum Bogen
   rutsche: (w, b, p) => nearestBox(slideRinne(w), b, p, w),
   // Baumrutsche (D5): Startbrett, Rinne und Laubkissen je Feld der Bahn (`rutscheBoxes`, die Rinne in der Höhe längs des
-  // Bogens); die nächste Mitte eines Texels zum Bogen, waagrecht gemessen
+  // Bogens); der nächste Punkt eines Bands zum Bogen, waagrecht gemessen
   baumrutsche: (w, b, p, r) => {
     const boxes = new Map(r.path.map(([x, y]) => [`${x},${y}`, rutscheBoxes(w, w.cell(x, y), x, y) ?? []]));
     return nearestBox(boxes, b, p);
@@ -197,8 +198,8 @@ const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRout
 };
 
 /**
- * Abstand (Felder) vom Bogen bei Fortschritt `p` zur nächsten Mitte eines Texels der Quader `boxes` (je Feld "x,y")
- * ringsum, bis drei Felder weit (so weit zeichnet ein Feld über den Rand, `bandTexels`). Mit `w` nur Quader von Feldern,
+ * Abstand (Felder) vom Bogen bei Fortschritt `p` zum nächsten Punkt der Quader `boxes` (Mittellinie eines Bands) (je Feld "x,y")
+ * ringsum, bis drei Felder weit (so weit zeichnet ein Feld über den Rand, `bandSheets`). Mit `w` nur Quader von Feldern,
  * auf denen die Ansichten nach Gleis fragen (`railed`, #188 F1): Was dort nicht liegt, sieht niemand
  */
 function nearestBox(boxes: ReadonlyMap<string, readonly Box[]>, b: Bend, p: number, w?: World): number {
@@ -208,8 +209,10 @@ function nearestBox(boxes: ReadonlyMap<string, readonly Box[]>, b: Bend, p: numb
     for (let dx = -3; dx <= 3; dx++) {
       const [x, y] = [Math.round(at.x) + dx, Math.round(at.y) + dy];
       if (w && !railed(w.cell(x, y))) continue;
-      for (const [cx, cy] of boxCentres(boxes.get(`${x},${y}`) ?? []))
-        best = Math.min(best, Math.hypot(cx - at.x, cy - at.y));
+      const list = boxes.get(`${x},${y}`) ?? [];
+      // liegt der Punkt auf einem glatten Band (#188 F2), ist er auf der Spur
+      if (list.some((q) => q[10] && heightOn(q[10].pts, at.x + 0.5 - q[0], at.y + 0.5 - q[1]) !== undefined)) return 0;
+      for (const [cx, cy] of boxCentres(list)) best = Math.min(best, Math.hypot(cx - at.x, cy - at.y));
     }
   return best;
 }
@@ -217,23 +220,46 @@ function nearestBox(boxes: ReadonlyMap<string, readonly Box[]>, b: Bend, p: numb
 /** So weit (Felder) liegt jede Kufe der Schneespur neben dem Bogen (Mitte der Streifen `RUNNERS`) */
 const RUNNER = (RUNNERS[1]!.from + RUNNERS[1]!.to) / 2;
 
-/** Mitten der Texel der Quader `boxes` eines Felds `cell` (Felder, Mitte eines Felds bei ganzen Zahlen) */
-function texelCentres(cell: readonly [number, number], boxes: readonly BandBox[]): [number, number][] {
+/**
+ * Punkte der Mittellinie eines glatten Bands (#188 F2, Paare links, rechts je x, y, z) relativ zu (x0, y0): je Stück
+ * zwischen zwei Paaren die Mitte quer, längs höchstens alle Sechzehntel Feld
+ */
+function ribbonMids(x0: number, y0: number, pts: readonly number[]): [number, number][] {
   const out: [number, number][] = [];
-  for (const [col, row, w, d] of boxes)
-    for (let i = 0; i < w; i++)
-      for (let j = 0; j < d; j++)
-        out.push([cell[0] - 0.5 + (col + i + 0.5) * BAND_TEXEL, cell[1] - 0.5 + (row + j + 0.5) * BAND_TEXEL]);
+  const mid = (i: number): [number, number] => [
+    (pts[i * 6]! + pts[i * 6 + 3]!) / 2,
+    (pts[i * 6 + 1]! + pts[i * 6 + 4]!) / 2,
+  ];
+  const n = Math.floor(pts.length / 6);
+  for (let i = 0; i + 1 < n; i++) {
+    const [a, b] = [mid(i), mid(i + 1)];
+    const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 16));
+    for (let k = 0; k <= steps; k++)
+      out.push([x0 + a[0] + ((b[0] - a[0]) * k) / steps, y0 + a[1] + ((b[1] - a[1]) * k) / steps]);
+  }
   return out;
 }
 
-/** Mitten der Texel der Quader `boxes` (wie gezeichnet, Ecke eines Felds bei ganzen Zahlen) in Feldern des Bogens */
+/** Punkte der Stücke `sheets` eines Felds `cell` (Felder, Mitte eines Felds bei ganzen Zahlen) */
+function sheetMids(cell: readonly [number, number], sheets: readonly Sheet[]): [number, number][] {
+  return sheets.flatMap((s) => ribbonMids(cell[0] - 0.5, cell[1] - 0.5, s.pts));
+}
+
+/**
+ * Punkte der Quader `boxes` (wie gezeichnet, Ecke eines Felds bei ganzen Zahlen) in Feldern des Bogens: eines glatten
+ * Bands seine Mittellinie, eines Quaders (Startbrett, Kissen) die Mitten eines Rasters von einem Achtel über seiner Fläche
+ */
 function boxCentres(boxes: readonly Box[]): [number, number][] {
   const out: [number, number][] = [];
-  for (const [bx, by, , bw, bd] of boxes)
-    for (let i = 0; i < Math.round(bw / BAND_TEXEL); i++)
-      for (let j = 0; j < Math.round(bd / BAND_TEXEL); j++)
-        out.push([bx - 0.5 + (i + 0.5) * BAND_TEXEL, by - 0.5 + (j + 0.5) * BAND_TEXEL]);
+  for (const [bx, by, , bw, bd, , , , , , band] of boxes) {
+    if (band) {
+      out.push(...ribbonMids(bx - 0.5, by - 0.5, band.pts));
+      continue;
+    }
+    for (let i = 0; i < Math.max(1, Math.round(bw * 8)); i++)
+      for (let j = 0; j < Math.max(1, Math.round(bd * 8)); j++)
+        out.push([bx - 0.5 + (i + 0.5) / 8, by - 0.5 + (j + 0.5) / 8]);
+  }
   return out;
 }
 

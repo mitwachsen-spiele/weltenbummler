@@ -12,7 +12,7 @@
 // und wieder zu, dazu ein Rascheln und leise sein Akkord C–E–G. Kein Aktionsgold, kein Rot.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Spielorte)
 
-import { BAND_TEXEL, bandTexels, type Strip } from '../../../../lib/games/band-fine';
+import { bandSheets, type Strip } from '../../../../lib/games/band-fine';
 import { bendFor } from '../../../../lib/games/bend';
 import { heightUnder, poseOnBend } from '../../../../lib/games/bend-pose';
 import type { Fine, Part } from '../../../../lib/games/front';
@@ -26,6 +26,7 @@ import { parked } from '../../mitwachsen-ride-kit';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import { ridePos } from '../../../../lib/games/glide-clock';
 import type { State } from '../../mitwachsen-state';
+import { sheetBox } from '../../mitwachsen-sheet';
 import type { Box, DrawDeco, DrawRails } from '../../mitwachsen-view';
 import type { RideRoute } from '../../mitwachsen-rider';
 import type { World } from '../../mitwachsen-world';
@@ -173,7 +174,7 @@ const RINNE_H = { band: 0.02, bank: 0.08 } as const;
 
 const rinnes = new WeakMap<object, Map<string, Box[]>>();
 /**
- * Die Rinne je Feld der Bahn (als "x,y"): Quader im Raster von einem Achtel Feld genau längs des Bogens (`bandTexels`),
+ * Die Rinne je Feld der Bahn (als "x,y"): glatte Bänder genau längs des Bogens (`bandSheets`, seit #188 F2 ohne Raster),
  * über den Rand eines Felds nur auf blanke Wolke gleicher Höhe (sonst endet sie dort kürzer); je Strecke einmal. Ohne
  * Bogen leer
  */
@@ -190,16 +191,15 @@ export function slideRinne(world: World): Map<string, Box[]> {
       const c = world.cell(x, y);
       return !c.solid && !c.deco && (c.ground === 'cloud' || r.on.has(`${x},${y}`)) && c.h === h(...own);
     };
-    bandTexels(b.curve, SLIDE_RINNE, r.path, clip).forEach((list, i) => {
+    bandSheets(b.curve, SLIDE_RINNE, r.path, clip).forEach((list, i) => {
       const [x, y] = r.path[i]!;
       out.set(
         `${x},${y}`,
-        list.map(([col, row, w, d, kind]) => {
-          const t = BAND_TEXEL;
+        list.map(({ kind, pts }) => {
           const band = RAINBOW_SOFT[kind];
           return kind < 5 && band
-            ? q(x + col * t, y + row * t, h(x, y), w * t, d * t, RINNE_H.band, [band, band])
-            : q(x + col * t, y + row * t, h(x, y), w * t, d * t, RINNE_H.bank, C.cloud, WOLKE);
+            ? sheetBox(x, y, h(x, y), pts, RINNE_H.band, band, band)
+            : sheetBox(x, y, h(x, y), pts, RINNE_H.bank, ...C.cloud, undefined, WOLKE);
         }),
       );
     });

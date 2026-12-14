@@ -6,7 +6,7 @@
 // der Zahl 4. Töne: ihr Signal C5 → E5 und ein tiefes Brummen beim Losfahren, C-Pentatonik.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Schneeraupe“)
 
-import { BAND_TEXEL, bandTexels, type Strip } from '../../../../lib/games/band-fine';
+import { bandSheets, type Strip } from '../../../../lib/games/band-fine';
 import { bendFor } from '../../../../lib/games/bend';
 import { heightUnder, poseOnBend } from '../../../../lib/games/bend-pose';
 import { rollAt } from '../../../../lib/games/track';
@@ -18,6 +18,7 @@ import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import type { RideRoute } from '../../mitwachsen-rider';
 import { ridePos } from '../../../../lib/games/glide-clock';
 import type { State } from '../../mitwachsen-state';
+import { sheetBox } from '../../mitwachsen-sheet';
 import type { Box, DrawRails } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
@@ -107,8 +108,8 @@ const PISTE_H = 0.012;
 
 const pistes = new WeakMap<object, Map<string, Box[]>>();
 /**
- * Die Piste der Runde je Feld der Runde (`Cell.ride` `'raupe'`, als "x,y"): Quader im Raster von einem Achtel Feld genau
- * längs des Bogens (`bandTexels`), auch über den Rand eines Felds (dort auf dessen Höhe, höchstens eine Stufe, ohne
+ * Die Piste der Runde je Feld der Runde (`Cell.ride` `'raupe'`, als "x,y"): glatte Bänder genau längs des Bogens
+ * (`bandSheets`, seit #188 F2 ohne Raster), auch über den Rand eines Felds (dort auf dessen Höhe, höchstens eine Stufe, ohne
  * Festes darauf); je Strecke einmal. Ohne Bogen leer
  */
 export function pisteOf(world: World): Map<string, Box[]> {
@@ -120,7 +121,7 @@ export function pisteOf(world: World): Map<string, Box[]> {
   const b = bendFor(r);
   // die Felder der Runde tragen die Piste: Nur auf ihnen fragen beide Ansichten nach Gleis (`railed`, `Cell.ride`).
   // Seit #188 F1 holt der Bogen weiter aus (seine Mitte bis 2,5 Felder neben der Runde, gemessen über Seeds 1–20); ihre
-  // Texel zeichnet dann das nächste Feld der Runde über den Rand (`bandTexels`, bis drei Felder weit)
+  // Stücke zeichnet dann das nächste Feld der Runde über den Rand (`bandSheets`, bis drei Felder weit)
   const cells = loopOf(world);
   if (b) {
     const clip = (x: number, y: number, own: readonly [number, number]) => {
@@ -128,15 +129,12 @@ export function pisteOf(world: World): Map<string, Box[]> {
       return !c.solid && Math.abs(c.h - world.cell(...own).h) <= 1 && (!c.deco || FLAT.has(c.deco));
     };
     const height = (x: number, y: number) => world.cell(x, y).h;
-    bandTexels(b.curve, PISTE, cells, clip, height).forEach((list, i) => {
+    bandSheets(b.curve, PISTE, cells, clip, height).forEach((list, i) => {
       const [x, y] = cells[i]!;
       const h = world.cell(x, y).h;
       out.set(
         key(x, y),
-        list.map(([col, row, w, d, , dz = 0]): Box => {
-          const t = BAND_TEXEL;
-          return [x + col * t, y + row * t, h + dz, w * t, d * t, PISTE_H, ...CAT_COLORS.piste];
-        }),
+        list.map(({ pts }): Box => sheetBox(x, y, h, pts, PISTE_H, ...CAT_COLORS.piste)),
       );
     });
   }

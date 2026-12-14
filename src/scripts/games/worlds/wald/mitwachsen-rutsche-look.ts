@@ -1,8 +1,9 @@
 // Die Baumrutsche im Bild und im Ton (#168 Aufgabe C4, mitwachsen-rutsche.ts), gleich für 2D und 3D – rein, ohne DOM
 // und Three.js. Die feste Rutsche ist ein Ding je Feld ihrer Bahn (`rutscheDeco`, am Haken `decos`): auf dem ersten Feld
 // das Startbrett auf der Höhe der Krone mit zwei Pfosten aus Rinde, auf den Feldern danach die Holzrinne (Boden und zwei
-// Wangen), seit #175 Aufgabe D5 als feines Modell genau längs ihres Bogens (Texel eines Achtels, jeder auf der Höhe, die
-// auch die Fahrt liest, `slideZAt`; über den Rand der Felder hinweg), auf einem Pfosten je Feld, solange sie hoch genug
+// Wangen), seit #175 Aufgabe D5 als feines Modell genau längs ihres Bogens (seit #188 Aufgabe F2 glatt ohne Raster: Boden
+// und Wangen als durchgehende Bänder, jede Ecke auf der Höhe, die auch die Fahrt liest, `slideZAt`; über den Rand der
+// Felder hinweg), auf einem Pfosten je Feld, solange sie hoch genug
 // ist; am Fuß das Laubkissen (`rutschkissen`, begehbar). Jedes Feld zeichnet nur sein Stück: So malt 2D die
 // Rutsche Reihe für Reihe richtig, und 3D baut jedes Stück im Stück seines Felds. Was tiefer als die Krone liegt, ist
 // `see` (scheint durch, wo es Figur oder Tiere verdeckt); oben an der Krone nicht, dort steht das Kind daneben auf der
@@ -20,7 +21,7 @@ import {
   RUTSCHE_DRESS,
   mattParts,
 } from '../../../../data/games/worlds/wald/mitwachsen-rutsche-model';
-import { BAND_TEXEL, bandTexels, type Strip } from '../../../../lib/games/band-fine';
+import { bandSheets, type Strip } from '../../../../lib/games/band-fine';
 import { bendFor } from '../../../../lib/games/bend';
 import { poseOnBend } from '../../../../lib/games/bend-pose';
 import type { Dir, Fine, Part } from '../../../../lib/games/front';
@@ -33,6 +34,7 @@ import { ridden } from '../../mitwachsen-ride-save';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import { sortBoxes } from '../../mitwachsen-row';
 import type { State } from '../../mitwachsen-state';
+import { sheetBox } from '../../mitwachsen-sheet';
 import type { Box, DrawDeco } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
@@ -126,9 +128,9 @@ export const CHUTE_STRIPS: readonly Strip[] = [
 
 const chutes = new WeakMap<World, Map<string, Box[]>>();
 /**
- * Die Rinne je Feld der Bahn zwischen Startbrett und Laubkissen (als "x,y"): Quader im Raster von einem Achtel Feld genau
- * längs des Bogens (`bandTexels`) vom Rand des Startbretts bis an den Rand des Kissens, jeder Texel auf der Höhe der Kurve
- * an seiner Stelle (`slideZAt`, im Raster `GRID`), Boden und Wangen von dort nach unten; über den Rand eines Felds nur
+ * Die Rinne je Feld der Bahn zwischen Startbrett und Laubkissen (als "x,y"): glatte Bänder genau längs des Bogens
+ * (`bandSheets`, #188 F2) vom Rand des Startbretts bis an den Rand des Kissens, jede Ecke auf der Höhe der Kurve an ihrer
+ * Stelle (`slideZAt`, ohne Raster), Boden und Wangen von dort nach unten; über den Rand eines Felds nur
  * über freien Boden (sonst endet sie dort kürzer, nie über Startbrett oder Kissen); darunter je Feld ein Pfosten aus
  * Rinde auf dem Bogen bis auf den Boden, solange genug Luft ist. Je Welt einmal; leer ohne Rutsche
  */
@@ -151,16 +153,15 @@ export function chuteOf(world: World): Map<string, Box[]> {
     const c = world.cell(x, y);
     return own.has(`${x},${y}`) || (!c.solid && !c.deco);
   };
-  bandTexels(part, CHUTE_STRIPS, inner, clip, undefined, (s) => snap(slideZAt(world, a + s))).forEach((list, i) => {
+  bandSheets(part, CHUTE_STRIPS, inner, clip, undefined, (s) => slideZAt(world, a + s)).forEach((list, i) => {
     const [x, y] = inner[i]!;
     out.set(
       `${x},${y}`,
-      list.map(([col, row, w, d, kind, z = 0]): Box => {
-        const t = BAND_TEXEL;
+      list.map(({ kind, pts }): Box => {
         const [h, color] = kind ? [CHUTE.floor + CHUTE.railH, C.rail] : [CHUTE.floor, C.chute];
-        const [bx, by, bz] = [x + col * t, y + row * t, z - CHUTE.floor];
-        const see = bz + h <= seeBelow + 1e-9 ? ('see' as const) : undefined;
-        return [bx, by, bz, w * t, d * t, h, color[0], color[1], see, fineOf(color)];
+        const top = Math.max(...pts.filter((_, j) => j % 3 === 2)) - CHUTE.floor + h;
+        const see = top <= seeBelow + 1e-9 ? ('see' as const) : undefined;
+        return sheetBox(x, y, -CHUTE.floor, pts, h, color[0], color[1], see, fineOf(color));
       }),
     );
   });

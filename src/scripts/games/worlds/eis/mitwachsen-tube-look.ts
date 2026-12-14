@@ -6,7 +6,7 @@
 // Stufen der Treppe und die Töne: sein Signal E6 → C6 → A5, hell und abwärts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Rodelberg“)
 
-import { BAND_TEXEL, bandTexels, type Strip } from '../../../../lib/games/band-fine';
+import { bandSheets, type Strip } from '../../../../lib/games/band-fine';
 import { bendFor } from '../../../../lib/games/bend';
 import { heightUnder, poseOnBend } from '../../../../lib/games/bend-pose';
 import type { Dir } from '../../../../lib/games/front';
@@ -18,6 +18,7 @@ import { ridden } from '../../mitwachsen-ride-save';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import { ridePos } from '../../../../lib/games/glide-clock';
 import type { State } from '../../mitwachsen-state';
+import { sheetBox } from '../../mitwachsen-sheet';
 import type { Box, DrawRails } from '../../mitwachsen-view';
 import type { RideRoute } from '../../mitwachsen-rider';
 import type { World } from '../../mitwachsen-world';
@@ -120,8 +121,8 @@ const RINNE_H = [0.02, 0.07] as const;
 
 const rinnes = new WeakMap<object, Map<string, Box[]>>();
 /**
- * Die Rinne je Feld der Bahn (`Cell.ride` `'rodel'`, als "x,y"): Quader im Raster von einem Achtel Feld genau längs des
- * Bogens (`bandTexels`), über den Rand eines Felds nur auf Schnee gleicher Höhe ohne etwas darauf (an den Stufen des
+ * Die Rinne je Feld der Bahn (`Cell.ride` `'rodel'`, als "x,y"): glatte Bänder genau längs des Bogens (`bandSheets`,
+ * seit #188 F2 ohne Raster), über den Rand eines Felds nur auf Schnee gleicher Höhe ohne etwas darauf (an den Stufen des
  * Bergs endet sie kürzer, auf jedem Feld der Bahn liegt sie auf seiner Höhe); je Strecke einmal. Ohne Bogen leer
  */
 export function rinneOf(world: World): Map<string, Box[]> {
@@ -138,14 +139,13 @@ export function rinneOf(world: World): Map<string, Box[]> {
       const c = world.cell(x, y);
       return !c.solid && !c.deco && c.h === h(...own);
     };
-    bandTexels(b.curve, RINNE, hill.run, clip).forEach((list, i) => {
+    bandSheets(b.curve, RINNE, hill.run, clip).forEach((list, i) => {
       const [x, y] = hill.run[i]!;
       out.set(
         `${x},${y}`,
-        list.map(([col, row, w, d, kind]): Box => {
+        list.map(({ kind, pts }): Box => {
           const [side, top] = kind ? TUBE_COLORS.bank : TUBE_COLORS.run;
-          const t = BAND_TEXEL;
-          return [x + col * t, y + row * t, h(x, y), w * t, d * t, RINNE_H[kind ? 1 : 0], side, top];
+          return sheetBox(x, y, h(x, y), pts, RINNE_H[kind ? 1 : 0], side, top);
         }),
       );
     });
