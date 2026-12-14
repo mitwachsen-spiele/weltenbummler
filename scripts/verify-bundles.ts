@@ -266,8 +266,11 @@ export const RULES: Rule[] = [
     // Gemessen 26,0 KB (#75, glatte Fahrt: track.ts samt Blickrichtung, geteilt mit Eis, Bahn und Wolken; vorher 24,2 KB,
     // dafür die Blickrichtung aus flight.ts gelöst, so lädt keine Fahrt die Flugkurve): Grenze nach gemessen + 10 %.
     // #175 Aufgabe D2: `spreadArcs` aus `cellsAlong` gelöst (curve.ts, der Bogen des Zugs braucht es) brachte 28,6 KB
-    // (29 302 Bytes; vorher 29 286) knapp über die Grenze von 28,6 KB, darum gemessen + 10 %
-    budget: 31.5 * 1024,
+    // (29 302 Bytes; vorher 29 286) knapp über die Grenze von 28,6 KB, darum gemessen + 10 %. #175 Aufgabe D3: Funkel
+    // fährt auf dem gemeinsamen Bogen-Modul (bend.ts: Glätten und Runden, Tempo in Kurven; das feine Gleis aus
+    // rail-fine.ts, das Legen in mitwachsen-grube-bend.ts) brachte 42,1 KB (43 061 Bytes) über die Grenze von 31,5 KB,
+    // darum gemessen + 10 %
+    budget: 46.3 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
