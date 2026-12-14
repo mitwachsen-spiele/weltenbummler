@@ -1,9 +1,10 @@
 // Bild und Ton der Spielorte der Wolkenwelt (#26, mitwachsen-spielorte.ts), gleich für 2D und 3D – rein, ohne DOM und
 // Three.js. Trampolin: Tuch in Lavendel, ringsum ein Rand aus Wolkenbauschen (nur an den Seiten, an denen kein Feld des
 // Trampolins anschließt); jeder Sprung „boing“ und ein Ton, der Folge nach C–D–E–G–A. Regenbogenrutsche: ihre Bahn ist
-// Regenbogenboden (Kern), darauf ein rosa Wolkenpolster mit Bauschen, oben neben dem Gipfel (bei reduzierter Bewegung
-// springt es auf der Fahrt von Feld zu Feld, sonst gleitet es), unten am Südfuß ein weiches Landekissen; am Ende
-// Glitzer. Glitzerbrunnen: Becken aus Wolke, darin Wasser, eine Säule und ein Stern obenauf (leuchtet weich), dazu kleine
+// Regenbogenboden (Kern), darauf seit #175 Aufgabe D5 eine Rinne als feines Modell längs ihres Bogens (fünf Bänder des
+// Regenbogens zwischen zwei Wällen aus Wolke, `slideRinne`) und ein rosa Wolkenpolster mit Bauschen, oben neben dem
+// Gipfel (bei reduzierter Bewegung springt es auf der Fahrt von Feld zu Feld, sonst gleitet es auf dem Bogen), unten am
+// Südfuß ein weiches Landekissen; am Ende Glitzer. Glitzerbrunnen: Becken aus Wolke, darin Wasser, eine Säule und ein Stern obenauf (leuchtet weich), dazu kleine
 // Sternchen in der Luft, die in 2D sanft auf und ab tanzen (nicht bei reduzierter Bewegung); Melodie aus fünf Tönen.
 // Sternenteich: Wasser in Himmelblau mit Sternen darin (leuchten weich), Rand aus Wolke; je Feld ein Glockenton. Pusteblume:
 // Stiel, Blätter, weißes Köpfchen; ein luftiges Hinauf. Rad des Pfaus (#71): neun Federn im Bogen in den Bändern des
@@ -11,9 +12,12 @@
 // und wieder zu, dazu ein Rascheln und leise sein Akkord C–E–G. Kein Aktionsgold, kein Rot.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Spielorte)
 
+import { BAND_TEXEL, bandTexels, type Strip } from '../../../../lib/games/band-fine';
+import { bendFor } from '../../../../lib/games/bend';
+import { heightUnder, poseOnBend } from '../../../../lib/games/bend-pose';
 import type { Fine, Part } from '../../../../lib/games/front';
-import { SOFT, rollAt } from '../../../../lib/games/track';
-import { LOOK, figureParts, type Point } from '../../../../data/games/mitwachsen';
+import { rollAt } from '../../../../lib/games/track';
+import { LOOK, figureParts } from '../../../../data/games/mitwachsen';
 import { FIGURE_LEGS, dress } from '../../../../data/games/mitwachsen-fine';
 import { WOLKEN_COLORS as C } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 import type { Cell } from '../../mitwachsen-cell';
@@ -22,7 +26,8 @@ import { parked } from '../../mitwachsen-ride-kit';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import { ridePos } from '../../../../lib/games/glide-clock';
 import type { State } from '../../mitwachsen-state';
-import type { Box, DrawDeco } from '../../mitwachsen-view';
+import type { Box, DrawDeco, DrawRails } from '../../mitwachsen-view';
+import type { RideRoute } from '../../mitwachsen-rider';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { RAINBOW_SOFT } from '../../../../data/games/mitwachsen-wolken';
@@ -140,19 +145,72 @@ const PAD: readonly Part[] = dress(
 const MODELS = { leer: cushion(false), figur: cushion(true) } as const;
 
 /**
- * Punkt bei Fortschritt `p` auf der Bahn `path`: glatt durch die Felder, die Höhe linear zwischen den Feldern; mit der
- * Figur (`riding`) in Fahrtrichtung mit stufenlosem Kurs (`rollAt`, #75; bei reduzierter Bewegung von Feld zu Feld),
- * sonst (oben, am Seil zurück) nach Süden
+ * Punkt bei Fortschritt `p` auf der Bahn, genau auf ihrem Bogen (#175 Aufgabe D5: dem gemeinsamen Bogen-Modul,
+ * `poseOnBend`), Höhe aus dem Boden darunter (`heightUnder`, weich über die Ringe des Bergs); mit der Figur (`riding`)
+ * in Fahrtrichtung mit stufenlosem Kurs (nicht bei reduzierter Bewegung), sonst nach Süden. Ohne Bogen (gibt es nicht)
+ * von Feld zu Feld
  */
-function along(path: readonly Point[], p: number, world: World, reduced: boolean, riding: boolean) {
-  const i = Math.max(0, Math.min(path.length - 2, Math.floor(p)));
-  const [a, b] = [path[i]!, path[i + 1]!];
-  const f = Math.max(0, Math.min(1, p - i));
-  const [ha, hb] = [world.cell(...a).h, world.cell(...b).h];
-  const { x, y, dir, yaw } = rollAt(path, Math.max(0, Math.min(path.length - 1, p)), { width: SOFT, reduced });
-  const z = ha + (hb - ha) * f;
-  return riding && yaw !== undefined ? { x, y, z, dir, yaw } : { x, y, z, dir: riding ? dir : 's' };
+function along(r: RideRoute, p: number, world: World, reduced: boolean, riding: boolean) {
+  const q = Math.max(0, Math.min(r.path.length - 1, p));
+  const b = bendFor(r);
+  const pose = b ? poseOnBend(b, q) : rollAt(r.path, q, { reduced: true });
+  const z = heightUnder((x, y) => world.cell(x, y).h, pose.x, pose.y);
+  if (!riding) return { x: pose.x, y: pose.y, z, dir: 's' as const };
+  return { x: pose.x, y: pose.y, z, dir: pose.dir, ...(!reduced && pose.yaw !== undefined && { yaw: pose.yaw }) };
 }
+
+/**
+ * Die Rinne der Regenbogenrutsche quer zur Mitte ihres Bogens (#175 Aufgabe D5): längs fünf schmale Bänder in den
+ * Farben des Regenbogens (Streifen 0 bis 4) und beiderseits ein niedriger Wall aus Wolke (Streifen 5)
+ */
+export const SLIDE_RINNE: readonly Strip[] = [
+  ...[0, 1, 2, 3, 4].map((k): Strip => ({ from: -0.3 + k * 0.12, to: -0.18 + k * 0.12, kind: k })),
+  { from: -0.44, to: -0.3, kind: 5 },
+  { from: 0.3, to: 0.44, kind: 5 },
+];
+/** Höhe der Bänder und des Walls über dem Boden */
+const RINNE_H = { band: 0.02, bank: 0.08 } as const;
+
+const rinnes = new WeakMap<object, Map<string, Box[]>>();
+/**
+ * Die Rinne je Feld der Bahn (als "x,y"): Quader im Raster von einem Achtel Feld genau längs des Bogens (`bandTexels`),
+ * über den Rand eines Felds nur auf blanke Wolke gleicher Höhe (sonst endet sie dort kürzer); je Strecke einmal. Ohne
+ * Bogen leer
+ */
+export function slideRinne(world: World): Map<string, Box[]> {
+  const r = slideRoute(world);
+  if (!r) return new Map();
+  let out = rinnes.get(r);
+  if (out) return out;
+  out = new Map();
+  const b = bendFor(r);
+  if (b) {
+    const h = (x: number, y: number) => world.cell(x, y).h;
+    const clip = (x: number, y: number, own: readonly [number, number]) => {
+      const c = world.cell(x, y);
+      return !c.solid && !c.deco && (c.ground === 'cloud' || r.on.has(`${x},${y}`)) && c.h === h(...own);
+    };
+    bandTexels(b.curve, SLIDE_RINNE, r.path, clip).forEach((list, i) => {
+      const [x, y] = r.path[i]!;
+      out.set(
+        `${x},${y}`,
+        list.map(([col, row, w, d, kind]) => {
+          const t = BAND_TEXEL;
+          const band = RAINBOW_SOFT[kind];
+          return kind < 5 && band
+            ? q(x + col * t, y + row * t, h(x, y), w * t, d * t, RINNE_H.band, [band, band])
+            : q(x + col * t, y + row * t, h(x, y), w * t, d * t, RINNE_H.bank, C.cloud, WOLKE);
+        }),
+      );
+    });
+  }
+  rinnes.set(r, out);
+  return out;
+}
+
+/** Rinne auf einem Feld der Bahn (`DrawRails`, 2D und 3D; die Felder mit Regenbogenboden): ihre Quader, sonst null */
+export const slideRails: DrawRails = (c, x, y, _at, world) =>
+  c.ground === 'rainbow' && c.note === undefined && world ? (slideRinne(world).get(`${x},${y}`) ?? null) : null;
 
 /**
  * Körper der Rutsche je Bild, solange die Figur in der Wolkenwelt ist: das Landekissen am Südfuß und das Wolkenpolster
@@ -179,7 +237,7 @@ export function slideBodies(state: State, world: World, at: RideAt): readonly Ri
     p = ridePos(ride, at);
     if (at.reduced) p = Math.floor(ride.pos); // ohne Gleiten: von Feld zu Feld
   }
-  const spot = along(r.path, p, world, at.reduced, !!ride);
+  const spot = along(r, p, world, at.reduced, !!ride);
   const kind = ride ? 'figur' : 'leer';
   return [
     pad,

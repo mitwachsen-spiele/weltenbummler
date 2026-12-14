@@ -10,9 +10,13 @@
 // niemand ein, Glitzi lockt erst oben zur Matte; Antippen und Hineinlaufen stupsen nur an (ein Hüpfer und ein Herz),
 // auf dem Laubkissen fliegen Blätter (`rutscheFoot`). In den ersten 2 s steigt ein Pfeil zurück auf die Krone wieder aus. Gemeinsame Glättung wie Seilzug und
 // Gondel: Die Strecke zählt die Länge der Rinne samt Höhe als Weg (`RideRoute.seen`), sanft an- und auslaufen
-// (`RideRoute.ease`), Tempo wie der Seilzug, keine feste Dauer. Die Höhe kennt nur das Bild (`slideZ`).
+// (`RideRoute.ease`), Tempo wie der Seilzug, keine feste Dauer. Die Höhe kennt nur das Bild (`slideZ`). Seit #175
+// Aufgabe D5 schwingt die Rinne in einem weiten Bogen zur Seite (gemeinsames Bogen-Modul, `slideLaid`): Die Bahn sind
+// die Felder unter dem Bogen, die Matte gleitet genau auf ihm.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“, Baumrutsche)
 
+import { rememberBend, type Laid } from '../../../../lib/games/bend';
+import { arcAt } from '../../../../lib/games/curve';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { key } from '../../mitwachsen-ride-kit';
@@ -20,7 +24,7 @@ import { stageOf, withRide } from '../../mitwachsen-ride-save';
 import type { RideEvents, RideRoute, Rider, Vehicle } from '../../mitwachsen-rider';
 import { standHeight, type World } from '../../mitwachsen-world';
 import { waldField } from './mitwachsen-gondel';
-import { slideSpots } from './mitwachsen-rutsche-place';
+import { slideLaid } from './mitwachsen-rutsche-place';
 import { SEILZUG, crownWalk } from './mitwachsen-seilzug';
 
 /** Kennung der Baumrutsche in `RIDES` */
@@ -41,13 +45,15 @@ const smooth = (t: number) => {
   return q * q * (3 - 2 * q);
 };
 
-/** Die Felder der Bahn in dieser Welt, oben zuerst; leer ohne Wald-Welt oder wenn der Bau sie nicht setzen konnte */
-const cellsOf = new WeakMap<World, readonly Point[]>();
-export function slideCells(world: World): readonly Point[] {
-  let out = cellsOf.get(world);
+/** Die Bahn in dieser Welt auf dem Bogen (#175 D5): Felder unter ihm, oben zuerst; leer ohne Wald-Welt oder Rutsche */
+type Slide = { path: readonly Point[]; laid?: Laid };
+const slides = new WeakMap<World, Slide>();
+function slideOf(world: World): Slide {
+  let out = slides.get(world);
   if (out) return out;
   const at = waldField(world);
-  const path = at ? slideSpots().map(([u, v]) => at(u, v)) : [];
+  const laid = at ? slideLaid(at) : undefined;
+  const path = laid?.path ?? [];
   const last = path.length - 1;
   const ok =
     path.length > 2 &&
@@ -58,9 +64,18 @@ export function slideCells(world: World): readonly Point[] {
         (i < last ? c.deco === 'baumrutsche' && c.note === i : c.deco === 'rutschkissen')
       );
     });
-  cellsOf.set(world, (out = ok ? path : []));
+  slides.set(world, (out = ok && laid ? { path, laid } : { path: [] }));
   return out;
 }
+
+/**
+ * Die Felder der Bahn in dieser Welt (unter ihrem Bogen), oben zuerst; leer ohne Wald-Welt oder wenn der Bau sie nicht
+ * setzen konnte
+ */
+export const slideCells = (world: World): readonly Point[] => slideOf(world).path;
+
+/** Der Bogen der Bahn (#175 D5) mit der Stelle je Feld (`arcs`); undefined ohne Rutsche */
+export const slideBend = (world: World): Pick<Laid, 'curve' | 'arcs'> | undefined => slideOf(world).laid;
 
 /**
  * Das Randfeld der Krone gleich vor dem Startbrett (eins weiter zum Stamm hin): Von dort geht man auf die Matte; null ohne
@@ -76,28 +91,37 @@ export function rimOf(world: World): Point | null {
 }
 
 /**
- * Höhe der Rinne (Oberseite, Blöcke wie `Cell.h`) bei Fortschritt `p` (0 am Startbrett bis zur Länge der Bahn am
- * Laubkissen): oben auf der Höhe der Krone, unten auf dem Laubkissen, dazwischen geschwungen (oben fast eben, in der Mitte
- * am steilsten, unten flach auslaufend). 0 ohne Rutsche
+ * Höhe der Rinne (Oberseite, Blöcke wie `Cell.h`) an der Stelle `s` längs ihres Bogens (0 am Startbrett bis zur Länge
+ * des Bogens am Laubkissen): oben auf der Höhe der Krone, unten auf dem Laubkissen, dazwischen geschwungen (oben fast
+ * eben, in der Mitte am steilsten, unten flach auslaufend). 0 ohne Rutsche
  */
-export function slideZ(world: World, p: number): number {
-  const path = slideCells(world);
+export function slideZAt(world: World, s: number): number {
+  const { path, laid } = slideOf(world);
   const deck = crownWalk(world);
-  if (path.length < 2 || !deck) return 0;
-  const len = path.length - 1;
-  const foot = world.cell(...path[len]!).h + CUSHION;
-  return foot + (deck.z - foot) * (1 - smooth(p / len));
+  if (!laid || !deck) return 0;
+  const foot = world.cell(...path.at(-1)!).h + CUSHION;
+  return foot + (deck.z - foot) * (1 - smooth(s / laid.curve.length));
 }
 
-/** Sichtbare Länge der Rinne bis zu jedem Feld der Bahn (längs samt Höhe, fein aufsummiert; am Start 0) */
-function seenOf(world: World, len: number): number[] {
+/**
+ * Höhe der Rinne bei Fortschritt `p` einer Fahrt (0 am Startbrett bis zur Zahl der Felder am Laubkissen, Stelle auf dem
+ * Bogen aus `arcs`); 0 ohne Rutsche
+ */
+export function slideZ(world: World, p: number): number {
+  const laid = slideOf(world).laid;
+  return laid ? slideZAt(world, arcAt(laid.arcs, Math.max(0, Math.min(laid.arcs.length - 1, p)))) : 0;
+}
+
+/** Sichtbare Länge der Rinne bis zu jedem Feld der Bahn (längs des Bogens samt Höhe, fein aufsummiert; am Start 0) */
+function seenOf(world: World, laid: Pick<Laid, 'arcs'>): number[] {
   const out = [0];
   const STEPS = 16;
   let acc = 0;
-  for (let i = 0; i < len; i++) {
+  for (let i = 0; i < laid.arcs.length - 1; i++) {
+    const [a, b] = [laid.arcs[i]!, laid.arcs[i + 1]!];
     for (let k = 0; k < STEPS; k++) {
-      const [p, q] = [i + k / STEPS, i + (k + 1) / STEPS];
-      acc += Math.hypot(1 / STEPS, slideZ(world, q) - slideZ(world, p));
+      const [s, t] = [a + ((b - a) * k) / STEPS, a + ((b - a) * (k + 1)) / STEPS];
+      acc += Math.hypot(t - s, slideZAt(world, t) - slideZAt(world, s));
     }
     out.push(acc);
   }
@@ -150,11 +174,11 @@ export function rutscheRoute(world: World): RideRoute | undefined {
 }
 
 function buildRoute(world: World): RideRoute | null {
-  const path = slideCells(world);
+  const { path, laid } = slideOf(world);
   const deck = crownWalk(world);
-  if (!deck || !rimOf(world)) return null;
+  if (!laid || !deck || !rimOf(world)) return null;
   const seats = footSeats(world);
-  return {
+  const r: RideRoute = {
     path,
     stops: { home: path[0]!, out: path.at(-1)! },
     shed: [],
@@ -162,9 +186,10 @@ function buildRoute(world: World): RideRoute | null {
     on: new Set(path.map((p) => key(...p))),
     solo: true,
     ease: EASE,
-    seen: seenOf(world, path.length - 1),
+    seen: seenOf(world, laid),
     atop: { ride: SEILZUG, deck },
   };
+  return rememberBend(r, { curve: laid.curve, arcs: laid.arcs });
 }
 
 /** Die Baumrutsche für die Fahr-Engine (`pack.rules.more`): nach der ersten Fahrt gemerkt (`offen`, gespeichert) */

@@ -1,7 +1,7 @@
 // Spielorte der Wolkenwelt (#26): je Seed Trampolin auf der Hüpfwolke, Bahn der Regenbogenrutsche am Regenbogenberg,
 // Glitzerbrunnen und Sternenteich auf der Sternwolke (Halte und Sternchen bleiben erreichbar), Pusteblumen auf der
 // Blütenwolke, niemand wohnt darauf; Trampolin federt mit steigenden Tönen, Brunnen und Teich klingen, Pusteblumen
-// fliegen, nichts gespeichert; die Rutsche fährt in 6–8 s bergab (immer da, erste Fahrt gemerkt); Sehenswürdigkeiten
+// fliegen, nichts gespeichert; die Rutsche fährt auf dem Bogen ohne feste Dauer bergab (immer da, erste Fahrt gemerkt); Sehenswürdigkeiten
 // (die erste Brücke bleibt erstes Ziel, seit U5 B, Brunnen und Teich erst auf der Sternwolke); Festfahrt Glitzis beim ersten Heimflug vom
 // Wolkenbett mit voller Wolken-Leiste (Schleife, Stufe `fest`, Regenbogen und Stern); Bild (fein, im Feld, kein Gold)
 // und Töne. Lagen relativ zu den Inseln aus `WOLKEN.isles`. Reine Regeln über `step`, mit eingeschaltetem Schalter.
@@ -33,7 +33,18 @@ import { feastBodies, feastFx, forgetFeast, toots, TOOT_MAX } from './mitwachsen
 import { buddyRoute, drache, feastDue, feastRoute } from './mitwachsen-flight';
 import { DRACHE, cushionOf } from './mitwachsen-drache';
 import { onStarCloud, starsIn } from './mitwachsen-schafe';
-import { BOUNCES, PLAY_SIGHTS, SLIDE, SLIDE_SPEC, slide, slideRoute, trampolineSpots } from './mitwachsen-spielorte';
+import { bendFor, tightest } from '../../../../lib/games/bend';
+import { BAND_TEXEL } from '../../../../lib/games/band-fine';
+import {
+  BOUNCES,
+  PLAY_SIGHTS,
+  SLIDE,
+  SLIDE_SPEC,
+  slide,
+  slidePath,
+  slideRoute,
+  trampolineSpots,
+} from './mitwachsen-spielorte';
 import {
   DANDELION,
   FOUNTAIN,
@@ -45,6 +56,8 @@ import {
   pondScore,
   slideBodies,
   slideFx,
+  slideRails,
+  slideRinne,
   trampolineBoxes,
 } from './mitwachsen-spielorte-look';
 import { bettOf, withBett } from './mitwachsen-wolken-save';
@@ -245,14 +258,22 @@ function glideIssues(s: State, w: World): string[] {
   return cushion?.yaw !== undefined || cushion?.dir !== 's' ? ['Polster oben nicht nach Süden'] : [];
 }
 
+/** Steht das Polster nach der Fahrt wieder genau oben am Halt `home` (auf dem Anfang seines Bogens)? */
+function cushionIssues(s: State, w: World, home: Point): string[] {
+  const cushion = slideBodies(s, w, AT).find((b) => b.id === `ride:${SLIDE}`);
+  if (!cushion) return ['Polster nicht oben'];
+  return Math.hypot(cushion.x - home[0], cushion.y - home[1]) > 1e-6 ? ['Polster nicht oben'] : [];
+}
+
 describe('Regenbogenrutsche', () => {
-  it('Eintrag: nur bergab (`slide`), Wolkentor, 6–8 s, eigenes Signal, in `rules.more`', () => {
-    expect(SLIDE_SPEC).toMatchObject({ id: SLIDE, gate: 'wolken', ticks: [60, 80], slide: true });
+  it('Eintrag: nur bergab (`slide`), Wolkentor, ohne feste Dauer, eigenes Signal, in `rules.more`', () => {
+    // seit #175 D5 auf dem Bogen: `ticks` halten nur Ausreißer, das Tempo kommt aus dem Bogen
+    expect(SLIDE_SPEC).toMatchObject({ id: SLIDE, gate: 'wolken', ticks: [20, 450], slide: true });
     expect(WOLKEN_PACK.rules?.more).toContain(slide);
   });
 
   it.each(seedsFor(seedRange(1, 12)))(
-    'Seed %i: hinein, 2 s, dann in 6–8 s die Spirale hinab bis zum Südfuß, aussteigen, erste Fahrt gemerkt; das Polster steht wieder oben',
+    'Seed %i: hinein, 2 s, dann auf dem Bogen die Spirale hinab bis zum Südfuß (4 bis 10 s), aussteigen, erste Fahrt gemerkt; das Polster steht wieder oben',
     (seed) => {
       const w = worldFor(seed);
       const r = slideRoute(w)!;
@@ -274,15 +295,74 @@ describe('Regenbogenrutsche', () => {
         if (s.ride && standHeight(w, s.openGates, s.player.x, s.player.y) === null) bad.push('auf dem Himmel');
         bad.push(...glideIssues(s, w));
       }
-      if (arrive - go < 60 || arrive - go > 82) bad.push(`Dauer ${arrive - go}`);
+      // ohne feste Dauer (#175 D5): mit 4 Feldern je s längs des Bogens, im engen Bogen langsamer (gemessen 8,1 s)
+      const least = bendFor(r)!.curve.length / SLIDE_SPEC.pace!;
+      if (arrive - go < least || arrive - go > 100) bad.push(`Dauer ${arrive - go}`);
       if (s.ride || cheb([s.player.x, s.player.y], r.stops.out) > 2) bad.push('nicht unten ausgestiegen');
       if (stageOf(s.packs, SLIDE) !== 'offen') bad.push('erste Fahrt nicht gemerkt');
-      const bodies = slideBodies(s, w, AT);
-      const cushion = bodies.find((b) => b.id === `ride:${SLIDE}`);
-      if (!cushion || key([cushion.x, cushion.y]) !== key(r.stops.home)) bad.push('Polster nicht oben');
+      bad.push(...cushionIssues(s, w, r.stops.home));
       expect(bad, `Seed ${seed}`).toEqual([]);
     },
   );
+});
+
+describe('Regenbogenrutsche auf dem Bogen (#175 Aufgabe D5)', () => {
+  it('die Spirale ist geschwungen: Felder unter dem Bogen tragen den Regenbogenboden, nie bergauf, kein Warteplatz darauf', () => {
+    const w = worldFor(1);
+    const r = slideRoute(w)!;
+    const b = bendFor(r)!;
+    const at = wolkenField(w)!;
+    const stair = slidePath().map((p) => at(...p));
+    expect(r.path[0]).toEqual(stair[0]);
+    expect(r.path.at(-1)).toEqual(stair.at(-1));
+    expect(r.path).not.toEqual(stair);
+    expect(tightest(b.curve)).toBeGreaterThan(0.8); // der engste Bogen am Ostrand des Bergs (gemessen 0,91)
+    r.path.slice(1).forEach((p, i) => {
+      const q = r.path[i]!;
+      expect(Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1])).toBe(1);
+      expect(w.cell(...p).h).toBeLessThanOrEqual(w.cell(...q).h);
+      expect(w.cell(...p).ground).toBe('rainbow');
+      expect(r.on.has(key(p))).toBe(true);
+    });
+    // nur die Felder unter dem Bogen sind Regenbogenboden der Rutsche (ohne Brücke in `note`): keine alte Treppe daneben
+    for (const p of stair)
+      if (!r.on.has(key(p))) expect(w.cell(...p).ground === 'rainbow' && w.cell(...p).note === undefined).toBe(false);
+    expect([...r.seats.home, ...r.seats.out].filter((p) => r.on.has(key(p)))).toEqual([]);
+    expect(r.ease).toBe(2);
+  });
+
+  it('die Rinne liegt als feines Modell längs des Bogens: fünf Bänder des Regenbogens zwischen zwei Wällen aus Wolke', () => {
+    const w = worldFor(1);
+    const r = slideRoute(w)!;
+    const rinne = slideRinne(w);
+    expect([...rinne.keys()].sort()).toEqual(r.path.map(key).sort());
+    const all = [...rinne.values()].flat();
+    const colors = new Set(all.flatMap((b) => [b[6], b[7]]));
+    for (const c of RAINBOW_SOFT.slice(0, 5)) expect(colors.has(c)).toBe(true);
+    expect(colors.has(WOLKEN_COLORS.cloud[1])).toBe(true);
+    for (const box of all) expect((box[3] / BAND_TEXEL) % 1).toBeCloseTo(0, 6);
+    const [x, y] = r.path[4]!;
+    const at = { packs: {}, reduced: false } as Parameters<typeof slideRails>[3];
+    expect(slideRails(w.cell(x, y), x, y, at, w)).toBe(rinne.get(key([x, y])));
+    expect(WOLKEN_PACK.view?.rails?.(w.cell(x, y), x, y, at, w)).toBe(rinne.get(key([x, y])));
+  });
+
+  it('das Polster gleitet genau auf dem Bogen, mit stufenlosem Kurs', () => {
+    const w = worldFor(1);
+    const r = slideRoute(w)!;
+    const b = bendFor(r)!;
+    const go = { id: SLIDE, phase: 'go', at: 0, pos: 6.5, speed: 1, to: 'out', feast: false, jingleAt: 0, greeted: [] };
+    const s = { ...awake(w), ride: go as State['ride'] };
+    const cushion = slideBodies(s, w, { ...AT, frac: 0 }).find((x) => x.id === `ride:${SLIDE}`)!;
+    expect(cushion.yaw).toBeDefined();
+    const nearest = Math.min(
+      ...Array.from({ length: 400 }, (_, i) => {
+        const p = b.curve.at((b.curve.length * i) / 399);
+        return Math.hypot(p.x - cushion.x, p.y - cushion.y);
+      }),
+    );
+    expect(nearest).toBeLessThan(0.05);
+  });
 });
 
 describe('Hinführen zu den Spielorten', () => {

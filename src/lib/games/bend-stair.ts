@@ -100,6 +100,24 @@ export function bendStair(g: readonly Point[], ground: StairGround): Laid | unde
 }
 
 /**
+ * Eine Bahn nur bergab (#175 Aufgabe D5: die Rutschen) aus ihrer Treppe `g` auf dem Bogen (`bendStair`): über Felder
+ * neben der Treppe nur, wo der Boden genau so hoch ist wie auf dem nächsten Feld der Treppe (so bleibt sie auf ihrem
+ * Ring eines Bergs), unter dem Bogen nie bergauf und nie mehr als eine Stufe hinab. Hängt nur an den Höhen `h` (nicht an
+ * dem, was auf den Feldern steht): So legt der Bau dieselbe Linie wie später die Strecke. `fixed` wie bei `bendStair`
+ */
+export function downhillStair(
+  g: readonly Point[],
+  h: (x: number, y: number) => number,
+  fixed: (i: number) => boolean = () => false,
+): Laid | undefined {
+  return bendStair(g, {
+    fixed,
+    free: (x, y, near) => h(x, y) === h(...near),
+    step: (a, b) => h(...b) <= h(...a) && h(...a) - h(...b) <= 1,
+  });
+}
+
+/**
  * Tempo je Feld aus dem Bogen (wie Zug, Funkel und Traktor): `seen` (im Bild gleichmäßig, in engen Bögen langsamer,
  * `paced`) und die engen Stellen `slow` (`sharpAt`; weich langsamer über `width` Felder, sonst `SLOW_WIDTH`), `hitch`: so weit fährt
  * das Zugtier oder die Spitze vor dem Sitz, `wide`: Bögen mindestens so weit fährt es ohne Langsamer an engen Stellen;

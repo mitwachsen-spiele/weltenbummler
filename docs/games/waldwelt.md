@@ -1102,7 +1102,7 @@ Keine Grenze angehoben (gemessen auf diesem Zweig: Kern 245,4 KB von 249,9 KB, 3
 
 Zweig `feat/168-c-4` (gestapelt auf C3). Rückmeldung des Vaters: „es fehlt noch eine rutsche. vielleicht auch am baum als zweite möglichkeit, runterzukommen“. Bisher kam man von der Krone nur mit dem Seilzug wieder hinunter.
 
-- **Die Baumrutsche** (`worlds/wald/mitwachsen-rutsche.ts`, `RIDES` `'baumrutsche'`, nur bergab wie Rodelreifen und Obsidianrutsche: `slide`, `perch`): eine hölzerne Rinne gerade vom Rand der Krone nach außen, rechts des Riesenbaums zwischen Hügel und Ringweg (`WALD.rutsche`: Grundriss `[10, 0]` bis `[17, 0]`, 8 Felder). Dort steht keine Baumgruppe, und Gondel, Seil, Masten und Seilzug sind weit weg (in jeder Lage des Tors: Seilzug mindestens 5 Felder, Runde der Gondel und Masten mindestens 3). Liegt der Wald im Norden oder Süden seines Tors, geht sie nach rechts (Osten), sonst nach vorn (Süden im Bild); nie nach hinten.
+- **Die Baumrutsche** (`worlds/wald/mitwachsen-rutsche.ts`, `RIDES` `'baumrutsche'`, nur bergab wie Rodelreifen und Obsidianrutsche: `slide`, `perch`): eine hölzerne Rinne gerade vom Rand der Krone nach außen, rechts des Riesenbaums zwischen Hügel und Ringweg (`WALD.rutsche`: Grundriss `[10, 0]` bis `[17, 0]`, 8 Felder; seit #175 Aufgabe D5 ein weiter Bogen zur Seite über die Wegpunkte `via` bis `to` `[17, 2]`, 10 Felder, ohne feste Dauer, gemessen 3,9 s). Dort steht keine Baumgruppe, und Gondel, Seil, Masten und Seilzug sind weit weg (in jeder Lage des Tors: Seilzug mindestens 5 Felder, Runde der Gondel und Masten mindestens 3). Liegt der Wald im Norden oder Süden seines Tors, geht sie nach rechts (Osten), sonst nach vorn (Süden im Bild); nie nach hinten.
 - **Oben:** Das Startbrett (`baumrutsche` mit `note` 0, fest) liegt gleich vor einem Randfeld der Krone (in jeder Lage des Tors liegt das Feld eins weiter innen unter der Krone, `rimOf`), auf der Höhe der Krone; darauf die Moosmatte, bis zur ersten Fahrt mit goldenem Rand. Ein Schritt vom Randfeld auf das Brett oder Antippen der Matte (bis 4 Felder weit) setzt das Kind darauf, ein gehaltener Pfeil stupst nur an. In den ersten 2 s steigt ein Pfeil zurück auf die Krone wieder aus. Jeder andere Schritt oben gehört weiter dem Seilzug (am Rand entlang gehen, am Rand anstoßen, Äpfel).
 - **Fahr-Engine:** Ein Fahrzeug nur bergab darf seinen Halt oben auf der Ebene eines anderen haben (`RideRoute.atop`: die Ebene des Seilzugs). Oben antwortet nur ein Schritt auf seinen Sitz oder ein Antippen genau dieses Fahrzeugs (`atopMove`), sonst geht es beim Fahrzeug der Ebene weiter; mit der Abfahrt ist die Figur nicht mehr oben; unten steigt niemand ein (in seine Felder läuft niemand), aber er antwortet sanft: Antippen genau dieses Fahrzeugs und Hineinlaufen in seinen Halt stupsen an (`nudge`, `offLevel`). Felder, die nicht sein Halt sind, beantwortet das Fahrzeug zu Fuß selbst (`Vehicle.foot`): gegen die Rinne `nudge`, auf das Laubkissen ein paar Blätter (`arrive`, die Figur geht weiter). Sein Halt lockt nur, solange die Figur oben auf dieser Ebene ist (`haltSight`), unten lockt der Korb des Seilzugs. Die Rutsche steht darum im Paket vor dem Seilzug (`rules.more`).
 - **Hinab:** geschwungen (`slideZ`): oben fast eben, in der Mitte am steilsten (höchstens 45°), unten flach auslaufend bis auf das Laubkissen (`rutschkissen`, begehbar, 0,14 hoch) zwei Felder vor dem Ringweg; dort steigt das Kind gerade weiter vom Baum weg aus, die Matte liegt wieder oben. Gemeinsame Glättung wie Seilzug und Gondel: Tempo längs der Rinne samt Höhe (`RideRoute.seen`), sanft an- und auslaufen über die halbe Bahn (`EASE` 3,5), `pace` 0,5 wie der Seilzug, keine feste Dauer. Glitzi sitzt rechts neben dem Kind auf der Matte (`MATT_SPARE`) und landet unten wieder neben ihm; Glitzi führt bis zur ersten Fahrt zur Matte, aber nur oben auf der Krone (`haltSight`; unten führt er zum Korb des Seilzugs, sonst lockte er zu einem Brett, an dem niemand einsteigt).
@@ -1111,7 +1111,7 @@ Zweig `feat/168-c-4` (gestapelt auf C3). Rückmeldung des Vaters: „es fehlt no
 
 #### Gemessen
 
-Seeds 1–20 (die Bahn ist in jeder Welt gleich): 8 Felder, 4,46 Blöcke hinab (von der Krone auf 3,6 über dem Hügel bis auf das Kissen), Rinne samt Höhe 8,49 Felder, am steilsten 0,95 (unter 45°). Hinab 41 Takte (4,1 s) mit Glättung, schnellstens 5,0 Felder je s längs der Rinne (Seilzug 5,1, Schlitten 6,6 bis 9, Zug 8), je Bild von 50 ms höchstens 0,036 Felder mehr oder weniger als im Bild davor (Grenze 0,08). Die Matte liegt in jedem Bild genau auf der Kurve, die Stufen der Rinne höchstens ein halbes Raster daneben. Quader: Startbrett 5, je Feld der Rinne 24 und ein Pfosten (das letzte ohne, dort liegt sie fast auf), Kissen 5, zusammen 159.
+Seeds 1–20 (die Bahn ist in jeder Welt gleich; Stand vor #175 Aufgabe D5, seitdem 10 Felder im Bogen, 3,9 s): 8 Felder, 4,46 Blöcke hinab (von der Krone auf 3,6 über dem Hügel bis auf das Kissen), Rinne samt Höhe 8,49 Felder, am steilsten 0,95 (unter 45°). Hinab 41 Takte (4,1 s) mit Glättung, schnellstens 5,0 Felder je s längs der Rinne (Seilzug 5,1, Schlitten 6,6 bis 9, Zug 8), je Bild von 50 ms höchstens 0,036 Felder mehr oder weniger als im Bild davor (Grenze 0,08). Die Matte liegt in jedem Bild genau auf der Kurve, die Stufen der Rinne höchstens ein halbes Raster daneben. Quader: Startbrett 5, je Feld der Rinne 24 und ein Pfosten (das letzte ohne, dort liegt sie fast auf), Kissen 5, zusammen 159.
 
 #### Töne dieser Aufgabe
 
@@ -1336,3 +1336,39 @@ Welt-Paket Eis 111,8 KB (114 461 Bytes) über der Grenze 100,9 KB: das Bogen-Mod
 - Die Schneeraupe hält auf dem Feld unter dem Bogen, das bis ein Feld neben dem gebauten Halt der Runde liegen kann; Schild und Warteplätze folgen ihm.
 - Kettenspuren in der Piste weggelassen (zu viele Quader für 3D), wie vorher nicht gebaut.
 - D5 bis D7 wie nach D3; `KNOWN_TURN` unverändert.
+
+### Aufgabe D5: Rutschen mit gebogener Rinne (14.12.2026)
+
+Zweig `feat/175-d-5` (gestapelt auf `feat/175-d-4`). Regeln in der Spezifikation, Abschnitt „Fahren auf dem Bogen“, Unterabschnitt „Rutschen auf dem Bogen“, dazu die Spielorte der Wolkenwelt (Regenbogenrutsche), der Lava-Welt (Obsidianrutsche) und die Baumrutsche der Wald-Welt.
+
+- **Gemeinsamer Unterbau** (`src/lib/games/`): `downhillStair` in `bend-stair.ts` legt eine Bahn nur bergab auf den Bogen (neben der Treppe nur auf gleicher Höhe, unter dem Bogen nie bergauf, höchstens eine Stufe); sie hängt nur an den Höhen, darum legt der Bau die Bahn auf dieselben Felder, auf denen später die Strecke fährt. `bandTexels` kennt `rise` (Höhe je Stelle längs des Bogens, die Probe nächst der Mitte eines Texels gilt): eine feine Spur, die in die Höhe läuft.
+- **Regenbogenrutsche:** die Dreiviertel-Spirale um den Gipfel auf dem Bogen, Regenbogenboden auf den Feldern unter ihm (die alte Treppe daneben ist wieder Wolke), darauf eine Rinne aus fünf Bändern des Regenbogens zwischen zwei Wällen aus Wolke (Haken `rails`, nach dem Schleier der Brücken). Das Polster gleitet auf dem Bogen, Höhe aus dem Boden (`heightUnder`).
+- **Obsidianrutsche:** die Bahn vom Terrassenrand ins Dampftal auf dem Bogen, Obsidian auf den Feldern unter ihm, darauf eine Rinne aus Obsidian mit Glanzstreifen in Vanille und einem Rand aus grauen Basaltkieseln (Haken `decos`). Die Matte gleitet auf dem Bogen.
+- **Baumrutsche:** statt gerade jetzt im weiten Bogen zur Seite (Wegpunkte `[10,0]`, `[13,0]`, `[15,1]`, `[17,2]`, die ersten zwei Felder fest, damit Startbrett und Randfeld der Krone in einer Linie liegen); Startbrett, Rinne und Laubkissen auf den Feldern unter dem Bogen. Die Rinne ist ein feines Modell längs des Bogens, jeder Texel auf der Höhe der Kurve an seiner Stelle (`slideZAt`), je Feld ein Pfosten unter dem Bogen. Die Matte gleitet genau auf dem Bogen, unterwegs mit stufenlosem Kurs.
+- **Tempo:** Regenbogen- und Obsidianrutsche mit `paceOf` (Deichsel 0,3, Grenze 1,8, weich langsamer nur über 2 Felder, sonst kröche das Polster fast den ganzen Weg: mit 5 Feldern waren es 10 s), sanft an und ab über 2 Felder; `ticks` 20 bis 450 statt fester Dauer. Die Baumrutsche zählt wie bisher die Rinne samt Höhe als Weg, jetzt längs des Bogens.
+- **Guard:** `rutsche`, `obsidian`, `baumrutsche` und ihre Dateien nicht mehr in `EXCEPTIONS`/`EXCEPTION_FILES`; ihre Rinnen liegen auf dem gefahrenen Bogen (`TRACKS`).
+- **Abdrücke** der Welten mit Wolken-, Lava- oder Wald-Welt bewusst neu gesetzt (Felder der drei Rutschen), alte Werte im Kommentar.
+
+#### Gemessen
+
+- Über Seeds 1–20 (die Bahnen sind in jeder Welt gleich): Regenbogenrutsche 21 Felder unter dem Bogen (vorher 25 der Treppe), engster Bogen 0,91 Felder am Ostrand des Bergs, 8,1 s hinab (vorher etwa 6,5 s), Drehung je Bild höchstens 0,078; Obsidianrutsche 29 Felder (vorher 31), 2,5, 5,6 s (vorher etwa 7 s), 0,087; Baumrutsche 10 Felder (vorher 8), 3,74, 3,9 s (vorher 4,1 s), 0,047. Guard-Grenze 0,12, Bogen 0,3.
+- Quader der Rinnen (Seed 1): Obsidian 584 (vorher 58 Platten), Regenbogen 430 (vorher keine, nur Boden), Baumrutsche 278 (vorher etwa 160); die Baumrutsche wird je Welt einmal in 34 ms gebaut. Die Rinnen sind feste Dinge der Stücke wie die Eisrinne am Rodelberg; eine Bildzeit habe ich für D5 nicht neu gemessen (offen).
+
+#### Töne dieser Aufgabe
+
+Keine neuen; jede Rutsche klingt wie bisher (Regenbogen G6 → E6 → C6, Obsidian E6 → D6 → A5, Baumrutsche ein gleitender Ton A5 hinab zu A4 beim Losrutschen), unterwegs still.
+
+#### Budget
+
+Welt-Paket Wolken 106,0 KB (108 499 Bytes) über der Grenze 96,8 KB: Das Paket trägt jetzt das gemeinsame Bogen-Modul für die Regenbogenrutsche (bend.ts, curve.ts, bend-stair.ts, bend-pose.ts, band-fine.ts); neue Grenze gemessen + 10 % = 116,6 KB. Lava 144,9 von 148,6 KB, Wald 140,9 von 150,9 KB, unverändert. Vorab-Speicher ohne Three.js 1 222,2 von 1 265,6 KiB.
+
+#### Tests
+
+`bend-stair.test.ts` („downhillStair …“), `band-fine.test.ts` („rise …“); `mitwachsen-lava-spielorte.test.ts`, `wolken/mitwachsen-spielorte.test.ts`, `wald/mitwachsen-rutsche.test.ts` (Bahn auf dem Bogen, Felder unter ihm, Rinne längs des Bogens, Matte und Polster auf dem Bogen, Dauer ohne feste Zeit), `mitwachsen-bruecken.test.ts` (Haken `rails` mit Schleier und Rinne), Abdrücke, Guard. Browser-Tests (2D und 3D): „Spiel: Obsidianrutsche gleitet auf ihrem Bogen hinab …“ (neu, je 0,2 s abgetastet mit `sampleRide`), „Spiel: Trampolin federt …“ (die Regenbogenrutsche je 0,2 s abgetastet), „Spiel: mit dem Seilzug hinauf, die Baumrutsche hinab …“ (seitlich gebogen, in 3D Kurs je Bild höchstens `MAX_TURN`).
+
+#### Offen
+
+- Die Regenbogenrutsche dauert 8,1 s statt 6,5 s, weil das Polster im engen Bogen am Ostrand des Bergs bremst (der Berg ist dort schmal, ein weiterer Bogen passt nicht); wie bei Zug und Funkel (A, so lassen) nicht neu gefragt.
+- Die Baumrutsche schwingt jetzt zur Seite statt gerade hinab; am Gerät ansehen.
+- Bildzeit in 3D mit den neuen Rinnen nicht gemessen (die Rinnen sind feste Quader der Stücke, Größenordnung wie die Eisrinne aus D4).
+- D6 und D7 wie nach D4; `KNOWN_TURN` unverändert.

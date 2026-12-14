@@ -14,7 +14,7 @@ import type { View3D } from '../../mitwachsen-view-3d';
 import { wolkenBoxes } from './mitwachsen-wolken-look';
 import { bridgeStamp, switchDeco, veilBoxes } from './mitwachsen-bruecken-look';
 import { heapDeco, heapStamp, starDeco } from './mitwachsen-schafe-look';
-import { playDeco } from './mitwachsen-spielorte-look';
+import { playDeco, slideRails } from './mitwachsen-spielorte-look';
 import { blaseDeco } from './mitwachsen-blase-look';
 import { kitePole } from './mitwachsen-himmel';
 
@@ -46,7 +46,8 @@ export const view3d: View3D = {
     cloudstone: blaseDeco,
   },
   ground: () => null, // Wolke und Regenbogen wie im Atlas (mitwachsen-geo.ts)
-  rails: veilBoxes, // Schleier der blassen Brücken
+  // Schleier der blassen Brücken; Rinne der Regenbogenrutsche längs ihres Bogens (#175 Aufgabe D5)
+  rails: (c, x, y, at, world) => veilBoxes(c, x, y, at, world) ?? slideRails(c, x, y, at, world),
   // geht eine Brücke an oder wächst ein Wolkenhaufen, baut 3D die Stücke neu (Schleier und goldener Rand fort, Schaf)
   stamp: (packs) => `${bridgeStamp(packs)}|${heapStamp(packs)}`,
   bedFrame: (c) => (c.biome === 'wolken' ? CLOUD_BED : null),

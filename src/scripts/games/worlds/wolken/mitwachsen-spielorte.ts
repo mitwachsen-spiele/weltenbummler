@@ -4,7 +4,9 @@
 // es keine. Die Regenbogenrutsche am Regenbogenberg (`rutsche`, `RideSpec.slide` wie der Rodelreifen): ein Wolkenpolster
 // steht immer neben dem Gipfel, wer hineinläuft oder es antippt, gleitet in einer Dreiviertel-Spirale um den Gipfel zum
 // Südfuß nahe Brücke D; ihre Bahn ist Regenbogenboden (`rainbow`, ohne Brücke in `note`: still und nie blass), so trägt
-// der Berg seine Regenbogenfarben. Auf der Sternwolke der Glitzerbrunnen (`'fountain'`, fest: Hineinlaufen spielt
+// der Berg seine Regenbogenfarben. Seit #175 Aufgabe D5 fährt sie auf dem gemeinsamen Bogen-Modul: Die Spirale ist
+// geschwungen statt Feld für Feld, der Regenbogenboden liegt auf den Feldern unter ihrem Bogen, darauf eine Rinne aus
+// Wolke längs des Bogens (mitwachsen-spielorte-look.ts). Auf der Sternwolke der Glitzerbrunnen (`'fountain'`, fest: Hineinlaufen spielt
 // seine Melodie aus fünf Tönen) und der Sternenteich (`'starpond'`, 2 × 2, fest: Hineinlaufen klingt, je Feld ein Ton
 // der Pentatonik); auf der Blütenwolke Pusteblumen (`'dandelion'`, begehbar: Betreten lässt die Schirmchen fliegen).
 // Alles ohne Spielstand (die Rutsche merkt nur ihre erste Fahrt, `offen`, wie der Rodelreifen), alles Sehenswürdigkeiten
@@ -13,6 +15,8 @@
 // Rad auf, wenn die Figur dort gehüpft hat und aufhört (`fanning`, ohne Spielstand). Bild und Ton: mitwachsen-spielorte-look.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Spielorte)
 
+import { rememberBend, type Laid } from '../../../../lib/games/bend';
+import { downhillStair, paceOf } from '../../../../lib/games/bend-stair';
 import { flightPath } from '../../../../lib/games/flight';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RAINBOW_SOFT } from '../../../../data/games/mitwachsen-wolken';
@@ -40,13 +44,25 @@ export const BOUNCES = 5;
 const AGAIN = 15;
 
 /**
- * Die Bahn der Rutsche [quer, vom Tor weg] durch die Wegpunkte `WOLKEN.slide` (relativ zum Gipfel des Regenbogenbergs),
- * je Feld neben dem vorigen
+ * Die Treppe der Rutsche [quer, vom Tor weg] durch die Wegpunkte `WOLKEN.slide` (relativ zum Gipfel des
+ * Regenbogenbergs), je Feld neben dem vorigen
  */
 export function slidePath(): Point[] {
   const [pu, po] = WOLKEN.isles.berg.peak.at;
   return flightPath(WOLKEN.slide.map(([du, dv]): Point => [pu + du, po + dv]));
 }
+
+/**
+ * Die Bahn der Rutsche auf dem Bogen (#175 Aufgabe D5): ihre Treppe (`slidePath`) in Feldern der Welt (`at`),
+ * geschwungen um den Gipfel, nur bergab und neben der Treppe nur auf Boden gleicher Höhe, also auf ihrem Ring des Bergs
+ * (`downhillStair`). Hängt nur an den Höhen `h`: Der Bau legt den Regenbogenboden auf dieselben Felder, auf denen später
+ * die Strecke fährt (`Laid.path`)
+ */
+export const slideLaid = (at: At, h: (x: number, y: number) => number): Laid | undefined =>
+  downhillStair(
+    slidePath().map((p) => at(...p)),
+    h,
+  );
 
 /** Die Plätze des Trampolins [quer, vom Tor weg], zeilenweise (`note` 0 … 8, 4 ist die Mitte) */
 export function trampolineSpots(): Point[] {
@@ -75,9 +91,12 @@ export function placePlay(at: At, map: Map<string, Cell>, put: (p: Point, c: Cel
     if (bare(c)) put(q, f(c));
   };
   trampolineSpots().forEach((p, i) => set(p, (c) => ({ ...c, deco: 'trampoline', note: i })));
-  slidePath().forEach((p, i) =>
-    set(p, (c) => ({ ...c, ground: 'rainbow', color: RAINBOW_SOFT[i % RAINBOW_SOFT.length] })),
-  );
+  // die Bahn der Rutsche: die Felder unter ihrem Bogen (#175 D5), Band je Feld der Reihe nach, nur ganz
+  const slide = slideLaid(at, (x, y) => map.get(key(x, y))?.h ?? -1)?.path ?? [];
+  if (slide.length && slide.every((p) => bare(map.get(key(...p)))))
+    slide.forEach((p, i) =>
+      put(p, { ...map.get(key(...p))!, ground: 'rainbow', color: RAINBOW_SOFT[i % RAINBOW_SOFT.length] }),
+    );
   set(on('stern', WOLKEN.fountain), (c) => ({ ...c, deco: 'fountain', solid: true }));
   WOLKEN.pond.forEach((p, i) => set(on('stern', p), (c) => ({ ...c, deco: 'starpond', solid: true, note: i })));
   for (const p of WOLKEN.dandelions) set(on('blueten', p), (c) => ({ ...c, deco: 'dandelion' }));
@@ -136,34 +155,52 @@ export const playBump: WorldRules['bump'] = (s, c, x, y, events, { walks }) => {
 /** Der Eintrag der Rutsche in `RIDES` */
 export const SLIDE_SPEC = RIDES.find((r) => r.id === SLIDE)!;
 
+/** So weit (Felder längs des Bogens) dreht das Polster vor seiner Mitte in einen Bogen */
+export const SLIDE_HITCH = 0.3;
+/** Bögen mindestens so weit (Halbmesser, Felder) gleitet es ohne Langsamer an engen Stellen (wie der Rodelreifen) */
+export const SLIDE_WIDE = 1.8;
+/**
+ * Vor und hinter einem engen Bogen wird sie über so viele Felder weich langsamer und wieder schneller: die Bahn ist kurz
+ * und überall gebogen, mit der Breite der langen Fahrten (`SLOW_WIDTH` 5) kröche sie fast den ganzen Weg
+ */
+export const SLIDE_WIDTH = 2;
+/** Über so viele Felder kommt es oben sanft in Fahrt und läuft unten sanft aus (`RideRoute.ease`) */
+export const SLIDE_EASE = 2;
+
 const routes = new WeakMap<World, RideRoute | null>();
 /**
- * Strecke der Rutsche (je Welt einmal): ihre Bahn vom Gipfel zum Südfuß; die Tiere warten unten. Undefined ohne
- * Wolkenwelt oder wenn ein Feld der Bahn kein Regenbogenboden ist
+ * Strecke der Rutsche (je Welt einmal): seit #175 Aufgabe D5 die Felder unter dem Bogen ihrer Bahn vom Gipfel zum
+ * Südfuß (`slideLaid`, der Bau hat genau dort den Regenbogenboden gelegt), auf dem gemeinsamen Bogen-Modul, in Bögen
+ * langsamer, sanft an und ab; die Tiere warten unten. Undefined ohne Wolkenwelt oder wenn ein Feld unter dem Bogen kein
+ * Regenbogenboden ist
  */
 export function slideRoute(world: World): RideRoute | undefined {
-  if (!routes.has(world)) {
-    const at = wolkenField(world);
-    const path = at ? slidePath().map((p) => at(...p)) : [];
-    const ok =
-      path.length > 1 && path.every((p) => world.realm(...p) === 'wolken' && world.cell(...p).ground === 'rainbow');
-    const cells = new Set(path.map((p) => key(...p)));
-    const foot = ok ? seatsNear(world, path.at(-1)!, cells) : [];
-    routes.set(
-      world,
-      ok
-        ? {
-            path,
-            stops: { home: path[0]!, out: path.at(-1)! },
-            shed: [],
-            seats: { home: foot, out: foot },
-            on: cells,
-            solo: true,
-          }
-        : null,
-    );
-  }
+  if (!routes.has(world)) routes.set(world, buildSlide(world));
   return routes.get(world) ?? undefined;
+}
+
+function buildSlide(world: World): RideRoute | null {
+  const at = wolkenField(world);
+  const laid = at ? slideLaid(at, (x, y) => world.cell(x, y).h) : undefined;
+  const path = laid?.path ?? [];
+  const ok =
+    !!laid &&
+    path.length > 1 &&
+    path.every((p) => world.realm(...p) === 'wolken' && world.cell(...p).ground === 'rainbow');
+  if (!ok) return null;
+  const cells = new Set(path.map((p) => key(...p)));
+  const foot = seatsNear(world, path.at(-1)!, cells);
+  const r: RideRoute = {
+    path,
+    stops: { home: path[0]!, out: path.at(-1)! },
+    shed: [],
+    seats: { home: foot, out: foot },
+    on: cells,
+    solo: true,
+    ...paceOf(laid, SLIDE_HITCH, SLIDE_WIDE, SLIDE_WIDTH, SLIDE_EASE, SLIDE_SPEC.pace! / 2),
+    ease: SLIDE_EASE,
+  };
+  return rememberBend(r, { curve: laid.curve, arcs: laid.arcs });
 }
 
 /** Die Rutsche für die Fahr-Engine (`pack.rules.more`): Eintrag, Strecke; nach der ersten Fahrt gemerkt (gespeichert) */

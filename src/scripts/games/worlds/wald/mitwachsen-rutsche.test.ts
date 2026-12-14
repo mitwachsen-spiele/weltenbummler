@@ -1,6 +1,7 @@
 // Die Baumrutsche vom Rand der Krone (#168 Aufgabe C4): Eintrag (nur bergab, Glitzi sitzt mit, Tempo wie der Seilzug,
 // keine feste Dauer), Lage je Lage des Tors (gerade vom Randfeld der Krone nach außen, auf freiem Boden, nie auf einem
-// Weg, weg von Seilzug, Gondel, Seil und Masten; das Laubkissen nah am Ringweg und zu Fuß erreichbar), die Form der Rinne
+// Weg, weg von Seilzug, Gondel, Seil und Masten; das Laubkissen nah am Ringweg und zu Fuß erreichbar; seit #175
+// Aufgabe D5 im weiten Bogen auf dem gemeinsamen Bogen-Modul, die Rinne als feines Modell längs des Bogens), die Form der Rinne
 // (oben auf der Höhe der Krone, unten auf dem Kissen, nie bergauf, geschwungen), fahren (mit dem Seilzug hinauf, oben an
 // den Rand, auf die Matte, hinab, unten aussteigen; in den ersten 2 s zurück auf die Krone; Antippen; unten antwortet sie
 // sanft ohne Fahrt, Glitzi lockt nur oben zur Matte; oben gehört jeder andere Schritt dem Seilzug), Glitzi (neben dem Kind auf der Matte), Bild für Bild geschmeidig
@@ -15,11 +16,15 @@ import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { WALD } from '../../../../data/games/worlds/wald/mitwachsen-wald';
 import { MATT_SPARE, RUTSCHE_COLORS, mattParts } from '../../../../data/games/worlds/wald/mitwachsen-rutsche-model';
 import { DIRS, type Dir } from '../../../../lib/games/front';
+import { bendFor, tightest } from '../../../../lib/games/bend';
+import { BAND_TEXEL } from '../../../../lib/games/band-fine';
+import { waldField } from './mitwachsen-gondel';
 import { TAP_REACH, parked } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
 import type { RideAt } from '../../mitwachsen-ride-view';
 import { vehiclesOf } from '../../mitwachsen-rider';
 import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
+import type { Box } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import { FAHRT_PACK, PACKS, WALD_PACK, WOLKEN_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { kroneRoute } from './mitwachsen-gondel';
@@ -33,8 +38,10 @@ import {
   footSeats,
   rimOf,
   rutscheRoute,
+  slideBend,
   slideCells,
   slideZ,
+  slideZAt,
 } from './mitwachsen-rutsche';
 import { slideSpots } from './mitwachsen-rutsche-place';
 import {
@@ -42,8 +49,9 @@ import {
   GRID,
   JUMP,
   RUTSCHE_ID,
-  SUB,
   WHEE,
+  chuteOf,
+  mattAt,
   rutscheBodies,
   rutscheBoxes,
   rutscheFx,
@@ -156,10 +164,23 @@ function slideBad(w: World, done: Run & { took: number }): string[] {
 
 const AT_DECO = { now: 0, reduced: false, picked: {}, packs: {} };
 
+/** Stelle auf dem Bogen der Bahn, die dem Punkt (x, y) am nächsten liegt (fein abgetastet) */
+function nearestArc(w: World, x: number, y: number): { s: number; d: number } {
+  const c = slideBend(w)!.curve;
+  let best = { s: 0, d: Infinity };
+  for (let s = 0; s <= c.length; s += 0.01) {
+    const q = c.at(s);
+    const d = Math.hypot(q.x - x, q.y - y);
+    if (d < best.d) best = { s, d };
+  }
+  return best;
+}
+
 /**
- * Was am Stück der Rutsche auf dem Feld `p` (Stelle `i` der Bahn) nicht stimmt: 2D und 3D verschieden, ein Quader außerhalb
- * des Felds, im Boden oder über der Krone, Aktionsgold; auf der Rinne ohne Pfosten, wo sie hoch ist, eine Stufe des Bodens
- * nicht auf der Kurve der Fahrt, eine Lücke
+ * Was am Stück der Rutsche auf dem Feld `p` (Stelle `i` der Bahn) nicht stimmt: 2D und 3D verschieden, ein Quader mehr
+ * als eine halbe Breite der Rinne neben seinem Feld (über den Rand darf die Rinne längs des Bogens, #175 D5), im Boden
+ * oder über der Krone, Aktionsgold; auf der Rinne ohne Pfosten, wo sie hoch ist, ein Texel des Bodens nicht auf der
+ * Kurve der Fahrt (an seiner Stelle des Bogens) oder neben dem Bogen
  */
 function cellBad(w: World, path: readonly Point[], p: Point, i: number): string[] {
   const deck = crownWalk(w)!;
@@ -168,31 +189,39 @@ function cellBad(w: World, path: readonly Point[], p: Point, i: number): string[
   const two = view.decos[c.deco!]!(w, c, ...p, AT_DECO) ?? [];
   const three = view3d.decos[c.deco!]!(w, c, ...p, AT_DECO);
   if (!two.length || two !== three) bad.push(`Feld ${i}: 2D und 3D verschieden`);
+  const edge = CHUTE.half + CHUTE.rail;
   for (const [x, y, z, bw, bd, bh, side] of two) {
-    if (x < p[0] - 1e-9 || y < p[1] - 1e-9 || x + bw > p[0] + 1 + 1e-9 || y + bd > p[1] + 1 + 1e-9)
-      bad.push(`Feld ${i}: Quader ragt hinaus`);
+    if (x < p[0] - edge || y < p[1] - edge || x + bw > p[0] + 1 + edge || y + bd > p[1] + 1 + edge)
+      bad.push(`Feld ${i}: Quader ragt weit hinaus`);
     if (z < c.h - 1e-9) bad.push(`Feld ${i}: Quader im Boden`);
     if (z + bh > deck.z + CHUTE.railH + 1e-9) bad.push(`Feld ${i}: über der Krone`);
     if (side.toLowerCase() === ACTION_GOLD.toLowerCase()) bad.push('Aktionsgold');
   }
-  if (i === path.length - 1) return bad;
+  if (i === path.length - 1 || i === 0) return bad;
   // auf dem Boden: ein Pfosten steht auf dem Feld, solange die Rinne hoch genug ist
   const posts = two.filter((b) => b[6] === RUTSCHE_COLORS.post[0] && Math.abs(b[2] - c.h) < 1e-9);
   if (i < 4 && !posts.length) bad.push(`Feld ${i}: kein Pfosten`);
-  // die Matte liegt auf der Rinne: Die Oberseite jeder Stufe des Bodens liegt im Raster auf der Kurve, die auch die Fahrt
-  // liest (in der Mitte der Stufe), die Stufen lückenlos über das ganze Feld
-  const floor = two.filter((b) => b[6] === (i ? RUTSCHE_COLORS.chute[0] : RUTSCHE_COLORS.board[0]));
-  const d: Point = [path[1]![0] - path[0]![0], path[1]![1] - path[0]![1]];
-  let span = 0;
-  for (const b of floor) {
-    const a = (b[0] + b[3] / 2 - p[0] - 0.5) * d[0] + (b[1] + b[4] / 2 - p[1] - 0.5) * d[1];
-    const off = Math.abs(b[2] + b[5] - slideZ(w, i + a));
-    if (off > GRID / 2 + 1e-9) bad.push(`Feld ${i}: Rinne nicht auf der Kurve (${off.toFixed(3)})`);
-    span += Math.abs(b[3] * d[0] + b[4] * d[1]);
+  return [...bad, ...floorBad(w, i, two)];
+}
+
+/**
+ * Die Matte liegt auf der Rinne: Die Oberseite jedes Texels des Bodens auf dem Feld `i` liegt im Raster auf der Kurve, die
+ * auch die Fahrt liest, an seiner Stelle längs des Bogens, und höchstens eine halbe Breite des Bodens neben dem Bogen
+ */
+function floorBad(w: World, i: number, two: readonly Box[]): string[] {
+  const bad: string[] = [];
+  for (const b of two.filter((x) => x[6] === RUTSCHE_COLORS.chute[0])) {
+    if (Math.abs(b[3] / BAND_TEXEL - Math.round(b[3] / BAND_TEXEL)) > 1e-9) bad.push(`Feld ${i}: nicht im Raster`);
+    // die Mitte jeder Spalte (Quader quer zur Rinne) einzeln
+    for (let k = 0; k < Math.round(b[3] / BAND_TEXEL); k++)
+      for (let j = 0; j < Math.round(b[4] / BAND_TEXEL); j++) {
+        const [cx, cy] = [b[0] - 0.5 + (k + 0.5) * BAND_TEXEL, b[1] - 0.5 + (j + 0.5) * BAND_TEXEL];
+        const at = nearestArc(w, cx, cy);
+        if (at.d > CHUTE.half + BAND_TEXEL) bad.push(`Feld ${i}: Boden neben dem Bogen (${at.d.toFixed(2)})`);
+        const off = Math.abs(b[2] + b[5] - slideZAt(w, at.s));
+        if (off > GRID + 1e-9) bad.push(`Feld ${i}: Rinne nicht auf der Kurve (${off.toFixed(3)})`);
+      }
   }
-  if (Math.abs(span - 1) > 1e-9) bad.push(`Feld ${i}: Boden mit Lücke (${span})`);
-  // so weicht die Matte im Bild höchstens eine halbe Stufe Steigung und ein halbes Raster von der Rinne ab
-  if (i && floor.length !== SUB) bad.push(`Feld ${i}: ${floor.length} Stufen`);
   return bad;
 }
 
@@ -240,19 +269,21 @@ describe('Baumrutsche: Eintrag', () => {
 
 describe('Baumrutsche: Lage', () => {
   it.each(SEEDS)(
-    'Seed %i: gerade vom Randfeld der Krone nach außen; Startbrett und Rinne fest, das Kissen begehbar und zu Fuß erreichbar, nah am Ringweg; nie auf einem Weg; weg von Seilzug, Gondel und Masten',
+    'Seed %i: vom Randfeld der Krone nach außen im weiten Bogen (die ersten zwei Felder gerade); Startbrett und Rinne fest, das Kissen begehbar und zu Fuß erreichbar, nah am Ringweg; nie auf einem Weg; weg von Seilzug, Gondel und Masten',
     (seed) => {
       const w = waldWorld(seed);
       const path = slideCells(w);
       const deck = crownWalk(w)!;
       const bad: string[] = [];
-      if (path.length !== slideSpots().length) throw new Error(`keine Rutsche in Seed ${seed}`);
+      if (path.length < slideSpots().length - 3) throw new Error(`keine Rutsche in Seed ${seed}`);
       const rim = rimOf(w);
       if (!rim || !deck.cells.has(key(rim))) bad.push('Randfeld nicht auf der Krone');
       const d = [path[1]![0] - path[0]![0], path[1]![1] - path[0]![1]];
       path.forEach((p, i) => {
         const c = w.cell(...p);
-        if (i && (p[0] - path[i - 1]![0] !== d[0] || p[1] - path[i - 1]![1] !== d[1])) bad.push(`Knick bei ${i}`);
+        // die Felder unter dem Bogen (#175 D5): je ein Schritt in x oder y, die ersten zwei in der Richtung vom Randfeld
+        if (i && Math.abs(p[0] - path[i - 1]![0]) + Math.abs(p[1] - path[i - 1]![1]) !== 1) bad.push(`Sprung bei ${i}`);
+        if (i === 1 && (p[0] - path[0]![0] !== d[0] || p[1] - path[0]![1] !== d[1])) bad.push('nicht gerade vom Rand');
         if (deck.cells.has(key(p))) bad.push(`Feld ${i} unter der Krone`);
         if (c.trail || c.ground === 'path') bad.push(`Feld ${i} auf einem Weg`);
         if (i < path.length - 1 && (!c.solid || c.deco !== 'baumrutsche' || c.note !== i))
@@ -294,6 +325,44 @@ describe('Baumrutsche: Lage', () => {
   });
 });
 
+describe('Baumrutsche auf dem Bogen (#175 Aufgabe D5)', () => {
+  it('die Rinne schwingt im weiten Bogen zur Seite: gemeinsames Bogen-Modul, Felder unter dem Bogen, gerader Anfang am Startbrett', () => {
+    const w = waldWorld(1);
+    const r = rutscheRoute(w)!;
+    const b = bendFor(r)!;
+    expect(b).toBeDefined();
+    expect(b.curve).toBe(slideBend(w)!.curve);
+    expect(tightest(b.curve)).toBeGreaterThan(3); // weit (gemessen 3,74)
+    const at = waldField(w)!;
+    const stair = slideSpots().map(([u, v]) => at(u, v));
+    expect(r.path[0]).toEqual(stair[0]);
+    expect(r.path.at(-1)).toEqual(stair.at(-1));
+    expect(r.path).not.toEqual(stair);
+    // die Seite: das Kissen liegt zwei Felder neben der Linie vom Startbrett gerade nach außen
+    const [p0, p1, end] = [r.path[0]!, r.path[1]!, r.path.at(-1)!];
+    const d: Point = [p1[0] - p0[0], p1[1] - p0[1]];
+    expect(Math.abs((end[0] - p0[0]) * d[1] - (end[1] - p0[1]) * d[0])).toBe(2);
+    // gerade am Startbrett: Der Kurs dort zeigt genau vom Randfeld weg
+    expect(b.curve.at(0.5).yaw).toBeCloseTo(Math.atan2(d[1], d[0]), 6);
+    expect([...r.on].sort()).toEqual(r.path.map(key).sort());
+    expect([...r.seats.home, ...r.seats.out].filter((p) => r.on.has(key(p)))).toEqual([]);
+  });
+
+  it('die Matte gleitet genau auf dem Bogen, mit stufenlosem Kurs (nicht bei reduzierter Bewegung)', () => {
+    const w = waldWorld(1);
+    const a = atRim(w);
+    let cur = run(a.s, w, [{ type: 'move', dir: a.dir, fresh: true }]).s;
+    for (let i = 0; i < 30 && cur.ride?.phase !== 'go'; i++) cur = run(cur, w, [TICK]).s;
+    cur = run(cur, w, [TICK, TICK, TICK, TICK, TICK, TICK, TICK, TICK, TICK, TICK]).s;
+    const m = rutscheBodies(cur, w, AT)[0]!;
+    expect(m.yaw).toBeDefined();
+    expect(nearestArc(w, m.x, m.y).d).toBeLessThan(0.02);
+    expect(rutscheBodies(cur, w, { ...AT, reduced: true })[0]!.yaw).toBeUndefined();
+    // oben, bevor es losgeht: ohne Kurs, die Rinne hinab
+    expect(rutscheBodies(awake(w), w, AT)[0]!.yaw).toBeUndefined();
+  });
+});
+
 describe('Baumrutsche: Strecke und Form', () => {
   it('vom Startbrett (`home`, oben auf der Ebene des Seilzugs) bis auf das Kissen (`out`); geschwungen: oben auf der Höhe der Krone, unten auf dem Kissen, nie bergauf, nirgends steiler als 45°; sichtbare Länge samt Höhe', () => {
     const w = waldWorld(1);
@@ -317,9 +386,12 @@ describe('Baumrutsche: Strecke und Form', () => {
     // oben und unten fast eben: Dort steigt man auf und läuft aus
     expect(slideZ(w, 0) - slideZ(w, 0.5)).toBeLessThan(0.1);
     expect(slideZ(w, len - 0.5) - slideZ(w, len)).toBeLessThan(0.1);
+    // sichtbare Länge: längs des Bogens samt Höhe, je Feld mindestens so weit wie der Bogen darüber
+    const b = slideBend(w)!;
     expect(r.seen![0]).toBe(0);
-    for (let i = 1; i <= len; i++) expect(r.seen![i]!).toBeGreaterThan(r.seen![i - 1]! + 1 - 1e-9);
-    expect(r.seen![len]).toBeGreaterThan(Math.hypot(len, deck.z - slideZ(w, len)) - 1e-9);
+    for (let i = 1; i <= len; i++)
+      expect(r.seen![i]! - r.seen![i - 1]!).toBeGreaterThan(b.arcs[i]! - b.arcs[i - 1]! - 1e-9);
+    expect(r.seen![len]).toBeGreaterThan(Math.hypot(b.curve.length, deck.z - slideZ(w, len)) - 1e-9);
   });
 });
 
@@ -544,9 +616,12 @@ describe('Baumrutsche: Bild', () => {
     expect(steps.filter((d) => d > 1e-6).length).toBeGreaterThan(80); // stufenlos, in vielen kleinen Schritten
     // nur bergab, und die Matte liegt immer auf der Rinne (dieselbe Kurve)
     expect(going.filter((f, i) => i && f.z > going[i - 1]!.z + 1e-9)).toEqual([]);
-    const path = slideCells(w);
-    const off = going.map((f) => Math.abs(f.z - slideZ(w, Math.abs(f.x - path[0]![0]) + Math.abs(f.y - path[0]![1]))));
-    expect(Math.max(...off)).toBeLessThan(1e-9);
+    // genau auf dem Bogen (#175 D5), auf der Höhe der Rinne an dieser Stelle
+    const off = going.map((f) => {
+      const at = nearestArc(w, f.x, f.y);
+      return Math.max(at.d, Math.abs(f.z - slideZAt(w, at.s)));
+    });
+    expect(Math.max(...off)).toBeLessThan(0.02);
     expect(going[0]!.z).toBeCloseTo(crownWalk(w)!.z, 9);
     expect(s.ride).toBeUndefined();
   });
@@ -555,9 +630,13 @@ describe('Baumrutsche: Bild', () => {
     const w = waldWorld(1);
     const a = atRim(w);
     const { frames: all } = frames(w, run(a.s, w, [TICK]).s, a.dir, true);
-    const path = slideCells(w);
-    const at = new Set(all.filter((f) => f.go).map((f) => Math.abs(f.x - path[0]![0]) + Math.abs(f.y - path[0]![1])));
-    for (const p of at) expect(p % JUMP === 0 || p === path.length - 1).toBe(true);
+    const len = slideCells(w).length - 1;
+    // nur an den festen Stellen (je `JUMP` Felder auf dem Bogen) und am Ende
+    const fixed = [...Array.from({ length: Math.floor(len / JUMP) + 1 }, (_, k) => k * JUMP), len].map((p) =>
+      mattAt(w, p),
+    );
+    const at = new Set(all.filter((f) => f.go).map((f) => `${f.x.toFixed(6)},${f.y.toFixed(6)}`));
+    for (const k of at) expect(fixed.map((m) => `${m.x.toFixed(6)},${m.y.toFixed(6)}`)).toContain(k);
     expect(at.size).toBeGreaterThan(2);
   });
 
@@ -592,6 +671,22 @@ describe('Baumrutsche: Bild', () => {
       // je Welt und Feld einmal gebaut
       const c0 = w.cell(...path[1]!);
       expect(rutscheBoxes(w, c0, ...path[1]!)).toBe(rutscheBoxes(w, c0, ...path[1]!));
+      // der Boden der Rinne lückenlos längs des Bogens vom Startbrett bis zum Kissen (#175 D5): unter jedem Punkt der
+      // Mittellinie ein Texel des Bodens
+      const b = slideBend(w)!;
+      const floor = new Set<string>();
+      for (const bx of [...chuteOf(w).values()].flat())
+        if (bx[6] === RUTSCHE_COLORS.chute[0])
+          for (let k = 0; k < Math.round(bx[3] / BAND_TEXEL); k++)
+            for (let j = 0; j < Math.round(bx[4] / BAND_TEXEL); j++)
+              floor.add(`${Math.round(bx[0] / BAND_TEXEL) + k},${Math.round(bx[1] / BAND_TEXEL) + j}`);
+      const gaps: number[] = [];
+      for (let s = b.arcs[0]! + 0.6; s < b.arcs.at(-1)! - 0.6; s += 0.05) {
+        const q = b.curve.at(s);
+        const t = `${Math.floor((q.x + 0.5) / BAND_TEXEL + 1e-9)},${Math.floor((q.y + 0.5) / BAND_TEXEL + 1e-9)}`;
+        if (!floor.has(t)) gaps.push(s);
+      }
+      expect(gaps, `Seed ${seed}`).toEqual([]);
     },
   );
 });

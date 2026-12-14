@@ -33,7 +33,9 @@ import {
   rollSide,
   rolled,
 } from './mitwachsen-lava-spielorte';
-import { organSpots, slidePath } from './mitwachsen-lava-spielorte-place';
+import { organSpots, slideLaid, slidePath } from './mitwachsen-lava-spielorte-place';
+import { bendFor, tightest } from '../../../../lib/games/bend';
+import { BAND_TEXEL } from '../../../../lib/games/band-fine';
 import {
   KULLER_SCORE,
   MAT_SPARE,
@@ -44,13 +46,14 @@ import {
   numScore,
   obsidianBoxes,
   obsidianFx,
+  obsidianRinne,
   organScore,
   pipeBoxes,
   playBodies,
   playDeco,
   rollOffset,
 } from './mitwachsen-lava-spielorte-look';
-import { fieldsOf } from './mitwachsen-lava-wetter';
+import { fieldsOf, lavaField } from './mitwachsen-lava-wetter';
 import { pack } from '.';
 import { view } from './view-2d';
 
@@ -59,9 +62,13 @@ afterAll(() => tryLive('lava', false));
 beforeEach(() => forgetKuller());
 
 const SEEDS = seedsFor(seedRange(1, 20));
+/** Tempo der Obsidianrutsche (Felder je Takt) */
+const OBSIDIAN_SPEC_PACE = RIDES.find((x) => x.id === 'obsidian')!.pace!;
 const lavaWorld = (seed: number) => worldOf(seed, [EIS_PACK, LAVA_PACK]);
 const AT: RideAt = { now: 0, frac: 0, reduced: false, lit: false };
 const key = (x: number, y: number) => `${x},${y}`;
+/** Die Felder unter dem Bogen der Obsidianrutsche in einer Welt (#175 D5), vom Terrassenrand hinab */
+const slideCells = (w: World): Point[] => slideLaid(lavaField(w)!, (x, y) => w.cell(x, y).h)?.path ?? [];
 const EIGHT = [
   [1, 0],
   [-1, 0],
@@ -112,17 +119,21 @@ describe('Spielorte der Lava-Welt: Lage', () => {
       const organ = organSpots();
       expect(deco(organ.steps.map((s) => s.at))).toEqual(Array(5).fill('lavaorgan'));
       expect(deco(organ.pipes.map((s) => s.at))).toEqual(Array(10).fill('lavapipe'));
-      expect(deco(slidePath())).toEqual(Array(slidePath().length).fill('obsidian'));
+      // die Bahn der Rutsche: genau die Felder unter ihrem Bogen (#175 D5) sind Obsidian, die Strecke fährt über sie
+      const slide = slideCells(w);
+      expect(slide.length).toBeGreaterThan(25);
+      expect(slide.map((p) => w.cell(...p).deco)).toEqual(Array(slide.length).fill('obsidian'));
+      expect(obsidianRoute(w)!.path).toEqual(slide);
       expect(deco(LAVA.play.kuller)).toEqual(Array(LAVA.play.kuller.length).fill('kullerglut'));
       expect(deco(LAVA.play.cairns)).toEqual(Array(3).fill('cairn'));
       const bed = w.homes.lava.bed;
       const seen = new Set(reachable(w, ['lava'], [bed[0] + 1, bed[1]]).map((p) => key(...p)));
-      const walkable = [...LAVA.play.numpath, ...organ.steps.map((s) => s.at), ...slidePath(), ...LAVA.play.kuller];
-      for (const p of fieldsOf(w, walkable)) {
+      const walkable = [...LAVA.play.numpath, ...organ.steps.map((s) => s.at), ...LAVA.play.kuller];
+      for (const p of [...fieldsOf(w, walkable), ...slide]) {
         expect(seen.has(key(...p)), key(...p)).toBe(true);
         expect(w.cell(...p).solid).toBe(false);
       }
-      for (const p of fieldsOf(w, [...walkable, ...LAVA.play.cairns, ...organ.pipes.map((s) => s.at)])) {
+      for (const p of [...fieldsOf(w, [...walkable, ...LAVA.play.cairns, ...organ.pipes.map((s) => s.at)]), ...slide]) {
         const c = w.cell(...p);
         expect(c.lane).toBeUndefined();
         expect(c.garden).toBeFalsy();
@@ -150,7 +161,7 @@ describe('Spielorte der Lava-Welt: Lage', () => {
       expect(standHeight(w, ['lava'], ...first!)).toBe(w.cell(...steps[0]!).h - 1);
       expect(standHeight(w, ['lava'], ...last!)).toBe(w.cell(...steps[4]!).h - 1);
       // niemand wohnt auf einem Spielort
-      const places = new Set(fieldsOf(w, [...walkable, ...LAVA.play.cairns]).map((p) => key(...p)));
+      const places = new Set([...fieldsOf(w, [...walkable, ...LAVA.play.cairns]), ...slide].map((p) => key(...p)));
       for (const a of initialState(w).animals) expect(places.has(key(a.x, a.y)), a.id).toBe(false);
     },
   );
@@ -189,11 +200,91 @@ describe('Spielorte der Lava-Welt: Lage', () => {
     const spec = RIDES.find((x) => x.id === OBSIDIAN)!;
     expect(spec.slide).toBe(true);
     expect(spec.gate).toBe('lava');
-    // die Dauer: 60 bis 90 Takte (die Fahr-Engine rechnet das Tempo aus der Länge)
+    // keine feste Dauer (#175 D5): `ticks` halten nur Ausreißer, das Tempo kommt aus dem Bogen
+    expect(spec.ticks).toEqual([20, 450]);
     expect(r.path.length / spec.pace!).toBeLessThan(spec.ticks[1]);
     // nur mit offenem Lavator
     expect(obsidian.route(w, { packs: {}, openGates: [] })).toBeUndefined();
     expect(obsidian.route(w, { packs: {}, openGates: ['lava'] })).toBe(r);
+  });
+});
+
+describe('Obsidianrutsche auf dem Bogen (#175 Aufgabe D5)', () => {
+  it('die Bahn ist geschwungen: aus der Treppe auf dem gemeinsamen Bogen-Modul, Felder unter dem Bogen, sanft und langsamer in Bögen', () => {
+    const w = lavaWorld(1);
+    const r = obsidianRoute(w)!;
+    const b = bendFor(r)!;
+    expect(b).toBeDefined();
+    // der Bogen beginnt und endet an den Enden der Treppe, ist nirgends enger als ein Feld und liegt nie weit neben ihr
+    const stair = fieldsOf(w, slidePath());
+    expect(r.path[0]).toEqual(stair[0]);
+    expect(r.path.at(-1)).toEqual(stair.at(-1));
+    expect(r.path).not.toEqual(stair); // nicht mehr Feld für Feld
+    expect(tightest(b.curve)).toBeGreaterThan(1);
+    for (let s = 0; s <= b.curve.length; s += 0.25) {
+      const p = b.curve.at(s);
+      expect(Math.min(...stair.map(([x, y]) => Math.hypot(x - p.x, y - p.y)))).toBeLessThan(1.5);
+    }
+    // je Feld ein Schritt in x oder y, alle in `on`, nie bergauf
+    r.path.slice(1).forEach(([x, y], i) => {
+      const [px, py] = r.path[i]!;
+      expect(Math.abs(x - px) + Math.abs(y - py)).toBe(1);
+      expect(w.cell(x, y).h).toBeLessThanOrEqual(w.cell(px, py).h);
+      expect(r.on.has(key(x, y))).toBe(true);
+    });
+    expect(r.ease).toBe(2);
+    expect(r.seen).toHaveLength(r.path.length);
+    // kein Warteplatz auf der Bahn
+    expect([...r.seats.home, ...r.seats.out].filter((p) => r.on.has(key(...p)))).toEqual([]);
+  });
+
+  it('die Rinne liegt als feines Modell längs des Bogens: Obsidian, Glanz und Rand je Feld der Bahn, im Raster eines Achtels', () => {
+    const w = lavaWorld(1);
+    const r = obsidianRoute(w)!;
+    const rinne = obsidianRinne(w);
+    expect([...rinne.keys()].sort()).toEqual(r.path.map((p) => key(...p)).sort());
+    const all = [...rinne.values()].flat();
+    expect(new Set(boxColors(all))).toEqual(new Set([...C.obsidian, ...C.pebble, C.gloss]));
+    for (const box of all) {
+      expect((box[3] / BAND_TEXEL) % 1).toBeCloseTo(0, 6);
+      expect((box[4] / BAND_TEXEL) % 1).toBeCloseTo(0, 6);
+    }
+    // jede Zelle zeichnet ihr Stück (Haken `decos` in 2D und 3D)
+    const [x, y] = r.path[5]!;
+    expect(playDeco(w, w.cell(x, y), x, y, { now: 0, reduced: false, picked: {}, packs: {} })).toEqual(
+      rinne.get(key(x, y)),
+    );
+    expect(obsidianBoxes(w, w.cell(x, y), x, y)).toBe(rinne.get(key(x, y)));
+  });
+
+  it('die Matte gleitet genau auf dem Bogen, mit stufenlosem Kurs; bei reduzierter Bewegung von Feld zu Feld ohne Kurs', () => {
+    const w = lavaWorld(1);
+    const r = obsidianRoute(w)!;
+    const b = bendFor(r)!;
+    const top = r.stops.home;
+    const go = {
+      id: OBSIDIAN,
+      phase: 'go',
+      at: 0,
+      pos: 7.5,
+      speed: 1,
+      to: 'out',
+      feast: false,
+      jingleAt: 0,
+      greeted: [],
+    };
+    const s = standing(w, top, { ride: go as State['ride'] });
+    const mat = playBodies(s, w, { ...AT, frac: 0 }).find((x) => x.id === 'ride:obsidian')!;
+    expect(mat.yaw).toBeDefined();
+    const nearest = Math.min(
+      ...Array.from({ length: 400 }, (_, i) => {
+        const p = b.curve.at((b.curve.length * i) / 399);
+        return Math.hypot(p.x - mat.x, p.y - mat.y);
+      }),
+    );
+    expect(nearest).toBeLessThan(0.05);
+    const still = playBodies(s, w, { ...AT, reduced: true }).find((x) => x.id === 'ride:obsidian')!;
+    expect(still.yaw).toBeUndefined();
   });
 });
 
@@ -326,7 +417,7 @@ describe('Spielorte der Lava-Welt: Bild und Ton', () => {
     const all = [
       ...numBoxes(cell('lavanum', 7), 0, 0),
       ...pipeBoxes(cell('lavapipe', 2), 0, 0),
-      ...obsidianBoxes(cell('obsidian'), 0, 0),
+      ...[...obsidianRinne(w).values()].flat(),
       ...cairnBoxes(cell('cairn', 0), 0, 0, 3),
     ];
     for (const c of boxColors(all)) expect(c).not.toBe(ACTION_GOLD);
@@ -422,8 +513,11 @@ describe('Spielorte der Lava-Welt: Obsidianrutsche fährt', () => {
       for (const e of play(g, w, { type: 'tick' }, [FAHRT_PACK]))
         if (e.type === 'ride' && e.id === OBSIDIAN) at[e.what] ??= i;
     expect(g.s.ride).toBeUndefined();
-    expect(at.arrive! - at.go!).toBeGreaterThanOrEqual(60); // 6 bis 9 s hinab
-    expect(at.arrive! - at.go!).toBeLessThanOrEqual(92);
+    // auf dem Bogen ohne feste Dauer (#175 D5): gut 4 Felder je s, in den Bögen langsamer (gemessen 5,6 s)
+    // (gemessen längs des Bogens, nicht der Treppe darunter)
+    const length = bendFor(r)!.curve.length;
+    expect(at.arrive! - at.go!).toBeGreaterThanOrEqual(length / OBSIDIAN_SPEC_PACE);
+    expect(at.arrive! - at.go!).toBeLessThanOrEqual((2 * length) / OBSIDIAN_SPEC_PACE);
     const [ex, ey] = r.stops.out;
     expect(Math.max(Math.abs(g.s.player.x - ex), Math.abs(g.s.player.y - ey))).toBeLessThanOrEqual(2);
     expect((g.s.packs.fahrt as Record<string, { stage: string }>)[OBSIDIAN]?.stage).toBe('offen');
