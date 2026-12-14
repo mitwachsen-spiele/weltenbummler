@@ -33,6 +33,23 @@ export const isRazed = (razed: readonly string[], id: PortalId, side: PlatformSi
 /** Steht das Portal noch ganz (beide Plattformen)? Nur dann erwacht es und reist */
 export const whole = (razed: readonly string[], id: PortalId): boolean =>
   !isRazed(razed, id, 'gate') && !isRazed(razed, id, 'home');
+/**
+ * Sieht das Portal wach aus (goldener Rahmen, leuchtendes Bild, Lauflicht, Funken, farbiger Punkt auf der Karte)? Nur,
+ * wenn es wach ist und noch ganz steht: Ist eine Seite abgebaut, reist es nicht mehr, und die übrige Plattform schläft
+ * (matt), denn Gold heißt „hier kannst du etwas tun“. `razing`: Plattformen, deren Abbau gerade läuft; sie behalten
+ * ihr Aussehen, bis sie geschrumpft bzw. ausgeblendet sind
+ */
+export const awakeLook = (
+  portals: readonly PortalId[],
+  razed: readonly string[],
+  id: PortalId,
+  razing: { has(key: string): boolean } = new Set<string>(),
+): boolean =>
+  portals.includes(id) &&
+  whole(
+    razed.filter((k) => !razing.has(k)),
+    id,
+  );
 
 /** Mittelfelder der Plattformen eines Portals, die noch stehen (die Karte zeigt nur sie) */
 export const standing = (p: Pick<Portal, 'gate' | 'home'>, id: PortalId, razed: readonly string[]): Point[] =>

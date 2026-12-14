@@ -18,7 +18,7 @@ import {
   type PortalId,
 } from '../../data/games/mitwachsen-portals';
 import { meadowVoxels } from '../../data/games/mitwachsen-abbau';
-import { meadowSeed, razeKey } from './mitwachsen-abbau';
+import { awakeLook, meadowSeed, razeKey } from './mitwachsen-abbau';
 import { parts, platformParts, platformSets, type GoldVoxel } from './mitwachsen-gatehouse';
 import { PLATFORM_HALF, PORTAL_WAKE, portalColor } from './mitwachsen-portal';
 import type { Scene } from './mitwachsen-render';
@@ -169,7 +169,7 @@ export class Platforms3D {
   private show(p: Platform3D, state: State, sc: Scene) {
     if (!this.standing(p, state, sc)) return;
     const t = sc.now / 1000;
-    const awake = state.portals.includes(p.id);
+    const awake = awakeLook(state.portals, state.razed, p.id, sc.razing); // eine Seite abgebaut: die andere schläft
     const [cx, cy] = p.centre;
     const wave = this.wave(p.id, sc);
     const arrived = !!state.arrived && state.arrived[0] === cx && state.arrived[1] === cy;

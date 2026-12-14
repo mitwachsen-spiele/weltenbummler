@@ -397,6 +397,7 @@ class LarmicMitwachsen extends HTMLElement {
     if (this.dawned) progress.packs = dawnOf(this.packs.loaded, progress.packs);
     this.world = createWorld(this.saved.seed, this.packs.loaded, progress.packs);
     this.seenAt = '';
+    this.raze.reset(); // Abbau: was diese Welt schon abgebaut hat, ist ohne Szene Wiese (#187 E2)
     this.state = initialState(this.world, progress, this.saved.seed ^ this.saved.visits);
     const forced = this.dev ? devGates(this.glimpse.packs, location.search) : []; // `?entwickler=wald&tor=1`
     if (forced.length) this.state = { ...this.state, openGates: [...new Set([...this.state.openGates, ...forced])] };

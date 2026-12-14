@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { GATES, type GateId, type Point } from '../../data/games/mitwachsen';
-import { CARRIER, MEADOW_COUNT, MEADOW_FLOWERS, WAY_BACK, meadowVoxels } from '../../data/games/mitwachsen-abbau';
-import { GRID, PORTAL_IDS, type PortalId } from '../../data/games/mitwachsen-portals';
+import {
+  CARRIER,
+  MEADOW_COUNT,
+  MEADOW_FLOWERS,
+  MEADOW_HEART,
+  WAY_BACK,
+  meadowVoxels,
+} from '../../data/games/mitwachsen-abbau';
+import { ACTION_GOLD } from '../../data/games/mitwachsen';
+import { GOLD } from '../../data/games/mitwachsen-portals';
+import { GRID, PORTAL_IDS, platformLook, type PortalId } from '../../data/games/mitwachsen-portals';
 import { RIDES } from '../../data/games/mitwachsen-rides';
 import {
   RAZE_KEYS,
@@ -13,12 +22,14 @@ import {
   razeKey,
   razePortals,
   whole,
+  awakeLook,
   worldOfPortal,
   type Razer,
   type RazeEvent,
 } from './mitwachsen-abbau';
 import { FADE_MS, RAZE_MS, RAZE_STEPS, RazeLook, carrierAt, comeFrom, razeFrame } from './mitwachsen-abbau-look';
 import type { Portal } from './mitwachsen-portal';
+import { lookOf } from './mitwachsen-platform-2d';
 import type { Vehicle } from './mitwachsen-rider';
 import { migrate, newWorld, progressFrom, withProgress } from './mitwachsen-save';
 import { initialState, progressOf, step, type GameEvent, type State } from './mitwachsen-state';
@@ -58,6 +69,26 @@ describe('Abbau: welche Plattform zu welcher Welt gehört', () => {
     expect(isRazed(['eis:home'], 'eis', 'gate')).toBe(false);
     expect(whole(['eis:home'], 'eis')).toBe(false);
     expect(whole(['eis:home'], 'lava')).toBe(true);
+  });
+
+  it('ist eine Seite abgebaut, sieht die andere schlafend aus: kein Gold-Rahmen, kein Leuchten, grau auf der Karte', () => {
+    expect(awakeLook(['eis'], [], 'eis')).toBe(true);
+    expect(awakeLook([], [], 'eis')).toBe(false);
+    expect(awakeLook(['eis'], ['eis:home'], 'eis')).toBe(false);
+    expect(awakeLook(['eis'], ['eis:gate'], 'eis')).toBe(false);
+    expect(awakeLook(['eis', 'lava'], ['eis:home'], 'lava')).toBe(true);
+    // die Plattform, deren Abbau gerade läuft, behält ihr Aussehen, bis sie geschrumpft ist; die andere schläft schon
+    const scene = new Map([['eis:home', { k: 0.3, g: 0, fade: false }]]);
+    expect(awakeLook(['eis'], ['eis:home'], 'eis', scene)).toBe(true);
+    // 2D: die übrige Plattform am Tor zeigt den matten Schlaf, ohne Gold
+    const state = { portals: ['eis'] as PortalId[], razed: ['eis:home'], arrived: null };
+    expect(lookOf(state, 'eis', [3, 4])).toBe('asleep');
+    expect(lookOf({ ...state, razed: [] }, 'eis', [3, 4])).toBe('ready');
+    expect(lookOf({ ...state, arrived: [3, 4] }, 'eis', [3, 4])).toBe('asleep');
+    const golden = (look: 'asleep' | 'ready') =>
+      platformLook('eis', 'gate', look).some((v) => ('gold' in v && v.gold) || v.glow);
+    expect(golden('ready')).toBe(true);
+    expect(golden('asleep')).toBe(false);
   });
 });
 
@@ -281,6 +312,22 @@ describe('Abbau: welche Fahrzeuge ihre Welt verbinden (Vehicle.links)', () => {
   });
 });
 
+/** Farbton (Grad) und Sättigung (HSV, 0 … 1) einer Farbe `#rrggbb` */
+function hueSat(c: string): [number, number] {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255) as [number, number, number];
+  const max = Math.max(r, g, b),
+    d = max - Math.min(r, g, b);
+  if (!d) return [0, 0];
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [(h * 60 + 360) % 360, d / max];
+}
+/** Liest sich wie Gold: Farbton höchstens 12° von einem Gold-Ton des Spiels entfernt und nicht blass */
+function nearGold(c: string): boolean {
+  const [h, s] = hueSat(c);
+  const tones = [ACTION_GOLD, GOLD.top, GOLD.side, GOLD.light].map((g) => hueSat(g)[0]);
+  return s > 0.35 && tones.some((t) => Math.abs(h - t) <= 12);
+}
+
 describe('Abbau im Bild', () => {
   it('Blumen in den Farben der Welt, immer gleich an derselben Stelle, im Raster, nie am Rand', () => {
     for (const theme of ['eis', 'hoehle', 'lava', 'wald', 'wolken'] as const) {
@@ -288,9 +335,16 @@ describe('Abbau im Bild', () => {
       expect(v).toEqual(meadowVoxels(theme, meadowSeed([9, 3])));
       expect(v.filter((p) => p.layer === 2 && MEADOW_FLOWERS[theme].includes(p.color))).toHaveLength(MEADOW_COUNT * 4);
       expect(v.every((p) => p.x >= 1 && p.z >= 1 && p.x < GRID - 1 && p.z < GRID - 1)).toBe(true);
-      expect(v.some((p) => p.color === '#f0a531')).toBe(false); // kein Gold
+      expect(v.filter((p) => nearGold(p.color)).map((p) => p.color)).toEqual([]); // kein Gold
     }
     expect(meadowVoxels('eis', meadowSeed([9, 3]))).not.toEqual(meadowVoxels('eis', meadowSeed([-9, 3])));
+  });
+
+  it('keine Blüte und keine Mitte in der Nähe von Gold (Farbton nah an einem Gold-Ton und kräftig)', () => {
+    const golds = [ACTION_GOLD, GOLD.top, GOLD.side, GOLD.light];
+    for (const g of golds) expect(nearGold(g), g).toBe(true); // die Prüfung erkennt jedes Gold
+    const all = [...Object.values(MEADOW_FLOWERS).flat(), MEADOW_HEART];
+    expect(all.filter(nearGold)).toEqual([]);
   });
 
   it('im Wald kein Rot unter den Blumen', () => {
@@ -359,6 +413,28 @@ describe('Abbau im Bild', () => {
     expect(comeFrom(c, me, () => true)).toEqual([-0, 1]);
     expect(comeFrom(c, me, (_x, y) => y <= 0)).toEqual([0, -1]);
     expect(comeFrom(c, me, (x, y) => y === 0 && x > 10)).toEqual([1, 0]);
-    expect(comeFrom(c, me, () => false)).toEqual([-0, 1]);
+    expect(comeFrom(c, me, (x, y) => x === 10 && y === 4)).toBeUndefined(); // nur eins der beiden Felder frei
+    expect(comeFrom(c, me, () => false)).toBeUndefined(); // ringsum Himmel: kein Tier
+  });
+
+  it('ohne Platz kommt kein Tier: die Plattform schwindet allein', () => {
+    const look = new RazeLook();
+    const centre = (): Point => [9, 0];
+    const p = { x: 0, y: 0 };
+    look.frame([], centre, p, 0, false, () => false);
+    const f = look.frame(['wolken:home'], centre, p, 10, false, () => false);
+    expect(f.get('wolken:home')?.fade).toBe(false);
+    expect(look.bodies(() => 1, RAZE_STEPS.come)).toEqual([]);
+    expect(look.frame(['wolken:home'], centre, p, RAZE_STEPS.lift, false, () => false).get('wolken:home')?.k).toBe(1);
+  });
+
+  it('nach dem Wechsel der Welt ohne Szene, auch wenn die neue mehr abgebaut hat als die alte', () => {
+    const look = new RazeLook();
+    const centre = (): Point => [9, 0];
+    const p = { x: 0, y: 0 };
+    look.frame(['eis:home'], centre, p, 0, false);
+    look.reset(); // eine andere Welt wird geladen
+    expect(look.frame(['eis:home', 'wolken:home'], centre, p, 10, false).size).toBe(0);
+    expect(look.bodies(() => 1, 20)).toEqual([]);
   });
 });

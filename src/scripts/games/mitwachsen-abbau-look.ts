@@ -45,8 +45,19 @@ export const RAZE_SCORE: readonly Scored[] = [
  */
 export type RazeFrame = { k: number; g: number; fade: boolean };
 
-/** Eine laufende Szene: Plattform, Beginn, Mitte, Richtung, aus der das Tier kommt (`away`), wo die Figur stand (`fig`) */
-type Scene = { id: PortalId; side: PlatformSide; since: number; centre: Point; away: Point; fig: Point; fade: boolean };
+/**
+ * Eine laufende Szene: Plattform, Beginn, Mitte, Richtung, aus der das Tier kommt (`away`; keine: kein Platz für das Tier,
+ * die Plattform schwindet ohne es), wo die Figur stand (`fig`)
+ */
+type Scene = {
+  id: PortalId;
+  side: PlatformSide;
+  since: number;
+  centre: Point;
+  away: Point | undefined;
+  fig: Point;
+  fade: boolean;
+};
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -68,6 +79,15 @@ const dirOf = (dx: number, dy: number): Dir =>
 export class RazeLook {
   private seen: Set<string> | null = null; // abgebaute Plattformen beim letzten Bild (null: noch keins, nach dem Laden)
   private scenes: Scene[] = [];
+
+  /**
+   * Eine andere Welt (ein anderer Spielstand) wurde geladen: Was dort schon abgebaut ist, ist beim nächsten Bild ohne
+   * Szene Wiese, auch wenn ihre Liste die der vorigen Welt enthält
+   */
+  reset() {
+    this.seen = null;
+    this.scenes = [];
+  }
 
   /**
    * Neues Bild: Plattformen, die seit dem letzten Bild abgebaut wurden, beginnen ihre Szene; was beim ersten Bild schon
@@ -100,12 +120,13 @@ export class RazeLook {
     return new Map(this.scenes.map((s) => [razeKey(s.id, s.side), razeFrame(now - s.since, s.fade)]));
   }
 
-  /** Das Tier jeder laufenden Szene (bei reduzierter Bewegung keins), auf dem Boden dort (`h`) */
+  /** Das Tier jeder laufenden Szene (bei reduzierter Bewegung und ohne Platz keins), auf dem Boden dort (`h`) */
   bodies(h: (x: number, y: number) => number, now: number): RideBody[] {
     const out: RideBody[] = [];
     for (const s of this.scenes) {
-      if (s.fade) continue;
-      const body = carrierAt(s, now - s.since, h);
+      const away = s.away;
+      if (s.fade || !away) continue; // reduziert oder ohne Platz: kein Tier
+      const body = carrierAt({ ...s, away }, now - s.since, h);
       if (body) out.push(body);
     }
     return out;
@@ -114,20 +135,26 @@ export class RazeLook {
 
 /**
  * Aus welcher Richtung (Einheitsvektor von der Mitte) das Tier kommt: quer zur Linie von der Figur zur Plattform, auf
- * der Seite, wo es dort, wo es herkommt und hinträgt, stehen kann (`open`); sonst von der Figur abgewandt
+ * der Seite, wo es dort, wo es herkommt und hinträgt, stehen kann (`open`); sonst von der Figur abgewandt, wenn es dort
+ * stehen kann. Sonst keine (etwa auf einem Wolkenkissen am Rand, ringsum Himmel): Dann kommt kein Tier, die Plattform
+ * schwindet allein, wie ohne Modell
  */
-export function comeFrom(c: Point, player: { x: number; y: number }, open: (x: number, y: number) => boolean): Point {
+export function comeFrom(
+  c: Point,
+  player: { x: number; y: number },
+  open: (x: number, y: number) => boolean,
+): Point | undefined {
   const [dx, dy] = [c[0] - player.x, c[1] - player.y];
   const len = Math.hypot(dx, dy);
   const u: Point = len > 0.5 ? [dx / len, dy / len] : [0, 1];
   const fits = (d: Point) => [FROM, AWAY].every((r) => open(Math.round(c[0] + d[0] * r), Math.round(c[1] + d[1] * r)));
   const ways: Point[] = [[-u[1], u[0]], [u[1], -u[0]], u];
-  return ways.find(fits) ?? ways[0]!;
+  return ways.find(fits);
 }
 
 /** Das tragende Tier einer Szene zur Zeit `t` (ms): Lage, Blick, Steine auf dem Kopf, Hüpfen, Größe */
 export function carrierAt(
-  s: Pick<Scene, 'id' | 'side' | 'centre' | 'away' | 'fig'>,
+  s: Pick<Scene, 'id' | 'side' | 'centre' | 'fig'> & { away: Point },
   t: number,
   h: (x: number, y: number) => number,
 ): RideBody | undefined {

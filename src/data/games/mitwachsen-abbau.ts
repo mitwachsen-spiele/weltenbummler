@@ -35,22 +35,23 @@ export const CARRIER: Readonly<Record<GateId, SpeciesId>> = {
 
 /**
  * Blumen an der Stelle einer abgebauten Plattform, in den Farben ihrer Welt (#187 E2): zwei Blütenfarben je Welt. Kein
- * Gold (Gold heißt „hier kannst du etwas tun“); im Wald kein Rot (das Rot dort haben nur Lichterkette, Äpfel und die
+ * Gold und nichts in seiner Nähe (Gold heißt „hier kannst du etwas tun“, und an der Stelle stand eben noch ein goldener
+ * Rahmen): Gelb nur blass (Zitrone, Creme), Orange nur warm zum Roten hin; im Wald kein Rot (das Rot dort haben nur Lichterkette, Äpfel und die
  * Kappe des Spechts).
  */
 export const MEADOW_FLOWERS: Readonly<Record<GateTheme, readonly [string, string]>> = {
   eis: ['#9fe3ff', '#ffffff'],
   hoehle: ['#a07cff', '#6fd6f0'],
-  lava: ['#ff9a3d', '#ffd34d'],
-  wald: ['#f2d14b', '#fbfdff'],
+  lava: ['#ff7a33', '#f6d6c4'],
+  wald: ['#eef59a', '#fbfdff'],
   wolken: ['#f4a7b9', '#a9c9ea'],
-  sand: ['#ffd98a', '#f39a3d'],
+  sand: ['#f6e7c1', '#e8743a'],
   wasser: ['#4fb3ff', '#ffffff'],
   pilze: ['#e08cff', '#f3efe6'],
 };
 /** Stängel und Blätter der Blumen, Mitte der Blüte */
 export const MEADOW_STEM = '#4f9a3a';
-export const MEADOW_HEART = '#fff1a8';
+export const MEADOW_HEART = '#fff6cc';
 /** So viele Blumen wachsen an der Stelle (auf den 3 × 3 Feldern verteilt) */
 export const MEADOW_COUNT = 6;
 

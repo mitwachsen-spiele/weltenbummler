@@ -247,6 +247,18 @@ test(
     await render(page, 90); // 4,5 s
     expect(await carrier()).toBe(false);
     expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+    // die übrige Plattform am Tor schläft (matt): kein Gold-Rahmen, kein leuchtendes Bild, keine Funken (3D; 2D: Unit-Test
+    // `lookOf`), denn sie reist nicht mehr
+    if (webgl) {
+      const gate = await game.evaluate((node) => {
+        type Vis = { visible: boolean };
+        type P3 = { id: string; side: string; asleep: Vis; picture: Vis; frame: Vis; sparks: Vis[] };
+        const el = node as unknown as { r3d: { platforms: { platforms: P3[] } } };
+        const p = el.r3d.platforms.platforms.find((q) => q.id === 'eis' && q.side === 'gate')!;
+        return [p.asleep.visible, p.picture.visible, p.frame.visible, p.sparks.some((s) => s.visible)];
+      });
+      expect(gate).toEqual([true, false, false, false]);
+    }
     // auf die Mitte der Plattform am Tor treten: Das Portal reist nicht mehr (sein Gegenstück am Bett ist abgebaut)
     const stay = await game.evaluate((node) => {
       const el = node as unknown as Game;

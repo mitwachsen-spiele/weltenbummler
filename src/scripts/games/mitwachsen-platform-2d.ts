@@ -15,9 +15,10 @@ import {
   platformLook,
   voxelSpan,
   type PlatformVoxel,
+  type PortalId,
 } from '../../data/games/mitwachsen-portals';
 import { meadowVoxels } from '../../data/games/mitwachsen-abbau';
-import { meadowSeed, razeKey } from './mitwachsen-abbau';
+import { awakeLook, meadowSeed, razeKey } from './mitwachsen-abbau';
 import type { RazeFrame } from './mitwachsen-abbau-look';
 import { PLATFORM_HALF, type PlatformSpot } from './mitwachsen-portal';
 import type { State } from './mitwachsen-state';
@@ -63,9 +64,7 @@ export function drawPlatform(
     if (g > 0) voxelColumns(ctx, P, meadowVoxels(PORTALS[id].theme, meadowSeed(centre)), x, y, h, fx, fz, g, true);
     if (!f || f.k >= 1) return;
   }
-  const arrived = !!state.arrived && state.arrived[0] === cx && state.arrived[1] === cy;
-  const look = !state.portals.includes(id) ? 'asleep' : arrived ? 'arrived' : 'ready';
-  const all = platformLook(PORTALS[id].theme, side, look);
+  const all = platformLook(PORTALS[id].theme, side, lookOf(state, id, centre, razing));
   if (!f) return voxelColumns(ctx, P, all, x, y, h, fx, fz, 1);
   // im Abbau zieht sie sich zur Mitte zusammen (von oben sähe man Einsinken nicht): ganz vom Mittelfeld aus gezeichnet
   if (!f.fade) return x === cx && y === cy ? shrunk(ctx, P, all, centre, h, 1 - f.k) : undefined;
@@ -73,6 +72,20 @@ export function drawPlatform(
   ctx.globalAlpha *= 1 - f.k; // reduzierte Bewegung: ausblenden statt schrumpfen
   voxelColumns(ctx, P, all, x, y, h, fx, fz, 1);
   ctx.restore();
+}
+
+/**
+ * Wie eine Plattform aussieht: schlafend (matt), bereit (Gold-Rahmen) oder nach der Ankunft (goldene Pfeile). Wach nur,
+ * wenn ihr Portal wach ist und noch ganz steht (`awakeLook`, #187 E2): Ist ihr Gegenstück abgebaut, schläft sie
+ */
+export function lookOf(
+  state: Pick<State, 'portals' | 'razed' | 'arrived'>,
+  id: PortalId,
+  [cx, cy]: readonly [number, number],
+  razing: ReadonlyMap<string, RazeFrame> = new Map(),
+): 'asleep' | 'arrived' | 'ready' {
+  if (!awakeLook(state.portals, state.razed, id, razing)) return 'asleep';
+  return state.arrived && state.arrived[0] === cx && state.arrived[1] === cy ? 'arrived' : 'ready';
 }
 
 /** Die ganze Plattform um ihre Mitte auf `s` (0 … 1) verkleinert, je Säule ein Quader bis zum obersten Voxel */
