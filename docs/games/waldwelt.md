@@ -1212,3 +1212,38 @@ Keine Grenze angehoben; das Bogen-Modul liegt in den Paketen von Wald und Lava, 
 
 - `KNOWN_TURN`: Die Fahrt der Öffnung des Traktors dreht in engen Gängen (Grotte, Seed 233) je Bild bis 0,26, weil `paced` höchstens auf halbes Tempo bremst (`GAIT`); der Glutballon hat bei Öffnung und Festfahrt noch kein Langsamer in Kurven (D6). Beides nachbessern und die Einträge streichen (spätestens D7).
 - Die Ausnahmen D2 bis D6 stellen ihre Fahrten um und streichen ihre Zeilen in `EXCEPTIONS` und `EXCEPTION_FILES`; D7 leert beide.
+
+### Aufgabe D2: Zug Lichtung–Höhle in Bögen mit gebogenem Gleis (14.12.2026)
+
+Zweig `feat/175-d-2` (auf `feat/175-d-1`). Regeln in der Spezifikation, Abschnitte „Tok und die Bahn“ (Trasse, Bild, Fahren) und „Fahren auf dem Bogen“.
+
+- **Gleis auf dem Bogen** (`worlds/bahn/mitwachsen-rail-bend.ts`, `mitwachsen-rail-ground.ts`): Die rechtwinklige Trasse wird mit `bendLine` zum geschwungenen Gleis (auch schräg). Gerade bleiben das Gleis an beiden Bahnsteigen, Bucht mit Einschnitt und Tunnelportal, Tür und Gang bis zur ersten Ecke (`capsOf` im Bogen-Modul, Fenster 0, je ein Feld weiter). Die Felder unter dem Bogen sind die Gleisfelder für die Regeln (Tiere meiden sie, Tunnel dunkel, Bahnhöfe, Dämme), Höhen aus der Trasse, Rampen höchstens eine Stufe je 3 Felder. Überstehende Schwellen brauchen freien Boden daneben (abgesenkt, um eine Stufe aufgeschüttet oder Damm; in der Grotte höchstens eine Stufe, das Stück folgt dem Boden).
+- **Platz für Bögen:** Die Trassen-Suche zahlt neben gesperrten Feldern mehr (`LINE.room`). Zuerst Plätze für Bahnhof Bär, deren ganzer Bogen mindestens 0,9 Felder weit ist (`LINE.bend`), mit Geraden nach dem Bahnsteig; sonst wie bisher. In der Grotte gerade Einfahrt vor dem Bahnsteig.
+- **Feines Gleis:** je Feld die Mittellinie (`Rail.spots`, je ein Achtel Feld) und die Quader (`Rail.fine`): zwei Schienen und Schwellen im Raster eines Achtels, in 2D und 3D dieselben (3D in der Geometrie des Stücks, flacher als `TINY`, also ohne Schatten; Schienen und Schwellen je 0,045 hoch statt 0,07/0,06).
+- **Zug:** Bogen aus den Punkten der Mittellinie (`lineBend`), eingetragen mit `rememberBend`, langsamer in Bögen enger als 2 Felder (`sharpAt` mit eigener Grenze, `paced` mit der Deichsel 1,7 bis zur Lok), sanftes An- und Abfahren über 5 Felder, ohne feste Dauer (`ticks` 20–450). Wagen und Lok in festen Abständen längs des Bogens, 2D-Blickrichtung mit Hysterese. Guard: `hoehle` nicht mehr in `EXCEPTIONS`/`EXCEPTION_FILES`, die gezeichnete Mittellinie liegt auf dem gefahrenen Bogen.
+- **Welten rücken:** Gleisfelder, in manchen Seeds Bahnhof Bär an einem anderen Platz, Felder neben dem Gleis abgesenkt oder aufgeschüttet; Betten bleiben. Abdrücke in `mitwachsen-wald-live.test.ts` neu gesetzt (mit den alten Werten im Kommentar). Der Bogen kreuzt den Gang an der Mündung oft schräg (Seeds 2, 12, 18, 30): Der Weg zu Fuß darf über das begehbare Gleis führen (`TWO_CORNERS` entfällt).
+
+#### Gemessen
+
+- Guard, tiefer Lauf (23 Seeds): größte Drehung je Bild 0,101 (Grenze 0,12), Weg je Bild höchstens 0,42 Felder, engster Bogen 0,914 Felder.
+- Fahrdauer (nur Regeln, Stichprobe und Regressions-Seeds 1, 2, 7, 11, 12, 18, 42, 221, 233, 287, 2026, 123456): erste Fahrt bis zum Prellbock 18–26 s (vorher 15 s), ganze Linie bis Bahnhof Fledermaus 31–58 s (vorher 15–28 s). Auf Geraden 8 Felder je s, in jedem Bogen langsamer wie der Traktor.
+- Bildzeit (`NATURAL=1 node scripts/measure-ride.ts`, Seed 1, 2 CPUs, 960 × 540, Software-WebGL): 3D im Stand 26,4 statt 26,3 Bilder je s; unterwegs 25,0 statt 26,5–26,8 Bilder je s (Median 33,4 ms wie vorher, 95 % unter 66,6 statt 50,1 ms; die Fahrt ist länger und führt über andere Stücke), `render` 0,75 statt 0,82 ms, Bau eines Stücks 1,4–1,5 ms wie vorher, kein Loch. Mit Schatten unter Schienen und Schwellen waren es 24,0–24,3, darum flacher. 2D (`TWO_D=1`): 60 Bilder je s vorher wie nachher.
+- Quader des Gleises je Feld: im Mittel 5,7–10,2 (höchstens 28, schräg), vorher 4–6; je Seed 820–1 628, davon 75–281 über den Rand ihres Felds.
+- Bauzeit einer Welt mit Gleis (Ausbau 1, Container, bester von drei Läufen, ms; ohne Bahn 310–490): Seed 1 455 (vorher 557), 7 500 (430), 11 631 (426), 42 370 (372), 221 623 (626), 233 412 (420), 2026 482 (405). Ein erster Stand rechnete den Abstand je Feld 25-mal und brauchte in Seed 11 1 270 ms; jetzt je Feld einmal.
+
+#### Töne dieser Aufgabe
+
+Keine neuen; Pfiff, „Uh-uh“, Ding-Dong wie bisher, unterwegs still.
+
+#### Budget
+
+Welt-Paket Bahn 73,4 KB (vorher 58,3) über der Grenze 60,8 KB: das Bogen-Modul beim Legen, das feine Gleis, der Bogen des Zugs; neue Grenze gemessen + 10 % = 80,7 KB. Grubenbahn 29 302 Bytes, 16 Bytes über 28,6 KB (`spreadArcs` aus `cellsAlong` gelöst), neue Grenze 31,5 KB. Vorab-Speicher 1 205 von 1 266 KiB.
+
+#### Tests
+
+`worlds/bahn/mitwachsen-rail-bend.test.ts` (neu), `mitwachsen-line.test.ts` („auf dem Bogen“ statt „rechtwinklig“, Tempo längs des Bogens statt 15–20 s, Mündung über das Gleis erreichbar), `mitwachsen-train.test.ts`, `mitwachsen-station-look.test.ts`, `mitwachsen-build2.test.ts`, `fahrt/mitwachsen-ride.test.ts` (`rideTicks` mit einem Tempo wie Funkel), `hoehle/mitwachsen-heave.test.ts`, `src/lib/games/bend.test.ts` (`capsOf`, `cap`, `sharpAt` mit Grenze), `curve.test.ts` (`spreadArcs`), Guard. Browser-Test „Spiel: Zug per Entwickler-Schalter: einsteigen, erste Fahrt …“ (2D und 3D): ganze Fahrt alle 0,2 s abgetastet, der Wagen liegt auf der Mittellinie, kein Sprung. Alle Browser-Tests zu Zug, Bahn, Gleis und Tok laufen lokal grün (29).
+
+#### Offen
+
+- Vater fragen: Fahrten dauern etwa doppelt so lange, weil der Zug in Bögen bremst; falls zu langsam, Grenze je Bild für den Zug lockern (0,11 statt 0,085 brächte etwa 20 %).
+- `KNOWN_TURN` und D3 bis D7 wie nach D1.
