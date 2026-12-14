@@ -138,4 +138,36 @@ describe('feine Spur über Stufen (band-fine.ts, `height`)', () => {
     expect(up.length).toBeGreaterThan(0);
     expect(up.every((b) => b[1] >= 8)).toBe(true); // nur Texel über dem Feld darunter
   });
+
+  it('rise (#175 D5): jeder Texel auf der Höhe der Probe, die seiner Mitte am nächsten liegt; gleiche Höhen zu einem Quader', () => {
+    // eine gerade Rinne nach Osten über drei Felder, die je Feld um einen halben Block fällt (gerastert auf ein Achtel)
+    const line = roundPath(
+      [
+        [0, 0],
+        [3, 0],
+      ],
+      0,
+    );
+    const cells: [number, number][] = [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [3, 0],
+    ];
+    const rise = (s: number) => Math.round((2 - s / 2) * 8) / 8;
+    const boxes = bandTexels(line, [{ from: -0.25, to: 0.25, kind: 0 }], cells, undefined, undefined, rise);
+    for (const [k, list] of boxes.entries())
+      for (const [col, , w, , , dz = 0] of list) {
+        expect(w).toBeLessThanOrEqual(2); // die Höhe ändert sich längs alle zwei Texel: nie längere Quader
+        for (let i = 0; i < w; i++) {
+          const x = cells[k]![0] - 0.5 + (col + i + 0.5) * BAND_TEXEL;
+          expect(Math.abs(dz - rise(x))).toBeLessThanOrEqual(BAND_TEXEL + 1e-9);
+        }
+      }
+    // quer zur Rinne liegen die Texel einer Spalte in einem Quader (vier Texel breit)
+    expect(boxes[1]!.every((b) => b[3] === 4)).toBe(true);
+    expect(new Set(boxes[1]!.map((b) => b[5])).size).toBeGreaterThanOrEqual(4); // ein halber Block in Achteln
+    // ohne `rise` wie bisher: ein Quader je Feld
+    expect(bandTexels(line, [{ from: -0.25, to: 0.25, kind: 0 }], cells)[1]).toHaveLength(1);
+  });
 });

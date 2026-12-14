@@ -49,6 +49,7 @@ import type { Route } from './worlds/eis/mitwachsen-sled-route';
 import { shaftOf } from './worlds/wald/mitwachsen-seilzug';
 import { obsidianRinne } from './worlds/lava/mitwachsen-lava-spielorte-look';
 import { slideRinne } from './worlds/wolken/mitwachsen-spielorte-look';
+import { rutscheBoxes } from './worlds/wald/mitwachsen-rutsche-look';
 
 /** Alle Welt-Pakete, wie im Spiel; Gleis gebaut und Gang gegraben, damit jedes Fahrzeug eine Strecke hat */
 const ALL = [...PACKS, BAHN_PACK, GRUBE_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK];
@@ -95,7 +96,6 @@ const TRACK_TOL = 0.13;
  * (flight.ts). Jede Aufgabe von #175 streicht ihre Einträge; D7 leert die Liste
  */
 const EXCEPTIONS: Readonly<Record<string, string>> = {
-  baumrutsche: 'D5 Rutsche am Riesenbaum',
   blase: 'D6 Glitzerblase',
   wolken: 'D6 Glitzis Flüge',
   'trage-berg': 'D6 Trage-Wölkchen',
@@ -190,6 +190,12 @@ const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRout
   obsidian: (w, b, p) => nearestBox(obsidianRinne(w), b, p),
   // Regenbogenrutsche (D5): die Rinne (`slideRinne`, Quader je Feld der Bahn); die nächste Mitte eines Texels zum Bogen
   rutsche: (w, b, p) => nearestBox(slideRinne(w), b, p),
+  // Baumrutsche (D5): Startbrett, Rinne und Laubkissen je Feld der Bahn (`rutscheBoxes`, die Rinne in der Höhe längs des
+  // Bogens); die nächste Mitte eines Texels zum Bogen, waagrecht gemessen
+  baumrutsche: (w, b, p, r) => {
+    const boxes = new Map(r.path.map(([x, y]) => [`${x},${y}`, rutscheBoxes(w, w.cell(x, y), x, y) ?? []]));
+    return nearestBox(boxes, b, p);
+  },
   krone: (w, b, p) => {
     const rope = ropeAt(w, p)!;
     const at = b.curve.at(arcAt(b.arcs, p));
@@ -305,7 +311,6 @@ const ends = (r: RideRoute, v: Vehicle): End[] => (r.loop || r.oneway || v.spec.
  * eine Strecke (`RideRoute`) baut, trägt sie mit `rememberBend` ein
  */
 const EXCEPTION_FILES: ReadonlySet<string> = new Set([
-  'worlds/wald/mitwachsen-rutsche.ts',
   'worlds/wolken/mitwachsen-blase.ts',
   'worlds/wolken/mitwachsen-ferry.ts',
   'worlds/wolken/mitwachsen-flight.ts',

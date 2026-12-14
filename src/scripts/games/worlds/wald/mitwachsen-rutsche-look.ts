@@ -1,8 +1,9 @@
 // Die Baumrutsche im Bild und im Ton (#168 Aufgabe C4, mitwachsen-rutsche.ts), gleich für 2D und 3D – rein, ohne DOM
 // und Three.js. Die feste Rutsche ist ein Ding je Feld ihrer Bahn (`rutscheDeco`, am Haken `decos`): auf dem ersten Feld
 // das Startbrett auf der Höhe der Krone mit zwei Pfosten aus Rinde, auf den Feldern danach die Holzrinne (Boden und zwei
-// Wangen) in acht Stufen je Feld, genau auf der Höhe, die auch die Fahrt liest (`slideZ`), auf einem Pfosten, solange sie
-// hoch genug ist; am Fuß das Laubkissen (`rutschkissen`, begehbar). Jedes Feld zeichnet nur sein Stück: So malt 2D die
+// Wangen), seit #175 Aufgabe D5 als feines Modell genau längs ihres Bogens (Texel eines Achtels, jeder auf der Höhe, die
+// auch die Fahrt liest, `slideZAt`; über den Rand der Felder hinweg), auf einem Pfosten je Feld, solange sie hoch genug
+// ist; am Fuß das Laubkissen (`rutschkissen`, begehbar). Jedes Feld zeichnet nur sein Stück: So malt 2D die
 // Rutsche Reihe für Reihe richtig, und 3D baut jedes Stück im Stück seines Felds. Was tiefer als die Krone liegt, ist
 // `see` (scheint durch, wo es Figur oder Tiere verdeckt); oben an der Krone nicht, dort steht das Kind daneben auf der
 // Krone. Die Moosmatte (Modell in src/data/games/worlds/wald/mitwachsen-rutsche-model.ts) liegt oben auf dem Startbrett
@@ -19,6 +20,9 @@ import {
   RUTSCHE_DRESS,
   mattParts,
 } from '../../../../data/games/worlds/wald/mitwachsen-rutsche-model';
+import { BAND_TEXEL, bandTexels, type Strip } from '../../../../lib/games/band-fine';
+import { bendFor } from '../../../../lib/games/bend';
+import { poseOnBend } from '../../../../lib/games/bend-pose';
 import type { Dir, Fine, Part } from '../../../../lib/games/front';
 import { ridePos } from '../../../../lib/games/glide-clock';
 import type { Point } from '../../../../data/games/mitwachsen';
@@ -33,7 +37,16 @@ import type { Box, DrawDeco } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { crownWalk } from './mitwachsen-seilzug';
-import { BAUMRUTSCHE, BAUMRUTSCHE_SPEC, CUSHION, rutscheRoute, slideCells, slideZ } from './mitwachsen-rutsche';
+import {
+  BAUMRUTSCHE,
+  BAUMRUTSCHE_SPEC,
+  CUSHION,
+  rutscheRoute,
+  slideBend,
+  slideCells,
+  slideZ,
+  slideZAt,
+} from './mitwachsen-rutsche';
 
 /** Kennung des Körpers mit der Matte (`ride:` trifft das Antippen) */
 export const RUTSCHE_ID = `ride:${BAUMRUTSCHE}`;
@@ -41,8 +54,6 @@ export const RUTSCHE_ID = `ride:${BAUMRUTSCHE}`;
 export const JUMP = 2;
 /** Raster der Höhen (Blöcke): ein Sechzehntel, halb so fein wie ein Texel der Blöcke 8 × 8 */
 export const GRID = 1 / 16;
-/** So viele Stufen hat die Rinne je Feld (so weicht die Matte im Bild höchstens um ein Raster von der Rinne ab) */
-export const SUB = 8;
 /** Maße der Rinne: halbe Breite des Bodens, Dicke des Bodens, Wangen (Dicke, Höhe über dem Boden) */
 export const CHUTE = { half: 0.36, floor: 0.1, rail: 0.08, railH: 0.2 } as const;
 /** Dicke eines Pfostens; unter so viel Luft trägt die Rinne kein Pfosten mehr (sie liegt fast auf) */
@@ -105,60 +116,65 @@ function boardBoxes(c: Cell, x: number, y: number, d: Point, top: number, seeBel
 }
 
 /**
- * Ein Feld der Rinne (`i` ≥ 1): je Stufe (`SUB` je Feld) Boden und zwei Wangen auf der Höhe der Kurve in der Mitte der
- * Stufe (`slideZ`, im Raster `GRID`); darunter ein Pfosten aus Rinde bis auf den Boden, solange genug Luft ist
+ * Die Rinne quer zur Mitte ihres Bogens (#175 Aufgabe D5): der Boden (Streifen 0) und beiderseits eine Wange (Streifen 1)
  */
-function chuteBoxes(world: World, c: Cell, x: number, y: number, d: Point, i: number, seeBelow: number): Box[] {
-  const out: Box[] = [];
-  let low = Infinity;
-  for (let k = 0; k < SUB; k++) {
-    const [a0, a1] = [-0.5 + k / SUB, -0.5 + (k + 1) / SUB];
-    const z = snap(slideZ(world, i + (a0 + a1) / 2));
-    low = Math.min(low, z - CHUTE.floor);
-    out.push(
-      boxAlong(x, y, d, [a0, a1], [-CHUTE.half, CHUTE.half], z - CHUTE.floor, CHUTE.floor, C.chute, seeBelow),
-      boxAlong(
-        x,
-        y,
-        d,
-        [a0, a1],
-        [-CHUTE.half - CHUTE.rail, -CHUTE.half],
-        z - CHUTE.floor,
-        CHUTE.floor + CHUTE.railH,
-        C.rail,
-        seeBelow,
-      ),
-      boxAlong(
-        x,
-        y,
-        d,
-        [a0, a1],
-        [CHUTE.half, CHUTE.half + CHUTE.rail],
-        z - CHUTE.floor,
-        CHUTE.floor + CHUTE.railH,
-        C.rail,
-        seeBelow,
-      ),
+export const CHUTE_STRIPS: readonly Strip[] = [
+  { from: -CHUTE.half, to: CHUTE.half, kind: 0 },
+  { from: -CHUTE.half - CHUTE.rail, to: -CHUTE.half, kind: 1 },
+  { from: CHUTE.half, to: CHUTE.half + CHUTE.rail, kind: 1 },
+];
+
+const chutes = new WeakMap<World, Map<string, Box[]>>();
+/**
+ * Die Rinne je Feld der Bahn zwischen Startbrett und Laubkissen (als "x,y"): Quader im Raster von einem Achtel Feld genau
+ * längs des Bogens (`bandTexels`) vom Rand des Startbretts bis an den Rand des Kissens, jeder Texel auf der Höhe der Kurve
+ * an seiner Stelle (`slideZAt`, im Raster `GRID`), Boden und Wangen von dort nach unten; über den Rand eines Felds nur
+ * über freien Boden (sonst endet sie dort kürzer, nie über Startbrett oder Kissen); darunter je Feld ein Pfosten aus
+ * Rinde auf dem Bogen bis auf den Boden, solange genug Luft ist. Je Welt einmal; leer ohne Rutsche
+ */
+export function chuteOf(world: World): Map<string, Box[]> {
+  let out = chutes.get(world);
+  if (out) return out;
+  out = new Map();
+  chutes.set(world, out);
+  const path = slideCells(world);
+  const laid = slideBend(world);
+  const deck = crownWalk(world);
+  if (!laid || !deck || path.length < 3) return out;
+  const seeBelow = deck.z - 0.5; // oben an der Krone scheint nichts durch
+  const last = path.length - 1;
+  const [a, b] = [laid.arcs[0]! + 0.5, laid.arcs[last]! - 0.5];
+  const part = { length: b - a, at: (s: number) => laid.curve.at(a + Math.max(0, Math.min(b - a, s))) };
+  const inner = path.slice(1, last);
+  const own = new Set(inner.map((p) => `${p[0]},${p[1]}`));
+  const clip = (x: number, y: number) => {
+    const c = world.cell(x, y);
+    return own.has(`${x},${y}`) || (!c.solid && !c.deco);
+  };
+  bandTexels(part, CHUTE_STRIPS, inner, clip, undefined, (s) => snap(slideZAt(world, a + s))).forEach((list, i) => {
+    const [x, y] = inner[i]!;
+    out.set(
+      `${x},${y}`,
+      list.map(([col, row, w, d, kind, z = 0]): Box => {
+        const t = BAND_TEXEL;
+        const [h, color] = kind ? [CHUTE.floor + CHUTE.railH, C.rail] : [CHUTE.floor, C.chute];
+        const [bx, by, bz] = [x + col * t, y + row * t, z - CHUTE.floor];
+        const see = bz + h <= seeBelow + 1e-9 ? ('see' as const) : undefined;
+        return [bx, by, bz, w * t, d * t, h, color[0], color[1], see, fineOf(color)];
+      }),
     );
-  }
-  const air = low - c.h;
-  if (air >= POST.min) {
-    // der Pfosten steht unter der tiefsten Stufe des Felds (am Ende zum Kissen hin) und reicht bis unter sie
-    const z = snap(slideZ(world, i + 0.5 - 0.5 / SUB)) - CHUTE.floor;
-    out.push(
-      boxAlong(
-        x,
-        y,
-        d,
-        [0.25 - POST.w / 2, 0.25 + POST.w / 2],
-        [-POST.w / 2, POST.w / 2],
-        c.h,
-        z - c.h,
-        C.post,
-        seeBelow,
-      ),
-    );
-  }
+  });
+  // je Feld ein Pfosten unter dem Bogen, ein Viertel Feld zum Kissen hin
+  inner.forEach(([x, y], k) => {
+    const s = laid.arcs[k + 1]! + 0.25;
+    const at = laid.curve.at(s);
+    const z = snap(slideZAt(world, s)) - CHUTE.floor;
+    const ground = world.cell(x, y).h;
+    if (z - ground < POST.min) return;
+    const [px, py] = [at.x + 0.5 - POST.w / 2, at.y + 0.5 - POST.w / 2];
+    const see = z <= seeBelow + 1e-9 ? ('see' as const) : undefined;
+    out.get(`${x},${y}`)?.push([px, py, ground, POST.w, POST.w, z - ground, C.post[0], C.post[1], see, fineOf(C.post)]);
+  });
   return out;
 }
 
@@ -194,7 +210,7 @@ export function rutscheBoxes(world: World, c: Cell, x: number, y: number): reado
     const seeBelow = deck.z - 0.5; // oben an der Krone scheint nichts durch
     if (c.deco === 'rutschkissen') out = cushionBoxes(c, x, y);
     else if (c.note === 0) out = sortBoxes(boardBoxes(c, x, y, d, deck.z, seeBelow));
-    else out = sortBoxes(chuteBoxes(world, c, x, y, d, c.note ?? 1, seeBelow));
+    else out = sortBoxes(chuteOf(world).get(k) ?? []);
   }
   seen.set(k, out);
   return out;
@@ -210,19 +226,23 @@ export const RUTSCHE_DECOS = ['baumrutsche', 'rutschkissen'] as const;
 const memo = new Map<string, readonly Part[]>();
 const model = (k: string, make: () => readonly Part[]) => memo.get(k) ?? (memo.set(k, make()), memo.get(k)!);
 
-/** Punkt bei Fortschritt `p` auf der Bahn: geradeaus zwischen den Feldern, die Höhe aus der Kurve der Rinne */
-export function mattAt(world: World, p: number): { x: number; y: number; z: number } {
+/** Blickrichtung die Rinne hinab (oben am Startbrett, das gerade liegt) */
+const downDir = (d: Point): Dir => (d[0] > 0 ? 'e' : d[0] < 0 ? 'w' : d[1] > 0 ? 's' : 'n');
+
+/**
+ * Punkt bei Fortschritt `p` auf der Bahn (#175 Aufgabe D5): genau auf ihrem Bogen (`poseOnBend`), die Höhe aus der Kurve
+ * der Rinne, mit stufenlosem Kurs und Blickrichtung die Rinne hinab
+ */
+export function mattAt(world: World, p: number): { x: number; y: number; z: number; yaw: number; dir: Dir } {
+  const r = rutscheRoute(world);
+  const b = r && bendFor(r);
   const path = slideCells(world);
   const len = path.length - 1;
   const q = Math.max(0, Math.min(len, p));
-  const i = Math.min(len - 1, Math.floor(q));
-  const [a, b] = [path[i]!, path[i + 1]!];
-  const f = q - i;
-  return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, z: slideZ(world, q) };
+  if (!b) return { x: path[0]?.[0] ?? 0, y: path[0]?.[1] ?? 0, z: slideZ(world, q), yaw: 0, dir: 'e' };
+  const pose = poseOnBend(b, q);
+  return { x: pose.x, y: pose.y, z: slideZ(world, q), yaw: pose.yaw, dir: pose.dir };
 }
-
-/** Blickrichtung die Rinne hinab */
-const downDir = (d: Point): Dir => (d[0] > 0 ? 'e' : d[0] < 0 ? 'w' : d[1] > 0 ? 's' : 'n');
 
 /**
  * Die Matte im Bild, solange die Figur in der Wald-Welt ist oder rutscht: oben auf dem Startbrett (bis zur ersten Fahrt
@@ -241,7 +261,7 @@ export function rutscheBodies(state: State, world: World, at: RideAt): readonly 
     p = ridePos(ride, at);
     if (at.reduced && p < len) p = Math.floor(ride.pos / JUMP) * JUMP;
   }
-  const spot = mattAt(world, p);
+  const { yaw, dir, ...spot } = mattAt(world, p);
   const look = { gold: !ride && !state.ride && !ridden(state.packs, BAUMRUTSCHE), rider: !!ride };
   const k = `${RUTSCHE_ID}:${+look.gold}${+look.rider}`;
   const pillion = !!ride && state.animals.some((a) => a.aboard); // Glitzi neben dem Kind auf der Matte
@@ -250,7 +270,9 @@ export function rutscheBodies(state: State, world: World, at: RideAt): readonly 
       id: RUTSCHE_ID,
       key: k,
       ...spot,
-      dir: downDir(dirOf(r.path)),
+      // oben am Startbrett die Rinne hinab; unterwegs in Fahrtrichtung, stufenlos (nicht bei reduzierter Bewegung)
+      dir: ride ? dir : downDir(dirOf(r.path)),
+      ...(ride && !at.reduced && { yaw }),
       parts: model(k, () => mattParts(look)),
       foot: 0,
       // oben an der Krone: 2D zeichnet sie nach allen Reihen, sonst läge die Krone vor ihr

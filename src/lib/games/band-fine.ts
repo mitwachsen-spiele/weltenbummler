@@ -43,7 +43,9 @@ export function bandProbes(curve: Curve, step = BAND_TEXEL): BandProbe[] {
  * wenn es zu `cells` gehört, sonst das nächste Feld aus `cells` bis `REACH` Felder weit (über den Rand), von dem aus es
  * dort liegen darf: `clip`: Darf das Texel über dem Feld (x, y) liegen, wenn es von Feld `own` aus gezeichnet wird (zu
  * anders hoch, etwas darauf)? Darf es das von keinem, fehlt es dort (der Streifen endet kürzer). `height`: Höhe eines Felds; über einem Nachbarn anderer Höhe liegt
- * das Texel dann auf ihm (`BandBox` mit Höhenunterschied). Liegen zwei Streifen auf einem Texel, gewinnt der mit der
+ * das Texel dann auf ihm (`BandBox` mit Höhenunterschied). `rise`: Höhe an der Stelle s längs des Bogens (für eine
+ * Spur, die in die Höhe läuft, die Rinne der Baumrutsche, #175 Aufgabe D5; der Aufrufer rastert sie), kommt zum
+ * Höhenunterschied dazu. Liegen zwei Streifen auf einem Texel, gewinnt der mit der
  * höheren Nummer. Texel einer Zeile werden zu Streifen, gleiche Streifen untereinander (in derselben Reihe der Felder)
  * zu einem Quader
  */
@@ -53,6 +55,7 @@ export function bandTexels(
   cells: readonly (readonly [number, number])[],
   clip?: (x: number, y: number, own: readonly [number, number]) => boolean,
   height?: (x: number, y: number) => number,
+  rise?: (s: number) => number,
 ): BandBox[][] {
   const index = new Map(cells.map((p, i) => [keyOf(...p), i]));
   /**
@@ -73,31 +76,36 @@ export function bandTexels(
       }
     return best?.i;
   };
-  // je Texel ("tx,ty", Ursprung an der linken oberen Ecke von Feld 0, 0) der Streifen mit der höchsten Nummer
-  const texels = new Map<string, number>();
+  // je Texel ("tx,ty", Ursprung an der linken oberen Ecke von Feld 0, 0) der Streifen mit der höchsten Nummer und, mit
+  // `rise`, seine Höhe an der Stelle des Bogens (beim selben Streifen die der Probe, die seiner Mitte am nächsten lag)
+  const texels = new Map<string, { kind: number; up: number; d: number }>();
   const probe = BAND_TEXEL / 2;
   const line = bandProbes(curve, probe);
-  for (const p of line) {
+  line.forEach((p, i) => {
     const [dx, dy] = [Math.cos(p.yaw), Math.sin(p.yaw)];
+    const up = rise ? rise((curve.length * i) / Math.max(1, line.length - 1)) : 0;
     for (const s of strips) {
       // quer in gleichen Schritten, je in der Mitte (so liegen beide Kufen gleich weit neben der Mittellinie)
       const n = Math.max(1, Math.round((s.to - s.from) / probe));
       for (let j = 0; j < n; j++) {
         const u = s.from + ((j + 0.5) * (s.to - s.from)) / n;
         const [x, y] = [p.x - dy * u, p.y + dx * u];
-        const k = keyOf(Math.floor((x + 0.5) / BAND_TEXEL + 1e-9), Math.floor((y + 0.5) / BAND_TEXEL + 1e-9));
-        if ((texels.get(k) ?? -Infinity) < s.kind) texels.set(k, s.kind);
+        const [tx, ty] = [Math.floor((x + 0.5) / BAND_TEXEL + 1e-9), Math.floor((y + 0.5) / BAND_TEXEL + 1e-9)];
+        const k = keyOf(tx, ty);
+        const d = Math.hypot(x + 0.5 - (tx + 0.5) * BAND_TEXEL, y + 0.5 - (ty + 0.5) * BAND_TEXEL);
+        const was = texels.get(k);
+        if (!was || was.kind < s.kind || (was.kind === s.kind && d < was.d)) texels.set(k, { kind: s.kind, up, d });
       }
     }
-  }
+  });
   const out = cells.map(() => new Map<string, Set<string>>());
-  for (const [k, kind] of texels) {
+  for (const [k, { kind, up }] of texels) {
     const [tx, ty] = k.split(',').map(Number) as [number, number];
     const [mx, my] = [(tx + 0.5) * BAND_TEXEL - 0.5, (ty + 0.5) * BAND_TEXEL - 0.5];
     const own = ownerOf(mx, my);
     if (own === undefined) continue;
     const [cx, cy] = [Math.round(mx), Math.round(my)];
-    const dz = height ? height(cx, cy) - height(...cells[own]!) : 0;
+    const dz = (height ? height(cx, cy) - height(...cells[own]!) : 0) + up;
     const group = `${kind},${dz}`;
     const map = out[own]!;
     if (!map.has(group)) map.set(group, new Set());

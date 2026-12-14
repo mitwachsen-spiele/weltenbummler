@@ -152,10 +152,13 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // dem Gleis auf dem Bogen (vorher 15525f70, 7d54a2b2), seit Aufgabe D3 mit dem Platz neben dem offenen Gleis der
     // Grubenbahn (`Lane.part` `room`; vorher 969e3ae8, 3f3b483d, 25430ef1)
     // #175 Aufgabe D5: Obsidian- und Regenbogenrutsche auf den Feldern unter ihrem Bogen (vorher 60cb1822)
-    expect(printOf(w)).toBe('3267c4e7'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher fc22a9e5)
+    // #175 Aufgabe D5: Baumrutsche im weiten Bogen auf den Feldern unter ihm (vorher 3267c4e7)
+    expect(printOf(w)).toBe('6512be79'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher fc22a9e5)
     // #175 Aufgabe D5: Obsidian- und Regenbogenrutsche auf den Feldern unter ihrem Bogen (vorher 2f9a38b6)
-    expect(printOf(createWorld(861, [...CHILD, WALD_PACK], BUILT))).toBe('b6d37292'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 2f836fd9)
-    expect(printOf(createWorld(1, [...PACKS, WALD_PACK]))).toBe('e51d9305'); // #175 Aufgabe D4: Wohnplätze und Bahn am Rodelberg (vorher dfc2c8e8)
+    // #175 Aufgabe D5: Baumrutsche im weiten Bogen auf den Feldern unter ihm (vorher b6d37292)
+    expect(printOf(createWorld(861, [...CHILD, WALD_PACK], BUILT))).toBe('ad3ff0cd'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 2f836fd9)
+    // #175 Aufgabe D5: Baumrutsche im weiten Bogen auf den Feldern unter ihm (vorher e51d9305)
+    expect(printOf(createWorld(1, [...PACKS, WALD_PACK]))).toBe('34099abf'); // #175 Aufgabe D4: Wohnplätze und Bahn am Rodelberg (vorher dfc2c8e8)
     // Lichtung, Eis-, Wolken- und Lava-Welt und die Grotte liegen mit dem Paket wie ohne es
     const bare = worldOf(7, CHILD, BUILT);
     for (const r of ['lichtung', 'eis', 'hoehle', 'wolken', 'lava'] as const)
