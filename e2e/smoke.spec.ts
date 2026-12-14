@@ -1334,7 +1334,8 @@ test('Spiel: Zug mit offener Eis-Welt per Entwickler-Schalter: die Figur sitzt i
   await render(page, 2);
   expect(await seats()).toEqual({ phase: 'go', seats: ['ride:hoehle:mid'] });
   expect(await sled()).toEqual(before); // derselbe Platz, ohne Sitz und ohne Figur, nicht unterwegs
-  // glatte Fahrt (#75): unterwegs trägt jeder Wagen einen stufenlosen Kurs (3D), der Schlitten am Halt keinen
+  // glatte Fahrt (#75): unterwegs trägt jeder Wagen einen stufenlosen Kurs (3D); der Schlitten am Halt seit #175 D4
+  // auch, den seiner Abfahrt auf dem Bogen (so dreht er beim Losfahren nicht)
   const turns = await game.evaluate((node) =>
     (node as unknown as Game).rides
       .filter((r) => /^ride:(hoehle:(loco|mid|rear)|schlitten)$/.test(r.id))
@@ -1344,7 +1345,7 @@ test('Spiel: Zug mit offener Eis-Welt per Entwickler-Schalter: die Figur sitzt i
     'ride:hoehle:loco': 'number',
     'ride:hoehle:mid': 'number',
     'ride:hoehle:rear': 'number',
-    'ride:schlitten': 'undefined',
+    'ride:schlitten': 'number',
   });
   expect(errors).toEqual([]);
 });
@@ -9272,8 +9273,8 @@ const besideSeat = (page: Page, game: Locator, gap: 1 | 2) =>
   );
 
 /**
- * Test-Uhr: fahren lassen, bis die Figur am Ziel ausgestiegen ist (eine Fahrt dauert 15–20 s, dazu 2 s bis zur Abfahrt
- * und 1 s Aussteigen). Abfahrt und erste Strecke wie die Seite (Takt und Bild), danach Takte mit wenigen Bildern: Die
+ * Test-Uhr: fahren lassen, bis die Figur am Ziel ausgestiegen ist (eine Fahrt dauert seit #175 Aufgabe D4 so lange, wie
+ * der Schlitten auf seinem Bogen braucht, 15–34 s, dazu 2 s bis zur Abfahrt und 1 s Aussteigen). Abfahrt und erste Strecke wie die Seite (Takt und Bild), danach Takte mit wenigen Bildern: Die
  * Fahrt läuft im Takt der Regeln, jedes Bild kostet in der Pipeline ohne Grafikkarte ein Vielfaches
  */
 const rideToEnd = async (page: Page, game: Locator) => {
@@ -9287,6 +9288,48 @@ const rideToEnd = async (page: Page, game: Locator) => {
     .toBe(false);
 };
 
+/** Ein Bild einer Fahrt: Lage und Kurs des Körpers mit der Figur, das Feld der Figur */
+type RideSample = { x: number; y: number; yaw?: number; px: number; py: number };
+
+/**
+ * Fährt eine Fahrt der Eis-Welt Bild für Bild je zwei Takte (0,2 s) bis zum Aussteigen ab (#175 Aufgabe D4: Schlitten,
+ * Schneeraupe und Rodelreifen auf dem gemeinsamen Bogen-Modul wie der Traktor): Lage und Kurs des Körpers `id` und das
+ * Feld der Figur je Bild. Er springt nie (höchstens `jump` Felder je 0,2 s), fährt wirklich, und unterwegs dreht er sich
+ * in 3D immer stufenlos (`yaw`) und ohne Ruck: je Probe (vier Bilder zu 50 ms) höchstens die Grenze des Guards je Bild
+ * mal vier (`MAX_TURN` 0,12 in mitwachsen-bogen-guard.test.ts), nur gezählt, wo er fährt
+ */
+async function sampleRide(page: Page, game: Locator, id: string, jump: number, max = 600): Promise<RideSample[]> {
+  type El = {
+    state: { ride?: unknown; player: { x: number; y: number } };
+    rides: { id: string; x: number; y: number; yaw?: number }[];
+  };
+  const samples: RideSample[] = [];
+  for (let i = 0; i < max; i++) {
+    const now = await game.evaluate((node, id) => {
+      const el = node as unknown as El;
+      const b = el.rides.find((r) => r.id === id);
+      if (!el.state.ride || !b) return null;
+      return { x: b.x, y: b.y, yaw: b.yaw, px: el.state.player.x, py: el.state.player.y };
+    }, id);
+    if (!now) break;
+    samples.push(now);
+    await ticks(page, 2);
+    await render(page);
+  }
+  const jumps = samples.slice(1).map((m, i) => Math.hypot(m.x - samples[i]!.x, m.y - samples[i]!.y));
+  expect(Math.max(...jumps)).toBeLessThan(jump);
+  const moving = samples.slice(1).flatMap((m, i) => (jumps[i]! > 0.05 ? [[samples[i]!, m] as const] : []));
+  expect(moving.length).toBeGreaterThan(10); // er fährt wirklich
+  if (test.info().project.name === '3d')
+    expect(moving.filter(([a, b]) => a.yaw === undefined || b.yaw === undefined)).toEqual([]);
+  const turns = moving
+    .filter(([a, b]) => a.yaw !== undefined && b.yaw !== undefined)
+    .map(([a, b]) => Math.abs(Math.atan2(Math.sin(b.yaw! - a.yaw!), Math.cos(b.yaw! - a.yaw!))));
+  if (test.info().project.name === '3d') expect(turns.length).toBeGreaterThan(10);
+  expect(Math.max(0, ...turns)).toBeLessThan(4 * 0.12);
+  return samples;
+}
+
 /** Wo die Figur steht: Gegend und Abstand (Schachbrett) zum Sitz des Schlittens */
 const whereRider = (page: Page, game: Locator) =>
   render(page).then(() =>
@@ -9299,7 +9342,7 @@ const whereRider = (page: Page, game: Locator) =>
     }, SLED),
   );
 
-test('Spiel: Schlitten bringt heim – erscheint am Schneebett, Fest bei der ersten Fahrt, zurück und mit Antippen, ohne Fehler', async ({
+test('Spiel: Schlitten bringt heim – erscheint am Schneebett, Fest bei der ersten Fahrt auf seinem Bogen, zurück und mit Antippen, ohne Fehler', async ({
   page,
 }) => {
   const errors = watchErrors(page);
@@ -9327,6 +9370,8 @@ test('Spiel: Schlitten bringt heim – erscheint am Schneebett, Fest bei der ers
   expect(keys).not.toBeNull();
   await page.keyboard.press(keys!.to);
   expect(await game.evaluate((el) => (el as unknown as SledGame).state.ride?.phase)).toBe('seated');
+  // die ganze Festfahrt Bild für Bild (#175 D4): auf dem Bogen ohne Sprung und Ruck (8 Felder je s: 1,6 je 0,2 s)
+  await sampleRide(page, game, SLED, 1.8);
   await rideToEnd(page, game);
   // am Halt auf der Lichtung ausgestiegen, Fest gefeiert und sofort gespeichert
   const out = await whereRider(page, game);
@@ -9633,8 +9678,9 @@ test(
 
 // Schneeraupe, die Rundfahrt der Eis-Welt (Issue 54, `?entwickler=eis`, fester Seed 3; @3d, weil Raupe und Runde auch in
 // 3D gezeichnet werden und die Kamera ihr folgt): Seit #96 steht sie vom ersten Besuch an am Halt, ohne Vorspiel.
-// Die Figur steigt ein, fährt einmal um das Tal, immer auf der Runde, und steigt am selben Halt wieder aus. Alles über
-// die Test-Uhr, gespeichert wird im Blick hinein nichts
+// Die Figur steigt ein, fährt einmal um das Tal, seit #175 D4 auf dem Bogen der Runde wie der Traktor (Bild für Bild
+// ohne Sprung und Ruck), und steigt am selben Halt wieder aus. Alles über die Test-Uhr, gespeichert wird im Blick
+// hinein nichts
 test(
   'Spiel: Schneeraupe: am Halt einsteigen, eine Runde um das Tal, am selben Halt aussteigen, ohne Fehler',
   { tag: '@3d' },
@@ -9663,36 +9709,41 @@ test(
     expect(await game.evaluate((node) => (node as unknown as Game).world.seed)).toBe(3);
     await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
     await ticks(page, 5);
-    // erster Besuch: kein Eintrag der Raupe im Spielstand; neben den Halt stellen
-    const halt = await game.evaluate((node) => {
-      const el = node as unknown as Game;
-      const [bx, by] = el.world.homes.eis!.bed;
-      const dirs: [string, number, number][] = [
-        ['e', 1, 0],
-        ['w', -1, 0],
-        ['s', 0, 1],
-        ['n', 0, -1],
-      ];
-      for (let y = by - 60; y <= by + 60; y++)
-        for (let x = bx - 60; x <= bx + 60; x++) {
-          if (el.world.cell(x, y).stop !== 'raupe') continue;
-          const [dir, dx, dy] = dirs.find(([, ax, ay]) => {
-            const c = el.world.cell(x - ax, y - ay);
-            return !c.solid && !c.ride && !c.deco;
-          })!;
-          if ((el.state.packs.fahrt as Record<string, unknown> | undefined)?.raupe) return null;
-          el.state = { ...el.state, animals: [], player: { x: x - dx, y: y - dy, dir } };
-          return { x, y, dir };
-        }
-      return null;
-    });
-    expect(halt).not.toBeNull();
+    // erster Besuch: kein Eintrag der Raupe im Spielstand. Sie steht am Halt (seit #175 D4 auf dem Feld unter dem Bogen
+    // ihrer Runde, höchstens eins neben dem Halt der Runde); daneben stellen
     const cat = () =>
       game.evaluate((node) => {
         const b = (node as unknown as Game).rides.find((r) => r.id === 'ride:raupe');
         return b ? { x: Math.round(b.x), y: Math.round(b.y), key: b.key, seat: !!b.seat } : null;
       });
-    // sie steht am Halt; der goldene Tritt kommt, sobald die Fahr-Engine nachgeladen ist
+    await render(page, 2);
+    const at = (await cat())!;
+    const halt = await game.evaluate(
+      (node, [x, y]) => {
+        const el = node as unknown as Game;
+        if ((el.state.packs.fahrt as Record<string, unknown> | undefined)?.raupe) return null;
+        let stop = false;
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) stop ||= el.world.cell(x + dx, y + dy).stop === 'raupe';
+        const dirs: [string, number, number][] = [
+          ['e', 1, 0],
+          ['w', -1, 0],
+          ['s', 0, 1],
+          ['n', 0, -1],
+        ];
+        const found = dirs.find(([, ax, ay]) => {
+          const c = el.world.cell(x - ax, y - ay);
+          return !c.solid && !c.ride && !c.deco;
+        });
+        if (!stop || !found) return null;
+        const [dir, dx, dy] = found;
+        el.state = { ...el.state, animals: [], player: { x: x - dx, y: y - dy, dir } };
+        return { x, y, dir };
+      },
+      [at.x, at.y] as const,
+    );
+    expect(halt).not.toBeNull();
+    // der goldene Tritt kommt, sobald die Fahr-Engine nachgeladen ist (die Figur steht nah am Halt)
     await expect
       .poll(async () => {
         await ticks(page, 1);
@@ -9703,24 +9754,26 @@ test(
     await game.evaluate((node, dir) => (node as unknown as Game).apply({ type: 'move', dir, fresh: true }), halt!.dir);
     await render(page, 2);
     expect(await game.evaluate((node) => (node as unknown as Game).state.ride?.id)).toBe('raupe');
-    const seen = new Set<string>();
-    let last = -1;
-    for (let i = 0; i < 60; i++) {
+    // die ganze Runde Bild für Bild (#175 D4): auf dem Bogen ohne Sprung und Ruck (8 Felder je s), die Figur immer auf
+    // der Runde oder höchstens zwei Felder daneben (die Felder unter dem Bogen), weit herum
+    const samples = await sampleRide(page, game, 'ride:raupe', 1.8, 800);
+    const off = await game.evaluate(
+      (node, cells) => {
+        const el = node as unknown as Game;
+        return cells.filter(([x, y]) => {
+          for (let dy = -2; dy <= 2; dy++)
+            for (let dx = -2; dx <= 2; dx++) if (el.world.cell(x + dx, y + dy).ride === 'raupe') return false;
+          return true;
+        });
+      },
+      samples.map((m) => [m.px, m.py] as const),
+    );
+    expect(off).toEqual([]);
+    expect(new Set(samples.map((m) => `${m.px},${m.py}`)).size).toBeGreaterThan(100); // eine lange Runde
+    for (let i = 0; i < 20 && (await game.evaluate((node) => !!(node as unknown as Game).state.ride)); i++) {
       await ticks(page, 10);
       await render(page, 1);
-      const now = await game.evaluate((node) => {
-        const el = node as unknown as Game;
-        const p = el.state.player;
-        return el.state.ride ? { pos: el.state.ride.pos, at: `${p.x},${p.y}`, on: el.world.cell(p.x, p.y).ride } : null;
-      });
-      if (!now) break;
-      expect(now.on).toBe('raupe'); // immer auf der Runde
-      expect(now.pos).toBeGreaterThanOrEqual(last); // immer vorwärts
-      last = now.pos;
-      seen.add(now.at);
     }
-    expect(seen.size).toBeGreaterThan(20); // weit herumgekommen
-    expect(last).toBeGreaterThan(200); // eine lange Runde
     const done = await game.evaluate((node) => {
       const el = node as unknown as Game;
       const p = el.state.player;
@@ -9815,8 +9868,9 @@ test(
 
 // Rodelberg in der Eis-Welt (Issue 50, `?entwickler=eis`, fester Seed 1; @3d, weil Berg, Treppe, Bahn und Reifen auch in
 // 3D gezeichnet werden und die Kamera dem Reifen folgt): Der Reifen steht vom ersten Besuch an oben auf dem Gipfel. Die
-// Figur steht oben auf der Treppe und läuft hinein: Sie sitzt im Reifen, 2 s später geht es die Bahn hinab, nie bergauf,
-// unten steigt sie aus, und der Reifen steht wieder oben. Alles über die Test-Uhr, gespeichert wird im Blick hinein nichts
+// Figur steht oben auf der Treppe und läuft hinein: Sie sitzt im Reifen, 2 s später geht es die Bahn hinab (seit #175 D4
+// in einem Schwung auf dem Bogen, Bild für Bild ohne Sprung und Ruck), nie bergauf, unten steigt sie aus, und der Reifen
+// steht wieder oben. Alles über die Test-Uhr, gespeichert wird im Blick hinein nichts
 test(
   'Spiel: Rodelberg: oben in den Reifen, die Bahn hinab, unten aussteigen, der Reifen steht wieder oben, ohne Fehler',
   { tag: '@3d' },
@@ -9875,18 +9929,26 @@ test(
     await render(page, 2);
     expect(await game.evaluate((node) => (node as unknown as Game).state.ride?.id)).toBe('rodel');
     expect(await tube()).toMatchObject({ key: 'ride:rodel:figur', seat: true });
-    const heights: number[] = [];
-    for (let i = 0; i < 30; i++) {
+    // die ganze Abfahrt Bild für Bild (#175 D4): auf dem Bogen der Bahn ohne Sprung und Ruck (6 Felder je s), die Figur
+    // immer auf der Bahn oder auf einem Feld daneben (die Felder unter dem Bogen), nie bergauf
+    const samples = await sampleRide(page, game, 'ride:rodel', 1.4);
+    const cells = await game.evaluate(
+      (node, all) => {
+        const el = node as unknown as Game;
+        return all.map(([x, y]) => {
+          let near = false;
+          for (let dy = -1; dy <= 1; dy++)
+            for (let dx = -1; dx <= 1; dx++) near ||= el.world.cell(x + dx, y + dy).ride === 'rodel';
+          return { h: el.world.cell(x, y).h, near };
+        });
+      },
+      samples.map((m) => [m.px, m.py] as const),
+    );
+    expect(cells.every((c) => c.near)).toBe(true);
+    const heights = cells.map((c) => c.h);
+    for (let i = 0; i < 10 && (await game.evaluate((node) => !!(node as unknown as Game).state.ride)); i++) {
       await ticks(page, 5);
       await render(page, 1);
-      const now = await game.evaluate((node) => {
-        const el = node as unknown as Game;
-        const p = el.state.player;
-        return el.state.ride ? { h: el.world.cell(p.x, p.y).h, on: el.world.cell(p.x, p.y).ride } : null;
-      });
-      if (!now) break;
-      expect(now.on).toBe('rodel'); // immer auf der Bahn
-      heights.push(now.h);
     }
     expect(heights[0]).toBe(7);
     expect(heights.at(-1)).toBeLessThanOrEqual(2);

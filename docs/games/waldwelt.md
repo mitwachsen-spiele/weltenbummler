@@ -1297,3 +1297,42 @@ Welt-Paket Grubenbahn 42,1 KB (43 061 Bytes) über der Grenze 31,5 KB: das Bogen
 - Erledigt nach dem Review: Das Gleis, das der Maulwurf beim Graben hinter sich liegen lässt, liegt schon fein im Bogen, genau wie danach (`plannedBent`: `layGrube` auf einer Kopie der Felder, als wäre gegraben; über 30 Seeds mit allen Paketen gleich dem gegrabenen Gleis, einmal je Welt 23 ms im Mittel, höchstens 29 ms, gerechnet während der Maulwurf klopft). Zum Augenblick `pop` fällt nur das Erdbett weg, im Gang kommt das Gleis dazu; `railShape` (rechtwinklige Stücke) ist entfernt.
 - In 6 von 300 Seeds stehen an einem Ende zwei Tore hintereinander (je mit eigenem Tor im Bild); am Gerät ansehen, ob das gut aussieht.
 - `KNOWN_TURN` und D4 bis D7 wie nach D2.
+
+### Aufgabe D4: Schlitten, Schneeraupe und Rodelreifen in Bögen (14.12.2026)
+
+Zweig `feat/175-d-4` (auf `feat/175-d-3`, wird auf `main` umgesetzt, sobald D3 gemergt ist). Regeln in der Spezifikation, Abschnitt „Fahren auf dem Bogen“, Unterabschnitt „Schlitten, Schneeraupe und Rodelreifen auf dem Bogen“, dazu „Der Schlitten“, „Der Rodelberg“, „Die Schneeraupe“.
+
+- **Gemeinsamer Unterbau** (alles in `src/lib/games/`, rein und generisch): `bend-stair.ts` legt eine Treppe auf den Bogen (`bendLine` mit festen Punkten, freien Feldern und Schritten vom Aufrufer; als Runde mit Überhang `period`, jede schlechte Stelle und jeder Haken in jeder Runde) und rechnet das Tempo je Feld (`paceOf`: `paced`, `sharpAt`, verdichtet, an sehr engen Stellen je Stelle tiefer langsamer `RideRoute.slow.low` bis 0,15, nah an den Halten nur, was dem sanften Anfahren fehlt; `paced` nimmt jetzt den Weg je Bild des Fahrzeugs). `bend-pose.ts`: Lage im Bild genau auf dem Bogen (`poseOnBend`), Höhe über Stufen (`heightUnder`, nie unter das Feld darunter). `band-fine.ts`: feine Spuren als Streifen längs des Bogens im Raster von einem Achtel Feld. `dip` in `ramp.ts` kennt je Stelle eine eigene Tiefe; `DrawRails` bekommt die Welt.
+- **Schlitten:** auf der Lichtung Wegsuche über die acht Nachbarn mit etwas Aufpreis neben Hindernissen (lieber in der Mitte), die ganze Treppe auf dem Bogen, gerade nur durch die Tür. Seine Felder unter dem Bogen kennt auch der Traktor (`sledOnLichtung`). Rentier eine Deichsel voraus, am Halt schon so, wie sie losfahren. Kufenspur als feine Marken längs des Bogens. Tempo 8 Felder je s, ohne feste Dauer. Kein Wohnplatz mehr bis ein Feld neben Strecke und Platz.
+- **Schneeraupe:** Runde mit 30 Feldern Überhang auf dem Bogen, daraus genau eine Runde, die sich ohne Knick schließt; Halt auf dem Feld unter dem Bogen, höchstens eins neben dem Halt der Runde. Piste als feine Quader längs des Bogens (`DrawRails`, 2D und 3D) statt Kacheln je Feld. Kein Wohnplatz mehr bis zwei Felder neben der Runde. Tempo 8 Felder je s längs des Bogens.
+- **Rodelreifen:** Die Bahn am Rodelberg ist jetzt ein weiter Schwung (drei Felder hinab, schräg nach Südosten, Auslauf): In den drei engen Kehren der alten Bahn kroch der Reifen auf dem Bogen (gemessen 10–15 s für 22 Felder, Drehung je Bild bis 0,116). Berg, Treppe, Fußabdruck und Auslauf bleiben, wo sie waren. Eisrinne mit zwei Wällen aus Schnee längs des Bogens.
+- **Guard:** `schlitten`, `raupe`, `rodel` nicht mehr in `EXCEPTIONS`/`EXCEPTION_FILES`; ihre Spuren liegen auf dem gefahrenen Bogen (`TRACKS`: Kufen, Piste, Rinne); ein Fahrzeug nur bergab wird nur hinab gemessen.
+- **Abdrücke** der Welten des Kindes bewusst neu gesetzt (Wohnplätze neben Schneespur und Runde, Bahn am Rodelberg), alte Werte im Kommentar.
+
+#### Gemessen
+
+- Guard über Seeds 1–20 und die Regressions-Seeds (tiefer Lauf): Schlitten Drehung je Bild höchstens 0,094, engster Bogen 0,49 Felder; Schneeraupe 0,095 und 0,42; Rodelreifen 0,090 und 1,58 (Guard-Grenze 0,12, Bogen 0,3).
+- Fahrdauer (Regeln, Seeds 1–20): Schlitten 15–34 s (vorher 15–20 s, feste Dauer), Schneeraupe 29–52 s (vorher 25–38 s), Rodelreifen 3,5–6,3 s (vorher 4–6 s). Schlitten und Raupe bremsen in engen Bögen wie Zug und Funkel (Entscheidung A des Vaters zu D2).
+- Rechenzeit je Welt (Container, erster Aufruf): Strecke des Schlittens 70–80 ms (davon 50–65 ms die Suche auf der Lichtung wie bisher), Runde der Raupe 25–55 ms, ihre Piste 40–50 ms, Bahn und Rinne unter 10 ms.
+- Quader der Piste je Runde etwa 1 000 (mit Kettenspuren waren es 4 000, im Bild in 3D spürbar, darum ohne), der Rinne etwa 140, Marken der Kufen 470–850.
+- Bildzeit (`RAUPE=1 node scripts/measure-ride.ts`, neu; Seed 1, 2 CPUs, 960 × 540, Software-WebGL im Container), vorher (Stand D3: Runde als Treppe, Piste als Kachel je Feld) und nachher, je zwei Läufe: 3D im Stand neben dem Halt 37,6 statt 41,7–42,4 Bilder je s (Median 33,3 statt 16,7 ms), eine Runde 35,1 statt 37,4–37,7 Bilder je s (Median 33,3 ms und 95 % unter 33,4 ms wie vorher), `render` 0,77–0,83 statt 0,83–0,84 ms, Bau eines Stücks 1,1 statt 1,0 ms, kein Loch. Mit Kettenspuren in der Piste (4 000 Quader) waren es 35,2–35,5 im Stand und 33,7–33,8 unterwegs, darum ohne. 2D 60 Bilder je s vorher wie nachher.
+
+#### Töne dieser Aufgabe
+
+Keine neuen; Schellen, Signale und Freude der drei Fahrzeuge wie bisher, unterwegs still.
+
+#### Budget
+
+Welt-Paket Eis 111,8 KB (114 461 Bytes) über der Grenze 100,9 KB: das Bogen-Modul samt Unterbau (bend.ts, curve.ts, bend-stair.ts, bend-pose.ts, band-fine.ts), die Runde mit Überhang, Piste und Rinne; neue Grenze gemessen + 10 % = 123,0 KB. Welt-Paket Wald 137,2 KB (140 517 Bytes) über der Grenze 136,0 KB: Der Traktor kennt die Strecke des Schlittens auf der Lichtung (`sledLane` mit bend-stair.ts); neue Grenze gemessen + 10 % = 150,9 KB. Vorab-Speicher ohne Three.js 1 219,5 von 1 265,6 KiB, keine Grenze geändert.
+
+#### Tests
+
+`src/lib/games/band-fine.test.ts`, `bend-pose.test.ts`, `bend-stair.test.ts` (neu), `ramp.test.ts` (`dip` mit `low`); `mitwachsen-sled-route.test.ts`, `mitwachsen-sled.test.ts`, `mitwachsen-sled-look.test.ts`, `mitwachsen-cat.test.ts`, `mitwachsen-tube.test.ts` (Strecken auf dem Bogen, Dauer ohne feste Zeit, Bild auf dem Bogen, Spuren), `mitwachsen-ride-height.test.ts` (Höhe über Stufen), `mitwachsen-ride-off.test.ts` (Ruck im Bild auf dem Bogen-Modul), `fahrt/mitwachsen-ride.test.ts`, `mitwachsen-ride-save.test.ts`, Abdrücke, Guard. Browser-Tests (2D und 3D, je 0,2 s abgetastet, `sampleRide`): „Spiel: Schlitten bringt heim …“ (die ganze Festfahrt), „Spiel: Schneeraupe: …“ (eine ganze Runde), „Spiel: Rodelberg: …“ (die ganze Abfahrt): kein Sprung, in 3D stufenloser Kurs, je Probe höchstens viermal `MAX_TURN`.
+
+#### Offen
+
+- Fahrdauer: Schlitten und Raupe brauchen in engen Bögen länger (oben); wie bei Zug und Funkel entschieden (A, so lassen), hier nicht neu gefragt.
+- Der Rodelberg hat statt drei Kehren einen weiten Schwung (die Kehren ließen sich nicht natürlich fahren); am Gerät ansehen, ob das Kind die Kehren vermisst.
+- Die Schneeraupe hält auf dem Feld unter dem Bogen, das bis ein Feld neben dem gebauten Halt der Runde liegen kann; Schild und Warteplätze folgen ihm.
+- Kettenspuren in der Piste weggelassen (zu viele Quader für 3D), wie vorher nicht gebaut.
+- D5 bis D7 wie nach D3; `KNOWN_TURN` unverändert.
