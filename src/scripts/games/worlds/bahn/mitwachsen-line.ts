@@ -67,23 +67,30 @@ function gridAround(
   const xs = ends.map((p) => p[0]),
     ys = ends.map((p) => p[1]);
   const m = LINE.margin;
-  const free = (x: number, y: number) => {
-    const c = map.get(key(x, y));
-    return !!c && ok(c, x, y);
-  };
+  const [x0, y0, x1, y1] = [Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) + m, Math.max(...ys) + m];
+  // je Feld einmal (mit dem Rand für den Abstand): darf das Gleis dort liegen?
+  const far = Math.max(...LINE.room.map(([d]) => d));
+  const w = x1 - x0 + 1 + 2 * far;
+  const free = new Uint8Array(w * (y1 - y0 + 1 + 2 * far));
+  for (let y = y0 - far; y <= y1 + far; y++)
+    for (let x = x0 - far; x <= x1 + far; x++) {
+      const c = map.get(key(x, y));
+      if (c && ok(c, x, y)) free[(y - y0 + far) * w + (x - x0 + far)] = 1;
+    }
+  const freeAt = (x: number, y: number) => free[(y - y0 + far) * w + (x - x0 + far)] === 1;
   // Abstand halten (#175 D2): je näher ein Feld, auf dem kein Gleis liegen darf (Schachbrett 1, 2), desto teurer; so
   // bleibt innen an jeder Ecke Platz für den Bogen und die Schwellen
   const room = (x: number, y: number) => {
     for (const [d, extra] of LINE.room) {
       for (let dy = -d; dy <= d; dy++)
         for (let dx = -d; dx <= d; dx++)
-          if (Math.max(Math.abs(dx), Math.abs(dy)) === d && !free(x + dx, y + dy)) return extra;
+          if (Math.max(Math.abs(dx), Math.abs(dy)) === d && !freeAt(x + dx, y + dy)) return extra;
     }
     return 0;
   };
-  return gridOf(Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) + m, Math.max(...ys) + m, (x, y) => {
+  return gridOf(x0, y0, x1, y1, (x, y) => {
     const c = map.get(key(x, y));
-    if (!c || !ok(c, x, y)) return null;
+    if (!c || !freeAt(x, y)) return null;
     return c.ground === 'water' ? [1, LINE.dam + room(x, y)] : [c.h, room(x, y)];
   });
 }

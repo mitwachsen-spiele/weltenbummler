@@ -90,16 +90,20 @@ type Mark = { x: number; y: number; layer: 0 | 1; owner: number };
 /**
  * Die Punkte des feinen Gleises längs der Mittellinie `line` (Punkte mit Kurs und Feld, `along`): je Probe zwei Punkte
  * der Schienen (`GAUGE` links und rechts), je `SLEEPER.every` Felder eine Schwelle als Fläche quer zum Gleis. `start`:
- * Stelle des ersten Punkts auf der ganzen Linie (für die Lage der Schwellen)
+ * Stelle des ersten Punkts auf der ganzen Linie (für die Lage der Schwellen); `probe`: so fein (Felder) abgetastet
  */
-function marks(line: readonly { x: number; y: number; yaw: number; s: number; k: number }[], start = 0): Mark[] {
+function marks(
+  line: readonly { x: number; y: number; yaw: number; s: number; k: number }[],
+  start = 0,
+  probe = PROBE,
+): Mark[] {
   const out: Mark[] = [];
   if (line.length < 2) return out;
   // fein nachtasten: je Stück zwischen zwei Punkten so viele Proben, dass keine Lücke bleibt
   for (let i = 0; i + 1 < line.length; i++) {
     const [a, b] = [line[i]!, line[i + 1]!];
     const len = Math.hypot(b.x - a.x, b.y - a.y);
-    const n = Math.max(1, Math.ceil(len / PROBE));
+    const n = Math.max(1, Math.ceil(len / probe));
     for (let j = 0; j < n; j++) {
       const t = j / n;
       const [x, y] = [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t];
@@ -130,8 +134,8 @@ function marks(line: readonly { x: number; y: number; yaw: number; s: number; k:
     const yaw = Math.atan2(b.y - a.y, b.x - a.x) || a.yaw;
     const [dx, dy] = [Math.cos(yaw), Math.sin(yaw)];
     const owner = t < 0.5 ? i : i + 1;
-    for (let u = -SLEEPER.half; u <= SLEEPER.half + 1e-9; u += PROBE)
-      for (let v = -SLEEPER.depth / 2; v <= SLEEPER.depth / 2 + 1e-9; v += PROBE)
+    for (let u = -SLEEPER.half; u <= SLEEPER.half + 1e-9; u += probe)
+      for (let v = -SLEEPER.depth / 2; v <= SLEEPER.depth / 2 + 1e-9; v += probe)
         out.push({ x: x + dx * v - dy * u, y: y + dy * v + dx * u, layer: 0, owner });
   }
   return out;
@@ -185,7 +189,6 @@ function faultsOf(g: readonly Point[], ground: RailGround, seen: { z: number[] }
     const near = path.map((p) => nearestOf(pts, p[0], p[1]));
     const z = heightsOf(path, near, ground);
     seen.z = z; // die Höhen der zuletzt geprüften Linie: Passt sie, ist es die gelegte
-    const onPath = new Map(path.map((p, i) => [keyOf(...p), i]));
     let lastStep = -Infinity;
     path.forEach((p, i) => {
       const own = inG.has(keyOf(...p));
@@ -200,16 +203,21 @@ function faultsOf(g: readonly Point[], ground: RailGround, seen: { z: number[] }
     if (bad.length) return bad;
     // Schienen und Schwellen: jedes Feld unter ihnen ist ein Feld des Bogens oder frei und gleich hoch (mit Einschnitt
     // höher: es wird abgesenkt)
+    // je Feld und Höhe einmal geprüft, je Achtel abgetastet: Die Linie wird beim Laden der Welt oft neu gelegt
     const line = along(curve, path, SPOT_STEP);
-    const done = new Set<string>();
-    for (const m of marks(line)) {
-      const [tx, ty] = texelOf(m.x, m.y);
-      const [cx, cy] = [Math.floor(tx / 8), Math.floor(ty / 8)];
-      const k = keyOf(cx, cy);
-      if (onPath.has(k) || done.has(`${k},${line[m.owner]!.k}`)) continue;
-      done.add(`${k},${line[m.owner]!.k}`);
-      const zo = z[line[m.owner]!.k]!;
-      if (!footOk(ground, cx, cy, zo)) bad.push(nearestOf(pts, line[m.owner]!.x, line[m.owner]!.y));
+    const id = (x: number, y: number) => (x + 4096) * 8192 + (y + 4096);
+    const own = new Set(path.map((p) => id(...p)));
+    const done = new Map<number, boolean>();
+    for (const m of marks(line, 0, TEXEL)) {
+      const [cx, cy] = [Math.round(m.x), Math.round(m.y)];
+      const k = id(cx, cy);
+      if (own.has(k)) continue;
+      const q = line[m.owner]!;
+      const zo = z[q.k]!;
+      const kz = k * 64 + zo + 32;
+      let ok = done.get(kz);
+      if (ok === undefined) done.set(kz, (ok = footOk(ground, cx, cy, zo)));
+      if (!ok) bad.push(nearestOf(pts, q.x, q.y));
     }
     return bad;
   };

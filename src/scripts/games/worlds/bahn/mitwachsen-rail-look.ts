@@ -21,9 +21,9 @@ import { TEXEL, railTexels, type Fine as RailFine } from './mitwachsen-rail-bend
 /** Quader in einem Feld, ohne Lage: x, y (nach vorn), z über dem Boden, Breite, Tiefe, Höhe, Seite, oben, Feinheit */
 type Local = readonly [number, number, number, number, number, number, string, string, Fine?];
 
-const RAIL_Z = 0.06; // Schienen liegen auf den Schwellen
+const RAIL_Z = 0.045; // Schienen liegen auf den Schwellen
 /** Höhe einer Schiene über den Schwellen */
-const RAIL_H = 0.07;
+const RAIL_H = 0.045;
 /** Feinheit je Teil des Gleises */
 export const RAIL_FINE = {
   sleeper: { skin: 'holz' },

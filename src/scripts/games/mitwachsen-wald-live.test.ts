@@ -119,10 +119,10 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
   // liegt das Gleis auf dem Bogen (Felder unter ihm, Punkte der Mittellinie, feine Quader, Schwellen über den Rand,
   // Bahnhof Bär wo nötig an einem anderen Platz; Betten bleiben): vorher 69629636, b3e058ae, 3749fba1, b1a27a12, 7371b94e
   it.each([
-    [7, 'f23e8129'],
+    [7, '63122fee'],
     [16, '39d4447e'],
-    [339, 'f585353c'],
-    [588, 'c59ca0c0'],
+    [339, '56b8cf9a'],
+    [588, '638bc4d4'],
     [861, '82f4463f'],
   ])('Seed %i mit allen Paketen und ganz gebautem Gleis', (seed, print) => {
     expect(printOf(worldOf(seed, CHILD, BUILT))).toBe(print);
@@ -137,7 +137,7 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // 9d311413, ea6a8187), seit Aufgabe C4 mit der Baumrutsche (Startbrett und Rinne fest, das Laubkissen begehbar,
     // rechts des Riesenbaums zwischen Hügel und Ringweg; vorher 71bf916f, 8dff69dd, 689d1c45), seit #175 Aufgabe D2 mit
     // dem Gleis auf dem Bogen (vorher 15525f70, 7d54a2b2)
-    expect(printOf(w)).toBe('d9f98b85');
+    expect(printOf(w)).toBe('969e3ae8');
     expect(printOf(createWorld(861, [...CHILD, WALD_PACK], BUILT))).toBe('3f3b483d');
     expect(printOf(createWorld(1, [...PACKS, WALD_PACK]))).toBe('25430ef1');
     // Lichtung, Eis-, Wolken- und Lava-Welt und die Grotte liegen mit dem Paket wie ohne es
