@@ -1413,3 +1413,46 @@ Kein Budget neu gesetzt (die Welt-Pakete Wolken und Lava trugen das Bogen-Modul 
 - Glitzi fliegt jetzt höchstens gut 11 statt bis 13,2 Felder je s; die längsten Flüge aus der Grotte dauern bis 37,4 s, ein Seed mehr liegt knapp über 30 s (715). Ob länger als 30 s und das ruhigere Tempo so bleiben dürfen, fragt der Zweig den Vater in #175 (offen auch in docs/todo.md).
 - Die Trage-Wölkchen brauchen mit dem sanften An- und Abschweben bis eine halbe Sekunde länger (5,0 und 5,4 s); am Gerät ansehen.
 - D7: Guard ohne Ausnahmeliste (`EXCEPTIONS`, `EXCEPTION_FILES` entfernen), `KNOWN_TURN` (`traktor-tor`) nachbessern, Doku und Abschluss.
+
+### Aufgabe D7: Guard ohne Ausnahmen, Doku und Abschluss (14.12.2026)
+
+Zweig `feat/175-d-7` (gestapelt auf `feat/175-d-6`). Regeln in der Spezifikation, Abschnitt „Fahren auf dem Bogen“ (Modul, Guard), dazu „Glatt fahren“ und „Glitzi fliegt“ (was dort von früher steht).
+
+- **Guard ohne Ausnahmen** (`mitwachsen-bogen-guard.test.ts`): Die Ausnahmeliste (`EXCEPTIONS`), die Liste der Dateien (`EXCEPTION_FILES`) und die eigenen Grenzen (`KNOWN_TURN`) sind entfernt; jede Fahrt muss `MAX_TURN` 0,12 einhalten, jede Datei, die eine Strecke baut, ruft `rememberBend`. Die gewöhnlichen Fahrten kommen aus `RIDES` (`rideJourneys`), eine neue `RideId` ist ohne Zutun dabei. Neuer Test „eine erfundene neue RideId ohne Bogen lässt den Guard scheitern“: ein Fahrzeug `dummy` mit einer Strecke, die nicht eingetragen ist (wie eine, die Feld für Feld führe), ohne Strecke, mit Feldern neben der Strecke; ein Bogen, der nicht aus `roundPath` kommt, wird gar nicht angenommen; mit eingetragener Strecke ist dieselbe `RideId` in Ordnung.
+- **Fahrt der Öffnung des Traktors** (`traktor-tor`, der letzte Eintrag in `KNOWN_TURN`, 0,259 je Bild aus der Grotte in Seed 233): Ihre engsten Bögen (0,35 bis 1 Feld, am Grottenbett und auf dem Waldweg) fährt sie jetzt so langsam, dass sie sich je Bild höchstens um `TURN` 0,085 dreht. Neu im Bogen-Modul `settleSlow`: tastet die Fahrt Bild für Bild ab wie die Fahr-Engine (höchstes Tempo `pace` × 1,1, sanft an und ab, `seen`, `dip`), und wo sie sich je Bild mehr als `TURN` dreht, wird es an der nächsten engen Stelle je Runde um 0,8 langsamer, nie unter `LOWEST` 0,08; zwischen zwei engen Stellen aus `sharpAt` kommt eine in der Mitte dazu, damit das Tempo zwischen ihnen nicht steigt. So langsam wie nötig, nicht langsamer: `lowsAt` (geschätzt über `SPAN`, mit angenommenem Langsamer `GAIT`) senkte die Drehung nur auf 0,212, eine genauere Schätzung (Krümmung über ein Zehntel Feld, wirkliches Tempo aus `seen`) bremste fast jede Stelle bis `LOWEST` (Seed 233 vom Grottenbett 161 s). `lowsAt` bleibt für Glutballon und Flüge (sie halten die Grenze damit).
+- **Totes Glätten entfernt:** `src/lib/games/track.ts` geht nur noch linear von Feld zu Feld (`rollAt` ohne `RAIL`, `SOFT`, Mittel und Kurs aus der Sehne); genutzt bei reduzierter Bewegung des Glutballons und als Ersatz ohne Bogen, den es nicht gibt (das Bild bleibt so nie leer). `src/lib/games/flight.ts` ohne das Flug-Mittel (`smoothAt`, `courseAt`, `courses`); `yawAt` und `bankAt` bleiben und sind jetzt an Proben des Kurses längs eines Bogens aus `roundPath` getestet. Die Grenze `SWING` lebt nur noch im Test `mitwachsen-glide.test.ts`.
+- **Messskript:** `FLY=1 node scripts/measure-ride.ts` misst Glitzis ersten Flug aus der Grotte zum Wolkentor (`&drache=1&bett=hoehle`); mit `&tor=1` liegt Glitzi seit #33 als schlafender Begleiter am Bett, nicht als Tier, das Skript wartete vergeblich.
+- **Welten:** unverändert (keine Lage, keine Strecke ändert sich; nur `slow` der Fahrten der Öffnung des Traktors).
+
+#### Gemessen
+
+- Guard (Seeds 1–20 im tiefen Lauf, 1, 7, 42 und die Regressions-Seeds): alle Fahrten je Bild höchstens 0,12; die Fahrt der Öffnung des Traktors jetzt höchstens `TURN` 0,085 (vorher 0,259).
+- Dauer der Fahrten der Öffnung (`emptyTicks`, je Bett Lichtung, Gletschertal, Grotte, Dampftal, Wolkenbett) über Seeds 1–20 und die Regressions-Seeds: zusammen 1,2 % länger (41 200 → 41 711 Takte, 23 Seeds); 103 von 115 Fahrten unverändert, die übrigen bis 2,6 % länger, nur Seed 233 vom Grottenbett 64,5 → 110,3 s (viele enge Bögen am Grottenbett und auf dem Waldweg). `settleSlow` braucht je Fahrt 0,1 bis 0,3 ms, für Seed 233 vom Grottenbett 4,7 ms (einmal je Welt, beim Bau der Strecke).
+- Bildzeit je Welt (`node scripts/measure-ride.ts` nach dem Build, Seed 1, 2 CPUs mit `taskset -c 0,1`, 960 × 540, Software-WebGL im Container; je ein Lauf im Stand und zwei Fahrten):
+
+| Fahrt (Welt) | 3D im Stand | 3D unterwegs | Median / 95 % (ms) | 2D unterwegs |
+| --- | --- | --- | --- | --- |
+| Zug Bahnhof Bär → Prellbock, eigenes Tempo (`NATURAL=1`, Lichtung und Grotte) | 25,9 Bilder je s | 24,6 | 33,4 / 66,6 | 60,0 (16,7 / 16,7) |
+| Glitzi Grotte → Wolkentor (`FLY=1`) | 43,0 | 31,0–31,2 | 33,3 / 50,0 | – (das Skript misst den Flug nur in 3D) |
+| Funkel, eine Runde (`GRUBE=1`, Glitzergang) | 30,6 | 29,8–29,9 | 33,3 / 33,5–49,9 | 59,9–60,0 (16,7 / 16,8) |
+| Schneeraupe, eine Runde (`RAUPE=1`, Gletschertal) | 37,7 | 35,1 | 33,3 / 33,4 | 59,9–60,0 (16,7 / 16,8) |
+| Eichelgondel, eine Runde (`KRONE=1`, Wald-Welt, 117 Felder, 25,5–25,8 s) | 21,0 | 18,5 | 50,0 / 66,7 | – (nur 3D) |
+
+  Zug, Funkel und Schneeraupe wie nach D2 bis D4 (24,6–25,0; 29,8–30,1; 35,1). Die Wald-Welt ist in 3D die schwerste: schon im Stand 21 Bilder je s. Gleich gegen gleich vor #175 (Stand nach #168 C5, `da5f902`, dasselbe Skript): im Stand 21,0, unterwegs 18,6–18,8 Bilder je s, Median 50 ms; #175 hat die Wald-Welt also nicht langsamer gemacht. Bei Aufgabe 6 (#147, vor Riesenbaum, Lichterkette, Äpfeln, Seil und Masten aus #161 und #168) fuhr die Gondel noch mit 28,4 Bilder je s.
+
+#### Töne dieser Aufgabe
+
+Keine neuen, keine geändert.
+
+#### Budget
+
+Kein Budget neu gesetzt (Code fällt weg; Bundles und Vorab-Speicher misst die Pipeline).
+
+#### Tests
+
+`mitwachsen-bogen-guard.test.ts` (ohne Ausnahmen, „eine erfundene neue RideId ohne Bogen lässt den Guard scheitern“, „jede Datei, die eine Strecke baut, trägt sie im Bogen-Modul ein (ohne Ausnahme)“), `bend.test.ts` („Tempo an den engsten Bögen: settleSlow (#175 D7)“), `track.test.ts` („Feld für Feld im Bild“), `flight.test.ts` („Flugstrecke: Kurs und Neigung aus dem Bogen“), `mitwachsen-glide.test.ts`; die Tests der Öffnung (`mitwachsen-specht-strecke-*.test.ts`, `mitwachsen-specht.test.ts`) unverändert grün.
+
+#### Offen
+
+- Die Fahrt der Öffnung vom Grottenbett in Seed 233 dauert jetzt etwa 110 s; am Gerät ansehen (offen auch in docs/todo.md).
+- Wald-Welt in 3D mit Software-WebGL 18,5 statt 28,4 Bilder je s (seit #161/#168, nicht durch #175): am Gerät ansehen, ob es ruckelt; sonst die Krone und die Lichterkette zusammenfassen (offen auch in docs/todo.md).

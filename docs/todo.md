@@ -8,7 +8,7 @@
 
 ## Später
 
-- [ ] Alle Fahrzeuge so natürlich wie der Traktor (#175):
+- [x] Alle Fahrzeuge so natürlich wie der Traktor (#175, D1 bis D7 umgesetzt; offen nur die Punkte „Offen aus …“):
   - [x] D1 Gemeinsames Bogen-Modul `src/lib/games/bend.ts`, Traktor, Glutballon, Topfboot, Hebekran, Eichelgondel und Seilzug darauf, Guard `mitwachsen-bogen-guard.test.ts` mit Ausnahmeliste
   - [x] D2 Höhlenbahn auf dem Bogen, Gleis als feines Modell (2D und 3D), ohne feste Fahrdauer (`docs/games/waldwelt.md`, Aufgabe D2)
   - [x] Antwort des Vaters zu D2 (#175, 14.12.2026, https://github.com/mitwachsen-spiele/weltenbummler/issues/175#issuecomment-7690792216): **A, so lassen.** Der Zug bremst in Bögen wie der Traktor, Fahrten dauern länger (ganze Linie etwa 31–58 s), die Guard-Grenze bleibt 0,12
@@ -23,9 +23,10 @@
   - [ ] Offen aus D5: Regenbogenrutsche dauert 8,1 s statt 6,5 s (enger Bogen am Ostrand des Bergs) und die Baumrutsche schwingt jetzt zur Seite; am Gerät ansehen
   - [x] D6 Flüge und Wolkenwelt auf dem Bogen: alle Flüge Glitzis (auch zum Fuß der Treppe, Festfahrt mit Kreis statt Raute), Glitzerblase und Trage-Wölkchen fahren auf dem gemeinsamen Bogen-Modul (`flyLine`), das Bild liest den Bogen; der Glutballon bremst in engen Kurven (aus `KNOWN_TURN`); `EXCEPTIONS` leer; Reittiere gibt es keine (`docs/games/waldwelt.md`, Aufgabe D6)
   - [ ] Offen aus D6 (Frage an den Vater in #175): Glitzi fliegt höchstens gut 11 statt bis 13,2 Felder je s (`pace` 1,01, mehr lässt der Guard mit 0,6 Feldern je Bild nicht zu), Flüge aus der Grotte bis 37,4 s (Seed 80), neu über 30 s Seed 715 (31,5 s); die Trage-Wölkchen brauchen bis 0,5 s länger (5,0 und 5,4 s); am Gerät ansehen
-  - [ ] D7: Guard ohne Ausnahmeliste, `KNOWN_TURN` (`traktor-tor`) nachbessern, Doku und Abschluss
-  - [ ] Grenzen `KNOWN_TURN` abbauen: Fahrt der Öffnung des Traktors in engen Gängen (bis 0,26 je Bild), Glutballon bei Öffnung und Festfahrt ohne Langsamer in Kurven
-  - [ ] D7 Guard ohne Ausnahmen
+  - [x] D7 Guard ohne Ausnahmen (Ausnahmeliste, Liste der Dateien und `KNOWN_TURN` entfernt; ein Test mit einer erfundenen `RideId` ohne Bogen zeigt, dass er scheitert), Fahrt der Öffnung des Traktors an ihren engsten Bögen Bild für Bild abgetastet langsamer (`settleSlow`), totes Glätten in `track.ts` und `flight.ts` entfernt, Doku und Bildzeit je Welt (`docs/games/waldwelt.md`, Aufgabe D7)
+  - [x] Grenzen `KNOWN_TURN` abgebaut: Glutballon seit D6, Fahrt der Öffnung des Traktors seit D7
+  - [ ] Offen aus D7: Wald-Welt in 3D mit Software-WebGL (Container, 2 CPUs) 18,5 Bilder je s im Median 50 ms, im Stand 21 (bei Aufgabe 6 noch 28,4; seit #161/#168, vor #175 gleich gemessen 18,6–18,8): am Gerät ansehen, sonst Krone und Lichterkette in weniger Teile fassen
+  - [ ] Offen aus D7: Die Fahrt der Öffnung vom Grottenbett in Seed 233 dauert jetzt etwa 110 statt 65 s (viele enge Bögen auf dem Waldweg und am Grottenbett, dort kriecht der Traktor); alle anderen Fahrten der Öffnung über Seeds 1–20 und die Regressions-Seeds höchstens 2,6 % länger. Am Gerät ansehen
 
 - [ ] Teststufe (vorerst zurückgestellt)
 - [ ] Content-Security-Policy

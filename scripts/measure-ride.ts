@@ -6,7 +6,8 @@
 // (`World3D.stats` in mitwachsen-3d.ts) und Bilder mit Loch (ein Stück um das Ziel fehlt noch). Dazu ein Lauf im Stand.
 // Aufruf: `node scripts/measure-ride.ts` (mit `taskset -c 0,1` auf 2 CPUs wie gates:ci). Ergebnis als Tabelle;
 // die Zahlen stehen in der Spec (Abschnitt „Tok und die Bahn“, Messen). Mit `FLY=1` statt des Zugs Glitzis Flug aus der
-// Grotte bis zum Wolkenbett (#65, `?entwickler=wolken&tor=1&bett=hoehle`, Seed 1, sein eigenes Tempo), dazu ein Lauf
+// Grotte zum Wolkentor (#65, erster Flug, `?entwickler=wolken&drache=1&bett=hoehle`, Seed 1, sein eigenes Tempo; bis #175 D7
+// mit `&tor=1` bis zum Wolkenbett, dort liegt Glitzi seit #33 als Begleiter schlafend und nicht als Tier), dazu ein Lauf
 // im Stand; `SPEEDS` zählt dann nicht. Mit `KRONE=1` eine Runde der Eichelgondel der Wald-Welt (#147 Aufgabe 6,
 // `?entwickler=wald,fahrt`, Seed 1, ihr eigenes Tempo): dazu die Länge der Runde in Feldern (Felder, über die die Figur
 // in den Regeln fährt) und ihre Dauer; ebenso mit einem Lauf im Stand. Mit `NATURAL=1` fährt der Zug sein eigenes
@@ -164,7 +165,7 @@ async function finish(page: Page) {
 
 /** Glitzis Flug (`FLY`): aufwachen, ihn wecken, aufsitzen, fliegen bis zum Absteigen (bzw. im Stand warten), Messwerte */
 async function flight(page: Page, still: boolean, stillMs: number) {
-  await page.goto(`${BASE}/?entwickler=wolken&tor=1&bett=hoehle`);
+  await page.goto(`${BASE}/?entwickler=wolken&drache=1&bett=hoehle`);
   await page.waitForSelector(SETTLED, { timeout: 60_000 });
   const ok = page.getByRole('button', { name: /Verstanden/ });
   if (await ok.isVisible()) await ok.click();
@@ -417,7 +418,7 @@ try {
           : KRONE
             ? { fahrt: v ? 'Eichelgondel, eine Runde' : 'Stand', ...(await gondel(page, !v, 12_000)) }
             : FLY
-              ? { flug: v ? 'Glitzi Grotte → Wolkenbett' : 'Stand', ...(await flight(page, !v, 12_000)) }
+              ? { flug: v ? 'Glitzi Grotte → Wolkentor' : 'Stand', ...(await flight(page, !v, 12_000)) }
               : { tempo: v === OWN ? 'eigenes' : v ? `${v} Felder/s` : 'Stand', ...(await run(page, v, 12_000)) },
     );
     await ctx.close();
