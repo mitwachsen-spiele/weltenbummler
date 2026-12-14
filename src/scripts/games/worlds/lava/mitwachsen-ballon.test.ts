@@ -297,7 +297,7 @@ describe('Glutballon: Strecke und Halte', () => {
       // in Kurven knapp 6 bis gut 7 Felder des Bogens je s (seit D6 gemessen über Seeds 1–300 und die
       // Regressions-Seeds 6,03 bis 7,13, im Mittel 6,42)
       const b = bendOf(r)!;
-      expect(r.seen).toEqual(paced(b.curve, b.arcs, sharpAt(b.curve, b.arcs)));
+      expect(r.seen).toEqual(paced(b.curve, b.arcs, sharpAt(b.curve, b.arcs), 0, undefined, EASE));
       const seen = r.seen!.at(-1)!;
       const { all, base } = flightTicks(r);
       expect(base).toBeGreaterThanOrEqual(BALLON_SPEC.ticks[0]);

@@ -23,7 +23,7 @@ import {
   type Laid,
   type Square,
 } from './bend';
-import { GAIT, SLOW, ramp } from './ramp';
+import { GAIT, SLOW } from './ramp';
 
 /** Ein Feld (x, y) */
 type Point = Square;
@@ -122,8 +122,10 @@ export function downhillStair(
  * `paced`) und die engen Stellen `slow` (`sharpAt`; weich langsamer über `width` Felder, sonst `SLOW_WIDTH`), `hitch`: so weit fährt
  * das Zugtier oder die Spitze vor dem Sitz, `wide`: Bögen mindestens so weit fährt es ohne Langsamer an engen Stellen;
  * die engen Stellen dichter (`denseAt`, wie Funkel), an sehr engen tiefer langsamer (`lowAt`); mit `ease` (sanft an und
- * ab über so viele Felder, `RideRoute.ease`) nah an den Halten nur so viel langsamer, wie dem sanften Anfahren fehlt;
- * `step`: so weit fährt es je Bild bei vollem Tempo (sein Tempo je Takt halb, sonst `FRAME_STEP`)
+ * ab über so viele Felder, `RideRoute.ease`) nah an den Halten nur so viel langsamer, wie dem sanften Anfahren fehlt
+ * (seit #187 E1 für jede Fahrt im Bogen-Modul: `paced` mit `ease`, und die Engine nimmt vom sanften Ankommen und dem
+ * Langsamer an engen Stellen das Langsamere, `brake` in ramp.ts); `step`: so weit fährt es je Bild bei vollem Tempo
+ * (sein Tempo je Takt halb, sonst `FRAME_STEP`)
  */
 export function paceOf(
   laid: Pick<Laid, 'curve' | 'arcs'>,
@@ -134,13 +136,11 @@ export function paceOf(
   step = FRAME_STEP,
 ) {
   const sharp = denseAt(sharpAt(laid.curve, laid.arcs, hitch, wide));
-  const seen = paced(laid.curve, laid.arcs, sharp, hitch, step);
-  // nah an den Halten fährt es ohnehin sanft an und ab (`ramp`): dort nur so viel langsamer, wie noch fehlt
-  const n = laid.arcs.length - 1;
-  const easy = (i: number) => ramp(i < n / 2 ? i + 1 : i - 1, n, ease);
-  const kept = sharp.map((i) => ({ i, low: lowAt(laid, i, hitch, step) / easy(i) })).filter((k) => k.low < 1);
-  const slow = kept.map((k) => k.i);
-  const low = kept.map((k) => k.low);
+  const seen = paced(laid.curve, laid.arcs, sharp, hitch, step, ease);
+  // nah an den Halten fährt es ohnehin sanft an und ab (`ramp`): Die Engine nimmt davon und vom Langsamer hier das
+  // Langsamere (`brake`), so ist es dort nur so viel langsamer, wie noch fehlt
+  const slow = sharp;
+  const low = sharp.map((i) => lowAt(laid, i, hitch, step));
   return {
     seen,
     ...(slow.length && { slow: { at: slow, width, ...(low.some((l) => l < SLOW) && { low }) } }),

@@ -310,7 +310,7 @@ function build(world: World, bett: RegionId, halt: Point): RideRoute | null {
   if (!plate.length) return null;
   const hold = plate.reduce((best, i) => (cheb(path[i]!, mid) < cheb(path[best]!, mid) ? i : best), plate[0]!);
   const slow = sharpAt(curve, arcs);
-  const seen = paced(curve, arcs, slow);
+  const seen = paced(curve, arcs, slow, EASE);
   const r: RideRoute = {
     path,
     stops: { home: seat, out: halt },

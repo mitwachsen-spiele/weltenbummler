@@ -16,7 +16,7 @@
 import { arcAt, cellsAlong, isRound, radiusOf, roundPath, type Curve, type CurvePoint, type Spot } from './curve';
 import { wrap } from './facing';
 import { Heap } from './heap';
-import { GAIT, SLOW, dip } from './ramp';
+import { GAIT, SLOW, brake, dip, ramp } from './ramp';
 
 /** Ein Feld (x, y) */
 export type Square = readonly [x: number, y: number];
@@ -316,7 +316,12 @@ export function sharpAt(c: Curve, arcs: readonly number[], hitch = 0, wide = WID
  * Je Feld so viel, dass es sich je Bild höchstens um `TURN` dreht, mit dem Langsamer an den engen Stellen (`slow`,
  * `dip`) zusammen; weich über `PACE_REACH` Felder ringsum. `hitch`: So weit fährt das Zugfahrzeug vor dem Anhänger,
  * auch wo es gerade dreht, hin wie zurück, fährt das Gespann langsam. `step`: so weit fährt es je Bild bei vollem Tempo
- * (sonst `FRAME_STEP`; der Rodelreifen mit 6 Feldern je s weniger, #175 D4). Das Bild liest die Lage weiter aus `arcs`
+ * (sonst `FRAME_STEP`; der Rodelreifen mit 6 Feldern je s weniger, #175 D4). Das Bild liest die Lage weiter aus `arcs`.
+ * `ease`: über so viele Felder fährt es an Start und Ziel sanft an und ab (`RideRoute.ease`, `ramp`). Dort zählt vom
+ * sanften Ankommen und dem Langsamer der Kurve nur das Langsamere (#187 E1, wie `brake` in der Engine): Das weiche
+ * Langsamer um eine enge Kurve kurz vor dem Halt reicht nicht mehr malgenommen bis an den Halt (der Zug kroch so nach
+ * der letzten Kurve vor dem Bahnsteig mit einem Bruchteil von `CRAWL` ein); je Feld bleibt es so langsam, wie die Kurve
+ * dort verlangt. `lead`: so viele Felder liegen in der Strecke noch vor dem Bogen (Glitzis senkrechter Aufstieg, `flyLine`)
  */
 export function paced(
   c: Curve,
@@ -324,27 +329,41 @@ export function paced(
   slow: readonly number[],
   hitch = 0,
   step = FRAME_STEP,
+  ease?: number,
+  lead = 0,
 ): number[] {
   const n = arcs.length - 1;
-  const want = Array.from({ length: n }, (_, i) => {
-    let turn = 0;
-    for (
-      let s = Math.max(SPAN, arcs[i]! - SPAN - hitch);
-      s <= Math.min(c.length, arcs[i + 1]! + SPAN + hitch);
-      s += 0.1
-    )
-      turn = Math.max(turn, turnAt(c, s));
-    const need = turn > 0 ? Math.min(1, TURN / ((turn / SPAN) * step)) : 1; // Anteil des Tempos, den die Kurve erlaubt
-    const g = Math.max(1 / GAIT, Math.min(1, need / dip(i + 0.5, slow, SLOW_WIDTH)));
-    return 1 / g;
-  });
+  // Anteil des Tempos aus dem sanften An- und Abfahren auf dem Feld `i`: das größte von einem Feld davor bis ans Ende des
+  // Felds danach (die Engine nimmt `ramp` am Anfang eines Takts, so weit fährt sie je Takt höchstens; nah am Halt fällt
+  // `ramp` auf einem Feld schnell, die Mitte des Felds allein versprach dort zu wenig)
+  const arrive = (i: number) => Math.max(ramp(lead + i - 1, lead + n, ease), ramp(lead + i + 2, lead + n, ease));
+  // je Feld: wie viel langsamer im Bild, wenn die Engine schon `slow` (das Langsamere mit `arrive`, `own`) bremst
+  const wanted = (own: boolean) =>
+    Array.from({ length: n }, (_, i) => {
+      let turn = 0;
+      for (
+        let s = Math.max(SPAN, arcs[i]! - SPAN - hitch);
+        s <= Math.min(c.length, arcs[i + 1]! + SPAN + hitch);
+        s += 0.1
+      )
+        turn = Math.max(turn, turnAt(c, s));
+      const need = turn > 0 ? Math.min(1, TURN / ((turn / SPAN) * step)) : 1; // Anteil des Tempos, den die Kurve erlaubt
+      const d = dip(i + 0.5, slow, SLOW_WIDTH);
+      const g = Math.max(1 / GAIT, Math.min(1, need / (own ? brake(arrive(i), d) : d)));
+      return 1 / g;
+    });
+  const want = wanted(false);
   const near = want.map((_, i) => Math.max(...want.slice(Math.max(0, i - PACE_REACH), i + PACE_REACH + 1)));
   const soft = near.map((_, i) => {
     const part = near.slice(Math.max(0, i - PACE_REACH), i + PACE_REACH + 1);
     return part.reduce((a, b) => a + b, 0) / part.length;
   });
+  // nah an Start und Ziel: im Bild Tempo `arrive / max(1, arrive · soft)`, also das Langsamere von sanftem Ankommen und
+  // weichem Langsamer der Kurve; je Feld mindestens so langsam, wie die Kurve dort mit der Engine zusammen verlangt
+  const own = ease ? wanted(true) : want;
+  const kept = ease ? soft.map((v, i) => Math.max(1, own[i]!, v * arrive(i))) : soft;
   const out = [0];
-  for (let i = 0; i < n; i++) out.push(out[i]! + (arcs[i + 1]! - arcs[i]!) * soft[i]!);
+  for (let i = 0; i < n; i++) out.push(out[i]! + (arcs[i + 1]! - arcs[i]!) * kept[i]!);
   return out;
 }
 
@@ -389,12 +408,18 @@ export const FRAMES = 2;
  * in engen Kurven langsamer (`sharpAt` mit Halbmesser bis `step / TURN`, höchstens `WIDE`; `paced` und `lowsAt` mit
  * `step` Feldern je Bild bei vollem Tempo), die Felder darunter für
  * die Regeln. `hover`: So viele Felder steigt er am Anfang senkrecht auf, ohne vom Fleck zu kommen (das erste Feld so
- * oft mehr, die Stelle auf dem Bogen bleibt 0, im Tempo je ein Feld). Undefined, wenn `bendLine` keine Linie findet
+ * oft mehr, die Stelle auf dem Bogen bleibt 0, im Tempo je ein Feld). `ease`: sanft an und ab über so viele Felder
+ * (`RideRoute.ease` des Flugs, für `paced`). Undefined, wenn `bendLine` keine Linie findet
  */
 export function flyLine(
   g: readonly Square[],
   faults: Faults,
-  { hover = 0, step = FRAME_STEP, cap }: { hover?: number; step?: number; cap?: readonly number[] } = {},
+  {
+    hover = 0,
+    step = FRAME_STEP,
+    cap,
+    ease,
+  }: { hover?: number; step?: number; cap?: readonly number[]; ease?: number } = {},
 ): Flown | undefined {
   const laid = bendLine(g, faults, undefined, cap);
   if (!laid) return undefined;
@@ -402,9 +427,9 @@ export function flyLine(
   // eng ist eine Kurve, in der es sich bei vollem Tempo je Bild mehr als `TURN` drehte (höchstens `WIDE`): Die langsame
   // Glitzerblase fährt um Bögen, vor denen Glitzi bremst, ohne langsamer zu werden
   const slow = sharpAt(curve, arcs, 0, Math.min(WIDE, step / TURN));
-  const seen = paced(curve, arcs, slow, 0, step);
-  const low = lowsAt(curve, arcs, slow, step);
   const n = Math.max(0, Math.round(hover));
+  const seen = paced(curve, arcs, slow, 0, step, ease, n);
+  const low = lowsAt(curve, arcs, slow, step);
   if (!n) return { curve, path, arcs, seen, slow, low };
   const [x, y] = path[0]!;
   return {
@@ -520,7 +545,11 @@ export const PROBE = 0.05;
  * - `jump`: weitester Sprung der Lage von einem Bild zum nächsten (Felder);
  * - `back`: weitester Schritt zurück längs des Bogens (Felder; eine Fahrt geht nie zurück);
  * - `climb`: größte Änderung der Höhe von einem Bild zum nächsten (Blöcke, `heightOfBend`; 0 ohne Weg in die Höhe);
- * - `start`, `end`: Änderung der Höhe im ersten und im letzten Bild (sanft an und ab: deutlich unter `climb`)
+ * - `start`, `end`: Änderung der Höhe im ersten und im letzten Bild (sanft an und ab: deutlich unter `climb`);
+ * - `arrive`: Einfahrt (#187 E1), so viele Bilder am Ende der Fahrt kommt es im Bild (Weg und Höhe je Bild) langsamer
+ *   voran als halb so schnell wie gewöhnlich (der Median aller Bilder), ohne dass ein Bogen das verlangt (es dreht sich
+ *   je Bild weniger als `ARRIVE_TURN`): wie lange es nach der letzten Kurve in den Halt kriecht. Langsam in einer engen
+ *   Kurve (der Bogen, die Schleife einer Festfahrt) ist keine Einfahrt, das regelt `TURN`
  */
 export type Motion = {
   kink: number;
@@ -531,7 +560,15 @@ export type Motion = {
   climb: number;
   start: number;
   end: number;
+  arrive: number;
 };
+
+/**
+ * So langsam (Anteil des gewöhnlichen Tempos im Bild) und so wenig drehend (Bogenmaß je Bild, die Hälfte von `TURN`:
+ * Der Bogen erlaubte doppelt so schnell) zählt ein Bild am Ende der Fahrt zur Einfahrt (`Motion.arrive`)
+ */
+export const ARRIVE_SLOW = 0.5;
+export const ARRIVE_TURN = TURN / 2;
 
 /**
  * Misst die Fahrt auf dem Bogen `b`, deren Bilder an den Fortschritten `frames` stehen (Felder der Strecke, je Bild
@@ -544,18 +581,29 @@ export function motionOf(b: Bend, frames: readonly number[], back = false): Moti
     kink = Math.max(kink, Math.abs(wrap(c.at(Math.min(s, c.length)).yaw - c.at(s - PROBE).yaw)));
   let [turn, jump, behind] = [0, 0, 0];
   let last: (CurvePoint & { s: number }) | undefined;
+  const moves: number[] = [];
+  const turns: number[] = [];
   for (const p of frames) {
     const s = arcOfBend(b, p, back);
     const q = { ...c.at(s), s };
     if (last) {
       const moved = Math.hypot(q.x - last.x, q.y - last.y);
+      const turned = moved > 1e-9 ? Math.abs(wrap(q.yaw - last.yaw)) : 0;
+      moves.push(moved);
+      turns.push(turned);
       jump = Math.max(jump, moved);
-      if (moved > 1e-9) turn = Math.max(turn, Math.abs(wrap(q.yaw - last.yaw)));
+      turn = Math.max(turn, turned);
       behind = Math.max(behind, back ? q.s - last.s : last.s - q.s);
     }
     last = q;
   }
   const rise = frames.slice(1).map((p, i) => Math.abs(heightOfBend(b, p, back) - heightOfBend(b, frames[i]!, back)));
+  // Einfahrt: im Bild voran je Bild (Weg und Höhe), vom Ende her die Bilder langsamer als halb so schnell wie gewöhnlich,
+  // bis zum letzten, in dem ein Bogen das Langsamer verlangt
+  const ahead = moves.map((m, i) => m + (rise[i] ?? 0));
+  const usual = [...ahead].sort((x, y) => x - y)[Math.floor(ahead.length / 2)] ?? 0;
+  let arrive = 0;
+  for (let k = ahead.length - 1; k >= 0 && ahead[k]! < ARRIVE_SLOW * usual && turns[k]! < ARRIVE_TURN; k--) arrive++;
   return {
     kink,
     radius: kink > 0 ? PROBE / kink : Infinity,
@@ -565,5 +613,6 @@ export function motionOf(b: Bend, frames: readonly number[], back = false): Moti
     climb: Math.max(0, ...rise),
     start: rise[0] ?? 0,
     end: rise.at(-1) ?? 0,
+    arrive,
   };
 }

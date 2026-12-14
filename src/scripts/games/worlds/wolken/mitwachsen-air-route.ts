@@ -57,7 +57,7 @@ export function airRoute(
   const at = (k: number) => flightPath(points.slice(0, k + 1)).length - 1;
   const span = narrow && ([at(narrow[0]), at(narrow[1])] as const);
   const cap = span && capsOf(stair.length, (i) => i >= span[0] && i <= span[1]).map((c) => Math.max(LOOP_WIN, c));
-  const f = flyLine(stair, airFaults(world, stair), { hover, step: STEP, ...(cap && { cap }) });
+  const f = flyLine(stair, airFaults(world, stair), { hover, step: STEP, ease: EASE, ...(cap && { cap }) });
   if (!f) return null;
   const { path } = f;
   const r: RideRoute = {

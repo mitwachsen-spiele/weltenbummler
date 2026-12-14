@@ -18,7 +18,7 @@ import { digSpot, haltOf as haltOfDig } from './mitwachsen-dig';
 import { gangOf } from './mitwachsen-gang';
 import { bendFor, motionOf } from '../../../../lib/games/bend';
 import { arcAt } from '../../../../lib/games/curve';
-import { GAIT, dip, gait, ramp } from '../../../../lib/games/ramp';
+import { GAIT, brake, dip, gait, ramp } from '../../../../lib/games/ramp';
 import { pack } from './index';
 
 const keyOf = ([x, y]: readonly [number, number]) => `${x},${y}`;
@@ -40,7 +40,7 @@ function lapFrames(r: RideRoute): number[] {
   const speed = len / Math.round(r.seen!.at(-1)! / FUNKEL.pace!);
   const out = [0];
   for (let pos = 0; pos < len && out.length < 10_000;) {
-    const v = speed * ramp(pos, len, r.ease) * gait(r.seen, pos) * (r.slow ? dip(pos, r.slow.at, r.slow.width) : 1);
+    const v = speed * gait(r.seen, pos) * brake(ramp(pos, len, r.ease), r.slow ? dip(pos, r.slow.at, r.slow.width) : 1);
     pos = len - pos - v < 1e-6 ? len : pos + v;
     out.push(pos);
   }

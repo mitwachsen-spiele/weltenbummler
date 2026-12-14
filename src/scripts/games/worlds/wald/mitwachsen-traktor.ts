@@ -453,7 +453,7 @@ function routeOf(
   if (!bale) return undefined;
   const keep = new Set([...padOf(home), ...padOf(out), ...path].map((p) => key(...p)));
   const slow = sharpAt(curve, arcs);
-  const seen = paced(curve, arcs, slow);
+  const seen = paced(curve, arcs, slow, EASE);
   const r: RideRoute = {
     path,
     stops: { home, out },

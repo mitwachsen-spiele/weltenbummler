@@ -237,9 +237,10 @@ export function bendOf(
 }
 /**
  * Stelle im Bild je Feld für die Fahr-Engine (`RideRoute.seen`, `paced` im Bogen-Modul): in engen Kurven gestreckt, so
- * dreht er sich je Bild höchstens um `TURN`; der Traktor fährt `HITCH` vor dem Anhänger, auch dort langsam
+ * dreht er sich je Bild höchstens um `TURN`; der Traktor fährt `HITCH` vor dem Anhänger, auch dort langsam. `ease`: über
+ * so viele Felder fährt er sanft an und hält sanft (dort zählt das Langsamere, #187 E1)
  */
-export const paced = (c: Curve, arcs: readonly number[], slow: readonly number[]): number[] =>
-  pacedOn(c, arcs, slow, HITCH);
+export const paced = (c: Curve, arcs: readonly number[], slow: readonly number[], ease?: number): number[] =>
+  pacedOn(c, arcs, slow, HITCH, undefined, ease);
 /** Enge Kurven als Fortschritt auf der Strecke (`sharpAt` im Bogen-Modul), samt `HITCH` davor und dahinter */
 export const sharpAt = (c: Curve, arcs: readonly number[]): number[] => sharpOn(c, arcs, HITCH);

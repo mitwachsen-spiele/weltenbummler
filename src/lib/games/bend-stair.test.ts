@@ -69,9 +69,14 @@ describe('Treppe auf dem Bogen (bend-stair.ts)', () => {
     // weit gerundet: keine tieferen Stellen
     const wide = paceOf(bendStair(L, open)!, 1, 2.4, 3);
     expect(wide.slow?.low).toBeUndefined();
-    // sanft anfahren über die ganze Strecke: keine Stelle mehr nötig
+    // sanft anfahren über die ganze Strecke: Die engen Stellen bleiben (die Engine nimmt davon und vom sanften Anfahren
+    // das Langsamere, `brake`, #187 E1), im Bild ist es dort weniger gestreckt, nie mehr
     const eased = paceOf(tight, 1, 2.4, 5, 100);
-    expect(eased.slow?.at.length ?? 0).toBeLessThan(p.slow!.at.length);
+    expect(eased.slow?.at).toEqual(p.slow!.at);
+    expect(eased.seen.at(-1)!).toBeLessThan(p.seen.at(-1)!);
+    eased.seen.forEach(
+      (v, i) => i && expect(v - eased.seen[i - 1]!).toBeLessThanOrEqual(p.seen[i]! - p.seen[i - 1]! + 1e-9),
+    );
   });
 
   it('eine Runde mehrmals gelegt (`period`): Felder dürfen sich wiederholen, jede Runde gleich geglättet; `more` meldet weitere Stellen', () => {

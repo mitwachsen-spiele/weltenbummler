@@ -14,6 +14,8 @@ import {
   TURN,
   WIDE,
   WINDOW,
+  ARRIVE_SLOW,
+  ARRIVE_TURN,
   arcOfBend,
   bendFor,
   bendLine,
@@ -41,7 +43,7 @@ import {
 } from './bend';
 import { settleSlow } from './bend-settle';
 import { arcAt, cellsAlong, isRound, roundPath, type Curve } from './curve';
-import { dip } from './ramp';
+import { CRAWL, brake, dip, ramp } from './ramp';
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -307,6 +309,47 @@ describe('Tempo in Kurven: turnAt, tightest, sharpAt, paced', () => {
     expect(TURN).toBeLessThan(0.1);
     expect(SLOW_WIDTH).toBe(5);
     void g;
+  });
+
+  it('paced mit ease: nach einer engen Kurve kurz vor dem Ziel nicht bis an den Halt gestreckt (#187 E1)', () => {
+    // eine enge Kurve 6 Felder vor dem Ende, dann gerade: wie die letzte Kurve vor dem Bahnsteig
+    const end = roundPath(
+      [
+        [0, 0],
+        [30, 0],
+        [30, 6],
+      ],
+      1,
+    );
+    const { arcs } = cellsAlong(end);
+    const n = arcs.length - 1;
+    const slow = sharpAt(end, arcs);
+    const plain = paced(end, arcs, slow);
+    const eased = paced(end, arcs, slow, 0, undefined, 5);
+    const d = (s: number[], i: number) => (s[i + 1]! - s[i]!) / (arcs[i + 1]! - arcs[i]!);
+    // ohne ease reicht die Streckung bis ans Ende, mit ease nimmt sie dort ab (die Engine bremst ohnehin, `ramp`)
+    expect(d(plain, n - 1)).toBeGreaterThan(1.2);
+    expect(d(eased, n - 1)).toBeLessThan(d(plain, n - 1));
+    // nie weniger gestreckt als gerade, nie mehr als ohne ease; weit vom Ziel gleich
+    for (let i = 0; i < n; i++) {
+      expect(d(eased, i)).toBeGreaterThanOrEqual(1 - 1e-9);
+      expect(d(eased, i)).toBeLessThanOrEqual(d(plain, i) + 1e-9);
+    }
+    expect(d(eased, 5)).toBeCloseTo(d(plain, 5));
+    // je Feld so langsam, wie die Kurve mit der Engine zusammen verlangt: im Bild höchstens das Tempo, das sie erlaubt
+    for (let i = n - 8; i < n; i++) {
+      let turn = 0;
+      for (let s = Math.max(SPAN, arcs[i]! - SPAN); s <= Math.min(end.length, arcs[i + 1]! + SPAN); s += 0.1)
+        turn = Math.max(turn, turnAt(end, s));
+      const need = turn > 0 ? Math.min(1, TURN / ((turn / SPAN) * 0.4)) : 1;
+      const engine = brake(ramp(i + 0.5, n, 5), dip(i + 0.5, slow, SLOW_WIDTH));
+      expect(engine / d(eased, i)).toBeLessThanOrEqual(Math.max(need, 1 / 2) + 1e-9);
+    }
+    // ohne ease wie bisher
+    expect(paced(end, arcs, slow, 0, undefined, undefined)).toEqual(plain);
+    // `lead`: so viele Felder liegen vor dem Bogen, das sanfte Anfahren ist dann schon vorbei
+    expect(paced(end, arcs, slow, 0, undefined, 5, 40).slice(0, 4)).toEqual(plain.slice(0, 4));
+    expect(CRAWL).toBeLessThan(ARRIVE_SLOW);
   });
 });
 
@@ -594,5 +637,41 @@ describe('motionOf: fährt es natürlich?', () => {
     // rückwärts gefahren: Schritte zum Anfang hin sind vorwärts
     expect(motionOf(k, [20, 15, 10], false).back).toBeCloseTo(5);
     expect(motionOf(k, [0, 5, 10], true).back).toBe(0);
+  });
+
+  it('Einfahrt (#187 E1): wie viele Bilder es am Ende ohne Kurve langsamer als halb so schnell wie gewöhnlich kriecht', () => {
+    const line = roundPath(
+      [
+        [0, 0],
+        [40, 0],
+      ],
+      4,
+    );
+    const l: Bend = { curve: line, arcs: cellsAlong(line).arcs };
+    const run = Array.from({ length: 80 }, (_, i) => i * 0.4); // 0 … 31,6 mit 0,4 je Bild
+    // gleichmäßig bis zum Ende: keine Einfahrt
+    expect(motionOf(l, run).arrive).toBe(0);
+    // danach 20 Bilder mit 0,05 je Bild: 20 Bilder Einfahrt
+    const crawl = [...run, ...Array.from({ length: 20 }, (_, i) => 31.6 + (i + 1) * 0.05)];
+    expect(motionOf(l, crawl).arrive).toBe(20);
+    expect(0.05).toBeLessThan(ARRIVE_SLOW * 0.4);
+    // langsam in einer engen Kurve zählt nicht (das regelt `TURN`): nur die Bilder nach der letzten Kurve
+    const bend = roundPath(
+      [
+        [0, 0],
+        [100, 0],
+        [100, 10],
+      ],
+      0.5,
+    );
+    const c: Bend = { curve: bend, arcs: cellsAlong(bend).arcs };
+    // bis kurz vor die Kurve gewöhnlich, dann langsam durch die Kurve und weiter bis zum Ende
+    const fast = Array.from({ length: 248 }, (_, i) => i * 0.4);
+    const slowFrames: number[] = [];
+    for (let p = fast.at(-1)! + 0.03; p < 104; p += 0.03) slowFrames.push(p);
+    const m = motionOf(c, [...fast, ...slowFrames]);
+    expect(m.turn).toBeGreaterThan(ARRIVE_TURN);
+    expect(m.arrive).toBeGreaterThan(0);
+    expect(m.arrive).toBeLessThan(slowFrames.length - 10);
   });
 });

@@ -365,7 +365,7 @@ function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
   // beginnt die Fahrt mitten auf der Strecke (`Ride.from`), schaut der erste Schritt auch auf die Felder bis zum Start:
   // Liegt der Tunnel schon näher als `WARN`, kommt das „Uh-uh“ gleich
   const first = ride.from !== undefined && ride.pos === ride.from.pos;
-  const v = stepAt(c.r, ride, len) * holdRamp(ride.pos, cap, ride.held, easeOf(c, ride)); // sanft am Halt unterwegs
+  const v = stepAt(c.r, ride, len, holdRamp(ride.pos, cap, ride.held, easeOf(c, ride))); // sanft am Halt unterwegs
   const was = ride.pos;
   ride.pos = goal - ride.pos - v < EPS ? goal : ride.pos + v;
   const warn = tunnelAhead(c, ride, first ? i + 1 - WARN : i + 1, Math.floor(ride.pos + EPS), i);

@@ -76,6 +76,14 @@ const MAX_CLIMB = 0.4;
 const EASED = 1 / 3;
 /** Bilder je Takt (100 ms): 50 ms je Bild wie `TURN` im Bogen-Modul */
 const FRAMES = 2;
+/**
+ * Einfahrt (#187 E1, Wunsch des Vaters vom 14.12.2026): So lange (Bilder zu 50 ms, also 3 s) kriecht es am Ende einer
+ * Fahrt nach der letzten Kurve höchstens in den Halt, langsamer als halb so schnell wie gewöhnlich (`Motion.arrive`):
+ * Es rollt kurz und sanft ein wie der Traktor am Ziel, „höchstens wenige Sekunden“. Gemessen über alle Fahrten in Seeds
+ * 1–20 und den Regressions-Seeds: vor #187 E1 bis 106 Bilder beim Zug (5,3 s), 98 beim Traktor, 294 bei der Festfahrt
+ * des Glutballons; seit E1 höchstens 52 (der Glutballon landet über `EASE` 10 Felder), der Zug höchstens 20
+ */
+const MAX_ARRIVE = 60;
 /** So weit (Felder) darf die sichtbare Spur neben dem gefahrenen Bogen liegen (das Seil im Raster von einem Achtel) */
 const TRACK_TOL = 0.13;
 
@@ -355,6 +363,7 @@ function problemsOf(journeys: readonly Journey[], w: World, seed?: number): stri
         if (m.turn > MAX_TURN) out.push(`${at}: Drehung je Bild ${m.turn.toFixed(3)}`);
         if (m.jump > MAX_JUMP) out.push(`${at}: Sprung je Bild ${m.jump.toFixed(3)}`);
         if (m.back > 1e-9) out.push(`${at}: zurück ${m.back.toFixed(3)}`);
+        if (m.arrive > MAX_ARRIVE) out.push(`${at}: Einfahrt ${m.arrive} Bilder langsamer als halbes Tempo`);
         if (b.lift) {
           if (!(m.climb > 0)) out.push(`${at}: steigt nicht`);
           if (m.climb > MAX_CLIMB) out.push(`${at}: Höhe je Bild ${m.climb.toFixed(3)}`);
@@ -426,7 +435,7 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
     expect(problemsOf(rideJourneys([{ ...dummy, route: () => real }]), w)).toEqual([]);
   });
 
-  it('der Guard schlägt an: ohne Eintrag, mit Haken, ruckiger Weg in die Höhe', () => {
+  it('der Guard schlägt an: ohne Eintrag, mit Haken, ruckiger Weg in die Höhe, Kriechen in den Halt', () => {
     const w = worldFor(SEEDS[0]!);
     const real = vehicle('traktor').route(w, STATE)!;
     // dieselbe Strecke als neues Objekt: nicht im Bogen-Modul eingetragen (eine neue Fahrt ohne Nachweis)
@@ -463,6 +472,14 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
       { ...real, path: [real.path[0]!, real.path[0]!, real.path[0]!], seen: undefined, slow: undefined, ease: 0 },
       liftBend(real.path[0]!, 2, 40),
     );
+    // kriecht am Ende lange ohne Kurve in den Halt (#187 E1): eine langsame Stelle am Ziel, ohne sanftes Ankommen
+    const n = real.path.length - 1;
+    const crawl = rememberBend<RideRoute>(
+      { ...real, ease: 0, both: undefined, slow: { at: [n], width: 30, low: [0.02] } },
+      bendFor(real)!,
+    );
+    expect(problemsOf([{ ...bare, routes: () => [crawl] }], w).some((m) => m.includes('out: Einfahrt'))).toBe(true);
+    expect(problemsOf([{ ...bare, routes: () => [real] }], w).some((m) => m.includes('Einfahrt'))).toBe(false);
     const jerky = problemsOf([{ ...bare, routes: () => [lift] }], w);
     expect(jerky.some((m) => m.includes('Höhe je Bild'))).toBe(true);
     expect(jerky.some((m) => m.includes('sanftes Anziehen'))).toBe(true);

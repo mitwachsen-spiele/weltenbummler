@@ -419,7 +419,7 @@ function build(world: World): RideRoute | null {
   // Tempo je Feld aus dem Bogen (#175 D3, wie Zug und Traktor): im Bild gleichmäßig, in engen Bögen langsamer, so dreht
   // es sich je Bild höchstens um `TURN`; Lok und hinterer Wagen hängen eine Wagenlänge vor und hinter dem Sitz
   const slow = dense(sharpAt(bend.curve, bend.arcs, FUNKEL_HITCH, FUNKEL_WIDE));
-  const seen = paced(bend.curve, bend.arcs, slow, FUNKEL_HITCH);
+  const seen = paced(bend.curve, bend.arcs, slow, FUNKEL_HITCH, undefined, FUNKEL_EASE);
   const r: RideRoute = {
     path,
     stops: { home: seat, out: seat },
