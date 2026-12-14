@@ -346,26 +346,28 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     color: '#eef4fb',
     ferry: true,
   },
-  // Regenbogenrutsche am Regenbogenberg der Wolkenwelt (#26): ein Wolkenpolster gleitet gut 26 Felder in einer Spirale
-  // um den Gipfel hinab, mit 4 Feldern je s etwa 6,5 s (Plan: 6–8 s); Signal G6 → E6 → C6 (hell und abwärts wie der
-  // Rodelreifen, aber eigene Töne)
+  // Regenbogenrutsche am Regenbogenberg der Wolkenwelt (#26): ein Wolkenpolster gleitet in einer Spirale um den Gipfel
+  // hinab (4 Felder je s); seit #175 Aufgabe D5 auf dem gemeinsamen Bogen-Modul in einer geschwungenen Rinne, im engen
+  // Bogen langsamer, ohne feste Dauer (vorher etwa 6,5 s; `ticks` 20 bis 450 halten nur Ausreißer); Signal G6 → E6 → C6
+  // (hell und abwärts wie der Rodelreifen, aber eigene Töne)
   {
     id: 'rutsche',
     gate: 'wolken',
-    ticks: [60, 80],
+    ticks: [20, 450],
     pace: 0.4,
     signal: [1567.98, 1318.51, 1046.5],
     color: '#f7b3c2',
     slide: true,
   },
-  // Obsidianrutsche der Lava-Welt (#96, Aufgabe 10): eine runde Moosmatte gleitet gut 30 Felder vom obersten
-  // Terrassenrand hinab bis an den Rand des Dampftals, mit gut 4 Feldern je s etwa 7 s; Signal E6 → D6 → A5 (abwärts wie
-  // die anderen Rutschen, aber eigene Töne). Ein Spielgerät, keine Rundfahrt; Glitzi sitzt neben der Figur auf der Matte
-  // (`perch`)
+  // Obsidianrutsche der Lava-Welt (#96, Aufgabe 10): eine runde Moosmatte gleitet knapp 30 Felder vom obersten
+  // Terrassenrand hinab bis an den Rand des Dampftals (gut 4 Felder je s); seit #175 Aufgabe D5 auf dem gemeinsamen
+  // Bogen-Modul in einer geschwungenen Rinne, in Bögen langsamer, ohne feste Dauer (vorher etwa 7 s; `ticks` 20 bis 450
+  // halten nur Ausreißer); Signal E6 → D6 → A5 (abwärts wie die anderen Rutschen, aber eigene Töne). Ein Spielgerät,
+  // keine Rundfahrt; Glitzi sitzt neben der Figur auf der Matte (`perch`)
   {
     id: 'obsidian',
     gate: 'lava',
-    ticks: [60, 90],
+    ticks: [20, 450],
     pace: 0.45,
     signal: [1318.51, 1174.66, 880],
     color: '#3a3242',

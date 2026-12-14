@@ -34,6 +34,7 @@ import {
   pondScore,
   slideBodies,
   slideFx,
+  slideRails,
 } from './mitwachsen-spielorte-look';
 import { feastBodies, feastFx } from './mitwachsen-fest-look';
 import { driftBodies, kiteBodies, kitePole } from './mitwachsen-himmel';
@@ -76,7 +77,8 @@ export const view: View2D = {
     cloudstone: blaseDeco,
   },
   ground: () => null,
-  rails: veilBoxes, // Schleier der blassen Brücken
+  // Schleier der blassen Brücken; Rinne der Regenbogenrutsche längs ihres Bogens (#175 Aufgabe D5)
+  rails: (c, x, y, at, world) => veilBoxes(c, x, y, at, world) ?? slideRails(c, x, y, at, world),
   // weicher Fleck unter Trog und Schale (das Gieß-Wölkchen schwebt, die Rückwand ist selbst Wolke)
   foot: (_world, c, x, y) =>
     c.deco === 'cloudtrough' || c.deco === 'cloudbowl' || c.deco === 'rainbowbush' || c.deco === 'cloudtower'

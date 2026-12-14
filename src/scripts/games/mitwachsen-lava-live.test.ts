@@ -85,7 +85,8 @@ describe('mit LAVA_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // Lava-Welt): vorher 7f1737bb; #147 Aufgabe 12 (Platz der Wald-Welt, ohne Paket eine Klippe, Waldbett im Abdruck):
     // vorher 776d65da
     // seit #175 Aufgabe D3 mit dem Platz neben dem offenen Gleis der Grubenbahn (`Lane.part` `room`; vorher 1ad34df2)
-    expect(printOf(w)).toBe('d4d834e1'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 311ec769)
+    // #175 Aufgabe D5: Obsidian- und Regenbogenrutsche auf den Feldern unter ihrem Bogen (vorher d4d834e1)
+    expect(printOf(w)).toBe('ca2393ee'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 311ec769)
     expect(w.worlds).toContain('lava');
     const bare = worldOf(1, PACKS);
     // das Bett der Lava-Welt kennt erst ihr Paket (ohne steht dort ein Ersatz)

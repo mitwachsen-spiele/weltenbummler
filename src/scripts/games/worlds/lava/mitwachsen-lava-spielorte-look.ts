@@ -2,16 +2,20 @@
 // ohne DOM und Three.js. Zahlenstein: runder dunkler Basalt, die Ziffer gedämpft obenauf; steht die Figur darauf, schwebt
 // die Ziffer groß und hell in Vanille über ihr (nie Orange). Säulenorgel: Die Säulen selbst sind Basaltgelände, obenauf
 // ein heller Klangring; die Orgelpfeifen davor und dahinter ragen je eine halbe Stufe über ihre Säule, mit runder Kappe.
-// Obsidianrutsche: flache dunkle Bahn mit Glanzstreifen in Vanille, darauf oben eine runde Moosmatte (mit der Figur
-// gleitet sie hinab), unten ein weiches Mooskissen. Kullerglut: kleine runde warme Steine, der Kern glimmt gedämpft (nie
+// Obsidianrutsche: eine dunkle Rinne mit Glanzstreifen in Vanille und Rand aus grauem Basalt, seit #175 Aufgabe D5 als feines
+// Modell genau längs ihres Bogens (auch schräg über den Rand der Felder, der Boden bleibt aus Blöcken); darauf oben eine
+// runde Moosmatte (mit der Figur gleitet sie auf dem Bogen hinab), unten ein weiches Mooskissen. Kullerglut: kleine runde warme Steine, der Kern glimmt gedämpft (nie
 // offen); hineingelaufen kullert der Stein zwei Felder zur Seite und rollt später zurück (bei reduzierter Bewegung ohne
 // Rollen). Steinmännchen: ein flacher Stein, darauf so viele runde graue Basaltkiesel, wie hineingelaufen wurde (bis
 // drei, die Ziffer erscheint kurz). Töne tief und warm in der C-Pentatonik. Kein Aktionsgold, nichts Begehbares glüht.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Spielorte)
 
+import { BAND_TEXEL, bandTexels, type Strip } from '../../../../lib/games/band-fine';
+import { bendFor } from '../../../../lib/games/bend';
+import { heightUnder, poseOnBend } from '../../../../lib/games/bend-pose';
 import type { Fine, Part } from '../../../../lib/games/front';
-import { SOFT, rollAt } from '../../../../lib/games/track';
-import { LOOK, figureParts, type Point } from '../../../../data/games/mitwachsen';
+import { rollAt } from '../../../../lib/games/track';
+import { LOOK, figureParts } from '../../../../data/games/mitwachsen';
 import { DIGITS } from '../../../../data/games/mitwachsen-digits';
 import { FIGURE_LEGS, dress } from '../../../../data/games/mitwachsen-fine';
 import { LAVA, LAVA_COLORS as C } from '../../../../data/games/worlds/lava/mitwachsen-lava';
@@ -19,6 +23,7 @@ import type { Cell } from '../../mitwachsen-cell';
 import type { RideEvent } from '../../mitwachsen-pack-types';
 import { parked } from '../../mitwachsen-ride-kit';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
+import type { RideRoute } from '../../mitwachsen-rider';
 import { ridePos } from '../../../../lib/games/glide-clock';
 import type { State } from '../../mitwachsen-state';
 import type { Box, DrawDeco } from '../../mitwachsen-view';
@@ -87,12 +92,58 @@ export function pipeBoxes(c: Cell, x: number, y: number): Box[] {
   ];
 }
 
-/** Bahn der Obsidianrutsche: flache dunkle Platte mit einem Glanzstreifen in Vanille */
-export function obsidianBoxes(c: Cell, x: number, y: number): Box[] {
-  return [
-    q(x + 0.04, y + 0.04, c.h, 0.92, 0.92, 0.04, C.obsidian, { skin: 'eisblock' }),
-    q(x + 0.3, y + 0.2, c.h + 0.04, 0.1, 0.5, 0.005, [C.gloss, C.gloss]),
-  ];
+/**
+ * Die Rinne der Obsidianrutsche quer zur Mitte ihres Bogens (#175 Aufgabe D5): blanker Obsidian (Streifen 0), darin ein
+ * schmaler Glanzstreifen in Vanille (Streifen 2), beiderseits ein niedriger Rand aus grauen Basaltkieseln (Streifen 1, `pebble`)
+ */
+export const OBSIDIAN_RINNE: readonly Strip[] = [
+  { from: -0.34, to: 0.34, kind: 0 },
+  { from: -0.12, to: -0.03, kind: 2 },
+  { from: -0.46, to: -0.34, kind: 1 },
+  { from: 0.34, to: 0.46, kind: 1 },
+];
+/** Höhe von Obsidian, Rand und Glanz über dem Boden */
+const RINNE_H = [0.04, 0.09, 0.045] as const;
+const RINNE_FINE: readonly (Fine | undefined)[] = [{ skin: 'eisblock' }, STEIN, undefined];
+
+const rinnes = new WeakMap<object, Map<string, Box[]>>();
+/**
+ * Die Rinne je Feld der Bahn (als "x,y"): Quader im Raster von einem Achtel Feld genau längs des Bogens (`bandTexels`),
+ * über den Rand eines Felds nur auf freien Boden gleicher Höhe (sonst endet sie dort kürzer); je Strecke einmal. Ohne
+ * Bogen leer
+ */
+export function obsidianRinne(world: World): Map<string, Box[]> {
+  const r = obsidianRoute(world);
+  if (!r) return new Map();
+  let out = rinnes.get(r);
+  if (out) return out;
+  out = new Map();
+  const b = bendFor(r);
+  if (b) {
+    const h = (x: number, y: number) => world.cell(x, y).h;
+    const clip = (x: number, y: number, own: readonly [number, number]) => {
+      const c = world.cell(x, y);
+      return !c.solid && (!c.deco || c.deco === 'obsidian') && c.ground !== 'lava' && c.h === h(...own);
+    };
+    bandTexels(b.curve, OBSIDIAN_RINNE, r.path, clip).forEach((list, i) => {
+      const [x, y] = r.path[i]!;
+      out.set(
+        `${x},${y}`,
+        list.map(([col, row, w, d, kind]) => {
+          const t = BAND_TEXEL;
+          const color = kind === 2 ? ([C.gloss, C.gloss] as const) : kind === 1 ? C.pebble : C.obsidian;
+          return q(x + col * t, y + row * t, h(x, y), w * t, d * t, RINNE_H[kind] ?? 0.04, color, RINNE_FINE[kind]);
+        }),
+      );
+    });
+  }
+  rinnes.set(r, out);
+  return out;
+}
+
+/** Bahn der Obsidianrutsche auf einem Feld unter ihrem Bogen: ihr Stück der Rinne (leer ohne Strecke) */
+export function obsidianBoxes(world: World, _c: Cell, x: number, y: number): Box[] {
+  return obsidianRinne(world).get(`${x},${y}`) ?? [];
 }
 
 /** Steinmännchen mit `stage` Steinen (0 … 3): ein flacher Stein, darauf runde graue Kiesel, jeder kleiner */
@@ -115,7 +166,7 @@ export const playDeco: DrawDeco = (_world, c, x, y, at) => {
   if (c.deco === 'lavanum') return numBoxes(c, x, y);
   if (c.deco === 'lavaorgan') return organBoxes(c, x, y);
   if (c.deco === 'lavapipe') return pipeBoxes(c, x, y);
-  if (c.deco === 'obsidian') return obsidianBoxes(c, x, y);
+  if (c.deco === 'obsidian') return obsidianBoxes(_world, c, x, y);
   if (c.deco === 'cairn') return cairnBoxes(c, x, y, turmOf(at.packs, c.note ?? 0));
   return c.deco === 'kullerglut' ? [] : null;
 };
@@ -242,15 +293,19 @@ const PAD: readonly Part[] = dress(
   { [C.stalk[0]]: MOOS },
 );
 
-/** Punkt bei Fortschritt `p` auf der Bahn: glatt durch die Felder, die Höhe linear; mit der Figur in Fahrtrichtung */
-function along(path: readonly Point[], p: number, world: World, reduced: boolean, riding: boolean) {
-  const i = Math.max(0, Math.min(path.length - 2, Math.floor(p)));
-  const [a, b] = [path[i]!, path[i + 1]!];
-  const f = Math.max(0, Math.min(1, p - i));
-  const [ha, hb] = [world.cell(...a).h, world.cell(...b).h];
-  const { x, y, dir, yaw } = rollAt(path, Math.max(0, Math.min(path.length - 1, p)), { width: SOFT, reduced });
-  const z = ha + (hb - ha) * f;
-  return riding && yaw !== undefined ? { x, y, z, dir, yaw } : { x, y, z, dir: riding ? dir : ('s' as const) };
+/**
+ * Punkt bei Fortschritt `p` auf der Bahn, genau auf ihrem Bogen (#175 Aufgabe D5: dem gemeinsamen Bogen-Modul,
+ * `poseOnBend`), Höhe aus dem Boden darunter (`heightUnder`, weich über die Stufen der Terrassen); mit der Figur
+ * (`riding`) in Fahrtrichtung mit stufenlosem Kurs (nicht bei reduzierter Bewegung), sonst nach Süden. Ohne Bogen (gibt
+ * es nicht) von Feld zu Feld
+ */
+function along(r: RideRoute, p: number, world: World, reduced: boolean, riding: boolean) {
+  const q = Math.max(0, Math.min(r.path.length - 1, p));
+  const b = bendFor(r);
+  const pose = b ? poseOnBend(b, q) : rollAt(r.path, q, { reduced: true });
+  const z = heightUnder((x, y) => world.cell(x, y).h, pose.x, pose.y);
+  if (!riding) return { x: pose.x, y: pose.y, z, dir: 's' as const };
+  return { x: pose.x, y: pose.y, z, dir: pose.dir, ...(!reduced && pose.yaw !== undefined && { yaw: pose.yaw }) };
 }
 
 /**
@@ -278,7 +333,7 @@ function slideBodies(state: State, world: World, at: RideAt): RideBody[] {
     p = ridePos(ride, at);
     if (at.reduced) p = Math.floor(ride.pos);
   }
-  const spot = along(r.path, p, world, at.reduced, !!ride);
+  const spot = along(r, p, world, at.reduced, !!ride);
   const kind = ride ? 'figur' : 'leer';
   return [
     pad,

@@ -47,6 +47,8 @@ import { pisteOf } from './worlds/eis/mitwachsen-cat-look';
 import { rinneOf } from './worlds/eis/mitwachsen-tube-look';
 import type { Route } from './worlds/eis/mitwachsen-sled-route';
 import { shaftOf } from './worlds/wald/mitwachsen-seilzug';
+import { obsidianRinne } from './worlds/lava/mitwachsen-lava-spielorte-look';
+import { slideRinne } from './worlds/wolken/mitwachsen-spielorte-look';
 
 /** Alle Welt-Pakete, wie im Spiel; Gleis gebaut und Gang gegraben, damit jedes Fahrzeug eine Strecke hat */
 const ALL = [...PACKS, BAHN_PACK, GRUBE_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK];
@@ -93,8 +95,6 @@ const TRACK_TOL = 0.13;
  * (flight.ts). Jede Aufgabe von #175 streicht ihre Einträge; D7 leert die Liste
  */
 const EXCEPTIONS: Readonly<Record<string, string>> = {
-  rutsche: 'D5 Regenbogenrutsche',
-  obsidian: 'D5 Obsidianrutsche',
   baumrutsche: 'D5 Rutsche am Riesenbaum',
   blase: 'D6 Glitzerblase',
   wolken: 'D6 Glitzis Flüge',
@@ -186,6 +186,10 @@ const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRout
           best = Math.min(best, Math.hypot(x - at.x, y - at.y));
     return best;
   },
+  // Obsidianrutsche (D5): die Rinne (`obsidianRinne`, Quader je Feld der Bahn); die nächste Mitte eines Texels zum Bogen
+  obsidian: (w, b, p) => nearestBox(obsidianRinne(w), b, p),
+  // Regenbogenrutsche (D5): die Rinne (`slideRinne`, Quader je Feld der Bahn); die nächste Mitte eines Texels zum Bogen
+  rutsche: (w, b, p) => nearestBox(slideRinne(w), b, p),
   krone: (w, b, p) => {
     const rope = ropeAt(w, p)!;
     const at = b.curve.at(arcAt(b.arcs, p));
@@ -197,6 +201,17 @@ const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRout
     return Math.hypot(s.at[0] - at.x, s.at[1] - at.y) + (b.lift && b.lift > 0 ? 0 : 1);
   },
 };
+
+/** Abstand (Felder) vom Bogen bei Fortschritt `p` zur nächsten Mitte eines Texels der Quader `boxes` (je Feld "x,y") ringsum */
+function nearestBox(boxes: ReadonlyMap<string, readonly Box[]>, b: Bend, p: number): number {
+  const at = b.curve.at(arcAt(b.arcs, p));
+  let best = Infinity;
+  for (let dy = -2; dy <= 2; dy++)
+    for (let dx = -2; dx <= 2; dx++)
+      for (const [x, y] of boxCentres(boxes.get(`${Math.round(at.x) + dx},${Math.round(at.y) + dy}`) ?? []))
+        best = Math.min(best, Math.hypot(x - at.x, y - at.y));
+  return best;
+}
 
 /** So weit (Felder) liegt jede Kufe der Schneespur neben dem Bogen (Mitte der Streifen `RUNNERS`) */
 const RUNNER = (RUNNERS[1]!.from + RUNNERS[1]!.to) / 2;
@@ -290,12 +305,10 @@ const ends = (r: RideRoute, v: Vehicle): End[] => (r.loop || r.oneway || v.spec.
  * eine Strecke (`RideRoute`) baut, trägt sie mit `rememberBend` ein
  */
 const EXCEPTION_FILES: ReadonlySet<string> = new Set([
-  'worlds/lava/mitwachsen-lava-spielorte.ts',
   'worlds/wald/mitwachsen-rutsche.ts',
   'worlds/wolken/mitwachsen-blase.ts',
   'worlds/wolken/mitwachsen-ferry.ts',
   'worlds/wolken/mitwachsen-flight.ts',
-  'worlds/wolken/mitwachsen-spielorte.ts',
 ]);
 
 /**

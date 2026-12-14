@@ -2,6 +2,8 @@
 // Datei, damit der Bau (mitwachsen-lava.ts) die Regeln nicht importiert (wie mitwachsen-topf-place.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Spielorte)
 
+import { downhillStair } from '../../../../lib/games/bend-stair';
+import type { Laid } from '../../../../lib/games/bend';
 import { flightPath } from '../../../../lib/games/flight';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { LAVA, type Spot } from '../../../../data/games/worlds/lava/mitwachsen-lava';
@@ -50,8 +52,19 @@ export function organSpots(): { steps: { at: Spot; up: number; n: number }[]; pi
   };
 }
 
-/** Die Bahn der Obsidianrutsche [quer, vom Tor weg], je Feld neben dem vorigen */
+/** Die Treppe der Obsidianrutsche [quer, vom Tor weg] durch ihre Wegpunkte, je Feld neben dem vorigen */
 export const slidePath = (): Point[] => flightPath(LAVA.play.slide);
+
+/**
+ * Die Bahn der Obsidianrutsche auf dem Bogen (#175 Aufgabe D5): ihre Treppe (`slidePath`) in Feldern der Welt
+ * (`at`), geschwungen, nur bergab und neben der Treppe nur auf Boden gleicher Höhe (`downhillStair`). Hängt nur an den
+ * Höhen `h`: Der Bau legt sie auf dieselben Felder, auf denen später die Strecke fährt (`Laid.path`)
+ */
+export const slideLaid = (at: (u: number, o: number) => Point, h: (x: number, y: number) => number): Laid | undefined =>
+  downhillStair(
+    slidePath().map((p) => at(...p)),
+    h,
+  );
 
 /**
  * Die Spielorte in die Karte setzen (aus `buildLava`, vor der Suche, was man erreicht): Zahlensteine, Säulenorgel samt
@@ -83,8 +96,10 @@ export function placePlay(
       set(s.at, (c) => ({ ...c, h: base + s.up, ground: 'basalt', deco: 'lavaorgan', note: s.n }));
     for (const s of organ.pipes) set(s.at, (c) => ({ ...c, deco: 'lavapipe', solid: true, note: s.n }));
   }
-  const slide = slidePath().map((p) => at(...p));
-  if (slide.every((p) => free(map, p))) for (const p of slide) put(p, { ...map.get(key(...p))!, deco: 'obsidian' });
+  // die Bahn der Rutsche: die Felder unter ihrem Bogen (#175 D5), nur ganz
+  const slide = slideLaid(at, (x, y) => map.get(key(x, y))?.h ?? -1)?.path ?? [];
+  if (slide.length && slide.every((p) => free(map, p)))
+    for (const p of slide) put(p, { ...map.get(key(...p))!, deco: 'obsidian' });
   for (const p of LAVA.play.kuller) set(p, (c) => ({ ...c, deco: 'kullerglut' }));
   LAVA.play.cairns.forEach((p, i) => set(p, (c) => ({ ...c, deco: 'cairn', solid: true, note: i })));
 }

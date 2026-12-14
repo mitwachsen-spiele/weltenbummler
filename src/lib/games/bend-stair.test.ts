@@ -1,6 +1,6 @@
 // Eine Treppe auf dem Bogen (bend-stair.ts, #175 Aufgabe D4): Glätten mit festen Stücken, freie Felder, Tempo je Feld
 import { describe, expect, it } from 'vitest';
-import { CRAWL_LOW, bendStair, denseAt, paceOf, type StairGround } from './bend-stair';
+import { CRAWL_LOW, bendStair, denseAt, downhillStair, paceOf, type StairGround } from './bend-stair';
 import { SLOW } from './ramp';
 import { PROBE } from './bend';
 import { cellsAlong, roundPath } from './curve';
@@ -107,5 +107,32 @@ describe('Treppe auf dem Bogen (bend-stair.ts)', () => {
   it('denseAt: zwischen zwei Stellen im Abstand von zwei Feldern eine mehr', () => {
     expect(denseAt([2, 4, 8, 10, 11])).toEqual([2, 3, 4, 8, 9, 10, 11]);
     expect(denseAt([])).toEqual([]);
+  });
+
+  it('downhillStair (#175 D5): über Felder neben der Treppe nur auf gleicher Höhe, unter dem Bogen nie bergauf', () => {
+    // ein Hang, der in Bändern quer zur Treppe abfällt (je 6 Felder in x + y eine Stufe tiefer)
+    const h = (x: number, y: number) => 10 - Math.floor((x + y) / 6);
+    const ring = downhillStair(L, h)!;
+    expect(ring.path[0]).toEqual(L[0]);
+    expect(ring.path.at(-1)).toEqual(L.at(-1));
+    ring.path.slice(1).forEach((p, i) => {
+      expect(h(...p)).toBeLessThanOrEqual(h(...ring.path[i]!));
+      expect(h(...ring.path[i]!) - h(...p)).toBeLessThanOrEqual(1);
+    });
+    // neben der Treppe nur auf ihrem Band: jedes Feld daneben so hoch wie ein Feld der Treppe nah dabei
+    const on = new Set(L.map((p) => p.join(',')));
+    for (const [x, y] of ring.path)
+      if (!on.has(`${x},${y}`))
+        expect(L.some(([u, v]) => Math.max(Math.abs(u - x), Math.abs(v - y)) <= 4 && h(u, v) === h(x, y))).toBe(true);
+    expect(ring.path.some((p) => !on.has(p.join(',')))).toBe(true);
+    // ein Hang, der nur ein Feld neben der Treppe ganz anders hoch ist: Dort bleibt der Bogen auf der Treppe
+    const wall = (x: number, y: number) => (on.has(`${x},${y}`) ? 0 : 5);
+    expect(downhillStair(L, wall)!.path.every((p) => on.has(p.join(',')))).toBe(true);
+    // eben: ein weiter Bogen über die Felder neben dem Eck
+    const flat = downhillStair(L, () => 0)!;
+    expect(flat.path.some((p) => !on.has(p.join(',')))).toBe(true);
+    expect(tightest(flat.curve)).toBeGreaterThan(2);
+    // geht die Treppe selbst bergauf, gibt es keine Bahn
+    expect(downhillStair(L, (x) => x)).toBeUndefined();
   });
 });

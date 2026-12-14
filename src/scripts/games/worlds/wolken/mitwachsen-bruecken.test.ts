@@ -5,6 +5,7 @@
 // feste Kennungen (#46: alte Stände mit a … e, seit dem Umbau U5 fallen a und e still heraus, `first` ist b);
 // Bild (goldener Rand nur, solange aus; Schleier der blassen Brücke; in 3D neu gebaut) und Töne (Pentatonik, kein Rot).
 // Reine Regeln über `step` mit der Wolkenwelt, mit eingeschaltetem Schalter.
+import type { Cell } from '../../mitwachsen-cell';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { tryWolken } from '../../../../data/games/mitwachsen-live';
@@ -375,7 +376,10 @@ describe('Bild der Brücken', () => {
       }),
     );
     expect(bridgeStamp({})).not.toBe(bridgeStamp(withLit({}, 2)));
-    expect(WOLKEN_PACK.view?.rails).toBe(veilBoxes);
+    // die Ansicht fragt zuerst nach dem Schleier, auf der Bahn der Rutsche nach ihrer Rinne (#175 D5)
+    const veilCell = { h: 2, ground: 'rainbow', color: RAINBOW_SOFT[1], note: 0, region: 'wolken' } as Cell;
+    expect(WOLKEN_PACK.view?.rails?.(veilCell, 3, 4, at)).toEqual(veilBoxes(veilCell, 3, 4, at));
+    expect(veilBoxes(veilCell, 3, 4, at)).not.toBeNull();
   });
 
   it('der Regenbogen läuft Band für Band über eine Brücke, die angeht, gut 2 s; vorher war, was an ist, schon an; bei reduzierter Bewegung gleich ganz', () => {

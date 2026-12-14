@@ -8,6 +8,7 @@
 //   (`lavapipe`): So trennt nie mehr als eine Stufe zwei begehbare Felder, man kommt nur über die Enden auf die Treppe.
 // - Obsidianrutsche vom obersten Terrassenrand hinab bis an den Rand des Dampftals (`obsidian`, `RideSpec.slide` wie
 //   Rodelreifen und Regenbogenrutsche): ein Spielgerät, keine Rundfahrt; ihre Bahn ist flacher Obsidian, nie bergauf.
+//   Seit #175 Aufgabe D5 auf dem gemeinsamen Bogen-Modul: geschwungen statt Feld für Feld, eine Rinne längs des Bogens.
 // - Kullerglut: kleine runde warme Steine in zwei Grüppchen im Säulenfeld (`kullerglut`, begehbar). Läuft die Figur
 //   hinein, kullert der Stein zwei Felder zur Seite und summt (`kuller`), nach `KULLER_BACK` Takten rollt er still
 //   zurück; nur das Bild bewegt ihn, die Karte bleibt. Keiner führt.
@@ -17,6 +18,8 @@
 // Ton: mitwachsen-lava-spielorte-look.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Spielorte)
 
+import { rememberBend } from '../../../../lib/games/bend';
+import { paceOf } from '../../../../lib/games/bend-stair';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { LAVA, LAVA_COLORS as C, type Spot } from '../../../../data/games/worlds/lava/mitwachsen-lava';
@@ -29,7 +32,7 @@ import type { Sight } from '../../mitwachsen-sight';
 import { standHeight, type World } from '../../mitwachsen-world';
 import { CAIRN_TOP, turmOf, withTurm } from './mitwachsen-lava-save';
 import { fieldsOf, lavaField } from './mitwachsen-lava-wetter';
-import { slidePath } from './mitwachsen-lava-spielorte-place';
+import { slideLaid } from './mitwachsen-lava-spielorte-place';
 
 /** Kennung der Obsidianrutsche in `RIDES` */
 export const OBSIDIAN = 'obsidian';
@@ -121,34 +124,52 @@ export const kullerBump: WorldRules['bump'] = (s, c, x, y, events, { walks, cell
   return false;
 };
 
+/** So weit (Felder längs des Bogens) dreht die Matte vor ihrer Mitte in einen Bogen */
+export const SLIDE_HITCH = 0.3;
+/** Bögen mindestens so weit (Halbmesser, Felder) gleitet sie ohne Langsamer an engen Stellen (wie der Rodelreifen) */
+export const SLIDE_WIDE = 1.8;
+/**
+ * Vor und hinter einem engen Bogen wird sie über so viele Felder weich langsamer und wieder schneller: die Bahn ist kurz
+ * und überall gebogen, mit der Breite der langen Fahrten (`SLOW_WIDTH` 5) kröche sie fast den ganzen Weg
+ */
+export const SLIDE_WIDTH = 2;
+/** Über so viele Felder kommt sie oben sanft in Fahrt und läuft unten sanft aus (`RideRoute.ease`) */
+export const SLIDE_EASE = 2;
+
 const routes = new WeakMap<World, RideRoute | null>();
 /**
- * Strecke der Obsidianrutsche (je Welt einmal): ihre Bahn vom obersten Terrassenrand bis an den Rand des Dampftals;
- * die Tiere warten unten. Undefined ohne Lava-Welt oder wenn ein Feld der Bahn kein Obsidian ist
+ * Strecke der Obsidianrutsche (je Welt einmal): seit #175 Aufgabe D5 die Felder unter dem Bogen ihrer Bahn vom obersten
+ * Terrassenrand bis an den Rand des Dampftals (`slideLaid`, der Bau hat genau dort den Obsidian gelegt), auf dem
+ * gemeinsamen Bogen-Modul, in Bögen langsamer, sanft an und ab; die Tiere warten unten. Undefined ohne Lava-Welt oder
+ * wenn ein Feld unter dem Bogen kein Obsidian ist
  */
 export function obsidianRoute(world: World): RideRoute | undefined {
-  if (!routes.has(world)) {
-    const at = lavaField(world);
-    const path = at ? slidePath().map((p) => at(...p)) : [];
-    const ok =
-      path.length > 1 && path.every((p) => world.realm(...p) === 'lava' && world.cell(...p).deco === 'obsidian');
-    const cells = new Set(path.map((p) => key(...p)));
-    const foot = ok ? seatsAt(world, path.at(-1)!, cells) : [];
-    routes.set(
-      world,
-      ok
-        ? {
-            path,
-            stops: { home: path[0]!, out: path.at(-1)! },
-            shed: [],
-            seats: { home: foot, out: foot },
-            on: cells,
-            solo: true,
-          }
-        : null,
-    );
-  }
+  if (!routes.has(world)) routes.set(world, buildObsidian(world));
   return routes.get(world) ?? undefined;
+}
+
+function buildObsidian(world: World): RideRoute | null {
+  const at = lavaField(world);
+  const laid = at ? slideLaid(at, (x, y) => world.cell(x, y).h) : undefined;
+  const path = laid?.path ?? [];
+  const ok =
+    !!laid &&
+    path.length > 1 &&
+    path.every((p) => world.realm(...p) === 'lava' && world.cell(...p).deco === 'obsidian');
+  if (!ok) return null;
+  const cells = new Set(path.map((p) => key(...p)));
+  const foot = seatsAt(world, path.at(-1)!, cells);
+  const r: RideRoute = {
+    path,
+    stops: { home: path[0]!, out: path.at(-1)! },
+    shed: [],
+    seats: { home: foot, out: foot },
+    on: cells,
+    solo: true,
+    ...paceOf(laid, SLIDE_HITCH, SLIDE_WIDE, SLIDE_WIDTH, SLIDE_EASE, OBSIDIAN_SPEC.pace! / 2),
+    ease: SLIDE_EASE,
+  };
+  return rememberBend(r, { curve: laid.curve, arcs: laid.arcs });
 }
 
 /** Warteplätze am Fuß der Rutsche: begehbare Felder der Lava-Welt bis 3 Felder weit, nicht auf der Bahn, höchstens 8 */
