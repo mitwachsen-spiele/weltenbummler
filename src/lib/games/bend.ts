@@ -4,8 +4,8 @@
 // - die Treppe der Felder zweimal gleitend gemittelt (`smoothLine`, Fenster `WINDOW`), wo es eng wird, weich schmaler
 //   (`bendLine`, Schritte `STEP`, über `EASE_WIN` Punkte), die Ecken als Kreisbögen (`roundPath` in curve.ts, Halbmesser
 //   `BEND`, zuletzt `LAST_BEND`) und auf Felder gelegt (`cellsAlong`);
-// - in engen Kurven langsamer (`sharpAt` für `RideRoute.slow`, `paced` für `RideRoute.seen`), so dreht es sich je Bild
-//   höchstens um `TURN`;
+// - in engen Kurven langsamer (`sharpAt` für `RideRoute.slow`, `paced` für `RideRoute.seen`, an sehr engen Stellen
+//   `lowsAt` oder, Bild für Bild abgetastet, `settleSlow` in bend-settle.ts), so dreht es sich je Bild höchstens um `TURN`;
 // - Anhänger und Wagen folgen auf dem Bogen an einer Deichsel (`hitchAt`);
 // - je Strecke der Bogen, dem das Bild folgt (`rememberBend`, `bendFor`, `arcOfBend`): Wer hier eingetragen ist, fährt
 //   auf dem gemeinsamen Bogen; der Guard (src/scripts/games/mitwachsen-bogen-guard.test.ts) prüft das für jede `RideId`
@@ -170,13 +170,17 @@ export type Faults = (pts: readonly Spot[], curve: Curve, path: readonly Square[
  * schmaler (bis auf die Treppe selbst), zuletzt werden die Ecken enger (`LAST_BEND`). `pin`: Um diesen Punkt ist das
  * Fenster schmal (je zwei Punkte eins mehr), dort bleibt die Linie auf der Treppe. `cap`: je Punkt das breiteste
  * Fenster (0: Die Linie bleibt dort genau auf der Treppe, etwa auf einem festen geraden Stück wie dem Gleis eines
- * Bahnsteigs, `capsOf`). Undefined, wenn es nicht geht
+ * Bahnsteigs, `capsOf`). `local` (#175 D7, der Traktor): Die Ecken werden nur um die Stellen enger, an denen es mit
+ * schmalem Fenster noch klemmt (je `EASE_WIN` Punkte davor und danach), sonst bleiben sie weit (`BEND`): Ein enger Gang
+ * an einem Ende macht die Strecke anderswo nicht zur Zickzack-Linie, die er nur kriechend fahren könnte. Undefined, wenn
+ * es nicht geht
  */
 export function bendLine(
   g: readonly Square[],
   faults: Faults,
   pin?: number,
   cap?: readonly number[],
+  local = false,
 ): Laid | undefined {
   const levels = Array.from({ length: WINDOW + 1 }, (_, w) => smoothLine(g, w));
   const win = g.map((_, i) =>
@@ -184,9 +188,10 @@ export function bendLine(
   );
   const same = (a: Square, b: Square) => a[0] === b[0] && a[1] === b[1];
   let radius = BEND;
+  const radii = local ? g.map(() => BEND) : undefined;
   for (;;) {
     const pts = blend(levels, win);
-    const curve = roundPath(pts, radius);
+    const curve = roundPath(pts, radii ?? radius);
     const { path, arcs } = cellsAlong(curve);
     const bad = [...faults(pts, curve, path), ...kinksOf(pts, curve)];
     if (!bad.length && same(path[0]!, g[0]!) && same(path.at(-1)!, g.at(-1)!)) return { curve, path, arcs };
@@ -201,9 +206,24 @@ export function bendLine(
         }
       }
     if (changed) continue;
+    if (radii) {
+      if (tightenNear(radii, bad)) continue; // nur um die Stellen, an denen es noch klemmt, die Ecken enger runden
+      return undefined;
+    }
     if (radius <= LAST_BEND) return undefined;
     radius = LAST_BEND; // schon überall so schmal wie nötig: die Ecken enger runden
   }
+}
+
+/** Halbmesser je Punkt (`radii`) je `EASE_WIN` Punkte um jede Stelle in `bad` auf `LAST_BEND`; true, wenn sich was ändert */
+function tightenNear(radii: number[], bad: readonly number[]): boolean {
+  let changed = false;
+  for (const i of new Set(bad))
+    for (let j = Math.max(0, i - EASE_WIN); j <= Math.min(radii.length - 1, i + 1 + EASE_WIN); j++) {
+      changed ||= radii[j]! > LAST_BEND;
+      radii[j] = Math.min(radii[j]!, LAST_BEND);
+    }
+  return changed;
 }
 
 /**
@@ -359,6 +379,9 @@ export function lowsAt(c: Curve, arcs: readonly number[], slow: readonly number[
     return Math.max(LOWEST, Math.min(SLOW, need * GAIT * LOW_MARGIN));
   });
 }
+
+/** Bilder je Takt der Fahr-Engine (100 ms je Takt, 50 ms je Bild wie `TURN`) */
+export const FRAMES = 2;
 
 /**
  * Flug über die Treppe `g` (Felder je eins neben dem vorigen, etwa `flightPath` durch Wegpunkte) wie der Traktor fährt

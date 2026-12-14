@@ -150,7 +150,7 @@ function along(world: World, r: RideRoute, p: number, at: RideAt, ride?: Ride): 
   const { z, drop } = lowAt(r, world, ride, p);
   const b = kroneBend(r);
   if (!b) {
-    const roll = rollAt(r.path, p, { loop: true, reduced: true });
+    const roll = rollAt(r.path, p, { loop: true });
     return { x: roll.x, y: roll.y, z, dir: roll.dir, drop };
   }
   const len = r.path.length - 1;

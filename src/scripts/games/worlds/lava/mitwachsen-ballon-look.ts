@@ -187,8 +187,8 @@ function flying(r: RideRoute, ride: Pick<Ride, 'to'>, p: number, world: World, h
   const back = ride.to !== 'out';
   const b = bendOf(r);
   if (at.reduced || !b) {
-    const roll = rollAt(r.path, p, { back, reduced: at.reduced });
-    return at.reduced ? { x: roll.x, y: roll.y, z, dir: roll.dir } : { ...roll, z };
+    const roll = rollAt(r.path, p, { back });
+    return { x: roll.x, y: roll.y, z, dir: roll.dir };
   }
   const q = Math.max(0, Math.min(len, p));
   const { x, y } = b.curve.at(arcAt(b.arcs, back ? len - q : q));

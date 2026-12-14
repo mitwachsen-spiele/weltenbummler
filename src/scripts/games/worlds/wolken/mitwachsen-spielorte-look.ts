@@ -16,7 +16,7 @@ import { BAND_TEXEL, bandTexels, type Strip } from '../../../../lib/games/band-f
 import { bendFor } from '../../../../lib/games/bend';
 import { heightUnder, poseOnBend } from '../../../../lib/games/bend-pose';
 import type { Fine, Part } from '../../../../lib/games/front';
-import { rollAt } from '../../../../lib/games/track';
+import { rollAt, type Roll } from '../../../../lib/games/track';
 import { LOOK, figureParts } from '../../../../data/games/mitwachsen';
 import { FIGURE_LEGS, dress } from '../../../../data/games/mitwachsen-fine';
 import { WOLKEN_COLORS as C } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
@@ -153,7 +153,7 @@ const MODELS = { leer: cushion(false), figur: cushion(true) } as const;
 function along(r: RideRoute, p: number, world: World, reduced: boolean, riding: boolean) {
   const q = Math.max(0, Math.min(r.path.length - 1, p));
   const b = bendFor(r);
-  const pose = b ? poseOnBend(b, q) : rollAt(r.path, q, { reduced: true });
+  const pose: Roll & { yaw?: number } = b ? poseOnBend(b, q) : rollAt(r.path, q);
   const z = heightUnder((x, y) => world.cell(x, y).h, pose.x, pose.y);
   if (!riding) return { x: pose.x, y: pose.y, z, dir: 's' as const };
   return { x: pose.x, y: pose.y, z, dir: pose.dir, ...(!reduced && pose.yaw !== undefined && { yaw: pose.yaw }) };

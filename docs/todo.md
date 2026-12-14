@@ -8,24 +8,26 @@
 
 ## Später
 
-- [ ] Alle Fahrzeuge so natürlich wie der Traktor (#175):
+- [x] Alle Fahrzeuge so natürlich wie der Traktor (#175, D1 bis D7 umgesetzt; die offenen Punkte aus D2 bis D7 stehen in #189, unten unter „Offen aus #175“):
   - [x] D1 Gemeinsames Bogen-Modul `src/lib/games/bend.ts`, Traktor, Glutballon, Topfboot, Hebekran, Eichelgondel und Seilzug darauf, Guard `mitwachsen-bogen-guard.test.ts` mit Ausnahmeliste
   - [x] D2 Höhlenbahn auf dem Bogen, Gleis als feines Modell (2D und 3D), ohne feste Fahrdauer (`docs/games/waldwelt.md`, Aufgabe D2)
   - [x] Antwort des Vaters zu D2 (#175, 14.12.2026, https://github.com/mitwachsen-spiele/weltenbummler/issues/175#issuecomment-7690792216): **A, so lassen.** Der Zug bremst in Bögen wie der Traktor, Fahrten dauern länger (ganze Linie etwa 31–58 s), die Guard-Grenze bleibt 0,12
-  - [ ] Offen aus D2: In 43 von 888 Seeds mit Gleis passt die Trasse nur mit engem Bogen (0,34–0,35 Felder, in 7 davon nur in der Grotte; Liste in `docs/games/waldwelt.md`, Aufgabe D2, Durchsicht). Dort dreht der Zug je Bild bis 0,28 (Guard-Grenze 0,12, der Guard prüft nur Seeds 1–20 und die Regressions-Seeds). Ein tieferes Langsamer nur dort (ausprobiert) brachte 0,13–0,16 und machte die Fahrten dort 10–25 s länger; besser wäre eine Trasse mit weiterem Bogen in diesen Seeds
   - [x] D3 Grubenbahn im Glitzergang auf dem Bogen, schmales Gleis als feines Modell (2D und 3D), Klingeltore wo das Gleis die Schranke quert, ohne feste Fahrdauer (`docs/games/waldwelt.md`, Aufgabe D3)
   - [x] Fahrdauer von Funkel: Entscheidung A des Vaters zu D2 (#175, 14.12.2026) gilt auch hier, keine Änderung: Eine Runde dauert etwa 34–38 s (drei Runden etwa 2 Minuten), Guard-Grenze 0,12; die angehobenen Grenzen der Browser-Schleifen (60 → 100, 30 → 60, 60 → 120) bleiben, weil sie an der gemessenen Runde hängen
   - [x] Gleis, das der Maulwurf beim Graben liegen lässt, fein im Bogen wie danach (`plannedBent`, D3-Review)
-  - [ ] Offen aus D3: in 6 von 300 Seeds zwei Tore hintereinander an einem Ende (je mit eigenem Tor im Bild, vorher 26 Seeds mit unsichtbarem zweiten Feld)
   - [x] D4 Schlitten, Schneeraupe und Rodelreifen auf dem Bogen, Kufenspur, Piste und Eisrinne als feine Spuren längs des Bogens (2D und 3D), Bahn am Rodelberg in einem Schwung statt drei Kehren, ohne feste Fahrdauer (`docs/games/waldwelt.md`, Aufgabe D4)
-  - [ ] Offen aus D4: Rodelberg mit Schwung statt Kehren und Halt der Schneeraupe unter dem Bogen am Gerät ansehen
   - [x] D5 Rutschen auf dem Bogen: Regenbogen-, Obsidian- und Baumrutsche fahren auf dem gemeinsamen Bogen-Modul, Bahn auf den Feldern unter dem Bogen, Rinne als feines Modell längs des Bogens (2D und 3D), die Baumrutsche im weiten Bogen zur Seite, ohne feste Fahrdauer; aus `EXCEPTIONS` gestrichen (`docs/games/waldwelt.md`, Aufgabe D5)
-  - [ ] Offen aus D5: Regenbogenrutsche dauert 8,1 s statt 6,5 s (enger Bogen am Ostrand des Bergs) und die Baumrutsche schwingt jetzt zur Seite; am Gerät ansehen
   - [x] D6 Flüge und Wolkenwelt auf dem Bogen: alle Flüge Glitzis (auch zum Fuß der Treppe, Festfahrt mit Kreis statt Raute), Glitzerblase und Trage-Wölkchen fahren auf dem gemeinsamen Bogen-Modul (`flyLine`), das Bild liest den Bogen; der Glutballon bremst in engen Kurven (aus `KNOWN_TURN`); `EXCEPTIONS` leer; Reittiere gibt es keine (`docs/games/waldwelt.md`, Aufgabe D6)
-  - [ ] Offen aus D6 (Frage an den Vater in #175): Glitzi fliegt höchstens gut 11 statt bis 13,2 Felder je s (`pace` 1,01, mehr lässt der Guard mit 0,6 Feldern je Bild nicht zu), Flüge aus der Grotte bis 37,4 s (Seed 80), neu über 30 s Seed 715 (31,5 s); die Trage-Wölkchen brauchen bis 0,5 s länger (5,0 und 5,4 s); am Gerät ansehen
-  - [ ] D7: Guard ohne Ausnahmeliste, `KNOWN_TURN` (`traktor-tor`) nachbessern, Doku und Abschluss
-  - [ ] Grenzen `KNOWN_TURN` abbauen: Fahrt der Öffnung des Traktors in engen Gängen (bis 0,26 je Bild), Glutballon bei Öffnung und Festfahrt ohne Langsamer in Kurven
-  - [ ] D7 Guard ohne Ausnahmen
+  - [x] D7 Guard ohne Ausnahmen (Ausnahmeliste, Liste der Dateien und `KNOWN_TURN` entfernt; ein Test mit einer erfundenen `RideId` ohne Bogen zeigt, dass er scheitert), Fahrt der Öffnung des Traktors an ihren engsten Bögen Bild für Bild abgetastet langsamer (`settleSlow`), totes Glätten in `track.ts` und `flight.ts` entfernt, Doku und Bildzeit je Welt (`docs/games/waldwelt.md`, Aufgabe D7)
+  - [x] Grenzen `KNOWN_TURN` abgebaut: Glutballon seit D6, Fahrt der Öffnung des Traktors seit D7
+- [ ] Offen aus #175, gesammelt in #189 (Frage an den Vater aus D6, Rest am Gerät ansehen):
+  - [ ] aus D2: In 43 von 888 Seeds mit Gleis passt die Trasse nur mit engem Bogen (0,34–0,35 Felder, in 7 davon nur in der Grotte; Liste in `docs/games/waldwelt.md`, Aufgabe D2, Durchsicht). Dort dreht der Zug je Bild bis 0,28 (Guard-Grenze 0,12, der Guard prüft nur Seeds 1–20 und die Regressions-Seeds). Ein tieferes Langsamer nur dort (ausprobiert) brachte 0,13–0,16 und machte die Fahrten dort 10–25 s länger; besser wäre eine Trasse mit weiterem Bogen in diesen Seeds
+  - [ ] aus D3: in 6 von 300 Seeds zwei Tore hintereinander an einem Ende (je mit eigenem Tor im Bild, vorher 26 Seeds mit unsichtbarem zweiten Feld)
+  - [ ] aus D4: Rodelberg mit Schwung statt Kehren und Halt der Schneeraupe unter dem Bogen am Gerät ansehen
+  - [ ] aus D5: Regenbogenrutsche dauert 8,1 s statt 6,5 s (enger Bogen am Ostrand des Bergs) und die Baumrutsche schwingt jetzt zur Seite; am Gerät ansehen
+  - [ ] aus D6 (Frage an den Vater in #175): Glitzi fliegt höchstens gut 11 statt bis 13,2 Felder je s (`pace` 1,01, mehr lässt der Guard mit 0,6 Feldern je Bild nicht zu), Flüge aus der Grotte bis 37,4 s (Seed 80), neu über 30 s Seed 715 (31,5 s); die Trage-Wölkchen brauchen bis 0,5 s länger (5,0 und 5,4 s); am Gerät ansehen
+  - [ ] aus D7: Wald-Welt in 3D mit Software-WebGL (Container, 2 CPUs) 18,5 Bilder je s im Median 50 ms, im Stand 21 (bei Aufgabe 6 noch 28,4; seit #161/#168, vor #175 gleich gemessen 18,6–18,8): am Gerät ansehen, sonst Krone und Lichterkette in weniger Teile fassen
+  - [ ] aus D7: Die Fahrt der Öffnung vom Grottenbett in Seed 233 dauert 73,2 statt 64,5 s vor D7 (der enge Gang am Bett; die Ecken sind nur dort eng, der Waldweg ist wieder ein weiter Schwung; ein erster Stand von D7 brauchte 110 s); alle anderen Fahrten der Öffnung höchstens 10,6 % länger. Am Gerät ansehen
 
 - [ ] Teststufe (vorerst zurückgestellt)
 - [ ] Content-Security-Policy

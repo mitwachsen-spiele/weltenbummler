@@ -233,7 +233,7 @@ export function bendOf(
   road = roadOf(world),
   pin?: number,
 ): { curve: Curve; path: Point[]; arcs: number[] } | undefined {
-  return bendLine(g, (pts, curve, path) => faults(world, pts, curve, path, road), pin);
+  return bendLine(g, (pts, curve, path) => faults(world, pts, curve, path, road), pin, undefined, true);
 }
 /**
  * Stelle im Bild je Feld für die Fahr-Engine (`RideRoute.seen`, `paced` im Bogen-Modul): in engen Kurven gestreckt, so

@@ -182,7 +182,7 @@ function along(world: World, r: RideRoute, p: number, at: RideAt): Spot {
   const z = floatZ(surface);
   const b = topfBend(r);
   if (at.reduced || !b) {
-    const roll = rollAt(r.path, p, { loop: true, reduced: true });
+    const roll = rollAt(r.path, p, { loop: true });
     return { x: roll.x, y: roll.y, z, dir: roll.dir };
   }
   const len = r.path.length - 1;

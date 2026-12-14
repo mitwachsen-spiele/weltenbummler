@@ -4,9 +4,9 @@
 // ist dort mit ihrem Bogen aus `roundPath` eingetragen, `bendFor`) und fährt natürlich: Bild für Bild abgetastet, wie
 // die Fahr-Engine fährt (`speedOf`, `stepAt`, sanft an und ab, langsam in Kurven), kein Knick (kein 90°-Haken), der
 // Bogen nirgends enger als `MIN_RADIUS`, je Bild höchstens `MAX_TURN` Drehung und kein Sprung; hat es eine sichtbare
-// Spur (Seil, Gleis, Rinne), liegt sie auf dem gefahrenen Bogen (`TRACKS`). Noch nicht umgestellte Fahrten stehen in
-// `EXCEPTIONS` (mit jeder Aufgabe D2 bis D6 kürzer, D7 leer); eine neue `RideId` oder Fahrt, die weder dort steht noch
-// den Nachweis bringt, lässt den Guard scheitern, ebenso ein Eintrag in `EXCEPTIONS`, der schon umgestellt ist.
+// Spur (Seil, Gleis, Rinne), liegt sie auf dem gefahrenen Bogen (`TRACKS`). Seit D7 ohne Ausnahmen: Jede Fahrt muss
+// den Nachweis bringen, eine neue `RideId` (sie kommt aus `RIDES` von selbst dazu) oder Fahrt ohne ihn lässt den Guard
+// scheitern (geprüft mit einer erfundenen `RideId`), ebenso jede Datei, die eine Strecke baut, ohne sie einzutragen.
 // Ganze Welten mit allen Paketen: Stichprobe und Regressions-Seeds, im tiefen Lauf Seeds 1–20.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Fahren auf dem Bogen“)
 
@@ -14,7 +14,7 @@ import { appendFileSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { bendFor, liftBend, motionOf, rememberBend, type Bend } from '../../lib/games/bend';
-import { arcAt, roundPath } from '../../lib/games/curve';
+import { arcAt, roundPath, type Curve } from '../../lib/games/curve';
 import { REGION_IDS } from '../../data/games/mitwachsen';
 import { RIDES, type RideId } from '../../data/games/mitwachsen-rides';
 import { speedOf, stepAt } from './worlds/fahrt/mitwachsen-ride-pace';
@@ -65,16 +65,6 @@ const MIN_RADIUS = 0.3;
  * 0,085 im Bogen-Modul, gemessen beim Pendel 0,094) mit Rand
  */
 const MAX_TURN = 0.12;
-/**
- * Fahrten, die auf dem Bogen fahren, aber heute je Bild noch stärker drehen (gemessen über Seeds 1–20 und die
- * Regressions-Seeds, Grenze gemessen + 10 %), bis ihre Aufgabe sie nachbessert: Die Fahrt der Öffnung des Traktors
- * kriecht in engen Gängen (aus der Grotte, Seed 233: 0,259) mit nur halbem Tempo um Bögen von 0,35 bis 1 Feld (`paced`
- * bremst höchstens um `GAIT`). Der Glutballon stand hier bis D6 (ohne Langsamer in Kurven); seit D6 bremst er wie der
- * Traktor (`paced`). Nie neue Einträge; eine Fahrt hier darf ihre Grenze nicht überschreiten
- */
-const KNOWN_TURN: Readonly<Record<string, number>> = {
-  'traktor-tor': 0.285,
-};
 /** So weit (Felder) springt es von einem Bild zum nächsten höchstens (8 Felder je Sekunde wären 0,4) */
 const MAX_JUMP = 0.6;
 /**
@@ -88,12 +78,6 @@ const EASED = 1 / 3;
 const FRAMES = 2;
 /** So weit (Felder) darf die sichtbare Spur neben dem gefahrenen Bogen liegen (das Seil im Raster von einem Achtel) */
 const TRACK_TOL = 0.13;
-
-/**
- * Fahrten, die noch nicht auf dem gemeinsamen Bogen-Modul fahren (#175): Feld für Feld (track.ts) oder im Flug-Mittel
- * (flight.ts). Jede Aufgabe von #175 strich ihre Einträge; seit D6 (Flüge und Wolkenwelt) ist die Liste leer, D7 nimmt sie heraus
- */
-const EXCEPTIONS: Readonly<Record<string, string>> = {};
 
 /** Fahrten mit sichtbarer Spur (Gleis, Rinne, Seil): Die Spur muss auf dem gefahrenen Bogen liegen (`TRACKS`) */
 const TRACKED: ReadonlySet<string> = new Set([
@@ -231,8 +215,11 @@ function boxCentres(boxes: readonly Box[]): [number, number][] {
   return out;
 }
 
-/** Eine Fahrt: ihre Kennung, das Fahrzeug (Tempo) und ihre Strecken in einer Welt (leer: gibt es in dieser Welt nicht) */
-type Journey = { id: string; vehicle: Vehicle; routes(w: World): (RideRoute | undefined)[] };
+/**
+ * Eine Fahrt: ihre Kennung, das Fahrzeug (Tempo) und ihre Strecken in einer Welt (leer: gibt es in dieser Welt nicht);
+ * `ride`: eine gewöhnliche Fahrt einer `RideId` (dann zählen auch die Felder unter ihr, `cellProblems`)
+ */
+type Journey = { id: string; vehicle: Vehicle; routes(w: World): (RideRoute | undefined)[]; ride?: true };
 
 const VEHICLES = vehiclesOf(ALL);
 const vehicle = (id: RideId) => VEHICLES.find((v) => v.spec.id === id)!;
@@ -247,12 +234,17 @@ const ORDINARY: Partial<Record<RideId, (w: World) => (RideRoute | undefined)[]>>
   wolken: (w) => [buddyRoute(w, 'lichtung'), buddyRoute(w, 'wolken')],
 };
 
-/** Jede `RideId` mit ihrer gewöhnlichen Strecke (`Vehicle.route`, sonst `ORDINARY`) */
-const RIDE_JOURNEYS: Journey[] = RIDES.map((spec) => ({
-  id: spec.id,
-  vehicle: vehicle(spec.id),
-  routes: (w) => ORDINARY[spec.id]?.(w) ?? [vehicle(spec.id).route(w, STATE)],
-}));
+/** Die gewöhnlichen Fahrten der Fahrzeuge `vehicles`: je `RideId` ihre Strecke (`Vehicle.route`, sonst `ORDINARY`) */
+const rideJourneys = (vehicles: readonly Vehicle[]): Journey[] =>
+  vehicles.map((v) => ({
+    id: v.spec.id,
+    vehicle: v,
+    routes: (w) => ORDINARY[v.spec.id]?.(w) ?? [v.route(w, STATE)],
+    ride: true,
+  }));
+
+/** Jede `RideId` aus `RIDES` mit ihrer gewöhnlichen Strecke: Eine neue `RideId` ist hier ohne weiteres Zutun dabei */
+const RIDE_JOURNEYS: Journey[] = rideJourneys(RIDES.map((spec) => vehicle(spec.id)));
 
 /**
  * Weitere Fahrten und Flüge, bei denen die Figur mitreist, mit eigener Strecke neben der gewöhnlichen: die Fahrten der
@@ -304,12 +296,6 @@ function framesOf(v: Vehicle, r: RideRoute, to: End): number[] {
 const ends = (r: RideRoute, v: Vehicle): End[] => (r.loop || r.oneway || v.spec.slide ? ['out'] : ['out', 'home']);
 
 /**
- * Dateien, die heute Strecken bauen, ohne sie im Bogen-Modul einzutragen (zu den `EXCEPTIONS`); eine neue Datei, die
- * eine Strecke (`RideRoute`) baut, trägt sie mit `rememberBend` ein (seit D6 leer)
- */
-const EXCEPTION_FILES: ReadonlySet<string> = new Set([]);
-
-/**
  * Baut die Quelle eine Strecke? Jede Strecke hat ihre Halte (`stops: {`, auch unter einem eigenen Namen für den Typ wie
  * beim Schlitten), dazu `const r: RideRoute = {` oder eine Funktion, die eine Strecke zurückgibt
  */
@@ -323,9 +309,6 @@ function sources(dir: string, base = dir): string[] {
     return e.name.endsWith('.ts') && !e.name.endsWith('.test.ts') ? [p.slice(base.length + 1)] : [];
   });
 }
-
-/** Die Kennungen der gewöhnlichen Fahrten (`RIDES`) */
-const RIDE_IDS: ReadonlySet<string> = new Set(RIDES.map((r) => r.id));
 
 /**
  * Was an den Feldern einer Strecke `r` der Fahrt `id` nicht stimmt (leer: alles gut): Jedes Feld, über das sie fährt
@@ -349,25 +332,16 @@ type Measured = ReturnType<typeof motionOf> & { id: string; to: End; i: number }
 
 /**
  * Was an den Fahrten `journeys` in der Welt `w` nicht stimmt (leer: alles gut): keine Strecke, nicht im Bogen-Modul
- * eingetragen, ein Haken, zu viel Drehung oder Weg je Bild, zurück, Spur neben dem Bogen; eine Ausnahme aus
- * `exceptions`, die schon auf dem Bogen fährt. Mit `seed` und `D1_REPORT` schreibt es die Messung in diese Datei
+ * eingetragen, ein Haken, zu viel Drehung oder Weg je Bild, zurück, Spur neben dem Bogen, bei einer gewöhnlichen Fahrt
+ * Felder unter ihr, die nicht Strecke sind. Ausnahmen gibt es keine (seit #175 D7). Mit `seed` und `D1_REPORT` schreibt
+ * es die Messung in diese Datei
  */
-function problemsOf(
-  journeys: readonly Journey[],
-  w: World,
-  exceptions: Readonly<Record<string, string>>,
-  seed?: number,
-): string[] {
+function problemsOf(journeys: readonly Journey[], w: World, seed?: number): string[] {
   const out: string[] = [];
   const report: Record<string, unknown> = {};
   for (const j of journeys) {
     const routes = j.routes(w).filter((r): r is RideRoute => !!r);
-    if (RIDE_IDS.has(j.id)) routes.forEach((r, i) => out.push(...cellProblems(j.id, i, r)));
-    if (exceptions[j.id]) {
-      if (routes.length && routes.every((r) => bendFor(r)))
-        out.push(`${j.id}: fährt schon auf dem Bogen, aus EXCEPTIONS streichen`);
-      continue;
-    }
+    if (j.ride) routes.forEach((r, i) => out.push(...cellProblems(j.id, i, r)));
     if (!routes.length) out.push(`${j.id}: keine Strecke`);
     const mine: Measured[] = [];
     routes.forEach((r, i) => {
@@ -378,7 +352,7 @@ function problemsOf(
         mine.push(m);
         const at = `${j.id}#${i} ${to}`;
         if (m.radius < MIN_RADIUS) out.push(`${at}: Haken, Halbmesser ${m.radius.toFixed(3)}`);
-        if (m.turn > (KNOWN_TURN[j.id] ?? MAX_TURN)) out.push(`${at}: Drehung je Bild ${m.turn.toFixed(3)}`);
+        if (m.turn > MAX_TURN) out.push(`${at}: Drehung je Bild ${m.turn.toFixed(3)}`);
         if (m.jump > MAX_JUMP) out.push(`${at}: Sprung je Bild ${m.jump.toFixed(3)}`);
         if (m.back > 1e-9) out.push(`${at}: zurück ${m.back.toFixed(3)}`);
         if (b.lift) {
@@ -407,42 +381,58 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
     expect(VEHICLES.map((v) => v.spec.id).sort()).toEqual(RIDES.map((r) => r.id).sort());
   });
 
-  it('jede RideId ist eine Fahrt des Guards; die Ausnahmen nennen nur bekannte Fahrten', () => {
+  it('jede RideId ist eine Fahrt des Guards, jede Fahrt mit sichtbarer Spur bringt den Nachweis für ihre Spur', () => {
     const known = new Set(JOURNEYS.map((j) => j.id));
     expect(RIDES.map((r) => r.id).filter((id) => !known.has(id))).toEqual([]);
-    expect(Object.keys(EXCEPTIONS).filter((id) => !known.has(id))).toEqual([]);
-    expect(Object.keys(KNOWN_TURN).filter((id) => !known.has(id) || EXCEPTIONS[id])).toEqual([]);
-    // eine Fahrt mit sichtbarer Spur, die auf dem Bogen fährt, bringt den Nachweis für ihre Spur mit
-    expect([...TRACKED].filter((id) => !EXCEPTIONS[id] && !TRACKS[id])).toEqual([]);
+    expect(new Set(JOURNEYS.map((j) => j.id)).size).toBe(JOURNEYS.length);
+    expect([...TRACKED].filter((id) => !known.has(id) || !TRACKS[id])).toEqual([]);
+    expect(Object.keys(TRACKS).filter((id) => !TRACKED.has(id))).toEqual([]);
   });
 
-  it('jede Datei, die eine Strecke baut, trägt sie im Bogen-Modul ein oder steht bei den Ausnahmen', () => {
+  it('jede Datei, die eine Strecke baut, trägt sie im Bogen-Modul ein (ohne Ausnahme)', () => {
     const root = join(process.cwd(), 'src/scripts/games');
     const builds = sources(join(root, 'worlds')).map((f) => `worlds/${f}`);
     const found = builds.filter((f) => BUILDS.test(readFileSync(join(root, f), 'utf8')));
-    expect(found.length).toBeGreaterThan(EXCEPTION_FILES.size);
-    const bad = found.filter(
-      (f) => !EXCEPTION_FILES.has(f) && !readFileSync(join(root, f), 'utf8').includes('rememberBend'),
-    );
-    expect(bad).toEqual([]);
-    // eine Ausnahme, die schon einträgt oder keine Strecke mehr baut: streichen
-    const stale = [...EXCEPTION_FILES].filter(
-      (f) => !found.includes(f) || readFileSync(join(root, f), 'utf8').includes('rememberBend'),
-    );
-    expect(stale).toEqual([]);
+    // die Suche findet die Strecken überhaupt (Zug, Grubenbahn, Schlitten, Traktor, Glutballon, …)
+    expect(found.length).toBeGreaterThan(10);
+    expect(found.filter((f) => !readFileSync(join(root, f), 'utf8').includes('rememberBend'))).toEqual([]);
   });
 
-  it.each(SEEDS)('Seed %i: jede Fahrt ohne Ausnahme fährt auf dem Bogen und natürlich', (seed) => {
-    expect(problemsOf(JOURNEYS, worldFor(seed), EXCEPTIONS, seed)).toEqual([]);
+  it.each(SEEDS)('Seed %i: jede Fahrt fährt auf dem Bogen und natürlich', (seed) => {
+    expect(problemsOf(JOURNEYS, worldFor(seed), seed)).toEqual([]);
   });
 
-  it('der Guard schlägt an: ohne Eintrag, mit Haken, ruckiger Weg in die Höhe, eine Ausnahme schon auf dem Bogen', () => {
+  it('eine erfundene neue RideId ohne Bogen lässt den Guard scheitern', () => {
+    const w = worldFor(SEEDS[0]!);
+    const base = vehicle('traktor');
+    const real = base.route(w, STATE)!;
+    // ein neues Fahrzeug, das Feld für Feld fährt: seine Strecke (eine Kopie, wie sie eine eigene Wegsuche bauen würde)
+    // ist nicht im Bogen-Modul eingetragen
+    const spec = { ...base.spec, id: 'dummy' as RideId };
+    const dummy: Vehicle = { ...base, spec, route: () => ({ ...real }) };
+    expect(problemsOf(rideJourneys([dummy]), w)).toEqual(['dummy#0: nicht im Bogen-Modul eingetragen']);
+    // ohne Strecke in keiner Welt
+    expect(problemsOf(rideJourneys([{ ...dummy, route: () => undefined }]), w)).toEqual(['dummy: keine Strecke']);
+    // mit seinen Feldern daneben (nicht Strecke): auch die Felder melden
+    const loose = rideJourneys([{ ...dummy, route: () => ({ ...real, on: new Set<string>() }) }]);
+    expect(problemsOf(loose, w).some((m) => m.includes('nicht in `on`'))).toBe(true);
+    // einen Bogen, der nicht aus roundPath kommt (eine Treppe mit Ecken), nimmt das Bogen-Modul gar nicht an
+    const stair: Curve = {
+      length: 2,
+      at: (s) => ({ x: Math.min(s, 1), y: Math.max(0, s - 1), yaw: s < 1 ? 0 : Math.PI / 2 }),
+    };
+    expect(() => rememberBend({ ...real }, { curve: stair, arcs: [0, 1, 2] })).toThrow();
+    // dieselbe RideId mit ihrer eingetragenen Strecke ist in Ordnung
+    expect(problemsOf(rideJourneys([{ ...dummy, route: () => real }]), w)).toEqual([]);
+  });
+
+  it('der Guard schlägt an: ohne Eintrag, mit Haken, ruckiger Weg in die Höhe', () => {
     const w = worldFor(SEEDS[0]!);
     const real = vehicle('traktor').route(w, STATE)!;
-    // dieselbe Strecke als neues Objekt: nicht im Bogen-Modul eingetragen (eine neue RideId ohne Nachweis)
+    // dieselbe Strecke als neues Objekt: nicht im Bogen-Modul eingetragen (eine neue Fahrt ohne Nachweis)
     const bare: Journey = { id: 'neu', vehicle: vehicle('traktor'), routes: () => [{ ...real }] };
-    expect(problemsOf([bare], w, {})).toEqual(['neu#0: nicht im Bogen-Modul eingetragen']);
-    expect(problemsOf([{ ...bare, routes: () => [] }], w, {})).toEqual(['neu: keine Strecke']);
+    expect(problemsOf([bare], w)).toEqual(['neu#0: nicht im Bogen-Modul eingetragen']);
+    expect(problemsOf([{ ...bare, routes: () => [] }], w)).toEqual(['neu: keine Strecke']);
     // Felder der Fahrt, die nicht Strecke sind, und ein Warteplatz auf der Fahrt (#175 D4)
     const [p0, p1] = [real.path[0]!, real.path[1]!];
     expect(cellProblems('neu', 0, { ...real, on: new Set(), seats: { home: [p1], out: [] } })).toEqual([
@@ -465,7 +455,7 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
         arcs: Array.from({ length: 21 }, (_, i) => i),
       },
     );
-    const bad = problemsOf([{ ...bare, routes: () => [hook] }], w, {});
+    const bad = problemsOf([{ ...bare, routes: () => [hook] }], w);
     expect(bad.some((m) => m.includes('Haken'))).toBe(true);
     expect(bad.some((m) => m.includes('Drehung'))).toBe(true);
     // ein Weg in die Höhe ohne sanftes Anziehen und zu schnell: zwei Felder, 40 Blöcke hoch, ohne `ease`
@@ -473,13 +463,8 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
       { ...real, path: [real.path[0]!, real.path[0]!, real.path[0]!], seen: undefined, slow: undefined, ease: 0 },
       liftBend(real.path[0]!, 2, 40),
     );
-    const jerky = problemsOf([{ ...bare, routes: () => [lift] }], w, {});
+    const jerky = problemsOf([{ ...bare, routes: () => [lift] }], w);
     expect(jerky.some((m) => m.includes('Höhe je Bild'))).toBe(true);
     expect(jerky.some((m) => m.includes('sanftes Anziehen'))).toBe(true);
-    // eine Ausnahme, die schon auf dem Bogen fährt
-    const done: Journey = { id: 'fertig', vehicle: vehicle('traktor'), routes: () => [real] };
-    expect(problemsOf([done], w, { fertig: 'D9' })).toEqual([
-      'fertig: fährt schon auf dem Bogen, aus EXCEPTIONS streichen',
-    ]);
   });
 });

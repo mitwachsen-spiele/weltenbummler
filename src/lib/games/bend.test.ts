@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   AROUND,
   BEND,
+  FRAMES,
   KINK,
   LAST_BEND,
   LOWEST,
@@ -38,7 +39,9 @@ import {
   type Grid,
   type Square,
 } from './bend';
-import { cellsAlong, isRound, roundPath, type Curve } from './curve';
+import { settleSlow } from './bend-settle';
+import { arcAt, cellsAlong, isRound, roundPath, type Curve } from './curve';
+import { dip } from './ramp';
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -385,6 +388,85 @@ describe('Flüge auf dem Bogen: flyLine, lowsAt (#175 D6)', () => {
     );
     const s = cellsAlong(soft);
     expect(lowsAt(soft, s.arcs, sharpAt(soft, s.arcs), 0.2).every((v) => v === 0.4)).toBe(true);
+  });
+});
+
+describe('Tempo an den engsten Bögen: settleSlow (#175 D7)', () => {
+  /** Größte Drehung je Bild, Bild für Bild wie die Fahr-Engine (`dip` mit `slow`), ohne `seen` und ohne An- und Abfahren */
+  function maxTurn(c: ReturnType<typeof roundPath>, arcs: readonly number[], at: number[], low: number[], v: number) {
+    const len = arcs.length - 1;
+    let [pos, turn, last] = [0, 0, c.at(0)];
+    while (pos < len) {
+      const next = Math.min(len, pos + v * dip(pos, at, SLOW_WIDTH, low));
+      for (let f = 1; f <= FRAMES; f++) {
+        const q = c.at(arcAt(arcs, pos + ((next - pos) * f) / FRAMES));
+        turn = Math.max(turn, Math.abs(Math.atan2(Math.sin(q.yaw - last.yaw), Math.cos(q.yaw - last.yaw))));
+        last = q;
+      }
+      pos = next;
+    }
+    return turn;
+  }
+  // eine Kehre mit Halbmesser ein halbes Feld: mit dem gewöhnlichen Langsamer (`SLOW`) dreht es je Bild zu stark (beim
+  // engsten Halbmesser `LAST_BEND` reichte bei vollem Tempo selbst `LOWEST` nicht, dort fährt es so langsam wie erlaubt)
+  const kehre = roundPath(
+    [
+      [0, 0],
+      [12, 0],
+      [12, 1],
+      [0, 1],
+    ],
+    0.5,
+  );
+  const k = cellsAlong(kehre);
+  const slow = sharpAt(kehre, k.arcs);
+
+  it('nur so langsam wie nötig: danach dreht es je Bild höchstens um TURN, vorher mehr', () => {
+    expect(
+      maxTurn(
+        kehre,
+        k.arcs,
+        slow,
+        slow.map(() => 0.4),
+        0.8,
+      ),
+    ).toBeGreaterThan(TURN);
+    const { at, low } = settleSlow(kehre, k.arcs, slow, { speed: 0.8 });
+    expect(maxTurn(kehre, k.arcs, at, low, 0.8)).toBeLessThanOrEqual(TURN + 1e-9);
+    expect(Math.min(...low)).toBeGreaterThanOrEqual(LOWEST);
+    expect(Math.max(...low)).toBeLessThanOrEqual(0.4);
+    // jede enge Stelle bleibt, dazwischen eine in der Mitte
+    expect(slow.every((i) => at.includes(i))).toBe(true);
+    expect(at.length).toBeGreaterThan(slow.length);
+  });
+
+  it('zu starke Drehung mehr als ein Feld von jeder engen Stelle: dort kommt eine neue dazu, nichts wird übergangen', () => {
+    // die enge Stelle liegt weit vor der Kehre (Feld 2, die Kehre ab Feld 11): Nur eine neue Stelle an der Kehre hilft
+    const far = [2];
+    expect(far.every((i) => slow.every((j) => Math.abs(i - j) > 1))).toBe(true);
+    expect(maxTurn(kehre, k.arcs, far, [0.4], 0.8)).toBeGreaterThan(TURN);
+    const { at, low } = settleSlow(kehre, k.arcs, far, { speed: 0.8 });
+    expect(at.length).toBeGreaterThan(far.length);
+    expect(at.some((p) => slow.some((j) => Math.abs(p - j) <= 1))).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(maxTurn(kehre, k.arcs, at, low, 0.8)).toBeLessThanOrEqual(TURN + 1e-9);
+    // ganz ohne enge Stellen ebenso
+    const none = settleSlow(kehre, k.arcs, [], { speed: 0.8 });
+    expect(none.at.length).toBeGreaterThan(0);
+    expect(maxTurn(kehre, k.arcs, none.at, none.low, 0.8)).toBeLessThanOrEqual(TURN + 1e-9);
+  });
+
+  it('eine weite Kurve bleibt beim gewöhnlichen Langsamer', () => {
+    const soft = roundPath(
+      [
+        [0, 0],
+        [20, 0],
+        [20, 20],
+      ],
+      3,
+    );
+    const s = cellsAlong(soft);
+    expect(settleSlow(soft, s.arcs, sharpAt(soft, s.arcs), { speed: 0.8 }).low.every((v) => v === 0.4)).toBe(true);
   });
 });
 

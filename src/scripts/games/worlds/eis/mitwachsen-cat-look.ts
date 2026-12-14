@@ -44,7 +44,7 @@ function along(r: RideRoute, p: number, world: World, glide: boolean) {
   const h = (x: number, y: number) => world.cell(x, y).h;
   const b = bendFor(r);
   if (!b) {
-    const step = rollAt(r.path, p, { loop: true, reduced: true });
+    const step = rollAt(r.path, p, { loop: true });
     return { x: step.x, y: step.y, z: heightUnder(h, step.x, step.y), dir: step.dir };
   }
   const n = r.path.length - 1;

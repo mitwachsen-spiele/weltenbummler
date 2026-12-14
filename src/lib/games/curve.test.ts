@@ -172,6 +172,40 @@ describe('roundPath: Ecken als Kreisbögen', () => {
   });
 });
 
+describe('roundPath: Halbmesser je Wegpunkt (#175 D7)', () => {
+  // zwei Ecken weit auseinander: die erste eng (0,35), die zweite weit (3)
+  const pts: Spot[] = [
+    [0, 0],
+    [10, 0],
+    [10, 10],
+    [20, 10],
+  ];
+  /** Halbmesser des Bogens nahe der Ecke (x, y): aus der Drehung auf einem kurzen Stück dort */
+  const radiusNear = (c: Curve, x: number, y: number) => {
+    let best = Infinity;
+    for (let s = 0.01; s < c.length; s += 0.01) {
+      const [p, q] = [c.at(s - 0.01), c.at(s)];
+      if (Math.hypot(q.x - x, q.y - y) > 4) continue;
+      const turn = Math.abs(wrap(q.yaw - p.yaw));
+      if (turn > 1e-6) best = Math.min(best, 0.01 / turn);
+    }
+    return best;
+  };
+
+  it('jede Ecke mit ihrem eigenen Halbmesser; eine Zahl gilt für alle wie bisher', () => {
+    const c = roundPath(pts, [4, 0.35, 3, 4]);
+    expect(radiusNear(c, 10, 0)).toBeCloseTo(0.35, 1);
+    expect(radiusNear(c, 10, 10)).toBeCloseTo(3, 1);
+    expect(radiusOf(c)).toBeCloseTo(0.35);
+    expect(roundPath(pts, [3, 3, 3, 3]).length).toBeCloseTo(roundPath(pts, 3).length);
+  });
+
+  it('gleiche Punkte hintereinander zählen einmal, auch mit Halbmesser je Punkt', () => {
+    const twice: Spot[] = [pts[0]!, pts[1]!, pts[1]!, pts[2]!, pts[3]!];
+    expect(roundPath(twice, [4, 0.35, 0.35, 3, 4]).length).toBeCloseTo(roundPath(pts, [4, 0.35, 3, 4]).length);
+  });
+});
+
 describe('reversePath: derselbe Weg vom anderen Ende her', () => {
   it('Punkt für Punkt derselbe Weg, der Kurs umgedreht, rund wie das Vorbild mit demselben engsten Bogen', () => {
     const c = roundPath(wiggly(3, 60), 1.5);
