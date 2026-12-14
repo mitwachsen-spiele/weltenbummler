@@ -29,7 +29,8 @@ export function clean(cells: readonly Point[]): boolean {
  * Trassen-Suche (`ok`), auf der Lichtung mit Einschnitt und Damm, in der Grotte genau auf dem Boden; `fixed` die festen
  * geraden Stücke (Indizes in `cells`). Felder unter dem Bogen bekommen die Höhe des Gleises (ein Damm durch Wasser wird
  * Gras, ein Einschnitt senkt), Felder unter überstehenden Schwellen ebenso (ohne Büschel und flache Zierde); undefined,
- * wenn es nicht passt (die Karte bleibt dann, wie sie ist)
+ * wenn es nicht passt (die Karte bleibt dann, wie sie ist). `tidy`: Berührt sich die Linie selbst, wird sie dort
+ * schmaler, statt nicht zu passen (der letzte Versuch, `RailGround.tidy`)
  */
 export function bendOnto(
   map: Map<string, Cell>,
@@ -39,8 +40,10 @@ export function bendOnto(
   ok: (c: Cell, x: number, y: number) => boolean,
   cut: boolean,
   bend = 0,
+  tidy = false,
 ): RailLay | undefined {
   const ground: RailGround = {
+    tidy,
     fixed,
     free: (x, y) => {
       const c = map.get(key(x, y));

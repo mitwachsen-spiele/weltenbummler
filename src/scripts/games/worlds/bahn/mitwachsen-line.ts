@@ -314,15 +314,26 @@ function lichtungLine(map: Map<string, Cell>, g: Door, home: { bed: Point; wake:
   const reach = walk(map, home.wake);
   const at: Ground = { map, g, home, fixed, reserved, goal: approach[0]! };
   // zuerst nur Plätze, deren Gleis überall in weitem Bogen läuft (`LINE.bend`, vom Bahnsteig erst ein Stück gerade);
-  // passt keiner, wie zuvor der erste, auf dem überhaupt ein Gleis liegt (dann mit engerem Bogen)
-  for (const strict of [true, false]) {
-    const found = lichtungTry(map, g, home, at, reach, reserved, approach, strict);
+  // passt keiner, wie zuvor der erste, auf dem überhaupt ein Gleis liegt (dann mit engerem Bogen); zuletzt, wenn eine
+  // Trasse da war, deren Bogen sich aber selbst berührt (Seed 589), wird er dort schmaler bis auf die Treppe (`tidy`):
+  // Keine Welt verliert ihr Gleis, die es vor dem Bogen hatte
+  const traced = { any: false };
+  for (const [strict, tidy] of [
+    [true, false],
+    [false, false],
+    [false, true],
+  ] as const) {
+    if (tidy && !traced.any) break;
+    const found = lichtungTry(map, g, home, at, reach, reserved, approach, strict, tidy, traced);
     if (found) return found;
   }
   return null;
 }
 
-/** Ein Durchgang von `lichtungLine`: streng nur mit weitem Bogen, sonst jeder Platz, auf dem ein Gleis liegt */
+/**
+ * Ein Durchgang von `lichtungLine`: streng nur mit weitem Bogen, sonst jeder Platz, auf dem ein Gleis liegt; `tidy`:
+ * berührt sich der Bogen, wird er dort schmaler; `traced.any`: gab es eine saubere Trasse?
+ */
 function lichtungTry(
   map: Map<string, Cell>,
   g: Door,
@@ -332,6 +343,8 @@ function lichtungTry(
   reserved: ReadonlySet<string>,
   approach: readonly Point[],
   strict: boolean,
+  tidy: boolean,
+  traced: { any: boolean },
 ) {
   const budget = { left: LINE.tries };
   for (const station of spotsBy(map, g, home.bed)) {
@@ -348,9 +361,10 @@ function lichtungTry(
     const z = found ? [...station.lane.map(height), ...found.z.slice(1), ...approach.slice(1).map(height)] : [];
     // je ein Feld weiter fest als Bahnsteig und Bucht: Ein Bogen aus `roundPath` reicht bis ein Feld vor seine Ecke
     const [lane, rest] = [station.lane.length + 1, cells.length - approach.length - 1];
+    if (found && clean(cells)) traced.any = true;
     const lay =
       found && clean(cells)
-        ? bendOnto(map, cells, z, (i) => i < lane || i >= rest, found.ok, true, strict ? LINE.bend : 0)
+        ? bendOnto(map, cells, z, (i) => i < lane || i >= rest, found.ok, true, strict ? LINE.bend : 0, tidy)
         : undefined;
     if (lay) return { station, cells: lay.path, spots: lay.spots };
     undo();
@@ -454,7 +468,13 @@ function grotto(
   // die günstigste Trasse, die auf den Bogen passt (#175 D2): Prellbock und Tür bleiben gerade, ebenso das Gleis am
   // Bahnsteig von Bahnhof Fledermaus; das Gleis liegt genau auf dem Boden der Grotte
   const sorted = ways.sort((a, b) => a.cost - b.cost);
-  for (const [best, bend] of [...sorted.map((w) => [w, LINE.bend] as const), ...sorted.map((w) => [w, 0] as const)]) {
+  // zuletzt (wie auf der Lichtung) mit Bögen, die dort schmaler werden, wo sie sich selbst berühren (`tidy`)
+  const tries = [
+    ...sorted.map((w) => [w, LINE.bend, false] as const),
+    ...sorted.map((w) => [w, 0, false] as const),
+    ...sorted.map((w) => [w, 0, true] as const),
+  ];
+  for (const [best, bend, tidy] of tries) {
     const cells = [start, ...best.cells];
     // gerade bleiben: Prellbock, Tür und der Gang auf der Spur bis zu seiner ersten Ecke, das Gleis am Bahnsteig, je ein
     // Feld weiter (dort beginnt der Bogen erst; ein Bogen aus `roundPath` reicht bis ein Feld vor seine Ecke)
@@ -468,7 +488,7 @@ function grotto(
     )
       gang++;
     const fixed = (i: number) => i <= gang + 1 || i >= cells.length - lane.length - 1;
-    const lay = bendOnto(map, cells, [z, ...best.z], fixed, ok, false, bend);
+    const lay = bendOnto(map, cells, [z, ...best.z], fixed, ok, false, bend, tidy);
     if (!lay || !clean([...before.slice(0, -1), ...lay.path])) continue;
     const path = lay.path.slice(1);
     return { station: { lane: path.slice(-lane.length), platform }, cells: path, spots: lay.spots };

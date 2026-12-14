@@ -133,6 +133,22 @@ export function roundPath(points: readonly Spot[], radius: number): Curve {
   );
 }
 
+/**
+ * Derselbe Weg vom anderen Ende her: bei `s` die Lage von `c` bei `c.length - s`, der Kurs umgedreht. Kein neu
+ * gerundeter Weg, sondern genau dieselben Punkte (wer vorwärts zeichnet und wer rückwärts fährt, liegt auf einer Linie);
+ * kommt `c` aus `roundPath`, gilt das auch für die Umkehrung, mit demselben engsten Bogen
+ */
+export function reversePath(c: Curve): Curve {
+  const back: Curve = {
+    length: c.length,
+    at(s) {
+      const p = c.at(c.length - Math.max(0, Math.min(c.length, s)));
+      return { x: p.x, y: p.y, yaw: wrap(p.yaw + Math.PI) };
+    },
+  };
+  return isRound(c) ? round(back, radiusOf(c)) : back;
+}
+
 /** So fein (Felder längs des Bogens) tastet `cellsAlong` den Bogen ab */
 const PROBE = 0.05;
 /** So viele Felder je Seite mittelt `cellsAlong` die Stelle auf dem Bogen, zweimal (zusammen ein Dreieck) */

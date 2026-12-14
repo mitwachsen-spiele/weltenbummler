@@ -31,6 +31,12 @@ const PROBE = TEXEL / 2;
 
 /** Was das Gleis über die Felder wissen muss */
 export type RailGround = {
+  /**
+   * Felder, die sich selbst berühren, als Fehler melden (die Linie wird dort schmaler, bis auf die Treppe)? Sonst passt
+   * so eine Linie nicht und der Aufrufer sucht weiter; nur der letzte Versuch nimmt das an, damit jede Welt ihr Gleis
+   * bekommt
+   */
+  tidy?: boolean;
   /** liegt der Punkt `i` der Treppe fest (gerades Stück, auf dem der Bogen genau bleibt)? */
   fixed(i: number): boolean;
   /** darf Gleis (Bogen oder ein Stück Schwelle) auf dem Feld (x, y) liegen, das nicht in der Treppe ist? */
@@ -177,6 +183,29 @@ export function footOk(ground: RailGround, x: number, y: number, z: number): boo
   ].every(([dx, dy]) => (ground.h(x + dx!, y + dy!) ?? z - 1) >= z - 1);
 }
 
+/** Felder der Kette `path`, die ein Feld außer ihren Nachbarn in der Reihe berühren (vier Richtungen) oder doppelt sind */
+function touching(path: readonly Point[]): number[] {
+  const at = new Map<string, number>();
+  const out: number[] = [];
+  path.forEach((p, i) => {
+    const k = keyOf(...p);
+    if (at.has(k)) out.push(i, at.get(k)!);
+    else at.set(k, i);
+  });
+  path.forEach(([x, y], i) => {
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const) {
+      const j = at.get(keyOf(x + dx, y + dy));
+      if (j !== undefined && Math.abs(j - i) > 1) out.push(i);
+    }
+  });
+  return out;
+}
+
 /**
  * Wo das Gleis aus der Treppe `g` nicht passt (für `bendLine`, Index in `pts`): ein Feld unter dem Bogen, das nicht frei
  * ist, Höhen (mehr als eine Stufe, Rampen zu dicht, über dem Gelände, in der Grotte nicht genau darauf), ein Stück
@@ -190,6 +219,7 @@ function faultsOf(g: readonly Point[], ground: RailGround, seen: { z: number[] }
     const z = heightsOf(path, near, ground);
     seen.z = z; // die Höhen der zuletzt geprüften Linie: Passt sie, ist es die gelegte
     let lastStep = -Infinity;
+    if (ground.tidy) bad.push(...touching(path).map((i) => near[i]!));
     path.forEach((p, i) => {
       const own = inG.has(keyOf(...p));
       const h = ground.h(...p);

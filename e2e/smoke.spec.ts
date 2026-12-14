@@ -1225,6 +1225,17 @@ test(
     const jumps = samples.slice(1).map((m, i) => Math.hypot(m.x - samples[i]!.x, m.y - samples[i]!.y));
     expect(Math.max(...jumps)).toBeLessThan(1.8);
     expect(jumps.filter((d) => d > 0.05).length).toBeGreaterThan(20); // er fährt wirklich
+    // ohne Ruck: Unterwegs hat der Wagen in 3D immer einen stufenlosen Kurs (`yaw`), und er dreht sich je Probe (0,2 s,
+    // vier Bilder zu 50 ms) höchstens um die Grenze des Guards je Bild mal vier (`MAX_TURN` 0,12 in
+    // mitwachsen-bogen-guard.test.ts), nur gezählt, wo er fährt
+    const moving = samples.slice(1).flatMap((m, i) => (jumps[i]! > 0.05 ? [[samples[i]!, m] as const] : []));
+    if (test.info().project.name === '3d')
+      expect(moving.filter(([a, b]) => a.yaw === undefined || b.yaw === undefined)).toEqual([]);
+    const turns = moving
+      .filter(([a, b]) => a.yaw !== undefined && b.yaw !== undefined)
+      .map(([a, b]) => Math.abs(Math.atan2(Math.sin(b.yaw! - a.yaw!), Math.cos(b.yaw! - a.yaw!))));
+    if (test.info().project.name === '3d') expect(turns.length).toBeGreaterThan(20);
+    expect(Math.max(0, ...turns)).toBeLessThan(4 * 0.12);
     for (let i = 0; i < 20 && (await game.evaluate((node) => !!(node as unknown as Game).state.ride)); i++)
       await ticks(page, 10);
     await render(page, 2);

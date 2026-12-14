@@ -5,7 +5,7 @@
 // Teil des Pakets der Bahn.
 // Spezifikation: docs/specs/mitwachsen.md („Tok und die Bahn“, Fahren)
 
-import { roundPath, spreadArcs, type Curve, type Spot } from '../../../../lib/games/curve';
+import { reversePath, roundPath, spreadArcs, type Curve, type Spot } from '../../../../lib/games/curve';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import type { World } from '../../mitwachsen-world';
@@ -63,8 +63,8 @@ export function lineOf(world: World, far: boolean): Point[] {
 const SPOT_ROUND = 50;
 
 /**
- * Der Bogen des Gleises (#175 Aufgabe D2, gemeinsames Bogen-Modul): `curve` von Bahnhof Bär an, `back` derselbe Bogen
- * vom anderen Ende her (beide aus `roundPath`), `arcs` je Feld der Linie (`lineOf`) die Stelle auf `curve` (wie
+ * Der Bogen des Gleises (#175 Aufgabe D2, gemeinsames Bogen-Modul): `curve` von Bahnhof Bär an (aus `roundPath`), `back`
+ * genau derselbe Bogen vom anderen Ende her (`reversePath`), `arcs` je Feld der Linie (`lineOf`) die Stelle auf `curve` (wie
  * `cellsAlong`: die Mitte der Strecke über dem Feld, sanft gemittelt)
  */
 export type LineBend = { curve: Curve; back: Curve; arcs: number[] };
@@ -106,7 +106,9 @@ export function lineBend(world: World, far: boolean): LineBend | null {
     return null;
   }
   const curve = roundPath(pts, SPOT_ROUND);
-  const back = roundPath([...pts].reverse(), SPOT_ROUND);
+  // vom anderen Ende her genau derselbe Bogen (nicht neu gerundet): Die Regeln fahren auf `back`, das Bild zeichnet die
+  // Wagen auf `curve`, beide liegen Punkt für Punkt aufeinander
+  const back = reversePath(curve);
   const k = curve.length / Math.max(1e-9, s); // Sehnen gegen Bogen: gleicht die Stellen an die Länge an
   const found = {
     curve,

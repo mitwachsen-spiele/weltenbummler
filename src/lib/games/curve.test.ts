@@ -1,7 +1,17 @@
 // Geschwungene Fahrt (#96, Aufgabe 19 „Ballon geschmeidig“): Ecken als Kreisbögen (`roundPath`, kein Knick im Kurs),
 // die Felder längs des Bogens (`cellsAlong`, Schritt für Schritt wie zu Fuß, die Stelle auf dem Bogen nie abnehmend).
 import { describe, expect, it } from 'vitest';
-import { arcAt, cellsAlong, radiusOf, roundPath, spreadArcs, type Curve, type Spot } from './curve';
+import {
+  arcAt,
+  cellsAlong,
+  isRound,
+  radiusOf,
+  reversePath,
+  roundPath,
+  spreadArcs,
+  type Curve,
+  type Spot,
+} from './curve';
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -159,6 +169,25 @@ describe('roundPath: Ecken als Kreisbögen', () => {
     }
     expect(c.at(c.length)).toMatchObject({ x: pts.at(-1)![0], y: pts.at(-1)![1] });
     expect(c.at(-1)).toMatchObject({ x: 0, y: 0 });
+  });
+});
+
+describe('reversePath: derselbe Weg vom anderen Ende her', () => {
+  it('Punkt für Punkt derselbe Weg, der Kurs umgedreht, rund wie das Vorbild mit demselben engsten Bogen', () => {
+    const c = roundPath(wiggly(3, 60), 1.5);
+    const b = reversePath(c);
+    expect(b.length).toBe(c.length);
+    expect(isRound(b)).toBe(true);
+    expect(radiusOf(b)).toBe(radiusOf(c));
+    for (let s = 0; s <= c.length; s += 0.13) {
+      const [p, q] = [c.at(s), b.at(c.length - s)];
+      expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeLessThan(1e-9);
+      expect(Math.abs(wrap(p.yaw + Math.PI - q.yaw))).toBeLessThan(1e-9);
+    }
+    // außerhalb an den Enden wie das Vorbild
+    expect(b.at(-1)).toMatchObject({ x: c.at(c.length).x, y: c.at(c.length).y });
+    expect(b.at(c.length + 1)).toMatchObject({ x: c.at(0).x, y: c.at(0).y });
+    expect(isRound(reversePath({ length: 1, at: () => ({ x: 0, y: 0, yaw: 0 }) }))).toBe(false);
   });
 });
 

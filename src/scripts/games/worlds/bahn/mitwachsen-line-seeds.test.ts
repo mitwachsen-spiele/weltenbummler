@@ -1,0 +1,49 @@
+// Jeder Seed behält sein Gleis (#175 Aufgabe D2, Durchsicht): Seit das Gleis auf dem Bogen liegt, kann das Legen auf
+// neue Weise scheitern (der Bogen passt nicht, wo die Treppe passte). Über alle Seeds 1–900 (im tiefen Lauf; sonst die
+// Seeds 1, 33 und 589 mit den Regressions-Seeds) hat jede Welt eine Linie von Bahnhof Bär bis zum Prellbock und weiter
+// bis Bahnhof Fledermaus in der Grotte, genau wo sie sie vor dem Bogen hatte (gemessen gegen den Stand vor D2 mit allen
+// Paketen wie im Spiel und mit Grotte und Bahn allein: dieselben Seeds); kein Bogen enger als der Guard erlaubt.
+// Spezifikation: docs/specs/mitwachsen.md („Tok und die Bahn“, Gleis als Boden)
+
+import { describe, expect, it } from 'vitest';
+import { tightest } from '../../../../lib/games/bend';
+import { createWorld } from '../../mitwachsen-world';
+import { BAHN_PACK, BUILT, HOEHLE_PACK, seedChunks, seedRange, seedsFor } from '../../test-worlds';
+import { lineBend, lineOf } from './mitwachsen-train';
+
+/**
+ * Seeds ohne Gleis, schon vor dem Bogen (Teiche oder Hügel im Bereich von Bahnhof Bär, offene Frage an den Vater in
+ * docs/todo.md): Dort baut Tok keine Bahn. Nur kürzer werden, nie länger
+ */
+const NO_LINE: ReadonlySet<number> = new Set([33, 360, 365, 367, 394, 446, 483, 518, 695, 771, 822, 898]);
+/** Seed, der beim Legen auf den Bogen zuerst sein Gleis verlor (der Bogen berührte sich selbst, jetzt `tidy`) */
+const TIDY = 589;
+/** So eng (Halbmesser, Felder) darf der Bogen höchstens werden: `MIN_RADIUS` des Guards (mitwachsen-bogen-guard.test.ts) */
+const MIN_RADIUS = 0.3;
+
+describe('Jeder Seed behält sein Gleis auf dem Bogen', () => {
+  it.each(seedChunks(seedsFor(seedRange(1, 900), [1, TIDY, 33]), 30))(
+    'Seeds $label: Linie bis zum Prellbock und bis Bahnhof Fledermaus, wo es sie vor dem Bogen gab',
+    ({ seeds }) => {
+      const bad: string[] = [];
+      for (const seed of seeds) {
+        // ohne Ablage: 900 Welten blieben sonst im Speicher (`worldOf`)
+        const w = createWorld(seed, [HOEHLE_PACK, BAHN_PACK], BUILT);
+        const near = lineOf(w, false);
+        const far = lineOf(w, true);
+        if (NO_LINE.has(seed)) {
+          if (near.length) bad.push(`Seed ${seed}: hat jetzt ein Gleis, aus NO_LINE streichen`);
+          continue;
+        }
+        const end = far.at(-1);
+        if (!near.length) bad.push(`Seed ${seed}: ohne Gleis`);
+        else if (far.length <= near.length || !end || w.cell(...end).region !== 'hoehle')
+          bad.push(`Seed ${seed}: ohne Gleis in die Grotte`);
+        const bend = lineBend(w, true);
+        const r = bend ? tightest(bend.curve) : 0;
+        if (near.length && r < MIN_RADIUS) bad.push(`Seed ${seed}: Bogen ${r.toFixed(2)} Felder`);
+      }
+      expect(bad).toEqual([]);
+    },
+  );
+});

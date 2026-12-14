@@ -252,11 +252,53 @@ function build2Ride(w: World): string[] {
 
 type Laid = { cells: Point[]; rails: Rail[]; c: (p: Point) => Cell };
 
+/** Fahren die Regeln auf demselben Bogen, den das Bild zeichnet (`back` Punkt für Punkt `curve` vom anderen Ende)? */
+function sameBend(bend: NonNullable<ReturnType<typeof lineBend>>): string[] {
+  const len = bend.curve.length;
+  let off = 0;
+  for (let s = 0; s <= len; s += 0.1) {
+    const [a, b] = [bend.curve.at(s), bend.back.at(len - s)];
+    off = Math.max(off, Math.hypot(a.x - b.x, a.y - b.y));
+  }
+  return off > 1e-3 ? [`Bogen der Regeln ${off.toFixed(3)} Felder neben dem gezeichneten`] : [];
+}
+
+/**
+ * Felder hinter dem Prellbock (Index `buffer`), auf denen das Gleis gerade liegen muss: durch die Tür und den Gang bis
+ * vor seine erste Ecke (das letzte gerade Feld darf schon in den Bogen gehen) und das Gleis am Bahnsteig von Bahnhof
+ * Fledermaus (so lang wie der Bahnsteig, jedes Feld mit dem Bahnsteig daneben)
+ */
+function caveStraight(w: World, laid: Laid, buffer: number): { straight: Point[]; bad: string[] } {
+  const bad: string[] = [];
+  const g = w.gates.get('hoehle')!;
+  const from = laid.cells[buffer]!;
+  const gang: Point[] = [];
+  for (let k = 1; buffer + k < laid.cells.length; k++) {
+    const p = laid.cells[buffer + k]!;
+    const ahead = p[0] === from[0] + g.out[0] * k && p[1] === from[1] + g.out[1] * k;
+    if (!ahead || (k > 1 && laid.c(p).region !== 'wild')) break;
+    gang.push(p);
+  }
+  if (!gang.length) bad.push('nicht gerade durch die Tür');
+  const bat = platformOf(laid, 'hoehle');
+  if (!bat.length) return { straight: gang.slice(0, -1), bad: [...bad, 'ohne Bahnsteig Fledermaus'] };
+  const xs = bat.map((p) => p[0]),
+    ys = bat.map((p) => p[1]);
+  const long = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + 1;
+  const lane = laid.cells.slice(-long);
+  const beside = (p: Point) => bat.some((q) => cheb(p, q) === 1 && (p[0] === q[0] || p[1] === q[1]));
+  const loose = lane.filter((p) => !beside(p));
+  if (loose.length) bad.push(`Gleis ohne Bahnsteig Fledermaus daneben: ${loose.map(key).join(' ')}`);
+  return { straight: [...gang.slice(0, -1), ...lane], bad };
+}
+
 /**
  * Was am Gleis auf dem Bogen nicht stimmt (#175 Aufgabe D2): Kette ohne Berührung, je Feld Punkte der Mittellinie
  * (`Rail.spots`, höchstens 0,75 Felder von seiner Mitte) und feine Quader (`Rail.fine`), der Bogen nirgends enger als
- * `LINE.bend`, gerade (genau durch die Mitten) auf dem Gleis am Bahnsteig von Bahnhof Bär und in der festen Strecke vor
- * der Tür, Stufen höchstens eins und je `LINE.ramp` Felder
+ * `LINE.bend`, gerade (genau durch die Mitten) auf dem Gleis am Bahnsteig von Bahnhof Bär, in der festen Strecke vor
+ * der Tür, durch die Tür und den Gang bis vor seine erste Ecke und auf dem Gleis am Bahnsteig von Bahnhof Fledermaus (der
+ * Bahnsteig liegt Feld für Feld daneben), Regeln und Bild auf demselben Bogen (`back` Punkt für Punkt `curve`), Stufen
+ * höchstens eins und je `LINE.ramp` Felder
  */
 function bendFaults(w: World, laid: Laid, seed: number): string[] {
   const bad: string[] = [];
@@ -270,10 +312,14 @@ function bendFaults(w: World, laid: Laid, seed: number): string[] {
   const bend = lineBend(w, true);
   const radius = bend ? tightest(bend.curve) : 0;
   if (radius < LINE.bend - 1e-9) bad.push(`Bogen ${radius.toFixed(2)} Felder (Seed ${seed})`);
+  if (bend) bad.push(...sameBend(bend));
   const buffer = laid.rails.findIndex((r) => r.part === 'buffer');
   // ein Bogen aus `roundPath` beginnt höchstens ein Feld vor seiner Ecke: das letzte Feld am Bahnsteig (hinter dem Zug)
   // und das erste der Bucht dürfen schon in den Bogen gehen
   const straight = [...laid.cells.slice(0, LINE.bear.long - 1), ...laid.cells.slice(buffer - APPROACH + 2, buffer + 1)];
+  const cave = caveStraight(w, laid, buffer);
+  straight.push(...cave.straight);
+  bad.push(...cave.bad);
   for (const p of straight) {
     const spots = w.cell(...p).rail?.spots ?? [];
     const onX = spots.every(([x]) => Math.abs(x - p[0]) < 1e-6);

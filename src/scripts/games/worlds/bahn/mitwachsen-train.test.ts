@@ -23,7 +23,7 @@ import type { World } from '../../mitwachsen-world';
 import { BAHN_PACK, BUILT, EIS_PACK, FAHRT_PACK, HOEHLE_PACK, worldOf } from '../../test-worlds';
 import { withBuilt } from './mitwachsen-built';
 import { stationBodies, stationOf } from './mitwachsen-station-look';
-import { AHEAD, CARS, SEAT, TRAIN, lineOf, train, trainRoute } from './mitwachsen-train';
+import { AHEAD, CARS, SEAT, TRAIN, lineBend, lineOf, train, trainRoute } from './mitwachsen-train';
 import { batPlatform, bearPlatform } from './mitwachsen-platform';
 import { UH_UH, dim, trainFx, trainScores } from './mitwachsen-train-look';
 import { view } from './view-2d';
@@ -147,6 +147,26 @@ describe('Fahren mit der Höhlenbahn: Strecke und Paket (mitwachsen-train.ts)', 
     expect(open.seats.home.some((p) => W2.cell(...p).stop === 'hoehle')).toBe(true); // der Steinbahnsteig
     expect(open.path.length).toBeGreaterThan(shut.path.length);
     expect(trainRoute(W2, { packs: READY, openGates: ['hoehle'] })!.path).toEqual(shut.path); // Ausbau 1: nur bis dort
+  });
+
+  it('Regeln und Bild auf demselben Bogen: die eingetragene Strecke fährt auf `back`, Punkt für Punkt der gezeichnete `curve`', () => {
+    for (const [w, packs, open] of [
+      [W1, READY, []],
+      [W2, FAR, ['hoehle']],
+    ] as const) {
+      const far = open.length > 0;
+      const r = trainRoute(w, { packs, openGates: [...open] })!;
+      const bend = lineBend(w, far)!;
+      expect(bendFor(r)!.curve).toBe(bend.back); // die Regeln (und der Guard) messen auf diesem Bogen
+      const len = bend.curve.length;
+      expect(bend.back.length).toBe(len);
+      let off = 0;
+      for (let s = 0; s <= len; s += 0.05) {
+        const [p, q] = [bend.curve.at(s), bend.back.at(len - s)];
+        off = Math.max(off, Math.hypot(p.x - q.x, p.y - q.y));
+      }
+      expect(off).toBeLessThan(1e-3);
+    }
   });
 });
 
