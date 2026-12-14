@@ -21,9 +21,11 @@ import { PACKS, WOLKEN_PACK, bareOf, printOf, worldOf } from './test-worlds';
 describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bewusst neu gesetzt', () => {
   // #124 (Rand der Grotte als Tiefstein, `Cell.rim`, nur Bild): bewusst neu gesetzt; ohne das Merkmal genau die
   // Abdrücke davor (1: 295604e6, 42: 4b37a9cd, 48: c6b6d590, 123: 3fe6c1ff, mit Wolkenwelt 1: 0d890d2d)
+  // seit #175 Aufgabe D3 trägt die Grotte den Platz neben dem offenen Gleis der Grubenbahn (`Lane.part` `room`, kein
+  // Wohnplatz mehr; vorher c8ee5092, 9dce873a)
   it.each([
-    [1, 'c8ee5092'],
-    [42, '9dce873a'],
+    [1, '76ff751d'],
+    [42, '33bb323f'],
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed))).toBe(print);
   });
@@ -32,9 +34,11 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
   // in Seed 123 liegt das Höhlentor gleich daneben): ohne ihr Paket bleibt die Welt gleich, die Grotte rückt nicht
   // (Abdrücke vor U4 auf 41b17cd gemessen, ebenso gleich für 5, 6, 16, 39, 87, 147, 193, 273, 350, 625); seit der
   // Lava-Welt (Aufgabe 12 von #96) mit ihrem Platz neu gesetzt
+  // seit #175 Aufgabe D3 trägt die Grotte den Platz neben dem offenen Gleis der Grubenbahn (`Lane.part` `room`, kein
+  // Wohnplatz mehr; vorher c5d34875, d50e5d77)
   it.each([
-    [48, 'c5d34875'],
-    [123, 'd50e5d77'],
+    [48, 'b48a5167'],
+    [123, 'a6ad0830'],
   ])('Seed %i mit Eis-Welt und Grotte, Wolkenwelt neben dem Gang: wie vor U4', (seed, print) => {
     expect(printOf(worldOf(seed))).toBe(print);
   });
@@ -47,7 +51,9 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
   // in Lage Süd, Ausbuchtung und Gieß-Wölkchen bleiben dort); 905dc578 mit U5 #49, Layout V2 und flache Füllung; 9b358805 mit #26,
   // Spielorte; 00b25e84 mit #35, 9fcebffc mit #34, 81b3f46f mit Lieferung 5, davor 41e9c811); ohne ihr Paket bleibt die Welt
   // des Kindes gleich (oben)
-  it.each([[1, 'a5b87d37']])('Seed %i mit Eis-Welt, Grotte und Wolkenwelt', (seed, print) => {
+  // seit #175 Aufgabe D3 trägt die Grotte den Platz neben dem offenen Gleis der Grubenbahn (`Lane.part` `room`, kein
+  // Wohnplatz mehr; vorher a5b87d37)
+  it.each([[1, 'bb2f78aa']])('Seed %i mit Eis-Welt, Grotte und Wolkenwelt', (seed, print) => {
     expect(printOf(worldOf(seed, [...PACKS, WOLKEN_PACK]))).toBe(print);
   });
 

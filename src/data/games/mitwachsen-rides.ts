@@ -196,7 +196,7 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
   {
     id: 'grube',
     gate: 'hoehle',
-    ticks: [150, 200],
+    ticks: [20, 450],
     pace: 0.8,
     signal: [587.33, 880],
     color: '#2f8f83',

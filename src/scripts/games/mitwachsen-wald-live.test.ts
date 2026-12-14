@@ -96,11 +96,13 @@ describe('Auslöser der späten Welten mit der Wald-Welt (`OPENING`, Entscheidun
 
 describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewusst neu gesetzt (Abdruck)', () => {
   // dieselben Abdrücke wie in mitwachsen-wolken-live.test.ts und mitwachsen-lava-live.test.ts
+  // seit #175 Aufgabe D3 trägt die Grotte den Platz neben dem offenen Gleis der Grubenbahn (`Lane.part` `room`, kein
+  // Wohnplatz mehr; vorher c8ee5092, 9dce873a, c5d34875, d50e5d77)
   it.each([
-    [1, 'c8ee5092'],
-    [42, '9dce873a'],
-    [48, 'c5d34875'],
-    [123, 'd50e5d77'],
+    [1, '76ff751d'],
+    [42, '33bb323f'],
+    [48, 'b48a5167'],
+    [123, 'a6ad0830'],
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed, PACKS))).toBe(print);
   });
@@ -109,7 +111,9 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     expect(printOf(bareOf(seed))).toBe(print);
   });
 
-  it.each([[1, '1ad34df2']])('Seed %i mit Eis-Welt, Grotte und Lava-Welt', (seed, print) => {
+  // seit #175 Aufgabe D3 trägt die Grotte den Platz neben dem offenen Gleis der Grubenbahn (`Lane.part` `room`, kein
+  // Wohnplatz mehr; vorher 1ad34df2)
+  it.each([[1, '311ec769']])('Seed %i mit Eis-Welt, Grotte und Lava-Welt', (seed, print) => {
     expect(printOf(worldOf(seed, [...PACKS, LAVA_PACK]))).toBe(print);
   });
 
@@ -117,13 +121,15 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
   // Wolken- oder Lava-Welt; seit `Region.yields` (Aufgabe 1) bleiben sie dort, wo sie ohne den Wald liegen (gemessen);
   // in 861 rückt die Grotte (`GROTTE_MOVES`, am weitesten: Höhlenbett von 103,-87 nach 8,-248). Seit #175 Aufgabe D2
   // liegt das Gleis auf dem Bogen (Felder unter ihm, Punkte der Mittellinie, feine Quader, Schwellen über den Rand,
-  // Bahnhof Bär wo nötig an einem anderen Platz; Betten bleiben): vorher 69629636, b3e058ae, 3749fba1, b1a27a12, 7371b94e
+  // Bahnhof Bär wo nötig an einem anderen Platz; Betten bleiben): vorher 69629636, b3e058ae, 3749fba1, b1a27a12, 7371b94e;
+  // seit Aufgabe D3 mit dem Platz neben dem offenen Gleis der Grubenbahn (`Lane.part` `room`): vorher 63122fee, 39d4447e,
+  // 56b8cf9a, 638bc4d4, 82f4463f
   it.each([
-    [7, '63122fee'],
-    [16, '39d4447e'],
-    [339, '56b8cf9a'],
-    [588, '638bc4d4'],
-    [861, '82f4463f'],
+    [7, 'a491a152'],
+    [16, 'e3310bd7'],
+    [339, '50fc3bc6'],
+    [588, '552ba245'],
+    [861, '7560ffab'],
   ])('Seed %i mit allen Paketen und ganz gebautem Gleis', (seed, print) => {
     expect(printOf(worldOf(seed, CHILD, BUILT))).toBe(print);
   });
@@ -136,10 +142,11 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // seit #168 Aufgabe C2 mit den sieben Masten des Seils der Gondel (fest, neben ihrer Runde; vorher f14511e2,
     // 9d311413, ea6a8187), seit Aufgabe C4 mit der Baumrutsche (Startbrett und Rinne fest, das Laubkissen begehbar,
     // rechts des Riesenbaums zwischen Hügel und Ringweg; vorher 71bf916f, 8dff69dd, 689d1c45), seit #175 Aufgabe D2 mit
-    // dem Gleis auf dem Bogen (vorher 15525f70, 7d54a2b2)
-    expect(printOf(w)).toBe('969e3ae8');
-    expect(printOf(createWorld(861, [...CHILD, WALD_PACK], BUILT))).toBe('3f3b483d');
-    expect(printOf(createWorld(1, [...PACKS, WALD_PACK]))).toBe('25430ef1');
+    // dem Gleis auf dem Bogen (vorher 15525f70, 7d54a2b2), seit Aufgabe D3 mit dem Platz neben dem offenen Gleis der
+    // Grubenbahn (`Lane.part` `room`; vorher 969e3ae8, 3f3b483d, 25430ef1)
+    expect(printOf(w)).toBe('fc22a9e5');
+    expect(printOf(createWorld(861, [...CHILD, WALD_PACK], BUILT))).toBe('2f836fd9');
+    expect(printOf(createWorld(1, [...PACKS, WALD_PACK]))).toBe('dfc2c8e8');
     // Lichtung, Eis-, Wolken- und Lava-Welt und die Grotte liegen mit dem Paket wie ohne es
     const bare = worldOf(7, CHILD, BUILT);
     for (const r of ['lichtung', 'eis', 'hoehle', 'wolken', 'lava'] as const)

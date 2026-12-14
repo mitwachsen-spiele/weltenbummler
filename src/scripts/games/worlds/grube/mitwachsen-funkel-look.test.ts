@@ -30,10 +30,12 @@ import {
   funkelScores,
   grubeRails,
   haltBodies,
+  fineLocals,
   lapScore,
-  railShape,
 } from './mitwachsen-funkel-look';
 import { pack } from './index';
+import { bendFor } from '../../../../lib/games/bend';
+import { arcAt } from '../../../../lib/games/curve';
 
 const world = worldOf(1, [HOEHLE_PACK, GRUBE_PACK], DUG);
 const route = funkelRoute(world, { packs: DUG })!;
@@ -132,9 +134,11 @@ describe('Bild von Funkel', () => {
     expect(bodies.find((b) => b.seat)?.id).toBe(`${FUNKEL_ID}:seat`);
     expect(colors(bodies[0]!.parts).has(FUNKEL_COLORS.lit)).toBe(true);
     expect(bodies.some((x) => x.glow)).toBe(false); // beim Fahren öffnet die Maske um Sitz und Lampe (`seat`)
-    const [a, b] = [route.path[40]!, route.path[41]!];
-    expect(bodies[1]!.x).toBeCloseTo(a[0] + (b[0] - a[0]) * 0.5);
-    expect(bodies[1]!.y).toBeCloseTo(a[1] + (b[1] - a[1]) * 0.5);
+    // auf dem Bogen des Gleises (#175 D3): zwischen den Stellen der Felder 40 und 41
+    const bend = bendFor(route)!;
+    const on = bend.curve.at(arcAt(bend.arcs, 40.5));
+    expect(bodies[1]!.x).toBeCloseTo(on.x);
+    expect(bodies[1]!.y).toBeCloseTo(on.y);
     // bei reduzierter Bewegung feste Bilder: Halt, Klingeltor ein, Mitte des Gangs mit Wasserfall, Klingeltor aus, Halt;
     // dazwischen steht es (kein Gleiten), am Ende wieder am Halt
     const g = gangOf(world, route)!;
@@ -144,9 +148,11 @@ describe('Bild von Funkel', () => {
       return [b[1]!.x, b[1]!.y];
     };
     const frames = [0, g.gates.in - 0.5, g.gates.in, g.mid + 0.5, g.gates.out + 3, len - 0.2, len];
-    expect(frames.map(calmAt)).toEqual(
-      [0, 0, g.gates.in, g.mid, g.gates.out, g.gates.out, 0].map((i) => [...route.path[i]!]),
-    );
+    const still = [0, 0, g.gates.in, g.mid, g.gates.out, g.gates.out, 0].map((i) => bend.curve.at(arcAt(bend.arcs, i)));
+    frames.map(calmAt).forEach(([x, y], k) => {
+      expect(x).toBeCloseTo(still[k]!.x);
+      expect(y).toBeCloseTo(still[k]!.y);
+    });
     // fährt die Figur mit einem anderen Fahrzeug, steht Funkel am Halt, ohne sie
     const other = funkelBodies({ ...s, ride: { ...s.ride!, id: 'hoehle' } }, world, AT);
     expect(other.some((x) => x.seat)).toBe(false);
@@ -173,7 +179,9 @@ describe('Bild von Funkel', () => {
         AT,
       );
     const turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
-    const off = (b: { x: number; y: number }) => Math.min(...route.path.map(([x, y]) => Math.hypot(b.x - x, b.y - y)));
+    // nah am gezeichneten Gleis: an den Punkten seiner Mittellinie (`Lane.spots`, #175 D3)
+    const spots = route.path.flatMap((p) => world.cell(...p).lane?.spots ?? []);
+    const off = (b: { x: number; y: number }) => Math.min(...spots.map(([x, y]) => Math.hypot(b.x - x, b.y - y)));
     let [worstTurn, worstStep, worstOff] = [0, 0, 0];
     let prev = at(0);
     for (let pos = 0.1; pos <= len + 1e-9; pos += 0.1) {
@@ -186,31 +194,37 @@ describe('Bild von Funkel', () => {
       });
       prev = now;
     }
-    expect(worstTurn).toBeLessThan(0.3); // eine Vierteldrehung über gut ein Feld, nie auf einmal
+    expect(worstTurn).toBeLessThan(0.3); // je Zehntel Feld höchstens so viel, nie auf einmal
     expect(worstStep).toBeLessThan(0.15);
-    expect(worstOff).toBeLessThan(0.55);
+    expect(worstOff).toBeLessThan(0.1);
     // bei reduzierter Bewegung und am Halt ohne Kurs, genau auf den Feldern
     expect(funkelBodies(inCave(), world, AT).every((b) => b.yaw === undefined)).toBe(true);
   });
 
-  it('eigenes schmales Gleis: gerade und Kurven in allen Richtungen, im Feld (die Farben gegen das Gleis der Höhlenbahn prüft mitwachsen-ride-mix.test.ts)', () => {
-    for (const to of ['ns', 'ew', 'ne', 'es', 'sw', 'wn']) {
-      const shape = railShape(to)!;
-      expect(shape.length).toBeGreaterThan(3);
-      for (const [x, y, , w, d] of shape) {
-        expect(x).toBeGreaterThanOrEqual(-1e-9);
-        expect(y).toBeGreaterThanOrEqual(-1e-9);
-        expect(x + w).toBeLessThanOrEqual(1 + 1e-9);
-        expect(y + d).toBeLessThanOrEqual(1 + 1e-9);
+  it('eigenes schmales Gleis fein auf dem Bogen, in den Farben des schmalen Gleises (gegen das Gleis der Höhlenbahn prüft mitwachsen-ride-mix.test.ts)', () => {
+    // seit #175 D3 gibt es kein rechtwinkliges Stück mehr: Schwellen (Schicht 0) auf dem Boden, Schienen (1) auf ihnen
+    const locals = fineLocals([
+      [1, 1, 6, 1, 0],
+      [2, 0, 1, 8, 1, 1],
+    ]);
+    expect(locals.map((b) => [b[0], b[1], b[2], b[3], b[4]])).toEqual([
+      [0.125, 0.125, 0, 0.75, 0.125],
+      [0.25, 0, 1.04, 0.125, 1],
+    ]);
+    expect(new Set(locals.flatMap((b) => [b[6], b[7]]))).toEqual(new Set([...GRUBE_RAIL.sleeper, ...GRUBE_RAIL.rail]));
+    // das gebaute Gleis fein auf dem Bogen (#175 D3): fast jedes Feld der Runde zeichnet Schienen und Schwellen (ein Feld,
+    // über dessen Ecke der Bogen nur streift, zeichnen die Nachbarn mit), in den Farben des schmalen Gleises; daneben nichts
+    const at = { packs: DUG, reduced: false };
+    const missing = route.path.filter((p) => !grubeRails(world.cell(...p), ...p, at));
+    expect(missing.length).toBeLessThan(route.path.length * 0.1);
+    const boxes = route.path.flatMap((p) => grubeRails(world.cell(...p), ...p, at) ?? []);
+    expect(new Set(boxes.flatMap((b) => [b[6], b[7]]))).toEqual(new Set([...GRUBE_RAIL.sleeper, ...GRUBE_RAIL.rail]));
+    // Schienen auf den Schwellen, alles flach auf dem Boden des Felds
+    for (const p of route.path)
+      for (const b of grubeRails(world.cell(...p), ...p, at) ?? []) {
+        expect(b[2]).toBeGreaterThanOrEqual(world.cell(...p).h - 1e-9);
+        expect(b[5]).toBeLessThanOrEqual(0.05 + 1e-9);
       }
-    }
-    expect(railShape('nn')).toBeUndefined();
-    expect(new Set(railShape('ns')!.flatMap((b) => [b[6], b[7]]))).toEqual(
-      new Set([...GRUBE_RAIL.sleeper, ...GRUBE_RAIL.rail]),
-    );
-    // jedes Feld der Runde zeigt sein Gleis; daneben nichts
-    const missing = route.path.filter((p) => !grubeRails(world.cell(...p), ...p, { packs: DUG, reduced: false }));
-    expect(missing).toEqual([]);
     const [bx, by] = world.homes.hoehle.bed;
     expect(grubeRails(world.cell(bx, by), bx, by, { packs: DUG, reduced: false })).toBeNull();
     expect(pack.view?.rails).toBe(grubeRails);

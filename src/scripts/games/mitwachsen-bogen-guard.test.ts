@@ -88,7 +88,6 @@ const TRACK_TOL = 0.13;
  */
 const EXCEPTIONS: Readonly<Record<string, string>> = {
   schlitten: 'D4 Schlitten',
-  grube: 'D3 Grubenbahn im Glitzergang',
   rodel: 'D4 Rodelreifen mit Rodelbahn',
   raupe: 'D4 Schneeraupe',
   rutsche: 'D5 Regenbogenrutsche',
@@ -118,7 +117,7 @@ const TRACKED: ReadonlySet<string> = new Set([
 
 /**
  * Die sichtbare Spur je Fahrt: Abstand (Felder) von der Spur zum gefahrenen Bogen bei Fortschritt `p` (größter Wert
- * zählt). Höhlenbahn: die Punkte der Mittellinie des Gleises (`Rail.spots`, daraus zeichnet es Schienen und Schwellen); Eichelgondel: das Seil über der Runde (`ropeAt`, Mitte eines Felds bei x + 0,5); Seilzug: das Seil hängt
+ * zählt). Höhlenbahn und Grubenbahn: die Punkte der Mittellinie des Gleises (`Rail.spots`, `Lane.spots`, daraus zeichnet es Schienen und Schwellen); Eichelgondel: das Seil über der Runde (`ropeAt`, Mitte eines Felds bei x + 0,5); Seilzug: das Seil hängt
  * senkrecht über dem Loch, der Bogen ist ein stiller Punkt dort
  */
 const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRoute) => number>> = {
@@ -130,6 +129,18 @@ const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRout
     let best = Infinity;
     for (const q of r.path.slice(Math.max(0, i - 2), i + 3))
       for (const [x, y] of w.cell(...q).rail?.spots ?? []) best = Math.min(best, Math.hypot(x - at.x, y - at.y));
+    return best;
+  },
+  // Grubenbahn (D3): Schienen und Schwellen zeichnet das Paket aus den Punkten der Mittellinie je Feld (`Lane.spots`, je
+  // ein Achtel Feld); der nächste davon auf dem Feld unter dem Sitz und den Nachbarn, über das Ende der Runde hinweg
+  grube: (w, b, p, r) => {
+    const at = b.curve.at(arcAt(b.arcs, p));
+    const n = r.path.length - 1;
+    const i = Math.round(p);
+    let best = Infinity;
+    for (let k = i - 2; k <= i + 2; k++)
+      for (const [x, y] of w.cell(...r.path[((k % n) + n) % n]!).lane?.spots ?? [])
+        best = Math.min(best, Math.hypot(x - at.x, y - at.y));
     return best;
   },
   krone: (w, b, p) => {
@@ -213,7 +224,6 @@ const EXCEPTION_FILES: ReadonlySet<string> = new Set([
   'worlds/eis/mitwachsen-cat.ts',
   'worlds/eis/mitwachsen-sled-route.ts',
   'worlds/eis/mitwachsen-tube.ts',
-  'worlds/grube/mitwachsen-funkel.ts',
   'worlds/lava/mitwachsen-lava-spielorte.ts',
   'worlds/wald/mitwachsen-rutsche.ts',
   'worlds/wolken/mitwachsen-blase.ts',

@@ -9437,14 +9437,15 @@ test(
 
 // Das Grubenbähnchen Funkel per Entwickler-Schalter (`?entwickler=grube`, fester Seed 1; @3d, weil sein schmales Gleis
 // und seine Wagen auch in 3D gezeichnet werden): Die Figur wacht im Höhlenbett auf, Funkel steht an seinem Halt; vom
-// Bahnsteig aus eingestiegen fährt es eine ganze Runde (immer vorwärts, durch den Glitzergang) und hält wieder am selben
+// Bahnsteig aus eingestiegen fährt es eine ganze Runde (immer vorwärts, durch den Glitzergang, seit #175 D3 auf dem
+// gebogenen Gleis wie der Traktor: Bild für Bild auf der Mittellinie, ohne Sprung und Ruck) und hält wieder am selben
 // Halt, die Figur steigt auf den Bahnsteig aus, die erste Fahrt ist gemerkt. Gespeichert wird im Blick hinein nichts
 test(
   'Spiel: Grubenbähnchen Funkel per Entwickler-Schalter: eine ganze Runde vom Bahnsteig zum Bahnsteig, speichert nichts, ohne Fehler',
   { tag: '@3d' },
   async ({ page }) => {
     const errors = watchErrors(page);
-    type Cell = { ride?: string; stop?: string; lane?: { at?: number } };
+    type Cell = { ride?: string; stop?: string; lane?: { at?: number; spots?: [number, number][] } };
     type Game = {
       world: { seed: number; homes: Record<string, { bed: [number, number] }>; cell(x: number, y: number): Cell };
       state: {
@@ -9453,7 +9454,7 @@ test(
         packs: Record<string, unknown>;
         ride?: { id: string; pos: number };
       };
-      rides: { id: string; seat?: true }[];
+      rides: { id: string; x: number; y: number; seat?: true; yaw?: number }[];
       apply(cmd: { type: 'move'; dir: string; fresh?: boolean }): void;
     };
     await page.addInitScript(() => {
@@ -9489,14 +9490,43 @@ test(
       return { ride: el.state.ride?.id, parked };
     });
     expect(boarded.ride).toBe('grube');
-    await ticks(page, 60);
-    await render(page, 2);
-    const riding = await game.evaluate((node) => {
-      const el = node as unknown as Game;
-      return { pos: el.state.ride?.pos ?? -1, seat: el.rides.filter((r) => r.seat).map((r) => r.id) };
-    });
-    expect(riding.pos).toBeGreaterThan(10);
-    expect(riding.seat).toEqual(['ride:grube:seat']);
+    // die ganze Runde, Bild für Bild je zwei Takte (#175 D3): Der Sitzwagen liegt in jedem Bild auf der Mittellinie des
+    // gebogenen schmalen Gleises (`Lane.spots`, daraus zeichnet es Schienen und Schwellen), springt nie (höchstens 1,8
+    // Felder je 0,2 s, das Tempo ist 8 Felder je s), die Figur sitzt darin, und er dreht sich ohne Ruck
+    const samples: { x: number; y: number; yaw?: number; off: number; seat: string[] }[] = [];
+    for (let i = 0; i < 400; i++) {
+      const now = await game.evaluate((node) => {
+        const el = node as unknown as Game;
+        const car = el.rides.find((r) => r.id === 'ride:grube:seat');
+        if (!el.state.ride || !car) return null;
+        let off = Infinity;
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++)
+            for (const [x, y] of el.world.cell(Math.round(car.x) + dx, Math.round(car.y) + dy).lane?.spots ?? [])
+              off = Math.min(off, Math.hypot(x - car.x, y - car.y));
+        return { x: car.x, y: car.y, yaw: car.yaw, off, seat: el.rides.filter((r) => r.seat).map((r) => r.id) };
+      });
+      if (!now) break;
+      samples.push(now);
+      await ticks(page, 2);
+      await render(page);
+    }
+    expect(samples.length).toBeGreaterThan(100);
+    expect(samples.slice(20, -20).every((m) => m.seat.join() === 'ride:grube:seat')).toBe(true);
+    expect(Math.max(...samples.map((m) => m.off))).toBeLessThan(0.15);
+    const jumps = samples.slice(1).map((m, i) => Math.hypot(m.x - samples[i]!.x, m.y - samples[i]!.y));
+    expect(Math.max(...jumps)).toBeLessThan(1.8);
+    expect(jumps.filter((d) => d > 0.05).length).toBeGreaterThan(60); // er fährt wirklich
+    // ohne Ruck: unterwegs in 3D immer ein stufenloser Kurs (`yaw`), je Probe (0,2 s, vier Bilder zu 50 ms) höchstens die
+    // Grenze des Guards je Bild mal vier (`MAX_TURN` 0,12 in mitwachsen-bogen-guard.test.ts), nur gezählt, wo er fährt
+    const moving = samples.slice(1).flatMap((m, i) => (jumps[i]! > 0.05 ? [[samples[i]!, m] as const] : []));
+    if (test.info().project.name === '3d')
+      expect(moving.filter(([a, b]) => a.yaw === undefined || b.yaw === undefined)).toEqual([]);
+    const turns = moving
+      .filter(([a, b]) => a.yaw !== undefined && b.yaw !== undefined)
+      .map(([a, b]) => Math.abs(Math.atan2(Math.sin(b.yaw! - a.yaw!), Math.cos(b.yaw! - a.yaw!))));
+    if (test.info().project.name === '3d') expect(turns.length).toBeGreaterThan(60);
+    expect(Math.max(0, ...turns)).toBeLessThan(4 * 0.12);
     for (let i = 0; i < 30; i++) {
       if (!(await game.evaluate((node) => !!(node as unknown as Game).state.ride))) break;
       await ticks(page, 10);
@@ -9986,7 +10016,7 @@ test(
     const seen: number[] = [];
     let wraps = 0;
     let last = 0;
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 100; i++) {
       await ticks(page, 10);
       await render(page, 1);
       const now = await game.evaluate((node) => {
@@ -10151,7 +10181,7 @@ test(
       return el.state.ride?.id;
     });
     expect(boarded).toBe('grube');
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 60; i++) {
       if (!(await game.evaluate((node) => !!(node as unknown as Game).state.ride))) break;
       await ticks(page, 10);
       await render(page, 1);
@@ -10280,14 +10310,19 @@ test('Spiel: Funkel durch den Glitzergang: Klingeltor zu Fuß, Tore und Echo bei
   expect(boarded).toBe('grube');
   const seen = new Set<string>();
   let lifted = false;
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 120; i++) {
     const now = await game.evaluate((node) => {
       const el = node as unknown as Game;
       return { riding: !!el.state.ride, ids: el.rides.map((r) => r.id) };
     });
     now.ids.forEach((id) => seen.add(id));
     if (!now.riding) break;
-    await play(page, 500);
+    // je halbe Sekunde fünf Takte und ein Bild (nicht zehn): Geprüft werden Tore, Körper und Töne, nicht die Bewegung
+    // Bild für Bild (das tut „Grubenbähnchen Funkel … eine ganze Runde“); die Töne spielt `ambient` aus dem, was seit dem
+    // letzten Bild überfahren wurde. Seit D3 dauert eine Runde gut 36 s statt 15–20 s, mit zehn Bildern je Schritt
+    // reichte die Zeit eines Tests in der Pipeline nicht mehr
+    await ticks(page, 5);
+    await render(page, 1, 0);
     lifted ||= await game.evaluate((node) => {
       const rides = (node as unknown as Game).rides;
       const z = (id: string) => rides.find((r) => r.id === id)?.z ?? 0;

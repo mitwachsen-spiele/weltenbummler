@@ -11,7 +11,9 @@
 // `?entwickler=wald,fahrt`, Seed 1, ihr eigenes Tempo): dazu die Länge der Runde in Feldern (Felder, über die die Figur
 // in den Regeln fährt) und ihre Dauer; ebenso mit einem Lauf im Stand. Mit `NATURAL=1` fährt der Zug sein eigenes
 // Tempo (seit #175 Aufgabe D2 ohne feste Dauer, langsamer in Kurven) statt der festen `SPEEDS`; mit `TWO_D=1` zeichnet
-// das Spiel in 2D (`--disable-3d-apis` wie das Projekt `game` der Browser-Tests): dann nur der Abstand der Bilder.
+// das Spiel in 2D (`--disable-3d-apis` wie das Projekt `game` der Browser-Tests): dann nur der Abstand der Bilder. Mit
+// `GRUBE=1` eine Runde des Grubenbähnchens Funkel (#175 Aufgabe D3, `?entwickler=grube`, Seed 1, sein eigenes Tempo):
+// vom Bahnsteig eingestiegen, einmal herum bis zum Aussteigen; dazu ein Lauf im Stand.
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from '@playwright/test';
 
@@ -21,6 +23,7 @@ const BASE = `http://localhost:${PORT}`;
 const SPEEDS = (process.env.SPEEDS ?? '0,6,8,10').split(',').map(Number);
 const FLY = !!process.env.FLY;
 const KRONE = !!process.env.KRONE;
+const GRUBE = !!process.env.GRUBE;
 const NATURAL = !!process.env.NATURAL;
 const TWO_D = !!process.env.TWO_D;
 /** Ausgewählt, sobald die Ansicht fertig ist: in 3D mit Klasse `three` */
@@ -266,6 +269,61 @@ async function gondel(page: Page, still: boolean, stillMs: number) {
   return { felder: cells, ...out };
 }
 
+/**
+ * Eine Runde des Grubenbähnchens Funkel (`GRUBE`): aufwachen im Höhlenbett, auf den Bahnsteig neben den Sitz treten und
+ * hineinlaufen, fahren bis zum Aussteigen (bzw. im Stand warten)
+ */
+async function funkel(page: Page, still: boolean, stillMs: number) {
+  await page.goto(`${BASE}/?entwickler=grube`);
+  await page.waitForSelector(SETTLED, { timeout: 60_000 });
+  const ok = page.getByRole('button', { name: /Verstanden/ });
+  if (await ok.isVisible()) await ok.click();
+  const game = page.locator('larmic-mitwachsen');
+  await game.evaluate((node) => (node as unknown as El).apply({ type: 'move', dir: 's' })); // aufwachen
+  await page.waitForFunction(() => {
+    const el = document.querySelector('larmic-mitwachsen') as unknown as El;
+    return el.rides.some((r) => r.id === 'ride:grube:seat');
+  });
+  await game.evaluate(
+    (node, [s, ms]) => {
+      const el = node as unknown as El;
+      const g = el.rides.find((r) => r.id === 'ride:grube:seat')!;
+      const [gx, gy] = [Math.round(g.x), Math.round(g.y)];
+      const steps = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] } as const;
+      for (const [dir, [dx, dy]] of Object.entries(steps)) {
+        const [x, y] = [gx - dx, gy - dy];
+        if (el.world.cell(x, y).stop !== 'grube') continue;
+        el.state = { ...el.state, animals: [], player: { x, y, dir } };
+        (el as unknown as { lift(): void }).lift(); // Nebel wie beim Gehen
+        if (!s) el.apply({ type: 'move', dir, fresh: true });
+        break;
+      }
+      Object.assign(el.gl3d?.stats ?? {}, {
+        frames: 0,
+        ms: 0,
+        maxMs: 0,
+        built: 0,
+        buildMs: 0,
+        maxBuildMs: 0,
+        holes: 0,
+      });
+      const w = window as unknown as Probe;
+      w.__gaps = [];
+      w.__stop = false;
+      w.__until = el.state.ride ? Infinity : performance.now() + ms;
+      let last = performance.now();
+      const loop = (t: number) => {
+        w.__gaps.push(t - last);
+        last = t;
+        if (!w.__stop) requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    },
+    [still, stillMs] as const,
+  );
+  return finish(page);
+}
+
 const server = spawn(process.execPath, ['e2e/serve.ts'], {
   env: { ...process.env, PORT: String(PORT) },
   stdio: 'ignore',
@@ -274,7 +332,7 @@ try {
   await waitServer();
   const browser = await chromium.launch(TWO_D ? { args: ['--disable-3d-apis'] } : {});
   const rows: Record<string, unknown>[] = [];
-  for (const v of FLY || KRONE ? [0, 1, 1] : NATURAL ? [0, OWN, OWN] : SPEEDS) {
+  for (const v of FLY || KRONE || GRUBE ? [0, 1, 1] : NATURAL ? [0, OWN, OWN] : SPEEDS) {
     const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
     // Seed 1 (wie der Browser-Test des Zugs): die erste neue Welt bekommt den Seed aus crypto.getRandomValues
     await ctx.addInitScript(() => {
@@ -285,11 +343,13 @@ try {
     });
     const page = await ctx.newPage();
     rows.push(
-      KRONE
-        ? { fahrt: v ? 'Eichelgondel, eine Runde' : 'Stand', ...(await gondel(page, !v, 12_000)) }
-        : FLY
-          ? { flug: v ? 'Glitzi Grotte → Wolkenbett' : 'Stand', ...(await flight(page, !v, 12_000)) }
-          : { tempo: v === OWN ? 'eigenes' : v ? `${v} Felder/s` : 'Stand', ...(await run(page, v, 12_000)) },
+      GRUBE
+        ? { fahrt: v ? 'Funkel, eine Runde' : 'Stand', ...(await funkel(page, !v, 12_000)) }
+        : KRONE
+          ? { fahrt: v ? 'Eichelgondel, eine Runde' : 'Stand', ...(await gondel(page, !v, 12_000)) }
+          : FLY
+            ? { flug: v ? 'Glitzi Grotte → Wolkenbett' : 'Stand', ...(await flight(page, !v, 12_000)) }
+            : { tempo: v === OWN ? 'eigenes' : v ? `${v} Felder/s` : 'Stand', ...(await run(page, v, 12_000)) },
     );
     await ctx.close();
   }

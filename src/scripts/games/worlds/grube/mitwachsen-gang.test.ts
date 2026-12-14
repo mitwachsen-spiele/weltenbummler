@@ -11,7 +11,7 @@ import type { PackEvent } from '../../mitwachsen-pack-types';
 import { RIDE_FOOT, footOf, type RideAt } from '../../mitwachsen-ride-view';
 import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import type { Scored } from '../../sfx';
-import { DUG, FAHRT_PACK, GRUBE_PACK, HOEHLE_PACK, worldOf } from '../../test-worlds';
+import { DUG, FAHRT_PACK, GRUBE_PACK, HOEHLE_PACK, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { funkelRoute, ringGate } from './mitwachsen-funkel';
 import { funkelBodies, funkelScores } from './mitwachsen-funkel-look';
 import { CRYSTAL_EVERY, GLOW_REACH, frameOf, gangOf, glitter, inGang } from './mitwachsen-gang';
@@ -61,10 +61,13 @@ describe('Glitzergang: Lage auf der Runde', () => {
     expect(world.cell(...route.path[i]!).chimeGate).toBe('in');
     expect(world.cell(...route.path[o]!).chimeGate).toBe('out');
     expect(0 < i && i < gang.mid && gang.mid < o && o < len).toBe(true);
-    const parts = route.path.slice(i, o + 1).map((p) => world.cell(...p).lane?.part);
-    expect(new Set(parts)).toEqual(new Set(['gang']));
-    expect(world.cell(...route.path[i - 1]!).lane?.part).toBe('open');
-    expect(world.cell(...route.path[o + 1]!).lane?.part).toBe('open');
+    // dazwischen der Gang: seit #175 D3 liegt das Gleis im Bogen, auch auf den gegrabenen Nachbarn des Gangs
+    const parts = route.path.slice(i + 1, o).map((p) => world.cell(...p).lane?.part);
+    expect([...new Set(parts)].every((p) => p === 'gang' || p === 'side')).toBe(true);
+    expect(parts.filter((p) => p === 'gang').length).toBeGreaterThan(parts.length / 2);
+    // davor und dahinter offenes Gleis oder der Platz daneben (`room`), zu Fuß anzulaufen
+    expect(['open', 'room']).toContain(world.cell(...route.path[i - 1]!).lane?.part);
+    expect(['open', 'room']).toContain(world.cell(...route.path[o + 1]!).lane?.part);
     // beide Tore fest für Füße, Boden der Grotte; die Fahr-Engine fährt hindurch (eine ganze Runde: mitwachsen-funkel.test.ts)
     for (const g of [i, o])
       expect(world.cell(...route.path[g]!)).toMatchObject({ solid: true, h: 1, region: 'hoehle' });
@@ -73,14 +76,16 @@ describe('Glitzergang: Lage auf der Runde', () => {
   });
 
   it('Wasserfall an der Wand neben der Mitte, Kristalle je drei Felder an der Wand, nicht an Toren und Wasserfall; kein Wasser auf dem Gleis', () => {
-    const mid = route.path[gang.mid]!;
-    expect(Math.abs(gang.fall![0] - mid[0]) + Math.abs(gang.fall![1] - mid[1])).toBe(1);
+    // nah an der Mitte: seit #175 D3 liegt das Gleis im Bogen und nimmt auch Nachbarn des Gangs, dann steht der Wasserfall
+    // schräg daneben, zwei Felder weit oder neben einem Feld kurz vor oder hinter der Mitte
+    const near = route.path.slice(gang.mid - 2, gang.mid + 3);
+    expect(near.some((q) => Math.max(Math.abs(gang.fall![0] - q[0]), Math.abs(gang.fall![1] - q[1])) <= 2)).toBe(true);
     const wall = (p: Point) => {
       const c = world.cell(...p);
       return c.lane?.part === 'side' && !c.solid && !route.on.has(key(p));
     };
     expect(wall(gang.fall!)).toBe(true);
-    expect(gang.crystals.length).toBeGreaterThanOrEqual(15);
+    expect(gang.crystals.length).toBeGreaterThanOrEqual(12);
     for (const c of gang.crystals) {
       expect(wall(c.at)).toBe(true);
       expect((c.i - gang.gates.in) % CRYSTAL_EVERY).toBe(0);
@@ -88,11 +93,10 @@ describe('Glitzergang: Lage auf der Runde', () => {
       expect(gang.gates.out - c.i).toBeGreaterThanOrEqual(CRYSTAL_EVERY);
       expect(Math.abs(c.i - gang.mid)).toBeGreaterThan(2);
     }
-    // an der Wand, nicht zur Höhle hin: zwei Felder weiter steht nie ein Zaunkristall
-    for (const p of [gang.fall!, ...gang.crystals.map((c) => c.at)]) {
-      const q = route.path.find((t) => Math.abs(t[0] - p[0]) + Math.abs(t[1] - p[1]) === 1)!;
-      expect(world.cell(2 * p[0] - q[0], 2 * p[1] - q[1]).lane?.part).not.toBe('fence');
-    }
+    // an der Wand, nicht zur Höhle hin: gleich daneben steht nie ein Zaunkristall
+    for (const p of [gang.fall!, ...gang.crystals.map((c) => c.at)])
+      for (const dy of [-1, 0, 1])
+        for (const dx of [-1, 0, 1]) expect(world.cell(p[0] + dx, p[1] + dy).lane?.part).not.toBe('fence');
     expect(route.path.filter((p) => world.cell(...p).ground === 'water')).toEqual([]);
     expect(world.cell(...gang.fall!).ground).not.toBe('water');
   });
@@ -222,6 +226,44 @@ describe('Körper am Glitzergang', () => {
     const [a, n] = [route.path[gang.gates.in]!, route.path[gang.gates.in + 1]!];
     expect(DIRS[gate.dir]).toEqual([n[0] - a[0], n[1] - a[1]]);
     expect(all.find((b) => b.id === 'grube-tor:in:scheibe')!.dir).toBe('s');
+  });
+
+  /**
+   * Seeds, in denen das Gleis an einem Ende zwei Felder der Schranke quert (#175 D3, Review): Nur dort ginge es sonst
+   * nur mit engem Bogen (`GATE_TIGHT` in mitwachsen-funkel.ts); gemessen über Seeds 1–300. Daneben drei Seeds, die vor
+   * der Regel zwei Felder querten und jetzt eins
+   */
+  const DOUBLE = [82, 142, 173, 195, 221, 284];
+  const NOW_ONE = [12, 26, 56];
+
+  it('jedes Klingeltor hat ein Tor im Bild: je Ende ein Feld der Schranke, nur in wenigen Seeds zwei, jedes mit eigenem Tor (kein unsichtbar fester Platz)', () => {
+    const out: string[] = [];
+    for (const seed of [...seedsFor(seedRange(1, 20)), ...DOUBLE, ...NOW_ONE]) {
+      const w = worldOf(seed, [HOEHLE_PACK, GRUBE_PACK], DUG);
+      const r = funkelRoute(w, { packs: DUG })!;
+      const g = gangOf(w, r)!;
+      const bad = (m: string) => out.push(`Seed ${seed}: ${m}`);
+      const [bx, by] = w.homes.hoehle.bed;
+      const gates: string[] = [];
+      for (let y = by - 90; y <= by + 90; y++)
+        for (let x = bx - 90; x <= bx + 90; x++) if (w.cell(x, y).chimeGate) gates.push(key([x, y]));
+      const [x, y] = r.seats.home[0]!;
+      const s = { ...initialState(w, { packs: DUG }), sleeping: false, player: { x, y, dir: 'n' as Dir }, animals: [] };
+      const drawn = gangBodies(s, w, AT, new GangFx()).filter((b) => /^grube-tor:[^:]+(:\d+)?$/.test(b.id));
+      const shown = new Set(drawn.map((b) => key([b.x, b.y])));
+      if (gates.some((k) => !shown.has(k)) || drawn.length !== gates.length)
+        bad(`Tore ${gates.join(' ')} im Bild ${[...shown].join(' ')}`);
+      const per = (end: 'in' | 'out') => g.bodies.filter((b) => b.end === end).length;
+      const most = DOUBLE.includes(seed) ? 2 : 1;
+      if (Math.max(per('in'), per('out')) !== most || Math.min(per('in'), per('out')) !== 1)
+        bad(`Tore je Ende: ${per('in')} am Eingang, ${per('out')} am Ausgang`);
+      // ein zweites Tor steht direkt hinter dem ersten und wackelt allein, wenn man dagegen läuft
+      for (const end of ['in', 'out'] as const) {
+        const at = g.bodies.filter((b) => b.end === end).map((b) => b.i);
+        if (at.some((i, k) => k && i !== at[k - 1]! + 1)) bad(`Tore am ${end} nicht hintereinander`);
+      }
+    }
+    expect(out).toEqual([]);
   });
 
   it('fährt Funkel hindurch, hebt sich die Scheibe und die Röhren leuchten; sonst nicht', () => {

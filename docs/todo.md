@@ -11,9 +11,13 @@
 - [ ] Alle Fahrzeuge so natürlich wie der Traktor (#175):
   - [x] D1 Gemeinsames Bogen-Modul `src/lib/games/bend.ts`, Traktor, Glutballon, Topfboot, Hebekran, Eichelgondel und Seilzug darauf, Guard `mitwachsen-bogen-guard.test.ts` mit Ausnahmeliste
   - [x] D2 Höhlenbahn auf dem Bogen, Gleis als feines Modell (2D und 3D), ohne feste Fahrdauer (`docs/games/waldwelt.md`, Aufgabe D2)
-  - [ ] Antwort des Vaters abwarten (D2, gefragt am 14.12.2026 in #175, https://github.com/mitwachsen-spiele/weltenbummler/issues/175#issuecomment-7685181360): Der Zug bremst in jedem Bogen wie der Traktor, Fahrten dauern dadurch etwa doppelt so lange (erste Fahrt 18–26 s statt 15 s, ganze Linie 31–58 s statt 15–28 s). Weniger bremsen (Grenze je Bild 0,11 statt 0,085) bringt nur 10–17 % und dreht je Bild bis 0,126, über der Guard-Grenze 0,12. Möglichkeiten A so lassen (Empfehlung), B weniger bremsen und Guard-Grenze für den Zug 0,13, C auf Geraden 10 statt 8 Felder je s. Bis dahin D2 nicht mergen
+  - [x] Antwort des Vaters zu D2 (#175, 14.12.2026, https://github.com/mitwachsen-spiele/weltenbummler/issues/175#issuecomment-7690792216): **A, so lassen.** Der Zug bremst in Bögen wie der Traktor, Fahrten dauern länger (ganze Linie etwa 31–58 s), die Guard-Grenze bleibt 0,12
   - [ ] Offen aus D2: In 43 von 888 Seeds mit Gleis passt die Trasse nur mit engem Bogen (0,34–0,35 Felder, in 7 davon nur in der Grotte; Liste in `docs/games/waldwelt.md`, Aufgabe D2, Durchsicht). Dort dreht der Zug je Bild bis 0,28 (Guard-Grenze 0,12, der Guard prüft nur Seeds 1–20 und die Regressions-Seeds). Ein tieferes Langsamer nur dort (ausprobiert) brachte 0,13–0,16 und machte die Fahrten dort 10–25 s länger; besser wäre eine Trasse mit weiterem Bogen in diesen Seeds
-  - [ ] D3 bis D6: Grubenbahn, Schlitten/Schneeraupe/Rodelreifen, Rutschen, Flüge und Wolkenwelt umstellen, ihre Zeilen in `EXCEPTIONS` streichen
+  - [x] D3 Grubenbahn im Glitzergang auf dem Bogen, schmales Gleis als feines Modell (2D und 3D), Klingeltore wo das Gleis die Schranke quert, ohne feste Fahrdauer (`docs/games/waldwelt.md`, Aufgabe D3)
+  - [x] Fahrdauer von Funkel: Entscheidung A des Vaters zu D2 (#175, 14.12.2026) gilt auch hier, keine Änderung: Eine Runde dauert etwa 34–38 s (drei Runden etwa 2 Minuten), Guard-Grenze 0,12; die angehobenen Grenzen der Browser-Schleifen (60 → 100, 30 → 60, 60 → 120) bleiben, weil sie an der gemessenen Runde hängen
+  - [x] Gleis, das der Maulwurf beim Graben liegen lässt, fein im Bogen wie danach (`plannedBent`, D3-Review)
+  - [ ] Offen aus D3: in 6 von 300 Seeds zwei Tore hintereinander an einem Ende (je mit eigenem Tor im Bild, vorher 26 Seeds mit unsichtbarem zweiten Feld)
+  - [ ] D4 bis D6: Schlitten/Schneeraupe/Rodelreifen, Rutschen, Flüge und Wolkenwelt umstellen, ihre Zeilen in `EXCEPTIONS` streichen
   - [ ] Grenzen `KNOWN_TURN` abbauen: Fahrt der Öffnung des Traktors in engen Gängen (bis 0,26 je Bild), Glutballon bei Öffnung und Festfahrt ohne Langsamer in Kurven
   - [ ] D7 Guard ohne Ausnahmen
 
