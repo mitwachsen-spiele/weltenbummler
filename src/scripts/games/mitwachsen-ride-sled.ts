@@ -307,12 +307,20 @@ function cramped(world: World, part: Lichtung, x: number, y: number): number {
  */
 function lichtungWay(world: World, part: Lichtung, to: Point): Point[] {
   const start = part.straight.at(-1)!;
+  // je Feld einmal gerechnet: Die Wegsuche fragt jedes Feld von bis zu acht Seiten
+  const costs = new Map<string, number>();
+  const cost = (x: number, y: number) => {
+    const k = key(x, y);
+    let c = costs.get(k);
+    if (c === undefined) costs.set(k, (c = part.cost(x, y) * 10 + CLEAR * cramped(world, part, x, y)));
+    return c;
+  };
   const tree = treeFrom(
     start,
     boxOf([start, to], WAY_PAD),
     {
       step: (a, b) => part.cost(...b) < Infinity && part.cost(...a) < Infinity && both(world, ...a, ...b),
-      cost: (x, y) => part.cost(x, y) * 10 + CLEAR * cramped(world, part, x, y),
+      cost,
     },
     to,
   );

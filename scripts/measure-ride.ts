@@ -13,7 +13,10 @@
 // Tempo (seit #175 Aufgabe D2 ohne feste Dauer, langsamer in Kurven) statt der festen `SPEEDS`; mit `TWO_D=1` zeichnet
 // das Spiel in 2D (`--disable-3d-apis` wie das Projekt `game` der Browser-Tests): dann nur der Abstand der Bilder. Mit
 // `GRUBE=1` eine Runde des Grubenbähnchens Funkel (#175 Aufgabe D3, `?entwickler=grube`, Seed 1, sein eigenes Tempo):
-// vom Bahnsteig eingestiegen, einmal herum bis zum Aussteigen; dazu ein Lauf im Stand.
+// vom Bahnsteig eingestiegen, einmal herum bis zum Aussteigen; dazu ein Lauf im Stand. Mit `RAUPE=1` eine Runde der
+// Schneeraupe (#175 Aufgabe D4, `?entwickler=eis`, Seed 1, ihr eigenes Tempo, ihre Piste als feine Quader längs des
+// Bogens): neben ihren Halt getreten, sobald der goldene Tritt da ist hineingelaufen, einmal herum; dazu ein Lauf im Stand
+// neben dem Halt (die Piste im Bild).
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from '@playwright/test';
 
@@ -24,6 +27,7 @@ const SPEEDS = (process.env.SPEEDS ?? '0,6,8,10').split(',').map(Number);
 const FLY = !!process.env.FLY;
 const KRONE = !!process.env.KRONE;
 const GRUBE = !!process.env.GRUBE;
+const RAUPE = !!process.env.RAUPE;
 const NATURAL = !!process.env.NATURAL;
 const TWO_D = !!process.env.TWO_D;
 /** Ausgewählt, sobald die Ansicht fertig ist: in 3D mit Klasse `three` */
@@ -324,6 +328,69 @@ async function funkel(page: Page, still: boolean, stillMs: number) {
   return finish(page);
 }
 
+/**
+ * Eine Runde der Schneeraupe (`RAUPE`): aufwachen am Schneebett, neben ihren Halt treten, warten, bis die Fahr-Engine
+ * da ist (goldener Tritt), hineinlaufen, fahren bis zum Aussteigen (bzw. im Stand neben dem Halt warten)
+ */
+async function raupe(page: Page, still: boolean, stillMs: number) {
+  await page.goto(`${BASE}/?entwickler=eis`);
+  await page.waitForSelector(SETTLED, { timeout: 60_000 });
+  const ok = page.getByRole('button', { name: /Verstanden/ });
+  if (await ok.isVisible()) await ok.click();
+  const game = page.locator('larmic-mitwachsen');
+  await game.evaluate((node) => (node as unknown as El).apply({ type: 'move', dir: 's' })); // aufwachen
+  await page.waitForFunction(() => {
+    const el = document.querySelector('larmic-mitwachsen') as unknown as El;
+    return el.rides.some((r) => r.id === 'ride:raupe');
+  });
+  const dir = await game.evaluate((node) => {
+    const el = node as unknown as El & { lift(): void };
+    const b = el.rides.find((r) => r.id === 'ride:raupe')!;
+    const [x, y] = [Math.round(b.x), Math.round(b.y)];
+    const steps = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] } as const;
+    for (const [d, [dx, dy]] of Object.entries(steps)) {
+      const c = el.world.cell(x - dx, y - dy) as { ride?: string; solid?: boolean; deco?: string | null };
+      if (c.ride || c.solid || c.deco) continue;
+      el.state = { ...el.state, animals: [], player: { x: x - dx, y: y - dy, dir: d } };
+      el.lift(); // Nebel wie beim Gehen
+      return d;
+    }
+    return 's';
+  });
+  await page.waitForFunction(() => {
+    const el = document.querySelector('larmic-mitwachsen') as unknown as { rides: { id: string; key?: string }[] };
+    return el.rides.some((r) => r.id === 'ride:raupe' && /:.10$/.test(r.key ?? ''));
+  });
+  await game.evaluate(
+    (node, [d, s, ms]) => {
+      const el = node as unknown as El;
+      if (!s) el.apply({ type: 'move', dir: d, fresh: true });
+      Object.assign(el.gl3d?.stats ?? {}, {
+        frames: 0,
+        ms: 0,
+        maxMs: 0,
+        built: 0,
+        buildMs: 0,
+        maxBuildMs: 0,
+        holes: 0,
+      });
+      const w = window as unknown as Probe;
+      w.__gaps = [];
+      w.__stop = false;
+      w.__until = el.state.ride ? Infinity : performance.now() + ms;
+      let last = performance.now();
+      const loop = (t: number) => {
+        w.__gaps.push(t - last);
+        last = t;
+        if (!w.__stop) requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    },
+    [dir, still, stillMs] as const,
+  );
+  return finish(page);
+}
+
 const server = spawn(process.execPath, ['e2e/serve.ts'], {
   env: { ...process.env, PORT: String(PORT) },
   stdio: 'ignore',
@@ -332,7 +399,7 @@ try {
   await waitServer();
   const browser = await chromium.launch(TWO_D ? { args: ['--disable-3d-apis'] } : {});
   const rows: Record<string, unknown>[] = [];
-  for (const v of FLY || KRONE || GRUBE ? [0, 1, 1] : NATURAL ? [0, OWN, OWN] : SPEEDS) {
+  for (const v of FLY || KRONE || GRUBE || RAUPE ? [0, 1, 1] : NATURAL ? [0, OWN, OWN] : SPEEDS) {
     const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
     // Seed 1 (wie der Browser-Test des Zugs): die erste neue Welt bekommt den Seed aus crypto.getRandomValues
     await ctx.addInitScript(() => {
@@ -343,13 +410,15 @@ try {
     });
     const page = await ctx.newPage();
     rows.push(
-      GRUBE
-        ? { fahrt: v ? 'Funkel, eine Runde' : 'Stand', ...(await funkel(page, !v, 12_000)) }
-        : KRONE
-          ? { fahrt: v ? 'Eichelgondel, eine Runde' : 'Stand', ...(await gondel(page, !v, 12_000)) }
-          : FLY
-            ? { flug: v ? 'Glitzi Grotte → Wolkenbett' : 'Stand', ...(await flight(page, !v, 12_000)) }
-            : { tempo: v === OWN ? 'eigenes' : v ? `${v} Felder/s` : 'Stand', ...(await run(page, v, 12_000)) },
+      RAUPE
+        ? { fahrt: v ? 'Schneeraupe, eine Runde' : 'Stand', ...(await raupe(page, !v, 12_000)) }
+        : GRUBE
+          ? { fahrt: v ? 'Funkel, eine Runde' : 'Stand', ...(await funkel(page, !v, 12_000)) }
+          : KRONE
+            ? { fahrt: v ? 'Eichelgondel, eine Runde' : 'Stand', ...(await gondel(page, !v, 12_000)) }
+            : FLY
+              ? { flug: v ? 'Glitzi Grotte → Wolkenbett' : 'Stand', ...(await flight(page, !v, 12_000)) }
+              : { tempo: v === OWN ? 'eigenes' : v ? `${v} Felder/s` : 'Stand', ...(await run(page, v, 12_000)) },
     );
     await ctx.close();
   }

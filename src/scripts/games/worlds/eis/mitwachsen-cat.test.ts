@@ -260,7 +260,7 @@ describe('Schneeraupe: Bild und Ton', () => {
     },
   );
 
-  it('die Runde ist gewalzter Schnee mit zwei Kettenspuren: flache Quader längs des Bogens, in beiden Ansichten (#175 D4)', () => {
+  it('die Runde ist gewalzter Schnee: flache Quader längs des Bogens, in beiden Ansichten (#175 D4)', () => {
     const [x, y] = loop.find((p) => (pisteOf(world).get(p.join(',')) ?? []).length)!;
     const c = world.cell(x, y);
     const boxes = pisteRails(c, x, y, { packs: {}, reduced: false }, world)!;
@@ -269,7 +269,9 @@ describe('Schneeraupe: Bild und Ton', () => {
     expect(all.reduce((a, b) => a + b[3] * b[4], 0)).toBeGreaterThan(bendFor(route)!.curve.length * 0.6);
     expect(boxes.length).toBeGreaterThan(0);
     expect(boxes.every((b) => b[5] < 0.05)).toBe(true); // flach
-    expect(new Set(boxes.map((b) => b[6]))).toEqual(new Set([CAT_COLORS.piste[0], CAT_COLORS.groove[0]]));
+    expect(new Set(boxes.map((b) => b[6]))).toEqual(new Set([CAT_COLORS.piste[0]]));
+    // je Zeile eines Felds höchstens ein Quader (nicht mehr als die Piste braucht: im Bild in 3D spürbar)
+    expect(all.length).toBeLessThan(pisteOf(world).size * 10);
     expect(view.rails!(c, x, y, { packs: {}, reduced: false }, world)).toBe(boxes); // je Strecke einmal gerechnet
     expect(view3d.rails!(c, x, y, { packs: {}, reduced: false }, world)).toBe(boxes);
     expect(pisteRails(c, x, y, { packs: {}, reduced: false })).toBeNull(); // ohne Welt nichts

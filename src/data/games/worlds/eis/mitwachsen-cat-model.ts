@@ -25,7 +25,6 @@ export const CAT_COLORS = {
   post: ['#6b4a2b', '#7d5a36'],
   board: MINT,
   piste: ['#dbe6f0', '#e6eef6'], // gewalzter Schnee der Runde: eine Spur dunkler als der Schnee ringsum
-  groove: ['#cfdbe7', '#d7e2ed'], // Spuren der Ketten in der Piste (#175 Aufgabe D4): noch eine Spur dunkler
   roller: '#5a616e', // Laufrollen außen an den Ketten
 } as const;
 

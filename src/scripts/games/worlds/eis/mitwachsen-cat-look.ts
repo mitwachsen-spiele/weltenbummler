@@ -97,16 +97,13 @@ export function catBodies(state: State, world: World, at: RideAt): readonly Ride
 }
 
 /**
- * Die Piste quer zur Mitte des Bogens (#175 Aufgabe D4): gewalzter Schnee, so breit wie die Raupe (Streifen 0), darin
- * die beiden Spuren ihrer Ketten eine Spur dunkler (Streifen 1)
+ * Die Piste quer zur Mitte des Bogens (#175 Aufgabe D4): gewalzter Schnee, so breit wie die Raupe, ein Streifen (je
+ * Zeile ein Quader: Kettenspuren darin teilten jede Zeile in fünf, gemessen 4 000 statt 1 000 Quader je Runde, im Bild
+ * in 3D spürbar)
  */
-export const PISTE: readonly Strip[] = [
-  { from: -0.42, to: 0.42, kind: 0 },
-  { from: -0.34, to: -0.2, kind: 1 },
-  { from: 0.2, to: 0.34, kind: 1 },
-];
-/** Höhe der Piste und ihrer Kettenspuren über dem Schnee */
-const PISTE_H = [0.012, 0.016] as const;
+export const PISTE: readonly Strip[] = [{ from: -0.42, to: 0.42, kind: 0 }];
+/** Höhe der Piste über dem Schnee */
+const PISTE_H = 0.012;
 
 const pistes = new WeakMap<object, Map<string, Box[]>>();
 /**
@@ -133,10 +130,9 @@ export function pisteOf(world: World): Map<string, Box[]> {
       const h = world.cell(x, y).h;
       out.set(
         key(x, y),
-        list.map(([col, row, w, d, kind, dz = 0]): Box => {
-          const [side, top] = kind ? CAT_COLORS.groove : CAT_COLORS.piste;
+        list.map(([col, row, w, d, , dz = 0]): Box => {
           const t = BAND_TEXEL;
-          return [x + col * t, y + row * t, h + dz, w * t, d * t, PISTE_H[kind ? 1 : 0], side, top];
+          return [x + col * t, y + row * t, h + dz, w * t, d * t, PISTE_H, ...CAT_COLORS.piste];
         }),
       );
     });
