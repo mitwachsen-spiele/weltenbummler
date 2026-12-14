@@ -114,3 +114,28 @@ describe('feine Spur auf einem Bogen (band-fine.ts)', () => {
     expect(bandTexels(c, wide, [[10, 10]]).flat()).toEqual([]);
   });
 });
+
+describe('feine Spur über Stufen (band-fine.ts, `height`)', () => {
+  it('über einem Nachbarn anderer Höhe liegt das Texel auf ihm (Höhenunterschied im Quader)', () => {
+    const c = roundPath(
+      [
+        [0, 0],
+        [2, 0],
+      ],
+      1,
+    );
+    const cells: [number, number][] = [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+    ];
+    const wide: Strip[] = [{ from: -0.7, to: 0.7, kind: 0 }];
+    const flat = bandTexels(c, wide, cells);
+    expect(flat.flat().every((b) => b[5] === undefined)).toBe(true);
+    // die Felder darunter (y 1) eine Stufe höher
+    const stepped = bandTexels(c, wide, cells, undefined, (_x, y) => (y === 1 ? 1 : 0));
+    const up = stepped.flat().filter((b) => b[5] === 1);
+    expect(up.length).toBeGreaterThan(0);
+    expect(up.every((b) => b[1] >= 8)).toBe(true); // nur Texel über dem Feld darunter
+  });
+});

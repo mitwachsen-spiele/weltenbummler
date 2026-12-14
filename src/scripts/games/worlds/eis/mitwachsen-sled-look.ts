@@ -177,13 +177,15 @@ export const RUNNERS: readonly Strip[] = [
 const spurs = new WeakMap<object, BandBox[][]>();
 /**
  * Kufenspur je Feld der Strecke (#175 Aufgabe D4): zwei Kufen genau längs des Bogens (`bandTexels`, im Raster von einem
- * Achtel Feld, auch schräg und über den Rand eines Felds), je Strecke einmal; ohne Bogen (gibt es nicht) leer
+ * Achtel Feld, auch schräg und über den Rand eines Felds, dort auf dessen Höhe), je Strecke einmal; ohne Bogen (gibt es
+ * nicht) leer
  */
-export function spurOf(r: Route): BandBox[][] {
+export function spurOf(r: Route, world: World): BandBox[][] {
   let out = spurs.get(r);
   if (!out) {
     const b = bendFor(r);
-    out = b ? bandTexels(b.curve, RUNNERS, r.path) : r.path.map(() => []);
+    const h = (x: number, y: number) => world.cell(x, y).h;
+    out = b ? bandTexels(b.curve, RUNNERS, r.path, undefined, h) : r.path.map(() => []);
     spurs.set(r, out);
   }
   return out;
@@ -215,13 +217,22 @@ export function sledMarks(state: State, world: World): readonly Box[] {
       }
   }
   const door = doorOf(r, world);
-  const spur = spurOf(r);
+  const spur = spurOf(r, world);
   r.path.forEach(([x, y], i) => {
     if (i >= door && i > reach) return;
     const c = world.cell(x, y);
     const [side, top] = c.ground === 'snow' ? TRACK_SNOW : TRACK_GRASS;
-    for (const [col, row, w, d] of spur[i] ?? [])
-      boxes.push([x + col * BAND_TEXEL, y + row * BAND_TEXEL, c.h, w * BAND_TEXEL, d * BAND_TEXEL, 0.014, side, top]);
+    for (const [col, row, w, d, , dz = 0] of spur[i] ?? [])
+      boxes.push([
+        x + col * BAND_TEXEL,
+        y + row * BAND_TEXEL,
+        c.h + dz,
+        w * BAND_TEXEL,
+        d * BAND_TEXEL,
+        0.014,
+        side,
+        top,
+      ]);
   });
   marked.set(world, { key, boxes });
   return boxes;

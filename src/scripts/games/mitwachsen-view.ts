@@ -145,13 +145,15 @@ export type Trail = {
  * Gleis auf einem Feld mit Strecke (`Cell.ride`, Paket der Bahn): seine Quader (Schwellen, Schienen, Prellbock,
  * Tunnelportal, Einschnitt), je nach Ausbau im Zustand der Pakete (`at.packs`) und, solange gebaut wird, wie weit die
  * Gleiswelle ist (`at.work`; bei reduzierter Bewegung in Stufen, `at.reduced`); null: dort liegt (noch) nichts, das Feld
- * zeigt sich wie sonst. Gleich für 2D und 3D. Liegt Gleis, zeigt das Feld weder Grasbüschel noch Blumen
+ * zeigt sich wie sonst. Gleich für 2D und 3D. Liegt Gleis, zeigt das Feld weder Grasbüschel noch Blumen. `world`: die
+ * Welt des Felds (die Spuren der Eis-Welt liegen auf dem Bogen ihrer Strecke, #175 Aufgabe D4)
  */
 export type DrawRails = (
   c: Cell,
   x: number,
   y: number,
   at: Pick<DecoAt, 'packs' | 'reduced' | 'work'>,
+  world?: World,
 ) => readonly Box[] | null;
 
 /**

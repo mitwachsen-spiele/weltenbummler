@@ -21,6 +21,7 @@ import { speedOf, stepAt } from './worlds/fahrt/mitwachsen-ride-pace';
 import { vehiclesOf, type End, type RideRoute, type Vehicle } from './mitwachsen-rider';
 import type { State } from './mitwachsen-state';
 import type { World } from './mitwachsen-world';
+import type { Box } from './mitwachsen-view';
 import {
   BAHN_PACK,
   BUILT,
@@ -42,6 +43,7 @@ import { buddyRoute, feastRoute as dracheFeast, flightRoute, footRoute } from '.
 import { ropeAt } from './worlds/wald/mitwachsen-gondel-seil-look';
 import { BAND_TEXEL, type BandBox } from '../../lib/games/band-fine';
 import { RUNNERS, spurOf } from './worlds/eis/mitwachsen-sled-look';
+import { pisteOf } from './worlds/eis/mitwachsen-cat-look';
 import type { Route } from './worlds/eis/mitwachsen-sled-route';
 import { shaftOf } from './worlds/wald/mitwachsen-seilzug';
 
@@ -91,7 +93,6 @@ const TRACK_TOL = 0.13;
  */
 const EXCEPTIONS: Readonly<Record<string, string>> = {
   rodel: 'D4 Rodelreifen mit Rodelbahn',
-  raupe: 'D4 Schneeraupe',
   rutsche: 'D5 Regenbogenrutsche',
   obsidian: 'D5 Obsidianrutsche',
   baumrutsche: 'D5 Rutsche am Riesenbaum',
@@ -108,6 +109,7 @@ const EXCEPTIONS: Readonly<Record<string, string>> = {
 /** Fahrten mit sichtbarer Spur (Gleis, Rinne, Seil): Die Spur muss auf dem gefahrenen Bogen liegen (`TRACKS`) */
 const TRACKED: ReadonlySet<string> = new Set([
   'schlitten',
+  'raupe',
   'hoehle',
   'grube',
   'rodel',
@@ -120,7 +122,8 @@ const TRACKED: ReadonlySet<string> = new Set([
 
 /**
  * Die sichtbare Spur je Fahrt: Abstand (Felder) von der Spur zum gefahrenen Bogen bei Fortschritt `p` (größter Wert
- * zählt). Schlitten: die Kufen der Schneespur (`spurOf`) im Abstand `RUNNER` neben dem Bogen. Höhlenbahn und Grubenbahn: die Punkte der Mittellinie des Gleises (`Rail.spots`, `Lane.spots`, daraus zeichnet es Schienen und Schwellen); Eichelgondel: das Seil über der Runde (`ropeAt`, Mitte eines Felds bei x + 0,5); Seilzug: das Seil hängt
+ * zählt). Schlitten: die Kufen der Schneespur (`spurOf`) im Abstand `RUNNER` neben dem Bogen; Schneeraupe: die Piste
+ * (`pisteOf`) unter dem Bogen. Höhlenbahn und Grubenbahn: die Punkte der Mittellinie des Gleises (`Rail.spots`, `Lane.spots`, daraus zeichnet es Schienen und Schwellen); Eichelgondel: das Seil über der Runde (`ropeAt`, Mitte eines Felds bei x + 0,5); Seilzug: das Seil hängt
  * senkrecht über dem Loch, der Bogen ist ein stiller Punkt dort
  */
 const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRoute) => number>> = {
@@ -148,14 +151,28 @@ const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRout
   },
   // Schlitten (D4): die Kufenspur (`spurOf`, je Feld der Strecke die Texel der beiden Kufen); wie weit die nächste Kufe
   // vom Abstand `RUNNER` neben dem Bogen abweicht, über die Felder unter dem Schlitten und die Nachbarn
-  schlitten: (_w, b, p, r) => {
+  schlitten: (w, b, p, r) => {
     const at = b.curve.at(arcAt(b.arcs, p));
     const i = Math.round(p);
-    const spur = spurOf(r as Route);
+    const spur = spurOf(r as Route, w);
     let best = Infinity;
     for (let k = Math.max(0, i - 2); k <= Math.min(r.path.length - 1, i + 2); k++)
       for (const [x, y] of texelCentres(r.path[k]!, spur[k] ?? []))
         best = Math.min(best, Math.abs(Math.hypot(x - at.x, y - at.y) - RUNNER));
+    return best;
+  },
+  // Schneeraupe (D4): die Piste (`pisteOf`, Quader je Feld der Runde, auch über den Rand); die nächste Mitte eines
+  // Texels der Piste zum Bogen unter der Raupe, über die Felder der Runde ringsum
+  raupe: (w, b, p) => {
+    const at = b.curve.at(arcAt(b.arcs, p));
+    const piste = pisteOf(w);
+    let best = Infinity;
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dx = -2; dx <= 2; dx++) {
+        const cell: [number, number] = [Math.round(at.x) + dx, Math.round(at.y) + dy];
+        for (const [x, y] of boxCentres(piste.get(cell.join(',')) ?? []))
+          best = Math.min(best, Math.hypot(x - at.x, y - at.y));
+      }
     return best;
   },
   krone: (w, b, p) => {
@@ -180,6 +197,16 @@ function texelCentres(cell: readonly [number, number], boxes: readonly BandBox[]
     for (let i = 0; i < w; i++)
       for (let j = 0; j < d; j++)
         out.push([cell[0] - 0.5 + (col + i + 0.5) * BAND_TEXEL, cell[1] - 0.5 + (row + j + 0.5) * BAND_TEXEL]);
+  return out;
+}
+
+/** Mitten der Texel der Quader `boxes` (wie gezeichnet, Ecke eines Felds bei ganzen Zahlen) in Feldern des Bogens */
+function boxCentres(boxes: readonly Box[]): [number, number][] {
+  const out: [number, number][] = [];
+  for (const [bx, by, , bw, bd] of boxes)
+    for (let i = 0; i < Math.round(bw / BAND_TEXEL); i++)
+      for (let j = 0; j < Math.round(bd / BAND_TEXEL); j++)
+        out.push([bx - 0.5 + (i + 0.5) * BAND_TEXEL, by - 0.5 + (j + 0.5) * BAND_TEXEL]);
   return out;
 }
 
@@ -249,7 +276,6 @@ const ends = (r: RideRoute): End[] => (r.loop || r.oneway ? ['out'] : ['out', 'h
  * eine Strecke (`RideRoute`) baut, trägt sie mit `rememberBend` ein
  */
 const EXCEPTION_FILES: ReadonlySet<string> = new Set([
-  'worlds/eis/mitwachsen-cat.ts',
   'worlds/eis/mitwachsen-tube.ts',
   'worlds/lava/mitwachsen-lava-spielorte.ts',
   'worlds/wald/mitwachsen-rutsche.ts',

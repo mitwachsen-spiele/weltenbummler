@@ -849,7 +849,7 @@ export class Renderer {
     const c = grown(world.seed, state.day, x, y, world.cell(x, y)); // mit allem, was schon nachgewachsen ist
     const { ctx } = this;
     // Gleis (Paket der Bahn) statt Büscheln, Blumen und Deko; unter der Tür des Höhlentors die Tür darüber (`placeRails`)
-    const rails = () => this.first((v) => v.rails?.(c, x, y, this.at));
+    const rails = () => this.first((v) => v.rails?.(c, x, y, this.at, world));
     const foot = ([fx, fy, fz, f]: RailFoot) => contactShadow(ctx, P, fx, fy, fz, f);
     if (!placeRails(ctx, P, c, rails, this.later, foot)) return;
     const h = c.h;

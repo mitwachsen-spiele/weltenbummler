@@ -53,8 +53,8 @@ describe('mit LAVA_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
   // seit #175 Aufgabe D3 trägt die Grotte den Platz neben dem offenen Gleis der Grubenbahn (`Lane.part` `room`, kein
   // Wohnplatz mehr; vorher c8ee5092, 9dce873a)
   it.each([
-    [1, '76ff751d'],
-    [42, '33bb323f'],
+    [1, 'a29d4bae'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde (vorher 76ff751d)
+    [42, '41edeb75'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde (vorher 33bb323f)
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed, PACKS))).toBe(print);
   });
@@ -85,7 +85,7 @@ describe('mit LAVA_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // Lava-Welt): vorher 7f1737bb; #147 Aufgabe 12 (Platz der Wald-Welt, ohne Paket eine Klippe, Waldbett im Abdruck):
     // vorher 776d65da
     // seit #175 Aufgabe D3 mit dem Platz neben dem offenen Gleis der Grubenbahn (`Lane.part` `room`; vorher 1ad34df2)
-    expect(printOf(w)).toBe('311ec769');
+    expect(printOf(w)).toBe('e585fc9a'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde (vorher 311ec769)
     expect(w.worlds).toContain('lava');
     const bare = worldOf(1, PACKS);
     // das Bett der Lava-Welt kennt erst ihr Paket (ohne steht dort ein Ersatz)

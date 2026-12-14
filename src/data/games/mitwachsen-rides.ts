@@ -220,12 +220,14 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
   },
   // Schneeraupe der Eis-Welt: eine kleine Pistenraupe in Mint mit dunklen Ketten; eine große Runde durch das Tal (260
   // bis 340 Felder, mit 9 Feldern je s etwa 30 bis 37 s: die Rundfahrt der Eis-Welt, länger als die Fahrten, die
-  // irgendwohin bringen); Signal C5 → E5
+  // irgendwohin bringen); seit #175 Aufgabe D4 auf dem gemeinsamen Bogen-Modul mit 8 Feldern je s längs des Bogens (so
+  // schnell wie bisher im Bild: Die Treppe zählte schräge Felder doppelt), in engen Bögen
+  // langsamer, ohne feste Dauer (vorher 25–38 s, gemessen jetzt 29–52 s über Seeds 1 bis 20); Signal C5 → E5
   {
     id: 'raupe',
     gate: 'eis',
-    ticks: [250, 380],
-    pace: 0.9,
+    ticks: [20, 600],
+    pace: 0.8,
     signal: [523.25, 659.25],
     color: '#3fbfa8',
     loop: true,

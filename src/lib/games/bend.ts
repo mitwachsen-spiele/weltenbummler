@@ -222,7 +222,7 @@ export function capsOf(n: number, fixed: (i: number) => boolean, rate = 0.5): nu
  * (dicht gedrängte Punkte nach dem Mischen der Fenster werden sonst zu Bögen von Hundertsteln eines Felds, ein Knick
  * im Bild); je Stelle der nächste Punkt in `pts`
  */
-function kinksOf(pts: readonly Spot[], curve: Curve): number[] {
+export function kinksOf(pts: readonly Spot[], curve: Curve): number[] {
   const bad: number[] = [];
   // ohne einen Kreisbogen enger als `KINK` gibt es keinen Haken (`radiusOf`): dann nicht abtasten, das kostete bei langen
   // Wegen und vielen Runden von `bendLine` spürbar Zeit beim Laden der Welt (gemessen in docs/games/waldwelt.md)

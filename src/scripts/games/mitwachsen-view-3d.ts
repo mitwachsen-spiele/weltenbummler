@@ -245,9 +245,15 @@ export class Views3D {
   }
 
   /** Gleis auf einem Feld mit Strecke aus dem 3D-Teil eines Pakets (der Bahn), sonst null: wie sonst bauen */
-  rails(c: Cell, x: number, y: number, at: Pick<DecoAt, 'packs' | 'reduced' | 'work'>): readonly Box[] | null {
+  rails(
+    c: Cell,
+    x: number,
+    y: number,
+    at: Pick<DecoAt, 'packs' | 'reduced' | 'work'>,
+    world?: World,
+  ): readonly Box[] | null {
     for (const v of this.views) {
-      const own = v.rails?.(c, x, y, at);
+      const own = v.rails?.(c, x, y, at, world);
       if (own) return own;
     }
     return null;

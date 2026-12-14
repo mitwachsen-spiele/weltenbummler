@@ -704,7 +704,7 @@ export class World3D {
         const c = grown(world.seed, this.day, x, y, world.cell(x, y)); // mit allem, was schon nachgewachsen ist
         this.terrain(solid, water, lava, world, c, x, y, fine);
         // Gleis (3D-Teil der Bahn): Schwellen, Schienen, Prellbock, Portal; dort keine Büschel und Blumen
-        const rails = railed(c) ? this.views.rails(c, x, y, this.at) : null; // auch der Schleier einer blassen Regenbogenbrücke
+        const rails = railed(c) ? this.views.rails(c, x, y, this.at, world) : null; // auch der Schleier einer blassen Regenbogenbrücke
         if (rails) fineBoxes(fine, rails);
         if (!rails && !this.packed({ fine, blades: leaves, glow }, c, x, y))
           this.decoration(leaves, bright, fine, c, x, y);

@@ -42,26 +42,25 @@ export function poseOnBend(b: Bend, p: number, back = false, ahead = 0): BendPos
   return { x: q.x, y: q.y, yaw: back ? wrap(q.yaw + Math.PI) : q.yaw, dir };
 }
 
-/** So weit (Felder) vor dem Rand eines Felds beginnt `heightUnder`, zur Höhe des Nachbarn hin zu gleiten */
-export const EDGE = 0.2;
+/** So weit (Felder) vor dem Rand eines Felds hebt `heightUnder` schon auf die Höhe des höheren Nachbarn */
+export const EDGE = 0.3;
 
 /**
  * Höhe (Blöcke) unter einem Punkt (x, y) auf dem Bogen (Felder, Mitte eines Felds bei ganzen Zahlen): die des Felds
- * darunter; ab `EDGE` vor seinem Rand gleitet sie weich zur Hälfte zwischen ihm und dem Nachbarn dahinter (am Rand
- * genau die Mitte; nur über eine Stufe von höchstens einem Block), so springt nichts über eine Stufe und schneidet nie
- * tiefer als die halbe Stufe ein
+ * darunter; liegt ein Nachbar eine Stufe höher (höchstens ein Block), steigt sie ab `EDGE` vor dem Rand weich zu ihm
+ * hinauf (am Rand genau seine Höhe), so springt nichts über eine Stufe, und nichts sinkt je unter das Feld darunter
  */
 export function heightUnder(h: (x: number, y: number) => number, x: number, y: number): number {
   const [cx, cy] = [Math.round(x), Math.round(y)];
   const z = h(cx, cy);
-  let dz = 0;
+  let up = 0;
   for (const [d, nx, ny] of [
     [x - cx, cx + Math.sign(x - cx), cy],
     [y - cy, cx, cy + Math.sign(y - cy)],
   ] as const) {
-    const t = Math.abs(d) - (0.5 - EDGE);
+    const t = (Math.abs(d) - (0.5 - EDGE)) / EDGE;
     const step = t > 0 ? h(nx, ny) - z : 0;
-    if (Math.abs(step) <= 1) dz += (step * t) / EDGE / 2; // nur über eine Stufe, nie an eine Wand hinauf
+    if (step > 0 && step <= 1) up = Math.max(up, step * t * t * (3 - 2 * t)); // nur eine Stufe, nie an eine Wand
   }
-  return z + dz;
+  return z + up;
 }

@@ -88,7 +88,7 @@ function grow(cells: Iterable<string>, r: number): Set<string> {
   return out;
 }
 
-/** Die Felder `cells` samt einem Feld ringsum: Dort wohnt kein Tier, so fährt der Bogen des Schlittens frei (#175 D4) */
+/** Die Felder `cells` samt einem Feld ringsum: Dort wohnt kein Tier, so fahren die Bögen von Schlitten und Raupe frei (#175 D4) */
 export const besideSled = (cells: Iterable<string>): Set<string> => grow(cells, 1);
 
 /**

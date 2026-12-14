@@ -1,6 +1,6 @@
 // Lage im Bild auf dem Bogen einer Strecke (bend-pose.ts, #175 Aufgabe D4)
 import { describe, expect, it } from 'vitest';
-import { poseOnBend } from './bend-pose';
+import { heightUnder, poseOnBend } from './bend-pose';
 import { roundPath } from './curve';
 import type { Bend } from './bend';
 
@@ -61,5 +61,27 @@ describe('Lage auf dem Bogen (bend-pose.ts)', () => {
     const yaw = poseOnBend(bend, change / 4).yaw;
     expect(yaw).toBeGreaterThan(Math.PI / 4);
     expect(dirs.slice(change).every((d) => d === 's')).toBe(true);
+  });
+});
+
+describe('Höhe unter einem Punkt (heightUnder)', () => {
+  // Feld 0: Höhe 1, Feld 1: Höhe 2 (eine Stufe), Feld 2: Höhe 5 (eine Wand), Feld -1: Höhe 0 (tiefer)
+  const h = (x: number) => ({ [-1]: 0, 0: 1, 1: 2, 2: 5 })[x] ?? 0;
+  it('mitten im Feld seine Höhe, vor einer Stufe hinauf weich bis zu ihr, nie hinab, nie an eine Wand', () => {
+    expect(heightUnder(h, 0, 0)).toBe(1);
+    expect(heightUnder(h, 0.1, 0)).toBe(1); // noch nicht am Rand
+    expect(heightUnder(h, 0.35, 0)).toBeGreaterThan(1);
+    expect(heightUnder(h, 0.35, 0)).toBeLessThan(2);
+    expect(heightUnder(h, 0.4999, 0)).toBeCloseTo(2, 3); // am Rand die Höhe der Stufe
+    expect(heightUnder(h, 0.5001, 0)).toBeCloseTo(2, 3); // dahinter auf ihr: ohne Sprung
+    expect(heightUnder(h, -0.45, 0)).toBe(1); // zum tieferen Nachbarn bleibt es oben
+    expect(heightUnder(h, 1.45, 0)).toBe(2); // die Wand dahinter zählt nicht
+    let last = heightUnder(h, 0, 0);
+    for (let x = 0; x <= 1; x += 0.01) {
+      const z = heightUnder(h, x, 0);
+      expect(z).toBeGreaterThanOrEqual(last - 1e-9); // stetig hinauf
+      expect(z - last).toBeLessThan(0.1);
+      last = z;
+    }
   });
 });

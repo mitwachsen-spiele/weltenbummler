@@ -14,6 +14,7 @@ import {
   TURN,
   bendLine,
   capsOf,
+  kinksOf,
   nearestOf,
   paced,
   sharpAt,
@@ -36,8 +37,11 @@ export type StairGround = {
   free(x: number, y: number, near: Point): boolean;
   /** geht der Schritt von `a` nach `b` (zwei Felder unter dem Bogen, nacheinander)? */
   step(a: Point, b: Point): boolean;
-  /** dürfen Felder unter dem Bogen mehrmals vorkommen (eine Runde, mit Überhang an beiden Enden gelegt, `bendLoop`)? */
-  again?: true;
+  /**
+   * Die Treppe ist eine Runde dieser Länge, mehr als einmal gelegt (mit Überhang an beiden Enden, die Schneeraupe): Felder
+   * dürfen sich wiederholen, und jede schlechte Stelle zählt in jeder Runde, so wird jede Runde gleich geglättet
+   */
+  period?: number;
   /** was sonst nicht passt (wie `Faults`, Index in `pts`) */
   more?: Faults;
 };
@@ -47,7 +51,8 @@ export const CAP_RATE = 1;
 
 /**
  * Wo die Linie aus der Treppe `g` nicht passt (für `bendLine`, Index in `pts`): ein Feld unter dem Bogen außerhalb der
- * Treppe, das nicht frei ist, ein Schritt, der nicht geht, ein Feld doppelt (außer Anfang und Ende einer Runde, oder mit `again`), was `more` meldet
+ * Treppe, das nicht frei ist, ein Schritt, der nicht geht, ein Feld doppelt (außer Anfang und Ende einer Runde, oder
+ * mit `period`), was `more` meldet; mit `period` jede Stelle in jeder Runde
  */
 function faultsOf(g: readonly Point[], ground: StairGround): Faults {
   const inG = new Set(g.map((p) => key(...p)));
@@ -56,7 +61,7 @@ function faultsOf(g: readonly Point[], ground: StairGround): Faults {
     const seen = new Set<string>();
     path.forEach((p, i) => {
       const k = key(...p);
-      if (!ground.again && i < path.length - 1 && seen.has(k)) bad.push(nearestOf(pts, ...p));
+      if (!ground.period && i < path.length - 1 && seen.has(k)) bad.push(nearestOf(pts, ...p));
       seen.add(k);
       const before = path[i - 1];
       if (before && !ground.step(before, p)) bad.push(nearestOf(pts, ...p));
@@ -64,7 +69,13 @@ function faultsOf(g: readonly Point[], ground: StairGround): Faults {
       const j = nearestOf(pts, ...p);
       if (!ground.free(...p, g[j]!)) bad.push(j);
     });
-    return bad;
+    const n = ground.period;
+    if (!n) return bad;
+    // in jeder Runde dieselbe Stelle (`nearestOf` fände sie nur in einer), auch jeder Haken (`kinksOf`, den `bendLine`
+    // sonst nur in einer Runde meldete)
+    const every = new Set<number>();
+    for (const k of [...bad, ...kinksOf(pts, curve)]) for (let j = k % n; j < pts.length; j += n) every.add(j);
+    return [...every];
   };
 }
 

@@ -19,11 +19,14 @@ export type BandProbe = { x: number; y: number; yaw: number };
 
 /**
  * Ein Quader der feinen Spur eines Felds: Spalte, Zeile des ersten Texels relativ zur linken oberen Ecke des Felds,
- * Breite, Tiefe in Texeln, Nummer des Streifens (`Strip.kind`)
+ * Breite, Tiefe in Texeln, Nummer des Streifens (`Strip.kind`), dazu wie viel höher als das Feld er liegt (über einem
+ * Nachbarn mit anderer Höhe, mit `height`; sonst fehlt es)
  */
-export type BandBox = readonly [number, number, number, number, number];
+export type BandBox = readonly [number, number, number, number, number, number?];
 
 const keyOf = (x: number, y: number) => `${x},${y}`;
+/** So weit (Felder, Schachbrett) sucht ein Texel außerhalb von `cells` das Feld, das es zeichnet */
+const REACH = 3;
 
 /** Proben des Bogens alle `step` Felder (Anfang und Ende genau) */
 export function bandProbes(curve: Curve, step = BAND_TEXEL): BandProbe[] {
@@ -37,29 +40,34 @@ export function bandProbes(curve: Curve, step = BAND_TEXEL): BandProbe[] {
 /**
  * Die feine Spur längs des Bogens `curve` aus den Streifen `strips` im Raster `BAND_TEXEL`, je Feld von `cells` (die
  * Felder, die die Spur tragen, etwa die mit `Cell.ride`) die Quader. Jedes Texel zeichnet das Feld, in dem es liegt,
- * wenn es zu `cells` gehört, sonst das nächste Feld aus `cells` bis zwei Felder weit (über den Rand); `clip`: Darf das
- * Texel über dem Feld (x, y) liegen, wenn es von Feld `own` aus gezeichnet wird (anders hoch, etwas darauf)? Wenn
- * nicht, fehlt es dort (der Streifen endet kürzer). Liegen zwei Streifen auf einem Texel, gewinnt der mit der höheren
- * Nummer. Texel einer Zeile werden zu Streifen, gleiche Streifen untereinander (in derselben Reihe der Felder) zu einem
- * Quader
+ * wenn es zu `cells` gehört, sonst das nächste Feld aus `cells` bis `REACH` Felder weit (über den Rand), von dem aus es
+ * dort liegen darf: `clip`: Darf das Texel über dem Feld (x, y) liegen, wenn es von Feld `own` aus gezeichnet wird (zu
+ * anders hoch, etwas darauf)? Darf es das von keinem, fehlt es dort (der Streifen endet kürzer). `height`: Höhe eines Felds; über einem Nachbarn anderer Höhe liegt
+ * das Texel dann auf ihm (`BandBox` mit Höhenunterschied). Liegen zwei Streifen auf einem Texel, gewinnt der mit der
+ * höheren Nummer. Texel einer Zeile werden zu Streifen, gleiche Streifen untereinander (in derselben Reihe der Felder)
+ * zu einem Quader
  */
 export function bandTexels(
   curve: Curve,
   strips: readonly Strip[],
   cells: readonly (readonly [number, number])[],
   clip?: (x: number, y: number, own: readonly [number, number]) => boolean,
+  height?: (x: number, y: number) => number,
 ): BandBox[][] {
   const index = new Map(cells.map((p, i) => [keyOf(...p), i]));
-  /** das Feld aus `cells`, das ein Texel mit der Mitte (x, y) zeichnet (Felder: Mitte bei ganzen Zahlen) */
+  /**
+   * das Feld aus `cells`, das ein Texel mit der Mitte (x, y) zeichnet (Felder: Mitte bei ganzen Zahlen): sein eigenes,
+   * sonst das nächste, von dem aus es dort liegen darf (`clip`)
+   */
   const ownerOf = (x: number, y: number): number | undefined => {
     const [cx, cy] = [Math.round(x), Math.round(y)];
     const here = index.get(keyOf(cx, cy));
     if (here !== undefined) return here;
     let best: { i: number; d: number } | undefined;
-    for (let dy = -2; dy <= 2; dy++)
-      for (let dx = -2; dx <= 2; dx++) {
+    for (let dy = -REACH; dy <= REACH; dy++)
+      for (let dx = -REACH; dx <= REACH; dx++) {
         const i = index.get(keyOf(cx + dx, cy + dy));
-        if (i === undefined) continue;
+        if (i === undefined || (clip && !clip(cx, cy, cells[i]!))) continue;
         const d = Math.hypot(cx + dx - x, cy + dy - y);
         if (!best || d < best.d - 1e-9) best = { i, d };
       }
@@ -82,28 +90,30 @@ export function bandTexels(
       }
     }
   }
-  const out = cells.map(() => new Map<number, Set<string>>());
+  const out = cells.map(() => new Map<string, Set<string>>());
   for (const [k, kind] of texels) {
     const [tx, ty] = k.split(',').map(Number) as [number, number];
     const [mx, my] = [(tx + 0.5) * BAND_TEXEL - 0.5, (ty + 0.5) * BAND_TEXEL - 0.5];
     const own = ownerOf(mx, my);
     if (own === undefined) continue;
     const [cx, cy] = [Math.round(mx), Math.round(my)];
-    if (clip && index.get(keyOf(cx, cy)) === undefined && !clip(cx, cy, cells[own]!)) continue;
+    const dz = height ? height(cx, cy) - height(...cells[own]!) : 0;
+    const group = `${kind},${dz}`;
     const map = out[own]!;
-    if (!map.has(kind)) map.set(kind, new Set());
-    map.get(kind)!.add(k);
+    if (!map.has(group)) map.set(group, new Set());
+    map.get(group)!.add(k);
   }
   return out.map((groups, i) => {
     const [cx, cy] = cells[i]!;
-    return [...groups.keys()]
-      .sort((a, b) => a - b)
-      .flatMap((kind) => mergeTexels([...groups.get(kind)!], cx, cy, kind));
+    return [...groups.keys()].sort().flatMap((group) => {
+      const [kind, dz] = group.split(',').map(Number) as [number, number];
+      return mergeTexels([...groups.get(group)!], cx, cy, kind, dz);
+    });
   });
 }
 
 /** Texel (als „tx,ty“) zu Quadern: Streifen je Zeile, gleiche Streifen in Folgezeilen derselben Reihe der Felder vereint */
-function mergeTexels(texels: readonly string[], cx: number, cy: number, kind: number): BandBox[] {
+function mergeTexels(texels: readonly string[], cx: number, cy: number, kind: number, dz: number): BandBox[] {
   const rows = new Map<number, number[]>();
   for (const t of texels) {
     const [x, y] = t.split(',').map(Number) as [number, number];
@@ -129,5 +139,7 @@ function mergeTexels(texels: readonly string[], cx: number, cy: number, kind: nu
       }
     }
   }
-  return runs.map((r): BandBox => [r.x - cx * 8, r.y - cy * 8, r.w, r.d, kind]);
+  return runs.map((r): BandBox =>
+    dz ? [r.x - cx * 8, r.y - cy * 8, r.w, r.d, kind, dz] : [r.x - cx * 8, r.y - cy * 8, r.w, r.d, kind],
+  );
 }

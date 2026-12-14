@@ -74,6 +74,36 @@ describe('Treppe auf dem Bogen (bend-stair.ts)', () => {
     expect(eased.slow?.at.length ?? 0).toBeLessThan(p.slow!.at.length);
   });
 
+  it('eine Runde mehrmals gelegt (`period`): Felder dürfen sich wiederholen, jede Runde gleich geglättet; `more` meldet weitere Stellen', () => {
+    // ein Quadrat 8 × 8 (28 Felder), dreimal und zurück zum Anfang
+    const ring: [number, number][] = [
+      ...Array.from({ length: 7 }, (_, i): [number, number] => [i, 0]),
+      ...Array.from({ length: 7 }, (_, i): [number, number] => [7, i]),
+      ...Array.from({ length: 7 }, (_, i): [number, number] => [7 - i, 7]),
+      ...Array.from({ length: 7 }, (_, i): [number, number] => [0, 7 - i]),
+    ];
+    const n = ring.length;
+    const g = [...ring, ...ring, ...ring, ring[0]!];
+    // ohne `period` gelten die wiederholten Felder als doppelt: So passt keine Linie
+    expect(bendStair(g, open)).toBeUndefined();
+    const laps = bendStair(g, { ...open, period: n })!;
+    expect(tightest(laps.curve)).toBeGreaterThan(0.5); // jede Ecke gerundet
+    // die mittlere Runde: am Anfang und eine Runde später führt der Bogen gleich nah an der Ecke [0, 0] vorbei
+    const per = laps.curve.length / (g.length - 1);
+    const nearest = (c: typeof laps.curve, from: number) => {
+      let best = Infinity;
+      for (let s = from - 6; s <= from + 6; s += 0.01) best = Math.min(best, Math.hypot(c.at(s).x, c.at(s).y));
+      return best;
+    };
+    expect(Math.abs(nearest(laps.curve, n * per) - nearest(laps.curve, 2 * n * per))).toBeLessThan(0.02);
+    // `more`: eine Stelle, die immer klemmt (die Ecke soll näher), macht das Fenster dort schmal, in jeder Runde
+    const far = nearest(laps.curve, n * per);
+    const pinned = bendStair(g, { ...open, period: n, more: (pts) => (Math.hypot(...pts[n]!) > far / 2 ? [n] : []) })!;
+    const per2 = pinned.curve.length / (g.length - 1);
+    expect(nearest(pinned.curve, n * per2)).toBeLessThan(far);
+    expect(Math.abs(nearest(pinned.curve, n * per2) - nearest(pinned.curve, 2 * n * per2))).toBeLessThan(0.02);
+  });
+
   it('denseAt: zwischen zwei Stellen im Abstand von zwei Feldern eine mehr', () => {
     expect(denseAt([2, 4, 8, 10, 11])).toEqual([2, 3, 4, 8, 9, 10, 11]);
     expect(denseAt([])).toEqual([]);
