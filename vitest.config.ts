@@ -45,7 +45,11 @@ if (CI) console.log(`::notice title=Zeitbudget::Kalibrierung ${calib.toFixed(0)}
  * Seeds allein 237 bis 390 s brauchte, eine Datei am Stück auf einem Worker (im Container mit einem Worker 183 s, davon
  * 169 s die Strecke). Die Strecke liegt nun reihum in drei Dateien (`mitwachsen-specht-strecke-1` bis `-3`, je gut 56 s
  * mit einem Worker): Teil 2 die ersten beiden, Teil 3 die dritte samt `mitwachsen-specht` und dem Rest des Kerns bis vor
- * `mitwachsen-wald`
+ * `mitwachsen-wald`. Seit 14.12.2026 (#175 Aufgabe D2) vierzehn: Teil 6 riss auf dem Runner seine 8 min, weil die neue
+ * Prüfung des Gleises auf dem Bogen über alle 900 Seeds (je Seed eine Welt mit Grotte und Bahn, im Container mit einem
+ * Worker 346 s am Stück) in ihn fiel; sie liegt nun reihum in drei Dateien (`mitwachsen-line-seeds-1` bis `-3`, je 116 s
+ * mit einem Worker), jede in einem eigenen Teil (7 bis 9); der Rest des alten Teils 6 ab `mitwachsen-line.test` in Teil 10
+ * (zusammenhängend nach Pfad: die drei Dateien liegen mitten in ihm)
  */
 const DEEP_CUTS = [
   'src/scripts/games/mitwachsen-specht',
@@ -53,6 +57,10 @@ const DEEP_CUTS = [
   'src/scripts/games/mitwachsen-wald',
   'src/scripts/games/mitwachsen-wald-weg',
   'src/scripts/games/mitwachsen-wolken-steg',
+  'src/scripts/games/worlds/bahn/mitwachsen-line-seeds-1',
+  'src/scripts/games/worlds/bahn/mitwachsen-line-seeds-2',
+  'src/scripts/games/worlds/bahn/mitwachsen-line-seeds-3',
+  'src/scripts/games/worlds/bahn/mitwachsen-line.test',
   'src/scripts/games/worlds/eis/mitwachsen-sled-look',
   'src/scripts/games/worlds/wolken/mitwachsen-blase',
   'src/scripts/games/worlds/wolken/mitwachsen-flight',
@@ -68,6 +76,10 @@ const DEEP_CUTS = [
 const COV_CUTS = [
   'src/scripts/games/mitwachsen-ride-mix',
   'src/scripts/games/mitwachsen-wolken-steg',
+  'src/scripts/games/worlds/bahn/mitwachsen-line-seeds-1',
+  'src/scripts/games/worlds/bahn/mitwachsen-line-seeds-2',
+  'src/scripts/games/worlds/bahn/mitwachsen-line-seeds-3',
+  'src/scripts/games/worlds/bahn/mitwachsen-line.test',
   'src/scripts/games/worlds/eis/mitwachsen-ice-rim',
   'src/scripts/games/worlds/grube/mitwachsen-gang',
   'src/scripts/games/worlds/wolken/mitwachsen-bruecken',
@@ -98,13 +110,13 @@ class ByFolder extends BaseSequencer {
     return Promise.resolve([...files].sort((a, b) => a.moduleId.localeCompare(b.moduleId)));
   }
   /**
-   * Teile des tiefen Laufs (`--shard=k/10`, `test:deep:1` bis `test:deep:10`): zusammenhängende Stücke der nach Pfad
+   * Teile des tiefen Laufs (`--shard=k/14`, `test:deep:1` bis `test:deep:14`): zusammenhängende Stücke der nach Pfad
    * sortierten Dateien statt der Verteilung nach Hash, damit die Dateien einer Welt im selben Teil bleiben und sich ihre
    * Welten teilen. Geschnitten an `DEEP_CUTS` (Ordnergrenzen): seit 28.11.2026 zwei Teile (Teil 1 130 s, Teil 2 159 s
    * mit einem Worker), seit 29.11.2026 (#25) drei, weil Teil 2 in gates:ci 223 s von 220 s brauchte: die Wolkenwelt
    * bekommt ihren eigenen Teil; seit 30.11.2026 (#52) vier, weil die Wolkenwelt in gates:ci 214 s von 220 s brauchte (über
    * 85 %): sie liegt in zwei Teilen; seit #68 mit dem Sonnenregen (#28) im vierten statt im dritten Teil; seit
-   * 01.12.2026 (#90) sechs, seit 11.12.2026 (#147) acht, seit 13.12.2026 zehn, siehe `DEEP_CUTS`. Reißt ein Teil in gates:ci seine Grenze, einen Schnitt verschieben oder
+   * 01.12.2026 (#90) sechs, seit 11.12.2026 (#147) acht, seit 13.12.2026 zehn, seit 14.12.2026 vierzehn, siehe `DEEP_CUTS`. Reißt ein Teil in gates:ci seine Grenze, einen Schnitt verschieben oder
    * einen weiteren Teil anlegen; andere Teilungen (`--shard=k/n`) nach Anzahl
    */
   override shard(files: TestSpecification[]) {
