@@ -1259,3 +1259,41 @@ Welt-Paket Bahn 73,4 KB (vorher 58,3) über der Grenze 60,8 KB: das Bogen-Modul 
 - Antwort des Vaters auf die Frage in #175 (14.12.2026): Fahrten dauern etwa doppelt so lange, weil der Zug in Bögen bremst. Möglichkeiten A so lassen (Empfehlung), B in Bögen weniger bremsen und Guard-Grenze für den Zug 0,13, C auf Geraden schneller. Bis dahin nicht mergen.
 - Die 43 Seeds mit engem Bogen (0,35 Felder): Dort dreht der Zug je Bild stärker als der Guard erlaubt (Durchsicht oben).
 - `KNOWN_TURN` und D3 bis D7 wie nach D1.
+
+### Aufgabe D3: Grubenbahn im Glitzergang in Bögen (14.12.2026)
+
+Zweig `feat/175-d-3` (auf `feat/175-d-2`, wird auf `main` umgesetzt, sobald D2 gemergt ist). Regeln in der Spezifikation, Abschnitte „Die Grubenbahn Funkel“ (Gegraben, Strecke, Eigenes Gleisbild, Klingeltore, Glitzergang), „Grotte vorbereiten“ (Platz neben dem offenen Gleis) und „Fahren auf dem Bogen“.
+
+- **Feines Gleis geteilt** (`src/lib/games/rail-fine.ts`): Das Raster aus Schienen und Schwellen der Höhlenbahn (D2) liegt jetzt im gemeinsamen Unterbau, die Spur als Parameter (Pakete importieren einander nicht). Neu: eine geschlossene Runde (kein halbes Feld über die Enden, Schwellen gleichmäßig über die ganze Runde) und `clip` (eine Schwelle über einem Feld, das frei bleiben muss, endet dort kürzer). Das Gleis der Höhlenbahn bleibt Byte für Byte gleich.
+- **Gleis im Bogen** (`worlds/grube/mitwachsen-grube-bend.ts`, `layGrube` in `mitwachsen-funkel.ts`): Die geplante Runde der Grotte (rechtwinklig, `Lane.at`) wird mit `bendLine` geglättet und gerundet, geschlossen am Sitz. Das gerade Stück am Halt bleibt genau auf seinen Feldern (`capsOf`, ohne je zwei Felder an seinen Enden; Fenster dahinter je Punkt eins breiter), so schließt sich die Runde ohne Knick. Frei für den Bogen sind nur Felder der Schleife, die nach dem Graben Boden sind, und nur gleich hoch; Schienen ragen nie über ein Feld, das nicht frei ist. Wo es nicht passt, wird das Fenster schmaler und zuletzt der Bogen enger, nie enger als 0,3 Felder (im engen Gang: kleinerer Halbmesser, wo es eng ist). Notfall genau auf der Treppe (`stairLoop`), gibt es in keiner Welt. Je Feld unter dem Bogen `Cell.ride`, `Lane.bent` (Platz ab dem Sitz), `Lane.spots` (Mittellinie), `Lane.fine` (schmale Spur: Schienen in Spalte 2 und 5, kurze Schwellen).
+- **Klingeltore** an der Schranke: Die Enden des Gangs und die Pfosten daneben (Nachbarn neben offenem Gleis) sind die Schranke zwischen Grotte und Gang. Der Bogen darf hindurch; wo er sie quert, wird das Feld Klingeltor (fest für Füße), sonst bleibt es Fels. Zu Fuß kommt man so weiter nie in den Gang (Test „Gang nur für Züge“ über die Seeds). Erster Versuch mit festem Tor in der Mitte des Endfelds: Am Eingang liegt das Tor meist in einer Ecke, der Pfosten innen erlaubte höchstens Bögen von etwa 0,85 Feldern und zwang mit dem weichen Schmalerwerden den ganzen Gang dahinter auf die Treppe (in 8 von 40 Seeds Bögen unter 0,75, Drehung je Bild bis 0,2).
+- **Platz neben dem offenen Gleis** (`worlds/hoehle/mitwachsen-lane.ts`): Die Grotte markiert ihn jetzt (`Cell.lane` mit `part` `room`); er war schon frei und eben, jetzt ist er auch kein Wohnplatz (vorher lagen Wohnplätze dort, das Gleis im Bogen hätte sie eingeschlossen). Abdrücke der Welten in `mitwachsen-wolken-live.test.ts`, `mitwachsen-lava-live.test.ts` und `mitwachsen-wald-live.test.ts` neu gesetzt (alte Werte im Kommentar). Betten, Halte, Bahnsteig, Klangstein und Zahlensteine bleiben, wo sie waren.
+- **Funkel** auf dem gemeinsamen Bogen-Modul: Bogen aus den Punkten der Mittellinie (`spotsCurve`), eingetragen mit `rememberBend`, Tempo je Feld aus dem Bogen (`paced`, `sharpAt` mit Deichsel eine Wagenlänge und Grenze 2 Felder, die engen Stellen verdichtet, `dense`), sanft an und ab über 5 Felder am Halt (auch zwischen zwei Runden), ohne feste Dauer (`ticks` 20–450 wie der Zug). Lok, Sitzwagen und hinterer Wagen genau auf dem Bogen, je eine Wagenlänge auseinander, 2D-Blickrichtung mit Hysterese, stufenloser Kurs in 3D. Halt, Klingeltore (Scheibe, Röhren, Töne beim Durchfahren), Lichter auf dem Dach, Zahlensteine, Wasserfall und Wandkristalle wie bisher; Kristalle und Wasserfall suchen ihr Feld an der Wand auch schräg daneben oder zwei Felder weit.
+- **Guard:** `grube` nicht mehr in `EXCEPTIONS`/`EXCEPTION_FILES`, die gezeichnete Mittellinie liegt auf dem gefahrenen Bogen (`TRACKS.grube`).
+
+#### Gemessen
+
+- Seeds 1–300 (Grotte und Grubenbahn, gegraben): jede Welt hat ihre Runde; engster Bogen 0,762 Felder, Drehung je Bild höchstens 0,107 (Guard-Grenze 0,12), Weg je Bild höchstens 0,43 Felder. In 26 Seeds quert das Gleis an einem Ende auch einen Pfosten (dort zwei Felder Tor hintereinander). Wandkristalle je Gang 18 bis 21 (vorher 20 bis 22, gezählt in Seeds 1–40), Wasserfall immer.
+- Fahrdauer einer Runde (nur Regeln, Seeds 1–300): 34,4–37,4 s, im Mittel 35,7 s (vorher 15–20 s, gemessen im Browser 23 s samt Ein- und Aussteigen, jetzt 38,7 s). Der Bogen ist 132–136 Felder lang (131,6–135,8) (bei 8 Feldern je s gut 17 s); die Runde hat viele enge Bögen (Ecken am Halt, Umkehr, Eingang des Gangs, die Wellen der Wand im Gang), dort fährt Funkel so langsam wie der Traktor. Dieselbe Frage wie bei D2 (Antwort des Vaters steht aus).
+- Bildzeit (`GRUBE=1 node scripts/measure-ride.ts`, neu; Seed 1, 2 CPUs, 960 × 540, Software-WebGL), vorher (Stand D2) und nachher, je zwei Runden: 3D im Stand 31,2 statt 32,8 Bilder je s, unterwegs 30,1 statt 31,0–31,5 (Median 33,3 ms und 95 % unter 33,4–33,5 ms wie vorher), `render` 0,73 statt 0,90–1,00 ms, Bau eines Stücks 1,6–1,7 ms wie vorher, 55 Stücke wie vorher, kein Loch. 2D 60 Bilder je s vorher wie nachher.
+- Quader des Gleises je Feld im Mittel 10,8 (höchstens 28), vorher 4–6.
+- Bauzeit einer Welt mit Grotte und gegrabenem Gang (Seeds 1–10, Container): 214 statt 198 ms (ohne Graben 192 ms).
+
+#### Töne dieser Aufgabe
+
+Keine neuen; Signal, Röhren der Klingeltore, Tuten mit Echo, Zahlensteine wie bisher, unterwegs still.
+
+#### Budget
+
+Welt-Paket Grubenbahn 42,1 KB (43 061 Bytes) über der Grenze 31,5 KB: das Bogen-Modul (bend.ts), das feine Gleis (rail-fine.ts) und das Legen; neue Grenze gemessen + 10 % = 46,3 KB. Vorab-Speicher ohne Three.js 1 210,3 von 1 265,6 KiB, keine Grenze geändert.
+
+#### Tests
+
+`worlds/grube/mitwachsen-grube-bend.test.ts` und `src/lib/games/rail-fine.test.ts` (neu), `mitwachsen-funkel.test.ts` (Strecke auf dem Bogen, Tore an der Schranke, Dauer wie die Fahr-Engine, neu: „fährt im Bogen so natürlich wie der Traktor“ Bild für Bild über die Seeds), `mitwachsen-gang.test.ts`, `mitwachsen-funkel-look.test.ts` (Wagen auf dem Bogen, nah am gezeichneten Gleis), `mitwachsen-dig.test.ts`, `mitwachsen-grube-fine.test.ts`, `fahrt/mitwachsen-ride.test.ts` (Funkel ohne feste Dauer), Abdrücke, Guard. Browser-Test „Spiel: Grubenbähnchen Funkel per Entwickler-Schalter: eine ganze Runde …“ (2D und 3D): ganze Runde alle 0,2 s abgetastet, der Sitzwagen liegt auf der Mittellinie, kein Sprung, ohne Ruck; die übrigen Browser-Tests von Funkel und Glitzergang mit Platz für die längere Runde, alle grün, dazu die der Höhle.
+
+#### Offen
+
+- Wie bei D2: Eine Runde dauert etwa 36 statt 15–20 s (drei Runden über die Zahlensteine knapp 2 Minuten). Kommt die Antwort des Vaters auf die Frage in #175, gilt sie auch hier.
+- Das Gleis, das der Maulwurf beim Graben hinter sich liegen lässt, bleibt bis zum Augenblick `pop` gerade oder rechtwinklig auf der geplanten Runde (die Kurve gibt es erst mit dem gegrabenen Gang); dann liegt das echte Gleis im Bogen da. Am Gerät ansehen, ob der Wechsel auffällt.
+- In 26 von 300 Seeds hat ein Ende zwei Felder Tor hintereinander; das Tor steht auf dem ersten, das zweite ist ein unsichtbar fester Platz neben ihm (klingt zu Fuß wie das Tor, die Scheibe wackelt dann nicht).
+- `KNOWN_TURN` und D4 bis D7 wie nach D2.
