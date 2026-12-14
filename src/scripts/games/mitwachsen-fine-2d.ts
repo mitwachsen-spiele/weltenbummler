@@ -9,6 +9,7 @@ import {
   TILE_W,
   box,
   paintWith,
+  ribbon,
   projection,
   type FaceRect,
   type Fine,
@@ -151,7 +152,8 @@ export function glowHalo(pen: Pick<FinePainter, 'halo'>, [x, y, z, w, d, h, colo
  */
 export function drawLater(ctx: CanvasRenderingContext2D, P: Projection, b: Box, pen: Pick<FinePainter, 'halo'>) {
   const sharp = b[8] === 'sway' || b[8] === 'glow';
-  box(ctx, P, b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[9], sharp ? null : undefined);
+  if (b[10]) ribbon(ctx, P, b[0], b[1], b[2], b[10], b[6], b[7]);
+  else box(ctx, P, b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[9], sharp ? null : undefined);
   if (b[8] === 'glow') glowHalo(pen, b); // scharf, leuchtet aber weich in den Raum wie in 3D
 }
 

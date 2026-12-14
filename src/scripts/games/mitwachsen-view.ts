@@ -4,7 +4,8 @@
 // einfacher Block in Kartenfarbe. Gleich für 2D und die Ebene über 3D (dort nur Wetter und Leiste).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Welt-Pakete“)
 
-import { box, type Fine, type FinePainter, type Projection } from '../../lib/games/front';
+import { box, ribbon, ribbonFringe, type Fine, type FinePainter, type Projection } from '../../lib/games/front';
+import type { Ribbon } from '../../lib/games/ribbon';
 import type { Skin } from '../../lib/games/skins';
 import { MARK_FRINGE, softMark } from '../../lib/games/shade';
 import type { GateId, RegionId, SpeciesId } from '../../data/games/mitwachsen';
@@ -25,7 +26,9 @@ import type { PlateLook } from './mitwachsen-plate';
  * Quader: x (rechts), y (nach vorn), z (Höhe), Breite, Tiefe, Höhe, Farbe der Seiten und oben, Art in 3D: `see` wird
  * vor der Figur durchsichtig (wie Laub und der Hut des Riesenpilzes), `sway` wiegt sich im Wind (wie die Grasbüschel),
  * `glow` leuchtet aus sich selbst, so hell, wie das Paket sagt (`View3D.glow`; Eiskristalle beim Polarlicht); zuletzt
- * die Feinheit (`Fine`: Muster, Leuchten kompakter Teile), die erst ein feiner Maler zeigt
+ * die Feinheit (`Fine`: Muster, Leuchten kompakter Teile), die erst ein feiner Maler zeigt. Ein glattes Feinteil (#188
+ * Aufgabe F2: Schiene, Schwelle, Rinne, Spur, Seil genau auf dem Bogen) trägt dahinter sein Band (`Ribbon`, Ecken relativ
+ * zu x, y, z); der Quader davor umschließt es dann nur (für Reihe, Reihenfolge und Schatten), gezeichnet wird das Band
  */
 export type Box = readonly [
   number,
@@ -38,6 +41,7 @@ export type Box = readonly [
   string,
   ('see' | 'sway' | 'glow')?,
   Fine?,
+  Ribbon?,
 ];
 
 /**
@@ -61,8 +65,13 @@ export function drawBox(
   b: Box | null | undefined,
   painter?: FinePainter | null,
 ) {
-  if (b) box(ctx, P, b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[9], painter);
+  if (!b) return;
+  if (b[10]) ribbon(ctx, P, b[0], b[1], b[2], b[10], b[6], b[7]);
+  else box(ctx, P, b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[9], painter);
 }
+
+/** Saum (Felder) um ein flaches glattes Band am Boden (`drawMark`) */
+const RIBBON_FRINGE = 0.02;
 
 /**
  * Flache Marke am Boden (Kufenspur, Schneefleck am Halt) mit weichem Rand (Entwurf „Feine Grafik“): zuerst der um den
@@ -70,6 +79,11 @@ export function drawBox(
  * ganze Länge eines Felds, bleibt diese Achse hart (sonst Lücken zwischen den Feldern)
  */
 export function drawMark(ctx: CanvasRenderingContext2D, P: Projection, b: Box) {
+  if (b[10]) {
+    // ein glattes Band (#188 F2): der Saum als halb durchsichtiger Rand um seinen Umriss, dann das Band
+    ribbonFringe(ctx, P, b[0], b[1], b[2], b[10], b[7], MARK_FRINGE, RIBBON_FRINGE);
+    return drawBox(ctx, P, b, null);
+  }
   const [x, y, z, w, d, h, side, top] = b;
   const s = softMark(x, y, w, d);
   if (s.w !== w || s.d !== d) {

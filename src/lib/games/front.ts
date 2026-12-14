@@ -5,6 +5,7 @@
 import type { Grid, Palette } from '../voxel/textures';
 import { hash } from './rng';
 import { edgeAlpha, edgeVisible, edgeWidth, haloCompact } from './shade';
+import type { Ribbon } from './ribbon';
 import type { Skin } from './skins';
 
 export const TILE_W = 64; // Breite eines Feldes
@@ -96,8 +97,9 @@ export type Fine = { readonly skin?: Skin; readonly halo?: true };
 
 /**
  * Teil eines Modells, in Zellen relativ zur Mitte des Modells: [vorn, rechts, unten, Länge, Breite, Höhe, Farbe,
- * Farbe der Oberseite?, Fläche?, Feinheit?]. „Fläche“ markiert Augen: Sie werden nur gezeichnet, wenn ihre Fläche
- * (vorn, rechts oder links) zur Kamera zeigt – sonst schimmerten sie durch den Kopf.
+ * Farbe der Oberseite?, Fläche?, Feinheit?, Band?]. „Fläche“ markiert Augen: Sie werden nur gezeichnet, wenn ihre Fläche
+ * (vorn, rechts oder links) zur Kamera zeigt – sonst schimmerten sie durch den Kopf. „Band“: ein glattes Feinteil (#188
+ * F2, `Ribbon`, Ecken je vorn, rechts, unten relativ zu den ersten drei Zahlen); der Quader umschließt es dann nur
  */
 export type Part = readonly [
   number,
@@ -110,6 +112,7 @@ export type Part = readonly [
   (string | null)?,
   ('f' | 'r' | 'l')?,
   Fine?,
+  Ribbon?,
 ];
 
 /** Fläche eines Quaders auf dem Bild (Pixel) samt ihrer Größe in Feldern: u waagerecht, v von oben nach unten */
@@ -208,6 +211,145 @@ export function box(
     pen.halo({ x: x0 + w / 2, y: y0 + d / 2, z: z0 + h / 2, size: Math.max(w, d, h), color });
 }
 
+/** Kanten eines Bands (`Ribbon`): je Kante zwei Ecken (Index des Paars, Seite 0 links, 3 rechts) und ein Punkt innen */
+function ribbonEdges(p: readonly number[]): { a: number; b: number; inX: number; inY: number; cap?: true }[] {
+  const n = Math.floor(p.length / 6);
+  const out: { a: number; b: number; inX: number; inY: number; cap?: true }[] = [];
+  /** Mitte des Vierecks zwischen den Paaren i und i + 1 */
+  const mid = (i: number) => {
+    const k = [i * 6, i * 6 + 3, (i + 1) * 6, (i + 1) * 6 + 3];
+    return [k.reduce((s, j) => s + p[j]!, 0) / 4, k.reduce((s, j) => s + p[j + 1]!, 0) / 4] as const;
+  };
+  for (let i = 0; i + 1 < n; i++) {
+    const [mx, my] = mid(i);
+    out.push({ a: i * 6, b: (i + 1) * 6, inX: mx, inY: my }, { a: i * 6 + 3, b: (i + 1) * 6 + 3, inX: mx, inY: my });
+  }
+  if (n >= 2) {
+    const [sx, sy] = mid(0);
+    const [ex, ey] = mid(n - 2);
+    out.push(
+      { a: 0, b: 3, inX: sx, inY: sy, cap: true },
+      { a: (n - 1) * 6, b: (n - 1) * 6 + 3, inX: ex, inY: ey, cap: true },
+    );
+  }
+  return out;
+}
+
+/**
+ * Zeigt die Kante a–b eines Bands (innen der Punkt in) nach vorn zur Kamera (+y)? Waagerecht gemessen, ohne Länge: nein
+ */
+function facesFront(p: readonly number[], e: { a: number; b: number; inX: number; inY: number }): boolean {
+  const [ax, ay, bx, by] = [p[e.a]!, p[e.a + 1]!, p[e.b]!, p[e.b + 1]!];
+  const len = Math.hypot(bx - ax, by - ay);
+  if (len < 1e-6) return false;
+  const [nx, ny] = [(by - ay) / len, -(bx - ax) / len];
+  // nach außen: weg vom Punkt innen
+  const out = nx * (e.inX - ax) + ny * (e.inY - ay) > 0 ? -ny : ny;
+  return out > 1e-6;
+}
+
+/**
+ * Ein glattes Feinteil (`Ribbon`, #188 Aufgabe F2: Schiene, Schwelle, Rinne, Spur, Seil genau auf dem Bogen) von vorn:
+ * erst die Seiten, die zur Kamera zeigen (etwas dunkler), dann die Oberseite als ein Vieleck (in Dicke `r.h` über den
+ * Ecken, mit hellem Hauch wie `box` ohne Maler). Ecken relativ zu (x0, y0, z0). Flach, ohne Verlauf und Muster: Ein Band
+ * besteht aus mehreren Stücken (je Feld eins), ein Verlauf je Stück zeigte ihre Kanten. Ein Hauch Strich in der Farbe der
+ * Oberseite deckt die Fugen zwischen zwei Stücken (Kantenglättung)
+ */
+export function ribbon(
+  ctx: CanvasRenderingContext2D,
+  P: Projection,
+  x0: number,
+  y0: number,
+  z0: number,
+  r: { readonly pts: readonly number[]; readonly h: number },
+  color: string,
+  top?: string | null,
+) {
+  const p = r.pts;
+  const n = Math.floor(p.length / 6);
+  if (n < 2) return;
+  const at = (k: number, up: number) => P(x0 + p[k]!, y0 + p[k + 1]!, z0 + p[k + 2]! + up);
+  // Seiten zur Kamera als ein Pfad, nur links und rechts: Anfang und Ende eines Stücks grenzen meist an das nächste
+  // Stück desselben Bands (dort zeigte die Seite eine Fuge quer über das Band); flach wie die Bänder sind, fehlt sie an
+  // einem echten Ende nicht
+  const sides = ribbonEdges(p).filter((e) => facesFront(p, e) && !e.cap);
+  if (sides.length) {
+    ctx.beginPath();
+    for (const e of sides) {
+      const q = [at(e.a, 0), at(e.b, 0), at(e.b, r.h), at(e.a, r.h)];
+      ctx.moveTo(...q[0]!);
+      for (const v of q.slice(1)) ctx.lineTo(...v);
+      ctx.closePath();
+    }
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.18)';
+    ctx.fill();
+  }
+  // Oberseite: links hin, rechts zurück
+  ctx.beginPath();
+  for (let i = 0; i < 2 * n; i++) {
+    const k = i < n ? i * 6 : (2 * n - 1 - i) * 6 + 3;
+    const [x, y] = at(k, r.h);
+    if (i) ctx.lineTo(x, y);
+    else ctx.moveTo(x, y);
+  }
+  ctx.closePath();
+  const fill = top ?? color;
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = fill;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = RIBBON_SEAM;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.05)';
+  ctx.fill();
+}
+
+/** So breit (Bildpunkte) ist der Strich, der die Fugen zwischen zwei Stücken eines Bands deckt */
+export const RIBBON_SEAM = 0.75;
+
+/**
+ * Weicher Saum um ein flaches glattes Band (Kufenspur, #188 F2): seine Oberseite halb durchsichtig um `fringe` Felder
+ * nach außen gezogen (als Linie um den Umriss), bevor das Band selbst kommt
+ */
+export function ribbonFringe(
+  ctx: CanvasRenderingContext2D,
+  P: Projection,
+  x0: number,
+  y0: number,
+  z0: number,
+  r: { readonly pts: readonly number[]; readonly h: number },
+  color: string,
+  alpha: number,
+  fringe: number,
+) {
+  const p = r.pts;
+  const n = Math.floor(p.length / 6);
+  if (n < 2) return;
+  const ring = [
+    ...Array.from({ length: n }, (_, i) => i * 6),
+    ...Array.from({ length: n }, (_, i) => (n - 1 - i) * 6 + 3),
+  ];
+  ctx.beginPath();
+  ring.forEach((k, i) => {
+    const [x, y] = P(x0 + p[k]!, y0 + p[k + 1]!, z0 + p[k + 2]! + r.h);
+    if (i) ctx.lineTo(x, y);
+    else ctx.moveTo(x, y);
+  });
+  ctx.closePath();
+  const scale = Math.abs(P(x0 + 1, y0, z0)[0] - P(x0, y0, z0)[0]);
+  const a = ctx.globalAlpha;
+  ctx.globalAlpha = a * alpha;
+  ctx.strokeStyle = color;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 2 * fringe * scale;
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.globalAlpha = a;
+}
+
 /**
  * Modell an (cx, cy) auf Höhe z zeichnen, gedreht in Richtung dir. `mono` färbt alles ein (Umriss, bleibt scharf:
  * ohne Muster und Verlauf). `painter` zeichnet die Teile fein (undefined: der Maler des Kontexts, null: flach).
@@ -237,8 +379,9 @@ export function drawModel(
     t?: string | null;
     fine?: Fine | undefined;
     k: number;
+    band?: Ribbon;
   }[] = [];
-  for (const [f, r, zz, fl, rw, h, color, top, face, fine] of parts) {
+  for (const [f, r, zz, fl, rw, h, color, top, face, fine, band] of parts) {
     if (face) {
       const n = face === 'f' ? [fx, fy] : face === 'r' ? [rx, ry] : [-rx, -ry];
       if (n[1] !== 1) continue; // nur Flächen, die zur Kamera zeigen
@@ -265,11 +408,24 @@ export function drawModel(
       t: mono ?? top,
       fine,
       k: (y + d / 2) * 100 + bz + bh / 2 + (face ? 50 : 0),
+      // ein Band: seine Ecken in die Welt gedreht (vorn, rechts, unten → x, y, z)
+      ...(band && {
+        band: {
+          h: band.h * scale,
+          pts: band.pts.flatMap((_, i, p) => {
+            if (i % 3) return [];
+            const [df, dr, dz] = [f + p[i]!, r + p[i + 1]!, zz + p[i + 2]!];
+            return [cx + (fx * df + rx * dr) * scale, cy + (fy * df + ry * dr) * scale, z + dz * scale];
+          }),
+        },
+      }),
     });
   }
   boxes.sort((a, b) => a.k - b.k);
   const pen = mono ? null : painter;
-  for (const b of boxes) box(ctx, P, b.x, b.y, b.z, b.w, b.d, b.h, b.c, b.t, b.fine, pen);
+  for (const b of boxes)
+    if (b.band) ribbon(ctx, P, 0, 0, 0, b.band, b.c, b.t);
+    else box(ctx, P, b.x, b.y, b.z, b.w, b.d, b.h, b.c, b.t, b.fine, pen);
 }
 
 /** Augenpaar für einen Kopf: vorn mittig sowie an beiden Seiten nahe der Vorderkante */

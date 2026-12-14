@@ -337,6 +337,84 @@ export class Geo {
       });
   }
 
+  /**
+   * Ein glattes Feinteil (#188 Aufgabe F2, `Ribbon`: Paare von Ecken links, rechts je x, y nach vorn, z Höhe, relativ zu
+   * x0, y0, z0, Dicke `r.h`) fein in die Geometrie: oben je Stück zwischen zwei Paaren ein Viereck (auch geneigt, das
+   * Seil), ringsum die Seiten (senkrecht), unten nichts (es liegt auf oder wird von oben gesehen). Wie `box` mit Verlauf
+   * und Muster je Fläche, ohne helle Kante (zu dünn)
+   */
+  ribbon(
+    x0: number,
+    y0: number,
+    z0: number,
+    r: { readonly pts: readonly number[]; readonly h: number },
+    side: string | Color,
+    top?: string | Color | null,
+    fine?: Fine,
+  ) {
+    const s = col(side),
+      t = col(top ?? side);
+    const p = r.pts;
+    const n = Math.floor(p.length / 6);
+    if (n < 2) return;
+    const f = fine && faceOf(fine, false);
+    const v = vertexShade(fine?.halo);
+    const sides = fine ? ([v.sideBottom, v.sideBottom, v.sideTop, v.sideTop] as const) : undefined;
+    const at = (fw: number, fh: number) => f && { ...f, w: fw, h: fh, edge: 0 };
+    /** Ecke k (Stelle in `pts`) in der Geometrie (x, Höhe, z nach vorn), `up` über ihr */
+    const V = (k: number, up = 0): V3 => [x0 + p[k]!, z0 + p[k + 2]! + up, y0 + p[k + 1]!];
+    const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const cross = (a: V3, b: V3): V3 => [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0],
+    ];
+    const unit = (a: V3): V3 => {
+      const l = Math.hypot(...a) || 1;
+      return [a[0] / l, a[1] / l, a[2] / l];
+    };
+    const dist = (a: V3, b: V3) => Math.hypot(...sub(a, b));
+    for (let i = 0; i + 1 < n; i++) {
+      // oben: a links hier, b links dort, c rechts dort, d rechts hier; gegen den Uhrzeigersinn von oben gesehen
+      const [a, c] = [V(i * 6, r.h), V((i + 1) * 6 + 3, r.h)];
+      let [b, d] = [V((i + 1) * 6, r.h), V(i * 6 + 3, r.h)];
+      // Normale aus (b − a) × (c − a), bei einer spitzen Ecke (a = d oder a = b) aus (c − a) × (d − a)
+      let nrm = cross(sub(b, a), sub(c, a));
+      if (Math.hypot(...nrm) < 1e-12) nrm = cross(sub(c, a), sub(d, a));
+      if (nrm[1] < 0) {
+        [b, d] = [d, b];
+        nrm = [-nrm[0], -nrm[1], -nrm[2]];
+      }
+      // ohne Verlauf vorn/hinten: Die Stücke eines Bands liegen verschieden herum, ein Verlauf zeigte ihre Kanten
+      this.quad(a, b, c, d, unit(nrm), 'white', t, undefined, at(dist(a, b), dist(a, d)));
+    }
+    // Seiten: links und rechts je Stück, dazu Anfang und Ende; jede nach außen (weg von der Mitte ihres Stücks)
+    const mid = (i: number): V3 => {
+      const q = [V(i * 6), V(i * 6 + 3), V((i + 1) * 6), V((i + 1) * 6 + 3)];
+      return [0, 1, 2].map((j) => q.reduce((sum, w) => sum + w[j]!, 0) / 4) as V3;
+    };
+    const wall = (ka: number, kb: number, inside: V3) => {
+      const [a, b] = [V(ka), V(kb)];
+      const len = Math.hypot(b[0] - a[0], b[2] - a[2]);
+      if (len < 1e-6) return;
+      let o: V3 = [(b[2] - a[2]) / len, 0, -(b[0] - a[0]) / len];
+      if (o[0] * (inside[0] - a[0]) + o[2] * (inside[2] - a[2]) > 0) o = [-o[0], 0, -o[2]];
+      // von außen gesehen gegen den Uhrzeigersinn: unten a, unten b, oben b, oben a, wenn (b − a) × oben = (−dz, 0, dx)
+      // nach außen zeigt, sonst andersherum
+      const ccw = -(b[2] - a[2]) * o[0] + (b[0] - a[0]) * o[2] > 0;
+      const [p0, p1] = ccw ? [a, b] : [b, a];
+      const [k0, k1] = ccw ? [ka, kb] : [kb, ka];
+      this.quad(p0, p1, V(k1, r.h), V(k0, r.h), o, 'white', s, sides, at(len, r.h));
+    };
+    for (let i = 0; i + 1 < n; i++) {
+      const m = mid(i);
+      wall(i * 6, (i + 1) * 6, m);
+      wall(i * 6 + 3, (i + 1) * 6 + 3, m);
+    }
+    wall(0, 3, mid(0));
+    wall((n - 1) * 6, (n - 1) * 6 + 3, mid(n - 2));
+  }
+
   get empty() {
     return this.idx.length === 0;
   }
