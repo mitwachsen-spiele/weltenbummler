@@ -25,10 +25,7 @@
 // den Weg aus Gletschertal und Grotte hinaus teilt er mit ihm (`wayOut` in mitwachsen-way-out.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Glitzi fliegt)
 
-import { SLOW_WIDTH, capsOf, flyLine, nearestOf, rememberBend, type Faults } from '../../../../lib/games/bend';
-import { flightPath } from '../../../../lib/games/flight';
 import { REGIONS, type Point, type RegionId } from '../../../../data/games/mitwachsen';
-import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { WOLKEN } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 import { plateRow } from '../../mitwachsen-bay';
 import { full } from '../../mitwachsen-guide';
@@ -36,75 +33,19 @@ import { stageOf, withRidden } from '../../mitwachsen-ride-save';
 import type { RideRoute, Rider, Vehicle } from '../../mitwachsen-rider';
 import type { GatePlace, World } from '../../mitwachsen-world';
 import { RIDE, SHUTTLE, buddy, cushionOf, dracheAt, dracheOf, saddled } from './mitwachsen-drache';
-import { AFAR, add, gateAt, glides, sideOf } from './mitwachsen-flight-way';
+import { AFAR, add, gateAt, glides, legOf, sideOf } from './mitwachsen-flight-way';
+import { HOVER, WOLKEN_SPEC, airRoute } from './mitwachsen-air-route';
 import { wayOut } from '../../mitwachsen-way-out';
 import { bettOf, withBett } from './mitwachsen-wolken-save';
 import { spechtWaits } from '../../mitwachsen-specht-save';
-import { key } from '../../mitwachsen-ride-kit';
 
-/** Sein Eintrag in `RIDES` */
-export const WOLKEN_SPEC = RIDES.find((r) => r.id === RIDE)!;
-/** So viele Felder lang steigt er am Lichtungsbett und am Höhlenbett senkrecht auf (etwa 2 s) */
-export const HOVER = 8;
+// Bausteine aller seiner Flüge (Tempo, Aufstieg, Strecke auf dem Bogen) liegen in mitwachsen-air-route.ts, damit auch
+// der gerade Weg (mitwachsen-flight-way.ts) die Felder unter genau dem Bogen prüfen kann, den er fliegt. Jede Strecke
+// hier kommt aus `airRoute`, das sie mit `rememberBend` im Bogen-Modul einträgt (der Guard prüft es Bild für Bild)
+export { EASE, HOVER, WOLKEN_SPEC, airFaults } from './mitwachsen-air-route';
+
 /** So viele Felder vor der Bucht des Wolkentors schwenkt er auf die Landung ein (von außen, nie über die Platte) */
 export const FRONT = 4;
-
-/** So weit (Felder je Bild) fliegt er bei vollem Tempo (`RideSpec.pace` je Takt, zwei Bilder je Takt), für `paced` */
-const STEP = (WOLKEN_SPEC.pace ?? 1) / 2;
-/** Über so viele Felder fliegt er sanft an und landet sanft (`RideRoute.ease`, #175 D6) */
-export const EASE = 3;
-
-/**
- * Wo ein Flug über die Treppe `stair` auf dem Bogen nicht passt (für `bendLine`, #175 D6): ein Feld unter dem Bogen ist
- * eine Torplatte (sie sänke ein) oder fest (Fels, Wand), ohne dass die Treppe selbst darüber führt (so bleibt er im Gang
- * und schneidet keine Ecke über die Felsen; gerade über die Felsen fliegt er nur, wo die Treppe es tut)
- */
-export function airFaults(world: World, stair: readonly Point[]): Faults {
-  const own = new Set(stair.map((p) => key(...p)));
-  return (pts, _curve, path) =>
-    path.flatMap(([x, y]) => {
-      const c = world.cell(x, y);
-      return c.plate || (c.solid && !own.has(key(x, y))) ? [nearestOf(pts, x, y)] : [];
-    });
-}
-
-/**
- * Eine Strecke aus Wegpunkten (#175 D6: auf dem gemeinsamen Bogen-Modul, `flyLine`): die Treppe durch die Wegpunkte
- * (`flightPath`) geschwungen wie beim Traktor, die Felder darunter ohne Höhe, `hover` Felder senkrechter Aufstieg am
- * Anfang, Halte an beiden Enden, sanft an und ab, in engen Kurven langsamer, fliegt; null, wenn sie über eine Torplatte
- * führt
- */
-function airRoute(
-  world: World,
-  points: readonly Point[],
-  hover: number,
-  oneway: boolean,
-  narrow?: readonly [number, number],
-): RideRoute | null {
-  const stair = flightPath(points);
-  if (stair.length < 2 || stair.some(([x, y]) => world.cell(x, y).plate)) return null;
-  // `narrow`: zwischen diesen Wegpunkten (die Schleife der Festfahrt) schmal geglättet, sonst würde sie viel kleiner
-  const at = (k: number) => flightPath(points.slice(0, k + 1)).length - 1;
-  const span = narrow && ([at(narrow[0]), at(narrow[1])] as const);
-  const cap = span && capsOf(stair.length, (i) => i >= span[0] && i <= span[1]).map((c) => Math.max(LOOP_WIN, c));
-  const f = flyLine(stair, airFaults(world, stair), { hover, step: STEP, ...(cap && { cap }) });
-  if (!f) return null;
-  const { path } = f;
-  const r: RideRoute = {
-    path,
-    stops: { home: path[0]!, out: path.at(-1)! },
-    shed: [],
-    seats: { home: [], out: [] },
-    on: new Set(path.map((p) => key(...p))),
-    solo: true, // ohne Zugtier: Am Halt belegt er nur sein Feld
-    air: true,
-    ease: EASE,
-    seen: f.seen, // Dauer und Tempo je Feld aus dem Bogen: im Bild gleichmäßig, in engen Kurven langsamer
-    ...(f.slow.length && { slow: { at: f.slow, width: SLOW_WIDTH, low: f.low } }),
-    ...(oneway && { oneway: true as const }),
-  };
-  return rememberBend(r, { curve: f.curve, arcs: f.arcs }); // auf dem gemeinsamen Bogen-Modul (#175 D6)
-}
 
 const flights = new WeakMap<World, Map<RegionId, RideRoute | null>>();
 
@@ -199,8 +140,10 @@ function buildBuddy(world: World, bett: RegionId, straight: boolean): RideRoute 
   if (!way) return null;
   const { points, hover } = way;
   const out = points.slice(0, -2); // bis vor die Bucht seiner Welt
+  // gerade: dieselbe Strecke, deren Felder `clear` geprüft hat (mitwachsen-flight-way.ts)
+  const direct = straight ? legOf(world, bett, points[0]!, cloud)?.route : null;
   return (
-    (straight ? airRoute(world, [points[0]!, ...gang, cloud], hover, true) : null) ??
+    direct ??
     airRoute(world, [...points, ...gang, cloud], hover, true) ??
     airRoute(world, [...out, bed, front, land, ...gang, cloud], hover, true) ??
     airRoute(world, [...out, home], hover, true)
@@ -268,8 +211,6 @@ export function exitsAt(world: World, r: RideRoute): Point[] {
 /** So viele Felder vor der Bucht des Wolkentors liegt die Mitte der Schleife der Festfahrt, so groß ist ihr Halbmesser */
 export const LOOP_AT = 12;
 export const LOOP_R = 6;
-/** So breit (Felder je Seite) glättet das Bogen-Modul die Schleife höchstens (`bendLine`, sonst `WINDOW` 8) */
-const LOOP_WIN = 3;
 /** So weit (Bogenmaß) liegen die Wegpunkte auf der Schleife höchstens auseinander */
 const LOOP_STEP = Math.PI / 6;
 

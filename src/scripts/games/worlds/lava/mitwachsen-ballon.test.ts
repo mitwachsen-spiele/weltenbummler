@@ -294,7 +294,8 @@ describe('Glutballon: Strecke und Halte', () => {
       // Tempo wie Schlitten und Zug (Aufgabe 19, gemessen: Schlitten 6,6 bis 9 Felder je s, im Mittel 7,1, Zug bis 8),
       // gemessen längs des Bogens, den man sieht (`RideRoute.seen`, seit #175 D6 in engen Kurven gestreckt: `paced`,
       // dort langsamer): Reiseflug 8 Felder je s, von Halt zu Halt samt sanftem Abheben und Landen und dem Langsamer
-      // in Kurven knapp 6 bis gut 7 Felder des Bogens je s
+      // in Kurven knapp 6 bis gut 7 Felder des Bogens je s (seit D6 gemessen über Seeds 1–300 und die
+      // Regressions-Seeds 6,03 bis 7,13, im Mittel 6,42)
       const b = bendOf(r)!;
       expect(r.seen).toEqual(paced(b.curve, b.arcs, sharpAt(b.curve, b.arcs)));
       const seen = r.seen!.at(-1)!;
@@ -303,8 +304,8 @@ describe('Glutballon: Strecke und Halte', () => {
       expect(base).toBeLessThanOrEqual(BALLON_SPEC.ticks[1]);
       expect((10 * seen) / base).toBeGreaterThanOrEqual(7.9); // Reiseflug
       expect((10 * seen) / base).toBeLessThanOrEqual(8.1);
-      expect((10 * b.curve.length) / all).toBeGreaterThanOrEqual(5.5); // von Halt zu Halt
-      expect((10 * b.curve.length) / all).toBeLessThanOrEqual(8);
+      expect((10 * seen) / all).toBeGreaterThanOrEqual(5.8); // von Halt zu Halt
+      expect((10 * seen) / all).toBeLessThanOrEqual(8);
       // geschwungen (Aufgabe 19): Lage und Kurs ohne Sprung längs des Bogens; Kurven nie enger als 4,5 Felder
       // Halbmesser (seit Aufgabe 15: im Reiseflug knapp 0,4 Felder je Bild, so knickt er je Bild unter 6°)
       expectSmooth(r, 4.5);

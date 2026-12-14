@@ -291,15 +291,16 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
   // der erste Flug vom Bett zur Bucht des Wolkentors (nur hin, `RideRoute.oneway`), nach dem Glitzerfeuer als Begleiter
   // (#33) von Bett zu Bett (#47): vom Lichtungsbett bis neben das Wolkenbett und zurück; fliegt (`RideRoute.air`), Höhe
   // nur im Bild. Seit #175 Aufgabe D6 auf dem gemeinsamen Bogen-Modul: gemessen längs des Bogens, den man sieht
-  // (`RideRoute.seen`), höchstens 10 Felder je s (`pace` 1,0, mit `LONG` 11; bis dahin 1,2 Schritte im Raster, gerade
-  // bis 13,2 Felder je s im Bild, schräg gut 9), in engen Kurven langsamer, sanft an und ab. Kurze Flüge dauern
-  // weiter mindestens 15 s (`ticks`), die längsten aus der Grotte bis knapp 40 s (docs/todo.md). Signal: A5 → E6 → G6,
+  // (`RideRoute.seen`), höchstens gut 10 Felder je s (`pace` 1,01, mit `LONG` gut 11; bis dahin 1,2 Schritte im Raster,
+  // gerade bis 13,2 Felder je s im Bild, schräg gut 9), in engen Kurven langsamer, sanft an und ab. 1,01 ist gemessen
+  // das größte Tempo mit Rand unter dem Guard (0,6 Felder je Bild; er fliegt je Bild bis 0,586 × `pace`). Kurze Flüge
+  // dauern weiter mindestens 15 s (`ticks`), die längsten aus der Grotte bis 37,4 s (docs/todo.md, Frage in #175). Signal: A5 → E6 → G6,
   // hell wie Glitzer (sein Triller G5–A5–C6 ist sein Ruf als Wesen)
   {
     id: 'wolken',
     gate: 'wolken',
     ticks: [150, 200],
-    pace: 1,
+    pace: 1.01,
     signal: [880, 1318.51, 1567.98],
     color: '#8fe0c4',
     pennant: 'stern',

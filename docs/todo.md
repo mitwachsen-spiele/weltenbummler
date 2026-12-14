@@ -22,7 +22,7 @@
   - [x] D5 Rutschen auf dem Bogen: Regenbogen-, Obsidian- und Baumrutsche fahren auf dem gemeinsamen Bogen-Modul, Bahn auf den Feldern unter dem Bogen, Rinne als feines Modell längs des Bogens (2D und 3D), die Baumrutsche im weiten Bogen zur Seite, ohne feste Fahrdauer; aus `EXCEPTIONS` gestrichen (`docs/games/waldwelt.md`, Aufgabe D5)
   - [ ] Offen aus D5: Regenbogenrutsche dauert 8,1 s statt 6,5 s (enger Bogen am Ostrand des Bergs) und die Baumrutsche schwingt jetzt zur Seite; am Gerät ansehen
   - [x] D6 Flüge und Wolkenwelt auf dem Bogen: alle Flüge Glitzis (auch zum Fuß der Treppe, Festfahrt mit Kreis statt Raute), Glitzerblase und Trage-Wölkchen fahren auf dem gemeinsamen Bogen-Modul (`flyLine`), das Bild liest den Bogen; der Glutballon bremst in engen Kurven (aus `KNOWN_TURN`); `EXCEPTIONS` leer; Reittiere gibt es keine (`docs/games/waldwelt.md`, Aufgabe D6)
-  - [ ] Offen aus D6: Glitzi fliegt höchstens 11 statt bis 13,2 Felder je s, Flüge aus der Grotte bis 37,9 s (Seed 80), neu über 30 s Seeds 715 und 836; die Trage-Wölkchen brauchen bis 0,5 s länger (5,0 und 5,4 s); am Gerät ansehen
+  - [ ] Offen aus D6 (Frage an den Vater in #175): Glitzi fliegt höchstens gut 11 statt bis 13,2 Felder je s (`pace` 1,01, mehr lässt der Guard mit 0,6 Feldern je Bild nicht zu), Flüge aus der Grotte bis 37,4 s (Seed 80), neu über 30 s Seed 715 (31,5 s); die Trage-Wölkchen brauchen bis 0,5 s länger (5,0 und 5,4 s); am Gerät ansehen
   - [ ] D7: Guard ohne Ausnahmeliste, `KNOWN_TURN` (`traktor-tor`) nachbessern, Doku und Abschluss
   - [ ] Grenzen `KNOWN_TURN` abbauen: Fahrt der Öffnung des Traktors in engen Gängen (bis 0,26 je Bild), Glutballon bei Öffnung und Festfahrt ohne Langsamer in Kurven
   - [ ] D7 Guard ohne Ausnahmen

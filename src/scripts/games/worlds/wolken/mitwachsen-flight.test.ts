@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { REGIONS, animalId, type Point, type RegionId } from '../../../../data/games/mitwachsen';
 import { tryWolken } from '../../../../data/games/mitwachsen-live';
 import { DIRS, type Dir } from '../../../../lib/games/front';
+import { flightPath } from '../../../../lib/games/flight';
 import { BESIDE, inBay, plateRow } from '../../mitwachsen-bay';
 import { parked } from '../../mitwachsen-ride-kit';
 import { ridden, stageOf } from '../../mitwachsen-ride-save';
@@ -41,7 +42,7 @@ import {
   flightRoute,
   loopWay,
 } from './mitwachsen-flight';
-import { clear, legOf } from './mitwachsen-flight-way';
+import { clear, inMouth, legOf } from './mitwachsen-flight-way';
 import { Fog, liftAt } from '../../mitwachsen-fog';
 import { bettOf, withBett } from './mitwachsen-wolken-save';
 
@@ -65,25 +66,24 @@ export const AFAR_SEEDS: readonly number[] = [657, 48, 186, 107, 588, 62, 26, 31
  * (657, 186, 418, seit dem Krater von #125 auch 80 und 146) oder die Wolkenwelt weiter neben ihrem Gang (5). Je Seed
  * der längste erlaubte Flug in Takten: gemessen plus eins; seit Aufgabe 15 (die Lava-Welt ist schmal und tief, die
  * Grotte rückt in 186, 418 und 657 weiter) gilt das auch für den ersten Flug aus der Grotte. Seit #175 Aufgabe D6 fliegt
- * er auf dem gemeinsamen Bogen-Modul (höchstens 11 Felder je s im Bild, sanft an und ab, in engen Kurven langsamer):
- * neu gemessen über Seeds 1–900 wie die Fahr-Engine fliegt (`emptyTicks`), dazu kamen 715 und 836. Ob ein Flug länger
- * als 30 s dauern darf, entscheidet der Vater (offen in docs/todo.md)
+ * er auf dem gemeinsamen Bogen-Modul (höchstens gut 11 Felder je s im Bild, sanft an und ab, in engen Kurven langsamer):
+ * neu gemessen über Seeds 1–900 wie die Fahr-Engine fliegt (`emptyTicks`, `pace` 1,01), dazu kam 715. Ob ein Flug
+ * länger als 30 s dauern darf, entscheidet der Vater (offen in docs/todo.md, gefragt in #175)
  */
 const LONG_BUDDY: ReadonlyMap<number, number> = new Map([
-  [657, 344], // D6: 34,3 s (vorher 453 Felder in 34,4 s)
-  [186, 342], // D6: 34,1 s (vorher 455 Felder in 34,5 s)
-  [418, 326], // D6: 32,5 s (vorher 514 Felder in 39 s)
-  [5, 324], // D6: 32,3 s (vorher 438 Felder in 33,2 s)
-  [80, 380], // D6: 37,9 s (vorher 470 Felder in 35,7 s; seit dem kleineren Krater mit dem See vorn, #125 Aufgabe 2)
-  [146, 322], // D6: 32,1 s (vorher 420 Felder in 31,9 s)
+  [657, 341], // D6: 34,0 s (vorher 453 Felder in 34,4 s)
+  [186, 339], // D6: 33,8 s (vorher 455 Felder in 34,5 s)
+  [418, 323], // D6: 32,2 s (vorher 514 Felder in 39 s)
+  [5, 321], // D6: 32,0 s (vorher 438 Felder in 33,2 s)
+  [80, 375], // D6: 37,4 s (vorher 470 Felder in 35,7 s; seit dem kleineren Krater mit dem See vorn, #125 Aufgabe 2)
+  [146, 319], // D6: 31,8 s (vorher 420 Felder in 31,9 s)
   // seit der Wald-Welt (Freischaltung, Aufgabe 12 von #147): Die Grotte rückt in den Seeds aus `GROTTE_MOVES`
   // (mitwachsen-wald-lage.test.ts, vom Vater angenommen) weit hinaus
-  [94, 358], // D6: 35,7 s (vorher 427 Felder in 32,4 s)
-  [571, 347], // D6: 34,6 s (vorher 416 Felder in 31,6 s)
-  [861, 344], // D6: 34,3 s (vorher 418 Felder in 31,7 s)
+  [94, 355], // D6: 35,4 s (vorher 427 Felder in 32,4 s)
+  [571, 343], // D6: 34,2 s (vorher 416 Felder in 31,6 s)
+  [861, 342], // D6: 34,1 s (vorher 418 Felder in 31,7 s)
   // seit #175 Aufgabe D6 knapp über 30 s (vorher knapp darunter)
-  [715, 319], // 31,8 s
-  [836, 303], // 30,2 s
+  [715, 316], // 31,5 s
 ]);
 /**
  * Seeds der Strecken-Tests: Stichprobe bzw. 1–20 im tiefen Lauf, dazu die Regressions-Seeds der Flüge (auch #52) und
@@ -658,7 +658,8 @@ describe('Glitzi fliegt aus Gletschertal und Grotte bis zum Wolkenbett (#52)', (
   const OFFEN = { fahrt: { wolken: { stage: 'offen' } } };
   const AFAR_BEDS = ['eis', 'hoehle'] as const;
   /** gerade über die Felsen geht ohne Nebel (keine Torplatte, kein Land hinter einem geschlossenen Tor)? */
-  const free = (w: World, bett: RegionId) => clear(legOf(w, bett, cushionOf(w, bett)), OPEN as never, () => true);
+  const free = (w: World, bett: RegionId) =>
+    clear(legOf(w, bett, cushionOf(w, bett), cushionOf(w, 'wolken')), OPEN as never, () => true);
 
   it('die Seeds der Flüge aus Gletschertal und Grotte liegen in allen vier Lagen des Gangs', () => {
     const lagen = new Set([1, ...AFAR_SEEDS].map((seed) => worldFor(seed).gates.get('wolken')!.out.join()));
@@ -705,7 +706,7 @@ describe('Glitzi fliegt aus Gletschertal und Grotte bis zum Wolkenbett (#52)', (
     for (const seed of [1, 3, 7, ...AFAR_SEEDS])
       for (const bett of AFAR_BEDS) {
         const w = worldFor(seed);
-        const leg = legOf(w, bett, cushionOf(w, bett))!;
+        const leg = legOf(w, bett, cushionOf(w, bett), cushionOf(w, 'wolken'))!;
         const shut = [...leg.gates].filter((g) => !OPEN.includes(g));
         expect(clear(leg, OPEN as never, all)).toBe(!leg.plate && !shut.length);
         if (leg.plate) plate++;
@@ -733,9 +734,12 @@ describe('Glitzi fliegt aus Gletschertal und Grotte bis zum Wolkenbett (#52)', (
       .flatMap((seed) => AFAR_BEDS.map((b) => [worldFor(seed), b] as const))
       .find(
         ([w, b]) =>
-          free(w, b) && legOf(w, b, cushionOf(w, b))!.cells.some(([x, y]) => w.cell(x, y).region === 'border'),
+          free(w, b) &&
+          legOf(w, b, cushionOf(w, b), cushionOf(w, 'wolken'))!.cells.some(
+            ([x, y]) => w.cell(x, y).region === 'border',
+          ),
       )!;
-    const leg = legOf(w, bett, cushionOf(w, bett))!;
+    const leg = legOf(w, bett, cushionOf(w, bett), cushionOf(w, 'wolken'))!;
     const ring = leg.cells.filter(([x, y]) => w.cell(x, y).region === 'border');
     expect(ring.length).toBeGreaterThan(2);
     // erkundet: nur das gerade Stück und die Betten (wie nach einem Gang am Felsring entlang)
@@ -752,15 +756,51 @@ describe('Glitzi fliegt aus Gletschertal und Grotte bis zum Wolkenbett (#52)', (
       if (!cur.ride) return;
       const air = cur.ride.id === 'wolken';
       liftAt(fog, gates, cur.player.x, cur.player.y, undefined, air);
-      if (cur.ride.pos < leg.cells.length + (bett === 'hoehle' ? HOVER : 0)) {
+      if (cur.ride.pos <= leg.end) {
         onLeg++;
         lifted = fog.size - before;
       }
     });
     expect(lifted).toBe(0); // über dem erkundeten Stück: nichts aufgedeckt
-    expect(onLeg).toBeGreaterThan(leg.cells.length / 2);
+    expect(onLeg).toBeGreaterThan(leg.end / 2);
     // zu Fuß lichtet sich der Nebel wie immer
     expect(liftAt(fog, gates, ...ring[0]!, undefined, false).length).toBeGreaterThan(0);
+  });
+
+  it('auf dem Bogen (#175 D6): jedes Feld, über das er gerade bis zur Tür fliegt, ist im geprüften Stück (`clear`)', () => {
+    // gemessen über Seeds 1–120: vor der Tür verlässt der Bogen die Treppe um 1 bis 4 Felder (etwa 104 eis, 90 und 111
+    // hoehle); diese Felder prüft `clear` mit, sonst deckte der gerade Flug dort Nebel auf
+    let aside = 0;
+    for (const seed of [1, 90, 104, 111, ...AFAR_SEEDS])
+      for (const bett of AFAR_BEDS) {
+        const w = worldFor(seed);
+        const leg = legOf(w, bett, cushionOf(w, bett), cushionOf(w, 'wolken'))!;
+        if (!free(w, bett)) continue;
+        const r = buddyRoute(w, bett, true)!;
+        // geht der Bogen gerade nicht (etwa Seed 48 eis), fliegt er wie sonst durch die Tür seiner Welt
+        if (!leg.route) {
+          expect(r.path, `Seed ${seed} ${bett}`).toEqual(buddyRoute(w, bett)!.path);
+          continue;
+        }
+        expect(r, `Seed ${seed} ${bett}`).toBe(leg.route);
+        // bis zur Öffnung des Tors, dann im Gang
+        const g = w.gates.get('wolken')!;
+        expect(leg.end, `Seed ${seed} ${bett}`).toBeGreaterThan(0);
+        expect(inMouth(g, r.path[leg.end]!), `Seed ${seed} ${bett}`).toBe(true);
+        expect(
+          r.path.slice(0, leg.end).some((p) => inMouth(g, p)),
+          `Seed ${seed} ${bett}`,
+        ).toBe(false);
+        const vetted = new Set(leg.cells.map(key));
+        const up = r.path.slice(0, leg.end + 1);
+        expect(
+          up.filter((p) => !vetted.has(key(p))),
+          `Seed ${seed} ${bett}`,
+        ).toEqual([]);
+        const stair = new Set(flightPath([cushionOf(w, bett)!, leg.door]).map(key));
+        aside += up.filter((p) => !stair.has(key(p))).length;
+      }
+    expect(aside).toBeGreaterThan(0); // der Bogen fliegt wirklich neben der Treppe
   });
 
   it('Rückfall: geht kein Weg bis zum Wolkenbett (Torplatte im Gang), fliegt er zum Lichtungsbett und liegt dort gleich wieder mit Sattel', () => {
