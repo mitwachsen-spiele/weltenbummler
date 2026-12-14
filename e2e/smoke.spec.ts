@@ -10317,7 +10317,12 @@ test('Spiel: Funkel durch den Glitzergang: Klingeltor zu Fuß, Tore und Echo bei
     });
     now.ids.forEach((id) => seen.add(id));
     if (!now.riding) break;
-    await play(page, 500);
+    // je halbe Sekunde fünf Takte und ein Bild (nicht zehn): Geprüft werden Tore, Körper und Töne, nicht die Bewegung
+    // Bild für Bild (das tut „Grubenbähnchen Funkel … eine ganze Runde“); die Töne spielt `ambient` aus dem, was seit dem
+    // letzten Bild überfahren wurde. Seit D3 dauert eine Runde gut 36 s statt 15–20 s, mit zehn Bildern je Schritt
+    // reichte die Zeit eines Tests in der Pipeline nicht mehr
+    await ticks(page, 5);
+    await render(page, 1, 0);
     lifted ||= await game.evaluate((node) => {
       const rides = (node as unknown as Game).rides;
       const z = (id: string) => rides.find((r) => r.id === id)?.z ?? 0;
