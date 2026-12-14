@@ -2,7 +2,7 @@
 // Dieselben Zustände wie in 3D (schlafend, bereit mit Gold-Rahmen, nach der Ankunft goldene Pfeile), ohne Bewegung.
 // Von jeder Säule nur der oberste Voxel, darunter sieht man von schräg oben ohnehin nichts. Dazu die Torplatten vor den
 // großen Toren (mitwachsen-plate.ts) mit dem Bild ihrer Welt von der Portal-Plattform als eingelegtem Zeichen. Abgebaut
-// (#187 E2, mitwachsen-abbau.ts) sinkt eine Plattform Lage um Lage (bei reduzierter Bewegung blendet sie aus), an ihrer
+// (#187 E2, mitwachsen-abbau.ts) zieht sich eine Plattform zur Mitte zusammen (bei reduzierter Bewegung blendet sie aus), an ihrer
 // Stelle wachsen Blumen in den Farben ihrer Welt (`meadowVoxels`); danach ist dort nur Wiese.
 
 import { box, type Projection } from '../../lib/games/front';
@@ -58,7 +58,7 @@ export function drawPlatform(
   const key = razeKey(id, side);
   const f = razing.get(key);
   if (state.razed.includes(key)) {
-    // abgebaut: Blumen wachsen (in der Szene nach und nach), darüber sinkt die Plattform bzw. blendet aus
+    // abgebaut: Blumen wachsen (in der Szene nach und nach), darüber schwindet die Plattform bzw. blendet aus
     const g = f ? f.g : 1;
     if (g > 0) voxelColumns(ctx, P, meadowVoxels(PORTALS[id].theme, meadowSeed(centre)), x, y, h, fx, fz, g, true);
     if (!f || f.k >= 1) return;
@@ -66,16 +66,39 @@ export function drawPlatform(
   const arrived = !!state.arrived && state.arrived[0] === cx && state.arrived[1] === cy;
   const look = !state.portals.includes(id) ? 'asleep' : arrived ? 'arrived' : 'ready';
   const all = platformLook(PORTALS[id].theme, side, look);
-  if (!f?.fade) return voxelColumns(ctx, P, all, x, y, h, fx, fz, f ? 1 - f.k : 1);
+  if (!f) return voxelColumns(ctx, P, all, x, y, h, fx, fz, 1);
+  // im Abbau zieht sie sich zur Mitte zusammen (von oben sähe man Einsinken nicht): ganz vom Mittelfeld aus gezeichnet
+  if (!f.fade) return x === cx && y === cy ? shrunk(ctx, P, all, centre, h, 1 - f.k) : undefined;
   ctx.save();
-  ctx.globalAlpha *= 1 - f.k; // reduzierte Bewegung: ausblenden statt einsinken
+  ctx.globalAlpha *= 1 - f.k; // reduzierte Bewegung: ausblenden statt schrumpfen
   voxelColumns(ctx, P, all, x, y, h, fx, fz, 1);
   ctx.restore();
 }
 
+/** Die ganze Plattform um ihre Mitte auf `s` (0 … 1) verkleinert, je Säule ein Quader bis zum obersten Voxel */
+function shrunk(
+  ctx: CanvasRenderingContext2D,
+  P: Projection,
+  all: readonly (PlatformVoxel & { gold?: true })[],
+  [cx, cy]: readonly [number, number],
+  h: number,
+  s: number,
+) {
+  const taken = new Set(all.map((v) => `${v.x},${v.z},${v.layer}`));
+  const size = s / SUB;
+  const tops = all
+    .filter((v) => !taken.has(`${v.x},${v.z},${v.layer + 1}`))
+    .sort((a, b) => a.z - b.z || a.layer - b.layer); // von hinten nach vorn, von unten nach oben
+  for (const v of tops) {
+    const [ox, oz] = [((v.x + 0.5) / SUB - 1.5) * s, ((v.z + 0.5) / SUB - 1.5) * s]; // Mitte des Voxels zur Mitte
+    const side = v.gold ? GOLD.side : v.color;
+    box(ctx, P, cx + 0.5 + ox - size / 2, cy + 0.5 + oz - size / 2, h, size, size, voxelSpan(v)[1] * s, side, v.color);
+  }
+}
+
 /**
  * Die Voxel eines Felds (ab Spalte `fx`, Zeile `fz` im Raster der Plattform) als Säulen, je Säule ein Quader bis zum
- * obersten Voxel; `tall`: so hoch wie sonst (0 … 1, beim Abbau sinkt die Plattform, die Blumen wachsen); `each`: jeder
+ * obersten Voxel; `tall`: so hoch wie sonst (0 … 1, beim Abbau wachsen die Blumen); `each`: jeder
  * Voxel für sich (Blumen: grüner Stängel unter der Blüte)
  */
 function voxelColumns(

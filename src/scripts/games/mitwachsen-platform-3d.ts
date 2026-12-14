@@ -3,7 +3,7 @@
 // Bett ein leerer grauer Sockel), wach mit leuchtendem Bild, Gold-Rahmen um die Mitte (bereit: hier drauf) oder goldene
 // Pfeile in den Seitenfeldern (nach der Ankunft: erst runter). Keine zwei Teile teilen einen Voxel, so flackert nichts.
 // Dazu die Torplatten vor den großen Toren (`plates`, mitwachsen-plate-3d.ts): Sie hängen in den Torhäusern. Abgebaut
-// (#187 E2, mitwachsen-abbau.ts) sinkt die Plattform Lage um Lage (bei reduzierter Bewegung blendet sie aus), und an
+// (#187 E2, mitwachsen-abbau.ts) zieht sich die Plattform zur Mitte zusammen (bei reduzierter Bewegung blendet sie aus), und an
 // ihrer Stelle wachsen Blumen in den Farben ihrer Welt (`meadowVoxels`); danach ist dort nur Wiese.
 // Wird nur mit der 3D-Ansicht nachgeladen (Three.js).
 
@@ -34,7 +34,7 @@ type Platform3D = {
   id: PortalId;
   side: 'gate' | 'home';
   centre: readonly [number, number];
-  plate: Group; // alles, was die Plattform ist (Teile, Lauflicht, Funken): sinkt beim Abbau
+  plate: Group; // alles, was die Plattform ist (Teile, Lauflicht, Funken): schrumpft beim Abbau
   meadow: Group; // Blumen an ihrer Stelle, nach dem Abbau
   asleep: Group; // am Tor matt, am Bett ein leerer grauer Sockel
   body: Group; // wach: Sockel und Zierde
@@ -192,7 +192,8 @@ export class Platforms3D {
 
   /**
    * Abbau (#187 E2): Steht die Plattform noch (auch während ihres Abbaus)? Abgebaut ohne Szene nur Wiese; in der Szene
-   * sinkt sie (`RazeFrame.k`) bzw. blendet aus (`fade`), die Blumen wachsen (`g`)
+   * zieht sie sich zur Mitte zusammen (`RazeFrame.k`; nur Einsinken sähe man von oben nicht) bzw. blendet aus (`fade`),
+   * die Blumen wachsen (`g`)
    */
   private standing(p: Platform3D, state: State, sc: Scene): boolean {
     const key = razeKey(p.id, p.side);
@@ -201,7 +202,7 @@ export class Platforms3D {
     p.meadow.visible = gone && (!f || f.g > 0);
     p.meadow.scale.y = f ? Math.max(0.01, f.g) : 1;
     p.plate.visible = !gone || !!f;
-    p.plate.scale.y = f && !f.fade ? Math.max(0.01, 1 - f.k) : 1;
+    p.plate.scale.setScalar(f && !f.fade ? Math.max(0.01, 1 - f.k) : 1); // zieht sich zur Mitte zusammen
     this.fade(p, f?.fade ? 1 - f.k : null);
     return p.plate.visible;
   }

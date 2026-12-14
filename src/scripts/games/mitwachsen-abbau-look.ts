@@ -1,7 +1,7 @@
 // Bild und Ton des Abbaus einer Portal-Plattform (#187 Aufgabe E2; Regeln: mitwachsen-abbau.ts), gleich für 2D und 3D:
 // eine kurze, ruhige Szene von `RAZE_MS`. Ein Tier der Welt (`CARRIER`: Pinguin, Tok, Pünktchen, der alte Specht, ein
 // Wolkenalpaka) kommt von der Seite, die von der Figur abgewandt ist, an die Plattform, nimmt die Steine auf (sie stapeln
-// sich auf seinem Kopf, die Plattform sinkt Lage um Lage), trägt sie weg, dreht sich zur Figur und winkt (hüpft zweimal)
+// sich auf seinem Kopf, die Plattform zieht sich zur Mitte zusammen), trägt sie weg, dreht sich zur Figur und winkt (hüpft zweimal)
 // und wird klein, bis es weg ist. Währenddessen wachsen an der Stelle Blumen in den Farben der Welt (`meadowVoxels`). Das
 // Tier ist ein Körper wie die der Fahrzeuge (`RideBody`), nur Bild: Es steht nirgends im Weg und zählt nirgends. Bei
 // reduzierter Bewegung kommt kein Tier: Die Plattform blendet in `FADE_MS` aus, die Blumen ein. Nach dem Laden ist
@@ -39,17 +39,18 @@ export const RAZE_SCORE: readonly Scored[] = [
 ];
 
 /**
- * Wie weit der Abbau einer Plattform im Bild ist: `k` 0 … 1 (so viel der Plattform ist weg), `g` 0 … 1 (so weit sind die
- * Blumen gewachsen), `fade`: ausblenden statt einsinken (reduzierte Bewegung). Plattformen ohne Eintrag: abgebaut ganz
+ * Wie weit der Abbau einer Plattform im Bild ist: `k` 0 … 1 (so viel der Plattform ist weg, sie wird so viel kleiner), `g` 0 … 1 (so weit sind die
+ * Blumen gewachsen), `fade`: ausblenden statt schrumpfen (reduzierte Bewegung). Plattformen ohne Eintrag: abgebaut ganz
  * Wiese, sonst ganz Plattform
  */
 export type RazeFrame = { k: number; g: number; fade: boolean };
 
-type Scene = { id: PortalId; side: PlatformSide; since: number; centre: Point; away: Point; fade: boolean };
+/** Eine laufende Szene: Plattform, Beginn, Mitte, Richtung, aus der das Tier kommt (`away`), wo die Figur stand (`fig`) */
+type Scene = { id: PortalId; side: PlatformSide; since: number; centre: Point; away: Point; fig: Point; fade: boolean };
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
-/** Sinken der Plattform und Wachsen der Blumen zur Zeit `t` (ms) einer Szene */
+/** Schwinden der Plattform und Wachsen der Blumen zur Zeit `t` (ms) einer Szene */
 export function razeFrame(t: number, fade: boolean): RazeFrame {
   if (fade) return { k: clamp(t / FADE_MS), g: clamp(t / FADE_MS), fade };
   const { come, lift } = RAZE_STEPS;
@@ -71,7 +72,8 @@ export class RazeLook {
   /**
    * Neues Bild: Plattformen, die seit dem letzten Bild abgebaut wurden, beginnen ihre Szene; was beim ersten Bild schon
    * abgebaut war (Laden) oder fehlt (eine andere Welt), ist ohne Szene Wiese. `centre`: Mitte einer Plattform; `player`:
-   * wo die Figur steht (das Tier kommt von der abgewandten Seite). Liefert je laufender Szene, wie weit sie ist
+   * wo die Figur steht; `open`: Kann man auf (x, y) stehen, und ist es erkundet? Das Tier kommt von der Seite (quer zum
+   * Blick der Figur, so bleibt es im Bild), wo es Platz hat, sonst von hinten. Liefert je laufender Szene, wie weit sie ist
    */
   frame(
     razed: readonly string[],
@@ -79,6 +81,7 @@ export class RazeLook {
     player: { x: number; y: number },
     now: number,
     reduced: boolean,
+    open: (x: number, y: number) => boolean = () => true,
   ): ReadonlyMap<string, RazeFrame> {
     if (!this.seen || [...this.seen].some((k) => !razed.includes(k))) {
       this.seen = new Set(razed);
@@ -90,10 +93,8 @@ export class RazeLook {
       const [id, side] = key.split(':') as [PortalId, PlatformSide];
       const c = centre(id, side);
       if (!c) continue;
-      const [dx, dy] = [c[0] - player.x, c[1] - player.y];
-      const len = Math.hypot(dx, dy);
-      const away: Point = len > 0.5 ? [dx / len, dy / len] : [0, 1];
-      this.scenes.push({ id, side, since: now, centre: c, away, fade: reduced });
+      const away = comeFrom(c, player, open);
+      this.scenes.push({ id, side, since: now, centre: c, away, fig: [player.x, player.y], fade: reduced });
     }
     this.scenes = this.scenes.filter((s) => now - s.since < (s.fade ? FADE_MS : RAZE_MS));
     return new Map(this.scenes.map((s) => [razeKey(s.id, s.side), razeFrame(now - s.since, s.fade)]));
@@ -111,9 +112,22 @@ export class RazeLook {
   }
 }
 
+/**
+ * Aus welcher Richtung (Einheitsvektor von der Mitte) das Tier kommt: quer zur Linie von der Figur zur Plattform, auf
+ * der Seite, wo es dort, wo es herkommt und hinträgt, stehen kann (`open`); sonst von der Figur abgewandt
+ */
+export function comeFrom(c: Point, player: { x: number; y: number }, open: (x: number, y: number) => boolean): Point {
+  const [dx, dy] = [c[0] - player.x, c[1] - player.y];
+  const len = Math.hypot(dx, dy);
+  const u: Point = len > 0.5 ? [dx / len, dy / len] : [0, 1];
+  const fits = (d: Point) => [FROM, AWAY].every((r) => open(Math.round(c[0] + d[0] * r), Math.round(c[1] + d[1] * r)));
+  const ways: Point[] = [[-u[1], u[0]], [u[1], -u[0]], u];
+  return ways.find(fits) ?? ways[0]!;
+}
+
 /** Das tragende Tier einer Szene zur Zeit `t` (ms): Lage, Blick, Steine auf dem Kopf, Hüpfen, Größe */
 export function carrierAt(
-  s: Pick<Scene, 'id' | 'side' | 'centre' | 'away'>,
+  s: Pick<Scene, 'id' | 'side' | 'centre' | 'away' | 'fig'>,
   t: number,
   h: (x: number, y: number) => number,
 ): RideBody | undefined {
@@ -122,7 +136,7 @@ export function carrierAt(
   const species = CARRIER[gate];
   const sp = SPECIES[species];
   const model = sp.solo ?? sp.parts;
-  if (!model.length) return undefined; // ohne Modell (Paket fehlt): nur die Plattform sinkt
+  if (!model.length) return undefined; // ohne Modell (Paket fehlt): nur die Plattform schwindet
   const { come, lift, carry, wave } = RAZE_STEPS;
   const [cx, cy] = s.centre;
   const at = (r: number): Point => [cx + s.away[0] * r, cy + s.away[1] * r];
@@ -143,7 +157,7 @@ export function carrierAt(
     stack = STACK;
   } else {
     r = AWAY;
-    look = [-s.away[0], -s.away[1]]; // dreht sich zur Figur und winkt
+    look = [s.fig[0] - (cx + s.away[0] * r), s.fig[1] - (cy + s.away[1] * r)]; // dreht sich zur Figur und winkt
     stack = STACK;
     if (t < wave) hop = 0.18 * Math.abs(Math.sin(((t - carry) / (wave - carry)) * 2 * Math.PI));
     else size = 1 - Math.ceil(((t - wave) / (RAZE_MS - wave)) * 3) / 3; // in drei Stufen klein, dann weg

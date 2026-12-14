@@ -17,7 +17,7 @@ import {
   type Razer,
   type RazeEvent,
 } from './mitwachsen-abbau';
-import { FADE_MS, RAZE_MS, RAZE_STEPS, RazeLook, carrierAt, razeFrame } from './mitwachsen-abbau-look';
+import { FADE_MS, RAZE_MS, RAZE_STEPS, RazeLook, carrierAt, comeFrom, razeFrame } from './mitwachsen-abbau-look';
 import type { Portal } from './mitwachsen-portal';
 import type { Vehicle } from './mitwachsen-rider';
 import { migrate, newWorld, progressFrom, withProgress } from './mitwachsen-save';
@@ -316,7 +316,13 @@ describe('Abbau im Bild', () => {
   });
 
   it('das Tier kommt, trägt drei Steine weg, winkt und ist am Ende weg; ohne Modell keins', () => {
-    const scene = { id: 'eis' as PortalId, side: 'home' as const, centre: [9, 0] as Point, away: [1, 0] as Point };
+    const scene = {
+      id: 'eis' as PortalId,
+      side: 'home' as const,
+      centre: [9, 0] as Point,
+      away: [1, 0] as Point,
+      fig: [0, 0] as Point,
+    };
     const h = () => 1;
     const first = carrierAt(scene, 0, h)!;
     const lifted = carrierAt(scene, RAZE_STEPS.lift - 10, h)!;
@@ -345,5 +351,14 @@ describe('Abbau im Bild', () => {
     calm.frame([], centre, p, 0, true);
     expect(calm.frame(['eis:home'], centre, p, 10, true).get('eis:home')?.fade).toBe(true);
     expect(calm.bodies(() => 1, 20)).toEqual([]);
+  });
+
+  it('das Tier kommt von der Seite, wo Platz ist (im Bild), sonst von der Figur abgewandt', () => {
+    const c: Point = [10, 0];
+    const me = { x: 0, y: 0 };
+    expect(comeFrom(c, me, () => true)).toEqual([-0, 1]);
+    expect(comeFrom(c, me, (_x, y) => y <= 0)).toEqual([0, -1]);
+    expect(comeFrom(c, me, (x, y) => y === 0 && x > 10)).toEqual([1, 0]);
+    expect(comeFrom(c, me, () => false)).toEqual([-0, 1]);
   });
 });

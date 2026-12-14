@@ -890,11 +890,19 @@ class LarmicMitwachsen extends HTMLElement {
       this.state.player,
       t,
       at.reduced,
+      (x, y) => this.free(x, y),
     );
     this.rides = withPillion(ownSeat(all, this.state.ride?.id)).concat(
       this.friend.bodies(this.state.lure, ground, t, at.reduced),
       this.raze.bodies(ground, t),
     );
+  }
+
+  /** Kann das Tier des Abbaus hier gehen (erkundet, begehbar, kein Halt, keine Strecke, keine Platte; #187 E2)? */
+  private free(x: number, y: number): boolean {
+    const c = this.world.cell(x, y);
+    const busy = c.plate || c.portal || c.ride || c.rail || c.stop || c.lane;
+    return !busy && this.seen(x, y) && standHeight(this.world, this.state.openGates, x, y) !== null;
   }
 
   /**

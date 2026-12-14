@@ -168,6 +168,104 @@ test('Spiel: Portal-Plattform erwacht beim Herangehen, die Mitte bringt zum Bett
   expect(errors).toEqual([]);
 });
 
+// #187 E2: Ist eine Welt offen und mit ihrem Fahrzeug verbunden (hier der Schlitten nach der ersten Heimfahrt), wird
+// ihre Plattform im Kreis um das Bett abgebaut, sobald die Figur nah kommt: Der Pinguin trägt die Steine weg und winkt,
+// Blumen wachsen, das Portal reist nicht mehr, gespeichert. In 2D und 3D (Projekte `game` und `3d`)
+test(
+  'Spiel: Portal-Plattform einer verbundenen Welt wird abgebaut, der Pinguin trägt die Steine weg, gespeichert',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Game = {
+      world: {
+        seed: number;
+        portals: Map<string, { gate: [number, number]; home: [number, number] }>;
+        cell(x: number, y: number): { solid: boolean; ground: string; portal?: unknown; deco?: string };
+      };
+      state: {
+        player: { x: number; y: number; dir: string };
+        sleeping: boolean;
+        portals: string[];
+        razed: string[];
+        openGates: string[];
+        animals: { x: number; y: number }[];
+        packs: Record<string, unknown>;
+      };
+      rides: { id: string; x: number; y: number }[];
+      apply(cmd: { type: 'move'; dir: string }): void;
+      lift(): void;
+      save(): void;
+      r3d: unknown;
+    };
+    await page.addInitScript(() => {
+      const real = crypto.getRandomValues.bind(crypto);
+      const fixed = (a: ArrayBufferView<ArrayBuffer>) =>
+        a instanceof Uint32Array && a.length === 1 ? a.fill(1) : real(a);
+      Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
+    });
+    const game = await openGame(page, { clock: true });
+    // Eistor offen, der Schlitten hält nach der ersten Heimfahrt auch auf der Lichtung: Die Eis-Welt ist verbunden
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const packs = { ...el.state.packs, fahrt: { schlitten: { stage: 'fest' } } };
+      el.state = { ...el.state, openGates: ['eis'], portals: ['eis'], packs };
+      el.save();
+    });
+    await reloadGame(page);
+    const webgl = await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 3);
+    // die Figur fünf Felder neben die Plattform im Kreis um das Bett stellen (wach, zu Fuß), Nebel lichten
+    const placed = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const [hx, hy] = el.world.portals.get('eis')!.home;
+      for (let r = 5; r >= 4; r--)
+        for (const [dx, dy] of [
+          [r, 0],
+          [-r, 0],
+          [0, r],
+          [0, -r],
+        ]) {
+          const [x, y] = [hx + dx!, hy + dy!];
+          const c = el.world.cell(x, y);
+          if (c.solid || c.ground === 'water' || c.portal || c.deco === 'bed') continue;
+          if (el.state.animals.some((a) => a.x === x && a.y === y)) continue;
+          el.state = { ...el.state, player: { x, y, dir: 's' } };
+          el.lift();
+          return { sleeping: el.state.sleeping };
+        }
+      return null;
+    });
+    expect(placed).toEqual({ sleeping: false });
+    await ticks(page, 1);
+    expect(await game.evaluate((node) => (node as unknown as Game).state.razed)).toEqual(['eis:home']);
+    // die Szene: Der Pinguin kommt und trägt die Steine weg (ein Körper wie die der Fahrzeuge), danach ist er weg
+    await render(page, 4);
+    const carrier = () =>
+      game.evaluate((node) => (node as unknown as Game).rides.some((r) => r.id === 'abbau:eis:home'));
+    expect(await carrier()).toBe(true);
+    await render(page, 90); // 4,5 s
+    expect(await carrier()).toBe(false);
+    expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+    // auf die Mitte der Plattform am Tor treten: Das Portal reist nicht mehr (sein Gegenstück am Bett ist abgebaut)
+    const stay = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const [gx, gy] = el.world.portals.get('eis')!.gate;
+      el.state = { ...el.state, player: { x: gx, y: gy + 1, dir: 'n' } };
+      el.apply({ type: 'move', dir: 'n' });
+      return [el.state.player.x, el.state.player.y].join() === [gx, gy].join();
+    });
+    expect(stay).toBe(true);
+    // gespeichert: nach dem Neuladen bleibt sie abgebaut
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    await reloadGame(page);
+    expect(await game.evaluate((node) => (node as unknown as Game).state.razed)).toEqual(['eis:home']);
+    await render(page, 2);
+    expect(await carrier()).toBe(false); // nach dem Laden ohne Szene: einfach Wiese
+    expect(errors).toEqual([]);
+  },
+);
+
 // Die Grotte sieht vorerst nur der Entwickler-Schalter: Die Figur wacht im Höhlenbett auf, die Höhlen-Tiere sind da,
 // gezeichnet wird die Grotte (in 3D mit ihrem 3D-Teil und dem lila Höhlenhimmel), gespeichert wird nichts; ohne
 // Schalter wieder auf der Lichtung
