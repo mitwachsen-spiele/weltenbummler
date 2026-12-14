@@ -3,9 +3,12 @@
 // `WorldRules.vehicle`). Die Grotte hält seine Schleife frei und markiert sie (`Cell.lane`, worlds/hoehle/mitwachsen-lane.ts);
 // dieses Paket rechnet nur aus diesen Feldern und importiert das Paket der Höhle nicht. Vor dem Graben (kein Eintrag
 // `packs.fahrt.grube`) legt es nichts: Gang und Nachbarn bleiben Fels. Ist der Gang gegraben (Stufe `bereit`), liegt das
-// schmale Gleis auf der ganzen Runde (`Cell.ride`, Richtungen in `Lane.to`), Gang und Nachbarn sind Grottenboden; fest
-// für Füße bleiben die beiden Enden des Gangs (die Klingeltore, `Cell.chimeGate`: Läuft die Figur dagegen, klingt das Tor,
-// `ringGate`), die Nachbarn neben offenem Gleis (ihre Pfosten) und die Zaunkristalle zur Höhle hin. So kommt man zu Fuß
+// schmale Gleis auf der ganzen Runde, seit #175 Aufgabe D3 auf einem Bogen (gemeinsames Bogen-Modul,
+// mitwachsen-grube-bend.ts: `Cell.ride` auf den Feldern unter dem Bogen, Platz in der Runde, Punkte der Mittellinie und
+// feines Gleis in `Lane.bent`, `spots`, `fine`), Gang und Nachbarn sind Grottenboden; fest für Füße bleibt die Schranke
+// an den beiden Enden des Gangs: wo das Gleis sie quert, die Klingeltore (`Cell.chimeGate`: Läuft die Figur dagegen,
+// klingt das Tor, `ringGate`), sonst die Pfosten daneben, dazu die Zaunkristalle zur Höhle hin. Funkel fährt auf
+// demselben Bogen wie der Traktor (`rememberBend`, langsamer in engen Bögen). So kommt man zu Fuß
 // nie in den Gang, nur mit dem Bähnchen; gesperrt ist dabei nichts, was zählt (keine Tiere, nichts zum Sammeln).
 // Funkel erscheint nie von selbst: Der Maulwurf gräbt den Gang (mitwachsen-dig.ts), mit ihm kommt der Klangstein `grube`
 // am Ende des Bahnsteigs (`grubeStone`); fahren tut es zuerst niemand, die Lampe ist sein Gesicht. Lok und zwei Wagen belegen am Halt drei Felder des Gleises, die Figur sitzt im ersten Wagen hinter der Lok.
@@ -17,12 +20,27 @@ import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import type { StoryId } from '../../../../data/games/mitwachsen-stories';
 import { FENCE_CRYSTAL } from '../../../../data/games/worlds/grube/mitwachsen-funkel-model';
+import { SLOW_WIDTH, paced, rememberBend, sharpAt } from '../../../../lib/games/bend';
 import type { Cell } from '../../mitwachsen-cell';
 import type { Laid, WorldRules } from '../../mitwachsen-pack-types';
 import { rank, stageOf, withRidden } from '../../mitwachsen-ride-save';
 import { MAX_LAPS, lapsIn, type RideRoute, type Rider, type Vehicle } from '../../mitwachsen-rider';
 import type { World } from '../../mitwachsen-world';
+import { bendLoop, spotsCurve, stairLoop, type LoopGround, type LoopLay } from './mitwachsen-grube-bend';
 
+/**
+ * So weit (Felder längs des Bogens) fahren Lok und hinterer Wagen vor und hinter dem Sitz (je ein Feld, wie am Halt):
+ * Dreht die Lok in einen Bogen, fährt Funkel schon langsam (`paced`, `sharpAt` im Bogen-Modul, #175 Aufgabe D3)
+ */
+export const FUNKEL_HITCH = 1;
+/**
+ * Bögen mindestens so weit (Halbmesser, Felder) fährt Funkel ohne Langsamer an engen Stellen (`sharpAt`): Bis dorthin
+ * hält schon das Tempo je Feld (`paced`) die Drehung je Bild unter `TURN`; erst engere Bögen im Gang brauchen das weiche
+ * Langsamer (wie der Zug, `TRAIN_WIDE`)
+ */
+export const FUNKEL_WIDE = 2;
+/** Über so viele Felder fährt es am Halt sanft an und hält sanft (`RideRoute.ease`), auch zwischen zwei Runden */
+export const FUNKEL_EASE = 5;
 /** Funkel in `RIDES` */
 export const FUNKEL = RIDES.find((r) => r.id === 'grube')!;
 /** Feld des Sitzes auf dem Gleis des Halts, vom ersten Feld in Fahrtrichtung an (der hintere Wagen steht eins davor) */
@@ -46,12 +64,12 @@ const near8 = (x: number, y: number) =>
 /** Ist der Gang gegraben (Funkel ist da, ab Stufe `bereit`)? */
 export const dug = (packs: Readonly<Record<string, unknown>>) => rank(stageOf(packs, FUNKEL.id)) >= rank('bereit');
 
-/** Richtung von `a` zum Nachbarfeld `b` als Buchstabe */
-const dirOf = (a: Point, b: Point) => STEPS.find(([, dx, dy]) => a[0] + dx === b[0] && a[1] + dy === b[1])?.[0] ?? '';
-
 /**
  * Das Gleis der Grubenbahn legen (`WorldPack.lay`): erst, wenn der Gang gegraben ist (`dug`); vorher bleibt alles, wie
- * die Grotte es gebaut hat. Liefert den Klangstein am Grubenhalt (`grube`, kommt mit dem Graben; `grubeStone`)
+ * die Grotte es gebaut hat. Erst gräbt es den Gang (Gang und Nachbarn Boden, die Enden Klingeltore, neben offenem Gleis
+ * Pfosten, die Zaunkristalle), dann legt es das Gleis auf den Bogen (#175 Aufgabe D3, `bendLoop`): auf die Felder unter
+ * dem Bogen, mit den Punkten der Mittellinie und dem feinen Gleis. Liefert den Klangstein am Grubenhalt (`grube`, kommt
+ * mit dem Graben; `grubeStone`)
  */
 export function layGrube(laid: Laid): [StoryId, Point][] {
   if (!dug(laid.packs)) return [];
@@ -59,37 +77,34 @@ export function layGrube(laid: Laid): [StoryId, Point][] {
   for (const [k, c] of laid.map)
     if (c.lane?.ride === FUNKEL.id) lane.push([k.split(',').map(Number) as unknown as Point, c]);
   const track = lane.filter(([, c]) => c.lane!.at !== undefined).sort(([, a], [, b]) => a.lane!.at! - b.lane!.at!);
-  if (track.length < 3) return [];
-  const onTrack = new Map(track.map(([p, c]) => [key(...p), c.lane!.part]));
+  if (track.length <= SEAT + 2) return [];
   const gang = track.filter(([, c]) => c.lane!.part === 'gang');
   // die beiden Enden des Gangs sind die Klingeltore: am Eingang (`in`, zuerst gefahren) und am Ausgang (`out`)
   const ends = new Map<string, 'in' | 'out'>();
   if (gang[0]) ends.set(key(...gang[0][0]), 'in');
   if (gang.at(-1)) ends.set(key(...gang.at(-1)![0]), 'out');
-  // gegraben wird der Fels Boden: ohne den Rand der Wand (Tiefstein, worlds/hoehle/mitwachsen-cave-rim.ts)
-  const floor = (c: Cell, solid: boolean): Cell => ({
-    ...c,
-    h: 1,
-    deco: null,
-    region: 'hoehle',
-    solid,
-    rim: undefined,
+  const bar = digGang(laid, lane, track, ends);
+  const bent = layBent(
+    laid.map,
+    track.map(([p]) => p),
+    new Set(bar.keys()),
+  );
+  // die Schranke nach dem Bogen (#175 D3): Wo das Gleis sie quert, ist sie Klingeltor (fest für Füße, Funkel fährt
+  // hindurch; meist das Ende des Gangs, in engen Ecken auch ein Pfosten daneben), sonst bleibt sie Fels wie vor dem Graben
+  const onBent = new Set(bent.path.map((p) => key(...p)));
+  for (const [k, b] of bar) laid.map.set(k, onBent.has(k) ? { ...floor(b.was, true), chimeGate: b.end } : b.was);
+  const cells = bent.path.slice(0, -1);
+  cells.forEach((p, i) => {
+    const c = laid.map.get(key(...p))!;
+    const own = c.lane ?? { ride: FUNKEL.id, part: 'open' as const };
+    const fine = bent.fine[i] ?? [];
+    laid.map.set(key(...p), {
+      ...c,
+      ride: FUNKEL.id,
+      lane: { ...own, bent: i, spots: bent.spots[i] ?? [], ...(fine.length && { fine }) },
+    });
   });
-  track.forEach(([p, c], i) => {
-    const [prev, next] = [track[(i + track.length - 1) % track.length]![0], track[(i + 1) % track.length]![0]];
-    const to = dirOf(p, prev) + dirOf(p, next);
-    const gate = ends.get(key(...p));
-    const base = c.lane!.part === 'gang' ? { ...floor(c, !!gate), ...(gate && { chimeGate: gate }) } : c;
-    laid.map.set(key(...p), { ...base, ride: FUNKEL.id, lane: { ...c.lane!, to } });
-  });
-  for (const [p, c] of lane) {
-    if (c.lane!.part === 'fence')
-      laid.map.set(key(...p), { ...c, deco: 'crystalbush', solid: true, color: FENCE_CRYSTAL });
-    // Nachbarn des Gangs werden Boden, neben offenem Gleis bleiben sie als Pfosten der Tore stehen
-    else if (c.lane!.part === 'side' && !near8(...p).some((q) => onTrack.get(key(...q)) === 'open'))
-      laid.map.set(key(...p), floor(c, false));
-  }
-  const stone = grubeStone(laid.map, track[SEAT]?.[0]);
+  const stone = grubeStone(laid.map, cells[0]);
   if (!stone) return [];
   laid.map.set(key(...stone), {
     ...laid.map.get(key(...stone))!,
@@ -98,7 +113,7 @@ export function layGrube(laid: Laid): [StoryId, Point][] {
     story: 'grube',
     tufts: undefined,
   });
-  lapStones(laid.map, track[SEAT]![0], stone).forEach((p, i) =>
+  lapStones(laid.map, cells[0]!, stone).forEach((p, i) =>
     laid.map.set(key(...p), {
       ...laid.map.get(key(...p))!,
       deco: 'lapstone',
@@ -108,6 +123,92 @@ export function layGrube(laid: Laid): [StoryId, Point][] {
     }),
   );
   return [['grube', stone]];
+}
+
+/** Gegraben wird der Fels Boden: ohne den Rand der Wand (Tiefstein, worlds/hoehle/mitwachsen-cave-rim.ts) */
+const floor = (c: Cell, solid: boolean): Cell => ({ ...c, h: 1, deco: null, region: 'hoehle', solid, rim: undefined });
+
+/** Ein Feld der Schranke an einem Ende des Gangs: zu welchem Ende es gehört, was vor dem Graben dort war */
+type Bar = { end: 'in' | 'out'; was: Cell };
+
+/**
+ * Den Gang graben (vor dem Gleis): Gang und Nachbarn werden Boden, die Zaunkristalle kommen. Liefert die Schranke
+ * zwischen offener Grotte und Gang: die beiden Enden des Gangs (`ends`) und die Pfosten daneben (Nachbarn des Gangs
+ * neben offenem Gleis), jedes Feld zum Ende, dem es am nächsten liegt. Zu Fuß kommt man nur durch sie in den Gang; bis
+ * das Gleis liegt, ist sie Boden (der Bogen darf hindurch)
+ */
+function digGang(
+  laid: Laid,
+  lane: readonly [Point, Cell][],
+  track: readonly [Point, Cell][],
+  ends: ReadonlyMap<string, 'in' | 'out'>,
+): Map<string, Bar> {
+  const onTrack = new Map(track.map(([p, c]) => [key(...p), c.lane!.part]));
+  const bar = new Map<string, Bar>();
+  const gates = [...ends].map(([k, end]) => ({ at: k.split(',').map(Number) as unknown as Point, end }));
+  const far = (a: Point, [x, y]: Point) => Math.max(Math.abs(a[0] - x), Math.abs(a[1] - y));
+  const endOf = (p: Point) => gates.reduce((a, g) => (far(g.at, p) < far(a.at, p) ? g : a)).end;
+  for (const [p, c] of track) {
+    if (c.lane!.part !== 'gang') continue;
+    const end = ends.get(key(...p));
+    if (end) bar.set(key(...p), { end, was: c });
+    laid.map.set(key(...p), floor(c, false));
+  }
+  for (const [p, c] of lane) {
+    if (c.lane!.part === 'fence')
+      laid.map.set(key(...p), { ...c, deco: 'crystalbush', solid: true, color: FENCE_CRYSTAL });
+    else if (c.lane!.part === 'side') {
+      // Nachbarn des Gangs werden Boden, neben offenem Gleis sind sie die Pfosten der Tore
+      if (near8(...p).some((q) => onTrack.get(key(...q)) === 'open') && gates.length)
+        bar.set(key(...p), { end: endOf(p), was: c });
+      laid.map.set(key(...p), floor(c, false));
+    }
+  }
+  return bar;
+}
+
+/**
+ * So viele Felder am Anfang und am Ende des geraden Stücks am Halt darf der Bogen schon verlassen (so biegt er weich
+ * ein und aus); dazwischen liegt er genau auf den Feldern (Lok, Sitz und hinterer Wagen stehen dort)
+ */
+const HALT_EASE = 2;
+
+/**
+ * Das Gleis der Runde auf dem Bogen (`bendLoop`) in der gegrabenen Grotte `map`, aus der geplanten Runde `track` (ab
+ * dem ersten Feld des Halts, `Lane.at`) und der Schranke an den Enden des Gangs `bar` (Tore und Pfosten: Der Bogen darf
+ * hindurch, Schienen und Schwellen ragen nicht darüber): vom Sitz einmal herum zurück zum Sitz. Fest liegt das gerade Stück am Halt (Felder der Runde mit Bahnsteig
+ * daneben, ohne `HALT_EASE` an seinen Enden, mindestens Lok, Sitz und hinterer Wagen). Geht der Bogen nirgends, bleibt
+ * das Gleis auf der Treppe mit engen Bögen
+ */
+function layBent(map: ReadonlyMap<string, Cell>, track: readonly Point[], bar: ReadonlySet<string>): LoopLay {
+  const n = track.length;
+  const g = [...track.slice(SEAT), ...track.slice(0, SEAT), track[SEAT]!];
+  const at = (x: number, y: number) => map.get(key(x, y));
+  // das gerade Stück am Halt: Felder der Runde ab dem ersten mit Bahnsteig daneben
+  let halt = 0;
+  while (halt < n && STEPS.some(([, dx, dy]) => at(track[halt]![0] + dx, track[halt]![1] + dy)?.stop === FUNKEL.id))
+    halt++;
+  const lo = Math.min(SEAT - 1, HALT_EASE);
+  const hi = Math.max(SEAT + 1, halt - 1 - HALT_EASE);
+  const fixed = (i: number) => {
+    const t = i === g.length - 1 ? SEAT : (i + SEAT) % n;
+    return t >= lo && t <= hi;
+  };
+  // frei für den Bogen: Felder der Schleife, die nach dem Graben Boden sind (Gleis, Platz daneben, Gang und Nachbarn,
+  // die Schranke an den Enden des Gangs), nie die Zaunkristalle
+  const free = (x: number, y: number) => {
+    const c = at(x, y);
+    return !!c && c.lane?.ride === FUNKEL.id && c.lane.part !== 'fence' && !c.solid;
+  };
+  const foot = (x: number, y: number) => {
+    const c = at(x, y);
+    if (!c) return false;
+    if (bar.has(key(x, y))) return false; // bleibt Fels, wo das Gleis die Schranke nicht quert
+    if (c.lane?.ride === FUNKEL.id) return c.lane.part !== 'fence' && !c.solid;
+    return c.region === 'hoehle' && !c.solid && !c.deco && !c.portal && !c.gate && !c.rail && c.ground !== 'water';
+  };
+  const ground: LoopGround = { fixed, free, foot, h: (x, y) => at(x, y)?.h ?? 0 };
+  return bendLoop(g, ground) ?? stairLoop(g, ground);
 }
 
 /**
@@ -187,24 +288,26 @@ export function grubeStone(map: ReadonlyMap<string, Cell>, seat: Point | undefin
 }
 
 /**
- * Das Gleis der Runde in Reihe, ab dem ersten Feld des Halts (`Lane.at` 0), aus den Feldern der Welt; leer ohne Gleis.
- * `laid` false: die künftige Runde, wie die Grotte sie markiert, auch vor dem Graben (für die Erdwelle, mitwachsen-dig.ts)
+ * Das Gleis der Runde in Reihe, aus den Feldern der Welt; leer ohne Gleis. `laid`: das gebaute Gleis auf dem Bogen, ab
+ * dem Sitz (`Lane.bent` 0); sonst die künftige Runde, wie die Grotte sie markiert, ab dem ersten Feld des Halts
+ * (`Lane.at` 0), auch vor dem Graben (für die Erdwelle, mitwachsen-dig.ts)
  */
 function trackOf(world: World, laid = true): Point[] {
   const [bx, by] = world.homes.hoehle.bed;
-  const laidAt = (x: number, y: number, at: number) => {
+  const placeAt = (x: number, y: number, i: number) => {
     const c = world.cell(x, y);
-    return (!laid || c.ride === FUNKEL.id) && c.lane?.ride === FUNKEL.id && c.lane.at === at;
+    if (c.lane?.ride !== FUNKEL.id) return false;
+    return laid ? c.ride === FUNKEL.id && c.lane.bent === i : c.lane.at === i;
   };
   let start: Point | undefined;
   for (let y = by - SEARCH; y <= by + SEARCH && !start; y++)
-    for (let x = bx - SEARCH; x <= bx + SEARCH && !start; x++) if (laidAt(x, y, 0)) start = [x, y];
+    for (let x = bx - SEARCH; x <= bx + SEARCH && !start; x++) if (placeAt(x, y, 0)) start = [x, y];
   const track: Point[] = [];
   for (let p = start; p && track.length < 1000;) {
     track.push(p);
     const [x, y] = p;
     const i = track.length;
-    p = STEPS.map(([, dx, dy]): Point => [x + dx, y + dy]).find(([a, b]) => laidAt(a, b, i));
+    p = STEPS.map(([, dx, dy]): Point => [x + dx, y + dy]).find(([a, b]) => placeAt(a, b, i));
   }
   return track;
 }
@@ -256,11 +359,17 @@ export function funkelRoute(world: World, s: Pick<Rider, 'packs'>): RideRoute | 
 function build(world: World): RideRoute | null {
   const track = trackOf(world);
   if (track.length <= SEAT + 2 || !closed(track)) return null;
-  const path = [...track.slice(SEAT), ...track.slice(0, SEAT), track[SEAT]!];
+  const bend = spotsCurve(track.map((p) => world.cell(...p).lane?.spots ?? [p]));
+  if (!bend) return null;
+  const path = [...track, track[0]!];
   const seat = path[0]!;
   const cars = [path[1]!, seat, path.at(-2)!];
   const seats = platformNear(world, seat).slice(0, WAIT);
-  return {
+  // Tempo je Feld aus dem Bogen (#175 D3, wie Zug und Traktor): im Bild gleichmäßig, in engen Bögen langsamer, so dreht
+  // es sich je Bild höchstens um `TURN`; Lok und hinterer Wagen hängen eine Wagenlänge vor und hinter dem Sitz
+  const slow = dense(sharpAt(bend.curve, bend.arcs, FUNKEL_HITCH, FUNKEL_WIDE));
+  const seen = paced(bend.curve, bend.arcs, slow, FUNKEL_HITCH);
+  const r: RideRoute = {
     path,
     stops: { home: seat, out: seat },
     shed: [],
@@ -269,7 +378,25 @@ function build(world: World): RideRoute | null {
     cars: { home: cars, out: cars },
     ahead: 2,
     loop: true,
+    ease: FUNKEL_EASE,
+    seen,
+    ...(slow.length && { slow: { at: slow, width: SLOW_WIDTH } }),
   };
+  return rememberBend(r, bend);
+}
+
+/**
+ * Die engen Stellen (`sharpAt`, je zwei Felder eine) dichter: zwischen zwei Nachbarn im Abstand von zwei Feldern eine
+ * mehr, so bleibt Funkel durch einen engen Bogen im Gang ganz langsam (`dip` sinkt dort nicht nur an jeder zweiten Stelle)
+ */
+function dense(at: readonly number[]): number[] {
+  const out: number[] = [];
+  at.forEach((a, i) => {
+    out.push(a);
+    const b = at[i + 1];
+    if (b !== undefined && b - a === 2) out.push(a + 1);
+  });
+  return out;
 }
 
 /** Aussteigen auf den Bahnsteig an der Tür: Felder des Bahnsteigs neben dem Sitz, die nächsten zuerst */

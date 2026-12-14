@@ -50,9 +50,11 @@ describe('Schalter LAVA_LIVE (Freischaltung, Aufgabe 12)', () => {
 
 describe('mit LAVA_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewusst neu gesetzt (Abdruck)', () => {
   // dieselben Abdrücke wie in mitwachsen-wolken-live.test.ts (seit #124 mit dem Rand der Grotte, dort begründet)
+  // seit #175 Aufgabe D3 trägt die Grotte den Platz neben dem offenen Gleis der Grubenbahn (`Lane.part` `room`, kein
+  // Wohnplatz mehr; vorher c8ee5092, 9dce873a)
   it.each([
-    [1, 'c8ee5092'],
-    [42, '9dce873a'],
+    [1, '76ff751d'],
+    [42, '33bb323f'],
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed, PACKS))).toBe(print);
   });
@@ -82,7 +84,8 @@ describe('mit LAVA_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // der Prüfung (das Becken `bath` statt Sitzplatz, der Glutstern ein Sitzplatz für den Feuersalamander; nur Felder der
     // Lava-Welt): vorher 7f1737bb; #147 Aufgabe 12 (Platz der Wald-Welt, ohne Paket eine Klippe, Waldbett im Abdruck):
     // vorher 776d65da
-    expect(printOf(w)).toBe('1ad34df2');
+    // seit #175 Aufgabe D3 mit dem Platz neben dem offenen Gleis der Grubenbahn (`Lane.part` `room`; vorher 1ad34df2)
+    expect(printOf(w)).toBe('311ec769');
     expect(w.worlds).toContain('lava');
     const bare = worldOf(1, PACKS);
     // das Bett der Lava-Welt kennt erst ihr Paket (ohne steht dort ein Ersatz)

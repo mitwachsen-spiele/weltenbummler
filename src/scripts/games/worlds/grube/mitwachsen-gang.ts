@@ -33,17 +33,31 @@ export type Gang = {
 
 const key = ([x, y]: readonly [number, number]) => `${x},${y}`;
 
+/** Wo neben einem Feld des Gleises an der Wand gesucht wird: erst die vier Nachbarn, dann schräg, dann zwei Felder weit */
+const AROUND: readonly (readonly [number, number])[] = [
+  ...Object.values(DIRS),
+  [1, 1],
+  [1, -1],
+  [-1, 1],
+  [-1, -1],
+  ...Object.values(DIRS).map(([dx, dy]): [number, number] => [2 * dx, 2 * dy]),
+];
+
 /**
- * Das Nachbarfeld von `p` an der Wand: nicht auf der Runde, ein Nachbar des Gangs (`Lane.part` `side`, gegraben) und
- * zwei Felder weiter kein Zaunkristall (dort liegt die Höhle); undefined, wenn es keins gibt (an einer Ecke)
+ * Ein Feld an der Wand nah bei `p`: nicht auf der Runde, ein gegrabener Nachbar des Gangs (`Lane.part` `side`, nicht
+ * fest) und kein Zaunkristall daneben (dort liegt die Höhle). Seit #175 Aufgabe D3 liegt das Gleis im Bogen und nimmt
+ * im Gang auch Nachbarfelder: Dann ist das Feld an der Wand schräg daneben oder zwei Felder weit. Undefined, wenn es
+ * keins gibt (an einer Ecke)
  */
 function wallOf(world: World, on: ReadonlySet<string>, [x, y]: Point): Point | undefined {
-  for (const [dx, dy] of Object.values(DIRS)) {
+  for (const [dx, dy] of AROUND) {
     const q: Point = [x + dx, y + dy];
     const c = world.cell(...q);
     if (on.has(key(q)) || c.lane?.part !== 'side' || c.solid) continue;
-    if (world.cell(x + 2 * dx, y + 2 * dy).lane?.part === 'fence') continue;
-    return q;
+    let fence = false;
+    for (let j = -1; j <= 1 && !fence; j++)
+      for (let i = -1; i <= 1 && !fence; i++) fence = world.cell(q[0] + i, q[1] + j).lane?.part === 'fence';
+    if (!fence) return q;
   }
   return undefined;
 }
@@ -62,7 +76,11 @@ function build(world: World, r: RideRoute): Gang | null {
   const [i, o] = [at('in'), at('out')];
   if (i < 0 || o <= i) return null;
   const mid = Math.round((i + o) / 2);
-  const fall = wallOf(world, r.on, r.path[mid]!);
+  // der Wasserfall an der Wand neben der Mitte, sonst ein, zwei Felder davor oder dahinter
+  const fall = [0, 1, -1, 2, -2].reduce<Point | undefined>(
+    (f, d) => f ?? wallOf(world, r.on, r.path[mid + d]!),
+    undefined,
+  );
   const crystals: { at: Point; i: number }[] = [];
   const used = new Set(fall ? [key(fall)] : []);
   for (let k = i + CRYSTAL_EVERY; k <= o - CRYSTAL_EVERY; k += CRYSTAL_EVERY) {

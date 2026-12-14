@@ -264,8 +264,14 @@ describe('Der Maulwurf gräbt den Glitzergang', () => {
     expect(early.map(indexOf)).toEqual(early.map((_, k) => k));
     expect(Math.max(...early.map(indexOf))).toBeLessThan(mound);
     expect(laid(from + (to - from) * 0.3).length).toBeGreaterThan(early.length);
-    // jedes Stück liegt genau dort und so herum, wo nach dem Graben das echte Gleis liegt
+    // jedes Stück liegt auf der geplanten Runde, so herum, wie sie dort weiterführt; nach dem Graben liegt dort oder
+    // gleich daneben das echte Gleis, seit #175 D3 fein im Bogen (bis `pop` bleiben die Stücke rechtwinklig)
     const dug = worldOf(1, [HOEHLE_PACK, GRUBE_PACK], { fahrt: { grube: { stage: 'bereit' } } });
+    const n = lane.length;
+    const dirOf = (a: readonly number[], b: readonly number[]) =>
+      (Object.entries(DIRS) as [string, readonly [number, number]][]).find(
+        ([, [dx, dy]]) => a[0]! + dx === b[0] && a[1]! + dy === b[1],
+      )?.[0] ?? '';
     const all = laid((to + DIG.pop) / 2); // nach der Welle, vor `pop`: Alles liegt, der Hügel ist weg
     expect(digBodies(at((to + DIG.pop) / 2), world, AT).some((b) => b.id === MOUND_ID)).toBe(false);
     const rails = all.filter((b) => b.key !== `${LAID_ID}:kruemel`);
@@ -274,9 +280,10 @@ describe('Der Maulwurf gräbt den Glitzergang', () => {
     for (const b of rails) {
       const [x, y] = lane[indexOf(b)]!;
       expect([b.x, b.y, b.z, b.dir]).toEqual([x, y, world.cell(x, y).h, 's']);
-      const real = dug.cell(x, y);
-      expect(real.ride).toBe(FUNKEL.id);
-      const dirs = [...real.lane!.to!].sort().join('');
+      const k = indexOf(b);
+      const dirs = [dirOf([x, y], lane[(k + n - 1) % n]!), dirOf([x, y], lane[(k + 1) % n]!)].sort().join('');
+      const near = [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => dug.cell(x + dx, y + dy).ride === FUNKEL.id));
+      expect(near).toBe(true);
       expect(b.key).toBe(`${LAID_ID}:${dirs}`);
       expect(b.parts).toBe(laidParts(dirs));
       expect(world.cell(x, y).lane?.part).toBe('open');

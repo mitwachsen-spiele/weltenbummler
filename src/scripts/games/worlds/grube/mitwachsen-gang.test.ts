@@ -61,10 +61,13 @@ describe('Glitzergang: Lage auf der Runde', () => {
     expect(world.cell(...route.path[i]!).chimeGate).toBe('in');
     expect(world.cell(...route.path[o]!).chimeGate).toBe('out');
     expect(0 < i && i < gang.mid && gang.mid < o && o < len).toBe(true);
-    const parts = route.path.slice(i, o + 1).map((p) => world.cell(...p).lane?.part);
-    expect(new Set(parts)).toEqual(new Set(['gang']));
-    expect(world.cell(...route.path[i - 1]!).lane?.part).toBe('open');
-    expect(world.cell(...route.path[o + 1]!).lane?.part).toBe('open');
+    // dazwischen der Gang: seit #175 D3 liegt das Gleis im Bogen, auch auf den gegrabenen Nachbarn des Gangs
+    const parts = route.path.slice(i + 1, o).map((p) => world.cell(...p).lane?.part);
+    expect([...new Set(parts)].every((p) => p === 'gang' || p === 'side')).toBe(true);
+    expect(parts.filter((p) => p === 'gang').length).toBeGreaterThan(parts.length / 2);
+    // davor und dahinter offenes Gleis oder der Platz daneben (`room`), zu Fuß anzulaufen
+    expect(['open', 'room']).toContain(world.cell(...route.path[i - 1]!).lane?.part);
+    expect(['open', 'room']).toContain(world.cell(...route.path[o + 1]!).lane?.part);
     // beide Tore fest für Füße, Boden der Grotte; die Fahr-Engine fährt hindurch (eine ganze Runde: mitwachsen-funkel.test.ts)
     for (const g of [i, o])
       expect(world.cell(...route.path[g]!)).toMatchObject({ solid: true, h: 1, region: 'hoehle' });
@@ -73,14 +76,16 @@ describe('Glitzergang: Lage auf der Runde', () => {
   });
 
   it('Wasserfall an der Wand neben der Mitte, Kristalle je drei Felder an der Wand, nicht an Toren und Wasserfall; kein Wasser auf dem Gleis', () => {
-    const mid = route.path[gang.mid]!;
-    expect(Math.abs(gang.fall![0] - mid[0]) + Math.abs(gang.fall![1] - mid[1])).toBe(1);
+    // nah an der Mitte: seit #175 D3 liegt das Gleis im Bogen und nimmt auch Nachbarn des Gangs, dann steht der Wasserfall
+    // schräg daneben, zwei Felder weit oder neben einem Feld kurz vor oder hinter der Mitte
+    const near = route.path.slice(gang.mid - 2, gang.mid + 3);
+    expect(near.some((q) => Math.max(Math.abs(gang.fall![0] - q[0]), Math.abs(gang.fall![1] - q[1])) <= 2)).toBe(true);
     const wall = (p: Point) => {
       const c = world.cell(...p);
       return c.lane?.part === 'side' && !c.solid && !route.on.has(key(p));
     };
     expect(wall(gang.fall!)).toBe(true);
-    expect(gang.crystals.length).toBeGreaterThanOrEqual(15);
+    expect(gang.crystals.length).toBeGreaterThanOrEqual(12);
     for (const c of gang.crystals) {
       expect(wall(c.at)).toBe(true);
       expect((c.i - gang.gates.in) % CRYSTAL_EVERY).toBe(0);
@@ -88,11 +93,10 @@ describe('Glitzergang: Lage auf der Runde', () => {
       expect(gang.gates.out - c.i).toBeGreaterThanOrEqual(CRYSTAL_EVERY);
       expect(Math.abs(c.i - gang.mid)).toBeGreaterThan(2);
     }
-    // an der Wand, nicht zur Höhle hin: zwei Felder weiter steht nie ein Zaunkristall
-    for (const p of [gang.fall!, ...gang.crystals.map((c) => c.at)]) {
-      const q = route.path.find((t) => Math.abs(t[0] - p[0]) + Math.abs(t[1] - p[1]) === 1)!;
-      expect(world.cell(2 * p[0] - q[0], 2 * p[1] - q[1]).lane?.part).not.toBe('fence');
-    }
+    // an der Wand, nicht zur Höhle hin: gleich daneben steht nie ein Zaunkristall
+    for (const p of [gang.fall!, ...gang.crystals.map((c) => c.at)])
+      for (const dy of [-1, 0, 1])
+        for (const dx of [-1, 0, 1]) expect(world.cell(p[0] + dx, p[1] + dy).lane?.part).not.toBe('fence');
     expect(route.path.filter((p) => world.cell(...p).ground === 'water')).toEqual([]);
     expect(world.cell(...gang.fall!).ground).not.toBe('water');
   });

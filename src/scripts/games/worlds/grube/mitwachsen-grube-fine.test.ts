@@ -115,10 +115,20 @@ describe('Gleis und Bahnsteig fein', () => {
       const laid = laidParts(to)!;
       expect(laid.slice(1).map(skinOf)).toEqual(shape.map((b) => b[8].skin));
     }
-    const cell = { h: 2, ride: 'grube', lane: { to: 'ns' } } as unknown as Cell;
+    // das gebaute Gleis fein auf dem Bogen (#175 D3, `Lane.fine`): Schwellen (Schicht 0) Holz, Schienen (1) Metall
+    const fine = [
+      [1, 1, 6, 1, 0],
+      [2, 0, 1, 8, 1],
+      [5, 0, 1, 8, 1, 1],
+    ];
+    const cell = { h: 2, ride: 'grube', lane: { ride: 'grube', part: 'open', fine } } as unknown as Cell;
     const boxes = grubeRails(cell, 3, 4, { packs: {}, reduced: false, work: undefined })!;
-    expect(boxes.map((b) => b[9]?.skin)).toEqual(railShape('ns')!.map((b) => b[8].skin));
+    expect(boxes.map((b) => b[9]?.skin)).toEqual(['holz', 'metall', 'metall']);
     expect(boxes.every((b) => b[8] === undefined)).toBe(true);
+    expect(boxes.map((b) => b[2])).toEqual([2, 2.04, 3.04]); // auf dem Boden, Schienen auf den Schwellen, eine höher
+    expect(
+      grubeRails({ ...cell, lane: { ride: 'grube', part: 'open' } }, 3, 4, { packs: {}, reduced: false }),
+    ).toBeNull();
   });
 
   it('Planke aus Holz, Tafel aus Lack, vom Kristall der Tafel leuchtet nur die Mitte', () => {

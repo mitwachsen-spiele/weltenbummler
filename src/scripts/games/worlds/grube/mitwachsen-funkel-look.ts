@@ -11,7 +11,10 @@
 // Spezifikation: docs/specs/mitwachsen.md („Die Grubenbahn Funkel“)
 
 import type { Dir, Fine } from '../../../../lib/games/front';
-import { RAIL, rollAt as roll } from '../../../../lib/games/track';
+import { arcAt, type Curve } from '../../../../lib/games/curve';
+import { PER, faceAt, faces } from '../../../../lib/games/facing';
+import { bendFor } from '../../../../lib/games/bend';
+import { TEXEL } from '../../../../lib/games/rail-fine';
 import type { Point } from '../../../../data/games/mitwachsen';
 import {
   GRUBE_RAIL,
@@ -34,7 +37,7 @@ import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { DIG } from '../../../../data/games/worlds/grube/mitwachsen-dig-model';
 import { digAt } from './mitwachsen-dig';
-import { FUNKEL, funkelRoute, lapStonesOf, lapsOf, platformNear } from './mitwachsen-funkel';
+import { FUNKEL, FUNKEL_HITCH, funkelRoute, lapStonesOf, lapsOf, platformNear } from './mitwachsen-funkel';
 import { frameOf, gangOf } from './mitwachsen-gang';
 
 /** Kennung der Körper (`ride:` trifft das Antippen) */
@@ -53,23 +56,35 @@ const memo = new Map<string, ReturnType<typeof funkelParts>>();
 /** Teile einer Variante, je Schlüssel einmal (die 3D-Ansicht baut jede Form nur einmal) */
 const model = (key: string, look: FunkelLook) => memo.get(key) ?? (memo.set(key, funkelParts(look)), memo.get(key)!);
 
-/** Feld `i` der Runde (beliebig über das Ende hinaus oder davor: die Runde schließt sich) */
-function cellAt(r: Pick<RideRoute, 'path'>, i: number): Point {
-  const n = r.path.length - 1; // das letzte Feld ist wieder das erste
-  return r.path[((Math.floor(i) % n) + n) % n]!;
+/**
+ * Lage bei Fortschritt `p` der Runde, `d` Felder längs des Bogens weiter (Lok voraus, hinterer Wagen zurück), genau auf
+ * dem Bogen des Gleises (#175 Aufgabe D3: dem gemeinsamen Bogen-Modul, `bendFor`), auch über das Ende der Runde hinweg
+ * (sie schließt sich am Sitz); Blick in 2D mit Hysterese (`faces`), stufenloser Kurs für 3D (`yaw`; nicht, wo es steht:
+ * `still`, bei reduzierter Bewegung und am Halt), Höhe aus dem Boden unter dem Punkt. Ohne Bogen (gibt es nicht) am Sitz
+ */
+function along(r: RideRoute, p: number, d: number, world: World, still: boolean): Spot {
+  const b = bendFor(r);
+  const n = r.path.length - 1;
+  if (!b) {
+    const [x, y] = r.path[0]!;
+    return { x, y, z: world.cell(x, y).h, dir: 's' };
+  }
+  const len = b.curve.length;
+  const s = (((arcAt(b.arcs, ((p % n) + n) % n) + d) % len) + len) % len;
+  const q = b.curve.at(s);
+  const dir = faceAt(facesOf(b.curve), s);
+  return { x: q.x, y: q.y, z: world.cell(Math.round(q.x), Math.round(q.y)).h, dir, ...(!still && { yaw: q.yaw }) };
 }
 
-/**
- * Punkt bei Fortschritt `p` auf der Runde: glatt durch die Felder, in den Kurven im Viertelbogen des Gleises, Kurs
- * stufenlos (`roll`, #75; `still`: von Feld zu Feld mit der Richtung dieses Stücks, bei reduzierter Bewegung und am
- * Halt); die Höhe linear zwischen den Feldern
- */
-function along(r: Pick<RideRoute, 'path'>, p: number, world: World, still: boolean): Spot {
-  const [a, b] = [cellAt(r, p), cellAt(r, p + 1)];
-  const f = p - Math.floor(p);
-  const [ha, hb] = [world.cell(...a).h, world.cell(...b).h];
-  const { x, y, dir, yaw } = roll(r.path, p, { loop: true, width: RAIL, reduced: still });
-  return { x, y, z: ha + (hb - ha) * f, dir, ...(yaw !== undefined && { yaw }) };
+const looks = new WeakMap<object, Dir[]>();
+/** Blickrichtungen in 2D längs des Bogens (`PER` Proben je Feld, mit Hysterese), je Bogen einmal */
+function facesOf(c: Curve): Dir[] {
+  let f = looks.get(c);
+  if (!f) {
+    const n = Math.ceil(c.length * PER);
+    looks.set(c, (f = faces(Array.from({ length: n + 1 }, (_, i) => c.at(i / PER).yaw))));
+  }
+  return f;
 }
 
 /**
@@ -134,12 +149,12 @@ export function funkelBodies(state: State, world: World, at: RideAt, rang = -Inf
   const lit = riding || empty || at.lit || blink || rolling(state);
   const lights = lightsOf(state, riding);
   const kinds = [
-    ['loco', p + 1],
-    ['seat', p],
-    ['rear', p - 1],
+    ['loco', FUNKEL_HITCH],
+    ['seat', 0],
+    ['rear', -FUNKEL_HITCH],
   ] as const;
-  return kinds.map(([kind, q]): RideBody => {
-    const spot = along(r, q, world, at.reduced || (!riding && !empty && p === 0));
+  return kinds.map(([kind, d]): RideBody => {
+    const spot = along(r, p, d, world, at.reduced || (!riding && !empty && p === 0));
     const side = sideOf(world, spot);
     const look: FunkelLook =
       kind === 'loco'
@@ -160,10 +175,12 @@ export function funkelBodies(state: State, world: World, at: RideAt, rang = -Inf
 /** Quader in einem Feld, ohne Lage: x, y (nach vorn), z über dem Boden, Breite, Tiefe, Höhe, Seite, oben, Feinheit */
 type Local = readonly [number, number, number, number, number, number, string, string, Fine];
 const [G1, G2, W, Z] = [0.32, 0.62, 0.06, 0.04]; // schmale Spur: Schienen links und rechts, Breite, auf den Schwellen
+/** Höhe einer Schiene auf den Schwellen */
+const RAIL_H = 0.05;
 /** Fein: Schwellen mit Maserung (Holz, in ihrer Farbe aus Schiefer), Schienen gebürstet (Metall) */
 const [WOOD, METAL]: readonly [Fine, Fine] = [{ skin: 'holz' }, { skin: 'metall' }];
 const sleeper = (x: number, y: number, w: number, d: number): Local => [x, y, 0, w, d, Z, ...GRUBE_RAIL.sleeper, WOOD];
-const bar = (x: number, y: number, w: number, d: number): Local => [x, y, Z, w, d, 0.05, ...GRUBE_RAIL.rail, METAL];
+const bar = (x: number, y: number, w: number, d: number): Local => [x, y, Z, w, d, RAIL_H, ...GRUBE_RAIL.rail, METAL];
 /** Gerade von oben nach unten */
 const STRAIGHT: readonly Local[] = [
   sleeper(0.18, 0.12, 0.64, 0.16),
@@ -192,7 +209,11 @@ const SHAPES: Record<string, readonly [readonly Local[], number]> = {
   nw: [CURVE, 3],
 };
 const shaped = new Map<string, readonly Local[]>();
-/** Die Quader des Gleises für die Richtungen `to` (zwei Buchstaben, gleich in welcher Reihe) */
+/**
+ * Die Quader eines Stücks Gleis auf einem Feld für die Richtungen `to` (zwei Buchstaben, gleich in welcher Reihe),
+ * gerade oder als rechtwinklige Kurve: nur noch für das Gleis, das der Maulwurf beim Graben hinter sich liegen lässt
+ * (mitwachsen-dig-look.ts, bis zum Augenblick `pop`); das gebaute Gleis liegt fein auf dem Bogen (`grubeRails`)
+ */
 export function railShape(to: string): readonly Local[] | undefined {
   const k = [...to].sort().join('');
   const known = shaped.get(k);
@@ -205,12 +226,20 @@ export function railShape(to: string): readonly Local[] | undefined {
   return out;
 }
 
-/** Gleis der Grubenbahn auf einem Feld (`DrawRails`): nur auf ihrem gebauten Gleis (`Cell.ride` und `Lane.to`), sonst null */
+/**
+ * Gleis der Grubenbahn auf einem Feld (`DrawRails`): nur auf ihrem gebauten Gleis (`Cell.ride` und `Lane.fine`, #175
+ * Aufgabe D3: Schienen und Schwellen des schmalen Gleises als feines Modell auf dem Bogen, im Raster von einem Achtel
+ * Feld, auch schräg und über den Rand des Felds; über einem Nachbarn anderer Höhe um so viel höher), sonst null
+ */
 export const grubeRails: DrawRails = (c: Cell, x: number, y: number) => {
-  const shape = c.ride === FUNKEL.id && c.lane?.to ? railShape(c.lane.to) : undefined;
-  return shape
-    ? shape.map((b): Box => [x + b[0], y + b[1], c.h + b[2], b[3], b[4], b[5], b[6], b[7], undefined, b[8]])
-    : null;
+  const fine = c.ride === FUNKEL.id ? c.lane?.fine : undefined;
+  if (!fine) return null;
+  return fine.map(([col, row, w, d, layer, dz = 0]): Box => {
+    const [bx, by, bw, bd] = [x + col * TEXEL, y + row * TEXEL, w * TEXEL, d * TEXEL];
+    return layer
+      ? [bx, by, c.h + dz + Z, bw, bd, RAIL_H, ...GRUBE_RAIL.rail, undefined, METAL]
+      : [bx, by, c.h + dz, bw, bd, Z, ...GRUBE_RAIL.sleeper, undefined, WOOD];
+  });
 };
 
 // ---------- Töne ----------

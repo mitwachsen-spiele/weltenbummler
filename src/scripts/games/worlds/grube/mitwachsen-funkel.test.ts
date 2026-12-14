@@ -16,18 +16,43 @@ import { DUG, FAHRT_PACK, GRUBE_PACK, HOEHLE_PACK, reachable, seedRange, seedsFo
 import { FUNKEL, SEAT, dug, funkel, funkelExit, funkelRoute, lapStonesOf, lapsOf } from './mitwachsen-funkel';
 import { digSpot, haltOf as haltOfDig } from './mitwachsen-dig';
 import { gangOf } from './mitwachsen-gang';
+import { bendFor, motionOf } from '../../../../lib/games/bend';
+import { arcAt } from '../../../../lib/games/curve';
+import { GAIT, dip, gait, ramp } from '../../../../lib/games/ramp';
 import { pack } from './index';
 
 const keyOf = ([x, y]: readonly [number, number]) => `${x},${y}`;
 const RULES = [GRUBE_PACK, FAHRT_PACK];
 const TICK: Cmd = { type: 'tick' };
 
+/**
+ * So viele Takte fährt Funkel eine Runde, gerechnet wie die Fahr-Engine (Paket der Fahrzeuge, das dieser Test nicht
+ * importiert): Tempo aus der Länge im Bild (`seen`) und `pace` (keine feste Dauer, #175 D3), sanft an und ab, im Bild
+ * gleichmäßig, langsam an engen Stellen
+ */
+function lapTicks(r: RideRoute): number {
+  return lapFrames(r).length - 1;
+}
+
+/** Der Fortschritt nach jedem Takt einer Runde (wie `lapTicks`), am Anfang 0 */
+function lapFrames(r: RideRoute): number[] {
+  const len = r.path.length - 1;
+  const speed = len / Math.round(r.seen!.at(-1)! / FUNKEL.pace!);
+  const out = [0];
+  for (let pos = 0; pos < len && out.length < 10_000;) {
+    const v = speed * ramp(pos, len, r.ease) * gait(r.seen, pos) * (r.slow ? dip(pos, r.slow.at, r.slow.width) : 1);
+    pos = len - pos - v < 1e-6 ? len : pos + v;
+    out.push(pos);
+  }
+  return out;
+}
+
 describe('Grubenbähnchen Funkel', () => {
   it('Eintrag: eine Schleife in der Höhlenwelt, ohne Halt auf der Lichtung und ohne Wimpel, Petrol, Signal D5 → A5', () => {
     expect(FUNKEL).toEqual({
       id: 'grube',
       gate: 'hoehle',
-      ticks: [150, 200],
+      ticks: [20, 450], // seit #175 D3 ohne feste Dauer: Tempo und Bogen bestimmen sie, `ticks` halten nur Ausreißer
       pace: 0.8,
       signal: [587.33, 880],
       color: '#2f8f83',
@@ -100,27 +125,39 @@ describe('Grubenbähnchen Funkel', () => {
 
   type Bad = (m: string) => unknown;
 
-  /** Form der Runde: geschlossen, Länge und Dauer, Schritte zum Nachbarfeld, Gleis mit seinen Richtungen */
+  /**
+   * Form der Runde: geschlossen, Länge, Schritte zum Nachbarfeld, auf dem gemeinsamen Bogen (#175 D3): je Feld Gleis der
+   * Grubenbahn mit seinem Platz in der Runde, den Punkten der Mittellinie (nah am Feld, sie liegen auf dem Bogen) und dem
+   * feinen Gleis; die Dauer einer Runde aus Tempo und Bogen, nie schneller als 8 Felder je Sekunde im Mittel
+   */
   function shapeOf(w: World, r: RideRoute, bad: Bad) {
     const len = r.path.length - 1;
     if (!loopOk(r)) bad('loopOk');
     if (len < 150 || len > 175) bad(`Länge ${len}`);
-    // Dauer wie in der Fahr-Engine (`rideTicks`, ein anderes Paket): Länge / Tempo, in `ticks` gehalten
-    const t = Math.min(FUNKEL.ticks[1], Math.max(FUNKEL.ticks[0], Math.round(len / FUNKEL.pace!)));
-    if (len / t > 0.85) bad(`Fahrt ${t} Takte`);
+    const b = bendFor(r);
+    if (!b) return void bad('nicht auf dem Bogen-Modul');
+    const t = lapTicks(r);
+    if (t < b.curve.length / FUNKEL.pace! || t > FUNKEL.ticks[1]) bad(`Fahrt ${t} Takte`);
     if (new Set(r.path.slice(1).map(keyOf)).size !== len) bad('ein Feld doppelt');
-    // jedes Feld der Runde: Gleis der Grubenbahn mit zwei Richtungen zu den Nachbarn in der Runde
+    // Punkte der Mittellinie und feines Gleis: auf fast jedem Feld (ein Feld, über dessen Ecke der Bogen nur streift,
+    // hat keine), Schienen und Schwellen auf vielen
+    let withSpots = 0;
+    const fine = r.path.slice(0, -1).filter((p) => w.cell(...p).lane?.fine?.length).length;
     r.path.slice(0, -1).forEach((p, i) => {
-      const [prev, next] = [r.path[(i + len - 1) % len]!, r.path[i + 1]!];
+      const next = r.path[i + 1]!;
       if (Math.abs(p[0] - next[0]) + Math.abs(p[1] - next[1]) !== 1) bad(`Schritt ${i} nicht zum Nachbarfeld`);
-      const dirs = (Object.entries(DIRS) as [Dir, readonly [number, number]][])
-        .filter(([, [dx, dy]]) => [prev, next].some((q) => q[0] === p[0] + dx && q[1] === p[1] + dy))
-        .map(([d]) => d)
-        .sort()
-        .join('');
       const c = w.cell(...p);
-      if (c.ride !== 'grube' || [...(c.lane?.to ?? '')].sort().join('') !== dirs) bad(`Gleis bei ${keyOf(p)}`);
+      const spots = c.lane?.spots ?? [];
+      if (c.ride !== 'grube' || c.lane?.bent !== i) bad(`Gleis bei ${keyOf(p)}`);
+      if (spots.length) withSpots++;
+      // die Punkte über dem Feld (das letzte trägt dazu die bis zur Mitte des Sitzes)
+      if (spots.some(([x, y]) => Math.max(Math.abs(x - p[0]), Math.abs(y - p[1])) > (i === len - 1 ? 1.01 : 0.51)))
+        bad(`Punkte der Mittellinie neben ${keyOf(p)}`);
+      const at = b.curve.at(arcAt(b.arcs, i));
+      if (Math.hypot(at.x - p[0], at.y - p[1]) > 0.75) bad(`Bogen neben ${keyOf(p)}`);
     });
+    if (withSpots < len * 0.9 || fine < len * 0.9)
+      bad(`Punkte auf ${withSpots}, feines Gleis auf ${fine} von ${len} Feldern`);
   }
 
   /** Halt: Lok, Sitz, hinterer Wagen auf dem Gleis des Halts, neben dem Bahnsteig; Warteplätze und Aussteigen dort */
@@ -145,9 +182,11 @@ describe('Grubenbähnchen Funkel', () => {
     const gang = r.path.filter((p) => w.cell(...p).lane?.part === 'gang');
     if (gang.some((p) => feet.has(keyOf(p)))) bad('Gang zu Fuß erreichbar');
     if (!exits.some((p) => feet.has(keyOf(p)))) bad('Bahnsteig zu Fuß nicht erreichbar');
-    const ends = [gang[0], gang.at(-1)].filter((p) => p !== undefined);
-    if (ends.length !== 2 || ends.some((p) => !w.cell(...p).solid)) bad('Enden des Gangs nicht fest');
-    if (gang.slice(1, -1).some((p) => w.cell(...p).solid || w.cell(...p).h !== 1)) bad('Gang nicht gegraben');
+    // die Klingeltore: wo das Gleis die Schranke an den Enden des Gangs quert (#175 D3), fest für Füße
+    const ends = r.path.filter((p) => w.cell(...p).chimeGate);
+    if (ends.length < 2 || ends.some((p) => !w.cell(...p).solid)) bad('Enden des Gangs nicht fest');
+    if (gang.some((p) => !w.cell(...p).chimeGate && (w.cell(...p).solid || w.cell(...p).h !== 1)))
+      bad('Gang nicht gegraben');
     const gates = new Set(ends.map(keyOf));
     for (let y = hy - 90; y <= hy + 90; y++)
       for (let x = hx - 90; x <= hx + 90; x++) cellOf(w.cell(x, y), keyOf([x, y]), feet, gates, bad);
@@ -164,6 +203,20 @@ describe('Grubenbähnchen Funkel', () => {
   }
 
   /**
+   * Die Klingeltore auf dem Gleis (#175 D3): je Ende eins, wo das Gleis die Schranke quert, selten zwei Felder
+   * hintereinander (das zweite ein Pfosten); erst alle am Eingang, dann alle am Ausgang. Die Plätze am Ausgang
+   */
+  function gateRuns(w: World, r: RideRoute, at: { in: number; out: number }, bad: Bad): number[] {
+    const len = r.path.length - 1;
+    const of = (end: 'in' | 'out') =>
+      r.path.slice(0, len).flatMap((p, i) => (w.cell(...p).chimeGate === end ? [i] : []));
+    const [ins, outs] = [of('in'), of('out')];
+    const run = (xs: number[]) => xs.length >= 1 && xs.length <= 2 && xs.every((x, k) => !k || x === xs[k - 1]! + 1);
+    if (!run(ins) || !run(outs) || ins[0] !== at.in || outs[0] !== at.out || ins.at(-1)! >= outs[0]) bad('Tore');
+    return outs;
+  }
+
+  /**
    * Klingeltore und Glitzergang (Schritt 16): je ein Tor an den Enden des Gangs, zuerst der Eingang; das Tor am Ausgang
    * liegt direkt am Halt (höchstens 8 Felder vom Bahnsteig) und ist wie das am Eingang zu Fuß anzulaufen (kein Köder,
    * an dem man nicht ankommt); Wasserfall und Wandkristalle stehen im Gang, nie auf dem Gleis, nie zu Fuß erreichbar
@@ -171,16 +224,7 @@ describe('Grubenbähnchen Funkel', () => {
   function gatesOf(w: World, r: RideRoute, feet: ReadonlySet<string>, bad: Bad) {
     const g = gangOf(w, r);
     if (!g) return void bad('kein Glitzergang');
-    const len = r.path.length - 1;
-    const gates = r.path.slice(0, len).flatMap((p, i) => (w.cell(...p).chimeGate ? [[w.cell(...p).chimeGate, i]] : []));
-    if (
-      JSON.stringify(gates) !==
-      JSON.stringify([
-        ['in', g.gates.in],
-        ['out', g.gates.out],
-      ])
-    )
-      bad('Tore');
+    const outs = gateRuns(w, r, g.gates, bad);
     const [o, i] = [r.path[g.gates.out]!, r.path[g.gates.in]!];
     const platform: Point[] = [];
     const [hx, hy] = w.homes.hoehle.bed;
@@ -188,7 +232,7 @@ describe('Grubenbähnchen Funkel', () => {
       for (let x = hx - 30; x <= hx + 30; x++) if (w.cell(x, y).stop === 'grube') platform.push([x, y]);
     const near = Math.min(...platform.map(([x, y]) => Math.hypot(x - o[0], y - o[1])));
     if (near > 8) bad(`Tor am Ausgang ${near.toFixed(1)} Felder vom Bahnsteig`);
-    if (!feet.has(keyOf(r.path[g.gates.out + 1]!))) bad('Tor am Ausgang zu Fuß nicht anzulaufen');
+    if (!feet.has(keyOf(r.path[(outs.at(-1) ?? g.gates.out) + 1]!))) bad('Tor am Ausgang zu Fuß nicht anzulaufen');
     if (!feet.has(keyOf(r.path[g.gates.in - 1]!))) bad('Tor am Eingang zu Fuß nicht anzulaufen');
     if (Math.hypot(i[0] - o[0], i[1] - o[1]) < 20) bad('Tore zu nah beieinander');
     if (!g.fall) bad('kein Wasserfall');
@@ -287,8 +331,21 @@ describe('Grubenbähnchen Funkel', () => {
     return out;
   }
 
-  it('Strecke über die Seeds: geschlossene Runde vom Sitz zum Sitz, 15–20 s, Gleis mit Richtungen, Halt am Bahnsteig, Gang nur für Züge, Klangstein und drei Zahlensteine am Bahnsteig, kein Wohnplatz in der Schleife, der Maulwurf klopft draußen', () => {
+  it('Strecke über die Seeds: geschlossene Runde vom Sitz zum Sitz auf dem Bogen, Gleis fein, Halt am Bahnsteig, Gang nur für Züge, Klangstein und drei Zahlensteine am Bahnsteig, kein Wohnplatz in der Schleife, der Maulwurf klopft draußen', () => {
     expect(seedsFor(seedRange(1, 20)).flatMap(problems)).toEqual([]);
+  });
+
+  it('fährt im Bogen so natürlich wie der Traktor (#175 D3): Bild für Bild abgetastet, kein Haken, wenig Drehung je Bild, kein Sprung, nie zurück', () => {
+    const out: string[] = [];
+    for (const seed of seedsFor(seedRange(1, 20))) {
+      const r = funkelRoute(worldOf(seed, [HOEHLE_PACK, GRUBE_PACK], DUG), { packs: DUG })!;
+      // zwei Bilder je Takt (50 ms), dazwischen gleitet das Bild gleichmäßig
+      const ticks = lapFrames(r);
+      const frames = ticks.flatMap((p, i) => (i ? [(ticks[i - 1]! + p) / 2, p] : [p]));
+      const m = motionOf(bendFor(r)!, frames);
+      if (m.radius < 0.3 || m.turn > 0.12 || m.jump > 0.6 || m.back > 0) out.push(`Seed ${seed}: ${JSON.stringify(m)}`);
+    }
+    expect(out).toEqual([]);
   });
 
   /** Wach, ohne Tiere, die Figur auf dem Bahnsteig neben dem Sitz, mit der Richtung zu ihm */
@@ -318,7 +375,7 @@ describe('Grubenbähnchen Funkel', () => {
     const seen: number[] = [];
     let goAt = -1;
     let arriveAt = -1;
-    for (let i = 0; i < 400 && s.ride; i++) {
+    for (let i = 0; i < 600 && s.ride; i++) {
       play(TICK);
       if (s.ride?.phase === 'go' && goAt < 0) goAt = s.tick;
       if (s.ride?.phase === 'arrive' && arriveAt < 0) arriveAt = s.tick;
@@ -335,8 +392,9 @@ describe('Grubenbähnchen Funkel', () => {
     expect(what).not.toContain('feast');
     expect(what).not.toContain('tunnel'); // kein „Uh-uh“ auf der Runde
     expect(seen.every((p, i) => i === 0 || p >= seen[i - 1]!)).toBe(true); // immer vorwärts
-    expect(arriveAt - goAt).toBeGreaterThanOrEqual(150);
-    expect(arriveAt - goAt).toBeLessThanOrEqual(201);
+    // ohne feste Dauer (#175 D3): so lange, wie die Fahr-Engine über den Bogen fährt, nie schneller als ihr Tempo
+    expect(Math.abs(arriveAt - goAt - lapTicks(r))).toBeLessThanOrEqual(2);
+    expect(arriveAt - goAt).toBeGreaterThanOrEqual(bendFor(r)!.curve.length / FUNKEL.pace!);
     // ausgestiegen auf den Bahnsteig neben dem Sitz, die erste Fahrt gemerkt (gespeichert)
     expect(world.cell(s.player.x, s.player.y).stop).toBe('grube');
     expect(Math.hypot(s.player.x - r.stops.home[0], s.player.y - r.stops.home[1])).toBeLessThan(2.5);
@@ -413,13 +471,14 @@ describe('Grubenbähnchen Funkel', () => {
       let last = 0;
       let goAt = -1;
       let arriveAt = -1;
-      for (let i = 0; i < 1200 && s.ride; i++) {
+      for (let i = 0; i < 1600 && s.ride; i++) {
         play(TICK);
         if (!s.ride) break;
         if (s.ride.phase === 'go' && goAt < 0) goAt = s.tick;
         if (s.ride.phase === 'arrive' && arriveAt < 0) arriveAt = s.tick;
         if (s.ride.pos < last) wraps++;
-        else if (s.ride.phase === 'go') expect(s.ride.pos - last).toBeLessThanOrEqual(s.ride.speed + 1e-6); // nie ein Sprung
+        // nie ein Sprung: höchstens das Tempo, über ein im Bild kurzes Feld um `GAIT` schneller
+        else if (s.ride.phase === 'go') expect(s.ride.pos - last).toBeLessThanOrEqual(s.ride.speed * GAIT + 1e-6);
         last = s.ride.pos;
         if (left.at(-1) !== s.ride.laps) left.push(s.ride.laps!);
         expect(s.ride.pos).toBeLessThanOrEqual(len);
@@ -436,15 +495,15 @@ describe('Grubenbähnchen Funkel', () => {
         'arrive',
         'alight',
       ]);
-      // jede Runde 15 bis 20 s, zusammen also n-mal so lang
-      expect(arriveAt - goAt).toBeGreaterThanOrEqual(150 * n);
-      expect(arriveAt - goAt).toBeLessThanOrEqual(201 * n);
+      // jede Runde so lang wie die erste (ohne feste Dauer, #175 D3), zusammen also n-mal so lang
+      const lap = lapTicks(r);
+      expect(Math.abs(arriveAt - goAt - n * lap)).toBeLessThanOrEqual(2 * n);
       expect(world.cell(s.player.x, s.player.y).stop).toBe('grube');
       expect(lapsOf(s)).toBe(n); // die Wahl bleibt für die nächste Fahrt
       // unterwegs wird nie ausgestiegen: Ein Pfeil in der zweiten Runde winkt nur
       let t: State = { ...s0, laps: { grube: n } };
       t = step(t, world, { type: 'move', dir, fresh: true }, undefined, undefined, RULES).state;
-      for (let i = 0; i < 260; i++) t = step(t, world, TICK, undefined, undefined, RULES).state;
+      for (let i = 0; i < lap + 60; i++) t = step(t, world, TICK, undefined, undefined, RULES).state;
       expect(t.ride?.laps).toBe(n - 1);
       const waved = step(t, world, { type: 'move', dir: 'n', fresh: true }, undefined, undefined, RULES);
       expect(waved.state.ride).toBeDefined();

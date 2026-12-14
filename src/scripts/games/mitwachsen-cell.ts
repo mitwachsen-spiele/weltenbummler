@@ -226,11 +226,23 @@ export type Cell = {
 /**
  * Feld der künftigen Schleife eines Fahrzeugs in seiner Welt (`RideRoute.loop`, die Grubenbahn in der Grotte): `part`
  * offenes Gleis (`open`, begehbar), Gleis im Glitzergang (`gang`), Nachbarn des Gangs (`side`; beide bis zum Graben fester
- * Fels), Zaunkristalle zur Höhle hin (`fence`, bis dahin freier Boden); `at` Platz des Gleises in der Runde (0 am Anfang
- * des Halts, dann in Fahrtrichtung); `to` die Richtungen, in die das gebaute Gleis weiterführt (`n`, `e`, `s`, `w`, zwei;
- * setzt das Paket der Grubenbahn, sobald es baut, für sein Gleisbild)
+ * Fels), Zaunkristalle zur Höhle hin (`fence`, bis dahin freier Boden), Platz gleich neben dem offenen Gleis (`room`,
+ * eben und frei, kein Wohnplatz: Dort darf das gebaute Gleis im Bogen liegen); `at` Platz des Gleises in der Runde, wie die
+ * Grotte sie plant (rechtwinklig, 0 am Anfang des Halts, dann in Fahrtrichtung). Seit #175 Aufgabe D3 liegt das gebaute
+ * Gleis auf einem Bogen (gemeinsames Bogen-Modul, worlds/grube/mitwachsen-grube-bend.ts), das Paket der Grubenbahn setzt
+ * es, sobald es baut, auf die Felder unter dem Bogen (auch neben der geplanten Runde, dann mit `part` `open`): `bent`
+ * Platz in der gebauten Runde (0 am Sitz, dann in Fahrtrichtung), `spots` die Punkte der Mittellinie des Bogens über dem
+ * Feld (Feld-Koordinaten, Mitte eines Felds bei ganzen Zahlen, je ein Achtel Feld; daraus setzt Funkel seinen Bogen
+ * zusammen), `fine` die Quader von Schienen und Schwellen, die das Feld zeichnet (wie `Rail.fine`)
  */
-export type Lane = { ride: RideId; part: 'open' | 'gang' | 'side' | 'fence'; at?: number; to?: string };
+export type Lane = {
+  ride: RideId;
+  part: 'open' | 'gang' | 'side' | 'fence' | 'room';
+  at?: number;
+  bent?: number;
+  spots?: readonly (readonly [number, number])[];
+  fine?: readonly (readonly [number, number, number, number, 0 | 1, number?])[];
+};
 
 /**
  * Ein Stück Gleis (Paket der Bahn): `to` die Richtungen, in die es weiterführt (`n` oben, `e` rechts, `s` unten, `w`
