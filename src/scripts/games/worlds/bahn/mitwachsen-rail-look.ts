@@ -1,6 +1,7 @@
 // Aussehen des Gleises – rein, ohne DOM, gleich für 2D und 3D: Quader je Feld mit Gleis (`Cell.rail`): Holzschwellen und
-// graue Schienen als feines Modell auf dem Bogen des Gleises (seit #175 Aufgabe D2: `Rail.fine` im Raster von einem
-// Achtel Feld, mitwachsen-rail-bend.ts; auch schräg und über den Rand des Felds), roter Prellbock an den Enden der Linie und, solange der
+// graue Schienen als feines Modell auf dem Bogen des Gleises (seit #175 Aufgabe D2: `Rail.fine`, mitwachsen-rail-bend.ts;
+// seit #188 Aufgabe F2 glatt ohne Raster: Schienen als durchgehende Bänder, Schwellen als gedrehte Rechtecke; auch schräg
+// und über den Rand des Felds), roter Prellbock an den Enden der Linie und, solange der
 // Ausbau 1 ist, vor der Tür des Höhlentors; das Tunnelportal aus Stein mit Grasdach und die niedrigen Wände des oben
 // offenen Einschnitts. Was liegt, sagt der Ausbau im Spielstand (`packs.bahn.built`): 0 nichts, 1 die Lichtung bis zum
 // Prellbock, 2 die ganze Linie; solange Tok baut, läuft die Gleiswelle (`railShown`, bei reduzierter Bewegung und in 3D in
@@ -14,9 +15,11 @@
 import { BUILD, BUILD2, RAIL_COLORS } from '../../../../data/games/worlds/bahn/mitwachsen-bahn';
 import type { Fine } from '../../../../lib/games/front';
 import type { Cell, Rail } from '../../mitwachsen-cell';
+import { sheetBox } from '../../mitwachsen-sheet';
 import type { Box, DecoAt, DrawRails } from '../../mitwachsen-view';
 import { builtOf } from './mitwachsen-built';
-import { TEXEL, railTexels, type Fine as RailFine } from './mitwachsen-rail-bend';
+import { clampSheet } from '../../../../lib/games/ribbon';
+import { railSheets, type Fine as RailFine } from './mitwachsen-rail-bend';
 
 /** Quader in einem Feld, ohne Lage: x, y (nach vorn), z über dem Boden, Breite, Tiefe, Höhe, Seite, oben, Feinheit */
 type Local = readonly [number, number, number, number, number, number, string, string, Fine?];
@@ -84,7 +87,7 @@ const AXIS: Readonly<Record<string, readonly [number, number]>> = { n: [0, -1], 
 const fallbacks = new Map<string, RailFine[]>();
 /**
  * Feines Gleis eines Felds ohne `Rail.fine` (nur noch Tests und Felder von Hand): die Mittellinie aus den Richtungen
- * `to`, gerade durch die Mitte oder als Viertelbogen um eine Ecke, im selben Raster (`railTexels`), im Feld beschnitten
+ * `to`, gerade durch die Mitte oder als Viertelbogen um eine Ecke, glatt wie sonst (`railSheets`), im Feld beschnitten
  */
 function fallbackOf(to: string): RailFine[] {
   const known = fallbacks.get(to);
@@ -106,46 +109,42 @@ function fallbackOf(to: string): RailFine[] {
       pts.push([cx + 0.5 * Math.cos(t), cy + 0.5 * Math.sin(t)]);
     }
   }
-  const out = railTexels([[0, 0]], [pts], () => 0)[0]!.flatMap((f): RailFine[] => {
-    const [x0, y0] = [Math.max(0, f[0]), Math.max(0, f[1])];
-    const [x1, y1] = [Math.min(8, f[0] + f[2]), Math.min(8, f[1] + f[3])];
-    return x1 > x0 && y1 > y0 ? [[x0, y0, x1 - x0, y1 - y0, f[4]]] : [];
+  const out = railSheets(
+    [[0, 0]],
+    [pts],
+    () => 0,
+    () => false,
+  )[0]!.flatMap((f): RailFine[] => {
+    const x = clampSheet(f, 0, 0, 1);
+    const xy = x && clampSheet(x, 1, 0, 1);
+    return xy ? [xy] : [];
   });
   fallbacks.set(to, out);
   return out;
 }
 
 /**
- * Quader von Schienen und Schwellen eines Felds aus `Rail.fine` (im Raster `TEXEL`, auf dem Bogen), auf dem Boden des
+ * Glatte Stücke von Schienen und Schwellen eines Felds aus `Rail.fine` (auf dem Bogen, #188 F2), auf dem Boden des
  * Felds (Höhe `h`); `keep`: an einem Ende der Linie nur bis ein Fünftel Feld hinter die Mitte (vom Gleis her gesehen,
- * Richtung `keep` zum Gleis), dahinter steht der Prellbock
+ * Richtung `keep` zum Gleis), dahinter steht der Prellbock (dort ist das Gleis gerade: jede Ecke wird auf der Achse
+ * dorthin gezogen, `clampSheet`)
  */
 function fineBoxes(r: Rail, x: number, y: number, h: number, keep?: string): Box[] {
   const out: Box[] = [];
   const dir = keep ? AXIS[keep] : undefined;
-  for (const [c, rw, w, d, layer, dz = 0] of r.fine ?? fallbackOf(r.to)) {
-    let [bx, by, bw, bd] = [x + c * TEXEL, y + rw * TEXEL, w * TEXEL, d * TEXEL];
+  for (const f of r.fine ?? fallbackOf(r.to)) {
+    let sheet: RailFine | undefined = f;
     if (dir) {
-      // auf der Achse von `dir` beschneiden: übrig bleibt, was höchstens 0,2 hinter der Mitte liegt
-      const [mx, my] = [x + 0.5, y + 0.5];
-      if (dir[0]) {
-        const lo = dir[0] > 0 ? mx - 0.2 : -Infinity;
-        const hi = dir[0] > 0 ? Infinity : mx + 0.2;
-        const [a, b] = [Math.max(bx, lo), Math.min(bx + bw, hi)];
-        if (b - a < 1e-9) continue;
-        [bx, bw] = [a, b - a];
-      } else {
-        const lo = dir[1] > 0 ? my - 0.2 : -Infinity;
-        const hi = dir[1] > 0 ? Infinity : my + 0.2;
-        const [a, b] = [Math.max(by, lo), Math.min(by + bd, hi)];
-        if (b - a < 1e-9) continue;
-        [by, bd] = [a, b - a];
-      }
+      // auf der Achse von `dir` beschneiden: übrig bleibt, was höchstens 0,2 hinter der Mitte liegt (relativ zum Feld)
+      const axis = dir[0] ? 0 : 1;
+      const d = dir[0] || dir[1];
+      sheet = d > 0 ? clampSheet(f, axis, 0.3, Infinity) : clampSheet(f, axis, -Infinity, 0.7);
+      if (!sheet) continue;
     }
     out.push(
-      layer
-        ? [bx, by, h + dz + RAIL_Z, bw, bd, RAIL_H, ...RAIL_COLORS.rail, undefined, RAIL_FINE.rail]
-        : [bx, by, h + dz, bw, bd, RAIL_Z, ...RAIL_COLORS.sleeper, undefined, RAIL_FINE.sleeper],
+      sheet.kind
+        ? sheetBox(x, y, h + RAIL_Z, sheet.pts, RAIL_H, ...RAIL_COLORS.rail, undefined, RAIL_FINE.rail)
+        : sheetBox(x, y, h, sheet.pts, RAIL_Z, ...RAIL_COLORS.sleeper, undefined, RAIL_FINE.sleeper),
     );
   }
   return out;

@@ -63,8 +63,11 @@ export function moundAt(w: number, n: number, reduced: boolean): number | undefi
 /** Ein Stück Gleis, das der Erdhügel liegen lässt: Feld, wann er es erreicht (Index der künftigen Runde), Modell */
 type LaidRail = { at: Point; order: number; key: string; parts: readonly Part[] };
 
-/** Ein Quader des feinen Gleises im Feld als Teil eines Körpers in der Mitte des Felds (Blick nach vorn, `s`), auf dem Bett */
-const asPart = ([x, y, z, w, d, h, side, top, fine]: Local): Part => [
+/**
+ * Ein glattes Stück des feinen Gleises im Feld als Teil eines Körpers in der Mitte des Felds (Blick nach vorn, `s`: vorn
+ * ist +y, rechts −x), auf dem Bett; sein Band mit (Ecken vorn, rechts, unten relativ zum Teil)
+ */
+const asPart = ([x, y, z, w, d, h, side, top, fine, band]: Local): Part => [
   y - 0.5,
   0.5 - x - w,
   z + BED_H,
@@ -75,6 +78,7 @@ const asPart = ([x, y, z, w, d, h, side, top, fine]: Local): Part => [
   top,
   undefined,
   fine,
+  { h: band.h, pts: band.pts.flatMap((_, i, p) => (i % 3 ? [] : [p[i + 1]!, w - p[i]!, p[i + 2]!])) },
 ];
 
 /** Modell eines Stücks: ein Bett frischer Erde, darauf genau die Quader des feinen Gleises, das danach dort liegt */

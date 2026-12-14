@@ -30,7 +30,7 @@ import { builtOf } from './mitwachsen-built';
 import { clearWay, footpath, kept, key, near, settle, standable, stepsTo, walk } from './mitwachsen-ground';
 import { LETTERS, STEPS, dirOf, gridOf, trace, type Grid, type Leg } from './mitwachsen-trace';
 import { bendOnto, clean, entryWay } from './mitwachsen-rail-ground';
-import { railTexels, type Fine } from './mitwachsen-rail-bend';
+import { railSheets, type Fine } from './mitwachsen-rail-bend';
 
 export { clean } from './mitwachsen-rail-ground';
 
@@ -104,7 +104,7 @@ function gridAround(
  */
 function write(map: Map<string, Cell>, line: Line, parts: ReadonlyMap<number, Rail['part']>, built: number) {
   const { cells, buffer, spots } = line;
-  const fine: Fine[][] = railTexels(cells, spots, (x, y) => map.get(key(x, y))?.h ?? 0);
+  const fine: Fine[][] = railSheets(cells, spots, (x, y) => map.get(key(x, y))?.h ?? 0);
   const rest = Math.max(1, cells.length - 1 - buffer);
   cells.forEach((p, i) => {
     const back = i > 0 ? LETTERS[dirOf(p, cells[i - 1]!)] : '';

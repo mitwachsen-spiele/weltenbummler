@@ -111,16 +111,18 @@ describe('Funkel fein', () => {
 describe('Gleis und Bahnsteig fein', () => {
   it('Schwellen mit Holz, Schienen mit Metall, in jeder Form; auch auf dem Feld und beim Graben', () => {
     // das gebaute Gleis fein auf dem Bogen (#175 D3, `Lane.fine`): Schwellen (Schicht 0) Holz, Schienen (1) Metall
+    // seit #188 F2 glatte Stücke: eine Schwelle, zwei Schienen, die zweite eine Stufe höher
     const fine: RailBox[] = [
-      [1, 1, 6, 1, 0],
-      [2, 0, 1, 8, 1],
-      [5, 0, 1, 8, 1, 1],
+      { kind: 0, pts: [0.125, 0.125, 0, 0.125, 0.25, 0, 0.875, 0.125, 0, 0.875, 0.25, 0] },
+      { kind: 1, pts: [0.25, 0, 0, 0.375, 0, 0, 0.25, 1, 0, 0.375, 1, 0] },
+      { kind: 1, pts: [0.625, 0, 1, 0.75, 0, 1, 0.625, 1, 1, 0.75, 1, 1] },
     ];
     const cell = { h: 2, ride: 'grube', lane: { ride: 'grube', part: 'open', fine } } as unknown as Cell;
     const boxes = grubeRails(cell, 3, 4, { packs: {}, reduced: false, work: undefined })!;
     expect(boxes.map((b) => b[9]?.skin)).toEqual(['holz', 'metall', 'metall']);
     expect(boxes.every((b) => b[8] === undefined)).toBe(true);
-    expect(boxes.map((b) => b[2])).toEqual([2, 2.04, 3.04]); // auf dem Boden, Schienen auf den Schwellen, eine höher
+    expect(boxes.map((b) => +b[2].toFixed(6))).toEqual([2, 2.04, 3.04]); // auf dem Boden, Schienen auf den Schwellen, eine höher
+    expect(boxes.every((b) => b[10])).toBe(true); // als glattes Band gezeichnet (#188 F2)
     // beim Graben dieselben Quader auf einem Bett frischer Erde (mitwachsen-dig-look.ts)
     expect(laidParts(fine).slice(1).map(skinOf)).toEqual(['holz', 'metall', 'metall']);
     expect(

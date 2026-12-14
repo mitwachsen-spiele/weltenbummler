@@ -203,14 +203,18 @@ describe('Bild von Funkel', () => {
 
   it('eigenes schmales Gleis fein auf dem Bogen, in den Farben des schmalen Gleises (gegen das Gleis der Höhlenbahn prüft mitwachsen-ride-mix.test.ts)', () => {
     // seit #175 D3 gibt es kein rechtwinkliges Stück mehr: Schwellen (Schicht 0) auf dem Boden, Schienen (1) auf ihnen
+    // seit #188 F2 glatte Stücke: eine Schwelle quer, eine Schiene längs eine Stufe höher (über einem höheren Nachbarn)
     const locals = fineLocals([
-      [1, 1, 6, 1, 0],
-      [2, 0, 1, 8, 1, 1],
+      { kind: 0, pts: [0.125, 0.125, 0, 0.125, 0.25, 0, 0.875, 0.125, 0, 0.875, 0.25, 0] },
+      { kind: 1, pts: [0.25, 0, 1, 0.375, 0, 1, 0.25, 1, 1, 0.375, 1, 1] },
     ]);
-    expect(locals.map((b) => [b[0], b[1], b[2], b[3], b[4]])).toEqual([
+    expect(locals.map((b) => [b[0], b[1], b[2], b[3], b[4]].map((v) => +v.toFixed(6)))).toEqual([
       [0.125, 0.125, 0, 0.75, 0.125],
       [0.25, 0, 1.04, 0.125, 1],
     ]);
+    // das Band liegt im Quader (Ecken relativ), mit der Dicke einer Schwelle und einer Schiene
+    expect(locals.map((b) => b[9].h)).toEqual([0.04, 0.05]);
+    expect(locals[1]![9].pts.slice(0, 3)).toEqual([0, 0, 0]);
     expect(new Set(locals.flatMap((b) => [b[6], b[7]]))).toEqual(new Set([...GRUBE_RAIL.sleeper, ...GRUBE_RAIL.rail]));
     // das gebaute Gleis fein auf dem Bogen (#175 D3): fast jedes Feld der Runde zeichnet Schienen und Schwellen (ein Feld,
     // über dessen Ecke der Bogen nur streift, zeichnen die Nachbarn mit), in den Farben des schmalen Gleises; daneben nichts

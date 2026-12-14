@@ -14,7 +14,7 @@
 
 import { LAST_BEND, bendLine, capsOf, nearestOf, type Faults } from '../../../../lib/games/bend';
 import { roundPath, spreadArcs, type Curve, type Spot } from '../../../../lib/games/curve';
-import { TEXEL, along, railMarks, railTexels, type Fine, type RailGauge } from '../../../../lib/games/rail-fine';
+import { TEXEL, along, railMarks, railSheets, type Fine, type RailGauge } from '../../../../lib/games/rail-fine';
 import type { Point } from '../../../../data/games/mitwachsen';
 
 /**
@@ -125,7 +125,7 @@ export function bendLoop(g: readonly Point[], ground: LoopGround): LoopLay | und
   // Feld davor, so liegt jeder Punkt der Mittellinie genau einmal in der Reihe
   const cells = path.slice(0, -1);
   const own = [...spots.slice(0, -2), [...spots.at(-2)!, ...spots.at(-1)!]];
-  const fine = railTexels(
+  const fine = railSheets(
     cells,
     own,
     (x, y) => ground.h(x, y),
@@ -150,7 +150,7 @@ export function stairLoop(g: readonly Point[], ground: Pick<LoopGround, 'h' | 'f
   return {
     path,
     spots,
-    fine: railTexels(
+    fine: railSheets(
       cells,
       spots,
       (x, y) => ground.h(x, y),

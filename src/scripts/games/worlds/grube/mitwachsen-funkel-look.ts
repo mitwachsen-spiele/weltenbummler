@@ -14,7 +14,8 @@ import type { Dir, Fine } from '../../../../lib/games/front';
 import { arcAt, type Curve } from '../../../../lib/games/curve';
 import { PER, faceAt, faces } from '../../../../lib/games/facing';
 import { bendFor } from '../../../../lib/games/bend';
-import { TEXEL, type Fine as RailBox } from '../../../../lib/games/rail-fine';
+import type { Fine as RailBox } from '../../../../lib/games/rail-fine';
+import { bounds, type Ribbon } from '../../../../lib/games/ribbon';
 import type { Point } from '../../../../data/games/mitwachsen';
 import {
   GRUBE_RAIL,
@@ -172,25 +173,30 @@ export function funkelBodies(state: State, world: World, at: RideAt, rang = -Inf
 
 // ---------- Gleis ----------
 
-/** Quader in einem Feld, ohne Lage: x, y ab der Ecke des Felds, z über dem Boden, Breite, Tiefe, Höhe, Seite, oben, Feinheit */
-export type Local = readonly [number, number, number, number, number, number, string, string, Fine];
+/**
+ * Quader in einem Feld, ohne Lage: x, y ab der Ecke des Felds, z über dem Boden, Breite, Tiefe, Höhe, Seite, oben,
+ * Feinheit, dazu das glatte Band, das er umschließt (#188 F2, Ecken relativ zu x, y, z)
+ */
+export type Local = readonly [number, number, number, number, number, number, string, string, Fine, Ribbon];
 /** Höhe einer Schwelle und einer Schiene auf den Schwellen */
 const [Z, RAIL_H] = [0.04, 0.05];
 /** Fein: Schwellen mit Maserung (Holz, in ihrer Farbe aus Schiefer), Schienen gebürstet (Metall) */
 const [WOOD, METAL]: readonly [Fine, Fine] = [{ skin: 'holz' }, { skin: 'metall' }];
 
 /**
- * Die Quader des feinen Gleises eines Felds (`Lane.fine`, #175 Aufgabe D3) im Feld: Schwellen (Schicht 0) auf dem Boden,
- * Schienen (Schicht 1) auf den Schwellen, im Raster von einem Achtel Feld, auch schräg und über den Rand des Felds; über
- * einem Nachbarn anderer Höhe um so viel höher. Für das gebaute Gleis (`grubeRails`) und für das Gleis, das der Maulwurf
- * beim Graben hinter sich liegen lässt (mitwachsen-dig-look.ts): Es liegt schon genau so wie danach
+ * Die glatten Stücke des feinen Gleises eines Felds (`Lane.fine`, #175 Aufgabe D3, seit #188 Aufgabe F2 ohne Raster) im
+ * Feld: Schwellen (Schicht 0) auf dem Boden, Schienen (Schicht 1) als Bänder auf den Schwellen, genau auf dem Bogen, auch
+ * schräg und über den Rand des Felds; über einem Nachbarn anderer Höhe um so viel höher. Für das gebaute Gleis
+ * (`grubeRails`) und für das Gleis, das der Maulwurf beim Graben hinter sich liegen lässt (mitwachsen-dig-look.ts): Es
+ * liegt schon genau so wie danach
  */
 export function fineLocals(fine: readonly RailBox[]): Local[] {
-  return fine.map(([col, row, w, d, layer, dz = 0]): Local => {
-    const [bx, by, bw, bd] = [col * TEXEL, row * TEXEL, w * TEXEL, d * TEXEL];
-    return layer
-      ? [bx, by, dz + Z, bw, bd, RAIL_H, ...GRUBE_RAIL.rail, METAL]
-      : [bx, by, dz, bw, bd, Z, ...GRUBE_RAIL.sleeper, WOOD];
+  return fine.map(({ kind, pts }): Local => {
+    const { lo, size, rel } = bounds(pts);
+    const h = kind ? RAIL_H : Z;
+    const z = lo[2] + (kind ? Z : 0);
+    const [side, top] = kind ? GRUBE_RAIL.rail : GRUBE_RAIL.sleeper;
+    return [lo[0], lo[1], z, size[0], size[1], size[2] + h, side, top, kind ? METAL : WOOD, { pts: rel, h }];
   });
 }
 
@@ -201,7 +207,7 @@ export function fineLocals(fine: readonly RailBox[]): Local[] {
 export const grubeRails: DrawRails = (c: Cell, x: number, y: number) => {
   const fine = c.ride === FUNKEL.id ? c.lane?.fine : undefined;
   if (!fine) return null;
-  return fineLocals(fine).map(([bx, by, bz, w, d, h, side, top, skin]): Box => [
+  return fineLocals(fine).map(([bx, by, bz, w, d, h, side, top, skin, band]): Box => [
     x + bx,
     y + by,
     c.h + bz,
@@ -212,6 +218,7 @@ export const grubeRails: DrawRails = (c: Cell, x: number, y: number) => {
     top,
     undefined,
     skin,
+    band,
   ]);
 };
 
