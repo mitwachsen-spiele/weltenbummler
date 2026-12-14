@@ -15,6 +15,7 @@ import type { Box } from '../../mitwachsen-view';
 import { canStep, standHeight, type World } from '../../mitwachsen-world';
 import { FAHRT_PACK, WALD_PACK, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { DIRS, projection, type Dir } from '../../../../lib/games/front';
+import { heightOn } from '../../../../lib/games/ribbon';
 import { KRONE, kroneRoute, stonesIn } from './mitwachsen-gondel';
 import { KRONE_ID, gondelBodies } from './mitwachsen-gondel-look';
 import { bare, placeGondel } from './mitwachsen-gondel-place';
@@ -56,9 +57,6 @@ function boxDist(b: Box, x: number, y: number, z: number): number {
 const nearest = (boxes: readonly Box[], x: number, y: number, z: number) =>
   Math.min(...boxes.map((b) => boxDist(b, x, y, z)));
 
-/** So weit liegt ein Punkt des Seils höchstens neben seinen Quadern: das Raster rundet je Achse um ein halbes */
-const SNAP = Math.hypot(GRID / 2 - THICK / 2, GRID / 2 - THICK / 2, GRID / 2 - THICK / 2) + 1e-9;
-
 /** Rot überwiegt Grün nie deutlich; kein Gold (das Zeichen „noch nicht gefahren“ trägt nur der Hut) */
 const notRed = (hex: string) => parseInt(hex.slice(1, 3), 16) - parseInt(hex.slice(3, 5), 16) < 60;
 
@@ -68,19 +66,30 @@ describe('Seil der Eichelgondel: durchgehend rund um die Runde', () => {
     const r = kroneRoute(w)!;
     const len = r.path.length - 1;
     const boxes = ropeBoxes(w);
-    // gemessen 541 bis 545 Quader für gut 100 Felder Runde: billig, je Welt einmal gebaut
-    expect(boxes.length).toBeGreaterThan(300);
-    expect(boxes.length).toBeLessThan(800);
+    // seit #188 F2 glatte Stücke, je Feld der Runde etwa eins (bis F1 gemessen 541 bis 545 Quader im Raster): billig,
+    // je Welt einmal gebaut
+    expect(boxes.length).toBeGreaterThan(len * 0.8);
+    expect(boxes.length).toBeLessThan(len * 3);
     const bad: string[] = [];
     for (let i = 0; i <= len * 20; i++) {
       const a = ropeAt(w, i / 20)!;
-      if (nearest(boxes, a.x, a.y, a.z) > SNAP) bad.push(`${(i / 20).toFixed(2)}`);
+      if (nearest(boxes, a.x, a.y, a.z) > 1e-9) bad.push(`${(i / 20).toFixed(2)}`);
+      // genau auf dem Band: waagerecht darauf, in der Höhe in seiner Dicke (ohne Raster)
+      const on = boxes.some((q) => {
+        const z = q[10] && heightOn(q[10].pts, a.x - q[0], a.y - q[1]);
+        return z !== undefined && Math.abs(q[2] + z + q[10]!.h / 2 - a.z) < q[10]!.h / 2;
+      });
+      if (!on) bad.push(`neben dem Band bei ${(i / 20).toFixed(2)}`);
     }
     expect(bad).toEqual([]);
     const [a, b] = [ropeAt(w, 0)!, ropeAt(w, len)!];
     expect(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)).toBeLessThan(1e-9);
-    // dünn: jeder Quader höchstens `THICK` dick in zwei Achsen
-    for (const q of boxes) expect([q[3], q[4], q[5]].filter((d) => d > THICK + 1e-9).length).toBeLessThanOrEqual(1);
+    // dünn: jedes Band `THICK` breit, höchstens doppelt so dick
+    for (const q of boxes) {
+      const p = q[10]!.pts;
+      expect(Math.hypot(p[3]! - p[0]!, p[4]! - p[1]!)).toBeCloseTo(THICK, 9);
+      expect(q[10]!.h).toBeLessThanOrEqual(2 * THICK + 1e-9);
+    }
   });
 
   it.each(SEEDS)('Seed %i: ohne Lücke: die Quader hängen Ecke an Ecke aneinander, eine einzige Kette', (seed) => {
