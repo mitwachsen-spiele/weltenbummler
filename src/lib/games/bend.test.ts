@@ -16,6 +16,7 @@ import {
   bendFor,
   bendLine,
   boxOf,
+  capsOf,
   hitchAt,
   leadAt,
   liftBend,
@@ -165,6 +166,34 @@ describe('smoothLine und bendLine: die Treppe als Bogen', () => {
     expect(gap(pinned.curve)).toBeLessThan(0.6);
   });
 
+  it('capsOf: Fenster 0 auf festen Punkten, daneben je zwei Punkte eins mehr, höchstens WINDOW', () => {
+    const caps = capsOf(30, (i) => i < 5 || i >= 28);
+    expect(caps.slice(0, 5)).toEqual([0, 0, 0, 0, 0]);
+    expect(caps.slice(5, 9)).toEqual([0.5, 1, 1.5, 2]);
+    expect(caps.slice(26)).toEqual([1, 0.5, 0, 0]);
+    expect(Math.max(...caps)).toBeLessThanOrEqual(WINDOW);
+    expect(capsOf(40, () => false).every((c) => c === WINDOW)).toBe(true);
+    expect(capsOf(10, () => true, 1)).toEqual(Array.from({ length: 10 }, () => 0));
+  });
+
+  it('cap: Auf festen geraden Stücken bleibt die Linie genau auf der Treppe (dort beginnt der Bogen erst danach)', () => {
+    // Ecke bei (20, 0); die ersten 10 und die letzten 6 Punkte fest
+    const g = corner(20, 20);
+    const laid = bendLine(
+      g,
+      () => [],
+      undefined,
+      capsOf(g.length, (i) => i < 10 || i >= g.length - 6),
+    )!;
+    for (let s = 0; s <= 9; s += 0.25) expect(Math.abs(laid.curve.at(s).y)).toBeLessThan(1e-9);
+    const end = laid.curve.at(laid.curve.length - 2);
+    expect(Math.abs(end.x - 20)).toBeLessThan(1e-9);
+    // ohne die festen Stücke löst sich die Linie schon früher von der Treppe
+    const free = bendLine(g, () => [])!;
+    expect(Math.abs(free.curve.at(9).y)).toBeGreaterThan(1e-3);
+    expect(laid.path.slice(0, 10)).toEqual(g.slice(0, 10));
+  });
+
   it('geht es nirgends, undefined; erst danach werden die Ecken enger', () => {
     let last = 0;
     expect(
@@ -250,6 +279,10 @@ describe('Tempo in Kurven: turnAt, tightest, sharpAt, paced', () => {
     expect(at.every((i) => Math.abs(i - 20) < 5)).toBe(true);
     expect(sharpAt(wide, cellsAlong(wide).arcs)).toEqual([]);
     expect(sharpAt(tight, arcs, 1.05).length).toBeGreaterThanOrEqual(at.length);
+    // eigene Grenze statt `WIDE`: nur noch Bögen enger als 1 Feld (die Höhlenbahn nimmt 2)
+    expect(sharpAt(tight, arcs, 0, 1)).toEqual([]);
+    expect(sharpAt(tight, arcs, 0, 2).length).toBeGreaterThan(0);
+    expect(sharpAt(tight, arcs, 0, 2).length).toBeLessThanOrEqual(at.length);
   });
 
   it('paced: gerade gleich der Länge, in engen Kurven gestreckt, so dreht es je Bild höchstens um TURN', () => {

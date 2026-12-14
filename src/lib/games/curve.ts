@@ -183,13 +183,21 @@ export function cellsAlong(curve: Curve): { path: [number, number][]; arcs: numb
     path.push([x, y]);
     span.push([s, s]);
   }
-  const n = path.length - 1;
-  const mids = span.map(([a, b]) => (a + b) / 2);
+  return { path, arcs: spreadArcs(span, curve.length) };
+}
+
+/**
+ * Je Feld die Stelle auf dem Bogen (wie `cellsAlong`): aus der Strecke `spans` (von, bis; Bogenlänge), die der Bogen
+ * über jedem Feld führt, deren Mitte, zweimal über `SPREAD` Felder je Seite gemittelt, am Start 0 und am Ziel `length`
+ */
+export function spreadArcs(spans: readonly (readonly [number, number])[], length: number): number[] {
+  const n = spans.length - 1;
+  const mids = spans.map(([a, b]) => (a + b) / 2);
   mids[0] = 0;
-  mids[n] = curve.length;
+  mids[n] = length;
   const arcs = n < 1 ? mids : smooth(smooth(mids, SPREAD), SPREAD);
-  if (n >= 1) [arcs[0], arcs[n]] = [0, curve.length];
-  return { path, arcs };
+  if (n >= 1) [arcs[0], arcs[n]] = [0, length];
+  return arcs;
 }
 
 /** Gleitendes Mittel über `h` Werte je Seite; jenseits der Enden punktgespiegelt (die Enden bleiben, wo sie sind) */

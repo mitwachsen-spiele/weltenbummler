@@ -168,11 +168,20 @@ export type Faults = (pts: readonly Spot[], curve: Curve, path: readonly Square[
  * `WINDOW`), zu Bögen gerundet (`BEND`) und auf Felder gelegt (`cellsAlong`). Wo `faults` eine Stelle meldet oder die
  * Felder nicht genau an den Enden der Treppe beginnen und enden, wird das Fenster dort Schritt für Schritt (`STEP`)
  * schmaler (bis auf die Treppe selbst), zuletzt werden die Ecken enger (`LAST_BEND`). `pin`: Um diesen Punkt ist das
- * Fenster schmal (je zwei Punkte eins mehr), dort bleibt die Linie auf der Treppe. Undefined, wenn es nicht geht
+ * Fenster schmal (je zwei Punkte eins mehr), dort bleibt die Linie auf der Treppe. `cap`: je Punkt das breiteste
+ * Fenster (0: Die Linie bleibt dort genau auf der Treppe, etwa auf einem festen geraden Stück wie dem Gleis eines
+ * Bahnsteigs, `capsOf`). Undefined, wenn es nicht geht
  */
-export function bendLine(g: readonly Square[], faults: Faults, pin?: number): Laid | undefined {
+export function bendLine(
+  g: readonly Square[],
+  faults: Faults,
+  pin?: number,
+  cap?: readonly number[],
+): Laid | undefined {
   const levels = Array.from({ length: WINDOW + 1 }, (_, w) => smoothLine(g, w));
-  const win = g.map((_, i) => (pin === undefined ? WINDOW : Math.min(WINDOW, Math.abs(i - pin) / 2)));
+  const win = g.map((_, i) =>
+    Math.max(0, Math.min(WINDOW, pin === undefined ? WINDOW : Math.abs(i - pin) / 2, cap?.[i] ?? WINDOW)),
+  );
   const same = (a: Square, b: Square) => a[0] === b[0] && a[1] === b[1];
   let radius = BEND;
   for (;;) {
@@ -195,6 +204,17 @@ export function bendLine(g: readonly Square[], faults: Faults, pin?: number): La
     if (radius <= LAST_BEND) return undefined;
     radius = LAST_BEND; // schon überall so schmal wie nötig: die Ecken enger runden
   }
+}
+
+/**
+ * Breiteste Fenster je Punkt einer Treppe aus `n` Punkten (für `bendLine`), deren Punkte `fixed` fest liegen sollen
+ * (etwa gerade Stücke an Bahnsteigen): dort 0, daneben je `1 / rate` Punkte eins mehr, so löst sich die Linie weich
+ */
+export function capsOf(n: number, fixed: (i: number) => boolean, rate = 0.5): number[] {
+  const far = Array.from({ length: n }, (_, i) => (fixed(i) ? 0 : Infinity));
+  for (let i = 1; i < n; i++) far[i] = Math.min(far[i]!, far[i - 1]! + 1);
+  for (let i = n - 2; i >= 0; i--) far[i] = Math.min(far[i]!, far[i + 1]! + 1);
+  return far.map((d) => Math.min(WINDOW, d * rate));
 }
 
 /**
@@ -251,11 +271,11 @@ export function tightest(c: Curve): number {
 }
 
 /**
- * Enge Kurven (Halbmesser unter `WIDE`) als Fortschritt auf der Strecke: jedes Feld, auf dem der Bogen dort liegt, auch
- * `hitch` davor und dahinter (dort dreht das Zugfahrzeug vor dem Anhänger), je zwei Felder eine Stelle; so bleibt es
- * durch die ganze Kurve langsam (`dip` nimmt die langsamste Stelle)
+ * Enge Kurven (Halbmesser unter `wide`, sonst `WIDE`) als Fortschritt auf der Strecke: jedes Feld, auf dem der Bogen
+ * dort liegt, auch `hitch` davor und dahinter (dort dreht das Zugfahrzeug vor dem Anhänger), je zwei Felder eine Stelle;
+ * so bleibt es durch die ganze Kurve langsam (`dip` nimmt die langsamste Stelle)
  */
-export function sharpAt(c: Curve, arcs: readonly number[], hitch = 0): number[] {
+export function sharpAt(c: Curve, arcs: readonly number[], hitch = 0, wide = WIDE): number[] {
   const index = (s: number) => {
     let i = 0;
     while (i + 1 < arcs.length && arcs[i + 1]! <= s) i++;
@@ -263,7 +283,7 @@ export function sharpAt(c: Curve, arcs: readonly number[], hitch = 0): number[] 
   };
   const tight = new Set<number>();
   for (let s = SPAN; s <= c.length; s += 0.1)
-    if (turnAt(c, s) > SPAN / WIDE)
+    if (turnAt(c, s) > SPAN / wide)
       for (const d of [-hitch, 0, hitch]) tight.add(index(Math.max(0, Math.min(c.length, s + d))));
   const out: number[] = [];
   for (const i of [...tight].sort((a, b) => a - b)) if (!out.length || i - out.at(-1)! >= 2) out.push(i);
