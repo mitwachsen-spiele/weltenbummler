@@ -4,6 +4,7 @@
 // Glitzerwelle leuchten; Kristallkrümel im Erdhügel leuchten. Zusatzteile stecken in nichts und bleiben am Modell.
 import { describe, expect, it } from 'vitest';
 import type { Part } from '../../../../lib/games/front';
+import type { Fine as RailBox } from '../../../../lib/games/rail-fine';
 import { MOUND_PARTS, DIG_COLORS } from '../../../../data/games/worlds/grube/mitwachsen-dig-model';
 import {
   FENCE_CRYSTAL,
@@ -21,7 +22,7 @@ import {
   gateParts,
 } from '../../../../data/games/worlds/grube/mitwachsen-gang-model';
 import { laidParts } from './mitwachsen-dig-look';
-import { grubeRails, railShape } from './mitwachsen-funkel-look';
+import { grubeRails } from './mitwachsen-funkel-look';
 import type { Cell } from '../../mitwachsen-cell';
 
 const halos = (parts: readonly Part[]) => parts.filter((p) => p[9]?.halo);
@@ -109,14 +110,8 @@ describe('Funkel fein', () => {
 
 describe('Gleis und Bahnsteig fein', () => {
   it('Schwellen mit Holz, Schienen mit Metall, in jeder Form; auch auf dem Feld und beim Graben', () => {
-    for (const to of ['ns', 'ew', 'en', 'es', 'sw', 'nw']) {
-      const shape = railShape(to)!;
-      expect(shape.every((b) => (b[2] === 0 ? b[8].skin === 'holz' : b[8].skin === 'metall'))).toBe(true);
-      const laid = laidParts(to)!;
-      expect(laid.slice(1).map(skinOf)).toEqual(shape.map((b) => b[8].skin));
-    }
     // das gebaute Gleis fein auf dem Bogen (#175 D3, `Lane.fine`): Schwellen (Schicht 0) Holz, Schienen (1) Metall
-    const fine = [
+    const fine: RailBox[] = [
       [1, 1, 6, 1, 0],
       [2, 0, 1, 8, 1],
       [5, 0, 1, 8, 1, 1],
@@ -126,6 +121,8 @@ describe('Gleis und Bahnsteig fein', () => {
     expect(boxes.map((b) => b[9]?.skin)).toEqual(['holz', 'metall', 'metall']);
     expect(boxes.every((b) => b[8] === undefined)).toBe(true);
     expect(boxes.map((b) => b[2])).toEqual([2, 2.04, 3.04]); // auf dem Boden, Schienen auf den Schwellen, eine höher
+    // beim Graben dieselben Quader auf einem Bett frischer Erde (mitwachsen-dig-look.ts)
+    expect(laidParts(fine).slice(1).map(skinOf)).toEqual(['holz', 'metall', 'metall']);
     expect(
       grubeRails({ ...cell, lane: { ride: 'grube', part: 'open' } }, 3, 4, { packs: {}, reduced: false }),
     ).toBeNull();

@@ -22,9 +22,10 @@ import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import type { StoryId } from '../../../../data/games/mitwachsen-stories';
 import { FENCE_CRYSTAL } from '../../../../data/games/worlds/grube/mitwachsen-funkel-model';
 import { SLOW_WIDTH, paced, rememberBend, sharpAt } from '../../../../lib/games/bend';
+import type { Fine as RailBox } from '../../../../lib/games/rail-fine';
 import type { Cell } from '../../mitwachsen-cell';
 import type { Laid, WorldRules } from '../../mitwachsen-pack-types';
-import { rank, stageOf, withRidden } from '../../mitwachsen-ride-save';
+import { rank, stageOf, withRide, withRidden } from '../../mitwachsen-ride-save';
 import { MAX_LAPS, lapsIn, type RideRoute, type Rider, type Vehicle } from '../../mitwachsen-rider';
 import type { World } from '../../mitwachsen-world';
 import { bendLoop, spotsCurve, stairLoop, type LoopGround, type LoopLay } from './mitwachsen-grube-bend';
@@ -348,6 +349,41 @@ export function laneOf(world: World): readonly Point[] {
   if (!world.spotsOf('hoehle').length) return [];
   let found = lanes.get(world);
   if (!found) lanes.set(world, (found = trackOf(world, false)));
+  return found;
+}
+
+/** Ein Feld des Gleises, wie es nach dem Graben liegen wird (`plannedBent`): Platz, feines Gleis darauf */
+export type PlannedRail = { at: Point; fine: readonly RailBox[] };
+/** So viele Felder um die künftige Runde nimmt `plannedBent` mit: Schranke, Zaun, Bahnsteig und alles unter den Schienen */
+const PLAN_MARGIN = 6;
+const plans = new WeakMap<World, readonly PlannedRail[]>();
+
+/**
+ * Das Gleis auf dem Bogen, wie es nach dem Graben liegen wird, schon in der Welt vor dem Graben (für das Gleis, das der
+ * Maulwurf hinter sich liegen lässt, mitwachsen-dig-look.ts): `layGrube` auf einer Kopie der Felder um die künftige
+ * Runde, als wäre der Gang gegraben (Stufe `bereit`). Das ist deterministisch je Welt und liegt genau wie danach. In
+ * Reihe vom Sitz an (`Lane.bent`); leer ohne Grotte oder vor dem Graben ohne Runde. Je Welt einmal
+ */
+export function plannedBent(world: World): readonly PlannedRail[] {
+  const known = plans.get(world);
+  if (known) return known;
+  const lane = laneOf(world);
+  const out: PlannedRail[] = [];
+  if (lane.length) {
+    const xs = lane.map(([x]) => x);
+    const ys = lane.map(([, y]) => y);
+    const map = new Map<string, Cell>();
+    for (let y = Math.min(...ys) - PLAN_MARGIN; y <= Math.max(...ys) + PLAN_MARGIN; y++)
+      for (let x = Math.min(...xs) - PLAN_MARGIN; x <= Math.max(...xs) + PLAN_MARGIN; x++)
+        map.set(key(x, y), world.cell(x, y));
+    layGrube({ seed: world.seed, map, gates: new Map(), beds: new Map(), packs: withRide({}, FUNKEL.id, 'bereit') });
+    for (const [k, c] of map) {
+      const i = c.ride === FUNKEL.id ? c.lane?.bent : undefined;
+      if (i !== undefined) out[i] = { at: k.split(',').map(Number) as unknown as Point, fine: c.lane?.fine ?? [] };
+    }
+  }
+  const found = out.filter(Boolean);
+  plans.set(world, found);
   return found;
 }
 

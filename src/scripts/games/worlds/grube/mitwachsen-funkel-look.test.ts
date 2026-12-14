@@ -30,8 +30,8 @@ import {
   funkelScores,
   grubeRails,
   haltBodies,
+  fineLocals,
   lapScore,
-  railShape,
 } from './mitwachsen-funkel-look';
 import { pack } from './index';
 import { bendFor } from '../../../../lib/games/bend';
@@ -201,21 +201,17 @@ describe('Bild von Funkel', () => {
     expect(funkelBodies(inCave(), world, AT).every((b) => b.yaw === undefined)).toBe(true);
   });
 
-  it('eigenes schmales Gleis: gerade und Kurven in allen Richtungen, im Feld (die Farben gegen das Gleis der Höhlenbahn prüft mitwachsen-ride-mix.test.ts)', () => {
-    for (const to of ['ns', 'ew', 'ne', 'es', 'sw', 'wn']) {
-      const shape = railShape(to)!;
-      expect(shape.length).toBeGreaterThan(3);
-      for (const [x, y, , w, d] of shape) {
-        expect(x).toBeGreaterThanOrEqual(-1e-9);
-        expect(y).toBeGreaterThanOrEqual(-1e-9);
-        expect(x + w).toBeLessThanOrEqual(1 + 1e-9);
-        expect(y + d).toBeLessThanOrEqual(1 + 1e-9);
-      }
-    }
-    expect(railShape('nn')).toBeUndefined();
-    expect(new Set(railShape('ns')!.flatMap((b) => [b[6], b[7]]))).toEqual(
-      new Set([...GRUBE_RAIL.sleeper, ...GRUBE_RAIL.rail]),
-    );
+  it('eigenes schmales Gleis fein auf dem Bogen, in den Farben des schmalen Gleises (gegen das Gleis der Höhlenbahn prüft mitwachsen-ride-mix.test.ts)', () => {
+    // seit #175 D3 gibt es kein rechtwinkliges Stück mehr: Schwellen (Schicht 0) auf dem Boden, Schienen (1) auf ihnen
+    const locals = fineLocals([
+      [1, 1, 6, 1, 0],
+      [2, 0, 1, 8, 1, 1],
+    ]);
+    expect(locals.map((b) => [b[0], b[1], b[2], b[3], b[4]])).toEqual([
+      [0.125, 0.125, 0, 0.75, 0.125],
+      [0.25, 0, 1.04, 0.125, 1],
+    ]);
+    expect(new Set(locals.flatMap((b) => [b[6], b[7]]))).toEqual(new Set([...GRUBE_RAIL.sleeper, ...GRUBE_RAIL.rail]));
     // das gebaute Gleis fein auf dem Bogen (#175 D3): fast jedes Feld der Runde zeichnet Schienen und Schwellen (ein Feld,
     // über dessen Ecke der Bogen nur streift, zeichnen die Nachbarn mit), in den Farben des schmalen Gleises; daneben nichts
     const at = { packs: DUG, reduced: false };

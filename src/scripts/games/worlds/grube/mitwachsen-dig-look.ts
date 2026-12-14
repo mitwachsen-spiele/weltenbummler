@@ -4,8 +4,9 @@
 // Gangs auf seiner Oberkante); er glimmt ein wenig (`beacon`: kleines Loch der Dunkelmaske mitten auf ihm, ohne
 // Grenze der Entfernung zur Figur), damit man ihn im Dunkel sieht. Er startet und endet langsam (am Halt, wo das Kind
 // zusieht) und ist in der Mitte der Runde schnell (`moundAt`); hinter ihm bleibt Stück für Stück liegen, was er baut
-// (`laidBodies`, Issue 14): auf der offenen Strecke das schmale Gleis auf frischer Erde, auf dem Fels des Gangs
-// Glitzerkrümel, bis zum Augenblick `pop`, dann liegt das echte Gleis in der Welt. Bei
+// (`laidBodies`, Issue 14): auf der offenen Strecke das schmale Gleis auf frischer Erde, seit #175 Aufgabe D3 genau so
+// fein im Bogen, wie es danach liegt (`plannedBent`), auf dem Fels des Gangs Glitzerkrümel, bis zum Augenblick `pop`,
+// dann liegt das echte Gleis in der Welt (ohne Sprung: dieselben Quader, nur das Erdbett fällt weg). Bei
 // reduzierter Bewegung steht er in drei festen Bildern, statt zu gleiten. Töne, alle in der C-Pentatonik und über C5:
 // Der Maulwurf klopft dreimal leise, die Erde brummelt dreimal weich hinab, der Gang geht auf und seine Klingeltore singen
 // hinauf wie beim Durchfahren, Funkel kommt an seinem Halt an (sein Signal abwärts). Funkel rollt dabei aus dem Gang an
@@ -22,15 +23,15 @@ import {
   DIG_SEEN,
   MOUND_PARTS,
 } from '../../../../data/games/worlds/grube/mitwachsen-dig-model';
-import { DIRS, type Dir, type Part } from '../../../../lib/games/front';
+import type { Part } from '../../../../lib/games/front';
 import type { HeraldEvent } from '../../mitwachsen-herald';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import { RULE_TICK_MS } from '../../mitwachsen-turn-pace';
 import type { Scored } from '../../sfx';
-import { laneOf } from './mitwachsen-funkel';
-import { railShape } from './mitwachsen-funkel-look';
+import { SEAT, laneOf, plannedBent } from './mitwachsen-funkel';
+import { fineLocals, type Local } from './mitwachsen-funkel-look';
 import { gateScore } from './mitwachsen-gang-look';
 import { digAt } from './mitwachsen-dig';
 
@@ -59,71 +60,101 @@ export function moundAt(w: number, n: number, reduced: boolean): number | undefi
   return ((k + 0.5) / MOUND_STAGES) * n;
 }
 
-/** Richtung von `a` zum Nachbarfeld `b` als Buchstabe (leer, wenn sie nicht nebeneinander liegen) */
-const dirOf = (a: Point, b: Point) =>
-  (Object.keys(DIRS) as Dir[]).find((d) => a[0] + DIRS[d][0] === b[0] && a[1] + DIRS[d][1] === b[1]) ?? '';
+/** Ein Stück Gleis, das der Erdhügel liegen lässt: Feld, wann er es erreicht (Index der künftigen Runde), Modell */
+type LaidRail = { at: Point; order: number; key: string; parts: readonly Part[] };
 
-const beds = new Map<string, readonly Part[]>();
+/** Ein Quader des feinen Gleises im Feld als Teil eines Körpers in der Mitte des Felds (Blick nach vorn, `s`), auf dem Bett */
+const asPart = ([x, y, z, w, d, h, side, top, fine]: Local): Part => [
+  y - 0.5,
+  0.5 - x - w,
+  z + BED_H,
+  d,
+  w,
+  h,
+  side,
+  top,
+  undefined,
+  fine,
+];
+
+/** Modell eines Stücks: ein Bett frischer Erde, darauf genau die Quader des feinen Gleises, das danach dort liegt */
+export const laidParts = (fine: Parameters<typeof fineLocals>[0]): readonly Part[] => [
+  BED_PART,
+  ...fineLocals(fine).map(asPart),
+];
+
+let plansMade = 0;
+const laidRails = new WeakMap<World, readonly LaidRail[]>();
 /**
- * Ein Stück wachsendes Gleis für die Richtungen `to` als Modell (Blick nach vorn, `s`): dieselben Quader wie das echte
- * Gleis (`railShape`), auf einem Bett frischer Erde. Undefined, wenn die Richtungen kein Gleis ergeben
+ * Die Stücke Gleis, die der Erdhügel liegen lässt (#175 Aufgabe D3): je Feld des Gleises, wie es nach dem Graben auf dem
+ * Bogen liegt (`plannedBent`), auf offenem Boden (auf dem Fels des Gangs liegen Krümel), mit genau seinen feinen
+ * Quadern. Wann der Hügel ein Feld erreicht (`order`): der Index des nächsten Felds der künftigen Runde (`lane`, ab dem
+ * ersten Feld des Halts), gesucht nah an der Stelle, die dem Feld auf dem Bogen entspricht. `key` je Feld und Welt: Das
+ * gibt es einmal je Spielstand (der Gang wird nur einmal gegraben). Je Welt einmal
  */
-export function laidParts(to: string): readonly Part[] | undefined {
-  const known = beds.get(to);
+export function laidRailsOf(world: World, lane: readonly Point[]): readonly LaidRail[] {
+  const known = laidRails.get(world);
   if (known) return known;
-  const shape = railShape(to);
-  if (!shape) return undefined;
-  const parts: Part[] = [
-    BED_PART,
-    ...shape.map(([x, y, z, w, d, h, side, top, fine]): Part => [
-      y - 0.5,
-      0.5 - x - w,
-      z + BED_H,
-      d,
-      w,
-      h,
-      side,
-      top,
-      undefined,
-      fine,
-    ]),
-  ];
-  beds.set(to, parts);
-  return parts;
+  const plan = plannedBent(world);
+  const n = lane.length;
+  const serial = ++plansMade;
+  const out: LaidRail[] = [];
+  plan.forEach(({ at, fine }, i) => {
+    const c = world.cell(...at);
+    if (!fine.length || c.solid || c.lane?.part === 'gang') return;
+    // die Treppe vom Sitz an (wie `bendLoop` sie bekommt): Index g dort ist Index (g + SEAT) mod n der Runde
+    const g0 = Math.round((i * n) / plan.length);
+    let best = g0;
+    let far = Infinity;
+    for (let g = Math.max(0, g0 - SEARCH_NEAR); g <= Math.min(n, g0 + SEARCH_NEAR); g++) {
+      const q = lane[(g + SEAT) % n]!;
+      const d = (q[0] - at[0]) ** 2 + (q[1] - at[1]) ** 2 + Math.abs(g - g0) * 1e-3;
+      if (d < far) [far, best] = [d, g];
+    }
+    out.push({ at, order: (best + SEAT) % n, key: `${LAID_ID}:${serial}:${i}`, parts: laidParts(fine) });
+  });
+  laidRails.set(world, out);
+  return out;
 }
+/** So weit (Felder der Runde) sucht `laidRailsOf` um die entsprechende Stelle nach dem nächsten Feld der Runde */
+const SEARCH_NEAR = 8;
 
 /**
  * Was der Erdhügel hinter sich liegen lässt, wenn er `upto` Felder der künftigen Runde `lane` geschafft hat: auf der
- * offenen Strecke je Feld ein Stück Gleis auf frischer Erde, auf dem Fels des Gangs auf jedem zweiten Feld Glitzerkrümel
- * (dort geht erst zum Augenblick `pop` der Gang auf). Nur, was höchstens `DIG_SEEN` Felder von der Figur liegt
+ * offenen Strecke das Gleis, genau wie es danach auf dem Bogen liegt, auf frischer Erde (`laidRailsOf`), auf dem Fels des
+ * Gangs auf jedem zweiten Feld Glitzerkrümel (dort geht erst zum Augenblick `pop` der Gang auf). Nur, was höchstens
+ * `DIG_SEEN` Felder von der Figur liegt
  */
 export function laidBodies(world: World, lane: readonly Point[], upto: number, player: State['player']): RideBody[] {
   const out: RideBody[] = [];
-  const n = lane.length;
-  for (let k = 0; k < Math.min(n, Math.floor(upto)); k++) {
-    const [x, y] = lane[k]!;
-    if (Math.max(Math.abs(x - player.x), Math.abs(y - player.y)) > DIG_SEEN) continue;
-    const c = world.cell(x, y);
-    const at = { id: `${LAID_ID}:${k}`, x, y, z: c.h, dir: 's' as const, foot: 0 }; // liegt flach: kein Fleck
-    if (c.lane?.part === 'gang') {
-      if (k % 2 === 0) out.push({ ...at, key: `${LAID_ID}:kruemel`, parts: CRUMB_PARTS });
-      continue;
-    }
-    const to = [dirOf(lane[k]!, lane[(k + n - 1) % n]!), dirOf(lane[k]!, lane[(k + 1) % n]!)].sort().join('');
-    const parts = laidParts(to);
-    if (parts) out.push({ ...at, key: `${LAID_ID}:${to}`, parts });
+  const seen = ([x, y]: Point) => Math.max(Math.abs(x - player.x), Math.abs(y - player.y)) <= DIG_SEEN;
+  const flat = (id: string, [x, y]: Point) => ({ id, x, y, z: world.cell(x, y).h, dir: 's' as const, foot: 0 }); // liegt flach: kein Fleck
+  for (let k = 0; k < Math.min(lane.length, Math.floor(upto)); k++) {
+    const p = lane[k]!;
+    if (k % 2 === 0 && seen(p) && world.cell(...p).lane?.part === 'gang')
+      out.push({ ...flat(`${LAID_ID}:kruemel:${k}`, p), key: `${LAID_ID}:kruemel`, parts: CRUMB_PARTS });
   }
+  laidRailsOf(world, lane).forEach((r, i) => {
+    if (r.order < upto && seen(r.at)) out.push({ ...flat(`${LAID_ID}:gleis:${i}`, r.at), key: r.key, parts: r.parts });
+  });
   return out;
 }
 
 /**
  * Körper je Bild, solange gegraben wird, bis zum Augenblick `pop` (dann liegt das echte Gleis in der Welt): der Erdhügel
- * der Erdwelle auf der künftigen Runde und, was er hinter sich liegen lässt; nach der Welle liegt alles
+ * der Erdwelle auf der künftigen Runde und, was er hinter sich liegen lässt; nach der Welle liegt alles. Solange der
+ * Maulwurf vorher klopft, nichts
  */
 export function digBodies(state: State, world: World, at: Pick<RideAt, 'frac' | 'reduced'>): readonly RideBody[] {
   const w = digAt(state, at.frac);
-  if (w === undefined || w < DIG.wave[0] || w >= DIG.pop || state.dig?.laid) return [];
+  if (w === undefined || w >= DIG.pop || state.dig?.laid) return [];
   const lane = laneOf(world);
+  // das Gleis nach dem Graben schon rechnen, solange der Maulwurf klopft (einmal je Welt, gut 20 ms): nicht erst, wenn
+  // der Hügel losläuft
+  if (w < DIG.wave[0]) {
+    laidRailsOf(world, lane);
+    return [];
+  }
   const i = moundAt(w, lane.length, at.reduced);
   const laid = laidBodies(world, lane, i ?? lane.length, state.player);
   if (i === undefined) return laid;

@@ -2,10 +2,11 @@
 // zu Hause wohnt (keine Uhr, auch alte Spielstände), Beginn erst am Grubenhalt, das Graben über `step` mit den Paketen
 // wie im Spiel (Erdwelle, Gang gegraben, Funkel rollt an den Halt, die Figur hüpft nur), Bild und Ton
 import { describe, expect, it } from 'vitest';
-import { DIRS, type Dir } from '../../../../lib/games/front';
+import { DIRS, type Dir, type Part } from '../../../../lib/games/front';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { FIRST_MOLE } from '../../../../data/games/mitwachsen-hoehle';
 import {
+  BED_H,
   BED_PART,
   CRUMB_PARTS,
   DIG,
@@ -19,11 +20,20 @@ import { dawnOf } from '../../mitwachsen-packs';
 import { stageOf } from '../../mitwachsen-ride-save';
 import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
-import { BAHN_PACK, FAHRT_PACK, GRUBE_PACK, HOEHLE_PACK, worldOf } from '../../test-worlds';
+import { BAHN_PACK, DUG, FAHRT_PACK, GRUBE_PACK, HOEHLE_PACK, worldOf } from '../../test-worlds';
 import { DIG_RULES, canDig, digAt, digDue, haltOf, moleHome, moleSettled } from './mitwachsen-dig';
-import { LAID_ID, MOUND_ID, MOUND_STAGES, digBodies, digFx, digScore, laidParts, moundAt } from './mitwachsen-dig-look';
+import {
+  LAID_ID,
+  MOUND_ID,
+  MOUND_STAGES,
+  digBodies,
+  digFx,
+  digScore,
+  laidRailsOf,
+  moundAt,
+} from './mitwachsen-dig-look';
 import { FUNKEL, funkelRoute, laneOf } from './mitwachsen-funkel';
-import { funkelAt, funkelBodies, railShape } from './mitwachsen-funkel-look';
+import { funkelAt, funkelBodies, grubeRails } from './mitwachsen-funkel-look';
 import { gangOf } from './mitwachsen-gang';
 import { pack } from './index';
 
@@ -78,6 +88,52 @@ function play(s0: State, w0: World, cmds: readonly Cmd[]) {
 const heralds = (events: readonly GameEvent[]) =>
   events.filter((e): e is HeraldEvent => e.type === 'herald').map((e) => e.what);
 const ticks = (n: number) => Array.from({ length: n }, () => TICK);
+
+/** Seeds, über die das gelegte Gleis gegen das gegrabene geprüft wird (Seed 1 im Test des Grabens) */
+const SWEEP = [2, 3, 7, 13, 21];
+
+/**
+ * Jedes Stück, das der Maulwurf liegen lässt (`laidRailsOf`, alle, nicht nur die sichtbaren), liegt auf einem Feld, das
+ * nach dem Graben Gleis trägt, und hat genau dessen feine Quader (ohne das Bett frischer Erde, um `BED_H` gehoben); jedes
+ * Feld des gegrabenen Gleises auf offenem Boden bekommt eins
+ */
+function expectLaidMatches(seed: number) {
+  const world = caveOf(seed);
+  const dug = worldOf(seed, [HOEHLE_PACK, GRUBE_PACK], { fahrt: { grube: { stage: 'bereit' } } });
+  const rails = laidRailsOf(world, laneOf(world));
+  expect(rails.length).toBeGreaterThan(40);
+  const lift = ([f, r, z, ...rest]: Part): Part => [f, r, z - BED_H, ...rest] as unknown as Part;
+  for (const r of rails) {
+    const [x, y] = r.at;
+    const after = grubeRails(dug.cell(x, y), x, y, { packs: DUG, reduced: false });
+    expect(after, `Seed ${seed}: kein Gleis nach dem Graben auf ${x},${y}`).not.toBeNull();
+    expect(world.cell(x, y).h).toBe(dug.cell(x, y).h); // der Körper liegt auf derselben Höhe wie danach das Gleis
+    const want = after!.map((b): Part => [
+      b[1] - y - 0.5,
+      0.5 - (b[0] - x) - b[3],
+      b[2] - dug.cell(x, y).h,
+      b[4],
+      b[3],
+      b[5],
+      b[6],
+      b[7],
+      undefined,
+      b[9],
+    ]);
+    const got = r.parts.slice(1).map(lift);
+    expect(got.length).toBe(want.length);
+    got.forEach((p, i) => p.slice(0, 6).forEach((v, k) => expect(v).toBeCloseTo(want[i]![k] as number, 9)));
+    expect(got.map((p) => [p[6], p[7], p[9]])).toEqual(want.map((p) => [p[6], p[7], p[9]]));
+  }
+  // jedes Feld des gegrabenen Gleises mit feinem Gleis, das vorher offener Boden war, bekommt sein Stück
+  const laidAt = new Set(rails.map((r) => `${r.at[0]},${r.at[1]}`));
+  const route = funkelRoute(dug, { packs: DUG })!;
+  for (const [x, y] of route.path) {
+    const before = world.cell(x, y);
+    if (before.solid || before.lane?.part === 'gang' || !dug.cell(x, y).lane?.fine?.length) continue;
+    expect(laidAt.has(`${x},${y}`), `Seed ${seed}: kein Stück auf ${x},${y}`).toBe(true);
+  }
+}
 
 describe('Der Maulwurf gräbt den Glitzergang', () => {
   it('fällig, sobald der erste Maulwurf zu Hause wohnt: ohne Uhr und ohne neuen Spieltag, auch in alten Spielständen', () => {
@@ -255,40 +311,29 @@ describe('Der Maulwurf gräbt den Glitzergang', () => {
     const [from, to] = DIG.wave;
     const laid = (w: number, reduced = false) =>
       digBodies(at(w), world, { ...AT, reduced }).filter((b) => b.id.startsWith(`${LAID_ID}:`));
-    const indexOf = (b: { id: string }) => Number(b.id.split(':')[1]);
-    // solange er klopft, liegt nichts; dann wächst es vom ersten Feld des Halts an, lückenlos hinter dem Hügel
+    const isRail = (b: { id: string }) => b.id.startsWith(`${LAID_ID}:gleis:`);
+    const rails = laidRailsOf(world, lane);
+    const orderOf = (b: { id: string }) => rails[Number(b.id.split(':').at(-1))]!.order;
+    // solange er klopft, liegt nichts; dann wächst es vom ersten Feld des Halts an, nur hinter dem Hügel
     expect(digBodies(at(from / 2), world, AT)).toEqual([]);
-    const early = laid(from + (to - from) * 0.25);
+    const early = laid(from + (to - from) * 0.25).filter(isRail);
     const mound = moundAt(from + (to - from) * 0.25, lane.length, false)!;
     expect(early.length).toBeGreaterThan(2);
-    expect(early.map(indexOf)).toEqual(early.map((_, k) => k));
-    expect(Math.max(...early.map(indexOf))).toBeLessThan(mound);
-    expect(laid(from + (to - from) * 0.3).length).toBeGreaterThan(early.length);
-    // jedes Stück liegt auf der geplanten Runde, so herum, wie sie dort weiterführt; nach dem Graben liegt dort oder
-    // gleich daneben das echte Gleis, seit #175 D3 fein im Bogen (bis `pop` bleiben die Stücke rechtwinklig)
-    const dug = worldOf(1, [HOEHLE_PACK, GRUBE_PACK], { fahrt: { grube: { stage: 'bereit' } } });
-    const n = lane.length;
-    const dirOf = (a: readonly number[], b: readonly number[]) =>
-      (Object.entries(DIRS) as [string, readonly [number, number]][]).find(
-        ([, [dx, dy]]) => a[0]! + dx === b[0] && a[1]! + dy === b[1],
-      )?.[0] ?? '';
+    expect(Math.max(...early.map(orderOf))).toBeLessThan(mound);
+    expect(laid(from + (to - from) * 0.3).filter(isRail).length).toBeGreaterThan(early.length);
+    // jedes Stück erreicht der Hügel der Reihe nach: Das Feld liegt nah an seinem Feld der künftigen Runde
+    for (const r of rails) {
+      const [x, y] = lane[r.order]!;
+      expect(Math.max(Math.abs(x - r.at[0]), Math.abs(y - r.at[1]))).toBeLessThanOrEqual(1);
+    }
     const all = laid((to + DIG.pop) / 2); // nach der Welle, vor `pop`: Alles liegt, der Hügel ist weg
     expect(digBodies(at((to + DIG.pop) / 2), world, AT).some((b) => b.id === MOUND_ID)).toBe(false);
-    const rails = all.filter((b) => b.key !== `${LAID_ID}:kruemel`);
     expect(all.every((b) => b.foot === 0)).toBe(true); // Gleis und Krümel liegen flach: kein Fleck am Boden
-    expect(rails.length).toBeGreaterThan(8);
-    for (const b of rails) {
-      const [x, y] = lane[indexOf(b)]!;
-      expect([b.x, b.y, b.z, b.dir]).toEqual([x, y, world.cell(x, y).h, 's']);
-      const k = indexOf(b);
-      const dirs = [dirOf([x, y], lane[(k + n - 1) % n]!), dirOf([x, y], lane[(k + 1) % n]!)].sort().join('');
-      const near = [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => dug.cell(x + dx, y + dy).ride === FUNKEL.id));
-      expect(near).toBe(true);
-      expect(b.key).toBe(`${LAID_ID}:${dirs}`);
-      expect(b.parts).toBe(laidParts(dirs));
-      expect(world.cell(x, y).lane?.part).toBe('open');
-    }
-    // auf dem Fels des Gangs liegen Glitzerkrümel (auf jedem zweiten Feld), oben auf dem Fels
+    expect(all.filter(isRail).length).toBeGreaterThan(8);
+    // nach dem Graben liegt genau dieses Gleis dort, seit #175 D3 fein im Bogen (`plannedBent` ist das gegrabene Gleis):
+    // dieselben Quader auf demselben Feld, nur ohne das Bett frischer Erde, kein Sprung zum Augenblick `pop`
+    expectLaidMatches(1);
+    // auf dem Fels des Gangs liegen Glitzerkrümel (auf jedem zweiten Feld der Runde), oben auf dem Fels; kein Gleis
     const far = lane.findIndex(([x, y]) => world.cell(x, y).lane?.part === 'gang');
     const [gx, gy] = lane[far + 6]!;
     const inGang = digBodies({ ...at((to + DIG.pop) / 2), player: { x: gx, y: gy, dir: 's' } }, world, AT);
@@ -298,8 +343,9 @@ describe('Der Maulwurf gräbt den Glitzergang', () => {
       expect(b.parts).toBe(CRUMB_PARTS);
       expect(world.cell(b.x, b.y).lane?.part).toBe('gang');
       expect(b.z).toBe(world.cell(b.x, b.y).h);
-      expect(indexOf(b) % 2).toBe(0);
+      expect(Number(b.id.split(':').at(-1)) % 2).toBe(0);
     }
+    for (const b of inGang.filter(isRail)) expect(world.cell(b.x, b.y).solid).toBeFalsy();
     // nur, was die Figur am Halt sehen kann; nichts davon antippbar, nichts glimmt, kein Gold
     for (const b of [...all, ...inGang.filter((x) => x.id !== MOUND_ID)]) {
       expect(b.id.startsWith('ride:')).toBe(false);
@@ -316,19 +362,19 @@ describe('Der Maulwurf gräbt den Glitzergang', () => {
     // bei reduzierter Bewegung liegt es in denselben drei festen Bildern hinter dem Hügel
     const calm = new Set(Array.from({ length: 30 }, (_, i) => laid(from + ((to - from) * i) / 30, true).length));
     expect(calm.size).toBeLessThanOrEqual(MOUND_STAGES);
-    // das Modell eines Stücks: Bett frischer Erde, darauf dieselben Quader wie das echte Gleis, alles im Feld
-    for (const dirs of ['ns', 'ew', 'en', 'es', 'sw', 'nw']) {
-      const parts = laidParts(dirs)!;
-      expect(parts[0]).toBe(BED_PART);
-      expect(parts).toHaveLength(railShape(dirs)!.length + 1);
-      for (const [f, r, z, fl, rw] of parts) {
-        expect(Math.min(f, r)).toBeGreaterThanOrEqual(-0.5 - 1e-9);
-        expect(Math.max(f + fl, r + rw)).toBeLessThanOrEqual(0.5 + 1e-9);
-        expect(z).toBeGreaterThanOrEqual(0);
-      }
+    // das Modell eines Stücks: Bett frischer Erde, darauf die Quader des feinen Gleises, Holz und Metall
+    for (const r of rails) {
+      expect(r.parts[0]).toBe(BED_PART);
+      for (const [, , z] of r.parts) expect(z).toBeGreaterThanOrEqual(0);
     }
-    expect(laidParts('nn')).toBeUndefined();
   });
+
+  it.each(SWEEP)(
+    'Seed %i: Was der Maulwurf liegen lässt, ist genau das Gleis, das nach dem Graben dort liegt',
+    (seed) => {
+      expectLaidMatches(seed);
+    },
+  );
 
   it('Funkel rollt nach dem Graben aus dem Gang an den Halt: Lampe an, kein Gold; bei reduzierter Bewegung gleich am Halt', () => {
     const world = worldOf(1, [HOEHLE_PACK, GRUBE_PACK], { fahrt: { grube: { stage: 'bereit' } } });

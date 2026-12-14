@@ -6,15 +6,15 @@
 // das Kind anstößt oder aussteigt, und hat bis zur ersten Fahrt einen goldenen Rahmen, solange das Kind einsteigen kann
 // (nicht während einer Fahrt); die runde Lampe leuchtet während der Fahrt und am Abend (dann auch am Halt, mit einem
 // kleinen Loch der Dunkelmaske, `RideBody.glow`) und blinkt am Halt, wenn das Kind zu Fuß ein Klingeltor anstößt (es
-// antwortet; mitwachsen-gang-look.ts). Bei reduzierter Bewegung steht es in festen Bildern (`frameOf`, mitwachsen-gang.ts). Gleis: ein eigenes, schmales Gleisbild (Schiefer und dunkle Schienen, gerade oder in einer
-// rechtwinkligen Kurve), nicht das der Höhlenbahn. Töne: sein Signal D5 → A5 (`RIDES`), Ankunft A5 → D5.
+// antwortet; mitwachsen-gang-look.ts). Bei reduzierter Bewegung steht es in festen Bildern (`frameOf`, mitwachsen-gang.ts). Gleis: ein eigenes, schmales Gleisbild (Schiefer und dunkle Schienen, seit #175 D3 fein im
+// Bogen, `fineLocals`), nicht das der Höhlenbahn. Töne: sein Signal D5 → A5 (`RIDES`), Ankunft A5 → D5.
 // Spezifikation: docs/specs/mitwachsen.md („Die Grubenbahn Funkel“)
 
 import type { Dir, Fine } from '../../../../lib/games/front';
 import { arcAt, type Curve } from '../../../../lib/games/curve';
 import { PER, faceAt, faces } from '../../../../lib/games/facing';
 import { bendFor } from '../../../../lib/games/bend';
-import { TEXEL } from '../../../../lib/games/rail-fine';
+import { TEXEL, type Fine as RailBox } from '../../../../lib/games/rail-fine';
 import type { Point } from '../../../../data/games/mitwachsen';
 import {
   GRUBE_RAIL,
@@ -172,74 +172,47 @@ export function funkelBodies(state: State, world: World, at: RideAt, rang = -Inf
 
 // ---------- Gleis ----------
 
-/** Quader in einem Feld, ohne Lage: x, y (nach vorn), z über dem Boden, Breite, Tiefe, Höhe, Seite, oben, Feinheit */
-type Local = readonly [number, number, number, number, number, number, string, string, Fine];
-const [G1, G2, W, Z] = [0.32, 0.62, 0.06, 0.04]; // schmale Spur: Schienen links und rechts, Breite, auf den Schwellen
-/** Höhe einer Schiene auf den Schwellen */
-const RAIL_H = 0.05;
+/** Quader in einem Feld, ohne Lage: x, y ab der Ecke des Felds, z über dem Boden, Breite, Tiefe, Höhe, Seite, oben, Feinheit */
+export type Local = readonly [number, number, number, number, number, number, string, string, Fine];
+/** Höhe einer Schwelle und einer Schiene auf den Schwellen */
+const [Z, RAIL_H] = [0.04, 0.05];
 /** Fein: Schwellen mit Maserung (Holz, in ihrer Farbe aus Schiefer), Schienen gebürstet (Metall) */
 const [WOOD, METAL]: readonly [Fine, Fine] = [{ skin: 'holz' }, { skin: 'metall' }];
-const sleeper = (x: number, y: number, w: number, d: number): Local => [x, y, 0, w, d, Z, ...GRUBE_RAIL.sleeper, WOOD];
-const bar = (x: number, y: number, w: number, d: number): Local => [x, y, Z, w, d, RAIL_H, ...GRUBE_RAIL.rail, METAL];
-/** Gerade von oben nach unten */
-const STRAIGHT: readonly Local[] = [
-  sleeper(0.18, 0.12, 0.64, 0.16),
-  sleeper(0.18, 0.62, 0.64, 0.16),
-  bar(G1, 0, W, 1),
-  bar(G2, 0, W, 1),
-];
-/** Kurve von oben nach rechts: innen treffen sich die Schienen bei (G2, G1), außen bei (G1, G2) */
-const CURVE: readonly Local[] = [
-  sleeper(0.18, 0.06, 0.64, 0.16),
-  sleeper(0.78, 0.18, 0.16, 0.64),
-  bar(G2, 0, W, G1 + W),
-  bar(G1, 0, W, G2 + W),
-  bar(G2, G1, 1 - G2, W),
-  bar(G1, G2, 1 - G1, W),
-];
-/** Ein Quader um eine Vierteldrehung im Uhrzeigersinn um die Mitte des Felds (oben wird rechts) */
-const turn = ([x, y, z, w, d, ...rest]: Local): Local => [1 - y - d, x, z, d, w, ...rest];
-/** Form und Vierteldrehungen je Paar von Richtungen (sortiert) */
-const SHAPES: Record<string, readonly [readonly Local[], number]> = {
-  ns: [STRAIGHT, 0],
-  ew: [STRAIGHT, 1],
-  en: [CURVE, 0],
-  es: [CURVE, 1],
-  sw: [CURVE, 2],
-  nw: [CURVE, 3],
-};
-const shaped = new Map<string, readonly Local[]>();
+
 /**
- * Die Quader eines Stücks Gleis auf einem Feld für die Richtungen `to` (zwei Buchstaben, gleich in welcher Reihe),
- * gerade oder als rechtwinklige Kurve: nur noch für das Gleis, das der Maulwurf beim Graben hinter sich liegen lässt
- * (mitwachsen-dig-look.ts, bis zum Augenblick `pop`); das gebaute Gleis liegt fein auf dem Bogen (`grubeRails`)
+ * Die Quader des feinen Gleises eines Felds (`Lane.fine`, #175 Aufgabe D3) im Feld: Schwellen (Schicht 0) auf dem Boden,
+ * Schienen (Schicht 1) auf den Schwellen, im Raster von einem Achtel Feld, auch schräg und über den Rand des Felds; über
+ * einem Nachbarn anderer Höhe um so viel höher. Für das gebaute Gleis (`grubeRails`) und für das Gleis, das der Maulwurf
+ * beim Graben hinter sich liegen lässt (mitwachsen-dig-look.ts): Es liegt schon genau so wie danach
  */
-export function railShape(to: string): readonly Local[] | undefined {
-  const k = [...to].sort().join('');
-  const known = shaped.get(k);
-  if (known) return known;
-  const s = SHAPES[k];
-  if (!s) return undefined;
-  let out = s[0];
-  for (let i = 0; i < s[1]; i++) out = out.map(turn);
-  shaped.set(k, out);
-  return out;
+export function fineLocals(fine: readonly RailBox[]): Local[] {
+  return fine.map(([col, row, w, d, layer, dz = 0]): Local => {
+    const [bx, by, bw, bd] = [col * TEXEL, row * TEXEL, w * TEXEL, d * TEXEL];
+    return layer
+      ? [bx, by, dz + Z, bw, bd, RAIL_H, ...GRUBE_RAIL.rail, METAL]
+      : [bx, by, dz, bw, bd, Z, ...GRUBE_RAIL.sleeper, WOOD];
+  });
 }
 
 /**
  * Gleis der Grubenbahn auf einem Feld (`DrawRails`): nur auf ihrem gebauten Gleis (`Cell.ride` und `Lane.fine`, #175
- * Aufgabe D3: Schienen und Schwellen des schmalen Gleises als feines Modell auf dem Bogen, im Raster von einem Achtel
- * Feld, auch schräg und über den Rand des Felds; über einem Nachbarn anderer Höhe um so viel höher), sonst null
+ * Aufgabe D3: Schienen und Schwellen des schmalen Gleises als feines Modell auf dem Bogen, `fineLocals`), sonst null
  */
 export const grubeRails: DrawRails = (c: Cell, x: number, y: number) => {
   const fine = c.ride === FUNKEL.id ? c.lane?.fine : undefined;
   if (!fine) return null;
-  return fine.map(([col, row, w, d, layer, dz = 0]): Box => {
-    const [bx, by, bw, bd] = [x + col * TEXEL, y + row * TEXEL, w * TEXEL, d * TEXEL];
-    return layer
-      ? [bx, by, c.h + dz + Z, bw, bd, RAIL_H, ...GRUBE_RAIL.rail, undefined, METAL]
-      : [bx, by, c.h + dz, bw, bd, Z, ...GRUBE_RAIL.sleeper, undefined, WOOD];
-  });
+  return fineLocals(fine).map(([bx, by, bz, w, d, h, side, top, skin]): Box => [
+    x + bx,
+    y + by,
+    c.h + bz,
+    w,
+    d,
+    h,
+    side,
+    top,
+    undefined,
+    skin,
+  ]);
 };
 
 // ---------- Töne ----------
