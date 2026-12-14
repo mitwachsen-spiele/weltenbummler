@@ -42,15 +42,24 @@ const unit = (dx: number, dy: number): [number, number] => {
   return [dx / l, dy / l];
 };
 
+/** Wegpunkte ohne gleiche hintereinander (einer zählt), je Punkt sein Halbmesser (`roundPath`) */
+function distinct(points: readonly Spot[], radius: number | readonly number[]) {
+  const keep = points.map((p, i) => i === 0 || p[0] !== points[i - 1]![0] || p[1] !== points[i - 1]![1]);
+  const at = (i: number) => (typeof radius === 'number' ? radius : (radius[i] ?? radius.at(-1) ?? 0));
+  return { pts: points.filter((_, i) => keep[i]), radii: points.flatMap((_, i) => (keep[i] ? [at(i)] : [])) };
+}
+
 /**
  * Weg durch die Wegpunkte `points` (der erste und der letzte genau), jede Ecke als Kreisbogen mit Halbmesser `radius`:
  * Der Bogen beginnt und endet je `radius · tan(Winkel / 2)` vor und hinter der Ecke, auf ihren beiden Geraden. Ist ein
  * Stück zwischen zwei Ecken dafür zu kurz, teilen sie es im Verhältnis ihres Bedarfs (der Bogen wird dort enger); ein
  * Wegpunkt ohne Knick braucht nichts, die Ecken daneben dürfen das ganze Stück bis zu ihm nehmen (so bleibt eine
- * Gerade durch ihn gerade). Gleiche Punkte hintereinander zählen einmal. Ohne Punkte die Länge 0 bei [0, 0]
+ * Gerade durch ihn gerade). Gleiche Punkte hintereinander zählen einmal. Ohne Punkte die Länge 0 bei [0, 0]. `radius`
+ * auch je Wegpunkt (gleich lang wie `points`; fehlt einer, gilt der letzte): So bleibt der Bogen nur an einer engen
+ * Stelle eng (`bendLine` mit `local`, #175 D7)
  */
-export function roundPath(points: readonly Spot[], radius: number): Curve {
-  const pts = points.filter((p, i) => i === 0 || p[0] !== points[i - 1]![0] || p[1] !== points[i - 1]![1]);
+export function roundPath(points: readonly Spot[], radius: number | readonly number[]): Curve {
+  const { pts, radii } = distinct(points, radius);
   const n = pts.length;
   if (n < 2) {
     const [x, y] = pts[0] ?? [0, 0];
@@ -64,7 +73,7 @@ export function roundPath(points: readonly Spot[], radius: number): Curve {
     const [a, b] = [dirs[i - 1]!, dirs[i]!];
     return Math.abs(wrap(Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0])));
   });
-  const want = turn.map((t) => (t < 1e-9 ? 0 : radius * Math.tan(Math.min(t, Math.PI * 0.999) / 2)));
+  const want = turn.map((t, i) => (t < 1e-9 ? 0 : radii[i]! * Math.tan(Math.min(t, Math.PI * 0.999) / 2)));
   // je Stück: passt der Bedarf beider Enden nicht, im Verhältnis teilen
   const share = (i: number, j: number) => {
     const [a, b, len] = [want[i]!, want[j]!, seg[Math.min(i, j)]!];

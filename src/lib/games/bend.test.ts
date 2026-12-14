@@ -30,7 +30,6 @@ import {
   paced,
   pointAt,
   rememberBend,
-  settleSlow,
   sharpAt,
   smoothLine,
   tightest,
@@ -40,6 +39,7 @@ import {
   type Grid,
   type Square,
 } from './bend';
+import { settleSlow } from './bend-settle';
 import { arcAt, cellsAlong, isRound, roundPath, type Curve } from './curve';
 import { dip } from './ramp';
 
@@ -438,6 +438,22 @@ describe('Tempo an den engsten Bögen: settleSlow (#175 D7)', () => {
     // jede enge Stelle bleibt, dazwischen eine in der Mitte
     expect(slow.every((i) => at.includes(i))).toBe(true);
     expect(at.length).toBeGreaterThan(slow.length);
+  });
+
+  it('zu starke Drehung mehr als ein Feld von jeder engen Stelle: dort kommt eine neue dazu, nichts wird übergangen', () => {
+    // die enge Stelle liegt weit vor der Kehre (Feld 2, die Kehre ab Feld 11): Nur eine neue Stelle an der Kehre hilft
+    const far = [2];
+    expect(far.every((i) => slow.every((j) => Math.abs(i - j) > 1))).toBe(true);
+    expect(maxTurn(kehre, k.arcs, far, [0.4], 0.8)).toBeGreaterThan(TURN);
+    const { at, low } = settleSlow(kehre, k.arcs, far, { speed: 0.8 });
+    expect(at.length).toBeGreaterThan(far.length);
+    expect(at.some((p) => slow.some((j) => Math.abs(p - j) <= 1))).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(maxTurn(kehre, k.arcs, at, low, 0.8)).toBeLessThanOrEqual(TURN + 1e-9);
+    // ganz ohne enge Stellen ebenso
+    const none = settleSlow(kehre, k.arcs, [], { speed: 0.8 });
+    expect(none.at.length).toBeGreaterThan(0);
+    expect(maxTurn(kehre, k.arcs, none.at, none.low, 0.8)).toBeLessThanOrEqual(TURN + 1e-9);
   });
 
   it('eine weite Kurve bleibt beim gewöhnlichen Langsamer', () => {

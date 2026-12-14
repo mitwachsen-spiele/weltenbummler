@@ -3,34 +3,22 @@
 // Takte ein Fahrzeug leer über die ganze Strecke braucht (`emptyTicks`, der Korb des Seilzugs beim Abholen, #161 B3).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Der Schlitten“ und „Tok und die Bahn“, Fahren)
 
-import { dip, gait, ramp, seenRest } from '../../../../lib/games/ramp';
+import { dip, gait, ramp, speedFrom } from '../../../../lib/games/ramp';
 import type { Ride } from '../../mitwachsen-pack-types';
 import type { End, RideRoute, Vehicle } from '../../mitwachsen-rider';
 
 const EPS = 1e-6;
 
-/** So weit (Faktor) darf eine lange Strecke in 20 s über das Tempo gehen; noch länger, dauert die Fahrt länger (Seed 221) */
-export const LONG = 1.1;
-
-/**
- * Dauer einer Fahrt in Takten, in `ticks` gehalten (15–20 s): mit Tempo (`spec.pace`, der Zug) Länge / Tempo, das
- * Tempo ist also die Höchstgeschwindigkeit (eine kurze Strecke, etwa bis zum Prellbock in der Bucht, fährt langsamer;
- * eine lange darf in 20 s bis `LONG` darüber, eine noch längere, wenn die Grotte sehr weit weg liegt wie in Seed 221,
- * dauert länger als 20 s, schneller fährt sie nie); sonst Länge × 1,5 (der Schlitten)
- */
-export function rideTicks(spec: Pick<Vehicle['spec'], 'ticks' | 'pace'>, len: number): number {
-  const [lo, hi] = spec.ticks;
-  const cap = spec.pace ? Math.max(hi, Math.ceil(len / (spec.pace * LONG))) : hi;
-  return Math.min(cap, Math.max(lo, Math.round(spec.pace ? len / spec.pace : len * 1.5)));
-}
+// Dauer einer Fahrt (`rideTicks`, `LONG`) steht in src/lib/games/ramp.ts, damit `settleSlow` im Bogen-Modul das Tempo
+// der Engine genauso rechnet (#175 D7); hier weitergereicht
+export { LONG, rideTicks } from '../../../../lib/games/ramp';
 
 /**
  * Tempo einer Fahrt ab Fortschritt `pos` auf der Strecke `r`: aus der Restlänge, damit auch eine Fahrt, die mitten auf
  * der Strecke beginnt (`Vehicle.onward`), in `ticks` bleibt; die Dauer aus der sichtbaren Restlänge (`RideRoute.seen`)
  */
 export function speedOf(spec: Vehicle['spec'], r: RideRoute, pos: number): number {
-  const rest = r.path.length - 1 - pos;
-  return rest / rideTicks(spec, r.seen ? seenRest(r.seen, pos) : rest);
+  return speedFrom(spec, r.path.length - 1, r.seen, pos);
 }
 
 /**

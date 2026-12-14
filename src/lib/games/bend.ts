@@ -5,7 +5,7 @@
 //   (`bendLine`, Schritte `STEP`, über `EASE_WIN` Punkte), die Ecken als Kreisbögen (`roundPath` in curve.ts, Halbmesser
 //   `BEND`, zuletzt `LAST_BEND`) und auf Felder gelegt (`cellsAlong`);
 // - in engen Kurven langsamer (`sharpAt` für `RideRoute.slow`, `paced` für `RideRoute.seen`, an sehr engen Stellen
-//   `lowsAt` oder, Bild für Bild abgetastet, `settleSlow`), so dreht es sich je Bild höchstens um `TURN`;
+//   `lowsAt` oder, Bild für Bild abgetastet, `settleSlow` in bend-settle.ts), so dreht es sich je Bild höchstens um `TURN`;
 // - Anhänger und Wagen folgen auf dem Bogen an einer Deichsel (`hitchAt`);
 // - je Strecke der Bogen, dem das Bild folgt (`rememberBend`, `bendFor`, `arcOfBend`): Wer hier eingetragen ist, fährt
 //   auf dem gemeinsamen Bogen; der Guard (src/scripts/games/mitwachsen-bogen-guard.test.ts) prüft das für jede `RideId`
@@ -16,7 +16,7 @@
 import { arcAt, cellsAlong, isRound, radiusOf, roundPath, type Curve, type CurvePoint, type Spot } from './curve';
 import { wrap } from './facing';
 import { Heap } from './heap';
-import { GAIT, SLOW, dip, gait, ramp } from './ramp';
+import { GAIT, SLOW, dip } from './ramp';
 
 /** Ein Feld (x, y) */
 export type Square = readonly [x: number, y: number];
@@ -170,13 +170,17 @@ export type Faults = (pts: readonly Spot[], curve: Curve, path: readonly Square[
  * schmaler (bis auf die Treppe selbst), zuletzt werden die Ecken enger (`LAST_BEND`). `pin`: Um diesen Punkt ist das
  * Fenster schmal (je zwei Punkte eins mehr), dort bleibt die Linie auf der Treppe. `cap`: je Punkt das breiteste
  * Fenster (0: Die Linie bleibt dort genau auf der Treppe, etwa auf einem festen geraden Stück wie dem Gleis eines
- * Bahnsteigs, `capsOf`). Undefined, wenn es nicht geht
+ * Bahnsteigs, `capsOf`). `local` (#175 D7, der Traktor): Die Ecken werden nur um die Stellen enger, an denen es mit
+ * schmalem Fenster noch klemmt (je `EASE_WIN` Punkte davor und danach), sonst bleiben sie weit (`BEND`): Ein enger Gang
+ * an einem Ende macht die Strecke anderswo nicht zur Zickzack-Linie, die er nur kriechend fahren könnte. Undefined, wenn
+ * es nicht geht
  */
 export function bendLine(
   g: readonly Square[],
   faults: Faults,
   pin?: number,
   cap?: readonly number[],
+  local = false,
 ): Laid | undefined {
   const levels = Array.from({ length: WINDOW + 1 }, (_, w) => smoothLine(g, w));
   const win = g.map((_, i) =>
@@ -184,9 +188,10 @@ export function bendLine(
   );
   const same = (a: Square, b: Square) => a[0] === b[0] && a[1] === b[1];
   let radius = BEND;
+  const radii = local ? g.map(() => BEND) : undefined;
   for (;;) {
     const pts = blend(levels, win);
-    const curve = roundPath(pts, radius);
+    const curve = roundPath(pts, radii ?? radius);
     const { path, arcs } = cellsAlong(curve);
     const bad = [...faults(pts, curve, path), ...kinksOf(pts, curve)];
     if (!bad.length && same(path[0]!, g[0]!) && same(path.at(-1)!, g.at(-1)!)) return { curve, path, arcs };
@@ -201,9 +206,24 @@ export function bendLine(
         }
       }
     if (changed) continue;
+    if (radii) {
+      if (tightenNear(radii, bad)) continue; // nur um die Stellen, an denen es noch klemmt, die Ecken enger runden
+      return undefined;
+    }
     if (radius <= LAST_BEND) return undefined;
     radius = LAST_BEND; // schon überall so schmal wie nötig: die Ecken enger runden
   }
+}
+
+/** Halbmesser je Punkt (`radii`) je `EASE_WIN` Punkte um jede Stelle in `bad` auf `LAST_BEND`; true, wenn sich was ändert */
+function tightenNear(radii: number[], bad: readonly number[]): boolean {
+  let changed = false;
+  for (const i of new Set(bad))
+    for (let j = Math.max(0, i - EASE_WIN); j <= Math.min(radii.length - 1, i + 1 + EASE_WIN); j++) {
+      changed ||= radii[j]! > LAST_BEND;
+      radii[j] = Math.min(radii[j]!, LAST_BEND);
+    }
+  return changed;
 }
 
 /**
@@ -362,63 +382,6 @@ export function lowsAt(c: Curve, arcs: readonly number[], slow: readonly number[
 
 /** Bilder je Takt der Fahr-Engine (100 ms je Takt, 50 ms je Bild wie `TURN`) */
 export const FRAMES = 2;
-/** So oft stimmt `settleSlow` das Tempo an den engen Stellen höchstens nach */
-const SETTLE_ROUNDS = 60;
-/** Um diesen Faktor wird es an einer engen Stelle je Runde von `settleSlow` langsamer */
-const SETTLE_CUT = 0.8;
-
-/**
- * Enge Stellen samt Tempo je Stelle für `RideRoute.slow` (`at`, `low`; #175 Aufgabe D7, die Fahrt der Öffnung des
- * Traktors mit ihren engsten Bögen, `LAST_BEND`): Die Fahrt wird Bild für Bild abgetastet, wie die Fahr-Engine fährt
- * (Tempo `speed` Felder je Takt, höchstens; sanft an und ab über `ease`, im Bild gleichmäßig nach `seen`, an den engen
- * Stellen langsamer, `dip` mit Breite `width`, `FRAMES` Bilder je Takt). Dreht es sich von einem Bild zum nächsten mehr
- * als `TURN`, wird es an der engen Stelle dort langsamer (je Runde um `SETTLE_CUT`, nie unter `LOWEST`), bis es nirgends
- * mehr zu stark dreht: so langsam wie nötig, nicht langsamer. Zwischen zwei engen Stellen aus `sharpAt` (je zwei Felder
- * eine) kommt eine in der Mitte dazu, damit das Tempo zwischen ihnen nicht steigt. Nur hin (vom Anfang der Strecke)
- */
-export function settleSlow(
-  c: Curve,
-  arcs: readonly number[],
-  slow: readonly number[],
-  { speed, ease, seen, width = SLOW_WIDTH }: { speed: number; ease?: number; seen?: readonly number[]; width?: number },
-): { at: number[]; low: number[] } {
-  const at: number[] = [];
-  slow.forEach((i, k) => {
-    const prev = slow[k - 1];
-    if (prev !== undefined && i - prev <= 2) at.push((prev + i) / 2);
-    at.push(i);
-  });
-  const low = at.map(() => SLOW);
-  const len = arcs.length - 1;
-  const nearest = (p: number) => {
-    let best = -1;
-    at.forEach((q, k) => {
-      if (Math.abs(q - p) <= 1 && (best < 0 || Math.abs(q - p) < Math.abs(at[best]! - p))) best = k;
-    });
-    return best;
-  };
-  // je Runde die Fahrt abtasten: wo dreht es sich je Bild zu stark? Dort (an der nächsten engen Stelle) langsamer
-  for (let round = 0; round < SETTLE_ROUNDS && len > 0; round++) {
-    const hot = new Set<number>();
-    let pos = 0;
-    let last = c.at(arcAt(arcs, 0));
-    for (let n = 0; pos < len && n < 50_000; n++) {
-      const v = speed * ramp(pos, len, ease) * gait(seen, pos) * dip(pos, at, width, low);
-      const next = len - pos - v < 1e-6 ? len : pos + v;
-      for (let f = 1; f <= FRAMES; f++) {
-        const q = c.at(arcAt(arcs, pos + ((next - pos) * f) / FRAMES));
-        const k =
-          Math.abs(wrap(q.yaw - last.yaw)) > TURN && Math.hypot(q.x - last.x, q.y - last.y) > 1e-9 ? nearest(pos) : -1;
-        if (k >= 0 && low[k]! > LOWEST) hot.add(k);
-        last = q;
-      }
-      pos = next;
-    }
-    if (!hot.size) break;
-    for (const k of hot) low[k] = Math.max(LOWEST, low[k]! * SETTLE_CUT);
-  }
-  return { at, low };
-}
 
 /**
  * Flug über die Treppe `g` (Felder je eins neben dem vorigen, etwa `flightPath` durch Wegpunkte) wie der Traktor fährt

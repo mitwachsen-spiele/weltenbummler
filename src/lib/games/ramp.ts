@@ -1,7 +1,8 @@
 // Sanft anfahren und ankommen (#96, Aufgabe 19 „Ballon geschmeidig“) – rein, generisch, läuft im Browser: der Anteil
 // des Tempos je Fortschritt (`ramp`), die Dauer einer Fahrt in Takten (`rampTicks`) und, für eine Strecke, deren Bild
 // nicht Feld für Feld gleich lang ist (ein Bogen über einer Treppe), die sichtbare Restlänge (`seenRest`) und der
-// Anteil des Tempos je Feld, mit dem es im Bild gleichmäßig fährt (`gait`). Eigene Datei, damit
+// Anteil des Tempos je Feld, mit dem es im Bild gleichmäßig fährt (`gait`), dazu die Dauer einer Fahrt der Fahr-Engine
+// (`rideTicks`, `LONG`; eine Quelle für die Engine und für `settleSlow` im Bogen-Modul, #175 D7). Eigene Datei, damit
 // die Fahr-Engine (Paket der Fahrzeuge) nur das hier lädt, nicht den Bogen aus curve.ts.
 
 /** So schnell (Anteil des Tempos) fährt es am Start und am Ziel noch */
@@ -32,6 +33,39 @@ export function rampTicks(len: number, speed: number, ease: number | undefined):
     n++;
   }
   return n;
+}
+
+/** So weit (Faktor) darf eine lange Strecke in 20 s über das Tempo gehen; noch länger, dauert die Fahrt länger (Seed 221) */
+export const LONG = 1.1;
+
+/**
+ * Dauer einer Fahrt in Takten, in `ticks` gehalten (15–20 s): mit Tempo (`pace`, der Zug) Länge / Tempo, das Tempo ist
+ * also die Höchstgeschwindigkeit (eine kurze Strecke, etwa bis zum Prellbock in der Bucht, fährt langsamer; eine lange
+ * darf in 20 s bis `LONG` darüber, eine noch längere, wenn die Grotte sehr weit weg liegt wie in Seed 221, dauert länger
+ * als 20 s, schneller fährt sie nie); sonst Länge × 1,5 (der Schlitten). Die Fahr-Engine teilt damit die Restlänge
+ * (`speedOf` in worlds/fahrt/mitwachsen-ride-pace.ts), `settleSlow` im Bogen-Modul rechnet ihr Tempo genauso
+ */
+export function rideTicks(
+  spec: { readonly ticks: readonly [number, number]; readonly pace?: number },
+  len: number,
+): number {
+  const [lo, hi] = spec.ticks;
+  const cap = spec.pace ? Math.max(hi, Math.ceil(len / (spec.pace * LONG))) : hi;
+  return Math.min(cap, Math.max(lo, Math.round(spec.pace ? len / spec.pace : len * 1.5)));
+}
+
+/**
+ * Tempo (Felder je Takt) einer Fahrt über `len` Felder ab Fortschritt `pos`, wie die Fahr-Engine es nimmt (`speedOf`):
+ * die Restlänge geteilt durch die Dauer aus `rideTicks`, die Dauer aus der sichtbaren Restlänge, wenn es `seen` gibt
+ */
+export function speedFrom(
+  spec: { readonly ticks: readonly [number, number]; readonly pace?: number },
+  len: number,
+  seen: readonly number[] | undefined,
+  pos = 0,
+): number {
+  const rest = len - pos;
+  return rest / rideTicks(spec, seen ? seenRest(seen, pos) : rest);
 }
 
 /** So langsam (Anteil des Tempos) fährt es mitten an einer langsamen Stelle (`dip`): nie ganz still */
