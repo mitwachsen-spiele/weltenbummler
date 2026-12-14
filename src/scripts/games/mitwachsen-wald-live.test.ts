@@ -101,7 +101,7 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
   it.each([
     [1, '76ff751d'],
     [42, '33bb323f'],
-    [48, 'b48a5167'],
+    [48, '1677a58b'], // seit #175 Aufgabe D4 kein Wohnplatz neben der Schneespur des Schlittens (vorher b48a5167)
     [123, 'a6ad0830'],
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed, PACKS))).toBe(print);

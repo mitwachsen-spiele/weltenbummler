@@ -25,10 +25,10 @@ const [SLED, TRAIN] = RIDES;
 const semis = (hz: number) => ((Math.round(12 * Math.log2(hz / 261.63)) % 12) + 12) % 12;
 
 describe('Spielstand der Fahrzeuge (packs.fahrt)', () => {
-  it('der Schlitten ist das erste Fahrzeug: Eis-Welt, Fahrt 15–20 s, Signal in der Pentatonik', () => {
+  it('der Schlitten ist das erste Fahrzeug: Eis-Welt, 8 Felder je Sekunde ohne feste Dauer (#175 D4), Signal in der Pentatonik', () => {
     expect(SLED.id).toBe('schlitten');
     expect(SLED.gate).toBe('eis');
-    expect(SLED.ticks).toEqual([150, 200]);
+    expect(SLED).toMatchObject({ ticks: [20, 450], pace: 0.8 });
     expect(SLED.signal.length).toBeGreaterThanOrEqual(2);
     expect(SLED.signal.length).toBeLessThanOrEqual(3);
     // jeder Ton liegt auf C, D, E, G oder A (in irgendeiner Oktave)

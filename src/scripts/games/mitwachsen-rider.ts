@@ -150,9 +150,10 @@ export type RideRoute = {
   /**
    * Langsamere Stellen unterwegs (das Topfboot an seinen Höhepunkten, #125 Aufgabe 3): an jeder Stelle `at` (Fortschritt,
    * je Runde gleich) wird es über `width` Felder davor und danach weich langsamer und wieder schneller, ohne anzuhalten
-   * (`dip` in src/lib/games/ramp.ts); die Fahrt dauert dadurch etwas länger als `rideTicks`
+   * (`dip` in src/lib/games/ramp.ts); die Fahrt dauert dadurch etwas länger als `rideTicks`. `low`: je Stelle so
+   * langsam (Anteil des Tempos, sonst `SLOW`; ein sehr enger Bogen des Schlittens, #175 Aufgabe D4)
    */
-  slow?: { at: readonly number[]; width: number };
+  slow?: { at: readonly number[]; width: number; low?: readonly number[] };
   /**
    * `seen` und `slow` gelten in beiden Richtungen am selben Ort (der Traktor, #147 Aufgabe 7: langsam in jeder engen
    * Kurve, hin wie zurück): Heim zählt die Engine sie vom Halt `home` aus. Ohne liest die Heimfahrt sie wie die Hinfahrt

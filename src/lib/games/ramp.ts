@@ -40,15 +40,17 @@ export const SLOW = 0.4;
 /**
  * Langsamere Stellen unterwegs (#125 Aufgabe 3, das Topfboot an seinen Höhepunkten): Anteil des Tempos bei Fortschritt
  * `pos`, wenn es an jeder Stelle in `at` (Fortschritt) über `width` Felder davor und danach weich (wie `smoothstep`) auf
- * `SLOW` sinkt und wieder auf das volle Tempo kommt. Ohne Stellen oder ohne Breite immer 1; die langsamste Stelle zählt
+ * `SLOW` sinkt und wieder auf das volle Tempo kommt; mit `low` je Stelle so tief (#175 Aufgabe D4: ein sehr enger Bogen
+ * des Schlittens). Ohne Stellen oder ohne Breite immer 1; die langsamste Stelle zählt
  */
-export function dip(pos: number, at: readonly number[] | undefined, width: number): number {
+export function dip(pos: number, at: readonly number[] | undefined, width: number, low?: readonly number[]): number {
   if (!at?.length || width <= 0) return 1;
   let v = 1;
-  for (const m of at) {
+  at.forEach((m, i) => {
     const d = Math.abs(pos - m) / width;
-    if (d < 1) v = Math.min(v, SLOW + (1 - SLOW) * d * d * (3 - 2 * d));
-  }
+    const l = low?.[i] ?? SLOW;
+    if (d < 1) v = Math.min(v, l + (1 - l) * d * d * (3 - 2 * d));
+  });
   return v;
 }
 

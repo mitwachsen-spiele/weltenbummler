@@ -7,10 +7,17 @@
 // Dazu je Halt 8 feste Warteplätze für die folgenden Tiere, abseits von Strecke und dem freien Platz hinter dem Halt.
 // Der Teil auf der Lichtung (gerade Reihen, Wegsuche, Halt, Warteplätze) steht in mitwachsen-ride-sled.ts: Den muss auch
 // der Traktor der Wald-Welt kennen (#147 Aufgabe 7).
+// Seit #175 Aufgabe D4 fährt er auf dem gemeinsamen Bogen-Modul wie der Traktor (`sledBend` in mitwachsen-ride-sled.ts):
+// Die Treppe der Schneespur wird zur geschwungenen Linie, durch die Tür bleibt sie gerade auf ihrer Spur, an den Halten
+// läuft sie gerade an; für die Regeln zählen die Felder unter dem Bogen (`path`), das Rentier zieht den Schlitten an
+// einer Deichsel (`SLED_HITCH`), in engen Bögen fährt er langsamer.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Schlitten“)
 
+import { SLOW_WIDTH, rememberBend } from '../../../../lib/games/bend';
+import { paceOf } from '../../../../lib/games/bend-stair';
 import type { Point, RegionId } from '../../../../data/games/mitwachsen';
 import { grow, sledLane, sledSeats, type StopStage } from '../../mitwachsen-ride-sled';
+import type { RideRoute } from '../../mitwachsen-rider';
 import type { World } from '../../mitwachsen-world';
 import { key } from './mitwachsen-flood';
 import { postOf, yardOf } from './mitwachsen-sled-ground';
@@ -31,14 +38,17 @@ export {
  * für Feld; das Feld des Laternenpfahls am Halt im Kessel (`shed`, fest wie eine Wand), die Warteplätze je Halt, alle Felder der Strecke (`on`, "x,y") und die Ausweichstufe
  * des Halts auf der Lichtung (`stage`, 0 im Wunschbereich)
  */
-export type Route = {
-  path: readonly Point[];
-  stops: { home: Point; out: Point };
-  shed: readonly Point[];
-  seats: { home: readonly Point[]; out: readonly Point[] };
-  on: ReadonlySet<string>;
-  stage: StopStage;
-};
+export type Route = RideRoute & { stage: StopStage };
+
+/** So weit (Felder längs des Bogens) läuft das Schlittenrentier vor dem Schlitten (Deichsel) */
+export const SLED_HITCH = 1;
+/**
+ * Bögen mindestens so weit (Halbmesser, Felder) fährt er ohne Langsamer an engen Stellen (`sharpAt`); enger hält das
+ * Tempo je Feld (`paced`) die Drehung je Bild unter `TURN` (wie der Zug, `TRAIN_WIDE`)
+ */
+export const SLED_WIDE = 2.4;
+/** Über so viele Felder fährt er sanft an und hält sanft (`RideRoute.ease`), wie Zug und Traktor */
+export const SLED_EASE = 3;
 
 const routes = new WeakMap<World, Route | null>();
 /**
@@ -53,20 +63,26 @@ export function sledRoute(world: World): Route | undefined {
 function build(world: World): Route | undefined {
   const lane = sledLane(world);
   if (!lane) return undefined;
-  const { path, stop } = lane;
+  const { stop, path, bend: laid } = lane; // die Felder unter dem Bogen (#175 D4)
   const home = path[0]!;
-  const [bx, by] = path[1]!;
+  const [bx, by] = lane.stair[1]!;
   const back: Point = [home[0] - bx, home[1] - by];
   const shed = [postOf(home, back)];
   const on = new Set(path.map((p) => key(...p)));
   const keep = new Set([...grow(path, 1), ...grow(yardOf(home, back), 1)]);
   const seats = (realm: RegionId, at: Point) => sledSeats(world, realm, at, keep);
-  return {
+  const r: Route = {
     path,
     stops: { home, out: stop.at },
     shed,
     seats: { home: seats('eis', home), out: seats('lichtung', stop.at) },
     on,
     stage: stop.stage,
+    ...(laid && {
+      ...paceOf(laid, SLED_HITCH, SLED_WIDE, SLOW_WIDTH, SLED_EASE),
+      ease: SLED_EASE,
+      both: true as const,
+    }),
   };
+  return laid ? rememberBend(r, { curve: laid.curve, arcs: laid.arcs }) : r;
 }

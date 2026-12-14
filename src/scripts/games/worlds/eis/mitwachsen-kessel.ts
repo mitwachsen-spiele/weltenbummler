@@ -36,7 +36,7 @@ import { haunts } from './mitwachsen-haunts';
 import { iceberg, lakes, peaks, type Iceberg } from './mitwachsen-lakes';
 import { key } from './mitwachsen-flood';
 import { markIceRim } from './mitwachsen-ice-rim';
-import { sledGround } from './mitwachsen-sled-ground';
+import { besideSled, sledGround } from './mitwachsen-sled-ground';
 
 const { rx, ry } = KESSEL.shape;
 const OUTER = { rx: rx + KESSEL.cliff, ry: ry + KESSEL.cliff }; // fester Außenrand der Klippen
@@ -146,7 +146,8 @@ export function buildKessel(
   for (let t = gang.depth + 1 + Math.floor((inner - gang.depth - 1) / 2); t < centre; t++)
     for (let u = -gang.half - gang.wall; u <= gang.half + gang.wall; u++) realm.add(key(...gang.at(u, t)));
   const stone: Point = [place.bed[0] + ICE_STONE[0], place.bed[1] + ICE_STONE[1]];
-  const spots = spotsOf(place, map, off);
+  // kein Wohnplatz bis ein Feld neben Strecke und Platz des Schlittens: Dort darf sein Bogen fahren (#175 Aufgabe D4)
+  const spots = spotsOf(place, map, new Set([...off, ...besideSled(sled)]));
   const eis = haunts(place.cells, map, (p) => gang.at(...uv(centre, p)), place.bed); // Lieblingsorte nur hier
   const spawns = findSpawns(seed, eis, spots, place.bed);
   // Spielorte, nach allem anderen und vor der Fülle: Fähnchen am Hauptweg (vom Bett zum Eisfall), Laternen an Tannen

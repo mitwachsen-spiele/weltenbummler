@@ -165,11 +165,15 @@ export const alwaysThere = (spec: Pick<RideSpec, 'slide' | 'ferry' | 'always'>):
   !!spec.slide || !!spec.ferry || !!spec.always;
 
 export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
-  // Himmelblauer Holzschlitten mit Schlittenrentier; Schellen D6–A5
+  // Himmelblauer Holzschlitten mit Schlittenrentier; Schellen D6–A5. Seit #175 Aufgabe D4 auf dem gemeinsamen
+  // Bogen-Modul wie der Traktor: ohne feste Dauer (vorher 15–20 s, gemessen jetzt 15–34 s über Seeds 1 bis 20), mit
+  // `pace` (8 Felder je s wie der Zug, auf geraden Stücken etwas schneller als bisher) und sanftem An- und Abfahren,
+  // in engen Bögen langsamer; `ticks` halten nur Ausreißer
   {
     id: 'schlitten',
     gate: 'eis',
-    ticks: [150, 200],
+    ticks: [20, 450],
+    pace: 0.8,
     signal: [1174.66, 880],
     color: '#78b8e8',
     pennant: 'flocke',

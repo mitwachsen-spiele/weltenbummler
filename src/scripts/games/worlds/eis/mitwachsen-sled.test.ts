@@ -59,6 +59,8 @@ const ticks = (n: number): Cmd[] => Array.from({ length: n }, () => TICK);
 const rideEvents = (e: readonly GameEvent[], what?: RideEvent['what']) =>
   e.filter((x): x is RideEvent => x.type === 'ride' && (!what || x.what === what));
 const at = (s: State): Point => [s.player.x, s.player.y];
+/** So viele Takte dauert eine Fahrt des Schlittens ohne Halt vor Tieren höchstens (40 s) */
+const LONGEST = 400;
 
 /** Wach, Eistor offen, Leiste der Eis-Welt voll, die Figur auf `p` (sonst am Schneebett); `stage`: Schlitten schon da */
 function awakeAt(world: World, p?: Point, stage?: RideStage, garden = FULL): State {
@@ -90,7 +92,7 @@ function beforeSeat(world: World, end: End, stage: RideStage = end === 'out' ? '
 }
 
 /** Einsteigen (Richtung `dir`) und fahren, bis die Figur ausgestiegen ist; `goAt`/`arriveAt`: Takte von Abfahrt und Ankunft */
-function ride(world: World, s: State, dir: Dir, limit = 400): Run & { goAt: number; arriveAt: number } {
+function ride(world: World, s: State, dir: Dir, limit = 600): Run & { goAt: number; arriveAt: number } {
   let r = play(s, world, [{ type: 'move', dir, fresh: true }]);
   let [goAt, arriveAt] = [-1, -1];
   for (let i = 0; i < limit && r.s.ride; i++) {
@@ -276,8 +278,11 @@ describe('Fahrregeln des Schlittens (Eis-Welt)', () => {
 
   // Tief die Seeds 1 bis 12 (eine ganze Welt je Seed, siehe mitwachsen-sled-route.test.ts; bis 20 waren es, bis der
   // Bau des Tals mit Rodelberg und Runde länger wurde und test:deep in gates:ci bei 146 von 150 s lag)
+  // Seit #175 Aufgabe D4 ohne feste Dauer: mindestens so lange, wie die sichtbare Länge mit seinem Tempo braucht
+  // (`RideRoute.seen`, `pace`; sanft an und ab und langsamer in engen Bögen kommt dazu), höchstens `LONGEST` Takte
+  // (gemessen 15 bis 34 s über Seeds 1 bis 20; vorher 15 bis 20 s)
   it.each(seedChunks(seedsFor(seedRange(1, 12)), 6))(
-    'die Fahrt dauert 150 bis 200 Takte, kommt immer an, die Glocke einmal je Gegendwechsel (Seeds $label)',
+    'die Fahrt dauert so lange wie sein Tempo auf dem Bogen, kommt immer an, die Glocke einmal je Gegendwechsel (Seeds $label)',
     ({ seeds }) => {
       const wrong: string[] = [];
       for (const seed of seeds) {
@@ -286,8 +291,9 @@ describe('Fahrregeln des Schlittens (Eis-Welt)', () => {
         const out = ride(world, s, dir);
         const stopped = rideEvents(out.events, 'stop').length;
         const took = out.arriveAt - out.goAt;
+        const least = Math.round(sledRoute(world)!.seen!.at(-1)! / SLED.pace!);
         if (out.s.ride || out.arriveAt < 0) wrong.push(`Seed ${seed}: nicht angekommen`);
-        if (took < 150 || took > 200 + stopped * SHOO) wrong.push(`Seed ${seed}: ${took} Takte`);
+        if (took < least || took > LONGEST + stopped * SHOO) wrong.push(`Seed ${seed}: ${took} Takte`);
         const realms = out.events.filter((e) => e.type === 'realm');
         if (realms.length !== 1 || world.realm(...at(out.s)) !== 'lichtung')
           wrong.push(`Seed ${seed}: Glocke ${realms.length}`);
@@ -574,7 +580,8 @@ function chaos(world: World, seed: number) {
     }
     if (trip) trip.stops += rideEvents(n.events, 'stop').length;
     if (trip && !s.ride) trip = undefined;
-    if (trip && s.tick - trip.from > DEPART + 200 + trip.stops * SHOO + ALIGHT) wrong.push(`${i}: Fahrt endet nicht`);
+    if (trip && s.tick - trip.from > DEPART + LONGEST + trip.stops * SHOO + ALIGHT)
+      wrong.push(`${i}: Fahrt endet nicht`);
     const cells = [...(s.sleeping ? [] : [at(s)]), ...s.animals.map((a): Point => [a.x, a.y])].map(keyOf);
     if (new Set(cells).size !== cells.length) wrong.push(`${i}: zwei Wesen auf einem Feld`);
     if (!s.sleeping && standHeight(world, s.openGates, ...at(s)) === null)

@@ -14,7 +14,6 @@ import { withRide, type RideStage } from '../../mitwachsen-ride-save';
 import { sled } from './mitwachsen-sled';
 import {
   DOOR_U,
-  EASE,
   JUMP,
   OPEN_TICKS,
   SLED_ID,
@@ -25,8 +24,9 @@ import {
   sledBodies,
   sledMarks,
 } from './mitwachsen-sled-look';
-import { sledRoute, trackAt } from './mitwachsen-sled-route';
-import { SOFT, rollAt } from '../../../../lib/games/track';
+import { SLED_HITCH, sledRoute, trackAt } from './mitwachsen-sled-route';
+import { bendFor } from '../../../../lib/games/bend';
+import { poseOnBend } from '../../../../lib/games/bend-pose';
 import { view } from './view-2d';
 import { tubeFx } from './mitwachsen-tube-look';
 
@@ -81,8 +81,10 @@ describe('Aussehen des Schlittens (mitwachsen-sled-look.ts)', () => {
     const ready = bodies(at(undefined, 'bereit'));
     expect(ready.map((b) => b.id)).toEqual([`${SLED_ID}:laterne`, SLED_ID, `${SLED_ID}:rentier`]);
     expect(xy(part(ready, SLED_ID))).toEqual(HOME.seat);
-    expect(xy(part(ready, `${SLED_ID}:rentier`))).toEqual(HOME.pull);
-    expect(part(ready, SLED_ID)!.dir).toBe(part(ready, `${SLED_ID}:rentier`)!.dir); // das Rentier zieht vorn
+    // das Rentier zieht vorn: eine Deichsel voraus auf dem Bogen (#175 D4), nah am Feld davor
+    const deer = part(ready, `${SLED_ID}:rentier`)!;
+    expect(Math.hypot(deer.x - HOME.pull[0], deer.y - HOME.pull[1])).toBeLessThan(0.9);
+    expect(Math.hypot(deer.x - HOME.seat[0], deer.y - HOME.seat[1])).toBeCloseTo(SLED_HITCH, 1);
     expect(colors(part(ready, SLED_ID)).has(GOLD.top)).toBe(true); // goldener Rahmen bis zur ersten Fahrt
     expect(colors(part(ready, SLED_ID)).has(RIDES[0].color)).toBe(true); // Himmelblau
     // der Laternenpfahl steht auf seinem einen Feld (`Route.shed`), schmal und höher als die Figur
@@ -118,8 +120,11 @@ describe('Aussehen des Schlittens (mitwachsen-sled-look.ts)', () => {
     const lichtung = world.homes.lichtung.bed;
     expect(bodies(at(lichtung, 'bereit')).map((b) => b.id)).toEqual([`${SLED_ID}:laterne`]);
     const out = bodies(at(lichtung, 'fest'));
-    expect(xy(part(out, SLED_ID))).toEqual(OUT.seat);
-    expect(xy(part(out, `${SLED_ID}:rentier`))).toEqual(OUT.pull);
+    const sled = part(out, SLED_ID)!;
+    expect(sled.x).toBeCloseTo(OUT.seat[0], 9); // das Ende des Bogens
+    expect(sled.y).toBeCloseTo(OUT.seat[1], 9);
+    const deer = part(out, `${SLED_ID}:rentier`)!; // zurück zur Strecke, so wie er heimfährt
+    expect(Math.hypot(deer.x - OUT.pull[0], deer.y - OUT.pull[1])).toBeLessThan(0.9);
   });
 
   it('feste Schlüssel mit wenigen Varianten, je Schlüssel dieselben Teile (die 3D-Ansicht baut jede Form einmal)', () => {
@@ -182,23 +187,27 @@ describe('Aussehen des Schlittens (mitwachsen-sled-look.ts)', () => {
     expect(xy(part(bodies(s, { frac: 0, reduced: true }), SLED_ID))).toEqual(HOME.seat);
   });
 
-  it('unterwegs gleitet er zwischen den Takten glatt durch die Felder (#75); die Figur sitzt darin; bei reduzierter Bewegung Sprünge alle 3 Felder', () => {
+  it('unterwegs gleitet er zwischen den Takten genau auf dem Bogen (#175 D4); die Figur sitzt darin; bei reduzierter Bewegung Sprünge alle 3 Felder', () => {
     const go = at(HOME.seat, 'bereit', { ride: ride({ pos: 10.25, speed: 0.5 }) });
     const b = bodies(go, { frac: 0.5 });
     const seat = part(b, SLED_ID)!;
     expect(seat.seat).toBe(true);
     expect(colors(seat).has(LOOK.skin)).toBe(true); // die Figur sitzt im Schlitten
-    const smooth = (q: number) => rollAt(r.path, q, { width: SOFT });
-    const near = (b: RideBody | undefined, q: number) => {
-      const g = smooth(q);
+    const bend = bendFor(r)!;
+    const near = (b: RideBody | undefined, q: number, ahead = 0) => {
+      const g = poseOnBend(bend, q, false, ahead);
       expect(b!.x).toBeCloseTo(g.x, 9);
       expect(b!.y).toBeCloseTo(g.y, 9);
-      expect(b!.yaw).toBeCloseTo(g.yaw!, 9); // stufenloser Kurs für 3D
-      expect(Math.hypot(b!.x - r.path[Math.round(q)]![0], b!.y - r.path[Math.round(q)]![1])).toBeLessThanOrEqual(0.5);
+      expect(b!.yaw).toBeCloseTo(g.yaw, 9); // stufenloser Kurs für 3D
+      expect(b!.dir).toBe(g.dir);
+      // die Felder unter dem Bogen sind die Strecke: Unter ihm liegt ein Feld der Strecke nah am Fortschritt
+      const i = Math.round(q);
+      const under = keyOf([Math.round(b!.x), Math.round(b!.y)]);
+      if (!ahead) expect(r.path.slice(i - 2, i + 3).map(keyOf)).toContain(under);
     };
     near(seat, 10); // 10,25 − 0,5 × (1 − 0,5)
     near(part(bodies(go, { frac: 1 }), SLED_ID), 10.25);
-    near(part(b, `${SLED_ID}:rentier`), 11); // ein Feld voraus
+    near(part(b, `${SLED_ID}:rentier`), 10, SLED_HITCH); // eine Deichsel voraus
     expect(part(bodies(go, { frac: 0.5, reduced: true }), SLED_ID)!.yaw).toBeUndefined();
     // reduzierte Bewegung: nur auf ganzen Vielfachen von JUMP
     const jumps = new Set<string>();
@@ -208,25 +217,27 @@ describe('Aussehen des Schlittens (mitwachsen-sled-look.ts)', () => {
     }
     const g = world.gates.get('eis')!; // in der Tür rückt er zur Mitte
     const allowed = new Set(
-      r.path
-        .filter((_, i) => i % JUMP === 0)
-        .map(([x, y]) => keyOf(xy({ ...narrow({ x, y, z: 0, dir: 'n' }, g) } as RideBody))),
+      Array.from({ length: Math.floor(len / JUMP) + 1 }, (_, k) => poseOnBend(bend, k * JUMP)).map(({ x, y }) =>
+        keyOf(xy({ ...narrow({ x, y, z: 0, dir: 'n' }, g) } as RideBody)),
+      ),
     );
     expect([...jumps].every((k) => allowed.has(k))).toBe(true);
     // heim rückwärts; angekommen läuft das Rentier ein Stück geradeaus weiter (hinter den Halt)
     const back = bodies({ ...go, ride: ride({ to: 'home', pos: 9, phase: 'stop' }) });
-    const home = rollAt(r.path, 9, { width: SOFT, back: true });
+    const home = poseOnBend(bend, 9, true);
     expect(xy(part(back, SLED_ID))).toEqual([home.x, home.y]);
     const end = bodies({ ...go, ride: ride({ pos: len, phase: 'arrive' }) });
-    const [ex, ey] = r.path[len]!;
-    const [px, py] = r.path[len - 1]!;
-    expect(xy(part(end, `${SLED_ID}:rentier`))).toEqual([2 * ex - px, 2 * ey - py]);
+    const last = bend.curve.at(bend.curve.length);
+    const deer = part(end, `${SLED_ID}:rentier`)!;
+    expect(deer.x).toBeCloseTo(last.x + Math.cos(last.yaw) * SLED_HITCH, 9);
+    expect(deer.y).toBeCloseTo(last.y + Math.sin(last.yaw) * SLED_HITCH, 9);
   });
 
   // #75: Liegt das Feld des Rentiers am Halt in einer Ecke der Strecke (fast jeder Seed im Kessel), stand es beim
-  // Einsteigen schon auf der geglätteten Kurve: Es sprang 0,35 Felder schräg und drehte um 45°
+  // Einsteigen schon auf der geglätteten Kurve: Es sprang 0,35 Felder schräg und drehte um 45°. Seit #175 D4 stehen
+  // beide am Halt schon auf dem Bogen, so wie sie losfahren
   it.each(seedsFor(SAMPLE_SEEDS))(
-    'Seed %i: kein Sprung beim Ein- und Aussteigen, an beiden Halten; danach weich in die Kurve (#75)',
+    'Seed %i: kein Sprung beim Ein- und Aussteigen, an beiden Halten; danach weich auf dem Bogen (#75, #175 D4)',
     (seed) => {
       const w = worldOf(seed, [EIS_PACK]);
       const sr = sledRoute(w);
@@ -259,17 +270,18 @@ describe('Aussehen des Schlittens (mitwachsen-sled-look.ts)', () => {
           expect(turn, `${seed} ${end} ${i}`).toBeLessThan(1e-9);
           expect(seated[i]!.dir).toBe(b.dir);
         });
-        // angekommen: der Schlitten genau auf dem Feld des Halts, das Rentier ein Feld geradeaus dahinter, Kurs des letzten Feldschritts
-        const [last, prev] = to === 'out' ? [sr.path[n]!, sr.path[n - 1]!] : [sr.path[0]!, sr.path[1]!];
+        // angekommen: der Schlitten genau auf dem Feld des Halts, das Rentier eine Deichsel geradeaus dahinter, im Kurs
+        // des Bogens dort (#175 D4)
+        const last = to === 'out' ? sr.path[n]! : sr.path[0]!;
         const [sled, deer] = riding({ phase: 'arrive', pos: n });
-        const flat = Math.atan2(last[1] - prev[1], last[0] - prev[0]);
-        expect(xy(sled)).toEqual(last);
-        expect(xy(deer)).toEqual([2 * last[0] - prev[0], 2 * last[1] - prev[1]]);
-        expect(Math.abs(Math.sin(sled.yaw! - flat)) + Math.abs(Math.cos(sled.yaw! - flat) - 1)).toBeLessThan(1e-9);
+        expect(sled.x).toBeCloseTo(last[0], 9);
+        expect(sled.y).toBeCloseTo(last[1], 9);
+        expect(deer.x).toBeCloseTo(sled.x + Math.cos(sled.yaw!) * SLED_HITCH, 9);
+        expect(deer.y).toBeCloseTo(sled.y + Math.sin(sled.yaw!) * SLED_HITCH, 9);
         // los: in kleinen Schritten über die erste und letzte Strecke ohne Sprung (je Zwanzigstel Feld wenig Weg und Kurs)
         for (const [from, until] of [
-          [0, EASE + 1],
-          [n - EASE - 1, n],
+          [0, 2],
+          [n - 2, n],
         ] as const) {
           let before = riding({ pos: from, speed: 0 });
           for (let p = from + 0.05; p <= until + 1e-9; p += 0.05) {
@@ -304,10 +316,10 @@ describe('Aussehen des Schlittens (mitwachsen-sled-look.ts)', () => {
     const cellOfBox = (b: Box) => world.cell(Math.floor(b[0] + 0.01), Math.floor(b[1] + 0.01));
     const ready = sledMarks(at(undefined, 'bereit'), world);
     expect(ready.length).toBeGreaterThan(0);
-    expect(ready.every((b) => cellOfBox(b).ride)).toBe(true);
+    expect(ready.every((b) => cellOfBox(b).region !== 'lichtung')).toBe(true); // nur im Kessel und im Gang
     expect(sledMarks(at(undefined, 'bereit'), world)).toBe(ready); // je Stand einmal berechnet
     const fest = sledMarks(at(undefined, 'fest'), world);
-    expect(fest.some((b) => !cellOfBox(b).ride)).toBe(true); // auch auf der Lichtung
+    expect(fest.some((b) => cellOfBox(b).region === 'lichtung')).toBe(true); // auch auf der Lichtung
     const patch = fest.filter((b) => b[3] === 0.92 && b[4] === 0.92);
     expect(patch.length).toBeGreaterThanOrEqual(5); // Schneefleck am Halt
     expect(patch.every((b) => Math.max(Math.abs(b[0] - OUT.seat[0]), Math.abs(b[1] - OUT.seat[1])) <= 1.1)).toBe(true);

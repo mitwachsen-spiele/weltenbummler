@@ -37,7 +37,7 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
   // seit #175 Aufgabe D3 trägt die Grotte den Platz neben dem offenen Gleis der Grubenbahn (`Lane.part` `room`, kein
   // Wohnplatz mehr; vorher c5d34875, d50e5d77)
   it.each([
-    [48, 'b48a5167'],
+    [48, '1677a58b'], // seit #175 Aufgabe D4 kein Wohnplatz neben der Schneespur des Schlittens (vorher b48a5167)
     [123, 'a6ad0830'],
   ])('Seed %i mit Eis-Welt und Grotte, Wolkenwelt neben dem Gang: wie vor U4', (seed, print) => {
     expect(printOf(worldOf(seed))).toBe(print);

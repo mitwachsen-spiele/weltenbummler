@@ -40,6 +40,9 @@ import { feastRoute as ballonFeast, torRoute as ballonTor } from './worlds/lava/
 import { BEDS as BALLON_BEDS } from './worlds/lava/mitwachsen-puenktchen';
 import { buddyRoute, feastRoute as dracheFeast, flightRoute, footRoute } from './worlds/wolken/mitwachsen-flight';
 import { ropeAt } from './worlds/wald/mitwachsen-gondel-seil-look';
+import { BAND_TEXEL, type BandBox } from '../../lib/games/band-fine';
+import { RUNNERS, spurOf } from './worlds/eis/mitwachsen-sled-look';
+import type { Route } from './worlds/eis/mitwachsen-sled-route';
 import { shaftOf } from './worlds/wald/mitwachsen-seilzug';
 
 /** Alle Welt-Pakete, wie im Spiel; Gleis gebaut und Gang gegraben, damit jedes Fahrzeug eine Strecke hat */
@@ -87,7 +90,6 @@ const TRACK_TOL = 0.13;
  * (flight.ts). Jede Aufgabe von #175 streicht ihre Einträge; D7 leert die Liste
  */
 const EXCEPTIONS: Readonly<Record<string, string>> = {
-  schlitten: 'D4 Schlitten',
   rodel: 'D4 Rodelreifen mit Rodelbahn',
   raupe: 'D4 Schneeraupe',
   rutsche: 'D5 Regenbogenrutsche',
@@ -105,6 +107,7 @@ const EXCEPTIONS: Readonly<Record<string, string>> = {
 
 /** Fahrten mit sichtbarer Spur (Gleis, Rinne, Seil): Die Spur muss auf dem gefahrenen Bogen liegen (`TRACKS`) */
 const TRACKED: ReadonlySet<string> = new Set([
+  'schlitten',
   'hoehle',
   'grube',
   'rodel',
@@ -117,7 +120,7 @@ const TRACKED: ReadonlySet<string> = new Set([
 
 /**
  * Die sichtbare Spur je Fahrt: Abstand (Felder) von der Spur zum gefahrenen Bogen bei Fortschritt `p` (größter Wert
- * zählt). Höhlenbahn und Grubenbahn: die Punkte der Mittellinie des Gleises (`Rail.spots`, `Lane.spots`, daraus zeichnet es Schienen und Schwellen); Eichelgondel: das Seil über der Runde (`ropeAt`, Mitte eines Felds bei x + 0,5); Seilzug: das Seil hängt
+ * zählt). Schlitten: die Kufen der Schneespur (`spurOf`) im Abstand `RUNNER` neben dem Bogen. Höhlenbahn und Grubenbahn: die Punkte der Mittellinie des Gleises (`Rail.spots`, `Lane.spots`, daraus zeichnet es Schienen und Schwellen); Eichelgondel: das Seil über der Runde (`ropeAt`, Mitte eines Felds bei x + 0,5); Seilzug: das Seil hängt
  * senkrecht über dem Loch, der Bogen ist ein stiller Punkt dort
  */
 const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRoute) => number>> = {
@@ -143,6 +146,18 @@ const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRout
         best = Math.min(best, Math.hypot(x - at.x, y - at.y));
     return best;
   },
+  // Schlitten (D4): die Kufenspur (`spurOf`, je Feld der Strecke die Texel der beiden Kufen); wie weit die nächste Kufe
+  // vom Abstand `RUNNER` neben dem Bogen abweicht, über die Felder unter dem Schlitten und die Nachbarn
+  schlitten: (_w, b, p, r) => {
+    const at = b.curve.at(arcAt(b.arcs, p));
+    const i = Math.round(p);
+    const spur = spurOf(r as Route);
+    let best = Infinity;
+    for (let k = Math.max(0, i - 2); k <= Math.min(r.path.length - 1, i + 2); k++)
+      for (const [x, y] of texelCentres(r.path[k]!, spur[k] ?? []))
+        best = Math.min(best, Math.abs(Math.hypot(x - at.x, y - at.y) - RUNNER));
+    return best;
+  },
   krone: (w, b, p) => {
     const rope = ropeAt(w, p)!;
     const at = b.curve.at(arcAt(b.arcs, p));
@@ -154,6 +169,19 @@ const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRout
     return Math.hypot(s.at[0] - at.x, s.at[1] - at.y) + (b.lift && b.lift > 0 ? 0 : 1);
   },
 };
+
+/** So weit (Felder) liegt jede Kufe der Schneespur neben dem Bogen (Mitte der Streifen `RUNNERS`) */
+const RUNNER = (RUNNERS[1]!.from + RUNNERS[1]!.to) / 2;
+
+/** Mitten der Texel der Quader `boxes` eines Felds `cell` (Felder, Mitte eines Felds bei ganzen Zahlen) */
+function texelCentres(cell: readonly [number, number], boxes: readonly BandBox[]): [number, number][] {
+  const out: [number, number][] = [];
+  for (const [col, row, w, d] of boxes)
+    for (let i = 0; i < w; i++)
+      for (let j = 0; j < d; j++)
+        out.push([cell[0] - 0.5 + (col + i + 0.5) * BAND_TEXEL, cell[1] - 0.5 + (row + j + 0.5) * BAND_TEXEL]);
+  return out;
+}
 
 /** Eine Fahrt: ihre Kennung, das Fahrzeug (Tempo) und ihre Strecken in einer Welt (leer: gibt es in dieser Welt nicht) */
 type Journey = { id: string; vehicle: Vehicle; routes(w: World): (RideRoute | undefined)[] };
@@ -222,7 +250,6 @@ const ends = (r: RideRoute): End[] => (r.loop || r.oneway ? ['out'] : ['out', 'h
  */
 const EXCEPTION_FILES: ReadonlySet<string> = new Set([
   'worlds/eis/mitwachsen-cat.ts',
-  'worlds/eis/mitwachsen-sled-route.ts',
   'worlds/eis/mitwachsen-tube.ts',
   'worlds/lava/mitwachsen-lava-spielorte.ts',
   'worlds/wald/mitwachsen-rutsche.ts',
