@@ -158,6 +158,13 @@ export function buildHill(
     const before = built.run[i - 1];
     if (before) put(p, { h: Math.min(map.get(key(...p))!.h, map.get(key(...before))!.h) });
   });
+  // der Einschnitt des Auslaufs ist so breit wie der Auslauf (#188 F1): Die Felder daneben liegen nie höher als die
+  // Bahn in ihrer Reihe, so holt ihr Bogen dort aus, ohne bergauf zu müssen (Mindesthalbmesser `ROUND`)
+  for (const p of built.run.slice(RUN.length - RUNOUT))
+    for (let dx = 2; dx <= 4; dx++) {
+      const q: Point = [tx + dx, p[1]];
+      put(q, { h: Math.min(map.get(key(...q))!.h, map.get(key(...p))!.h) });
+    }
   settle(at(best.top, footprint(KEEP)), map);
   for (const p of built.run) put(p, { ride: TUBE });
   for (const p of built.stairs) put(p, { deco: 'hillstep' });

@@ -561,7 +561,9 @@ describe('Gletschertal im Kessel (Eis-Welt)', () => {
         const c = w.cell(x, y);
         return (!!c.deco && !c.garden && !c.portal) || isBlock(c);
       }).length;
-      expect(n / open.length, `Seed ${seed}`).toBeGreaterThan(0.085);
+      // seit #188 F1 ohne Fülle auf dem Rodelberg und bis drei Felder neben der Runde der Schneeraupe, ohne Tannen bis
+      // zwei Felder neben ihr (dort holen ihre Bögen aus): etwas weniger, gemessen ab 0,084 (vorher über 0,085)
+      expect(n / open.length, `Seed ${seed}`).toBeGreaterThan(0.08);
       expect(n / open.length, `Seed ${seed}`).toBeLessThan(0.13);
       things += n;
       walk += open.length;
@@ -606,7 +608,9 @@ describe('Gletschertal im Kessel (Eis-Welt)', () => {
       expect(mouth, `Seed ${seed}: Mündung → Schneebett`).toBeGreaterThanOrEqual(25);
       expect(mouth, `Seed ${seed}: Mündung → Schneebett`).toBeLessThanOrEqual(36);
     }
-    expect(things / walk).toBeGreaterThan(0.095);
+    // seit #188 F1 weniger (Fülle und Tannen weichen neben Rodelbahn und Runde der Schneeraupe): gemessen 0,088 (vorher
+    // über 0,095)
+    expect(things / walk).toBeGreaterThan(0.085);
     expect(things / walk).toBeLessThan(0.115);
   });
 

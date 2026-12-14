@@ -149,14 +149,19 @@ export function buildKessel(
   const stone: Point = [place.bed[0] + ICE_STONE[0], place.bed[1] + ICE_STONE[1]];
   // kein Wohnplatz bis ein Feld neben der Strecke des Schlittens, bis zwei neben der Runde: Dort dürfen ihre Bögen
   // fahren (#175 Aufgabe D4)
+  const besideLoop = besideSled(besideSled(besideSled(loop))); // drei Felder neben der Runde (#188 F1: Fähnchen, Fülle)
   const spots = spotsOf(place, map, new Set([...off, ...besideSled(sled), ...besideSled(besideSled(loop))]));
   const eis = haunts(place.cells, map, (p) => gang.at(...uv(centre, p)), place.bed); // Lieblingsorte nur hier
   const spawns = findSpawns(seed, eis, spots, place.bed);
   // Spielorte, nach allem anderen und vor der Fülle: Fähnchen am Hauptweg (vom Bett zum Eisfall), Laternen an Tannen
   const flags = flagSpots((across, out) => gang.at(...uv(centre, [across, out])));
-  placeFlags(flags, map, off);
+  // die Fähnchen nicht bis drei Felder neben die Runde (#188 F1: dort holt ihr Bogen aus)
+  placeFlags(flags, map, new Set([...off, ...besideLoop]));
   hangLamps(seed, place.cells, map);
-  adornKessel(seed, place.cells, map, sled); // Fülle im Schnee, nach allem anderen: Nichts wird neu gewürfelt
+  // Fülle im Schnee, nach allem anderen: Nichts wird neu gewürfelt. Nicht auf den Rodelberg samt Auslauf und nicht bis
+  // drei Felder neben die Runde der Schneeraupe (#188 F1: Dort holen die Bögen von Bahn und Runde aus, Mindesthalbmesser
+  // `ROUND`, die Piste liegt auch neben der Runde; bis dahin lag Fülle neben der Bahn und machte ihren Bogen eng)
+  adornKessel(seed, place.cells, map, new Set([...taken, ...besideLoop]));
   return { bed: place.bed, realm, spots, spawns, stone, portal: [ICE_PORTAL, portal] };
 }
 

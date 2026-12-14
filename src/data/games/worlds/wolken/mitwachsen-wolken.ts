@@ -222,22 +222,20 @@ export const WOLKEN = {
   ] as const,
   /**
    * Spielorte (#26), Lagen [quer, vom Tor weg]: das Wolken-Trampolin (3 × 3) in der freien Mitte der Hüpfwolke (relativ
-   * zu ihr); die Regenbogenrutsche als Wegpunkte relativ zum Gipfel des Regenbogenbergs (`peak.at`): neben dem Gipfel des Regenbogenbergs (zwei Felder
-   * neben dem Halt von T1), in einer Dreiviertel-Spirale um den Gipfel (Westhang, Südhang, Osthang) und hinab zum Südfuß
-   * nahe Brücke D; auf der Sternwolke (relativ zu ihr, in ihrer vorderen Hälfte, fern der Sternchen und der Halte,
+   * zu ihr); die Regenbogenrutsche als Wegpunkte relativ zum Gipfel des Regenbogenbergs (`peak.at`): drei Felder neben dem Gipfel (neben dem Halt von T1),
+   * seit #188 F1 in einem weiten Bogen um den Gipfel (Osthang, Hang zum Tor, Westhang; Halbmesser über 3 Felder, die
+   * Bahn darf dafür von Ring zu Ring) und hinab zum Südfuß nahe Brücke D (bis dahin eine Spirale mit engen Ecken); auf der Sternwolke (relativ zu ihr, in ihrer vorderen Hälfte, fern der Sternchen und der Halte,
    * zwischen denen der Weg frei bleibt) der Glitzerbrunnen und der Sternenteich (2 × 2); Pusteblumen auf der Blütenwolke
    * (relativ zu ihr, zwischen den Regenbogenbüschen, nie auf ihrem hohen Rand)
    */
   trampoline: [0, 0] as const,
   slide: [
-    [-2, -1],
-    [-3, -3],
+    [3, 0],
+    [2, -4],
     [-2, -5],
-    [1, -6],
-    [4, -6],
-    [5, -7],
-    [3, -10],
-    [0, -11],
+    [-4, -3],
+    [-5, -7],
+    [-2, -11],
   ] as const,
   fountain: [2, -2] as const,
   pond: [

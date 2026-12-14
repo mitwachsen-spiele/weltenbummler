@@ -48,7 +48,9 @@ describe('Fülle im Schnee', () => {
     expect(emptyShare(seed, w)).toBeLessThanOrEqual(0.25);
     const snow = valley(seed, w).filter(([, , c]) => c.ground === 'snow');
     const per100 = (snow.filter(([, , c]) => c.deco).length / snow.length) * 100;
-    expect(per100).toBeGreaterThanOrEqual(9);
+    // seit #188 F1 keine Fülle auf dem Rodelberg und bis drei Felder neben der Runde der Schneeraupe (dort holen ihre
+    // Bögen aus): gemessen 8,2 bis 8,8 je 100 Felder (vorher mindestens 9)
+    expect(per100).toBeGreaterThanOrEqual(8);
     expect(per100).toBeLessThanOrEqual(13);
     for (const kind of SNOW_FILLS)
       expect(
@@ -97,7 +99,9 @@ describe('Fülle im Schnee', () => {
     expect(n((c) => c.deco === 'icicle')).toBe(icicles);
     const gone = pines - n((c) => c.tree === 'snowpine');
     expect(gone).toBeGreaterThanOrEqual(0);
-    expect(gone).toBeLessThanOrEqual(8);
+    // seit #188 F1 weichen auch die Tannen bis zwei Felder neben der Runde der Schneeraupe (dort holt ihr Bogen aus):
+    // gemessen 23 bis 39 (vorher höchstens 8, nur auf dem Rodelberg und der Runde selbst), + 10 %
+    expect(gone).toBeLessThanOrEqual(43);
     const lost = drifts - n((c) => c.deco === 'snowdrift');
     expect(lost).toBeGreaterThanOrEqual(0);
     expect(lost).toBeLessThanOrEqual(2 * gone + 12); // je Tanne bis zu zwei, dazu Wehen auf dem Berg selbst

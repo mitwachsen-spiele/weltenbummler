@@ -57,7 +57,8 @@ export const slidePath = (): Point[] => flightPath(LAVA.play.slide);
 
 /**
  * Die Bahn der Obsidianrutsche auf dem Bogen (#175 Aufgabe D5): ihre Treppe (`slidePath`) in Feldern der Welt
- * (`at`), geschwungen, nur bergab und neben der Treppe nur auf Boden gleicher Höhe (`downhillStair`). Hängt nur an den
+ * (`at`), geschwungen, nur bergab und neben der Treppe auf Boden höchstens eine Stufe anders hoch (`downhillStair`, seit
+ * #188 F1; vorher nur gleich hoch). Hängt nur an den
  * Höhen `h`: Der Bau legt sie auf dieselben Felder, auf denen später die Strecke fährt (`Laid.path`)
  */
 export const slideLaid = (at: (u: number, o: number) => Point, h: (x: number, y: number) => number): Laid | undefined =>

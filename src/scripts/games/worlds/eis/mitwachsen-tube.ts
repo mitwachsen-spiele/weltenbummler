@@ -11,7 +11,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Rodelberg“)
 
 import { SLOW_WIDTH, rememberBend, type Laid } from '../../../../lib/games/bend';
-import { bendStair, paceOf } from '../../../../lib/games/bend-stair';
+import { RING_STEP, bendStair, paceOf } from '../../../../lib/games/bend-stair';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { stageOf, withRide } from '../../mitwachsen-ride-save';
@@ -37,8 +37,8 @@ export const TUBE_EASE = 2;
 
 /**
  * Die Bahn `run` (vom Gipfel bis ans Ende des Auslaufs) auf dem Bogen (#175 D4): geglättet und gerundet (`bendStair`),
- * über Felder neben der Bahn nur auf blanken Schnee genau so hoch wie die Bahn daneben (im Bogen auf demselben
- * Ring des Bergs), nie bergauf und nie mehr als eine Stufe hinab. Undefined ohne Bahn
+ * über Felder neben der Bahn nur auf blanken Schnee höchstens eine Stufe anders hoch als die Bahn daneben (seit #188 F1,
+ * `RING_STEP`; vorher genau so hoch, auf demselben Ring des Bergs), nie bergauf und nie mehr als eine Stufe hinab. Undefined ohne Bahn
  */
 export function tubeBend(world: World, run: readonly Point[]): Laid | undefined {
   const h = (x: number, y: number) => world.cell(x, y).h;
@@ -47,7 +47,13 @@ export function tubeBend(world: World, run: readonly Point[]): Laid | undefined 
     free: (x, y, near) => {
       const c = world.cell(x, y);
       return (
-        c.region === 'eis' && c.ground === 'snow' && !c.solid && !c.deco && !c.ride && !c.stop && c.h === h(...near)
+        c.region === 'eis' &&
+        c.ground === 'snow' &&
+        !c.solid &&
+        !c.deco &&
+        !c.ride &&
+        !c.stop &&
+        Math.abs(c.h - h(...near)) <= RING_STEP
       );
     },
     step: (a, b) => h(...b) <= h(...a) && h(...a) - h(...b) <= 1,

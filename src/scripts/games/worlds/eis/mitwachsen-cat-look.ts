@@ -118,6 +118,9 @@ export function pisteOf(world: World): Map<string, Box[]> {
   if (out) return out;
   out = new Map();
   const b = bendFor(r);
+  // die Felder der Runde tragen die Piste: Nur auf ihnen fragen beide Ansichten nach Gleis (`railed`, `Cell.ride`).
+  // Seit #188 F1 holt der Bogen weiter aus (seine Mitte bis 2,5 Felder neben der Runde, gemessen über Seeds 1–20); ihre
+  // Texel zeichnet dann das nächste Feld der Runde über den Rand (`bandTexels`, bis drei Felder weit)
   const cells = loopOf(world);
   if (b) {
     const clip = (x: number, y: number, own: readonly [number, number]) => {
@@ -141,7 +144,10 @@ export function pisteOf(world: World): Map<string, Box[]> {
   return out;
 }
 
-/** Piste auf einem Feld der Runde (`DrawRails`, 2D und 3D): ihre Quader längs des Bogens, sonst null */
+/**
+ * Piste auf einem Feld der Runde (`DrawRails`, 2D und 3D): ihre Quader längs des Bogens, auch die über den Rand, sonst
+ * null (auf anderen Feldern nie: Dort läge sonst die Piste statt der Rinne des Rodelbergs)
+ */
 export const pisteRails: DrawRails = (c, x, y, _at, world) =>
   c.ride === CAT && world ? (pisteOf(world).get(key(x, y)) ?? null) : null;
 

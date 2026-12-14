@@ -33,7 +33,7 @@ import { feastBodies, feastFx, forgetFeast, toots, TOOT_MAX } from './mitwachsen
 import { buddyRoute, drache, feastDue, feastRoute } from './mitwachsen-flight';
 import { DRACHE, cushionOf } from './mitwachsen-drache';
 import { onStarCloud, starsIn } from './mitwachsen-schafe';
-import { bendFor, tightest } from '../../../../lib/games/bend';
+import { ROUND, bendFor, tightest } from '../../../../lib/games/bend';
 import { BAND_TEXEL } from '../../../../lib/games/band-fine';
 import {
   BOUNCES,
@@ -316,7 +316,8 @@ describe('Regenbogenrutsche auf dem Bogen (#175 Aufgabe D5)', () => {
     expect(r.path[0]).toEqual(stair[0]);
     expect(r.path.at(-1)).toEqual(stair.at(-1));
     expect(r.path).not.toEqual(stair);
-    expect(tightest(b.curve)).toBeGreaterThan(0.8); // der engste Bogen am Ostrand des Bergs (gemessen 0,91)
+    // #188 F1: mindestens `ROUND` (gemessen 3,57 im Bogen westlich hinab; bis dahin 0,91 am Ostrand des Bergs)
+    expect(tightest(b.curve)).toBeGreaterThanOrEqual(ROUND);
     r.path.slice(1).forEach((p, i) => {
       const q = r.path[i]!;
       expect(Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1])).toBe(1);

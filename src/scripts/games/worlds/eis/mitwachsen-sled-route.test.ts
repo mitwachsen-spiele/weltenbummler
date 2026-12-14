@@ -9,7 +9,8 @@ import { platformCells } from '../../mitwachsen-portal';
 import { PLATE_ROW } from '../../mitwachsen-plate';
 import { canStep, createWorld, type World } from '../../mitwachsen-world';
 import { line } from '../../mitwachsen-worldpath';
-import { EIS_PACK, seedChunks, seedRange, seedsFor, worldOf } from '../../test-worlds';
+import { EIS_PACK, SAMPLE_SEEDS, seedChunks, seedRange, seedsFor, worldOf } from '../../test-worlds';
+import { bendFor, tightest } from '../../../../lib/games/bend';
 import { BESIDE, plateRow } from '../../mitwachsen-bay';
 import { sledLane } from '../../mitwachsen-ride-sled';
 import { SLIDE_GAP, YARD_NEAR, postOf, trackU, yardOf } from './mitwachsen-sled-ground';
@@ -218,6 +219,14 @@ describe('Strecke des Schlittens (Eis-Welt)', () => {
     expect(sledRoute(createWorld(1, []))).toBeUndefined();
     const w = worldOf(1, ICE);
     expect(sledRoute(w)).toBe(sledRoute(w));
+  });
+
+  it.each(SAMPLE_SEEDS)('Seed %i: die Schneespur wird nicht enger als gemessen (#188 F1, Rückfall-Schutz)', (seed) => {
+    // engster Halbmesser des Bogens (`tightest`): über die Stichproben gemessen 0,97 (Seed 123456) bis 1,73; noch unter
+    // `ROUND_NARROW`, für F1 offen (Haken vor dem Halt im Kessel, Busch oder Fels hinter der Tür auf der Lichtung,
+    // docs/games/waldwelt.md). Bis die Spur rund ist, darf sie nur nicht enger werden
+    const r = sledRoute(worldOf(seed, ICE))!;
+    expect(tightest(bendFor(r)!.curve), `Seed ${seed}`).toBeGreaterThan(0.9);
   });
 
   // Weltpfade, Schritt 4: Stein, Schlitten und Pfad in einer Reihe (gemessen über Seeds 1 bis 60: 57 auf der Linie, am

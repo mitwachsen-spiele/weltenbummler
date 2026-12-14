@@ -66,11 +66,14 @@ export const CAT_WIDE = 2.4;
 export const CAT_EASE = 3;
 /**
  * So weit (Felder, Schachbrett) darf das Feld unter dem Bogen am Halt neben dem Halt der Runde (`Cell.stop`) liegen: Dort
- * hält die Raupe (der Bogen geht seinen Weg, ohne für den Halt einzuknicken)
+ * hält die Raupe (der Bogen geht seinen Weg, ohne für den Halt einzuknicken); seit #188 F1 zwei, vorher eins
  */
-const AT_SEAT = 1;
-/** So nah (Felder) an der Mitte des Halts der Runde führt der geglättete Weg vorbei, sonst wird das Fenster dort schmaler */
-const NEAR_SEAT = 0.9;
+const AT_SEAT = 2;
+/**
+ * So nah (Felder) an der Mitte des Halts der Runde führt der geglättete Weg vorbei, sonst wird das Fenster dort schmaler;
+ * seit #188 F1 2,2 (vorher 0,9: Lag der Halt in einer Ecke der Runde, musste der Bogen eng durch die Ecke)
+ */
+const NEAR_SEAT = 2.2;
 
 /** Flache Zierde im Schnee, über die die Raupe fährt (Fülle und Schneewehen); die Piste deckt sie zu */
 export const FLAT: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>([...SNOW_FILLS, 'snowdrift']);

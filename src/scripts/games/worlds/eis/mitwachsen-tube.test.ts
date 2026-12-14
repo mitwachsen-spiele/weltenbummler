@@ -16,7 +16,7 @@ import { hillOf } from './mitwachsen-hill';
 import { sled } from './mitwachsen-sled';
 import { TUBE_SPEC, tube, tubeRoute } from './mitwachsen-tube';
 import { PULL, TUBE_ID, rinneOf, rinneRails, stepBoxes, tubeBodies, tubeFx, tubeScores } from './mitwachsen-tube-look';
-import { bendFor } from '../../../../lib/games/bend';
+import { ROUND, bendFor, tightest } from '../../../../lib/games/bend';
 import { poseOnBend } from '../../../../lib/games/bend-pose';
 import { view } from './view-2d';
 import { view3d } from './view-3d';
@@ -79,6 +79,9 @@ describe('Rodelreifen: Fahrt nur bergab', () => {
   it('Strecke: vom Gipfel die Bahn hinab, ein Halt ohne Zugtier, die Tiere warten unten', () => {
     // die Felder unter dem Bogen der Bahn (#175 D4): vom Gipfel bis ans Ende des Auslaufs, je ein Schritt, nie bergauf
     expect(bendFor(route)).toBeDefined();
+    // #188 F1: Mindesthalbmesser etwa `ROUND` (keine Fülle auf dem Berg, der Auslauf so breit eingeschnitten wie er
+    // ist); über Seeds 1–20 gemessen höchstens 2,88 an der Hangkante in Seed 1, sonst 7,8 und mehr (vorher bis 1,58)
+    expect(tightest(bendFor(route)!.curve)).toBeGreaterThan(ROUND - 0.2);
     expect(route.path[0]).toEqual(hill.top);
     expect(route.path.at(-1)).toEqual(hill.run.at(-1));
     route.path.forEach((p, i) => {
@@ -262,7 +265,11 @@ describe('Rodelreifen: Bild und Ton', () => {
     expect(view.decos.hillstep!(world, step0, sx, sy, at)).toEqual(stepBoxes(step0, sx, sy));
     expect(view3d.decos.hillstep!(world, step0, sx, sy, at)).toEqual(stepBoxes(step0, sx, sy));
     // die Bahn: Rinne aus Eis mit Wällen aus Schnee, auf dem Feld der Bahn auf seiner Höhe, flach
-    const [rx, ry] = hill.run[3]!;
+    // ein Feld der Bahn, über das die Mitte der Rinne läuft (seit #188 F1 holt der Bogen weiter aus: nicht mehr
+    // jedes Feld der Treppe trägt Eis, bis dahin das vierte)
+    const [rx, ry] = hill.run.find(([x, y]) =>
+      (rinneOf(world).get(`${x},${y}`) ?? []).some((b) => b[6] === TUBE_COLORS.run[0]),
+    )!;
     const run = world.cell(rx, ry);
     const ctx = { packs: {}, reduced: false };
     const rinne = rinneRails(run, rx, ry, ctx, world)!;

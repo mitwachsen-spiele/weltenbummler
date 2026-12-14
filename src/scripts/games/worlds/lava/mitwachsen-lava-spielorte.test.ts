@@ -34,7 +34,7 @@ import {
   rolled,
 } from './mitwachsen-lava-spielorte';
 import { organSpots, slideLaid, slidePath } from './mitwachsen-lava-spielorte-place';
-import { bendFor, tightest } from '../../../../lib/games/bend';
+import { ROUND, bendFor, tightest } from '../../../../lib/games/bend';
 import { BAND_TEXEL } from '../../../../lib/games/band-fine';
 import {
   KULLER_SCORE,
@@ -215,15 +215,16 @@ describe('Obsidianrutsche auf dem Bogen (#175 Aufgabe D5)', () => {
     const r = obsidianRoute(w)!;
     const b = bendFor(r)!;
     expect(b).toBeDefined();
-    // der Bogen beginnt und endet an den Enden der Treppe, ist nirgends enger als ein Feld und liegt nie weit neben ihr
+    // der Bogen beginnt und endet an den Enden der Treppe, ist nirgends enger als `ROUND` (#188 F1: über die Ringe des
+    // Bergs, bis dahin 2,5) und liegt nie weit neben ihr (seitdem bis 1,6 Felder, vorher unter 1,5)
     const stair = fieldsOf(w, slidePath());
     expect(r.path[0]).toEqual(stair[0]);
     expect(r.path.at(-1)).toEqual(stair.at(-1));
     expect(r.path).not.toEqual(stair); // nicht mehr Feld für Feld
-    expect(tightest(b.curve)).toBeGreaterThan(1);
+    expect(tightest(b.curve)).toBeGreaterThanOrEqual(ROUND);
     for (let s = 0; s <= b.curve.length; s += 0.25) {
       const p = b.curve.at(s);
-      expect(Math.min(...stair.map(([x, y]) => Math.hypot(x - p.x, y - p.y)))).toBeLessThan(1.5);
+      expect(Math.min(...stair.map(([x, y]) => Math.hypot(x - p.x, y - p.y)))).toBeLessThan(2);
     }
     // je Feld ein Schritt in x oder y, alle in `on`, nie bergauf
     r.path.slice(1).forEach(([x, y], i) => {

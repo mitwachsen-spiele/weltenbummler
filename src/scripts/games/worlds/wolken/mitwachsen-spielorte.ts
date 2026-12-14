@@ -2,8 +2,8 @@
 // Wolken-Trampolin (3 × 3, `'trampoline'`, begehbar) in der Mitte der Hüpfwolke: Jeder Schritt darauf federt die Figur
 // hoch (`bounce`, der wievielte Sprung in Folge: die Töne steigen C–D–E–G–A), die Tiere ringsum hüpfen mit, Punkte gibt
 // es keine. Die Regenbogenrutsche am Regenbogenberg (`rutsche`, `RideSpec.slide` wie der Rodelreifen): ein Wolkenpolster
-// steht immer neben dem Gipfel, wer hineinläuft oder es antippt, gleitet in einer Dreiviertel-Spirale um den Gipfel zum
-// Südfuß nahe Brücke D; ihre Bahn ist Regenbogenboden (`rainbow`, ohne Brücke in `note`: still und nie blass), so trägt
+// steht immer neben dem Gipfel, wer hineinläuft oder es antippt, gleitet in einem weiten Bogen um den Gipfel zum Südfuß
+// nahe Brücke D (seit #188 F1, Halbmesser über 3 Felder; bis dahin eine Dreiviertel-Spirale mit engen Ecken); ihre Bahn ist Regenbogenboden (`rainbow`, ohne Brücke in `note`: still und nie blass), so trägt
 // der Berg seine Regenbogenfarben. Seit #175 Aufgabe D5 fährt sie auf dem gemeinsamen Bogen-Modul: Die Spirale ist
 // geschwungen statt Feld für Feld, der Regenbogenboden liegt auf den Feldern unter ihrem Bogen, darauf eine Rinne aus
 // Wolke längs des Bogens (mitwachsen-spielorte-look.ts). Auf der Sternwolke der Glitzerbrunnen (`'fountain'`, fest: Hineinlaufen spielt
@@ -54,8 +54,8 @@ export function slidePath(): Point[] {
 
 /**
  * Die Bahn der Rutsche auf dem Bogen (#175 Aufgabe D5): ihre Treppe (`slidePath`) in Feldern der Welt (`at`),
- * geschwungen um den Gipfel, nur bergab und neben der Treppe nur auf Boden gleicher Höhe, also auf ihrem Ring des Bergs
- * (`downhillStair`). Hängt nur an den Höhen `h`: Der Bau legt den Regenbogenboden auf dieselben Felder, auf denen später
+ * geschwungen um den Gipfel, nur bergab und neben der Treppe auf Boden höchstens eine Stufe anders hoch (seit #188 F1;
+ * vorher nur auf ihrem Ring des Bergs, `downhillStair`). Hängt nur an den Höhen `h`: Der Bau legt den Regenbogenboden auf dieselben Felder, auf denen später
  * die Strecke fährt (`Laid.path`)
  */
 export const slideLaid = (at: At, h: (x: number, y: number) => number): Laid | undefined =>
