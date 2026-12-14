@@ -5971,7 +5971,7 @@ test('Spiel: Spielorte und Gute Nacht der Lava-Welt, ohne Fehler', { tag: '@3d' 
 
 // Trage-Wölkchen (Plan docs/games/wolkenwelt.md, Lieferung 5) über den Entwickler-Schalter (`?entwickler=wolken,fahrt`):
 // Das Wölkchen am Gipfel des Regenbogenbergs wird in 2D und 3D gezeichnet; die Figur steigt ein, es trägt sie über den
-// Himmel auf die Sternwolke (Höhe 6), dort steigt sie aus; gespeichert wird nichts
+// Himmel auf die Sternwolke (Höhe 6, seit #175 D6 Bild für Bild abgetastet), dort steigt sie aus; gespeichert wird nichts
 test(
   'Spiel: Trage-Wölkchen trägt die Figur vom Gipfel auf die Sternwolke, ohne Fehler',
   { tag: '@3d' },
@@ -6037,8 +6037,10 @@ test(
       return { seat: !!b?.seat, ride: el.state.ride?.id ?? null };
     });
     expect(flying).toEqual({ seat: true, ride: 'trage-berg' });
-    // gut 4 s Flug, dann 1 s bis zum Aussteigen (Test-Uhr: Takte statt Zeit)
-    await ticks(page, 60);
+    // der Rest des Flugs Bild für Bild (#175 D6: auf dem gemeinsamen Bogen-Modul, gerade, sanft an und ab; gut 4 Felder
+    // je s, unter 1 Feld je 0,2 s), dann 1 s bis zum Aussteigen (Test-Uhr: Takte statt Zeit)
+    await sampleRide(page, game, 'ride:trage-berg', 1);
+    await ticks(page, 20);
     await render(page, 2);
     expect(await game.evaluate((node) => (node as unknown as Game).state.ride ?? null)).toBeNull();
     const there = await game.evaluate((node) => {
@@ -6551,7 +6553,10 @@ test('Spiel: Glitzerblase fliegt eine Runde um die Himmelsmitte, ohne Fehler', {
       };
     }),
   ).toEqual({ ride: 'blase', seat: true, sheer: true, ring: true });
-  await ticks(page, 400);
+  // der Rest der Runde Bild für Bild (#175 D6: auf dem gemeinsamen Bogen-Modul, 3 Felder je s, 0,6 je 0,2 s), dann
+  // aussteigen am Ring
+  await sampleRide(page, game, 'ride:blase', 0.8);
+  await ticks(page, 20);
   await render(page, 2);
   expect(
     await game.evaluate((node) => {
@@ -6750,7 +6755,10 @@ test('Spiel: Glitzi fliegt vom Bett zum Wolkentor, ohne Fehler', { tag: '@3d' },
   });
   expect(flying).toEqual({ ride: 'wolken', aloft: true });
   expect(await game.evaluate((el) => !!(el as unknown as { r3d: unknown }).r3d)).toBe(webgl);
-  await ticks(page, 260);
+  // der Rest des Flugs Bild für Bild (#175 D6: auf dem gemeinsamen Bogen-Modul wie der Traktor, höchstens 11 Felder je
+  // s, 2,2 je 0,2 s; in engen Kurven langsamer), dann landen und absteigen
+  await sampleRide(page, game, 'ride:wolken', 2.4);
+  await ticks(page, 20);
   await render(page, 3);
   const landed = await game.evaluate((node) => {
     const el = node as unknown as Game;
@@ -9444,8 +9452,9 @@ const rideToEnd = async (page: Page, game: Locator) => {
 type RideSample = { x: number; y: number; yaw?: number; px: number; py: number };
 
 /**
- * Fährt eine Fahrt der Eis-Welt Bild für Bild je zwei Takte (0,2 s) bis zum Aussteigen ab (#175 Aufgabe D4: Schlitten,
- * Schneeraupe und Rodelreifen auf dem gemeinsamen Bogen-Modul wie der Traktor): Lage und Kurs des Körpers `id` und das
+ * Fährt eine Fahrt Bild für Bild je zwei Takte (0,2 s) bis zum Aussteigen ab (#175 Aufgabe D4: Schlitten, Schneeraupe
+ * und Rodelreifen auf dem gemeinsamen Bogen-Modul wie der Traktor; seit D5 die Rutschen, seit D6 Glitzi, Glitzerblase
+ * und Trage-Wölkchen): Lage und Kurs des Körpers `id` und das
  * Feld der Figur je Bild. Er springt nie (höchstens `jump` Felder je 0,2 s), fährt wirklich, und unterwegs dreht er sich
  * in 3D immer stufenlos (`yaw`) und ohne Ruck: je Probe (vier Bilder zu 50 ms) höchstens die Grenze des Guards je Bild
  * mal vier (`MAX_TURN` 0,12 in mitwachsen-bogen-guard.test.ts), nur gezählt, wo er fährt

@@ -329,7 +329,8 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     always: true,
     perch: true,
   },
-  // Trage-Wölkchen der Wolkenwelt: kleine runde Wölkchen mit Gesicht, je 16 bis 20 Felder in 4 bis 5 s hinüber;
+  // Trage-Wölkchen der Wolkenwelt: kleine runde Wölkchen mit Gesicht, je 16 bis 20 Felder in 4 bis 5 s hinüber (seit
+  // #175 Aufgabe D6 auf dem Bogen, samt sanftem An- und Abschweben 5 bis 5,5 s);
   // Signal ein weiches Hinauf (T1 E5 → A5, T2 D5 → G5), leiser als die Fahrzeuge
   {
     id: 'trage-berg',
