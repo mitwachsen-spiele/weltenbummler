@@ -3,7 +3,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Part } from '../../../../lib/games/front';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
-import { CAT_SIGN, catParts } from '../../../../data/games/worlds/eis/mitwachsen-cat-model';
+import { CAT_COLORS, CAT_SIGN, catParts } from '../../../../data/games/worlds/eis/mitwachsen-cat-model';
+import { bandProbes } from '../../../../lib/games/band-fine';
+import { bendFor } from '../../../../lib/games/bend';
+import { poseOnBend } from '../../../../lib/games/bend-pose';
 import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import { loopOk, parked, stopsOf } from '../../mitwachsen-ride-kit';
 import { ridden, stageOf } from '../../mitwachsen-ride-save';
@@ -12,7 +15,7 @@ import { vehiclesOf } from '../../mitwachsen-rider';
 import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import { EIS_PACK, FAHRT_PACK, SAMPLE_SEEDS, seedsFor, worldOf } from '../../test-worlds';
 import { CAT_SPEC, cat, catRoute } from './mitwachsen-cat';
-import { CAT_ID, EASE, JUMP, catBodies, catFx, catScores, pisteBox } from './mitwachsen-cat-look';
+import { CAT_ID, JUMP, catBodies, catFx, catScores, pisteOf, pisteRails } from './mitwachsen-cat-look';
 import { loopOf } from './mitwachsen-loop';
 import { view } from './view-2d';
 import { view3d } from './view-3d';
@@ -53,16 +56,31 @@ const whats = (events: readonly GameEvent[]) =>
 
 describe('Schneeraupe: Regeln', () => {
   it('Eintrag und Strecke: eine Schleife der Eis-Welt, lange Runde, ein Halt ohne Zugtier; die Eis-Welt meldet drei Fahrzeuge an', () => {
-    expect(CAT_SPEC).toMatchObject({ id: 'raupe', gate: 'eis', loop: true, ticks: [250, 380], pace: 0.9 });
+    expect(CAT_SPEC).toMatchObject({ id: 'raupe', gate: 'eis', loop: true, ticks: [20, 600], pace: 0.8 });
     expect(CAT_SPEC.signal.every(penta)).toBe(true);
     expect(vehiclesOf([EIS_PACK]).map((v) => v.spec.id)).toEqual(['schlitten', 'rodel', 'raupe']);
     expect(route.loop).toBe(true);
     expect(loopOk(route)).toBe(true);
-    expect(route.path).toHaveLength(loop.length + 1);
+    // die Felder unter dem Bogen der Runde (#175 D4): weniger als die Treppe, Halt höchstens ein Feld neben ihrem
+    const bend = bendFor(route)!;
+    expect(bend).toBeDefined();
+    expect(route.path.length).toBeLessThanOrEqual(loop.length + 1);
+    expect(route.path.length).toBeGreaterThan(loop.length * 0.8);
     expect(route.path.at(-1)).toEqual(route.path[0]);
+    expect(Math.max(Math.abs(hx - loop[0]![0]), Math.abs(hy - loop[0]![1]))).toBeLessThanOrEqual(1);
+    const [a, b] = [bend.curve.at(0), bend.curve.at(bend.curve.length)];
+    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(1e-9); // sie schließt sich
+    expect(Math.abs(Math.atan2(Math.sin(a.yaw - b.yaw), Math.cos(a.yaw - b.yaw)))).toBeLessThan(0.1); // ohne Knick
     expect([...stopsOf(route).home.cells]).toEqual([`${hx},${hy}`]);
     expect(route.seats.home.length).toBeGreaterThanOrEqual(4);
     for (const p of route.seats.home) expect(world.cell(...p).ride).toBeUndefined();
+    // die Regeln kennen die Felder unter dem Bogen (#175 D4): Jedes ist Strecke (`on`, da wandert, wartet und steigt
+    // niemand aus), dazu die Felder der Runde; kein Warteplatz liegt darauf
+    const curve = new Set(route.path.map((p) => p.join(',')));
+    expect(route.path.filter((p) => !route.on.has(p.join(',')))).toEqual([]);
+    expect(loop.filter((p) => !route.on.has(p.join(',')))).toEqual([]);
+    expect(route.seats.home.filter((p) => curve.has(p.join(',')))).toEqual([]);
+    expect(cat.exit!(undefined as never, world, 'home').filter((p) => route.on.has(p.join(',')))).toEqual([]);
     expect(catRoute(worldOf(3, []))).toBeUndefined(); // ohne Eis-Welt keine Runde
     expect(EIS_PACK.sights!.map((x) => x.id)).toContain('halt:raupe');
   });
@@ -73,6 +91,12 @@ describe('Schneeraupe: Regeln', () => {
     expect(stageOf(first.packs, 'raupe')).toBeUndefined();
     expect(parked(CAT_SPEC, route, first, world)?.seat).toEqual([hx, hy]);
     expect(catBodies(first, world, AT).length).toBeGreaterThan(0);
+    // Glitzi führt zum Halt unter dem Bogen, wo sie steht (`haltSight` aus der Strecke, nie `Cell.stop` der Runde, das
+    // bis zu einem Feld daneben liegt; #175 D4); dort steht der Körper
+    const body = catBodies(first, world, AT).find((b) => b.id === CAT_ID)!;
+    expect([Math.round(body.x), Math.round(body.y)]).toEqual([hx, hy]);
+    const sight = EIS_PACK.sights!.find((x) => x.id === 'halt:raupe')!;
+    expect(sight.cells(world, first)).toEqual([[hx, hy]]);
     // die Eis-Welt zählt keine Besuche mehr: Ein Schritt ins Tal lässt den Spielstand der Eis-Welt, wie er ist
     const walked = step(first, world, { type: 'move', dir: DIR, fresh: true }, undefined, undefined, RULES);
     expect(walked.state.ride?.id).toBe('raupe'); // hineinlaufen steigt gleich ein
@@ -98,7 +122,8 @@ describe('Schneeraupe: Regeln', () => {
     play({ type: 'move', dir: DIR, fresh: true });
     expect(s.ride).toMatchObject({ id: 'raupe', to: 'home', feast: false });
     expect(s.ride!.laps).toBeUndefined(); // eine Runde, keine Wahl
-    const on = new Set(loop.map((p) => p.join(',')));
+    const on = new Set(route.path.map((p) => p.join(','))); // die Felder unter dem Bogen (#175 D4)
+    const ride = new Set(loop.map((p) => p.join(',')));
     let last = -1;
     let going = 0;
     const seen = new Set<string>();
@@ -113,11 +138,13 @@ describe('Schneeraupe: Regeln', () => {
     }
     expect(s.ride).toBeUndefined();
     expect(whats(events)).toEqual(['board', 'go', 'arrive', 'alight']);
-    expect(going).toBeGreaterThanOrEqual(250); // 25 bis 38 s
-    expect(going).toBeLessThanOrEqual(381);
-    expect(seen.size).toBeGreaterThan(loop.length * 0.9); // einmal ganz herum
-    // ausgestiegen neben dem Halt, nicht auf der Runde; die erste Fahrt gemerkt und gespeichert
+    // ohne feste Dauer (#175 D4): mindestens die sichtbare Länge mit ihrem Tempo, höchstens 60 s (gemessen 29 bis 52 s)
+    expect(going).toBeGreaterThanOrEqual(Math.round(route.seen!.at(-1)! / CAT_SPEC.pace!) - 2);
+    expect(going).toBeLessThanOrEqual(600);
+    expect(seen.size).toBeGreaterThan(route.path.length * 0.9); // einmal ganz herum
+    // ausgestiegen neben dem Halt, weder auf der Runde noch auf einem Feld unter ihrem Bogen; die erste Fahrt gemerkt
     expect(Math.max(Math.abs(s.player.x - hx), Math.abs(s.player.y - hy))).toBeLessThanOrEqual(2);
+    expect(ride.has(`${s.player.x},${s.player.y}`)).toBe(false);
     expect(on.has(`${s.player.x},${s.player.y}`)).toBe(false);
     expect(ridden(s.packs, 'raupe')).toBe(true);
     // gemerkt wie früher: ohne Eintrag vor der Fahrt jetzt Stufe `bereit` mit `gefahren`
@@ -152,7 +179,10 @@ describe('Schneeraupe: Bild und Ton', () => {
     expect(bodies.map((b) => b.id)).toEqual(['raupe:schild', CAT_ID]);
     expect(bodies[0]).toMatchObject({ dir: 's', parts: CAT_SIGN });
     expect(world.cell(bodies[0]!.x, bodies[0]!.y).ride).toBeUndefined(); // das Schild steht neben der Runde
-    expect(bodies[1]).toMatchObject({ x: hx, y: hy, key: `${CAT_ID}:010` });
+    const start = bendFor(route)!.curve.at(0); // am Anfang des Bogens, über dem Feld des Halts
+    expect(bodies[1]).toMatchObject({ key: `${CAT_ID}:010` });
+    expect(bodies[1]!.x).toBeCloseTo(start.x, 9);
+    expect(bodies[1]!.y).toBeCloseTo(start.y, 9);
     expect(gold(bodies[1]!.parts)).toBe(true);
     expect(bodies.some((b) => b.seat)).toBe(false);
     const done = atHalt({ ...HERE, fahrt: { raupe: { stage: 'bereit', gefahren: true } } });
@@ -172,14 +202,19 @@ describe('Schneeraupe: Bild und Ton', () => {
     expect(Math.hypot(half.x - b.x, half.y - b.y)).toBeGreaterThan(0.2);
     const still = [0, 0.5, 1].map((frac) => body(s, { frac, reduced: true }));
     expect(new Set(still.map((x) => `${x.x},${x.y}`)).size).toBe(1);
-    const at = loop[Math.floor(s.ride!.pos / JUMP) * JUMP]!;
-    expect([still[0]!.x, still[0]!.y]).toEqual(at);
-    // glatte Fahrt (#75): stufenloser Kurs, passend zur Blickrichtung; ohne Gleiten und am Halt ohne Kurs
+    // reduziert: feste Bilder alle JUMP Felder, auf dem Bogen (#175 D4)
+    const at = poseOnBend(bendFor(route)!, Math.floor(s.ride!.pos / JUMP) * JUMP);
+    expect([still[0]!.x, still[0]!.y]).toEqual([at.x, at.y]);
+    // glatte Fahrt (#75): stufenloser Kurs, passend zur Blickrichtung; ohne Gleiten ohne Kurs; am Halt schon im Kurs der
+    // Abfahrt, genau am Anfang des Bogens
     const [dx, dy] = DIRS[half.dir];
     expect(Math.cos(half.yaw!) * dx + Math.sin(half.yaw!) * dy).toBeGreaterThan(0);
     expect(still.every((x) => x.yaw === undefined)).toBe(true);
-    expect(body(atHalt()).yaw).toBeUndefined();
-    expect([body(atHalt()).x, body(atHalt()).y]).toEqual([hx, hy]);
+    const start = bendFor(route)!.curve.at(0);
+    expect(body(atHalt()).yaw).toBeCloseTo(start.yaw, 9);
+    expect(body(atHalt()).x).toBeCloseTo(start.x, 9);
+    expect(body(atHalt()).y).toBeCloseTo(start.y, 9);
+    expect(Math.hypot(start.x - hx, start.y - hy)).toBeLessThan(0.71); // über dem Feld des Halts
     // die langen Teile mittig: Die Figur liegt in jeder Fahrtrichtung obenauf (2D reiht nach der Mitte)
     for (const [f, , , l] of catParts({ rider: true }).filter((p) => p[3] > 0.5)) expect(f + l / 2).toBeCloseTo(0, 5);
     expect(catParts({ rider: true }).length).toBeGreaterThan(catParts({}).length);
@@ -188,7 +223,7 @@ describe('Schneeraupe: Bild und Ton', () => {
   // #75: Liegt der Halt in einer Ecke der Runde (Seeds 2026, 11, 221), stand die Raupe beim Einsteigen schon auf der
   // geglätteten Kurve: Sie sprang 0,35 Felder schräg und drehte um 45°, beim Aussteigen wieder zurück
   it.each(seedsFor(SAMPLE_SEEDS))(
-    'Seed %i: kein Sprung beim Ein- und Aussteigen, am Halt genau auf dem Feld, danach weich in die Kurve',
+    'Seed %i: kein Sprung beim Ein- und Aussteigen, am Halt schon auf dem Bogen, danach weich (#175 D4)',
     (seed) => {
       const w = worldOf(seed, [EIS_PACK]);
       const r = catRoute(w);
@@ -214,7 +249,7 @@ describe('Schneeraupe: Bild und Ton', () => {
         Math.hypot(a.x - b.x, a.y - b.y),
         Math.abs(Math.atan2(Math.sin(yawOf(a) - yawOf(b)), Math.cos(yawOf(a) - yawOf(b)))),
       ];
-      expect([still.x, still.y]).toEqual(r.path[0]);
+      expect([Math.round(still.x), Math.round(still.y)]).toEqual(r.path[0]);
       // Halt → eingestiegen, angekommen → Halt: dieselbe Lage, derselbe Kurs, dieselbe Blickrichtung
       for (const s of [ride('seated', 0), ride('arrive', n)]) {
         const b = at(s);
@@ -224,8 +259,8 @@ describe('Schneeraupe: Bild und Ton', () => {
       }
       // los: in kleinen Schritten über die erste und letzte Strecke ohne Sprung (je Zehntel Feld wenig Weg und Kurs)
       for (const [from, to] of [
-        [0, EASE + 1],
-        [n - EASE - 1, n],
+        [0, 3],
+        [n - 3, n],
       ] as const) {
         let prev = at(ride('go', from));
         for (let p = from + 0.05; p <= to + 1e-9; p += 0.05) {
@@ -239,15 +274,30 @@ describe('Schneeraupe: Bild und Ton', () => {
     },
   );
 
-  it('die Runde ist gewalzter Schnee: ein flacher Quader im Feld, in beiden Ansichten', () => {
-    const [x, y] = loop[20]!;
+  it('die Runde ist gewalzter Schnee: flache Quader längs des Bogens, in beiden Ansichten (#175 D4)', () => {
+    const [x, y] = loop.find((p) => (pisteOf(world).get(p.join(',')) ?? []).length)!;
     const c = world.cell(x, y);
-    const box = pisteBox(c, x, y);
-    expect(box[0]).toBeGreaterThanOrEqual(x);
-    expect(box[0] + box[3]).toBeLessThanOrEqual(x + 1);
-    expect(box[5]).toBeLessThan(0.05);
-    expect(view.ground(c, x, y, false)).toEqual(box);
-    expect(view3d.ground(c, [], 0, 0)?.top).toBe(box[6]);
+    const boxes = pisteRails(c, x, y, { packs: {}, reduced: false }, world)!;
+    // über alle Felder der Runde zusammen eine Piste so lang wie die Runde
+    const all = [...pisteOf(world).values()].flat();
+    expect(all.reduce((a, b) => a + b[3] * b[4], 0)).toBeGreaterThan(bendFor(route)!.curve.length * 0.6);
+    expect(boxes.length).toBeGreaterThan(0);
+    expect(boxes.every((b) => b[5] < 0.05)).toBe(true); // flach
+    expect(new Set(boxes.map((b) => b[6]))).toEqual(new Set([CAT_COLORS.piste[0]]));
+    // je Zeile eines Felds höchstens ein Quader (nicht mehr als die Piste braucht: im Bild in 3D spürbar)
+    expect(all.length).toBeLessThan(pisteOf(world).size * 10);
+    expect(view.rails!(c, x, y, { packs: {}, reduced: false }, world)).toBe(boxes); // je Strecke einmal gerechnet
+    expect(view3d.rails!(c, x, y, { packs: {}, reduced: false }, world)).toBe(boxes);
+    expect(pisteRails(c, x, y, { packs: {}, reduced: false })).toBeNull(); // ohne Welt nichts
+    expect(pisteRails({ ...c, ride: undefined }, x, y, { packs: {}, reduced: false }, world)).toBeNull();
+    // der Boden der Runde ist Schnee wie ringsum; die Piste liegt darauf
+    expect(view.ground(c, x, y, false)).toBeNull();
+    // jeder Quader der Piste liegt höchstens eine halbe Breite der Raupe neben dem Bogen
+    const probes = bandProbes(bendFor(route)!.curve, 1 / 16);
+    for (const [bx, by, , w, d] of pisteOf(world).get(`${x},${y}`)!) {
+      const [mx, my] = [bx + w / 2 - 0.5, by + d / 2 - 0.5];
+      expect(Math.min(...probes.map((p) => Math.hypot(p.x - mx, p.y - my)))).toBeLessThan(0.6);
+    }
     expect(view.bodies!(atHalt(), world, AT).some((b) => b.id === CAT_ID)).toBe(true);
   });
 

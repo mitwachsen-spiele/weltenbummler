@@ -165,11 +165,15 @@ export const alwaysThere = (spec: Pick<RideSpec, 'slide' | 'ferry' | 'always'>):
   !!spec.slide || !!spec.ferry || !!spec.always;
 
 export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
-  // Himmelblauer Holzschlitten mit Schlittenrentier; Schellen D6–A5
+  // Himmelblauer Holzschlitten mit Schlittenrentier; Schellen D6–A5. Seit #175 Aufgabe D4 auf dem gemeinsamen
+  // Bogen-Modul wie der Traktor: ohne feste Dauer (vorher 15–20 s, gemessen jetzt 15–34 s über Seeds 1 bis 20), mit
+  // `pace` (8 Felder je s wie der Zug, auf geraden Stücken etwas schneller als bisher) und sanftem An- und Abfahren,
+  // in engen Bögen langsamer; `ticks` halten nur Ausreißer
   {
     id: 'schlitten',
     gate: 'eis',
-    ticks: [150, 200],
+    ticks: [20, 450],
+    pace: 0.8,
     signal: [1174.66, 880],
     color: '#78b8e8',
     pennant: 'flocke',
@@ -203,12 +207,13 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     tunnel: true,
     loop: true,
   },
-  // Rodelreifen am Rodelberg der Eis-Welt: ein runder, roter Reifen; rund 28 Felder bergab in etwa 5 s (6 Felder je s);
+  // Rodelreifen am Rodelberg der Eis-Welt: ein runder, roter Reifen; rund 28 Felder bergab (6 Felder je s); seit #175
+  // Aufgabe D4 auf dem gemeinsamen Bogen-Modul im Schwung der Bahn, in engen Bögen langsamer, ohne feste Dauer (vorher 4–6 s);
   // Signal E6 → C6 → A5 (hell und abwärts, wie die Abfahrt)
   {
     id: 'rodel',
     gate: 'eis',
-    ticks: [40, 60],
+    ticks: [20, 450],
     pace: 0.6,
     signal: [1318.51, 1046.5, 880],
     color: '#e8504a',
@@ -216,12 +221,14 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
   },
   // Schneeraupe der Eis-Welt: eine kleine Pistenraupe in Mint mit dunklen Ketten; eine große Runde durch das Tal (260
   // bis 340 Felder, mit 9 Feldern je s etwa 30 bis 37 s: die Rundfahrt der Eis-Welt, länger als die Fahrten, die
-  // irgendwohin bringen); Signal C5 → E5
+  // irgendwohin bringen); seit #175 Aufgabe D4 auf dem gemeinsamen Bogen-Modul mit 8 Feldern je s längs des Bogens (so
+  // schnell wie bisher im Bild: Die Treppe zählte schräge Felder doppelt), in engen Bögen
+  // langsamer, ohne feste Dauer (vorher 25–38 s, gemessen jetzt 29–52 s über Seeds 1 bis 20); Signal C5 → E5
   {
     id: 'raupe',
     gate: 'eis',
-    ticks: [250, 380],
-    pace: 0.9,
+    ticks: [20, 600],
+    pace: 0.8,
     signal: [523.25, 659.25],
     color: '#3fbfa8',
     loop: true,

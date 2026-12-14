@@ -17,7 +17,9 @@
   - [x] Fahrdauer von Funkel: Entscheidung A des Vaters zu D2 (#175, 14.12.2026) gilt auch hier, keine Änderung: Eine Runde dauert etwa 34–38 s (drei Runden etwa 2 Minuten), Guard-Grenze 0,12; die angehobenen Grenzen der Browser-Schleifen (60 → 100, 30 → 60, 60 → 120) bleiben, weil sie an der gemessenen Runde hängen
   - [x] Gleis, das der Maulwurf beim Graben liegen lässt, fein im Bogen wie danach (`plannedBent`, D3-Review)
   - [ ] Offen aus D3: in 6 von 300 Seeds zwei Tore hintereinander an einem Ende (je mit eigenem Tor im Bild, vorher 26 Seeds mit unsichtbarem zweiten Feld)
-  - [ ] D4 bis D6: Schlitten/Schneeraupe/Rodelreifen, Rutschen, Flüge und Wolkenwelt umstellen, ihre Zeilen in `EXCEPTIONS` streichen
+  - [x] D4 Schlitten, Schneeraupe und Rodelreifen auf dem Bogen, Kufenspur, Piste und Eisrinne als feine Spuren längs des Bogens (2D und 3D), Bahn am Rodelberg in einem Schwung statt drei Kehren, ohne feste Fahrdauer (`docs/games/waldwelt.md`, Aufgabe D4)
+  - [ ] Offen aus D4: Rodelberg mit Schwung statt Kehren und Halt der Schneeraupe unter dem Bogen am Gerät ansehen
+  - [ ] D5 und D6: Rutschen, Flüge und Wolkenwelt umstellen, ihre Zeilen in `EXCEPTIONS` streichen
   - [ ] Grenzen `KNOWN_TURN` abbauen: Fahrt der Öffnung des Traktors in engen Gängen (bis 0,26 je Bild), Glutballon bei Öffnung und Festfahrt ohne Langsamer in Kurven
   - [ ] D7 Guard ohne Ausnahmen
 

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { DIRS, type Part } from '../../../../lib/games/front';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
-import { HILL_FLAG, tubeParts } from '../../../../data/games/worlds/eis/mitwachsen-tube-model';
+import { HILL_FLAG, TUBE_COLORS, tubeParts } from '../../../../data/games/worlds/eis/mitwachsen-tube-model';
 import type { RideEvent } from '../../mitwachsen-pack-types';
 import { parked, stopsOf } from '../../mitwachsen-ride-kit';
 import { ridden, stageOf } from '../../mitwachsen-ride-save';
@@ -15,7 +15,9 @@ import { EIS_PACK, FAHRT_PACK, worldOf } from '../../test-worlds';
 import { hillOf } from './mitwachsen-hill';
 import { sled } from './mitwachsen-sled';
 import { TUBE_SPEC, tube, tubeRoute } from './mitwachsen-tube';
-import { PULL, TUBE_ID, runBox, stepBoxes, tubeBodies, tubeFx, tubeScores } from './mitwachsen-tube-look';
+import { PULL, TUBE_ID, rinneOf, rinneRails, stepBoxes, tubeBodies, tubeFx, tubeScores } from './mitwachsen-tube-look';
+import { bendFor } from '../../../../lib/games/bend';
+import { poseOnBend } from '../../../../lib/games/bend-pose';
 import { view } from './view-2d';
 import { view3d } from './view-3d';
 
@@ -66,7 +68,7 @@ const whats = (events: readonly GameEvent[]) =>
 
 describe('Rodelreifen: Fahrt nur bergab', () => {
   it('Eintrag und Paket: nur bergab, kurz, ohne Wimpel; die Eis-Welt meldet Schlitten und Rodelreifen an', () => {
-    expect(TUBE_SPEC).toMatchObject({ id: 'rodel', gate: 'eis', slide: true, ticks: [40, 60], pace: 0.6 });
+    expect(TUBE_SPEC).toMatchObject({ id: 'rodel', gate: 'eis', slide: true, ticks: [20, 450], pace: 0.6 });
     expect(RIDES.find((r) => r.slide)).toBe(TUBE_SPEC);
     expect(TUBE_SPEC.signal.every(penta)).toBe(true);
     expect(vehiclesOf([EIS_PACK, FAHRT_PACK]).slice(0, 2)).toEqual([sled, tube]);
@@ -75,7 +77,16 @@ describe('Rodelreifen: Fahrt nur bergab', () => {
   });
 
   it('Strecke: vom Gipfel die Bahn hinab, ein Halt ohne Zugtier, die Tiere warten unten', () => {
-    expect(route.path).toBe(hill.run);
+    // die Felder unter dem Bogen der Bahn (#175 D4): vom Gipfel bis ans Ende des Auslaufs, je ein Schritt, nie bergauf
+    expect(bendFor(route)).toBeDefined();
+    expect(route.path[0]).toEqual(hill.top);
+    expect(route.path.at(-1)).toEqual(hill.run.at(-1));
+    route.path.forEach((p, i) => {
+      const q = route.path[i - 1];
+      if (!q) return;
+      expect(Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1])).toBe(1);
+      expect(world.cell(...p).h).toBeLessThanOrEqual(world.cell(...q).h);
+    });
     expect(route.stops).toEqual({ home: hill.top, out: hill.run.at(-1) });
     expect(route.seats.home).toBe(hill.foot);
     const at = stopsOf(route);
@@ -99,10 +110,11 @@ describe('Rodelreifen: Fahrt nur bergab', () => {
     expect(seen[0]!.player).toMatchObject({ x: tx, y: ty });
     expect(whats(events)).toEqual(['board', 'go', 'arrive', 'alight']);
     const riding = seen.filter((t) => t.ride?.phase === 'go');
-    // 4 bis 6 s unterwegs, immer vorwärts, die Figur immer auf der Bahn und nie bergauf
-    expect(riding.length).toBeGreaterThanOrEqual(40);
-    expect(riding.length).toBeLessThanOrEqual(61);
-    const on = new Set(hill.run.map((p) => p.join(',')));
+    // ohne feste Dauer (#175 D4): gut 3 bis 7 s unterwegs (gemessen 3,5 bis 6,3 s über Seeds 1 bis 20), immer
+    // vorwärts, die Figur immer auf den Feldern unter dem Bogen und nie bergauf
+    expect(riding.length).toBeGreaterThanOrEqual(30);
+    expect(riding.length).toBeLessThanOrEqual(70);
+    const on = new Set(route.path.map((p) => p.join(',')));
     let last = -1;
     let high = Infinity;
     for (const t of riding) {
@@ -116,7 +128,7 @@ describe('Rodelreifen: Fahrt nur bergab', () => {
     // unten neben dem Ende ausgestiegen, nicht auf der Bahn
     const end = hill.run.at(-1)!;
     expect(Math.max(Math.abs(s.player.x - end[0]), Math.abs(s.player.y - end[1]))).toBeLessThanOrEqual(2);
-    expect(on.has(`${s.player.x},${s.player.y}`)).toBe(false);
+    expect(new Set(hill.run.map((p) => p.join(','))).has(`${s.player.x},${s.player.y}`)).toBe(false);
     // der Reifen steht in den Regeln sofort wieder oben; die erste Abfahrt ist gemerkt und gespeichert
     expect(parked(TUBE_SPEC, route, s, world)?.seat).toEqual(hill.top);
     expect(ridden(s.packs, 'rodel')).toBe(true);
@@ -196,18 +208,20 @@ describe('Rodelreifen: Bild und Ton', () => {
     expect(Math.max(...HILL_FLAG.map((p) => p[2] + p[5]))).toBeGreaterThan(1.6); // von weitem zu sehen
   });
 
-  it('unterwegs sitzt die Figur darin, er gleitet zwischen den Takten; bei reduzierter Bewegung von Feld zu Feld', () => {
+  it('unterwegs sitzt die Figur darin, er gleitet zwischen den Takten auf dem Bogen; bei reduzierter Bewegung in festen Bildern je Feld der Strecke', () => {
     const boarded = step(onTop(), world, { type: 'move', dir: 'e', fresh: true }, undefined, undefined, RULES).state;
     const { s } = play(boarded, [], (t) => t.ride?.phase === 'go' && t.ride.pos > 8);
     const b = body(s);
     expect(b).toMatchObject({ seat: true, key: `${TUBE_ID}:figur` });
     expect(gold(b.parts)).toBe(false);
     const half = body(s, { frac: 0.5 });
-    expect(Math.hypot(half.x - b.x, half.y - b.y)).toBeGreaterThan(0.1);
+    expect(Math.hypot(half.x - b.x, half.y - b.y)).toBeGreaterThan(0.05); // im Schwung etwas langsamer (#175 D4)
     expect(Math.hypot(half.x - b.x, half.y - b.y)).toBeLessThan(0.5);
     const still = [0, 0.5, 1].map((frac) => body(s, { frac, reduced: true }));
     expect(new Set(still.map((x) => `${x.x},${x.y}`)).size).toBe(1);
-    expect(Number.isInteger(still[0]!.x) && Number.isInteger(still[0]!.y)).toBe(true);
+    // reduziert: auf dem Bogen bei einem ganzen Feld der Strecke (#175 D4)
+    const fixed = poseOnBend(bendFor(route)!, Math.floor(s.ride!.pos));
+    expect([still[0]!.x, still[0]!.y]).toEqual([fixed.x, fixed.y]);
     // glatte Fahrt (#75): stufenloser Kurs, passend zur Blickrichtung; ohne Gleiten und oben ohne Kurs
     const [dx, dy] = DIRS[half.dir];
     expect(Math.cos(half.yaw!) * dx + Math.sin(half.yaw!) * dy).toBeGreaterThan(0);
@@ -234,11 +248,10 @@ describe('Rodelreifen: Bild und Ton', () => {
     expect([body(s, { reduced: true }).x, body(s, { reduced: true }).y]).toEqual([tx, ty]);
   });
 
-  it('Treppe und Bahn: Quader im Feld, flach, ohne Gold; beide Ansichten zeichnen sie', () => {
+  it('Treppe und Bahn: Quader, flach, ohne Gold; die Rinne längs des Bogens (#175 D4); beide Ansichten zeichnen sie', () => {
     const [sx, sy] = hill.stairs[0]!;
     const step0 = world.cell(sx, sy);
-    const boxes = [...stepBoxes(step0, sx, sy), runBox(world.cell(...hill.run[3]!), ...hill.run[3]!)];
-    for (const [x, y, z, w, d, h, side, top] of boxes) {
+    for (const [x, y, z, w, d, h, side, top] of stepBoxes(step0, sx, sy)) {
       expect(x - Math.floor(x) + w).toBeLessThanOrEqual(1.0001);
       expect(y - Math.floor(y) + d).toBeLessThanOrEqual(1.0001);
       expect(h).toBeLessThan(0.1);
@@ -248,9 +261,35 @@ describe('Rodelreifen: Bild und Ton', () => {
     const at = { now: 0, reduced: false, picked: {}, packs: {} } as never;
     expect(view.decos.hillstep!(world, step0, sx, sy, at)).toEqual(stepBoxes(step0, sx, sy));
     expect(view3d.decos.hillstep!(world, step0, sx, sy, at)).toEqual(stepBoxes(step0, sx, sy));
-    const run = world.cell(...hill.run[3]!);
-    expect(view.ground(run, ...hill.run[3]!, false)).toEqual(runBox(run, ...hill.run[3]!));
-    expect(view3d.ground(run, [], 0, 0)?.tiles).toEqual(['ice', 'ice', 'ice']);
+    // die Bahn: Rinne aus Eis mit Wällen aus Schnee, auf dem Feld der Bahn auf seiner Höhe, flach
+    const [rx, ry] = hill.run[3]!;
+    const run = world.cell(rx, ry);
+    const ctx = { packs: {}, reduced: false };
+    const rinne = rinneRails(run, rx, ry, ctx, world)!;
+    expect(rinne.length).toBeGreaterThan(0);
+    for (const [, , z, , , h, side, top] of rinne) {
+      expect(h).toBeLessThan(0.1);
+      expect(z).toBe(run.h);
+      expect([side, top]).not.toContain(GOLD.top);
+    }
+    expect(new Set(rinne.map((b) => b[6]))).toEqual(new Set([TUBE_COLORS.run[0], TUBE_COLORS.bank[0]]));
+    expect(view.rails!(run, rx, ry, ctx, world)).toBe(rinne);
+    expect(view3d.rails!(run, rx, ry, ctx, world)).toBe(rinne);
+    expect(rinneRails(run, rx, ry, ctx)).toBeNull(); // ohne Welt nichts
+    // der Boden der Bahn ist Schnee wie ringsum (die Rinne liegt darauf)
+    expect(view.ground(run, rx, ry, false)).toBeNull();
+    expect(view3d.ground(run, [], 0, 0)?.tiles).not.toEqual(['ice', 'ice', 'ice']);
+    // jede Mitte des Bogens hat Eis der Rinne bei sich: über die ganze Bahn eine Rinne
+    const all = [...rinneOf(world).values()].flat().filter((b) => b[6] === TUBE_COLORS.run[0]);
+    const b = bendFor(route)!;
+    for (let s = 0; s <= b.curve.length; s += 0.5) {
+      const q = b.curve.at(s);
+      const near = all.some(
+        ([x, y, , w, d]) =>
+          q.x + 0.5 >= x - 0.07 && q.x + 0.5 <= x + w + 0.07 && q.y + 0.5 >= y - 0.07 && q.y + 0.5 <= y + d + 0.07,
+      );
+      expect(near, `bei ${s.toFixed(1)}`).toBe(true);
+    }
     expect(view.bodies!(onTop(), world, AT).map((b) => b.id)).toContain(TUBE_ID);
   });
 

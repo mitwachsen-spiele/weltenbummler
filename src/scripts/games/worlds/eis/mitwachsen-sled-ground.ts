@@ -88,6 +88,9 @@ function grow(cells: Iterable<string>, r: number): Set<string> {
   return out;
 }
 
+/** Die Felder `cells` samt einem Feld ringsum: Dort wohnt kein Tier, so fahren die Bögen von Schlitten und Raupe frei (#175 D4) */
+export const besideSled = (cells: Iterable<string>): Set<string> => grow(cells, 1);
+
 /**
  * Wo die Strecke nie liegt: Rutschspur und `SLIDE_GAP − 1` daneben, Plattformen samt `PLATFORM_GAP − 1`, Wiese,
  * Klangstein, Fischkisten und Eiszapfen samt Nachbarn; außerdem jedes Feld, das nicht blanker Boden des Kessels ist

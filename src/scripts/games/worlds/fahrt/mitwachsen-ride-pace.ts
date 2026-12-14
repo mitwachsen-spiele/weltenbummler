@@ -42,7 +42,7 @@ export function speedOf(spec: Vehicle['spec'], r: RideRoute, pos: number): numbe
 export function stepAt(r: RideRoute, ride: Pick<Ride, 'pos' | 'speed' | 'to'>, len: number): number {
   // heim (`both` nur bei einem Pendel): das Feld vor ihm, vom Halt `home` aus gezählt
   const at = r.both && ride.to === 'home' ? Math.max(0, len - ride.pos - 1e-3) : ride.pos;
-  const slow = r.slow ? dip(at, r.slow.at, r.slow.width) : 1;
+  const slow = r.slow ? dip(at, r.slow.at, r.slow.width, r.slow.low) : 1;
   return ride.speed * ramp(ride.pos, len, r.ease) * gait(r.seen, at) * slow;
 }
 

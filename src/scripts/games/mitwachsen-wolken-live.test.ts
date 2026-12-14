@@ -24,8 +24,8 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
   // seit #175 Aufgabe D3 trägt die Grotte den Platz neben dem offenen Gleis der Grubenbahn (`Lane.part` `room`, kein
   // Wohnplatz mehr; vorher c8ee5092, 9dce873a)
   it.each([
-    [1, '76ff751d'],
-    [42, '33bb323f'],
+    [1, '107292a9'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 76ff751d)
+    [42, '36e24cc0'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 33bb323f)
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed))).toBe(print);
   });
@@ -37,8 +37,8 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
   // seit #175 Aufgabe D3 trägt die Grotte den Platz neben dem offenen Gleis der Grubenbahn (`Lane.part` `room`, kein
   // Wohnplatz mehr; vorher c5d34875, d50e5d77)
   it.each([
-    [48, 'b48a5167'],
-    [123, 'a6ad0830'],
+    [48, '99692abc'], // seit #175 Aufgabe D4 kein Wohnplatz neben der Schneespur und Runde der Schneeraupe (vorher b48a5167)
+    [123, '810d2cca'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher a6ad0830)
   ])('Seed %i mit Eis-Welt und Grotte, Wolkenwelt neben dem Gang: wie vor U4', (seed, print) => {
     expect(printOf(worldOf(seed))).toBe(print);
   });
@@ -53,7 +53,8 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
   // des Kindes gleich (oben)
   // seit #175 Aufgabe D3 trägt die Grotte den Platz neben dem offenen Gleis der Grubenbahn (`Lane.part` `room`, kein
   // Wohnplatz mehr; vorher a5b87d37)
-  it.each([[1, 'bb2f78aa']])('Seed %i mit Eis-Welt, Grotte und Wolkenwelt', (seed, print) => {
+  it.each([[1, '39fb8dca']])('Seed %i mit Eis-Welt, Grotte und Wolkenwelt', (seed, print) => {
+    // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher bb2f78aa)
     expect(printOf(worldOf(seed, [...PACKS, WOLKEN_PACK]))).toBe(print);
   });
 

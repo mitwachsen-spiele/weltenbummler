@@ -1,7 +1,7 @@
 // Der Rodelberg im Gletschertal (Issue 50) – rein und deterministisch: ein Stufenberg aus Schnee nah am Schneebett, je
 // Ring eine Stufe tiefer, von allen Seiten zu ersteigen (keine Stufe höher als eins, wie überall im Tal). Die Kamera
 // schaut von Süden: Die Treppe liegt darum an der Westflanke auf dem Grat (zwei Felder breit), die Bahn an der Südseite
-// (drei Kehren, dann der Auslauf nach Süden); so verdeckt der Berg die Figur nie. Sein Platz wird je Tal gesucht, nach
+// (in Schwüngen, dann der Auslauf nach Süden; bis #175 Aufgabe D4 drei Kehren); so verdeckt der Berg die Figur nie. Sein Platz wird je Tal gesucht, nach
 // allem Gewürfelten (mitwachsen-kessel.ts): Nur Tannen, Eisblöcke und Schneewehen weichen, nie ein Schneehaufen, ein
 // Kristall, eine Fischkiste, ein Eiszapfen, die Strecke des Schlittens, die Rutschspur oder was das Tal frei hält. Findet
 // sich kein Platz, gibt es keinen Berg (dann auch keinen Rodelreifen). Der Gipfel trägt `Cell.stop` `'rodel'` (daran
@@ -25,21 +25,22 @@ const STAIRS: readonly Point[] = Array.from({ length: RINGS }, (_, i): Point[] =
   [i - RINGS, 1],
 ]).flat();
 /**
- * Die Bahn vom Gipfel aus: zwei Felder hinab, Kehre nach Osten auf Ring 2, hinab, Kehre nach Westen auf Ring 4, hinab,
- * unten nach Osten auf Ring 6, dann der Auslauf nach Süden. Jedes Feld grenzt an das nächste
+ * Die Bahn vom Gipfel aus, in einem weiten Schwung über die Südseite (seit #175 Aufgabe D4; bis dahin drei enge Kehren,
+ * in denen der Reifen auf dem Bogen fast stehen bliebe): drei Felder hinab, schräg nach Südosten (Treppe), dann der
+ * Auslauf nach Süden. Jedes Feld grenzt an das nächste, jedes liegt auf demselben oder einem tieferen Ring als das
+ * davor; ihr Bogen holt im Schwung auf Felder desselben Rings aus (mitwachsen-tube.ts)
  */
 const RUN: readonly Point[] = [
   [0, 0],
   [0, 1],
   [0, 2],
-  [1, 2],
-  [2, 2],
-  [2, 3],
+  [0, 3],
+  [1, 3],
+  [1, 4],
   [2, 4],
-  ...[1, 0, -1, -2, -3].map((dx): Point => [dx, 4]),
-  [-3, 5],
-  [-3, 6],
-  ...[-2, -1, 0, 1, 2, 3].map((dx): Point => [dx, 6]),
+  [2, 5],
+  [3, 5],
+  [3, 6],
   ...Array.from({ length: RUNOUT }, (_, i): Point => [3, RINGS + 1 + i]),
 ];
 /** Warteplätze der Tiere unten am Ziel, beiderseits des Auslaufs, die nächsten zum Ende zuerst */

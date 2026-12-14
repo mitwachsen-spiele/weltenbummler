@@ -9,10 +9,11 @@
 // (`sledGoodNight`): leise Schellen, dann ist die Laterne aus.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Schlitten“)
 
-import { compass } from '../../../../lib/games/facing';
+import { bendFor } from '../../../../lib/games/bend';
+import { BAND_TEXEL, bandTexels, type BandBox, type Strip } from '../../../../lib/games/band-fine';
+import { heightUnder, poseOnBend } from '../../../../lib/games/bend-pose';
 import type { Dir, Part } from '../../../../lib/games/front';
 import { SOFT, rollAt } from '../../../../lib/games/track';
-import type { Point } from '../../../../data/games/mitwachsen';
 import { REINDEER, postParts, sledParts } from '../../../../data/games/worlds/eis/mitwachsen-sled-models';
 import { dirTo } from '../../mitwachsen-free';
 import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
@@ -22,10 +23,10 @@ import type { State } from '../../mitwachsen-state';
 import type { Box } from '../../mitwachsen-view';
 import { standHeight, type GatePlace, type World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
-import { COME, bedSight, cellOf, parked, trotFrom } from '../../mitwachsen-ride-kit';
+import { COME, bedSight, parked, trotFrom } from '../../mitwachsen-ride-kit';
 import { stageOf } from '../../mitwachsen-ride-save';
 import { SLED } from './mitwachsen-sled';
-import { sledRoute, type Route } from './mitwachsen-sled-route';
+import { SLED_HITCH, sledRoute, type Route } from './mitwachsen-sled-route';
 
 /** Kennung der Körper (`ride:` trifft das Antippen) */
 export const SLED_ID = `ride:${SLED.id}`;
@@ -51,47 +52,25 @@ const model = (key: string, make: () => Part[]) => memo.get(key) ?? (memo.set(ke
 const heightAt = (state: State, world: World) => (x: number, y: number) =>
   standHeight(world, state.openGates, x, y) ?? world.cell(x, y).h;
 
-/** Über so viele Felder blenden Schlitten und Rentier am Halt (Abfahrt und Ankunft) vom Feld in die glatte Kurve über (#75) */
-export const EASE = 1;
-
 /**
- * Punkt bei Fortschritt `q` (in Feldern) auf der Fahrt zum Ende `ride.to`: glatt durch die Felder, Kurs stufenlos
- * (`rollAt`, #75; bei reduzierter Bewegung von Feld zu Feld); über das Ende hinaus geht es geradeaus weiter (dort läuft
- * das Zugtier, wenn der Schlitten ankommt). `p` ist der Fortschritt des Schlittens: Auf dem ersten und letzten `EASE`
- * Feld blenden er und das Rentier vor ihm weich vom Bild am Halt in die Kurve über; bei `p` 0 und Länge stehen beide wie
- * von Feld zu Feld, mit Kurs und Blickrichtung des ersten bzw. letzten Feldschritts (so springt das Rentier beim
- * Einsteigen nicht, auch wenn der Halt in einer Ecke liegt)
+ * Schlitten und Rentier bei Fortschritt `p` der Fahrt zum Ende `ride.to`, genau auf dem Bogen der Strecke (#175 Aufgabe
+ * D4: dem gemeinsamen Bogen-Modul, `poseOnBend`): der Schlitten dort, das Rentier `SLED_HITCH` Felder voraus (über das
+ * Ende hinaus geradeaus weiter: dort läuft es aus, wenn der Schlitten ankommt), Kurs stufenlos (nicht bei reduzierter
+ * Bewegung), Blick in 2D mit Hysterese, Höhe aus dem Boden darunter (`heightUnder`, weich über Stufen). Ohne Bogen (gibt es nicht) glatt durch die Felder wie früher (`rollAt`)
  */
-function along(
-  r: Route,
-  ride: Pick<Ride, 'to'>,
-  q: number,
-  p: number,
-  h: (x: number, y: number) => number,
-  reduced: boolean,
-): Spot {
-  const len = r.path.length - 1;
-  const i = Math.max(0, Math.min(Math.floor(q), len - 1));
-  const [a, b] = [cellOf(r, ride, i), cellOf(r, ride, i + 1)];
-  const z = h(...a) + (h(...b) - h(...a)) * Math.min(1, q - i);
+function along(r: Route, ride: Pick<Ride, 'to'>, p: number, h: (x: number, y: number) => number, reduced: boolean) {
   const back = ride.to !== 'out';
-  const step = rollAt(r.path, q, { back, reduced: true });
-  if (reduced) return { x: step.x, y: step.y, z, dir: step.dir };
-  const soft = rollAt(r.path, q, { back, width: SOFT });
-  const w = Math.max(0, Math.min(1, Math.min(p, len - p) / EASE));
-  if (w >= 1) return { x: soft.x, y: soft.y, z, dir: soft.dir, yaw: soft.yaw! };
-  // Kurs und Blickrichtung wie am Halt (erster bzw. letzter Feldschritt), auf dem kürzeren Bogen zur Kurve hin
-  const [s0, s1] = p < len / 2 ? [0, 1] : [len - 1, len];
-  const [c0, c1] = [cellOf(r, ride, s0), cellOf(r, ride, s1)];
-  const flat = Math.atan2(c1[1] - c0[1], c1[0] - c0[0]);
-  const turn = Math.atan2(Math.sin(soft.yaw! - flat), Math.cos(soft.yaw! - flat));
-  return {
-    x: step.x + (soft.x - step.x) * w,
-    y: step.y + (soft.y - step.y) * w,
-    z,
-    dir: w < 0.5 ? compass(flat) : soft.dir,
-    yaw: flat + turn * w,
+  const b = bendFor(r);
+  const spot = (ahead: number): Spot => {
+    if (!b) {
+      const roll = rollAt(r.path, p + ahead, { back, width: SOFT, reduced });
+      const z = heightUnder(h, roll.x, roll.y);
+      return { x: roll.x, y: roll.y, z, dir: roll.dir, ...(roll.yaw !== undefined && { yaw: roll.yaw }) };
+    }
+    const q = poseOnBend(b, p, back, ahead);
+    return { x: q.x, y: q.y, z: heightUnder(h, q.x, q.y), dir: q.dir, ...(!reduced && { yaw: q.yaw }) };
   };
+  return [spot(0), spot(SLED_HITCH)] as const;
 }
 
 /** In der Tür (und in der Reihe davor und den ersten Gangreihen) zur Mitte hin rücken: nicht durch die Torflügel */
@@ -108,24 +87,27 @@ export function narrow(s: Spot, g: Pick<GatePlace, 'mid' | 'out'> | undefined): 
 }
 
 /** Schlitten und Zugtier während der Fahrt: zwischen den Takten weiter (`frac`), bei reduzierter Bewegung in Sprüngen */
-function riding(r: Route, ride: Ride, at: RideAt, h: (x: number, y: number) => number): [Spot, Spot] {
+function riding(r: Route, ride: Ride, at: RideAt, h: (x: number, y: number) => number): readonly [Spot, Spot] {
   const len = r.path.length - 1;
   let p = ridePos(ride, at);
   if (at.reduced && p < len) p = Math.floor(p / JUMP) * JUMP;
-  return [along(r, ride, p, p, h, at.reduced), along(r, ride, p + 1, p, h, at.reduced)];
+  return along(r, ride, p, h, at.reduced);
 }
 
-/** Schlitten und Zugtier am Halt; gerade erschienen, traben sie aus den Tannen herbei (nicht bei reduzierter Bewegung) */
+/**
+ * Schlitten und Zugtier am Halt, so wie sie gleich losfahren (am Halt im Kessel zur Strecke hin, auf der Lichtung zurück
+ * zur Strecke: `along` am Anfang der nächsten Fahrt); gerade erschienen, traben sie aus den Tannen herbei (nicht bei
+ * reduzierter Bewegung)
+ */
 function standing(r: Route, state: State, world: World, at: RideAt, h: (x: number, y: number) => number) {
   const stop = parked(SLED, r, state, world);
   if (!stop) return undefined;
-  const { seat, pull } = stop;
-  const dir = dirTo(pull[0] - seat[0], pull[1] - seat[1]);
+  const { seat } = stop;
   const left = stop.end === 'home' && !at.reduced ? Math.max(0, state.rideDue - state.tick - at.frac) / COME : 0;
   const [fx, fy] = trotFrom(r, world, seat);
   const off = left > 0 ? [(fx - seat[0]) * left, (fy - seat[1]) * left] : [0, 0];
-  const spot = ([x, y]: Point): Spot => ({ x: x + off[0]!, y: y + off[1]!, z: h(x, y), dir });
-  return [spot(seat), spot(pull)] as const;
+  const pair = along(r, { to: stop.end === 'home' ? 'out' : 'home' }, 0, h, at.reduced);
+  return pair.map((p) => ({ ...p, x: p.x + off[0]!, y: p.y + off[1]! })) as unknown as readonly [Spot, Spot];
 }
 
 /** Der Laternenpfahl auf seinem Feld am Halt im Kessel, der Arm mit der Laterne zur Strecke */
@@ -186,24 +168,35 @@ export function sledBodies(state: State, world: World, at: RideAt): readonly Rid
   return out;
 }
 
-/** Kufenspur auf einem Feld der Strecke, längs ihrer Richtung (an einer Kurve in beide) */
-function runners(path: readonly Point[], i: number, h: number, [side, top]: readonly [string, string]): Box[] {
-  const [x, y] = path[i]!;
-  const near = [path[i - 1], path[i + 1]].filter((q) => q !== undefined);
-  const out: Box[] = [];
-  if (near.some((q) => q[1] === y))
-    out.push([x, y + 0.26, h, 1, 0.12, 0.014, side, top], [x, y + 0.62, h, 1, 0.12, 0.014, side, top]);
-  if (near.some((q) => q[0] === x))
-    out.push([x + 0.26, y, h, 0.12, 1, 0.014, side, top], [x + 0.62, y, h, 0.12, 1, 0.014, side, top]);
+/** Kufen der Schneespur quer zur Mittellinie (Felder links negativ): je eine Spur von gut einem Texel, wie bisher */
+export const RUNNERS: readonly Strip[] = [
+  { from: -0.24, to: -0.12, kind: 0 },
+  { from: 0.12, to: 0.24, kind: 0 },
+];
+
+const spurs = new WeakMap<object, BandBox[][]>();
+/**
+ * Kufenspur je Feld der Strecke (#175 Aufgabe D4): zwei Kufen genau längs des Bogens (`bandTexels`, im Raster von einem
+ * Achtel Feld, auch schräg und über den Rand eines Felds, dort auf dessen Höhe), je Strecke einmal; ohne Bogen (gibt es
+ * nicht) leer
+ */
+export function spurOf(r: Route, world: World): BandBox[][] {
+  let out = spurs.get(r);
+  if (!out) {
+    const b = bendFor(r);
+    const h = (x: number, y: number) => world.cell(x, y).h;
+    out = b ? bandTexels(b.curve, RUNNERS, r.path, undefined, h) : r.path.map(() => []);
+    spurs.set(r, out);
+  }
   return out;
 }
 
 const marked = new WeakMap<World, { key: string; boxes: readonly Box[] }>();
 
 /**
- * Flache Marken am Boden: die Schneespur im Kessel und im Gang, sobald der Schlitten erschienen ist; durch Tür und
- * Bucht über die Lichtung erst ab der ersten Heimfahrt (während der Festfahrt wächst sie bis zum Schlitten), dazu dann
- * der Schneefleck am Halt auf der Lichtung. Je Welt und Stand einmal berechnet
+ * Flache Marken am Boden: die Schneespur im Kessel und im Gang (bis vor die Tür), sobald der Schlitten erschienen ist;
+ * durch Tür und Bucht über die Lichtung erst ab der ersten Heimfahrt (während der Festfahrt wächst sie bis zum
+ * Schlitten), dazu dann der Schneefleck am Halt auf der Lichtung. Je Welt und Stand einmal berechnet
  */
 export function sledMarks(state: State, world: World): readonly Box[] {
   const r = sledRoute(world);
@@ -223,12 +216,32 @@ export function sledMarks(state: State, world: World): readonly Box[] {
         if (!c.solid && c.ground !== 'water') boxes.push([x + 0.04, y + 0.04, c.h, 0.92, 0.92, 0.008, ...PATCH]);
       }
   }
-  r.path.forEach((p, i) => {
-    const c = world.cell(...p);
-    if (c.ride || i <= reach) boxes.push(...runners(r.path, i, c.h, c.ground === 'snow' ? TRACK_SNOW : TRACK_GRASS));
+  const door = doorOf(r, world);
+  const spur = spurOf(r, world);
+  r.path.forEach(([x, y], i) => {
+    if (i >= door && i > reach) return;
+    const c = world.cell(x, y);
+    const [side, top] = c.ground === 'snow' ? TRACK_SNOW : TRACK_GRASS;
+    for (const [col, row, w, d, , dz = 0] of spur[i] ?? [])
+      boxes.push([
+        x + col * BAND_TEXEL,
+        y + row * BAND_TEXEL,
+        c.h + dz,
+        w * BAND_TEXEL,
+        d * BAND_TEXEL,
+        0.014,
+        side,
+        top,
+      ]);
   });
   marked.set(world, { key, boxes });
   return boxes;
+}
+
+/** Index der Tür des Eistors auf der Strecke (davor Kessel und Gang); ohne Tor die Länge */
+function doorOf(r: Route, world: World): number {
+  const i = r.path.findIndex(([x, y]) => world.cell(x, y).region === 'border' || !!world.cell(x, y).gate);
+  return i < 0 ? r.path.length : i;
 }
 
 const [HI, LO] = SLED.signal as readonly [number, number]; // D6, A5

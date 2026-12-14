@@ -6,9 +6,11 @@
 // Stufen der Treppe und die Töne: sein Signal E6 → C6 → A5, hell und abwärts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Rodelberg“)
 
+import { BAND_TEXEL, bandTexels, type Strip } from '../../../../lib/games/band-fine';
+import { bendFor } from '../../../../lib/games/bend';
+import { heightUnder, poseOnBend } from '../../../../lib/games/bend-pose';
 import type { Dir } from '../../../../lib/games/front';
-import { SOFT, rollAt } from '../../../../lib/games/track';
-import type { Point } from '../../../../data/games/mitwachsen';
+import { rollAt } from '../../../../lib/games/track';
 import { HILL_FLAG, TUBE_COLORS, tubeParts } from '../../../../data/games/worlds/eis/mitwachsen-tube-model';
 import type { Cell } from '../../mitwachsen-cell';
 import type { RideEvent } from '../../mitwachsen-pack-types';
@@ -16,10 +18,11 @@ import { ridden } from '../../mitwachsen-ride-save';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import { ridePos } from '../../../../lib/games/glide-clock';
 import type { State } from '../../mitwachsen-state';
-import type { Box } from '../../mitwachsen-view';
+import type { Box, DrawRails } from '../../mitwachsen-view';
+import type { RideRoute } from '../../mitwachsen-rider';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
-import { TUBE } from './mitwachsen-hill';
+import { TUBE, hillOf } from './mitwachsen-hill';
 import { TUBE_SPEC, tubeRoute } from './mitwachsen-tube';
 
 /** Kennung des Körpers (`ride:` trifft das Antippen) */
@@ -36,18 +39,20 @@ const MODELS = {
 type Spot = { x: number; y: number; z: number; dir: Dir; yaw?: number };
 
 /**
- * Punkt bei Fortschritt `p` auf der Bahn `path`: glatt durch die Felder, die Höhe linear zwischen den Feldern; mit der
- * Figur (`riding`) in Fahrtrichtung mit stufenlosem Kurs (`rollAt`, #75; bei reduzierter Bewegung von Feld zu Feld),
- * sonst (oben, am Seil zurück) nach Süden
+ * Punkt bei Fortschritt `p` auf der Bahn, genau auf ihrem Bogen (#175 Aufgabe D4: dem gemeinsamen Bogen-Modul,
+ * `poseOnBend`), Höhe aus dem Boden darunter (`heightUnder`, weich über die Stufen des Bergs); mit der Figur (`riding`)
+ * in Fahrtrichtung mit stufenlosem Kurs (nicht bei reduzierter Bewegung), sonst (oben, am Seil zurück) nach Süden. Ohne
+ * Bogen (gibt es nicht) von Feld zu Feld
  */
-function along(path: readonly Point[], p: number, world: World, reduced: boolean, riding: boolean): Spot {
-  const i = Math.max(0, Math.min(path.length - 2, Math.floor(p)));
-  const [a, b] = [path[i]!, path[i + 1]!];
-  const f = Math.max(0, Math.min(1, p - i));
-  const [ha, hb] = [world.cell(...a).h, world.cell(...b).h];
-  const { x, y, dir, yaw } = rollAt(path, Math.max(0, Math.min(path.length - 1, p)), { width: SOFT, reduced });
-  const z = ha + (hb - ha) * f;
-  return riding && yaw !== undefined ? { x, y, z, dir, yaw } : { x, y, z, dir: riding ? dir : 's' };
+function along(r: RideRoute, p: number, world: World, reduced: boolean, riding: boolean): Spot {
+  const len = r.path.length - 1;
+  const q = Math.max(0, Math.min(len, p));
+  const h = (x: number, y: number) => world.cell(x, y).h;
+  const b = bendFor(r);
+  const pose = b ? poseOnBend(b, q) : rollAt(r.path, q, { reduced: true });
+  const z = heightUnder(h, pose.x, pose.y);
+  if (!riding) return { x: pose.x, y: pose.y, z, dir: 's' };
+  return { x: pose.x, y: pose.y, z, dir: pose.dir, ...(!reduced && pose.yaw !== undefined && { yaw: pose.yaw }) };
 }
 
 /**
@@ -78,7 +83,7 @@ export function tubeBodies(state: State, world: World, at: RideAt): readonly Rid
     const since = state.tick + at.frac - state.alighted.at;
     if (since < PULL) p = len * (1 - since / PULL); // am Seil zurück an den Gipfel
   }
-  const spot = along(r.path, p, world, at.reduced, !!ride);
+  const spot = along(r, p, world, at.reduced, !!ride);
   // goldener Griff bis zur ersten Abfahrt, nur solange das Kind einsteigen kann: nicht, solange die Fahr-Engine noch
   // lädt (`dozing`), nicht während einer Fahrt und nicht auf dem Rückweg am Seil
   const inviting = !ridden(state.packs, TUBE) && !state.ride && p === 0 && !state.dozing?.includes(TUBE);
@@ -101,16 +106,57 @@ export const stepBoxes = (c: Cell, x: number, y: number): Box[] => [
   [x + 0.34, y + 0.06, c.h + 0.05, 0.03, 0.88, 0.006, TUBE_COLORS.seam, TUBE_COLORS.seam],
   [x + 0.64, y + 0.06, c.h + 0.05, 0.03, 0.88, 0.006, TUBE_COLORS.seam, TUBE_COLORS.seam],
 ];
-/** Ein Feld der Bahn (`Cell.ride` `'rodel'`): glänzendes Eis, fast das ganze Feld */
-export const runBox = (c: Cell, x: number, y: number): Box => [
-  x + 0.06,
-  y + 0.06,
-  c.h,
-  0.88,
-  0.88,
-  0.02,
-  ...TUBE_COLORS.run,
+/**
+ * Die Bahn quer zur Mitte des Bogens (#175 Aufgabe D4): eine Rinne aus blankem Eis (Streifen 0), beiderseits ein
+ * niedriger Wall aus Schnee (Streifen 1)
+ */
+export const RINNE: readonly Strip[] = [
+  { from: -0.32, to: 0.32, kind: 0 },
+  { from: -0.44, to: -0.32, kind: 1 },
+  { from: 0.32, to: 0.44, kind: 1 },
 ];
+/** Höhe von Eis und Wall über dem Schnee */
+const RINNE_H = [0.02, 0.07] as const;
+
+const rinnes = new WeakMap<object, Map<string, Box[]>>();
+/**
+ * Die Rinne je Feld der Bahn (`Cell.ride` `'rodel'`, als "x,y"): Quader im Raster von einem Achtel Feld genau längs des
+ * Bogens (`bandTexels`), über den Rand eines Felds nur auf Schnee gleicher Höhe ohne etwas darauf (an den Stufen des
+ * Bergs endet sie kürzer, auf jedem Feld der Bahn liegt sie auf seiner Höhe); je Strecke einmal. Ohne Bogen leer
+ */
+export function rinneOf(world: World): Map<string, Box[]> {
+  const r = tubeRoute(world);
+  const hill = hillOf(world);
+  if (!r || !hill) return new Map();
+  let out = rinnes.get(r);
+  if (out) return out;
+  out = new Map();
+  const b = bendFor(r);
+  if (b) {
+    const h = (x: number, y: number) => world.cell(x, y).h;
+    const clip = (x: number, y: number, own: readonly [number, number]) => {
+      const c = world.cell(x, y);
+      return !c.solid && !c.deco && c.h === h(...own);
+    };
+    bandTexels(b.curve, RINNE, hill.run, clip).forEach((list, i) => {
+      const [x, y] = hill.run[i]!;
+      out.set(
+        `${x},${y}`,
+        list.map(([col, row, w, d, kind]): Box => {
+          const [side, top] = kind ? TUBE_COLORS.bank : TUBE_COLORS.run;
+          const t = BAND_TEXEL;
+          return [x + col * t, y + row * t, h(x, y), w * t, d * t, RINNE_H[kind ? 1 : 0], side, top];
+        }),
+      );
+    });
+  }
+  rinnes.set(r, out);
+  return out;
+}
+
+/** Rinne auf einem Feld der Bahn (`DrawRails`, 2D und 3D): ihre Quader längs des Bogens, sonst null */
+export const rinneRails: DrawRails = (c, x, y, _at, world) =>
+  c.ride === TUBE && world ? (rinneOf(world).get(`${x},${y}`) ?? null) : null;
 
 const [E6, C6, A5] = TUBE_SPEC.signal as readonly [number, number, number];
 /** Sein Signal E6 → C6 → A5, weich, ab `at` s */

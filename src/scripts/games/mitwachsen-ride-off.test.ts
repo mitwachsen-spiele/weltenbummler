@@ -6,6 +6,7 @@
 // Regeln der Engine selbst prüft worlds/fahrt/mitwachsen-ride-off.test.ts an einer Schleife aus dem Test. Im Kern, weil
 // ein Welt-Paket kein anderes importiert (world-packs-stay-apart)
 import { describe, expect, it } from 'vitest';
+import { bendFor } from '../../lib/games/bend';
 import type { Point } from '../../data/games/mitwachsen';
 import { RIDES, type RideId } from '../../data/games/mitwachsen-rides';
 import { parked } from './mitwachsen-ride-kit';
@@ -128,6 +129,8 @@ const LOOPS: readonly Loop[] = [
 ];
 
 type Run = { s: State; events: GameEvent[] };
+/** Wird der Ruck im Bild gemessen? Im Flug und auf dem gemeinsamen Bogen-Modul (#175), sonst längs der Strecke */
+const onScreen = (r: RideRoute) => !!r.air || !!bendFor(r);
 function run(c: Loop, s: State, w: World, cmds: readonly Cmd[]): Run {
   const events: GameEvent[] = [];
   for (const cmd of cmds) {
@@ -217,15 +220,18 @@ describe('Aussteigen per Antippen: jede Rundfahrt', () => {
         }
         const moves = frames.slice(1).map((f, i) => Math.hypot(f.x - frames[i]!.x, f.y - frames[i]!.y));
         expect(Math.max(...moves)).toBeLessThan(0.5);
-        // im Flug längs des Bogens im Bild; am Boden längs der Strecke (das Gleisbild rollt in Viertelbögen, schon ohne
-        // Antippen nicht ganz gleichmäßig je Feld, mitwachsen-funkel-look.test.ts)
-        const along = r.air ? moves : frames.slice(1).map((f, i) => f.p - frames[i]!.p);
+        // im Flug und auf dem gemeinsamen Bogen (#175: wie der Traktor) längs des Bogens im Bild; sonst längs der Strecke
+        // (Felder, je nach Lage unterschiedlich lang im Bild: Dort fährt es im Bild gleichmäßig, `RideRoute.seen`)
+        const along = onScreen(r) ? moves : frames.slice(1).map((f, i) => f.p - frames[i]!.p);
         expect(Math.max(...along.slice(1).map((d, i) => Math.abs(d - along[i]!)))).toBeLessThan(0.08);
         const p: Point = [cur.s.player.x, cur.s.player.y];
         expect(p).toEqual(off!.spot);
         expect(standHeight(w, cur.s.openGates, ...p)).not.toBeNull();
         expect(w.realm(...p)).toBe(c.realm);
-        if (!r.air) expect(r.on.has(key(p))).toBe(false); // nie auf dem Gleis, der Piste
+        // nie auf dem Gleis, der Piste, auch nie auf einem Feld unter dem Bogen, über das es fährt (die Schneeraupe:
+        // neben ihrer Runde, #175 D4)
+        const track = r.air ? [] : [...r.on, ...r.path.map(key)];
+        expect(track).not.toContain(key(p));
         const back = new Set(reachable(w, cur.s.openGates, p).map(key));
         expect(r.seats.home.some((q) => back.has(key(q)))).toBe(true); // zu Fuß zurück zum Halt
         expect(rideEvents(c, cur.events.length ? cur.events : [])).toContain('alight');

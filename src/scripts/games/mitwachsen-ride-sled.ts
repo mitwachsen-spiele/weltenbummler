@@ -5,8 +5,14 @@
 // die Pakete einander aber nicht importieren: Beide rechnen hier nach derselben Regel (wie die Stellplätze am
 // Portalstein, mitwachsen-ride-stand.ts). Auf der Lichtung liegt die Strecke nie im Feld, nur hier. Nur Pakete und Tests
 // importieren sie (Regel `ride-kit-is-for-packs`), so landet sie nie im Kern.
+// Seit #175 Aufgabe D4 fährt der Schlitten auf dem gemeinsamen Bogen-Modul wie der Traktor: Auf der Lichtung geht die
+// Wegsuche über die acht Nachbarn (`treeFrom`), die ganze Treppe wird zur geschwungenen Linie (`sledBend`, `bendStair`);
+// durch die Tür bleibt sie gerade auf ihrer Spur, an den Halten läuft sie gerade an. Für die Regeln (und für den Traktor)
+// zählen die Felder unter dem Bogen (`SledLane.path`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Schlitten“ und „Die Wald-Welt“, Traktor)
 
+import { boxOf, treeFrom, type Laid } from '../../lib/games/bend';
+import { bendStair } from '../../lib/games/bend-stair';
 import { fromKey } from '../../lib/games/chunks';
 import { DIRS } from '../../lib/games/front';
 import type { Point, RegionId } from '../../data/games/mitwachsen';
@@ -227,8 +233,17 @@ export function sledSeats(world: World, realm: RegionId, at: Point, keep: Readon
     .slice(0, RIDE_SEATS);
 }
 
-/** Die ganze Strecke des Schlittens (`path`, vom Halt im Kessel bis zum Halt auf der Lichtung) und sein Halt dort */
-export type SledLane = { path: readonly Point[]; stop: { at: Point; stage: StopStage } };
+/**
+ * Die ganze Strecke des Schlittens (`path`, die Felder unter dem Bogen vom Halt im Kessel bis zum Halt auf der Lichtung),
+ * die Treppe darunter (`stair`, Feld für Feld, auf der Lichtung auch schräg), der Bogen (`bend`; fehlt er, was es nicht
+ * gibt, ist `path` die Treppe) und sein Halt dort
+ */
+export type SledLane = {
+  path: readonly Point[];
+  stair: readonly Point[];
+  bend?: Laid;
+  stop: { at: Point; stage: StopStage };
+};
 
 const lanes = new WeakMap<World, SledLane | null>();
 /**
@@ -248,9 +263,158 @@ function laneOf(world: World): SledLane | null {
   if (!g || !part || !stop) return null;
   const inner = kesselPart(world, g);
   if (!inner || inner.length < 2) return null;
+  const stair = loopless([...inner, trackAt(g, 0), ...part.straight, ...lichtungWay(world, part, stop.at).slice(1)]);
+  const home = stair[0]!;
+  const [bx, by] = stair[1]!;
+  // der freie Platz hinter dem Halt im Kessel (3 × 2 Felder, wie `yardOf` in worlds/eis/mitwachsen-sled-ground.ts)
+  const [dx, dy] = [home[0] - bx, home[1] - by];
+  const yard: Point[] = [];
+  for (let a = 1; a <= 2; a++)
+    for (let b = -1; b <= 1; b++) yard.push([home[0] + dx * a - dy * b, home[1] + dy * a + dx * b]);
+  const bend = sledBend(world, stair, yard);
+  return { path: bend?.path ?? fourWay(world, stair), stair, ...(bend && { bend }), stop };
+}
+
+/** Die Treppe Feld für Feld je ein Schritt in x oder y: schräge Schritte über das Nachbarfeld, das begehbar ist */
+function fourWay(world: World, stair: readonly Point[]): Point[] {
   const out: Point[] = [];
-  for (let k = key(...stop.at); k; k = part.from.get(k) ?? '') out.unshift(fromKey(k));
-  return { path: loopless([...inner, trackAt(g, 0), ...part.straight, ...out.slice(1)]), stop };
+  stair.forEach((p, i) => {
+    const q = stair[i - 1];
+    if (q && q[0] !== p[0] && q[1] !== p[1]) out.push(both(world, ...q, p[0], q[1]) ? [p[0], q[1]] : [q[0], p[1]]);
+    out.push(p);
+  });
+  return out;
+}
+
+/** So weit (Felder) um Anfang und Ende sucht der Weg über die Lichtung höchstens */
+const WAY_PAD = 30;
+/** Aufpreis (Zehntel eines Felds) je Nachbarfeld, auf das er nicht darf: lieber in der Mitte, so wird der Bogen weit */
+const CLEAR = 4;
+
+/** Wie viele der acht Nachbarn von (x, y) darf der Weg nicht betreten (Wasser, Wiese, Hindernis, nicht begehbar)? */
+function cramped(world: World, part: Lichtung, x: number, y: number): number {
+  let n = 0;
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++)
+      if ((dx || dy) && (part.cost(x + dx, y + dy) === Infinity || !both(world, x, y, x + dx, y + dy))) n++;
+  return n;
+}
+
+/**
+ * Weg auf der Lichtung vom Ende der geraden Reihen zum Halt `to` über die acht Nachbarn (`treeFrom` im Bogen-Modul,
+ * schräg nur ohne Ecke zu schneiden; Kosten wie die Wegsuche `costs`, in Zehnteln, dazu `CLEAR` je Nachbarfeld, auf das
+ * er nicht darf): Schräg über freies Feld liegt die Treppe schon fast gerade und in der Mitte, so wird der Bogen weit. Findet es keinen (gibt es nicht), der Weg über die vier Nachbarn
+ */
+function lichtungWay(world: World, part: Lichtung, to: Point): Point[] {
+  const start = part.straight.at(-1)!;
+  // je Feld einmal gerechnet: Die Wegsuche fragt jedes Feld von bis zu acht Seiten
+  const costs = new Map<string, number>();
+  const cost = (x: number, y: number) => {
+    const k = key(x, y);
+    let c = costs.get(k);
+    if (c === undefined) costs.set(k, (c = part.cost(x, y) * 10 + CLEAR * cramped(world, part, x, y)));
+    return c;
+  };
+  const tree = treeFrom(
+    start,
+    boxOf([start, to], WAY_PAD),
+    {
+      step: (a, b) => part.cost(...b) < Infinity && part.cost(...a) < Infinity && both(world, ...a, ...b),
+      cost,
+    },
+    to,
+  );
+  const way = tree.to(to);
+  if (way.length) return way;
+  const out: Point[] = [];
+  for (let k = key(...to); k; k = part.from.get(k) ?? '') out.unshift(fromKey(k));
+  return out;
+}
+
+/** So viele Felder vor und hinter der Tür des Eistors bleibt der Bogen genau auf der Spur (gerade durch die Torflügel) */
+export const DOOR_STRAIGHT = 1;
+
+/**
+ * Felder im Kessel, über die der Bogen nie führt (je Welt einmal, wie die Strecke selbst, `forbidden` in
+ * worlds/eis/mitwachsen-sled-ground.ts): Wohnplätze und Wohnorte der Eis-Tiere, Plattformen samt zwei Feldern, Wiese,
+ * Klangstein, Fischkisten und Eiszapfen samt einem Feld
+ */
+const shutSets = new WeakMap<World, Set<string>>();
+function kesselShut(world: World, stair: readonly Point[]): Set<string> {
+  let s = shutSets.get(world);
+  if (s) return s;
+  s = new Set([
+    ...world.spotsOf('eis').map((p) => key(...p)),
+    ...[...world.spawns].filter(([id]) => id.startsWith('eis:')).map(([, p]) => key(...p)),
+    ...grow([...world.stones.values()], 1),
+  ]);
+  // rings um die Treppe im Kessel (der Bogen bleibt in ihrer Nähe), drei Felder weiter
+  const inner = stair.filter((p) => world.realm(...p) === 'eis');
+  const [x0, x1, y0, y1] = inner.length ? boxOf(inner, 3 + 2) : [0, -1, 0, -1];
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) {
+      const c = world.cell(x, y);
+      const reach = c.portal
+        ? 2
+        : c.garden || c.deco === 'klangstein' || c.deco === 'fishcrate' || c.deco === 'icicle'
+          ? 1
+          : -1;
+      for (const k of reach >= 0 ? grow([[x, y]], reach) : []) s.add(k);
+    }
+  shutSets.set(world, s);
+  return s;
+}
+
+/** Ist das Feld in der Eis-Welt frei für den Bogen: Schnee des Kessels, nichts darauf, keine Spur und kein Halt anderer */
+function snowFree(world: World, stair: readonly Point[], x: number, y: number): boolean {
+  const c = world.cell(x, y);
+  return (
+    c.region === 'eis' &&
+    world.realm(x, y) === 'eis' &&
+    c.ground === 'snow' &&
+    !c.solid &&
+    !c.deco &&
+    !c.slide &&
+    !c.portal &&
+    !c.garden &&
+    !c.stop &&
+    (!c.ride || c.ride === RIDE) &&
+    !kesselShut(world, stair).has(key(x, y))
+  );
+}
+
+/** So weit (Schachbrett) von der Tür darf der Bogen über Felder mit Aufpreis (`TIGHT`): beim Weg aus der Bucht hinaus */
+export const BAY = 10;
+/** Liegt die Rutschspur höchstens ein Feld neben (x, y)? Dort fährt der Schlitten nie (`SLIDE_GAP` im Kessel) */
+const slideNear = (world: World, x: number, y: number) =>
+  [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => !!world.cell(x + dx, y + dy).slide));
+
+/**
+ * Die Treppe der Schneespur `stair` (vom Halt im Kessel bis zum Halt auf der Lichtung) auf dem Bogen (#175 D4): fest
+ * bleibt die Tür des Eistors samt `DOOR_STRAIGHT` Feldern davor und dahinter; an den Halten läuft die Linie gespiegelt
+ * gerade an (`bendLine`) und darf gleich biegen. Über Felder neben der Treppe nur auf freien Boden, nie bis ein Feld an
+ * die Rutschspur: im Gang neben die Spur (keine Wand), im Kessel auf freien Schnee (nicht auf den Platz hinter dem Halt
+ * `yard`, keine Wohnplätze), auf der Lichtung auf Felder ohne Aufpreis (mit Aufpreis nur bis `BAY` von der Tür,
+ * `costs`), je Schritt in beiden Richtungen begehbar (`both`)
+ */
+export function sledBend(world: World, stair: readonly Point[], yard: readonly Point[]): Laid | undefined {
+  const part = sledLichtung(world);
+  const door = stair.findIndex((p) => world.cell(...p).region === 'border' || !!world.cell(...p).gate);
+  const posts = new Set(yard.map((p) => key(...p)));
+  return bendStair(stair, {
+    fixed: (i) => door >= 0 && Math.abs(i - door) <= DOOR_STRAIGHT,
+    free: (x, y) => {
+      if (posts.has(key(x, y)) || slideNear(world, x, y)) return false;
+      const c = world.cell(x, y);
+      if (c.region === 'wild') return !c.solid && !c.deco && !c.gate && !c.plate && !c.portal;
+      if (world.realm(x, y) !== 'lichtung') return snowFree(world, stair, x, y);
+      const cost = part?.cost(x, y) ?? Infinity;
+      return (
+        c.region === 'lichtung' && (cost === 1 || (cost < Infinity && door >= 0 && cheb([x, y], stair[door]!) <= BAY))
+      );
+    },
+    step: (a, b) => both(world, ...a, ...b),
+  });
 }
 
 /**

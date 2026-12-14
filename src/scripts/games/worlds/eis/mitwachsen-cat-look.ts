@@ -6,22 +6,24 @@
 // der Zahl 4. Töne: ihr Signal C5 → E5 und ein tiefes Brummen beim Losfahren, C-Pentatonik.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Schneeraupe“)
 
-import { compass } from '../../../../lib/games/facing';
-import { SOFT, rollAt } from '../../../../lib/games/track';
-import type { Point } from '../../../../data/games/mitwachsen';
+import { BAND_TEXEL, bandTexels, type Strip } from '../../../../lib/games/band-fine';
+import { bendFor } from '../../../../lib/games/bend';
+import { heightUnder, poseOnBend } from '../../../../lib/games/bend-pose';
+import { rollAt } from '../../../../lib/games/track';
 import { CAT_COLORS, CAT_SIGN, catParts } from '../../../../data/games/worlds/eis/mitwachsen-cat-model';
-import type { Cell } from '../../mitwachsen-cell';
 import type { RideEvent } from '../../mitwachsen-pack-types';
 import { parked, runOf } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
+import type { RideRoute } from '../../mitwachsen-rider';
 import { ridePos } from '../../../../lib/games/glide-clock';
 import type { State } from '../../mitwachsen-state';
-import type { Box } from '../../mitwachsen-view';
+import type { Box, DrawRails } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
-import { CAT_SPEC, catRoute } from './mitwachsen-cat';
-import { CAT } from './mitwachsen-loop';
+import { CAT_SPEC, FLAT, catRoute } from './mitwachsen-cat';
+import { CAT, loopOf } from './mitwachsen-loop';
+import { key } from './mitwachsen-flood';
 
 /** Kennung des Körpers (`ride:` trifft das Antippen) */
 export const CAT_ID = `ride:${CAT}`;
@@ -32,37 +34,22 @@ const memo = new Map<string, ReturnType<typeof catParts>>();
 const model = (k: string, look: Parameters<typeof catParts>[0]) =>
   memo.get(k) ?? (memo.set(k, catParts(look)), memo.get(k)!);
 
-/** Über so viele Felder blendet sie am Halt (Abfahrt und Ankunft) vom Feld in die glatte Kurve über (#75) */
-export const EASE = 1;
-
 /**
- * Punkt bei Fortschritt `p` (0 … Länge) auf der Runde (sie schließt sich): glatt durch die Felder, Kurs stufenlos
- * (`rollAt`, #75); am Halt (`p` 0 und Länge) genau auf dem Feld und in der Richtung wie im Stand, auf dem ersten und
- * letzten `EASE` Feld weich übergeblendet (so springt sie beim Ein- und Aussteigen nicht, auch wenn der Halt in einer Ecke liegt); `glide`
- * false (am Halt ohne Fahrt, reduzierte Bewegung): von Feld zu Feld, ohne Kurs. Die Höhe linear zwischen den Feldern
+ * Punkt bei Fortschritt `p` (0 … Länge) auf der Runde (sie schließt sich): genau auf dem Bogen der Runde (#175 Aufgabe
+ * D4: dem gemeinsamen Bogen-Modul, `poseOnBend`), Kurs stufenlos (`glide`, auch am Halt; nicht bei reduzierter
+ * Bewegung), Blick in 2D mit Hysterese, Höhe aus dem Boden darunter (`heightUnder`, weich über Stufen). Ohne
+ * Bogen (gibt es nicht) von Feld zu Feld
  */
-function along(path: readonly Point[], p: number, world: World, glide: boolean) {
-  const n = path.length - 1; // das letzte Feld ist wieder das erste
-  const at = (i: number) => path[((Math.floor(i) % n) + n) % n]!;
-  const [a, b] = [at(p), at(p + 1)];
-  const f = p - Math.floor(p);
-  const z = world.cell(...a).h + (world.cell(...b).h - world.cell(...a).h) * f;
-  const step = rollAt(path, p, { loop: true, reduced: true });
-  if (!glide) return { x: step.x, y: step.y, z, dir: step.dir };
-  const soft = rollAt(path, p, { loop: true, width: SOFT });
-  const w = Math.max(0, Math.min(1, Math.min(p, n - p) / EASE));
-  if (w >= 1) return { x: soft.x, y: soft.y, z, dir: soft.dir, yaw: soft.yaw! };
-  // Kurs und Blickrichtung wie im Stand am Halt (erster Feldschritt), auf dem kürzeren Bogen zur Kurve hin
-  const [s0, s1] = [at(0), at(1)];
-  const flat = Math.atan2(s1[1] - s0[1], s1[0] - s0[0]);
-  const turn = Math.atan2(Math.sin(soft.yaw! - flat), Math.cos(soft.yaw! - flat));
-  return {
-    x: step.x + (soft.x - step.x) * w,
-    y: step.y + (soft.y - step.y) * w,
-    z,
-    dir: w < 0.5 ? compass(flat) : soft.dir,
-    yaw: flat + turn * w,
-  };
+function along(r: RideRoute, p: number, world: World, glide: boolean) {
+  const h = (x: number, y: number) => world.cell(x, y).h;
+  const b = bendFor(r);
+  if (!b) {
+    const step = rollAt(r.path, p, { loop: true, reduced: true });
+    return { x: step.x, y: step.y, z: heightUnder(h, step.x, step.y), dir: step.dir };
+  }
+  const n = r.path.length - 1;
+  const q = poseOnBend(b, p < n ? p : 0); // angekommen steht sie, wo sie losfährt (die Runde schließt sich am Halt)
+  return { x: q.x, y: q.y, z: heightUnder(h, q.x, q.y), dir: q.dir, ...(glide && { yaw: q.yaw }) };
 }
 
 /**
@@ -81,7 +68,7 @@ export function catBodies(state: State, world: World, at: RideAt): readonly Ride
     p = ridePos(ride, at);
     if (at.reduced && p < r.path.length - 1) p = Math.floor(ride.pos / JUMP) * JUMP;
   }
-  const spot = along(r.path, p, world, !at.reduced && !!ride); // am Halt ohne Fahrt wie bisher genau auf dem Feld
+  const spot = along(r, p, world, !at.reduced); // am Halt schon im Kurs der Abfahrt: Beim Einsteigen dreht nichts
   const rider = !!run?.rider;
   const look = {
     lit: !!ride || at.lit,
@@ -109,8 +96,54 @@ export function catBodies(state: State, world: World, at: RideAt): readonly Ride
   ];
 }
 
-/** Ein Feld der Runde (`Cell.ride` `'raupe'`): gewalzter Schnee, eine Spur dunkler; das ganze Feld, so liest sich die Runde als Band */
-export const pisteBox = (c: Cell, x: number, y: number): Box => [x, y, c.h, 1, 1, 0.012, ...CAT_COLORS.piste];
+/**
+ * Die Piste quer zur Mitte des Bogens (#175 Aufgabe D4): gewalzter Schnee, so breit wie die Raupe, ein Streifen (je
+ * Zeile ein Quader: Kettenspuren darin teilten jede Zeile in fünf, gemessen 4 000 statt 1 000 Quader je Runde, im Bild
+ * in 3D spürbar)
+ */
+export const PISTE: readonly Strip[] = [{ from: -0.42, to: 0.42, kind: 0 }];
+/** Höhe der Piste über dem Schnee */
+const PISTE_H = 0.012;
+
+const pistes = new WeakMap<object, Map<string, Box[]>>();
+/**
+ * Die Piste der Runde je Feld der Runde (`Cell.ride` `'raupe'`, als "x,y"): Quader im Raster von einem Achtel Feld genau
+ * längs des Bogens (`bandTexels`), auch über den Rand eines Felds (dort auf dessen Höhe, höchstens eine Stufe, ohne
+ * Festes darauf); je Strecke einmal. Ohne Bogen leer
+ */
+export function pisteOf(world: World): Map<string, Box[]> {
+  const r = catRoute(world);
+  if (!r) return new Map();
+  let out = pistes.get(r);
+  if (out) return out;
+  out = new Map();
+  const b = bendFor(r);
+  const cells = loopOf(world);
+  if (b) {
+    const clip = (x: number, y: number, own: readonly [number, number]) => {
+      const c = world.cell(x, y);
+      return !c.solid && Math.abs(c.h - world.cell(...own).h) <= 1 && (!c.deco || FLAT.has(c.deco));
+    };
+    const height = (x: number, y: number) => world.cell(x, y).h;
+    bandTexels(b.curve, PISTE, cells, clip, height).forEach((list, i) => {
+      const [x, y] = cells[i]!;
+      const h = world.cell(x, y).h;
+      out.set(
+        key(x, y),
+        list.map(([col, row, w, d, , dz = 0]): Box => {
+          const t = BAND_TEXEL;
+          return [x + col * t, y + row * t, h + dz, w * t, d * t, PISTE_H, ...CAT_COLORS.piste];
+        }),
+      );
+    });
+  }
+  pistes.set(r, out);
+  return out;
+}
+
+/** Piste auf einem Feld der Runde (`DrawRails`, 2D und 3D): ihre Quader längs des Bogens, sonst null */
+export const pisteRails: DrawRails = (c, x, y, _at, world) =>
+  c.ride === CAT && world ? (pisteOf(world).get(key(x, y)) ?? null) : null;
 
 const [C5, E5] = CAT_SPEC.signal as readonly [number, number];
 /** Ihr Signal C5 → E5, weich, ab `at` s */

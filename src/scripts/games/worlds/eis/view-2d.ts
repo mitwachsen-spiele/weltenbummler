@@ -22,11 +22,9 @@ import { SNOW_FILLS } from './mitwachsen-snow-fill';
 import { fillBoxes } from './mitwachsen-snow-fill-look';
 import { plateHint } from './mitwachsen-plate-hint';
 import { SLED_ID, rideFx, sledBodies, sledGoodNight, sledMarks } from './mitwachsen-sled-look';
-import { TUBE } from './mitwachsen-hill';
-import { runBox, stepBoxes, tubeBodies, tubeFx } from './mitwachsen-tube-look';
+import { rinneRails, stepBoxes, tubeBodies, tubeFx } from './mitwachsen-tube-look';
 import { LAMP_SCORE, flagBoxes, flagScore, lampBodies } from './mitwachsen-places-look';
-import { CAT } from './mitwachsen-loop';
-import { catBodies, catFx, pisteBox } from './mitwachsen-cat-look';
+import { catBodies, catFx, pisteRails } from './mitwachsen-cat-look';
 
 /** Iglu, Eisschale, Eistrog: Quader wie in 3D */
 const look: DrawDeco = (world, c, x, y) => iceBoxes(world, c, x, y);
@@ -106,11 +104,9 @@ export const view: View2D = {
       ? [x, y, 0, 1, 1, c.h, DEEP_ICE.side, DEEP_ICE.top] // innerste Reihe der Klippen: Tiefeis (mitwachsen-ice-rim.ts)
       : c.slide && open
         ? [x + 0.12, y, c.h, 0.76, 1, 0.02, ...ICE_COLORS.slide]
-        : c.ride === TUBE
-          ? runBox(c, x, y) // Bahn am Rodelberg
-          : c.ride === CAT
-            ? pisteBox(c, x, y) // Runde der Schneeraupe
-            : null,
+        : null, // Bahn am Rodelberg und Piste der Schneeraupe liegen auf dem Bogen ihrer Strecke (`rails`)
+  // Piste der Schneeraupe und Rinne am Rodelberg längs des Bogens ihrer Strecke (#175 Aufgabe D4)
+  rails: (c, x, y, at, world) => pisteRails(c, x, y, at, world) ?? rinneRails(c, x, y, at, world),
   // Wetter und Bild der Weltgrenze der Eis-Welt in der Form, die der Kern kennt (`Sky` in mitwachsen-view.ts)
   sky: { weather: iceWeather, aurora, waitArrow, realmSign, turnAlbum, guestAt, gateScore },
   // Fußspuren im Schnee, die langsam verwehen (mitwachsen-prints.ts)

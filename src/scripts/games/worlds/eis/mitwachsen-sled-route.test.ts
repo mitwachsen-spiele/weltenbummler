@@ -11,6 +11,7 @@ import { canStep, createWorld, type World } from '../../mitwachsen-world';
 import { line } from '../../mitwachsen-worldpath';
 import { EIS_PACK, seedChunks, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { BESIDE, plateRow } from '../../mitwachsen-bay';
+import { sledLane } from '../../mitwachsen-ride-sled';
 import { SLIDE_GAP, YARD_NEAR, postOf, trackU, yardOf } from './mitwachsen-sled-ground';
 import { RIDE_SEATS, STOP_STAGES, onFootpath, sledRoute, trackAt, type Route } from './mitwachsen-sled-route';
 
@@ -25,6 +26,8 @@ const around = ([x, y]: Point, r: number): Point[] =>
     x + (i % (2 * r + 1)) - r,
     y + Math.floor(i / (2 * r + 1)) - r,
   ]);
+/** So weit (Schachbrett) liegen die Felder unter dem Bogen im Kessel höchstens neben der Schneespur (`Cell.ride`) */
+const NEAR_RIDE = 2;
 /** So weit von der Tür (Schachbrett) darf die Strecke dicht an Warteplätze, Plattformen und Klangsteine (aus der Bucht hinaus) */
 const BAY_EXIT = 10;
 
@@ -42,15 +45,25 @@ function routeFaults(w: World, r: Route): string[] {
   ];
 }
 
-/** Zusammenhängend, ohne Wiederholung, in beiden Richtungen begehbar; im Kessel und Gang genau die Felder mit `ride` */
+/**
+ * Zusammenhängend, ohne Wiederholung, in beiden Richtungen begehbar; im Kessel und Gang die Felder unter dem Bogen der
+ * Schneespur (#175 D4): höchstens `NEAR_RIDE` Felder neben den Feldern mit `ride`, jedes davon so nah an der Strecke,
+ * Halt im Kessel genau wie die Schneespur; auf der Lichtung keins mit `ride`
+ */
 function pathFaults(w: World, r: Route, inner: number): string[] {
   const wrong: string[] = [];
   if (new Set(r.path.map(keyOf)).size !== r.path.length) wrong.push('Feld doppelt');
+  const rides = (p: Point) => around(p, NEAR_RIDE).filter((q) => w.cell(...q).ride === 'schlitten');
+  const kessel = r.path.slice(0, inner);
   r.path.forEach((p, i) => {
     const q = r.path[i + 1];
     if (q && (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) !== 1 || !both(w, p, q))) wrong.push(`Lücke ${keyOf(p)}`);
-    if (!!w.cell(...p).ride !== i < inner) wrong.push(`ride ${keyOf(p)}`);
+    if (i < inner ? !rides(p).length : !!w.cell(...p).ride) wrong.push(`ride ${keyOf(p)}`);
+    if (i === 0 && !w.cell(...p).ride) wrong.push(`Halt ${keyOf(p)}`);
   });
+  for (const p of new Set(kessel.flatMap(rides).map(keyOf)))
+    if (!kessel.some((q) => cheb(q, p.split(',').map(Number) as unknown as Point) <= NEAR_RIDE))
+      wrong.push(`fern ${p}`);
   // Länge (gemessen 104 bis 194 Felder über Seeds 1 bis 500)
   if (r.path.length < 95 || r.path.length > 210) wrong.push(`Länge ${r.path.length}`);
   return wrong;
@@ -126,7 +139,8 @@ function stopFaults(w: World, r: Route): string[] {
 function shedFaults(w: World, r: Route): string[] {
   const wrong: string[] = [];
   const plate = w.portals.get('eiskessel')!.home;
-  const [home, next] = [r.path[0]!, r.path[1]!];
+  // der Platz liegt hinter dem Halt, wie die Schneespur auf ihn zuläuft (die Treppe; der Bogen darf am Halt schon biegen)
+  const [home, next] = [r.path[0]!, sledLane(w)!.stair[1]!];
   const back: Point = [home[0] - next[0], home[1] - next[1]];
   const yard = yardOf(home, back);
   const [sx, sy] = yard.reduce(([a, b], [x, y]) => [a + x / yard.length, b + y / yard.length], [0, 0]);

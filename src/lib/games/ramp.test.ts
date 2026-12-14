@@ -60,6 +60,10 @@ describe('dip: langsame Stellen unterwegs', () => {
     expect(dip(30, [20, 40], 5)).toBe(1);
     expect(dip(15, [20, 40], 5)).toBe(1);
     expect(dip(17, [20], 5)).toBeCloseTo(dip(23, [20], 5));
+    // je Stelle so tief (#175 Aufgabe D4), sonst SLOW
+    expect(dip(20, [20, 40], 5, [0.2, 0.3])).toBeCloseTo(0.2);
+    expect(dip(40, [20, 40], 5, [0.2])).toBeCloseTo(SLOW);
+    expect(dip(22, [20], 5, [0.2])).toBeLessThan(dip(22, [20], 5));
     expect(dip(20, undefined, 5)).toBe(1);
     expect(dip(20, [], 5)).toBe(1);
     expect(dip(20, [20], 0)).toBe(1);

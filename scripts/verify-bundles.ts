@@ -76,8 +76,11 @@ export const RULES: Rule[] = [
     ],
     // Gemessen 91,7 KB nach der Feinen Grafik (Issue 13; vorher 85,6 KB mit Fülle im Schnee, Issue 16, Rodelberg samt
     // Rodelreifen, Issue 50, Spielorten, Issue 52, und der Schneeraupe, Issue 54): unter 3 % Luft, darum Grenze nach
-    // gemessen + 10 % (Issue 17)
-    budget: 100.9 * 1024,
+    // gemessen + 10 % (Issue 17). #175 Aufgabe D4: Schlitten, Schneeraupe und Rodelreifen fahren auf dem gemeinsamen
+    // Bogen-Modul (bend.ts samt curve.ts, die Treppe auf dem Bogen bend-stair.ts, Lage bend-pose.ts, die feinen Spuren
+    // band-fine.ts, die Runde mit Überhang, Piste und Rinne als Quader) brachte 111,8 KB (114 461 Bytes) über die Grenze
+    // von 100,9 KB, darum gemessen + 10 %
+    budget: 123.0 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
@@ -209,8 +212,10 @@ export const RULES: Rule[] = [
     // goldenes Blatt, Flug ins Spechtloch, Töne), darum gemessen + 10 %; gemessen 123,6 KB (126 559 Bytes, 13.12.2026,
     // #168 Aufgabe C2 Seil und Masten der Eichelgondel: über der Grenze; gut 3 KB eigene Teile: Seil im Raster, Masten,
     // Stücke je Reihe für 2D und je Mast für 3D; davor seit Aufgabe 12 mit Seilzug, Äpfeln und Höhencheck 120,4 KB, ohne
-    // Anheben), darum gemessen + 10 %
-    budget: 136.0 * 1024,
+    // Anheben), darum gemessen + 10 %; gemessen 137,2 KB (140 517 Bytes, 14.12.2026, #175 Aufgabe D4: Der Traktor kennt
+    // die Strecke des Schlittens auf der Lichtung, die jetzt über acht Nachbarn gesucht und auf dem Bogen gelegt wird,
+    // `sledLane` mit bend-stair.ts): über der Grenze, darum gemessen + 10 %
+    budget: 150.9 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

@@ -33,10 +33,13 @@ const [SLED, TRAIN, GRUBE] = [
 ];
 
 describe('Dauer einer Fahrt (rideTicks)', () => {
-  it('Schlitten: Länge × 1,5 Takte, in 15–20 s gehalten', () => {
-    expect(rideTicks(SLED, 40)).toBe(150);
-    expect(rideTicks(SLED, 120)).toBe(180);
-    expect(rideTicks(SLED, 400)).toBe(200);
+  // ohne Tempo: Länge × 1,5 Takte, in 15–20 s gehalten (so fuhr der Schlitten bis #175 Aufgabe D4)
+  const UNPACED = { ticks: [150, 200] } as const;
+
+  it('ohne Tempo: Länge × 1,5 Takte, in 15–20 s gehalten', () => {
+    expect(rideTicks(UNPACED, 40)).toBe(150);
+    expect(rideTicks(UNPACED, 120)).toBe(180);
+    expect(rideTicks(UNPACED, 400)).toBe(200);
   });
 
   // mit Tempo und Dauer 15–20 s (so fuhren der Zug bis #175 Aufgabe D2 und Funkel, `grube`, bis Aufgabe D3)
@@ -56,11 +59,11 @@ describe('Dauer einer Fahrt (rideTicks)', () => {
     expect(rideTicks(PACED, 170)).toBe(200); // bis 10 % über dem Tempo bleibt es bei 20 s
     expect(rideTicks(PACED, 189)).toBe(215);
     expect(rideTicks(PACED, 300)).toBe(341);
-    expect(rideTicks(SLED, 400)).toBe(200); // ohne Tempo bleibt es bei 20 s
+    expect(rideTicks(UNPACED, 400)).toBe(200); // ohne Tempo bleibt es bei 20 s
   });
 
-  it('Zug und Funkel (seit #175 Aufgabe D2 und D3 wie der Traktor): ohne feste Dauer, so lange, wie die Strecke mit ihrem Tempo braucht', () => {
-    for (const spec of [TRAIN, GRUBE]) {
+  it('Zug, Funkel und Schlitten (seit #175 Aufgabe D2, D3 und D4 wie der Traktor): ohne feste Dauer, so lange, wie die Strecke mit ihrem Tempo braucht', () => {
+    for (const spec of [TRAIN, GRUBE, SLED]) {
       expect(spec.pace).toBe(0.8);
       for (const len of [63, 91, 140, 176, 300])
         expect(rideTicks(spec, len), `${spec.id}: ${len} Felder`).toBe(Math.round(len / 0.8));

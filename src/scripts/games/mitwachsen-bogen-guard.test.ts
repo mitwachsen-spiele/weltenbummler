@@ -21,6 +21,7 @@ import { speedOf, stepAt } from './worlds/fahrt/mitwachsen-ride-pace';
 import { vehiclesOf, type End, type RideRoute, type Vehicle } from './mitwachsen-rider';
 import type { State } from './mitwachsen-state';
 import type { World } from './mitwachsen-world';
+import type { Box } from './mitwachsen-view';
 import {
   BAHN_PACK,
   BUILT,
@@ -40,6 +41,11 @@ import { feastRoute as ballonFeast, torRoute as ballonTor } from './worlds/lava/
 import { BEDS as BALLON_BEDS } from './worlds/lava/mitwachsen-puenktchen';
 import { buddyRoute, feastRoute as dracheFeast, flightRoute, footRoute } from './worlds/wolken/mitwachsen-flight';
 import { ropeAt } from './worlds/wald/mitwachsen-gondel-seil-look';
+import { BAND_TEXEL, type BandBox } from '../../lib/games/band-fine';
+import { RUNNERS, spurOf } from './worlds/eis/mitwachsen-sled-look';
+import { pisteOf } from './worlds/eis/mitwachsen-cat-look';
+import { rinneOf } from './worlds/eis/mitwachsen-tube-look';
+import type { Route } from './worlds/eis/mitwachsen-sled-route';
 import { shaftOf } from './worlds/wald/mitwachsen-seilzug';
 
 /** Alle Welt-Pakete, wie im Spiel; Gleis gebaut und Gang gegraben, damit jedes Fahrzeug eine Strecke hat */
@@ -87,9 +93,6 @@ const TRACK_TOL = 0.13;
  * (flight.ts). Jede Aufgabe von #175 streicht ihre Einträge; D7 leert die Liste
  */
 const EXCEPTIONS: Readonly<Record<string, string>> = {
-  schlitten: 'D4 Schlitten',
-  rodel: 'D4 Rodelreifen mit Rodelbahn',
-  raupe: 'D4 Schneeraupe',
   rutsche: 'D5 Regenbogenrutsche',
   obsidian: 'D5 Obsidianrutsche',
   baumrutsche: 'D5 Rutsche am Riesenbaum',
@@ -105,6 +108,8 @@ const EXCEPTIONS: Readonly<Record<string, string>> = {
 
 /** Fahrten mit sichtbarer Spur (Gleis, Rinne, Seil): Die Spur muss auf dem gefahrenen Bogen liegen (`TRACKS`) */
 const TRACKED: ReadonlySet<string> = new Set([
+  'schlitten',
+  'raupe',
   'hoehle',
   'grube',
   'rodel',
@@ -117,7 +122,8 @@ const TRACKED: ReadonlySet<string> = new Set([
 
 /**
  * Die sichtbare Spur je Fahrt: Abstand (Felder) von der Spur zum gefahrenen Bogen bei Fortschritt `p` (größter Wert
- * zählt). Höhlenbahn und Grubenbahn: die Punkte der Mittellinie des Gleises (`Rail.spots`, `Lane.spots`, daraus zeichnet es Schienen und Schwellen); Eichelgondel: das Seil über der Runde (`ropeAt`, Mitte eines Felds bei x + 0,5); Seilzug: das Seil hängt
+ * zählt). Schlitten: die Kufen der Schneespur (`spurOf`) im Abstand `RUNNER` neben dem Bogen; Schneeraupe: die Piste
+ * (`pisteOf`) unter dem Bogen; Rodelreifen: die Rinne (`rinneOf`) unter dem Bogen. Höhlenbahn und Grubenbahn: die Punkte der Mittellinie des Gleises (`Rail.spots`, `Lane.spots`, daraus zeichnet es Schienen und Schwellen); Eichelgondel: das Seil über der Runde (`ropeAt`, Mitte eines Felds bei x + 0,5); Seilzug: das Seil hängt
  * senkrecht über dem Loch, der Bogen ist ein stiller Punkt dort
  */
 const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRoute) => number>> = {
@@ -143,6 +149,43 @@ const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRout
         best = Math.min(best, Math.hypot(x - at.x, y - at.y));
     return best;
   },
+  // Schlitten (D4): die Kufenspur (`spurOf`, je Feld der Strecke die Texel der beiden Kufen); wie weit die nächste Kufe
+  // vom Abstand `RUNNER` neben dem Bogen abweicht, über die Felder unter dem Schlitten und die Nachbarn
+  schlitten: (w, b, p, r) => {
+    const at = b.curve.at(arcAt(b.arcs, p));
+    const i = Math.round(p);
+    const spur = spurOf(r as Route, w);
+    let best = Infinity;
+    for (let k = Math.max(0, i - 2); k <= Math.min(r.path.length - 1, i + 2); k++)
+      for (const [x, y] of texelCentres(r.path[k]!, spur[k] ?? []))
+        best = Math.min(best, Math.abs(Math.hypot(x - at.x, y - at.y) - RUNNER));
+    return best;
+  },
+  // Schneeraupe (D4): die Piste (`pisteOf`, Quader je Feld der Runde, auch über den Rand); die nächste Mitte eines
+  // Texels der Piste zum Bogen unter der Raupe, über die Felder der Runde ringsum
+  raupe: (w, b, p) => {
+    const at = b.curve.at(arcAt(b.arcs, p));
+    const piste = pisteOf(w);
+    let best = Infinity;
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dx = -2; dx <= 2; dx++) {
+        const cell: [number, number] = [Math.round(at.x) + dx, Math.round(at.y) + dy];
+        for (const [x, y] of boxCentres(piste.get(cell.join(',')) ?? []))
+          best = Math.min(best, Math.hypot(x - at.x, y - at.y));
+      }
+    return best;
+  },
+  // Rodelreifen (D4): die Rinne (`rinneOf`, Quader je Feld der Bahn); die nächste Mitte eines Texels zum Bogen
+  rodel: (w, b, p) => {
+    const at = b.curve.at(arcAt(b.arcs, p));
+    const rinne = rinneOf(w);
+    let best = Infinity;
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dx = -2; dx <= 2; dx++)
+        for (const [x, y] of boxCentres(rinne.get(`${Math.round(at.x) + dx},${Math.round(at.y) + dy}`) ?? []))
+          best = Math.min(best, Math.hypot(x - at.x, y - at.y));
+    return best;
+  },
   krone: (w, b, p) => {
     const rope = ropeAt(w, p)!;
     const at = b.curve.at(arcAt(b.arcs, p));
@@ -154,6 +197,29 @@ const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRout
     return Math.hypot(s.at[0] - at.x, s.at[1] - at.y) + (b.lift && b.lift > 0 ? 0 : 1);
   },
 };
+
+/** So weit (Felder) liegt jede Kufe der Schneespur neben dem Bogen (Mitte der Streifen `RUNNERS`) */
+const RUNNER = (RUNNERS[1]!.from + RUNNERS[1]!.to) / 2;
+
+/** Mitten der Texel der Quader `boxes` eines Felds `cell` (Felder, Mitte eines Felds bei ganzen Zahlen) */
+function texelCentres(cell: readonly [number, number], boxes: readonly BandBox[]): [number, number][] {
+  const out: [number, number][] = [];
+  for (const [col, row, w, d] of boxes)
+    for (let i = 0; i < w; i++)
+      for (let j = 0; j < d; j++)
+        out.push([cell[0] - 0.5 + (col + i + 0.5) * BAND_TEXEL, cell[1] - 0.5 + (row + j + 0.5) * BAND_TEXEL]);
+  return out;
+}
+
+/** Mitten der Texel der Quader `boxes` (wie gezeichnet, Ecke eines Felds bei ganzen Zahlen) in Feldern des Bogens */
+function boxCentres(boxes: readonly Box[]): [number, number][] {
+  const out: [number, number][] = [];
+  for (const [bx, by, , bw, bd] of boxes)
+    for (let i = 0; i < Math.round(bw / BAND_TEXEL); i++)
+      for (let j = 0; j < Math.round(bd / BAND_TEXEL); j++)
+        out.push([bx - 0.5 + (i + 0.5) * BAND_TEXEL, by - 0.5 + (j + 0.5) * BAND_TEXEL]);
+  return out;
+}
 
 /** Eine Fahrt: ihre Kennung, das Fahrzeug (Tempo) und ihre Strecken in einer Welt (leer: gibt es in dieser Welt nicht) */
 type Journey = { id: string; vehicle: Vehicle; routes(w: World): (RideRoute | undefined)[] };
@@ -213,17 +279,17 @@ function framesOf(v: Vehicle, r: RideRoute, to: End): number[] {
   return out;
 }
 
-/** Die Richtungen, in die eine Strecke gefahren wird: hin, und zurück, wenn sie kein Rundkurs und keine Einbahn ist */
-const ends = (r: RideRoute): End[] => (r.loop || r.oneway ? ['out'] : ['out', 'home']);
+/**
+ * Die Richtungen, in die eine Strecke gefahren wird: hin, und zurück, wenn sie kein Rundkurs, keine Einbahn und kein
+ * Fahrzeug nur bergab ist (`RideSpec.slide`: zurück an den Start kommt es nur im Bild, am Seil, #175 D4)
+ */
+const ends = (r: RideRoute, v: Vehicle): End[] => (r.loop || r.oneway || v.spec.slide ? ['out'] : ['out', 'home']);
 
 /**
  * Dateien, die heute Strecken bauen, ohne sie im Bogen-Modul einzutragen (zu den `EXCEPTIONS`); eine neue Datei, die
  * eine Strecke (`RideRoute`) baut, trägt sie mit `rememberBend` ein
  */
 const EXCEPTION_FILES: ReadonlySet<string> = new Set([
-  'worlds/eis/mitwachsen-cat.ts',
-  'worlds/eis/mitwachsen-sled-route.ts',
-  'worlds/eis/mitwachsen-tube.ts',
   'worlds/lava/mitwachsen-lava-spielorte.ts',
   'worlds/wald/mitwachsen-rutsche.ts',
   'worlds/wolken/mitwachsen-blase.ts',
@@ -247,6 +313,26 @@ function sources(dir: string, base = dir): string[] {
   });
 }
 
+/** Die Kennungen der gewöhnlichen Fahrten (`RIDES`) */
+const RIDE_IDS: ReadonlySet<string> = new Set(RIDES.map((r) => r.id));
+
+/**
+ * Was an den Feldern einer Strecke `r` der Fahrt `id` nicht stimmt (leer: alles gut): Jedes Feld, über das sie fährt
+ * (`path`, auf dem Bogen die Felder unter ihm), ist Strecke (`on`): Dort wandert kein Tier hin, dorthin hüpft keins
+ * beiseite, dort steigt niemand aus. Kein Warteplatz (`seats`) liegt darauf. Gilt für jede gewöhnliche Fahrt, ob schon
+ * auf dem Bogen oder nicht (#175 D4: die Schneeraupe fuhr über Felder unter ihrem Bogen, die nicht Strecke waren)
+ */
+function cellProblems(id: string, i: number, r: RideRoute): string[] {
+  const out: string[] = [];
+  const k = (p: readonly number[]) => `${p[0]},${p[1]}`;
+  const off = r.path.filter((p) => !r.on.has(k(p)));
+  if (off.length) out.push(`${id}#${i}: ${off.length} Felder der Fahrt nicht in \`on\` (${k(off[0]!)})`);
+  const path = new Set(r.path.map(k));
+  const sat = [...r.seats.home, ...r.seats.out].filter((p) => path.has(k(p)));
+  if (sat.length) out.push(`${id}#${i}: ${sat.length} Warteplätze auf der Fahrt (${k(sat[0]!)})`);
+  return out;
+}
+
 /** Die Messung einer Strecke in einer Richtung, für die Meldung bei einem Fehler */
 type Measured = ReturnType<typeof motionOf> & { id: string; to: End; i: number };
 
@@ -265,6 +351,7 @@ function problemsOf(
   const report: Record<string, unknown> = {};
   for (const j of journeys) {
     const routes = j.routes(w).filter((r): r is RideRoute => !!r);
+    if (RIDE_IDS.has(j.id)) routes.forEach((r, i) => out.push(...cellProblems(j.id, i, r)));
     if (exceptions[j.id]) {
       if (routes.length && routes.every((r) => bendFor(r)))
         out.push(`${j.id}: fährt schon auf dem Bogen, aus EXCEPTIONS streichen`);
@@ -275,7 +362,7 @@ function problemsOf(
     routes.forEach((r, i) => {
       const b = bendFor(r);
       if (!b) return void out.push(`${j.id}#${i}: nicht im Bogen-Modul eingetragen`);
-      for (const to of ends(r)) {
+      for (const to of ends(r, j.vehicle)) {
         const m = { id: j.id, to, i, ...motionOf(b, framesOf(j.vehicle, r, to), to === 'home') };
         mine.push(m);
         const at = `${j.id}#${i} ${to}`;
@@ -345,6 +432,13 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
     const bare: Journey = { id: 'neu', vehicle: vehicle('traktor'), routes: () => [{ ...real }] };
     expect(problemsOf([bare], w, {})).toEqual(['neu#0: nicht im Bogen-Modul eingetragen']);
     expect(problemsOf([{ ...bare, routes: () => [] }], w, {})).toEqual(['neu: keine Strecke']);
+    // Felder der Fahrt, die nicht Strecke sind, und ein Warteplatz auf der Fahrt (#175 D4)
+    const [p0, p1] = [real.path[0]!, real.path[1]!];
+    expect(cellProblems('neu', 0, { ...real, on: new Set(), seats: { home: [p1], out: [] } })).toEqual([
+      `neu#0: ${real.path.length} Felder der Fahrt nicht in \`on\` (${p0[0]},${p0[1]})`,
+      `neu#0: 1 Warteplätze auf der Fahrt (${p1[0]},${p1[1]})`,
+    ]);
+    expect(cellProblems('neu', 0, real)).toEqual([]);
     // ein rechter Winkel als Bogen eingetragen (aus roundPath mit Halbmesser 0): Haken und Drehung je Bild
     const hook = rememberBend<RideRoute>(
       { ...real, path: real.path.slice(0, 21), seen: undefined, slow: undefined },
