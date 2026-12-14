@@ -28,13 +28,24 @@ export const CAT_SPEC = RIDES.find((r) => r.id === CAT)!;
 /** So viele Warteplätze am Halt für folgende Tiere */
 const WAIT = 8;
 
-/** Felder neben dem Halt `seat`, auf denen man steht und die nicht Runde sind, die nächsten zuerst */
-function beside(world: World, [sx, sy]: Point): Point[] {
+/**
+ * Felder neben dem Halt `seat`, auf denen man steht und die nicht Runde sind (weder Feld der Runde, `Cell.ride`, noch
+ * Feld unter ihrem Bogen, `on`), die nächsten zuerst
+ */
+function beside(world: World, [sx, sy]: Point, on: ReadonlySet<string>): Point[] {
   const out: { p: Point; d: number }[] = [];
   for (let dy = -2; dy <= 2; dy++)
     for (let dx = -2; dx <= 2; dx++) {
       const c = world.cell(sx + dx, sy + dy);
-      if ((dx || dy) && !c.solid && !c.ride && !c.deco && c.ground === 'snow' && c.region === 'eis')
+      if (
+        (dx || dy) &&
+        !c.solid &&
+        !c.ride &&
+        !c.deco &&
+        c.ground === 'snow' &&
+        c.region === 'eis' &&
+        !on.has(key(sx + dx, sy + dy))
+      )
         out.push({ p: [sx + dx, sy + dy], d: Math.hypot(dx, dy) });
     }
   return out.sort((a, b) => a.d - b.d).map((o) => o.p);
@@ -150,14 +161,16 @@ export function catRoute(world: World): RideRoute | undefined {
     const loop = loopOf(world);
     const laid = loop[0] ? catBend(world, loop) : undefined;
     const seat = laid?.path[0] ?? loop[0]; // der Halt unter dem Bogen (#175 D4)
-    const seats = seat ? beside(world, seat).slice(0, WAIT) : [];
+    // die Felder der Runde und die unter ihrem Bogen: Dort fährt sie, dort wohnt, wartet und steigt niemand aus
+    const on = new Set([...loop, ...(laid?.path ?? [])].map((p) => key(...p)));
+    const seats = seat ? beside(world, seat, on).slice(0, WAIT) : [];
     const r: RideRoute | null = seat
       ? {
           path: laid?.path ?? [...loop, seat],
           stops: { home: seat, out: seat },
           shed: [],
           seats: { home: seats, out: seats },
-          on: new Set(loop.map((p) => key(...p))),
+          on,
           loop: true,
           solo: true,
           ...(laid && { ...paceOf(laid, CAT_HITCH, CAT_WIDE, SLOW_WIDTH, CAT_EASE), ease: CAT_EASE }),
@@ -171,7 +184,7 @@ export function catRoute(world: World): RideRoute | undefined {
 /** Wo die Figur neben dem Halt aussteigt: die Felder daneben, die nächsten zuerst */
 const exit = (world: World): Point[] => {
   const r = catRoute(world);
-  return r ? beside(world, r.stops.home) : [];
+  return r ? beside(world, r.stops.home, r.on) : [];
 };
 
 /** Die Schneeraupe für die Fahr-Engine: Eintrag, Runde, Aussteigen neben dem Halt, nach der ersten Fahrt gemerkt */

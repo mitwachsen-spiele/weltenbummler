@@ -228,7 +228,10 @@ describe('Aussteigen per Antippen: jede Rundfahrt', () => {
         expect(p).toEqual(off!.spot);
         expect(standHeight(w, cur.s.openGates, ...p)).not.toBeNull();
         expect(w.realm(...p)).toBe(c.realm);
-        if (!r.air) expect(r.on.has(key(p))).toBe(false); // nie auf dem Gleis, der Piste
+        // nie auf dem Gleis, der Piste, auch nie auf einem Feld unter dem Bogen, über das es fährt (die Schneeraupe:
+        // neben ihrer Runde, #175 D4)
+        const track = r.air ? [] : [...r.on, ...r.path.map(key)];
+        expect(track).not.toContain(key(p));
         const back = new Set(reachable(w, cur.s.openGates, p).map(key));
         expect(r.seats.home.some((q) => back.has(key(q)))).toBe(true); // zu Fuß zurück zum Halt
         expect(rideEvents(c, cur.events.length ? cur.events : [])).toContain('alight');

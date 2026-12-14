@@ -74,6 +74,13 @@ describe('Schneeraupe: Regeln', () => {
     expect([...stopsOf(route).home.cells]).toEqual([`${hx},${hy}`]);
     expect(route.seats.home.length).toBeGreaterThanOrEqual(4);
     for (const p of route.seats.home) expect(world.cell(...p).ride).toBeUndefined();
+    // die Regeln kennen die Felder unter dem Bogen (#175 D4): Jedes ist Strecke (`on`, da wandert, wartet und steigt
+    // niemand aus), dazu die Felder der Runde; kein Warteplatz liegt darauf
+    const curve = new Set(route.path.map((p) => p.join(',')));
+    expect(route.path.filter((p) => !route.on.has(p.join(',')))).toEqual([]);
+    expect(loop.filter((p) => !route.on.has(p.join(',')))).toEqual([]);
+    expect(route.seats.home.filter((p) => curve.has(p.join(',')))).toEqual([]);
+    expect(cat.exit!(undefined as never, world, 'home').filter((p) => route.on.has(p.join(',')))).toEqual([]);
     expect(catRoute(worldOf(3, []))).toBeUndefined(); // ohne Eis-Welt keine Runde
     expect(EIS_PACK.sights!.map((x) => x.id)).toContain('halt:raupe');
   });
@@ -84,6 +91,12 @@ describe('Schneeraupe: Regeln', () => {
     expect(stageOf(first.packs, 'raupe')).toBeUndefined();
     expect(parked(CAT_SPEC, route, first, world)?.seat).toEqual([hx, hy]);
     expect(catBodies(first, world, AT).length).toBeGreaterThan(0);
+    // Glitzi führt zum Halt unter dem Bogen, wo sie steht (`haltSight` aus der Strecke, nie `Cell.stop` der Runde, das
+    // bis zu einem Feld daneben liegt; #175 D4); dort steht der Körper
+    const body = catBodies(first, world, AT).find((b) => b.id === CAT_ID)!;
+    expect([Math.round(body.x), Math.round(body.y)]).toEqual([hx, hy]);
+    const sight = EIS_PACK.sights!.find((x) => x.id === 'halt:raupe')!;
+    expect(sight.cells(world, first)).toEqual([[hx, hy]]);
     // die Eis-Welt zählt keine Besuche mehr: Ein Schritt ins Tal lässt den Spielstand der Eis-Welt, wie er ist
     const walked = step(first, world, { type: 'move', dir: DIR, fresh: true }, undefined, undefined, RULES);
     expect(walked.state.ride?.id).toBe('raupe'); // hineinlaufen steigt gleich ein
@@ -129,9 +142,10 @@ describe('Schneeraupe: Regeln', () => {
     expect(going).toBeGreaterThanOrEqual(Math.round(route.seen!.at(-1)! / CAT_SPEC.pace!) - 2);
     expect(going).toBeLessThanOrEqual(600);
     expect(seen.size).toBeGreaterThan(route.path.length * 0.9); // einmal ganz herum
-    // ausgestiegen neben dem Halt, nicht auf der Runde; die erste Fahrt gemerkt und gespeichert
+    // ausgestiegen neben dem Halt, weder auf der Runde noch auf einem Feld unter ihrem Bogen; die erste Fahrt gemerkt
     expect(Math.max(Math.abs(s.player.x - hx), Math.abs(s.player.y - hy))).toBeLessThanOrEqual(2);
     expect(ride.has(`${s.player.x},${s.player.y}`)).toBe(false);
+    expect(on.has(`${s.player.x},${s.player.y}`)).toBe(false);
     expect(ridden(s.packs, 'raupe')).toBe(true);
     // gemerkt wie früher: ohne Eintrag vor der Fahrt jetzt Stufe `bereit` mit `gefahren`
     expect(s.packs.fahrt).toMatchObject({ raupe: { stage: 'bereit', gefahren: true } });

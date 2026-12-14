@@ -5,9 +5,9 @@
 // Reifen steht wieder oben (im Bild wird er hochgezogen, mitwachsen-tube-look.ts). Gelenkt wird nie. Folgende Tiere
 // fahren nie mit: Sie warten unten am Ziel. Nach der ersten Abfahrt merkt der Spielstand sie (`offen`: Dann lockt der
 // Berg nicht mehr).
-// Seit #175 Aufgabe D4 fährt er auf dem gemeinsamen Bogen-Modul (`tubeBend`): Die Bahn (Feld für Feld, drei Kehren) wird
-// zur geschwungenen Linie, die in den Kehren auf die Felder daneben gleicher Höhe ausholen darf und nie bergauf führt; in
-// den Kehren fährt er langsamer.
+// Seit #175 Aufgabe D4 fährt er auf dem gemeinsamen Bogen-Modul (`tubeBend`): Die Bahn (Feld für Feld, ein Schwung
+// schräg nach Südosten; bis #175 D4 drei Kehren) wird zur geschwungenen Linie, die im Bogen auf die Felder daneben
+// gleicher Höhe ausholen darf und nie bergauf führt; in engen Bögen fährt er langsamer.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Rodelberg“)
 
 import { SLOW_WIDTH, rememberBend, type Laid } from '../../../../lib/games/bend';
@@ -23,7 +23,7 @@ import { TUBE, hillOf } from './mitwachsen-hill';
 /** Der Rodelreifen in `RIDES` */
 export const TUBE_SPEC = RIDES.find((r) => r.id === TUBE)!;
 
-/** So weit (Felder längs des Bogens) dreht der Reifen vor seiner Mitte in eine Kehre */
+/** So weit (Felder längs des Bogens) dreht der Reifen vor seiner Mitte in einen Bogen */
 export const TUBE_HITCH = 0.3;
 /** So weit (Felder) gleitet er je Bild (50 ms) bei vollem Tempo: halb so weit wie je Takt */
 const TUBE_STEP = TUBE_SPEC.pace! / 2;
@@ -37,7 +37,7 @@ export const TUBE_EASE = 2;
 
 /**
  * Die Bahn `run` (vom Gipfel bis ans Ende des Auslaufs) auf dem Bogen (#175 D4): geglättet und gerundet (`bendStair`),
- * über Felder neben der Bahn nur auf blanken Schnee genau so hoch wie die Bahn daneben (in den Kehren auf demselben
+ * über Felder neben der Bahn nur auf blanken Schnee genau so hoch wie die Bahn daneben (im Bogen auf demselben
  * Ring des Bergs), nie bergauf und nie mehr als eine Stufe hinab. Undefined ohne Bahn
  */
 export function tubeBend(world: World, run: readonly Point[]): Laid | undefined {
@@ -57,7 +57,7 @@ export function tubeBend(world: World, run: readonly Point[]): Laid | undefined 
 const routes = new WeakMap<World, RideRoute | null>();
 /**
  * Strecke des Rodelreifens: die Felder unter dem Bogen der Bahn vom Gipfel bis ans Ende des Auslaufs (`tubeBend`; gibt
- * es keinen, die Bahn selbst), in den Kehren langsamer; undefined ohne Rodelberg. Je Welt einmal
+ * es keinen, die Bahn selbst), in engen Bögen langsamer; undefined ohne Rodelberg. Je Welt einmal
  */
 export function tubeRoute(world: World): RideRoute | undefined {
   if (!routes.has(world)) {

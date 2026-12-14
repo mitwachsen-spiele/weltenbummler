@@ -313,6 +313,26 @@ function sources(dir: string, base = dir): string[] {
   });
 }
 
+/** Die Kennungen der gewöhnlichen Fahrten (`RIDES`) */
+const RIDE_IDS: ReadonlySet<string> = new Set(RIDES.map((r) => r.id));
+
+/**
+ * Was an den Feldern einer Strecke `r` der Fahrt `id` nicht stimmt (leer: alles gut): Jedes Feld, über das sie fährt
+ * (`path`, auf dem Bogen die Felder unter ihm), ist Strecke (`on`): Dort wandert kein Tier hin, dorthin hüpft keins
+ * beiseite, dort steigt niemand aus. Kein Warteplatz (`seats`) liegt darauf. Gilt für jede gewöhnliche Fahrt, ob schon
+ * auf dem Bogen oder nicht (#175 D4: die Schneeraupe fuhr über Felder unter ihrem Bogen, die nicht Strecke waren)
+ */
+function cellProblems(id: string, i: number, r: RideRoute): string[] {
+  const out: string[] = [];
+  const k = (p: readonly number[]) => `${p[0]},${p[1]}`;
+  const off = r.path.filter((p) => !r.on.has(k(p)));
+  if (off.length) out.push(`${id}#${i}: ${off.length} Felder der Fahrt nicht in \`on\` (${k(off[0]!)})`);
+  const path = new Set(r.path.map(k));
+  const sat = [...r.seats.home, ...r.seats.out].filter((p) => path.has(k(p)));
+  if (sat.length) out.push(`${id}#${i}: ${sat.length} Warteplätze auf der Fahrt (${k(sat[0]!)})`);
+  return out;
+}
+
 /** Die Messung einer Strecke in einer Richtung, für die Meldung bei einem Fehler */
 type Measured = ReturnType<typeof motionOf> & { id: string; to: End; i: number };
 
@@ -331,6 +351,7 @@ function problemsOf(
   const report: Record<string, unknown> = {};
   for (const j of journeys) {
     const routes = j.routes(w).filter((r): r is RideRoute => !!r);
+    if (RIDE_IDS.has(j.id)) routes.forEach((r, i) => out.push(...cellProblems(j.id, i, r)));
     if (exceptions[j.id]) {
       if (routes.length && routes.every((r) => bendFor(r)))
         out.push(`${j.id}: fährt schon auf dem Bogen, aus EXCEPTIONS streichen`);
@@ -411,6 +432,13 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
     const bare: Journey = { id: 'neu', vehicle: vehicle('traktor'), routes: () => [{ ...real }] };
     expect(problemsOf([bare], w, {})).toEqual(['neu#0: nicht im Bogen-Modul eingetragen']);
     expect(problemsOf([{ ...bare, routes: () => [] }], w, {})).toEqual(['neu: keine Strecke']);
+    // Felder der Fahrt, die nicht Strecke sind, und ein Warteplatz auf der Fahrt (#175 D4)
+    const [p0, p1] = [real.path[0]!, real.path[1]!];
+    expect(cellProblems('neu', 0, { ...real, on: new Set(), seats: { home: [p1], out: [] } })).toEqual([
+      `neu#0: ${real.path.length} Felder der Fahrt nicht in \`on\` (${p0[0]},${p0[1]})`,
+      `neu#0: 1 Warteplätze auf der Fahrt (${p1[0]},${p1[1]})`,
+    ]);
+    expect(cellProblems('neu', 0, real)).toEqual([]);
     // ein rechter Winkel als Bogen eingetragen (aus roundPath mit Halbmesser 0): Haken und Drehung je Bild
     const hook = rememberBend<RideRoute>(
       { ...real, path: real.path.slice(0, 21), seen: undefined, slow: undefined },

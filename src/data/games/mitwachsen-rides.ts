@@ -208,7 +208,7 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     loop: true,
   },
   // Rodelreifen am Rodelberg der Eis-Welt: ein runder, roter Reifen; rund 28 Felder bergab (6 Felder je s); seit #175
-  // Aufgabe D4 auf dem gemeinsamen Bogen-Modul durch die Kehren der Bahn, dort langsamer, ohne feste Dauer (vorher 4–6 s);
+  // Aufgabe D4 auf dem gemeinsamen Bogen-Modul im Schwung der Bahn, in engen Bögen langsamer, ohne feste Dauer (vorher 4–6 s);
   // Signal E6 → C6 → A5 (hell und abwärts, wie die Abfahrt)
   {
     id: 'rodel',
