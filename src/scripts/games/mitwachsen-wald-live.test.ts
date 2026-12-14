@@ -99,10 +99,10 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
   // seit #175 Aufgabe D3 trägt die Grotte den Platz neben dem offenen Gleis der Grubenbahn (`Lane.part` `room`, kein
   // Wohnplatz mehr; vorher c8ee5092, 9dce873a, c5d34875, d50e5d77)
   it.each([
-    [1, 'a29d4bae'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde (vorher 76ff751d)
-    [42, '41edeb75'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde (vorher 33bb323f)
-    [48, 'e84a682d'], // seit #175 Aufgabe D4 kein Wohnplatz neben der Schneespur und Runde der Schneeraupe (vorher b48a5167)
-    [123, '5a8c7e80'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde (vorher a6ad0830)
+    [1, '107292a9'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 76ff751d)
+    [42, '36e24cc0'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 33bb323f)
+    [48, '99692abc'], // seit #175 Aufgabe D4 kein Wohnplatz neben der Schneespur und Runde der Schneeraupe (vorher b48a5167)
+    [123, '810d2cca'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher a6ad0830)
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed, PACKS))).toBe(print);
   });
@@ -113,8 +113,8 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
 
   // seit #175 Aufgabe D3 trägt die Grotte den Platz neben dem offenen Gleis der Grubenbahn (`Lane.part` `room`, kein
   // Wohnplatz mehr; vorher 1ad34df2)
-  it.each([[1, 'e585fc9a']])('Seed %i mit Eis-Welt, Grotte und Lava-Welt', (seed, print) => {
-    // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde (vorher 311ec769)
+  it.each([[1, 'd4d834e1']])('Seed %i mit Eis-Welt, Grotte und Lava-Welt', (seed, print) => {
+    // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 311ec769)
     expect(printOf(worldOf(seed, [...PACKS, LAVA_PACK]))).toBe(print);
   });
 
@@ -126,11 +126,11 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
   // seit Aufgabe D3 mit dem Platz neben dem offenen Gleis der Grubenbahn (`Lane.part` `room`): vorher 63122fee, 39d4447e,
   // 56b8cf9a, 638bc4d4, 82f4463f
   it.each([
-    [7, 'cd332893'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde (vorher a491a152)
-    [16, '37532452'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde (vorher e3310bd7)
-    [339, 'f422d1a8'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde (vorher 50fc3bc6)
-    [588, '7208c9e1'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde (vorher 552ba245)
-    [861, '5fe29613'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde (vorher 7560ffab)
+    [7, 'b78e6c75'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher a491a152)
+    [16, '37e21149'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher e3310bd7)
+    [339, 'f32d7f0b'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 50fc3bc6)
+    [588, 'f0fa4219'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 552ba245)
+    [861, '4ee51828'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 7560ffab)
   ])('Seed %i mit allen Paketen und ganz gebautem Gleis', (seed, print) => {
     expect(printOf(worldOf(seed, CHILD, BUILT))).toBe(print);
   });
@@ -145,9 +145,9 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // rechts des Riesenbaums zwischen Hügel und Ringweg; vorher 71bf916f, 8dff69dd, 689d1c45), seit #175 Aufgabe D2 mit
     // dem Gleis auf dem Bogen (vorher 15525f70, 7d54a2b2), seit Aufgabe D3 mit dem Platz neben dem offenen Gleis der
     // Grubenbahn (`Lane.part` `room`; vorher 969e3ae8, 3f3b483d, 25430ef1)
-    expect(printOf(w)).toBe('0b1b0a40'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde (vorher fc22a9e5)
-    expect(printOf(createWorld(861, [...CHILD, WALD_PACK], BUILT))).toBe('866f6d49'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde (vorher 2f836fd9)
-    expect(printOf(createWorld(1, [...PACKS, WALD_PACK]))).toBe('20d36f0f'); // #175 Aufgabe D4 (vorher dfc2c8e8)
+    expect(printOf(w)).toBe('60cb1822'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher fc22a9e5)
+    expect(printOf(createWorld(861, [...CHILD, WALD_PACK], BUILT))).toBe('2f9a38b6'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 2f836fd9)
+    expect(printOf(createWorld(1, [...PACKS, WALD_PACK]))).toBe('e51d9305'); // #175 Aufgabe D4: Wohnplätze und Bahn am Rodelberg (vorher dfc2c8e8)
     // Lichtung, Eis-, Wolken- und Lava-Welt und die Grotte liegen mit dem Paket wie ohne es
     const bare = worldOf(7, CHILD, BUILT);
     for (const r of ['lichtung', 'eis', 'hoehle', 'wolken', 'lava'] as const)

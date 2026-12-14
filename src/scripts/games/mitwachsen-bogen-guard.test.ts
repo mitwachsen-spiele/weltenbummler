@@ -44,6 +44,7 @@ import { ropeAt } from './worlds/wald/mitwachsen-gondel-seil-look';
 import { BAND_TEXEL, type BandBox } from '../../lib/games/band-fine';
 import { RUNNERS, spurOf } from './worlds/eis/mitwachsen-sled-look';
 import { pisteOf } from './worlds/eis/mitwachsen-cat-look';
+import { rinneOf } from './worlds/eis/mitwachsen-tube-look';
 import type { Route } from './worlds/eis/mitwachsen-sled-route';
 import { shaftOf } from './worlds/wald/mitwachsen-seilzug';
 
@@ -92,7 +93,6 @@ const TRACK_TOL = 0.13;
  * (flight.ts). Jede Aufgabe von #175 streicht ihre Einträge; D7 leert die Liste
  */
 const EXCEPTIONS: Readonly<Record<string, string>> = {
-  rodel: 'D4 Rodelreifen mit Rodelbahn',
   rutsche: 'D5 Regenbogenrutsche',
   obsidian: 'D5 Obsidianrutsche',
   baumrutsche: 'D5 Rutsche am Riesenbaum',
@@ -123,7 +123,7 @@ const TRACKED: ReadonlySet<string> = new Set([
 /**
  * Die sichtbare Spur je Fahrt: Abstand (Felder) von der Spur zum gefahrenen Bogen bei Fortschritt `p` (größter Wert
  * zählt). Schlitten: die Kufen der Schneespur (`spurOf`) im Abstand `RUNNER` neben dem Bogen; Schneeraupe: die Piste
- * (`pisteOf`) unter dem Bogen. Höhlenbahn und Grubenbahn: die Punkte der Mittellinie des Gleises (`Rail.spots`, `Lane.spots`, daraus zeichnet es Schienen und Schwellen); Eichelgondel: das Seil über der Runde (`ropeAt`, Mitte eines Felds bei x + 0,5); Seilzug: das Seil hängt
+ * (`pisteOf`) unter dem Bogen; Rodelreifen: die Rinne (`rinneOf`) unter dem Bogen. Höhlenbahn und Grubenbahn: die Punkte der Mittellinie des Gleises (`Rail.spots`, `Lane.spots`, daraus zeichnet es Schienen und Schwellen); Eichelgondel: das Seil über der Runde (`ropeAt`, Mitte eines Felds bei x + 0,5); Seilzug: das Seil hängt
  * senkrecht über dem Loch, der Bogen ist ein stiller Punkt dort
  */
 const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRoute) => number>> = {
@@ -173,6 +173,17 @@ const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRout
         for (const [x, y] of boxCentres(piste.get(cell.join(',')) ?? []))
           best = Math.min(best, Math.hypot(x - at.x, y - at.y));
       }
+    return best;
+  },
+  // Rodelreifen (D4): die Rinne (`rinneOf`, Quader je Feld der Bahn); die nächste Mitte eines Texels zum Bogen
+  rodel: (w, b, p) => {
+    const at = b.curve.at(arcAt(b.arcs, p));
+    const rinne = rinneOf(w);
+    let best = Infinity;
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dx = -2; dx <= 2; dx++)
+        for (const [x, y] of boxCentres(rinne.get(`${Math.round(at.x) + dx},${Math.round(at.y) + dy}`) ?? []))
+          best = Math.min(best, Math.hypot(x - at.x, y - at.y));
     return best;
   },
   krone: (w, b, p) => {
@@ -268,15 +279,17 @@ function framesOf(v: Vehicle, r: RideRoute, to: End): number[] {
   return out;
 }
 
-/** Die Richtungen, in die eine Strecke gefahren wird: hin, und zurück, wenn sie kein Rundkurs und keine Einbahn ist */
-const ends = (r: RideRoute): End[] => (r.loop || r.oneway ? ['out'] : ['out', 'home']);
+/**
+ * Die Richtungen, in die eine Strecke gefahren wird: hin, und zurück, wenn sie kein Rundkurs, keine Einbahn und kein
+ * Fahrzeug nur bergab ist (`RideSpec.slide`: zurück an den Start kommt es nur im Bild, am Seil, #175 D4)
+ */
+const ends = (r: RideRoute, v: Vehicle): End[] => (r.loop || r.oneway || v.spec.slide ? ['out'] : ['out', 'home']);
 
 /**
  * Dateien, die heute Strecken bauen, ohne sie im Bogen-Modul einzutragen (zu den `EXCEPTIONS`); eine neue Datei, die
  * eine Strecke (`RideRoute`) baut, trägt sie mit `rememberBend` ein
  */
 const EXCEPTION_FILES: ReadonlySet<string> = new Set([
-  'worlds/eis/mitwachsen-tube.ts',
   'worlds/lava/mitwachsen-lava-spielorte.ts',
   'worlds/wald/mitwachsen-rutsche.ts',
   'worlds/wolken/mitwachsen-blase.ts',
@@ -328,7 +341,7 @@ function problemsOf(
     routes.forEach((r, i) => {
       const b = bendFor(r);
       if (!b) return void out.push(`${j.id}#${i}: nicht im Bogen-Modul eingetragen`);
-      for (const to of ends(r)) {
+      for (const to of ends(r, j.vehicle)) {
         const m = { id: j.id, to, i, ...motionOf(b, framesOf(j.vehicle, r, to), to === 'home') };
         mine.push(m);
         const at = `${j.id}#${i} ${to}`;

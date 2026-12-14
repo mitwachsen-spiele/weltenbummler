@@ -104,7 +104,8 @@ export function bendStair(g: readonly Point[], ground: StairGround): Laid | unde
  * `paced`) und die engen Stellen `slow` (`sharpAt`; weich langsamer über `width` Felder, sonst `SLOW_WIDTH`), `hitch`: so weit fährt
  * das Zugtier oder die Spitze vor dem Sitz, `wide`: Bögen mindestens so weit fährt es ohne Langsamer an engen Stellen;
  * die engen Stellen dichter (`denseAt`, wie Funkel), an sehr engen tiefer langsamer (`lowAt`); mit `ease` (sanft an und
- * ab über so viele Felder, `RideRoute.ease`) nah an den Halten nur so viel langsamer, wie dem sanften Anfahren fehlt
+ * ab über so viele Felder, `RideRoute.ease`) nah an den Halten nur so viel langsamer, wie dem sanften Anfahren fehlt;
+ * `step`: so weit fährt es je Bild bei vollem Tempo (sein Tempo je Takt halb, sonst `FRAME_STEP`)
  */
 export function paceOf(
   laid: Pick<Laid, 'curve' | 'arcs'>,
@@ -112,13 +113,14 @@ export function paceOf(
   wide: number,
   width = SLOW_WIDTH,
   ease?: number,
+  step = FRAME_STEP,
 ) {
   const sharp = denseAt(sharpAt(laid.curve, laid.arcs, hitch, wide));
-  const seen = paced(laid.curve, laid.arcs, sharp, hitch);
+  const seen = paced(laid.curve, laid.arcs, sharp, hitch, step);
   // nah an den Halten fährt es ohnehin sanft an und ab (`ramp`): dort nur so viel langsamer, wie noch fehlt
   const n = laid.arcs.length - 1;
   const easy = (i: number) => ramp(i < n / 2 ? i + 1 : i - 1, n, ease);
-  const kept = sharp.map((i) => ({ i, low: lowAt(laid, i, hitch) / easy(i) })).filter((k) => k.low < 1);
+  const kept = sharp.map((i) => ({ i, low: lowAt(laid, i, hitch, step) / easy(i) })).filter((k) => k.low < 1);
   const slow = kept.map((k) => k.i);
   const low = kept.map((k) => k.low);
   return {
@@ -135,14 +137,14 @@ export const CRAWL_LOW = 0.15;
  * dreht, wenn `paced` das Tempo dort schon halbiert hat (`GAIT`): der engste Halbmesser über `SPAN` um das Feld samt
  * Deichsel `hitch`, daraus der Anteil des Tempos, höchstens `SLOW` (so tief sank es immer), mindestens `CRAWL_LOW`
  */
-function lowAt(laid: Pick<Laid, 'curve' | 'arcs'>, i: number, hitch: number): number {
+function lowAt(laid: Pick<Laid, 'curve' | 'arcs'>, i: number, hitch: number, step: number): number {
   const { curve, arcs } = laid;
   const [a, b] = [arcs[Math.max(0, i - 1)] ?? 0, arcs[Math.min(arcs.length - 1, i + 1)] ?? curve.length];
   let turn = 0;
   for (let s = Math.max(SPAN, a - hitch); s <= Math.min(curve.length, b + hitch); s += 0.1)
     turn = Math.max(turn, turnAt(curve, s));
   if (!(turn > 0)) return SLOW;
-  return Math.max(CRAWL_LOW, Math.min(SLOW, (TURN * (SPAN / turn) * GAIT) / FRAME_STEP));
+  return Math.max(CRAWL_LOW, Math.min(SLOW, (TURN * (SPAN / turn) * GAIT) / step));
 }
 
 /**

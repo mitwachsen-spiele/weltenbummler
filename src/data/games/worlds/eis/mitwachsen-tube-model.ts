@@ -21,6 +21,7 @@ export const TUBE_COLORS = {
   seam: '#8a633c',
   knob: '#d9dce6', // Knauf oben auf dem Mast (Silber, kein Gold)
   run: ICE_COLORS.ice, // die Bahn: blankes Eis, kräftiger als die Rutschspur, damit man sie auf dem Schnee sieht
+  bank: ICE_COLORS.snow, // die Wälle der Rinne beiderseits (#175 Aufgabe D4): Schnee
 } as const;
 
 /** Feinheit (Entwurf „Feine Grafik“): Reifen und Wimpel glänzen wie Lack, der Mast aus Holz */

@@ -21,8 +21,7 @@ import { stageAt } from './mitwachsen-snowman';
 import { snowBoxes } from './mitwachsen-snowman-look';
 import { chimeBoxes } from './mitwachsen-chime-look';
 import { SNOW_FILLS } from './mitwachsen-snow-fill';
-import { TUBE } from './mitwachsen-hill';
-import { stepBoxes } from './mitwachsen-tube-look';
+import { rinneRails, stepBoxes } from './mitwachsen-tube-look';
 import { flagBoxes } from './mitwachsen-places-look';
 import { pisteRails } from './mitwachsen-cat-look';
 import { fillBoxes } from './mitwachsen-snow-fill-look';
@@ -89,14 +88,13 @@ export const view3d: View3D = {
   ground(c, open) {
     if (c.biome !== 'eis' || c.region === 'wild') return null;
     if (c.slide && open.includes('eis')) return SLIDE;
-    if (c.ride === TUBE) return SLIDE; // Bahn am Rodelberg: glänzendes Eis
     if (c.rim) return DEEP; // innerste Reihe der Klippen: Tiefeis statt Schnee (mitwachsen-ice-rim.ts)
     if (c.color && (c.region === 'border' || c.ground === 'ice')) return fall(c.color); // Eisfall, Stufen des Eisbergs
     return c.region === 'border' || c.ground === 'snow' ? KESSEL : null;
   },
   bedFrame: (c) => (c.biome === 'eis' ? SNOW_FRAME : null),
-  // Piste der Schneeraupe längs des Bogens ihrer Runde, wie in 2D (#175 Aufgabe D4, mitwachsen-cat-look.ts)
-  rails: pisteRails,
+  // Piste der Schneeraupe und Rinne am Rodelberg längs des Bogens ihrer Strecke, wie in 2D (#175 Aufgabe D4)
+  rails: (c, x, y, at, world) => pisteRails(c, x, y, at, world) ?? rinneRails(c, x, y, at, world),
   // alle zugleich (ein Material): pulsieren sanft mit dem Polarlicht, bei reduzierter Bewegung ruhig
   glow: (aurora, reduced, now) => glowTint(crystalGlow(aurora, reduced, now)),
   // Fußspuren im Schnee und Schneespur des Schlittens, je Bild nachgeführt (view-3d-prints.ts, view-3d-sled.ts)

@@ -295,9 +295,16 @@ export function sharpAt(c: Curve, arcs: readonly number[], hitch = 0, wide = WID
  * gestreckt, so fährt es dort langsamer (die Engine regelt das Tempo je Feld nach `seen`, `gait`, höchstens um `GAIT`).
  * Je Feld so viel, dass es sich je Bild höchstens um `TURN` dreht, mit dem Langsamer an den engen Stellen (`slow`,
  * `dip`) zusammen; weich über `PACE_REACH` Felder ringsum. `hitch`: So weit fährt das Zugfahrzeug vor dem Anhänger,
- * auch wo es gerade dreht, hin wie zurück, fährt das Gespann langsam. Das Bild liest die Lage weiter aus `arcs`
+ * auch wo es gerade dreht, hin wie zurück, fährt das Gespann langsam. `step`: so weit fährt es je Bild bei vollem Tempo
+ * (sonst `FRAME_STEP`; der Rodelreifen mit 6 Feldern je s weniger, #175 D4). Das Bild liest die Lage weiter aus `arcs`
  */
-export function paced(c: Curve, arcs: readonly number[], slow: readonly number[], hitch = 0): number[] {
+export function paced(
+  c: Curve,
+  arcs: readonly number[],
+  slow: readonly number[],
+  hitch = 0,
+  step = FRAME_STEP,
+): number[] {
   const n = arcs.length - 1;
   const want = Array.from({ length: n }, (_, i) => {
     let turn = 0;
@@ -307,7 +314,7 @@ export function paced(c: Curve, arcs: readonly number[], slow: readonly number[]
       s += 0.1
     )
       turn = Math.max(turn, turnAt(c, s));
-    const need = turn > 0 ? Math.min(1, TURN / ((turn / SPAN) * FRAME_STEP)) : 1; // Anteil des Tempos, den die Kurve erlaubt
+    const need = turn > 0 ? Math.min(1, TURN / ((turn / SPAN) * step)) : 1; // Anteil des Tempos, den die Kurve erlaubt
     const g = Math.max(1 / GAIT, Math.min(1, need / dip(i + 0.5, slow, SLOW_WIDTH)));
     return 1 / g;
   });
