@@ -549,7 +549,10 @@ export const PROBE = 0.05;
  * - `arrive`: Einfahrt (#187 E1), so viele Bilder am Ende der Fahrt kommt es im Bild (Weg und Höhe je Bild) langsamer
  *   voran als halb so schnell wie gewöhnlich (der Median aller Bilder), ohne dass ein Bogen das verlangt (es dreht sich
  *   je Bild weniger als `ARRIVE_TURN`): wie lange es nach der letzten Kurve in den Halt kriecht. Langsam in einer engen
- *   Kurve (der Bogen, die Schleife einer Festfahrt) ist keine Einfahrt, das regelt `TURN`
+ *   Kurve (der Bogen, die Schleife einer Festfahrt) ist keine Einfahrt, das regelt `TURN`;
+ * - `settle`: ganze Einfahrt (#187 E1), so viele Bilder am Ende der Fahrt kommt es im Bild langsamer voran als halb so
+ *   schnell wie gewöhnlich, Kurven mitgezählt: vom Bremsen bis zum Stillstand, auch durch eine enge Kurve direkt vor
+ *   dem Halt (wie beim Zug vor dem Bahnsteig); nie weniger als `arrive`
  */
 export type Motion = {
   kink: number;
@@ -561,6 +564,7 @@ export type Motion = {
   start: number;
   end: number;
   arrive: number;
+  settle: number;
 };
 
 /**
@@ -572,9 +576,10 @@ export const ARRIVE_TURN = TURN / 2;
 
 /**
  * Misst die Fahrt auf dem Bogen `b`, deren Bilder an den Fortschritten `frames` stehen (Felder der Strecke, je Bild
- * einer, in der Reihenfolge der Fahrt), rückwärts mit `back`
+ * einer, in der Reihenfolge der Fahrt), rückwärts mit `back`. `upto`: Index des Bilds, an dem es hält (Einfahrt dorthin,
+ * `arrive` und `settle`; ein Halt unterwegs), sonst das letzte; gewöhnlich bleibt das Tempo der ganzen Fahrt
  */
-export function motionOf(b: Bend, frames: readonly number[], back = false): Motion {
+export function motionOf(b: Bend, frames: readonly number[], back = false, upto = frames.length - 1): Motion {
   const c = b.curve;
   let kink = 0;
   for (let s = PROBE; s <= c.length + 1e-9; s += PROBE)
@@ -603,7 +608,11 @@ export function motionOf(b: Bend, frames: readonly number[], back = false): Moti
   const ahead = moves.map((m, i) => m + (rise[i] ?? 0));
   const usual = [...ahead].sort((x, y) => x - y)[Math.floor(ahead.length / 2)] ?? 0;
   let arrive = 0;
-  for (let k = ahead.length - 1; k >= 0 && ahead[k]! < ARRIVE_SLOW * usual && turns[k]! < ARRIVE_TURN; k--) arrive++;
+  const halt = Math.min(ahead.length, upto) - 1;
+  for (let k = halt; k >= 0 && ahead[k]! < ARRIVE_SLOW * usual && turns[k]! < ARRIVE_TURN; k--) arrive++;
+  // ganze Einfahrt: dieselben langsamen Bilder vom Ende her, auch in einer Kurve
+  let settle = 0;
+  for (let k = halt; k >= 0 && ahead[k]! < ARRIVE_SLOW * usual; k--) settle++;
   return {
     kink,
     radius: kink > 0 ? PROBE / kink : Infinity,
@@ -614,5 +623,6 @@ export function motionOf(b: Bend, frames: readonly number[], back = false): Moti
     start: rise[0] ?? 0,
     end: rise.at(-1) ?? 0,
     arrive,
+    settle,
   };
 }

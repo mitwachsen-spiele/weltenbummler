@@ -13,11 +13,13 @@
 import { appendFileSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { bendFor, liftBend, motionOf, rememberBend, type Bend } from '../../lib/games/bend';
+import { bendFor, liftBend, motionOf, rememberBend, type Bend, type Motion } from '../../lib/games/bend';
 import { arcAt, roundPath, type Curve } from '../../lib/games/curve';
 import { REGION_IDS } from '../../data/games/mitwachsen';
 import { RIDES, type RideId } from '../../data/games/mitwachsen-rides';
 import { speedOf, stepAt } from './worlds/fahrt/mitwachsen-ride-pace';
+import { holdRamp } from '../../lib/games/hold-ramp';
+import { brakeOf, offEase } from './mitwachsen-ride-kit';
 import { vehiclesOf, type End, type RideRoute, type Vehicle } from './mitwachsen-rider';
 import type { State } from './mitwachsen-state';
 import type { World } from './mitwachsen-world';
@@ -35,7 +37,7 @@ import {
   seedsFor,
   worldOf,
 } from './test-worlds';
-import { torRoute as traktorTor, BEDS as TRAKTOR_BEDS } from './worlds/wald/mitwachsen-traktor-tor';
+import { holdOf, torRoute as traktorTor, BEDS as TRAKTOR_BEDS } from './worlds/wald/mitwachsen-traktor-tor';
 import { traktorRoute } from './worlds/wald/mitwachsen-traktor';
 import { feastRoute as ballonFeast, torRoute as ballonTor } from './worlds/lava/mitwachsen-ballon';
 import { BEDS as BALLON_BEDS } from './worlds/lava/mitwachsen-puenktchen';
@@ -84,6 +86,30 @@ const FRAMES = 2;
  * des Glutballons; seit E1 höchstens 52 (der Glutballon landet über `EASE` 10 Felder), der Zug höchstens 20
  */
 const MAX_ARRIVE = 60;
+/**
+ * Ganze Einfahrt (`Motion.settle`, Kurven mitgezählt, vom Bremsen bis zum Stillstand; Bilder zu 50 ms): höchstens
+ * `MAX_ARRIVE` wie die Einfahrt, außer wo enge Bögen direkt vor dem Halt verlangen, dass es länger langsam fährt (`TURN`);
+ * dort je Fahrt das Gemessene über Seeds 1–20 und die Regressions-Seeds + 10 %: Schlitten heim über mehrere enge Bögen
+ * zum Schneebett (122), Schneeraupe (90), Traktor, Fahrt der Öffnung durch den engen Gang im Stamm auf die
+ * Baumscheibe (158, am Halt unterwegs; am Waldbett 34), Glutballon, Fahrt der Öffnung (60) und Festfahrt mit der
+ * Spirale auf den Halt (144), Aussteigen aus der Schneeraupe hinter einer Kurve (80). Der Zug kommt mit der engen Kurve
+ * vor dem Bahnsteig auf höchstens 20 (#187 E1)
+ */
+const SETTLE: Readonly<Record<string, number>> = {
+  schlitten: 135,
+  raupe: 99,
+  'traktor-tor': 174,
+  'ballon-tor': 66,
+  'ballon-fest': 159,
+  'raupe-aussteigen': 88,
+};
+/**
+ * Einfahrt an einem Halt unterwegs, an dem die Fahrt weitergeht (`Stop` ohne `off`: der Traktor auf der Baumscheibe):
+ * gemessen höchstens 76 Bilder (Seed 16), + 10 %. Er kommt dort durch den engen Gang im Stamm, an dessen Bögen er
+ * `SLOW` 0,4 fährt (`settleSlow` beginnt dort und wird nur langsamer), auch wo er sich je Bild weniger als `ARRIVE_TURN`
+ * dreht; dann bremst er über sein `ease` auf die Baumscheibe. Vorher (Halt und enge Stelle malgenommen) bis 86
+ */
+const MAX_HOLD = 84;
 /** So weit (Felder) darf die sichtbare Spur neben dem gefahrenen Bogen liegen (das Seil im Raster von einem Achtel) */
 const TRACK_TOL = 0.13;
 
@@ -227,7 +253,22 @@ function boxCentres(boxes: readonly Box[]): [number, number][] {
  * Eine Fahrt: ihre Kennung, das Fahrzeug (Tempo) und ihre Strecken in einer Welt (leer: gibt es in dieser Welt nicht);
  * `ride`: eine gewöhnliche Fahrt einer `RideId` (dann zählen auch die Felder unter ihr, `cellProblems`)
  */
-type Journey = { id: string; vehicle: Vehicle; routes(w: World): (RideRoute | undefined)[]; ride?: true };
+type Journey = {
+  id: string;
+  vehicle: Vehicle;
+  routes(w: World): (RideRoute | undefined)[];
+  ride?: true;
+  /** Halte unterwegs auf der Strecke `r` (hin), an denen die Figur ankommt (`Stop`); leer oder fehlt: keiner */
+  stops?: (r: RideRoute, v: Vehicle) => Stop[];
+};
+
+/**
+ * Ein Halt unterwegs, gefahren wie die Fahr-Engine (`go` in mitwachsen-ride.ts, `holdRamp`): Bis `at` (Fortschritt)
+ * bremst es sanft über `d` Felder, dann fährt es von dort ebenso sanft weiter (der Traktor auf der Baumscheibe,
+ * `Vehicle.hold`). Mit `off` steigt die Figur dort aus (Aussteigen per Antippen, #168 C5, `Ride.off`): gemessen wird
+ * nur bis zum Halt, danach fährt das Fahrzeug leer weiter
+ */
+type Stop = { at: number; d: number | undefined; off?: true };
 
 const VEHICLES = vehiclesOf(ALL);
 const vehicle = (id: RideId) => VEHICLES.find((v) => v.spec.id === id)!;
@@ -283,18 +324,59 @@ const JOURNEYS: Journey[] = [
   { id: 'glitzi-fest', vehicle: vehicle('wolken'), routes: (w) => [dracheFeast(w)] },
 ];
 
-/** Die Fortschritte je Bild einer Fahrt nach `to`, wie die Fahr-Engine fährt (Tempo, sanft an und ab, Kurven), `FRAMES` je Takt */
-function framesOf(v: Vehicle, r: RideRoute, to: End): number[] {
+/**
+ * Halte unterwegs (#187 E1, Ankunft auch dort): Der Traktor hält auf der Fahrt der Öffnung auf der Baumscheibe
+ * (`holdOf`, `Vehicle.hold`), über sein `ease`. Jede Rundfahrt (`RideSpec.loop`) hält zum Aussteigen per Antippen
+ * (`Ride.off`, bremst über `offEase` der `brakeOf` Felder) an einem Feld unterwegs; gemessen an drei Stellen der Runde (ein Drittel, die
+ * Hälfte, zwei Drittel), wo immer das Fahrzeug dort halten darf: Jedes Feld muss sanft und zügig erreichbar sein
+ */
+const STOPS: Readonly<Record<string, Journey['stops']>> = {
+  'traktor-tor': (r) => {
+    const at = holdOf(r);
+    return at === undefined ? [] : [{ at, d: r.ease }];
+  },
+};
+const offStops: NonNullable<Journey['stops']> = (r, v) => {
+  const len = r.path.length - 1;
+  const d = brakeOf(r, speedOf(v.spec, r, 0));
+  return [1 / 3, 1 / 2, 2 / 3]
+    .map((f) => Math.round(len * f))
+    .filter((at) => at >= d && at < len)
+    .map((at) => ({ at, d: offEase(d), off: true }));
+};
+for (const j of JOURNEYS) j.stops = STOPS[j.id];
+JOURNEYS.push(
+  ...RIDE_JOURNEYS.filter((j) => j.vehicle.spec.loop).map((j) => ({
+    id: `${j.id}-aussteigen`,
+    vehicle: j.vehicle,
+    routes: (w: World) => j.routes(w),
+    stops: offStops,
+  })),
+);
+
+/**
+ * Die Fortschritte je Bild einer Fahrt nach `to`, wie die Fahr-Engine fährt (Tempo, sanft an und ab, Kurven), `FRAMES`
+ * je Takt. Mit einem Halt unterwegs `stop` bremst es dorthin (`holdRamp` wie `go`) und fährt danach weiter, mit
+ * `stop.off` endet die Fahrt der Figur dort. `halt`: Index des Bilds am Halt unterwegs
+ */
+function framesOf(v: Vehicle, r: RideRoute, to: End, stop?: Stop): { frames: number[]; halt?: number } {
   const len = r.path.length - 1;
   const ride = { pos: 0, speed: speedOf(v.spec, r, 0), to };
   const out = [0];
+  let [cap, held, halt] = [stop?.at, undefined as number | undefined, undefined as number | undefined];
   for (let n = 0; ride.pos < len && n < 20_000; n++) {
-    const step = stepAt(r, ride, len);
-    const next = len - ride.pos - step < 1e-6 ? len : ride.pos + step;
+    const goal = Math.min(len, cap ?? len);
+    const step = stepAt(r, ride, len, holdRamp(ride.pos, cap, held, stop?.d));
+    const next = goal - ride.pos - step < 1e-6 ? goal : ride.pos + step;
     for (let k = 1; k <= FRAMES; k++) out.push(ride.pos + ((next - ride.pos) * k) / FRAMES);
     ride.pos = next;
+    if (cap !== undefined && next >= cap - 1e-6) {
+      halt = out.length - 1;
+      if (stop?.off) break;
+      [held, cap] = [cap, undefined];
+    }
   }
-  return out;
+  return { frames: out, halt };
 }
 
 /**
@@ -339,6 +421,47 @@ function cellProblems(id: string, i: number, r: RideRoute): string[] {
 type Measured = ReturnType<typeof motionOf> & { id: string; to: End; i: number };
 
 /**
+ * Was an einer Fahrt `j` auf der Strecke `r` (Nr. `i`, Bogen `b`) nach `to` nicht stimmt, mit einem Halt unterwegs
+ * `stop`: Haken, zu viel Drehung oder Weg je Bild, zurück, zu lange Einfahrt (am Ziel und am Halt unterwegs), ruckiger
+ * Weg in die Höhe. Die Messung kommt nach `mine`
+ */
+function runProblems(j: Journey, r: RideRoute, b: Bend, i: number, to: End, stop: Stop | undefined, mine: Measured[]) {
+  const out: string[] = [];
+  const { frames, halt } = framesOf(j.vehicle, r, to, stop);
+  const m = { id: j.id, to, i, ...motionOf(b, frames, to === 'home') };
+  const at = `${j.id}#${i} ${to}${stop ? ` Halt ${stop.at}` : ''}`;
+  // am Halt unterwegs: die Einfahrt dorthin, gewöhnliches Tempo der ganzen Fahrt (mit `off` endet sie dort ohnehin)
+  const there = stop && halt !== undefined && !stop.off ? motionOf(b, frames, false, halt) : undefined;
+  if (stop && halt === undefined) out.push(`${at}: hält nicht`);
+  mine.push({ ...m, ...(stop && { stop: stop.at }), ...(there && { hold: [there.arrive, there.settle] }) });
+  if (m.radius < MIN_RADIUS) out.push(`${at}: Haken, Halbmesser ${m.radius.toFixed(3)}`);
+  if (m.turn > MAX_TURN) out.push(`${at}: Drehung je Bild ${m.turn.toFixed(3)}`);
+  if (m.jump > MAX_JUMP) out.push(`${at}: Sprung je Bild ${m.jump.toFixed(3)}`);
+  if (m.back > 1e-9) out.push(`${at}: zurück ${m.back.toFixed(3)}`);
+  out.push(...arrivalProblems(at, m, MAX_ARRIVE, SETTLE[j.id]));
+  if (there) out.push(...arrivalProblems(at, there, MAX_HOLD, SETTLE[j.id], ' am Halt'));
+  if (b.lift) {
+    if (!(m.climb > 0)) out.push(`${at}: steigt nicht`);
+    if (m.climb > MAX_CLIMB) out.push(`${at}: Höhe je Bild ${m.climb.toFixed(3)}`);
+    if (Math.max(m.start, m.end) > EASED * m.climb)
+      out.push(`${at}: ohne sanftes Anziehen und Absetzen (${m.start.toFixed(3)}, ${m.end.toFixed(3)})`);
+  }
+  return out;
+}
+
+/**
+ * Zu lange Einfahrt (`arrive` über `most`) oder ganze Einfahrt (`settle` über `most`, wo enge Bögen direkt vor dem Halt
+ * es verlangen über `settle`, `SETTLE`); `where`: am Ziel (leer) oder am Halt unterwegs
+ */
+function arrivalProblems(at: string, m: Motion, most: number, settle = 0, where = ''): string[] {
+  const out: string[] = [];
+  if (m.arrive > most) out.push(`${at}: Einfahrt${where} ${m.arrive} Bilder langsamer als halbes Tempo`);
+  if (m.settle > Math.max(most, settle))
+    out.push(`${at}: ganze Einfahrt${where} ${m.settle} Bilder langsamer als halbes Tempo`);
+  return out;
+}
+
+/**
  * Was an den Fahrten `journeys` in der Welt `w` nicht stimmt (leer: alles gut): keine Strecke, nicht im Bogen-Modul
  * eingetragen, ein Haken, zu viel Drehung oder Weg je Bild, zurück, Spur neben dem Bogen, bei einer gewöhnlichen Fahrt
  * Felder unter ihr, die nicht Strecke sind. Ausnahmen gibt es keine (seit #175 D7). Mit `seed` und `D1_REPORT` schreibt
@@ -355,22 +478,14 @@ function problemsOf(journeys: readonly Journey[], w: World, seed?: number): stri
     routes.forEach((r, i) => {
       const b = bendFor(r);
       if (!b) return void out.push(`${j.id}#${i}: nicht im Bogen-Modul eingetragen`);
-      for (const to of ends(r, j.vehicle)) {
-        const m = { id: j.id, to, i, ...motionOf(b, framesOf(j.vehicle, r, to), to === 'home') };
-        mine.push(m);
-        const at = `${j.id}#${i} ${to}`;
-        if (m.radius < MIN_RADIUS) out.push(`${at}: Haken, Halbmesser ${m.radius.toFixed(3)}`);
-        if (m.turn > MAX_TURN) out.push(`${at}: Drehung je Bild ${m.turn.toFixed(3)}`);
-        if (m.jump > MAX_JUMP) out.push(`${at}: Sprung je Bild ${m.jump.toFixed(3)}`);
-        if (m.back > 1e-9) out.push(`${at}: zurück ${m.back.toFixed(3)}`);
-        if (m.arrive > MAX_ARRIVE) out.push(`${at}: Einfahrt ${m.arrive} Bilder langsamer als halbes Tempo`);
-        if (b.lift) {
-          if (!(m.climb > 0)) out.push(`${at}: steigt nicht`);
-          if (m.climb > MAX_CLIMB) out.push(`${at}: Höhe je Bild ${m.climb.toFixed(3)}`);
-          if (Math.max(m.start, m.end) > EASED * m.climb)
-            out.push(`${at}: ohne sanftes Anziehen und Absetzen (${m.start.toFixed(3)}, ${m.end.toFixed(3)})`);
-        }
-      }
+      // je Richtung ohne Halt unterwegs und, hin, mit jedem Halt unterwegs (`stops`)
+      const stops = j.stops?.(r, j.vehicle) ?? [];
+      if (j.stops && !stops.length) out.push(`${j.id}#${i}: kein Halt unterwegs`);
+      const runs = ends(r, j.vehicle).flatMap((to) => [
+        ...(j.stops && to === 'out' ? [] : [{ to, stop: undefined as Stop | undefined }]),
+        ...(to === 'out' ? stops.map((stop) => ({ to, stop })) : []),
+      ]);
+      for (const { to, stop } of runs) out.push(...runProblems(j, r, b, i, to, stop, mine));
       const track = TRACKS[j.id];
       if (track) {
         let off = 0;
@@ -435,7 +550,7 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
     expect(problemsOf(rideJourneys([{ ...dummy, route: () => real }]), w)).toEqual([]);
   });
 
-  it('der Guard schlägt an: ohne Eintrag, mit Haken, ruckiger Weg in die Höhe, Kriechen in den Halt', () => {
+  it('der Guard schlägt an: ohne Eintrag, mit Haken, ruckiger Weg in die Höhe, Kriechen in den Halt, auch unterwegs', () => {
     const w = worldFor(SEEDS[0]!);
     const real = vehicle('traktor').route(w, STATE)!;
     // dieselbe Strecke als neues Objekt: nicht im Bogen-Modul eingetragen (eine neue Fahrt ohne Nachweis)
@@ -478,8 +593,27 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
       { ...real, ease: 0, both: undefined, slow: { at: [n], width: 30, low: [0.02] } },
       bendFor(real)!,
     );
-    expect(problemsOf([{ ...bare, routes: () => [crawl] }], w).some((m) => m.includes('out: Einfahrt'))).toBe(true);
+    const crawled = problemsOf([{ ...bare, routes: () => [crawl] }], w);
+    expect(crawled.some((m) => m.includes('out: Einfahrt'))).toBe(true);
+    expect(crawled.some((m) => m.includes('out: ganze Einfahrt'))).toBe(true);
     expect(problemsOf([{ ...bare, routes: () => [real] }], w).some((m) => m.includes('Einfahrt'))).toBe(false);
+    // Aussteigen per Antippen (`off`) kurz vor dem Ende, mit langem Kriechen dorthin (`holdRamp` über 24 statt `ease` 8
+    // Felder): Die Fahrt der Figur endet dort, das zählt wie die Einfahrt am Ziel. Auf derselben Strecke ohne Langsamer
+    // in den Kurven (`seen`, `slow`): So fährt es davor gleichmäßig, gewöhnlich ist das volle Tempo (Median)
+    const at = n - 10;
+    const even = rememberBend<RideRoute>({ ...real, seen: undefined, slow: undefined }, bendFor(real)!);
+    const off: Journey = { ...bare, routes: () => [even], stops: () => [{ at, d: 24, off: true }] };
+    expect(problemsOf([off], w).some((m) => m.includes(`Halt ${at}: Einfahrt `))).toBe(true);
+    // sanft wie die Engine (über sein `ease`) an einen Halt unterwegs, danach weiter: in Ordnung, mit `off` ebenso
+    const fine: Journey = { ...bare, routes: () => [even], stops: () => [{ at, d: real.ease }] };
+    expect(problemsOf([fine], w).filter((m) => m.includes('Einfahrt') || m.includes('hält'))).toEqual([]);
+    const fineOff: Journey = { ...fine, stops: () => [{ at, d: real.ease, off: true }] };
+    expect(problemsOf([fineOff], w).filter((m) => m.includes('Einfahrt') || m.includes('hält'))).toEqual([]);
+    // ein Halt hinter dem Ende wird nie erreicht; eine Fahrt mit Halten unterwegs ohne einen meldet das
+    expect(problemsOf([{ ...fine, stops: () => [{ at: n + 5, d: real.ease }] }], w)).toContain(
+      `neu#0 out Halt ${n + 5}: hält nicht`,
+    );
+    expect(problemsOf([{ ...fine, stops: () => [] }], w)).toContain('neu#0: kein Halt unterwegs');
     const jerky = problemsOf([{ ...bare, routes: () => [lift] }], w);
     expect(jerky.some((m) => m.includes('Höhe je Bild'))).toBe(true);
     expect(jerky.some((m) => m.includes('sanftes Anziehen'))).toBe(true);

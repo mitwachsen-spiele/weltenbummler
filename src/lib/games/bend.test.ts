@@ -653,7 +653,11 @@ describe('motionOf: fährt es natürlich?', () => {
     expect(motionOf(l, run).arrive).toBe(0);
     // danach 20 Bilder mit 0,05 je Bild: 20 Bilder Einfahrt
     const crawl = [...run, ...Array.from({ length: 20 }, (_, i) => 31.6 + (i + 1) * 0.05)];
-    expect(motionOf(l, crawl).arrive).toBe(20);
+    expect(motionOf(l, crawl)).toMatchObject({ arrive: 20, settle: 20 });
+    // an einem Halt unterwegs (`upto`): die Einfahrt bis zu diesem Bild, danach fährt es gewöhnlich weiter
+    const resumed = [...crawl, ...Array.from({ length: 10 }, (_, i) => 32.6 + (i + 1) * 0.4)];
+    expect(motionOf(l, resumed)).toMatchObject({ arrive: 0, settle: 0 });
+    expect(motionOf(l, resumed, false, crawl.length - 1)).toMatchObject({ arrive: 20, settle: 20 });
     expect(0.05).toBeLessThan(ARRIVE_SLOW * 0.4);
     // langsam in einer engen Kurve zählt nicht (das regelt `TURN`): nur die Bilder nach der letzten Kurve
     const bend = roundPath(
@@ -673,5 +677,7 @@ describe('motionOf: fährt es natürlich?', () => {
     expect(m.turn).toBeGreaterThan(ARRIVE_TURN);
     expect(m.arrive).toBeGreaterThan(0);
     expect(m.arrive).toBeLessThan(slowFrames.length - 10);
+    // die ganze Einfahrt zählt die langsamen Bilder in der Kurve mit: vom Bremsen bis zum Stillstand
+    expect(m.settle).toBe(slowFrames.length);
   });
 });

@@ -49,6 +49,7 @@ import {
   TAP_REACH,
   cellOf,
   key,
+  offEase,
   parked,
   rankOf,
   runOf,
@@ -336,8 +337,11 @@ function capOf(c: Ctx, s: Rider, world: World, ride: Ride, events: RideEvents): 
   return ride.off?.at ?? held;
 }
 
-/** Über so viele Felder kommt es sanft an einen Halt unterwegs: zum Aussteigen per Antippen `off.d`, sonst sein `ease` */
-const easeOf = (c: Ctx, ride: Ride) => ride.off?.d ?? c.r.ease;
+/**
+ * Über so viele Felder kommt es sanft an einen Halt unterwegs: zum Aussteigen per Antippen die letzten zwei Drittel von
+ * `off.d` (`offEase`, #187 E1), sonst sein `ease`
+ */
+const easeOf = (c: Ctx, ride: Ride) => (ride.off ? offEase(ride.off.d) : c.r.ease);
 
 /** Am Halt zum Aussteigen per Antippen angekommen? */
 const atOff = (ride: Ride) => !!ride.off && ride.pos >= ride.off.at - EPS;

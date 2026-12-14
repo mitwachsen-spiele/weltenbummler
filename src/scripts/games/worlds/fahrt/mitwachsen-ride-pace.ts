@@ -27,13 +27,18 @@ export function speedOf(spec: Vehicle['spec'], r: RideRoute, pos: number): numbe
  * Höhepunkten, der Traktor in engen Kurven). Mit `RideRoute.both` (der Traktor, #147 Aufgabe 7) gelten `seen` und
  * `slow` vom Halt `home` aus gezählt auch heim (rückwärts auf `path`): Dort zählt das Feld, auf dem es gerade fährt.
  * `hold`: Anteil des Tempos vor einem Halt unterwegs (`holdRamp`), wie das sanfte Ankommen. Sanft ankommen und
- * langsamer an engen Stellen zählen nicht doppelt, das Langsamere gilt (`brake`, #187 E1)
+ * langsamer an engen Stellen zählen nicht doppelt, das Langsamere gilt (`brake`, #187 E1). Ebenso der Halt unterwegs
+ * und ein im Bild gestrecktes Feld in einer engen Kurve (`gait` unter 1): Dort gilt das Langsamere von beiden, nicht
+ * beides malgenommen (sonst kröche der Traktor nach einer Kurve auf die Baumscheibe, eine Rundfahrt zum Aussteigen per
+ * Antippen in eine Kurve hinein). Ohne Halt (`hold` 1) bleibt es `gait · brake(ramp, slow)`
  */
 export function stepAt(r: RideRoute, ride: Pick<Ride, 'pos' | 'speed' | 'to'>, len: number, hold = 1): number {
   // heim (`both` nur bei einem Pendel): das Feld vor ihm, vom Halt `home` aus gezählt
   const at = r.both && ride.to === 'home' ? Math.max(0, len - ride.pos - 1e-3) : ride.pos;
   const slow = r.slow ? dip(at, r.slow.at, r.slow.width, r.slow.low) : 1;
-  return ride.speed * gait(r.seen, at) * brake(ramp(ride.pos, len, r.ease) * hold, slow);
+  const g = gait(r.seen, at);
+  const eased = ramp(ride.pos, len, r.ease);
+  return ride.speed * Math.min(g * brake(eased, slow), Math.max(1, g) * brake(eased * hold, slow));
 }
 
 /**
