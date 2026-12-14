@@ -12,6 +12,7 @@ import type { Point } from '../../../../data/games/mitwachsen';
 import { CAT_LOOP } from '../../../../data/games/worlds/eis/mitwachsen-kessel';
 import type { Cell } from '../../mitwachsen-cell';
 import type { World } from '../../mitwachsen-world';
+import { fromKey } from '../../../../lib/games/chunks';
 import { key } from './mitwachsen-flood';
 import { blocked, cheapest, cleared } from './mitwachsen-sled-ground';
 
@@ -24,6 +25,8 @@ const SIDES = [
   [0, -1],
 ] as const;
 
+/** So weit (Felder, Schachbrett) neben der Runde weichen Tannen samt Schneewehen (#188 F1) */
+export const BAND = 2;
 /** Was nie weicht: Die Runde hält ein Feld Abstand */
 const kept = (c: Cell | undefined) =>
   !!c && (c.deco === 'snowheap' || c.deco === 'crystal' || c.deco === 'fishcrate' || c.deco === 'icicle');
@@ -148,9 +151,38 @@ export function buildLoop(
       }
     map.set(key(x, y), { ...cleared(was), deco: null, solid: false, tree: undefined, ride: CAT });
   }
-  const [hx, hy] = path[0]!;
-  map.set(key(hx, hy), { ...map.get(key(hx, hy))!, stop: CAT });
+  clearBeside(path, map, (k) => open.has(k) && !shut.has(k));
+  map.set(key(...path[0]!), { ...map.get(key(...path[0]!))!, stop: CAT });
   return new Set(path.map((p) => key(...p)));
+}
+
+/**
+ * Neben der Runde `path` weichen Tannen samt ihren Schneewehen im Lee bis `BAND` Felder weit, wo `may` (Feld "x,y") es
+ * erlaubt (#188 F1): Dort holt der Bogen der Raupe aus (Mindesthalbmesser `ROUND`); bis dahin stand oft eine Tanne direkt
+ * neben der Runde und machte ihn eng. Eisblöcke bleiben (sie sind auch Stufen von Eisbergen), ebenso eine Tanne, nach der
+ * eine Stufe über eins frei läge
+ */
+function clearBeside(path: readonly Point[], map: Map<string, Cell>, may: (k: string) => boolean) {
+  const onLoop = new Set(path.map((p) => key(...p)));
+  const near = new Set<string>();
+  for (const [x, y] of path)
+    for (let dy = -BAND; dy <= BAND; dy++) for (let dx = -BAND; dx <= BAND; dx++) near.add(key(x + dx, y + dy));
+  for (const k of near) {
+    const c = map.get(k);
+    if (!c || onLoop.has(k) || !may(k) || c.tree !== 'snowpine' || !free(c)) continue;
+    const [x, y] = fromKey(k);
+    // nur, wo danach keine Stufe über eins zu einem Nachbarn entsteht (eine Tanne ist fest, ein freies Feld nicht)
+    const steep = SIDES.some(([dx, dy]) => {
+      const n = map.get(key(x + dx, y + dy));
+      return !!n && !n.solid && n.ground !== 'water' && Math.abs(n.h - c.h) > 1;
+    });
+    if (steep) continue;
+    for (const lee of [1, 2]) {
+      const n = map.get(key(x + lee, y));
+      if (n?.deco === 'snowdrift') map.set(key(x + lee, y), { ...n, deco: null });
+    }
+    map.set(k, { ...cleared(c), deco: null, solid: false, tree: undefined });
+  }
 }
 
 const loops = new WeakMap<World, readonly Point[]>();

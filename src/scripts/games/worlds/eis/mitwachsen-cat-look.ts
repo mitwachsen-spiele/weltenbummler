@@ -22,7 +22,7 @@ import type { Box, DrawRails } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { CAT_SPEC, FLAT, catRoute } from './mitwachsen-cat';
-import { CAT, loopOf } from './mitwachsen-loop';
+import { CAT } from './mitwachsen-loop';
 import { key } from './mitwachsen-flood';
 
 /** Kennung des Körpers (`ride:` trifft das Antippen) */
@@ -118,7 +118,9 @@ export function pisteOf(world: World): Map<string, Box[]> {
   if (out) return out;
   out = new Map();
   const b = bendFor(r);
-  const cells = loopOf(world);
+  // die Felder unter dem Bogen tragen die Piste (#188 F1: Der Bogen holt weiter aus als bis 3 Felder neben die Runde,
+  // bis dahin trugen sie die Felder der Runde, `loopOf`)
+  const cells = r.path.slice(0, -1);
   if (b) {
     const clip = (x: number, y: number, own: readonly [number, number]) => {
       const c = world.cell(x, y);
@@ -141,9 +143,8 @@ export function pisteOf(world: World): Map<string, Box[]> {
   return out;
 }
 
-/** Piste auf einem Feld der Runde (`DrawRails`, 2D und 3D): ihre Quader längs des Bogens, sonst null */
-export const pisteRails: DrawRails = (c, x, y, _at, world) =>
-  c.ride === CAT && world ? (pisteOf(world).get(key(x, y)) ?? null) : null;
+/** Piste auf einem Feld unter dem Bogen der Runde (`DrawRails`, 2D und 3D): ihre Quader längs des Bogens, sonst null */
+export const pisteRails: DrawRails = (_c, x, y, _at, world) => (world ? (pisteOf(world).get(key(x, y)) ?? null) : null);
 
 const [C5, E5] = CAT_SPEC.signal as readonly [number, number];
 /** Ihr Signal C5 → E5, weich, ab `at` s */

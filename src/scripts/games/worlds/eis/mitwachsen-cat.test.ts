@@ -289,7 +289,8 @@ describe('Schneeraupe: Bild und Ton', () => {
     expect(view.rails!(c, x, y, { packs: {}, reduced: false }, world)).toBe(boxes); // je Strecke einmal gerechnet
     expect(view3d.rails!(c, x, y, { packs: {}, reduced: false }, world)).toBe(boxes);
     expect(pisteRails(c, x, y, { packs: {}, reduced: false })).toBeNull(); // ohne Welt nichts
-    expect(pisteRails({ ...c, ride: undefined }, x, y, { packs: {}, reduced: false }, world)).toBeNull();
+    // seit #188 F1 trägt jedes Feld unter dem Bogen die Piste, ob Feld der Runde oder nicht; ein Feld fern davon nicht
+    expect(pisteRails(c, x + 40, y + 40, { packs: {}, reduced: false }, world)).toBeNull();
     // der Boden der Runde ist Schnee wie ringsum; die Piste liegt darauf
     expect(view.ground(c, x, y, false)).toBeNull();
     // jeder Quader der Piste liegt höchstens eine halbe Breite der Raupe neben dem Bogen
