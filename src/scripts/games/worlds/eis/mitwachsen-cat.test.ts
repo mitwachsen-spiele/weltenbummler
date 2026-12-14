@@ -5,7 +5,7 @@ import type { Part } from '../../../../lib/games/front';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { CAT_COLORS, CAT_SIGN, catParts } from '../../../../data/games/worlds/eis/mitwachsen-cat-model';
 import { bandProbes } from '../../../../lib/games/band-fine';
-import { bendFor } from '../../../../lib/games/bend';
+import { ROUND_NARROW, bendFor, tightest } from '../../../../lib/games/bend';
 import { poseOnBend } from '../../../../lib/games/bend-pose';
 import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import { loopOk, parked, stopsOf } from '../../mitwachsen-ride-kit';
@@ -17,6 +17,7 @@ import { EIS_PACK, FAHRT_PACK, SAMPLE_SEEDS, seedsFor, worldOf } from '../../tes
 import { CAT_SPEC, cat, catRoute } from './mitwachsen-cat';
 import { CAT_ID, JUMP, catBodies, catFx, catScores, pisteOf, pisteRails } from './mitwachsen-cat-look';
 import { loopOf } from './mitwachsen-loop';
+import { railed, type Box } from '../../mitwachsen-view';
 import { view } from './view-2d';
 import { view3d } from './view-3d';
 
@@ -289,8 +290,8 @@ describe('Schneeraupe: Bild und Ton', () => {
     expect(view.rails!(c, x, y, { packs: {}, reduced: false }, world)).toBe(boxes); // je Strecke einmal gerechnet
     expect(view3d.rails!(c, x, y, { packs: {}, reduced: false }, world)).toBe(boxes);
     expect(pisteRails(c, x, y, { packs: {}, reduced: false })).toBeNull(); // ohne Welt nichts
-    // seit #188 F1 trägt jedes Feld unter dem Bogen die Piste, ob Feld der Runde oder nicht; ein Feld fern davon nicht
-    expect(pisteRails(c, x + 40, y + 40, { packs: {}, reduced: false }, world)).toBeNull();
+    // nur Felder der Runde tragen die Piste (nur dort fragen die Ansichten, `railed`; sonst läge sie statt der Rinne)
+    expect(pisteRails({ ...c, ride: undefined }, x, y, { packs: {}, reduced: false }, world)).toBeNull();
     // der Boden der Runde ist Schnee wie ringsum; die Piste liegt darauf
     expect(view.ground(c, x, y, false)).toBeNull();
     // jeder Quader der Piste liegt höchstens eine halbe Breite der Raupe neben dem Bogen
@@ -301,6 +302,48 @@ describe('Schneeraupe: Bild und Ton', () => {
     }
     expect(view.bodies!(atHalt(), world, AT).some((b) => b.id === CAT_ID)).toBe(true);
   });
+
+  it.each(SAMPLE_SEEDS)('Seed %i: der Bogen der Runde ist nirgends enger als ROUND_NARROW (#188 F1)', (seed) => {
+    // engster Halbmesser (`tightest`) über die Stichproben gemessen 2,08 (Seed 2026) bis 4,00, vor F1 ab 0,42. In
+    // Seeds 21–80 liegt er noch tiefer (ab 0,31 in Seed 49: schmales Ende der Ellipse, Runde weicht Seen, Rodelberg
+    // oder Kristallen rechtwinklig aus), das ist für F1 offen (docs/games/waldwelt.md); hier darf er nicht zurückfallen
+    const r = catRoute(worldOf(seed, [EIS_PACK]))!;
+    expect(tightest(bendFor(r)!.curve), `Seed ${seed}`).toBeGreaterThanOrEqual(ROUND_NARROW);
+  });
+
+  it.each(SAMPLE_SEEDS)(
+    'Seed %i: die gezeichnete Piste deckt den ganzen Bogen, in 2D und 3D (#188 F1, auch wo er neben der Runde ausholt)',
+    (seed) => {
+      // nur, was die Ansichten wirklich zeichnen: Quader von Feldern, auf denen sie nach Gleis fragen (`railed`)
+      const w = worldOf(seed, [EIS_PACK]);
+      const r = catRoute(w);
+      if (!r) return;
+      const probes = bandProbes(bendFor(r)!.curve, 1 / 8);
+      const xs = r.path.map((p) => p[0]);
+      const ys = r.path.map((p) => p[1]);
+      for (const v of [view, view3d]) {
+        const boxes: Box[] = [];
+        for (let y = Math.min(...ys) - 4; y <= Math.max(...ys) + 4; y++)
+          for (let x = Math.min(...xs) - 4; x <= Math.max(...xs) + 4; x++) {
+            const c = w.cell(x, y);
+            if (railed(c)) boxes.push(...(v.rails!(c, x, y, { packs: {}, reduced: false }, w) ?? []));
+          }
+        // die Mitte des Bogens (Felder, Mitte eines Felds bei ganzen Zahlen; Quader ab der linken oberen Ecke) liegt
+        // überall auf einem Quader der Piste: gemessen über Seeds 1–10 überall (vor dieser Korrektur 0,31–0,46)
+        const bare = probes.filter(
+          (p) =>
+            !boxes.some(
+              (q) =>
+                p.x + 0.5 >= q[0] - 1e-9 &&
+                p.x + 0.5 <= q[0] + q[3] + 1e-9 &&
+                p.y + 0.5 >= q[1] - 1e-9 &&
+                p.y + 0.5 <= q[1] + q[4] + 1e-9,
+            ),
+        );
+        expect(bare.length / probes.length, `Seed ${seed}`).toBeLessThanOrEqual(0.02);
+      }
+    },
+  );
 
   it('Töne in der Pentatonik, leise; beim Aussteigen ein Herz; andere Fahrzeuge gehen sie nichts an', () => {
     const e = (what: RideEvent['what'], more: Partial<RideEvent> = {}): RideEvent => ({

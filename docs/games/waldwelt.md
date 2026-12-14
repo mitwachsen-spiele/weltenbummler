@@ -1572,11 +1572,13 @@ Nur einer: beim Beginn eines Abbaus ein sanfter, fallender Zweiklang C5 → G4 (
 
 ### Aufgabe F1: Spuren zuerst, die Welt passt sich an (14.12.2026)
 
-Wunsch: Jede sichtbare Spur hat einen Mindesthalbmesser von etwa 3 Feldern (in engen Gängen begründet weniger, nie unter 2); passt das nicht, rückt die Welt. Konstanten dafür im Bogen-Modul: `ROUND` 3 und `ROUND_NARROW` 2 (`src/lib/games/bend.ts`). Gemessen wird der engste Halbmesser mit `tightest` (über je 0,4 Felder), über Seeds 1–20 und 21–80 (ganze Welten mit allen Paketen, Gleis gebaut, Gang gegraben).
+Wunsch: Jede sichtbare Spur hat einen Mindesthalbmesser von etwa 3 Feldern (in engen Gängen begründet weniger, nie unter 2); passt das nicht, rückt die Welt.
+
+**Stand: F1 Teil 1.** Rund sind die Rutschen, der Rodelreifen, die Baumrutsche und das Seil der Eichelgondel; die Schneeraupe ist runder, aber noch nicht überall über 2. Höhlenbahn, Grubenbahn, Schlitten und der Rest der Schneeraupe sind noch nicht rund (unten „Offen“); F1 bleibt auf #188 offen, bis sie es sind. Konstanten dafür im Bogen-Modul: `ROUND` 3 und `ROUND_NARROW` 2 (`src/lib/games/bend.ts`). Gemessen wird der engste Halbmesser mit `tightest` (über je 0,4 Felder), über Seeds 1–20 und 21–80 (ganze Welten mit allen Paketen, Gleis gebaut, Gang gegraben).
 
 - **Rutschen nur bergab** (`downhillStair` in `src/lib/games/bend-stair.ts`): Neben der Treppe darf der Bogen nun auf Felder, die höchstens `RING_STEP` (eine) Stufe anders hoch sind als das nächste Feld der Treppe; unter dem Bogen weiter nie bergauf und höchstens eine Stufe hinab. Bis dahin nur genau gleich hoch: Der Bogen folgte dem Ring des Bergs und wurde an dessen Ecken eng. Die Regenbogenrutsche bekommt neue Wegpunkte (`WOLKEN.slide`): ein weiter Bogen vom Osthang um die Seite zum Tor auf den Westhang und hinab zum Südfuß nahe Brücke D.
 - **Rodelreifen** (`tubeBend`, `buildHill`, `buildKessel`): Ebenso eine Stufe Unterschied neben der Bahn; keine Fülle im Schnee mehr auf Rodelberg und Auslauf (sie lag neben der Bahn und machte den Bogen eng); der Einschnitt des Auslaufs ist so breit wie der Auslauf (die Felder daneben liegen nie höher als die Bahn in ihrer Reihe).
-- **Schneeraupe** (`buildLoop`, `catBend`, `pisteOf`): Tannen weichen bis zwei Felder neben der Runde (`BAND`, nur wo danach keine Stufe über eins frei läge; Eisblöcke bleiben, sie sind auch Stufen von Eisbergen), Fülle im Schnee und Zahlen-Fähnchen bleiben drei Felder weg; die Piste liegt auf den Feldern unter dem Bogen (er holt weiter aus, als die Felder der Runde sie bis 3 Felder weit zeichnen könnten); der Bogen darf bis 2,2 Felder am Halt der Runde vorbei und bis zwei Felder daneben halten (vorher 0,9 und eins: Lag der Halt in einer Ecke, musste der Bogen eng durch sie). Wohnplätze bleiben zwei Felder weg wie bisher (drei verdrängten den Lemming von seinem Lieblingsort).
+- **Schneeraupe** (`buildLoop`, `catBend`, `pisteOf`): Tannen weichen bis zwei Felder neben der Runde (`BAND`, nur wo danach keine Stufe über eins frei läge; Eisblöcke bleiben, sie sind auch Stufen von Eisbergen), Fülle im Schnee und Zahlen-Fähnchen bleiben drei Felder weg; die Piste zeichnen weiter die Felder der Runde, auch über den Rand bis drei Felder weit (`bandTexels`): Nur auf Feldern mit Strecke fragen 2D und 3D nach Gleis (`railed`), und die Mitte des Bogens liegt höchstens 2,5 Felder neben der Runde (gemessen über Seeds 1–20; ein erster Versuch hängte die Piste an die Felder unter dem Bogen, dort zeichnete sie niemand, nur 31–46 % des Bogens hatten Piste); der Bogen darf bis 2,2 Felder am Halt der Runde vorbei und bis zwei Felder daneben halten (vorher 0,9 und eins: Lag der Halt in einer Ecke, musste der Bogen eng durch sie). Wohnplätze bleiben zwei Felder weg wie bisher (drei verdrängten den Lemming von seinem Lieblingsort).
 
 #### Gemessen (engster Halbmesser je Spur, Felder; vorher → nachher)
 
@@ -1584,8 +1586,8 @@ Wunsch: Jede sichtbare Spur hat einen Mindesthalbmesser von etwa 3 Feldern (in e
 | --- | --- | --- | --- |
 | Regenbogenrutsche | 0,91 → 3,57 | 0,91 → 3,57 | 60 → 0 von 60 |
 | Obsidianrutsche | 2,50 → 4,17 | 2,50 → 4,17 | 60 → 0 von 60 |
-| Rodelreifen | 1,58 → 2,88 (Seed 1, Hangkante, wo der Talboden höher liegt) | 3,08 → 13,41 | 10 → 1 von 60 |
-| Schneeraupe | 0,42 → 1,31 | 1,07 → 2,44 | 58 → 36 von 59 |
+| Rodelreifen | 1,58 → 2,88 (Seed 1, Hangkante, wo der Talboden höher liegt) | 3,08 → 13,41 | 10 → 1 von 60 (Seed 34: 2,88, dieselbe Hangkante wie Seed 1; über `ROUND_NARROW`, der Test verlangt über 2,8) |
+| Schneeraupe | 0,42 → 1,31 (Seed 6) | 1,07 → 2,44, am engsten 0,31 (Seed 49), 0,69 (33), 0,71 (55), 0,94 (45) | 58 → 36 von 59 (Seed 60 ohne Runde) |
 | Baumrutsche | 3,74 (unverändert) | 3,74 | 0 |
 | Eichelgondel (Seil) | 5,69 (unverändert) | 5,69 | 0 |
 | Seilzug | senkrecht, kein Bogen | – | – |
@@ -1601,7 +1603,7 @@ Keine neuen: F1 legt nur Spuren und Gelände anders.
 
 #### Tests
 
-`bend-stair.test.ts` („downhillStair … höchstens eine Stufe anders“), `mitwachsen-spielorte.test.ts` und `mitwachsen-lava-spielorte.test.ts` (Rutschen mindestens `ROUND`), `mitwachsen-tube.test.ts` (Rodelbahn etwa `ROUND`), `mitwachsen-cat.test.ts` (Piste auf den Feldern unter dem Bogen). Neu gesetzt mit Begründung: Abdrücke der Welten des Kindes (`mitwachsen-wolken-live`, `-lava-live`, `-wald-live`, alte Werte im Kommentar), Dichte im Gletschertal und Fülle im Schnee (weniger Fülle und Tannen neben Rodelbahn und Runde, gemessen), Tannen, die weichen (bis 39 statt 8).
+`bend-stair.test.ts` („downhillStair … höchstens eine Stufe anders“), `mitwachsen-spielorte.test.ts` und `mitwachsen-lava-spielorte.test.ts` (Rutschen mindestens `ROUND`), `mitwachsen-tube.test.ts` (Rodelbahn etwa `ROUND`), `mitwachsen-cat.test.ts` (die gezeichnete Piste, nur von Feldern mit `railed`, deckt den ganzen Bogen in 2D und 3D; der Bogen der Runde über die Stichproben nirgends enger als `ROUND_NARROW`, gemessen ab 2,08), `mitwachsen-loop.test.ts` (Tannen bis `BAND` neben der Runde weichen, außer steil oder wo nichts weichen darf; Eis, Kristall und Schneehaufen bleiben; keine Stufe über eins), `mitwachsen-sled-route.test.ts` (Schneespur über die Stichproben nicht enger als gemessen, 0,9). Der Guard prüft die Spur von Schneeraupe, Rodelreifen und Regenbogenrutsche nur aus Quadern, die die Ansichten auch zeichnen (`railed`). Neu gemessen im Guard (+ 10 %): ganze Einfahrt beim Aussteigen aus der Schneeraupe 96 Bilder in Seed 6 hinter ihrem engsten Bogen (vorher 80), Grenze 106 statt 88. Neu gesetzt mit Begründung: Abdrücke der Welten des Kindes (`mitwachsen-wolken-live`, `-lava-live`, `-wald-live`, alte Werte im Kommentar), Dichte im Gletschertal und Fülle im Schnee (weniger Fülle und Tannen neben Rodelbahn und Runde, gemessen), Tannen, die weichen (bis 39 statt 8).
 
 #### Alte Spielstände
 

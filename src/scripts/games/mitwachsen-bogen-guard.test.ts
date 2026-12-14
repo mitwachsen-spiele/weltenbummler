@@ -23,7 +23,7 @@ import { brakeOf, offEase } from './mitwachsen-ride-kit';
 import { vehiclesOf, type End, type RideRoute, type Vehicle } from './mitwachsen-rider';
 import type { State } from './mitwachsen-state';
 import type { World } from './mitwachsen-world';
-import type { Box } from './mitwachsen-view';
+import { railed, type Box } from './mitwachsen-view';
 import {
   BAHN_PACK,
   BUILT,
@@ -92,8 +92,9 @@ const MAX_ARRIVE = 60;
  * dort je Fahrt das Gemessene über Seeds 1–20 und die Regressions-Seeds + 10 %: Schlitten heim über mehrere enge Bögen
  * zum Schneebett (122), Schneeraupe (90), Traktor, Fahrt der Öffnung durch den engen Gang im Stamm auf die
  * Baumscheibe (158, am Halt unterwegs; am Waldbett 34), Glutballon, Fahrt der Öffnung (60) und Festfahrt mit der
- * Spirale auf den Halt (144), Aussteigen aus der Schneeraupe hinter einer Kurve (80). Der Zug kommt mit der engen Kurve
- * vor dem Bahnsteig auf höchstens 20 (#187 E1)
+ * Spirale auf den Halt (144), Aussteigen aus der Schneeraupe hinter einer Kurve (seit #188 F1 96 in Seed 6, wo ihr
+ * Bogen mit 1,31 Feldern noch am engsten ist; vorher 80 in Seed 14). Der Zug kommt mit der engen Kurve vor dem Bahnsteig
+ * auf höchstens 20 (#187 E1)
  */
 const SETTLE: Readonly<Record<string, number>> = {
   schlitten: 135,
@@ -101,7 +102,7 @@ const SETTLE: Readonly<Record<string, number>> = {
   'traktor-tor': 174,
   'ballon-tor': 66,
   'ballon-fest': 159,
-  'raupe-aussteigen': 88,
+  'raupe-aussteigen': 106,
 };
 /**
  * Einfahrt an einem Halt unterwegs, an dem die Fahrt weitergeht (`Stop` ohne `off`: der Traktor auf der Baumscheibe):
@@ -130,7 +131,7 @@ const TRACKED: ReadonlySet<string> = new Set([
 /**
  * Die sichtbare Spur je Fahrt: Abstand (Felder) von der Spur zum gefahrenen Bogen bei Fortschritt `p` (größter Wert
  * zählt). Schlitten: die Kufen der Schneespur (`spurOf`) im Abstand `RUNNER` neben dem Bogen; Schneeraupe: die Piste
- * (`pisteOf`) unter dem Bogen; Rodelreifen: die Rinne (`rinneOf`) unter dem Bogen. Höhlenbahn und Grubenbahn: die Punkte der Mittellinie des Gleises (`Rail.spots`, `Lane.spots`, daraus zeichnet es Schienen und Schwellen); Eichelgondel: das Seil über der Runde (`ropeAt`, Mitte eines Felds bei x + 0,5); Seilzug: das Seil hängt
+ * (`pisteOf`) unter dem Bogen, nur was gezeichnet wird (`railed`); Rodelreifen: die Rinne (`rinneOf`) unter dem Bogen. Höhlenbahn und Grubenbahn: die Punkte der Mittellinie des Gleises (`Rail.spots`, `Lane.spots`, daraus zeichnet es Schienen und Schwellen); Eichelgondel: das Seil über der Runde (`ropeAt`, Mitte eines Felds bei x + 0,5); Seilzug: das Seil hängt
  * senkrecht über dem Loch, der Bogen ist ein stiller Punkt dort
  */
 const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRoute) => number>> = {
@@ -169,34 +170,14 @@ const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRout
     return best;
   },
   // Schneeraupe (D4): die Piste (`pisteOf`, Quader je Feld der Runde, auch über den Rand); die nächste Mitte eines
-  // Texels der Piste zum Bogen unter der Raupe, über die Felder der Runde ringsum
-  raupe: (w, b, p) => {
-    const at = b.curve.at(arcAt(b.arcs, p));
-    const piste = pisteOf(w);
-    let best = Infinity;
-    for (let dy = -2; dy <= 2; dy++)
-      for (let dx = -2; dx <= 2; dx++) {
-        const cell: [number, number] = [Math.round(at.x) + dx, Math.round(at.y) + dy];
-        for (const [x, y] of boxCentres(piste.get(cell.join(',')) ?? []))
-          best = Math.min(best, Math.hypot(x - at.x, y - at.y));
-      }
-    return best;
-  },
+  // Texels der Piste zum Bogen unter der Raupe, nur was die Ansichten zeichnen (#188 F1: Felder mit `railed`)
+  raupe: (w, b, p) => nearestBox(pisteOf(w), b, p, w),
   // Rodelreifen (D4): die Rinne (`rinneOf`, Quader je Feld der Bahn); die nächste Mitte eines Texels zum Bogen
-  rodel: (w, b, p) => {
-    const at = b.curve.at(arcAt(b.arcs, p));
-    const rinne = rinneOf(w);
-    let best = Infinity;
-    for (let dy = -2; dy <= 2; dy++)
-      for (let dx = -2; dx <= 2; dx++)
-        for (const [x, y] of boxCentres(rinne.get(`${Math.round(at.x) + dx},${Math.round(at.y) + dy}`) ?? []))
-          best = Math.min(best, Math.hypot(x - at.x, y - at.y));
-    return best;
-  },
+  rodel: (w, b, p) => nearestBox(rinneOf(w), b, p, w),
   // Obsidianrutsche (D5): die Rinne (`obsidianRinne`, Quader je Feld der Bahn); die nächste Mitte eines Texels zum Bogen
-  obsidian: (w, b, p) => nearestBox(obsidianRinne(w), b, p),
+  obsidian: (w, b, p) => nearestBox(obsidianRinne(w), b, p), // als Zierde der Bahn gezeichnet, nicht als Gleis
   // Regenbogenrutsche (D5): die Rinne (`slideRinne`, Quader je Feld der Bahn); die nächste Mitte eines Texels zum Bogen
-  rutsche: (w, b, p) => nearestBox(slideRinne(w), b, p),
+  rutsche: (w, b, p) => nearestBox(slideRinne(w), b, p, w),
   // Baumrutsche (D5): Startbrett, Rinne und Laubkissen je Feld der Bahn (`rutscheBoxes`, die Rinne in der Höhe längs des
   // Bogens); die nächste Mitte eines Texels zum Bogen, waagrecht gemessen
   baumrutsche: (w, b, p, r) => {
@@ -215,14 +196,21 @@ const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRout
   },
 };
 
-/** Abstand (Felder) vom Bogen bei Fortschritt `p` zur nächsten Mitte eines Texels der Quader `boxes` (je Feld "x,y") ringsum */
-function nearestBox(boxes: ReadonlyMap<string, readonly Box[]>, b: Bend, p: number): number {
+/**
+ * Abstand (Felder) vom Bogen bei Fortschritt `p` zur nächsten Mitte eines Texels der Quader `boxes` (je Feld "x,y")
+ * ringsum, bis drei Felder weit (so weit zeichnet ein Feld über den Rand, `bandTexels`). Mit `w` nur Quader von Feldern,
+ * auf denen die Ansichten nach Gleis fragen (`railed`, #188 F1): Was dort nicht liegt, sieht niemand
+ */
+function nearestBox(boxes: ReadonlyMap<string, readonly Box[]>, b: Bend, p: number, w?: World): number {
   const at = b.curve.at(arcAt(b.arcs, p));
   let best = Infinity;
-  for (let dy = -2; dy <= 2; dy++)
-    for (let dx = -2; dx <= 2; dx++)
-      for (const [x, y] of boxCentres(boxes.get(`${Math.round(at.x) + dx},${Math.round(at.y) + dy}`) ?? []))
-        best = Math.min(best, Math.hypot(x - at.x, y - at.y));
+  for (let dy = -3; dy <= 3; dy++)
+    for (let dx = -3; dx <= 3; dx++) {
+      const [x, y] = [Math.round(at.x) + dx, Math.round(at.y) + dy];
+      if (w && !railed(w.cell(x, y))) continue;
+      for (const [cx, cy] of boxCentres(boxes.get(`${x},${y}`) ?? []))
+        best = Math.min(best, Math.hypot(cx - at.x, cy - at.y));
+    }
   return best;
 }
 

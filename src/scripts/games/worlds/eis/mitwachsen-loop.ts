@@ -162,7 +162,7 @@ export function buildLoop(
  * neben der Runde und machte ihn eng. Eisblöcke bleiben (sie sind auch Stufen von Eisbergen), ebenso eine Tanne, nach der
  * eine Stufe über eins frei läge
  */
-function clearBeside(path: readonly Point[], map: Map<string, Cell>, may: (k: string) => boolean) {
+export function clearBeside(path: readonly Point[], map: Map<string, Cell>, may: (k: string) => boolean) {
   const onLoop = new Set(path.map((p) => key(...p)));
   const near = new Set<string>();
   for (const [x, y] of path)
