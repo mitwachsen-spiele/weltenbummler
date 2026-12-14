@@ -11,7 +11,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Rodelberg“)
 
 import { SLOW_WIDTH, rememberBend, type Laid } from '../../../../lib/games/bend';
-import { bendStair, paceOf } from '../../../../lib/games/bend-stair';
+import { RING_STEP, bendStair, paceOf } from '../../../../lib/games/bend-stair';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { stageOf, withRide } from '../../mitwachsen-ride-save';
@@ -47,7 +47,13 @@ export function tubeBend(world: World, run: readonly Point[]): Laid | undefined 
     free: (x, y, near) => {
       const c = world.cell(x, y);
       return (
-        c.region === 'eis' && c.ground === 'snow' && !c.solid && !c.deco && !c.ride && !c.stop && c.h === h(...near)
+        c.region === 'eis' &&
+        c.ground === 'snow' &&
+        !c.solid &&
+        !c.deco &&
+        !c.ride &&
+        !c.stop &&
+        Math.abs(c.h - h(...near)) <= RING_STEP
       );
     },
     step: (a, b) => h(...b) <= h(...a) && h(...a) - h(...b) <= 1,

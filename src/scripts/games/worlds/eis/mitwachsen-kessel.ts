@@ -156,7 +156,9 @@ export function buildKessel(
   const flags = flagSpots((across, out) => gang.at(...uv(centre, [across, out])));
   placeFlags(flags, map, off);
   hangLamps(seed, place.cells, map);
-  adornKessel(seed, place.cells, map, sled); // Fülle im Schnee, nach allem anderen: Nichts wird neu gewürfelt
+  // Fülle im Schnee, nach allem anderen: Nichts wird neu gewürfelt. Nicht auf den Rodelberg samt Auslauf (#188 F1: Dort
+  // holt der Bogen der Bahn aus, ihr Mindesthalbmesser `ROUND`; bis dahin lag Fülle neben der Bahn und machte ihn eng)
+  adornKessel(seed, place.cells, map, taken);
   return { bed: place.bed, realm, spots, spawns, stone, portal: [ICE_PORTAL, portal] };
 }
 
