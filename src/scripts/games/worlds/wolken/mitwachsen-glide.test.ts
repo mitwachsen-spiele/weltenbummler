@@ -1,6 +1,7 @@
 // Glattes Bild der Flieger der Wolkenwelt (#65) auf den echten Strecken: Glitzi (erster Flug von jedem Bett, als
 // Begleiter von Bett zu Bett, gerade aus Gletschertal und Grotte, Festfahrt), Trage-Wölkchen und Glitzerblase. Das Bild
-// bleibt nah an den Feldern der Regeln, Start und Ziel genau, der Kurs dreht ohne Sprünge, 2D wechselt selten.
+// bleibt nah an den Feldern der Regeln, Start und Ziel genau, der Kurs dreht ohne Sprünge, 2D wechselt selten. Seit #175
+// Aufgabe D6 liest das Bild den Bogen der Strecke (gemeinsames Bogen-Modul, `glide` mit der Strecke statt des Feldwegs).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { tryWolken } from '../../../../data/games/mitwachsen-live';
 import type { RegionId } from '../../../../data/games/mitwachsen';
@@ -11,7 +12,7 @@ import { BAHN_PACK, BUILT, EIS_PACK, HOEHLE_PACK, WOLKEN_PACK, seedRange, seedsF
 import { blaseRoute } from './mitwachsen-blase';
 import { FERRIES } from './mitwachsen-ferry';
 import { buddyRoute, feastRoute, flightRoute } from './mitwachsen-flight';
-import { glide, wayOf } from './mitwachsen-glide';
+import { backOf, glide } from './mitwachsen-glide';
 
 /**
  * Die längsten Flüge (aus `FLIGHT_SEEDS` und `AFAR_SEEDS` in mitwachsen-flight.test.ts: alle vier Lagen), Strecken mit
@@ -60,14 +61,16 @@ describe('Glattes Fliegen auf den echten Strecken (#65)', () => {
       for (const [name, r] of routes)
         for (const to of ['out', 'home'] as const) {
           if (to === 'home' && (r.loop || r.oneway)) continue;
-          const way = wayOf(r, { to });
+          const way = backOf(r, { to }) ? [...r.path].reverse() : r.path;
           const len = way.length - 1;
-          const [s, e] = [glide(way, 0), glide(way, len)];
-          if (s.x !== way[0]![0] || s.y !== way[0]![1] || e.x !== way[len]![0] || e.y !== way[len]![1])
+          const at = (p: number) => glide(r, { to }, p);
+          const [s, e] = [at(0), at(len)];
+          const off = (g: { x: number; y: number }, p: readonly [number, number]) => Math.hypot(g.x - p[0], g.y - p[1]);
+          if (off(s, way[0]!) > 1e-9 || off(e, way[len]!) > 1e-9)
             bad.push(`${name} ${to}: Start oder Ziel nicht genau`);
-          let [prev, turns, worst, far] = [glide(way, 0), 0, 0, 0];
+          let [prev, turns, worst, far] = [at(0), 0, 0, 0];
           for (let p = 0.25; p <= len; p += 0.25) {
-            const g = glide(way, p);
+            const g = at(p);
             far = Math.max(far, offCells(way.slice(Math.max(0, Math.floor(p) - 3), Math.floor(p) + 4), g.x, g.y));
             worst = Math.max(worst, Math.abs(wrap(g.yaw! - prev.yaw!)));
             if (g.dir !== prev.dir) turns++;

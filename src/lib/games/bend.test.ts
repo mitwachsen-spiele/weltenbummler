@@ -7,6 +7,7 @@ import {
   BEND,
   KINK,
   LAST_BEND,
+  LOWEST,
   SLOW_WIDTH,
   SPAN,
   TURN,
@@ -16,10 +17,12 @@ import {
   bendFor,
   bendLine,
   boxOf,
+  flyLine,
   capsOf,
   hitchAt,
   leadAt,
   liftBend,
+  lowsAt,
   motionOf,
   heightOfBend,
   nearestOf,
@@ -301,6 +304,87 @@ describe('Tempo in Kurven: turnAt, tightest, sharpAt, paced', () => {
     expect(TURN).toBeLessThan(0.1);
     expect(SLOW_WIDTH).toBe(5);
     void g;
+  });
+});
+
+describe('Flüge auf dem Bogen: flyLine, lowsAt (#175 D6)', () => {
+  /** Treppe über die Felder von (0, 0) nach (n, 0), dann nach (n, n) (je Feld eins neben dem vorigen) */
+  const stair = (n: number): Square[] => [
+    ...Array.from({ length: n + 1 }, (_, i): Square => [i, 0]),
+    ...Array.from({ length: n }, (_, i): Square => [n, i + 1]),
+  ];
+
+  it('geschwungen wie bendLine, Enden genau, Tempo je Feld aus paced, enge Kurven mit Langsamer', () => {
+    const g = stair(20);
+    const f = flyLine(g, () => [])!;
+    const laid = bendLine(g, () => [])!;
+    expect(f.path).toEqual(laid.path);
+    expect(f.arcs).toEqual(laid.arcs);
+    expect(isRound(f.curve)).toBe(true);
+    expect(f.path[0]).toEqual([0, 0]);
+    expect(f.path.at(-1)).toEqual([20, 20]);
+    expect(f.seen).toEqual(paced(f.curve, f.arcs, f.slow));
+    expect(f.seen).toHaveLength(f.path.length);
+    expect(f.low).toHaveLength(f.slow.length);
+    // gerade ohne Langsamer: seen ist der Bogen
+    const line = flyLine(stair(0).concat(Array.from({ length: 20 }, (_, i): Square => [0, i + 1])), () => [])!;
+    expect(line.slow).toEqual([]);
+    line.seen.forEach((v, i) => expect(v).toBeCloseTo(line.arcs[i]!));
+  });
+
+  it('enge Kurve: nur bei hohem Tempo langsamer (Grenze step / TURN, höchstens WIDE)', () => {
+    // ungeglättet (`cap` 0) mit kurzen Schenkeln: ein Bogen mit Halbmesser 3
+    const g = stair(3);
+    const cap = g.map(() => 0);
+    const fast = flyLine(g, () => [], { step: 0.5, cap })!;
+    const slow = flyLine(g, () => [], { step: 0.1, cap })!;
+    expect(fast.slow.length).toBeGreaterThan(0);
+    expect(slow.slow.length).toBeLessThan(fast.slow.length);
+  });
+
+  it('hover: das erste Feld so oft mehr, die Stelle auf dem Bogen bleibt 0, im Tempo je ein Feld', () => {
+    const g = stair(12);
+    const plain = flyLine(g, () => [])!;
+    const up = flyLine(g, () => [], { hover: 4 })!;
+    expect(up.path.slice(0, 5)).toEqual(Array.from({ length: 5 }, () => [0, 0]));
+    expect(up.path.slice(4)).toEqual(plain.path);
+    expect(up.arcs.slice(0, 5)).toEqual([0, 0, 0, 0, 0]);
+    expect(up.arcs.slice(4)).toEqual(plain.arcs);
+    expect(up.seen.slice(0, 5)).toEqual([0, 1, 2, 3, 4]);
+    up.seen.slice(4).forEach((v, i) => expect(v).toBeCloseTo(plain.seen[i]! + 4));
+    expect(up.slow).toEqual(plain.slow.map((i) => i + 4));
+  });
+
+  it('Faults wie bendLine: kein Weg, wenn nichts passt', () => {
+    expect(flyLine(stair(10), (pts) => [Math.floor(pts.length / 2)])).toBeUndefined();
+  });
+
+  it('lowsAt: an einer Kehre tief, nie unter LOWEST, an einer weiten Kurve SLOW', () => {
+    const kehre = roundPath(
+      [
+        [0, 0],
+        [10, 0],
+        [10, 0.8],
+        [0, 0.8],
+      ],
+      0.4,
+    );
+    const k = cellsAlong(kehre);
+    const at = sharpAt(kehre, k.arcs);
+    const low = lowsAt(kehre, k.arcs, at, 0.5);
+    expect(low.length).toBe(at.length);
+    expect(Math.min(...low)).toBeLessThan(0.2);
+    expect(Math.min(...low)).toBeGreaterThanOrEqual(LOWEST);
+    const soft = roundPath(
+      [
+        [0, 0],
+        [20, 0],
+        [20, 20],
+      ],
+      3,
+    );
+    const s = cellsAlong(soft);
+    expect(lowsAt(soft, s.arcs, sharpAt(soft, s.arcs), 0.2).every((v) => v === 0.4)).toBe(true);
   });
 });
 

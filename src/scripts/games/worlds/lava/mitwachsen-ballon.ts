@@ -20,7 +20,7 @@
 // derselben Glättung; schläft Pünktchen seit dem Abend, schläft er mit (`asleep`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Glutballon)
 
-import { bendFor, rememberBend, type Bend } from '../../../../lib/games/bend';
+import { SLOW_WIDTH, bendFor, lowsAt, paced, rememberBend, sharpAt, type Bend } from '../../../../lib/games/bend';
 import { cellsAlong, roundPath } from '../../../../lib/games/curve';
 import { REGIONS, type Point, type RegionId } from '../../../../data/games/mitwachsen';
 import { RIDES, type RideId } from '../../../../data/games/mitwachsen-rides';
@@ -127,6 +127,8 @@ function airRoute(world: World, points: readonly Point[], radius = BEND, tor = f
   if (!tor && !stone) return null;
   const shed = stone ? [stone] : [];
   const keep = new Set([...circleOf(home), ...circleOf(out), ...path].map((p) => key(...p)));
+  const slow = sharpAt(curve, arcs);
+  const seen = paced(curve, arcs, slow);
   const r: RideRoute = {
     path,
     stops: { home, out },
@@ -138,7 +140,9 @@ function airRoute(world: World, points: readonly Point[], radius = BEND, tor = f
     solo: true, // ohne Zugtier: Am Halt belegt er nur sein Feld (dazu Pünktchens Stein in der Bucht)
     air: true,
     ease: EASE,
-    seen: arcs, // Dauer und Tempo je Feld aus dem Bogen: im Bild gleichmäßig und so schnell, wie er aussieht
+    seen, // Dauer und Tempo je Feld aus dem Bogen: im Bild gleichmäßig, in engen Kurven langsamer (`paced`, #175 D6)
+    ...(slow.length && { slow: { at: slow, width: SLOW_WIDTH, low: lowsAt(curve, arcs, slow) } }),
+    ...(!tor && { both: true as const }), // langsam in jeder engen Kurve, hin wie zurück
     ...(tor && { oneway: true as const }),
   };
   rememberBend(r, { curve, arcs }); // auf dem gemeinsamen Bogen-Modul (#175 D1)

@@ -10,6 +10,7 @@
 // Runden (`Rider.laps`, nicht gespeichert, wie bei Funkel). Glitzi, der Begleiter, fliegt nebenher (kein Tunnel). Bild und Ton: mitwachsen-blase-look.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Glitzerblase)
 
+import { SLOW_WIDTH, flyLine, nearestOf, rememberBend, type Faults } from '../../../../lib/games/bend';
 import { flightPath } from '../../../../lib/games/flight';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
@@ -21,6 +22,7 @@ import { lapsIn, type RideRoute, type Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
 import type { World } from '../../mitwachsen-world';
 import { bare, seatsNear, wolkenField } from './mitwachsen-ferry';
+import { airFaults } from './mitwachsen-flight';
 import { key } from '../../mitwachsen-ride-kit';
 
 /** Kennung der Glitzerblase in `RIDES` */
@@ -63,6 +65,15 @@ export function placeBlase(
   );
 }
 
+/**
+ * So breit (Felder je Seite) glättet das Bogen-Modul die Treppe der Glitzerblase höchstens (`bendLine`, sonst `WINDOW`
+ * 8): Die Schleife ist eine kleine Ellipse (Halbachsen 7 und 8), breiter geglättet läge sie deutlich innerhalb ihrer
+ * Felder
+ */
+export const LANE_WIN = 3;
+/** So weit (Felder je Bild) schwebt sie bei vollem Tempo (`RideSpec.pace` je Takt, zwei Bilder je Takt), für `paced` */
+const STEP = (BLASE_SPEC.pace ?? 0.3) / 2;
+
 const routes = new WeakMap<World, RideRoute | null>();
 /**
  * Strecke der Glitzerblase (je Welt einmal): vom Blasenring auf die Schleife, einmal herum und zurück an den Ring; die
@@ -74,20 +85,34 @@ export function blaseRoute(world: World): RideRoute | undefined {
     const halt = at?.(...WOLKEN.blase.halt);
     const lane = at ? lanePath().map((p) => at(...p)) : [];
     const ok = !!halt && world.cell(...halt).deco === 'bubblering' && lane.every((p) => world.cell(...p).lane);
-    if (ok) {
-      const path = [...flightPath([halt, lane[0]!]), ...lane.slice(1), ...flightPath([lane[0]!, halt])];
-      const on = new Set(path.map((p) => key(...p)));
-      const seats = seatsNear(world, halt, new Set([...on, ...stonesIn(world).map((p) => key(...p))]));
-      routes.set(world, {
+    // auf dem gemeinsamen Bogen-Modul (#175 D6): die Treppe über die Felder der Schleife, schmal geglättet (`LANE_WIN`,
+    // sonst schnitte sie die enge Ellipse nach innen ab), die Ecken an Ein- und Ausflug zu Bögen gerundet; nie über die
+    // Zahlensteine
+    const stair = ok ? [...flightPath([halt, lane[0]!]), ...lane.slice(1), ...flightPath([lane[0]!, halt])] : [];
+    const air = airFaults(world, stair);
+    const faults: Faults = (pts, curve, path) => [
+      ...air(pts, curve, path),
+      ...path.flatMap(([x, y]) => (world.cell(x, y).deco === 'cloudstone' ? [nearestOf(pts, x, y)] : [])),
+    ];
+    const f = ok ? flyLine(stair, faults, { cap: stair.map(() => LANE_WIN), step: STEP }) : undefined;
+    if (f) {
+      const { path } = f;
+      // Strecke: die Felder unter dem Bogen und die ganze Schleife (sie bleibt Himmel der Glitzerblase)
+      const on = new Set([...path, ...lane].map((p) => key(...p)));
+      const seats = seatsNear(world, halt!, new Set([...on, ...stonesIn(world).map((p) => key(...p))]));
+      const r: RideRoute = {
         path,
-        stops: { home: halt, out: halt },
+        stops: { home: halt!, out: halt! },
         shed: [],
         seats: { home: seats, out: seats },
         on,
         solo: true,
         air: true,
         loop: true,
-      });
+        seen: f.seen,
+        ...(f.slow.length && { slow: { at: f.slow, width: SLOW_WIDTH, low: f.low } }),
+      };
+      routes.set(world, rememberBend(r, { curve: f.curve, arcs: f.arcs }));
     } else routes.set(world, null);
   }
   return routes.get(world) ?? undefined;

@@ -35,7 +35,7 @@ import { DRACHE, RIDE, cushionOf } from './mitwachsen-drache';
 import { GLITTER, fwupp, trill, ZZZ } from './mitwachsen-drache-look';
 import { bettOf } from './mitwachsen-wolken-save';
 import { WOLKEN_SPEC, drache } from './mitwachsen-flight';
-import { glide, wayOf } from './mitwachsen-glide';
+import { glide } from './mitwachsen-glide';
 
 /** Kennung seines Körpers (`ride:` trifft das Antippen) */
 export const FLIGHT_ID = `ride:${RIDE}`;
@@ -96,7 +96,7 @@ function along(r: RideRoute, ride: Pick<Ride, 'to'>, p: number, world: World, h:
     rise: riseOf(r, ride),
     sink: SINK,
   });
-  return { ...glide(wayOf(r, ride), p, at), z };
+  return { ...glide(r, ride, p, at), z };
 }
 
 /**
@@ -119,7 +119,7 @@ export function flightBodies(state: State, world: World, at: RideAt): readonly R
     const stop = parked(WOLKEN_SPEC, r, state, world);
     if (!stop) return out;
     const back = { to: stop.end === 'home' ? ('out' as const) : ('home' as const) };
-    const { dir, yaw } = glide(wayOf(r, back), 0, { calm: true }); // schaut, wohin er gleich abhebt
+    const { dir, yaw } = glide(r, back, 0, { calm: true }); // schaut, wohin er gleich abhebt
     spot = { x: stop.seat[0], y: stop.seat[1], z: h(...stop.seat), dir, yaw };
     const [x, y] = stop.seat;
     out.push({ id: 'wolken:kissen', key: 'wolken:kissen', x, y, z: spot.z, dir: 's', parts: CUSHION, foot: 0 });

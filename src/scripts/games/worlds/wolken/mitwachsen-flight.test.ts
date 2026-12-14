@@ -14,7 +14,8 @@ import { parked } from '../../mitwachsen-ride-kit';
 import { ridden, stageOf } from '../../mitwachsen-ride-save';
 import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import { BRIDGE_SIGHTS } from './mitwachsen-bruecken';
-import { canStep, createWorld, standHeight, type World } from '../../mitwachsen-world';
+import { GATE_HALF, canStep, createWorld, standHeight, type World } from '../../mitwachsen-world';
+import type { RideRoute } from '../../mitwachsen-rider';
 import {
   BAHN_PACK,
   BUILT,
@@ -22,12 +23,24 @@ import {
   FAHRT_PACK,
   HOEHLE_PACK,
   WOLKEN_PACK,
+  emptyTicks,
+  rideTicks,
   seedRange,
   seedsFor,
 } from '../../test-worlds';
 import { DRACHE, STAY, cushionOf, saddled } from './mitwachsen-drache';
 import { FLIGHT_ID, flightBodies, flightFx } from './mitwachsen-flight-look';
-import { HOVER, LOOP_AT, LOOP_R, WOLKEN_SPEC, buddyRoute, drache, feastRoute, flightRoute } from './mitwachsen-flight';
+import {
+  HOVER,
+  LOOP_AT,
+  LOOP_R,
+  WOLKEN_SPEC,
+  buddyRoute,
+  drache,
+  feastRoute,
+  flightRoute,
+  loopWay,
+} from './mitwachsen-flight';
 import { clear, legOf } from './mitwachsen-flight-way';
 import { Fog, liftAt } from '../../mitwachsen-fog';
 import { bettOf, withBett } from './mitwachsen-wolken-save';
@@ -49,34 +62,43 @@ export const AFAR_SEEDS: readonly number[] = [657, 48, 186, 107, 588, 62, 26, 31
 /**
  * Seeds, in denen Glitzis Flug aus der Grotte bis aufs Kissen am Wolkenbett seit der Lava-Welt (Freischaltung, Aufgabe
  * 12 von #96) länger als 30 s dauert, gemessen über Seeds 1–900: Die Grotte liegt hinter der Lava-Welt weiter draußen
- * (657, 186, 418, seit dem Krater von #125 auch 80 und 146) oder die Wolkenwelt weiter neben ihrem Gang (5); schneller als 13,2 Felder je s fliegt er nie. Je Seed
+ * (657, 186, 418, seit dem Krater von #125 auch 80 und 146) oder die Wolkenwelt weiter neben ihrem Gang (5). Je Seed
  * der längste erlaubte Flug in Takten: gemessen plus eins; seit Aufgabe 15 (die Lava-Welt ist schmal und tief, die
- * Grotte rückt in 186, 418 und 657 weiter) gilt das auch für den ersten Flug aus der Grotte. Ob ein Flug länger als 30 s dauern darf, entscheidet der
- * Vater (offen in docs/todo.md)
+ * Grotte rückt in 186, 418 und 657 weiter) gilt das auch für den ersten Flug aus der Grotte. Seit #175 Aufgabe D6 fliegt
+ * er auf dem gemeinsamen Bogen-Modul (höchstens 11 Felder je s im Bild, sanft an und ab, in engen Kurven langsamer):
+ * neu gemessen über Seeds 1–900 wie die Fahr-Engine fliegt (`emptyTicks`), dazu kamen 715 und 836. Ob ein Flug länger
+ * als 30 s dauern darf, entscheidet der Vater (offen in docs/todo.md)
  */
 const LONG_BUDDY: ReadonlyMap<number, number> = new Map([
-  [657, 345], // gemessen 453 Felder in 34,4 s (seit Aufgabe 15; vorher 441 in 33,5 s)
-  [186, 346], // 455 in 34,5 s (vorher 439 in 33,3 s)
-  [418, 391], // 514 in 39 s (vorher 418 in 31,7 s)
-  [5, 333], // 438 in 33,2 s (vorher 410 in 31,1 s)
-  [80, 358], // 470 in 35,7 s (seit dem kleineren Krater mit dem See vorn; vorher 466 in 35,4 s, #125 Aufgabe 2)
-  [146, 320], // 420 in 31,9 s (ebenso)
+  [657, 344], // D6: 34,3 s (vorher 453 Felder in 34,4 s)
+  [186, 342], // D6: 34,1 s (vorher 455 Felder in 34,5 s)
+  [418, 326], // D6: 32,5 s (vorher 514 Felder in 39 s)
+  [5, 324], // D6: 32,3 s (vorher 438 Felder in 33,2 s)
+  [80, 380], // D6: 37,9 s (vorher 470 Felder in 35,7 s; seit dem kleineren Krater mit dem See vorn, #125 Aufgabe 2)
+  [146, 322], // D6: 32,1 s (vorher 420 Felder in 31,9 s)
   // seit der Wald-Welt (Freischaltung, Aufgabe 12 von #147): Die Grotte rückt in den Seeds aus `GROTTE_MOVES`
   // (mitwachsen-wald-lage.test.ts, vom Vater angenommen) weit hinaus
-  [94, 325], // 427 in 32,4 s
-  [571, 317], // 416 in 31,6 s
-  [861, 318], // 418 in 31,7 s
+  [94, 358], // D6: 35,7 s (vorher 427 Felder in 32,4 s)
+  [571, 347], // D6: 34,6 s (vorher 416 Felder in 31,6 s)
+  [861, 344], // D6: 34,3 s (vorher 418 Felder in 31,7 s)
+  // seit #175 Aufgabe D6 knapp über 30 s (vorher knapp darunter)
+  [715, 319], // 31,8 s
+  [836, 303], // 30,2 s
 ]);
 /**
  * Seeds der Strecken-Tests: Stichprobe bzw. 1–20 im tiefen Lauf, dazu die Regressions-Seeds der Flüge (auch #52) und
  * die langen Flüge (`LONG_BUDDY`, so ist jede Ausnahme geprüft)
  */
 const ROUTE_SEEDS = [...new Set([...seedsFor(seedRange(1, 20)), ...FLIGHT_SEEDS, ...AFAR_SEEDS, ...LONG_BUDDY.keys()])];
-/** Takte eines Flugs der Länge `len` wie `rideTicks` (Paket der Fahrzeuge): nie mehr als 10 % über dem Tempo */
-const flightTicks = (len: number) => {
-  const pace = WOLKEN_SPEC.pace!;
-  return Math.min(Math.max(200, Math.ceil(len / (pace * 1.1))), Math.max(150, Math.round(len / pace)));
-};
+/**
+ * Takte eines Flugs auf der Strecke `r`, wie die Fahr-Engine fliegt (#175 D6: auf dem Bogen, Tempo längs dessen, was
+ * man sieht, sanft an und ab, in engen Kurven langsamer; `emptyTicks`), und seine Grunddauer (`rideTicks` aus der
+ * sichtbaren Länge `RideRoute.seen`: nie mehr als 10 % über dem Tempo)
+ */
+const flightTicks = (r: RideRoute) => ({
+  all: emptyTicks(WOLKEN_SPEC, r),
+  base: rideTicks(WOLKEN_SPEC, r.seen!.at(-1)!),
+});
 
 const RULES = [EIS_PACK, HOEHLE_PACK, WOLKEN_PACK, FAHRT_PACK];
 const BEDS: readonly RegionId[] = ['lichtung', 'eis', 'hoehle'];
@@ -192,9 +214,12 @@ function buddyBad(w: World, check: Check, bad: string[]) {
     lava: 'wolken',
     wald: 'wolken',
   };
-  const deep = [BESIDE, -BESIDE].map((u) =>
-    key([g.mid[0] + g.out[0] * g.deep - g.out[1] * u, g.mid[1] + g.out[1] * g.deep + g.out[0] * u]),
-  );
+  /** Liegt das Feld im Gang des Wolkentors (hinter der Tür bis zu seinem Ende, quer höchstens `GATE_HALF`)? */
+  const inGang = ([x, y]: readonly [number, number]) => {
+    const [dx, dy] = [x - g.mid[0], y - g.mid[1]];
+    const t = dx * g.out[0] + dy * g.out[1];
+    return t >= 1 && t <= g.deep && Math.abs(-dx * g.out[1] + dy * g.out[0]) <= GATE_HALF;
+  };
   for (const [bett, straight] of [...[...BEDS, 'wolken'].map((b) => [b, false]), ['eis', true], ['hoehle', true]] as [
     RegionId,
     boolean,
@@ -207,8 +232,9 @@ function buddyBad(w: World, check: Check, bad: string[]) {
     // bis aufs Kissen am anderen Bett
     if (key(p.stops.out) !== key(cushionOf(w, other[bett])!)) bad.push(`${name}: Ziel ${key(p.stops.out)}`);
     if (!p.oneway) bad.push(`${name}: nicht nur hin`);
-    // durch den Gang des Wolkentors (nie über Felsen in die Wolkenwelt)
-    if (!p.path.some((c) => deep.includes(key(c)))) bad.push(`${name}: nicht durch den Gang`);
+    // durch den Gang des Wolkentors (nie über Felsen in die Wolkenwelt); auf dem Bogen (#175 D6) schneidet er die Ecke
+    // am Ende des Gangs, ein Feld im Gang genügt
+    if (!p.path.some(inGang)) bad.push(`${name}: nicht durch den Gang`);
     // aus der Grotte steigt er erst senkrecht auf (wie ein Aufzug), aus dem Gletschertal nicht
     const up = p.path.filter((c) => key(c) === key(p.path[0]!)).length - 1;
     if ((bett === 'eis' || bett === 'hoehle') && up !== (bett === 'eis' ? 0 : HOVER))
@@ -221,7 +247,7 @@ function buddyBad(w: World, check: Check, bad: string[]) {
 
 describe('Glitzi fliegt: Strecken', () => {
   it.each(ROUTE_SEEDS)(
-    'Seed %i: erster Flug von jedem Bett: vom Kissen bis neben die Torplatte des Wolkentors, nie über eine Torplatte, 15–30 s, höchstens 13,2 Felder je s; als Begleiter von Bett zu Bett (Lichtung ↔ Wolkenbett, Festfahrt bis zum Lichtungsbett), seit #52 aus Gletschertal und Grotte bis aufs Kissen am Wolkenbett (gerade oder durch die Tür seiner Welt)',
+    'Seed %i: erster Flug von jedem Bett: vom Kissen bis neben die Torplatte des Wolkentors, nie über eine Torplatte, 15–30 s, höchstens 11 Felder je s im Bild; als Begleiter von Bett zu Bett (Lichtung ↔ Wolkenbett, Festfahrt bis zum Lichtungsbett), seit #52 aus Gletschertal und Grotte bis aufs Kissen am Wolkenbett (gerade oder durch die Tür seiner Welt)',
     (seed) => {
       const w = worldFor(seed);
       const g = w.gates.get('wolken')!;
@@ -234,10 +260,11 @@ describe('Glitzi fliegt: Strecken', () => {
           bad.push(`${name}: springt`);
         for (const end of [r.stops.home, r.stops.out])
           if (standHeight(w, [], ...end) === null) bad.push(`${name}: Halt ${key(end)} nicht begehbar`);
-        const len = r.path.length - 1;
-        const t = flightTicks(len);
+        const seen = r.seen!.at(-1)!;
+        const { all, base } = flightTicks(r);
         const most = ((name === 'hoehle' || name.startsWith('Begleiter hoehle')) && LONG_BUDDY.get(seed)) || 300;
-        if (len / t > WOLKEN_SPEC.pace! * 1.1 || t > most) bad.push(`${name}: ${len} Felder in ${t / 10} s`);
+        if (seen / base > WOLKEN_SPEC.pace! * 1.1 + 1e-9 || all > most)
+          bad.push(`${name}: ${seen.toFixed(0)} Felder in ${all / 10} s`);
       };
       for (const bett of BEDS) {
         const r = flightRoute(w, bett);
@@ -256,16 +283,16 @@ describe('Glitzi fliegt: Strecken', () => {
       if (f) {
         if (key(f.stops.home) !== key(cushionOf(w, 'wolken')!)) bad.push('Festfahrt: nicht vom Kissen');
         if (key(f.stops.out) !== key(cushionOf(w, 'lichtung')!)) bad.push(`Festfahrt: Ziel ${key(f.stops.out)}`);
-        // die Schleife: eine Raute um ihre Mitte (`LOOP_AT` vor der Landung neben der Platte, Halbmesser `LOOP_R`)
+        // die Schleife: seit #175 D6 ein Kreis um ihre Mitte (`LOOP_AT` vor der Landung neben der Platte, Halbmesser
+        // `LOOP_R`; bis dahin eine Raute), die Felder unter dem Bogen ringsum höchstens 1,5 Felder neben dem Kreis
         const loop = Math.max(
           ...[BESIDE, -BESIDE].map((u) => {
             const land = plateRow(g, u);
             const mid: Point = [land[0] - g.out[0] * LOOP_AT, land[1] - g.out[1] * LOOP_AT];
-            return f.path.filter(([x, y]) => Math.abs(Math.abs(x - mid[0]) + Math.abs(y - mid[1]) - LOOP_R) <= 1)
-              .length;
+            return f.path.filter(([x, y]) => Math.abs(Math.hypot(x - mid[0], y - mid[1]) - LOOP_R) <= 1.5).length;
           }),
         );
-        if (loop < LOOP_R * 4) bad.push(`Festfahrt: keine Schleife (${loop})`);
+        if (loop < LOOP_R * 5) bad.push(`Festfahrt: keine Schleife (${loop})`);
       }
       expect(bad, `Seed ${seed}`).toEqual([]);
     },
@@ -757,6 +784,40 @@ describe('Glitzi fliegt aus Gletschertal und Grotte bis zum Wolkenbett (#52)', (
       expect(w.realm(hin.s.player.x, hin.s.player.y)).toBe('lichtung');
       expect(glitzi(hin.s)).toBeUndefined(); // kein Wesen: Er liegt mit Sattel auf dem Kissen
       expect(saddled(hin.s)).toBe(true);
+    }
+  });
+});
+
+describe('Glitzi fliegt: Schleife der Festfahrt (#175 D6)', () => {
+  it('loopWay: tangential hinein, einmal ganz herum und weiter bis zur Tangente zum Ziel, auf Felder gerundet', () => {
+    const mid: Point = [0, 0];
+    for (const [from, to] of [
+      [
+        [0, 20],
+        [20, 0],
+      ],
+      [
+        [-15, 3],
+        [0, -25],
+      ],
+    ] as [Point, Point][]) {
+      const loop = loopWay(from, mid, LOOP_R, to);
+      // auf dem Kreis (auf Felder gerundet)
+      for (const [x, y] of loop) expect(Math.abs(Math.hypot(x, y) - LOOP_R)).toBeLessThanOrEqual(0.75);
+      // mehr als einmal herum, immer in dieselbe Richtung
+      const angles = loop.map(([x, y]) => Math.atan2(y, x));
+      const steps = angles.slice(1).map((a, i) => Math.atan2(Math.sin(a - angles[i]!), Math.cos(a - angles[i]!)));
+      const turn = steps.reduce((a, b) => a + b, 0);
+      expect(Math.abs(turn)).toBeGreaterThan(2 * Math.PI - 0.3);
+      expect(steps.every((d) => Math.sign(d) === Math.sign(turn) || Math.abs(d) < 1e-9)).toBe(true);
+      // hinein tangential: von `from` zum ersten Punkt fast senkrecht zum Halbmesser dort
+      const [p0, pn] = [loop[0]!, loop.at(-1)!];
+      const cos = (a: Point, b: Point, c: Point) =>
+        ((b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])) /
+        (Math.hypot(b[0] - a[0], b[1] - a[1]) * Math.hypot(c[0] - b[0], c[1] - b[1]));
+      expect(Math.abs(cos(from, p0, [2 * p0[0] - mid[0], 2 * p0[1] - mid[1]]))).toBeLessThan(0.25);
+      // hinaus tangential zum Ziel
+      expect(Math.abs(cos(mid, pn, to))).toBeLessThan(0.25);
     }
   });
 });
