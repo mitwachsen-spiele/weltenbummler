@@ -1,7 +1,7 @@
 // Spielorte der Wolkenwelt (#26): je Seed Trampolin auf der Hüpfwolke, Bahn der Regenbogenrutsche am Regenbogenberg,
 // Glitzerbrunnen und Sternenteich auf der Sternwolke (Halte und Sternchen bleiben erreichbar), Pusteblumen auf der
 // Blütenwolke, niemand wohnt darauf; Trampolin federt mit steigenden Tönen, Brunnen und Teich klingen, Pusteblumen
-// fliegen, nichts gespeichert; die Rutsche fährt in 6–8 s bergab (immer da, erste Fahrt gemerkt); Sehenswürdigkeiten
+// fliegen, nichts gespeichert; die Rutsche fährt auf dem Bogen ohne feste Dauer bergab (immer da, erste Fahrt gemerkt); Sehenswürdigkeiten
 // (die erste Brücke bleibt erstes Ziel, seit U5 B, Brunnen und Teich erst auf der Sternwolke); Festfahrt Glitzis beim ersten Heimflug vom
 // Wolkenbett mit voller Wolken-Leiste (Schleife, Stufe `fest`, Regenbogen und Stern); Bild (fein, im Feld, kein Gold)
 // und Töne. Lagen relativ zu den Inseln aus `WOLKEN.isles`. Reine Regeln über `step`, mit eingeschaltetem Schalter.

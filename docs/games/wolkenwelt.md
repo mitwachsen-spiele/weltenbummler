@@ -196,7 +196,7 @@ Jede Attraktion und jeder Halt ist eine `Sight`. Die Sehenswürdigkeit ruft leis
 
 - **Riesenwolke** (Ankunft): blinzelt alle 6–9 s und lacht, wenn man auf die Treppe hüpft.
 - **Wolken-Trampolin** (Hüpfwolke, 3×3, Rand aus Wolkenbauschen): Draufstellen, dann lässt jeder Druck die Figur hochhüpfen (im Bild z bis 3) mit puff. Die Töne steigen C–D–E–G–A. Ara und Pfau hüpfen mit. Es gibt keine Punkte. Ereignis `hop`. Das verspricht schon der Klangstein.
-- **Regenbogenrutsche** (Regenbogenberg): bergab wie der Rodel (`SlideSpec`), vom Gipfel (Höhe 5) eine Spirale um den Berg bis zum Südfuß an Brücke D. Sie liegt auf Feldern der Insel, nicht über `sky`. Dauer 6–8 s, am Ende Glitzer und ein Wolkenpolster.
+- **Regenbogenrutsche** (Regenbogenberg): bergab wie der Rodel (`SlideSpec`), vom Gipfel (Höhe 5) eine Spirale um den Berg bis zum Südfuß an Brücke D. Sie liegt auf Feldern der Insel, nicht über `sky`. Seit #175 Aufgabe D5 fährt sie auf dem Bogen ohne feste Dauer (gemessen 8,1 s, vorher 6–8 s), am Ende Glitzer und ein Wolkenpolster.
 - **Glitzerbrunnen** (Sternwolke): sprudelt Sternchen. Hineinlaufen spielt eine kleine Melodie aus fünf Tönen.
 - **Sternenteich** (Sternwolke): Darin spiegelt sich der Himmel. Abends leuchten Sterne, Antippen spielt einen Ton der Pentatonik.
 - **Pusteblumen** (Blütenwolke): Beim Hineinlaufen fliegen die Schirmchen. Der **Papierdrache** am Pfahl ist reine Kulisse und tanzt im Wind.
