@@ -54,7 +54,8 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
   // seit #175 Aufgabe D3 trägt die Grotte den Platz neben dem offenen Gleis der Grubenbahn (`Lane.part` `room`, kein
   // Wohnplatz mehr; vorher a5b87d37)
   // #175 Aufgabe D5: Obsidian- und Regenbogenrutsche auf den Feldern unter ihrem Bogen (vorher 39fb8dca)
-  it.each([[1, '8d3cc2d6']])('Seed %i mit Eis-Welt, Grotte und Wolkenwelt', (seed, print) => {
+  // #188 F1: Regenbogen- und Obsidianrutsche in weitem Bogen über die Ringe des Bergs (vorher 8d3cc2d6)
+  it.each([[1, '711c56c1']])('Seed %i mit Eis-Welt, Grotte und Wolkenwelt', (seed, print) => {
     // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher bb2f78aa)
     expect(printOf(worldOf(seed, [...PACKS, WOLKEN_PACK]))).toBe(print);
   });

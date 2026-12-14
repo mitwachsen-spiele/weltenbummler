@@ -101,9 +101,11 @@ export function bendStair(g: readonly Point[], ground: StairGround): Laid | unde
 
 /**
  * Eine Bahn nur bergab (#175 Aufgabe D5: die Rutschen) aus ihrer Treppe `g` auf dem Bogen (`bendStair`): über Felder
- * neben der Treppe nur, wo der Boden genau so hoch ist wie auf dem nächsten Feld der Treppe (so bleibt sie auf ihrem
- * Ring eines Bergs), unter dem Bogen nie bergauf und nie mehr als eine Stufe hinab. Hängt nur an den Höhen `h` (nicht an
- * dem, was auf den Feldern steht): So legt der Bau dieselbe Linie wie später die Strecke. `fixed` wie bei `bendStair`
+ * neben der Treppe nur, wo der Boden höchstens `RING_STEP` Stufe anders hoch ist als auf dem nächsten Feld der Treppe
+ * (#188 F1: die Bahn darf von einem Ring eines Bergs in den nächsten, so bleibt ihr Bogen weit; bis dahin nur genau
+ * gleich hoch, der Bogen folgte dem Ring und wurde an seinen Ecken eng), unter dem Bogen nie bergauf und nie mehr als
+ * eine Stufe hinab. Hängt nur an den Höhen `h` (nicht an dem, was auf den Feldern steht): So legt der Bau dieselbe Linie
+ * wie später die Strecke. `fixed` wie bei `bendStair`
  */
 export function downhillStair(
   g: readonly Point[],
@@ -112,10 +114,13 @@ export function downhillStair(
 ): Laid | undefined {
   return bendStair(g, {
     fixed,
-    free: (x, y, near) => h(x, y) === h(...near),
+    free: (x, y, near) => Math.abs(h(x, y) - h(...near)) <= RING_STEP,
     step: (a, b) => h(...b) <= h(...a) && h(...a) - h(...b) <= 1,
   });
 }
+
+/** So viele Stufen darf ein Feld neben der Treppe einer Bahn nur bergab anders hoch sein als ihr nächstes Feld (#188 F1) */
+export const RING_STEP = 1;
 
 /**
  * Tempo je Feld aus dem Bogen (wie Zug, Funkel und Traktor): `seen` (im Bild gleichmäßig, in engen Bögen langsamer,

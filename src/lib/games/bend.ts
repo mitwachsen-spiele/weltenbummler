@@ -117,6 +117,13 @@ export const STEP = 0.25;
 export const EASE_WIN = 14;
 /** So eng (Halbmesser, Felder) darf der Bogen aus `bendLine` nirgends werden; enger ist ein Haken (`kinksOf`) */
 export const KINK = 0.3;
+/**
+ * Mindesthalbmesser einer sichtbaren Spur (Gleis, Seil, Rinne, Piste; #188 F1, Wunsch des Vaters vom 14.12.2026): etwa
+ * drei Felder, gemessen wie `tightest`. Passt das nicht, rückt die Welt (Felder werden frei oder eben, feste Stücke
+ * drehen oder verschieben sich); in engen Gängen begründet weniger, nie unter `ROUND_NARROW`
+ */
+export const ROUND = 3;
+export const ROUND_NARROW = 2;
 
 /**
  * Die Treppe `g` geglättet: je Punkt zweimal das Mittel über `w` Punkte davor und danach; jenseits der Enden ist die
