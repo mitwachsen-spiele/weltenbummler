@@ -6,7 +6,8 @@ import { FIRST_MOLE } from '../../../../data/games/mitwachsen-hoehle';
 import { atHome } from '../../mitwachsen-meadow';
 import { ALIGHT, SIGHT, stopsOf } from '../../mitwachsen-ride-kit';
 import { withTok } from '../../mitwachsen-ride-save';
-import type { End } from '../../mitwachsen-rider';
+import type { End, RideRoute } from '../../mitwachsen-rider';
+import { bendFor, tightest } from '../../../../lib/games/bend';
 import { initialState, step as stepGame, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import { LINE } from '../../../../data/games/worlds/bahn/mitwachsen-bahn';
 import type { Cell, Rail } from '../../mitwachsen-cell';
@@ -28,7 +29,7 @@ import { APPROACH, PORTAL_T, clean, joined } from './mitwachsen-line';
 import { STONE_GAPS } from './mitwachsen-stones';
 import { OPEN_TICKS, stationOf, stationBodies } from './mitwachsen-station-look';
 import { LETTERS, STEPS, gridOf } from './mitwachsen-trace';
-import { CARS, SEAT, TRAIN, lineOf as trackOf, train, trainRoute } from './mitwachsen-train';
+import { CARS, SEAT, TRAIN, lineBend, lineOf as trackOf, train, trainRoute } from './mitwachsen-train';
 import { ROOF_HALF, batPlatform, bearPlatform } from './mitwachsen-platform';
 import { batBodies, batOf } from './mitwachsen-bat-look';
 import { NEAR, capOf, shedIn } from './mitwachsen-build2';
@@ -56,64 +57,26 @@ const BEAR_FAR = 38;
 /** Seeds, deren Bahnhof Bär auch mit der Strafe zur Kamera liegt: Weg von ihr passt keiner (Probe über Seeds 1–140) */
 const BEAR_SOUTH = [BEAR_FAR, 104];
 /**
- * Seeds, deren ganze Linie mit dem umgezogenen Bahnhof Bär in 20 s schneller als `TRAIN.pace` + 5 % wird (Seed 26, um
- * die Ecke: 173 statt 167 Felder, knapp 9 je s; Seed 2, seit der Bahnhof am Höhlen-Portalstein liegt: 170 Felder; seit der Lava-Welt 175 Felder); dazu die Seeds aus `LONGER` und `FAR_OUT`, die
- * die Fahr-Engine bis 10 % über dem Tempo fährt, bevor sie länger als 20 s dauern (gemessen 9,9 bis 10 %); bis zu 10 %
- * erlaubt, bis der Vater entscheidet, ob eine lange Fahrt länger als 20 s dauern darf (offen in docs/todo.md). Dann
- * fällt die Liste weg
- */
-const LONG_RIDE = [2, 26, 221, ...FAR_OUT];
-/**
- * Seeds, deren Linie so lang ist, dass die Fahrt länger als 20 s dauert (die Fahr-Engine fährt nie mehr als 10 % über
- * `TRAIN.pace`, `rideTicks`), je Seed die gemessene Dauer bis Bahnhof Fledermaus in Ticks (Zehntelsekunden), länger
- * darf sie nicht werden: Seed 221, die Grotte liegt weit weg, ihr Gang führt quer am Felsring entlang (248 Felder,
- * 28,2 s, mit und ohne Lava-Welt gleich); seit der Lava-Welt Seed 186 (264 Felder, 30 s, vorher 187 und 21,3 s), 657
- * (247 Felder, 28,1 s, vorher 194 und 22,1 s) und 418 (242 Felder, 27,5 s, vorher unter 20 s). Seit die Lava-Welt
- * schmal und tief ist (Aufgabe 15): 186 mit 280 Felder in 31,9 s, 657 mit 259 in 29,5 s, 418 mit 338 in 38,5 s. Seit
- * dem Krater (#125 Aufgabe 2) liegt die Grotte in 80 und 146 weit draußen: 80 mit 350 Feldern in 39,8 s, 146 mit 252 in
- * 28,7 s; seit der Krater kleiner ist und der See vorn liegt, 80 mit 354 Feldern in 40,3 s. Gemessen über Seeds 1–900 (docs/games/lavawelt.md, Aufgaben 12 und 15); offen in docs/todo.md.
- * Seit der Wald-Welt (Freischaltung, Aufgabe 12 von #147) rückt die Grotte in den Seeds aus `GROTTE_MOVES`
- * (mitwachsen-wald-lage.test.ts, vom Vater angenommen); länger als 20 s: 94 mit 255 Feldern in 29 s (vorher 172 in
- * 20 s), 571 mit 261 in 29,7 s (vorher 176 in 20 s), 861 mit 254 in 28,9 s (vorher 192 in 21,9 s); docs/games/waldwelt.md
- */
-const LONGER: ReadonlyMap<number, number> = new Map([
-  [221, 282],
-  [186, 319],
-  [657, 295],
-  [418, 385],
-  [80, 403],
-  [146, 287],
-  [94, 290],
-  [571, 297],
-  [861, 289],
-]);
-/**
- * Seeds, deren Grotte um zwei Ecken liegt (`zigzag` in mitwachsen-site.ts, seit der Wolkenwelt Seed 221, seit der
- * Lava-Welt dazu 186 und 657; gemessen über Seeds 1–900): Das Gleis wechselt im Gang einmal die Seite, die Mündung
- * erreicht man vom Höhlenbett nur über das Gleis (offen in docs/todo.md). Seit der Wald-Welt (Freischaltung, Aufgabe 12
- * von #147) ebenso 94 und 571, deren Grotte weit hinaus rückt (`GROTTE_MOVES` in mitwachsen-wald-lage.test.ts)
- */
-const TWO_CORNERS = [221, 186, 657, 94, 571];
-/**
  * Seeds, in denen der Klangstein am Bahnhof Bär nicht näher am Kopf als am anderen Ende steht, seit der Bahnhof am
  * Höhlen-Portalstein liegt (Weltpfade, Schritt 5): Am Kopf biegt dort das Gleis ab oder liegt der Portalstein, der
  * Stein steht am nächsten Feld, das passt (die Regel in `bearStone` gilt weiter)
  */
 const STONE_ASIDE = [4, 6];
-/** Erlaubtes Tempo der Strecke über `TRAIN.pace`: 5 %, in `LONG_RIDE` 10 % */
-const slackOf = (seed: number) => (LONG_RIDE.includes(seed) ? 1.1 : 1.05);
-const key = ([x, y]: Point) => `${x},${y}`;
 /**
- * Tempo und Dauer einer Fahrt über `len` Felder wie `rideTicks` (worlds/fahrt/mitwachsen-ride.ts; Pakete importieren
- * einander nicht, auch ihre Tests nicht): Länge / Tempo, in `TRAIN.ticks` gehalten, nie mehr als 10 % über dem Tempo
- * (dann länger als 20 s, nur in `LONGER` und nie länger als dort gemessen); was nicht passt
+ * Tempo einer Strecke seit #175 Aufgabe D2 (ohne feste Dauer, wie der Traktor; vorher 15–20 s mit Ausnahmen für lange
+ * Linien): Die Fahr-Engine nimmt die sichtbare Länge `seen` mit `TRAIN.pace`; sie ist nie kürzer als der Bogen (in engen
+ * Kurven gestreckt), so fährt der Zug längs des Bogens nie schneller als 8 Felder je s; die Strecke ist im Bogen-Modul
+ * eingetragen und das Gleis darunter (Felder der Strecke liegen auf der Linie)
  */
-function pace(seed: number, len: number): string[] {
-  const [lo, hi] = TRAIN.ticks;
-  const cap = Math.max(hi, Math.ceil(len / (TRAIN.pace! * 1.1)));
-  const t = Math.min(cap, Math.max(lo, Math.round(len / TRAIN.pace!)));
-  const bad = len / t > TRAIN.pace! * slackOf(seed) ? [`${len} Felder in ${t / 10} s`] : [];
-  return t > (LONGER.get(seed) ?? hi) ? [...bad, `${len} Felder: ${t / 10} s`] : bad;
+const key = ([x, y]: Point) => `${x},${y}`;
+function pace(r: RideRoute): string[] {
+  const b = bendFor(r);
+  if (!b || !r.seen) return ['nicht auf dem Bogen'];
+  const bad: string[] = [];
+  if (r.seen.length !== r.path.length) bad.push('seen passt nicht zur Strecke');
+  if (r.seen.at(-1)! < b.curve.length - 1e-6) bad.push(`schneller als das Tempo: ${r.seen.at(-1)} < ${b.curve.length}`);
+  if (r.seen.some((v, i) => i > 0 && v < r.seen![i - 1]!)) bad.push('seen nimmt ab');
+  return bad;
 }
 const step = ([x, y]: Point, l: string): Point => {
   const [dx, dy] = STEPS[LETTERS.indexOf(l)]!;
@@ -157,7 +120,7 @@ function rideWatched(w: World, start: State, dir: Dir): Watched {
   };
   play(TICK); // Tok setzt sich in die Bucht
   play({ type: 'move', dir, fresh: true });
-  for (let i = 0; i < 500 && out.s.ride; i++) {
+  for (let i = 0; i < 1500 && out.s.ride; i++) {
     const now = play(TICK);
     const { work, ride } = out.s;
     if (work && work.to !== Infinity && ride && ride.pos !== cap) out.held = false;
@@ -288,6 +251,42 @@ function build2Ride(w: World): string[] {
 }
 
 type Laid = { cells: Point[]; rails: Rail[]; c: (p: Point) => Cell };
+
+/**
+ * Was am Gleis auf dem Bogen nicht stimmt (#175 Aufgabe D2): Kette ohne Berührung, je Feld Punkte der Mittellinie
+ * (`Rail.spots`, höchstens 0,75 Felder von seiner Mitte) und feine Quader (`Rail.fine`), der Bogen nirgends enger als
+ * `LINE.bend`, gerade (genau durch die Mitten) auf dem Gleis am Bahnsteig von Bahnhof Bär und in der festen Strecke vor
+ * der Tür, Stufen höchstens eins und je `LINE.ramp` Felder
+ */
+function bendFaults(w: World, laid: Laid, seed: number): string[] {
+  const bad: string[] = [];
+  if (!clean(laid.cells)) bad.push('Felder nicht als Kette, doppelt oder sich berührend');
+  laid.cells.forEach((p, i) => {
+    const r = laid.rails[i]!;
+    if (!r.fine?.length) bad.push(`${key(p)} ohne feines Gleis`);
+    if ((r.spots ?? []).some(([x, y]) => Math.hypot(x - p[0], y - p[1]) > 0.75))
+      bad.push(`${key(p)}: Mittellinie daneben`);
+  });
+  const bend = lineBend(w, true);
+  const radius = bend ? tightest(bend.curve) : 0;
+  if (radius < LINE.bend - 1e-9) bad.push(`Bogen ${radius.toFixed(2)} Felder (Seed ${seed})`);
+  const buffer = laid.rails.findIndex((r) => r.part === 'buffer');
+  // ein Bogen aus `roundPath` beginnt höchstens ein Feld vor seiner Ecke: das letzte Feld am Bahnsteig (hinter dem Zug)
+  // und das erste der Bucht dürfen schon in den Bogen gehen
+  const straight = [...laid.cells.slice(0, LINE.bear.long - 1), ...laid.cells.slice(buffer - APPROACH + 2, buffer + 1)];
+  for (const p of straight) {
+    const spots = w.cell(...p).rail?.spots ?? [];
+    const onX = spots.every(([x]) => Math.abs(x - p[0]) < 1e-6);
+    const onY = spots.every(([, y]) => Math.abs(y - p[1]) < 1e-6);
+    if (!onX && !onY) bad.push(`${key(p)}: nicht gerade`);
+  }
+  const hs = laid.cells.map((p) => laid.c(p).h);
+  const changes = hs.flatMap((h, i) => (i > 0 && h !== hs[i - 1] ? [i] : []));
+  if (hs.some((h, i) => i > 0 && Math.abs(h - hs[i - 1]!) > 1)) bad.push('Stufe höher als eins');
+  for (let k = 1; k < changes.length; k++)
+    if (changes[k]! - changes[k - 1]! < LINE.ramp) bad.push(`Stufen bei ${changes[k - 1]} und ${changes[k]}`);
+  return bad.slice(0, 6);
+}
 
 /** Die Linie aus den Feldern der Welt: vom Prellbock in der Bucht zurück bis Bahnhof Bär, dann vorwärts bis zum Ende */
 function lineOf(w: World): Laid {
@@ -505,23 +504,8 @@ describe('Gleis der Höhlenbahn als Boden (Paket der Bahn)', () => {
       expect(bad, `Seed ${seed}`).toEqual([]);
     });
 
-    it(`Seed ${seed}: rechtwinklig, mindestens ${LINE.straight} Felder Gerade zwischen Kurven, Rampen höchstens 1 je ${LINE.ramp}`, () => {
-      const bad: string[] = [];
-      if (!clean(laid.cells)) bad.push('Felder nicht als Kette, doppelt oder sich berührend');
-      const corners: number[] = [];
-      for (let i = 1; i < laid.cells.length - 1; i++) {
-        const [a, b, c] = [laid.cells[i - 1]!, laid.cells[i]!, laid.cells[i + 1]!];
-        if (a[0] - b[0] !== b[0] - c[0] || a[1] - b[1] !== b[1] - c[1]) corners.push(i);
-      }
-      for (let k = 1; k < corners.length; k++)
-        if (corners[k]! - corners[k - 1]! - 1 < LINE.straight)
-          bad.push(`Kurven bei ${corners[k - 1]} und ${corners[k]}`);
-      const hs = laid.cells.map((p) => laid.c(p).h);
-      const changes = hs.flatMap((h, i) => (i > 0 && h !== hs[i - 1] ? [i] : []));
-      if (hs.some((h, i) => i > 0 && Math.abs(h - hs[i - 1]!) > 1)) bad.push('Stufe höher als eins');
-      for (let k = 1; k < changes.length; k++)
-        if (changes[k]! - changes[k - 1]! < LINE.ramp) bad.push(`Stufen bei ${changes[k - 1]} und ${changes[k]}`);
-      expect(bad, `Seed ${seed}`).toEqual([]);
+    it(`Seed ${seed}: auf dem Bogen (#175 D2): Kette ohne Berührung, Bögen nicht enger als ${LINE.bend} Felder (sonst gemessen), Mittellinie über ihren Feldern, gerade am Bahnsteig und in der Bucht, Rampen höchstens 1 je ${LINE.ramp}`, () => {
+      expect(bendFaults(w, laid, seed), `Seed ${seed}`).toEqual([]);
     });
 
     it(`Seed ${seed}: Bahnhof Bär 2 × 7 neben dem Gleis, ${LINE.bear.r.join('–')} Felder vom Bett, ${LINE.bear.angle.join('–')}° neben dem Strahl zum Tor, ${LINE.bear.steps.join('–')} Schritte`, () => {
@@ -665,8 +649,10 @@ describe('Gleis der Höhlenbahn als Boden (Paket der Bahn)', () => {
       if (!platform.some((p) => free.has(key(p)))) bad.push('Bahnsteig nur über das Gleis');
       const steps = stepsTo(w, home.wake, new Set(platform.map(key)));
       if (steps < 12 || steps > 16) bad.push(`${steps} Schritte vom Höhlenbett`);
-      if (!free.has(key(at(0, g.deep))) && !TWO_CORNERS.includes(seed))
-        bad.push('Mündung des Gangs nur über das Gleis');
+      // die Mündung des Gangs: vom Höhlenbett aus zu Fuß erreichbar; seit #175 D2 darf der Weg dorthin über das Gleis
+      // führen (es ist begehbar wie die Rutschspur): Der Bogen kreuzt den Gang an seiner Mündung oft schräg (Seeds 2,
+      // 12, 18, 30 der Stichprobe), wo vorher eine rechtwinklige Kurve an der Wand entlang lief
+      if (!reach(w, home.wake, new Set()).has(key(at(0, g.deep)))) bad.push('Mündung des Gangs nicht erreichbar');
       const portal = [...w.portals.values()].flatMap((p) => [p.gate, p.home]);
       if (laid.cells.some((p) => portal.some((q) => cheb(p, q) <= 2))) bad.push('an einer Plattform');
       if (laid.cells.some((p) => laid.c(p).garden)) bad.push('auf der Mooswiese');
@@ -718,7 +704,7 @@ describe('Gleis der Höhlenbahn als Boden (Paket der Bahn)', () => {
       expect({ seed, ok: !shut || bearInSight(w, shut) }).toEqual({ seed, ok: true });
     });
 
-    it(`Seed ${seed}: Strecke des Zugs (Fahren): bis zum Prellbock bzw. Bahnhof Fledermaus, Wagen auf dem Gleis, Bank auf dem Bahnsteig, jede Fahrt 15–20 s mit höchstens 8 Feldern je Sekunde (Ausnahmen LONG_RIDE, LONGER)`, () => {
+    it(`Seed ${seed}: Strecke des Zugs (Fahren): bis zum Prellbock bzw. Bahnhof Fledermaus, Wagen auf dem Gleis, Bank auf dem Bahnsteig, längs des Bogens nie schneller als 8 Felder je Sekunde, ohne feste Dauer`, () => {
       const bad: string[] = [];
       const ready = { bahn: { built: 2 }, fahrt: { hoehle: { stage: 'bereit' } } };
       const shut = trainRoute(w, { packs: ready, openGates: [] });
@@ -744,14 +730,8 @@ describe('Gleis der Höhlenbahn als Boden (Paket der Bahn)', () => {
         if (w.realm(...open.stops.home) !== 'hoehle') bad.push('nicht bis in die Grotte');
         if (!open.seats.home.some((p) => w.cell(...p).stop === 'hoehle')) bad.push('kein Steinbahnsteig');
       }
-      // Dauer wie `rideTicks` in worlds/fahrt/mitwachsen-ride.ts (Pakete importieren einander nicht, auch ihre Tests
-      // nicht): in `TRAIN.ticks` gehalten (15–20 s). Gemessen (Seeds 1 bis 20, 26 und 30, Bahnhof Bär weg von der
-      // Kamera): bis zum Prellbock 63 bis 91 Felder (gut 4 bis 6 Felder je s), bis Bahnhof Fledermaus 105 bis 173 Felder
-      // (Seed 26, um die Ecke, mit dem umgezogenen Bahnhof Bär, darum in `LONG_RIDE` bis 10 % über dem Tempo, alle
-      // anderen bis 5 %). Über die Seeds 1 bis 140 sind es höchstens 181 Felder (Seed 120, gut 9 je s, schon vor dem Umzug).
-      // Über die Seeds 1 bis 900 mit der Lava-Welt (Aufgabe 12 von #96): Median 138 Felder (vorher 134), länger als 20 s
-      // in 14 Seeds (vorher 10), am längsten 186 mit 264 Felder in 30 s; die Liste in docs/games/lavawelt.md
-      for (const r of [shut, open]) if (r) bad.push(...pace(seed, r.path.length - 1));
+      // ohne feste Dauer (#175 D2, `pace`); gemessene Dauern in docs/games/waldwelt.md (Abschnitt D2)
+      for (const r of [shut, open]) if (r) bad.push(...pace(r));
       expect(bad, `Seed ${seed}`).toEqual([]);
     });
   }

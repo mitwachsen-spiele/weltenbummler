@@ -37,6 +37,19 @@ export const LINE = {
   dig: 1,
   /** Durch einen Teich führt das Gleis auf einem Damm (das Wasser dort wird Gras); jedes Feld Damm kostet so viel mehr */
   dam: 4,
+  /**
+   * Abstand (#175 Aufgabe D2): Ein Feld kostet die Suche so viel mehr, wenn ein Feld, auf dem kein Gleis liegen darf,
+   * so nah ist (Schachbrett): So bleibt innen an jeder Ecke Platz, und das Gleis läuft dort im weiten Bogen
+   */
+  room: [
+    [1, 2],
+    [2, 1],
+  ],
+  /**
+   * So weit (Halbmesser, Felder) soll jeder Bogen des Gleises mindestens sein: Plätze und Trassen mit weiterem Bogen
+   * kommen zuerst; so dreht sich der Zug je Bild höchstens so stark wie der Traktor (Guard „Fahren auf dem Bogen“)
+   */
+  bend: 0.9,
   /** Gesucht wird in einem Rechteck um Anfang und Ende der Strecke, so viele Felder Rand */
   margin: 14,
   /**

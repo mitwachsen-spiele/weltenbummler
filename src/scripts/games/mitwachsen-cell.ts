@@ -237,6 +237,19 @@ export type Lane = { ride: RideId; part: 'open' | 'gang' | 'side' | 'fence'; at?
  * links; zwei, an den Enden eine), `stage` ab welchem Ausbau es liegt (1: Lichtung bis zum Prellbock in der Bucht, 2:
  * durch Tor und Gang in die Grotte), `part` was dort steht: Prellbock am Ende einer Linie (`end`), Prellbock in der Bucht,
  * solange der Ausbau 1 ist (`buffer`), Tunnelportal (`portal`), oben offener Einschnitt (`cut`); `along` wie weit es in
- * seinem Ausbau liegt (0 am Anfang, bei Ausbau 1 an Bahnhof Bär, … 1 am Ende): Beim Bau läuft die Gleiswelle so entlang
+ * seinem Ausbau liegt (0 am Anfang, bei Ausbau 1 an Bahnhof Bär, … 1 am Ende): Beim Bau läuft die Gleiswelle so entlang.
+ * Seit #175 Aufgabe D2 liegt das Gleis auf einem Bogen (gemeinsames Bogen-Modul): `spots` die Punkte der Mittellinie des
+ * Bogens über diesem Feld (Feld-Koordinaten, Mitte eines Felds bei ganzen Zahlen, je ein Achtel Feld, in Reihe der Linie
+ * von Bahnhof Bär an; daraus setzt der Zug seinen Bogen zusammen), `fine` die Quader von Schienen und Schwellen, die dieses
+ * Feld zeichnet, im Raster von einem Achtel Feld (Spalte und Zeile des ersten Texels relativ zur linken oberen Ecke des
+ * Felds, Breite, Tiefe in Texeln, 0 Schwelle, 1 Schiene, in der Grotte über einem Nachbarn anderer Höhe dazu, wie viel
+ * höher; auch über den Rand des Felds, wo die Schwellen hinausragen)
  */
-export type Rail = { to: string; stage: 1 | 2; along?: number; part?: 'end' | 'buffer' | 'portal' | 'cut' };
+export type Rail = {
+  to: string;
+  stage: 1 | 2;
+  along?: number;
+  part?: 'end' | 'buffer' | 'portal' | 'cut';
+  spots?: readonly (readonly [number, number])[];
+  fine?: readonly (readonly [number, number, number, number, 0 | 1, number?])[];
+};

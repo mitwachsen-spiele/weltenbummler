@@ -161,12 +161,11 @@ describe('Bau 2: bei der nächsten Fahrt nach dem Hau-ruck (mitwachsen-build2.ts
     expect(progressOf(gone.s).packs.bahn).toEqual({ built: 2 });
     expect(gone.s.ride!.stopover).toBe('ahead');
     expect(gone.s.work).toEqual({ from: gone.s.tick, to: Infinity });
-    // die Fahrt geht bis Bahnhof Fledermaus, ihr Tempo passt sich an (15–20 s)
+    // die Fahrt geht bis Bahnhof Fledermaus, ihr Tempo passt sich an: ohne feste Dauer, so lange, wie die sichtbare
+    // Länge längs des Bogens mit `pace` braucht (#175 D2)
     const far = trainRoute(W1, gone.s)!;
     expect(W1.realm(...far.stops.home)).toBe('hoehle');
-    expect(gone.s.ride!.speed).toBeCloseTo(
-      (far.path.length - 1) / Math.min(200, Math.max(150, Math.round((far.path.length - 1) / TRAIN.pace!))),
-    );
+    expect(gone.s.ride!.speed).toBeCloseTo(((far.path.length - 1) * TRAIN.pace!) / far.seen!.at(-1)!);
     // im Bild: Der Prellbock steht noch, durch die Tür liegt noch nichts (Fortschritt 0)
     const at = { packs: gone.s.packs, reduced: false, work: 0 };
     expect(sunkOf(at)).toBe(0);

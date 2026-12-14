@@ -1,5 +1,6 @@
 // Aussehen des Gleises – rein, ohne DOM, gleich für 2D und 3D: Quader je Feld mit Gleis (`Cell.rail`): Holzschwellen und
-// graue Schienen, gerade oder in einer rechtwinkligen Kurve, roter Prellbock an den Enden der Linie und, solange der
+// graue Schienen als feines Modell auf dem Bogen des Gleises (seit #175 Aufgabe D2: `Rail.fine` im Raster von einem
+// Achtel Feld, mitwachsen-rail-bend.ts; auch schräg und über den Rand des Felds), roter Prellbock an den Enden der Linie und, solange der
 // Ausbau 1 ist, vor der Tür des Höhlentors; das Tunnelportal aus Stein mit Grasdach und die niedrigen Wände des oben
 // offenen Einschnitts. Was liegt, sagt der Ausbau im Spielstand (`packs.bahn.built`): 0 nichts, 1 die Lichtung bis zum
 // Prellbock, 2 die ganze Linie; solange Tok baut, läuft die Gleiswelle (`railShown`, bei reduzierter Bewegung und in 3D in
@@ -15,12 +16,14 @@ import type { Fine } from '../../../../lib/games/front';
 import type { Cell, Rail } from '../../mitwachsen-cell';
 import type { Box, DecoAt, DrawRails } from '../../mitwachsen-view';
 import { builtOf } from './mitwachsen-built';
+import { TEXEL, railTexels, type Fine as RailFine } from './mitwachsen-rail-bend';
 
 /** Quader in einem Feld, ohne Lage: x, y (nach vorn), z über dem Boden, Breite, Tiefe, Höhe, Seite, oben, Feinheit */
 type Local = readonly [number, number, number, number, number, number, string, string, Fine?];
 
-const [P1, P2, W] = [0.2, 0.71, 0.09]; // Schienen: Abstand vom Rand links und rechts, Breite
 const RAIL_Z = 0.06; // Schienen liegen auf den Schwellen
+/** Höhe einer Schiene über den Schwellen */
+const RAIL_H = 0.07;
 /** Feinheit je Teil des Gleises */
 export const RAIL_FINE = {
   sleeper: { skin: 'holz' },
@@ -28,29 +31,7 @@ export const RAIL_FINE = {
   buffer: { skin: 'lack' },
   grass: { skin: 'blatt' },
 } as const satisfies Record<string, Fine>;
-const sleeper = (y: number): Local => [0.06, y, 0, 0.88, 0.22, RAIL_Z, ...RAIL_COLORS.sleeper, RAIL_FINE.sleeper];
-const rail = (x: number, y: number, d: number): Local => [
-  x,
-  y,
-  RAIL_Z,
-  W,
-  d,
-  0.07,
-  ...RAIL_COLORS.rail,
-  RAIL_FINE.rail,
-];
 
-/** Gerade von oben nach unten */
-const STRAIGHT: readonly Local[] = [sleeper(0.1), sleeper(0.6), rail(P1, 0, 1), rail(P2, 0, 1)];
-/** Kurve von oben nach rechts: die Schienen treffen sich innen bei (P2, P1), außen bei (P1, P2) */
-const CURVE: readonly Local[] = [
-  sleeper(0.06),
-  [0.72, 0.06, 0, 0.22, 0.88, RAIL_Z, ...RAIL_COLORS.sleeper, RAIL_FINE.sleeper],
-  rail(P2, 0, P1 + W),
-  rail(P1, 0, P2 + W),
-  [P2, P1, RAIL_Z, 1 - P2, W, 0.07, ...RAIL_COLORS.rail, RAIL_FINE.rail],
-  [P1, P2, RAIL_Z, 1 - P1, W, 0.07, ...RAIL_COLORS.rail, RAIL_FINE.rail],
-];
 /**
  * Prellbock quer über dem Gleis, `y` seine Vorderkante (nach unten), mit zwei dunklen Puffern zur Strecke hin (oben);
  * `sunk` 0 … 1: so weit ist er schon im Boden versunken (Bau 2), ganz versunken ist er weg
@@ -75,19 +56,15 @@ const buffer = (y: number, sunk = 0): Local[] => {
       : []),
   ];
 };
-/** Ende der Linie, die Strecke kommt von oben: halbe Gerade, dann der Prellbock */
-const END: readonly Local[] = [sleeper(0.1), rail(P1, 0, 0.7), rail(P2, 0, 0.7), ...buffer(0.62)];
-/** Tunnelportal über der Geraden: zwei Pfeiler, Sturz, Grasdach */
+/** Tunnelportal über dem Gleis: zwei Pfeiler, Sturz, Grasdach */
 const PORTAL: readonly Local[] = [
-  ...STRAIGHT,
   [0, 0.3, 0, 0.14, 0.4, 1.5, ...RAIL_COLORS.stone],
   [0.86, 0.3, 0, 0.14, 0.4, 1.5, ...RAIL_COLORS.stone],
   [-0.04, 0.26, 1.5, 1.08, 0.48, 0.28, ...RAIL_COLORS.stone],
   [0, 0.28, 1.78, 1, 0.44, 0.1, ...RAIL_COLORS.grass, RAIL_FINE.grass],
 ];
-/** Einschnitt: niedrige Steinwände links und rechts der Geraden, oben Gras */
+/** Einschnitt: niedrige Steinwände links und rechts des Gleises, oben Gras */
 const CUT: readonly Local[] = [
-  ...STRAIGHT,
   [0, 0, 0, 0.12, 1, 0.4, RAIL_COLORS.stone[0], RAIL_COLORS.grass[1]],
   [0.88, 0, 0, 0.12, 1, 0.4, RAIL_COLORS.stone[0], RAIL_COLORS.grass[1]],
 ];
@@ -101,15 +78,77 @@ function turn(b: Local, k: number): Local {
 }
 /** Vierteldrehungen, die die Richtung oben (`n`) in die Richtung `l` bringen */
 const QUARTER: Readonly<Record<string, number>> = { n: 0, e: 1, s: 2, w: 3 };
+/** Richtung je Buchstabe in Feldern (x nach rechts, y nach unten) */
+const AXIS: Readonly<Record<string, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
 
-/** Form und Drehung eines Stücks aus seinen Richtungen (in beliebiger Reihe) */
-function shape(to: string): [readonly Local[], number] {
-  const set = [...to].sort().join('');
-  if (to.length < 2) return [END, QUARTER[to] ?? 0];
-  if (set === 'ns') return [STRAIGHT, 0];
-  if (set === 'ew') return [STRAIGHT, 1];
-  // Kurven: oben–rechts gedreht
-  return [CURVE, { en: 0, es: 1, sw: 2, nw: 3 }[set] ?? 0];
+const fallbacks = new Map<string, RailFine[]>();
+/**
+ * Feines Gleis eines Felds ohne `Rail.fine` (nur noch Tests und Felder von Hand): die Mittellinie aus den Richtungen
+ * `to`, gerade durch die Mitte oder als Viertelbogen um eine Ecke, im selben Raster (`railTexels`), im Feld beschnitten
+ */
+function fallbackOf(to: string): RailFine[] {
+  const known = fallbacks.get(to);
+  if (known) return known;
+  const [a, b] = [AXIS[to[0] ?? 'n'] ?? AXIS.n!, AXIS[to[1] ?? ''] ?? null];
+  const pts: [number, number][] = [];
+  const n = 8;
+  if (!b || a[0] === -b[0]) {
+    // gerade von der Kante zu `a` durch die Mitte zur Kante gegenüber
+    for (let i = 0; i <= n; i++) pts.push([a[0] * (0.5 - i / n), a[1] * (0.5 - i / n)]);
+  } else {
+    // Viertelbogen um die Ecke zwischen den Kanten zu `a` und `b` (Halbmesser ein halbes Feld)
+    const [cx, cy] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const a0 = Math.atan2(a[1] / 2 - cy, a[0] / 2 - cx);
+    const a1 = Math.atan2(b[1] / 2 - cy, b[0] / 2 - cx);
+    const sweep = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
+    for (let i = 0; i <= n; i++) {
+      const t = a0 + (sweep * i) / n;
+      pts.push([cx + 0.5 * Math.cos(t), cy + 0.5 * Math.sin(t)]);
+    }
+  }
+  const out = railTexels([[0, 0]], [pts], () => 0)[0]!.flatMap((f): RailFine[] => {
+    const [x0, y0] = [Math.max(0, f[0]), Math.max(0, f[1])];
+    const [x1, y1] = [Math.min(8, f[0] + f[2]), Math.min(8, f[1] + f[3])];
+    return x1 > x0 && y1 > y0 ? [[x0, y0, x1 - x0, y1 - y0, f[4]]] : [];
+  });
+  fallbacks.set(to, out);
+  return out;
+}
+
+/**
+ * Quader von Schienen und Schwellen eines Felds aus `Rail.fine` (im Raster `TEXEL`, auf dem Bogen), auf dem Boden des
+ * Felds (Höhe `h`); `keep`: an einem Ende der Linie nur bis ein Fünftel Feld hinter die Mitte (vom Gleis her gesehen,
+ * Richtung `keep` zum Gleis), dahinter steht der Prellbock
+ */
+function fineBoxes(r: Rail, x: number, y: number, h: number, keep?: string): Box[] {
+  const out: Box[] = [];
+  const dir = keep ? AXIS[keep] : undefined;
+  for (const [c, rw, w, d, layer, dz = 0] of r.fine ?? fallbackOf(r.to)) {
+    let [bx, by, bw, bd] = [x + c * TEXEL, y + rw * TEXEL, w * TEXEL, d * TEXEL];
+    if (dir) {
+      // auf der Achse von `dir` beschneiden: übrig bleibt, was höchstens 0,2 hinter der Mitte liegt
+      const [mx, my] = [x + 0.5, y + 0.5];
+      if (dir[0]) {
+        const lo = dir[0] > 0 ? mx - 0.2 : -Infinity;
+        const hi = dir[0] > 0 ? Infinity : mx + 0.2;
+        const [a, b] = [Math.max(bx, lo), Math.min(bx + bw, hi)];
+        if (b - a < 1e-9) continue;
+        [bx, bw] = [a, b - a];
+      } else {
+        const lo = dir[1] > 0 ? my - 0.2 : -Infinity;
+        const hi = dir[1] > 0 ? Infinity : my + 0.2;
+        const [a, b] = [Math.max(by, lo), Math.min(by + bd, hi)];
+        if (b - a < 1e-9) continue;
+        [by, bd] = [a, b - a];
+      }
+    }
+    out.push(
+      layer
+        ? [bx, by, h + dz + RAIL_Z, bw, bd, RAIL_H, ...RAIL_COLORS.rail, undefined, RAIL_FINE.rail]
+        : [bx, by, h + dz, bw, bd, RAIL_Z, ...RAIL_COLORS.sleeper, undefined, RAIL_FINE.sleeper],
+    );
+  }
+  return out;
 }
 
 /**
@@ -163,19 +202,19 @@ export const railBoxes: DrawRails = (c: Cell, x: number, y: number, at) => {
   const r = c.rail;
   if (!r || !railShown(r, at)) return null;
   // Prellbock vor der Tür, solange der Ausbau 1 ist (danach geht es weiter durch die Tür): Ende zur Strecke hin; bei
-  // Bau 2 versinkt er, dann liegt dort eine Gerade (das Gleis durch die Tür kommt mit der Gleiswelle)
+  // Bau 2 versinkt er, dann geht das Gleis dort weiter (das Gleis durch die Tür kommt mit der Gleiswelle)
   const sunk = r.part === 'buffer' ? sunkOf(at) : 0;
   const end = r.part === 'end' || (r.part === 'buffer' && sunk < 1);
-  const to = end ? r.to.slice(0, 1) : r.to;
-  const [form, k] = shape(to);
-  const sinking = end && r.part === 'buffer' && sunk > 0;
-  const stub = [sleeper(0.1), rail(P1, 0, 0.7), rail(P2, 0, 0.7), ...buffer(0.62, sunk)];
-  const own = r.part === 'portal' ? PORTAL : r.part === 'cut' ? CUT : sinking ? stub : form;
-  const q = r.part === 'portal' || r.part === 'cut' ? shape(r.to)[1] : k;
-  return own.map((b): Box => {
-    const [bx, by, bz, w, d, h, side, top, fine] = turn(b, q);
-    return fine
-      ? [x + bx, y + by, c.h + bz, w, d, h, side, top, undefined, fine]
-      : [x + bx, y + by, c.h + bz, w, d, h, side, top];
-  });
+  const k = QUARTER[r.to[0] ?? 'n'] ?? 0; // die Strecke kommt von `to[0]`
+  const extra = r.part === 'portal' ? PORTAL : r.part === 'cut' ? CUT : end ? buffer(0.62, sunk) : [];
+  const q = r.part === 'portal' || r.part === 'cut' ? (QUARTER[r.to[1] ?? r.to[0] ?? 'n'] ?? 0) % 2 : k;
+  return [
+    ...fineBoxes(r, x, y, c.h, end ? r.to[0] : undefined),
+    ...extra.map((b): Box => {
+      const [bx, by, bz, w, d, h, side, top, fine] = turn(b, q);
+      return fine
+        ? [x + bx, y + by, c.h + bz, w, d, h, side, top, undefined, fine]
+        : [x + bx, y + by, c.h + bz, w, d, h, side, top];
+    }),
+  ];
 };

@@ -5,6 +5,7 @@
 // Teil des Pakets der Bahn.
 // Spezifikation: docs/specs/mitwachsen.md („Tok und die Bahn“, Fahren)
 
+import { roundPath, spreadArcs, type Curve, type Spot } from '../../../../lib/games/curve';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import type { World } from '../../mitwachsen-world';
@@ -52,4 +53,69 @@ export function lineOf(world: World, far: boolean): Point[] {
   }
   byFar.set(far, line);
   return line;
+}
+
+/**
+ * So weit (Felder) rundet der Bogen des Zugs die Ecken zwischen den Punkten der Mittellinie (`Rail.spots`, je ein Achtel
+ * Feld): weiter als jeder Bogen des Gleises, so teilen sich je zwei Nachbarn das Stück zwischen ihnen und der Bogen
+ * folgt dem gelegten genau (auf einer Geraden bleibt er gerade)
+ */
+const SPOT_ROUND = 50;
+
+/**
+ * Der Bogen des Gleises (#175 Aufgabe D2, gemeinsames Bogen-Modul): `curve` von Bahnhof Bär an, `back` derselbe Bogen
+ * vom anderen Ende her (beide aus `roundPath`), `arcs` je Feld der Linie (`lineOf`) die Stelle auf `curve` (wie
+ * `cellsAlong`: die Mitte der Strecke über dem Feld, sanft gemittelt)
+ */
+export type LineBend = { curve: Curve; back: Curve; arcs: number[] };
+
+const bends = new WeakMap<World, Map<boolean, LineBend | null>>();
+/**
+ * Der Bogen der Linie bis zum Prellbock (`far` false) oder bis hinter Bahnhof Fledermaus (je Welt einmal), zusammengesetzt
+ * aus den Punkten der Mittellinie je Feld (`Rail.spots`, die das Paket beim Legen schreibt); null ohne Gleis
+ */
+export function lineBend(world: World, far: boolean): LineBend | null {
+  let byFar = bends.get(world);
+  if (!byFar) bends.set(world, (byFar = new Map<boolean, LineBend | null>()));
+  if (byFar.has(far)) return byFar.get(far)!;
+  const line = lineOf(world, far);
+  const pts: Spot[] = [];
+  const spans: [number, number][] = [];
+  let s = 0;
+  line.forEach((p, i) => {
+    let spots = world.cell(...p).rail?.spots ?? [p];
+    // am Ende der Linie (der Prellbock in der Bucht bei Ausbau 2): nur bis zur Mitte des Felds
+    if (i === line.length - 1) {
+      const k = spots.findIndex((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-6);
+      if (k >= 0) spots = spots.slice(0, k + 1);
+    }
+    const from = s;
+    for (const q of spots) {
+      const last = pts.at(-1);
+      if (last) {
+        const d = Math.hypot(q[0] - last[0], q[1] - last[1]);
+        if (d < 1e-6) continue;
+        s += d;
+      }
+      pts.push(q);
+    }
+    spans.push([from, s]);
+  });
+  if (pts.length < 2) {
+    byFar.set(far, null);
+    return null;
+  }
+  const curve = roundPath(pts, SPOT_ROUND);
+  const back = roundPath([...pts].reverse(), SPOT_ROUND);
+  const k = curve.length / Math.max(1e-9, s); // Sehnen gegen Bogen: gleicht die Stellen an die Länge an
+  const found = {
+    curve,
+    back,
+    arcs: spreadArcs(
+      spans.map(([a, b]) => [a * k, b * k]),
+      curve.length,
+    ),
+  };
+  byFar.set(far, found);
+  return found;
 }

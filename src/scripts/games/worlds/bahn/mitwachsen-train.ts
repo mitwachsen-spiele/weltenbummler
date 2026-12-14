@@ -25,11 +25,26 @@ import type { End, RideEvents, RideRoute, Rider, Vehicle } from '../../mitwachse
 import { standHeight, type World } from '../../mitwachsen-world';
 import { builtOf } from './mitwachsen-built';
 import { key } from './mitwachsen-ground';
-import { CARS, SEAT, TRAIN, lineOf } from './mitwachsen-train-line';
+import { CARS, SEAT, TRAIN, lineBend, lineOf } from './mitwachsen-train-line';
+import { CAR } from '../../../../data/games/worlds/bahn/mitwachsen-train-model';
+import { SLOW_WIDTH, paced, rememberBend, sharpAt } from '../../../../lib/games/bend';
 import { arrive2, depart2, hold2, onward2 } from './mitwachsen-build2';
 import { batPlatform, bearPlatform, exitsOf } from './mitwachsen-platform';
 
-export { CARS, SEAT, TRAIN, bearEnd, lineOf } from './mitwachsen-train-line';
+export { CARS, SEAT, TRAIN, bearEnd, lineBend, lineOf } from './mitwachsen-train-line';
+/**
+ * So weit (Felder längs des Bogens) fahren Lok und letzter Wagen vor und hinter dem Sitz (ein Wagen und eine Lücke): Dreht
+ * die Lok in eine Kurve, fährt der Zug schon langsam (`paced`, `sharpAt` im Bogen-Modul, #175 Aufgabe D2)
+ */
+export const TRAIN_HITCH = CAR + 0.1;
+/**
+ * Kurven mindestens so weit (Halbmesser, Felder) fährt er ohne Langsamer an engen Stellen (`sharpAt`): Bis dorthin hält
+ * schon das Tempo je Feld (`paced`, höchstens halb so schnell) die Drehung je Bild unter `TURN`; erst engere Bögen
+ * brauchen das weiche Langsamer. Der Traktor nimmt `WIDE` (4), so kröche der Zug durch jeden weiten Bogen des Gleises
+ */
+export const TRAIN_WIDE = 2;
+/** Über so viele Felder fährt er sanft an und hält sanft (`RideRoute.ease`), wie der Traktor */
+export const TRAIN_EASE = 5;
 /** So viele Felder vor dem Sitz müssen frei sein: die Wagen davor und zwei Felder */
 export const AHEAD = CARS - 1 - SEAT + 2;
 /** So viele Warteplätze hat jeder Halt (die Bank auf dem Bahnsteig, in der Bucht neben dem Gleis) */
@@ -93,7 +108,14 @@ function build(world: World, far: boolean): RideRoute | null {
   );
   const home = path[0]!,
     out = path.at(-1)!;
-  return {
+  // der Bogen der Strecke (#175 D2): derselbe wie das Gleis, vom Halt in der Welt her; je Feld der Strecke die Stelle
+  const bend = lineBend(world, far);
+  if (!bend) return null;
+  const curve = bend.back;
+  const arcs = path.map((_, p) => curve.length - bend.arcs[n - 1 - SEAT - p]!);
+  const slow = sharpAt(curve, arcs, TRAIN_HITCH, TRAIN_WIDE);
+  const seen = paced(curve, arcs, slow, TRAIN_HITCH);
+  const r: RideRoute = {
     path,
     stops: { home, out },
     shed: [],
@@ -102,7 +124,12 @@ function build(world: World, far: boolean): RideRoute | null {
     cars: { home: line.slice(n - CARS), out: line.slice(0, CARS) },
     ahead: AHEAD,
     dark,
+    ease: TRAIN_EASE,
+    seen, // Dauer und Tempo je Feld aus dem Bogen: im Bild gleichmäßig, in engen Kurven langsamer (`paced`)
+    ...(slow.length && { slow: { at: slow, width: SLOW_WIDTH } }),
+    both: true, // langsam in jeder engen Kurve, hin wie zurück
   };
+  return rememberBend(r, { curve, arcs });
 }
 
 /** Fährt die Figur gerade im Zug durch den Tunnel (Tunnelportal, Einschnitt, Gang)? */

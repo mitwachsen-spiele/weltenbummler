@@ -175,11 +175,14 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     pennant: 'flocke',
     out: 'fest',
   },
-  // Höhlenbahn: kleine Lok mit zwei Wagen in Lila und Silber; Pfiff A5 → C6 (Ding-Dong E5–C5 an den Türen)
+  // Höhlenbahn: kleine Lok mit zwei Wagen in Lila und Silber; Pfiff A5 → C6 (Ding-Dong E5–C5 an den Türen). Seit #175
+  // Aufgabe D2 auf dem gemeinsamen Bogen-Modul wie der Traktor: ohne feste Dauer (vorher 15–20 s, das zwang die kurze
+  // Strecke bis zum Prellbock auf halbes Tempo), mit `pace` und sanftem An- und Abfahren, langsamer in engen Kurven;
+  // `ticks` halten nur Ausreißer
   {
     id: 'hoehle',
     gate: 'hoehle',
-    ticks: [150, 200],
+    ticks: [20, 450],
     pace: 0.8,
     signal: [880, 1046.5],
     color: '#a07cff',
