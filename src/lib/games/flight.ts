@@ -37,6 +37,13 @@ export function flightPath(points: readonly Spot[], hover = 0): [number, number]
   return out;
 }
 
+/**
+ * So weit dreht der Kurs im Bild höchstens (Bogenmaß je Feld): Kehrt die Strecke um, wendet er in drei Feldern. Eine
+ * Quelle für die Grenze, die der gerade Flug am Wolkentor (`kinked` in worlds/wolken/mitwachsen-flight-way.ts,
+ * `SWING / 4` je Viertelfeld) und der Test der Flüge (worlds/wolken/mitwachsen-glide.test.ts) teilen
+ */
+export const SWING = Math.PI / 3;
+
 /** So hoch wölbt sich der Bogen in der Mitte des Flugs über die Reisehöhe (in Feldhöhen) */
 export const ARC = 1;
 /** So viele Feldhöhen fliegt es mindestens über dem höchsten Feld unter der Strecke */

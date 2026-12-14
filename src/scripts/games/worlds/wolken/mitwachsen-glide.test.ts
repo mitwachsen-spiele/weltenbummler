@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { tryWolken } from '../../../../data/games/mitwachsen-live';
 import type { RegionId } from '../../../../data/games/mitwachsen';
-import { wrap } from '../../../../lib/games/flight';
+import { SWING, wrap } from '../../../../lib/games/flight';
 import type { RideRoute } from '../../mitwachsen-rider';
 import type { World } from '../../mitwachsen-world';
 import { BAHN_PACK, BUILT, EIS_PACK, HOEHLE_PACK, WOLKEN_PACK, seedRange, seedsFor, worldOf } from '../../test-worlds';
@@ -23,12 +23,6 @@ const SEEDS = seedsFor(
   [1, 48, 657, 107, 62, 26, 313, 42, 221],
 );
 const BEDS: readonly RegionId[] = ['lichtung', 'eis', 'hoehle', 'wolken'];
-
-/**
- * So weit (Bogenmaß je Feld) dreht der Kurs im Bild höchstens: Kehrt die Strecke um, wendet er in drei Feldern (früher
- * `SWING` des Flug-Mittels in flight.ts, #65; seit #175 D7 nur noch die Grenze dieses Tests)
- */
-const SWING = Math.PI / 3;
 
 beforeEach(() => tryWolken());
 afterEach(() => tryWolken(false));
