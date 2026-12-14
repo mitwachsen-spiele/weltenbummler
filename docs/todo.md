@@ -25,6 +25,13 @@
   - [ ] E1 am Gerät ansehen: Bremsen für die enge Kurve vor dem Bahnsteig bleibt bis #188
   - [x] E2 Portale abbauen: Plattformen einer offenen, mit ihrem Fahrzeug verbundenen Welt (`Vehicle.links`) werden abgebaut, wenn die Figur zu Fuß 6 Felder nah ist, eine zur Zeit, gespeichert (`razed`); Tier der Welt trägt die Steine weg und winkt, Blumen in den Farben der Welt, reduziert ausblenden, ein sanfter Zweiklang; Lichtung und Gegenstück in Eis- und Wolkenwelt, der stille See der Grotte bleibt (`docs/games/waldwelt.md`, Aufgabe E2)
   - [ ] E2 am Gerät ansehen: Szene gut zu sehen? Abbau oft gleich am Morgen am Lichtungsbett; Abstand, Tiere und Blumen sind Vorschläge
+- [ ] Spuren wirklich rund (#188):
+  - [ ] F1 Spuren zuerst, die Welt passt sich an (`docs/games/waldwelt.md`, Aufgabe F1): `ROUND` 3 und `ROUND_NARROW` 2 im Bogen-Modul; rund sind Regenbogenrutsche (3,57), Obsidianrutsche (4,17), Rodelreifen (2,88), Baumrutsche (3,74) und das Seil der Eichelgondel (5,69); die Schneeraupe ist runder (0,42 → 1,31, Median 2,44)
+  - [ ] aus F1 offen: Höhlenbahn (0,94: enge Ecke zwischen zwei festen Stücken, Bahnsteig und Vorlauf der Bucht bzw. Gang und Bahnsteig; die Trasse muss feste Stücke etwa vier Felder gerade verlassen, Bahnsteig oder Vorlauf drehen oder verschieben sich, Linie aus Geraden und Bögen mit Rampen über die Naht Lichtung–Grotte)
+  - [ ] aus F1 offen: Grubenbahn (0,78: rechtwinklig im Glitzergang von einem Feld Breite; der Fels muss an jeder Ecke weichen)
+  - [ ] aus F1 offen: Schlitten (0,49: Haken kurz vor dem Halt im Kessel, Busch oder Fels gleich hinter der Tür auf der Lichtung; die Lichtung bleibt mit und ohne Paket gleich, dort darf die Welt bisher nicht rücken)
+  - [ ] aus F1 offen: Schneeraupe am schmalen Ende der Ellipse und wo die Runde Seen, Rodelberg oder Kristallen rechtwinklig ausweicht (36 von 59 Seeds unter 3)
+  - [ ] F2 Feinteile glatt, F3 Guard
 - [ ] Offen aus #175, gesammelt in #189 (Frage an den Vater aus D6, Rest am Gerät ansehen):
   - [ ] aus D2: In 43 von 888 Seeds mit Gleis passt die Trasse nur mit engem Bogen (0,34–0,35 Felder, in 7 davon nur in der Grotte; Liste in `docs/games/waldwelt.md`, Aufgabe D2, Durchsicht). Dort dreht der Zug je Bild bis 0,28 (Guard-Grenze 0,12, der Guard prüft nur Seeds 1–20 und die Regressions-Seeds). Ein tieferes Langsamer nur dort (ausprobiert) brachte 0,13–0,16 und machte die Fahrten dort 10–25 s länger; besser wäre eine Trasse mit weiterem Bogen in diesen Seeds
   - [ ] aus D3: in 6 von 300 Seeds zwei Tore hintereinander an einem Ende (je mit eigenem Tor im Bild, vorher 26 Seeds mit unsichtbarem zweiten Feld)
