@@ -1,9 +1,9 @@
 // Flugstrecken (Spike der Wolkenwelt, docs/games/wolkenwelt.md, Abschnitt „Spike“) – rein, generisch, läuft im Browser:
-// der Feldweg eines Flugs durch Wegpunkte (`flightPath`) und seine Höhe im Bild als Funktion des Fortschritts
-// (`flightZ`, `flightTop`), seit #65 dazu das glatte Bild darüber (`smoothAt`, `courses`, `yawAt`, `bankAt`, `faces`).
-// Die Regeln sehen nur die Felder (die Figur sitzt logisch auf dem Feld unter dem Drachen), Höhe und glatte Kurve kennt
-// nur das Bild. Genutzt von Glitzi, den Trage-Wölkchen und der Glitzerblase. Die Blickrichtung in 2D (`faces`, `faceAt`,
-// `wrap`, `PER`) steht in facing.ts, die glatte Fahrt auf Feldwegen in track.ts (beide ohne den Rest dieser Datei).
+// der Feldweg eines Flugs durch Wegpunkte (`flightPath`, die Treppe, die das Bogen-Modul bend.ts glättet), seine Höhe im
+// Bild als Funktion des Fortschritts (`flightZ`, `flightTop`) und Kurs und Neigung aus Proben des Kurses (`yawAt`,
+// `bankAt`). Die Regeln sehen nur die Felder, Höhe und Bogen kennt nur das Bild. Die Blickrichtung in 2D (`faces`,
+// `faceAt`, `wrap`, `PER`) steht in facing.ts. Das frühere Flug-Mittel über den Feldweg (`smoothAt`, `courseAt`,
+// `courses`, #65) ist seit #175 Aufgabe D7 entfernt: Alle Flüge fahren auf dem gemeinsamen Bogen-Modul (bend.ts).
 
 import { PER, wrap } from './facing';
 
@@ -69,122 +69,17 @@ export function flightZ(
   return top + (mid > 0 ? ARC * Math.sin((Math.PI * (p - up)) / mid) : 0);
 }
 
-// Glattes Bild eines Flugs (#65): Die Regeln fahren Feld für Feld (`flightPath`, je Schritt 90°), das Bild folgt einer
-// weichen Kurve durch dieselben Felder, über denselben Fortschritt. Nur das Bild wird glatt; Felder, Tempo und Dauer
-// bleiben.
+// Kurs und Neigung im Bild eines Flugs (#65, seit #175 D6 aus dem Bogen der Strecke): Die Regeln sehen die Felder unter
+// dem Bogen, das Bild liest Kurs und Neigung aus Proben des Kurses längs des Bogens.
 
-/**
- * So weit (Felder längs der Strecke) mittelt das Bild je Seite, in zwei Stufen: erst über zwei Felder (das glättet jede
- * Treppe 1:1 ganz), dann noch einmal über `REACH` Felder (Ecken und flache Treppen)
- */
-export const REACH = 1.5;
 /** So weit neigt sich ein Flieger höchstens in die Kurve (Bogenmaß, nur 3D), so stark je Drehung pro Feld */
 export const BANK = 0.35;
 const LEAN = 0.6;
-/** Proben der zweiten Stufe des Mittels */
-const TAPS = 8;
-
-type XY = readonly [number, number];
 
 /**
- * Punkt bei Fortschritt `s` auf dem Feldweg, linear zwischen den Feldern; jenseits der Enden am Ende gespiegelt
- * fortgesetzt (Punktspiegelung): So bleibt ein symmetrisches Mittel an Start und Ziel genau auf dem Feld
+ * Kurs bei Fortschritt `p` aus Proben des Kurses (`PER` je Feld, aus dem Bogen der Strecke, etwa `glide` in
+ * mitwachsen-glide.ts), zwischen den Proben stufenlos; ohne Proben Süden
  */
-function lerp(path: readonly Spot[], s: number): XY {
-  const len = path.length - 1;
-  if (s < 0) {
-    const [p, q] = [path[0]!, lerp(path, Math.min(len, -s))];
-    return [2 * p[0] - q[0], 2 * p[1] - q[1]];
-  }
-  if (s > len) {
-    const [p, q] = [path[len]!, lerp(path, Math.max(0, 2 * len - s))];
-    return [2 * p[0] - q[0], 2 * p[1] - q[1]];
-  }
-  const i = Math.min(Math.floor(s), len - 1);
-  const [a, b] = [path[i]!, path[i + 1]!];
-  const f = s - i;
-  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
-}
-
-/** Mittel des Feldwegs über den Fortschritt `a` … `b`, genau (je ganzes Feld linear, zählt seine Mitte) */
-function mean(path: readonly Spot[], a: number, b: number): XY {
-  let [sx, sy] = [0, 0];
-  for (let i = Math.floor(a); i < b; i++) {
-    const [u, v] = [Math.max(a, i), Math.min(b, i + 1)];
-    if (v <= u) continue;
-    const [x, y] = lerp(path, (u + v) / 2);
-    sx += x * (v - u);
-    sy += y * (v - u);
-  }
-  return [sx / (b - a), sy / (b - a)];
-}
-
-/**
- * Glatte Bildposition bei Fortschritt `p` (0 … Länge, außerhalb am nächsten Ende): das Mittel des Feldwegs über zwei
- * Felder, davon noch einmal das Mittel bis `reach` Felder vor und zurück. Start und Ziel liegen genau auf ihren Feldern.
- * Ohne Weg [0, 0]
- */
-export function smoothAt(path: readonly Spot[], p: number, reach = REACH): XY {
-  const len = path.length - 1;
-  if (len < 0) return [0, 0];
-  if (len === 0) return path[0]!;
-  if (p <= 0) return path[0]!;
-  if (p >= len) return path[len]!;
-  let [x, y] = [0, 0];
-  for (let k = 0; k < TAPS; k++) {
-    const c = p + reach * (((k + 0.5) / TAPS) * 2 - 1);
-    const [mx, my] = mean(path, c - 1, c + 1);
-    x += mx / TAPS;
-    y += my / TAPS;
-  }
-  return [x, y];
-}
-
-/**
- * Kurs bei Fortschritt `p`: Winkel der glatten Bewegung (`Math.atan2(dy, dx)`, Felder: x nach Osten, y nach Süden). Wo
- * sie still steht (senkrechter Aufstieg), der Kurs der nächsten Bewegung voraus, sonst der letzten; ohne Bewegung Süden
- */
-export function courseAt(path: readonly Spot[], p: number, reach = REACH): number {
-  const len = path.length - 1;
-  const d = 0.05;
-  const dir = (a: number, b: number) => {
-    const [[x0, y0], [x1, y1]] = [smoothAt(path, a, reach), smoothAt(path, b, reach)];
-    return Math.hypot(x1 - x0, y1 - y0) > 1e-6 ? Math.atan2(y1 - y0, x1 - x0) : undefined;
-  };
-  const q = Math.max(0, Math.min(len, p));
-  const here = dir(Math.max(0, q - d), Math.min(len, q + d));
-  if (here !== undefined) return here;
-  for (let s = q; s < len; s += 0.5) {
-    const a = dir(s, Math.min(len, s + 0.5));
-    if (a !== undefined) return a;
-  }
-  for (let s = q; s > 0; s -= 0.5) {
-    const a = dir(Math.max(0, s - 0.5), s);
-    if (a !== undefined) return a;
-  }
-  return Math.PI / 2;
-}
-
-/** So schnell dreht der Kurs höchstens (Bogenmaß je Feld): Kehrt die Strecke um, wendet er in drei Feldern */
-export const SWING = Math.PI / 3;
-
-/**
- * Kurs längs des Wegs, `PER` Proben je Feld (`yawAt` liest sie): der Kurs der glatten Bewegung (`courseAt`), sanft
- * nachgeführt, höchstens `SWING` je Feld (so wendet er auch dort, wo die Strecke umkehrt, statt umzuspringen)
- */
-export function courses(path: readonly Spot[], reach = REACH): number[] {
-  const len = Math.max(0, path.length - 1);
-  const out: number[] = [];
-  let cur = courseAt(path, 0, reach);
-  for (let k = 0; k <= len * PER; k++) {
-    const d = wrap(courseAt(path, k / PER, reach) - cur);
-    cur = wrap(cur + Math.max(-SWING / PER, Math.min(SWING / PER, d)));
-    out.push(cur);
-  }
-  return out;
-}
-
-/** Kurs bei Fortschritt `p` aus `courses`, zwischen den Proben stufenlos; ohne Proben Süden */
 export function yawAt(c: readonly number[], p: number): number {
   const s = Math.max(0, Math.min(c.length - 1, p * PER));
   const i = Math.floor(s);

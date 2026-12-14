@@ -1,6 +1,6 @@
 // Blickrichtung in 2D zu einem stufenlosen Kurs (#65, #75) – rein, generisch, läuft im Browser: die Hauptrichtung mit
-// Hysterese, so wechselt sie auf schrägen Strecken nicht hin und her. Genutzt vom glatten Fliegen (flight.ts) und von der
-// glatten Fahrt (track.ts); eine eigene Datei, damit die Fahrzeuge die Flugkurve nicht mitladen.
+// Hysterese, so wechselt sie auf schrägen Strecken nicht hin und her. Genutzt vom Bild jeder Fahrt auf dem Bogen (Proben
+// des Kurses längs des Bogens) und von Feld für Feld (track.ts); eine eigene Datei, damit die Fahrzeuge nur das laden.
 
 import type { Dir } from './front';
 
@@ -9,7 +9,7 @@ export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** 2D wechselt die Blickrichtung erst so weit (Bogenmaß) jenseits der Diagonale: kein Hin und Her auf schrägen Strecken */
 export const HYST = Math.PI / 9;
-/** Proben des Kurses je Feld (`faces`, `faceAt`, `courses` in flight.ts) */
+/** Proben des Kurses je Feld (`faces`, `faceAt`, `yawAt` in flight.ts) */
 export const PER = 4;
 
 const AXES: Record<Dir, number> = { e: 0, s: Math.PI / 2, w: Math.PI, n: -Math.PI / 2 };
@@ -27,7 +27,7 @@ export const faceFrom = (cur: Dir, a: number, hyst = HYST): Dir =>
 export const axisOf = (d: Dir): number => AXES[d];
 
 /**
- * Blickrichtung in 2D zu den Proben des Kurses (`courses`, `faceAt` liest sie): die Hauptrichtung, aber gewechselt wird
+ * Blickrichtung in 2D zu den Proben des Kurses (`PER` je Feld, `faceAt` liest sie): die Hauptrichtung, aber gewechselt wird
  * erst, wenn der Kurs mehr als 45° + `hyst` von der bisherigen abweicht (Hysterese)
  */
 export function faces(c: readonly number[], hyst = HYST): Dir[] {

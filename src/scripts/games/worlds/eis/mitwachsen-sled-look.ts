@@ -13,7 +13,7 @@ import { bendFor } from '../../../../lib/games/bend';
 import { BAND_TEXEL, bandTexels, type BandBox, type Strip } from '../../../../lib/games/band-fine';
 import { heightUnder, poseOnBend } from '../../../../lib/games/bend-pose';
 import type { Dir, Part } from '../../../../lib/games/front';
-import { SOFT, rollAt } from '../../../../lib/games/track';
+import { rollAt } from '../../../../lib/games/track';
 import { REINDEER, postParts, sledParts } from '../../../../data/games/worlds/eis/mitwachsen-sled-models';
 import { dirTo } from '../../mitwachsen-free';
 import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
@@ -56,16 +56,15 @@ const heightAt = (state: State, world: World) => (x: number, y: number) =>
  * Schlitten und Rentier bei Fortschritt `p` der Fahrt zum Ende `ride.to`, genau auf dem Bogen der Strecke (#175 Aufgabe
  * D4: dem gemeinsamen Bogen-Modul, `poseOnBend`): der Schlitten dort, das Rentier `SLED_HITCH` Felder voraus (über das
  * Ende hinaus geradeaus weiter: dort läuft es aus, wenn der Schlitten ankommt), Kurs stufenlos (nicht bei reduzierter
- * Bewegung), Blick in 2D mit Hysterese, Höhe aus dem Boden darunter (`heightUnder`, weich über Stufen). Ohne Bogen (gibt es nicht) glatt durch die Felder wie früher (`rollAt`)
+ * Bewegung), Blick in 2D mit Hysterese, Höhe aus dem Boden darunter (`heightUnder`, weich über Stufen). Ohne Bogen (gibt es nicht) von Feld zu Feld (`rollAt`)
  */
 function along(r: Route, ride: Pick<Ride, 'to'>, p: number, h: (x: number, y: number) => number, reduced: boolean) {
   const back = ride.to !== 'out';
   const b = bendFor(r);
   const spot = (ahead: number): Spot => {
     if (!b) {
-      const roll = rollAt(r.path, p + ahead, { back, width: SOFT, reduced });
-      const z = heightUnder(h, roll.x, roll.y);
-      return { x: roll.x, y: roll.y, z, dir: roll.dir, ...(roll.yaw !== undefined && { yaw: roll.yaw }) };
+      const roll = rollAt(r.path, p + ahead, { back });
+      return { x: roll.x, y: roll.y, z: heightUnder(h, roll.x, roll.y), dir: roll.dir };
     }
     const q = poseOnBend(b, p, back, ahead);
     return { x: q.x, y: q.y, z: heightUnder(h, q.x, q.y), dir: q.dir, ...(!reduced && { yaw: q.yaw }) };

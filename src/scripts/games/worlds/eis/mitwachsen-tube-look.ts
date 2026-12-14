@@ -10,7 +10,7 @@ import { BAND_TEXEL, bandTexels, type Strip } from '../../../../lib/games/band-f
 import { bendFor } from '../../../../lib/games/bend';
 import { heightUnder, poseOnBend } from '../../../../lib/games/bend-pose';
 import type { Dir } from '../../../../lib/games/front';
-import { rollAt } from '../../../../lib/games/track';
+import { rollAt, type Roll } from '../../../../lib/games/track';
 import { HILL_FLAG, TUBE_COLORS, tubeParts } from '../../../../data/games/worlds/eis/mitwachsen-tube-model';
 import type { Cell } from '../../mitwachsen-cell';
 import type { RideEvent } from '../../mitwachsen-pack-types';
@@ -49,7 +49,7 @@ function along(r: RideRoute, p: number, world: World, reduced: boolean, riding: 
   const q = Math.max(0, Math.min(len, p));
   const h = (x: number, y: number) => world.cell(x, y).h;
   const b = bendFor(r);
-  const pose = b ? poseOnBend(b, q) : rollAt(r.path, q, { reduced: true });
+  const pose: Roll & { yaw?: number } = b ? poseOnBend(b, q) : rollAt(r.path, q);
   const z = heightUnder(h, pose.x, pose.y);
   if (!riding) return { x: pose.x, y: pose.y, z, dir: 's' };
   return { x: pose.x, y: pose.y, z, dir: pose.dir, ...(!reduced && pose.yaw !== undefined && { yaw: pose.yaw }) };
