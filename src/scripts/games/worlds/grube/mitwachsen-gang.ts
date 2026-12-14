@@ -25,6 +25,12 @@ export const PASS_REACH = 2;
  */
 export type Gang = {
   gates: { in: number; out: number };
+  /**
+   * Jedes Klingeltor auf der Runde mit seinem Index und Ende, in Reihe der Strecke: meist genau `gates.in` und
+   * `gates.out`; quert das Gleis an einem Ende selten zwei Felder der Schranke (`GATE_TIGHT`, mitwachsen-funkel.ts),
+   * steht auch auf dem zweiten ein Tor, damit kein fester Platz unsichtbar bleibt
+   */
+  bodies: readonly { i: number; end: 'in' | 'out' }[];
   mid: number;
   fall?: Point;
   crystals: readonly { at: Point; i: number }[];
@@ -72,7 +78,11 @@ export function gangOf(world: World, r: RideRoute): Gang | undefined {
 
 function build(world: World, r: RideRoute): Gang | null {
   const len = r.path.length - 1;
-  const at = (gate: 'in' | 'out') => r.path.slice(0, len).findIndex((p) => world.cell(...p).chimeGate === gate);
+  const bodies = r.path.slice(0, len).flatMap((p, i) => {
+    const end = world.cell(...p).chimeGate;
+    return end ? [{ i, end }] : [];
+  });
+  const at = (gate: 'in' | 'out') => bodies.find((b) => b.end === gate)?.i ?? -1;
   const [i, o] = [at('in'), at('out')];
   if (i < 0 || o <= i) return null;
   const mid = Math.round((i + o) / 2);
@@ -91,7 +101,7 @@ function build(world: World, r: RideRoute): Gang | null {
       crystals.push({ at: q, i: k });
     }
   }
-  return { gates: { in: i, out: o }, mid, ...(fall && { fall }), crystals, frames: [0, i, mid, o] };
+  return { gates: { in: i, out: o }, bodies, mid, ...(fall && { fall }), crystals, frames: [0, i, mid, o] };
 }
 
 /** Ist der Sitz bei Fortschritt `p` im Gang (zwischen den Toren, beide mitgezählt)? */

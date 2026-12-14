@@ -11,7 +11,7 @@ import type { PackEvent } from '../../mitwachsen-pack-types';
 import { RIDE_FOOT, footOf, type RideAt } from '../../mitwachsen-ride-view';
 import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import type { Scored } from '../../sfx';
-import { DUG, FAHRT_PACK, GRUBE_PACK, HOEHLE_PACK, worldOf } from '../../test-worlds';
+import { DUG, FAHRT_PACK, GRUBE_PACK, HOEHLE_PACK, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { funkelRoute, ringGate } from './mitwachsen-funkel';
 import { funkelBodies, funkelScores } from './mitwachsen-funkel-look';
 import { CRYSTAL_EVERY, GLOW_REACH, frameOf, gangOf, glitter, inGang } from './mitwachsen-gang';
@@ -226,6 +226,44 @@ describe('Körper am Glitzergang', () => {
     const [a, n] = [route.path[gang.gates.in]!, route.path[gang.gates.in + 1]!];
     expect(DIRS[gate.dir]).toEqual([n[0] - a[0], n[1] - a[1]]);
     expect(all.find((b) => b.id === 'grube-tor:in:scheibe')!.dir).toBe('s');
+  });
+
+  /**
+   * Seeds, in denen das Gleis an einem Ende zwei Felder der Schranke quert (#175 D3, Review): Nur dort ginge es sonst
+   * nur mit engem Bogen (`GATE_TIGHT` in mitwachsen-funkel.ts); gemessen über Seeds 1–300. Daneben drei Seeds, die vor
+   * der Regel zwei Felder querten und jetzt eins
+   */
+  const DOUBLE = [82, 142, 173, 195, 221, 284];
+  const NOW_ONE = [12, 26, 56];
+
+  it('jedes Klingeltor hat ein Tor im Bild: je Ende ein Feld der Schranke, nur in wenigen Seeds zwei, jedes mit eigenem Tor (kein unsichtbar fester Platz)', () => {
+    const out: string[] = [];
+    for (const seed of [...seedsFor(seedRange(1, 20)), ...DOUBLE, ...NOW_ONE]) {
+      const w = worldOf(seed, [HOEHLE_PACK, GRUBE_PACK], DUG);
+      const r = funkelRoute(w, { packs: DUG })!;
+      const g = gangOf(w, r)!;
+      const bad = (m: string) => out.push(`Seed ${seed}: ${m}`);
+      const [bx, by] = w.homes.hoehle.bed;
+      const gates: string[] = [];
+      for (let y = by - 90; y <= by + 90; y++)
+        for (let x = bx - 90; x <= bx + 90; x++) if (w.cell(x, y).chimeGate) gates.push(key([x, y]));
+      const [x, y] = r.seats.home[0]!;
+      const s = { ...initialState(w, { packs: DUG }), sleeping: false, player: { x, y, dir: 'n' as Dir }, animals: [] };
+      const drawn = gangBodies(s, w, AT, new GangFx()).filter((b) => /^grube-tor:[^:]+(:\d+)?$/.test(b.id));
+      const shown = new Set(drawn.map((b) => key([b.x, b.y])));
+      if (gates.some((k) => !shown.has(k)) || drawn.length !== gates.length)
+        bad(`Tore ${gates.join(' ')} im Bild ${[...shown].join(' ')}`);
+      const per = (end: 'in' | 'out') => g.bodies.filter((b) => b.end === end).length;
+      const most = DOUBLE.includes(seed) ? 2 : 1;
+      if (Math.max(per('in'), per('out')) !== most || Math.min(per('in'), per('out')) !== 1)
+        bad(`Tore je Ende: ${per('in')} am Eingang, ${per('out')} am Ausgang`);
+      // ein zweites Tor steht direkt hinter dem ersten und wackelt allein, wenn man dagegen läuft
+      for (const end of ['in', 'out'] as const) {
+        const at = g.bodies.filter((b) => b.end === end).map((b) => b.i);
+        if (at.some((i, k) => k && i !== at[k - 1]! + 1)) bad(`Tore am ${end} nicht hintereinander`);
+      }
+    }
+    expect(out).toEqual([]);
   });
 
   it('fährt Funkel hindurch, hebt sich die Scheibe und die Röhren leuchten; sonst nicht', () => {

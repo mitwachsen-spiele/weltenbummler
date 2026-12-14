@@ -17,6 +17,7 @@
 // Spezifikation: docs/specs/mitwachsen.md („Die Grubenbahn Funkel“)
 
 import type { Point } from '../../../../data/games/mitwachsen';
+import { radiusOf } from '../../../../lib/games/curve';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import type { StoryId } from '../../../../data/games/mitwachsen-stories';
 import { FENCE_CRYSTAL } from '../../../../data/games/worlds/grube/mitwachsen-funkel-model';
@@ -87,10 +88,11 @@ export function layGrube(laid: Laid): [StoryId, Point][] {
   const bent = layBent(
     laid.map,
     track.map(([p]) => p),
-    new Set(bar.keys()),
+    bar,
   );
   // die Schranke nach dem Bogen (#175 D3): Wo das Gleis sie quert, ist sie Klingeltor (fest für Füße, Funkel fährt
-  // hindurch; meist das Ende des Gangs, in engen Ecken auch ein Pfosten daneben), sonst bleibt sie Fels wie vor dem Graben
+  // hindurch; meist das Ende des Gangs, sonst ein Pfosten daneben, je Ende ein Feld, `LoopGround.gate`, selten zwei
+  // hintereinander, jedes mit eigenem Tor im Bild), sonst bleibt sie Fels wie vor dem Graben
   const onBent = new Set(bent.path.map((p) => key(...p)));
   for (const [k, b] of bar) laid.map.set(k, onBent.has(k) ? { ...floor(b.was, true), chimeGate: b.end } : b.was);
   const cells = bent.path.slice(0, -1);
@@ -176,11 +178,11 @@ const HALT_EASE = 2;
 /**
  * Das Gleis der Runde auf dem Bogen (`bendLoop`) in der gegrabenen Grotte `map`, aus der geplanten Runde `track` (ab
  * dem ersten Feld des Halts, `Lane.at`) und der Schranke an den Enden des Gangs `bar` (Tore und Pfosten: Der Bogen darf
- * hindurch, Schienen und Schwellen ragen nicht darüber): vom Sitz einmal herum zurück zum Sitz. Fest liegt das gerade Stück am Halt (Felder der Runde mit Bahnsteig
+ * hindurch, Schienen und Schwellen ragen nicht darüber, je Ende quert er möglichst nur eins, `GATE_TIGHT`): vom Sitz einmal herum zurück zum Sitz. Fest liegt das gerade Stück am Halt (Felder der Runde mit Bahnsteig
  * daneben, ohne `HALT_EASE` an seinen Enden, mindestens Lok, Sitz und hinterer Wagen). Geht der Bogen nirgends, bleibt
  * das Gleis auf der Treppe mit engen Bögen
  */
-function layBent(map: ReadonlyMap<string, Cell>, track: readonly Point[], bar: ReadonlySet<string>): LoopLay {
+function layBent(map: ReadonlyMap<string, Cell>, track: readonly Point[], bar: ReadonlyMap<string, Bar>): LoopLay {
   const n = track.length;
   const g = [...track.slice(SEAT), ...track.slice(0, SEAT), track[SEAT]!];
   const at = (x: number, y: number) => map.get(key(x, y));
@@ -207,9 +209,22 @@ function layBent(map: ReadonlyMap<string, Cell>, track: readonly Point[], bar: R
     if (c.lane?.ride === FUNKEL.id) return c.lane.part !== 'fence' && !c.solid;
     return c.region === 'hoehle' && !c.solid && !c.deco && !c.portal && !c.gate && !c.rail && c.ground !== 'water';
   };
+  const gate = (x: number, y: number) => bar.get(key(x, y))?.end;
   const ground: LoopGround = { fixed, free, foot, h: (x, y) => at(x, y)?.h ?? 0 };
-  return bendLoop(g, ground) ?? stairLoop(g, ground);
+  // je Ende quert der Bogen nur ein Feld der Schranke (`LoopGround.gate`). Selten geht das nur mit engen Bögen: Dann
+  // bleibt der weite Bogen, und am Ende stehen zwei Tore hintereinander (jedes mit eigenem Körper, `gangOf`)
+  const one = bendLoop(g, { ...ground, gate });
+  const wide = !one || radiusOf(one.curve) < GATE_TIGHT ? bendLoop(g, ground) : undefined;
+  const laid = wide && (!one || radiusOf(wide.curve) > radiusOf(one.curve)) ? wide : one;
+  return laid ?? stairLoop(g, ground);
 }
+
+/**
+ * Enger als so (Halbmesser, Felder) soll der Bogen nicht werden, nur damit das Gleis je Ende ein einziges Feld der
+ * Schranke quert: Ohne diese Regel ist der engste Bogen einer Runde 0,79 Felder (die Ecken am Halt, Seeds 1–300); mit ihr
+ * würde er in 6 von 300 Seeds 0,51–0,73 (Drehung je Bild bis 0,16, über der Grenze des Guards)
+ */
+const GATE_TIGHT = 0.75;
 
 /**
  * Plätze der drei Zahlensteine am Grubenhalt (Issue 48, bis #76 vier), in der Reihenfolge 1 bis 3: in der äußeren Reihe des

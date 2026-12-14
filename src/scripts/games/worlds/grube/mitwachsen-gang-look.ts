@@ -145,43 +145,7 @@ export function gangBodies(state: State, world: World, at: RideAt, fx: GangFx): 
   if (!riding && world.realm(state.player.x, state.player.y) !== world.realm(...r.stops.home)) return [];
   const p = riding ? funkelAt(r, state, at, world) : -Infinity;
   const out: RideBody[] = [];
-  for (const kind of ['in', 'out'] as const) {
-    const i = g.gates[kind];
-    const [x, y] = r.path[i]!;
-    const [nx, ny] = r.path[i + 1]!;
-    const z = world.cell(x, y).h;
-    const lifted = riding && passing(i, p);
-    const rang = fx.ringing(x, y, at.now);
-    const shine = lifted || (rang >= 0 && rang < RING_MS);
-    const dir: Dir = dirTo(nx - x, ny - y);
-    const k = `grube-tor:${+shine}`;
-    out.push({
-      id: `grube-tor:${kind}`,
-      key: k,
-      x,
-      y,
-      z,
-      dir,
-      parts: model(k, () => gateParts(shine)),
-      foot: 0, // Pfosten am Rand, in der Mitte fährt der Zug: kein Fleck auf dem Gleis
-      ...glow(shine),
-    });
-    // die Scheibe wackelt nach dem Anstoßen hin und her, weich abklingend (nicht bei reduzierter Bewegung)
-    const wob =
-      !at.reduced && rang >= 0 && rang < RING_MS
-        ? Math.sin((rang / 1000) * Math.PI * 8) * 0.07 * (1 - rang / RING_MS)
-        : 0;
-    out.push({
-      id: `grube-tor:${kind}:scheibe`,
-      key: 'grube-scheibe',
-      x: x + wob,
-      y,
-      z: z + DISC_Z + (lifted ? LIFT : 0),
-      dir: 's',
-      parts: DISC_PARTS,
-      foot: 0, // hängt im Sturz
-    });
-  }
+  for (const b of g.bodies) out.push(...gateBodies(world, r.path, g, b, riding ? p : undefined, at, fx));
   const lit = riding ? litCrystals(g, p, at.reduced) : new Set<number>();
   for (const c of g.crystals) {
     const on = lit.has(c.i);
@@ -213,6 +177,59 @@ export function gangBodies(state: State, world: World, at: RideAt, fx: GangFx): 
       foot: 0, // Wasser
     });
   }
+  return out;
+}
+
+/**
+ * Ein Klingeltor am Index `i` der Runde (`Gang.bodies`) samt Scheibe: Sie hebt sich, solange Funkel beim Fortschritt
+ * `p` hindurchfährt (undefined: Funkel fährt nicht mit der Figur), und wackelt nach dem Anstoßen zu Fuß
+ */
+function gateBodies(
+  world: World,
+  path: readonly (readonly [number, number])[],
+  g: Gang,
+  { i, end }: Gang['bodies'][number],
+  p: number | undefined,
+  at: RideAt,
+  fx: GangFx,
+): RideBody[] {
+  const out: RideBody[] = [];
+  // das erste Tor je Ende heißt wie immer, ein seltenes zweites dahinter bekommt seinen Index dazu
+  const kind = i === g.gates[end] ? end : `${end}:${i}`;
+  const [x, y] = path[i]!;
+  const [nx, ny] = path[i + 1]!;
+  const z = world.cell(x, y).h;
+  const lifted = p !== undefined && passing(i, p);
+  const rang = fx.ringing(x, y, at.now);
+  const shine = lifted || (rang >= 0 && rang < RING_MS);
+  const dir: Dir = dirTo(nx - x, ny - y);
+  const k = `grube-tor:${+shine}`;
+  out.push({
+    id: `grube-tor:${kind}`,
+    key: k,
+    x,
+    y,
+    z,
+    dir,
+    parts: model(k, () => gateParts(shine)),
+    foot: 0, // Pfosten am Rand, in der Mitte fährt der Zug: kein Fleck auf dem Gleis
+    ...glow(shine),
+  });
+  // die Scheibe wackelt nach dem Anstoßen hin und her, weich abklingend (nicht bei reduzierter Bewegung)
+  const wob =
+    !at.reduced && rang >= 0 && rang < RING_MS
+      ? Math.sin((rang / 1000) * Math.PI * 8) * 0.07 * (1 - rang / RING_MS)
+      : 0;
+  out.push({
+    id: `grube-tor:${kind}:scheibe`,
+    key: 'grube-scheibe',
+    x: x + wob,
+    y,
+    z: z + DISC_Z + (lifted ? LIFT : 0),
+    dir: 's',
+    parts: DISC_PARTS,
+    foot: 0, // hängt im Sturz
+  });
   return out;
 }
 

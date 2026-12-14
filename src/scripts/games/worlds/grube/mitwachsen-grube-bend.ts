@@ -37,6 +37,12 @@ export type LoopGround = {
   foot(x: number, y: number): boolean;
   /** Höhe des Bodens auf (x, y) */
   h(x: number, y: number): number;
+  /**
+   * Zu welchem Ende des Gangs gehört das Feld (x, y) der Schranke (Ende des Gangs oder Pfosten daneben; undefined
+   * abseits der Schranke)? Je Ende quert der Bogen höchstens eins davon: Jedes gequerte wird Klingeltor, und ein Tor
+   * steht nur auf einem Feld je Ende (`gangOf`); ein zweites wäre ein unsichtbar fester Platz
+   */
+  gate?(x: number, y: number): 'in' | 'out' | undefined;
 };
 
 /**
@@ -53,7 +59,7 @@ const round3 = (v: number) => Math.round(v * 1000) / 1000 + 0;
 /**
  * Wo das Gleis aus der Treppe `g` nicht passt (für `bendLine`, Index in `pts`): ein Feld unter dem Bogen außerhalb der
  * Treppe, das nicht frei ist oder anders hoch als die Treppe dort, ein Feld doppelt (außer Anfang und Ende, beides der
- * Sitz); mit `feet` dazu ein Stück Schiene über einem Feld, über das sie nicht ragen darf (Schwellen enden dort kürzer)
+ * Sitz), ein zweites Feld der Schranke am selben Ende des Gangs (`LoopGround.gate`); mit `feet` dazu ein Stück Schiene über einem Feld, über das sie nicht ragen darf (Schwellen enden dort kürzer)
  */
 function faultsOf(g: readonly Point[], ground: LoopGround, feet: boolean): Faults {
   const inG = new Set(g.map((p) => keyOf(...p)));
@@ -61,10 +67,14 @@ function faultsOf(g: readonly Point[], ground: LoopGround, feet: boolean): Fault
     const bad: number[] = [];
     const near = (p: Point) => nearestOf(pts, p[0], p[1]);
     const seen = new Set<string>();
+    const ends = new Map<'in' | 'out', string>();
     path.forEach((p, i) => {
       const k = keyOf(...p);
       if (i < path.length - 1 && seen.has(k)) bad.push(near(p));
       seen.add(k);
+      const end = ground.gate?.(...p);
+      if (end && (ends.get(end) ?? k) !== k) bad.push(near(p));
+      else if (end) ends.set(end, k);
       if (inG.has(k)) return;
       const j = near(p);
       const q = g[j]!;
