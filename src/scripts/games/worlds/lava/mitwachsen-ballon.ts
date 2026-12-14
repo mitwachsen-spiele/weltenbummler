@@ -128,7 +128,7 @@ function airRoute(world: World, points: readonly Point[], radius = BEND, tor = f
   const shed = stone ? [stone] : [];
   const keep = new Set([...circleOf(home), ...circleOf(out), ...path].map((p) => key(...p)));
   const slow = sharpAt(curve, arcs);
-  const seen = paced(curve, arcs, slow);
+  const seen = paced(curve, arcs, slow, 0, undefined, EASE);
   const r: RideRoute = {
     path,
     stops: { home, out },

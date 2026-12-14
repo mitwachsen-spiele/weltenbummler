@@ -114,7 +114,7 @@ function build(world: World, far: boolean): RideRoute | null {
   const curve = bend.back;
   const arcs = path.map((_, p) => curve.length - bend.arcs[n - 1 - SEAT - p]!);
   const slow = sharpAt(curve, arcs, TRAIN_HITCH, TRAIN_WIDE);
-  const seen = paced(curve, arcs, slow, TRAIN_HITCH);
+  const seen = paced(curve, arcs, slow, TRAIN_HITCH, undefined, TRAIN_EASE);
   const r: RideRoute = {
     path,
     stops: { home, out },

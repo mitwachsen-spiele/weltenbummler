@@ -239,7 +239,7 @@ export function coast(c: Ctx | undefined, s: Rider, world: World, events: RideEv
     e.phase = 'go';
   }
   e.was = e.pos; // für das Bild (wie `go`): von hier gleitet es zum neuen Fortschritt
-  const v = stepAt(c.r, e, len) * holdRamp(e.pos, undefined, e.held, e.off?.d ?? c.r.ease);
+  const v = stepAt(c.r, e, len, holdRamp(e.pos, undefined, e.held, e.off?.d ?? c.r.ease));
   e.pos = len - e.pos - v < EPS ? len : e.pos + v;
   if (e.pos >= len) e.phase = 'arrive';
 }

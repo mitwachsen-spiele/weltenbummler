@@ -4,6 +4,7 @@
 // Regeln über `step` mit den Paketen wie im Spiel; die Welt wird beim Ereignis `relay` neu gebaut wie in der Spielseite
 import { describe, expect, it } from 'vitest';
 import { DIRS, type Dir } from '../../../../lib/games/front';
+import { rideTicks, seenRest } from '../../../../lib/games/ramp';
 import { animalId, type Point } from '../../../../data/games/mitwachsen';
 import { FIRST_MOLE } from '../../../../data/games/mitwachsen-hoehle';
 import { BUILD2 } from '../../../../data/games/worlds/bahn/mitwachsen-bahn';
@@ -385,8 +386,12 @@ describe('Bau 2: bei der nächsten Fahrt nach dem Hau-ruck (mitwachsen-build2.ts
     expect(heralds(r.events, 'sink')).toHaveLength(1);
     expect(heralds(r.events, 'pop')).toHaveLength(1);
     expect(heralds(r.events, 'board')).toHaveLength(1);
-    // die Restfahrt bleibt in 15–20 s (Tempo aus der Restlänge), dazu die 3 s des Klopfens
-    expect(moving).toBeGreaterThanOrEqual(150);
+    // die Restfahrt: nie schneller, als die Engine sie aus der sichtbaren Restlänge nimmt (`rideTicks`, seit #175 D2 ohne
+    // feste Dauer; dazu sanft an und ab und langsam in den engen Bögen des Gangs), höchstens 20 s; bis #187 E1 stand hier
+    // mindestens 15 s, das hielt nur, weil der Zug am Bahnhof Fledermaus lange einkroch (gemessen 15,3 s, seit E1 11,8 s); dazu
+    // die 3 s des Klopfens
+    const far = trainRoute(W1, r.s)!;
+    expect(moving).toBeGreaterThanOrEqual(rideTicks(TRAIN, seenRest(far.seen!, cap)));
     expect(moving).toBeLessThanOrEqual(200);
     expect(r.s.tick - goTick).toBeLessThanOrEqual(200 + BUILD2.ticks + ALIGHT + 2);
     // „Uh-uh“ vor dem Tor und die Glocke beim Wechsel in die Grotte kommen trotz Start mitten auf der Linie

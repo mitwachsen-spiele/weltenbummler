@@ -5,7 +5,7 @@
 import { FRAMES, LOWEST, SLOW_WIDTH, TURN } from './bend';
 import { arcAt, type Curve } from './curve';
 import { wrap } from './facing';
-import { SLOW, dip, gait, ramp } from './ramp';
+import { SLOW, brake, dip, gait, ramp } from './ramp';
 
 /** So oft stimmt `settleSlow` das Tempo an den engen Stellen höchstens nach */
 const SETTLE_ROUNDS = 60;
@@ -16,7 +16,8 @@ const SETTLE_CUT = 0.8;
  * Enge Stellen samt Tempo je Stelle für `RideRoute.slow` (`at`, `low`; #175 Aufgabe D7, die Fahrt der Öffnung des
  * Traktors mit ihren engsten Bögen, `LAST_BEND`): Die Fahrt wird Bild für Bild abgetastet, wie die Fahr-Engine fährt
  * (Tempo `speed` Felder je Takt, wie die Engine es nimmt: `speedFrom` in ramp.ts; sanft an und ab über `ease`, im Bild
- * gleichmäßig nach `seen`, an den engen Stellen langsamer, `dip` mit Breite `width`, `FRAMES` Bilder je Takt). Dreht es
+ * gleichmäßig nach `seen`, an den engen Stellen langsamer, `dip` mit Breite `width`, vom sanften An- und Abfahren nur
+ * das Langsamere, `brake`; `FRAMES` Bilder je Takt). Dreht es
  * sich von einem Bild zum nächsten mehr als `TURN`, wird es an der engen Stelle dort langsamer (je Runde um
  * `SETTLE_CUT`, nie unter `LOWEST`), bis es nirgends mehr zu stark dreht: so langsam wie nötig, nicht langsamer. Liegt
  * keine enge Stelle höchstens ein Feld weit (oder die nächste schon bei `LOWEST` mehr als ein halbes Feld weit), kommt
@@ -83,7 +84,7 @@ function scan(
   let pos = 0;
   let last = c.at(arcAt(arcs, 0));
   for (let n = 0; pos < len && n < 50_000; n++) {
-    const v = speed * ramp(pos, len, ease) * gait(seen, pos) * dip(pos, at, width, low);
+    const v = speed * gait(seen, pos) * brake(ramp(pos, len, ease), dip(pos, at, width, low));
     const next = len - pos - v < 1e-6 ? len : pos + v;
     for (let f = 1; f <= FRAMES; f++) {
       const q = c.at(arcAt(arcs, pos + ((next - pos) * f) / FRAMES));

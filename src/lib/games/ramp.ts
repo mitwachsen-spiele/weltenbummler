@@ -88,6 +88,14 @@ export function dip(pos: number, at: readonly number[] | undefined, width: numbe
   return v;
 }
 
+/**
+ * Sanft ankommen und langsamer an engen Stellen zählen nicht doppelt (#187 E1): Anteil des Tempos aus dem sanften An-
+ * und Abfahren (`arrive`: `ramp`, auch vor einem Halt unterwegs) und dem Langsamer an engen Stellen (`slow`: `dip`) –
+ * es gilt das Langsamere, nicht beides malgenommen. Sonst kröche ein Fahrzeug nach einer engen Kurve kurz vor dem Halt
+ * (der Zug vor dem Bahnsteig) mit einem Bruchteil von `CRAWL` ein. Die Fahr-Engine und `settleSlow` rechnen beide damit
+ */
+export const brake = (arrive: number, slow: number): number => Math.min(arrive, slow);
+
 /** Stelle im Bild bei Fortschritt `pos` auf einer Strecke mit je Feld der Stelle `seen` (linear zwischen den Feldern) */
 function seenAt(seen: readonly number[], pos: number): number {
   const n = seen.length - 1;

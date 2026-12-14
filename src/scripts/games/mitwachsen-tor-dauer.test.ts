@@ -32,13 +32,16 @@ const SEEDS = seedsFor(seedRange(1, 20), [1, 7, 42]);
 /**
  * So viel länger (Faktor) darf eine Fahrt der Öffnung durch das Langsamer an den engsten Bögen höchstens dauern als mit
  * dem gewöhnlichen Langsamer (`SLOW` an jeder engen Stelle, wie vor D7). Gemessen über Seeds 1–20 und die
- * Regressions-Seeds: höchstens 1,236 (Seed 233 vom Grottenbett, 59,2 → 73,2 s; vor #175 D7 waren es 64,5 s), sonst
- * höchstens 1,106. Vor den örtlich engen Ecken waren es 1,725 (110 s)
+ * Regressions-Seeds: höchstens 1,264 (Seed 233 vom Grottenbett, 53,0 → 67,0 s), sonst höchstens 1,115. Bis #187 E1
+ * waren es 1,236 (59,2 → 73,2 s; vor #175 D7 64,5 s) und die Grenze 1,25: Seit E1 bremst das sanfte Anfahren am Bett
+ * nicht mehr zusätzlich zum Langsamer (`brake`), beide Fahrten wurden kürzer, die gewöhnliche mehr (der enge Gang liegt
+ * gleich am Bett, dort muss `settleSlow` das Langsamer nun selbst holen). Vor den örtlich engen Ecken waren es 1,725
+ * (110 s)
  */
-const LONGER = 1.25;
+const LONGER = 1.28;
 /**
- * So lange (Takte zu 100 ms) dauert eine Fahrt der Öffnung leer höchstens: gemessen höchstens 73,2 s (Seed 233 vom
- * Grottenbett, sonst bis 56,7 s); mit dem Bogen, der überall eng wurde, waren es dort 110 s
+ * So lange (Takte zu 100 ms) dauert eine Fahrt der Öffnung leer höchstens: gemessen höchstens 67,0 s (Seed 233 vom
+ * Grottenbett, sonst bis 54,4 s; bis #187 E1 73,2 und 56,7 s); mit dem Bogen, der überall eng wurde, waren es dort 110 s
  */
 const LONGEST = 800;
 

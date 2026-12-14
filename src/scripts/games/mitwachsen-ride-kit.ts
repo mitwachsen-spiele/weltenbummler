@@ -128,13 +128,24 @@ export function parked(
 }
 
 /**
- * Aussteigen per Antippen (#168 Aufgabe C5): So viele Takte seines Tempos (`Ride.speed`) bremst eine Rundfahrt bis zum
- * Halt unterwegs (`Ride.off`), mindestens über ihr sanftes Anfahren (`RideRoute.ease`); so lang steigt ein fliegendes
- * Fahrzeug danach leer wieder auf. Bei 8 Feldern je s (Gondel, Funkel, Topfboot) sind das gut 14 Felder, knapp 3 s
+ * Aussteigen per Antippen (#168 Aufgabe C5): So viele Takte seines Tempos (`Ride.speed`) liegt der Halt unterwegs
+ * (`Ride.off`) mindestens voraus, mindestens ihr sanftes Anfahren (`RideRoute.ease`); über so viele Felder sinkt ein
+ * fliegendes Fahrzeug zum Boden und steigt danach leer wieder auf. Bei 8 Feldern je s (Gondel, Funkel, Topfboot) sind
+ * das gut 19 Felder (bis #187 E1 18 Takte, gut 14 Felder)
  */
-export const BRAKE = 18;
-/** Über so viele Felder bremst eine Rundfahrt mit Tempo `speed` (Felder je Takt) zum Aussteigen per Antippen */
+export const BRAKE = 24;
+/** Über so viele Felder kommt eine Rundfahrt mit Tempo `speed` (Felder je Takt) zum Halt zum Aussteigen per Antippen */
 export const brakeOf = (r: Pick<RideRoute, 'ease'>, speed: number): number => Math.max(r.ease ?? 0, speed * BRAKE);
+/**
+ * Gebremst wird davon nur über die zweite Hälfte, 12 Takte (`offEase`, #187 E1): Weich von vollem Tempo bis `CRAWL`
+ * (`holdRamp`) dauert 2,5-mal so lange wie mit vollem Tempo, also 3 s. Vorher bremste es über alle 18 Takte, 4,5 s,
+ * davon 3,2 s langsamer als halbes Tempo (Schneeraupe bis 77 Bilder zu 50 ms), statt der gemeinten knapp 3 s. Vom
+ * Antippen bis zum Stehen jetzt 4,2 s statt 4,5 s. Sinken und Steigen bleiben über die ganzen `brakeOf` Felder: Über nur
+ * 12 Takte sänke die Gondel am Seil zu steil (je Bild bis 0,32 statt 0,21 Blöcke, Grenze 0,22 im Test)
+ */
+export const OFF_EASE = 1 / 2;
+/** Über so viele Felder bremst es vor dem Halt zum Aussteigen per Antippen (`Ride.off.d`, `holdRamp`) */
+export const offEase = (d: number): number => d * OFF_EASE;
 
 /**
  * Fährt das Fahrzeug `id` gerade: mit der Figur (`Rider.ride`, `rider`) oder leer seine Runde zu Ende, nachdem sie per

@@ -70,7 +70,7 @@ import {
   puff,
 } from './mitwachsen-ballon-look';
 import { REGIONS, animalId } from '../../../../data/games/mitwachsen';
-import { dip, gait, ramp } from '../../../../lib/games/ramp';
+import { brake, dip, gait, ramp } from '../../../../lib/games/ramp';
 import { paced, sharpAt } from '../../../../lib/games/bend';
 import { TOPF_SPEC } from './mitwachsen-topf';
 import { view } from './view-2d';
@@ -90,9 +90,10 @@ const key = ([x, y]: readonly [number, number]) => `${x},${y}`;
 const rideTicks = ({ ticks: [lo, hi], pace }: { ticks: readonly [number, number]; pace?: number }, len: number) =>
   Math.min(Math.max(hi, Math.ceil(len / (pace! * 1.1))), Math.max(lo, Math.round(len / pace!)));
 /**
- * Takte seiner Fahrt, gezählt wie die Fahr-Engine fährt: Tempo aus der sichtbaren Länge (`RideRoute.seen`), je Takt
- * sanft (`ramp`) und im Bild gleichmäßig (`gait`) weiter, der letzte Schritt genau ans Ziel; dazu die Takte ohne
- * Abheben und Landen (`base`)
+ * Takte seiner Fahrt, gezählt wie die Fahr-Engine fährt (`stepAt`): Tempo aus der sichtbaren Länge (`RideRoute.seen`),
+ * je Takt im Bild gleichmäßig (`gait`) weiter, vom sanften An- und Abfahren (`ramp`) und dem Langsamer in engen Kurven
+ * (`dip`) das Langsamere (`brake`, #187 E1), der letzte Schritt genau ans Ziel; dazu die Takte ohne Abheben und Landen
+ * (`base`)
  */
 function flightTicks(r: RideRoute): { all: number; base: number } {
   const len = r.path.length - 1;
@@ -101,7 +102,7 @@ function flightTicks(r: RideRoute): { all: number; base: number } {
   let [pos, all] = [0, 0];
   while (pos < len) {
     const slow = r.slow ? dip(pos, r.slow.at, r.slow.width, r.slow.low) : 1; // in engen Kurven langsamer (#175 D6)
-    const v = speed * ramp(pos, len, r.ease) * gait(r.seen, pos) * slow;
+    const v = speed * gait(r.seen, pos) * brake(ramp(pos, len, r.ease), slow);
     pos = len - pos - v < 1e-6 ? len : pos + v;
     all++;
   }
@@ -297,7 +298,7 @@ describe('Glutballon: Strecke und Halte', () => {
       // in Kurven knapp 6 bis gut 7 Felder des Bogens je s (seit D6 gemessen über Seeds 1–300 und die
       // Regressions-Seeds 6,03 bis 7,13, im Mittel 6,42)
       const b = bendOf(r)!;
-      expect(r.seen).toEqual(paced(b.curve, b.arcs, sharpAt(b.curve, b.arcs)));
+      expect(r.seen).toEqual(paced(b.curve, b.arcs, sharpAt(b.curve, b.arcs), 0, undefined, EASE));
       const seen = r.seen!.at(-1)!;
       const { all, base } = flightTicks(r);
       expect(base).toBeGreaterThanOrEqual(BALLON_SPEC.ticks[0]);

@@ -1,7 +1,7 @@
 // Sanft anfahren und ankommen (#96, Aufgabe 19 „Ballon geschmeidig“): `ramp`, `rampTicks`, `seenRest`, `gait`; langsame
 // Stellen unterwegs (#125 Aufgabe 3, das Topfboot): `dip`.
 import { describe, expect, it } from 'vitest';
-import { CRAWL, GAIT, SLOW, dip, gait, ramp, rampTicks, seenRest } from './ramp';
+import { CRAWL, GAIT, SLOW, brake, dip, gait, ramp, rampTicks, seenRest } from './ramp';
 
 describe('ramp: sanft anfahren und ankommen', () => {
   it('am Start und am Ziel langsam, dazwischen voll, weich und gleich an beiden Enden; ohne `ease` immer voll', () => {
@@ -50,6 +50,17 @@ describe('ramp: sanft anfahren und ankommen', () => {
     expect(gait([0, 0, 0], 0)).toBe(1);
     expect(gait([0], 0)).toBe(1);
     expect(gait(undefined, 3)).toBe(1);
+  });
+});
+
+describe('brake: sanft ankommen und Langsamer an engen Stellen zählen nicht doppelt (#187 E1)', () => {
+  it('das Langsamere gilt, nicht beides malgenommen', () => {
+    expect(brake(1, 1)).toBe(1);
+    expect(brake(1, SLOW)).toBe(SLOW);
+    expect(brake(CRAWL, 1)).toBe(CRAWL);
+    // am Ziel nach einer engen Kurve: nie langsamer als `CRAWL` (vorher CRAWL · SLOW, der Zug kroch in den Bahnhof)
+    expect(brake(ramp(20, 20, 5), dip(20, [18], 5))).toBeCloseTo(CRAWL);
+    expect(brake(ramp(20, 20, 5), dip(20, [18], 5))).toBeGreaterThan(ramp(20, 20, 5) * dip(20, [18], 5));
   });
 });
 

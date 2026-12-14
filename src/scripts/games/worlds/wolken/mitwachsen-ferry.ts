@@ -76,7 +76,7 @@ function buildFerry(world: World, f: Ferry): RideRoute | null {
   if ([home, out].some((p) => world.realm(...p) !== 'wolken' || standHeight(world, [], ...p) === null)) return null;
   // über den Himmel auf dem gemeinsamen Bogen-Modul (#175 D6): gerade, sanft an und ab
   const stair = flightPath([home, out]);
-  const line = flyLine(stair, airFaults(world, stair), { step: STEP });
+  const line = flyLine(stair, airFaults(world, stair), { step: STEP, ease: EASE });
   if (!line) return null;
   const { path } = line;
   const on = new Set(path.map((p) => key(...p)));
