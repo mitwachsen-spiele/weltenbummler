@@ -17,9 +17,14 @@
 // vom Bahnsteig eingestiegen, einmal herum bis zum Aussteigen; dazu ein Lauf im Stand. Mit `RAUPE=1` eine Runde der
 // Schneeraupe (#175 Aufgabe D4, `?entwickler=eis`, Seed 1, ihr eigenes Tempo, ihre Piste als feine Quader längs des
 // Bogens): neben ihren Halt getreten, sobald der goldene Tritt da ist hineingelaufen, einmal herum; dazu ein Lauf im Stand
-// neben dem Halt (die Piste im Bild).
+// neben dem Halt (die Piste im Bild). Mit `RIDE=ballon`, `RIDE=blase` oder `RIDE=schlitten` (#175 Aufgabe D7, je auf dem
+// Bogen-Modul seit D4 bis D6): der Glutballon von der Bucht der Lava-Welt auf die Lichtung (`?entwickler=lava,fahrt`,
+// Lavator offen), die Glitzerblase eine Runde in der Wolkenwelt (`?entwickler=wolken`) oder der Schlitten vom Schneebett
+// (`?entwickler=eis`, Eistor offen, Schlitten bereit): neben den Sitz getreten und hineingelaufen, gefahren bis zum
+// Aussteigen; dazu ein Lauf im Stand neben dem Sitz.
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from '@playwright/test';
+import { BOARD, board } from './measure-board.ts';
 
 const PORT = 4339;
 const BASE = `http://localhost:${PORT}`;
@@ -31,6 +36,8 @@ const GRUBE = !!process.env.GRUBE;
 const RAUPE = !!process.env.RAUPE;
 const NATURAL = !!process.env.NATURAL;
 const TWO_D = !!process.env.TWO_D;
+/** Eines der Fahrzeuge aus `BOARD` (`RIDE=ballon` …) */
+const RIDE = process.env.RIDE ?? '';
 /** Ausgewählt, sobald die Ansicht fertig ist: in 3D mit Klasse `three` */
 const SETTLED = TWO_D ? 'larmic-mitwachsen.settled' : 'larmic-mitwachsen.settled.three';
 /** Tempo „wie es fährt“ (`NATURAL`): nicht überschrieben */
@@ -400,7 +407,9 @@ try {
   await waitServer();
   const browser = await chromium.launch(TWO_D ? { args: ['--disable-3d-apis'] } : {});
   const rows: Record<string, unknown>[] = [];
-  for (const v of FLY || KRONE || GRUBE || RAUPE ? [0, 1, 1] : NATURAL ? [0, OWN, OWN] : SPEEDS) {
+  const boarded = BOARD[RIDE];
+  if (RIDE && !boarded) throw new Error(`RIDE=${RIDE}: eins von ${Object.keys(BOARD).join(', ')}`);
+  for (const v of FLY || KRONE || GRUBE || RAUPE || boarded ? [0, 1, 1] : NATURAL ? [0, OWN, OWN] : SPEEDS) {
     const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
     // Seed 1 (wie der Browser-Test des Zugs): die erste neue Welt bekommt den Seed aus crypto.getRandomValues
     await ctx.addInitScript(() => {
@@ -411,15 +420,20 @@ try {
     });
     const page = await ctx.newPage();
     rows.push(
-      RAUPE
-        ? { fahrt: v ? 'Schneeraupe, eine Runde' : 'Stand', ...(await raupe(page, !v, 12_000)) }
-        : GRUBE
-          ? { fahrt: v ? 'Funkel, eine Runde' : 'Stand', ...(await funkel(page, !v, 12_000)) }
-          : KRONE
-            ? { fahrt: v ? 'Eichelgondel, eine Runde' : 'Stand', ...(await gondel(page, !v, 12_000)) }
-            : FLY
-              ? { flug: v ? 'Glitzi Grotte → Wolkentor' : 'Stand', ...(await flight(page, !v, 12_000)) }
-              : { tempo: v === OWN ? 'eigenes' : v ? `${v} Felder/s` : 'Stand', ...(await run(page, v, 12_000)) },
+      boarded
+        ? {
+            fahrt: v ? boarded.name : 'Stand',
+            ...(await board(page, boarded, !v, 12_000, { base: BASE, settled: SETTLED, finish })),
+          }
+        : RAUPE
+          ? { fahrt: v ? 'Schneeraupe, eine Runde' : 'Stand', ...(await raupe(page, !v, 12_000)) }
+          : GRUBE
+            ? { fahrt: v ? 'Funkel, eine Runde' : 'Stand', ...(await funkel(page, !v, 12_000)) }
+            : KRONE
+              ? { fahrt: v ? 'Eichelgondel, eine Runde' : 'Stand', ...(await gondel(page, !v, 12_000)) }
+              : FLY
+                ? { flug: v ? 'Glitzi Grotte → Wolkentor' : 'Stand', ...(await flight(page, !v, 12_000)) }
+                : { tempo: v === OWN ? 'eigenes' : v ? `${v} Felder/s` : 'Stand', ...(await run(page, v, 12_000)) },
     );
     await ctx.close();
   }
