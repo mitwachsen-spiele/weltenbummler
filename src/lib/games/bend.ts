@@ -16,7 +16,7 @@
 import { arcAt, cellsAlong, isRound, radiusOf, roundPath, type Curve, type CurvePoint, type Spot } from './curve';
 import { wrap } from './facing';
 import { Heap } from './heap';
-import { GAIT, dip } from './ramp';
+import { GAIT, SLOW, dip } from './ramp';
 
 /** Ein Feld (x, y) */
 export type Square = readonly [x: number, y: number];
@@ -326,6 +326,72 @@ export function paced(
   const out = [0];
   for (let i = 0; i < n; i++) out.push(out[i]! + (arcs[i + 1]! - arcs[i]!) * soft[i]!);
   return out;
+}
+
+// ── Flüge ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Ein Flug auf dem Bogen (#175 Aufgabe D6): die Felder (`path`, mit `hover` Mal dem ersten Feld davor), der Bogen
+ * (`curve`, `arcs`: je Feld die Stelle darauf, beim senkrechten Aufstieg 0), Tempo je Feld (`seen`, `paced`), die
+ * engen Kurven (`slow`, `sharpAt`, als Fortschritt auf `path`) und je enge Kurve, wie langsam es dort fährt (`low`,
+ * `lowsAt`; für `RideRoute.slow.low`)
+ */
+export type Flown = Laid & { seen: number[]; slow: number[]; low: number[] };
+
+/** So langsam (Anteil des Tempos) fliegt es an einer sehr engen Stelle höchstens (eine Kehre im engen Gang): nie still */
+export const LOWEST = 0.08;
+/** Rand für `lowsAt`: `gait` regelt relativ zum Mittel der Strecke, nicht ganz bis `GAIT` */
+const LOW_MARGIN = 0.8;
+
+/**
+ * Je enge Stelle `slow` (Feld der Strecke) des Bogens `c` so langsam (Anteil des Tempos, für `dip` mit `low`), dass es
+ * sich bei `step` Feldern je Bild zusammen mit dem Langsamer aus `paced` (höchstens `GAIT`) je Bild höchstens um `TURN`
+ * dreht: Wo der Bogen enger ist, als `paced` und das gewöhnliche Langsamer (`SLOW`) erlauben (eine Kehre), tiefer, nie
+ * unter `LOWEST`
+ */
+export function lowsAt(c: Curve, arcs: readonly number[], slow: readonly number[], step = FRAME_STEP): number[] {
+  return slow.map((i) => {
+    let turn = 0;
+    const [a, b] = [arcs[Math.max(0, i - 1)] ?? 0, arcs[Math.min(arcs.length - 1, i + 1)] ?? c.length];
+    for (let s = Math.max(SPAN, a - SPAN); s <= Math.min(c.length, b + SPAN); s += 0.1)
+      turn = Math.max(turn, turnAt(c, s));
+    const need = turn > 0 ? Math.min(1, TURN / ((turn / SPAN) * step)) : 1;
+    return Math.max(LOWEST, Math.min(SLOW, need * GAIT * LOW_MARGIN));
+  });
+}
+
+/**
+ * Flug über die Treppe `g` (Felder je eins neben dem vorigen, etwa `flightPath` durch Wegpunkte) wie der Traktor fährt
+ * (#175 Aufgabe D6: Glitzis Flüge, Trage-Wölkchen, Glitzerblase): geschwungen (`bendLine`, `faults` und `cap` wie dort),
+ * in engen Kurven langsamer (`sharpAt` mit Halbmesser bis `step / TURN`, höchstens `WIDE`; `paced` und `lowsAt` mit
+ * `step` Feldern je Bild bei vollem Tempo), die Felder darunter für
+ * die Regeln. `hover`: So viele Felder steigt er am Anfang senkrecht auf, ohne vom Fleck zu kommen (das erste Feld so
+ * oft mehr, die Stelle auf dem Bogen bleibt 0, im Tempo je ein Feld). Undefined, wenn `bendLine` keine Linie findet
+ */
+export function flyLine(
+  g: readonly Square[],
+  faults: Faults,
+  { hover = 0, step = FRAME_STEP, cap }: { hover?: number; step?: number; cap?: readonly number[] } = {},
+): Flown | undefined {
+  const laid = bendLine(g, faults, undefined, cap);
+  if (!laid) return undefined;
+  const { curve, path, arcs } = laid;
+  // eng ist eine Kurve, in der es sich bei vollem Tempo je Bild mehr als `TURN` drehte (höchstens `WIDE`): Die langsame
+  // Glitzerblase fährt um Bögen, vor denen Glitzi bremst, ohne langsamer zu werden
+  const slow = sharpAt(curve, arcs, 0, Math.min(WIDE, step / TURN));
+  const seen = paced(curve, arcs, slow, 0, step);
+  const low = lowsAt(curve, arcs, slow, step);
+  const n = Math.max(0, Math.round(hover));
+  if (!n) return { curve, path, arcs, seen, slow, low };
+  const [x, y] = path[0]!;
+  return {
+    curve,
+    path: [...Array.from({ length: n }, (): [number, number] => [x, y]), ...path],
+    arcs: [...Array.from({ length: n }, () => 0), ...arcs],
+    seen: [...Array.from({ length: n }, (_, i) => i), ...seen.map((v) => v + n)],
+    slow: slow.map((i) => i + n),
+    low,
+  };
 }
 
 // ── Anhänger ────────────────────────────────────────────────────────────────────────────────────────────────────────

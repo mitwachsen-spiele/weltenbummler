@@ -62,7 +62,13 @@ function afar(w: World, row: Row) {
   for (const bett of ['eis', 'hoehle'] as const) {
     row[`${bett}-gang`] = (buddyRoute(w, bett)?.path.length ?? 0) - 1;
     row[`${bett}-gerade`] = (buddyRoute(w, bett, true)?.path.length ?? 0) - 1;
-    row[`${bett}-frei`] = clear(legOf(w, bett, cushionOf(w, bett)), ['eis', 'hoehle', 'wolken'], () => true) ? 1 : 0;
+    row[`${bett}-frei`] = clear(
+      legOf(w, bett, cushionOf(w, bett), cushionOf(w, 'wolken')),
+      ['eis', 'hoehle', 'wolken'],
+      () => true,
+    )
+      ? 1
+      : 0;
   }
 }
 

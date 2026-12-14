@@ -12,6 +12,7 @@
 // Glitzi, der Begleiter, fliegt nebenher (kein Tunnel).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Trage-Wölkchen)
 
+import { SLOW_WIDTH, flyLine, rememberBend } from '../../../../lib/games/bend';
 import { flightPath } from '../../../../lib/games/flight';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES, type RideId } from '../../../../data/games/mitwachsen-rides';
@@ -20,11 +21,15 @@ import { stageOf, withRide } from '../../mitwachsen-ride-save';
 import type { RideRoute, Vehicle } from '../../mitwachsen-rider';
 import { standHeight, type World } from '../../mitwachsen-world';
 import type { Cell } from '../../mitwachsen-cell';
-import { wolkenAt } from './mitwachsen-flight';
+import { airFaults, wolkenAt } from './mitwachsen-flight';
 import { key } from '../../mitwachsen-ride-kit';
 
 /** So viele Warteplätze hat jedes Ende für folgende Tiere */
 const SEATS = 4;
+/** Über so viele Felder schwebt es sanft an und landet sanft (`RideRoute.ease`, #175 D6) */
+export const EASE = 2;
+/** So weit (Felder je Bild) schwebt es etwa (16 bis 25 Felder in 4 bis 5 s, zwei Bilder je Takt), für `paced` */
+const STEP = 0.25;
 
 const routes = new WeakMap<World, Map<RideId, RideRoute | null>>();
 
@@ -69,9 +74,13 @@ function buildFerry(world: World, f: Ferry): RideRoute | null {
   if (!at) return null;
   const [home, out] = [at(...f.home), at(...f.out)];
   if ([home, out].some((p) => world.realm(...p) !== 'wolken' || standHeight(world, [], ...p) === null)) return null;
-  const path = flightPath([home, out]);
+  // über den Himmel auf dem gemeinsamen Bogen-Modul (#175 D6): gerade, sanft an und ab
+  const stair = flightPath([home, out]);
+  const line = flyLine(stair, airFaults(world, stair), { step: STEP });
+  if (!line) return null;
+  const { path } = line;
   const on = new Set(path.map((p) => key(...p)));
-  return {
+  const r: RideRoute = {
     path,
     stops: { home, out },
     shed: [],
@@ -79,7 +88,12 @@ function buildFerry(world: World, f: Ferry): RideRoute | null {
     on,
     solo: true, // ohne Zugtier: Am Halt belegt es nur sein Feld
     air: true,
+    ease: EASE,
+    seen: line.seen,
+    ...(line.slow.length && { slow: { at: line.slow, width: SLOW_WIDTH, low: line.low } }),
+    both: true, // ein Pendel: Tempo je Feld hin wie zurück am selben Ort
   };
+  return rememberBend(r, { curve: line.curve, arcs: line.arcs });
 }
 
 /** Die Trage-Wölkchen für die Fahr-Engine (`pack.rules.more`): Eintrag, Strecke; nach der ersten Fahrt gemerkt */

@@ -18,6 +18,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Glutballon)
 
 import { arcAt } from '../../../../lib/games/curve';
+import { gait } from '../../../../lib/games/ramp';
 import { PER, bankAt, faceAt, faces, flightTop, flightZ, wrap, yawAt } from '../../../../lib/games/flight';
 import type { Dir, Part } from '../../../../lib/games/front';
 import { rollAt } from '../../../../lib/games/track';
@@ -124,8 +125,12 @@ const PROBE = 0.1;
 const LOOK = 3;
 /** So steil (Felder hoch je Feld Fortschritt) steigt er vor einer Stufe und sinkt hinter ihr: weich, ohne Sprung */
 export const CLIMB = 1.5;
-/** Beim Abheben und Landen fährt er langsam (`EASE`): dort darf es je Feld steiler sein, höchstens um so viel */
-const SLOW = 0.3;
+/**
+ * Beim Abheben und Landen fährt er langsam (`EASE`): dort darf es je Feld steiler sein, höchstens um so viel (bis #175
+ * D6 0,3; seit er heim wie hin dasselbe Tempo je Feld fährt, `RideRoute.both`, hob er am Halt auf der Lichtung in
+ * Seed 1 sonst um 0,7 Blöcke je Bild über eine Stufe)
+ */
+const SLOW = 0.4;
 
 /**
  * Höchste Oberfläche unter dem Korb bei (x, y) (`floor`, gezeichnet wie im Bild: Lava auf `LAVA_TOP`, nicht auf der Höhe
@@ -152,8 +157,10 @@ export function floorAt(floor: H, x: number, y: number, pad = 0): number {
 function floorNear(r: RideRoute, ride: Pick<Ride, 'to'>, p: number, world: World, h: H, floor: H, at: RideAt): number {
   const len = r.path.length - 1;
   const calm = { ...at, calm: true };
-  // je Bild steigt er höchstens etwa gleich viel: wo er langsam fährt (abheben, landen), je Feld steiler
-  const climb = CLIMB / Math.max(SLOW, Math.min(1, Math.min(p, len - p) / EASE));
+  // je Bild steigt er höchstens etwa gleich viel: wo er langsam fährt (abheben, landen), je Feld steiler; wo er je Feld
+  // schneller vorankommt (`gait`: die Felder liegen dort dichter auf dem Bogen, #175 D6 heim wie hin), je Feld flacher
+  const at0 = ride.to !== 'out' ? Math.max(0, len - p - 1e-3) : p;
+  const climb = CLIMB / Math.max(SLOW, Math.min(1, Math.min(p, len - p) / EASE)) / gait(r.seen, at0);
   const sway = at.reduced || at.calm ? 0 : SWAY; // so weit wiegt er sich quer (in der Luft, am Halt nicht)
   const under = (q: number) => {
     const s = flying(r, ride, q, world, h, calm);

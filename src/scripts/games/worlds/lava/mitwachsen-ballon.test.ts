@@ -70,7 +70,8 @@ import {
   puff,
 } from './mitwachsen-ballon-look';
 import { REGIONS, animalId } from '../../../../data/games/mitwachsen';
-import { gait, ramp } from '../../../../lib/games/ramp';
+import { dip, gait, ramp } from '../../../../lib/games/ramp';
+import { paced, sharpAt } from '../../../../lib/games/bend';
 import { TOPF_SPEC } from './mitwachsen-topf';
 import { view } from './view-2d';
 
@@ -99,7 +100,8 @@ function flightTicks(r: RideRoute): { all: number; base: number } {
   const speed = len / base;
   let [pos, all] = [0, 0];
   while (pos < len) {
-    const v = speed * ramp(pos, len, r.ease) * gait(r.seen, pos);
+    const slow = r.slow ? dip(pos, r.slow.at, r.slow.width, r.slow.low) : 1; // in engen Kurven langsamer (#175 D6)
+    const v = speed * ramp(pos, len, r.ease) * gait(r.seen, pos) * slow;
     pos = len - pos - v < 1e-6 ? len : pos + v;
     all++;
   }
@@ -290,10 +292,13 @@ describe('Glutballon: Strecke und Halte', () => {
         ).toEqual([]);
       }
       // Tempo wie Schlitten und Zug (Aufgabe 19, gemessen: Schlitten 6,6 bis 9 Felder je s, im Mittel 7,1, Zug bis 8),
-      // gemessen längs des Bogens, den man sieht (`RideRoute.seen`): Reiseflug 8 Felder je s, von Halt zu Halt samt
-      // sanftem Abheben und Landen knapp 6 bis gut 7 (über Seeds 1–100 5,9 bis 7,2, im Mittel 6,5)
-      const seen = bendOf(r)!.curve.length;
-      expect(r.seen).toBe(bendOf(r)!.arcs);
+      // gemessen längs des Bogens, den man sieht (`RideRoute.seen`, seit #175 D6 in engen Kurven gestreckt: `paced`,
+      // dort langsamer): Reiseflug 8 Felder je s, von Halt zu Halt samt sanftem Abheben und Landen und dem Langsamer
+      // in Kurven knapp 6 bis gut 7 Felder des Bogens je s (seit D6 gemessen über Seeds 1–300 und die
+      // Regressions-Seeds 6,03 bis 7,13, im Mittel 6,42)
+      const b = bendOf(r)!;
+      expect(r.seen).toEqual(paced(b.curve, b.arcs, sharpAt(b.curve, b.arcs)));
+      const seen = r.seen!.at(-1)!;
       const { all, base } = flightTicks(r);
       expect(base).toBeGreaterThanOrEqual(BALLON_SPEC.ticks[0]);
       expect(base).toBeLessThanOrEqual(BALLON_SPEC.ticks[1]);

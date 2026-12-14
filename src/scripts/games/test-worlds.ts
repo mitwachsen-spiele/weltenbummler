@@ -199,3 +199,10 @@ export function printOf(world: World): string {
   ].map((x) => JSON.stringify(x));
   return fnv([...rows, ...extra].join('|'));
 }
+
+/**
+ * Wie lange die Fahr-Engine eine Strecke fährt (für Tests der Welt-Pakete, die die Fahr-Engine nicht importieren dürfen,
+ * #175 D6): `rideTicks` (Grunddauer aus der sichtbaren Länge `RideRoute.seen`) und `emptyTicks` (samt sanftem An- und
+ * Abfahren und dem Langsamer in engen Kurven)
+ */
+export { emptyTicks, rideTicks } from './worlds/fahrt/mitwachsen-ride-pace';

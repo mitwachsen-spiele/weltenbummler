@@ -20,7 +20,7 @@ import type { State } from '../../mitwachsen-state';
 import type { Scored } from '../../sfx';
 import { standHeight, type World } from '../../mitwachsen-world';
 import { FERRIES, isFerry } from './mitwachsen-ferry';
-import { glide, wayOf } from './mitwachsen-glide';
+import { glide } from './mitwachsen-glide';
 
 /** Am Halt schwebt es so hoch über dem Boden (Felder), auf und ab um so viel */
 const HOVER = 0.12;
@@ -62,7 +62,7 @@ export function ferryBodies(state: State, world: World, at: RideAt): readonly Ri
       if (at.reduced && p < len) p = Math.floor(p / JUMP) * JUMP;
       const [from, to] = [h(...cellOf(r, ride, 0)), h(...cellOf(r, ride, len))];
       const z = flightZ(p, len, { from, top: Math.max(from, to) + 1, to, rise: RISE, sink: RISE });
-      spot = { ...glide(wayOf(r, ride), p, at), z: z + HOVER }; // glatt über die Felder (#65)
+      spot = { ...glide(r, ride, p, at), z: z + HOVER }; // glatt über die Felder (#65)
       drawn.set(id, { x: spot.x, y: spot.y, t: at.now });
       out.push(...cloudlets(state, r.seats[ride.to === 'out' ? 'home' : 'out'], h));
     } else {

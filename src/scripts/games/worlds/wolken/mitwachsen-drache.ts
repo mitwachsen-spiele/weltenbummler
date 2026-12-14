@@ -227,7 +227,11 @@ function saddledStep(s: Heralded, world: World, cmd: Cmd, events: Events) {
 function decide(s: Heralded, world: World, explored: Explored) {
   const bett = bettOf(s.packs);
   if (bett && AFAR.includes(bett))
-    choose(world, bett, clear(legOf(world, bett, cushionOf(world, bett)), s.openGates, explored));
+    choose(
+      world,
+      bett,
+      clear(legOf(world, bett, cushionOf(world, bett), cushionOf(world, 'wolken')), s.openGates, explored),
+    );
 }
 
 /**

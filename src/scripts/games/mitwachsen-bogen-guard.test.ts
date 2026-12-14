@@ -69,13 +69,11 @@ const MAX_TURN = 0.12;
  * Fahrten, die auf dem Bogen fahren, aber heute je Bild noch stärker drehen (gemessen über Seeds 1–20 und die
  * Regressions-Seeds, Grenze gemessen + 10 %), bis ihre Aufgabe sie nachbessert: Die Fahrt der Öffnung des Traktors
  * kriecht in engen Gängen (aus der Grotte, Seed 233: 0,259) mit nur halbem Tempo um Bögen von 0,35 bis 1 Feld (`paced`
- * bremst höchstens um `GAIT`); der Glutballon fährt bei der Öffnung und bei der Festfahrt ohne Langsamer in Kurven
- * (0,169 und 0,155, ohne `paced`, D6). Nie neue Einträge; eine Fahrt hier darf ihre Grenze nicht überschreiten
+ * bremst höchstens um `GAIT`). Der Glutballon stand hier bis D6 (ohne Langsamer in Kurven); seit D6 bremst er wie der
+ * Traktor (`paced`). Nie neue Einträge; eine Fahrt hier darf ihre Grenze nicht überschreiten
  */
 const KNOWN_TURN: Readonly<Record<string, number>> = {
   'traktor-tor': 0.285,
-  'ballon-tor': 0.186,
-  'ballon-fest': 0.17,
 };
 /** So weit (Felder) springt es von einem Bild zum nächsten höchstens (8 Felder je Sekunde wären 0,4) */
 const MAX_JUMP = 0.6;
@@ -93,18 +91,9 @@ const TRACK_TOL = 0.13;
 
 /**
  * Fahrten, die noch nicht auf dem gemeinsamen Bogen-Modul fahren (#175): Feld für Feld (track.ts) oder im Flug-Mittel
- * (flight.ts). Jede Aufgabe von #175 streicht ihre Einträge; D7 leert die Liste
+ * (flight.ts). Jede Aufgabe von #175 strich ihre Einträge; seit D6 (Flüge und Wolkenwelt) ist die Liste leer, D7 nimmt sie heraus
  */
-const EXCEPTIONS: Readonly<Record<string, string>> = {
-  blase: 'D6 Glitzerblase',
-  wolken: 'D6 Glitzis Flüge',
-  'trage-berg': 'D6 Trage-Wölkchen',
-  'trage-bluete': 'D6 Trage-Wölkchen',
-  'glitzi-erstflug': 'D6 Glitzis erster Flug',
-  'glitzi-begleiter': 'D6 Glitzi von Bett zu Bett',
-  'glitzi-treppe': 'D6 Glitzi vom Wolkenbett zum Fuß der Treppe',
-  'glitzi-fest': 'D6 Glitzis Festflug',
-};
+const EXCEPTIONS: Readonly<Record<string, string>> = {};
 
 /** Fahrten mit sichtbarer Spur (Gleis, Rinne, Seil): Die Spur muss auf dem gefahrenen Bogen liegen (`TRACKS`) */
 const TRACKED: ReadonlySet<string> = new Set([
@@ -250,11 +239,19 @@ const vehicle = (id: RideId) => VEHICLES.find((v) => v.spec.id === id)!;
 /** Spielstand, mit dem jedes Fahrzeug seine gewöhnliche Strecke hat (alle Tore offen, Gleis gebaut, Gang gegraben) */
 const STATE = { packs: SAVED, openGates: OPEN };
 
-/** Jede `RideId` mit ihrer gewöhnlichen Strecke (`Vehicle.route`) */
+/**
+ * Gewöhnliche Strecken, die `STATE` allein nicht gibt: Glitzi fliegt nur gesattelt an einem Bett (`saddled`), als
+ * Begleiter von Bett zu Bett (Lichtung ↔ Wolkenbett, `buddyRoute`); seine anderen Flüge stehen bei den `JOURNEYS`
+ */
+const ORDINARY: Partial<Record<RideId, (w: World) => (RideRoute | undefined)[]>> = {
+  wolken: (w) => [buddyRoute(w, 'lichtung'), buddyRoute(w, 'wolken')],
+};
+
+/** Jede `RideId` mit ihrer gewöhnlichen Strecke (`Vehicle.route`, sonst `ORDINARY`) */
 const RIDE_JOURNEYS: Journey[] = RIDES.map((spec) => ({
   id: spec.id,
   vehicle: vehicle(spec.id),
-  routes: (w) => [vehicle(spec.id).route(w, STATE)],
+  routes: (w) => ORDINARY[spec.id]?.(w) ?? [vehicle(spec.id).route(w, STATE)],
 }));
 
 /**
@@ -308,13 +305,9 @@ const ends = (r: RideRoute, v: Vehicle): End[] => (r.loop || r.oneway || v.spec.
 
 /**
  * Dateien, die heute Strecken bauen, ohne sie im Bogen-Modul einzutragen (zu den `EXCEPTIONS`); eine neue Datei, die
- * eine Strecke (`RideRoute`) baut, trägt sie mit `rememberBend` ein
+ * eine Strecke (`RideRoute`) baut, trägt sie mit `rememberBend` ein (seit D6 leer)
  */
-const EXCEPTION_FILES: ReadonlySet<string> = new Set([
-  'worlds/wolken/mitwachsen-blase.ts',
-  'worlds/wolken/mitwachsen-ferry.ts',
-  'worlds/wolken/mitwachsen-flight.ts',
-]);
+const EXCEPTION_FILES: ReadonlySet<string> = new Set([]);
 
 /**
  * Baut die Quelle eine Strecke? Jede Strecke hat ihre Halte (`stops: {`, auch unter einem eigenen Namen für den Typ wie

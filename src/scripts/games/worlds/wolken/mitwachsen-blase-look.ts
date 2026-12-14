@@ -140,7 +140,10 @@ function trackOf(world: World): Track | undefined {
       const len = r.path.length - 1;
       const h0 = world.cell(...r.stops.home).h;
       const west = lanePath().reduce((a, b) => (b[0] < a[0] ? b : a));
-      const hoop = r.path.findIndex((p) => uo(p)[0] === west[0] && uo(p)[1] === west[1]);
+      // das Feld der Fahrt, das dem westlichsten der Schleife am nächsten liegt (auf dem Bogen, #175 D6, liegt sie
+      // nicht immer genau auf den Feldern der Schleife)
+      const near = (p: Point) => Math.hypot(uo(p)[0] - west[0], uo(p)[1] - west[1]);
+      const hoop = r.path.reduce((best, p, i) => (near(p) < near(r.path[best]!) ? i : best), 0);
       const z = (p: number) => {
         const base = flightZ(p, len, { from: h0, top, to: h0, rise: RISE, sink: RISE });
         const i = Math.max(0, Math.min(len, Math.round(p)));
@@ -156,6 +159,8 @@ function trackOf(world: World): Track | undefined {
 }
 
 type Spot = Pick<RideBody, 'x' | 'y' | 'z' | 'dir' | 'yaw' | 'bank'>;
+/** Die Runde fährt immer vorwärts (`glide`) */
+const OUT = { to: 'out' as const };
 
 /**
  * Der Regenbogenring am westlichsten Punkt der Schleife, quer zur Bahn, so hoch, wie die Blase dort fliegt: auf ihrer
@@ -163,7 +168,7 @@ type Spot = Pick<RideBody, 'x' | 'y' | 'z' | 'dir' | 'yaw' | 'bank'>;
  */
 function hoopBody(r: RideRoute, t: Track): RideBody[] {
   if (!r.path[t.hoop]) return [];
-  const { x, y, dir, yaw } = glide(r.path, t.hoop, { calm: true });
+  const { x, y, dir, yaw } = glide(r, OUT, t.hoop, { calm: true });
   return [{ id: 'blase:ring', key: 'blase:ring', x, y, z: t.z(t.hoop), dir, yaw, parts: HOOP, foot: 0, aloft: true }];
 }
 
@@ -177,7 +182,7 @@ function flying(ride: Ride, r: RideRoute, t: Track, at: RideAt, world: World): S
   let p = ridePos(ride, at);
   if (at.reduced) p = Math.floor(p / JUMP) * JUMP;
   const z = t.z(p);
-  const lane = { ...glide(r.path, p, at), z, p };
+  const lane = { ...glide(r, OUT, p, at), z, p };
   if (!ride.off) return lane;
   // zum Aussteigen hinüber über das Feld, auf das die Figur aussteigt, und hinab bis knapp darüber
   const [sx, sy] = ride.off.spot;

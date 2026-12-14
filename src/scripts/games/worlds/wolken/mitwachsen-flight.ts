@@ -25,9 +25,7 @@
 // den Weg aus Gletschertal und Grotte hinaus teilt er mit ihm (`wayOut` in mitwachsen-way-out.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Glitzi fliegt)
 
-import { flightPath } from '../../../../lib/games/flight';
 import { REGIONS, type Point, type RegionId } from '../../../../data/games/mitwachsen';
-import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import { WOLKEN } from '../../../../data/games/worlds/wolken/mitwachsen-wolken';
 import { plateRow } from '../../mitwachsen-bay';
 import { full } from '../../mitwachsen-guide';
@@ -35,34 +33,19 @@ import { stageOf, withRidden } from '../../mitwachsen-ride-save';
 import type { RideRoute, Rider, Vehicle } from '../../mitwachsen-rider';
 import type { GatePlace, World } from '../../mitwachsen-world';
 import { RIDE, SHUTTLE, buddy, cushionOf, dracheAt, dracheOf, saddled } from './mitwachsen-drache';
-import { AFAR, add, gateAt, glides, perp, sideOf } from './mitwachsen-flight-way';
+import { AFAR, add, gateAt, glides, legOf, sideOf } from './mitwachsen-flight-way';
+import { HOVER, WOLKEN_SPEC, airRoute } from './mitwachsen-air-route';
 import { wayOut } from '../../mitwachsen-way-out';
 import { bettOf, withBett } from './mitwachsen-wolken-save';
 import { spechtWaits } from '../../mitwachsen-specht-save';
-import { key } from '../../mitwachsen-ride-kit';
 
-/** Sein Eintrag in `RIDES` */
-export const WOLKEN_SPEC = RIDES.find((r) => r.id === RIDE)!;
-/** So viele Felder lang steigt er am Lichtungsbett und am Höhlenbett senkrecht auf (etwa 2 s) */
-export const HOVER = 8;
+// Bausteine aller seiner Flüge (Tempo, Aufstieg, Strecke auf dem Bogen) liegen in mitwachsen-air-route.ts, damit auch
+// der gerade Weg (mitwachsen-flight-way.ts) die Felder unter genau dem Bogen prüfen kann, den er fliegt. Jede Strecke
+// hier kommt aus `airRoute`, das sie mit `rememberBend` im Bogen-Modul einträgt (der Guard prüft es Bild für Bild)
+export { EASE, HOVER, WOLKEN_SPEC, airFaults } from './mitwachsen-air-route';
+
 /** So viele Felder vor der Bucht des Wolkentors schwenkt er auf die Landung ein (von außen, nie über die Platte) */
 export const FRONT = 4;
-
-/** Eine Strecke aus Wegpunkten: Feldweg ohne Höhe, Halte an beiden Enden, fliegt; null, wenn sie über eine Torplatte führt */
-function airRoute(world: World, points: readonly Point[], hover: number, oneway: boolean): RideRoute | null {
-  const path = flightPath(points, hover);
-  if (path.length < 2 || path.some(([x, y]) => world.cell(x, y).plate)) return null;
-  return {
-    path,
-    stops: { home: path[0]!, out: path.at(-1)! },
-    shed: [],
-    seats: { home: [], out: [] },
-    on: new Set(path.map((p) => key(...p))),
-    solo: true, // ohne Zugtier: Am Halt belegt er nur sein Feld
-    air: true,
-    ...(oneway && { oneway: true as const }),
-  };
-}
 
 const flights = new WeakMap<World, Map<RegionId, RideRoute | null>>();
 
@@ -157,8 +140,10 @@ function buildBuddy(world: World, bett: RegionId, straight: boolean): RideRoute 
   if (!way) return null;
   const { points, hover } = way;
   const out = points.slice(0, -2); // bis vor die Bucht seiner Welt
+  // gerade: dieselbe Strecke, deren Felder `clear` geprüft hat (mitwachsen-flight-way.ts)
+  const direct = straight ? legOf(world, bett, points[0]!, cloud)?.route : null;
   return (
-    (straight ? airRoute(world, [points[0]!, ...gang, cloud], hover, true) : null) ??
+    direct ??
     airRoute(world, [...points, ...gang, cloud], hover, true) ??
     airRoute(world, [...out, bed, front, land, ...gang, cloud], hover, true) ??
     airRoute(world, [...out, home], hover, true)
@@ -226,6 +211,45 @@ export function exitsAt(world: World, r: RideRoute): Point[] {
 /** So viele Felder vor der Bucht des Wolkentors liegt die Mitte der Schleife der Festfahrt, so groß ist ihr Halbmesser */
 export const LOOP_AT = 12;
 export const LOOP_R = 6;
+/** So weit (Bogenmaß) liegen die Wegpunkte auf der Schleife höchstens auseinander */
+const LOOP_STEP = Math.PI / 6;
+
+/**
+ * Wegpunkte der Schleife um `mid` (Halbmesser `r`, auf Felder gerundet) zwischen `from` und `to` (#175 D6, statt der
+ * Raute bis dahin): von `from` her tangential hinein, einmal ganz herum und weiter, bis die Tangente zu `to` zeigt, dort
+ * hinaus; der Drehsinn, mit dem es kürzer ist. So fliegt er ohne Haken hinein und hinaus
+ */
+export function loopWay(from: Point, mid: Point, r: number, to: Point): Point[] {
+  const on = (a: number): [number, number] => [mid[0] + r * Math.cos(a), mid[1] + r * Math.sin(a)];
+  /** Berührpunkt der Tangente durch `p` (Winkel), an dem er im Drehsinn `turn` von `p` weg (`away`) oder zu `p` hin fliegt */
+  const touch = (p: Point, turn: number, away: boolean) => {
+    const [dx, dy] = [p[0] - mid[0], p[1] - mid[1]];
+    const d = Math.hypot(dx, dy);
+    const phi = Math.atan2(dy, dx);
+    const c = d > r ? Math.acos(r / d) : Math.PI / 2;
+    const fits = (a: number) => {
+      const [tx, ty] = on(a);
+      const dot = -Math.sin(a) * turn * (tx - p[0]) + Math.cos(a) * turn * (ty - p[1]);
+      return away ? dot > 0 : dot < 0;
+    };
+    return [phi + c, phi - c].find(fits) ?? phi + c;
+  };
+  const ways = [1, -1].map((turn) => {
+    const a0 = touch(from, turn, true);
+    const a1 = touch(to, turn, false);
+    const extra = ((((a1 - a0) * turn) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    return { turn, a0, total: 2 * Math.PI + extra };
+  });
+  const { turn, a0, total } = ways[0]!.total <= ways[1]!.total ? ways[0]! : ways[1]!;
+  const n = Math.ceil(total / LOOP_STEP);
+  const out: Point[] = [];
+  for (let k = 0; k <= n; k++) {
+    const [x, y] = on(a0 + (turn * total * k) / n);
+    const p: Point = [Math.round(x), Math.round(y)];
+    if (!out.length || p[0] !== out.at(-1)![0] || p[1] !== out.at(-1)![1]) out.push(p);
+  }
+  return out;
+}
 
 const WOLKEN_REGION = REGIONS.find((r) => r.id === 'wolken');
 /**
@@ -239,7 +263,8 @@ export const feastDue = (s: Pick<Rider, 'packs' | 'garden'>): boolean =>
 const feasts = new WeakMap<World, RideRoute | null>();
 /**
  * Strecke der Festfahrt (je Welt einmal): vom Kissen am Wolkenbett durch Gang und Tür wie der Heimflug, dann eine
- * Schleife über die Lichtung vor der Bucht des Wolkentors (Mitte `LOOP_AT` Felder davor, Halbmesser `LOOP_R`) und, wie
+ * Schleife über die Lichtung vor der Bucht des Wolkentors (Mitte `LOOP_AT` Felder davor, Halbmesser `LOOP_R`, seit #175
+ * D6 ein Kreis, tangential hinein und hinaus, `loopWay`) und, wie
  * der Heimflug seit #47, auf sein Kissen am Lichtungsbett (Ersatzweg über das Lichtungsbett); undefined, wenn sie nicht
  * passt (über eine Torplatte): dann fliegt er wie sonst
  */
@@ -253,17 +278,15 @@ export function feastRoute(world: World): RideRoute | undefined {
     if (w && start && home && u !== null && u !== undefined) {
       const land = plateRow(w, u);
       const mid = add(land, w.out, -LOOP_AT);
-      const [a, b] = [w.out, perp(w)];
-      const loop = [
-        add(mid, a, LOOP_R),
-        add(mid, b, LOOP_R),
-        add(mid, a, -LOOP_R),
-        add(mid, b, -LOOP_R),
-        add(mid, a, LOOP_R),
-      ];
-      const way = [start, gateAt(w, w.deep, u), gateAt(w, 0, u), ...loop];
+      const front = add(land, w.out, -FRONT);
       const bed = world.homes.lichtung.bed;
-      r = airRoute(world, [...way, home], 0, true) ?? airRoute(world, [...way, bed, home], 0, true);
+      // wie heim neben der Platte vorbei bis vor die Bucht, dann die Schleife tangential hinein und hinaus, zum Kissen
+      // (Ersatzweg: zum Lichtungsbett, dann zum Kissen)
+      for (const tail of [[home], [bed, home]]) {
+        const loop = loopWay(front, mid, LOOP_R, tail[0]!);
+        const way = [start, gateAt(w, w.deep, u), gateAt(w, 0, u), land, front, ...loop, ...tail];
+        r ??= airRoute(world, way, 0, true, [5, 4 + loop.length]);
+      }
     }
     feasts.set(world, r);
   }

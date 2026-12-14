@@ -1372,3 +1372,44 @@ Welt-Paket Wolken 106,0 KB (108 499 Bytes) über der Grenze 96,8 KB: Das Paket t
 - Die Baumrutsche schwingt jetzt zur Seite statt gerade hinab; am Gerät ansehen.
 - Bildzeit in 3D mit den neuen Rinnen nicht gemessen (die Rinnen sind feste Quader der Stücke, Größenordnung wie die Eisrinne aus D4).
 - D6 und D7 wie nach D4; `KNOWN_TURN` unverändert.
+
+### Aufgabe D6: Flüge, Wolkenwelt und Reittiere (14.12.2026)
+
+Zweig `feat/175-d-6` (gestapelt auf `feat/175-d-5`). Regeln in der Spezifikation, Abschnitt „Fahren auf dem Bogen“, Unterabschnitt „Flüge und Wolkenwelt auf dem Bogen“, dazu „Glitzi fliegt“, Trage-Wölkchen und Glitzerblase der Wolkenwelt.
+
+- **Gemeinsamer Unterbau** (`src/lib/games/bend.ts`): `flyLine` macht aus der Treppe durch die Wegpunkte eines Flugs eine geschwungene Linie (`bendLine`), Tempo je Feld aus dem Bogen (`paced`, eng ist, was bei vollem Tempo mehr als `TURN` je Bild dreht), auf Wunsch mit senkrechtem Aufstieg am Anfang (`hover`); `lowsAt` bremst an einer sehr engen Stelle (einer Kehre im Gang) tiefer als das gewöhnliche Langsamer, nie unter `LOWEST` 0,08.
+- **Glitzi:** alle Flüge (erster Flug von jedem Bett, von Bett zu Bett, gerade über die Felsen, zum Fuß der Treppe, Festfahrt) auf dem Bogen, nie über eine Torplatte und nie über Fels, den die Treppe nicht quert (`airFaults`: Er bleibt im Gang). Sanft an und ab (`EASE` 3). Die Schleife der Festfahrt ist jetzt ein Kreis, tangential hinein und hinaus (`loopWay`), statt einer Raute. Tempo `pace` 1,01 längs des Bogens (höchstens gut 11 Felder je s im Bild; vorher 1,2 in Schritten des Rasters, gerade bis 13,2, schräg gut 9): Mit 1,2 flog er bis 0,67 Felder je Bild, der Guard erlaubt 0,6. 1,01 ist das größte Tempo mit Rand: Gemessen fliegt er je Bild bis 0,586 × `pace` Felder (`LONG` und das Tempo je Feld aus dem Bogen), mit 1,08 bis 0,633, mit 1,02 bis 0,5997, mit 1,01 bis 0,590.
+- **Gerade über die Felsen** (#52): Ob er gerade fliegt (`clear`), prüft jetzt die Felder unter genau dem Bogen, den er fliegt, bis in die Öffnung des Wolkentors (`legOf` mit `route` und `end`, `inMouth`), dazu wie bisher die Treppe bis zur Tür. Vorher prüfte es nur die Treppe; der Bogen verließ sie vor der Tür um 1 bis 4 Felder (Seeds 1–120, etwa 104 eis, 90 und 111 hoehle), und über ungeprüftem Nebel hätte der gerade Flug Nebel gelichtet. Die Strecken des Flugs teilen Flug und gerader Weg in `worlds/wolken/mitwachsen-air-route.ts` (ohne Zyklus). Dreht der Bogen an der Tür schärfer, als das Bild erlaubt (Kehre, weil das Bett jenseits des Tors liegt; im tiefen Lauf Seed 4 und 5 eis, Kurs sprang um 19° und 24° je Viertelfeld), fliegt er nicht gerade, sondern durch die Tür seiner Welt (`kinked`, dieselbe Grenze `SWING / 4` wie `mitwachsen-glide.test.ts`).
+- **Glitzerblase:** über die Felder ihrer Schleife mit schmalem Fenster (`LANE_WIN` 3), nie über die Zahlensteine; Strecke für die Regeln sind die Felder unter dem Bogen und die ganze Schleife. Der Regenbogenring steht am nächsten Feld der Fahrt.
+- **Trage-Wölkchen:** gerade auf dem Bogen, sanft an und ab (`EASE` 2), heim wie hin dasselbe Tempo je Feld (`both`).
+- **Bild:** `glide` liest den Bogen der Strecke (Lage, Kurs, Neigung, 2D-Blickrichtung) statt des Flug-Mittels aus #65; Höhe wie bisher.
+- **Glutballon:** in engen Kurven langsamer wie der Traktor (`paced`, `lowsAt`, als Pendel `both`), damit verschwinden `ballon-tor` und `ballon-fest` aus `KNOWN_TURN`; der Korb steigt am Halt etwas flacher über eine Stufe (`SLOW` 0,4).
+- **Reittiere:** Es gibt keine (keine `RideId` und keine Fahrt mit einem Tier unter der Figur); kommt eins, fängt der Guard es wie jede neue Fahrt.
+- **Guard:** `EXCEPTIONS` und `EXCEPTION_FILES` leer, `KNOWN_TURN` nur noch `traktor-tor`; Glitzis gewöhnliche Strecken sind seine Flüge von Bett zu Bett (`ORDINARY`).
+- **Welten:** Lage der Welten unverändert (Abdrücke gleich); es ändern sich nur die Felder der Flüge (`path`, `on`).
+
+#### Gemessen
+
+- Guard-Seeds (1, 7, 42 und die Regressions-Seeds; tief 1–20), je Bild höchstens: Glitzi 0,099 Drehung und 0,590 Felder Weg (`pace` 1,01), engster Bogen 0,77 Felder (eine Kehre gerade aus dem Gletschertal, Seed 221); Glitzerblase 0,038 und 0,155; Trage-Wölkchen 0,007 und 0,233; Glutballon 0,091 (vorher bis 0,169) und 0,434. Grenzen 0,12 und 0,6.
+- Dauer der Flüge über Seeds 1–900, wie die Fahr-Engine fliegt (`emptyTicks`): erster Flug von der Lichtung höchstens 18,3 s, aus dem Gletschertal 22,5 s, von Bett zu Bett Lichtung ↔ Wolkenbett höchstens 21,6 s, Gletschertal → Wolkenbett 28,2 s, Festfahrt 29,4 s, zum Fuß der Treppe 20,1 s (kurze Flüge dauern weiter mindestens 15 s, dazu sanft an und ab; gemessen mit `pace` 1,0, mit 1,01 gut 1 % kürzer). Über 30 s nur aus der Grotte, neu gemessen mit `pace` 1,01: die bekannten Seeds (`LONG_BUDDY`, höchstens 37,4 s in Seed 80, vor D6 35,7 s; 418 jetzt 32,2 s statt 39 s) und neu 715 (31,5 s); 836 (mit `pace` 1,0 30,2 s) bleibt mit 29,8 s darunter.
+- Glutballon von Halt zu Halt samt Abheben, Landen und Langsamer in Kurven über Seeds 1–300 und die Regressions-Seeds 6,03 bis 7,13 Felder des Bogens je s, im Mittel 6,42 (`seen` endet bei der Länge des Bogens): Die Grenze im Test bleibt 5,8.
+- Glitzerblase: 53 Felder längs des Bogens, eine Runde 22,6 s (vorher 22,7 s). Trage-Wölkchen 18 und 25 Felder unter dem Bogen, 5,4 und 5,0 s samt sanftem An- und Abschweben (vorher 4 bis 5 s).
+- Glutballon, Höhe des Korbs je Bild über Stufen am Halt: höchstens 0,53 Blöcke (vorher 0,60, Test 0,64).
+
+#### Töne dieser Aufgabe
+
+Keine neuen; Glitzi (Signal A5 → E6 → G6, Flügel-Fwupp), die Glitzerblase (G5 → C6 → E6) und die Trage-Wölkchen (E5 → A5, D5 → G5) klingen wie bisher, nichts wiederholt sich im Takt.
+
+#### Budget
+
+Kein Budget neu gesetzt (die Welt-Pakete Wolken und Lava trugen das Bogen-Modul schon; Bundles und Vorab-Speicher misst die Pipeline).
+
+#### Tests
+
+`bend.test.ts` („Flüge auf dem Bogen: flyLine, lowsAt“), `mitwachsen-flight.test.ts` (Strecken auf dem Bogen durch den Gang, Dauer wie die Fahr-Engine fliegt, `LONG_BUDDY` neu gemessen, Schleife als Kreis, „Schleife der Festfahrt“, „auf dem Bogen (#175 D6): jedes Feld, über das er gerade bis zur Tür fliegt, ist im geprüften Stück“), `mitwachsen-glide.test.ts` (Bild auf dem Bogen), `mitwachsen-blase.test.ts` (Grunddauer und Dauer samt Kurven 20–30 s), `mitwachsen-ballon.test.ts` (Tempo aus `paced`, Langsamer in Kurven, Höhe am Halt), Guard ohne Ausnahmen. Die Tests der Welt-Pakete nehmen `rideTicks` und `emptyTicks` aus `test-worlds.ts` (ein Paket importiert die Fahr-Engine nicht). Browser-Tests (2D und 3D, je 0,2 s abgetastet mit `sampleRide`): „Spiel: Glitzi fliegt vom Bett zum Wolkentor …“, „Spiel: Glitzerblase fliegt eine Runde …“, „Spiel: Trage-Wölkchen trägt die Figur …“.
+
+#### Offen
+
+- Glitzi fliegt jetzt höchstens gut 11 statt bis 13,2 Felder je s; die längsten Flüge aus der Grotte dauern bis 37,4 s, ein Seed mehr liegt knapp über 30 s (715). Ob länger als 30 s und das ruhigere Tempo so bleiben dürfen, fragt der Zweig den Vater in #175 (offen auch in docs/todo.md).
+- Die Trage-Wölkchen brauchen mit dem sanften An- und Abschweben bis eine halbe Sekunde länger (5,0 und 5,4 s); am Gerät ansehen.
+- D7: Guard ohne Ausnahmeliste (`EXCEPTIONS`, `EXCEPTION_FILES` entfernen), `KNOWN_TURN` (`traktor-tor`) nachbessern, Doku und Abschluss.

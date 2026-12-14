@@ -27,6 +27,8 @@ import {
   HOEHLE_PACK,
   WOLKEN_PACK,
   reachable,
+  emptyTicks,
+  rideTicks,
   seedRange,
   seedsFor,
 } from '../../test-worlds';
@@ -49,7 +51,11 @@ const PLACES = [...new Set([...seedsFor(seedRange(1, 40)), 48, 123, 147, 273, 6,
 /** Erster Besuch: kein Eintrag der Glitzerblase im Spielstand, sie steht trotzdem am Ring (#96) */
 const THERE: { wolken: Record<string, unknown>; fahrt: Record<string, unknown> } = { wolken: {}, fahrt: {} };
 /** Takte einer Runde (wie `rideTicks` der Fahr-Engine, solange sie in `ticks` liegt): Länge / Tempo */
-const lapTicks = (len: number) => Math.round(len / BLASE_SPEC.pace!);
+/**
+ * Takte einer Runde, wie die Fahr-Engine fährt (#175 D6: auf dem Bogen, Tempo längs dessen, was man sieht, in engen
+ * Kurven langsamer, `emptyTicks`)
+ */
+const lapTicks = (r: RideRoute) => emptyTicks(BLASE_SPEC, r);
 
 const built = new Map<number, World>();
 function worldFor(seed: number): World {
@@ -192,8 +198,11 @@ describe('Glitzerblase: Lage', () => {
     for (const p of lane)
       if (w.cell(...p).ground !== 'sky' || w.cell(...p).lane?.ride !== BLASE) bad.push(`Schleife ${key(p)}`);
     if (!r.air || !r.loop || !r.solo) bad.push('fliegt nicht im Kreis');
-    const n = lapTicks(r.path.length - 1);
+    // Grunddauer längs dessen, was man sieht (`rideTicks`, #175 D6), und samt dem Langsamer in der engen Kurve am
+    // Einflug (`lapTicks`, gemessen gut 2 s mehr): beides 20–30 s
+    const n = rideTicks(BLASE_SPEC, r.seen!.at(-1)!);
     if (n < 200 || n > 300) bad.push(`${n} Takte`);
+    if (lapTicks(r) < 200 || lapTicks(r) > 300) bad.push(`${lapTicks(r)} Takte samt Kurven`);
     if (r.seats.home.length < 2) bad.push('keine Warteplätze');
     const near = (q: Point) => cheb(q, halt) <= 3 && standHeight(w, [], ...q) !== null;
     for (const q of r.seats.home)
@@ -308,7 +317,7 @@ describe('Glitzerblase: fahren', () => {
     expect(on.s.laps?.[BLASE]).toBe(3);
     expect(on.s.packs).toEqual(by.s.packs);
     expect(stoneScore(3)).toHaveLength(3);
-    const one = lapTicks(r.path.length - 1);
+    const one = lapTicks(r);
     const three = ride(on.s, w);
     expect(three.took).toBeGreaterThan(3 * one - 10);
     expect(three.took).toBeLessThan(3 * one + 80);
@@ -324,7 +333,7 @@ describe('Glitzerblase: fahren', () => {
     expect(blase.laps!(s, w)).toBe(3);
     const star = blaseBodies(s, w, AT).find((b) => b.id === 'blase:wahl');
     expect(star).toMatchObject({ x: stones[2]![0], y: stones[2]![1] });
-    const one = lapTicks(blaseRoute(w)!.path.length - 1);
+    const one = lapTicks(blaseRoute(w)!);
     const done = ride(s, w); // nichts bricht: drei Runden am Stück, dann aussteigen am Ring
     expect(done.took).toBeGreaterThan(3 * one - 10);
     expect(done.took).toBeLessThan(3 * one + 80);

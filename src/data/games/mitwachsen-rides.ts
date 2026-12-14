@@ -290,15 +290,17 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
   // Glitzi, der Glitzerdrache (Paket der Wolkenwelt, Plan docs/games/wolkenwelt.md, Teil A): Die Figur sitzt im Sattel;
   // der erste Flug vom Bett zur Bucht des Wolkentors (nur hin, `RideRoute.oneway`), nach dem Glitzerfeuer als Begleiter
   // (#33) von Bett zu Bett (#47): vom Lichtungsbett bis neben das Wolkenbett und zurück; fliegt (`RideRoute.air`), Höhe
-  // nur im Bild. Höchstens 12 Felder je s (`pace` 1,2 seit #47, gemessen über Seeds 1–900 in #45; Schritte im Raster,
-  // schräg im Bild langsamer): kurze Flüge 15 s, der längste (Lichtungsbett → Wolkenbett, Seed 48) knapp 27 s, keiner
-  // über 30 s (nie mehr als 10 % über dem Tempo, `rideTicks`). Signal: A5 → E6 → G6, hell wie Glitzer (sein Triller
-  // G5–A5–C6 ist sein Ruf als Wesen)
+  // nur im Bild. Seit #175 Aufgabe D6 auf dem gemeinsamen Bogen-Modul: gemessen längs des Bogens, den man sieht
+  // (`RideRoute.seen`), höchstens gut 10 Felder je s (`pace` 1,01, mit `LONG` gut 11; bis dahin 1,2 Schritte im Raster,
+  // gerade bis 13,2 Felder je s im Bild, schräg gut 9), in engen Kurven langsamer, sanft an und ab. 1,01 ist gemessen
+  // das größte Tempo mit Rand unter dem Guard (0,6 Felder je Bild; er fliegt je Bild bis 0,586 × `pace`). Kurze Flüge
+  // dauern weiter mindestens 15 s (`ticks`), die längsten aus der Grotte bis 37,4 s (docs/todo.md, Frage in #175). Signal: A5 → E6 → G6,
+  // hell wie Glitzer (sein Triller G5–A5–C6 ist sein Ruf als Wesen)
   {
     id: 'wolken',
     gate: 'wolken',
     ticks: [150, 200],
-    pace: 1.2,
+    pace: 1.01,
     signal: [880, 1318.51, 1567.98],
     color: '#8fe0c4',
     pennant: 'stern',
@@ -328,7 +330,8 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     always: true,
     perch: true,
   },
-  // Trage-Wölkchen der Wolkenwelt: kleine runde Wölkchen mit Gesicht, je 16 bis 20 Felder in 4 bis 5 s hinüber;
+  // Trage-Wölkchen der Wolkenwelt: kleine runde Wölkchen mit Gesicht, je 16 bis 20 Felder in 4 bis 5 s hinüber (seit
+  // #175 Aufgabe D6 auf dem Bogen, samt sanftem An- und Abschweben 5 bis 5,5 s);
   // Signal ein weiches Hinauf (T1 E5 → A5, T2 D5 → G5), leiser als die Fahrzeuge
   {
     id: 'trage-berg',
