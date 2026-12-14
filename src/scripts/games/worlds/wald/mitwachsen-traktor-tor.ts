@@ -25,6 +25,8 @@ import type { Sight } from '../../mitwachsen-sight';
 import { SPECHT_GATE, spechtBett, spechtOf } from '../../mitwachsen-specht-save';
 import { wayOut } from '../../mitwachsen-way-out';
 import { standHeight, type GatePlace, type World } from '../../mitwachsen-world';
+import { settleSlow } from '../../../../lib/games/bend';
+import { RIDES } from '../../../../data/games/mitwachsen-rides';
 import {
   AROUND,
   BOX,
@@ -43,6 +45,11 @@ import {
 
 /** Seine Kennung (wie `TRAKTOR` in mitwachsen-traktor.ts; hier ohne den Import, sonst importierten sich beide) */
 const TRAKTOR = 'traktor';
+/**
+ * Sein höchstes Tempo (Felder je Takt): `pace` aus `RIDES`, eine lange Fahrt darf bis 10 % darüber (`LONG` in der
+ * Fahr-Engine, worlds/fahrt/mitwachsen-ride-pace.ts, das Paket hier lädt sie nicht)
+ */
+const SPEED = (RIDES.find((r) => r.id === TRAKTOR)?.pace ?? 0.8) * 1.1;
 /** Betten, an denen er morgens wartet (am Wolkenbett: am Fuß der Treppe auf der Lichtung, `footSeat`) */
 export const BEDS: readonly RegionId[] = ['lichtung', 'eis', 'hoehle', 'lava', 'wolken'];
 /** Platz neben dem Bett, relativ zum Bett: rechts daneben, ein Feld nach vorn (wie der Glutballon, #96 Aufgabe 14) */
@@ -305,6 +312,7 @@ function build(world: World, bett: RegionId, halt: Point): RideRoute | null {
   if (!plate.length) return null;
   const hold = plate.reduce((best, i) => (cheb(path[i]!, mid) < cheb(path[best]!, mid) ? i : best), plate[0]!);
   const slow = sharpAt(curve, arcs);
+  const seen = paced(curve, arcs, slow);
   const r: RideRoute = {
     path,
     stops: { home: seat, out: halt },
@@ -312,8 +320,15 @@ function build(world: World, bett: RegionId, halt: Point): RideRoute | null {
     seats: { home: [], out: [] },
     on: new Set(path.map((p) => key(...p))),
     ease: EASE,
-    seen: paced(curve, arcs, slow), // Dauer und Tempo je Feld aus dem Bogen, in engen Kurven langsamer
-    ...(slow.length && { slow: { at: slow, width: SLOW_WIDTH } }),
+    seen, // Dauer und Tempo je Feld aus dem Bogen, in engen Kurven langsamer
+    // an den engsten Bögen (aus der Grotte, durch den Stamm) so langsam, dass er sich je Bild höchstens um `TURN` dreht:
+    // Bild für Bild abgetastet (`settleSlow`, #175 D7), mit seinem höchsten Tempo
+    ...(slow.length && {
+      slow: {
+        width: SLOW_WIDTH,
+        ...settleSlow(curve, arcs, slow, { speed: SPEED, ease: EASE, seen, width: SLOW_WIDTH }),
+      },
+    }),
     oneway: true,
   };
   rememberBend(r, { curve, arcs });

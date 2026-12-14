@@ -4,8 +4,8 @@
 // - die Treppe der Felder zweimal gleitend gemittelt (`smoothLine`, Fenster `WINDOW`), wo es eng wird, weich schmaler
 //   (`bendLine`, Schritte `STEP`, über `EASE_WIN` Punkte), die Ecken als Kreisbögen (`roundPath` in curve.ts, Halbmesser
 //   `BEND`, zuletzt `LAST_BEND`) und auf Felder gelegt (`cellsAlong`);
-// - in engen Kurven langsamer (`sharpAt` für `RideRoute.slow`, `paced` für `RideRoute.seen`), so dreht es sich je Bild
-//   höchstens um `TURN`;
+// - in engen Kurven langsamer (`sharpAt` für `RideRoute.slow`, `paced` für `RideRoute.seen`, an sehr engen Stellen
+//   `lowsAt` oder, Bild für Bild abgetastet, `settleSlow`), so dreht es sich je Bild höchstens um `TURN`;
 // - Anhänger und Wagen folgen auf dem Bogen an einer Deichsel (`hitchAt`);
 // - je Strecke der Bogen, dem das Bild folgt (`rememberBend`, `bendFor`, `arcOfBend`): Wer hier eingetragen ist, fährt
 //   auf dem gemeinsamen Bogen; der Guard (src/scripts/games/mitwachsen-bogen-guard.test.ts) prüft das für jede `RideId`
@@ -16,7 +16,7 @@
 import { arcAt, cellsAlong, isRound, radiusOf, roundPath, type Curve, type CurvePoint, type Spot } from './curve';
 import { wrap } from './facing';
 import { Heap } from './heap';
-import { GAIT, SLOW, dip } from './ramp';
+import { GAIT, SLOW, dip, gait, ramp } from './ramp';
 
 /** Ein Feld (x, y) */
 export type Square = readonly [x: number, y: number];
@@ -358,6 +358,66 @@ export function lowsAt(c: Curve, arcs: readonly number[], slow: readonly number[
     const need = turn > 0 ? Math.min(1, TURN / ((turn / SPAN) * step)) : 1;
     return Math.max(LOWEST, Math.min(SLOW, need * GAIT * LOW_MARGIN));
   });
+}
+
+/** Bilder je Takt der Fahr-Engine (100 ms je Takt, 50 ms je Bild wie `TURN`) */
+export const FRAMES = 2;
+/** So oft stimmt `settleSlow` das Tempo an den engen Stellen höchstens nach */
+const SETTLE_ROUNDS = 60;
+/** Um diesen Faktor wird es an einer engen Stelle je Runde von `settleSlow` langsamer */
+const SETTLE_CUT = 0.8;
+
+/**
+ * Enge Stellen samt Tempo je Stelle für `RideRoute.slow` (`at`, `low`; #175 Aufgabe D7, die Fahrt der Öffnung des
+ * Traktors mit ihren engsten Bögen, `LAST_BEND`): Die Fahrt wird Bild für Bild abgetastet, wie die Fahr-Engine fährt
+ * (Tempo `speed` Felder je Takt, höchstens; sanft an und ab über `ease`, im Bild gleichmäßig nach `seen`, an den engen
+ * Stellen langsamer, `dip` mit Breite `width`, `FRAMES` Bilder je Takt). Dreht es sich von einem Bild zum nächsten mehr
+ * als `TURN`, wird es an der engen Stelle dort langsamer (je Runde um `SETTLE_CUT`, nie unter `LOWEST`), bis es nirgends
+ * mehr zu stark dreht: so langsam wie nötig, nicht langsamer. Zwischen zwei engen Stellen aus `sharpAt` (je zwei Felder
+ * eine) kommt eine in der Mitte dazu, damit das Tempo zwischen ihnen nicht steigt. Nur hin (vom Anfang der Strecke)
+ */
+export function settleSlow(
+  c: Curve,
+  arcs: readonly number[],
+  slow: readonly number[],
+  { speed, ease, seen, width = SLOW_WIDTH }: { speed: number; ease?: number; seen?: readonly number[]; width?: number },
+): { at: number[]; low: number[] } {
+  const at: number[] = [];
+  slow.forEach((i, k) => {
+    const prev = slow[k - 1];
+    if (prev !== undefined && i - prev <= 2) at.push((prev + i) / 2);
+    at.push(i);
+  });
+  const low = at.map(() => SLOW);
+  const len = arcs.length - 1;
+  const nearest = (p: number) => {
+    let best = -1;
+    at.forEach((q, k) => {
+      if (Math.abs(q - p) <= 1 && (best < 0 || Math.abs(q - p) < Math.abs(at[best]! - p))) best = k;
+    });
+    return best;
+  };
+  // je Runde die Fahrt abtasten: wo dreht es sich je Bild zu stark? Dort (an der nächsten engen Stelle) langsamer
+  for (let round = 0; round < SETTLE_ROUNDS && len > 0; round++) {
+    const hot = new Set<number>();
+    let pos = 0;
+    let last = c.at(arcAt(arcs, 0));
+    for (let n = 0; pos < len && n < 50_000; n++) {
+      const v = speed * ramp(pos, len, ease) * gait(seen, pos) * dip(pos, at, width, low);
+      const next = len - pos - v < 1e-6 ? len : pos + v;
+      for (let f = 1; f <= FRAMES; f++) {
+        const q = c.at(arcAt(arcs, pos + ((next - pos) * f) / FRAMES));
+        const k =
+          Math.abs(wrap(q.yaw - last.yaw)) > TURN && Math.hypot(q.x - last.x, q.y - last.y) > 1e-9 ? nearest(pos) : -1;
+        if (k >= 0 && low[k]! > LOWEST) hot.add(k);
+        last = q;
+      }
+      pos = next;
+    }
+    if (!hot.size) break;
+    for (const k of hot) low[k] = Math.max(LOWEST, low[k]! * SETTLE_CUT);
+  }
+  return { at, low };
 }
 
 /**
