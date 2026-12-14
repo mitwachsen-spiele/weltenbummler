@@ -26,15 +26,9 @@ export const RULES: Rule[] = [
     name: 'Spiel lädt 3D erst bei Bedarf',
     pages: /^index\.html$/,
     // Kern: Regeln, Welt, 2D-Ansicht und Daten des Spiels; 3D (Three.js) und die Welt-Pakete kommen erst per import().
-    // Grenze nach gemessen + 10 % bei 211,2 KB (03.12.2026, Lava-Welt Aufgabe 4: Brückenereignisse, Hände wärmen und
-    // „blubb“ am Rand der Lava); zuletzt gemessen 212,6 KB (Aufgabe 4 fertig: Dampf aus weichen Teilchen, `warmFigure`,
-    // `edgeAnswer`, Ton je Platte), gut 9 % Luft; gemessen 213,3 KB (04.12.2026, mit Aufgabe 9: Dampfzeit, Abendfarbe
-    // und Abkühlen der Lava als Haken, Dampf statt Funken im Himmel), gut 8 % Luft, bleibt; gemessen 214,6 KB
-    // (04.12.2026, mit Aufgabe 5: Pünktchen als Art und Schlüssel, Lava-Paket vor dem Tor geholt), gut 7 % Luft, bleibt;
-    // gemessen 227,2 KB (05.12.2026, #125 Aufgabe 2, Krater der Lava-Welt: Nebel hinter der Dampfbank `hideOf`, Karte der
-    // ganzen Welt mit Heimweg `mapFrame`/`homeWay`, Rundweg und Dampfbank auf der Karte, Wegzeichen über dem Nebel; die
-    // Brückenereignisse fallen weg; vorher 224,8 KB): 2,2 % Luft, unter 3 %, darum Grenze nach gemessen + 10 %
-    budget: 249.9 * 1024,
+    // Grenze nach gemessen + 10 % bei 251,4 KB (14.12.2026, #187 E2: Abbau der Portal-Plattformen mit Regeln, Blumen
+    // und dem Tier, das die Steine trägt, im Kern, weil auch die 2D-Ansicht sie zeichnet; die Grenze vorher 249,9 KB lag 0,6 % darunter)
+    budget: 276.5 * 1024,
     // Probe: Der Höhlenhimmel der Grotte steht nur in ihrem Welt-Paket (GROTTE_COLORS.sky)
     forbidden: /WebGLRenderer|three\.module|#4a4370/,
   },

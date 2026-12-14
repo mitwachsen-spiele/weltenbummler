@@ -212,4 +212,5 @@ export const train: Vehicle = {
   exit,
   needs: ['hoehle'],
   reaches: (s) => builtOf(s.packs) >= 2,
+  links: farOf, // verbunden (#187 E2): erst ab Ausbau 2 fährt er bis in die Grotte, vorher nur bis zum Prellbock
 };

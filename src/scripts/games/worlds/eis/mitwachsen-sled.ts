@@ -40,4 +40,11 @@ export function snowmen(s: Rider, world: World): Fan[] {
 }
 
 /** Der Schlitten für die Fahr-Engine (`pack.rules.vehicle`): Eintrag, Strecke, wann er erscheint, wer mitwinkt */
-export const sled: Vehicle = { spec: SLED, route: sledRoute, ready, fans: snowmen };
+export const sled: Vehicle = {
+  spec: SLED,
+  route: sledRoute,
+  ready,
+  fans: snowmen,
+  // verbunden (#187 E2): erst nach der ersten Heimfahrt hält er auch auf der Lichtung (Stufe `fest`)
+  links: (s) => s.openGates.includes(SLED.gate) && stageOf(s.packs, SLED.id) === 'fest',
+};

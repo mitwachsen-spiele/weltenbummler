@@ -63,6 +63,8 @@ import type { Need } from './mitwachsen-pack';
 import { devGates, devLamp, devLate, devProgress, glimpse, livesIn, sandbox } from './mitwachsen-dev';
 import { randomId, randomSeed, savedOrNew, showName } from './mitwachsen-world-list';
 import { platformLift, portalColor } from './mitwachsen-portal';
+import { isRazed } from './mitwachsen-abbau';
+import { RAZE_SCORE, RazeLook, type RazeFrame } from './mitwachsen-abbau-look';
 import { HOME_STAGGER, SNAP_DELAY, hopOf, nibblers, snaps } from './mitwachsen-gait';
 import { windAt } from './mitwachsen-weather';
 import { Air, postures, stepSound } from './mitwachsen-air';
@@ -208,6 +210,8 @@ class LarmicMitwachsen extends HTMLElement {
   private dawned = false; // in dieser Welt begann ein neuer echter Spieltag (`WorldPack.dawn` auch für spät geladene)
   private tiredLater: TiredEvent | null = null; // Gähnen oder „ins Bett“ während einer Fahrt: kommt nach dem Aussteigen
   private friend = new FriendLook(); // der Funkelfreund des Hinführens (mitwachsen-sight-look.ts)
+  private raze = new RazeLook(); // Abbau einer Portal-Plattform: wer die Steine trägt (mitwachsen-abbau-look.ts, #187 E2)
+  private razing: ReadonlyMap<string, RazeFrame> = new Map(); // Plattformen, die gerade abgebaut werden (dieses Bild)
   private rides: readonly RideBody[] = []; // Körper eines Fahrzeugs in diesem Bild (aus dem Welt-Paket)
   private tickAt = 0; // wann der letzte Takt lief (das Fahrzeug gleitet zwischen den Takten weiter)
   private tickCount = 0; // Takte seit dem Start, für die glatte Uhr der Fahrzeuge
@@ -393,6 +397,7 @@ class LarmicMitwachsen extends HTMLElement {
     if (this.dawned) progress.packs = dawnOf(this.packs.loaded, progress.packs);
     this.world = createWorld(this.saved.seed, this.packs.loaded, progress.packs);
     this.seenAt = '';
+    this.raze.reset(); // Abbau: was diese Welt schon abgebaut hat, ist ohne Szene Wiese (#187 E2)
     this.state = initialState(this.world, progress, this.saved.seed ^ this.saved.visits);
     const forced = this.dev ? devGates(this.glimpse.packs, location.search) : []; // `?entwickler=wald&tor=1`
     if (forced.length) this.state = { ...this.state, openGates: [...new Set([...this.state.openGates, ...forced])] };
@@ -877,9 +882,28 @@ class LarmicMitwachsen extends HTMLElement {
     // die Figur sitzt nur im Fahrzeug ihrer Fahrt (`ownSeat`), wie viele Pakete auch Körper liefern; ein Mitfahrer
     // (Glitzi im Zug) sitzt im Wagen mit Platz für ihn (`withPillion`)
     const all = this.renderer.all((v) => v.bodies?.(this.state, this.world, at) ?? []);
-    this.rides = withPillion(ownSeat(all, this.state.ride?.id)).concat(
-      this.friend.bodies(this.state.lure, (x, y) => this.world.cell(x, y).h, t, at.reduced),
+    const ground = (x: number, y: number) => this.world.cell(x, y).h;
+    // Abbau einer Portal-Plattform (#187 E2): wie weit, und das Tier, das die Steine trägt
+    const portals = this.world.portals;
+    this.razing = this.raze.frame(
+      this.state.razed,
+      (id, side) => portals.get(id)?.[side],
+      this.state.player,
+      t,
+      at.reduced,
+      (x, y) => this.free(x, y),
     );
+    this.rides = withPillion(ownSeat(all, this.state.ride?.id)).concat(
+      this.friend.bodies(this.state.lure, ground, t, at.reduced),
+      this.raze.bodies(ground, t),
+    );
+  }
+
+  /** Kann das Tier des Abbaus hier gehen (erkundet, begehbar, kein Halt, keine Strecke, keine Platte; #187 E2)? */
+  private free(x: number, y: number): boolean {
+    const c = this.world.cell(x, y);
+    const busy = c.plate || c.portal || c.ride || c.rail || c.stop || c.lane;
+    return !busy && this.seen(x, y) && standHeight(this.world, this.state.openGates, x, y) !== null;
   }
 
   /**
@@ -1013,7 +1037,8 @@ class LarmicMitwachsen extends HTMLElement {
   private groundOf(id: string, t: { x: number; y: number }): number {
     if (id === 'player' && this.state.deck) return this.state.deck.z;
     const c = this.world.cell(t.x, t.y);
-    return (standHeight(this.world, this.state.openGates, t.x, t.y) ?? c.h) + platformLift(c);
+    const razed = c.portal && isRazed(this.state.razed, c.portal.id, c.portal.side); // abgebaut: Wiese (#187 E2)
+    return (standHeight(this.world, this.state.openGates, t.x, t.y) ?? c.h) + (razed ? 0 : platformLift(c));
   }
 
   /**
@@ -1074,8 +1099,13 @@ class LarmicMitwachsen extends HTMLElement {
    * spielt drei Töne (aus dem Paket der Grubenbahn); die Figur nimmt die
    * Kristall-Laterne (Ton aus dem Paket, sie hüpft, es glitzert)
    */
-  private chore(e: ChoreEvent | Extract<GameEvent, { type: PackEvent['type'] | 'bob' | 'edge' }>, now: number) {
+  private chore(
+    e: ChoreEvent | Extract<GameEvent, { type: PackEvent['type'] | 'bob' | 'edge' | 'raze' }>,
+    now: number,
+  ) {
     if (e.type === 'bob') return void this.hops.set(e.id, now); // der Pinguin hüpft still neben der Torplatte
+    // eine Plattform wird abgebaut (#187 E2): ein sanfter Zweiklang, das Bild kommt mit (mitwachsen-abbau-look.ts)
+    if (e.type === 'raze') return void (this.sfx.score(RAZE_SCORE), this.save());
     if (e.type === 'edge') return this.edge(e, now); // der Rand einer Welt antwortet (mitwachsen-edge.ts)
     if (reshapes(e)) this.gl3d?.rebuild([chunkOf(e.x, e.y).join(',')]); // leer, wieder voll, gewachsen
     if (packed(e)) this.sfx.score(packScore(this.renderer.views.values(), e)); // Töne aus dem Paket der Welt des Ereignisses
@@ -1288,6 +1318,7 @@ class LarmicMitwachsen extends HTMLElement {
       plate: this.plates(this.world, player, this.state.sleeping || !!this.state.ride, this.packs.loaded, t),
       hint: this.hint(t), // „noch nicht“ an den Toren
       rides: this.rides,
+      razing: this.razing,
     };
     this.postcard(postcard(scene.plate, t, this.world.gates), gates);
     if (this.r3d) {

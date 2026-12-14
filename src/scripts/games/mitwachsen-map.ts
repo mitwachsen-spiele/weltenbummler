@@ -10,6 +10,7 @@ import type { Cell, World } from './mitwachsen-world';
 import type { Deco } from './mitwachsen-cell';
 import { homeAt } from './mitwachsen-home';
 import { portalColor } from './mitwachsen-portal';
+import { awakeLook, standing } from './mitwachsen-abbau';
 import { guideGate } from './mitwachsen-guide';
 import { heraldOf } from './mitwachsen-herald';
 import { isRing } from './mitwachsen-rim';
@@ -212,10 +213,10 @@ export function drawMap(
       mapCell(ctx, world, x, y, [Math.floor(ox + x * cell), Math.floor(oy + y * cell)], cell);
     }
 
-  // Portal-Plattformen, sobald erkundet: wach farbig, schlafend grau (verrät nicht, wohin sie führt)
+  // Portal-Plattformen, sobald erkundet: wach farbig, schlafend (oder nur noch eine Seite) grau (verrät nicht, wohin sie führt); abgebaut keine
   for (const [id, p] of world.portals) {
-    const color = state.portals.includes(id) ? portalColor(id) : COLORS.socket;
-    for (const spot of [p.gate, p.home]) {
+    const color = awakeLook(state.portals, state.razed, id) ? portalColor(id) : COLORS.socket;
+    for (const spot of standing(p, id, state.razed)) {
       if (!explored(spot[0], spot[1])) continue;
       const px = ox + (spot[0] + 0.5) * cell,
         py = oy + (spot[1] + 0.5) * cell;

@@ -50,7 +50,7 @@ export default defineConfig(
   {
     files: ['src/scripts/games/larmic-mitwachsen.ts'],
     rules: {
-      complexity: ['error', 32],
+      complexity: ['error', 35], // gemessen 33 (`chore`, #187 E2)
       'max-lines': ['error', { max: 1188, skipBlankLines: true, skipComments: true }], // gemessen 1131 (#147, Aufgabe 5)
       'max-lines-per-function': ['error', { max: 90, skipBlankLines: true, skipComments: true }],
     },
@@ -71,7 +71,7 @@ export default defineConfig(
     files: ['src/scripts/games/mitwachsen-render.ts'],
     rules: {
       complexity: ['error', 53],
-      'max-lines': ['error', { max: 951, skipBlankLines: true, skipComments: true }], // gemessen 906, seit Feine Grafik 789
+      'max-lines': ['error', { max: 1000, skipBlankLines: true, skipComments: true }], // gemessen 952 (#187 E2)
       'max-lines-per-function': ['error', { max: 153, skipBlankLines: true, skipComments: true }],
     },
   },
@@ -88,7 +88,7 @@ export default defineConfig(
     files: ['src/scripts/games/mitwachsen-state.ts'],
     rules: {
       complexity: ['error', 24],
-      'max-lines': ['error', { max: 558, skipBlankLines: true, skipComments: true }], // gemessen 531 (Issue 17)
+      'max-lines': ['error', { max: 595, skipBlankLines: true, skipComments: true }], // gemessen 566 (#187 E2)
     },
   },
   {

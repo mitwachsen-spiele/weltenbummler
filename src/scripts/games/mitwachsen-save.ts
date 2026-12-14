@@ -7,6 +7,7 @@ import { GATES, REGIONS, SPECIES, animalId, type GateId, type SpeciesId } from '
 import type { HomeAnimal, Progress } from './mitwachsen-state';
 import { STORIES, type StoryId } from '../../data/games/mitwachsen-stories';
 import { PORTAL_IDS, type PortalId } from '../../data/games/mitwachsen-portals';
+import { RAZE_KEYS } from './mitwachsen-abbau';
 import { Fog } from './mitwachsen-fog';
 import { packAt } from './mitwachsen-pack';
 import { beyondRing, gatePlaces } from './mitwachsen-world';
@@ -40,6 +41,7 @@ export type SavedWorld = {
   explored: Record<string, string>; // Nebel: erkundete Felder je Stück (Base64), siehe mitwachsen-fog.ts
   heard: StoryId[]; // Geschichten, deren Klangstein schon erklungen ist
   found: string[]; // gefundene Sehenswürdigkeiten: Sie locken nie wieder (mitwachsen-sight.ts). Ältere Stände ohne: []
+  razed: string[]; // abgebaute Portal-Plattformen je "Portal:Seite" (#187 E2, mitwachsen-abbau.ts). Ältere Stände ohne: []
   // Zustand der Welt-Pakete je Kennung (`packs.eis`: gebaute Schneemänner). Jedes Paket liest und migriert seinen Eintrag
   // selbst (worlds/eis/mitwachsen-snowman.ts); hier wird er nur getragen, auch wenn das Paket fehlt. Ältere Stände ohne: {}
   packs: Record<string, unknown>;
@@ -94,6 +96,7 @@ export function newWorld(
     portals: [],
     heard: [],
     found: [],
+    razed: [],
     packs: {},
   };
 }
@@ -195,6 +198,7 @@ export function migrate(input: unknown): SavedWorld | null {
     portals: strings(raw.portals).filter((p): p is PortalId => portals.has(p)),
     heard: [...new Set(strings(raw.heard))].filter((id): id is StoryId => Object.hasOwn(STORIES, id)).sort(),
     found: [...new Set(strings(raw.found))].sort(),
+    razed: [...new Set(strings(raw.razed))].filter((k) => RAZE_KEYS.includes(k)).sort(),
     packs: isRecord(raw.packs) ? { ...raw.packs } : {},
     explored: isRecord(raw.explored)
       ? Object.fromEntries(Object.entries(raw.explored).filter(([, v]) => typeof v === 'string') as [string, string][])
@@ -278,6 +282,7 @@ export const withProgress = (world: SavedWorld, p: Progress): SavedWorld => ({
   day: p.day,
   heard: [...p.heard],
   found: [...p.found],
+  razed: [...p.razed],
   packs: { ...p.packs },
 });
 
@@ -291,5 +296,6 @@ export const progressFrom = (w: SavedWorld): Progress => ({
   day: w.day,
   heard: [...w.heard],
   found: [...w.found],
+  razed: [...w.razed],
   packs: { ...w.packs },
 });

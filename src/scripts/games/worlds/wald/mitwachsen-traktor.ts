@@ -480,6 +480,9 @@ function routeOf(
  */
 export const traktor: Vehicle = {
   spec: TRAKTOR_SPEC,
+  // verbunden (#187 E2): bei offenem Tor, sobald die Fahrt der Öffnung am Waldbett angekommen ist (der Specht nicht mehr
+  // fällig); dann pendelt er
+  links: (s) => s.openGates.includes(GATE) && spechtOf(s.packs)?.stage !== 'faellig',
   route(world, s) {
     if (torOn(s)) {
       const r = s as Partial<Rider> & Pick<Rider, 'packs'>;

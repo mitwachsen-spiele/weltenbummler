@@ -358,7 +358,7 @@ describe('Entwickler-Schalter `&salamander=1`: kein führender Pinguin (Abnahme,
   it('der Pinguin wohnt auf der Schneewiese; nichts hält das Hinführen auf (Glitzi führt in der Lava-Welt)', () => {
     const w = lavaWorld(1);
     const empty = { met: [], garden: [], openGates: [], portals: [], position: [0, 0] as [number, number] };
-    const given = { ...empty, day: 1, heard: [], found: [], packs: {} };
+    const given = { ...empty, day: 1, heard: [], found: [], razed: [], packs: {} };
     const p = devProgress(['lava', 'eis', 'hoehle', 'wolken', 'fahrt'], '?entwickler=lava&salamander=1', given);
     const s0 = { ...initialState(w, { ...p, openGates: [...p.openGates, 'lava'] }), sleeping: false, wokeAt: -1000 };
     const { s } = run(s0, w, [TICK, TICK], [EIS_PACK, LAVA_PACK]);

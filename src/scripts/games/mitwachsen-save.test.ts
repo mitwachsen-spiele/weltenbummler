@@ -84,6 +84,7 @@ describe('Welten speichern', () => {
       day: 5,
       heard: ['bett' as const, 'eis' as const],
       found: ['eis:glockenspiel'],
+      razed: ['eis:home'],
       packs: { eis: { v: 1, snow: { '3,4': 2 } } },
     };
     expect(progressFrom(withProgress(w, p))).toEqual(p);
@@ -229,8 +230,8 @@ describe('Eis-Portal im Spielstand', () => {
     // nur die Version ändert sich: Der Nebel liegt auf der Lichtung, nicht im Land der Eis-Welt
     // … und ohne Zustand der Welt-Pakete (gespeichert vor den Schneemännern) gibt es eben keinen
     // … und ohne gefundene Sehenswürdigkeiten (gespeichert vor dem Hinführen, Issue 28): eine leere Liste
-    expect(loadWorld(store, 'k7')).toEqual({ ...old, v: 5, packs: {}, found: [] });
-    expect(migrate(old)).toEqual({ ...old, v: 5, packs: {}, found: [] });
+    expect(loadWorld(store, 'k7')).toEqual({ ...old, v: 5, packs: {}, found: [], razed: [] });
+    expect(migrate(old)).toEqual({ ...old, v: 5, packs: {}, found: [], razed: [] });
   });
 });
 
@@ -446,7 +447,7 @@ describe('Umzug ins Gletschertal (Version 5)', () => {
     const w = loadWorld(store, 'kessel')!;
     const { explored, ...rest } = w;
     const { explored: before, ...oldRest } = OLD;
-    expect(rest).toEqual({ ...oldRest, v: 5, packs: {}, found: [] });
+    expect(rest).toEqual({ ...oldRest, v: 5, packs: {}, found: [], razed: [] });
     const was = Fog.from(before),
       now = Fog.from(explored);
     const world = worldOf(OLD.seed);

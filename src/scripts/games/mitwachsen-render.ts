@@ -77,6 +77,7 @@ import { cycle, hash } from '../../lib/games/rng';
 import type { Cell, Deco, World } from './mitwachsen-world';
 import { ROOF_LEFT, homeAt, openRoof, type OpenRoof } from './mitwachsen-home';
 import { drawPlate, drawPlatform } from './mitwachsen-platform-2d';
+import type { RazeFrame } from './mitwachsen-abbau-look';
 import { stoneOf } from './mitwachsen-waystone';
 import { waystoneBoxes } from './mitwachsen-waystone-look';
 import type { PlateFx } from './mitwachsen-plate';
@@ -163,6 +164,7 @@ export type Scene = {
   away: (x: number, y: number) => boolean; // Sitzplatz, dessen Tier gerade nur im Bild eines Pakets fliegt (`View2D.away`)
   plate: PlateFx | null; // Torplatte, die die Figur zuletzt betreten oder verlassen hat (sinkt ein, springt hoch)
   hint: Hint | null; // „noch nicht“: was dem Eistor fehlt und seit wann es das zeigt (vergeht nach HINT_MS von selbst)
+  razing: ReadonlyMap<string, RazeFrame>; // Plattformen, die gerade abgebaut werden, und wie weit (#187 E2, mitwachsen-abbau-look.ts)
   rides: readonly RideBody[]; // Fahrzeug aus einem Welt-Paket (Schlitten, Zugtier, Laternenpfahl; die Figur sitzt darin)
 };
 
@@ -913,7 +915,7 @@ export class Renderer {
         break;
       case 'portal':
       case 'portalrim':
-        this.flat(() => drawPlatform(ctx, P, world, state, x, y, h, c.portal!));
+        this.flat(() => drawPlatform(ctx, P, world, state, x, y, h, c.portal!, sc.razing));
         break;
       case 'klangstein':
         contactShadow(ctx, P, x + 0.5, y + 0.5, h, STONE_FOOT); // weicher Fleck wie unter dem Findling
