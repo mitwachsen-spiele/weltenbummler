@@ -8,9 +8,11 @@
 // den Nachweis bringen, eine neue `RideId` (sie kommt aus `RIDES` von selbst dazu) oder Fahrt ohne ihn lässt den Guard
 // scheitern (geprüft mit einer erfundenen `RideId`), ebenso jede Datei, die eine Strecke baut, ohne sie einzutragen.
 // Runde Spuren (#188 F3, Wunsch des Vaters vom 14.12.2026): Jede sichtbare Spur (`TRACKED`) hält ihren Mindesthalbmesser
-// (`ROUND`, begründet `ROUND_NARROW`; was aus F1 noch nicht rund ist, steht mit dem Gemessenen in `NOT_ROUND_YET` und muss
-// heraus, sobald es rund ist), und ihre gezeichneten Feinteile (`PARTS`) liegen in Bögen nicht im Raster; jede Quelldatei,
-// die Feinteile baut, nennt ihre Spur (`TRACK_FILES`). Geprüft mit erfundenen Spuren: eng, im Raster, ohne Feinteile.
+// (`ROUND`, begründet `ROUND_NARROW`; was aus F1 noch nicht rund ist, offen in #197, steht mit dem Gemessenen in
+// `NOT_ROUND_YET`, jede Verbesserung zieht die Grenze nach, und es muss heraus, sobald es rund ist), und ihre gezeichneten
+// Feinteile (`PARTS`) liegen in Bögen nicht im Raster; jede Quelldatei unter src/scripts/games, src/data/games und
+// src/lib/games, die Feinteile baut oder auf einem Bogen zeichnet, nennt ihre Spur (`TRACK_FILES`) und setzt nichts ins
+// Raster. Geprüft mit erfundenen Spuren (eng, im Raster, ohne Feinteile) und erfundenen Quellen.
 // Ganze Welten mit allen Paketen: Stichprobe und Regressions-Seeds, im tiefen Lauf Seeds 1–20.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Fahren auf dem Bogen“)
 
@@ -43,6 +45,7 @@ import { railed, type Box } from './mitwachsen-view';
 import {
   BAHN_PACK,
   BUILT,
+  DEEP,
   DUG,
   GRUBE_PACK,
   LAVA_PACK,
@@ -269,13 +272,18 @@ const PARTS: Readonly<Record<string, (w: World, r: RideRoute) => Piece[]>> = {
 /**
  * Mindesthalbmesser (Felder, `tightest` über den gefahrenen Bogen, auf dem die Spur liegt: `TRACKS`) je sichtbarer Spur:
  * `ROUND`. In engen Gängen begründet `ROUND_NARROW` (`NARROW`). Noch nicht rund (aus F1 offen, `NOT_ROUND_YET`): je Spur
- * das Gemessene über Seeds 1–20 und die Regressions-Seeds − 10 %, damit sie nicht enger wird; wird sie rund, muss sie dort
- * heraus (der Guard meldet das). Eine neue Spur kommt nie in diese Listen: Sie ist rund, oder der Guard scheitert
+ * das Gemessene über Seeds 1–20 und die Regressions-Seeds − 10 %, damit sie nicht enger wird; wird sie weiter, muss die
+ * Grenze mit (im tiefen Lauf: das neue Gemessene − 10 %), wird sie rund, muss sie dort heraus (der Guard meldet beides).
+ * Eine neue Spur kommt nie in diese Listen: Sie ist rund, oder der Guard scheitert
  */
 const NARROW: Readonly<Record<string, string>> = {
   // Seed 1 und 34: 2,88 an der Hangkante, wo der Talboden höher liegt als der Auslauf (#188 F1)
   rodel: 'Hangkante am Auslauf des Rodelbergs',
 };
+/**
+ * Keine Abnahme: Der Vater verlangt „nie unter 2“ (#188 F1). Diese vier Spuren sind noch nicht rund, offen in #197; die
+ * Grenzen halten nur fest, dass sie nicht enger werden und jede Verbesserung bleibt
+ */
 const NOT_ROUND_YET: Readonly<Record<string, number>> = {
   // Schneespur: Haken kurz vor dem Halt im Kessel, Busch oder Fels hinter der Tür auf der Lichtung (gemessen 0,49 in Seed 8)
   schlitten: 0.44,
@@ -288,25 +296,75 @@ const NOT_ROUND_YET: Readonly<Record<string, number>> = {
 };
 
 /**
- * Welche Quelldateien die Feinteile welcher Spur bauen (`stripSheets`, `rectSheets`, `bandSheets`, `railSheets`,
- * `sheetBox`; Pfad relativ zu src/scripts/games): Eine neue Datei, die Feinteile baut, muss hier ihre Spur nennen, und die
- * Spur muss in `TRACKED` stehen (mit `TRACKS` und `PARTS`): So prüft der Guard auch jede künftige Spur
+ * Welche Quelldateien die Feinteile welcher Spur zeichnen (Pfad relativ zu src): Eine neue Datei unter `TRACK_DIRS`, die
+ * Feinteile baut (`FINE_BUILDS`) oder auf einem Bogen Quader bzw. glatte Stücke zeichnet (`ON_BEND` und `DRAWS`, auch auf
+ * die alte Art als einzelne Quader), muss hier ihre Spur nennen, und die Spur muss in `TRACKED` stehen (mit `TRACKS` und
+ * `PARTS`): So prüft der Guard auch jede künftige Spur. Keine dieser Dateien setzt Feinteile ins Raster (`SNAPS`)
  */
 const TRACK_FILES: Readonly<Record<string, readonly string[]>> = {
-  'worlds/bahn/mitwachsen-line.ts': ['hoehle'],
-  'worlds/bahn/mitwachsen-rail-bend.ts': ['hoehle'],
-  'worlds/bahn/mitwachsen-rail-look.ts': ['hoehle'],
-  'worlds/grube/mitwachsen-grube-bend.ts': ['grube'],
-  'worlds/eis/mitwachsen-sled-look.ts': ['schlitten'],
-  'worlds/eis/mitwachsen-cat-look.ts': ['raupe'],
-  'worlds/eis/mitwachsen-tube-look.ts': ['rodel'],
-  'worlds/lava/mitwachsen-lava-spielorte-look.ts': ['obsidian'],
-  'worlds/wolken/mitwachsen-spielorte-look.ts': ['rutsche'],
-  'worlds/wald/mitwachsen-rutsche-look.ts': ['baumrutsche'],
-  'worlds/wald/mitwachsen-gondel-seil-look.ts': ['krone'],
+  'scripts/games/worlds/bahn/mitwachsen-line.ts': ['hoehle'],
+  'scripts/games/worlds/bahn/mitwachsen-rail-bend.ts': ['hoehle'],
+  'scripts/games/worlds/bahn/mitwachsen-rail-look.ts': ['hoehle'],
+  'scripts/games/worlds/grube/mitwachsen-grube-bend.ts': ['grube'],
+  'scripts/games/worlds/eis/mitwachsen-sled-look.ts': ['schlitten'],
+  'scripts/games/worlds/eis/mitwachsen-cat-look.ts': ['raupe'],
+  'scripts/games/worlds/eis/mitwachsen-tube-look.ts': ['rodel'],
+  'scripts/games/worlds/lava/mitwachsen-lava-spielorte-look.ts': ['obsidian'],
+  'scripts/games/worlds/wolken/mitwachsen-spielorte-look.ts': ['rutsche'],
+  'scripts/games/worlds/wald/mitwachsen-rutsche-look.ts': ['baumrutsche'],
+  'scripts/games/worlds/wald/mitwachsen-gondel-seil-look.ts': ['krone'],
 };
-/** Baut die Quelle Feinteile einer Spur? (`sheetBox` selbst steht in mitwachsen-sheet.ts) */
+/**
+ * Dateien, die eine Strecke kennen und Quader zeichnen, aber keine Spur (begründet; Pfad relativ zu src): Fahrzeuge ohne
+ * Spur und ihre Stationen. Sie bauen keine Feinteile (sonst gehören sie zu `TRACK_FILES`)
+ */
+const NO_TRACK: Readonly<Record<string, string>> = {
+  'scripts/games/worlds/wald/mitwachsen-gondel-look.ts':
+    'Gondel und Station; das Seil zeichnet mitwachsen-gondel-seil-look.ts',
+  'scripts/games/worlds/wolken/mitwachsen-blase-look.ts': 'Glitzerblase fliegt ohne Spur, Ring und Zahlensteine',
+  'scripts/games/worlds/lava/mitwachsen-topf-look.ts': 'Topfboot schwimmt ohne Spur, Steg, Zahlensteine und Insel',
+};
+/** Wo der Guard nach Quellen sucht, die Spuren zeichnen (relativ zu src) */
+const TRACK_DIRS = ['scripts/games', 'data/games', 'lib/games'];
+/** Die Bausteine der Feinteile selbst (relativ zu src): Sie zeichnen keine Spur, die Spuren rufen sie */
+const BUILDERS = new Set([
+  'scripts/games/mitwachsen-sheet.ts',
+  'lib/games/band-fine.ts',
+  'lib/games/rail-fine.ts',
+  'lib/games/ribbon.ts',
+]);
+/** Baut die Quelle Feinteile einer Spur? */
 const FINE_BUILDS = /\b(stripSheets|rectSheets|bandSheets|railSheets|sheetBox)\(/;
+/** Kennt die Quelle einen Bogen oder eine Strecke? */
+const ON_BEND = /\b(rememberBend|bendFor|RideRoute)\b/;
+/** Gibt die Quelle Quader oder glatte Stücke zum Zeichnen zurück (Funktion oder Karte je Feld)? */
+const DRAWS = /\)(: | => )(readonly )?(Box|Sheet)\[\]|Map<string, (readonly )?(Box|Sheet)\[\]>/;
+/** Setzt die Quelle etwas ins Raster eines Achtels oder Sechzehntels (wie `railTexels`, `bandTexels` bis #188 F2)? */
+const SNAPS = /Math\.(round|floor|ceil|trunc)\([^;]*?\*\s*(8|16)\s*\)\s*\/\s*(8|16)\b|\b(railTexels|bandTexels)\b/;
+/** Die Quelle ohne Kommentare (ein Kommentar darf `railTexels` nennen) */
+const codeOf = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+
+/**
+ * Was an den Quellen `files` (Pfad relativ zu src → Text) für runde Spuren nicht stimmt (leer: alles gut): Jede, die
+ * Feinteile baut oder auf einem Bogen zeichnet, steht in `tracks` (sonst begründet in `NO_TRACK`, dann ohne Feinteile),
+ * keine Datei in `tracks` setzt ins Raster, und keine Eintragung ist veraltet
+ */
+function sourceProblems(files: ReadonlyMap<string, string>, tracks = TRACK_FILES): string[] {
+  const out: string[] = [];
+  for (const [f, src] of files) {
+    if (BUILDERS.has(f)) continue;
+    const code = codeOf(src);
+    const fine = FINE_BUILDS.test(code);
+    const drawn = fine || (ON_BEND.test(code) && DRAWS.test(code));
+    if (drawn && !tracks[f] && !NO_TRACK[f]) out.push(`${f}: zeichnet auf einem Bogen, ohne Spur in TRACK_FILES`);
+    if (tracks[f] && !drawn) out.push(`${f}: steht in TRACK_FILES, zeichnet aber keine Spur`);
+    if (tracks[f] && SNAPS.test(code)) out.push(`${f}: setzt Feinteile ins Raster`);
+    if (NO_TRACK[f] && fine) out.push(`${f}: baut Feinteile, steht aber in NO_TRACK`);
+    if (NO_TRACK[f] && !drawn) out.push(`${f}: steht in NO_TRACK, zeichnet aber nichts auf einem Bogen`);
+  }
+  for (const f of [...Object.keys(tracks), ...Object.keys(NO_TRACK)]) if (!files.has(f)) out.push(`${f}: fehlt`);
+  return out;
+}
 
 /**
  * Engster Halbmesser je Spur über die Seeds des Laufs (aus `problemsOf`): Wird eine Spur in `NOT_ROUND_YET` oder `NARROW`
@@ -714,11 +772,6 @@ function problemsOf(journeys: readonly Journey[], w: World, seed?: number): stri
           const seen = RADII.get(j.id) ?? { least: Infinity, seeds: new Set<number>() };
           RADII.set(j.id, { least: Math.min(seen.least, tightest(b.curve)), seeds: seen.seeds.add(seed) });
         }
-        if (seed !== undefined && process.env.F3_REPORT)
-          appendFileSync(
-            process.env.F3_REPORT,
-            `${seed} ${j.id} ${i} ${JSON.stringify({ radius: tightest(b.curve), ...gridOf(b, pieces), n: pieces.length })}\n`,
-          );
       }
     });
     report[j.id] = mine;
@@ -757,14 +810,17 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
     expect(loose.filter((id) => !TRACKED.has(id))).toEqual([]);
     expect(new Set(loose).size).toBe(loose.length);
     expect(Object.values(NOT_ROUND_YET).filter((r) => !(r > 0 && r < ROUND_NARROW))).toEqual([]);
-    // jede Quelle, die Feinteile baut, nennt ihre Spur, und jede genannte Spur ist eingetragen
-    const root = join(process.cwd(), 'src/scripts/games');
-    const builds = sources(root).filter(
-      (f) => f !== 'mitwachsen-sheet.ts' && FINE_BUILDS.test(readFileSync(join(root, f), 'utf8')),
+    // jede Quelle, die Feinteile baut oder auf einem Bogen zeichnet, nennt ihre Spur, setzt nichts ins Raster, und jede
+    // genannte Spur ist eingetragen
+    const src = join(process.cwd(), 'src');
+    const files = new Map(
+      TRACK_DIRS.flatMap((d) => sources(join(src, d)).map((f) => `${d}/${f}`)).map((f) => [
+        f,
+        readFileSync(join(src, f), 'utf8'),
+      ]),
     );
-    expect(builds.length).toBeGreaterThanOrEqual(Object.keys(TRACK_FILES).length);
-    expect(builds.filter((f) => !TRACK_FILES[f])).toEqual([]);
-    expect(Object.keys(TRACK_FILES).filter((f) => !builds.includes(f))).toEqual([]);
+    expect(files.size).toBeGreaterThan(Object.keys(TRACK_FILES).length);
+    expect(sourceProblems(files)).toEqual([]);
     expect(
       Object.values(TRACK_FILES)
         .flat()
@@ -921,11 +977,53 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
     );
   });
 
+  it('eine Quelle, die eine Spur zeichnet, ohne sie einzutragen, oder sie ins Raster setzt, lässt den Guard scheitern', () => {
+    // auf die alte Art: einzelne Quader je Achtel Feld längs des Bogens, ohne die Bausteine der Feinteile, unter src/data
+    const zaun = 'data/games/worlds/neu/mitwachsen-zaun.ts';
+    const old = [
+      "import { bendFor } from '../../../../lib/games/bend';",
+      '// railTexels gibt es nicht mehr (ein Kommentar zählt nicht)',
+      'export function zaunBoxes(r: Route): Box[] {',
+      '  const b = bendFor(r)!;',
+      '  return steps(b).map(({ x, y }) => [Math.round(x * 8) / 8, Math.round(y * 8) / 8, 0, 1 / 8, 1 / 8, 0.1, C, C]);',
+      '}',
+    ].join('\n');
+    const real = (f: string) => readFileSync(join(process.cwd(), 'src', f), 'utf8');
+    const known = new Map([...Object.keys(TRACK_FILES), ...Object.keys(NO_TRACK)].map((f) => [f, real(f)]));
+    expect(sourceProblems(known)).toEqual([]);
+    expect(sourceProblems(new Map([...known, [zaun, old]]))).toEqual([
+      `${zaun}: zeichnet auf einem Bogen, ohne Spur in TRACK_FILES`,
+    ]);
+    // eingetragen, aber im Raster
+    expect(sourceProblems(new Map([...known, [zaun, old]]), { ...TRACK_FILES, [zaun]: ['neu'] })).toEqual([
+      `${zaun}: setzt Feinteile ins Raster`,
+    ]);
+    // mit den Bausteinen der Feinteile, aber nicht eingetragen (unter src/lib)
+    const band = "export const zaunSheets = (pts: number[]) => stripSheets(pts, 0.1, 'holz');";
+    expect(sourceProblems(new Map([...known, ['lib/games/zaun.ts', band]]))).toEqual([
+      'lib/games/zaun.ts: zeichnet auf einem Bogen, ohne Spur in TRACK_FILES',
+    ]);
+    // eine eingetragene Datei, die wieder `railTexels` ruft
+    const rail = 'scripts/games/worlds/bahn/mitwachsen-rail-bend.ts';
+    expect(sourceProblems(new Map([...known, [rail, `${real(rail)}\nconst t = railTexels(line);`]]))).toEqual([
+      `${rail}: setzt Feinteile ins Raster`,
+    ]);
+  });
+
   it('eine Spur, die rund geworden ist, steht nicht mehr bei den Ausnahmen (nach den Seeds des Laufs)', () => {
     // nur, wenn der Lauf alle Seeds gemessen hat (nicht bei `-t` auf einen einzelnen Test)
     const all = (id: string) => SEEDS.every((seed) => RADII.get(id)?.seeds.has(seed));
     const round = (id: string, least: number) => all(id) && RADII.get(id)!.least >= least;
     expect(Object.keys(NOT_ROUND_YET).filter((id) => round(id, ROUND_NARROW))).toEqual([]);
     expect(Object.keys(NARROW).filter((id) => round(id, ROUND))).toEqual([]);
+    // jede Verbesserung bleibt: nur im tiefen Lauf, über dessen Seeds die Grenzen gemessen sind (sonst fehlen die engsten)
+    if (!DEEP) return;
+    const raised = Object.entries(NOT_ROUND_YET).flatMap(([id, limit]) => {
+      const least = RADII.get(id)?.least ?? 0;
+      return all(id) && least * 0.9 > limit + 0.05
+        ? [`${id}: Grenze ${limit} auf ${(least * 0.9).toFixed(2)} anheben (gemessen ${least.toFixed(2)} − 10 %)`]
+        : [];
+    });
+    expect(raised).toEqual([]);
   });
 });
