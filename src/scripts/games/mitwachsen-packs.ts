@@ -182,8 +182,14 @@ export class Packs {
     return this.loading.get(id) ?? Promise.resolve();
   }
 
-  /** Wie `want`, aber höchstens `waitMs` warten (Öffnen einer Welt: das Netz kann beim ersten Besuch hängen) */
+  /**
+   * Wie `want`, aber höchstens `ms` warten (Öffnen einer Welt: das Netz kann beim ersten Besuch hängen). `Infinity`:
+   * ohne Frist, bis alle nötigen Pakete da sind oder scheiterten (Entwickler-Schalter, #68: Er zeigt, was er
+   * vorspielt, auch wenn ein Paket auf einem ausgelasteten Rechner länger als `PACK_WAIT_MS` braucht)
+   */
   wait(need: Need, gates: ReadonlyMap<GateId, GateAt>, ms = this.waitMs): Promise<void> {
-    return Promise.race([this.want(need, gates), new Promise<void>((done) => setTimeout(done, ms))]);
+    const all = this.want(need, gates);
+    if (!Number.isFinite(ms)) return all; // setTimeout kennt kein Unendlich (es feuerte sofort)
+    return Promise.race([all, new Promise<void>((done) => setTimeout(done, ms))]);
   }
 }
