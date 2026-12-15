@@ -52,8 +52,9 @@ export const RULES: Rule[] = [
       { chunks: /\/mitwachsen-turn-3d\.[\w-]+\.js$/, after: /\/mitwachsen-3d\.[\w-]+\.js$/ },
     ],
     // Gemessen 95,5 KB (mit feinen Flächen: Muster und Leuchten im Shader, feine Kronen, Pflanzen der Torhäuser;
-    // vorher 92,5 KB): unter 3 % Luft, darum Grenze nach gemessen + 10 %
-    budget: 105.1 * 1024,
+    // vorher 92,5 KB): unter 3 % Luft, darum Grenze nach gemessen + 10 %. #188 F2: glatte Bänder der Feinteile in der
+    // Geometrie (`Geo.ribbon`) brachten 102,8 KB, 2,2 % Luft unter der Grenze von 105,1 KB, darum gemessen + 10 %
+    budget: 113.1 * 1024,
     // Three.js liegt nur in seiner eigenen Datei. Proben: Das Leuchten der Eiszapfen gibt es nur im 3D-Teil der
     // Eis-Welt (ICE_GLOW in worlds/eis/view-3d-gate.ts), den Höhlenhimmel nur im Paket der Grotte
     forbidden: /WebGLRenderer|three\.module|#7fd6ff|#4a4370/,
@@ -165,8 +166,9 @@ export const RULES: Rule[] = [
     // stummer Platz: Glutstern mit Feuerfontäne, Dampfgarten, Dampfloch, Becken, Blubberschlamm und Plattenreihe
     // antworten, auf #137 Aufgabe 1 mit 116,8 KB): über der Grenze, darum gemessen + 10 %. Gemessen 135,1 KB
     // (138 316 Bytes, 13.12.2026, #168 Aufgabe C5: das Topfboot fährt nach dem Aussteigen per Antippen leer weiter, dazu
-    // `runOf` aus dem Ride-Kit; vorher 134,7 KB): über der Grenze, darum gemessen + 10 %
-    budget: 148.6 * 1024,
+    // `runOf` aus dem Ride-Kit; vorher 134,7 KB): über der Grenze, darum gemessen + 10 %. #188 F2: Rutschen als glatte
+    // Bänder (ribbon.ts) brachten 148,7 KB (152 303 Bytes) über die Grenze von 148,6 KB, darum gemessen + 10 %
+    budget: 163.6 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
@@ -229,8 +231,9 @@ export const RULES: Rule[] = [
     // Gemessen 55,2 KB (mit feinen Flächen an Zug, Gleis, Bahnhöfen und Tok; vorher 53,5 KB): unter 3 % Luft, darum
     // Grenze nach gemessen + 10 %. #175 Aufgabe D2: das Gleis auf dem Bogen (das gemeinsame Bogen-Modul bend.ts und
     // curve.ts beim Legen, das feine Gleis im Raster eines Achtels, der Bogen des Zugs) brachte 73,4 KB (75 168 Bytes;
-    // vorher 58,3 KB) über die Grenze von 60,8 KB, darum gemessen + 10 %
-    budget: 80.7 * 1024,
+    // vorher 58,3 KB) über die Grenze von 60,8 KB, darum gemessen + 10 %. #188 F2: Schienen und Schwellen als glatte
+    // Bänder (ribbon.ts) brachten 81,6 KB (83 585 Bytes) über die Grenze von 80,7 KB, darum gemessen + 10 %
+    budget: 89.8 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
@@ -269,8 +272,9 @@ export const RULES: Rule[] = [
     // (29 302 Bytes; vorher 29 286) knapp über die Grenze von 28,6 KB, darum gemessen + 10 %. #175 Aufgabe D3: Funkel
     // fährt auf dem gemeinsamen Bogen-Modul (bend.ts: Glätten und Runden, Tempo in Kurven; das feine Gleis aus
     // rail-fine.ts, das Legen in mitwachsen-grube-bend.ts) brachte 42,1 KB (43 061 Bytes) über die Grenze von 31,5 KB,
-    // darum gemessen + 10 %
-    budget: 46.3 * 1024,
+    // darum gemessen + 10 %. #188 F2: das feine Gleis als glatte Bänder (ribbon.ts) brachte 50,0 KB (51 149 Bytes) über
+    // die Grenze von 46,3 KB, darum gemessen + 10 %
+    budget: 54.9 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
