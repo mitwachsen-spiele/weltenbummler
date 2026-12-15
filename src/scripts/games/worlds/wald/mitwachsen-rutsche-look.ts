@@ -157,11 +157,11 @@ export function chuteOf(world: World): Map<string, Box[]> {
     const [x, y] = inner[i]!;
     out.set(
       `${x},${y}`,
-      list.map(({ kind, pts }): Box => {
+      list.map(({ kind, pts, caps }): Box => {
         const [h, color] = kind ? [CHUTE.floor + CHUTE.railH, C.rail] : [CHUTE.floor, C.chute];
         const top = Math.max(...pts.filter((_, j) => j % 3 === 2)) - CHUTE.floor + h;
         const see = top <= seeBelow + 1e-9 ? ('see' as const) : undefined;
-        return sheetBox(x, y, -CHUTE.floor, pts, h, color[0], color[1], see, fineOf(color));
+        return sheetBox(x, y, -CHUTE.floor, { pts, caps }, h, color[0], color[1], see, fineOf(color));
       }),
     );
   });

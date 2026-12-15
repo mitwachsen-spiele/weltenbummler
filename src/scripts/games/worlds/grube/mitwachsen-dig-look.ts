@@ -78,7 +78,11 @@ const asPart = ([x, y, z, w, d, h, side, top, fine, band]: Local): Part => [
   top,
   undefined,
   fine,
-  { h: band.h, pts: band.pts.flatMap((_, i, p) => (i % 3 ? [] : [p[i + 1]!, w - p[i]!, p[i + 2]!])) },
+  {
+    h: band.h,
+    pts: band.pts.flatMap((_, i, p) => (i % 3 ? [] : [p[i + 1]!, w - p[i]!, p[i + 2]!])),
+    ...(band.caps && { caps: band.caps }),
+  },
 ];
 
 /** Modell eines Stücks: ein Bett frischer Erde, darauf genau die Quader des feinen Gleises, das danach dort liegt */

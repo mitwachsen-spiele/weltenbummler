@@ -130,9 +130,9 @@ export function obsidianRinne(world: World): Map<string, Box[]> {
       const [x, y] = r.path[i]!;
       out.set(
         `${x},${y}`,
-        list.map(({ kind, pts }) => {
+        list.map(({ kind, pts, caps }) => {
           const [side, top] = kind === 2 ? ([C.gloss, C.gloss] as const) : kind === 1 ? C.pebble : C.obsidian;
-          return sheetBox(x, y, h(x, y), pts, RINNE_H[kind] ?? 0.04, side, top, undefined, RINNE_FINE[kind]);
+          return sheetBox(x, y, h(x, y), { pts, caps }, RINNE_H[kind] ?? 0.04, side, top, undefined, RINNE_FINE[kind]);
         }),
       );
     });

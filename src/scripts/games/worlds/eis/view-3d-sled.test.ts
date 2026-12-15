@@ -8,7 +8,7 @@ import type { Layer } from '../../mitwachsen-view-3d';
 import { EIS_PACK, worldOf } from '../../test-worlds';
 import { withRide } from '../../mitwachsen-ride-save';
 import { sledMarks } from './mitwachsen-sled-look';
-import { joined, marksLayer } from './view-3d-sled';
+import { joined, markQuads, marksLayer } from './view-3d-sled';
 import { printLayer } from './view-3d-prints';
 
 const world = worldOf(1, [EIS_PACK]);
@@ -83,5 +83,48 @@ describe('Schneespur des Schlittens in 3D (view-3d-sled.ts)', () => {
     const marks = marksLayer(() => []);
     expect(marks.object.renderOrder).toBeLessThan(prints.object.renderOrder);
     expect(prints.object.renderOrder).toBeLessThan(1); // der Bodenfleck unter Dingen (fine-bodies-3d) danach
+  });
+});
+
+describe('Kufenspur als glattes Band in 3D (`markQuads`, #188 F2)', () => {
+  /** Ein Band aus drei Paaren im Bogen; `swap`: links und rechts getauscht */
+  const band = (swap: boolean): Box => {
+    const pairs = [0, 1, 2].map((i) => {
+      const a = (i / 2) * (Math.PI / 2);
+      const [l, r] = [
+        [Math.cos(a) * 0.4, Math.sin(a) * 0.4, 0],
+        [Math.cos(a) * 0.5, Math.sin(a) * 0.5, 0],
+      ];
+      return swap ? [...r, ...l] : [...l, ...r];
+    });
+    return [2, 3, 1, 0.5, 0.5, 0.014, '#cccccc', '#eeeeee', undefined, undefined, { pts: pairs.flat(), h: 0.014 }];
+  };
+
+  it.each([false, true])(
+    'je Stück eine Fläche nach oben, gewickelt wie `softCorners` (Dreiecke 0-1-2 und 2-1-3), links/rechts getauscht: %s',
+    (swap) => {
+      const quads = markQuads(band(swap));
+      expect(quads).toHaveLength(2);
+      for (const q of quads) {
+        const v = (k: number) => q.pos.slice(k * 3, k * 3 + 3) as [number, number, number];
+        // y-Anteil von (b − a) × (c − a): positiv, wenn die Fläche von oben gesehen gegen den Uhrzeigersinn liegt
+        const up = (a: number, b: number, c: number) => {
+          const [A, B, C] = [v(a), v(b), v(c)];
+          return (B[2] - A[2]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[2] - A[2]);
+        };
+        expect(up(0, 1, 2)).toBeGreaterThan(0);
+        expect(up(2, 1, 3)).toBeGreaterThan(0);
+        expect(q.color).toBe('#eeeeee');
+        // knapp über dem Band, quer weich (Masken-Koordinate 0 und 1 an den Seiten), längs hart
+        expect(new Set([1, 4, 7, 10].map((i) => q.pos[i]))).toEqual(new Set([1 + 0.014 + 0.01]));
+        expect(q.uv.filter((_, i) => i % 2)).toEqual([0.5, 0.5, 0.5, 0.5]);
+      }
+    },
+  );
+
+  it('ein Quader bleibt eine weiche Fläche wie die Fußspuren (`softCorners`)', () => {
+    const quads = markQuads([2, 3, 1, 0.5, 0.2, 0.014, '#cccccc', '#eeeeee']);
+    expect(quads).toHaveLength(1);
+    expect(quads[0]!.pos).toHaveLength(12);
   });
 });

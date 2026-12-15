@@ -66,7 +66,7 @@ export function drawBox(
   painter?: FinePainter | null,
 ) {
   if (!b) return;
-  if (b[10]) ribbon(ctx, P, b[0], b[1], b[2], b[10], b[6], b[7]);
+  if (b[10]) ribbon(ctx, P, b[0], b[1], b[2], b[10], b[6], b[7], b[9], painter);
   else box(ctx, P, b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[9], painter);
 }
 

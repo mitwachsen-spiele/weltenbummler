@@ -32,7 +32,7 @@
   - [ ] aus F1 offen: Schlitten (0,49: Haken kurz vor dem Halt im Kessel, Busch oder Fels gleich hinter der Tür auf der Lichtung; die Lichtung bleibt mit und ohne Paket gleich, dort darf die Welt bisher nicht rücken)
   - [ ] aus F1 offen: Schneeraupe am schmalen Ende der Ellipse und wo die Runde Seen, Rodelberg oder Kristallen rechtwinklig ausweicht (36 von 59 Seeds unter 3)
   - [x] F2 Feinteile glatt: Schienen, Schwellen, Rinnen, Spurränder, Piste, Kufenspur und das Seil der Eichelgondel als glatte Bänder genau auf dem Bogen, ohne Raster eines Achtels, in 2D und 3D (`src/lib/games/ribbon.ts`; `docs/games/waldwelt.md`, Aufgabe F2); Bildzeit wie vorher
-  - [ ] F2 am Gerät ansehen: in 2D flach ohne Verlauf und Muster auf den Feinteilen (ein Verlauf je Stück zeigte die Kanten); Kufenspur mit Saum als Rand
+  - [ ] F2 am Gerät ansehen: in 2D Muster ohne Verlauf auf den Feinteilen (in der Welt verankert; ein Verlauf je Stück zeigte die Kanten); Kufenspur mit Saum als Rand
   - [ ] F3 Guard
 - [ ] Offen aus #175, gesammelt in #189 (Frage an den Vater aus D6, Rest am Gerät ansehen):
   - [ ] aus D2: In 43 von 888 Seeds mit Gleis passt die Trasse nur mit engem Bogen (0,34–0,35 Felder, in 7 davon nur in der Grotte; Liste in `docs/games/waldwelt.md`, Aufgabe D2, Durchsicht). Dort dreht der Zug je Bild bis 0,28 (Guard-Grenze 0,12, der Guard prüft nur Seeds 1–20 und die Regressions-Seeds). Ein tieferes Langsamer nur dort (ausprobiert) brachte 0,13–0,16 und machte die Fahrten dort 10–25 s länger; besser wäre eine Trasse mit weiterem Bogen in diesen Seeds

@@ -222,7 +222,7 @@ export function sledMarks(state: State, world: World): readonly Box[] {
     if (i >= door && i > reach) return;
     const c = world.cell(x, y);
     const [side, top] = c.ground === 'snow' ? TRACK_SNOW : TRACK_GRASS;
-    for (const { pts } of spur[i] ?? []) boxes.push(sheetBox(x, y, c.h, pts, 0.014, side, top));
+    for (const { pts, caps } of spur[i] ?? []) boxes.push(sheetBox(x, y, c.h, { pts, caps }, 0.014, side, top));
   });
   marked.set(world, { key, boxes });
   return boxes;

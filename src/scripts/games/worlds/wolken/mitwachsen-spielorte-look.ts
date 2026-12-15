@@ -195,11 +195,11 @@ export function slideRinne(world: World): Map<string, Box[]> {
       const [x, y] = r.path[i]!;
       out.set(
         `${x},${y}`,
-        list.map(({ kind, pts }) => {
+        list.map(({ kind, pts, caps }) => {
           const band = RAINBOW_SOFT[kind];
           return kind < 5 && band
-            ? sheetBox(x, y, h(x, y), pts, RINNE_H.band, band, band)
-            : sheetBox(x, y, h(x, y), pts, RINNE_H.bank, ...C.cloud, undefined, WOLKE);
+            ? sheetBox(x, y, h(x, y), { pts, caps }, RINNE_H.band, band, band)
+            : sheetBox(x, y, h(x, y), { pts, caps }, RINNE_H.bank, ...C.cloud, undefined, WOLKE);
         }),
       );
     });

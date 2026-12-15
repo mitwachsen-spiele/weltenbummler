@@ -104,7 +104,9 @@ function gridAround(
  */
 function write(map: Map<string, Cell>, line: Line, parts: ReadonlyMap<number, Rail['part']>, built: number) {
   const { cells, buffer, spots } = line;
-  const fine: Fine[][] = railSheets(cells, spots, (x, y) => map.get(key(x, y))?.h ?? 0);
+  const h = (x: number, y: number) => map.get(key(x, y))?.h ?? 0;
+  // Schwellen enden an einem festen Feld neben der Linie genau an der Kante (Lampe der Grotte, Fels; #188 F2)
+  const fine: Fine[][] = railSheets(cells, spots, h, (x, y) => !map.get(key(x, y))?.solid);
   const rest = Math.max(1, cells.length - 1 - buffer);
   cells.forEach((p, i) => {
     const back = i > 0 ? LETTERS[dirOf(p, cells[i - 1]!)] : '';

@@ -148,6 +148,11 @@ export type HaloAt = {
 export interface FinePainter {
   face(ctx: CanvasRenderingContext2D, face: FaceRect, fine: Fine | undefined): void;
   halo?(at: HaloAt): void;
+  /**
+   * Muster eines glatten Bands (`ribbon`, #188 F2) über den gerade gelegten Pfad, in der Welt verankert (die Stücke
+   * eines Bands zeigen so keine Fuge); ohne: flach
+   */
+  cover?(ctx: CanvasRenderingContext2D, P: Projection, fine: Fine | undefined): void;
 }
 
 const PAINTERS = new WeakMap<CanvasRenderingContext2D, FinePainter>();
@@ -251,9 +256,10 @@ function facesFront(p: readonly number[], e: { a: number; b: number; inX: number
 /**
  * Ein glattes Feinteil (`Ribbon`, #188 Aufgabe F2: Schiene, Schwelle, Rinne, Spur, Seil genau auf dem Bogen) von vorn:
  * erst die Seiten, die zur Kamera zeigen (etwas dunkler), dann die Oberseite als ein Vieleck (in Dicke `r.h` über den
- * Ecken, mit hellem Hauch wie `box` ohne Maler). Ecken relativ zu (x0, y0, z0). Flach, ohne Verlauf und Muster: Ein Band
- * besteht aus mehreren Stücken (je Feld eins), ein Verlauf je Stück zeigte ihre Kanten. Ein Hauch Strich in der Farbe der
- * Oberseite deckt die Fugen zwischen zwei Stücken (Kantenglättung)
+ * Ecken, mit hellem Hauch wie `box` ohne Maler). Ecken relativ zu (x0, y0, z0). Mit Maler (`painter` wie bei `box`) und
+ * Muster (`fine.skin`) liegt das Muster über Seiten und Oberseite, in der Welt verankert (`FinePainter.cover`), wie 3D es
+ * zeigt; ohne Verlauf: Ein Band besteht aus mehreren Stücken (je Feld eins), ein Verlauf je Stück zeigte ihre Kanten. Ein
+ * Hauch Strich in der Farbe der Oberseite deckt die Fugen zwischen zwei Stücken (Kantenglättung)
  */
 export function ribbon(
   ctx: CanvasRenderingContext2D,
@@ -261,18 +267,21 @@ export function ribbon(
   x0: number,
   y0: number,
   z0: number,
-  r: { readonly pts: readonly number[]; readonly h: number },
+  r: Ribbon,
   color: string,
   top?: string | null,
+  fine?: Fine,
+  painter?: FinePainter | null,
 ) {
   const p = r.pts;
   const n = Math.floor(p.length / 6);
   if (n < 2) return;
+  const pen = painter === undefined ? PAINTERS.get(ctx) : (painter ?? undefined);
+  const skin = fine?.skin && pen?.cover ? pen : undefined;
   const at = (k: number, up: number) => P(x0 + p[k]!, y0 + p[k + 1]!, z0 + p[k + 2]! + up);
-  // Seiten zur Kamera als ein Pfad, nur links und rechts: Anfang und Ende eines Stücks grenzen meist an das nächste
-  // Stück desselben Bands (dort zeigte die Seite eine Fuge quer über das Band); flach wie die Bänder sind, fehlt sie an
-  // einem echten Ende nicht
-  const sides = ribbonEdges(p).filter((e) => facesFront(p, e) && !e.cap);
+  // Seiten zur Kamera als ein Pfad: links und rechts, Anfang und Ende nur, wo sie echt sind (`r.caps`). Sonst grenzt dort
+  // das nächste Stück desselben Bands an (die Seite zeigte eine Fuge quer über das Band)
+  const sides = ribbonEdges(p).filter((e) => facesFront(p, e) && (!e.cap || (e.a === 0 ? r.caps?.[0] : r.caps?.[1])));
   if (sides.length) {
     ctx.beginPath();
     for (const e of sides) {
@@ -283,6 +292,7 @@ export function ribbon(
     }
     ctx.fillStyle = color;
     ctx.fill();
+    skin?.cover?.(ctx, P, fine);
     ctx.fillStyle = 'rgba(0,0,0,.18)';
     ctx.fill();
   }
@@ -302,6 +312,7 @@ export function ribbon(
   ctx.lineJoin = 'round';
   ctx.lineWidth = RIBBON_SEAM;
   ctx.stroke();
+  skin?.cover?.(ctx, P, fine);
   ctx.fillStyle = 'rgba(255,255,255,.05)';
   ctx.fill();
 }
@@ -319,7 +330,7 @@ export function ribbonFringe(
   x0: number,
   y0: number,
   z0: number,
-  r: { readonly pts: readonly number[]; readonly h: number },
+  r: Ribbon,
   color: string,
   alpha: number,
   fringe: number,
@@ -411,6 +422,7 @@ export function drawModel(
       // ein Band: seine Ecken in die Welt gedreht (vorn, rechts, unten → x, y, z)
       ...(band && {
         band: {
+          ...(band.caps && { caps: band.caps }),
           h: band.h * scale,
           pts: band.pts.flatMap((_, i, p) => {
             if (i % 3) return [];
@@ -424,7 +436,7 @@ export function drawModel(
   boxes.sort((a, b) => a.k - b.k);
   const pen = mono ? null : painter;
   for (const b of boxes)
-    if (b.band) ribbon(ctx, P, 0, 0, 0, b.band, b.c, b.t);
+    if (b.band) ribbon(ctx, P, 0, 0, 0, b.band, b.c, b.t, b.fine, pen);
     else box(ctx, P, b.x, b.y, b.z, b.w, b.d, b.h, b.c, b.t, b.fine, pen);
 }
 

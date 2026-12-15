@@ -143,8 +143,8 @@ function fineBoxes(r: Rail, x: number, y: number, h: number, keep?: string): Box
     }
     out.push(
       sheet.kind
-        ? sheetBox(x, y, h + RAIL_Z, sheet.pts, RAIL_H, ...RAIL_COLORS.rail, undefined, RAIL_FINE.rail)
-        : sheetBox(x, y, h, sheet.pts, RAIL_Z, ...RAIL_COLORS.sleeper, undefined, RAIL_FINE.sleeper),
+        ? sheetBox(x, y, h + RAIL_Z, sheet, RAIL_H, ...RAIL_COLORS.rail, undefined, RAIL_FINE.rail)
+        : sheetBox(x, y, h, sheet, RAIL_Z, ...RAIL_COLORS.sleeper, undefined, RAIL_FINE.sleeper),
     );
   }
   return out;

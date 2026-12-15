@@ -191,12 +191,23 @@ const [WOOD, METAL]: readonly [Fine, Fine] = [{ skin: 'holz' }, { skin: 'metall'
  * liegt schon genau so wie danach
  */
 export function fineLocals(fine: readonly RailBox[]): Local[] {
-  return fine.map(({ kind, pts }): Local => {
+  return fine.map(({ kind, pts, caps }): Local => {
     const { lo, size, rel } = bounds(pts);
     const h = kind ? RAIL_H : Z;
     const z = lo[2] + (kind ? Z : 0);
     const [side, top] = kind ? GRUBE_RAIL.rail : GRUBE_RAIL.sleeper;
-    return [lo[0], lo[1], z, size[0], size[1], size[2] + h, side, top, kind ? METAL : WOOD, { pts: rel, h }];
+    return [
+      lo[0],
+      lo[1],
+      z,
+      size[0],
+      size[1],
+      size[2] + h,
+      side,
+      top,
+      kind ? METAL : WOOD,
+      { pts: rel, h, ...(caps && { caps }) },
+    ];
   });
 }
 

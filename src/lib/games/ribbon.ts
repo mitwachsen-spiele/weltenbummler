@@ -16,10 +16,19 @@
 type Curve = { length: number; at(s: number): { x: number; y: number; yaw: number } };
 
 /**
- * Ein glattes Feinteil zum Zeichnen: Paare von Ecken längs eines Bands (je Paar links x, y, z, dann rechts x, y, z;
- * x, y in Feldern, z in Blöcken, relativ zu einem Ursprung), dazu seine Dicke nach oben (Blöcke). Mindestens zwei Paare
+ * Echte Enden eines Stücks: Ist die Kante zwischen den beiden Ecken seines ersten (letzten) Paars eine echte Kante, die
+ * 2D zeigt, wenn sie zur Kamera zeigt (Schwelle, Ende der Linie am Prellbock, Stück, das an den Kanten der Felder
+ * geschnitten ist)? Sonst grenzt dort das nächste Stück desselben Bands an (2D zeigte eine Fuge quer über das Band). 3D
+ * schließt jedes Stück an beiden Enden
  */
-export type Ribbon = { readonly pts: readonly number[]; readonly h: number };
+export type Caps = readonly [boolean, boolean];
+
+/**
+ * Ein glattes Feinteil zum Zeichnen: Paare von Ecken längs eines Bands (je Paar links x, y, z, dann rechts x, y, z;
+ * x, y in Feldern, z in Blöcken, relativ zu einem Ursprung), dazu seine Dicke nach oben (Blöcke) und seine echten Enden
+ * (`Caps`, ohne: keine). Mindestens zwei Paare
+ */
+export type Ribbon = { readonly pts: readonly number[]; readonly h: number; readonly caps?: Caps };
 
 /** Ein Streifen quer zur Mittellinie: von `from` bis `to` Felder neben ihr (links negativ), Nummer des Streifens */
 export type Strip = { readonly from: number; readonly to: number; readonly kind: number };
@@ -28,10 +37,14 @@ export type Strip = { readonly from: number; readonly to: number; readonly kind:
 export type Probe = { readonly x: number; readonly y: number; readonly yaw: number; readonly s: number };
 
 /**
- * Ein glattes Stück eines Felds: Nummer des Streifens (bei Schwellen und Schienen die Schicht) und die Paare der Ecken
- * wie `Ribbon.pts`, relativ zur linken oberen Ecke des Felds (x, y) und zu seinem Boden (z)
+ * Ein glattes Stück eines Felds: Nummer des Streifens (bei Schwellen und Schienen die Schicht), die Paare der Ecken
+ * wie `Ribbon.pts`, relativ zur linken oberen Ecke des Felds (x, y) und zu seinem Boden (z), und seine echten Enden
+ * (`Caps`, ohne: keine)
  */
-export type Sheet = { readonly kind: number; readonly pts: readonly number[] };
+export type Sheet = { readonly kind: number; readonly pts: readonly number[]; readonly caps?: Caps };
+
+/** Beide Enden echt: ein Stück für sich (Schwelle, an den Kanten der Felder geschnittenes Stück) */
+const CLOSED: Caps = [true, true];
 
 /** Ein Feld (x, y) */
 type Cell = readonly [number, number];
@@ -200,6 +213,11 @@ export type SheetGround = {
   height?: (x: number, y: number) => number;
   /** Höhe an der Stelle s längs des Bogens (eine Spur, die in die Höhe läuft: die Rinne der Baumrutsche) */
   rise?: (s: number) => number;
+  /**
+   * Die Linie hat echte Enden (ein offenes Gleis, keine Runde): Das Band an ihrem Anfang und Ende trägt dort eine Kappe
+   * (`Caps`), die 2D zeigt, wenn sie zur Kamera zeigt
+   */
+  ends?: boolean;
 };
 
 /** Das Feld aus `cells`, das ein Stück über dem Feld `at` (Mitte c) zeichnet: sein eigenes, sonst das nächste erlaubte */
@@ -275,14 +293,21 @@ export function stripSheets(
   cells: readonly Cell[],
   ground: SheetGround = {},
 ): Sheet[][] {
-  const { clip, height, rise } = ground;
+  const { clip, height, rise, ends } = ground;
   const out: Sheet[][] = cells.map(() => []);
   if (line.length < 2) return out;
   const ownerOf = ownerFinder(cells, clip);
   const dzOf = (at: Cell, own: number) => (height ? height(...at) - height(...cells[own]!) : 0);
   const zOf = (s: number) => (rise ? rise(s) : 0);
-  /** Paare (Feld-Koordinaten mit Höhe über dem Boden des Felds `own`) als Stück des Felds `own` */
-  const emit = (own: number, kind: number, pairs: readonly [V, V][], dz: number) => {
+  const [s0, s1] = [line[0]!.s, line.at(-1)!.s];
+  /** Liegt das Paar genau am Anfang (Ende) der Linie, quer über sie? */
+  const atS = (p: readonly [V, V] | undefined, s: number) =>
+    !!ends && !!p && Math.abs(p[0].s - s) < 1e-7 && Math.abs(p[1].s - s) < 1e-7;
+  /**
+   * Paare (Feld-Koordinaten mit Höhe über dem Boden des Felds `own`) als Stück des Felds `own`; `closed`: ein Stück für
+   * sich (an den Kanten der Felder geschnitten, alle Kanten echt), sonst echte Enden nur am Anfang und Ende der Linie
+   */
+  const emit = (own: number, kind: number, pairs: readonly [V, V][], dz: number, closed = false) => {
     const [cx, cy] = cells[own]!;
     const pts = pairs.flatMap(([l, r]) => [
       l.x + 0.5 - cx,
@@ -292,7 +317,8 @@ export function stripSheets(
       r.y + 0.5 - cy,
       dz + zOf(r.s),
     ]);
-    out[own]!.push({ kind, pts: simplify(pts) });
+    const caps: Caps = closed ? CLOSED : [atS(pairs[0], s0), atS(pairs.at(-1), s1)];
+    out[own]!.push({ kind, pts: simplify(pts), ...((caps[0] || caps[1]) && { caps }) });
   };
   for (const strip of strips) {
     const side = (p: Probe, u: number): V => ({ x: p.x - Math.sin(p.yaw) * u, y: p.y + Math.cos(p.yaw) * u, s: p.s });
@@ -330,7 +356,7 @@ export function stripSheets(
         const [a, b] = [onLine(q.poly, la, ra), onLine(q.poly, lb, rb)];
         if (q.poly.length === 4 && a.length === 2 && b.length === 2)
           extend(`${q.own}|${q.dz}|${q.cell[0]},${q.cell[1]}`, q.own, q.dz, [a[0]!, a[1]!], [b[0]!, b[1]!]);
-        else emit(q.own, strip.kind, pairsOf(q.poly), q.dz);
+        else emit(q.own, strip.kind, pairsOf(q.poly), q.dz, true);
       }
       flush();
     };
@@ -370,6 +396,7 @@ export function rectSheets(
     const dz = ground.height ? ground.height(...q.cell) - ground.height(...cells[by]!) : 0;
     return [{ ...q, by, dz }];
   });
+  // jedes Stück einer Schwelle steht für sich: alle Kanten echt (auch die lange Kante vorn quer zum Gleis)
   const sheetOf = (by: number, list: readonly [V, V][], dz: number) => {
     const [cx, cy] = cells[by]!;
     return {
@@ -377,6 +404,7 @@ export function rectSheets(
       sheet: {
         kind,
         pts: list.flatMap(([l, r]) => [l.x + 0.5 - cx, l.y + 0.5 - cy, dz, r.x + 0.5 - cx, r.y + 0.5 - cy, dz]),
+        caps: CLOSED,
       },
     };
   };
@@ -410,7 +438,7 @@ export function clampSheet(s: Sheet, axis: 0 | 1, lo: number, hi: number): Sheet
   const pts = s.pts.map((v, i) => (i % 3 === axis ? Math.max(lo, Math.min(hi, v)) : v));
   const vals = pts.filter((_, i) => i % 3 === axis);
   if (Math.max(...vals) - Math.min(...vals) < 1e-6) return undefined;
-  return { kind: s.kind, pts };
+  return { kind: s.kind, pts, ...(s.caps && { caps: s.caps }) };
 }
 
 /**

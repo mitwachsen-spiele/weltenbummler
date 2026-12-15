@@ -4,18 +4,18 @@
 // Spezifikation: docs/specs/mitwachsen.md („Glatte Feinteile“)
 
 import type { Fine } from '../../lib/games/front';
-import { bounds } from '../../lib/games/ribbon';
+import { bounds, type Sheet } from '../../lib/games/ribbon';
 import type { Box } from './mitwachsen-view';
 
 /**
- * Ein glattes Feinteil als Quader (`Box` mit Band): die Ecken `pts` (Paare links, rechts je x, y, z wie `Sheet.pts`)
- * relativ zu (x, y, z), Dicke `h`; der Quader umschließt das Band
+ * Ein glattes Feinteil als Quader (`Box` mit Band): die Ecken des Stücks (Paare links, rechts je x, y, z wie `Sheet.pts`)
+ * relativ zu (x, y, z) mit seinen echten Enden (`Sheet.caps`), Dicke `h`; der Quader umschließt das Band
  */
 export function sheetBox(
   x: number,
   y: number,
   z: number,
-  pts: readonly number[],
+  { pts, caps }: Pick<Sheet, 'pts' | 'caps'>,
   h: number,
   side: string,
   top: string,
@@ -23,5 +23,17 @@ export function sheetBox(
   fine?: Fine,
 ): Box {
   const { lo, size, rel } = bounds(pts);
-  return [x + lo[0], y + lo[1], z + lo[2], size[0], size[1], size[2] + h, side, top, kind, fine, { pts: rel, h }];
+  return [
+    x + lo[0],
+    y + lo[1],
+    z + lo[2],
+    size[0],
+    size[1],
+    size[2] + h,
+    side,
+    top,
+    kind,
+    fine,
+    { pts: rel, h, ...(caps && { caps }) },
+  ];
 }

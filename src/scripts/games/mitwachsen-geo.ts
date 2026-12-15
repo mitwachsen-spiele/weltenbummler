@@ -341,7 +341,8 @@ export class Geo {
    * Ein glattes Feinteil (#188 Aufgabe F2, `Ribbon`: Paare von Ecken links, rechts je x, y nach vorn, z Höhe, relativ zu
    * x0, y0, z0, Dicke `r.h`) fein in die Geometrie: oben je Stück zwischen zwei Paaren ein Viereck (auch geneigt, das
    * Seil), ringsum die Seiten (senkrecht), unten nichts (es liegt auf oder wird von oben gesehen). Wie `box` mit Verlauf
-   * und Muster je Fläche, ohne helle Kante (zu dünn)
+   * und Muster je Fläche, ohne helle Kante (zu dünn). `scale`: Größe, in der das Modell gezeigt wird (wie bei `box`: Das
+   * Mesh wird als Ganzes skaliert, das Muster bleibt so gleich dicht wie bei Dingen in voller Größe)
    */
   ribbon(
     x0: number,
@@ -351,6 +352,7 @@ export class Geo {
     side: string | Color,
     top?: string | Color | null,
     fine?: Fine,
+    scale = 1,
   ) {
     const s = col(side),
       t = col(top ?? side);
@@ -360,7 +362,7 @@ export class Geo {
     const f = fine && faceOf(fine, false);
     const v = vertexShade(fine?.halo);
     const sides = fine ? ([v.sideBottom, v.sideBottom, v.sideTop, v.sideTop] as const) : undefined;
-    const at = (fw: number, fh: number) => f && { ...f, w: fw, h: fh, edge: 0 };
+    const at = (fw: number, fh: number) => f && { ...f, w: fw * scale, h: fh * scale, edge: 0 };
     /** Ecke k (Stelle in `pts`) in der Geometrie (x, Höhe, z nach vorn), `up` über ihr */
     const V = (k: number, up = 0): V3 => [x0 + p[k]!, z0 + p[k + 2]! + up, y0 + p[k + 1]!];
     const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

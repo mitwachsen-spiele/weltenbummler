@@ -169,7 +169,7 @@ export function railSheets(
       { from: g.gauge - half, to: g.gauge + half, kind: 1 },
     ],
     cells,
-    { height },
+    { height, ends: !loop },
   );
   // Schwellen an festen Stellen der ganzen Linie; eine Runde: gleichmäßig über die ganze Länge, die erste einen halben
   // Abstand nach dem Anfang

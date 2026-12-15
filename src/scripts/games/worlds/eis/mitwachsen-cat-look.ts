@@ -134,7 +134,7 @@ export function pisteOf(world: World): Map<string, Box[]> {
       const h = world.cell(x, y).h;
       out.set(
         key(x, y),
-        list.map(({ pts }): Box => sheetBox(x, y, h, pts, PISTE_H, ...CAT_COLORS.piste)),
+        list.map(({ pts, caps }): Box => sheetBox(x, y, h, { pts, caps }, PISTE_H, ...CAT_COLORS.piste)),
       );
     });
   }

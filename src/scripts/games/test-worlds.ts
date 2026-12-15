@@ -177,13 +177,16 @@ const REACH = 320;
  * Fingerabdruck einer Welt (Abdruck-Tests der Schalter: mitwachsen-wolken-live.test.ts, mitwachsen-lava-live.test.ts):
  * alle Felder im Quadrat `REACH` um die Mitte, dazu Wohnorte, Steine,
  * Portale und Betten (seit der Freischaltung der Lava-Welt, Aufgabe 12 von #96, auch ihr Bett; seit der Freischaltung der
- * Wald-Welt, Aufgabe 12 von #147, auch das Waldbett)
+ * Wald-Welt, Aufgabe 12 von #147, auch das Waldbett). `fine: false`: ohne die feinen Stücke der Gleise (`Rail.fine`,
+ * `Lane.fine`): Bleibt dieser Abdruck, hat sich an der Welt selbst (Felder, Höhen, Dinge) nichts geändert, nur daran, wie
+ * die Gleise gezeichnet werden (#188 F2)
  */
-export function printOf(world: World): string {
+export function printOf(world: World, { fine = true }: { fine?: boolean } = {}): string {
   const rows: string[] = [];
+  const drop = fine ? undefined : (k: string, v: unknown) => (k === 'fine' ? undefined : v);
   for (let y = -REACH; y <= REACH; y++) {
     let row = '';
-    for (let x = -REACH; x <= REACH; x++) row += JSON.stringify(world.cell(x, y));
+    for (let x = -REACH; x <= REACH; x++) row += JSON.stringify(world.cell(x, y), drop);
     rows.push(fnv(row));
   }
   const homes = (['lichtung', 'eis', 'hoehle', 'wolken', 'lava', 'wald'] as const).map((r) =>

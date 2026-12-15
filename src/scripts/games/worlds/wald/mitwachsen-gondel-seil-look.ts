@@ -94,7 +94,10 @@ function pieces(world: World): Piece[] {
       const z = q.z - h / 2;
       return [q.x - nx, q.y - ny, z, q.x + nx, q.y + ny, z];
     });
-    out.push({ box: sheetBox(0, 0, 0, simplify(pts), h, ROPE_COLOR, ROPE_COLOR), p: (at[start]!.p + at[i]!.p) / 2 });
+    out.push({
+      box: sheetBox(0, 0, 0, { pts: simplify(pts) }, h, ROPE_COLOR, ROPE_COLOR),
+      p: (at[start]!.p + at[i]!.p) / 2,
+    });
     start = i;
   }
   return out;

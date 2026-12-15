@@ -113,15 +113,15 @@ type Model = { geo: BufferGeometry; halos: readonly HaloAt[] };
  * Modell aus Teilen (wie in der 2D-Ansicht), mit Blick nach Osten (+x): vorn → x, rechts → z, oben → y; jedes Teil fein
  * (Verlauf, Kante, Muster), gezeigt in Größe `scale`
  */
-function modelGeometry(parts: readonly Part[], scale = 1): Model {
+export function modelGeometry(parts: readonly Part[], scale = 1): Model {
   const g = new Geo();
   for (const [f, r, z, fl, rw, h, color, top, , fine, band] of parts)
     if (band)
-      g.ribbon(f, r, z, band, color, top ?? null, fine ?? {}); // glattes Feinteil (#188 F2)
+      g.ribbon(f, r, z, band, color, top ?? null, fine ?? {}, scale); // glattes Feinteil (#188 F2)
     else g.box(f, z, r, fl, h, rw, color, top ?? null, 'fur', undefined, fine ?? {}, scale);
   return { geo: g.build(), halos: g.halos };
 }
-const YAW: Record<Dir, number> = { e: 0, s: -Math.PI / 2, w: Math.PI, n: Math.PI / 2 };
+export const YAW: Record<Dir, number> = { e: 0, s: -Math.PI / 2, w: Math.PI, n: Math.PI / 2 };
 
 // ---------- Die 3D-Welt ----------
 

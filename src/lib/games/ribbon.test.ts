@@ -330,3 +330,58 @@ describe('simplify, clampSheet, bounds', () => {
     expect(b.rel).toEqual([0, 1, 0.25, 2, 0, 0]);
   });
 });
+
+describe('echte Enden der Stücke (`caps`): 2D zeigt dort die Kante zur Kamera', () => {
+  const line = roundPath(
+    [
+      [0, 0],
+      [3, 0],
+    ],
+    1,
+  );
+  const cells: Cell[] = [
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [3, 0],
+  ];
+  const RAIL = [{ from: 0.1, to: 0.2, kind: 1 }];
+
+  it('ein offenes Gleis (`ends`): Kappe nur am Anfang und Ende der Linie, dazwischen grenzt das nächste Stück an', () => {
+    const sheets = stripSheets(curveProbes(line, 1 / 8), RAIL, cells, { ends: true });
+    expect(sheets.map((list) => list.map((s) => s.caps))).toEqual([
+      [[true, false]],
+      [undefined],
+      [undefined],
+      [[false, true]],
+    ]);
+    // eine Runde oder ein Band ohne echte Enden: nirgends
+    const open = stripSheets(curveProbes(line, 1 / 8), RAIL, cells);
+    expect(open.flat().every((s) => s.caps === undefined)).toBe(true);
+  });
+
+  it('an den Kanten der Felder geschnittene Stücke und Schwellen stehen für sich: beide Enden echt', () => {
+    // schräg über die Ecke eines Felds: Stücke, die nicht quer von Kante zu Kante reichen, bleiben einzeln
+    const diag = roundPath(
+      [
+        [0, 0],
+        [2, 2],
+      ],
+      1,
+    );
+    const cut = stripSheets(
+      curveProbes(diag, 1 / 8),
+      [{ from: -0.3, to: 0.3, kind: 0 }],
+      [
+        [0, 0],
+        [1, 1],
+        [2, 2],
+      ],
+    );
+    expect(cut.flat().some((s) => s.caps?.[0] && s.caps[1])).toBe(true);
+    const [q] = rectSheets({ x: 0, y: 0, yaw: 0, along: 0.05, across: 0.3 }, 0, 0, [[0, 0]], {});
+    expect(q!.sheet.caps).toEqual([true, true]);
+    // beschnitten am Prellbock bleiben sie
+    expect(clampSheet(q!.sheet, 0, 0.5, 1)?.caps).toEqual([true, true]);
+  });
+});

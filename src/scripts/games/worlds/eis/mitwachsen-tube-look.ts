@@ -143,9 +143,9 @@ export function rinneOf(world: World): Map<string, Box[]> {
       const [x, y] = hill.run[i]!;
       out.set(
         `${x},${y}`,
-        list.map(({ kind, pts }): Box => {
+        list.map(({ kind, pts, caps }): Box => {
           const [side, top] = kind ? TUBE_COLORS.bank : TUBE_COLORS.run;
-          return sheetBox(x, y, h(x, y), pts, RINNE_H[kind ? 1 : 0], side, top);
+          return sheetBox(x, y, h(x, y), { pts, caps }, RINNE_H[kind ? 1 : 0], side, top);
         }),
       );
     });
