@@ -1658,4 +1658,50 @@ Nichts davon ist gespeichert; ein alter Stand lädt und sieht die Feinteile glat
 
 - Am Gerät ansehen: In 2D tragen die glatten Feinteile ihr Muster ohne Verlauf (in der Welt verankert), in 3D Muster und Verlauf.
 - Im engen Notbogen (nur im Test, in keiner Welt: geprüft für die Seeds der Abdrücke) ragt der Rand einer Schiene bis zur halben Breite einer Schiene über die Ecke eines Nachbarn; die Regeln prüfen ihre Mittellinie.
-- F3 (Guard für Mindesthalbmesser und „nicht im Raster“) kommt danach.
+- F3 (Guard für Mindesthalbmesser und „nicht im Raster“): Aufgabe F3, unten.
+
+### Aufgabe F3: Guard für runde Spuren und Abschluss (15.12.2026)
+
+Wunsch: Ein Guard prüft für jede sichtbare Spur, heutige und neue, den Mindesthalbmesser und dass ihre Feinteile nicht ins Raster gesetzt werden.
+
+#### Was gebaut ist
+
+Der Guard „Fahren auf dem Bogen“ (`src/scripts/games/mitwachsen-bogen-guard.test.ts`) prüft seit F3 zu jeder Fahrt mit sichtbarer Spur (`TRACKED`) in ganzen Welten mit allen Paketen drei Dinge mehr:
+
+- **Mindesthalbmesser:** Der gefahrene Bogen, auf dem die Spur liegt (das prüft `TRACKS` schon seit D1), ist nirgends enger als `ROUND` 3 Felder (`tightest` über je 0,4 Felder). Mit Begründung `ROUND_NARROW` 2 (`NARROW`): nur der Rodelreifen (2,88 an der Hangkante in Seed 1 und 34, wo der Talboden höher liegt als der Auslauf). Was aus F1 noch nicht rund ist, steht in `NOT_ROUND_YET` mit dem Gemessenen − 10 % als Grenze, damit es nicht enger wird; wird eine dieser Spuren in allen Seeds des Laufs rund (über `ROUND_NARROW`, aus `NARROW` über `ROUND`), scheitert der Guard, bis sie dort heraus ist. So werden die Listen nur kürzer. Eine neue Spur steht in keiner Liste: Sie hält `ROUND` oder der Guard scheitert.
+- **Nicht im Raster:** Die gezeichneten Feinteile je Spur (`PARTS`: Schienen und Schwellen aus `Rail.fine` und `Lane.fine`, Kufenspur `spurOf`, Piste `pisteOf`, Rinnen `rinneOf`, `obsidianRinne`, `slideRinne`, `rutscheBoxes`, Seil `ropeBoxes`), als Ecken in Feldern des Bogens. In Bögen (Halbmesser an der nächsten Probe des Bogens unter `CURVED` 12 Felder, bis 3 Felder weit) liegen höchstens `MAX_GRID` 2 % der Ecken mit beiden Koordinaten auf einem Sechzehntel Feld. Ecken auf der Kante eines Felds zählen nicht: Dort schneidet `stripSheets` mit Absicht, eine Koordinate liegt dann ohnehin im Raster. Im Raster gesetzte Stücke (wie `railTexels`, `bandTexels` bis F2) liegen ganz darin. Eine Spur auf einem Bogen in der Ebene muss Feinteile haben (sonst prüfte die Regel nichts); nur das Seil des Seilzugs hängt senkrecht (`Bend.lift`).
+- **Jede künftige Spur:** Jede Quelldatei unter `src/scripts/games`, die Feinteile baut (`stripSheets`, `rectSheets`, `bandSheets`, `railSheets`, `sheetBox`), nennt ihre Spur (`TRACK_FILES`), und jede genannte Spur steht in `TRACKED` mit `TRACKS` (Spur auf dem Bogen) und `PARTS` (Feinteile). Eine neue Datei, die eine Spur zeichnet, lässt den Guard scheitern, bis ihre Spur eingetragen und damit geprüft ist; eine neue `RideId` ist seit D7 ohnehin dabei.
+
+#### Gemessen (Seeds 1–20 und Regressions-Seeds, tiefer Lauf)
+
+| Spur | engster Halbmesser (Felder) | Grenze | Ecken in Bögen im Raster |
+| --- | --- | --- | --- |
+| Regenbogenrutsche | 3,57 | `ROUND` 3 | 0 von mindestens 724 |
+| Obsidianrutsche | 4,17 | `ROUND` 3 | 0 von mindestens 881 |
+| Baumrutsche | 3,74 | `ROUND` 3 | 0 von mindestens 313 |
+| Seil der Eichelgondel | 5,69 | `ROUND` 3 | 0 von mindestens 404 |
+| Rodelreifen | 2,88 (Seed 1) | `ROUND_NARROW` 2 | 0 (in manchen Seeds kein Bogen unter 12) |
+| Schneeraupe | 1,00 (Seed 233), 1,31 (Seed 6) | 0,9 (noch nicht rund) | 0 von mindestens 1 194 |
+| Höhlenbahn | 0,94 | 0,84 (noch nicht rund) | 0 von mindestens 1 119 |
+| Grubenbahn | 0,78 (Seed 3) | 0,7 (noch nicht rund) | 0 von mindestens 1 546 |
+| Schlitten | 0,49 (Seed 8) | 0,44 (noch nicht rund) | 0 von mindestens 313 |
+| Seilzug | senkrecht, kein Bogen | – | keine Feinteile auf einem Bogen |
+
+Vor der Regel für die Kanten der Felder lagen bis 7,2 % der Ecken (Piste der Schneeraupe) im Raster, alle auf Kanten; mit ihr keine. Der Guard braucht im gewöhnlichen Lauf 21,9 statt 20,4 s (zehn Seeds), im tiefen Lauf 56 s.
+
+#### Töne
+
+Keine.
+
+#### Tests
+
+Guard (`mitwachsen-bogen-guard.test.ts`): „jede sichtbare Spur ist rund eingetragen, auch jede künftige: Feinteile, Mindesthalbmesser, Quelldateien“, „jede Fahrt fährt auf dem Bogen und natürlich“ (je Seed, jetzt auch Halbmesser und Raster der Spur), „eine erfundene Spur, eng oder mit Feinteilen im Raster, lässt den Guard scheitern“ (die Regenbogenrutsche glatt in Ordnung; dieselben Feinteile ins Raster eines Achtels gesetzt, Quader je Achtel Feld längs des Bogens wie bis F2, ohne Feinteile, eine neue Fahrt mit rechtem Winkel und eine Grenze über dem Gemessenen scheitern), „eine Spur, die rund geworden ist, steht nicht mehr bei den Ausnahmen“. Von Hand geprüft: Eine runde Spur in `NOT_ROUND_YET` (das Seil der Eichelgondel) und der Rodelreifen ohne `NARROW` lassen den Guard scheitern.
+
+#### Alte Spielstände
+
+Nur Tests; am Spiel ändert sich nichts.
+
+#### Offen
+
+- F1 ist für Höhlenbahn, Grubenbahn, Schlitten und Schneeraupe nicht fertig (Aufgabe F1, „Offen“): Ihre Grenzen in `NOT_ROUND_YET` halten nur fest, dass sie nicht enger werden. Wird eine rund, verlangt der Guard, sie zu streichen.
+- Der Guard misst Seeds 1–20 und die Regressions-Seeds; in Seeds darüber gibt es engere Stellen (Schneeraupe ab 0,31 in Seed 49, Gleis der Höhlenbahn 0,34 in 43 von 888 Seeds, Aufgabe D2).
