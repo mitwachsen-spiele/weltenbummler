@@ -12,6 +12,7 @@ import {
   Sprites,
   boxesExtent,
   contactShadow,
+  drawLater,
   edgeShade,
   edgeStrip,
   glowHalo,
@@ -38,6 +39,11 @@ function recorder(scale = 1) {
       log.push(`fill ${name(ctx.fillStyle)} ${[x, y, w, h].map((v) => +v.toFixed(2)).join(',')}`),
     strokeRect: () => log.push('stroke'),
     beginPath: () => {},
+    moveTo: () => {},
+    lineTo: () => {},
+    closePath: () => {},
+    stroke: () => log.push(`strokepath ${name(ctx.strokeStyle)}`),
+    lineJoin: 'miter',
     rect: (x: number, y: number, w: number, h: number) =>
       log.push(`rect ${[x, y, w, h].map((v) => +v.toFixed(2)).join(',')}`),
     clip: () => log.push('clip'),
@@ -46,7 +52,8 @@ function recorder(scale = 1) {
     createPattern: (img: unknown) => ({
       kind: 'pattern',
       img,
-      setTransform: (m: { s: number }) => log.push(`pattern ${+m.s.toFixed(4)}`),
+      setTransform: (m: { s: number; init?: number[] }) =>
+        log.push(m.init ? `world ${m.init.map((v) => +v.toFixed(3)).join(',')}` : `pattern ${+m.s.toFixed(4)}`),
     }),
     createLinearGradient: (...a: number[]) => {
       const g = { kind: `linear(${a.map((v) => +v.toFixed(1)).join(',')})`, stops: [] as string[] };
@@ -80,6 +87,7 @@ beforeAll(() => {
   };
   g.DOMMatrix = class {
     s = 1;
+    constructor(readonly init?: number[]) {}
     scale(s: number) {
       this.s = s;
       return this;
@@ -387,5 +395,50 @@ describe('Leuchten scharfer Quader (`glowHalo`)', () => {
     expect(rest).toEqual([]);
     expect(h).toMatchObject({ x: 1.1, y: 2.2, z: 3.05, size: 0.4, color: '#ff9cd4' });
     glowHalo({}, [1, 2, 3, 0.2, 0.4, 0.1, '#ff9cd4', '#ffffff', 'glow', { halo: true }]); // ein Maler ohne Leuchten
+  });
+});
+
+describe('Muster glatter Bänder in 2D (`cover`, #188 F2)', () => {
+  it('legt das Muster über den Pfad, in der Welt verankert: Feld 0, 0 an der Ecke einer Kachel, SKIN_PERIOD Felder groß', () => {
+    const { ctx, log } = recorder();
+    const pen = new Fine2D();
+    const Q = projection(3, 2, 100, 50, 2);
+    pen.cover(ctx, Q, { skin: 'metall' });
+    const k = SKIN_PERIOD.metall / 64;
+    const [ox, oy] = Q(0, 0, 0);
+    expect(log).toEqual([
+      `world ${[TILE_W * 2 * k, 0, 0, TILE_D * 2 * k, ox, oy].map((v) => +v.toFixed(3)).join(',')}`,
+      'fillpath pattern',
+    ]);
+    // ohne Muster nichts
+    const empty = recorder();
+    pen.cover(empty.ctx, Q, { halo: true });
+    pen.cover(empty.ctx, Q, undefined);
+    expect(empty.log).toEqual([]);
+  });
+
+  it('ein glattes Stück mit Muster (Schiene aus Metall) bekommt es auch spät gezeichnet (`drawLater`), Lichtpunkte nicht', () => {
+    const { ctx, log } = recorder();
+    const pen = new Fine2D();
+    paintWith(ctx, pen);
+    const rail: Box = [
+      1,
+      2,
+      0,
+      1,
+      0.1,
+      0.05,
+      '#8a8f99',
+      '#c2c8d2',
+      undefined,
+      { skin: 'metall' },
+      { pts: [0, 0, 0, 0, 0.1, 0, 1, 0, 0, 1, 0.1, 0], h: 0.05 },
+    ];
+    drawLater(ctx, P, rail, pen);
+    expect(log.filter((l) => l === 'fillpath pattern')).toHaveLength(2); // Seite vorn und Oberseite
+    log.length = 0;
+    drawLater(ctx, P, [...rail.slice(0, 8), 'glow', ...rail.slice(9)] as unknown as Box, pen);
+    expect(log.filter((l) => l === 'fillpath pattern')).toHaveLength(0);
+    paintWith(ctx, null);
   });
 });

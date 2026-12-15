@@ -11,6 +11,8 @@ import {
   eyes,
   frontBlock,
   projection,
+  ribbon,
+  ribbonFringe,
   type FaceRect,
   type Fine,
   type FinePainter,
@@ -19,6 +21,7 @@ import {
   paintWith,
   painterOf,
 } from './front';
+import { rectSheets, type Ribbon } from './ribbon';
 
 /** Kontext, der mitschreibt, was gezeichnet wird: Füllungen und Striche samt Farbe */
 function recorder() {
@@ -216,6 +219,136 @@ describe('Blöcke des Geländes', () => {
       expect(fills.length).toBeGreaterThanOrEqual(2 * (64 + 256 + 1));
     } finally {
       doc.document = before;
+    }
+  });
+});
+
+/** Kontext, der Pfade mitschreibt: je `fill` und `stroke` die Teilpfade (Punkte) samt Farbe, Strichbreite, Deckkraft */
+function pathRecorder() {
+  const ops: { op: 'fill' | 'stroke'; style: string; width: number; alpha: number; paths: [number, number][][] }[] = [];
+  let paths: [number, number][][] = [];
+  const ctx = {
+    fillStyle: '' as unknown,
+    strokeStyle: '' as unknown,
+    lineWidth: 1,
+    lineJoin: 'miter',
+    globalAlpha: 1,
+    beginPath() {
+      paths = [];
+    },
+    moveTo(x: number, y: number) {
+      paths.push([[x, y]]);
+    },
+    lineTo(x: number, y: number) {
+      paths.at(-1)!.push([x, y]);
+    },
+    closePath() {},
+    fill() {
+      ops.push({ op: 'fill', style: String(ctx.fillStyle), width: ctx.lineWidth, alpha: ctx.globalAlpha, paths });
+    },
+    stroke() {
+      ops.push({ op: 'stroke', style: String(ctx.strokeStyle), width: ctx.lineWidth, alpha: ctx.globalAlpha, paths });
+    },
+  };
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, ops };
+}
+
+/** Band längs x von 0 bis 1, quer von 0,4 (links, hinten) bis 0,6 (rechts, vorn), flach auf Höhe 0, Dicke 0,05 */
+const EAST: Ribbon = { pts: [0, 0.4, 0, 0, 0.6, 0, 1, 0.4, 0, 1, 0.6, 0], h: 0.05 };
+const round = (pts: readonly [number, number][]) => pts.map(([x, y]) => `${+x.toFixed(3)},${+y.toFixed(3)}`).sort();
+
+describe('glatte Bänder von vorn (#188 F2)', () => {
+  const P = projection(0, 0, 0, 0);
+
+  it('füllt die Oberseite als ein Vieleck in der Dicke über den Ecken, davor die Seite zur Kamera', () => {
+    const { ctx, ops } = pathRecorder();
+    ribbon(ctx, P, 2, 3, 1, EAST, '#111111', '#eeeeee', undefined, null);
+    const top = ops.find((o) => o.op === 'fill' && o.style === '#eeeeee')!;
+    expect(top.paths).toHaveLength(1);
+    const at = (x: number, y: number) => P(2 + x, 3 + y, 1 + EAST.h);
+    expect(round(top.paths[0]!)).toEqual(round([at(0, 0.4), at(1, 0.4), at(1, 0.6), at(0, 0.6)]));
+    // die Seite vorn (rechts, y = 0,6) in der Farbe der Seiten, dann dunkler; die hintere nie
+    const side = ops.find((o) => o.op === 'fill' && o.style === '#111111')!;
+    expect(ops.indexOf(side)).toBeLessThan(ops.indexOf(top));
+    expect(side.paths).toHaveLength(1);
+    const foot = (x: number, up: number) => P(2 + x, 3.6, 1 + up);
+    expect(round(side.paths[0]!)).toEqual(round([foot(0, 0), foot(1, 0), foot(1, EAST.h), foot(0, EAST.h)]));
+    expect(ops[ops.indexOf(side) + 1]).toMatchObject({ op: 'fill', style: 'rgba(0,0,0,.18)' });
+    // der Strich in der Farbe der Oberseite deckt die Fugen
+    expect(ops.find((o) => o.op === 'stroke')).toMatchObject({ style: '#eeeeee', width: 0.75 });
+  });
+
+  it('zeigt die lange Kante vorn einer Schwelle auf einem Gleis von Nord nach Süd (echte Enden, `caps`)', () => {
+    // Schwelle quer zu einem Gleis längs y: halb 0,06 längs, halb 0,4 quer; ihre lange Kante vorn liegt bei y + 0,06
+    const [piece] = rectSheets({ x: 0, y: 0, yaw: Math.PI / 2, along: 0.06, across: 0.4 }, 0, 0, [[0, 0]], {});
+    const band: Ribbon = { pts: piece!.sheet.pts, h: 0.04, ...(piece!.sheet.caps && { caps: piece!.sheet.caps }) };
+    expect(band.caps).toEqual([true, true]);
+    const sides = (r: Ribbon) => {
+      const { ctx, ops } = pathRecorder();
+      ribbon(ctx, P, 0, 0, 0, r, '#222222', '#dddddd', undefined, null);
+      return ops.filter((o) => o.op === 'fill' && o.style === '#222222').flatMap((o) => o.paths);
+    };
+    const front = sides(band);
+    expect(front).toHaveLength(1);
+    const yFront = P(0, 0.06 + 0.5, 0)[1]; // Ecken relativ zur linken oberen Ecke des Felds
+    expect(front[0]!.filter(([, y]) => Math.abs(y - yFront) < 1e-6)).toHaveLength(2);
+    // die Kante quer zum Gleis ist breit wie die Schwelle (0,8 Felder)
+    const xs = front[0]!.map(([x]) => x);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(0.8 * TILE_W, 6);
+    // ohne echte Enden (ein Stück mitten im Band) bleibt diese Kante weg
+    expect(sides({ pts: band.pts, h: band.h })).toHaveLength(0);
+  });
+
+  it('legt das Muster eines Bands über Seite und Oberseite, wenn ein Maler malt (wie 3D); flach ohne Maler oder Muster', () => {
+    const run = (fine: Fine | undefined, pen: FinePainter | null | undefined, ctxPen?: FinePainter) => {
+      const { ctx, ops } = pathRecorder();
+      if (ctxPen) paintWith(ctx, ctxPen);
+      const covers: [Fine | undefined, number][] = [];
+      if (pen) pen.cover = (_c, _P, f) => covers.push([f, ops.length]);
+      if (ctxPen) ctxPen.cover = (_c, _P, f) => covers.push([f, ops.length]);
+      ribbon(ctx, P, 0, 0, 0, EAST, '#333333', '#cccccc', fine, pen);
+      paintWith(ctx, null);
+      return { covers, ops };
+    };
+    const metal: Fine = { skin: 'metall' };
+    const { covers, ops } = run(metal, { face: () => {} });
+    expect(covers.map(([f]) => f)).toEqual([metal, metal]);
+    // je direkt nach der Farbe der Seite und der Oberseite
+    expect(ops[covers[0]![1] - 1]).toMatchObject({ op: 'fill', style: '#333333' });
+    expect(ops[covers[1]![1] - 1]).toMatchObject({ op: 'stroke', style: '#cccccc' });
+    // ohne Angabe malt der Maler des Kontexts (wie `box`)
+    expect(run(metal, undefined, { face: () => {} }).covers).toHaveLength(2);
+    // flach: ausdrücklich ohne Maler, ohne Muster
+    expect(run(metal, null, { face: () => {} }).covers).toHaveLength(0);
+    expect(run({ halo: true }, { face: () => {} }).covers).toHaveLength(0);
+  });
+
+  it('zieht den Saum einer Kufenspur als halb durchsichtigen Strich um den Umriss, so breit wie der Saum', () => {
+    const { ctx, ops } = pathRecorder();
+    ribbonFringe(ctx, projection(0, 0, 0, 0, 2), 0, 0, 0, EAST, '#abcdef', 0.4, 0.02);
+    const stroke = ops.find((o) => o.op === 'stroke')!;
+    expect(stroke).toMatchObject({ style: '#abcdef', alpha: 0.4 });
+    expect(stroke.width).toBeCloseTo(2 * 0.02 * TILE_W * 2, 9);
+    expect(stroke.paths[0]).toHaveLength(4);
+    expect(ops.find((o) => o.op === 'fill')).toMatchObject({ style: '#abcdef', alpha: 0.4 });
+    expect((ctx as unknown as { globalAlpha: number }).globalAlpha).toBe(1);
+  });
+
+  it('dreht das Band eines Modells mit ihm (vorn, rechts, unten) und skaliert es mit', () => {
+    const band: Ribbon = { pts: [0, 0, 0, 0, 0.2, 0, 0.5, 0, 0, 0.5, 0.2, 0], h: 0.1 };
+    const part: Part = [0.1, -0.1, 0, 0.5, 0.2, 0.1, '#444444', '#bbbbbb', undefined, undefined, band];
+    for (const dir of ['e', 's', 'w', 'n'] as const) {
+      const { ctx, ops } = pathRecorder();
+      // Bild = (x, y) der Welt: so zeigt das Vieleck der Oberseite die gedrehten Ecken unverkürzt
+      drawModel(ctx, (x, y) => [x, y], [part], 5, 7, 0, dir, 2, undefined, null);
+      const top = ops.find((o) => o.op === 'fill' && o.style === '#bbbbbb')!;
+      const [fx, fy] = DIRS[dir];
+      const [rx, ry] = ({ e: [0, 1], w: [0, -1], s: [-1, 0], n: [1, 0] } as const)[dir];
+      const want = [0, 1, 3, 2].map((k) => {
+        const [df, dr] = [0.1 + band.pts[k * 3]!, -0.1 + band.pts[k * 3 + 1]!];
+        return [5 + (fx * df + rx * dr) * 2, 7 + (fy * df + ry * dr) * 2] as [number, number];
+      });
+      expect(round(top.paths[0]!), dir).toEqual(round(want));
     }
   });
 });

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { tightest } from '../../../../lib/games/bend';
 import { roundPath } from '../../../../lib/games/curve';
 import type { Point } from '../../../../data/games/mitwachsen';
-import { GAUGE, SPOT_STEP, along, bendRails, footOk, railTexels, type RailGround } from './mitwachsen-rail-bend';
+import { GAUGE, SPOT_STEP, along, bendRails, footOk, railSheets, type RailGround } from './mitwachsen-rail-bend';
 
 /** Eine Treppe: `n` Felder nach Osten, dann `m` nach Süden */
 const corner = (n: number, m: number): Point[] => [
@@ -122,7 +122,7 @@ describe('along: Proben des Bogens und ihr Feld', () => {
   });
 });
 
-describe('railTexels: Schienen und Schwellen im Raster eines Achtels', () => {
+describe('railSheets: Schienen und Schwellen glatt auf dem Bogen (#188 F2)', () => {
   const straight = (n: number): [Point[], [number, number][][]] => {
     const cells = Array.from({ length: n }, (_, i): Point => [0, i]);
     const spots = cells.map(([, y]) =>
@@ -130,23 +130,35 @@ describe('railTexels: Schienen und Schwellen im Raster eines Achtels', () => {
     );
     return [cells, spots];
   };
+  /** Werte der Achse k (0 x, 1 y, 2 z) aller Ecken eines Stücks */
+  const axis = (pts: readonly number[], k: number) => pts.filter((_, i) => i % 3 === k);
 
-  it('gerade von Nord nach Süd: je Feld zwei Schienen in Spalte 1 und 6 über die ganze Tiefe, Schwellen quer', () => {
+  it('gerade von Nord nach Süd: je Feld zwei Schienen bei 0,5 ± Spur über die ganze Tiefe, Schwellen quer', () => {
     const [cells, spots] = straight(4);
-    const fine = railTexels(cells, spots, () => 1);
-    for (const boxes of fine.slice(1, -1)) {
-      const rails = boxes.filter((b) => b[4] === 1);
-      expect(rails.map((b) => b[0]).sort()).toEqual([1, 6]);
-      expect(rails.every((b) => b[1] === 0 && b[2] === 1 && b[3] === 8)).toBe(true);
-      const sleepers = boxes.filter((b) => b[4] === 0);
+    const fine = railSheets(cells, spots, () => 1);
+    for (const sheets of fine.slice(1, -1)) {
+      const rails = sheets.filter((b) => b.kind === 1);
+      expect(rails).toHaveLength(2);
+      const mids = rails.map((b) => axis(b.pts, 0).reduce((a, v) => a + v, 0) / (b.pts.length / 3)).sort();
+      expect(mids[0]).toBeCloseTo(0.5 - GAUGE);
+      expect(mids[1]).toBeCloseTo(0.5 + GAUGE);
+      for (const b of rails) {
+        expect(Math.min(...axis(b.pts, 1))).toBeCloseTo(0);
+        expect(Math.max(...axis(b.pts, 1))).toBeCloseTo(1);
+      }
+      const sleepers = sheets.filter((b) => b.kind === 0);
       expect(sleepers.length).toBeGreaterThanOrEqual(2);
-      expect(sleepers.every((b) => b[2] >= 7 && b[3] <= 3)).toBe(true); // quer, flach
-      expect(boxes.every((b) => b[5] === undefined)).toBe(true); // gleich hoch
+      for (const b of sleepers) {
+        const [xs, ys] = [axis(b.pts, 0), axis(b.pts, 1)];
+        expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(0.8); // quer
+        expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.3); // flach längs
+      }
+      expect(sheets.every((b) => axis(b.pts, 2).every((z) => z === 0))).toBe(true); // gleich hoch
     }
     expect(GAUGE).toBeCloseTo(0.3125);
   });
 
-  it('schräg: Texel als Treppe, über den Rand ragende gehören dem Feld der Mittellinie; Höhe eines Nachbarn als dz', () => {
+  it('schräg: glatt, nicht als Treppe; über den Rand ragende gehören einem Feld der Linie; Höhe eines Nachbarn', () => {
     const cells: Point[] = [];
     for (let i = 0; i < 6; i++) cells.push([i, i], [i + 1, i]);
     const spots = cells.map(() => [] as [number, number][]);
@@ -155,11 +167,14 @@ describe('railTexels: Schienen und Schwellen im Raster eines Achtels', () => {
       const k = cells.findIndex((p) => p[0] === Math.round(x) && p[1] === Math.round(y));
       spots[Math.max(0, k)]!.push([x, y]);
     }
-    const fine = railTexels(cells, spots, (x, y) => (x === 2 && y === 3 ? 2 : 1));
-    const boxes = fine.flat();
-    expect(boxes.length).toBeGreaterThan(cells.length * 4);
-    expect(boxes.every((b) => b[2] >= 1 && b[3] >= 1)).toBe(true);
-    expect(boxes.some((b) => b[5] === 1)).toBe(true); // über dem höheren Feld (2, 3) neben der Linie
-    expect(railTexels([[0, 0]], [[[0, 0]]], () => 1)).toEqual([[]]); // ein Punkt: keine Linie
+    const fine = railSheets(cells, spots, (x, y) => (x === 2 && y === 3 ? 2 : 1));
+    const sheets = fine.flat();
+    // die Schienen laufen diagonal: Ihre Ränder liegen nicht auf dem Raster eines Achtels
+    const rails = sheets.filter((b) => b.kind === 1);
+    expect(rails.length).toBeGreaterThan(0);
+    const off = rails.flatMap((b) => axis(b.pts, 0)).filter((v) => Math.abs(v * 8 - Math.round(v * 8)) > 1e-6);
+    expect(off.length).toBeGreaterThan(0);
+    expect(sheets.some((b) => axis(b.pts, 2).some((z) => z === 1))).toBe(true); // über dem höheren Feld (2, 3)
+    expect(railSheets([[0, 0]], [[[0, 0]]], () => 1)).toEqual([[]]); // ein Punkt: keine Linie
   });
 });

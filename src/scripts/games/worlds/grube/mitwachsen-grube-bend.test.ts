@@ -4,7 +4,7 @@
 // mitwachsen-funkel.test.ts und der Guard mitwachsen-bogen-guard.test.ts
 import { describe, expect, it } from 'vitest';
 import { tightest } from '../../../../lib/games/bend';
-import { TEXEL } from '../../../../lib/games/rail-fine';
+import { RAIL_HALF } from '../../../../lib/games/rail-fine';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { GRUBE_GAUGE, SPOT_STEP, bendLoop, spotsCurve, stairLoop, type LoopGround } from './mitwachsen-grube-bend';
 
@@ -67,8 +67,8 @@ describe('bendLoop: die Runde der Grubenbahn als geschlossener Bogen', () => {
     expect(all[0]).toEqual([g[0]![0], g[0]![1]]);
     expect(all.at(-1)).toEqual([g[0]![0], g[0]![1]]);
     expect(lay.fine.filter((f) => f.length).length).toBeGreaterThan(cells.length * 0.9);
-    // Schienen (Schicht 1) und Schwellen (0), im Raster eines Achtels
-    const layers = new Set(lay.fine.flat().map((f) => f[4]));
+    // Schienen (Schicht 1) und Schwellen (0), glatt auf dem Bogen (#188 F2)
+    const layers = new Set(lay.fine.flat().map((f) => f.kind));
     expect(layers).toEqual(new Set([0, 1]));
   });
 
@@ -83,15 +83,20 @@ describe('bendLoop: die Runde der Grubenbahn als geschlossener Bogen', () => {
     // Schienen und Schwellen nur über Feldern der Runde: Über einem festen Feld enden die Schwellen kürzer
     for (const [i, boxes] of tight.fine.entries()) {
       const [cx, cy] = tight.path[i]!;
-      for (const [col, row, w, d] of boxes) {
-        const corners: Point[] = [
-          [Math.floor(cx + (col * TEXEL - 0.5) + 0.5), Math.floor(cy + (row * TEXEL - 0.5) + 0.5)],
-          [
-            Math.floor(cx + ((col + w) * TEXEL - 0.5) + 0.5 - 1e-9),
-            Math.floor(cy + ((row + d) * TEXEL - 0.5) + 0.5 - 1e-9),
-          ],
-        ];
-        for (const c of corners) expect(only.has(keyOf(c)), `Gleis über ${keyOf(c)}`).toBe(true);
+      for (const { pts, kind } of boxes) {
+        // jede Ecke jedes Vierecks des glatten Stücks: über einem Feld der Runde oder (nur Schienen) höchstens um ihre
+        // halbe Breite daneben. Die Regeln prüfen die Mittellinie der Schienen (`railMarks`); im engen Bogen darf ihr Rand
+        // so weit über die Ecke eines Nachbarn ragen, Schwellen enden dort genau an der Kante
+        const reach = kind ? RAIL_HALF + 1e-6 : 1e-6;
+        for (let v = 0; v < pts.length; v += 3) {
+          const [x, y] = [cx - 0.5 + pts[v]!, cy - 0.5 + pts[v + 1]!];
+          let best = Infinity;
+          for (const k of only) {
+            const [ox, oy] = k.split(',').map(Number) as [number, number];
+            best = Math.min(best, Math.hypot(Math.max(0, Math.abs(x - ox) - 0.5), Math.max(0, Math.abs(y - oy) - 0.5)));
+          }
+          expect(best, `Gleis (${kind}) bei ${x.toFixed(3)},${y.toFixed(3)}`).toBeLessThanOrEqual(reach);
+        }
       }
     }
   });

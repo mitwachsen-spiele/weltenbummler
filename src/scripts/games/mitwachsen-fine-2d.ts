@@ -9,6 +9,7 @@ import {
   TILE_W,
   box,
   paintWith,
+  ribbon,
   projection,
   type FaceRect,
   type Fine,
@@ -50,11 +51,16 @@ function tile(skin: Skin): HTMLCanvasElement {
   return c;
 }
 
-type Fills = { patterns: Map<Skin, CanvasPattern | null>; shades: Map<string, CanvasGradient> };
+type Fills = {
+  patterns: Map<Skin, CanvasPattern | null>;
+  /** Muster für glatte Bänder: eigene, ihre Lage setzt jeder Aufruf neu (`worldPattern`) */
+  world: Map<Skin, CanvasPattern | null>;
+  shades: Map<string, CanvasGradient>;
+};
 const FILLS = new WeakMap<CanvasRenderingContext2D, Fills>();
 function fills(ctx: CanvasRenderingContext2D): Fills {
   let f = FILLS.get(ctx);
-  if (!f) FILLS.set(ctx, (f = { patterns: new Map(), shades: new Map() }));
+  if (!f) FILLS.set(ctx, (f = { patterns: new Map(), world: new Map(), shades: new Map() }));
   return f;
 }
 
@@ -70,6 +76,29 @@ function pattern(ctx: CanvasRenderingContext2D, skin: Skin): CanvasPattern | nul
     f.patterns.set(skin, p);
   }
   return f.patterns.get(skin) ?? null;
+}
+
+/**
+ * Muster je Kontext und Material für glatte Bänder (#188 F2), in der Welt verankert: Eine Kachel ist `SKIN_PERIOD` Felder
+ * groß, Feld (0, 0) auf Höhe 0 liegt an ihrer Ecke. So läuft das Muster über alle Stücke eines Bands ohne Fuge
+ */
+export function worldPattern(ctx: CanvasRenderingContext2D, skin: Skin, P: Projection): CanvasPattern | null {
+  const f = fills(ctx);
+  if (!f.world.has(skin)) f.world.set(skin, ctx.createPattern(tile(skin), 'repeat'));
+  const p = f.world.get(skin) ?? null;
+  if (!p) return null;
+  const [ox, oy] = P(0, 0, 0);
+  const k = SKIN_PERIOD[skin] / SKIN_PX;
+  p.setTransform(new DOMMatrix([(P(1, 0, 0)[0] - ox) * k, 0, 0, (P(0, 1, 0)[1] - oy) * k, ox, oy]));
+  return p;
+}
+
+/** Muster eines glatten Bands über den gerade gelegten Pfad (`FinePainter.cover`); ohne Muster nichts */
+function cover(ctx: CanvasRenderingContext2D, P: Projection, fine: Fine | undefined) {
+  const p = fine?.skin ? worldPattern(ctx, fine.skin, P) : null;
+  if (!p) return;
+  ctx.fillStyle = p;
+  ctx.fill();
 }
 
 /** Verlauf einer Fläche in Einheitskoordinaten (0 … 1 von oben nach unten): einer je Kontext, Seite und Leuchten */
@@ -123,6 +152,10 @@ export class Fine2D implements FinePainter {
     overlay(ctx, f, fine, true);
   }
 
+  cover(ctx: CanvasRenderingContext2D, P: Projection, fine: Fine | undefined) {
+    cover(ctx, P, fine);
+  }
+
   halo(at: HaloAt) {
     this.halos.push({ ...at, id: haloId(at) });
   }
@@ -151,7 +184,8 @@ export function glowHalo(pen: Pick<FinePainter, 'halo'>, [x, y, z, w, d, h, colo
  */
 export function drawLater(ctx: CanvasRenderingContext2D, P: Projection, b: Box, pen: Pick<FinePainter, 'halo'>) {
   const sharp = b[8] === 'sway' || b[8] === 'glow';
-  box(ctx, P, b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[9], sharp ? null : undefined);
+  if (b[10]) ribbon(ctx, P, b[0], b[1], b[2], b[10], b[6], b[7], b[9], sharp ? null : undefined);
+  else box(ctx, P, b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[9], sharp ? null : undefined);
   if (b[8] === 'glow') glowHalo(pen, b); // scharf, leuchtet aber weich in den Raum wie in 3D
 }
 

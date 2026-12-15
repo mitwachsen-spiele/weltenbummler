@@ -3,6 +3,9 @@ import { Color, Matrix4, Vector3 } from 'three';
 import { edgeAlpha, vertexShade } from '../../lib/games/shade';
 import { SKINS, SKIN_PERIOD } from '../../lib/games/skins';
 import { Geo, snapToShadowTexel, topCorners } from './mitwachsen-geo';
+import { drawModel, type Part } from '../../lib/games/front';
+import type { Ribbon } from '../../lib/games/ribbon';
+import { YAW, modelGeometry } from './mitwachsen-3d';
 
 describe('Schatten rasten ein', () => {
   const offset = new Vector3(-9, 22, 7);
@@ -137,5 +140,140 @@ describe('Baukasten: feine Dinge', () => {
     expect(skin[20]![0]).toBe(SKINS.indexOf('fell') + 1);
     expect(skin[59]).toEqual([0, 0, 0]);
     expect(rows(g, 'aFine')).toHaveLength(60);
+  });
+});
+
+/** Vierecke einer gebauten Geometrie: je vier Ecken (x, Höhe, z) und die Normale ihrer ersten Ecke */
+function quadsOf(g: Geo) {
+  const geo = g.build();
+  const pos = geo.getAttribute('position');
+  const nor = geo.getAttribute('normal');
+  const idx = geo.getIndex()!;
+  const v = (i: number) => new Vector3(pos.getX(i), pos.getY(i), pos.getZ(i));
+  const out: { c: Vector3[]; n: Vector3; tris: Vector3[][] }[] = [];
+  for (let q = 0; q < idx.count / 6; q++) {
+    const k = [0, 1, 2, 3, 4, 5].map((j) => idx.getX(q * 6 + j));
+    const base = Math.min(...k);
+    out.push({
+      c: [0, 1, 2, 3].map((j) => v(base + j)),
+      n: new Vector3(nor.getX(base), nor.getY(base), nor.getZ(base)),
+      tris: [k.slice(0, 3).map(v), k.slice(3).map(v)],
+    });
+  }
+  return { out, count: pos.count };
+}
+
+/** Normale eines Dreiecks aus seiner Reihenfolge (so sieht Three.js, welche Seite vorn ist) */
+const wind = ([a, b, c]: Vector3[]) => b!.clone().sub(a!).cross(c!.clone().sub(a!));
+
+describe('glatte Bänder in 3D (`Geo.ribbon`, #188 F2)', () => {
+  /** gerades Band längs x und ein Bogen (Viertelkreis, Paare innen und außen) */
+  const straight: Ribbon = { pts: [0, 0.4, 0, 0, 0.6, 0, 1, 0.4, 0, 1, 0.6, 0], h: 0.05 };
+  const bend: Ribbon = {
+    pts: [0, 1, 2, 3, 4].flatMap((i) => {
+      const a = (i / 4) * (Math.PI / 2);
+      return [Math.cos(a) * 0.8, Math.sin(a) * 0.8, 0, Math.cos(a) * 1.2, Math.sin(a) * 1.2, 0];
+    }),
+    h: 0.05,
+  };
+
+  it.each([
+    ['gerade', straight],
+    ['im Bogen', bend],
+  ] as const)('%s: Oberseite nach oben, Seiten nach außen, jede Fläche von außen gegen den Uhrzeigersinn', (_, r) => {
+    const g = new Geo();
+    g.ribbon(1, 2, 3, r, '#808080', '#a0a0a0', { skin: 'metall' });
+    const n = r.pts.length / 6;
+    const { out, count } = quadsOf(g);
+    // je Stück zwischen zwei Paaren oben eins und zwei Seiten, dazu Anfang und Ende
+    expect(out).toHaveLength(3 * (n - 1) + 2);
+    expect(count).toBe(4 * out.length);
+    const [tops, walls] = [out.slice(0, n - 1), out.slice(n - 1)];
+    for (const q of tops) expect(q.n.y).toBeGreaterThan(0.99);
+    walls.forEach((q, i) => {
+      expect(q.n.y).toBeCloseTo(0, 9);
+      // Mitte des Stücks, zu dem die Seite gehört (links und rechts je Stück, zuletzt Anfang und Ende)
+      const piece = i < 2 * (n - 1) ? Math.floor(i / 2) : i === 2 * (n - 1) ? 0 : n - 2;
+      const k = [piece * 6, piece * 6 + 3, (piece + 1) * 6, (piece + 1) * 6 + 3];
+      const mid = new Vector3(
+        1 + k.reduce((a, j) => a + r.pts[j]!, 0) / 4,
+        0,
+        2 + k.reduce((a, j) => a + r.pts[j + 1]!, 0) / 4,
+      );
+      const centre = q.c.reduce((a, c) => a.add(c), new Vector3()).multiplyScalar(1 / 4);
+      expect(q.n.dot(centre.setY(0).sub(mid)), `Seite ${i}`).toBeGreaterThan(0);
+    });
+    for (const q of out) for (const t of q.tris) expect(wind(t).dot(q.n)).toBeGreaterThan(0);
+  });
+
+  it('Muster so dicht wie bei einem Modell in seiner Größe (`scale`, wie `box`)', () => {
+    const fineOf = (scale: number) => {
+      const g = new Geo();
+      g.ribbon(0, 0, 0, straight, '#808080', null, { skin: 'metall' }, scale);
+      return g.build().getAttribute('aFine');
+    };
+    // erste Ecke oben: Breite und Tiefe der Fläche in Feldern (0, 0, w, h), mal der Größe
+    expect(fineOf(2).getZ(0)).toBeCloseTo(2 * fineOf(1).getZ(0), 9);
+    expect(fineOf(2).getW(0)).toBeCloseTo(2 * fineOf(1).getW(0), 9);
+  });
+
+  it('ein Band im Modell liegt in 2D und 3D an denselben Stellen, in jeder Richtung und Größe', () => {
+    const band: Ribbon = { pts: [0, 0, 0, 0, 0.2, 0, 0.5, 0.1, 0.1, 0.5, 0.3, 0.1], h: 0.1 };
+    const parts: Part[] = [[0.1, -0.1, 0.2, 0.5, 0.3, 0.2, '#444444', '#bbbbbb', undefined, undefined, band]];
+    const key = (x: number, y: number, z: number) => [x, y, z].map((v) => v.toFixed(4)).join(',');
+    for (const scale of [1, 1.5])
+      for (const dir of ['e', 's', 'w', 'n'] as const) {
+        // 2D: die Ecken der Oberseite in der Welt (zweimal gezeichnet: einmal x, y, einmal x, Höhe)
+        const seen = (P: (x: number, y: number, z: number) => [number, number]) => {
+          const pts: [number, number][] = [];
+          let fill = '';
+          const ctx = {
+            set fillStyle(v: string) {
+              fill = v;
+            },
+            get fillStyle() {
+              return fill;
+            },
+            strokeStyle: '',
+            lineWidth: 1,
+            lineJoin: '',
+            globalAlpha: 1,
+            path: [] as [number, number][],
+            beginPath() {
+              this.path = [];
+            },
+            moveTo(x: number, y: number) {
+              this.path.push([x, y]);
+            },
+            lineTo(x: number, y: number) {
+              this.path.push([x, y]);
+            },
+            closePath() {},
+            fill() {
+              if (fill === '#bbbbbb') pts.push(...this.path);
+            },
+            stroke() {},
+          };
+          drawModel(ctx as unknown as CanvasRenderingContext2D, P, parts, 5, 7, 1, dir, scale, undefined, null);
+          return pts;
+        };
+        const xy = seen((x, y) => [x, y]);
+        const xz = seen((x, _y, z) => [x, z]);
+        const flat = new Set(xy.map(([x, y], i) => key(x, y, xz[i]![1])));
+        // 3D: Oberseiten des Modells, so gedreht, skaliert und gesetzt wie die Körper (`syncBodies`)
+        const pos = modelGeometry(parts, scale).geo.getAttribute('position');
+        const nor = modelGeometry(parts, scale).geo.getAttribute('normal');
+        const yaw = YAW[dir];
+        const solid = new Set<string>();
+        for (let i = 0; i < pos.count; i++) {
+          if (nor.getY(i) < 0.5) continue;
+          const v = new Vector3(pos.getX(i), pos.getY(i), pos.getZ(i))
+            .applyAxisAngle(new Vector3(0, 1, 0), yaw)
+            .multiplyScalar(scale);
+          solid.add(key(5 + v.x, 7 + v.z, 1 + v.y));
+        }
+        expect(flat.size).toBe(4); // vier Ecken oben (das Band ist ein Viereck)
+        expect(solid, `${dir} ${scale}`).toEqual(flat);
+      }
   });
 });

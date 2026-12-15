@@ -3,8 +3,8 @@
 // Three.js. Ein durchgehendes Seil läuft die ganze Runde entlang, genau dort, wo die Gondel fährt: über jedem Punkt der
 // Runde in der Höhe der Gondel plus `ROPE.z` (dort greift ihr Bügel, mitwachsen-gondel-model.ts). So hängt sie in jedem
 // Bild am Seil, an der Station so gut wie über den Wipfeln; das Seil senkt sich mit ihr zur Station und steigt mit ihr
-// wieder. Es ist aus dünnen, achsgleichen Quadern im Raster von einem Achtel Feld (`GRID`, ein Texel der Blöcke 8 × 8):
-// je Schritt längs, quer oder in der Höhe ein Stück, Ecke an Ecke, ohne Lücke. Gebaut je Welt einmal; 2D zeichnet es in
+// wieder. Seit #188 Aufgabe F2 ist es glatt: Stücke als Bänder genau längs des Seils (src/lib/games/ribbon.ts), auch
+// geneigt, Ende an Ende, ohne Lücke und ohne das Raster von einem Achtel Feld, in dem es bis dahin als Treppe lag. Gebaut je Welt einmal; 2D zeichnet es in
 // Stücken je Reihe als große Dinge (`View2D.wide`, aus dem Bild-Cache), 3D hängt jedes Stück an den nächsten Mast oder
 // die Station (im Stück dieses Felds gebaut, nie je Bild). Die Masten (`gondelmast`, fest, `WALD.gondel.masts`) stehen
 // neben der Runde: ein Pfosten aus Holz auf einem Stein, oben ein Arm über das Seil, darunter eine kleine Rolle, durch
@@ -16,6 +16,8 @@ import { GONDEL_COLORS, ROPE } from '../../../../data/games/worlds/wald/mitwachs
 import { WALD_COLORS as C } from '../../../../data/games/worlds/wald/mitwachsen-wald';
 import type { Cell } from '../../mitwachsen-cell';
 import { sortBoxes } from '../../mitwachsen-row';
+import { simplify } from '../../../../lib/games/ribbon';
+import { sheetBox } from '../../mitwachsen-sheet';
 import type { Box, DrawDeco } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import { kroneBend, kroneRoute } from './mitwachsen-gondel';
@@ -23,8 +25,12 @@ import { gondelDeco, heightAt } from './mitwachsen-gondel-look';
 import { waldAnchors } from './mitwachsen-wald-baum-look';
 import { decoCells } from './mitwachsen-wald-orte';
 
-/** Raster des Seils (Felder und Blöcke): ein Achtel, ein Texel der Blöcke 8 × 8 */
+/** Raster der Arme der Masten (Blöcke): ein Achtel, ein Texel der Blöcke 8 × 8 (das Seil selbst ist glatt, #188 F2) */
 export const GRID = 1 / 8;
+/** So fein (Fortschritt der Runde, Felder) liegen die Punkte des Seils; dazwischen ist es gerade (unter einem Bildpunkt) */
+export const STEP = 1 / 8;
+/** Höchstens so viele Punkte je Stück des Seils (ein Feld) */
+const PER_PIECE = 8;
 /** Dicke des Seils */
 export const THICK = 0.06;
 /** So viele Felder breit ist ein Stück des Seils in 2D (je Reihe und je so viele Spalten ein Bild im Cache) */
@@ -50,59 +56,47 @@ export function ropeAt(world: World, p: number): RopePoint | undefined {
   return { x: x + 0.5, y: y + 0.5, z: heightAt(r, world, q) + ROPE.z };
 }
 
-/** Ein Stück des Seils: sein Quader und der Fortschritt der Runde, an dem es liegt (dort hängt es an einem Mast) */
+/** Ein Stück des Seils: sein Quader (mit glattem Band) und der Fortschritt der Runde, an dem es liegt (dort hängt es an einem Mast) */
 type Piece = { box: Box; p: number };
-type Voxel = readonly [number, number, number];
 
 /**
- * Das Seil als Kette von Rasterpunkten (`GRID`) längs der Runde, je zwei aufeinander folgende genau einen Schritt in
- * einer Achse auseinander (so liegen ihre Stücke Ecke an Ecke), je Punkt der Fortschritt der Runde
+ * Das Seil als glatte Stücke (#188 Aufgabe F2, statt achsgleicher Quader im Raster `GRID`): Punkte längs der Runde je
+ * `STEP` Fortschritt genau auf dem Seil (`ropeAt`), daraus je Stück ein Band von `THICK` Breite quer zur Richtung des Seils
+ * und `THICK` Dicke um seine Mitte, auch geneigt, wo es zur Station sinkt (dort etwas dicker, damit es quer gemessen
+ * gleich dick bleibt). Ein Stück endet, wo das Seil in die nächste Reihe der Felder läuft, spätestens nach einem Feld:
+ * So zeichnet 2D jedes Stück in seiner Reihe, und zwei Stücke teilen sich ihren Endpunkt (ohne Lücke)
  */
-function chain(world: World): { v: Voxel; p: number }[] {
+function pieces(world: World): Piece[] {
   const r = kroneRoute(world);
   if (!r) return [];
   const len = r.path.length - 1;
-  const n = Math.ceil((len * 4) / GRID); // fein genug: unter einem Viertel Raster je Probe
-  const out: { v: Voxel; p: number }[] = [];
-  for (let i = 0; i <= n; i++) {
-    const p = (i / n) * len;
-    const at = ropeAt(world, p)!;
-    const want: Voxel = [Math.round(at.x / GRID), Math.round(at.y / GRID), Math.round(at.z / GRID)];
-    let last = out[out.length - 1]?.v;
-    if (!last) {
-      out.push({ v: want, p });
-      continue;
-    }
-    for (let axis = 0; axis < 3; axis++)
-      while (last[axis] !== want[axis]) {
-        const next = [...last] as [number, number, number];
-        next[axis] = next[axis]! + Math.sign(want[axis]! - last[axis]!);
-        out.push({ v: next, p });
-        last = next;
-      }
-  }
-  return out;
-}
-
-/**
- * Gerade Läufe der Kette zu Quadern: Je Lauf in einer Achse ein Stück von der Mitte seines ersten bis zur Mitte seines
- * letzten Rasterpunkts, dazu die halbe Dicke an beiden Enden; zwei Läufe teilen sich ihren Eckpunkt
- */
-function pieces(world: World): Piece[] {
-  const c = chain(world);
+  const n = Math.max(2, Math.ceil(len / STEP));
+  const at = Array.from({ length: n + 1 }, (_, i) => ({ ...ropeAt(world, (i / n) * len)!, p: (i / n) * len }));
   const out: Piece[] = [];
-  const h = THICK / 2;
   let start = 0;
-  const axisOf = (a: Voxel, b: Voxel) => (a[0] !== b[0] ? 0 : a[1] !== b[1] ? 1 : 2);
-  for (let i = 1; i < c.length; i++) {
-    const end = i === c.length - 1 || axisOf(c[i]!.v, c[i + 1]!.v) !== axisOf(c[i - 1]!.v, c[i]!.v);
+  for (let i = 1; i <= n; i++) {
+    const end = i === n || Math.floor(at[i]!.y) !== Math.floor(at[start]!.y) || i - start >= PER_PIECE;
     if (!end) continue;
-    const [a, b] = [c[start]!.v, c[i]!.v];
-    const lo = [0, 1, 2].map((k) => Math.min(a[k]!, b[k]!) * GRID - h);
-    const hi = [0, 1, 2].map((k) => Math.max(a[k]!, b[k]!) * GRID + h);
+    const run = at.slice(start, i + 1);
+    // Richtung je Punkt aus den Nachbarn auf der ganzen Runde (so treffen sich zwei Stücke genau)
+    const dirOf = (k: number) => {
+      const [a, b] = [at[Math.max(0, k - 1)]!, at[Math.min(n, k + 1)]!];
+      const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      return [(b.x - a.x) / l, (b.y - a.y) / l, (b.z - a.z) / l] as const;
+    };
+    const slope = Math.max(
+      ...run.slice(1).map((q, k) => Math.abs(q.z - run[k]!.z) / (Math.hypot(q.x - run[k]!.x, q.y - run[k]!.y) || 1)),
+    );
+    const h = THICK * Math.min(2, Math.sqrt(1 + slope * slope));
+    const pts = run.flatMap((q, k) => {
+      const [dx, dy] = dirOf(start + k);
+      const [nx, ny] = [-dy * (THICK / 2), dx * (THICK / 2)];
+      const z = q.z - h / 2;
+      return [q.x - nx, q.y - ny, z, q.x + nx, q.y + ny, z];
+    });
     out.push({
-      box: [lo[0]!, lo[1]!, lo[2]!, hi[0]! - lo[0]!, hi[1]! - lo[1]!, hi[2]! - lo[2]!, ROPE_COLOR, ROPE_COLOR],
-      p: (c[start]!.p + c[i]!.p) / 2,
+      box: sheetBox(0, 0, 0, { pts: simplify(pts) }, h, ROPE_COLOR, ROPE_COLOR),
+      p: (at[start]!.p + at[i]!.p) / 2,
     });
     start = i;
   }

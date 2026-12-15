@@ -17,7 +17,7 @@ import { WALD } from '../../../../data/games/worlds/wald/mitwachsen-wald';
 import { MATT_SPARE, RUTSCHE_COLORS, mattParts } from '../../../../data/games/worlds/wald/mitwachsen-rutsche-model';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import { bendFor, tightest } from '../../../../lib/games/bend';
-import { BAND_TEXEL } from '../../../../lib/games/band-fine';
+import { heightOn } from '../../../../lib/games/ribbon';
 import { waldField } from './mitwachsen-gondel';
 import { TAP_REACH, parked } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
@@ -46,7 +46,6 @@ import {
 import { slideSpots } from './mitwachsen-rutsche-place';
 import {
   CHUTE,
-  GRID,
   JUMP,
   RUTSCHE_ID,
   WHEE,
@@ -205,22 +204,25 @@ function cellBad(w: World, path: readonly Point[], p: Point, i: number): string[
 }
 
 /**
- * Die Matte liegt auf der Rinne: Die Oberseite jedes Texels des Bodens auf dem Feld `i` liegt im Raster auf der Kurve, die
- * auch die Fahrt liest, an seiner Stelle längs des Bogens, und höchstens eine halbe Breite des Bodens neben dem Bogen
+ * Die Matte liegt auf der Rinne: Die Oberseite des Bodens auf dem Feld `i` liegt an jeder Ecke seines glatten Bands
+ * (#188 F2) genau auf der Kurve, die auch die Fahrt liest, an ihrer Stelle längs des Bogens, und höchstens eine halbe
+ * Breite des Bodens neben dem Bogen
  */
 function floorBad(w: World, i: number, two: readonly Box[]): string[] {
   const bad: string[] = [];
   for (const b of two.filter((x) => x[6] === RUTSCHE_COLORS.chute[0])) {
-    if (Math.abs(b[3] / BAND_TEXEL - Math.round(b[3] / BAND_TEXEL)) > 1e-9) bad.push(`Feld ${i}: nicht im Raster`);
-    // die Mitte jeder Spalte (Quader quer zur Rinne) einzeln
-    for (let k = 0; k < Math.round(b[3] / BAND_TEXEL); k++)
-      for (let j = 0; j < Math.round(b[4] / BAND_TEXEL); j++) {
-        const [cx, cy] = [b[0] - 0.5 + (k + 0.5) * BAND_TEXEL, b[1] - 0.5 + (j + 0.5) * BAND_TEXEL];
-        const at = nearestArc(w, cx, cy);
-        if (at.d > CHUTE.half + BAND_TEXEL) bad.push(`Feld ${i}: Boden neben dem Bogen (${at.d.toFixed(2)})`);
-        const off = Math.abs(b[2] + b[5] - slideZAt(w, at.s));
-        if (off > GRID + 1e-9) bad.push(`Feld ${i}: Rinne nicht auf der Kurve (${off.toFixed(3)})`);
-      }
+    const band = b[10];
+    if (!band) {
+      bad.push(`Feld ${i}: Boden nicht glatt`);
+      continue;
+    }
+    for (let k = 0; k < band.pts.length; k += 3) {
+      const [cx, cy] = [b[0] - 0.5 + band.pts[k]!, b[1] - 0.5 + band.pts[k + 1]!];
+      const at = nearestArc(w, cx, cy);
+      if (at.d > CHUTE.half + 0.01) bad.push(`Feld ${i}: Boden neben dem Bogen (${at.d.toFixed(2)})`);
+      const off = Math.abs(b[2] + band.pts[k + 2]! + band.h - slideZAt(w, at.s));
+      if (off > 0.02) bad.push(`Feld ${i}: Rinne nicht auf der Kurve (${off.toFixed(3)})`);
+    }
   }
   return bad;
 }
@@ -672,19 +674,16 @@ describe('Baumrutsche: Bild', () => {
       const c0 = w.cell(...path[1]!);
       expect(rutscheBoxes(w, c0, ...path[1]!)).toBe(rutscheBoxes(w, c0, ...path[1]!));
       // der Boden der Rinne lückenlos längs des Bogens vom Startbrett bis zum Kissen (#175 D5): unter jedem Punkt der
-      // Mittellinie ein Texel des Bodens
+      // Mittellinie ein glattes Band des Bodens (#188 F2)
       const b = slideBend(w)!;
-      const floor = new Set<string>();
-      for (const bx of [...chuteOf(w).values()].flat())
-        if (bx[6] === RUTSCHE_COLORS.chute[0])
-          for (let k = 0; k < Math.round(bx[3] / BAND_TEXEL); k++)
-            for (let j = 0; j < Math.round(bx[4] / BAND_TEXEL); j++)
-              floor.add(`${Math.round(bx[0] / BAND_TEXEL) + k},${Math.round(bx[1] / BAND_TEXEL) + j}`);
+      const floor = [...chuteOf(w).values()].flat().filter((bx) => bx[6] === RUTSCHE_COLORS.chute[0]);
       const gaps: number[] = [];
       for (let s = b.arcs[0]! + 0.6; s < b.arcs.at(-1)! - 0.6; s += 0.05) {
         const q = b.curve.at(s);
-        const t = `${Math.floor((q.x + 0.5) / BAND_TEXEL + 1e-9)},${Math.floor((q.y + 0.5) / BAND_TEXEL + 1e-9)}`;
-        if (!floor.has(t)) gaps.push(s);
+        const on = floor.some(
+          (bx) => bx[10] && heightOn(bx[10].pts, q.x + 0.5 - bx[0], q.y + 0.5 - bx[1]) !== undefined,
+        );
+        if (!on) gaps.push(s);
       }
       expect(gaps, `Seed ${seed}`).toEqual([]);
     },

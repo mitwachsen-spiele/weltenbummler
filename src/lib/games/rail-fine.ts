@@ -1,15 +1,18 @@
 // Feines Gleis auf einem Bogen (#175, aus dem Gleis der Höhlenbahn, Aufgabe D2; seit Aufgabe D3 auch für das schmale
-// Gleis der Grubenbahn) – rein, generisch, läuft im Browser: Schienen und Schwellen als Quader im Raster von einem Achtel
-// Feld (ein Texel der Blöcke 8 × 8) genau auf einer Mittellinie, auch schräg und über den Rand eines Felds. Spurweite und
-// Schwellen kommen als Parameter (`RailGauge`): die Höhlenbahn breit, die Grubenbahn schmal.
+// Gleis der Grubenbahn) – rein, generisch, läuft im Browser: Schienen und Schwellen genau auf einer Mittellinie, auch
+// schräg und über den Rand eines Felds; seit #188 Aufgabe F2 als glatte Stücke (Schienen als durchgehende Bänder,
+// Schwellen als gedrehte Rechtecke, src/lib/games/ribbon.ts) statt als Quader im Raster von einem Achtel Feld. Spurweite
+// und Schwellen kommen als Parameter (`RailGauge`): die Höhlenbahn breit, die Grubenbahn schmal.
 // - `along`: Proben eines Bogens je mit dem Feld der Treppe darunter (daraus die Punkte der Mittellinie je Feld);
-// - `railMarks`: die Punkte, an denen Schienen und Schwellen liegen;
-// - `railTexels`: je Feld einer Linie die Quader, die es zeichnet (offene Linie oder geschlossene Runde).
+// - `railMarks`: die Punkte, an denen Schienen und Schwellen liegen (nur für die Regeln: Welche Felder deckt das Gleis?
+//   Dafür bleibt das Raster `TEXEL`, gezeichnet wird nichts daraus);
+// - `railSheets`: je Feld einer Linie die glatten Stücke, die es zeichnet (offene Linie oder geschlossene Runde).
 // Spezifikation: docs/specs/mitwachsen.md („Fahren auf dem Bogen“; „Tok und die Bahn“, „Die Grubenbahn Funkel“)
 
 import type { Curve } from './curve';
+import { pointProbes, rectSheets, stripSheets, type Sheet } from './ribbon';
 
-/** Raster des feinen Gleises (Felder): ein Achtel, ein Texel der Blöcke 8 × 8 */
+/** Raster, in dem die Regeln die Felder unter dem Gleis abtasten (Felder): ein Achtel; gezeichnet wird glatt */
 export const TEXEL = 1 / 8;
 
 /**
@@ -18,6 +21,8 @@ export const TEXEL = 1 / 8;
  */
 export type RailGauge = {
   gauge: number;
+  /** halbe Breite einer Schiene (Felder; ohne: `RAIL_HALF`) */
+  rail?: number;
   sleeper: { half: number; depth: number; every: number; first: number };
 };
 
@@ -27,14 +32,8 @@ type Cell = readonly [number, number];
 /** Eine Probe des Bogens: Lage, Kurs, Stelle auf dem Bogen und Index des Felds der Treppe, zu dem sie gehört */
 export type Probe = { x: number; y: number; yaw: number; s: number; k: number };
 
-/**
- * Ein Quader des feinen Gleises eines Felds: Spalte, Zeile des ersten Texels relativ zur linken oberen Ecke des Felds,
- * Breite, Tiefe in Texeln, Schicht (0 Schwelle, 1 Schiene), dazu wie viel höher als das Feld er liegt (über einem
- * Nachbarn mit anderer Höhe; sonst fehlt es)
- */
-export type Fine = readonly [number, number, number, number, 0 | 1, number?];
-
-const keyOf = (x: number, y: number) => `${x},${y}`;
+/** Ein glattes Stück des feinen Gleises eines Felds (`Sheet`, Schicht 0 Schwelle, 1 Schiene) */
+export type Fine = Sheet;
 
 /**
  * Je Probe des Bogens (alle `step` Felder, Anfang und Ende genau) Lage, Kurs und das Feld der Treppe `path`, zu dem sie
@@ -121,25 +120,28 @@ export const texelOf = (x: number, y: number): [number, number] => [
   Math.floor((y + 0.5) / TEXEL + 1e-9),
 ];
 
+/** Halbe Breite einer Schiene (Felder), wenn die Spur nichts anderes sagt */
+export const RAIL_HALF = 1 / 16;
+
 /**
- * Schienen und Schwellen der ganzen Linie `cells` (in Reihe) im Raster `TEXEL` mit der Spur `g`, je Feld der Linie die
- * Quader, die es zeichnet: aus den Punkten der Mittellinie `spots` je Feld. Eine offene Linie geht an beiden Enden ein
- * halbes Feld gerade weiter (dort schneidet das Bild am Prellbock ab); eine Runde (`loop`: Der letzte Punkt ist wieder
- * der erste) schließt sich, ihre Schwellen liegen gleichmäßig über die ganze Runde (nie zwei übereinander am Anfang).
- * `clip`: Darf auf dem Feld (x, y) neben der Linie etwas liegen? Wenn nicht, endet eine Schwelle dort kürzer (die
- * Schienen prüft der Aufrufer selbst).
- * Jedes Texel zeichnet das Feld, in dem es liegt, wenn das zur Linie gehört, sonst das Feld der Linie, über dem die
- * Mittellinie dort liegt (Schwellen über den Rand); Texel einer Zeile werden zu Streifen, gleiche Streifen
- * untereinander (in derselben Reihe der Felder) zu einem Quader
+ * Schienen und Schwellen der ganzen Linie `cells` (in Reihe) mit der Spur `g` als glatte Stücke (#188 Aufgabe F2,
+ * src/lib/games/ribbon.ts), je Feld der Linie die Stücke, die es zeichnet: aus den Punkten der Mittellinie `spots` je
+ * Feld. Jede Schiene ist ein durchgehendes glattes Band genau neben der Mittellinie (Schicht 1), jede Schwelle ein
+ * gedrehtes Rechteck genau quer zu ihr (Schicht 0), ohne Raster. Eine offene Linie geht an beiden Enden ein halbes Feld
+ * gerade weiter (dort schneidet das Bild am Prellbock ab); eine Runde (`loop`: Der letzte Punkt ist wieder der erste)
+ * schließt sich, ihre Schwellen liegen gleichmäßig über die ganze Runde (nie zwei übereinander am Anfang).
+ * `clip`: Darf auf dem Feld (x, y) neben der Linie etwas liegen? Wenn nicht, endet eine Schwelle dort genau an der Kante
+ * (die Schienen prüft der Aufrufer selbst). Eine Schiene über einem Feld außerhalb der Linie zeichnet das nächste Feld der
+ * Linie, eine Schwelle das Feld, über dem die Mittellinie dort liegt; über einem Nachbarn anderer Höhe auf dessen Höhe
  */
-export function railTexels(
+export function railSheets(
   cells: readonly Cell[],
   spots: readonly (readonly (readonly [number, number])[])[],
   height: (x: number, y: number) => number,
   g: RailGauge,
   loop = false,
   clip?: (x: number, y: number) => boolean,
-): Fine[][] {
+): Sheet[][] {
   const pts: { x: number; y: number; k: number }[] = [];
   spots.forEach((list, k) =>
     list.forEach(([x, y]) => {
@@ -153,71 +155,44 @@ export function railTexels(
     return { x: a.x + ((a.x - b.x) / l) * 0.5, y: a.y + ((a.y - b.y) / l) * 0.5, k: a.k };
   };
   const all = loop ? pts : [ext(pts[0]!, pts[1]!), ...pts, ext(pts.at(-1)!, pts.at(-2)!)];
-  let s = loop ? 0 : -0.5;
-  const line = all.map((p, i) => {
-    if (i) s += Math.hypot(p.x - all[i - 1]!.x, p.y - all[i - 1]!.y);
-    // in einer Runde sind die Nachbarn des ersten und des letzten Punkts die über den Anfang hinweg
-    const [a, b] = loop
-      ? [all[i ? i - 1 : all.length - 2] ?? p, all[i < all.length - 1 ? i + 1 : 1] ?? p]
-      : [all[Math.max(0, i - 1)]!, all[Math.min(all.length - 1, i + 1)]!];
-    return { x: p.x, y: p.y, yaw: Math.atan2(b.y - a.y, b.x - a.x), s, k: p.k };
-  });
-  // eine Runde: Schwellen gleichmäßig über die ganze Länge, die erste einen halben Abstand nach dem Anfang
-  const every = loop ? s / Math.max(1, Math.round(s / g.sleeper.every)) : g.sleeper.every;
-  const gauge: RailGauge = loop ? { ...g, sleeper: { ...g.sleeper, every, first: every / 2 } } : g;
-  const index = new Map(cells.map((p, i) => [keyOf(...p), i]));
-  // je Feld der Linie, Schicht und Höhe über dem Feld die Texel
-  const texels = cells.map(() => new Map<string, Set<string>>());
-  for (const m of railMarks(line, gauge, loop ? 0 : -0.5)) {
-    const [tx, ty] = texelOf(m.x, m.y);
-    const [cx, cy] = [Math.floor(tx / 8), Math.floor(ty / 8)];
-    const mine = index.get(keyOf(cx, cy));
-    // eine Schwelle über einem Feld neben der Linie, auf dem nichts liegen darf (`clip`): dort endet sie kürzer
-    if (mine === undefined && m.layer === 0 && clip && !clip(cx, cy)) continue;
-    const own = mine ?? line[m.owner]!.k;
-    const dz = height(cx, cy) - height(...cells[own]!);
-    const group = `${m.layer},${dz}`;
-    const map = texels[own]!;
-    if (!map.has(group)) map.set(group, new Set());
-    map.get(group)!.add(`${tx},${ty}`);
-  }
-  return texels.map((groups, i) => {
-    const [cx, cy] = cells[i]!;
-    return [...groups.keys()].sort().flatMap((group) => {
-      const [layer, dz] = group.split(',').map(Number) as [0 | 1, number];
-      return boxesOf([...groups.get(group)!], cx, cy, layer, dz);
-    });
-  });
-}
-
-/** Texel (als „tx,ty“) zu Quadern: Streifen je Zeile, gleiche Streifen in Folgezeilen derselben Reihe der Felder vereint */
-function boxesOf(texels: readonly string[], cx: number, cy: number, layer: 0 | 1, dz: number): Fine[] {
-  const rows = new Map<number, number[]>();
-  for (const t of texels) {
-    const [x, y] = t.split(',').map(Number) as [number, number];
-    rows.set(y, [...(rows.get(y) ?? []), x]);
-  }
-  const runs: { x: number; y: number; w: number; d: number }[] = [];
-  const open = new Map<string, { x: number; y: number; w: number; d: number }>();
-  for (const y of [...rows.keys()].sort((a, b) => a - b)) {
-    const xs = rows.get(y)!.sort((a, b) => a - b);
-    const here: { x: number; w: number }[] = [];
-    for (const x of xs) {
-      const last = here.at(-1);
-      if (last && last.x + last.w === x) last.w++;
-      else here.push({ x, w: 1 });
-    }
-    for (const r of here) {
-      const above = open.get(`${r.x},${r.w}`);
-      if (above && above.y + above.d === y && Math.floor(above.y / 8) === Math.floor(y / 8)) above.d++;
-      else {
-        const run = { x: r.x, y, w: r.w, d: 1 };
-        runs.push(run);
-        open.set(`${r.x},${r.w}`, run);
-      }
-    }
-  }
-  return runs.map((r): Fine =>
-    dz ? [r.x - cx * 8, r.y - cy * 8, r.w, r.d, layer, dz] : [r.x - cx * 8, r.y - cy * 8, r.w, r.d, layer],
+  const start = loop ? 0 : -0.5;
+  const line = pointProbes(
+    all.map((p) => [p.x, p.y] as const),
+    loop,
+  ).map((p) => ({ ...p, s: p.s + start }));
+  const total = line.at(-1)!.s - start;
+  const half = g.rail ?? RAIL_HALF;
+  const out = stripSheets(
+    line,
+    [
+      { from: -g.gauge - half, to: -g.gauge + half, kind: 1 },
+      { from: g.gauge - half, to: g.gauge + half, kind: 1 },
+    ],
+    cells,
+    { height, ends: !loop },
   );
+  // Schwellen an festen Stellen der ganzen Linie; eine Runde: gleichmäßig über die ganze Länge, die erste einen halben
+  // Abstand nach dem Anfang
+  const every = loop ? total / Math.max(1, Math.round(total / g.sleeper.every)) : g.sleeper.every;
+  const first = loop ? every / 2 : g.sleeper.first;
+  const index = new Map(cells.map((p, i) => [`${p[0]},${p[1]}`, i]));
+  const sleepers: Sheet[][] = cells.map(() => []);
+  let i = 0;
+  for (let k = Math.max(0, Math.ceil((start - first) / every - 1e-9)); first + k * every <= start + total + 1e-9; k++) {
+    const s = first + k * every;
+    while (i + 1 < line.length - 1 && line[i + 1]!.s <= s) i++;
+    const [a, b] = [line[i]!, line[Math.min(line.length - 1, i + 1)]!];
+    const t = b.s > a.s ? Math.max(0, Math.min(1, (s - a.s) / (b.s - a.s))) : 0;
+    const yaw = Math.atan2(b.y - a.y, b.x - a.x) || a.yaw;
+    const owner = all[t < 0.5 ? i : Math.min(all.length - 1, i + 1)]!.k;
+    const rect = {
+      x: a.x + (b.x - a.x) * t,
+      y: a.y + (b.y - a.y) * t,
+      yaw,
+      along: g.sleeper.depth / 2,
+      across: g.sleeper.half,
+    };
+    for (const q of rectSheets(rect, 0, owner, cells, { height, clip }, index)) sleepers[q.own]!.push(q.sheet);
+  }
+  return out.map((list, k) => [...sleepers[k]!, ...list]);
 }

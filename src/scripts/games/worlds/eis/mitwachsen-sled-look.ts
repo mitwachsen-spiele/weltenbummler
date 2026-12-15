@@ -10,7 +10,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Schlitten“)
 
 import { bendFor } from '../../../../lib/games/bend';
-import { BAND_TEXEL, bandTexels, type BandBox, type Strip } from '../../../../lib/games/band-fine';
+import { bandSheets, type Sheet, type Strip } from '../../../../lib/games/band-fine';
 import { heightUnder, poseOnBend } from '../../../../lib/games/bend-pose';
 import type { Dir, Part } from '../../../../lib/games/front';
 import { rollAt } from '../../../../lib/games/track';
@@ -20,6 +20,7 @@ import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
 import type { GoodNight, RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import { ridePos } from '../../../../lib/games/glide-clock';
 import type { State } from '../../mitwachsen-state';
+import { sheetBox } from '../../mitwachsen-sheet';
 import type { Box } from '../../mitwachsen-view';
 import { standHeight, type GatePlace, type World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
@@ -173,18 +174,18 @@ export const RUNNERS: readonly Strip[] = [
   { from: 0.12, to: 0.24, kind: 0 },
 ];
 
-const spurs = new WeakMap<object, BandBox[][]>();
+const spurs = new WeakMap<object, Sheet[][]>();
 /**
- * Kufenspur je Feld der Strecke (#175 Aufgabe D4): zwei Kufen genau längs des Bogens (`bandTexels`, im Raster von einem
- * Achtel Feld, auch schräg und über den Rand eines Felds, dort auf dessen Höhe), je Strecke einmal; ohne Bogen (gibt es
+ * Kufenspur je Feld der Strecke (#175 Aufgabe D4): zwei Kufen genau längs des Bogens (`bandSheets`, seit #188 F2 glatte
+ * Bänder ohne Raster, auch schräg und über den Rand eines Felds, dort auf dessen Höhe), je Strecke einmal; ohne Bogen (gibt es
  * nicht) leer
  */
-export function spurOf(r: Route, world: World): BandBox[][] {
+export function spurOf(r: Route, world: World): Sheet[][] {
   let out = spurs.get(r);
   if (!out) {
     const b = bendFor(r);
     const h = (x: number, y: number) => world.cell(x, y).h;
-    out = b ? bandTexels(b.curve, RUNNERS, r.path, undefined, h) : r.path.map(() => []);
+    out = b ? bandSheets(b.curve, RUNNERS, r.path, undefined, h) : r.path.map(() => []);
     spurs.set(r, out);
   }
   return out;
@@ -221,17 +222,7 @@ export function sledMarks(state: State, world: World): readonly Box[] {
     if (i >= door && i > reach) return;
     const c = world.cell(x, y);
     const [side, top] = c.ground === 'snow' ? TRACK_SNOW : TRACK_GRASS;
-    for (const [col, row, w, d, , dz = 0] of spur[i] ?? [])
-      boxes.push([
-        x + col * BAND_TEXEL,
-        y + row * BAND_TEXEL,
-        c.h + dz,
-        w * BAND_TEXEL,
-        d * BAND_TEXEL,
-        0.014,
-        side,
-        top,
-      ]);
+    for (const { pts, caps } of spur[i] ?? []) boxes.push(sheetBox(x, y, c.h, { pts, caps }, 0.014, side, top));
   });
   marked.set(world, { key, boxes });
   return boxes;

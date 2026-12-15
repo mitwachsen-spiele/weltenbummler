@@ -34,7 +34,6 @@ import { buddyRoute, drache, feastDue, feastRoute } from './mitwachsen-flight';
 import { DRACHE, cushionOf } from './mitwachsen-drache';
 import { onStarCloud, starsIn } from './mitwachsen-schafe';
 import { ROUND, bendFor, tightest } from '../../../../lib/games/bend';
-import { BAND_TEXEL } from '../../../../lib/games/band-fine';
 import {
   BOUNCES,
   PLAY_SIGHTS,
@@ -341,7 +340,7 @@ describe('Regenbogenrutsche auf dem Bogen (#175 Aufgabe D5)', () => {
     const colors = new Set(all.flatMap((b) => [b[6], b[7]]));
     for (const c of RAINBOW_SOFT.slice(0, 5)) expect(colors.has(c)).toBe(true);
     expect(colors.has(WOLKEN_COLORS.cloud[1])).toBe(true);
-    for (const box of all) expect((box[3] / BAND_TEXEL) % 1).toBeCloseTo(0, 6);
+    for (const box of all) expect(box[10]).toBeDefined(); // glatte Bänder auf dem Bogen, ohne Raster (#188 F2)
     const [x, y] = r.path[4]!;
     const at = { packs: {}, reduced: false } as Parameters<typeof slideRails>[3];
     expect(slideRails(w.cell(x, y), x, y, at, w)).toBe(rinne.get(key([x, y])));

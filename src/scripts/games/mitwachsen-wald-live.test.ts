@@ -142,27 +142,42 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // #188 F1: Regenbogen- und Obsidianrutsche in weitem Bogen über die Ringe des Bergs (vorher 45aeee1e)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 50f051b1)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher 50954e04)
-    [7, '66a15ebb'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher a491a152)
+    // #188 F2: Schienen und Schwellen als glatte Stücke (`Rail.fine`, `Lane.fine`); ohne `fine` genau wie vorher (vorher 66a15ebb)
+    // #188 F2 Nacharbeit: echte Enden der Stücke (`Sheet.caps`), Schwellen der Höhlenbahn enden an festen Feldern; ohne `fine` gleich (vorher 0fdf0774)
+    // #188 F2: feine Stücke im Abdruck auf ein Millionstel Feld gerundet, gleich auf x86 und ARM (vorher d295ce76)
+    [7, '625727c4'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher a491a152)
     // #175 Aufgabe D5: Obsidian- und Regenbogenrutsche auf den Feldern unter ihrem Bogen (vorher 37e21149)
     // #188 F1: Regenbogen- und Obsidianrutsche in weitem Bogen über die Ringe des Bergs (vorher 8e5bd1af)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 72cd6b60)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher 23e660de)
-    [16, 'fbca7ecd'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher e3310bd7)
+    // #188 F2: Schienen und Schwellen als glatte Stücke (`Rail.fine`, `Lane.fine`); ohne `fine` genau wie vorher (vorher fbca7ecd)
+    // #188 F2 Nacharbeit: echte Enden der Stücke (`Sheet.caps`), Schwellen der Höhlenbahn enden an festen Feldern; ohne `fine` gleich (vorher 1dd8ae91)
+    // #188 F2: feine Stücke im Abdruck auf ein Millionstel Feld gerundet, gleich auf x86 und ARM (vorher acea9655)
+    [16, 'ee4d9095'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher e3310bd7)
     // #175 Aufgabe D5: Obsidian- und Regenbogenrutsche auf den Feldern unter ihrem Bogen (vorher f32d7f0b)
     // #188 F1: Regenbogen- und Obsidianrutsche in weitem Bogen über die Ringe des Bergs (vorher 23feedfe)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 078a92e9)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher cb652913)
-    [339, '607cdbeb'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 50fc3bc6)
+    // #188 F2: Schienen und Schwellen als glatte Stücke (`Rail.fine`, `Lane.fine`); ohne `fine` genau wie vorher (vorher 607cdbeb)
+    // #188 F2 Nacharbeit: echte Enden der Stücke (`Sheet.caps`), Schwellen der Höhlenbahn enden an festen Feldern; ohne `fine` gleich (vorher 2e512cbd)
+    // #188 F2: feine Stücke im Abdruck auf ein Millionstel Feld gerundet, gleich auf x86 und ARM (vorher 57040a0f)
+    [339, 'b629799e'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 50fc3bc6)
     // #175 Aufgabe D5: Obsidian- und Regenbogenrutsche auf den Feldern unter ihrem Bogen (vorher f0fa4219)
     // #188 F1: Regenbogen- und Obsidianrutsche in weitem Bogen über die Ringe des Bergs (vorher cc0fc9c6)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 165e3084)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher fc0eb761)
-    [588, '829a0170'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 552ba245)
+    // #188 F2: Schienen und Schwellen als glatte Stücke (`Rail.fine`, `Lane.fine`); ohne `fine` genau wie vorher (vorher 829a0170)
+    // #188 F2 Nacharbeit: echte Enden der Stücke (`Sheet.caps`), Schwellen der Höhlenbahn enden an festen Feldern; ohne `fine` gleich (vorher 6ade6968)
+    // #188 F2: feine Stücke im Abdruck auf ein Millionstel Feld gerundet, gleich auf x86 und ARM (vorher 3d19d555)
+    [588, 'aa06dd49'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 552ba245)
     // #175 Aufgabe D5: Obsidian- und Regenbogenrutsche auf den Feldern unter ihrem Bogen (vorher 4ee51828)
     // #188 F1: Regenbogen- und Obsidianrutsche in weitem Bogen über die Ringe des Bergs (vorher b704bdba)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher ef0265d1)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher abe03c34)
-    [861, '9f9b4f3c'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 7560ffab)
+    // #188 F2: Schienen und Schwellen als glatte Stücke (`Rail.fine`, `Lane.fine`); ohne `fine` genau wie vorher (vorher 9f9b4f3c)
+    // #188 F2 Nacharbeit: echte Enden der Stücke (`Sheet.caps`), Schwellen der Höhlenbahn enden an festen Feldern; ohne `fine` gleich (vorher 5bbb2fed)
+    // #188 F2: feine Stücke im Abdruck auf ein Millionstel Feld gerundet, gleich auf x86 und ARM (vorher 74bda1df)
+    [861, '678da709'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 7560ffab)
   ])('Seed %i mit allen Paketen und ganz gebautem Gleis', (seed, print) => {
     expect(printOf(worldOf(seed, CHILD, BUILT))).toBe(print);
   });
@@ -182,13 +197,19 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // #188 F1: Regenbogen- und Obsidianrutsche in weitem Bogen über die Ringe des Bergs (vorher 6512be79)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher f9937f5c)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher 76d81687)
-    expect(printOf(w)).toBe('cd3412f2'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher fc22a9e5)
+    // #188 F2: Schienen und Schwellen als glatte Stücke (`Rail.fine`, `Lane.fine`); ohne `fine` genau wie vorher (vorher cd3412f2)
+    // #188 F2 Nacharbeit: echte Enden der Stücke (`Sheet.caps`), Schwellen der Höhlenbahn enden an festen Feldern; ohne `fine` gleich (vorher fd6d216b)
+    // #188 F2: feine Stücke im Abdruck auf ein Millionstel Feld gerundet, gleich auf x86 und ARM (vorher c2905cd1)
+    expect(printOf(w)).toBe('fa1aa5f3'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher fc22a9e5)
     // #175 Aufgabe D5: Obsidian- und Regenbogenrutsche auf den Feldern unter ihrem Bogen (vorher 2f9a38b6)
     // #175 Aufgabe D5: Baumrutsche im weiten Bogen auf den Feldern unter ihm (vorher b6d37292)
     // #188 F1: Regenbogen- und Obsidianrutsche in weitem Bogen über die Ringe des Bergs (vorher ad3ff0cd)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 5e5cb8d2)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher 3145c31b)
-    expect(printOf(createWorld(861, [...CHILD, WALD_PACK], BUILT))).toBe('ebb33e0a'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 2f836fd9)
+    // #188 F2: Schienen und Schwellen als glatte Stücke (`Rail.fine`, `Lane.fine`); ohne `fine` genau wie vorher (vorher ebb33e0a)
+    // #188 F2 Nacharbeit: echte Enden der Stücke (`Sheet.caps`), Schwellen der Höhlenbahn enden an festen Feldern; ohne `fine` gleich (vorher f6eae7af)
+    // #188 F2: feine Stücke im Abdruck auf ein Millionstel Feld gerundet, gleich auf x86 und ARM (vorher d1783fbe)
+    expect(printOf(createWorld(861, [...CHILD, WALD_PACK], BUILT))).toBe('5412da57'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 2f836fd9)
     // #175 Aufgabe D5: Baumrutsche im weiten Bogen auf den Feldern unter ihm (vorher e51d9305)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 34099abf)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher 4945bd41)
@@ -198,6 +219,77 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     for (const r of ['lichtung', 'eis', 'hoehle', 'wolken', 'lava'] as const)
       expect(w.homes[r].bed, r).toEqual(bare.homes[r].bed);
   });
+});
+
+describe('#188 F2: glatte Stücke der Gleise in der Welt des Kindes', () => {
+  /** Die ganze Welt des Kindes in den Seeds der Abdrücke, die letzte mit dem Paket der Wald-Welt */
+  const worlds = [
+    ...[7, 16, 339, 588, 861].map((seed) => [`${seed}`, () => worldOf(seed, CHILD, BUILT)] as const),
+    ['861 mit Wald', () => worldOf(861, [...CHILD, WALD_PACK], BUILT)] as const,
+  ];
+
+  // Abdrücke ohne die feinen Stücke (`printOf` mit `fine: false`), gemessen auf dem Stand vor F2 (a69aaf4, Stücke im
+  // Raster eines Achtels): Mit den glatten Stücken ist die Welt selbst (Felder, Höhen, Dinge, Betten) genau dieselbe, nur
+  // `Rail.fine` und `Lane.fine` sind neu (die Abdrücke oben ändern sich nur deshalb)
+  it.each([
+    ['7', '5d7f9334'],
+    ['16', '486c1da5'],
+    ['339', 'c33f0dd2'],
+    ['588', 'f7568751'],
+    ['861', 'ac99a880'],
+    ['861 mit Wald', 'cf4d6bc0'],
+  ])('Seed %s: ohne die feinen Stücke dieselbe Welt wie vor F2', (name, print) => {
+    const [, make] = worlds.find(([n]) => n === name)!;
+    expect(printOf(make(), { fine: false })).toBe(print);
+  });
+
+  /**
+   * Felder, in denen die Ecke (x, y) mehr als einen Hauch innen liegt (genau auf der Kante zweier Felder liegt sie über
+   * keinem von beiden)
+   */
+  const under = (x: number, y: number): [number, number][] =>
+    [Math.floor(x + 0.5 - 1e-6), Math.floor(x + 0.5 + 1e-6)].flatMap((ox) =>
+      [Math.floor(y + 0.5 - 1e-6), Math.floor(y + 0.5 + 1e-6)]
+        .filter((oy) => Math.abs(x - ox) <= 0.5 - 1e-6 && Math.abs(y - oy) <= 0.5 - 1e-6)
+        .map((oy): [number, number] => [ox, oy]),
+    );
+
+  /** Jede Ecke der Stücke des Felds (x, y) über einem Feld neben der Linie: Was liegt darunter, wie hoch liegt die Ecke? */
+  function overhangs(w: ReturnType<typeof worldOf>, x: number, y: number) {
+    const c = w.cell(x, y);
+    // Felder derselben Linie (Höhlenbahn: `rail`, Grubenbahn: `lane` derselben Bahn) tragen das Gleis ohnehin
+    const line = (o: typeof c) => (c.rail ? !!o.rail : o.lane?.ride === c.lane?.ride);
+    return (c.rail?.fine ?? c.lane?.fine ?? []).flatMap(({ pts, kind }) =>
+      Array.from({ length: pts.length / 3 }, (_, v) => {
+        const [px, py, pz] = [x - 0.5 + pts[v * 3]!, y - 0.5 + pts[v * 3 + 1]!, pts[v * 3 + 2]!];
+        return under(px, py)
+          .filter(([ox, oy]) => (ox !== x || oy !== y) && !line(w.cell(ox, oy)))
+          .map(([ox, oy]) => ({
+            at: `${kind ? 'Schiene' : 'Schwelle'} von ${x},${y} über ${ox},${oy}`,
+            o: w.cell(ox, oy),
+            z: c.h + pz,
+          }));
+      }).flat(),
+    );
+  }
+
+  it.each(worlds.map(([name, make]) => [name, make] as const))(
+    'Seed %s: keine Ecke einer Schiene oder Schwelle über einem festen oder anders hohen Feld neben der Linie',
+    (_, make) => {
+      const w = make();
+      let sheets = 0;
+      for (let y = -320; y <= 320; y++)
+        for (let x = -320; x <= 320; x++) {
+          const c = w.cell(x, y);
+          sheets += (c.rail?.fine ?? c.lane?.fine ?? []).length;
+          for (const { at, o, z } of overhangs(w, x, y)) {
+            expect(o.solid, at).toBe(false);
+            expect(o.h, at).toBeCloseTo(z, 6);
+          }
+        }
+      expect(sheets).toBeGreaterThan(100);
+    },
+  );
 });
 
 describe('alte Spielstände nach der Freischaltung der Wald-Welt (keine Migration, kein neues Format)', () => {

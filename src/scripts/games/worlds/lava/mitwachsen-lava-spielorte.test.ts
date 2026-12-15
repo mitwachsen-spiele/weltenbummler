@@ -35,7 +35,6 @@ import {
 } from './mitwachsen-lava-spielorte';
 import { organSpots, slideLaid, slidePath } from './mitwachsen-lava-spielorte-place';
 import { ROUND, bendFor, tightest } from '../../../../lib/games/bend';
-import { BAND_TEXEL } from '../../../../lib/games/band-fine';
 import {
   KULLER_SCORE,
   MAT_SPARE,
@@ -239,17 +238,14 @@ describe('Obsidianrutsche auf dem Bogen (#175 Aufgabe D5)', () => {
     expect([...r.seats.home, ...r.seats.out].filter((p) => r.on.has(key(...p)))).toEqual([]);
   });
 
-  it('die Rinne liegt als feines Modell längs des Bogens: Obsidian, Glanz und Rand je Feld der Bahn, im Raster eines Achtels', () => {
+  it('die Rinne liegt als feines Modell längs des Bogens: Obsidian, Glanz und Rand je Feld der Bahn, glatt ohne Raster', () => {
     const w = lavaWorld(1);
     const r = obsidianRoute(w)!;
     const rinne = obsidianRinne(w);
     expect([...rinne.keys()].sort()).toEqual(r.path.map((p) => key(...p)).sort());
     const all = [...rinne.values()].flat();
     expect(new Set(boxColors(all))).toEqual(new Set([...C.obsidian, ...C.pebble, C.gloss]));
-    for (const box of all) {
-      expect((box[3] / BAND_TEXEL) % 1).toBeCloseTo(0, 6);
-      expect((box[4] / BAND_TEXEL) % 1).toBeCloseTo(0, 6);
-    }
+    for (const box of all) expect(box[10]).toBeDefined(); // glatte Bänder auf dem Bogen, ohne Raster (#188 F2)
     // jede Zelle zeichnet ihr Stück (Haken `decos` in 2D und 3D)
     const [x, y] = r.path[5]!;
     expect(playDeco(w, w.cell(x, y), x, y, { now: 0, reduced: false, picked: {}, packs: {} })).toEqual(

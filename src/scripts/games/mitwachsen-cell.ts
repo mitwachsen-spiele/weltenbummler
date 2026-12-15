@@ -5,6 +5,7 @@
 
 import type { GateId, RegionId } from '../../data/games/mitwachsen';
 import type { Dir } from '../../lib/games/front';
+import type { Sheet } from '../../lib/games/ribbon';
 import type { RideId } from '../../data/games/mitwachsen-rides';
 import type { StoryId } from '../../data/games/mitwachsen-stories';
 import type { PlatformSpot } from './mitwachsen-portal';
@@ -233,7 +234,7 @@ export type Cell = {
  * es, sobald es baut, auf die Felder unter dem Bogen (auch neben der geplanten Runde, dann mit `part` `open`): `bent`
  * Platz in der gebauten Runde (0 am Sitz, dann in Fahrtrichtung), `spots` die Punkte der Mittellinie des Bogens über dem
  * Feld (Feld-Koordinaten, Mitte eines Felds bei ganzen Zahlen, je ein Achtel Feld; daraus setzt Funkel seinen Bogen
- * zusammen), `fine` die Quader von Schienen und Schwellen, die das Feld zeichnet (wie `Rail.fine`)
+ * zusammen), `fine` die glatten Stücke von Schienen und Schwellen, die das Feld zeichnet (wie `Rail.fine`)
  */
 export type Lane = {
   ride: RideId;
@@ -241,7 +242,7 @@ export type Lane = {
   at?: number;
   bent?: number;
   spots?: readonly (readonly [number, number])[];
-  fine?: readonly (readonly [number, number, number, number, 0 | 1, number?])[];
+  fine?: readonly Sheet[];
 };
 
 /**
@@ -252,10 +253,10 @@ export type Lane = {
  * seinem Ausbau liegt (0 am Anfang, bei Ausbau 1 an Bahnhof Bär, … 1 am Ende): Beim Bau läuft die Gleiswelle so entlang.
  * Seit #175 Aufgabe D2 liegt das Gleis auf einem Bogen (gemeinsames Bogen-Modul): `spots` die Punkte der Mittellinie des
  * Bogens über diesem Feld (Feld-Koordinaten, Mitte eines Felds bei ganzen Zahlen, je ein Achtel Feld, in Reihe der Linie
- * von Bahnhof Bär an; daraus setzt der Zug seinen Bogen zusammen), `fine` die Quader von Schienen und Schwellen, die dieses
- * Feld zeichnet, im Raster von einem Achtel Feld (Spalte und Zeile des ersten Texels relativ zur linken oberen Ecke des
- * Felds, Breite, Tiefe in Texeln, 0 Schwelle, 1 Schiene, in der Grotte über einem Nachbarn anderer Höhe dazu, wie viel
- * höher; auch über den Rand des Felds, wo die Schwellen hinausragen)
+ * von Bahnhof Bär an; daraus setzt der Zug seinen Bogen zusammen), `fine` die glatten Stücke von Schienen und Schwellen,
+ * die dieses Feld zeichnet (seit #188 Aufgabe F2 ohne Raster, `Sheet` in src/lib/games/ribbon.ts: Schicht 0 Schwelle,
+ * 1 Schiene, Ecken relativ zur linken oberen Ecke des Felds und zu seinem Boden, in der Grotte über einem Nachbarn anderer
+ * Höhe so viel höher; auch über den Rand des Felds, wo die Schwellen hinausragen)
  */
 export type Rail = {
   to: string;
@@ -263,5 +264,5 @@ export type Rail = {
   along?: number;
   part?: 'end' | 'buffer' | 'portal' | 'cut';
   spots?: readonly (readonly [number, number])[];
-  fine?: readonly (readonly [number, number, number, number, 0 | 1, number?])[];
+  fine?: readonly Sheet[];
 };

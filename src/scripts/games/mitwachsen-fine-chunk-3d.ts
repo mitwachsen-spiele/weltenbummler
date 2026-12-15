@@ -19,14 +19,16 @@ export const fineSinks = (): FineSinks => ({ solid: new Geo(), see: new Geo(), t
 
 /** Wohin ein Quader eines Dings gehört: Laub, winzig oder fest; `into` erzwingt eine Geometrie (Kristall: leuchtet) */
 export function sinkOf(s: FineSinks, b: Box): Geo {
-  const [, , , w, d, h, , , kind] = b;
-  return kind === 'see' ? s.see : Math.min(w, d, h) < TINY ? s.tiny : s.solid;
+  const [, , , w, d, h, , , kind, , band] = b;
+  return kind === 'see' ? s.see : Math.min(w, d, band?.h ?? h) < TINY ? s.tiny : s.solid;
 }
 
 /** Ein Quader eines Dings (x, y nach vorn, z Höhe wie `Box`) fein in die Geometrie `g` */
 export function fineBox(g: Geo, b: Box, fine: Fine = b[9] ?? {}) {
-  const [x, y, z, w, d, h, side, top] = b;
-  g.box(x, z, y, w, h, d, side, top, 'white', undefined, fine);
+  const [x, y, z, w, d, h, side, top, , , band] = b;
+  if (band)
+    g.ribbon(x, y, z, band, side, top, fine); // glattes Feinteil auf dem Bogen (#188 F2)
+  else g.box(x, z, y, w, h, d, side, top, 'white', undefined, fine);
 }
 
 /** Alle Quader eines Dings in ihre Geometrien; `solid` statt der festen Geometrie (Kristalle leuchten aus sich selbst) */

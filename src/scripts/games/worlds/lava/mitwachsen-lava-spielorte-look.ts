@@ -10,7 +10,7 @@
 // drei, die Ziffer erscheint kurz). Töne tief und warm in der C-Pentatonik. Kein Aktionsgold, nichts Begehbares glüht.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Spielorte)
 
-import { BAND_TEXEL, bandTexels, type Strip } from '../../../../lib/games/band-fine';
+import { bandSheets, type Strip } from '../../../../lib/games/band-fine';
 import { bendFor } from '../../../../lib/games/bend';
 import { heightUnder, poseOnBend } from '../../../../lib/games/bend-pose';
 import type { Fine, Part } from '../../../../lib/games/front';
@@ -26,6 +26,7 @@ import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import type { RideRoute } from '../../mitwachsen-rider';
 import { ridePos } from '../../../../lib/games/glide-clock';
 import type { State } from '../../mitwachsen-state';
+import { sheetBox } from '../../mitwachsen-sheet';
 import type { Box, DrawDeco } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
@@ -108,7 +109,7 @@ const RINNE_FINE: readonly (Fine | undefined)[] = [{ skin: 'eisblock' }, STEIN, 
 
 const rinnes = new WeakMap<object, Map<string, Box[]>>();
 /**
- * Die Rinne je Feld der Bahn (als "x,y"): Quader im Raster von einem Achtel Feld genau längs des Bogens (`bandTexels`),
+ * Die Rinne je Feld der Bahn (als "x,y"): glatte Bänder genau längs des Bogens (`bandSheets`, seit #188 F2 ohne Raster),
  * über den Rand eines Felds nur auf freien Boden gleicher Höhe (sonst endet sie dort kürzer); je Strecke einmal. Ohne
  * Bogen leer
  */
@@ -125,14 +126,13 @@ export function obsidianRinne(world: World): Map<string, Box[]> {
       const c = world.cell(x, y);
       return !c.solid && (!c.deco || c.deco === 'obsidian') && c.ground !== 'lava' && c.h === h(...own);
     };
-    bandTexels(b.curve, OBSIDIAN_RINNE, r.path, clip).forEach((list, i) => {
+    bandSheets(b.curve, OBSIDIAN_RINNE, r.path, clip).forEach((list, i) => {
       const [x, y] = r.path[i]!;
       out.set(
         `${x},${y}`,
-        list.map(([col, row, w, d, kind]) => {
-          const t = BAND_TEXEL;
-          const color = kind === 2 ? ([C.gloss, C.gloss] as const) : kind === 1 ? C.pebble : C.obsidian;
-          return q(x + col * t, y + row * t, h(x, y), w * t, d * t, RINNE_H[kind] ?? 0.04, color, RINNE_FINE[kind]);
+        list.map(({ kind, pts, caps }) => {
+          const [side, top] = kind === 2 ? ([C.gloss, C.gloss] as const) : kind === 1 ? C.pebble : C.obsidian;
+          return sheetBox(x, y, h(x, y), { pts, caps }, RINNE_H[kind] ?? 0.04, side, top, undefined, RINNE_FINE[kind]);
         }),
       );
     });

@@ -4,9 +4,9 @@
 // Stücke (Gleis am Bahnsteig, Bucht mit Einschnitt und Tunnelportal, Tür) bleiben genau auf ihren Feldern (`capsOf`).
 // Für die Regeln zählen die Felder unter dem Bogen (`bendRails`: Felder je ein Schritt in x oder y, Höhe je Feld mit
 // Rampen höchstens einer Stufe je `LINE.ramp` Felder, auf der Lichtung mit Einschnitt), das Bild zeichnet Schienen und
-// Schwellen als feines Modell genau auf dem Bogen, im Raster von einem Achtel Feld (`railTexels`: auch wo das dem Raster
-// der Felder nicht folgt; Schwellen ragen dabei über den Rand ihres Felds, die Felder darunter müssen frei sein und
-// gleich hoch werden). Der Zug setzt seinen Bogen aus den Punkten der Mittellinie (`Rail.spots`) wieder zusammen
+// Schwellen als feines Modell genau auf dem Bogen, seit #188 Aufgabe F2 glatt ohne Raster (`railSheets`: Schienen als
+// durchgehende Bänder, Schwellen als gedrehte Rechtecke; Schwellen ragen dabei über den Rand ihres Felds, die Felder
+// darunter müssen frei sein und gleich hoch werden). Der Zug setzt seinen Bogen aus den Punkten der Mittellinie (`Rail.spots`) wieder zusammen
 // (mitwachsen-train-line.ts). Teil des Pakets der Bahn.
 // Spezifikation: docs/specs/mitwachsen.md („Tok und die Bahn“, Gleis als Boden; „Fahren auf dem Bogen“)
 
@@ -16,7 +16,7 @@ import {
   TEXEL,
   along,
   railMarks,
-  railTexels as fineTexels,
+  railSheets as fineSheets,
   texelOf,
   type Fine,
   type RailGauge,
@@ -207,14 +207,16 @@ export function bendRails(g: readonly Point[], ground: RailGround): RailLay | un
 }
 
 /**
- * Schienen und Schwellen der ganzen Linie `cells` (in Reihe von Bahnhof Bär an) im Raster `TEXEL` mit der Spur der
- * Höhlenbahn, je Feld der Linie die Quader, die es zeichnet (`railTexels` in src/lib/games/rail-fine.ts): an beiden
- * Enden ein halbes Feld gerade weiter (dort schneidet das Bild am Prellbock ab)
+ * Schienen und Schwellen der ganzen Linie `cells` (in Reihe von Bahnhof Bär an) mit der Spur der Höhlenbahn als glatte
+ * Stücke, je Feld der Linie die, die es zeichnet (`railSheets` in src/lib/games/rail-fine.ts, #188 Aufgabe F2): an beiden
+ * Enden ein halbes Feld gerade weiter (dort schneidet das Bild am Prellbock ab); `clip` wie dort (Schwellen enden über
+ * einem Feld, auf dem nichts liegen darf)
  */
-export function railTexels(
+export function railSheets(
   cells: readonly Point[],
   spots: readonly (readonly (readonly [number, number])[])[],
   height: (x: number, y: number) => number,
+  clip?: (x: number, y: number) => boolean,
 ): Fine[][] {
-  return fineTexels(cells, spots, height, BAHN_GAUGE);
+  return fineSheets(cells, spots, height, BAHN_GAUGE, false, clip);
 }
