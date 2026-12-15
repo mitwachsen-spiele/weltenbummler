@@ -174,6 +174,19 @@ function fnv(text: string): string {
 const REACH = 320;
 
 /**
+ * Die feinen Stücke im Abdruck auf ein Millionstel Feld gerundet: Ihre Ecken kommen aus `Math.sin`, `Math.cos` und
+ * Schnitten mit Feldkanten, deren letzte Stelle je nach Prozessor (x86 in der Pipeline, ARM im Container) abweicht;
+ * ungerundet hinge der Abdruck an der Maschine (#188 F2)
+ */
+function finePrint(v: unknown): unknown {
+  return JSON.parse(
+    JSON.stringify(v, (_k: string, n: unknown) =>
+      typeof n === 'number' && !Number.isInteger(n) ? Math.round(n * 1e6) / 1e6 || 0 : n,
+    ),
+  );
+}
+
+/**
  * Fingerabdruck einer Welt (Abdruck-Tests der Schalter: mitwachsen-wolken-live.test.ts, mitwachsen-lava-live.test.ts):
  * alle Felder im Quadrat `REACH` um die Mitte, dazu Wohnorte, Steine,
  * Portale und Betten (seit der Freischaltung der Lava-Welt, Aufgabe 12 von #96, auch ihr Bett; seit der Freischaltung der
@@ -183,7 +196,7 @@ const REACH = 320;
  */
 export function printOf(world: World, { fine = true }: { fine?: boolean } = {}): string {
   const rows: string[] = [];
-  const drop = fine ? undefined : (k: string, v: unknown) => (k === 'fine' ? undefined : v);
+  const drop = (k: string, v: unknown): unknown => (k === 'fine' ? (fine ? finePrint(v) : undefined) : v);
   for (let y = -REACH; y <= REACH; y++) {
     let row = '';
     for (let x = -REACH; x <= REACH; x++) row += JSON.stringify(world.cell(x, y), drop);
