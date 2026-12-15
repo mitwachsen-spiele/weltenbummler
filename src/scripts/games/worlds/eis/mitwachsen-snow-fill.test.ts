@@ -195,9 +195,12 @@ describe('Fülle im Schnee', () => {
   it('beide Ansichten zeichnen jede Sorte, in 2D blitzt der Eisfleck nur ohne reduzierte Bewegung', () => {
     const w = worldOf(1, [EIS_PACK]);
     const at = { now: 0, reduced: false, picked: {}, packs: {} } as never;
+    // jede Sorte gleich wie `fillBoxes`; mit reduzierter Bewegung, sonst blitzt ein Eisfleck je nach Feld schon bei 0 ms
+    // (#197 H1: Der erste Eisfleck in Seed 1 liegt jetzt auf einem solchen Feld)
+    const still = { ...(at as object), reduced: true } as never;
     for (const kind of [...SNOW_FILLS, 'snowdrift'] as const) {
       const [x, y, c] = valley(1, w).find(([, , cell]) => cell.deco === kind)!;
-      expect(view.decos[kind]!(w, c, x, y, at), kind).toEqual(fillBoxes(c, x, y));
+      expect(view.decos[kind]!(w, c, x, y, still), kind).toEqual(fillBoxes(c, x, y));
       expect(view3d.decos[kind]!(w, c, x, y, at), kind).toEqual(fillBoxes(c, x, y));
     }
     const [x, y, c] = valley(1, w).find(([, , cell]) => cell.deco === 'iceglint')!;

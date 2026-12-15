@@ -279,14 +279,16 @@ const PARTS: Readonly<Record<string, (w: World, r: RideRoute) => Piece[]>> = {
 const NARROW: Readonly<Record<string, string>> = {
   // Seed 1 und 34: 2,88 an der Hangkante, wo der Talboden höher liegt als der Auslauf (#188 F1)
   rodel: 'Hangkante am Auslauf des Rodelbergs',
+  // #197 H1: Seed 1 2,75, über Seeds 1–300 ab 2,06 (Seed 253) und unter 3 in 13 von 300, alle auf der Lichtung gleich
+  // hinter dem Eistor, wo der Weg zwischen Teich, Hügel und Felsring zum Halt am Portal abbiegt (im Kessel überall ab 3)
+  schlitten: 'Weg zwischen Teich, Hügel und Felsring gleich hinter dem Eistor',
 };
 /**
- * Keine Abnahme: Der Vater verlangt „nie unter 2“ (#188 F1). Diese vier Spuren sind noch nicht rund, offen in #197; die
- * Grenzen halten nur fest, dass sie nicht enger werden und jede Verbesserung bleibt
+ * Keine Abnahme: Der Vater verlangt „nie unter 2“ (#188 F1). Diese Spuren sind noch nicht rund, offen in #197 (die
+ * Schneespur des Schlittens ist es seit #197 H1); die Grenzen halten nur fest, dass sie nicht enger werden und jede
+ * Verbesserung bleibt
  */
 const NOT_ROUND_YET: Readonly<Record<string, number>> = {
-  // Schneespur: Haken kurz vor dem Halt im Kessel, Busch oder Fels hinter der Tür auf der Lichtung (gemessen 0,49 in Seed 8)
-  schlitten: 0.44,
   // Gleis: enge Ecke zwischen Bahnsteig und Vorlauf der Bucht bzw. Gang und Bahnsteig (gemessen 0,94 in fast jedem Seed)
   hoehle: 0.84,
   // Gleis: rechtwinklig im Glitzergang von einem Feld Breite (gemessen 0,78 in Seed 3)

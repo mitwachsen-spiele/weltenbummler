@@ -562,8 +562,10 @@ describe('Gletschertal im Kessel (Eis-Welt)', () => {
         return (!!c.deco && !c.garden && !c.portal) || isBlock(c);
       }).length;
       // seit #188 F1 ohne Fülle auf dem Rodelberg und bis drei Felder neben der Runde der Schneeraupe, ohne Tannen bis
-      // zwei Felder neben ihr (dort holen ihre Bögen aus): etwas weniger, gemessen ab 0,084 (vorher über 0,085)
-      expect(n / open.length, `Seed ${seed}`).toBeGreaterThan(0.08);
+      // zwei Felder neben ihr (dort holen ihre Bögen aus): etwas weniger, gemessen ab 0,084 (vorher über 0,085); seit
+      // #197 H1 ebenso neben der Strecke des Schlittens (Tannen, Eisblöcke und Schneewehen bis zwei Felder, Fülle bis
+      // drei): gemessen ab 0,0788 (Seed 123456)
+      expect(n / open.length, `Seed ${seed}`).toBeGreaterThan(0.075);
       expect(n / open.length, `Seed ${seed}`).toBeLessThan(0.13);
       things += n;
       walk += open.length;
