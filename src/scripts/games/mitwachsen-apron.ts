@@ -86,7 +86,7 @@ function clearRow(map: Map<string, Cell>, p: Place) {
 
 /**
  * Gasse des Schlittens vor dem Eistor (#197 H1, runde Schneespur): Seine Strecke läuft durch die Tür bei u = −2 der
- * Torplatte (`trackAt` in mitwachsen-ride-sled.ts, quer `lane` Felder daneben) gerade in die Lichtung. Lag dort gleich
+ * Torplatte (`trackAt` in mitwachsen-ride-sled.ts) gerade in die Lichtung. Lag dort gleich
  * hinter der Tür ein Teich, Busch, Baum oder Fels, musste sie auf ein, zwei Reihen ausweichen, ihr Bogen wurde zum
  * Haken (Halbmesser bis 0,5 Feld). Darum bleibt vor dem Eistor ein Platz `rows` Reihen tief frei, quer `wide` Felder
  * zu beiden Seiten der Mitte, auf der Seite der Strecke `side` (dort biegt sie oft ab): Gras der Lichtung, eben, ohne
