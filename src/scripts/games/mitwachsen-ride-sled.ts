@@ -291,6 +291,7 @@ function laneOf(world: World): SledLane | null {
 function widest(world: World, part: Lichtung, to: Point, before: readonly Point[], yard: readonly Point[]) {
   let best: { stair: Point[]; bend?: Laid; radius: number } | undefined;
   let tries = 0;
+  const laid = new Set<string>();
   for (let n = part.straight.length; n >= 1; n -= TRIM) {
     const straight = part.straight.slice(0, n);
     const start = straight.at(-1)!;
@@ -301,8 +302,12 @@ function widest(world: World, part: Lichtung, to: Point, before: readonly Point[
     for (const way of same(ways[0]!, ways[1]!) ? ways.slice(1) : ways) {
       if (best && (best.radius >= ROUND || (tries >= TRIES && best.radius >= ROUND_NARROW))) return best;
       if (!way.length) continue;
-      tries++;
       const stair = loopless([...before, ...straight, ...way.slice(1)]);
+      // dieselbe Treppe gibt denselben Bogen: nur einmal legen
+      const id = stair.map((p) => key(...p)).join(' ');
+      if (laid.has(id)) continue;
+      laid.add(id);
+      tries++;
       const bend = sledBend(world, stair, yard);
       const radius = bend ? tightest(bend.curve) : 0;
       if (!best || radius > best.radius) best = { stair, ...(bend && { bend }), radius };
@@ -314,10 +319,10 @@ function widest(world: World, part: Lichtung, to: Point, before: readonly Point[
 /** So viele gerade Reihen weniger je Versuch, wenn der Bogen enger als `ROUND` bleibt (`widest`) */
 const TRIM = 2;
 /**
- * Nach so vielen Bögen reicht `ROUND_NARROW` (`widest`): Jeder Bogen kostet beim Laden der Welt (gemessen im Container
- * etwa 0,15 s); über Seeds 1–300 brauchen 89 % einen, höchstens 14
+ * Nach so vielen Bögen reicht `ROUND_NARROW` (`widest`), je Bogen 0,2 bis 0,3 s beim Laden: seit der Prüfung nach #197
+ * H1 drei statt sechs (Strecke über Seeds 1–300 höchstens etwa 1,3 statt 2,1 s; docs/games/waldwelt.md)
  */
-const TRIES = 6;
+const TRIES = 3;
 /** So viele Felder läuft der Weg auf der Lichtung gerade auf den Halt zu, wo Platz ist (#197 H1, `arriveWay`) */
 export const ARRIVE = 3;
 /** So viele Felder vor dem Halt zählen für die Richtung, aus der der Weg kommt (`arriveWay`) */
@@ -471,30 +476,45 @@ const slideNear = (world: World, x: number, y: number) =>
  * gerade an (`bendLine`) und darf gleich biegen. Über Felder neben der Treppe nur auf freien Boden, nie bis ein Feld an
  * die Rutschspur: im Gang neben die Spur (keine Wand), im Kessel auf freien Schnee (nicht auf den Platz hinter dem Halt
  * `yard`, keine Wohnplätze), auf der Lichtung auf Felder ohne Aufpreis (mit Aufpreis nur bis `BAY` von der Tür oder
- * direkt neben der Treppe, `costs`), je Schritt in beiden Richtungen begehbar (`both`)
+ * über Ecken, die die Treppe selbst schneidet, `cornersOf`), je Schritt in beiden Richtungen begehbar (`both`)
  */
 export function sledBend(world: World, stair: readonly Point[], yard: readonly Point[]): Laid | undefined {
   const part = sledLichtung(world);
   const door = stair.findIndex((p) => world.cell(...p).region === 'border' || !!world.cell(...p).gate);
   const posts = new Set(yard.map((p) => key(...p)));
+  const corners = cornersOf(world, stair);
   return bendStair(stair, {
     fixed: (i) => door >= 0 && Math.abs(i - door) <= DOOR_STRAIGHT,
-    free: (x, y, near) => {
+    free: (x, y) => {
       if (posts.has(key(x, y)) || slideNear(world, x, y)) return false;
       const c = world.cell(x, y);
       if (c.region === 'wild') return !c.solid && !c.deco && !c.gate && !c.plate && !c.portal;
       if (world.realm(x, y) !== 'lichtung') return snowFree(world, stair, x, y);
       const cost = part?.cost(x, y) ?? Infinity;
-      // mit Aufpreis auch direkt neben der Treppe (#197 H1): Dort geht sie selbst, etwa schräg an einer Plattform vorbei,
-      // und der Bogen darf über die Ecke dazwischen
       return (
         c.region === 'lichtung' &&
         (cost === 1 ||
-          (cost < Infinity && ((door >= 0 && cheb([x, y], stair[door]!) <= BAY) || cheb([x, y], near) <= 1)))
+          (cost < Infinity && ((door >= 0 && cheb([x, y], stair[door]!) <= BAY) || corners.has(key(x, y)))))
       );
     },
     step: (a, b) => both(world, ...a, ...b),
   });
+}
+
+/**
+ * Die Ecken, die die Treppe `stair` mit einem schrägen Schritt selbst schneidet (#197 H1): Über sie darf der Bogen auch
+ * mit Aufpreis (`costs`), etwa wo die Treppe schräg an einer Plattform vorbeigeht (vorher scheiterte in Seed 154 dort
+ * der ganze Bogen und lag mit Ecken von 0,35 auf der Treppe). Nie über einen Warteplatz am Rand der Welt
+ */
+function cornersOf(world: World, stair: readonly Point[]): ReadonlySet<string> {
+  const seats = new Set(crossings(world).flatMap((c) => [...c.seats.values()].flat().map((p) => key(...p))));
+  const out = new Set<string>();
+  stair.forEach(([x, y], i) => {
+    const next = stair[i + 1];
+    if (!next || next[0] === x || next[1] === y) return;
+    for (const k of [key(next[0], y), key(x, next[1])]) if (!seats.has(k)) out.add(k);
+  });
+  return out;
 }
 
 /**

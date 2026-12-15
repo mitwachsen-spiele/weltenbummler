@@ -279,22 +279,26 @@ const PARTS: Readonly<Record<string, (w: World, r: RideRoute) => Piece[]>> = {
 const NARROW: Readonly<Record<string, string>> = {
   // Seed 1 und 34: 2,88 an der Hangkante, wo der Talboden höher liegt als der Auslauf (#188 F1)
   rodel: 'Hangkante am Auslauf des Rodelbergs',
-  // #197 H1: Seed 1 2,75, über Seeds 1–300 ab 2,06 (Seed 253) und unter 3 in 13 von 300, alle auf der Lichtung gleich
-  // hinter dem Eistor, wo der Weg zwischen Teich, Hügel und Felsring zum Halt am Portal abbiegt (im Kessel überall ab 3)
+  // #197 H1: Seed 1 2,75, über Seeds 1–300 ab 2,06 (Seed 253) und unter 3 in 18 von 300, alle auf der Lichtung gleich
+  // hinter dem Eistor, wo der Weg zwischen Teich, Hügel und Felsring zum Halt am Portal abbiegt. In Kessel und Gang ab
+  // `ROUND`: Das prüft je Abschnitt mitwachsen-sled-route.test.ts („die Schneespur ist rund“)
   schlitten: 'Weg zwischen Teich, Hügel und Felsring gleich hinter dem Eistor',
+  // #197 H1: Seed 233 2,74 (Regressions-Seed), über Seeds 1–300 ab 2,18 (Seed 35) und unter 3 in 7 von 298 Tälern mit
+  // Runde: neben dem Auslauf des Rodelbergs oder einem Hang, der nicht sinkt (35, 106, 225, 233), am Rand der Wiese am
+  // Bett (152, 236), an einem Kristall (82). Dort liegt sie zwischen zwei Dingen, die bleiben; sonst ab `ROUND`, Median
+  // 5,55 (mitwachsen-loop-round.test.ts)
+  raupe: 'zwischen Rodelberg, Hang, Wiese am Bett oder Kristall und dem, was gegenüber bleibt',
 };
 /**
  * Keine Abnahme: Der Vater verlangt „nie unter 2“ (#188 F1). Diese Spuren sind noch nicht rund, offen in #197 (die
- * Schneespur des Schlittens ist es seit #197 H1); die Grenzen halten nur fest, dass sie nicht enger werden und jede
- * Verbesserung bleibt
+ * Schneespur des Schlittens und die Piste der Schneeraupe sind es seit #197 H1); die Grenzen halten nur fest, dass sie
+ * nicht enger werden und jede Verbesserung bleibt
  */
 const NOT_ROUND_YET: Readonly<Record<string, number>> = {
   // Gleis: enge Ecke zwischen Bahnsteig und Vorlauf der Bucht bzw. Gang und Bahnsteig (gemessen 0,94 in fast jedem Seed)
   hoehle: 0.84,
   // Gleis: rechtwinklig im Glitzergang von einem Feld Breite (gemessen 0,78 in Seed 3)
   grube: 0.7,
-  // Piste: schmales Ende der Ellipse, rechtwinklig um Seen, Rodelberg, Kristalle (gemessen 1,00 in Seed 233, 1,31 in Seed 6)
-  raupe: 0.9,
 };
 
 /**

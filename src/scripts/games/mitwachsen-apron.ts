@@ -26,7 +26,7 @@ const APRON_ROWS = 6; // so viele Reihen reicht das Vorfeld in die Lichtung
 /** So viele Reihen des Gangs hinter der Torreihe gehören zum Zugang (Becken, Stufen, Platten …): ohne Blumen und Büschel */
 export const GATE_FLOOR = 4;
 
-type Place = { id: GateId; at: (u: number, t: number) => Point; depth: number };
+export type Place = { id: GateId; at: (u: number, t: number) => Point; depth: number };
 
 /**
  * Platz der Plattenreihe vor dem Lavator (Lava-Welt, #96; die Platten legt Aufgabe 5): `rows` Felder neben dem Weg zur
@@ -94,7 +94,7 @@ function clearRow(map: Map<string, Cell>, p: Place) {
  * Tor oder Turm, Fels des Rands nur in der Breite der Bucht
  */
 export const SLED_LANE = { rows: 9, wide: 5, side: 7 } as const;
-function clearSledLane(map: Map<string, Cell>, p: Place) {
+export function clearSledLane(map: Map<string, Cell>, p: Place) {
   const [ox, oy] = p.at(0, 0);
   const out = [p.at(0, 1)[0] - ox, p.at(0, 1)[1] - oy] as const;
   const across = [p.at(1, 0)[0] - ox, p.at(1, 0)[1] - oy] as const;

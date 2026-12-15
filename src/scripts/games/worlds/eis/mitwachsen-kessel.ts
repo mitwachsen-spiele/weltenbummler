@@ -28,7 +28,7 @@ import { findSpawns } from '../../mitwachsen-spawns';
 import { OBSTACLE_GAP, eisCell } from '../../mitwachsen-world';
 import { adornKessel } from './mitwachsen-snow-fill';
 import { buildHill } from './mitwachsen-hill';
-import { buildLoop, ringOf } from './mitwachsen-loop';
+import { buildLoop } from './mitwachsen-loop';
 import { flagSpots, hangLamps, placeFlags } from './mitwachsen-places';
 import { frost, type Wild } from './mitwachsen-frost';
 import { chimes } from './mitwachsen-chime';
@@ -137,8 +137,7 @@ export function buildKessel(
   // der Rodelberg, nach allem Gewürfelten: Nur Tannen und Eisblöcke weichen; auf ihm wohnt kein Tier
   const taken = new Set([...sled, ...buildHill(place.bed, wild, map, sled)]);
   // die Runde der Schneeraupe, nach dem Rodelberg: einmal um das Tal, nördlich vom Bett; auf ihr wohnt kein Tier
-  const ring = ringOf((u, v) => gang.at(u, centre + v));
-  const loop = buildLoop(ring, wild, map, taken);
+  const loop = buildLoop((u, v) => gang.at(u, centre + v), wild, map, taken);
   const off = new Set([...taken, ...loop]);
   markIceRim(place.cells, map); // innerste Reihe der Klippen: dunkles Tiefeis mit Zacken (nur Bild, Höhen bleiben)
   // Eis-Welt: der ganze Kessel und der Gang ab seiner Mitte (dort wechselt auch die Tieranzeige)

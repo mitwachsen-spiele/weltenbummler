@@ -10,13 +10,26 @@ import { PLATE_ROW } from '../../mitwachsen-plate';
 import { canStep, createWorld, type World } from '../../mitwachsen-world';
 import { line } from '../../mitwachsen-worldpath';
 import { EIS_PACK, SAMPLE_SEEDS, seedChunks, seedRange, seedsFor, worldOf } from '../../test-worlds';
-import { ROUND_NARROW, bendFor, tightest } from '../../../../lib/games/bend';
+import { ROUND, ROUND_NARROW, SPAN, bendFor, turnAt } from '../../../../lib/games/bend';
+import type { Curve } from '../../../../lib/games/curve';
 import { BESIDE, plateRow } from '../../mitwachsen-bay';
 import { sledLane } from '../../mitwachsen-ride-sled';
 import { SLIDE_GAP, YARD_NEAR, postOf, trackU, yardOf } from './mitwachsen-sled-ground';
 import { RIDE_SEATS, STOP_STAGES, onFootpath, sledRoute, trackAt, type Route } from './mitwachsen-sled-route';
 
 const ICE = [EIS_PACK];
+/** Die Seeds mit der engsten Schneespur über Seeds 1–300 (#197 H1): laufen in jedem Lauf mit */
+const SLED_TIGHTEST = [253, 232, 156, 168];
+/** So nah (Felder, Schachbrett zur Mitte) kommt der Bogen einer Plattform oder einem Klangstein höchstens: ein halbes Feld vor ihrem Rand */
+const PLATE_GAP = 1;
+/** So nah (Felder, Schachbrett zur Mitte) kommt der Bogen einem Warteplatz am Rand der Welt höchstens: nie über ihn */
+const SEAT_GAP = 0.5;
+/** Engster Halbmesser des Bogens `c` zwischen `from` und `to` (Stelle längs, wie `tightest`) */
+function tightestIn(c: Curve, from: number, to: number): number {
+  let turn = 0;
+  for (let s = Math.max(SPAN, from); s <= Math.min(c.length, to); s += 0.1) turn = Math.max(turn, turnAt(c, s));
+  return turn > 0 ? SPAN / turn : Infinity;
+}
 const keyOf = ([x, y]: Point) => `${x},${y}`;
 const cheb = (a: Point, b: Point) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
 const OPEN = ['eis'] as const;
@@ -222,14 +235,62 @@ describe('Strecke des Schlittens (Eis-Welt)', () => {
     expect(sledRoute(w)).toBe(sledRoute(w));
   });
 
-  it.each(SAMPLE_SEEDS)('Seed %i: die Schneespur ist rund, nirgends enger als ROUND_NARROW (#197 H1)', (seed) => {
-    // engster Halbmesser des Bogens (`tightest`): über die Stichproben gemessen 2,75 (Seed 1, gleich hinter dem Eistor,
-    // wo der Weg zwischen Hügel und Teich abbiegt) bis 8,43, vor #197 H1 ab 0,97 (Haken vor dem Halt im Kessel, Busch
-    // oder Teich hinter der Tür auf der Lichtung). Über Seeds 1–300 mit allen Paketen ab 2,06 (Seed 253), unter `ROUND`
-    // nur auf der Lichtung gleich hinter dem Eistor (docs/games/waldwelt.md, #197 H1)
-    const r = sledRoute(worldOf(seed, ICE))!;
-    expect(tightest(bendFor(r)!.curve), `Seed ${seed}`).toBeGreaterThanOrEqual(ROUND_NARROW);
-  });
+  // engster Halbmesser des Bogens (`tightest`), über Seeds 1–300 mit allen Paketen gemessen: ab 2,06 (Seed 253), unter
+  // `ROUND` in 18 Seeds, alle auf der Lichtung gleich hinter dem Eistor (wo der Weg zwischen Teich, Hügel und Felsring
+  // zum Halt am Portal abbiegt); in Kessel und Gang überall ab `ROUND`. Vor #197 H1 ab 0,39. Im tiefen Lauf Seeds 1–40
+  // (alle 300 bauten zu lange für die Frist von test:deep, je Welt mit Strecke gut 0,5 s), sonst die Stichprobe; immer
+  // dazu die engsten gemessenen Seeds (docs/games/waldwelt.md, #197 H1)
+  it.each(seedChunks(seedsFor(seedRange(1, 40), [...SAMPLE_SEEDS, ...SLED_TIGHTEST]), 10))(
+    'die Schneespur ist rund: in Kessel und Gang ab ROUND, auf der Lichtung ab ROUND_NARROW (#197 H1, Seeds $label)',
+    ({ seeds }) => {
+      const wrong: string[] = [];
+      for (const seed of seeds) {
+        const w = createWorld(seed, ICE);
+        const r = sledRoute(w)!;
+        const b = bendFor(r)!;
+        const door = r.path.findIndex((p) => keyOf(p) === keyOf(trackAt(w.gates.get('eis')!, 0)));
+        const s = b.arcs[door]!;
+        const inner = tightestIn(b.curve, 0, s);
+        const outer = tightestIn(b.curve, s, b.curve.length);
+        if (inner < ROUND) wrong.push(`Seed ${seed}: Kessel und Gang ${inner.toFixed(2)}`);
+        if (outer < ROUND_NARROW) wrong.push(`Seed ${seed}: Lichtung ${outer.toFixed(2)}`);
+      }
+      expect(wrong).toEqual([]);
+    },
+  );
+
+  // Der Bogen darf mit Aufpreis nur über Ecken, die die Treppe selbst schneidet (`cornersOf`, #197 H1): Schlitten,
+  // Rentier und Glitzis Sitz streifen außerhalb der Bucht (`BAY_EXIT` von der Tür, dort darf die Strecke wie bisher
+  // dicht heran) nie eine Plattform, einen Klangstein oder einen Warteplatz am Rand der Welt
+  it.each(seedChunks(seedsFor(seedRange(1, 20), [...SAMPLE_SEEDS, ...SLED_TIGHTEST, 154]), 10))(
+    'der Bogen bleibt fern von Plattformen, Klangsteinen und Warteplätzen am Rand der Welt (Seeds $label)',
+    ({ seeds }) => {
+      const wrong: string[] = [];
+      for (const seed of seeds) {
+        const w = createWorld(seed, ICE);
+        const r = sledRoute(w)!;
+        const b = bendFor(r)!;
+        const door = trackAt(w.gates.get('eis')!, 0);
+        const plates = [...w.portals.values()].flatMap((p) => [p.gate, p.home].flatMap((c) => platformCells(c)));
+        const things: [string, Point, number][] = [
+          ...plates.map((f): [string, Point, number] => ['Plattform', [f.x, f.y], PLATE_GAP]),
+          ...[...w.stones.values()].map((p): [string, Point, number] => ['Klangstein', p, PLATE_GAP]),
+          ...crossings(w).flatMap((c) =>
+            [...c.seats.values()].flat().map((p): [string, Point, number] => ['Warteplatz', p, SEAT_GAP]),
+          ),
+        ];
+        for (let s = 0; s <= b.curve.length; s += 0.1) {
+          const q = b.curve.at(s);
+          if (cheb([Math.round(q.x), Math.round(q.y)], door) <= BAY_EXIT) continue;
+          for (const [what, [x, y], gap] of things) {
+            const d = Math.max(Math.abs(q.x - x), Math.abs(q.y - y));
+            if (d < gap) wrong.push(`Seed ${seed}: ${what} ${x},${y} ${d.toFixed(2)}`);
+          }
+        }
+      }
+      expect([...new Set(wrong)].slice(0, 8)).toEqual([]);
+    },
+  );
 
   // Weltpfade, Schritt 4: Stein, Schlitten und Pfad in einer Reihe (gemessen über Seeds 1 bis 60: 57 auf der Linie, am
   // 3. bis 8. Feld; in 3 Welten liegt dort ein Teich, dann steht er wie früher daneben)

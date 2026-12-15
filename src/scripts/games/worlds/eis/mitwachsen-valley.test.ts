@@ -10,6 +10,7 @@ import { FROST, HEAPS } from './mitwachsen-frost';
 import { hillOf } from './mitwachsen-hill';
 import { sledRoute } from './mitwachsen-sled-route';
 import { loopOf, simple } from './mitwachsen-loop';
+import { HALT_FAR } from './mitwachsen-loop-round';
 import { bergPeak } from './mitwachsen-ice-sky';
 import { ICE_CRYSTALS } from '../../../../data/games/worlds/eis/mitwachsen-ice-colors';
 import { crossings } from '../../mitwachsen-border';
@@ -564,8 +565,9 @@ describe('Gletschertal im Kessel (Eis-Welt)', () => {
       // seit #188 F1 ohne Fülle auf dem Rodelberg und bis drei Felder neben der Runde der Schneeraupe, ohne Tannen bis
       // zwei Felder neben ihr (dort holen ihre Bögen aus): etwas weniger, gemessen ab 0,084 (vorher über 0,085); seit
       // #197 H1 ebenso neben der Strecke des Schlittens (Tannen, Eisblöcke und Schneewehen bis zwei Felder, Fülle bis
-      // drei): gemessen ab 0,0788 (Seed 123456)
-      expect(n / open.length, `Seed ${seed}`).toBeGreaterThan(0.075);
+      // drei), und seit der runden Runde (#197 H1, Schnee daneben eben): gemessen ab 0,0805 (Seed 132, tiefer Lauf; sonst
+      // ab 0,0810, Seeds 42 und 123456), Grenze knapp darunter
+      expect(n / open.length, `Seed ${seed}`).toBeGreaterThan(0.08);
       expect(n / open.length, `Seed ${seed}`).toBeLessThan(0.13);
       things += n;
       walk += open.length;
@@ -745,7 +747,8 @@ describe('Gletschertal im Kessel (Eis-Welt)', () => {
     if (loop.length < 200 || loop.length > 380) wrong.push(`${loop.length} Felder`);
     const bed = w.homes.eis.bed;
     const far = ([x, y]: readonly [number, number]) => Math.hypot(x - bed[0], y - bed[1]);
-    if (far(loop[0]!) > 34) wrong.push(`Halt ${far(loop[0]!).toFixed(0)} Felder vom Bett`);
+    // höchstens `HALT_FAR` (bis #197 H1 34: in Seed 108 hält die runde Runde ihren Halt 34,2 Felder vom Bett)
+    if (far(loop[0]!) > HALT_FAR) wrong.push(`Halt ${far(loop[0]!).toFixed(0)} Felder vom Bett`);
     if (w.cell(...loop[0]!).stop !== 'raupe') wrong.push('Halt ohne Markierung');
     const kept = ['snowheap', 'crystal', 'fishcrate', 'icicle'];
     const spots = new Set(w.spotsOf('eis').map(keyOf));

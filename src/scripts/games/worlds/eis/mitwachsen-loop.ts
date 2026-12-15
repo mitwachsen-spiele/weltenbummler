@@ -1,11 +1,13 @@
 // Die Runde der Schneeraupe im Gletschertal (Issue 54) – rein und deterministisch: eine geschlossene Strecke nördlich
 // vom Schneebett, einmal um das Tal. Sie wird je Tal gesucht, nach allem Gewürfelten und nach dem Rodelberg
-// (mitwachsen-kessel.ts): von Punkt zu Punkt einer Ellipse der günstigste Weg über erlaubte Felder. Es weichen nur
+// (mitwachsen-kessel.ts): seit #197 H1 zuerst rund um eine Ellipse (mitwachsen-loop-round.ts), sonst wie bis dahin von
+// Punkt zu Punkt einer Ellipse der günstigste Weg über erlaubte Felder, danach geglättet. Es weichen nur
 // Tannen, Eisblöcke und Schneewehen; umfahren werden Seen, Eisberg, Rodelberg, Rutschspur, Wiese, Plattformen, die
 // Strecke des Schlittens und alles, was nie weicht (Schneehaufen, Kristalle, Fischkisten, Eiszapfen, samt einem Feld
 // Abstand). Die Runde berührt sich nirgends selbst: Jedes ihrer Felder grenzt an genau zwei andere. Gelingt das in einem
 // Tal nicht, gibt es dort keine Runde und keine Schneeraupe. Ihr Halt (das erste Feld, dem Bett am nächsten) trägt
 // `Cell.stop` `'raupe'`, alle Felder `Cell.ride` `'raupe'`: Daraus findet das Fahrzeug die Runde wieder (`loopOf`).
+// Neben ihr weichen Tannen (`clearBeside`) und ebnet sich der Schnee (mitwachsen-loop-level.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Schneeraupe“)
 
 import type { Point } from '../../../../data/games/mitwachsen';
@@ -14,7 +16,11 @@ import type { Cell } from '../../mitwachsen-cell';
 import type { World } from '../../mitwachsen-world';
 import { fromKey } from '../../../../lib/games/chunks';
 import { key } from './mitwachsen-flood';
+import { levelBeside } from './mitwachsen-loop-level';
+import { KEEP_WIDE, SHAPES, roundLoop, simple, smoothLoop, type Ok, type Roomy } from './mitwachsen-loop-round';
 import { blocked, cheapest, cleared } from './mitwachsen-sled-ground';
+
+export { simple } from './mitwachsen-loop-round';
 
 /** Kennung der Schneeraupe (`RIDES`) */
 export const CAT = 'raupe';
@@ -53,29 +59,20 @@ export function ringOf(at: (u: number, v: number) => Point): Point[] {
   });
 }
 
-/** Schließt sich `path` zu einer Runde, die sich nirgends berührt? Jedes Feld grenzt an genau seinen Vorgänger und Nachfolger */
-export function simple(path: readonly Point[]): boolean {
-  const on = new Set(path.map((p) => key(...p)));
-  if (on.size !== path.length || path.length < 8) return false;
-  return path.every(([x, y], i) => {
-    const next = path[(i + 1) % path.length]!;
-    const touch = SIDES.filter(([dx, dy]) => on.has(key(x + dx, y + dy))).length;
-    return touch === 2 && Math.abs(next[0] - x) + Math.abs(next[1] - y) === 1;
-  });
-}
-
 /**
- * Die Runde in die Karte bauen (`map`): durch die Punkte `ring` der Reihe nach (der erste ist der Halt), nur über
- * Felder aus `wild` (wo das Tal nichts frei hält), nie über `shut` (Rodelberg, Strecke und Platz des Schlittens).
+ * Die Runde in die Karte bauen (`map`): zuerst rund (`roundLoop`, #197 H1), sonst durch die Punkte `ring` der Reihe nach
+ * (der erste ist der Halt), je nur über Felder aus `wild` (wo das Tal nichts frei hält), nie über `shut` (Rodelberg,
+ * Strecke und Platz des Schlittens). `at`: Feld für eine Lage (quer, längs) von der Mitte des Tals (wie bei `ringOf`).
  * Liefert die Felder der Runde als "x,y" (dort wohnt kein Tier); leer, wenn keine Runde Platz findet (dann bleibt
  * alles, wie es war)
  */
 export function buildLoop(
-  ring: readonly Point[],
+  at: (u: number, v: number) => Point,
   wild: readonly { x: number; y: number }[],
   map: Map<string, Cell>,
   shut: ReadonlySet<string>,
 ): ReadonlySet<string> {
+  const ring = ringOf(at);
   const open = new Set(wild.map(({ x, y }) => key(x, y)));
   const known = new Map<string, boolean>(); // je Feld einmal fragen: Die Suche fragt jedes viele Male
   const ok = (x: number, y: number) => {
@@ -90,12 +87,88 @@ export function buildLoop(
       for (let dx = -1; dx <= 1; dx++) if (kept(map.get(key(x + dx, y + dy)))) return false;
     return true;
   };
-  /** Erlaubt samt allen Feldern bis `CAT_LOOP.room` ringsum: Dort gerät die Runde in keine Sackgasse (etwa am Ufer eines Sees) */
-  const roomy = (x: number, y: number) => {
-    const r = CAT_LOOP.room;
+  const apart = (far: number, wide: number) => apartOf(ok, map, shut, far, wide);
+  /** Erlaubt samt allen Feldern bis `r` ringsum: Dort gerät die Runde in keine Sackgasse (etwa am Ufer eines Sees) */
+  const roomy = (x: number, y: number, r: number = CAT_LOOP.room) => {
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (!ok(x + dx, y + dy)) return false;
     return true;
   };
+  const heights = new Map<string, number>();
+  const height = (x: number, y: number) => {
+    const k = key(x, y);
+    let h = heights.get(k);
+    if (h === undefined) heights.set(k, (h = cleared(map.get(k)!).h));
+    return h;
+  };
+  // erst mit viel Abstand, dann mit weniger; je jede Ellipse; sonst von Punkt zu Punkt, wie ein Gummiband geglättet
+  let path: Point[] | undefined;
+  const tiers = [
+    apart(KEEP_WIDE, KEEP_WIDE),
+    apart(KEEP_WIDE, 1),
+    apart(KEEP_WIDE, 0),
+    apart(1, KEEP_WIDE),
+    apart(1, 1),
+    ok,
+  ];
+  for (const may of tiers) for (const shape of SHAPES) path ??= roundLoop(at, may, height, shape);
+  if (!path) {
+    const raw = stairLoop(ring, ok, roomy, map, height);
+    path = raw && (smoothLoop(raw, ok, roomy, height) ?? raw);
+  }
+  if (!path || !simple(path)) return new Set();
+  for (const [x, y] of path) {
+    const was = map.get(key(x, y))!;
+    // weicht eine Tanne, weichen auch ihre Schneewehen im Lee (rechts daneben)
+    if (was.tree === 'snowpine')
+      for (const lee of [1, 2]) {
+        const n = map.get(key(x + lee, y));
+        if (n?.deco === 'snowdrift') map.set(key(x + lee, y), { ...n, deco: null });
+      }
+    map.set(key(x, y), { ...cleared(was), deco: null, solid: false, tree: undefined, ride: CAT });
+  }
+  clearBeside(path, map, (k) => open.has(k) && !shut.has(k));
+  levelBeside(path, map, (k) => open.has(k) && !shut.has(k));
+  map.set(key(...path[0]!), { ...map.get(key(...path[0]!))!, stop: CAT });
+  return new Set(path.map((p) => key(...p)));
+}
+
+/**
+ * Darf die runde Linie über (x, y) (#197 H1)? Wo `ok` es erlaubt und bis `far` Felder (Schachbrett) nichts, was nie
+ * weicht, und bis `wide` Felder weder Rodelberg, Strecke und Platz des Schlittens (`shut`) noch eine andere Spur oder
+ * die Rutschspur: So legt sie sich in weitem Bogen darum, und ihr Bogen muss nicht über deren Ecken
+ */
+function apartOf(ok: Ok, map: ReadonlyMap<string, Cell>, shut: ReadonlySet<string>, far: number, wide: number): Ok {
+  const known = new Map<string, boolean>();
+  const near = (x: number, y: number) => {
+    for (let dy = -KEEP_WIDE; dy <= KEEP_WIDE; dy++)
+      for (let dx = -KEEP_WIDE; dx <= KEEP_WIDE; dx++) {
+        const n = key(x + dx, y + dy);
+        const d = Math.max(Math.abs(dx), Math.abs(dy));
+        const c = map.get(n);
+        if ((d <= far && kept(c)) || (d <= wide && (shut.has(n) || !!c?.ride || !!c?.slide))) return true;
+      }
+    return false;
+  };
+  return (x, y) => {
+    const k = key(x, y);
+    let is = known.get(k);
+    if (is === undefined) known.set(k, (is = ok(x, y) && !near(x, y)));
+    return is;
+  };
+}
+
+/**
+ * Die Runde von Punkt zu Punkt der Ellipse (`ring`, bis #197 H1 die einzige Art): jeder Punkt auf das nächste erlaubte
+ * Feld mit Platz ringsum (`roomy`), dazwischen der günstigste Weg; ein Feld neben schon gelegter Runde ist für die
+ * nächsten Stücke gesperrt (sie berührt sich nie). Undefined ohne Platz
+ */
+function stairLoop(
+  ring: readonly Point[],
+  ok: Ok,
+  roomy: Roomy,
+  map: Map<string, Cell>,
+  height: (x: number, y: number) => number,
+): Point[] | undefined {
   // jeder Punkt der Ellipse auf das nächste erlaubte Feld mit Platz ringsum
   const nearest = ([rx, ry]: Point): Point | undefined => {
     let best: { p: Point; d: number } | undefined;
@@ -106,17 +179,8 @@ export function buildLoop(
       }
     return best?.p;
   };
-  const roomyNear = (p: Point) => !!nearest(p);
   const stops = ring.map(nearest).filter((p): p is Point => !!p); // ohne Platz (etwa mitten im See) fällt ein Punkt weg
-  if (stops.length < CAT_LOOP.points - 3 || !ring[0] || !roomyNear(ring[0])) return new Set(); // zu wenig Platz, oder keiner am Halt
-  const heights = new Map<string, number>();
-  const height = (x: number, y: number) => {
-    const k = key(x, y);
-    let h = heights.get(k);
-    if (h === undefined) heights.set(k, (h = cleared(map.get(k)!).h));
-    return h;
-  };
-  // von Punkt zu Punkt; ein Feld neben schon gelegter Runde ist für die nächsten Stücke gesperrt (sie berührt sich nie):
+  if (stops.length < CAT_LOOP.points - 3 || !ring[0] || !nearest(ring[0])) return undefined; // zu wenig Platz, oder keiner am Halt
   // Nur neben dem Feld, von dem das Stück ausgeht, und zuletzt neben dem Halt darf es liegen
   const on = new Set<string>();
   const path: Point[] = [];
@@ -134,26 +198,13 @@ export function buildLoop(
       );
     };
     const piece = cheapest(from, to, no, map, height);
-    if (!piece) return new Set();
+    if (!piece) return undefined;
     for (const p of piece.slice(0, -1)) {
       path.push(p);
       on.add(key(...p));
     }
   }
-  if (!simple(path)) return new Set();
-  for (const [x, y] of path) {
-    const was = map.get(key(x, y))!;
-    // weicht eine Tanne, weichen auch ihre Schneewehen im Lee (rechts daneben)
-    if (was.tree === 'snowpine')
-      for (const lee of [1, 2]) {
-        const n = map.get(key(x + lee, y));
-        if (n?.deco === 'snowdrift') map.set(key(x + lee, y), { ...n, deco: null });
-      }
-    map.set(key(x, y), { ...cleared(was), deco: null, solid: false, tree: undefined, ride: CAT });
-  }
-  clearBeside(path, map, (k) => open.has(k) && !shut.has(k));
-  map.set(key(...path[0]!), { ...map.get(key(...path[0]!))!, stop: CAT });
-  return new Set(path.map((p) => key(...p)));
+  return path;
 }
 
 /**
