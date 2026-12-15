@@ -6803,15 +6803,22 @@ test('Spiel: Glitzi liegt am Bett und wacht auf, ohne Fehler', { tag: '@3d' }, a
 // `PACK_WAIT_MS` (4 s); kam das Paket der Eis-Welt auf einem ausgelasteten Rechner später, wachte die Figur still auf der
 // Lichtung auf statt am Bett aus `&bett=eis`, und „Glitzi liegt am Bett“ scheiterte. Hier läuft die Frist sofort ab
 // (setTimeout mit `PACK_WAIT_MS` feuert gleich), und das Paket hängt im Netz, bis der Test es freigibt: Gestartet wird
-// trotzdem erst mit ihm, am Bett der Eis-Welt, Glitzi daneben. Ohne Uhrzeit, ohne Zahl von Bildern
+// trotzdem erst mit ihm, am Bett der Eis-Welt, Glitzi daneben. Ohne Uhrzeit, ohne Zahl von Bildern. Gekürzt wird nur der
+// erste solche Aufruf, solange das Spiel noch nicht `ready` ist (die Frist des Starts); andere Uhren mit derselben Dauer
+// (z. B. `ARMED_MS`, `RAZE_MS`) laufen unverändert
 test('Spiel: Entwickler-Schalter wartet auf seine Pakete, auch länger als die Frist des Starts, ohne Fehler', async ({
   page,
 }) => {
   const errors = watchErrors(page);
   await page.addInitScript((wait) => {
     const real = window.setTimeout.bind(window);
-    window.setTimeout = ((fn: TimerHandler, ms?: number, ...rest: unknown[]) =>
-      real(fn, ms === wait ? 0 : ms, ...rest)) as typeof window.setTimeout;
+    let cut = false;
+    const starting = () => !document.querySelector('larmic-mitwachsen')?.classList.contains('ready');
+    window.setTimeout = ((fn: TimerHandler, ms?: number, ...rest: unknown[]) => {
+      const hit = !cut && ms === wait && starting();
+      if (hit) cut = true;
+      return real(fn, hit ? 0 : ms, ...rest);
+    }) as typeof window.setTimeout;
   }, PACK_WAIT_MS);
   let asked = false;
   let release = () => {};

@@ -1721,12 +1721,12 @@ Nicht die Ursache:
 - **Seeds:** Der Ablauf des Tests als Regeln nachgespielt (Figur am Eisbett, aufwachen, fünf Takte, Glitzi liegt höchstens 4 Felder vom Bett in der Eis-Welt, Nachbarfeld wie im Test, hineinlaufen, Stufe `bereit`) ist für die Seeds 1–300 grün (mit #81 schon 1000 Seeds für den Start).
 - **Pipeline:** In 294 Läufen von „Build und Deploy“ auf GitHub war der Test nie rot und nie wackelig (keine Warnung „Wackeliger Test“ aus `scripts/flaky-summary.ts`).
 
-Die Meldung von damals („30 s auf die Spielfläche gewartet“) ließ sich nicht nachstellen: Damals waren Testfrist und `SETTLE_MS` gleich lang (30 s), wo die Zeit ablief, sagte also nichts über die Ursache. Kommt so ein Hänger wieder, schreibt seit #81 jeder rote Spiel-Test den Block `DIAGNOSE` ins Log.
+Die Meldung von damals („30 s auf die Spielfläche gewartet“) ließ sich nicht nachstellen: Damals waren Testfrist und `SETTLE_MS` gleich lang (30 s), wo die Zeit ablief, sagte also nichts über die Ursache. Die gefundene Ursache ist ein echtes Rennen, das diesen Test wackeln lässt, aber sie scheitert schnell an der Lage von Figur und Glitzi, nicht mit 30 s Warten: **Der gemeldete Hänger ist damit nicht erklärt und nicht behoben**, er bleibt offen in #199. Kommt so ein Hänger wieder, schreibt seit #81 jeder rote Spiel-Test den Block `DIAGNOSE` ins Log (Seed, Pakete, offene Anfragen), ein roter Lauf von `gates:ci` legt seine Fehlerdateien unter `.ci-fails/<Zeit>/` ab.
 
 #### Was gebaut ist
 
 - `Packs.wait` nimmt `Infinity` als Frist: dann ohne Zeitgrenze, bis jedes nötige Paket da ist oder scheiterte (ein gescheitertes erfüllt `want` wie bisher, es hängt also nichts). `setTimeout` kennt kein Unendlich (es feuerte sofort), darum ohne Rennen gegen eine Uhr.
-- `openWorld` (`larmic-mitwachsen.ts`) wartet mit dem Entwickler-Schalter ohne Frist. Das Kind wartet wie bisher höchstens `PACK_WAIT_MS`; am Spiel des Kindes ändert sich nichts.
+- `openWorld` (`larmic-mitwachsen.ts`) wartet mit dem Entwickler-Schalter ohne Frist. Das Kind wartet wie bisher höchstens `PACK_WAIT_MS`; am Spiel des Kindes ändert sich nichts. Preis: Hängt mit dem Entwickler-Schalter ein Paket im Netz (ohne zu scheitern), wartet der Start ohne Grenze, ein Browser-Test liefe dann in seine Frist; `DIAGNOSE` zeigt dann die offene Anfrage des Pakets. Lieber das als still etwas anderes zeigen, als der Schalter verspricht.
 - Der Test aus dem Issue bleibt unverändert, mit derselben Frist.
 
 #### Gemessen (2 CPUs, `taskset`, zwei Dauerschleifen `yes` auf denselben Kernen, `CI=1`, ohne Wiederholung)
@@ -1746,7 +1746,7 @@ Keine.
 #### Tests
 
 - `mitwachsen-packs.test.ts`: „ohne Frist (Infinity, Entwickler-Schalter): wartet über PACK_WAIT_MS hinaus, bis das Paket da ist“, „ohne Frist hängt nichts, wenn das Paket scheitert“ (ohne die Behebung rot).
-- Browser-Test „Spiel: Entwickler-Schalter wartet auf seine Pakete, auch länger als die Frist des Starts, ohne Fehler“ (2D): Die Frist läuft sofort ab (`setTimeout` mit `PACK_WAIT_MS` feuert gleich), das Paket der Eis-Welt hängt im Netz, bis der Test es freigibt; die Figur wacht trotzdem am Eisbett auf, Glitzi liegt daneben. Ohne Uhrzeit und ohne Zahl von Bildern.
+- Browser-Test „Spiel: Entwickler-Schalter wartet auf seine Pakete, auch länger als die Frist des Starts, ohne Fehler“ (2D): Die Frist läuft sofort ab (der erste `setTimeout` mit `PACK_WAIT_MS`, bevor das Spiel `ready` ist, feuert gleich; andere Uhren mit 4 s wie `ARMED_MS` oder `RAZE_MS` bleiben unverändert), das Paket der Eis-Welt hängt im Netz, bis der Test es freigibt; die Figur wacht trotzdem am Eisbett auf, Glitzi liegt daneben. Ohne Uhrzeit und ohne Zahl von Bildern.
 
 #### Alte Spielstände
 
@@ -1754,5 +1754,5 @@ Nicht betroffen: Nur der Start mit Entwickler-Schalter wartet anders, und der sp
 
 #### Offen
 
-- Die Meldung „30 s auf die Spielfläche“ vom 30.11.2026 ist nicht nachgestellt; die gefundene Ursache scheitert schnell an der Lage von Figur und Glitzi. Kommt ein Hänger wieder, zeigt `DIAGNOSE` Seed, Pakete und offene Anfragen.
-- Andere Browser-Tests wackeln in der Pipeline (Warnungen „Wackeliger Test“ in den 294 Läufen: „Seilzug hinauf auf die Krone“, „die acht Feuerwesen der Lava-Welt“, „Traktor fährt vom Bett über die Baumscheibe ins Waldbett“, „Rand der Wald-Welt“, „Glitzi fliegt aus der Grotte bis zum Wolkenbett“); nicht Teil von #68.
+- #199: Die Meldung „30 s auf die Spielfläche“ vom 30.11.2026 ist nicht nachgestellt und nicht erklärt; die gefundene Ursache scheitert schnell an der Lage von Figur und Glitzi. #68 wird mit diesem Punkt als offen geschlossen. Kommt ein Hänger wieder, zeigt `DIAGNOSE` Seed, Pakete und offene Anfragen (bei `gates:ci` dazu `.ci-fails/<Zeit>/`).
+- #199: Andere Browser-Tests wackeln in der Pipeline (84 Warnungen „Wackeliger Test“ in den 294 Läufen, am häufigsten „die acht Feuerwesen der Lava-Welt“, „Seilzug hinauf auf die Krone“, „Traktor fährt vom Bett über die Baumscheibe ins Waldbett“, „Rand der Wald-Welt“, „Glitzi fliegt aus der Grotte bis zum Wolkenbett“; Liste mit Läufen im Issue); nicht Teil von #68.
