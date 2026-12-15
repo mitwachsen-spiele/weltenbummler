@@ -383,7 +383,10 @@ class LarmicMitwachsen extends HTMLElement {
     const saved = savedOrNew(this.store, id);
     const p = progressFrom(saved);
     this.opening = saved.id;
-    await this.packs.wait({ ...p, at: [p.position] }, gatePlaces(saved.seed));
+    // Mit dem Entwickler-Schalter ohne Frist: Er spielt vor, was nur mit den Paketen geht (`&bett=eis`: Aufwachen am
+    // Bett der Eis-Welt), und hielte sonst auf einem ausgelasteten Rechner nach `PACK_WAIT_MS` still etwas anderes vor
+    // (#68). Das Kind wartet nie länger als `PACK_WAIT_MS`
+    await this.packs.wait({ ...p, at: [p.position] }, gatePlaces(saved.seed), this.dev ? Infinity : undefined);
     if (this.opening !== saved.id) return; // inzwischen wurde eine andere Welt geöffnet
     this.saved = { ...saved, visits: saved.visits + 1 };
     if (!this.dev) saveWorld(this.store, this.saved);

@@ -94,6 +94,38 @@ describe('Welt-Pakete laden (Packs)', () => {
       expect(packs.loaded).toEqual([]);
     });
 
+    it('ohne Frist (Infinity, Entwickler-Schalter): wartet über PACK_WAIT_MS hinaus, bis das Paket da ist (#68)', async () => {
+      vi.useFakeTimers();
+      let arrive: (pack: LoadedPack) => void = () => {};
+      const packs = new Packs(
+        () => {},
+        () => new Promise<LoadedPack>((done) => (arrive = done)), // Netz langsam
+        ['eis'],
+      );
+      let done = false;
+      void packs.wait(open, gates, Infinity).then(() => (done = true));
+      await vi.advanceTimersByTimeAsync(PACK_WAIT_MS * 10);
+      expect(done).toBe(false);
+      arrive(pack);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(done).toBe(true);
+      expect(packs.get('eis')).toBe(pack);
+    });
+
+    it('ohne Frist hängt nichts, wenn das Paket scheitert: Der Start geht ohne es los (#68)', async () => {
+      vi.useFakeTimers();
+      const packs = new Packs(
+        () => {},
+        () => Promise.reject(new Error('Netz kaputt')),
+        ['eis'],
+      );
+      let done = false;
+      void packs.wait(open, gates, Infinity).then(() => (done = true));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(done).toBe(true);
+      expect(packs.loaded).toEqual([]);
+    });
+
     it('ein geändertes waitMs gilt (der Browser-Test setzt es hoch, die Pipeline ist langsam)', async () => {
       vi.useFakeTimers();
       const packs = hangs();

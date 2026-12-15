@@ -14,6 +14,7 @@ import { BLOCK, SHOWER, kindOf } from '../src/scripts/games/mitwachsen-weather';
 import { hash } from '../src/lib/games/rng';
 import { WETTER } from '../src/scripts/games/worlds/wald/mitwachsen-wald-wetter';
 import { WALD_COLORS } from '../src/data/games/worlds/wald/mitwachsen-wald';
+import { PACK_WAIT_MS } from '../src/scripts/games/mitwachsen-packs';
 import {
   FRAME_MS,
   type RidePose,
@@ -6793,6 +6794,58 @@ test('Spiel: Glitzi liegt am Bett und wacht auf, ohne Fehler', { tag: '@3d' }, a
     return { stage: fahrt?.wolken?.stage, nap: !!el.state.animals.find((a) => a.id === 'wolken:drache')?.nap };
   });
   expect(woke).toEqual({ stage: 'bereit', nap: false });
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+// #68: Der Entwickler-Schalter wartet beim Start ohne Frist auf seine Pakete. Vorher wartete er wie das Kind höchstens
+// `PACK_WAIT_MS` (4 s); kam das Paket der Eis-Welt auf einem ausgelasteten Rechner später, wachte die Figur still auf der
+// Lichtung auf statt am Bett aus `&bett=eis`, und „Glitzi liegt am Bett“ scheiterte. Hier läuft die Frist sofort ab
+// (setTimeout mit `PACK_WAIT_MS` feuert gleich), und das Paket hängt im Netz, bis der Test es freigibt: Gestartet wird
+// trotzdem erst mit ihm, am Bett der Eis-Welt, Glitzi daneben. Ohne Uhrzeit, ohne Zahl von Bildern
+test('Spiel: Entwickler-Schalter wartet auf seine Pakete, auch länger als die Frist des Starts, ohne Fehler', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await page.addInitScript((wait) => {
+    const real = window.setTimeout.bind(window);
+    window.setTimeout = ((fn: TimerHandler, ms?: number, ...rest: unknown[]) =>
+      real(fn, ms === wait ? 0 : ms, ...rest)) as typeof window.setTimeout;
+  }, PACK_WAIT_MS);
+  let asked = false;
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route(/\/welt-eis\.[\w-]+\.js$/, async (route) => {
+    asked = true;
+    await held;
+    await route.continue();
+  });
+  const opened = openGame(page, { clock: true, dev: 'wolken&drache=1&bett=eis' });
+  await expect.poll(() => asked).toBe(true);
+  release();
+  const game = await opened;
+  type Game = {
+    world: { realm(x: number, y: number): string; homes: Record<string, { bed: [number, number] }> };
+    state: { player: { x: number; y: number }; animals: { id: string; x: number; y: number; nap?: boolean }[] };
+    apply(cmd: { type: 'move'; dir: string }): void;
+  };
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  const where = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const d = el.state.animals.find((a) => a.id === 'wolken:drache');
+    const bed = el.world.homes.eis!.bed;
+    return {
+      figure: el.world.realm(el.state.player.x, el.state.player.y),
+      glitzi: d && {
+        realm: el.world.realm(d.x, d.y),
+        nap: !!d.nap,
+        near: Math.max(Math.abs(d.x - bed[0]), Math.abs(d.y - bed[1])) <= 4,
+      },
+    };
+  });
+  expect(where).toEqual({ figure: 'eis', glitzi: { realm: 'eis', nap: true, near: true } });
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
   expect(errors).toEqual([]);
