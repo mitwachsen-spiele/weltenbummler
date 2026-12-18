@@ -1235,7 +1235,7 @@ Zweig `feat/175-d-2` (auf `feat/175-d-1`). Regeln in der Spezifikation, Abschnit
 #### Durchsicht: jeder Seed behält sein Gleis (14.12.2026)
 
 - Gemessen über Seeds 1–900, vorher (`c495428`) und nachher, je mit allen Paketen wie im Spiel und mit Grotte und Bahn allein (wie die Tests), Ausbau 2: Vorher wie nachher haben dieselben 888 Seeds eine Linie, jede mit dem Teil durch die Grotte bis Bahnhof Fledermaus. Ohne Gleis waren schon vorher 12 Seeds (33, 360, 365, 367, 394, 446, 483, 518, 695, 771, 822, 898: kein Platz für Bahnhof Bär, offene Frage an den Vater in `docs/todo.md`). Nur Seed 589 verlor sein Gleis: Sein Bogen berührte sich selbst. Neu ist darum ein letzter Durchgang (`tidy`, auf der Lichtung und in der Grotte): Berührt sich der Bogen, wird er dort schmaler bis auf die Treppe, statt nicht zu passen. Er läuft nur, wenn alle anderen scheitern, alle übrigen Welten bleiben also, wie sie waren. Seed 589 hat damit wieder sein Gleis (engster Bogen 0,35 Felder).
-- Weiter Bogen (mindestens `LINE.bend` 0,9 Felder) in 845 Seeds. In 43 Seeds passt die Trasse nur mit engem Bogen (0,34–0,35 Felder), in 36 davon auf der Lichtung (25, 35, 39, 48, 68, 71, 100, 161, 187, 192, 215, 230, 239, 250, 295, 322, 391, 415, 451, 454, 553, 589, 616, 639, 645, 654, 662, 666, 673, 719, 768, 812, 838, 842, 853, 892), in 7 nur in der Grotte (63, 312, 470, 488, 566, 739, 829). Dort dreht der Zug je Bild bis 0,22–0,28 statt höchstens 0,10 (Guard-Grenze 0,12; der Guard prüft nur Seeds 1–20 und die Regressions-Seeds, die alle weit sind). Ein tieferes Langsamer nur an diesen Stellen (ausprobiert, je Stelle nach ihrem Halbmesser) brachte 0,13–0,16, machte die Fahrten dort aber 10–25 s länger, darum nicht übernommen. Offen in `docs/todo.md`.
+- Weiter Bogen (mindestens `LINE.bend` 0,9 Felder) in 845 Seeds. In 43 Seeds passt die Trasse nur mit engem Bogen (0,34–0,35 Felder), in 36 davon auf der Lichtung (25, 35, 39, 48, 68, 71, 100, 161, 187, 192, 215, 230, 239, 250, 295, 322, 391, 415, 451, 454, 553, 589, 616, 639, 645, 654, 662, 666, 673, 719, 768, 812, 838, 842, 853, 892), in 7 nur in der Grotte (63, 312, 470, 488, 566, 739, 829). Dort dreht der Zug je Bild bis 0,22–0,28 statt höchstens 0,10 (Guard-Grenze 0,12; der Guard prüft nur Seeds 1–20 und die Regressions-Seeds, die alle weit sind). Ein tieferes Langsamer nur an diesen Stellen (ausprobiert, je Stelle nach ihrem Halbmesser) brachte 0,13–0,16, machte die Fahrten dort aber 10–25 s länger, darum nicht übernommen. Seit #197 H2 (unten, Aufgabe H2) sind alle 43 ab 2,79 Felder weit.
 - Test: `worlds/bahn/mitwachsen-line-seeds-1.test.ts` bis `-3` über Seeds 1–900, reihum auf die drei Dateien verteilt, in Abschnitten zu 30 (tiefer Lauf, im Container mit einem Worker zusammen 346 s, je Datei 116 s in einem eigenen Teil des tiefen Laufs: am Stück in einer Datei riss sie auf dem Runner die 8 min von Teil 6; sonst Seeds 1, 33, 589 und die Regressions-Seeds): jede Welt mit Linie bis zum Prellbock und bis Bahnhof Fledermaus, außer den 12 ohne Gleis, kein Bogen enger als 0,3 Felder.
 - Regeln und Bild auf demselben Bogen: Die Regeln fuhren auf einem eigenen, rückwärts neu gerundeten Bogen (`back`), das Bild zeichnet auf `curve`. Jetzt ist `back` genau `curve` vom anderen Ende her (`reversePath` in `src/lib/games/curve.ts`, nicht neu gerundet). Geprüft in `mitwachsen-train.test.ts` (die eingetragene Strecke fährt auf `back`) und in `bendFaults` je Seed (Punkt für Punkt höchstens 0,001 Felder auseinander).
 - Gerade in der Grotte: `bendFaults` prüft jetzt auch die Tür und den Gang bis vor seine erste Ecke und das Gleis am Bahnsteig von Bahnhof Fledermaus (genau durch die Mitten), und dass jedes Feld dieses Gleises den Bahnsteig neben sich hat.
@@ -1851,3 +1851,53 @@ Keine Frist angehoben, kein Test gekürzt, an den Teilen der Pipeline nichts ver
 **Tests nach der Prüfung:** `mitwachsen-loop-round.test.ts` (runde Linie, See, Stufen, `steadiest`, `closeLine`, `levelBeside`, „die Runde der Schneeraupe ist rund“), `mitwachsen-apron-sled.test.ts` (`clearSledLane` auf einer erfundenen Karte: Platz eben, Tor, Turm, Felsring außerhalb der Bucht und alles daneben bleiben; gespiegelt; Lichtung mit und ohne Paket der Eis-Welt gleich), `mitwachsen-sled-route.test.ts` (je Abschnitt rund; fern von Plattformen, Klangsteinen, Warteplätzen). Die Rundheits-Tests laufen im tiefen Lauf über Seeds 1–40, nicht 1–300 wie gemessen: Eine Welt mit Strecke kostet gut 0,5 s, 300 Seeds je Spur sprengten die Frist von test:deep (lag schon bei 146 von 150 s); dafür laufen die engsten gemessenen Seeds in jedem Lauf mit (Schlitten 253, 232, 156, 168; Raupe 35, 152, 233, 225, 106, 236, 82). Neu gesetzt mit Begründung: Abdrücke der Welten des Kindes (alte Werte im Kommentar), Halt bis 36 Felder vom Bett, Dichte im Gletschertal ab 0,08 (gemessen ab 0,0805 im tiefen Lauf; die erste Fassung setzte 0,075 unter die gemessenen 0,0788, ohne Regel).
 
 Töne: keine neuen. Alte Spielstände: Tal, Runde und Gelände entstehen aus dem Seed; ein alter Stand lädt und sieht die Runde neu gelegt, nichts davon ist gespeichert.
+
+### Aufgabe H2: Gleis der Höhlenbahn rund (18.12.2026)
+
+Wunsch (#197): Gleis der Höhlenbahn mit Mindesthalbmesser etwa 3 Feldern, begründet weniger, nie unter 2, über alle Seeds (auch die 43 von 888 mit 0,34 aus Aufgabe D2); Bahnsteige, Bucht mit Einschnitt und Tunnelportal, Tür und Gang dürfen rücken oder sich drehen.
+
+**Stand: rund** in allen 888 Welten mit Gleis über Seeds 1–900 (engster Halbmesser 2,42, vorher 0,34). Zweig `feat/197-h-2` (auf `feat/197-h-1`, wird auf `main` umgesetzt, sobald H1 gemergt ist).
+
+#### Was gebaut ist
+
+- **Ecken als Viertelkreise** (`cornerLine`, neues Modul `src/lib/games/bend-corner.ts`): Die Treppe der Trassen-Suche wird nicht mehr über viele Felder geglättet (`bendLine`), sondern jede Ecke wird ein Kreisbogen, die Geraden dazwischen bleiben gerade. Jede Ecke so weit, wie die Geraden zu ihren Nachbarn es zulassen (bis zur nächsten Ecke die halbe Gerade, `CORNER_RADII` 6 bis 2,25), wo Felder unter Bogen oder Schwellen nicht frei sind, Schritt für Schritt enger (je Durchgang höchstens ein Schritt je Ecke; vorher übersprang die erste Fassung 3, wenn zwei Stellen klemmten). Nie über die nächste Stufe hinaus (`levelRoom` in `mitwachsen-rail-bend.ts`, ein halbes Feld Abstand `LEVEL_GAP`: Sonst lag eine Rampe schräg unter dem Zug, in Seed 1 fuhr der Wagen 0,16 Felder unter dem Boden). Genau gerade bleiben das Gleis an beiden Bahnsteigen, die feste Strecke vor der Tür (Bucht, Einschnitt, Portal und die drei Felder davor) und Tür und Gang; in der Grotte auch das Feld vor dem Bahnsteig.
+- **Trasse mit Platz für den Bogen** (`TraceRules.round`, `mitwachsen-trace.ts`): An jeder Ecke sind die drei Felder innen frei und so hoch wie das Gleis (`INNER`; ein Viertelkreis von 2 bis 3 Feldern läuft samt Schwellen nur über sie und die Treppe, nachgerechnet im Test); keine Stufe in einer Ecke, keine in den drei Feldern danach, vier ebene Felder davor (`LEVEL`). Zuerst mit 5 Feldern Gerade zwischen zwei Ecken (die Ecken 6 auseinander: zwei Bögen von 3), sonst mit 4 wie bisher. Vom Bahnsteig erst 3 Felder gerade, auf die feste Strecke vor der Tür mindestens 3 Felder gerade zu (`Leg.arrive`).
+- **Fußweg um die Ausfahrt** (`exitOf` in `mitwachsen-line.ts`): Der Fußweg vom Bett zur Torplatte meidet auch die Felder vor dem Ende des Gleises an Bahnhof Bär (4 geradeaus, 2 zu beiden Seiten). Vorher führte er oft dicht um das Ende des Bahnsteigs, das Gleis musste gleich dort rechtwinklig abbiegen; das war die häufigste Ursache der 0,34.
+- **Platz vor der Bucht** (`approachOf`): Neben den 6 Feldern, auf denen das Gleis in die Spur der Bucht einbiegt, weichen Bäume, Büsche und Felsen (3 Felder zu beiden Seiten; nie Tor, Turm, Tafel, Plattform, Torplatte, Klangstein, Hecke des Rands). Seed 794 hatte dort einen Busch, der Bogen der letzten Ecke passte nicht.
+- **Grotte** (Paket der Höhlenwelt): Bahnhof Fledermaus und Toks Platz liegen ein Feld weiter außen und ein Feld weiter hinten (`GROTTE.station` `side` 5 → 6, `out` 10 → 11; `GROTTE.shed` `side` 9 → 10, `out` 11 → 12; der Siebenschläfer zieht mit, [9, 13] → [10, 14]). So liegt die Spur hinter dem Bahnsteig 6 Felder neben der Spur u +2 aus dem Gang, das Gleis schwingt in zwei Bögen von je 3 Feldern hinüber, 2 Felder an der letzten Kristall-Lampe vorbei; die Spur, die die Grotte für das Gleis frei hält (`corridorAt`), umfasst diesen Schwung (`swingOff`, 1,5 Felder zu beiden Seiten der Mittellinie). Vom Höhlenbett bleibt der Bahnhof 12 bis 16 Schritte. In der Grotte sucht die Trasse zuerst rund mit 3, dann 2 Feldern gerader Einfahrt vor dem Bahnsteig.
+- **Alles Bisherige bleibt dahinter:** Passt rund nichts, legt das Paket wie vorher (weiter Bogen, dann enger, zuletzt `tidy`), so verliert keine Welt ihr Gleis. Über Seeds 1–900 braucht das keine Welt mehr.
+- Ausgelagert: Raster der Suche (`gridAround`, `joined`) nach `mitwachsen-line-grid.ts` (ESLint: höchstens 400 Zeilen je Datei).
+
+#### Gemessen (Seeds 1–900, Grotte und Bahn ganz gebaut, im Container)
+
+| | vorher (`feat/197-h-1`) | nachher |
+| --- | --- | --- |
+| Welten mit Gleis | 888 (ohne: 33, 360, 365, 367, 394, 446, 483, 518, 695, 771, 822, 898) | dieselben 888 |
+| engster Halbmesser | 0,34 (Seed 35) | 2,42 (Seed 94), 2,43 (Seed 571) |
+| unter 2 | 888 von 888 | 0 |
+| unter 2,7 | 888 | 2 (94, 571) |
+| Median | 0,98 | 2,86 |
+| Lichtung: am engsten / Median | 0,34 / 1,01 | 2,81 / 2,87 |
+| Grotte: am engsten / Median | 0,35 / 0,99 | 2,42 / 2,88 |
+| Felder bis zum Prellbock / in der Grotte (Median) | 89 / 52 | 90 / 54 (je Welt −26 bis +28, im Mittel +0,8 bzw. +1,3) |
+| Welt bauen, Median / p90 / Höchstwert (ms) | 325 / 524 / 3055 | 323 / 412 / 2644 |
+
+Ein Viertelkreis von 3 Feldern misst `tightest` (je 0,4 Felder aus den Punkten der Mittellinie je Achtel Feld) mit 2,79 bis 2,9; darum liegen fast alle Welten knapp unter `ROUND` 3. In Seed 94 und 571 liegen in der Grotte zwei Ecken nur 5 Felder auseinander (Bögen von 2,5). Die 43 Seeds mit 0,34 aus D2 sind alle ab 2,79. Die Zeiten liefen neben einem anderen Agenten im Container; vorher und nachher gleich gegen gleich nur ungefähr (die Suche ist eher schneller: Rund passt meist beim ersten Platz, vorher folgten oft weitere Versuche).
+
+Der Guard führt das Gleis nicht mehr in `NOT_ROUND_YET` (Grenze 0,84), sondern in `NARROW` (begründet `ROUND_NARROW`: Ecken nur 5 Felder auseinander zwischen Gang, Wänden und Bahnsteig).
+
+#### Fahren
+
+Der Bogen ist im Mittel kaum länger, der Zug bremst seltener (keine Ecken unter 2 mehr). Die Prüfung „nie schneller als das Tempo“ (`pace` in `mitwachsen-line.test.ts`) verglich die Summe von `seen` mit dem ganzen Bogen; die Strecke beginnt und endet aber `SEAT` Felder vor den Enden des Gleises, bis dahin glich das Bremsen in den engen Ecken den Rest aus. Jetzt je Feld gegen das Stück des Bogens unter der Strecke (Seeds 186, 571, 2026 scheiterten nur daran). Glitzi und die Regeln der Fahrten (#175, #187: Entscheidung A, Guard 0,12, Einfahrt) bleiben; der Guard prüft die Fahrt weiter Bild für Bild.
+
+#### Töne
+
+Keine neuen: H2 legt nur Gleis, Grotte und Gelände anders.
+
+#### Tests
+
+`bend-corner.test.ts` (Wegpunkte, weite Bögen, zwei Bögen von 3 bei 6 Feldern Abstand, je Durchgang ein Schritt, nie unter dem letzten, feste Ecken, `cap`), `mitwachsen-trace.test.ts` (Viertelkreis von 2 bis 3 nur über Treppe und `INNER`, keine Ecke neben einem zu Feld innen, Ecken 6 auseinander, ebene Felder um die Ecken, `Leg.arrive`), `mitwachsen-line-seeds-1` bis `-3` (über Seeds 1–900 im tiefen Lauf kein Bogen unter `ROUND_NARROW`, vorher 0,3; Seeds 94 und 571 in jedem Lauf), `mitwachsen-grotte.test.ts` (die frei gehaltene Spur umfasst beide Bögen, die letzte Lampe bleibt draußen), Guard (`NARROW.hoehle`). Neu gesetzt mit Begründung: Abdrücke der Welten des Kindes in `mitwachsen-wald-live`, `-lava-live`, `-wolken-live` (alte Werte im Kommentar), die Prüfung des Tempos (oben).
+
+#### Alte Spielstände
+
+Gleis, Bahnhof Bär, Bahnhof Fledermaus, Toks Platz und die Felder ringsum entstehen aus Seed und Ausbau; ein alter Stand lädt und sieht das Gleis rund gelegt, Bahnhof Fledermaus ein Feld weiter. Gespeichert ist davon nichts (Tok und die Fahrt nur als Stufe), es gibt keine Übergabe.
