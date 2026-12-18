@@ -98,8 +98,11 @@ export const RULES: Rule[] = [
       { chunks: /\/welt-hoehle-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-hoehle)\.[\w-]+\.js$/ },
     ],
     // Gemessen 80,4 KB (mit den vier Spielorten, Issue 56: Leuchtpilze, Kristalltürmchen, Zahlen-Kristalle, Echo-Wand;
-    // vorher 73,3 KB): unter 3 % Luft, darum Grenze nach gemessen + 10 %
-    budget: 88.4 * 1024,
+    // vorher 73,3 KB): unter 3 % Luft, darum Grenze nach gemessen + 10 %. #197 Aufgabe H3: Die Grotte plant den runden
+    // Bogen der Grubenbahn (`slantLine` und `roundPath` aus den gemeinsamen Teilen bend-slant und curve, die das Paket
+    // vorher nicht lud) und hält um ihn Platz: 92,9 KB (95 114 Bytes, vorher 85,9 KB) über der Grenze von 88,4 KB,
+    // darum gemessen + 10 %
+    budget: 102.2 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
