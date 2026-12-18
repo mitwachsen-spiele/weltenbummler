@@ -1903,3 +1903,57 @@ Keine neuen: H2 legt nur Gleis, Grotte und Gelände anders.
 #### Alte Spielstände
 
 Gleis, Bahnhof Bär, Bahnhof Fledermaus, Toks Platz und die Felder ringsum entstehen aus Seed und Ausbau; ein alter Stand lädt und sieht das Gleis rund gelegt, Bahnhof Fledermaus ein Feld weiter. Gespeichert ist davon nichts (Tok und die Fahrt nur als Stufe), es gibt keine Übergabe.
+
+### Aufgabe H3: Gleis der Grubenbahn rund (18.12.2026)
+
+Wunsch (#197): Gleis der Grubenbahn mit Mindesthalbmesser etwa 3 Feldern, begründet weniger, nie unter 2, über alle Seeds; der Glitzergang wird dort breiter, wo das Gleis abbiegt; Klingeltore, Halt und Lichter arbeiten weiter (dazu, wenn es sich ergibt, die 6 von 300 Seeds mit zwei Klingeltoren an einem Ende). Danach steht keine Spur mehr in `NOT_ROUND_YET`.
+
+**Stand: rund** in allen 900 Welten über Seeds 1–900 (engster Halbmesser 2,37, vorher unter 1 in fast jeder Welt) und in den 42 `wideSeeds`; je Ende genau ein Klingeltor in jeder Welt. Zweig `feat/197-h-3`, auf `main` nach H2 (#206).
+
+#### Was gebaut ist
+
+- **Schräge Geraden und Bögen** (`slantLine`, neues Modul `src/lib/games/bend-slant.ts`): Die Runde folgt der gewellten Wand der Grotte; ihre Treppe hat neben den wenigen echten Ecken viele Stufen von einem Feld. `cornerLine` (H2) machte aus jeder Stufe eine Ecke, `bendLine` glättet über viele Felder und zieht Kehren zusammen, die schmaler sind als sein Fenster (die Kehre von 4,5 Feldern am hinteren Ende wurde ein Bogen von 0,5, ohne Hindernis). Jetzt werden die Stufen schräge Geraden (Wegpunkte nach Douglas-Peucker, höchstens `SLANT_TOL` 0,75 Felder neben den Mitten der Felder), jeder Wegpunkt wird so weit gerundet, wie die Geraden zu den Nachbarn es zulassen (`roundPath` teilt sie; `laidRadii` rechnet nach, wie eng er wirklich wird). Liegen zwei Knicke zu nah beieinander (eine Stufe zurück), fällt einer weg, wenn die Linie dann höchstens `DROP_TOL` 1,5 Felder neben den Feldern bleibt. Wo Felder unter Bogen oder Schwellen nicht passen, wird der nächste Bogen Schritt für Schritt enger (`SLANT_RADII` 8 bis 2). Versucht wird erst mit 3 Feldern als Untergrenze, dann 2,5, zuletzt 2 (`SLANT_FLOORS`). Feste Stücke bleiben genau auf ihren Feldern.
+- **Plan der Schleife** (`worlds/hoehle/mitwachsen-lane.ts`, Paket der Höhle): Der offene Hinweg liegt 7,5 statt 6 Felder innerhalb des Rands (`GROTTE.grube.leg`; 6 Felder vom Gang wie die Kehre breit sein muss, `TURN_WIDTH`, und weit genug vom Zaun, dass das Gleis schräg über die Stufen laufen kann). Die letzten 8 Reihen vor der Kehre laufen gerade (`LEG_STRAIGHT`, so weit innen wie die engste davon und mindestens 6 Felder vom Gang). Der Gang beginnt 4 Felder vor der Kehre auf diesem geraden Stück (`GATE_BACK`): Das Klingeltor am Eingang steht auf einer Geraden, die Kehre liegt im Gang. Die Grotte plant den Bogen, wie das Paket der Grubenbahn ihn legt (`PLAN_LAY`: derselbe Sitz, dieselben festen Felder des Halts, gerade durch die Tore; der Guard prüft, dass die Zahlen zu `SEAT` und `HALT_EASE` passen), und hält um ihn Platz: auf der offenen Strecke alle Felder bis 1,5 Felder von ihm (`reach`, als `room` markiert), im Gang alle bis 1,3 Felder als Nachbarn des Gangs (`PLAN_REACH`). So ist der **Glitzergang dort breiter, wo das Gleis abbiegt**, und der Zaun steht gleich neben seinen Nachbarn (wo der Gang gerade läuft wie bisher zwei Felder vom Gang).
+- **Gleis** (`layBent` in `worlds/grube/mitwachsen-funkel.ts`, `bendLoop` in `mitwachsen-grube-bend.ts`): `slantLine` zuerst, mit allen Prüfungen wie bisher (Felder frei und gleich hoch, Schienen nie über Zaun, Fels oder Pfosten, je Ende nur ein Feld der Schranke); das Glätten von D3 bleibt dahinter, gebraucht in keiner Welt über Seeds 1–900. Am Halt stehen Lok, Sitz und hinterer Wagen weiter auf festen Feldern; der Bogen darf je drei Felder vor den Enden des Halts beginnen (`HALT_EASE` 2 → 3), so passt die Ecke am Ende des Halts als Bogen von 3 Feldern. Das Gleis läuft genau durch die Mitte jedes Klingeltors und der Felder davor und danach (`pinned`): Es quert die Schranke gerade, je Ende genau ein Feld, Schienen und Schwellen bleiben von den Pfosten weg. `GATE_TIGHT` ist jetzt `ROUND_NARROW` (greift in keiner Welt).
+- **Pilzgarten** (`scatter` in `mitwachsen-grotte.ts`): Die Deko-Pilze am Rand des Pilzgartens stehen nie auf der Schleife; liegt die Schleife gespiegelt (u−), reicht der Hinweg in einigen Seeds bis an diesen Rand.
+- **Wasserfall, Wandkristalle, Lichter:** wie bisher aus dem Gang (`gangOf`); der Gang ist länger (Kehre und die 4 Felder davor), im Mittel mit etwas mehr Wandkristallen (Tabelle unten).
+
+#### Gemessen (Grotte und Grubenbahn, Gang gegraben, im Container; vorher über Seeds 1–300, nachher über 1–900)
+
+| | vorher (`main` nach H2) | nachher |
+| --- | --- | --- |
+| engster Halbmesser | 0,78 (Seeds 3, 136, 141, 194, 230, 251) | 2,37 (Seed 213) |
+| unter 1 | 297 von 300 | 0 |
+| unter 2 | 300 von 300 | 0 von 900 |
+| unter 2,5 | 300 von 300 | 4 von 900 (213, 313, 887, 892) |
+| Median | 0,96 | 2,85 |
+| 42 Seeds aus dem 32-Bit-Bereich (`wideSeeds`) | – | ab 2,52 |
+| zwei Klingeltore an einem Ende | 6 von 300 (82, 142, 173, 195, 221, 284) | 0 von 900 |
+| eine Runde (Seeds 1–30, Takte zu 100 ms) | 310–336 (31–34 s) | 228–266 (23–27 s) |
+| Drehung je Bild (Seeds 1–30, Guard 0,12) | höchstens 0,107 | höchstens 0,095 |
+| Welt bauen, Seeds 1–300, Median / p90 (ms) | 219 / 305 | 207 / 286 |
+| Glitzergang zwischen den Toren / Wandkristalle (Seeds 1–40, im Mittel) | 75 Felder / 19,2 | 86 Felder / 20,1 (weniger in 4 von 40, mindestens 17) |
+
+Wo die 0,78 bis 1 lagen: am Ende des Halts (der feste Teil reichte bis zwei Felder vor die Ecke), in der Kehre am hinteren Ende (4,5 Felder breit) und wo der Gang die Wand verlässt und zum Halt läuft; dazu überall Haken, wo Stufen der Wand neben dem Zaun lagen. Ein Viertelkreis von 3 Feldern misst `tightest` mit 2,79 bis 2,9; darum liegen fast alle knapp unter `ROUND`. Unter 2,5 nur, wo die Kehre am schmalen Ende der Grotte schräg zur Wand liegt oder zwei Ecken am Ende des Gangs nah beieinander. Die Welt baut sich gleich schnell (Seed 861 braucht wie vorher gut 2 s, das liegt nicht an der Grubenbahn).
+
+Der Guard führt die Grubenbahn in `NARROW` (begründet `ROUND_NARROW`, Viertelkreise von 3 Feldern), die Liste `NOT_ROUND_YET` gibt es nicht mehr: Alle vier Spuren aus #197 sind rund, keine Spur darf unter `ROUND_NARROW`. Damit das Gleis nicht unbemerkt enger wird, verlangt `mitwachsen-grube-round.test.ts` mindestens 2,13 (2,37 − 10 %).
+
+#### Fahren
+
+Funkel fährt weiter auf dem gemeinsamen Bogen-Modul, ohne feste Dauer, oben so schnell wie Zug und Schlitten (8 Felder je s, je Bild höchstens 0,43 Felder wie vorher). Weil es die engen Ecken nicht mehr gibt, bremst es kaum noch: Eine Runde dauert etwa 24 s statt 32 s. Die Regeln der Fahrten (#175, #187: Entscheidung A, Guard 0,12, Einfahrt) bleiben; der Guard und `mitwachsen-funkel.test.ts` prüfen die Fahrt Bild für Bild.
+
+#### Töne
+
+Keine neuen: H3 legt nur Gleis und Grotte anders. Die Töne der Tore beim Durchfahren hängen am Fortschritt der Fahrt und kommen wie vorher je Tor einmal.
+
+#### Tests
+
+`bend-slant.test.ts` (Wegpunkte einer Schräge, feste Stücke, `laidRadii` wie `roundPath`, Stufen ohne Haken, eine Stufe zurück fällt weg, Kehre 6 breit zwei Bögen von 3, 4 breit von 2, 2 breit keine Linie, fest bleibt fest, Schritt für Schritt enger, Anfang und Ende), `mitwachsen-lane.test.ts` (Hinweg 7,5, Zaun neben den Nachbarn und nie auf dem Platz des Gleises, Kehre mindestens 6 breit, Tor am Eingang auf dem geraden Hinweg, der geplante Bogen nie unter 2,5 und ganz auf dem, was frei bleibt; mit dem echten Rand der Grotte über Seeds 1–900 und `wideSeeds`, beide Seiten, im tiefen Lauf nie unter 2,4), `mitwachsen-grube-round.test.ts` (kein Bogen unter 2,13, je Ende genau ein Klingeltor, gerade durch seine Mitte; in jedem Lauf die engsten Seeds 213, 892, 887, 313, im tiefen Lauf Seeds 1–60), Guard (`NARROW.grube`, ohne `NOT_ROUND_YET`, Plan und Paket mit denselben Zahlen). Neu gesetzt mit Begründung: Abdrücke der Welten des Kindes in `mitwachsen-wald-live`, `-lava-live`, `-wolken-live` und eine Kachel der Grotte in `mitwachsen-terrain-hash` (alte Werte im Kommentar), der Test der Klingeltore in `mitwachsen-gang.test.ts` (keine Welt mehr mit zwei Toren an einem Ende), das mitwachsende Gleis in `mitwachsen-dig.test.ts` (ein Stück liegt bis zu zwei Felder neben seinem Feld der geplanten Treppe, das Gleis läuft schräg und in Bögen).
+
+#### Alte Spielstände
+
+Gleis, Gang, Zaun und die Felder ringsum entstehen aus Seed und Stufe der Grubenbahn; ein alter Stand lädt und sieht das Gleis rund, den Gang an der Kehre breiter und vor dem Graben dort mehr Fels. Gespeichert ist davon nichts (Funkel nur als Stufe, Runden nicht), es gibt keine Übergabe. Weil der Hinweg weiter innen liegt, rücken in manchen Grotten Dinge und Wohnplätze ein wenig (Wohnorte neu gewürfelt, gespeicherte Tiere bleiben, wo sie sind).
+
+#### Offen
+
+- Am Gerät ansehen: das Gleis in 2D und 3D an der Kehre und am breiteren Gang (glimmen die Wandkristalle dort, wo der Gang breiter ist, noch nah genug am Gleis?), der Gang vor dem Graben (mehr Fels an der Kehre).
