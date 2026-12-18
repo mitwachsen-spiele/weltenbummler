@@ -35,18 +35,33 @@ export type Grid = {
   open: Uint8Array;
   height: Int8Array;
   extra: Uint8Array;
+  /**
+   * Runde Ecken (#197 H2): offen für den Bogen innen an einer Ecke, auch wo die Suche selbst nicht gehen soll (neben der
+   * Einfahrt vor einem Bahnsteig); ohne wie `open`
+   */
+  room?: Uint8Array;
 };
 /**
  * Regeln: Gerade zwischen Kurven, Felder je Stufe, Kosten einer Kurve und je Stufe Einschnitt (ohne: keiner); alle
  * Kosten ganze Zahlen (die Suche packt Kosten und Zustand in eine Zahl)
  */
-export type TraceRules = { straight: number; ramp: number; turn: number; cut?: number };
+export type TraceRules = { straight: number; ramp: number; turn: number; cut?: number; round?: boolean };
 /**
  * Anfang und Ziel: Die Suche steht auf `from` (das Gleis auf Höhe `z`) und schaut in Richtung `dir`; `run` Felder liegen
  * schon gerade hinter ihr, `flat` auf dieser Höhe (das Feld `from` muss nicht frei sein). Ziel: auf `to` ankommen, in
- * Richtung `toDir`, auf der Höhe dieses Felds
+ * Richtung `toDir`, auf der Höhe dieses Felds, mit mindestens `arrive` Feldern Gerade davor (#197 H2: Platz für den
+ * Bogen der letzten Ecke vor einem festen Stück; ohne beliebig)
  */
-export type Leg = { from: Point; z: number; dir: number; run: number; flat: number; to: Point; toDir: number };
+export type Leg = {
+  from: Point;
+  z: number;
+  dir: number;
+  run: number;
+  flat: number;
+  to: Point;
+  toDir: number;
+  arrive?: number;
+};
 
 /**
  * Ein Raster über dem Rechteck [x0, x1] × [y0, y1]; `cell` sagt je Feld, ob frei, wie hoch und was es zusätzlich kostet
@@ -84,7 +99,8 @@ type State = { i: number; d: number; run: number; flat: number; z: number };
 /** Zustände als Zahlen: so viele gibt es, und hin und zurück */
 function states(g: Grid, rules: TraceRules) {
   const R = rules.straight + 2; // Felder seit der letzten Kurve: 0 … straight + 1 (dann darf es abbiegen)
-  const F = rules.ramp + 1; // Felder auf derselben Höhe: 1 … ramp (dann darf es eine Stufe nehmen)
+  // Felder auf derselben Höhe: 1 … ramp (dann darf es eine Stufe nehmen), rund bis `LEVEL` (dann eine Ecke)
+  const F = Math.max(rules.ramp, rules.round ? LEVEL : 0) + 1;
   const Z = TOP + 1;
   return {
     R,
@@ -102,6 +118,52 @@ function states(g: Grid, rules: TraceRules) {
 }
 
 /**
+ * Runde Ecken (#197 H2, `TraceRules.round`): Biegt das Gleis auf dem Feld (x, y) von Richtung `d` nach `nd` ab, laufen
+ * sein Bogen (Halbmesser 2 bis 3 Felder) und die Enden seiner Schwellen über die Felder innen in der Ecke (`INNER`): Sie
+ * müssen offen sein und so hoch wie das Gleis (mit Einschnitt dürfen sie höher sein, sie werden abgesenkt)
+ */
+function roomy(g: Grid, rules: TraceRules, x: number, y: number, d: number, nd: number, z: number): boolean {
+  const [ax, ay] = STEPS[d]!;
+  const [bx, by] = STEPS[nd]!;
+  for (const [back, side] of INNER) {
+    const [ix, iy] = [x - ax * back + bx * side, y - ay * back + by * side];
+    if (ix < 0 || iy < 0 || ix >= g.w || iy >= g.h || !(g.room ?? g.open)[iy * g.w + ix]) return false;
+    const h = g.height[iy * g.w + ix]!;
+    if (rules.cut === undefined ? h !== z : h < z) return false;
+  }
+  return true;
+}
+/**
+ * Die Felder innen in einer Ecke: so weit zurück gegen die alte Richtung und so weit in die neue. Ein Viertelkreis mit
+ * Halbmesser 2 oder 3, der die Treppe vor und nach der Ecke berührt, läuft samt Schwellen (halb 0,44 Felder) nur über
+ * diese drei und die Felder der Treppe (nachgerechnet in mitwachsen-trace.test.ts)
+ */
+export const INNER = [
+  [1, 1],
+  [2, 1],
+  [1, 2],
+] as const;
+
+/**
+ * Rund (#197 H2): So viele Felder vor und nach einer Ecke (sie selbst eingerechnet) liegen auf einer Höhe; die nächste
+ * Stufe ist so 3,5 Felder von der Ecke, ein Bogen von 3 Feldern bleibt eben
+ */
+const LEVEL = 4;
+
+/**
+ * Darf das Gleis vom Zustand `s` in Richtung `nd` auf Höhe `z` weiter (das Feld ist `h` hoch)? Ohne Einschnitt liegt es
+ * auf dem Gelände, höchstens eine Stufe je `ramp` Felder; rund (#197 H2) keine Stufe in einer Ecke, keine in den drei
+ * Feldern danach und eine Ecke erst nach `LEVEL` ebenen Feldern (der Bogen läuft über Felder zu beiden Seiten der Ecke)
+ */
+function heightOk(rules: TraceRules, s: State, nd: number, z: number, h: number): boolean {
+  if (z < h && rules.cut === undefined) return false;
+  if (z !== s.z && s.flat < rules.ramp) return false;
+  if (!rules.round) return true;
+  if (nd === s.d) return z === s.z || s.run >= LEVEL - 1;
+  return z === s.z && s.flat >= LEVEL;
+}
+
+/**
  * Die Züge aus einem Zustand: geradeaus oder (nach genug Gerade) rechtwinklig abbiegen, auf ein freies Feld, eine
  * Stufe höchstens je `ramp` Felder; mit `cut` auch tiefer als das Gelände. Je Zug `go` mit dem neuen Zustand und was er
  * kostet
@@ -110,7 +172,8 @@ function moves(g: Grid, rules: TraceRules, R: number, F: number, s: State, go: (
   const x = s.i % g.w,
     y = Math.floor(s.i / g.w);
   for (const nd of [s.d, (s.d + 1) % 4, (s.d + 3) % 4]) {
-    if (nd !== s.d && s.run < R - 1) continue; // zu früh für die nächste Kurve
+    // zu früh für die nächste Kurve, rund (#197 H2) auch: kein Platz für den Bogen
+    if (nd !== s.d && (s.run < R - 1 || (rules.round && !roomy(g, rules, x, y, s.d, nd, s.z)))) continue;
     const [dx, dy] = STEPS[nd]!;
     const qx = x + dx,
       qy = y + dy;
@@ -118,8 +181,7 @@ function moves(g: Grid, rules: TraceRules, R: number, F: number, s: State, go: (
     const q = qy * g.w + qx;
     const h = g.height[q]!;
     for (let z = Math.max(1, s.z - 1); z <= Math.min(s.z + 1, h); z++) {
-      if (z < h && rules.cut === undefined) continue; // ohne Einschnitt liegt das Gleis auf dem Gelände
-      if (z !== s.z && s.flat < F - 1) continue; // höchstens eine Stufe je `ramp` Felder
+      if (!heightOk(rules, s, nd, z, h)) continue;
       const run = nd === s.d ? Math.min(s.run + 1, R - 1) : 1;
       const flat = z !== s.z ? 1 : Math.min(s.flat + 1, F - 1);
       const c = 1 + g.extra[q]! + (nd !== s.d ? rules.turn : 0) + (z !== s.z ? 1 : 0) + (h - z) * (rules.cut ?? 0);
@@ -168,7 +230,7 @@ export function trace(
     const s = of(sid);
     if ((top - sid) / n > cost[sid]! + est(s.i) + 1e-9) continue; // überholt
     if (++seen > budget) return null;
-    if (s.i === goal && s.d === leg.toDir && s.z === goalZ && sid !== start)
+    if (s.i === goal && s.d === leg.toDir && s.z === goalZ && s.run >= (leg.arrive ?? 0) && sid !== start)
       return walkBack(g, of, from, sid, cost[sid]!);
     moves(g, rules, R, F, s, (t, c) => {
       const tid = id(t);

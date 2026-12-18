@@ -108,6 +108,13 @@ export const REGRESSION_SEEDS: readonly number[] = [11, 2, 18, 287, 221, 233, 12
 export const seedRange = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
 /**
+ * `n` feste Seeds aus dem ganzen Bereich, den das Spiel vergibt (`randomSeed`: 32 Bit, gespeichert als `seed >>> 0`),
+ * gleichmäßig gestreut (Vielfache des goldenen Schnitts von 2^32): für Eigenschafts-Tests, die nicht nur kleine Seeds
+ * sehen sollen
+ */
+export const wideSeeds = (n: number) => Array.from({ length: n }, (_, i) => Math.imul(i + 1, 0x9e3779b1) >>> 0);
+
+/**
  * Seeds eines Eigenschafts-Tests: im tiefen Lauf alle aus `full`, sonst nur `quick` (sonst SAMPLE_SEEDS); immer dazu
  * REGRESSION_SEEDS, jeder Seed einmal
  */

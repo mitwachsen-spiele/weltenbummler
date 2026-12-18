@@ -28,16 +28,31 @@ import type { Door, Laid } from '../../mitwachsen-pack-types';
 import { aroundOf, bayAt, bearFits, bearSpots, level, snapshot, wallOf, type Station } from './mitwachsen-bear';
 import { builtOf } from './mitwachsen-built';
 import { clearWay, footpath, kept, key, near, settle, standable, stepsTo, walk } from './mitwachsen-ground';
-import { LETTERS, STEPS, dirOf, gridOf, trace, type Grid, type Leg } from './mitwachsen-trace';
+import { LETTERS, STEPS, dirOf, trace, type Leg, type TraceRules } from './mitwachsen-trace';
+import { batLane, gridAround, joined } from './mitwachsen-line-grid';
 import { bendOnto, clean, entryWay } from './mitwachsen-rail-ground';
 import { railSheets, type Fine } from './mitwachsen-rail-bend';
+import { ROUND_NARROW } from '../../../../lib/games/bend';
 
 export { clean } from './mitwachsen-rail-ground';
+export { joined } from './mitwachsen-line-grid';
 
 const RIDE: RideId = 'hoehle';
 const RULES = { straight: LINE.straight, ramp: LINE.ramp, turn: LINE.turn };
 /** Auf der Lichtung mit Einschnitten, in der Grotte liegt das Gleis auf dem Boden */
 const CUT_RULES = { ...RULES, cut: LINE.dig };
+/**
+ * Runde Ecken (#197 H2): innen an jeder Ecke Platz für den Bogen (`TraceRules.round`); zuerst mit mindestens 5 Feldern
+ * Gerade zwischen zwei Ecken (die Ecken 6 Felder auseinander: Zwei Bögen von 3 Feldern teilen sich die Gerade), passt das
+ * nicht, mit 4 wie bisher (Bögen bis 2,5 Felder)
+ */
+const ROUND = [
+  { ...RULES, straight: 5, round: true },
+  { ...RULES, round: true },
+] as const;
+const ROUND_CUT = ROUND.map((r) => ({ ...r, cut: LINE.dig }));
+/** So viele Felder zu beiden Seiten der Einfahrt in die Bucht weichen feste Dinge (`approachOf`, #197 H2) */
+const APRON = 3;
 /** Reihen vor der Tür bis zum äußeren Ende der festen Strecke: Bucht (3), Einschnitt, Portal, gerade Felder davor */
 export const APPROACH = 3 + LINE.cut + 1 + LINE.lead;
 /** t des Tunnelportals und des Einschnitts (Reihen vor der Tür, negativ) */
@@ -54,46 +69,6 @@ export type Line = {
   bat?: { lane: Point[]; platform: Point[] };
   spots: [number, number][][];
 };
-
-/**
- * Raster um die Felder `ends` (mit Rand), offen, wo `ok` gilt; Wasser (nur wo `ok` es zulässt) gilt als Damm auf Höhe 1,
- * der `LINE.dam` mehr kostet
- */
-function gridAround(
-  map: Map<string, Cell>,
-  ends: readonly Point[],
-  ok: (c: Cell, x: number, y: number) => boolean,
-): Grid {
-  const xs = ends.map((p) => p[0]),
-    ys = ends.map((p) => p[1]);
-  const m = LINE.margin;
-  const [x0, y0, x1, y1] = [Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) + m, Math.max(...ys) + m];
-  // je Feld einmal (mit dem Rand für den Abstand): darf das Gleis dort liegen?
-  const far = Math.max(...LINE.room.map(([d]) => d));
-  const w = x1 - x0 + 1 + 2 * far;
-  const free = new Uint8Array(w * (y1 - y0 + 1 + 2 * far));
-  for (let y = y0 - far; y <= y1 + far; y++)
-    for (let x = x0 - far; x <= x1 + far; x++) {
-      const c = map.get(key(x, y));
-      if (c && ok(c, x, y)) free[(y - y0 + far) * w + (x - x0 + far)] = 1;
-    }
-  const freeAt = (x: number, y: number) => free[(y - y0 + far) * w + (x - x0 + far)] === 1;
-  // Abstand halten (#175 D2): je näher ein Feld, auf dem kein Gleis liegen darf (Schachbrett 1, 2), desto teurer; so
-  // bleibt innen an jeder Ecke Platz für den Bogen und die Schwellen
-  const room = (x: number, y: number) => {
-    for (const [d, extra] of LINE.room) {
-      for (let dy = -d; dy <= d; dy++)
-        for (let dx = -d; dx <= d; dx++)
-          if (Math.max(Math.abs(dx), Math.abs(dy)) === d && !freeAt(x + dx, y + dy)) return extra;
-    }
-    return 0;
-  };
-  return gridOf(x0, y0, x1, y1, (x, y) => {
-    const c = map.get(key(x, y));
-    if (!c || !freeAt(x, y)) return null;
-    return c.ground === 'water' ? [1, LINE.dam + room(x, y)] : [c.h, room(x, y)];
-  });
-}
 
 /**
  * Das Gleis als Felder schreiben: Richtungen in Reihe der Linie (zurück, vor), Ausbau, wie weit das Stück in seinem
@@ -197,9 +172,32 @@ function approachOf(map: Map<string, Cell>, g: Door, wake: readonly Point[]) {
     map.set(key(...p), { h: 1, ground: keep ? c.ground : 'grass', deco: null, region: 'lichtung', solid: false });
   }
   settle(map, [...lead, ...approach]);
+  // rund (#197 H2): Neben den Feldern, auf denen das Gleis in die Spur der Bucht einbiegt, weichen Bäume, Büsche und
+  // Felsen (`APRON` Felder zu beiden Seiten), dort hat der Bogen der letzten Ecke Platz
+  for (let i = 0; i < lead.length; i++)
+    for (let s = -APRON; s <= APRON; s++) {
+      const p = at(LINE.lane + s, -APPROACH - 1 - i);
+      const c = map.get(key(...p));
+      if (s && c?.solid && c.region === 'lichtung' && !c.rim && !c.gate && !c.portal && !c.sign && !kept(c))
+        map.set(key(...p), { h: c.h, ground: c.ground, deco: null, region: 'lichtung', solid: false });
+    }
   const reserved = new Set([...approach, ...lead].map((p) => key(...p)));
   clearWay(map, at, wake, reserved);
   return { approach, fixed: new Set(approach.map((p) => key(...p))), reserved };
+}
+
+/**
+ * Liegt Bahnhof Bär mit dem Bahnsteig eine Stufe über dem Gleis (wie `write` ihn legt) `LINE.bear.steps` Schritte vom
+ * Bett? Die Karte bleibt, wie sie ist
+ */
+function raisedSteps(map: Map<string, Cell>, station: Station, wake: readonly Point[]): boolean {
+  const undo = snapshot(map, station.platform, 0);
+  const h = map.get(key(...station.lane[0]!))!.h + 1;
+  for (const p of station.platform) map.set(key(...p), { ...map.get(key(...p))!, h, ground: 'path', deco: null });
+  const steps = stepsTo(map, wake, new Set(station.platform.map((p) => key(...p))));
+  undo();
+  const [lo, hi] = LINE.bear.steps;
+  return steps >= lo && steps <= hi;
 }
 
 /** Bahnhof Bär, eben gemacht: Liegt er `LINE.bear.steps` Schritte vom Bett, alle Felder zu Fuß erreichbar? */
@@ -208,27 +206,6 @@ function bearSteps(map: Map<string, Cell>, station: Station, wake: readonly Poin
   if (![...station.lane, ...station.platform].every((p) => walked.has(key(...p)))) return false;
   const steps = stepsTo(map, wake, new Set(station.platform.map((p) => key(...p))));
   return steps >= lo && steps <= hi;
-}
-
-/** Hängen `from` und `to` über offene Felder des Rasters zusammen (vier Richtungen, ohne Regeln eines Gleises)? */
-export function joined(grid: Grid, from: Point, to: Point): boolean {
-  const idx = ([x, y]: Point) => (y - grid.y0) * grid.w + (x - grid.x0);
-  const inside = ([x, y]: Point) => x >= grid.x0 && y >= grid.y0 && x < grid.x0 + grid.w && y < grid.y0 + grid.h;
-  if (!inside(from) || !inside(to) || !grid.open[idx(from)]) return false;
-  const seen = new Uint8Array(grid.w * grid.h);
-  const queue: Point[] = [from];
-  seen[idx(from)] = 1;
-  for (let i = 0; i < queue.length; i++) {
-    const [x, y] = queue[i]!;
-    if (x === to[0] && y === to[1]) return true;
-    for (const [dx, dy] of STEPS) {
-      const q: Point = [x + dx, y + dy];
-      if (!inside(q) || seen[idx(q)] || !grid.open[idx(q)]) continue;
-      seen[idx(q)] = 1;
-      queue.push(q);
-    }
-  }
-  return false;
 }
 
 /** Was die Suche der Trasse auf der Lichtung kennt: feste Strecke, Ziel, Bett und wer wohin kommt */
@@ -242,6 +219,21 @@ type Ground = {
 };
 
 /**
+ * Ausfahrt aus Bahnhof Bär (#197 H2): die Felder vor dem Ende des Gleises am Bahnsteig (`start`, Richtung `dir`),
+ * `EXIT.long` weit geradeaus und `EXIT.half` zu beiden Seiten. Dort hat der erste Bogen Platz, gleich in welche Richtung
+ * er abbiegt; der Fußweg vom Bett zur Torplatte meidet sie (als Schlüssel)
+ */
+function exitOf(start: Point, dir: number): string[] {
+  const [dx, dy] = STEPS[dir]!;
+  const out: string[] = [];
+  for (let k = 1; k <= EXIT.long; k++)
+    for (let s = -EXIT.half; s <= EXIT.half; s++) out.push(key(start[0] + dx * k - dy * s, start[1] + dy * k + dx * s));
+  return out;
+}
+/** Größe der Ausfahrt (`exitOf`): bis zur ersten Ecke für einen Bogen von 3 Feldern, zu beiden Seiten sein Anfang */
+const EXIT = { long: 4, half: 2 } as const;
+
+/**
  * Trasse von Bahnhof Bär (eben gemacht) bis vor die Bucht: Der Fußweg vom Bett zur Torplatte weicht dem Bahnhof aus,
  * zuerst innen zwischen Bahnhof und Strahl, sonst außen um ihn herum (`wallOf`); die Trasse meidet ihn. Gesucht wird nur,
  * wo Bahnhof und Ziel überhaupt zusammenhängen (`joined`), höchstens `budget.left` Mal. null, wenn nichts passt
@@ -252,6 +244,7 @@ function traceFrom(
   walked: ReadonlySet<string>,
   budget: { left: number },
   strict = false,
+  round?: TraceRules,
 ) {
   const { map, g, home, fixed, reserved, goal } = at;
   const out = dirOf([0, 0], g.out);
@@ -260,8 +253,11 @@ function traceFrom(
   const start = station.lane.at(-1)!;
   const dir = station.dir ?? out;
   const first: Point = [start[0] + STEPS[dir]![0], start[1] + STEPS[dir]![1]];
+  // rund (#197 H2): Der Fußweg macht auch um die Ausfahrt einen Bogen (`exitOf`), sonst führt er oft dicht um das Ende
+  // des Bahnsteigs, und das Gleis müsste gleich dort rechtwinklig abbiegen
+  const exit = round ? exitOf(start, dir) : [];
   for (const inner of [true, false]) {
-    const blocked = new Set([...reserved, ...aroundOf(station), ...wallOf(station, g, home.bed, inner)]);
+    const blocked = new Set([...reserved, ...aroundOf(station), ...wallOf(station, g, home.bed, inner), ...exit]);
     const path = new Set(footpath(map, home.wake, bayAt(g)(0, -2), blocked).map((p) => key(...p)));
     if (!path.size) continue;
     const ok = (c: Cell, x: number, y: number) =>
@@ -279,9 +275,13 @@ function traceFrom(
     const z = map.get(key(...start))!.h;
     // vom Bahnsteig wenn möglich erst ein Stück gerade (#175 D2: dort löst sich der Bogen weich vom festen Gleis am
     // Bahnsteig), sonst wenigstens zwei Felder, zuletzt gleich abbiegen wie zuvor
-    for (const run of strict ? [1] : [1, LINE.straight - 1, LINE.bear.long]) {
-      const leg: Leg = { from: start, z, dir, run, flat: LINE.ramp, to: goal, toDir: out };
-      const found = trace(grid, leg, CUT_RULES, LINE.budget);
+    // rund (#197 H2): bis zur ersten Ecke mindestens so viele Felder gerade wie der Halbmesser, so hat ihr Bogen Platz
+    // bis zum Bahnsteig
+    const rules = round ?? CUT_RULES;
+    const runs = round ? [1, rules.straight + 1 - 3] : strict ? [1] : [1, LINE.straight - 1, LINE.bear.long];
+    for (const run of runs) {
+      const leg: Leg = { from: start, z, dir, run, flat: LINE.ramp, to: goal, toDir: out, ...(round && { arrive: 3 }) };
+      const found = trace(grid, leg, rules, LINE.budget);
       if (found) return { ...found, ok };
     }
   }
@@ -320,13 +320,15 @@ function lichtungLine(map: Map<string, Cell>, g: Door, home: { bed: Point; wake:
   // Trasse da war, deren Bogen sich aber selbst berührt (Seed 589), wird er dort schmaler bis auf die Treppe (`tidy`):
   // Keine Welt verliert ihr Gleis, die es vor dem Bogen hatte
   const traced = { any: false };
-  for (const [strict, tidy] of [
-    [true, false],
-    [false, false],
-    [false, true],
+  for (const [round, strict, tidy] of [
+    [ROUND_CUT[0], false, false],
+    [ROUND_CUT[1], false, false],
+    [undefined, true, false],
+    [undefined, false, false],
+    [undefined, false, true],
   ] as const) {
     if (tidy && !traced.any) break;
-    const found = lichtungTry(map, g, home, at, reach, reserved, approach, strict, tidy, traced);
+    const found = lichtungTry(map, g, home, at, reach, reserved, approach, { round, strict, tidy }, traced);
     if (found) return found;
   }
   return null;
@@ -344,8 +346,7 @@ function lichtungTry(
   reach: ReadonlySet<string>,
   reserved: ReadonlySet<string>,
   approach: readonly Point[],
-  strict: boolean,
-  tidy: boolean,
+  { round, strict, tidy }: { round: TraceRules | undefined; strict: boolean; tidy: boolean },
   traced: { any: boolean },
 ) {
   const budget = { left: LINE.tries };
@@ -355,7 +356,7 @@ function lichtungTry(
     const undo = snapshot(map, [...station.lane, ...station.platform]);
     level(map, station);
     const walked = walk(map, home.wake);
-    const found = bearSteps(map, station, home.wake, walked) && traceFrom(at, station, walked, budget, strict);
+    const found = bearSteps(map, station, home.wake, walked) && traceFrom(at, station, walked, budget, strict, round);
     const cells = found ? [...station.lane, ...found.cells.slice(1), ...approach.slice(1)] : [];
     // auf den Bogen (#175 D2): Einschnitte (das Gleis tiefer als das Gelände, die Felder ringsum rücken mit herunter),
     // Dämme durch Teiche; Gleis am Bahnsteig und die Bucht samt Tunnelportal bleiben gerade
@@ -364,15 +365,31 @@ function lichtungTry(
     // je ein Feld weiter fest als Bahnsteig und Bucht: Ein Bogen aus `roundPath` reicht bis ein Feld vor seine Ecke
     const [lane, rest] = [station.lane.length + 1, cells.length - approach.length - 1];
     if (found && clean(cells)) traced.any = true;
+    // rund (#197 H2): genau fest das Gleis am Bahnsteig und die feste Strecke vor der Tür; der Bogen der ersten Ecke
+    // beginnt in der Mitte des letzten Felds am Bahnsteig, der der letzten endet in der Mitte des ersten Felds der
+    // festen Strecke (die Trasse kommt mindestens drei Felder gerade darauf zu, `Leg.arrive`)
+    const core = (i: number) => i < station.lane.length || i >= cells.length - approach.length;
+    const bend = round ? ROUND_NARROW : strict ? LINE.bend : 0;
+    // rund (#197 H2): Einschnitte und ihr Rand rücken oft dicht an den Bahnhof; bleibt er danach (mit dem Bahnsteig eine
+    // Stufe über dem Gleis) nicht `LINE.bear.steps` Schritte vom Bett, zählt der Platz nicht (alles zurück)
+    const back = round && found ? snapshot(map, cells, 4) : undefined;
     const lay =
       found && clean(cells)
-        ? bendOnto(map, cells, z, (i) => i < lane || i >= rest, found.ok, true, strict ? LINE.bend : 0, tidy)
+        ? bendOnto(map, cells, z, (i) => i < lane || i >= rest, found.ok, true, bend, tidy, round ? core : undefined)
         : undefined;
-    if (lay) return { station, cells: lay.path, spots: lay.spots };
+    if (lay && (!round || raisedSteps(map, station, home.wake)))
+      return { station, cells: lay.path, spots: lay.spots, round: !!round };
+    back?.();
     undo();
   }
   return null;
 }
+
+/**
+ * Das zuletzt gelegte Gleis (`layLine`): Seed, und ob es überall rund liegt (#197 H2). `false` heißt, rund passte nichts,
+ * es liegt wie vor H2 (weiter Bogen, dann enger, zuletzt `tidy`), damit die Welt ihr Gleis behält. Nur für die Tests
+ */
+export const lastLay = { seed: Number.NaN, round: false };
 
 /**
  * Das Gleis der Höhlenbahn in die Karte legen (`WorldPack.lay`): Lichtung bis zum Prellbock, mit der Grotte (ihre
@@ -394,6 +411,7 @@ export function layLine({ seed, map, gates, beds, packs }: Laid): Line | null {
     spots: lichtung.spots,
   };
   const bat = grotto(map, g, beds.get('hoehle')?.bed, line.cells);
+  Object.assign(lastLay, { seed, round: lichtung.round && (bat?.round ?? true) });
   if (bat) {
     // der Bogen durch die Tür beginnt in der Mitte des Prellbocks: dessen Punkte gehen dort weiter
     const [first, ...more] = bat.spots;
@@ -424,19 +442,11 @@ function grotto(
   g: Door,
   bed: Point | undefined,
   before: readonly Point[],
-): { station: Station; cells: Point[]; spots: [number, number][][] } | null {
+): { station: Station; cells: Point[]; spots: [number, number][][]; round: boolean } | null {
   const platform: Point[] = [];
   for (const [k, c] of map) if (c.stop === RIDE && c.region === 'hoehle') platform.push(fromKey(k));
   if (!bed || !platform.length) return null;
-  const xs = platform.map((p) => p[0]),
-    ys = platform.map((p) => p[1]);
-  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const alongY = y1 - y0 > x1 - x0;
-  const lanes: Point[][] = alongY
-    ? [x0 - 1, x1 + 1].map((x) => Array.from({ length: y1 - y0 + 1 }, (_, i): Point => [x, y0 + i]))
-    : [y0 - 1, y1 + 1].map((y) => Array.from({ length: x1 - x0 + 1 }, (_, i): Point => [x0 + i, y]));
-  const far = (l: Point[]) => Math.hypot(l[0]![0] - bed[0], l[0]![1] - bed[1]);
-  const lane = lanes.sort((a, b) => far(b) - far(a))[0]!;
+  const lane = batLane(platform, bed);
   const taken = new Set(platform.map((p) => key(...p)));
   const used = new Set(before.map((p) => key(...p)));
   const start = before.at(-1)!;
@@ -453,30 +463,39 @@ function grotto(
   };
   const grid = gridAround(map, [start, ...lane], ok);
   const out = dirOf([0, 0], g.out);
-  const ways: { cells: Point[]; z: number[]; cost: number }[] = [];
   const z = map.get(key(...start))!.h;
-  for (const platformLane of [lane, [...lane].reverse()]) {
-    const found = entryWay(map, grid, platformLane, before, used, RULES, (to, toDir) => ({
-      from: start,
-      z,
-      dir: out,
-      run: RULES.straight + 1,
-      flat: LINE.ramp,
-      to,
-      toDir,
-    }));
-    if (found) ways.push(found);
+  /** Trassen bis an das Gleis am Bahnsteig, von beiden Enden her, die günstigste zuerst */
+  const waysOf = (rules: TraceRules, run: number) => {
+    const found: { cells: Point[]; z: number[]; cost: number }[] = [];
+    for (const platformLane of [lane, [...lane].reverse()]) {
+      const way = entryWay(map, grid, platformLane, before, used, rules, (to, toDir) => ({
+        from: start,
+        z,
+        dir: out,
+        run,
+        flat: LINE.ramp,
+        to,
+        toDir,
+      }));
+      if (way) found.push(way);
+    }
+    return found.sort((a, b) => a.cost - b.cost);
+  };
+  // zuerst rund (#197 H2: jede Ecke ein Kreisbogen, mindestens `ROUND_NARROW`; der Gang ist länger als jede Gerade, die
+  // Suche darf hinter ihm abbiegen); sonst die günstigste Trasse, die auf den Bogen passt (#175 D2), zuletzt (wie auf der
+  // Lichtung) mit Bögen, die dort schmaler werden, wo sie sich selbst berühren (`tidy`). Prellbock und Tür bleiben gerade,
+  // ebenso das Gleis am Bahnsteig von Bahnhof Fledermaus; das Gleis liegt genau auf dem Boden der Grotte
+  function* tries() {
+    for (const w of ROUND.flatMap((r) => waysOf(r, 1))) yield [w, ROUND_NARROW, false, true] as const;
+    const ways = waysOf(RULES, RULES.straight + 1);
+    for (const [bend, tidy] of [
+      [LINE.bend, false],
+      [0, false],
+      [0, true],
+    ] as const)
+      for (const w of ways) yield [w, bend, tidy, false] as const;
   }
-  // die günstigste Trasse, die auf den Bogen passt (#175 D2): Prellbock und Tür bleiben gerade, ebenso das Gleis am
-  // Bahnsteig von Bahnhof Fledermaus; das Gleis liegt genau auf dem Boden der Grotte
-  const sorted = ways.sort((a, b) => a.cost - b.cost);
-  // zuletzt (wie auf der Lichtung) mit Bögen, die dort schmaler werden, wo sie sich selbst berühren (`tidy`)
-  const tries = [
-    ...sorted.map((w) => [w, LINE.bend, false] as const),
-    ...sorted.map((w) => [w, 0, false] as const),
-    ...sorted.map((w) => [w, 0, true] as const),
-  ];
-  for (const [best, bend, tidy] of tries) {
+  for (const [best, bend, tidy, isRound] of tries()) {
     const cells = [start, ...best.cells];
     // gerade bleiben: Prellbock, Tür und der Gang auf der Spur bis zu seiner ersten Ecke, das Gleis am Bahnsteig, je ein
     // Feld weiter (dort beginnt der Bogen erst; ein Bogen aus `roundPath` reicht bis ein Feld vor seine Ecke)
@@ -490,10 +509,11 @@ function grotto(
     )
       gang++;
     const fixed = (i: number) => i <= gang + 1 || i >= cells.length - lane.length - 1;
-    const lay = bendOnto(map, cells, [z, ...best.z], fixed, ok, false, bend, tidy);
+    const core = (i: number) => i <= gang || i >= cells.length - lane.length - 1;
+    const lay = bendOnto(map, cells, [z, ...best.z], fixed, ok, false, bend, tidy, isRound ? core : undefined);
     if (!lay || !clean([...before.slice(0, -1), ...lay.path])) continue;
     const path = lay.path.slice(1);
-    return { station: { lane: path.slice(-lane.length), platform }, cells: path, spots: lay.spots };
+    return { station: { lane: path.slice(-lane.length), platform }, cells: path, spots: lay.spots, round: isRound };
   }
   return null;
 }

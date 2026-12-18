@@ -11,6 +11,7 @@
 // Spezifikation: docs/specs/mitwachsen.md („Tok und die Bahn“, Gleis als Boden; „Fahren auf dem Bogen“)
 
 import { bendLine, capsOf, nearestOf } from '../../../../lib/games/bend';
+import { cornerLine } from '../../../../lib/games/bend-corner';
 import type { Curve, Spot } from '../../../../lib/games/curve';
 import {
   TEXEL,
@@ -47,6 +48,11 @@ export type RailGround = {
   tidy?: boolean;
   /** liegt der Punkt `i` der Treppe fest (gerades Stück, auf dem der Bogen genau bleibt)? */
   fixed(i: number): boolean;
+  /**
+   * Runde Ecken (#197 H2): Liegt der Punkt `i` der Treppe genau auf einem festen geraden Stück (ohne das Feld weiter wie
+   * `fixed`)? Dann wird jede Ecke der Treppe ein Kreisbogen (`cornerLine` im Bogen-Modul) statt geglättet (`bendLine`)
+   */
+  core?: (i: number) => boolean;
   /** darf Gleis (Bogen oder ein Stück Schwelle) auf dem Feld (x, y) liegen, das nicht in der Treppe ist? */
   free(x: number, y: number): boolean;
   /** Höhe des Gleises auf dem Punkt `i` der Treppe */
@@ -56,6 +62,24 @@ export type RailGround = {
   /** darf das Gleis tiefer liegen als das Gelände (Einschnitt; Lichtung) oder liegt es genau darauf (Grotte)? */
   cut: boolean;
 };
+
+/**
+ * So viel (Felder) ebenes Gleis bleibt zwischen dem Ende eines Bogens und der nächsten Stufe (#197 H2): Die Stellen der
+ * Felder auf dem Bogen sind sanft gemittelt (`spreadArcs`), dicht am Bogen begänne die Rampe des Zugs sonst schon auf
+ * dem höheren Feld (gemessen 0,16 Felder tief, Seed 1)
+ */
+const LEVEL_GAP = 0.5;
+
+/**
+ * Runde Ecken (#197 H2): Wie weit (Felder) reicht von der Ecke `i` der Treppe die Ebene des Gleises bis zur nächsten
+ * Stufe (zwischen zwei Punkten der Treppe, also ein halbes Feld vor dem höheren bzw. tieferen), weniger `LEVEL_GAP`? So
+ * weit höchstens wird ihr Bogen: In einem Bogen läge eine Rampe schräg unter dem Zug
+ */
+function levelRoom(n: number, ground: Pick<RailGround, 'z'>): (i: number) => number {
+  const steps: number[] = [];
+  for (let j = 1; j < n; j++) if (ground.z(j) !== ground.z(j - 1)) steps.push(j - 0.5);
+  return (i) => steps.reduce((m, s) => Math.min(m, Math.abs(s - i) - LEVEL_GAP), Infinity);
+}
 
 /**
  * Das Gleis auf dem Bogen: die Felder unter ihm (`path`, Anfang und Ende wie die Treppe, je Feld ein Schritt in x oder
@@ -180,12 +204,15 @@ function faultsOf(g: readonly Point[], ground: RailGround, seen: { z: number[] }
  */
 export function bendRails(g: readonly Point[], ground: RailGround): RailLay | undefined {
   const seen = { z: [] as number[] };
-  const laid = bendLine(
-    g,
-    faultsOf(g, ground, seen),
-    undefined,
-    capsOf(g.length, (i) => ground.fixed(i)),
-  );
+  const faults = faultsOf(g, ground, seen);
+  const laid = ground.core
+    ? cornerLine(g, faults, ground.core, levelRoom(g.length, ground))
+    : bendLine(
+        g,
+        faults,
+        undefined,
+        capsOf(g.length, (i) => ground.fixed(i)),
+      );
   if (!laid) return undefined;
   const { curve, path } = laid;
   const z = seen.z; // so geprüft (je Feld zum nächsten Punkt der geglätteten Linie)

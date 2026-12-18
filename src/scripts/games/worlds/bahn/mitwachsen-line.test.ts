@@ -59,9 +59,10 @@ const BEAR_SOUTH = [BEAR_FAR, 104];
 /**
  * Seeds, in denen der Klangstein am Bahnhof Bär nicht näher am Kopf als am anderen Ende steht, seit der Bahnhof am
  * Höhlen-Portalstein liegt (Weltpfade, Schritt 5): Am Kopf biegt dort das Gleis ab oder liegt der Portalstein, der
- * Stein steht am nächsten Feld, das passt (die Regel in `bearStone` gilt weiter)
+ * Stein steht am nächsten Feld, das passt (die Regel in `bearStone` gilt weiter). Seed 17 seit #197 H2 (anderer Platz für
+ * das runde Gleis): Am Kopf liegen das Gleis nach Süden, eine Plattform und ein Hügel, der Stein steht neben der Mitte
  */
-const STONE_ASIDE = [4, 6];
+const STONE_ASIDE = [4, 6, 17];
 /**
  * Tempo einer Strecke seit #175 Aufgabe D2 (ohne feste Dauer, wie der Traktor; vorher 15–20 s mit Ausnahmen für lange
  * Linien): Die Fahr-Engine nimmt die sichtbare Länge `seen` mit `TRAIN.pace`; sie ist nie kürzer als der Bogen (in engen
@@ -74,7 +75,12 @@ function pace(r: RideRoute): string[] {
   if (!b || !r.seen) return ['nicht auf dem Bogen'];
   const bad: string[] = [];
   if (r.seen.length !== r.path.length) bad.push('seen passt nicht zur Strecke');
-  if (r.seen.at(-1)! < b.curve.length - 1e-6) bad.push(`schneller als das Tempo: ${r.seen.at(-1)} < ${b.curve.length}`);
+  // je Feld nie schneller als das Tempo: mindestens so viel `seen` wie Bogen (#197 H2: verglichen mit dem Stück des Bogens
+  // unter der Strecke; die Strecke beginnt und endet `SEAT` Felder vor den Enden des Gleises, bis dahin glich das Bremsen
+  // in den engen Ecken den Rest zum ganzen Bogen aus)
+  const fast = r.seen.findIndex((v, i) => i > 0 && v - r.seen![i - 1]! < b.arcs[i]! - b.arcs[i - 1]! - 1e-6);
+  if (fast > 0) bad.push(`schneller als das Tempo auf Feld ${fast}`);
+  if (r.seen.at(-1)! < b.arcs.at(-1)! - b.arcs[0]! - 1e-6) bad.push(`schneller als das Tempo: ${r.seen.at(-1)}`);
   if (r.seen.some((v, i) => i > 0 && v < r.seen![i - 1]!)) bad.push('seen nimmt ab');
   return bad;
 }
