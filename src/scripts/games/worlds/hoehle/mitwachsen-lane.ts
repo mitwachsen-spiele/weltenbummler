@@ -8,6 +8,7 @@
 // Teil des Welt-Pakets der Höhlenwelt (index.ts), nachgeladen.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Kristallgrotte“, Schleife der Grubenbahn)
 
+import { slantLine } from '../../../../lib/games/bend-slant';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { GROTTE } from '../../../../data/games/worlds/hoehle/mitwachsen-grotte';
 import type { Lane } from '../../mitwachsen-cell';
@@ -38,7 +39,74 @@ export type LanePlan = {
   sides: Point[];
   fence: Point[];
   platform: Point[];
+  reach: Point[];
 };
+
+/**
+ * So legt das Paket der Grubenbahn das Gleis auf den Bogen (`SEAT` und `HALT_EASE` in worlds/grube/mitwachsen-funkel.ts;
+ * hier nachgerechnet, die Pakete kennen einander nicht, geprüft in mitwachsen-lane.test.ts): Die Runde beginnt am Feld
+ * `seat` des Halts, fest liegen seine Felder `fixed[0]` bis `fixed[1]`
+ */
+export const PLAN_LAY = { seat: 5, fixed: [3, 8] } as const;
+/**
+ * So weit (Felder, Mitte eines Felds bis zur Linie) hält die Grotte um den geplanten Bogen des Gleises frei (#197 H3):
+ * im Gang (`gang`, dort gegraben wie seine Nachbarn) und auf der offenen Strecke (`open`, Platz für das Gleis). So passt
+ * jede Ecke als Bogen von 3 Feldern, und der Glitzergang ist dort breiter, wo das Gleis abbiegt
+ */
+export const PLAN_REACH = { gang: 1.3, open: 1.5 } as const;
+
+/**
+ * Der geplante Bogen des Gleises über die Treppe `track` (geschlossen, ab dem ersten Feld des Halts): wie das Paket der
+ * Grubenbahn ihn legt (`slantLine`, ab dem Sitz, fest auf dem Halt und durch die Mitten der Klingeltore an den Enden des
+ * Gangs `gang` und des offenen Felds davor bzw. danach), ohne Hindernisse. Je Punkt (alle `SAMPLE` Felder)
+ * der Index des nächsten Felds der Treppe
+ */
+function plannedLine(track: readonly Point[], gang: readonly [number, number]): { at: [number, number]; i: number }[] {
+  const n = track.length;
+  const { seat, fixed } = PLAN_LAY;
+  const g = [...track.slice(seat), ...track.slice(0, seat), track[seat]!];
+  const pins = new Set([gang[0] - 1, gang[0], gang[0] + 1, gang[1] - 1, gang[1], gang[1] + 1]);
+  const laid = slantLine(
+    g,
+    () => [],
+    (i) => {
+      const t = i === g.length - 1 ? seat : (i + seat) % n;
+      return (t >= fixed[0] && t <= fixed[1]) || pins.has(t);
+    },
+  );
+  if (!laid) return [];
+  const out: { at: [number, number]; i: number }[] = [];
+  for (let s = 0; s <= laid.curve.length; s += SAMPLE) {
+    const p = laid.curve.at(s);
+    let best = 0;
+    track.forEach(([a, o], i) => {
+      const [b, q] = track[best]!;
+      if (Math.hypot(a - p.x, o - p.y) < Math.hypot(b - p.x, q - p.y)) best = i;
+    });
+    out.push({ at: [p.x, p.y], i: best });
+  }
+  return out;
+}
+/** So viele Reihen vor der Kehre läuft der Hinweg gerade */
+export const LEG_STRAIGHT = 8;
+/** So breit (Felder) ist die Kehre mindestens: Platz für zwei Bögen von 3 Feldern */
+export const TURN_WIDTH = 6;
+/** So viele Felder vor der Kehre (auf dem geraden Hinweg) beginnt der Gang mit seinem Klingeltor */
+export const GATE_BACK = 4;
+
+/** So dicht (Felder längs des Bogens) wird der geplante Bogen abgetastet */
+const SAMPLE = 0.25;
+
+/** Felder, deren Mitte höchstens `d` Felder von einem der Punkte `pts` liegt */
+function nearCells(pts: readonly (readonly [number, number])[], d: number): Map<string, Point> {
+  const out = new Map<string, Point>();
+  const r = Math.ceil(d);
+  for (const [x, y] of pts)
+    for (let o = Math.round(y) - r; o <= Math.round(y) + r; o++)
+      for (let a = Math.round(x) - r; a <= Math.round(x) + r; a++)
+        if (Math.hypot(a - x, o - y) <= d) out.set(key(a, o), [a, o]);
+  return out;
+}
 
 const key = (a: number, o: number) => `${a},${o}`;
 const uvKey = (u: number, v: number) => `${u},${v}`;
@@ -107,12 +175,21 @@ export function lanePlan(side: 1 | -1, floorAt: (u: number, v: number) => boolea
   for (let o = stop.out; o < stop.out + stop.long; o++) track.push([stop.across, o]);
   const from = stop.out + stop.long - 1;
   walk(track, [inset(from, leg), from], false); // in der letzten Reihe des Halts quer hinüber an den Hinweg
-  for (let o = from + 1; o < turn; o++) walk(track, [inset(o, leg), o], true);
+  // die letzten `LEG_STRAIGHT` Reihen vor der Kehre gerade (#197 H3): so weit innen wie in der engsten davon und
+  // mindestens `TURN_WIDTH` Felder vom Gang (zwei Bögen von 3 Feldern), dort steht das Klingeltor am Eingang auf einer
+  // Geraden
+  const wall = Math.min(inset(turn, gang), inset(turn - 1, gang));
+  const straight = Math.min(
+    wall - TURN_WIDTH,
+    ...Array.from({ length: LEG_STRAIGHT }, (_, k) => inset(turn - 1 - k, leg)),
+  );
+  for (let o = from + 1; o < turn; o++) walk(track, [o >= turn - LEG_STRAIGHT ? straight : inset(o, leg), o], true);
   walk(track, [track.at(-1)![0], turn], true);
-  // in der Reihe `turn` hinüber an die Wand: hier beginnt der Gang, nie weiter außen als in der Reihe davor (sonst läge
-  // sein erstes Feld nach dem Tor neben dem offenen Gleis)
-  walk(track, [Math.min(inset(turn, gang), inset(turn - 1, gang)), turn], true);
-  const start = track.length - 1;
+  // der Gang beginnt `GATE_BACK` Felder vor der Kehre auf dem Hinweg (#197 H3: das Tor auf der Geraden, die Kehre im
+  // Gang, so quert der Bogen die Schranke dort, wo das Gleis gerade läuft); in der Reihe `turn` hinüber an die Wand,
+  // nie weiter außen als in der Reihe davor
+  const start = track.length - 1 - GATE_BACK;
+  walk(track, [wall, turn], true);
   for (let o = turn - 1; o >= near; o--) walk(track, [inset(o, gang), o], false);
   walk(track, [stop.across, near], false); // quer zum Halt
   walk(track, [stop.across, stop.out - 1], false);
@@ -127,13 +204,45 @@ export function lanePlan(side: 1 | -1, floorAt: (u: number, v: number) => boolea
           if (!onTrack.has(key(a + da, o + dO))) out.set(key(a + da, o + dO), [a + da, o + dO]);
     return out;
   };
+  // der geplante Bogen (#197 H3): um ihn bleibt Platz, im Gang gegraben (Nachbarn), auf der offenen Strecke frei
+  const line = plannedLine(track, [start, end]);
+  const inG = (i: number) => i >= start && i <= end;
+  const reach = new Map(
+    [
+      ...nearCells(
+        line.filter((q) => !inG(q.i)).map((q) => q.at),
+        PLAN_REACH.open,
+      ),
+    ].filter(([k]) => !onTrack.has(k)),
+  );
   const sides = ring(1);
-  // die Zaunkristalle zwei Felder vom Gang, also `GROTTE.grube.fence` (3,5) Felder innerhalb des Rands
-  const fenceCells = [...ring(2)].filter(([k]) => !sides.has(k)).map(([, p]) => p);
+  for (const [k, p] of nearCells(
+    line.filter((q) => inG(q.i)).map((q) => q.at),
+    PLAN_REACH.gang,
+  ))
+    if (!onTrack.has(k) && !reach.has(k)) sides.set(k, p);
+  // die Zaunkristalle gleich neben den Nachbarn des Gangs (wo er gerade läuft zwei Felder von ihm, also
+  // `GROTTE.grube.fence` (3,5) Felder innerhalb des Rands), nie auf dem Gleis oder dem Platz daneben
+  const fence = new Map<string, Point>();
+  for (const [a, o] of sides.values())
+    for (let dO = -1; dO <= 1; dO++)
+      for (let da = -1; da <= 1; da++) {
+        const k = key(a + da, o + dO);
+        if (!sides.has(k) && !onTrack.has(k) && !reach.has(k)) fence.set(k, [a + da, o + dO]);
+      }
+  const fenceCells = [...fence.values()];
   const platform: Point[] = [];
   for (let o = stop.out; o < stop.out + stop.long; o++)
     for (let w = 1; w <= stop.wide; w++) platform.push([stop.across - w, o]);
-  return { side, track, gang: [start, end], sides: [...sides.values()], fence: fenceCells, platform };
+  return {
+    side,
+    track,
+    gang: [start, end],
+    sides: [...sides.values()],
+    fence: fenceCells,
+    platform,
+    reach: [...reach.values()],
+  };
 }
 
 /**
@@ -162,6 +271,8 @@ export function laneMarks(plan: LanePlan): LaneMarks {
         if (!at.has(k(q)) && !platform.has(k(q))) mark(q, 'room');
       }
   });
+  // Platz um den geplanten Bogen (#197 H3): Dort liegt das Gleis in den Ecken
+  for (const q of plan.reach) if (!at.has(k(q)) && !platform.has(k(q))) mark(q, 'room');
   const keep = new Set([...at.keys(), ...platform]);
   for (const [a, o] of plan.platform)
     for (let dO = -1; dO <= 1; dO++) for (let da = -1; da <= 1; da++) keep.add(k([a + da, o + dO]));
@@ -169,6 +280,7 @@ export function laneMarks(plan: LanePlan): LaneMarks {
     if (i >= plan.gang[0] && i <= plan.gang[1]) return;
     for (let dO = -1; dO <= 1; dO++) for (let da = -1; da <= 1; da++) keep.add(k([a + da, o + dO]));
   });
+  for (const q of plan.reach) keep.add(k(q));
   return { at, platform, keep };
 }
 

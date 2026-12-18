@@ -8,8 +8,8 @@
 // den Nachweis bringen, eine neue `RideId` (sie kommt aus `RIDES` von selbst dazu) oder Fahrt ohne ihn lässt den Guard
 // scheitern (geprüft mit einer erfundenen `RideId`), ebenso jede Datei, die eine Strecke baut, ohne sie einzutragen.
 // Runde Spuren (#188 F3, Wunsch des Vaters vom 14.12.2026): Jede sichtbare Spur (`TRACKED`) hält ihren Mindesthalbmesser
-// (`ROUND`, begründet `ROUND_NARROW`; was aus F1 noch nicht rund ist, offen in #197, steht mit dem Gemessenen in
-// `NOT_ROUND_YET`, jede Verbesserung zieht die Grenze nach, und es muss heraus, sobald es rund ist), und ihre gezeichneten
+// (`ROUND`, begründet `ROUND_NARROW`; die Liste der noch nicht runden Spuren aus #197 gibt es seit #197 H3 nicht mehr,
+// keine Spur liegt unter `ROUND_NARROW`), und ihre gezeichneten
 // Feinteile (`PARTS`) liegen in Bögen nicht im Raster; jede Quelldatei unter src/scripts/games, src/data/games und
 // src/lib/games, die Feinteile baut oder auf einem Bogen zeichnet, nennt ihre Spur (`TRACK_FILES`) und setzt nichts ins
 // Raster. Geprüft mit erfundenen Spuren (eng, im Raster, ohne Feinteile) und erfundenen Quellen.
@@ -45,7 +45,6 @@ import { railed, type Box } from './mitwachsen-view';
 import {
   BAHN_PACK,
   BUILT,
-  DEEP,
   DUG,
   GRUBE_PACK,
   LAVA_PACK,
@@ -72,6 +71,9 @@ import { shaftOf } from './worlds/wald/mitwachsen-seilzug';
 import { obsidianRinne } from './worlds/lava/mitwachsen-lava-spielorte-look';
 import { slideRinne } from './worlds/wolken/mitwachsen-spielorte-look';
 import { rutscheBoxes } from './worlds/wald/mitwachsen-rutsche-look';
+import { HALT_EASE, SEAT as FUNKEL_SEAT } from './worlds/grube/mitwachsen-funkel';
+import { PLAN_LAY } from './worlds/hoehle/mitwachsen-lane';
+import { GROTTE } from '../../data/games/worlds/hoehle/mitwachsen-grotte';
 
 /** Alle Welt-Pakete, wie im Spiel; Gleis gebaut und Gang gegraben, damit jedes Fahrzeug eine Strecke hat */
 const ALL = [...PACKS, BAHN_PACK, GRUBE_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK];
@@ -271,10 +273,9 @@ const PARTS: Readonly<Record<string, (w: World, r: RideRoute) => Piece[]>> = {
 
 /**
  * Mindesthalbmesser (Felder, `tightest` über den gefahrenen Bogen, auf dem die Spur liegt: `TRACKS`) je sichtbarer Spur:
- * `ROUND`. In engen Gängen begründet `ROUND_NARROW` (`NARROW`). Noch nicht rund (aus F1 offen, `NOT_ROUND_YET`): je Spur
- * das Gemessene über Seeds 1–20 und die Regressions-Seeds − 10 %, damit sie nicht enger wird; wird sie weiter, muss die
- * Grenze mit (im tiefen Lauf: das neue Gemessene − 10 %), wird sie rund, muss sie dort heraus (der Guard meldet beides).
- * Eine neue Spur kommt nie in diese Listen: Sie ist rund, oder der Guard scheitert
+ * `ROUND`. In engen Gängen begründet `ROUND_NARROW` (`NARROW`), nie weniger: Bis #197 H3 standen Spuren, die noch nicht
+ * rund waren, mit dem Gemessenen in einer eigenen Liste; seit alle vier aus #197 rund sind, gibt es sie nicht mehr. Eine
+ * neue Spur kommt nie in diese Liste: Sie ist rund, oder der Guard scheitert
  */
 const NARROW: Readonly<Record<string, string>> = {
   // Seed 1 und 34: 2,88 an der Hangkante, wo der Talboden höher liegt als der Auslauf (#188 F1)
@@ -296,17 +297,14 @@ const NARROW: Readonly<Record<string, string>> = {
   // `MIN_RADIUS` in worlds/bahn/mitwachsen-line-seeds-1 bis -3, auch über `wideSeeds`)
   hoehle:
     'Viertelkreise von 3 Feldern (gemessen 2,79 bis 2,9), in der Grotte Bögen von 2,5, wo Ecken 5 auseinander liegen',
+  // #197 H3: Die Stufen der gewellten Wand sind Schrägen, jede Ecke ein Bogen von meist 3 Feldern (`slantLine`, die Grotte
+  // hält um den geplanten Bogen Platz und den Glitzergang dort breiter); `tightest` misst einen Viertelkreis von 3 Feldern
+  // mit 2,79 bis 2,9, so liegen fast alle knapp unter `ROUND` (Median 2,85). Über Seeds 1–900 ab 2,37 (Seed 213), unter
+  // 2,5 nur 4 von 900 (213, 313, 887, 892), wo die Kehre am schmalen Ende der Grotte schräg zur Wand liegt oder zwei Ecken
+  // am Ende des Glitzergangs nah beieinander; vorher ab 0,78. Die Seed-Tests verlangen mindestens 2,13 (2,37 − 10 %,
+  // mitwachsen-grube-round.test.ts)
+  grube: 'Viertelkreise von 3 Feldern (gemessen 2,79 bis 2,9), Kehre am schmalen Ende der Grotte',
 };
-/**
- * Keine Abnahme: Der Vater verlangt „nie unter 2“ (#188 F1). Diese Spuren sind noch nicht rund, offen in #197 (die
- * Schneespur des Schlittens und die Piste der Schneeraupe sind es seit #197 H1, das Gleis der Höhlenbahn seit H2); die
- * Grenzen halten nur fest, dass sie nicht enger werden und jede Verbesserung bleibt
- */
-const NOT_ROUND_YET: Readonly<Record<string, number>> = {
-  // Gleis: rechtwinklig im Glitzergang von einem Feld Breite (gemessen 0,78 in Seed 3)
-  grube: 0.7,
-};
-
 /**
  * Welche Quelldateien die Feinteile welcher Spur zeichnen (Pfad relativ zu src): Eine neue Datei unter `TRACK_DIRS`, die
  * Feinteile baut (`FINE_BUILDS`) oder auf einem Bogen Quader bzw. glatte Stücke zeichnet (`ON_BEND` und `DRAWS`, auch auf
@@ -379,13 +377,13 @@ function sourceProblems(files: ReadonlyMap<string, string>, tracks = TRACK_FILES
 }
 
 /**
- * Engster Halbmesser je Spur über die Seeds des Laufs (aus `problemsOf`): Wird eine Spur in `NOT_ROUND_YET` oder `NARROW`
- * in allen Seeds rund, muss sie dort heraus
+ * Engster Halbmesser je Spur über die Seeds des Laufs (aus `problemsOf`): Wird eine Spur in `NARROW` in allen Seeds
+ * rund, muss sie dort heraus
  */
 const RADII = new Map<string, { least: number; seeds: Set<number> }>();
 
 /** Der Mindesthalbmesser der Spur der Fahrt `id` */
-const roundOf = (id: string): number => NOT_ROUND_YET[id] ?? (NARROW[id] ? ROUND_NARROW : ROUND);
+const roundOf = (id: string): number => (NARROW[id] ? ROUND_NARROW : ROUND);
 
 /**
  * So viel (Anteil) der Ecken von Feinteilen in Bögen einer Spur darf im Raster von einem Sechzehntel Feld liegen (beide
@@ -817,11 +815,10 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
 
   it('jede sichtbare Spur ist rund eingetragen, auch jede künftige: Feinteile, Mindesthalbmesser, Quelldateien', () => {
     expect(Object.keys(PARTS).sort()).toEqual([...TRACKED].sort());
-    // Ausnahmen nur für eingetragene Spuren, nie doppelt, nie über `ROUND_NARROW` (sonst wären sie keine)
-    const loose = [...Object.keys(NARROW), ...Object.keys(NOT_ROUND_YET)];
-    expect(loose.filter((id) => !TRACKED.has(id))).toEqual([]);
-    expect(new Set(loose).size).toBe(loose.length);
-    expect(Object.values(NOT_ROUND_YET).filter((r) => !(r > 0 && r < ROUND_NARROW))).toEqual([]);
+    // Ausnahmen nur für eingetragene Spuren, jede mit Begründung; keine darf enger als `ROUND_NARROW` (#197 H3)
+    expect(Object.keys(NARROW).filter((id) => !TRACKED.has(id))).toEqual([]);
+    expect(Object.entries(NARROW).filter(([, why]) => !why.trim())).toEqual([]);
+    expect([...TRACKED].map(roundOf).filter((r) => r < ROUND_NARROW)).toEqual([]);
     // jede Quelle, die Feinteile baut oder auf einem Bogen zeichnet, nennt ihre Spur, setzt nichts ins Raster, und jede
     // genannte Spur ist eingetragen
     const src = join(process.cwd(), 'src');
@@ -1026,16 +1023,13 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
     // nur, wenn der Lauf alle Seeds gemessen hat (nicht bei `-t` auf einen einzelnen Test)
     const all = (id: string) => SEEDS.every((seed) => RADII.get(id)?.seeds.has(seed));
     const round = (id: string, least: number) => all(id) && RADII.get(id)!.least >= least;
-    expect(Object.keys(NOT_ROUND_YET).filter((id) => round(id, ROUND_NARROW))).toEqual([]);
     expect(Object.keys(NARROW).filter((id) => round(id, ROUND))).toEqual([]);
-    // jede Verbesserung bleibt: nur im tiefen Lauf, über dessen Seeds die Grenzen gemessen sind (sonst fehlen die engsten)
-    if (!DEEP) return;
-    const raised = Object.entries(NOT_ROUND_YET).flatMap(([id, limit]) => {
-      const least = RADII.get(id)?.least ?? 0;
-      return all(id) && least * 0.9 > limit + 0.05
-        ? [`${id}: Grenze ${limit} auf ${(least * 0.9).toFixed(2)} anheben (gemessen ${least.toFixed(2)} − 10 %)`]
-        : [];
-    });
-    expect(raised).toEqual([]);
+  });
+
+  it('die Grotte plant das Gleis der Grubenbahn, wie das Paket es legt (#197 H3): ab demselben Sitz, fest auf denselben Feldern des Halts', () => {
+    const { seat, fixed } = PLAN_LAY;
+    const halt = GROTTE.grube.stop.long;
+    expect(seat).toBe(FUNKEL_SEAT);
+    expect(fixed).toEqual([Math.min(FUNKEL_SEAT - 1, HALT_EASE), Math.max(FUNKEL_SEAT + 1, halt - 1 - HALT_EASE)]);
   });
 });
