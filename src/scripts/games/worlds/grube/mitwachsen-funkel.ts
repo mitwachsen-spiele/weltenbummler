@@ -67,6 +67,12 @@ const near8 = (x: number, y: number) =>
 export const dug = (packs: Readonly<Record<string, unknown>>) => rank(stageOf(packs, FUNKEL.id)) >= rank('bereit');
 
 /**
+ * Das zuletzt gelegte Gleis der Runde (`layGrube`): Seed und wie es liegt (`LoopLay.how`; seit #197 H3 in jeder Welt
+ * `slant`, sonst fiel `bendLoop` auf den alten Weg mit engen Ecken zurück). Nur für die Tests
+ */
+export const lastLoop: { seed: number; how: LoopLay['how'] | undefined } = { seed: Number.NaN, how: undefined };
+
+/**
  * Das Gleis der Grubenbahn legen (`WorldPack.lay`): erst, wenn der Gang gegraben ist (`dug`); vorher bleibt alles, wie
  * die Grotte es gebaut hat. Erst gräbt es den Gang (Gang und Nachbarn Boden, die Enden Klingeltore, neben offenem Gleis
  * Pfosten, die Zaunkristalle), dann legt es das Gleis auf den Bogen (#175 Aufgabe D3, `bendLoop`): auf die Felder unter
@@ -91,6 +97,7 @@ export function layGrube(laid: Laid): [StoryId, Point][] {
     track.map(([p]) => p),
     bar,
   );
+  Object.assign(lastLoop, { seed: laid.seed, how: bent.how });
   // die Schranke nach dem Bogen (#175 D3): Wo das Gleis sie quert, ist sie Klingeltor (fest für Füße, Funkel fährt
   // hindurch; meist das Ende des Gangs, sonst ein Pfosten daneben, je Ende ein Feld, `LoopGround.gate`, selten zwei
   // hintereinander, jedes mit eigenem Tor im Bild), sonst bleibt sie Fels wie vor dem Graben

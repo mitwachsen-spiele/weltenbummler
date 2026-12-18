@@ -277,7 +277,7 @@ function webProblems(w: World, site: Site, steps: ReadonlyMap<string, number>, c
 /**
  * Was an der Schleife der Grubenbahn nicht stimmt (Schritt 14 der Rückmeldung, vor dem Graben): ein geschlossenes Gleis in
  * Reihe (je Schritt ein Feld, nie schräg) mit dem Halt am Anfang, etwa 145 bis 170 Felder; der Gang ein Stück am Stück,
- * das `open` Felder vor dem Halt endet, samt Nachbarn fester Fels; offenes Gleis, Zaun und Bahnsteig frei, eben und
+ * das `open` Felder vor dem Halt endet, samt Nachbarn fester Fels; offenes Gleis, Zaun, Platz für den Bogen und Bahnsteig frei, eben und
  * erreichbar; nichts davon berührt Weg, Bett, Wiese, Hauptgleis, Bahnsteig, Lokschuppen, Klangstein oder Portal; der
  * Gang liegt nie auf der Seite zur Kamera (`laneSouthProblems`); nach dem Graben (Gang und Nachbarn frei, Zaun, Tore und
  * die Pfosten neben ihnen fest) kommt man zu Fuß nicht hinein
@@ -332,7 +332,7 @@ function trackProblems({ lane, track, gang }: LaneOf): string[] {
   return bad;
 }
 
-/** Vor dem Graben: Gang und Nachbarn Fels; offenes Gleis, Zaun und Bahnsteig frei, eben und erreichbar */
+/** Vor dem Graben: Gang und Nachbarn Fels; offenes Gleis, Zaun, Platz für den Bogen und Bahnsteig frei, eben und erreichbar */
 function laneGroundProblems({ part, platform, gang }: LaneOf, steps: ReadonlyMap<string, number>): string[] {
   const bad: string[] = [];
   const { stop } = GROTTE.grube;
@@ -340,7 +340,8 @@ function laneGroundProblems({ part, platform, gang }: LaneOf, steps: ReadonlyMap
     if (!c.solid || c.deco !== 'rock' || c.region !== 'border') bad.push(`${key(p)}: vor dem Graben kein Fels`);
   if (platform.length !== stop.long * stop.wide) bad.push(`${platform.length} Felder Bahnsteig`);
   if (part('fence').length < gang.length) bad.push(`nur ${part('fence').length} Felder Zaun`); // eine Reihe am ganzen Gang
-  for (const { p, c } of [...part('open'), ...part('fence'), ...platform])
+  // `room`: Platz neben dem offenen Gleis und um den geplanten Bogen (#197 H3), dort liegt das Gleis in den Ecken
+  for (const { p, c } of [...part('open'), ...part('fence'), ...part('room'), ...platform])
     if (c.solid || c.deco || c.h !== 1 || c.ground !== 'grotto' || !steps.has(key(p)))
       bad.push(`${key(p)}: nicht frei`);
   return bad;
@@ -821,9 +822,11 @@ describe('Kristallgrotte: Gelände', () => {
         if (c.solid || !steps.has(key(p))) bad.push(`${key(p)}: ${c.deco} nicht begehbar`);
       if (is('mosstop').some(({ c }) => c.h !== 2)) bad.push('Felsinsel nicht eine Stufe hoch');
       if ([...is('crystalbush'), ...is('boulder')].some(({ c }) => !c.solid)) bad.push('Busch oder Brocken nicht fest');
-      // Dichte je Zone: am Rand und in der Tropfsteingrotte mindestens so dicht wie an den Seiten, keine leer
+      // Dichte je Zone: am Rand und in der Tropfsteingrotte mindestens so dicht wie an den Seiten, keine leer. Ohne die
+      // Schleife der Grubenbahn (`Cell.lane`): Sie bleibt nach Regel frei, und seit #197 H3 (Gleis rund, Gang breiter,
+      // Platz um den Bogen) ist sie größer; mit ihr fiel der Rand in Seed 19 auf 3,47 (ohne 3,72, über die Seeds hier ab 3,72)
       const density = (z: FillZone) => {
-        const cellsOf = inGrotto.filter(({ uv }) => fillZone(...uv) === z);
+        const cellsOf = inGrotto.filter(({ uv, c }) => fillZone(...uv) === z && !c.lane);
         return (cellsOf.filter(({ c }) => SOLID_FILL.has(c.deco)).length / cellsOf.length) * 100;
       };
       for (const z of ['rim', 'drip', 'side'] as const) {

@@ -78,6 +78,9 @@ describe('bendLoop: die Runde der Grubenbahn als geschlossener Bogen', () => {
     const only = new Set(g.map(keyOf));
     const tight = bendLoop(g, ground(g, 0, { foot: (x, y) => only.has(`${x},${y}`) }))!;
     expect(tightest(tight.curve)).toBeLessThan(tightest(wide.curve));
+    // wie es liegt (`LoopLay.how`): mit Platz rund aus Schrägen und Bögen, im engen Gang der Notfall (geglättet)
+    expect(wide.how).toBe('slant');
+    expect(tight.how).toBe('smooth');
     expect(tight.path.every((p) => only.has(keyOf(p)))).toBe(true);
     expect(tightest(tight.curve)).toBeGreaterThanOrEqual(0.3); // nie ein Haken
     // Schienen und Schwellen nur über Feldern der Runde: Über einem festen Feld enden die Schwellen kürzer
@@ -113,6 +116,7 @@ describe('bendLoop: die Runde der Grubenbahn als geschlossener Bogen', () => {
     const g = ring(10, 6);
     const lay = stairLoop(g, ground(g));
     expect(lay.path).toEqual(g);
+    expect(lay.how).toBe('stair');
     expect(lay.spots[0]).toEqual([[g[0]![0], g[0]![1]]]);
     expect(lay.spots.at(-1)).toEqual([
       [g.at(-2)![0], g.at(-2)![1]],

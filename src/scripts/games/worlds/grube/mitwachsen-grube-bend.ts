@@ -55,9 +55,16 @@ export type LoopGround = {
  * Das Gleis der Runde auf dem Bogen: die Felder unter ihm (`path`, vom Sitz einmal herum zurück zum Sitz, das letzte
  * Feld wieder das erste), je Feld die Punkte der Mittellinie (`spots`, das letzte Feld ohne: es ist das erste; das Feld
  * davor trägt die Punkte bis zur Mitte des Sitzes), je Feld die Quader des feinen Gleises (`fine`, das letzte Feld ohne)
- * und der Bogen selbst
+ * und der Bogen selbst; `how` wie es liegt: rund aus Schrägen und Bögen (`slant`, `slantLine`, #197 H3), wie bis H3
+ * geglättet (`smooth`, `bendLine`, Notfall in `bendLoop`) oder genau auf der Treppe (`stair`, `stairLoop`)
  */
-export type LoopLay = { path: Point[]; spots: [number, number][][]; fine: Fine[][]; curve: Curve };
+export type LoopLay = {
+  path: Point[];
+  spots: [number, number][][];
+  fine: Fine[][];
+  curve: Curve;
+  how: 'slant' | 'smooth' | 'stair';
+};
 
 const keyOf = (x: number, y: number) => `${x},${y}`;
 const round3 = (v: number) => Math.round(v * 1000) / 1000 + 0;
@@ -117,8 +124,9 @@ function faultsOf(g: readonly Point[], ground: LoopGround, feet: boolean): Fault
 export function bendLoop(g: readonly Point[], ground: LoopGround): LoopLay | undefined {
   if (g.length < 3) return undefined;
   const caps = capsOf(g.length, (i) => ground.fixed(i), CAP_RATE);
+  const slant = slantLine(g, faultsOf(g, ground, true), (i) => (ground.pinned ?? ground.fixed)(i));
   const laid =
-    slantLine(g, faultsOf(g, ground, true), (i) => (ground.pinned ?? ground.fixed)(i)) ??
+    slant ??
     bendLine(g, faultsOf(g, ground, true), undefined, caps) ??
     bendLine(g, faultsOf(g, ground, false), undefined, caps) ??
     bendLine(
@@ -144,7 +152,7 @@ export function bendLoop(g: readonly Point[], ground: LoopGround): LoopLay | und
     true,
     (x, y) => ground.foot(x, y),
   );
-  return { path, spots: own, fine, curve };
+  return { path, spots: own, fine, curve, how: slant ? 'slant' : 'smooth' };
 }
 
 /**
@@ -170,6 +178,7 @@ export function stairLoop(g: readonly Point[], ground: Pick<LoopGround, 'h' | 'f
       (x, y) => ground.foot(x, y),
     ),
     curve: roundPath(g, LAST_BEND),
+    how: 'stair',
   };
 }
 
