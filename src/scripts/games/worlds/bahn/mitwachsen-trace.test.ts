@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Point } from '../../../../data/games/mitwachsen';
-import { Heap, dirOf, gridOf, trace, type Leg } from './mitwachsen-trace';
+import { Heap, INNER, STEPS, dirOf, gridOf, trace, type Leg } from './mitwachsen-trace';
+import { SLEEPER } from './mitwachsen-rail-bend';
 
 const RULES = { straight: 4, ramp: 3, turn: 3 };
 /** Raster aus Zeilen: Ziffer = Höhe, `#` zu, `~` Wasser (Höhe 1, kostet 4 mehr) */
@@ -88,5 +89,80 @@ describe('Trassen-Suche (trace)', () => {
     expect(trace(g, leg, RULES)).toBeNull();
     expect(trace(grid(['11111']), { ...leg, to: [9, 0] }, RULES)).toBeNull();
     expect(trace(grid(['11111']), { ...leg, toDir: 2 }, RULES)).toBeNull();
+  });
+
+  it('rund (#197 H2): ein Viertelkreis von 2 bis 3 Feldern läuft samt Schwellen nur über die Treppe und `INNER`', () => {
+    // Ecke auf (0, 0), von Westen nach Osten kommend, nach Süden: Treppe (−k, 0) und (0, k), innen (−zurück, seitlich)
+    const inner = new Set(INNER.map(([back, side]) => `${-back},${side}`));
+    const onStair = (x: number, y: number) => (y === 0 && x <= 0) || (x === 0 && y >= 0);
+    /** Felder unter dem Viertelkreis mit Halbmesser `r` samt Schwellen (quer `SLEEPER.half`, längs `SLEEPER.depth`) */
+    const under = (r: number) => {
+      const out = new Set<string>();
+      for (let k = 0; k <= 200; k++) {
+        const phi = (k / 200) * (Math.PI / 2);
+        const [px, py, tx, ty] = [-r + r * Math.sin(phi), r - r * Math.cos(phi), Math.cos(phi), Math.sin(phi)];
+        for (const q of [-1, -0.5, 0, 0.5, 1].map((f) => f * SLEEPER.half))
+          for (const t of [-1, 0, 1].map((f) => (f * SLEEPER.depth) / 2))
+            out.add(`${Math.round(px - ty * q + tx * t) || 0},${Math.round(py + tx * q + ty * t) || 0}`);
+      }
+      return [...out];
+    };
+    for (const r of [2, 2.25, 2.5, 3])
+      expect(
+        under(r).filter((k) => !inner.has(k) && !onStair(...(k.split(',').map(Number) as [number, number]))),
+        `r ${r}`,
+      ).toEqual([]);
+    // weiter als 3 reicht der Bogen über `INNER` hinaus: Das prüft der Bogen selbst (`cornerLine` wird enger)
+    expect(under(3.5)).toContain('-3,1');
+  });
+
+  it('rund: keine Ecke, wo innen ein Feld zu ist; mit 5 Feldern Gerade die Ecken 6 Felder auseinander', () => {
+    const rows = Array.from({ length: 14 }, () => '1'.repeat(16).split(''));
+    rows[1]![9] = '#'; // innen an der Ecke (10, 0) nach Süden
+    const g = grid(rows.map((r) => r.join('')));
+    const leg: Leg = { from: [0, 0], z: 1, dir: 0, run: 9, flat: 3, to: [10, 12], toDir: 1 };
+    const plain = trace(g, leg, RULES)!;
+    expect(corners(plain.cells).map((i) => plain.cells[i])).toContainEqual([10, 0]);
+    const round = trace(g, leg, { ...RULES, straight: 5, round: true })!;
+    const at = corners(round.cells);
+    for (const i of at) {
+      const [a, b, c] = [round.cells[i - 1]!, round.cells[i]!, round.cells[i + 1]!];
+      const [d, nd] = [dirOf(a, b), dirOf(b, c)];
+      for (const [back, side] of INNER) {
+        const x = b[0] - STEPS[d]![0] * back + STEPS[nd]![0] * side;
+        const y = b[1] - STEPS[d]![1] * back + STEPS[nd]![1] * side;
+        expect(rows[y]?.[x], `Ecke ${b.join(',')}, innen ${x},${y}`).toBe('1');
+      }
+    }
+    for (let k = 1; k < at.length; k++) expect(at[k]! - at[k - 1]!).toBeGreaterThanOrEqual(6);
+  });
+
+  it('rund: keine Stufe in einer Ecke und in den drei Feldern danach, vier ebene Felder vor ihr', () => {
+    // rechts der Spalte 6 eine Stufe höher: Die Stufe liegt weit genug vor der Ecke
+    const g = grid(Array.from({ length: 12 }, () => '1111112222222'));
+    const leg: Leg = { from: [0, 0], z: 1, dir: 0, run: 9, flat: 3, to: [12, 11], toDir: 1 };
+    const found = trace(g, leg, { ...RULES, round: true })!;
+    const steps = found.z.flatMap((z, i) => (i && z !== found.z[i - 1] ? [i] : []));
+    expect(steps.length).toBe(1);
+    for (const c of corners(found.cells))
+      for (const s of steps) expect(s <= c ? c - s >= 3 : s - c >= 4, `Stufe ${s}, Ecke ${c}`).toBe(true);
+    // ohne Platz für vier ebene Felder vor der Ecke: kein Weg (ohne `round` schon)
+    const tight = grid(Array.from({ length: 12 }, () => '1111111111112'));
+    expect(trace(tight, leg, RULES)).not.toBeNull();
+    expect(trace(tight, leg, { ...RULES, round: true })).toBeNull();
+  });
+
+  it('`Leg.arrive`: mindestens so viele Felder gerade auf das Ziel zu', () => {
+    const g = grid(Array.from({ length: 12 }, () => '1'.repeat(12)));
+    const leg: Leg = { from: [0, 6], z: 1, dir: 0, run: 9, flat: 3, to: [8, 8], toDir: 1 };
+    expect(trace(g, leg, RULES)!.cells.slice(-3)).toEqual([
+      [8, 6],
+      [8, 7],
+      [8, 8],
+    ]);
+    // zwei Felder vor dem Ziel reicht nicht: Es muss weiter ausholen
+    const far = trace(g, { ...leg, arrive: 3 }, RULES)!;
+    const at = corners(far.cells);
+    expect(far.cells.length - 1 - at.at(-1)!).toBeGreaterThanOrEqual(3);
   });
 });

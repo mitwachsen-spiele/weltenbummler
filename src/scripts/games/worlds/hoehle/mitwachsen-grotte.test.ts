@@ -544,6 +544,30 @@ describe('Kristallgrotte: Lage', () => {
 });
 
 describe('Kristallgrotte: Gelände', () => {
+  it('#197 H2: die Spur des Gleises reicht in zwei Bögen von 3 Feldern hinüber, an der letzten Kristall-Lampe vorbei', () => {
+    const { station, lamps, shape } = GROTTE;
+    const at = (u: number, o: number) => corridorAt(u, o - shape.ry);
+    // von der Spur u +2 aus dem Gang bis an die Spur hinter dem Bahnsteig (`side` + `wide`), wo er beginnt
+    const [a, b, r] = [2, station.side + station.wide, 3];
+    expect(b - a).toBe(2 * r);
+    const top = station.out - 2 * r;
+    const off: string[] = [];
+    for (let k = 0; k <= 40; k++) {
+      const phi = (k / 40) * (Math.PI / 2);
+      for (const [u, o] of [
+        [a + r - r * Math.cos(phi), top + r * Math.sin(phi)],
+        [a + r + r * Math.sin(phi), top + 2 * r - r * Math.cos(phi)],
+      ] as const)
+        for (const q of [-1, 0, 1]) {
+          const [x, y] = [Math.round(u + q * 0.5 * Math.cos(phi)), Math.round(o - q * 0.5 * Math.sin(phi))];
+          if (y < station.out && !at(x, y)) off.push(`${x},${y}`); // ab `out` das Gleis am Bahnsteig (nearStation)
+        }
+    }
+    expect([...new Set(off)]).toEqual([]);
+    // die letzte Lampe (u 4, o 5) steht 2 Felder neben dem Bogen, außerhalb der Spur
+    expect(at(4, lamps.to - 1)).toBe(false);
+  });
+
   for (const seed of SEEDS) {
     const w = worldOf(seed, CAVE);
     const { site, bed } = placeOf(seed);
