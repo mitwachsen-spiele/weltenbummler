@@ -14,6 +14,7 @@
 import { ROUND, ROUND_NARROW, boxOf, tightest, treeFrom, type Laid } from '../../lib/games/bend';
 import { arriveStraight } from '../../lib/games/bend-arrive';
 import { bendStair } from '../../lib/games/bend-stair';
+import { rememberGrid } from '../../lib/games/grid-memo';
 import { fromKey } from '../../lib/games/chunks';
 import { DIRS } from '../../lib/games/front';
 import type { Point, RegionId } from '../../data/games/mitwachsen';
@@ -292,15 +293,19 @@ function widest(world: World, part: Lichtung, to: Point, before: readonly Point[
   let best: { stair: Point[]; bend?: Laid; radius: number } | undefined;
   let tries = 0;
   const laid = new Set<string>();
+  const memo = waysMemo(world, part);
+  const enough = () => !!best && (best.radius >= ROUND || (tries >= TRIES && best.radius >= ROUND_NARROW));
   for (let n = part.straight.length; n >= 1; n -= TRIM) {
+    // reicht der Bogen schon, die Wege der nächsten Länge gar nicht erst suchen (sie kosten beim Laden der Welt)
+    if (enough()) return best;
     const straight = part.straight.slice(0, n);
     const start = straight.at(-1)!;
     // mit geradem Anlauf und ohne; sind beide Wege gleich, nur einmal (der Bogen kostet beim Laden der Welt)
-    const ways = [arriveWay(world, part, to, start), lichtungWay(world, part, to, start)];
+    const ways = [arriveWay(world, part, to, start, memo), lichtungWay(part, to, start, memo)];
     const same = (a: readonly Point[], b: readonly Point[]) =>
       a.length === b.length && a.every((p, i) => key(...p) === key(...b[i]!));
     for (const way of same(ways[0]!, ways[1]!) ? ways.slice(1) : ways) {
-      if (best && (best.radius >= ROUND || (tries >= TRIES && best.radius >= ROUND_NARROW))) return best;
+      if (enough()) return best;
       if (!way.length) continue;
       const stair = loopless([...before, ...straight, ...way.slice(1)]);
       // dieselbe Treppe gibt denselben Bogen: nur einmal legen
@@ -333,9 +338,9 @@ const ARRIVE_LOOK = 6;
  * aus der Richtung, aus der er ohnehin kommt (`arriveStraight`; vorher bog er oft erst auf dem letzten Feld in den Halt,
  * eng wie ein Haken): Felder ohne Aufpreis, je Schritt begehbar; leer, wenn es so nicht geht
  */
-const arriveWay = (world: World, part: Lichtung, to: Point, start: Point): Point[] =>
+const arriveWay = (world: World, part: Lichtung, to: Point, start: Point, memo: WaysMemo): Point[] =>
   arriveStraight(
-    (goal) => lichtungWay(world, part, goal, start),
+    (goal) => lichtungWay(part, goal, start, memo),
     to,
     ARRIVE,
     ARRIVE_LOOK,
@@ -384,25 +389,34 @@ function cramped(world: World, part: Lichtung, x: number, y: number): number {
  * fast gerade und in der Mitte, so wird der Bogen weit. Findet es keinen (gibt es nicht), der Weg über die vier Nachbarn
  * vom Ende aller geraden Reihen (von anderswo keiner)
  */
-function lichtungWay(world: World, part: Lichtung, to: Point, start: Point): Point[] {
-  // je Feld einmal gerechnet: Die Wegsuche fragt jedes Feld von bis zu acht Seiten
-  const costs = new Map<string, number>();
-  const cost = (x: number, y: number) => {
-    const k = key(x, y);
-    let c = costs.get(k);
-    if (c === undefined) costs.set(k, (c = part.cost(x, y) * 10 + cramped(world, part, x, y)));
-    return c;
-  };
-  const tree = treeFrom(
-    start,
-    boxOf([start, to], WAY_PAD),
-    {
-      step: (a, b) => part.cost(...b) < Infinity && part.cost(...a) < Infinity && both(world, ...a, ...b),
-      cost,
-    },
-    to,
-  );
-  const way = tree.to(to);
+function lichtungWay(part: Lichtung, to: Point, start: Point, memo: WaysMemo): Point[] {
+  const id = `${key(...start)}>${key(...to)}`;
+  if (!memo.ways.has(id)) memo.ways.set(id, searchWay(part, to, start, memo));
+  return memo.ways.get(id)!;
+}
+
+/**
+ * Was die Wegsuchen auf der Lichtung beim Legen einer Strecke (`widest`) teilen: Kosten und Schritte je Feld
+ * (`rememberGrid`), schon gesuchte Wege ("Start>Ziel")
+ */
+type WaysMemo = ReturnType<typeof waysMemo>;
+/**
+ * Neu je Strecke (`widest`): Kosten (wie `costs`, in Zehnteln, dazu `cramped`) und Schritte hängen nur an der Welt,
+ * nicht an Start und Ziel der Suche. Bis dahin rechnete jede der bis zu zwanzig Suchen sie neu, das kostete beim Laden
+ * der Welt mehr als alle Bögen (#197 H1, Pipeline: Teil 2 der Unit-Tests lief in seine Frist). Nur für eine Strecke, so
+ * sieht sie die Welt, wie sie dann ist
+ */
+const waysMemo = (world: World, part: Lichtung) => ({
+  grid: rememberGrid({
+    step: (a, b) => part.cost(...b) < Infinity && part.cost(...a) < Infinity && both(world, ...a, ...b),
+    cost: (x, y) => part.cost(x, y) * 10 + cramped(world, part, x, y),
+  }),
+  ways: new Map<string, Point[]>(),
+});
+
+/** Der Weg von `start` zu `to` wie `lichtungWay`, neu gesucht (Kosten und Schritte aus `memo`) */
+function searchWay(part: Lichtung, to: Point, start: Point, memo: WaysMemo): Point[] {
+  const way = treeFrom(start, boxOf([start, to], WAY_PAD), memo.grid, to).to(to);
   if (way.length) return way;
   // die Wege über die vier Nachbarn gehen vom Ende aller geraden Reihen aus
   const end = part.straight.at(-1)!;

@@ -95,31 +95,33 @@ export function cellsOn(
   ok: Ok,
   height: (x: number, y: number) => number,
 ): Point[] | undefined {
+  // die runde Runde fragt das viele tausend Mal je Tal: ohne Listen je Schritt, die Höhe des letzten Felds gemerkt
   const out: Point[] = [];
   let last = from;
-  const go = (p: Point) => {
-    if (!ok(...p) || Math.abs(height(...p) - height(...last)) > 1) return false;
-    out.push(p);
-    last = p;
+  let lastH = height(...from);
+  const go = (x: number, y: number) => {
+    if (!ok(x, y)) return false;
+    const h = height(x, y);
+    if (Math.abs(h - lastH) > 1) return false;
+    last = [x, y];
+    lastH = h;
+    out.push(last);
     return true;
   };
   const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 4));
   for (let k = 1; k <= steps; k++) {
     const [px, py] = [a[0] + ((b[0] - a[0]) * k) / steps, a[1] + ((b[1] - a[1]) * k) / steps];
-    const p: Point = [Math.round(px), Math.round(py)];
-    const [dx, dy] = [p[0] - last[0], p[1] - last[1]];
+    const [x, y] = [Math.round(px), Math.round(py)];
+    const [dx, dy] = [x - last[0], y - last[1]];
     if (!dx && !dy) continue;
     if (Math.abs(dx) > 1 || Math.abs(dy) > 1) return undefined;
     if (dx && dy) {
-      const corners = (
-        [
-          [last[0] + dx, last[1]],
-          [last[0], last[1] + dy],
-        ] as Point[]
-      ).sort((c, d) => Math.hypot(c[0] - px, c[1] - py) - Math.hypot(d[0] - px, d[1] - py));
-      if (!corners.some((c) => ok(...c) && Math.abs(height(...c) - height(...last)) <= 1 && go(c))) return undefined;
+      // über das Eckfeld näher an der Strecke, bei gleichem Abstand zuerst das in x
+      const [ax, ay, bx, by] = [last[0] + dx, last[1], last[0], last[1] + dy];
+      const near = Math.hypot(bx - px, by - py) < Math.hypot(ax - px, ay - py);
+      if (!(near ? go(bx, by) || go(ax, ay) : go(ax, ay) || go(bx, by))) return undefined;
     }
-    if (!go(p)) return undefined;
+    if (!go(x, y)) return undefined;
   }
   return out;
 }
@@ -162,9 +164,14 @@ export function roundLoop(
   let picked: number[] | undefined;
   {
     const room = Array.from({ length: n }, (_, i) => SCALES.map((s) => fits(i, s)));
+    // die Stellen je Wahl einmal gerechnet: `steadiest` fragt jede viele Male (#197 H1, Zeit beim Laden der Welt)
+    const spots = Array.from({ length: n + 1 }, (_, i) => SCALES.map((s) => spot(i, s)));
     picked = steadiest(
       room,
-      (i, j, k) => clear(i, SCALES[j]!, SCALES[k]!),
+      (i, j, k) => {
+        const [a, b] = [spots[i]![j]!, spots[i + 1]![k]!];
+        return !!cellsOn(cell(a), a, b, ok, height);
+      },
       (j) => roomy(...cell(spot(0, SCALES[j]!)), CAT_LOOP.room),
     );
   }
@@ -308,12 +315,12 @@ export function steadiest(
   const m = SCALES.length;
   const n = room.length;
   const cost = (j: number, k: number) => 100 * (SCALES[j]! - SCALES[k]!) ** 2 + (SCALES[j]! - 1) ** 2;
-  const memo = new Map<number, boolean>();
+  // je Strecke einmal gefragt: 0 noch nicht, 1 nicht frei, 2 frei
+  const memo = new Uint8Array(n * m * m);
   const isClear = (i: number, j: number, k: number) => {
     const id = (i * m + j) * m + k;
-    let c = memo.get(id);
-    if (c === undefined) memo.set(id, (c = clear(i, j, k)));
-    return c;
+    if (!memo[id]) memo[id] = clear(i, j, k) ? 2 : 1;
+    return memo[id] === 2;
   };
   const starts = SCALES.map((s, j) => ({ s, j }))
     .filter(({ j }) => room[0]?.[j])

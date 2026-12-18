@@ -15,6 +15,8 @@ import { CAT_LOOP } from '../../../../data/games/worlds/eis/mitwachsen-kessel';
 import type { Cell } from '../../mitwachsen-cell';
 import type { World } from '../../mitwachsen-world';
 import { fromKey } from '../../../../lib/games/chunks';
+// Merker je Feld unter einer Zahl (`cellId`), nicht "x,y": Die runde Runde fragt jedes Feld viele tausend Mal (#197 H1)
+import { cellId } from '../../../../lib/games/grid-memo';
 import { key } from './mitwachsen-flood';
 import { levelBeside } from './mitwachsen-loop-level';
 import { KEEP_WIDE, SHAPES, roundLoop, simple, smoothLoop, type Ok, type Roomy } from './mitwachsen-loop-round';
@@ -74,11 +76,11 @@ export function buildLoop(
 ): ReadonlySet<string> {
   const ring = ringOf(at);
   const open = new Set(wild.map(({ x, y }) => key(x, y)));
-  const known = new Map<string, boolean>(); // je Feld einmal fragen: Die Suche fragt jedes viele Male
+  const known = new Map<number, boolean>(); // je Feld einmal fragen: Die Suche fragt jedes viele Male
   const ok = (x: number, y: number) => {
-    const k = key(x, y);
-    let is = known.get(k);
-    if (is === undefined) known.set(k, (is = allowed(x, y, k)));
+    const id = cellId(x, y);
+    let is = known.get(id);
+    if (is === undefined) known.set(id, (is = allowed(x, y, key(x, y))));
     return is;
   };
   const allowed = (x: number, y: number, k: string) => {
@@ -87,17 +89,18 @@ export function buildLoop(
       for (let dx = -1; dx <= 1; dx++) if (kept(map.get(key(x + dx, y + dy)))) return false;
     return true;
   };
-  const apart = (far: number, wide: number) => apartOf(ok, map, shut, far, wide);
+  const gap = gapOf(map, shut);
+  const apart = (far: number, wide: number) => apartOf(ok, gap, far, wide);
   /** Erlaubt samt allen Feldern bis `r` ringsum: Dort gerät die Runde in keine Sackgasse (etwa am Ufer eines Sees) */
   const roomy = (x: number, y: number, r: number = CAT_LOOP.room) => {
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (!ok(x + dx, y + dy)) return false;
     return true;
   };
-  const heights = new Map<string, number>();
+  const heights = new Map<number, number>();
   const height = (x: number, y: number) => {
-    const k = key(x, y);
-    let h = heights.get(k);
-    if (h === undefined) heights.set(k, (h = cleared(map.get(k)!).h));
+    const id = cellId(x, y);
+    let h = heights.get(id);
+    if (h === undefined) heights.set(id, (h = cleared(map.get(key(x, y))!).h));
     return h;
   };
   // erst mit viel Abstand, dann mit weniger; je jede Ellipse; sonst von Punkt zu Punkt, wie ein Gummiband geglättet
@@ -137,23 +140,54 @@ export function buildLoop(
  * weicht, und bis `wide` Felder weder Rodelberg, Strecke und Platz des Schlittens (`shut`) noch eine andere Spur oder
  * die Rutschspur: So legt sie sich in weitem Bogen darum, und ihr Bogen muss nicht über deren Ecken
  */
-function apartOf(ok: Ok, map: ReadonlyMap<string, Cell>, shut: ReadonlySet<string>, far: number, wide: number): Ok {
-  const known = new Map<string, boolean>();
-  const near = (x: number, y: number) => {
-    for (let dy = -KEEP_WIDE; dy <= KEEP_WIDE; dy++)
-      for (let dx = -KEEP_WIDE; dx <= KEEP_WIDE; dx++) {
-        const n = key(x + dx, y + dy);
-        const d = Math.max(Math.abs(dx), Math.abs(dy));
-        const c = map.get(n);
-        if ((d <= far && kept(c)) || (d <= wide && (shut.has(n) || !!c?.ride || !!c?.slide))) return true;
-      }
-    return false;
+function apartOf(ok: Ok, gap: Gap, far: number, wide: number): Ok {
+  const known = new Map<number, boolean>();
+  return (x, y) => {
+    const id = cellId(x, y);
+    let is = known.get(id);
+    if (is === undefined) {
+      const g = ok(x, y) && gap(x, y);
+      known.set(id, (is = !!g && !(g.kept <= far || g.shut <= wide)));
+    }
+    return is;
+  };
+}
+
+/**
+ * Wie weit (Schachbrett) von (x, y) liegt das Nächste, was nie weicht (`kept`), und das Nächste von Rodelberg, Strecke
+ * und Platz des Schlittens (`shut`), einer anderen Spur oder der Rutschspur (`shut`)? Je höchstens `KEEP_WIDE` + 1
+ */
+type Gap = (x: number, y: number) => { kept: number; shut: number };
+/** `Gap` je Feld einmal gezählt, für alle Stufen von `apartOf` zusammen (#197 H1: das Zählen kostete beim Laden Zeit) */
+function gapOf(map: ReadonlyMap<string, Cell>, shut: ReadonlySet<string>): Gap {
+  const known = new Map<number, { kept: number; shut: number }>();
+  // je Feld: 1 weicht nie, 2 Rodelberg, Strecke, Spur oder Rutschspur (beides zugleich: 3)
+  const flags = new Map<number, number>();
+  const flag = (x: number, y: number) => {
+    const id = cellId(x, y);
+    let f = flags.get(id);
+    if (f === undefined) {
+      const n = key(x, y);
+      const c = map.get(n);
+      flags.set(id, (f = (kept(c) ? 1 : 0) | (shut.has(n) || !!c?.ride || !!c?.slide ? 2 : 0)));
+    }
+    return f;
   };
   return (x, y) => {
-    const k = key(x, y);
-    let is = known.get(k);
-    if (is === undefined) known.set(k, (is = ok(x, y) && !near(x, y)));
-    return is;
+    const id = cellId(x, y);
+    let g = known.get(id);
+    if (g) return g;
+    g = { kept: KEEP_WIDE + 1, shut: KEEP_WIDE + 1 };
+    for (let dy = -KEEP_WIDE; dy <= KEEP_WIDE; dy++)
+      for (let dx = -KEEP_WIDE; dx <= KEEP_WIDE; dx++) {
+        const f = flag(x + dx, y + dy);
+        if (!f) continue;
+        const d = Math.max(Math.abs(dx), Math.abs(dy));
+        if (f & 1) g.kept = Math.min(g.kept, d);
+        if (f & 2) g.shut = Math.min(g.shut, d);
+      }
+    known.set(id, g);
+    return g;
   };
 }
 

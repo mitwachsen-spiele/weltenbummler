@@ -1837,6 +1837,17 @@ Die sieben unter 3 liegen zwischen zwei Dingen, die bleiben: Auslauf des Rodelbe
 
 Fast alles davon ist der Schlitten (`widest`, je Bogen 0,2 bis 0,3 s); die Runde der Raupe kostet 10 bis 40 ms. Darum `TRIES` 3 statt 6 (dieselbe Treppe nur einmal): Höchstwert der Strecken 1,26 statt 2,06 s, unter 3 dafür 18 statt 13 Seeds, am engsten weiter 2,06. Mehr spart nur ein schnellerer Bogen (offen).
 
+**Pipeline zu langsam (18.12.2026):** Teil 2 der Unit-Tests mit Abdeckung lief zweimal in seine Frist von 9 Minuten (Testdateien zusammen 1352 statt 1174 s, `wald/mitwachsen-traktor.test.ts` 207 → 300 s). Das Profil zeigt: Nicht die Bögen kosten, sondern die Wegsuchen davor. `widest` sucht je Länge der geraden Reihen mehrere Wege (`arriveWay` mit `arriveStraight`, `lichtungWay`), und jede rechnete Kosten (`cramped`, 24 Nachbarn je Feld) und Schritte (`both`, zweimal `canStep`) neu, obwohl sie nur an der Welt hängen; dazu suchten sie Wege der nächsten Länge, auch wenn der Bogen schon reichte. Jetzt teilen alle Suchen einer Strecke einen Merker (`rememberGrid` im neuen `src/lib/games/grid-memo.ts`, Schlüssel als Zahl `cellId`), derselbe Weg wird nur einmal gesucht, und reicht der Bogen, sucht `widest` nicht weiter. Die Runde der Raupe kostete je Tal etwa 65 ms statt 10 bis 40 (gemessen, oben zu niedrig angegeben): Merker unter Zahlen statt "x,y", Abstand je Feld einmal gezählt (`gapOf`, für alle Stufen von `apartOf`), Stellen je Wahl einmal gerechnet und `cellsOn` ohne Listen je Schritt. Alles nur schneller, nicht anders: Strecke, Treppe und Bogen des Schlittens und die Runde der Raupe sind über Seeds 1–150 (Eis-Welt) und 151–300 (alle Pakete) Feld für Feld gleich wie vorher. Gemessen im Container (s für alle Seeds zusammen):
+
+| | vorher | nachher | main (vor H1) |
+| --- | --- | --- | --- |
+| Strecke des Schlittens, Seeds 1–150, Eis-Welt | 55,3 | 19,1 | etwa 18 |
+| Strecke des Schlittens, Seeds 151–300, alle Pakete | 57,3 | 21,5 | |
+| Runde der Raupe, Seeds 1–40 | 4,5 | 2,3 | etwa 1,3 |
+| `wald/mitwachsen-traktor.test.ts` (ohne Abdeckung) | 47,5 | 31,7 | 35,4 |
+
+Keine Frist angehoben, kein Test gekürzt, an den Teilen der Pipeline nichts verschoben.
+
 **Tests nach der Prüfung:** `mitwachsen-loop-round.test.ts` (runde Linie, See, Stufen, `steadiest`, `closeLine`, `levelBeside`, „die Runde der Schneeraupe ist rund“), `mitwachsen-apron-sled.test.ts` (`clearSledLane` auf einer erfundenen Karte: Platz eben, Tor, Turm, Felsring außerhalb der Bucht und alles daneben bleiben; gespiegelt; Lichtung mit und ohne Paket der Eis-Welt gleich), `mitwachsen-sled-route.test.ts` (je Abschnitt rund; fern von Plattformen, Klangsteinen, Warteplätzen). Die Rundheits-Tests laufen im tiefen Lauf über Seeds 1–40, nicht 1–300 wie gemessen: Eine Welt mit Strecke kostet gut 0,5 s, 300 Seeds je Spur sprengten die Frist von test:deep (lag schon bei 146 von 150 s); dafür laufen die engsten gemessenen Seeds in jedem Lauf mit (Schlitten 253, 232, 156, 168; Raupe 35, 152, 233, 225, 106, 236, 82). Neu gesetzt mit Begründung: Abdrücke der Welten des Kindes (alte Werte im Kommentar), Halt bis 36 Felder vom Bett, Dichte im Gletschertal ab 0,08 (gemessen ab 0,0805 im tiefen Lauf; die erste Fassung setzte 0,075 unter die gemessenen 0,0788, ohne Regel).
 
 Töne: keine neuen. Alte Spielstände: Tal, Runde und Gelände entstehen aus dem Seed; ein alter Stand lädt und sieht die Runde neu gelegt, nichts davon ist gespeichert.
