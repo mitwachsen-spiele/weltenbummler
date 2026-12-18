@@ -186,6 +186,20 @@ function approachOf(map: Map<string, Cell>, g: Door, wake: readonly Point[]) {
   return { approach, fixed: new Set(approach.map((p) => key(...p))), reserved };
 }
 
+/**
+ * Liegt Bahnhof Bär mit dem Bahnsteig eine Stufe über dem Gleis (wie `write` ihn legt) `LINE.bear.steps` Schritte vom
+ * Bett? Die Karte bleibt, wie sie ist
+ */
+function raisedSteps(map: Map<string, Cell>, station: Station, wake: readonly Point[]): boolean {
+  const undo = snapshot(map, station.platform, 0);
+  const h = map.get(key(...station.lane[0]!))!.h + 1;
+  for (const p of station.platform) map.set(key(...p), { ...map.get(key(...p))!, h, ground: 'path', deco: null });
+  const steps = stepsTo(map, wake, new Set(station.platform.map((p) => key(...p))));
+  undo();
+  const [lo, hi] = LINE.bear.steps;
+  return steps >= lo && steps <= hi;
+}
+
 /** Bahnhof Bär, eben gemacht: Liegt er `LINE.bear.steps` Schritte vom Bett, alle Felder zu Fuß erreichbar? */
 function bearSteps(map: Map<string, Cell>, station: Station, wake: readonly Point[], walked: ReadonlySet<string>) {
   const [lo, hi] = LINE.bear.steps;
@@ -356,11 +370,15 @@ function lichtungTry(
     // festen Strecke (die Trasse kommt mindestens drei Felder gerade darauf zu, `Leg.arrive`)
     const core = (i: number) => i < station.lane.length || i >= cells.length - approach.length;
     const bend = round ? ROUND_NARROW : strict ? LINE.bend : 0;
+    // rund (#197 H2): Einschnitte und ihr Rand rücken oft dicht an den Bahnhof; bleibt er danach (mit dem Bahnsteig eine
+    // Stufe über dem Gleis) nicht `LINE.bear.steps` Schritte vom Bett, zählt der Platz nicht (alles zurück)
+    const back = round && found ? snapshot(map, cells, 4) : undefined;
     const lay =
       found && clean(cells)
         ? bendOnto(map, cells, z, (i) => i < lane || i >= rest, found.ok, true, bend, tidy, round ? core : undefined)
         : undefined;
-    if (lay) return { station, cells: lay.path, spots: lay.spots };
+    if (lay && (!round || raisedSteps(map, station, home.wake))) return { station, cells: lay.path, spots: lay.spots };
+    back?.();
     undo();
   }
   return null;

@@ -59,9 +59,10 @@ const BEAR_SOUTH = [BEAR_FAR, 104];
 /**
  * Seeds, in denen der Klangstein am Bahnhof Bär nicht näher am Kopf als am anderen Ende steht, seit der Bahnhof am
  * Höhlen-Portalstein liegt (Weltpfade, Schritt 5): Am Kopf biegt dort das Gleis ab oder liegt der Portalstein, der
- * Stein steht am nächsten Feld, das passt (die Regel in `bearStone` gilt weiter)
+ * Stein steht am nächsten Feld, das passt (die Regel in `bearStone` gilt weiter). Seed 17 seit #197 H2 (anderer Platz für
+ * das runde Gleis): Am Kopf liegen das Gleis nach Süden, eine Plattform und ein Hügel, der Stein steht neben der Mitte
  */
-const STONE_ASIDE = [4, 6];
+const STONE_ASIDE = [4, 6, 17];
 /**
  * Tempo einer Strecke seit #175 Aufgabe D2 (ohne feste Dauer, wie der Traktor; vorher 15–20 s mit Ausnahmen für lange
  * Linien): Die Fahr-Engine nimmt die sichtbare Länge `seen` mit `TRAIN.pace`; sie ist nie kürzer als der Bogen (in engen

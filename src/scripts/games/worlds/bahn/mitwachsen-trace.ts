@@ -155,7 +155,7 @@ const LEVEL = 4;
  * auf dem Gelände, höchstens eine Stufe je `ramp` Felder; rund (#197 H2) keine Stufe in einer Ecke, keine in den drei
  * Feldern danach und eine Ecke erst nach `LEVEL` ebenen Feldern (der Bogen läuft über Felder zu beiden Seiten der Ecke)
  */
-function heightOk(rules: TraceRules, F: number, s: State, nd: number, z: number, h: number): boolean {
+function heightOk(rules: TraceRules, s: State, nd: number, z: number, h: number): boolean {
   if (z < h && rules.cut === undefined) return false;
   if (z !== s.z && s.flat < rules.ramp) return false;
   if (!rules.round) return true;
@@ -181,7 +181,7 @@ function moves(g: Grid, rules: TraceRules, R: number, F: number, s: State, go: (
     const q = qy * g.w + qx;
     const h = g.height[q]!;
     for (let z = Math.max(1, s.z - 1); z <= Math.min(s.z + 1, h); z++) {
-      if (!heightOk(rules, F, s, nd, z, h)) continue;
+      if (!heightOk(rules, s, nd, z, h)) continue;
       const run = nd === s.d ? Math.min(s.run + 1, R - 1) : 1;
       const flat = z !== s.z ? 1 : Math.min(s.flat + 1, F - 1);
       const c = 1 + g.extra[q]! + (nd !== s.d ? rules.turn : 0) + (z !== s.z ? 1 : 0) + (h - z) * (rules.cut ?? 0);
