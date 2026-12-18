@@ -13,6 +13,7 @@
 // Spezifikation: docs/specs/mitwachsen.md („Die Grubenbahn Funkel“, Gleis im Bogen; „Fahren auf dem Bogen“)
 
 import { LAST_BEND, bendLine, capsOf, nearestOf, type Faults } from '../../../../lib/games/bend';
+import { slantLine } from '../../../../lib/games/bend-slant';
 import { roundPath, spreadArcs, type Curve, type Spot } from '../../../../lib/games/curve';
 import { TEXEL, along, railMarks, railSheets, type Fine, type RailGauge } from '../../../../lib/games/rail-fine';
 import type { Point } from '../../../../data/games/mitwachsen';
@@ -31,6 +32,11 @@ const CAP_RATE = 1;
 export type LoopGround = {
   /** liegt der Punkt `i` der Treppe fest (das gerade Stück am Halt)? */
   fixed(i: number): boolean;
+  /**
+   * geht die Linie genau durch die Mitte des Punkts `i` der Treppe (`slantLine`: fest, dazu die Klingeltore und die
+   * Felder davor bzw. danach, #197 H3)? Ohne: wie `fixed`
+   */
+  pinned?(i: number): boolean;
   /** darf der Bogen über das Feld (x, y) führen, das nicht in der Treppe ist (frei und eben)? */
   free(x: number, y: number): boolean;
   /** darf eine Schiene oder Schwelle über das Feld (x, y) ragen (frei, kein Pfosten, kein Kristall, kein Fels)? */
@@ -101,13 +107,18 @@ function faultsOf(g: readonly Point[], ground: LoopGround, feet: boolean): Fault
 
 /**
  * Das Gleis der Runde aus der Treppe `g` (Felder vom Sitz einmal herum zurück zum Sitz, je eins neben dem vorigen) auf
- * dem Bogen: zuerst mit allem (Felder, Schienen), dann ohne die Schienen zu prüfen, zuletzt genau auf der Treppe
- * mit engen Bögen an den Ecken (das passt immer: Jede Ecke bleibt in ihrem Feld). Undefined nur ohne Treppe
+ * dem Bogen: zuerst aus schrägen Geraden und Kreisbögen (`slantLine`, #197 H3: Die Stufen der gewellten Wand werden
+ * Schrägen, jede Ecke ein Bogen von meist 3 Feldern, nie unter 2; die Grotte hält dafür um den geplanten Bogen Platz,
+ * worlds/hoehle/mitwachsen-lane.ts), mit allem geprüft (Felder, Schienen, Schranke). Nur wenn das nicht geht (in keiner
+ * der Seeds 1–900), wie bis #197 H3 geglättet (`bendLine`): mit allem, dann ohne die Schienen zu prüfen, zuletzt genau
+ * auf der Treppe mit engen Bögen an den Ecken (das passt immer: Jede Ecke bleibt in ihrem Feld). Undefined nur ohne
+ * Treppe
  */
 export function bendLoop(g: readonly Point[], ground: LoopGround): LoopLay | undefined {
   if (g.length < 3) return undefined;
   const caps = capsOf(g.length, (i) => ground.fixed(i), CAP_RATE);
   const laid =
+    slantLine(g, faultsOf(g, ground, true), (i) => (ground.pinned ?? ground.fixed)(i)) ??
     bendLine(g, faultsOf(g, ground, true), undefined, caps) ??
     bendLine(g, faultsOf(g, ground, false), undefined, caps) ??
     bendLine(

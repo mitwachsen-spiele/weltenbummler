@@ -110,6 +110,7 @@ describe('Gelände bleibt Block', () => {
         views,
         ['hoehle'],
       ),
-    ).toEqual(['389:0fe1ade6', '436:bd38e0ff']); // #125: die Lava mit der Kachel der Block-Lava (eigene Textur), Flächen gleich
+      // #197 H3: Gleis der Grubenbahn rund (Hinweg weiter innen, Gang ab dem geraden Hinweg, Platz um die Bögen, Glitzergang dort breiter) (vorher 436:bd38e0ff)
+    ).toEqual(['389:0fe1ade6', '442:7756526c']); // #125: die Lava mit der Kachel der Block-Lava (eigene Textur), Flächen gleich
   });
 });

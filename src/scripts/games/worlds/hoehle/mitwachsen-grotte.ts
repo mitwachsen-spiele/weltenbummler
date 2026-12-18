@@ -68,8 +68,11 @@ const mouthward = (u: number, v: number): Point => [u, v + ry];
 /** Liegt (u, v) innerhalb des festen Außenrands der Klippen? */
 const inside = (u: number, v: number) => (u / OUTER.rx) ** 2 + (v / OUTER.ry) ** 2 < 1;
 
-/** Wozu gehört (u, v): Boden innen (der Rand innen leicht gewellt, nur nach innen), Klippe ringsum, sonst nichts */
-function zone(seed: number, u: number, v: number): 'floor' | 'cliff' | null {
+/**
+ * Wozu gehört (u, v): Boden innen (der Rand innen leicht gewellt, nur nach innen), Klippe ringsum, sonst nichts (auch
+ * für den Plan der Schleife über alle Seeds, mitwachsen-lane.test.ts)
+ */
+export function zone(seed: number, u: number, v: number): 'floor' | 'cliff' | null {
   if (!inside(u, v)) return null;
   return (u / rx) ** 2 + (v / ry) ** 2 < 1 - valueNoise(seed + 71, u, v, 5) * WOBBLE ? 'floor' : 'cliff';
 }
@@ -142,7 +145,7 @@ export function buildGrotte(
   homeGround(home, set);
   const portal = platforms(site, bed, ringHome, map);
   fillGrotte(seed, site, free, map); // Stalagmiten-Gruppen, Kristallbüsche, Felsbrocken, Felsinseln, Pfützen
-  scatter(seed, site, side, free, map);
+  scatter(seed, site, side, free, (u, v) => lane.keep.has(key(u, v)), map);
   shadeGrotte(seed, site, (u, v) => Math.abs(u) <= 3 || nearStation(u, v), map); // Moos und Farn unter den Schächten
   adornGrotte(seed, site, free, map); // Fülle: Kristallfelder, Adern, Leuchtmoos an den Wänden, Wasserfall am See
   level(realm, map);
@@ -482,16 +485,21 @@ function platforms(site: Site, bed: Point, ring: Point, map: Map<string, Cell>):
 /**
  * Dinge auf dem freien Boden (etwa 5 je 100 Felder, die Mitte bleibt licht): Kristalle in der Farbe ihrer Zone, Stalagmiten in
  * drei Höhen (in der Tropfsteingrotte dichter, Spitze in der Farbe der Zone), kleine Leuchtpilze (im Pilzgarten
- * dichter, begehbar). Feste Dinge stehen einzeln: im Umkreis von `OBSTACLE_GAP` Feldern kein anderes, so bleibt jeder Weg frei.
+ * dichter, begehbar; nie auf der Schleife der Grubenbahn, `lane`). Feste Dinge stehen einzeln: im Umkreis von
+ * `OBSTACLE_GAP` Feldern kein anderes, so bleibt jeder Weg frei.
  */
 function scatter(
   seed: number,
   site: Site,
   side: 1 | -1,
   free: (u: number, v: number) => boolean,
+  lane: (u: number, v: number) => boolean,
   map: Map<string, Cell>,
 ) {
   const { things, drip, hall, garden } = GROTTE;
+  // am Rand des Pilzgartens, nie auf der Schleife der Grubenbahn (seit #197 H3 reicht ihr Hinweg bei gespiegelter
+  // Schleife bis an diesen Rand)
+  const edgeShroom = (u: number, v: number, roll: number) => gardenEdge(u, v, roll) && !lane(u, v);
   const solidNear = (x: number, y: number) => {
     for (let dy = -OBSTACLE_GAP; dy <= OBSTACLE_GAP; dy++)
       for (let dx = -OBSTACLE_GAP; dx <= OBSTACLE_GAP; dx++) {
@@ -508,7 +516,7 @@ function scatter(
       const roll = rand01(seed, x, y, 74);
       const pick = hash(seed, x, y, 75);
       if (near(u, v, [garden.across, garden.out], garden.r)) {
-        if (gardenEdge(u, v, roll)) map.set(key(x, y), { ...c, deco: 'glowshroom', color: GROTTE_COLORS.decoShroom });
+        if (edgeShroom(u, v, roll)) map.set(key(x, y), { ...c, deco: 'glowshroom', color: GROTTE_COLORS.decoShroom });
         continue;
       }
       if (free(u, v) || c.ground !== 'grotto') continue;

@@ -321,10 +321,11 @@ describe('Der Maulwurf gräbt den Glitzergang', () => {
     expect(early.length).toBeGreaterThan(2);
     expect(Math.max(...early.map(orderOf))).toBeLessThan(mound);
     expect(laid(from + (to - from) * 0.3).filter(isRail).length).toBeGreaterThan(early.length);
-    // jedes Stück erreicht der Hügel der Reihe nach: Das Feld liegt nah an seinem Feld der künftigen Runde
+    // jedes Stück erreicht der Hügel der Reihe nach: Das Feld liegt nah an seinem Feld der künftigen Runde (seit #197 H3
+    // läuft das Gleis schräg über die Stufen und in Bögen von 3 Feldern um die Ecken: höchstens zwei Felder daneben)
     for (const r of rails) {
       const [x, y] = lane[r.order]!;
-      expect(Math.max(Math.abs(x - r.at[0]), Math.abs(y - r.at[1]))).toBeLessThanOrEqual(1);
+      expect(Math.max(Math.abs(x - r.at[0]), Math.abs(y - r.at[1]))).toBeLessThanOrEqual(2);
     }
     const all = laid((to + DIG.pop) / 2); // nach der Welle, vor `pop`: Alles liegt, der Hügel ist weg
     expect(digBodies(at((to + DIG.pop) / 2), world, AT).some((b) => b.id === MOUND_ID)).toBe(false);

@@ -229,16 +229,16 @@ describe('Körper am Glitzergang', () => {
   });
 
   /**
-   * Seeds, in denen das Gleis an einem Ende zwei Felder der Schranke quert (#175 D3, Review): Nur dort ginge es sonst
-   * nur mit engem Bogen (`GATE_TIGHT` in mitwachsen-funkel.ts); gemessen über Seeds 1–300. Daneben drei Seeds, die vor
-   * der Regel zwei Felder querten und jetzt eins
+   * Seeds, in denen das Gleis bis #197 H3 an einem Ende zwei Felder der Schranke querte (#175 D3, Review; gemessen über
+   * Seeds 1–300), und drei, die vor der Regel `GATE_TIGHT` zwei querten. Seit H3 steht jedes Tor auf einer Geraden und
+   * das Gleis läuft genau durch seine Mitte: Über Seeds 1–900 quert es je Ende genau ein Feld
    */
-  const DOUBLE = [82, 142, 173, 195, 221, 284];
+  const WERE_DOUBLE = [82, 142, 173, 195, 221, 284];
   const NOW_ONE = [12, 26, 56];
 
-  it('jedes Klingeltor hat ein Tor im Bild: je Ende ein Feld der Schranke, nur in wenigen Seeds zwei, jedes mit eigenem Tor (kein unsichtbar fester Platz)', () => {
+  it('jedes Klingeltor hat ein Tor im Bild: je Ende genau ein Feld der Schranke (seit #197 H3 auch in den Seeds, in denen es zwei waren), jedes mit eigenem Tor (kein unsichtbar fester Platz)', () => {
     const out: string[] = [];
-    for (const seed of [...seedsFor(seedRange(1, 20)), ...DOUBLE, ...NOW_ONE]) {
+    for (const seed of [...seedsFor(seedRange(1, 20)), ...WERE_DOUBLE, ...NOW_ONE]) {
       const w = worldOf(seed, [HOEHLE_PACK, GRUBE_PACK], DUG);
       const r = funkelRoute(w, { packs: DUG })!;
       const g = gangOf(w, r)!;
@@ -254,9 +254,7 @@ describe('Körper am Glitzergang', () => {
       if (gates.some((k) => !shown.has(k)) || drawn.length !== gates.length)
         bad(`Tore ${gates.join(' ')} im Bild ${[...shown].join(' ')}`);
       const per = (end: 'in' | 'out') => g.bodies.filter((b) => b.end === end).length;
-      const most = DOUBLE.includes(seed) ? 2 : 1;
-      if (Math.max(per('in'), per('out')) !== most || Math.min(per('in'), per('out')) !== 1)
-        bad(`Tore je Ende: ${per('in')} am Eingang, ${per('out')} am Ausgang`);
+      if (per('in') !== 1 || per('out') !== 1) bad(`Tore je Ende: ${per('in')} am Eingang, ${per('out')} am Ausgang`);
       // ein zweites Tor steht direkt hinter dem ersten und wackelt allein, wenn man dagegen läuft
       for (const end of ['in', 'out'] as const) {
         const at = g.bodies.filter((b) => b.end === end).map((b) => b.i);

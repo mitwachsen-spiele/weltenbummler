@@ -71,7 +71,7 @@ export const GROTTE = {
    */
   grube: {
     stop: { across: 16, out: 25, long: 12, wide: 2 },
-    leg: 6,
+    leg: 7.5,
     gang: 1.5,
     fence: 3.5,
     turn: 74,
