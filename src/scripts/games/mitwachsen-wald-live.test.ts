@@ -101,21 +101,30 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
   it.each([
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 107292a9)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher ae033885)
-    [1, '6fcaab89'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 76ff751d)
+    // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher 6fcaab89)
+    // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher c68743c9)
+    [1, 'a48f3519'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 76ff751d)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 36e24cc0)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher 7705c023)
-    [42, '0dd57b3c'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 33bb323f)
+    // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher 0dd57b3c)
+    // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher f39ff37c)
+    [42, 'cb76fb7b'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 33bb323f)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 99692abc)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher f03025cf)
-    [48, 'e762b4e5'], // seit #175 Aufgabe D4 kein Wohnplatz neben der Schneespur und Runde der Schneeraupe (vorher b48a5167)
+    // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher e762b4e5)
+    // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher 10f97a68)
+    [48, '068b1f4c'], // seit #175 Aufgabe D4 kein Wohnplatz neben der Schneespur und Runde der Schneeraupe (vorher b48a5167)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 810d2cca)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher 8e8f90b8)
-    [123, 'fa57bc06'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher a6ad0830)
+    // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher fa57bc06)
+    // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher ae220c59)
+    [123, '1c29715d'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher a6ad0830)
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed, PACKS))).toBe(print);
   });
 
-  it.each([[7, 'bc7d6284']])('Seed %i ohne Pakete', (seed, print) => {
+  // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher bc7d6284)
+  it.each([[7, 'd27dd4a4']])('Seed %i ohne Pakete', (seed, print) => {
     expect(printOf(bareOf(seed))).toBe(print);
   });
 
@@ -125,7 +134,9 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
   // #188 F1: Regenbogen- und Obsidianrutsche in weitem Bogen über die Ringe des Bergs (vorher ca2393ee)
   // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 2f84af2c)
   // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher 37e14398)
-  it.each([[1, '2d10a78c']])('Seed %i mit Eis-Welt, Grotte und Lava-Welt', (seed, print) => {
+  // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher 2d10a78c)
+  // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher 211268cc)
+  it.each([[1, 'db0b6624']])('Seed %i mit Eis-Welt, Grotte und Lava-Welt', (seed, print) => {
     // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 311ec769)
     expect(printOf(worldOf(seed, [...PACKS, LAVA_PACK]))).toBe(print);
   });
@@ -145,7 +156,9 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // #188 F2: Schienen und Schwellen als glatte Stücke (`Rail.fine`, `Lane.fine`); ohne `fine` genau wie vorher (vorher 66a15ebb)
     // #188 F2 Nacharbeit: echte Enden der Stücke (`Sheet.caps`), Schwellen der Höhlenbahn enden an festen Feldern; ohne `fine` gleich (vorher 0fdf0774)
     // #188 F2: feine Stücke im Abdruck auf ein Millionstel Feld gerundet, gleich auf x86 und ARM (vorher d295ce76)
-    [7, '625727c4'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher a491a152)
+    // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher 625727c4)
+    // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher b2fd8c4c)
+    [7, '75cc9fb6'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher a491a152)
     // #175 Aufgabe D5: Obsidian- und Regenbogenrutsche auf den Feldern unter ihrem Bogen (vorher 37e21149)
     // #188 F1: Regenbogen- und Obsidianrutsche in weitem Bogen über die Ringe des Bergs (vorher 8e5bd1af)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 72cd6b60)
@@ -153,7 +166,9 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // #188 F2: Schienen und Schwellen als glatte Stücke (`Rail.fine`, `Lane.fine`); ohne `fine` genau wie vorher (vorher fbca7ecd)
     // #188 F2 Nacharbeit: echte Enden der Stücke (`Sheet.caps`), Schwellen der Höhlenbahn enden an festen Feldern; ohne `fine` gleich (vorher 1dd8ae91)
     // #188 F2: feine Stücke im Abdruck auf ein Millionstel Feld gerundet, gleich auf x86 und ARM (vorher acea9655)
-    [16, 'ee4d9095'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher e3310bd7)
+    // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher ee4d9095)
+    // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher 4f6d6d07)
+    [16, '6b4c4e35'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher e3310bd7)
     // #175 Aufgabe D5: Obsidian- und Regenbogenrutsche auf den Feldern unter ihrem Bogen (vorher f32d7f0b)
     // #188 F1: Regenbogen- und Obsidianrutsche in weitem Bogen über die Ringe des Bergs (vorher 23feedfe)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 078a92e9)
@@ -161,7 +176,9 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // #188 F2: Schienen und Schwellen als glatte Stücke (`Rail.fine`, `Lane.fine`); ohne `fine` genau wie vorher (vorher 607cdbeb)
     // #188 F2 Nacharbeit: echte Enden der Stücke (`Sheet.caps`), Schwellen der Höhlenbahn enden an festen Feldern; ohne `fine` gleich (vorher 2e512cbd)
     // #188 F2: feine Stücke im Abdruck auf ein Millionstel Feld gerundet, gleich auf x86 und ARM (vorher 57040a0f)
-    [339, 'b629799e'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 50fc3bc6)
+    // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher b629799e)
+    // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher 878afa2e)
+    [339, 'dea4f200'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 50fc3bc6)
     // #175 Aufgabe D5: Obsidian- und Regenbogenrutsche auf den Feldern unter ihrem Bogen (vorher f0fa4219)
     // #188 F1: Regenbogen- und Obsidianrutsche in weitem Bogen über die Ringe des Bergs (vorher cc0fc9c6)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 165e3084)
@@ -169,7 +186,9 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // #188 F2: Schienen und Schwellen als glatte Stücke (`Rail.fine`, `Lane.fine`); ohne `fine` genau wie vorher (vorher 829a0170)
     // #188 F2 Nacharbeit: echte Enden der Stücke (`Sheet.caps`), Schwellen der Höhlenbahn enden an festen Feldern; ohne `fine` gleich (vorher 6ade6968)
     // #188 F2: feine Stücke im Abdruck auf ein Millionstel Feld gerundet, gleich auf x86 und ARM (vorher 3d19d555)
-    [588, 'aa06dd49'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 552ba245)
+    // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher aa06dd49)
+    // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher b088d711)
+    [588, 'b1653eb2'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 552ba245)
     // #175 Aufgabe D5: Obsidian- und Regenbogenrutsche auf den Feldern unter ihrem Bogen (vorher 4ee51828)
     // #188 F1: Regenbogen- und Obsidianrutsche in weitem Bogen über die Ringe des Bergs (vorher b704bdba)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher ef0265d1)
@@ -177,7 +196,9 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // #188 F2: Schienen und Schwellen als glatte Stücke (`Rail.fine`, `Lane.fine`); ohne `fine` genau wie vorher (vorher 9f9b4f3c)
     // #188 F2 Nacharbeit: echte Enden der Stücke (`Sheet.caps`), Schwellen der Höhlenbahn enden an festen Feldern; ohne `fine` gleich (vorher 5bbb2fed)
     // #188 F2: feine Stücke im Abdruck auf ein Millionstel Feld gerundet, gleich auf x86 und ARM (vorher 74bda1df)
-    [861, '678da709'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 7560ffab)
+    // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher 678da709)
+    // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher 50197609)
+    [861, '3ed2d2d6'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 7560ffab)
   ])('Seed %i mit allen Paketen und ganz gebautem Gleis', (seed, print) => {
     expect(printOf(worldOf(seed, CHILD, BUILT))).toBe(print);
   });
@@ -200,7 +221,9 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // #188 F2: Schienen und Schwellen als glatte Stücke (`Rail.fine`, `Lane.fine`); ohne `fine` genau wie vorher (vorher cd3412f2)
     // #188 F2 Nacharbeit: echte Enden der Stücke (`Sheet.caps`), Schwellen der Höhlenbahn enden an festen Feldern; ohne `fine` gleich (vorher fd6d216b)
     // #188 F2: feine Stücke im Abdruck auf ein Millionstel Feld gerundet, gleich auf x86 und ARM (vorher c2905cd1)
-    expect(printOf(w)).toBe('fa1aa5f3'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher fc22a9e5)
+    // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher fa1aa5f3)
+    // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher bbdd1ed7)
+    expect(printOf(w)).toBe('4bdb9619'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher fc22a9e5)
     // #175 Aufgabe D5: Obsidian- und Regenbogenrutsche auf den Feldern unter ihrem Bogen (vorher 2f9a38b6)
     // #175 Aufgabe D5: Baumrutsche im weiten Bogen auf den Feldern unter ihm (vorher b6d37292)
     // #188 F1: Regenbogen- und Obsidianrutsche in weitem Bogen über die Ringe des Bergs (vorher ad3ff0cd)
@@ -209,11 +232,15 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // #188 F2: Schienen und Schwellen als glatte Stücke (`Rail.fine`, `Lane.fine`); ohne `fine` genau wie vorher (vorher ebb33e0a)
     // #188 F2 Nacharbeit: echte Enden der Stücke (`Sheet.caps`), Schwellen der Höhlenbahn enden an festen Feldern; ohne `fine` gleich (vorher f6eae7af)
     // #188 F2: feine Stücke im Abdruck auf ein Millionstel Feld gerundet, gleich auf x86 und ARM (vorher d1783fbe)
-    expect(printOf(createWorld(861, [...CHILD, WALD_PACK], BUILT))).toBe('5412da57'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 2f836fd9)
+    // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher 5412da57)
+    // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher d5e8e9c5)
+    expect(printOf(createWorld(861, [...CHILD, WALD_PACK], BUILT))).toBe('9c264161'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 2f836fd9)
     // #175 Aufgabe D5: Baumrutsche im weiten Bogen auf den Feldern unter ihm (vorher e51d9305)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 34099abf)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher 4945bd41)
-    expect(printOf(createWorld(1, [...PACKS, WALD_PACK]))).toBe('e3d44e80'); // #175 Aufgabe D4: Wohnplätze und Bahn am Rodelberg (vorher dfc2c8e8)
+    // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher e3d44e80)
+    // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher 5fffbee4)
+    expect(printOf(createWorld(1, [...PACKS, WALD_PACK]))).toBe('c11b5d93'); // #175 Aufgabe D4: Wohnplätze und Bahn am Rodelberg (vorher dfc2c8e8)
     // Lichtung, Eis-, Wolken- und Lava-Welt und die Grotte liegen mit dem Paket wie ohne es
     const bare = worldOf(7, CHILD, BUILT);
     for (const r of ['lichtung', 'eis', 'hoehle', 'wolken', 'lava'] as const)
@@ -232,12 +259,24 @@ describe('#188 F2: glatte Stücke der Gleise in der Welt des Kindes', () => {
   // Raster eines Achtels): Mit den glatten Stücken ist die Welt selbst (Felder, Höhen, Dinge, Betten) genau dieselbe, nur
   // `Rail.fine` und `Lane.fine` sind neu (die Abdrücke oben ändern sich nur deshalb)
   it.each([
-    ['7', '5d7f9334'],
-    ['16', '486c1da5'],
-    ['339', 'c33f0dd2'],
-    ['588', 'f7568751'],
-    ['861', 'ac99a880'],
-    ['861 mit Wald', 'cf4d6bc0'],
+    // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher 5d7f9334)
+    // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher fae9e61c)
+    ['7', '356435a6'],
+    // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher 486c1da5)
+    // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher b5e094f7)
+    ['16', '6f283945'],
+    // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher c33f0dd2)
+    // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher 8afcf3de)
+    ['339', '25d7dcbc'],
+    // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher f7568751)
+    // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher 5bf15a49)
+    ['588', '3ebb3a2a'],
+    // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher ac99a880)
+    // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher 8fd84356)
+    ['861', 'e0c31fd7'],
+    // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher cf4d6bc0)
+    // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher e94a91c6)
+    ['861 mit Wald', '3967fe59'],
   ])('Seed %s: ohne die feinen Stücke dieselbe Welt wie vor F2', (name, print) => {
     const [, make] = worlds.find(([n]) => n === name)!;
     expect(printOf(make(), { fine: false })).toBe(print);

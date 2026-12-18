@@ -28,7 +28,7 @@ import { findSpawns } from '../../mitwachsen-spawns';
 import { OBSTACLE_GAP, eisCell } from '../../mitwachsen-world';
 import { adornKessel } from './mitwachsen-snow-fill';
 import { buildHill } from './mitwachsen-hill';
-import { buildLoop, ringOf } from './mitwachsen-loop';
+import { buildLoop } from './mitwachsen-loop';
 import { flagSpots, hangLamps, placeFlags } from './mitwachsen-places';
 import { frost, type Wild } from './mitwachsen-frost';
 import { chimes } from './mitwachsen-chime';
@@ -137,8 +137,7 @@ export function buildKessel(
   // der Rodelberg, nach allem Gewürfelten: Nur Tannen und Eisblöcke weichen; auf ihm wohnt kein Tier
   const taken = new Set([...sled, ...buildHill(place.bed, wild, map, sled)]);
   // die Runde der Schneeraupe, nach dem Rodelberg: einmal um das Tal, nördlich vom Bett; auf ihr wohnt kein Tier
-  const ring = ringOf((u, v) => gang.at(u, centre + v));
-  const loop = buildLoop(ring, wild, map, taken);
+  const loop = buildLoop((u, v) => gang.at(u, centre + v), wild, map, taken);
   const off = new Set([...taken, ...loop]);
   markIceRim(place.cells, map); // innerste Reihe der Klippen: dunkles Tiefeis mit Zacken (nur Bild, Höhen bleiben)
   // Eis-Welt: der ganze Kessel und der Gang ab seiner Mitte (dort wechselt auch die Tieranzeige)
@@ -147,21 +146,23 @@ export function buildKessel(
   for (let t = gang.depth + 1 + Math.floor((inner - gang.depth - 1) / 2); t < centre; t++)
     for (let u = -gang.half - gang.wall; u <= gang.half + gang.wall; u++) realm.add(key(...gang.at(u, t)));
   const stone: Point = [place.bed[0] + ICE_STONE[0], place.bed[1] + ICE_STONE[1]];
-  // kein Wohnplatz bis ein Feld neben der Strecke des Schlittens, bis zwei neben der Runde: Dort dürfen ihre Bögen
-  // fahren (#175 Aufgabe D4)
-  const besideLoop = besideSled(besideSled(besideSled(loop))); // drei Felder neben der Runde (#188 F1: Fähnchen, Fülle)
-  const spots = spotsOf(place, map, new Set([...off, ...besideSled(sled), ...besideSled(besideSled(loop))]));
+  // kein Wohnplatz bis zwei Felder neben Strecke des Schlittens (#197 H1; vorher eins) und Runde: Dort dürfen ihre Bögen
+  // fahren (#175 Aufgabe D4). Fähnchen und Fülle bis drei Felder weg (#188 F1 an der Runde, #197 H1 an der Strecke)
+  const three = (s: Iterable<string>) => besideSled(besideSled(besideSled(s)));
+  const [besideLoop, besideTrack] = [three(loop), three(sled)];
+  const near2 = [...besideSled(besideSled(sled)), ...besideSled(besideSled(loop))];
+  const spots = spotsOf(place, map, new Set([...off, ...near2]));
   const eis = haunts(place.cells, map, (p) => gang.at(...uv(centre, p)), place.bed); // Lieblingsorte nur hier
   const spawns = findSpawns(seed, eis, spots, place.bed);
   // Spielorte, nach allem anderen und vor der Fülle: Fähnchen am Hauptweg (vom Bett zum Eisfall), Laternen an Tannen
   const flags = flagSpots((across, out) => gang.at(...uv(centre, [across, out])));
   // die Fähnchen nicht bis drei Felder neben die Runde (#188 F1: dort holt ihr Bogen aus)
-  placeFlags(flags, map, new Set([...off, ...besideLoop]));
+  placeFlags(flags, map, new Set([...off, ...besideLoop, ...besideTrack]));
   hangLamps(seed, place.cells, map);
   // Fülle im Schnee, nach allem anderen: Nichts wird neu gewürfelt. Nicht auf den Rodelberg samt Auslauf und nicht bis
   // drei Felder neben die Runde der Schneeraupe (#188 F1: Dort holen die Bögen von Bahn und Runde aus, Mindesthalbmesser
   // `ROUND`, die Piste liegt auch neben der Runde; bis dahin lag Fülle neben der Bahn und machte ihren Bogen eng)
-  adornKessel(seed, place.cells, map, new Set([...taken, ...besideLoop]));
+  adornKessel(seed, place.cells, map, new Set([...taken, ...besideLoop, ...besideTrack]));
   return { bed: place.bed, realm, spots, spawns, stone, portal: [ICE_PORTAL, portal] };
 }
 

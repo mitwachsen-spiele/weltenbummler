@@ -1756,3 +1756,98 @@ Nicht betroffen: Nur der Start mit Entwickler-Schalter wartet anders, und der sp
 
 - #199: Die Meldung „30 s auf die Spielfläche“ vom 30.11.2026 ist nicht nachgestellt und nicht erklärt; die gefundene Ursache scheitert schnell an der Lage von Figur und Glitzi. #68 wird mit diesem Punkt als offen geschlossen. Kommt ein Hänger wieder, zeigt `DIAGNOSE` Seed, Pakete und offene Anfragen (bei `gates:ci` dazu `.ci-fails/<Zeit>/`).
 - #199: Andere Browser-Tests wackeln in der Pipeline (84 Warnungen „Wackeliger Test“ in den 294 Läufen, am häufigsten „die acht Feuerwesen der Lava-Welt“, „Seilzug hinauf auf die Krone“, „Traktor fährt vom Bett über die Baumscheibe ins Waldbett“, „Rand der Wald-Welt“, „Glitzi fliegt aus der Grotte bis zum Wolkenbett“; Liste mit Läufen im Issue); nicht Teil von #68.
+
+## #197: Runde Spuren, Rest aus #188 F1
+
+### Aufgabe H1: Schneespur und Schneeraupe rund (15.12.2026)
+
+Wunsch (#197): Schneespur des Schlittens und Piste der Schneeraupe mit Mindesthalbmesser etwa 3 Feldern, in engen Gängen begründet weniger, nie unter 2, über alle Seeds; die Welt rückt.
+
+**Stand: Schneespur und Piste der Schneeraupe rund** (nach der Prüfung, siehe „Nach der Prüfung“). Gemessen wird der engste Halbmesser (`tightest`) über Seeds 1–300, ganze Welten mit allen Paketen (Gleis gebaut, Gang gegraben).
+
+#### Was gebaut ist (Schneespur)
+
+- **Halt im Kessel** (`sledGround`, `mitwachsen-sled-ground.ts`): Die Strecke läuft `APPROACH` = 5 Felder gerade auf den Halt zu (vorher eins: Sie bog als Haken kurz vor dem Halt ein, häufigste Ursache) und nie dicht davor gegen die Richtung des Halts (`against`: eine Kehre). Gibt es nah an der Plattform keinen solchen Halt, darf er bis `YARD_NEAR.wide` = 12 Felder weg (vorher 9), dann kürzer bis auf ein Feld wie bisher; zuletzt mit Kehre, so gibt es eine Strecke, wo es vorher eine gab. Halte gegen ihre Richtung kosten mehr (`AGAINST`).
+- **Gang und Kessel:** hinter der Mündung `MOUTH_RUN` = 4 Felder gerade weiter (vorher versetzte sie sich gleich hinter dem Gang um ein Feld, die Wände ließen den Bogen nicht ausholen); Aufpreis je verbotenem Feld bis zwei Felder um ein Feld (`crowdOf`), so bleibt sie in der Mitte freier Flächen; Tannen, Eisblöcke und Schneewehen weichen bis `SLED_BAND` = 2 Felder neben ihr (`clearBand`, nicht wo eine Stufe über eins entstünde), Fülle und Fähnchen bleiben drei Felder weg, Wohnplätze zwei (vorher eins).
+- **Vor dem Eistor** (`clearSledLane` in `mitwachsen-apron.ts`, Kern): ein freier Platz 9 Reihen tief, quer 5 Felder zu beiden Seiten der Mitte, auf der Seite der Strecke 7 (Gras, eben, ohne Teich, Busch, Baum, Fels oder Zierde; Fels des Rands nur in der Breite der Bucht). Vorher lag oft gleich hinter der Tür ein Teich oder Busch, die Strecke wich auf ein, zwei Reihen aus (Halbmesser bis 0,5). Mit und ohne Paket der Eis-Welt gleich: Die Lichtung bleibt dieselbe, die Regel „auf der Lichtung nie im Feld“ gilt weiter.
+- **Lichtung** (`mitwachsen-ride-sled.ts`): Die geraden Reihen enden `TURN_ROOM` = 3 Reihen vor dem, was sie versperrt; der Weg über die acht Nachbarn zahlt auch für Hindernisse zwei Felder weit (`cramped`, `CLEAR_FAR`); wo es hilft, läuft er die letzten `ARRIVE` = 3 Felder gerade auf den Halt (`arriveWay` mit `arriveStraight` aus dem neuen `src/lib/games/bend-arrive.ts`); der Bogen darf mit Aufpreis über Ecken, die die Treppe selbst schneidet (`cornersOf`; vorher scheiterte in Seed 154 dort der ganze Bogen und lag mit Ecken von 0,35 auf der Treppe). Bleibt der Bogen enger als `ROUND`, versucht `widest` kürzere gerade Reihen (je 2 weniger) mit und ohne geraden Anlauf, der weiteste zählt; nach `TRIES` Bögen genügt `ROUND_NARROW` (zuerst 6, nach der Prüfung 3, siehe unten).
+
+#### Gemessen (engster Halbmesser der Schneespur, Seeds 1–300, Felder)
+
+| | vorher | nachher |
+| --- | --- | --- |
+| am engsten | 0,39 (Seeds 154, 137, 283: 0,41) | 2,06 (Seed 253) |
+| unter 2 | 217 von 300 | 0 |
+| unter 3 | 240 von 300 | 13 von 300, alle auf der Lichtung gleich hinter dem Eistor (Weg zwischen Teich, Hügel und Felsring; im Kessel überall ab 3) |
+| Median | – | 4,00 (10 % unter 3,36) |
+| Stichproben (nur Eis-Welt) | 0,97 bis 1,73 | 2,75 (Seed 1) bis 8,43 |
+
+Der Guard führt den Schlitten nicht mehr in `NOT_ROUND_YET`, sondern in `NARROW` (begründet `ROUND_NARROW`: Seed 1 hat 2,75 an dieser Stelle).
+
+#### Töne
+
+Keine neuen: H1 legt nur Strecke und Gelände anders.
+
+#### Nebenbefunde (rot nach der Änderung der Lichtung, nur weil sich die Zufallsfolge verschob)
+
+- **Freund im Takt** (`mitwachsen-ruhe.test.ts`, Waldbett, hin und her): Der Freund kam nach jedem aufgegebenen Versuch 513, 519 und 516 Takte später wieder, ein Takt nach der Regel „nichts im Takt“. Ursache: Die Streuung der Ruhe (`REST_SPREAD`) ist je Takt gewürfelt, drei fast gleiche hintereinander sind selten, aber möglich. Jetzt liegt sie nie näher als `REST_APART` = 15 Takte an der letzten (`Lure.rested`, nicht gespeichert).
+- **Ara bleibt vor seinem Platz** (`mitwachsen-regen.test.ts`): Nach dem Sonnenregen pendelte ein Ara 7 Felder vor seinem Platz zwischen zwei Feldern vor einer Wand aus wartenden Tieren (feste Reihenfolge gleich naher Richtungen). Jetzt wechselt die Reihenfolge fest aus Takt und Feld (`toward`, ohne Zufallszahl), und wer an seinen Platz läuft, tauscht mit einem Tier, das schon nah an seinem eigenen steht (`passBy`, `makeWay`, wie im Iglu).
+
+#### Tests
+
+`bend-arrive.test.ts` (gerader Anlauf: aus der Richtung des Wegs, schräg nur über freie Ecken, leer ohne passenden Anlauf), `mitwachsen-sled-route.test.ts` („die Schneespur ist rund, nirgends enger als ROUND_NARROW“, Platz bis `YARD_NEAR.wide`), `mitwachsen-sight.test.ts` („die Ruhe nach einem Versuch ist nie fast so lang wie die letzte“), `mitwachsen-meadow-pass.test.ts` (`passBy`, `makeWay`), Guard (`NARROW.schlitten`). Neu gesetzt mit Begründung: Abdrücke der Welten des Kindes (alte Werte im Kommentar), Dichte im Gletschertal (ab 0,0788 statt 0,08, weniger Dinge neben der Strecke), zwei Tests der Ansicht (Lage am Halt auf neun Stellen, Eisfleck mit reduzierter Bewegung: Der erste Eisfleck in Seed 1 blitzt schon bei 0 ms).
+
+#### Alte Spielstände
+
+Kessel und Lichtung entstehen aus dem Seed; ein alter Stand lädt und sieht die Strecke, den Platz vor dem Eistor und die Umgebung neu gelegt. Nichts davon ist gespeichert, es gibt keine Übergabe. Gespeicherte Schneemänner bleiben (die Strecke wird weiter ganz zuletzt gebaut).
+
+#### Nach der Prüfung (15.12.2026)
+
+Die Prüfung verlangte die ganze Aufgabe: auch die Piste der Schneeraupe rund. Umgesetzt, dazu die übrigen Punkte.
+
+**Schneeraupe rund** (`mitwachsen-loop-round.ts`, `mitwachsen-loop-level.ts`): Die Haken kamen fast nie vom Gelände allein, sondern von der Runde selbst: von Punkt zu Punkt der Ellipse auf dem günstigsten Weg, Punkte bis zehn Felder gerückt, dazwischen rechtwinklige Treppen und Kehren (Seed 49: eine Haarnadel mitten auf freiem Schnee). Jetzt:
+
+- **Linie um die Ellipse** (`roundLoop`): je Winkel (180 Stellen) ein Vielfaches der Ellipse von 0,25 bis 1,9, wo das Feld erlaubt ist und die Strecke zur nächsten Stelle frei (`cellsOn`); die Wahl mit den kleinsten Sprüngen am nächsten an der Ellipse rundum (`steadiest`, kürzester Weg, je Stelle höchstens vier Stufen von 0,03), dann 60 Mal gemittelt über 13 Stellen, je Stelle nur, wo sie frei bleibt. So weicht sie Seen, Eisberg und Rodelberg in weiten Bögen aus.
+- **Abstand in Stufen** (`apartOf`): zuerst zwei Felder zu dem, was nie weicht, und zu Rodelberg, Strecke des Schlittens, anderen Spuren und der Rutschspur, dann weniger, zuletzt wie bisher; je über sechs Ellipsen (`SHAPES`: länger, breiter oder näher am Bett), weil in wenigen Tälern quer über allen Weiten der ersten etwas liegt (Seed 108: Auslauf des Rodelbergs vor dem nahen Ende).
+- **Halt** auf einem geraden Stück am nahen Ende (auf einer schrägen Treppe lagen die Felder daneben unter dem Bogen, kein Warteplatz direkt daneben), höchstens `HALT_FAR` = 36 Felder vom Bett (bis dahin 34; Seed 108 braucht 34,2).
+- **Sonst wie bisher** von Punkt zu Punkt, danach wie ein Gummiband geglättet (`smoothLoop`, abwechselnd zum Mittel und zurück, nach Taubin); über Seeds 1–300 braucht das kein Tal mehr für einen Bogen unter 2.
+- **Schnee daneben eben** (`levelBeside`): auf und bis drei Felder neben der Runde höchstens Stufe 2, was daneben zu hoch läge, sinkt mit, nie unter Felder, die bleiben (Seen, Eisblöcke, Rodelberg, Strecke, Wiese, der Schnee rings um Kristalle und Schneehaufen); Tannen sinken mit; entstünde eine neue Stufe über eins, bleibt alles. Ohne das Ebnen blieben 21 statt 7 Täler unter 3 (4 unter 2): Die Runde stieg auf einen Hügel drei Stufen hoch gleich neben einem See auf 1.
+
+Versucht und verworfen: der Halt bis 18° neben dem nahen Ende (kein Gewinn, bis 2,9 s Laden); ohne Abstand zu Spuren (Seed 82: Bogen über die Bahn des Rodelreifens).
+
+| engster Halbmesser der Piste, Seeds 1–300, alle Pakete | vorher | nachher |
+| --- | --- | --- |
+| Täler mit Runde | 289 | 298 (ohne: 218, 264) |
+| am engsten | 0,31 (Seeds 49, 249) | 2,18 (Seed 35) |
+| unter 2 | 69 | 0 |
+| unter 3 | 154 | 7 (35, 82, 106, 152, 225, 233, 236) |
+| Median | – | 5,55 |
+
+Die sieben unter 3 liegen zwischen zwei Dingen, die bleiben: Auslauf des Rodelbergs oder ein Hang, der nicht sinkt (35, 106, 225, 233), Rand der Wiese am Bett (152, 236), ein Kristall (82). Der Guard führt die Raupe nicht mehr in `NOT_ROUND_YET`, sondern in `NARROW` (Regressions-Seed 233 hat 2,74).
+
+**Schlitten:** Der Bogen darf mit Aufpreis nur noch über Ecken, die die Treppe mit einem schrägen Schritt selbst schneidet, nie über einen Warteplatz der Weltgrenze (vorher jedes Feld direkt neben der Treppe: Er hätte über einen Warteplatz, eine Plattform oder einen Klangstein streichen können). Neuer Test: außerhalb der Bucht nie näher als ein halbes Feld an Plattform oder Klangstein, nie über einen Warteplatz (in der Bucht darf die Strecke wie bisher dicht heran; Seed 232 strich dort über einen, das war schon vorher erlaubt). `NARROW` gilt weiter für die ganze Spur, aber der Test „die Schneespur ist rund“ prüft je Abschnitt: Kessel und Gang ab `ROUND`, Lichtung ab `ROUND_NARROW`. Die Lichtung weiter zu räumen (Teich aus dem Weg) ist nicht gemacht: Die 18 Seeds unter 3 biegen zwischen Teich, Hügel und Felsring ab, der freie Platz vor dem Tor reicht schon 9 Reihen tief.
+
+**Laden** (Seeds 1–300, alle Pakete, im Container; Welt bauen, dann die Strecken von Schlitten und Schneeraupe, ms):
+
+| | vor H1 (main) | H1 mit 6 Bögen | nach der Prüfung |
+| --- | --- | --- | --- |
+| Welt, Median / Höchstwert | 629 / 1670 | 653 / 1611 | 651 / 1606 |
+| Strecken, Median / p90 / Höchstwert | 171 / 194 / 264 | 350 / 658 / 2058 | 357 / 636 / 1262 |
+| zusammen, Median / Höchstwert | 798 / 1838 | 1089 / 3039 | 1090 / 2251 |
+
+Fast alles davon ist der Schlitten (`widest`, je Bogen 0,2 bis 0,3 s); die Runde der Raupe kostet 10 bis 40 ms. Darum `TRIES` 3 statt 6 (dieselbe Treppe nur einmal): Höchstwert der Strecken 1,26 statt 2,06 s, unter 3 dafür 18 statt 13 Seeds, am engsten weiter 2,06. Mehr spart nur ein schnellerer Bogen (offen).
+
+**Pipeline zu langsam (18.12.2026):** Teil 2 der Unit-Tests mit Abdeckung lief zweimal in seine Frist von 9 Minuten (Testdateien zusammen 1352 statt 1174 s, `wald/mitwachsen-traktor.test.ts` 207 → 300 s). Das Profil zeigt: Nicht die Bögen kosten, sondern die Wegsuchen davor. `widest` sucht je Länge der geraden Reihen mehrere Wege (`arriveWay` mit `arriveStraight`, `lichtungWay`), und jede rechnete Kosten (`cramped`, 24 Nachbarn je Feld) und Schritte (`both`, zweimal `canStep`) neu, obwohl sie nur an der Welt hängen; dazu suchten sie Wege der nächsten Länge, auch wenn der Bogen schon reichte. Jetzt teilen alle Suchen einer Strecke einen Merker (`rememberGrid` im neuen `src/lib/games/grid-memo.ts`, Schlüssel als Zahl `cellId`), derselbe Weg wird nur einmal gesucht, und reicht der Bogen, sucht `widest` nicht weiter. Die Runde der Raupe kostete je Tal etwa 65 ms statt 10 bis 40 (gemessen, oben zu niedrig angegeben): Merker unter Zahlen statt "x,y", Abstand je Feld einmal gezählt (`gapOf`, für alle Stufen von `apartOf`), Stellen je Wahl einmal gerechnet und `cellsOn` ohne Listen je Schritt. Alles nur schneller, nicht anders: Strecke, Treppe und Bogen des Schlittens und die Runde der Raupe sind über Seeds 1–150 (Eis-Welt) und 151–300 (alle Pakete) Feld für Feld gleich wie vorher. Gemessen im Container (s für alle Seeds zusammen):
+
+| | vorher | nachher | main (vor H1) |
+| --- | --- | --- | --- |
+| Strecke des Schlittens, Seeds 1–150, Eis-Welt | 55,3 | 19,1 | etwa 18 |
+| Strecke des Schlittens, Seeds 151–300, alle Pakete | 57,3 | 21,5 | |
+| Runde der Raupe, Seeds 1–40 | 4,5 | 2,3 | etwa 1,3 |
+| `wald/mitwachsen-traktor.test.ts` (ohne Abdeckung) | 47,5 | 31,7 | 35,4 |
+
+Keine Frist angehoben, kein Test gekürzt, an den Teilen der Pipeline nichts verschoben.
+
+**Tests nach der Prüfung:** `mitwachsen-loop-round.test.ts` (runde Linie, See, Stufen, `steadiest`, `closeLine`, `levelBeside`, „die Runde der Schneeraupe ist rund“), `mitwachsen-apron-sled.test.ts` (`clearSledLane` auf einer erfundenen Karte: Platz eben, Tor, Turm, Felsring außerhalb der Bucht und alles daneben bleiben; gespiegelt; Lichtung mit und ohne Paket der Eis-Welt gleich), `mitwachsen-sled-route.test.ts` (je Abschnitt rund; fern von Plattformen, Klangsteinen, Warteplätzen). Die Rundheits-Tests laufen im tiefen Lauf über Seeds 1–40, nicht 1–300 wie gemessen: Eine Welt mit Strecke kostet gut 0,5 s, 300 Seeds je Spur sprengten die Frist von test:deep (lag schon bei 146 von 150 s); dafür laufen die engsten gemessenen Seeds in jedem Lauf mit (Schlitten 253, 232, 156, 168; Raupe 35, 152, 233, 225, 106, 236, 82). Neu gesetzt mit Begründung: Abdrücke der Welten des Kindes (alte Werte im Kommentar), Halt bis 36 Felder vom Bett, Dichte im Gletschertal ab 0,08 (gemessen ab 0,0805 im tiefen Lauf; die erste Fassung setzte 0,075 unter die gemessenen 0,0788, ohne Regel).
+
+Töne: keine neuen. Alte Spielstände: Tal, Runde und Gelände entstehen aus dem Seed; ein alter Stand lädt und sieht die Runde neu gelegt, nichts davon ist gespeichert.

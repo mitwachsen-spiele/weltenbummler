@@ -20,8 +20,12 @@ import { key } from './mitwachsen-flood';
 /** Lage des Tals samt Mitte (t im Gang), wie `placeKessel` sie liefert */
 type Valley = KesselPlace & { centre: number };
 
-/** So weit (Luftlinie) liegt die Mitte des Platzes hinter dem Halt von der Mitte der Plattform des Eis-Portals am Schneebett */
-export const YARD_NEAR = { near: 4, far: 9 } as const;
+/**
+ * So weit (Luftlinie) liegt die Mitte des Platzes hinter dem Halt von der Mitte der Plattform des Eis-Portals am Schneebett:
+ * `near` bis `far`; findet sich dort kein Halt mit geradem Anlauf (`APPROACH`), bis `wide` (#197 H1: sonst bog die
+ * Strecke als Haken in den Halt)
+ */
+export const YARD_NEAR = { near: 4, far: 9, wide: 12 } as const;
 /** Die Strecke hält mindestens so viele Felder Abstand zur Rutschspur (Schachbrett-Abstand) */
 export const SLIDE_GAP = 2;
 /** … und so viele zu Plattformen des Eis-Portals (am Gegenstück, das auf der Achse der Rutschspur steht: |u| ≥ 4) */
@@ -31,6 +35,21 @@ const RIDE: RideId = 'schlitten';
 const CLEAR = 12;
 /** Kosten eines Felds neben einem Schneehaufen, Kristall, einer Fischkiste oder einem Eiszapfen */
 const BESIDE_THING = 3;
+/**
+ * Runde Schneespur (#197 H1, Mindesthalbmesser `ROUND` im Bogen-Modul): So viele Felder läuft die Strecke gerade auf den
+ * Halt zu (vorher eins: Sie bog als Haken kurz vor dem Halt ein) und hinter der Mündung des Gangs gerade weiter in den
+ * Kessel (vorher keins: Sie versetzte sich gleich hinter dem Gang um ein Feld, und die Wände des Gangs ließen den Bogen
+ * nicht ausholen)
+ */
+export const APPROACH = 5;
+export const MOUTH_RUN = 4;
+/** Aufpreis je verbotenem Feld bis `ROOM` Felder (Schachbrett) um ein Feld: Die Strecke bleibt in der Mitte freier Flächen */
+const CROWD = 1;
+const ROOM = 2;
+/** So weit (Schachbrett) neben der Strecke weichen Tannen, Eisblöcke und Schneewehen: Dort holt ihr Bogen aus (#197 H1) */
+export const SLED_BAND = 2;
+/** So viel teurer ist ein Halt, auf den die Strecke gegen ihre Richtung zuläuft (vom Gang aus gesehen; ganz entgegen) */
+const AGAINST = 300;
 
 const N4 = [
   [1, 0],
@@ -133,25 +152,121 @@ export function sledGround(gang: Gang, place: Valley, map: Map<string, Cell>): R
   const no = forbidden(place.cells, map);
   if (no(...mouth)) return new Set();
   const height = (x: number, y: number) => cleared(map.get(key(x, y))!).h;
-  const spots = yardSpots(gang, place, map, no, height);
-  for (const { stop, dir, shed } of spots) {
-    const shut = new Set(
-      [...shed, ...N4.map(([dx, dy]): Point => [stop[0] + dx, stop[1] + dy]), stop].map((p) => key(...p)),
-    );
-    const before: Point = [stop[0] - dir[0], stop[1] - dir[1]];
-    shut.delete(key(...before));
-    const way = cheapest(mouth, before, (x, y) => no(x, y) || shut.has(key(x, y)), map, height);
-    if (!way) continue;
-    const track = induced([...straight, ...way, stop], height);
-    for (const [x, y] of [...track, ...shed]) map.set(key(x, y), cleared(map.get(key(x, y))!));
-    clearFront(
-      map,
-      frontOf(stop, before).filter(([x, y]) => !no(x, y)),
-    );
-    for (const [x, y] of track) map.set(key(x, y), { ...map.get(key(x, y))!, ride: RIDE });
-    return new Set([...track, ...shed].map((p) => key(...p)));
+  // hinter der Mündung gerade weiter in den Kessel, solange es geht (`MOUTH_RUN`)
+  const run: Point[] = [mouth];
+  for (let k = 1; k <= MOUTH_RUN; k++) {
+    const p = gang.at(u, t + k);
+    if (no(...p) || Math.abs(height(...p) - height(...run.at(-1)!)) > 1) break;
+    run.push(p);
   }
+  const crowd = crowdOf(no);
+  const near = yardSpots(gang, place, map, no, height, run.at(-1)!, YARD_NEAR.far);
+  const wide = yardSpots(gang, place, map, no, height, run.at(-1)!, YARD_NEAR.wide);
+  // zuerst mit geradem Anlauf auf den Halt (`APPROACH` Felder), nah an der Plattform, dann weiter weg, dann mit kürzerem
+  // Anlauf bis auf ein Feld; zuletzt auch mit Kehre davor wie bisher: Es gibt immer eine Strecke, wo es vorher eine gab
+  const shorter = (turn: boolean) =>
+    Array.from({ length: APPROACH - 1 }, (_, k) => ({ approach: APPROACH - 1 - k, spots: near, turn }));
+  const passes = [
+    { approach: APPROACH, spots: near, turn: false },
+    { approach: APPROACH, spots: wide, turn: false },
+    ...shorter(false),
+    { approach: APPROACH, spots: near, turn: true },
+    ...shorter(true),
+  ];
+  for (const { approach, spots, turn } of passes)
+    for (const { stop, dir, shed } of spots) {
+      const lane = Array.from({ length: approach }, (_, k): Point => [
+        stop[0] - dir[0] * (approach - k),
+        stop[1] - dir[1] * (approach - k),
+      ]);
+      // der Anlauf: erlaubt, je Schritt höchstens eine Stufe (das Feld vor dem Halt ist eben, `yardSpots`)
+      if (lane.some(([x, y], k) => no(x, y) || Math.abs(height(x, y) - height(...(lane[k + 1] ?? stop))) > 1)) continue;
+      // die Strecke kommt von hinten an den Anlauf: seine Felder samt Nachbarn quer sind für den Weg gesperrt
+      const shut = new Set(
+        [
+          ...shed,
+          stop,
+          ...[stop, ...lane.slice(1)].flatMap(([x, y]) => N4.map(([dx, dy]): Point => [x + dx, y + dy])),
+        ].map((p) => key(...p)),
+      );
+      const before = lane[0]!;
+      shut.delete(key(...before));
+      if (run.some((p) => shut.has(key(...p)))) continue;
+      const from = run.at(-1)!;
+      const way = cheapest(from, before, (x, y) => no(x, y) || shut.has(key(x, y)), map, height, crowd);
+      // der Weg davor läuft nicht gegen die Richtung des Halts, sonst kehrte er dicht davor (zuletzt doch, `turn`)
+      if (!way || (!turn && against(way, dir))) continue;
+      const track = induced([...straight, ...run.slice(0, -1), ...way, ...lane.slice(1), stop], height);
+      for (const [x, y] of [...track, ...shed]) map.set(key(x, y), cleared(map.get(key(x, y))!));
+      clearFront(
+        map,
+        frontOf(stop, lane.at(-1)!).filter(([x, y]) => !no(x, y)),
+      );
+      for (const [x, y] of track) map.set(key(x, y), { ...map.get(key(x, y))!, ride: RIDE });
+      clearBand(track, map, no);
+      return new Set([...track, ...shed].map((p) => key(...p)));
+    }
   return new Set();
+}
+
+/** So viele Felder vor dem Anlauf zählen, ob der Weg gegen die Richtung des Halts läuft (`against`) */
+const BACK = 8;
+/** Läuft der Weg `way` auf seinen letzten `BACK` Feldern gegen die Richtung `dir` (Kosinus unter −0,2): eine Kehre vor dem Halt? */
+function against(way: readonly Point[], dir: Point): boolean {
+  const [a, b] = [way[Math.max(0, way.length - 1 - BACK)]!, way.at(-1)!];
+  const [vx, vy] = [b[0] - a[0], b[1] - a[1]];
+  const len = Math.hypot(vx, vy);
+  return len > 0 && (vx * dir[0] + vy * dir[1]) / len < -0.2;
+}
+
+/** Aufpreis je Feld nach der Zahl verbotener Felder bis `ROOM` ringsum (`CROWD` je Feld), je Feld einmal gezählt */
+function crowdOf(no: (x: number, y: number) => boolean) {
+  const known = new Map<string, number>();
+  return (x: number, y: number) => {
+    const k = key(x, y);
+    let n = known.get(k);
+    if (n === undefined) {
+      n = 0;
+      for (let dy = -ROOM; dy <= ROOM; dy++) for (let dx = -ROOM; dx <= ROOM; dx++) if (no(x + dx, y + dy)) n += CROWD;
+      known.set(k, n);
+    }
+    return n;
+  };
+}
+
+/**
+ * Neben der Strecke `track` weichen Tannen, Eisblöcke und Schneewehen bis `SLED_BAND` Felder weit (#197 H1, wie
+ * `clearBeside` an der Runde der Schneeraupe): Dort holt der Bogen des Schlittens aus. Nicht auf verbotenen Feldern
+ * (`no`), und nur, wo danach keine Stufe über eins zu einem Nachbarn entsteht (ein Eisblock ist auch Stufe eines Eisbergs)
+ */
+function clearBand(track: readonly Point[], map: Map<string, Cell>, no: (x: number, y: number) => boolean) {
+  const on = new Set(track.map((p) => key(...p)));
+  const near = new Set<string>();
+  for (const [x, y] of track)
+    for (let dy = -SLED_BAND; dy <= SLED_BAND; dy++)
+      for (let dx = -SLED_BAND; dx <= SLED_BAND; dx++) near.add(key(x + dx, y + dy));
+  for (const k of near) {
+    const c = map.get(k);
+    if (!c || on.has(k) || c.region !== 'eis') continue;
+    const [x, y] = fromKey(k);
+    if (c.deco === 'snowdrift' && !c.solid) {
+      map.set(k, { ...c, deco: null });
+      continue;
+    }
+    if (!blocked(c) || no(x, y)) continue;
+    const after = cleared(c);
+    const steep = N4.some(([dx, dy]) => {
+      const n = map.get(key(x + dx, y + dy));
+      return !!n && !n.solid && n.ground !== 'water' && Math.abs(n.h - after.h) > 1;
+    });
+    if (steep) continue;
+    if (c.tree === 'snowpine')
+      for (const lee of [1, 2]) {
+        const n = map.get(key(x + lee, y));
+        if (n?.deco === 'snowdrift') map.set(key(x + lee, y), { ...n, deco: null });
+      }
+    map.set(k, { ...after, deco: null });
+  }
 }
 
 /** Vor Schlitten und Zugtier weichen Tannen und Eisblöcke samt den Schneewehen im Lee der Tanne: Nichts verdeckt sie */
@@ -195,6 +310,8 @@ function yardSpots(
   map: ReadonlyMap<string, Cell>,
   no: (x: number, y: number) => boolean,
   height: (x: number, y: number) => number,
+  from: Point,
+  far: number,
 ): YardSpot[] {
   const [ox, oy] = gang.at(0, 0);
   const across = [gang.at(1, 0)[0] - ox, gang.at(1, 0)[1] - oy] as const;
@@ -209,7 +326,7 @@ function yardSpots(
     for (const dir of N4) {
       const [cx, cy] = [stop[0] + dir[0] * 1.5 - plate[0], stop[1] + dir[1] * 1.5 - plate[1]];
       const r = Math.hypot(cx, cy);
-      if (r < YARD_NEAR.near || r > YARD_NEAR.far) continue;
+      if (r < YARD_NEAR.near || r > far) continue;
       if ((cx * across[0] + cy * across[1]) * side <= 0) continue;
       const shed = yardOf(stop, dir);
       const all = [...shed, stop, [stop[0] - dir[0], stop[1] - dir[1]] as const];
@@ -220,7 +337,10 @@ function yardSpots(
       const front = frontOf(stop, all.at(-1)!).map((p) => map.get(key(...p)));
       const clear = [...all.map((p) => map.get(key(...p))), ...front].filter((c) => c && blocked(c)).length;
       const hidden = front.filter((c) => c?.solid && !blocked(c)).length;
-      spots.push({ stop, dir, shed, cost: hidden * HIDDEN + clear * 100 + r });
+      // läuft die Strecke gegen ihre Richtung auf den Halt zu (vom Ende des Gangs aus), müsste sie kehren (#197 H1)
+      const [vx, vy] = [stop[0] - from[0], stop[1] - from[1]];
+      const along = (vx * dir[0] + vy * dir[1]) / (Math.hypot(vx, vy) || 1);
+      spots.push({ stop, dir, shed, cost: hidden * HIDDEN + clear * 100 + ((1 - along) / 2) * AGAINST + r });
     }
   return spots.sort((a, b) => a.cost - b.cost || a.stop[0] - b.stop[0] || a.stop[1] - b.stop[1]);
 }
@@ -236,6 +356,7 @@ export function cheapest(
   no: (x: number, y: number) => boolean,
   map: ReadonlyMap<string, Cell>,
   height: (x: number, y: number) => number,
+  extra?: (x: number, y: number) => number,
 ): Point[] | undefined {
   const costs = new Map<string, number>(); // je Feld einmal: Die Suche fragt jedes von bis zu vier Seiten
   const cost = (x: number, y: number) => {
@@ -246,7 +367,7 @@ export function cheapest(
   };
   const weigh = (x: number, y: number) => {
     const c = map.get(key(x, y))!;
-    let n = 1 + (blocked(c) ? CLEAR : 0) + (c.deco === 'snowdrift' ? 1 : 0);
+    let n = 1 + (blocked(c) ? CLEAR : 0) + (c.deco === 'snowdrift' ? 1 : 0) + (extra?.(x, y) ?? 0);
     for (let dy = -1; dy <= 1; dy++)
       for (let dx = -1; dx <= 1; dx++) {
         const d = map.get(key(x + dx, y + dy));

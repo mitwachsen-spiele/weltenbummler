@@ -39,6 +39,8 @@ const AT: RideAt = { now: 0, frac: 1, reduced: false, lit: false };
 const LAMP = '#ffc94a';
 const keyOf = ([x, y]: Point) => `${x},${y}`;
 const xy = (b: RideBody | undefined): Point => [b!.x, b!.y];
+/** Lage eines Körpers am Halt, auf neun Stellen gerundet: Der Bogen beginnt dort bis auf Rundungsfehler der Mittelung (#197 H1) */
+const at9 = (b: RideBody | undefined): Point => [Math.round(b!.x * 1e9) / 1e9, Math.round(b!.y * 1e9) / 1e9];
 const STEP = { e: [1, 0], w: [-1, 0], s: [0, 1], n: [0, -1] } as const;
 
 /** Wach, Eistor offen, die Figur auf `p` (sonst am Schneebett); `stage`: so weit ist der Schlitten */
@@ -80,7 +82,7 @@ describe('Aussehen des Schlittens (mitwachsen-sled-look.ts)', () => {
     expect(sledBodies(at(undefined, 'fest'), createWorld(1, []), AT)).toEqual([]); // ohne Paket keine Strecke
     const ready = bodies(at(undefined, 'bereit'));
     expect(ready.map((b) => b.id)).toEqual([`${SLED_ID}:laterne`, SLED_ID, `${SLED_ID}:rentier`]);
-    expect(xy(part(ready, SLED_ID))).toEqual(HOME.seat);
+    expect(at9(part(ready, SLED_ID))).toEqual(HOME.seat);
     // das Rentier zieht vorn: eine Deichsel voraus auf dem Bogen (#175 D4), nah am Feld davor
     const deer = part(ready, `${SLED_ID}:rentier`)!;
     expect(Math.hypot(deer.x - HOME.pull[0], deer.y - HOME.pull[1])).toBeLessThan(0.9);
@@ -111,7 +113,7 @@ describe('Aussehen des Schlittens (mitwachsen-sled-look.ts)', () => {
     const sleepy = part(bodies({ ...ready, dozing: ['schlitten'] }), SLED_ID);
     expect(colors(sleepy).has(GOLD.top)).toBe(false);
     expect(colors(sleepy).has(RIDES[0].color)).toBe(true);
-    expect(xy(sleepy)).toEqual(HOME.seat);
+    expect(at9(sleepy)).toEqual(HOME.seat);
     // der schlafende Zug zählt nicht für den Schlitten
     expect(colors(part(bodies({ ...ready, dozing: ['hoehle'] }), SLED_ID)).has(GOLD.top)).toBe(true);
   });
@@ -178,13 +180,13 @@ describe('Aussehen des Schlittens (mitwachsen-sled-look.ts)', () => {
   it('herbeitraben: gerade erschienen, kommt er aus den Tannen; bei reduzierter Bewegung steht er gleich am Halt', () => {
     const s = at(undefined, 'bereit', { tick: 100, rideDue: 100 + COME });
     const from = trotFrom(r, world, HOME.seat);
-    const start = xy(part(bodies(s, { frac: 0 }), SLED_ID));
+    const start = at9(part(bodies(s, { frac: 0 }), SLED_ID));
     expect(start).toEqual(from);
     const half = xy(part(bodies({ ...s, tick: 100 + COME / 2 }, { frac: 0 }), SLED_ID));
     expect(half[0]).toBeCloseTo((from[0] + HOME.seat[0]) / 2);
     expect(half[1]).toBeCloseTo((from[1] + HOME.seat[1]) / 2);
-    expect(xy(part(bodies({ ...s, tick: 100 + COME }), SLED_ID))).toEqual(HOME.seat);
-    expect(xy(part(bodies(s, { frac: 0, reduced: true }), SLED_ID))).toEqual(HOME.seat);
+    expect(at9(part(bodies({ ...s, tick: 100 + COME }), SLED_ID))).toEqual(HOME.seat);
+    expect(at9(part(bodies(s, { frac: 0, reduced: true }), SLED_ID))).toEqual(HOME.seat);
   });
 
   it('unterwegs gleitet er zwischen den Takten genau auf dem Bogen (#175 D4); die Figur sitzt darin; bei reduzierter Bewegung Sprünge alle 3 Felder', () => {

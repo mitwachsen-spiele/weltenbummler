@@ -26,7 +26,7 @@ const APRON_ROWS = 6; // so viele Reihen reicht das Vorfeld in die Lichtung
 /** So viele Reihen des Gangs hinter der Torreihe gehören zum Zugang (Becken, Stufen, Platten …): ohne Blumen und Büschel */
 export const GATE_FLOOR = 4;
 
-type Place = { id: GateId; at: (u: number, t: number) => Point; depth: number };
+export type Place = { id: GateId; at: (u: number, t: number) => Point; depth: number };
 
 /**
  * Platz der Plattenreihe vor dem Lavator (Lava-Welt, #96; die Platten legt Aufgabe 5): `rows` Felder neben dem Weg zur
@@ -60,6 +60,7 @@ export function forecourt(seed: number, map: Map<string, Cell>, p: Place, [u0, u
         break;
       map.set(`${x},${y}`, { h: 1, ground: 'grass', deco: null, region: 'lichtung', solid: false });
     }
+  if (p.id === 'eis') clearSledLane(map, p);
   apron(seed, map, p.id, p.at, p.depth);
   if (p.id === 'lava' && liveOn('lava')) clearRow(map, p);
   for (let u = -PLATE_HALF; u <= PLATE_HALF; u++) {
@@ -81,6 +82,33 @@ function clearRow(map: Map<string, Cell>, p: Place) {
     const ground = c.ground === 'basalt' ? 'basalt' : 'grass';
     map.set(`${x},${y}`, { h: 1, ground, deco: null, region: 'lichtung', solid: false, tufts: 0 });
   }
+}
+
+/**
+ * Gasse des Schlittens vor dem Eistor (#197 H1, runde Schneespur): Seine Strecke läuft durch die Tür bei u = −2 der
+ * Torplatte (`trackAt` in mitwachsen-ride-sled.ts) gerade in die Lichtung. Lag dort gleich
+ * hinter der Tür ein Teich, Busch, Baum oder Fels, musste sie auf ein, zwei Reihen ausweichen, ihr Bogen wurde zum
+ * Haken (Halbmesser bis 0,5 Feld). Darum bleibt vor dem Eistor ein Platz `rows` Reihen tief frei, quer `wide` Felder
+ * zu beiden Seiten der Mitte, auf der Seite der Strecke `side` (dort biegt sie oft ab): Gras der Lichtung, eben, ohne
+ * Zierde, Teich oder Busch. Für jede Welt gleich, mit und ohne Paket der Eis-Welt (die Lichtung bleibt dieselbe); nie
+ * Tor oder Turm, Fels des Rands nur in der Breite der Bucht
+ */
+export const SLED_LANE = { rows: 9, wide: 5, side: 7 } as const;
+export function clearSledLane(map: Map<string, Cell>, p: Place) {
+  const [ox, oy] = p.at(0, 0);
+  const out = [p.at(0, 1)[0] - ox, p.at(0, 1)[1] - oy] as const;
+  const across = [p.at(1, 0)[0] - ox, p.at(1, 0)[1] - oy] as const;
+  const lane = 2 * (out[1] * across[0] - out[0] * across[1]); // u der Strecke, wie `trackAt`
+  const [u0, u1] = lane < 0 ? [-SLED_LANE.side, SLED_LANE.wide] : [-SLED_LANE.wide, SLED_LANE.side];
+  for (let r = 1; r <= SLED_LANE.rows; r++)
+    for (let u = u0; u <= u1; u++) {
+      const [x, y] = p.at(u, p.depth - r);
+      const c = map.get(`${x},${y}`);
+      // Fels des Rands nur in der Breite der Bucht (dort ist er ohnehin frei), weiter außen bleibt der Felsring
+      const rock = c?.deco === 'rock' && Math.abs(u) <= SLED_LANE.wide;
+      if (!c || c.gate || c.part || (c.region !== 'lichtung' && !rock) || (c.deco === 'rock' && !rock)) continue;
+      map.set(`${x},${y}`, { h: 1, ground: 'grass', deco: null, region: 'lichtung', solid: false });
+    }
 }
 
 /** Vorfeld des Zugangs `id` in `map` legen: `at(u, t)` Feld quer zum Tor (u) und nach außen (t), Torreihe bei `depth` */

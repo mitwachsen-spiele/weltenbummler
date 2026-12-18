@@ -136,3 +136,42 @@ export function slipPast(
   a.dir = d;
   return true;
 }
+
+/**
+ * Auf dem Weg an seinen Platz (`arriving`, nach Regen oder Pustewind): Steht auf dem nächsten Feld in Richtung `d` ein
+ * Tier derselben Gegend, das schon nah an seinem eigenen Platz ist (höchstens `NEAR_SPOT` Felder), tauschen beide die
+ * Felder, wie im Iglu (`slipPast`). Sonst blieb ein Tier in einer vollen Wiese hinter anderen hängen, die dort nur
+ * umherstehen (#197 H1: ein Ara 7 Felder vor seinem Platz unter dem Regenbogendach). Liefert true, wenn getauscht wurde
+ */
+export function passBy(
+  s: { openGates: readonly GateId[]; animals: (Walker & { mode: string; spawn: readonly [number, number] })[] },
+  world: World,
+  a: Walker,
+  d: Dir | undefined,
+): boolean {
+  if (!d) return false;
+  const [tx, ty] = [a.x + DIRS[d][0], a.y + DIRS[d][1]];
+  const other = s.animals.find((o) => o.x === tx && o.y === ty);
+  if (!other || other.mode !== 'home' || other.realm !== a.realm) return false;
+  if (Math.abs(tx - other.spawn[0]) + Math.abs(ty - other.spawn[1]) > NEAR_SPOT) return false;
+  if (!canStep(world, s.openGates, a.x, a.y, tx, ty) || !canStep(world, s.openGates, tx, ty, a.x, a.y)) return false;
+  [other.x, other.y, a.x, a.y] = [a.x, a.y, tx, ty];
+  a.dir = d;
+  return true;
+}
+
+/** So nah an seinem Platz steht ein Tier, mit dem ein anderes auf dem Weg an seinen Platz tauscht (`passBy`) */
+export const NEAR_SPOT = 2;
+
+/**
+ * Macht ein Tier auf dem nächsten Schritt in Richtung `d` Platz (Tausch der Felder)? Im Iglu bei Pustewind (`slipPast`,
+ * wer einen Platz in `places` hat), auf dem Weg an den eigenen Platz (`arriving`) an Wartenden vorbei (`passBy`)
+ */
+export const makeWay = (
+  s: Parameters<typeof passBy>[0],
+  world: World,
+  a: Walker,
+  d: Dir | undefined,
+  places: Map<string, [number, number]>,
+  arriving: boolean,
+): boolean => (places.has(a.id) && slipPast(s, world, a, d, places)) || (arriving && passBy(s, world, a, d));

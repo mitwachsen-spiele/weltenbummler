@@ -12,7 +12,7 @@
 // (`CALL_SPREAD`), und nie in einer Ruhe. Auch der Freund erscheint nur, solange das Kind läuft. Er bleibt `AHEAD`
 // Schritte vor der Figur auf ihrem Weg und gibt auf, wenn sie `GIVE_UP` Takte nicht näher kommt (nur eigene Schritte
 // zählen, kein Tier, das ihr entgegenläuft): höchstens `TRIES` Versuche je Ziel und Spieltag, danach `REST` Takte Ruhe
-// (mit Streuung `REST_SPREAD`). Nicht folgen hat keine Folge. Nach dem
+// (mit Streuung `REST_SPREAD`, nie fast so lang wie die letzte, `REST_APART`). Nicht folgen hat keine Folge. Nach dem
 // ersten Finden ist für immer Ruhe (`found`, gespeichert); das Ding selbst bleibt, wie es ist. Vorrang haben die alten
 // Führer, und es gibt Ruhezeiten (`quiet`). Ton und Freund dürfen zu Unerkundetem führen: die bewusste Ausnahme von
 // „aus dem Nebel kommt nichts“. Kein Gold, kein Pfeil, kein Text.
@@ -54,6 +54,12 @@ export const TRIES = 2;
 export const REST = 300;
 /** Streuung der Ruhe nach einem Versuch (Takte, bis 10 s): Der Freund kommt nicht im Takt wieder */
 export const REST_SPREAD = 100;
+/**
+ * So viele Takte (1,5 s) liegt die Streuung einer Ruhe mindestens neben der der letzten (`Lure.rested`): Sonst kamen
+ * drei Versuche hintereinander zufällig fast gleich lang nach dem vorigen, ein hörbarer Takt (#197 H1, gefunden am
+ * Waldbett in Seed 1 nach einer Änderung der Lichtung: Abstände 513, 519, 516 Takte)
+ */
+export const REST_APART = 15;
 export const PAUSE = 600;
 /** So lange nach dem Aufwachen lockt nichts (20 s) */
 export const CALM = 200;
@@ -188,6 +194,8 @@ export type Lure = {
   callNext?: number;
   calls?: Record<string, { n: number; gap: number; at: Point }>;
   restUntil: number;
+  /** Streuung der letzten Ruhe nach einem Versuch (`REST_APART`) */
+  rested?: number;
   goal?: { id: string; at: Point };
   friend?: Friend;
 };
@@ -408,7 +416,12 @@ function friend(s: Sighted, world: World, l: Lure, sight: Sight, at: Point, even
   const next = { ...f, best: closer ? gap : f.best, stalled: closer ? 0 : f.stalled + 1, me: here };
   if (next.stalled > GIVE_UP) {
     l.tries = { ...l.tries, [sight.id]: (l.tries[sight.id] ?? 0) + 1 };
-    l.restUntil = s.tick + REST + jitter(world, s, 2, REST_SPREAD);
+    const j = jitter(world, s, 2, REST_SPREAD);
+    // nie fast so lang wie die letzte: dann um die halbe Streuung versetzt (mindestens `REST_APART` daneben)
+    const rest =
+      l.rested !== undefined && Math.abs(j - l.rested) < REST_APART ? (j + REST_SPREAD / 2) % REST_SPREAD : j;
+    l.rested = rest;
+    l.restUntil = s.tick + REST + rest;
     return leave(l, events);
   }
   if (here !== f.from) [next.x, next.y, next.from] = [...aheadOf(s, world, at), here];

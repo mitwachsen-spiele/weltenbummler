@@ -21,6 +21,7 @@ import {
   NEARER,
   PAUSE,
   REST,
+  REST_APART,
   REST_SPREAD,
   SIGHT_OF,
   STONES,
@@ -322,6 +323,25 @@ describe('Hinführen: Ruf und Freund', () => {
     expect(aheadOf(player, fake('lava', wall), target)).toEqual([AHEAD, 0]);
     // andere Welten bleiben, wie sie sind: auch auf das Feste
     expect(aheadOf(player, fake('eis', blocked), target)).toEqual([AHEAD, 0]);
+  });
+
+  it('die Ruhe nach einem Versuch ist nie fast so lang wie die letzte (`REST_APART`): kein Takt aus Zufall (#197 H1)', () => {
+    const start = at(...fieldAt(CHIME, LURE - 6));
+    const free = run(start, GIVE_UP + 15, chime).s.lure!;
+    const j = free.rested!;
+    expect(j).toBeGreaterThanOrEqual(0);
+    expect(j).toBeLessThan(REST_SPREAD);
+    const lure = { day: start.day, tries: {}, callAt: -CALL_EVERY, restUntil: 0 };
+    // war die letzte Ruhe fast gleich lang, dann um die halbe Streuung versetzt
+    for (const last of [j, j - REST_APART + 1, j + REST_APART - 1]) {
+      const near = run({ ...start, lure: { ...lure, rested: last } }, GIVE_UP + 15, chime).s.lure!;
+      expect(near.rested, `letzte ${last}`).toBe((j + REST_SPREAD / 2) % REST_SPREAD);
+      expect(Math.abs(near.rested! - last)).toBeGreaterThanOrEqual(REST_APART);
+      expect(near.restUntil - free.restUntil).toBe(near.rested! - j);
+    }
+    // sonst bleibt sie, wie sie gewürfelt ist
+    const far = run({ ...start, lure: { ...lure, rested: j + REST_APART } }, GIVE_UP + 15, chime).s.lure!;
+    expect(far).toMatchObject({ rested: j, restUntil: free.restUntil });
   });
 
   it('folgt die Figur nicht, gibt er nach 15 s auf: höchstens zwei Versuche je Ziel und Tag, dazwischen Ruhe; nicht folgen hat keine Folge', () => {

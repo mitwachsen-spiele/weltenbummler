@@ -11,8 +11,10 @@
 // zählen die Felder unter dem Bogen (`SledLane.path`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Der Schlitten“ und „Die Wald-Welt“, Traktor)
 
-import { boxOf, treeFrom, type Laid } from '../../lib/games/bend';
+import { ROUND, ROUND_NARROW, boxOf, tightest, treeFrom, type Laid } from '../../lib/games/bend';
+import { arriveStraight } from '../../lib/games/bend-arrive';
 import { bendStair } from '../../lib/games/bend-stair';
+import { rememberGrid } from '../../lib/games/grid-memo';
 import { fromKey } from '../../lib/games/chunks';
 import { DIRS } from '../../lib/games/front';
 import type { Point, RegionId } from '../../data/games/mitwachsen';
@@ -37,6 +39,8 @@ export const STOP_STAGES = [{ r: 6 }, { r: 9 }, { r: 12 }] as const;
 export type StopStage = 0 | 1 | 2;
 /** So viele Reihen ab der Tür läuft die Strecke höchstens gerade in die Lichtung (solange es geht) */
 export const STRAIGHT = 13;
+/** So viele Reihen vor dem, was den Weg geradeaus versperrt, enden die geraden Reihen (#197 H1) */
+export const TURN_ROOM = 3;
 export const RIDE: RideId = 'schlitten';
 /** Gehört ein Feld einem anderen Fahrzeug (Gleis der Höhlenbahn, `Cell.ride`) oder seinem Bahnsteig (`Cell.stop`)? */
 const foreign = (c: Cell) => (!!c.ride && c.ride !== RIDE) || !!c.stop;
@@ -118,6 +122,9 @@ export function sledLichtung(world: World): Lichtung | null {
       if (cost(...p) !== 1 || !both(world, ...(straight.at(-1) ?? trackAt(g, 0)), ...p)) break;
       straight.push(p);
     }
+    // versperrt etwas den Weg geradeaus, enden die geraden Reihen `TURN_ROOM` davor: Dort hat der Bogen Platz zum
+    // Abbiegen (#197 H1; vorher bog er erst direkt vor Teich oder Busch ab, eng wie ein Haken)
+    if (straight.length < STRAIGHT) straight.splice(Math.max(1, straight.length - TURN_ROOM));
     const start = straight.at(-1);
     if (start) out = { straight, from: cheapest(world, start, cost), cost };
   }
@@ -263,17 +270,82 @@ function laneOf(world: World): SledLane | null {
   if (!g || !part || !stop) return null;
   const inner = kesselPart(world, g);
   if (!inner || inner.length < 2) return null;
-  const stair = loopless([...inner, trackAt(g, 0), ...part.straight, ...lichtungWay(world, part, stop.at).slice(1)]);
-  const home = stair[0]!;
-  const [bx, by] = stair[1]!;
+  const home = inner[0]!;
+  const [bx, by] = inner[1]!;
   // der freie Platz hinter dem Halt im Kessel (3 × 2 Felder, wie `yardOf` in worlds/eis/mitwachsen-sled-ground.ts)
   const [dx, dy] = [home[0] - bx, home[1] - by];
   const yard: Point[] = [];
   for (let a = 1; a <= 2; a++)
     for (let b = -1; b <= 1; b++) yard.push([home[0] + dx * a - dy * b, home[1] + dy * a + dx * b]);
-  const bend = sledBend(world, stair, yard);
+  const best = widest(world, part, stop.at, [...inner, trackAt(g, 0)], yard);
+  if (!best) return null;
+  const { stair, bend } = best;
   return { path: bend?.path ?? fourWay(world, stair), stair, ...(bend && { bend }), stop };
 }
+
+/**
+ * Die geraden Reihen auf der Lichtung so weit, wie der Bogen am weitesten bleibt (#197 H1): zuerst alle, ist er dann
+ * enger als `ROUND`, auch kürzer (je `TRIM` Reihen weniger); je Länge zuerst mit geradem Anlauf auf den Halt `to`
+ * (`arriveWay`), dann ohne. Der weiteste zählt: So biegt er dort ab, wo Platz ist; nach `TRIES` Bögen genügt
+ * `ROUND_NARROW`. `before`: die Treppe im Kessel und im Gang bis zur Tür. Undefined ohne Weg
+ */
+function widest(world: World, part: Lichtung, to: Point, before: readonly Point[], yard: readonly Point[]) {
+  let best: { stair: Point[]; bend?: Laid; radius: number } | undefined;
+  let tries = 0;
+  const laid = new Set<string>();
+  const memo = waysMemo(world, part);
+  const enough = () => !!best && (best.radius >= ROUND || (tries >= TRIES && best.radius >= ROUND_NARROW));
+  for (let n = part.straight.length; n >= 1; n -= TRIM) {
+    // reicht der Bogen schon, die Wege der nächsten Länge gar nicht erst suchen (sie kosten beim Laden der Welt)
+    if (enough()) return best;
+    const straight = part.straight.slice(0, n);
+    const start = straight.at(-1)!;
+    // mit geradem Anlauf und ohne; sind beide Wege gleich, nur einmal (der Bogen kostet beim Laden der Welt)
+    const ways = [arriveWay(world, part, to, start, memo), lichtungWay(part, to, start, memo)];
+    const same = (a: readonly Point[], b: readonly Point[]) =>
+      a.length === b.length && a.every((p, i) => key(...p) === key(...b[i]!));
+    for (const way of same(ways[0]!, ways[1]!) ? ways.slice(1) : ways) {
+      if (enough()) return best;
+      if (!way.length) continue;
+      const stair = loopless([...before, ...straight, ...way.slice(1)]);
+      // dieselbe Treppe gibt denselben Bogen: nur einmal legen
+      const id = stair.map((p) => key(...p)).join(' ');
+      if (laid.has(id)) continue;
+      laid.add(id);
+      tries++;
+      const bend = sledBend(world, stair, yard);
+      const radius = bend ? tightest(bend.curve) : 0;
+      if (!best || radius > best.radius) best = { stair, ...(bend && { bend }), radius };
+    }
+  }
+  return best;
+}
+
+/** So viele gerade Reihen weniger je Versuch, wenn der Bogen enger als `ROUND` bleibt (`widest`) */
+const TRIM = 2;
+/**
+ * Nach so vielen Bögen reicht `ROUND_NARROW` (`widest`), je Bogen 0,2 bis 0,3 s beim Laden: seit der Prüfung nach #197
+ * H1 drei statt sechs (Strecke über Seeds 1–300 höchstens etwa 1,3 statt 2,1 s; docs/games/waldwelt.md)
+ */
+const TRIES = 3;
+/** So viele Felder läuft der Weg auf der Lichtung gerade auf den Halt zu, wo Platz ist (#197 H1, `arriveWay`) */
+export const ARRIVE = 3;
+/** So viele Felder vor dem Halt zählen für die Richtung, aus der der Weg kommt (`arriveWay`) */
+const ARRIVE_LOOK = 6;
+
+/**
+ * Weg auf der Lichtung von `start` zum Halt `to` (`lichtungWay`), auf den letzten `ARRIVE` Feldern gerade (auch schräg),
+ * aus der Richtung, aus der er ohnehin kommt (`arriveStraight`; vorher bog er oft erst auf dem letzten Feld in den Halt,
+ * eng wie ein Haken): Felder ohne Aufpreis, je Schritt begehbar; leer, wenn es so nicht geht
+ */
+const arriveWay = (world: World, part: Lichtung, to: Point, start: Point, memo: WaysMemo): Point[] =>
+  arriveStraight(
+    (goal) => lichtungWay(part, goal, start, memo),
+    to,
+    ARRIVE,
+    ARRIVE_LOOK,
+    (a, b) => part.cost(...b) === 1 && (!a || both(world, ...a, ...b)),
+  );
 
 /** Die Treppe Feld für Feld je ein Schritt in x oder y: schräge Schritte über das Nachbarfeld, das begehbar ist */
 function fourWay(world: World, stair: readonly Point[]): Point[] {
@@ -291,41 +363,64 @@ const WAY_PAD = 30;
 /** Aufpreis (Zehntel eines Felds) je Nachbarfeld, auf das er nicht darf: lieber in der Mitte, so wird der Bogen weit */
 const CLEAR = 4;
 
-/** Wie viele der acht Nachbarn von (x, y) darf der Weg nicht betreten (Wasser, Wiese, Hindernis, nicht begehbar)? */
+/** Aufpreis je Feld zwei Felder weiter, auf das der Weg nicht oder nur mit Aufpreis darf (#197 H1: mehr Platz für den Bogen) */
+const CLEAR_FAR = 2;
+
+/**
+ * Aufpreis für (x, y) nach der Enge ringsum: `CLEAR` je Nachbarn, den der Weg nicht betreten darf (Wasser, Wiese,
+ * Hindernis, nicht begehbar), `CLEAR_FAR` je Feld zwei weiter, das er nicht oder nur mit Aufpreis betritt
+ */
 function cramped(world: World, part: Lichtung, x: number, y: number): number {
   let n = 0;
-  for (let dy = -1; dy <= 1; dy++)
-    for (let dx = -1; dx <= 1; dx++)
-      if ((dx || dy) && (part.cost(x + dx, y + dy) === Infinity || !both(world, x, y, x + dx, y + dy))) n++;
+  for (let dy = -2; dy <= 2; dy++)
+    for (let dx = -2; dx <= 2; dx++) {
+      if (!dx && !dy) continue;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) === 2) {
+        if (part.cost(x + dx, y + dy) !== 1) n += CLEAR_FAR;
+      } else if (part.cost(x + dx, y + dy) === Infinity || !both(world, x, y, x + dx, y + dy)) n += CLEAR;
+    }
   return n;
 }
 
 /**
  * Weg auf der Lichtung vom Ende der geraden Reihen zum Halt `to` über die acht Nachbarn (`treeFrom` im Bogen-Modul,
  * schräg nur ohne Ecke zu schneiden; Kosten wie die Wegsuche `costs`, in Zehnteln, dazu `CLEAR` je Nachbarfeld, auf das
- * er nicht darf): Schräg über freies Feld liegt die Treppe schon fast gerade und in der Mitte, so wird der Bogen weit. Findet es keinen (gibt es nicht), der Weg über die vier Nachbarn
+ * er nicht darf), ab `start` (dem Ende der geraden Reihen, `laneOf`): Schräg über freies Feld liegt die Treppe schon
+ * fast gerade und in der Mitte, so wird der Bogen weit. Findet es keinen (gibt es nicht), der Weg über die vier Nachbarn
+ * vom Ende aller geraden Reihen (von anderswo keiner)
  */
-function lichtungWay(world: World, part: Lichtung, to: Point): Point[] {
-  const start = part.straight.at(-1)!;
-  // je Feld einmal gerechnet: Die Wegsuche fragt jedes Feld von bis zu acht Seiten
-  const costs = new Map<string, number>();
-  const cost = (x: number, y: number) => {
-    const k = key(x, y);
-    let c = costs.get(k);
-    if (c === undefined) costs.set(k, (c = part.cost(x, y) * 10 + CLEAR * cramped(world, part, x, y)));
-    return c;
-  };
-  const tree = treeFrom(
-    start,
-    boxOf([start, to], WAY_PAD),
-    {
-      step: (a, b) => part.cost(...b) < Infinity && part.cost(...a) < Infinity && both(world, ...a, ...b),
-      cost,
-    },
-    to,
-  );
-  const way = tree.to(to);
+function lichtungWay(part: Lichtung, to: Point, start: Point, memo: WaysMemo): Point[] {
+  const id = `${key(...start)}>${key(...to)}`;
+  if (!memo.ways.has(id)) memo.ways.set(id, searchWay(part, to, start, memo));
+  return memo.ways.get(id)!;
+}
+
+/**
+ * Was die Wegsuchen auf der Lichtung beim Legen einer Strecke (`widest`) teilen: Kosten und Schritte je Feld
+ * (`rememberGrid`), schon gesuchte Wege ("Start>Ziel")
+ */
+type WaysMemo = ReturnType<typeof waysMemo>;
+/**
+ * Neu je Strecke (`widest`): Kosten (wie `costs`, in Zehnteln, dazu `cramped`) und Schritte hängen nur an der Welt,
+ * nicht an Start und Ziel der Suche. Bis dahin rechnete jede der bis zu zwanzig Suchen sie neu, das kostete beim Laden
+ * der Welt mehr als alle Bögen (#197 H1, Pipeline: Teil 2 der Unit-Tests lief in seine Frist). Nur für eine Strecke, so
+ * sieht sie die Welt, wie sie dann ist
+ */
+const waysMemo = (world: World, part: Lichtung) => ({
+  grid: rememberGrid({
+    step: (a, b) => part.cost(...b) < Infinity && part.cost(...a) < Infinity && both(world, ...a, ...b),
+    cost: (x, y) => part.cost(x, y) * 10 + cramped(world, part, x, y),
+  }),
+  ways: new Map<string, Point[]>(),
+});
+
+/** Der Weg von `start` zu `to` wie `lichtungWay`, neu gesucht (Kosten und Schritte aus `memo`) */
+function searchWay(part: Lichtung, to: Point, start: Point, memo: WaysMemo): Point[] {
+  const way = treeFrom(start, boxOf([start, to], WAY_PAD), memo.grid, to).to(to);
   if (way.length) return way;
+  // die Wege über die vier Nachbarn gehen vom Ende aller geraden Reihen aus
+  const end = part.straight.at(-1)!;
+  if (start[0] !== end[0] || start[1] !== end[1]) return [];
   const out: Point[] = [];
   for (let k = key(...to); k; k = part.from.get(k) ?? '') out.unshift(fromKey(k));
   return out;
@@ -394,13 +489,14 @@ const slideNear = (world: World, x: number, y: number) =>
  * bleibt die Tür des Eistors samt `DOOR_STRAIGHT` Feldern davor und dahinter; an den Halten läuft die Linie gespiegelt
  * gerade an (`bendLine`) und darf gleich biegen. Über Felder neben der Treppe nur auf freien Boden, nie bis ein Feld an
  * die Rutschspur: im Gang neben die Spur (keine Wand), im Kessel auf freien Schnee (nicht auf den Platz hinter dem Halt
- * `yard`, keine Wohnplätze), auf der Lichtung auf Felder ohne Aufpreis (mit Aufpreis nur bis `BAY` von der Tür,
- * `costs`), je Schritt in beiden Richtungen begehbar (`both`)
+ * `yard`, keine Wohnplätze), auf der Lichtung auf Felder ohne Aufpreis (mit Aufpreis nur bis `BAY` von der Tür oder
+ * über Ecken, die die Treppe selbst schneidet, `cornersOf`), je Schritt in beiden Richtungen begehbar (`both`)
  */
 export function sledBend(world: World, stair: readonly Point[], yard: readonly Point[]): Laid | undefined {
   const part = sledLichtung(world);
   const door = stair.findIndex((p) => world.cell(...p).region === 'border' || !!world.cell(...p).gate);
   const posts = new Set(yard.map((p) => key(...p)));
+  const corners = cornersOf(world, stair);
   return bendStair(stair, {
     fixed: (i) => door >= 0 && Math.abs(i - door) <= DOOR_STRAIGHT,
     free: (x, y) => {
@@ -410,11 +506,29 @@ export function sledBend(world: World, stair: readonly Point[], yard: readonly P
       if (world.realm(x, y) !== 'lichtung') return snowFree(world, stair, x, y);
       const cost = part?.cost(x, y) ?? Infinity;
       return (
-        c.region === 'lichtung' && (cost === 1 || (cost < Infinity && door >= 0 && cheb([x, y], stair[door]!) <= BAY))
+        c.region === 'lichtung' &&
+        (cost === 1 ||
+          (cost < Infinity && ((door >= 0 && cheb([x, y], stair[door]!) <= BAY) || corners.has(key(x, y)))))
       );
     },
     step: (a, b) => both(world, ...a, ...b),
   });
+}
+
+/**
+ * Die Ecken, die die Treppe `stair` mit einem schrägen Schritt selbst schneidet (#197 H1): Über sie darf der Bogen auch
+ * mit Aufpreis (`costs`), etwa wo die Treppe schräg an einer Plattform vorbeigeht (vorher scheiterte in Seed 154 dort
+ * der ganze Bogen und lag mit Ecken von 0,35 auf der Treppe). Nie über einen Warteplatz am Rand der Welt
+ */
+function cornersOf(world: World, stair: readonly Point[]): ReadonlySet<string> {
+  const seats = new Set(crossings(world).flatMap((c) => [...c.seats.values()].flat().map((p) => key(...p))));
+  const out = new Set<string>();
+  stair.forEach(([x, y], i) => {
+    const next = stair[i + 1];
+    if (!next || next[0] === x || next[1] === y) return;
+    for (const k of [key(next[0], y), key(x, next[1])]) if (!seats.has(k)) out.add(k);
+  });
+  return out;
 }
 
 /**

@@ -74,8 +74,10 @@ export const RULES: Rule[] = [
     // gemessen + 10 % (Issue 17). #175 Aufgabe D4: Schlitten, Schneeraupe und Rodelreifen fahren auf dem gemeinsamen
     // Bogen-Modul (bend.ts samt curve.ts, die Treppe auf dem Bogen bend-stair.ts, Lage bend-pose.ts, die feinen Spuren
     // band-fine.ts, die Runde mit Überhang, Piste und Rinne als Quader) brachte 111,8 KB (114 461 Bytes) über die Grenze
-    // von 100,9 KB, darum gemessen + 10 %
-    budget: 123.0 * 1024,
+    // von 100,9 KB, darum gemessen + 10 %. #197 Aufgabe H1: die runde Schleife der Schneeraupe (loop-round.ts,
+    // loop-level.ts) und die runde Schneespur des Schlittens brachten 127,8 KB (130 858 Bytes) über die Grenze von
+    // 123,0 KB, darum gemessen + 10 %
+    budget: 140.6 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

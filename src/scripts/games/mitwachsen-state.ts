@@ -6,7 +6,7 @@
 import { bumpEdge, type EdgeEvent } from './mitwachsen-edge';
 import { chunkOf } from '../../lib/games/chunks';
 import { DIRS, type Dir } from '../../lib/games/front';
-import { cycle, nextRandom, pick } from '../../lib/games/rng';
+import { cycle, hash, nextRandom, pick } from '../../lib/games/rng';
 import {
   REGIONS,
   keyOf,
@@ -29,7 +29,7 @@ import { landed, wakePortals, type PortalEvent } from './mitwachsen-travel';
 import { RAZE_KEYS, razePortals, type PlatformSide, type RazeEvent } from './mitwachsen-abbau';
 import { PORTAL_IDS, type PortalId } from '../../data/games/mitwachsen-portals';
 import { sheltering } from './mitwachsen-weather';
-import { PENGUIN, atHome, meadowSpots, shelterPlaces, slipPast, windOk, type Home } from './mitwachsen-meadow';
+import { PENGUIN, atHome, makeWay, meadowSpots, shelterPlaces, windOk, type Home } from './mitwachsen-meadow';
 import { comesHome, homeward, ownSpot, walkHome } from './mitwachsen-arrive';
 import { dirTo, freeNear, occupied } from './mitwachsen-free';
 import { crossBorder, type BorderEvent, type Mode } from './mitwachsen-border';
@@ -439,12 +439,10 @@ function tick(s: State, world: World, events: GameEvent[], ride?: RideRules) {
     // Außerhalb des Zuhauses (nach einem Platztausch) zieht es heim, sonst läuft es zufällig
     const away = !atHome(world, a.home, a.x, a.y);
     // zielstrebig heim (außerhalb des Zuhauses) oder zum eigenen Platz auf der Wiese, sonst zufällig
-    const order =
-      away || arriving
-        ? [...ALL_DIRS].sort((p, q) => dist(a, p, goal) - dist(a, q, goal))
-        : [pick(ALL_DIRS, random(s))];
+    const order = away || arriving ? toward(s.tick, a, goal) : [pick(ALL_DIRS, random(s))];
     // Im Iglu schlüpft ein Tier an den schon Sitzenden vorbei zu seinem Platz, sonst blieben die hinteren Plätze zu
-    if (spot && slipPast(s, world, a, order[0], places)) continue;
+    // im Iglu an den schon Sitzenden vorbei, auf dem Weg an seinen Platz an Wartenden vorbei
+    if (makeWay(s, world, a, order[0], places, arriving)) continue;
     for (const d of order) {
       const [dx, dy] = DIRS[d];
       const tx = a.x + dx,
@@ -528,6 +526,16 @@ function asideCell(s: State, world: World, a: Animal, dir: Dir): [number, number
 
 const dist = (a: Animal, d: Dir, goal: readonly [number, number]) =>
   Math.abs(a.x + DIRS[d][0] - goal[0]) + Math.abs(a.y + DIRS[d][1] - goal[1]);
+
+/**
+ * Richtungen zu `goal`, die nächste zuerst; gleich nahe in wechselnder Reihenfolge (fest aus Takt und Feld, ohne
+ * Zufallszahl): Mit fester Reihenfolge pendelte ein Tier vor einem besetzten Feld zwischen zwei Feldern hin und her,
+ * statt außen herum zu gehen (#197 H1: ein Ara blieb nach dem Sonnenregen 7 Felder vor seinem Platz)
+ */
+export function toward(tick: number, a: Pick<Animal, 'x' | 'y'>, goal: readonly [number, number]): Dir[] {
+  const tie = (d: Dir) => hash(tick, a.x, a.y, ALL_DIRS.indexOf(d));
+  return [...ALL_DIRS].sort((p, q) => dist(a as Animal, p, goal) - dist(a as Animal, q, goal) || tie(p) - tie(q));
+}
 
 function move(
   s: State,
