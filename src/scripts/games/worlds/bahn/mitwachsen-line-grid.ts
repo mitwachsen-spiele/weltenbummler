@@ -1,6 +1,7 @@
 // Raster für die Trassen-Suche der Höhlenbahn (mitwachsen-trace.ts) – rein und deterministisch: welche Felder das Gleis
 // nehmen darf, was jedes kostet (Damm durch einen Teich, Abstand zu Feldern, auf denen kein Gleis liegen darf) und ob
-// zwei Felder überhaupt zusammenhängen. Ausgelagert aus mitwachsen-line.ts (#197 H2). Teil des Pakets der Bahn.
+// zwei Felder überhaupt zusammenhängen; dazu die Reihe des Gleises an Bahnhof Fledermaus. Ausgelagert aus
+// mitwachsen-line.ts (#197 H2). Teil des Pakets der Bahn.
 // Spezifikation: docs/specs/mitwachsen.md („Tok und die Bahn“, Gleis als Boden)
 
 import type { Point } from '../../../../data/games/mitwachsen';
@@ -68,4 +69,17 @@ export function joined(grid: Grid, from: Point, to: Point): boolean {
     }
   }
   return false;
+}
+
+/** Gleis an Bahnhof Fledermaus: die Reihe längs neben dem Bahnsteig `platform` auf der Seite fern vom Höhlenbett */
+export function batLane(platform: readonly Point[], bed: Point): Point[] {
+  const xs = platform.map((p) => p[0]),
+    ys = platform.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const alongY = y1 - y0 > x1 - x0;
+  const lanes: Point[][] = alongY
+    ? [x0 - 1, x1 + 1].map((x) => Array.from({ length: y1 - y0 + 1 }, (_, i): Point => [x, y0 + i]))
+    : [y0 - 1, y1 + 1].map((y) => Array.from({ length: x1 - x0 + 1 }, (_, i): Point => [x0 + i, y]));
+  const far = (l: Point[]) => Math.hypot(l[0]![0] - bed[0], l[0]![1] - bed[1]);
+  return lanes.sort((a, b) => far(b) - far(a))[0]!;
 }

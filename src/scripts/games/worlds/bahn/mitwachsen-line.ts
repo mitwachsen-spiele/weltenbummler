@@ -29,7 +29,7 @@ import { aroundOf, bayAt, bearFits, bearSpots, level, snapshot, wallOf, type Sta
 import { builtOf } from './mitwachsen-built';
 import { clearWay, footpath, kept, key, near, settle, standable, stepsTo, walk } from './mitwachsen-ground';
 import { LETTERS, STEPS, dirOf, trace, type Leg, type TraceRules } from './mitwachsen-trace';
-import { gridAround, joined } from './mitwachsen-line-grid';
+import { batLane, gridAround, joined } from './mitwachsen-line-grid';
 import { bendOnto, clean, entryWay } from './mitwachsen-rail-ground';
 import { railSheets, type Fine } from './mitwachsen-rail-bend';
 import { ROUND_NARROW } from '../../../../lib/games/bend';
@@ -377,12 +377,19 @@ function lichtungTry(
       found && clean(cells)
         ? bendOnto(map, cells, z, (i) => i < lane || i >= rest, found.ok, true, bend, tidy, round ? core : undefined)
         : undefined;
-    if (lay && (!round || raisedSteps(map, station, home.wake))) return { station, cells: lay.path, spots: lay.spots };
+    if (lay && (!round || raisedSteps(map, station, home.wake)))
+      return { station, cells: lay.path, spots: lay.spots, round: !!round };
     back?.();
     undo();
   }
   return null;
 }
+
+/**
+ * Das zuletzt gelegte Gleis (`layLine`): Seed, und ob es überall rund liegt (#197 H2). `false` heißt, rund passte nichts,
+ * es liegt wie vor H2 (weiter Bogen, dann enger, zuletzt `tidy`), damit die Welt ihr Gleis behält. Nur für die Tests
+ */
+export const lastLay = { seed: Number.NaN, round: false };
 
 /**
  * Das Gleis der Höhlenbahn in die Karte legen (`WorldPack.lay`): Lichtung bis zum Prellbock, mit der Grotte (ihre
@@ -404,6 +411,7 @@ export function layLine({ seed, map, gates, beds, packs }: Laid): Line | null {
     spots: lichtung.spots,
   };
   const bat = grotto(map, g, beds.get('hoehle')?.bed, line.cells);
+  Object.assign(lastLay, { seed, round: lichtung.round && (bat?.round ?? true) });
   if (bat) {
     // der Bogen durch die Tür beginnt in der Mitte des Prellbocks: dessen Punkte gehen dort weiter
     const [first, ...more] = bat.spots;
@@ -424,19 +432,6 @@ export function layLine({ seed, map, gates, beds, packs }: Laid): Line | null {
   return line;
 }
 
-/** Gleis an Bahnhof Fledermaus: die Reihe längs neben dem Bahnsteig `platform` auf der Seite fern vom Höhlenbett */
-function batLane(platform: readonly Point[], bed: Point): Point[] {
-  const xs = platform.map((p) => p[0]),
-    ys = platform.map((p) => p[1]);
-  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const alongY = y1 - y0 > x1 - x0;
-  const lanes: Point[][] = alongY
-    ? [x0 - 1, x1 + 1].map((x) => Array.from({ length: y1 - y0 + 1 }, (_, i): Point => [x, y0 + i]))
-    : [y0 - 1, y1 + 1].map((y) => Array.from({ length: x1 - x0 + 1 }, (_, i): Point => [x0 + i, y]));
-  const far = (l: Point[]) => Math.hypot(l[0]![0] - bed[0], l[0]![1] - bed[1]);
-  return lanes.sort((a, b) => far(b) - far(a))[0]!;
-}
-
 /**
  * Ausbau 2: vom Prellbock (letztes Feld von `before`) durch Tür und Gang in die Grotte, bis an das Ende des Gleises
  * hinter dem Bahnsteig von Bahnhof Fledermaus (Platz aus `Cell.stop` der Grotte, das Gleis auf der Seite fern vom
@@ -447,7 +442,7 @@ function grotto(
   g: Door,
   bed: Point | undefined,
   before: readonly Point[],
-): { station: Station; cells: Point[]; spots: [number, number][][] } | null {
+): { station: Station; cells: Point[]; spots: [number, number][][]; round: boolean } | null {
   const platform: Point[] = [];
   for (const [k, c] of map) if (c.stop === RIDE && c.region === 'hoehle') platform.push(fromKey(k));
   if (!bed || !platform.length) return null;
@@ -518,7 +513,7 @@ function grotto(
     const lay = bendOnto(map, cells, [z, ...best.z], fixed, ok, false, bend, tidy, isRound ? core : undefined);
     if (!lay || !clean([...before.slice(0, -1), ...lay.path])) continue;
     const path = lay.path.slice(1);
-    return { station: { lane: path.slice(-lane.length), platform }, cells: path, spots: lay.spots };
+    return { station: { lane: path.slice(-lane.length), platform }, cells: path, spots: lay.spots, round: isRound };
   }
   return null;
 }

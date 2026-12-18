@@ -288,10 +288,14 @@ const NARROW: Readonly<Record<string, string>> = {
   // Bett (152, 236), an einem Kristall (82). Dort liegt sie zwischen zwei Dingen, die bleiben; sonst ab `ROUND`, Median
   // 5,55 (mitwachsen-loop-round.test.ts)
   raupe: 'zwischen Rodelberg, Hang, Wiese am Bett oder Kristall und dem, was gegenüber bleibt',
-  // #197 H2: jede Ecke ein Viertelkreis von 3 Feldern (gemessen 2,79 bis 2,9: `tightest` misst einen Kreisbogen aus den
-  // Punkten der Mittellinie je Achtel Feld etwas enger); über Seeds 1–900 ab 2,42 (Seed 94) und unter 2,7 nur in 3 von
-  // 888 Welten mit Gleis, wo zwei Ecken nur 5 Felder auseinander liegen (Bögen von 2,5 Feldern)
-  hoehle: 'Ecken nur 5 Felder auseinander zwischen Gang, Wänden und Bahnsteig',
+  // #197 H2: Gelegt ist jede Ecke als Viertelkreis von 3 Feldern (mehr lassen die Geraden der Trasse zwischen Gang,
+  // Wänden und Bahnsteig meist nicht zu); `tightest` misst ihn aus den Punkten der Mittellinie je Achtel Feld mit 2,79
+  // bis 2,9, darum liegen fast alle Welten knapp unter `ROUND` (Median 2,86). Dazu in der Grotte Bögen von 2,5 Feldern,
+  // wo zwei Ecken nur 5 Felder auseinander liegen: über Seeds 1–900 nur in 2 von 888 Welten mit Gleis (94: 2,42, 571:
+  // 2,43). Damit es nicht unbemerkt Richtung 2 rutscht, verlangen die Seed-Tests mindestens 2,18 (2,42 − 10 %,
+  // `MIN_RADIUS` in worlds/bahn/mitwachsen-line-seeds-1 bis -3, auch über `wideSeeds`)
+  hoehle:
+    'Viertelkreise von 3 Feldern (gemessen 2,79 bis 2,9), in der Grotte Bögen von 2,5, wo Ecken 5 auseinander liegen',
 };
 /**
  * Keine Abnahme: Der Vater verlangt „nie unter 2“ (#188 F1). Diese Spuren sind noch nicht rund, offen in #197 (die

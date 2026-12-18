@@ -11,8 +11,6 @@ import type { Faults, Laid, Square } from './bend';
 
 /** So weit (Halbmesser, Felder) rundet `cornerLine` jede Ecke zuerst, und in diesen Schritten enger, wo es klemmt */
 export const CORNER_RADII = [6, 5, 4, 3.5, 3, 2.5, 2.25] as const;
-/** So eng bleibt eine Ecke auf einem festen Feld (eigentlich keine: Feste Stücke sind gerade) */
-export const CORNER_FIXED = 0.5;
 
 /** Richtung von Feld `i` zu Feld `i + 1` der Treppe */
 const dirAt = (g: readonly Square[], i: number) => [g[i + 1]![0] - g[i]![0], g[i + 1]![1] - g[i]![1]] as const;
@@ -67,10 +65,11 @@ function nearestLoose(corners: readonly number[], step: ReadonlyMap<number, numb
  * Linie aus der Treppe `g` mit Kreisbögen in den Ecken: Wegpunkte aus `cornerMarks`, auf festen Stücken (`fixed`) bleibt
  * sie genau auf den Feldern (`roundPath` lässt eine Gerade durch einen Wegpunkt ohne Knick gerade). Jede Ecke zuerst mit
  * `CORNER_RADII[0]` (dazu höchstens die halbe Gerade zur nächsten Ecke, `roundPath` teilt); je Stelle, die `faults`
- * meldet (`pts` ist die Treppe selbst, Index wie in `g`), wird die nächste Ecke einen Schritt enger. Ecken auf einem
- * festen Feld bleiben `CORNER_FIXED`. `cap(i)`: so weit höchstens an der Ecke `i` (Felder; etwa bis zur nächsten Stufe,
- * damit der Bogen eben bleibt), nie aber enger als der letzte Schritt. Undefined, wenn die Linie mit den engsten
- * Schritten nicht passt oder nicht auf dem ersten und letzten Feld der Treppe beginnt und endet
+ * meldet (`pts` ist die Treppe selbst, Index wie in `g`), wird die nächste Ecke einen Schritt enger. `cap(i)`: so weit
+ * höchstens an der Ecke `i` (Felder; etwa bis zur nächsten Stufe, damit der Bogen eben bleibt), nie aber enger als der
+ * letzte Schritt. Undefined, wenn eine Ecke auf einem festen Feld liegt (dort gibt es keinen runden Bogen; die Suche
+ * versucht dann die nächste Trasse), wenn die Linie mit den engsten Schritten nicht passt oder nicht auf dem ersten und
+ * letzten Feld der Treppe beginnt und endet
  */
 export function cornerLine(
   g: readonly Square[],
@@ -80,13 +79,12 @@ export function cornerLine(
 ): Laid | undefined {
   if (g.length < 2) return undefined;
   const { marks, corners } = cornerMarks(g, fixed);
-  const step = new Map(
-    corners.map((i) => [i, fixed(i) ? CORNER_RADII.length : firstStep(marks, corners, i, cap?.(i))]),
-  );
+  // keine Ecke auf einem festen Feld: Sie bliebe ein Knick, die Linie wäre nicht rund (#197 H2, Durchsicht)
+  if (corners.some(fixed)) return undefined;
+  const step = new Map(corners.map((i) => [i, firstStep(marks, corners, i, cap?.(i))]));
   const radiusAt = (i: number) => {
     const k = step.get(i);
-    if (k === undefined) return 0;
-    return k >= CORNER_RADII.length ? CORNER_FIXED : CORNER_RADII[k]!;
+    return k === undefined ? 0 : CORNER_RADII[k]!;
   };
   const same = (a: Square, b: Square) => a[0] === b[0] && a[1] === b[1];
   for (;;) {

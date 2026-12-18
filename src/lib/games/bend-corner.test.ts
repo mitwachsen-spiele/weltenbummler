@@ -1,6 +1,6 @@
 // Runde Ecken auf einer Treppe (bend-corner.ts, #197 H2, Gleis der Höhlenbahn)
 import { describe, expect, it } from 'vitest';
-import { CORNER_FIXED, CORNER_RADII, cornerLine, cornerMarks } from './bend-corner';
+import { CORNER_RADII, cornerLine, cornerMarks } from './bend-corner';
 import { tightest, type Faults, type Square } from './bend';
 
 /** Treppe aus Stücken: je Stück Richtung (`e`, `s`, `w`, `n`) und Länge, ab (0, 0) */
@@ -60,9 +60,13 @@ describe('cornerLine', () => {
     expect(cornerLine([[0, 0]], none, loose)).toBeUndefined();
   });
 
-  it('eine Ecke auf einem festen Feld bleibt eng (feste Stücke sind eigentlich gerade)', () => {
-    const laid = cornerLine(stair(['e', 10], ['s', 10]), none, (i) => i === 10)!;
-    expect(tightest(laid.curve)).toBeLessThan(CORNER_FIXED * 1.1);
+  it('eine Ecke auf einem festen Feld: keine Linie (dort gäbe es nur einen Knick), daneben fest geht', () => {
+    const g = stair(['e', 10], ['s', 10]);
+    expect(cornerLine(g, none, (i) => i === 10)).toBeUndefined();
+    // etwa das letzte Feld des Gangs in der Grotte, wenn die Trasse genau dort abbiegt
+    expect(cornerLine(g, none, (i) => i <= 10)).toBeUndefined();
+    const laid = cornerLine(g, none, (i) => i <= 7)!;
+    expect(tightest(laid.curve)).toBeGreaterThan(2.75);
   });
 
   it('`cap` begrenzt eine Ecke (etwa bis zur nächsten Stufe), die anderen bleiben weit', () => {
