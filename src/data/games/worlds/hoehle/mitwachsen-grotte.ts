@@ -47,14 +47,18 @@ export const GROTTE = {
   torch: { side: 4, every: 8, shore: 4, zone: 9 },
   /**
    * Platz für den Bahnhof Fledermaus (kommt mit dem Zug): ein ebener, freier Streifen neben dem Weg, `out` Felder hinter
-   * der Mündung, `long` Felder lang (vom Tor weg) und `wide` breit, `side` Felder neben der Mitte
+   * der Mündung, `long` Felder lang (vom Tor weg) und `wide` breit, `side` Felder neben der Mitte. Seit #197 H2 ein Feld
+   * weiter außen und ein Feld weiter hinten (vorher `out` 10, `side` 5): Die Spur hinter dem Bahnsteig liegt 6 Felder
+   * neben der Spur u +2 aus dem Gang, so passt das Gleis in zwei Bögen von je 3 Feldern hinüber, an der letzten
+   * Kristall-Lampe vorbei (`corridorAt`); vom Höhlenbett bleibt er so weit wie vorher
    */
-  station: { out: 10, long: 7, wide: 2, side: 5 },
+  station: { out: 11, long: 7, wide: 2, side: 6 },
   /**
    * Platz für den Lokschuppen neben dem Bahnhof (kommt mit dem Zug: vorn offen, Unterstand wie das Iglu, Toks Zuhause):
-   * ebener, freier Grund, zwei Felder neben dem Bahnsteig, gemessen wie `station`
+   * ebener, freier Grund, zwei Felder neben dem Bahnsteig, gemessen wie `station` (mit ihm seit #197 H2 ein Feld weiter
+   * außen und weiter hinten)
    */
-  shed: { out: 11, long: 5, wide: 4, side: 9 },
+  shed: { out: 12, long: 5, wide: 4, side: 10 },
   /**
    * Schleife der Grubenbahn Funkel (Schritt 14 der Rückmeldung, mitwachsen-lane.ts; gebaut wird sie mit dem Paket der
    * Grubenbahn): auf der Seite des Bahnhofs, gespiegelt auf die andere Seite, wenn diese zur Kamera zeigt. Halt `stop`:

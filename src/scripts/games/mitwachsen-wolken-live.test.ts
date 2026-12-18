@@ -28,12 +28,14 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher ae033885)
     // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher 6fcaab89)
     // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher c68743c9)
-    [1, 'a48f3519'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 76ff751d)
+    // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher a48f3519)
+    [1, 'e4a98402'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 76ff751d)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 36e24cc0)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher 7705c023)
     // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher 0dd57b3c)
     // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher f39ff37c)
-    [42, 'cb76fb7b'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 33bb323f)
+    // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher cb76fb7b)
+    [42, '32b8f0e5'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 33bb323f)
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed))).toBe(print);
   });
@@ -49,12 +51,14 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher f03025cf)
     // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher e762b4e5)
     // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher 10f97a68)
-    [48, '068b1f4c'], // seit #175 Aufgabe D4 kein Wohnplatz neben der Schneespur und Runde der Schneeraupe (vorher b48a5167)
+    // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher 068b1f4c)
+    [48, 'da6212e2'], // seit #175 Aufgabe D4 kein Wohnplatz neben der Schneespur und Runde der Schneeraupe (vorher b48a5167)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 810d2cca)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher 8e8f90b8)
     // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher fa57bc06)
     // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher ae220c59)
-    [123, '1c29715d'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher a6ad0830)
+    // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher 1c29715d)
+    [123, '10e36518'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher a6ad0830)
   ])('Seed %i mit Eis-Welt und Grotte, Wolkenwelt neben dem Gang: wie vor U4', (seed, print) => {
     expect(printOf(worldOf(seed))).toBe(print);
   });
@@ -75,7 +79,8 @@ describe('mit WOLKEN_LIVE (Freischaltung, Lieferung 4): die Welt des Kindes, bew
   // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher 2263f635)
   // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher e7abf4a1)
   // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher 79ae35e1)
-  it.each([[1, '50470d19']])('Seed %i mit Eis-Welt, Grotte und Wolkenwelt', (seed, print) => {
+  // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher 50470d19)
+  it.each([[1, '87667b80']])('Seed %i mit Eis-Welt, Grotte und Wolkenwelt', (seed, print) => {
     // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher bb2f78aa)
     expect(printOf(worldOf(seed, [...PACKS, WOLKEN_PACK]))).toBe(print);
   });

@@ -41,10 +41,12 @@ export function bendOnto(
   cut: boolean,
   bend = 0,
   tidy = false,
+  core?: (i: number) => boolean,
 ): RailLay | undefined {
   const ground: RailGround = {
     tidy,
     fixed,
+    ...(core && { core }),
     free: (x, y) => {
       const c = map.get(key(x, y));
       return !!c && ok(c, x, y);
@@ -105,12 +107,15 @@ export function entryWay(
     if (!openIn(grid, q) || map.get(key(...q))?.h !== h || used.has(key(...q))) break;
     most++;
   }
-  for (const lead of [...new Set([most, 0])]) {
+  // rund (#197 H2): mit drei Feldern gerade vor dem Bahnsteig (sonst zwei), dort läuft der Bogen der letzten Ecke aus
+  // (das Gleis am Bahnsteig und das Feld davor bleiben genau gerade)
+  const leads = rules.round ? [3, 2].filter((n) => n <= most) : [...new Set([most, 0])];
+  for (const lead of leads) {
     const way = [
       ...Array.from({ length: lead }, (_, j): Point => [a[0] + d[0] * (lead - j), a[1] + d[1] * (lead - j)]),
       ...platformLane,
     ];
-    const shut = { ...grid, open: grid.open.slice() };
+    const shut = { ...grid, open: grid.open.slice(), room: grid.room ?? grid.open };
     const close = (p: Point) => {
       if (openIn(grid, p) && (p[0] !== way[0]![0] || p[1] !== way[0]![1]))
         shut.open[(p[1] - grid.y0) * grid.w + (p[0] - grid.x0)] = 0;

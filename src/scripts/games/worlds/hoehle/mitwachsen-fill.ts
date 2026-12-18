@@ -26,15 +26,42 @@ const key = (x: number, y: number) => `${x},${y}`;
 type Keep = (u: number, v: number) => boolean;
 
 /**
+ * Bogen des Gleises hinüber (#197 H2): Halbmesser der zwei Bögen von der Spur u +2 aus dem Gang bis an die Spur hinter
+ * dem Bahnsteig (halber Abstand der beiden Spuren, 3 Felder) und wie weit (Felder, von seiner Mittellinie) die Spur dort
+ * frei bleibt: Bogen samt Schwellen, aber nicht die letzte Kristall-Lampe (1,6 Felder neben dem Bogen)
+ */
+const SWING = { r: (GROTTE.station.side + GROTTE.station.wide - GATE_HALF) / 2, room: 1.5 } as const;
+
+/**
+ * Abstand von (u, o) (o hinter der Mündung) zur Mittellinie des Gleises hinüber: zwei Viertelkreise mit Halbmesser
+ * `SWING.r`, vom Gang (u +2) bis an die Spur hinter dem Bahnsteig, wo dieser beginnt (o `station.out`)
+ */
+function swingOff(u: number, o: number): number {
+  const { r } = SWING;
+  const [a, b] = [GATE_HALF, GROTTE.station.side + GROTTE.station.wide];
+  const top = GROTTE.station.out - 2 * r;
+  // erster Bogen um (a + r, top), zweiter um (a + r, top + 2r); jeder nur in seinem Viertel
+  const quarter = (cu: number, co: number, du: number, dov: number) => {
+    const [x, y] = [u - cu, o - co];
+    if (Math.sign(x) === du * -1 || Math.sign(y) === dov * -1) return Infinity;
+    return Math.abs(Math.hypot(x, y) - r);
+  };
+  const ends = [Math.hypot(u - a, o - top), Math.hypot(u - b, o - GROTTE.station.out)];
+  return Math.min(quarter(a + r, top, -1, 1), quarter(a + r, top + 2 * r, 1, -1), ...ends);
+}
+
+/**
  * Spur für das Gleis (Paket der Bahn, worlds/bahn/), in (u, v) von der Mitte: von der Mündung so breit wie der Gang
  * geradeaus, zwischen den Kristall-Lampen hindurch, hinter der letzten Lampe quer hinüber bis an die Spur hinter dem
- * Platz des Bahnhofs (ein Feld weiter außen als der Bahnsteig, dort hält der Zug: Der Weg zum Bahnsteig kreuzt kein Gleis)
+ * Platz des Bahnhofs (ein Feld weiter außen als der Bahnsteig, dort hält der Zug: Der Weg zum Bahnsteig kreuzt kein
+ * Gleis); seit #197 H2 dazu der Platz der zwei runden Bögen hinüber (`swingOff`)
  */
 export function corridorAt(u: number, v: number): boolean {
   const o = v + ry;
   const { station, lamps } = GROTTE;
   if (o < 0 || o >= station.out) return false;
   if (Math.abs(u) <= GATE_HALF) return true;
+  if (swingOff(u, o) <= SWING.room) return true;
   return o > lamps.to && u >= -GATE_HALF && u <= station.side + station.wide;
 }
 

@@ -288,15 +288,17 @@ const NARROW: Readonly<Record<string, string>> = {
   // Bett (152, 236), an einem Kristall (82). Dort liegt sie zwischen zwei Dingen, die bleiben; sonst ab `ROUND`, Median
   // 5,55 (mitwachsen-loop-round.test.ts)
   raupe: 'zwischen Rodelberg, Hang, Wiese am Bett oder Kristall und dem, was gegenüber bleibt',
+  // #197 H2: jede Ecke ein Viertelkreis von 3 Feldern (gemessen 2,79 bis 2,9: `tightest` misst einen Kreisbogen aus den
+  // Punkten der Mittellinie je Achtel Feld etwas enger); über Seeds 1–900 ab 2,42 (Seed 94) und unter 2,7 nur in 3 von
+  // 888 Welten mit Gleis, wo zwei Ecken nur 5 Felder auseinander liegen (Bögen von 2,5 Feldern)
+  hoehle: 'Ecken nur 5 Felder auseinander zwischen Gang, Wänden und Bahnsteig',
 };
 /**
  * Keine Abnahme: Der Vater verlangt „nie unter 2“ (#188 F1). Diese Spuren sind noch nicht rund, offen in #197 (die
- * Schneespur des Schlittens und die Piste der Schneeraupe sind es seit #197 H1); die Grenzen halten nur fest, dass sie
- * nicht enger werden und jede Verbesserung bleibt
+ * Schneespur des Schlittens und die Piste der Schneeraupe sind es seit #197 H1, das Gleis der Höhlenbahn seit H2); die
+ * Grenzen halten nur fest, dass sie nicht enger werden und jede Verbesserung bleibt
  */
 const NOT_ROUND_YET: Readonly<Record<string, number>> = {
-  // Gleis: enge Ecke zwischen Bahnsteig und Vorlauf der Bucht bzw. Gang und Bahnsteig (gemessen 0,94 in fast jedem Seed)
-  hoehle: 0.84,
   // Gleis: rechtwinklig im Glitzergang von einem Feld Breite (gemessen 0,78 in Seed 3)
   grube: 0.7,
 };

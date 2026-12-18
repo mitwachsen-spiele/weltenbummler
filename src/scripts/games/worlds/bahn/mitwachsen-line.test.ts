@@ -74,7 +74,12 @@ function pace(r: RideRoute): string[] {
   if (!b || !r.seen) return ['nicht auf dem Bogen'];
   const bad: string[] = [];
   if (r.seen.length !== r.path.length) bad.push('seen passt nicht zur Strecke');
-  if (r.seen.at(-1)! < b.curve.length - 1e-6) bad.push(`schneller als das Tempo: ${r.seen.at(-1)} < ${b.curve.length}`);
+  // je Feld nie schneller als das Tempo: mindestens so viel `seen` wie Bogen (#197 H2: verglichen mit dem Stück des Bogens
+  // unter der Strecke; die Strecke beginnt und endet `SEAT` Felder vor den Enden des Gleises, bis dahin glich das Bremsen
+  // in den engen Ecken den Rest zum ganzen Bogen aus)
+  const fast = r.seen.findIndex((v, i) => i > 0 && v - r.seen![i - 1]! < b.arcs[i]! - b.arcs[i - 1]! - 1e-6);
+  if (fast > 0) bad.push(`schneller als das Tempo auf Feld ${fast}`);
+  if (r.seen.at(-1)! < b.arcs.at(-1)! - b.arcs[0]! - 1e-6) bad.push(`schneller als das Tempo: ${r.seen.at(-1)}`);
   if (r.seen.some((v, i) => i > 0 && v < r.seen![i - 1]!)) bad.push('seen nimmt ab');
   return bad;
 }
