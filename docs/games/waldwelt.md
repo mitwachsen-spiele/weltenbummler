@@ -1856,7 +1856,7 @@ Töne: keine neuen. Alte Spielstände: Tal, Runde und Gelände entstehen aus dem
 
 Wunsch (#197): Gleis der Höhlenbahn mit Mindesthalbmesser etwa 3 Feldern, begründet weniger, nie unter 2, über alle Seeds (auch die 43 von 888 mit 0,34 aus Aufgabe D2); Bahnsteige, Bucht mit Einschnitt und Tunnelportal, Tür und Gang dürfen rücken oder sich drehen.
 
-**Stand: rund** in allen 888 Welten mit Gleis über Seeds 1–900 (engster Halbmesser 2,42, vorher 0,34). Zweig `feat/197-h-2` (auf `feat/197-h-1`, wird auf `main` umgesetzt, sobald H1 gemergt ist).
+**Stand: rund** in allen 888 Welten mit Gleis über Seeds 1–900 (engster Halbmesser 2,42, vorher 0,34). Zweig `feat/197-h-2`, auf `main` nach H1 (#201).
 
 #### Was gebaut ist
 
