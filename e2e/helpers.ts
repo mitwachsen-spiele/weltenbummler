@@ -304,6 +304,47 @@ export const rideFrames = (
     [id, max, frames, near ?? null, reach, FRAME_MS] as const,
   );
 
+/** Ein Bild der Fahrt wie auf einem Tablet (`smoothFrames`): Lage des Körpers, Phase der Fahrt, Fortschritt der Regeln */
+export type SmoothFrame = { x: number; y: number; phase: string | null; pos: number | null };
+
+/**
+ * Test-Uhr wie ein Tablet mit 60 Hz (#210 J1): je Bild 1/60 s, Takte alle 100 ms, jeder dritte ein Bild zu spät (wie in
+ * Chromium gemessen, src/lib/games/glide-clock.ts), und je Bild die Lage des Körpers `id` (so, wie die Seite ihn
+ * zeichnet), bis die Fahrt vorbei ist oder `max` Bilder. Vor jedem Takt wartet sie wie `ticks` auf Welt-Pakete. In 3D
+ * vorher `drawEvery`, sonst zeichnet Software-WebGL jedes Bild (die Lage der Körper rechnet das Bild trotzdem)
+ */
+export const smoothFrames = (page: Page, id: string, max: number) =>
+  page.locator('larmic-mitwachsen').evaluate(
+    async (node, [body, count, tick]) => {
+      const el = node as unknown as Clocked & {
+        state: { ride?: { phase: string; pos: number } };
+        rides: readonly { id: string; x: number; y: number }[];
+      };
+      const clock = (window as unknown as { __MW_TEST: TestClock }).__MW_TEST;
+      const out: { x: number; y: number; phase: string | null; pos: number | null }[] = [];
+      const start = clock.ms;
+      let k = 1;
+      for (let f = 1; f <= count && el.state.ride; f++) {
+        const t = start + (f * 1000) / 60;
+        for (let due = start + k * tick + (k % 3 === 0 ? 1000 / 60 : 0); due <= t;) {
+          await clock.idle(el);
+          clock.ms = due;
+          el.apply({ type: 'tick', held: el.pace.held() });
+          k++;
+          due = start + k * tick + (k % 3 === 0 ? 1000 / 60 : 0);
+        }
+        clock.ms = t;
+        el.frame(performance.now());
+        const b = el.rides.find((r) => r.id === body);
+        const ride = el.state.ride;
+        if (b) out.push({ x: b.x, y: b.y, phase: ride?.phase ?? null, pos: ride?.pos ?? null });
+      }
+      await clock.idle(el);
+      return out;
+    },
+    [id, max, TICK_MS] as const,
+  );
+
 /**
  * 3D: Nur jedes `n`-te Bild auf dem Schirm wirklich an WebGL geben (`n = 1`: wieder jedes). Software-WebGL braucht in
  * der Pipeline je Bild 80–150 ms, auch in kleinem Fenster (die Ecken der Welt und die Schattenkarte kosten), und die

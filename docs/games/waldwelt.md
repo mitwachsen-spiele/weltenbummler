@@ -2029,3 +2029,64 @@ Grotten-Flug: Der Test zählt jedes Bild in der Luft und verlangt, dass mindeste
 - Seed 3714646503 (1 von 1200): keine Fahrt der Öffnung vom Höhlenbett. Vor dem Höhlentor liegt neben der Platte in Reihe 3 ein Teich (wie früher vor dem Tor im Spechtbaum), und über eine fremde Torplatte fährt er nie. Von jedem anderen Bett geht es; schläft das Kind dort im Höhlenbett ein, kommt morgens kein Traktor. Vorschlag: die Bucht vor jedem Tor neben der Platte bis Reihe 3 frei halten (ändert die Lichtung vor allen Toren) oder die eigene Torplatte der Welt des Betts befahrbar machen; nicht Teil der wackeligen Tests.
 - In etwa 1 von 75 Welten keine Höhlenbahn (Bahnhof Bär ohne Platz), bekannt, wartet auf den Vater.
 - Der Hänger „30 s auf die Spielfläche“ aus #68 kam in diesen Läufen nicht vor und ist weiter nicht nachgestellt.
+
+## #210: Zug fährt Stück für Stück ein, Schatten passen nicht
+
+### Aufgabe J1: Zug fährt gleichmäßig in den Bahnhof ein (19.12.2026)
+
+Beobachtung des Vaters (#210, live nach #191, #206, #209): Der Zug von der Lichtung in die Höhle wird am Ende langsam und fährt Stück für Stück in Bahnhof Fledermaus ein, obwohl #191 (#187 E1) das beheben sollte und der Guard die Einfahrt (`Motion.arrive`) grün meldete. Zweig `feat/210-j-1`.
+
+#### Nachgestellt im echten Spiel
+
+Playwright gegen den Build, **in Echtzeit** (keine Test-Uhr: `setInterval` und `requestAnimationFrame` der Seite, 60 Hz), `?entwickler=bahn` (Ausbau 2), je Bild die Lage des mittleren Wagens, wie die Seite ihn zeichnet (`rides`), dazu Phase und Fortschritt der Fahrt. 2D und 3D (Software-WebGL), Hinweg in Bahnhof Fledermaus und Rückweg in Bahnhof Bär, Seeds 1–9; mit `&fest=1` (volle Höhlen-Leiste) Seeds 1–3; ein Lauf in 3D mit vierfach gedrosselter CPU (wie ein Tablet).
+
+| Lauf (vor J1) | Halte vor einem Tier | Stillstand mitten in der Fahrt | unter halbem Tempo am Ende |
+| --- | --- | --- | --- |
+| Seed 1, 2D, hin | 1 (Pos. 104 von 137) | 0,98 s | 0,90 s |
+| Seed 5, 2D, hin | 1 (Pos. 92 von 125) | 0,98 s | 1,00 s |
+| Seed 5, 3D, hin | 1 (Pos. 92 von 125) | 0,98 s | 1,02 s |
+| Seeds 2, 3, 4, 6, 7, 8, 9 hin; 1, 5, 7 zurück; 1–3 mit `&fest=1` | 0 | 0 | 0,9–1,5 s |
+
+Am Halt: aus vollem Tempo (8 Felder je s) in einem bis zwei Bildern auf 0, 1 s stehen (`SHOO`), dann in zwei Bildern wieder auf 7,8 Felder je s. Das Tier war jedes Mal ein wildes Tier, das im Gang (Gegend `wild`, gut 30 Felder vor Bahnhof Fledermaus) auf einem Feld des Gleises erschienen war (`wildAnimals` legt sie nur nach Gegend und Höhe); mit mehreren Tieren am Gleis ist das Stück für Stück. Die Einfahrt selbst (ohne Tier) rollte in allen Läufen in 0,9–1,5 s aus.
+
+Ein Ruck, den kein Modell sah: Das Bild glitt von Stand zu Stand geradlinig (`shownPos`), also je Takt mit festem Tempo, das sich an jedem Takt sprunghaft änderte. Beim sanften Ankommen fällt das Tempo je Takt um bis zu fast die Hälfte (`ramp` an den letzten Feldern): Das Bild bremste in Stufen. Gemessen im Guard je Bild (60 je s), größte Änderung des Wegs je Bild von Bild zu Bild: Zug 0,023, Schlitten 0,049, Glitzi 0,066 Felder.
+
+Der Guard sah beides nicht: `framesOf` rechnet die Engine ohne Tiere nach und liest das Modell, nicht das Bild.
+
+#### Behebung
+
+- **Tiere voraus hüpfen früh beiseite** (`clearAhead` in worlds/fahrt/mitwachsen-ride.ts, für alle Fahrzeuge): Jedes Tier auf der Strecke bis so weit, wie das Fahrzeug zum sanften Bremsen braucht (`lookOf`: die Felder, die frei sein müssen, dazu sein `ease` und ein Takt), hüpft gleich beiseite; das Fahrzeug fährt ohne Halt weiter. Nur eines, das nicht beiseite kann, lässt es sanft davor bremsen (`holdRamp` bis vor das Tier, `wallOf`), mit freundlichem Tuten halten und nach `SHOO` sanft wieder anfahren (`Ride.held`, über sein `ease`, sonst `STOP_EASE` 3 Felder). Nie hindurch.
+- **Das Bild rollt auf einem glatten Bogen durch die Takte** (`shownPos` in src/lib/games/glide-clock.ts): Um die Mitte eines Takts (Bruchteil der glatten Uhr −0,5 … 0,5, `SMOOTH`) liegt der Fortschritt im Bild auf dem quadratischen B-Spline durch die Stände der letzten drei Takte. Er läuft durch die Mitten zwischen den Ständen, genau dort, wo die Uhr einen halben Takt hinterher steht (`BEHIND`), also ohne Versatz: Das Tempo im Bild ändert sich gleichmäßig, nie rückwärts, bei gleichem Tempo ist es die gerade Linie wie bisher. Weiter weg von der Mitte (ein später Takt) geradlinig mit derselben Steigung, also ohne Knick. Nur mit `frac` (ohne glatte Uhr) bleibt es wie bisher.
+
+Vorladen und Halten unterwegs geprüft: Der Zug schläft nur vor der Abfahrt am Halt, solange Engine oder Grotte fehlen (`dozes`), nie mitten in der Fahrt; der Halt unterwegs am Prellbock (Bau 2) gilt nur bei der Fahrt mit Tok und bremst schon über `ease`.
+
+#### Guard und Browser-Test
+
+- Guard `mitwachsen-bogen-guard.test.ts`, „jede Fahrt im Bild ohne Stillstand und Ruck, auch mit Tieren auf der Strecke (#210 J1)“: jede Fahrt in `JOURNEYS`, jede Strecke in jede Richtung, mit der echten Fahr-Engine (`rideRules` auf genau dieser Strecke), ohne und mit je einem Tier auf der Strecke (zwei Felder vor dem Ziel, auf halbem Weg; nicht bei Flügen), gelesen wie die Spielseite zeichnet (glatte Uhr, `ridePos`, 60 Bilder je s, jeder dritte Takt ein Bild zu spät; `pictureOf`). Rot bei einem Halt vor einem Tier, das beiseite kann, Stillstand mitten in der Fahrt (über 2 Bilder), Ruck über `MAX_JERK` 0,022 (gemessen 0,0200 über Seeds 1–20 und die Regressions-Seeds, + 10 %) und zu langer Einfahrt im Bild (dieselben Grenzen wie am Modell). Seeds 1, 7, 42, 287 (gut 2 s je Seed). Mit dem Stand vor J1 rot: Zug mit Tier vor dem Ziel 0,108, ohne Tier 0,023; Schlitten 0,1075 und 0,0367.
+- Browser-Test „Spiel: Zug rollt im Bild gleichmäßig in Bahnhof Fledermaus und Bahnhof Bär ein, ein Tier am Gleis hüpft vorher beiseite, ohne Fehler“ (2D und 3D, Seed 1): je ein Tier auf dem Gleis am Bahnsteig des Ziels, die Fahrt bis gut 30 Felder davor im Zeitraffer, dann 60 Bilder je s auf der Test-Uhr (`smoothFrames` in e2e/helpers.ts, jeder dritte Takt ein Bild zu spät), Lage des mittleren Wagens, wie die Seite ihn zeichnet. Verlangt: das Tier hüpft beiseite, kein Halt, höchstens 2 stehende Bilder, Ruck unter 0,022, höchstens 3 s langsamer als halb so schnell wie gewöhnlich.
+
+#### Gemessen
+
+| | vor J1 | nach J1 |
+| --- | --- | --- |
+| Echtzeit-Läufe mit Halt vor einem Tier (13 Einfahrten bzw. 10 nach J1, 2D und 3D) | 2 (Seeds 1 und 5 hin, je 0,98 s Stillstand) | 0 (dieselben Seeds: die Tiere hüpfen beiseite) |
+| Echtzeit: unter halbem Tempo am Ende | 0,9–1,5 s | 0,88–1,48 s |
+| Browser-Test, Seed 1, Bahnhof Fledermaus (Test-Uhr, 60 Hz) | 2 Halte, 61 Bilder Stillstand, Ruck 0,089 | 0 Halte, 0 Bilder, Ruck 0,011, 0,75 s ausgerollt |
+| Browser-Test, Seed 1, Bahnhof Bär | (Test bricht vorher ab) | 0 Halte, 0 Bilder, Ruck 0,013, 0,9 s ausgerollt |
+| Guard, größter Ruck im Bild über alle Fahrten | 0,108 (mit Tier), 0,066 (ohne) | 0,0200 |
+
+Der Ruck je Bild lässt sich in Echtzeit nicht sauber messen: Der Beobachter im Bild läuft mal vor, mal nach dem Bild der Seite, die Abstände der Bilder schwanken 10–25 ms; darum zählt dafür die Test-Uhr.
+
+#### Töne
+
+Keine neuen. Hüpft ein Tier früh beiseite, zeigt das Bild den Hüpfer ohne Ton (vorher kam das doppelte Tuten mit dem Halt); das freundliche Tuten (`stop`) bleibt für das Tier, das nicht beiseite kann. Nichts wiederholt sich im Takt.
+
+#### Alte Spielstände
+
+Unverändert: `Ride.held` und die Stände fürs Bild werden nicht gespeichert.
+
+#### Offen
+
+- Ruckler der Seite, nicht der Einfahrt: In Seed 2 hält das Bild auf der Lichtung bei Pos. 25 (gut 6 s nach der Abfahrt) einmal an (ein langes Bild von 650 ms in 2D, 780 ms in 3D, mit vierfach gedrosselter CPU 2,9 s); die Fahrt geht danach weiter. Woher die lange Aufgabe kommt, ist nicht geklärt (keine Gegend, kein Tunnel, kein Halt dort); gehört zur Bildzeit in J2.
+- Glitzis senkrechter Aufstieg (`hover`) geht ohne Übergang in den Flug über; der Guard misst ihn nicht als Ruck (kein Weg auf dem Bogen). Am Gerät ansehen.
+- Ob das Stück für Stück des Vaters nur von Tieren am Gleis kam: In seinem Spielstand ließ es sich nicht nachstellen (kein Zugriff); nachgestellt sind die Halte vor wilden Tieren im Gang und das Bremsen in Stufen. Am Gerät ansehen.
