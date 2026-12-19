@@ -7609,6 +7609,8 @@ test(
 // auf seinem Kissen (#73); aufgesessen steigt er senkrecht auf und fliegt (in 2D und 3D gezeichnet) bis auf sein Kissen
 // neben dem Wolkenbett; die Figur steigt dort ab, er hat das Bett übernommen und liegt sofort wieder mit Sattel auf dem
 // Kissen (#73). Der Flug dauert so lange, wie sein Weg es verlangt (keine feste Dauer, #199). Gespeichert wird nichts
+/** So viele der Bilder in der Luft liegen beim Flug aus der Grotte mindestens schräg zwischen den Feldern (gemessen 0,2) */
+const OFF_GRID = 0.1;
 test('Spiel: Glitzi fliegt aus der Grotte bis zum Wolkenbett, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
   type Body = { id: string; x: number; y: number; yaw?: number };
@@ -7701,7 +7703,13 @@ test('Spiel: Glitzi fliegt aus der Grotte bis zum Wolkenbett, ohne Fehler', { ta
   const frac = (v: number) => Math.abs(v - Math.round(v)) > 0.05;
   const off = (a: number) => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
   expect(poses.length).toBeGreaterThan(3);
-  expect(frames.some((p) => frac(p.x) && frac(p.y))).toBe(true); // schräg zwischen den Feldern, nicht auf der Treppe
+  // schräg zwischen den Feldern, nicht auf der Treppe: ein Anteil der Bilder in der Luft (`go`), nicht ein einzelnes Bild
+  // (das läge auch in einer Kurve, beim Start oder bei der Landung). Gemessen über 203 Welten (Seeds 1–40, 160
+  // gestreute aus dem ganzen Bereich, die Seeds aus #72 und #199): je Flug mindestens 20 % der Bilder schräg, in fast
+  // allen Welten über die Hälfte; ein Flug, der meist längs der Achsen stufte, läge darunter
+  const aloft = frames.filter((p) => p.go);
+  expect(aloft.length).toBeGreaterThan(100);
+  expect(aloft.filter((p) => frac(p.x) && frac(p.y)).length / aloft.length).toBeGreaterThanOrEqual(OFF_GRID);
   expect(poses.every((p) => Number.isFinite(p.yaw))).toBe(true);
   if (webgl) {
     // nur Bilder mit Modell: Über noch Unerkundetem verbirgt der Nebel ihn in 3D (wie in 2D), das hängt am Seed
