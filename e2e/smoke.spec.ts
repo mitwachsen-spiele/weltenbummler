@@ -14,6 +14,7 @@ import { BLOCK, SHOWER, kindOf } from '../src/scripts/games/mitwachsen-weather';
 import { hash } from '../src/lib/games/rng';
 import { WETTER } from '../src/scripts/games/worlds/wald/mitwachsen-wald-wetter';
 import { WALD_COLORS } from '../src/data/games/worlds/wald/mitwachsen-wald';
+import { LAVA } from '../src/data/games/worlds/lava/mitwachsen-lava';
 import { PACK_WAIT_MS } from '../src/scripts/games/mitwachsen-packs';
 import {
   FRAME_MS,
@@ -983,7 +984,9 @@ test('Spiel: Hau-ruck am Höhlentor per Entwickler-Schalter, Tok stößt allein,
 // „Gute Nacht, Bahn“ per Entwickler-Schalter (`?entwickler=bahn&bau=1`, 2D): Schläft die Figur im Bett der Lichtung und
 // steht der Zug an Bahnhof Bär, pfeift er nach dem Schlaflied leise gute Nacht und macht sein Licht aus (nur das kleine
 // Nachtlicht bleibt, Schlüssel des Bilds `…:n`); eine Taste (auch die Leertaste, die so kurz nach dem Einschlafen nicht
-// weckt) beendet es sofort. Über die Test-Uhr und den Zustand, nie über Wartezeit
+// weckt) beendet es sofort. Über die Test-Uhr und den Zustand, nie über Wartezeit. In einer festen Welt (Seed 1, wie das
+// Gleis der Höhlenbahn unten): In etwa 1 von 75 Welten hat Bahnhof Bär keinen Platz, dort gibt es keinen Zug (offen in
+// `docs/todo.md`, Entscheidung des Vaters); mit einem neuen Seed je Lauf scheiterte der Test dort (#199, Seed 2502938831)
 test('Spiel: Gute Nacht, Bahn per Entwickler-Schalter, Licht aus nach dem Pfiff, eine Taste beendet es, ohne Fehler', async ({
   page,
 }) => {
@@ -994,7 +997,7 @@ test('Spiel: Gute Nacht, Bahn per Entwickler-Schalter, Licht aus nach dem Pfiff,
     rides: { id: string; key: string }[];
     apply(cmd: { type: 'move'; dir: string } | { type: 'action' }): void;
   };
-  const game = await openGame(page, { clock: true, dev: 'bahn&bau=1' });
+  const game = await openGame(page, { clock: true, dev: 'bahn&bau=1', seed: 1 });
   await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
   await ticks(page, 2);
   const night = () =>
@@ -2663,7 +2666,7 @@ test('Spiel: Rand der Wald-Welt sichtbar und freundlich, ohne Fehler', { tag: '@
   type Cell = { ground: string; solid: boolean; deco: string | null; trail?: true; h: number; garden?: true };
   type Game = {
     world: { seed: number; realm(x: number, y: number): string; cell(x: number, y: number): Cell };
-    state: { player: { x: number; y: number; dir: string } };
+    state: { player: { x: number; y: number; dir: string }; animals: unknown[] };
     apply(cmd: { type: 'move'; dir: string }): void;
     lift(): void;
     project(x: number, y: number, z: number): [number, number];
@@ -2683,7 +2686,7 @@ test('Spiel: Rand der Wald-Welt sichtbar und freundlich, ohne Fehler', { tag: '@
       return !c.solid && !c.deco && !c.trail && !c.garden && c.ground === 'grass' && el.world.realm(x, y) === 'wald';
     };
     const rims: { x: number; y: number; h: number }[] = [];
-    let ring: { x: number; y: number; h: number } | null = null;
+    const rings: { x: number; y: number; h: number; floor: { y: number; h: number } }[] = [];
     for (let y = py - 90; y <= py + 90; y++)
       for (let x = px - 90; x <= px + 90; x++) {
         const c = el.world.cell(x, y);
@@ -2696,28 +2699,35 @@ test('Spiel: Rand der Wald-Welt sichtbar und freundlich, ohne Fehler', { tag: '@
             return !n.solid && !n.deco;
           }),
         );
+        // Waldboden neben dem Weg, hinter ihm (zwei bis vier Reihen; davor steht die Figur): dort fällt dasselbe Licht
+        const side = [2, 3, 4].find((k) => floor(x, y - k));
         if (
-          !ring &&
           open &&
+          side !== undefined &&
           c.trail &&
           !c.deco &&
           el.world.realm(x, y) === 'wald' &&
           around.every((n) => n.trail && !n.deco)
         )
-          ring = { x, y, h: c.h };
+          rings.push({ x, y, h: c.h, floor: { y: y - side, h: el.world.cell(x, y - side).h } });
         if (!floor(x, y) || el.world.cell(x, y - 1).deco !== 'dickicht') continue;
         if ([1, 2, 3].every((k) => floor(x, y + k)) && floor(x - 1, y + 1) && floor(x + 1, y + 1))
           rims.push({ x, y, h: c.h });
       }
-    return { rims, ring, seed: el.world.seed };
+    return { rims, rings, seed: el.world.seed };
   });
   // seit Aufgabe 8 wandern Sonnenflecken über freien Waldboden (mitwachsen-wald-wetter.ts, `flecksNear`): ein Rand,
   // auf dessen Boden davor kein Fleck wandern kann (kein Feld eines Flecks in der gemessenen Reihe bis ein Feld daneben;
   // ein Fleck wandert höchstens `WETTER.drift` weit, aus der Reihe davor oder dahinter erreicht er die Mitte nicht)
   const fleck = (x: number, y: number) => hash(spots.seed, x, y, 147) % WETTER.every === 0;
   const rim0 = spots.rims.find((r) => [-2, -1, 0, 1, 2].every((dx) => !fleck(r.x + dx, r.y + 1)));
+  // am Weg ebenso: kein Fleck auf ihm und auf dem Boden daneben (#199: einer auf dem Boden daneben machte ihn heller
+  // als den Weg, Seed 3705412249)
+  const ring0 = spots.rings.find((r) =>
+    [r.y, r.floor.y].every((y) => [-2, -1, 0, 1, 2].every((dx) => !fleck(r.x + dx, y))),
+  );
   expect(rim0).toBeDefined();
-  expect(spots.ring).not.toBeNull();
+  expect(ring0).toBeDefined();
   if (webgl)
     await expect
       .poll(async () => {
@@ -2732,17 +2742,30 @@ test('Spiel: Rand der Wald-Welt sichtbar und freundlich, ohne Fehler', { tag: '@
   };
   const contrast = (a: number[], b: number[]) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
   const apart = (a: number[], b: number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
-  /** Figur drei Felder vor (x, y), nach Norden; dann die Farben an den Punkten [x, y, z] (je 3 × 3 Bildpunkte gemittelt) */
-  const colorsAt = async (at: { x: number; y: number }, pts: [number, number, number][]) => {
+  /**
+   * Figur drei Felder vor (x, y), nach Norden, ohne Tiere; dann die Farben an den Punkten [x, y, z], je über ein Quadrat
+   * mit halber Kante `half` Felder gemittelt (0: 3 × 3 Bildpunkte). Bis #199 maß der Test überall 3 × 3 Bildpunkte, mit
+   * den Tieren der Welt: Boden und Weg tragen eine Körnung aus Blöcken (helle und dunkle Pixel der 8 × 8-Grafik), je nach
+   * Lage des Felds im Bild traf die Probe einen dunklen oder hellen Block (am selben Boden bis Faktor 2 in der
+   * Helligkeit), und stand ein Tier auf dem Weg, maß er das Tier. So hing das Ergebnis am Seed: rot in etwa jedem
+   * zehnten Lauf (Seeds 1009375069, 4173643826, 2997750276)
+   */
+  const colorsAt = async (at: { x: number; y: number }, pts: [number, number, number, number][]) => {
     await game.evaluate((node, p) => {
       const el = node as unknown as Game;
-      el.state = { ...el.state, player: { x: p.x, y: p.y + 3, dir: 'n' } };
+      el.state = { ...el.state, animals: [], player: { x: p.x, y: p.y + 3, dir: 'n' } };
       el.lift();
     }, at);
     await ticks(page, 4);
     await render(page, 10);
     const points = await game.evaluate(
-      (node, list) => list.map(([x, y, z]) => (node as unknown as Game).project(x, y, z)),
+      (node, list) =>
+        list.map(([x, y, z, half]) => {
+          const el = node as unknown as Game;
+          const [sx, sy] = el.project(x, y, z);
+          const [ex] = el.project(x + 1, y, z);
+          return [sx, sy, Math.max(1, Math.round(Math.abs(ex - sx) * half))] as const;
+        }),
       pts,
     );
     const shot = await page.screenshot({ scale: 'css', clip: canvas! });
@@ -2753,34 +2776,39 @@ test('Spiel: Rand der Wald-Welt sichtbar und freundlich, ohne Fehler', { tag: '@
         const cv = new OffscreenCanvas(img.width, img.height);
         const ctx = cv.getContext('2d')!;
         ctx.drawImage(img, 0, 0);
-        return list.map(([x, y]) => {
-          const d = ctx.getImageData(Math.round(x) - 1, Math.round(y) - 1, 3, 3).data;
+        return list.map(([x, y, half]) => {
+          const side = 2 * half + 1;
+          const d = ctx.getImageData(Math.round(x) - half, Math.round(y) - half, side, side).data;
           const sum = [0, 0, 0];
           for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k]! += d[i + k]!;
-          return sum.map((v) => v / 9);
+          return sum.map((v) => v / (side * side));
         });
       },
       [shot.toString('base64'), points] as const,
     );
   };
   const rim = rim0!;
-  const ring = spots.ring!;
+  const ring = ring0!;
   // die Vorderseite der Tanne in der vordersten Reihe (halbe Höhe, über dem Moos) und der Waldboden davor, an drei
   // Feldern nebeneinander gemessen; der mittlere Wert zählt (ein Tier auf einem Feld verfälscht ihn nicht)
   const [fir, ...floors] = await colorsAt(rim, [
-    [rim.x + 0.5, rim.y - 0.2, rim.h + 0.5],
-    [rim.x - 0.5, rim.y + 1.5, rim.h],
-    [rim.x + 0.5, rim.y + 1.5, rim.h],
-    [rim.x + 1.5, rim.y + 1.5, rim.h],
+    [rim.x + 0.5, rim.y - 0.2, rim.h + 0.5, 0],
+    [rim.x - 0.5, rim.y + 1.5, rim.h, 0.2],
+    [rim.x + 0.5, rim.y + 1.5, rim.h, 0.2],
+    [rim.x + 1.5, rim.y + 1.5, rim.h, 0.2],
   ]);
   const floor = floors.sort((a, b) => lum(a) - lum(b))[1];
   const seen = JSON.stringify({ fir, floor });
   expect(lum(fir!), seen).toBeLessThan(lum(floor!)); // dunkler als der Boden: ein Rand, kein Weg
   expect(contrast(fir!, floor!), seen).toBeGreaterThanOrEqual(2);
-  // der Ringweg: heller als der Waldboden und anders im Farbton
-  const [way] = await colorsAt(ring, [[ring.x + 0.5, ring.y + 0.5, ring.h]]);
-  expect(lum(way!), JSON.stringify({ way, floor })).toBeGreaterThan(lum(floor!));
-  expect(apart(way!, floor!), JSON.stringify({ way, floor })).toBeGreaterThanOrEqual(40);
+  // der Ringweg: heller als der Waldboden neben ihm und anders im Farbton. Bis #199 galt der Boden am Dickicht: Der lag
+  // in manchen Welten in hellerem Licht als der Weg anderswo (Seed 3705412249), heller als dieser Boden ist der Weg nicht
+  const [way, beside] = await colorsAt(ring, [
+    [ring.x + 0.5, ring.y + 0.5, ring.h, 0.2],
+    [ring.x + 0.5, ring.floor.y + 0.5, ring.floor.h, 0.2],
+  ]);
+  expect(lum(way!), JSON.stringify({ way, beside })).toBeGreaterThan(lum(beside!));
+  expect(apart(way!, beside!), JSON.stringify({ way, beside })).toBeGreaterThanOrEqual(40);
   // gegen das Dickicht laufen: Die Figur bleibt vor ihm stehen
   await game.evaluate((node, p) => {
     const el = node as unknown as Game;
@@ -3216,31 +3244,49 @@ test(
       );
     expect(apart / 81, JSON.stringify({ hidden })).toBeGreaterThanOrEqual(30);
     if (!webgl) expect(hidden).not.toContain('player'); // in 2D nicht unter dem Laub: nach der Krone gezeichnet
-    // bis an den Rand (nach vorn, vom Stamm weg): Dort bleibt sie oben stehen; bis unten wieder nur Posen
+    // bis an den Rand (vom Stamm weg): Dort bleibt sie oben stehen; bis unten wieder nur Posen. Nicht auf die Seite des
+    // Startbretts der Baumrutsche (#168 C4, vor dem Randfeld rechts des Stamms): Wer dort an den Rand geht, setzt sich
+    // auf die Matte und rutscht hinab. Wo sie liegt, hängt von der Lage des Riesenbaums ab; bis #199 lief der Test stets
+    // nach Süden und saß in manchen Welten (etwa Seed 1073509166) auf der Rutsche statt am Rand (rot in etwa jedem
+    // zwanzigsten Lauf). Darum die erste Richtung (Süden, Westen, Osten), in der bis 16 Felder weit kein Feld der
+    // Rutsche liegt
     if (webgl) await drawEvery(page, 10);
-    await game.evaluate(
-      (node, p) => {
-        const el = node as unknown as Game;
-        el.state = { ...el.state, player: { x: p.x, y: p.y, dir: 's' } };
-        el.lift();
-      },
-      { x: at.x, y: at.y + 1 },
-    );
+    const start = { x: at.x, y: at.y + 1 };
+    const walk = await game.evaluate((node, p) => {
+      const el = node as unknown as Game;
+      const steps = { s: [0, 1], w: [-1, 0], e: [1, 0] } as const;
+      const deco = (x: number, y: number) => (el.world.cell(x, y) as unknown as { deco?: string | null }).deco;
+      const slide = (x: number, y: number) => /^(baumrutsche|rutschkissen)$/.test(deco(x, y) ?? '');
+      const dir = (['s', 'w', 'e'] as const).find((d) => {
+        const [dx, dy] = steps[d];
+        return Array.from({ length: 16 }, (_, i) => i + 1).every((i) => !slide(p.x + dx * i, p.y + dy * i));
+      });
+      el.state = { ...el.state, player: { x: p.x, y: p.y, dir: dir ?? 's' } };
+      el.lift();
+      return dir ?? null;
+    }, start);
+    expect(walk).not.toBeNull();
+    const back = { s: 'n', w: 'e', e: 'w' }[walk!];
+    /** So weit ist sie in Richtung `walk` vom Platz vor dem Korb gelaufen */
+    const along = (p: { x: number; y: number }) =>
+      walk === 's' ? p.y - start.y : walk === 'w' ? start.x - p.x : p.x - start.x;
     const path: number[] = [];
     for (let i = 0; i < 14; i++) {
-      await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's', fresh: true }));
+      await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d, fresh: true }), walk!);
       await ticks(page, 3);
-      path.push(await game.evaluate((node) => (node as unknown as Game).state.player.y));
+      path.push(along(await game.evaluate((node) => (node as unknown as Game).state.player)));
     }
     const rim = await game.evaluate((node) => (node as unknown as Game).state.deck?.ride ?? null);
-    expect(rim).toBe('seilzug');
-    expect(path.at(-1)).toBeGreaterThanOrEqual(at.y + 2); // gelaufen (zum Tor hin endet die Krone schon zwei Felder weiter)
+    expect(rim, walk!).toBe('seilzug');
+    expect(path.at(-1)).toBeGreaterThanOrEqual(1); // gelaufen (zum Tor hin endet die Krone schon zwei Felder weiter)
     expect(path.at(-1)).toBe(path.at(-4)); // am Rand stehen geblieben
-    // zurück in den Korb und hinunter
-    for (let i = 0; i < 20; i++) {
+    // zurück vor den Korb, hinein und hinunter
+    for (let i = 0; i < 30; i++) {
       const riding = await game.evaluate((node) => !!(node as unknown as Game).state.ride);
       if (riding) break;
-      await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 'n', fresh: true }));
+      const p = await game.evaluate((node) => (node as unknown as Game).state.player);
+      const d = p.x === start.x && p.y === start.y ? 'n' : back;
+      await game.evaluate((node, dir) => (node as unknown as Game).apply({ type: 'move', dir, fresh: true }), d);
       await ticks(page, 3);
     }
     expect(await game.evaluate((node) => (node as unknown as Game).state.ride?.id)).toBe('seilzug');
@@ -4308,7 +4354,8 @@ test('Spiel: Traktor fährt vom Waldbett auf die Lichtung, ohne Fehler', { tag: 
   });
   expect(parked).toMatchObject({ gold: true, realm: 'wald', straw: true });
   expect(parked!.ahead).toBeGreaterThan(0.9);
-  // neben den Anhänger stellen (kein Tier daneben), zu ihm schauend, und hineinlaufen
+  // neben den Anhänger stellen (kein Tier daneben), zu ihm schauend, und hineinlaufen; auch auf Blumen, Farn und Pilze
+  // (#199, wie bei der Fahrt der Öffnung)
   const beside = await game.evaluate((node, [sx, sy]) => {
     const el = node as unknown as Game;
     const animals = el.state.animals.filter(
@@ -4324,7 +4371,8 @@ test('Spiel: Traktor fährt vom Waldbett auf die Lichtung, ohne Fehler', { tag: 
     for (const [dir, dx, dy] of dirs) {
       const [px, py] = [sx - dx, sy - dy];
       const c = el.world.cell(px, py);
-      if (c.solid || c.deco || c.garden || el.world.realm(px, py) !== 'wald') continue;
+      const flat = !c.deco || ['flower', 'fern', 'mushroom'].includes(c.deco);
+      if (c.solid || !flat || c.garden || el.world.realm(px, py) !== 'wald') continue;
       if (Math.hypot(px - tractor.x, py - tractor.y) < 0.9) continue;
       el.state = { ...el.state, animals, player: { x: px, y: py, dir } };
       el.lift();
@@ -4428,7 +4476,8 @@ test(
         : null;
     });
     expect(parked).toMatchObject({ realm: 'lichtung', straw: false, specht: true });
-    // neben den Anhänger stellen, zu ihm schauend, und hineinlaufen
+    // neben den Anhänger stellen, zu ihm schauend, und hineinlaufen; auch auf Blumen, Farn und Pilze (bis #199 nur auf
+    // Felder ohne Zierde: Standen um den Anhänger Blumen und der Traktor, fand der Test keinen Platz, Seed 2756371828)
     const beside = await game.evaluate((node, [sx, sy]) => {
       const el = node as unknown as Game;
       const tractor = el.rides.find((r) => r.id === 'ride:traktor:zug')!;
@@ -4441,7 +4490,8 @@ test(
       for (const [dir, dx, dy] of dirs) {
         const [px, py] = [sx - dx, sy - dy];
         const c = el.world.cell(px, py);
-        if (c.solid || c.deco || el.world.realm(px, py) !== 'lichtung') continue;
+        const flat = !c.deco || ['flower', 'fern', 'mushroom'].includes(c.deco);
+        if (c.solid || !flat || el.world.realm(px, py) !== 'lichtung') continue;
         if (Math.hypot(px - tractor.x, py - tractor.y) < 0.9) continue;
         el.state = { ...el.state, player: { x: px, y: py, dir } };
         el.lift();
@@ -4938,15 +4988,13 @@ test(
       expect(seen, id).toEqual({ met: true, mode: 'follow' });
       await render(page, 3);
     }
-    // an die Glutpfütze am Bett: von ihrem Krustenrand gegen die Lava, das Glutseepferdchen ist getroffen
-    const toPuddle = await game.evaluate((node) => {
+    // an die Glutpfütze am Bett: von ihrem Krustenrand gegen die Lava, das Glutseepferdchen ist getroffen. Ihre Felder
+    // stehen fest im Hof am Bett (`LAVA.yard.puddle`, wie `puddleIn` der Regel); bis #199 suchte der Test sie an ihrer
+    // Größe (höchstens 4 Lava in 5 × 5) im Quadrat um das Bett und lief in manchen Welten (etwa Seed 1137465666) an einen
+    // einzelnen Zipfel Lava am Rand dieses Quadrats, der früher kam als die Pfütze: rot in etwa jedem zehnten Lauf
+    const toPuddle = await game.evaluate((node, offsets) => {
       const el = node as unknown as Game;
       const lava = (x: number, y: number) => el.world.cell(x, y).ground === 'lava';
-      const small = (x: number, y: number) => {
-        let n = 0;
-        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (lava(x + dx, y + dy)) n++;
-        return lava(x, y) && n <= 4;
-      };
       const sides = [
         [0, 1, 'n'],
         [1, 0, 'w'],
@@ -4965,14 +5013,8 @@ test(
             !el.state.animals.some((t) => t.x === u && t.y === v)
           );
         });
-      // die Glutpfütze liegt im Hof am Bett (höchstens `LAVA.home` + 1 Felder weit); nur sie zählt, kein anderer kleiner
-      // Zipfel Lava (#137 Aufgabe 5, Nachtrag der Prüfung)
       const [px, py] = el.world.homes.lava.bed;
-      const cells = Array.from(
-        { length: 17 * 17 },
-        (_, i) => [px - 8 + (i % 17), py - 8 + Math.floor(i / 17)] as const,
-      );
-      for (const [x, y] of cells.filter(([x, y]) => small(x, y))) {
+      for (const [x, y] of offsets.map(([dx, dy]) => [px + dx, py + dy] as const).filter(([x, y]) => lava(x, y))) {
         const side = free(x, y);
         if (!side) continue;
         el.state = { ...el.state, player: { x: x + side[0], y: y + side[1], dir: side[2] } };
@@ -4980,7 +5022,7 @@ test(
         return side[2];
       }
       return null;
-    });
+    }, LAVA.yard.puddle);
     expect(toPuddle).not.toBeNull();
     await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), toPuddle!);
     await ticks(page, 2);
@@ -7566,7 +7608,7 @@ test(
 // (`?entwickler=wolken&tor=1&bett=hoehle`): Die Figur wacht am Höhlenbett auf, er mit ihr, und liegt sofort mit Sattel
 // auf seinem Kissen (#73); aufgesessen steigt er senkrecht auf und fliegt (in 2D und 3D gezeichnet) bis auf sein Kissen
 // neben dem Wolkenbett; die Figur steigt dort ab, er hat das Bett übernommen und liegt sofort wieder mit Sattel auf dem
-// Kissen (#73). Der Flug dauert höchstens 30 s. Gespeichert wird nichts
+// Kissen (#73). Der Flug dauert so lange, wie sein Weg es verlangt (keine feste Dauer, #199). Gespeichert wird nichts
 test('Spiel: Glitzi fliegt aus der Grotte bis zum Wolkenbett, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
   type Body = { id: string; x: number; y: number; yaw?: number };
@@ -7619,16 +7661,27 @@ test('Spiel: Glitzi fliegt aus der Grotte bis zum Wolkenbett, ohne Fehler', { ta
   ).toBe('hoehle');
   await render(page, 3); // er wacht mit ihr auf und liegt sofort mit Sattel auf seinem Kissen (#73)
   expect(await into()).toBe(true);
-  // fliegen, bis die Figur abgestiegen ist (höchstens 30 s ab dem Aufsitzen, nach 12 s noch in der Luft); unterwegs
-  // glatt (#65): das Bild liegt auch schräg zwischen den Feldern, in 3D dreht er stufenlos nach dem Kurs (`yaw`), nicht
-  // nur in 90°-Schritten. Je 2 s eine Pose ab dem Aufsitzen: Liegt das Höhlenbett nah am Wolkenbett, landet er nach
-  // knapp 20 s, und Proben erst ab 12 s je 2,5 s gaben dann nur drei Posen (#72, Seeds 345175160 und 2846729558)
+  // fliegen, bis die Figur abgestiegen ist (nach 12 s noch in der Luft); unterwegs glatt (#65): das Bild liegt auch
+  // schräg zwischen den Feldern, in 3D dreht er stufenlos nach dem Kurs (`yaw`), nicht nur in 90°-Schritten. Je 2 s eine
+  // Pose ab dem Aufsitzen fürs Modell: Liegt das Höhlenbett nah am Wolkenbett, landet er nach knapp 20 s, und Proben erst
+  // ab 12 s je 2,5 s gaben dann nur drei Posen (#72, Seeds 345175160 und 2846729558). Schräg zwischen den Feldern zählt
+  // jedes Bild (`rideFrames`): Bis #199 zählten nur die Posen je 2 s, und flog er lange fast längs einer Achse, lag in
+  // manchen Welten keine davon schräg. Wie lange er fliegt, folgt aus dem Weg (keine feste Dauer): bis #199 höchstens
+  // 32 s, in manchen Welten liegen die Betten aber über 260 Felder auseinander (Seed 2839841109: 36 s). Die Grenze hier
+  // fängt nur einen Flug ab, der nicht ankommt: höchstens ein Feld je 0,2 s Luftlinie, dazu 20 s für Start und Landung
   type Pose = { x: number; y: number; yaw?: number; turn?: number };
   const poses: Pose[] = [];
+  const frames: RidePose[] = [];
   const riding = () => game.evaluate((el) => (el as unknown as Game).state.ride?.id);
+  const apart = await game.evaluate((node) => {
+    const { hoehle, wolken } = (node as unknown as Game).world.homes;
+    return Math.hypot(hoehle!.bed[0] - wolken!.bed[0], hoehle!.bed[1] - wolken!.bed[1]);
+  });
+  const longest = Math.ceil(2 * apart + 200); // Takte
+  if (webgl) await drawEvery(page, 20); // Posen und Modell, nicht Pixel: Software-WebGL in der Pipeline ist langsam
   let flown = 0;
   do {
-    await ticks(page, 20);
+    frames.push(...(await rideFrames(page, 'ride:wolken', { max: 20 })));
     flown += 20;
     if (flown === 120) expect(await riding()).toBe('wolken');
     await render(page, 1);
@@ -7641,13 +7694,14 @@ test('Spiel: Glitzi fliegt aus der Grotte bis zum Wolkenbett, ohne Fehler', { ta
       return b && { x: b.x, y: b.y, yaw: b.yaw, turn: mesh?.rotation.y };
     });
     if (pose) poses.push(pose);
-  } while (flown < 320 && (await riding()) === 'wolken');
+  } while (flown < longest && (await riding()) === 'wolken');
+  if (webgl) await drawEvery(page, 1);
   expect(flown).toBeGreaterThan(120);
   expect(await game.evaluate((el) => !!(el as unknown as { r3d: unknown }).r3d)).toBe(webgl);
   const frac = (v: number) => Math.abs(v - Math.round(v)) > 0.05;
   const off = (a: number) => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
   expect(poses.length).toBeGreaterThan(3);
-  expect(poses.some((p) => frac(p.x) && frac(p.y))).toBe(true); // schräg zwischen den Feldern, nicht auf der Treppe
+  expect(frames.some((p) => frac(p.x) && frac(p.y))).toBe(true); // schräg zwischen den Feldern, nicht auf der Treppe
   expect(poses.every((p) => Number.isFinite(p.yaw))).toBe(true);
   if (webgl) {
     // nur Bilder mit Modell: Über noch Unerkundetem verbirgt der Nebel ihn in 3D (wie in 2D), das hängt am Seed
