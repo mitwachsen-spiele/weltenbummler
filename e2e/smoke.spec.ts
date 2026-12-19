@@ -1427,7 +1427,8 @@ test(
     };
     const game = await openGame(page, { clock: true, dev: 'bahn', seed: 1 });
     await expectView(page);
-    if (test.info().project.name === '3d') await drawEvery(page, 1000); // Lage rechnet jedes Bild, gezeichnet selten
+    // Lage rechnet jedes Bild, gezeichnet selten: in 3D jedes 1000., in 2D jedes 10. (rund 100 Bilder je Fahrt im Canvas)
+    await drawEvery(page, test.info().project.name === '3d' ? 1000 : 10);
     await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
     await ticks(page, 5);
     await render(page, 2);
@@ -1523,7 +1524,7 @@ test(
       expect(m.slow, name).toBeLessThanOrEqual(19);
       await render(page, 2);
     }
-    if (test.info().project.name === '3d') await drawEvery(page, 1);
+    await drawEvery(page, 1);
     await render(page);
     await page.evaluate(() => dispatchEvent(new Event('pagehide')));
     expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
