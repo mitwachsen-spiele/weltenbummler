@@ -315,7 +315,7 @@ describe('Fahren mit der Höhlenbahn: Regeln (Fahr-Engine mit dem Zug)', () => {
     expect(play(s, W1, [TICK]).s.animals.find((a) => a.id === tokId)!.mode).toBe('herald');
   });
 
-  it('Hindernis: ein Tier auf dem Gleis, Halt mit freundlichem Tuten, nach 1 s hüpft es beiseite, nie hindurch', () => {
+  it('Hindernis (#210 J1): ein Tier auf dem Gleis voraus hüpft gleich beiseite, der Zug fährt ohne Halt weiter, nie hindurch', () => {
     const going = play(awake(W1, at), W1, [{ type: 'move', dir, fresh: true }, ...ticks(DEPART + 1)]).s;
     const i = Math.floor(going.ride!.pos);
     const block = r1.path[r1.path.length - 1 - (i + AHEAD)]!; // auf der Fahrt zum Prellbock rückwärts auf `path`
@@ -328,20 +328,61 @@ describe('Fahren mit der Höhlenbahn: Regeln (Fahr-Engine mit dem Zug)', () => {
     };
     // er ruht (`rest`), damit er nicht von selbst weiterläuft, bevor der Zug ihn verscheucht
     const s: State = { ...going, animals: [{ ...hase, mode: 'wander' as const, rest: 99 }] };
-    const stopped = play(s, W1, [TICK]);
-    expect(rides(stopped.events).map((e) => [e.what, e.who])).toEqual([['stop', 'lichtung:hase']]);
-    expect(trainScores(rides(stopped.events)[0]!).length).toBe(2); // zweimal freundlich tuten
-    const p = stopped.s.ride!.pos;
-    const wait = play(stopped.s, W1, ticks(SHOO - 1));
-    expect(wait.s.ride!.pos).toBe(p);
-    const shoo = play(wait.s, W1, [TICK]);
-    expect(rides(shoo.events).map((e) => e.what)).toEqual(['shoo']);
+    const p = s.ride!.pos;
+    const shoo = play(s, W1, [TICK]);
+    // vorher: Halt mit vollem Tempo direkt davor, 1 s stehen, mit vollem Tempo wieder an (Stück für Stück)
+    expect(rides(shoo.events).map((e) => [e.what, e.who])).toEqual([['shoo', 'lichtung:hase']]);
     const moved = shoo.s.animals[0]!;
     expect(r1.on.has(keyOf([moved.x, moved.y]))).toBe(false);
+    expect(shoo.s.ride!.phase).toBe('go');
     expect(shoo.s.ride!.pos).toBeGreaterThan(p);
   });
 
-  it('nie hindurch, auch nicht am Ziel: steht ein Tier dort, wo die Wagen am Prellbock halten werden, hält er davor', () => {
+  it('Hindernis, das nicht beiseite kann (#210 J1): sanft davor gebremst, freundlich tuten, nach 1 s weiter, sanft wieder an, nie hindurch', () => {
+    const going = play(awake(W1, at), W1, [{ type: 'move', dir, fresh: true }, ...ticks(DEPART + 1)]).s;
+    const len = r1.path.length - 1;
+    const i = Math.floor(going.ride!.pos);
+    const at0 = i + AHEAD + 12; // weiter vorn, als es zum sanften Bremsen braucht
+    const block = r1.path[len - at0]!;
+    // ringsum nichts frei (alles Plattform außer dem Gleis): Es kann nicht beiseite
+    const cramped: World = {
+      ...W1,
+      cell: (x, y) => (r1.on.has(keyOf([x, y])) ? W1.cell(x, y) : { ...W1.cell(x, y), portal: { gate: 'x' } as never }),
+    };
+    const hase = { ...initialState(W1).animals[0]!, id: 'lichtung:hase', species: 'hase' as const };
+    let s: State = { ...going, animals: [{ ...hase, x: block[0], y: block[1], mode: 'wait' as const, rest: 99 }] };
+    const steps: number[] = [];
+    const events: GameEvent[] = [];
+    while (s.ride?.phase === 'go' && steps.length < 200) {
+      const was = s.ride.pos;
+      const n = play(s, cramped, [TICK]);
+      events.push(...n.events);
+      s = n.s;
+      steps.push(s.ride!.pos - was);
+    }
+    expect(s.ride!.phase).toBe('stop');
+    expect(rides(events, 'stop').map((e) => e.who)).toEqual(['lichtung:hase']);
+    expect(trainScores(rides(events, 'stop')[0]!).length).toBe(2); // zweimal freundlich tuten
+    // sanft: je Takt höchstens so viel langsamer, wie das sanfte Ankommen bremst; zuletzt kriecht es heran
+    const full = Math.max(...steps);
+    expect(steps.at(-2)!).toBeLessThan(full / 3);
+    for (let k = 1; k < steps.length - 1; k++) expect(steps[k - 1]! - steps[k]!).toBeLessThan(full / 3);
+    // nie hindurch: die Felder vor ihm frei
+    expect(s.ride!.pos).toBeLessThanOrEqual(at0 - AHEAD + 1e-9);
+    // nach 1 s hüpft es beiseite (jetzt mit Platz), dann fährt der Zug sanft wieder an
+    const p = s.ride!.pos;
+    const wait = play(s, W1, ticks(SHOO - 1));
+    expect(wait.s.ride!.pos).toBe(p);
+    let run = play(wait.s, W1, [TICK]);
+    expect(rides(run.events).map((e) => e.what)).toEqual(['shoo']);
+    const first = run.s.ride!.pos - p;
+    expect(first).toBeGreaterThan(0);
+    expect(first).toBeLessThan(full / 3);
+    run = play(run.s, W1, ticks(15));
+    expect(run.s.ride!.pos - p).toBeGreaterThan(5 * first);
+  });
+
+  it('nie hindurch, auch nicht am Ziel: steht ein Tier dort, wo die Wagen am Prellbock halten werden, hüpft es vorher beiseite', () => {
     const line = lineOf(W1, false);
     const end = line.at(-2)!; // hinter dem letzten Sitz, unter den Wagen am Prellbock
     expect(r1.path.some((p) => keyOf(p) === keyOf(end))).toBe(false);
@@ -362,7 +403,7 @@ describe('Fahren mit der Höhlenbahn: Regeln (Fahr-Engine mit dem Zug)', () => {
       run.push(...n.events);
       s = n.s;
     }
-    expect(rides(run, 'stop').map((e) => e.who)).toEqual(['lichtung:hase']);
+    expect(rides(run, 'stop')).toEqual([]); // es hält nie mitten in der Einfahrt
     expect(rides(run, 'shoo').map((e) => e.who)).toEqual(['lichtung:hase']);
     expect(r1.on.has(keyOf([s.animals[0]!.x, s.animals[0]!.y]))).toBe(false);
   });

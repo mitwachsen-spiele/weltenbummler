@@ -6,8 +6,9 @@
 // gut 2 s; der Zug kommt mit Bau 1), und steht danach immer am Halt der Gegend, in der die Figur ist (`parked`); wo,
 // wird nie gespeichert. Ein neuer Druck zum Fahrzeug oder Antippen steigt ein, ein gehaltener Pfeil stößt nur an; 2 s
 // später geht es los, in diesen 2 s steigt ein Pfeil weg wieder aus. Gelenkt wird nie, jeder Druck unterwegs bekommt ein
-// Winken. Vor Tieren auf der Strecke hält es, nach 1 s hüpfen sie beiseite; hindurch fährt es nie. Vor einem Tunnel
-// kündigt es ihn an. Am Ziel steigt die Figur nach 1 s aus (wohin, darf das Fahrzeug vorschlagen: `Vehicle.exit`).
+// Winken. Tiere auf der Strecke voraus hüpfen beiseite, solange es noch weit genug weg ist (#210 J1, `clearAhead`): Es
+// fährt ohne Halt weiter. Kann eines nicht beiseite, bremst es sanft davor, hält (freundlich tuten), nach 1 s hüpft es
+// beiseite, und es fährt sanft wieder an; hindurch fährt es nie. Vor einem Tunnel kündigt es ihn an. Am Ziel steigt die Figur nach 1 s aus (wohin, darf das Fahrzeug vorschlagen: `Vehicle.exit`).
 // Folgende Tiere fahren nie mit, sie warten am Halt. Fehlt ihm ein Paket (Ziel-Gegend, `Rider.dozing`), schläft es am
 // Halt: schnarcht, steigt niemanden ein, bis es da ist. Eine Schleife (`RideRoute.loop`, die Grubenbahn in der Grotte)
 // hat nur einen Halt: Sie fährt von ihm immer vorwärts herum und kommt dort wieder an, ohne Fest; so viele Runden, wie
@@ -69,7 +70,20 @@ import {
   type Vehicle,
 } from '../../mitwachsen-rider';
 import { canStep, type World } from '../../mitwachsen-world';
-import { EPS, WARN, ahead, aside, cheb, ev, groundSpot, hop, reachOf, still, type Ctx } from './mitwachsen-ride-core';
+import {
+  AHEAD,
+  EPS,
+  WARN,
+  ahead,
+  aside,
+  cheb,
+  ev,
+  groundSpot,
+  hop,
+  reachOf,
+  still,
+  type Ctx,
+} from './mitwachsen-ride-core';
 import { clearLanding, coast, emptyMove, getOff, heldOff, landing, tapOff } from './mitwachsen-ride-off';
 
 export { WARN } from './mitwachsen-ride-core';
@@ -343,8 +357,49 @@ function capOf(c: Ctx, s: Rider, world: World, ride: Ride, events: RideEvents): 
  */
 const easeOf = (c: Ctx, ride: Ride) => (ride.off ? offEase(ride.off.d) : c.r.ease);
 
+/**
+ * Über so viele Felder bremst und fährt es sanft vor einem Tier, das nicht beiseite kann, und danach wieder an (#210
+ * J1): sein sanftes An- und Abfahren (`easeOf`), ohne eigenes `STOP_EASE`
+ */
+export const STOP_EASE = 3;
+const stopEase = (c: Ctx, ride: Ride) => easeOf(c, ride) ?? STOP_EASE;
+
+/**
+ * Bis zu welchem Feld (Fortschritt) es nach Tieren auf der Strecke schaut (#210 J1): über die Felder, die frei sein
+ * müssen (`reachOf`), hinaus so weit, wie es zum sanften Bremsen braucht (`stopEase`) und noch ein Takt. Dort hüpft
+ * jedes Tier gleich beiseite, so muss es nie mitten auf der Fahrt halten; nur eines, das nicht beiseite kann, bremst
+ * es sanft (`wallOf`)
+ */
+const lookOf = (c: Ctx, ride: Ride) =>
+  Math.min(c.r.path.length - 1, reachOf(c, ride) + Math.ceil(stopEase(c, ride) + ride.speed + EPS));
+
+/**
+ * Vor einem Tier auf der Strecke weiter vorn, das nicht beiseite konnte (#210 J1): Fortschritt, an dem es sanft zum
+ * Stehen kommen soll, die Felder davor frei (`RideRoute.ahead`); ein Tier auf den Feldern der Wagen am Ziel zählt
+ * wie das letzte Feld. Undefined: keines
+ */
+function wallOf(c: Ctx, s: Rider, ride: Ride, from: number, to: number): number | undefined {
+  for (let i = from; i <= to; i++)
+    if (ahead(c, s, ride, i, i).length) return Math.max(ride.pos, i - (c.r.ahead ?? AHEAD));
+  return undefined;
+}
+
 /** Am Halt zum Aussteigen per Antippen angekommen? */
 const atOff = (ride: Ride) => !!ride.off && ride.pos >= ride.off.at - EPS;
+
+/**
+ * Tiere auf der Strecke voraus (ab dem Feld nach `i`, bis `lookOf`) hüpfen gleich beiseite, solange es noch weit genug
+ * weg ist (#210 J1: vorher hielt es mit vollem Tempo direkt vor ihnen, stand 1 s und fuhr mit vollem Tempo wieder an,
+ * Stück für Stück). Was bleibt: `block`, eines direkt vor ihm (es hält), sonst `wall`, bis wohin es vor einem weiter
+ * vorn sanft bremst (wie an einem Halt unterwegs, `holdRamp`)
+ */
+function clearAhead(c: Ctx, s: Rider, world: World, ride: Ride, i: number, events: RideEvents) {
+  const look = lookOf(c, ride);
+  for (const a of ahead(c, s, ride, i + 1, look)) hop(c, s, world, a, events);
+  const reach = reachOf(c, ride);
+  const [block] = ahead(c, s, ride, i + 1, reach);
+  return { block, wall: block ? undefined : wallOf(c, s, ride, reach + 1, look) };
+}
 
 /** Ein Takt unterwegs: hält vor Tieren, sonst ein Stück weiter; Tunnel, Wechsel der Gegend, Winken am Weg, Ankunft */
 function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
@@ -355,7 +410,7 @@ function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
   ride.before = ride.was; // für das Bild: der Takt davor (`Ride.before`, die glatte Uhr läuft ihm nach)
   ride.was = ride.pos; // für das Bild: von hier gleitet es bis zum neuen Fortschritt (`Ride.was`)
   const i = Math.floor(ride.pos + EPS);
-  const [block] = c.r.air ? [] : ahead(c, s, ride, i + 1, reachOf(c, ride)); // ein Flug hält nie vor Tieren darunter
+  const { block, wall } = c.r.air ? {} : clearAhead(c, s, world, ride, i, events); // ein Flug hält nie vor Tieren darunter
   if (block) {
     ride.phase = 'stop';
     ride.at = s.tick;
@@ -369,7 +424,10 @@ function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
   // beginnt die Fahrt mitten auf der Strecke (`Ride.from`), schaut der erste Schritt auch auf die Felder bis zum Start:
   // Liegt der Tunnel schon näher als `WARN`, kommt das „Uh-uh“ gleich
   const first = ride.from !== undefined && ride.pos === ride.from.pos;
-  const v = stepAt(c.r, ride, len, holdRamp(ride.pos, cap, ride.held, easeOf(c, ride))); // sanft am Halt unterwegs
+  // sanft am Halt unterwegs, vor einem Tier, das nicht beiseite kann, und danach wieder an (`held`)
+  const e = stopEase(c, ride);
+  const soft = Math.min(holdRamp(ride.pos, cap, ride.held, e), holdRamp(ride.pos, wall, undefined, e));
+  const v = stepAt(c.r, ride, len, soft);
   const was = ride.pos;
   ride.pos = goal - ride.pos - v < EPS ? goal : ride.pos + v;
   const warn = tunnelAhead(c, ride, first ? i + 1 - WARN : i + 1, Math.floor(ride.pos + EPS), i);
@@ -512,6 +570,7 @@ function drive(c: Ctx, s: Rider, world: World, events: RideEvents) {
     if (!block.every((a) => hop(c, s, world, a, events))) return still(ride); // nie hindurch: gleich noch einmal
     ride.phase = 'go';
     ride.at = s.tick;
+    ride.held = ride.pos; // fährt sanft wieder an (`holdRamp`, #210 J1), nicht gleich mit vollem Tempo
   }
   go(c, s, world, events);
 }
