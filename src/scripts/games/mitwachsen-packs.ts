@@ -101,6 +101,14 @@ export function addModels(
 }
 const noop = () => {};
 
+/**
+ * Unterwegs in einem Fahrzeug, von der Abfahrt bis die Figur ausgestiegen ist (`Packs.hold`, #210 J1): auch angekommen
+ * (`arrive`), denn das Bild rollt dann noch einen halben Takt nach (glatte Uhr). Vor der Abfahrt (`seated`) nicht: Dort
+ * wartet ein schlafendes Fahrzeug vielleicht gerade auf dieses Paket
+ */
+export const riding = (ride: { readonly phase: string } | undefined) =>
+  ride?.phase === 'go' || ride?.phase === 'stop' || ride?.phase === 'arrive';
+
 /** Die Welt-Pakete einer Spielseite: welche schon da sind, und Laden bei Bedarf, jedes für sich */
 export class Packs {
   private ready: LoadedPack[] = [];
@@ -110,6 +118,14 @@ export class Packs {
   waitMs = PACK_WAIT_MS;
   /** Diese Pakete holt `want` immer, auch ohne Bedarf (Entwickler-Schalter, mitwachsen-dev.ts) */
   extra: readonly PackId[] = [];
+  /**
+   * Solange das true sagt, wartet ein angekommenes Paket, bevor es eingebaut wird (`release`; #210 J1: unterwegs in einem
+   * Fahrzeug, die Spielseite). Einbauen baut Stücke der Welt neu und dauerte im echten Spiel mitten in der Fahrt des
+   * Zugs ein Bild von 650 ms (vierfach gedrosselt 2,9 s): Das Bild stand still. Was die Fahrt selbst braucht, ist vor der
+   * Abfahrt da (sonst schläft das Fahrzeug am Halt). Bis dahin zählt es nicht als geladen
+   */
+  hold: () => boolean = () => false;
+  private held: LoadedPack[] = [];
 
   /** `arrive`: ein Paket ist angekommen (einbauen), `load` holt es (im Test ersetzbar), `ids`: diese Pakete gibt es */
   constructor(
@@ -168,11 +184,7 @@ export class Packs {
       this.loading.set(
         id,
         this.load(id).then(
-          (pack) => {
-            addModels(pack.models, pack.roosts, pack.solos, pack.outlines, pack.curls);
-            this.ready.push(pack);
-            this.arrive(pack);
-          },
+          (pack) => (this.hold() ? this.held.push(pack) : this.accept(pack)),
           () => {
             this.failedAt.set(id, performance.now());
             this.loading.delete(id);
@@ -180,6 +192,19 @@ export class Packs {
         ),
       );
     return this.loading.get(id) ?? Promise.resolve();
+  }
+
+  /** Ein angekommenes Paket einbauen */
+  private accept(pack: LoadedPack) {
+    addModels(pack.models, pack.roosts, pack.solos, pack.outlines, pack.curls);
+    this.ready.push(pack);
+    this.arrive(pack);
+  }
+
+  /** Die wartenden Pakete einbauen, sobald `hold` es erlaubt (die Spielseite fragt je Takt) */
+  release() {
+    if (!this.held.length || this.hold()) return;
+    for (const pack of this.held.splice(0)) this.accept(pack);
   }
 
   /**

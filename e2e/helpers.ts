@@ -92,10 +92,15 @@ function installClock() {
   type Game = {
     opening: string;
     live: string;
-    packs: { loading: Map<string, Promise<unknown>>; get(id: string): unknown };
+    packs: { loading: Map<string, Promise<unknown>>; get(id: string): unknown; held: readonly { id: string }[] };
   };
-  /** Welt-Pakete, die noch laden (ein gescheitertes fällt aus `loading`, ein geladenes steht in `get`) */
-  const loading = (g: Game) => [...g.packs.loading].filter(([id]) => !g.packs.get(id)).map(([, p]) => p);
+  /**
+   * Welt-Pakete, die noch laden (ein gescheitertes fällt aus `loading`, ein geladenes steht in `get`). Ein angekommenes,
+   * das unterwegs in einem Fahrzeug bis nach der Fahrt wartet (`Packs.hold`, #210 J1), lädt nicht mehr: Sonst wartete
+   * `idle` auf ein längst erfülltes Versprechen immer wieder, ohne Takt, und die Seite hinge
+   */
+  const loading = (g: Game) =>
+    [...g.packs.loading].filter(([id]) => !g.packs.get(id) && !g.packs.held.some((p) => p.id === id)).map(([, p]) => p);
   /**
    * Bis kein Welt-Paket mehr lädt und keine Welt mehr öffnet (`opening` ist `live`); null, wenn schon so (dann kein
    * Umweg über die Ereignisschleife). Wartet auf das Laden selbst, nicht auf eine Zeit (#77)
@@ -302,6 +307,88 @@ export const rideFrames = (
       return out;
     },
     [id, max, frames, near ?? null, reach, FRAME_MS] as const,
+  );
+
+/**
+ * Ein Bild der Fahrt wie auf einem Tablet (`smoothFrames`): Lage des Körpers, Phase der Fahrt, Fortschritt der Regeln;
+ * `swap`: die Welt wurde seit dem ersten Bild neu gebaut (ein Welt-Paket eingebaut, #210 J1)
+ */
+export type SmoothFrame = { x: number; y: number; phase: string | null; pos: number | null; swap: boolean };
+
+/**
+ * Test-Uhr wie ein Tablet mit 60 Hz (#210 J1): je Bild 1/60 s, Takte alle 100 ms, jeder dritte ein Bild zu spät (wie in
+ * Chromium gemessen, src/lib/games/glide-clock.ts), und je Bild die Lage des Körpers `id` (so, wie die Seite ihn
+ * zeichnet), bis die Fahrt vorbei ist oder `max` Bilder. Vor jedem Takt wartet sie wie `ticks` auf Welt-Pakete. In 3D
+ * vorher `drawEvery`, sonst zeichnet Software-WebGL jedes Bild (die Lage der Körper rechnet das Bild trotzdem)
+ */
+export const smoothFrames = (page: Page, id: string, max: number) =>
+  page.locator('larmic-mitwachsen').evaluate(
+    async (node, [body, count, tick]) => {
+      const el = node as unknown as Clocked & {
+        state: { ride?: { phase: string; pos: number } };
+        rides: readonly { id: string; x: number; y: number }[];
+        world: unknown;
+      };
+      const clock = (window as unknown as { __MW_TEST: TestClock }).__MW_TEST;
+      const out: { x: number; y: number; phase: string | null; pos: number | null; swap: boolean }[] = [];
+      const world = el.world;
+      const start = clock.ms;
+      let k = 1;
+      for (let f = 1; f <= count && el.state.ride; f++) {
+        const t = start + (f * 1000) / 60;
+        for (let due = start + k * tick + (k % 3 === 0 ? 1000 / 60 : 0); due <= t;) {
+          await clock.idle(el);
+          clock.ms = due;
+          el.apply({ type: 'tick', held: el.pace.held() });
+          k++;
+          due = start + k * tick + (k % 3 === 0 ? 1000 / 60 : 0);
+        }
+        clock.ms = t;
+        el.frame(performance.now());
+        const b = el.rides.find((r) => r.id === body);
+        const ride = el.state.ride;
+        if (b)
+          out.push({ x: b.x, y: b.y, phase: ride?.phase ?? null, pos: ride?.pos ?? null, swap: el.world !== world });
+      }
+      await clock.idle(el);
+      return out;
+    },
+    [id, max, TICK_MS] as const,
+  );
+
+/** Ein Bild der echten Seite (`liveFrames`): Zeit (ms), Lage des Körpers, Phase der Fahrt; `swap` wie `SmoothFrame` */
+export type LiveFrame = { t: number; x: number; y: number; phase: string | null; swap: boolean };
+
+/**
+ * Ohne Test-Uhr (#210 J1): Takt (`setInterval`) und Bild (`requestAnimationFrame`) der Seite laufen wie beim Kind, auch
+ * Laden und Einbauen der Welt-Pakete. Je Bild der Seite Zeit, Lage des Körpers `id` (wie gezeichnet) und Phase, von
+ * jetzt bis die Fahrt vorbei ist (höchstens `maxMs`). So sieht der Test, was das Bild zeigt: lange Bilder, Stillstand,
+ * Kriechen am Ende, eine Welt, die mitten in der Fahrt neu gebaut wird. Nur in 2D aussagekräftig (Software-WebGL der
+ * Pipeline braucht je Bild bis 150 ms)
+ */
+export const liveFrames = (page: Page, id: string, maxMs: number) =>
+  page.locator('larmic-mitwachsen').evaluate(
+    (node, [body, ms]) =>
+      new Promise<LiveFrame[]>((done) => {
+        const el = node as unknown as {
+          state: { ride?: { phase: string } };
+          rides: readonly { id: string; x: number; y: number }[];
+          world: unknown;
+        };
+        const out: LiveFrame[] = [];
+        const [world, start] = [el.world, performance.now()];
+        let rode = false;
+        const loop = (t: number) => {
+          const ride = el.state.ride;
+          rode ||= !!ride;
+          const b = el.rides.find((r) => r.id === body);
+          if (b) out.push({ t, x: b.x, y: b.y, phase: ride?.phase ?? null, swap: el.world !== world });
+          if ((rode && !ride) || t - start > ms) done(out);
+          else requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
+      }),
+    [id, maxMs] as const,
   );
 
 /**

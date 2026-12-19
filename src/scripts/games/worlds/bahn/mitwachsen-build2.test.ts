@@ -180,9 +180,17 @@ describe('Bau 2: bei der nächsten Fahrt nach dem Hau-ruck (mitwachsen-build2.ts
     let heldFor = 0;
     let sinkAt = -1;
     const seen: { stop: number; sunk: number; tokAt?: Point }[] = [];
+    const approach: number[] = []; // Weg je Takt bis an den Prellbock
+    let last = -1;
+    const onApproach = (pos: number) => {
+      if (last >= cap - 1e-6) return; // schon dort
+      if (last >= 0 && pos > last) approach.push(pos - last);
+      last = pos;
+    };
     const run = rideIn(begin(), W1, (r) => {
       const ride = r.s.ride;
       if (ride?.stopover === 'ahead' && ride.pos >= cap - 1e-6) heldFor++;
+      if (ride?.stopover === 'ahead' && ride.phase !== 'seated') onApproach(ride.pos);
       if (sinkAt < 0 && heralds(r.events, 'sink').length) sinkAt = r.s.tick;
       if (ride && r.s.work && r.s.work.to !== Infinity) {
         const t = r.s.animals.find((a) => a.id === TOK);
@@ -197,6 +205,15 @@ describe('Bau 2: bei der nächsten Fahrt nach dem Hau-ruck (mitwachsen-build2.ts
     expect(heralds(run.events, 'pop')).toHaveLength(1);
     expect(heralds(run.events, 'board')).toHaveLength(1);
     expect(heldFor).toBeGreaterThanOrEqual(BUILD2.ticks); // er hält, solange Tok baut (3 s)
+    // bis an den Prellbock gleichmäßig gebremst (#210 J1, `RideRoute.even`): je Takt höchstens 0,1 Felder langsamer,
+    // zuletzt höchstens 6 Takte langsamer als halb so schnell wie gewöhnlich (gemessen 5; wie `smoothstep` über den Weg
+    // kroch er 13 Takte mit 0,1 bis 0,25 Feldern je Takt heran)
+    const usual = [...approach].sort((a, b) => a - b)[Math.floor(approach.length / 2)]!;
+    let crawl = 0;
+    for (let k = approach.length - 1; k >= 0 && approach[k]! < usual / 2; k--) crawl++;
+    expect(crawl).toBeLessThanOrEqual(6);
+    const drops = approach.slice(1, -1).map((x, k) => approach[k]! - x); // ohne den letzten Rest genau an den Prellbock
+    expect(Math.max(...drops)).toBeLessThan(0.11);
     expect(seen.every((x) => x.stop === cap)).toBe(true); // der Zug steht am Prellbock
     expect(seen.at(-1)!.sunk).toBe(1);
     // Tok hüpft an den Prellbock (nie auf Gleis oder Torplatte)

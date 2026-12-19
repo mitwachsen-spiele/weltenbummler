@@ -92,6 +92,14 @@ export type RideFx = {
   voice?: string; // eingesprochener Satz dazu (Adresse unter public/), nur wenn es die Aufnahme gibt
 };
 
+/**
+ * Was von der Antwort auf ein Ereignis eines Fahrzeugs zu hören ist (die Spielseite spielt nur das): Hüpft ein Tier früh
+ * beiseite, ohne dass das Fahrzeug davor hielt (`RideEvent.early`, #210 J1), zeigt es nur das Bild, bei jedem Fahrzeug
+ * ohne Ton; so klingt nichts je Tier am Gleis, auch wo das Hüpfen sonst tönt (Gondel, Topfboot, Kran, Spielorte)
+ */
+export const heard = (e: { readonly early?: true }, fx: RideFx | undefined): readonly Scored[] =>
+  e.early ? [] : (fx?.score ?? []);
+
 /** Deckkraft eines durchscheinenden Körpers (`RideBody.sheer`), gleich in 2D und 3D */
 export const SHEER = 0.35;
 

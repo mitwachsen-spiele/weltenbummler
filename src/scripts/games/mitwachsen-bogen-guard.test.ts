@@ -15,6 +15,10 @@
 // Raster. Geprüft mit erfundenen Spuren (eng, im Raster, ohne Feinteile) und erfundenen Quellen.
 // Ganze Welten mit allen Paketen: Stichprobe und Regressions-Seeds, im tiefen Lauf Seeds 1–20; dazu der Traktor in den
 // Welten aus `TRAKTOR_SEEDS` (seine Ausweichwege aus #199 I1).
+// Im Bild (#210 J1, Beobachtung des Vaters vom 19.12.2026: der Zug fuhr Stück für Stück in Bahnhof Fledermaus, obwohl
+// die Einfahrt hier grün war): Jede Fahrt fährt zusätzlich mit der echten Fahr-Engine, mit und ohne Tier auf der Strecke,
+// und wird gelesen, wie die Spielseite sie zeichnet (glatte Uhr, `ridePos`, 60 Bilder je s, späte Takte): kein Halt vor
+// einem Tier, das beiseite kann, kein Stillstand mitten in der Fahrt, kein Ruck im Tempo, die Einfahrt kurz (`PICTURE_SEEDS`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Fahren auf dem Bogen“)
 
 import { appendFileSync, readFileSync, readdirSync } from 'node:fs';
@@ -24,7 +28,9 @@ import {
   ROUND,
   ROUND_NARROW,
   SPAN,
+  arcOfBend,
   bendFor,
+  heightOfBend,
   liftBend,
   motionOf,
   rememberBend,
@@ -38,9 +44,12 @@ import { REGION_IDS } from '../../data/games/mitwachsen';
 import { RIDES, type RideId } from '../../data/games/mitwachsen-rides';
 import { speedOf, stepAt } from './worlds/fahrt/mitwachsen-ride-pace';
 import { holdRamp } from '../../lib/games/hold-ramp';
-import { brakeOf, offEase } from './mitwachsen-ride-kit';
+import { glide, glideFrac, ridePos, type Glide } from '../../lib/games/glide-clock';
+import { brakeOf, cellOf, offEase } from './mitwachsen-ride-kit';
+import { rideRules } from './worlds/fahrt/mitwachsen-ride';
+import type { Ride, RideEvent } from './mitwachsen-pack-types';
 import { vehiclesOf, type End, type RideRoute, type Vehicle } from './mitwachsen-rider';
-import type { State } from './mitwachsen-state';
+import { initialState, type Animal, type State } from './mitwachsen-state';
 import type { World } from './mitwachsen-world';
 import { railed, type Box } from './mitwachsen-view';
 import {
@@ -662,6 +671,166 @@ function framesOf(v: Vehicle, r: RideRoute, to: End, stop?: Stop): { frames: num
   return { frames: out, halt };
 }
 
+// ── Im Bild (#210 J1, Beobachtung des Vaters vom 19.12.2026) ─────────────────────────────────────────────────────────
+// `framesOf` rechnet die Engine nach, ohne Tiere: So sah der Guard nie, dass der Zug vor einem Tier auf dem Gleis mit
+// vollem Tempo hielt, 1 s stand und mit vollem Tempo wieder anfuhr (Stück für Stück in den Bahnhof). `pictureOf` fährt
+// mit der echten Fahr-Engine (`rideRules`, samt Halten vor Tieren, sanftem Halt und Wiederanfahren) und liest das Bild
+// aus der glatten Uhr (`glide`, `ridePos`) wie die Spielseite, 60 Bilder je Sekunde, jeder dritte Takt ein Bild zu spät
+// (wie in Chromium gemessen, glide-clock.ts); dazu je Fahrt ein Tier auf der Strecke kurz vor dem Ziel und auf halbem Weg.
+
+/**
+ * Seeds für das Bild (`picturesOf`), im tiefen Lauf dieselben: Engine und glatte Uhr sind in jeder Welt dieselben, die
+ * Strecken prüft der Guard über alle Seeds; dazu Seed 287, in dem der Zug vor #187 E1 am längsten in Bahnhof Fledermaus kroch
+ */
+const PICTURE_SEEDS = [1, 7, 42, 287];
+/** Bilder je Sekunde im Bild (`pictureOf`): wie ein Tablet mit 60 Hz */
+const FPS = 60;
+/** Takt der Regeln (ms), wie die Spielseite (`TICK_MS` in larmic-mitwachsen.ts) */
+const TICK_MS = 100;
+/**
+ * So viele Bilder (zu 1/60 s) am Stück darf das Bild mitten in der Fahrt stillstehen (`Picture.still`): Die glatte Uhr
+ * läuft nie über den letzten Takt hinaus und wartet so einen späten Takt ab (seit #210 J1 gemessen 0, auch mit Tieren)
+ */
+const MAX_STILL = 2;
+/**
+ * So viel (Felder je Bild, je Bild) darf sich der Weg im Bild von einem Bild zum nächsten höchstens ändern (`Picture.jerk`):
+ * kein Ruck. Vor #210 J1 hielt der Zug vor einem Tier aus vollem Tempo (0,108 im Bild), und geradlinig von Takt zu Takt
+ * änderte sich das Tempo im Bild je Takt mit einem Sprung (beim sanften Ankommen bis 0,066 je Bild, Glitzi; Schlitten
+ * 0,049, Zug 0,023); seit J1 (B-Spline in `shownPos`) gemessen höchstens 0,0200 über alle Fahrten in Seeds 1–20 und den
+ * Regressions-Seeds, mit Tieren und späten Takten, + 10 %
+ */
+const MAX_JERK = 0.022;
+
+/** Das Bild einer Fahrt: je Bild (1/60 s) der Fortschritt im Bild, je 50 ms einer (`frames`, für `motionOf`), Halte */
+type Picture = { fine: number[]; frames: number[]; stops: number; shoos: number };
+
+/** Ein Tier, das auf dem Feld `p` der Strecke steht und von selbst nicht weggeht (`rest`) */
+const sitter = (w: World, [x, y]: readonly [number, number], n: number): Animal => ({
+  id: `test:tier${n}`,
+  species: 'hase',
+  x,
+  y,
+  dir: 's',
+  mode: 'wander',
+  home: { kind: 'region', region: 'lichtung' },
+  realm: w.realm(x, y),
+  spawn: [x, y],
+  rest: 1e9,
+});
+
+/** Spielstand je Welt für `pictureOf` (Pakete wie `STATE`); Tiere, Figur und Fahrt setzt `pictureOf` */
+const bases = new WeakMap<World, State>();
+const baseOf = (w: World) => {
+  let s = bases.get(w);
+  if (!s) bases.set(w, (s = { ...initialState(w, STATE), sleeping: false, wokeAt: -100 }));
+  return s;
+};
+
+/**
+ * Fährt die Strecke `r` nach `to` mit der echten Fahr-Engine (`rideRules`, das Fahrzeug `v` auf genau dieser Strecke),
+ * ab der Abfahrt, mit den Tieren auf den Feldern `at` der Strecke (Fortschritt), und liest je Bild den Fortschritt, den
+ * die Spielseite zeichnet (`glide`, `ridePos`): Takte alle 100 ms, jeder dritte ein Bild zu spät
+ */
+function pictureOf(v: Vehicle, r: RideRoute, to: End, w: World, at: readonly number[]): Picture {
+  const len = r.path.length - 1;
+  const ride: Ride = {
+    id: v.spec.id,
+    phase: 'go',
+    at: 0,
+    pos: 0,
+    speed: speedOf(v.spec, r, 0),
+    to,
+    feast: false,
+    jingleAt: 0,
+    greeted: [],
+  };
+  const [x, y] = cellOf(r, ride, 0);
+  const animals = at.map((p, n) => sitter(w, cellOf(r, ride, p), n));
+  const s: State = { ...baseOf(w), tick: 0, animals, player: { x, y, dir: 's' }, ride, packs: SAVED, openGates: OPEN };
+  const engine = rideRules({ ...v, route: () => r });
+  const events: RideEvent[] = [];
+  const push = { push: (...e: unknown[]) => void events.push(...(e as RideEvent[])) };
+  const fine: number[] = [];
+  let [count, tickAt, k, g] = [0, 0, 1, undefined as Glide | undefined];
+  for (let f = 1; f < FPS * 600; f++) {
+    const t = (f * 1000) / FPS;
+    for (
+      let next = k * TICK_MS + (k % 3 === 0 ? 1000 / FPS : 0);
+      next <= t;
+      next = k * TICK_MS + (k % 3 === 0 ? 1000 / FPS : 0)
+    ) {
+      s.tick++;
+      engine.tick(s, w, push);
+      [count, tickAt, k] = [count + 1, next, k + 1];
+    }
+    g = glide(g, t, count, tickAt, TICK_MS);
+    if (!s.ride) break;
+    const p = ridePos(s.ride, { frac: Math.min(1, (t - tickAt) / TICK_MS), glide: glideFrac(g, count) });
+    fine.push(p);
+    if (s.ride.phase === 'arrive' && p >= len - 1e-9) break;
+  }
+  const n = (what: RideEvent['what']) => events.filter((e) => e.what === what).length;
+  return { fine, frames: [0, ...fine.filter((_, i) => i % 3 === 2)], stops: n('stop'), shoos: n('shoo') };
+}
+
+/**
+ * Stillstand und Ruck im Bild (`Picture.fine` auf dem Bogen `b`, Weg und Höhe): `still` die längste Folge von Bildern
+ * ohne Weg zwischen dem ersten Bild mit Weg und dem Ziel, `jerk` die größte Änderung des Wegs je Bild von einem Bild zum
+ * nächsten (Felder je Bild, je Bild). Der senkrechte Aufstieg eines Flugs (`hover`) zählt nicht: Er hat keine Stelle auf
+ * dem Bogen, der Knick vom Steigen ins Fliegen ist kein Ruck im Tempo
+ */
+function steadiness(b: Bend, fine: readonly number[], back: boolean): { still: number; jerk: number } {
+  const d = fine
+    .slice(1)
+    .map(
+      (p, i) =>
+        Math.abs(arcOfBend(b, p, back) - arcOfBend(b, fine[i]!, back)) +
+        Math.abs(heightOfBend(b, p, back) - heightOfBend(b, fine[i]!, back)),
+    );
+  const from = d.findIndex((x) => x > 1e-9);
+  const end = d.length - [...d].reverse().findIndex((x) => x > 1e-9);
+  let [still, run, jerk] = [0, 0, 0];
+  for (let i = Math.max(0, from); i < end; i++) {
+    run = d[i]! < 1e-9 ? run + 1 : 0;
+    still = Math.max(still, run);
+    // ab dem zweiten Bild mit Weg: Ein Flug steigt am Anfang senkrecht auf (`hover` in `flyLine`, ohne Stelle auf dem
+    // Bogen), sein erstes Bild auf dem Bogen ist nur zum Teil Weg darauf
+    if (i > from + 1 && Math.abs(d[i]! - d[i - 1]!) > jerk) {
+      jerk = Math.abs(d[i]! - d[i - 1]!);
+    }
+  }
+  return { still, jerk };
+}
+
+/** Am größten gemessen über alle Fahrten des Laufs (für die Grenzen oben und den Bericht `D1_REPORT`) */
+const PICTURE = { still: 0, jerk: 0 };
+
+/**
+ * Was an einer Fahrt `j` auf der Strecke `r` (Nr. `i`, Bogen `b`) nach `to` im Bild nicht stimmt (#210 J1): ohne Tier und
+ * mit je einem Tier auf der Strecke (nicht bei Flügen, die halten nie vor Tieren): ein Halt vor dem Tier (es hüpft vorher
+ * beiseite, dort ist Platz), Stillstand mitten in der Fahrt, Ruck, zu lange Einfahrt im Bild (`motionOf` auf dem Bild je
+ * 50 ms)
+ */
+function pictureProblems(j: Journey, r: RideRoute, b: Bend, i: number, to: End, w: World): string[] {
+  const out: string[] = [];
+  const len = r.path.length - 1;
+  const spots = r.air ? [[]] : [[], [len - 2], [Math.round(len / 2)]];
+  for (const at of spots) {
+    const where = `${j.id}#${i} ${to}${at.length ? ` Tier bei ${at[0]}` : ''}`;
+    const pic = pictureOf(j.vehicle, r, to, w, at);
+    if (pic.fine.at(-1) === undefined || pic.fine.at(-1)! < len - 1e-9) out.push(`${where}: kommt im Bild nicht an`);
+    const { still, jerk } = steadiness(b, pic.fine, to === 'home');
+    PICTURE.still = Math.max(PICTURE.still, still);
+    PICTURE.jerk = Math.max(PICTURE.jerk, jerk);
+    if (still > MAX_STILL) out.push(`${where}: steht im Bild ${still} Bilder mitten in der Fahrt`);
+    if (pic.stops) out.push(`${where}: hält ${pic.stops}× vor einem Tier, statt dass es vorher beiseite hüpft`);
+    if (jerk > MAX_JERK) out.push(`${where}: Ruck im Bild ${jerk.toFixed(4)} Felder je Bild²`);
+    if (at.length && !pic.shoos) out.push(`${where}: das Tier hüpft nicht beiseite`);
+    out.push(...arrivalProblems(`${where} im Bild`, motionOf(b, pic.frames, to === 'home'), MAX_ARRIVE, SETTLE[j.id]));
+  }
+  return out;
+}
+
 /**
  * Die Richtungen, in die eine Strecke gefahren wird: hin, und zurück, wenn sie kein Rundkurs, keine Einbahn und kein
  * Fahrzeug nur bergab ist (`RideSpec.slide`: zurück an den Start kommt es nur im Bild, am Seil, #175 D4)
@@ -793,6 +962,21 @@ function problemsOf(journeys: readonly Journey[], w: World, seed?: number): stri
   return out;
 }
 
+/**
+ * Was an den Fahrten `journeys` in der Welt `w` im Bild nicht stimmt (#210 J1, `pictureProblems`): jede Strecke in jede
+ * Richtung, ohne Halt unterwegs. Mit `D1_REPORT` schreibt es die größten Werte dazu
+ */
+function picturesOf(journeys: readonly Journey[], w: World, seed: number): string[] {
+  const out: string[] = [];
+  for (const j of journeys)
+    j.routes(w).forEach((r, i) => {
+      const b = r && bendFor(r);
+      if (r && b) for (const to of ends(r, j.vehicle)) out.push(...pictureProblems(j, r, b, i, to, w));
+    });
+  if (process.env.D1_REPORT) appendFileSync(process.env.D1_REPORT, `${seed} Bild ${JSON.stringify(PICTURE)}\n`);
+  return out;
+}
+
 describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
   it('jede RideId hat ein Fahrzeug in den Paketen, und jedes Fahrzeug eine RideId', () => {
     expect(VEHICLES.map((v) => v.spec.id).sort()).toEqual(RIDES.map((r) => r.id).sort());
@@ -842,6 +1026,14 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
   it.each(SEEDS)('Seed %i: jede Fahrt fährt auf dem Bogen und natürlich', (seed) => {
     expect(problemsOf(JOURNEYS, worldFor(seed), seed)).toEqual([]);
   });
+
+  // Im Bild (#210 J1): die echte Fahr-Engine samt Tieren auf der Strecke, gelesen aus der glatten Uhr wie die Spielseite
+  it.each(PICTURE_SEEDS)(
+    'Seed %i: jede Fahrt im Bild ohne Stillstand und Ruck, auch mit Tieren auf der Strecke (#210 J1)',
+    (seed) => {
+      expect(picturesOf(JOURNEYS, worldFor(seed), seed)).toEqual([]);
+    },
+  );
 
   // Die Ausweichwege des Traktors aus #199 I1 (anderer Halt auf der Lichtung, zur Not über Schilf, anderes gerades
   // Stück am Höhlenbett, Hofplatz vor dem Tor) gibt es in den Seeds oben kaum: je Ursache eine Welt, in der sie fahren

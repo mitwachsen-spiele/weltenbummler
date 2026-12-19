@@ -74,12 +74,14 @@ describe('glide: die glatte Uhr der Fahrzeuge', () => {
     expect(shownPos({ pos: 3, speed: 0.5 }, { frac: 0 }, 2.8)).toBe(2.8);
   });
 
-  it('shownPos mit den Ständen der letzten Takte: genau auf der Linie, die die Regeln fuhren, auch bei wechselndem Tempo', () => {
+  it('shownPos mit den Ständen der letzten Takte: auf der Linie, die die Regeln fuhren, um die Mitte des Takts geglättet', () => {
     // sanft anfahren: Schritte 0,1, dann 0,3 (wie `ramp`/`gait`): before 1, was 1,1, pos 1,4
     const ride = { pos: 1.4, speed: 0.5, was: 1.1, before: 1 };
     expect(shownPos(ride, { frac: 0, glide: 1 })).toBeCloseTo(1.4);
-    expect(shownPos(ride, { frac: 0, glide: 0.5 })).toBeCloseTo(1.25);
-    expect(shownPos(ride, { frac: 0, glide: 0 })).toBeCloseTo(1.1);
+    expect(shownPos(ride, { frac: 0, glide: 0.5 })).toBeCloseTo(1.25); // Mitte zwischen `was` und `pos`
+    // in der Mitte des Takts auf dem B-Spline (#210 J1): 1/8 · 1 + 6/8 · 1,1 + 1/8 · 1,4, nicht der Knick bei 1,1
+    expect(shownPos(ride, { frac: 0, glide: 0 })).toBeCloseTo(1.125);
+    expect(shownPos(ride, { frac: 0 })).toBeCloseTo(1.1); // nur mit `frac` (ohne glatte Uhr) geradlinig wie bisher
     expect(shownPos(ride, { frac: 0, glide: -0.5 })).toBeCloseTo(1.05); // im Schritt davor, nicht 1,1 − 0,15
     expect(shownPos(ride, { frac: 0, glide: -1 })).toBeCloseTo(1);
     // ohne Stand davor, oder eine neue Runde fing an (der Stand davor liegt vorn): derselbe Schritt zurück
@@ -144,6 +146,35 @@ describe('glide: die glatte Uhr der Fahrzeuge', () => {
     // ohne Gleiten in `stop`/`arrive` springt das Bild dort um einen halben Takt und mehr
     expect(Math.max(...steps(old).slice(2))).toBeGreaterThan(0.2);
   });
+  it('#210 J1: das Tempo im Bild ändert sich gleichmäßig, nicht mit einem Ruck je Takt; nie zurück, bei gleichem Tempo geradlinig', () => {
+    // sanft ankommen wie der Zug: je Takt ein Schritt, je Takt gut ein Fünftel kürzer
+    const pos = [0];
+    for (let k = 1; k < 30; k++) pos.push(pos[k - 1]! + 0.8 * Math.max(0.15, 1 - k / 20));
+    // Zeit `t` in Takten: `floor(t) + 1` Takte liefen, die Uhr steht einen halben Takt dahinter (`BEHIND`)
+    const stand = (t: number) => {
+      const k = Math.floor(t) + 1;
+      return { ride: { pos: pos[k]!, speed: 0.8, was: pos[k - 1], before: pos[k - 2] }, g: t - BEHIND - Math.floor(t) };
+    };
+    // 60 Bilder je s: Weg je Bild und seine Änderung je Bild
+    const frames = Array.from({ length: 6 * 25 }, (_, f) => 2 + f / 6);
+    const shown = frames.map((t) => shownPos(stand(t).ride, { frac: 0, glide: stand(t).g }));
+    const d = steps(shown);
+    expect(Math.min(...d)).toBeGreaterThan(0);
+    const jerk = Math.max(...d.slice(1).map((x, j) => Math.abs(x - d[j]!)));
+    // geradlinig (bis #210 J1): je Takt ein festes Tempo, an jedem Takt ein Sprung um die ganze Änderung (0,04 je Takt: 0,0067 je Bild)
+    const plain = frames.map((t) => {
+      const { ride, g } = stand(t);
+      return g >= 0 ? ride.was! + (ride.pos - ride.was!) * g : ride.was! + (ride.was! - ride.before!) * g;
+    });
+    const dp = steps(plain);
+    const jerkPlain = Math.max(...dp.slice(1).map((x, j) => Math.abs(x - dp[j]!)));
+    expect(jerkPlain).toBeGreaterThan(0.006);
+    expect(jerk).toBeLessThan(jerkPlain / 4);
+    // bei gleichem Tempo ist der B-Spline die gerade Linie
+    const even = { pos: 3, speed: 0.3, was: 2.7, before: 2.4 };
+    for (const g of [-0.5, -0.2, 0, 0.3, 0.5]) expect(shownPos(even, { frac: 0, glide: g })).toBeCloseTo(2.7 + 0.3 * g);
+  });
+
   it('ridePos: vor dem Losfahren der Stand der Regeln, sonst in jeder Phase nach der glatten Uhr', () => {
     const at = { frac: 0, glide: -0.5 };
     const base = { pos: 3, speed: 0.3, was: 2.7, before: 2.4 };

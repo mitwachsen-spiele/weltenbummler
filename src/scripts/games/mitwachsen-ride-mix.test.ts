@@ -7,11 +7,24 @@ import { DIRS, type Dir } from '../../lib/games/front';
 import type { Point } from '../../data/games/mitwachsen';
 import type { Ride, RideEvent } from './mitwachsen-pack-types';
 import { withRide, withTok } from './mitwachsen-ride-save';
-import { ownSeat, rideOfBody, seatOf, type RideAt, type RideBody, type RideFx } from './mitwachsen-ride-view';
+import { heard, ownSeat, rideOfBody, seatOf, type RideAt, type RideBody, type RideFx } from './mitwachsen-ride-view';
 import { initialState, step, type Cmd, type GameEvent, type State } from './mitwachsen-state';
 import type { View2D } from './mitwachsen-view';
 import type { World } from './mitwachsen-world';
-import { BAHN_PACK, BUILT, DUG, EIS_PACK, FAHRT_PACK, GRUBE_PACK, HOEHLE_PACK, worldOf } from './test-worlds';
+import {
+  BAHN_PACK,
+  BUILT,
+  DUG,
+  EIS_PACK,
+  FAHRT_PACK,
+  GRUBE_PACK,
+  HOEHLE_PACK,
+  LAVA_PACK,
+  WALD_PACK,
+  WOLKEN_PACK,
+  worldOf,
+} from './test-worlds';
+import { RIDES } from '../../data/games/mitwachsen-rides';
 import { RAIL_COLORS } from '../../data/games/worlds/bahn/mitwachsen-bahn';
 import { GRUBE_RAIL } from '../../data/games/worlds/grube/mitwachsen-funkel-model';
 import { railBoxes } from './worlds/bahn/mitwachsen-rail-look';
@@ -233,4 +246,28 @@ describe('Zug und Grubenbähnchen Funkel in der Grotte: zwei Gleise, jedes Fahrz
       expect(funkelBodies(inTrain, G, AT).some((b) => b.seat)).toBe(false);
     },
   );
+});
+
+describe('früh beiseite (#210 J1)', () => {
+  it('früh beiseite (#210 J1): ohne Ton bei jedem Fahrzeug, nach einem Halt wie bisher', () => {
+    // alle Pakete, wie die Spielseite ihre Ansichten fragt; jedes Fahrzeug aus `RIDES`
+    const views = viewsOf([
+      EIS_PACK,
+      HOEHLE_PACK,
+      BAHN_PACK,
+      FAHRT_PACK,
+      GRUBE_PACK,
+      WOLKEN_PACK,
+      LAVA_PACK,
+      WALD_PACK,
+    ]);
+    const s = initialState(W);
+    let after = 0;
+    for (const { id } of RIDES) {
+      const e: RideEvent = { type: 'ride', what: 'shoo', id, x: 0, y: 0, who: 'lichtung:hase' };
+      expect(heard({ ...e, early: true }, fxOf(views, { ...e, early: true }, s)), id).toEqual([]);
+      after += heard(e, fxOf(views, e, s)).length; // nach einem Halt: wie bisher (manche tönen, Gondel, Topfboot, …)
+    }
+    expect(after).toBeGreaterThan(0);
+  });
 });

@@ -39,12 +39,24 @@ export function glide(prev: Glide | undefined, now: number, count: number, tickA
 export const glideFrac = (g: Glide, count: number) => g.c - (count - 1);
 
 /**
+ * So weit um die Mitte eines Takts (Bruchteil der glatten Uhr, −`SMOOTH` … `SMOOTH`) rollt das Bild auf einem glatten
+ * Bogen durch die Stände der letzten drei Takte (`shownPos`, #210 J1); weiter weg (ein später oder ein ausgefallener
+ * Takt) geradlinig
+ */
+export const SMOOTH = 0.5;
+
+/**
  * Fortschritt eines fahrenden Fahrzeugs im Bild, nach dem Bruchteil der glatten Uhr (`glide`, sonst wie bisher `frac`):
  * zwischen dem Stand vor dem letzten Takt (`was`) und dem nach ihm (`pos`); unter 0 (die Uhr liegt hinter dem vorletzten
  * Takt) zwischen dem Stand vor dem vorletzten Takt (`before`) und `was`. So gleitet das Bild genau so weit, wie die Regeln
  * fuhren, auch mit sanftem Anfahren und Tempo je Feld (`ramp`, `gait` in ramp.ts). Fehlt ein Stand (vor den ersten Takten
  * der Fahrt) oder liegt er vorn (eine neue Runde fing an), geht es um denselben Schritt zurück (`was` ohne Stand: ein
- * ganzer Schritt `speed`); nie unter `from`
+ * ganzer Schritt `speed`); nie unter `from`.
+ * Nach der glatten Uhr um die Mitte eines Takts (#210 J1): Geradlinig von Stand zu Stand hätte das Bild je Takt ein
+ * festes Tempo, das sich von Takt zu Takt mit einem Ruck ändert (beim sanften Ankommen bis fast auf die Hälfte, Stück
+ * für Stück). Dort liegt es auf dem quadratischen B-Spline durch `before`, `was`, `pos` (er läuft durch die Mitten
+ * zwischen den Ständen, genau dort, wo die Uhr einen halben Takt hinterher steht, `BEHIND`): Das Tempo im Bild ändert
+ * sich gleichmäßig, nie rückwärts, und bei gleichem Tempo ist es dieselbe Linie wie geradlinig
  */
 export function shownPos(
   ride: { readonly pos: number; readonly speed: number; readonly was?: number; readonly before?: number },
@@ -53,8 +65,12 @@ export function shownPos(
 ): number {
   const f = at.glide ?? at.frac;
   const was = ride.was === undefined ? ride.pos - ride.speed : Math.min(ride.pos, ride.was);
-  if (f >= 0) return Math.max(from, was + (ride.pos - was) * f);
   const before = ride.before !== undefined && ride.before <= was ? ride.before : 2 * was - ride.pos;
+  if (at.glide !== undefined && Math.abs(f) <= SMOOTH) {
+    const u = f + SMOOTH;
+    return Math.max(from, ((1 - u) ** 2 / 2) * before + ((1 + 2 * u - 2 * u * u) / 2) * was + ((u * u) / 2) * ride.pos);
+  }
+  if (f >= 0) return Math.max(from, was + (ride.pos - was) * f);
   return Math.max(from, was + (was - before) * f);
 }
 

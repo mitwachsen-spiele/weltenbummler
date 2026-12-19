@@ -346,7 +346,7 @@ describe('Fahrregeln des Schlittens (Eis-Welt)', () => {
     expect(night.s.animals.find((a) => a.id === fid)!.mode).toBe('wander');
   });
 
-  it('Hindernis: hält davor, nach SHOO Takten hüpft das Tier beiseite, nie hindurch', () => {
+  it('Hindernis (#210 J1): ein Tier voraus hüpft gleich beiseite, ohne Halt; kann es nicht, bremst er sanft davor, nie hindurch', () => {
     const world = W();
     const r = sledRoute(world)!;
     const { s, dir } = beforeSeat(world, 'home');
@@ -364,31 +364,38 @@ describe('Fahrregeln des Schlittens (Eis-Welt)', () => {
       rest: 999,
     };
     cur = { ...cur, animals: [...cur.animals.filter((a) => a.x !== block[0] || a.y !== block[1]), goat] };
-    const stopped = play(cur, world, [TICK]);
-    expect(rideEvents(stopped.events).map((e) => [e.what, e.who])).toEqual([['stop', goat.id]]);
-    const pos = stopped.s.ride!.pos;
-    const wait = play(stopped.s, world, ticks(SHOO - 1));
-    expect(wait.s.ride!.pos).toBe(pos);
-    expect(rideEvents(wait.events)).toEqual([]);
-    // fürs Bild rücken die Stände auch beim Halten nach (`still`): Die glatte Uhr holt den halben Takt ohne Sprung auf
-    expect([wait.s.ride!.before, wait.s.ride!.was]).toEqual([pos, pos]);
-    const shoo = play(wait.s, world, [TICK]);
-    expect(rideEvents(shoo.events).map((e) => e.what)).toEqual(['shoo']);
+    const pos = cur.ride!.pos;
+    const shoo = play(cur, world, [TICK]);
+    expect(rideEvents(shoo.events).map((e) => [e.what, e.who])).toEqual([['shoo', goat.id]]);
     const moved = shoo.s.animals.find((a) => a.id === goat.id)!;
     expect(r.on.has(keyOf([moved.x, moved.y]))).toBe(false);
+    expect(shoo.s.ride!.phase).toBe('go');
     expect(shoo.s.ride!.pos).toBeGreaterThan(pos);
-    // ohne Platz zum Beiseitehüpfen (alles ringsum Plattform) bleibt es stehen und versucht es gleich noch einmal
+    // ohne Platz zum Beiseitehüpfen (alles ringsum Plattform) hält es davor und versucht es nach `SHOO` noch einmal
     const cramped: World = {
       ...world,
       cell: (x, y) =>
         r.on.has(keyOf([x, y])) ? world.cell(x, y) : { ...world.cell(x, y), portal: { gate: 'x' } as never },
     };
     const engine = engineOf({ spec: SLED, route: (): RideRoute => r, ready: () => false });
-    const stuck = { ...wait.s, tick: wait.s.tick + 1 };
+    const stuck = { ...cur, tick: cur.tick + 1 };
     const events: RideEvent[] = [];
-    engine.tick(stuck, cramped, { push: (...e) => events.push(...(e as RideEvent[])) });
+    const push = { push: (...e: unknown[]) => events.push(...(e as RideEvent[])) };
+    engine.tick(stuck, cramped, push);
     expect(stuck.ride!.phase).toBe('stop');
-    expect(events).toEqual([]);
+    expect(events.map((e) => [e.what, e.who])).toEqual([['stop', goat.id]]);
+    const p = stuck.ride!.pos;
+    for (let k = 1; k < SHOO; k++) {
+      stuck.tick++;
+      engine.tick(stuck, cramped, push);
+    }
+    expect(stuck.ride!.pos).toBe(p);
+    // fürs Bild rücken die Stände auch beim Halten nach (`still`): Die glatte Uhr holt den halben Takt ohne Sprung auf
+    expect([stuck.ride!.before, stuck.ride!.was]).toEqual([p, p]);
+    stuck.tick++;
+    engine.tick(stuck, cramped, push);
+    expect(stuck.ride!.phase).toBe('stop');
+    expect(events.filter((e) => e.what === 'shoo')).toEqual([]);
   });
 
   it('das Fest kommt nur bei der ersten Heimfahrt und genau einmal; zu Fuß heim lässt `bereit` stehen', () => {

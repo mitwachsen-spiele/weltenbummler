@@ -11,13 +11,30 @@ export const CRAWL = 0.15;
 /**
  * Sanftes Anfahren und Ankommen: Anteil des Tempos bei Fortschritt `pos` auf einer Strecke der Länge `len`, wenn es
  * über die ersten und letzten `ease` Felder weich (wie `smoothstep`) von `CRAWL` auf das volle Tempo kommt und wieder
- * darauf sinkt. Ohne `ease` immer 1
+ * darauf sinkt. Mit `even` (#210 J1, der Zug) bremst es über die letzten `ease` Felder gleichmäßig (`arriveRamp`).
+ * Ohne `ease` immer 1
  */
-export function ramp(pos: number, len: number, ease: number | undefined): number {
+export function ramp(pos: number, len: number, ease: number | undefined, even = false): number {
   if (!ease || ease <= 0) return 1;
+  if (even && len - pos < pos) return arriveRamp(len - pos, ease);
   const d = Math.max(0, Math.min(pos, len - pos)) / ease;
   if (d >= 1) return 1;
   return CRAWL + (1 - CRAWL) * d * d * (3 - 2 * d);
+}
+
+/**
+ * Sanft ankommen (#210 J1): Anteil des Tempos `rest` Felder vor dem Ziel, wenn es über die letzten `ease` Felder
+ * gleichmäßig bremst wie ein Zug mit fester Bremse (das Tempo fällt je Zeit gleich stark: Tempo² sinkt mit dem Weg
+ * gleichmäßig, bis `CRAWL` am Ziel). Vorher sank es wie `smoothstep` über den Weg: Nah am Ziel blieb es lange fast bei
+ * `CRAWL`, der Zug kroch über eine Sekunde mit 1,2 bis 2 Feldern je s in den Bahnhof (im echten Spiel gemessen 0,9 bis
+ * 1,5 s unter halbem Tempo, das letzte Feld 0,8 s). Ohne `ease` immer 1. Nur mit `RideRoute.even` (der Zug); die
+ * anderen Fahrten bremsen weiter wie `smoothstep`, ihre Tests halten ihr sanftes Landen und Aufsetzen fest
+ */
+export function arriveRamp(rest: number, ease: number | undefined): number {
+  if (!ease || ease <= 0) return 1;
+  const d = Math.max(0, rest) / ease;
+  if (d >= 1) return 1;
+  return Math.sqrt(CRAWL * CRAWL + (1 - CRAWL * CRAWL) * d);
 }
 
 /**
