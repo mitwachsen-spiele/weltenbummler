@@ -92,10 +92,15 @@ function installClock() {
   type Game = {
     opening: string;
     live: string;
-    packs: { loading: Map<string, Promise<unknown>>; get(id: string): unknown };
+    packs: { loading: Map<string, Promise<unknown>>; get(id: string): unknown; held: readonly { id: string }[] };
   };
-  /** Welt-Pakete, die noch laden (ein gescheitertes fällt aus `loading`, ein geladenes steht in `get`) */
-  const loading = (g: Game) => [...g.packs.loading].filter(([id]) => !g.packs.get(id)).map(([, p]) => p);
+  /**
+   * Welt-Pakete, die noch laden (ein gescheitertes fällt aus `loading`, ein geladenes steht in `get`). Ein angekommenes,
+   * das unterwegs in einem Fahrzeug bis nach der Fahrt wartet (`Packs.hold`, #210 J1), lädt nicht mehr: Sonst wartete
+   * `idle` auf ein längst erfülltes Versprechen immer wieder, ohne Takt, und die Seite hinge
+   */
+  const loading = (g: Game) =>
+    [...g.packs.loading].filter(([id]) => !g.packs.get(id) && !g.packs.held.some((p) => p.id === id)).map(([, p]) => p);
   /**
    * Bis kein Welt-Paket mehr lädt und keine Welt mehr öffnet (`opening` ist `live`); null, wenn schon so (dann kein
    * Umweg über die Ereignisschleife). Wartet auf das Laden selbst, nicht auf eine Zeit (#77)
