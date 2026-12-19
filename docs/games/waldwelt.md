@@ -1957,3 +1957,75 @@ Gleis, Gang, Zaun und die Felder ringsum entstehen aus Seed und Stufe der Gruben
 #### Offen
 
 - Am Gerät ansehen: das Gleis in 2D und 3D an der Kehre und am breiteren Gang (glimmen die Wandkristalle dort, wo der Gang breiter ist, noch nah genug am Gleis?), der Gang vor dem Graben (mehr Fels an der Kehre).
+
+## #199: Wackelige Browser-Tests aus der Pipeline
+
+### Aufgabe I1: Ursachen finden und beheben (19.12.2026)
+
+Wunsch (#199): Für die wackeligen Browser-Tests aus `scripts/flaky-summary.ts` (84 Meldungen in 294 Läufen vom 5. bis 15.12.2026, am häufigsten Feuerwesen, Seilzug, Traktor ins Waldbett, Rand der Wald-Welt, Glitzi aus der Grotte) je Test die Ursache finden und beheben, im Spiel oder im Test; keine längere Frist, kein gestrichener Test, keine Wiederholung als Behebung.
+
+**Stand:** Alle fünf häufigen und die seltene „Gute Nacht, Bahn“ hatten eine Ursache am Seed, keine an der Last: Jeder Spiel-Test öffnet eine Welt mit zufälligem Seed (32 Bit), und in manchen Welten traf seine Annahme nicht zu. Die Seeds stehen im Block `DIAGNOSE` der roten Läufe; mit ihnen ließ sich jeder Fehler lokal nachstellen (`MW_SEED=<seed>`, unten). Zweig `feat/199-i-1`, auf `feat/197-h-3`.
+
+#### Vorgehen
+
+- Die Logs der Browser-Jobs aller 46 Läufe aus dem Issue über die GitHub-API geholt, je Fehler Zeile, Meldung und Seed aus `DIAGNOSE`.
+- Je Test mit den Seeds der roten Läufe nachgestellt: rot mit jedem dieser Seeds, auch wiederholt, grün mit Seed 1. Damit war jeder Fehler eine feste Eigenschaft der Welt, nicht der Zeit; die Test-Uhr (#77) und das Warten auf Pakete (#68) hielten.
+- Nach der Behebung jeder Test mit `--repeat-each` und zufälligen Seeds, 2 Worker, 2D und 3D (Tabelle unten).
+
+#### Ursachen und Behebung
+
+| Test (`e2e/smoke.spec.ts`) | Ursache (Seed) | Behebung |
+| --- | --- | --- |
+| „die acht Feuerwesen der Lava-Welt …“ | Der Test suchte die Glutpfütze an ihrer Größe (höchstens 4 Lava in 5 × 5) im Quadrat 17 × 17 um das Bett und lief in etwa jeder zehnten Welt zuerst an einen einzelnen Zipfel Lava am Rand des Quadrats (1137465666: Zipfel bei Bett + (−7, −7)) | Test: die Felder der Pfütze aus `LAVA.yard.puddle`, wie die Regel (`puddleIn`) |
+| „Seilzug hinauf auf die Krone …“ | Seit der Baumrutsche (#168 C4) liegt ihr Startbrett vor dem Randfeld rechts des Stamms; je nach Lage des Riesenbaums nach Süden. Der Test lief stets nach Süden und saß dort auf der Matte statt am Rand (1073509166) | Test: läuft in die erste Richtung (Süden, Westen, Osten) ohne Feld der Rutsche |
+| „Traktor fährt vom Bett über die Baumscheibe ins Waldbett“ | **Im Spiel:** In 15 von 600 gestreuten Welten fand der Traktor keine Strecke, kein Pendel und keine Fahrt der Öffnung, die Wald-Welt ging dort nie auf (unten). Dazu im Test: kein freier Platz neben dem Anhänger, wenn dort Blumen oder Pilze standen (2756371828) | Spiel: Hofplatz vor dem Tor im Spechtbaum, nächste Halte, zur Not über Schilf, andere Richtung am Höhlenbett; Test: flache Zierde zählt als frei (auch „Traktor fährt vom Waldbett auf die Lichtung“) |
+| „Rand der Wald-Welt sichtbar und freundlich“ | Farben aus 3 × 3 Bildpunkten: Boden und Weg tragen eine Körnung aus Blöcken, die Probe traf je nach Lage einen dunklen oder hellen Block (am selben Boden bis Faktor 2, 4173643826); oder ein Tier stand auf dem Weg (2997750276); der Weg wurde mit dem Boden am Dickicht verglichen, der anderswo in anderem Licht lag (3705412249). Vor der Behebung lokal 19 von 100 rot | Test: ohne Tiere; Boden und Weg über ein Quadrat von 0,4 Feldern gemittelt (die Tanne weiter 3 × 3); der Weg gegen den Boden hinter ihm, ohne Sonnenfleck |
+| „Glitzi fliegt aus der Grotte bis zum Wolkenbett“ | Posen nur je 2 s: Flog er lange fast längs einer Achse, lag keine schräg zwischen den Feldern; und die Grenze von 32 s: Flüge über 260 Felder dauern 36 s (2839841109, Glitzis Tempo ist Frage in #189) | Test: jedes Bild zählt (`rideFrames`, in 3D nur jedes 20. an WebGL); Grenze aus der Luftlinie der Betten (ein Feld je 0,2 s, dazu 20 s), sie fängt nur einen Flug, der nicht ankommt |
+| „Gute Nacht, Bahn per Entwickler-Schalter …“ (selten) | In etwa 1 von 75 Welten hat Bahnhof Bär keinen Platz, dort gibt es keinen Zug (2502938831; bekannt, Entscheidung des Vaters offen in `docs/todo.md`) | Test: feste Welt (Seed 1), wie „Gleis der Höhlenbahn per Entwickler-Schalter“ |
+
+`openGame` (e2e/helpers.ts) nimmt einen festen Seed (`seed`), und `MW_SEED=<seed>` setzt ihn für jeden Test ohne eigenen: So stellt man einen roten Lauf mit dem Seed aus `DIAGNOSE` nach.
+
+#### Traktor in jeder Welt (Spiel)
+
+Gezählt über 600 gestreute Seeds (`wideSeeds`, alle Pakete samt Wolken-, Lava- und Wald-Welt, wie der Entwickler-Schalter): Pendel (`traktorRoute`) und Fahrt der Öffnung von jedem Bett (`torRoute`).
+
+| | `main` (4639df8) | nachher |
+| --- | --- | --- |
+| ohne Pendel (keine Öffnung, kein Pendel) | 12 von 600 | 0 von 1200 |
+| ohne Fahrt der Öffnung von jedem Bett | 15 von 600 | 1 von 1200 (3714646503, nur vom Höhlenbett) |
+
+Die Ursachen, je eine Welt davon in `worlds/wald/mitwachsen-traktor-seeds.test.ts`:
+
+- **Teich, Baum, Hügel oder Fels vor dem Tor im Spechtbaum** (die meisten): Die Bucht vor einem Tor ist neben der Platte nur bis zu deren Reihe frei. Lag in Reihe 3 neben der Platte ein Teich, ging seine Spur durchs Tor nicht (1401181143); lag ein Teich vor der Bucht, war der Platz vor dem Tor eine Insel (3428989595); gleich hinter der Spur ein Haken im Bogen (2275400533); Fels des Rands im Platz, der Weg zur Baumscheibe führte nur durch den Gang (895800839). **Hofplatz** (`clearTraktorLane` in `mitwachsen-apron.ts`, wie die Gasse des Schlittens vor dem Eistor): 8 Reihen tief und quer bis 4 Felder zu beiden Seiten der Mitte werden Teich, Hindernis, hohe Zierde, Hügel und Fels des Rands ebenes Gras der Lichtung; Blumen, Farn, Pilze und ebenes Gras bleiben.
+- **Halt auf der Lichtung eingeschlossen** (204429183, zwischen Portal, Teich und See; er hätte vor dem Halt wenden müssen): `build` versucht die nächsten Plätze nach derselben Regel (`stopTries`, bis 6). `traktorStop` ist der Halt der Strecke.
+- **Hinaus nur durchs Schilf** (3698163125): zur Not darf das Pendel über Schilf wie die Fahrt der Öffnung (`reedRoad`).
+- **Sackgasse am Höhlenbett** (691371656): Das gerade Stück am Platz neben dem Bett führte in einen engen Gang; zurück ging es nur über das Stück selbst. Die Fahrt der Öffnung versucht die anderen Richtungen (`stubsOf`).
+
+Jeder dieser Wege greift nur, wo der erste Versuch scheitert: Welten, in denen der Traktor schon fuhr, behalten Halt und Strecke, bis auf den Hofplatz (der ändert die Lichtung vor dem Tor in jeder Welt; die Abdrücke in `mitwachsen-wald-live`, `-lava-live`, `-wolken-live` sind darum bewusst neu gesetzt, je mit Grund und altem Wert). In Seed 1 laufen die Tiere der Lichtung damit anders; im Test „Mit dem Ballon zum Tor“ sitzt nach dem Bett eis eine Schildkröte auf dem letzten Feld vor der Torplatte neben der Figur (ein Tier bleibt stehen und schaut die Figur an, solange sie daneben steht), Pünktchen wartet auf der freien Platte davor. Das löst sich im Spiel von selbst: Steigt die Figur auf die Torplatte, setzt er sich auf das nächste freie Feld der Reihe (`sit` in `mitwachsen-glut.ts`), die Kaskade erkaltet, das Tor geht auf. Der Test lässt die Tiere darum im Spiel und prüft genau das (Pünktchen auf Feld 0 oder auf der nächsten freien Platte davor, dann das Tor offen; dass der Fall vorkommt, prüft er mit).
+
+#### Gemessen (lokal, 2 Worker, zufällige Seeds je Lauf)
+
+| Test | vorher | nachher |
+| --- | --- | --- |
+| Feuerwesen | rot mit jedem der 7 geprüften Seeds aus der Pipeline | 100 von 100 (2D), 10 von 10 (3D) |
+| Seilzug | rot mit jedem der 7 geprüften Seeds aus der Pipeline | 60 von 60 (2D), 10 von 10 (3D) |
+| Traktor vom Bett / vom Waldbett | rot mit allen 7 geprüften Seeds aus der Pipeline (vom Bett) | je 50 von 50 (2D), 10 von 10 (3D, vom Bett) |
+| Rand der Wald-Welt | 19 von 100 rot (2D) | 100 von 100 (2D), 10 von 10 (3D) |
+| Glitzi aus der Grotte | 2839841109 rot | 60 von 60 (2D), 10 von 10 (3D) |
+| Gute Nacht, Bahn | 2502938831 rot | 10 von 10 |
+
+Seltene aus dem Issue, mit zufälligen Seeds wiederholt und grün: „Orte der Wald-Welt antworten“, „Schlitten – ein gehaltener Pfeil …“, „Krustensaum der Lava-Welt“, „Block-Lava“, „Welt wolken wird gezeichnet“, „Glitzerblase fliegt eine Runde“, „Wolkenhaufen …“, „Brückenschalter …“ (je 15 bis 20), „Drehung zur Torfront (3D)“ (10, dazu Seed 1392806833 aus der Pipeline), „neu laden von Hand“ (`pwa-update`, 10), „Funkel durch den Glitzergang“ (4; rot war er am 13.12. mit 30 s Testfrist, als eine Runde noch 34 bis 38 s dauerte, heute 3,5 s je Test). Die roten Seeds von „Orte der Wald-Welt“ (4085335521) und „Schlitten“ (414663519) sind heute grün: Die Welten haben sich seitdem verändert (#188, #197).
+
+Laufzeit: Der Grotten-Flug spielt jetzt jedes Bild ab; in 3D gleich schnell wie vorher (Seed 1: 4,9 s vorher, 4,8 s nachher), weil nur jedes 20. Bild an WebGL geht. `mitwachsen-traktor-seeds.test.ts` braucht 14 s (7 ganze Welten).
+
+#### Töne, Fahrten, alte Spielstände
+
+Keine neuen Töne. Die Regeln der Fahrten (#175, #187: Entscheidung A, Guard 0,12, Einfahrt) bleiben; neue oder geänderte Strecken des Traktors laufen über dasselbe Bogen-Modul und dieselbe Glättung. Der Guard (`mitwachsen-bogen-guard.test.ts`) fährt sie in jeder der sieben Welten aus `TRAKTOR_SEEDS` (test-worlds.ts, dieselben wie in `mitwachsen-traktor-seeds.test.ts`) Bild für Bild ab: Pendel hin und heim, Fahrt der Öffnung von jedem Bett samt Halt auf der Baumscheibe, mit denselben Grenzen wie in jeder anderen Welt (Halbmesser, Drehung und Sprung je Bild, Einfahrt). Das fand einen Fehler: Das Pendel über Schilf (3698163125) hat auf der Lichtung eine Treppe enger Bögen (Halbmesser um 0,4) und drehte sich dort je Bild bis 0,26, mehr als doppelt so viel wie erlaubt; `paced` und das gewöhnliche Langsamer (`SLOW`) reichen dort nicht. Jetzt stimmt das Pendel, wo es sich hin oder heim je Bild mehr als `TURN` drehen würde, das Tempo an den engen Stellen Bild für Bild nach wie die Fahrt der Öffnung (`settleBoth` in `src/lib/games/bend-settle.ts`, `settleSlow` für beide Richtungen); wo es schon sanft genug fährt (jede Welt der Guard-Seeds), bleibt alles, wie es war. Der Hofplatz hat einen eigenen Test (`mitwachsen-apron-traktor.test.ts`: was frei wird und was bleibt, die Lichtung mit und ohne Paket der Wald-Welt gleich, der Felsring um den Platz bleibt zu).
+
+Grotten-Flug: Der Test zählt jedes Bild in der Luft und verlangt, dass mindestens 10 % davon schräg zwischen den Feldern liegen (`OFF_GRID`), nicht nur ein einzelnes Bild. Gemessen über 203 Welten (Seeds 1–40, 160 gestreute, die Seeds aus #72 und #199) mindestens 20 % (3894350619), in fast allen über die Hälfte. Spielstände laden wie vorher: Der Hofplatz entsteht aus dem Seed, gespeichert ist davon nichts; in einer Welt, in der der Traktor fehlte, steht er jetzt an seinen Halten.
+
+#### Offen
+
+- Seed 3714646503 (1 von 1200): keine Fahrt der Öffnung vom Höhlenbett. Vor dem Höhlentor liegt neben der Platte in Reihe 3 ein Teich (wie früher vor dem Tor im Spechtbaum), und über eine fremde Torplatte fährt er nie. Von jedem anderen Bett geht es; schläft das Kind dort im Höhlenbett ein, kommt morgens kein Traktor. Vorschlag: die Bucht vor jedem Tor neben der Platte bis Reihe 3 frei halten (ändert die Lichtung vor allen Toren) oder die eigene Torplatte der Welt des Betts befahrbar machen; nicht Teil der wackeligen Tests.
+- In etwa 1 von 75 Welten keine Höhlenbahn (Bahnhof Bär ohne Platz), bekannt, wartet auf den Vater.
+- Der Hänger „30 s auf die Spielfläche“ aus #68 kam in diesen Läufen nicht vor und ist weiter nicht nachgestellt.

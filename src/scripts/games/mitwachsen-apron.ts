@@ -61,6 +61,7 @@ export function forecourt(seed: number, map: Map<string, Cell>, p: Place, [u0, u
       map.set(`${x},${y}`, { h: 1, ground: 'grass', deco: null, region: 'lichtung', solid: false });
     }
   if (p.id === 'eis') clearSledLane(map, p);
+  if (p.id === 'wald') clearTraktorLane(map, p);
   apron(seed, map, p.id, p.at, p.depth);
   if (p.id === 'lava' && liveOn('lava')) clearRow(map, p);
   for (let u = -PLATE_HALF; u <= PLATE_HALF; u++) {
@@ -108,6 +109,31 @@ export function clearSledLane(map: Map<string, Cell>, p: Place) {
       const rock = c?.deco === 'rock' && Math.abs(u) <= SLED_LANE.wide;
       if (!c || c.gate || c.part || (c.region !== 'lichtung' && !rock) || (c.deco === 'rock' && !rock)) continue;
       map.set(`${x},${y}`, { h: 1, ground: 'grass', deco: null, region: 'lichtung', solid: false });
+    }
+}
+
+/**
+ * Hofplatz des Traktors vor dem Tor im Spechtbaum (#199, wackeliger Browser-Test „Traktor fährt vom Bett über die
+ * Baumscheibe ins Waldbett“): Seine Spur durchs Tor läuft gerade neben der Torplatte vorbei (quer `BESIDE`, `lanesOf` in
+ * worlds/wald/mitwachsen-traktor.ts) bis mindestens eine Reihe vor sie, dann schwingt er in die Lichtung. Lag dort ein
+ * Teich, Baum, Busch oder Hügel (die Bucht ist neben der Platte nur bis zu ihrer Reihe frei), fand er in etwa 1 von 60
+ * Welten keinen Weg: kein Traktor, die Wald-Welt ging nicht auf. Darum bleibt vor dem Tor im Spechtbaum ein Platz `rows`
+ * Reihen tief und quer `wide` Felder zu beiden Seiten der Mitte frei: Teich, Hindernis, hohe Zierde oder Hügel dort
+ * werden ebenes Gras der Lichtung, auch Fels des Rands, der in den Platz ragt; flache Zierde (Blumen, Farn, Pilze) und
+ * ebenes Gras bleiben, wie sie sind. Für jede Welt gleich; nie Tor oder Turm
+ */
+export const TRAKTOR_LANE = { rows: 8, wide: 4 } as const;
+const FLAT_DECO: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>(['flower', 'fern', 'mushroom']);
+export function clearTraktorLane(map: Map<string, Cell>, p: Place) {
+  for (let r = 1; r <= TRAKTOR_LANE.rows; r++)
+    for (let u = -TRAKTOR_LANE.wide; u <= TRAKTOR_LANE.wide; u++) {
+      const [x, y] = p.at(u, p.depth - r);
+      const c = map.get(`${x},${y}`);
+      // auch Fels des Rands, der in den Platz ragt (wie die Gasse des Schlittens); weiter außen bleibt der Felsring
+      if (!c || c.gate || c.part || (c.region !== 'lichtung' && c.deco !== 'rock')) continue;
+      const free =
+        c.region === 'lichtung' && c.h === 1 && !c.solid && c.ground !== 'water' && (!c.deco || FLAT_DECO.has(c.deco));
+      if (!free) map.set(`${x},${y}`, { h: 1, ground: 'grass', deco: null, region: 'lichtung', solid: false });
     }
 }
 

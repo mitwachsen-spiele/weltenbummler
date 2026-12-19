@@ -469,6 +469,9 @@ describe('Mit dem Ballon zum Tor: Strecke (Aufgabe 14)', () => {
 });
 
 describe('Mit dem Ballon zum Tor: von jedem Bett bis zum offenen Lavator', () => {
+  /** Betten, nach denen Pünktchen vor einem Tier auf Feld 0 wartete (das Tor ging trotzdem auf); `ran`: Läufe bis zum Ende */
+  const blocked: string[] = [];
+  let ran = 0;
   it.each(BEDS)(
     'vom Bett %s: Ballon mit Glitzi, Pünktchen klopft, Platten, er hüpft voraus, Kaskade, offen',
     (realm) => {
@@ -504,13 +507,27 @@ describe('Mit dem Ballon zum Tor: von jedem Bett bis zum offenen Lavator', () =>
       expect(plattenOf(after.s.packs)).toBe(ROW);
       expect(punktOf(after.s.packs)?.stage).toBe('bereit');
       expect(lacks(after.s, 'lava')).toBeUndefined();
-      // er hüpft voraus, die Figur folgt ihm, bis er neben der Torplatte sitzt
+      // er hüpft voraus, die Figur folgt ihm, bis er neben der Torplatte sitzt (Feld 0 der Reihe) oder auf der nächsten
+      // freien Platte davor (`lead`: steht dort jemand, wartet er auf der freien davor). Die Tiere der Lichtung laufen
+      // dabei mit: Seit dem Hofplatz vor dem Tor im Spechtbaum (#199 I1) sitzt in Seed 1 eine Schildkröte auf Feld 0,
+      // neben der Figur (ein Tier bleibt stehen und schaut sie an, solange sie daneben steht); Pünktchen wartet dann auf
+      // Feld 1. Das löst sich von selbst: Steigt die Figur auf die Torplatte, setzt er sich auf das nächste freie Feld der
+      // Reihe (`sit` in mitwachsen-glut.ts), die Kaskade erkaltet, das Tor geht auf (unten)
+      const row = rowAt(w);
+      const taken = (s: State, [x, y]: Point) =>
+        (s.player.x === x && s.player.y === y) || s.animals.some((a) => a.id !== PUNKT && a.x === x && a.y === y);
+      const ahead = (s: State) => {
+        const at = row.findIndex(([x, y]) => x === punkt(s)!.x && y === punkt(s)!.y);
+        return at === 0 || (at > 0 && row.slice(0, at).every((p) => taken(s, p))) ? at : undefined;
+      };
       let cur = after.s;
-      for (let i = 0; i < 80 && key([punkt(cur)!.x, punkt(cur)!.y]) !== key(rowAt(w)[0]!); i++) {
+      for (let i = 0; i < 80 && ahead(cur) === undefined; i++) {
         cur = run(follow(cur, w), w, ticks(HOP_GAP)).s;
         watch(cur);
       }
-      expect(key([punkt(cur)!.x, punkt(cur)!.y])).toBe(key(rowAt(w)[0]!));
+      const sat = ahead(cur);
+      expect(sat, 'Pünktchen vorn auf der Reihe').toBeDefined();
+      if (sat) blocked.push(realm);
       // auf die Torplatte, still stehen: Die Kaskade erkaltet, das Tor geht auf
       const plate = [door.mid[0] - door.out[0] * 2, door.mid[1] - door.out[1] * 2] as const;
       expect(w.cell(...plate).plate).toBe('lava');
@@ -536,8 +553,14 @@ describe('Mit dem Ballon zum Tor: von jedem Bett bis zum offenen Lavator', () =>
       expect(punktBodies(on, w, AT).filter((b) => b.id.startsWith('lava:platte'))).toHaveLength(ROW);
       expect(torOn(on)).toBe(false);
       expect(ballon.route(w, on)?.oneway).toBeUndefined();
+      ran++;
     },
   );
+
+  it('der Fall mit einem Tier auf Feld 0 kommt oben vor (Seed 1, gemessen nach dem Bett eis): auch dann ging das Tor auf', () => {
+    if (ran < BEDS.length) return; // nur nach allen Läufen oben (nicht, wenn sie einzeln laufen)
+    expect(blocked.length).toBeGreaterThan(0);
+  });
 
   it('gelandet am Vorfeld fliegt er auf Wunsch zurück an das Bett, von dem er kam', () => {
     const w = worldFor(1);

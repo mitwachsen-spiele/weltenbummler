@@ -13,7 +13,8 @@
 // Feinteile (`PARTS`) liegen in Bögen nicht im Raster; jede Quelldatei unter src/scripts/games, src/data/games und
 // src/lib/games, die Feinteile baut oder auf einem Bogen zeichnet, nennt ihre Spur (`TRACK_FILES`) und setzt nichts ins
 // Raster. Geprüft mit erfundenen Spuren (eng, im Raster, ohne Feinteile) und erfundenen Quellen.
-// Ganze Welten mit allen Paketen: Stichprobe und Regressions-Seeds, im tiefen Lauf Seeds 1–20.
+// Ganze Welten mit allen Paketen: Stichprobe und Regressions-Seeds, im tiefen Lauf Seeds 1–20; dazu der Traktor in den
+// Welten aus `TRAKTOR_SEEDS` (seine Ausweichwege aus #199 I1).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Fahren auf dem Bogen“)
 
 import { appendFileSync, readFileSync, readdirSync } from 'node:fs';
@@ -49,6 +50,7 @@ import {
   GRUBE_PACK,
   LAVA_PACK,
   PACKS,
+  TRAKTOR_SEEDS,
   WALD_PACK,
   WOLKEN_PACK,
   seedRange,
@@ -839,6 +841,14 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
 
   it.each(SEEDS)('Seed %i: jede Fahrt fährt auf dem Bogen und natürlich', (seed) => {
     expect(problemsOf(JOURNEYS, worldFor(seed), seed)).toEqual([]);
+  });
+
+  // Die Ausweichwege des Traktors aus #199 I1 (anderer Halt auf der Lichtung, zur Not über Schilf, anderes gerades
+  // Stück am Höhlenbett, Hofplatz vor dem Tor) gibt es in den Seeds oben kaum: je Ursache eine Welt, in der sie fahren
+  it.each(TRAKTOR_SEEDS)('Seed %i: der Traktor fährt auch auf den Ausweichwegen natürlich (#199 I1)', (seed) => {
+    const traktor = JOURNEYS.filter((j) => j.vehicle.spec.id === 'traktor');
+    expect(traktor.map((j) => j.id)).toEqual(expect.arrayContaining(['traktor', 'traktor-tor']));
+    expect(problemsOf(traktor, worldFor(seed))).toEqual([]);
   });
 
   it('eine erfundene neue RideId ohne Bogen lässt den Guard scheitern', () => {

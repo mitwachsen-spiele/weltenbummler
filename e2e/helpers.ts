@@ -118,12 +118,29 @@ function installClock() {
 type TestClock = { ms: number; idle(el: unknown): Promise<void> | null };
 
 /**
+ * Seed einer neuen Welt fest vorgeben (vor dem ersten Skript der Seite): Das Spiel würfelt ihn mit
+ * `crypto.getRandomValues` in ein `Uint32Array` der Länge 1 (`randomSeed`), genau dieser Aufruf liefert `seed`
+ */
+function fixSeed(seed: number) {
+  const real = crypto.getRandomValues.bind(crypto);
+  const fixed = (a: ArrayBufferView<ArrayBuffer>) =>
+    a instanceof Uint32Array && a.length === 1 ? a.fill(seed) : real(a);
+  Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
+}
+
+/**
  * Spiel öffnen, bis es steht, und den Hinweis für Eltern schließen. `info: false`: Er kommt nicht (schon gesehen,
  * etwa im zweiten Tab desselben Kontexts). `clock: true`: mit Test-Uhr (`ticks`, `render`), ein Bild ist gezeichnet.
- * `dev`: mit dem Entwickler-Schalter in diese Welt blicken (`?entwickler=<welt>`, mitwachsen-dev.ts)
+ * `dev`: mit dem Entwickler-Schalter in diese Welt blicken (`?entwickler=<welt>`, mitwachsen-dev.ts). `seed`: eine feste
+ * Welt statt einer zufälligen, nur für Tests, die eine bestimmte Lage brauchen. Zum Nachstellen eines roten Laufs
+ * (`DIAGNOSE` nennt den Seed, #199) setzt `MW_SEED=<seed>` ihn für jeden Test, der keinen eigenen hat
  */
-export async function openGame(page: Page, { info = true, clock = false, dev = '' } = {}) {
+export async function openGame(
+  page: Page,
+  { info = true, clock = false, dev = '', seed = Number(process.env.MW_SEED) || undefined } = {},
+) {
   if (clock) await page.addInitScript(installClock);
+  if (seed !== undefined) await page.addInitScript(fixSeed, seed);
   await gotoGame(page, dev);
   await settled(page);
   if (info) await page.getByRole('button', { name: /Verstanden/ }).click();
