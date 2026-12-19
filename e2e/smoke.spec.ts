@@ -5544,7 +5544,8 @@ test(
 // sie am Basaltkreis am Portalstein der Lichtung, der Ballon daneben; gespeichert wird nichts. Geschmeidig (Aufgabe 19):
 // Bild für Bild auf der Test-Uhr (Abheben samt Reiseflug, dann vorgespult, dann die Landung) springt er nie, dreht ohne
 // Ecke, ändert sein Tempo ohne Ruck, fliegt so schnell wie Schlitten und Zug, hebt sanft ab und landet sanft; in 3D
-// ist sein Modell da und genau nach dem Kurs gedreht
+// ist sein Modell da und genau nach dem Kurs gedreht, und sein Schatten liegt hoch in der Luft gemalt dort, wohin die
+// Sonne ihn wirft (#210 J2)
 test(
   'Spiel: Glutballon fliegt geschmeidig von der Bucht auf die Lichtung, ohne Fehler',
   { tag: '@3d' },
@@ -5645,6 +5646,74 @@ test(
         return { ride: el.state.ride?.id ?? null, seat: !!b?.seat, aloft: !!b?.aloft, mesh: !!mesh, turned };
       }),
     ).toEqual({ ride: 'ballon', seat: true, aloft: true, mesh: webgl, turned: webgl });
+    // Schatten in 3D (#210 J2, Beobachtung des Vaters vom 19.12.2026: Der Schatten des Ballons passte nicht, er war hohl
+    // und gestreift): Hoch in der Luft wirft er keinen echten Schatten, sondern einen gemalten, weichen, dort, wohin die
+    // Sonne die Mitte seiner Höhe wirft (auf den Boden darunter, nicht unter ihn), kleiner als er und blasser als ein
+    // Schatten am Boden. Modelle werfen ihre echten Schatten aus beiden Seiten ihrer Flächen (sonst hohl)
+    if (webgl) {
+      await render(page);
+      const shade = await game.evaluate((node) => {
+        type V = { x: number; y: number; z: number; clone(): V; sub(v: V): V; normalize(): V };
+        type Geo = {
+          boundingBox: { min: V; max: V } | null;
+          computeBoundingBox(): void;
+          drawRange: { count: number };
+          attributes: { position: { array: Float32Array }; color: { array: Float32Array } };
+        };
+        type Spots = { mesh: { visible: boolean; geometry: Geo } };
+        const el = node as unknown as Game & {
+          r3d: {
+            sun: { position: V; target: { position: V } };
+            bodies: Map<string, { castShadow: boolean; geometry: Geo }>;
+            airShade: Spots;
+            entity: { shadowSide: number };
+            fineSolid: { shadowSide: number };
+          };
+        };
+        const r3d = el.r3d;
+        const b = el.rides.find((r) => r.id === 'ride:ballon')!;
+        const mesh = r3d.bodies.get('ride:ballon')!;
+        mesh.geometry.computeBoundingBox();
+        const { min, max } = mesh.geometry.boundingBox!;
+        const toSun = r3d.sun.position.clone().sub(r3d.sun.target.position).normalize();
+        const slope = [-toSun.x / toSun.y, -toSun.z / toSun.y];
+        const geo = r3d.airShade.mesh.geometry;
+        const p = geo.attributes.position.array;
+        // je Schatten sechs Ecken; Mitte, Radius und Höhe des Bodens aus der ersten und dritten Ecke (links vorn, rechts hinten)
+        const spots = Array.from({ length: geo.drawRange.count / 6 }, (_, i) => {
+          const [x0, h, y0, x1, , y1] = [p[i * 18]!, p[i * 18 + 1]!, p[i * 18 + 2]!, p[i * 18 + 6]!, 0, p[i * 18 + 8]!];
+          return {
+            x: (x0 + x1) / 2,
+            y: (y0 + y1) / 2,
+            ground: h - 0.012,
+            r: (x1 - x0) / 2,
+            a: geo.attributes.color.array[i * 24 + 3]!,
+          };
+        });
+        const [cx, cy, top] = [b.x + 0.5, b.y + 0.5, b.z + (min.y + max.y) / 2];
+        const miss = (s: (typeof spots)[number]) => {
+          const lift = top - s.ground;
+          return Math.hypot(s.x - (cx + lift * slope[0]!), s.y - (cy + lift * slope[1]!));
+        };
+        const best = spots.sort((m, n) => miss(m) - miss(n))[0];
+        return {
+          casts: mesh.castShadow,
+          visible: r3d.airShade.mesh.visible,
+          miss: best ? miss(best) : Infinity,
+          away: best ? Math.hypot(best.x - cx, best.y - cy) : 0,
+          height: best ? b.z - best.ground : 0,
+          smaller: best ? best.r < Math.max(max.x - min.x, max.z - min.z) / 2 + 0.1 : false,
+          alpha: best?.a ?? 0,
+          sides: [r3d.entity.shadowSide, r3d.fineSolid.shadowSide],
+        };
+      });
+      expect(shade.height, JSON.stringify(shade)).toBeGreaterThan(1); // in der Luft (`AIR_FROM` 0,5)
+      expect(shade).toMatchObject({ casts: false, visible: true, smaller: true, sides: [2, 2] }); // 2: DoubleSide
+      expect(shade.miss).toBeLessThan(0.05); // dort, wohin die Sonne ihn wirft
+      expect(shade.away).toBeGreaterThan(1); // nicht unter ihm, sondern versetzt
+      expect(shade.alpha).toBeGreaterThan(0.3);
+      expect(shade.alpha).toBeLessThanOrEqual(0.55);
+    }
     // vorspulen bis kurz vor den Basaltkreis am Portalstein, dann die Landung Bild für Bild
     await rideFrames(page, 'ride:ballon', { max: 900, frames: false, near: out!, reach: 14 });
     const end = await rideFrames(page, 'ride:ballon', { max: 300 });
