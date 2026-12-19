@@ -49,7 +49,14 @@ if (CI) console.log(`::notice title=Zeitbudget::Kalibrierung ${calib.toFixed(0)}
  * Prüfung des Gleises auf dem Bogen über alle 900 Seeds (je Seed eine Welt mit Grotte und Bahn, im Container mit einem
  * Worker 346 s am Stück) in ihn fiel; sie liegt nun reihum in drei Dateien (`mitwachsen-line-seeds-1` bis `-3`, je 116 s
  * mit einem Worker), jede in einem eigenen Teil (7 bis 9); der Rest des alten Teils 6 ab `mitwachsen-line.test` in Teil 10
- * (zusammenhängend nach Pfad: die drei Dateien liegen mitten in ihm)
+ * (zusammenhängend nach Pfad: die drei Dateien liegen mitten in ihm). Seit 19.12.2026 achtzehn: Teil 11 (Eis ab
+ * `mitwachsen-sled-look` bis `wolken/mitwachsen-begleiter`, 76 Dateien) riss auf main zweimal seine 8 min (Tests 420 bis
+ * über 480 s auf dem Runner, vorher schon bis 418 s Jobdauer), nachdem die runden Spuren und Gleise (#197:
+ * `mitwachsen-sled-route`, `mitwachsen-grube-round`, `mitwachsen-lane`) und der Traktor in jeder Welt (#199:
+ * `mitwachsen-traktor`, `mitwachsen-traktor-seeds`) hineinfielen; im Container mit einem Worker 406 s am Stück. Er liegt
+ * nun in fünf Teilen, geschnitten an den Ordnern und im Wald vor `mitwachsen-wald*` (mit einem Worker gemessen): Eis,
+ * Fahrt und Grube 109 s, Höhle 100 s, Lava 106 s, Wald bis zum Traktor 85 s, Wald ab `mitwachsen-wald` samt Begleiter
+ * 40 s (beide zusammen in einem Teil 159 s, zu nah an der Grenze)
  */
 const DEEP_CUTS = [
   'src/scripts/games/mitwachsen-specht',
@@ -62,6 +69,10 @@ const DEEP_CUTS = [
   'src/scripts/games/worlds/bahn/mitwachsen-line-seeds-3',
   'src/scripts/games/worlds/bahn/mitwachsen-line.test',
   'src/scripts/games/worlds/eis/mitwachsen-sled-look',
+  'src/scripts/games/worlds/hoehle',
+  'src/scripts/games/worlds/lava',
+  'src/scripts/games/worlds/wald',
+  'src/scripts/games/worlds/wald/mitwachsen-wald',
   'src/scripts/games/worlds/wolken/mitwachsen-blase',
   'src/scripts/games/worlds/wolken/mitwachsen-flight',
   'src/scripts/games/worlds/wolken/mitwachsen-schafe',
@@ -110,13 +121,13 @@ class ByFolder extends BaseSequencer {
     return Promise.resolve([...files].sort((a, b) => a.moduleId.localeCompare(b.moduleId)));
   }
   /**
-   * Teile des tiefen Laufs (`--shard=k/14`, `test:deep:1` bis `test:deep:14`): zusammenhängende Stücke der nach Pfad
+   * Teile des tiefen Laufs (`--shard=k/18`, `test:deep:1` bis `test:deep:18`): zusammenhängende Stücke der nach Pfad
    * sortierten Dateien statt der Verteilung nach Hash, damit die Dateien einer Welt im selben Teil bleiben und sich ihre
    * Welten teilen. Geschnitten an `DEEP_CUTS` (Ordnergrenzen): seit 28.11.2026 zwei Teile (Teil 1 130 s, Teil 2 159 s
    * mit einem Worker), seit 29.11.2026 (#25) drei, weil Teil 2 in gates:ci 223 s von 220 s brauchte: die Wolkenwelt
    * bekommt ihren eigenen Teil; seit 30.11.2026 (#52) vier, weil die Wolkenwelt in gates:ci 214 s von 220 s brauchte (über
    * 85 %): sie liegt in zwei Teilen; seit #68 mit dem Sonnenregen (#28) im vierten statt im dritten Teil; seit
-   * 01.12.2026 (#90) sechs, seit 11.12.2026 (#147) acht, seit 13.12.2026 zehn, seit 14.12.2026 vierzehn, siehe `DEEP_CUTS`. Reißt ein Teil in gates:ci seine Grenze, einen Schnitt verschieben oder
+   * 01.12.2026 (#90) sechs, seit 11.12.2026 (#147) acht, seit 13.12.2026 zehn, seit 14.12.2026 vierzehn, seit 19.12.2026 achtzehn, siehe `DEEP_CUTS`. Reißt ein Teil in gates:ci seine Grenze, einen Schnitt verschieben oder
    * einen weiteren Teil anlegen; andere Teilungen (`--shard=k/n`) nach Anzahl
    */
   override shard(files: TestSpecification[]) {
