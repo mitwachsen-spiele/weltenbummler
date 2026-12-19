@@ -12,7 +12,7 @@ import { ROOF_LEFT, type OpenRoof } from './mitwachsen-home';
 import { TREE_HULL } from './mitwachsen-tree-look';
 import { before } from './mitwachsen-row';
 import type { Box, Deck, View2D } from './mitwachsen-view';
-import type { World } from './mitwachsen-world';
+import { surfaceOf, type World } from './mitwachsen-world';
 
 /** So deckend zeichnet 2D Laub (`see`), das einen Körper verdeckt: Er scheint deutlich durch */
 export const CROWN_SEE = 0.4;
@@ -532,4 +532,27 @@ export function seeCut(eye: V3, target: V3, p: V3, near: number = SEE.near): num
   const d = Math.hypot(...[0, 1, 2].map((i) => p[i]! - (eye[i]! + dir[i]! * t)));
   if (!(t < len - near && p[1] > target[1] - SEE.below)) return 0;
   return SEE.cut * smooth(SEE.outer, SEE.inner, d);
+}
+
+/**
+ * Boden für den Schatten eines Dings in der Luft (#210 J2), das bis zur Höhe `top` reicht: an einer Stelle (Feld-Koordinaten
+ * wie in der 3D-Ansicht) die Oberfläche (`surfaceOf`, null über dem Himmel), darüber die begehbare Ebene einer Welt
+ * (`deck`, Krone des Riesenbaums) und das Laub einer Krone unter dem Ding (Bäume des Kerns, große Kronen eines Pakets
+ * über `canopy`), in halben Ebenen von oben abgetastet. Was höher als `top` liegt, zählt nicht
+ */
+export function groundUnder(
+  world: Pick<World, 'cell'>,
+  top: number,
+  deck: Deck | null,
+  canopy?: (x: number, y: number, h: number) => boolean,
+): (x: number, y: number) => number | null {
+  return (x, y) => {
+    const [fx, fy] = [Math.floor(x), Math.floor(y)];
+    let g = surfaceOf(world.cell(fx, fy));
+    if (g === null) return null;
+    if (deck && deck.z <= top && deckHas(deck, fx, fy)) g = Math.max(g, deck.z);
+    for (let h = Math.floor(top * 2) / 2; h > g + 0.25; h -= 0.5)
+      if (treeCrownAt(world, x, y, h) || canopy?.(x, y, h)) return h;
+    return g;
+  };
 }

@@ -81,11 +81,12 @@ import { stoneOf } from './mitwachsen-waystone';
 import { waystoneBoxes } from './mitwachsen-waystone-look';
 import type { PlateTurn } from './mitwachsen-turn-3d';
 import { CAM_REST, camPose, type CamView } from './mitwachsen-camera';
-import { SEE_MORE, crossesCrown, levelTargets, seeTargets, treeCrownAt } from './mitwachsen-crowns';
+import { SEE_MORE, crossesCrown, groundUnder, levelTargets, seeTargets, treeCrownAt } from './mitwachsen-crowns';
 import { curledOf, hangAt, roostDir } from './mitwachsen-roost';
 import { workOf } from './mitwachsen-herald';
 import { composeShader, skinTexture, type Compose } from './mitwachsen-fine-3d';
-import { Contacts, placeHalos, type Contact } from './mitwachsen-fine-bodies-3d';
+import { Contacts, airDisc, airSpot, placeHalos, type Contact, type Spot } from './mitwachsen-fine-bodies-3d';
+import { sunSlope } from '../../lib/games/shade';
 import {
   chunkHalos,
   fineBox,
@@ -205,6 +206,8 @@ export class World3D {
   private fineSolid!: MeshLambertMaterial; // feine Dinge der Stücke (Deko, Bäume, Gleis, Dinge der Pakete)
   private fineCanopy!: MeshLambertMaterial; // ihr Laub: vor der Figur durchsichtig
   private contacts = new Contacts(); // weicher Fleck unter den Körpern
+  private airShade = new Contacts(airDisc); // gemalte Schatten der Dinge hoch in der Luft (#210 J2)
+  private slope: readonly [number, number] = [0, 0]; // Versatz eines Schattens am Boden je Ebene Höhe (`sunSlope`)
   private bodyHalos: (HaloAt & { id: string })[] = []; // Leuchten an Modellen (Laterne in der Hand) in diesem Bild
   private heights: ((x: number, y: number) => number | null) | null = null; // Höhen des Stücks im Bau (Boden-Schatten)
   private sheer = new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: SHEER, depthWrite: false }); // Dachplatte über der Figur (`RideBody.sheer`)
@@ -285,6 +288,11 @@ export class World3D {
     this.withFog(this.bright, { fine: true }); // Kristalle sind fein, Zeichen und Wasserfälle der Tore nicht
     this.withFog(this.fineSolid, { fine: true });
     this.withFog(this.fineCanopy, { see: true, fine: true });
+    // Echte Schatten der feinen Dinge, Wesen und Fahrzeuge aus beiden Seiten ihrer Flächen (#210 J2): Ihre Modelle sind
+    // nicht geschlossen (verdeckte Flächen fehlen), aus den Rückseiten allein (Standard von Three.js) waren die Schatten
+    // von Bäumen, Ballon und Gondel hohl oder gestreift
+    for (const m of [this.entity, this.sheer, this.dark, this.fineSolid, this.fineCanopy, this.gateSolid, this.canopy])
+      m.shadowSide = DoubleSide;
     for (const m of [this.entity, this.sheer, this.notes.material])
       composeShader(m, this.fogUniforms, this.skins, { fine: true });
     this.platforms = new Platforms3D(this.gateSolid, this.bright, () => {
@@ -292,7 +300,7 @@ export class World3D {
       this.withFog(m, {});
       return m;
     });
-    this.scene.add(this.platforms.group, this.contacts.mesh);
+    this.scene.add(this.platforms.group, this.contacts.mesh, this.airShade.mesh);
     this.houses = new GateHouses(
       (p) => this.meshes(p),
       this.platforms.plates,
@@ -352,6 +360,7 @@ export class World3D {
     this.solid.map?.dispose();
     this.skins.dispose();
     this.contacts.dispose();
+    this.airShade.dispose();
     for (const m of [this.solid, this.foliage, this.water, this.lava, this.canopy, this.entity, this.sheer, this.dark])
       m.dispose();
     this.fineSolid.dispose();
@@ -469,6 +478,7 @@ export class World3D {
     const sunAt = SUN_OFFSET.clone().applyAxisAngle(UP, this.turn?.sun ?? 0);
     const target = snapToShadowTexel(new Vector3(...look), sunAt, SHADOW_TEXEL);
     this.sun.position.copy(target).add(sunAt);
+    this.slope = sunSlope([sunAt.x, sunAt.y, sunAt.z]); // dorthin fallen die gemalten Schatten (#210 J2)
     this.sun.target.position.copy(target);
     const cloud = sc.weather.cloud;
     // Licht der Richtung: Farbe und Helligkeit der Sonne, je näher am Tor, desto mehr
@@ -857,6 +867,30 @@ export class World3D {
     return m;
   }
 
+  /** Material eines Fahrzeugkörpers; hoch in der Luft wirft er keinen echten Schatten (gemalt, #210 J2) */
+  private dress(m: Mesh, r: RideBody, casts: boolean) {
+    m.material = r.sheer ? this.sheer : this.entity;
+    m.castShadow = casts;
+  }
+
+  /**
+   * Gemalter Schatten eines Körpers hoch in der Luft (`RideBody.aloft`: Ballon, Gondel, Glitzi im Flug; #210 J2): wohin
+   * die Sonne ihn wirft, auf Boden, Krone oder Ebene unter ihm (`groundUnder`), kleiner und weicher, je höher er ist
+   * (`airSpot`). Null, solange er tief fliegt (dann wirft er den echten Schatten), und über unerkundetem Boden
+   */
+  private airShadow(r: RideBody, model: Model, sc: Scene): Spot | null {
+    const world = this.world;
+    if (!r.aloft || !world) return null;
+    if (!model.geo.boundingBox) model.geo.computeBoundingBox();
+    const { min, max } = model.geo.boundingBox!;
+    const half = Math.max(max.x - min.x, max.z - min.z) / 2;
+    const canopy = (x: number, y: number, h: number) => this.views.canopy(sc.realm, world, x, y, h);
+    const ground = groundUnder(world, r.z, this.views.deck(sc.realm, world), canopy);
+    const body = { x: r.x + 0.5, y: r.y + 0.5, z: r.z, mid: (min.y + max.y) / 2, half };
+    const spot = airSpot(body, this.slope, ground);
+    return spot && this.explored(Math.floor(spot.x), Math.floor(spot.y)) ? spot : null;
+  }
+
   /** Modell in der Ruhehaltung (die Fledermaus kopfüber im Bogen) */
   private roostModel(species: string, sp: (typeof SPECIES)[keyof typeof SPECIES]): Model {
     return this.model(`${species}-roost`, sp.roost ?? [], sp.scale);
@@ -938,12 +972,17 @@ export class World3D {
       else if (a.solo && sp.solo) place(a.id, this.model(`${a.species}-solo`, sp.solo, sp.scale), sp.scale, a.dir);
       else place(a.id, this.model(a.species, sp.parts, sp.scale), sp.scale, a.dir);
     }
+    const airs: (Spot | null)[] = [];
     for (const r of sc.rides)
       if (this.shown(r)) {
-        place(r.id, this.model(r.key, r.parts), 1, r.dir, r, footOf(r), undefined, r);
-        this.bodies.get(r.id)!.material = r.sheer ? this.sheer : this.entity;
+        const model = this.model(r.key, r.parts);
+        const air = this.airShadow(r, model, sc);
+        place(r.id, model, 1, r.dir, r, air ? 0 : footOf(r), undefined, r);
+        this.dress(this.bodies.get(r.id)!, r, !air);
+        airs.push(air);
       }
-    this.contacts.update(contacts, sc.reduced);
+    this.contacts.update(contacts, sc.reduced, this.slope);
+    this.airShade.fill(airs.filter((a) => a !== null));
     for (const [id, m] of this.bodies)
       if (!seen.has(id)) {
         this.scene.remove(m);

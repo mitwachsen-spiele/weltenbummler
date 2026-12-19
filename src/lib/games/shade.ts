@@ -99,6 +99,74 @@ export function contactFall(r: number): number {
   return t < CONTACT_KNEE ? 1 - (1 - CONTACT_MID) * (t / CONTACT_KNEE) : (CONTACT_MID * (1 - t)) / (1 - CONTACT_KNEE);
 }
 
+// ---------- Schatten von Dingen in der Luft (#210 J2) ----------
+
+/**
+ * Versatz eines Schattens am Boden je Ebene Höhe (x, y in Feldern), wenn die Sonne in Richtung `toSun` steht (x, Höhe,
+ * y wie in der 3D-Ansicht, vom Ziel zur Sonne): Der Schatten liegt der Sonne gegenüber, umso weiter, je höher das Ding
+ */
+export function sunSlope(toSun: readonly [number, number, number]): [number, number] {
+  const up = Math.max(1e-6, toSun[1]);
+  return [-toSun[0] / up, -toSun[2] / up];
+}
+
+/** Ein geworfener Schatten: Mitte am Boden (x, y), Höhe des Bodens dort `z`, Höhe des Punkts über diesem Boden `lift` */
+export type CastSpot = { x: number; y: number; z: number; lift: number };
+
+/**
+ * Wo die Sonne den Schatten des Punkts (x, y, Höhe z) hinwirft: auf den Boden `groundAt` (Höhe der Oberfläche an einer
+ * Stelle, null über dem Himmel), um die Höhe darüber in Sonnenrichtung versetzt (`sunSlope`). Ist der Boden an der
+ * versetzten Stelle anders hoch (Hang, Krone, Stein), wird von dort aus noch einmal gemessen (höchstens `tries` Mal).
+ * Null, wo kein Boden ist: Über dem Himmel liegt kein Schatten
+ */
+export function castSpot(
+  at: { x: number; y: number; z: number },
+  slope: readonly [number, number],
+  groundAt: (x: number, y: number) => number | null,
+  tries = 3,
+): CastSpot | null {
+  let g = groundAt(at.x, at.y);
+  if (g === null) return null;
+  g = Math.min(g, at.z);
+  let spot: CastSpot = { x: at.x, y: at.y, z: g, lift: at.z - g };
+  for (let i = 0; i < tries; i++) {
+    const lift = at.z - g;
+    const [x, y] = [at.x + lift * slope[0], at.y + lift * slope[1]];
+    const n = groundAt(x, y);
+    if (n === null) return null;
+    spot = { x, y, z: Math.min(n, at.z), lift: at.z - Math.min(n, at.z) };
+    if (Math.abs(spot.z - g) < 1e-6) break;
+    g = spot.z;
+  }
+  return spot;
+}
+
+/** Ab so viel über dem Boden (Ebenen) wirft ein Ding in der Luft (`RideBody.aloft`) einen gemalten Schatten statt des echten */
+export const AIR_FROM = 0.5;
+/** Ab dieser Höhe über dem Boden (Ebenen) ist der gemalte Schatten am kleinsten und blassesten */
+export const AIR_FULL = 8;
+/** Kleinere Dinge (halbe Breite in Feldern) werfen in der Luft keinen gemalten Schatten (Funken, Tropfen, Blätter) */
+export const AIR_MIN = 0.18;
+const airT = (lift: number) => Math.max(0, Math.min(1, (lift - AIR_FROM) / (AIR_FULL - AIR_FROM)));
+/**
+ * Radius des gemalten Schattens eines Dings mit halber Breite `half` in der Höhe `lift`: knapp so groß wie das Ding, je
+ * höher, desto kleiner (bis 75 %); der weiche Rand (`airFall`) lässt ihn noch kleiner wirken
+ */
+export const airRadius = (half: number, lift: number): number => half * (1.15 - 0.4 * airT(lift));
+/**
+ * Deckkraft in der Mitte: blasser, je höher (von 0,55 bis 0,35). Kräftiger als der Fleck unter einem Körper (0,32), weil er
+ * weicher ausläuft und frei auf dem Boden liegt; so dunkel wie ein echter Schatten nur in der Mitte
+ */
+export const airAlpha = (lift: number): number => 0.55 - 0.2 * airT(lift);
+/** Bis hierhin (Anteil des Radius) bleibt der gemalte Schatten voll, dann läuft er weich (smoothstep) auf 0 aus */
+export const AIR_KNEE = 0.35;
+/** Deckkraft über den Radius (0 Mitte … 1 Rand) als Anteil der Mitte: weicher als der Fleck unter einem Körper */
+export function airFall(r: number): number {
+  if (r >= 1) return 0;
+  const t = Math.max(0, (r - AIR_KNEE) / (1 - AIR_KNEE));
+  return 1 - t * t * (3 - 2 * t);
+}
+
 // ---------- Weicher Schatten am Boden neben Höherem ----------
 
 /** Um so viel muss ein Nachbar höher sein (Block oder stehendes Ding), damit am Boden ein Schatten liegt */

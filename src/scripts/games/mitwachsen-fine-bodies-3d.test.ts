@@ -1,6 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { contactAlpha, contactFall, contactRadius } from '../../lib/games/shade';
-import { CONTACT_LIFT, Contacts, contactQuads, placeHalos, softDisc } from './mitwachsen-fine-bodies-3d';
+import {
+  AIR_FROM,
+  airAlpha,
+  airFall,
+  airRadius,
+  contactAlpha,
+  contactFall,
+  contactRadius,
+  sunSlope,
+} from '../../lib/games/shade';
+import {
+  CONTACT_LIFT,
+  Contacts,
+  airDisc,
+  airSpot,
+  contactQuads,
+  contactSpots,
+  placeHalos,
+  softDisc,
+} from './mitwachsen-fine-bodies-3d';
 
 describe('Weicher Fleck unter Körpern in 3D', () => {
   it('ist ein weicher Kreis: Mitte voll, außen 0, über den Radius wie in 2D', () => {
@@ -51,6 +69,66 @@ describe('Weicher Fleck unter Körpern in 3D', () => {
       true,
     );
     expect(geo.drawRange.count).toBe(96 * 6); // höchstens 96 Körper
+    c.dispose();
+  });
+});
+
+// Gemalte Schatten liegen dort, wo die Sonne sie hinwirft (#210 J2)
+describe('Gemalte Schatten in Sonnenrichtung', () => {
+  const slope = sunSlope([-9, 22, 7]);
+
+  it('der Fleck unter einem Körper rückt beim Hüpfen um die Sprunghöhe in Sonnenrichtung, am Boden liegt er darunter', () => {
+    const [stand, hop] = contactSpots(
+      [
+        { x: 2.5, y: 3.5, z: 1, hop: 0, foot: 0.3 },
+        { x: 2.5, y: 3.5, z: 1, hop: 0.4, foot: 0.3 },
+      ],
+      false,
+      slope,
+    );
+    expect(stand).toMatchObject({ x: 2.5, y: 3.5, z: 1 });
+    expect(hop!.x).toBeCloseTo(2.5 + 0.4 * slope[0]);
+    expect(hop!.y).toBeCloseTo(3.5 + 0.4 * slope[1]);
+    expect(hop!.z).toBe(1); // auf dem Boden, nicht in der Luft
+    // ohne Sonne (bisherige Aufrufe) genau darunter
+    expect(contactSpots([{ x: 1, y: 1, z: 1, hop: 0.4, foot: 0.3 }], false)[0]).toMatchObject({ x: 1, y: 1 });
+  });
+
+  it('ein Ding hoch in der Luft: Schatten versetzt auf den Boden, wo die Sonne die Mitte seiner Höhe hinwirft', () => {
+    const ballon = { x: 10.5, y: 4.5, z: 7, mid: 1.2, half: 0.6 };
+    const s = airSpot(ballon, slope, () => 2)!;
+    const lift = 7 + 1.2 - 2;
+    expect(s.z).toBe(2);
+    expect(s.x).toBeCloseTo(10.5 + lift * slope[0]);
+    expect(s.y).toBeCloseTo(4.5 + lift * slope[1]);
+    // kleiner als das Ding und blasser als ein Schatten am Boden, je höher, desto mehr
+    expect(s.r).toBeCloseTo(airRadius(0.6, 5));
+    expect(s.a).toBeCloseTo(airAlpha(5));
+    const higher = airSpot({ ...ballon, z: 10 }, slope, () => 2)!;
+    expect(higher.r).toBeLessThan(s.r);
+    expect(higher.a).toBeLessThan(s.a);
+    expect(Math.hypot(higher.x - 10.5, higher.y - 4.5)).toBeGreaterThan(Math.hypot(s.x - 10.5, s.y - 4.5));
+  });
+
+  it('kein gemalter Schatten, solange es tief fliegt (dann wirft es den echten), über dem Himmel und für kleine Dinge', () => {
+    const near = { x: 0.5, y: 0.5, z: 2 + AIR_FROM, mid: 1, half: 0.6 };
+    expect(airSpot(near, slope, () => 2)).toBeNull();
+    expect(airSpot({ ...near, z: 2 + AIR_FROM + 0.1 }, slope, () => 2)).not.toBeNull();
+    expect(airSpot({ ...near, z: 6 }, slope, () => null)).toBeNull();
+    expect(airSpot({ ...near, z: 6, half: 0.1 }, slope, () => 2)).toBeNull();
+  });
+
+  it('weicher Verlauf ohne Knick (`airFall`) im eigenen Netz', () => {
+    const n = 32;
+    const d = airDisc(n);
+    const alpha = (x: number) => d[(15 * n + x) * 4 + 3]! / 255;
+    expect(alpha(15)).toBeGreaterThan(0.95);
+    expect(alpha(0)).toBeLessThan(0.02);
+    expect(alpha(26)).toBeCloseTo(airFall(Math.hypot(26.5 / n - 0.5, 15.5 / n - 0.5) * 2), 2);
+    const c = new Contacts(airDisc);
+    c.fill([{ x: 3, y: 4, z: 2, r: 0.5, a: 0.4 }]);
+    expect(c.mesh.geometry.drawRange.count).toBe(6);
+    expect(c.mesh.castShadow).toBe(false);
     c.dispose();
   });
 });
