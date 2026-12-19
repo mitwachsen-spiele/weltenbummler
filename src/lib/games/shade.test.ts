@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AIR_FROM,
+  AIR_FULL,
+  AIR_KNEE,
+  AIR_SOLO,
+  CAST_STEP,
   CONTACT_KNEE,
   CONTACT_MID,
   EDGE_AO,
@@ -7,6 +12,12 @@ import {
   HALO_LIMIT,
   MARK_FRINGE,
   MARK_RAMP,
+  airAlpha,
+  airFade,
+  airFall,
+  airRadius,
+  airTone,
+  castSpot,
   contactAlpha,
   contactFall,
   contactRadius,
@@ -23,6 +34,7 @@ import {
   markMask,
   softAxis,
   softMark,
+  sunSlope,
   vertexShade,
   type HaloCand,
 } from './shade';
@@ -277,5 +289,101 @@ describe('Weiche Ränder flacher Marken', () => {
       expect(outer).toBeCloseTo(alpha * MARK_FRINGE, 9);
       expect(1 - (1 - outer) * (1 - inner)).toBeCloseTo(alpha, 9);
     }
+  });
+});
+
+// Schatten von Dingen in der Luft (#210 J2): Die Sonne wirft ihn versetzt, kleiner und weicher, je höher das Ding ist
+describe('Schatten in Sonnenrichtung', () => {
+  // Sonne der 3D-Ansicht in Ruhe: links oben vorn (SUN_OFFSET in mitwachsen-3d.ts)
+  const SUN = [-9, 22, 7] as const;
+
+  it('fällt der Sonne gegenüber, je Ebene Höhe um das Verhältnis von Breite zu Höhe der Sonne', () => {
+    const [sx, sy] = sunSlope(SUN);
+    expect(sx).toBeCloseTo(9 / 22);
+    expect(sy).toBeCloseTo(-7 / 22);
+    // Sonne links (−x) und vorn (+y): Schatten nach rechts und hinten; senkrecht von oben: kein Versatz
+    expect(sx).toBeGreaterThan(0);
+    expect(sy).toBeLessThan(0);
+    expect(sunSlope([0, 5, 0])).toEqual([-0, -0]);
+  });
+
+  it('liegt auf flachem Boden um die Höhe mal Versatz neben dem Ding, auf dem Boden', () => {
+    const slope = sunSlope(SUN);
+    const flat = () => 2;
+    const s = castSpot({ x: 10.5, y: 4.5, z: 7 }, slope, flat)!;
+    expect(s.z).toBe(2);
+    expect(s.lift).toBe(5);
+    expect(s.x).toBeCloseTo(10.5 + 5 * slope[0]);
+    expect(s.y).toBeCloseTo(4.5 + 5 * slope[1]);
+    // am Boden: genau darunter
+    expect(castSpot({ x: 1, y: 1, z: 2 }, slope, flat)).toEqual({ x: 1, y: 1, z: 2, lift: 0 });
+  });
+
+  it('trifft einen höheren Boden an der versetzten Stelle früher (Hang, Krone) und nie über dem Ding', () => {
+    const slope = sunSlope(SUN);
+    // rechts von x = 12 liegt alles zwei Ebenen höher (ein Hügel)
+    const step = (x: number) => (x >= 12 ? 4 : 2);
+    const s = castSpot({ x: 10.5, y: 4.5, z: 8 }, slope, step)!;
+    expect(s.z).toBe(4);
+    expect(s.x).toBeCloseTo(10.5 + 4 * slope[0]); // nur vier Ebenen über diesem Boden
+    expect(s.x).toBeGreaterThanOrEqual(12);
+    // die Stelle passt zu ihrem Boden: Höhe darüber mal Versatz
+    expect(Math.hypot(s.x - 10.5, s.y - 4.5)).toBeCloseTo(s.lift * Math.hypot(...slope));
+    // eine Wand im Weg (sechs Ebenen höher ab x = 11): auf ihrer Kante, nicht davor in der Luft
+    const wall = castSpot({ x: 10.5, y: 4.5, z: 8 }, slope, (x) => (x >= 11 ? 7 : 1))!;
+    expect(wall.z).toBe(7);
+    expect(wall.x).toBeGreaterThanOrEqual(11);
+    expect(wall.x).toBeLessThan(11 + CAST_STEP * slope[0] + 1e-9);
+    // ein Dach über dem Ding zählt nicht als Boden darunter
+    expect(castSpot({ x: 0, y: 0, z: 3 }, slope, () => 9)!.z).toBe(3);
+  });
+
+  it('fällt ins Laub einer Krone, durch die der Strahl geht, sonst auf den Boden', () => {
+    const slope = sunSlope(SUN);
+    const leaves = (x: number, _y: number, h: number) => x >= 12 && x < 13 && h > 3 && h < 5;
+    const s = castSpot({ x: 10.5, y: 4.5, z: 8 }, slope, () => 1, leaves)!;
+    expect(s.z).toBeGreaterThan(3);
+    expect(s.z).toBeLessThan(5);
+    expect(s.x).toBeCloseTo(10.5 + s.lift * slope[0]);
+    // senkrecht darunter (ohne Versatz) liegt kein Laub: der Boden
+    expect(castSpot({ x: 10.5, y: 4.5, z: 8 }, [0, 0], () => 1, leaves)!.z).toBe(1);
+  });
+
+  it('fehlt über dem Himmel (Wolkenwelt): dort liegt kein Schatten', () => {
+    const slope = sunSlope(SUN);
+    expect(castSpot({ x: 0, y: 0, z: 5 }, slope, () => null)).toBeNull();
+    expect(castSpot({ x: 0, y: 0, z: 5 }, slope, (x) => (x < 1 ? 1 : null))).toBeNull();
+  });
+
+  it('blendet über die Höhe stufenlos ein: unter `AIR_FROM` nichts, ab `AIR_SOLO` voll, dazwischen ohne Sprung', () => {
+    expect(AIR_FROM).toBeLessThan(AIR_SOLO);
+    expect(airFade(0)).toBe(0);
+    expect(airFade(AIR_FROM)).toBe(0);
+    expect(airFade(AIR_SOLO)).toBe(1);
+    expect(airFade(AIR_FULL)).toBe(1);
+    let last = 0;
+    for (let lift = 0; lift <= 3; lift += 0.01) {
+      const a = airAlpha(lift);
+      expect(Math.abs(a - last)).toBeLessThan(0.02); // je hundertstel Ebene kaum mehr als ein Hauch: kein Sprung
+      last = a;
+    }
+  });
+
+  it('wird kleiner und blasser, je höher das Ding ist, und läuft weich aus', () => {
+    expect(airRadius(0.6, AIR_SOLO)).toBeCloseTo(0.6 * 1.4);
+    expect(airRadius(0.6, AIR_FROM)).toBeCloseTo(airRadius(0.6, AIR_SOLO)); // beim Einblenden so groß wie beim Abheben
+    expect(airRadius(0.6, 4)).toBeLessThan(airRadius(0.6, AIR_SOLO));
+    expect(airRadius(0.6, AIR_FULL)).toBeCloseTo(0.6 * 1.05);
+    expect(airRadius(0.6, 40)).toBeCloseTo(airRadius(0.6, AIR_FULL)); // nicht kleiner als ganz oben
+    expect(airAlpha(AIR_SOLO)).toBeCloseTo(0.6);
+    expect(airAlpha(4)).toBeLessThan(airAlpha(AIR_SOLO));
+    expect(airAlpha(AIR_FULL)).toBeCloseTo(0.45); // auch ganz oben deutlich zu sehen
+    expect(airTone(AIR_FULL)).toBeCloseTo(0.45);
+    expect(airFall(0)).toBe(1);
+    expect(airFall(AIR_KNEE)).toBe(1);
+    expect(airFall(1)).toBe(0);
+    // weicher als der Fleck unter einem Körper: kein Knick, außen sanft
+    for (let r = AIR_KNEE; r < 0.99; r += 0.05) expect(airFall(r + 0.05)).toBeLessThanOrEqual(airFall(r));
+    expect(airFall(0.95)).toBeLessThan(0.02);
   });
 });

@@ -46,7 +46,9 @@
   - [ ] aus J1: Browser-Test je Fahrt wie der des Zugs (heute nur der Guard)
   - [ ] aus J1: Glitzis senkrechter Aufstieg geht ohne Übergang in den Flug über, nicht als Ruck gemessen
   - [ ] J1 am Gerät ansehen: Einfahrt in Bahnhof Fledermaus und Bahnhof Bär
-  - [ ] J2 Schatten
+  - [x] J2 Schatten passen, im echten Spiel nachgestellt (3D, Bildschirmfotos vorher und nachher): die echten Schatten von Bäumen, Riesenbaum, Ballon, Gondel, Figur und Tieren waren hohl oder gestreift (Three.js wirft nur aus den Rückseiten, die Modelle sind nicht geschlossen), jetzt aus beiden Seiten (`shadowSide`); Dinge hoch in der Luft (`aloft`) werfen einen gemalten, weichen Schatten in Sonnenrichtung, kleiner und blasser, je höher (`castSpot`, `airSpot`); Bildzeit mit Software-WebGL +2 bis +5 % (`docs/games/waldwelt.md`, Aufgabe J2)
+  - [ ] aus J2: am Gerät ansehen (Tablet): Schatten von Bäumen, Ballon, Gondel, Glitzi, Figur unter Kronen; Bildzeit auf echter GPU
+  - [x] aus J2 (Review): Figur, Tiere und Fahrzeuge empfangen Schatten; der gemalte Schatten blendet beim Abheben stufenlos ein (0,3 bis 1 Ebene); Dinge auf einem Feld zählen als Boden (`ThingTops`); Farbe linear (vorher hellte er dunklen Boden auf); im Browser-Test im Bild sichtbar dunkler
 - [ ] Offen aus #175, gesammelt in #189 (Frage an den Vater aus D6, Rest am Gerät ansehen):
   - [x] aus D2 (erledigt mit #197 H2, alle 43 jetzt ab 2,79): In 43 von 888 Seeds mit Gleis passt die Trasse nur mit engem Bogen (0,34–0,35 Felder, in 7 davon nur in der Grotte; Liste in `docs/games/waldwelt.md`, Aufgabe D2, Durchsicht). Dort dreht der Zug je Bild bis 0,28 (Guard-Grenze 0,12, der Guard prüft nur Seeds 1–20 und die Regressions-Seeds). Ein tieferes Langsamer nur dort (ausprobiert) brachte 0,13–0,16 und machte die Fahrten dort 10–25 s länger; besser wäre eine Trasse mit weiterem Bogen in diesen Seeds
   - [ ] aus D3: in 6 von 300 Seeds zwei Tore hintereinander an einem Ende (je mit eigenem Tor im Bild, vorher 26 Seeds mit unsichtbarem zweiten Feld)

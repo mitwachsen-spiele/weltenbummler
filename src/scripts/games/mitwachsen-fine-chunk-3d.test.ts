@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { cornerShade } from '../../lib/games/shade';
 import type { Cell } from './mitwachsen-cell';
 import {
+  THING_MIN,
   TINY,
+  ThingTops,
   chunkHalos,
   fineBox,
   fineBoxes,
@@ -82,5 +84,36 @@ describe('Weicher Schatten am Boden in 3D', () => {
     expect(groundCorners(at, 2, 1)).toEqual([c.x0y1, c.x1y1, c.x1y0, c.x0y0]);
     expect(c.x0y0).toBeLessThan(1);
     expect(c.x0y1).toBeLessThan(1);
+  });
+});
+
+// Oberseiten der Dinge für die gemalten Schatten der Dinge in der Luft (#210 J2)
+describe('Oberseiten der Dinge eines Stücks', () => {
+  const block: Box = [4, 4, 1, 1, 1, 1, '#888888', '#888888'];
+  const bush: Box = [6.04, 4.1, 1, 0.92, 0.8, 0.55, '#4f9a3c', '#4f9a3c', 'see'];
+  const post: Box = [8.42, 4.42, 1, 0.16, 0.16, 2.4, '#7a5432', '#7a5432'];
+  const blades: Box = [9, 4, 1, 1, 1, 0.3, '#4f9a3c', '#4f9a3c', 'sway'];
+  const wide: Box = [10.5, 4, 2, 2, 1, 0.5, '#7a5432', '#7a5432']; // über zwei Felder
+
+  it('je Stelle die höchste Oberkante dessen, was dort steht; Laub zählt, Pfosten, Gräser und Leeres nicht', () => {
+    const tops = new ThingTops();
+    for (const b of [block, bush, post, blades, wide]) tops.add(b);
+    expect(tops.at(4.5, 4.5)).toBe(2);
+    expect(tops.at(6.5, 4.5)).toBeCloseTo(1.55);
+    expect(tops.at(6.02, 4.5)).toBeNull(); // neben dem Busch im selben Feld
+    expect(tops.at(8.5, 4.5)).toBeNull(); // schmaler als `THING_MIN`
+    expect(post[3]).toBeLessThan(THING_MIN);
+    expect(tops.at(9.5, 4.5)).toBeNull();
+    expect(tops.at(11.5, 4.5)).toBe(2.5);
+    expect(tops.at(12.2, 4.5)).toBe(2.5); // im zweiten Feld
+    expect(tops.at(4.5, 4.5, 1.5)).toBeNull(); // höher als erlaubt
+    expect(tops.at(20.5, 4.5)).toBeNull();
+  });
+
+  it('kommt beim Bau mit: jedes Ding über `fineBoxes` steht in den Oberseiten seines Stücks', () => {
+    const s = fineSinks();
+    fineBoxes(s, [block, rivet]);
+    expect(s.tops.at(4.5, 4.5)).toBe(2);
+    expect(s.solid.empty).toBe(false);
   });
 });

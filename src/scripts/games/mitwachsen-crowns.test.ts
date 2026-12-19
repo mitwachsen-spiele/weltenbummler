@@ -20,6 +20,8 @@ import {
   deckCovers,
   deckHas,
   footprint,
+  groundUnder,
+  leavesAt,
   ghostless,
   levelSeen,
   levelTargets,
@@ -371,5 +373,55 @@ describe('Höhencheck: zwei Ebenen', () => {
     expect(n).toBeGreaterThan(3000);
     expect(hits).toBeGreaterThan(500);
     expect(n - hits).toBeGreaterThan(500);
+  });
+});
+
+// Boden für den gemalten Schatten eines Dings in der Luft (#210 J2)
+describe('Boden unter einem Ding in der Luft', () => {
+  const tree = { deco: 'tree', tree: 'oak', h: 1, ground: 'grass' };
+  const cell = (x: number, y: number) =>
+    x === 3 && y === 3
+      ? tree
+      : x >= 20
+        ? { h: 0, ground: 'sky' }
+        : x === 10
+          ? { h: 0, ground: 'water' }
+          : { h: 1, ground: 'grass' };
+  const world = { cell } as never;
+
+  it('Oberfläche des Felds, Wasser auf seiner Höhe im Bild, kein Boden über dem Himmel', () => {
+    const at = groundUnder(world, 9, null);
+    expect(at(6.5, 6.5)).toBe(1);
+    expect(at(10.5, 6.5)).toBe(0.8); // WATER_TOP
+    expect(at(21.5, 6.5)).toBeNull();
+  });
+
+  it('Laub einer Krone: in ihrer Hülle und in großen Kronen eines Pakets, sonst nicht', () => {
+    const leaves = leavesAt(world);
+    expect(leaves(3.5, 3.5, 2.5)).toBe(true);
+    expect(leaves(3.5, 3.5, 1 + TREE_HULL.oak.z + 0.1)).toBe(false);
+    expect(leaves(6.5, 3.5, 2.5)).toBe(false);
+    const big = leavesAt(world, (x, _y, h) => x > 12 && x < 13 && h < 4.2);
+    expect(big(12.5, 1.5, 4)).toBe(true);
+    expect(big(12.5, 1.5, 4.5)).toBe(false);
+  });
+
+  it('die Ebene einer Welt (Krone des Riesenbaums), nur unter dem Ding und über ihren Feldern', () => {
+    const deck = { z: 6, cells: [[7, 7]] as const };
+    expect(groundUnder(world, 9, deck)(7.5, 7.5)).toBe(6);
+    expect(groundUnder(world, 9, deck)(8.5, 7.5)).toBe(1);
+    expect(groundUnder(world, 5, deck)(7.5, 7.5)).toBe(1); // unter der Ebene
+  });
+
+  it('die Oberseite dessen, was auf dem Feld steht (Block, Busch, Stamm), nicht höher als das Ding', () => {
+    const things = (x: number, y: number, below: number) => {
+      const top = x >= 5.2 && x <= 5.8 && y >= 5 && y < 6 ? 2.2 : x >= 6 && x < 7 && y >= 5 && y < 6 ? 6.5 : null;
+      return top !== null && top <= below ? top : null;
+    };
+    const at = groundUnder(world, 5, null, things);
+    expect(at(5.5, 5.5)).toBe(2.2); // auf dem Block
+    expect(at(5.1, 5.5)).toBe(1); // daneben auf dem Boden (dasselbe Feld)
+    expect(at(6.5, 5.5)).toBe(1); // höher als das Ding: zählt nicht (Arm eines Masts über der Gondel)
+    expect(groundUnder(world, 9, null, things)(21.5, 5.5)).toBeNull(); // über dem Himmel bleibt nichts
   });
 });
