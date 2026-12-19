@@ -318,8 +318,9 @@ export type SmoothFrame = { x: number; y: number; phase: string | null; pos: num
 /**
  * Test-Uhr wie ein Tablet mit 60 Hz (#210 J1): je Bild 1/60 s, Takte alle 100 ms, jeder dritte ein Bild zu spät (wie in
  * Chromium gemessen, src/lib/games/glide-clock.ts), und je Bild die Lage des Körpers `id` (so, wie die Seite ihn
- * zeichnet), bis die Fahrt vorbei ist oder `max` Bilder. Vor jedem Takt wartet sie wie `ticks` auf Welt-Pakete. In 3D
- * vorher `drawEvery`, sonst zeichnet Software-WebGL jedes Bild (die Lage der Körper rechnet das Bild trotzdem)
+ * zeichnet), bis die Fahrt vorbei ist oder `max` Bilder. Vor jedem Takt wartet sie wie `ticks` auf Welt-Pakete. Vorher
+ * `drawEvery`, sonst zeichnet die Seite jedes Bild (Software-WebGL oder Canvas; die Lage der Körper rechnet das Bild
+ * trotzdem)
  */
 export const smoothFrames = (page: Page, id: string, max: number) =>
   page.locator('larmic-mitwachsen').evaluate(
@@ -396,15 +397,26 @@ export const liveFrames = (page: Page, id: string, maxMs: number) =>
  * der Pipeline je Bild 80–150 ms, auch in kleinem Fenster (die Ecken der Welt und die Schattenkarte kosten), und die
  * Seite holt das beim nächsten Aufruf nach. Kamera, Drehung, Sonne, Schattenziel und Regeln laufen in jedem Bild weiter,
  * es fällt nur der letzte Aufruf weg (`renderer.render` am Ende von `render` in mitwachsen-3d.ts); Bilder in ein Ziel
- * (Postkarte) bleiben. Für Tests, die viele Bilder abspielen und den Zustand prüfen, nicht die Pixel
+ * (Postkarte) bleiben. Für Tests, die viele Bilder abspielen und den Zustand prüfen, nicht die Pixel.
+ * 2D (ohne WebGL, Projekt `game`): ebenso nur jedes `n`-te Bild zeichnen (`Renderer.draw` in mitwachsen-render.ts, die
+ * ganze Szene im Canvas, in der Pipeline 25–30 ms je Bild); Lage der Körper, Fahrt, Gleiten und Regeln rechnet `frame`
+ * vorher in jedem Bild (#210, Einfahrt im Bild: rund 960 Bilder, jedes gezeichnet 27–31 s von 30 s Frist)
  */
 export const drawEvery = (page: Page, n: number) =>
   page.locator('larmic-mitwachsen').evaluate((node, every) => {
     type Draw = (...args: unknown[]) => void;
     type Renderer = { render: Draw; getRenderTarget(): unknown; mwDraw?: Draw };
-    const r = (node as unknown as { gl3d: { renderer: Renderer } }).gl3d.renderer;
-    const draw = (r.mwDraw ??= r.render.bind(r));
+    type Flat = { draw: Draw; mwDraw?: Draw };
+    const el = node as unknown as { gl3d?: { renderer: Renderer }; renderer: Flat };
     let i = 0;
+    if (!el.gl3d) {
+      const flat = el.renderer;
+      const paint = (flat.mwDraw ??= flat.draw.bind(flat));
+      flat.draw = every === 1 ? paint : (...args) => void (i++ % every === 0 && paint(...args));
+      return;
+    }
+    const r = el.gl3d.renderer;
+    const draw = (r.mwDraw ??= r.render.bind(r));
     r.render =
       every === 1
         ? draw
