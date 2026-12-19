@@ -331,7 +331,7 @@ describe('Fahren mit der Höhlenbahn: Regeln (Fahr-Engine mit dem Zug)', () => {
     const p = s.ride!.pos;
     const shoo = play(s, W1, [TICK]);
     // vorher: Halt mit vollem Tempo direkt davor, 1 s stehen, mit vollem Tempo wieder an (Stück für Stück)
-    expect(rides(shoo.events).map((e) => [e.what, e.who])).toEqual([['shoo', 'lichtung:hase']]);
+    expect(rides(shoo.events).map((e) => [e.what, e.who, e.early])).toEqual([['shoo', 'lichtung:hase', true]]); // früh: ohne Ton
     const moved = shoo.s.animals[0]!;
     expect(r1.on.has(keyOf([moved.x, moved.y]))).toBe(false);
     expect(shoo.s.ride!.phase).toBe('go');
@@ -363,9 +363,10 @@ describe('Fahren mit der Höhlenbahn: Regeln (Fahr-Engine mit dem Zug)', () => {
     expect(s.ride!.phase).toBe('stop');
     expect(rides(events, 'stop').map((e) => e.who)).toEqual(['lichtung:hase']);
     expect(trainScores(rides(events, 'stop')[0]!).length).toBe(2); // zweimal freundlich tuten
-    // sanft: je Takt höchstens so viel langsamer, wie das sanfte Ankommen bremst; zuletzt kriecht es heran
+    // sanft: je Takt höchstens so viel langsamer, wie das sanfte Ankommen bremst; gleichmäßig bis heran (`even`, ohne
+    // Kriechen), zuletzt langsamer als halb so schnell
     const full = Math.max(...steps);
-    expect(steps.at(-2)!).toBeLessThan(full / 3);
+    expect(steps.at(-2)!).toBeLessThan(full / 2);
     for (let k = 1; k < steps.length - 1; k++) expect(steps[k - 1]! - steps[k]!).toBeLessThan(full / 3);
     // nie hindurch: die Felder vor ihm frei
     expect(s.ride!.pos).toBeLessThanOrEqual(at0 - AHEAD + 1e-9);

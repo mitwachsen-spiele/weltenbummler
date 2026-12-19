@@ -71,7 +71,6 @@ import {
 } from '../../mitwachsen-rider';
 import { canStep, type World } from '../../mitwachsen-world';
 import {
-  AHEAD,
   EPS,
   WARN,
   ahead,
@@ -80,8 +79,10 @@ import {
   ev,
   groundSpot,
   hop,
+  hopEarly,
   reachOf,
   still,
+  wallOf,
   type Ctx,
 } from './mitwachsen-ride-core';
 import { clearLanding, coast, emptyMove, getOff, heldOff, landing, tapOff } from './mitwachsen-ride-off';
@@ -366,36 +367,21 @@ const stopEase = (c: Ctx, ride: Ride) => easeOf(c, ride) ?? STOP_EASE;
 
 /**
  * Bis zu welchem Feld (Fortschritt) es nach Tieren auf der Strecke schaut (#210 J1): über die Felder, die frei sein
- * müssen (`reachOf`), hinaus so weit, wie es zum sanften Bremsen braucht (`stopEase`) und noch ein Takt. Dort hüpft
- * jedes Tier gleich beiseite, so muss es nie mitten auf der Fahrt halten; nur eines, das nicht beiseite kann, bremst
- * es sanft (`wallOf`)
+ * müssen (`reachOf`), hinaus so weit, wie es zum sanften Bremsen braucht (`stopEase`), und noch ein Takt
  */
 const lookOf = (c: Ctx, ride: Ride) =>
   Math.min(c.r.path.length - 1, reachOf(c, ride) + Math.ceil(stopEase(c, ride) + ride.speed + EPS));
-
-/**
- * Vor einem Tier auf der Strecke weiter vorn, das nicht beiseite konnte (#210 J1): Fortschritt, an dem es sanft zum
- * Stehen kommen soll, die Felder davor frei (`RideRoute.ahead`); ein Tier auf den Feldern der Wagen am Ziel zählt
- * wie das letzte Feld. Undefined: keines
- */
-function wallOf(c: Ctx, s: Rider, ride: Ride, from: number, to: number): number | undefined {
-  for (let i = from; i <= to; i++)
-    if (ahead(c, s, ride, i, i).length) return Math.max(ride.pos, i - (c.r.ahead ?? AHEAD));
-  return undefined;
-}
 
 /** Am Halt zum Aussteigen per Antippen angekommen? */
 const atOff = (ride: Ride) => !!ride.off && ride.pos >= ride.off.at - EPS;
 
 /**
- * Tiere auf der Strecke voraus (ab dem Feld nach `i`, bis `lookOf`) hüpfen gleich beiseite, solange es noch weit genug
- * weg ist (#210 J1: vorher hielt es mit vollem Tempo direkt vor ihnen, stand 1 s und fuhr mit vollem Tempo wieder an,
- * Stück für Stück). Was bleibt: `block`, eines direkt vor ihm (es hält), sonst `wall`, bis wohin es vor einem weiter
- * vorn sanft bremst (wie an einem Halt unterwegs, `holdRamp`)
+ * Tiere auf der Strecke voraus (ab dem Feld nach `i`, bis `lookOf`) hüpfen früh beiseite (#210 J1, `hopEarly`). Was
+ * bleibt: `block`, eines direkt vor ihm (es hält), sonst `wall`, bis wohin es vor einem weiter vorn sanft bremst
  */
 function clearAhead(c: Ctx, s: Rider, world: World, ride: Ride, i: number, events: RideEvents) {
   const look = lookOf(c, ride);
-  for (const a of ahead(c, s, ride, i + 1, look)) hop(c, s, world, a, events);
+  for (const a of ahead(c, s, ride, i + 1, look)) hopEarly(c, s, world, ride, a, events);
   const reach = reachOf(c, ride);
   const [block] = ahead(c, s, ride, i + 1, reach);
   return { block, wall: block ? undefined : wallOf(c, s, ride, reach + 1, look) };
@@ -426,7 +412,10 @@ function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
   const first = ride.from !== undefined && ride.pos === ride.from.pos;
   // sanft am Halt unterwegs, vor einem Tier, das nicht beiseite kann, und danach wieder an (`held`)
   const e = stopEase(c, ride);
-  const soft = Math.min(holdRamp(ride.pos, cap, ride.held, e), holdRamp(ride.pos, wall, undefined, e));
+  const soft = Math.min(
+    holdRamp(ride.pos, cap, ride.held, e, c.r.even),
+    holdRamp(ride.pos, wall, undefined, e, c.r.even),
+  );
   const v = stepAt(c.r, ride, len, soft);
   const was = ride.pos;
   ride.pos = goal - ride.pos - v < EPS ? goal : ride.pos + v;

@@ -338,12 +338,14 @@ export function paced(
   step = FRAME_STEP,
   ease?: number,
   lead = 0,
+  even = false,
 ): number[] {
   const n = arcs.length - 1;
   // Anteil des Tempos aus dem sanften An- und Abfahren auf dem Feld `i`: das größte von einem Feld davor bis ans Ende des
   // Felds danach (die Engine nimmt `ramp` am Anfang eines Takts, so weit fährt sie je Takt höchstens; nah am Halt fällt
   // `ramp` auf einem Feld schnell, die Mitte des Felds allein versprach dort zu wenig)
-  const arrive = (i: number) => Math.max(ramp(lead + i - 1, lead + n, ease), ramp(lead + i + 2, lead + n, ease));
+  const arrive = (i: number) =>
+    Math.max(ramp(lead + i - 1, lead + n, ease, even), ramp(lead + i + 2, lead + n, ease, even));
   // je Feld: wie viel langsamer im Bild, wenn die Engine schon `slow` (das Langsamere mit `arrive`, `own`) bremst
   const wanted = (own: boolean) =>
     Array.from({ length: n }, (_, i) => {

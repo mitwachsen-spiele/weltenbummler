@@ -4,7 +4,7 @@ import { ICE_MODELS } from '../../data/games/worlds/eis/mitwachsen-ice-models';
 import { ICE_FINE_MODELS } from '../../data/games/worlds/eis/mitwachsen-ice-fine';
 import { CAVE_MODELS } from '../../data/games/worlds/hoehle/mitwachsen-cave-models';
 import { CAVE_FINE_MODELS, CAVE_FINE_ROOST } from '../../data/games/worlds/hoehle/mitwachsen-cave-fine';
-import { PACK_IDS, PACK_WAIT_MS, Packs, RETRY_MS, type LoadedPack } from './mitwachsen-packs';
+import { PACK_IDS, PACK_WAIT_MS, Packs, RETRY_MS, riding, type LoadedPack } from './mitwachsen-packs';
 import type { Need } from './mitwachsen-pack';
 import { HINT_AFTER } from './mitwachsen-guide';
 import { plateMid } from './mitwachsen-plate';
@@ -19,6 +19,35 @@ const open: Need = { ...bed, openGates: ['eis'] };
 const pack = EIS_PACK as LoadedPack;
 
 describe('Welt-Pakete laden (Packs)', () => {
+  it('unterwegs in einem Fahrzeug wartet ein angekommenes Paket und wird erst danach eingebaut (#210 J1, `hold`)', async () => {
+    const arrived: string[] = [];
+    const packs = new Packs(
+      (p) => arrived.push(p.id),
+      () => Promise.resolve(pack),
+      ['eis'],
+    );
+    let ride: { phase: string } | undefined = { phase: 'go' };
+    packs.hold = () => riding(ride);
+    await packs.want(open, gates);
+    expect(arrived).toEqual([]); // mitten in der Fahrt: nicht einbauen (das Bild stünde still)
+    expect(packs.loaded).toEqual([]);
+    await packs.want(open, gates); // kein zweites Laden
+    ride = { phase: 'stop' };
+    packs.release();
+    expect(arrived).toEqual([]);
+    ride = { phase: 'arrive' }; // das Bild rollt noch nach
+    packs.release();
+    expect(arrived).toEqual([]);
+    ride = undefined; // ausgestiegen
+    packs.release();
+    expect(arrived).toEqual(['eis']);
+    expect(packs.get('eis')).toBe(pack);
+    packs.release(); // nur einmal
+    expect(arrived).toEqual(['eis']);
+    expect(riding(undefined)).toBe(false);
+    expect(riding({ phase: 'seated' })).toBe(false);
+  });
+
   it('lädt nur bei Bedarf, einmal, und meldet die Ankunft', async () => {
     let loads = 0;
     const arrived: string[] = [];

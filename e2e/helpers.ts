@@ -304,8 +304,11 @@ export const rideFrames = (
     [id, max, frames, near ?? null, reach, FRAME_MS] as const,
   );
 
-/** Ein Bild der Fahrt wie auf einem Tablet (`smoothFrames`): Lage des Körpers, Phase der Fahrt, Fortschritt der Regeln */
-export type SmoothFrame = { x: number; y: number; phase: string | null; pos: number | null };
+/**
+ * Ein Bild der Fahrt wie auf einem Tablet (`smoothFrames`): Lage des Körpers, Phase der Fahrt, Fortschritt der Regeln;
+ * `swap`: die Welt wurde seit dem ersten Bild neu gebaut (ein Welt-Paket eingebaut, #210 J1)
+ */
+export type SmoothFrame = { x: number; y: number; phase: string | null; pos: number | null; swap: boolean };
 
 /**
  * Test-Uhr wie ein Tablet mit 60 Hz (#210 J1): je Bild 1/60 s, Takte alle 100 ms, jeder dritte ein Bild zu spät (wie in
@@ -319,9 +322,11 @@ export const smoothFrames = (page: Page, id: string, max: number) =>
       const el = node as unknown as Clocked & {
         state: { ride?: { phase: string; pos: number } };
         rides: readonly { id: string; x: number; y: number }[];
+        world: unknown;
       };
       const clock = (window as unknown as { __MW_TEST: TestClock }).__MW_TEST;
-      const out: { x: number; y: number; phase: string | null; pos: number | null }[] = [];
+      const out: { x: number; y: number; phase: string | null; pos: number | null; swap: boolean }[] = [];
+      const world = el.world;
       const start = clock.ms;
       let k = 1;
       for (let f = 1; f <= count && el.state.ride; f++) {
@@ -337,12 +342,48 @@ export const smoothFrames = (page: Page, id: string, max: number) =>
         el.frame(performance.now());
         const b = el.rides.find((r) => r.id === body);
         const ride = el.state.ride;
-        if (b) out.push({ x: b.x, y: b.y, phase: ride?.phase ?? null, pos: ride?.pos ?? null });
+        if (b)
+          out.push({ x: b.x, y: b.y, phase: ride?.phase ?? null, pos: ride?.pos ?? null, swap: el.world !== world });
       }
       await clock.idle(el);
       return out;
     },
     [id, max, TICK_MS] as const,
+  );
+
+/** Ein Bild der echten Seite (`liveFrames`): Zeit (ms), Lage des Körpers, Phase der Fahrt; `swap` wie `SmoothFrame` */
+export type LiveFrame = { t: number; x: number; y: number; phase: string | null; swap: boolean };
+
+/**
+ * Ohne Test-Uhr (#210 J1): Takt (`setInterval`) und Bild (`requestAnimationFrame`) der Seite laufen wie beim Kind, auch
+ * Laden und Einbauen der Welt-Pakete. Je Bild der Seite Zeit, Lage des Körpers `id` (wie gezeichnet) und Phase, von
+ * jetzt bis die Fahrt vorbei ist (höchstens `maxMs`). So sieht der Test, was das Bild zeigt: lange Bilder, Stillstand,
+ * Kriechen am Ende, eine Welt, die mitten in der Fahrt neu gebaut wird. Nur in 2D aussagekräftig (Software-WebGL der
+ * Pipeline braucht je Bild bis 150 ms)
+ */
+export const liveFrames = (page: Page, id: string, maxMs: number) =>
+  page.locator('larmic-mitwachsen').evaluate(
+    (node, [body, ms]) =>
+      new Promise<LiveFrame[]>((done) => {
+        const el = node as unknown as {
+          state: { ride?: { phase: string } };
+          rides: readonly { id: string; x: number; y: number }[];
+          world: unknown;
+        };
+        const out: LiveFrame[] = [];
+        const [world, start] = [el.world, performance.now()];
+        let rode = false;
+        const loop = (t: number) => {
+          const ride = el.state.ride;
+          rode ||= !!ride;
+          const b = el.rides.find((r) => r.id === body);
+          if (b) out.push({ t, x: b.x, y: b.y, phase: ride?.phase ?? null, swap: el.world !== world });
+          if ((rode && !ride) || t - start > ms) done(out);
+          else requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
+      }),
+    [id, maxMs] as const,
   );
 
 /**

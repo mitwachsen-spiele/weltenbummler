@@ -37,7 +37,7 @@ export function stepAt(r: RideRoute, ride: Pick<Ride, 'pos' | 'speed' | 'to'>, l
   const at = r.both && ride.to === 'home' ? Math.max(0, len - ride.pos - 1e-3) : ride.pos;
   const slow = r.slow ? dip(at, r.slow.at, r.slow.width, r.slow.low) : 1;
   const g = gait(r.seen, at);
-  const eased = ramp(ride.pos, len, r.ease);
+  const eased = ramp(ride.pos, len, r.ease, r.even);
   return ride.speed * Math.min(g * brake(eased, slow), Math.max(1, g) * brake(eased * hold, slow));
 }
 

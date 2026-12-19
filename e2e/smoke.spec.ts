@@ -32,7 +32,9 @@ import {
   render,
   rideFrames,
   settled,
+  liveFrames,
   smoothFrames,
+  type LiveFrame,
   type SmoothFrame,
   ticks,
   view3d,
@@ -1397,7 +1399,7 @@ function arrivalOf(all: readonly SmoothFrame[]) {
   let slow = 0;
   for (let i = end - 1; i >= from && d[i]! < usual / 2; i--) slow++;
   const stops = frames.filter((f, i) => f.phase === 'stop' && frames[i - 1]?.phase !== 'stop').length;
-  return { stops, still, jerk, slow, frames: end - from };
+  return { stops, still, jerk, slow, frames: end - from, swap: frames.some((f) => f.swap) };
 }
 
 // Einfahrt im Bild (#210 J1, Beobachtung des Vaters vom 19.12.2026: Der Zug fuhr Stück für Stück in Bahnhof Fledermaus,
@@ -1510,13 +1512,15 @@ test(
       expect(left, name).toEqual({ ride: false, onTrack: false });
       expect(m.frames, name).toBeGreaterThan(60); // er fährt wirklich, Bild für Bild
       expect(m.stops, name).toBe(0);
+      expect(m.swap, name).toBe(false); // keine Welt neu gebaut, solange sie fährt (`Packs.hold`)
       // kein Stillstand mitten in der Einfahrt (die glatte Uhr wartet höchstens ein Bild auf einen späten Takt)
       expect(m.still, name).toBeLessThanOrEqual(2);
       // kein Ruck: Der Weg je Bild ändert sich von Bild zu Bild höchstens um die Grenze des Guards (`MAX_JERK` 0,022 in
       // mitwachsen-bogen-guard.test.ts); vorher hielt er aus vollem Tempo (0,13 je Bild auf 0)
       expect(m.jerk, name).toBeLessThan(0.022);
-      // kurz ausgerollt: höchstens 3 s (180 Bilder) langsamer als halb so schnell wie gewöhnlich, wie der Traktor am Ziel
-      expect(m.slow, name).toBeLessThanOrEqual(180);
+      // kurz ausgerollt: höchstens 19 Bilder langsamer als halb so schnell wie gewöhnlich (gemessen 13 und 17 Bilder,
+      // + 10 %; vorher, als er wie `smoothstep` über den Weg bremste, 45 und 54 Bilder: Er kroch fast 1 s heran)
+      expect(m.slow, name).toBeLessThanOrEqual(19);
       await render(page, 2);
     }
     if (test.info().project.name === '3d') await drawEvery(page, 1);
@@ -1528,6 +1532,96 @@ test(
     expect(errors).toEqual([]);
   },
 );
+
+/**
+ * Die Fahrt im echten Bild (#210 J1, `liveFrames`, ohne Test-Uhr): längstes Bild (ms), längster Stillstand mitten in
+ * der Fahrt (ms, ohne Halt vor einem Tier), wie lange es am Ende langsamer als halb so schnell wie gewöhnlich fährt
+ * (ms), Halte vor einem Tier und ob die Welt mitten in der Fahrt neu gebaut wurde
+ */
+function liveArrivalOf(all: readonly LiveFrame[]) {
+  const frames = all.filter((f) => f.phase !== null && f.phase !== 'seated'); // von der Abfahrt bis zum Aussteigen
+  const d = frames.slice(1).map((f, i) => {
+    const [a, dt] = [frames[i]!, f.t - frames[i]!.t];
+    return { dt, step: Math.hypot(f.x - a.x, f.y - a.y), phase: f.phase };
+  });
+  const from = d.findIndex((x) => x.step > 1e-6);
+  const end = d.length - [...d].reverse().findIndex((x) => x.step > 1e-6);
+  const moving = d.slice(from, end);
+  let [gap, still, run] = [0, 0, 0];
+  for (const x of moving) {
+    gap = Math.max(gap, x.dt);
+    run = x.step < 1e-6 && x.phase === 'go' ? run + x.dt : 0;
+    still = Math.max(still, run);
+  }
+  const speed = (x: (typeof d)[number]) => x.step / Math.max(1, x.dt);
+  const usual = moving.map(speed).sort((a, b) => a - b)[Math.floor(moving.length / 2)] ?? 0;
+  let slow = 0;
+  for (let i = end - 1; i >= from && speed(d[i]!) < usual / 2; i--) slow += d[i]!.dt;
+  const stops = frames.filter((f, i) => f.phase === 'stop' && frames[i - 1]?.phase !== 'stop').length;
+  return { gap, still, slow, stops, swap: frames.some((f) => f.swap), frames: moving.length };
+}
+
+// Fahrt im echten Bild (#210 J1, Beobachtung des Vaters vom 19.12.2026): ohne Test-Uhr, Takt und Bild der Seite wie beim
+// Kind, auch Laden und Einbauen der Welt-Pakete (die Test-Uhr wartet darauf und sähe das nie). `?entwickler=bahn`
+// (Ausbau 2), fester Seed 2, nur 2D (Software-WebGL der Pipeline braucht je Bild bis 150 ms): hin in Bahnhof Fledermaus,
+// zurück in Bahnhof Bär. In Seed 2 kam mitten in der Fahrt hin das Paket der Eis-Welt an; es wurde gleich eingebaut, das
+// Bild stand 650 ms still (vierfach gedrosselt 2,9 s). Jetzt wartet es bis nach dem Aussteigen (`Packs.hold`). Dazu kroch
+// der Zug am Ende 0,9 bis 1,5 s langsamer als halb so schnell; jetzt bremst er gleichmäßig (`RideRoute.even`)
+test('Spiel: Zug im echten Bild ohne Test-Uhr, ohne langes Bild und ohne Kriechen am Ende, hin und zurück', async ({
+  page,
+}) => {
+  test.slow(); // zwei Fahrten in echter Zeit, je gut 30 s
+  const errors = watchErrors(page);
+  type Game = {
+    world: { cell(x: number, y: number): { stop?: string } };
+    state: { player: { x: number; y: number; dir: string }; ride?: { id: string } };
+    rides: { id: string; x: number; y: number }[];
+    apply(cmd: { type: 'move'; dir: string; fresh?: boolean }): void;
+  };
+  const game = await openGame(page, { dev: 'bahn', seed: 2 });
+  await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  for (const name of ['Bahnhof Fledermaus', 'Bahnhof Bär']) {
+    // auf den Bahnsteig neben den mittleren Wagen, ein neuer Druck zu ihm hin (schläft er noch, steigt sie ein, sobald
+    // seine Pakete da sind)
+    await expect
+      .poll(() =>
+        game.evaluate((node) => {
+          const el = node as unknown as Game;
+          if (el.state.ride) return el.state.ride.id;
+          const mid = el.rides.find((r) => r.id === 'ride:hoehle:mid');
+          if (!mid) return 'kein Zug';
+          const [mx, my] = [Math.round(mid.x), Math.round(mid.y)];
+          const dirs: [string, number, number][] = [
+            ['e', 1, 0],
+            ['w', -1, 0],
+            ['s', 0, 1],
+            ['n', 0, -1],
+          ];
+          const at = dirs.find(([, dx, dy]) => el.world.cell(mx - dx, my - dy).stop === 'hoehle');
+          if (!at) return 'kein Bahnsteig';
+          const [dir, dx, dy] = at;
+          el.state = { ...el.state, player: { x: mx - dx, y: my - dy, dir: 's' } };
+          el.apply({ type: 'move', dir, fresh: true });
+          return el.state.ride?.id ?? 'nicht eingestiegen';
+        }),
+      )
+      .toBe('hoehle');
+    const m = liveArrivalOf(await liveFrames(page, 'ride:hoehle:mid', 80_000));
+    expect(m.frames, name).toBeGreaterThan(300); // er fuhr wirklich, Bild für Bild
+    // keine Welt neu gebaut, solange sie fährt (vorher in Seed 2 hin: das Paket der Eis-Welt, 650 ms ein Bild)
+    expect(m.swap, name).toBe(false);
+    // kein langes Bild und kein Stillstand mitten in der Fahrt (gemessen 2D höchstens 28 ms, vorher 650 ms)
+    expect(m.gap, name).toBeLessThan(400);
+    expect(m.still, name).toBeLessThan(400);
+    expect(m.stops, name).toBe(0);
+    // kurz ausgerollt: gemessen 0,18 bis 0,46 s langsamer als halb so schnell, vorher 0,88 bis 1,48 s
+    expect(m.slow, name).toBeLessThan(700);
+  }
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
 
 // Schlitten und Zug in einem Spiel per Entwickler-Schalter (`?entwickler=bahn&bau=1&eis=1`, fester Seed 1, 2D): wie der
 // echte Spielstand mit offener Eis-Welt und gefahrenem Schlitten. Fehler vom 24.11.2026: Beim Einsteigen in den Zug kam

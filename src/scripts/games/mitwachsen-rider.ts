@@ -141,6 +141,11 @@ export type RideRoute = {
    */
   ease?: number;
   /**
+   * Bremst am Ziel und vor einem Halt unterwegs gleichmäßig wie mit fester Bremse (`arriveRamp` in ramp.ts, #210 J1),
+   * statt wie `smoothstep` über den Weg (nah am Ziel kroch er über eine Sekunde): der Zug
+   */
+  even?: true;
+  /**
    * Je Feld der Strecke die Stelle, die man sieht (der Glutballon, Aufgabe 19: die Länge längs seines Bogens, am Start
    * 0, nie abnehmend; der Bogen ist kürzer als die Treppe der Felder darunter): Die Dauer der Fahrt kommt dann aus der
    * sichtbaren Länge (`rideTicks`), und je Feld fährt es so viel schneller oder langsamer, dass es im Bild gleichmäßig

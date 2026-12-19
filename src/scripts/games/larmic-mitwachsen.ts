@@ -57,7 +57,7 @@ import { reshapes, type ChoreEvent } from './mitwachsen-chores';
 import { createWorld, gatePlaces, standHeight, type World } from './mitwachsen-world';
 import { unstick } from './mitwachsen-free';
 import { GUIDE_GATE, pending, type GuideRules } from './mitwachsen-guide';
-import { PACK_IDS, Packs, dawnOf, type LoadedPack } from './mitwachsen-packs';
+import { PACK_IDS, Packs, dawnOf, riding, type LoadedPack } from './mitwachsen-packs';
 import { preloadOf } from './mitwachsen-preload';
 import type { Need } from './mitwachsen-pack';
 import { devGates, devLamp, devLate, devProgress, glimpse, livesIn, sandbox } from './mitwachsen-dev';
@@ -74,7 +74,7 @@ import type { Greet } from '../../data/games/mitwachsen-species';
 import { advance, evening, freshDay, late, loadTired, newDay, saveTired, type Tired } from './mitwachsen-tired';
 import type { TiredEvent } from './mitwachsen-tired';
 import { cheers, type PackEvent } from './mitwachsen-pack-types';
-import { CHORUS_MS, ownSeat, seatOf, withHop, withPillion, type RideBody } from './mitwachsen-ride-view';
+import { CHORUS_MS, heard, ownSeat, seatOf, withHop, withPillion, type RideBody } from './mitwachsen-ride-view';
 import { GoodNights, endsBedtime, rideLight } from './mitwachsen-bedtime';
 import { awayIn, packScore } from './mitwachsen-view';
 import { listenTap } from './mitwachsen-tap';
@@ -295,6 +295,8 @@ class LarmicMitwachsen extends HTMLElement {
     this.mapCtx = this.map.getContext('2d')!;
     this.touchUi = this.querySelector('.mw-touch')!;
     this.renderer = new Renderer(this.ctx);
+    // unterwegs in einem Fahrzeug (die Welt steht): angekommene Pakete erst danach einbauen (#210 J1, `Packs.hold`)
+    this.packs.hold = () => this.opening === this.live && riding((this.state as State | undefined)?.ride);
     // mit dem Entwickler-Schalter schreibt nichts in den Spielstand des Kindes, auch das Menü nicht
     this.store = this.dev ? sandbox(browserStore().store) : browserStore().store;
     this.sfx.muted = this.store.getItem('larmic.games.muted') === '1';
@@ -501,6 +503,7 @@ class LarmicMitwachsen extends HTMLElement {
     if (endsBedtime(cmd, this.state.sleeping)) this.nights.end(); // jede Taste beendet „Gute Nacht“ sofort
     const { state, events } = step(this.state, this.world, cmd, this.seen, this.guide, this.packs.loaded);
     this.state = state;
+    this.packs.release(); // angekommene Pakete erst nach der Fahrt einbauen (`Packs.hold`, #210 J1)
     // Ist die Leiste der Lichtung voll, gelten die Regeln des Pinguins aus dem Paket der Eis-Welt (bis er im Kessel wohnt)
     if (!this.guide && pending(state)) this.guide = this.packs.at(GUIDE_GATE)?.lead;
     // Pakete der Welten holen, sobald ihr Tor eine Rolle spielt; vor einem Halt, was sein Fahrzeug braucht (Vorladen)
@@ -794,7 +797,7 @@ class LarmicMitwachsen extends HTMLElement {
     const fx = this.renderer.first((v) =>
       e.type === 'ride' ? v.rideFx?.(e, this.state) : v.heraldFx?.(e, this.state),
     );
-    this.sfx.score(fx?.score ?? []);
+    this.sfx.score(e.type === 'ride' ? heard(e, fx) : (fx?.score ?? [])); // früh beiseite: ohne Ton (#210 J1)
     if (fx?.voice) this.sfx.say(fx.voice); // ein eingesprochener Satz (Wolkenwelt: „Halt dich gut fest!“)
     if (fx?.who) this.hops.set(fx.who, now);
     if (fx?.who && fx.heart) this.float('heart', fx.who, GAME_COLORS.heart, now + 150);

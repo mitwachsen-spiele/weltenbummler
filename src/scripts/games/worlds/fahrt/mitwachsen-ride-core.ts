@@ -7,7 +7,7 @@ import type { Point } from '../../../../data/games/mitwachsen';
 import type { RideId } from '../../../../data/games/mitwachsen-rides';
 import { dirTo, freeNear, occupied } from '../../mitwachsen-free';
 import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
-import { cellOf, key, stopsOf } from '../../mitwachsen-ride-kit';
+import { SHOO, cellOf, key, stopsOf } from '../../mitwachsen-ride-kit';
 import type { End, RideEvents, RideRoute, Rider, Vehicle } from '../../mitwachsen-rider';
 import { standHeight, type World } from '../../mitwachsen-world';
 
@@ -41,14 +41,31 @@ export function aside(c: Ctx, world: World, from: Point) {
     world.realm(x, y) === realm;
 }
 
-/** Ein Tier hüpft beiseite (`shoo`); false, wenn ringsum nichts frei ist (dann gleich noch einmal) */
-export function hop(c: Ctx, s: Rider, world: World, a: Walker, events: RideEvents): boolean {
+/**
+ * Ein Tier hüpft beiseite (`shoo`); false, wenn ringsum nichts frei ist (dann gleich noch einmal). `early`: früh, ohne
+ * dass das Fahrzeug davor hielt (#210 J1, `RideEvent.early`: ohne Ton)
+ */
+export function hop(c: Ctx, s: Rider, world: World, a: Walker, events: RideEvents, early = false): boolean {
   const spot = freeNear(s, world, [a.x, a.y], aside(c, world, [a.x, a.y]), a.id);
   if (!spot) return false;
   [a.x, a.y] = spot;
   a.dir = dirTo(s.player.x - a.x, s.player.y - a.y);
-  events.push(ev(c, 'shoo', spot, { who: a.id }));
+  events.push(ev(c, 'shoo', spot, { who: a.id, ...(early && { early: true as const }) }));
   return true;
+}
+
+/**
+ * Tiere, die früh nicht beiseite konnten (#210 J1), je Fahrt: Takt des Versuchs. Erst nach `SHOO` Takten sucht es für
+ * dieses Tier wieder einen Platz (`freeNear`, bis 600 Felder), nicht in jedem Takt. Nicht gespeichert
+ */
+const stuck = new WeakMap<Ride, Map<string, number>>();
+
+/** Ein Tier voraus hüpft früh beiseite (`hop` mit `early`, ohne Ton); konnte es gerade nicht, erst nach `SHOO` wieder */
+export function hopEarly(c: Ctx, s: Rider, world: World, ride: Ride, a: Walker, events: RideEvents) {
+  if (s.tick - (stuck.get(ride)?.get(a.id) ?? -Infinity) < SHOO) return;
+  if (hop(c, s, world, a, events, true)) return;
+  if (!stuck.has(ride)) stuck.set(ride, new Map());
+  stuck.get(ride)!.set(a.id, s.tick);
 }
 
 /**
@@ -91,4 +108,15 @@ export function groundSpot(c: Ctx, s: Rider, world: World, seat: Point, to: End)
 export function still(ride: Ride) {
   ride.before = ride.was;
   ride.was = ride.pos;
+}
+
+/**
+ * Vor einem Tier auf der Strecke weiter vorn, das nicht beiseite konnte (#210 J1): Fortschritt, an dem es sanft zum
+ * Stehen kommen soll, die Felder davor frei (`RideRoute.ahead`); ein Tier auf den Feldern der Wagen am Ziel zählt
+ * wie das letzte Feld. Undefined: keines
+ */
+export function wallOf(c: Ctx, s: Rider, ride: Ride, from: number, to: number): number | undefined {
+  for (let i = from; i <= to; i++)
+    if (ahead(c, s, ride, i, i).length) return Math.max(ride.pos, i - (c.r.ahead ?? AHEAD));
+  return undefined;
 }

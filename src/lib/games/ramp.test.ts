@@ -1,7 +1,7 @@
 // Sanft anfahren und ankommen (#96, Aufgabe 19 „Ballon geschmeidig“): `ramp`, `rampTicks`, `seenRest`, `gait`; langsame
 // Stellen unterwegs (#125 Aufgabe 3, das Topfboot): `dip`.
 import { describe, expect, it } from 'vitest';
-import { CRAWL, GAIT, SLOW, brake, dip, gait, ramp, rampTicks, seenRest } from './ramp';
+import { CRAWL, GAIT, SLOW, arriveRamp, brake, dip, gait, ramp, rampTicks, seenRest } from './ramp';
 
 describe('ramp: sanft anfahren und ankommen', () => {
   it('am Start und am Ziel langsam, dazwischen voll, weich und gleich an beiden Enden; ohne `ease` immer voll', () => {
@@ -9,12 +9,48 @@ describe('ramp: sanft anfahren und ankommen', () => {
     expect(ramp(100, 100, 10)).toBeCloseTo(CRAWL);
     expect(ramp(50, 100, 10)).toBe(1);
     expect(ramp(3, 100, 10)).toBeCloseTo(ramp(97, 100, 10));
+    expect(ramp(97, 100, 10, true)).toBeCloseTo(arriveRamp(3, 10)); // mit `even` bremst es gleichmäßig (#210 J1)
+    expect(ramp(3, 100, 10, true)).toBeCloseTo(ramp(3, 100, 10)); // angefahren wird gleich
     expect(ramp(0, 100, undefined)).toBe(1);
     expect(ramp(0, 100, 0)).toBe(1);
     for (let p = 0; p < 10; p += 0.5) {
       expect(ramp(p + 0.5, 100, 10)).toBeGreaterThanOrEqual(ramp(p, 100, 10));
-      expect(ramp(p + 0.5, 100, 10) - ramp(p, 100, 10)).toBeLessThan(0.1); // kein Ruck
+      expect(ramp(p + 0.5, 100, 10) - ramp(p, 100, 10)).toBeLessThan(0.1); // kein Ruck beim Anfahren
+      expect(ramp(100 - p - 0.5, 100, 10, true)).toBeGreaterThanOrEqual(ramp(100 - p, 100, 10, true));
     }
+  });
+
+  it('arriveRamp (#210 J1): gleichmäßig bremsen, ohne Kriechen am Ende, je Takt kein Ruck', () => {
+    expect(arriveRamp(0, 5)).toBeCloseTo(CRAWL);
+    expect(arriveRamp(5, 5)).toBe(1);
+    expect(arriveRamp(9, 5)).toBe(1);
+    expect(arriveRamp(0, undefined)).toBe(1);
+    // Tempo² sinkt mit dem Weg gleichmäßig: das Tempo fällt je Zeit gleich stark (wie eine feste Bremse)
+    const sq = (r: number) => arriveRamp(r, 5) ** 2;
+    expect(sq(4) - sq(3)).toBeCloseTo(sq(2) - sq(1));
+    // wie die Engine fährt (je Takt `speed · ramp`), der Zug mit 0,8 Feldern je Takt über `ease` 5: vorher (wie
+    // `smoothstep` über den Weg) 11 Takte langsamer als halb so schnell, jetzt höchstens 4, und je Takt fällt das
+    // Tempo höchstens um 0,1 des vollen Tempos (kein Ruck)
+    const drive = (f: (rest: number) => number) => {
+      let [pos, slow, drop, last] = [0, 0, 0, 1];
+      while (pos < 40) {
+        const r = f(40 - pos);
+        drop = Math.max(drop, last - r);
+        last = r;
+        if (r < 0.5) slow++;
+        pos = 40 - pos - 0.8 * r < 1e-6 ? 40 : pos + 0.8 * r;
+      }
+      return { slow, drop };
+    };
+    const smooth = (rest: number) => {
+      const d = Math.min(1, rest / 5);
+      return CRAWL + (1 - CRAWL) * d * d * (3 - 2 * d);
+    };
+    expect(drive(smooth).slow).toBe(11);
+    expect(drive((rest) => ramp(100 - rest, 100, 5)).slow).toBe(11); // ohne `even` wie bisher
+    const now = drive((rest) => ramp(100 - rest, 100, 5, true));
+    expect(now.slow).toBeLessThanOrEqual(4);
+    expect(now.drop).toBeLessThan(0.1);
   });
 
   it('rampTicks: ohne `ease` Länge / Tempo, mit etwas länger; je Takt ändert sich das Tempo kaum', () => {

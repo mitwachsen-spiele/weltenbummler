@@ -114,7 +114,7 @@ function build(world: World, far: boolean): RideRoute | null {
   const curve = bend.back;
   const arcs = path.map((_, p) => curve.length - bend.arcs[n - 1 - SEAT - p]!);
   const slow = sharpAt(curve, arcs, TRAIN_HITCH, TRAIN_WIDE);
-  const seen = paced(curve, arcs, slow, TRAIN_HITCH, undefined, TRAIN_EASE);
+  const seen = paced(curve, arcs, slow, TRAIN_HITCH, undefined, TRAIN_EASE, 0, true);
   const r: RideRoute = {
     path,
     stops: { home, out },
@@ -125,6 +125,7 @@ function build(world: World, far: boolean): RideRoute | null {
     ahead: AHEAD,
     dark,
     ease: TRAIN_EASE,
+    even: true, // bremst gleichmäßig in den Bahnhof, ohne Kriechen am Ende (#210 J1)
     seen, // Dauer und Tempo je Feld aus dem Bogen: im Bild gleichmäßig, in engen Kurven langsamer (`paced`)
     ...(slow.length && { slow: { at: slow, width: SLOW_WIDTH } }),
     both: true, // langsam in jeder engen Kurve, hin wie zurück
