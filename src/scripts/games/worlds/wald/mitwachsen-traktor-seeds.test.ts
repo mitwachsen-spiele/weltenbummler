@@ -13,14 +13,13 @@
 // - 691371656: Platz am Höhlenbett mit dem geraden Stück in eine Sackgasse (andere Richtung, `stubsOf` in
 //   mitwachsen-traktor-tor.ts)
 // Gemessen über 1200 gestreute Seeds (`wideSeeds`) nach der Behebung: docs/games/waldwelt.md, Aufgabe I1 (#199).
+// Die Seeds stehen als `TRAKTOR_SEEDS` in test-worlds.ts: mitwachsen-bogen-guard.test.ts fährt dort jede dieser Strecken
+// (Pendel hin und zurück, Fahrt der Öffnung von jedem Bett mit dem Halt auf der Baumscheibe) Bild für Bild ab.
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
-import { LAVA_PACK, PACKS, WALD_PACK, WOLKEN_PACK, forgetWorlds, worldOf } from '../../test-worlds';
+import { LAVA_PACK, PACKS, TRAKTOR_SEEDS, WALD_PACK, WOLKEN_PACK, forgetWorlds, worldOf } from '../../test-worlds';
 import { traktorRoute } from './mitwachsen-traktor';
 import { BEDS, seatAt, torRoute } from './mitwachsen-traktor-tor';
-
-/** Je Ursache eine Welt, in der der Traktor auf main keine Strecke fand (Kopf der Datei) */
-const SEEDS = [1401181143, 3428989595, 2275400533, 895800839, 204429183, 3698163125, 691371656];
 
 afterEach(() => {
   tryLive('wald', false);
@@ -29,7 +28,7 @@ afterEach(() => {
 afterAll(() => forgetWorlds());
 
 describe('Traktor in Welten mit großen Seeds (#199)', () => {
-  it.each(SEEDS)('Seed %i: Pendel und Fahrt der Öffnung von jedem Bett', (seed) => {
+  it.each(TRAKTOR_SEEDS)('Seed %i: Pendel und Fahrt der Öffnung von jedem Bett', (seed) => {
     tryLive('lava');
     tryLive('wald');
     const w = worldOf(seed, [...PACKS, WOLKEN_PACK, LAVA_PACK, WALD_PACK]);

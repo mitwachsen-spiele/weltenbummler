@@ -41,7 +41,7 @@ import {
   type Grid,
   type Square,
 } from './bend';
-import { settleSlow } from './bend-settle';
+import { settleBoth, settleSlow } from './bend-settle';
 import { arcAt, cellsAlong, isRound, roundPath, type Curve } from './curve';
 import { CRAWL, brake, dip, ramp } from './ramp';
 
@@ -510,6 +510,86 @@ describe('Tempo an den engsten Bögen: settleSlow (#175 D7)', () => {
     );
     const s = cellsAlong(soft);
     expect(settleSlow(soft, s.arcs, sharpAt(soft, s.arcs), { speed: 0.8 }).low.every((v) => v === 0.4)).toBe(true);
+  });
+});
+
+describe('Tempo an den engsten Bögen hin und heim: settleBoth (#199 I1, das Pendel des Traktors)', () => {
+  /** Größte Drehung je Bild wie oben (`maxTurn` dort), mit `seen` (`gait`) und sanftem An- und Abfahren über `ease` */
+  function turnOf(c: Curve, arcs: readonly number[], at: number[], low: number[], v: number, ease: number) {
+    const len = arcs.length - 1;
+    let [pos, turn, last] = [0, 0, c.at(0)];
+    while (pos < len) {
+      const next = Math.min(len, pos + v * brake(ramp(pos, len, ease), dip(pos, at, SLOW_WIDTH, low)));
+      for (let f = 1; f <= FRAMES; f++) {
+        const q = c.at(arcAt(arcs, pos + ((next - pos) * f) / FRAMES));
+        turn = Math.max(turn, Math.abs(wrap(q.yaw - last.yaw)));
+        last = q;
+      }
+      pos = next;
+    }
+    return turn;
+  }
+  /** Dieselbe Strecke heim: rückwärts, die engen Stellen vom anderen Ende gezählt */
+  function homeOf(c: Curve, arcs: readonly number[], at: number[], low: number[]) {
+    const len = arcs.length - 1;
+    const back: Curve = { length: c.length, at: (s) => c.at(c.length - s) };
+    return {
+      c: back,
+      arcs: arcs.map((a) => c.length - a).reverse(),
+      at: at.map((p) => len - p).reverse(),
+      low: [...low].reverse(),
+    };
+  }
+  // eine Kehre kurz vor dem Ende, heim also kurz nach dem Start: Die Messung gilt für beide Richtungen
+  const late = roundPath(
+    [
+      [0, 0],
+      [16, 0],
+      [16, 1],
+      [13, 1],
+    ],
+    0.5,
+  );
+  const l = cellsAlong(late);
+  const slow = sharpAt(late, l.arcs);
+  const EASE = 4;
+
+  it('hin und heim danach je Bild höchstens TURN, vorher heim mehr', () => {
+    const home0 = homeOf(
+      late,
+      l.arcs,
+      slow,
+      slow.map(() => 0.4),
+    );
+    expect(turnOf(home0.c, home0.arcs, home0.at, home0.low, 0.8, EASE)).toBeGreaterThan(TURN);
+    const both = settleBoth(late, l.arcs, slow, { speed: 0.8, ease: EASE });
+    expect(both).toBeDefined();
+    const { at, low } = both!;
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(Math.min(...low)).toBeGreaterThanOrEqual(LOWEST);
+    expect(turnOf(late, l.arcs, at, low, 0.8, EASE)).toBeLessThanOrEqual(TURN + 1e-9);
+    const home = homeOf(late, l.arcs, at, low);
+    expect(turnOf(home.c, home.arcs, home.at, home.low, 0.8, EASE)).toBeLessThanOrEqual(TURN + 1e-9);
+  });
+
+  it('heim ohne enge Stelle in der Nähe: dort kommt eine neue dazu (vom anderen Ende gezählt)', () => {
+    const both = settleBoth(late, l.arcs, [1], { speed: 0.8, ease: EASE, seen: l.arcs })!;
+    expect(both.at.some((p) => slow.some((j) => Math.abs(p - j) <= 1))).toBe(true);
+    const home = homeOf(late, l.arcs, both.at, both.low);
+    expect(turnOf(home.c, home.arcs, home.at, home.low, 0.8, EASE)).toBeLessThanOrEqual(TURN + 1e-9);
+  });
+
+  it('dreht es in keiner Richtung zu stark, bleibt alles, wie es war (undefined)', () => {
+    const soft = roundPath(
+      [
+        [0, 0],
+        [20, 0],
+        [20, 20],
+      ],
+      3,
+    );
+    const s = cellsAlong(soft);
+    expect(settleBoth(soft, s.arcs, sharpAt(soft, s.arcs), { speed: 0.8, ease: EASE })).toBeUndefined();
   });
 });
 

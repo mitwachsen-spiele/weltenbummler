@@ -104,6 +104,15 @@ export const SAMPLE_SEEDS: readonly number[] = [1, 7, 42, 2026, 123456];
  */
 export const REGRESSION_SEEDS: readonly number[] = [11, 2, 18, 287, 221, 233, 12];
 
+/**
+ * Welten mit großen Seeds, in denen der Traktor vor #199 I1 keine Strecke fand (je Ursache eine, Kopf von
+ * worlds/wald/mitwachsen-traktor-seeds.test.ts): Dort prüft der Test, dass Pendel und Fahrt der Öffnung von jedem Bett
+ * da sind, und mitwachsen-bogen-guard.test.ts fährt sie Bild für Bild ab (die Strecken der Ausweichwege)
+ */
+export const TRAKTOR_SEEDS: readonly number[] = [
+  1401181143, 3428989595, 2275400533, 895800839, 204429183, 3698163125, 691371656,
+];
+
 /** Die Seeds `from` bis `to` (beide eingeschlossen) */
 export const seedRange = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 

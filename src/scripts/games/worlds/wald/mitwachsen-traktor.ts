@@ -18,6 +18,8 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“, Traktor)
 
 import type { Curve } from '../../../../lib/games/curve';
+import { settleBoth } from '../../../../lib/games/bend-settle';
+import { speedFrom } from '../../../../lib/games/ramp';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { RIDES, type RideId } from '../../../../data/games/mitwachsen-rides';
 import { BESIDE } from '../../mitwachsen-bay';
@@ -498,6 +500,15 @@ function routeOf(
   const keep = new Set([...padOf(home), ...padOf(out), ...path].map((p) => key(...p)));
   const slow = sharpAt(curve, arcs);
   const seen = paced(curve, arcs, slow, EASE);
+  // dreht er sich trotz `paced` und dem Langsamer an den engen Stellen (`SLOW`) hin oder heim je Bild mehr als `TURN`
+  // (eine Treppe der Felder, die nur die Ausweichwege aus #199 I1 nehmen, z. B. zur Not übers Schilf), dort langsamer,
+  // Bild für Bild abgetastet wie die Fahrt der Öffnung (`settleBoth`); sonst bleibt alles, wie es war
+  const settled = settleBoth(curve, arcs, slow, {
+    speed: speedFrom(TRAKTOR_SPEC, path.length - 1, seen),
+    ease: EASE,
+    seen,
+    width: SLOW_WIDTH,
+  });
   const r: RideRoute = {
     path,
     stops: { home, out },
@@ -507,7 +518,7 @@ function routeOf(
     on,
     ease: EASE,
     seen, // Dauer und Tempo je Feld aus dem Bogen: im Bild gleichmäßig, in engen Kurven langsamer (`paced`)
-    ...(slow.length && { slow: { at: slow, width: SLOW_WIDTH } }),
+    ...((slow.length || settled) && { slow: { at: slow, width: SLOW_WIDTH, ...settled } }),
     both: true, // langsam in jeder engen Kurve, hin wie zurück
   };
   rememberBend(r, { curve, arcs });

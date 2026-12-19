@@ -31,18 +31,39 @@ export function settleSlow(
   slow: readonly number[],
   { speed, ease, seen, width = SLOW_WIDTH }: { speed: number; ease?: number; seen?: readonly number[]; width?: number },
 ): { at: number[]; low: number[] } {
-  let at: number[] = [];
+  const opts = { speed, ease, seen, width };
+  return settle(seeded(slow), (at, low) => scan(c, arcs, at, low, opts)).slow;
+}
+
+/** Die engen Stellen aus `sharpAt` samt einer in der Mitte zwischen zwei nahen, alle mit dem Tempo `SLOW` */
+function seeded(slow: readonly number[]): { at: number[]; low: number[] } {
+  const at: number[] = [];
   slow.forEach((i, k) => {
     const prev = slow[k - 1];
     if (prev !== undefined && i - prev <= 2) at.push((prev + i) / 2);
     at.push(i);
   });
-  let low = at.map(() => SLOW);
-  const len = arcs.length - 1;
+  return { at, low: at.map(() => SLOW) };
+}
+
+type Scan = { hot: Set<number>; fresh: number[] };
+
+/**
+ * Stimmt das Tempo an den engen Stellen `start` nach, bis `scanOf` (eine Runde abtasten) nirgends mehr zu starke Drehung
+ * findet: je Runde an jeder `hot` Stelle um `SETTLE_CUT` langsamer (nie unter `LOWEST`), `fresh` kommt als neue Stelle
+ * dazu. `changed`: ob es etwas nachstimmen musste
+ */
+function settle(
+  start: { at: number[]; low: number[] },
+  scanOf: (at: readonly number[], low: readonly number[]) => Scan,
+): { slow: { at: number[]; low: number[] }; changed: boolean } {
+  let { at, low } = start;
+  let changed = false;
   // je Runde die Fahrt abtasten: wo dreht es sich je Bild zu stark? Dort (an der nächsten engen Stelle) langsamer
-  for (let round = 0; round < SETTLE_ROUNDS && len > 0; round++) {
-    const { hot, fresh } = scan(c, arcs, at, low, { speed, ease, seen, width });
+  for (let round = 0; round < SETTLE_ROUNDS; round++) {
+    const { hot, fresh } = scanOf(at, low);
     if (!hot.size && !fresh.length) break;
+    changed = true;
     for (const k of hot) low[k] = Math.max(LOWEST, low[k]! * SETTLE_CUT);
     if (fresh.length) {
       const all = [...at.map((p, k) => [p, low[k]!] as const), ...fresh.map((p) => [p, SLOW] as const)];
@@ -51,7 +72,44 @@ export function settleSlow(
       low = all.map(([, l]) => l);
     }
   }
-  return { at, low };
+  return { slow: { at, low }, changed };
+}
+
+/** Der Weg `c` rückwärts: Lage bei `s` wie vorwärts bei Länge − `s`, Kurs umgekehrt */
+const backOf = (c: Curve): Curve => ({
+  length: c.length,
+  at: (s) => {
+    const p = c.at(c.length - s);
+    return { x: p.x, y: p.y, yaw: p.yaw + Math.PI };
+  },
+});
+/** Stellen je Feld (`arcs`, `seen`) rückwärts gezählt, vom letzten Feld aus */
+const flip = (v: readonly number[]) => v.map((a) => (v.at(-1) ?? 0) - a).reverse();
+
+/**
+ * Wie `settleSlow`, aber für ein Pendel, das dieselben engen Stellen hin und heim fährt (`RideRoute.both`, der Traktor:
+ * heim zählen `seen` und `slow` vom anderen Ende, `stepAt`): Je Runde wird die Fahrt in beide Richtungen abgetastet,
+ * eine zu starke Drehung in einer davon macht die Stelle langsamer. Undefined, wenn es in keiner Richtung zu stark dreht
+ * (dann bleibt `slow`, wie es ist: Strecken, die schon sanft genug fahren, ändern sich nicht)
+ */
+export function settleBoth(
+  c: Curve,
+  arcs: readonly number[],
+  slow: readonly number[],
+  { speed, ease, seen, width = SLOW_WIDTH }: { speed: number; ease?: number; seen?: readonly number[]; width?: number },
+): { at: number[]; low: number[] } | undefined {
+  const len = arcs.length - 1;
+  const out = { speed, ease, seen, width };
+  const [backC, backArcs, home] = [backOf(c), flip(arcs), { ...out, seen: seen && flip(seen) }];
+  const { slow: settled, changed } = settle(seeded(slow), (at, low) => {
+    const there = scan(c, arcs, at, low, out);
+    const back = scan(backC, backArcs, at.map((p) => len - p).reverse(), [...low].reverse(), home);
+    const hot = new Set([...there.hot, ...[...back.hot].map((k) => at.length - 1 - k)]);
+    const fresh = [...there.fresh];
+    for (const p of back.fresh.map((q) => len - q)) if (!fresh.some((q) => Math.abs(q - p) <= 0.5)) fresh.push(p);
+    return { hot, fresh };
+  });
+  return changed ? settled : undefined;
 }
 
 /**
@@ -65,7 +123,7 @@ function scan(
   at: readonly number[],
   low: readonly number[],
   { speed, ease, seen, width }: { speed: number; ease?: number; seen?: readonly number[]; width: number },
-): { hot: Set<number>; fresh: number[] } {
+): Scan {
   const len = arcs.length - 1;
   const nearest = (p: number) => {
     let best = -1;
