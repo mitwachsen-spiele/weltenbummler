@@ -2108,3 +2108,57 @@ Unverändert: `Ride.held`, die Stände fürs Bild, `stuck` und die wartenden Pak
 - Ein Browser-Test je Fahrt (wie der des Zugs) fehlt; heute deckt die übrigen Fahrten nur der Guard.
 - Glitzis senkrechter Aufstieg (`hover`) geht ohne Übergang in den Flug über; der Guard misst ihn nicht als Ruck (kein Weg auf dem Bogen). Nicht gedeckt, Folgeaufgabe in #210.
 - Am Gerät ansehen: In seinem Spielstand ließ es sich nicht nachstellen (kein Zugriff). Nachgestellt und behoben sind das Kriechen am Ende (in jeder Einfahrt), das lange Bild durch ein Paket mitten in der Fahrt und die Halte vor Tieren.
+
+### Aufgabe J2: Schatten passen (19.12.2026)
+
+Beobachtung des Vaters (#210): In 3D passen die Schatten oft nicht zu den Dingen, die sie werfen, deutlich beim Glutballon. Gewünscht: alle Schatten durchgehen (Fahrzeuge, Figur, Glitzi im Flug, Tiere, Bäume, Riesenbaum), echte und gemalte passend machen; ein Ding in der Höhe wirft den Schatten versetzt in Sonnenrichtung, kleiner und weicher, nicht unter sich.
+
+#### Nachgestellt im echten Spiel
+
+Playwright gegen den Build, 3D (Software-WebGL), mit Test-Uhr: `?entwickler=lava,fahrt` (Glutballon von der Bucht auf die Lichtung, Bilder beim Abheben, im Steigen, hoch über der Lichtung, bei der Landung), `?entwickler=wald,fahrt` (vor dem Seilzug unter der Krone des Riesenbaums, im Seilzug, Eichelgondel auf ihrer Runde), dazu Lichtung, Wald-Welt und Wolkenwelt am Bett. Gefunden:
+
+1. **Echte Schatten hohl oder gestreift.** Der Ballon warf hoch in der Luft ein Gitter aus Streifen, die Gondel einen hohlen Rahmen, Bäume nur ihre Umrisse; unter der Krone des Riesenbaums lag kaum Schatten. Ursache: Three.js zeichnet in die Schattenkarte nur die Rückseiten der Flächen (`shadowSide` folgt `side`), und die feinen Modelle sind nicht geschlossen (verdeckte Flächen fehlen). Mit beiden Seiten (`DoubleSide`) ist jeder Schatten voll. Lage und Richtung stimmten schon: Versatz in Sonnenrichtung (Sonne links oben vorn, `SUN_OFFSET` −9, 22, 7, gut 0,5 Felder je Ebene Höhe), Schattenkamera ±18 Felder um den Blickpunkt, auch im Hochformat (Kamera 1,8-mal so weit) über das ganze Bild.
+2. **Ein Ding hoch in der Luft warf einen harten, vollen Schatten**, mehrere Felder entfernt und so groß wie das Ding (physikalisch richtig, aber schwer zuzuordnen). Gewünscht ist kleiner und weicher.
+3. Unauffällig: Schattenkarte und Bias passen (keine Streifen auf Wänden, auch nicht mit beiden Seiten); Flecken unter Figur und Tieren liegen unter ihnen.
+
+Bildschirmfotos vorher und nachher: Zweig `bilder/210-j-2` (`ballon-steigen.png`, `ballon-hoch.png`, `wald-gondel1.png`, `wald-riesenbaum.png`, `vorher-baeume.png`, `nachher-baeume.png`).
+
+#### Umgesetzt
+
+| Was | Wie |
+| --- | --- |
+| Echte Schatten voll | `shadowSide = DoubleSide` für feine Dinge (`fineSolid`, `fineCanopy`: Bäume, Riesenbaum, Dinge der Pakete), Wesen und Fahrzeuge (`entity`, `sheer`, `dark`) und Torhäuser (`gateSolid`, `canopy`); das Gelände bleibt beim Standard (`mitwachsen-3d.ts`) |
+| Ding in der Luft | `RideBody.aloft` (alles, was ein Paket so meldet: Glutballon, Eichelgondel, Glitzi im Flug, Seilzug über der Krone u. a.; im Spiel nachgesehen sind Ballon und Gondel) mehr als `AIR_FROM` = 0,5 Ebenen über dem, was senkrecht unter ihm liegt: kein echter Schatten (`castShadow` aus), dafür ein gemalter in einem zweiten Netz mit weicherem Verlauf (`airDisc`, `airFall`: voll bis 35 % des Radius, dann smoothstep). Lage: Der Sonnenstrahl durch die Mitte seiner Höhe wird in Viertel-Ebenen abgetastet (`castSpot`), bis er den Boden (`surfaceOf`, darüber die Ebene der Welt, `groundUnder`) oder Laub einer Krone trifft (`leavesAt`: Bäume des Kerns, Riesenbaum und hohler Baum); an einer Wand liegt er auf ihrer Kante. Größe 1,15- bis 0,75-mal die halbe Breite des Modells, Deckkraft 0,55 bis 0,35, je höher, desto kleiner und blasser (bis 8 Ebenen, `airRadius`, `airAlpha`). Ohne: kleine Dinge (halbe Breite unter 0,18), über dem Himmel (Wolkenwelt), über unerkundetem Boden (dann der echte) |
+| Fleck unter Körpern | rückt beim Hüpfen um die Sprunghöhe in Sonnenrichtung (`contactSpots`), sonst wie bisher genau darunter |
+| Sonne | Versatz je Ebene `sunSlope` aus der Richtung der Sonne in jedem Bild (dreht mit der Kamera vor einem Tor) |
+| 2D | unverändert: 2D hat keine Sonne, Dinge in der Luft (`foot: 0`) bleiben ohne Fleck |
+
+#### Gemessen
+
+Bildzeit (Zeichnen samt Schattenkarte, `renderer.render` bis zum Abschluss, erzwungen mit `readPixels`, Median aus 15 Bildern, zwei Runden im Wechsel auf derselben Seite, nur die Schattenseite umgeschaltet; Software-WebGL im Container, auf einer echten GPU kleiner):
+
+| Szene | vorher | nachher |
+| --- | --- | --- |
+| Wald-Welt am Bett, Tablet quer 1180 × 820 | 37,3 / 38,6 ms | 39,6 / 39,5 ms (+4 %) |
+| Lava-Welt in der Bucht, 1180 × 820 | 21,5 / 21,4 ms | 22,1 / 21,7 ms (+2 %) |
+| Wald-Welt am Bett, Tablet hoch 820 × 1180 | 41,9 / 41,8 ms | 43,8 / 44,4 ms (+5 %) |
+
+Der gemalte Schatten kostet je Ding in der Luft einen Strahl mit höchstens einigen Dutzend Proben je Bild, nicht messbar.
+
+Browser-Test „Glutballon fliegt geschmeidig …“ (@3d), 20 zufällige Welten grün: Hoch in der Luft wirft der Ballon keinen echten Schatten, der gemalte liegt auf dem Sonnenstrahl durch die Mitte seiner Höhe (quer höchstens 0,05 Felder), mindestens 0,75 Felder von unter ihm weg, kleiner als beim Abheben, Deckkraft 0,3 bis 0,55; Modelle werfen aus beiden Seiten.
+
+#### Töne
+
+Keine.
+
+#### Alte Spielstände
+
+Unverändert: nur Bild, nichts wird gespeichert.
+
+#### Offen
+
+- Am Gerät ansehen (Tablet): Schatten von Bäumen, Ballon und Gondel, Bildzeit auf einer echten GPU.
+- Figur und Tiere empfangen keinen Schatten (unter einer Krone bleiben sie hell); unverändert gelassen, ein eigener Schritt (Streifen auf kleinen Modellen möglich).
+- Beim Abheben wechselt der echte Schatten bei 0,5 Ebenen auf den gemalten, ohne Überblenden.
+- Dinge auf einem Feld (Büsche, Beete, Betten) zählen nicht als Boden für den gemalten Schatten; er liegt dort auf dem Boden darunter und wird vom Ding verdeckt.
+- Durchscheinende Dachplatten (`sheer`) werfen weiter einen vollen echten Schatten.
