@@ -536,18 +536,21 @@ export function seeCut(eye: V3, target: V3, p: V3, near: number = SEE.near): num
 
 /**
  * Boden für den Schatten eines Dings in der Luft (#210 J2), dessen Fuß auf Höhe `top` ist: an einer Stelle (Feld-
- * Koordinaten wie in der 3D-Ansicht) die Oberfläche (`surfaceOf`, null über dem Himmel), darüber die begehbare Ebene einer
- * Welt (`deck`, Krone des Riesenbaums), wenn sie nicht höher als das Ding liegt
+ * Koordinaten wie in der 3D-Ansicht) die Oberfläche (`surfaceOf`, null über dem Himmel), darauf die Oberseite dessen, was
+ * dort steht (`things`: Block, Stein, Busch, Beet, Bett, Trog, Stamm, Torhaus; nicht höher als `top`), darüber die
+ * begehbare Ebene einer Welt (`deck`, Krone des Riesenbaums), wenn sie nicht höher als das Ding liegt
  */
 export function groundUnder(
   world: Pick<World, 'cell'>,
   top: number,
   deck: Deck | null,
+  things?: (x: number, y: number, below: number) => number | null,
 ): (x: number, y: number) => number | null {
   return (x, y) => {
     const [fx, fy] = [Math.floor(x), Math.floor(y)];
-    const g = surfaceOf(world.cell(fx, fy));
-    if (g === null) return null;
+    const surface = surfaceOf(world.cell(fx, fy));
+    if (surface === null) return null;
+    const g = Math.max(surface, things?.(x, y, top) ?? surface);
     return deck && deck.z <= top && deckHas(deck, fx, fy) ? Math.max(g, deck.z) : g;
   };
 }

@@ -3,6 +3,7 @@ import {
   AIR_FROM,
   AIR_FULL,
   AIR_KNEE,
+  AIR_SOLO,
   CAST_STEP,
   CONTACT_KNEE,
   CONTACT_MID,
@@ -12,8 +13,10 @@ import {
   MARK_FRINGE,
   MARK_RAMP,
   airAlpha,
+  airFade,
   airFall,
   airRadius,
+  airTone,
   castSpot,
   contactAlpha,
   contactFall,
@@ -352,14 +355,30 @@ describe('Schatten in Sonnenrichtung', () => {
     expect(castSpot({ x: 0, y: 0, z: 5 }, slope, (x) => (x < 1 ? 1 : null))).toBeNull();
   });
 
+  it('blendet über die Höhe stufenlos ein: unter `AIR_FROM` nichts, ab `AIR_SOLO` voll, dazwischen ohne Sprung', () => {
+    expect(AIR_FROM).toBeLessThan(AIR_SOLO);
+    expect(airFade(0)).toBe(0);
+    expect(airFade(AIR_FROM)).toBe(0);
+    expect(airFade(AIR_SOLO)).toBe(1);
+    expect(airFade(AIR_FULL)).toBe(1);
+    let last = 0;
+    for (let lift = 0; lift <= 3; lift += 0.01) {
+      const a = airAlpha(lift);
+      expect(Math.abs(a - last)).toBeLessThan(0.02); // je hundertstel Ebene kaum mehr als ein Hauch: kein Sprung
+      last = a;
+    }
+  });
+
   it('wird kleiner und blasser, je höher das Ding ist, und läuft weich aus', () => {
-    expect(airRadius(0.6, AIR_FROM)).toBeCloseTo(0.6 * 1.15);
-    expect(airRadius(0.6, 4)).toBeLessThan(airRadius(0.6, AIR_FROM));
-    expect(airRadius(0.6, AIR_FULL)).toBeCloseTo(0.6 * 0.75);
+    expect(airRadius(0.6, AIR_SOLO)).toBeCloseTo(0.6 * 1.4);
+    expect(airRadius(0.6, AIR_FROM)).toBeCloseTo(airRadius(0.6, AIR_SOLO)); // beim Einblenden so groß wie beim Abheben
+    expect(airRadius(0.6, 4)).toBeLessThan(airRadius(0.6, AIR_SOLO));
+    expect(airRadius(0.6, AIR_FULL)).toBeCloseTo(0.6 * 1.05);
     expect(airRadius(0.6, 40)).toBeCloseTo(airRadius(0.6, AIR_FULL)); // nicht kleiner als ganz oben
-    expect(airAlpha(AIR_FROM)).toBeCloseTo(0.55);
-    expect(airAlpha(4)).toBeLessThan(airAlpha(AIR_FROM));
-    expect(airAlpha(AIR_FULL)).toBeCloseTo(0.35);
+    expect(airAlpha(AIR_SOLO)).toBeCloseTo(0.6);
+    expect(airAlpha(4)).toBeLessThan(airAlpha(AIR_SOLO));
+    expect(airAlpha(AIR_FULL)).toBeCloseTo(0.45); // auch ganz oben deutlich zu sehen
+    expect(airTone(AIR_FULL)).toBeCloseTo(0.45);
     expect(airFall(0)).toBe(1);
     expect(airFall(AIR_KNEE)).toBe(1);
     expect(airFall(1)).toBe(0);

@@ -412,4 +412,16 @@ describe('Boden unter einem Ding in der Luft', () => {
     expect(groundUnder(world, 9, deck)(8.5, 7.5)).toBe(1);
     expect(groundUnder(world, 5, deck)(7.5, 7.5)).toBe(1); // unter der Ebene
   });
+
+  it('die Oberseite dessen, was auf dem Feld steht (Block, Busch, Stamm), nicht höher als das Ding', () => {
+    const things = (x: number, y: number, below: number) => {
+      const top = x >= 5.2 && x <= 5.8 && y >= 5 && y < 6 ? 2.2 : x >= 6 && x < 7 && y >= 5 && y < 6 ? 6.5 : null;
+      return top !== null && top <= below ? top : null;
+    };
+    const at = groundUnder(world, 5, null, things);
+    expect(at(5.5, 5.5)).toBe(2.2); // auf dem Block
+    expect(at(5.1, 5.5)).toBe(1); // daneben auf dem Boden (dasselbe Feld)
+    expect(at(6.5, 5.5)).toBe(1); // höher als das Ding: zählt nicht (Arm eines Masts über der Gondel)
+    expect(groundUnder(world, 9, null, things)(21.5, 5.5)).toBeNull(); // über dem Himmel bleibt nichts
+  });
 });

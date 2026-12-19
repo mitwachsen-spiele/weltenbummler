@@ -13,9 +13,54 @@ import type { Box } from './mitwachsen-view';
 /** Teile, die in einer Richtung dünner sind, werfen keinen Schatten (Nieten, Glanz, Blütenblätter) */
 export const TINY = 0.05;
 
-/** Geometrien der feinen Dinge eines Stücks: fest, Laub (durchsichtig vor der Figur), winzig (ohne Schattenwurf) */
-export type FineSinks = { readonly solid: Geo; readonly see: Geo; readonly tiny: Geo };
-export const fineSinks = (): FineSinks => ({ solid: new Geo(), see: new Geo(), tiny: new Geo() });
+/** Schmalere Quader (Felder, in x oder y) zählen nicht als Oberseite eines Dings (`ThingTops`): Pfosten, Masten, Seile */
+export const THING_MIN = 0.18;
+
+/**
+ * Oberseiten der Dinge eines Stücks (#210 J2): Je Feld die Grundflächen der Quader, die dort stehen (Blöcke, Steine,
+ * Büsche, Beete, Betten, Tröge, Stämme, Laub), mit ihrer Oberkante. Darauf liegt der gemalte Schatten eines Dings in der
+ * Luft, nicht auf dem Boden darunter (dort verdeckte ihn das Ding). Ohne Schmales (`THING_MIN`), Gräser und Bögen
+ */
+export class ThingTops {
+  private readonly cells = new Map<string, number[]>(); // je Feld x0, y0, x1, y1, Oberkante hintereinander
+
+  add(b: Box) {
+    const [x, y, z, w, d, h, , , kind, , band] = b;
+    if (band || kind === 'sway' || Math.min(w, d) < THING_MIN || h <= 0) return;
+    for (let fy = Math.floor(y); fy < y + d; fy++)
+      for (let fx = Math.floor(x); fx < x + w; fx++) {
+        const k = `${fx},${fy}`;
+        const list = this.cells.get(k);
+        if (list) list.push(x, y, x + w, y + d, z + h);
+        else this.cells.set(k, [x, y, x + w, y + d, z + h]);
+      }
+  }
+
+  /** Höchste Oberkante eines Dings an der Stelle (x, y), nicht über `below`; null, wo dort nichts steht */
+  at(x: number, y: number, below = Infinity): number | null {
+    const list = this.cells.get(`${Math.floor(x)},${Math.floor(y)}`);
+    let top: number | null = null;
+    if (list)
+      for (let i = 0; i < list.length; i += 5)
+        if (x >= list[i]! && y >= list[i + 1]! && x <= list[i + 2]! && y <= list[i + 3]!) {
+          const t = list[i + 4]!;
+          if (t <= below && (top === null || t > top)) top = t;
+        }
+    return top;
+  }
+}
+
+/**
+ * Geometrien der feinen Dinge eines Stücks: fest, Laub (durchsichtig vor der Figur), winzig (ohne Schattenwurf); dazu die
+ * Oberseiten der Dinge (`ThingTops`, für die gemalten Schatten)
+ */
+export type FineSinks = { readonly solid: Geo; readonly see: Geo; readonly tiny: Geo; readonly tops: ThingTops };
+export const fineSinks = (): FineSinks => ({
+  solid: new Geo(),
+  see: new Geo(),
+  tiny: new Geo(),
+  tops: new ThingTops(),
+});
 
 /** Wohin ein Quader eines Dings gehört: Laub, winzig oder fest; `into` erzwingt eine Geometrie (Kristall: leuchtet) */
 export function sinkOf(s: FineSinks, b: Box): Geo {
@@ -31,9 +76,15 @@ export function fineBox(g: Geo, b: Box, fine: Fine = b[9] ?? {}) {
   else g.box(x, z, y, w, h, d, side, top, 'white', undefined, fine);
 }
 
+/** Ein Quader eines Dings in seine Geometrie (`sinkOf`, `solid` statt der festen) und in die Oberseiten (`ThingTops`) */
+export function fineThing(s: FineSinks, b: Box, solid?: Geo) {
+  s.tops.add(b);
+  fineBox(b[8] === 'see' ? s.see : (solid ?? sinkOf(s, b)), b);
+}
+
 /** Alle Quader eines Dings in ihre Geometrien; `solid` statt der festen Geometrie (Kristalle leuchten aus sich selbst) */
 export function fineBoxes(s: FineSinks, boxes: readonly Box[], solid?: Geo) {
-  for (const b of boxes) fineBox(b[8] === 'see' ? s.see : (solid ?? sinkOf(s, b)), b);
+  for (const b of boxes) fineThing(s, b, solid);
 }
 
 /** Leuchten aller Geometrien eines Stücks mit Kennung (Stück und Stelle: gleich, bis es neu gebaut wird) */

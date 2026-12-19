@@ -5648,8 +5648,10 @@ test(
     ).toEqual({ ride: 'ballon', seat: true, aloft: true, mesh: webgl, turned: webgl });
     // Schatten in 3D (#210 J2, Beobachtung des Vaters vom 19.12.2026: Der Schatten des Ballons passte nicht, er war hohl
     // und gestreift): Hoch in der Luft wirft er keinen echten Schatten, sondern einen gemalten, weichen, dort, wohin die
-    // Sonne die Mitte seiner Höhe wirft (auf den Boden darunter, nicht unter ihn), kleiner als er und blasser als ein
-    // Schatten am Boden. Modelle werfen ihre echten Schatten aus beiden Seiten ihrer Flächen (sonst hohl)
+    // Sonne die Mitte seiner Höhe wirft (auf den Boden darunter, nicht unter ihn), kleiner als beim Abheben. Und er ist im
+    // Bild zu sehen: Ohne Körper zweimal gezeichnet, einmal mit und einmal ohne ihn, ist die Stelle mit ihm deutlich
+    // dunkler (nicht von einem Ding verdeckt, auf dem er läge, und nicht heller als der Boden: Farbe linear). Modelle
+    // werfen ihre echten Schatten aus beiden Seiten ihrer Flächen (sonst hohl)
     if (webgl) {
       const shadeNow = () =>
         game.evaluate((node) => {
@@ -5661,13 +5663,25 @@ test(
             attributes: { position: { array: Float32Array }; color: { array: Float32Array } };
           };
           type Spots = { mesh: { visible: boolean; geometry: Geo } };
+          type Draw = (scene: unknown, camera: unknown) => void;
+          type P = V & { set(x: number, y: number, z: number): P; project(c: unknown): P };
+          type GL = {
+            drawingBufferWidth: number;
+            drawingBufferHeight: number;
+            RGBA: number;
+            UNSIGNED_BYTE: number;
+            readPixels(x: number, y: number, w: number, h: number, f: number, t: number, out: Uint8Array): void;
+          };
           const el = node as unknown as Game & {
             r3d: {
               sun: { position: V; target: { position: V } };
-              bodies: Map<string, { castShadow: boolean; geometry: Geo }>;
+              bodies: Map<string, { castShadow: boolean; visible: boolean; geometry: Geo }>;
               airShade: Spots;
               entity: { shadowSide: number };
               fineSolid: { shadowSide: number };
+              renderer: { getContext(): GL; render: Draw; mwDraw?: Draw };
+              scene: unknown;
+              camera: unknown;
             };
           };
           const r3d = el.r3d;
@@ -5707,15 +5721,42 @@ test(
             return across + Math.max(0, top - s.ground - k) * Math.hypot(slope[0]!, slope[1]!);
           };
           const best = spots.sort((m, n) => miss(m) - miss(n))[0];
+          // im Bild: Helligkeit in der Mitte des Schattens (5 × 5 Pixel), ohne Körper, mit und ohne gemalte Schatten
+          let drop = 0;
+          if (best) {
+            const gl = r3d.renderer.getContext();
+            // vorbei an `drawEvery`, das Bilder auslässt (e2e/helpers.ts)
+            const draw = r3d.renderer.mwDraw ?? r3d.renderer.render.bind(r3d.renderer);
+            const [w, h] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
+            const v = (r3d.sun.position.clone() as P).set(best.x, best.ground, best.y).project(r3d.camera);
+            const [sx, sy] = [Math.round(((v.x + 1) / 2) * w), Math.round(((v.y + 1) / 2) * h)];
+            const shown = [...r3d.bodies.values()].map((m) => [m, m.visible] as const);
+            for (const [m] of shown) m.visible = false;
+            const light = (on: boolean) => {
+              r3d.airShade.mesh.visible = on;
+              draw(r3d.scene, r3d.camera);
+              const px = new Uint8Array(4 * 25);
+              gl.readPixels(sx - 2, sy - 2, 5, 5, gl.RGBA, gl.UNSIGNED_BYTE, px);
+              let sum = 0;
+              for (let k = 0; k < 25; k++) sum += 0.299 * px[k * 4]! + 0.587 * px[k * 4 + 1]! + 0.114 * px[k * 4 + 2]!;
+              return sum / 25;
+            };
+            const off = light(false);
+            drop = 1 - light(true) / off;
+            for (const [m, was] of shown) m.visible = was;
+            r3d.airShade.mesh.visible = true;
+            draw(r3d.scene, r3d.camera);
+          }
           return {
             casts: mesh.castShadow,
             visible: r3d.airShade.mesh.visible,
             miss: best ? miss(best) : Infinity,
             away: best ? Math.hypot(best.x - cx, best.y - cy) : 0,
             height: best ? b.z - best.ground : 0,
-            // kleiner als beim Abheben (dort 1,15 × die halbe Breite des Ballons, `airRadius`)
-            smaller: best ? best.r < (1.15 * Math.max(max.x - min.x, max.z - min.z)) / 2 - 1e-3 : false,
+            // kleiner als beim Abheben (dort 1,4 × die halbe Breite des Ballons, `airRadius`)
+            smaller: best ? best.r < (1.4 * Math.max(max.x - min.x, max.z - min.z)) / 2 - 1e-3 : false,
             alpha: best?.a ?? 0,
+            drop: Math.round(drop * 1000) / 1000,
             sides: [r3d.entity.shadowSide, r3d.fineSolid.shadowSide],
           };
         });
@@ -5729,8 +5770,19 @@ test(
       expect(shade).toMatchObject({ casts: false, visible: true, smaller: true, sides: [2, 2] }); // 2: DoubleSide
       expect(shade.miss).toBeLessThan(0.05); // dort, wohin die Sonne ihn wirft
       expect(shade.away).toBeGreaterThan(0.75); // nicht unter ihm, sondern versetzt
-      expect(shade.alpha).toBeGreaterThan(0.3);
-      expect(shade.alpha).toBeLessThanOrEqual(0.55);
+      expect(shade.alpha).toBeGreaterThan(0.4);
+      expect(shade.alpha).toBeLessThanOrEqual(0.6);
+      // im Bild deutlich dunkler (gemessen 0,17 bis 0,49), über einige Bilder im Flug: Verdeckt ein Baum vor ihm die
+      // Stelle von der Kamera aus, ist das richtig; meistens muss er zu sehen sein
+      const drops = [shade.drop];
+      for (let i = 0; i < 5; i++) {
+        await rideFrames(page, 'ride:ballon', { max: 4 });
+        const next = await shadeNow();
+        if (next.height > 1.5 && next.visible) drops.push(next.drop);
+      }
+      expect(drops.filter((d) => d > 0.12).length, JSON.stringify(drops)).toBeGreaterThanOrEqual(
+        Math.ceil(drops.length * 0.6),
+      );
     }
     // vorspulen bis kurz vor den Basaltkreis am Portalstein, dann die Landung Bild für Bild
     await rideFrames(page, 'ride:ballon', { max: 900, frames: false, near: out!, reach: 14 });

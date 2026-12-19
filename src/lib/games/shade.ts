@@ -138,29 +138,65 @@ export function castSpot(
     const g = groundAt(s.x, s.y);
     // getroffen: auf der Höhe des Bodens dort; ragt er über die letzte Probe hinaus (eine Wand), auf seine Kante
     if (g !== null && g >= s.z)
-      return g < s.z + CAST_STEP || t === 0 ? spot(Math.min(g, at.z)) : { ...s, z: g, lift: at.z - g };
+      return g < s.z + CAST_STEP || t === 0 ? spot(Math.min(g, at.z)) : wallEdge(spot, groundAt, at.z - t, CAST_STEP);
     if (t > 0 && solidAt?.(s.x, s.y, s.z)) return s;
   }
   return null;
 }
 
-/** Ab so viel über dem Boden (Ebenen) wirft ein Ding in der Luft (`RideBody.aloft`) einen gemalten Schatten statt des echten */
-export const AIR_FROM = 0.5;
+/**
+ * Kante einer Wand, an die der Strahl zwischen den Höhen `h + step` (davor) und `h` (in der Wand) stößt: halbiert, bis
+ * die Stelle auf ein Hundertstel Ebene genau ist; der Schatten liegt dort oben auf der Wand
+ */
+function wallEdge(
+  spot: (h: number) => CastSpot,
+  groundAt: (x: number, y: number) => number | null,
+  h: number,
+  step: number,
+): CastSpot {
+  let [outside, inside] = [h + step, h];
+  let g = groundAt(spot(inside).x, spot(inside).y)!;
+  while (outside - inside > 0.01) {
+    const mid = (outside + inside) / 2;
+    const m = spot(mid);
+    const at = groundAt(m.x, m.y);
+    if (at !== null && at >= mid) [inside, g] = [mid, at];
+    else outside = mid;
+  }
+  const s = spot(inside);
+  return { ...s, z: g, lift: s.z + s.lift - g };
+}
+
+/**
+ * Ab so viel über dem Boden (Ebenen) blendet ein Ding in der Luft (`RideBody.aloft`) seinen gemalten Schatten ein; bis
+ * `AIR_SOLO` wird er stufenlos kräftiger (`airFade`), der echte Schatten bleibt so lange daneben
+ */
+export const AIR_FROM = 0.3;
+/** Ab so viel über dem Boden (Ebenen) ist der gemalte Schatten voll da, und der echte ist aus (kein Wechsel in einem Bild) */
+export const AIR_SOLO = 1;
 /** Ab dieser Höhe über dem Boden (Ebenen) ist der gemalte Schatten am kleinsten und blassesten */
 export const AIR_FULL = 8;
 /** Kleinere Dinge (halbe Breite in Feldern) werfen in der Luft keinen gemalten Schatten (Funken, Tropfen, Blätter) */
 export const AIR_MIN = 0.18;
-const airT = (lift: number) => Math.max(0, Math.min(1, (lift - AIR_FROM) / (AIR_FULL - AIR_FROM)));
+/** Einblenden des gemalten Schattens über die Höhe (0 bis `AIR_FROM`, smoothstep bis 1 bei `AIR_SOLO`) */
+export function airFade(lift: number): number {
+  const t = Math.max(0, Math.min(1, (lift - AIR_FROM) / (AIR_SOLO - AIR_FROM)));
+  return t * t * (3 - 2 * t);
+}
+const airT = (lift: number) => Math.max(0, Math.min(1, (lift - AIR_SOLO) / (AIR_FULL - AIR_SOLO)));
 /**
- * Radius des gemalten Schattens eines Dings mit halber Breite `half` in der Höhe `lift`: knapp so groß wie das Ding, je
- * höher, desto kleiner (bis 75 %); der weiche Rand (`airFall`) lässt ihn noch kleiner wirken
+ * Radius des gemalten Schattens eines Dings mit halber Breite `half` in der Höhe `lift`: größer als das Ding (der weiche
+ * Rand, `airFall`, lässt ihn so groß wirken wie es), je höher, desto kleiner (bis 105 % der halben Breite, dann wirkt er
+ * deutlich kleiner als das Ding)
  */
-export const airRadius = (half: number, lift: number): number => half * (1.15 - 0.4 * airT(lift));
+export const airRadius = (half: number, lift: number): number => half * (1.4 - 0.35 * airT(lift));
 /**
- * Deckkraft in der Mitte: blasser, je höher (von 0,55 bis 0,35). Kräftiger als der Fleck unter einem Körper (0,32), weil er
- * weicher ausläuft und frei auf dem Boden liegt; so dunkel wie ein echter Schatten nur in der Mitte
+ * Deckkraft in der Mitte: blasser, je höher (von 0,6 bis 0,45), unten eingeblendet (`airFade`). Kräftiger als der Fleck
+ * unter einem Körper (0,32), weil er weicher ausläuft und frei auf dem Boden liegt; auch ganz oben deutlich zu sehen
  */
-export const airAlpha = (lift: number): number => 0.55 - 0.2 * airT(lift);
+export const airAlpha = (lift: number): number => airFade(lift) * airTone(lift);
+/** Deckkraft in der Mitte ohne das Einblenden: 0,6 bis `AIR_SOLO`, dann blasser bis 0,45 bei `AIR_FULL` */
+export const airTone = (lift: number): number => 0.6 - 0.15 * airT(lift);
 /** Bis hierhin (Anteil des Radius) bleibt der gemalte Schatten voll, dann läuft er weich (smoothstep) auf 0 aus */
 export const AIR_KNEE = 0.35;
 /** Deckkraft über den Radius (0 Mitte … 1 Rand) als Anteil der Mitte: weicher als der Fleck unter einem Körper */

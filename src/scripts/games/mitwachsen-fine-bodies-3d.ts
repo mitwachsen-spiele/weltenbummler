@@ -10,6 +10,7 @@
 import {
   BufferAttribute,
   BufferGeometry,
+  Color,
   DataTexture,
   LinearFilter,
   Mesh,
@@ -21,7 +22,9 @@ import type { HaloAt } from '../../lib/games/front';
 import {
   AIR_FROM,
   AIR_MIN,
-  airAlpha,
+  AIR_SOLO,
+  airFade,
+  airTone,
   airFall,
   airRadius,
   castSpot,
@@ -30,8 +33,12 @@ import {
   contactRadius,
 } from '../../lib/games/shade';
 
-/** Farbe des Flecks (wie im Entwurf) */
-const SHADE = [29 / 255, 40 / 255, 56 / 255] as const;
+/**
+ * Farbe des Flecks (wie im Entwurf und in 2D: #1d2838), linear für die Farben je Ecke: Three.js rechnet Farben je Ecke
+ * linear und gibt sRGB aus. Roh eingetragen kam ein helles Blaugrau heraus (#5e6e80), das dunklen Boden (Basalt)
+ * aufhellte und auf Gras kaum dunkelte (#210 J2)
+ */
+const SHADE = (({ r, g, b }) => [r, g, b] as const)(new Color('#1d2838'));
 /** Höchstens so viele Körper je Bild */
 const MAX = 96;
 /** So hoch über dem Boden liegt der Fleck (gegen Flimmern mit der Oberseite) */
@@ -73,25 +80,31 @@ export const contactSpots = (list: readonly Contact[], reduced: boolean, slope: 
 /** Ein Ding in der Luft: Mitte (x, y), Fuß auf Höhe `z`, Mitte seiner Höhe `mid` über dem Fuß, halbe Breite `half` */
 export type AirBody = { x: number; y: number; z: number; mid: number; half: number };
 
+/** Gemalter Schatten eines Dings in der Luft; `solo`: hoch genug, dass sein echter Schatten aus ist (`AIR_SOLO`) */
+export type AirSpot = Spot & { solo: boolean };
+
 /**
  * Gemalter Schatten eines Dings in der Luft (#210 J2): dort, wohin die Sonne die Mitte seiner Höhe wirft (`castSpot` auf
- * den Boden samt Ebene aus `groundAt` oder ins Laub darunter, `solidAt`), kleiner und blasser, je höher es über dem
- * Getroffenen ist (`airRadius`, `airAlpha`). Null, solange es tiefer als `AIR_FROM` über dem ist, was senkrecht unter ihm
- * liegt (dann wirft es seinen echten Schatten), über dem Himmel und für kleine Dinge (`AIR_MIN`)
+ * den Boden samt Dingen und Ebene aus `groundAt` oder ins Laub darunter, `solidAt`), kleiner und blasser, je höher es über
+ * dem Getroffenen ist (`airRadius`, `airAlpha`). Über dem, was senkrecht unter ihm liegt, blendet er von `AIR_FROM` bis
+ * `AIR_SOLO` stufenlos ein (`airFade`); bis dahin wirft das Ding auch seinen echten Schatten (`solo` false), darüber nur
+ * den gemalten. Null darunter, über dem Himmel und für kleine Dinge (`AIR_MIN`)
  */
 export function airSpot(
   b: AirBody,
   slope: readonly [number, number],
   groundAt: (x: number, y: number) => number | null,
   solidAt?: (x: number, y: number, h: number) => boolean,
-): Spot | null {
+): AirSpot | null {
   if (b.half < AIR_MIN) return null;
   const under = castSpot(b, [0, 0], groundAt, solidAt);
   if (!under || under.lift <= AIR_FROM) return null;
   const at = castSpot({ x: b.x, y: b.y, z: b.z + b.mid }, slope, groundAt, solidAt);
   if (!at) return null;
-  const lift = Math.max(AIR_FROM, b.z - at.z);
-  return { x: at.x, y: at.y, z: at.z, r: airRadius(b.half, lift), a: airAlpha(lift) };
+  const lift = Math.max(0, b.z - at.z); // Höhe über dem, worauf der Schatten fällt: Größe und Blässe
+  // eingeblendet nach der Höhe über dem, was senkrecht unter ihm liegt (dort liegt sein echter Schatten)
+  const a = airFade(under.lift) * airTone(lift);
+  return { x: at.x, y: at.y, z: at.z, r: airRadius(b.half, lift), a, solo: under.lift >= AIR_SOLO };
 }
 
 /** Ecken (x, Höhe, y) und Farben (RGBA) der Flecken unter Körpern (`contactSpots`) */

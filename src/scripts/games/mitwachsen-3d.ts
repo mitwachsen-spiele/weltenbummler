@@ -60,7 +60,7 @@ import { GateHouses } from './mitwachsen-gatehouses-3d';
 import { Platforms3D } from './mitwachsen-platform-3d';
 import { frontShot } from './mitwachsen-card-3d';
 import { fogMask, fogSeen } from './mitwachsen-fog-3d';
-import { riseOf, type HaloView } from './mitwachsen-halo';
+import { riseOf, standing, type HaloView } from './mitwachsen-halo';
 import { StoneNotes } from './mitwachsen-story-3d';
 import { stoneBoxes } from './mitwachsen-stone-look';
 import type { LoadedPack } from './mitwachsen-packs';
@@ -93,7 +93,15 @@ import {
 import { curledOf, hangAt, roostDir } from './mitwachsen-roost';
 import { workOf } from './mitwachsen-herald';
 import { composeShader, skinTexture, type Compose } from './mitwachsen-fine-3d';
-import { Contacts, airDisc, airSpot, placeHalos, type Contact, type Spot } from './mitwachsen-fine-bodies-3d';
+import {
+  Contacts,
+  airDisc,
+  airSpot,
+  placeHalos,
+  type AirSpot,
+  type Contact,
+  type Spot,
+} from './mitwachsen-fine-bodies-3d';
 import { sunSlope } from '../../lib/games/shade';
 import {
   chunkHalos,
@@ -102,9 +110,10 @@ import {
   fineSinks,
   groundCorners,
   groundHeight,
+  fineThing,
   heightGrid,
-  sinkOf,
   type FineSinks,
+  type ThingTops,
 } from './mitwachsen-fine-chunk-3d';
 
 const SUN_OFFSET = new Vector3(-9, 22, 7); // Sonne von links oben vorn, vom Ziel aus (dreht mit der Kamera)
@@ -159,7 +168,7 @@ const CLOUD_SKY = new Color('#a9b4bf'); // Himmel bei Wolken und Regen
 const DUSK = new Color(DUSK_SKY); // Himmel der Lichtung in der Dämmerung (Tageslicht 0,4): so dunkel höchstens die Grotte
 const HEMI_SKY = '#cfe9ff'; // Himmelslicht von oben
 
-type Chunk = { meshes: Mesh[]; halos: (HaloAt & { id: string })[] };
+type Chunk = { meshes: Mesh[]; halos: (HaloAt & { id: string })[]; tops?: ThingTops };
 
 /**
  * Flacher Stein obenauf an der Stelle `Ground.inlay.rect` (Anteil eines Felds; Krustensaum der Lava-Welt: eine
@@ -747,7 +756,11 @@ export class World3D {
     add(lava, this.glutMat, false);
     add(bright, this.bright, false);
     add(glow, this.glow, false);
-    return { meshes, halos: chunkHalos(`${cx},${cy}`, [fine.solid, fine.see, fine.tiny, bright, glow]) };
+    return {
+      meshes,
+      halos: chunkHalos(`${cx},${cy}`, [fine.solid, fine.see, fine.tiny, bright, glow]),
+      tops: fine.tops,
+    };
   }
 
   /** Lava auf einem Feld: Basalt am Grund, darüber eine Stufe unter dem Rand die Block-Lava (mitwachsen-glut-3d.ts) */
@@ -819,7 +832,7 @@ export class World3D {
     const way = stoneOf(c); // Wegstein neben einem Weltpfad: wach, sobald sein Tor offen ist
     if (way)
       for (const b of waystoneBoxes(x, y, h, way, this.opened.includes(way)))
-        if (fine) fineBox(sinkOf(fine, b), b);
+        if (fine) fineThing(fine, b);
         else g.box(b[0], b[2], b[1], b[3], b[5], b[4], b[6], b[7]);
   }
 
@@ -836,7 +849,7 @@ export class World3D {
       if (kind === 'sway') geo.blades.box(bx, bz, by, w, bh, d, side, top);
       else if (kind === 'glow')
         geo.glow.box(bx, bz, by, w, bh, d, side, top, 'white', undefined, how); // Eiskristall: leuchtet, dazu `halo`
-      else fineBox(sinkOf(geo.fine, b), b); // Dinge der Welt fein, Laub vor der Figur durchsichtig
+      else fineThing(geo.fine, b); // Dinge der Welt fein, Laub vor der Figur durchsichtig
     }
     return !!boxes;
   }
@@ -882,21 +895,45 @@ export class World3D {
   }
 
   /**
-   * Gemalter Schatten eines Körpers hoch in der Luft (`RideBody.aloft`: Ballon, Gondel, Glitzi im Flug; #210 J2): wohin
-   * die Sonne ihn wirft, auf Boden, Ebene (`groundUnder`) oder Laub (`leavesAt`) unter ihm, kleiner und weicher, je höher er ist
-   * (`airSpot`). Null, solange er tief fliegt (dann wirft er den echten Schatten), und über unerkundetem Boden
+   * Oberseite der Dinge an der Stelle (x, y), nicht über `below` (#210 J2): aus den Stücken (`ThingTops`), dazu die
+   * Torhäuser (die zeichnet die Ansicht selbst, `standing`). Null, wo nichts steht oder das Stück nicht gebaut ist
    */
-  private airShadow(r: RideBody, model: Model, sc: Scene): Spot | null {
+  private thingTop(world: World, x: number, y: number, below: number): number | null {
+    const [fx, fy] = [Math.floor(x), Math.floor(y)];
+    const [cx, cy] = chunkOf(fx, fy);
+    const top = this.chunks.get(`${cx},${cy}`)?.tops?.at(x, y, below) ?? null;
+    const c = world.cell(fx, fy);
+    const gate = c.deco === 'gatetower' || c.deco === 'biggate' ? standing(c) : null;
+    return gate !== null && gate <= below ? Math.max(gate, top ?? gate) : top;
+  }
+
+  /**
+   * Gemalter Schatten eines Körpers in der Luft (`RideBody.aloft`: Ballon, Gondel, Glitzi im Flug, Seilzug; #210 J2):
+   * wohin die Sonne ihn wirft, auf Boden, Dinge darauf und Ebene (`groundUnder`) oder Laub (`leavesAt`) unter ihm, kleiner
+   * und weicher, je höher er ist (`airSpot`); tief blendet er ein, dort wirft der Körper auch seinen echten Schatten.
+   * Null am Boden und über unerkundetem Boden
+   */
+  private airShadow(r: RideBody, model: Model, sc: Scene): AirSpot | null {
     const world = this.world;
     if (!r.aloft || !world) return null;
     if (!model.geo.boundingBox) model.geo.computeBoundingBox();
     const { min, max } = model.geo.boundingBox!;
     const half = Math.max(max.x - min.x, max.z - min.z) / 2;
     const canopy = (x: number, y: number, h: number) => this.views.canopy(sc.realm, world, x, y, h);
-    const ground = groundUnder(world, r.z, this.views.deck(sc.realm, world));
+    const things = (x: number, y: number, below: number) => this.thingTop(world, x, y, below);
+    const ground = groundUnder(world, r.z, this.views.deck(sc.realm, world), things);
     const body = { x: r.x + 0.5, y: r.y + 0.5, z: r.z, mid: (min.y + max.y) / 2, half };
     const spot = airSpot(body, this.slope, ground, leavesAt(world, canopy));
     return spot && this.explored(Math.floor(spot.x), Math.floor(spot.y)) ? spot : null;
+  }
+
+  /**
+   * Schatten eines Fahrzeugkörpers: gemalt in der Luft (`airShadow`, nur mit Deckkraft), echt (`casts`), solange er nicht
+   * hoch genug ist, dass der gemalte allein steht; tief in der Luft beide, der gemalte blendet ein (`airFade`)
+   */
+  private rideShade(r: RideBody, model: Model, sc: Scene): { air: AirSpot | null; casts: boolean } {
+    const air = this.airShadow(r, model, sc);
+    return { air: air && air.a > 0 ? air : null, casts: !air?.solo };
   }
 
   /** Modell in der Ruhehaltung (die Fledermaus kopfüber im Bogen) */
@@ -930,6 +967,7 @@ export class World3D {
       if (!m) {
         m = new Mesh(model.geo, this.entity);
         m.castShadow = true;
+        m.receiveShadow = true; // unter einer Krone im Schatten wie der Boden (#210 J2)
         this.scene.add(m);
         this.bodies.set(id, m);
       }
@@ -980,17 +1018,17 @@ export class World3D {
       else if (a.solo && sp.solo) place(a.id, this.model(`${a.species}-solo`, sp.solo, sp.scale), sp.scale, a.dir);
       else place(a.id, this.model(a.species, sp.parts, sp.scale), sp.scale, a.dir);
     }
-    const airs: (Spot | null)[] = [];
+    const airs: Spot[] = [];
     for (const r of sc.rides)
       if (this.shown(r)) {
         const model = this.model(r.key, r.parts);
-        const air = this.airShadow(r, model, sc);
-        place(r.id, model, 1, r.dir, r, air ? 0 : footOf(r), undefined, r);
-        this.dress(this.bodies.get(r.id)!, r, !air);
-        airs.push(air);
+        const { air, casts } = this.rideShade(r, model, sc);
+        place(r.id, model, 1, r.dir, r, casts ? footOf(r) : 0, undefined, r);
+        this.dress(this.bodies.get(r.id)!, r, casts);
+        if (air) airs.push(air);
       }
     this.contacts.update(contacts, sc.reduced, this.slope);
-    this.airShade.fill(airs.filter((a) => a !== null));
+    this.airShade.fill(airs);
     for (const [id, m] of this.bodies)
       if (!seen.has(id)) {
         this.scene.remove(m);
