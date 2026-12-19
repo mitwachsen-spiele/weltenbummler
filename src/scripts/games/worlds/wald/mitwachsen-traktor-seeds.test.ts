@@ -1,7 +1,7 @@
 // Traktor in Welten mit großen Seeds (#199, wackeliger Browser-Test „Traktor fährt vom Bett über die Baumscheibe ins
-// Waldbett“): Der Browser-Test öffnet eine Welt mit zufälligem Seed aus dem ganzen Bereich (32 Bit). In etwa 15 von 600
-// solchen Welten (2,5 %) fand der Traktor auf main keine Strecke: kein Pendel, keine Fahrt der Öffnung, die Wald-Welt
-// ging nicht auf (der Test scheiterte, wiederholt mit neuem Seed bestand er). Die Strecken-Tests sahen nur kleine Seeds
+// Waldbett“): Der Browser-Test öffnet eine Welt mit zufälligem Seed aus dem ganzen Bereich (32 Bit). In 15 von 600
+// solchen Welten (2,5 %) fehlte auf main die Fahrt der Öffnung von mindestens einem Bett, in 12 davon auch das Pendel:
+// Die Wald-Welt ging dort nicht auf (der Test scheiterte, wiederholt mit neuem Seed bestand er). Die Strecken-Tests sahen nur kleine Seeds
 // (1–20, im tiefen Lauf die Strecke von jedem Bett 1–100). Hier je Ursache eine Welt, in der es scheiterte:
 // - 1401181143: Teich in Reihe 3 vor dem Tor neben der Platte, keine Spur durchs Tor (Hofplatz, `clearTraktorLane`)
 // - 3428989595: Teich vor der Bucht, der Platz vor dem Tor war eine Insel (Hofplatz)
@@ -12,7 +12,7 @@
 // - 3698163125: hinaus nur durchs Schilf (zur Not über Schilf, `reedRoad` in mitwachsen-traktor-weg.ts)
 // - 691371656: Platz am Höhlenbett mit dem geraden Stück in eine Sackgasse (andere Richtung, `stubsOf` in
 //   mitwachsen-traktor-tor.ts)
-// Gemessen über 1200 gestreute Seeds (`wideSeeds`) nach der Behebung: siehe docs/games/waldwelt.md (#199).
+// Gemessen über 1200 gestreute Seeds (`wideSeeds`) nach der Behebung: docs/games/waldwelt.md, Aufgabe I1 (#199).
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { LAVA_PACK, PACKS, WALD_PACK, WOLKEN_PACK, forgetWorlds, worldOf } from '../../test-worlds';
