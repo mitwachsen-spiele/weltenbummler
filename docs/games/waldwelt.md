@@ -2121,14 +2121,20 @@ Playwright gegen den Build, 3D (Software-WebGL), mit Test-Uhr: `?entwickler=lava
 2. **Ein Ding hoch in der Luft warf einen harten, vollen Schatten**, mehrere Felder entfernt und so groß wie das Ding (physikalisch richtig, aber schwer zuzuordnen). Gewünscht ist kleiner und weicher.
 3. Unauffällig: Schattenkarte und Bias passen (keine Streifen auf Wänden, auch nicht mit beiden Seiten); Flecken unter Figur und Tieren liegen unter ihnen.
 
-Bildschirmfotos vorher und nachher: Zweig `bilder/210-j-2` (`ballon-steigen.png`, `ballon-hoch.png`, `wald-gondel1.png`, `wald-riesenbaum.png`, `vorher-baeume.png`, `nachher-baeume.png`).
+Bildschirmfotos vorher und nachher: Zweig `bilder/210-j-2` (`ballon-steigen.png`, `ballon-hoch.png`, `wald-gondel1.png`, `wald-riesenbaum.png`, `vorher-baeume.png`, `nachher-baeume.png`; nach dem Review neu: `ballon-flug-gras.png`, `ballon-flug-krone.png`, `ballon-flug-tor.png`, `ballon-hoch.png`, `wald-gondel1.png`, `wald-riesenbaum.png`, nur nachher `glitzi-flug.png`, `wald-seilzug.png`).
+
+Review (19.12.2026): Auf den ersten Bildern nach der Änderung war der gemalte Schatten kaum oder gar nicht zu sehen. Im Spiel gemessen (Körper ausgeblendet, einmal mit und einmal ohne gemalte Schatten gezeichnet, Helligkeit in der Mitte des Schattens): Auf Basalt machte er die Stelle um bis zu 41 % **heller**, auf Gras nur 4 bis 17 % dunkler. Ursache war die Farbe (roh statt linear, siehe unten), nicht die Lage. Danach auf dem ganzen Flug des Ballons 17 bis 49 % dunkler, die Gondel 21 bis 37 %, Glitzi im Flug 43 %. Im Bild `ballon-hoch.png` liegt der Schatten (richtig) hinter dem Steinblock, von der Kamera aus zum Teil verdeckt: Die Sonne steht vorn links, Schatten fallen nach hinten rechts.
 
 #### Umgesetzt
 
 | Was | Wie |
 | --- | --- |
 | Echte Schatten voll | `shadowSide = DoubleSide` für feine Dinge (`fineSolid`, `fineCanopy`: Bäume, Riesenbaum, Dinge der Pakete), Wesen und Fahrzeuge (`entity`, `sheer`, `dark`) und Torhäuser (`gateSolid`, `canopy`); das Gelände bleibt beim Standard (`mitwachsen-3d.ts`) |
-| Ding in der Luft | `RideBody.aloft` (alles, was ein Paket so meldet: Glutballon, Eichelgondel, Glitzi im Flug, Seilzug über der Krone u. a.; im Spiel nachgesehen sind Ballon und Gondel) mehr als `AIR_FROM` = 0,5 Ebenen über dem, was senkrecht unter ihm liegt: kein echter Schatten (`castShadow` aus), dafür ein gemalter in einem zweiten Netz mit weicherem Verlauf (`airDisc`, `airFall`: voll bis 35 % des Radius, dann smoothstep). Lage: Der Sonnenstrahl durch die Mitte seiner Höhe wird in Viertel-Ebenen abgetastet (`castSpot`), bis er den Boden (`surfaceOf`, darüber die Ebene der Welt, `groundUnder`) oder Laub einer Krone trifft (`leavesAt`: Bäume des Kerns, Riesenbaum und hohler Baum); an einer Wand liegt er auf ihrer Kante. Größe 1,15- bis 0,75-mal die halbe Breite des Modells, Deckkraft 0,55 bis 0,35, je höher, desto kleiner und blasser (bis 8 Ebenen, `airRadius`, `airAlpha`). Ohne: kleine Dinge (halbe Breite unter 0,18), über dem Himmel (Wolkenwelt), über unerkundetem Boden (dann der echte) |
+| Ding in der Luft | `RideBody.aloft` (alles, was ein Paket so meldet: Glutballon, Eichelgondel, Glitzi im Flug, Seilzug über der Krone u. a.): gemalter Schatten in einem zweiten Netz mit weicherem Verlauf (`airDisc`, `airFall`: voll bis 35 % des Radius, dann smoothstep). Lage: Der Sonnenstrahl durch die Mitte seiner Höhe wird in Viertel-Ebenen abgetastet (`castSpot`), bis er den Boden trifft (`groundUnder`: Oberfläche, darauf die Oberseite dessen, was dort steht, darüber die Ebene der Welt) oder Laub einer Krone (`leavesAt`); an einer Wand liegt er auf ihrer Kante (halbiert auf ein Hundertstel Ebene genau, `wallEdge`). Größe 1,4- bis 1,05-mal die halbe Breite des Modells, Deckkraft 0,6 bis 0,45, je höher, desto kleiner und blasser (bis 8 Ebenen, `airRadius`, `airTone`). Ohne: kleine Dinge (halbe Breite unter 0,18: Funken der Glitzerspur höchstens 0,06; Glitzis Flugmodell 0,7), über dem Himmel (Wolkenwelt), über unerkundetem Boden (dann der echte) |
+| Übergang am Boden | kein Wechsel in einem Bild (Review): Von `AIR_FROM` = 0,3 bis `AIR_SOLO` = 1 Ebene über dem, was senkrecht unter dem Ding liegt, blendet der gemalte Schatten stufenlos ein (`airFade`, smoothstep), der echte bleibt so lange (samt Fleck); erst ab `AIR_SOLO`, wenn der gemalte voll da ist, ist der echte aus. Eine Deckkraft nur für den echten Schatten gibt es in Three.js nicht |
+| Dinge auf einem Feld zählen als Boden | Beim Bau eines Stücks merkt es sich je Feld die Grundflächen und Oberkanten der Quader der Dinge (`ThingTops` in `mitwachsen-fine-chunk-3d.ts`, über `fineThing`/`fineBoxes`: Blöcke, Steine, Büsche, Beete, Betten, Tröge, Stämme, Laub, Dinge der Pakete wie Riesenstamm und Baumfuß; ohne Schmales unter 0,18 Feldern wie Pfosten, Masten und Seile, ohne Gräser), dazu die Torhäuser (`standing`). Nur was nicht höher als der Fuß des Dings ist, zählt (der Arm eines Masts über der Gondel nicht). So liegt der gemalte Schatten oben auf ihnen statt verdeckt darunter |
+| Farbe linear | Die Farbe der gemalten Schatten (#1d2838 wie in 2D) stand roh in den Farben je Ecke; Three.js rechnet sie linear und gibt sRGB aus, im Bild kam ein helles Blaugrau (#5e6e80) heraus: auf Basalt heller als der Boden, auf Gras kaum dunkler. Jetzt linear eingetragen (`SHADE`); das betrifft auch den Fleck unter Figur, Tieren und Fahrzeugen, der jetzt so dunkel ist wie in 2D |
+| Figur, Tiere, Fahrzeuge empfangen Schatten | `receiveShadow` an allen Körpern (mit dem bisherigen `normalBias`): Unter einer Krone sind sie im Schatten wie der Boden. Im Spiel nachgesehen (Figur unter dem Riesenbaum, Figur in der Sonne, Igel, Glitzi): keine Streifen |
 | Fleck unter Körpern | rückt beim Hüpfen um die Sprunghöhe in Sonnenrichtung (`contactSpots`), sonst wie bisher genau darunter |
 | Sonne | Versatz je Ebene `sunSlope` aus der Richtung der Sonne in jedem Bild (dreht mit der Kamera vor einem Tor) |
 | 2D | unverändert: 2D hat keine Sonne, Dinge in der Luft (`foot: 0`) bleiben ohne Fleck |
@@ -2143,9 +2149,9 @@ Bildzeit (Zeichnen samt Schattenkarte, `renderer.render` bis zum Abschluss, erzw
 | Lava-Welt in der Bucht, 1180 × 820 | 21,5 / 21,4 ms | 22,1 / 21,7 ms (+2 %) |
 | Wald-Welt am Bett, Tablet hoch 820 × 1180 | 41,9 / 41,8 ms | 43,8 / 44,4 ms (+5 %) |
 
-Der gemalte Schatten kostet je Ding in der Luft einen Strahl mit höchstens einigen Dutzend Proben je Bild, nicht messbar.
+Der gemalte Schatten kostet je Ding in der Luft einen Strahl mit höchstens einigen Dutzend Proben je Bild: im Spiel gemessen 0,015 ms je Aufruf (samt Oberseiten der Dinge, 2000 Aufrufe). Ganzes Bild im Flug des Ballons (`frame` samt Zeichnen, Median aus 15, Software-WebGL): 31 ms quer 1180 × 820 und 30 bis 31 ms hoch 820 × 1180, mit und ohne Schattenempfang der Körper gleich (unter 1 ms).
 
-Browser-Test „Glutballon fliegt geschmeidig …“ (@3d), 20 zufällige Welten grün: Hoch in der Luft wirft der Ballon keinen echten Schatten, der gemalte liegt auf dem Sonnenstrahl durch die Mitte seiner Höhe (quer höchstens 0,05 Felder), mindestens 0,75 Felder von unter ihm weg, kleiner als beim Abheben, Deckkraft 0,3 bis 0,55; Modelle werfen aus beiden Seiten.
+Browser-Test „Glutballon fliegt geschmeidig …“ (@3d): Hoch in der Luft wirft der Ballon keinen echten Schatten, der gemalte liegt auf dem Sonnenstrahl durch die Mitte seiner Höhe (quer höchstens 0,05 Felder), mindestens 0,75 Felder von unter ihm weg, kleiner als beim Abheben, Deckkraft 0,4 bis 0,6; Modelle werfen aus beiden Seiten. Neu nach dem Review: Er ist im Bild zu sehen (ohne Körper mit und ohne gemalte Schatten gezeichnet, in mindestens 60 % von bis zu sechs Bildern im Flug mehr als 12 % dunkler; ein Baum vor ihm darf ihn von der Kamera aus verdecken). Unit-Tests: Deckkraft stufenlos über die Höhe ab dem Boden, der echte Schatten erst aus, wenn der gemalte voll ist; Schatten oben auf einem Block statt darunter; Oberseiten der Dinge je Stück; Farbe wie in 2D.
 
 #### Töne
 
@@ -2155,10 +2161,14 @@ Keine.
 
 Unverändert: nur Bild, nichts wird gespeichert.
 
+#### Durchgesehen nach dem Review
+
+- Glitzi im Flug (`glitzi:flug`, Lichtung mit `?entwickler=wolken&tor=1`): halbe Breite des Flugmodells 0,7 (mit den Flügeln), weit über `AIR_MIN`; in 1,3 bis 1,5 Ebenen Höhe wirft er nur den gemalten Schatten, rechts hinter ihm auf dem Gras, 43 % dunkler (`glitzi-flug.png`).
+- Seilzug (`?entwickler=wald,fahrt`): Er ist erst `aloft`, wenn sein Rand über der Krone ist, und steht dann auf ihr (weniger als `AIR_FROM` über der Ebene): Er wirft durchgehend seinen echten Schatten, beim Steigen an Stamm und Krone, oben auf die Krone (`wald-seilzug.png`). Der Stamm des Riesenbaums zählt als Ding (`riesenstamm` aus dem Paket, in `ThingTops`).
+- Eichelgondel: gemalter Schatten auf dem Gras, 21 bis 37 % dunkler, Ziffer und Specht darauf mit eigenen kleinen Schatten.
+
 #### Offen
 
-- Am Gerät ansehen (Tablet): Schatten von Bäumen, Ballon und Gondel, Bildzeit auf einer echten GPU.
-- Figur und Tiere empfangen keinen Schatten (unter einer Krone bleiben sie hell); unverändert gelassen, ein eigener Schritt (Streifen auf kleinen Modellen möglich).
-- Beim Abheben wechselt der echte Schatten bei 0,5 Ebenen auf den gemalten, ohne Überblenden.
-- Dinge auf einem Feld (Büsche, Beete, Betten) zählen nicht als Boden für den gemalten Schatten; er liegt dort auf dem Boden darunter und wird vom Ding verdeckt.
+- Am Gerät ansehen (Tablet): Schatten von Bäumen, Ballon, Gondel und Glitzi, Figur unter Kronen, Bildzeit auf einer echten GPU.
 - Durchscheinende Dachplatten (`sheer`) werfen weiter einen vollen echten Schatten.
+- Ein gemalter Schatten hinter einem hohen Ding kann von der Kamera aus verdeckt sein (richtig: die Sonne steht vorn, Schatten fallen nach hinten).
