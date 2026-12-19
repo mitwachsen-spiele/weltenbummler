@@ -212,13 +212,14 @@ export function footSeat(world: World): Point | null {
 }
 
 /**
- * Gerades Stück am Platz `at`, vom Platz weg (der Platz zuerst): in der der Richtung zu `toward` nächsten der acht
- * Richtungen, in der `STUB` Felder befahrbar sind; sonst nur der Platz
+ * Gerade Stücke am Platz `at`, vom Platz weg (der Platz zuerst): je eins in jeder der acht Richtungen, in der `STUB`
+ * Felder befahrbar sind, die der Richtung zu `toward` nächste zuerst (sie nimmt er, `build`); ohne eins nur der Platz
  */
-function stubOf(world: World, road: Road, at: Point, toward: Point): Point[] {
+function stubsOf(world: World, road: Road, at: Point, toward: Point): Point[][] {
   const aim = Math.atan2(toward[1] - at[1], toward[0] - at[0]);
   const turn = ([dx, dy]: readonly [number, number]) =>
     Math.abs(Math.atan2(Math.sin(Math.atan2(dy, dx) - aim), Math.cos(Math.atan2(dy, dx) - aim)));
+  const out: Point[][] = [];
   for (const d of [...AROUND].sort((a, b) => turn(a) - turn(b))) {
     const cells: Point[] = [at];
     for (let i = 1; i <= STUB; i++) cells.push(add(at, d, i));
@@ -231,9 +232,9 @@ function stubOf(world: World, road: Road, at: Point, toward: Point): Point[] {
             (steps(world, cells[i - 1]!, [p[0], cells[i - 1]![1]], road) &&
               steps(world, cells[i - 1]!, [cells[i - 1]![0], p[1]], road)))),
     );
-    if (ok) return cells;
+    if (ok) out.push(cells);
   }
-  return [at];
+  return out.length ? out : [[at]];
 }
 
 /** Wo er auf der Fahrt der Öffnung hält (Fortschritt: das Feld der Baumscheibe, auf dem der Anhänger steht) */
@@ -276,9 +277,30 @@ function build(world: World, bett: RegionId, halt: Point): RideRoute | null {
   const road = torRoad(world, bett);
   const straight = straightOf(world, road, g);
   if (!straight) return null;
+  const a = straight[0]!;
+  // das gerade Stück am Platz zum ersten Wegpunkt hin; #199: Lag der Platz in einem engen Gang der Höhle und führte
+  // dieses Stück in eine Sackgasse (zurück ging es nur über das Stück selbst, 1 Welt von 600), keine Fahrt der Öffnung
+  // vom Höhlenbett. Dann die anderen Richtungen (nur dort; wo die erste geht, bleibt sie)
+  for (const stub of stubsOf(world, road, seat, out[0] ?? a)) {
+    const r = viaStub(world, halt, g, road, straight, out, stub);
+    if (r) return r;
+  }
+  return null;
+}
+
+/** Die Fahrt der Öffnung vom Platz am Bett über das gerade Stück `stub` (null, wenn sie so nicht geht) */
+function viaStub(
+  world: World,
+  halt: Point,
+  g: GatePlace,
+  road: Road,
+  straight: Point[],
+  out: Point[],
+  stub: Point[],
+): RideRoute | null {
   const [a, b] = [straight[0]!, straight.at(-1)!];
+  const seat = stub[0]!;
   const mid = gateAt(g, -PLATE_ROW, 0);
-  const stub = stubOf(world, road, seat, out[0] ?? a);
   const from = stub.at(-1)!;
   // nie über das gerade Stück, die Baumscheibe oder die Tür hinweg, außer auf dem geraden Stück selbst
   const taken = new Set([...straight, ...stub].map((p) => key(...p)));

@@ -105,34 +105,39 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher c68743c9)
     // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher a48f3519)
     // #197 H3: Gleis der Grubenbahn rund (Hinweg weiter innen, Gang ab dem geraden Hinweg, Platz um die Bögen, Glitzergang dort breiter) (vorher e4a98402)
-    [1, 'bae4c94e'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 76ff751d)
+    // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher bae4c94e)
+    [1, 'aba80184'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 76ff751d)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 36e24cc0)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher 7705c023)
     // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher 0dd57b3c)
     // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher f39ff37c)
     // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher cb76fb7b)
     // #197 H3: Gleis der Grubenbahn rund (Hinweg weiter innen, Gang ab dem geraden Hinweg, Platz um die Bögen, Glitzergang dort breiter) (vorher 32b8f0e5)
-    [42, 'b1242a7f'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 33bb323f)
+    // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher b1242a7f)
+    [42, '69d38e0c'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 33bb323f)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 99692abc)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher f03025cf)
     // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher e762b4e5)
     // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher 10f97a68)
     // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher 068b1f4c)
     // #197 H3: Gleis der Grubenbahn rund (Hinweg weiter innen, Gang ab dem geraden Hinweg, Platz um die Bögen, Glitzergang dort breiter) (vorher da6212e2)
-    [48, 'd2f03dce'], // seit #175 Aufgabe D4 kein Wohnplatz neben der Schneespur und Runde der Schneeraupe (vorher b48a5167)
+    // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher d2f03dce)
+    [48, '2d5bb6e3'], // seit #175 Aufgabe D4 kein Wohnplatz neben der Schneespur und Runde der Schneeraupe (vorher b48a5167)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 810d2cca)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher 8e8f90b8)
     // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher fa57bc06)
     // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher ae220c59)
     // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher 1c29715d)
     // #197 H3: Gleis der Grubenbahn rund (Hinweg weiter innen, Gang ab dem geraden Hinweg, Platz um die Bögen, Glitzergang dort breiter) (vorher 10e36518)
-    [123, '4826b346'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher a6ad0830)
+    // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher 4826b346)
+    [123, 'a82d5615'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher a6ad0830)
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed, PACKS))).toBe(print);
   });
 
   // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher bc7d6284)
-  it.each([[7, 'd27dd4a4']])('Seed %i ohne Pakete', (seed, print) => {
+  // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher d27dd4a4)
+  it.each([[7, 'bc5496b9']])('Seed %i ohne Pakete', (seed, print) => {
     expect(printOf(bareOf(seed))).toBe(print);
   });
 
@@ -146,7 +151,8 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
   // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher 211268cc)
   // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher db0b6624)
   // #197 H3: Gleis der Grubenbahn rund (Hinweg weiter innen, Gang ab dem geraden Hinweg, Platz um die Bögen, Glitzergang dort breiter) (vorher 984a0ac3)
-  it.each([[1, 'fa6f02ff']])('Seed %i mit Eis-Welt, Grotte und Lava-Welt', (seed, print) => {
+  // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher fa6f02ff)
+  it.each([[1, '61bfe28d']])('Seed %i mit Eis-Welt, Grotte und Lava-Welt', (seed, print) => {
     // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 311ec769)
     expect(printOf(worldOf(seed, [...PACKS, LAVA_PACK]))).toBe(print);
   });
@@ -170,7 +176,8 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher b2fd8c4c)
     // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher 75cc9fb6)
     // #197 H3: Gleis der Grubenbahn rund (Hinweg weiter innen, Gang ab dem geraden Hinweg, Platz um die Bögen, Glitzergang dort breiter) (vorher acaf1f5a)
-    [7, '8a0e96eb'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher a491a152)
+    // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher 8a0e96eb)
+    [7, '95c91df3'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher a491a152)
     // #175 Aufgabe D5: Obsidian- und Regenbogenrutsche auf den Feldern unter ihrem Bogen (vorher 37e21149)
     // #188 F1: Regenbogen- und Obsidianrutsche in weitem Bogen über die Ringe des Bergs (vorher 8e5bd1af)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 72cd6b60)
@@ -194,7 +201,8 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher 878afa2e)
     // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher dea4f200)
     // #197 H3: Gleis der Grubenbahn rund (Hinweg weiter innen, Gang ab dem geraden Hinweg, Platz um die Bögen, Glitzergang dort breiter) (vorher ad7ce543)
-    [339, '3032692b'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 50fc3bc6)
+    // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher 3032692b)
+    [339, 'ab607e5b'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 50fc3bc6)
     // #175 Aufgabe D5: Obsidian- und Regenbogenrutsche auf den Feldern unter ihrem Bogen (vorher f0fa4219)
     // #188 F1: Regenbogen- und Obsidianrutsche in weitem Bogen über die Ringe des Bergs (vorher cc0fc9c6)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 165e3084)
@@ -206,7 +214,8 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher b088d711)
     // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher b1653eb2)
     // #197 H3: Gleis der Grubenbahn rund (Hinweg weiter innen, Gang ab dem geraden Hinweg, Platz um die Bögen, Glitzergang dort breiter) (vorher b5efc869)
-    [588, '093ae74f'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 552ba245)
+    // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher 093ae74f)
+    [588, '2af3e17a'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 552ba245)
     // #175 Aufgabe D5: Obsidian- und Regenbogenrutsche auf den Feldern unter ihrem Bogen (vorher 4ee51828)
     // #188 F1: Regenbogen- und Obsidianrutsche in weitem Bogen über die Ringe des Bergs (vorher b704bdba)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher ef0265d1)
@@ -218,7 +227,8 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher 50197609)
     // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher 3ed2d2d6)
     // #197 H3: Gleis der Grubenbahn rund (Hinweg weiter innen, Gang ab dem geraden Hinweg, Platz um die Bögen, Glitzergang dort breiter) (vorher b417ab71)
-    [861, '3988f0b6'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 7560ffab)
+    // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher 3988f0b6)
+    [861, 'd3e3927b'], // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 7560ffab)
   ])('Seed %i mit allen Paketen und ganz gebautem Gleis', (seed, print) => {
     expect(printOf(worldOf(seed, CHILD, BUILT))).toBe(print);
   });
@@ -245,7 +255,8 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher bbdd1ed7)
     // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher 4bdb9619)
     // #197 H3: Gleis der Grubenbahn rund (Hinweg weiter innen, Gang ab dem geraden Hinweg, Platz um die Bögen, Glitzergang dort breiter) (vorher a1c2ffbd)
-    expect(printOf(w)).toBe('4a8105f5'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher fc22a9e5)
+    // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher 4a8105f5)
+    expect(printOf(w)).toBe('44cad025'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher fc22a9e5)
     // #175 Aufgabe D5: Obsidian- und Regenbogenrutsche auf den Feldern unter ihrem Bogen (vorher 2f9a38b6)
     // #175 Aufgabe D5: Baumrutsche im weiten Bogen auf den Feldern unter ihm (vorher b6d37292)
     // #188 F1: Regenbogen- und Obsidianrutsche in weitem Bogen über die Ringe des Bergs (vorher ad3ff0cd)
@@ -258,7 +269,8 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher d5e8e9c5)
     // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher 9c264161)
     // #197 H3: Gleis der Grubenbahn rund (Hinweg weiter innen, Gang ab dem geraden Hinweg, Platz um die Bögen, Glitzergang dort breiter) (vorher e4d4bbd3)
-    expect(printOf(createWorld(861, [...CHILD, WALD_PACK], BUILT))).toBe('6db0740c'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 2f836fd9)
+    // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher 6db0740c)
+    expect(printOf(createWorld(861, [...CHILD, WALD_PACK], BUILT))).toBe('f9ede629'); // #175 Aufgabe D4: kein Wohnplatz neben Schneespur und Runde, Bahn am Rodelberg in einem Schwung (vorher 2f836fd9)
     // #175 Aufgabe D5: Baumrutsche im weiten Bogen auf den Feldern unter ihm (vorher e51d9305)
     // #188 F1: Rodelberg ohne Fülle, Auslauf so breit eingeschnitten wie er ist, Bogen der Bahn weiter (vorher 34099abf)
     // #188 F1: Runde der Schneeraupe: Tannen weichen bis zwei Felder neben ihr, Fülle und Fähnchen bis drei, Piste auf den Feldern unter ihrem Bogen (vorher 4945bd41)
@@ -266,7 +278,8 @@ describe('mit WALD_LIVE (Freischaltung, Aufgabe 12): die Welt des Kindes, bewuss
     // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher 5fffbee4)
     // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher c11b5d93)
     // #197 H3: Gleis der Grubenbahn rund (Hinweg weiter innen, Gang ab dem geraden Hinweg, Platz um die Bögen, Glitzergang dort breiter) (vorher 64f33fb8)
-    expect(printOf(createWorld(1, [...PACKS, WALD_PACK]))).toBe('b8920a64'); // #175 Aufgabe D4: Wohnplätze und Bahn am Rodelberg (vorher dfc2c8e8)
+    // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher b8920a64)
+    expect(printOf(createWorld(1, [...PACKS, WALD_PACK]))).toBe('e77a0b5e'); // #175 Aufgabe D4: Wohnplätze und Bahn am Rodelberg (vorher dfc2c8e8)
     // Lichtung, Eis-, Wolken- und Lava-Welt und die Grotte liegen mit dem Paket wie ohne es
     const bare = worldOf(7, CHILD, BUILT);
     for (const r of ['lichtung', 'eis', 'hoehle', 'wolken', 'lava'] as const)
@@ -289,7 +302,8 @@ describe('#188 F2: glatte Stücke der Gleise in der Welt des Kindes', () => {
     // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher fae9e61c)
     // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher 356435a6)
     // #197 H3: Gleis der Grubenbahn rund (Hinweg weiter innen, Gang ab dem geraden Hinweg, Platz um die Bögen, Glitzergang dort breiter) (vorher 140be5b3)
-    ['7', '43e275d2'],
+    // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher 43e275d2)
+    ['7', 'ddada22d'],
     // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher 486c1da5)
     // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher b5e094f7)
     // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher 6f283945)
@@ -299,22 +313,26 @@ describe('#188 F2: glatte Stücke der Gleise in der Welt des Kindes', () => {
     // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher 8afcf3de)
     // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher 25d7dcbc)
     // #197 H3: Gleis der Grubenbahn rund (Hinweg weiter innen, Gang ab dem geraden Hinweg, Platz um die Bögen, Glitzergang dort breiter) (vorher 3cdd28ed)
-    ['339', '96e62d55'],
+    // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher 96e62d55)
+    ['339', '6d54a4b5'],
     // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher f7568751)
     // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher 5bf15a49)
     // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher 3ebb3a2a)
     // #197 H3: Gleis der Grubenbahn rund (Hinweg weiter innen, Gang ab dem geraden Hinweg, Platz um die Bögen, Glitzergang dort breiter) (vorher 19cd7d54)
-    ['588', 'e8a04586'],
+    // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher e8a04586)
+    ['588', 'cd07605f'],
     // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher ac99a880)
     // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher 8fd84356)
     // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher e0c31fd7)
     // #197 H3: Gleis der Grubenbahn rund (Hinweg weiter innen, Gang ab dem geraden Hinweg, Platz um die Bögen, Glitzergang dort breiter) (vorher 1ab23368)
-    ['861', 'd56157fb'],
+    // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher d56157fb)
+    ['861', '1af11e6e'],
     // #197 H1: Schneespur rund (gerader Anlauf auf den Halt im Kessel, frei neben ihr, freier Platz vor dem Eistor) (vorher cf4d6bc0)
     // #197 H1 Prüfung: Runde der Schneeraupe rund um das Tal, Schnee neben ihr eben, Bogen des Schlittens nur über Ecken der Treppe (vorher e94a91c6)
     // #197 H2: Gleis der Höhlenbahn rund, Bahnhof Fledermaus und Toks Platz ein Feld weiter außen und hinten (vorher 3967fe59)
     // #197 H3: Gleis der Grubenbahn rund (Hinweg weiter innen, Gang ab dem geraden Hinweg, Platz um die Bögen, Glitzergang dort breiter) (vorher efd6c526)
-    ['861 mit Wald', '0bad9325'],
+    // #199 I1: Hofplatz vor dem Tor im Spechtbaum (8 Reihen tief, 4 Felder zu beiden Seiten frei, damit der Traktor in jeder Welt einen Weg findet) (vorher 0bad9325)
+    ['861 mit Wald', '5add1ae8'],
   ])('Seed %s: ohne die feinen Stücke dieselbe Welt wie vor F2', (name, print) => {
     const [, make] = worlds.find(([n]) => n === name)!;
     expect(printOf(make(), { fine: false })).toBe(print);

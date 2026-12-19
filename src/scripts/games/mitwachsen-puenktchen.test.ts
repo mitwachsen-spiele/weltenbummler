@@ -504,8 +504,14 @@ describe('Mit dem Ballon zum Tor: von jedem Bett bis zum offenen Lavator', () =>
       expect(plattenOf(after.s.packs)).toBe(ROW);
       expect(punktOf(after.s.packs)?.stage).toBe('bereit');
       expect(lacks(after.s, 'lava')).toBeUndefined();
-      // er hüpft voraus, die Figur folgt ihm, bis er neben der Torplatte sitzt
-      let cur = after.s;
+      // er hüpft voraus, die Figur folgt ihm, bis er neben der Torplatte sitzt. Ohne umherlaufende Tiere an der Reihe der
+      // Platten: Seit dem Hofplatz vor dem Tor im Spechtbaum (#199) laufen die Tiere der Lichtung in Seed 1 anders, und
+      // eine Schildkröte saß auf dem letzten Feld vor der Torplatte, neben der Figur (dort bleibt sie stehen); Pünktchen
+      // wartet dann auf sie. Darum geht es hier nicht
+      const row = rowAt(w);
+      const near = (a: { x: number; y: number }) =>
+        row.some(([x, y]) => Math.max(Math.abs(a.x - x), Math.abs(a.y - y)) <= 3);
+      let cur = { ...after.s, animals: after.s.animals.filter((a) => a.mode !== 'wander' || !near(a)) };
       for (let i = 0; i < 80 && key([punkt(cur)!.x, punkt(cur)!.y]) !== key(rowAt(w)[0]!); i++) {
         cur = run(follow(cur, w), w, ticks(HOP_GAP)).s;
         watch(cur);

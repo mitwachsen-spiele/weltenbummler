@@ -25,7 +25,7 @@ import { PLATE_ROW } from '../../mitwachsen-plate';
 import { platformCells } from '../../mitwachsen-portal';
 import { key } from '../../mitwachsen-ride-kit';
 import { sledOnLichtung } from '../../mitwachsen-ride-sled';
-import { CIRCLE, STANDS, STOP_REACH, nearest, portalStand } from '../../mitwachsen-ride-stand';
+import { CIRCLE, STANDS, STOP_REACH, portalStand } from '../../mitwachsen-ride-stand';
 export { STOP_REACH };
 import { withRiddenAlways } from '../../mitwachsen-ride-save';
 import type { RideRoute, Rider, Vehicle } from '../../mitwachsen-rider';
@@ -43,6 +43,9 @@ import {
   boxOf,
   rememberBend,
   drivable,
+  reedRoad,
+  roadOf,
+  type Road,
   heightAt,
   padOf,
   paced,
@@ -116,23 +119,37 @@ function fleetOf(world: World): { near: Set<string>; stops: Point[] } {
 /** Gehört p einem anderen Fahrzeug (`fleetOf`)? Dort stehen Halt, Strohballen und Warteplätze des Traktors nicht */
 const otherStands = (world: World, [x, y]: Point): boolean => fleetOf(world).near.has(key(x, y));
 
-const stops = new WeakMap<World, Point | null>();
+/** So viele Plätze für den Halt auf der Lichtung versucht er höchstens (`stopTries`), bis eine Strecke geht */
+const STOP_TRIES = 6;
+const stops = new WeakMap<World, Point[]>();
 
 /**
  * Halt auf der Lichtung (je Welt einmal) am Portalstein des Waldes, wie der Glutballon am Portalstein der Lava (Stein,
  * Fahrzeug und Pfad in einer Linie): zuerst auf der Linie vom Portalstein zum Tor bis `STOP_REACH` weit das erste
  * freie Feld, sonst so nah wie möglich am Stein, höchstens `STOP_REACH` weit, sonst doppelt so weit. Frei: ein Platz
  * 3 × 3 auf der Lichtung (Sitz, Traktor, Strohballen), außerhalb der Wiese und des Kreises der Portalsteine
- * (`portalRing` + 2 ums Bett), keine Plattform. Undefined ohne Tor, Portal oder Platz
+ * (`portalRing` + 2 ums Bett), keine Plattform. Findet er von dort keine Strecke, der Halt seiner Strecke (`build`
+ * versucht die nächsten Plätze, `stopTries`). Undefined ohne Tor, Portal oder Platz
  */
 export function traktorStop(world: World): Point | undefined {
-  if (!stops.has(world)) stops.set(world, findStop(world));
-  return stops.get(world) ?? undefined;
+  return traktorRoute(world)?.stops.out ?? stopTries(world)[0];
 }
 
-function findStop(world: World): Point | null {
+/**
+ * Plätze für den Halt auf der Lichtung (je Welt einmal), in der Reihenfolge der Regel von `traktorStop`: die freien auf
+ * der Linie vom Portalstein zum Tor, dann die übrigen nach Abstand zum Stein bis `STOP_REACH`, dann bis doppelt so weit.
+ * Der erste ist der Halt; die weiteren versucht `build` nur, wenn von ihm keine Strecke geht (#199: in einer Welt von
+ * etwa 300 lag er zwischen Portal, Teich und See, er hätte vor dem Halt wenden müssen)
+ */
+function stopTries(world: World): Point[] {
+  let out = stops.get(world);
+  if (!out) stops.set(world, (out = findStops(world)));
+  return out;
+}
+
+function findStops(world: World): Point[] {
   const portal = world.portals.get(GATE);
-  if (!portal || !world.gates.has(GATE)) return null;
+  if (!portal || !world.gates.has(GATE)) return [];
   const home = world.homes.lichtung;
   const plates = new Set(
     [...world.portals.values()].flatMap((p) =>
@@ -145,7 +162,24 @@ function findStop(world: World): Point | null {
     padFree(world, p);
   const [hx, hy] = portal.home;
   const row = line(portal.home, portal.gate).filter(([x, y]) => Math.hypot(x - hx, y - hy) <= STOP_REACH);
-  return row.find(ok) ?? nearest(portal.home, STOP_REACH, ok) ?? nearest(portal.home, 2 * STOP_REACH, ok);
+  // der Reihe nach prüfen, nur bis `STOP_TRIES` gefunden sind: Meist geht schon die Strecke zum ersten
+  const out = new Map<string, Point>();
+  for (const p of [...row, ...around(portal.home, STOP_REACH), ...around(portal.home, 2 * STOP_REACH)]) {
+    if (out.size >= STOP_TRIES) break;
+    if (!out.has(key(...p)) && ok(p)) out.set(key(...p), p);
+  }
+  return [...out.values()];
+}
+
+/** Felder um `at` bis `reach` (Luftlinie), die nächsten zuerst, bei Gleichstand nach x, dann y (wie `nearest`) */
+function around([hx, hy]: Point, reach: number): Point[] {
+  const near: { p: Point; d: number }[] = [];
+  for (let dy = -reach; dy <= reach; dy++)
+    for (let dx = -reach; dx <= reach; dx++) near.push({ p: [hx + dx, hy + dy], d: Math.hypot(dx, dy) });
+  return near
+    .filter(({ d }) => d <= reach)
+    .sort((a, b) => a.d - b.d || a.p[0] - b.p[0] || a.p[1] - b.p[1])
+    .map(({ p }) => p);
 }
 
 /**
@@ -292,7 +326,7 @@ const AIM = 6;
  * Gerades Stück am Halt `at`, vom Halt weg (der Halt zuerst): in der der Richtung zu `toward` nächsten der acht
  * Richtungen, in der `STUB` Felder befahrbar sind; sonst nur der Halt
  */
-function stubOf(world: World, at: Point, toward: Point): Point[] {
+function stubOf(world: World, at: Point, toward: Point, road = roadOf(world)): Point[] {
   const aim = Math.atan2(toward[1] - at[1], toward[0] - at[0]);
   const turn = ([dx, dy]: readonly [number, number]) =>
     Math.abs(Math.atan2(Math.sin(Math.atan2(dy, dx) - aim), Math.cos(Math.atan2(dy, dx) - aim)));
@@ -302,11 +336,11 @@ function stubOf(world: World, at: Point, toward: Point): Point[] {
     const ok = cells.every(
       (p, i) =>
         !i ||
-        (steps(world, cells[i - 1]!, p) &&
+        (steps(world, cells[i - 1]!, p, road) &&
           (!d[0] ||
             !d[1] ||
-            (steps(world, cells[i - 1]!, [p[0], cells[i - 1]![1]]) &&
-              steps(world, cells[i - 1]!, [cells[i - 1]![0], p[1]])))),
+            (steps(world, cells[i - 1]!, [p[0], cells[i - 1]![1]], road) &&
+              steps(world, cells[i - 1]!, [cells[i - 1]![0], p[1]], road)))),
     );
     if (ok) return cells;
   }
@@ -367,9 +401,19 @@ type Plan = { home: Point; cost: number; bend?: Bent; radius: number };
 
 function build(world: World): RideRoute | null {
   const g = world.gates.get(GATE);
-  const out = traktorStop(world);
-  const bed = world.homes.wald?.bed;
-  if (!g || !out || !bed) return null;
+  if (!g || !world.homes.wald?.bed || !lanesOf(world, g).length) return null;
+  // zur Not auch über Schilf (`reedRoad`), erst wenn zu keinem Halt eine Strecke ohne geht
+  for (const road of [roadOf(world), reedRoad(world)])
+    for (const out of stopTries(world)) {
+      const r = buildTo(world, g, out, road);
+      if (r) return r;
+    }
+  return null;
+}
+
+/** Die beste Strecke zum Halt `out` auf der Lichtung über `road` (null, wenn keine geht) */
+function buildTo(world: World, g: GatePlace, out: Point, road: Road): RideRoute | null {
+  const bed = world.homes.wald.bed;
   const food = world.homes.wald.food;
   const plans: Plan[] = [];
   const near = (p: Plan) => cheb(p.home, food) <= NEAR_TROUGH;
@@ -379,10 +423,10 @@ function build(world: World): RideRoute | null {
     const laid: Plan[] = [];
     for (const lane of lanesOf(world, g)) {
       // Lichtung: von der Spur zum Halt am Portalstein, das gerade Stück dort in die Richtung, aus der der Weg kommt
-      const lichtung = treeFrom(world, lane.at(-1)!, boxOf([lane.at(-1)!, out], BOX));
+      const lichtung = treeFrom(world, lane.at(-1)!, boxOf([lane.at(-1)!, out], BOX), undefined, road);
       const toOut = lichtung.to(out);
       if (!toOut.length) continue;
-      const outStub = stubOf(world, out, toOut[Math.max(0, toOut.length - 1 - AIM)]!);
+      const outStub = stubOf(world, out, toOut[Math.max(0, toOut.length - 1 - AIM)]!, road);
       const tail = lichtung.to(outStub.at(-1)!);
       if (!tail.length) continue;
       // Wald: von der Spur zu den Plätzen am Waldbett
@@ -400,7 +444,7 @@ function build(world: World): RideRoute | null {
           ...tail.slice(1),
           ...outStub.slice(0, -1).reverse(),
         ];
-        const bend = bendOf(world, grid);
+        const bend = bendOf(world, grid, road);
         const radius = bend ? tightest(bend.curve) : -1;
         laid.push({ home, cost: wald.cost(home), bend, radius });
         // ist schon jeder Bogen dieser Spur eine Treppe (die Enge liegt auf der Lichtung), helfen andere Plätze nicht
