@@ -113,32 +113,35 @@ export function sunSlope(toSun: readonly [number, number, number]): [number, num
 /** Ein geworfener Schatten: Mitte am Boden (x, y), Höhe des Bodens dort `z`, Höhe des Punkts über diesem Boden `lift` */
 export type CastSpot = { x: number; y: number; z: number; lift: number };
 
+/** So fein (Ebenen) tastet `castSpot` den Sonnenstrahl ab */
+export const CAST_STEP = 0.25;
+
 /**
- * Wo die Sonne den Schatten des Punkts (x, y, Höhe z) hinwirft: auf den Boden `groundAt` (Höhe der Oberfläche an einer
- * Stelle, null über dem Himmel), um die Höhe darüber in Sonnenrichtung versetzt (`sunSlope`). Ist der Boden an der
- * versetzten Stelle anders hoch (Hang, Krone, Stein), wird von dort aus noch einmal gemessen (höchstens `tries` Mal).
- * Null, wo kein Boden ist: Über dem Himmel liegt kein Schatten
+ * Wo die Sonne den Schatten des Punkts (x, y, Höhe z) hinwirft: Der Strahl läuft vom Punkt weg von der Sonne
+ * (`sunSlope`, je Ebene abwärts so weit zur Seite), in Schritten von `CAST_STEP` Ebenen abgetastet, bis er auf den Boden
+ * trifft (`groundAt`: Höhe der Oberfläche an einer Stelle, null über dem Himmel) oder in etwas, das dort in der Luft ist
+ * (`solidAt`: Laub einer Krone). Der Schatten liegt dann genau dort, wo der Strahl die Höhe des Getroffenen erreicht, so
+ * passen Stelle und Höhe zusammen, auch an einer Stufe; an einer Wand liegt er auf ihrer Kante. Null, wo der Strahl keinen Boden trifft (über dem Himmel)
  */
 export function castSpot(
   at: { x: number; y: number; z: number },
   slope: readonly [number, number],
   groundAt: (x: number, y: number) => number | null,
-  tries = 3,
+  solidAt?: (x: number, y: number, h: number) => boolean,
 ): CastSpot | null {
-  let g = groundAt(at.x, at.y);
-  if (g === null) return null;
-  g = Math.min(g, at.z);
-  let spot: CastSpot = { x: at.x, y: at.y, z: g, lift: at.z - g };
-  for (let i = 0; i < tries; i++) {
-    const lift = at.z - g;
-    const [x, y] = [at.x + lift * slope[0], at.y + lift * slope[1]];
-    const n = groundAt(x, y);
-    if (n === null) return null;
-    spot = { x, y, z: Math.min(n, at.z), lift: at.z - Math.min(n, at.z) };
-    if (Math.abs(spot.z - g) < 1e-6) break;
-    g = spot.z;
+  const spot = (h: number): CastSpot => {
+    const lift = at.z - h;
+    return { x: at.x + lift * slope[0], y: at.y + lift * slope[1], z: h, lift };
+  };
+  for (let t = 0; t <= at.z + 2; t += CAST_STEP) {
+    const s = spot(at.z - t);
+    const g = groundAt(s.x, s.y);
+    // getroffen: auf der Höhe des Bodens dort; ragt er über die letzte Probe hinaus (eine Wand), auf seine Kante
+    if (g !== null && g >= s.z)
+      return g < s.z + CAST_STEP || t === 0 ? spot(Math.min(g, at.z)) : { ...s, z: g, lift: at.z - g };
+    if (t > 0 && solidAt?.(s.x, s.y, s.z)) return s;
   }
-  return spot;
+  return null;
 }
 
 /** Ab so viel über dem Boden (Ebenen) wirft ein Ding in der Luft (`RideBody.aloft`) einen gemalten Schatten statt des echten */

@@ -74,20 +74,21 @@ export const contactSpots = (list: readonly Contact[], reduced: boolean, slope: 
 export type AirBody = { x: number; y: number; z: number; mid: number; half: number };
 
 /**
- * Gemalter Schatten eines Dings in der Luft (#210 J2): dort, wohin die Sonne die Mitte seiner Höhe wirft (`castSpot`,
- * Boden samt Ebene und Laub darunter aus `groundAt`), kleiner und blasser, je höher es ist (`airRadius`, `airAlpha`).
- * Null, solange es tiefer als `AIR_FROM` über dem Boden ist (dann wirft es seinen echten Schatten), über dem Himmel und
- * für kleine Dinge (`AIR_MIN`)
+ * Gemalter Schatten eines Dings in der Luft (#210 J2): dort, wohin die Sonne die Mitte seiner Höhe wirft (`castSpot` auf
+ * den Boden samt Ebene aus `groundAt` oder ins Laub darunter, `solidAt`), kleiner und blasser, je höher es über dem
+ * Getroffenen ist (`airRadius`, `airAlpha`). Null, solange es tiefer als `AIR_FROM` über dem ist, was senkrecht unter ihm
+ * liegt (dann wirft es seinen echten Schatten), über dem Himmel und für kleine Dinge (`AIR_MIN`)
  */
 export function airSpot(
   b: AirBody,
   slope: readonly [number, number],
   groundAt: (x: number, y: number) => number | null,
+  solidAt?: (x: number, y: number, h: number) => boolean,
 ): Spot | null {
   if (b.half < AIR_MIN) return null;
-  const under = groundAt(b.x, b.y);
-  if (under === null || b.z - under <= AIR_FROM) return null;
-  const at = castSpot({ x: b.x, y: b.y, z: b.z + b.mid }, slope, groundAt);
+  const under = castSpot(b, [0, 0], groundAt, solidAt);
+  if (!under || under.lift <= AIR_FROM) return null;
+  const at = castSpot({ x: b.x, y: b.y, z: b.z + b.mid }, slope, groundAt, solidAt);
   if (!at) return null;
   const lift = Math.max(AIR_FROM, b.z - at.z);
   return { x: at.x, y: at.y, z: at.z, r: airRadius(b.half, lift), a: airAlpha(lift) };

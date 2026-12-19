@@ -535,24 +535,28 @@ export function seeCut(eye: V3, target: V3, p: V3, near: number = SEE.near): num
 }
 
 /**
- * Boden für den Schatten eines Dings in der Luft (#210 J2), das bis zur Höhe `top` reicht: an einer Stelle (Feld-Koordinaten
- * wie in der 3D-Ansicht) die Oberfläche (`surfaceOf`, null über dem Himmel), darüber die begehbare Ebene einer Welt
- * (`deck`, Krone des Riesenbaums) und das Laub einer Krone unter dem Ding (Bäume des Kerns, große Kronen eines Pakets
- * über `canopy`), in halben Ebenen von oben abgetastet. Was höher als `top` liegt, zählt nicht
+ * Boden für den Schatten eines Dings in der Luft (#210 J2), dessen Fuß auf Höhe `top` ist: an einer Stelle (Feld-
+ * Koordinaten wie in der 3D-Ansicht) die Oberfläche (`surfaceOf`, null über dem Himmel), darüber die begehbare Ebene einer
+ * Welt (`deck`, Krone des Riesenbaums), wenn sie nicht höher als das Ding liegt
  */
 export function groundUnder(
   world: Pick<World, 'cell'>,
   top: number,
   deck: Deck | null,
-  canopy?: (x: number, y: number, h: number) => boolean,
 ): (x: number, y: number) => number | null {
   return (x, y) => {
     const [fx, fy] = [Math.floor(x), Math.floor(y)];
-    let g = surfaceOf(world.cell(fx, fy));
+    const g = surfaceOf(world.cell(fx, fy));
     if (g === null) return null;
-    if (deck && deck.z <= top && deckHas(deck, fx, fy)) g = Math.max(g, deck.z);
-    for (let h = Math.floor(top * 2) / 2; h > g + 0.25; h -= 0.5)
-      if (treeCrownAt(world, x, y, h) || canopy?.(x, y, h)) return h;
-    return g;
+    return deck && deck.z <= top && deckHas(deck, fx, fy) ? Math.max(g, deck.z) : g;
   };
 }
+
+/**
+ * Laub in der Luft, auf das ein Schatten fällt (#210 J2): Kronen der Bäume des Kerns (`treeCrownAt`) und große Kronen
+ * eines Pakets (`canopy`, Riesenbaum und hohler Baum der Wald-Welt)
+ */
+export const leavesAt =
+  (world: Pick<World, 'cell'>, canopy?: (x: number, y: number, h: number) => boolean) =>
+  (x: number, y: number, h: number): boolean =>
+    treeCrownAt(world, x, y, h) || !!canopy?.(x, y, h);

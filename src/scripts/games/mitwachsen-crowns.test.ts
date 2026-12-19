@@ -21,6 +21,7 @@ import {
   deckHas,
   footprint,
   groundUnder,
+  leavesAt,
   ghostless,
   levelSeen,
   levelTargets,
@@ -395,21 +396,20 @@ describe('Boden unter einem Ding in der Luft', () => {
     expect(at(21.5, 6.5)).toBeNull();
   });
 
-  it('Laub einer Krone unter dem Ding: oben auf der Krone, nicht darunter; darüber fliegt es', () => {
-    const top = 1 + TREE_HULL.oak.z;
-    const high = groundUnder(world, 9, null)(3.5, 3.5)!;
-    expect(high).toBeGreaterThan(top - 0.6);
-    expect(high).toBeLessThan(top);
-    // reicht das Ding nicht über die Krone (es fliegt unter ihr), zählt sie nicht ganz
-    expect(groundUnder(world, 2, null)(3.5, 3.5)).toBeLessThanOrEqual(2);
+  it('Laub einer Krone: in ihrer Hülle und in großen Kronen eines Pakets, sonst nicht', () => {
+    const leaves = leavesAt(world);
+    expect(leaves(3.5, 3.5, 2.5)).toBe(true);
+    expect(leaves(3.5, 3.5, 1 + TREE_HULL.oak.z + 0.1)).toBe(false);
+    expect(leaves(6.5, 3.5, 2.5)).toBe(false);
+    const big = leavesAt(world, (x, _y, h) => x > 12 && x < 13 && h < 4.2);
+    expect(big(12.5, 1.5, 4)).toBe(true);
+    expect(big(12.5, 1.5, 4.5)).toBe(false);
   });
 
-  it('die Ebene einer Welt (Krone des Riesenbaums), nur unter dem Ding und über ihren Feldern; große Kronen eines Pakets', () => {
+  it('die Ebene einer Welt (Krone des Riesenbaums), nur unter dem Ding und über ihren Feldern', () => {
     const deck = { z: 6, cells: [[7, 7]] as const };
     expect(groundUnder(world, 9, deck)(7.5, 7.5)).toBe(6);
     expect(groundUnder(world, 9, deck)(8.5, 7.5)).toBe(1);
     expect(groundUnder(world, 5, deck)(7.5, 7.5)).toBe(1); // unter der Ebene
-    const canopy = (x: number, _y: number, h: number) => x > 12 && x < 13 && h < 4.2;
-    expect(groundUnder(world, 9, null, canopy)(12.5, 1.5)).toBe(4);
   });
 });

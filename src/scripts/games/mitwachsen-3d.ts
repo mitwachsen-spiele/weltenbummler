@@ -81,7 +81,15 @@ import { stoneOf } from './mitwachsen-waystone';
 import { waystoneBoxes } from './mitwachsen-waystone-look';
 import type { PlateTurn } from './mitwachsen-turn-3d';
 import { CAM_REST, camPose, type CamView } from './mitwachsen-camera';
-import { SEE_MORE, crossesCrown, groundUnder, levelTargets, seeTargets, treeCrownAt } from './mitwachsen-crowns';
+import {
+  SEE_MORE,
+  crossesCrown,
+  groundUnder,
+  leavesAt,
+  levelTargets,
+  seeTargets,
+  treeCrownAt,
+} from './mitwachsen-crowns';
 import { curledOf, hangAt, roostDir } from './mitwachsen-roost';
 import { workOf } from './mitwachsen-herald';
 import { composeShader, skinTexture, type Compose } from './mitwachsen-fine-3d';
@@ -875,7 +883,7 @@ export class World3D {
 
   /**
    * Gemalter Schatten eines Körpers hoch in der Luft (`RideBody.aloft`: Ballon, Gondel, Glitzi im Flug; #210 J2): wohin
-   * die Sonne ihn wirft, auf Boden, Krone oder Ebene unter ihm (`groundUnder`), kleiner und weicher, je höher er ist
+   * die Sonne ihn wirft, auf Boden, Ebene (`groundUnder`) oder Laub (`leavesAt`) unter ihm, kleiner und weicher, je höher er ist
    * (`airSpot`). Null, solange er tief fliegt (dann wirft er den echten Schatten), und über unerkundetem Boden
    */
   private airShadow(r: RideBody, model: Model, sc: Scene): Spot | null {
@@ -885,9 +893,9 @@ export class World3D {
     const { min, max } = model.geo.boundingBox!;
     const half = Math.max(max.x - min.x, max.z - min.z) / 2;
     const canopy = (x: number, y: number, h: number) => this.views.canopy(sc.realm, world, x, y, h);
-    const ground = groundUnder(world, r.z, this.views.deck(sc.realm, world), canopy);
+    const ground = groundUnder(world, r.z, this.views.deck(sc.realm, world));
     const body = { x: r.x + 0.5, y: r.y + 0.5, z: r.z, mid: (min.y + max.y) / 2, half };
-    const spot = airSpot(body, this.slope, ground);
+    const spot = airSpot(body, this.slope, ground, leavesAt(world, canopy));
     return spot && this.explored(Math.floor(spot.x), Math.floor(spot.y)) ? spot : null;
   }
 

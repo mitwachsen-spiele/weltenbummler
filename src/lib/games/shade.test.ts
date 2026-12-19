@@ -3,6 +3,7 @@ import {
   AIR_FROM,
   AIR_FULL,
   AIR_KNEE,
+  CAST_STEP,
   CONTACT_KNEE,
   CONTACT_MID,
   EDGE_AO,
@@ -317,7 +318,7 @@ describe('Schatten in Sonnenrichtung', () => {
 
   it('trifft einen höheren Boden an der versetzten Stelle früher (Hang, Krone) und nie über dem Ding', () => {
     const slope = sunSlope(SUN);
-    // rechts von x = 12 liegt alles zwei Ebenen höher (eine Krone, ein Hügel)
+    // rechts von x = 12 liegt alles zwei Ebenen höher (ein Hügel)
     const step = (x: number) => (x >= 12 ? 4 : 2);
     const s = castSpot({ x: 10.5, y: 4.5, z: 8 }, slope, step)!;
     expect(s.z).toBe(4);
@@ -325,8 +326,24 @@ describe('Schatten in Sonnenrichtung', () => {
     expect(s.x).toBeGreaterThanOrEqual(12);
     // die Stelle passt zu ihrem Boden: Höhe darüber mal Versatz
     expect(Math.hypot(s.x - 10.5, s.y - 4.5)).toBeCloseTo(s.lift * Math.hypot(...slope));
-    // ein Dach über dem Ding zählt nicht
+    // eine Wand im Weg (sechs Ebenen höher ab x = 11): auf ihrer Kante, nicht davor in der Luft
+    const wall = castSpot({ x: 10.5, y: 4.5, z: 8 }, slope, (x) => (x >= 11 ? 7 : 1))!;
+    expect(wall.z).toBe(7);
+    expect(wall.x).toBeGreaterThanOrEqual(11);
+    expect(wall.x).toBeLessThan(11 + CAST_STEP * slope[0] + 1e-9);
+    // ein Dach über dem Ding zählt nicht als Boden darunter
     expect(castSpot({ x: 0, y: 0, z: 3 }, slope, () => 9)!.z).toBe(3);
+  });
+
+  it('fällt ins Laub einer Krone, durch die der Strahl geht, sonst auf den Boden', () => {
+    const slope = sunSlope(SUN);
+    const leaves = (x: number, _y: number, h: number) => x >= 12 && x < 13 && h > 3 && h < 5;
+    const s = castSpot({ x: 10.5, y: 4.5, z: 8 }, slope, () => 1, leaves)!;
+    expect(s.z).toBeGreaterThan(3);
+    expect(s.z).toBeLessThan(5);
+    expect(s.x).toBeCloseTo(10.5 + s.lift * slope[0]);
+    // senkrecht darunter (ohne Versatz) liegt kein Laub: der Boden
+    expect(castSpot({ x: 10.5, y: 4.5, z: 8 }, [0, 0], () => 1, leaves)!.z).toBe(1);
   });
 
   it('fehlt über dem Himmel (Wolkenwelt): dort liegt kein Schatten', () => {
