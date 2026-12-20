@@ -1,6 +1,6 @@
 # Die Wüstenwelt „Sandwelt“: Plan
 
-Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgabe 0 gebaut (Schalter, Raum und Messung).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
+Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0 und 1 gebaut (Schalter, Raum und Messung; gemeinsame Module).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
 
 ## Kurz gesagt
 
@@ -14,7 +14,7 @@ Eine kleine Oase mit dem Zeltbett liegt im Süden, ringsum stehen hohe, runde Sa
 - **Bote:** eine **Erdmännchen-Familie aus drei Tieren**. Am Morgen graben sie neben genau diesem Bett den Sandsegler aus und pfeifen nur, wenn das Kind sie sieht. Läuft es vorher zum Tor, zeigt die Torplatte den Umriss der ersten fehlenden Wald-Art. Kein Zähler, kein Rot.
 - **Fahrzeug:** **Sandsegler**, ein Holzwagen mit Ballonrädern und gestreiftem Segel. Glitzi sitzt fest und sichtbar im Ausguck-Korb am Mast. Er pendelt zwischen Lichtung und Oase und fährt ohne Umsteigen bis kurz vor den Sandsteinbogen. Sonderfall Wolkenbett: Glitzi fliegt das Kind zum Fuß der Regenbogentreppe, dort wartet der Segler (wie beim Traktor).
 - **Ritual am Tor:** Das Kamel aus der Tor-Geschichte wartet an einer trockenen Mulde. Das Kind gießt mit der Kanne Wasser hinein, der Bogen geht auf, und das Kamel folgt zur Oase.
-- **Zuhause:** eine kleine Oase mit Zeltbett, Brunnen, Trögen, Datteln und Kaktusfeigen, höchstens 20 Schritte hinter dem Gang.
+- **Zuhause:** eine kleine Oase mit Zeltbett, Brunnen, Trögen, Datteln und Kaktusfeigen, höchstens 20 Schritte hinter dem Gang, wo die Wüste gerade hinter ihrem Gang liegt; daneben ist der längere Weg angenommen (Entscheidung zu Aufgabe 0, unten).
 - **Rand:** **hohe, runde Sandberge** statt Sturmwand, im Norden bis 6 Blöcke, im Süden 3 bis 4. Von den Gipfeln weht höchstens eine kleine Sandfahne. Beim Dagegenlaufen rieselt Sand. Sandsturm als Wetter gibt es nicht.
 - **Tiere:** 8 Arten zu je 4: Kamel, Fennek, Springmaus, Strauß, Sandflughuhn, Oryx, Klippschliefer, Chamäleon, je mit Lieblingsort. Der Fennek bleibt, obwohl er der dritte Fuchs ist.
 - **Dünenrutsche** mit Palmblatt-Schale, ohne Mittellinie. Rundfahrt **Dattelbahn mit drei Halten** (Oase, Rutsche, Pyramiden-Vorplatz), dafür eine neue Fahrart „Schleife mit Halten“. Man steigt an jedem Halt ein und per Tippen aus.
@@ -24,6 +24,12 @@ Eine kleine Oase mit dem Zeltbett liegt im Süden, ringsum stehen hohe, runde Sa
 - **Alles ab dem ersten Besuch.** Fahrten geschmeidig wie Zug, Schlitten und Traktor, ohne feste Dauer, mit Bogen-Guard. Der Klang ist ruhig, nichts wiederholt sich im Takt.
 - **Wüstenregen** mit Kakteenblüte erst nach dem Freischalten, als seltene Zugabe (eigenes Issue später).
 - **Inneres der Pyramide (Stufe 2, später):** eine eigene Welt hinter einem Port an der Pyramidentür, an einer freien Stelle im Raum der Sand-Gegend, wie die Portal-Plattformen (ein harter Schnitt, in beide Richtungen). Ausblick: drei Etagen als eigene Karten (Eingangshalle, Irrgarten, Grabkammer), zusammen etwa 2 700 bis 3 000 begehbare Felder. Eigenes Tracking-Issue, eigener Schalter. Aufgabe 0 hält nur den Platz frei.
+
+### Entscheidungen zu Aufgabe 0 (Vater, 20.12.2026, Kommentar in #217)
+
+1. **Die Wüste wird nicht kleiner.** Wie beim Wald gilt „Bett höchstens 20 Schritte hinter dem Gang“ nur, wo die Wüste gerade hinter ihrem Gang liegt; daneben ist der längere Weg angenommen, der Sandsegler fährt das Kind (Aufgaben 9 und 10). Aufgabe 2 misst den Weg vom Gang zum Zeltbett und prüft die Regel nur für die Lage gerade hinter dem Gang.
+2. **Die Grotte darf in den Seeds 367 und 640 so weit rücken** (Weg vom Gang zum Höhlenbett dort über 650 Schritte).
+3. **Die freie Stelle für das Innere der Pyramide bleibt**, Platz in voller Größe 51 × 95.
 
 ### Feste Regeln für jede Aufgabe
 
@@ -37,8 +43,8 @@ Eine kleine Oase mit dem Zeltbett liegt im Süden, ringsum stehen hohe, runde Sa
 | Nr. | Aufgabe | Inhalt | Prüfung |
 | --- | --- | --- | --- |
 | 0 | Schalter, Raum und Messung (**gebaut**, unten) | `SAND_LIVE` (aus), `?entwickler=sand`; Gegend `sand` in `REGION_IDS` vor `hoehle`; `room` nach Norden größer für die Pyramide, dazu eine freie Stelle für das spätere Innere; Seed-Verschiebung über 900 Seeds; Paketzeile; Bildraten-Probe von Sandfahnen und Sturmglocke | Abdruck-Test `mitwachsen-sand-live.test.ts`, Messbericht, Bildrate |
-| 1 | Gemeinsame Module | `seatAt`, `BEDS` und Wolkenbett-Sonderfall aus dem Wald-Paket nach `mitwachsen-bay.ts` / `way-out.ts`; geerbte offene Punkte der Fahrten (`docs/todo.md`) | Wald-Tests unverändert grün, `npm run arch` |
-| 2 | Grundriss `sandPlan` | Oase, Ringweg, Dünen und Orte; Pyramiden-Fußfelder nicht begehbar, Türnische frei; Lage in den Seeds ohne Platz (140, 320, 628) | weitester Weg ≤ 80, Weg vom Gang zum Zeltbett gemessen über 900 Seeds (Regel ≤ 20 offen, Aufgabe 0), Oase bis Pyramide 40 bis 50; **Pflicht:** der Test „Fälle ohne Platz“ in `mitwachsen-sand-live.test.ts` wird von `it.fails` zu `it` (keine frühere Welt im Land der Wüste); die freie Stelle für das Innere bleibt auch mit dem Paket der Wüste frei (Test) |
+| 1 | Gemeinsame Module (**gebaut**, unten) | `seatAt`, `BEDS` und Wolkenbett-Sonderfall aus dem Wald-Paket nach `mitwachsen-bay.ts` / `way-out.ts`; geerbte offene Punkte der Fahrten (`docs/todo.md`) | Wald-Tests unverändert grün, `npm run arch` |
+| 2 | Grundriss `sandPlan` | Oase, Ringweg, Dünen und Orte; Pyramiden-Fußfelder nicht begehbar, Türnische frei; Lage in den Seeds ohne Platz (140, 320, 628) | weitester Weg ≤ 80, Weg vom Gang zum Zeltbett gemessen über 900 Seeds (Regel ≤ 20 nur, wo die Wüste gerade hinter dem Gang liegt, Entscheidung zu Aufgabe 0), Oase bis Pyramide 40 bis 50; **Pflicht:** der Test „Fälle ohne Platz“ in `mitwachsen-sand-live.test.ts` wird von `it.fails` zu `it` (keine frühere Welt im Land der Wüste); die freie Stelle für das Innere bleibt auch mit dem Paket der Wüste frei (Test) |
 | 2b | Rand Sandberge | `EdgeKind 'duene'`, Rand-Antwort Sandrinnsal | Regel `WALLED`, Figur vorn nie verdeckt, Kontrast 3:1, Bildrate |
 | 3 | Zuhause | Zeltbett, Tröge, Brunnen, Datteln, Kaktusfeigen | Pflege-Tests wie im Wald |
 | 4 | Tiere | 8 Arten zu je 4 (`SAND_BEINGS`, `SpeciesId`), Lieblingsorte, ein Ton je Treffen | Dopplung, Töne |
@@ -89,13 +95,13 @@ Seeds 1 bis 900 (Messung, nicht im Repo), je Seed die ganze Welt des Kindes mit 
 
 **Lage der Wüste:** gerade hinter dem Gang in 270, daneben in 630 von 900 Seeds (der Wald: 392 und 508). Der Steg vom Ende des Gangs bis zur Mündung ist im Median 34,5 Reihen lang (der Wald 16), länger als 20 in 600 Seeds (Wald 403), länger als 40 in 365 (Wald 124), höchstens 162. Das ist der Preis der großen Wüste, die als sechste Welt hinter den anderen ihren Platz sucht; für das Kind zählt vor allem die Fahrt mit dem Sandsegler (Aufgaben 9 und 10). Beim Wald hat der Vater dasselbe angenommen („So lassen“, docs/games/waldwelt.md, „Bett hinter dem Gang“).
 
-**Offen, der Vater entscheidet:** Damit bricht die entschiedene Regel „Zuhause höchstens 20 Schritte hinter dem Gang“ in mindestens 600 von 900 Seeds (ohne die freie Stelle für das Innere in 547), schon bevor der Weg in der Wüste bis zum Zeltbett dazukommt. Für die Wüste ist das nicht entschieden; der Wald-Entscheid („So lassen“) gilt nur für den Wald. Wie beim Wald: so lassen (die Fahrt mit dem Sandsegler bringt das Kind ans Zeltbett), oder die Wüste kleiner bzw. die freie Stelle anders legen. Den echten Weg vom Gang zum Zeltbett misst und prüft Aufgabe 2.
+**Entschieden vom Vater (20.12.2026):** Damit bricht die Regel „Zuhause höchstens 20 Schritte hinter dem Gang“ in mindestens 600 von 900 Seeds (ohne die freie Stelle für das Innere in 547), schon bevor der Weg in der Wüste bis zum Zeltbett dazukommt. Wie beim Wald bleibt es so: Die Wüste wird nicht kleiner, die freie Stelle bleibt, die Regel gilt nur, wo die Wüste gerade hinter dem Gang liegt, daneben fährt der Sandsegler das Kind ans Zeltbett. Den echten Weg vom Gang zum Zeltbett misst und prüft Aufgabe 2.
 
 **Vergleich ohne die freie Stelle für das Innere** (`room` 40 × 55): Die Grotte rückt in denselben 11 Seeds, alle anderen Welten bleiben; ohne Platz nur 140 und 320; Steg im Median 28 Reihen, länger als 20 in 547 Seeds. Die freie Stelle kostet also keine Verschiebung, nur gut 6 Reihen Steg im Median und Seed 628.
 
 **Die Welt des Kindes:** Ein Seed von Jonas' Welt steht nirgends im Repo und in den Notizen (nur der Hinweis, ihren Welt-Code im Menü zu prüfen, 7 Zeichen, der Seed in Basis 36). **Eine typische bestehende Welt ist nicht betroffen:** In 882 von 900 Welten (auch in den Seeds 1, 7, 16, 42, 339, 588 und 861 der Tests) bleibt mit der Wüste alles, wie es ist, in 7 weiteren steht nur hinter dem geschlossenen Sandtor eine Klippe; in 11 von 900 rückt die Grotte samt Gleis. Ob Jonas' Welt dazugehört, zeigt ihr Welt-Code: vor dem Freischalten (Aufgabe 14) prüfen.
 
-**Offen für Aufgabe 2:** In den 3 Seeds ohne Platz (140, 320, 628) die Lage der Wüste so suchen, dass auch ihr gerader Weg fern der früheren Welten bleibt (heute prüft `straightCentre` nur den Rand der Hülle, nicht die Verlängerung des Gangs), und die Wege vom Gang zum Zeltbett messen (Steg plus Weg in der Wüste). In 367 und 640 liegt die Grotte mit der Wüste über 650 Schritte hinter ihrem Gang: wie beim Wald dem Vater vorlegen (Grotte rückt dort, oder die Wüste sucht weiter).
+**Offen für Aufgabe 2:** In den 3 Seeds ohne Platz (140, 320, 628) die Lage der Wüste so suchen, dass auch ihr gerader Weg fern der früheren Welten bleibt (heute prüft `straightCentre` nur den Rand der Hülle, nicht die Verlängerung des Gangs), und die Wege vom Gang zum Zeltbett messen (Steg plus Weg in der Wüste). In 367 und 640 liegt die Grotte mit der Wüste über 650 Schritte hinter ihrem Gang: vom Vater am 20.12.2026 angenommen (die Grotte rückt dort, die Wüste sucht nicht weiter).
 
 ### Paketzeile
 
@@ -120,3 +126,34 @@ Ergebnis: Die Sandfahnen kosten kaum etwas (3D 0,6 Bilder je s, 2D 2 Bilder je s
 ### Tests
 
 `mitwachsen-sand-live.test.ts` (Schalter, Gegend vor der Grotte ohne Platz ohne Schalter, Sandtor bleibt zu, `OPENING`; Abdrücke ohne Schalter: Seeds 1, 42, 48, 123 mit Eis-Welt und Grotte, 7 ohne Pakete, 1 mit Lava-Welt, die ganze Welt des Kindes samt Wald in 7, 861, 28, 96, 320, 367 und 640, auf origin/main gemessen; mit Blick hinein in den Seeds 1, 2, 28 und 367: frühere Welten liegen wie ohne die Wüste, kein Feld einer anderen Welt in ihrem Land, gesucht im ganzen Raum samt Steg im Raster ihres Gangs; die freie Stelle für das Innere ganz im Land und Feld für Feld wie ohne Pakete; als `it.fails` die Fälle ohne Platz 140, 320 und 628, bis Aufgabe 2 sie löst), `src/data/games/worlds/sand/mitwachsen-sand.test.ts` (Raum: Wüste, Pyramide 24 × 24, 12 Reihen nach Norden, freie Stelle im Raum und fern der Wüste), `worlds/sand/mitwachsen-sand-probe.test.ts` (Probe nur mit Schalter, Größe, Stufen, still bei reduzierter Bewegung), `mitwachsen-dev.test.ts` (`?entwickler=sand`), dazu die Listen in `mitwachsen.test.ts`, `mitwachsen-packs.test.ts`, `mitwachsen-wolken-steg.test.ts`, `mitwachsen-wald-live.test.ts` und `mitwachsen-lava-live.test.ts`.
+
+## Aufgabe 1: Gemeinsame Module (#217, 20.12.2026)
+
+Für das Kind ändert sich nichts: reiner Umbau, ohne Schalter und mit Schalter. Was der Traktor der Wald-Welt für die Fahrt der Öffnung von jedem Bett brauchte und der Sandsegler genauso braucht, liegt jetzt außerhalb der Welt-Pakete; Pakete importieren einander nicht (`world-packs-stay-apart`), darum geteilt statt kopiert.
+
+### Was wohin zog
+
+- **`src/scripts/games/mitwachsen-bedside.ts`** (Plätze neben einem Bett, lag schon außerhalb und kannte Glitzis Kissen): `BED_ORDER` (die Betten, an denen ein Fahrzeug der Öffnung wartet, in der Reihenfolge des Traktors, jede spätere Welt hinten), `bedsBefore(own)` (die Betten aller Welten vor `own`: der Traktor `bedsBefore('wald')`, dieselben fünf wie vorher; der Sandsegler `bedsBefore('sand')`, dazu das Waldbett), `SEAT`, `SEAT_REACH`, `FOOT_BACK`, `padOk` (Platz 3 × 3) und `seatBeside(world, bett, beds, roadOf)`: der Platz neben dem Bett, mit dem Weg des Fahrzeugs als `Pad` (`ok`, `h`; beim Traktor sein `torRoad`), am Wolkenbett `footSeat`.
+- **`src/scripts/games/mitwachsen-foot.ts`** (neu, Sonderfall Wolkenbett): `FLOWN` (`'wolken'`: von dort fährt kein Rad), `footOf` (Fuß der Treppe, das Ende von `wayOut`), `wheelsOut` (der Weg am Boden aus der Welt des Betts hinaus, am Wolkenbett leer), `waitsAtFoot` (wartet ein Fahrzeug der Öffnung am Fuß der Treppe? Heute `spechtWaits`; die Erdmännchen kommen mit Aufgabe 10 dazu) und `landsAtFoot` (setzt Glitzi das Kind gerade dort ab, dann grüßt der Bote: Klopfen des Spechts, später das Pfeifen der Erdmännchen).
+- **`mitwachsen-way-out.ts`** bleibt unverändert: Es liegt in einem Teil, den auch die Lava-Welt lädt, und der Sonderfall braucht den Spielstand des Spechts (`mitwachsen-specht-save.ts`), den die Lava-Welt nicht braucht. Darum eine eigene kleine Datei statt `way-out.ts`.
+- **Wald-Paket** (`worlds/wald/mitwachsen-traktor-tor.ts`, `mitwachsen-specht.ts`): `seatAt`, `footSeat` und `BEDS` rufen die gemeinsamen Teile, `SEAT`, `SEAT_REACH`, `FOOT_BACK` und `footOf` werden weitergereicht; dieselben Namen wie vorher, darum bleiben alle Wald-Tests unverändert. `torRoad` (wo der Traktor fährt) bleibt im Paket, denn es kennt sein Tor im Spechtbaum.
+- **Wolkenwelt** (`worlds/wolken/mitwachsen-flight.ts`): Glitzi fliegt vom Wolkenbett zum Fuß der Treppe, wenn `waitsAtFoot` gilt (vorher `spechtWaits` direkt).
+- **Lava-Welt** unverändert: Der Glutballon behält seine eigene Liste der Betten und seinen Platz neben dem Bett (`worlds/lava/mitwachsen-puenktchen.ts`, Grenze ihres Pakets, siehe Kopf von `mitwachsen-bedside.ts`).
+- **Architektur:** Die Regel `bay-is-for-packs` in `.dependency-cruiser.cjs` gilt jetzt auch für `mitwachsen-bedside.ts` und `mitwachsen-foot.ts`: nur Pakete und Tests importieren sie, nie der Kern.
+
+### Gemessen
+
+Plätze am Bett, Platz am Fuß der Treppe, Fahrt der Öffnung von jedem der fünf Betten (Feld für Feld) und Glitzis Flug zum Fuß der Treppe, vorher (origin/main) und nachher: Seeds 1–60 und die sieben `TRAKTOR_SEEDS`, 402 Zeilen, **gleich** (Messung im Container, nicht im Repo). Seed-Verschiebung: keine (es ändert sich keine Welt). Bildrate: nicht berührt (kein Bild geändert).
+
+### Geerbte offene Punkte der Fahrten (`docs/todo.md`, aus #210 J1 und #199 I1)
+
+Entschieden für die Wüste, wie die Regeln es schon sagen (nächst am Plan; die alten Fahrten kennt Jonas, sie bleiben Folgeaufgaben in #210 bzw. #199, nicht in #217):
+
+- **Gleichmäßig bremsen:** Die neuen Fahrten der Wüste (Dattelbahn, Aufgabe 8; Sandsegler, Aufgabe 9) bremsen von Anfang an gleichmäßig in den Halt wie der Zug (`RideRoute.even`, `arriveRamp`), ohne das Kriechen am Ende; ihre Tests prüfen die Einfahrt. Die anderen Fahrten bleiben, wie sie sind.
+- **Browser-Test je Fahrt:** Jede neue Fahrt der Wüste bekommt einen Browser-Test wie der des Zugs (Aufgabe 7 für die Fahrart „Schleife mit Halten“, 8 Dattelbahn, 9 Sandsegler, 10 die Fahrt der Öffnung je Bett-Art); für die alten Fahrten bleibt es offen.
+- **Glitzis Übergang vom Aufstieg in den Flug:** In der Wüste fliegt Glitzi nicht neu: Im Sandsegler sitzt sie fest im Ausguck-Korb, vom Wolkenbett fliegt sie den Flug zum Fuß der Treppe, den es heute schon gibt (`footRoute`, unverändert). Bleibt offen in #210.
+- **Seed 3714646503 ohne Fahrt der Öffnung vom Höhlenbett** (Traktor: Teich neben der Platte des Höhlentors, über fremde Torplatten fährt er nie): Der Sandsegler sucht seinen Weg selbst (Aufgabe 9), dieser Seed kommt in seinen Test „Wegsuche von jedem Bett“.
+
+### Tests
+
+`mitwachsen-bedside.test.ts` (Betten je Welt: der Traktor an denselben fünf wie vorher, der Sandsegler auch am Waldbett; der Platz mit einem Weg, der nichts vom Traktor weiß, in Seeds 7 und 42: in der Gegend des Betts, Platz 3 × 3, nie am Kissen, Aufwachplatz oder Bett, kein freies Feld näher an „rechts daneben“; der Weg entscheidet; am Wolkenbett am Fuß der Treppe, ohne Wolkentor nirgends), `mitwachsen-foot.test.ts` (Fuß der Treppe, Weg am Boden hinaus, `waitsAtFoot` wie `spechtWaits` in jedem Fall, `landsAtFoot` nur am Wolkenbett, nah und nach Glitzis Aussteigen). Die Wald-Tests (`mitwachsen-specht*.test.ts`, `mitwachsen-tor-dauer.test.ts`, `worlds/wald/mitwachsen-traktor-seeds.test.ts`, der Bogen-Guard) und die Tests der Wolkenwelt sind unverändert.

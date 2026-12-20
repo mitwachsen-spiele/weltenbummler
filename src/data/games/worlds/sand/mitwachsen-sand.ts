@@ -55,7 +55,7 @@ export const SAND = {
  * (Fläche, Sandberge, Pyramide, freie Stelle für das Innere), dazu der Abstand `gap`. Gemessen in Aufgabe 0: ohne das
  * Innere reichten 40 × 55 (die Wüste ohne Pyramide braucht 38 × 46; die Ellipse wächst stärker als die 12 Reihen der
  * Welt, weil sie oben schmal wird); mit ihm 51 × 95, damit Stufe 2 die Welten nicht noch einmal verschiebt (Entwurf,
- * „Teil E“)
+ * „Teil E“). Vom Vater bestätigt am 20.12.2026 (#217): Die Wüste wird nicht kleiner, die freie Stelle bleibt
  */
 export const SAND_ROOM = { rx: 51, ry: 95, gap: SAND.gap } as const;
 
