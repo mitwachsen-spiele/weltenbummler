@@ -279,8 +279,8 @@ describe('Abbau: welche Fahrzeuge ihre Welt verbinden (Vehicle.links)', () => {
 
   it('der Zug erst ab Ausbau 2 mit offenem Höhlentor (vorher nur bis zum Prellbock)', () => {
     expect(train.links!(s(['eis', 'hoehle'], { bahn: { built: 1 } }))).toBe(false);
-    expect(train.links!(s(['eis'], BUILT as Record<string, unknown>))).toBe(false);
-    expect(train.links!(s(['eis', 'hoehle'], BUILT as Record<string, unknown>))).toBe(true);
+    expect(train.links!(s(['eis'], BUILT))).toBe(false);
+    expect(train.links!(s(['eis', 'hoehle'], BUILT))).toBe(true);
   });
 
   it('der Glutballon bei offenem Lavator, der Traktor bei offenem Tor nach der Fahrt der Öffnung', () => {
