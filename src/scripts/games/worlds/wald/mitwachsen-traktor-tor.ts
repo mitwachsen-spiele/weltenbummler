@@ -2,9 +2,11 @@
 // ohne DOM: die Fahrt der Öffnung. Ist der alte Specht fällig (`torOn`: fällig, Tor im Spechtbaum zu, sein Schlüssel im
 // Spiel), steht morgens der Traktor mit dem Specht auf dem Kabinendach neben dem Bett, in dem das Kind eingeschlafen
 // ist (`packs.wald.bett`), in jeder Welt mit Bett: Lichtung, Schneebett, Grottenbett, Kachelofen-Bett (`seatAt`: rechts
-// neben dem Bett, ein Platz 3 × 3, wo er fährt, nie auf Glitzis Kissen). Vom Wolkenbett kann er nicht los (über die
-// Treppe der Wolkenwelt fährt kein Rad, Entscheidung J 3 b): Dort fliegt Glitzi das Kind kurz zum Fuß der Treppe auf
-// der Lichtung (Paket der Wolkenwelt, `spechtWaits`), und der Traktor wartet dort (`footSeat`). Er fährt auf dem Boden
+// neben dem Bett, ein Platz 3 × 3, wo er fährt, nie auf Glitzis Kissen; die Regel teilen alle Fahrzeuge der Öffnung,
+// `seatBeside` in mitwachsen-bedside.ts, seit #217 Aufgabe 1). Vom Wolkenbett kann er nicht los (über die Treppe der
+// Wolkenwelt fährt kein Rad, Entscheidung J 3 b): Dort fliegt Glitzi das Kind kurz zum Fuß der Treppe auf der Lichtung
+// (Paket der Wolkenwelt, `waitsAtFoot`), und der Traktor wartet dort (`footSeat`; der Sonderfall für jedes Fahrzeug der
+// Öffnung in mitwachsen-foot.ts). Er fährt auf dem Boden
 // (`torRoad`: die Felder der Lichtung, des Gangs und der Wald-Welt wie das Pendel, dazu die Welt des Betts und ihr
 // offenes Tor; über Wiese, Gleis und fremde Strecken nur, wo es sein muss) aus der Welt des Betts durch Gang und Tür
 // ihres Tors hinaus (wie der Glutballon, `wayOut` in mitwachsen-way-out.ts, hier über die günstigsten Felder,
@@ -17,13 +19,13 @@
 
 import { REGIONS, keyInPlay, type GateId, type Point, type RegionId } from '../../../../data/games/mitwachsen';
 import { PLATE_ROW } from '../../mitwachsen-plate';
-import { cushionAt } from '../../mitwachsen-bedside';
+import { FOOT_BACK, SEAT, SEAT_REACH, bedsBefore, footSeat as footSeatOn, seatBeside } from '../../mitwachsen-bedside';
+import { FLOWN, footOf, wheelsOut } from '../../mitwachsen-foot';
 import type { Ride } from '../../mitwachsen-pack-types';
 import { key, parked } from '../../mitwachsen-ride-kit';
 import type { RideRoute, Rider, Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
 import { SPECHT_GATE, spechtBett, spechtOf } from '../../mitwachsen-specht-save';
-import { wayOut } from '../../mitwachsen-way-out';
 import { standHeight, type GatePlace, type World } from '../../mitwachsen-world';
 import { settleSlow } from '../../../../lib/games/bend-settle';
 import { speedFrom } from '../../../../lib/games/ramp';
@@ -48,20 +50,18 @@ import {
 const TRAKTOR = 'traktor';
 /** Sein Eintrag in `RIDES` (Dauer `ticks` und Tempo `pace`, daraus sein Tempo auf einer Strecke wie in der Fahr-Engine) */
 const SPEC = RIDES.find((r) => r.id === TRAKTOR);
-/** Betten, an denen er morgens wartet (am Wolkenbett: am Fuß der Treppe auf der Lichtung, `footSeat`) */
-export const BEDS: readonly RegionId[] = ['lichtung', 'eis', 'hoehle', 'lava', 'wolken'];
-/** Platz neben dem Bett, relativ zum Bett: rechts daneben, ein Feld nach vorn (wie der Glutballon, #96 Aufgabe 14) */
-export const SEAT: Point = [3, 1];
-/** So weit (Schachbrett) vom Bett sucht er seinen Platz höchstens (Raum für Traktor und Anhänger, 3 × 3) */
-export const SEAT_REACH = 7;
+/**
+ * Betten, an denen er morgens wartet (am Wolkenbett: am Fuß der Treppe auf der Lichtung, `footSeat`): die aller Welten
+ * vor der Wald-Welt (`bedsBefore`, mitwachsen-bedside.ts), Lichtung, Eis, Höhle, Lava und Wolken
+ */
+export const BEDS: readonly RegionId[] = bedsBefore('wald');
+export { FOOT_BACK, SEAT, SEAT_REACH, footOf };
 /** So viele Reihen vor der Baumscheibe beginnt das gerade Stück auf sie höchstens (dann hält der Anhänger auf ihr) */
 export const APPROACH = 6;
 /** So viele Reihen hinter der Tür endet das gerade Stück durch den Stamm */
 export const THROUGH = 3;
 /** Über so viele Felder fährt er sanft an, hält sanft auf der Baumscheibe und am Waldbett (wie das Pendel) */
 export const EASE = 8;
-/** Am Fuß der Treppe: so viele Reihen weiter auf der Lichtung als Glitzis Landeplatz steht er (Platz zum Absteigen) */
-export const FOOT_BACK = 4;
 /**
  * Was er auf der Fahrt der Öffnung zur Not überfährt (Aufpreis `DETOUR`): Schilf und den Rand einer Plattform im Kreis
  * der Portale; so kommt er auch dort aus der Bucht eines Tors, wo Plattform und Torplatte sie fast schließen (Seed 19)
@@ -117,8 +117,8 @@ export function torRoad(world: World, bett: RegionId): Road {
   let road = all.get(bett);
   if (road) return road;
   const gate = REGIONS.find((r) => r.id === bett)?.behind;
-  const realms = new Set<RegionId>(['lichtung', 'wald', ...(gate && bett !== 'wolken' ? [bett] : [])]);
-  const open: GateId[] = [GATE, ...(gate && bett !== 'wolken' ? [gate] : [])];
+  const realms = new Set<RegionId>(['lichtung', 'wald', ...(gate && bett !== FLOWN ? [bett] : [])]);
+  const open: GateId[] = [GATE, ...(gate && bett !== FLOWN ? [gate] : [])];
   const memo = new Map<string, boolean>();
   const drive = (x: number, y: number): boolean => {
     if (!realms.has(world.realm(x, y))) return false;
@@ -145,71 +145,21 @@ export function torRoad(world: World, bett: RegionId): Road {
   return road;
 }
 
-/** Ein Platz für ihn (3 × 3): alles befahrbar, eben bis auf eine Stufe, keine Wiese, kein Gleis, keine fremde Strecke */
-function padOk(world: World, road: Road, p: Point): boolean {
-  const h = road.h(...p);
-  for (let dy = -1; dy <= 1; dy++)
-    for (let dx = -1; dx <= 1; dx++) {
-      const [x, y] = [p[0] + dx, p[1] + dy];
-      const c = world.cell(x, y);
-      if (!road.ok(x, y) || Math.abs(road.h(x, y) - h) > 1 || c.garden || c.rail || c.ride || c.lane) return false;
-    }
-  return true;
-}
+/**
+ * Sein Platz am Bett der Gegend `bett` (je Welt und Bett gleich, `seatBeside` in mitwachsen-bedside.ts): das freie Feld
+ * am nächsten bei `SEAT` neben dem Bett, höchstens `SEAT_REACH` vom Bett in derselben Gegend, mit Platz 3 × 3, wo er
+ * fährt (`torRoad`), nie auf Glitzis Kissen, einem Platz zum Aufwachen oder dem Bett. Am Wolkenbett der Platz am Fuß
+ * der Treppe (`footSeat`). Null ohne Platz
+ */
+export const seatAt = (world: World, bett: RegionId): Point | null =>
+  seatBeside(world, bett, BEDS, (b) => torRoad(world, b));
 
 /**
- * Sein Platz am Bett der Gegend `bett` (je Welt und Bett gleich): das freie Feld am nächsten bei `SEAT` neben dem Bett,
- * höchstens `SEAT_REACH` vom Bett in derselben Gegend, mit Platz 3 × 3 (`padOk`), nie auf Glitzis Kissen, einem Platz
- * zum Aufwachen oder dem Bett. Am Wolkenbett der Platz am Fuß der Treppe (`footSeat`). Null ohne Platz
+ * Sein Platz am Fuß der Treppe (Sonderfall Wolkenbett, `footSeat` in mitwachsen-bedside.ts): `FOOT_BACK` Reihen weiter
+ * auf der Lichtung als Glitzis Landeplatz (`footOf`), sonst das nächste Feld mit Platz 3 × 3, nie näher als drei
+ * Felder an Glitzis Landeplatz. Null ohne Platz
  */
-export function seatAt(world: World, bett: RegionId): Point | null {
-  if (!BEDS.includes(bett) || !world.homes[bett]) return null;
-  if (bett === 'wolken') return footSeat(world);
-  const road = torRoad(world, bett);
-  const { bed, wake } = world.homes[bett];
-  const cushion = cushionAt(world, bett);
-  const near = (p: Point) => !!cushion && cheb(p, cushion) <= 1;
-  const waking = new Set(wake.map((p) => key(...p)));
-  const want = add(bed, SEAT, 1);
-  const out: Point[] = [];
-  for (let dy = -SEAT_REACH; dy <= SEAT_REACH; dy++)
-    for (let dx = -SEAT_REACH; dx <= SEAT_REACH; dx++) {
-      const p: Point = [bed[0] + dx, bed[1] + dy];
-      if (cheb(p, bed) < 2 || world.realm(...p) !== bett || waking.has(key(...p)) || near(p)) continue;
-      if (padOk(world, road, p)) out.push(p);
-    }
-  const d = (p: Point) => Math.hypot(p[0] - want[0], p[1] - want[1]);
-  return out.sort((a, b) => d(a) - d(b) || a[0] - b[0] || a[1] - b[1])[0] ?? null;
-}
-
-/**
- * Der Fuß der Treppe der Wolkenwelt auf der Lichtung: wo Glitzi das Kind vom Wolkenbett absetzt (das Ende des Wegs
- * hinaus, `wayOut`, `OUT` Reihen vor der Platte des Wolkentors neben ihr); null ohne Wolkentor
- */
-export function footOf(world: World): Point | null {
-  return wayOut(world, 'wolken')?.at(-1) ?? null;
-}
-
-/**
- * Sein Platz am Fuß der Treppe (Sonderfall Wolkenbett): `FOOT_BACK` Reihen weiter auf der Lichtung als Glitzis
- * Landeplatz, sonst das nächste Feld mit Platz 3 × 3, nie näher als drei Felder an Glitzis Landeplatz. Null ohne Platz
- */
-export function footSeat(world: World): Point | null {
-  const foot = footOf(world);
-  const g = world.gates.get('wolken');
-  if (!foot || !g) return null;
-  const road = torRoad(world, 'wolken');
-  const want = add(foot, g.out, -FOOT_BACK);
-  const out: Point[] = [];
-  for (let dy = -SEAT_REACH; dy <= SEAT_REACH; dy++)
-    for (let dx = -SEAT_REACH; dx <= SEAT_REACH; dx++) {
-      const p: Point = [want[0] + dx, want[1] + dy];
-      if (world.realm(...p) !== 'lichtung' || cheb(p, foot) < 3) continue;
-      if (padOk(world, road, p)) out.push(p);
-    }
-  const d = (p: Point) => Math.hypot(p[0] - want[0], p[1] - want[1]);
-  return out.sort((a, b) => d(a) - d(b) || a[0] - b[0] || a[1] - b[1])[0] ?? null;
-}
+export const footSeat = (world: World): Point | null => footSeatOn(world, (b) => torRoad(world, b));
 
 /**
  * Gerade Stücke am Platz `at`, vom Platz weg (der Platz zuerst): je eins in jeder der acht Richtungen, in der `STUB`
@@ -272,7 +222,7 @@ function straightOf(world: World, road: Road, g: GatePlace): Point[] | null {
 function build(world: World, bett: RegionId, halt: Point): RideRoute | null {
   const g = world.gates.get(GATE);
   const seat = seatAt(world, bett);
-  const out = bett === 'wolken' ? [] : wayOut(world, bett);
+  const out = wheelsOut(world, bett);
   if (!g || !seat || !out) return null;
   const road = torRoad(world, bett);
   const straight = straightOf(world, road, g);

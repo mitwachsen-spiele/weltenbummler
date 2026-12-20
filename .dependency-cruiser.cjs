@@ -104,16 +104,16 @@ module.exports = {
       name: 'bay-is-for-packs',
       severity: 'error',
       comment:
-        'Die Bucht vor einem Tor (mitwachsen-bay.ts: Felder vor der Tür, Reihe der Torplatte, Platz eines Boten) und der Weg aus einer Welt hinaus (mitwachsen-way-out.ts: Glitzi und der Glutballon des Ereignisses) gelten für jedes Tor gleich, brauchen aber nur Welt-Pakete (Bote, Fahrzeug-Halt, Flug; dazu mitwachsen-ride-sled.ts, der Schlitten auf der Lichtung, den auch der Traktor kennt): Nur Pakete und Tests importieren sie, so landet sie nie im Kern der Spielseite.',
+        'Die Bucht vor einem Tor (mitwachsen-bay.ts: Felder vor der Tür, Reihe der Torplatte, Platz eines Boten), der Weg aus einer Welt hinaus (mitwachsen-way-out.ts: Glitzi und der Glutballon des Ereignisses), die Plätze neben einem Bett (mitwachsen-bedside.ts: wo ein Fahrzeug der Öffnung morgens wartet, an welchen Betten) und der Sonderfall Wolkenbett (mitwachsen-foot.ts: Glitzi fliegt zum Fuß der Treppe, dort wartet es) gelten für jedes Tor und jede Welt gleich, brauchen aber nur Welt-Pakete (Bote, Fahrzeug-Halt, Flug; dazu mitwachsen-ride-sled.ts, der Schlitten auf der Lichtung, den auch der Traktor kennt): Nur Pakete und Tests importieren sie, so landet sie nie im Kern der Spielseite.',
       from: {
         pathNot: [
           '^src/scripts/games/worlds/',
           '\\.test\\.ts$',
-          '^src/scripts/games/mitwachsen-way-out\\.ts$',
+          '^src/scripts/games/mitwachsen-(way-out|bedside|foot)\\.ts$',
           '^src/scripts/games/mitwachsen-ride-sled\\.ts$',
         ],
       },
-      to: { path: '^src/scripts/games/mitwachsen-(bay|way-out)\\.ts$' },
+      to: { path: '^src/scripts/games/mitwachsen-(bay|way-out|bedside|foot)\\.ts$' },
     },
     {
       name: 'ride-kit-is-for-packs',

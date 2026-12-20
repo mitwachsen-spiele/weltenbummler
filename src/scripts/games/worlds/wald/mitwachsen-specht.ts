@@ -26,6 +26,7 @@ import {
   withSpechtBett,
   type Specht,
 } from '../../mitwachsen-specht-save';
+import { landsAtFoot } from '../../mitwachsen-foot';
 import type { World } from '../../mitwachsen-world';
 import { BEDS, seatAt } from './mitwachsen-traktor-tor';
 
@@ -66,11 +67,6 @@ export function spechtStep(s: Heralded, world: World, _cmd: 'move' | 'action' | 
   evening(s, saved, seat, events);
 }
 
-/** Glitzis Fahrzeug (`RIDE` im Paket der Wolkenwelt; hier ohne den Import, Pakete importieren einander nicht) */
-const GLITZI = 'wolken';
-/** So nah (Schachbrett) am Traktor steigt das Kind am Fuß der Treppe aus Glitzis Sattel (`FOOT_BACK` und Bucht) */
-const FOOT_NEAR = 16;
-
 /**
  * Klopft er jetzt einmal? Nur wo das Kind ihn auch sieht: Morgens beim Aufwachen in der Welt seines Platzes; am
  * Wolkenbett steht er auf der Lichtung, dort klopft er erst, wenn Glitzi das Kind am Fuß der Treppe absetzt (das
@@ -80,11 +76,7 @@ function knocks(s: Heralded, world: World, bett: RegionId, seat: readonly [numbe
   const { x, y } = s.player;
   if (world.realm(x, y) !== world.realm(seat[0], seat[1])) return false;
   if (events.some((e) => e.type === 'wake')) return true;
-  if (bett !== 'wolken' || Math.max(Math.abs(x - seat[0]), Math.abs(y - seat[1])) > FOOT_NEAR) return false;
-  return events.some((e) => {
-    const r = e as { type: string; what?: string; id?: string };
-    return r.type === 'ride' && r.what === 'alight' && r.id === GLITZI;
-  });
+  return landsAtFoot(bett, s.player, seat, events); // Sonderfall Wolkenbett (mitwachsen-foot.ts)
 }
 
 /** Wird es Abend, bevor das Kind eingestiegen ist, steckt er den Kopf ins Gefieder (gleich gespeichert), der Traktor schläft */
