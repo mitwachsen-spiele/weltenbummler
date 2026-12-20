@@ -283,7 +283,7 @@ describe('Takt der Welt: Geysire, Kochtopfberg, Blasen', () => {
     const viaPack: GameEvent[] = [];
     expect(pack.rules!.bump(s, w.cell(x, y), x, y, viaPack, { walks: false } as never)).toBe(true);
     expect(viaPack).toEqual([{ type: 'geysir', x, y, n: 2, bumped: true }]);
-    expect(GEYSER_SIGHT.cells(w, s as never)).toEqual([fieldsOf(w, LAVA.geysers)[0]]);
+    expect(GEYSER_SIGHT.cells(w, s)).toEqual([fieldsOf(w, LAVA.geysers)[0]]);
     expect(GEYSER_SIGHT.call(w, [x, y])).toEqual({ type: 'geysir', x, y, n: 1 });
     expect(view.score?.({ type: 'geysir', x, y, n: 3 })).toEqual(geyserScore(3));
   });

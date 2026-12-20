@@ -280,7 +280,7 @@ describe('Der alte Specht: Nacht und Morgen', () => {
       // Glitzi führt zum Traktor am Bett, mit Vorrang
       const sight = torSight(traktor);
       expect(sight.first).toBe(true);
-      expect(sight.cells(w, morning.s as never).map(key)).toEqual([key(seat)]);
+      expect(sight.cells(w, morning.s).map(key)).toEqual([key(seat)]);
       // am Bett ohne Strohfleck; auf dem Dach der Specht, wach
       const bodies = traktorBodies(morning.s, w, AT);
       expect(bodies.some((b) => b.id.startsWith('traktor:stroh'))).toBe(false);
@@ -313,7 +313,7 @@ describe('Der alte Specht: Nacht und Morgen', () => {
     const morning = wake(night.s, w);
     expect(spechts(morning.events)).not.toContain('tap'); // er klopft erst am nächsten Spieltag
     expect(torAsleep(morning.s)).toBe(true);
-    expect(torSight(traktor).cells(w, morning.s as never)).toEqual([]);
+    expect(torSight(traktor).cells(w, morning.s)).toEqual([]);
     const seat = seatAt(w, 'lichtung')!;
     // schlafend: geduckt auf dem Dach
     expect(traktorBodies(morning.s, w, AT).find((b) => b.id === TRACTOR_ID)?.key).toBe(`${TRACTOR_ID}:schlaeft`);
@@ -327,11 +327,7 @@ describe('Der alte Specht: Nacht und Morgen', () => {
     // ein neuer echter Spieltag
     const next = { ...morning.s, packs: dawnWald(morning.s.packs) as Record<string, unknown> };
     expect(torAsleep(next)).toBe(false);
-    expect(
-      torSight(traktor)
-        .cells(w, next as never)
-        .map(key),
-    ).toEqual([key(seat)]);
+    expect(torSight(traktor).cells(w, next).map(key)).toEqual([key(seat)]);
   });
 
   it('zur „ins Bett“-Zeit am Wolkenbett: Glitzi fliegt wie sonst (nicht zum schlafenden Traktor), am nächsten Spieltag zum Fuß', () => {
