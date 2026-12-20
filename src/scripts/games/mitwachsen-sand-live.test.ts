@@ -4,10 +4,12 @@
 // und ganz gebautem Gleis in den Seeds, in denen die Gegend `sand` mit Schalter die Grotte verschiebt (Messung in
 // Aufgabe 0, docs/games/wuestenwelt.md). Ändert eine Aufgabe von #217 ihn ohne Schalter, ist das ein Fehler, keine neue
 // Zahl. Mit dem Schalter liegen Eis-, Wolken-, Lava- und Wald-Welt, wo sie ohne die Wüste liegen (`Region.yields`), und
-// nichts anderes liegt im Platz der Wüste (auch nicht in der freien Stelle für das Innere der Pyramide).
+// nichts anderes liegt im Platz der Wüste; die freie Stelle für das Innere der Pyramide liegt ganz in ihrem Land und
+// bleibt Feld für Feld wie ohne Pakete. Die drei Seeds ohne Platz (140, 320, 628) stehen als `it.fails` da, bis
+// Aufgabe 2 sie löst.
 // Plan: docs/games/wuestenwelt.md (Aufgabe 0)
 import { afterEach, describe, expect, it } from 'vitest';
-import { GATES, REGIONS, animalId, roomOf, type GateId, type Region } from '../../data/games/mitwachsen';
+import { GATES, REGIONS, animalId, roomOf, type GateId, type Point, type Region } from '../../data/games/mitwachsen';
 import {
   LAVA_LIVE,
   LIVE_IDS,
@@ -17,10 +19,12 @@ import {
   liveOn,
   tryLive,
 } from '../../data/games/mitwachsen-live';
-import { SAND_ROOM } from '../../data/games/worlds/sand/mitwachsen-sand';
+import { SAND, SAND_ROOM, type Spot } from '../../data/games/worlds/sand/mitwachsen-sand';
 import { OPENING, allMet, unmet } from './mitwachsen-guide';
 import { BAHN_PACK, BUILT, LAVA_PACK, PACKS, WALD_PACK, WOLKEN_PACK, bareOf, printOf, worldOf } from './test-worlds';
-import { createWorld, type World } from './mitwachsen-world';
+import { createWorld, kesselPlace, type World } from './mitwachsen-world';
+import { straightCentre } from './mitwachsen-behind';
+import type { Beyond, Gang, WorldPack } from './mitwachsen-pack-types';
 
 afterEach(() => tryLive('sand', false));
 
@@ -132,16 +136,61 @@ describe('ohne SAND_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', ()
   });
 });
 
-/** Felder anderer Welten im Platz der Wüste (Land hinter dem Sandtor, jedes zweite Feld), als Meldung */
-function clashes(w: World): string[] {
-  const g = w.gates.get('sand')!;
-  const land = g.land!;
-  const [cx, cy] = [g.mid[0] + g.out[0] * 120, g.mid[1] + g.out[1] * 120];
-  const bad: string[] = [];
-  for (let x = cx - 200; x <= cx + 200; x += 2)
-    for (let y = cy - 200; y <= cy + 200; y += 2)
-      if (land(x, y) && w.realm(x, y) !== 'lichtung') bad.push(`${w.seed}: ${x},${y} ${w.realm(x, y)}`);
-  return bad;
+/**
+ * Lage des Raums der Wüste im Raster ihres Gangs (`kesselPlace` mit einem Paket, das nur fragt): der Gang samt Lage neben
+ * ihm (`Gang.aside`, bei einer Welt, die ausweicht, immer gesetzt) und die Mitte des Raums (u = `side`, t = `centre`).
+ * Eine Lage [quer, nach Norden] des Raums liegt bei u = `side` + quer, t = `centre` + nach Norden
+ */
+function sandFrame(seed: number) {
+  let got: { gang: Gang; beyond: Beyond } | undefined;
+  const probe: WorldPack = {
+    id: 'sand',
+    gate: 'sand',
+    place: (_s, gang, beyond) => ((got = { gang, beyond }), { bed: gang.at(0, gang.end), cells: [] }),
+  };
+  kesselPlace(seed, probe);
+  const { gang, beyond } = got!;
+  const centre = gang.aside?.centre ?? straightCentre(gang, beyond, SAND_ROOM);
+  const side = gang.aside?.side ?? 0;
+  const at = ([q, n]: Spot): Point => gang.at(side + q, centre + n);
+  return { gang, centre, side, at };
+}
+
+/**
+ * Felder im Land der Wüste (`GatePlace.land`, jedes zweite), gesucht im ganzen Raum samt Steg: im Raster ihres Gangs
+ * vom Ende des Gangs bis zum Nordrand des Raums samt Abstand, quer über den Gang und den Raum samt Abstand. So liegt
+ * die freie Stelle für das Innere sicher im Suchfeld, auch wenn die Wüste neben dem Gang weit draußen liegt
+ */
+function sandFields(w: World): Point[] {
+  const land = w.gates.get('sand')!.land!;
+  const { gang, centre, side } = sandFrame(w.seed);
+  const { rx, ry, gap } = SAND_ROOM;
+  const [u0, u1] = [
+    Math.min(-gang.half - gang.wall, side - rx) - gap,
+    Math.max(gang.half + gang.wall, side + rx) + gap,
+  ];
+  const out: Point[] = [];
+  for (let t = gang.end + 1; t <= centre + ry + gap; t += 2)
+    for (let u = u0; u <= u1; u += 2) {
+      const [x, y] = gang.at(u, t);
+      if (land(x, y)) out.push([x, y]);
+    }
+  return out;
+}
+
+/** Felder anderer Welten im Land der Wüste, als Meldung */
+const clashes = (w: World) =>
+  sandFields(w)
+    .filter(([x, y]) => w.realm(x, y) !== 'lichtung')
+    .map(([x, y]) => `${w.seed}: ${x},${y} ${w.realm(x, y)}`);
+
+/** Die freie Stelle für das Innere der Pyramide (`SAND.inner`) als Felder der Welt */
+function innerFields(seed: number): Point[] {
+  const { at } = sandFrame(seed);
+  const out: Point[] = [];
+  const { x0, y0, x1, y1 } = SAND.inner;
+  for (let q = x0; q <= x1; q++) for (let n = y0; n <= y1; n++) out.push(at([q, n]));
+  return out;
 }
 
 describe('mit dem Blick hinein: Platz der Wüste samt freier Stelle für das Innere', () => {
@@ -155,6 +204,53 @@ describe('mit dem Blick hinein: Platz der Wüste samt freier Stelle für das Inn
       for (const r of ['lichtung', 'eis', 'wolken', 'lava', 'wald'] as const)
         expect(on.homes[r].bed, `${seed} ${r}`).toEqual(off.homes[r].bed);
       expect(clashes(on)).toEqual([]);
+    },
+  );
+
+  it.each(MOVED_SEEDS)(
+    'Seed %i: die freie Stelle für das Innere liegt ganz im Land der Wüste, im Suchfeld, und kein Paket legt dort etwas hin',
+    (seed) => {
+      tryLive('sand');
+      const on = createWorld(seed, CHILD, BUILT);
+      const bare = createWorld(seed, []);
+      const land = on.gates.get('sand')!.land!;
+      const inner = innerFields(seed);
+      // Das Suchfeld von `clashes` trifft die freie Stelle (jedes zweite Feld, also mindestens eines ihrer Felder)
+      const seen = new Set(sandFields(on).map(([x, y]) => `${x},${y}`));
+      expect(inner.some(([x, y]) => seen.has(`${x},${y}`))).toBe(true);
+      for (const [x, y] of inner) {
+        expect(land(x, y), `${seed}: ${x},${y} im Land`).toBe(true);
+        expect(on.realm(x, y), `${seed}: ${x},${y}`).toBe('lichtung');
+        // Feld für Feld wie ganz ohne Pakete: keine Welt, kein Gleis, kein Weg, keine Deko eines Pakets
+        expect(on.cell(x, y), `${seed}: ${x},${y}`).toEqual(bare.cell(x, y));
+      }
+    },
+  );
+});
+
+/**
+ * Bekannte Fälle ohne Platz (Messung in Aufgabe 0, docs/games/wuestenwelt.md „Fälle ohne Platz“): Mit dem Schalter
+ * findet die Wüste in 140, 320 und 628 weder gerade hinter noch neben ihrem Gang einen freien Platz; ihr gerader Weg
+ * (die Verlängerung des Gangs) führt in 140 und 320 durch das Land der Eis-Welt, in 628 berührt ihr Abstand Eis-Welt und
+ * Tannendickicht. Eingeschaltet änderte das eine Welt, die das Kind kennt. Darum `it.fails`: Aufgabe 2 sucht dort eine
+ * Lage, deren Weg frei bleibt, und macht daraus ein gewöhnliches `it` (Pflicht in Aufgabe 2, Plan). Vor dem Freischalten
+ * (Aufgabe 14) muss es grün sein
+ */
+describe('mit dem Blick hinein: Fälle ohne Platz (offen für Aufgabe 2)', () => {
+  it.fails.each([140, 320, 628])(
+    'Seed %i: kein Feld einer früheren Welt liegt im Land der Wüste oder ändert sich',
+    (seed) => {
+      const off = createWorld(seed, CHILD, BUILT);
+      tryLive('sand');
+      const on = createWorld(seed, CHILD, BUILT);
+      const earlier = new Set<string>(['eis', 'wolken', 'lava', 'wald']);
+      const bad: string[] = [];
+      for (const [x, y] of sandFields(on)) {
+        const was = off.realm(x, y);
+        if (earlier.has(was)) bad.push(`${seed}: ${x},${y} ${was} im Land der Wüste`);
+        else if (earlier.has(on.realm(x, y))) bad.push(`${seed}: ${x},${y} wird ${on.realm(x, y)}`);
+      }
+      expect(bad).toEqual([]);
     },
   );
 });

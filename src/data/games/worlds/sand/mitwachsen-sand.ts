@@ -38,7 +38,10 @@ export const SAND = {
    * Freie Stelle für das Innere der Pyramide (Stufe 2, #217 „Nicht in diesem Issue“): ein eigenes Gebiet hinter einem
    * Port an der Pyramidentür, im Raum der Wüste, aber getrennt von ihr durch Sandberge. 72 × 55 = 3 960 Felder, so viel
    * wie die drei Karten des Ausblicks samt Wänden (Eingangshalle 30 × 30, Irrgarten 44 × 44, Grabkammer 30 × 36, zusammen
-   * 3 916); ihre genaue Form klärt Stufe 2. Bleibt bis dahin frei: Hier legt kein Paket etwas hin (Test)
+   * 3 916); ihre genaue Form klärt Stufe 2. Bleibt bis dahin frei (mitwachsen-sand-live.test.ts, mit dem Schalter in
+   * den Seeds 1, 2, 28 und 367): Sie liegt ganz im Land der Wüste, keine andere Welt liegt dort, und mit allen Paketen
+   * des Kindes ist jedes Feld dort dasselbe wie ganz ohne Pakete. Bringt Aufgabe 2 den Grundriss, gilt das auch mit dem
+   * Paket der Wüste
    */
   inner: { x0: -36, y0: 13, x1: 35, y1: 67 },
   /** so viele Felder hält die freie Stelle mindestens von der Wüste samt Sandbergen und Pyramide (Test) */

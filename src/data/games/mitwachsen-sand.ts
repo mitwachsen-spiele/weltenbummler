@@ -20,6 +20,10 @@ export const SAND_REGION = {
   room: { rx: 51, ry: 95, gap: 2 },
   live: 'sand',
   aside: 6, // rückt neben den Gang, wenn der Weg sonst lang wird (wie der Wald); Boden 6 Reihen hinter dem Rand
-  asideFrom: 4, // schon ab 4 Feldern Weg: Das Zeltbett liegt höchstens 20 Schritte hinter dem Gang (Entwurf)
+  // Rückt schon ab 4 Feldern Weg, wie der Wald. Das hält die Regel „Zuhause höchstens 20 Schritte hinter dem Gang“ nicht:
+  // Gemessen (Aufgabe 0) ist schon der Steg bis zur Mündung in 600 von 900 Seeds länger als 20 Reihen (ohne die freie
+  // Stelle für das Innere 547), im Median 34,5, bis 162. Offen, der Vater entscheidet (#217); den Weg bis zum Zeltbett
+  // misst und prüft Aufgabe 2
+  asideFrom: 4,
   yields: true, // frühere Welten rücken ihretwegen nicht, sie weicht auch der Wald-Welt aus (wie der Wald, Aufgabe 0)
 } as const;
