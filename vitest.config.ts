@@ -16,7 +16,7 @@ import { budgetMs, calibrate } from './scripts/test-budget.ts';
 const CI = !!process.env.CI;
 const DEEP = process.env.MITWACHSEN_DEEP === '1';
 const coverage = process.argv.includes('--coverage');
-// Ein Teil des Laufs mit Abdeckung (`test:cov:1` bis `test:cov:7`): Die Schwellen gelten erst für die zusammengeführte
+// Ein Teil des Laufs mit Abdeckung (`test:cov:1` bis `test:cov:9`): Die Schwellen gelten erst für die zusammengeführte
 // Abdeckung (`test:cov:merge`), ein Teil allein deckt nur einen Teil ab
 const sharded = process.argv.some((a) => a.startsWith('--shard'));
 const calib = calibrate();
@@ -79,22 +79,28 @@ const DEEP_CUTS = [
 ];
 
 /**
- * Schnitte zwischen den Teilen des Laufs mit Abdeckung (`test:cov:1` bis `test:cov:7`). Seit 29.11.2026 (#34) drei
+ * Schnitte zwischen den Teilen des Laufs mit Abdeckung (`test:cov:1` bis `test:cov:9`). Seit 29.11.2026 (#34) drei
  * Teile (Kern, Pakete Bahn bis Grotte, Wolkenwelt): Der ganze Lauf brauchte auf dem Runner 612 s von 660 s. Seit
  * 01.12.2026 (#90) sieben: Im parallelen gates:ci lagen alle drei dauerhaft über ihrer Frist von 190 s (bis 307 s);
- * geschnitten nach der Laufzeit der Dateien samt Laden (Ziel: jeder Teil unter 85 % der Frist, auch im langsamsten Lauf)
+ * geschnitten nach der Laufzeit der Dateien samt Laden (Ziel: jeder Teil unter 85 % der Frist, auch im langsamsten Lauf).
+ * Seit 20.12.2026 (#215) neun: Die Schnitte für die Gleis-Seeds (#175) kamen ohne weitere Skripte dazu, aus zehn
+ * Schnitten wurden elf Teile bei sieben `test:cov:N`; `CovShards` griff darum nicht mehr, die Dateien wurden nach Hash
+ * verteilt, und Teil 2 bekam `wald/mitwachsen-traktor`, `wolken/mitwachsen-wolken` und `eis/mitwachsen-sled-route`
+ * zusammen (bis 482 s der 9 min auf dem Runner). Neu geschnitten nach den Laufzeiten der Dateien auf dem Runner (drei
+ * Worker, ohne Cache die größte Datei zuerst; Ziel: jeder Teil unter 70 % seiner 9 min). Die langen Dateien bestimmen
+ * ihren Teil: `wald/mitwachsen-traktor` (bis 258 s) beginnt Teil 7, `wolken/mitwachsen-flight` (bis 188 s) Teil 8,
+ * `wolken/mitwachsen-wolken` (bis 200 s) läuft allein in Teil 9. Die Zahl der Teile ist `COV_CUTS.length + 1`, so viele
+ * Skripte `test:cov:N` braucht package.json; eine andere Zahl bricht ab (`CovShards`), statt still nach Hash zu teilen
  */
 const COV_CUTS = [
-  'src/scripts/games/mitwachsen-ride-mix',
-  'src/scripts/games/mitwachsen-wolken-steg',
-  'src/scripts/games/worlds/bahn/mitwachsen-line-seeds-1',
-  'src/scripts/games/worlds/bahn/mitwachsen-line-seeds-2',
-  'src/scripts/games/worlds/bahn/mitwachsen-line-seeds-3',
-  'src/scripts/games/worlds/bahn/mitwachsen-line.test',
-  'src/scripts/games/worlds/eis/mitwachsen-ice-rim',
-  'src/scripts/games/worlds/grube/mitwachsen-gang',
-  'src/scripts/games/worlds/wolken/mitwachsen-bruecken',
-  'src/scripts/games/worlds/wolken/mitwachsen-regen',
+  'src/scripts/games/mitwachsen-ride-height',
+  'src/scripts/games/mitwachsen-tracks',
+  'src/scripts/games/worlds/bahn/mitwachsen-rail-look',
+  'src/scripts/games/worlds/eis/mitwachsen-valley',
+  'src/scripts/games/worlds/lava/mitwachsen-lava-abnahme',
+  'src/scripts/games/worlds/wald/mitwachsen-traktor.test',
+  'src/scripts/games/worlds/wolken/mitwachsen-flight',
+  'src/scripts/games/worlds/wolken/mitwachsen-wolken.test',
 ];
 
 /** Zusammenhängende Stücke der nach Pfad sortierten Dateien, geschnitten an `cuts` (Teil `index`, 1 …) */
@@ -105,13 +111,19 @@ function cutShard(files: TestSpecification[], root: string, cuts: readonly strin
 }
 
 /**
- * Teile des Laufs mit Abdeckung (`--shard=k/7`): geschnitten an `COV_CUTS` statt nach Hash, damit die Teile planbar
- * bleiben; innerhalb eines Teils die übliche Reihenfolge (lange Dateien zuerst)
+ * Teile des Laufs mit Abdeckung (`--shard=k/9`): geschnitten an `COV_CUTS` statt nach Hash, damit die Teile planbar
+ * bleiben; innerhalb eines Teils die übliche Reihenfolge (lange Dateien zuerst). Eine andere Teilung bricht ab: Bis
+ * 20.12.2026 fiel sie still auf die Verteilung nach Hash zurück, weil `COV_CUTS` elf Teile ergab, package.json aber
+ * sieben aufrief
  */
 class CovShards extends BaseSequencer {
   override shard(files: TestSpecification[]) {
     const { index, count } = this.ctx.config.shard!;
-    if (count !== COV_CUTS.length + 1) return super.shard(files);
+    if (count !== COV_CUTS.length + 1) {
+      throw new Error(
+        `--shard=${index}/${count}: COV_CUTS in vitest.config.ts ergibt ${COV_CUTS.length + 1} Teile – Schnitte, Skripte test:cov:N und Matrix in deploy.yml gleich halten`,
+      );
+    }
     return Promise.resolve(cutShard(files, this.ctx.config.root, COV_CUTS, index));
   }
 }
