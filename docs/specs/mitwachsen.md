@@ -758,6 +758,19 @@ Plan: docs/games/waldwelt.md (Tracking #147). „Der Baumwald“, die sechste We
 | **Otter nach dem Wald** (Aufgabe 11, Entscheidung 0): Die Wasserwelt mit dem Otter ist die siebte Welt, nach dem Baumwald. Der Otter kommt, wenn die Wald-Leiste voll ist; das Merkmal „heimgeflogen“ (Glutballon) wird dafür nicht mehr gebraucht. Im Code gibt es ihn noch nicht (kein Auslöser, kein Schalter); `OPENING.wald` fragt nie nach Wald-Arten, der Otter bekäme eine eigene Liste | – (nur Doku: docs/games/waldwelt.md, docs/todo.md) |
 | **Ohne Schalter** bleibt alles, wie es ist: Die acht Arten stehen in `REGIONS`, haben aber ohne Paket keine Wohnorte und fehlen; Glitzi (`OPENING.wolken`) und Pünktchen (`OPENING.lava`) fragen nie nach ihnen | „ohne ihr Paket haben die Tiere der Wald-Welt keine Wohnorte …“, Abdruck-Test `mitwachsen-wald-live.test.ts`, `mitwachsen-dev.test.ts` |
 
+### Die Wüstenwelt (Aufgabe 0: Schalter, Raum und Messung)
+
+Plan: docs/games/wuestenwelt.md (Tracking #217). Die „Sandwelt“, die siebte Welt, vor der Wasserwelt. Für das Kind ändert sich nichts, solange der Schalter `SAND_LIVE` (`src/data/games/mitwachsen-live.ts`) aus ist; er geht erst mit Aufgabe 14 an.
+
+| Regel | Test |
+| --- | --- |
+| **Schalter**: `LIVE_IDS` = `wolken`, `lava`, `wald`, `sand`; `liveOn('sand')`, `tryLive('sand')` (nur im Arbeitsspeicher). `SAND_LIVE` ist aus: Die Gegend `sand` (`SAND_REGION`, vor `hoehle`) hat keinen Platz (`roomOf`), das Sandtor geht nie auf (`opens: 'never'`, auch mit Schalter, bis Aufgabe 10 die Erdmännchen bringt), die Welt des Kindes bleibt Feld für Feld, wie sie ist | `mitwachsen-sand-live.test.ts` |
+| **Auslöser, nur die Liste**: `OPENING.sand` = `['sand']`; Glitzi (`['wolken', 'lava', 'wald', 'sand']`), Pünktchen (`['lava', 'wald', 'sand']`) und der alte Specht (`['wald', 'sand']`) fragen nie nach Arten der Wüste | „Auslöser der späten Welten mit der Wüste“ (`mitwachsen-sand-live.test.ts`) |
+| **Raum**: `room` 51 × 95 mit Abstand 2 (`SAND_ROOM`): Fläche 32 × 40 mit Sandbergen (Norden 6, Süden 4, Seiten 5), Pyramide 24 × 24 halb in den Sandbergen (die Welt wächst um 12 Reihen nach Norden), dahinter die freie Stelle 72 × 55 für das Innere der Pyramide (Stufe 2, durch einen Port), mindestens 4 Felder fern der Wüste; `aside` 6, `asideFrom` 4, `yields` | `src/data/games/worlds/sand/mitwachsen-sand.test.ts`; „mit dem Blick hinein: Platz der Wüste …“ (kein Feld einer anderen Welt in ihrem Land) |
+| **Zwei Welten, die ausweichen**: Eine Welt mit `yields` meidet auch eine frühere mit `yields` (die Wüste den Wald, `roomOf` in mitwachsen-world.ts); für ihre Suche liegen die späteren so, wie sie mit den früheren, aber ohne sie liegen. Mit dem Schalter liegen Lichtung, Eis-, Wolken-, Lava- und Wald-Welt, wo sie ohne die Wüste liegen | „frühere Welten liegen wie ohne die Wüste“ (`mitwachsen-sand-live.test.ts`); Wald-Tests unverändert |
+| **Entwickler**: `?entwickler=sand` schaltet `SAND_LIVE` nur für diese Seite an (`livesIn`), holt das Paket der Wüste (`LOADERS.sand`, noch ohne Welt), die Figur wacht im Bett der Lichtung auf; gespeichert wird nichts. Mit `&probe=sturm`, `fahnen` oder `beide` zeichnet das Paket die Bildraten-Probe (worlds/sand/mitwachsen-sand-probe.ts) als Körper rund um die Figur, still bei reduzierter Bewegung; ohne `probe` nichts | `mitwachsen-dev.test.ts`, `worlds/sand/mitwachsen-sand-probe.test.ts` |
+| **Gemessen** (Seeds 1 bis 900, Messung nicht im Repo): Mit der Wüste rückt die Grotte in 11 Seeds (Gleis in 10), keine andere Welt; in 3 Seeds (140, 320, 628) findet die Wüste keinen freien Platz (offen für Aufgabe 2). Eine typische Welt (882 von 900) bleibt, wie sie ist | Messbericht im Plan |
+
 ### Nebenbefunde aus dem Review (Issue 17)
 
 | Regel | Test |

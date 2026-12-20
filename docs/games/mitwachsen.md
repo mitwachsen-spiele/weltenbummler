@@ -134,6 +134,7 @@ Große, freie Wiese (gut 160 × 136 Felder) mit sanften Hügeln, Teichen, einzel
 - **Besonderes:** Fußspuren im Sand, die langsam verwehen (reine Zierde; der Ringpuffer der Fußspuren im Schnee, `mitwachsen-tracks.ts`, ist dafür schon da).
 - **Tiere (Ideen):** Kamel, Erdmännchen, Eidechse, Wüstenfuchs, Schildkröte aus der Oase.
 - **Portal-Plattform:** Sandsteinstufe, Mini-Pyramiden mit glühender Spitze; Bild: Stufenpyramide.
+- **Geplant (20.12.2026, alle Fragen nach Empfehlung):** Die Wüstenwelt „Sandwelt“ kommt als **siebte Welt, vor der Wasserwelt**; der Otter kommt gleich danach. Hat das Kind jede Wald-Art getroffen und schläft, liegt eine Sandrose auf der Decke, und am Morgen graben drei Erdmännchen neben dem Bett den Sandsegler aus. Dahinter eine Oase mit Zeltbett, hohe Sandberge als Rand, acht Tierarten (Kamel, Fennek, Springmaus, Strauß, Sandflughuhn, Oryx, Klippschliefer, Chamäleon), Dünenrutsche, Dattelbahn und im Norden die große Pyramide in einer Sturmglocke. Plan mit Entscheidungen, Aufgaben 0–14 und Messungen: [wuestenwelt.md](wuestenwelt.md). Die Ideen oben gelten nur, soweit der Plan sie nicht ersetzt.
 
 ### Wasserwelt
 
