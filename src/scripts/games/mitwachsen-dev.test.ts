@@ -54,6 +54,15 @@ describe('Entwickler-Schalter', () => {
     expect(livesIn('?entwickler=walde')).toEqual([]);
   });
 
+  it('schaltet die Wüstenwelt an: `?entwickler=sand` holt ihr Paket, weckt im Bett der Lichtung (noch kein Zeltbett), auch mit Komma (#217 Aufgabe 0)', () => {
+    expect(livesIn('?entwickler=sand')).toEqual(['sand']);
+    expect(glimpse('?entwickler=sand', PACK_IDS)).toEqual({ packs: ['sand'], home: 'lichtung' });
+    expect(glimpse('?entwickler=sand&probe=beide', PACK_IDS)).toEqual({ packs: ['sand'], home: 'lichtung' });
+    expect(livesIn('?entwickler=sand,wald')).toEqual(['wald', 'sand']);
+    expect(livesIn('?entwickler=sandig')).toEqual([]);
+    expect(devGates(['sand'], '?entwickler=sand&tor=1')).toEqual([]); // das Sandtor bleibt zu (Schlüssel erst Aufgabe 10)
+  });
+
   it('die Wald-Welt mit `&tor=1`: das Tor im Spechtbaum offen, die Fahr-Engine kommt mit, der Traktor pendelt (#147 Aufgabe 7)', () => {
     expect(glimpse('?entwickler=wald&tor=1', PACK_IDS)).toEqual({ packs: ['wald', 'fahrt'], home: 'wald' });
     // offen gehalten nach dem Start (`initialState` filtert Tore ohne Schlüssel aus dem Spielstand)
@@ -297,7 +306,7 @@ describe('Entwickler-Schalter', () => {
   });
 
   it('Höhlenpaket und Bahn gibt es (Lader); das Höhlentor hat seinen Schlüssel Tok, mit und ohne Schalter', () => {
-    expect(PACK_IDS).toEqual(['eis', 'hoehle', 'bahn', 'fahrt', 'grube', 'wolken', 'lava', 'wald']);
+    expect(PACK_IDS).toEqual(['eis', 'hoehle', 'bahn', 'fahrt', 'grube', 'wolken', 'lava', 'wald', 'sand']);
     expect(GATES.find((g) => g.id === 'hoehle')?.opens).toEqual({ key: 'tok', after: 'eis' });
     expect(keyOf('hoehle')).toBe('tok');
     expect(keyOf('eis')).toBe('pinguin');
