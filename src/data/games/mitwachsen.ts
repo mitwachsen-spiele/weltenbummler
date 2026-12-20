@@ -12,14 +12,15 @@ import { LAVA_BEINGS, LAVA_SPECIES, type LavaBeingId, type LavaSpeciesId } from 
 import { LAVA_SWIMMERS } from './mitwachsen-lava';
 import { WOLKEN_BEINGS, WOLKEN_SPECIES, type WolkenBeingId, type WolkenSpeciesId } from './mitwachsen-wolken';
 import { WALD_BEINGS, WALD_SPECIES, type WaldBeingId, type WaldSpeciesId } from './mitwachsen-wald';
+import { SAND_REGION } from './mitwachsen-sand';
 
 /**
  * Die Gegenden, in fester Reihenfolge: zuerst die Lichtung, dann die Welten hinter ihren Toren (Eis-Welt, Wolkenwelt,
- * Lava-Welt, Wald-Welt, Höhlenwelt; die Welt, deren Gang biegen darf, zuletzt). Eine neue Gegend kommt hier dazu;
+ * Lava-Welt, Wald-Welt, Wüstenwelt, Höhlenwelt; die Welt, deren Gang biegen darf, zuletzt). Eine neue Gegend kommt hier dazu;
  * TypeScript verlangt dann ihren Eintrag überall, wo es je Gegend etwas gibt (Zuhause in mitwachsen-homes.ts, Wohnorte,
  * Verteilen).
  */
-export const REGION_IDS = ['lichtung', 'eis', 'wolken', 'lava', 'wald', 'hoehle'] as const;
+export const REGION_IDS = ['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'hoehle'] as const;
 export type RegionId = (typeof REGION_IDS)[number];
 export type SpeciesId =
   | 'hase'
@@ -73,8 +74,8 @@ export type Region = {
   /** So dunkel wird die Nacht hier höchstens (0 … 1; 0,8 heißt Tageslicht 0,4, die Dämmerung der Lichtung) */
   night?: number;
   /**
-   * Hinter einem Schalter (`'wolken'`: `WOLKEN_LIVE`, `'lava'`: `LAVA_LIVE`, `'wald'`: `WALD_LIVE` in mitwachsen-live.ts):
-   * Solange er aus ist, hat die Gegend keinen Platz (`roomOf`), hinter ihrem Tor steht wie bisher nichts
+   * Hinter einem Schalter (`'wolken'`: `WOLKEN_LIVE`, `'lava'`: `LAVA_LIVE`, `'wald'`: `WALD_LIVE`, `'sand'`: `SAND_LIVE`
+   * in mitwachsen-live.ts): Solange er aus ist, hat die Gegend keinen Platz (`roomOf`), hinter ihrem Tor steht wie bisher nichts
    */
   live?: LiveId;
   /**
@@ -93,7 +94,8 @@ export type Region = {
    * Weicht sie selbst aus (nur mit `aside`)? Dann meiden frühere Welten, die neben ihren Gang rücken, ihr Land nicht
    * (`takenAfter` in mitwachsen-world.ts): Sie liegen, wie sie ohne sie lägen, und sie meidet deren Land und rückt
    * selbst neben ihren Gang. Die Wald-Welt (#147 Aufgabe 1): Sonst rückten Wolken- und Lava-Welt in 17 von 900 Seeds weit
-   * weg, bis 187 Schritte vom Gang zum Bett (Messung in Aufgabe 0)
+   * weg, bis 187 Schritte vom Gang zum Bett (Messung in Aufgabe 0). Die Wüstenwelt (#217 Aufgabe 0) ebenso; sie weicht
+   * auch der Wald-Welt aus, die vor ihr steht (`roomOf` in mitwachsen-world.ts)
    */
   yields?: true;
 };
@@ -104,7 +106,7 @@ export type Room = { rx: number; ry: number; gap: number; bend?: true };
 /**
  * Platz der Welt einer Gegend, wie das Spiel ihn gerade sieht: `Region.room`, aber nichts, solange ihr Schalter aus ist
  * (`Region.live`: die Wolkenwelt hinter `WOLKEN_LIVE`, die Lava-Welt hinter `LAVA_LIVE`, die Wald-Welt hinter
- * `WALD_LIVE`): Dann fehlt sie in der Hüllenrechnung, und hinter ihrem Tor steht, was ohne Welt dort steht
+ * `WALD_LIVE`, die Wüstenwelt hinter `SAND_LIVE`): Dann fehlt sie in der Hüllenrechnung, und hinter ihrem Tor steht, was ohne Welt dort steht
  */
 export const roomOf = (r: Region | undefined): Room | undefined => (r?.live && !liveOn(r.live) ? undefined : r?.room);
 
@@ -230,6 +232,7 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     asideFrom: 4, // schon ab 4 Feldern Weg: Das Bett liegt höchstens 20 Schritte hinter dem Gang (Entwurf D)
     yields: true, // frühere Welten rücken ihretwegen nicht (Aufgabe 1: sonst bis 187 Schritte zum Wolken- oder Lava-Bett)
   },
+  SAND_REGION, // Wüstenwelt hinter dem Sandtor (#217, mitwachsen-sand.ts), hinter `SAND_LIVE`
   {
     id: 'hoehle',
     name: 'Höhlenwelt',
@@ -252,6 +255,8 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
  */
 export const GATES: readonly Gate[] = [
   { id: 'eis', theme: 'eis', kind: 'grosstor', region: 'lichtung', leadsTo: 'Eiswelt', opens: { key: 'pinguin' } },
+  // Die Wüstenwelt (Plan docs/games/wuestenwelt.md, #217): bleibt zu, auch mit `?entwickler=sand`, bis Aufgabe 10 die
+  // Erdmännchen als Schlüssel bringt (dann ein Getter hinter `liveOn('sand')` wie beim Tor im Spechtbaum, `after: 'wald'`)
   { id: 'sand', theme: 'sand', kind: 'grosstor', region: 'lichtung', leadsTo: 'Sandwelt', opens: 'never' },
   { id: 'wasser', theme: 'wasser', kind: 'grosstor', region: 'lichtung', leadsTo: 'Wasserwelt', opens: 'never' },
   {

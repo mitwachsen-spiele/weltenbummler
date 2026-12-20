@@ -213,6 +213,7 @@ function buddyBad(w: World, check: Check, bad: string[]) {
     hoehle: 'wolken',
     lava: 'wolken',
     wald: 'wolken',
+    sand: 'wolken',
   };
   /** Liegt das Feld im Gang des Wolkentors (hinter der Tür bis zu seinem Ende, quer höchstens `GATE_HALF`)? */
   const inGang = ([x, y]: readonly [number, number]) => {

@@ -40,6 +40,7 @@ const {
   wolken: WOLKEN_HOME,
   lava: LAVA_HOME,
   wald: WALD_HOME,
+  sand: SAND_HOME,
 } = worldOf(1).homes;
 // Die Welten der Tests einmal vorab bauen (Frist der Hooks: vitest.config.ts): Sonst zahlt der erste Test je Seed den Bau (`worldOf`)
 beforeAll(() => {
@@ -60,6 +61,7 @@ function fakeWorld(cells: Record<string, Partial<Cell>> = {}, home: Partial<Home
       wolken: WOLKEN_HOME,
       lava: LAVA_HOME,
       wald: WALD_HOME,
+      sand: SAND_HOME,
     },
     worlds: [],
     gates: new Map(),

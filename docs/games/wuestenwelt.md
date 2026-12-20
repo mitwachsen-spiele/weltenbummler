@@ -1,0 +1,122 @@
+# Die Wüstenwelt „Sandwelt“: Plan
+
+Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgabe 0 gebaut (Schalter, Raum und Messung).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
+
+## Kurz gesagt
+
+Eine kleine Oase mit dem Zeltbett liegt im Süden, ringsum stehen hohe, runde Sandberge, und gegenüber vom Eingang ragt im Norden eine große Pyramide auf, eingehüllt in eine drehende Sturmglocke. Hat das Kind jede Wald-Art getroffen und schläft in irgendeinem Bett, liegt nachts eine Sandrose auf der Bettdecke. Am Morgen graben drei Erdmännchen neben genau diesem Bett den **Sandsegler** aus; er bringt das Kind ohne Umsteigen bis kurz vor den Sandsteinbogen, wo das Kamel aus der Tor-Geschichte an einer trockenen Mulde wartet. Das Kind gießt mit der Kanne Wasser hinein, der Bogen geht auf, und das Kamel folgt zur Oase. Brennen die sechs Feuerschalen an der Pyramide (Glitzi pustet sie an), zieht der Sturm für immer ab, und eine schlafende Tür mit atmendem Skarabäus liegt frei. Hinter ihr liegt später eine eigene, noch größere Welt (Stufe 2, durch einen Port).
+
+## Entscheidungen (20.12.2026, alle nach Empfehlung, aus #217)
+
+- **Reihenfolge:** Die Wüste kommt vor dem Wasser. Der Otter kommt gleich nach der Wüste. Das Innere der Pyramide wartet, bis es geklärt ist.
+- **Name im Spiel:** „Sandwelt“, so wie Tor und Tor-Geschichte schon heißen. Im Code bleibt es `sand`.
+- **Auslöser:** jede Wald-Art **getroffen**, dann Schlaf in irgendeinem Bett, nie direkt beim letzten Tier. Nachtzeichen ist eine **Sandrose** auf der Bettdecke.
+- **Bote:** eine **Erdmännchen-Familie aus drei Tieren**. Am Morgen graben sie neben genau diesem Bett den Sandsegler aus und pfeifen nur, wenn das Kind sie sieht. Läuft es vorher zum Tor, zeigt die Torplatte den Umriss der ersten fehlenden Wald-Art. Kein Zähler, kein Rot.
+- **Fahrzeug:** **Sandsegler**, ein Holzwagen mit Ballonrädern und gestreiftem Segel. Glitzi sitzt fest und sichtbar im Ausguck-Korb am Mast. Er pendelt zwischen Lichtung und Oase und fährt ohne Umsteigen bis kurz vor den Sandsteinbogen. Sonderfall Wolkenbett: Glitzi fliegt das Kind zum Fuß der Regenbogentreppe, dort wartet der Segler (wie beim Traktor).
+- **Ritual am Tor:** Das Kamel aus der Tor-Geschichte wartet an einer trockenen Mulde. Das Kind gießt mit der Kanne Wasser hinein, der Bogen geht auf, und das Kamel folgt zur Oase.
+- **Zuhause:** eine kleine Oase mit Zeltbett, Brunnen, Trögen, Datteln und Kaktusfeigen, höchstens 20 Schritte hinter dem Gang.
+- **Rand:** **hohe, runde Sandberge** statt Sturmwand, im Norden bis 6 Blöcke, im Süden 3 bis 4. Von den Gipfeln weht höchstens eine kleine Sandfahne. Beim Dagegenlaufen rieselt Sand. Sandsturm als Wetter gibt es nicht.
+- **Tiere:** 8 Arten zu je 4: Kamel, Fennek, Springmaus, Strauß, Sandflughuhn, Oryx, Klippschliefer, Chamäleon, je mit Lieblingsort. Der Fennek bleibt, obwohl er der dritte Fuchs ist.
+- **Dünenrutsche** mit Palmblatt-Schale, ohne Mittellinie. Rundfahrt **Dattelbahn mit drei Halten** (Oase, Rutsche, Pyramiden-Vorplatz), dafür eine neue Fahrart „Schleife mit Halten“. Man steigt an jedem Halt ein und per Tippen aus.
+- **Pyramide Stufe 1** (gehört zur Wüste): groß, das Wahrzeichen der Welt, etwa 24 × 24 Felder und 11 bis 12 Blöcke hoch. Sie steht gegenüber dem Tor im Norden, halb in den Sandbergen, und ist von der Oase aus zu sehen. Eingehüllt in eine drehende **Sturmglocke**, die klar als Sturm zu erkennen ist. **Sechs Feuerschalen mit echtem Feuer**, zwei große an der Tür und vier kleinere am Weg. Das Kind geht hin, Glitzi pustet sie an, sie brennen für immer. Danach zieht der Sturm einmal für immer ab, und eine schlafende Tür mit atmendem Skarabäus liegt frei. Betreten kann man die Pyramide noch nicht.
+- **Feuer** wie in der Lava-Welt: nur in Schalen, diese Felder sind nicht begehbar, nichts tut weh, kein Rauch, still bei reduzierter Bewegung.
+- **Gold** steht nur für Aktion (Trittplatten, Tür). Schmuck ist Vanille, Hellgelb oder Bernstein.
+- **Alles ab dem ersten Besuch.** Fahrten geschmeidig wie Zug, Schlitten und Traktor, ohne feste Dauer, mit Bogen-Guard. Der Klang ist ruhig, nichts wiederholt sich im Takt.
+- **Wüstenregen** mit Kakteenblüte erst nach dem Freischalten, als seltene Zugabe (eigenes Issue später).
+- **Inneres der Pyramide (Stufe 2, später):** eine eigene Welt hinter einem Port an der Pyramidentür, an einer freien Stelle im Raum der Sand-Gegend, wie die Portal-Plattformen (ein harter Schnitt, in beide Richtungen). Ausblick: drei Etagen als eigene Karten (Eingangshalle, Irrgarten, Grabkammer), zusammen etwa 2 700 bis 3 000 begehbare Felder. Eigenes Tracking-Issue, eigener Schalter. Aufgabe 0 hält nur den Platz frei.
+
+### Feste Regeln für jede Aufgabe
+
+- Für das Kind ändert sich nichts, solange `SAND_LIVE` aus ist (Abdruck-Test `mitwachsen-sand-live.test.ts`). Freigeschaltet wird zuletzt (Aufgabe 14).
+- Ruhiger Klang, eigene Grafik (Blöcke 8 × 8, Dinge fein), 2D und 3D, keine Abgrenzungsfehler zu Minecraft (glatte Stufenpyramide ohne Türme, Streifen und Terrakotta).
+- Spielstände dürfen verloren gehen; Welten, die das Kind kennt, sollen nicht ohne Grund springen.
+- Je Aufgabe ein Branch `feat/217-sand-<n>` und ein PR „Teil von #217“; Gate ist die Pipeline auf GitHub, lokal nur die schnellen Prüfungen. Höchstens zwei Bau-Agenten gleichzeitig: 4 und 6 sowie 5 und 7 dürfen paarweise parallel laufen, der Rest nacheinander.
+
+## Aufgaben
+
+| Nr. | Aufgabe | Inhalt | Prüfung |
+| --- | --- | --- | --- |
+| 0 | Schalter, Raum und Messung (**gebaut**, unten) | `SAND_LIVE` (aus), `?entwickler=sand`; Gegend `sand` in `REGION_IDS` vor `hoehle`; `room` nach Norden größer für die Pyramide, dazu eine freie Stelle für das spätere Innere; Seed-Verschiebung über 900 Seeds; Paketzeile; Bildraten-Probe von Sandfahnen und Sturmglocke | Abdruck-Test `mitwachsen-sand-live.test.ts`, Messbericht, Bildrate |
+| 1 | Gemeinsame Module | `seatAt`, `BEDS` und Wolkenbett-Sonderfall aus dem Wald-Paket nach `mitwachsen-bay.ts` / `way-out.ts`; geerbte offene Punkte der Fahrten (`docs/todo.md`) | Wald-Tests unverändert grün, `npm run arch` |
+| 2 | Grundriss `sandPlan` | Oase, Ringweg, Dünen und Orte; Pyramiden-Fußfelder nicht begehbar, Türnische frei; Lage in den Seeds ohne Platz (140, 320, 628) | weitester Weg ≤ 80, Weg vom Gang zum Zeltbett gemessen über 900 Seeds (Regel ≤ 20 offen, Aufgabe 0), Oase bis Pyramide 40 bis 50; **Pflicht:** der Test „Fälle ohne Platz“ in `mitwachsen-sand-live.test.ts` wird von `it.fails` zu `it` (keine frühere Welt im Land der Wüste); die freie Stelle für das Innere bleibt auch mit dem Paket der Wüste frei (Test) |
+| 2b | Rand Sandberge | `EdgeKind 'duene'`, Rand-Antwort Sandrinnsal | Regel `WALLED`, Figur vorn nie verdeckt, Kontrast 3:1, Bildrate |
+| 3 | Zuhause | Zeltbett, Tröge, Brunnen, Datteln, Kaktusfeigen | Pflege-Tests wie im Wald |
+| 4 | Tiere | 8 Arten zu je 4 (`SAND_BEINGS`, `SpeciesId`), Lieblingsorte, ein Ton je Treffen | Dopplung, Töne |
+| 5 | Orte, die antworten | mit Rufen der Sehenswürdigkeiten | kein stummer Platz |
+| 6 | Dünenrutsche | Palmblatt-Schale | Bogen-Guard |
+| 7 | Neue Fahrart „Schleife mit Halten“ | Spec und Browser-Test | |
+| 8 | Dattelbahn | Bankwagen, drei Halte, Aussteigen | `measure-ride`, Bogen-Guard, Glitzi-Platz |
+| 9 | Sandsegler | Pendel Lichtung ↔ Oase, Portalstein, Glitzi im Ausguck-Korb | Wegsuche von jedem Bett |
+| 10 | Öffnen | `GATES.sand` mit Schlüssel `erdmaennchen` nach `wald`, `sandWanted` auch in `mitwachsen-pack.ts`; Boten-Spielstand, `OPENING` in allen Einträgen (seit Aufgabe 0 da); Sandrose, Erdmännchen, Kamel am Bogen, Ritual mit Kanne; Geschichte `sand-offen`; Sonderfälle Wolken- und Höhlenbett; Platzhalter-Träger Hase durch die Erdmännchen ersetzen | Browser-Test je Bett-Art |
+| 11 | Pyramide außen (Stufe 1) | großes Modell als Wahrzeichen, an der Nordseite durchscheinend über der Figur (2D und 3D); Sturmglocke als ein Objekt (ersetzt die Probe aus Aufgabe 0); Feuer-Bausteine aus dem Lava-Paket in den Kern, ohne die Lava-Welt zu verändern; 6 Feuerschalen, „Glitzi pustet“, Abzug des Sturms, schlafende Tür | Spielstand-Test |
+| 12 | Wetter „sanfter Sandwind“ (stumm), Abend, Sternenhimmel, Gute Nacht | | 10 Minuten Stille |
+| 13 | Doku und Spec | echtes Feuer in Fackelschalen der Wüste, Rand Sandberge, Gold nur als Aktion; Töne-Liste, Töne-Test; Reihenfolge Wüste, Otter, Pyramide innen in `docs/games/` und `docs/todo.md`; dieser Plan | Töne-Test, 10 Minuten Stille |
+| 14 | Messung und Freischalten | Precache-Grenze nach der Regel anheben, `SAND_LIVE = true` | Jonas kann spielen |
+
+## Aufgabe 0: Schalter, Raum und Messung (#217, 20.12.2026)
+
+Für das Kind ändert sich nichts: `SAND_LIVE` ist aus, das Sandtor geht nie auf, und die Welt des Kindes ist Feld für Feld dieselbe wie auf `main` (Abdruck-Test).
+
+### Schalter und Gegend
+
+- `src/data/games/mitwachsen-live.ts`: `LIVE_IDS` = `wolken`, `lava`, `wald`, `sand`; `SAND_LIVE` ist aus (bis Aufgabe 14). `liveOn('sand')`, `tryLive('sand')` wie bei den anderen Welten.
+- Entwickler-Schalter `?entwickler=sand`: schaltet `SAND_LIVE` nur für diese Seite an (`livesIn`), holt das Paket der Wüste (`LOADERS.sand`, `worlds/sand/`) und speichert nichts. Bis Aufgabe 2 hat die Wüste keine Welt und kein Zeltbett: Die Figur wacht im Bett der Lichtung auf, hinter dem Sandtor liegt ihr Platz (am Ende des Gangs eine Klippe), das Sandtor bleibt zu.
+- Gegend `sand` in `REGION_IDS`/`REGIONS` vor `hoehle` (`SAND_REGION` in `src/data/games/mitwachsen-sand.ts`): Name „Sandwelt“, noch ohne Tiere (die acht Arten kommen mit Aufgabe 4), `live: 'sand'`, `aside` 6, `asideFrom` 4 und `yields` wie der Wald. Platzhalter für das Zuhause (`HOMES.sand`, Tröge bei (−4, 3) und (4, 3)), Verteilung der Tiere (`SCATTER`, `SPREAD`) und Funken (`SPARKS.sand`); Aufgabe 3 baut das Zuhause.
+- `OPENING`: Glitzi, Pünktchen und der alte Specht fragen nie nach Arten der Wüste (`['wolken', 'lava', 'wald', 'sand']`, `['lava', 'wald', 'sand']`, `['wald', 'sand']`); für die Erdmännchen zählt jede Welt außer der Wüste (`OPENING.sand` = `['sand']`).
+- **Zwei Welten, die ausweichen:** Die Wüste weicht wie der Wald aus (`Region.yields`): Frühere Welten rücken ihretwegen nicht. Neu (`roomOf` in `mitwachsen-world.ts`): Eine Welt, die selbst ausweicht, meidet auch eine frühere, die ausweicht (die Wüste meidet den Wald); und für ihre Suche liegt die Grotte so, wie sie mit dem Wald, aber ohne die Wüste liegt. Ohne Schalter ändert das nichts (Abdruck-Test, Wald-Tests unverändert grün).
+
+### Raum (`SAND_ROOM`, `src/data/games/worlds/sand/mitwachsen-sand.ts`)
+
+Lagen [quer, nach Norden] relativ zur Mitte des Raums, das Tor im Süden:
+
+- **Fläche:** Ellipse 32 × 40 (Halbachsen, zwischen Lava 29 × 36 und Wald 35 × 36) um (0, −50); Sandberge ringsum im Norden 6, im Süden 4, an den Seiten 5 Felder.
+- **Pyramide:** 24 × 24 Felder an der Mittellinie im Norden, 13 Reihen vorn frei auf der Fläche, 11 in den Sandbergen; die Sandberge laufen hinter ihr herum. Damit wächst die Welt um **12 Reihen nach Norden** (Test).
+- **Freie Stelle für das Innere:** ein Rechteck 72 × 55 = 3 960 Felder nördlich hinter Pyramide und Sandbergen, mindestens 4 Felder von beiden entfernt (Test). So viel wie die drei Karten des Ausblicks samt Wänden (Eingangshalle 30 × 30, Irrgarten 44 × 44, Grabkammer 30 × 36, zusammen 3 916 Felder); ihre genaue Form klärt Stufe 2 (etwa Halle 34 × 26 und Grabkammer 36 × 26 nebeneinander, darüber der Irrgarten 72 × 27). Hinein kommt man später nur durch den Port an der Pyramidentür; bis dahin liegt dort nichts, und keine andere Welt bekommt den Platz (Test mit Schalter in den Seeds 1, 2, 28 und 367: die Stelle liegt ganz im Land der Wüste, kein Feld einer anderen Welt dort, und mit allen Paketen des Kindes ist jedes Feld dort dasselbe wie ganz ohne Pakete).
+- **Platz:** Die Ellipse um alles (`Region.room`) hat die Halbachsen **51 × 95** mit Abstand 2. Ohne die freie Stelle wären es 40 × 55, die Wüste ohne Pyramide brauchte 38 × 46: Die Ellipse wächst stärker als die 12 Reihen der Welt, weil sie oben schmal wird. Gewählt ist die volle Größe mit dem Inneren (Entwurf, Teil E: „Damit Stufe 2 keine Seeds verschiebt“), Preis unten. Breiter wird die Wüste selbst nicht.
+
+### Gemessen: was die Wüste mit Schalter verschiebt
+
+Seeds 1 bis 900 (Messung, nicht im Repo), je Seed die ganze Welt des Kindes mit Eis-Welt, Grotte, Bahn mit Ausbau 2, Wolken-, Lava- und Wald-Welt, einmal ohne und einmal mit `?entwickler=sand`. Verglichen: alle Betten, die Gleisfelder rund um Höhlentor und Grotte, die Felder der Lichtung (± 70 um die Mitte), dazu ob ein Feld einer anderen Welt im Land der Wüste liegt.
+
+| Was | rückt | Anmerkung |
+| --- | --- | --- |
+| Lichtung, Eis-, Wolken-, Lava- und Wald-Welt (Betten) | 0 von 900 | Die Wüste weicht aus (`yields`), auch dem Wald |
+| Grotte (Höhlenbett) | 11 von 900 (1,2 %): 28, 96, 255, 367, 383, 537, 558, 596, 640, 702, 718 | im Median um 80 Felder; am weitesten 367 (618), 640 (616) und 96 (294). Dort findet die Wüste neben ihrem Gang keinen Platz fern der Grotte (`Aside.clear` fehlt) |
+| Weg vom Gang zum Höhlenbett | in den 11 länger | 28: 42 → 56, 96: 124 → 198, 255: 36 → 54, **367: 90 → 658**, 383: 44 → 61, 537: 45 → 65, 558: 50 → 51, 596: 87 → 163, **640: 88 → 668**, 702: 37 → 51, 718: 36 → 54 Schritte |
+| Gleis der Höhlenbahn (Ausbau 2) | 10 von 900 | dieselben Seeds außer 367 |
+| Felder der Lichtung (± 70) | 17 von 900 | 10 durch Gleis und Grotte, in 7 (125, 408, 647, 704, 770, 843, 874) nur die Klippe am Ende des Gangs hinter dem Sandtor, wie hinter jedem Tor, dessen Welt Platz, aber noch kein Paket hat (das Tor ist zu) |
+| **Fälle ohne Platz** | 3 von 900: 140, 320, 628 | Die Wüste findet weder gerade hinter noch neben ihrem Gang einen freien Platz und liegt gerade dahinter weit draußen; ihr Weg dorthin (Verlängerung des Gangs) führt durch das Land der Eis-Welt (140: 84 Felder, 320: 1 165 Felder), in 628 berührt der Abstand ringsum 2 Felder der Eis-Welt und 3 des Tannendickichts. Eingeschaltet änderte das dort eine Welt, die das Kind kennt; festgehalten als `it.fails` in `mitwachsen-sand-live.test.ts` („Fälle ohne Platz“), Aufgabe 2 macht daraus einen grünen Test |
+
+**Lage der Wüste:** gerade hinter dem Gang in 270, daneben in 630 von 900 Seeds (der Wald: 392 und 508). Der Steg vom Ende des Gangs bis zur Mündung ist im Median 34,5 Reihen lang (der Wald 16), länger als 20 in 600 Seeds (Wald 403), länger als 40 in 365 (Wald 124), höchstens 162. Das ist der Preis der großen Wüste, die als sechste Welt hinter den anderen ihren Platz sucht; für das Kind zählt vor allem die Fahrt mit dem Sandsegler (Aufgaben 9 und 10). Beim Wald hat der Vater dasselbe angenommen („So lassen“, docs/games/waldwelt.md, „Bett hinter dem Gang“).
+
+**Offen, der Vater entscheidet:** Damit bricht die entschiedene Regel „Zuhause höchstens 20 Schritte hinter dem Gang“ in mindestens 600 von 900 Seeds (ohne die freie Stelle für das Innere in 547), schon bevor der Weg in der Wüste bis zum Zeltbett dazukommt. Für die Wüste ist das nicht entschieden; der Wald-Entscheid („So lassen“) gilt nur für den Wald. Wie beim Wald: so lassen (die Fahrt mit dem Sandsegler bringt das Kind ans Zeltbett), oder die Wüste kleiner bzw. die freie Stelle anders legen. Den echten Weg vom Gang zum Zeltbett misst und prüft Aufgabe 2.
+
+**Vergleich ohne die freie Stelle für das Innere** (`room` 40 × 55): Die Grotte rückt in denselben 11 Seeds, alle anderen Welten bleiben; ohne Platz nur 140 und 320; Steg im Median 28 Reihen, länger als 20 in 547 Seeds. Die freie Stelle kostet also keine Verschiebung, nur gut 6 Reihen Steg im Median und Seed 628.
+
+**Die Welt des Kindes:** Ein Seed von Jonas' Welt steht nirgends im Repo und in den Notizen (nur der Hinweis, ihren Welt-Code im Menü zu prüfen, 7 Zeichen, der Seed in Basis 36). **Eine typische bestehende Welt ist nicht betroffen:** In 882 von 900 Welten (auch in den Seeds 1, 7, 16, 42, 339, 588 und 861 der Tests) bleibt mit der Wüste alles, wie es ist, in 7 weiteren steht nur hinter dem geschlossenen Sandtor eine Klippe; in 11 von 900 rückt die Grotte samt Gleis. Ob Jonas' Welt dazugehört, zeigt ihr Welt-Code: vor dem Freischalten (Aufgabe 14) prüfen.
+
+**Offen für Aufgabe 2:** In den 3 Seeds ohne Platz (140, 320, 628) die Lage der Wüste so suchen, dass auch ihr gerader Weg fern der früheren Welten bleibt (heute prüft `straightCentre` nur den Rand der Hülle, nicht die Verlängerung des Gangs), und die Wege vom Gang zum Zeltbett messen (Steg plus Weg in der Wüste). In 367 und 640 liegt die Grotte mit der Wüste über 650 Schritte hinter ihrem Gang: wie beim Wald dem Vater vorlegen (Grotte rückt dort, oder die Wüste sucht weiter).
+
+### Paketzeile
+
+- **Welt-Paket Sand** (`welt-sand` samt `welt-sand-3d`): neue Zeile in `scripts/verify-bundles.ts`, gemessen 2,1 KB (2 124 Bytes: Einstieg, leere Zeichenteile und die Bildraten-Probe), Startgrenze nach gemessen + 10 % 2,3 KB. Das Paket holt das Spiel für das Kind nie (`needsPack` fragt nur Tore mit Schlüssel oder offenem Tor, das Sandtor hat keinen); vorab gespeichert wird es wie jedes Welt-Paket.
+- **Gemessen auf diesem Stand** (Build im Container, 20.12.2026): Kern 258,0 KB von 276,5 KB; vorab gespeichert ohne Three.js 1 269,6 KiB von 1 355,3 KiB (6,3 % Luft). Keine andere Grenze geändert.
+- **Planzahlen:** Die ganze Wüste wird etwa 140 bis 170 KB groß (Entwurf; Wald heute 113,1 KiB im Vorab-Speicher). Das reißt die Grenze des Vorab-Speichers: anheben, sobald unter 3 % Luft bleiben (ab etwa 1 315 KiB, voraussichtlich mit Aufgabe 4 oder 5), auf gemessen + 10 %, mit dem Grund in der Commit-Nachricht; am Ende erwartet um 1 420 bis 1 450 KiB, mit der Pyramide innen (Stufe 2, 60 bis 100 KB) eher 1 500. Der Kern wächst um Daten und Modelle der Arten (Aufgabe 4) und die Fahrart „Schleife mit Halten“ (Aufgabe 7), geschätzt 4 bis 6 KB, bei 6,7 % Luft voraussichtlich ohne Anhebung.
+
+### Bildraten-Probe: Sandfahnen und Sturmglocke
+
+Gemessen vor dem Bau, damit Aufgabe 2b und 11 wissen, was sie sich leisten können. Die Probe (`worlds/sand/mitwachsen-sand-probe.ts`) zeichnet Platzhalter in der geplanten Größe als Körper rund um die Figur, wie später die echten Teile (`View2D.bodies`, wie Rauch und Flamme des Kochtopfbergs, je Stufe ein Modell im Speicher): die **Sturmglocke** als ein Objekt aus 48 schrägen Sandbändern in drei Tönen, 12 Körnchen und einer Haube aus 4 Quadern (64 Teile, Entwurf: 40 bis 60), 34 Felder Durchmesser, 14 Blöcke hoch, ihre Mitte 6 Felder vor der Figur, 12 Stufen der Drehung; die **Sandfahnen** als 8 Abschnitte zu je 8 verschobenen Bändern auf einem Ring 9 Felder um die Figur (Entwurf: 6 bis 10 je sichtbarem Abschnitt), 8 Stufen, nie alle im Gleichschritt. Nur mit `?entwickler=sand&probe=sturm|fahnen|beide`; ohne `probe` zeichnet das Paket nichts, für das Kind gibt es sie nie. Bei reduzierter Bewegung steht alles still.
+
+Messung: `node scripts/measure-sand.ts` (2D: `TWO_D=1`) nach dem Build, 2 CPUs (`taskset -c 0,1`), 960 × 540, Software-WebGL im Container, Seed 1, im Stand am Bett der Lichtung, je Lauf 12 s, zwei Läufe:
+
+| Ansicht | ohne | Sturmglocke | Sandfahnen | beide |
+| --- | --- | --- | --- | --- |
+| 3D, Bilder je s (Median ms) | 26,2–26,3 (33,4) | 23,5–23,7 (50) | 25,6 (33,4) | 23,3 (50) |
+| 3D, `render` im Mittel | 0,58–0,60 ms | 0,63 ms | 0,62 ms | 0,63–0,65 ms |
+| 2D, Bilder je s (95 % unter) | 59,3–59,5 (16,8 ms) | 57,5–58,3 (16,8 ms) | 57,5–57,6 (16,8 ms) | 56,4–57,0 (33,3 ms) |
+
+Ergebnis: Die Sandfahnen kosten kaum etwas (3D 0,6 Bilder je s, 2D 2 Bilder je s). Die Sturmglocke kostet in 3D gut 10 % (26,3 → 23,6 Bilder je s, der Median springt im Raster der Software-WebGL von 33 auf 50 ms); `render` selbst bleibt unter 0,7 ms, die Zeit geht also in die GPU (Füllrate: die breite Haube und ihr großer Schatten über dem halben Bild, wie beim Laub des Riesenbaums). In 2D bleibt alles bei fast 60 Bildern je s. Folgen für Aufgabe 11: die Haube flacher und ohne echten Schatten (gemalt wie die Dinge in der Luft, #210 J2), die Bänder als Instanzen; dann neu messen, auch auf Jonas' Gerät. In 2D zeichnet die Ansicht einen Körper in der Reihe seines Ankers: Eine Glocke von 34 Feldern braucht dort den Haken `View2D.wide` oder `landmarks` (wie das Blätterdach des Riesenbaums), sonst fehlt sie, sobald ihre Mitte außerhalb des Bilds liegt.
+
+### Tests
+
+`mitwachsen-sand-live.test.ts` (Schalter, Gegend vor der Grotte ohne Platz ohne Schalter, Sandtor bleibt zu, `OPENING`; Abdrücke ohne Schalter: Seeds 1, 42, 48, 123 mit Eis-Welt und Grotte, 7 ohne Pakete, 1 mit Lava-Welt, die ganze Welt des Kindes samt Wald in 7, 861, 28, 96, 320, 367 und 640, auf origin/main gemessen; mit Blick hinein in den Seeds 1, 2, 28 und 367: frühere Welten liegen wie ohne die Wüste, kein Feld einer anderen Welt in ihrem Land, gesucht im ganzen Raum samt Steg im Raster ihres Gangs; die freie Stelle für das Innere ganz im Land und Feld für Feld wie ohne Pakete; als `it.fails` die Fälle ohne Platz 140, 320 und 628, bis Aufgabe 2 sie löst), `src/data/games/worlds/sand/mitwachsen-sand.test.ts` (Raum: Wüste, Pyramide 24 × 24, 12 Reihen nach Norden, freie Stelle im Raum und fern der Wüste), `worlds/sand/mitwachsen-sand-probe.test.ts` (Probe nur mit Schalter, Größe, Stufen, still bei reduzierter Bewegung), `mitwachsen-dev.test.ts` (`?entwickler=sand`), dazu die Listen in `mitwachsen.test.ts`, `mitwachsen-packs.test.ts`, `mitwachsen-wolken-steg.test.ts`, `mitwachsen-wald-live.test.ts` und `mitwachsen-lava-live.test.ts`.

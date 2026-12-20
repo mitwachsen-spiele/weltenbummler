@@ -15,6 +15,7 @@ const SPREAD: Record<RegionId, { gaps: readonly number[]; bed: number; salt: num
   wolken: { gaps: [7, 4, 1], bed: 6, salt: 80 }, // Wolkeninseln: klein, dazwischen Himmel
   lava: { gaps: [9, 5, 1], bed: 6, salt: 81 }, // Lava-Welt: etwa 48 × 72, die Tiere kommen mit Aufgabe 3 (#96)
   wald: { gaps: [9, 5, 1], bed: 6, salt: 82 }, // Wald-Welt: etwa 70 × 74, die Tiere kommen mit Aufgabe 4 (#147)
+  sand: { gaps: [9, 5, 1], bed: 6, salt: 83 }, // Wüstenwelt: etwa 64 × 80 samt Pyramide, die Tiere kommen mit Aufgabe 4 (#217)
   hoehle: { gaps: [9, 5, 1], bed: 6, salt: 79 }, // Grotte: etwa 9.000 Felder, kleiner als das Tal
 };
 

@@ -4,14 +4,15 @@
 // docs/games/lavawelt.md, Tracking #96): `LAVA_LIVE`, seit Aufgabe 12 („Freischalten“, 04.12.2026) an; er bleibt wie
 // `WOLKEN_LIVE`, bis eine spätere Aufräumarbeit ihn entfernt. Die Wald-Welt „Der Baumwald“ (Plan docs/games/waldwelt.md,
 // Tracking #147): `WALD_LIVE`, seit Aufgabe 12 („Freischalten“, 12.12.2026) an; er bleibt wie die anderen, bis eine
-// spätere Aufräumarbeit ihn entfernt. Eigene Datei ohne
+// spätere Aufräumarbeit ihn entfernt. Die Wüstenwelt „Sandwelt“ (Plan docs/games/wuestenwelt.md, Tracking #217):
+// `SAND_LIVE`, aus bis Aufgabe 14 („Messung und Freischalten“). Eigene Datei ohne
 // Importe, weil die Daten der Gegenden (mitwachsen.ts, `roomOf`) und die Regeln der Pakete sie brauchen. Muster des
 // früheren `BAHN_LIVE` (entfernt mit acf81f0).
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Freigabe; Abschnitte „Die Lava-Welt“ und „Die
-// Wald-Welt“)
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Freigabe; Abschnitte „Die Lava-Welt“, „Die
+// Wald-Welt“ und „Die Wüstenwelt“)
 
 /** Die Welten hinter einem Schalter, in der Reihe, in der sie aufgehen */
-export const LIVE_IDS = ['wolken', 'lava', 'wald'] as const;
+export const LIVE_IDS = ['wolken', 'lava', 'wald', 'sand'] as const;
 export type LiveId = (typeof LIVE_IDS)[number];
 
 /**
@@ -35,12 +36,23 @@ export const LAVA_LIVE: boolean = true;
  * seitdem mit neuem Abdruck)
  */
 export const WALD_LIVE: boolean = true;
-const LIVE: Readonly<Record<LiveId, boolean>> = { wolken: WOLKEN_LIVE, lava: LAVA_LIVE, wald: WALD_LIVE };
+/**
+ * Freigabe der Wüstenwelt „Sandwelt“ (#217), aus bis Aufgabe 14: Ihre Gegend hat dann keinen Platz (`roomOf`), das
+ * Sandtor geht nie auf, und die Welt des Kindes bleibt Feld für Feld, wie sie ist (Abdruck-Test
+ * `mitwachsen-sand-live.test.ts`). Nur der Entwickler-Schalter (`?entwickler=sand`) schaltet sie für eine Seite an
+ */
+export const SAND_LIVE: boolean = false;
+const LIVE: Readonly<Record<LiveId, boolean>> = {
+  wolken: WOLKEN_LIVE,
+  lava: LAVA_LIVE,
+  wald: WALD_LIVE,
+  sand: SAND_LIVE,
+};
 const tried = new Set<LiveId>(); // Blick hinein: diese Welten nur für diese Seite an (Entwickler-Schalter)
 const held = new Set<LiveId>(); // nur Tests: diese Welten zum Vergleich aus, auch wenn freigeschaltet (`withoutLive`)
 
 /**
- * Ist die Welt `id` an? Freigeschaltet (`WOLKEN_LIVE`, `LAVA_LIVE`, `WALD_LIVE`) oder im Blick hinein (`tryLive`, nur der
+ * Ist die Welt `id` an? Freigeschaltet (`WOLKEN_LIVE`, `LAVA_LIVE`, `WALD_LIVE`, `SAND_LIVE`) oder im Blick hinein (`tryLive`, nur der
  * Entwickler-Schalter `?entwickler=<welt>`, nichts wird gespeichert); nie, während ein Test sie zurückhält (`withoutLive`)
  */
 export const liveOn = (id: LiveId): boolean => !held.has(id) && (LIVE[id] || tried.has(id));
