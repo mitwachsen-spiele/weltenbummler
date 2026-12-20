@@ -6,7 +6,8 @@
 // Zahl. Mit dem Schalter liegen Eis-, Wolken-, Lava- und Wald-Welt, wo sie ohne die Wüste liegen (`Region.yields`), und
 // nichts anderes liegt im Platz der Wüste; die freie Stelle für das Innere der Pyramide liegt ganz in ihrem Land und
 // bleibt Feld für Feld wie ohne Pakete. Die drei Seeds ohne Platz (140, 320, 628) stehen als `it.fails` da, bis
-// Aufgabe 2 sie löst.
+// Aufgabe 2 sie löst. Entschieden vom Vater am 20.12.2026 (#217): Die Wüste wird nicht kleiner, die freie Stelle für
+// das Innere bleibt (Platz 51 × 95), und die Grotte darf in 367 und 640 so weit rücken.
 // Plan: docs/games/wuestenwelt.md (Aufgabe 0)
 import { afterEach, describe, expect, it } from 'vitest';
 import { GATES, REGIONS, animalId, roomOf, type GateId, type Point, type Region } from '../../data/games/mitwachsen';
@@ -40,7 +41,7 @@ const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK] as const;
 /**
  * Abdrücke der ganzen Welt des Kindes ohne den Schalter, gemessen auf origin/main (00d1647): 7 und 861 wie in
  * mitwachsen-wald-live.test.ts; 28, 96, 367 und 640: Dort rückt die Grotte mit der Wüste (367 und 640 am weitesten, um
- * gut 600 Felder); 320: Dort findet die Wüste keinen freien Platz (Messung in Aufgabe 0)
+ * gut 600 Felder, vom Vater am 20.12.2026 angenommen); 320: Dort findet die Wüste keinen freien Platz (Messung in Aufgabe 0)
  */
 const CHILD_PRINTS: readonly (readonly [number, string])[] = [
   [7, '44cad025'],

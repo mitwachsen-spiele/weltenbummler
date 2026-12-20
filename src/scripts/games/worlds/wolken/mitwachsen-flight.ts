@@ -37,7 +37,7 @@ import { AFAR, add, gateAt, glides, legOf, sideOf } from './mitwachsen-flight-wa
 import { HOVER, WOLKEN_SPEC, airRoute } from './mitwachsen-air-route';
 import { wayOut } from '../../mitwachsen-way-out';
 import { bettOf, withBett } from './mitwachsen-wolken-save';
-import { spechtWaits } from '../../mitwachsen-specht-save';
+import { footOf, waitsAtFoot } from '../../mitwachsen-foot';
 
 // Bausteine aller seiner Flüge (Tempo, Aufstieg, Strecke auf dem Bogen) liegen in mitwachsen-air-route.ts, damit auch
 // der gerade Weg (mitwachsen-flight-way.ts) die Felder unter genau dem Bogen prüfen kann, den er fliegt. Jede Strecke
@@ -153,7 +153,7 @@ function buildBuddy(world: World, bett: RegionId, straight: boolean): RideRoute 
 const feet = new WeakMap<World, RideRoute | null>();
 /**
  * Zum Fuß der Treppe (#147 Aufgabe 9, Sonderfall Wolkenbett): Wartet morgens der Traktor mit dem alten Specht der
- * Wald-Welt (`spechtWaits`), fliegt Glitzi das Kind vom Kissen am Wolkenbett wie heim durch Gang und Tür, neben der
+ * Wald-Welt (`waitsAtFoot`, mitwachsen-foot.ts), fliegt Glitzi das Kind vom Kissen am Wolkenbett wie heim durch Gang und Tür, neben der
  * Platte vorbei, aber nur bis vor die Bucht des Wolkentors (das Ende des Wegs hinaus, `wayOut`): Dort wartet der
  * Traktor, und Glitzi steht als Wesen neben dem Kind (wie nach dem ersten Flug) und fährt mit. Je Welt einmal;
  * undefined ohne Wolkentor, Kissen oder Weg
@@ -163,7 +163,7 @@ export function footRoute(world: World): RideRoute | undefined {
     const w = world.gates.get('wolken');
     const u = w && sideOf(world, w);
     const cloud = cushionOf(world, 'wolken');
-    const foot = wayOut(world, 'wolken')?.at(-1);
+    const foot = footOf(world);
     feet.set(
       world,
       w && u !== null && u !== undefined && cloud && foot
@@ -316,8 +316,9 @@ export const drache: Vehicle = {
       bett === 'wolken' && (ride?.id === RIDE ? ride.feast : !!garden && feastDue({ packs: s.packs, garden }));
     if (buddy(dracheOf(s.packs))) {
       if (!open) return undefined;
-      // vom Wolkenbett zum Traktor am Fuß der Treppe, solange der alte Specht wartet (#147 Aufgabe 9)
-      if (bett === 'wolken' && spechtWaits(s.packs, s.openGates)) return footRoute(world);
+      // vom Wolkenbett zum Traktor am Fuß der Treppe, solange der alte Specht wartet (#147 Aufgabe 9; für jedes
+      // Fahrzeug der Öffnung, `waitsAtFoot` in mitwachsen-foot.ts, #217 Aufgabe 1)
+      if (bett === 'wolken' && waitsAtFoot(s.packs, s.openGates)) return footRoute(world);
       return (fest && feastRoute(world)) || buddyRoute(world, bett, glides(world, bett));
     }
     return open ? undefined : flightRoute(world, bett);
