@@ -52,8 +52,8 @@ Eine kleine Oase mit dem Zeltbett liegt im Süden, ringsum stehen hohe, runde Sa
 | 6 | Dünenrutsche | Palmblatt-Schale | Bogen-Guard |
 | 7 | Neue Fahrart „Schleife mit Halten“ | Spec und Browser-Test | |
 | 8 | Dattelbahn | Bankwagen, drei Halte, Aussteigen | `measure-ride`, Bogen-Guard, Glitzi-Platz |
-| 9 | Sandsegler | Pendel Lichtung ↔ Oase, Portalstein, Glitzi im Ausguck-Korb | Wegsuche von jedem Bett |
-| 10 | Öffnen | `GATES.sand` mit Schlüssel `erdmaennchen` nach `wald`, `sandWanted` auch in `mitwachsen-pack.ts`; Boten-Spielstand, `OPENING` in allen Einträgen (seit Aufgabe 0 da); Sandrose, Erdmännchen, Kamel am Bogen, Ritual mit Kanne; Geschichte `sand-offen`; Sonderfälle Wolken- und Höhlenbett; Platzhalter-Träger Hase durch die Erdmännchen ersetzen | Browser-Test je Bett-Art |
+| 9 | Sandsegler | Pendel Lichtung ↔ Oase, Portalstein, Glitzi im Ausguck-Korb | Wegsuche von jedem Bett (mit den geerbten Seeds 3714646503, 233, 37, 48), Bogen-Guard |
+| 10 | Öffnen | `GATES.sand` mit Schlüssel `erdmaennchen` nach `wald`, `sandWanted` auch in `mitwachsen-pack.ts`; Boten-Spielstand, `OPENING` in allen Einträgen (seit Aufgabe 0 da); Sandrose, Erdmännchen, Kamel am Bogen, Ritual mit Kanne; Geschichte `sand-offen`; Sonderfälle Wolken- und Höhlenbett; Platzhalter-Träger Hase durch die Erdmännchen ersetzen | Browser-Test je Bett-Art; am Wolkenbett misst der Test (oder der Guard) Glitzis Übergang vom Aufstieg in den Flug von `footRoute` |
 | 11 | Pyramide außen (Stufe 1) | großes Modell als Wahrzeichen, an der Nordseite durchscheinend über der Figur (2D und 3D); Sturmglocke als ein Objekt (ersetzt die Probe aus Aufgabe 0); Feuer-Bausteine aus dem Lava-Paket in den Kern, ohne die Lava-Welt zu verändern; 6 Feuerschalen, „Glitzi pustet“, Abzug des Sturms, schlafende Tür | Spielstand-Test |
 | 12 | Wetter „sanfter Sandwind“ (stumm), Abend, Sternenhimmel, Gute Nacht | | 10 Minuten Stille |
 | 13 | Doku und Spec | echtes Feuer in Fackelschalen der Wüste, Rand Sandberge, Gold nur als Aktion; Töne-Liste, Töne-Test; Reihenfolge Wüste, Otter, Pyramide innen in `docs/games/` und `docs/todo.md`; dieser Plan | Töne-Test, 10 Minuten Stille |
@@ -151,8 +151,12 @@ Entschieden für die Wüste, wie die Regeln es schon sagen (nächst am Plan; die
 
 - **Gleichmäßig bremsen:** Die neuen Fahrten der Wüste (Dattelbahn, Aufgabe 8; Sandsegler, Aufgabe 9) bremsen von Anfang an gleichmäßig in den Halt wie der Zug (`RideRoute.even`, `arriveRamp`), ohne das Kriechen am Ende; ihre Tests prüfen die Einfahrt. Die anderen Fahrten bleiben, wie sie sind.
 - **Browser-Test je Fahrt:** Jede neue Fahrt der Wüste bekommt einen Browser-Test wie der des Zugs (Aufgabe 7 für die Fahrart „Schleife mit Halten“, 8 Dattelbahn, 9 Sandsegler, 10 die Fahrt der Öffnung je Bett-Art); für die alten Fahrten bleibt es offen.
-- **Glitzis Übergang vom Aufstieg in den Flug:** In der Wüste fliegt Glitzi nicht neu: Im Sandsegler sitzt sie fest im Ausguck-Korb, vom Wolkenbett fliegt sie den Flug zum Fuß der Treppe, den es heute schon gibt (`footRoute`, unverändert). Bleibt offen in #210.
+- **Glitzis Übergang vom Aufstieg in den Flug:** Im Sandsegler sitzt Glitzi fest im Ausguck-Korb, aber die Fahrt der Öffnung vom Wolkenbett nutzt den bestehenden Flug zum Fuß der Treppe (`footRoute`), und der beginnt mit demselben senkrechten Aufstieg. Der offene Punkt trifft also auch die Wüste. Gebaut wird er hier nicht neu (der Flug bleibt in dieser Aufgabe unverändert, der Punkt bleibt offen in #210), geprüft wird er in Aufgabe 10: Der Browser-Test am Wolkenbett (oder der Guard) misst den Übergang vom Aufstieg in den Flug von `footRoute`; ruckt er, wird er dort vor dem Freischalten behoben.
 - **Seed 3714646503 ohne Fahrt der Öffnung vom Höhlenbett** (Traktor: Teich neben der Platte des Höhlentors, über fremde Torplatten fährt er nie): Der Sandsegler sucht seinen Weg selbst (Aufgabe 9), dieser Seed kommt in seinen Test „Wegsuche von jedem Bett“.
+- **Seed 233: Fahrt der Öffnung vom Grottenbett 73,2 s** (aus #175 D7, enger Gang am Bett): Der Sandsegler sucht seinen Weg ab jedem Bett genauso, dieser Seed kommt in seinen Test „Wegsuche von jedem Bett“ (Aufgabe 9) mit der Länge der Fahrt.
+- **Seeds 37 und 48: Kurven enger als 1 Feld** (aus Aufgabe 7 der Wald-Welt, Traktor; in 48 dicht vor dem Tor): Diese Seeds kommen in den Test „Wegsuche von jedem Bett“ und in den Bogen-Guard des Sandseglers (Aufgabe 9).
+
+Die alten Punkte des Traktors bleiben offen im Abschnitt der Wald-Welt in `docs/todo.md`.
 
 ### Tests
 
