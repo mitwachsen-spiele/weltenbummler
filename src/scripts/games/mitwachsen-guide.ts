@@ -157,14 +157,17 @@ const lacking = (s: Pick<Guided, 'garden'>, region: Region = REGIONS[0]) => {
 export type Meeting = { openGates: readonly GateId[]; met: readonly string[]; garden?: readonly { id: string }[] };
 /**
  * Gegenden, die beim Auslöser einer späten Welt noch nicht mitzählen, weil sie erst mit ihr oder nach ihr aufgehen: Für
- * Glitzi (Wolkentor) zählen Wolken-, Lava- und Wald-Welt nicht, für Pünktchen (Lavator, #96) zählt die Wolkenwelt mit,
- * Lava- und Wald-Welt nicht, für den alten Specht (Tor im Spechtbaum, #147) zählen Wolken- und Lava-Welt mit, nur die
- * Wald-Welt nicht. Ihre Arten stehen schon in `REGIONS`, bevor ihr Tor aufgeht (die Wald-Welt ab Aufgabe 1 von #147)
+ * Glitzi (Wolkentor) zählen Wolken-, Lava-, Wald- und Wüstenwelt nicht, für Pünktchen (Lavator, #96) zählt die
+ * Wolkenwelt mit, Lava-, Wald- und Wüstenwelt nicht, für den alten Specht (Tor im Spechtbaum, #147) zählen Wolken- und
+ * Lava-Welt mit, Wald- und Wüstenwelt nicht, für die Erdmännchen (Sandtor, #217) zählt jede Welt außer der Wüste. Ihre
+ * Arten stehen schon in `REGIONS`, bevor ihr Tor aufgeht (die Wald-Welt ab Aufgabe 1 von #147, die Wüste ab Aufgabe 4
+ * von #217)
  */
 export const OPENING: Readonly<Record<LiveId, readonly LiveId[]>> = {
-  wolken: ['wolken', 'lava', 'wald'],
-  lava: ['lava', 'wald'],
-  wald: ['wald'],
+  wolken: ['wolken', 'lava', 'wald', 'sand'],
+  lava: ['lava', 'wald', 'sand'],
+  wald: ['wald', 'sand'],
+  sand: ['sand'],
 };
 
 /**

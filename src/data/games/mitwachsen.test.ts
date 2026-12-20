@@ -4,8 +4,8 @@ import { HOMES } from './mitwachsen-homes';
 import { STORIES, openStory, told } from './mitwachsen-stories';
 
 describe('Gegenden und Tore', () => {
-  it('die Gegenden als Liste: Lichtung, Eis-Welt, Wolkenwelt, Lava-Welt, Wald-Welt, Höhlenwelt (die Welt mit Biegung zuletzt), in dieser Reihe auch in REGIONS und HOMES', () => {
-    expect(REGION_IDS).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'wald', 'hoehle']);
+  it('die Gegenden als Liste: Lichtung, Eis-Welt, Wolkenwelt, Lava-Welt, Wald-Welt, Wüstenwelt, Höhlenwelt (die Welt mit Biegung zuletzt), in dieser Reihe auch in REGIONS und HOMES', () => {
+    expect(REGION_IDS).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'hoehle']);
     expect(REGIONS.map((r) => r.id)).toEqual([...REGION_IDS]);
     expect(Object.keys(HOMES)).toEqual([...REGION_IDS]);
   });
@@ -16,7 +16,7 @@ describe('Gegenden und Tore', () => {
       expect(r.behind, r.id).toBe(r.id);
       expect(regionBehind(r.behind!)).toBe(r);
     }
-    expect(regionBehind('sand')).toBeUndefined(); // hinter den anderen Toren liegt nur Landschaft
+    expect(regionBehind('wasser')).toBeUndefined(); // hinter den anderen Toren liegt nur Landschaft (die Wüste seit #217 Aufgabe 0)
   });
 
   it('Kennungen mit der Höhlenwelt ergeben die Art und gehören zu ihr', () => {

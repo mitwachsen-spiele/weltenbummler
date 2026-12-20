@@ -29,7 +29,7 @@ const OPEN: GateId[] = ['eis', 'hoehle', 'wolken'];
 
 describe('Schalter LAVA_LIVE (Freischaltung, Aufgabe 12)', () => {
   it('ist an, wie der Schalter der Wolkenwelt; der Blick hinein ändert daran nichts', () => {
-    expect(LIVE_IDS).toEqual(['wolken', 'lava', 'wald']); // seit #147 Aufgabe 0 dazu die Wald-Welt (aus)
+    expect(LIVE_IDS).toEqual(['wolken', 'lava', 'wald', 'sand']); // seit #217 Aufgabe 0 dazu die Wüste (aus) // seit #147 Aufgabe 0 dazu die Wald-Welt (aus)
     expect(LAVA_LIVE).toBe(true);
     expect(liveOn('lava')).toBe(true);
     tryLive('lava', false);
@@ -44,7 +44,7 @@ describe('Schalter LAVA_LIVE (Freischaltung, Aufgabe 12)', () => {
     expect(GATES.find((g) => g.id === 'lava')?.opens).toEqual({ key: 'salamander', after: 'wolken' });
     expect(roomOf(lava)).toEqual(lava?.room);
     // vor der Höhlenwelt: Die Gegend, deren Gang biegen darf, bleibt die letzte
-    expect(REGIONS.map((r) => r.id)).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'wald', 'hoehle']);
+    expect(REGIONS.map((r) => r.id)).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'hoehle']); // seit #217 Aufgabe 0 mit der Wüste
   });
 });
 

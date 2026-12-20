@@ -37,7 +37,7 @@ const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK] as const;
 
 describe('Schalter WALD_LIVE (Freischaltung, Aufgabe 12)', () => {
   it('ist an, wie die Schalter von Wolken- und Lava-Welt; der Blick hinein ändert daran nichts', () => {
-    expect(LIVE_IDS).toEqual(['wolken', 'lava', 'wald']);
+    expect(LIVE_IDS).toEqual(['wolken', 'lava', 'wald', 'sand']); // seit #217 Aufgabe 0 dazu die Wüste (aus)
     expect(WALD_LIVE).toBe(true);
     expect(liveOn('wald')).toBe(true);
     tryLive('wald', false);
@@ -70,13 +70,13 @@ describe('Schalter WALD_LIVE (Freischaltung, Aufgabe 12)', () => {
     expect(GATES.find((g) => g.id === 'wald')?.opens).toEqual({ key: 'specht', after: 'lava' });
     expect(wald.live).toBe('wald');
     expect(roomOf(wald)).toEqual({ rx: 38, ry: 39, gap: 2 });
-    expect(REGIONS.map((r) => r.id)).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'wald', 'hoehle']);
+    expect(REGIONS.map((r) => r.id)).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'hoehle']); // seit #217 Aufgabe 0 mit der Wüste
   });
 });
 
 describe('Auslöser der späten Welten mit der Wald-Welt (`OPENING`, Entscheidung 4)', () => {
   it('für den alten Specht zählen Wolken- und Lava-Arten mit, nur die Wald-Welt nicht', () => {
-    expect(OPENING.wald).toEqual(['wald']);
+    expect(OPENING.wald).toEqual(['wald', 'sand']); // die Wüste (#217) zählt nie mit
     expect(allMet({ openGates: OPEN, met: ALL_MET }, OPENING.wald)).toBe(true);
     const first = LAVA_MET[0]!;
     const without = ALL_MET.filter((id) => id !== first);
@@ -86,8 +86,8 @@ describe('Auslöser der späten Welten mit der Wald-Welt (`OPENING`, Entscheidun
   });
 
   it('Glitzi und Pünktchen fragen nie nach Wald-Arten: dieselbe Bedingung wie vor #147', () => {
-    expect(OPENING.wolken).toEqual(['wolken', 'lava', 'wald']);
-    expect(OPENING.lava).toEqual(['lava', 'wald']);
+    expect(OPENING.wolken).toEqual(['wolken', 'lava', 'wald', 'sand']);
+    expect(OPENING.lava).toEqual(['lava', 'wald', 'sand']);
     const noLava = ALL_MET.filter((id) => !LAVA_MET.includes(id));
     expect(allMet({ openGates: ['eis', 'hoehle', 'wolken'], met: noLava }, OPENING.lava)).toBe(true);
     expect(allMet({ openGates: OPEN, met: noLava }, OPENING.wald)).toBe(false);

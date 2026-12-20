@@ -395,20 +395,25 @@ function buildBehind(seed: number, places: readonly Layout[], packs: readonly Wo
  * Seed 61 und 295 übereinander. Ohne `moved` nur die Hüllen gerade hinter den Gängen: So liegen die späteren Welten für
  * die Suche einer rückenden Welt (`takenAfter`), die selbst nicht wissen kann, wohin sie rückt. Ohne `yields` fehlt eine
  * Welt, die selbst ausweicht (`Region.yields`, die Wald-Welt), ganz (ohne `moved` immer): Die späteren liegen für die
- * Suche, wie sie ohne sie lägen
+ * Suche, wie sie ohne sie lägen; `from`: das gilt nur für die, die ab dieser Stelle in `REGIONS` stehen (die Suche der
+ * Wüstenwelt, #217: Der Wald vor ihr liegt, wo er liegt). Eine Welt, die selbst ausweicht, meidet jede frühere, auch eine,
+ * die ausweicht (die Wüstenwelt den Wald): Fern der späteren ist die nur von denen, die nicht ausweichen
  */
-function roomOf(places: readonly Layout[], gate: GateId, moved = true, yields = moved): Beyond {
+function roomOf(places: readonly Layout[], gate: GateId, moved = true, yields = moved, from = 0): Beyond {
   const own = roomBehind(outside, GATE_HALF + TOWER, places, gate);
   const hulls: Beyond[] = [];
-  for (const r of REGIONS) {
+  const self = !!REGIONS.find((r) => r.behind === gate)?.yields;
+  for (const [i, r] of REGIONS.entries()) {
     if (r.behind === gate) break;
     // eine Welt, die ausweicht, fern dessen, was die späteren ohne sie belegen (`yieldsClear`): Sie liegen wie ohne sie
-    if (r.yields && (!yields || yieldsClear(places, r.behind!))) continue;
+    if (r.yields && !self && ((!yields && i >= from) || yieldsClear(places, r.behind!))) continue;
     const room = liveRoom(r); // ohne Schalter fehlt die Wolkenwelt hier (`WOLKEN_LIVE`)
     const gang = r.behind && room && gangOf(places, r.behind);
     const land = gang && moved && r.aside ? landBehind(places, r.behind!) : undefined;
     if (gang && room)
-      hulls.push(land ?? hullOf(gang, straightCentre(gang, roomOf(places, r.behind!, moved, yields), room), room));
+      hulls.push(
+        land ?? hullOf(gang, straightCentre(gang, roomOf(places, r.behind!, moved, yields, from), room), room),
+      );
   }
   return hulls.length ? (x, y) => own(x, y) && !hulls.some((h) => h(x, y)) : own;
 }
@@ -479,7 +484,7 @@ function takenAfter(places: readonly Layout[], gate: GateId): Beyond {
   for (const r of REGIONS.slice(own + 1)) {
     const room = liveRoom(r);
     if (!room || !r.behind || r.yields) continue;
-    const [gang, beyond] = [gangOf(places, r.behind), roomOf(places, r.behind, yields, false)];
+    const [gang, beyond] = [gangOf(places, r.behind), roomOf(places, r.behind, yields, false, own)];
     parts.push(
       room.bend
         ? footprintOf(siteOf(gang, beyond, room, outside), room)

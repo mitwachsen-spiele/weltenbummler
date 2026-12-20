@@ -36,6 +36,7 @@ export const SCATTER: Record<RegionId, { bed: number; apart: number; haunt?: num
   wolken: { bed: 8, apart: 5, haunt: 4 }, // Wolkenwelt: jedes erste Tier nah an seiner Insel
   lava: { bed: 8, apart: 5, haunt: 4 }, // Lava-Welt: jedes erste Tier nah an seinem Lieblingsort (Aufgabe 3, #96)
   wald: { bed: 8, apart: 5, haunt: 4 }, // Wald-Welt: jedes erste Tier nah an seinem Ort (Aufgabe 4, #147)
+  sand: { bed: 8, apart: 5, haunt: 4 }, // Wüstenwelt: jedes erste Tier nah an seinem Lieblingsort (Aufgabe 4, #217)
   hoehle: { bed: 8, apart: 5, haunt: 4 }, // Grotte: jedes erste Tier nah an seinem Fundort
 };
 
