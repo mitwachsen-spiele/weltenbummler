@@ -175,6 +175,11 @@ export type Deco =
   | 'gondelmast' // Mast des Seils der Eichelgondel neben ihrer Runde (fest wie ein Baumstamm; #168 Aufgabe C2)
   | 'baumrutsche' // Startbrett und Rinne der Baumrutsche vom Rand der Krone (fest; `note`: Stelle längs der Bahn ab 0 oben; #168 Aufgabe C4)
   | 'rutschkissen' // Laubkissen am Fuß der Baumrutsche (flach, begehbar; #168 Aufgabe C4)
+  // Wüstenwelt (#217; zeichnet nur ihr Welt-Paket, seit Aufgabe 2 Platzhalter)
+  | 'sandberg' // Sandberg am Rand der Wüste (fest; hier endet die Welt; Platzhalter bis Aufgabe 2b)
+  | 'pyramide' // Fußfeld der Pyramide (fest; das große Modell kommt mit Aufgabe 11)
+  | 'feuerschale' // Platz einer Feuerschale am Pyramiden-Vorplatz (fest; Schale und Feuer kommen mit Aufgabe 11)
+  | 'sandfels' // Sandsteinfelsen der Wüste (fest; Bogen-Echo mit Aufgabe 5)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =

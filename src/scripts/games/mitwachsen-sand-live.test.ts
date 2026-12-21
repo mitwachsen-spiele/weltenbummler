@@ -5,10 +5,11 @@
 // Aufgabe 0, docs/games/wuestenwelt.md). Ändert eine Aufgabe von #217 ihn ohne Schalter, ist das ein Fehler, keine neue
 // Zahl. Mit dem Schalter liegen Eis-, Wolken-, Lava- und Wald-Welt, wo sie ohne die Wüste liegen (`Region.yields`), und
 // nichts anderes liegt im Platz der Wüste; die freie Stelle für das Innere der Pyramide liegt ganz in ihrem Land und
-// bleibt Feld für Feld wie ohne Pakete. Die drei Seeds, die in Aufgabe 0 keinen Platz fanden (140, 320, 628), sind
-// seit Aufgabe 2 gelöst (`Region.wayClear`): Dort liegt die Wüste neben ihrem Gang mit schmalem Steg, kein Feld einer
-// früheren Welt in ihrem Land. Entschieden vom Vater am 20.12.2026 (#217): Die Wüste wird nicht kleiner, die freie
-// Stelle für das Innere bleibt (Platz 51 × 95), und die Grotte darf in 367 und 640 so weit rücken.
+// bleibt Feld für Feld wie ohne Pakete, auch mit dem Paket der Wüste (seit Aufgabe 2 mit Grundriss). Die drei Seeds,
+// die in Aufgabe 0 keinen Platz fanden (140, 320, 628), sind seit Aufgabe 2 gelöst (`Region.wayClear`): Dort liegt die
+// Wüste neben ihrem Gang mit schmalem Steg, kein Feld einer früheren Welt in ihrem Land. Entschieden vom Vater am
+// 20.12.2026 (#217): Die Wüste wird nicht kleiner, die freie Stelle für das Innere bleibt (Platz 51 × 95), und die
+// Grotte darf in 367 und 640 so weit rücken.
 // Plan: docs/games/wuestenwelt.md (Aufgaben 0 und 2)
 import { afterEach, describe, expect, it } from 'vitest';
 import { GATES, REGIONS, animalId, roomOf, type GateId, type Point, type Region } from '../../data/games/mitwachsen';
@@ -23,7 +24,18 @@ import {
 } from '../../data/games/mitwachsen-live';
 import { SAND, SAND_ROOM, type Spot } from '../../data/games/worlds/sand/mitwachsen-sand';
 import { OPENING, allMet, unmet } from './mitwachsen-guide';
-import { BAHN_PACK, BUILT, LAVA_PACK, PACKS, WALD_PACK, WOLKEN_PACK, bareOf, printOf, worldOf } from './test-worlds';
+import {
+  BAHN_PACK,
+  BUILT,
+  LAVA_PACK,
+  PACKS,
+  SAND_PACK,
+  WALD_PACK,
+  WOLKEN_PACK,
+  bareOf,
+  printOf,
+  worldOf,
+} from './test-worlds';
 import { createWorld, kesselPlace, type World } from './mitwachsen-world';
 import { straightCentre } from './mitwachsen-behind';
 import type { Beyond, Gang, WorldPack } from './mitwachsen-pack-types';
@@ -39,6 +51,8 @@ const WALD_MET = REGIONS.filter((r) => r.id === 'wald').flatMap((r) =>
 const OPEN: GateId[] = ['eis', 'hoehle', 'wolken', 'lava', 'wald'];
 /** Die ganze Welt des Kindes: alle Pakete mit eigener Welt samt Wald, die Bahn mit ganz gebautem Gleis */
 const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK] as const;
+/** Die ganze Welt des Kindes samt dem Paket der Wüste (seit Aufgabe 2 mit Grundriss) */
+const WITH_SAND = [...CHILD, SAND_PACK] as const;
 /**
  * Abdrücke der ganzen Welt des Kindes ohne den Schalter, gemessen auf origin/main (00d1647): 7 und 861 wie in
  * mitwachsen-wald-live.test.ts; 28, 96, 367 und 640: Dort rückt die Grotte mit der Wüste (367 und 640 am weitesten, um
@@ -127,6 +141,14 @@ describe('ohne SAND_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', ()
     expect(printOf(createWorld(seed, CHILD, BUILT))).toBe(print);
   });
 
+  // das Paket der Wüste ändert ohne Schalter nichts: Es baut nur, wenn die Gegend Platz hat (Aufgabe 2)
+  it.each(CHILD_PRINTS.filter(([seed]) => [7, 320, 367].includes(seed)))(
+    'Seed %i mit allen Paketen samt dem der Wüste: derselbe Abdruck',
+    (seed, print) => {
+      expect(printOf(createWorld(seed, WITH_SAND, BUILT))).toBe(print);
+    },
+  );
+
   it('der Blick hinein ändert Lichtung, Eis-, Wolken-, Lava- und Wald-Welt nicht, nur hinter dem Sandtor liegt ihr Platz', () => {
     const bare = createWorld(1, CHILD, BUILT);
     tryLive('sand');
@@ -183,7 +205,7 @@ function sandFields(w: World): Point[] {
 /** Felder anderer Welten im Land der Wüste, als Meldung */
 const clashes = (w: World) =>
   sandFields(w)
-    .filter(([x, y]) => w.realm(x, y) !== 'lichtung')
+    .filter(([x, y]) => w.realm(x, y) !== 'lichtung' && w.realm(x, y) !== 'sand')
     .map(([x, y]) => `${w.seed}: ${x},${y} ${w.realm(x, y)}`);
 
 /** Die freie Stelle für das Innere der Pyramide (`SAND.inner`) als Felder der Welt */
@@ -202,7 +224,8 @@ describe('mit dem Blick hinein: Platz der Wüste samt freier Stelle für das Inn
     (seed) => {
       const off = createWorld(seed, CHILD, BUILT);
       tryLive('sand');
-      const on = createWorld(seed, CHILD, BUILT);
+      const on = createWorld(seed, WITH_SAND, BUILT);
+      expect(on.worlds).toContain('sand');
       for (const r of ['lichtung', 'eis', 'wolken', 'lava', 'wald'] as const)
         expect(on.homes[r].bed, `${seed} ${r}`).toEqual(off.homes[r].bed);
       expect(clashes(on)).toEqual([]);
@@ -213,7 +236,7 @@ describe('mit dem Blick hinein: Platz der Wüste samt freier Stelle für das Inn
     'Seed %i: die freie Stelle für das Innere liegt ganz im Land der Wüste, im Suchfeld, und kein Paket legt dort etwas hin',
     (seed) => {
       tryLive('sand');
-      const on = createWorld(seed, CHILD, BUILT);
+      const on = createWorld(seed, WITH_SAND, BUILT);
       const bare = createWorld(seed, []);
       const land = on.gates.get('sand')!.land!;
       const inner = innerFields(seed);
@@ -223,7 +246,7 @@ describe('mit dem Blick hinein: Platz der Wüste samt freier Stelle für das Inn
       for (const [x, y] of inner) {
         expect(land(x, y), `${seed}: ${x},${y} im Land`).toBe(true);
         expect(on.realm(x, y), `${seed}: ${x},${y}`).toBe('lichtung');
-        // Feld für Feld wie ganz ohne Pakete: keine Welt, kein Gleis, kein Weg, keine Deko eines Pakets
+        // Feld für Feld wie ganz ohne Pakete: keine Welt, kein Gleis, kein Weg, keine Deko eines Pakets, auch nicht der Wüste
         expect(on.cell(x, y), `${seed}: ${x},${y}`).toEqual(bare.cell(x, y));
       }
     },
@@ -243,7 +266,8 @@ describe('mit dem Blick hinein: Fälle ohne Platz aus Aufgabe 0 (gelöst in Aufg
     (seed) => {
       const off = createWorld(seed, CHILD, BUILT);
       tryLive('sand');
-      const on = createWorld(seed, CHILD, BUILT);
+      const on = createWorld(seed, WITH_SAND, BUILT);
+      expect(on.worlds).toContain('sand');
       expect(sandFrame(seed).gang.aside).toMatchObject({ clear: true, narrow: true });
       const earlier = new Set<string>(['eis', 'wolken', 'lava', 'wald']);
       const bad: string[] = [];

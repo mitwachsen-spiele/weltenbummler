@@ -8,7 +8,7 @@ import { pack } from '.';
 const AT: RideAt = { now: 0, frac: 0, reduced: false, lit: false };
 
 describe('Bildraten-Probe der Wüstenwelt', () => {
-  it('nur mit `?entwickler=sand&probe=…`; sonst zeichnet das Paket nichts', () => {
+  it('nur mit `?entwickler=sand&probe=…`; sonst zeichnet das Paket keine Körper der Probe', () => {
     expect(probeOf('')).toBeNull();
     expect(probeOf('?probe=beide')).toBeNull(); // ohne die Wüste im Entwickler-Schalter nie
     expect(probeOf('?entwickler=sand')).toBeNull();
@@ -18,7 +18,7 @@ describe('Bildraten-Probe der Wüstenwelt', () => {
     expect(probeOf('?entwickler=sand&probe=x')).toBeNull();
     expect(probeBodies(null, 0, 0, AT)).toEqual([]);
     expect('bodies' in (pack.view ?? {})).toBe(false); // im Test (ohne Adresse) ohne Probe
-    expect('build' in pack).toBe(false); // noch keine eigene Welt (Aufgabe 2)
+    expect('build' in pack).toBe(true); // seit Aufgabe 2 mit eigener Welt (Grundriss)
   });
 
   it('Sturmglocke: ein Objekt mit 48 Bändern, 12 Körnchen und Haube, 34 Felder breit, 14 hoch, vor der Figur im Norden', () => {
