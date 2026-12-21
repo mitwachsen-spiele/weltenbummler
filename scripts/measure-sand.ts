@@ -5,8 +5,8 @@
 // mit der Probe der Sturmglocke (`&probe=sturm`, worlds/sand/mitwachsen-sand-probe.ts; die Probe der Sandfahnen ersetzt
 // seit Aufgabe 2b die echte Fahne auf den Sandbergen). Mit `SPOT=rand` steht die Figur statt am Bett vor den Sandbergen
 // im Norden neben der Pyramide (Aufgabe 2b: Dünen und Fahnen im Bild). Aufruf: `taskset -c 0,1 node
-// scripts/measure-sand.ts` (2 CPUs wie gates:ci); `RUNS=2` misst jede Probe zweimal. Ergebnis als Tabelle; die Zahlen
-// stehen im Plan.
+// scripts/measure-sand.ts` (2 CPUs wie gates:ci); `RUNS=2` misst jede Probe zweimal, `PROBES=` (leer) nur ohne Probe.
+// Ergebnis als Tabelle; die Zahlen stehen im Plan.
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from '@playwright/test';
 
@@ -15,7 +15,7 @@ const BASE = `http://localhost:${PORT}`;
 const TWO_D = !!process.env.TWO_D;
 const RUNS = Number(process.env.RUNS ?? 1);
 const SETTLED = TWO_D ? 'larmic-mitwachsen.settled' : 'larmic-mitwachsen.settled.three';
-const PROBES = ['', 'sturm'] as const;
+const PROBES = (process.env.PROBES ?? ',sturm').split(',');
 const SPOT = process.env.SPOT ?? 'bett';
 const STILL_MS = 12_000;
 

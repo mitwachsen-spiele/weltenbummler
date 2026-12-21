@@ -36,7 +36,7 @@ function topOf(c: Cell): number | undefined {
 export const needOf = (world: BergWorld, c: Cell, x: number, y: number) =>
   needAt(c, x, y, (px, py) => (world.realm(px, py) === 'sand' ? world.cell(px, py) : undefined));
 
-/** Unter dieser Abweichung der Ecken bleibt ein Feld eine einzige Säule (die Düne liegt dort eben) */
+/** Erst ab diesem Unterschied bekommt ein Viertel eine eigene Platte (sonst liegt die Düne dort eben) */
 const FLAT = 0.1;
 /** Ab dieser Neigung nach Norden (Süden höher als Norden, Blöcke) liegt ein Feld auf der Schattenseite */
 const SHADE = 0.25;
@@ -57,9 +57,10 @@ export function inFront(world: BergWorld, x: number, y: number): boolean {
 }
 
 /**
- * Säulen eines Felds Sandberg bei (x, y) (ohne Zwischenspeicher): je Viertel die Höhe aus der Mitte (doppelt) und der
- * Ecke (Mittel der Sandberge, die sie berühren), nie unter der Regel am Rand (`needAt`); hinten zuerst. Oben Farbe nach
- * Höhe, auf der Schattenseite rosiger, die Seiten im Wechsel etwas rosiger (Entwurf)
+ * Quader eines Felds Sandberg bei (x, y) (ohne Zwischenspeicher): je Viertel die Höhe aus der Mitte (doppelt) und der
+ * Ecke (Mittel der Sandberge, die sie berühren), nie unter der Regel am Rand (`needAt`); eine Säule bis zum tiefsten
+ * Viertel, darauf die höheren Viertel als Platten, hinten zuerst. Oben Farbe nach Höhe, auf der Schattenseite rosiger,
+ * die Seiten im Wechsel etwas rosiger (Entwurf)
  */
 function build(world: BergWorld, c: Cell, x: number, y: number): Box[] {
   const top = topOf(c)!; // nur für Sandberge gerufen
@@ -79,15 +80,20 @@ function build(world: BergWorld, c: Cell, x: number, y: number): Box[] {
   const south = (corner(0, 1) + corner(1, 1)) / 2;
   const shade = south - north > SHADE;
   const see = inFront(world, x, y) ? ('see' as const) : undefined;
-  const column = (bx: number, by: number, w: number, z: number, odd: number): Box => {
+  // Säule oder Platte von `from` bis `z` (Oberkanten): Farbe oben nach der Höhe über dem Boden
+  const column = (bx: number, by: number, w: number, z: number, odd: number, from: number): Box => {
     const h = z - c.h;
     const roof = shade ? C.bergShade[1] : h < BANDS.low ? C.bergLow : h >= BANDS.high ? C.rippel : C.berg[1];
     const side = odd % 2 ? C.bergShade[0] : C.berg[0];
-    return [bx, by, c.h, w, w, h, side, roof, see, HANG];
+    return [bx, by, from, w, w, z - from, side, roof, see, HANG];
   };
-  const out: Box[] = quarter.every((q) => Math.abs(q.z - top) < FLAT)
-    ? [column(x, y, 1, top, x + y)]
-    : quarter.map(({ i, j, z }) => column(x + i / 2, y + j / 2, 0.5, z, x + y + i + j));
+  // eine Säule bis zum tiefsten Viertel, darauf je höheres Viertel nur eine flache Platte: So zeichnet 3D kaum mehr
+  // Fläche als mit einer Säule je Feld (die Seiten der Viertel lägen sonst übereinander, gemessen ein Drittel der
+  // Bildrate am Rand im Norden)
+  const low = Math.min(...quarter.map((q) => q.z));
+  const out: Box[] = [column(x, y, 1, low, x + y, c.h)];
+  for (const { i, j, z } of quarter)
+    if (z - low >= FLAT) out.push(column(x + i / 2, y + j / 2, 0.5, z, x + y + i + j, low));
   const high = Math.max(...out.map((b) => b[2] + b[5]));
   // Gipfel: höher als alle Nachbarn, dort eine flache, runde Kappe obenauf
   const peak = [-1, 0, 1].every((dy) => [-1, 0, 1].every((dx) => (!dx && !dy) || (near(dx, dy) ?? 0) <= top));
@@ -125,7 +131,8 @@ export const PLUME = { bands: 6, stages: 8, stepMs: 260, min: 4, near: 14, block
 
 /**
  * Teile einer Sandfahne in Stufe `stage` (0 … `PLUME.stages` − 1): schmale Bänder, die vom Gipfel schräg nach oben
- * wehen und dabei schmaler werden; höchstens knapp zwei Felder lang und einen Block hoch
+ * wehen und dabei schmaler werden; höchstens knapp zwei Felder lang und anderthalb Blöcke hoch (so ragt sie über den
+ * breiten Kamm davor, sonst sähe man sie in 3D nicht)
  */
 export function plumeParts(stage: number): Part[] {
   const drift = stage / PLUME.stages;
@@ -134,7 +141,7 @@ export function plumeParts(stage: number): Part[] {
     return [
       k * 1.5 - 0.3,
       ((i % 3) - 1) * 0.12 - 0.06,
-      0.05 + k * 0.7 + (i % 2) * 0.08,
+      0.25 + k * 1.1 + (i % 2) * 0.08,
       0.45 - k * 0.2,
       0.12,
       0.08,
@@ -145,10 +152,10 @@ export function plumeParts(stage: number): Part[] {
 
 const peakCache = new WeakMap<BergWorld, Map<string, readonly (readonly [number, number])[]>>();
 
-/** Ist der Sandberg bei (x, y) ein Gipfel mit Fahne: hoch genug, höher als alles in 3 Feldern, und nur jeder dritte? */
+/** Ist der Sandberg bei (x, y) ein Gipfel mit Fahne: hoch genug und höher als alles in 3 Feldern (je Welt 6 bis 9)? */
 function plumeAt(world: BergWorld, x: number, y: number): boolean {
   const c = world.cell(x, y);
-  if (!isBerg(c) || bergHeight(c) < PLUME.min || hash(217, x, y, 11) % 3) return false;
+  if (!isBerg(c) || bergHeight(c) < PLUME.min) return false;
   const top = topOf(c)!;
   for (let dy = -3; dy <= 3; dy++)
     for (let dx = -3; dx <= 3; dx++) {

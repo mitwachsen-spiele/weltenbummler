@@ -30,10 +30,11 @@ export const SAND = {
    * src/scripts/games/worlds/sand/mitwachsen-sand-berg.ts): Die innerste Reihe liegt mindestens `foot` über jedem
    * begehbaren Nachbarn (Regel „Kante statt Treppe“); nach `rise` Reihen ist ein Sandberg voll hoch, im Süden `south`,
    * im Norden hinter der Pyramide `north`, dazwischen weich; die Kämme sind geschwungen (bis `wave` niedriger: Sättel).
+   * Nach außen fällt der Wall wieder ab wie eine Düne (die äußerste Reihe `back` mal so hoch wie der Kamm).
    * Zur Kamera hin (vor einem Feld, auf dem man steht) höchstens `foot` + `slope` je Reihe, so hoch wie die anderen Ränder
    * vorn; zwei Nachbarn liegen höchstens `step` auseinander (runde Formen, keine Stufen)
    */
-  berg: { foot: 2, south: 3.6, north: 6, rise: 4, wave: 0.16, slope: 1.1, step: 0.75 },
+  berg: { foot: 2, south: 3.6, north: 6, rise: 3, wave: 0.16, slope: 1.1, step: 0.75, back: 0.75 },
   /**
    * Die Pyramide, 24 × 24 Felder (Stufe 1, nicht begehbar außer der Türnische), relativ zum Nordrand der Fläche an der
    * Mittellinie: im Norden gegenüber dem Tor, die vordere Hälfte (13 Reihen bis zum Nordrand) frei auf der Fläche, die hintere (11) in den

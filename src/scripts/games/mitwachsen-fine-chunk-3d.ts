@@ -62,10 +62,14 @@ export const fineSinks = (): FineSinks => ({
   tops: new ThingTops(),
 });
 
-/** Wohin ein Quader eines Dings gehört: Laub, winzig oder fest; `into` erzwingt eine Geometrie (Kristall: leuchtet) */
+/**
+ * Wohin ein Quader eines Dings gehört: Laub, winzig oder fest; `into` erzwingt eine Geometrie (Kristall: leuchtet).
+ * Gelände aus Säulen (`Fine.plain`, die Sandberge der Wüste) wirft wie Winziges keinen echten Schatten: Die Sonne steht
+ * vorn, sein Schatten fiele nur auf die Säulen dahinter, und die Schattenkarte kostete am Rand ein Zehntel der Bildrate
+ */
 export function sinkOf(s: FineSinks, b: Box): Geo {
-  const [, , , w, d, h, , , kind, , band] = b;
-  return kind === 'see' ? s.see : Math.min(w, d, band?.h ?? h) < TINY ? s.tiny : s.solid;
+  const [, , , w, d, h, , , kind, fine, band] = b;
+  return kind === 'see' ? s.see : fine?.plain || Math.min(w, d, band?.h ?? h) < TINY ? s.tiny : s.solid;
 }
 
 /** Ein Quader eines Dings (x, y nach vorn, z Höhe wie `Box`) fein in die Geometrie `g` */

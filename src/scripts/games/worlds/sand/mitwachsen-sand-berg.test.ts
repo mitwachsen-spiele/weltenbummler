@@ -413,7 +413,7 @@ describe('Wüstenwelt, Rand: Sandfahnen auf einigen Gipfeln', () => {
     }
   });
 
-  it('klein: wenige Bänder, knapp zwei Felder lang und höchstens einen Block über dem Gipfel; je Stufe ein Modell', () => {
+  it('klein: wenige Bänder, knapp zwei Felder lang und höchstens anderthalb Blöcke über dem Gipfel; je Stufe ein Modell', () => {
     for (let s = 0; s < PLUME.stages; s++) {
       const parts = plumeParts(s);
       expect(parts).toHaveLength(PLUME.bands);
@@ -422,7 +422,7 @@ describe('Wüstenwelt, Rand: Sandfahnen auf einigen Gipfeln', () => {
         expect(Math.max(f, f + l)).toBeLessThanOrEqual(1.7);
         expect(Math.abs(r) + wd).toBeLessThan(0.5);
         expect(z).toBeGreaterThanOrEqual(0);
-        expect(z + h).toBeLessThanOrEqual(1);
+        expect(z + h).toBeLessThanOrEqual(1.5);
       }
     }
     expect(PLUME.bands).toBeGreaterThanOrEqual(6);

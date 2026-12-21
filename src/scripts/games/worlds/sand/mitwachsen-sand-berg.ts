@@ -3,7 +3,7 @@
 // Gegend `border`, Höhe des Bodens); nur ihre Höhe im Bild steht beim Bau in `Cell.note` (Zehntel eines Blocks über dem
 // Boden), so zeichnen 2D und 3D dieselben Dünen (mitwachsen-sand-berg-look.ts). Die innerste Reihe liegt mindestens zwei
 // über jedem begehbaren Nachbarn (Regel „Kante statt Treppe“), dann steigen sie in einem runden Bogen an, im Süden auf 3
-// bis 4 Blöcke, im Norden hinter der Pyramide bis 6, die Kämme geschwungen. Vor einem Feld, auf dem man steht, steigen
+// bis 4 Blöcke, im Norden hinter der Pyramide bis 6, die Kämme geschwungen, nach außen fallen sie wieder ab. Vor einem Feld, auf dem man steht, steigen
 // sie zur Kamera hin nur so steil wie die Sichtlinie in 2D (so hoch wie die anderen Ränder vorn), und zwei Nachbarn liegen
 // nie mehr als `SAND.berg.step` auseinander: runde Formen, keine Stufen, keine Wand. Rein und deterministisch (hängt
 // nur von der Lage in der Wüste ab), Teil des Welt-Pakets der Wüste.
@@ -65,22 +65,28 @@ type Built = { map: Map<string, Cell>; realm: ReadonlySet<string> };
 const cellIn = ({ map, realm }: Built, x: number, y: number) => (realm.has(key(x, y)) ? map.get(key(x, y)) : undefined);
 
 /**
- * Die Sandberge der Wüste und je Sandberg der Abstand zum nächsten Feld der Wüste, auf dem man steht (Reihen, auch
- * schräg; Breitensuche von allen diesen Feldern aus)
+ * Die Sandberge der Wüste, je Sandberg der Abstand zum nächsten Feld der Wüste, auf dem man steht (`inner`), und der
+ * Abstand nach außen, zum nächsten Feld, das nicht mehr zur Wüste gehört (`outer`; Reihen, auch schräg; Breitensuche)
  */
-function distances(w: Built): { bergs: [number, number][]; dist: Map<string, number> } {
+function distances(w: Built): { bergs: [number, number][]; inner: Map<string, number>; outer: Map<string, number> } {
   const bergs: [number, number][] = [];
-  const dist = new Map<string, number>();
-  const queue: [number, number][] = [];
+  const inner: [number, number][] = [];
+  const outer: [number, number][] = [];
   for (const k of w.realm) {
     const [x, y] = k.split(',').map(Number) as [number, number];
     const c = w.map.get(k);
-    if (isBerg(c)) bergs.push([x, y]);
-    else if (standOn(c)) {
-      dist.set(k, 0);
-      queue.push([x, y]);
-    }
+    if (isBerg(c)) {
+      bergs.push([x, y]);
+      if (AROUND.some(([dx, dy]) => !w.realm.has(key(x + dx, y + dy)))) outer.push([x, y]);
+    } else if (standOn(c)) inner.push([x, y]);
   }
+  return { bergs, inner: spread(w, inner, 0), outer: spread(w, outer, 1) };
+}
+
+/** Breitensuche über die Sandberge der Wüste ab `from` (Abstand dort `start`): Abstand je Feld als "x,y" */
+function spread(w: Built, from: [number, number][], start: number): Map<string, number> {
+  const dist = new Map<string, number>(from.map(([x, y]) => [key(x, y), start]));
+  const queue = [...from];
   for (let i = 0; i < queue.length; i++) {
     const [x, y] = queue[i]!;
     const d = dist.get(key(x, y))!; // nur Felder mit Abstand kommen in die Liste
@@ -91,18 +97,20 @@ function distances(w: Built): { bergs: [number, number][]; dist: Map<string, num
       queue.push([x + dx, y + dy]);
     }
   }
-  return { bergs, dist };
+  return dist;
 }
 
 /**
  * Höhe eines Sandbergs vor dem Glätten: runder Anstieg über `rise` Reihen vom Fuß (`foot`) bis zum Kamm an seiner Lage
- * [quer, nach Norden] im Grundriss, `d` Reihen vom nächsten Feld, auf dem man steht; vor einem Feld, auf dem man steht
- * (in derselben Spalte nach Norden, `s` Reihen), nur so steil wie die Sichtlinie in 2D
+ * [quer, nach Norden] im Grundriss, `d` Reihen vom nächsten Feld, auf dem man steht; nach außen (`e` Reihen bis zum
+ * Rand der Wüste) fällt er wieder ab, die äußerste Reihe `back` mal so hoch wie der Kamm; vor einem Feld, auf dem man
+ * steht (in derselben Spalte nach Norden, `s` Reihen), nur so steil wie die Sichtlinie in 2D
  */
-function rawHeight(u: number, v: number, d: number, s: number | undefined): number {
-  const { foot, rise, slope } = SAND.berg;
+function rawHeight(u: number, v: number, d: number, e: number, s: number | undefined): number {
+  const { foot, rise, slope, back } = SAND.berg;
   const crest = Math.max(foot, crestAt(u, v));
-  const h = foot + (crest - foot) * Math.sin((Math.PI / 2) * Math.min(1, (d - 1) / rise));
+  const up = foot + (crest - foot) * Math.sin((Math.PI / 2) * Math.min(1, (d - 1) / rise));
+  const h = Math.min(up, crest * (back + (1 - back) * Math.min(1, e - 1)));
   return s === undefined ? h : Math.min(h, foot + slope * (s - 1));
 }
 
@@ -136,8 +144,8 @@ function smooth(bergs: readonly [number, number][], heights: Map<string, number>
 /**
  * Die Höhen der Sandberge der gebauten Wüste setzen (`map`, Felder `realm`): je Feld Sandberg seine Höhe in `Cell.note`.
  * `planOf` liefert die Lage im Grundriss [quer, nach Norden] (die Sandberge an der Sandspur vom Gang haben keine: dort
- * wie im Süden). Schritte: Abstand zum nächsten Feld der Wüste, auf dem man steht (`distances`); runder Anstieg bis zum
- * Kamm, zur Kamera hin (Süden im Bild, +y) vor einem Feld, auf dem man steht, höchstens `foot` + `slope` je Reihe
+ * wie im Süden). Schritte: Abstand zum nächsten Feld der Wüste, auf dem man steht, und nach außen (`distances`); runder
+ * Anstieg bis zum Kamm und nach außen wieder ab, zur Kamera hin (Süden im Bild, +y) vor einem Feld, auf dem man steht, höchstens `foot` + `slope` je Reihe
  * (`rawHeight`); dann keine zwei Nachbarn weiter als `step` auseinander (`smooth`); zuletzt die Regel am Rand
  * (`needAt`). Liefert die Zahl der Sandberge
  */
@@ -147,12 +155,13 @@ export function bergHeights(
   planOf: (x: number, y: number) => readonly [number, number] | undefined,
 ): number {
   const w: Built = { map, realm };
-  const { bergs, dist } = distances(w);
+  const { bergs, inner, outer } = distances(w);
   const south = SAND.centre[1] - SAND.shape.ry;
   const heights = new Map<string, number>();
   for (const [x, y] of bergs) {
     const [u, v] = planOf(x, y) ?? [0, south];
-    heights.set(key(x, y), rawHeight(u, v, dist.get(key(x, y)) ?? SAND.berg.rise + 1, frontOf(w, x, y)));
+    const [d, e] = [inner.get(key(x, y)) ?? SAND.berg.rise + 1, outer.get(key(x, y)) ?? 3];
+    heights.set(key(x, y), rawHeight(u, v, d, e, frontOf(w, x, y)));
   }
   smooth(bergs, heights);
   for (const [x, y] of bergs) {
