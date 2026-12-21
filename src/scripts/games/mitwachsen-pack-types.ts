@@ -52,6 +52,12 @@ export type Aside = {
    * fand sie in den Seeds 140, 320 und 628 keinen Platz); so gehört auch nur er zu ihrem Land (`movedLand`)
    */
   narrow?: true;
+  /**
+   * Nur bei einer Welt mit `Region.wayClear`: Sie fand weder gerade hinter noch neben ihrem Gang eine Lage fern der
+   * früheren Welten und liegt gerade dahinter, ihr Land berührt dort eine frühere Welt. Darf nie vorkommen (Test über
+   * Seeds 1–900 in worlds/sand/mitwachsen-sand-weg.test.ts)
+   */
+  touches?: true;
 };
 
 /** Lage einer Welt hinter ihrem Gang: ihr Bett und alle Felder samt Klippen (wo ihre Mitte liegt, weiß nur ihr Paket) */

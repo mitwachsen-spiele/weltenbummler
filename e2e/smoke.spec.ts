@@ -2965,8 +2965,9 @@ test('Spiel: Welt sand wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ p
       .toBe(true);
   await drawn();
   expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
-  // vor das Wasserloch und vor die Pyramide gestellt: dagegen laufen, die Figur bleibt stehen
-  for (const wall of ['water', 'pyramide'] as const) {
+  // vor das Wasserloch, vor die Pyramide und vor den Platz einer Feuerschale gestellt: dagegen laufen, die Figur bleibt
+  // stehen (die Feuerschalen sind noch Platzhalter, aber schon nicht begehbar)
+  for (const wall of ['water', 'pyramide', 'feuerschale'] as const) {
     const spot = await game.evaluate((node, w) => {
       const el = node as unknown as Game;
       const { x: px, y: py } = el.state.player;
@@ -2976,7 +2977,7 @@ test('Spiel: Welt sand wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ p
         [-1, 0],
         [0, -1],
       ] as const;
-      const hit = (c: Cell) => (w === 'water' ? c.ground === 'water' : c.deco === 'pyramide');
+      const hit = (c: Cell) => (w === 'water' ? c.ground === 'water' : c.deco === w);
       for (let y = py - 100; y <= py + 100; y++)
         for (let x = px - 100; x <= px + 100; x++) {
           const c = el.world.cell(x, y);

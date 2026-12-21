@@ -154,8 +154,11 @@ export function asideOf(
   const reach = blocked ? Math.max(long, WAY_REACH) : clash ? Math.max(long, YIELD_REACH) : long;
   const seek: Seek = { gang, room, mouth, ring, near, free, early, yields, narrow: blocked };
   const found = seekAside(seek, reach, blocked ? WAY_SIDE : MAX_SIDE);
-  // ohne bessere Lage gerade dahinter; eine Welt, die ausweicht, dort fern der späteren nur, wenn ihre Hülle frei ist
-  return found ?? (yields && !clash ? { ...plain, clear: true } : plain);
+  // ohne bessere Lage gerade dahinter; eine Welt, die ausweicht, dort fern der späteren nur, wenn ihre Hülle frei ist.
+  // War schon der gerade Weg belegt (`blocked`), berührt ihr Land dort eine frühere Welt: gemeldet (`Aside.touches`),
+  // damit ein Test es über alle Seeds findet (gemessen 0 von 900, #217 Aufgabe 2)
+  const back = yields && !clash ? { ...plain, clear: true as const } : plain;
+  return found ?? (blocked ? { ...back, touches: true } : back);
 }
 
 /**
