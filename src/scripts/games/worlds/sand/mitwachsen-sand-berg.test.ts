@@ -5,7 +5,11 @@
 // Antwort beim Dagegenlaufen (Sandrinnsal, leises „schhh“, höchstens alle 1,5 s) und die Sandfahnen auf einigen Gipfeln
 // (wenige Modelle, still bei reduzierter Bewegung). Bis Aufgabe 14 nur mit Schalter (`tryLive('sand')`).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { LEVEL_H, TILE_D } from '../../../../lib/games/front';
+import { PAL_PATH, PAL_SAND, type Palette } from '../../../../lib/voxel/textures';
+import { ACTION_GOLD } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
+import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { SAND, SAND_COLORS as C } from '../../../../data/games/worlds/sand/mitwachsen-sand';
 import type { Cell } from '../../mitwachsen-cell';
 import { BODY, boxRect, overlap, rectOf } from '../../mitwachsen-crowns';
@@ -23,11 +27,13 @@ import { bergHeight, standOn } from './mitwachsen-sand-berg';
 import {
   BANDS,
   FRONT,
+  byPath,
   PLUME,
   duneBoxes,
   inFront,
   needOf,
   plumeBodies,
+  plumeFront,
   plumeParts,
   plumePeaks,
 } from './mitwachsen-sand-berg-look';
@@ -72,12 +78,36 @@ const contrast = (a: string, b: string) => {
   const [x, y] = [lum(rgbOf(a)), lum(rgbOf(b))];
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 };
-/** Begehbarer Sand in 2D: die drei Töne des Sandblocks (`PAL_SAND` in mitwachsen-render.ts), Hauptton zuerst */
-const SAND_2D = ['#e3cf95', '#d4bd7d', '#efdeaa'] as const;
-/** Sandspur und Ringweg in 2D: der Weg wie überall (Hauptfarbe von `PAL_PATH` in mitwachsen-render.ts) */
-const PATH_2D = '#c9a46e';
+/** Die drei Töne eines Blocks (Hauptton zuerst), wie 2D und 3D ihn zeichnen */
+const tones = (p: Palette) => ['D', 'd', 'e'].map((k) => p[k]![0]![0]);
+/** Begehbarer Sand: die drei Töne des Sandblocks (`PAL_SAND`, dieselben in 2D und 3D) */
+const SAND_2D = tones(PAL_SAND);
+/** Sandspur und Ringweg: die drei Töne des Wegs (`PAL_PATH`) */
+const PATH_2D = tones(PAL_PATH);
+/** Kleinster Kontrast von `hex` gegen alle Töne eines Bodens */
+const least = (hex: string, ground: readonly string[]) => Math.min(...ground.map((g) => contrast(hex, g)));
 const notRed = (hex: string) => rgbOf(hex)[0] - Math.max(rgbOf(hex)[1], rgbOf(hex)[2]) < 90;
-const notGold = (hex: string) => !['#e0b23c', '#ffd98a', '#f2d14b'].includes(hex.toLowerCase());
+/** CIELAB (D65) aus sRGB */
+const labOf = (hex: string) => {
+  const [r, g, b] = rgbOf(hex).map((v) => {
+    const s = v / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  }) as unknown as Rgb;
+  const f = (t: number) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116);
+  const [fx, fy, fz] = [
+    (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047,
+    0.2126 * r + 0.7152 * g + 0.0722 * b,
+    (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883,
+  ].map(f) as unknown as Rgb;
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)] as const;
+};
+/** Farbabstand ΔE (CIE 1976) */
+const deltaE = (a: string, b: string) => Math.hypot(...labOf(a).map((v, i) => v - labOf(b)[i]!));
+/** Das Gold des Spiels: Aktion (`ACTION_GOLD`) und die goldenen Portale (`GOLD`) */
+const GOLDS = [ACTION_GOLD, GOLD.top, GOLD.side, GOLD.light];
+/** Deutlich kein Gold: mindestens ΔE 15 von jedem Gold des Spiels (gleich daneben läge Gold schon bei ΔE 5 bis 12) */
+const NOT_GOLD = 15;
+const notGold = (hex: string) => Math.min(...GOLDS.map((g) => deltaE(hex, g))) >= NOT_GOLD;
 
 describe('Wüstenwelt, Rand: Sandberge in der gebauten Welt', () => {
   it.each(SEEDS)(
@@ -213,10 +243,11 @@ describe('Wüstenwelt, Rand: die Figur vorn nie verdeckt', () => {
     },
   );
 
-  it('die Wüste lässt Durchscheinendes über Körpern zu (`crowns`), 2D und 3D zeichnen dieselben Quader', async () => {
+  it('die Wüste lässt Durchscheinendes über Körpern zu (`crowns`, 2D und 3D), 2D und 3D zeichnen dieselben Quader', async () => {
     expect(pack.view!.crowns).toBe(true);
     const w = sandWorld(1);
     const v3 = await pack.view3d!();
+    expect(v3.crowns).toBe(true); // auch vor Tieren und Fahrzeugen durchscheinend, wie in 2D
     const at = { now: 0, reduced: false, picked: {}, packs: {} };
     for (const [x, y] of bergsOf(w, 1).filter((_, i) => i % 7 === 0)) {
       const c = w.cell(x, y);
@@ -225,23 +256,41 @@ describe('Wüstenwelt, Rand: die Figur vorn nie verdeckt', () => {
   });
 });
 
+/**
+ * Böden, auf denen man ringsum (auch schräg) neben dem Sandberg bei (x, y) steht: in der Wüste und auf Wegen (die
+ * Sandspur liegt bis zum Sandtor in der Lichtung); hinter dem Wall liegt fremdes Land
+ */
+function groundsBeside(w: World, x: number, y: number): Set<string> {
+  const out = new Set<string>();
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++) {
+      const n = w.cell(x + dx, y + dy);
+      if ((dx || dy) && standOn(n) && (w.realm(x + dx, y + dy) === 'sand' || n.ground === 'path')) out.add(n.ground);
+    }
+  return out;
+}
+
 describe('Wüstenwelt, Rand: Farben', () => {
-  it('Kontrast mindestens 3 : 1 zwischen begehbarem Sand und jedem Sandberg (oben und Seite), Sand-Töne, nie rot, nie Gold', () => {
-    const lines: string[] = [];
-    for (const dark of [C.berg[0], C.berg[1], C.bergLow, C.bergShade[0], C.bergShade[1], C.rippel]) {
+  it('der Prüfstein selbst: Gold erkennt er, Kontrast rechnet er wie WCAG', () => {
+    for (const g of ['#e0b23c', '#ffd98a', '#f2d14b', ...GOLDS]) expect(notGold(g), g).toBe(false);
+    expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 5);
+    expect(SAND_2D).toHaveLength(3);
+    expect(PATH_2D).toHaveLength(3);
+  });
+
+  it('Kontrast mindestens 3 : 1 zwischen jedem Ton des begehbaren Sands und jedem Sandberg (oben und Seite), am Weg auch gegen jeden Ton des Wegs; Sand-Töne, nie rot, nie Gold', () => {
+    const tops = [C.berg[1], C.bergLow, C.bergShade[1], C.rippel];
+    const sides = [C.berg[0], C.bergShade[0]];
+    for (const dark of [...tops, ...sides, ...C.bergPfad]) {
       expect(notRed(dark), dark).toBe(true);
       expect(notGold(dark), dark).toBe(true);
       // Bernstein: Rot vor Grün vor Blau
       const [r, g, b] = rgbOf(dark);
       expect(r > g && g > b, dark).toBe(true);
-      const k = contrast(dark, SAND_2D[0]);
-      lines.push(`${dark}: ${k.toFixed(2)}`);
-      expect(k, `${dark} gegen Sand`).toBeGreaterThanOrEqual(3);
-      // auch gegen den hellen Ton im Sandblock; gegen Sandspur und Ringweg (Weg) mindestens 2 : 1
-      expect(contrast(dark, SAND_2D[2]), dark).toBeGreaterThanOrEqual(3);
-      expect(contrast(dark, PATH_2D), `${dark} gegen Weg`).toBeGreaterThanOrEqual(2);
+      expect(least(dark, SAND_2D), `${dark} gegen Sand`).toBeGreaterThanOrEqual(3);
     }
-    expect(lines).toHaveLength(6);
+    // am Weg (Sandspur, Ringweg) der dunkle Fuß: 3 : 1 gegen jeden Ton des Wegs
+    for (const dark of C.bergPfad) expect(least(dark, PATH_2D), `${dark} gegen Weg`).toBeGreaterThanOrEqual(3);
     // Farbe nach Höhe: am Fuß dunkler, der Kamm heller
     expect(lum(rgbOf(C.bergLow))).toBeLessThan(lum(rgbOf(C.berg[1])));
     expect(lum(rgbOf(C.rippel))).toBeGreaterThan(lum(rgbOf(C.berg[1])));
@@ -255,11 +304,36 @@ describe('Wüstenwelt, Rand: Farben', () => {
     }
   });
 
+  it.each(SEEDS)(
+    'Seed %i: jeder Quader eines Sandbergs hat 3 : 1 gegen jeden Ton des Bodens, auf dem man daneben steht (Sand, Weg)',
+    (seed) => {
+      const w = sandWorld(seed);
+      const bad = new Set<string>();
+      let byWay = 0;
+      for (const [x, y] of bergsOf(w, seed)) {
+        const grounds = groundsBeside(w, x, y);
+        if (grounds.has('path')) byWay++;
+        expect(byPath(w, x, y)).toBe(grounds.has('path'));
+        const colors = duneBoxes(w, w.cell(x, y), x, y).flatMap((b) => [b[6], b[7]]);
+        for (const g of grounds) {
+          const pal = g === 'sand' ? SAND_2D : PATH_2D;
+          for (const col of colors) if (least(col, pal) < 3) bad.add(`${col} gegen ${g}`);
+        }
+        expect(
+          [...grounds].every((g) => g === 'sand' || g === 'path'),
+          `${x},${y}: ${[...grounds].join()}`,
+        ).toBe(true);
+      }
+      expect(byWay, `Seed ${seed}`).toBeGreaterThan(10); // die Sandspur entlang (in Seed 1 kurz: 20 Felder)
+      expect([...bad]).toEqual([]);
+    },
+  );
+
   it('jedes Feld Sandberg ist von oben ganz in den dunklen Tönen; auf der Karte wie oben im Bild', () => {
     const w = sandWorld(1);
     const tops = new Set<string>();
     for (const [x, y] of bergsOf(w, 1)) for (const b of duneBoxes(w, w.cell(x, y), x, y)) tops.add(b[7]);
-    for (const t of tops) expect(contrast(t, SAND_2D[0]), t).toBeGreaterThanOrEqual(3);
+    for (const t of tops) expect(least(t, SAND_2D), t).toBeGreaterThanOrEqual(3);
     expect(tops.size).toBeGreaterThanOrEqual(3); // nach Höhe und Seite verschieden, nicht eine Fläche
     expect(mapColor(SANDBERG)).toBe(SAND_MAP.berg);
     expect(SAND_MAP.berg).toBe(C.berg[1]);
@@ -400,18 +474,64 @@ describe('Wüstenwelt, Rand: Sandfahnen auf einigen Gipfeln', () => {
     });
   };
 
-  it.each([1, 7])('Seed %i: nur auf einigen hohen Gipfeln (höher als alles ringsum), weit auseinander', (seed) => {
-    const w = sandWorld(seed);
-    const peaks = peaksOf(w, seed);
-    expect(peaks.length).toBeGreaterThanOrEqual(3);
-    expect(peaks.length).toBeLessThanOrEqual(16);
-    for (const [x, y] of peaks) {
-      const c = w.cell(x, y);
-      expect(c.deco).toBe('sandberg');
-      expect(bergHeight(c)).toBeGreaterThanOrEqual(PLUME.min);
-      for (const [px, py] of peaks) if (px !== x || py !== y) expect(Math.hypot(px - x, py - y)).toBeGreaterThan(3);
-    }
-  });
+  /** Ist der Sandberg bei (x, y) mindestens so hoch wie jeder in 3 Feldern ringsum? */
+  const highestAround = (w: World, x: number, y: number) => {
+    const top = w.cell(x, y).h + bergHeight(w.cell(x, y));
+    for (let dy = -3; dy <= 3; dy++)
+      for (let dx = -3; dx <= 3; dx++) {
+        const n = w.cell(x + dx, y + dy);
+        if (n.deco === 'sandberg' && n.h + bergHeight(n) > top) return false;
+      }
+    return true;
+  };
+
+  /** Querformat wie beim Messen (960 × 540): Zoom und Lage der Figur auf dem Bild (wie `frame` und `drawScene`) */
+  const LAND = { w: 960, h: 540, zoom: 960 / (18 * 64) } as const;
+  /** Bildzeile (Pixel von oben) eines Punkts in Höhe z, Reihe y, wenn die Figur in Reihe fy steht (Kamera auf ihr) */
+  const rowOnScreen = (y: number, z: number, fy: number) =>
+    LAND.h / 2 + 30 * LAND.zoom + ((y - fy) * TILE_D - z * LEVEL_H) * LAND.zoom;
+
+  /**
+   * Höchstens so viele Fahnen je Welt: gemessen in den Seeds 1–20 13 bis 16 Gipfel tief im Wall und 1 bis 5 Buckel vorn,
+   * zusammen 15 bis 21 (eine auf gut 75 Feldern Sandberg)
+   */
+  const PEAKS_MOST = 22;
+
+  it.each([1, 2, 7, 140])(
+    'Seed %i: nur auf einigen Gipfeln tief im Wall (höher als alles ringsum) und Buckeln vorn am Wall, weit auseinander',
+    (seed) => {
+      const w = sandWorld(seed);
+      const peaks = peaksOf(w, seed);
+      expect(peaks.length).toBeGreaterThanOrEqual(3);
+      expect(peaks.length).toBeLessThanOrEqual(PEAKS_MOST);
+      for (const [x, y] of peaks) {
+        const c = w.cell(x, y);
+        expect(c.deco).toBe('sandberg');
+        const front = plumeFront(w, x, y);
+        expect(bergHeight(c)).toBeGreaterThanOrEqual(front ? PLUME.front : PLUME.min);
+        if (!front) expect(highestAround(w, x, y), `${x},${y}`).toBe(true);
+        for (const [px, py] of peaks) if (px !== x || py !== y) expect(Math.hypot(px - x, py - y)).toBeGreaterThan(3);
+      }
+    },
+  );
+
+  it.each([1, 2, 7, 140])(
+    'Seed %i: im Querformat (960 × 540) vor den Sandbergen im Bild: wer vor dem Wall darunter steht, sieht die Fahne',
+    (seed) => {
+      const w = sandWorld(seed);
+      const front = peaksOf(w, seed).filter(([x, y]) => plumeFront(w, x, y));
+      expect(front.length, `Seed ${seed}`).toBeGreaterThanOrEqual(2);
+      const low = Math.min(...plumeParts(0).map((q) => q[2]));
+      for (const [x, y] of front) {
+        // die Figur auf dem ersten Feld davor (zur Kamera hin), der Fuß der Fahne liegt im Bild
+        const fy = Array.from({ length: PLUME.rows }, (_, i) => y + 1 + i).find((r) => standsIn(w, x, r))!;
+        const c = w.cell(x, y);
+        const row = rowOnScreen(y, c.h + bergHeight(c) - 0.1 + low, fy);
+        expect(row, `${x},${y}`).toBeGreaterThan(0);
+        expect(row, `${x},${y}`).toBeLessThan(LAND.h / 2);
+      }
+    },
+  );
 
   it('klein: wenige Bänder, knapp zwei Felder lang und höchstens anderthalb Blöcke über dem Gipfel; je Stufe ein Modell', () => {
     for (let s = 0; s < PLUME.stages; s++) {
@@ -429,7 +549,7 @@ describe('Wüstenwelt, Rand: Sandfahnen auf einigen Gipfeln', () => {
     expect(PLUME.bands).toBeLessThanOrEqual(10);
   });
 
-  it('als Körper nur nah um die Figur, oben auf dem Gipfel; wenige Modelle, nie alle im Gleichschritt, still bei reduzierter Bewegung', () => {
+  it('als Körper halb durchsichtig, nur nah um die Figur, oben auf dem Gipfel; wenige Modelle, nie alle im Gleichschritt, still bei reduzierter Bewegung', () => {
     const w = sandWorld(1);
     const peaks = peaksOf(w, 1);
     const [px, py] = peaks[0]!;
@@ -441,6 +561,7 @@ describe('Wüstenwelt, Rand: Sandfahnen auf einigen Gipfeln', () => {
       const c = w.cell(b.x, b.y);
       expect(b.z).toBeCloseTo(c.h + bergHeight(c) - 0.1, 5);
       expect(b.foot).toBe(0);
+      expect(b.sheer).toBe(true); // halb durchsichtig, ein Schleier wie im Entwurf
     }
     expect(plumeBodies(w, w.homes.sand.bed[0], w.homes.sand.bed[1] + 200, AT)).toEqual([]); // weit weg keine
     const keys = new Set<string>();

@@ -57,6 +57,19 @@ export function inFront(world: BergWorld, x: number, y: number): boolean {
 }
 
 /**
+ * Grenzt der Sandberg bei (x, y) an einen Weg (ringsum, auch schräg, ein Feld Boden `path`, auf dem man steht: Sandspur,
+ * Ringweg)? Dann ist er ganz im dunklen Fuß (`bergPfad`): Der Weg ist dunkler als der Sand, so bleibt auch dort 3 : 1
+ */
+export function byPath(world: BergWorld, x: number, y: number): boolean {
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++) {
+      const n = world.cell(x + dx, y + dy);
+      if ((dx || dy) && n.ground === 'path' && standOn(n)) return true;
+    }
+  return false;
+}
+
+/**
  * Quader eines Felds Sandberg bei (x, y) (ohne Zwischenspeicher): je Viertel die Höhe aus der Mitte (doppelt) und der
  * Ecke (Mittel der Sandberge, die sie berühren), nie unter der Regel am Rand (`needAt`); eine Säule bis zum tiefsten
  * Viertel, darauf die höheren Viertel als Platten, hinten zuerst. Oben Farbe nach Höhe, auf der Schattenseite rosiger,
@@ -80,11 +93,20 @@ function build(world: BergWorld, c: Cell, x: number, y: number): Box[] {
   const south = (corner(0, 1) + corner(1, 1)) / 2;
   const shade = south - north > SHADE;
   const see = inFront(world, x, y) ? ('see' as const) : undefined;
-  // Säule oder Platte von `from` bis `z` (Oberkanten): Farbe oben nach der Höhe über dem Boden
+  const path = byPath(world, x, y);
+  // Säule oder Platte von `from` bis `z` (Oberkanten): Farbe oben nach der Höhe über dem Boden, am Weg der dunkle Fuß
   const column = (bx: number, by: number, w: number, z: number, odd: number, from: number): Box => {
     const h = z - c.h;
-    const roof = shade ? C.bergShade[1] : h < BANDS.low ? C.bergLow : h >= BANDS.high ? C.rippel : C.berg[1];
-    const side = odd % 2 ? C.bergShade[0] : C.berg[0];
+    const roof = path
+      ? C.bergPfad[1]
+      : shade
+        ? C.bergShade[1]
+        : h < BANDS.low
+          ? C.bergLow
+          : h >= BANDS.high
+            ? C.rippel
+            : C.berg[1];
+    const side = path ? C.bergPfad[0] : odd % 2 ? C.bergShade[0] : C.berg[0];
     return [bx, by, from, w, w, z - from, side, roof, see, HANG];
   };
   // eine Säule bis zum tiefsten Viertel, darauf je höheres Viertel nur eine flache Platte: So zeichnet 3D kaum mehr
@@ -97,13 +119,26 @@ function build(world: BergWorld, c: Cell, x: number, y: number): Box[] {
   const high = Math.max(...out.map((b) => b[2] + b[5]));
   // Gipfel: höher als alle Nachbarn, dort eine flache, runde Kappe obenauf
   const peak = [-1, 0, 1].every((dy) => [-1, 0, 1].every((dx) => (!dx && !dy) || (near(dx, dy) ?? 0) <= top));
-  if (peak && top - c.h >= 3) out.push([x + 0.2, y + 0.2, high, 0.6, 0.6, 0.16, C.berg[0], C.rippel, see, HANG]);
+  if (peak && top - c.h >= 3)
+    out.push([
+      x + 0.2,
+      y + 0.2,
+      high,
+      0.6,
+      0.6,
+      0.16,
+      path ? C.bergPfad[0] : C.berg[0],
+      path ? C.bergPfad[1] : C.rippel,
+      see,
+      HANG,
+    ]);
   // weiche Rippel auf gut jedem vierten Feld, quer auf dem höchsten Viertel
   const n = hash(217, x, y, 3);
   if (n % 4 === 0 && !peak) {
     const q = out.reduce((a, b) => (b[2] + b[5] > a[2] + a[5] ? b : a));
     const off = 0.12 + ((n >>> 3) % 3) * 0.1;
-    out.push([q[0] + 0.05, q[1] + off * q[4], q[2] + q[5], q[3] - 0.1, 0.05, 0.02, C.rippel, C.rippel, see, HANG]);
+    const tone = path ? C.bergPfad[1] : C.rippel;
+    out.push([q[0] + 0.05, q[1] + off * q[4], q[2] + q[5], q[3] - 0.1, 0.05, 0.02, tone, tone, see, HANG]);
   }
   return out;
 }
@@ -124,15 +159,27 @@ export function duneBoxes(world: BergWorld, c: Cell, x: number, y: number): read
 }
 
 /**
- * Sandfahnen: so viele Bänder je Fahne, Stufen der Bewegung und Takt, ab welcher Höhe ein Gipfel eine trägt (Blöcke),
- * wie weit um die Figur gezeichnet, Größe der Blöcke beim Suchen der Gipfel
+ * Sandfahnen: so viele Bänder je Fahne, Stufen der Bewegung und Takt, ab welcher Höhe ein Gipfel tief im Wall eine trägt
+ * (Blöcke), ab welcher Höhe ein Buckel vorn am Wall, höchstens so viele Reihen hinter einem Feld der Wüste, auf dem man
+ * steht (sonst läge sie im Querformat über dem Bildrand), so weit quer höher als jeder andere Buckel, wie weit um die
+ * Figur gezeichnet, Größe der Blöcke beim Suchen der Gipfel
  */
-export const PLUME = { bands: 6, stages: 8, stepMs: 260, min: 4, near: 14, block: 16 } as const;
+export const PLUME = {
+  bands: 6,
+  stages: 8,
+  stepMs: 260,
+  min: 4,
+  front: 3,
+  rows: 3,
+  apart: 4,
+  near: 14,
+  block: 16,
+} as const;
 
 /**
  * Teile einer Sandfahne in Stufe `stage` (0 … `PLUME.stages` − 1): schmale Bänder, die vom Gipfel schräg nach oben
- * wehen und dabei schmaler werden; höchstens knapp zwei Felder lang und anderthalb Blöcke hoch (so ragt sie über den
- * breiten Kamm davor, sonst sähe man sie in 3D nicht)
+ * wehen und dabei schmaler werden; höchstens knapp zwei Felder lang und anderthalb Blöcke hoch. Gezeichnet halb
+ * durchsichtig (`RideBody.sheer`, 2D und 3D gleich): ein Schleier, kein fester Körper
  */
 export function plumeParts(stage: number): Part[] {
   const drift = stage / PLUME.stages;
@@ -150,10 +197,27 @@ export function plumeParts(stage: number): Part[] {
   });
 }
 
+/**
+ * Liegt der Sandberg bei (x, y) vorn am Wall: höchstens `PLUME.rows` Reihen hinter einem Feld der Wüste, auf dem man
+ * steht (in seiner Spalte nach Süden, zur Kamera hin)? Nur dort sieht man eine Fahne im Querformat vor den Sandbergen;
+ * die Kämme weiter hinten liegen dort über dem Bildrand
+ */
+export function plumeFront(world: BergWorld, x: number, y: number): boolean {
+  for (let s = 1; s <= PLUME.rows; s++)
+    if (standOn(world.cell(x, y + s)) && world.realm(x, y + s) === 'sand') return true;
+  return false;
+}
+
+/** Kann der Sandberg bei (x, y) als Buckel vorn am Wall eine Fahne tragen (`plumeFront`, ab `PLUME.front` hoch)? */
+function bumpCandidate(world: BergWorld, x: number, y: number): boolean {
+  const c = world.cell(x, y);
+  return isBerg(c) && bergHeight(c) >= PLUME.front && plumeFront(world, x, y);
+}
+
 const peakCache = new WeakMap<BergWorld, Map<string, readonly (readonly [number, number])[]>>();
 
-/** Ist der Sandberg bei (x, y) ein Gipfel mit Fahne: hoch genug und höher als alles in 3 Feldern (je Welt 6 bis 9)? */
-function plumeAt(world: BergWorld, x: number, y: number): boolean {
+/** Ist der Sandberg bei (x, y) ein Gipfel tief im Wall: ab `PLUME.min` hoch und höher als alles in 3 Feldern? */
+function deepPeak(world: BergWorld, x: number, y: number): boolean {
   const c = world.cell(x, y);
   if (!isBerg(c) || bergHeight(c) < PLUME.min) return false;
   const top = topOf(c)!;
@@ -165,6 +229,30 @@ function plumeAt(world: BergWorld, x: number, y: number): boolean {
     }
   return true;
 }
+
+/**
+ * Ist der Sandberg bei (x, y) ein Buckel vorn am Wall mit Fahne: ein Kandidat (`bumpCandidate`), höher als jeder andere
+ * bis `PLUME.apart` Felder quer und zwei Reihen nach vorn und hinten, und kein Gipfel tief im Wall in 3 Feldern?
+ */
+function frontBump(world: BergWorld, x: number, y: number): boolean {
+  if (!bumpCandidate(world, x, y)) return false;
+  const top = topOf(world.cell(x, y))!;
+  for (let dy = -2; dy <= 2; dy++)
+    for (let dx = -PLUME.apart; dx <= PLUME.apart; dx++) {
+      if ((!dx && !dy) || !bumpCandidate(world, x + dx, y + dy)) continue;
+      const t = topOf(world.cell(x + dx, y + dy))!;
+      if (t > top || (t === top && (dy < 0 || (!dy && dx < 0)))) return false;
+    }
+  for (let dy = -3; dy <= 3; dy++)
+    for (let dx = -3; dx <= 3; dx++) if (Math.hypot(dx, dy) <= 3 && deepPeak(world, x + dx, y + dy)) return false;
+  return true;
+}
+
+/**
+ * Trägt der Sandberg bei (x, y) eine Fahne: ein Gipfel tief im Wall (zu sehen an den Seitenwänden und im Hochformat)
+ * oder ein Buckel vorn am Wall (zu sehen im Querformat vor den Sandbergen im Norden)?
+ */
+const plumeAt = (world: BergWorld, x: number, y: number) => deepPeak(world, x, y) || frontBump(world, x, y);
 
 /** Gipfel mit Fahne im Block (bx, by) (je `PLUME.block` Felder), je Welt einmal gesucht */
 export function plumePeaks(world: BergWorld, bx: number, by: number): readonly (readonly [number, number])[] {
@@ -201,6 +289,7 @@ export function plumeBodies(world: BergWorld, px: number, py: number, at: RideAt
       dir: 'e',
       parts: plumeParts(s),
       foot: 0,
+      sheer: true, // halb durchsichtig, ein Schleier
     };
   });
 }

@@ -110,7 +110,7 @@ const WALD_DECO: Partial<Record<Deco, string>> = {
  * nie wie Boden aus. Die Werte stehen hier, weil der Kern die Daten des Pakets nicht lädt (worlds/sand/mitwachsen-sand.test.ts
  * hält sie gleich)
  */
-export const SAND_MAP = { berg: '#96643a', pyramid: '#b98a52', bowl: '#7a6a5c', rock: '#a8714a' } as const;
+export const SAND_MAP = { berg: '#895634', pyramid: '#b98a52', bowl: '#7a6a5c', rock: '#a8714a' } as const;
 const SAND_DECO: Partial<Record<Deco, string>> = {
   sandberg: SAND_MAP.berg,
   pyramide: SAND_MAP.pyramid,

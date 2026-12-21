@@ -1,12 +1,13 @@
 // Messung (kein Gate): Bildrate der Wüstenwelt (#217, Plan docs/games/wuestenwelt.md, „Bildrate“). Öffnet die fertige
 // Seite (dist/, vorher `npm run build`) in Chromium (3D mit Software-WebGL wie in der Pipeline; mit `TWO_D=1` ohne WebGL
 // in 2D), Seed 1, die Figur im Zeltbett der Oase (seit Aufgabe 2), und misst im Stand je Lauf 12 s den Abstand der
-// Bilder (requestAnimationFrame) und in 3D die Zeit in `render` (`World3D.stats`): ohne Probe (`?entwickler=sand`) und
-// mit der Probe der Sturmglocke (`&probe=sturm`, worlds/sand/mitwachsen-sand-probe.ts; die Probe der Sandfahnen ersetzt
-// seit Aufgabe 2b die echte Fahne auf den Sandbergen). Mit `SPOT=rand` steht die Figur statt am Bett vor den Sandbergen
-// im Norden neben der Pyramide (Aufgabe 2b: Dünen und Fahnen im Bild). Aufruf: `taskset -c 0,1 node
-// scripts/measure-sand.ts` (2 CPUs wie gates:ci); `RUNS=2` misst jede Probe zweimal, `PROBES=` (leer) nur ohne Probe.
-// Ergebnis als Tabelle; die Zahlen stehen im Plan.
+// Bilder (requestAnimationFrame) und die Zeit je Bild im Zeichnen: in 3D in `render` (`World3D.stats`), in 2D in
+// `Renderer.draw` (hier umwickelt: Der Abstand der Bilder hängt in 2D an 60 je s fest und zeigt keine Kosten). Ohne
+// Probe (`?entwickler=sand`) und mit der Probe der Sturmglocke (`&probe=sturm`, worlds/sand/mitwachsen-sand-probe.ts; die
+// Probe der Sandfahnen ersetzt seit Aufgabe 2b die echte Fahne auf den Sandbergen). Mit `SPOT=rand` steht die Figur
+// statt am Bett vor den Sandbergen im Norden neben der Pyramide (Aufgabe 2b: Dünen und Fahnen im Bild). Aufruf:
+// `taskset -c 0,1 node scripts/measure-sand.ts` (2 CPUs wie gates:ci); `RUNS=2` misst jede Probe zweimal, `PROBES=`
+// (leer) nur ohne Probe. Ergebnis als Tabelle; die Zahlen stehen im Plan.
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from '@playwright/test';
 
@@ -27,8 +28,9 @@ type El = {
   state: { player: { x: number; y: number; dir: string } };
   world: { cell(x: number, y: number): Cell; realm(x: number, y: number): string };
   lift(): void;
+  renderer: { draw(...a: unknown[]): unknown };
 };
-type Probe = { __gaps: number[]; __stop: boolean };
+type Probe = { __gaps: number[]; __stop: boolean; __draw: { frames: number; ms: number; maxMs: number } };
 
 async function waitServer() {
   for (let i = 0; i < 100; i++) {
@@ -77,6 +79,24 @@ async function run(page: Page, probe: string) {
     const el = node as unknown as El;
     if (el.gl3d) Object.assign(el.gl3d.stats, { frames: 0, ms: 0, maxMs: 0 });
     const w = window as unknown as Probe;
+    // 2D: Zeit in `Renderer.draw` je Bild (wie `World3D.stats` in 3D)
+    w.__draw = { frames: 0, ms: 0, maxMs: 0 };
+    if (!el.gl3d) {
+      const r = el.renderer;
+      const draw = r.draw.bind(r);
+      r.draw = (...a: unknown[]) => {
+        const t0 = performance.now();
+        const out = draw(...a);
+        const ms = performance.now() - t0;
+        if (!w.__stop)
+          Object.assign(w.__draw, {
+            frames: w.__draw.frames + 1,
+            ms: w.__draw.ms + ms,
+            maxMs: Math.max(w.__draw.maxMs, ms),
+          });
+        return out;
+      };
+    }
     w.__gaps = [];
     w.__stop = false;
     let last = performance.now();
@@ -96,7 +116,7 @@ async function run(page: Page, probe: string) {
     w.__stop = true;
     const gaps = w.__gaps.slice(2).sort((a, b) => a - b);
     const q = (p: number) => gaps[Math.min(gaps.length - 1, Math.floor(p * gaps.length))] ?? 0;
-    const st = el.gl3d?.stats ?? { frames: 0, ms: 0, maxMs: 0 };
+    const st = el.gl3d?.stats ?? w.__draw;
     return {
       fps: +(gaps.length / s).toFixed(1),
       p50: +q(0.5).toFixed(1),

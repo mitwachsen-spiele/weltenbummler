@@ -210,7 +210,7 @@ export function leafFall([sx, sy]: readonly [number, number], zoom: number, stil
 }
 
 /** Farben der Sandkörnchen am Sandberg der Wüstenwelt: Vanille und helles Bernstein, nie Gold */
-export const GRAIN_COLORS = ['#efdeaa', '#dcb878'] as const;
+export const GRAIN_COLORS = ['#efdeaa', '#d6b07a'] as const;
 /** So viele Körnchen rieseln je Mal (Entwurf: 3 bis 5) */
 export const GRAINS = 4;
 
