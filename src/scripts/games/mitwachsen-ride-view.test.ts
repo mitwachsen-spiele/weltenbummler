@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { TILE_W, projection } from '../../lib/games/front';
 import {
   CM,
+  SHEER,
+  VEIL,
+  opacityOf,
   TAP_MAX,
   TAP_RADIUS,
   byRow,
@@ -130,5 +133,16 @@ describe('Haken der Ansicht für Fahrzeuge (mitwachsen-ride-view.ts)', () => {
       tap: true,
       who: 'hoehle:tok',
     });
+  });
+});
+
+describe('Deckkraft eines Körpers (2D und 3D gleich)', () => {
+  it('ganz, durchscheinend (`sheer`, Dachplatte) oder als Schleier (`veil`, Sandfahne der Wüste): etwas deckender', () => {
+    expect(opacityOf({})).toBe(1);
+    expect(opacityOf({ sheer: true })).toBe(SHEER);
+    expect(opacityOf({ sheer: true, veil: true })).toBe(VEIL);
+    expect(opacityOf({ veil: true })).toBe(1); // nur zusammen mit `sheer`
+    expect(VEIL).toBeGreaterThan(SHEER);
+    expect(VEIL).toBeLessThan(1);
   });
 });

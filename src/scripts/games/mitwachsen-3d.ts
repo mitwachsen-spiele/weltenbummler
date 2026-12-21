@@ -65,7 +65,7 @@ import { StoneNotes } from './mitwachsen-story-3d';
 import { stoneBoxes } from './mitwachsen-stone-look';
 import type { LoadedPack } from './mitwachsen-packs';
 import type { Scene } from './mitwachsen-render';
-import { footOf, SHEER, type RideBody } from './mitwachsen-ride-view';
+import { footOf, SHEER, VEIL, type RideBody } from './mitwachsen-ride-view';
 import type { State } from './mitwachsen-state';
 import { WATER_TOP, type Cell, type World } from './mitwachsen-world';
 import { homeAt, openRoof } from './mitwachsen-home';
@@ -228,6 +228,7 @@ export class World3D {
   private bodyHalos: (HaloAt & { id: string })[] = []; // Leuchten an Modellen (Laterne in der Hand) in diesem Bild
   private heights: ((x: number, y: number) => number | null) | null = null; // Höhen des Stücks im Bau (Boden-Schatten)
   private sheer = new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: SHEER, depthWrite: false }); // Dachplatte über der Figur (`RideBody.sheer`)
+  private veil = new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: VEIL, depthWrite: false }); // Schleier (`RideBody.veil`): Sandfahnen der Wüste
   private dark = new MeshLambertMaterial({ color: GAME_COLORS.silhouette }); // verlorene Tiere auf den Tafeln
   private lava!: MeshLambertMaterial; // Lava der Torhäuser (Atlas-Kachel `lava`), leuchtet auch nachts
   private glut = new GlutTexture(); // Block-Lava des Geländes: Bild je Takt, Ring und Atemzug (mitwachsen-glut-3d.ts)
@@ -309,8 +310,8 @@ export class World3D {
     // nicht geschlossen (verdeckte Flächen fehlen), aus den Rückseiten allein (Standard von Three.js) waren die Schatten
     // von Bäumen, Ballon und Gondel hohl oder gestreift
     for (const m of [this.entity, this.sheer, this.dark, this.fineSolid, this.fineCanopy, this.gateSolid, this.canopy])
-      m.shadowSide = DoubleSide;
-    for (const m of [this.entity, this.sheer, this.notes.material])
+      m.shadowSide = DoubleSide; // ohne den Schleier (`veil`): Er wirft nie einen Schatten (`dress`)
+    for (const m of [this.entity, this.sheer, this.veil, this.notes.material])
       composeShader(m, this.fogUniforms, this.skins, { fine: true });
     this.platforms = new Platforms3D(this.gateSolid, this.bright, () => {
       const m = new MeshBasicMaterial({ map: tex, vertexColors: true });
@@ -380,6 +381,7 @@ export class World3D {
     this.airShade.dispose();
     for (const m of [this.solid, this.foliage, this.water, this.lava, this.canopy, this.entity, this.sheer, this.dark])
       m.dispose();
+    this.veil.dispose();
     this.fineSolid.dispose();
     this.fineCanopy.dispose();
     this.glutMat.dispose();
@@ -888,10 +890,13 @@ export class World3D {
     return m;
   }
 
-  /** Material eines Fahrzeugkörpers; hoch in der Luft wirft er keinen echten Schatten (gemalt, #210 J2) */
+  /**
+   * Material eines Fahrzeugkörpers; hoch in der Luft wirft er keinen echten Schatten (gemalt, #210 J2), ein Schleier
+   * (`veil`, die Sandfahnen der Wüste) nie: Sein Schatten läge wie Stäbe auf dem Hang
+   */
   private dress(m: Mesh, r: RideBody, casts: boolean) {
-    m.material = r.sheer ? this.sheer : this.entity;
-    m.castShadow = casts;
+    m.material = r.sheer ? (r.veil ? this.veil : this.sheer) : this.entity;
+    m.castShadow = casts && !r.veil;
   }
 
   /**
