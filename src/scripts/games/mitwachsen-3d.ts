@@ -102,6 +102,7 @@ import {
   type Contact,
   type Spot,
 } from './mitwachsen-fine-bodies-3d';
+import { DAY_LIGHT } from '../../lib/games/light';
 import { sunSlope } from '../../lib/games/shade';
 import {
   chunkHalos,
@@ -116,7 +117,7 @@ import {
   type ThingTops,
 } from './mitwachsen-fine-chunk-3d';
 
-const SUN_OFFSET = new Vector3(-9, 22, 7); // Sonne von links oben vorn, vom Ziel aus (dreht mit der Kamera)
+const SUN_OFFSET = new Vector3(...DAY_LIGHT.sun); // Sonne von links oben vorn, vom Ziel aus (dreht mit der Kamera)
 const UP = new Vector3(0, 1, 0);
 const NEAR_GATE = 14; // so nah (Felder, waagrecht und senkrecht) an einem Tor lädt die Drehung zur Torfront nach
 const SHADOW_TEXEL = 36 / 2048; // Schattenkamera ±18 Felder auf 2048 Pixeln
@@ -166,7 +167,7 @@ const SKY = new Color('#9fd6f0');
 const NIGHT_SKY = new Color('#141a3a');
 const CLOUD_SKY = new Color('#a9b4bf'); // Himmel bei Wolken und Regen
 const DUSK = new Color(DUSK_SKY); // Himmel der Lichtung in der Dämmerung (Tageslicht 0,4): so dunkel höchstens die Grotte
-const HEMI_SKY = '#cfe9ff'; // Himmelslicht von oben
+const HEMI_SKY = DAY_LIGHT.sky; // Himmelslicht von oben
 
 type Chunk = { meshes: Mesh[]; halos: (HaloAt & { id: string })[]; tops?: ThingTops };
 
@@ -185,7 +186,7 @@ export class World3D {
   private scene = new ThreeScene();
   private camera = new PerspectiveCamera(34, 1, 0.5, 140);
   private sun = new DirectionalLight('#fff0d4', 2.4);
-  private hemi = new HemisphereLight(HEMI_SKY, '#5e7f3c', 1.35);
+  private hemi = new HemisphereLight(HEMI_SKY, DAY_LIGHT.ground, DAY_LIGHT.hemiPower);
   private solid: MeshLambertMaterial;
   private foliage: MeshLambertMaterial;
   // Farbe je Feld (Grotte: türkis, `View3D.water`), sonst blau
@@ -503,12 +504,12 @@ export class World3D {
     // Licht der Richtung: Farbe und Helligkeit der Sonne, je näher am Tor, desto mehr
     const light = moodLight(sc.mood.id);
     const m = light ? sc.mood.strength : 0;
-    this.sun.color.set('#ffffff').lerp(new Color(light?.color ?? '#ffffff'), m * 0.2);
+    this.sun.color.set(DAY_LIGHT.sunColor).lerp(new Color(light?.color ?? '#ffffff'), m * 0.2);
     this.hemi.color.set(HEMI_SKY).lerp(new Color(light?.color ?? HEMI_SKY), m * 0.1);
     const bright = 1 + ((light?.bright ?? 1) - 1) * m * 0.4;
     // Wolken dämpfen die Sonne; in der Grotte nie dunkler als die Dämmerung der Lichtung (mitwachsen-dusk.ts)
-    this.sun.intensity = 2.4 * sunLevel(sc.realm, sc.night, bright) * (1 - 0.5 * cloud);
-    this.hemi.intensity = 1.35 * (1 - sc.night * 0.6) * (1 - 0.15 * cloud);
+    this.sun.intensity = DAY_LIGHT.sunPower * sunLevel(sc.realm, sc.night, bright) * (1 - 0.5 * cloud);
+    this.hemi.intensity = DAY_LIGHT.hemiPower * (1 - sc.night * 0.6) * (1 - 0.15 * cloud);
     // Luft einer Welt aus dem 3D-Teil ihres Pakets (Grotte: lila Höhlenhimmel, Nebel-Maske), weich ein- und ausgeblendet
     const air = this.views.air(sc.realm);
     if (air) this.air = air;

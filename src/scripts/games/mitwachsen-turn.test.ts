@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { DAY_LIGHT } from '../../lib/games/light';
 import {
   BACK_FACTOR,
   BLINK_FROM_DEG,
@@ -101,7 +102,9 @@ describe('Takt der Drehung (mitwachsen-turn-pace.ts)', () => {
     const src = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
     expect(src('./larmic-mitwachsen.ts')).toContain(`const TICK_MS = ${RULE_TICK_MS};`);
     expect(src('./mitwachsen-turn-3d.ts')).toContain(`const CALM_STORE = '${CALM_KEY}';`);
-    expect(src('./mitwachsen-3d.ts')).toContain(`const SUN_OFFSET = new Vector3(${SUN_XZ[0]}, 22, ${SUN_XZ[1]});`);
+    // die Sonne der 3D-Ansicht steht in `DAY_LIGHT` (src/lib/games/light.ts), die Ansicht stellt sie danach ein
+    expect(src('./mitwachsen-3d.ts')).toContain('const SUN_OFFSET = new Vector3(...DAY_LIGHT.sun);');
+    expect([DAY_LIGHT.sun[0], DAY_LIGHT.sun[2]]).toEqual([...SUN_XZ]);
   });
 
   it('Lage aus `out`: Norden −y, Osten +x', () => {
