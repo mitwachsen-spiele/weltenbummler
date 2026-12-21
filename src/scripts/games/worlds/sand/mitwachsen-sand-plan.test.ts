@@ -71,7 +71,7 @@ describe('Wüstenwelt, Grundriss: Platz, Größe und Wege', () => {
 
   it('begehbar 3 400 bis 3 800 Felder (Entwurf B: zwischen Lava und Wald)', () => {
     const floor = cells.filter(walkable).length;
-    expect(floor).toBeGreaterThanOrEqual(3400); // gemessen 3 524 (Aufgabe 2)
+    expect(floor).toBeGreaterThanOrEqual(3400); // gemessen 3 545 (Aufgabe 2)
     expect(floor).toBeLessThanOrEqual(3800);
   });
 
@@ -89,18 +89,18 @@ describe('Wüstenwelt, Grundriss: Platz, Größe und Wege', () => {
   it('kurze Wege: kein Feld weiter als 80 Schritte vom Zeltbett, das Bett höchstens 10 Schritte hinter der Mündung', () => {
     const dist = steps(BED);
     expect(Math.max(...dist.values())).toBeLessThanOrEqual(80); // gemessen 80 (Aufgabe 2)
-    expect(steps(MOUTH).get(key(...BED))).toBeLessThanOrEqual(10); // gemessen 9
+    expect(steps(MOUTH).get(key(...BED))).toBeLessThanOrEqual(10); // gemessen 8
   });
 
   it('Oase bis Pyramide 40 bis 50 Schritte: vom Zeltbett zum Halt auf dem Vorplatz und zum ersten Feld des Vorplatzes', () => {
     const dist = steps(BED);
     const halt = dist.get(key(...SAND.stops.vorplatz))!;
-    expect(halt).toBeGreaterThanOrEqual(40); // gemessen 47 (Aufgabe 2)
+    expect(halt).toBeGreaterThanOrEqual(40); // gemessen 49 (Aufgabe 2)
     expect(halt).toBeLessThanOrEqual(50);
     const plaza = Math.min(
       ...cells.filter((c) => c.kind === 'plaza' && !c.door).map((c) => dist.get(key(c.u, c.v)) ?? Infinity),
     );
-    expect(plaza).toBeGreaterThanOrEqual(40); // gemessen 43
+    expect(plaza).toBeGreaterThanOrEqual(40); // gemessen 45
     expect(plaza).toBeLessThanOrEqual(50);
     // bis in die Türnische ist es weiter: die Pyramide steht hinter dem Vorplatz
     const door = Math.min(...doorSpots().map((p) => dist.get(key(...p))!));
