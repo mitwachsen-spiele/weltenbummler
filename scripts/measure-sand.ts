@@ -1,11 +1,12 @@
-// Messung (kein Gate): Bildraten-Probe der Wüstenwelt (#217 Aufgabe 0, Plan docs/games/wuestenwelt.md, „Bildrate“).
-// Was kosten die Sandfahnen auf den Gipfeln der Sandberge und die Sturmglocke um die Pyramide, bevor sie gebaut
-// werden? Öffnet die fertige Seite (dist/, vorher `npm run build`) in Chromium (3D mit Software-WebGL wie in der
-// Pipeline; mit `TWO_D=1` ohne WebGL in 2D), Seed 1, die Figur im Bett der Lichtung, und misst im Stand je Lauf 12 s den
-// Abstand der Bilder (requestAnimationFrame) und in 3D die Zeit in `render` (`World3D.stats`): ohne Probe
-// (`?entwickler=sand`), mit Sturmglocke (`&probe=sturm`), mit Sandfahnen (`&probe=fahnen`) und mit beidem
-// (`&probe=beide`; worlds/sand/mitwachsen-sand-probe.ts). Aufruf: `taskset -c 0,1 node scripts/measure-sand.ts` (2 CPUs
-// wie gates:ci); `RUNS=2` misst jede Probe zweimal. Ergebnis als Tabelle; die Zahlen stehen im Plan.
+// Messung (kein Gate): Bildrate der Wüstenwelt (#217, Plan docs/games/wuestenwelt.md, „Bildrate“). Öffnet die fertige
+// Seite (dist/, vorher `npm run build`) in Chromium (3D mit Software-WebGL wie in der Pipeline; mit `TWO_D=1` ohne WebGL
+// in 2D), Seed 1, die Figur im Zeltbett der Oase (seit Aufgabe 2), und misst im Stand je Lauf 12 s den Abstand der
+// Bilder (requestAnimationFrame) und in 3D die Zeit in `render` (`World3D.stats`): ohne Probe (`?entwickler=sand`) und
+// mit der Probe der Sturmglocke (`&probe=sturm`, worlds/sand/mitwachsen-sand-probe.ts; die Probe der Sandfahnen ersetzt
+// seit Aufgabe 2b die echte Fahne auf den Sandbergen). Mit `SPOT=rand` steht die Figur statt am Bett vor den Sandbergen
+// im Norden neben der Pyramide (Aufgabe 2b: Dünen und Fahnen im Bild). Aufruf: `taskset -c 0,1 node
+// scripts/measure-sand.ts` (2 CPUs wie gates:ci); `RUNS=2` misst jede Probe zweimal. Ergebnis als Tabelle; die Zahlen
+// stehen im Plan.
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from '@playwright/test';
 
@@ -14,11 +15,19 @@ const BASE = `http://localhost:${PORT}`;
 const TWO_D = !!process.env.TWO_D;
 const RUNS = Number(process.env.RUNS ?? 1);
 const SETTLED = TWO_D ? 'larmic-mitwachsen.settled' : 'larmic-mitwachsen.settled.three';
-const PROBES = ['', 'sturm', 'fahnen', 'beide'] as const;
+const PROBES = ['', 'sturm'] as const;
+const SPOT = process.env.SPOT ?? 'bett';
 const STILL_MS = 12_000;
 
 type Stats = { frames: number; ms: number; maxMs: number };
-type El = { gl3d: { stats: Stats } | null; apply(cmd: { type: 'move'; dir: string }): void };
+type Cell = { deco: string | null; solid: boolean; ground: string };
+type El = {
+  gl3d: { stats: Stats } | null;
+  apply(cmd: { type: 'move'; dir: string }): void;
+  state: { player: { x: number; y: number; dir: string } };
+  world: { cell(x: number, y: number): Cell; realm(x: number, y: number): string };
+  lift(): void;
+};
 type Probe = { __gaps: number[]; __stop: boolean };
 
 async function waitServer() {
@@ -33,7 +42,29 @@ async function waitServer() {
   throw new Error('Server kommt nicht');
 }
 
-/** Ein Lauf im Stand am Bett der Lichtung, mit oder ohne Probe: Abstand der Bilder und Zeit in `render` */
+/**
+ * Mit `SPOT=rand`: die Figur auf das freie Feld der Wüste stellen, das am weitesten im Norden vor den Sandbergen liegt
+ * (neben der Pyramide, Blick auf die höchsten Dünen)
+ */
+async function toRim(page: Page) {
+  await page.locator('larmic-mitwachsen').evaluate((node) => {
+    const el = node as unknown as El;
+    const { x: px, y: py } = el.state.player;
+    let best: [number, number] | null = null;
+    for (let y = py - 100; y <= py + 100; y++)
+      for (let x = px - 60; x <= px + 60; x++) {
+        const c = el.world.cell(x, y);
+        if (c.solid || c.ground === 'water' || el.world.realm(x, y) !== 'sand') continue;
+        if (el.world.cell(x, y - 1).deco !== 'sandberg') continue;
+        if (!best || y < best[1] || (y === best[1] && Math.abs(x - px) < Math.abs(best[0] - px))) best = [x, y];
+      }
+    if (!best) throw new Error('kein Feld vor den Sandbergen');
+    el.state = { ...el.state, player: { x: best[0], y: best[1], dir: 'n' } };
+    el.lift();
+  });
+}
+
+/** Ein Lauf im Stand am Zeltbett (oder vor den Sandbergen), mit oder ohne Probe: Abstand der Bilder und Zeit in `render` */
 async function run(page: Page, probe: string) {
   await page.goto(`${BASE}/?entwickler=sand${probe ? `&probe=${probe}` : ''}`);
   await page.waitForSelector(SETTLED, { timeout: 60_000 });
@@ -41,6 +72,7 @@ async function run(page: Page, probe: string) {
   if (await ok.isVisible()) await ok.click();
   const game = page.locator('larmic-mitwachsen');
   await game.evaluate((node) => (node as unknown as El).apply({ type: 'move', dir: 's' })); // aufwachen
+  if (SPOT === 'rand') await toRim(page);
   await game.evaluate((node) => {
     const el = node as unknown as El;
     if (el.gl3d) Object.assign(el.gl3d.stats, { frames: 0, ms: 0, maxMs: 0 });
@@ -95,7 +127,7 @@ try {
         Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
       });
       const page = await ctx.newPage();
-      rows.push({ ansicht: TWO_D ? '2D' : '3D', probe: probe || 'ohne', ...(await run(page, probe)) });
+      rows.push({ ansicht: TWO_D ? '2D' : '3D', ort: SPOT, probe: probe || 'ohne', ...(await run(page, probe)) });
       await ctx.close();
     }
   await browser.close();

@@ -939,17 +939,22 @@ class LarmicMitwachsen extends HTMLElement {
   /**
    * Der Rand einer Welt antwortet: weicher Ton; aus der Hecke schaut ein Vogel, vom Eis rieselt Glitzer, die Grotte hallt,
    * der Wolkenwulst federt mit „boing“ und lässt Wölkchen aufstieben; an der Lava wärmt die Figur die Hände, es macht
-   * „blubb“ und ein weißes Dampfwölkchen steigt auf (bei reduzierter Bewegung nicht); im Wald fallen zwei Blätter
+   * „blubb“ und ein weißes Dampfwölkchen steigt auf (bei reduzierter Bewegung nicht); im Wald fallen zwei Blätter, am
+   * Sandberg der Wüste rieselt mit leisem „schhh“ ein Sandrinnsal
    */
   private edge(e: EdgeEvent, now: number) {
     const at = { x: e.x, y: e.y, z: this.world.cell(e.x, e.y).h };
     const a = edgeAnswer(e.kind, this.world.cell(e.x, e.y), this.reduced.matches, this.state); // mitwachsen-edge.ts
     if (a.sound === 'blubb') this.sfx.blubb();
     else if (a.sound === 'boing') this.sfx.boing();
+    else if (a.sound === 'rieseln') this.sfx.rieseln();
     else this.sfx.edge(a.sound === 'echo');
     if (a.warm) this.warmUntil = now + WARM_MS;
-    const lift = (dz: number) => this.project(e.x + 0.5, e.y + 0.5, at.z + dz);
-    this.particles.push(...edgeParticles(a.show, lift, this.size.zoom, this.reduced.matches)); // Dampf, Blätter
+    // das Sandrinnsal rieselt an der Flanke zur Figur hin, vor ihre Füße; alles andere über der Mitte des Rands
+    const { x: px, y: py } = this.state.player;
+    const k = a.show === 'sand' ? 0.5 : 0;
+    const lift = (dz: number) => this.project(e.x + 0.5 + (px - e.x) * k, e.y + 0.5 + (py - e.y) * k, at.z + dz);
+    this.particles.push(...edgeParticles(a.show, lift, this.size.zoom, this.reduced.matches)); // Dampf, Blätter, Sand
     if (a.show === 'glint') this.burst('', SPARKS.eis, 6, at, true);
     if (a.show === 'puffs') this.burst('', SPARKS.snow, 6, at); // ein paar Wölkchen stieben auf
     // der Vogel sitzt vorn auf der Hecke (ein Zeichen schwebt 0,9 über seinem Ort), nicht oben auf dem Fels dahinter

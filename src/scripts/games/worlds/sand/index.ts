@@ -1,9 +1,11 @@
 // Welt-Paket der Wüstenwelt „Sandwelt“: einziger Einstieg (`import('./worlds/sand')`). Alles, was nur die Wüste braucht,
 // kommt von hier. Aufgabe 0 des Plans docs/games/wuestenwelt.md (Schalter, Raum und Messung, #217): die Paketzeile im
-// Bundle-Gate und die Bildraten-Probe der Sandfahnen und der Sturmglocke (mitwachsen-sand-probe.ts, nur mit
-// `?entwickler=sand&probe=…`). Aufgabe 2 (Grundriss): Lage hinter dem Sandtor, Sandspur vom Gang, die Wüste mit Oase,
-// Ringweg, Dünen, Orten, Pyramiden-Vorplatz und Pyramide (Fußfelder fest, Türnische frei), Sandberge als Rand und das
-// Zeltbett als Platzhalter des Zuhauses (mitwachsen-sand.ts) samt Platzhaltern im Bild (view-2d.ts). Hinter dem Schalter `SAND_LIVE` (src/data/games/mitwachsen-live.ts): Solange er aus ist,
+// Bundle-Gate und die Bildraten-Probe der Sturmglocke (mitwachsen-sand-probe.ts, nur mit `?entwickler=sand&probe=sturm`).
+// Aufgabe 2 (Grundriss): Lage hinter dem Sandtor, Sandspur vom Gang, die Wüste mit Oase, Ringweg, Dünen, Orten,
+// Pyramiden-Vorplatz und Pyramide (Fußfelder fest, Türnische frei), Sandberge als Rand und das Zeltbett als Platzhalter
+// des Zuhauses (mitwachsen-sand.ts) samt Platzhaltern im Bild (view-2d.ts). Aufgabe 2b: die Sandberge als runde Dünen
+// mit Sandfahnen (mitwachsen-sand-berg.ts, mitwachsen-sand-berg-look.ts). Hinter dem Schalter `SAND_LIVE`
+// (src/data/games/mitwachsen-live.ts): Solange er aus ist,
 // holt das Spiel dieses Paket nie von selbst (das Sandtor hat keinen Schlüssel); nur der Entwickler-Schalter holt es
 // (`/?entwickler=sand`, mitwachsen-dev.ts). Nichts außerhalb dieses Ordners importiert statisch von hier (geprüft durch
 // `npm run arch`): im Build `_astro/welt-sand.<hash>.js` (Name aus astro.config.mjs), gemessen mit eigener Grenze

@@ -4,8 +4,8 @@
 // an ihm die Orte (Spurenfeld, Klangkrüge und Sandburg-Platz innen; Kakteengarten, singende Düne, Sandsteinfelsen und
 // die große Düne mit der Rutsche außen), Dünen eine Stufe höher. Im Norden gegenüber dem Tor der Pyramiden-Vorplatz mit
 // den Plätzen der sechs Feuerschalen und dahinter die Pyramide, 24 × 24 Felder, halb in den Sandbergen: Ihre Felder
-// sind nie begehbar, nur die Türnische in der Mitte ihrer Südseite. Ringsum die Sandberge (`sandberg`, fest; bis
-// Aufgabe 2b ein Platzhalter). Die drei Halte der Dattelbahn, der Platz der Dünenrutsche und der des Klangsteins
+// sind nie begehbar, nur die Türnische in der Mitte ihrer Südseite. Ringsum die Sandberge (`sandberg`, fest; seit
+// Aufgabe 2b runde Dünen, mitwachsen-sand-berg.ts). Die drei Halte der Dattelbahn, der Platz der Dünenrutsche und der des Klangsteins
 // bleiben eben und frei (`keep`). Hinter Pyramide und Sandbergen liegt die freie Stelle für das spätere Innere: Der
 // Grundriss legt dort nichts hin (Test). Lage wie der Wald: gerade hinter dem Gang oder daneben (`Gang.aside`). Der
 // Grundriss hängt nicht vom Seed ab (`sandPlan`). Alle Lagen [quer, nach Norden] relativ zur Mitte des Raums
@@ -25,6 +25,7 @@ import {
 import type { Cell } from '../../mitwachsen-cell';
 import { placeHome, type Homestead } from '../../mitwachsen-home';
 import { stegOf, straightCentre } from '../../mitwachsen-behind';
+import { bergHeights } from './mitwachsen-sand-berg';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 
 const [CX, CY] = SAND.centre;
@@ -212,8 +213,9 @@ export function placeSand(_seed: number, gang: Gang, beyond: Beyond): Place {
 
 const base = (h: number): Cell => ({ h, ground: 'sand', deco: null, region: 'sand', solid: false, biome: 'sand' });
 /**
- * Ein Feld der Sandberge am Rand: fest, hier endet die Welt (bis Aufgabe 2b ein Platzhalter; dann hohe, runde Dünen mit
- * eigener Antwort beim Dagegenlaufen)
+ * Ein Feld der Sandberge am Rand: fest, hier endet die Welt. Seit Aufgabe 2b hohe, runde Dünen (Höhe im Bild beim Bau in
+ * `Cell.note`, mitwachsen-sand-berg.ts; Bild mitwachsen-sand-berg-look.ts) mit eigener Antwort beim Dagegenlaufen: Sand
+ * rieselt (Rand-Art `duene`, mitwachsen-edge.ts)
  */
 export const SANDBERG: Cell = { ...base(SAND.floor), deco: 'sandberg', solid: true, region: 'border' };
 
@@ -258,7 +260,11 @@ export function buildSand(
     map.set(key(...p), c);
     realm.add(key(...p));
   };
-  for (const c of sandPlan().values()) put(at(c.u, c.v), cellOf(c));
+  const planAt = new Map<string, readonly [number, number]>();
+  for (const c of sandPlan().values()) {
+    put(at(c.u, c.v), cellOf(c));
+    planAt.set(key(...at(c.u, c.v)), [c.u, c.v]);
+  }
   const onSteg = steg(gang, place, passage, map, put);
   // Gang ab seiner Mitte gehört zur Wüste (dort wechselt die Tieranzeige), wie beim Wald
   for (let t = gang.depth + 1 + Math.floor((gang.end - gang.depth) / 2); t <= gang.end; t++)
@@ -271,6 +277,8 @@ export function buildSand(
     const c = map.get(k)!;
     if (c.region === 'sand' && stand(c) && !reach.has(k)) map.set(k, SANDBERG);
   }
+  // die Sandberge bekommen ihre Höhe im Bild (Aufgabe 2b): runde Dünen, die innerste Reihe zwei über dem Boden davor
+  bergHeights(map, realm, (x, y) => planAt.get(key(x, y)));
   const away = new Set(Object.values(SAND.stops).flatMap((s) => pad(s, SAND.stopPad).map((p) => key(...at(...p)))));
   const spots = [...reach].flatMap((k) => {
     const c = map.get(k)!; // nur Felder der Karte sind erreichbar

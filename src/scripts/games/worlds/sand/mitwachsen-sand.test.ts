@@ -143,8 +143,12 @@ describe('Wüstenwelt: Paket, Entwickler-Schalter und Bild', () => {
     expect(glimpse('?entwickler=sand', PACK_IDS)).toEqual({ packs: ['sand'], home: 'sand' });
   });
 
-  it('die Platzhalter der Wüste: in 2D und 3D dieselben Quader, im eigenen Feld, nie rot und nie golden', async () => {
-    const w = { cell: () => ({ h: 1, ground: 'sand', deco: null }), homes: {} } as unknown as World;
+  it('die Dinge der Wüste (Sandberge, Platzhalter): in 2D und 3D dieselben Quader, im eigenen Feld, nie rot und nie golden', async () => {
+    const w = {
+      cell: () => ({ h: 1, ground: 'sand', deco: null }),
+      realm: () => 'sand',
+      homes: {},
+    } as unknown as World;
     const at = { picked: {}, packs: {} } as never;
     const v3 = await pack.view3d!();
     expect(SAND_DECOS.sort()).toEqual(['feuerschale', 'pyramide', 'sandberg', 'sandfels']);
@@ -152,7 +156,7 @@ describe('Wüstenwelt: Paket, Entwickler-Schalter und Bild', () => {
       const c = { ...SANDBERG, deco };
       const flat = pack.view!.decos[deco]!(w, c, 4, 7, at);
       expect(flat, deco).toEqual(v3.decos[deco]!(w, c, 4, 7, at));
-      expect(flat, deco).toEqual(sandBoxes(c, 4, 7));
+      expect(flat, deco).toEqual(sandBoxes(w, c, 4, 7));
       for (const [x, y, , wd, dp, , side, top] of flat!) {
         expect(x >= 4 && x + wd <= 5 && y >= 7 && y + dp <= 8, deco).toBe(true);
         for (const col of [side, top]) {
@@ -164,7 +168,7 @@ describe('Wüstenwelt: Paket, Entwickler-Schalter und Bild', () => {
     }
   });
 
-  it('Farben der Karte: Sandberge, Pyramide, Feuerschalen und Felsen wie ihre Platzhalter oben', () => {
+  it('Farben der Karte: Sandberge, Pyramide, Feuerschalen und Felsen wie oben im Bild', () => {
     expect(SAND_MAP).toEqual({
       berg: SAND_COLORS.berg[1],
       pyramid: SAND_COLORS.pyramid[1],

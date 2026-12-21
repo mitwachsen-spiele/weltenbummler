@@ -176,7 +176,7 @@ export type Deco =
   | 'baumrutsche' // Startbrett und Rinne der Baumrutsche vom Rand der Krone (fest; `note`: Stelle längs der Bahn ab 0 oben; #168 Aufgabe C4)
   | 'rutschkissen' // Laubkissen am Fuß der Baumrutsche (flach, begehbar; #168 Aufgabe C4)
   // Wüstenwelt (#217; zeichnet nur ihr Welt-Paket, seit Aufgabe 2 Platzhalter)
-  | 'sandberg' // Sandberg am Rand der Wüste (fest; hier endet die Welt; Platzhalter bis Aufgabe 2b)
+  | 'sandberg' // Sandberg am Rand der Wüste (fest; hier endet die Welt; Höhe im Bild in `note`, runde Dünen in worlds/sand/mitwachsen-sand-berg-look.ts, Antwort `duene` in mitwachsen-edge.ts)
   | 'pyramide' // Fußfeld der Pyramide (fest; das große Modell kommt mit Aufgabe 11)
   | 'feuerschale' // Platz einer Feuerschale am Pyramiden-Vorplatz (fest; Schale und Feuer kommen mit Aufgabe 11)
   | 'sandfels' // Sandsteinfelsen der Wüste (fest; Bogen-Echo mit Aufgabe 5)
@@ -206,7 +206,7 @@ export type Cell = {
   shade?: number; // Farbfleck im Boden: −1 dunkler … +1 heller (große, weiche Flecken)
   tint?: string; // Farbe, mit der Gras und Blätter auf der Lichtung getönt sind (Stimmung der Richtung)
   story?: StoryId; // Klangstein dieser Geschichte
-  note?: number; // Tonhöhe eines Eiszapfens im Glockenspiel: 0 tief (lang) … 6 hoch (kurz); Kristallgrotte: Ton einer Säule, Teil, Höhe oder Ende des Stegs, Mitte eines Kristallfelds, Richtung einer Ader, Seite der Wand am Leuchtmoos; Wolkenwelt: welche Regenbogenbrücke (0 = A … 4 = E) auf ihrem Boden und an ihrem Schalter, Nummer eines Wolkenhaufens (0 … 2), Zahl eines Sternchens (1 … 9), Platz auf dem Trampolin (0 … 8), Ton im Sternenteich (0 … 3); Lava-Welt: Ziffer eines Geysirsteins, Stelle eines Glutbaums, Art eines Wegzeichens
+  note?: number; // Tonhöhe eines Eiszapfens im Glockenspiel: 0 tief (lang) … 6 hoch (kurz); Kristallgrotte: Ton einer Säule, Teil, Höhe oder Ende des Stegs, Mitte eines Kristallfelds, Richtung einer Ader, Seite der Wand am Leuchtmoos; Wolkenwelt: welche Regenbogenbrücke (0 = A … 4 = E) auf ihrem Boden und an ihrem Schalter, Nummer eines Wolkenhaufens (0 … 2), Zahl eines Sternchens (1 … 9), Platz auf dem Trampolin (0 … 8), Ton im Sternenteich (0 … 3); Lava-Welt: Ziffer eines Geysirsteins, Stelle eines Glutbaums, Art eines Wegzeichens; Wüstenwelt: Höhe eines Sandbergs über seinem Boden in Zehnteln eines Blocks (#217 Aufgabe 2b, worlds/sand/mitwachsen-sand-berg.ts)
   crust?: true; // Lava-Welt: Krustensaum an der Lava (begehbar, dunkle Kruste mit Glutfugen in 2D, 3D und auf der Karte, `CRUST` in mitwachsen-ground-2d.ts)
   trail?: true; // Rundweg: Lava-Welt Platte des Rundwegs um den Glutsee (#125 Aufgabe 2; helle Basaltplatten, `TRAIL`), Wald-Welt Ringweg um den Riesenbaum (#147 Aufgabe 2; Laub und Sand, `WALD_RING`); begehbar, in 2D, 3D und auf der Karte gleich (mitwachsen-ground-2d.ts)
   way?: GateId; // Weltpfad der Lichtung zu diesem Tor (Boden im Material der Welt, mitwachsen-worldpath.ts)

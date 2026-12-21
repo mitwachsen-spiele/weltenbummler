@@ -23,8 +23,9 @@ export type Particle = {
    */
   soft?: { wait: number; grow: number; full: number };
   /**
-   * Blatt, das aus dem Tannendickicht der Wald-Welt fällt (#147 Aufgabe 2): langsam und gleichmäßig, ohne Schwerkraft,
-   * pendelt dabei sacht hin und her (`sway` Punkte weit) und verblasst am Ende; flach gezeichnet, breiter als hoch
+   * Blatt, das aus dem Tannendickicht der Wald-Welt fällt (#147 Aufgabe 2), oder Sandkorn, das vom Sandberg der
+   * Wüstenwelt rieselt (#217 Aufgabe 2b): langsam und gleichmäßig, ohne Schwerkraft, pendelt dabei sacht hin und her
+   * (`sway` Punkte weit) und verblasst am Ende; flach gezeichnet, breiter als hoch
    */
   leaf?: { sway: number };
 };
@@ -208,9 +209,45 @@ export function leafFall([sx, sy]: readonly [number, number], zoom: number, stil
   });
 }
 
+/** Farben der Sandkörnchen am Sandberg der Wüstenwelt: Vanille und helles Bernstein, nie Gold */
+export const GRAIN_COLORS = ['#efdeaa', '#dcb878'] as const;
+/** So viele Körnchen rieseln je Mal (Entwurf: 3 bis 5) */
+export const GRAINS = 4;
+
+/**
+ * Ein Sandrinnsal rieselt vom Sandberg (#217 Aufgabe 2b): vom Bildschirmpunkt `top` an der Flanke bis vor die Füße
+ * (`foot`) fallen `GRAINS` Körnchen in einer schmalen Spur, eins über dem anderen, langsam und gleichmäßig (ohne
+ * Schwerkraft), kaum pendelnd; jedes verblasst, wenn es unten ankommt. Bei reduzierter Bewegung (`still`) liegen sie
+ * nur still an der Flanke und verblassen
+ */
+export function sandTrickle(
+  top: readonly [number, number],
+  foot: readonly [number, number],
+  zoom: number,
+  still: boolean,
+): Particle[] {
+  const vy = 0.75 * zoom;
+  const fall = Math.max(8 * zoom, foot[1] - top[1]);
+  return Array.from({ length: GRAINS }, (_, i): Particle => {
+    const lag = i * 7 * zoom; // jedes Körnchen etwas höher: eine Spur, die nachrieselt
+    const grain: Particle = {
+      x: top[0] + (i % 2 ? 1.5 : -1.5) * zoom,
+      y: top[1] - lag,
+      vx: 0,
+      vy,
+      life: Math.round((fall + lag) / vy),
+      color: GRAIN_COLORS[i % 2]!,
+      size: 2.5 * zoom,
+      leaf: { sway: 1.2 * zoom },
+    };
+    return still ? { ...grain, y: top[1] + (fall * i) / GRAINS, vy: 0, life: 40, still: true } : grain;
+  });
+}
+
 /**
  * Was am Rand einer Welt aufsteigt oder fällt (`edgeAnswer` in mitwachsen-edge.ts, `show`): Dampf an der Lava etwas über
- * dem Boden, zwei Blätter oben am Tannendickicht; `at(dz)` ist der Bildschirmpunkt `dz` Blöcke über dem Rand. Sonst nichts
+ * dem Boden, zwei Blätter oben am Tannendickicht, ein Sandrinnsal von der Flanke des Sandbergs (zwei Blöcke hoch) bis
+ * vor die Füße; `at(dz)` ist der Bildschirmpunkt `dz` Blöcke über dem Rand. Sonst nichts
  */
 export function edgeParticles(
   show: string | null,
@@ -219,6 +256,7 @@ export function edgeParticles(
   still: boolean,
 ): Particle[] {
   if (show === 'steam') return steamPuff(at(0.6), zoom);
+  if (show === 'sand') return sandTrickle(at(1.9), at(0.1), zoom, still);
   return show === 'leaves' ? leafFall(at(2), zoom, still) : [];
 }
 

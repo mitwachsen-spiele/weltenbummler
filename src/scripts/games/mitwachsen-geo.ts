@@ -446,7 +446,7 @@ function faceOf(fine: Fine, edge: boolean): FaceFine {
     h: 0,
     skin,
     per: fine.skin ? 1 / SKIN_PERIOD[fine.skin] : 0,
-    edge: edge ? edgeAlpha(fine.halo) : 0,
+    edge: edge && !fine.plain ? edgeAlpha(fine.halo) : 0,
   };
 }
 
