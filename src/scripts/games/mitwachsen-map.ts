@@ -105,12 +105,12 @@ const WALD_DECO: Partial<Record<Deco, string>> = {
 };
 
 /**
- * Farben der Wüstenwelt auf der Karte (#217 Aufgabe 2): Sandberge am Rand in dunklem Bernstein (oben wie im Bild,
- * `SAND_COLORS.berg`), Pyramide und Sandsteinfelsen in Sandstein, die Plätze der Feuerschalen in Stein. So sieht der Rand
+ * Farben der Wüstenwelt auf der Karte (#217 Aufgabe 2): Sandberge am Rand im dunklen Ton ihres Saums am Fuß
+ * (`SAND_COLORS.bergFuss`; der helle Hang wäre klein kaum vom Sand zu unterscheiden), Pyramide und Sandsteinfelsen in Sandstein, die Plätze der Feuerschalen in Stein. So sieht der Rand
  * nie wie Boden aus. Die Werte stehen hier, weil der Kern die Daten des Pakets nicht lädt (worlds/sand/mitwachsen-sand.test.ts
  * hält sie gleich)
  */
-export const SAND_MAP = { berg: '#895634', pyramid: '#b98a52', bowl: '#7a6a5c', rock: '#a8714a' } as const;
+export const SAND_MAP = { berg: '#7a4d27', pyramid: '#b98a52', bowl: '#7a6a5c', rock: '#a8714a' } as const;
 const SAND_DECO: Partial<Record<Deco, string>> = {
   sandberg: SAND_MAP.berg,
   pyramide: SAND_MAP.pyramid,

@@ -168,9 +168,9 @@ describe('Wüstenwelt: Paket, Entwickler-Schalter und Bild', () => {
     }
   });
 
-  it('Farben der Karte: Sandberge, Pyramide, Feuerschalen und Felsen wie oben im Bild', () => {
+  it('Farben der Karte: Pyramide, Feuerschalen und Felsen wie oben im Bild, Sandberge im Ton ihres Saums am Fuß', () => {
     expect(SAND_MAP).toEqual({
-      berg: SAND_COLORS.berg[1],
+      berg: SAND_COLORS.bergFuss[1],
       pyramid: SAND_COLORS.pyramid[1],
       bowl: SAND_COLORS.bowl[1],
       rock: SAND_COLORS.rock[1],
