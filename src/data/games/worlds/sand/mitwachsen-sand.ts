@@ -184,16 +184,20 @@ export const SAND_COLORS = {
    * 3D) und etwas nach der Höhe; warm und ein wenig tiefer als der begehbare Sand, kein Braun
    */
   bergHang: ['#c99a5e', '#d1a468', '#d6aa70', '#dcb37b', '#e2bc86', '#e8c691'] as const,
-  /** Kammlinie: ein schmaler, heller Grat auf den Kämmen, so liest man die runde Form auch von weitem */
-  kamm: '#f2ddae',
   /**
-   * Schattenseite am Fuß (Seite und Saum oben): wo ein Sandberg an ein Feld grenzt, auf dem man steht, seine Seiten und ein
-   * schmaler Saum oben an dieser Kante; mindestens 3 : 1 gegen jeden Ton des Sands, so wie 2D es zeichnet
+   * Kammlinie: ein schmaler Grat flach auf den Kämmen, nur wenig heller als der hellste Ton des Hangs; so liest man die
+   * runde Form auch von weitem
+   */
+  kamm: '#eed3a2',
+  /**
+   * Dunkler Rand am Fuß (Band unten an den Seiten, Saum oben): wo ein Sandberg an ein Feld grenzt, auf dem man steht, ein
+   * schmales Band unten an seinen Seiten und ein schmaler Saum oben an dieser Kante (die Seiten dazwischen sind Sand im
+   * Schatten); mindestens 3 : 1 gegen jeden Ton des Sands, so wie 2D und 3D es zeichnen
    */
   bergFuss: ['#a26b37', '#7a4d27'] as const,
   /**
-   * Schattenseite am Weg (Sandspur, Ringweg; Seite und Saum oben): noch dunkler, damit der Weg auch neben ihm 3 : 1 hat (der
-   * Weg ist dunkler als der Sand)
+   * Dunkler Rand am Weg (Sandspur, Ringweg; Band unten und Saum oben): noch dunkler, damit der Weg auch neben ihm 3 : 1
+   * hat (der Weg ist dunkler als der Sand)
    */
   bergPfad: ['#56371c', '#4e3118'] as const,
   /**

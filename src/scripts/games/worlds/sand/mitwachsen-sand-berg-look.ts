@@ -4,17 +4,20 @@
 // geneigte Viertel (`Ribbon`, wie die glatten Feinteile auf dem Bogen) über einem Raster von 3 × 3 Punkten je Feld, deren
 // Höhe aus den Sandbergen ringsum gemittelt ist (Mitte: das Feld, Kante: die zwei Felder an ihr, Ecke: die vier); so geht
 // der Hang ohne Stufe von Feld zu Feld (`duneSurface`). Farbe oben je Viertel nach seiner Neigung zur Sonne (links oben
-// vorn, wie in 3D) und etwas nach der Höhe (`bergHang`), auf den Kämmen eine schmale helle Kammlinie. Den Kontrast 3 : 1 zum
-// begehbaren Sand tragen die Schattenseiten am Fuß (`bergFuss`): Grenzt ein Sandberg an ein Feld, auf dem man steht, sind
-// seine Seiten dunkel und oben an dieser Kante liegt ein schmaler dunkler Saum; am Weg noch dunkler (`bergPfad`). Was vor
+// vorn, wie in 3D) und etwas nach der Höhe (`bergHang`), auf den Kämmen eine flache, etwas hellere Kammlinie, die über die
+// Felder durchläuft. Den Kontrast 3 : 1 zum begehbaren Sand trägt ein schmaler dunkler Rand am Fuß (`bergFuss`): Grenzt
+// ein Sandberg an ein Feld, auf dem man steht, liegt unten an seinen Seiten ein dunkles Band und oben an dieser Kante ein
+// schmaler dunkler Saum; die Seiten darüber sind Sand im Schatten (`bergHang`, dunkelster Ton). Am Weg noch dunkler
+// (`bergPfad`). Was vor
 // einem Feld liegt, auf dem man steht, ist Laub-artig durchscheinend (`see`): Steht die Figur hinter einer Düne, scheint
 // sie durch (2D `View2D.crowns`, 3D der Durchblick des Shaders). Auf einigen Gipfeln und Buckeln vorn weht eine kleine
-// Sandfahne (`plumeBodies`): wenige Bänder als Körper, je Stufe ein Modell im Speicher der Ansicht (Instanzen), bei
+// Sandfahne (`plumeBodies`): ein weicher Schweif aus Bändern als Körper, je Stufe ein Modell im Speicher der Ansicht, bei
 // reduzierter Bewegung und „Kamera bewegen: aus“ steht sie still. Rein (ohne DOM und Three.js), Teil des Welt-Pakets der
 // Wüste.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“, Aufgabe 2b)
 
 import type { Fine, Part } from '../../../../lib/games/front';
+import { DAY_LIGHT } from '../../../../lib/games/light';
 import type { Ribbon } from '../../../../lib/games/ribbon';
 import { hash } from '../../../../lib/games/rng';
 import { SAND, SAND_COLORS as C } from '../../../../data/games/worlds/sand/mitwachsen-sand';
@@ -45,22 +48,27 @@ export const FRONT = 6;
 
 /**
  * Maße des Hangs: so tief liegt die Säule unter dem tiefsten Punkt des Hangs (die Viertel reichen mit ihren Seiten bis
- * auf sie, nichts flimmert), so breit ist der Saum am Fuß und die Kammlinie (Felder), so hoch liegen sie über dem Hang,
- * so dick sind sie, ab welcher Höhe über dem Boden und welchem Abfall zu den Seiten ein Kamm eine Kammlinie trägt
+ * auf sie, nichts flimmert), so hoch ist das dunkle Band unten am Fuß (Blöcke), so breit ist der Saum am Fuß und die
+ * Kammlinie (Felder), so hoch liegt der Saum über dem Hang und so dick ist er; die Kammlinie liegt flach auf dem Hang
+ * (`crestLift` über ihm, `crestThin` dick); ab welcher Höhe über dem Boden und welchem Abfall zu den Seiten ein Kamm eine
+ * Kammlinie trägt
  */
 export const HANG_MASS = {
   sink: 0.05,
+  band: 0.35,
   lip: 0.22,
   ridge: 0.1,
   lift: 0.05,
   thin: 0.04,
+  crestLift: 0.01,
+  crestThin: 0.025,
   ridgeFrom: 2.5,
   ridgeDrop: 0.2,
 } as const;
 
-/** Sonne wie in 3D (`SUN_OFFSET`: links, oben, vorn), als Richtung (x, Höhe, y nach vorn) */
+/** Sonne wie in 3D (`DAY_LIGHT.sun`: links, oben, vorn), als Richtung (x, Höhe, y nach vorn) */
 const SUN = (() => {
-  const [x, up, y] = [-9, 22, 7];
+  const [x, up, y] = DAY_LIGHT.sun;
   const l = Math.hypot(x, up, y);
   return [x / l, up / l, y / l] as const;
 })();
@@ -169,7 +177,7 @@ export function duneSurface(world: BergWorld, x: number, y: number): number[] {
 }
 
 /** Höhe des Hangs an der Stelle (u, v) des Felds (0 … 1, bilinear zwischen den Punkten von `duneSurface`) */
-function heightIn(s: readonly number[], u: number, v: number): number {
+export function heightIn(s: readonly number[], u: number, v: number): number {
   const [i, j] = [Math.min(1, Math.floor(u * 2)), Math.min(1, Math.floor(v * 2))];
   const [fu, fv] = [u * 2 - i, v * 2 - j];
   const at = (a: number, b: number) => s[(j + b) * 3 + i + a]!;
@@ -186,7 +194,7 @@ export function hangTone(a: number, b: number, c: number, d: number, h: number):
   const dy = (d - a + (c - b)) / 2 / 0.5; // Anstieg nach vorn je Feld
   const l = Math.hypot(dx, 1, dy);
   const k = (-dx * SUN[0] + SUN[1] - dy * SUN[2]) / l;
-  const t = 0.55 + (k - SUN[1]) * 1.8 + 0.1 * (h - 3.5);
+  const t = 0.62 + (k - SUN[1]) * 2.3 + 0.14 * (h - 3.5);
   return Math.round(Math.max(0, Math.min(1, t)) * (C.bergHang.length - 1));
 }
 
@@ -203,9 +211,9 @@ type Field = {
   /** Hang (`duneSurface`) */
   s: number[];
   see: 'see' | undefined;
-  /** Seite und Saum oben am Fuß (`bergFuss`, am Weg `bergPfad`) */
+  /** Band unten und Saum oben am Fuß (`bergFuss`, am Weg `bergPfad`) */
   dark: readonly [string, string];
-  /** Farbe der Seiten: am Fuß dunkel, sonst Sand */
+  /** Farbe der Seiten: am Fuß Sand im Schatten, sonst Sand */
   side: string;
   /** Ist der Nachbar (dx, dy) ein Sandberg der Wüste? */
   berg: (dx: number, dy: number) => boolean;
@@ -234,17 +242,53 @@ function quarterBoxes(f: Field, low: number): Box[] {
   );
 }
 
-/** Kammlinie von links nach rechts durch die Mitte des Felds, knapp über dem Hang */
+/** Erstes Feld mit Kammlinie in der Spalte daneben (`dx` −1 links, 1 rechts): gleiche Reihe, sonst schräg dahinter, vorn */
+const nextRidge = (world: BergWorld, x: number, y: number, dx: number) =>
+  [0, -1, 1].find((dy) => ridgeOf(world, x + dx, y + dy));
+
+/**
+ * Wohin die Kammlinie bei (x, y) zur Seite `dx` weiterläuft: die Reihe (−1, 0, 1) des Nachbarn, wenn beide einander
+ * wählen (`nextRidge`), sonst undefined (dann endet sie an der Kante in der Mitte des Felds)
+ */
+export function ridgeLink(world: BergWorld, x: number, y: number, dx: -1 | 1): number | undefined {
+  const dy = nextRidge(world, x, y, dx);
+  return dy !== undefined && nextRidge(world, x + dx, y + dy, -dx) === -dy ? dy : undefined;
+}
+
+/**
+ * Mittellinie der Kammlinie im Feld (u, v je 0 … 1, von links nach rechts): von der Kante links durch die Mitte zur
+ * Kante rechts; läuft sie schräg weiter, endet sie in der Ecke, die sie mit dem Nachbarn teilt (dort trifft sie seine)
+ */
+export function ridgePath(world: BergWorld, x: number, y: number): [number, number][] {
+  const [l, r] = [ridgeLink(world, x, y, -1) ?? 0, ridgeLink(world, x, y, 1) ?? 0];
+  return [0, 0.25, 0.5, 0.75, 1].map((u) => [u, u < 0.5 ? 0.5 + (l / 2) * (1 - 2 * u) : 0.5 + (r / 2) * (2 * u - 1)]);
+}
+
+/**
+ * Höhe des Hangs an der Stelle (u, v) des Felds (x, y); v darf ein wenig in die Reihe davor oder dahinter reichen (dann
+ * der Hang dort, wenn dort ein Sandberg ist, sonst der Rand des Felds)
+ */
+export function hangAt(world: BergWorld, x: number, y: number, u: number, v: number): number {
+  const dy = Math.floor(v);
+  const own = dy === 0 || !isBerg(world.cell(x, y + dy)) || world.realm(x, y + dy) !== 'sand';
+  return own
+    ? heightIn(duneSurface(world, x, y), u, Math.max(0, Math.min(1, v)))
+    : heightIn(duneSurface(world, x, y + dy), u, v - dy);
+}
+
+/** Kammlinie längs `ridgePath`, flach auf dem Hang (die Ecken links und rechts je auf ihm) */
 function ridgeBox(f: Field): Box {
-  const { ridge, lift, thin } = HANG_MASS;
-  const pts = [0, 1, 2].flatMap((t) => {
-    const z = f.s[3 + t]! + lift - thin;
-    return [t / 2, 0, z, t / 2, ridge, z];
-  });
+  const { ridge, crestLift, crestThin } = HANG_MASS;
+  const path = ridgePath(f.world, f.x, f.y);
+  const vs = path.map(([, v]) => v);
+  const [v0, v1] = [Math.min(...vs) - ridge / 2, Math.max(...vs) + ridge / 2];
+  const pts = path.flatMap(([u, v]) =>
+    [v - ridge / 2, v + ridge / 2].flatMap((w) => [u, w - v0, hangAt(f.world, f.x, f.y, u, w) + crestLift]),
+  );
   const z0 = Math.min(...pts.filter((_, n) => n % 3 === 2));
   const rel = pts.map((v, n) => (n % 3 === 2 ? v - z0 : v));
   const z1 = Math.max(...rel.filter((_, n) => n % 3 === 2));
-  return [f.x, f.y + 0.5 - ridge / 2, z0, 1, ridge, z1 + thin, C.kamm, C.kamm, f.see, HANG, band(rel, thin)];
+  return [f.x, f.y + v0, z0, 1, v1 - v0, z1 + crestThin, C.kamm, C.kamm, f.see, HANG, band(rel, crestThin)];
 }
 
 /** Ein Streifen des Saums von (u0, v0) bis (u1, v1) im Feld (0 … 1), längs in x oder y, knapp über dem Hang */
@@ -293,8 +337,8 @@ const CORNERS = [
 
 /**
  * Quader eines Felds Sandberg bei (x, y) (ohne Zwischenspeicher): die Säule bis knapp unter den tiefsten Punkt des Hangs
- * (in 3D nur am Rand des Walls), darauf die vier Viertel des Hangs (`quarterBoxes`), Kammlinie auf einem Kamm
- * (`ridgeOf`), dunkler Saum am Fuß (`lipBoxes`)
+ * (in 3D nur am Rand des Walls), am Fuß unten ein dunkles Band (`HANG_MASS.band`) und die Säule darauf, darauf die vier
+ * Viertel des Hangs (`quarterBoxes`), Kammlinie auf einem Kamm (`ridgeOf`), dunkler Saum am Fuß (`lipBoxes`)
  */
 function build(world: BergWorld, c: Cell, x: number, y: number, view: DuneView): Box[] {
   const s = duneSurface(world, x, y);
@@ -303,14 +347,16 @@ function build(world: BergWorld, c: Cell, x: number, y: number, view: DuneView):
   const dark = byPath(world, x, y) ? C.bergPfad : C.bergFuss;
   const berg = (dx: number, dy: number) => isBerg(world.cell(x + dx, y + dy)) && world.realm(x + dx, y + dy) === 'sand';
   const see = inFront(world, x, y) ? ('see' as const) : undefined;
-  const f: Field = { world, c, x, y, s, see, dark, side: foot ? dark[0] : C.berg[0], berg };
+  const f: Field = { world, c, x, y, s, see, dark, side: foot ? C.bergHang[0] : C.berg[0], berg };
   // die Säule: in 2D überall (sie deckt den Boden ihres Felds; 2D zeichnet die Reihen nur bis zum Bildrand, der Hang
   // davor fehlt dort), in 3D nur am Rand des Walls (ein Nachbar ist kein Sandberg): innen deckt der Hang der Nachbarn
   // alles, und jede Fläche unter dem Hang kostete in 3D Füllrate (gemessen am Rand im Norden)
   const rim = !berg(-1, 0) || !berg(1, 0) || !berg(0, -1) || !berg(0, 1);
-  const column: Box = [x, y, c.h, 1, 1, low - c.h, f.side, foot ? dark[1] : C.berg[1], see, HANG];
+  const base = foot ? c.h + HANG_MASS.band : c.h;
+  const column: Box = [x, y, base, 1, 1, low - base, f.side, C.berg[1], see, HANG];
+  const belt: Box = [x, y, c.h, 1, 1, HANG_MASS.band, dark[0], dark[1], see, HANG];
   return [
-    ...(rim || view === '2d' ? [column] : []),
+    ...(rim || view === '2d' ? (foot ? [belt, column] : [column]) : []),
     ...quarterBoxes(f, low),
     ...(ridgeOf(world, x, y) ? [ridgeBox(f)] : []),
     ...(foot ? lipBoxes(f) : []),
@@ -336,40 +382,60 @@ export function duneBoxes(world: BergWorld, c: Cell, x: number, y: number, view:
 }
 
 /**
- * Sandfahnen: so viele Bänder je Fahne, Stufen der Bewegung und Takt, ab welcher Höhe ein Gipfel tief im Wall eine trägt
- * (Blöcke), ab welcher Höhe ein Buckel vorn am Wall, höchstens so viele Reihen hinter einem Feld der Wüste, auf dem man
- * steht (sonst läge sie im Querformat über dem Bildrand), so weit quer höher als jeder andere Buckel, wie weit um die
- * Figur gezeichnet, Größe der Blöcke beim Suchen der Gipfel
+ * Sandfahnen: so viele Schweife je Fahne, Stufen der Bewegung und Takt, ab welcher Höhe ein Gipfel tief im Wall eine
+ * trägt (Blöcke), ab welcher Höhe ein Buckel vorn am Wall, höchstens so viele Reihen hinter einem Feld der Wüste, auf dem
+ * man steht (sonst läge sie im Querformat über dem Bildrand), so weit quer höher als jeder andere Buckel, wie weit um die
+ * Figur gezeichnet, Größe der Blöcke beim Suchen der Gipfel; Maße eines Schweifs: Paare längs, Dicke
  */
 export const PLUME = {
-  bands: 6,
-  stages: 8,
-  stepMs: 340,
+  bands: 3,
+  stages: 16,
+  stepMs: 200,
   min: 4,
   front: 2.4,
   rows: 3,
   apart: 2,
   near: 14,
   block: 16,
+  pairs: 7,
+  thin: 0.04,
 } as const;
 
 /**
- * Teile einer Sandfahne in Stufe `stage` (0 … `PLUME.stages` − 1): schmale Bänder, die vom Gipfel schräg nach oben
- * wehen und dabei schmaler werden; höchstens knapp zwei Felder lang und anderthalb Blöcke hoch. Gezeichnet als Schleier
- * (`RideBody.sheer` mit `veil`, 2D und 3D gleich): durchscheinend, kein fester Körper
+ * Teile einer Sandfahne in Stufe `stage` (0 … `PLUME.stages` − 1): drei weiche Schweife, die einander überlappen und vom
+ * Gipfel flach steigend mit dem Wind wehen, je ein glattes Stück (`Ribbon`), vorn breit und zur Spitze spitz zulaufend
+ * und zur Kamera geneigt (unten Ocker, darüber heller Sand). Eine sanfte Welle läuft in kleinen Stufen an ihnen entlang (kein Sprung); höchstens
+ * knapp zwei Felder lang und anderthalb Blöcke hoch. Gezeichnet als Schleier (`RideBody.sheer` mit `veil`, 2D und 3D
+ * gleich): durchscheinend, kein fester Körper
  */
 export function plumeParts(stage: number): Part[] {
-  const drift = stage / PLUME.stages;
-  return Array.from({ length: PLUME.bands }, (_, i): Part => {
-    const k = (i / PLUME.bands + drift) % 1;
+  const phase = (2 * Math.PI * stage) / PLUME.stages;
+  return Array.from({ length: PLUME.bands }, (_, j): Part => {
+    const [len, wide, z0] = [1.5 - j * 0.2, 0.44 - j * 0.08, 0.15 + j * 0.1];
+    const pts = Array.from({ length: PLUME.pairs }, (_, n) => {
+      const t = n / (PLUME.pairs - 1);
+      const wave = Math.sin(phase + t * 3 + j * 2) * t;
+      const [f, r, z] = [-0.2 + t * len, (j - 1) * 0.1 + 0.12 * wave, z0 + t * 0.7 + 0.05 * wave];
+      const half = (wide / 2) * (1 - t) ** 0.8;
+      // zur Kamera (rechts, Süden) geneigt: so sieht man die Fläche des Schweifs, nicht nur seine Kante
+      return [f, r - half, z + half * 0.6, f, r + half, z - half * 0.6];
+    }).flat();
+    const lo = [0, 1, 2].map((k) => Math.min(...pts.filter((_, i) => i % 3 === k)));
+    const hi = [0, 1, 2].map((k) => Math.max(...pts.filter((_, i) => i % 3 === k)));
+    const rel = pts.map((v, i) => v - lo[i % 3]!);
+    const tone = C.fahne[j ? 1 : 0];
     return [
-      k * 1.5 - 0.3,
-      ((i % 3) - 1) * 0.1 - 0.05,
-      0.2 + k * 1.15 + (i % 2) * 0.06,
-      0.65 - k * 0.3,
-      0.1,
-      0.08,
-      C.fahne[i % 2]!,
+      lo[0]!,
+      lo[1]!,
+      lo[2]!,
+      hi[0]! - lo[0]!,
+      hi[1]! - lo[1]!,
+      hi[2]! - lo[2]! + PLUME.thin,
+      tone,
+      tone,
+      undefined,
+      undefined,
+      { pts: rel, h: PLUME.thin },
     ];
   });
 }
@@ -409,7 +475,8 @@ function deepPeak(world: BergWorld, x: number, y: number): boolean {
 
 /**
  * Ist der Sandberg bei (x, y) ein Buckel vorn am Wall mit Fahne: ein Kandidat (`bumpCandidate`), höher als jeder andere
- * bis `PLUME.apart` Felder quer und zwei Reihen nach vorn und hinten, und kein Gipfel tief im Wall in 3 Feldern?
+ * bis `PLUME.apart` Felder quer und zwei Reihen nach vorn und hinten? Ein Gipfel tief im Wall in 3 Feldern lässt ihm die
+ * Fahne (`plumeAt`): Dessen Fahne läge im Querformat über dem Bildrand
  */
 function frontBump(world: BergWorld, x: number, y: number): boolean {
   if (!bumpCandidate(world, x, y)) return false;
@@ -420,16 +487,22 @@ function frontBump(world: BergWorld, x: number, y: number): boolean {
       const t = topOf(world.cell(x + dx, y + dy))!;
       if (t > top || (t === top && (dy < 0 || (!dy && dx < 0)))) return false;
     }
-  for (let dy = -3; dy <= 3; dy++)
-    for (let dx = -3; dx <= 3; dx++) if (Math.hypot(dx, dy) <= 3 && deepPeak(world, x + dx, y + dy)) return false;
   return true;
 }
 
+/** Liegt höchstens 3 Felder um (x, y) ein Buckel vorn am Wall mit Fahne (`frontBump`)? */
+function bumpNear(world: BergWorld, x: number, y: number): boolean {
+  for (let dy = -3; dy <= 3; dy++)
+    for (let dx = -3; dx <= 3; dx++) if (Math.hypot(dx, dy) <= 3 && frontBump(world, x + dx, y + dy)) return true;
+  return false;
+}
+
 /**
- * Trägt der Sandberg bei (x, y) eine Fahne: ein Gipfel tief im Wall (zu sehen an den Seitenwänden und im Hochformat)
- * oder ein Buckel vorn am Wall (zu sehen im Querformat vor den Sandbergen im Norden)?
+ * Trägt der Sandberg bei (x, y) eine Fahne: ein Buckel vorn am Wall (zu sehen im Querformat vor den Sandbergen) oder
+ * ein Gipfel tief im Wall ohne solchen Buckel in 3 Feldern (zu sehen an den Seitenwänden und im Hochformat)?
  */
-const plumeAt = (world: BergWorld, x: number, y: number) => deepPeak(world, x, y) || frontBump(world, x, y);
+const plumeAt = (world: BergWorld, x: number, y: number) =>
+  frontBump(world, x, y) || (deepPeak(world, x, y) && !bumpNear(world, x, y));
 
 /** Gipfel mit Fahne im Block (bx, by) (je `PLUME.block` Felder), je Welt einmal gesucht */
 export function plumePeaks(world: BergWorld, bx: number, by: number): readonly (readonly [number, number])[] {
