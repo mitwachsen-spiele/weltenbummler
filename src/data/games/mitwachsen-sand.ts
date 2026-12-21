@@ -26,4 +26,5 @@ export const SAND_REGION = {
   // misst und prüft Aufgabe 2
   asideFrom: 4,
   yields: true, // frühere Welten rücken ihretwegen nicht, sie weicht auch der Wald-Welt aus (wie der Wald, Aufgabe 0)
+  wayClear: true, // ihr Steg samt Abstand bleibt fern der früheren Welten, auch gerade hinter dem Gang (Aufgabe 2)
 } as const;

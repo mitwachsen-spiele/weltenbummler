@@ -5,10 +5,11 @@
 // Aufgabe 0, docs/games/wuestenwelt.md). Ändert eine Aufgabe von #217 ihn ohne Schalter, ist das ein Fehler, keine neue
 // Zahl. Mit dem Schalter liegen Eis-, Wolken-, Lava- und Wald-Welt, wo sie ohne die Wüste liegen (`Region.yields`), und
 // nichts anderes liegt im Platz der Wüste; die freie Stelle für das Innere der Pyramide liegt ganz in ihrem Land und
-// bleibt Feld für Feld wie ohne Pakete. Die drei Seeds ohne Platz (140, 320, 628) stehen als `it.fails` da, bis
-// Aufgabe 2 sie löst. Entschieden vom Vater am 20.12.2026 (#217): Die Wüste wird nicht kleiner, die freie Stelle für
-// das Innere bleibt (Platz 51 × 95), und die Grotte darf in 367 und 640 so weit rücken.
-// Plan: docs/games/wuestenwelt.md (Aufgabe 0)
+// bleibt Feld für Feld wie ohne Pakete. Die drei Seeds, die in Aufgabe 0 keinen Platz fanden (140, 320, 628), sind
+// seit Aufgabe 2 gelöst (`Region.wayClear`): Dort liegt die Wüste neben ihrem Gang mit schmalem Steg, kein Feld einer
+// früheren Welt in ihrem Land. Entschieden vom Vater am 20.12.2026 (#217): Die Wüste wird nicht kleiner, die freie
+// Stelle für das Innere bleibt (Platz 51 × 95), und die Grotte darf in 367 und 640 so weit rücken.
+// Plan: docs/games/wuestenwelt.md (Aufgaben 0 und 2)
 import { afterEach, describe, expect, it } from 'vitest';
 import { GATES, REGIONS, animalId, roomOf, type GateId, type Point, type Region } from '../../data/games/mitwachsen';
 import {
@@ -230,20 +231,20 @@ describe('mit dem Blick hinein: Platz der Wüste samt freier Stelle für das Inn
 });
 
 /**
- * Bekannte Fälle ohne Platz (Messung in Aufgabe 0, docs/games/wuestenwelt.md „Fälle ohne Platz“): Mit dem Schalter
- * findet die Wüste in 140, 320 und 628 weder gerade hinter noch neben ihrem Gang einen freien Platz; ihr gerader Weg
- * (die Verlängerung des Gangs) führt in 140 und 320 durch das Land der Eis-Welt, in 628 berührt ihr Abstand Eis-Welt und
- * Tannendickicht. Eingeschaltet änderte das eine Welt, die das Kind kennt. Darum `it.fails`: Aufgabe 2 sucht dort eine
- * Lage, deren Weg frei bleibt, und macht daraus ein gewöhnliches `it` (Pflicht in Aufgabe 2, Plan). Vor dem Freischalten
- * (Aufgabe 14) muss es grün sein
+ * Fälle ohne Platz aus Aufgabe 0 (docs/games/wuestenwelt.md „Fälle ohne Platz“): Dort fand die Wüste weder gerade hinter
+ * noch neben ihrem Gang einen freien Platz; ihr gerader Weg (die Verlängerung des Gangs) führte in 140 und 320 durch das
+ * Land der Eis-Welt, in 628 berührte ihr Abstand Eis-Welt und Tannendickicht. Seit Aufgabe 2 (`Region.wayClear`,
+ * `asideOf`): Ist schon der gerade Weg belegt, sucht sie neben dem Gang weiter, und ihr Steg darf schmal sein (nur Boden
+ * und Wulst fern der anderen Welten, `Aside.narrow`). Bis Aufgabe 2 stand hier `it.fails`
  */
-describe('mit dem Blick hinein: Fälle ohne Platz (offen für Aufgabe 2)', () => {
-  it.fails.each([140, 320, 628])(
-    'Seed %i: kein Feld einer früheren Welt liegt im Land der Wüste oder ändert sich',
+describe('mit dem Blick hinein: Fälle ohne Platz aus Aufgabe 0 (gelöst in Aufgabe 2)', () => {
+  it.each([140, 320, 628])(
+    'Seed %i: kein Feld einer früheren Welt liegt im Land der Wüste oder ändert sich; die Wüste liegt neben dem Gang',
     (seed) => {
       const off = createWorld(seed, CHILD, BUILT);
       tryLive('sand');
       const on = createWorld(seed, CHILD, BUILT);
+      expect(sandFrame(seed).gang.aside).toMatchObject({ clear: true, narrow: true });
       const earlier = new Set<string>(['eis', 'wolken', 'lava', 'wald']);
       const bad: string[] = [];
       for (const [x, y] of sandFields(on)) {
