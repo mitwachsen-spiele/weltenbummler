@@ -1,0 +1,363 @@
+// Wüstenwelt „Sandwelt“ hinter dem Sandtor (Gegend 'sand') – rein und deterministisch: Derselbe Seed ergibt dieselbe
+// Welt. Grundriss (Aufgabe 2 des Plans docs/games/wuestenwelt.md, #217): Vom Ende des Gangs führt eine Sandspur zwischen
+// Sandbergen in die Wüste. Gleich links die kleine Oase mit dem Zeltbett und dem Wasserloch, um die Mitte der Ringweg,
+// an ihm die Orte (Spurenfeld, Klangkrüge und Sandburg-Platz innen; Kakteengarten, singende Düne, Sandsteinfelsen und
+// die große Düne mit der Rutsche außen), Dünen eine Stufe höher. Im Norden gegenüber dem Tor der Pyramiden-Vorplatz mit
+// den Plätzen der sechs Feuerschalen und dahinter die Pyramide, 24 × 24 Felder, halb in den Sandbergen: Ihre Felder
+// sind nie begehbar, nur die Türnische in der Mitte ihrer Südseite. Ringsum die Sandberge (`sandberg`, fest; bis
+// Aufgabe 2b ein Platzhalter). Die drei Halte der Dattelbahn, der Platz der Dünenrutsche und der des Klangsteins
+// bleiben eben und frei (`keep`). Hinter Pyramide und Sandbergen liegt die freie Stelle für das spätere Innere: Der
+// Grundriss legt dort nichts hin (Test). Lage wie der Wald: gerade hinter dem Gang oder daneben (`Gang.aside`). Der
+// Grundriss hängt nicht vom Seed ab (`sandPlan`). Alle Lagen [quer, nach Norden] relativ zur Mitte des Raums
+// (`SAND_ROOM`), wie in src/data/games/worlds/sand/mitwachsen-sand.ts. Teil des Welt-Pakets der Wüste (index.ts).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
+
+import type { Point } from '../../../../data/games/mitwachsen';
+import {
+  SAND,
+  SAND_ROOM,
+  inBlock,
+  inDesert,
+  pyramidBlock,
+  type SandPlace,
+  type Spot,
+} from '../../../../data/games/worlds/sand/mitwachsen-sand';
+import type { Cell } from '../../mitwachsen-cell';
+import { placeHome, type Homestead } from '../../mitwachsen-home';
+import { stegOf, straightCentre } from '../../mitwachsen-behind';
+import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
+
+const [CX, CY] = SAND.centre;
+const { rx, ry } = SAND.shape;
+const NEIGHBOURS = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+const AROUND = [...NEIGHBOURS, [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
+const key = (x: number, y: number) => `${x},${y}`;
+
+/**
+ * Art eines Felds im Grundriss: Sand, Weg (Ringweg und Sandspur), Düne (eine Stufe höher, begehbar), Wasser (das
+ * Wasserloch), Pflaster (Pyramiden-Vorplatz und Türnische, begehbar), Pyramide (fest), Feuerschale (fest, Platzhalter
+ * bis Aufgabe 11), Sandsteinfelsen (fest), Sandberg am Rand (fest)
+ */
+export type PlanKind = 'floor' | 'path' | 'dune' | 'water' | 'plaza' | 'pyramid' | 'bowl' | 'rock' | 'rim';
+/**
+ * Ein Feld des Grundrisses [quer, nach Norden]: Art, Höhe; `place` der Ort, in dem es liegt; `keep`: bleibt eben und
+ * frei (Zuhause, Halte der Dattelbahn, Rutsche, Weg zur Tür, Klangstein); `door`: Feld der Türnische
+ */
+export type PlanCell = { u: number; v: number; kind: PlanKind; h: number; place?: SandPlace; keep?: true; door?: true };
+
+/**
+ * Liegt [quer, nach Norden] in der Fläche der Wüste (ohne Sandberge und Pyramide)? Ellipse, hinten die Ecken
+ * abgeschnitten (`SAND.corner`)
+ */
+export const inShape = (u: number, v: number) =>
+  ((u - CX) / rx) ** 2 + ((v - CY) / ry) ** 2 < 1 &&
+  Math.abs(u - CX) + v - CY <= SAND.corner &&
+  !inBlock(pyramidBlock(), u, v);
+
+/** Abstand eines Punkts von der Strecke a–b */
+function segDist(u: number, v: number, a: Spot, b: Spot): number {
+  const [du, dv] = [b[0] - a[0], b[1] - a[1]];
+  const t = Math.max(0, Math.min(1, ((u - a[0]) * du + (v - a[1]) * dv) / (du * du + dv * dv || 1)));
+  return Math.hypot(u - a[0] - t * du, v - a[1] - t * dv);
+}
+
+/** Liegt [quer, nach Norden] auf dem Ringweg? */
+export function ringAt(u: number, v: number): boolean {
+  const { at, rx: a, ry: b, wide } = SAND.ring;
+  const [du, dv] = [u - at[0], v - at[1]];
+  const r = Math.hypot(du / a, dv / b);
+  if (r === 0) return false;
+  // Abstand zur Ellipse längs des Strahls von der Mitte, in Feldern
+  return Math.abs(Math.hypot(du, dv) * (1 - 1 / r)) <= wide / 2;
+}
+
+/** Ist [quer, nach Norden] Weg: Ringweg oder Sandspur von der Mündung? */
+export const pathAt = (u: number, v: number) =>
+  ringAt(u, v) || segDist(u, v, SAND.arrival.from, SAND.arrival.to) <= SAND.arrival.wide / 2;
+
+/** Ist [quer, nach Norden] das Wasserloch der Oase? */
+export const waterAt = (u: number, v: number) => Math.hypot(u - SAND.water.at[0], v - SAND.water.at[1]) < SAND.water.r;
+
+/** Liegt [quer, nach Norden] auf einer Düne (eine Stufe höher) oder dem Kamm der singenden Düne? */
+export function duneAt(u: number, v: number): boolean {
+  const { ridge } = SAND;
+  if (segDist(u, v, ridge.from, ridge.to) <= ridge.half) return true;
+  return SAND.dunes.some((d) => ((u - d.at[0]) / d.rx) ** 2 + ((v - d.at[1]) / d.ry) ** 2 < 1);
+}
+
+/** Ort an [quer, nach Norden] (der erste, in dessen Kreis es liegt) */
+export function placeAt(u: number, v: number): SandPlace | undefined {
+  return (Object.entries(SAND.places) as [SandPlace, { at: Spot; r: number }][]).find(
+    ([, p]) => Math.hypot(u - p.at[0], v - p.at[1]) < p.r,
+  )?.[0];
+}
+
+/** Die Felder der Türnische der Pyramide (in der Mitte ihrer Südseite, `SAND.door`) */
+export function doorSpots(): Spot[] {
+  const { x0, x1, depth } = SAND.door;
+  const y0 = pyramidBlock().y0;
+  const out: Spot[] = [];
+  for (let v = y0; v < y0 + depth; v++) for (let u = x0; u <= x1; u++) out.push([u, v]);
+  return out;
+}
+
+/** Die Plätze der sechs Feuerschalen: zwei an der Tür, vier am Weg */
+export const bowlSpots = (): Spot[] => [...SAND.bowls.door, ...SAND.bowls.way];
+
+/** Felder eines freien Platzes: Mitte `at`, `r` Felder ringsum (Schachbrett) */
+const pad = (at: Spot, r: number): Spot[] =>
+  Array.from({ length: (2 * r + 1) ** 2 }, (_, i) => [
+    at[0] - r + (i % (2 * r + 1)),
+    at[1] - r + Math.floor(i / (2 * r + 1)),
+  ]);
+
+/** Felder der Linie von `a` bis `b` (je Reihe das nächste Feld) */
+function line(a: Spot, b: Spot): Spot[] {
+  const n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+  return Array.from({ length: n + 1 }, (_, i): Spot => [
+    Math.round(a[0] + ((b[0] - a[0]) * i) / (n || 1)),
+    Math.round(a[1] + ((b[1] - a[1]) * i) / (n || 1)),
+  ]);
+}
+
+/** Feld des Grundrisses vor den Dingen: Rand, Pyramide, Wasser, Vorplatz, Weg, Düne oder Sand */
+function baseCell(u: number, v: number): PlanCell {
+  const { floor } = SAND;
+  if (inBlock(pyramidBlock(), u, v)) return { u, v, kind: 'pyramid', h: floor };
+  if (!inShape(u, v)) return { u, v, kind: 'rim', h: floor };
+  const place = placeAt(u, v);
+  const at = { u, v, ...(place && { place }) };
+  if (waterAt(u, v)) return { ...at, kind: 'water', h: 0 };
+  if (inBlock(SAND.forecourt, u, v)) return { ...at, kind: 'plaza', h: floor };
+  if (pathAt(u, v)) return { ...at, kind: 'path', h: floor };
+  if (duneAt(u, v)) return { ...at, kind: 'dune', h: floor + 1 };
+  return { ...at, kind: 'floor', h: floor };
+}
+
+let plan: Map<string, PlanCell> | undefined;
+/**
+ * Der Grundriss der Wüste [quer, nach Norden] als "u,v" (einmal gerechnet, hängt nicht vom Seed ab): Sand, Dünen,
+ * Ringweg und Sandspur, Wasserloch, Pyramiden-Vorplatz mit den Plätzen der Feuerschalen, Pyramide mit Türnische,
+ * Sandsteinfelsen, Sandberge ringsum. Das Zuhause und der Weg vom Gang kommen erst beim Bau dazu (ihr Platz bleibt
+ * hier frei: `keep`)
+ */
+export function sandPlan(): ReadonlyMap<string, PlanCell> {
+  if (plan) return plan;
+  const out = new Map<string, PlanCell>();
+  const { rim, centre, shape, north } = SAND;
+  // alles, was zur Wüste samt Sandbergen gehört (`inDesert`), im Rechteck um Fläche und Pyramide samt Sandbergen
+  const [u0, u1] = [centre[0] - shape.rx - rim.side, centre[0] + shape.rx + rim.side];
+  const [v0, v1] = [centre[1] - shape.ry - rim.south, centre[1] + shape.ry + rim.north + north];
+  for (let v = v0; v <= v1; v++) for (let u = u0; u <= u1; u++) if (inDesert(u, v)) out.set(key(u, v), baseCell(u, v));
+  const set = (p: Spot, kind: PlanKind, more: Partial<PlanCell> = {}) => {
+    const c = out.get(key(...p));
+    if (c) Object.assign(c, { kind, h: SAND.floor }, more);
+  };
+  for (const p of doorSpots()) set(p, 'plaza', { door: true });
+  for (const p of bowlSpots()) set(p, 'bowl');
+  for (const p of SAND.rocks) set(p, 'rock');
+  // was eben und frei bleibt: Zuhause, die Halte der Dattelbahn, die Linie der Rutsche, der Weg zur Tür, der Klangstein
+  const keep = (p: Spot) => {
+    const c = out.get(key(...p));
+    if (c && (c.kind === 'floor' || c.kind === 'path' || c.kind === 'plaza' || c.kind === 'dune')) c.keep = true;
+  };
+  for (const c of out.values()) if (Math.hypot(c.u - SAND.bed[0], c.v - SAND.bed[1]) <= SAND.home) keep([c.u, c.v]);
+  for (const s of Object.values(SAND.stops)) pad(s, SAND.stopPad).forEach(keep);
+  line(SAND.slide.from, SAND.slide.to).forEach(keep);
+  const { forecourt, bowls } = SAND;
+  for (let v = forecourt.y0; v <= forecourt.y1; v++) for (let u = bowls.walk.x0; u <= bowls.walk.x1; u++) keep([u, v]);
+  keep(SAND.gateStone);
+  // schmale Spitzen zwischen Pyramide und abgeschnittener Ecke werden Sandberg: keine Sackgasse, in der man umkehren muss
+  for (let more = true; more;) {
+    more = false;
+    for (const c of out.values())
+      if (
+        c.kind === 'floor' &&
+        !c.keep &&
+        NEIGHBOURS.filter(([du, dv]) => walkable(out.get(key(c.u + du, c.v + dv)))).length < 2
+      ) {
+        Object.assign(c, { kind: 'rim' });
+        more = true;
+      }
+  }
+  plan = out;
+  return out;
+}
+
+const WALK = new Set<PlanKind>(['floor', 'path', 'dune', 'plaza']);
+/** Ist ein Feld des Grundrisses begehbar (Sand, Weg, Düne, Pflaster samt Türnische)? */
+export const walkable = (c: PlanCell | undefined): c is PlanCell => !!c && WALK.has(c.kind);
+
+/**
+ * Lage der Wüste: Mitte des Raums (t im Raster des Gangs), quer versetzt um `side` (sonst 0), Reihe der Ecke ihres
+ * Wegs vom Gang (`turn`) und die Abbildung [quer, nach Norden] → Feld
+ */
+type Place = KesselPlace & { centre: number; side: number; turn: number; at: (across: number, out: number) => Point };
+
+/**
+ * Wo die Wüste liegt: Zeltbett und alle Felder samt Sandbergen (ohne sie zu bauen); hängt nicht vom Seed ab. Gerade
+ * hinter dem Gang oder, wenn der Kern sie gerückt hat (`Gang.aside`, wie der Wald), neben ihm
+ */
+export function placeSand(_seed: number, gang: Gang, beyond: Beyond): Place {
+  const { centre, side, turn } = gang.aside ?? { centre: straightCentre(gang, beyond, SAND_ROOM), side: 0, turn: 0 };
+  const at = (u: number, v: number) => gang.at(side + u, centre + v);
+  const cells = [...sandPlan().values()].map((c) => at(c.u, c.v));
+  return { bed: at(...SAND.bed), cells, centre, side, turn, at };
+}
+
+const base = (h: number): Cell => ({ h, ground: 'sand', deco: null, region: 'sand', solid: false, biome: 'sand' });
+/**
+ * Ein Feld der Sandberge am Rand: fest, hier endet die Welt (bis Aufgabe 2b ein Platzhalter; dann hohe, runde Dünen mit
+ * eigener Antwort beim Dagegenlaufen)
+ */
+export const SANDBERG: Cell = { ...base(SAND.floor), deco: 'sandberg', solid: true, region: 'border' };
+
+/** Ein Feld der Wüste aus dem Grundriss */
+export function cellOf(c: PlanCell): Cell {
+  switch (c.kind) {
+    case 'rim':
+      return SANDBERG;
+    case 'water':
+      return { ...base(0), ground: 'water' };
+    case 'path':
+      return { ...base(c.h), ground: 'path' };
+    case 'plaza':
+      return { ...base(c.h), ground: 'stone' };
+    case 'pyramid': // Fußfelder der Pyramide (Stufe 1): nie begehbar; das große Modell kommt mit Aufgabe 11
+      return { ...base(c.h), ground: 'stone', deco: 'pyramide', solid: true };
+    case 'bowl': // Platz einer Feuerschale (Aufgabe 11), nie begehbar
+      return { ...base(c.h), ground: 'stone', deco: 'feuerschale', solid: true };
+    case 'rock':
+      return { ...base(c.h), deco: 'sandfels', solid: true };
+    default:
+      return base(c.h); // Sand und Dünen
+  }
+}
+
+/**
+ * Die Wüste in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Sandspur vom Gang bis
+ * in die Wüste, Zuhause in der Oase (bis Aufgabe 3 nur Bett, Wiese, Futter- und Wassertrog). Liefert Bett, Felder
+ * (`realm`), Wohnplätze und den Platz des Klangsteins des Tors; noch ohne Tiere (Aufgabe 4) und ohne Portal
+ */
+export function buildSand(
+  seed: number,
+  gang: Gang,
+  beyond: Beyond,
+  passage: (x: number, y: number) => Cell,
+  map: Map<string, Cell>,
+): Kessel {
+  const place = placeSand(seed, gang, beyond);
+  const { at, bed } = place;
+  const realm = new Set<string>();
+  const put = (p: Point, c: Cell) => {
+    map.set(key(...p), c);
+    realm.add(key(...p));
+  };
+  for (const c of sandPlan().values()) put(at(c.u, c.v), cellOf(c));
+  const onSteg = steg(gang, place, passage, map, put);
+  // Gang ab seiner Mitte gehört zur Wüste (dort wechselt die Tieranzeige), wie beim Wald
+  for (let t = gang.depth + 1 + Math.floor((gang.end - gang.depth) / 2); t <= gang.end; t++)
+    for (let u = -gang.half - gang.wall; u <= gang.half + gang.wall; u++) realm.add(key(...gang.at(u, t)));
+  const home = placeHome('sand', bed);
+  homeGround(home, map, onSteg, put);
+  const reach = reachOf(home.wake, map);
+  // was man nicht erreicht, wird Sandberg: keine Ecke, die man sieht, aber nie betritt
+  for (const k of realm) {
+    const c = map.get(k)!;
+    if (c.region === 'sand' && stand(c) && !reach.has(k)) map.set(k, SANDBERG);
+  }
+  const away = new Set(Object.values(SAND.stops).flatMap((s) => pad(s, SAND.stopPad).map((p) => key(...at(...p)))));
+  const spots = [...reach].flatMap((k) => {
+    const c = map.get(k)!; // nur Felder der Karte sind erreichbar
+    const [x, y] = k.split(',').map(Number) as [number, number];
+    const ok = c.region === 'sand' && !c.garden && !c.deco && !onSteg.has(k) && !away.has(k);
+    return ok ? [[x, y] as Point] : [];
+  });
+  return { bed, realm, spots, spawns: new Map(), stone: at(...SAND.gateStone) };
+}
+
+/**
+ * Sandspur vom Ende des Gangs bis in die Wüste: Weg, daneben Sandberge; gehört zur Wüste. Gerade oder, wenn die Wüste
+ * neben dem Gang liegt, mit einer Ecke (`stegOf`): Sandberge dann ringsum, auch schräg, wo kein Fels steht. Liefert
+ * ihre Felder und die des Gangs als "x,y" (dort wohnt kein Tier)
+ */
+function steg(
+  gang: Gang,
+  place: Place,
+  passage: (x: number, y: number) => Cell,
+  map: ReadonlyMap<string, Cell>,
+  put: (p: Point, c: Cell) => void,
+): Set<string> {
+  const mouth = place.centre + CY - ry; // Reihe vor der ersten Reihe der Fläche: Bis hierher reicht der Weg
+  const cells = stegOf(gang, place, mouth);
+  const on = new Set(cells.map(([u, t]) => key(u, t)));
+  for (const [u, t] of cells) {
+    const p = gang.at(u, t);
+    put(p, { ...passage(...p), ground: 'path', deco: null, region: 'sand', biome: 'sand' });
+  }
+  // Sandberge ringsum, auch schräg; neben dem Ende des Gangs nur, wo der Felsring schon endet; die Wüste bleibt
+  const wall = (u: number, t: number) =>
+    t > gang.end || (Math.abs(u) > gang.half + gang.wall && !map.has(key(...gang.at(u, t))));
+  for (const [u, t] of cells)
+    for (const [du, dt] of AROUND) {
+      const [nu, nt] = [u + du, t + dt];
+      const here = map.get(key(...gang.at(nu, nt)));
+      const floor = here?.region === 'sand' && here.deco !== 'sandberg';
+      if (!on.has(key(nu, nt)) && !floor && wall(nu, nt)) put(gang.at(nu, nt), SANDBERG);
+    }
+  const out = new Set<string>();
+  for (const [u, t] of cells) out.add(key(...gang.at(u, t)));
+  for (let t = gang.depth; t <= gang.end; t++)
+    for (let u = -gang.half; u <= gang.half; u++) out.add(key(...gang.at(u, t)));
+  return out;
+}
+
+/**
+ * Zuhause in der Oase, Platzhalter bis Aufgabe 3 (Zelt, Brunnen, Datteln und Kaktusfeigen kommen dann): eine Wiese aus
+ * Sand um das Bett, Futtertrog und Wassertrog aus Holz wie auf der Lichtung. Die Wiese liegt nur auf der Fläche: Sandberge
+ * und die Sandspur vom Gang bleiben, wie sie sind
+ */
+function homeGround(
+  h: Homestead,
+  map: ReadonlyMap<string, Cell>,
+  steg: ReadonlySet<string>,
+  put: (p: Point, c: Cell) => void,
+) {
+  const [bx, by] = h.bed;
+  const meadow = (): Cell => ({ ...base(SAND.floor), garden: true });
+  for (let dy = -h.meadow; dy <= h.meadow; dy++)
+    for (let dx = -h.meadow; dx <= h.meadow; dx++) {
+      const k = key(bx + dx, by + dy);
+      if (Math.hypot(dx, dy) <= h.meadow + 0.5 && map.get(k)?.deco !== 'sandberg' && !steg.has(k))
+        put([bx + dx, by + dy], meadow());
+    }
+  put(h.bed, { ...base(SAND.floor), deco: 'bed', solid: true });
+  put(h.food, { ...meadow(), deco: 'trough', solid: true });
+  put(h.water, { ...meadow(), deco: 'watertrough', solid: true });
+}
+
+const stand = (c: Cell | undefined) => !!c && !c.solid && !c.gate && c.ground !== 'water';
+
+/** Felder, die vom Bett aus zu Fuß erreichbar sind (eine Stufe hinauf, herunter immer), als "x,y" */
+export function reachOf(wake: readonly Point[], map: ReadonlyMap<string, Cell>): Set<string> {
+  const seen = new Set<string>();
+  const queue = wake.filter(([x, y]) => stand(map.get(key(x, y))));
+  for (const [x, y] of queue) seen.add(key(x, y));
+  for (let i = 0; i < queue.length; i++) {
+    const [x, y] = queue[i]!;
+    const c = map.get(key(x, y))!; // nur Felder, auf denen man steht, kommen in die Liste
+    for (const [dx, dy] of NEIGHBOURS) {
+      const k = key(x + dx, y + dy);
+      const n = map.get(k);
+      if (seen.has(k) || !stand(n) || n!.h - c.h > 1) continue;
+      seen.add(k);
+      queue.push([x + dx, y + dy]);
+    }
+  }
+  return seen;
+}

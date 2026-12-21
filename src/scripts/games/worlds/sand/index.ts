@@ -1,8 +1,9 @@
 // Welt-Paket der Wüstenwelt „Sandwelt“: einziger Einstieg (`import('./worlds/sand')`). Alles, was nur die Wüste braucht,
-// kommt von hier. Aufgabe 0 des Plans docs/games/wuestenwelt.md (Schalter, Raum und Messung, #217): noch ohne eigene
-// Welt (Grundriss ab Aufgabe 2; bis dahin steht hinter dem Sandtor, was ohne Paket dort steht), nur die Paketzeile im
+// kommt von hier. Aufgabe 0 des Plans docs/games/wuestenwelt.md (Schalter, Raum und Messung, #217): die Paketzeile im
 // Bundle-Gate und die Bildraten-Probe der Sandfahnen und der Sturmglocke (mitwachsen-sand-probe.ts, nur mit
-// `?entwickler=sand&probe=…`). Hinter dem Schalter `SAND_LIVE` (src/data/games/mitwachsen-live.ts): Solange er aus ist,
+// `?entwickler=sand&probe=…`). Aufgabe 2 (Grundriss): Lage hinter dem Sandtor, Sandspur vom Gang, die Wüste mit Oase,
+// Ringweg, Dünen, Orten, Pyramiden-Vorplatz und Pyramide (Fußfelder fest, Türnische frei), Sandberge als Rand und das
+// Zeltbett als Platzhalter des Zuhauses (mitwachsen-sand.ts) samt Platzhaltern im Bild (view-2d.ts). Hinter dem Schalter `SAND_LIVE` (src/data/games/mitwachsen-live.ts): Solange er aus ist,
 // holt das Spiel dieses Paket nie von selbst (das Sandtor hat keinen Schlüssel); nur der Entwickler-Schalter holt es
 // (`/?entwickler=sand`, mitwachsen-dev.ts). Nichts außerhalb dieses Ordners importiert statisch von hier (geprüft durch
 // `npm run arch`): im Build `_astro/welt-sand.<hash>.js` (Name aus astro.config.mjs), gemessen mit eigener Grenze
@@ -19,10 +20,13 @@ import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
 import { probeOf } from './mitwachsen-sand-probe';
 import { viewWith } from './view-2d';
+import { buildSand, placeSand } from './mitwachsen-sand';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
   id: 'sand',
   gate: 'sand',
+  build: buildSand,
+  place: placeSand,
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
   view3d: () => import('./view-3d').then((m) => m.view3d),
 };

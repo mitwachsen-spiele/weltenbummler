@@ -159,9 +159,9 @@ const dragonIn = (own: readonly PackId[], q: URLSearchParams): RegionId | null =
 const WITH: Partial<Record<PackId, readonly PackId[]>> = { bahn: ['hoehle', 'fahrt'], grube: ['hoehle', 'fahrt'] };
 /**
  * Bett, in dem die Figur mit diesem Paket aufwacht: die Grubenbahn im Höhlenbett, die Pakete ohne Welt in keinem eigenen
- * (die Wüste hat bis Aufgabe 2 von #217 noch keine Welt und kein Zeltbett)
+ * (die Wüste seit Aufgabe 2 von #217 im Zeltbett ihrer Oase, wie jede Welt in ihrem)
  */
-const BED: Partial<Record<PackId, RegionId | null>> = { bahn: null, fahrt: null, grube: 'hoehle', sand: null };
+const BED: Partial<Record<PackId, RegionId | null>> = { bahn: null, fahrt: null, grube: 'hoehle' };
 
 /** Was der Entwickler-Schalter will: welche Pakete er holt (leer: kein Schalter) und in welchem Bett die Figur aufwacht */
 export type Glimpse = { packs: PackId[]; home: RegionId | null };

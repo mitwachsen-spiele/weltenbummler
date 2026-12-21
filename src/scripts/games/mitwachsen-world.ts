@@ -452,7 +452,7 @@ function asideFor(places: readonly Layout[], gate: GateId): Aside | undefined {
   if (!aside) {
     if (asides.size > 500) asides.clear();
     const taken = () => takenAfter(places, gate);
-    const opts = { from: r.asideFrom, yields: r.yields };
+    const opts = { from: r.asideFrom, yields: r.yields, wayClear: r.wayClear };
     aside = asideOf(gangOf(places, gate), roomOf(places, gate), room, r.aside, taken, outside, opts);
     asides.set(k, aside);
   }

@@ -48,7 +48,128 @@ export const SAND = {
   innerGap: 4,
   /** so viele Felder Abstand hält die Wüste vom Felsring, von anderen Gängen und Welten */
   gap: 2,
+  // ——— Grundriss (Aufgabe 2, `sandPlan` in src/scripts/games/worlds/sand/mitwachsen-sand.ts) ———
+  /** Höhe des Sandbodens; Dünen liegen eine Stufe höher, das Wasserloch eine tiefer (0) */
+  floor: 1,
+  /**
+   * Die beiden hinteren Ecken der Fläche abgeschnitten: |quer| + (nach Norden − Mitte) ≤ `corner`. Bis dorthin wären es
+   * vom Zeltbett aus über 80 Schritte (Entwurf: „kein Feld weiter als 80 Schritte vom Zeltbett“), wie beim Wald
+   */
+  corner: 45,
+  /**
+   * Das Zeltbett in der Oase, ebenerdig, so nah an der Mündung, wie der Kreis des Zuhauses (`home`, Wiese + 0,5) in der
+   * Fläche bleibt: gerade hinter dem Gang höchstens 20 Schritte vom Ende des Gangs (Test). Zelt, Brunnen, Datteln und
+   * Kaktusfeigen baut Aufgabe 3; bis dahin stehen dort nur Bett, Futtertrog und Wassertrog
+   */
+  bed: [-3, -83] as Spot,
+  home: 6.5,
+  /** Sandspur von der Mündung an der Oase vorbei an den Ringweg (`from` → `to`, `wide` Felder breit) */
+  arrival: { from: [1, -88] as Spot, to: [5, -76] as Spot, wide: 3 },
+  /**
+   * Ringweg, eine Sandspur rund um die Mitte (Entwurf B, Nr. 4: „damit Jonas immer zurückfindet“): Ellipse um `at` mit
+   * den Halbachsen `rx` × `ry`, `wide` Felder breit. Im Süden trifft ihn die Sandspur von der Oase, im Norden endet er am
+   * Pyramiden-Vorplatz
+   */
+  ring: { at: [0, -56] as Spot, rx: 19, ry: 20, wide: 3 },
+  /** Das Wasserloch der Oase, rund, eine Stufe tiefer, nie begehbar und so klein, dass es die Welt nie teilt (#125) */
+  water: { at: [-13, -80] as Spot, r: 2.6 },
+  /**
+   * Dünen, eine Stufe höher als der Sand, begehbar (Ellipsen um `at`, Halbachsen `rx` × `ry`): die große Düne mit der
+   * Rutsche östlich des Rings (Lieblingsort des Straußes), dazu kleine Dünen. Die singende Düne ist ein langer Kamm
+   * (`ridge`)
+   */
+  dunes: [
+    { at: [25, -58] as Spot, rx: 4, ry: 8 }, // die große Düne mit der Rutsche
+    { at: [-9, -66] as Spot, rx: 4, ry: 2.5 },
+    { at: [11, -56] as Spot, rx: 3, ry: 4 },
+    { at: [14, -79] as Spot, rx: 3, ry: 2 },
+    { at: [-21, -76] as Spot, rx: 3, ry: 2 },
+  ],
+  /** Die singende Düne: ein langer, flacher Kamm von `from` bis `to`, `half` Felder zu jeder Seite, eine Stufe hoch */
+  ridge: { from: [-26, -48] as Spot, to: [-17, -32] as Spot, half: 1.5 },
+  /**
+   * Türnische der Pyramide (frei und begehbar, Stufe 1: die schlafende Tür, später der Port ins Innere): in der Mitte
+   * ihrer Südseite, Felder quer `x0` … `x1`, `depth` Reihen tief in die Pyramide
+   */
+  door: { x0: -1, x1: 0, depth: 2 },
+  /**
+   * Pyramiden-Vorplatz vor der Tür, mit Steinplatten (Halt 3 der Dattelbahn, Weg aus sechs Feuerschalen): ein Rechteck,
+   * Grenzen eingeschlossen; im Süden trifft ihn der Ringweg
+   */
+  forecourt: { x0: -9, y0: -38, x1: 8, y1: -23 },
+  /**
+   * Die sechs Feuerschalen (Aufgabe 11 zündet sie an; bis dahin Platzhalter): zwei große links und rechts der Tür, vier
+   * kleinere am Weg zur Tür. Ihre Felder sind nie begehbar. Der Weg zur Tür (`walk`: quer `x0` … `x1`) bleibt frei
+   */
+  bowls: {
+    door: [
+      [-3, -23],
+      [2, -23],
+    ] as readonly Spot[],
+    way: [
+      [-4, -27],
+      [3, -27],
+      [-4, -31],
+      [3, -31],
+    ] as readonly Spot[],
+    walk: { x0: -1, x1: 0 },
+  },
+  /**
+   * Die drei Halte der Dattelbahn (Aufgabe 8, Rundfahrt „Schleife mit Halten“): an der Oase, an der Dünenrutsche und auf
+   * dem Pyramiden-Vorplatz; je `stopPad` Felder ringsum eben und frei
+   */
+  stops: { oase: [9, -82] as Spot, rutsche: [21, -72] as Spot, vorplatz: [-4, -36] as Spot },
+  stopPad: 1,
+  /**
+   * Platz der Dünenrutsche (Aufgabe 6): vom Startbrett oben auf der großen Düne (`from`) hinunter bis zum Kissen im
+   * Sand (`to`) bleibt jedes Feld der Linie frei
+   */
+  slide: { from: [25, -63] as Spot, to: [23, -69] as Spot },
+  /**
+   * Die Orte der Wüste (Entwurf B, Plan von oben, und C, Lieblingsorte der Arten): Kreise um `at` mit Halbmesser `r`.
+   * Das erste Tier jeder Art wohnt später an seinem (Aufgabe 4): Kamel am Wasserloch, Fennek auf dem Spurenfeld,
+   * Springmaus im Kakteengarten, Strauß am großen Dünenkamm, Sandflughuhn am Rand des Wasserlochs, Oryx an der singenden
+   * Düne, Klippschliefer am Sandsteinfelsen, Chamäleon bei den Klangkrügen. Dazu Sandburg-Platz und Erdmännchenbau
+   */
+  places: {
+    oase: { at: [-8, -80] as Spot, r: 9 },
+    wasserloch: { at: [-13, -80] as Spot, r: 5 },
+    spurenfeld: { at: [0, -60] as Spot, r: 6 },
+    kakteengarten: { at: [-25, -60] as Spot, r: 4 },
+    duenenkamm: { at: [25, -58] as Spot, r: 5 },
+    singende: { at: [-22, -40] as Spot, r: 5 },
+    felsen: { at: [20, -38] as Spot, r: 4 },
+    kruege: { at: [-8, -48] as Spot, r: 3 },
+    sandburg: { at: [8, -48] as Spot, r: 3 },
+    erdmaennchen: { at: [-18, -70] as Spot, r: 2 },
+  },
+  /** Der Sandsteinfelsen (fest, Entwurf B Nr. 8; Bogen-Echo mit Aufgabe 5) */
+  rocks: [
+    [19, -38],
+    [20, -38],
+    [21, -38],
+    [20, -37],
+    [21, -39],
+  ] as readonly Spot[],
+  /** Platz des Klangsteins des Sandtors (zweite Fassung `sand-offen`, Aufgabe 10): an der Sandspur gleich hinter der Mündung */
+  gateStone: [6, -87] as Spot,
 } as const;
+
+/**
+ * Farben der Wüste, Platzhalter bis zu ihren Aufgaben (Entwurf: Sandgelb, Ocker, Sandstein; Gold nur für Aktion): die
+ * Sandberge am Rand (`berg`, Seite und oben; Aufgabe 2b), die Fußfelder der Pyramide als niedrige Stufe aus Sandstein
+ * (`pyramid`; Aufgabe 11), die Plätze der Feuerschalen als flacher Stein (`bowl`; Aufgabe 11), der Sandsteinfelsen
+ * (`rock`). Oben gleich der Karte (`SAND_MAP` in mitwachsen-map.ts, Test)
+ */
+export const SAND_COLORS = {
+  berg: ['#b8914c', '#c9a25a'] as const,
+  pyramid: ['#a87b45', '#b98a52'] as const,
+  bowl: ['#665849', '#7a6a5c'] as const,
+  rock: ['#93603d', '#a8714a'] as const,
+};
+
+/** Kennung eines Orts der Wüste (`SAND.places`) */
+export type SandPlace = keyof typeof SAND.places;
 
 /**
  * Platz der Wüste auf der gemeinsamen Karte (`Region.room`): Halbachsen der Ellipse um alles, was zur Gegend gehört

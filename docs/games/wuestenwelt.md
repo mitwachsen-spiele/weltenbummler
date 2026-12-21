@@ -1,6 +1,6 @@
 # Die Wüstenwelt „Sandwelt“: Plan
 
-Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0 und 1 gebaut (Schalter, Raum und Messung; gemeinsame Module).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
+Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0, 1 und 2 gebaut (Schalter, Raum und Messung; gemeinsame Module; Grundriss).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
 
 ## Kurz gesagt
 
@@ -44,7 +44,7 @@ Eine kleine Oase mit dem Zeltbett liegt im Süden, ringsum stehen hohe, runde Sa
 | --- | --- | --- | --- |
 | 0 | Schalter, Raum und Messung (**gebaut**, unten) | `SAND_LIVE` (aus), `?entwickler=sand`; Gegend `sand` in `REGION_IDS` vor `hoehle`; `room` nach Norden größer für die Pyramide, dazu eine freie Stelle für das spätere Innere; Seed-Verschiebung über 900 Seeds; Paketzeile; Bildraten-Probe von Sandfahnen und Sturmglocke | Abdruck-Test `mitwachsen-sand-live.test.ts`, Messbericht, Bildrate |
 | 1 | Gemeinsame Module (**gebaut**, unten) | `seatAt`, `BEDS` und Wolkenbett-Sonderfall aus dem Wald-Paket nach `mitwachsen-bay.ts` / `way-out.ts`; geerbte offene Punkte der Fahrten (`docs/todo.md`) | Wald-Tests unverändert grün, `npm run arch` |
-| 2 | Grundriss `sandPlan` | Oase, Ringweg, Dünen und Orte; Pyramiden-Fußfelder nicht begehbar, Türnische frei; Lage in den Seeds ohne Platz (140, 320, 628) | weitester Weg ≤ 80, Weg vom Gang zum Zeltbett gemessen über 900 Seeds (Regel ≤ 20 nur, wo die Wüste gerade hinter dem Gang liegt, Entscheidung zu Aufgabe 0), Oase bis Pyramide 40 bis 50; **Pflicht:** der Test „Fälle ohne Platz“ in `mitwachsen-sand-live.test.ts` wird von `it.fails` zu `it` (keine frühere Welt im Land der Wüste); die freie Stelle für das Innere bleibt auch mit dem Paket der Wüste frei (Test) |
+| 2 | Grundriss `sandPlan` (**gebaut**, unten) | Oase, Ringweg, Dünen und Orte; Pyramiden-Fußfelder nicht begehbar, Türnische frei; Lage in den Seeds ohne Platz (140, 320, 628) | weitester Weg ≤ 80, Weg vom Gang zum Zeltbett gemessen über 900 Seeds (Regel ≤ 20 nur, wo die Wüste gerade hinter dem Gang liegt, Entscheidung zu Aufgabe 0), Oase bis Pyramide 40 bis 50; **Pflicht:** der Test „Fälle ohne Platz“ in `mitwachsen-sand-live.test.ts` wird von `it.fails` zu `it` (keine frühere Welt im Land der Wüste); die freie Stelle für das Innere bleibt auch mit dem Paket der Wüste frei (Test) |
 | 2b | Rand Sandberge | `EdgeKind 'duene'`, Rand-Antwort Sandrinnsal | Regel `WALLED`, Figur vorn nie verdeckt, Kontrast 3:1, Bildrate |
 | 3 | Zuhause | Zeltbett, Tröge, Brunnen, Datteln, Kaktusfeigen | Pflege-Tests wie im Wald |
 | 4 | Tiere | 8 Arten zu je 4 (`SAND_BEINGS`, `SpeciesId`), Lieblingsorte, ein Ton je Treffen | Dopplung, Töne |
@@ -101,7 +101,7 @@ Seeds 1 bis 900 (Messung, nicht im Repo), je Seed die ganze Welt des Kindes mit 
 
 **Die Welt des Kindes:** Ein Seed von Jonas' Welt steht nirgends im Repo und in den Notizen (nur der Hinweis, ihren Welt-Code im Menü zu prüfen, 7 Zeichen, der Seed in Basis 36). **Eine typische bestehende Welt ist nicht betroffen:** In 882 von 900 Welten (auch in den Seeds 1, 7, 16, 42, 339, 588 und 861 der Tests) bleibt mit der Wüste alles, wie es ist, in 7 weiteren steht nur hinter dem geschlossenen Sandtor eine Klippe; in 11 von 900 rückt die Grotte samt Gleis. Ob Jonas' Welt dazugehört, zeigt ihr Welt-Code: vor dem Freischalten (Aufgabe 14) prüfen.
 
-**Offen für Aufgabe 2:** In den 3 Seeds ohne Platz (140, 320, 628) die Lage der Wüste so suchen, dass auch ihr gerader Weg fern der früheren Welten bleibt (heute prüft `straightCentre` nur den Rand der Hülle, nicht die Verlängerung des Gangs), und die Wege vom Gang zum Zeltbett messen (Steg plus Weg in der Wüste). In 367 und 640 liegt die Grotte mit der Wüste über 650 Schritte hinter ihrem Gang: vom Vater am 20.12.2026 angenommen (die Grotte rückt dort, die Wüste sucht nicht weiter).
+**Gelöst in Aufgabe 2 (unten, „Lage in den Seeds ohne Platz“):** In den 3 Seeds ohne Platz (140, 320, 628) die Lage der Wüste so suchen, dass auch ihr gerader Weg fern der früheren Welten bleibt (heute prüft `straightCentre` nur den Rand der Hülle, nicht die Verlängerung des Gangs), und die Wege vom Gang zum Zeltbett messen (Steg plus Weg in der Wüste). In 367 und 640 liegt die Grotte mit der Wüste über 650 Schritte hinter ihrem Gang: vom Vater am 20.12.2026 angenommen (die Grotte rückt dort, die Wüste sucht nicht weiter).
 
 ### Paketzeile
 
@@ -161,3 +161,102 @@ Die alten Punkte des Traktors bleiben offen im Abschnitt der Wald-Welt in `docs/
 ### Tests
 
 `mitwachsen-bedside.test.ts` (Betten je Welt: der Traktor an denselben fünf wie vorher, der Sandsegler auch am Waldbett; der Platz mit einem Weg, der nichts vom Traktor weiß, in Seeds 7 und 42: in der Gegend des Betts, Platz 3 × 3, nie am Kissen, Aufwachplatz oder Bett, kein freies Feld näher an „rechts daneben“; der Weg entscheidet; am Wolkenbett am Fuß der Treppe, ohne Wolkentor nirgends), `mitwachsen-foot.test.ts` (Fuß der Treppe, Weg am Boden hinaus, `waitsAtFoot` wie `spechtWaits` in jedem Fall, `landsAtFoot` nur am Wolkenbett, nah und nach Glitzis Aussteigen). Die Wald-Tests (`mitwachsen-specht*.test.ts`, `mitwachsen-tor-dauer.test.ts`, `worlds/wald/mitwachsen-traktor-seeds.test.ts`, der Bogen-Guard) und die Tests der Wolkenwelt sind unverändert.
+
+## Aufgabe 2: Grundriss (#217, 21.12.2026)
+
+Für das Kind ändert sich nichts: `SAND_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe, auch mit dem Paket der Wüste (`mitwachsen-sand-live.test.ts`). Zu sehen mit `?entwickler=sand`: Die Figur wacht im Zeltbett der Oase auf, die Wüste ist in 2D und 3D schlichter Boden mit Platzhaltern (Sandberge, Pyramide, Feuerschalen, Sandsteinfelsen als einfache Quader in Ocker, Sandstein und Stein; nichts Rotes, nichts Goldenes). Das Aussehen kommt mit den späteren Aufgaben (Rand 2b, Zuhause 3, Orte 5, Rutsche 6, Bahn 8, Pyramide 11).
+
+### Grundriss (`sandPlan`, unabhängig vom Seed)
+
+Alle Lagen [quer, nach Norden] relativ zur Mitte des Raums (`SAND` in `src/data/games/worlds/sand/mitwachsen-sand.ts`), das Tor im Süden, die Mitte der Fläche bei (0, −50).
+
+- **Fläche:** Ellipse 32 × 40 (aus Aufgabe 0), die beiden hinteren Ecken abgeschnitten (|quer| + Norden ab der Mitte ≤ 45, wie beim Wald: sonst lägen die Ecken neben der Pyramide über 80 Schritte vom Zeltbett). Schmale Spitzen zwischen Pyramide und Ecke werden Sandberg (keine Sackgasse). Ringsum die **Sandberge** (`sandberg`, fest, Gegend `border`): bis Aufgabe 2b ein Platzhalter aus zwei Stufen dunklerem Sand.
+- **Oase:** das **Zeltbett** bei (−3, −83), so nah an der Mündung, wie der Kreis des Zuhauses (Halbmesser 6,5) auf der Fläche bleibt; links davon das **Wasserloch** (Halbmesser 2,6 um (−13, −80), 21 Felder, eine Stufe tiefer, nie begehbar, ringsum Sand: Es teilt die Welt nicht). Bis Aufgabe 3 stehen am Bett nur Wiese aus Sand, Futtertrog und Wassertrog (`HOMES.sand`); Zelt, Brunnen, Palmen, Datteln und Kaktusfeigen baut Aufgabe 3.
+- **Sandspur** von der Mündung rechts an der Oase vorbei an den **Ringweg** (Ellipse 19 × 20 um (0, −56), drei Felder breit, Boden `path`). Im Norden endet der Ring am Pyramiden-Vorplatz.
+- **Dünen** eine Stufe höher, begehbar: die **große Düne** östlich des Rings (Dünenkamm, Lieblingsort des Straußes, trägt die Rutsche), vier kleine Dünen und der lange flache Kamm der **singenden Düne** im Nordwesten. Stufen höchstens eins.
+- **Orte** (`SAND.places`, Kreise; das erste Tier jeder Art wohnt später dort, Aufgabe 4): Oase und Wasserloch (Kamel, Sandflughuhn), Spurenfeld in der Mitte des Rings (Fennek), Kakteengarten im Westen (Springmaus), Dünenkamm (Strauß), singende Düne (Oryx), Sandsteinfelsen im Nordosten (Klippschliefer; fünf Felder fest, `sandfels`), Klangkrüge (Chamäleon) und Sandburg-Platz im Ring, Erdmännchenbau bei der Oase.
+- **Pyramiden-Vorplatz:** Pflaster (Boden `stone`) vor der Pyramide, 18 × 16 Felder; die Plätze der **sechs Feuerschalen** (`feuerschale`, fest, Platzhalter bis Aufgabe 11): zwei große gleich links und rechts vor der Tür, vier kleinere links und rechts am Weg. Der Weg zur Tür (zwei Felder breit) bleibt frei.
+- **Pyramide:** 24 × 24 Felder an der Mittellinie im Norden (aus Aufgabe 0), alle Fußfelder fest (`pyramide`, bis Aufgabe 11 eine niedrige Stufe aus Sandstein), nur die **Türnische** (2 × 2 in der Mitte der Südseite, Pflaster) ist frei: Dort liegt später die schlafende Tür und in Stufe 2 der Port ins Innere.
+- **Freie Plätze** (`keep`, eben): Kreis des Zuhauses, die **drei Halte der Dattelbahn** (je 3 × 3: Oase (9, −82), Rutsche (21, −72), Vorplatz (−4, −36)), die Linie der **Dünenrutsche** vom Startbrett oben auf der großen Düne bis ins Kissen im Sand, der Weg zur Tür, der Platz des Klangsteins des Sandtors (Aufgabe 10) an der Sandspur.
+- **Die freie Stelle für das Innere** bleibt leer: kein Feld des Grundrisses näher als 4 Felder (Test), und mit allen Paketen samt dem der Wüste ist dort jedes Feld wie ohne Pakete.
+
+### Gemessen (Grundriss)
+
+| Prüfung (Entwurf) | gemessen |
+| --- | --- |
+| begehbar 3 400–3 800 Felder | 3 545 (Dünen und Pflaster mitgezählt, ohne Wasserloch, Pyramide, Feuerschalen und Felsen) |
+| kein Feld weiter als 80 Schritte vom Zeltbett | 80 (ganz rechts hinten beim Sandsteinfelsen, (29, −34)); ohne die abgeschnittenen Ecken wären es über 80 |
+| Oase bis Pyramide 40 bis 50 | vom Zeltbett zum ersten Feld des Vorplatzes 45, zum Halt auf dem Vorplatz 49 (Entwurf: „Der Pyramiden-Vorplatz liegt bei etwa 45 Schritten“); bis in die Türnische 62 |
+| Bett hinter der Mündung | 8 Schritte von der ersten Reihe der Fläche |
+| Umweg ≤ 1,5 × Luftlinie | ja |
+| Stufen ≤ 1, keine Sackgasse, alles erreichbar | ja |
+
+### Lage in den Seeds ohne Platz (140, 320, 628)
+
+Was in Aufgabe 0 auffiel: `straightCentre` prüft nur den Rand der Hülle, nicht die Verlängerung des Gangs. In 140 und 320 führt der gerade Weg zwischen Eis-Welt und Grotte hindurch (in 320 durch die Eis-Welt), in 628 berührt der Abstand die Eis-Welt; dazwischen ist nur ein Spalt von 8 bis 11 Feldern frei, schmaler als ein Steg samt Abstand (11 Felder).
+
+Gebaut (`Region.wayClear`, nur die Wüste; `asideOf` in `mitwachsen-behind.ts`): Das Land der Wüste samt Steg und Abstand bleibt fern der früheren Welten. Berührt schon die Lage gerade hinter dem Gang samt Verlängerung des Gangs eine frühere Welt, sucht sie neben dem Gang weiter (bis 400 Felder Steg, 60 quer), und ihr Steg darf **schmal** sein (`Aside.narrow`): Je Lage (kürzester Steg zuerst) prüft sie den Steg mit 2 Feldern Abstand, passt er so nicht, nur Boden und Wulst fern der anderen; dann gehört auch nur das zu ihrem Land. (Erst alle Lagen mit Abstand und dann alle schmalen zu prüfen, kostete in diesen Seeds je 40 s.) Damit die weite Suche schnell bleibt, prüft `turnOf` das Stück geradeaus nur einmal (dasselbe Ergebnis wie vorher, für jede Welt; Abdruck-Tests unverändert). Für alle anderen Welten ändert sich nichts.
+
+Ergebnis: 140 (Steg 720 Felder, also 144 Reihen, Weg ins Bett 152 Schritte), 320 (162 Reihen, 172 Schritte) und 628 (146 Reihen, 152 Schritte) liegen neben dem Gang mit schmalem Steg, kein Feld einer früheren Welt in ihrem Land; der Test „Fälle ohne Platz“ in `mitwachsen-sand-live.test.ts` ist ein gewöhnliches `it`. Schmal ist der Steg in 22 von 900 Seeds (12, 47, 64, 125, 140, 158, 166, 194, 320, 444, 531, 553, 565, 578, 584, 628, 649, 686, 716, 746, 826, 880): auch dort, wo in Aufgabe 0 die Verlängerung des Gangs nur den Abstand einer früheren Welt streifte. Für das Kind ist das gleich: Der Steg ist so breit wie jeder Steg (Boden 5 Felder, daneben Sandberge).
+
+### Weg vom Gang zum Zeltbett (Seeds 1–900)
+
+Gezählt zu Fuß vom Ende des Gangs bis neben das Bett, in der ganzen Welt des Kindes mit Schalter (Messung im Container, nicht im Repo; im Test mit `kesselBuild`).
+
+| Lage | Seeds | Schritte vom Ende des Gangs ins Zeltbett |
+| --- | --- | --- |
+| gerade hinter dem Gang, Platz höchstens 5 Reihen draußen | 254 | 17 bis 20, im Median 18 (Regel ≤ 20 gehalten) |
+| gerade hinter dem Gang, weiter draußen (daneben kein Platz) | 13 | 23 bis 81 (741: 23, 255: 43, 558: 44, 449: 46, 28: 57, 383: 60, 702: 63, 537: 64, 718: 64, 665: 65, 220: 76, 162: 78, 730: 81): **Regel ≤ 20 gebrochen**, offen beim Vater (unten) |
+| neben dem Gang | 633 | 14 bis 172, im Median 52 (Viertel 38,5 und 63); höchstens 20 nur in 14, über 80 in 44 |
+| alle | 900 | im Median 41; höchstens 20 in 268, über 80 in 45 |
+
+Der Weg ist überall die Sandspur bis zur Mündung plus 4 bis 10 Schritte in der Wüste (rechts neben dem Gang 4, links 10: Das Bett liegt links der Mündung). Die Sandspur ist im Median 34,5 Reihen lang, länger als 20 in 600 Seeds, höchstens 162 (wie in Aufgabe 0). Seed 1 liegt gerade dahinter mit 20 Schritten, 42 mit 18, 861 mit 17; 7 neben dem Gang mit 55, 16 mit 35, 339 mit 67, 588 mit 37.
+
+Entschieden vom Vater (zu Aufgabe 0): Die 20 Schritte gelten nur gerade hinter dem Gang; daneben fährt der Sandsegler (Aufgaben 9 und 10). Der Test (`worlds/sand/mitwachsen-sand-weg.test.ts`, tief über alle 900 Seeds) prüft: gerade hinter dem Gang höchstens 20 Schritte, außer in den 13 Seeds oben, die er als gemessene Liste führt (`LONG_STRAIGHT`, Seed → Schritte; jeder neue Fall und jede Abweichung lässt ihn fehlschlagen); neben dem Gang die Sandspur bis zur Mündung plus höchstens 10. Dazu prüft er in jedem Seed, dass das Land der Wüste keine frühere Welt berührt: `asideOf` meldet den einzigen Fall, in dem das geschehen kann (gerader Weg belegt, keine Lage daneben: `Aside.touches`); gemessen 0 von 900.
+
+**Die 13 Seeds gerade hinter dem Gang mit mehr als 20 Schritten:** Dort fand die Wüste neben dem Gang keinen Platz, ihr Platz gerade dahinter beginnt 6 bis 66 Reihen draußen. Weiter suchen hilft nicht (gemessen): Mit einer Suche bis 400 Felder Steg fanden 7 der 13 (28, 255, 383, 537, 558, 702, 718) auch dann keine Lage daneben und brauchten je 50 bis 86 s; die übrigen 6 (162, 220, 449, 665, 730, 741) rückten nur um 1 Feld quer, die Sandspur bliebe so lang wie gerade dahinter. Das hielte die Regel nur auf dem Papier. Nicht entschieden: dem Vater vorgelegt (#217).
+
+### Seed-Verschiebung (Seeds 1–900, neu gemessen)
+
+Je Seed die ganze Welt des Kindes (Eis-Welt, Grotte, Bahn mit Ausbau 2, Wolken-, Lava- und Wald-Welt, dazu das Paket der Wüste), einmal ohne und einmal mit Schalter; verglichen wie in Aufgabe 0 (Betten, Gleis um Höhlentor und Grotte, die Felder ± 70 um die Mitte der Lichtung), dazu jedes Feld im Land der Wüste und jedes Feld der gebauten Wüste gegen die Welten ohne Schalter.
+
+| Was | rückt | Anmerkung |
+| --- | --- | --- |
+| Lichtung, Eis-, Wolken-, Lava- und Wald-Welt (Betten) | 0 von 900 | wie in Aufgabe 0 |
+| Grotte (Höhlenbett) | 11 von 900: 28, 96, 255, 367, 383, 537, 558, 596, 640, 702, 718 | dieselben Seeds wie in Aufgabe 0, im Median um 80 Felder, am weitesten 367 (618), 640 (616), 96 (294); vom Vater angenommen für 367 und 640 |
+| Gleis der Höhlenbahn (Ausbau 2) | 10 von 900 | dieselben außer 367 |
+| Felder der Lichtung (± 70) | 36 von 900 | 10 durch Gleis und Grotte; in 26 nur die Felder der Wüste selbst (Sandspur und Sandberge hinter dem Sandtor, wie vorher dort die Klippe), kein Feld einer anderen Welt |
+| Feld einer früheren Welt im Land der Wüste oder unter der gebauten Wüste | 0 von 900 | im Repo geprüft über alle 900 Seeds (`Aside.touches` im Weg-Test); auch in 140, 320 und 628; nur dort, wo die Grotte rückt, liegt die Wüste auf ihrem alten Platz (die Grotte ist dann woanders) |
+
+**Die Seed-Verschiebung ist dieselbe wie in Aufgabe 0** (keine frühere Welt rückt, die Grotte in denselben 11 Seeds): Der Grundriss liegt ganz im Platz, den Aufgabe 0 reserviert hat, und die neue Lage in den Fällen ohne Platz ändert nur die Wüste selbst. Neben dem Gang liegt die Wüste jetzt in 633 Seeds (Aufgabe 0: 630; dazu 140, 320 und 628). In den typischen Welten (1, 7, 16, 42, 339, 588, 861) ändert sich außer der Wüste nichts.
+
+### Bildrate
+
+Gemessen mit `node scripts/measure-sand.ts` (unverändert; seit Aufgabe 2 wacht die Figur mit `?entwickler=sand` im Zeltbett der Oase auf, gemessen wird also in der Wüste statt am Bett der Lichtung), 2 CPUs (`taskset -c 0,1`), 960 × 540, Software-WebGL im Container, Seed 1, je Lauf 12 s, zwei Läufe. Seit Aufgabe 0 kam Playwright 1.66.1 (Chromium 161): nicht ganz vergleichbar.
+
+| Ansicht | ohne | Sturmglocke | Sandfahnen | beide |
+| --- | --- | --- | --- | --- |
+| 3D, Bilder je s (Median ms) | 36,8–36,9 (33,3) | 32,3–32,5 (33,3) | 35,5–35,6 (33,3) | 31,4–31,6 (33,3) |
+| 3D, `render` im Mittel | 0,36–0,37 ms | 0,40–0,41 ms | 0,38–0,40 ms | 0,43–0,44 ms |
+| 2D, Bilder je s (95 % unter) | 59,8 (16,7 ms) | 59,9 (16,8 ms) | 59,9 (16,7 ms) | 59,8–59,9 (16,8 ms) |
+
+Ergebnis: Der Grundriss kostet nichts Sichtbares. Am Zeltbett 36,8 Bilder je s in 3D (Aufgabe 0 am Bett der Lichtung 26,3; die Wüste hat noch kaum Dinge), in 2D fast 60. Die Sturmglocke kostet in 3D weiter gut 10 % (Folgen für Aufgabe 11 wie in Aufgabe 0).
+
+### Paketzeile
+
+- **Welt-Paket Sand:** gemessen 9,7 KB (9 966 Bytes; vorher 2,1 KB), über der Startgrenze 2,3 KB, darum nach der Regel gemessen + 10 % = 10,8 KB (`scripts/verify-bundles.ts`).
+- **Kern** 259,0 KB von 276,5 KB (6,3 % Luft), **vorab gespeichert** ohne Three.js 1 277,6 KiB von 1 355,3 KiB (5,7 % Luft): nicht angehoben.
+- **ESLint:** `src/data/games/mitwachsen.ts` hatte mit `Region.wayClear` 651 Zeilen, über der Grenze 650; nach der Regel angehoben auf gemessen + 5 % = 684 (`eslint.config.js`).
+
+### Tests
+
+`worlds/sand/mitwachsen-sand-plan.test.ts` (Grundriss einmal, schnell: Platz, Größe, Wege, Oase bis Pyramide, Umweg, Stufen, Wasserloch, Pyramide mit Türnische, Vorplatz mit sechs Feuerschalen, Zuhause, Ring und Sandspur, Dünen und Rutsche, Halte, Orte, freie Stelle), `worlds/sand/mitwachsen-sand.test.ts` (gebaute Welt, Seeds 1–20 im tiefen Lauf und 140, 320, 628: Grundriss steht so, Wasser, Pyramide und Feuerschalen nie begehbar, Türnische frei, alles erreichbar, Zuhause, Sandspur mit Sandbergen, Wohnplätze; Paket, Entwickler-Schalter, Platzhalter in 2D und 3D gleich, Farben der Karte), `worlds/sand/mitwachsen-sand-weg.test.ts` (Weg vom Gang zum Zeltbett samt den 13 gemessenen Ausnahmen und kein Land einer früheren Welt, `Aside.touches`; tief über alle Seeds 1–900), `mitwachsen-sand-live.test.ts` (Abdrücke auch mit dem Paket der Wüste; mit Schalter samt Paket: frühere Welten liegen wie ohne sie, freie Stelle wie ohne Pakete; die Fälle ohne Platz grün), `mitwachsen-dev.test.ts` (`?entwickler=sand` weckt im Zeltbett), Browser-Test „Spiel: Welt sand wird gezeichnet, ohne Fehler“ (2D und 3D: Zeltbett, Sandberge, Pyramide, Feuerschalen, Felsen; gegen Wasserloch, Pyramide und den Platz einer Feuerschale bleibt die Figur stehen; gespeichert wird nichts).
+
+### Offen
+
+- **„Oase bis Pyramide 40 bis 50“** ist gemessen vom Zeltbett bis zum Vorplatz (45) und zu seinem Halt (49), wie der Entwurf sagt („Der Pyramiden-Vorplatz liegt bei etwa 45 Schritten“). Bis in die Türnische sind es 62: Die Pyramide steht mit 13 Reihen auf der Fläche hinter dem Vorplatz. So entschieden (nächst am Entwurf), der Vater kann es anders wollen.
+- **Schmaler Steg** in 22 von 900 Seeds (oben): ohne die 2 Felder Abstand um die Sandspur. Das Kind sieht denselben Weg; nur liegen dort Sandberge der Spur dichter an einer Nachbarwelt (nie auf ihr).
+- **Lange Wege neben dem Gang** (bis 172 Schritte, über 80 in 45 Seeds): angenommen vom Vater; der Sandsegler fährt (Aufgaben 9 und 10). Ob die Fahrt in den längsten Seeds (320: 172, 12: 165) zu lang wird, misst Aufgabe 9.
+- **13 Seeds gerade hinter dem Gang mit mehr als 20 Schritten ins Zeltbett** (741: 23, 255: 43, 558: 44, 449: 46, 28: 57, 383: 60, 702: 63, 537: 64, 718: 64, 665: 65, 220: 76, 162: 78, 730: 81): Die Regel „Bett höchstens 20 Schritte hinter dem Gang, wo die Wüste gerade dahinter liegt“ ist dort gebrochen; die Wüste fand daneben keinen Platz (oben). Im Test als gemessene Ausnahmen geführt, dem Vater vorgelegt (#217): so lassen (der Sandsegler fährt auch hier) oder anders lösen.
+- **Orte und Halte** sind ein erster Platz im Grundriss; Aufgaben 4 bis 8 dürfen sie verschieben, solange die Tests des Grundrisses grün bleiben (die Wüste ist noch nicht freigeschaltet).
+- Aus Aufgabe 0 weiter offen: Welt-Code von Jonas' Welt prüfen (gehört sie zu den 11 Seeds, in denen die Grotte rückt?), Bildrate auf Jonas' Gerät.

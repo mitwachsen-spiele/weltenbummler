@@ -127,12 +127,15 @@ export function asideOf(
   mouth: number,
   taken: () => Beyond,
   ring: Beyond, // ganz hinter dem Felsring (`beyondRing` in mitwachsen-world.ts)
-  { from = LONG_STEG, yields = false }: { from?: number | undefined; yields?: boolean | undefined } = {},
+  {
+    from = LONG_STEG,
+    yields = false,
+    wayClear = false,
+  }: { from?: number | undefined; yields?: boolean | undefined; wayClear?: boolean | undefined } = {},
 ): Aside {
   const straight = straightCentre(gang, beyond, room);
   const long = straight - gang.end - room.ry;
   const plain: Aside = { centre: straight, side: 0, turn: gang.end };
-  const [A, B] = [room.rx + room.gap, room.ry + room.gap];
   let other: Beyond | undefined;
   // je Feld einmal gefragt: Die Lagen überdecken sich fast ganz, und eine große Welt (die Lava-Welt seit Aufgabe 15 von
   // #96, Hülle 36 × 97) prüfte sonst Millionen Felder (bis 5,7 s in Seed 302)
@@ -141,22 +144,72 @@ export function asideOf(
   // Eine Welt, die ausweicht (`Region.yields`), rückt auch, wenn sie gerade dahinter belegte, was spätere Welten ohne sie
   // belegen (die Grotte); dann sucht sie weiter als bis zur Länge des geraden Stegs (`YIELD_REACH`)
   const clash = yields && !plainFree(gang, straight, room, free);
-  if (long <= from && !clash) return yields ? { ...plain, clear: true } : plain;
-  const reach = clash ? Math.max(long, YIELD_REACH) : long;
+  // `wayClear` (`Region.wayClear`, die Wüstenwelt, #217 Aufgabe 2): Ihr ganzes Land samt Steg und Abstand bleibt fern
+  // der früheren Welten. Hinter dem Felsring zählt dafür `beyond` (dort fehlen die Hüllen der früheren Welten und die
+  // Kreise um die anderen Ausgänge), davor der Felsring selbst. `straightCentre` prüft nur den Rand der Hülle: Führt die
+  // Verlängerung des Gangs durch eine frühere Welt, sucht sie neben dem Gang weiter (`WAY_REACH`, `WAY_SIDE`)
+  const early: Beyond | undefined = wayClear ? (x, y) => !ring(x, y) || near(x, y) : undefined;
+  const blocked = !!early && !plainFree(gang, straight, room, early);
+  if (long <= from && !clash && !blocked) return yields ? { ...plain, clear: true } : plain;
+  const reach = blocked ? Math.max(long, WAY_REACH) : clash ? Math.max(long, YIELD_REACH) : long;
+  const seek: Seek = { gang, room, mouth, ring, near, free, early, yields, narrow: blocked };
+  const found = seekAside(seek, reach, blocked ? WAY_SIDE : MAX_SIDE);
+  // ohne bessere Lage gerade dahinter; eine Welt, die ausweicht, dort fern der späteren nur, wenn ihre Hülle frei ist.
+  // War schon der gerade Weg belegt (`blocked`), berührt ihr Land dort eine frühere Welt: gemeldet (`Aside.touches`),
+  // damit ein Test es über alle Seeds findet (gemessen 0 von 900, #217 Aufgabe 2)
+  const back = yields && !clash ? { ...plain, clear: true as const } : plain;
+  return found ?? (blocked ? { ...back, touches: true } : back);
+}
+
+/**
+ * Was die Suche einer Welt neben ihrem Gang braucht (`asideOf`): Gang, Platz, Reihen bis zum Boden (`mouth`), den
+ * Felsring, wo sie liegen darf (`near`), was die späteren belegen (`free` heißt frei davon), mit `Region.wayClear` fern
+ * der früheren (`early`), ob sie ausweicht (`yields`) und ob ihr Steg schmal sein darf (`narrow`)
+ */
+type Seek = {
+  gang: Gang;
+  room: Room;
+  mouth: number;
+  ring: Beyond;
+  near: Beyond;
+  free: Beyond;
+  early: Beyond | undefined;
+  yields: boolean;
+  narrow: boolean;
+};
+
+/** Die Lage mit dem kürzesten Steg (Felder geradeaus plus quer, bis `reach`, höchstens `wide` quer), sonst undefined */
+function seekAside(seek: Seek, reach: number, wide: number): Aside | undefined {
   for (let cost = 1; cost < reach; cost++)
-    for (let s = 1; s <= Math.min(cost, MAX_SIDE); s++)
+    for (let s = 1; s <= Math.min(cost, wide); s++)
       for (const side of [s, -s]) {
-        const centre = gang.end + room.ry + cost - s;
-        if (!hullClear(gang, side, centre, A, B, near) || !areaFree(gang, side, centre, A, B, free)) continue;
-        const turn = turnOf(gang, side, centre, room, mouth, (x, y) => near(x, y) && free(x, y), ring);
-        if (turn === undefined) continue;
-        const aside = { centre, side, turn };
-        // ihr Land samt Steg und Abstand (`movedLand`) ganz fern der späteren Welten: Die Grotte bleibt, wo sie ohne sie liegt
-        if (!yields) return aside;
-        if (stegFree(gang, aside, centre - room.ry + mouth, room.gap, free)) return { ...aside, clear: true };
+        const found = asideAt(seek, side, seek.gang.end + seek.room.ry + cost - s);
+        if (found) return found;
       }
-  // ohne bessere Lage gerade dahinter; eine Welt, die ausweicht, dort fern der späteren nur, wenn ihre Hülle frei ist
-  return yields && !clash ? { ...plain, clear: true } : plain;
+  return undefined;
+}
+
+/**
+ * Passt die Welt mit ihrer Mitte bei t = `centre`, quer um `side`? Ihre Hülle in `near` und fern dessen, was spätere
+ * Welten belegen (mit `early` auch fern der früheren), ebenso ihr Steg samt Wulst (`turnOf`). Bei einer Welt, die
+ * ausweicht, auch ihr Steg samt Abstand (`movedLand`, `Aside.clear`): Die Grotte bleibt, wo sie ohne sie liegt; darf er
+ * schmal sein (`narrow`) und passt er nur so, ohne Abstand (`Aside.narrow`)
+ */
+function asideAt(seek: Seek, side: number, centre: number): Aside | undefined {
+  const { gang, room, mouth, ring, near, free, early, yields, narrow } = seek;
+  const [A, B] = [room.rx + room.gap, room.ry + room.gap];
+  if (!hullClear(gang, side, centre, A, B, near) || !areaFree(gang, side, centre, A, B, free)) return undefined;
+  if (early && !areaFree(gang, side, centre, A, B, early)) return undefined;
+  const turn = turnOf(gang, side, centre, room, mouth, (x, y) => near(x, y) && free(x, y), ring);
+  if (turn === undefined) return undefined;
+  const aside = { centre, side, turn };
+  if (!yields) return aside;
+  const away: Beyond = early ? (x, y) => free(x, y) && early(x, y) : free;
+  const last = centre - room.ry + mouth;
+  if (stegFree(gang, aside, last, room.gap, away)) return { ...aside, clear: true };
+  // ist schon die Verlängerung des Gangs belegt, darf der Steg schmal sein: nur Boden und Wulst fern der anderen
+  if (narrow && stegFree(gang, aside, last, 0, away)) return { ...aside, clear: true, narrow: true };
+  return undefined;
 }
 
 /** Liegt der Steg einer gerückten Welt samt Abstand (wie in `movedLand`) hinter dem Ende des Gangs ganz in `free`? */
@@ -173,6 +226,12 @@ function stegFree(gang: Gang, aside: Aside, mouth: number, gap: number, free: Be
  * Gang, wenn sie gerade dahinter belegte, was spätere Welten ohne sie belegen; findet sie keine, bleibt sie gerade dahinter
  */
 const YIELD_REACH = 120;
+/**
+ * So weit (Felder Steg geradeaus plus quer) und so weit quer sucht eine Welt mit `wayClear` (die Wüstenwelt, #217
+ * Aufgabe 2), wenn schon die Lage gerade hinter dem Gang samt Verlängerung des Gangs eine frühere Welt berührt
+ */
+const WAY_REACH = 400;
+const WAY_SIDE = 60;
 
 /** Liegt die Hülle gerade hinter dem Gang (`hullOf` um `centre`: Fläche samt Abstand und der Steg bis dorthin) in `free`? */
 function plainFree(gang: Gang, centre: number, room: Room, free: Beyond): boolean {
@@ -237,10 +296,19 @@ function turnOf(
     for (let u = side - h; u <= side + h; u++) if (!around(u, t)) return false;
     return true;
   };
+  // Das Stück geradeaus (Reihen hinter dem Ende des Gangs bis vor die Ecke) wird mit jeder späteren Ecke nur länger: Es
+  // passt bis vor die erste Reihe, die nicht passt (`straight`). So prüft jede Ecke nur noch ihr Querstück, derselbe Boden
+  // wie `stegOf` (#217 Aufgabe 2: Eine Welt mit `wayClear` sucht weit, sonst Minuten)
+  let straight = gang.end + 1;
+  while (straight <= last && [...Array(2 * h + 1).keys()].every((i) => around(i - h, straight))) straight++;
+  const [lo, hi] = [Math.min(0, side), Math.max(0, side)];
+  const crossOk = (turn: number) => {
+    for (let t = turn - h; t <= turn + h; t++) for (let u = lo - h; u <= hi + h; u++) if (!around(u, t)) return false;
+    return true;
+  };
   for (let turn = last - 1 - h; turn >= gang.end + 1 + h; turn--) {
     if (!rowOk(turn + h + 1)) return undefined;
-    const floor = stegOf(gang, { centre, side, turn }, last);
-    if (floor.every(([u, t]) => around(u, t))) return turn;
+    if (turn - h - 1 < straight && crossOk(turn)) return turn;
   }
   return undefined;
 }
@@ -319,7 +387,7 @@ export function landOf(
 function movedLand(gang: Gang, aside: Aside | undefined, room: Room, mouth: number): Beyond | null {
   if (!aside?.side) return null;
   const { side, centre } = aside;
-  const [A, B, near] = [room.rx + room.gap, room.ry + room.gap, 1 + room.gap];
+  const [A, B, near] = [room.rx + room.gap, room.ry + room.gap, 1 + (aside.narrow ? 0 : room.gap)];
   const steg = new Set<string>();
   for (const [u, t] of stegOf(gang, aside, centre - room.ry + mouth))
     for (let du = -near; du <= near; du++)

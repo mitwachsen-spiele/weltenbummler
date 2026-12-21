@@ -46,6 +46,18 @@ export type Aside = {
    * die späteren Welten ohne sie belegen (die Grotte); dann suchen diese ihren Platz, als gäbe es sie nicht (`roomOf`)
    */
   clear?: true;
+  /**
+   * Nur bei einer Welt mit `Region.wayClear` (die Wüstenwelt, #217 Aufgabe 2), wenn schon die Verlängerung ihres Gangs
+   * eine frühere Welt berührt: Ihr Steg hält keinen Abstand, nur Boden und Wulst liegen fern der anderen Welten (sonst
+   * fand sie in den Seeds 140, 320 und 628 keinen Platz); so gehört auch nur er zu ihrem Land (`movedLand`)
+   */
+  narrow?: true;
+  /**
+   * Nur bei einer Welt mit `Region.wayClear`: Sie fand weder gerade hinter noch neben ihrem Gang eine Lage fern der
+   * früheren Welten und liegt gerade dahinter, ihr Land berührt dort eine frühere Welt. Darf nie vorkommen (Test über
+   * Seeds 1–900 in worlds/sand/mitwachsen-sand-weg.test.ts)
+   */
+  touches?: true;
 };
 
 /** Lage einer Welt hinter ihrem Gang: ihr Bett und alle Felder samt Klippen (wo ihre Mitte liegt, weiß nur ihr Paket) */

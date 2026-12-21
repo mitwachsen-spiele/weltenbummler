@@ -15,6 +15,7 @@ import { pack as grube } from './worlds/grube';
 import { pack as wolken } from './worlds/wolken';
 import { pack as lava } from './worlds/lava';
 import { pack as wald } from './worlds/wald';
+import { pack as sand } from './worlds/sand';
 import { DIRS } from '../../lib/games/front';
 import type { GateId } from '../../data/games/mitwachsen';
 import { canStep, createWorld, type World } from './mitwachsen-world';
@@ -63,6 +64,11 @@ export const LAVA_PACK = lava;
  * reichen es herein (`worldOf(seed, [WALD_PACK])`)
  */
 export const WALD_PACK = wald;
+/**
+ * Das Paket der Wüstenwelt (#217, hinter `SAND_LIVE`, aus bis Aufgabe 14): nicht in `PACKS`; ohne Schalter baut es nichts.
+ * Tests der Wüste schalten ihn an (`tryLive('sand')`) und reichen es herein (`worldOf(seed, [SAND_PACK])`)
+ */
+export const SAND_PACK = sand;
 /** Spielstand der Pakete mit gegrabenem Gang der Grubenbahn (`packs.fahrt.grube`, Stufe `bereit`), für `worldOf` */
 export const DUG: Readonly<Record<string, unknown>> = { fahrt: { grube: { stage: 'bereit' } } };
 /** Spielstand der Pakete mit ganz gebautem Gleis (`packs.bahn.built` 2), für `worldOf` */

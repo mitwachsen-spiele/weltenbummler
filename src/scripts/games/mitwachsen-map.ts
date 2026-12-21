@@ -104,8 +104,23 @@ const WALD_DECO: Partial<Record<Deco, string>> = {
   baumrutsche: WALD_MAP.bark, // Startbrett und Rinne der Baumrutsche (#168 Aufgabe C4, fest)
 };
 
-/** Eigene Farbe eines Felds der Lava- oder Wald-Welt (Saum, Weg und Rand; Riesenbaum und Baumfuß); sonst undefined */
-const worldColor = (c: Cell): string | undefined => lavaColor(c) ?? (c.deco ? WALD_DECO[c.deco] : undefined);
+/**
+ * Farben der Wüstenwelt auf der Karte (#217 Aufgabe 2): Sandberge am Rand in dunklem Ocker (oben wie ihr Platzhalter,
+ * `SAND_COLORS.berg`), Pyramide und Sandsteinfelsen in Sandstein, die Plätze der Feuerschalen in Stein. So sieht der Rand
+ * nie wie Boden aus. Die Werte stehen hier, weil der Kern die Daten des Pakets nicht lädt (worlds/sand/mitwachsen-sand.test.ts
+ * hält sie gleich)
+ */
+export const SAND_MAP = { berg: '#c9a25a', pyramid: '#b98a52', bowl: '#7a6a5c', rock: '#a8714a' } as const;
+const SAND_DECO: Partial<Record<Deco, string>> = {
+  sandberg: SAND_MAP.berg,
+  pyramide: SAND_MAP.pyramid,
+  feuerschale: SAND_MAP.bowl,
+  sandfels: SAND_MAP.rock,
+};
+
+/** Eigene Farbe eines Felds der Lava-, Wald- oder Wüstenwelt (Saum, Weg und Rand; Riesenbaum, Baumfuß, Pyramide); sonst undefined */
+const worldColor = (c: Cell): string | undefined =>
+  lavaColor(c) ?? (c.deco ? (WALD_DECO[c.deco] ?? SAND_DECO[c.deco]) : undefined);
 
 /** Farbe eines Felds auf der Karte (auch für Dinge, deren Zeichnung noch lädt: mitwachsen-view.ts) */
 export function mapColor(c: Cell): string {

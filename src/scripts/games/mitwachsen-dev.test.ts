@@ -54,10 +54,10 @@ describe('Entwickler-Schalter', () => {
     expect(livesIn('?entwickler=walde')).toEqual([]);
   });
 
-  it('schaltet die Wüstenwelt an: `?entwickler=sand` holt ihr Paket, weckt im Bett der Lichtung (noch kein Zeltbett), auch mit Komma (#217 Aufgabe 0)', () => {
+  it('schaltet die Wüstenwelt an: `?entwickler=sand` holt ihr Paket, weckt im Zeltbett (seit Aufgabe 2), auch mit Komma (#217)', () => {
     expect(livesIn('?entwickler=sand')).toEqual(['sand']);
-    expect(glimpse('?entwickler=sand', PACK_IDS)).toEqual({ packs: ['sand'], home: 'lichtung' });
-    expect(glimpse('?entwickler=sand&probe=beide', PACK_IDS)).toEqual({ packs: ['sand'], home: 'lichtung' });
+    expect(glimpse('?entwickler=sand', PACK_IDS)).toEqual({ packs: ['sand'], home: 'sand' });
+    expect(glimpse('?entwickler=sand&probe=beide', PACK_IDS)).toEqual({ packs: ['sand'], home: 'sand' });
     expect(livesIn('?entwickler=sand,wald')).toEqual(['wald', 'sand']);
     expect(livesIn('?entwickler=sandig')).toEqual([]);
     expect(devGates(['sand'], '?entwickler=sand&tor=1')).toEqual([]); // das Sandtor bleibt zu (Schlüssel erst Aufgabe 10)

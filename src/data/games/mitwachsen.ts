@@ -98,6 +98,11 @@ export type Region = {
    * auch der Wald-Welt aus, die vor ihr steht (`roomOf` in mitwachsen-world.ts)
    */
   yields?: true;
+  /**
+   * Bleibt ihr Land samt Steg und Abstand fern der früheren Welten (nur mit `aside`, `asideOf` in mitwachsen-behind.ts)?
+   * Sonst prüft die Lage gerade hinter dem Gang nur den Rand ihrer Hülle. Die Wüstenwelt (#217 Aufgabe 2, Seeds 140, 320, 628)
+   */
+  wayClear?: true;
 };
 
 /** Platz einer Welt hinter ihrem Tor: Halbachsen samt Klippen und Abstand ringsum (`Region.room`) */
