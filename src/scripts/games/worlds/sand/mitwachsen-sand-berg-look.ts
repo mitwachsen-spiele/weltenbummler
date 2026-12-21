@@ -355,8 +355,8 @@ export const PLUME = {
 
 /**
  * Teile einer Sandfahne in Stufe `stage` (0 … `PLUME.stages` − 1): schmale Bänder, die vom Gipfel schräg nach oben
- * wehen und dabei schmaler werden; höchstens knapp zwei Felder lang und anderthalb Blöcke hoch. Gezeichnet halb
- * durchsichtig (`RideBody.sheer`, 2D und 3D gleich): ein Schleier, kein fester Körper
+ * wehen und dabei schmaler werden; höchstens knapp zwei Felder lang und anderthalb Blöcke hoch. Gezeichnet als Schleier
+ * (`RideBody.sheer` mit `veil`, 2D und 3D gleich): durchscheinend, kein fester Körper
  */
 export function plumeParts(stage: number): Part[] {
   const drift = stage / PLUME.stages;
