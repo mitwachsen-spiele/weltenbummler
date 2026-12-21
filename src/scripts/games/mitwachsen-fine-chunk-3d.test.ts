@@ -29,6 +29,10 @@ describe('Feine Dinge beim Bau eines Stücks', () => {
     expect(sinkOf(s, rivet)).toBe(s.tiny);
     expect(sinkOf(s, trunk)).toBe(s.solid);
     expect(Math.min(rivet[3], rivet[4], rivet[5])).toBeLessThan(TINY);
+    // Gelände aus Säulen (Sandberge der Wüste, #217 Aufgabe 2b): ohne Schattenwurf, vor der Figur durchsichtig wie Laub
+    const dune: Box = [0, 0, 1, 1, 1, 4, '#7e5232', '#895634', undefined, { plain: true }];
+    expect(sinkOf(s, dune)).toBe(s.tiny);
+    expect(sinkOf(s, [...dune.slice(0, 8), 'see', { plain: true }] as unknown as Box)).toBe(s.see);
   });
 
   it('baut jedes Ding fein (auch ohne eigene Feinheit), Kristalle in die leuchtende Geometrie', () => {

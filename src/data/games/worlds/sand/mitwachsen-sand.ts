@@ -26,6 +26,16 @@ export const SAND = {
   /** Sandberge ringsum außerhalb der Fläche: im Norden höher und breiter als im Süden (Entwurf: 3 bis 6 Blöcke) */
   rim: { north: 6, south: 4, side: 5 },
   /**
+   * Höhe der Sandberge über dem Boden in Blöcken (Aufgabe 2b, `bergHeights` in
+   * src/scripts/games/worlds/sand/mitwachsen-sand-berg.ts): Die innerste Reihe liegt mindestens `foot` über jedem
+   * begehbaren Nachbarn (Regel „Kante statt Treppe“); nach `rise` Reihen ist ein Sandberg voll hoch, im Süden `south`,
+   * im Norden hinter der Pyramide `north`, dazwischen weich; die Kämme sind geschwungen (bis `wave` niedriger: Sättel).
+   * Nach außen fällt der Wall wieder ab wie eine Düne (die äußerste Reihe `back` mal so hoch wie der Kamm).
+   * Zur Kamera hin (vor einem Feld, auf dem man steht) höchstens `foot` + `slope` je Reihe, so hoch wie die anderen Ränder
+   * vorn; zwei Nachbarn liegen höchstens `step` auseinander (runde Formen, keine Stufen)
+   */
+  berg: { foot: 2, south: 3.6, north: 6, rise: 3, wave: 0.16, slope: 1.1, step: 0.75, back: 0.75 },
+  /**
    * Die Pyramide, 24 × 24 Felder (Stufe 1, nicht begehbar außer der Türnische), relativ zum Nordrand der Fläche an der
    * Mittellinie: im Norden gegenüber dem Tor, die vordere Hälfte (13 Reihen bis zum Nordrand) frei auf der Fläche, die hintere (11) in den
    * Sandbergen. Gegenüber der Wüste ohne Pyramide wächst die Welt dadurch um `north` Reihen nach Norden (Entscheidung:
@@ -156,13 +166,29 @@ export const SAND = {
 } as const;
 
 /**
- * Farben der Wüste, Platzhalter bis zu ihren Aufgaben (Entwurf: Sandgelb, Ocker, Sandstein; Gold nur für Aktion): die
- * Sandberge am Rand (`berg`, Seite und oben; Aufgabe 2b), die Fußfelder der Pyramide als niedrige Stufe aus Sandstein
- * (`pyramid`; Aufgabe 11), die Plätze der Feuerschalen als flacher Stein (`bowl`; Aufgabe 11), der Sandsteinfelsen
- * (`rock`). Oben gleich der Karte (`SAND_MAP` in mitwachsen-map.ts, Test)
+ * Farben der Wüste (Entwurf: Sandgelb, Ocker, Sandstein; Gold nur für Aktion, Schmuck in Vanille, Hellgelb, Bernstein):
+ * die Sandberge am Rand (`berg`, Seite und oben, seit Aufgabe 2b dunkles Bernstein: gegen jeden der drei Töne des
+ * begehbaren Sands, `PAL_SAND`, mindestens 3 : 1; wo ein Sandberg an einen Weg grenzt, noch dunkler, `bergPfad`, gegen
+ * jeden Ton des Wegs, `PAL_PATH`, mindestens 3 : 1; Test in worlds/sand/mitwachsen-sand-berg.test.ts), bis zu ihren
+ * Aufgaben als Platzhalter die Fußfelder der Pyramide als niedrige Stufe aus Sandstein (`pyramid`; Aufgabe 11), die
+ * Plätze der Feuerschalen als flacher Stein (`bowl`; Aufgabe 11), der Sandsteinfelsen (`rock`). Oben gleich der Karte
+ * (`SAND_MAP` in mitwachsen-map.ts, Test)
  */
 export const SAND_COLORS = {
-  berg: ['#b8914c', '#c9a25a'] as const,
+  berg: ['#7e5232', '#895634'] as const,
+  /** Sandberge oben am Fuß (bis `low` Blöcke hoch), etwas dunkler: Farbe nach Höhe wie im Entwurf */
+  bergLow: '#84532e',
+  /** Sandberge auf der Schattenseite (vom Licht weg, nach Norden geneigt): etwas rosiger (Entwurf), Seite und oben */
+  bergShade: ['#7a4e40', '#8d5a44'] as const,
+  /** Kämme (ab `high` Blöcken) und weiche Rippeln obenauf: kaum heller als der Sandberg (der Kontrast zum Sand bleibt) */
+  rippel: '#8c5c33',
+  /**
+   * Sandberg an einem Weg (Sandspur, Ringweg; Seite und oben): der dunkle Fuß, damit der Weg auch neben ihm 3 : 1 hat
+   * (der Weg ist dunkler als der Sand)
+   */
+  bergPfad: ['#56371c', '#5f3d20'] as const,
+  /** Sandfahne auf einem Gipfel: zwei Töne Ocker, halb durchsichtig (`RideBody.sheer`), nie Gold */
+  fahne: ['#d2a65a', '#c08f4c'] as const,
   pyramid: ['#a87b45', '#b98a52'] as const,
   bowl: ['#665849', '#7a6a5c'] as const,
   rock: ['#93603d', '#a8714a'] as const,

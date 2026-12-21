@@ -1,6 +1,6 @@
 # Die Wüstenwelt „Sandwelt“: Plan
 
-Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0, 1 und 2 gebaut (Schalter, Raum und Messung; gemeinsame Module; Grundriss).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
+Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0, 1, 2 und 2b gebaut (Schalter, Raum und Messung; gemeinsame Module; Grundriss; Rand Sandberge).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
 
 ## Kurz gesagt
 
@@ -14,7 +14,7 @@ Eine kleine Oase mit dem Zeltbett liegt im Süden, ringsum stehen hohe, runde Sa
 - **Bote:** eine **Erdmännchen-Familie aus drei Tieren**. Am Morgen graben sie neben genau diesem Bett den Sandsegler aus und pfeifen nur, wenn das Kind sie sieht. Läuft es vorher zum Tor, zeigt die Torplatte den Umriss der ersten fehlenden Wald-Art. Kein Zähler, kein Rot.
 - **Fahrzeug:** **Sandsegler**, ein Holzwagen mit Ballonrädern und gestreiftem Segel. Glitzi sitzt fest und sichtbar im Ausguck-Korb am Mast. Er pendelt zwischen Lichtung und Oase und fährt ohne Umsteigen bis kurz vor den Sandsteinbogen. Sonderfall Wolkenbett: Glitzi fliegt das Kind zum Fuß der Regenbogentreppe, dort wartet der Segler (wie beim Traktor).
 - **Ritual am Tor:** Das Kamel aus der Tor-Geschichte wartet an einer trockenen Mulde. Das Kind gießt mit der Kanne Wasser hinein, der Bogen geht auf, und das Kamel folgt zur Oase.
-- **Zuhause:** eine kleine Oase mit Zeltbett, Brunnen, Trögen, Datteln und Kaktusfeigen, höchstens 20 Schritte hinter dem Gang, wo die Wüste gerade hinter ihrem Gang liegt; daneben ist der längere Weg angenommen (Entscheidung zu Aufgabe 0, unten).
+- **Zuhause:** eine kleine Oase mit Zeltbett, Brunnen, Trögen, Datteln und Kaktusfeigen, höchstens 20 Schritte hinter dem Gang, wo die Wüste gerade und nah hinter ihrem Gang liegt; daneben und in den 13 Seeds `LONG_STRAIGHT` ist der längere Weg angenommen (Entscheidungen zu Aufgabe 0 und 2, unten).
 - **Rand:** **hohe, runde Sandberge** statt Sturmwand, im Norden bis 6 Blöcke, im Süden 3 bis 4. Von den Gipfeln weht höchstens eine kleine Sandfahne. Beim Dagegenlaufen rieselt Sand. Sandsturm als Wetter gibt es nicht.
 - **Tiere:** 8 Arten zu je 4: Kamel, Fennek, Springmaus, Strauß, Sandflughuhn, Oryx, Klippschliefer, Chamäleon, je mit Lieblingsort. Der Fennek bleibt, obwohl er der dritte Fuchs ist.
 - **Dünenrutsche** mit Palmblatt-Schale, ohne Mittellinie. Rundfahrt **Dattelbahn mit drei Halten** (Oase, Rutsche, Pyramiden-Vorplatz), dafür eine neue Fahrart „Schleife mit Halten“. Man steigt an jedem Halt ein und per Tippen aus.
@@ -31,6 +31,10 @@ Eine kleine Oase mit dem Zeltbett liegt im Süden, ringsum stehen hohe, runde Sa
 2. **Die Grotte darf in den Seeds 367 und 640 so weit rücken** (Weg vom Gang zum Höhlenbett dort über 650 Schritte).
 3. **Die freie Stelle für das Innere der Pyramide bleibt**, Platz in voller Größe 51 × 95.
 
+### Entscheidung zu Aufgabe 2 (Vater, 21.12.2026: „so lassen“)
+
+4. **Die 13 Seeds gerade hinter dem Gang mit mehr als 20 Schritten bleiben so** (`LONG_STRAIGHT` in `worlds/sand/mitwachsen-sand-weg.test.ts`, 23 bis 81 Schritte): Die Regel „Bett höchstens 20 Schritte hinter dem Gang“ gilt nur, wo die Wüste gerade und nah hinter ihrem Gang liegt; daneben und in diesen 13 Seeds ist der längere Weg angenommen, der Sandsegler fährt das Kind (Aufgaben 9 und 10).
+
 ### Feste Regeln für jede Aufgabe
 
 - Für das Kind ändert sich nichts, solange `SAND_LIVE` aus ist (Abdruck-Test `mitwachsen-sand-live.test.ts`). Freigeschaltet wird zuletzt (Aufgabe 14).
@@ -45,7 +49,7 @@ Eine kleine Oase mit dem Zeltbett liegt im Süden, ringsum stehen hohe, runde Sa
 | 0 | Schalter, Raum und Messung (**gebaut**, unten) | `SAND_LIVE` (aus), `?entwickler=sand`; Gegend `sand` in `REGION_IDS` vor `hoehle`; `room` nach Norden größer für die Pyramide, dazu eine freie Stelle für das spätere Innere; Seed-Verschiebung über 900 Seeds; Paketzeile; Bildraten-Probe von Sandfahnen und Sturmglocke | Abdruck-Test `mitwachsen-sand-live.test.ts`, Messbericht, Bildrate |
 | 1 | Gemeinsame Module (**gebaut**, unten) | `seatAt`, `BEDS` und Wolkenbett-Sonderfall aus dem Wald-Paket nach `mitwachsen-bay.ts` / `way-out.ts`; geerbte offene Punkte der Fahrten (`docs/todo.md`) | Wald-Tests unverändert grün, `npm run arch` |
 | 2 | Grundriss `sandPlan` (**gebaut**, unten) | Oase, Ringweg, Dünen und Orte; Pyramiden-Fußfelder nicht begehbar, Türnische frei; Lage in den Seeds ohne Platz (140, 320, 628) | weitester Weg ≤ 80, Weg vom Gang zum Zeltbett gemessen über 900 Seeds (Regel ≤ 20 nur, wo die Wüste gerade hinter dem Gang liegt, Entscheidung zu Aufgabe 0), Oase bis Pyramide 40 bis 50; **Pflicht:** der Test „Fälle ohne Platz“ in `mitwachsen-sand-live.test.ts` wird von `it.fails` zu `it` (keine frühere Welt im Land der Wüste); die freie Stelle für das Innere bleibt auch mit dem Paket der Wüste frei (Test) |
-| 2b | Rand Sandberge | `EdgeKind 'duene'`, Rand-Antwort Sandrinnsal | Regel `WALLED`, Figur vorn nie verdeckt, Kontrast 3:1, Bildrate |
+| 2b | Rand Sandberge (**gebaut**, unten) | `EdgeKind 'duene'`, Rand-Antwort Sandrinnsal | Regel `WALLED`, Figur vorn nie verdeckt, Kontrast 3:1, Bildrate |
 | 3 | Zuhause | Zeltbett, Tröge, Brunnen, Datteln, Kaktusfeigen | Pflege-Tests wie im Wald |
 | 4 | Tiere | 8 Arten zu je 4 (`SAND_BEINGS`, `SpeciesId`), Lieblingsorte, ein Ton je Treffen | Dopplung, Töne |
 | 5 | Orte, die antworten | mit Rufen der Sehenswürdigkeiten | kein stummer Platz |
@@ -111,7 +115,7 @@ Seeds 1 bis 900 (Messung, nicht im Repo), je Seed die ganze Welt des Kindes mit 
 
 ### Bildraten-Probe: Sandfahnen und Sturmglocke
 
-Gemessen vor dem Bau, damit Aufgabe 2b und 11 wissen, was sie sich leisten können. Die Probe (`worlds/sand/mitwachsen-sand-probe.ts`) zeichnet Platzhalter in der geplanten Größe als Körper rund um die Figur, wie später die echten Teile (`View2D.bodies`, wie Rauch und Flamme des Kochtopfbergs, je Stufe ein Modell im Speicher): die **Sturmglocke** als ein Objekt aus 48 schrägen Sandbändern in drei Tönen, 12 Körnchen und einer Haube aus 4 Quadern (64 Teile, Entwurf: 40 bis 60), 34 Felder Durchmesser, 14 Blöcke hoch, ihre Mitte 6 Felder vor der Figur, 12 Stufen der Drehung; die **Sandfahnen** als 8 Abschnitte zu je 8 verschobenen Bändern auf einem Ring 9 Felder um die Figur (Entwurf: 6 bis 10 je sichtbarem Abschnitt), 8 Stufen, nie alle im Gleichschritt. Nur mit `?entwickler=sand&probe=sturm|fahnen|beide`; ohne `probe` zeichnet das Paket nichts, für das Kind gibt es sie nie. Bei reduzierter Bewegung steht alles still.
+Gemessen vor dem Bau, damit Aufgabe 2b und 11 wissen, was sie sich leisten können. Seit Aufgabe 2b gibt es nur noch die Probe der Sturmglocke (`&probe=sturm`); die Sandfahnen sind echt (unten, „Aufgabe 2b“). Die Probe (`worlds/sand/mitwachsen-sand-probe.ts`) zeichnet Platzhalter in der geplanten Größe als Körper rund um die Figur, wie später die echten Teile (`View2D.bodies`, wie Rauch und Flamme des Kochtopfbergs, je Stufe ein Modell im Speicher): die **Sturmglocke** als ein Objekt aus 48 schrägen Sandbändern in drei Tönen, 12 Körnchen und einer Haube aus 4 Quadern (64 Teile, Entwurf: 40 bis 60), 34 Felder Durchmesser, 14 Blöcke hoch, ihre Mitte 6 Felder vor der Figur, 12 Stufen der Drehung; die **Sandfahnen** als 8 Abschnitte zu je 8 verschobenen Bändern auf einem Ring 9 Felder um die Figur (Entwurf: 6 bis 10 je sichtbarem Abschnitt), 8 Stufen, nie alle im Gleichschritt. Nur mit `?entwickler=sand&probe=sturm|fahnen|beide`; ohne `probe` zeichnet das Paket nichts, für das Kind gibt es sie nie. Bei reduzierter Bewegung steht alles still.
 
 Messung: `node scripts/measure-sand.ts` (2D: `TWO_D=1`) nach dem Build, 2 CPUs (`taskset -c 0,1`), 960 × 540, Software-WebGL im Container, Seed 1, im Stand am Bett der Lichtung, je Lauf 12 s, zwei Läufe:
 
@@ -206,7 +210,7 @@ Gezählt zu Fuß vom Ende des Gangs bis neben das Bett, in der ganzen Welt des K
 | Lage | Seeds | Schritte vom Ende des Gangs ins Zeltbett |
 | --- | --- | --- |
 | gerade hinter dem Gang, Platz höchstens 5 Reihen draußen | 254 | 17 bis 20, im Median 18 (Regel ≤ 20 gehalten) |
-| gerade hinter dem Gang, weiter draußen (daneben kein Platz) | 13 | 23 bis 81 (741: 23, 255: 43, 558: 44, 449: 46, 28: 57, 383: 60, 702: 63, 537: 64, 718: 64, 665: 65, 220: 76, 162: 78, 730: 81): **Regel ≤ 20 gebrochen**, offen beim Vater (unten) |
+| gerade hinter dem Gang, weiter draußen (daneben kein Platz) | 13 | 23 bis 81 (741: 23, 255: 43, 558: 44, 449: 46, 28: 57, 383: 60, 702: 63, 537: 64, 718: 64, 665: 65, 220: 76, 162: 78, 730: 81): Regel ≤ 20 hier nicht gehalten, **vom Vater angenommen** (21.12.2026, „so lassen“) |
 | neben dem Gang | 633 | 14 bis 172, im Median 52 (Viertel 38,5 und 63); höchstens 20 nur in 14, über 80 in 44 |
 | alle | 900 | im Median 41; höchstens 20 in 268, über 80 in 45 |
 
@@ -214,7 +218,7 @@ Der Weg ist überall die Sandspur bis zur Mündung plus 4 bis 10 Schritte in der
 
 Entschieden vom Vater (zu Aufgabe 0): Die 20 Schritte gelten nur gerade hinter dem Gang; daneben fährt der Sandsegler (Aufgaben 9 und 10). Der Test (`worlds/sand/mitwachsen-sand-weg.test.ts`, tief über alle 900 Seeds) prüft: gerade hinter dem Gang höchstens 20 Schritte, außer in den 13 Seeds oben, die er als gemessene Liste führt (`LONG_STRAIGHT`, Seed → Schritte; jeder neue Fall und jede Abweichung lässt ihn fehlschlagen); neben dem Gang die Sandspur bis zur Mündung plus höchstens 10. Dazu prüft er in jedem Seed, dass das Land der Wüste keine frühere Welt berührt: `asideOf` meldet den einzigen Fall, in dem das geschehen kann (gerader Weg belegt, keine Lage daneben: `Aside.touches`); gemessen 0 von 900.
 
-**Die 13 Seeds gerade hinter dem Gang mit mehr als 20 Schritten:** Dort fand die Wüste neben dem Gang keinen Platz, ihr Platz gerade dahinter beginnt 6 bis 66 Reihen draußen. Weiter suchen hilft nicht (gemessen): Mit einer Suche bis 400 Felder Steg fanden 7 der 13 (28, 255, 383, 537, 558, 702, 718) auch dann keine Lage daneben und brauchten je 50 bis 86 s; die übrigen 6 (162, 220, 449, 665, 730, 741) rückten nur um 1 Feld quer, die Sandspur bliebe so lang wie gerade dahinter. Das hielte die Regel nur auf dem Papier. Nicht entschieden: dem Vater vorgelegt (#217).
+**Die 13 Seeds gerade hinter dem Gang mit mehr als 20 Schritten:** Dort fand die Wüste neben dem Gang keinen Platz, ihr Platz gerade dahinter beginnt 6 bis 66 Reihen draußen. Weiter suchen hilft nicht (gemessen): Mit einer Suche bis 400 Felder Steg fanden 7 der 13 (28, 255, 383, 537, 558, 702, 718) auch dann keine Lage daneben und brauchten je 50 bis 86 s; die übrigen 6 (162, 220, 449, 665, 730, 741) rückten nur um 1 Feld quer, die Sandspur bliebe so lang wie gerade dahinter. Das hielte die Regel nur auf dem Papier. **Entschieden vom Vater (21.12.2026): „so lassen“.** Der längere Weg ist dort angenommen wie neben dem Gang; der Test führt die 13 Seeds weiter als gemessene Liste (jeder neue Fall und jede Abweichung lässt ihn fehlschlagen).
 
 ### Seed-Verschiebung (Seeds 1–900, neu gemessen)
 
@@ -260,3 +264,73 @@ Ergebnis: Der Grundriss kostet nichts Sichtbares. Am Zeltbett 36,8 Bilder je s i
 - **13 Seeds gerade hinter dem Gang mit mehr als 20 Schritten ins Zeltbett** (741: 23, 255: 43, 558: 44, 449: 46, 28: 57, 383: 60, 702: 63, 537: 64, 718: 64, 665: 65, 220: 76, 162: 78, 730: 81): Die Regel „Bett höchstens 20 Schritte hinter dem Gang, wo die Wüste gerade dahinter liegt“ ist dort gebrochen; die Wüste fand daneben keinen Platz (oben). Im Test als gemessene Ausnahmen geführt, dem Vater vorgelegt (#217): so lassen (der Sandsegler fährt auch hier) oder anders lösen.
 - **Orte und Halte** sind ein erster Platz im Grundriss; Aufgaben 4 bis 8 dürfen sie verschieben, solange die Tests des Grundrisses grün bleiben (die Wüste ist noch nicht freigeschaltet).
 - Aus Aufgabe 0 weiter offen: Welt-Code von Jonas' Welt prüfen (gehört sie zu den 11 Seeds, in denen die Grotte rückt?), Bildrate auf Jonas' Gerät.
+
+## Aufgabe 2b: Rand Sandberge (#217, 21.12.2026)
+
+Für das Kind ändert sich nichts: `SAND_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe (`mitwachsen-sand-live.test.ts` unverändert grün). Zu sehen mit `?entwickler=sand`: Ringsum steht statt des Platzhalters ein Wall aus hohen, runden Dünen (Entwurf „Der Rand neu“, Variante 1).
+
+### Gebaut
+
+- **Felder bleiben, wie der Grundriss sie legt** (`sandberg`, fest, Gegend `border`, Höhe des Bodens): begehbar ändert sich nichts. Die Höhe im Bild steht beim Bau in `Cell.note` (Zehntel eines Blocks über dem Boden; `bergHeights` in `worlds/sand/mitwachsen-sand-berg.ts`, Maße `SAND.berg`), so zeichnen 2D und 3D dieselben Dünen.
+- **Höhe:** Die innerste Reihe liegt mindestens 2 über jedem begehbaren Nachbarn der Wüste (Regel „Kante statt Treppe“, `needAt`; neben einer Düne der Wüste also 3). Dann steigen sie in einem runden Bogen über 3 Reihen zum Kamm (`crestAt`): im Süden 3,6, im Norden hinter der Pyramide 6, dazwischen glatt; die Kämme sind geschwungen (bis 16 % niedriger, Sättel). Nach außen fällt der Wall wieder ab wie eine Düne (die äußerste Reihe 0,75 des Kamms). Zwei Nachbarn liegen höchstens 0,75 auseinander (schräg 1,05): runde Formen, keine Stufen und keine Wand. Die Pyramide steht halb in den Sandbergen: Hinter ihr und an ihren hinteren Seiten liegen Sandberge, dahinter bis 6 hoch.
+- **Vorn zur Kamera** (die Kamera schaut in der Wüste immer aus Süden): Liegt ein Sandberg bis 6 Reihen vor einem Feld der Wüste, auf dem man steht (in seiner Spalte nach Norden), steigt er nur so steil wie die Sichtlinie in 2D (2 + 1,1 je Reihe), so hoch wie die anderen Ränder vorn, und seine Quader sind durchscheinend wie Laub (`see`): in 2D über `View2D.crowns` (Deckkraft 0,4, wo er die Figur oder ein Tier deckt, die Figur obenauf mit 0,6), in 3D der Durchblick des Shaders auf die Figur. Hinten bleibt der Wall fest.
+- **Bild** (`duneBoxes` in `worlds/sand/mitwachsen-sand-berg-look.ts`, je Welt und Feld einmal gerechnet): je Viertel eines Felds die Höhe aus der Mitte (doppelt) und der Ecke (Mittel der Sandberge an ihr); eine Säule bis zum tiefsten Viertel, darauf die höheren Viertel als flache Platten (ein halbes Feld). Ohne helle Oberkante (neu: `Fine.plain`, sonst zeichnete jede Säule ein Gitter auf den Hang) und in 3D ohne echten Schattenwurf (wie Winziges, `sinkOf`: die Sonne steht vorn, der Schatten fiele nur auf die Dünen dahinter). Farben (`SAND_COLORS`): oben dunkles Bernstein nach Höhe (am Fuß bis 2,6 `bergLow`, dann `berg`, ab 4,6 der hellere Kamm `rippel`), auf der Schattenseite (nach Norden geneigt) rosiger (`bergShade`), die Seiten im Wechsel etwas rosiger; auf gut jedem vierten Feld eine weiche Rippel, auf Gipfeln ab 3 Blöcken eine flache Kappe. Grenzt ein Sandberg (ringsum, auch schräg) an einen Weg, auf dem man steht (Sandspur, Ringweg: Boden `path`), ist er ganz im dunklen Fuß `bergPfad` (`byPath`): Der Weg ist dunkler als der Sand, so hat auch er 3 : 1. Nichts Rotes, nichts Goldenes (Abstand ΔE mindestens 15 zu jedem Gold des Spiels, `ACTION_GOLD` und `GOLD`).
+- **Sandfahnen** (`plumeBodies`): eine kleine Fahne aus 6 schmalen Bändern in zwei Tönen Ocker (`SAND_COLORS.fahne`), halb durchsichtig wie ein Schleier (`RideBody.sheer`, Deckkraft 0,35, in 2D und 3D gleich), knapp 2 Felder lang und bis 1,5 Blöcke über ihrem Sandberg. Sie stehen auf jedem Gipfel tief im Wall ab 4 Blöcken, der höher ist als alles in 3 Feldern (zu sehen an den Seitenwänden, im Süden und im Hochformat), und auf Buckeln vorn am Wall (`plumeFront`: höchstens 3 Reihen hinter einem Feld der Wüste, ab 3 Blöcken, höher als jeder andere Buckel 4 Felder quer und 2 Reihen vor und hinter ihm, kein Gipfel in 3 Feldern): Die sieht man im Querformat vor den Sandbergen im Norden, die Gipfel dahinter liegen dort über dem Bildrand. Seeds 1–20: 13 bis 16 Gipfel und 1 bis 5 Buckel, zusammen 15 bis 21 je Welt. Als Körper (`View2D.bodies`, auch in 3D) nur bis 14 Felder um die Figur, je Stufe ein Modell im Speicher (8 Stufen zu 260 ms, Instanzen), jede Fahne in ihrer eigenen Stufe (nie im Gleichschritt); bei reduzierter Bewegung und „Kamera bewegen: aus“ steht sie still. Die Probe der Sandfahnen aus Aufgabe 0 ist entfernt (`&probe=sturm` bleibt bis Aufgabe 11).
+- **Antwort beim Dagegenlaufen:** Rand-Art `duene` (`edgeOf` in `mitwachsen-edge.ts`). Statt des Rand-Tons ein leises „schhh“ (`rieseln` in `sfx.ts`: Rauschen durch einen weichen Bandpass, 0,5 bis 0,7 s, langsam ein- und ausgeblendet, höchstens 0,035 laut, je Mal etwas anders hoch und lang) und ein Sandrinnsal (`sandTrickle` in `mitwachsen-glyphs.ts`): 4 Körnchen in Vanille und hellem Bernstein rieseln langsam und gleichmäßig in einer schmalen Spur von der Flanke (1,9 Blöcke hoch, an der Seite zur Figur hin) vor ihre Füße und verblassen; bei reduzierter Bewegung liegen sie still an der Flanke. Höchstens alle 1,5 s, nie ein Fehlerton, nichts im Takt.
+- **Kein Weg hinaus, nichts Fremdes sichtbar:** `sand` steht in `WALLED` (`mitwachsen-fog.ts`); vom Zeltbett aus erreicht die Figur nur die Wüste und ihren Gang bis zum geschlossenen Sandtor.
+- **Karte:** Sandberge in `SAND_MAP.berg` = `SAND_COLORS.berg` oben (#895634).
+- **Auch in 3D vor Tieren und Fahrzeugen durchscheinend:** `crowns` steht in beiden Ansichten (wie in der Wald-Welt), so lässt der Durchblick des Shaders die Dünen vorn auch vor Tieren und dem späteren Sandsegler durch, nicht nur vor der Figur.
+
+### Gemessen
+
+| Prüfung | gemessen |
+| --- | --- |
+| Kontrast zum begehbaren Sand (relative Luminanz wie WCAG, gegen jeden der drei Töne des Sandblocks `PAL_SAND`: #e3cf95, dunkel #d4bd7d, hell #efdeaa), oben und Seiten | mindestens 3,08 (Kamm #8c5c33 gegen den dunklen Ton) bis 5,25; vorher 2,56 (Kamm #9b683c gegen den dunklen Ton) |
+| Kontrast zum Weg (Sandspur und Ringweg, jeder Ton von `PAL_PATH`: #c9a46e, dunkel #b48d58, hell #d8b783) am dunklen Fuß `bergPfad` | mindestens 3,17 (oben #5f3d20 gegen den dunklen Ton), Seite #56371c 3,52; vorher 2,03 bis 3,02 gegen den Hauptton |
+| Sandberge am Weg (Seeds 1, 2, 7, 140) | jedes Feld am Weg im dunklen Fuß, jeder Quader 3 : 1 gegen jeden Ton des Bodens daneben (Test) |
+| Sandberge je Welt (Seeds 1–20) | 1 535 bis 1 839, davon 256 bis 552 innerste Reihe, 254 bis 425 vorn durchscheinend |
+| Quader je Feld | 2,5 bis 2,8 (Wald: 2,9) |
+| Höhe | Süden 3 bis 4, Norden hinter der Pyramide bis 6 (Test in den Seeds 1, 2, 7, 140) |
+| Sandfahnen je Welt (Seeds 1–20) | 15 bis 21: 13 bis 16 Gipfel tief im Wall, 1 bis 5 Buckel vorn (im Querformat zu sehen, Test in 1, 2, 7, 140) |
+
+**Seed-Verschiebung: keine.** Seeds 1–100, die ganze Welt des Kindes (Eis-Welt, Grotte, Fahrzeuge, Wolken-, Lava- und Wald-Welt) mit dem Paket und dem Schalter der Wüste, vorher (origin/main) und nachher verglichen: jedes Feld (ohne `note`) samt Gegend im Land der Wüste ± 8 und auf der Lichtung ± 70 und alle Betten gleich (Messung im Container, nicht im Repo). Ohne Schalter derselbe Abdruck (Abdruck-Test unverändert).
+
+**Bildrate** mit `node scripts/measure-sand.ts` (neu: `SPOT=rand` stellt die Figur vor die Sandberge im Norden neben der Pyramide; `PROBES=` misst ohne die Probe der Sturmglocke), 2 CPUs (`taskset -c 0,1`), 960 × 540, Software-WebGL im Container, Seed 1, je Lauf 12 s, zwei Läufe, vorher (origin/main, Platzhalter) und nachher im selben Lauf:
+
+| Ansicht und Ort | vorher | nachher |
+| --- | --- | --- |
+| 3D am Zeltbett, Bilder je s (`render`) | 36,0–36,4 (0,41–0,43 ms) | 36,4–36,7 (0,48–0,51 ms) |
+| 3D vor den Sandbergen im Norden | 24,5–24,6 (0,54–0,56 ms) | 22,8 (0,55–0,56 ms) |
+| 2D am Zeltbett | 59,9 | 59,8–59,9 |
+| 2D vor den Sandbergen im Norden | 59,8–59,9 | 59,8 |
+
+In 2D hängt der Abstand der Bilder an 60 je s fest und zeigt keine Kosten. Darum misst `measure-sand.ts` seit dem Review auch die Zeit je Bild in `Renderer.draw` (umwickelt im Browser, wie `render` in 3D). Zweiter Lauf nach dem Review (Farben, Fahnen halb durchsichtig, `crowns` in 3D), vorher = Stand von main mit dem Platzhalter, gleiche Bedingungen:
+
+| Ansicht und Ort | vorher | nachher |
+| --- | --- | --- |
+| 2D am Zeltbett, ms je Bild in `draw` (Höchstes) | 1,45 (3,2–3,4) | 1,45–1,47 (3,3) |
+| 2D vor den Sandbergen im Norden | 1,05–1,09 (2,2–3,0) | 0,96 (2,5–3,6) |
+| 3D am Zeltbett, Bilder je s (`render`) | 35,3–35,8 (0,48–0,52 ms) | 36,2–36,4 (0,52 ms) |
+| 3D vor den Sandbergen im Norden | 24,3–24,4 (0,59–0,60 ms) | 22,7–22,9 (0,55–0,56 ms) |
+
+Die Dünen kosten in 2D nichts Messbares: am Rand im Mittel sogar etwas weniger (sie decken den Boden dahinter, die Ansicht zeichnet ihn nicht), das Höchste je Bild bleibt unter 4 ms.
+
+Im ersten Stand (vier volle Säulen je Feld, mit Schattenwurf) waren es vor den Sandbergen nur 16,3 Bilder je s (3D, Füllrate in der Software-WebGL: übereinander liegende Seiten der Säulen und die Schattenkarte). Eine Säule je Feld mit Platten (20,2), der Abfall nach außen (20,5) und kein echter Schattenwurf (22,8) holten das zurück; es bleiben gut 7 % weniger als mit dem flachen Platzhalter.
+
+**Paketzeile:** Welt-Paket Sand 14,0 KB (14 322 Bytes; vorher 9,7 KB), über der Grenze 10,8 KB, nach der Regel gemessen + 10 % = 15,4 KB (`scripts/verify-bundles.ts`). Kern 260,3 von 276,5 KB, vorab gespeichert ohne Three.js 1 283,5 von 1 355,3 KiB (5,3 % Luft): nicht angehoben. Nach dem Review (dunkler Fuß am Weg, Buckel mit Fahne, halb durchsichtig): 14,8 KB von 15,4 KB, Grenze nicht angehoben.
+
+### Selbst entschieden (nächst am Entwurf)
+
+1. **Kontrast 3 : 1 heißt dunkles Bernstein.** Gegen den hellen Sand geht 3 : 1 nur mit dunkleren Tönen; die Sandberge sind darum dunkles Bernstein statt Sandgelb (Entwurf: „Sandgelb und Ocker“), gemessen gegen jeden der drei Töne des Sandblocks. Der Weg ist dunkler als der Sand: Wo ein Sandberg an ihn grenzt, ist er ganz im dunklen Fuß (`bergPfad`, Schokobraun), so hat auch der Weg 3 : 1 gegen jeden seiner Töne. Eine eigene hellere Farbe für die Wege (wie `WALD_RING`) hätte den Weg vom Sand kaum noch abgehoben; darum der dunkle Fuß.
+2. **Durchscheinend statt nur niedrig.** Mit der Regel „innerste Reihe zwei hoch“ verdeckt jeder Rand direkt vor der Figur in 2D fast ihren Kopf (auch Hecke und Dickicht). Darum sind die Sandberge vor einem Feld, auf dem man steht, niedrig wie die anderen Ränder und durchscheinend wie Laub; hinten bleiben sie fest.
+3. **Säulen statt glatter Flächen.** Rund heißt hier: Säulen von einem halben Feld in kleinen Höhenschritten ohne helle Kanten (wie die Skizze im Entwurf, `edge: false`), keine schrägen Flächen.
+4. **Sandfahnen auch vorn am Wall.** Die Gipfel tief im Wall liegen im Querformat über dem Bildrand. Dazu kommen darum Buckel vorn am Wall (höchstens 3 Reihen hinter dem begehbaren Sand), dort steht die Fahne im Bild vor den Sandbergen im Norden. Halb durchsichtig wie im Entwurf („halb durchsichtige, sanft ziehende Bahnen“).
+
+### Offen
+
+- Die Sandfahnen vorn am Wall sind klein und halb durchsichtig (Deckkraft 0,35): mit Jonas ansehen, ob man sie sieht.
+- Bildrate in 3D vor den Sandbergen gut 7 % unter dem Platzhalter: vor dem Freischalten auf Jonas' Gerät messen (wie die Sturmglocke).
+
+### Tests
+
+`worlds/sand/mitwachsen-sand-berg.test.ts` (Seeds 1, 2, 7, 140: Regel am Rand im Bild; Süden 3 bis 4, Norden bis 6; Nachbarn ohne Stufe, Viertel höchstens einen halben Block; Pyramide halb in den Sandbergen; die Figur vorn nie verdeckt: vor jedem Feld niedrig wie die anderen Ränder, was im Bild über der Figur liegt, ist `see`, durchscheinend nur vorn; `crowns`, 2D und 3D dieselben Quader; Kontrast gegen jeden Ton von Sand und Weg aus `PAL_SAND` und `PAL_PATH` (nicht abgeschrieben), in der gebauten Welt jeder Quader gegen den Boden daneben, dunkler Fuß genau am Weg, Farben nach Höhe und Seite, keine Rottöne, Gold nach Farbabstand zu `ACTION_GOLD` und `GOLD`, Karte; kein Weg hinaus und nichts Fremdes aufgedeckt (`WALLED`); Antwort `duene`, im Spiel höchstens alle 1,5 s, Sandrinnsal; Sandfahnen: wenige auf hohen Gipfeln und Buckeln vorn, die Buckel im Querformat im Bild, klein, halb durchsichtig, nur nah, wenige Modelle, still bei reduzierter Bewegung; `crowns` in 2D und 3D), `mitwachsen-fine-chunk-3d.test.ts` (Gelände aus Säulen ohne Schattenwurf), `mitwachsen-fog.test.ts` (`WALLED`), `worlds/sand/mitwachsen-sand-probe.test.ts` (nur noch die Sturmglocke), `worlds/sand/mitwachsen-sand.test.ts` (Dinge der Wüste in 2D und 3D gleich, Karte).

@@ -48,8 +48,8 @@
 // Treppe, Glitzi fliegt hin); mit `&abend=1` kam er schlafend (der Traktor schläft mit). Die Wüstenwelt (`sand`,
 // hinter `SAND_LIVE`, #217, aus bis Aufgabe 14): schaltet ihren Schalter an (`livesIn`, `tryLive`), holt ihr Paket und
 // speichert nichts; bis Aufgabe 2 hat sie keine Welt und kein Bett: Hinter dem Sandtor liegt ihr Platz (ohne Paket-Welt
-// eine Klippe), die Figur wacht im Bett der Lichtung auf, das Sandtor bleibt zu. Mit `&probe=sturm`, `fahnen` oder
-// `beide` zeichnet ihr Paket die Bildraten-Probe rund um die Figur (worlds/sand/mitwachsen-sand-probe.ts).
+// eine Klippe), die Figur wacht im Bett der Lichtung auf, das Sandtor bleibt zu. Mit `&probe=sturm` zeichnet ihr Paket
+// die Bildraten-Probe der Sturmglocke vor der Figur (worlds/sand/mitwachsen-sand-probe.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
 import { REGIONS, animalId, type GateId, type RegionId } from '../../data/games/mitwachsen';

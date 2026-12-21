@@ -225,15 +225,17 @@ export const RULES: Rule[] = [
     pages: /^index\.html$/,
     parts: [
       // Wüstenwelt „Sandwelt“ hinter dem Sandtor (Plan docs/games/wuestenwelt.md, #217): Grundriss mit Platzhaltern
-      // (Aufgabe 2) und die Bildraten-Probe von Sturmglocke und Sandfahnen (mit `?entwickler=sand&probe=…`); hinter
+      // (Aufgabe 2), Sandberge mit Sandfahnen (Aufgabe 2b) und die Bildraten-Probe der Sturmglocke (mit
+      // `?entwickler=sand&probe=sturm`); hinter
       // `SAND_LIVE`, bis Aufgabe 10 nur per Entwickler-Schalter geholt
       { chunks: /\/welt-sand\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-sand-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-sand)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 9,7 KB (9 966 Bytes, 21.12.2026, Aufgabe 2: Grundriss, vorher 2,1 KB), über der Grenze, darum gemessen
-    // + 10 % (Plan: 140 bis 170 KB für die ganze Wüste, wächst mit jeder Aufgabe nach der Regel)
-    budget: 10.8 * 1024,
+    // Gemessen 14,0 KB (14 322 Bytes, 21.12.2026, Aufgabe 2b: Sandberge mit Fahnen, vorher 9,7 KB nach Aufgabe 2, davor
+    // 2,1 KB), über der Grenze, darum gemessen + 10 % (Plan: 140 bis 170 KB für die ganze Wüste, wächst mit jeder
+    // Aufgabe nach der Regel)
+    budget: 15.4 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

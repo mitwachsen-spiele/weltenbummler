@@ -101,6 +101,36 @@ export class Sfx {
     this.note(196, 0.35, 'sine', 0.09, 1.6);
     this.note([65.41, 73.42, 98][Math.floor(Math.random() * 3)]!, 0.5, 'sine', 0.06, 1, 0.05);
   }
+  /**
+   * Am Sandberg der Wüstenwelt rieselt Sand (#217 Aufgabe 2b): ein leises, weiches „schhh“ (Rauschen durch einen weichen
+   * Bandpass, gut eine halbe Sekunde, langsam ein- und ausgeblendet, höchstens 0,035 laut, leiser als der Rand-Ton), je Mal
+   * etwas anders hoch und lang; nie ein Fehlerton, nichts im Takt (die Regel am Rand: höchstens alle 1,5 s)
+   */
+  rieseln() {
+    const ctx = this.ctx;
+    if (this.muted || !ctx || !this.out || ctx.state === 'closed' || this.voices >= MAX_VOICES) return;
+    const t = ctx.currentTime;
+    const len = 0.5 + Math.random() * 0.2;
+    const src = ctx.createBufferSource();
+    src.buffer = noise(ctx, len + 0.05);
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 2600 + Math.random() * 700;
+    band.Q.value = 0.8;
+    const soft = ctx.createBiquadFilter();
+    soft.type = 'lowpass';
+    soft.frequency.value = 5200;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.exponentialRampToValueAtTime(0.035, t + 0.12);
+    env.gain.setValueAtTime(0.035, t + len * 0.45);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    src.connect(band).connect(soft).connect(env).connect(this.out);
+    this.voices++;
+    src.onended = () => this.voices--;
+    src.start(t);
+    src.stop(t + len + 0.05);
+  }
   /** Der Wolkenwulst am Rand einer Wolkeninsel federt zurück: weiches „boing“, hinauf und wieder hinab (C4–G4–E4) */
   boing() {
     this.note(261.63, 0.12, 'sine', 0.08, 1.5);

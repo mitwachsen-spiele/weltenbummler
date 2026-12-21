@@ -91,9 +91,11 @@ const RIGHT: Record<Dir, [number, number]> = { e: [0, 1], w: [0, -1], s: [-1, 0]
 /**
  * Feinheit eines Teils (Entwurf „Feine Grafik“): Muster der Oberfläche (`skin`) und ob es als kompaktes Teil leuchtet
  * (`halo`: Lampe, Kristall, Pilz; hat nichts mit der Art `'glow'` des Polarlichts zu tun). Verlauf und helle Oberkante
- * bekommt jedes Ding ohnehin, sobald ein `FinePainter` zeichnet.
+ * bekommt jedes Ding ohnehin, sobald ein `FinePainter` zeichnet; `plain`: ohne die helle Oberkante (Gelände aus Säulen,
+ * die Sandberge der Wüstenwelt, #217 Aufgabe 2b: sonst zeichnete jede Säule ein Gitter auf den runden Hang), in 2D und 3D;
+ * in 3D auch ohne echten Schattenwurf (`sinkOf` in mitwachsen-fine-chunk-3d.ts)
  */
-export type Fine = { readonly skin?: Skin; readonly halo?: true };
+export type Fine = { readonly skin?: Skin; readonly halo?: true; readonly plain?: true };
 
 /**
  * Teil eines Modells, in Zellen relativ zur Mitte des Modells: [vorn, rechts, unten, Länge, Breite, Höhe, Farbe,
@@ -205,7 +207,7 @@ export function box(
   ctx.fillStyle = color;
   ctx.fillRect(ax, by, bx - ax, cy - by);
   pen.face(ctx, { x: ax, y: by, w: bx - ax, h: cy - by, lu: w, lv: h, side: true }, fine);
-  if (edgeVisible(w, d, h)) {
+  if (edgeVisible(w, d, h) && !fine?.plain) {
     // Maßstab am Quader selbst: in der Perspektive über 3D (Fledermaus, Olm) liegt der Ursprung weit weg von der Kamera
     const scale = Math.abs(P(x0 + 1, y0, z0 + h)[0] - ax) / TILE_W;
     ctx.strokeStyle = `rgba(255,255,255,${edgeAlpha(fine?.halo)})`;

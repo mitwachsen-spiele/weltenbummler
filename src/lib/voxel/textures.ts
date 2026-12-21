@@ -52,6 +52,10 @@ export const PAL_LEAVES: Palette = {"F": [["#3f9a3c", 1]], "f": [["#2f7e2e", 1]]
 export const PAL_LOG: Palette = {"B": [["#7a5432", 1]], "b": [["#5d3e21", 1]], "n": [["#93683f", 1]], "w": [["#c9a066", 1]], "x": [["#a77c46", 1]]};
 export const PAL_SCREEN: Palette = {"m": [["#454b59", 1]], "g": [["#2b303b", 1]], "n": [["#1b2030", 1]], "R": [["#ee4b3e", 1]]};
 export const PAL_SHELF: Palette = {"A": [["#c0915b", 1]], "a": [["#8f6438", 1]], "z": [["#6f4a27", 1]], "r": [["#c0453a", 1]], "b": [["#3f6fb5", 1]], "B": [["#2c4f8a", 1]], "g": [["#4f9a4a", 1]], "y": [["#d9a33a", 1]], "v": [["#8a5bb5", 1]], "V": [["#6a4096", 1]]};
+// Sand und Weg (Boden `sand` und `path`): 2D (mitwachsen-render.ts) und 3D (mitwachsen-geo.ts) dieselben Töne; die
+// Sandberge der Wüste messen ihren Kontrast daran (worlds/sand/mitwachsen-sand-berg.test.ts)
+export const PAL_SAND: Palette = {"D": [["#e3cf95", 1]], "d": [["#d4bd7d", 1]], "e": [["#efdeaa", 1]]};
+export const PAL_PATH: Palette = {"D": [["#c9a46e", 1]], "d": [["#b48d58", 1]], "e": [["#d8b783", 1]]};
 export const PAL_STONE: Palette = {"S": [["#8f949b", 1]], "s": [["#747980", 1]], "r": [["#a8adb3", 1]]};
 export const PAL_TINT: Palette = {"C": [["currentColor", 1]], "d": [["currentColor", 1], ["#000", 0.32]], "h": [["currentColor", 1], ["#fff", 0.38]]};
 export const PLANKS: Grid = ["AAAAAAAA", "AAaAAAAa", "zzzzzzzz", "AAAAaAAA", "aAAAAAAA", "zzzzzzzz", "AAAaAAAA", "AAAAAAaA"];

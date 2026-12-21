@@ -24,6 +24,8 @@ import {
   LOG_TOP,
   PAL_GRASS,
   PAL_LOG,
+  PAL_PATH,
+  PAL_SAND,
   PAL_SHELF,
   PAL_STONE,
   PLANKS,
@@ -89,8 +91,6 @@ const TILES: Tile[] = [
 ];
 const TPX = 16; // Pixel je Kachel: 8 × 8-Raster mit feiner Körnung in 2 × 2 Unterpixeln
 const COLS = 4;
-const PAL_SAND: Palette = { D: [['#e3cf95', 1]], d: [['#d4bd7d', 1]], e: [['#efdeaa', 1]] };
-const PAL_PATH: Palette = { D: [['#c9a46e', 1]], d: [['#b48d58', 1]], e: [['#d8b783', 1]] };
 // Themen-Blöcke auf den großen Toren
 // Lava der Torhäuser in den Farben der Block-Lava (mitwachsen-glut-block.ts): seit #137 Aufgabe 3 Feuer, Orangerot mit
 // roten Flecken und gelbweißer Glut
@@ -446,7 +446,7 @@ function faceOf(fine: Fine, edge: boolean): FaceFine {
     h: 0,
     skin,
     per: fine.skin ? 1 / SKIN_PERIOD[fine.skin] : 0,
-    edge: edge ? edgeAlpha(fine.halo) : 0,
+    edge: edge && !fine.plain ? edgeAlpha(fine.halo) : 0,
   };
 }
 

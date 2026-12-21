@@ -24,9 +24,10 @@ import {
   PAL_GRASS,
   PAL_LEAVES,
   PAL_LOG,
+  PAL_PATH,
+  PAL_SAND,
   PAL_STONE,
   STONE,
-  type Palette,
 } from '../../lib/voxel/textures';
 import {
   GAME_COLORS,
@@ -216,9 +217,6 @@ const figure = (state: State, sc: Scene, world: World) => [
 const body = (sc: Scene) => (sc.warm && sc.pose === 'stand' ? warmFigure(sc.look) : figureParts(sc.look));
 /** Beim Lesen schaut die Figur zum Betrachter */
 const facing = (state: State, sc: Scene) => (sc.pose === 'stand' ? state.player.dir : 's');
-
-const PAL_SAND: Palette = { D: [['#e3cf95', 1]], d: [['#d4bd7d', 1]], e: [['#efdeaa', 1]] };
-const PAL_PATH: Palette = { D: [['#c9a46e', 1]], d: [['#b48d58', 1]], e: [['#d8b783', 1]] };
 
 /** Höhe der Oberseite eines Felds für den weichen Schatten am Boden; null, wo kein Boden ist (Wasser, Lava, Himmel) */
 const heightOrNull = (c: Cell): number | null =>

@@ -5,7 +5,8 @@
 // üblichen Seeds. Entschieden vom Vater am 20.12.2026 (#217, Entscheidung zu Aufgabe 0): „Bett höchstens 20 Schritte
 // hinter dem Gang“ gilt nur, wo die Wüste gerade hinter ihrem Gang liegt; daneben ist der längere Weg angenommen (der
 // Sandsegler fährt, Aufgaben 9 und 10). Wie beim Wald (mitwachsen-wald-weg.test.ts). In 13 Seeds liegt die Wüste gerade
-// hinter dem Gang und hält die 20 Schritte nicht (`LONG_STRAIGHT`, gemessen, offen beim Vater). Dazu prüft der Test über
+// hinter dem Gang und hält die 20 Schritte nicht (`LONG_STRAIGHT`, gemessen; vom Vater am 21.12.2026 angenommen: „so
+// lassen“). Dazu prüft der Test über
 // alle Seeds, dass das Land der Wüste nirgends eine frühere Welt berührt (`Aside.touches`).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { GateId, Point } from '../../../../data/games/mitwachsen';
@@ -27,10 +28,11 @@ afterAll(() => tryLive('sand', false));
 const MAX = 20;
 /**
  * Ausnahmen, gemessen (Seed → Schritte): Hier liegt die Wüste gerade hinter dem Gang, aber ihr Platz beginnt weiter
- * draußen (6 bis 66 Reihen), weil sie neben dem Gang keinen fand; der Weg ist länger als `MAX`. Nicht entschieden, dem
- * Vater vorgelegt (#217, docs/games/wuestenwelt.md „Offen“). Weiter suchen hilft nicht: Bis 400 Felder Steg fanden 7 der
- * 13 auch dann keine Lage daneben (je 50 bis 86 s Suche), die anderen 6 nur um 1 Feld quer (gleich lang). Jeder neue
- * Fall und jede Änderung hier lässt den Test fehlschlagen
+ * draußen (6 bis 66 Reihen), weil sie neben dem Gang keinen fand; der Weg ist länger als `MAX`. Entschieden vom Vater am
+ * 21.12.2026 (#217, docs/games/wuestenwelt.md): „so lassen“, der längere Weg ist angenommen wie neben dem Gang (der
+ * Sandsegler fährt). Weiter suchen hilft nicht: Bis 400 Felder Steg fanden 7 der 13 auch dann keine Lage daneben (je 50
+ * bis 86 s Suche), die anderen 6 nur um 1 Feld quer (gleich lang). Jeder neue Fall und jede Änderung hier lässt den Test
+ * fehlschlagen
  */
 const LONG_STRAIGHT: Readonly<Record<number, number>> = {
   741: 23,
