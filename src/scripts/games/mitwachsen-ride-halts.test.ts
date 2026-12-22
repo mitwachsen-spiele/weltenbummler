@@ -17,14 +17,14 @@ import { rideRules } from './worlds/fahrt/mitwachsen-ride';
 import { haltsFor, withHalts } from './worlds/fahrt/mitwachsen-ride-probe';
 
 describe('Probe an der Schneeraupe', () => {
-  it('ihre Runde bekommt zwei Halte auf demselben Bogen, die Engine fährt sie', () => {
+  it('ihre Runde bekommt zwei Halte auf denselben Feldern, die Engine fährt sie', () => {
     const w = worldOf(3, [EIS_PACK]);
     const r = catRoute(w)!;
     const h = withHalts(r);
     const len = r.path.length - 1;
     expect(h.halts).toEqual([Math.round(len / 3), Math.round((2 * len) / 3)]);
     expect(withHalts(r)).toBe(h);
-    expect(bendFor(h)).toBe(bendFor(r));
+    expect(h.path).toBe(r.path); // dieselben Felder, das Bild bleibt auf dem Bogen der Runde
     expect(loopOk(h)).toBe(true);
     const engine = (vs: readonly Vehicle[]) => ({ vs });
     const probed = (haltsFor(engine as never, 'raupe')([cat]) as unknown as { vs: Vehicle[] }).vs[0]!;
@@ -94,7 +94,7 @@ function picture(w: World, r: RideRoute, at: number) {
 describe('Schleife mit Halten im Bild (Schneeraupe, Probe)', () => {
   const w = worldOf(3, [EIS_PACK]);
   const r = withHalts(catRoute(w)!);
-  const b: Bend = bendFor(r)!;
+  const b: Bend = bendFor(catRoute(w)!)!; // der Bogen der Runde (die Probe ändert nur die Halte)
   const len = r.path.length - 1;
   const arc = (p: number) => {
     const total = arcOfBend(b, len);

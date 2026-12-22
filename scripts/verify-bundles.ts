@@ -272,8 +272,8 @@ export const RULES: Rule[] = [
     // Die Fahr-Engine aller Fahrzeuge (einsteigen, fahren, Hindernis, Tunnel, ankommen), samt dem, was sie mit den Paketen
     // der Fahrzeuge teilt (Halte, Spielstand packs.fahrt); keine eigene Welt, kein 3D-Teil. Kommt, sobald es ein Fahrzeug
     // geben kann (Eistor offen); dazu das Schlafen am Halt, solange ein Paket fehlt (Vorladen), das Fest je Fahrzeug
-    // (`Vehicle.feast`), das Aufwachen am neuen Spieltag (`schlaeft`), die Schleife (`RideRoute.loop`, Grubenbahn) und
-    // Flüge (`RideRoute.air`, `oneway`: Glitzi)
+    // (`Vehicle.feast`), das Aufwachen am neuen Spieltag (`schlaeft`), die Schleife (`RideRoute.loop`, Grubenbahn), die
+    // Schleife mit Halten (`RideRoute.halts`, #217 Aufgabe 7) und Flüge (`RideRoute.air`, `oneway`: Glitzi)
     chunks: /\/welt-fahrt\.[\w-]+\.js$/,
     // Gemessen 11,6 KB (#96, Aufgabe 19: sanftes Anfahren und Ankommen, `RideRoute.ease` und lib/games/ramp.ts; vorher
     // 11,3 KB): unter 3 % Luft, darum Grenze nach gemessen + 10 %. #161 Aufgabe B3: die begehbare Ebene über den Feldern
@@ -281,8 +281,9 @@ export const RULES: Rule[] = [
     // brachte 13,6 KB (13 947 Bytes; vorher 12,6 KB) über die Grenze von 12,8 KB, darum gemessen + 10 %. #168 Aufgabe C5:
     // Aussteigen aus Rundfahrten per Antippen (Halt suchen, sanft halten, aussteigen, leer weiter; mitwachsen-ride-off.ts
     // und mitwachsen-ride-core.ts) brachte 18,5 KB (18 956 Bytes; vorher 14,2 KB) über die Grenze von 15,0 KB, darum
-    // gemessen + 10 %
-    budget: 20.4 * 1024,
+    // gemessen + 10 %. #217 Aufgabe 7: die Schleife mit Halten (mitwachsen-ride-halts.ts, Probe mitwachsen-ride-probe.ts,
+    // Halte in ride-kit) brachte 23,9 KB (24 518 Bytes; vorher 19,9 KB) über die Grenze von 20,4 KB, darum gemessen + 10 %
+    budget: 26.4 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

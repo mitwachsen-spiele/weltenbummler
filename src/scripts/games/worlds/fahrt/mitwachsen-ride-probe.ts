@@ -5,7 +5,6 @@
 // mit ihrem eigenen Bild. Ohne `entwickler` oder ohne `halte` ändert sich nichts: Das Kind öffnet das Spiel nie so.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Schleife mit Halten“)
 
-import { bendFor, rememberBend } from '../../../../lib/games/bend';
 import { RIDES, type RideId } from '../../../../data/games/mitwachsen-rides';
 import { loopOk } from '../../mitwachsen-ride-kit';
 import type { RideEngine, RideRoute, Vehicle } from '../../mitwachsen-rider';
@@ -23,20 +22,21 @@ export function haltProbe(search: string): RideId | null {
 
 const probed = new WeakMap<RideRoute, RideRoute>();
 /**
- * Die Runde `r` mit zwei weiteren Halten bei einem und zwei Dritteln ihrer Länge, auf demselben Bogen (je Strecke
- * einmal, damit Halte und Bogen gleich bleiben); passt das nicht (keine Schleife, zu kurz), bleibt sie, wie sie ist
+ * Die Runde `r` mit zwei weiteren Halten bei einem und zwei Dritteln ihrer Länge, auf denselben Feldern (je Strecke
+ * einmal, damit die Halte gleich bleiben); passt das nicht (keine Schleife, zu kurz), bleibt sie, wie sie ist. Nur für
+ * die Fahr-Engine: Sie fragt nie nach dem Bogen, das Bild des Fahrzeugs zeichnet weiter auf dem Bogen seiner Strecke
+ * (darum ohne das Bogen-Modul, das sonst ins Paket der Fahrzeuge käme)
  */
-export function withHalts(r: RideRoute): RideRoute {
+export const withHalts = (r: RideRoute) => {
   let out = probed.get(r);
   if (!out) {
     const len = r.path.length - 1;
-    const more: RideRoute = { ...r, halts: [Math.round(len / 3), Math.round((2 * len) / 3)] };
-    const b = bendFor(r);
-    out = r.loop && loopOk(more) ? (b ? rememberBend(more, b) : more) : r;
+    const more = { ...r, halts: [Math.round(len / 3), Math.round((2 * len) / 3)] };
+    out = r.loop && loopOk(more) ? more : r;
     probed.set(r, out);
   }
   return out;
-}
+};
 
 /** Die Fahr-Engine `engine`, in der die Rundfahrt `id` (aus `haltProbe`) weitere Halte hat; ohne `id` dieselbe */
 export const haltsFor =
