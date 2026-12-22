@@ -49,14 +49,17 @@ export const SAND_ANIMAL_COLORS = {
   skin: '#e2c0aa',
   skinTop: '#ead0bc',
   beak: '#d0a074',
-  // Sandflughuhn: sandfarben, Kopf ocker, helle Tupfen, dunkles Brustband, grauer Schnabel
-  grouse: '#c8a070',
-  grouseTop: '#d4ae7e',
-  grouseHead: '#d89c5c',
-  grouseWing: '#a07a4c',
+  // Sandflughuhn: sandbraun (dunkler als der Sandboden, damit es sich abhebt), Kopf ocker, dunkle Flügel mit hellen
+  // Tupfen, dunkles Brustband, graue Füße und ein dunkler Schnabel
+  grouse: '#b4895a',
+  grouseTop: '#c29766',
+  grouseHead: '#cf9558',
+  grouseWing: '#86603c',
+  grouseBack: '#a27a4c',
   band: '#5e4028',
   dot: '#f4e6c8',
   grey: '#7a6a5e',
+  grouseBeak: '#4e4038',
   // Oryx: weiß, braunes Band an der Seite, braune Socken und Gesichtsstreifen, Hörnchen graubraun
   oryx: '#f4f0e6',
   oryxTop: '#fbf8f0',
@@ -80,6 +83,24 @@ const both = ([f, r, ...rest]: Part): Part[] => [
   [f, r, ...rest],
   [f, -r - rest[2], ...rest],
 ];
+
+/**
+ * Ein Ohr des Fenneks (rechts bei `shift` > 0 weiter vorn, links bei `shift` < 0 weiter hinten): drei Stufen, unten
+ * 0,18 lang, zur Spitze schmal, mehr hinauf als nach außen; innen Pfirsich vorn und an der Außenseite, damit es von vorn und von der
+ * Seite zu sehen ist
+ */
+const ear = (shift: number): Part[] => {
+  const side = ([f, r, ...rest]: Part): Part => (shift > 0 ? [f, r, ...rest] : [f, -r - rest[2], ...rest]);
+  const x = 0.08 + shift;
+  const parts: Part[] = [
+    [x, -0.12, 0.34, 0.18, 0.08, 0.1, C.fox, C.foxTop],
+    [x + 0.03, -0.14, 0.44, 0.12, 0.08, 0.1, C.fox, C.foxTop],
+    [x + 0.06, -0.15, 0.54, 0.06, 0.07, 0.08, C.fox, C.foxTop],
+    [x + 0.18, -0.11, 0.35, 0.005, 0.07, 0.08, C.foxEar], // innen Pfirsich vorn …
+    [x + 0.05, -0.145, 0.45, 0.08, 0.005, 0.08, C.foxEar], // … und an der Außenseite
+  ];
+  return parts.map(side);
+};
 
 /** Grundform je Art (wie es schaukelt, trippelt, hüpft, flattert oder robbt; vorn ist +x) */
 export const SAND_MODELS: Record<SandSpeciesId, readonly Part[]> = {
@@ -117,11 +138,10 @@ export const SAND_MODELS: Record<SandSpeciesId, readonly Part[]> = {
     [0.26, -0.045, 0.19, 0.06, 0.09, 0.07, C.foxLight, C.foxLight], // spitze Schnauze
     [0.32, -0.02, 0.23, 0.012, 0.04, 0.03, C.nose], // schwarze Nase
     [0.32, -0.025, 0.2, 0.006, 0.05, 0.008, C.smile], // Lächeln
-    ...both([0.08, -0.12, 0.34, 0.11, 0.08, 0.1, C.fox, C.foxTop]), // riesige, breite Ohren, nach außen …
-    ...both([0.09, -0.16, 0.44, 0.09, 0.09, 0.1, C.fox, C.foxTop]),
-    ...both([0.1, -0.19, 0.54, 0.06, 0.08, 0.06, C.fox, C.foxTop]),
-    ...both([0.19, -0.11, 0.35, 0.005, 0.07, 0.08, C.foxEar]), // … innen Pfirsich
-    ...both([0.18, -0.15, 0.45, 0.005, 0.07, 0.08, C.foxEar]),
+    // riesige Ohren: unten lang (vorn nach hinten), zur Spitze schmal, nach außen; das rechte ein wenig weiter vorn,
+    // das linke ein wenig weiter hinten, damit sie von der Seite als zwei breite Dreiecke zu sehen sind
+    ...ear(0.045),
+    ...ear(-0.045),
     ...eyes(0.26, 0.1, 0.25, 0.045, 0.055, 0.025, C.eye), // große Augen
   ],
   springmaus: [
@@ -157,17 +177,20 @@ export const SAND_MODELS: Record<SandSpeciesId, readonly Part[]> = {
     ...eyes(0.32, 0.075, 0.7, 0.045, 0.05, 0.025, C.eye), // große Augen
   ],
   sandflughuhn: [
-    ...both([0.02, -0.05, 0, 0.05, 0.04, 0.05, C.grey]), // kurze Füße
-    [-0.16, -0.11, 0.04, 0.3, 0.22, 0.04, C.grouse, C.grouseTop], // runder Körper: unten schmal …
-    [-0.2, -0.13, 0.08, 0.38, 0.26, 0.14, C.grouse, C.grouseTop], // … in der Mitte breit …
-    [-0.16, -0.11, 0.22, 0.3, 0.22, 0.04, C.grouse, C.grouseTop], // … oben rund
-    [0.18, -0.12, 0.16, 0.005, 0.24, 0.035, C.band], // dunkles Brustband vorn …
-    ...both([0.08, -0.135, 0.16, 0.1, 0.005, 0.035, C.band]), // … und an den Seiten
-    ...both([-0.18, -0.15, 0.09, 0.24, 0.02, 0.12, C.grouseWing, C.grouse]), // Flügel
-    [-0.36, -0.025, 0.16, 0.16, 0.05, 0.04, C.grouseWing, C.grouse], // langer, spitzer Schwanz
-    [0.06, -0.075, 0.24, 0.15, 0.15, 0.14, C.grouseHead, C.grouseHead], // Kopf, höher als der Rücken
-    [0.21, -0.025, 0.29, 0.05, 0.05, 0.035, C.grey], // kurzer Schnabel
-    ...eyes(0.21, 0.075, 0.32, 0.035, 0.04, 0.03, C.eye), // große Augen
+    ...both([0.0, -0.09, 0, 0.04, 0.04, 0.13, C.grey]), // sichtbare Beinchen unter dem Bauch …
+    ...both([0.04, -0.095, 0, 0.05, 0.05, 0.025, C.grey]), // … mit Zehen nach vorn
+    [-0.16, -0.11, 0.13, 0.3, 0.22, 0.04, C.grouse, C.grouseTop], // runder Körper: unten schmal …
+    [-0.2, -0.13, 0.17, 0.38, 0.26, 0.14, C.grouse, C.grouseTop], // … in der Mitte breit …
+    [-0.16, -0.11, 0.31, 0.3, 0.22, 0.04, C.grouse, C.grouseBack], // … oben rund, die Flügel über dem Rücken gefaltet
+    [0.18, -0.12, 0.24, 0.005, 0.24, 0.065, C.band], // breites dunkles Brustband vorn …
+    ...both([0.04, -0.135, 0.24, 0.14, 0.005, 0.065, C.band]), // … und um die Seiten herum
+    ...both([-0.2, -0.15, 0.18, 0.23, 0.02, 0.12, C.grouseWing, C.grouseBack]), // dunkle Flügel
+    [-0.32, -0.025, 0.26, 0.12, 0.05, 0.04, C.grouseWing, C.grouse], // spitzer Schwanz, schräg nach oben …
+    [-0.42, -0.02, 0.29, 0.1, 0.04, 0.035, C.grouseWing, C.grouse], // … bis zur Spitze
+    [0.08, -0.05, 0.35, 0.08, 0.1, 0.05, C.grouseHead, C.grouseHead], // kurzer Hals …
+    [0.06, -0.075, 0.4, 0.15, 0.15, 0.13, C.grouseHead, C.grouseHead], // … und der Kopf deutlich über dem Rücken
+    [0.21, -0.025, 0.44, 0.08, 0.05, 0.035, C.grouseBeak, C.grouseBeak], // dunkler Schnabel
+    ...eyes(0.21, 0.075, 0.47, 0.035, 0.04, 0.03, C.eye), // große Augen
   ],
   oryx: [
     ...both([0.12, -0.1, 0, 0.06, 0.06, 0.25, C.oryx, C.oryxTop]), // Beine
@@ -254,9 +277,9 @@ export const SAND_ANIMAL_FINE: Readonly<Record<SandSpeciesId, SandFine>> = {
   sandflughuhn: {
     by: all([C.grouse, C.grouseTop, C.grouseHead, C.grouseWing], FELL),
     extra: [
-      ...both([-0.12, -0.155, 0.12, 0.04, 0.005, 0.03, C.dot]), // helle Tupfen auf den Flügeln
-      ...both([-0.04, -0.155, 0.15, 0.04, 0.005, 0.03, C.dot]),
-      ...both([-0.08, -0.155, 0.08, 0.04, 0.005, 0.03, C.dot]),
+      ...both([-0.17, -0.155, 0.22, 0.04, 0.005, 0.03, C.dot]), // helle Tupfen mitten auf den Flügeln
+      ...both([-0.1, -0.155, 0.25, 0.04, 0.005, 0.03, C.dot]),
+      ...both([-0.03, -0.155, 0.22, 0.04, 0.005, 0.03, C.dot]),
     ],
   },
   oryx: {
