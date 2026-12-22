@@ -38,6 +38,8 @@ export type Parked = {
   pull: Point;
   cells: ReadonlySet<string>;
   board: ReadonlySet<string>;
+  /** Schleife mit Halten (`RideRoute.halts`, #217 Aufgabe 7): Fortschritt dieses Halts auf `path` (der erste: 0) */
+  at?: number;
 };
 
 const halts = new WeakMap<RideRoute, Record<End, Parked>>();
@@ -48,17 +50,69 @@ const same = (a: readonly Point[], b: readonly Point[]) =>
  * dieses Feld (`stops.home` gleich `stops.out`) und beide Enden haben dieselben Warteplätze. Eine Pendelstrecke ist
  * immer in Ordnung. `stopsOf` bricht sonst ab: Die Figur käme am Ende der Runde auf einem anderen Feld an als dem Sitz
  */
-export function loopOk(r: Pick<RideRoute, 'path' | 'stops' | 'seats' | 'loop'>): boolean {
-  if (!r.loop) return true;
+export function loopOk(r: Pick<RideRoute, 'path' | 'stops' | 'seats' | 'loop' | 'halts'>): boolean {
+  if (!r.loop) return !r.halts?.length;
   const [first, last] = [r.path[0], r.path.at(-1)];
   return (
     !!first &&
     !!last &&
     r.path.length > 2 &&
     same([first, first, first], [last, r.stops.home, r.stops.out]) &&
-    same(r.seats.home, r.seats.out)
+    same(r.seats.home, r.seats.out) &&
+    haltsOk(r.halts ?? [], r.path.length - 1)
   );
 }
+
+/**
+ * So weit (Felder längs der Runde) liegen zwei Halte einer Schleife mit Halten (`RideRoute.halts`) mindestens
+ * auseinander, auch der letzte vom ersten (über das Ende der Runde): Dazwischen kommt sie sanft auf Tempo und bremst
+ * wieder (#217 Aufgabe 7)
+ */
+export const HALT_APART = 8;
+
+/**
+ * Halte einer Schleife mit Halten (`RideRoute.halts`): ganze Fortschritte, aufsteigend, je mindestens `HALT_APART`
+ * Felder auseinander und vom ersten Halt (0 bzw. `len`); ohne weitere Halte immer in Ordnung
+ */
+function haltsOk(halts: readonly number[], len: number): boolean {
+  return halts.every(
+    (h, i) => Number.isInteger(h) && h - (i ? halts[i - 1]! : 0) >= HALT_APART && len - h >= HALT_APART,
+  );
+}
+
+/**
+ * Die Halte einer Schleife der Reihe nach als Fortschritt auf `path`: der erste (`stops.home`) bei 0, dann die weiteren
+ * (`RideRoute.halts`); eine Schleife ohne weitere Halte und ein Pendel haben nur [0]
+ */
+export const haltsOf = (r: Pick<RideRoute, 'halts'>): readonly number[] => [0, ...(r.halts ?? [])];
+
+const haltMemo = new WeakMap<RideRoute, Map<number, Parked>>();
+/**
+ * Der Halt einer Schleife mit Halten bei Fortschritt `at` (einer aus `haltsOf`): bei 0 der erste (`stopsOf`, ohne
+ * `Parked.at`), sonst Sitz
+ * auf dem Feld `path[at]`, Zugtier auf dem nächsten (ohne bei `solo`), ohne feste Felder und ohne eigene Warteplätze
+ * (Folgende warten auf freien Feldern daneben)
+ */
+export function haltAt(r: RideRoute, at: number): Parked {
+  if (!at) return stopsOf(r).home;
+  let m = haltMemo.get(r);
+  if (!m) haltMemo.set(r, (m = new Map<number, Parked>()));
+  let p = m.get(at);
+  if (!p) {
+    const seat = r.path[at]!;
+    const pull = r.path[at + 1] ?? seat;
+    const cells = new Set([seat, ...(r.solo ? [] : [pull])].map((q) => key(...q)));
+    p = { end: 'home', seat, pull, cells, board: new Set([key(...seat)]), at };
+    m.set(at, p);
+  }
+  return p;
+}
+
+/**
+ * Wo eine Schleife mit Halten steht, wenn sie nicht fährt (`Rider.stand`, nicht gespeichert): Fortschritt ihres Halts,
+ * ohne Eintrag am ersten (0). Auch das Bild zeichnet sie dort
+ */
+export const standOf = (s: Pick<Rider, 'stand'>, id: RideId): number => s.stand?.[id] ?? 0;
 /**
  * Beide Halte einer Strecke: am Halt `home` der Sitz auf dem ersten Feld, auf der Lichtung auf dem letzten, das Zugtier
  * davor, dazu die festen Felder des Halts (`shed`, `shedOut`); ein Fahrzeug mit Wagen belegt dort die Felder seiner Wagen (`RideRoute.cars`). Eine Schleife
@@ -105,13 +159,19 @@ export function stopsOf(r: RideRoute): Record<End, Parked> {
 export const rankOf = (spec: Pick<RideSpec, 'id' | 'slide' | 'ferry' | 'always'>, packs: Rider['packs']): number =>
   Math.max(rank(stageOf(packs, spec.id)), alwaysThere(spec) ? rank('bereit') : -1);
 
-const alone = (spec: Pick<RideSpec, 'id' | 'ferry'>, s: Pick<Rider, 'docked'>, at: Record<End, Parked>) =>
-  spec.ferry ? at[s.docked?.[spec.id] ?? 'home'] : at.home;
+const alone = (
+  spec: Pick<RideSpec, 'id' | 'ferry'>,
+  s: Pick<Rider, 'docked' | 'stand'>,
+  at: Record<End, Parked>,
+  r: RideRoute,
+) =>
+  // eine Schleife mit Halten (#217 Aufgabe 7) an dem Halt, an dem sie zuletzt hielt
+  r.loop && r.halts?.length ? haltAt(r, standOf(s, spec.id)) : spec.ferry ? at[s.docked?.[spec.id] ?? 'home'] : at.home;
 
 export function parked(
   spec: Pick<RideSpec, 'id' | 'out' | 'slide' | 'ferry' | 'always'>,
   r: RideRoute,
-  s: Pick<Rider, 'packs' | 'ride' | 'player' | 'docked' | 'empty'>,
+  s: Pick<Rider, 'packs' | 'ride' | 'player' | 'docked' | 'empty' | 'stand'>,
   world: World,
 ): Parked | undefined {
   const stage = rankOf(spec, s.packs);
@@ -121,7 +181,7 @@ export function parked(
   const realm = world.realm(s.player.x, s.player.y);
   const home = realm === world.realm(...at.home.seat);
   // nur bergab: immer oben, ohne Eintrag im Spielstand; nur hin (Glitzis erster Flug): nur am Start
-  if (r.loop || spec.slide || r.oneway || spec.ferry) return home ? alone(spec, s, at) : undefined;
+  if (r.loop || spec.slide || r.oneway || spec.ferry) return home ? alone(spec, s, at, r) : undefined;
   const out = !!spec.out && stage >= rank(spec.out) && realm === world.realm(...at.out.seat);
   if (home && out) return at[s.docked?.[spec.id] ?? 'out'];
   return home ? at.home : out ? at.out : undefined;

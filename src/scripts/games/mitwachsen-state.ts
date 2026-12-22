@@ -106,6 +106,7 @@ export type State = Omit<Progress, 'position'> & {
   snored?: { id: RideId; at: number }; // zuletzt auf einen Druck schnarchendes Fahrzeug und wann (Drossel; nicht gespeichert)
   edgeAt?: number; // Takt der letzten Antwort eines Weltrands (Drossel, mitwachsen-edge.ts; nicht gespeichert)
   laps?: Partial<Record<RideId, number>>; // gewählte Runden je Rundfahrt (Zahlensteine an Funkel; nicht gespeichert, ohne Wahl eine)
+  stand?: Partial<Record<RideId, number>>; // an welchem Halt eine Schleife mit Halten steht (Fortschritt, #217 Aufgabe 7; nicht gespeichert)
   fetching?: { id: RideId; until: number }; // Fahrzeug, das leer herbeifährt, und bis wann: so lange steigt niemand ein (der Seilzug, #161 B3; nicht gespeichert)
   alighted?: { id: RideId; at: number }; // Fahrzeug, aus dem die Figur zuletzt ausstieg, und wann (Bild: Tür kurz offen; nicht gespeichert)
   heraldDue: number; // Bote einer Welt (Tok): Takt, ab dem er auftaucht bzw. aufgetaucht ist (-1: nicht fällig; nicht gespeichert, mitwachsen-herald.ts)

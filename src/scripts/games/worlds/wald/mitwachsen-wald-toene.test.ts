@@ -169,7 +169,7 @@ const PACK_TYPES: Record<PackEvent['type'], true> = {
 const RIDE_WHATS: Record<RideEvent['what'], true> = {
   ...{ appear: true, come: true, snort: true, nudge: true, board: true, leave: true, go: true, wave: true },
   ...{ stop: true, shoo: true, arrive: true, alight: true, feast: true, cheer: true, farewell: true, tunnel: true },
-  ...{ guest: true, snore: true, lap: true },
+  ...{ guest: true, snore: true, lap: true, halt: true, onward: true },
 };
 const HERALD_WHATS: Record<HeraldEvent['what'], true> = {
   ...{ appear: true, arrive: true, call: true, nap: true, snore: true, wake: true, build: true, sink: true },

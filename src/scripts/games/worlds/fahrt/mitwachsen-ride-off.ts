@@ -19,6 +19,7 @@ import type { MoveCmd, RideEvents, RideRoute, Rider } from '../../mitwachsen-rid
 import { canStep, standHeight, type World } from '../../mitwachsen-world';
 import { EPS, ahead, ev, hop, reachOf, still, type Ctx } from './mitwachsen-ride-core';
 import { stepAt } from './mitwachsen-ride-pace';
+import { easeFor, haltAhead, halted, lastOf, moreLaps, nextHalt, standAfter, wrapOver } from './mitwachsen-ride-halts';
 
 /** Die vier Nachbarfelder von (x, y) */
 const around = (x: number, y: number): Point[] => Object.values(DIRS).map(([dx, dy]): Point => [x + dx, y + dy]);
@@ -95,13 +96,15 @@ function offSpotAt(
 /**
  * Der Halt zum Aussteigen per Antippen: das erste Feld der laufenden Runde mindestens `brakeOf` Felder voraus (so bremst
  * es sanft), an dem das Fahrzeug halten darf (`Vehicle.offAt`) und ein Feld zum Aussteigen hat (`offSpotAt`); vor dem
- * Halt der Runde. Undefined: keins mehr in dieser Runde, dann fährt es sie zu Ende
+ * Halt der Runde; bei einer Schleife mit Halten vor ihrem nächsten Halt (#217 Aufgabe 7). Undefined: keins mehr in
+ * dieser Runde, dann fährt es sie zu Ende
  */
 export function offFind(c: Ctx, s: Rider, world: World, ride: Ride): Ride['off'] {
   const len = c.r.path.length - 1;
   const d = brakeOf(c.r, ride.speed);
   const ok = offOk(c, world, backHome(c, s, world));
-  for (let i = Math.ceil(ride.pos + d - EPS); i < len; i++) {
+  const end = nextHalt(c, ride, len) ?? lastOf(ride, len);
+  for (let i = Math.ceil(ride.pos + d - EPS); i < end; i++) {
     if (c.v.offAt && !c.v.offAt(s, world, i)) continue;
     // im Flug setzt es auf dem Feld unter der Runde auf: nie auf ein Tier (Glitzi in der Luft stört nicht)
     if (c.r.air && occupied(crowd(s), ...c.r.path[i]!)) continue;
@@ -124,11 +127,12 @@ export function offFind(c: Ctx, s: Rider, world: World, ride: Ride): Ride['off']
  */
 export function tapOff(c: Ctx, s: Rider, world: World, events: RideEvents): boolean {
   const ride = s.ride!;
-  if (ride.phase === 'seated' || ride.phase === 'arrive' || ride.off) return false;
+  if (ride.phase === 'seated' || ride.phase === 'arrive' || ride.off || ride.offNext) return false;
   delete ride.laps;
   delete ride.push;
   const off = offFind(c, s, world, ride);
   if (off) ride.off = off;
+  else if (halted(c)) ride.offNext = true; // Schleife mit Halten: dann am nächsten Halt aussteigen (#217 Aufgabe 7)
   ride.jingleAt = s.tick;
   events.push(ev(c, 'wave', [s.player.x, s.player.y], { ring: true }));
   return true;
@@ -194,6 +198,11 @@ export function getOff(c: Ctx, s: Rider, world: World, events: RideEvents) {
   const empty: Ride = { ...ride, phase: 'go', at: s.tick, held: ride.pos, feast: false, greeted: [] };
   delete empty.laps; // nur diese Runde zu Ende
   delete empty.stopover;
+  // Schleife mit Halten (#217 Aufgabe 7): leer bis zum nächsten Halt, dort bleibt sie stehen
+  if (halted(c)) {
+    for (const k of ['wrap', 'stay', 'left', 'offNext'] as const) delete empty[k];
+    empty.halt = haltAhead(c, ride.pos);
+  }
   s.empty = empty;
   s.alighted = { id: c.id, at: s.tick };
   const look = spot[0] === vx && spot[1] === vy ? s.player.dir : dirTo(vx - spot[0], vy - spot[1]);
@@ -223,10 +232,12 @@ const playerAhead = (c: Ctx, s: Rider, e: Ride, from: number, to: number) => {
  */
 export function coast(c: Ctx | undefined, s: Rider, world: World, events: RideEvents) {
   const e = s.empty!;
+  standAfter(s, e, !c || s.sleeping); // eine Schleife mit Halten steht danach am Halt, zu dem sie leer fuhr
   if (!c || s.sleeping) return void delete s.empty; // nachts oder ohne Strecke gleich wieder am Halt
   const len = c.r.path.length - 1;
   still(e);
   if (e.phase === 'arrive') return void delete s.empty;
+  if (e.wrap && e.pos >= len - EPS) wrapOver(e, len); // über das Ende der Runde zum Halt, vor dem die Figur steht
   if (!c.r.air) {
     const i = Math.floor(e.pos + EPS);
     const reach = reachOf(c, e);
@@ -239,9 +250,21 @@ export function coast(c: Ctx | undefined, s: Rider, world: World, events: RideEv
     e.phase = 'go';
   }
   e.was = e.pos; // für das Bild (wie `go`): von hier gleitet es zum neuen Fortschritt
-  const v = stepAt(c.r, e, len, holdRamp(e.pos, undefined, e.held, e.off?.d ?? c.r.ease));
-  e.pos = len - e.pos - v < EPS ? len : e.pos + v;
-  if (e.pos >= len) e.phase = 'arrive';
+  roll(c, e, len);
+}
+
+/**
+ * Ein Schritt leer (`coast`): Tempo, sanft wieder an ab dem Halt zum Aussteigen; am Ende der Runde angekommen. Eine
+ * Schleife mit Halten (#217 Aufgabe 7) fährt bis zu dem Halt, an dem sie stehen bleibt (`Ride.halt`, `lastOf`), sanft in
+ * ihn hinein, und von dort, wo sie stand, sanft an
+ */
+function roll(c: Ctx, e: Ride, len: number) {
+  const last = lastOf(e, len);
+  const ease = e.off?.d ?? easeFor(c, e);
+  const cap = e.halt !== undefined && !moreLaps(e) ? last : undefined;
+  const v = stepAt(c.r, e, len, holdRamp(e.pos, cap, e.held, ease), e.halt === undefined);
+  e.pos = last - e.pos - v < EPS ? last : e.pos + v;
+  if (e.pos >= last && !moreLaps(e)) e.phase = 'arrive';
 }
 
 /**

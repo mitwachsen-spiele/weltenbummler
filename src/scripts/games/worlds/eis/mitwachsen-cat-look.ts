@@ -12,7 +12,7 @@ import { heightUnder, poseOnBend } from '../../../../lib/games/bend-pose';
 import { rollAt } from '../../../../lib/games/track';
 import { CAT_COLORS, CAT_SIGN, catParts } from '../../../../data/games/worlds/eis/mitwachsen-cat-model';
 import type { RideEvent } from '../../mitwachsen-pack-types';
-import { parked, runOf } from '../../mitwachsen-ride-kit';
+import { parked, runOf, standOf } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
 import type { RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
 import type { RideRoute } from '../../mitwachsen-rider';
@@ -64,7 +64,8 @@ export function catBodies(state: State, world: World, at: RideAt): readonly Ride
   const run = runOf(state, CAT);
   const ride = run?.ride;
   if (!ride && !parked(CAT_SPEC, r, state, world)) return [];
-  let p = 0;
+  // ohne Fahrt an ihrem Halt: dem ersten, mit weiteren Halten (#217 Aufgabe 7, im Test) dem, an dem sie zuletzt hielt
+  let p = standOf(state, CAT);
   if (ride) {
     p = ridePos(ride, at);
     if (at.reduced && p < r.path.length - 1) p = Math.floor(ride.pos / JUMP) * JUMP;

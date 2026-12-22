@@ -86,6 +86,7 @@ import {
   type Ctx,
 } from './mitwachsen-ride-core';
 import { clearLanding, coast, emptyMove, getOff, heldOff, landing, tapOff } from './mitwachsen-ride-off';
+import * as halts from './mitwachsen-ride-halts'; // Schleife mit Halten (#217 Aufgabe 7)
 
 export { WARN } from './mitwachsen-ride-core';
 
@@ -129,19 +130,19 @@ const firstHome = (c: Ctx, s: Rider) => stageOf(s.packs, c.id) === 'bereit' && c
  * immer zu Ende; leer bei einer Runde und bei Fahrzeugen ohne Schleife
  */
 function lapsFor(c: Ctx, s: Rider, world: World): { laps?: number } {
-  const laps = c.r.loop ? lapsIn(c.v.laps?.(s, world)) : 1;
+  // eine Schleife mit Halten fährt eine Runde, ohne Wahl (#217 Aufgabe 7)
+  const laps = c.r.loop && !halts.halted(c) ? lapsIn(c.v.laps?.(s, world)) : 1;
   return laps > 1 ? { laps } : {};
 }
 
-/** Kommen nach dieser Runde noch welche? */
-const moreLaps = (ride: Ride) => (ride.laps ?? 1) > 1;
-
 /**
  * Rundfahrt: Ist die Runde um und kommen noch welche, geht es ohne Halt in die nächste (das letzte Feld der Strecke
- * ist wieder das erste); Ereignis `lap`
+ * ist wieder das erste); Ereignis `lap`. Eine Schleife mit Halten, die an einem späteren Halt einstieg, fährt so über das
+ * Ende der Runde weiter (`wrapOver`, ohne Ereignis)
  */
 function nextLap(c: Ctx, s: Rider, ride: Ride, len: number, events: RideEvents) {
-  if (!moreLaps(ride) || ride.pos < len) return;
+  if (!halts.moreLaps(ride) || ride.pos < len) return;
+  if (ride.wrap) return halts.wrapOver(ride, len);
   ride.laps!--;
   ride.pos = 0;
   events.push(ev(c, 'lap', [s.player.x, s.player.y]));
@@ -175,11 +176,12 @@ function board(c: Ctx, s: Rider, world: World, at: Parked, events: RideEvents) {
     greeted: [],
     ...(on && { from: { end: at.end, pos } }),
     ...lapsFor(c, s, world),
+    ...halts.boardAt(c, at), // mit Halten: ab dem Halt, an dem sie steht, einmal herum zu ihm zurück
   };
   const [ax, ay] = on ? at.pull : at.seat; // weiter: weg vom Nachbarfeld der Strecke, sonst darauf zu
   const [bx, by] = on ? at.seat : at.pull;
   s.player = { x: at.seat[0], y: at.seat[1], dir: dirTo(bx - ax, by - ay) };
-  const seats = c.r.seats[at.end];
+  const seats = halts.seatsAt(c, at); // an einem weiteren Halt warten Folgende auf freien Feldern daneben
   for (const id of s.followers) {
     const a = s.animals.find((t) => t.id === id)!;
     a.mode = 'wait';
@@ -297,11 +299,13 @@ function inside(c: Ctx, s: Rider, world: World, cmd: MoveCmd, events: RideEvents
   const ride = s.ride!;
   const p = s.player;
   // Rundfahrt: aussteigen per Antippen des Fahrzeugs oder mit einem lange gehaltenen Pfeil (#168 Aufgabe C5)
+  // am Halt unterwegs einer Schleife mit Halten: Antippen oder ein Pfeil weg vom Fahrzeug steigt dort aus (#217 A7)
+  if (halts.stayMove(c, s, world, cmd, events, alight)) return;
   if (c.r.loop && (cmd.tap ? cmd.ride === c.id && tapOff(c, s, world, events) : heldOff(c, s, world, cmd, events)))
     return;
   const [tx, ty] = [p.x + DIRS[cmd.dir][0], p.y + DIRS[cmd.dir][1]];
   const start = ride.from?.end ?? (ride.to === 'out' ? 'home' : 'out');
-  const at = stopsOf(c.r)[start];
+  const at = halts.startOf(c, ride) ?? stopsOf(c.r)[start];
   const off = upper(c, start)
     ? !!deckOf(c)?.cells.has(key(tx, ty))
     : !at.cells.has(key(tx, ty)) && canStep(world, s.openGates, p.x, p.y, tx, ty) && !occupied(s, tx, ty);
@@ -344,19 +348,20 @@ function passBy(c: Ctx, s: Rider, world: World, was: number, events: RideEvents)
 
 /**
  * Bis wohin es höchstens fährt: zum Halt zum Aussteigen per Antippen (`Ride.off`), sonst, solange der Halt unterwegs
- * aussteht, bis dorthin (`Vehicle.hold`; ist er gemacht, `stopover` `'done'`); undefined: bis zum Ende
+ * aussteht, bis dorthin (`Vehicle.hold`; ist er gemacht, `stopover` `'done'`), sonst bis zum nächsten Halt einer
+ * Schleife mit Halten (`halt`); undefined: bis zum Ende
  */
-function capOf(c: Ctx, s: Rider, world: World, ride: Ride, events: RideEvents): number | undefined {
+function capOf(c: Ctx, s: Rider, world: World, ride: Ride, events: RideEvents, halt?: number): number | undefined {
   const held = ride.stopover === 'ahead' ? c.v.hold?.(s, world, events) : undefined;
   if (ride.stopover === 'ahead' && held === undefined) ride.stopover = 'done';
-  return ride.off?.at ?? held;
+  return ride.off?.at ?? held ?? halt;
 }
 
 /**
  * Über so viele Felder kommt es sanft an einen Halt unterwegs: zum Aussteigen per Antippen die letzten zwei Drittel von
  * `off.d` (`offEase`, #187 E1), sonst sein `ease`
  */
-const easeOf = (c: Ctx, ride: Ride) => (ride.off ? offEase(ride.off.d) : c.r.ease);
+const easeOf = (c: Ctx, ride: Ride) => (ride.off ? offEase(ride.off.d) : halts.easeFor(c, ride));
 
 /**
  * Über so viele Felder bremst und fährt es sanft vor einem Tier, das nicht beiseite kann, und danach wieder an (#210
@@ -391,6 +396,7 @@ function clearAhead(c: Ctx, s: Rider, world: World, ride: Ride, i: number, event
 function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
   const ride = s.ride!;
   const len = c.r.path.length - 1;
+  if (halts.staying(c, s, ride, events)) return; // steht am Halt unterwegs (Schleife mit Halten)
   nextLap(c, s, ride, len, events);
   if (ride.off) clearLanding(c, s, world, ride, events); // ein fliegendes setzt nie auf ein Tier
   ride.before = ride.was; // für das Bild: der Takt davor (`Ride.before`, die glatte Uhr läuft ihm nach)
@@ -403,10 +409,12 @@ function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
     events.push(ev(c, 'stop', [block.x, block.y], { who: block.id }));
     return;
   }
-  const cap = capOf(c, s, world, ride, events);
+  const halt = halts.capOf(c, ride, len); // der nächste Halt unterwegs einer Schleife mit Halten (#217 Aufgabe 7)
+  const cap = capOf(c, s, world, ride, events, halt);
   // wartet am Halt unterwegs (Zug: Tok versenkt den Prellbock; der Traktor auf der Baumscheibe, #147 Aufgabe 9)
   if (!ride.off && cap !== undefined && ride.pos >= cap - EPS) return void (ride.held = ride.pos);
-  const goal = Math.min(len, cap ?? len);
+  const last = halts.lastOf(ride, len); // mit Halten: in der letzten Runde der Halt des Einsteigens
+  const goal = Math.min(last, cap ?? last);
   // beginnt die Fahrt mitten auf der Strecke (`Ride.from`), schaut der erste Schritt auch auf die Felder bis zum Start:
   // Liegt der Tunnel schon näher als `WARN`, kommt das „Uh-uh“ gleich
   const first = ride.from !== undefined && ride.pos === ride.from.pos;
@@ -415,8 +423,9 @@ function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
   const soft = Math.min(
     holdRamp(ride.pos, cap, ride.held, e, c.r.even),
     holdRamp(ride.pos, wall, undefined, e, c.r.even),
+    halts.endRamp(c, ride, len, e), // mit Halten: auch sanft in den Halt des Einsteigens; ohne Halte 1
   );
-  const v = stepAt(c.r, ride, len, soft);
+  const v = stepAt(c.r, ride, len, soft, ride.halt === undefined); // mit Halten: sanft nur über `soft`
   const was = ride.pos;
   ride.pos = goal - ride.pos - v < EPS ? goal : ride.pos + v;
   const warn = tunnelAhead(c, ride, first ? i + 1 - WARN : i + 1, Math.floor(ride.pos + EPS), i);
@@ -427,8 +436,9 @@ function go(c: Ctx, s: Rider, world: World, events: RideEvents) {
   if (x !== p.x || y !== p.y) s.player = { x, y, dir: dirTo(x - p.x, y - p.y) };
   if (world.realm(x, y) !== realm) events.push({ type: 'realm', to: world.realm(x, y) });
   passBy(c, s, world, was, events);
+  if (halts.reached(c, s, ride, halt, events)) return; // am Halt unterwegs angekommen: Sie steht dort
   // es kommen noch Runden: im nächsten Takt weiter (außer am Halt zum Aussteigen per Antippen)
-  if (!atOff(ride) && (ride.pos < len || moreLaps(ride))) return;
+  if (!atOff(ride) && (ride.pos < last || halts.moreLaps(ride))) return;
   ride.phase = 'arrive';
   ride.at = s.tick;
   events.push(ev(c, 'arrive', [x, y]));
@@ -460,9 +470,12 @@ function cheer(c: Ctx, s: Rider, world: World, events: RideEvents, start: boolea
  */
 function alight(c: Ctx, s: Rider, world: World, events: RideEvents) {
   const ride = s.ride!;
-  const seat = stopsOf(c.r)[ride.to].seat;
-  const spot = upper(c, ride.to) ? deckSpot(c, s, world, seat) : groundSpot(c, s, world, seat, ride.to);
+  // Schleife mit Halten (#217 Aufgabe 7): am Halt unterwegs oder an dem des Einsteigens, sie bleibt dort stehen
+  const halt = halts.alightAt(c, ride);
+  const seat = halt?.seat ?? stopsOf(c.r)[ride.to].seat;
+  const spot = upper(c, ride.to) ? deckSpot(c, s, world, seat) : groundSpot(c, s, world, seat, ride.to, !halt?.at);
   if (!spot) return; // gleich noch einmal
+  halts.standAt(c, s, halt);
   if (upper(c, ride.to)) s.deck = { ride: c.id, z: c.r.deck!.z }; // oben auf der Ebene (der Seilzug: auf der Krone)
   delete s.ride;
   s.docked = { ...s.docked, [c.id]: ride.to };
@@ -643,6 +656,7 @@ export function rideRules(v: Vehicle): One {
       if (v.ready && s.tick === s.rideDue) events.push(ev(c, 'come', at.seat)); // herbeigetrabt: bimmelt, schnaubt, Herz
       const here = v.spec.ferry ? call(c, s, at, events) : at;
       if (!upper(c, here.end)) clear(c, s, world, here, events); // oben auf der Ebene steht unten niemand im Weg
+      halts.fetchTo(c, s, at); // Schleife mit Halten: leer zum Halt, vor dem die Figur steht (#217 Aufgabe 7)
     },
     move(s, world, cmd, events) {
       if (foreign(s, cmd, id)) return false;
@@ -667,6 +681,7 @@ export function rideRules(v: Vehicle): One {
       const at = stopsOf(r);
       const k = key(x, y);
       if (at.home.cells.has(k)) return true;
+      if (halts.onHalt(r, k)) return true; // die weiteren Halte einer Schleife mit Halten (#217 Aufgabe 7)
       // wo ein fliegendes Fahrzeug zum Aussteigen per Antippen aufsetzt, dort steht und wieder aufsteigt (#168 C5)
       const run = runOf(s, id);
       const down = run && !a.aloft && landing(r, run.ride);

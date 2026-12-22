@@ -82,7 +82,7 @@ export default defineConfig(
   },
   {
     files: ['src/scripts/games/worlds/fahrt/mitwachsen-ride.ts'],
-    rules: { 'max-lines': ['error', { max: 465, skipBlankLines: true, skipComments: true }] }, // gemessen 423 (#147, Aufgabe 9)
+    rules: { 'max-lines': ['error', { max: 500, skipBlankLines: true, skipComments: true }] }, // gemessen 475 (#217, Aufgabe 7)
   },
   {
     files: ['src/scripts/games/mitwachsen-state.ts'],
