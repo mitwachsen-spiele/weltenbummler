@@ -7,7 +7,9 @@
 // Probe der Sandfahnen ersetzt seit Aufgabe 2b die echte Fahne auf den Sandbergen). Mit `SPOT=rand` steht die Figur
 // statt am Bett vor den Sandbergen im Norden neben der Pyramide (Aufgabe 2b: Dünen und Fahnen im Bild). Mit
 // `SPOT=tiere` (Aufgabe 4) steht sie am Sandsteinfelsen, dem Lieblingsort des Klippschliefers, und alle Tiere der Wüste
-// stehen dicht um sie herum (ein voller Lieblingsort, der schlimmste Fall; ohne Tiere, vor Aufgabe 4, nur der Ort). Aufruf:
+// stehen dicht um sie herum (ein voller Lieblingsort, der schlimmste Fall; ohne Tiere, vor Aufgabe 4, nur der Ort). Mit
+// `SPOT=kruege` (Aufgabe 5) steht sie neben dem mittleren Klangkrug und tippt ihn alle 1,3 s an: Sand hüpft, das
+// Chamäleon wechselt die Farbe (vor Aufgabe 5 dasselbe Feld ohne Krüge). Aufruf:
 // `taskset -c 0,1 node scripts/measure-sand.ts` (2 CPUs wie gates:ci); `RUNS=2` misst jede Probe zweimal, `PROBES=`
 // (leer) nur ohne Probe. Ergebnis als Tabelle; die Zahlen stehen im Plan.
 import { spawn } from 'node:child_process';
@@ -101,6 +103,37 @@ async function toHaunt(page: Page) {
   });
 }
 
+/**
+ * Mit `SPOT=kruege`: die Figur gleich neben den mittleren Klangkrug stellen, das Chamäleon auf die andere Seite; ohne
+ * Krüge (vor Aufgabe 5) an den Lieblingsort des Chamäleons. Liefert die Richtung zum Krug (zum Antippen)
+ */
+async function toJugs(page: Page): Promise<string | null> {
+  return page.locator('larmic-mitwachsen').evaluate((node) => {
+    const el = node as unknown as El & { state: { animals: { id: string; x: number; y: number; mode: string }[] } };
+    const { x: px, y: py } = el.state.player;
+    const D = { e: [1, 0], w: [-1, 0], n: [0, -1], s: [0, 1] } as const;
+    const cham = el.state.animals.find((a) => a.id.startsWith('sand:chamaeleon'));
+    for (let y = py - 100; y <= py + 100; y++)
+      for (let x = px - 100; x <= px + 100; x++) {
+        const c = el.world.cell(x, y) as Cell & { note?: number };
+        if (c.deco !== 'klangkrug' || c.note !== 2) continue;
+        for (const [d, [dx, dy]] of Object.entries(D)) {
+          const f = el.world.cell(x - dx, y - dy);
+          if (f.solid || f.deco || f.ground === 'water') continue;
+          const animals = el.state.animals.map((a) =>
+            a === cham ? { ...a, x: x + dx, y: y + dy, mode: 'wander' } : a,
+          );
+          el.state = { ...el.state, animals, player: { x: x - dx, y: y - dy, dir: d } };
+          el.lift();
+          return d;
+        }
+      }
+    if (cham) el.state = { ...el.state, player: { x: cham.x - 1, y: cham.y, dir: 'e' } };
+    el.lift();
+    return null;
+  });
+}
+
 /** Ein Lauf im Stand am Zeltbett (oder vor den Sandbergen), mit oder ohne Probe: Abstand der Bilder und Zeit in `render` */
 async function run(page: Page, probe: string) {
   await page.goto(`${BASE}/?entwickler=sand${probe ? `&probe=${probe}` : ''}`);
@@ -111,7 +144,8 @@ async function run(page: Page, probe: string) {
   await game.evaluate((node) => (node as unknown as El).apply({ type: 'move', dir: 's' })); // aufwachen
   if (SPOT === 'rand') await toRim(page);
   if (SPOT === 'tiere') await toHaunt(page);
-  await game.evaluate((node) => {
+  const tap = SPOT === 'kruege' ? await toJugs(page) : null;
+  await game.evaluate((node, dir) => {
     const el = node as unknown as El;
     if (el.gl3d) Object.assign(el.gl3d.stats, { frames: 0, ms: 0, maxMs: 0 });
     const w = window as unknown as Probe;
@@ -135,6 +169,15 @@ async function run(page: Page, probe: string) {
     }
     w.__gaps = [];
     w.__stop = false;
+    if (dir) {
+      // den Krug alle 1,3 s antippen, solange gemessen wird
+      const knock = () => {
+        if (w.__stop) return;
+        el.apply({ type: 'move', dir, fresh: true } as { type: 'move'; dir: string });
+        setTimeout(knock, 1300);
+      };
+      knock();
+    }
     let last = performance.now();
     const loop = (t: number) => {
       w.__gaps.push(t - last);
@@ -142,7 +185,7 @@ async function run(page: Page, probe: string) {
       if (!w.__stop) requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
-  });
+  }, tap);
   const t0 = Date.now();
   await page.waitForFunction((until) => Date.now() >= until, t0 + STILL_MS, { polling: 200, timeout: 60_000 });
   const secs = (Date.now() - t0) / 1000;

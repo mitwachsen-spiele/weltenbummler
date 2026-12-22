@@ -627,7 +627,24 @@ Alle aus der C-Pentatonik, höchstens einer je Antwort (alle Teile beginnen in d
 
 ### Gemessen
 
-(folgt)
+**Seed-Verschiebung: keine.** Seeds 1–100, die ganze Welt des Kindes (Eis-Welt, Grotte, Bahn mit Ausbau 2, Wolken-, Lava- und Wald-Welt) mit dem Paket und dem Schalter der Wüste, vorher (origin/main) und nachher: jedes Feld außerhalb der Wüste im Fenster ± 130 um die Mitte der Lichtung, die Zahl der Felder der Wüste, alle Betten und alle Wohnorte von Tieren außerhalb der Wüste gleich; innen ändern sich nur die neuen Orte (Messung im Container, nicht im Repo). Ohne Schalter derselbe Abdruck (Test). In der Wüste wohnen drei der vier Tiere jeder Art weiter, wo der Seed sie hinlegt; wo jetzt ein Ort steht, rücken sie auf den nächsten freien Platz.
+
+**Bildrate** mit `node scripts/measure-sand.ts`, 2 CPUs (`taskset -c 0,1`), 960 × 540, Software-WebGL im Container, Seed 1, je Lauf 12 s, zwei Läufe, vorher (origin/main) und nachher. Neu: `SPOT=kruege`, die Figur neben dem mittleren Klangkrug, das Chamäleon auf der anderen Seite, alle 1,3 s tippt sie den Krug an (Sand hüpft, das Chamäleon wechselt die Farbe; vorher dasselbe ohne Krüge am Platz des Chamäleons). Der volle Lieblingsort (`SPOT=tiere`, 32 Tiere) bleibt der schlimmste Fall:
+
+| Ansicht | Ort | vorher | nachher |
+| --- | --- | --- | --- |
+| 3D, Bilder je s (`render`) | Zeltbett (Oase) | 28,9–29,0 (0,59 ms) | 29,1 (0,56 ms) |
+| 2D, Bilder je s (ms je Bild in `draw`) | Zeltbett (Oase) | 59,8–59,9 (1,59–1,82) | 59,8–59,9 (1,46–1,47) |
+| 3D, Bilder je s (`render`) | Klangkrüge, Antippen alle 1,3 s | 50,2–50,4 (0,50–0,52 ms) | 48,5–48,8 (0,46–0,47 ms) |
+| 2D, Bilder je s (ms je Bild in `draw`) | Klangkrüge, Antippen alle 1,3 s | 59,8–59,9 (1,05–1,08) | 59,8–59,9 (1,04–1,06) |
+| 3D, Bilder je s (`render`) | voller Lieblingsort, 32 Tiere | 31,6–31,7 (0,65–0,66 ms) | 31,4–31,5 (0,64–0,65 ms) |
+| 2D, Bilder je s (ms je Bild in `draw`) | voller Lieblingsort, 32 Tiere | 59,9 (1,07–1,09) | 59,9 (1,09–1,11) |
+
+Die Orte kosten nichts Messbares; an den Krügen 3D gut 1,5 Bilder je s für die Körner, die Krüge und das Chamäleon im Bild. Ein erster Lauf am vollen Lieblingsort streute stark (vorher 30,5–31,5, nachher 26,2–29,2, die Zeit in `render` 0,65–0,72 gegen 0,85–0,89 ms); wiederholt in umgekehrter Reihenfolge waren beide gleich (Tabelle). 2D bleibt bei 60.
+
+**Paketzeile:** Welt-Paket Sand 53,9 KB (55 190 Bytes, vorher 38,4 KB), über der Grenze 42,2 KB, nach der Regel gemessen + 10 % = 59,3 KB (`scripts/verify-bundles.ts`). Kern 266,1 KB von 276,5 KB (3,8 % Luft, nicht angehoben). Vorab gespeichert ohne Three.js 1 329,5 KiB von 1 355,3 KiB (1,9 % Luft): nach der Regel angehoben auf gemessen + 10 % = 1 462,5 KiB (`PRECACHE_BUDGET` in `scripts/verify-pwa.ts`).
+
+**Bilder:** jeder Ort mitten in seiner Antwort, in 2D und 3D von nah (Figur daneben), im Bilder-Branch `bilder/217-sand-5`. Nach dem ersten Ansehen nachgebessert: die Figur steht seitlich (vorn verdeckte sie den Ort), Sandkörner dunkler und größer (auf dem Sand kaum zu sehen), Krüge größer und mit Henkel, Türme der Sandburg höher mit Zinnen, die Erdmännchen schauen mit dem Oberkörper aus dem Loch (vorher nur ein Höcker), die Glitzerspur bunter, der Sand der Tür rieselt an ihrer Front.
 
 ### Selbst entschieden (nächst am Auftrag)
 
@@ -647,4 +664,4 @@ Alle aus der C-Pentatonik, höchstens einer je Antwort (alle Teile beginnen in d
 
 ### Tests
 
-`worlds/sand/mitwachsen-sand-orte.test.ts` (Grundriss: jeder Ort an seinem Platz, fest oder begehbar, Lieblingsorte frei, Kamm, Gipfel und Tür mit ihrer Note; Seeds 1–20 im tiefen Lauf und 140: jeder Ort da und vom Zeltbett erreichbar; **kein stummer Platz**: jeder feste Ort antwortet beim Hineinlaufen oder Antippen, ohne Anstoßen, auf begehbare läuft die Figur hinein; jedes Ding der Wüste antwortet oder steht mit Grund in der Kulisse; einmal je Mal; Krüge mit Ton und Farbe des Chamäleons; singende Düne höchstens alle 30 s, nie im festen Abstand; Kakteengarten; Echo; Sandburg gespeichert, kaputter Spielstand; Erdmännchenbau mit Pfiffen je Tag; Tür; gefunden aus den Handgriffen; Hinführen und Rufe; Töne in der Pentatonik und in dieser Liste; 10 Minuten Stille; Bild: Dinge im Feld, kein Rot, kein Gold, Körper still bei reduzierter Bewegung), angepasst: `mitwachsen-sight.test.ts` (das Paket der Wüste in der Liste, `SANDORT_SIGHT`), `worlds/sand/mitwachsen-sand.test.ts` (Farben der Karte), `worlds/sand/mitwachsen-sand-berg.test.ts` (Sandfahnen unter den Körpern des Pakets), `worlds/wald/mitwachsen-wald-toene.test.ts` (das neue Ereignis).
+`worlds/sand/mitwachsen-sand-orte.test.ts` (Grundriss: jeder Ort an seinem Platz, fest oder begehbar, Lieblingsorte frei, Kamm, Gipfel und Tür mit ihrer Note; Seeds 1–20 im tiefen Lauf und 140: jeder Ort da und vom Zeltbett erreichbar; **kein stummer Platz**: jeder feste Ort antwortet beim Hineinlaufen oder Antippen, ohne Anstoßen, auf begehbare läuft die Figur hinein; jedes Ding der Wüste antwortet oder steht mit Grund in der Kulisse; einmal je Mal; Krüge mit Ton und Farbe des Chamäleons; singende Düne höchstens alle 30 s, nie im festen Abstand; Kakteengarten; Echo; Sandburg gespeichert, kaputter Spielstand; Erdmännchenbau mit Pfiffen je Tag; Tür; gefunden aus den Handgriffen; Hinführen und Rufe; Töne in der Pentatonik und in dieser Liste; 10 Minuten Stille; Bild: Dinge im Feld, kein Rot, kein Gold, Körper still bei reduzierter Bewegung), angepasst: `mitwachsen-sight.test.ts` (das Paket der Wüste in der Liste, `SANDORT_SIGHT`), `worlds/sand/mitwachsen-sand.test.ts` (Farben der Karte), `worlds/sand/mitwachsen-sand-berg.test.ts` (Sandfahnen unter den Körpern des Pakets), `worlds/wald/mitwachsen-wald-toene.test.ts` (das neue Ereignis). Browser-Test „Spiel: Orte der Wüste antworten, Krug, Sandburg, Kakteengarten, Düne und Erdmännchen, ohne Fehler“ (2D und 3D, `e2e/smoke.spec.ts`).
