@@ -5,10 +5,10 @@
 // Höhe aus den Sandbergen ringsum gemittelt ist (Mitte: das Feld, Kante: die zwei Felder an ihr, Ecke: die vier); so geht
 // der Hang ohne Stufe von Feld zu Feld (`duneSurface`). Farbe oben je Viertel nach seiner Neigung zur Sonne (links oben
 // vorn, wie in 3D) und etwas nach der Höhe (`bergHang`), auf den Kämmen eine flache, etwas hellere Kammlinie, die über die
-// Felder durchläuft. Den Kontrast 3 : 1 zum begehbaren Sand trägt ein schmaler dunkler Rand am Fuß (`bergFuss`): Grenzt
-// ein Sandberg an ein Feld, auf dem man steht, liegt unten an seinen Seiten ein dunkles Band und oben an dieser Kante ein
-// schmaler dunkler Saum; die Seiten darüber sind Sand im Schatten (`bergHang`, dunkelster Ton). Am Weg noch dunkler
-// (`bergPfad`). Was vor
+// Felder durchläuft. Kein Sockel (zweite Nachbesserung „Sockel abschwächen“, 22.12.2026): Zur Kamera (ein Feld, auf dem
+// man steht, liegt davor) läuft der Hang wie eine Düne in hellem Sand bis auf den Boden aus, daneben und dahinter bleibt
+// die Kante. Den Kontrast 3 : 1 zum begehbaren Sand trägt nur ein dünner dunkler Saum am Fuß (`bergFuss`, am Weg noch
+// dunkler `bergPfad`): an jeder Kante zu einem Feld, auf dem man steht, auf dem Hang. Was vor
 // einem Feld liegt, auf dem man steht, ist Laub-artig durchscheinend (`see`): Steht die Figur hinter einer Düne, scheint
 // sie durch (2D `View2D.crowns`, 3D der Durchblick des Shaders). Auf einigen Gipfeln und Buckeln vorn weht eine kleine
 // Sandfahne (`plumeBodies`): ein weicher Schweif aus Bändern als Körper, je Stufe ein Modell im Speicher der Ansicht, bei
@@ -48,15 +48,17 @@ export const FRONT = 6;
 
 /**
  * Maße des Hangs: so tief liegt die Säule unter dem tiefsten Punkt des Hangs (die Viertel reichen mit ihren Seiten bis
- * auf sie, nichts flimmert), so hoch ist das dunkle Band unten am Fuß (Blöcke), so breit ist der Saum am Fuß und die
- * Kammlinie (Felder), so hoch liegt der Saum über dem Hang und so dick ist er; die Kammlinie liegt flach auf dem Hang
- * (`crestLift` über ihm, `crestThin` dick); ab welcher Höhe über dem Boden und welchem Abfall zu den Seiten ein Kamm eine
- * Kammlinie trägt
+ * auf sie, nichts flimmert), so viel der Höhe hat der Hang ein halbes Feld hinter dem Fuß (`vertexAt`), mindestens so
+ * hell (Stelle in `bergHang`) ist er auf einem Feld, das bis auf den Boden ausläuft, und auf dem Feld dahinter, so breit ist der Saum am Fuß (eine dünne dunkle Linie, wo der Hang auf den Boden trifft)
+ * und die Kammlinie (Felder), so hoch liegt der Saum über dem Hang und so dick ist er; die Kammlinie liegt flach auf dem
+ * Hang (`crestLift` über ihm, `crestThin` dick); ab welcher Höhe über dem Boden und welchem Abfall zu den Seiten ein Kamm
+ * eine Kammlinie trägt
  */
 export const HANG_MASS = {
   sink: 0.05,
-  band: 0.35,
-  lip: 0.22,
+  toe: 0.5,
+  toeTone: [5, 4],
+  lip: 0.08,
   ridge: 0.1,
   lift: 0.05,
   thin: 0.04,
@@ -140,31 +142,71 @@ export function atFoot(world: BergWorld, x: number, y: number): boolean {
 
 const vertexCache = new WeakMap<BergWorld, Map<string, number>>();
 
+/** Felder, die der Punkt (X / 2, Y / 2) berührt (halbe Felder: die Mitte eines Felds, eine Kante, eine Ecke) */
+const touching = (X: number, Y: number) => {
+  const xs = X % 2 ? [(X - 1) / 2] : [X / 2 - 1, X / 2];
+  const ys = Y % 2 ? [(Y - 1) / 2] : [Y / 2 - 1, Y / 2];
+  return ys.flatMap((fy) => xs.map((fx) => [fx, fy] as const));
+};
+
+/**
+ * Boden des höchsten Felds, auf dem man steht, das der Punkt (X / 2, Y / 2) berührt, direkt vor (südlich) einem
+ * Sandberg der Wüste, den er auch berührt; sonst −∞. Dort zeigt der Fuß zur Kamera (in der Wüste immer aus Süden), dort
+ * las sich die zwei Blöcke hohe Kante als Sockel: Der Hang läuft bis auf diesen Boden aus. Daneben (Osten, Westen) und
+ * dahinter (Norden) sieht die Kamera den Fuß nur streifend oder gar nicht: Dort bleibt die Kante mit dem Saum oben (Regel
+ * am Rand); ein Fuß nach Osten läge als Schräge im Schatten der Sonne von links und wäre ein großes dunkles Feld
+ */
+function groundAt(world: BergWorld, X: number, Y: number): number {
+  const fields = touching(X, Y);
+  const bergs = fields.filter(([fx, fy]) => isBerg(world.cell(fx, fy)) && world.realm(fx, fy) === 'sand');
+  let ground = -Infinity;
+  for (const [fx, fy] of fields)
+    if (
+      walkable(world, fx, fy) &&
+      bergs.some(([bx, by]) => bx === fx && fy === by + 1) &&
+      !bergs.some(([bx, by]) => fx === bx + 1 && fy === by)
+    )
+      ground = Math.max(ground, world.cell(fx, fy).h);
+  return ground;
+}
+
 /**
  * Höhe des Hangs am Punkt (X / 2, Y / 2) (halbe Felder): Mittel der Oberkanten der Sandberge, die ihn berühren (die
  * Mitte eines Felds nur das Feld, eine Kante die zwei Felder an ihr, eine Ecke die vier), nie unter der Regel am Rand
- * eines von ihnen (`needOf`); undefined, wo ihn kein Sandberg berührt. Je Welt einmal gerechnet
+ * eines von ihnen (`needOf`); undefined, wo ihn kein Sandberg berührt. Am Fuß läuft der Hang wie eine Düne bis auf den
+ * begehbaren Sand aus („Sockel abschwächen“, 22.12.2026): Berührt der Punkt ein Feld, auf dem man steht (neben oder vor
+ * dem Sandberg, `groundAt`), liegt er auf dessen Boden, ein halbes Feld weiter (ein Nachbarpunkt berührt eins) bei
+ * `HANG_MASS.toe` der Höhe darüber. Je Welt einmal gerechnet
  */
 function vertexAt(world: BergWorld, X: number, Y: number): number | undefined {
   let byPoint = vertexCache.get(world);
   if (!byPoint) vertexCache.set(world, (byPoint = new Map<string, number>()));
   const k = key(X, Y);
   if (byPoint.has(k)) return byPoint.get(k);
-  const xs = X % 2 ? [(X - 1) / 2] : [X / 2 - 1, X / 2];
-  const ys = Y % 2 ? [(Y - 1) / 2] : [Y / 2 - 1, Y / 2];
   let [sum, n, floor] = [0, 0, -Infinity];
-  for (const fy of ys)
-    for (const fx of xs) {
-      const c = world.cell(fx, fy);
-      const top = topOf(c);
-      if (top === undefined || world.realm(fx, fy) !== 'sand') continue;
-      sum += top;
-      n++;
-      floor = Math.max(floor, c.h + needOf(world, c, fx, fy));
-    }
-  const v = n ? Math.max(sum / n, floor) : undefined;
-  if (v !== undefined) byPoint.set(k, v);
-  return v;
+  for (const [fx, fy] of touching(X, Y)) {
+    const c = world.cell(fx, fy);
+    const top = topOf(c);
+    if (top === undefined || world.realm(fx, fy) !== 'sand') continue;
+    sum += top;
+    n++;
+    floor = Math.max(floor, c.h + needOf(world, c, fx, fy));
+  }
+  if (!n) return undefined;
+  const v = Math.max(sum / n, floor);
+  const ground = groundAt(world, X, Y);
+  const near = ground > -Infinity ? ground : groundNear(world, X, Y);
+  const out = ground > -Infinity ? ground : near > -Infinity ? near + (v - near) * HANG_MASS.toe : v;
+  byPoint.set(k, out);
+  return out;
+}
+
+/** Höchster Boden (`groundAt`) an den acht Punkten ein halbes Feld um (X / 2, Y / 2); sonst −∞ */
+function groundNear(world: BergWorld, X: number, Y: number): number {
+  let near = -Infinity;
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++) if (dx || dy) near = Math.max(near, groundAt(world, X + dx, Y + dy));
+  return near;
 }
 
 /**
@@ -211,33 +253,38 @@ type Field = {
   /** Hang (`duneSurface`) */
   s: number[];
   see: 'see' | undefined;
-  /** Band unten und Saum oben am Fuß (`bergFuss`, am Weg `bergPfad`) */
+  /** Saum am Fuß (`bergFuss`, am Weg `bergPfad`) */
   dark: readonly [string, string];
-  /** Farbe der Seiten: am Fuß Sand im Schatten, sonst Sand */
-  side: string;
   /** Ist der Nachbar (dx, dy) ein Sandberg der Wüste? */
   berg: (dx: number, dy: number) => boolean;
+  /** Läuft der Hang hier bis auf den Boden aus (0, ein Fuß zur Kamera) oder auf dem Feld davor (1)? Sonst undefined */
+  toe: 0 | 1 | undefined;
 };
 
 /**
  * Die vier Viertel des Hangs als glatte Stücke, oben je Viertel ein Ton nach Neigung und Höhe (`hangTone`); am Rand des
- * Hangs (kein Sandberg daneben) reichen die Seiten bis auf die Säule (`low`), innen nur die Fläche (Seiten ohne Höhe:
- * nichts zu füllen)
+ * Hangs (kein Sandberg daneben) reichen die Seiten bis auf die Säule (`low`), innen und zum begehbaren Sand davor nur die
+ * Fläche (Seiten ohne Höhe: der Hang läuft dort bis auf den Boden aus, kein Sockel)
  */
 function quarterBoxes(f: Field, low: number): Box[] {
-  const { s, x, y, c, berg } = f;
+  const { s, x, y, c, berg, world } = f;
   const P = (i: number, j: number) => s[j * 3 + i]!;
+  // zum begehbaren Sand davor läuft der Hang bis auf den Boden aus (daneben und dahinter bleibt die Kante, `groundAt`)
+  const outside = (dx: number, dy: number) => !berg(dx, dy) && !(dy > 0 && walkable(world, x + dx, y + dy));
   return [0, 1].flatMap((j) =>
     [0, 1].map((i): Box => {
       const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)];
       const [z0, z1] = [Math.min(...q), Math.max(...q)];
-      const open = !berg(i ? 1 : -1, 0) || !berg(0, j ? 1 : -1);
-      const h = open ? z1 - low : 0;
+      const open = outside(i ? 1 : -1, 0) || outside(0, j ? 1 : -1);
+      const h = open ? Math.max(0, z1 - low) : 0;
       // Paare längs nach vorn (hinten, vorn), je links und rechts; relativ zur Ecke des Quaders (x, y, unten)
       const pts = [0, 0, q[0]! - z0, 0.5, 0, q[1]! - z0, 0, 0.5, q[3]! - z0, 0.5, 0.5, q[2]! - z0];
-      const tone = C.bergHang[hangTone(q[0]!, q[1]!, q[2]!, q[3]!, (z0 + z1) / 2 - c.h)]!;
+      // am Fuß, wo der Hang bis auf den Boden ausläuft, und gleich dahinter heller Sand, nur wenig schattiert (steil und
+      // in 3D im Licht der Szene sonst ein dunkles Band, wieder ein Sockel)
+      const t = hangTone(q[0]!, q[1]!, q[2]!, q[3]!, (z0 + z1) / 2 - c.h);
+      const tone = C.bergHang[f.toe === undefined ? t : Math.max(t, HANG_MASS.toeTone[f.toe])]!;
       const r = band(pts, h, !!j && !berg(0, 1));
-      return [x + i / 2, y + j / 2, z0 - h, 0.5, 0.5, z1 - z0 + h, f.side, tone, f.see, HANG, r];
+      return [x + i / 2, y + j / 2, z0 - h, 0.5, 0.5, z1 - z0 + h, C.berg[0], tone, f.see, HANG, r];
     }),
   );
 }
@@ -337,8 +384,8 @@ const CORNERS = [
 
 /**
  * Quader eines Felds Sandberg bei (x, y) (ohne Zwischenspeicher): die Säule bis knapp unter den tiefsten Punkt des Hangs
- * (in 3D nur am Rand des Walls), am Fuß unten ein dunkles Band (`HANG_MASS.band`) und die Säule darauf, darauf die vier
- * Viertel des Hangs (`quarterBoxes`), Kammlinie auf einem Kamm (`ridgeOf`), dunkler Saum am Fuß (`lipBoxes`)
+ * (in 3D nur am Rand des Walls; am Fuß keine, dort läuft der Hang bis auf den Boden aus), darauf die vier Viertel des
+ * Hangs (`quarterBoxes`), Kammlinie auf einem Kamm (`ridgeOf`), dunkler Saum am Fuß (`lipBoxes`)
  */
 function build(world: BergWorld, c: Cell, x: number, y: number, view: DuneView): Box[] {
   const s = duneSurface(world, x, y);
@@ -347,20 +394,30 @@ function build(world: BergWorld, c: Cell, x: number, y: number, view: DuneView):
   const dark = byPath(world, x, y) ? C.bergPfad : C.bergFuss;
   const berg = (dx: number, dy: number) => isBerg(world.cell(x + dx, y + dy)) && world.realm(x + dx, y + dy) === 'sand';
   const see = inFront(world, x, y) ? ('see' as const) : undefined;
-  const f: Field = { world, c, x, y, s, see, dark, side: foot ? C.bergHang[0] : C.berg[0], berg };
-  // die Säule: in 2D überall (sie deckt den Boden ihres Felds; 2D zeichnet die Reihen nur bis zum Bildrand, der Hang
-  // davor fehlt dort), in 3D nur am Rand des Walls (ein Nachbar ist kein Sandberg): innen deckt der Hang der Nachbarn
-  // alles, und jede Fläche unter dem Hang kostete in 3D Füllrate (gemessen am Rand im Norden)
+  const f: Field = { world, c, x, y, s, see, dark, berg, toe: toeOf(world, x, y) };
+  // die Säule: in 2D überall (sie deckt den Boden ihres Felds; 2D zeichnet die Reihen nur bis zum Rand des Erkundeten,
+  // der Hang davor fehlt dort), in 3D nur am Rand des Walls (ein Nachbar ist kein Sandberg): innen deckt der Hang der
+  // Nachbarn alles, und jede Fläche unter dem Hang kostete in 3D Füllrate (gemessen am Rand im Norden). Am Fuß reicht
+  // der Hang bis auf den Boden, die Säule hätte keine Höhe
   const rim = !berg(-1, 0) || !berg(1, 0) || !berg(0, -1) || !berg(0, 1);
-  const base = foot ? c.h + HANG_MASS.band : c.h;
-  const column: Box = [x, y, base, 1, 1, low - base, f.side, C.berg[1], see, HANG];
-  const belt: Box = [x, y, c.h, 1, 1, HANG_MASS.band, dark[0], dark[1], see, HANG];
+  const column: Box = [x, y, c.h, 1, 1, low - c.h, C.berg[0], C.berg[1], see, HANG];
   return [
-    ...(rim || view === '2d' ? (foot ? [belt, column] : [column]) : []),
+    ...((rim || view === '2d') && low - c.h > HANG_MASS.sink ? [column] : []),
     ...quarterBoxes(f, low),
     ...(ridgeOf(world, x, y) ? [ridgeBox(f)] : []),
     ...(foot ? lipBoxes(f) : []),
   ];
+}
+
+/** Läuft der Hang des Sandbergs bei (x, y) bis auf den Boden aus (dann ein Fuß zur Kamera)? */
+const runsOut = (world: BergWorld, x: number, y: number) => {
+  const c = world.cell(x, y);
+  return isBerg(c) && world.realm(x, y) === 'sand' && Math.min(...duneSurface(world, x, y)) < c.h + HANG_MASS.sink;
+};
+
+/** 0: der Hang des Sandbergs bei (x, y) läuft bis auf den Boden aus, 1: der des Felds davor (südlich), sonst undefined */
+export function toeOf(world: BergWorld, x: number, y: number): 0 | 1 | undefined {
+  return runsOut(world, x, y) ? 0 : runsOut(world, x, y + 1) ? 1 : undefined;
 }
 
 /** Für welche Ansicht: 2D mit einer Säule unter jedem Feld, 3D nur am Rand des Walls */
