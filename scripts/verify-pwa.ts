@@ -29,16 +29,11 @@ const DIST = 'dist';
  * Gezählt ohne Three.js (`PRECACHE_WITHOUT`): Dessen Größe hängt an seiner Version und hat im Bundle-Gate eine eigene
  * Grenze (gemessen + 5 %, scripts/verify-bundles.ts). So gelten die 10 % Luft für das, was das Spiel selbst wächst,
  * statt zur Hälfte für eine fremde Bibliothek; zusammen bleibt alles durch beide Grenzen gedeckelt.
- * Gemessen 929,8 KiB (04.12.2026, mit dem Glutballon der Lava-Welt, #96 Aufgabe 6: 2,9 % Luft zu 958 KiB); Grenze
- * gemessen + 10 % zuletzt gesetzt bei 929,8 KiB (zusammen mit Wetter und Licht, Aufgabe 9: 940,3 KiB, 8 % Luft); gemessen
- * 999,3 KiB (04.12.2026, #96 Aufgabe 10, Spielorte und Gute Nacht der Lava-Welt: 2,3 % Luft), darum gemessen + 10 %;
- * gemessen 1 069,4 KiB (11.12.2026, #147 Aufgabe 2, Rand der Wald-Welt: 2,7 % Luft), darum gemessen + 10 %; gemessen
- * 1 150,5 KiB (12.12.2026, #147 Aufgabe 8, Wetter, Abend und Gute Nacht der Wald-Welt: 2,2 % Luft), darum gemessen + 10 %;
- * gemessen 1 232,1 KiB (14.12.2026, #187 E2, Abbau der Portal-Plattformen: 2,7 % Luft), darum gemessen + 10 %.
+ * Gemessen 1 329,5 KiB (22.12.2026, #217 Aufgabe 5, Orte der Wüste: 1,9 % Luft zu 1 355,3 KiB), darum gemessen + 10 %.
  * Angehoben wird erst, wenn weniger als 3 % Luft bleiben, dann wieder auf gemessen + 10 %, mit einem Satz Begründung in
  * der Commit-Nachricht.
  */
-const PRECACHE_BUDGET = 1355.3 * 1024;
+const PRECACHE_BUDGET = 1462.5 * 1024;
 const PRECACHE_WITHOUT = ['Three.js'];
 const OPTS: PwaOptions = { origin: SITE.url, manifest: '/manifest.webmanifest', sw: SERVICE_WORKER };
 

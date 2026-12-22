@@ -205,6 +205,35 @@ export const SAND = {
       [-17, -82],
     ] as readonly Spot[],
   },
+  /**
+   * Orte, die antworten (Aufgabe 5, Entwurf Teil C „Orte, die antworten“), je Feld fest, ringsum Platz zum Gehen:
+   * - `kruege`: die fünf Klangkrüge in einer Reihe mit Lücken nördlich vom Platz des Chamäleons (C4 D4 E4 G4 A4 von links,
+   *   `note` 0 … 4);
+   * - `burg`: die Sandburg mit dem Förmchen auf dem Sandburg-Platz;
+   * - `garten`: vier runde Kakteen im Kakteengarten über Eck um den Platz der Springmaus, mit einer Knospe (gießen: sie
+   *   blüht bis zum Abend);
+   * - `bau`: der Erdmännchenbau bei der Oase, ein Sandhügel mit drei Löchern (`near` Felder um ihn: die Köpfe ploppen);
+   * - `gipfel`: der Kamm der großen Düne, so weit innen in ihrer Ellipse (`r` ihres Maßes), Glitzerspur zur Pyramide
+   */
+  orte: {
+    kruege: [
+      [-12, -45],
+      [-10, -45],
+      [-8, -45],
+      [-6, -45],
+      [-4, -45],
+    ] as readonly Spot[],
+    burg: [8, -47] as Spot,
+    garten: [
+      [-27, -62],
+      [-23, -62],
+      [-27, -58],
+      [-23, -58],
+    ] as readonly Spot[],
+    bau: [-18, -70] as Spot,
+    near: 2,
+    gipfel: 0.3,
+  },
 } as const;
 
 /**
@@ -269,6 +298,36 @@ export const SAND_COLORS = {
   ton: ['#c99a62', '#dcb47e'] as const,
   bowl: ['#665849', '#7a6a5c'] as const,
   rock: ['#93603d', '#a8714a'] as const,
+  // ——— Orte, die antworten (Aufgabe 5) ———
+  /**
+   * Klangkrüge aus Ton, je in einem Farbton des Chamäleons (Salbeigrün, Blattgrün, Gelbgrün, Sandgelb, helles Apricot:
+   * Nummern in `CHAMAELEON_HUES`, mitwachsen-sand-models.ts); tippt das Kind einen Krug, nimmt das Chamäleon in der Nähe
+   * diesen Ton an (`CHAMAELEON_TINTS` hat dieselben Nummern)
+   */
+  krug: [0, 1, 3, 4, 5] as const,
+  /** Rand und Hals der Krüge: heller Ton */
+  krugRand: '#ead2a8',
+  /** Sandburg und ihre Türme: feuchter, etwas dunklerer Sand; Förmchen aus Palmholz, Fähnchen aus Palmblatt */
+  burg: ['#c89a62', '#d8ae76'] as const,
+  /** Kakteen des Kakteengartens: etwas blauer als die der Oase; Knospe Salbei, Blüte Rosa mit Vanille in der Mitte */
+  garten: ['#5a9488', '#74b0a0'] as const,
+  knospe: '#9ec48a',
+  bluete: ['#f2b6c6', '#f8d2dc'] as const,
+  /** Erdmännchenbau: ein Hügel aus dunklerem Sand, die Löcher fast schwarz-braun; Köpfe sandfarben mit dunklen Augenflecken */
+  bau: ['#b98d58', '#c99d66'] as const,
+  loch: '#4a3523',
+  erdmaennchen: ['#d0aa72', '#e2c08c'] as const,
+  augenfleck: '#5a4030',
+  /** Halt der Dattelbahn (Platzhalter bis Aufgabe 8): Bohle aus Palmholz, Schild in Vanille mit einer Dattel */
+  dattel: '#7a4a26',
+  /** Sandkörner, die bei den Antworten hüpfen, rieseln und tanzen: dunkler Ocker, Bernstein und fast Weiß, damit man sie auf dem Sand sieht */
+  korn: ['#a8743a', '#d49a52', '#fff2d0'] as const,
+  /** Glitzerspur vom Gipfel der großen Düne zur Pyramide: Vanille, Rosa und Himmelblau wie Glitzis Funken (kein Gold) */
+  glitzer: ['#fbe9a6', '#f29ab8', '#9fd8f0'] as const,
+  /** Tropfen am Brunnen und am Wasserloch */
+  tropfen: '#9fdcec',
+  /** Fußspuren im Sand (Spurenfeld und überall auf dem Sand): warmer Schatten, halb durchsichtig gezeichnet, kein Gold */
+  spur: '#8a5a2e',
 };
 
 /** Kennung eines Orts der Wüste (`SAND.places`) */

@@ -1,6 +1,6 @@
 # Die Wüstenwelt „Sandwelt“: Plan
 
-Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0, 1, 2, 2b, 3 und 4 gebaut (Schalter, Raum und Messung; gemeinsame Module; Grundriss; Rand Sandberge, nachgebessert „heller und runder“; Zuhause in der Oase; die acht Tierarten).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
+Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0, 1, 2, 2b, 3, 4 und 5 gebaut (Schalter, Raum und Messung; gemeinsame Module; Grundriss; Rand Sandberge, nachgebessert „heller und runder“; Zuhause in der Oase; die acht Tierarten; Orte, die antworten).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
 
 ## Kurz gesagt
 
@@ -52,7 +52,7 @@ Eine kleine Oase mit dem Zeltbett liegt im Süden, ringsum stehen hohe, runde Sa
 | 2b | Rand Sandberge (**gebaut**, nachgebessert „heller und runder“, unten) | `EdgeKind 'duene'`, Rand-Antwort Sandrinnsal | Regel `WALLED`, Figur vorn nie verdeckt, Kontrast 3:1, Bildrate |
 | 3 | Zuhause (**gebaut**, unten) | Zeltbett, Tröge, Brunnen, Datteln, Kaktusfeigen | Pflege-Tests wie im Wald |
 | 4 | Tiere (**gebaut**, unten) | 8 Arten zu je 4 (`SAND_BEINGS`, `SpeciesId`), Lieblingsorte, ein Ton je Treffen | Dopplung, Töne |
-| 5 | Orte, die antworten | mit Rufen der Sehenswürdigkeiten | kein stummer Platz |
+| 5 | Orte, die antworten (**gebaut**, unten) | mit Rufen der Sehenswürdigkeiten | kein stummer Platz |
 | 6 | Dünenrutsche | Palmblatt-Schale | Bogen-Guard |
 | 7 | Neue Fahrart „Schleife mit Halten“ | Spec und Browser-Test | |
 | 8 | Dattelbahn | Bankwagen, drei Halte, Aussteigen | `measure-ride`, Bogen-Guard, Glitzi-Platz |
@@ -578,3 +578,96 @@ An der Oase kostet die Aufgabe nichts Messbares. Mit allen 32 Tieren auf einmal 
 ### Tests
 
 `worlds/sand/mitwachsen-sand-tiere.test.ts` (Namen und Reihenfolge, Dopplung, Töne, Gangarten, Modelle fein mit Zusatzteilen in der Hülle, Farben ohne Rot und Gold, Aussehen je Art, Fragezeichen über dem Kopf, Farbtöne des Chamäleons; Lieblingsorte in ihren Orten, Seeds 1–20 im tiefen Lauf und 140: alle 32 Tiere auf eigenen erreichbaren Feldern, die ersten an ihrem Ort, Klippschliefer am Felsen, Kamel und Flughuhn am Wasser; jedes Tier lässt sich treffen, singt einmal und folgt stumm; frei umher nie ins Wasser und nie aus der Wüste; ohne Paket und ohne Schalter keine Wohnorte; Spielstand; Leiste; Begegnung; Glitzi führt hin; Ruf; Futter und Wasser), `mitwachsen-greet.test.ts` (Tricks der Wüste, keine Funken), `mitwachsen-gait.test.ts` (Datteln, Feigen, Trinken), `mitwachsen-sand-live.test.ts` (Gegend mit ihren acht Arten, Abdrücke unverändert), `mitwachsen-dev.test.ts` (Glitzi, Pünktchen und der alte Specht zählen die Wüsten-Arten nicht), Browser-Test „Spiel: die acht Tierarten der Wüste, zu sehen, treffen und folgen, ohne Fehler“ (2D und 3D).
+
+## Aufgabe 5: Orte, die antworten (#217, 22.12.2026)
+
+Für das Kind ändert sich nichts: `SAND_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe (`mitwachsen-sand-live.test.ts` unverändert grün). Zu sehen mit `?entwickler=sand`. Entwurf Teil C „Orte, die antworten“ („Kein Ort bleibt stumm. Jeder antwortet auf das, was Jonas tut.“) und „Alle Töne der Wüste“, gebaut nach dem Muster der Wald-Welt (Aufgabe 5 in docs/games/waldwelt.md); dazu das Hinführen zu Brunnen, Palmen und Kakteen, das Aufgabe 3 hierher verschoben hat.
+
+### Die Orte
+
+Regeln in `worlds/sand/mitwachsen-sand-orte.ts` (`orteBump` beim Hineinlaufen und Antippen; das Antippen läuft hin und hinein; `ORTE_RULES` als `rules.herald`: der Erdmännchenbau, wenn die Figur nah kommt, und was die Handgriffe finden), Bild in `mitwachsen-sand-orte-look.ts` (was still steht, Quader) und `mitwachsen-sand-orte-bild.ts` (was sich bewegt, Körper in 2D und 3D dieselben; Töne). Lagen in `SAND.orte` (src/data/games/worlds/sand/mitwachsen-sand.ts), im Grundriss `sandPlan` als eigene Arten (`jug`, `castle`, `garden`, `burrow`), die Halte als `PlanCell.halt`, Kamm, Gipfel und Tür als `note`. Ein Ereignis für alle Orte (`sandort` mit `ort`, `SandOrt` in mitwachsen-pack-types.ts), gefunden je Ort (`SANDORT_SIGHT` in mitwachsen-sight.ts). Solange ein Ort antwortet, antwortet er nicht noch einmal; gespeichert wird nur die Sandburg. Alles vom ersten Besuch an.
+
+| Ort | Lage | Was das Kind tut | Antwort | Ton |
+| --- | --- | --- | --- | --- |
+| **Klangkrüge** (`klangkrug`, fest, `note` 0 … 4) | fünf in einer Reihe mit Lücken, drei Felder nördlich vom Platz des Chamäleons | hineinlaufen, antippen | Sand hüpft aus dem Krug; das Chamäleon, das höchstens 6 Felder weit ist, nimmt 6 s lang die Farbe des Krugs an (`holdTint` in mitwachsen-roost.ts, danach wieder langsam reihum) | C4 D4 E4 G4 A4, der tiefste Krug ist der größte |
+| **Singende Düne** (Kamm, `note` 1) | der lange Kamm im Nordwesten | darauf laufen | Sandkörner tanzen in einer Welle den Kamm entlang | tief C3 mit G3, höchstens einmal je 30 s (dazu 0 bis 10 s Streuung), sonst still |
+| **Kakteengarten** (`gartenkaktus`, fest) | vier runde Kakteen über Eck um den Platz der Springmaus | mit voller Kanne hineinlaufen | die Kanne ist leer, eine rosa Blüte geht oben auf und bleibt bis zum Abend (`bloomOf`, nicht gespeichert) | E5 |
+| | | ohne Wasser | die Knospe nickt | still |
+| **Sandsteinfelsen** (`sandfels`, seit Aufgabe 2) | fünf Felder im Nordosten | antippen | Sand rieselt vom Felsen | Echo der letzten Note (Krug oder Düne; sonst G4), leiser und 0,2 s später |
+| **Sandburg** (`sandburg`, fest) | Sandburg-Platz im Ring | antippen | das Förmchen klopft, die Burg wächst um einen Turm (höchstens drei, der dritte mit Palmblatt-Fähnchen, `packs.sand.burg`); voll wackelt das Fähnchen | Klopfen (G3 kurz), voll leiser |
+| **Erdmännchenbau** (`erdbau`, fest) | bei der Oase | näher als 2 Felder kommen oder antippen | drei Erdmännchen ploppen nacheinander aus den Löchern, schauen und tauchen ab | Pfiff G4 nach C5, höchstens zweimal je Tag, 30 s auseinander, sonst still |
+| **Dünen** | große Düne und vier kleine | hinaufsteigen | ein wenig Sand stiebt um die Füße | still |
+| **Gipfel der großen Düne** (`note` 2) | innen auf der großen Düne | hinaufsteigen | eine Glitzerspur in Vanille, Rosa und Himmelblau zieht zur Pyramide | still |
+| **Feuerschalen** (`feuerschale`, Platzhalter) | Pyramiden-Vorplatz | dagegenlaufen | ein wenig Sand pustet aus der leeren Schale (angezündet wird mit Aufgabe 11) | still |
+| **Schlafende Tür** (Pyramide mit `note` 1) | gleich hinter der Türnische | antippen | Sand rieselt in großen dunklen Körnern aus der Fuge über dem Kopf der Figur, an der ganzen Front, die meisten an den Seiten neben ihr | tief C3, höchstens zweimal je Tag, danach still |
+| **Halte der Dattelbahn** (`dattelhalt`, begehbar, Platzhalter bis Aufgabe 8) | Oase, Rutsche, Vorplatz | darauf treten | vier Datteln springen in hohen Bögen vom Schild und landen links und rechts neben der Figur | still |
+| **Schöpfrad-Brunnen** (seit Aufgabe 3) | Wasserloch | mit voller Kanne hineinlaufen | das Rad dreht sich eine Runde, Tropfen fallen (leer: schöpfen wie gebaut) | Plätschern |
+| **Wasserloch** | Oase | mit voller Kanne ans Wasser | Tropfen springen | still |
+| **Dattelpalmen, Kakteen der Oase** (seit Aufgabe 3) | Oase | gepflückt hineinlaufen | ein paar Wedel bzw. Blüten fallen (voll: pflücken wie gebaut) | still |
+| **Futtertrog, Wasserbecken** (`oasentrog`, `oasenbecken`, seit Aufgabe 3) | am Zeltbett | mit leeren Händen hineinlaufen | im Trog hüpfen ein paar Dattelkrümel, im Becken springen Tropfen ringsum auf (mit Futter bzw. voller Kanne: füllen wie gebaut) | still |
+| **Spurenfeld** (`SAND.places.spurenfeld`, Wohnort des Fenneks) | Mitte des Rings | darüber laufen | hinter der Figur und jedem Tier bleiben Fußspuren im Sand, die langsam verwehen (Stiefel, Hufe von Kamel und Oryx, Tatzen, Hoppelspur, Krallen; `worlds/sand/mitwachsen-sand-spuren.ts`, generisch `mitwachsen-footprints.ts` wie die Eis-Welt); überall auf dem Sand der Wüste ebenso, nicht auf Weg, Pflaster und Wasser; bei reduzierter Bewegung verschwinden sie in Stufen | still |
+
+- **Glitzi führt hin** (`ORTE_SIGHTS`, im Paket eingetragen): zum Brunnen, zur Dattelpalme und zum Kaktus der Oase, die dem Bett am nächsten sind (Hinführen aus Aufgabe 3, wie zu den Beerenhecken des Walds), zum tiefsten Klangkrug, zur singenden Düne, zum Sandsteinfelsen, zur Sandburg und in den Kakteengarten, je bis zum ersten Ereignis (`SANDORT_SIGHT`: Schöpfen oder Rad am Brunnen, Datteln, Feigen, Krug, Düne, Echo, Burg, Blüte oder Knospe). Der Ruf ist der eigene Klang (Entwurf „Sehenswürdigkeiten rufen“: Brunnen Plätschern, Düne C3, Krüge C4, Felsen Echo, Sandburg Klopfen, Kakteengarten E5); Palme und Kaktus rufen still, den Ton spielt das Pflücken (`fundStep`-Muster: `ORTE_RULES` meldet `schoepfen`, `datteln`, `feigen`, nur in der Wüste). Nicht hingeführt wird zum Erdmännchenbau (dort wohnt der Bote, Aufgabe 10), zu Dünen und Gipfel (die Rutsche lockt mit Aufgabe 6), zu Feuerschalen und Tür (Aufgabe 11) und zu den Halten (Aufgabe 8).
+- **Kein Rot, kein Gold.** Die Krüge tragen die Farbtöne des Chamäleons (Salbeigrün, Blattgrün, Gelbgrün, Sandgelb, helles Apricot), Schmuck in Vanille. Bei reduzierter Bewegung und „Kamera bewegen: aus“ steht jedes Bild still (ein festes Bild je Ort), die Töne bleiben.
+- **Kulisse** (antwortet nicht selbst, mit Grund im Test „jedes Ding der Wüste antwortet selbst oder steht mit Grund in der Kulisse“): Sandberge (Rand-Antwort Sandrinnsal), die Pyramide außer der Tür (Wahrzeichen, Aufgabe 11), Zeltstange und Bett. Jeder Ort des Grundrisses (`SAND.places`) antwortet (Test „jeder Ort des Grundrisses antwortet“, das Spurenfeld mit Spuren).
+
+### Töne dieser Aufgabe
+
+| Wann | Ton | Wie oft |
+| --- | --- | --- |
+| Klangkrüge | C4 D4 E4 G4 A4 (Sinus 0,32 s, leise die Oktave darüber) | je Antippen |
+| Singende Düne | C3 mit G3 (Sinus 0,9 s, höchstens 0,06) | zu Fuß auf dem Kamm höchstens einmal je 30 s, mit Streuung (aus der Bahn: Aufgabe 8) |
+| Blüte im Kakteengarten | E5 (Sinus 0,18 s) | je Gießen |
+| Echo am Sandsteinfelsen | die letzte Note leise (0,025), 0,2 s später | je Antippen |
+| Sandburg | Klopfen G3 (Dreieck 0,07 s), voll leiser | je Antippen |
+| Erdmännchenbau | Pfiff G4 nach C5 (Sinus 0,22 s) | höchstens zweimal je Tag, mindestens 30 s auseinander |
+| Schlafende Tür | C3 (Sinus 0,8 s) | höchstens zweimal je Tag |
+| Brunnen mit voller Kanne | Plätschern: C6 nach A5, A5 nach G5 (Sinus, ganz leise) | je Hineinlaufen |
+| Dünen, Gipfel, Feuerschalen, Halte, Wasserloch, Palme, Kaktus, Trog, Becken, Spuren, Knospe, Köpfe ohne Pfiff, Tür ab dem dritten Mal | still | – |
+
+Alle aus der C-Pentatonik, höchstens einer je Antwort (alle Teile beginnen in den ersten 0,25 s), höchstens 0,9 s, Lautstärke höchstens 0,06; nur auf Hineinlaufen oder Antippen, nichts von selbst: 10 Minuten Stillstand am Zeltbett und am Erdmännchenbau ergeben kein Ereignis der Orte (Test).
+
+### Gemessen
+
+**Seed-Verschiebung: keine.** Seeds 1–100, die ganze Welt des Kindes (Eis-Welt, Grotte, Bahn mit Ausbau 2, Wolken-, Lava- und Wald-Welt) mit dem Paket und dem Schalter der Wüste, vorher (origin/main) und nachher: jedes Feld außerhalb der Wüste im Fenster ± 130 um die Mitte der Lichtung, die Zahl der Felder der Wüste, alle Betten und alle Wohnorte von Tieren außerhalb der Wüste gleich; innen ändern sich nur die neuen Orte (Messung im Container, nicht im Repo). Ohne Schalter derselbe Abdruck (Test). In der Wüste wohnen drei der vier Tiere jeder Art weiter, wo der Seed sie hinlegt; wo jetzt ein Ort steht, rücken sie auf den nächsten freien Platz.
+
+**Bildrate** mit `node scripts/measure-sand.ts`, 2 CPUs (`taskset -c 0,1`), 960 × 540, Software-WebGL im Container, Seed 1, je Lauf 12 s, zwei Läufe, vorher (origin/main) und nachher. Neu: `SPOT=kruege`, die Figur neben dem mittleren Klangkrug, das Chamäleon auf der anderen Seite, alle 1,3 s tippt sie den Krug an (Sand hüpft, das Chamäleon wechselt die Farbe; vorher dasselbe ohne Krüge am Platz des Chamäleons). Der volle Lieblingsort (`SPOT=tiere`, 32 Tiere) bleibt der schlimmste Fall:
+
+| Ansicht | Ort | vorher | nachher |
+| --- | --- | --- | --- |
+| 3D, Bilder je s (`render`) | Zeltbett (Oase) | 28,9–29,0 (0,59 ms) | 29,1 (0,56 ms) |
+| 2D, Bilder je s (ms je Bild in `draw`) | Zeltbett (Oase) | 59,8–59,9 (1,59–1,82) | 59,8–59,9 (1,46–1,47) |
+| 3D, Bilder je s (`render`) | Klangkrüge, Antippen alle 1,3 s | 50,2–50,4 (0,50–0,52 ms) | 48,5–48,8 (0,46–0,47 ms) |
+| 2D, Bilder je s (ms je Bild in `draw`) | Klangkrüge, Antippen alle 1,3 s | 59,8–59,9 (1,05–1,08) | 59,8–59,9 (1,04–1,06) |
+| 3D, Bilder je s (`render`) | voller Lieblingsort, 32 Tiere | 31,6–31,7 (0,65–0,66 ms) | 31,4–31,5 (0,64–0,65 ms) |
+| 2D, Bilder je s (ms je Bild in `draw`) | voller Lieblingsort, 32 Tiere | 59,9 (1,07–1,09) | 59,9 (1,09–1,11) |
+
+Die Orte kosten nichts Messbares; an den Krügen 3D gut 1,5 Bilder je s für die Körner, die Krüge und das Chamäleon im Bild. Ein erster Lauf am vollen Lieblingsort streute stark (vorher 30,5–31,5, nachher 26,2–29,2, die Zeit in `render` 0,65–0,72 gegen 0,85–0,89 ms); wiederholt in umgekehrter Reihenfolge waren beide gleich (Tabelle). 2D bleibt bei 60.
+
+**Nach dem Review (Fußspuren, Tröge, Halt und Tür deutlicher)**, nur nachher gemessen wie oben: Zeltbett 3D 29,1–29,4 (0,55–0,58 ms), 2D 59,9 (1,47–1,50 ms); voller Lieblingsort, 32 Tiere, die alle Spuren in den Sand treten: 3D 31,0–31,3 (0,64–0,69 ms), 2D 59,9 (1,18–1,22 ms statt 1,09–1,11). Die Spuren kosten in 2D gut 0,1 ms je Bild am vollen Lieblingsort, sonst nichts Messbares.
+
+**Paketzeile:** Welt-Paket Sand 53,9 KB (55 190 Bytes, vorher 38,4 KB), über der Grenze 42,2 KB, nach der Regel gemessen + 10 % = 59,3 KB (`scripts/verify-bundles.ts`). Kern 266,1 KB von 276,5 KB (3,8 % Luft, nicht angehoben). Vorab gespeichert ohne Three.js 1 329,5 KiB von 1 355,3 KiB (1,9 % Luft): nach der Regel angehoben auf gemessen + 10 % = 1 462,5 KiB (`PRECACHE_BUDGET` in `scripts/verify-pwa.ts`). Nach dem Review mit den Fußspuren (dazu die mit der Eis-Welt geteilten Stücke `mitwachsen-footprints`, `mitwachsen-footprints-3d`, `mitwachsen-tracks`) 60,3 KB (61 712 Bytes), über der Grenze, nach der Regel gemessen + 10 % = 66,3 KB; vorab gespeichert ohne Three.js 1 331,1 KiB von 1 462,5 KiB.
+
+**Bilder:** jeder Ort mitten in seiner Antwort, in 2D und 3D von nah (Figur daneben), im Bilder-Branch `bilder/217-sand-5`. Nach dem ersten Ansehen nachgebessert: die Figur steht seitlich (vorn verdeckte sie den Ort), Sandkörner dunkler und größer (auf dem Sand kaum zu sehen), Krüge größer und mit Henkel, Türme der Sandburg höher mit Zinnen, die Erdmännchen schauen mit dem Oberkörper aus dem Loch (vorher nur ein Höcker), die Glitzerspur bunter, der Sand der Tür rieselt an ihrer Front. Nach dem Review (`orte-4` bis `orte-6`): die Datteln am Halt springen vom Schild neben die Figur (vorher verdeckte sie sie), an der Tür rieseln größere dunkle Körner an der ganzen Front über dem Kopf der Figur, die Figur steht seitlich am Felsen; neu: Wasserloch mit voller Kanne, gepflückter Kaktus, Knospe ohne Wasser, Futtertrog und Wasserbecken mit leeren Händen, Fußspuren auf dem Spurenfeld und der Funkelfreund, der zum Brunnen führt.
+
+### Selbst entschieden (nächst am Auftrag)
+
+1. **Glitzerspur statt Glitzi auf dem Gipfel.** Der Entwurf sagt „Glitzi landet und zeigt zur Pyramide“. Glitzi fliegt als Begleiter im Paket der Wolkenwelt; sie vom Paket der Wüste aus landen zu lassen, griffe in ihren Flug ein. Darum zieht vom Gipfel still eine Glitzerspur in ihren Farben zur Pyramide (ohne Ton wie im Entwurf).
+2. **Halte der Dattelbahn als Bohle mit Schild** (Platzhalter bis Aufgabe 8, begehbar, ihr Platz bleibt `keep`): darauf treten lässt still Datteln hüpfen. Die Glocke G4 des Entwurfs gehört zur Bahn und kommt mit ihr.
+3. **Die Sandburg wird gespeichert** (`packs.sand.burg`, wie das Steinmännchen der Lava-Welt), alles andere nicht: Wer gebaut hat, findet seine Burg wieder; voll antwortet sie mit dem Fähnchen.
+4. **Die Blüte bleibt bis zum Abend** (`late`) oder bis zum nächsten Tag (`dayStart`), nicht gespeichert; nach dem Neuladen ist sie wieder Knospe.
+5. **Die singende Düne tanzt auch still:** Zwischen zwei Summtönen antwortet der Kamm mit den tanzenden Körnern ohne Ton, damit er nie stumm bleibt; der Ton kommt höchstens alle 30 s mit Streuung (kein Takt).
+6. **Die Tür antwortet schon jetzt** (Entwurf Teil D, „Die schlafende Tür“), weil die Türnische seit Aufgabe 2 erreichbar ist; das Modell der Tür mit dem Skarabäus kommt mit Aufgabe 11.
+7. **Erdmännchen schon jetzt im Bau:** Die drei Köpfe sind nur Bild (keine Tiere, kein Treffen); die Familie als Bote kommt mit Aufgabe 10.
+8. **Ein Ereignis für alle Orte** (`sandort`) statt je Ort einer Art wie im Wald: so wächst der Kern nur um eine Zeile in `PACK_TYPES` und `PACK_ONLY_TYPES`; gefunden wird je Ort über `SANDORT_SIGHT`.
+9. **Tröge antworten auch mit leeren Händen** (anders als im Wald, wo Trog und Becken Kulisse sind): Der Auftrag nennt die Tröge unter den Orten, die nach Antwort aussehen. Mit leeren Händen hüpfen still Dattelkrümel im Trog bzw. springen Tropfen im Becken; füllen bleibt der Handgriff des Kerns.
+10. **Fußspuren überall auf dem Sand**, nicht nur auf dem Spurenfeld (Entwurf Teil C: „Spurenfeld: läuft, Spuren bleiben und verwehen langsam“): Sand nimmt überall Abdrücke, so wirkt das Spurenfeld nicht wie eine Insel. Die Logik der Eis-Welt (Läufer, 2D-Zeichnung, 3D-Mesh) liegt dafür generisch in `mitwachsen-footprints.ts` und `mitwachsen-footprints-3d.ts` (nur Pakete importieren sie); die Eis-Welt nutzt sie mit denselben Werten wie vorher (ihre Tests unverändert grün). Still, wie im Schnee.
+
+### Offen
+
+- Mit Jonas ansehen, ob er die Krüge als Krüge erkennt (Quader von schräg oben wirken leicht wie gestufte Töpfe) und ob das Chamäleon mit der Farbe des Krugs auffällt.
+- Die Glocke der Halte (Aufgabe 8), die Rutsche auf der großen Düne (Aufgabe 6), Feuerschalen und Tür mit Skarabäus (Aufgabe 11), die Erdmännchen als Bote (Aufgabe 10).
+
+### Tests
+
+`worlds/sand/mitwachsen-sand-orte.test.ts` (Grundriss: jeder Ort an seinem Platz, fest oder begehbar, Lieblingsorte frei, Kamm, Gipfel und Tür mit ihrer Note; Seeds 1–20 im tiefen Lauf und 140: jeder Ort da und vom Zeltbett erreichbar; **kein stummer Platz**: jeder feste Ort antwortet beim Hineinlaufen oder Antippen, ohne Anstoßen, auf begehbare läuft die Figur hinein; jedes Ding der Wüste antwortet oder steht mit Grund in der Kulisse; jeder Ort des Grundrisses (`SAND.places`) antwortet, das Spurenfeld mit Fußspuren; Fußspuren im Sand in warmem Schatten, kein Gold, nicht auf Weg und Wasser; einmal je Mal; Krüge mit Ton und Farbe des Chamäleons; singende Düne höchstens alle 30 s, nie im festen Abstand; Kakteengarten; Echo; Sandburg gespeichert, kaputter Spielstand; Erdmännchenbau mit Pfiffen je Tag; Tür; gefunden aus den Handgriffen; Hinführen und Rufe; Töne in der Pentatonik und in dieser Liste; 10 Minuten Stille; Bild: Dinge im Feld, kein Rot, kein Gold, Körper still bei reduzierter Bewegung), angepasst: `mitwachsen-sight.test.ts` (das Paket der Wüste in der Liste, `SANDORT_SIGHT`), `worlds/sand/mitwachsen-sand.test.ts` (Farben der Karte), `worlds/sand/mitwachsen-sand-berg.test.ts` (Sandfahnen unter den Körpern des Pakets), `worlds/wald/mitwachsen-wald-toene.test.ts` (das neue Ereignis). Browser-Test „Spiel: Orte der Wüste antworten, Krug, Sandburg, Kakteengarten, Düne und Erdmännchen, ohne Fehler“ (2D und 3D, `e2e/smoke.spec.ts`).

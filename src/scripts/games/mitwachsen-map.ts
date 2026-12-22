@@ -125,6 +125,8 @@ export const SAND_MAP = {
   zelt: '#e39a64', // Zeltstange mit Kissen in der Oase (#217 Aufgabe 3): Apricot wie die Bahnen des Zelts
   palm: '#4f8f3a', // Dattelpalmen und Kaktusfeigen der Oase: Grün wie ihre Wedel
   well: '#b8a68a', // Schöpfrad-Brunnen: heller Sandstein
+  ton: '#c99a62', // Orte, die antworten (#217 Aufgabe 5): Klangkrüge und Sandburg in Ton und feuchtem Sand
+  bau: '#b98d58', // Erdmännchenbau: dunklerer Sand
 } as const;
 const SAND_DECO: Partial<Record<Deco, string>> = {
   sandberg: SAND_MAP.berg,
@@ -135,6 +137,10 @@ const SAND_DECO: Partial<Record<Deco, string>> = {
   dattelpalme: SAND_MAP.palm,
   kaktusfeige: SAND_MAP.palm,
   brunnen: SAND_MAP.well,
+  klangkrug: SAND_MAP.ton,
+  sandburg: SAND_MAP.ton,
+  gartenkaktus: SAND_MAP.palm,
+  erdbau: SAND_MAP.bau,
 };
 
 /** Eigene Farbe eines Felds der Lava-, Wald- oder Wüstenwelt (Saum, Weg und Rand; Riesenbaum, Baumfuß, Pyramide); sonst undefined */

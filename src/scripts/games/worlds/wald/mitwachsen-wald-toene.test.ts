@@ -164,7 +164,7 @@ const PACK_TYPES: Record<PackEvent['type'], true> = {
   ...{ numstar: true, bounce: true, fountain: true, pond: true, dandelion: true, geysir: true, meet: true },
   ...{ lavanum: true, organ: true, kuller: true, cairn: true, punkt: true, lavaort: true, wesen: true },
   ...{ wurzelbogen: true, laubhaufen: true, schiffchen: true, klangholz: true, waldzahl: true, waldbeeren: true },
-  ...{ waldteich: true, gondelzahl: true },
+  ...{ waldteich: true, gondelzahl: true, sandort: true },
 };
 const RIDE_WHATS: Record<RideEvent['what'], true> = {
   ...{ appear: true, come: true, snort: true, nudge: true, board: true, leave: true, go: true, wave: true },

@@ -154,7 +154,41 @@ export type PackEvent =
   | { type: 'waldbeeren'; x: number; y: number }
   | { type: 'waldteich'; x: number; y: number }
   // Baumscheibe vor der Station der Eichelgondel betreten (#147 Aufgabe 6): so viele Runden (`n` 1 … 3)
-  | { type: 'gondelzahl'; x: number; y: number; n: number };
+  | { type: 'gondelzahl'; x: number; y: number; n: number }
+  // Ein Ort der Wüstenwelt antwortet (#217 Aufgabe 5, worlds/sand/mitwachsen-sand-orte.ts; Bild und Ton aus ihrem
+  // Paket): `ort` welcher, `n` je Ort (Ton des Krugs, Türme der Sandburg, ob der Erdmännchenbau pfeift, welcher Halt …)
+  | { type: 'sandort'; x: number; y: number; ort: SandOrt; n?: number };
+
+/**
+ * Orte der Wüstenwelt, die antworten (#217 Aufgabe 5): Klangkrug, singende Düne, Blüte im Kakteengarten (gegossen) und
+ * Kaktus ohne Wasser, Echo am Sandsteinfelsen, Sandburg, Erdmännchenbau, Sand stiebt auf einer Düne, Glitzerspur vom
+ * Gipfel der großen Düne, leere Feuerschale, schlafende Tür, Halt der Dattelbahn, Rad des Brunnens mit voller Kanne,
+ * Wasserloch, gepflückte Palme und gepflückter Kaktus der Oase, Futtertrog und Wasserbecken am Zeltbett mit leeren
+ * Händen; `schoepfen`, `datteln`, `feigen`: nur gefunden (am
+ * Brunnen geschöpft, Datteln oder Feigen gepflückt; Bild und Ton macht der Handgriff des Kerns)
+ */
+export type SandOrt =
+  | 'krug'
+  | 'duene'
+  | 'bluete'
+  | 'garten'
+  | 'echo'
+  | 'burg'
+  | 'bau'
+  | 'puff'
+  | 'gipfel'
+  | 'schale'
+  | 'tuer'
+  | 'halt'
+  | 'rad'
+  | 'wasser'
+  | 'palme'
+  | 'kaktus'
+  | 'trog'
+  | 'becken'
+  | 'schoepfen'
+  | 'datteln'
+  | 'feigen';
 
 /**
  * Orte der Lava-Welt, die antworten (#137 Aufgabe 2); `wach`: der Glutstern leuchtet unter dem Feuersalamander auf, wenn
@@ -191,6 +225,8 @@ export type Ruled = {
   lamp?: RegionId; // die Figur trägt die Laterne dieser Gegend (Grotte: Kristall-Laterne; der Kern legt sie zurück)
   dozing?: readonly string[]; // Fahrzeuge, die am Halt schlafen (`State.dozing`, nur lesen)
   laps?: Partial<Record<string, number>>; // gewählte Runden je Rundfahrt (`State.laps`, nicht gespeichert)
+  bucket?: boolean; // Eimer oder Kanne voll Wasser in der Hand (`State.bucket`): Ein Ort darf ihn leeren (der Kakteengarten der Wüste)
+  day?: number; // Tage, die die Welt schon erlebt hat (`State.day`, nur lesen): Ein Ort zählt seine Töne je Tag (die Wüste)
 };
 
 /**

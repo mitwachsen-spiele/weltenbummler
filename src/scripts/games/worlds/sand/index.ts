@@ -13,6 +13,11 @@
 // `_astro/welt-sand-3d.<hash>.js`, ebenfalls mit eigener Grenze. Aufgabe 3 (Zuhause): die Oase ums Zeltbett. Aufgabe 4
 // (Tiere): die acht Arten mit Modellen (`models`, `outlines`; das Chamäleon in seinen Farbtönen, `tints`),
 // Lieblingsorten (`spawnsOf` im Bau) und Begegnung (`MEET_SIGHTS`, mitwachsen-sand-tiere.ts); ihr leiser Ruf in view-2d.ts.
+// Aufgabe 5 (Orte, die antworten): Klangkrüge, singende Düne, Kakteengarten, Sandsteinfelsen, Sandburg, Erdmännchenbau,
+// Dünen, Feuerschalen, schlafende Tür, Halte der Dattelbahn und die Oase antworten beim Hineinlaufen oder Antippen
+// (`rules.bump`, mitwachsen-sand-orte.ts), der Bau, wenn die Figur nah kommt (`rules.herald`); Glitzi führt hin
+// (`ORTE_SIGHTS`, auch zu Brunnen, Palmen und Kakteen der Oase). Bild und Ton in mitwachsen-sand-orte-look.ts und
+// mitwachsen-sand-orte-bild.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -26,6 +31,7 @@ import { probeOf } from './mitwachsen-sand-probe';
 import { viewWith } from './view-2d';
 import { buildSand, placeSand } from './mitwachsen-sand';
 import { MEET_SIGHTS } from './mitwachsen-sand-tiere';
+import { ORTE_RULES, ORTE_SIGHTS, orteBump } from './mitwachsen-sand-orte';
 import {
   CHAMAELEON_TINTS,
   SAND_FINE_MODELS,
@@ -37,8 +43,10 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   gate: 'sand',
   build: buildSand,
   place: placeSand,
-  // Glitzi führt zu jeder der acht Arten, bis ein Tier von ihr getroffen ist (Aufgabe 4)
-  sights: [...MEET_SIGHTS],
+  // Orte, die antworten (Aufgabe 5): Hineinlaufen und Antippen, der Erdmännchenbau, wenn die Figur nah kommt
+  rules: { bump: orteBump, herald: ORTE_RULES },
+  // Glitzi führt zu jeder der acht Arten, bis ein Tier von ihr getroffen ist (Aufgabe 4), und zu den Orten (Aufgabe 5)
+  sights: [...MEET_SIGHTS, ...ORTE_SIGHTS],
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
   view3d: () => import('./view-3d').then((m) => m.view3d),
   models: SAND_FINE_MODELS, // die acht Arten fein (Fell, Federn, glatte Haut)

@@ -8,7 +8,10 @@
 // Kakteen mit Kaktusfeigen, Schöpfrad-Brunnen, Futtertrog und Wasserbecken (`decos`, mit weichem Fleck `foot`), das Rad
 // des Brunnens als Körper (`bodies`) und das niedrige Zeltbett (`bedFrame`). Aufgabe 4 (Tiere): der leise Ruf einer Art,
 // die noch niemand getroffen hat (`score`, Ereignis `meet`); die Tiere selbst zeichnet der Kern mit den Modellen aus dem
-// Paket.
+// Paket. Aufgabe 5 (Orte, die antworten): Klangkrüge, Sandburg, Kakteen des Kakteengartens, Erdmännchenbau und Halte der
+// Dattelbahn (`decos`, mitwachsen-sand-orte-look.ts), die Antworten, Türme, Knospen und Blüten als Körper und ihre Töne
+// (`bodies`, `score`, mitwachsen-sand-orte-bild.ts) und die Fußspuren im Sand, die langsam verwehen (`trail`,
+// mitwachsen-sand-spuren.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -18,6 +21,9 @@ import { probeBodies, type SandProbe } from './mitwachsen-sand-probe';
 import { plumeBodies, trickleTop } from './mitwachsen-sand-berg-look';
 import { SAND_DECOS, sandBoxes } from './mitwachsen-sand-look';
 import { meetScore } from './mitwachsen-sand-tiere';
+import { ORTE_DECOS, orteDeco, orteFoot } from './mitwachsen-sand-orte-look';
+import { orteBodies, orteScore } from './mitwachsen-sand-orte-bild';
+import { sandPrints } from './mitwachsen-sand-spuren';
 
 /** Dinge der Wüste: Quader wie in 3D */
 export const look: DrawDeco = (world, c, x, y) => sandBoxes(world, c, x, y);
@@ -32,17 +38,21 @@ export const viewWith = (probe: SandProbe | null): View2D => ({
   decos: {
     ...Object.fromEntries(SAND_DECOS.map((d) => [d, look])),
     ...Object.fromEntries(OASE_DECOS.map((d) => [d, oaseDeco])),
+    ...Object.fromEntries(ORTE_DECOS.map((d) => [d, orteDeco])), // Orte, die antworten (Aufgabe 5)
   },
   ground: () => null,
-  foot: (_world, c, x, y) => oaseFoot(c, x, y),
+  foot: (_world, c, x, y) => oaseFoot(c, x, y) ?? orteFoot(c, x, y),
   bedFrame: (c) => (c.biome === 'sand' ? SAND_BED : null), // niedriges Zeltbett (Aufgabe 3)
   crowns: true,
   edgeTop: trickleTop,
   bodies: (state, world, at) => [
     ...plumeBodies(world, state.player.x, state.player.y, at),
     ...wheelBodies(state, world, at), // das Rad des Schöpfrad-Brunnens (Aufgabe 3)
+    ...orteBodies(state, world, at), // Antworten der Orte, Türme der Sandburg, Knospen und Blüten (Aufgabe 5)
     ...probeBodies(probe, state.player.x, state.player.y, at),
   ],
-  // eine Art, die noch niemand getroffen hat, ruft leise mit ihrer Stimme (Aufgabe 4)
-  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : undefined),
+  // Fußspuren im Sand, die langsam verwehen (Aufgabe 5: so antwortet das Spurenfeld, mitwachsen-sand-spuren.ts)
+  trail: sandPrints,
+  // eine Art, die noch niemand getroffen hat, ruft leise mit ihrer Stimme (Aufgabe 4); die Orte (Aufgabe 5)
+  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : orteScore(e)),
 });

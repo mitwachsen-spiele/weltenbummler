@@ -178,6 +178,8 @@ describe('Wüstenwelt: Paket, Entwickler-Schalter und Bild', () => {
       zelt: SAND_COLORS.zeltApricot[1], // die Oase (Aufgabe 3)
       palm: SAND_COLORS.wedel[0],
       well: SAND_COLORS.brunnenStein[0],
+      ton: SAND_COLORS.ton[0], // Klangkrüge und Sandburg (Aufgabe 5)
+      bau: SAND_COLORS.bau[0], // Erdmännchenbau
     });
     expect(mapColor(SANDBERG)).toBe(SAND_MAP.berg);
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'pyramid', h: 1 }))).toBe(SAND_MAP.pyramid);
@@ -186,5 +188,9 @@ describe('Wüstenwelt: Paket, Entwickler-Schalter und Bild', () => {
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'palm', h: 1 }))).toBe(SAND_MAP.palm);
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'cactus', h: 1 }))).toBe(SAND_MAP.palm);
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'well', h: 1 }))).toBe(SAND_MAP.well);
+    expect(mapColor(cellOf({ u: 0, v: 0, kind: 'jug', h: 1 }))).toBe(SAND_MAP.ton);
+    expect(mapColor(cellOf({ u: 0, v: 0, kind: 'castle', h: 1 }))).toBe(SAND_MAP.ton);
+    expect(mapColor(cellOf({ u: 0, v: 0, kind: 'garden', h: 1 }))).toBe(SAND_MAP.palm);
+    expect(mapColor(cellOf({ u: 0, v: 0, kind: 'burrow', h: 1 }))).toBe(SAND_MAP.bau);
   });
 });

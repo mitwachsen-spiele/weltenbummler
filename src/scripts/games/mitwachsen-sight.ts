@@ -23,7 +23,7 @@ import type { StoryId } from '../../data/games/mitwachsen-stories';
 import type { Cell } from './mitwachsen-cell';
 import { leader, opening } from './mitwachsen-guide';
 import type { HeraldEvent, Heralded } from './mitwachsen-herald';
-import type { PackEvent, RideEvent } from './mitwachsen-pack-types';
+import type { PackEvent, RideEvent, SandOrt } from './mitwachsen-pack-types';
 import type { Rider } from './mitwachsen-rider';
 import { hash } from '../../lib/games/rng';
 import { heardStone } from './mitwachsen-story';
@@ -113,7 +113,43 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   waldbeeren: 'wald:beeren', // Beeren an einer Hecke der Wald-Welt gepflückt (nicht auf der Lichtung)
   waldteich: 'wald:biberteich', // am Biberteich geschöpft
   gondelzahl: 'wald:gondelzahlen', // Baumscheiben der Eichelgondel (#147 Aufgabe 6)
+  sandort: null, // Orte der Wüstenwelt (#217 Aufgabe 5): ein Ereignis für alle, gefunden je Ort (`SANDORT_SIGHT`)
 };
+
+/**
+ * Welche Sehenswürdigkeit ein Ort der Wüstenwelt als gefunden meldet (Ereignis `sandort`, #217 Aufgabe 5), `null` mit
+ * Grund: Brunnen (Schöpfen oder das Rad mit voller Kanne), Dattelpalmen und Kakteen der Oase (gepflückt), Klangkrüge,
+ * singende Düne, Sandsteinfelsen, Sandburg, Kakteengarten (gegossen oder angetippt)
+ */
+export const SANDORT_SIGHT: Record<SandOrt, string | null> = {
+  rad: 'sand:brunnen',
+  schoepfen: 'sand:brunnen',
+  datteln: 'sand:datteln',
+  feigen: 'sand:feigen',
+  krug: 'sand:kruege',
+  duene: 'sand:duene',
+  echo: 'sand:felsen',
+  burg: 'sand:burg',
+  bluete: 'sand:garten',
+  garten: 'sand:garten',
+  bau: null, // der Erdmännchenbau antwortet, sobald das Kind nah ist; dort wohnt später der Bote (Aufgabe 10), er ruft nicht
+  puff: null, // Sand stiebt auf einer Düne: kein Spielzeug, nur eine kleine Antwort
+  gipfel: null, // die Glitzerspur vom Gipfel: Dorthin führt später der Halt der Dünenrutsche (Aufgabe 6)
+  schale: null, // leere Feuerschale: Platzhalter, ihre Sehenswürdigkeit kommt mit dem Anzünden (Aufgabe 11)
+  tuer: null, // die schlafende Tür: Dorthin führen die Feuerschalen (Aufgabe 11)
+  halt: null, // Halt der Dattelbahn: Platzhalter, sein Halt lockt mit der Bahn (Aufgabe 8, `haltSight`)
+  wasser: null, // Wasserloch mit voller Kanne: Dorthin führt der Brunnen
+  palme: null, // gepflückte Palme: Dorthin führte schon ihre erste Frucht
+  kaktus: null, // gepflückter Kaktus: ebenso
+  trog: null, // Futtertrog mit leeren Händen: gehört zum Zuhause, wie die Tröge der anderen Welten
+  becken: null, // Wasserbecken mit leeren Händen: ebenso
+};
+
+/** Welche Sehenswürdigkeit ein Ereignis als gefunden meldet (`SIGHT_OF`, die Orte der Wüste je Ort) */
+const sightOf = (e: { type: string }): string | null | undefined =>
+  e.type === 'sandort'
+    ? SANDORT_SIGHT[(e as Extract<PackEvent, { type: 'sandort' }>).ort]
+    : (SIGHT_OF as Record<string, string | null | undefined>)[e.type];
 
 /** Womit ein Ding ruft: sein eigenes Ereignis (die Ansicht spielt dessen Klang leiser) oder die Melodie seines Steins */
 export type SightCall = PackEvent | RideEvent | HeraldEvent | { type: 'story'; id: StoryId };
@@ -372,7 +408,7 @@ export function aheadOf(s: Pick<Sighted, 'player' | 'openGates'>, world: World, 
 /** Ein Ereignis der Welt-Regeln oder ein Spielstand meldet ein Ding als gefunden: merken, freuen, Ruhe */
 function note(s: Sighted, l: Lure, events: Events, sights: readonly Sight[]) {
   for (const e of [...events]) {
-    const id = (SIGHT_OF as Record<string, string | null | undefined>)[e.type];
+    const id = sightOf(e);
     if (!id || s.found.includes(id) || !sights.some((x) => x.id === id)) continue;
     s.found = [...s.found, id].sort();
     const { x, y } = e as unknown as { x: number; y: number };

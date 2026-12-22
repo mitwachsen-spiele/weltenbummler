@@ -4377,6 +4377,123 @@ test(
   },
 );
 
+// Orte der Wüstenwelt, die antworten (#217 Aufgabe 5), über den Entwickler-Schalter (`?entwickler=sand`): Die Figur
+// tippt den tiefsten Klangkrug an (sie bleibt stehen, Sand hüpft heraus), die Sandburg (ein Turm wächst), gießt mit
+// voller Kanne einen Kaktus im Kakteengarten (die Kanne ist leer, die Blüte geht auf), läuft auf den Kamm der singenden
+// Düne (Körner tanzen) und kommt nah an den Erdmännchenbau (Köpfe ploppen). In 2D und 3D dieselben Körper, in 3D
+// zeichnet der 3D-Teil die Dinge. Ohne Fehler
+test(
+  'Spiel: Orte der Wüste antworten, Krug, Sandburg, Kakteengarten, Düne und Erdmännchen, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Cell = { ground: string; solid: boolean; deco: string | null; note?: number; h: number };
+    type Body = { id: string; key: string; x: number; y: number };
+    type Game = {
+      world: { cell(x: number, y: number): Cell; realm(x: number, y: number): string };
+      state: { player: { x: number; y: number; dir: string }; animals: { x: number; y: number }[]; bucket: boolean };
+      rides: readonly Body[];
+      apply(cmd: { type: 'move'; dir: string; fresh?: boolean }): void;
+      lift(): void;
+      gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+    };
+    const game = await openGame(page, { clock: true, dev: 'sand' });
+    const webgl = await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 5);
+    if (webgl)
+      await expect
+        .poll(async () => {
+          await render(page);
+          return game.evaluate((node) => {
+            const d = (node as unknown as Game).gl3d?.views.decos.decos;
+            return !!d?.klangkrug && !!d.sandburg && !!d.gartenkaktus && !!d.erdbau;
+          });
+        })
+        .toBe(true);
+    /**
+     * Die Figur auf freien Boden der Wüste stellen, `far` Felder vor einem Feld, auf das `is` passt (Art `deco`, `note`),
+     * zu ihm schauend (Tiere ringsum fort); liefert Richtung und Feld
+     */
+    const besideOf = (deco: string | null, note: number | null, far = 1, bucket = false) =>
+      game.evaluate(
+        (node, [d, n, f, b]) => {
+          const el = node as unknown as Game;
+          const { x: px, y: py } = el.state.player;
+          const things: [number, number][] = [];
+          for (let y = py - 100; y <= py + 100; y++)
+            for (let x = px - 100; x <= px + 100; x++) {
+              const c = el.world.cell(x, y);
+              if (c.deco !== d || (n !== null && c.note !== n) || el.world.realm(x, y) !== 'sand') continue;
+              if (d === null && (c.solid || c.h !== 2)) continue;
+              things.push([x, y]);
+            }
+          things.sort((p, q) => Math.hypot(p[0] - px, p[1] - py) - Math.hypot(q[0] - px, q[1] - py));
+          const dirs = [
+            ['e', 1, 0],
+            ['w', -1, 0],
+            ['n', 0, -1],
+            ['s', 0, 1],
+          ] as const;
+          for (const [x, y] of things)
+            for (const [dir, dx, dy] of dirs) {
+              const ok = Array.from({ length: f }, (_, i) => el.world.cell(x - dx * (i + 1), y - dy * (i + 1))).every(
+                (c) => !c.solid && !c.deco && c.ground !== 'water' && c.note !== n,
+              );
+              if (!ok) continue;
+              const [fx, fy] = [x - dx * f, y - dy * f];
+              const animals = el.state.animals.filter((a) => Math.hypot(a.x - x, a.y - y) > f + 3);
+              el.state = { ...el.state, animals, bucket: b, player: { x: fx, y: fy, dir } };
+              el.lift();
+              return { dir, x, y };
+            }
+          return null;
+        },
+        [deco, note, far, bucket] as const,
+      );
+    const step = (dir: string) =>
+      game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d, fresh: true }), dir);
+    const player = () => game.evaluate((node) => (node as unknown as Game).state.player);
+    const bodies = async (n: number) => {
+      await ticks(page, n);
+      await render(page, 2);
+      return game.evaluate((node) => (node as unknown as Game).rides.map((b) => ({ ...b })));
+    };
+    // der tiefste Klangkrug: Die Figur bleibt stehen, Sand hüpft heraus
+    const jug = await besideOf('klangkrug', 0);
+    expect(jug).not.toBeNull();
+    const before = await player();
+    await step(jug!.dir);
+    expect(await player()).toMatchObject({ x: before.x, y: before.y });
+    expect((await bodies(3)).some((b) => b.id.startsWith(`sand:krug:${jug!.x},${jug!.y}:`))).toBe(true);
+    // die Sandburg: ein Turm wächst
+    const castle = await besideOf('sandburg', null);
+    expect(castle).not.toBeNull();
+    await step(castle!.dir);
+    expect((await bodies(10)).filter((b) => b.id.startsWith(`sand:turm:${castle!.x},${castle!.y}:`))).toHaveLength(1);
+    // mit voller Kanne in den Kakteengarten: Die Kanne ist leer, die Blüte geht auf
+    const cactus = await besideOf('gartenkaktus', null, 1, true);
+    expect(cactus).not.toBeNull();
+    await step(cactus!.dir);
+    expect(await game.evaluate((node) => (node as unknown as Game).state.bucket)).toBe(false);
+    expect((await bodies(20)).find((b) => b.id === `sand:bluete:${cactus!.x},${cactus!.y}`)?.key).toBe('sand:bluete:1');
+    // auf den Kamm der singenden Düne: Die Figur steht darauf, Körner tanzen
+    const ridge = await besideOf(null, 1);
+    expect(ridge).not.toBeNull();
+    await step(ridge!.dir);
+    expect(await player()).toMatchObject({ x: ridge!.x, y: ridge!.y });
+    expect((await bodies(6)).some((b) => b.id.startsWith('sand:kamm:'))).toBe(true);
+    // nah an den Erdmännchenbau: Die Köpfe ploppen
+    const burrow = await besideOf('erdbau', null, 3);
+    expect(burrow).not.toBeNull();
+    await step(burrow!.dir);
+    await ticks(page, 1);
+    await step(burrow!.dir);
+    expect((await bodies(8)).some((b) => b.key === 'sand:erdmaennchen:kopf')).toBe(true);
+    expect(errors).toEqual([]);
+  },
+);
+
 // Orte der Wald-Welt, die antworten (#147 Aufgabe 5), über den Entwickler-Schalter (`?entwickler=wald`): Die Figur läuft
 // über eine Wurzel des Riesenbaums und unter dem Wurzelbogen hindurch (Rückmeldung des Vaters: „man kann nicht über die
 // Wurzeln gehen“), goldene Blätter rieseln; sie springt in einen Laubhaufen (Blätter wirbeln), läuft unter dem tiefsten
