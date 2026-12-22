@@ -40,7 +40,7 @@ import { chore, type ChoreEvent, type Hands } from '../../mitwachsen-chores';
 import { snaps } from '../../mitwachsen-gait';
 import { migrate, newWorld, progressFrom, withProgress } from '../../mitwachsen-save';
 import { addModels } from '../../mitwachsen-packs';
-import { TINT_TICKS, tintOf } from '../../mitwachsen-roost';
+import { TINT_TICKS, labelHeight, tintOf } from '../../mitwachsen-roost';
 import { SIGHT_OF, goalsOf, sightsOf } from '../../mitwachsen-sight';
 import { initialState, step, type GameEvent, type State } from '../../mitwachsen-state';
 import { canStep, kesselPlace, standHeight } from '../../mitwachsen-world';
@@ -280,6 +280,14 @@ describe('Feinheit und Farben der Tiere der Wüste', () => {
     expect(bad).toEqual([]);
   });
 
+  it('das Fragezeichen und das Herz stehen über dem Kopf: kein Modell ragt über ihre Höhe (`labelHeight`)', () => {
+    const c = { h: 1, ground: 'sand', deco: null, region: 'sand', solid: false } as const;
+    for (const id of SAND_IDS) {
+      const top = Math.max(...SAND_FINE_MODELS[id].map((p) => p[2] + p[5])) * SAND_SPECIES[id].scale;
+      expect(top, id).toBeLessThan(labelHeight({ species: id, mode: 'wander' }, c, 0));
+    }
+  });
+
   it('jede Art sieht aus wie im Entwurf', () => {
     const C = SAND_ANIMAL_COLORS;
     const top = (ps: readonly Part[]) => Math.max(...ps.map((p) => p[2] + p[5]));
@@ -301,9 +309,11 @@ describe('Feinheit und Farben der Tiere der Wüste', () => {
     expect(of(jerboa, C.tuft)).toHaveLength(1);
     // der Strauß: dunkle Federkugel auf langen Beinen, weißer Schwanz, langer Hals; der größte Kopf hoch oben
     const ostrich = SAND_MODELS.strauss;
-    expect(Math.max(...ostrich.filter((p) => p[2] === 0).map((p) => p[5]))).toBeGreaterThanOrEqual(0.4);
+    const legs = Math.max(...ostrich.filter((p) => p[2] === 0).map((p) => p[5]));
+    expect(legs).toBeGreaterThanOrEqual(0.3); // höher als die Federkugel dick ist
+    expect(legs).toBeGreaterThan(Math.max(...of(ostrich, C.ostrich).map((p) => p[5])));
     expect(of(ostrich, C.white).length).toBeGreaterThanOrEqual(3);
-    expect(top(ostrich)).toBeGreaterThan(0.95);
+    expect(top(ostrich)).toBeGreaterThan(0.7);
     // das Sandflughuhn: dunkles Brustband vorn und an den Seiten; helle Tupfen (fein)
     expect(of(SAND_MODELS.sandflughuhn, C.band)).toHaveLength(3);
     expect(of(SAND_FINE_MODELS.sandflughuhn, C.dot).length).toBeGreaterThanOrEqual(6);

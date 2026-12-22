@@ -4250,6 +4250,133 @@ test(
   },
 );
 
+// Die acht Tierarten der Wüste (#217 Aufgabe 4: Kamel, Fennek, Springmaus, Strauß, Sandflughuhn, Oryx, Klippschliefer,
+// Chamäleon) über den Entwickler-Schalter (`?entwickler=sand`): je vier wohnen dort, mit Modell aus dem Paket (vom ersten
+// Besuch an), keins im Wasser. Jede Art ist zu sehen: Ihr erstes Tier steht allein auf dem Spurenfeld, die Figur zwei
+// Felder davor; am Punkt des Tiers hängt das Bild davon ab, ob es dort steht (2D und 3D; auch die kleine Springmaus). Dann läuft die Figur in Kamel
+// und Fennek hinein: getroffen, sie folgen. Gespeichert wird nichts, ohne Fehler
+test(
+  'Spiel: die acht Tierarten der Wüste, zu sehen, treffen und folgen, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Cell = { ground: string; solid: boolean; h: number; deco: string | null };
+    type Animal = { id: string; species: string; x: number; y: number; realm: string; mode: string; dir: string };
+    type Game = {
+      world: { realm(x: number, y: number): string; cell(x: number, y: number): Cell };
+      state: { player: { x: number; y: number; dir: string }; animals: Animal[]; met: string[] };
+      apply(cmd: { type: 'move'; dir: string }): void;
+      lift(): void;
+      project(x: number, y: number, z: number): [number, number];
+    };
+    const game = await openGame(page, { clock: true, dev: 'sand' });
+    const webgl = await expectView(page);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 10);
+    await render(page, 2);
+    const census = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const mine = el.state.animals.filter((a) => a.realm === 'sand');
+      return {
+        kinds: [...new Set(mine.map((a) => a.species))].sort(),
+        count: mine.length,
+        wet: mine.filter((a) => el.world.cell(a.x, a.y).ground === 'water').length,
+      };
+    });
+    expect(census).toEqual({
+      kinds: ['chamaeleon', 'fennek', 'kamel', 'klippschliefer', 'oryx', 'sandflughuhn', 'springmaus', 'strauss'],
+      count: 32,
+      wet: 0,
+    });
+    const canvas = await page.locator('canvas.mw-canvas').boundingBox();
+    /** die Bildpunkte im Quadrat 9 × 9 um den Punkt (x, y, z) der Welt */
+    const pixels = async (p: { x: number; y: number; z: number }) => {
+      await render(page, 6);
+      const [x, y] = await game.evaluate((node, q) => (node as unknown as Game).project(q.x, q.y, q.z), p);
+      const shot = await page.screenshot({ scale: 'css', clip: canvas! });
+      return page.evaluate(
+        async ([b64, px, py]) => {
+          const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+          const img = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+          const cv = new OffscreenCanvas(img.width, img.height);
+          const ctx = cv.getContext('2d')!;
+          ctx.drawImage(img, 0, 0);
+          return [...ctx.getImageData(Math.round(px) - 4, Math.round(py) - 4, 9, 9).data];
+        },
+        [shot.toString('base64'), x, y] as const,
+      );
+    };
+    const all = await game.evaluate((node) => (node as unknown as Game).state.animals);
+    for (const species of census.kinds) {
+      // nur dieses Tier, auf dem Spurenfeld, wo der erste Fennek wohnt (ebener Sand ohne Palmen), es schaut zur Seite
+      // (Osten); die Figur zwei Felder südlich davon. Kein Takt dazwischen: Es bleibt, wo es ist
+      const at = await game.evaluate(
+        (node, [sp, animals]) => {
+          const el = node as unknown as Game;
+          const home = animals.find((t) => t.id === 'sand:fennek')!;
+          const a = { ...animals.find((t) => t.id === `sand:${sp}`)!, x: home.x, y: home.y, dir: 'e' };
+          el.state = { ...el.state, animals: [a], player: { x: a.x, y: a.y + 2, dir: 'n' } };
+          el.lift();
+          return { x: a.x + 0.5, y: a.y + 0.5, z: el.world.cell(a.x, a.y).h + 0.15 };
+        },
+        [species, all] as const,
+      );
+      const shown = await pixels(at);
+      await game.evaluate((node) => {
+        const el = node as unknown as Game;
+        el.state = { ...el.state, animals: [] };
+        el.lift();
+      });
+      const gone = await pixels(at);
+      let diff = 0;
+      for (let i = 0; i < shown.length; i += 4)
+        diff += Math.hypot(shown[i]! - gone[i]!, shown[i + 1]! - gone[i + 1]!, shown[i + 2]! - gone[i + 2]!);
+      expect(diff / 81, `${species} ${JSON.stringify({ webgl })}`).toBeGreaterThan(20);
+    }
+    await game.evaluate((node, animals) => {
+      const el = node as unknown as Game;
+      el.state = { ...el.state, animals };
+      el.lift();
+    }, all);
+    for (const species of ['kamel', 'fennek']) {
+      const dir = await game.evaluate((node, sp) => {
+        const el = node as unknown as Game;
+        const a = el.state.animals.find((t) => t.id === `sand:${sp}`)!;
+        const sides = [
+          [0, 1, 'n'],
+          [1, 0, 'w'],
+          [-1, 0, 'e'],
+          [0, -1, 's'],
+        ] as const;
+        for (const [dx, dy, d] of sides) {
+          const [x, y] = [a.x + dx, a.y + dy];
+          const c = el.world.cell(x, y);
+          if (c.solid || c.ground === 'water' || el.world.realm(x, y) !== 'sand') continue;
+          if (el.state.animals.some((t) => t.x === x && t.y === y)) continue;
+          el.state = { ...el.state, player: { x, y, dir: d } };
+          el.lift();
+          return d;
+        }
+        return null;
+      }, species);
+      expect(dir, species).not.toBeNull();
+      await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d }), dir!);
+      await ticks(page, 2);
+      const seen = await game.evaluate((node, who) => {
+        const el = node as unknown as Game;
+        return { met: el.state.met.includes(who), mode: el.state.animals.find((t) => t.id === who)?.mode };
+      }, `sand:${species}`);
+      expect(seen, species).toEqual({ met: true, mode: 'follow' });
+      await render(page, 3);
+    }
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Orte der Wald-Welt, die antworten (#147 Aufgabe 5), über den Entwickler-Schalter (`?entwickler=wald`): Die Figur läuft
 // über eine Wurzel des Riesenbaums und unter dem Wurzelbogen hindurch (Rückmeldung des Vaters: „man kann nicht über die
 // Wurzeln gehen“), goldene Blätter rieseln; sie springt in einen Laubhaufen (Blätter wirbeln), läuft unter dem tiefsten

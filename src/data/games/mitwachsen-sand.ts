@@ -39,7 +39,7 @@ export const SAND_SPECIES: { [K in SandSpeciesId]: SpeciesOf<K> } = {
     id: 'fennek',
     greet: 'perk',
     name: 'Fennek',
-    scale: 1.05,
+    scale: 1.3, // klein, aber mit riesigen Ohren gut zu sehen
     gait: 'huschen', // trippelt flink
     // leises Fiepen: E5, kurz
     tone: { notes: [659.25], wave: 'sine', len: 0.1, gap: 0, gain: 0.06 },
@@ -49,7 +49,7 @@ export const SAND_SPECIES: { [K in SandSpeciesId]: SpeciesOf<K> } = {
     id: 'springmaus',
     greet: 'hops',
     name: 'Springmaus',
-    scale: 1,
+    scale: 1.5, // winzig: deutlich größer gezeichnet, damit man sie sieht
     gait: 'huepfen', // springt auf den großen Hinterfüßen
     // „pip“: C5, ganz kurz
     tone: { notes: [523.25], wave: 'sine', len: 0.06, gap: 0, gain: 0.07 },
@@ -69,7 +69,7 @@ export const SAND_SPECIES: { [K in SandSpeciesId]: SpeciesOf<K> } = {
     id: 'sandflughuhn',
     greet: 'soak',
     name: 'Sandflughuhn',
-    scale: 1,
+    scale: 1.25,
     gait: 'flattern',
     // Gurren: D4, weich
     tone: { notes: [293.66], wave: 'triangle', len: 0.18, gap: 0, gain: 0.1 },
@@ -89,7 +89,7 @@ export const SAND_SPECIES: { [K in SandSpeciesId]: SpeciesOf<K> } = {
     id: 'klippschliefer',
     greet: 'bask',
     name: 'Klippschliefer',
-    scale: 1.1,
+    scale: 1.3,
     gait: 'watscheln', // ein rundes Pelzknäuel
     // weiches Quieken: A4, kurz
     tone: { notes: [440], wave: 'sine', len: 0.1, gap: 0, gain: 0.08 },
@@ -99,7 +99,7 @@ export const SAND_SPECIES: { [K in SandSpeciesId]: SpeciesOf<K> } = {
     id: 'chamaeleon',
     greet: 'sway',
     name: 'Chamäleon',
-    scale: 1,
+    scale: 1.35,
     gait: 'robben', // flach und langsam, in zwei Schüben
     // ganz leises „plopp“: E4, das leiseste der acht (im Entwurf ist seine Antwort die Farbe)
     tone: { notes: [329.63], wave: 'sine', len: 0.08, gap: 0, gain: 0.05 },

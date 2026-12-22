@@ -5,7 +5,9 @@
 // `Renderer.draw` (hier umwickelt: Der Abstand der Bilder hängt in 2D an 60 je s fest und zeigt keine Kosten). Ohne
 // Probe (`?entwickler=sand`) und mit der Probe der Sturmglocke (`&probe=sturm`, worlds/sand/mitwachsen-sand-probe.ts; die
 // Probe der Sandfahnen ersetzt seit Aufgabe 2b die echte Fahne auf den Sandbergen). Mit `SPOT=rand` steht die Figur
-// statt am Bett vor den Sandbergen im Norden neben der Pyramide (Aufgabe 2b: Dünen und Fahnen im Bild). Aufruf:
+// statt am Bett vor den Sandbergen im Norden neben der Pyramide (Aufgabe 2b: Dünen und Fahnen im Bild). Mit
+// `SPOT=tiere` (Aufgabe 4) steht sie am Sandsteinfelsen, dem Lieblingsort des Klippschliefers, und alle Tiere der Wüste
+// stehen dicht um sie herum (ein voller Lieblingsort, der schlimmste Fall; ohne Tiere, vor Aufgabe 4, nur der Ort). Aufruf:
 // `taskset -c 0,1 node scripts/measure-sand.ts` (2 CPUs wie gates:ci); `RUNS=2` misst jede Probe zweimal, `PROBES=`
 // (leer) nur ohne Probe. Ergebnis als Tabelle; die Zahlen stehen im Plan.
 import { spawn } from 'node:child_process';
@@ -66,6 +68,39 @@ async function toRim(page: Page) {
   });
 }
 
+/**
+ * Mit `SPOT=tiere`: die Figur auf ein freies Feld gleich südlich am Sandsteinfelsen stellen (Lieblingsort des
+ * Klippschliefers) und alle Tiere der Wüste auf die freien Felder ringsum, je näher, desto früher (bis 7 Felder weit)
+ */
+async function toHaunt(page: Page) {
+  await page.locator('larmic-mitwachsen').evaluate((node) => {
+    const el = node as unknown as El & { state: { animals: { id: string; x: number; y: number }[] } };
+    const { x: px, y: py } = el.state.player;
+    const free = (x: number, y: number) => {
+      const c = el.world.cell(x, y);
+      return !c.solid && c.ground !== 'water' && el.world.realm(x, y) === 'sand';
+    };
+    let rock: [number, number] | null = null;
+    for (let y = py - 100; y <= py + 100 && !rock; y++)
+      for (let x = px - 60; x <= px + 60 && !rock; x++)
+        if (el.world.cell(x, y).deco === 'sandfels' && free(x, y + 1)) rock = [x, y + 1];
+    if (!rock) throw new Error('kein Sandsteinfelsen');
+    const [rx, ry] = rock;
+    const ring: [number, number][] = [];
+    for (let y = ry - 7; y <= ry + 7; y++)
+      for (let x = rx - 7; x <= rx + 7; x++) if ((x !== rx || y !== ry) && free(x, y)) ring.push([x, y]);
+    ring.sort((a, b) => Math.hypot(a[0] - rx, a[1] - ry) - Math.hypot(b[0] - rx, b[1] - ry));
+    let i = 0;
+    const animals = el.state.animals.map((a) => {
+      if (!a.id.startsWith('sand:')) return a;
+      const [x, y] = ring[i++]!;
+      return { ...a, x, y };
+    });
+    el.state = { ...el.state, animals, player: { x: rx, y: ry, dir: 'n' } };
+    el.lift();
+  });
+}
+
 /** Ein Lauf im Stand am Zeltbett (oder vor den Sandbergen), mit oder ohne Probe: Abstand der Bilder und Zeit in `render` */
 async function run(page: Page, probe: string) {
   await page.goto(`${BASE}/?entwickler=sand${probe ? `&probe=${probe}` : ''}`);
@@ -75,6 +110,7 @@ async function run(page: Page, probe: string) {
   const game = page.locator('larmic-mitwachsen');
   await game.evaluate((node) => (node as unknown as El).apply({ type: 'move', dir: 's' })); // aufwachen
   if (SPOT === 'rand') await toRim(page);
+  if (SPOT === 'tiere') await toHaunt(page);
   await game.evaluate((node) => {
     const el = node as unknown as El;
     if (el.gl3d) Object.assign(el.gl3d.stats, { frames: 0, ms: 0, maxMs: 0 });

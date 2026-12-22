@@ -50,11 +50,11 @@ export const SAND_ANIMAL_COLORS = {
   skinTop: '#ead0bc',
   beak: '#d0a074',
   // Sandflughuhn: sandfarben, Kopf ocker, helle Tupfen, dunkles Brustband, grauer Schnabel
-  grouse: '#d8b27a',
-  grouseTop: '#e2bf8a',
-  grouseHead: '#c9a46a',
-  grouseWing: '#c49a62',
-  band: '#7a5a3a',
+  grouse: '#c8a070',
+  grouseTop: '#d4ae7e',
+  grouseHead: '#d89c5c',
+  grouseWing: '#a07a4c',
+  band: '#5e4028',
   dot: '#f4e6c8',
   grey: '#7a6a5e',
   // Oryx: weiß, braunes Band an der Seite, braune Socken und Gesichtsstreifen, Hörnchen graubraun
@@ -117,10 +117,11 @@ export const SAND_MODELS: Record<SandSpeciesId, readonly Part[]> = {
     [0.26, -0.045, 0.19, 0.06, 0.09, 0.07, C.foxLight, C.foxLight], // spitze Schnauze
     [0.32, -0.02, 0.23, 0.012, 0.04, 0.03, C.nose], // schwarze Nase
     [0.32, -0.025, 0.2, 0.006, 0.05, 0.008, C.smile], // Lächeln
-    ...both([0.1, -0.12, 0.34, 0.07, 0.08, 0.12, C.fox, C.foxTop]), // riesige Ohren, nach außen …
-    ...both([0.1, -0.16, 0.46, 0.07, 0.09, 0.14, C.fox, C.foxTop]),
-    ...both([0.17, -0.11, 0.36, 0.005, 0.06, 0.1, C.foxEar]), // … innen Pfirsich
-    ...both([0.17, -0.15, 0.47, 0.005, 0.07, 0.12, C.foxEar]),
+    ...both([0.08, -0.12, 0.34, 0.11, 0.08, 0.1, C.fox, C.foxTop]), // riesige, breite Ohren, nach außen …
+    ...both([0.09, -0.16, 0.44, 0.09, 0.09, 0.1, C.fox, C.foxTop]),
+    ...both([0.1, -0.19, 0.54, 0.06, 0.08, 0.06, C.fox, C.foxTop]),
+    ...both([0.19, -0.11, 0.35, 0.005, 0.07, 0.08, C.foxEar]), // … innen Pfirsich
+    ...both([0.18, -0.15, 0.45, 0.005, 0.07, 0.08, C.foxEar]),
     ...eyes(0.26, 0.1, 0.25, 0.045, 0.055, 0.025, C.eye), // große Augen
   ],
   springmaus: [
@@ -133,82 +134,90 @@ export const SAND_MODELS: Record<SandSpeciesId, readonly Part[]> = {
     ...both([0.02, -0.08, 0.34, 0.05, 0.05, 0.11, C.jerboa, C.jerboaTop]), // Ohren
     [0.16, -0.015, 0.26, 0.01, 0.03, 0.02, C.cheek], // Näschen in Pfirsich
     [0.16, -0.02, 0.235, 0.006, 0.04, 0.008, C.smile], // Lächeln
-    [-0.32, -0.01, 0.08, 0.2, 0.02, 0.02, C.jerboaDeep], // langer Schwanz …
-    [-0.44, -0.01, 0.1, 0.12, 0.02, 0.02, C.jerboaDeep],
+    [-0.32, -0.015, 0.08, 0.2, 0.03, 0.03, C.jerboaDeep], // langer Schwanz …
+    [-0.44, -0.015, 0.1, 0.12, 0.03, 0.03, C.jerboaDeep],
     [-0.52, -0.035, 0.09, 0.08, 0.07, 0.06, C.tuft, C.tuft], // … mit Puschel …
     [-0.56, -0.03, 0.095, 0.04, 0.06, 0.05, C.jerboaLight, C.jerboaLight], // … und heller Spitze
     ...eyes(0.16, 0.085, 0.27, 0.045, 0.05, 0.03, C.eye), // große Augen
   ],
   strauss: [
-    ...both([0.0, -0.08, 0, 0.05, 0.05, 0.42, C.skin, C.skinTop]), // lange Beine
-    ...both([-0.01, -0.09, 0, 0.1, 0.07, 0.03, C.skin, C.skinTop]), // breite Zehen
-    [-0.2, -0.16, 0.4, 0.38, 0.32, 0.24, C.ostrich, C.ostrichTop], // dicke Federkugel …
-    [-0.16, -0.13, 0.64, 0.3, 0.26, 0.05, C.ostrich, C.ostrichTop], // … oben rund
-    [-0.16, -0.13, 0.36, 0.3, 0.26, 0.04, C.ostrich, C.ostrichTop], // … unten rund
-    [-0.32, -0.1, 0.5, 0.12, 0.2, 0.18, C.white, C.white], // weißer Schwanz
-    ...both([-0.12, -0.165, 0.46, 0.18, 0.005, 0.1, C.white]), // weiße Flügelspitzen
-    [0.14, -0.04, 0.6, 0.07, 0.08, 0.3, C.skin, C.skinTop], // langer Hals
-    [0.1, -0.075, 0.88, 0.18, 0.15, 0.13, C.skin, C.skinTop], // Kopf
-    [0.28, -0.045, 0.9, 0.07, 0.09, 0.045, C.beak, C.beak], // breiter, stumpfer Schnabel
-    [0.35, -0.03, 0.915, 0.006, 0.06, 0.008, C.smile], // Lächeln
-    ...eyes(0.28, 0.075, 0.95, 0.045, 0.05, 0.025, C.eye), // große Augen
+    [0.02, -0.08, 0, 0.05, 0.05, 0.36, C.skin, C.skinTop], // lange Beine, eines ein wenig vor dem anderen
+    [-0.04, 0.03, 0, 0.05, 0.05, 0.36, C.skin, C.skinTop],
+    [0.01, -0.09, 0, 0.1, 0.07, 0.025, C.skin, C.skinTop], // breite Zehen
+    [-0.05, 0.02, 0, 0.1, 0.07, 0.025, C.skin, C.skinTop],
+    [-0.15, -0.12, 0.33, 0.3, 0.24, 0.03, C.ostrich, C.ostrichTop], // dicke Federkugel: unten rund …
+    [-0.19, -0.15, 0.36, 0.38, 0.3, 0.16, C.ostrich, C.ostrichTop], // … dick …
+    [-0.15, -0.12, 0.52, 0.3, 0.24, 0.04, C.ostrich, C.ostrichTop], // … oben rund
+    [-0.3, -0.1, 0.42, 0.11, 0.2, 0.16, C.white, C.white], // weißer Schwanz
+    ...both([-0.13, -0.155, 0.4, 0.2, 0.005, 0.1, C.white]), // weiße Flügelspitzen
+    [0.19, -0.035, 0.44, 0.07, 0.07, 0.21, C.skin, C.skinTop], // langer Hals vor der Federkugel
+    [0.15, -0.075, 0.64, 0.17, 0.15, 0.12, C.skin, C.skinTop], // Kopf
+    [0.32, -0.045, 0.66, 0.06, 0.09, 0.04, C.beak, C.beak], // breiter, stumpfer Schnabel
+    [0.38, -0.03, 0.672, 0.006, 0.06, 0.008, C.smile], // Lächeln
+    ...eyes(0.32, 0.075, 0.7, 0.045, 0.05, 0.025, C.eye), // große Augen
   ],
   sandflughuhn: [
     ...both([0.02, -0.05, 0, 0.05, 0.04, 0.05, C.grey]), // kurze Füße
-    [-0.2, -0.13, 0.04, 0.36, 0.26, 0.22, C.grouse, C.grouseTop], // runder Körper
-    [0.16, -0.12, 0.17, 0.005, 0.24, 0.035, C.band], // dunkles Brustband vorn …
-    ...both([0.06, -0.135, 0.17, 0.1, 0.005, 0.035, C.band]), // … und an den Seiten
-    ...both([-0.16, -0.15, 0.07, 0.22, 0.02, 0.12, C.grouseWing, C.grouse]), // Flügel
-    [-0.28, -0.035, 0.14, 0.08, 0.07, 0.06, C.grouseWing, C.grouse], // spitzer Schwanz
-    [0.06, -0.08, 0.22, 0.16, 0.16, 0.14, C.grouseHead, C.grouse], // Kopf
-    [0.22, -0.025, 0.27, 0.05, 0.05, 0.035, C.grey], // kurzer Schnabel
-    ...eyes(0.22, 0.08, 0.3, 0.035, 0.04, 0.03, C.eye), // große Augen
+    [-0.16, -0.11, 0.04, 0.3, 0.22, 0.04, C.grouse, C.grouseTop], // runder Körper: unten schmal …
+    [-0.2, -0.13, 0.08, 0.38, 0.26, 0.14, C.grouse, C.grouseTop], // … in der Mitte breit …
+    [-0.16, -0.11, 0.22, 0.3, 0.22, 0.04, C.grouse, C.grouseTop], // … oben rund
+    [0.18, -0.12, 0.16, 0.005, 0.24, 0.035, C.band], // dunkles Brustband vorn …
+    ...both([0.08, -0.135, 0.16, 0.1, 0.005, 0.035, C.band]), // … und an den Seiten
+    ...both([-0.18, -0.15, 0.09, 0.24, 0.02, 0.12, C.grouseWing, C.grouse]), // Flügel
+    [-0.36, -0.025, 0.16, 0.16, 0.05, 0.04, C.grouseWing, C.grouse], // langer, spitzer Schwanz
+    [0.06, -0.075, 0.24, 0.15, 0.15, 0.14, C.grouseHead, C.grouseHead], // Kopf, höher als der Rücken
+    [0.21, -0.025, 0.29, 0.05, 0.05, 0.035, C.grey], // kurzer Schnabel
+    ...eyes(0.21, 0.075, 0.32, 0.035, 0.04, 0.03, C.eye), // große Augen
   ],
   oryx: [
-    ...both([0.12, -0.1, 0, 0.06, 0.06, 0.3, C.oryx, C.oryxTop]), // Beine
-    ...both([-0.2, -0.1, 0, 0.06, 0.06, 0.3, C.oryx, C.oryxTop]),
-    ...both([0.12, -0.1, 0.1, 0.06, 0.06, 0.05, C.oryxBrown]), // braune Socken
-    ...both([-0.2, -0.1, 0.1, 0.06, 0.06, 0.05, C.oryxBrown]),
-    [-0.24, -0.12, 0.3, 0.46, 0.24, 0.2, C.oryx, C.oryxTop], // Körper
-    ...both([-0.24, -0.125, 0.3, 0.46, 0.005, 0.05, C.oryxBrown]), // braunes Band an der Seite
-    [-0.28, -0.02, 0.36, 0.04, 0.04, 0.12, C.oryxBrown], // Schwanz
-    [0.16, -0.06, 0.44, 0.1, 0.12, 0.16, C.oryx, C.oryxTop], // Hals
-    [0.18, -0.08, 0.58, 0.2, 0.16, 0.14, C.oryx, C.oryxTop], // Kopf
-    [0.38, -0.05, 0.58, 0.05, 0.1, 0.07, C.oryx, C.oryxTop], // Maul
-    ...both([0.43, -0.05, 0.6, 0.006, 0.02, 0.1, C.oryxBrown]), // Gesichtsstreifen
-    [0.43, -0.02, 0.6, 0.006, 0.04, 0.008, C.smile], // Lächeln
-    ...both([0.2, -0.12, 0.66, 0.05, 0.04, 0.04, C.oryx, C.oryxTop]), // Ohren zur Seite
-    ...both([0.22, -0.06, 0.72, 0.04, 0.04, 0.1, C.horn, C.horn]), // kurze Hörnchen …
-    ...both([0.215, -0.065, 0.82, 0.05, 0.05, 0.03, C.horn, C.horn]), // … oben abgerundet
-    ...eyes(0.38, 0.08, 0.65, 0.035, 0.04, 0.03, C.eye), // große Augen
+    ...both([0.12, -0.1, 0, 0.06, 0.06, 0.25, C.oryx, C.oryxTop]), // Beine
+    ...both([-0.2, -0.1, 0, 0.06, 0.06, 0.25, C.oryx, C.oryxTop]),
+    ...both([0.12, -0.1, 0.08, 0.06, 0.06, 0.05, C.oryxBrown]), // braune Socken
+    ...both([-0.2, -0.1, 0.08, 0.06, 0.06, 0.05, C.oryxBrown]),
+    [-0.24, -0.12, 0.25, 0.46, 0.24, 0.19, C.oryx, C.oryxTop], // Körper
+    ...both([-0.24, -0.125, 0.25, 0.46, 0.005, 0.05, C.oryxBrown]), // braunes Band an der Seite
+    [-0.28, -0.02, 0.3, 0.04, 0.04, 0.12, C.oryxBrown], // Schwanz
+    [0.16, -0.06, 0.38, 0.1, 0.12, 0.14, C.oryx, C.oryxTop], // Hals
+    [0.18, -0.08, 0.5, 0.2, 0.16, 0.14, C.oryx, C.oryxTop], // Kopf
+    [0.38, -0.05, 0.5, 0.05, 0.1, 0.07, C.oryx, C.oryxTop], // Maul
+    ...both([0.43, -0.05, 0.52, 0.006, 0.02, 0.1, C.oryxBrown]), // Gesichtsstreifen
+    [0.43, -0.02, 0.52, 0.006, 0.04, 0.008, C.smile], // Lächeln
+    ...both([0.2, -0.12, 0.58, 0.05, 0.04, 0.04, C.oryx, C.oryxTop]), // Ohren zur Seite
+    ...both([0.22, -0.06, 0.64, 0.04, 0.04, 0.08, C.horn, C.horn]), // kurze Hörnchen …
+    ...both([0.215, -0.065, 0.72, 0.05, 0.05, 0.03, C.horn, C.horn]), // … oben abgerundet
+    ...eyes(0.38, 0.08, 0.57, 0.035, 0.04, 0.03, C.eye), // große Augen
   ],
   klippschliefer: [
     ...both([0.06, -0.1, 0, 0.05, 0.05, 0.03, C.hyraxDeep]), // kleine Füße
     ...both([-0.14, -0.1, 0, 0.05, 0.05, 0.03, C.hyraxDeep]),
-    [-0.18, -0.14, 0.03, 0.32, 0.28, 0.2, C.hyrax, C.hyraxTop], // rundes Pelzknäuel …
-    [-0.14, -0.12, 0.23, 0.24, 0.24, 0.04, C.hyrax, C.hyraxTop], // … oben rund
-    [0.14, -0.11, 0.06, 0.12, 0.22, 0.16, C.hyrax, C.hyraxTop], // Kopf
-    [0.26, -0.06, 0.08, 0.005, 0.12, 0.06, C.hyraxLight], // helles Kinn
-    [0.26, -0.03, 0.15, 0.012, 0.06, 0.04, C.hyraxDeep], // dunkle Nase
-    [0.26, -0.025, 0.135, 0.006, 0.05, 0.008, C.smile], // Lächeln
-    ...both([0.14, -0.11, 0.22, 0.04, 0.04, 0.04, C.hyraxDeep, C.hyrax]), // kleine Ohren
-    ...eyes(0.26, 0.11, 0.17, 0.035, 0.04, 0.03, C.eye), // Augen
+    [-0.14, -0.12, 0.03, 0.26, 0.24, 0.04, C.hyrax, C.hyraxTop], // rundes Pelzknäuel: unten schmal …
+    [-0.18, -0.15, 0.07, 0.32, 0.3, 0.12, C.hyrax, C.hyraxTop], // … in der Mitte am dicksten …
+    [-0.15, -0.13, 0.19, 0.26, 0.26, 0.05, C.hyrax, C.hyraxTop], // … oben rund
+    [-0.1, -0.09, 0.24, 0.18, 0.18, 0.02, C.hyrax, C.hyraxTop],
+    [0.1, -0.11, 0.06, 0.14, 0.22, 0.15, C.hyrax, C.hyraxTop], // Kopf
+    [0.24, -0.06, 0.06, 0.03, 0.12, 0.07, C.hyraxLight, C.hyraxLight], // helle Schnauze
+    [0.27, -0.025, 0.11, 0.008, 0.05, 0.03, C.hyraxDeep], // dunkle Nase
+    [0.27, -0.025, 0.08, 0.006, 0.05, 0.008, C.smile], // Lächeln
+    ...both([0.11, -0.13, 0.2, 0.05, 0.05, 0.05, C.hyraxDeep, C.hyraxLight]), // kleine runde Ohren
+    ...eyes(0.24, 0.11, 0.15, 0.035, 0.04, 0.03, C.eye), // Augen
   ],
   chamaeleon: [
-    ...both([0.08, -0.09, 0, 0.04, 0.04, 0.1, C.chamDeep, C.cham]), // Beinchen
-    ...both([-0.1, -0.09, 0, 0.04, 0.04, 0.1, C.chamDeep, C.cham]),
-    [-0.16, -0.08, 0.08, 0.3, 0.16, 0.16, C.cham, C.chamTop], // runder Körper
-    [-0.12, -0.06, 0.075, 0.22, 0.12, 0.005, C.chamLight], // heller Bauch
-    [-0.12, -0.02, 0.24, 0.22, 0.04, 0.03, C.chamDeep, C.chamDeep], // weicher Kamm auf dem Rücken
-    [0.14, -0.075, 0.1, 0.14, 0.15, 0.13, C.cham, C.chamTop], // Kopf …
-    [0.14, -0.04, 0.23, 0.08, 0.08, 0.04, C.chamDeep, C.chamDeep], // … mit kleinem Helm
-    ...both([0.2, -0.11, 0.15, 0.07, 0.035, 0.08, C.cham, C.chamTop]), // runde Kugelaugen an den Seiten
-    [0.28, -0.035, 0.13, 0.006, 0.07, 0.008, C.smile], // Lächeln
-    [-0.24, -0.02, 0.12, 0.08, 0.04, 0.04, C.cham, C.chamTop], // Ringelschwanz: nach hinten …
-    [-0.28, -0.02, 0.02, 0.04, 0.04, 0.14, C.cham, C.chamTop], // … hinunter …
-    [-0.24, -0.02, 0.02, 0.06, 0.04, 0.04, C.cham, C.chamTop], // … nach vorn …
-    [-0.2, -0.02, 0.06, 0.04, 0.04, 0.04, C.cham, C.chamTop], // … und eingerollt
-    ...eyes(0.28, 0.145, 0.16, 0.04, 0.05, 0.035, C.eye), // Augen in den Kugeln
+    ...both([0.06, -0.08, 0, 0.04, 0.04, 0.12, C.chamDeep, C.cham]), // Beinchen
+    ...both([-0.1, -0.08, 0, 0.04, 0.04, 0.12, C.chamDeep, C.cham]),
+    [-0.14, -0.07, 0.1, 0.26, 0.14, 0.18, C.cham, C.chamTop], // hoher, schmaler Körper …
+    [-0.1, -0.06, 0.28, 0.18, 0.12, 0.04, C.cham, C.chamTop], // … mit rundem Rücken
+    [-0.1, -0.05, 0.095, 0.2, 0.1, 0.005, C.chamLight], // heller Bauch
+    [-0.06, -0.015, 0.32, 0.1, 0.03, 0.025, C.chamDeep, C.chamDeep], // weicher Kamm auf dem Rücken
+    [0.12, -0.065, 0.12, 0.12, 0.13, 0.14, C.cham, C.chamTop], // Kopf …
+    [0.08, -0.03, 0.26, 0.1, 0.06, 0.06, C.chamDeep, C.chamDeep], // … mit kleinem Helm nach hinten
+    ...both([0.14, -0.1, 0.15, 0.08, 0.035, 0.08, C.cham, C.chamTop]), // runde Kugelaugen an den Seiten
+    [0.24, -0.035, 0.14, 0.006, 0.07, 0.008, C.smile], // Lächeln
+    [-0.26, -0.02, 0.16, 0.12, 0.04, 0.04, C.cham, C.chamTop], // Ringelschwanz: nach hinten …
+    [-0.3, -0.02, 0.04, 0.04, 0.04, 0.16, C.cham, C.chamTop], // … hinunter …
+    [-0.26, -0.02, 0.0, 0.1, 0.04, 0.04, C.cham, C.chamTop], // … unten nach vorn …
+    [-0.2, -0.02, 0.04, 0.04, 0.04, 0.06, C.cham, C.chamTop], // … hinauf …
+    [-0.24, -0.02, 0.08, 0.04, 0.04, 0.04, C.cham, C.chamTop], // … und eingerollt
+    ...eyes(0.24, 0.135, 0.17, 0.04, 0.05, 0.035, C.eye), // Augen in den Kugeln
   ],
 };
 
@@ -238,8 +247,8 @@ export const SAND_ANIMAL_FINE: Readonly<Record<SandSpeciesId, SandFine>> = {
   strauss: {
     by: all([C.ostrich, C.ostrichTop, C.skin, C.skinTop], FELL),
     extra: [
-      ...both([-0.04, -0.165, 0.58, 0.08, 0.005, 0.04, C.ostrichTop]), // Federränder
-      ...both([0.14, -0.08, 0.89, 0.06, 0.005, 0.03, C.cheek]), // Bäckchen
+      ...both([0.09, -0.155, 0.44, 0.06, 0.005, 0.04, C.ostrichTop]), // Federränder
+      ...both([0.19, -0.08, 0.67, 0.06, 0.005, 0.03, C.cheek]), // Bäckchen
     ],
   },
   sandflughuhn: {
@@ -252,20 +261,20 @@ export const SAND_ANIMAL_FINE: Readonly<Record<SandSpeciesId, SandFine>> = {
   },
   oryx: {
     by: all([C.oryx, C.oryxTop], FELL),
-    extra: both([0.32, -0.085, 0.6, 0.04, 0.005, 0.03, C.cheek]), // Bäckchen
+    extra: both([0.32, -0.085, 0.52, 0.04, 0.005, 0.03, C.cheek]), // Bäckchen
   },
   klippschliefer: {
     by: all([C.hyrax, C.hyraxTop, C.hyraxDeep], FELL),
     extra: [
       ...both([0.2, -0.115, 0.1, 0.04, 0.005, 0.03, C.cheek]), // Bäckchen
-      [-0.08, -0.06, 0.27, 0.06, 0.06, 0.006, C.hyraxLight], // heller Fleck auf dem Rücken
+      [-0.04, -0.03, 0.26, 0.06, 0.06, 0.006, C.hyraxLight], // heller Fleck auf dem Rücken
     ],
   },
   chamaeleon: {
     by: all([C.cham, C.chamTop, C.chamDeep], LACK),
     extra: [
-      ...both([-0.06, -0.085, 0.14, 0.04, 0.005, 0.04, C.chamLight]), // helle Tupfen an den Seiten
-      ...both([0.04, -0.085, 0.18, 0.04, 0.005, 0.03, C.chamLight]),
+      ...both([-0.06, -0.075, 0.14, 0.04, 0.005, 0.04, C.chamLight]), // helle Tupfen an den Seiten
+      ...both([0.04, -0.075, 0.18, 0.04, 0.005, 0.03, C.chamLight]),
     ],
   },
 };
