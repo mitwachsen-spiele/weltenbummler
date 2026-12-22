@@ -342,8 +342,10 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
   it('spielt vor: Eis- und Höhlentor offen, alle Arten getroffen, Glitzi fällig am Bett; `&abend=1` schlafend', () => {
     const p = devProgress(['wolken', 'eis', 'hoehle'], '?entwickler=wolken&drache=1&bett=eis', given);
     expect(p.openGates).toEqual(['eis', 'hoehle']);
-    // Lava- und Wald-Welt (seit #96 Aufgabe 3 bzw. #147 Aufgabe 4 mit Tieren) zählen für Glitzi nie mit (`OPENING.wolken`)
-    const all = REGIONS.filter((x) => x.id !== 'wolken' && x.id !== 'lava' && x.id !== 'wald').flatMap((r) =>
+    // Lava-, Wald- und Wüstenwelt (seit #96 Aufgabe 3, #147 Aufgabe 4 bzw. #217 Aufgabe 4 mit Tieren) zählen für Glitzi
+    // nie mit (`OPENING.wolken`)
+    const later = ['wolken', 'lava', 'wald', 'sand'];
+    const all = REGIONS.filter((x) => !later.includes(x.id)).flatMap((r) =>
       r.animals.map((a) => `${r.id}:${a.species}`),
     );
     expect(all.filter((id) => !p.met.includes(id))).toEqual([]);
@@ -385,8 +387,9 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
       given,
     );
     expect(p.openGates).toEqual(['eis', 'hoehle', 'wolken']);
-    // die Wald-Welt (#147 Aufgabe 4) zählt für Pünktchen nie mit (`OPENING.lava`)
-    const all = REGIONS.filter((x) => x.id !== 'lava' && x.id !== 'wald').flatMap((r) =>
+    // Wald- und Wüstenwelt (#147 bzw. #217 Aufgabe 4) zählen für Pünktchen nie mit (`OPENING.lava`)
+    const later = ['lava', 'wald', 'sand'];
+    const all = REGIONS.filter((x) => !later.includes(x.id)).flatMap((r) =>
       r.animals.map((a) => `${r.id}:${a.species}`),
     );
     expect(all.filter((id) => !p.met.includes(id))).toEqual([]);
@@ -420,8 +423,11 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
       given,
     );
     expect(p.openGates).toEqual(['eis', 'hoehle', 'wolken', 'lava']);
-    // die Wald-Welt zählt für den Specht nie mit (`OPENING.wald`), alle anderen ganz
-    const all = REGIONS.filter((x) => x.id !== 'wald').flatMap((r) => r.animals.map((a) => `${r.id}:${a.species}`));
+    // Wald- und Wüstenwelt (#217 Aufgabe 4) zählen für den Specht nie mit (`OPENING.wald`), alle anderen ganz
+    const later = ['wald', 'sand'];
+    const all = REGIONS.filter((x) => !later.includes(x.id)).flatMap((r) =>
+      r.animals.map((a) => `${r.id}:${a.species}`),
+    );
     expect(all.filter((id) => !p.met.includes(id))).toEqual([]);
     expect(p.packs.fahrt).toEqual({ wolken: { stage: 'offen' } });
     expect(p.packs.lava).toEqual({ punkt: { stage: 'offen' } });

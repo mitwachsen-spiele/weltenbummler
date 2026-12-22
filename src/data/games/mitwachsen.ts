@@ -12,7 +12,7 @@ import { LAVA_BEINGS, LAVA_SPECIES, type LavaBeingId, type LavaSpeciesId } from 
 import { LAVA_SWIMMERS } from './mitwachsen-lava';
 import { WOLKEN_BEINGS, WOLKEN_SPECIES, type WolkenBeingId, type WolkenSpeciesId } from './mitwachsen-wolken';
 import { WALD_BEINGS, WALD_SPECIES, type WaldBeingId, type WaldSpeciesId } from './mitwachsen-wald';
-import { SAND_REGION } from './mitwachsen-sand';
+import { SAND_BEINGS, SAND_REGION, type SandBeingId } from './mitwachsen-sand';
 
 /**
  * Die Gegenden, in fester Reihenfolge: zuerst die Lichtung, dann die Welten hinter ihren Toren (Eis-Welt, Wolkenwelt,
@@ -39,6 +39,7 @@ export type SpeciesId =
   | WolkenBeingId // die Tiere der Wolkenwelt in mitwachsen-wolken.ts, dazu Glitzi, ihr Bote (`WOLKEN_BEINGS`)
   | LavaBeingId // die Tiere der Lava-Welt in mitwachsen-lava.ts, dazu Pünktchen, ihr Bote (`LAVA_BEINGS` in mitwachsen-punkt.ts)
   | WaldBeingId // die Tiere der Wald-Welt in mitwachsen-wald.ts (#147 Aufgabe 4), dazu der alte Specht, ihr Bote (Aufgabe 9, `WALD_BEINGS`)
+  | SandBeingId // die Tiere der Wüstenwelt in mitwachsen-sand.ts (#217 Aufgabe 4; die Erdmännchen kommen mit Aufgabe 10)
   | CaveBeingId; // die Tiere der Höhlenwelt in mitwachsen-hoehle.ts, dazu Tok, ihr Bote (kein Tier der Leiste, `TOK_SPECIES`)
 export type GateTheme = 'eis' | 'sand' | 'wasser' | 'lava' | 'hoehle' | 'wald' | 'wolken' | 'pilze';
 export type GateId = GateTheme; // je Welt genau ein Tor
@@ -625,6 +626,7 @@ export const SPECIES: Record<SpeciesId, Species> = fineSpecies({
   ...CAVE_BEINGS,
   ...LAVA_BEINGS,
   ...WALD_BEINGS,
+  ...SAND_BEINGS,
 });
 
 /** Arten, die frei in der endlosen Landschaft unterwegs sind */

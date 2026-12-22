@@ -6,7 +6,9 @@
 // Aufgabe 0: mit dem Entwickler-Schalter dazu die Körper der Bildraten-Probe der Sturmglocke (mitwachsen-sand-probe.ts).
 // Aufgabe 3 (Zuhause): die Oase ums Zeltbett (mitwachsen-sand-oase-look.ts): Zelt mit gestreiftem Dach, Dattelpalmen,
 // Kakteen mit Kaktusfeigen, Schöpfrad-Brunnen, Futtertrog und Wasserbecken (`decos`, mit weichem Fleck `foot`), das Rad
-// des Brunnens als Körper (`bodies`) und das niedrige Zeltbett (`bedFrame`).
+// des Brunnens als Körper (`bodies`) und das niedrige Zeltbett (`bedFrame`). Aufgabe 4 (Tiere): der leise Ruf einer Art,
+// die noch niemand getroffen hat (`score`, Ereignis `meet`); die Tiere selbst zeichnet der Kern mit den Modellen aus dem
+// Paket.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -15,6 +17,7 @@ import { OASE_DECOS, oaseBoxes, oaseFoot, wheelBodies } from './mitwachsen-sand-
 import { probeBodies, type SandProbe } from './mitwachsen-sand-probe';
 import { plumeBodies, trickleTop } from './mitwachsen-sand-berg-look';
 import { SAND_DECOS, sandBoxes } from './mitwachsen-sand-look';
+import { meetScore } from './mitwachsen-sand-tiere';
 
 /** Dinge der Wüste: Quader wie in 3D */
 export const look: DrawDeco = (world, c, x, y) => sandBoxes(world, c, x, y);
@@ -40,4 +43,6 @@ export const viewWith = (probe: SandProbe | null): View2D => ({
     ...wheelBodies(state, world, at), // das Rad des Schöpfrad-Brunnens (Aufgabe 3)
     ...probeBodies(probe, state.player.x, state.player.y, at),
   ],
+  // eine Art, die noch niemand getroffen hat, ruft leise mit ihrer Stimme (Aufgabe 4)
+  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : undefined),
 });

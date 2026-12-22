@@ -27,6 +27,7 @@ import { placeHome, type Homestead } from '../../mitwachsen-home';
 import { stegOf, straightCentre } from '../../mitwachsen-behind';
 import { bergHeights } from './mitwachsen-sand-berg';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
+import { spawnsOf } from './mitwachsen-sand-tiere';
 
 const [CX, CY] = SAND.centre;
 const { rx, ry } = SAND.shape;
@@ -256,7 +257,8 @@ export function cellOf(c: PlanCell): Cell {
 /**
  * Die Wüste in die Karte bauen (`map`, dort liegt schon der Gang durch den Felsring): Grundriss, Sandspur vom Gang bis
  * in die Wüste, Zuhause in der Oase (bis Aufgabe 3 nur Bett, Wiese, Futter- und Wassertrog). Liefert Bett, Felder
- * (`realm`), Wohnplätze und den Platz des Klangsteins des Tors; noch ohne Tiere (Aufgabe 4) und ohne Portal
+ * (`realm`), Wohnplätze, Wohnorte der acht Arten (Aufgabe 4, `spawnsOf`) und den Platz des Klangsteins des Tors; ohne
+ * Portal
  */
 export function buildSand(
   seed: number,
@@ -298,7 +300,8 @@ export function buildSand(
     const ok = c.region === 'sand' && !c.garden && !c.deco && !onSteg.has(k) && !away.has(k);
     return ok ? [[x, y] as Point] : [];
   });
-  return { bed, realm, spots, spawns: new Map(), stone: at(...SAND.gateStone) };
+  const spawns = spawnsOf(seed, at, bed, map, realm, spots); // die acht Arten (Aufgabe 4): Lieblingsorte, die anderen verteilt
+  return { bed, realm, spots, spawns, stone: at(...SAND.gateStone) };
 }
 
 /**

@@ -1,6 +1,6 @@
 # Die Wüstenwelt „Sandwelt“: Plan
 
-Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0, 1, 2, 2b und 3 gebaut (Schalter, Raum und Messung; gemeinsame Module; Grundriss; Rand Sandberge, nachgebessert „heller und runder“; Zuhause in der Oase).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
+Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0, 1, 2, 2b, 3 und 4 gebaut (Schalter, Raum und Messung; gemeinsame Module; Grundriss; Rand Sandberge, nachgebessert „heller und runder“; Zuhause in der Oase; die acht Tierarten).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
 
 ## Kurz gesagt
 
@@ -51,7 +51,7 @@ Eine kleine Oase mit dem Zeltbett liegt im Süden, ringsum stehen hohe, runde Sa
 | 2 | Grundriss `sandPlan` (**gebaut**, unten) | Oase, Ringweg, Dünen und Orte; Pyramiden-Fußfelder nicht begehbar, Türnische frei; Lage in den Seeds ohne Platz (140, 320, 628) | weitester Weg ≤ 80, Weg vom Gang zum Zeltbett gemessen über 900 Seeds (Regel ≤ 20 nur, wo die Wüste gerade hinter dem Gang liegt, Entscheidung zu Aufgabe 0), Oase bis Pyramide 40 bis 50; **Pflicht:** der Test „Fälle ohne Platz“ in `mitwachsen-sand-live.test.ts` wird von `it.fails` zu `it` (keine frühere Welt im Land der Wüste); die freie Stelle für das Innere bleibt auch mit dem Paket der Wüste frei (Test) |
 | 2b | Rand Sandberge (**gebaut**, nachgebessert „heller und runder“, unten) | `EdgeKind 'duene'`, Rand-Antwort Sandrinnsal | Regel `WALLED`, Figur vorn nie verdeckt, Kontrast 3:1, Bildrate |
 | 3 | Zuhause (**gebaut**, unten) | Zeltbett, Tröge, Brunnen, Datteln, Kaktusfeigen | Pflege-Tests wie im Wald |
-| 4 | Tiere | 8 Arten zu je 4 (`SAND_BEINGS`, `SpeciesId`), Lieblingsorte, ein Ton je Treffen | Dopplung, Töne |
+| 4 | Tiere (**gebaut**, unten) | 8 Arten zu je 4 (`SAND_BEINGS`, `SpeciesId`), Lieblingsorte, ein Ton je Treffen | Dopplung, Töne |
 | 5 | Orte, die antworten | mit Rufen der Sehenswürdigkeiten | kein stummer Platz |
 | 6 | Dünenrutsche | Palmblatt-Schale | Bogen-Guard |
 | 7 | Neue Fahrart „Schleife mit Halten“ | Spec und Browser-Test | |
@@ -498,3 +498,83 @@ In 3D kostet allein das Dach des Zelts (ohne Dach 33,9–34,6 Bilder je s, gemes
 ### Tests
 
 `worlds/sand/mitwachsen-sand-oase.test.ts` (Grundriss: Brunnen am Wasser, vier Palmen, drei Kakteen, alle im Ort Oase außerhalb des Kreises des Zuhauses, je ein Feld daneben zum Stehen; gebaut in Seeds 1–20 im tiefen Lauf und 140: Zeltstange fest, Unterstand offen, Trog, Becken, Brunnen, Palmen, Kakteen, alles vom Bett erreichbar; Pflege: Datteln und Feigen in den Korb, der Korb trägt eine Sorte, Trog mit Datteln oder Feigen und leer nach `REGROW`, Kanne am Brunnen, Becken voll; Nachwachsen eine nach der anderen, nachts nichts, Neuladen, 3D baut neu, Äpfel getrennt; kaputter Spielstand; Schlafen im Zeltbett; Bild: 2D und 3D dieselben Quader, kein Rot, kein Gold, Dach `see` und gestreift, Palme und Kaktus voll und gepflückt, Rad dreht sich eine Runde und steht bei reduzierter Bewegung still, niedriges Zeltbett, Korb, Kanne, Funken), `worlds/sand/mitwachsen-sand.test.ts` (Zuhause mit Trog, Becken und Zelt; Farben der Karte), `worlds/sand/mitwachsen-sand-plan.test.ts` (Wasserloch ringsum Sand, am Ostufer der Brunnen), `mitwachsen-apfel-zeit.test.ts` und `worlds/wald/mitwachsen-wald-aepfel.test.ts` (Äpfel unverändert), `mitwachsen-sand-live.test.ts` (unverändert).
+
+## Aufgabe 4: Tiere (#217, 22.12.2026)
+
+Für das Kind ändert sich nichts: `SAND_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe (`mitwachsen-sand-live.test.ts`, Abdrücke unverändert). Zu sehen mit `?entwickler=sand`: In der Wüste wohnen 32 Tiere, je vier von acht Arten (Entwurf Teil C, „Tiere: 8 Arten zu je 4“), alle ab dem ersten Besuch. Gebaut nach dem Muster der Wald-Welt (Aufgabe 4 in docs/games/waldwelt.md).
+
+### Die acht Arten
+
+- **Kern** (`SAND_SPECIES` und `SAND_BEINGS` in `src/data/games/mitwachsen-sand.ts`, in `SpeciesId` und `SPECIES`; `SAND_REGION.animals`, `herd` 4): Name, Ton, Gangart und Trick beim ersten Treffen, ohne Modell. `SAND_BEINGS` sind bis Aufgabe 10 genau die acht Arten; die Erdmännchen-Familie, der Bote, kommt dort dazu und zählt nie in der Leiste.
+- **Dopplung:** gegen alle Arten-Listen geprüft, die gebauten Welten samt Boten und die geplanten (Wasserwelt, Pilzwald, Erdmännchen), auch im Namen. Die Grenzfälle des Entwurfs bleiben, wie entschieden: der Fennek als dritter Fuchs, das Chamäleon neben der Eidechse; Wüstenigel und Gecko gibt es nicht.
+- **Modelle** (`src/data/games/worlds/sand/mitwachsen-sand-models.ts`, vom Paket eingetragen; Farben nach den Voxel-Skizzen des Entwurfs): Kamel sandbraun mit zwei runden Höckern, langen Beinen und langen Wimpern (das Kamel aus der Tor-Geschichte), Fennek cremeweiß mit riesigen, breiten Ohren (innen Pfirsich), Springmaus sandgelb mit großen Hinterfüßen und langem Schwanz mit dunklem Puschel, Strauß als dunkle Federkugel mit weißem Schwanz auf langen Beinen, der Hals vor der Kugel, Sandflughuhn rund mit buntem Kopf, dunklem Brustband, hellen Tupfen und spitzem Schwanz, Oryx weiß mit braunem Band, braunen Socken, Gesichtsstreifen und kurzen, oben abgerundeten Hörnchen, Klippschliefer als rundes braunes Pelzknäuel mit kleinen Ohren, Chamäleon mit hohem Rücken, kleinem Helm, Kugelaugen und Ringelschwanz. Fein mit Fell (Federn wie Fell), das Chamäleon mit glatter Haut (`lack`); nichts leuchtet; kein Rot, kein Gold (ΔE ≥ 15 von jedem Gold, Test). Kein Modell ragt über das Fragezeichen und das Herz (`labelHeight`, Test).
+- **Größe** (`scale`): Kamel 1,6 (das größte), Strauß 1,5, Oryx 1,45; die kleinen größer gezeichnet, damit man sie im Bild erkennt (Springmaus 1,5, Chamäleon 1,35, Fennek und Klippschliefer 1,3, Sandflughuhn 1,25).
+- **Das Chamäleon wechselt langsam die Farbe** (Entwurf: „die Antwort ist die Farbe“): zehn Farbtöne hin und zurück (Salbeigrün, Blattgrün, Graugrün, Gelbgrün, Sandgelb, helles Apricot), ein Schritt alle 2 s (`TINT_TICKS` 20 Takte), je Tier versetzt, nie schnell, nie bunt blinkend. Dafür neu im Kern: `Species.tints`, `WorldPack.tints` (eingetragen mit `addModels`) und `tintOf` in `mitwachsen-roost.ts`; 2D zeichnet das Modell des Farbtons, 3D baut je Farbton ein Modell (`animalModel` in `mitwachsen-3d.ts`). Bei reduzierter Bewegung wechselt die Farbe weiter (kein Bewegen).
+- **Tricks beim ersten Treffen** (Entwurf Teil C, Spalte „Treffen“, `greetPose` in `mitwachsen-greet.ts`, keine Funken): das Kamel senkt den Kopf zum Trinken, hebt ihn und klimpert mit den Wimpern (`drink`), der Fennek lauscht und hopst zweimal nach (`perk`), die Springmaus macht drei Hopser zum Mitzählen (`hops`), der Strauß plustert sich auf und tippelt einmal im Kreis (`fluff`), das Sandflughuhn tunkt die Brust zweimal ein und schüttelt sich (`soak`), der Oryx senkt grüßend den Kopf (`bow`), der Klippschliefer legt sich bäuchlings flach und rollt sich zur Seite (`bask`), das Chamäleon wiegt sich langsam (`sway`). Nie auf das Kind zu.
+- **Gangarten:** Kamel und Klippschliefer watscheln, Fennek und Strauß trippeln (`huschen`), die Springmaus springt (`huepfen`), das Sandflughuhn flattert, das Chamäleon robbt, der Oryx geht in kleinen Schritten (ohne Gangart).
+
+### Lieblingsorte
+
+`SAND.animals` in `src/data/games/worlds/sand/mitwachsen-sand.ts`, je Art ein Ort aus dem Grundriss (Aufgabe 2) und ein Platz darin; das erste Tier jeder Art wohnt dort (`spawnsOf` in `worlds/sand/mitwachsen-sand-tiere.ts`, nächster Wohnplatz), die anderen drei verteilt der Seed über die ganze Wüste (`findSpawns`, Salz der Wüste). Kamel am Nordufer des Wasserlochs (dort liegt es nach dem Ritual), Sandflughuhn am Westufer, Fennek auf dem Spurenfeld, Springmaus im Kakteengarten, Strauß am großen Dünenkamm, Oryx an der singenden Düne, Klippschliefer gleich neben dem Sandsteinfelsen (`near: 'sandfels'`), Chamäleon bei den Klangkrügen (die Krüge selbst kommen mit Aufgabe 5). Wohnplätze sind erreichbar, nicht Wiese, nichts darauf, nicht auf der Sandspur und nicht an einem Halt der Dattelbahn.
+
+### Treffen, Leiste, Begegnung
+
+Getroffen wird nach der gebauten Regel: Hineinlaufen, das Tier singt einmal mit seinem Ton, zählt als getroffen (`met`), folgt stumm und zieht auf der Wiese am Zeltbett ein. Die Leiste zeigt in der Wüste ihre acht Arten, getroffen genügt zum Abhaken; damit kann die Öffnung (Aufgabe 10) später zählen. Glitzi (sonst der Funkelfreund) führt zu jeder Art, bis ein Tier von ihr getroffen ist (`MEET_SIGHTS`, je zum nächsten Tier der Art, wo es gerade ist), mit einem leisen Ruf in der Stimme der Art höchstens einmal je Spieltag (`meetScore`, `View2D.score` in `view-2d.ts`). Kein Gold, kein Zeichen auf der Karte.
+
+### Futter und Wasser
+
+Wie im Wald freuen sich alle Tiere zu Hause, wenn Futter in den Trog oder Wasser ins Becken kommt (Hüpfer, Herz; Futter- und Gieß-Ton wie überall). Neu nach dem Entwurf (Teil C, „Futter und Wasser“, in Aufgabe 3 offen geblieben): Mit Datteln im Trog schnappen Kamel, Strauß, Springmaus und Klippschliefer danach (`DATE_EATERS`), mit Kaktusfeigen Sandflughuhn, Chamäleon, Fennek und Oryx (`FIG_EATERS`); kommt Wasser ins Becken, trinken Kamel und Sandflughuhn (`DRINKERS`). Das ist der kurze Schnapp-Hüpfer der Fischfresser (`snaps` in `mitwachsen-gait.ts`, mit der Frucht aus dem Ereignis `feed`), stumm.
+
+### Töne dieser Aufgabe
+
+| Wann | Ton | Wie oft |
+| --- | --- | --- |
+| Kamel beim Treffen | tiefes Brummen G3 (Dreieck, 0,34 s) | beim Hineinlaufen (gebaute Regel), Folgen und Wohnen stumm |
+| Fennek | leises Fiepen E5 (Sinus, 0,1 s, leise) | ebenso |
+| Springmaus | „pip“ C5 (Sinus, 0,06 s) | ebenso |
+| Strauß | tiefes „Umm“ A3 (Sinus, 0,26 s) | ebenso |
+| Sandflughuhn | Gurren D4 (Dreieck, 0,18 s) | ebenso |
+| Oryx | weiches „Mmh“ G3 (Sinus, 0,22 s) | ebenso |
+| Klippschliefer | weiches Quieken A4 (Sinus, 0,1 s) | ebenso |
+| Chamäleon | ganz leises „plopp“ E4 (Sinus, 0,08 s, das leiseste) | ebenso |
+| Begegnung einer ungetroffenen Art | dieselbe Stimme, Lautstärke höchstens 0,05 | höchstens einmal je Spieltag, wenn das Kind in Hörweite kommt (`Sight.once`) |
+
+Alle aus der Pentatonik, ohne Gleiten, höchstens 0,4 s, je höher desto leiser; nichts wiederholt sich im Takt. Schnappen nach Datteln, Feigen und Wasser, der Farbwechsel des Chamäleons, Wohnen und Folgen sind stumm. Keine weiteren neuen Töne.
+
+### Gemessen
+
+**Seed-Verschiebung: keine.** Seeds 1–100, die ganze Welt des Kindes (Eis-Welt, Grotte, Bahn mit Ausbau 2, Wolken-, Lava- und Wald-Welt) mit dem Paket und dem Schalter der Wüste, vorher (origin/main) und nachher: jedes Feld im Fenster ± 130 um die Mitte der Lichtung (außerhalb und innerhalb der Wüste), alle Betten und alle Wohnorte von Tieren außerhalb der Wüste gleich; neu sind nur die Wohnorte der 32 Tiere der Wüste (Messung im Container, nicht im Repo). Ohne Schalter derselbe Abdruck (Test).
+
+**Bildrate** mit `node scripts/measure-sand.ts`, 2 CPUs (`taskset -c 0,1`), 960 × 540, Software-WebGL im Container, Seed 1, je Lauf 12 s, zwei Läufe, vorher (origin/main) und nachher. Neu: `SPOT=tiere`, die Figur am Sandsteinfelsen (Lieblingsort des Klippschliefers) und alle 32 Tiere der Wüste dicht um sie herum (der schlimmste Fall; vorher steht dort nur der Fels):
+
+| Ansicht | Ort | vorher | nachher |
+| --- | --- | --- | --- |
+| 3D, Bilder je s (`render`) | Zeltbett (Oase) | 30,2 (0,43–0,46 ms) | 29,9 (0,46–0,47 ms) |
+| 2D, Bilder je s (ms je Bild in `draw`) | Zeltbett (Oase) | 59,8–59,9 (1,61–1,62) | 59,8–59,9 (1,55–1,57) |
+| 3D, Bilder je s (`render`) | voller Lieblingsort, 32 Tiere | 43,4–43,5 (0,37 ms) | 32,8–33,0 (0,51 ms) |
+| 2D, Bilder je s (ms je Bild in `draw`) | voller Lieblingsort, 32 Tiere | 59,9 (1,08–1,09) | 59,8–59,9 (1,12–1,14) |
+
+An der Oase kostet die Aufgabe nichts Messbares. Mit allen 32 Tieren auf einmal im Bild fällt 3D von 43 auf 33 Bilder je s (so viel wie am Zeltbett): Jedes Tier ist ein feines Modell mit Schatten; `render` selbst bleibt bei 0,5 ms, die Zeit geht in die GPU. Im Spiel stehen selten mehr als eine Handvoll Tiere zugleich im Bild. 2D bleibt bei 60.
+
+**Paketzeile:** Welt-Paket Sand 38,4 KB (39 287 Bytes, vorher 28,8 KB), über der Grenze 31,7 KB, nach der Regel gemessen + 10 % = 42,2 KB (`scripts/verify-bundles.ts`). Kern 265,9 KB von 276,5 KB (3,8 % Luft), vorab gespeichert ohne Three.js 1 314,3 von 1 355,3 KiB (3,0 % Luft): beide nicht angehoben; die nächste Aufgabe hebt den Vorab-Speicher voraussichtlich an (Planzahlen oben).
+
+**Bilder:** jede Art in 2D und 3D an ihrem Lieblingsort und von nah auf ebenem Sand (seitlich und von vorn), dazu das Chamäleon in fünf Farbtönen, im PR (Bilder-Branch `bilder/217-sand-4`). Nach dem ersten Ansehen nachgebessert: die kleinen Arten größer, der Fennek mit breiten Ohren, der Strauß mit langen Beinen und Hals vor der Kugel, das Sandflughuhn dunkler und als Vogel geformt, der Klippschliefer rund, das Chamäleon mit hohem Rücken und deutlichem Ringelschwanz (vorher sah es von der Seite einem Krokodil ähnlich).
+
+### Selbst entschieden (nächst am Auftrag)
+
+1. **Das Chamäleon klingt beim Treffen ganz leise** („plopp“ E4, Lautstärke 0,05, das leiseste der acht). Der Entwurf sagt „Stumm, die Antwort ist die Farbe“, der Auftrag in #217 „ein Ton je Treffen“; nach der gebauten Regel singt jedes Tier beim Treffen einmal, sonst hörte das Kind nicht, dass es das Chamäleon gefunden hat. Seine Antwort ist trotzdem die Farbe: Es wechselt langsam durch zehn Töne.
+2. **Kamel und Oryx beide G3** wie im Entwurf: Das Kamel brummt lang im Dreieck, der Oryx kurz und weich im Sinus (jeder Ruf anders, Test).
+3. **Farbwechsel immer, nicht nur auf dem Krug:** Der Entwurf („wechselt die Farbe passend zum Krug, den Jonas antippt“) gehört zu den Klangkrügen (Aufgabe 5); bis dahin wechselt das Chamäleon von selbst langsam die Farbe.
+4. **Vorlieben für Datteln und Feigen als Schnapp-Hüpfer** wie bei den Fischfressern der Eis-Welt, stumm: kein eigener Ton, kein Futter, das nur manche Tiere satt macht.
+5. **Größer gezeichnet** als in echt: Springmaus, Chamäleon, Fennek, Klippschliefer und Sandflughuhn, damit man sie bei der Größe des Spiels erkennt.
+
+### Offen
+
+- Mit Jonas ansehen, ob er jede Art erkennt (besonders Sandflughuhn und Klippschliefer) und ob ihm das Chamäleon mit seinen Farben gefällt.
+- Bildrate in 3D mit vielen Tieren auf einmal auf Jonas' Gerät messen.
+- Klangkrüge mit dem Chamäleon auf dem Krug (Aufgabe 5), Kamel am Bogen und am Wasserloch nach dem Ritual (Aufgabe 10), Fennek rollt sich zur guten Nacht vor dem Zelt ein (Aufgabe 12).
+- Bekannte Punkte zum Aussehen aus Aufgabe 3, nicht Teil dieser Aufgabe: das Bett scheint in 3D vor dem Zelt zu stehen, stufige Kanten in 2D.
+
+### Tests
+
+`worlds/sand/mitwachsen-sand-tiere.test.ts` (Namen und Reihenfolge, Dopplung, Töne, Gangarten, Modelle fein mit Zusatzteilen in der Hülle, Farben ohne Rot und Gold, Aussehen je Art, Fragezeichen über dem Kopf, Farbtöne des Chamäleons; Lieblingsorte in ihren Orten, Seeds 1–20 im tiefen Lauf und 140: alle 32 Tiere auf eigenen erreichbaren Feldern, die ersten an ihrem Ort, Klippschliefer am Felsen, Kamel und Flughuhn am Wasser; jedes Tier lässt sich treffen, singt einmal und folgt stumm; frei umher nie ins Wasser und nie aus der Wüste; ohne Paket und ohne Schalter keine Wohnorte; Spielstand; Leiste; Begegnung; Glitzi führt hin; Ruf; Futter und Wasser), `mitwachsen-greet.test.ts` (Tricks der Wüste, keine Funken), `mitwachsen-gait.test.ts` (Datteln, Feigen, Trinken), `mitwachsen-sand-live.test.ts` (Gegend mit ihren acht Arten, Abdrücke unverändert), `mitwachsen-dev.test.ts` (Glitzi, Pünktchen und der alte Specht zählen die Wüsten-Arten nicht), Browser-Test „Spiel: die acht Tierarten der Wüste, zu sehen, treffen und folgen, ohne Fehler“ (2D und 3D).

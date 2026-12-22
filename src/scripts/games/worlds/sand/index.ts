@@ -10,7 +10,9 @@
 // (`/?entwickler=sand`, mitwachsen-dev.ts). Nichts außerhalb dieses Ordners importiert statisch von hier (geprüft durch
 // `npm run arch`): im Build `_astro/welt-sand.<hash>.js` (Name aus astro.config.mjs), gemessen mit eigener Grenze
 // (scripts/verify-bundles.ts). Sein 3D-Teil (view-3d.ts) kommt erst, wenn die 3D-Ansicht ihn will (`view3d`):
-// `_astro/welt-sand-3d.<hash>.js`, ebenfalls mit eigener Grenze.
+// `_astro/welt-sand-3d.<hash>.js`, ebenfalls mit eigener Grenze. Aufgabe 3 (Zuhause): die Oase ums Zeltbett. Aufgabe 4
+// (Tiere): die acht Arten mit Modellen (`models`, `outlines`; das Chamäleon in seinen Farbtönen, `tints`),
+// Lieblingsorten (`spawnsOf` im Bau) und Begegnung (`MEET_SIGHTS`, mitwachsen-sand-tiere.ts); ihr leiser Ruf in view-2d.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -23,12 +25,23 @@ import type { View3D } from '../../mitwachsen-view-3d';
 import { probeOf } from './mitwachsen-sand-probe';
 import { viewWith } from './view-2d';
 import { buildSand, placeSand } from './mitwachsen-sand';
+import { MEET_SIGHTS } from './mitwachsen-sand-tiere';
+import {
+  CHAMAELEON_TINTS,
+  SAND_FINE_MODELS,
+  SAND_MODELS,
+} from '../../../../data/games/worlds/sand/mitwachsen-sand-models';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
   id: 'sand',
   gate: 'sand',
   build: buildSand,
   place: placeSand,
+  // Glitzi führt zu jeder der acht Arten, bis ein Tier von ihr getroffen ist (Aufgabe 4)
+  sights: [...MEET_SIGHTS],
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
   view3d: () => import('./view-3d').then((m) => m.view3d),
+  models: SAND_FINE_MODELS, // die acht Arten fein (Fell, Federn, glatte Haut)
+  outlines: SAND_MODELS, // Grundform: Umriss von „Noch nicht“ und der Leiste
+  tints: { chamaeleon: CHAMAELEON_TINTS }, // das Chamäleon wechselt langsam die Farbe
 };

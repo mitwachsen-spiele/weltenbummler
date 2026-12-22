@@ -90,7 +90,7 @@ import {
   seeTargets,
   treeCrownAt,
 } from './mitwachsen-crowns';
-import { curledOf, hangAt, roostDir } from './mitwachsen-roost';
+import { curledOf, hangAt, roostDir, tintOf } from './mitwachsen-roost';
 import { workOf } from './mitwachsen-herald';
 import { composeShader, skinTexture, type Compose } from './mitwachsen-fine-3d';
 import {
@@ -883,6 +883,20 @@ export class World3D {
 
   // ---------- Bewegliches: Wesen, Tore, Tafeln, Schläfer ----------
 
+  /**
+   * Modell eines Tiers, das weder hängt noch eingerollt schläft: ohne den, der auf ihm sitzt (`Species.solo`), im
+   * Farbton gerade jetzt (`Species.tints`, das Chamäleon der Wüste wechselt langsam die Farbe; je Farbton ein Modell)
+   * oder wie immer
+   */
+  private animalModel(a: State['animals'][number], tick: number): Model {
+    const sp = SPECIES[a.species];
+    if (a.solo && sp.solo) return this.model(`${a.species}-solo`, sp.solo, sp.scale);
+    const tint = tintOf(a, tick);
+    return tint
+      ? this.model(`${a.species}-tint${tint.i}`, tint.parts, sp.scale)
+      : this.model(a.species, sp.parts, sp.scale);
+  }
+
   private model(key: string, parts: readonly Part[], scale = 1): Model {
     let m = this.models.get(key);
     if (!m) {
@@ -1022,8 +1036,7 @@ export class World3D {
         place(a.id, roost, sp.scale, dir, { ...b, z: b.z + perch, hop: 0 }, 0.24, b.z);
       } else if (curl)
         place(a.id, this.model(`${a.species}-curled`, curl, sp.scale), sp.scale, a.dir); // eingerollt im Schlaf
-      else if (a.solo && sp.solo) place(a.id, this.model(`${a.species}-solo`, sp.solo, sp.scale), sp.scale, a.dir);
-      else place(a.id, this.model(a.species, sp.parts, sp.scale), sp.scale, a.dir);
+      else place(a.id, this.animalModel(a, state.tick), sp.scale, a.dir);
     }
     const airs: Spot[] = [];
     for (const r of sc.rides)

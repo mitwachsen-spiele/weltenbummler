@@ -1,6 +1,6 @@
 // Tiere von Mitwachsen als Bauplan: Ton, Gangart und Modell einer Art. Die Arten selbst stehen in mitwachsen.ts
-// (Lichtung), mitwachsen-eis.ts (Eis-Welt), mitwachsen-hoehle.ts (Höhlenwelt), mitwachsen-wolken.ts, mitwachsen-lava.ts
-// und mitwachsen-wald.ts; hier nur ihre Form, damit alle sie ohne Kreis nutzen.
+// (Lichtung), mitwachsen-eis.ts (Eis-Welt), mitwachsen-hoehle.ts (Höhlenwelt), mitwachsen-wolken.ts, mitwachsen-lava.ts,
+// mitwachsen-wald.ts und mitwachsen-sand.ts; hier nur ihre Form, damit alle sie ohne Kreis nutzen.
 // Konzept: docs/games/mitwachsen.md · Spec: docs/specs/mitwachsen.md
 
 import type { Part } from '../../lib/games/front';
@@ -28,7 +28,13 @@ export type Gait = 'watscheln' | 'robben' | 'huepfen' | 'huschen' | 'flattern';
  * mit allen vier Beinen hoch und duckt sich danach ins Farn), klopfen (der Specht klopft einmal), wühlen (der Frischling
  * wühlt sich aus dem Laub), klatschen (der Biber klatscht einmal mit dem Schwanz), zeigen (der Eichelhäher hüpft und
  * zeigt sein blaues Flügelfeld), blinzeln (das Waldkauz-Küken öffnet langsam die Augen), waschen (der Waschbär wäscht
- * sich die Pfoten), kugeln (der Zapfling kugelt sich ein, rollt ein Stück und steht wieder auf)
+ * sich die Pfoten), kugeln (der Zapfling kugelt sich ein, rollt ein Stück und steht wieder auf). Seit #217 Aufgabe 4
+ * die Tricks der Wüste (Entwurf Teil C, Spalte „Treffen“): trinken (das Kamel senkt den Kopf zum Trinken, hebt ihn und
+ * klimpert mit den Wimpern), lauschen (der Fennek dreht die Ohren zum Kind und hopst ihm zweimal nach), hopsen (die
+ * Springmaus macht drei Hopser zum Mitzählen), plustern (der Strauß plustert sich auf und tippelt einmal im Kreis),
+ * tränken (das Sandflughuhn tunkt die Brust zweimal ein und schüttelt sich), verneigen (der Oryx senkt grüßend den
+ * Kopf), sonnen (der Klippschliefer legt sich bäuchlings flach, blinzelt und rollt sich zur Seite), wiegen (das
+ * Chamäleon wiegt sich langsam vor und zurück wie ein Blatt im Wind)
  */
 export type Greet =
   | 'wings'
@@ -44,7 +50,15 @@ export type Greet =
   | 'flash'
   | 'blink'
   | 'wash'
-  | 'roll';
+  | 'roll'
+  | 'drink'
+  | 'perk'
+  | 'hops'
+  | 'fluff'
+  | 'soak'
+  | 'bow'
+  | 'bask'
+  | 'sway';
 
 /** Eine Art: Name, Größe, Modell aus Quadern (`front.ts`), Ton und Gangart */
 export type SpeciesOf<Id extends string> = {
@@ -86,4 +100,10 @@ export type SpeciesOf<Id extends string> = {
    * Ansichten es mit `curled`, solange es der Figur nicht folgt (`curledOf`); ohne `curled` wie immer
    */
   lies?: true;
+  /**
+   * Farbtöne nacheinander (Wüste: das Chamäleon wechselt langsam die Farbe, #217 Aufgabe 4): Die Ansichten zeigen das
+   * Tier reihum in diesen Modellen, ein Schritt alle paar Sekunden, je Tier versetzt (`tintOf` in mitwachsen-roost.ts);
+   * ohne Angabe immer `parts`. Das Modell bringt das Welt-Paket mit (`WorldPack.tints`)
+   */
+  tints?: readonly (readonly Part[])[];
 };
