@@ -120,11 +120,23 @@ export const perchesOf = perRealm((world: World, realm): Point[] => {
 /** So viele Takte (je 100 ms) bleibt ein Farbton, bevor der nächste kommt: langsam, kein Blinken */
 export const TINT_TICKS = 20;
 
+/** Festgehaltene Farbtöne je Tier: Nummer, von Takt `from` bis vor `until` (nur Bild, nicht gespeichert) */
+const held = new Map<string, { i: number; from: number; until: number }>();
+
+/**
+ * Ein Tier mit Farbtönen zeigt eine Weile den Ton `i` (#217 Aufgabe 5: Tippt das Kind einen Klangkrug, nimmt das
+ * Chamäleon in der Nähe dessen Farbe an), von Takt `from` für `ticks` Takte; danach wieder reihum. Ein neuer Ton ersetzt
+ * den alten. Nur Bild: Beginnt eine Welt wieder bei Takt 0, gilt der alte Eintrag nicht (vor `from`)
+ */
+export function holdTint(id: string, i: number, from: number, ticks: number) {
+  held.set(id, { i, from, until: from + ticks });
+}
+
 /**
  * Farbton, in dem die Ansichten ein Tier gerade zeigen (`Species.tints`, das Chamäleon der Wüste, #217 Aufgabe 4):
  * reihum ein Schritt alle `TINT_TICKS` Takte, je Tier versetzt (nach seiner Kennung), damit nicht alle zugleich
- * wechseln. Liefert die Nummer (für den Bild-Cache) und das Modell; ohne Farbtöne undefined (die Ansichten zeigen
- * `parts`)
+ * wechseln; festgehalten (`holdTint`) der festgehaltene Ton. Liefert die Nummer (für den Bild-Cache) und das Modell; ohne
+ * Farbtöne undefined (die Ansichten zeigen `parts`)
  */
 export const tintOf = (
   a: { id: string; species: SpeciesId },
@@ -132,6 +144,8 @@ export const tintOf = (
 ): { i: number; parts: readonly Part[] } | undefined => {
   const all = SPECIES[a.species].tints;
   if (!all?.length) return undefined;
+  const hold = held.get(a.id);
+  if (hold && tick >= hold.from && tick < hold.until && all[hold.i]) return { i: hold.i, parts: all[hold.i]! };
   const shift = [...a.id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % all.length, 0);
   const i = (Math.floor(Math.max(0, tick) / TINT_TICKS) + shift) % all.length;
   return { i, parts: all[i]! };

@@ -44,15 +44,48 @@ const key = (x: number, y: number) => `${x},${y}`;
  * Art eines Felds im Grundriss: Sand, Weg (Ringweg und Sandspur), Düne (eine Stufe höher, begehbar), Wasser (das
  * Wasserloch), Pflaster (Pyramiden-Vorplatz und Türnische, begehbar), Pyramide (fest), Feuerschale (fest, Platzhalter
  * bis Aufgabe 11), Sandsteinfelsen (fest), Sandberg am Rand (fest); seit Aufgabe 3 in der Oase Dattelpalme, Kaktus mit
- * Kaktusfeigen und Schöpfrad-Brunnen (je fest)
+ * Kaktusfeigen und Schöpfrad-Brunnen (je fest); seit Aufgabe 5 die Orte, die antworten: Klangkrug, Sandburg, Kaktus des
+ * Kakteengartens, Erdmännchenbau (je fest)
  */
 export type PlanKind =
-  'floor' | 'path' | 'dune' | 'water' | 'plaza' | 'pyramid' | 'bowl' | 'rock' | 'rim' | 'palm' | 'cactus' | 'well';
+  | 'floor'
+  | 'path'
+  | 'dune'
+  | 'water'
+  | 'plaza'
+  | 'pyramid'
+  | 'bowl'
+  | 'rock'
+  | 'rim'
+  | 'palm'
+  | 'cactus'
+  | 'well'
+  | 'jug'
+  | 'castle'
+  | 'garden'
+  | 'burrow';
 /**
  * Ein Feld des Grundrisses [quer, nach Norden]: Art, Höhe; `place` der Ort, in dem es liegt; `keep`: bleibt eben und
- * frei (Zuhause, Halte der Dattelbahn, Rutsche, Weg zur Tür, Klangstein); `door`: Feld der Türnische
+ * frei (Zuhause, Halte der Dattelbahn, Rutsche, Weg zur Tür, Klangstein); `door`: Feld der Türnische; `note` (Aufgabe 5):
+ * Ton eines Klangkrugs, welcher Halt, auf Dünen der Kamm der singenden Düne (1) und der Gipfel der großen Düne (2), auf
+ * der Pyramide die Tür hinter der Türnische (1); `halt`: hier liegt ein Halt der Dattelbahn (begehbar, Platzhalter bis
+ * Aufgabe 8; 0 Oase, 1 Rutsche, 2 Vorplatz)
  */
-export type PlanCell = { u: number; v: number; kind: PlanKind; h: number; place?: SandPlace; keep?: true; door?: true };
+export type PlanCell = {
+  u: number;
+  v: number;
+  kind: PlanKind;
+  h: number;
+  place?: SandPlace;
+  keep?: true;
+  door?: true;
+  note?: number;
+  halt?: number;
+};
+
+/** `note` auf einer Düne: der Kamm der singenden Düne, der Gipfel der großen Düne; auf der Pyramide: die Tür */
+export const DUNE_NOTE = { kamm: 1, gipfel: 2 } as const;
+export const DOOR_NOTE = 1;
 
 /**
  * Liegt [quer, nach Norden] in der Fläche der Wüste (ohne Sandberge und Pyramide)? Ellipse, hinten die Ecken
@@ -87,11 +120,25 @@ export const pathAt = (u: number, v: number) =>
 /** Ist [quer, nach Norden] das Wasserloch der Oase? */
 export const waterAt = (u: number, v: number) => Math.hypot(u - SAND.water.at[0], v - SAND.water.at[1]) < SAND.water.r;
 
+/** Liegt [quer, nach Norden] auf dem Kamm der singenden Düne? */
+const ridgeAt = (u: number, v: number) => segDist(u, v, SAND.ridge.from, SAND.ridge.to) <= SAND.ridge.half;
+
 /** Liegt [quer, nach Norden] auf einer Düne (eine Stufe höher) oder dem Kamm der singenden Düne? */
 export function duneAt(u: number, v: number): boolean {
-  const { ridge } = SAND;
-  if (segDist(u, v, ridge.from, ridge.to) <= ridge.half) return true;
+  if (ridgeAt(u, v)) return true;
   return SAND.dunes.some((d) => ((u - d.at[0]) / d.rx) ** 2 + ((v - d.at[1]) / d.ry) ** 2 < 1);
+}
+
+/**
+ * Welche Düne an [quer, nach Norden] antwortet (Aufgabe 5): der Kamm der singenden Düne summt, auf dem Gipfel der großen
+ * Düne (innen in ihrer Ellipse, `SAND.orte.gipfel`) zieht eine Glitzerspur zur Pyramide; sonst keine eigene Note
+ */
+function duneNote(u: number, v: number): number | undefined {
+  if (ridgeAt(u, v)) return DUNE_NOTE.kamm;
+  const big = SAND.dunes[0];
+  return ((u - big.at[0]) / big.rx) ** 2 + ((v - big.at[1]) / big.ry) ** 2 < SAND.orte.gipfel
+    ? DUNE_NOTE.gipfel
+    : undefined;
 }
 
 /** Ort an [quer, nach Norden] (der erste, in dessen Kreis es liegt) */
@@ -139,7 +186,10 @@ function baseCell(u: number, v: number): PlanCell {
   if (waterAt(u, v)) return { ...at, kind: 'water', h: 0 };
   if (inBlock(SAND.forecourt, u, v)) return { ...at, kind: 'plaza', h: floor };
   if (pathAt(u, v)) return { ...at, kind: 'path', h: floor };
-  if (duneAt(u, v)) return { ...at, kind: 'dune', h: floor + 1 };
+  if (duneAt(u, v)) {
+    const note = duneNote(u, v);
+    return { ...at, kind: 'dune', h: floor + 1, ...(note !== undefined && { note }) };
+  }
   return { ...at, kind: 'floor', h: floor };
 }
 
@@ -169,6 +219,7 @@ export function sandPlan(): ReadonlyMap<string, PlanCell> {
   set(SAND.oasis.well, 'well');
   for (const p of SAND.oasis.palms) set(p, 'palm');
   for (const p of SAND.oasis.cacti) set(p, 'cactus');
+  placeOrte(out, set); // Orte, die antworten (Aufgabe 5)
   // was eben und frei bleibt: Zuhause, die Halte der Dattelbahn, die Linie der Rutsche, der Weg zur Tür, der Klangstein
   const keep = (p: Spot) => {
     const c = out.get(key(...p));
@@ -195,6 +246,23 @@ export function sandPlan(): ReadonlyMap<string, PlanCell> {
   }
   plan = out;
   return out;
+}
+
+/** Orte, die antworten (Aufgabe 5): Klangkrüge, Sandburg, Kakteengarten, Erdmännchenbau, Halte der Dattelbahn, Tür */
+function placeOrte(out: Map<string, PlanCell>, set: (p: Spot, kind: PlanKind, more?: Partial<PlanCell>) => void) {
+  SAND.orte.kruege.forEach((p, note) => set(p, 'jug', { note }));
+  set(SAND.orte.burg, 'castle');
+  for (const p of SAND.orte.garten) set(p, 'garden');
+  set(SAND.orte.bau, 'burrow');
+  Object.values(SAND.stops).forEach((p, halt) => {
+    const c = out.get(key(...p));
+    if (c) c.halt = halt;
+  });
+  const pyr = pyramidBlock();
+  for (let u = SAND.door.x0; u <= SAND.door.x1; u++) {
+    const c = out.get(key(u, pyr.y0 + SAND.door.depth));
+    if (c?.kind === 'pyramid') c.note = DOOR_NOTE;
+  }
 }
 
 const WALK = new Set<PlanKind>(['floor', 'path', 'dune', 'plaza']);
@@ -226,8 +294,17 @@ const base = (h: number): Cell => ({ h, ground: 'sand', deco: null, region: 'san
  */
 export const SANDBERG: Cell = { ...base(SAND.floor), deco: 'sandberg', solid: true, region: 'border' };
 
-/** Ein Feld der Wüste aus dem Grundriss */
+/**
+ * Ein Feld der Wüste aus dem Grundriss; auf einem Halt der Dattelbahn liegt die Bohle des Halts (`dattelhalt`, begehbar,
+ * Aufgabe 5, Platzhalter bis Aufgabe 8)
+ */
 export function cellOf(c: PlanCell): Cell {
+  const cell = kindCell(c);
+  return c.halt === undefined ? cell : { ...cell, deco: 'dattelhalt', note: c.halt };
+}
+
+/** Ein Feld der Wüste aus der Art im Grundriss */
+function kindCell(c: PlanCell): Cell {
   switch (c.kind) {
     case 'rim':
       return SANDBERG;
@@ -237,8 +314,14 @@ export function cellOf(c: PlanCell): Cell {
       return { ...base(c.h), ground: 'path' };
     case 'plaza':
       return { ...base(c.h), ground: 'stone' };
-    case 'pyramid': // Fußfelder der Pyramide (Stufe 1): nie begehbar; das große Modell kommt mit Aufgabe 11
-      return { ...base(c.h), ground: 'stone', deco: 'pyramide', solid: true };
+    case 'pyramid': // Fußfelder der Pyramide (Stufe 1): nie begehbar; das große Modell kommt mit Aufgabe 11; `note`: Tür
+      return {
+        ...base(c.h),
+        ground: 'stone',
+        deco: 'pyramide',
+        solid: true,
+        ...(c.note !== undefined && { note: c.note }),
+      };
     case 'bowl': // Platz einer Feuerschale (Aufgabe 11), nie begehbar
       return { ...base(c.h), ground: 'stone', deco: 'feuerschale', solid: true };
     case 'rock':
@@ -249,8 +332,17 @@ export function cellOf(c: PlanCell): Cell {
       return { ...base(c.h), deco: 'kaktusfeige', solid: true };
     case 'well': // Schöpfrad-Brunnen am Wasserloch: Hineinlaufen füllt die Kanne
       return { ...base(c.h), deco: 'brunnen', solid: true };
+    // Orte, die antworten (Aufgabe 5, mitwachsen-sand-orte.ts)
+    case 'jug':
+      return { ...base(c.h), deco: 'klangkrug', solid: true, note: c.note ?? 0 };
+    case 'castle':
+      return { ...base(c.h), deco: 'sandburg', solid: true };
+    case 'garden':
+      return { ...base(c.h), deco: 'gartenkaktus', solid: true };
+    case 'burrow':
+      return { ...base(c.h), deco: 'erdbau', solid: true };
     default:
-      return base(c.h); // Sand und Dünen
+      return c.note === undefined ? base(c.h) : { ...base(c.h), note: c.note }; // Sand und Dünen (Kamm, Gipfel)
   }
 }
 

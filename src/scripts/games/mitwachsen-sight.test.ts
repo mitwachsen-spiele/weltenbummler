@@ -24,6 +24,7 @@ import {
   REST_APART,
   REST_SPREAD,
   SIGHT_OF,
+  SANDORT_SIGHT,
   STONES,
   TRIES,
   aheadOf,
@@ -61,6 +62,7 @@ import {
   LAVA_PACK,
   WALD_PACK,
   PACKS,
+  SAND_PACK,
   WOLKEN_PACK,
   worldOf,
 } from './test-worlds';
@@ -78,6 +80,7 @@ const ALL = [
   WOLKEN_PACK,
   LAVA_PACK,
   WALD_PACK,
+  SAND_PACK, // seit #217 Aufgabe 5 mit den Orten der Wüste
 ] as unknown as readonly {
   id: string;
   sights?: readonly Sight[];
@@ -124,7 +127,8 @@ describe('Hinführen: jede Sehenswürdigkeit ist eingetragen', () => {
     const ids = new Set(ALL.flatMap((p) => p.sights ?? []).map((x) => x.id));
     for (const [type, id] of Object.entries(SIGHT_OF)) if (id) expect(ids.has(id), `${type} → ${id}`).toBe(true);
     // umgekehrt: Was ein Paket einträgt, kann auch gefunden werden (über ein Ereignis oder aus dem Spielstand, `done`)
-    const byEvent = new Set(Object.values(SIGHT_OF));
+    const byEvent = new Set([...Object.values(SIGHT_OF), ...Object.values(SANDORT_SIGHT)]);
+    for (const id of Object.values(SANDORT_SIGHT)) if (id) expect(ids.has(id), `sandort → ${id}`).toBe(true);
     for (const x of ALL.flatMap((p) => p.sights ?? [])) expect(!!x.done || byEvent.has(x.id), x.id).toBe(true);
     expect(new Set([...ids]).size).toBe(ALL.flatMap((p) => p.sights ?? []).length); // keine Kennung doppelt
   });

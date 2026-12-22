@@ -1203,8 +1203,10 @@ describe('Wüstenwelt, Rand: Sandfahnen auf einigen Gipfeln', () => {
     expect(near(5000, { reduced: true }).map((b) => b.key)).toEqual(near(0, { reduced: true }).map((b) => b.key));
     expect(near(5000, { calm: true }).map((b) => b.key)).toEqual(near(0, { calm: true }).map((b) => b.key));
     expect(near(5000).map((b) => b.key)).not.toEqual(near(0).map((b) => b.key));
-    // die Probe der Sandfahnen aus Aufgabe 0 gibt es nicht mehr: das Paket zeichnet die echten (`bodies`)
+    // die Probe der Sandfahnen aus Aufgabe 0 gibt es nicht mehr: das Paket zeichnet die echten (`bodies`; daneben seit
+    // Aufgabe 5 die Knospen im Kakteengarten)
     const s = { ...initialState(w, {}), player: { x: px, y: py + 3, dir: 's' as const } };
-    expect(pack.view!.bodies!(s, w, AT).map((b) => b.id)).toEqual(bodies.map((b) => b.id));
+    const fahnen = pack.view!.bodies!(s, w, AT).filter((b) => b.id.startsWith('sand:fahne:'));
+    expect(fahnen.map((b) => b.id)).toEqual(bodies.map((b) => b.id));
   });
 });
