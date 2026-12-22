@@ -4,17 +4,23 @@
 // sanft in jeden Halt und wieder hinaus, nach den Grenzen des Bogen-Guards (mitwachsen-bogen-guard.test.ts). Die Regeln
 // prüft worlds/fahrt/mitwachsen-ride-halts.test.ts an einer Runde aus dem Test.
 import { describe, expect, it } from 'vitest';
+import { animalId } from '../../data/games/mitwachsen';
+import { RIDES, type RideId } from '../../data/games/mitwachsen-rides';
 import { arcOfBend, bendFor, motionOf, type Bend } from '../../lib/games/bend';
 import { glide, glideFrac, ridePos, type Glide } from '../../lib/games/glide-clock';
 import type { Ride, RideEvent } from './mitwachsen-pack-types';
 import { haltAt, haltsOf, loopOk } from './mitwachsen-ride-kit';
 import type { RideRoute, Vehicle } from './mitwachsen-rider';
-import { initialState, type State } from './mitwachsen-state';
+import { initialState, step, type Cmd, type State } from './mitwachsen-state';
 import { standHeight, type World } from './mitwachsen-world';
-import { EIS_PACK, worldOf } from './test-worlds';
+import { EIS_PACK, FAHRT_PACK, LAVA_PACK, WOLKEN_PACK, worldOf } from './test-worlds';
 import { cat, catRoute } from './worlds/eis/mitwachsen-cat';
-import { rideRules } from './worlds/fahrt/mitwachsen-ride';
+import { rideRules, rides } from './worlds/fahrt/mitwachsen-ride';
+import { HALT_HOLD } from './worlds/fahrt/mitwachsen-ride-halts';
+import { topfRoute } from './worlds/lava/mitwachsen-topf';
+import { dracheAt } from './worlds/wolken/mitwachsen-drache';
 import { haltsFor, withHalts } from './worlds/fahrt/mitwachsen-ride-probe';
+import { MAX_ARRIVE, MAX_JERK, MAX_JUMP, MAX_TURN } from './test-bogen';
 
 describe('Probe an der Schneeraupe', () => {
   it('ihre Runde bekommt zwei Halte auf denselben Feldern, die Engine fährt sie', () => {
@@ -34,13 +40,9 @@ describe('Probe an der Schneeraupe', () => {
 
 // ── Im Bild: die Schneeraupe mit den Halten der Probe, wie die Spielseite sie zeichnet ─────────────────────────────────
 
-/** Bilder je Sekunde, Takt (ms), Grenzen wie im Bogen-Guard (mitwachsen-bogen-guard.test.ts) */
+/** Bilder je Sekunde und Takt (ms) wie die Spielseite; die Grenzen sind die des Bogen-Guards (test-bogen.ts) */
 const FPS = 60;
 const TICK_MS = 100;
-const MAX_JERK = 0.022;
-const MAX_TURN = 0.12;
-const MAX_JUMP = 0.6;
-const MAX_ARRIVE = 60;
 
 /**
  * Eine Fahrt der Schneeraupe mit Halten ab dem Halt `at` mit der echten Fahr-Engine, gelesen wie die Spielseite (glatte
@@ -139,6 +141,94 @@ describe('Schleife mit Halten im Bild (Schneeraupe, Probe)', () => {
       }
       expect(problems).toEqual([]);
       expect(events.filter((e) => e.what === 'halt').length).toBe(haltsOf(r).length - 1);
+    },
+  );
+});
+
+// ── Glitzi an den Halten: Er behält seinen Platz (mit Platz im Fahrzeug an Bord, sonst nebenher) ─────────────────────
+
+describe('Schleife mit Halten: Glitzi behält seinen Platz', () => {
+  const DRACHE = animalId('wolken', 'drache');
+  const TICK: Cmd = { type: 'tick' };
+  /**
+   * Das Paket der Fahrzeuge mit der Probe, wie worlds/fahrt/index.ts mit `?entwickler=…&halte=<id>`: `id` hat die Halte
+   * von `withHalts`
+   */
+  const probe = (id: RideId) => ({ ...FAHRT_PACK, rules: { bump: () => false, ride: haltsFor(rides, id) } });
+  const CASES = [
+    {
+      id: 'topf' as RideId, // Glitzi sitzt auf dem Deckelknauf (`perch`)
+      world: () => worldOf(1, [EIS_PACK, LAVA_PACK, WOLKEN_PACK]),
+      rules: () => [LAVA_PACK, WOLKEN_PACK, probe('topf')],
+      route: topfRoute,
+      packs: {},
+    },
+    {
+      id: 'raupe' as RideId, // ohne Platz für ihn: Er fliegt nebenher
+      world: () => worldOf(3, [EIS_PACK, WOLKEN_PACK]),
+      rules: () => [EIS_PACK, WOLKEN_PACK, probe('raupe')],
+      route: catRoute,
+      packs: { eis: { v: 1, snow: {} } },
+    },
+  ] as const;
+
+  it.each(CASES.map((c) => [c.id, c] as const))(
+    '%s: am Halt unterwegs, beim Weiterfahren und nach dem Aussteigen dort',
+    (_, c) => {
+      const w = c.world();
+      const rules = c.rules();
+      const perch = !!RIDES.find((r) => r.id === c.id)?.perch;
+      const r = withHalts(c.route(w)!);
+      expect(r.halts?.length).toBe(2); // die Probe greift
+      const [x, y] = r.seats.home[0]!;
+      const base = initialState(w, {
+        openGates: ['eis', 'hoehle', 'wolken', 'lava'],
+        packs: { ...c.packs, fahrt: { wolken: { stage: 'offen' } }, wolken: { bett: 'lichtung' } },
+      });
+      const glitzi = (s: State) => s.animals.find((a) => a.id === DRACHE);
+      const near = [x + 1, y] as const;
+      const d = {
+        ...dracheAt([near[0], near[1]], [x, y]),
+        buddy: true,
+        solo: true,
+      } as State['animals'][number];
+      let s: State = { ...base, sleeping: false, wokeAt: -100, tick: 5000, player: { x, y, dir: 's' }, animals: [d] };
+      const play = (cmd: Cmd) => (s = step(s, w, cmd, undefined, undefined, rules).state);
+      play({ type: 'move', dir: 's', fresh: true, tap: true, ride: c.id });
+      expect(s.ride?.id).toBe(c.id);
+      const bad: string[] = [];
+      const check = (when: string) => {
+        const g = glitzi(s);
+        if (!g?.aloft || g.x !== s.player.x || g.y !== s.player.y) bad.push(`${when}: nicht bei ihr`);
+        else if (!!g.aboard !== perch) bad.push(`${when}: ${perch ? 'nicht an Bord' : 'an Bord'}`);
+      };
+      // bis zum ersten Halt unterwegs, dort die ganze Zeit des Haltens und das Weiterfahren bis zum nächsten
+      for (let i = 0; i < 3000 && !s.ride?.stay; i++) play(TICK);
+      const first = s.ride!.stay!.at;
+      let held = 0;
+      for (let i = 0; i < 3000 && s.ride?.stay?.at === first; i++, held++) {
+        check(`Halt, Takt ${held}`);
+        play(TICK);
+      }
+      expect(held).toBe(HALT_HOLD);
+      for (let i = 0; i < 3000 && s.ride && !s.ride.stay; i++) {
+        check(`weiter, Takt ${i}`);
+        play(TICK);
+      }
+      expect(s.ride?.stay).toBeDefined(); // am zweiten Halt
+      check('zweiter Halt');
+      expect(bad.slice(0, 5)).toEqual([]);
+      // dort aussteigen: Er landet neben ihr am Boden, ist wieder freier Begleiter (ohne Locken, sonst flöge er zu Neuem
+      // voraus, `lead`; das prüft mitwachsen-sight.ts: Kurz nach dem Aufwachen lockt nichts)
+      s = { ...s, wokeAt: s.tick };
+      play({ type: 'move', dir: 's', fresh: true, tap: true, ride: c.id });
+      expect(s.ride).toBeUndefined();
+      for (let i = 0; i < 3; i++) play(TICK);
+      const g = glitzi(s)!;
+      expect(g.aloft).toBeUndefined();
+      expect(g.aboard).toBeUndefined();
+      expect(g.buddy).toBe(true);
+      expect(Math.max(Math.abs(g.x - s.player.x), Math.abs(g.y - s.player.y))).toBeLessThanOrEqual(3);
     },
   );
 });

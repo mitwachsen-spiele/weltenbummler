@@ -367,6 +367,59 @@ describe('Schleife mit Halten: leer herbei', () => {
   });
 });
 
+describe('Schleife mit Halten: leer herbei nur, wenn nichts anderes fährt', () => {
+  /** Eine zweite Rundfahrt ohne Halte auf derselben Runde (nur für die Regeln, nie zugleich im Bild) */
+  const OTHER: Vehicle = { spec: { ...LOOP, id: 'raupe' }, route: () => ONE };
+
+  it('fährt eine andere Rundfahrt gerade leer ihre Runde zu Ende, bleibt ihre leere Fahrt, wie sie ist', () => {
+    const r = rides([GROUND, OTHER]);
+    const log: Log = [];
+    const s = awake();
+    [s.player.x, s.player.y] = beside(40); // nah am Halt 40: sonst käme sie leer dorthin
+    s.empty = {
+      id: 'raupe',
+      phase: 'go',
+      at: s.tick,
+      pos: 5,
+      speed: 0.4,
+      to: 'home',
+      feast: false,
+      jingleAt: s.tick,
+      greeted: [],
+    };
+    const seen: number[] = [];
+    const ids = new Set<string | undefined>();
+    for (let i = 0; i < 20; i++) {
+      s.tick++;
+      r.tick(s, W, sink(log));
+      ids.add(s.empty?.id);
+      seen.push(s.empty?.pos ?? -1);
+    }
+    expect([...ids]).toEqual(['raupe']);
+    expect(s.empty?.halt).toBeUndefined(); // nicht überschrieben
+    expect(seen.every((p, i) => p >= (i ? seen[i - 1]! : 5))).toBe(true); // weiter vorwärts, kein Sprung zurück
+    expect(seen.at(-1)).toBeGreaterThan(5);
+    expect(standOf(s, 'grube')).toBe(0); // die Schleife mit Halten steht noch am ersten
+    // ist die andere angekommen, kommt sie leer zum Halt 40
+    for (let i = 0; i < 2000 && s.empty?.id !== 'grube'; i++) {
+      s.tick++;
+      r.tick(s, W, sink(log));
+    }
+    expect(s.empty).toMatchObject({ id: 'grube', halt: 40 });
+  });
+
+  it('zur Bettzeit kommt sie nicht mehr leer herbei', () => {
+    const e = engine(GROUND);
+    const s = { ...awake(), late: true };
+    [s.player.x, s.player.y] = beside(40);
+    e.tick(s, 5);
+    expect(s.empty).toBeUndefined();
+    s.late = false;
+    e.tick(s);
+    expect(s.empty).toMatchObject({ halt: 40 });
+  });
+});
+
 describe('Schleife mit Halten: Probe', () => {
   it('nur mit Entwickler-Schalter und einer Rundfahrt', () => {
     expect(haltProbe('?entwickler=eis&halte=raupe')).toBe('raupe');

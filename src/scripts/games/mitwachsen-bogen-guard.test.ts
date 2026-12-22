@@ -88,6 +88,7 @@ import { tryLive } from '../../data/games/mitwachsen-live';
 import { HALT_EASE, SEAT as FUNKEL_SEAT } from './worlds/grube/mitwachsen-funkel';
 import { PLAN_LAY } from './worlds/hoehle/mitwachsen-lane';
 import { GROTTE } from '../../data/games/worlds/hoehle/mitwachsen-grotte';
+import { MAX_ARRIVE, MAX_JERK, MAX_JUMP, MAX_TURN } from './test-bogen';
 
 /**
  * Alle Welt-Pakete, wie im Spiel; Gleis gebaut und Gang gegraben, damit jedes Fahrzeug eine Strecke hat. Dazu die
@@ -105,13 +106,6 @@ const worldFor = (seed: number) => worldOf(seed, ALL, SAVED);
 /** So eng (Halbmesser, Felder) darf ein Bogen höchstens werden: der engste Bogen des Traktors (`LAST_BEND` 0,35) mit Rand */
 const MIN_RADIUS = 0.3;
 /**
- * So weit (Bogenmaß) dreht sich ein Fahrzeug von einem Bild (50 ms) zum nächsten höchstens: wie der Traktor (`TURN`
- * 0,085 im Bogen-Modul, gemessen beim Pendel 0,094) mit Rand
- */
-const MAX_TURN = 0.12;
-/** So weit (Felder) springt es von einem Bild zum nächsten höchstens (8 Felder je Sekunde wären 0,4) */
-const MAX_JUMP = 0.6;
-/**
  * Weg in die Höhe (`Bend.lift`, der Seilzug): So weit (Blöcke) steigt oder sinkt es von einem Bild zum nächsten
  * höchstens, nicht schneller als Zug und Schlitten je Bild fahren (`FRAME_STEP` 0,4; gemessen 0,256), und so viel davon
  * im ersten und letzten Bild höchstens: sanft anziehen und absetzen (gemessen 0,15 und 0,12)
@@ -120,14 +114,6 @@ const MAX_CLIMB = 0.4;
 const EASED = 1 / 3;
 /** Bilder je Takt (100 ms): 50 ms je Bild wie `TURN` im Bogen-Modul */
 const FRAMES = 2;
-/**
- * Einfahrt (#187 E1, Wunsch des Vaters vom 14.12.2026): So lange (Bilder zu 50 ms, also 3 s) kriecht es am Ende einer
- * Fahrt nach der letzten Kurve höchstens in den Halt, langsamer als halb so schnell wie gewöhnlich (`Motion.arrive`):
- * Es rollt kurz und sanft ein wie der Traktor am Ziel, „höchstens wenige Sekunden“. Gemessen über alle Fahrten in Seeds
- * 1–20 und den Regressions-Seeds: vor #187 E1 bis 106 Bilder beim Zug (5,3 s), 98 beim Traktor, 294 bei der Festfahrt
- * des Glutballons; seit E1 höchstens 52 (der Glutballon landet über `EASE` 10 Felder), der Zug höchstens 20
- */
-const MAX_ARRIVE = 60;
 /**
  * Ganze Einfahrt (`Motion.settle`, Kurven mitgezählt, vom Bremsen bis zum Stillstand; Bilder zu 50 ms): höchstens
  * `MAX_ARRIVE` wie die Einfahrt, außer wo enge Bögen direkt vor dem Halt verlangen, dass es länger langsam fährt (`TURN`);
@@ -710,14 +696,6 @@ const TICK_MS = 100;
  * läuft nie über den letzten Takt hinaus und wartet so einen späten Takt ab (seit #210 J1 gemessen 0, auch mit Tieren)
  */
 const MAX_STILL = 2;
-/**
- * So viel (Felder je Bild, je Bild) darf sich der Weg im Bild von einem Bild zum nächsten höchstens ändern (`Picture.jerk`):
- * kein Ruck. Vor #210 J1 hielt der Zug vor einem Tier aus vollem Tempo (0,108 im Bild), und geradlinig von Takt zu Takt
- * änderte sich das Tempo im Bild je Takt mit einem Sprung (beim sanften Ankommen bis 0,066 je Bild, Glitzi; Schlitten
- * 0,049, Zug 0,023); seit J1 (B-Spline in `shownPos`) gemessen höchstens 0,0200 über alle Fahrten in Seeds 1–20 und den
- * Regressions-Seeds, mit Tieren und späten Takten, + 10 %
- */
-const MAX_JERK = 0.022;
 
 /** Das Bild einer Fahrt: je Bild (1/60 s) der Fortschritt im Bild, je 50 ms einer (`frames`, für `motionOf`), Halte */
 type Picture = { fine: number[]; frames: number[]; stops: number; shoos: number };

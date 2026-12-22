@@ -235,10 +235,13 @@ export function haltAhead(c: Ctx, pos: number): number {
 /**
  * Am Halt `at` steht sie, die Figur ist nah an einem anderen Halt (höchstens `TAP_REACH` Felder vom Sitz und näher als
  * an `at`): Sie fährt leer dorthin (`Rider.empty` mit `Ride.halt`, immer vorwärts, über das Ende der Runde mit
- * `Ride.wrap`) und bleibt dort stehen (`coast` in mitwachsen-ride-off.ts); bis sie dort ist, steigt niemand ein
+ * `Ride.wrap`) und bleibt dort stehen (`coast` in mitwachsen-ride-off.ts); bis sie dort ist, steigt niemand ein. Nie,
+ * solange ein Fahrzeug leer fährt (`Rider.empty` hat nur einen Platz: sonst spränge ein anderes, das gerade leer seine
+ * Runde zu Ende fährt, an seinen Halt zurück), die Figur fährt oder es Bettzeit ist (`Rider.late`: dann fährt nichts
+ * mehr los, wie die Eichelgondel abends nur ihre Runde zu Ende fährt)
  */
 export function fetchTo(c: Ctx, s: Rider, at: Parked) {
-  if (!halted(c)) return;
+  if (!halted(c) || s.empty || s.ride || s.late) return;
   const p = s.player;
   const from = at.at ?? 0;
   let best: Parked | undefined;
