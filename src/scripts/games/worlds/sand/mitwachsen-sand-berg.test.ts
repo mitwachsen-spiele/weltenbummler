@@ -37,6 +37,8 @@ import {
   PLUME,
   duneBoxes,
   duneSurface,
+  frontGround,
+  groundOf,
   hangAt,
   hangTone,
   heightIn,
@@ -46,9 +48,12 @@ import {
   plumeFront,
   plumeParts,
   plumePeaks,
+  rawSurface,
   ridgeLink,
   ridgeOf,
   ridgePath,
+  TRICKLE,
+  trickleTop,
 } from './mitwachsen-sand-berg-look';
 import { VEIL, opacityOf } from '../../mitwachsen-ride-view';
 import { pack } from '.';
@@ -137,8 +142,8 @@ const HALF = 0.55;
 /**
  * Stufen im Hang des Sandbergs bei (x, y): zwei Punkte ein halbes Feld auseinander liegen höchstens `HALF` Blöcke
  * auseinander; neben einer Düne der Wüste hebt die Regel am Rand den Hang an einer Kante (dort bis 1,05 wie zwischen
- * Feldern). Am Fuß zur Kamera läuft der Hang über das Feld bis auf den Boden aus: dort dazu je halbes Feld höchstens
- * die Hälfte (`HANG_MASS.toe`) seiner Höhe über dem Boden (steil wie eine Düne, keine senkrechte Kante)
+ * Feldern). Am Fuß läuft der Hang über bis zu drei Felder bis auf den Boden aus: dort je halbes Feld höchstens
+ * `HANG_MASS.toeRise`, bei hohen Bergen seine Höhe über dem Boden durch `HANG_MASS.toeReach` (eine Düne, keine Kante)
  */
 function hangSteps(w: World, x: number, y: number): string[] {
   const lifted = [-1, 0, 1].some((dy) =>
@@ -149,8 +154,11 @@ function hangSteps(w: World, x: number, y: number): string[] {
   );
   const p = duneSurface(w, x, y);
   const c = w.cell(x, y);
-  const toe = footToCamera(w, x, y) ? Math.max(HANG_MASS.toe, 1 - HANG_MASS.toe) * (Math.max(...p) - c.h) : 0;
-  const most = (lifted ? 1.05 : HALF) + toe;
+  const sunk = p.some((v, i) => v < rawSurface(w, x, y)[i]! - 1e-9);
+  const toe = sunk ? Math.max(HANG_MASS.toeRise, (Math.max(...rawSurface(w, x, y)) - c.h) / HANG_MASS.toeReach) : 0;
+  // je Punkt steigt der Fuß höchstens so steil, dazu der Unterschied im Hang ohne Fuß (`HALF`): Jeder Punkt richtet die
+  // Steigung nach seiner eigenen Höhe
+  const most = Math.max(lifted ? 1.05 : HALF, toe ? toe + HALF : 0) + 1e-9;
   const out: string[] = [];
   for (let j = 0; j < 3; j++)
     for (let i = 0; i < 3; i++) {
@@ -173,29 +181,57 @@ describe('Wüstenwelt, Rand: Sandberge in der gebauten Welt', () => {
         const c = w.cell(x, y);
         const need = needOf(w, c, x, y);
         const s = duneSurface(w, x, y);
-        // nur vor einem Feld (zur Kamera) läuft der Hang aus; sonst bleibt die Kante (`groundAt` in der Ansicht)
-        if (Math.min(...s) < c.h + HANG_MASS.sink && !footToCamera(w, x, y))
-          bad.push(`${x},${y}: ausgelaufen ohne Fuß`);
+        // ausgelaufen nur am Fuß: jeder Punkt unter dem Hang ohne Fuß liegt nah (`toeReach`) an einem Punkt auf dem Boden
+        // (`groundOf`: vor einem Feld zur Kamera oder an der Ecke daneben); sonst bleibt die Kante
+        const raw = rawSurface(w, x, y);
+        s.forEach((v, k) => {
+          if (v >= raw[k]! - 1e-9) return;
+          const [X, Y] = [2 * x + (k % 3), 2 * y + Math.floor(k / 3)];
+          const R = HANG_MASS.toeReach;
+          let foot = false;
+          for (let dy = -R; dy <= R && !foot; dy++)
+            for (let dx = -2 * R; dx <= 2 * R && !foot; dx++) foot = groundOf(w, X + dx, Y + dy) > -Infinity;
+          if (!foot) bad.push(`${x},${y}: ausgelaufen ohne Fuß`);
+        });
         if (!need) continue;
         inner++;
         // die Höhe des Felds bleibt (Welt und Höhen unverändert, nur das Bild)
         if (bergHeight(c) < need - 1e-9 || need < SAND.berg.foot)
           bad.push(`${x},${y}: Höhe ${bergHeight(c)} statt ${need}`);
-        if (!footToCamera(w, x, y)) {
-          // daneben und dahinter: der tiefste Punkt des Hangs zwei über dem Boden (die Säule reicht knapp unter ihn)
+        if (s.every((v, k) => v >= raw[k]! - 1e-9)) {
+          // ohne Fuß (daneben, dahinter, weit von einem Fuß zur Kamera): der tiefste Punkt des Hangs zwei über dem Boden
           const low = Math.min(...s) - c.h;
           if (low < need - 1e-9) bad.push(`${x},${y}: ${low.toFixed(2)} statt ${need}`);
           continue;
         }
+        if (!footToCamera(w, x, y)) continue;
         toes++;
-        // zur Kamera: vorn auf dem Boden davor (direkt davor), in der Mitte mindestens `toe` der Regel, im Feld die volle
-        if (walkableAt(w, x, y + 1) && !near(s[7]!, w.cell(x, y + 1).h)) bad.push(`${x},${y}: vorn ${s[7]}`);
-        if (s[4]! - c.h < HANG_MASS.toe * need - 1e-9) bad.push(`${x},${y}: Mitte ${(s[4]! - c.h).toFixed(2)}`);
-        if (Math.max(...s) - c.h < need - 1e-9) bad.push(`${x},${y}: nie ${need} hoch`);
+        // zur Kamera: vorn auf dem Boden davor (direkt davor; an einer Stufe im Sand auch darunter, nie darüber), in der
+        // Mitte mindestens ein halber Anstieg darüber, und höchstens vier Felder weiter ist der Hang zwei Blöcke hoch, wo
+        // der Wall dahinter mindestens drei Felder dick und breit ist (sonst mindestens einen): Der Rand bleibt zu
+        // erkennen. Ein dünner Wall oder ein schmaler Sporn, den der Fuß von mehreren Seiten erreicht, bleibt niedriger
+        if (
+          walkableAt(w, x, y + 1) &&
+          frontGround(w, 2 * x + 1, 2 * y + 2) > -Infinity &&
+          s[7]! > w.cell(x, y + 1).h + 1e-9
+        )
+          bad.push(`${x},${y}: vorn ${s[7]}`);
+        if (s[4]! - c.h < Math.min(need, HANG_MASS.toeRise / 2) - 1e-9)
+          bad.push(`${x},${y}: Mitte ${(s[4]! - c.h).toFixed(2)}`);
+        let full = -Infinity;
+        for (let dy = -4; dy <= 4; dy++)
+          for (let dx = -4; dx <= 4; dx++)
+            if (w.cell(x + dx, y + dy).deco === 'sandberg' && w.realm(x + dx, y + dy) === 'sand')
+              full = Math.max(full, ...duneSurface(w, x + dx, y + dy));
+        const deep = [1, 2, 3].every((k) =>
+          [-1, 0, 1].every((dx) => w.cell(x + dx, y - k).deco === 'sandberg' && w.realm(x + dx, y - k) === 'sand'),
+        );
+        const want = deep ? Math.min(need, SAND.berg.foot) : 2 * HANG_MASS.toeRise;
+        if (full - c.h < want - 1e-9) bad.push(`${x},${y}: nie ${want} hoch`);
       }
       expect(inner).toBeGreaterThan(200);
       expect(toes).toBeGreaterThan(50);
-      expect(bad.slice(0, 10), `Seed ${seed}`).toEqual([]);
+      expect(bad.slice(0, 4).join('\n'), `Seed ${seed}`).toEqual('');
     },
   );
 
@@ -239,7 +275,7 @@ describe('Wüstenwelt, Rand: Sandberge in der gebauten Welt', () => {
         }
         bad.push(...hangSteps(w, x, y));
       }
-      expect(bad, `Seed ${seed}`).toEqual([]);
+      expect(bad.slice(0, 4).join('\n'), `Seed ${seed}`).toEqual('');
     },
   );
 
@@ -545,12 +581,58 @@ function normalOf(b: Box): Normal {
   const l = Math.hypot(...n) * sign;
   return [n[0]! / l, n[2]! / l, n[1]! / l];
 }
+/** Kleinster Kontrast des Saums auf diesen Quadern gegen den beleuchteten Sand `sand`, wie 3D ihn beleuchtet */
+function lipLit(boxes: readonly Box[], sand: readonly string[]): number {
+  const { topFront, topBack } = vertexShade();
+  let out = Infinity;
+  for (const lip of boxes.filter((b) => b[10] && b[7] === C.bergFuss[1]))
+    for (const k of [topFront, topBack]) out = Math.min(out, least(litColor(lip[7], normalOf(lip), k), sand));
+  return out;
+}
+
+/**
+ * Seiten des Viertels `q` des Sandbergs bei (x, y) mit dem Hang `s` zu einem Feld, auf dem man steht (Westen, Osten,
+ * Süden; nach Norden sieht die Kamera nicht), die die Kamera sieht: Richtung und Nachbar. Sichtbar ist, was über dem
+ * Boden daneben steht; an der Seite eines vorderen Viertels deckt der Boden schräg davor (höher an einer Stufe im Sand)
+ * die Ecke zur Kamera
+ */
+function sidesSeen(w: World, x: number, y: number, s: readonly number[], q: Box): [number, number, Normal][] {
+  if (!q[10]!.h) return [];
+  const [i, j] = [(q[0] - x) * 2, (q[1] - y) * 2];
+  const P = (u: number, v: number) => s[v * 3 + u]!;
+  const outer: [number, number, Normal, number][] = [];
+  if (!i) outer.push([-1, 0, [-1, 0, 0], Math.max(P(0, j), P(0, j + 1))]);
+  if (i) outer.push([1, 0, [1, 0, 0], Math.max(P(2, j), P(2, j + 1))]);
+  if (j) outer.push([0, 1, [0, 0, 1], Math.max(P(i, 2), P(i + 1, 2))]);
+  return outer
+    .filter(([dx, dy, , top]) => {
+      const n = w.cell(x + dx, y + dy);
+      if ((n.deco === 'sandberg' && w.realm(x + dx, y + dy) === 'sand') || !walkableAt(w, x + dx, y + dy)) return false;
+      const front = dx && j && standOn(w.cell(x + dx, y + 1)) ? w.cell(x + dx, y + 1).h : -Infinity;
+      return top - Math.max(n.h, front) >= 0.05;
+    })
+    .map(([dx, dy, n]) => [dx, dy, n]);
+}
+
 /**
  * So viel dunkler als der begehbare Sand ist der Fuß zur Kamera in 3D fast überall höchstens (Kontrast): Sand im Licht,
  * nur wenig schattiert; vorher war die zwei Blöcke hohe Seite dort 2,4 : 1 (der Sockel). `TOE_MAX`: nirgends mehr
  */
 const TOE_MOST = 1.6;
 const TOE_MAX = 2;
+/**
+ * So viel dunkler als das Viertel darüber (nach Norden) darf ein Viertel am Fuß in 3D höchstens sein (Kontrast): Eine
+ * Düne ist unten so hell wie oben; vorher war der Fuß dunkler als der Hang darüber (1,38 gegen 1,08 : 1 zum Sand) und las
+ * sich als helleres Band, ein Sockel
+ */
+const ABOVE = 1.15;
+/**
+ * Höchstens so viel dunkler als das Viertel darüber an Ecken, wo der Fuß schräg nach Osten zeigt, und weiter oben, wo der
+ * ausgelaufene Fuß als Rampe gegen den flachen Hang dahinter stößt (zwei bis vier Felder über dem Boden): Beide tragen
+ * dort schon den hellsten Ton (`bergHang` am Ende), die Rampe ist steiler und liegt in 3D etwas weniger im Licht
+ * (gemessen höchstens 1,26 : 1). Flacher ginge nur, wenn der Fuß die Sandberge weiter abtrüge
+ */
+const RAMP = 1.3;
 
 describe('Wüstenwelt, Rand: Farben', () => {
   it('der Prüfstein selbst: Gold erkennt er, Kontrast rechnet er wie WCAG, gemischt wird wie in 2D', () => {
@@ -628,42 +710,107 @@ describe('Wüstenwelt, Rand: Farben', () => {
   });
 
   it.each(SEEDS)(
-    'Seed %i: kein Sockel in 3D: der Fuß zur Kamera ist heller Sand, nur wenig schattiert; der Saum darauf hat 3 : 1, so wie die Szene ihn beleuchtet',
+    'Seed %i: kein Sockel in 3D: um den Fuß zur Kamera (ein Feld weit) ist alles, was die Kamera sieht, heller Sand, nur wenig schattiert, keine dunkle Seite; der Saum darauf hat 3 : 1, so wie die Szene ihn beleuchtet',
     (seed) => {
       const w = sandWorld(seed);
       const UP: Normal = [0, 1, 0];
       const sand = SAND_2D.map((t) => litColor(t, UP));
-      const { topFront, topBack } = vertexShade();
+      const { topFront, topBack, sideTop } = vertexShade();
       const bad: string[] = [];
-      let [toeMost, lipLeast, toes] = [0, Infinity, 0];
+      let [toeMost, lipLeast, toes, sides] = [0, Infinity, 0, 0];
       const ratios: number[] = [];
-      for (const [x, y] of bergsOf(w, seed)) {
+      const bergs = bergsOf(w, seed);
+      // Fuß zur Kamera: ein Punkt des Hangs liegt auf dem Boden eines Felds direkt davor (`frontGround`)
+      const toe = new Set(
+        bergs
+          .filter(([x, y]) =>
+            [0, 1, 2].some((j) => [0, 1, 2].some((i) => frontGround(w, 2 * x + i, 2 * y + j) > -Infinity)),
+          )
+          .map(([x, y]) => key(x, y)),
+      );
+      for (const [x, y] of bergs) {
         const c = w.cell(x, y);
-        if (Math.min(...duneSurface(w, x, y)) >= c.h + HANG_MASS.sink) continue;
-        toes++;
+        const s = duneSurface(w, x, y);
         const boxes = duneBoxes(w, c, x, y, '3d');
-        // kein Quader steht senkrecht am Fuß: keine Säule, kein Band
-        if (columnOf(boxes).length) bad.push(`${x},${y}: Säule am Fuß`);
-        // was die Kamera (aus Süden) vom Fuß sieht: die Flächen, die nach vorn zeigen (nach hinten: steiler als der Blick)
-        for (const q of quartersOf(boxes).filter((b) => normalOf(b)[2] >= 0)) {
-          const ratio = Math.max(...[topFront, topBack].map((k) => least(litColor(q[7], normalOf(q), k), sand)));
-          ratios.push(ratio);
-          toeMost = Math.max(toeMost, ratio);
+        if (toe.has(key(x, y))) {
+          toes++;
+          // kein Quader steht senkrecht am Fuß: keine Säule, kein Band
+          if (Math.min(...s) < c.h + HANG_MASS.sink && columnOf(boxes).length) bad.push(`${x},${y}: Säule am Fuß`);
+          // am Weg: noch dunkler (gegen den Weg geprüft, flach)
+          if (!byPath(w, x, y)) lipLeast = Math.min(lipLeast, lipLit(boxes, sand));
         }
-        const dark = byPath(w, x, y) ? C.bergPfad : C.bergFuss;
-        if (byPath(w, x, y)) continue; // am Weg: noch dunkler (gegen den Weg geprüft, flach)
-        for (const lip of boxes.filter((b) => b[10] && b[7] === dark[1]))
-          for (const k of [topFront, topBack])
-            lipLeast = Math.min(lipLeast, least(litColor(lip[7], normalOf(lip), k), sand));
+        if (![-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => toe.has(key(x + dx, y + dy))))) continue;
+        for (const q of quartersOf(boxes)) {
+          // oben: was nach vorn zeigt (nach hinten: steiler als der Blick, die Kamera sieht es nicht)
+          if (normalOf(q)[2] >= 0) {
+            const ratio = Math.max(...[topFront, topBack].map((k) => least(litColor(q[7], normalOf(q), k), sand)));
+            ratios.push(ratio);
+            toeMost = Math.max(toeMost, ratio);
+          }
+          // Seiten zu einem Feld, auf dem man steht (Westen, Osten, Süden), die über seinem Boden stehen
+          for (const [dx, dy, n] of sidesSeen(w, x, y, s, q)) {
+            sides++;
+            const ratio = least(litColor(q[6], n, sideTop), sand);
+            if (ratio > TOE_MAX) bad.push(`${x},${y} Seite ${dx},${dy}: ${ratio.toFixed(2)}`);
+          }
+        }
       }
       expect(toes, `Seed ${seed}`).toBeGreaterThan(50);
       expect(bad.slice(0, 10)).toEqual([]);
+      expect(sides, `Seed ${seed}: keine Seite am Fuß`).toBe(0);
       // der Saum auf dem Fuß zur Kamera (geneigt, im Licht der Szene): mindestens 3 : 1 gegen jeden Ton des Sands
       expect(lipLeast, `Seed ${seed} Saum`).toBeGreaterThanOrEqual(3);
-      // der Fuß selbst: Sand, nur wenig dunkler als der begehbare (vorher die senkrechte Seite im Schatten: 2,4 : 1, im Bild
-      // 3,4 : 1); fast überall unter `TOE_MOST`, nirgends über `TOE_MAX` (Ecken, wo der Fuß schräg nach Osten zeigt)
+      // der Fuß und alles ein Feld um ihn: Sand, nur wenig dunkler als der begehbare (vorher die senkrechte Seite im
+      // Schatten: 2,4 : 1, im Bild 3,4 : 1; die Seiten an den Stufen daneben bis 3,0 : 1); fast überall unter
+      // `TOE_MOST`, nirgends über `TOE_MAX`
       expect(toeMost, `Seed ${seed} Fuß`).toBeLessThan(TOE_MAX);
       expect(ratios.filter((r) => r < TOE_MOST).length / ratios.length, `Seed ${seed} Fuß`).toBeGreaterThan(0.85);
+    },
+  );
+
+  it.each(SEEDS)(
+    'Seed %i: der Fuß ist in 3D so hell wie der Hang darüber oder heller (am Fuß und im Feld dahinter fast überall höchstens `ABOVE` dunkler, nirgends mehr als `RAMP`), kein Band unter dem Hang',
+    (seed) => {
+      const w = sandWorld(seed);
+      const { topBack } = vertexShade();
+      const lumOf = (q: Box) => lum(rgbOf(litColor(q[7], normalOf(q), topBack)));
+      const quarter = (x: number, y: number, i: number, j: number) =>
+        quartersOf(duneBoxes(w, w.cell(x, y), x, y, '3d')).find((b) => b[0] === x + i / 2 && b[1] === y + j / 2);
+      const bad: string[] = [];
+      let [pairs, most, foot, footOver] = [0, 0, 0, 0];
+      /** Fuß zur Kamera: ein Punkt des Hangs liegt auf dem Boden eines Felds direkt davor (`frontGround`) */
+      const toe = (x: number, y: number) =>
+        [0, 1, 2].some((j) => [0, 1, 2].some((i) => frontGround(w, 2 * x + i, 2 * y + j) > -Infinity));
+      for (const [x, y] of bergsOf(w, seed)) {
+        const s = duneSurface(w, x, y);
+        const raw = rawSurface(w, x, y);
+        if (s.every((v, k) => v >= raw[k]! - 1e-9)) continue; // kein Fuß
+        const atToe = toe(x, y) || toe(x, y + 1); // der Fuß und das Feld dahinter
+        for (const q of quartersOf(duneBoxes(w, w.cell(x, y), x, y, '3d'))) {
+          const [i, j] = [(q[0] - x) * 2, (q[1] - y) * 2];
+          // nur was am Fuß unter dem Hang ohne Fuß liegt, und was die Kamera sieht
+          const corner = [j * 3 + i, j * 3 + i + 1, (j + 1) * 3 + i, (j + 1) * 3 + i + 1];
+          if (normalOf(q)[2] < 0 || corner.every((n) => s[n]! >= raw[n]! - 1e-9)) continue;
+          // das Viertel darüber (nach Norden): im selben Feld oder im Feld dahinter
+          const above = j
+            ? quarter(x, y, i, 0)
+            : w.cell(x, y - 1).deco === 'sandberg'
+              ? quarter(x, y - 1, i, 1)
+              : undefined;
+          if (!above) continue;
+          pairs++;
+          const [me, up] = [lumOf(q), lumOf(above)];
+          const ratio = me < up ? (up + 0.05) / (me + 0.05) : 1;
+          most = Math.max(most, ratio);
+          if (atToe) [foot, footOver] = [foot + 1, footOver + (ratio > ABOVE ? 1 : 0)];
+          if (ratio > RAMP) bad.push(`${x},${y} ${i},${j}: ${ratio.toFixed(2)}`);
+        }
+      }
+      expect(pairs, `Seed ${seed}`).toBeGreaterThan(200);
+      expect(foot, `Seed ${seed}`).toBeGreaterThan(100);
+      expect(bad.slice(0, 5).join('\n'), `Seed ${seed}, höchstens ${most.toFixed(2)}`).toEqual('');
+      // am Fuß und im Feld dahinter fast überall höchstens `ABOVE` (darüber nur Ecken, die schräg nach Osten zeigen)
+      expect(footOver / foot, `Seed ${seed}: ${footOver} von ${foot} über ${ABOVE}`).toBeLessThan(0.05);
     },
   );
 
@@ -847,6 +994,8 @@ describe('Wüstenwelt, Rand: Sand rieselt beim Dagegenlaufen', () => {
     // am Rand: von der Flanke (fast zwei Blöcke hoch) bis knapp über den Boden
     const at = (dz: number) => [10, 100 - dz * 40] as const;
     expect(edgeParticles('sand', at, 1, false)).toEqual(sandTrickle(at(1.9), at(0.1), 1, false));
+    // mit `top` (knapp über dem gezeichneten Hang, `View2D.edgeTop`) beginnt es dort
+    expect(edgeParticles('sand', at, 1, false, [12, 70])).toEqual(sandTrickle([12, 70], at(0.1), 1, false));
     // reduzierte Bewegung: still an der Flanke, kurz
     const still = sandTrickle(top, foot, 1, true);
     expect(still).toHaveLength(GRAINS);
@@ -856,6 +1005,35 @@ describe('Wüstenwelt, Rand: Sand rieselt beim Dagegenlaufen', () => {
     );
     expect(moved.map((p) => [p.x, p.y])).toEqual(still.map((p) => [p.x, p.y]));
   });
+});
+
+describe('Wüstenwelt, Rand: das Sandrinnsal beginnt am Hang', () => {
+  it.each(SEEDS)(
+    'Seed %i: ein Viertel Feld am Hang hinauf, nie höher als knapp über dem gezeichneten Hang (vor dem ausgelaufenen Fuß tief, nie in der Luft vor der Düne), höchstens 1,9 über dem Boden',
+    (seed) => {
+      const w = sandWorld(seed);
+      const bad: string[] = [];
+      let [contacts, low] = [0, 0];
+      for (const [x, y] of bergsOf(w, seed))
+        for (const [dx, dy] of Object.values(DIRS)) {
+          // die Figur steht daneben (x + dx, y + dy) und läuft dagegen: wie larmic-mitwachsen.ts (`edge`) den Punkt wählt
+          if (!standsIn(w, x + dx, y + dy)) continue;
+          contacts++;
+          const [u, v] = [0.5 + dx * 0.25, 0.5 + dy * 0.25];
+          const c = w.cell(x, y);
+          const z = trickleTop(w, x, y, u, v)!;
+          expect(pack.view!.edgeTop?.(w, x, y, u, v)).toBe(z); // so fragt der Kern das Paket (`View2D.edgeTop`)
+          const hang = heightIn(duneSurface(w, x, y), u, v);
+          if (z > hang + TRICKLE.lift + 1e-9) bad.push(`${x},${y} ${dx},${dy}: ${z} über ${hang}`);
+          if (z > c.h + TRICKLE.most + 1e-9 || z < c.h) bad.push(`${x},${y} ${dx},${dy}: ${z - c.h} über dem Boden`);
+          if (z < c.h + 1) low++;
+        }
+      expect(trickleTop(w, ...w.homes.sand.bed, 0.5, 0.5)).toBeUndefined(); // kein Sandberg
+      expect(contacts).toBeGreaterThan(200);
+      expect(low).toBeGreaterThan(20); // vor dem ausgelaufenen Fuß beginnt es tief
+      expect(bad.slice(0, 10)).toEqual([]);
+    },
+  );
 });
 
 describe('Wüstenwelt, Rand: Sandfahnen auf einigen Gipfeln', () => {

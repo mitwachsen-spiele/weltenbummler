@@ -249,17 +249,19 @@ export function sandTrickle(
 
 /**
  * Was am Rand einer Welt aufsteigt oder fällt (`edgeAnswer` in mitwachsen-edge.ts, `show`): Dampf an der Lava etwas über
- * dem Boden, zwei Blätter oben am Tannendickicht, ein Sandrinnsal von der Flanke des Sandbergs (zwei Blöcke hoch) bis
- * vor die Füße; `at(dz)` ist der Bildschirmpunkt `dz` Blöcke über dem Rand. Sonst nichts
+ * dem Boden, zwei Blätter oben am Tannendickicht, ein Sandrinnsal von der Flanke des Sandbergs (fast zwei Blöcke hoch,
+ * oder ab `top`: knapp über dem gezeichneten Hang, `View2D.edgeTop`) bis vor die Füße; `at(dz)` ist der Bildschirmpunkt
+ * `dz` Blöcke über dem Rand. Sonst nichts
  */
 export function edgeParticles(
   show: string | null,
   at: (dz: number) => readonly [number, number],
   zoom: number,
   still: boolean,
+  top?: readonly [number, number],
 ): Particle[] {
   if (show === 'steam') return steamPuff(at(0.6), zoom);
-  if (show === 'sand') return sandTrickle(at(1.9), at(0.1), zoom, still);
+  if (show === 'sand') return sandTrickle(top ?? at(1.9), at(0.1), zoom, still);
   return show === 'leaves' ? leafFall(at(2), zoom, still) : [];
 }
 

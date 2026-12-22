@@ -950,11 +950,15 @@ class LarmicMitwachsen extends HTMLElement {
     else if (a.sound === 'rieseln') this.sfx.rieseln();
     else this.sfx.edge(a.sound === 'echo');
     if (a.warm) this.warmUntil = now + WARM_MS;
-    // das Sandrinnsal rieselt an der Flanke zur Figur hin, vor ihre Füße; alles andere über der Mitte des Rands
+    // das Sandrinnsal rieselt an der Flanke zur Figur hin, vor ihre Füße; alles andere über der Mitte des Rands. Es
+    // beginnt ein Viertel Feld weiter am Hang, knapp über dem, was die Welt dort zeichnet (`edgeTop`), sonst fest
     const { x: px, y: py } = this.state.player;
     const k = a.show === 'sand' ? 0.5 : 0;
     const lift = (dz: number) => this.project(e.x + 0.5 + (px - e.x) * k, e.y + 0.5 + (py - e.y) * k, at.z + dz);
-    this.particles.push(...edgeParticles(a.show, lift, this.size.zoom, this.reduced.matches)); // Dampf, Blätter, Sand
+    const [u, v] = [0.5 + (px - e.x) * 0.25, 0.5 + (py - e.y) * 0.25];
+    const z = this.renderer.first((r) => r.edgeTop?.(this.world, e.x, e.y, u, v));
+    const top = a.show === 'sand' && z !== undefined ? this.project(e.x + u, e.y + v, z) : undefined;
+    this.particles.push(...edgeParticles(a.show, lift, this.size.zoom, this.reduced.matches, top)); // Dampf, Blätter, Sand
     if (a.show === 'glint') this.burst('', SPARKS.eis, 6, at, true);
     if (a.show === 'puffs') this.burst('', SPARKS.snow, 6, at); // ein paar Wölkchen stieben auf
     // der Vogel sitzt vorn auf der Hecke (ein Zeichen schwebt 0,9 über seinem Ort), nicht oben auf dem Fels dahinter
