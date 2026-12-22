@@ -167,28 +167,44 @@ export const SAND = {
 
 /**
  * Farben der Wüste (Entwurf: Sandgelb, Ocker, Sandstein; Gold nur für Aktion, Schmuck in Vanille, Hellgelb, Bernstein):
- * die Sandberge am Rand (`berg`, Seite und oben, seit Aufgabe 2b dunkles Bernstein: gegen jeden der drei Töne des
- * begehbaren Sands, `PAL_SAND`, mindestens 3 : 1; wo ein Sandberg an einen Weg grenzt, noch dunkler, `bergPfad`, gegen
- * jeden Ton des Wegs, `PAL_PATH`, mindestens 3 : 1; Test in worlds/sand/mitwachsen-sand-berg.test.ts), bis zu ihren
- * Aufgaben als Platzhalter die Fußfelder der Pyramide als niedrige Stufe aus Sandstein (`pyramid`; Aufgabe 11), die
- * Plätze der Feuerschalen als flacher Stein (`bowl`; Aufgabe 11), der Sandsteinfelsen (`rock`). Oben gleich der Karte
- * (`SAND_MAP` in mitwachsen-map.ts, Test)
+ * die Sandberge am Rand (seit der Nachbesserung „heller und runder“ von Aufgabe 2b helle, warme Sandtöne: oben je Fläche
+ * nach Neigung zur Sonne und Höhe aus `bergHang`, die Seiten `berg`, der Kamm `kamm`; den Kontrast 3 : 1 zum begehbaren
+ * Sand, `PAL_SAND`, tragen die Schattenseiten am Fuß, `bergFuss`: die Seiten eines Sandbergs, der an ein Feld grenzt, auf
+ * dem man steht, und ein schmaler Saum oben an dieser Kante; am Weg noch dunkler, `bergPfad`, gegen jeden Ton des Wegs,
+ * `PAL_PATH`; gemessen, wie 2D es zeichnet, Test in worlds/sand/mitwachsen-sand-berg.test.ts), bis zu ihren Aufgaben als
+ * Platzhalter die Fußfelder der Pyramide als niedrige Stufe aus Sandstein (`pyramid`; Aufgabe 11), die Plätze der
+ * Feuerschalen als flacher Stein (`bowl`; Aufgabe 11), der Sandsteinfelsen (`rock`). Auf der Karte die Sandberge im Ton
+ * des Saums (`SAND_MAP` in mitwachsen-map.ts, Test): klein ist der helle Hang vom Sand kaum zu unterscheiden
  */
 export const SAND_COLORS = {
-  berg: ['#7e5232', '#895634'] as const,
-  /** Sandberge oben am Fuß (bis `low` Blöcke hoch), etwas dunkler: Farbe nach Höhe wie im Entwurf */
-  bergLow: '#84532e',
-  /** Sandberge auf der Schattenseite (vom Licht weg, nach Norden geneigt): etwas rosiger (Entwurf), Seite und oben */
-  bergShade: ['#7a4e40', '#8d5a44'] as const,
-  /** Kämme (ab `high` Blöcken) und weiche Rippeln obenauf: kaum heller als der Sandberg (der Kontrast zum Sand bleibt) */
-  rippel: '#8c5c33',
+  /** Sandberg: Seite (tiefer im Wall, wo sie zu sehen ist) und oben der mittlere Ton des Hangs */
+  berg: ['#d2a368', '#d6aa70'] as const,
   /**
-   * Sandberg an einem Weg (Sandspur, Ringweg; Seite und oben): der dunkle Fuß, damit der Weg auch neben ihm 3 : 1 hat
-   * (der Weg ist dunkler als der Sand)
+   * Oben je Fläche (Viertel eines Felds) vom Schatten zum Licht: nach der Neigung zur Sonne (Sonne links oben vorn wie in
+   * 3D) und etwas nach der Höhe; warm und ein wenig tiefer als der begehbare Sand, kein Braun
    */
-  bergPfad: ['#56371c', '#5f3d20'] as const,
-  /** Sandfahne auf einem Gipfel: zwei Töne Ocker, halb durchsichtig (`RideBody.sheer`), nie Gold */
-  fahne: ['#d2a65a', '#c08f4c'] as const,
+  bergHang: ['#c99a5e', '#d1a468', '#d6aa70', '#dcb37b', '#e2bc86', '#e8c691'] as const,
+  /**
+   * Kammlinie: ein schmaler Grat flach auf den Kämmen, nur wenig heller als der hellste Ton des Hangs; so liest man die
+   * runde Form auch von weitem
+   */
+  kamm: '#eed3a2',
+  /**
+   * Dunkler Rand am Fuß (Band unten an den Seiten, Saum oben): wo ein Sandberg an ein Feld grenzt, auf dem man steht, ein
+   * schmales Band unten an seinen Seiten und ein schmaler Saum oben an dieser Kante (die Seiten dazwischen sind Sand im
+   * Schatten); mindestens 3 : 1 gegen jeden Ton des Sands, so wie 2D und 3D es zeichnen
+   */
+  bergFuss: ['#a26b37', '#7a4d27'] as const,
+  /**
+   * Dunkler Rand am Weg (Sandspur, Ringweg; Band unten und Saum oben): noch dunkler, damit der Weg auch neben ihm 3 : 1
+   * hat (der Weg ist dunkler als der Sand)
+   */
+  bergPfad: ['#56371c', '#4e3118'] as const,
+  /**
+   * Sandfahne auf einem Gipfel: Ocker, tiefer als der helle Hang (so sieht man sie vor ihm wie vor dem Himmel), und heller
+   * Sand im Wechsel, durchscheinend (`RideBody.veil`), nie Gold
+   */
+  fahne: ['#d39f5e', '#ecd09c'] as const,
   pyramid: ['#a87b45', '#b98a52'] as const,
   bowl: ['#665849', '#7a6a5c'] as const,
   rock: ['#93603d', '#a8714a'] as const,

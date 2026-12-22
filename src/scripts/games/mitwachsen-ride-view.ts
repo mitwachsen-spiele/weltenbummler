@@ -28,6 +28,7 @@ export type RideBody = {
   seat?: true;
   glow?: true; // eine Lampe vorn leuchtet, ohne dass die Figur darin sitzt (die Dunkelmaske der Grotte öffnet dort ein kleines Loch)
   sheer?: true; // durchscheinend gezeichnet (Dachplatte eines Bahnhofs, solange die Figur darunter steht)
+  veil?: true; // mit `sheer`: etwas deckender (`VEIL` statt `SHEER`), ein Schleier, den man auch vor hellem Grund sieht (Sandfahnen der Wüste, #217)
   beacon?: true; // der Körper selbst glimmt, wie weit die Figur auch weg ist (kleines Loch der Dunkelmaske mitten auf ihm: der Erdhügel)
   foot?: number; // Halbbreite des weichen Flecks am Boden (sonst `RIDE_FOOT`); 0: kein Fleck (schwebt, liegt flach, steht nicht in der Mitte)
   landmark?: true; // hohes Wegzeichen (Lava-Welt, #125): auch über dem Nebel gezeichnet, so sieht man es von weitem
@@ -102,10 +103,15 @@ export const heard = (e: { readonly early?: true }, fx: RideFx | undefined): rea
 
 /** Deckkraft eines durchscheinenden Körpers (`RideBody.sheer`), gleich in 2D und 3D */
 export const SHEER = 0.35;
+/** Deckkraft eines Schleiers (`RideBody.veil`): durchscheinend, aber vor hellem Sand noch zu sehen; gleich in 2D und 3D */
+export const VEIL = 0.6;
 
-/** Einen Körper in 2D zeichnen, durchscheinend mit `sheer` */
+/** Deckkraft eines Körpers in 2D und 3D: ganz, durchscheinend (`sheer`) oder als Schleier (`veil`) */
+export const opacityOf = (r: Pick<RideBody, 'sheer' | 'veil'>) => (r.sheer ? (r.veil ? VEIL : SHEER) : 1);
+
+/** Einen Körper in 2D zeichnen, durchscheinend mit `sheer` (als Schleier mit `veil`) */
 export function drawRide(ctx: CanvasRenderingContext2D, P: Projection, r: RideBody) {
-  ctx.globalAlpha = r.sheer ? SHEER : 1;
+  ctx.globalAlpha = opacityOf(r);
   drawModel(ctx, P, r.parts, r.x + 0.5, r.y + 0.5, r.z, r.dir);
   ctx.globalAlpha = 1;
 }

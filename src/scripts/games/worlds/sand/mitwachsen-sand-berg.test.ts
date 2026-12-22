@@ -1,11 +1,16 @@
-// Rand der Wüstenwelt (#217 Aufgabe 2b „Rand Sandberge“, Plan docs/games/wuestenwelt.md): hohe, runde Sandberge statt
-// des Platzhalters. Geprüft: die Regel am Rand (innerste Reihe zwei über jedem begehbaren Nachbarn), Höhe im Süden 3 bis
-// 4 und im Norden bis 6, runde Formen ohne Stufen, die Figur vorn nie verdeckt (Dünen vor ihr niedrig und
-// durchscheinend), Kontrast 3 : 1 zum begehbaren Sand, kein Weg hinaus (`WALLED`, nichts Fremdes aufgedeckt), die
+// Rand der Wüstenwelt (#217 Aufgabe 2b „Rand Sandberge“, Plan docs/games/wuestenwelt.md; Nachbesserung „heller und
+// runder“): hohe, runde Sandberge statt des Platzhalters. Geprüft: die Regel am Rand (innerste Reihe zwei über jedem
+// begehbaren Nachbarn), Höhe im Süden 3 bis 4 und im Norden bis 6, runde Formen ohne Stufen (ein glatter Hang über
+// alle Felder), die Figur vorn nie verdeckt (Dünen vor ihr niedrig und durchscheinend), helle Sandtöne mit Schatten
+// nach Neigung, Kontrast 3 : 1 zum begehbaren Sand am dunklen Rand am Fuß (Band unten, Saum oben), so wie 2D und 3D ihn
+// zeichnen, die Seiten darüber in Sand, eine flache, durchlaufende Kammlinie, kein Weg hinaus
+// (`WALLED`, nichts Fremdes aufgedeckt), die
 // Antwort beim Dagegenlaufen (Sandrinnsal, leises „schhh“, höchstens alle 1,5 s) und die Sandfahnen auf einigen Gipfeln
 // (wenige Modelle, still bei reduzierter Bewegung). Bis Aufgabe 14 nur mit Schalter (`tryLive('sand')`).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { LEVEL_H, TILE_D } from '../../../../lib/games/front';
+import { litColor, type Normal } from '../../../../lib/games/light';
+import { vertexShade } from '../../../../lib/games/shade';
 import { PAL_PATH, PAL_SAND, type Palette } from '../../../../lib/voxel/textures';
 import { ACTION_GOLD } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
@@ -25,18 +30,27 @@ import { SAND_PACK, reachable, worldOf } from '../../test-worlds';
 import { SANDBERG, placeSand, sandPlan } from './mitwachsen-sand';
 import { bergHeight, standOn } from './mitwachsen-sand-berg';
 import {
-  BANDS,
   FRONT,
+  HANG_MASS,
+  atFoot,
   byPath,
   PLUME,
   duneBoxes,
+  duneSurface,
+  hangAt,
+  hangTone,
+  heightIn,
   inFront,
   needOf,
   plumeBodies,
   plumeFront,
   plumeParts,
   plumePeaks,
+  ridgeLink,
+  ridgeOf,
+  ridgePath,
 } from './mitwachsen-sand-berg-look';
+import { VEIL, opacityOf } from '../../mitwachsen-ride-view';
 import { pack } from '.';
 
 beforeAll(() => tryLive('sand'));
@@ -61,8 +75,15 @@ function bergsOf(w: World, seed: number): [number, number][] {
 }
 /** Felder der Wüste, auf denen man steht */
 const standsIn = (w: World, x: number, y: number) => standOn(w.cell(x, y)) && w.realm(x, y) === 'sand';
-/** Säulen eines Sandbergs (ohne Rippel und Kappe obenauf): Quader, die auf seinem Boden stehen */
-const columns = (boxes: readonly Box[], c: Cell) => boxes.filter((b) => b[2] === c.h);
+/** Das dunkle Band unten am Fuß: ein Quader auf dem Boden, `HANG_MASS.band` hoch, im Ton des Fußes */
+const bandOf = (boxes: readonly Box[], c: Cell) =>
+  boxes.filter(
+    (b) => !b[10] && b[2] === c.h && b[5] === HANG_MASS.band && [C.bergFuss[0], C.bergPfad[0]].includes(b[6] as never),
+  );
+/** Die Säule eines Sandbergs: der Quader unter dem Hang (ohne das Band; alles andere sind glatte Stücke darauf) */
+const columnOf = (boxes: readonly Box[], c: Cell) => boxes.filter((b) => !b[10] && !bandOf([b], c).length);
+/** Die vier Viertel des Hangs: glatte Stücke von einem halben Feld */
+const quartersOf = (boxes: readonly Box[]) => boxes.filter((b) => b[10] && b[3] === 0.5 && b[4] === 0.5);
 
 type Rgb = readonly [number, number, number];
 const rgbOf = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as unknown as Rgb;
@@ -109,6 +130,32 @@ const GOLDS = [ACTION_GOLD, GOLD.top, GOLD.side, GOLD.light];
 const NOT_GOLD = 15;
 const notGold = (hex: string) => Math.min(...GOLDS.map((g) => deltaE(hex, g))) >= NOT_GOLD;
 
+/** So weit liegen zwei Punkte des Hangs ein halbes Feld auseinander höchstens auseinander (Blöcke): keine Kante im Hang */
+const HALF = 0.55;
+
+/**
+ * Stufen im Hang des Sandbergs bei (x, y): zwei Punkte ein halbes Feld auseinander liegen höchstens `HALF` Blöcke
+ * auseinander; neben einer Düne der Wüste hebt die Regel am Rand den Hang an einer Kante (dort bis 1,05 wie zwischen
+ * Feldern)
+ */
+function hangSteps(w: World, x: number, y: number): string[] {
+  const lifted = [-1, 0, 1].some((dy) =>
+    [-1, 0, 1].some((dx) => {
+      const n = w.cell(x + dx, y + dy);
+      return n.deco === 'sandberg' && needOf(w, n, x + dx, y + dy) > SAND.berg.foot;
+    }),
+  );
+  const most = lifted ? 1.05 : HALF;
+  const p = duneSurface(w, x, y);
+  const out: string[] = [];
+  for (let j = 0; j < 3; j++)
+    for (let i = 0; i < 3; i++) {
+      if (i < 2 && Math.abs(p[j * 3 + i]! - p[j * 3 + i + 1]!) > most) out.push(`${x},${y} Hang ${i},${j} quer`);
+      if (j < 2 && Math.abs(p[j * 3 + i]! - p[j * 3 + i + 3]!) > most) out.push(`${x},${y} Hang ${i},${j} längs`);
+    }
+  return out;
+}
+
 describe('Wüstenwelt, Rand: Sandberge in der gebauten Welt', () => {
   it.each(SEEDS)(
     'Seed %i: Regel am Rand: die innerste Reihe liegt im Bild zwei über jedem begehbaren Nachbarn',
@@ -123,7 +170,8 @@ describe('Wüstenwelt, Rand: Sandberge in der gebauten Welt', () => {
         const need = needOf(w, c, x, y);
         if (!need) continue;
         inner++;
-        const low = Math.min(...columns(duneBoxes(w, c, x, y), c).map((b) => b[5]));
+        // der tiefste Punkt des Hangs (darauf liegt nichts tiefer: die Säule reicht knapp unter ihn)
+        const low = Math.min(...duneSurface(w, x, y)) - c.h;
         if (low < need - 1e-9 || need < SAND.berg.foot) bad.push(`${x},${y}: ${low.toFixed(2)} statt ${need}`);
       }
       expect(inner).toBeGreaterThan(200);
@@ -150,7 +198,8 @@ describe('Wüstenwelt, Rand: Sandberge in der gebauten Welt', () => {
       expect(Math.max(...north), `Seed ${seed} Norden`).toBeGreaterThanOrEqual(5.5);
       expect(Math.max(...north), `Seed ${seed} Norden`).toBeLessThanOrEqual(6);
       // keine Stufe: Nachbarn höchstens `step` auseinander (schräg 1,4-mal; gespeichert in Zehnteln), nur die Regel am
-      // Rand hebt einzelne Felder an einer Düne der Wüste um eins; die Viertel eines Felds höchstens einen halben Block
+      // Rand hebt einzelne Felder an einer Düne der Wüste um eins; im Hang liegen zwei Punkte ein halbes Feld
+      // auseinander höchstens `HALF` Blöcke auseinander
       const bad: string[] = [];
       for (const [x, y] of bergsOf(w, seed)) {
         const c = w.cell(x, y);
@@ -168,8 +217,7 @@ describe('Wüstenwelt, Rand: Sandberge in der gebauten Welt', () => {
           const d = Math.abs(n.h + bergHeight(n) - h);
           if (d > most && !(forced && d <= 1.05)) bad.push(`${x},${y} → ${dx},${dy}: ${d.toFixed(2)}`);
         }
-        const tops = columns(duneBoxes(w, c, x, y), c).map((b) => b[5]);
-        if (Math.max(...tops) - Math.min(...tops) > 0.5) bad.push(`${x},${y} Viertel`);
+        bad.push(...hangSteps(w, x, y));
       }
       expect(bad, `Seed ${seed}`).toEqual([]);
     },
@@ -196,6 +244,145 @@ describe('Wüstenwelt, Rand: Sandberge in der gebauten Welt', () => {
     expect(beside).toBeGreaterThan(40);
     const behind = [...plan.values()].filter((c) => c.kind === 'rim' && c.v > Math.max(...pyramid.map((p) => p.v)));
     expect(Math.max(...behind.map((c) => bergHeight(w.cell(...at(c.u, c.v)))))).toBeGreaterThanOrEqual(5.5);
+  });
+});
+
+/** Stetig: die Punkte an der Kante zum Nachbarn rechts und vorn sind dieselben (sonst die Kanten mit Sprung) */
+function seams(w: World, x: number, y: number, s: readonly number[]): string[] {
+  const out: string[] = [];
+  if (w.cell(x + 1, y).deco === 'sandberg' && w.realm(x + 1, y) === 'sand') {
+    const r = duneSurface(w, x + 1, y);
+    for (const j of [0, 1, 2]) if (Math.abs(s[j * 3 + 2]! - r[j * 3]!) > 1e-9) out.push(`${x},${y} rechts`);
+  }
+  if (w.cell(x, y + 1).deco === 'sandberg' && w.realm(x, y + 1) === 'sand') {
+    const f = duneSurface(w, x, y + 1);
+    for (const i of [0, 1, 2]) if (Math.abs(s[6 + i]! - f[i]!) > 1e-9) out.push(`${x},${y} vorn`);
+  }
+  return out;
+}
+
+/** Höhen der vier Ecken oben eines Viertels (hinten links, hinten rechts, vorn links, vorn rechts), wie es gezeichnet wird */
+const quarterTops = (b: Box) => [0, 3, 6, 9].map((k) => b[2] + b[10]!.pts[k + 2]! + b[10]!.h);
+
+describe('Wüstenwelt, Rand: ein glatter Hang statt Stufen', () => {
+  it.each(SEEDS)(
+    'Seed %i: der Hang geht stetig von Feld zu Feld, die Viertel liegen genau auf ihm, die Säule knapp darunter (3D nur am Rand)',
+    (seed) => {
+      const w = sandWorld(seed);
+      const bad: string[] = [];
+      let [open, inner] = [0, 0];
+      for (const [x, y] of bergsOf(w, seed)) {
+        const c = w.cell(x, y);
+        const s = duneSurface(w, x, y);
+        bad.push(...seams(w, x, y, s));
+        const boxes = duneBoxes(w, c, x, y);
+        const column = columnOf(boxes, c);
+        const quarters = quartersOf(boxes);
+        // in 2D unter jedem Feld eine Säule, in 3D nur am Rand des Walls (keine Platten, keine Terrassen); vier Viertel,
+        // darauf nur Kammlinie und Saum (flach); 3D sonst dieselben Quader
+        const rim = [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ].some(([dx, dy]) => w.cell(x + dx!, y + dy!).deco !== 'sandberg' || w.realm(x + dx!, y + dy!) !== 'sand');
+        const foot = atFoot(w, x, y);
+        expect(column, `${x},${y}`).toHaveLength(1);
+        expect(quarters, `${x},${y}`).toHaveLength(4);
+        // am Fuß unten das dunkle Band, die Säule darauf
+        expect(bandOf(boxes, c)).toHaveLength(foot ? 1 : 0);
+        expect(boxes.filter((b) => !b[10])).toHaveLength(foot ? 2 : 1);
+        expect(column[0]![2]).toBeCloseTo(foot ? c.h + HANG_MASS.band : c.h, 9);
+        expect(duneBoxes(w, c, x, y, '3d')).toEqual(rim ? boxes : boxes.filter((b) => b[10]));
+        if (!rim) inner++;
+        const low = Math.min(...s);
+        if (Math.abs(column[0]![2] + column[0]![5] - (low - HANG_MASS.sink)) > 1e-9) bad.push(`${x},${y} Säule`);
+        for (const q of quarters) {
+          const [i, j] = [(q[0] - x) * 2, (q[1] - y) * 2];
+          const want = [s[j * 3 + i]!, s[j * 3 + i + 1]!, s[(j + 1) * 3 + i]!, s[(j + 1) * 3 + i + 1]!];
+          quarterTops(q).forEach((z, k) => {
+            if (Math.abs(z - want[k]!) > 1e-9) bad.push(`${x},${y} Viertel ${i},${j}`);
+          });
+          // am Rand des Hangs reichen die Seiten bis auf die Säule (kein Spalt), innen genügt eine dünne Fläche
+          const free = [
+            [i ? 1 : -1, 0],
+            [0, j ? 1 : -1],
+          ].some(([dx, dy]) => w.cell(x + dx!, y + dy!).deco !== 'sandberg' || w.realm(x + dx!, y + dy!) !== 'sand');
+          if (free) {
+            open++;
+            if (q[2] > low - HANG_MASS.sink + 1e-9) bad.push(`${x},${y} Spalt ${i},${j}`);
+          } else if (q[10]!.h !== 0) bad.push(`${x},${y} innen mit Seiten`);
+        }
+      }
+      expect(open).toBeGreaterThan(300);
+      expect(inner).toBeGreaterThan(500); // in 3D gut die Hälfte der Felder ohne Säule (Füllrate)
+      expect(bad.slice(0, 10), `Seed ${seed}`).toEqual([]);
+    },
+  );
+
+  it('Kammlinien: flach auf dem Hang, quer im Bild auf Kämmen, die weiterlaufen, auch schräg; Stücke treffen sich; nie am Fuß', () => {
+    const w = sandWorld(1);
+    let [ridges, linked, joins] = [0, 0, 0];
+    /** Ecken (Welt x, y, z unten) eines Paars des Bands, so wie es gezeichnet wird */
+    const cornersOf = (b: Box, k: number) =>
+      [0, 3].map((o) => [b[0] + b[10]!.pts[k + o]!, b[1] + b[10]!.pts[k + o + 1]!, b[2] + b[10]!.pts[k + o + 2]!]);
+    const lineOf = (x: number, y: number) => duneBoxes(w, w.cell(x, y), x, y).filter((b) => b[7] === C.kamm);
+    for (const [x, y] of bergsOf(w, 1)) {
+      const lines = lineOf(x, y);
+      expect(lines.length).toBe(ridgeOf(w, x, y) ? 1 : 0);
+      if (!lines.length) continue;
+      ridges++;
+      const [b] = lines;
+      expect(b![3]).toBe(1); // von links nach rechts über das ganze Feld
+      expect(b![4]).toBeLessThanOrEqual(1 + HANG_MASS.ridge); // schmal (schräg höchstens bis in die Ecke)
+      expect(b![10]!.h).toBe(HANG_MASS.crestThin);
+      expect(atFoot(w, x, y)).toBe(false);
+      expect(bergHeight(w.cell(x, y))).toBeGreaterThanOrEqual(HANG_MASS.ridgeFrom);
+      // läuft weiter: ein Nachbar links oder rechts (auch schräg) trägt auch eine
+      expect([-1, 1].some((dx) => [-1, 0, 1].some((dy) => ridgeOf(w, x + dx, y + dy)))).toBe(true);
+      // flach: jede Ecke liegt `crestLift` über dem Hang an ihrer Stelle; die Mitte folgt `ridgePath`
+      const s = duneSurface(w, x, y);
+      const path = ridgePath(w, x, y);
+      path.forEach(([u, v], i) => {
+        for (const [cx, cy, cz] of cornersOf(b!, i * 6)) {
+          const [cu, cv] = [cx! - x, cy! - y];
+          expect(cu).toBeCloseTo(u, 9);
+          expect(cz! - hangAt(w, x, y, cu, cv)).toBeCloseTo(HANG_MASS.crestLift, 9);
+          // im eigenen Feld der Hang dieses Felds
+          if (cv >= 0 && cv <= 1) expect(hangAt(w, x, y, cu, cv)).toBeCloseTo(heightIn(s, cu, cv), 9);
+        }
+        const mid = (cornersOf(b!, i * 6)[0]![1]! + cornersOf(b!, i * 6)[1]![1]!) / 2;
+        expect(mid - y).toBeCloseTo(v, 9);
+      });
+      // Stücke treffen sich: läuft die Linie nach rechts weiter, teilt das letzte Paar mit dem ersten des Nachbarn eine
+      // Ecke (gleiche Stelle, gleiche Höhe)
+      const right = ridgeLink(w, x, y, 1);
+      if (right !== undefined || ridgeLink(w, x, y, -1) !== undefined) linked++;
+      if (right === undefined) continue;
+      expect(ridgeLink(w, x + 1, y + right, -1)).toBe(right ? -right : 0);
+      const [n] = lineOf(x + 1, y + right);
+      const mine = cornersOf(b!, (path.length - 1) * 6);
+      const theirs = cornersOf(n!, 0);
+      const shared = mine.filter((p) => theirs.some((q) => p.every((v, i) => Math.abs(v - q[i]!) < 1e-9)));
+      expect(shared.length, `${x},${y} → ${x + 1},${y + right}`).toBeGreaterThanOrEqual(1);
+      joins++;
+    }
+    expect(ridges).toBeGreaterThan(40);
+    expect(linked / ridges).toBeGreaterThan(0.9); // fast jede Kammlinie hängt an einer anderen
+    expect(joins).toBeGreaterThan(ridges / 3);
+  });
+
+  it('Farbe oben nach Neigung zur Sonne (links oben vorn) und Höhe: Schattenseite dunkler, Kamm etwas heller', () => {
+    const flat = hangTone(3, 3, 3, 3, 3.5);
+    // die Sonne steht hoch (knapp 18° vor dem Lot): Neigung zu ihr hin macht kaum heller, von ihr weg deutlich dunkler
+    expect(hangTone(3.15, 3.15, 3, 3, 3.5)).toBeGreaterThanOrEqual(flat); // fällt nach vorn ab: zur Sonne
+    expect(hangTone(3.4, 3.4, 3, 3, 3.5)).toBeGreaterThan(hangTone(3, 3, 3.4, 3.4, 3.5)); // Sonnen- vor Schattenseite
+    expect(hangTone(3, 3, 3.4, 3.4, 3.5)).toBeLessThan(flat); // steigt nach vorn: Schattenseite
+    expect(hangTone(3, 3.2, 3.2, 3, 3.5)).toBeGreaterThanOrEqual(flat); // fällt nach links ab: zur Sonne (links)
+    expect(hangTone(3.4, 3, 3, 3.4, 3.5)).toBeLessThan(flat); // fällt nach rechts ab: von der Sonne weg
+    expect(hangTone(3, 3, 3, 3, 5.5)).toBeGreaterThan(hangTone(3, 3, 3, 3, 2)); // oben heller als unten
+    expect(hangTone(3, 3, 3, 3, 9)).toBe(C.bergHang.length - 1); // eben und hoch: der hellste Ton
+    expect(hangTone(0, 0, 9, 9, 0)).toBe(0);
   });
 });
 
@@ -243,7 +430,7 @@ describe('Wüstenwelt, Rand: die Figur vorn nie verdeckt', () => {
     },
   );
 
-  it('die Wüste lässt Durchscheinendes über Körpern zu (`crowns`, 2D und 3D), 2D und 3D zeichnen dieselben Quader', async () => {
+  it('die Wüste lässt Durchscheinendes über Körpern zu (`crowns`, 2D und 3D), 2D und 3D zeichnen denselben Hang (3D ohne die Säulen innen)', async () => {
     expect(pack.view!.crowns).toBe(true);
     const w = sandWorld(1);
     const v3 = await pack.view3d!();
@@ -251,10 +438,27 @@ describe('Wüstenwelt, Rand: die Figur vorn nie verdeckt', () => {
     const at = { now: 0, reduced: false, picked: {}, packs: {} };
     for (const [x, y] of bergsOf(w, 1).filter((_, i) => i % 7 === 0)) {
       const c = w.cell(x, y);
-      expect(pack.view!.decos.sandberg!(w, c, x, y, at)).toEqual(v3.decos.sandberg!(w, c, x, y, at));
+      expect(pack.view!.decos.sandberg!(w, c, x, y, at)).toEqual(duneBoxes(w, c, x, y));
+      expect(v3.decos.sandberg!(w, c, x, y, at)).toEqual(duneBoxes(w, c, x, y, '3d'));
+      expect(duneBoxes(w, c, x, y, '3d').filter((b) => b[10])).toEqual(duneBoxes(w, c, x, y).filter((b) => b[10]));
     }
   });
 });
+
+/** Mischung von `hex` mit `to` (Anteil `a`), wie eine halb durchsichtige Fläche darüber */
+const mix = (hex: string, to: string, a: number) =>
+  `#${rgbOf(hex)
+    .map((v, i) => Math.round(v * (1 - a) + rgbOf(to)[i]! * a))
+    .map((v) => v.toString(16).padStart(2, '0'))
+    .join('')}`;
+/**
+ * Wie 2D einen Quader zeichnet (front.ts): oben `box` mit Maler 10 % bis 2 % Weiß (das Hellste zählt), ein glattes Stück
+ * (`ribbon`) 5 % Weiß; die Seiten `box` 14 % bis 30 % Schwarz, `ribbon` 18 % (das Hellste zählt)
+ */
+const drawnTop = (b: Box) => mix(b[7], '#ffffff', b[10] ? 0.05 : 0.1);
+const drawnSide = (b: Box) => mix(b[6], '#000000', b[10] ? 0.18 : 0.14);
+/** Wie 2D den Boden zeichnet (`frontBlock`: oben 5 % Weiß über den Tönen des Blocks) */
+const drawnGround = (tones: readonly string[]) => tones.map((t) => mix(t, '#ffffff', 0.05));
 
 /**
  * Böden, auf denen man ringsum (auch schräg) neben dem Sandberg bei (x, y) steht: in der Wüste und auf Wegen (die
@@ -269,74 +473,181 @@ function groundsBeside(w: World, x: number, y: number): Set<string> {
     }
   return out;
 }
+const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+const walkableAt = (w: World, x: number, y: number) =>
+  standOn(w.cell(x, y)) && (w.realm(x, y) === 'sand' || w.cell(x, y).ground === 'path');
+
+/**
+ * Farben am Fuß des Sandbergs bei (x, y) neben den Böden `grounds`, so wie 2D sie zeichnet: unten das dunkle Band, oben
+ * der Saum, beide 3 : 1 gegen den Boden daneben; die Seiten darüber in Sand (Fehler als Text)
+ */
+function footColours(x: number, y: number, grounds: Set<string>, boxes: readonly Box[], c: Cell): string[] {
+  const out: string[] = [];
+  const dark = grounds.has('path') ? C.bergPfad : C.bergFuss;
+  const lips = boxes.filter((b) => b[10] && b[7] === dark[1]);
+  const band = bandOf(boxes, c);
+  // unten an den Seiten das dunkle Band, vom Boden an
+  if (band.length !== 1 || band[0]![6] !== dark[0]) out.push(`${x},${y} ohne Band`);
+  // was 2D vom dunklen Rand zeichnet: die Seiten des Bands, Saum oben und seine Seiten
+  const drawn = [...band.map(drawnSide), ...lips.map(drawnTop), ...lips.map(drawnSide)];
+  for (const g of grounds) {
+    const pal = drawnGround(g === 'sand' ? SAND_2D : PATH_2D);
+    for (const col of drawn) if (least(col, pal) < 3) out.push(`${col} gegen ${g}`);
+  }
+  // die Seiten darüber (Säule, Viertel) in Sand, kein dunkler Sockel
+  const sand: readonly string[] = [C.bergHang[0], C.berg[0], C.kamm];
+  for (const b of boxes)
+    if (!band.includes(b) && !lips.includes(b) && !sand.includes(b[6])) out.push(`${x},${y} Seite ${b[6]}`);
+  return out;
+}
 
 describe('Wüstenwelt, Rand: Farben', () => {
-  it('der Prüfstein selbst: Gold erkennt er, Kontrast rechnet er wie WCAG', () => {
+  it('der Prüfstein selbst: Gold erkennt er, Kontrast rechnet er wie WCAG, gemischt wird wie in 2D', () => {
     for (const g of ['#e0b23c', '#ffd98a', '#f2d14b', ...GOLDS]) expect(notGold(g), g).toBe(false);
     expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 5);
     expect(SAND_2D).toHaveLength(3);
     expect(PATH_2D).toHaveLength(3);
+    expect(mix('#000000', '#ffffff', 0.5)).toBe('#808080');
+    expect(drawnTop([0, 0, 0, 1, 1, 1, '#000000', '#646464'])).toBe('#747474');
   });
 
-  it('Kontrast mindestens 3 : 1 zwischen jedem Ton des begehbaren Sands und jedem Sandberg (oben und Seite), am Weg auch gegen jeden Ton des Wegs; Sand-Töne, nie rot, nie Gold', () => {
-    const tops = [C.berg[1], C.bergLow, C.bergShade[1], C.rippel];
-    const sides = [C.berg[0], C.bergShade[0]];
-    for (const dark of [...tops, ...sides, ...C.bergPfad]) {
-      expect(notRed(dark), dark).toBe(true);
-      expect(notGold(dark), dark).toBe(true);
-      // Bernstein: Rot vor Grün vor Blau
-      const [r, g, b] = rgbOf(dark);
-      expect(r > g && g > b, dark).toBe(true);
-      expect(least(dark, SAND_2D), `${dark} gegen Sand`).toBeGreaterThanOrEqual(3);
+  it('der Hang in hellen, warmen Sandtönen: etwas tiefer und wärmer als der begehbare Sand, kein Braun, nie rot, nie Gold', () => {
+    const [sand] = SAND_2D;
+    const warmth = (hex: string) => rgbOf(hex)[0] - rgbOf(hex)[2];
+    // die Körnchen des Sandrinnsals in Vanille und hellem Bernstein: Schmuck, nie Gold
+    for (const t of GRAIN_COLORS) expect(notRed(t) && notGold(t), t).toBe(true);
+    for (const t of [...C.bergHang, ...C.berg, C.kamm, ...C.fahne]) {
+      expect(notRed(t), t).toBe(true);
+      expect(notGold(t), t).toBe(true);
+      const [r, g, b] = rgbOf(t);
+      expect(r > g && g > b, t).toBe(true); // Sand: Rot vor Grün vor Blau
     }
-    // am Weg (Sandspur, Ringweg) der dunkle Fuß: 3 : 1 gegen jeden Ton des Wegs
-    for (const dark of C.bergPfad) expect(least(dark, PATH_2D), `${dark} gegen Weg`).toBeGreaterThanOrEqual(3);
-    // Farbe nach Höhe: am Fuß dunkler, der Kamm heller
-    expect(lum(rgbOf(C.bergLow))).toBeLessThan(lum(rgbOf(C.berg[1])));
-    expect(lum(rgbOf(C.rippel))).toBeGreaterThan(lum(rgbOf(C.berg[1])));
-    expect(BANDS.low).toBeLessThan(BANDS.high);
-    // Schattenseite rosiger: mehr Blau als die Sonnenseite
-    expect(rgbOf(C.bergShade[1])[2]).toBeGreaterThan(rgbOf(C.berg[1])[2]);
-    // die Fahne in Ocker, die Körnchen in Vanille und hellem Bernstein: Schmuck, nie Gold
-    for (const c of [...C.fahne, ...GRAIN_COLORS]) {
+    for (const t of [...C.bergHang, ...C.berg]) {
+      expect(lum(rgbOf(t)), `${t} hell, kein Braun`).toBeGreaterThan(0.3);
+      expect(lum(rgbOf(t)), `${t} nicht heller als der Sand`).toBeLessThanOrEqual(lum(rgbOf(sand!)));
+      expect(warmth(t), `${t} wärmer als der Sand`).toBeGreaterThan(warmth(sand!));
+    }
+    // vom Schatten zum Licht immer heller; der Kamm heller als jeder Ton des Hangs, aber nur wenig (kein weißer Strich)
+    C.bergHang.slice(1).forEach((t, i) => expect(lum(rgbOf(t))).toBeGreaterThan(lum(rgbOf(C.bergHang[i]!))));
+    expect(lum(rgbOf(C.kamm))).toBeGreaterThan(lum(rgbOf(C.bergHang.at(-1)!)));
+    expect(contrast(C.kamm, C.bergHang.at(-1)!)).toBeLessThan(1.15);
+  });
+
+  it('der dunkle Rand am Fuß (Band unten, Saum oben) hat 3 : 1 gegen jeden Ton des Sands, am Weg des Wegs, so wie 2D ihn zeichnet', () => {
+    const sand = drawnGround(SAND_2D);
+    const path = drawnGround(PATH_2D);
+    // das Band ist ein Quader (Seiten 14 % bis 30 % Schwarz, das Hellste zählt), der Saum ein glattes Stück (oben 5 % Weiß,
+    // Seiten 18 % Schwarz)
+    const band = (c: string) => [mix(c, '#000000', 0.14)];
+    const lip = (side: string, top: string) => [mix(top, '#ffffff', 0.05), mix(side, '#000000', 0.18)];
+    for (const c of [...band(C.bergFuss[0]), ...lip(...C.bergFuss)])
+      expect(least(c, sand), `${c} gegen Sand`).toBeGreaterThanOrEqual(3);
+    for (const c of [...band(C.bergPfad[0]), ...lip(...C.bergPfad)])
+      expect(least(c, path), `${c} gegen Weg`).toBeGreaterThanOrEqual(3);
+    for (const c of [...C.bergFuss, ...C.bergPfad]) {
       expect(notRed(c), c).toBe(true);
       expect(notGold(c), c).toBe(true);
     }
+    // der helle Hang allein hätte es nicht, auch nicht die Seiten darüber (Sand im Schatten): darum der dunkle Rand
+    expect(least(drawnTop([0, 0, 0, 1, 1, 1, C.berg[0], C.bergHang[0]]), sand)).toBeLessThan(3);
+    expect(least(drawnSide([0, 0, 0, 1, 1, 1, C.bergHang[0], C.berg[1]]), sand)).toBeLessThan(3);
+  });
+
+  it('der dunkle Rand am Fuß hat 3 : 1 auch so, wie 3D ihn zeichnet: Band nach jeder Seite im Licht der Szene, Saum oben', () => {
+    const UP: Normal = [0, 1, 0];
+    // Seiten nach Süden (zur Kamera), Westen (zur Sonne, die hellste), Osten und Norden; je oben und unten an der Seite
+    const SIDES: Normal[] = [
+      [0, 0, 1],
+      [-1, 0, 0],
+      [1, 0, 0],
+      [0, 0, -1],
+    ];
+    const { sideTop, sideBottom, topFront, topBack } = vertexShade();
+    const lit = (ground: readonly string[]) => ground.map((t) => litColor(t, UP));
+    const [sand, path] = [lit(SAND_2D), lit(PATH_2D)];
+    for (const [dark, ground] of [
+      [C.bergFuss, sand],
+      [C.bergPfad, path],
+    ] as const) {
+      const drawn = [
+        ...SIDES.flatMap((n) => [sideTop, sideBottom].map((k) => litColor(dark[0], n, k))),
+        ...[topFront, topBack].map((k) => litColor(dark[1], UP, k)),
+        ...SIDES.map((n) => litColor(dark[0], n, sideTop)), // Seiten des Saums
+      ];
+      for (const c of drawn) expect(least(c, ground), `${c} gegen ${ground.join()}`).toBeGreaterThanOrEqual(3);
+    }
+    // die Rechnung trifft das Bild: Sand oben in 3D wie gemessen (#d5c690 im Mittel über eine Fläche, ±12)
+    const mid = rgbOf(sand[0]!);
+    rgbOf('#d5c690').forEach((v, i) => expect(Math.abs(mid[i]! - v)).toBeLessThanOrEqual(12));
   });
 
   it.each(SEEDS)(
-    'Seed %i: jeder Quader eines Sandbergs hat 3 : 1 gegen jeden Ton des Bodens, auf dem man daneben steht (Sand, Weg)',
+    'Seed %i: am Fuß (neben einem Feld, auf dem man steht) unten ein dunkles Band und oben an jeder Kante zu ihm ein Saum, 3 : 1 gegen den Boden daneben, wie gezeichnet; die Seiten darüber Sand',
     (seed) => {
       const w = sandWorld(seed);
       const bad = new Set<string>();
-      let byWay = 0;
+      let [byWay, feet] = [0, 0];
       for (const [x, y] of bergsOf(w, seed)) {
         const grounds = groundsBeside(w, x, y);
-        if (grounds.has('path')) byWay++;
+        expect(atFoot(w, x, y)).toBe(grounds.size > 0);
         expect(byPath(w, x, y)).toBe(grounds.has('path'));
-        const colors = duneBoxes(w, w.cell(x, y), x, y).flatMap((b) => [b[6], b[7]]);
-        for (const g of grounds) {
-          const pal = g === 'sand' ? SAND_2D : PATH_2D;
-          for (const col of colors) if (least(col, pal) < 3) bad.add(`${col} gegen ${g}`);
-        }
         expect(
           [...grounds].every((g) => g === 'sand' || g === 'path'),
           `${x},${y}: ${[...grounds].join()}`,
         ).toBe(true);
+        if (!grounds.size) continue;
+        feet++;
+        if (grounds.has('path')) byWay++;
+        const c = w.cell(x, y);
+        const boxes = duneBoxes(w, c, x, y);
+        const lips = boxes.filter((b) => b[10] && b[7] === (grounds.has('path') ? C.bergPfad : C.bergFuss)[1]);
+        footColours(x, y, grounds, boxes, c).forEach((b) => bad.add(b));
+        // oben an jeder Kante zu einem Feld, auf dem man steht, ein Saum über die ganze Kante, knapp über dem Hang
+        const s = duneSurface(w, x, y);
+        for (const [dx, dy] of [
+          [0, -1],
+          [0, 1],
+          [-1, 0],
+          [1, 0],
+        ] as const) {
+          if (!walkableAt(w, x + dx, y + dy)) continue;
+          const lip = lips.find((b) =>
+            dx
+              ? near(b[3], HANG_MASS.lip) && near(b[4], 1) && near(b[0], dx < 0 ? x : x + 1 - HANG_MASS.lip)
+              : near(b[4], HANG_MASS.lip) && near(b[3], 1) && near(b[1], dy < 0 ? y : y + 1 - HANG_MASS.lip),
+          );
+          if (!lip) {
+            bad.add(`${x},${y} ohne Saum ${dx},${dy}`);
+            continue;
+          }
+          // die Ecken an der Kante (je Paar die linke oder rechte) liegen `lift` über dem Hang an dieser Kante
+          const edge = dx ? (dx < 0 ? [0, 3, 6] : [2, 5, 8]) : dy < 0 ? [0, 1, 2] : [6, 7, 8];
+          const side = dx < 0 || dy < 0 ? 0 : 3;
+          [0, 6, 12].forEach((k, i) => {
+            const z = lip[2] + lip[10]!.pts[k + side + 2]! + lip[10]!.h;
+            if (Math.abs(z - s[edge[i]!]! - HANG_MASS.lift) > 1e-6)
+              bad.add(`${x},${y} Saum ${dx},${dy} liegt nicht auf`);
+          });
+        }
       }
+      expect(feet, `Seed ${seed}`).toBeGreaterThan(200);
       expect(byWay, `Seed ${seed}`).toBeGreaterThan(10); // die Sandspur entlang (in Seed 1 kurz: 20 Felder)
-      expect([...bad]).toEqual([]);
+      expect([...bad].slice(0, 10)).toEqual([]);
     },
   );
 
-  it('jedes Feld Sandberg ist von oben ganz in den dunklen Tönen; auf der Karte wie oben im Bild', () => {
+  it('von oben hell: der Hang in den Tönen von `bergHang`, nach Neigung und Höhe verschieden; auf der Karte im Ton des Saums', () => {
     const w = sandWorld(1);
-    const tops = new Set<string>();
-    for (const [x, y] of bergsOf(w, 1)) for (const b of duneBoxes(w, w.cell(x, y), x, y)) tops.add(b[7]);
-    for (const t of tops) expect(least(t, SAND_2D), t).toBeGreaterThanOrEqual(3);
-    expect(tops.size).toBeGreaterThanOrEqual(3); // nach Höhe und Seite verschieden, nicht eine Fläche
+    const used = new Map<string, number>();
+    for (const [x, y] of bergsOf(w, 1))
+      for (const q of quartersOf(duneBoxes(w, w.cell(x, y), x, y))) used.set(q[7], (used.get(q[7]) ?? 0) + 1);
+    expect([...used.keys()].every((t) => (C.bergHang as readonly string[]).includes(t))).toBe(true);
+    expect(used.size).toBeGreaterThanOrEqual(5); // nach Neigung und Höhe, nicht eine Fläche
+    // überwiegend hell: höchstens ein Viertel der Flächen im dunkelsten Ton
+    const all = [...used.values()].reduce((a, b) => a + b, 0);
+    expect((used.get(C.bergHang[0]) ?? 0) / all).toBeLessThan(0.25);
     expect(mapColor(SANDBERG)).toBe(SAND_MAP.berg);
-    expect(SAND_MAP.berg).toBe(C.berg[1]);
+    expect(SAND_MAP.berg).toBe(C.bergFuss[1]);
   });
 });
 
@@ -492,10 +803,11 @@ describe('Wüstenwelt, Rand: Sandfahnen auf einigen Gipfeln', () => {
     LAND.h / 2 + 30 * LAND.zoom + ((y - fy) * TILE_D - z * LEVEL_H) * LAND.zoom;
 
   /**
-   * Höchstens so viele Fahnen je Welt: gemessen in den Seeds 1–20 13 bis 16 Gipfel tief im Wall und 1 bis 5 Buckel vorn,
-   * zusammen 15 bis 21 (eine auf gut 75 Feldern Sandberg)
+   * Höchstens so viele Fahnen je Welt: gemessen in den Seeds 1–20 13 bis 16 Gipfel tief im Wall und (seit der
+   * Nachbesserung, auch auf niedrigeren, näheren Buckeln) 2 bis 9 Buckel vorn, zusammen 15 bis 24 (eine auf gut 65
+   * Feldern Sandberg)
    */
-  const PEAKS_MOST = 22;
+  const PEAKS_MOST = 25;
 
   it.each([1, 2, 7, 140])(
     'Seed %i: nur auf einigen Gipfeln tief im Wall (höher als alles ringsum) und Buckeln vorn am Wall, weit auseinander',
@@ -533,23 +845,78 @@ describe('Wüstenwelt, Rand: Sandfahnen auf einigen Gipfeln', () => {
     },
   );
 
-  it('klein: wenige Bänder, knapp zwei Felder lang und höchstens anderthalb Blöcke über dem Gipfel; je Stufe ein Modell', () => {
+  /** Ecken der Schweife einer Stufe (vorn, rechts, oben; je Schweif Paar für Paar links und rechts) */
+  const cornersOf = (stage: number) =>
+    plumeParts(stage).map((p) => {
+      const pts = p[10]!.pts;
+      return Array.from({ length: pts.length / 3 }, (_, i) => [
+        p[0] + pts[i * 3]!,
+        p[1] + pts[i * 3 + 1]!,
+        p[2] + pts[i * 3 + 2]!,
+      ]);
+    });
+
+  it('klein: wenige Schweife, knapp zwei Felder lang und höchstens anderthalb Blöcke über dem Gipfel; je Stufe ein Modell', () => {
     for (let s = 0; s < PLUME.stages; s++) {
-      const parts = plumeParts(s);
-      expect(parts).toHaveLength(PLUME.bands);
-      for (const [f, r, z, l, wd, h] of parts) {
-        expect(Math.min(f, f + l)).toBeGreaterThanOrEqual(-0.5);
-        expect(Math.max(f, f + l)).toBeLessThanOrEqual(1.7);
-        expect(Math.abs(r) + wd).toBeLessThan(0.5);
+      expect(plumeParts(s)).toHaveLength(PLUME.bands);
+      for (const p of plumeParts(s)) {
+        expect(p[10]!.h).toBe(PLUME.thin);
+        expect(p[2] + p[5]).toBeLessThanOrEqual(1.5);
+      }
+      for (const [f, r, z] of cornersOf(s).flat()) {
+        expect(f).toBeGreaterThanOrEqual(-0.5);
+        expect(f).toBeLessThanOrEqual(1.7);
+        expect(Math.abs(r!)).toBeLessThan(0.5);
         expect(z).toBeGreaterThanOrEqual(0);
-        expect(z + h).toBeLessThanOrEqual(1.5);
       }
     }
-    expect(PLUME.bands).toBeGreaterThanOrEqual(6);
-    expect(PLUME.bands).toBeLessThanOrEqual(10);
+    expect(PLUME.bands).toBeGreaterThanOrEqual(2);
+    expect(PLUME.bands).toBeLessThanOrEqual(4);
   });
 
-  it('als Körper halb durchsichtig, nur nah um die Figur, oben auf dem Gipfel; wenige Modelle, nie alle im Gleichschritt, still bei reduzierter Bewegung', () => {
+  it('ein weicher Schweif: glatt, vorn breit, zur Spitze spitz, flach steigend, unten Ocker, darüber hell; zieht in kleinen Schritten, ruhig', () => {
+    for (let s = 0; s < PLUME.stages; s++) {
+      const parts = plumeParts(s);
+      cornersOf(s).forEach((cs, j) => {
+        const widths = Array.from({ length: cs.length / 2 }, (_, i) => cs[i * 2 + 1]![1]! - cs[i * 2]![1]!);
+        widths.slice(1).forEach((wd, i) => expect(wd).toBeLessThan(widths[i]!)); // zur Spitze schmaler …
+        expect(widths.at(-1)).toBeCloseTo(0, 9); // … und spitz
+        expect(widths[0]).toBeGreaterThanOrEqual(0.2); // vorn breit genug, dass man ihn sieht
+        expect(cs.at(-1)![2]! - cs[0]![2]!).toBeGreaterThan(0.4); // steigt
+        expect(cs.at(-1)![0]! - cs[0]![0]!).toBeGreaterThan(1); // weht mit dem Wind
+        expect(parts[j]![6]).toBe(C.fahne[j ? 1 : 0]);
+      });
+    }
+    // von Stufe zu Stufe rückt jede Ecke nur ein kleines Stück (kein Sprung), eine Runde dauert gut 3 s
+    for (let s = 0; s < PLUME.stages; s++) {
+      const [a, b] = [cornersOf(s).flat(), cornersOf((s + 1) % PLUME.stages).flat()];
+      a.forEach((p, i) => expect(Math.hypot(...p.map((v, k) => v - b[i]![k]!))).toBeLessThanOrEqual(0.1));
+    }
+    expect(PLUME.stages * PLUME.stepMs).toBeGreaterThanOrEqual(3000);
+  });
+
+  it('Seed 1, im Querformat vor den Sandbergen im Norden (wo die Bildrate gemessen wird): eine Fahne im Bild', () => {
+    const w = sandWorld(1);
+    const [bx, by] = w.homes.sand.bed;
+    // wie `toRim` in scripts/measure-sand.ts: das freie Feld der Wüste am weitesten im Norden vor den Sandbergen
+    let best: [number, number] | undefined;
+    for (let y = by - 100; y <= by + 100; y++)
+      for (let x = bx - 60; x <= bx + 60; x++) {
+        const c = w.cell(x, y);
+        if (c.solid || c.ground === 'water' || w.realm(x, y) !== 'sand' || w.cell(x, y - 1).deco !== 'sandberg')
+          continue;
+        if (!best || y < best[1] || (y === best[1] && Math.abs(x - bx) < Math.abs(best[0] - bx))) best = [x, y];
+      }
+    const [fx, fy] = best!;
+    const low = Math.min(...plumeParts(0).map((q) => q[2]));
+    const seen = plumeBodies(w, fx, fy, AT).filter((b) => {
+      const row = rowOnScreen(b.y, b.z + low, fy);
+      return Math.abs(b.x + 0.5 - (fx + 0.5)) * 64 * LAND.zoom < LAND.w / 2 - 40 && row > 40 && row < LAND.h / 2;
+    });
+    expect(seen.length, `${fx},${fy}`).toBeGreaterThanOrEqual(1);
+  });
+
+  it('als Körper ein Schleier, nur nah um die Figur, oben auf dem Gipfel; wenige Modelle, nie alle im Gleichschritt, still bei reduzierter Bewegung', () => {
     const w = sandWorld(1);
     const peaks = peaksOf(w, 1);
     const [px, py] = peaks[0]!;
@@ -561,7 +928,9 @@ describe('Wüstenwelt, Rand: Sandfahnen auf einigen Gipfeln', () => {
       const c = w.cell(b.x, b.y);
       expect(b.z).toBeCloseTo(c.h + bergHeight(c) - 0.1, 5);
       expect(b.foot).toBe(0);
-      expect(b.sheer).toBe(true); // halb durchsichtig, ein Schleier wie im Entwurf
+      expect(b.sheer).toBe(true); // durchscheinend, ein Schleier wie im Entwurf …
+      expect(b.veil).toBe(true); // … etwas deckender als eine Dachplatte, so sieht man ihn vor dem hellen Hang
+      expect(opacityOf(b)).toBe(VEIL);
     }
     expect(plumeBodies(w, w.homes.sand.bed[0], w.homes.sand.bed[1] + 200, AT)).toEqual([]); // weit weg keine
     const keys = new Set<string>();

@@ -10,7 +10,7 @@ import type { Fine } from '../../../../lib/games/front';
 import { SAND_COLORS as C } from '../../../../data/games/worlds/sand/mitwachsen-sand';
 import type { Cell, Deco } from '../../mitwachsen-cell';
 import type { Box } from '../../mitwachsen-view';
-import { duneBoxes, type BergWorld } from './mitwachsen-sand-berg-look';
+import { duneBoxes, type BergWorld, type DuneView } from './mitwachsen-sand-berg-look';
 
 const STEIN: Fine = {};
 
@@ -35,8 +35,10 @@ function rockBoxes(c: Cell, x: number, y: number): Box[] {
   ];
 }
 
-const LOOKS: Partial<Record<Deco, (c: Cell, x: number, y: number, world: BergWorld) => readonly Box[]>> = {
-  sandberg: (c, x, y, world) => duneBoxes(world, c, x, y),
+const LOOKS: Partial<
+  Record<Deco, (c: Cell, x: number, y: number, world: BergWorld, view: DuneView) => readonly Box[]>
+> = {
+  sandberg: (c, x, y, world, view) => duneBoxes(world, c, x, y, view),
   pyramide: pyramidBoxes,
   feuerschale: bowlBoxes,
   sandfels: rockBoxes,
@@ -45,7 +47,16 @@ const LOOKS: Partial<Record<Deco, (c: Cell, x: number, y: number, world: BergWor
 /** Die Deko-Arten, die nur die Wüste zeichnet */
 export const SAND_DECOS = Object.keys(LOOKS) as Deco[];
 
-/** Dinge der Wüste je Deko-Art in der Welt `world` (die Sandberge fragen ihre Nachbarn), sonst null */
-export function sandBoxes(world: BergWorld, c: Cell, x: number, y: number): readonly Box[] | null {
-  return (c.deco && LOOKS[c.deco]?.(c, x, y, world)) || null;
+/**
+ * Dinge der Wüste je Deko-Art in der Welt `world` (die Sandberge fragen ihre Nachbarn; in 3D ohne die Säulen innen im
+ * Wall, `DuneView`), sonst null
+ */
+export function sandBoxes(
+  world: BergWorld,
+  c: Cell,
+  x: number,
+  y: number,
+  view: DuneView = '2d',
+): readonly Box[] | null {
+  return (c.deco && LOOKS[c.deco]?.(c, x, y, world, view)) || null;
 }

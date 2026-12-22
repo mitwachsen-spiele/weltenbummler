@@ -65,7 +65,7 @@ import { StoneNotes } from './mitwachsen-story-3d';
 import { stoneBoxes } from './mitwachsen-stone-look';
 import type { LoadedPack } from './mitwachsen-packs';
 import type { Scene } from './mitwachsen-render';
-import { footOf, SHEER, type RideBody } from './mitwachsen-ride-view';
+import { footOf, SHEER, VEIL, type RideBody } from './mitwachsen-ride-view';
 import type { State } from './mitwachsen-state';
 import { WATER_TOP, type Cell, type World } from './mitwachsen-world';
 import { homeAt, openRoof } from './mitwachsen-home';
@@ -102,6 +102,7 @@ import {
   type Contact,
   type Spot,
 } from './mitwachsen-fine-bodies-3d';
+import { DAY_LIGHT } from '../../lib/games/light';
 import { sunSlope } from '../../lib/games/shade';
 import {
   chunkHalos,
@@ -116,7 +117,7 @@ import {
   type ThingTops,
 } from './mitwachsen-fine-chunk-3d';
 
-const SUN_OFFSET = new Vector3(-9, 22, 7); // Sonne von links oben vorn, vom Ziel aus (dreht mit der Kamera)
+const SUN_OFFSET = new Vector3(...DAY_LIGHT.sun); // Sonne von links oben vorn, vom Ziel aus (dreht mit der Kamera)
 const UP = new Vector3(0, 1, 0);
 const NEAR_GATE = 14; // so nah (Felder, waagrecht und senkrecht) an einem Tor lädt die Drehung zur Torfront nach
 const SHADOW_TEXEL = 36 / 2048; // Schattenkamera ±18 Felder auf 2048 Pixeln
@@ -166,7 +167,7 @@ const SKY = new Color('#9fd6f0');
 const NIGHT_SKY = new Color('#141a3a');
 const CLOUD_SKY = new Color('#a9b4bf'); // Himmel bei Wolken und Regen
 const DUSK = new Color(DUSK_SKY); // Himmel der Lichtung in der Dämmerung (Tageslicht 0,4): so dunkel höchstens die Grotte
-const HEMI_SKY = '#cfe9ff'; // Himmelslicht von oben
+const HEMI_SKY = DAY_LIGHT.sky; // Himmelslicht von oben
 
 type Chunk = { meshes: Mesh[]; halos: (HaloAt & { id: string })[]; tops?: ThingTops };
 
@@ -185,7 +186,7 @@ export class World3D {
   private scene = new ThreeScene();
   private camera = new PerspectiveCamera(34, 1, 0.5, 140);
   private sun = new DirectionalLight('#fff0d4', 2.4);
-  private hemi = new HemisphereLight(HEMI_SKY, '#5e7f3c', 1.35);
+  private hemi = new HemisphereLight(HEMI_SKY, DAY_LIGHT.ground, DAY_LIGHT.hemiPower);
   private solid: MeshLambertMaterial;
   private foliage: MeshLambertMaterial;
   // Farbe je Feld (Grotte: türkis, `View3D.water`), sonst blau
@@ -228,6 +229,7 @@ export class World3D {
   private bodyHalos: (HaloAt & { id: string })[] = []; // Leuchten an Modellen (Laterne in der Hand) in diesem Bild
   private heights: ((x: number, y: number) => number | null) | null = null; // Höhen des Stücks im Bau (Boden-Schatten)
   private sheer = new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: SHEER, depthWrite: false }); // Dachplatte über der Figur (`RideBody.sheer`)
+  private veil = new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: VEIL, depthWrite: false }); // Schleier (`RideBody.veil`): Sandfahnen der Wüste
   private dark = new MeshLambertMaterial({ color: GAME_COLORS.silhouette }); // verlorene Tiere auf den Tafeln
   private lava!: MeshLambertMaterial; // Lava der Torhäuser (Atlas-Kachel `lava`), leuchtet auch nachts
   private glut = new GlutTexture(); // Block-Lava des Geländes: Bild je Takt, Ring und Atemzug (mitwachsen-glut-3d.ts)
@@ -309,8 +311,8 @@ export class World3D {
     // nicht geschlossen (verdeckte Flächen fehlen), aus den Rückseiten allein (Standard von Three.js) waren die Schatten
     // von Bäumen, Ballon und Gondel hohl oder gestreift
     for (const m of [this.entity, this.sheer, this.dark, this.fineSolid, this.fineCanopy, this.gateSolid, this.canopy])
-      m.shadowSide = DoubleSide;
-    for (const m of [this.entity, this.sheer, this.notes.material])
+      m.shadowSide = DoubleSide; // ohne den Schleier (`veil`): Er wirft nie einen Schatten (`dress`)
+    for (const m of [this.entity, this.sheer, this.veil, this.notes.material])
       composeShader(m, this.fogUniforms, this.skins, { fine: true });
     this.platforms = new Platforms3D(this.gateSolid, this.bright, () => {
       const m = new MeshBasicMaterial({ map: tex, vertexColors: true });
@@ -380,6 +382,7 @@ export class World3D {
     this.airShade.dispose();
     for (const m of [this.solid, this.foliage, this.water, this.lava, this.canopy, this.entity, this.sheer, this.dark])
       m.dispose();
+    this.veil.dispose();
     this.fineSolid.dispose();
     this.fineCanopy.dispose();
     this.glutMat.dispose();
@@ -501,12 +504,12 @@ export class World3D {
     // Licht der Richtung: Farbe und Helligkeit der Sonne, je näher am Tor, desto mehr
     const light = moodLight(sc.mood.id);
     const m = light ? sc.mood.strength : 0;
-    this.sun.color.set('#ffffff').lerp(new Color(light?.color ?? '#ffffff'), m * 0.2);
+    this.sun.color.set(DAY_LIGHT.sunColor).lerp(new Color(light?.color ?? '#ffffff'), m * 0.2);
     this.hemi.color.set(HEMI_SKY).lerp(new Color(light?.color ?? HEMI_SKY), m * 0.1);
     const bright = 1 + ((light?.bright ?? 1) - 1) * m * 0.4;
     // Wolken dämpfen die Sonne; in der Grotte nie dunkler als die Dämmerung der Lichtung (mitwachsen-dusk.ts)
-    this.sun.intensity = 2.4 * sunLevel(sc.realm, sc.night, bright) * (1 - 0.5 * cloud);
-    this.hemi.intensity = 1.35 * (1 - sc.night * 0.6) * (1 - 0.15 * cloud);
+    this.sun.intensity = DAY_LIGHT.sunPower * sunLevel(sc.realm, sc.night, bright) * (1 - 0.5 * cloud);
+    this.hemi.intensity = DAY_LIGHT.hemiPower * (1 - sc.night * 0.6) * (1 - 0.15 * cloud);
     // Luft einer Welt aus dem 3D-Teil ihres Pakets (Grotte: lila Höhlenhimmel, Nebel-Maske), weich ein- und ausgeblendet
     const air = this.views.air(sc.realm);
     if (air) this.air = air;
@@ -888,10 +891,13 @@ export class World3D {
     return m;
   }
 
-  /** Material eines Fahrzeugkörpers; hoch in der Luft wirft er keinen echten Schatten (gemalt, #210 J2) */
+  /**
+   * Material eines Fahrzeugkörpers; hoch in der Luft wirft er keinen echten Schatten (gemalt, #210 J2), ein Schleier
+   * (`veil`, die Sandfahnen der Wüste) nie: Sein Schatten läge wie Stäbe auf dem Hang
+   */
   private dress(m: Mesh, r: RideBody, casts: boolean) {
-    m.material = r.sheer ? this.sheer : this.entity;
-    m.castShadow = casts;
+    m.material = r.sheer ? (r.veil ? this.veil : this.sheer) : this.entity;
+    m.castShadow = casts && !r.veil;
   }
 
   /**
