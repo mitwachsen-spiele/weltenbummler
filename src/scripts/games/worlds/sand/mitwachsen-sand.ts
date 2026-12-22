@@ -28,6 +28,7 @@ import { stegOf, straightCentre } from '../../mitwachsen-behind';
 import { bergHeights } from './mitwachsen-sand-berg';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 import { spawnsOf } from './mitwachsen-sand-tiere';
+import { placeRutsche, slideSpots } from './mitwachsen-sand-rutsche-place';
 
 const [CX, CY] = SAND.centre;
 const { rx, ry } = SAND.shape;
@@ -69,7 +70,8 @@ export type PlanKind =
  * frei (Zuhause, Halte der Dattelbahn, Rutsche, Weg zur Tür, Klangstein); `door`: Feld der Türnische; `note` (Aufgabe 5):
  * Ton eines Klangkrugs, welcher Halt, auf Dünen der Kamm der singenden Düne (1) und der Gipfel der großen Düne (2), auf
  * der Pyramide die Tür hinter der Türnische (1); `halt`: hier liegt ein Halt der Dattelbahn (begehbar, Platzhalter bis
- * Aufgabe 8; 0 Oase, 1 Rutsche, 2 Vorplatz)
+ * Aufgabe 8; 0 Oase, 1 Rutsche, 2 Vorplatz); `stair` (Aufgabe 6): eine Platte der Treppe aus Sandstein auf der Rückseite
+ * der großen Düne (begehbar, `duenenstufe`)
  */
 export type PlanCell = {
   u: number;
@@ -81,6 +83,7 @@ export type PlanCell = {
   door?: true;
   note?: number;
   halt?: number;
+  stair?: true;
 };
 
 /** `note` auf einer Düne: der Kamm der singenden Düne, der Gipfel der großen Düne; auf der Pyramide: die Tür */
@@ -130,6 +133,22 @@ export function duneAt(u: number, v: number): boolean {
 }
 
 /**
+ * So viele Stufen liegt [quer, nach Norden] über dem Sand der Dünen (eine Stufe): auf der großen Düne je Ring eine mehr
+ * (`SAND.hill.tiers`, Aufgabe 6: ein runder Hügel für die Rutsche), sonst keine
+ */
+export function hillAt(u: number, v: number): number {
+  const big = SAND.dunes[0];
+  const r = Math.hypot((u - big.at[0]) / big.rx, (v - big.at[1]) / big.ry);
+  return SAND.hill.tiers.filter((t) => r < t).length;
+}
+
+/** Liegt [quer, nach Norden] auf der Treppe aus Sandsteinplatten an der Rückseite der großen Düne (Aufgabe 6)? */
+export function stairAt(u: number, v: number): boolean {
+  const { from, to } = SAND.hill.stair;
+  return segDist(u, v, from, to) < 0.5;
+}
+
+/**
  * Welche Düne an [quer, nach Norden] antwortet (Aufgabe 5): der Kamm der singenden Düne summt, auf dem Gipfel der großen
  * Düne (innen in ihrer Ellipse, `SAND.orte.gipfel`) zieht eine Glitzerspur zur Pyramide; sonst keine eigene Note
  */
@@ -167,15 +186,6 @@ const pad = (at: Spot, r: number): Spot[] =>
     at[1] - r + Math.floor(i / (2 * r + 1)),
   ]);
 
-/** Felder der Linie von `a` bis `b` (je Reihe das nächste Feld) */
-function line(a: Spot, b: Spot): Spot[] {
-  const n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
-  return Array.from({ length: n + 1 }, (_, i): Spot => [
-    Math.round(a[0] + ((b[0] - a[0]) * i) / (n || 1)),
-    Math.round(a[1] + ((b[1] - a[1]) * i) / (n || 1)),
-  ]);
-}
-
 /** Feld des Grundrisses vor den Dingen: Rand, Pyramide, Wasser, Vorplatz, Weg, Düne oder Sand */
 function baseCell(u: number, v: number): PlanCell {
   const { floor } = SAND;
@@ -187,8 +197,15 @@ function baseCell(u: number, v: number): PlanCell {
   if (inBlock(SAND.forecourt, u, v)) return { ...at, kind: 'plaza', h: floor };
   if (pathAt(u, v)) return { ...at, kind: 'path', h: floor };
   if (duneAt(u, v)) {
-    const note = duneNote(u, v);
-    return { ...at, kind: 'dune', h: floor + 1, ...(note !== undefined && { note }) };
+    // die Treppe auf der Rückseite der großen Düne (Aufgabe 6) ist eine Treppe, kein Gipfel
+    const note = stairAt(u, v) ? undefined : duneNote(u, v);
+    return {
+      ...at,
+      kind: 'dune',
+      h: floor + 1 + hillAt(u, v),
+      ...(note !== undefined && { note }),
+      ...(stairAt(u, v) && { stair: true as const }),
+    };
   }
   return { ...at, kind: 'floor', h: floor };
 }
@@ -227,7 +244,7 @@ export function sandPlan(): ReadonlyMap<string, PlanCell> {
   };
   for (const c of out.values()) if (Math.hypot(c.u - SAND.bed[0], c.v - SAND.bed[1]) <= SAND.home) keep([c.u, c.v]);
   for (const s of Object.values(SAND.stops)) pad(s, SAND.stopPad).forEach(keep);
-  line(SAND.slide.from, SAND.slide.to).forEach(keep);
+  keepSlide(keep);
   const { forecourt, bowls } = SAND;
   for (let v = forecourt.y0; v <= forecourt.y1; v++) for (let u = bowls.walk.x0; u <= bowls.walk.x1; u++) keep([u, v]);
   keep(SAND.gateStone);
@@ -246,6 +263,11 @@ export function sandPlan(): ReadonlyMap<string, PlanCell> {
   }
   plan = out;
   return out;
+}
+
+/** Die Dünenrutsche (Aufgabe 6) bleibt frei: die Felder ihrer Linie und ihre Nachbarn (der Bogen schwingt neben die Linie) */
+function keepSlide(keep: (p: Spot) => void) {
+  for (const [u, v] of slideSpots()) for (const [du, dv] of [[0, 0], ...AROUND] as const) keep([u + du, v + dv]);
 }
 
 /** Orte, die antworten (Aufgabe 5): Klangkrüge, Sandburg, Kakteengarten, Erdmännchenbau, Halte der Dattelbahn, Tür */
@@ -341,8 +363,11 @@ function kindCell(c: PlanCell): Cell {
       return { ...base(c.h), deco: 'gartenkaktus', solid: true };
     case 'burrow':
       return { ...base(c.h), deco: 'erdbau', solid: true };
-    default:
-      return c.note === undefined ? base(c.h) : { ...base(c.h), note: c.note }; // Sand und Dünen (Kamm, Gipfel)
+    default: {
+      // Sand und Dünen (Kamm, Gipfel); die Treppe aus Sandsteinplatten auf der großen Düne (Aufgabe 6)
+      const cell: Cell = c.stair ? { ...base(c.h), deco: 'duenenstufe' } : base(c.h);
+      return c.note === undefined ? cell : { ...cell, note: c.note };
+    }
   }
 }
 
@@ -371,6 +396,7 @@ export function buildSand(
     put(at(c.u, c.v), cellOf(c));
     planAt.set(key(...at(c.u, c.v)), [c.u, c.v]);
   }
+  placeRutsche(at, map, put); // die Dünenrutsche (Aufgabe 6): Startplatz, Rinne und Sandkissen unter ihrem Bogen
   const onSteg = steg(gang, place, passage, map, put);
   // Gang ab seiner Mitte gehört zur Wüste (dort wechselt die Tieranzeige), wie beim Wald
   for (let t = gang.depth + 1 + Math.floor((gang.end - gang.depth) / 2); t <= gang.end; t++)

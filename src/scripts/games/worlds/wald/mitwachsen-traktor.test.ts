@@ -176,6 +176,7 @@ describe('Traktor: Eintrag', () => {
       'traktor',
       'seilzug', // der Korbrand des Seilzugs (#161 Aufgabe B3)
       'baumrutsche', // die Moosmatte der Baumrutsche (#168 Aufgabe C4)
+      'duenenrutsche', // die Palmblatt-Schale der Dünenrutsche der Wüstenwelt (#217 Aufgabe 6)
     ]);
     expect(vehiclesOf([WALD_PACK]).map((v) => v.spec.id)).toEqual(['traktor', 'krone', 'baumrutsche', 'seilzug']);
     expect(pack.sights!.map((x) => x.id)).toContain('halt:traktor');

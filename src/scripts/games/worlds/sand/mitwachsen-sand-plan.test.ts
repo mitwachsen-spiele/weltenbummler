@@ -18,6 +18,7 @@ import {
   type Spot,
 } from '../../../../data/games/worlds/sand/mitwachsen-sand';
 import { bowlSpots, doorSpots, duneAt, inShape, sandPlan, walkable, type PlanCell } from './mitwachsen-sand';
+import { slideSpots } from './mitwachsen-sand-rutsche-place';
 
 const key = (u: number, v: number) => `${u},${v}`;
 const plan = sandPlan();
@@ -118,15 +119,20 @@ describe('Wüstenwelt, Grundriss: Platz, Größe und Wege', () => {
     expect(bad).toEqual([]);
   });
 
-  it('Stufen höchstens eins: Dünen eine Stufe über dem Sand, das Wasserloch eine darunter', () => {
+  it('Stufen höchstens eins: Dünen eine Stufe über dem Sand (die große Düne ein runder Hügel bis drei), das Wasserloch eine darunter', () => {
     const heights = new Set(cells.filter(walkable).map((c) => c.h));
-    expect([...heights].sort()).toEqual([SAND.floor, SAND.floor + 1]);
+    expect([...heights].sort()).toEqual([SAND.floor, SAND.floor + 1, SAND.floor + 2, SAND.floor + 3]);
     for (const c of cells.filter(walkable))
       for (const [du, dv] of FOUR) {
         const n = at(c.u + du, c.v + dv);
         if (walkable(n)) expect(Math.abs(n.h - c.h), `${c.u},${c.v}`).toBeLessThanOrEqual(1);
       }
-    expect(cells.filter((c) => c.kind === 'dune').every((c) => c.h === SAND.floor + 1)).toBe(true);
+    // nur die große Düne ist höher (Aufgabe 6: der Hügel der Dünenrutsche), je Ring eine Stufe, der Gipfel oben
+    const big = SAND.dunes[0];
+    const onBig = (c: PlanCell) => Math.hypot((c.u - big.at[0]) / big.rx, (c.v - big.at[1]) / big.ry) < 1;
+    expect(cells.filter((c) => c.kind === 'dune' && !onBig(c)).every((c) => c.h === SAND.floor + 1)).toBe(true);
+    expect(at(...big.at)?.h).toBe(SAND.floor + 3);
+    expect(cells.filter((c) => c.kind === 'dune' && c.h === SAND.floor + 3).length).toBeGreaterThanOrEqual(12);
     expect(cells.filter((c) => c.kind === 'water').every((c) => c.h === 0)).toBe(true);
   });
 
@@ -225,10 +231,24 @@ describe('Wüstenwelt, Grundriss: Oase, Ringweg, Dünen und Orte', () => {
     expect(dunes.length).toBeGreaterThan(100);
     expect(dunes.every((c) => duneAt(c.u, c.v))).toBe(true);
     expect(at(...SAND.dunes[0].at)?.kind).toBe('dune'); // die große Düne
-    // die Rutsche: Startbrett oben auf der großen Düne, das Ende im Sand, die Linie frei
+    // die Rutsche: Startplatz oben auf dem Gipfel der großen Düne, das Ende im Sand, die Linie und ihre Nachbarn frei
     expect(at(...SAND.slide.from)?.kind).toBe('dune');
+    expect(at(...SAND.slide.from)?.h).toBe(SAND.floor + 3);
     expect(at(...SAND.slide.to)?.kind).toBe('floor');
-    expect(at(...SAND.slide.to)?.keep).toBe(true);
+    for (const [u, v] of slideSpots()) {
+      expect(at(u, v)?.stair, `${u},${v}`).toBeUndefined();
+      for (const [du, dv] of [[0, 0], ...EIGHT]) {
+        const c = at(u + du, v + dv);
+        expect(c?.keep && (c.kind === 'dune' || c.kind === 'floor'), `${u + du},${v + dv}`).toBe(true);
+      }
+    }
+    // die Treppe aus Sandsteinplatten führt auf der Rückseite gerade hinauf bis neben den Startplatz, je Stufe eins
+    const stair = cells.filter((c) => c.stair).sort((p, q) => p.v - q.v);
+    expect(stair.length).toBe(6);
+    expect(stair.every((c) => c.kind === 'dune' && c.note === undefined)).toBe(true);
+    expect(stair.at(-1)!.h).toBe(SAND.floor + 1);
+    expect(stair[0]!.h).toBe(SAND.floor + 3);
+    expect(Math.hypot(stair[0]!.u - SAND.slide.from[0], stair[0]!.v - SAND.slide.from[1])).toBe(1);
   });
 
   it('die drei Halte der Dattelbahn (Oase, Rutsche, Vorplatz): je 3 × 3 eben und frei', () => {

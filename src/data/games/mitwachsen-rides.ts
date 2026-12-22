@@ -41,7 +41,8 @@ export type RideId =
   | 'krone' // Eichelgondel, die Rundfahrt der Wald-Welt (#147 Aufgabe 6): von der Station am Riesenbaum über die Wipfel
   | 'traktor' // Traktor mit Anhänger, das Pendel der Wald-Welt zur Lichtung (#147 Aufgabe 7)
   | 'seilzug' // Seilzug der Wald-Welt (#161 Aufgabe B3): ein Korb am Seil am Stamm hinauf auf die flache Krone und zurück
-  | 'baumrutsche'; // Baumrutsche der Wald-Welt (#168 Aufgabe C4): nur bergab vom Rand der Krone auf den Boden
+  | 'baumrutsche' // Baumrutsche der Wald-Welt (#168 Aufgabe C4): nur bergab vom Rand der Krone auf den Boden
+  | 'duenenrutsche'; // Dünenrutsche der Wüstenwelt (#217 Aufgabe 6): nur bergab vom Gipfel der großen Düne in den Sand
 
 /**
  * Vorladen am Halt (`RIDE_PRELOAD`, Konzept „Reisewege“): Steht die Figur höchstens so viele Felder (Schachbrett) vor
@@ -456,6 +457,23 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     pace: 0.5,
     signal: [880, 659.25, 440],
     color: '#a77d4f',
+    slide: true,
+    perch: true,
+  },
+  // Dünenrutsche der Wüstenwelt (#217 Aufgabe 6, Plan docs/games/wuestenwelt.md, Entwurf Teil C „Rutsche“): eine runde
+  // Palmblatt-Schale gleitet vom Gipfel der großen Düne in zwei weiten Bögen durch eine geriffelte Sandrinne ohne
+  // Mittellinie hinab ins Sandkissen. Wie die Baumrutsche: `pace` 0,5, gemessen längs der Rinne samt Höhe
+  // (`RideRoute.seen`), sanft an- und auslaufen, keine feste Dauer (`ticks` 5 bis 60 halten nur Ausreißer); Glitzi sitzt
+  // neben dem Kind in der Schale (`perch`). Signal G5 → D5 → C5 (abwärts wie die anderen Rutschen, eigene Töne, kein Ruf
+  // eines Tiers);
+  // gespielt wird davon nur ein weiches Gleiten G5 hinab zu C5 beim Losrutschen
+  {
+    id: 'duenenrutsche',
+    gate: 'sand',
+    ticks: [5, 60],
+    pace: 0.5,
+    signal: [783.99, 587.33, 523.25],
+    color: '#6aae4c',
     slide: true,
     perch: true,
   },

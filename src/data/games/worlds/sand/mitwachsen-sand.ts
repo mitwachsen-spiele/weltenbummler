@@ -133,10 +133,26 @@ export const SAND = {
   stops: { oase: [9, -82] as Spot, rutsche: [21, -72] as Spot, vorplatz: [-4, -36] as Spot },
   stopPad: 1,
   /**
-   * Platz der Dünenrutsche (Aufgabe 6): vom Startbrett oben auf der großen Düne (`from`) hinunter bis zum Kissen im
-   * Sand (`to`) bleibt jedes Feld der Linie frei
+   * Die Dünenrutsche (Aufgabe 6, Entwurf Teil C „Rutsche“, Skizze 6): vom Startplatz mit der Palmblatt-Schale mitten auf
+   * dem Gipfel der großen Düne (`from`) in zwei weiten Bögen über die Wegpunkte `via` hinab bis ins Sandkissen im Sand
+   * (`to`), nur bergab, mindestens 3 Felder Halbmesser. Im Grundriss bleiben die Felder der Linie und ihre Nachbarn
+   * frei (`keep`); die Felder unter dem Bogen setzt der Bau (worlds/sand/mitwachsen-sand-rutsche-place.ts)
    */
-  slide: { from: [25, -63] as Spot, to: [23, -69] as Spot },
+  slide: {
+    from: [25, -57] as Spot,
+    via: [
+      [25, -60],
+      [23, -66],
+    ] as readonly Spot[],
+    to: [23, -69] as Spot,
+  },
+  /**
+   * Die große Düne ist ein runder Hügel (Aufgabe 6, damit die Rutsche hinabgleitet): je Ring eine Stufe höher, innen
+   * (Halbmesser ihrer Ellipse unter `tiers[0]`) zwei, auf dem Gipfel (unter `tiers[1]`) drei Stufen über dem Sand.
+   * Stufen höchstens eins, rundum begehbar. Auf der Rückseite führt eine Treppe aus Sandsteinplatten (`stair`, begehbar,
+   * `duenenstufe`) gerade hinauf bis an den Startplatz
+   */
+  hill: { tiers: [0.72, 0.42] as const, stair: { from: [25, -51] as Spot, to: [25, -56] as Spot } },
   /**
    * Die Orte der Wüste (Entwurf B, Plan von oben, und C, Lieblingsorte der Arten): Kreise um `at` mit Halbmesser `r`.
    * Das erste Tier jeder Art wohnt später an seinem (Aufgabe 4): Kamel am Wasserloch, Fennek auf dem Spurenfeld,
