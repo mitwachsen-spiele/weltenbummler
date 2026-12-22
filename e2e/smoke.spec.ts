@@ -11050,6 +11050,160 @@ test(
   },
 );
 
+// Schleife mit Halten (#217 Aufgabe 7, Konzept W7): Bis die Dattelbahn der Wüste kommt (Aufgabe 8), fährt die neue Fahrart
+// nur in der Probe: `?entwickler=eis&halte=raupe` gibt der Schneeraupe zwei weitere Halte bei einem und zwei Dritteln
+// ihrer Runde (worlds/fahrt/mitwachsen-ride-probe.ts), fester Seed 3, @3d. Am ersten Halt einsteigen, Bild für Bild wie
+// auf einem Tablet (60 Bilder je s, `smoothFrames`): sanft in den Halt bei einem Drittel, dort steht sie, sanft wieder an,
+// sanft in den Halt bei zwei Dritteln; nie zurück, kein Ruck, kein Stillstand außer an den Halten. Dort das Fahrzeug
+// antippen (echter Druck): Die Figur steigt am Halt aus, die Raupe bleibt dort stehen. Dort wieder einsteigen: Sie fährt
+// sanft an, über das Ende der Runde hinaus. Gespeichert wird nichts
+test(
+  'Spiel: Schleife mit Halten (Probe an der Schneeraupe): sanft an jedem Halt, am Halt aussteigen und wieder einsteigen, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Cell = { stop?: string; ride?: string; solid?: boolean; deco?: string | null };
+    type Ride = { id: string; pos: number; phase: string; halt?: number; wrap?: true; stay?: { at: number } };
+    type Game = {
+      world: { seed: number; cell(x: number, y: number): Cell };
+      state: {
+        player: { x: number; y: number; dir: string };
+        animals: unknown[];
+        ride?: Ride;
+        stand?: Record<string, number>;
+      };
+      rides: { id: string; key: string; x: number; y: number; z: number; seat?: true }[];
+      apply(cmd: { type: 'move'; dir: string; fresh?: boolean; tap?: true; ride?: string }): void;
+      project(x: number, y: number, z: number): [number, number];
+      r3d: unknown;
+    };
+    await page.addInitScript(() => {
+      const real = crypto.getRandomValues.bind(crypto);
+      const fixed = (a: ArrayBufferView<ArrayBuffer>) =>
+        a instanceof Uint32Array && a.length === 1 ? a.fill(3) : real(a);
+      Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
+    });
+    const game = await openGame(page, { clock: true, dev: 'eis&halte=raupe' });
+    const webgl = await expectView(page);
+    expect(await game.evaluate((node) => (node as unknown as Game).world.seed)).toBe(3);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 5);
+    await render(page, 2);
+    const cat = () =>
+      game.evaluate((node) => {
+        const b = (node as unknown as Game).rides.find((r) => r.id === 'ride:raupe');
+        return b ? { x: Math.round(b.x), y: Math.round(b.y), key: b.key, seat: !!b.seat } : null;
+      });
+    // neben die Raupe am ersten Halt stellen, ohne Tiere
+    const besideCat = () =>
+      game.evaluate((node) => {
+        const el = node as unknown as Game;
+        const b = el.rides.find((r) => r.id === 'ride:raupe')!;
+        const [x, y] = [Math.round(b.x), Math.round(b.y)];
+        const dirs: [string, number, number][] = [
+          ['e', 1, 0],
+          ['w', -1, 0],
+          ['s', 0, 1],
+          ['n', 0, -1],
+        ];
+        const found = dirs.find(([, ax, ay]) => {
+          const c = el.world.cell(x - ax, y - ay);
+          return !c.solid && !c.ride && !c.deco;
+        });
+        if (!found) return null;
+        const [dir, dx, dy] = found;
+        el.state = { ...el.state, animals: [], player: { x: x - dx, y: y - dy, dir } };
+        return { x, y, dir };
+      });
+    const home = await besideCat();
+    expect(home).not.toBeNull();
+    // die Fahr-Engine lädt nach (bis dahin schläft sie, `dozing`): dann lockt ihr goldener Tritt
+    await expect
+      .poll(async () => {
+        await ticks(page, 1);
+        await render(page);
+        return await cat();
+      })
+      .toMatchObject({ x: home!.x, y: home!.y, seat: false, key: expect.stringMatching(/:.10$/) });
+    await game.evaluate((node, dir) => (node as unknown as Game).apply({ type: 'move', dir, fresh: true }), home!.dir);
+    const boarded = await game.evaluate((node) => (node as unknown as Game).state.ride ?? null);
+    expect(boarded).toMatchObject({ id: 'raupe', halt: 0, pos: 0 });
+    // Bild für Bild bis zum Halt bei zwei Dritteln (an ihm beginnt sie zu stehen)
+    await drawEvery(page, 10);
+    const frames = await smoothFrames(page, 'ride:raupe', 60 * 90, 2);
+    const run = frames.filter((f) => f.phase === 'go');
+    const d = run.slice(1).map((f, i) => Math.hypot(f.x - run[i]!.x, f.y - run[i]!.y));
+    const from = d.findIndex((x) => x > 1e-6);
+    let [still, jerk, back, slow] = [0, 0, 0, 0];
+    const sorted = d.filter((x) => x > 1e-6).sort((a, b) => a - b);
+    const usual = sorted[Math.floor(sorted.length / 2)] ?? 0;
+    let [standing, slowRun] = [0, 0];
+    for (let i = from; i < d.length; i++) {
+      const stay = run[i]!.stay || run[i + 1]!.stay;
+      standing = d[i]! < 1e-6 && !stay ? standing + 1 : 0;
+      still = Math.max(still, standing);
+      if (i > from + 1) jerk = Math.max(jerk, Math.abs(d[i]! - d[i - 1]!));
+      back = Math.max(back, (run[i]!.pos ?? 0) - (run[i + 1]!.pos ?? 0));
+      // langsamer als halb so schnell vor dem Halt (die Einfahrt), gezählt bis zum ersten Bild am Halt
+      slowRun = !stay && d[i]! < usual / 2 ? slowRun + 1 : stay ? slowRun : 0;
+      if (run[i + 1]!.stay && !run[i]!.stay) [slow, slowRun] = [Math.max(slow, slowRun), 0];
+    }
+    const stays = run.filter((f, i) => f.stay && !run[i - 1]?.stay).length;
+    expect(stays).toBe(2); // am Halt bei einem Drittel gestanden, am Halt bei zwei Dritteln angekommen
+    expect(run.filter((f) => f.stay).length).toBeGreaterThan(150); // stand dort gut 3 s (60 Bilder je s)
+    expect(back).toBeLessThanOrEqual(0); // nie zurück
+    expect(still).toBeLessThanOrEqual(2); // kein Stillstand außer an den Halten
+    expect(jerk).toBeLessThan(0.022); // kein Ruck, auch nicht in den Halt hinein und wieder hinaus (`MAX_JERK` im Guard)
+    expect(slow).toBeGreaterThan(5); // sanft hinein
+    expect(slow).toBeLessThanOrEqual(180); // höchstens 3 s langsamer als halb so schnell (`MAX_ARRIVE` im Guard)
+    expect(frames.some((f) => f.swap)).toBe(false);
+    // am Halt: das Bild holt auf, dann die Raupe antippen (ein echter Druck auf die Stelle, an der sie gezeichnet ist)
+    await drawEvery(page, 1);
+    await render(page, 6);
+    const stop = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const b = el.rides.find((r) => r.id === 'ride:raupe')!;
+      return { at: el.project(b.x + 0.5, b.y + 0.5, b.z + 0.4), x: Math.round(b.x), y: Math.round(b.y) };
+    });
+    expect(await game.evaluate((node) => !!(node as unknown as Game).state.ride?.stay)).toBe(true);
+    await page.locator('canvas.mw-canvas').click({ position: { x: stop.at[0], y: stop.at[1] } });
+    const off = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      return { ride: el.state.ride?.id ?? null, x, y, on: el.world.cell(x, y).ride ?? null, stand: el.state.stand };
+    });
+    expect(off.ride).toBeNull();
+    expect(off.on).toBeNull(); // neben der Runde
+    expect(Math.max(Math.abs(off.x - stop.x), Math.abs(off.y - stop.y))).toBeLessThanOrEqual(2);
+    expect(off.stand?.raupe).toBeGreaterThan(0);
+    await ticks(page, 3);
+    await render(page, 2);
+    expect(await cat()).toMatchObject({ x: stop.x, y: stop.y, seat: false }); // sie bleibt am Halt stehen
+    // dort wieder einsteigen: einmal herum, über das Ende der Runde, sanft an
+    await game.evaluate((node) =>
+      (node as unknown as Game).apply({ type: 'move', dir: 's', fresh: true, tap: true, ride: 'raupe' }),
+    );
+    const again = await game.evaluate((node) => (node as unknown as Game).state.ride ?? null);
+    expect(again).toMatchObject({ id: 'raupe', halt: off.stand!.raupe, wrap: true });
+    await drawEvery(page, 10);
+    const out = (await smoothFrames(page, 'ride:raupe', 60 * 6)).filter((f) => f.phase === 'go');
+    const step = out.slice(1).map((f, i) => Math.hypot(f.x - out[i]!.x, f.y - out[i]!.y));
+    const go = step.findIndex((x) => x > 1e-6);
+    expect(go).toBeGreaterThanOrEqual(0);
+    expect(step[go]!).toBeLessThan(usual / 2); // sanft an
+    expect(Math.max(...step.slice(go + 1).map((x, i) => Math.abs(x - step[go + i]!)))).toBeLessThan(0.022);
+    expect(out.every((f, i) => i === 0 || (f.pos ?? 0) >= (out[i - 1]!.pos ?? 0))).toBe(true);
+    await drawEvery(page, 1);
+    await render(page);
+    expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Spielorte im Eis (Issue 52, `?entwickler=eis`, fester Seed 1; @3d, weil Fähnchen und Laternen auch in 3D gezeichnet
 // werden): Neun Zahlen-Fähnchen stehen im Tal. Die Figur läuft in eine Laternen-Tanne: Ihre Laterne geht an und bleibt
 // an (im Zustand der Eis-Welt gemerkt), noch einmal hinein stößt sie nur an. Über die Test-Uhr; im Blick hinein wird

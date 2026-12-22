@@ -311,31 +311,40 @@ export const rideFrames = (
 
 /**
  * Ein Bild der Fahrt wie auf einem Tablet (`smoothFrames`): Lage des Körpers, Phase der Fahrt, Fortschritt der Regeln;
- * `swap`: die Welt wurde seit dem ersten Bild neu gebaut (ein Welt-Paket eingebaut, #210 J1)
+ * `swap`: die Welt wurde seit dem ersten Bild neu gebaut (ein Welt-Paket eingebaut, #210 J1); `stay`: eine Schleife mit
+ * Halten steht an einem Halt unterwegs (`Ride.stay`, #217 Aufgabe 7)
  */
-export type SmoothFrame = { x: number; y: number; phase: string | null; pos: number | null; swap: boolean };
+export type SmoothFrame = {
+  x: number;
+  y: number;
+  phase: string | null;
+  pos: number | null;
+  swap: boolean;
+  stay: boolean;
+};
 
 /**
  * Test-Uhr wie ein Tablet mit 60 Hz (#210 J1): je Bild 1/60 s, Takte alle 100 ms, jeder dritte ein Bild zu spät (wie in
  * Chromium gemessen, src/lib/games/glide-clock.ts), und je Bild die Lage des Körpers `id` (so, wie die Seite ihn
  * zeichnet), bis die Fahrt vorbei ist oder `max` Bilder. Vor jedem Takt wartet sie wie `ticks` auf Welt-Pakete. Vorher
  * `drawEvery`, sonst zeichnet die Seite jedes Bild (Software-WebGL oder Canvas; die Lage der Körper rechnet das Bild
- * trotzdem)
+ * trotzdem). Mit `stays` (Schleife mit Halten, #217 Aufgabe 7) endet sie, sobald sie an so vielen Halten unterwegs zu
+ * stehen begann
  */
-export const smoothFrames = (page: Page, id: string, max: number) =>
+export const smoothFrames = (page: Page, id: string, max: number, stays = Infinity) =>
   page.locator('larmic-mitwachsen').evaluate(
-    async (node, [body, count, tick]) => {
+    async (node, [body, count, tick, halts]) => {
       const el = node as unknown as Clocked & {
-        state: { ride?: { phase: string; pos: number } };
+        state: { ride?: { phase: string; pos: number; stay?: unknown } };
         rides: readonly { id: string; x: number; y: number }[];
         world: unknown;
       };
       const clock = (window as unknown as { __MW_TEST: TestClock }).__MW_TEST;
-      const out: { x: number; y: number; phase: string | null; pos: number | null; swap: boolean }[] = [];
+      const out: SmoothFrame[] = [];
       const world = el.world;
       const start = clock.ms;
-      let k = 1;
-      for (let f = 1; f <= count && el.state.ride; f++) {
+      let [k, begun, was] = [1, 0, false];
+      for (let f = 1; f <= count && el.state.ride && begun < halts; f++) {
         const t = start + (f * 1000) / 60;
         for (let due = start + k * tick + (k % 3 === 0 ? 1000 / 60 : 0); due <= t;) {
           await clock.idle(el);
@@ -348,13 +357,23 @@ export const smoothFrames = (page: Page, id: string, max: number) =>
         el.frame(performance.now());
         const b = el.rides.find((r) => r.id === body);
         const ride = el.state.ride;
+        const stay = !!ride?.stay;
+        if (stay && !was) begun++;
+        was = stay;
         if (b)
-          out.push({ x: b.x, y: b.y, phase: ride?.phase ?? null, pos: ride?.pos ?? null, swap: el.world !== world });
+          out.push({
+            x: b.x,
+            y: b.y,
+            phase: ride?.phase ?? null,
+            pos: ride?.pos ?? null,
+            swap: el.world !== world,
+            stay,
+          });
       }
       await clock.idle(el);
       return out;
     },
-    [id, max, TICK_MS] as const,
+    [id, max, TICK_MS, stays] as const,
   );
 
 /** Ein Bild der echten Seite (`liveFrames`): Zeit (ms), Lage des Körpers, Phase der Fahrt; `swap` wie `SmoothFrame` */
