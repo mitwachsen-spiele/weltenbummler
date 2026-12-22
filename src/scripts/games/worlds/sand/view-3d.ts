@@ -9,15 +9,18 @@
 // `_astro/welt-sand-3d.<hash>.js` mit eigener Grenze (scripts/verify-bundles.ts).
 // Aufgabe 3 (Zuhause): die Oase ums Zeltbett wie in 2D (mitwachsen-sand-oase-look.ts) und das niedrige Zeltbett.
 // Aufgabe 5 (Orte, die antworten): Klangkrüge, Sandburg, Kakteen, Erdmännchenbau und Halte wie in 2D
-// (mitwachsen-sand-orte-look.ts); was sich bewegt, kommt als Körper aus `View2D.bodies`.
+// (mitwachsen-sand-orte-look.ts); was sich bewegt, kommt als Körper aus `View2D.bodies`. Die Fußspuren im Sand wie in 2D
+// (mitwachsen-sand-spuren.ts) als Mesh (`layer`, mitwachsen-footprints-3d.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
+import { footLayer } from '../../mitwachsen-footprints-3d';
 import type { View3D } from '../../mitwachsen-view-3d';
 import type { DrawDeco } from '../../mitwachsen-view';
 import { SAND_BED } from '../../../../data/games/worlds/sand/mitwachsen-sand';
 import { SAND_DECOS, sandBoxes } from './mitwachsen-sand-look';
 import { OASE_DECOS, oaseBoxes } from './mitwachsen-sand-oase-look';
 import { ORTE_DECOS, orteDeco } from './mitwachsen-sand-orte-look';
+import { SPUR_RGB, sandPrints } from './mitwachsen-sand-spuren';
 
 const look: DrawDeco = (world, c, x, y) => sandBoxes(world, c, x, y, '3d'); // ohne die Säulen innen im Wall (Füllrate)
 /** Dinge der Oase (Aufgabe 3) wie in 2D; das Rad des Brunnens kommt als Körper aus `View2D.bodies` */
@@ -32,5 +35,6 @@ export const view3d: View3D = {
   },
   ground: () => null,
   bedFrame: (c) => (c.biome === 'sand' ? SAND_BED : null), // niedriges Zeltbett (Aufgabe 3)
+  layer: footLayer(sandPrints, SPUR_RGB), // Fußspuren im Sand, je Bild nachgeführt (Aufgabe 5, Spurenfeld)
   crowns: true, // die Dünen vorn scheinen auch vor Tieren und Fahrzeugen durch, wie in 2D (`View2D.crowns`)
 };

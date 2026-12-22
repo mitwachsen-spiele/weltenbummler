@@ -163,7 +163,8 @@ export type PackEvent =
  * Orte der Wüstenwelt, die antworten (#217 Aufgabe 5): Klangkrug, singende Düne, Blüte im Kakteengarten (gegossen) und
  * Kaktus ohne Wasser, Echo am Sandsteinfelsen, Sandburg, Erdmännchenbau, Sand stiebt auf einer Düne, Glitzerspur vom
  * Gipfel der großen Düne, leere Feuerschale, schlafende Tür, Halt der Dattelbahn, Rad des Brunnens mit voller Kanne,
- * Wasserloch, gepflückte Palme und gepflückter Kaktus der Oase; `schoepfen`, `datteln`, `feigen`: nur gefunden (am
+ * Wasserloch, gepflückte Palme und gepflückter Kaktus der Oase, Futtertrog und Wasserbecken am Zeltbett mit leeren
+ * Händen; `schoepfen`, `datteln`, `feigen`: nur gefunden (am
  * Brunnen geschöpft, Datteln oder Feigen gepflückt; Bild und Ton macht der Handgriff des Kerns)
  */
 export type SandOrt =
@@ -183,6 +184,8 @@ export type SandOrt =
   | 'wasser'
   | 'palme'
   | 'kaktus'
+  | 'trog'
+  | 'becken'
   | 'schoepfen'
   | 'datteln'
   | 'feigen';

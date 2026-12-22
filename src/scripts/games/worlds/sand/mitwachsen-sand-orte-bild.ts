@@ -3,7 +3,8 @@
 // - Sandkörner, die aus einem Klangkrug hüpfen, den Kamm der singenden Düne entlang tanzen, am Sandsteinfelsen rieseln,
 //   auf einer Düne stieben, aus einer leeren Feuerschale pusten, aus der Fuge der schlafenden Tür rieseln und um die
 //   Sandburg stieben, wenn ein Turm dazukommt; Tropfen am Brunnen und am Wasserloch; Blätter und Blüten, die von einer
-//   gepflückten Palme bzw. einem gepflückten Kaktus fallen; Datteln, die am Halt der Dattelbahn hüpfen.
+//   gepflückten Palme bzw. einem gepflückten Kaktus fallen; Datteln, die am Halt der Dattelbahn vom Schild neben die
+//   Figur springen; Dattelkrümel im leeren Futtertrog und Tropfen, die im leeren Wasserbecken Ringe ziehen.
 // - Die Köpfe der drei Erdmännchen, die nacheinander aus dem Bau ploppen und wieder abtauchen.
 // - Die Türme der Sandburg (`packs.sand.burg`), der neue wächst aus dem Sand; voll wackelt das Fähnchen.
 // - Knospe und Blüte der Kakteen im Kakteengarten: gegossen geht die Blüte auf und bleibt bis zum Abend.
@@ -195,11 +196,15 @@ function answerBodies(world: World, a: Answer, at: RideAt): RideBody[] {
     case 'tuer':
       return doorTrickle(world, a, p);
     case 'halt':
-      return hop('halt', a, p, 3, h + 0.8, h, 0.35, 0.25).map((b) => ({
-        ...b,
-        key: 'sand:dattel',
-        parts: bit(C.dattel, 0.1),
-      }));
+      return haltDates(a, p, h);
+    default:
+      return oasisBodies(a, p, h); // die Oase; Blüte und Knospe zeichnen sich selbst (`gardenBodies`)
+  }
+}
+
+/** Bild einer Antwort der Oase: Brunnen, Wasserloch, gepflückte Palme und gepflückter Kaktus, Trog und Becken */
+function oasisBodies(a: Answer, p: number, h: number): RideBody[] {
+  switch (a.what) {
     case 'rad':
       return trickle('rad', a, p, 5, h + WHEEL.z + WHEEL.r, h + 0.3, 0.3).map((b) => ({
         ...b,
@@ -207,21 +212,67 @@ function answerBodies(world: World, a: Answer, at: RideAt): RideBody[] {
         parts: bit(C.tropfen, 0.06),
       }));
     case 'wasser':
-      return hop('wasser', a, p, 6, h + 0.8, h + 0.8, 0.4, 0.3).map((b) => ({
+      return hop('wasser', a, p, 8, h + 0.8, h + 0.8, 0.45, 0.3).map((b) => ({
         ...b,
-        key: 'sand:tropfen',
-        parts: bit(C.tropfen, 0.06),
+        key: 'sand:tropfen:8',
+        parts: bit(C.tropfen, 0.08),
       }));
     case 'palme':
       return leafFall(a, p, 3, h + 2.1, h, C.wedel[1]);
     case 'kaktus':
       return leafFall(a, p, 2, h + 0.9, h, C.vanille);
+    case 'trog': // ein paar Dattelkrümel hüpfen im leeren Trog
+      return hop('trog', a, p, 4, h + 0.36, h + 0.36, 0.25, 0.3).map((b) => ({
+        ...b,
+        key: 'sand:kruemel',
+        parts: bit(C.dattel, 0.08),
+      }));
+    case 'becken': // Ringe im Becken: Tropfen springen ringsum auf und fallen zurück
+      return hop('becken', a, p, 8, h + 0.3, h + 0.3, 0.3, 0.12).map((b) => ({
+        ...b,
+        key: 'sand:tropfen:8',
+        parts: bit(C.tropfen, 0.08),
+      }));
     default:
       return []; // Blüte und Knospe zeichnen sich selbst (`gardenBodies`)
   }
 }
 
-/** Schlafende Tür: Sand rieselt an ihrer Front zur Türnische hin (dem begehbaren Nachbarn) aus der Fuge */
+/**
+ * Wo die Datteln am Halt landen (Versatz zur Feldmitte): links und rechts neben der Figur, die auf der Bohle steht, nicht
+ * hinter ihr; sie springen vom Schild (hinten links) in hohen Bögen über sie hinweg
+ */
+const DATES: readonly (readonly [number, number])[] = [
+  [-0.8, 0.15],
+  [-0.7, -0.3],
+  [0.75, 0.1],
+  [0.7, -0.35],
+];
+/** Halt der Dattelbahn: vier Datteln springen vom Schild in hohen Bögen und landen neben der Figur */
+function haltDates(a: Answer, p: number, h: number): RideBody[] {
+  const [sx, sy, sz] = [-0.25, -0.28, h + 0.84]; // die Dattel auf dem Schild
+  return DATES.map(([ex, ey], i) => {
+    const q = clamp01(p * 1.4 - i * 0.1);
+    const body = grain(
+      'halt',
+      a,
+      i,
+      sx + (ex - sx) * q,
+      sy + (ey - sy) * q,
+      sz + (h - sz) * q + 0.9 * arc(q),
+      C.dattel,
+      0.15,
+    );
+    return { ...body, key: 'sand:dattel' };
+  });
+}
+
+/** Fugen der schlafenden Tür, an denen Sand rieselt (quer zur Front, -0,5 … 0,5): an beiden Seiten, in der Mitte */
+const SEAMS = [-0.46, 0.46, -0.3, 0.3, -0.42, 0.42, 0, -0.16, 0.16, -0.36, 0.36];
+/**
+ * Schlafende Tür: Sand rieselt an ihrer ganzen Front zur Türnische hin (dem begehbaren Nachbarn) aus der Fuge über dem
+ * Kopf der Figur, in größeren dunklen Körnern, die meisten an den Seiten neben der Figur
+ */
 function doorTrickle(world: World, a: Answer, p: number): RideBody[] {
   const h = world.cell(a.x, a.y).h;
   const [dx, dy] = (
@@ -232,11 +283,14 @@ function doorTrickle(world: World, a: Answer, p: number): RideBody[] {
       [-1, 0],
     ] as const
   ).find(([ox, oy]) => !world.cell(a.x + ox, a.y + oy).solid) ?? [0, 1];
-  return trickle('tuer', a, p, 7, h + 1, h, 0.5).map((b) => ({
-    ...b,
-    x: a.x + dx * 0.48 + (dy ? b.x - a.x : 0),
-    y: a.y + dy * 0.48 + (dx ? b.x - a.x : 0),
-  }));
+  return SEAMS.flatMap((w, i): RideBody[] => {
+    const q = (p - i * 0.05) / 0.5;
+    if (q <= 0 || q >= 1) return [];
+    const z = h + 1.9 + (h - (h + 1.9)) * q * q;
+    const along = w + 0.03 * Math.sin(q * 7 + i);
+    const g = grain('tuer', a, i, dx * 0.5 + (dy ? along : 0), dy * 0.5 + (dx ? along : 0), z, C.korn[i % 2]!, 0.13);
+    return [g];
+  });
 }
 
 /** Blätter (Blüten) fallen pendelnd von Höhe `top` bis auf den Boden */
@@ -429,6 +483,6 @@ export function orteScore(e: PackEvent): Scored[] | undefined {
         [880, 0.07, 'sine', 0.02, 783.99 / 880, 0.09],
       ];
     default:
-      return []; // still: Garten ohne Wasser, Düne betreten, Gipfel, Schale, Halt, Wasserloch, Palme, Kaktus, Gefundenes
+      return []; // still: Garten ohne Wasser, Düne betreten, Gipfel, Schale, Halt, Wasserloch, Palme, Kaktus, Trog, Becken, Gefundenes
   }
 }

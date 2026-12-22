@@ -235,8 +235,10 @@ export const RULES: Rule[] = [
       { chunks: /\/welt-sand-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-sand)\.[\w-]+\.js$/ },
     ],
     // Gemessen 53,9 KB (55 190 Bytes, 22.12.2026, Aufgabe 5: die Orte, die antworten), über der Grenze 42,2 KB, darum
-    // gemessen + 10 % (Plan: 140 bis 170 KB für die ganze Wüste, wächst mit jeder Aufgabe nach der Regel)
-    budget: 59.3 * 1024,
+    // gemessen + 10 % (Plan: 140 bis 170 KB für die ganze Wüste, wächst mit jeder Aufgabe nach der Regel). Gemessen
+    // 60,3 KB (61 712 Bytes, 22.12.2026, Aufgabe 5 nach dem Review: Fußspuren im Sand samt der mit der Eis-Welt geteilten
+    // Stücke mitwachsen-footprints, mitwachsen-footprints-3d und mitwachsen-tracks), über der Grenze, darum gemessen + 10 %
+    budget: 66.3 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

@@ -141,6 +141,8 @@ export const SANDORT_SIGHT: Record<SandOrt, string | null> = {
   wasser: null, // Wasserloch mit voller Kanne: Dorthin führt der Brunnen
   palme: null, // gepflückte Palme: Dorthin führte schon ihre erste Frucht
   kaktus: null, // gepflückter Kaktus: ebenso
+  trog: null, // Futtertrog mit leeren Händen: gehört zum Zuhause, wie die Tröge der anderen Welten
+  becken: null, // Wasserbecken mit leeren Händen: ebenso
 };
 
 /** Welche Sehenswürdigkeit ein Ereignis als gefunden meldet (`SIGHT_OF`, die Orte der Wüste je Ort) */

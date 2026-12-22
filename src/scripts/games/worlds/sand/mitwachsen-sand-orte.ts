@@ -22,6 +22,9 @@
 // - Oase: Mit voller Kanne in den Brunnen dreht sich das Rad eine Runde und es plätschert (`rad`); mit voller Kanne ans
 //   Wasserloch: Ringe (still); eine gepflückte Palme oder ein gepflückter Kaktus lässt still Blätter bzw. Blüten fallen.
 //   Pflücken und Schöpfen selbst sind Handgriffe des Kerns (mitwachsen-chores.ts); `fundStep` meldet sie als gefunden.
+//   Futtertrog und Wasserbecken am Zeltbett füllt der Kern; mit leeren Händen hüpfen still ein paar Dattelkrümel im
+//   Trog bzw. zieht das Becken still Ringe (`trog`, `becken`).
+// - Spurenfeld: Fußspuren im Sand, die langsam verwehen (nur Bild, mitwachsen-sand-spuren.ts; überall auf dem Sand).
 // Solange ein Ort antwortet, antwortet er nicht noch einmal (kein Dauerfeuer). Gespeichert wird nur die Sandburg; alles
 // andere ist Bild und Ton. Glitzi führt zu Brunnen, Palmen, Kakteen, Klangkrügen, singender Düne, Felsen, Sandburg und
 // Kakteengarten (`ORTE_SIGHTS`), bis sie gefunden sind (`SANDORT_SIGHT` in mitwachsen-sight.ts). Bild und Ton:
@@ -61,6 +64,8 @@ export const ANSWER_TICKS: Readonly<Record<Ort, number>> = {
   wasser: 12,
   palme: 18,
   kaktus: 16,
+  trog: 12,
+  becken: 14,
 };
 /** Diese Orte antworten als Ganzes (nicht je Feld): der Kamm der singenden Düne, der Gipfel, der Bau, die Tür */
 const WHOLE: ReadonlySet<Ort> = new Set<Ort>(['duene', 'gipfel', 'bau', 'tuer']);
@@ -257,6 +262,9 @@ const SOLID: Partial<Record<NonNullable<Cell['deco']>, Solid>> = {
   },
   dattelpalme: simple('palme'), // gepflückt (volle pflückt der Kern): ein paar Blätter fallen
   kaktusfeige: simple('kaktus'),
+  // mit leeren Händen (mit Futter bzw. voller Kanne füllt der Kern sie): ein paar Dattelkrümel hüpfen, Ringe im Becken
+  oasentrog: simple('trog'),
+  oasenbecken: simple('becken'),
 };
 
 /** Feste Orte beim Antippen bzw. Dagegenlaufen; true: erledigt (die Figur bleibt stehen, kein Anstoßen) */

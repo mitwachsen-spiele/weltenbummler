@@ -1,7 +1,8 @@
 // Orte der Wüstenwelt, die antworten (#217 Aufgabe 5; Tests wie bei den Orten der Wald-Welt): Grundriss (jeder Ort an
 // seinem Platz, fest oder begehbar, Lieblingsorte frei), gebaut in den Seeds der Stichprobe (jeder Ort da und vom
 // Zeltbett erreichbar), **kein stummer Platz** (jeder Ort antwortet beim Hineinlaufen oder Antippen, begehbare läuft die
-// Figur hinein; jedes Ding der Wüste antwortet oder steht mit Grund in der Kulisse), einmal je Mal, Klangkrüge mit Ton
+// Figur hinein; jedes Ding der Wüste antwortet oder steht mit Grund in der Kulisse; jeder Ort des Grundrisses antwortet,
+// das Spurenfeld mit Fußspuren im Sand), einmal je Mal, Klangkrüge mit Ton
 // und Farbe des Chamäleons, singende Düne höchstens alle 30 s und nie im Takt, Kakteengarten (gießen, Blüte bis zum
 // Abend), Echo, Sandburg (gespeichert), Erdmännchenbau (Pfiffe je Tag), schlafende Tür, Gefundenes aus den Handgriffen,
 // Hinführen, Töne (Pentatonik, leise, höchstens einer je Antwort, Liste im Plan), 10 Minuten Stille, Bild (Körper in 2D
@@ -12,21 +13,23 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ACTION_GOLD, type Point } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
-import { SAND, SAND_COLORS } from '../../../../data/games/worlds/sand/mitwachsen-sand';
+import { SAND, SAND_COLORS, type SandPlace } from '../../../../data/games/worlds/sand/mitwachsen-sand';
 import { CHAMAELEON_TINTS } from '../../../../data/games/worlds/sand/mitwachsen-sand-models';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import { fruitPicked } from '../../mitwachsen-apfel-zeit';
 import { addModels } from '../../mitwachsen-packs';
 import type { Cell } from '../../mitwachsen-cell';
-import type { PackEvent } from '../../mitwachsen-pack-types';
+import { FootPrints } from '../../mitwachsen-footprints';
+import type { PackEvent, SandOrt } from '../../mitwachsen-pack-types';
 import type { RideAt } from '../../mitwachsen-ride-view';
+import type { SkyScene } from '../../mitwachsen-sky';
 import { tintOf } from '../../mitwachsen-roost';
 import { SANDORT_SIGHT, cellsOf } from '../../mitwachsen-sight';
 import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import type { Box } from '../../mitwachsen-view';
-import { standHeight, type World } from '../../mitwachsen-world';
+import { kesselPlace, standHeight, type World } from '../../mitwachsen-world';
 import { SAND_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
-import { DOOR_NOTE, DUNE_NOTE, sandPlan, walkable } from './mitwachsen-sand';
+import { DOOR_NOTE, DUNE_NOTE, sandPlan, walkable, type placeSand } from './mitwachsen-sand';
 import {
   ANSWER_TICKS,
   DOOR_HUMS,
@@ -42,6 +45,7 @@ import {
 } from './mitwachsen-sand-orte';
 import { ORTE_DECOS, orteDeco } from './mitwachsen-sand-orte-look';
 import { KRUG, orteBodies, orteScore } from './mitwachsen-sand-orte-bild';
+import { SPUR_RGB, sandPrints, soft } from './mitwachsen-sand-spuren';
 import { pack } from '.';
 
 /** Die Welt aus Seed 1 mit dem Paket der Wüste (erst nach dem Schalter gebaut) */
@@ -131,6 +135,21 @@ const red = (hex: string) =>
 const GOLDS = [ACTION_GOLD, GOLD.top, GOLD.side, GOLD.light].map((g) => g.toLowerCase());
 const colorsOf = (boxes: readonly Box[]) => [...new Set(boxes.flatMap((b) => [b[6], b[7]]))];
 
+/** Bild um `cam` zur Zeit `now` (für die Fußspuren): alles erkundet, Windstille */
+const sceneAt = (now: number, cam: Point): SkyScene => ({
+  width: 800,
+  height: 600,
+  zoom: 1,
+  now,
+  cam: { x: cam[0], y: cam[1] },
+  reduced: false,
+  mood: { id: 'sand', strength: 1 },
+  wind: 0,
+  weather: { cloud: 0, rain: 0, rainbow: 0, snow: 0, wind: 0, gust: 0, sparkle: 0 },
+  aurora: 0,
+  explored: () => true,
+});
+
 describe('Orte der Wüste: Grundriss', () => {
   it('Klangkrüge, Sandburg, Kakteengarten, Erdmännchenbau: fest, in ihren Orten; die Halte begehbar mit Bohle', () => {
     expect(SAND.orte.kruege.map((p) => planAt(...p)?.kind)).toEqual(['jug', 'jug', 'jug', 'jug', 'jug']);
@@ -203,8 +222,6 @@ const KULISSE: Partial<Record<NonNullable<Cell['deco']>, string>> = {
   pyramide: 'Wahrzeichen; die Tür hinter der Türnische antwortet, das große Modell kommt mit Aufgabe 11',
   zelt: 'Zeltstange des Zuhauses, wie Bett und Tröge',
   bed: 'schlafen',
-  oasentrog: 'Futtertrog: Handgriff des Kerns',
-  oasenbecken: 'Wasserbecken: Handgriff des Kerns',
 };
 
 describe('kein stummer Platz', () => {
@@ -238,6 +255,7 @@ describe('kein stummer Platz', () => {
     const cactus = decoOf(W, 'kaktusfeige')[0]!;
     cases.push(['palme', palm, { ...s, packs: fruitPicked(s.packs, ...palm) }]);
     cases.push(['kaktus', cactus, { ...s, packs: fruitPicked(s.packs, ...cactus) }]);
+    cases.push(['trog', decoOf(W, 'oasentrog')[0]!, s], ['becken', decoOf(W, 'oasenbecken')[0]!, s]); // leere Hände
     for (const [ort, p, s0] of cases) {
       forgetOrte();
       const r = into(s0, W, p);
@@ -277,11 +295,78 @@ describe('kein stummer Platz', () => {
       'brunnen',
       'dattelpalme',
       'kaktusfeige',
+      'oasentrog',
+      'oasenbecken',
     ]);
     const all = new Set(thingsOf(W, (c) => !!c.deco, 'alle').map((p) => W.cell(...p).deco));
     const mute = [...all].filter((d) => !own.has(d) && !(d! in KULISSE));
     expect(mute).toEqual([]);
     for (const reason of Object.values(KULISSE)) expect(reason.length).toBeGreaterThan(4);
+  });
+
+  it('jeder Ort des Grundrisses (`SAND.places`) antwortet beim Hineinlaufen oder Antippen, das Spurenfeld mit Spuren', () => {
+    // je Ort, womit er antwortet: Ereignisse `sandort` oder Fußspuren im Sand (`spuren`, nur Bild)
+    const WANT: Record<SandPlace, readonly SandOrt[] | 'spuren'> = {
+      oase: ['rad', 'schoepfen', 'datteln', 'feigen', 'palme', 'kaktus', 'trog', 'becken'],
+      wasserloch: ['wasser'],
+      spurenfeld: 'spuren',
+      kakteengarten: ['garten', 'bluete'],
+      duenenkamm: ['gipfel', 'puff'],
+      singende: ['duene'],
+      felsen: ['echo'],
+      kruege: ['krug'],
+      sandburg: ['burg'],
+      erdmaennchen: ['bau'],
+    };
+    const { at } = kesselPlace(1, SAND_PACK) as ReturnType<typeof placeSand>;
+    const s = awake(W);
+    const silent: string[] = [];
+    for (const [name, place] of Object.entries(SAND.places) as [SandPlace, { at: Point; r: number }][]) {
+      const cells = [...plan.values()]
+        .map((c) => ({ c, d: Math.hypot(c.u - place.at[0], c.v - place.at[1]) }))
+        .filter(({ d }) => d <= place.r)
+        .sort((p, q) => p.d - q.d)
+        .map(({ c }) => at(c.u, c.v));
+      const want = WANT[name];
+      if (want === 'spuren') {
+        // über das Feld laufen: hinter der Figur bleibt ein Abdruck im Sand (still, nur Bild)
+        const [a, b] = cells.flatMap((p) => {
+          const q: Point = [p[0] + 1, p[1]];
+          return soft(W.cell(...p)) && soft(W.cell(...q)) ? [[p, q] as const] : [];
+        })[0]!;
+        const prints = new FootPrints(sandPrints.spec);
+        prints.step(W, { ...s, player: { ...s.player, x: a[0], y: a[1] } }, sceneAt(0, a));
+        prints.step(W, { ...s, player: { ...s.player, x: b[0], y: b[1] } }, sceneAt(100, a));
+        if (!prints.seen.some(([p]) => p.x === a[0] && p.y === a[1])) silent.push(`${name}: keine Spur`);
+        const sandy = cells.filter((p) => soft(W.cell(...p))).length;
+        if (sandy < cells.length * 0.8) silent.push(`${name}: nur ${sandy} von ${cells.length} Feldern nehmen Spuren`);
+        continue;
+      }
+      const heard = cells.some((p) =>
+        [s, { ...s, bucket: true }].some((s0) =>
+          (Object.entries(DIRS) as [Dir, readonly [number, number]][]).some(([dir, [dx, dy]]) => {
+            const from: Point = [p[0] - dx, p[1] - dy];
+            if (standHeight(W, [], ...from) === null || W.cell(...from).deco) return false;
+            forgetOrte();
+            const r = run({ ...s0, player: { x: from[0], y: from[1], dir } }, W, [{ type: 'move', dir, fresh: true }]);
+            return orte(r.events).some((e) => want.includes(e.ort));
+          }),
+        ),
+      );
+      if (!heard) silent.push(`${name}: stumm`);
+    }
+    expect(silent).toEqual([]);
+  });
+
+  it('Fußspuren im Sand: warmer Schatten aus den Farben der Wüste, kein Gold; Weg, Wasser und Feste nehmen keine', () => {
+    expect(SPUR_RGB).toBe([1, 3, 5].map((i) => parseInt(SAND_COLORS.spur.slice(i, i + 2), 16)).join(','));
+    expect(GOLDS).not.toContain(SAND_COLORS.spur.toLowerCase());
+    const base = W.cell(...W.homes.sand.bed);
+    expect(soft({ ...base, ground: 'sand', region: 'sand', solid: false, deco: null })).toBe(true);
+    expect(soft({ ...base, ground: 'path', region: 'sand', solid: false, deco: null })).toBe(false);
+    expect(soft({ ...base, ground: 'water', region: 'sand', solid: false, deco: null })).toBe(false);
+    expect(soft({ ...base, ground: 'sand', region: 'border', solid: true, deco: 'sandberg' })).toBe(false);
+    expect(soft({ ...base, ground: 'sand', region: 'lichtung', solid: false, deco: null })).toBe(false);
   });
 
   it('einmal je Mal: Solange ein Ort antwortet, antwortet er nicht noch einmal; danach wieder', () => {

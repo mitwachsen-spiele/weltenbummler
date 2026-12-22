@@ -326,6 +326,8 @@ export const SAND_COLORS = {
   glitzer: ['#fbe9a6', '#f29ab8', '#9fd8f0'] as const,
   /** Tropfen am Brunnen und am Wasserloch */
   tropfen: '#9fdcec',
+  /** Fußspuren im Sand (Spurenfeld und überall auf dem Sand): warmer Schatten, halb durchsichtig gezeichnet, kein Gold */
+  spur: '#8a5a2e',
 };
 
 /** Kennung eines Orts der Wüste (`SAND.places`) */
