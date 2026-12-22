@@ -1,6 +1,6 @@
 # Die Wüstenwelt „Sandwelt“: Plan
 
-Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0, 1, 2 und 2b gebaut (Schalter, Raum und Messung; gemeinsame Module; Grundriss; Rand Sandberge, nachgebessert „heller und runder“).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
+Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0, 1, 2, 2b und 3 gebaut (Schalter, Raum und Messung; gemeinsame Module; Grundriss; Rand Sandberge, nachgebessert „heller und runder“; Zuhause in der Oase).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
 
 ## Kurz gesagt
 
@@ -50,7 +50,7 @@ Eine kleine Oase mit dem Zeltbett liegt im Süden, ringsum stehen hohe, runde Sa
 | 1 | Gemeinsame Module (**gebaut**, unten) | `seatAt`, `BEDS` und Wolkenbett-Sonderfall aus dem Wald-Paket nach `mitwachsen-bay.ts` / `way-out.ts`; geerbte offene Punkte der Fahrten (`docs/todo.md`) | Wald-Tests unverändert grün, `npm run arch` |
 | 2 | Grundriss `sandPlan` (**gebaut**, unten) | Oase, Ringweg, Dünen und Orte; Pyramiden-Fußfelder nicht begehbar, Türnische frei; Lage in den Seeds ohne Platz (140, 320, 628) | weitester Weg ≤ 80, Weg vom Gang zum Zeltbett gemessen über 900 Seeds (Regel ≤ 20 nur, wo die Wüste gerade hinter dem Gang liegt, Entscheidung zu Aufgabe 0), Oase bis Pyramide 40 bis 50; **Pflicht:** der Test „Fälle ohne Platz“ in `mitwachsen-sand-live.test.ts` wird von `it.fails` zu `it` (keine frühere Welt im Land der Wüste); die freie Stelle für das Innere bleibt auch mit dem Paket der Wüste frei (Test) |
 | 2b | Rand Sandberge (**gebaut**, nachgebessert „heller und runder“, unten) | `EdgeKind 'duene'`, Rand-Antwort Sandrinnsal | Regel `WALLED`, Figur vorn nie verdeckt, Kontrast 3:1, Bildrate |
-| 3 | Zuhause | Zeltbett, Tröge, Brunnen, Datteln, Kaktusfeigen | Pflege-Tests wie im Wald |
+| 3 | Zuhause (**gebaut**, unten) | Zeltbett, Tröge, Brunnen, Datteln, Kaktusfeigen | Pflege-Tests wie im Wald |
 | 4 | Tiere | 8 Arten zu je 4 (`SAND_BEINGS`, `SpeciesId`), Lieblingsorte, ein Ton je Treffen | Dopplung, Töne |
 | 5 | Orte, die antworten | mit Rufen der Sehenswürdigkeiten | kein stummer Platz |
 | 6 | Dünenrutsche | Palmblatt-Schale | Bogen-Guard |
@@ -383,3 +383,56 @@ Nach dem Review (Band am Fuß, durchgehende Kammlinie, Schweife), gleiche Messun
 ### Tests
 
 `worlds/sand/mitwachsen-sand-berg.test.ts` (Seeds 1, 2, 7, 140: Regel am Rand im Bild; Süden 3 bis 4, Norden bis 6; Nachbarn ohne Stufe; glatter Hang: stetig von Feld zu Feld, Viertel genau auf ihm, Säule knapp darunter (3D nur am Rand), Kammlinien flach und durchgehend (Stücke treffen sich), Farbe nach Neigung und Höhe; Pyramide halb in den Sandbergen; die Figur vorn nie verdeckt: vor jedem Feld niedrig wie die anderen Ränder, was im Bild über der Figur liegt, ist `see`, durchscheinend nur vorn; `crowns`, 2D und 3D dieselben Quader; helle, warme Töne des Hangs; Kontrast am Fuß gegen jeden Ton von Sand und Weg aus `PAL_SAND` und `PAL_PATH` (nicht abgeschrieben), so wie 2D und 3D zeichnen (`litColor`), in der gebauten Welt Band und Saum gegen den Boden daneben, die Seiten darüber Sand, Saum an jeder Kante zu einem begehbaren Feld, noch dunkler genau am Weg, keine Rottöne, Gold nach Farbabstand zu `ACTION_GOLD` und `GOLD`, Karte; kein Weg hinaus und nichts Fremdes aufgedeckt (`WALLED`); Antwort `duene`, im Spiel höchstens alle 1,5 s, Sandrinnsal; Sandfahnen: wenige auf hohen Gipfeln und Buckeln vorn, die Buckel im Querformat im Bild, auch vor den Sandbergen im Norden (Seed 1), klein, weiche Schweife in kleinen Schritten, ein Schleier (`veil`), nur nah, wenige Modelle, still bei reduzierter Bewegung; `crowns` in 2D und 3D), `mitwachsen-fine-chunk-3d.test.ts` (Gelände aus Säulen ohne Schattenwurf), `src/lib/games/light.test.ts` (Tageslicht der 3D-Ansicht, `litColor` trifft die gemessene Farbe), `mitwachsen-ride-view.test.ts` (Deckkraft `sheer`/`veil`), `mitwachsen-fog.test.ts` (`WALLED`), `worlds/sand/mitwachsen-sand-probe.test.ts` (nur noch die Sturmglocke), `worlds/sand/mitwachsen-sand.test.ts` (Dinge der Wüste in 2D und 3D gleich, Karte).
+
+## Aufgabe 3: Zuhause (#217, 22.12.2026)
+
+Für das Kind ändert sich nichts: `SAND_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe (`mitwachsen-sand-live.test.ts` unverändert grün). Zu sehen mit `?entwickler=sand`: Die Figur wacht im Zeltbett der Oase auf, ringsum das Zuhause wie im Wald (Entwurf B „Ankunft: die kleine Oase“, C „Futter und Wasser“).
+
+### Gebaut
+
+- **Zelt** (`zelt`, Bild `zeltBoxes` in `worlds/sand/mitwachsen-sand-oase-look.ts`): ringsum offen, alle Bahnen hochgebunden. Ein gestreiftes Giebeldach in Creme und Apricot (`SAND_COLORS.zeltCreme`, `zeltApricot`; Apricot statt Orange, weil Orange nah am Gold läge) über dem Unterstand (7 × 3 Felder hinter dem Bett, `HOMES.sand.shelter`, dort stehen die Tiere bei Regen) bis eine Viertelreihe über das Kopfende des Zeltbetts; in vier Stufen zum First, vorn ein Volant, an den Seiten und hinten die hochgebundenen Bahnen als Rolle mit Band in Vanille, vier Stangen aus Palmholz an den Ecken, auf dem First ein Knauf in Vanille. Das Dach ist `see`: durchscheinend, solange die Figur zu Hause ist (`openRoof`, wie Riesenpilz und Säulendach). Fest ist nur die Zeltstange hinten in der Mitte (`shelterStem`) mit einem Stapel dicker Kissen; eine Rückwand gibt es nicht (siehe „Selbst entschieden“).
+- **Zeltbett:** niedrig (`SAND_BED`, neue Form `low` des Betts im Kern: flaches Kopfteil ohne hohe Pfosten, breiter Rahmen, dieselbe Liegefläche), Rahmen aus hellem Palmholz, Decke in Apricot. Schlafen wie in jedem Bett: hineinlaufen, Gute Nacht, morgens neben dem Bett aufwachen (die eigene Gute Nacht der Oase bringt Aufgabe 12).
+- **Futtertrog aus Palmholz** (`oasentrog`, links vom Bett wie bei Lava und Wald) und **Wasserbecken aus Ton** (`oasenbecken`, rechts): Sie zeigen, ob sie voll sind (wie Krippe und Schale der Lava-Welt, `SHOWS_FULL`), bis die Tiere sie nach 30 s geleert haben (`REGROW`). Im Trog liegt, was hineinkam: Datteln oder Kaktusfeigen (`packs.sand.trog`, `fedOf`, nur fürs Bild).
+- **Schöpfrad-Brunnen** (`brunnen`) am Ostufer des Wasserlochs: Becken aus hellem Sandstein mit Wasser, zwei Pfosten mit Achse, ein Ausguss. Mit leerer Hand hineinlaufen füllt die Kanne (`SPRINGS`, Ereignis `fill`); in der Wüste trägt die Figur das Wasser in einer **Kanne aus hellem Ton** (`CLAY_JUG_PARTS`). Das Rad ist ein Körper (`wheelBodies`): ein Kranz, acht Speichen, acht Schöpfkästen mit Wasser; beim Schöpfen dreht es sich in 4 s gemächlich eine Runde (je Stufe ein Modell, 12 Stufen je Kasten), sonst steht es still, bei reduzierter Bewegung immer.
+- **Vier Dattelpalmen** (`dattelpalme`) rund ums Wasserloch: Stamm in Ringen, Wedel im Kreuz und schräg (`see`), darunter drei große Büschel Datteln in Braun und Bernstein an langen Stielen, so tief und weit vorn, dass man sie auch in 3D schräg von oben unter den Wedeln sieht. Hineinlaufen legt Datteln in den Korb (Ereignis `pick` mit `fruit: 'datteln'`, derselbe Pflück-Ton, die Figur hüpft, Funken in Dattelbraun, Bernstein und Rosa-Orange, `OASE_SPARKS`); gepflückt hängt nur ein kleiner grüner Fruchtstand.
+- **Drei runde Kakteen mit Kaktusfeigen** (`kaktusfeige`) südlich und westlich des Wasserlochs: runde Glieder ohne Stacheln in Salbeigrün, zwei Blüten in Vanille, obenauf vier glatte Feigen in Rosa-Orange (`OASE_FRUIT.feige`), das zweite Futter in denselben Korb (`fruit: 'feigen'`).
+- **Nachwachsen wie die Äpfel:** Datteln und Feigen wachsen langsam nach, eine Stelle nach der anderen, je 4 Minuten Spielzeit am Tag (`FRUIT_REGROW` = `APPLE_REGROW`); nachts wartet die Schlange, der Stand übersteht das Neuladen (`packs.sand.fruechte`). Dafür ist die Schlange der Äpfel ein allgemeines Stück im Kern geworden (`slowQueue` in `mitwachsen-apfel-zeit.ts`); die Äpfel laufen genau wie vorher (Tests unverändert). Das Ereignis des Nachwachsens trägt kein `apple`: 3D baut das Stück neu, die Palme trägt wieder Datteln.
+- **Der Korb trägt eine Sorte** (wie bisher): Datteln, Feigen, Beeren, Äpfel und Pilze machen einander Platz (`fruit` und `apples` im Zustand, nicht gespeichert). Im Korb liegen Datteln (`DATE_BASKET_PARTS`) oder Feigen (`FIG_BASKET_PARTS`).
+- **Lage:** Trog, Becken, Zelt und Bett im Raster der Karte ans Bett gelegt (`HOMES.sand`), Brunnen, Palmen und Kakteen im Grundriss (`SAND.oasis`, Arten `well`, `palm`, `cactus` in `sandPlan`): alle im Ort Oase außerhalb des Kreises des Zuhauses (6,5 Felder), so treffen sie in keiner Lage der Wüste Bett, Tröge oder Zelt. Karte: Zelt in Apricot, Palmen und Kakteen in Grün, Brunnen in Sandstein, Tröge wie die Tröge der Lichtung (`SAND_MAP`).
+
+### Töne dieser Aufgabe
+
+Keine neuen Töne. Pflücken, Schöpfen (das Plätschern des Entwurfs ist der Schöpf-Ton `sfx.fill`), Füttern und Gießen klingen wie überall, je einmal beim Hineinlaufen; das Rad dreht sich stumm, das Nachwachsen ist stumm, nichts klingt von selbst.
+
+### Gemessen
+
+**Seed-Verschiebung: keine.** Seeds 1–100, die ganze Welt des Kindes (Eis-Welt, Grotte, Bahn mit Ausbau 2, Wolken-, Lava- und Wald-Welt) mit dem Paket und dem Schalter der Wüste, vorher (origin/main) und nachher: jedes Feld außerhalb der Wüste im Fenster ± 130 um die Mitte der Lichtung, die Zahl der Felder der Wüste und alle Betten gleich; innen ändern sich nur die Dinge der Oase (Messung im Container, nicht im Repo). Ohne Schalter derselbe Abdruck. Die Wege bleiben, wie sie waren: Das Zelt ist offen (eine Rückwand verlängerte in Seeds, in denen die Mündung hinter dem Bett liegt, den Weg ins Bett um 1 bis 2 Schritte, gemessen in 383, 537, 558, 287 und 12); Weg-Test und Grundriss-Tests unverändert grün.
+
+**Bildrate** mit `node scripts/measure-sand.ts` am Zeltbett, 2 CPUs (`taskset -c 0,1`), 960 × 540, Software-WebGL im Container, Seed 1, je Lauf 12 s, zwei Läufe, vorher (origin/main) und nachher:
+
+| Ansicht | vorher | nachher |
+| --- | --- | --- |
+| 3D am Zeltbett, Bilder je s (`render`) | 34,1–34,7 (0,52–0,55 ms) | 28,8–29,1 (0,50–0,51 ms) |
+| 2D am Zeltbett, ms je Bild in `draw` | 1,33–1,34 | 1,67–1,68 (60 Bilder je s) |
+
+In 3D kostet allein das Dach des Zelts (ohne Dach 33,9–34,6 Bilder je s, gemessen): eine große Fläche mit Durchblick (`see`) und Schattenwurf, wie das Säulendach der Lava-Welt. Ein erster Stand mit übereinander liegenden Stufen kam auf 22,9–23,5; jetzt zeichnet jede Stufe nur den Streifen, den die nächste nicht deckt (die Bahnen selbst kosten nichts Messbares: ohne Streifen 29,3–29,4). 2D bleibt bei 60 Bildern je s.
+
+**Paketzeile:** Welt-Paket Sand 25,6 KB (26 182 Bytes, vorher 18,5 KB), über der Grenze 18,8 KB, nach der Regel gemessen + 10 % = 28,1 KB (`scripts/verify-bundles.ts`). Vorab gespeichert ohne Three.js 1 298,4 von 1 355,3 KiB (4,2 % Luft): nicht angehoben.
+
+### Selbst entschieden (nächst am Auftrag)
+
+1. **Offenes Zelt ohne Rückwand.** Das Zuhause liegt im Raster der Karte (das Zelt immer hinter dem Bett, die Kamera schaut aus Süden); liegt die Mündung der Wüste hinter dem Bett, stand eine Rückwand aus sieben Feldern im Weg (1 bis 2 Schritte mehr). Der Entwurf sagt „mit hochgebundenen Seiten“: Darum sind alle Bahnen hochgebunden, fest ist nur die Zeltstange hinten in der Mitte.
+2. **Kaktusfeigen an der Oase,** nicht im Kakteengarten: Der Auftrag (#217: „Zuhause: … Datteln und Kaktusfeigen“) legt beides ans Zeltbett; der Kakteengarten im Westen bekommt seine Antwort mit Aufgabe 5 (gießen, eine Blüte geht auf).
+3. **Datteln und Feigen in einer Schlange,** eine Frucht nach der anderen, je 4 Minuten wie die Äpfel; sieben Stellen sind nach etwa einer halben Stunde Spielzeit wieder voll.
+4. **Apricot statt Orange** für das Zelt und die Decke (Abstand zum Gold mindestens ΔE 15, Test), Datteln in Braun und Bernstein, Feigen Rosa-Orange, Blüten Vanille; kein Rot, kein Gold.
+5. **Hinführen kommt mit Aufgabe 5:** Brunnen, Palmen und Kakteen rufen noch nicht als Sehenswürdigkeit (im Entwurf: Brunnen „Plätschern“, Kakteengarten E5, Liste der Orte); wie im Wald, wo die Beerenhecken ihre Rufe mit den Orten bekamen. Sie liegen 7 bis 14 Felder vom Bett, im Bild vom Bett aus zu sehen.
+
+### Offen
+
+- Bildrate in 3D am Zeltbett (29 statt 34 Bilder je s im Container) auf Jonas' Gerät messen, mit Sandbergen und Sturmglocke.
+- Hinführen zu Brunnen, Palmen und Kakteen (Aufgabe 5); die eigene Gute Nacht im Zelt (Aufgabe 12: Zelt leuchtet von innen, „Gute Nacht, kleine Oase.“); Vorlieben der Arten für Datteln oder Feigen (Entwurf C) mit den Tieren (Aufgabe 4).
+- Mit Jonas ansehen, ob er Datteln und Feigen an Palme und Kaktus erkennt.
+
+### Tests
+
+`worlds/sand/mitwachsen-sand-oase.test.ts` (Grundriss: Brunnen am Wasser, vier Palmen, drei Kakteen, alle im Ort Oase außerhalb des Kreises des Zuhauses, je ein Feld daneben zum Stehen; gebaut in Seeds 1–20 im tiefen Lauf und 140: Zeltstange fest, Unterstand offen, Trog, Becken, Brunnen, Palmen, Kakteen, alles vom Bett erreichbar; Pflege: Datteln und Feigen in den Korb, der Korb trägt eine Sorte, Trog mit Datteln oder Feigen und leer nach `REGROW`, Kanne am Brunnen, Becken voll; Nachwachsen eine nach der anderen, nachts nichts, Neuladen, 3D baut neu, Äpfel getrennt; kaputter Spielstand; Schlafen im Zeltbett; Bild: 2D und 3D dieselben Quader, kein Rot, kein Gold, Dach `see` und gestreift, Palme und Kaktus voll und gepflückt, Rad dreht sich eine Runde und steht bei reduzierter Bewegung still, niedriges Zeltbett, Korb, Kanne, Funken), `worlds/sand/mitwachsen-sand.test.ts` (Zuhause mit Trog, Becken und Zelt; Farben der Karte), `worlds/sand/mitwachsen-sand-plan.test.ts` (Wasserloch ringsum Sand, am Ostufer der Brunnen), `mitwachsen-apfel-zeit.test.ts` und `worlds/wald/mitwachsen-wald-aepfel.test.ts` (Äpfel unverändert), `mitwachsen-sand-live.test.ts` (unverändert).
