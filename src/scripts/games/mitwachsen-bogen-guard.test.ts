@@ -84,7 +84,8 @@ import { obsidianRinne } from './worlds/lava/mitwachsen-lava-spielorte-look';
 import { slideRinne } from './worlds/wolken/mitwachsen-spielorte-look';
 import { rutscheBoxes } from './worlds/wald/mitwachsen-rutsche-look';
 import { duenenBoxes } from './worlds/sand/mitwachsen-sand-rutsche-look';
-import { trackOf as bahnTrack } from './worlds/sand/mitwachsen-dattelbahn-look';
+import { BAHN_GAUGE, trackOf as bahnTrack } from './worlds/sand/mitwachsen-dattelbahn-look';
+import { BAHN_TRACK } from '../../data/games/worlds/sand/mitwachsen-dattelbahn-model';
 import { tryLive } from '../../data/games/mitwachsen-live';
 import { HALT_EASE, SEAT as FUNKEL_SEAT } from './worlds/grube/mitwachsen-funkel';
 import { PLAN_LAY } from './worlds/hoehle/mitwachsen-lane';
@@ -222,8 +223,22 @@ const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRout
     return nearestBox(boxes, b, p);
   },
   // Dattelbahn (#217 Aufgabe 8): das Bohlengleis (`trackOf`, Bohlen quer und Leisten längs als glatte Stücke je Feld der
-  // Runde); liegt der Punkt des Bogens auf einer Bohle, ist er auf der Spur, sonst der nächste Punkt eines Stücks
-  dattelbahn: (w, b, p) => nearestBox(bahnTrack(w), b, p, w),
+  // Runde); wie weit die nächste Leiste vom Abstand `BAHN_GAUGE.gauge` neben dem Bogen abweicht, über die Felder unter
+  // der Bahn und die Nachbarn (wie die Kufen des Schlittens)
+  dattelbahn: (w, b, p) => {
+    const at = b.curve.at(arcAt(b.arcs, p));
+    const track = bahnTrack(w);
+    let best = Infinity;
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dx = -2; dx <= 2; dx++) {
+        const rails = (track.get(`${Math.round(at.x) + dx},${Math.round(at.y) + dy}`) ?? []).filter(
+          (q) => q[6] === BAHN_TRACK.rail[0],
+        );
+        for (const [x, y] of boxCentres(rails))
+          best = Math.min(best, Math.abs(Math.hypot(x - at.x, y - at.y) - BAHN_GAUGE.gauge));
+      }
+    return best;
+  },
   krone: (w, b, p) => {
     const rope = ropeAt(w, p)!;
     const at = b.curve.at(arcAt(b.arcs, p));

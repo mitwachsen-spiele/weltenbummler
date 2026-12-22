@@ -103,13 +103,13 @@ export function bahnBodies(state: State, world: World, at: RideAt): readonly Rid
 
 /**
  * Das Bohlengleis: zwei niedrige Holzleisten je gut ein Fünftel Feld neben der Mittellinie, darunter breite Bohlen quer,
- * fünf je Feld dicht an dicht mit schmalen Fugen (so liest man es als Bohlen, nicht als Schienen auf Schwellen; der
- * Bogen liegt so überall höchstens 0,1 Felder neben der Mitte einer Bohle, Bogen-Guard)
+ * drei je Feld dicht an dicht mit schmalen Fugen (so liest man es als Bohlen, nicht als Schienen auf Schwellen). Mehr
+ * Bohlen kosteten in 3D sichtbar Bilder (fünf je Feld: am Zeltbett 26 statt 29,5 Bilder je s)
  */
 export const BAHN_GAUGE: RailGauge = {
   gauge: 0.22,
   rail: 0.045,
-  sleeper: { half: 0.42, depth: 0.16, every: 0.2, first: 0.1 },
+  sleeper: { half: 0.42, depth: 0.25, every: 1 / 3, first: 1 / 6 },
 };
 /** Höhe einer Bohle und einer Leiste auf den Bohlen */
 const [PLANK_H, RAIL_H] = [0.05, 0.05];

@@ -50,8 +50,10 @@ const ROOF_Z = 0.8;
 const ROOF_H = 0.05;
 /** Oberkante des Sonnendachs der Lok: Dort sitzt Glitzi */
 export const ROOF_TOP = ROOF_Z + ROOF_H;
+/** Länge des Führerhauses hinten auf der Lok: Darüber liegt ihr Sonnendach, davor der runde Kessel frei */
+const CAB = 0.42;
 /** Glitzi sitzt oben auf dem Sonnendach der Lok (`RideSpec.perch`, `RideBody.spare`): verkleinert, mitten auf dem Dach */
-export const BAHN_SPARE = { f: 0.02, r: 0, z: ROOF_TOP, scale: 0.38 } as const;
+export const BAHN_SPARE = { f: -L / 2 + CAB / 2, r: 0, z: ROOF_TOP, scale: 0.38 } as const;
 
 /** Teil auf beiden Seiten: wie angegeben und quer gespiegelt */
 const both = ([f, r, ...rest]: Part): Part[] => [
@@ -69,12 +71,11 @@ const UNDER: readonly Part[] = [
 ];
 
 /**
- * Gestreiftes Sonnendach über einem Wagen: Bahnen quer zur Fahrtrichtung, abwechselnd Creme und Apricot, mit Überstand.
- * `open`: in der Mitte offen (dort schaut die Figur heraus), nur die erste und die letzte Bahn
+ * Gestreiftes Sonnendach: `n` Bahnen quer zur Fahrtrichtung ab `f0` über die Länge `len`, abwechselnd Creme und Apricot,
+ * seitlich mit Überstand (längs nicht: Zwischen den Wagen bleibt eine Lücke). `open`: in der Mitte offen (dort schaut die
+ * Figur heraus), nur die erste und die letzte Bahn
  */
-function sunRoof(open: boolean): Part[] {
-  const n = 5;
-  const [f0, len] = [-L / 2 - 0.05, L + 0.1];
+function sunRoof(open: boolean, f0 = -L / 2, len = L, n = 5): Part[] {
   const w = len / n;
   return Array.from({ length: n }, (_, i): Part | null => {
     if (open && i > 0 && i < n - 1) return null;
@@ -89,30 +90,32 @@ const POSTS: readonly Part[] = [-L / 2 + 0.02, L / 2 - 0.08].flatMap((f) =>
 );
 
 /**
- * Lok: Rahmen und Räder, vorn der runde Kessel (gestuft rund aus drei Quadern) mit dunkler Front, Lampe und kurzem
- * Schornstein mit Cremerand, hinten das Führerhaus mit Fenstern, darüber das gestreifte Sonnendach auf vier Pfosten
+ * Lok: Rahmen und Räder, vorn frei der runde Kessel (gestuft rund aus drei Quadern) mit dunkler Front, zwei Cremeringen,
+ * Lampe und Schornstein mit Cremekappe, hinten das Führerhaus mit Fenstern und darüber das gestreifte Sonnendach auf vier
+ * Pfosten (dort sitzt Glitzi)
  */
 const LOCO: readonly Part[] = [
   ...UNDER,
   // Kessel: rund im Querschnitt (eine breite flache, eine schmale hohe Lage), vorn
-  [-0.06, -0.2, 0.22, 0.5, 0.4, 0.26, ...BAHN_COLORS.body],
-  [-0.06, -0.14, 0.18, 0.5, 0.28, 0.36, ...BAHN_COLORS.body],
-  [-0.06, -0.24, 0.26, 0.5, 0.48, 0.16, ...BAHN_COLORS.body],
-  [0.44, -0.14, 0.24, 0.02, 0.28, 0.26, BAHN_COLORS.dark], // Front des Kessels
-  [0.44, -0.2, 0.28, 0.02, 0.4, 0.16, BAHN_COLORS.dark],
+  [-L / 2 + CAB, -0.2, 0.22, L - CAB, 0.4, 0.26, ...BAHN_COLORS.body],
+  [-L / 2 + CAB, -0.14, 0.18, L - CAB, 0.28, 0.36, ...BAHN_COLORS.body],
+  [-L / 2 + CAB, -0.24, 0.26, L - CAB, 0.48, 0.16, ...BAHN_COLORS.body],
+  [L / 2, -0.14, 0.24, 0.02, 0.28, 0.26, BAHN_COLORS.dark], // Front des Kessels
+  [L / 2, -0.2, 0.28, 0.02, 0.4, 0.16, BAHN_COLORS.dark],
   // zwei Cremeringe um den Kessel
-  ...[0.08, 0.28].map((f): Part => [f, -0.245, 0.25, 0.04, 0.49, 0.22, ...BAHN_COLORS.cream]),
-  // Schornstein: kurz und breit, Cremerand
-  [0.26, -0.07, 0.52, 0.14, 0.14, 0.14, BAHN_COLORS.frame],
-  [0.24, -0.09, 0.66, 0.18, 0.18, 0.04, ...BAHN_COLORS.cream],
+  ...[0.06, 0.28].map((f): Part => [f, -0.245, 0.25, 0.04, 0.49, 0.22, ...BAHN_COLORS.cream]),
+  // Schornstein vorn: schlank und hoch, mit Cremekappe
+  [0.22, -0.07, 0.52, 0.14, 0.14, 0.24, BAHN_COLORS.frame],
+  [0.2, -0.1, 0.76, 0.2, 0.2, 0.05, ...BAHN_COLORS.cream],
   // Führerhaus hinten
-  [-L / 2, -HW, 0.18, 0.38, 2 * HW, 0.5, ...BAHN_COLORS.body],
-  ...both([-L / 2 + 0.07, -HW - 0.006, 0.44, 0.24, 0.012, 0.16, BAHN_COLORS.dark]),
+  [-L / 2, -HW, 0.18, CAB, 2 * HW, 0.48, ...BAHN_COLORS.body],
+  ...both([-L / 2 + 0.08, -HW - 0.006, 0.44, CAB - 0.16, 0.012, 0.16, BAHN_COLORS.dark]),
   [-L / 2 - 0.006, -0.18, 0.44, 0.012, 0.36, 0.16, BAHN_COLORS.dark],
-  [-L / 2 - 0.01, -HW - 0.01, 0.66, 0.4, 2 * HW + 0.02, 0.04, ...BAHN_COLORS.cream], // Leiste oben am Führerhaus
-  ...both([L / 2 - 0.08, -HW, 0.18, 0.06, 0.06, ROOF_Z - 0.18, ...BAHN_COLORS.wood]), // vordere Pfosten
-  ...both([-L / 2 + 0.02, -HW, 0.7, 0.06, 0.06, ROOF_Z - 0.7, ...BAHN_COLORS.wood]), // hintere auf dem Führerhaus
-  ...sunRoof(false),
+  [-L / 2 - 0.01, -HW - 0.01, 0.66, CAB + 0.02, 2 * HW + 0.02, 0.04, ...BAHN_COLORS.cream], // Leiste oben
+  ...[-L / 2 + 0.01, -L / 2 + CAB - 0.07].flatMap((f) =>
+    both([f, -HW, 0.7, 0.06, 0.06, ROOF_Z - 0.7, ...BAHN_COLORS.wood]),
+  ), // Pfosten auf dem Führerhaus
+  ...sunRoof(false, -L / 2 - 0.03, CAB + 0.06, 3),
 ];
 
 /** Die runde Lampe vorn am Kessel (gestuft rund); `lit`: an, mit kleinem Schein davor */

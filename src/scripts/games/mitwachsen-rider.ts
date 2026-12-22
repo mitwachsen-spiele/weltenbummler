@@ -257,6 +257,12 @@ export type Vehicle = {
   hold?(s: Rider, world: World, events: RideEvents): number | undefined;
   feast?(s: Rider, world: World): boolean;
   exit?(s: Rider, world: World, end: End): readonly Point[];
+  /**
+   * Schleife mit Halten (#217 Aufgabe 8): Felder, auf die die Figur am weiteren Halt `at` (Fortschritt, aus
+   * `RideRoute.halts`) am liebsten aussteigt, die besten zuerst (die Dattelbahn: auf die Bohle mit dem Schild); die
+   * Engine nimmt das erste freie wie bei `exit`. Ohne: das nächste freie Feld
+   */
+  exitAt?(s: Rider, world: World, at: number): readonly Point[];
   onward?(s: Rider, world: World, at: End): { to: End; pos: number } | undefined;
   /**
    * Bei jedem Takt unterwegs, nachdem es weitergefahren ist (das Topfboot, #125 Aufgabe 3: fährt es an der Insel vorbei,

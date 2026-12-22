@@ -127,13 +127,13 @@ function build(world: World): { r: RideRoute; stops: BahnStop[] } | null {
 }
 
 /**
- * Wo die Figur am Halt der Oase aussteigt: auf die Bohle mit dem Schild, sonst die Felder daneben, die nächsten zuerst
- * (an den anderen Halten nimmt die Fahr-Engine das nächste freie Feld)
+ * Wo die Figur am Halt bei Fortschritt `at` aussteigt (0: an der Oase): auf die Bohle mit dem Schild, sonst die Felder
+ * daneben, die nächsten zuerst
  */
-function exit(world: World): Point[] {
+function exit(world: World, at: number): Point[] {
   const r = bahnRoute(world);
-  const board = bahnStops(world)[0]?.board;
-  return r ? [...(board ? [board] : []), ...beside(world, r.stops.home, r.on)] : [];
+  const stop = bahnStops(world).find((s) => s.at === at);
+  return r && stop ? [stop.board, ...beside(world, stop.seat, r.on)] : [];
 }
 
 /**
@@ -158,13 +158,14 @@ const pass: NonNullable<Vehicle['pass']> = (s, world, from, events) => {
 };
 
 /**
- * Die Dattelbahn für die Fahr-Engine: Eintrag, Runde mit drei Halten, aussteigen an der Oase auf die Bohle, nach der
+ * Die Dattelbahn für die Fahr-Engine: Eintrag, Runde mit drei Halten, aussteigen an jedem Halt auf die Bohle, nach der
  * ersten Fahrt gemerkt (wie jede Rundfahrt mit `always`), die singende Düne im Vorbeifahren (`pass`)
  */
 export const dattelbahn: Vehicle = {
   spec: BAHN_SPEC,
   route: bahnRoute,
-  exit: (_, world) => exit(world),
+  exit: (_, world) => exit(world, 0),
+  exitAt: (_, world, at) => exit(world, at),
   landed(s) {
     s.packs = withRiddenAlways(s.packs, DATTELBAHN);
   },

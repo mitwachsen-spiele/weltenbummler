@@ -125,7 +125,7 @@ describe('Dattelbahn: fahren', () => {
       const atHalt = events.findIndex((e) => e.type === 'ride' && e.id === DATTELBAHN && e.what === 'halt');
       expect(atHalt).toBeGreaterThanOrEqual(0);
       // ausgestiegen neben diesem Halt, sie bleibt dort stehen, die erste Fahrt ist gemerkt
-      expect(cheb([s.player.x, s.player.y], stop.seat)).toBeLessThanOrEqual(2);
+      expect(key([s.player.x, s.player.y])).toBe(key(stop.board)); // auf die Bohle des Halts
       expect(r.on.has(key([s.player.x, s.player.y]))).toBe(false);
       expect(s.stand?.[DATTELBAHN] ?? 0).toBe(stop.at);
       expect(ridden(s.packs, DATTELBAHN)).toBe(true);
@@ -142,7 +142,7 @@ describe('Dattelbahn: fahren', () => {
     cur = run(cur.s, w, [{ type: 'move', dir: 'n', fresh: true, tap: true, ride: DATTELBAHN }]);
     cur = until(cur, w, (s) => !s.ride, 30);
     expect(cur.s.ride).toBeUndefined();
-    expect(cheb([cur.s.player.x, cur.s.player.y], rutsche.seat)).toBeLessThanOrEqual(2);
+    expect(key([cur.s.player.x, cur.s.player.y])).toBe(key(rutsche.board)); // auf die Bohle (`Vehicle.exitAt`)
     expect(cur.s.stand?.[DATTELBAHN]).toBe(rutsche.at);
     // wieder einsteigen: vom Sitz aus nebenan hinein
     const dir = toward([cur.s.player.x, cur.s.player.y], rutsche.seat);
