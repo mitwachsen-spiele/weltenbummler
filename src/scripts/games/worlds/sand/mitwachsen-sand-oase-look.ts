@@ -1,16 +1,16 @@
 // Aussehen der Oase der Wüstenwelt ums Zeltbett (#217 Aufgabe 3, Zuhause; Plan docs/games/wuestenwelt.md, Entwurf B
 // „Ankunft: die kleine Oase“ und C „Futter und Wasser“), gleich für 2D und 3D (Quader `Box`, Entwurf „Feine Grafik“):
 // - Zelt, ringsum offen: hinten in der Mitte die Zeltstange mit dicken Kissen (`shelterStem`, das einzige feste Feld); sie
-//   trägt das gestreifte Giebeldach in Creme und Apricot über dem Unterstand bis über das Kopfende des Zeltbetts, in
-//   Stufen zum First, vorn ein Volant, an den Seiten und hinten die hochgebundenen Bahnen, an den Ecken vier Stangen aus
-//   Palmholz. Das Dach ist `see` (durchscheinend, solange die Figur zu Hause ist, wie Riesenpilz und Säulendach,
+//   trägt das gestreifte Giebeldach in Creme und Apricot über dem Unterstand und dem ganzen Zeltbett (das Bett steht im
+//   Zelt, nicht davor), in Stufen zum First, vorn ein Volant, an den Seiten und hinten die hochgebundenen Bahnen, an den
+//   Ecken vier Stangen aus Palmholz, die vorderen neben dem Bett. Das Dach ist `see` (durchscheinend, solange die Figur zu Hause ist, wie Riesenpilz und Säulendach,
 //   `openRoof`).
 // - Dattelpalme: Stamm in Ringen, Wedel im Kreuz und schräg (`see`), darunter Dattelbüschel, solange sie hängen
 //   (`packs.sand.fruechte`, mitwachsen-apfel-zeit.ts); gepflückt nur ein grüner Fruchtstand.
 // - Kaktus mit Kaktusfeigen: runde Glieder ohne Stacheln in Salbeigrün, Blüten in Vanille, obenauf glatte Feigen in
 //   Rosa-Orange, solange sie hängen.
 // - Schöpfrad-Brunnen am Wasserloch: Becken aus hellem Sandstein mit Wasser, zwei Pfosten mit Achse, ein Ausguss. Das Rad
-//   selbst ist ein Körper (`wheelBodies`): Beim Schöpfen (`picked` am Brunnen, mitwachsen-chores.ts) dreht es eine Runde,
+//   selbst ist ein Körper (`wheelBodies`): Beim Schöpfen (`packs.sand.rad`, mitwachsen-chores.ts) dreht es eine Runde,
 //   die Schöpfkästen wandern rundum; bei reduzierter Bewegung steht es still.
 // - Futtertrog aus Palmholz (leer oder mit Datteln bzw. Feigen, `fedOf`) und Wasserbecken aus Ton (leer oder voll).
 // Gold nirgends (Gold nur für Aktion); Schmuck in Vanille und Apricot, kein Rot. Rein (ohne DOM und Three.js), Teil des
@@ -21,7 +21,7 @@ import type { Fine, Part } from '../../../../lib/games/front';
 import { SAND_COLORS as C } from '../../../../data/games/worlds/sand/mitwachsen-sand';
 import { OASE_FRUIT as F, type OasisFruit } from '../../../../data/games/mitwachsen-oase';
 import { isPicked } from '../../mitwachsen-apfel-zeit';
-import { fedOf } from '../../mitwachsen-chores';
+import { fedOf, wheelOf } from '../../mitwachsen-chores';
 import type { Cell, Deco } from '../../mitwachsen-cell';
 import type { Realms } from '../../mitwachsen-home';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
@@ -34,6 +34,12 @@ const STOFF: Fine = { skin: 'stoff' },
   LACK: Fine = { skin: 'lack' },
   BLATT: Fine = { skin: 'blatt' },
   STEIN: Fine = {};
+/**
+ * Wedel der Dattelpalme: Laub ohne echten Schattenwurf in 3D (`noShadow`). Man pflückt direkt unter der Krone; ihr
+ * Schatten läge als dunkler Fleck auf Figur, Korb und Kaktus, während die Krone darüber durchscheint (die Schattenkarte
+ * kennt das Durchscheinen nicht). So bleibt das Pflücken wie in 2D gut lesbar; der Stamm wirft weiter seinen Schatten
+ */
+const WEDEL: Fine = { skin: 'blatt', noShadow: true };
 /** Dicke der Plättchen vorn auf einer Fläche (Glanz, Fuge) */
 const PLATE = 0.005;
 
@@ -53,7 +59,7 @@ const flat = (c: string) => [c, c] as const;
 
 /* ---------- Zelt ---------- */
 
-/** Maße des Zelts (Blöcke, Felder): Unterkante des Dachs, Stufen zum First, Dicke, Breite der Bahnen, Überstand vorn */
+/** Maße des Zelts (Blöcke, Felder): Unterkante des Dachs, Stufen zum First, Dicke, Breite der Bahnen, Überstand vor dem Bett */
 export const TENT = { eave: 1.4, rise: 0.2, layer: 0.2, stripe: 0.5, over: 0.25 } as const;
 /** Halbe Breite der Dachstufen vom Rand zum First (Felder), um die Mitte des Unterstands */
 const STEPS = [3.7, 2.8, 1.9, 1.0] as const;
@@ -77,16 +83,18 @@ export function zeltBoxes(world: Realms, c: Cell, x: number, y: number): Box[] {
 }
 
 /**
- * Das gestreifte Giebeldach des offenen Zelts über dem Unterstand (von der Stange hinten bis `TENT.over` über das
- * Kopfende des Zeltbetts): Stufen zum First, quer in Bahnen in Creme und Apricot (von vorn ein gestreifter Giebel), vorn
- * ein Volant, an allen drei offenen Seiten die hochgebundenen Bahnen als Rolle mit Band, an den Ecken vier Stangen, auf
+ * Das gestreifte Giebeldach des offenen Zelts über dem Unterstand und dem Zeltbett (von der Stange hinten bis `TENT.over`
+ * vor das Fußende des Betts; die Felder des Unterstands, `roof`, bleiben die hinter dem Bett): Stufen zum First, quer in
+ * Bahnen in Creme und Apricot (von vorn ein gestreifter Giebel), vorn ein Volant, an allen drei offenen Seiten die
+ * hochgebundenen Bahnen als Rolle mit Band, an den Ecken vier Stangen (die vorderen links und rechts neben dem Bett), auf
  * dem First ein Knauf in Vanille
  */
 function roofBoxes(world: Realms, c: Cell, y: number): Box[] {
   const h = c.h;
-  const { x0, x1, y0, y1 } = world.homes.sand.shelter;
+  const { x0, x1, y0 } = world.homes.sand.shelter;
+  const bedY = world.homes.sand.bed[1];
   const mid = (x0 + x1 + 1) / 2;
-  const [back, front] = [y + 0.3, y1 + 1 + TENT.over];
+  const [back, front] = [y + 0.3, bedY + 1 + TENT.over];
   const deep = front - back;
   const out: Box[] = [];
   const grid = mid - STEPS[0]; // Bahnen auf einem festen Raster: von vorn laufen sie über alle Stufen durch
@@ -133,9 +141,9 @@ function roofBoxes(world: Realms, c: Cell, y: number): Box[] {
     q(mid - STEPS[0] + 0.3, back, h + TENT.eave - 0.2, 2 * STEPS[0] - 0.6, 0.22, 0.22, C.zeltCreme, STOFF, 'see'),
     q(mid - 0.05, back - 0.01, h + TENT.eave - 0.22, 0.1, 0.24, 0.26, flat(C.vanille), STOFF, 'see'),
   );
-  // vier Stangen an den Ecken (im Unterstand, wie die Säulen des Säulendachs)
+  // vier Stangen an den Ecken: hinten im Unterstand, vorn in der Reihe des Betts links und rechts daneben
   for (const px of [x0 + 0.04, x1 + 0.8])
-    for (const py of [y0 + 0.04, y1 + 0.8]) out.push(q(px, py, h, 0.16, 0.16, TENT.eave, C.palmholz, HOLZ));
+    for (const py of [y0 + 0.04, bedY + 0.8]) out.push(q(px, py, h, 0.16, 0.16, TENT.eave, C.palmholz, HOLZ));
   return out;
 }
 
@@ -143,7 +151,7 @@ function roofBoxes(world: Realms, c: Cell, y: number): Box[] {
 
 /**
  * Dattelpalme: Stamm in Ringen, leicht schräg, oben Wedel im Kreuz und schräg mit hängenden Spitzen (`see`, wie die
- * Palme des Kerns); solange Datteln hängen (`full`), darunter drei Büschel in Braun und Bernstein; gepflückt ein kleiner
+ * Palme des Kerns, aber ohne Schattenwurf in 3D: `WEDEL`); solange Datteln hängen (`full`), darunter drei Büschel in Braun und Bernstein; gepflückt ein kleiner
  * grüner Fruchtstand, bis sie nachwachsen
  */
 export function palmBoxes(c: Cell, x: number, y: number, full: boolean): Box[] {
@@ -161,7 +169,7 @@ export function palmBoxes(c: Cell, x: number, y: number, full: boolean): Box[] {
       C.stamm[2],
       HOLZ,
     );
-  add(-0.25, 2.77, -0.25, 0.5, 0.13, 0.5, side, top, BLATT, true); // Schopf
+  add(-0.25, 2.77, -0.25, 0.5, 0.13, 0.5, side, top, WEDEL, true); // Schopf
   for (const [dx, dz] of [
     [-1.2, 0],
     [1.2, 0],
@@ -181,7 +189,7 @@ export function palmBoxes(c: Cell, x: number, y: number, full: boolean): Box[] {
       Math.abs(dz) + 0.2,
       side,
       top,
-      BLATT,
+      WEDEL,
       true,
     );
   for (const [tx, tz, w, d] of [
@@ -190,7 +198,7 @@ export function palmBoxes(c: Cell, x: number, y: number, full: boolean): Box[] {
     [-0.1, -0.85, 0.2, 0.22],
     [-0.1, 0.88, 0.2, 0.22],
   ] as const)
-    add(tx, 2.35, tz, w, 0.3, d, side, top, BLATT, true); // Wedelspitzen hängen
+    add(tx, 2.35, tz, w, 0.3, d, side, top, WEDEL, true); // Wedelspitzen hängen
   if (!full) {
     add(-0.08, 2.45, -0.3, 0.16, 0.18, 0.12, side, top, BLATT); // grüner Fruchtstand
     return out;
@@ -336,20 +344,21 @@ function wellsOf(world: World): readonly (readonly [number, number])[] {
 const NEAR = 16;
 
 /**
- * Das Rad jedes Brunnens nah der Figur als Körper (gleich in 2D und 3D): Es steht still, bis die Figur schöpft (`picked`
- * am Brunnen, mitwachsen-chores.ts); dann dreht es in `WHEEL.turn` Takten (4 s) gemächlich eine Runde, die Schöpfkästen wandern
+ * Das Rad jedes Brunnens nah der Figur als Körper (gleich in 2D und 3D): Es steht still, bis die Figur schöpft
+ * (`packs.sand.rad`, `wheelOf` in mitwachsen-chores.ts); dann dreht es in `WHEEL.turn` Takten (4 s) gemächlich eine Runde, die Schöpfkästen wandern
  * rundum (je Stufe ein Modell, `WHEEL.stages`, wiederholt sich je Kasten). Bei reduzierter Bewegung steht es still
  */
 export function wheelBodies(
-  state: { tick: number; picked: Readonly<Record<string, number>>; player: { x: number; y: number } },
+  state: { tick: number; packs: Readonly<Record<string, unknown>>; player: { x: number; y: number } },
   world: World,
   at: RideAt,
 ): RideBody[] {
   if (!world.worlds.includes('sand')) return [];
+  const last = wheelOf(state.packs);
   return wellsOf(world)
     .filter(([x, y]) => Math.hypot(x - state.player.x, y - state.player.y) <= NEAR)
     .map(([x, y]): RideBody => {
-      const since = `${x},${y}` in state.picked ? state.tick - state.picked[`${x},${y}`]! + at.frac : Infinity;
+      const since = last?.at === `${x},${y}` ? state.tick - last.tick + at.frac : Infinity;
       const turning = !at.reduced && since >= 0 && since < WHEEL.turn;
       const s = turning ? Math.floor((since / WHEEL.turn) * WHEEL.buckets * WHEEL.stages) % WHEEL.stages : 0;
       return {

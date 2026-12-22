@@ -93,9 +93,11 @@ const RIGHT: Record<Dir, [number, number]> = { e: [0, 1], w: [0, -1], s: [-1, 0]
  * (`halo`: Lampe, Kristall, Pilz; hat nichts mit der Art `'glow'` des Polarlichts zu tun). Verlauf und helle Oberkante
  * bekommt jedes Ding ohnehin, sobald ein `FinePainter` zeichnet; `plain`: ohne die helle Oberkante (Gelände aus Säulen,
  * die Sandberge der Wüstenwelt, #217 Aufgabe 2b: sonst zeichnete jede Säule ein Gitter auf den runden Hang), in 2D und 3D;
- * in 3D auch ohne echten Schattenwurf (`sinkOf` in mitwachsen-fine-chunk-3d.ts)
+ * in 3D auch ohne echten Schattenwurf (`sinkOf` in mitwachsen-fine-chunk-3d.ts); `noShadow`: Laub (`see`) ohne echten
+ * Schattenwurf in 3D (die Krone der Dattelpalme der Wüstenwelt, #217 Aufgabe 3: Die Schattenkarte kennt das Durchscheinen
+ * nicht, sonst läge die Figur beim Pflücken unter einem dunklen Fleck, über dem die Krone gerastert durchscheint)
  */
-export type Fine = { readonly skin?: Skin; readonly halo?: true; readonly plain?: true };
+export type Fine = { readonly skin?: Skin; readonly halo?: true; readonly plain?: true; readonly noShadow?: true };
 
 /**
  * Teil eines Modells, in Zellen relativ zur Mitte des Modells: [vorn, rechts, unten, Länge, Breite, Höhe, Farbe,

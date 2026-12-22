@@ -111,7 +111,6 @@ const SHOWS_FULL: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>([
   'stonebowl',
   'oasentrog',
   'oasenbecken',
-  'brunnen', // der Brunnen „zeigt“ das Schöpfen: Sein Rad dreht sich eine Runde (Bild im Paket der Wüste)
 ]);
 /**
  * Wo der leere Eimer voll wird: am Wasser, an der Tropfquelle der Grotte, am Gieß-Wölkchen der Wolkenwelt, an der
@@ -161,10 +160,25 @@ export const fedOf = (packs: Readonly<Record<string, unknown>>): OasisFruit => {
   const t = typeof sand === 'object' && sand !== null ? (sand as Record<string, unknown>).trog : undefined;
   return t === 'feigen' ? 'feigen' : 'datteln';
 };
-const withFed = (packs: Record<string, unknown>, fruit: OasisFruit): Record<string, unknown> => ({
+const withSand = (packs: Record<string, unknown>, add: Record<string, unknown>): Record<string, unknown> => ({
   ...packs,
-  sand: { ...(typeof packs.sand === 'object' && packs.sand !== null ? packs.sand : {}), trog: fruit },
+  sand: { ...(typeof packs.sand === 'object' && packs.sand !== null ? packs.sand : {}), ...add },
 });
+const withFed = (packs: Record<string, unknown>, fruit: OasisFruit): Record<string, unknown> =>
+  withSand(packs, { trog: fruit });
+
+/**
+ * Wann zuletzt an welchem Brunnen der Oase geschöpft wurde (`packs.sand.rad`: "x,y" und Takt, nur fürs Bild: das Rad
+ * dreht dann eine Runde), sonst null. Ein einziger Eintrag, jedes Schöpfen überschreibt ihn; nicht in `picked`, denn der
+ * Brunnen ist nie leer, und ein `regrow` danach ließe 3D sein Stück umsonst neu bauen
+ */
+export const wheelOf = (packs: Readonly<Record<string, unknown>>): { at: string; tick: number } | null => {
+  const sand = packs.sand;
+  const r = typeof sand === 'object' && sand !== null ? (sand as Record<string, unknown>).rad : undefined;
+  if (typeof r !== 'object' || r === null) return null;
+  const { at, tick } = r as Record<string, unknown>;
+  return typeof at === 'string' && typeof tick === 'number' ? { at, tick } : null;
+};
 
 const FRUITS: Partial<Record<NonNullable<Cell['deco']>, OasisFruit>> = {
   dattelpalme: 'datteln',
@@ -223,7 +237,7 @@ export function chore(s: Hands, world: World, x: number, y: number, events: Even
   if (harvest(s, c, x, y, events) || gatherFruit(s, c, x, y, events) || feed(s, world, c, x, y, events)) return true;
   if (!s.bucket && (c.ground === 'water' || SPRINGS.has(c.deco))) {
     s.bucket = true;
-    if (SHOWS_FULL.has(c.deco)) s.picked[`${x},${y}`] = s.tick; // der Brunnen dreht sein Rad
+    if (c.deco === 'brunnen' && s.packs) s.packs = withSand(s.packs, { rad: { at: `${x},${y}`, tick: s.tick } }); // sein Rad dreht sich
     events.push({ type: 'fill', x, y });
     return true;
   }

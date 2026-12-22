@@ -33,6 +33,8 @@ describe('Feine Dinge beim Bau eines Stücks', () => {
     const dune: Box = [0, 0, 1, 1, 1, 4, '#7e5232', '#895634', undefined, { plain: true }];
     expect(sinkOf(s, dune)).toBe(s.tiny);
     expect(sinkOf(s, [...dune.slice(0, 8), 'see', { plain: true }] as unknown as Box)).toBe(s.see);
+    // Laub ohne Schattenwurf (Krone der Dattelpalme, #217 Aufgabe 3): durchsichtig wie Laub, aber eigene Geometrie
+    expect(sinkOf(s, [...crown.slice(0, 9), { noShadow: true }] as unknown as Box)).toBe(s.seeFlat);
   });
 
   it('baut jedes Ding fein (auch ohne eigene Feinheit), Kristalle in die leuchtende Geometrie', () => {

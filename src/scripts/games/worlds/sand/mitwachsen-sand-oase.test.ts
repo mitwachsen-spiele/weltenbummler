@@ -24,7 +24,7 @@ import { SAND, SAND_BED, SAND_COLORS } from '../../../../data/games/worlds/sand/
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import { FRUIT_REGROW, aepfelOf, fruechteOf, isPicked } from '../../mitwachsen-apfel-zeit';
 import { carried, carryKey } from '../../mitwachsen-carry';
-import { REGROW, fedOf, reshapes } from '../../mitwachsen-chores';
+import { REGROW, fedOf, reshapes, wheelOf } from '../../mitwachsen-chores';
 import type { Cell } from '../../mitwachsen-cell';
 import { SPARKS, choreSparks } from '../../mitwachsen-glyphs';
 import type { RideAt } from '../../mitwachsen-ride-view';
@@ -35,6 +35,7 @@ import { SAND_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-w
 import { placeSand, sandPlan, walkable } from './mitwachsen-sand';
 import {
   OASE_DECOS,
+  TENT,
   WHEEL,
   basinBoxes,
   cactusBoxes,
@@ -267,7 +268,18 @@ describe('Oase: Pflege (wie im Wald)', () => {
     const r = into(awake(w), w, well);
     expect(r.s.bucket).toBe(true);
     expect(r.events).toContainEqual({ type: 'fill', x: well[0], y: well[1] });
-    expect(key(well) in r.s.picked).toBe(true);
+    // das Rad merkt sich das Schöpfen in `packs.sand.rad`, nicht in `picked` (der Brunnen ist nie leer)
+    expect(wheelOf(r.s.packs)).toEqual({ at: key(well), tick: r.s.tick });
+    expect(key(well) in r.s.picked).toBe(false);
+    // später kein `regrow` am Brunnen: 3D baut sein Stück nicht umsonst neu
+    let later = r.s;
+    const rebuilt: GameEvent[] = [];
+    for (let i = 0; i <= REGROW + 1; i++) {
+      const t = run(later, w, [TICK]);
+      later = t.s;
+      rebuilt.push(...t.events.filter((e) => 'x' in e && 'y' in e && e.x === well[0] && e.y === well[1]));
+    }
+    expect(rebuilt.filter((e) => reshapes(e))).toEqual([]);
     // voll schöpft man nicht noch einmal
     const again = run(r.s, w, [{ type: 'move', dir: besideOf(w, well)[1], fresh: true }]);
     expect(again.events.map((e) => e.type)).not.toContain('fill');
@@ -377,9 +389,24 @@ describe('Oase: Bild', () => {
     const roof = tent.filter((b) => b[2] >= w.cell(...stem).h + 1.3);
     expect(roof.length).toBeGreaterThan(20);
     expect(roof.every((b) => b[8] === 'see')).toBe(true);
-    // gestreift: Creme und Apricot im Wechsel; das Dach reicht über das Kopfende des Zeltbetts
+    // gestreift: Creme und Apricot im Wechsel; das Bett steht ganz unter dem Dach (nicht davor im Sand)
     expect(colorsOf(roof)).toEqual(expect.arrayContaining([SAND_COLORS.zeltCreme[0], SAND_COLORS.zeltApricot[0]]));
-    expect(Math.max(...roof.map((b) => b[1] + b[4]))).toBeGreaterThan(w.homes.sand.bed[1]);
+    const [bx, by] = w.homes.sand.bed;
+    expect(Math.min(...roof.map((b) => b[0]))).toBeLessThanOrEqual(bx);
+    expect(Math.max(...roof.map((b) => b[0] + b[3]))).toBeGreaterThanOrEqual(bx + 1);
+    expect(Math.min(...roof.map((b) => b[1]))).toBeLessThanOrEqual(by);
+    expect(Math.max(...roof.map((b) => b[1] + b[4]))).toBeGreaterThanOrEqual(by + 1);
+    // die vorderen Stangen stehen in der Reihe des Betts, links und rechts daneben
+    const poles = tent.filter((b) => b[2] === w.cell(...stem).h && b[5] === TENT.eave);
+    expect(
+      poles
+        .filter((b) => b[1] >= by && b[1] + b[4] <= by + 1)
+        .map((b) => Math.sign(b[0] - bx))
+        .sort(),
+    ).toEqual([-1, 1]);
+    // der Unterstand der Tiere bleibt hinter dem Bett
+    expect(w.cell(bx, by - 1).roof).toBe(true);
+    expect(w.cell(bx - 1, by).roof).toBeFalsy();
   });
 
   it('Palme und Kaktus voll oder gepflückt: Datteln bzw. Feigen nur, solange sie hängen', () => {
@@ -388,6 +415,11 @@ describe('Oase: Bild', () => {
       b.filter((x) => x[6] === OASE_FRUIT.dattel[0] || x[6] === OASE_FRUIT.dattelHell[0]);
     expect(dates(palmBoxes(c, 0, 0, true)).length).toBeGreaterThanOrEqual(12);
     expect(dates(palmBoxes(c, 0, 0, false))).toEqual([]);
+    // die Krone scheint durch, wirft in 3D aber keinen Schatten auf die Figur beim Pflücken; der Stamm wirft seinen
+    const crown = palmBoxes(c, 0, 0, true).filter((x) => x[8] === 'see');
+    expect(crown.length).toBeGreaterThan(8);
+    expect(crown.every((x) => x[9]?.noShadow)).toBe(true);
+    expect(palmBoxes(c, 0, 0, true).filter((x) => x[8] !== 'see' && x[9]?.noShadow)).toEqual([]);
     const figs = (b: readonly Box[]) => b.filter((x) => x[6] === OASE_FRUIT.feige[0]);
     expect(figs(cactusBoxes(c, 0, 0, true)).length).toBe(4);
     expect(figs(cactusBoxes(c, 0, 0, false))).toEqual([]);
@@ -403,7 +435,7 @@ describe('Oase: Bild', () => {
     const near = { ...s, player: { x: well[0] + 1, y: well[1] } };
     const keyOf = (st: typeof near, a = AT) => wheelBodies(st, w, a).map((b) => b.key);
     expect(keyOf(near)).toEqual(['sand:rad:0']);
-    const filled = { ...near, picked: { [key(well)]: near.tick } };
+    const filled = { ...near, packs: { sand: { rad: { at: key(well), tick: near.tick } } } };
     const seen = new Set<string>();
     for (let t = 0; t < WHEEL.turn; t++)
       for (const frac of [0, 0.25, 0.5, 0.75]) seen.add(keyOf({ ...filled, tick: near.tick + t }, { ...AT, frac })[0]!);
