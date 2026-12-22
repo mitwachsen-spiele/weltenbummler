@@ -8,29 +8,43 @@ import { BASKET_PARTS, BUCKET_PARTS, PUMPKIN_BASKET_PARTS, type RegionId } from 
 import { FISH_PARTS } from '../../data/games/mitwachsen-eis';
 import { APPLE_BASKET_PARTS } from '../../data/games/mitwachsen-apfel';
 import { JUG_PARTS, LANTERN_PARTS, SHROOM_BASKET_PARTS } from '../../data/games/mitwachsen-hoehle';
+import { CLAY_JUG_PARTS, DATE_BASKET_PARTS, FIG_BASKET_PARTS } from '../../data/games/mitwachsen-oase';
 import type { Hands } from './mitwachsen-chores';
 
-export type Carry = Pick<Hands, 'basket' | 'shrooms' | 'bucket' | 'fish' | 'apples'> & { lamp?: unknown };
+export type Carry = Pick<Hands, 'basket' | 'shrooms' | 'bucket' | 'fish' | 'apples' | 'fruit'> & { lamp?: unknown };
 
-/** Was im Korb liegt: Äpfel (`apples`, gleich in welcher Gegend), in der Lava-Welt Kürbisse, sonst Beeren */
-const fruitOf = (s: Carry, realm: RegionId) => (s.apples ? 'apples' : realm === 'lava' ? 'pumpkins' : 'basket');
-const FRUIT = { apples: APPLE_BASKET_PARTS, pumpkins: PUMPKIN_BASKET_PARTS, basket: BASKET_PARTS } as const;
+/**
+ * Was im Korb liegt: Äpfel (`apples`, gleich in welcher Gegend), Datteln oder Feigen aus der Oase (`fruit`, #217
+ * Aufgabe 3), in der Lava-Welt Kürbisse, sonst Beeren
+ */
+const fruitOf = (s: Carry, realm: RegionId) =>
+  s.apples ? 'apples' : (s.fruit ?? (realm === 'lava' ? 'pumpkins' : 'basket'));
+const FRUIT = {
+  apples: APPLE_BASKET_PARTS,
+  pumpkins: PUMPKIN_BASKET_PARTS,
+  basket: BASKET_PARTS,
+  datteln: DATE_BASKET_PARTS,
+  feigen: FIG_BASKET_PARTS,
+} as const;
+/** Worin die Figur Wasser trägt: in der Grotte eine Kanne aus Stein, in der Wüste eine aus hellem Ton, sonst der Eimer */
+const jugOf = (realm: RegionId) => (realm === 'hoehle' ? 'jug' : realm === 'sand' ? 'clay' : 'bucket');
+const WATER = { jug: JUG_PARTS, clay: CLAY_JUG_PARTS, bucket: BUCKET_PARTS } as const;
 
 /**
  * Teile für das, was die Figur trägt, in der Gegend `realm`: In der Grotte trägt sie das Wasser in einer Kanne, in der
- * Lava-Welt liegen Kürbisse im Korb (dasselbe Tragen wie Beeren, `basket`), nach der Krone des Riesenbaums Äpfel
+ * Wüste in einer Kanne aus Ton, in der Lava-Welt liegen Kürbisse im Korb (dasselbe Tragen wie Beeren, `basket`), nach der Krone des Riesenbaums Äpfel
  * (`apples`). Die Kristall-Laterne (`lamp`) hält sie links vor dem Netz
  */
 export const carried = (s: Carry, realm: RegionId): Part[] => [
   ...(s.basket ? FRUIT[fruitOf(s, realm)] : s.shrooms ? SHROOM_BASKET_PARTS : []),
-  ...(s.bucket ? (realm === 'hoehle' ? JUG_PARTS : BUCKET_PARTS) : []),
+  ...(s.bucket ? WATER[jugOf(realm)] : []),
   ...(s.fish ? FISH_PARTS : []),
   ...(s.lamp ? LANTERN_PARTS : []),
 ];
 
 /** Schlüssel des Modells dazu (die 3D-Ansicht baut je Schlüssel ein Modell) */
 export const carryKey = (s: Carry, realm: RegionId) =>
-  `${s.basket ? `-${fruitOf(s, realm)}` : s.shrooms ? '-shrooms' : ''}${s.bucket ? (realm === 'hoehle' ? '-jug' : '-bucket') : ''}${s.fish ? '-fish' : ''}${s.lamp ? '-lamp' : ''}`;
+  `${s.basket ? `-${fruitOf(s, realm)}` : s.shrooms ? '-shrooms' : ''}${s.bucket ? `-${jugOf(realm)}` : ''}${s.fish ? '-fish' : ''}${s.lamp ? '-lamp' : ''}`;
 
 /**
  * Sind die Hände frei zum Wärmen am Rand der Lava? Eimer oder Kanne (rechts), Netz (links) und Laterne hält die Figur in

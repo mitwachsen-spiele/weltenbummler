@@ -4,26 +4,39 @@
 // runden Dünen am Rand (mitwachsen-sand-berg-look.ts), durchscheinend, wo sie die Figur oder ein Tier verdecken
 // (`crowns`, wie das Laub der Wald-Welt), und die Sandfahnen auf einigen Gipfeln als Körper (`bodies`, beide Ansichten).
 // Aufgabe 0: mit dem Entwickler-Schalter dazu die Körper der Bildraten-Probe der Sturmglocke (mitwachsen-sand-probe.ts).
+// Aufgabe 3 (Zuhause): die Oase ums Zeltbett (mitwachsen-sand-oase-look.ts): Zelt mit gestreiftem Dach, Dattelpalmen,
+// Kakteen mit Kaktusfeigen, Schöpfrad-Brunnen, Futtertrog und Wasserbecken (`decos`, mit weichem Fleck `foot`), das Rad
+// des Brunnens als Körper (`bodies`) und das niedrige Zeltbett (`bedFrame`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
+import { SAND_BED } from '../../../../data/games/worlds/sand/mitwachsen-sand';
+import { OASE_DECOS, oaseBoxes, oaseFoot, wheelBodies } from './mitwachsen-sand-oase-look';
 import { probeBodies, type SandProbe } from './mitwachsen-sand-probe';
 import { plumeBodies } from './mitwachsen-sand-berg-look';
 import { SAND_DECOS, sandBoxes } from './mitwachsen-sand-look';
 
 /** Dinge der Wüste: Quader wie in 3D */
 export const look: DrawDeco = (world, c, x, y) => sandBoxes(world, c, x, y);
+/** Dinge der Oase (Aufgabe 3): voll oder gepflückt, gefüllt oder leer, wie in 3D */
+export const oaseDeco: DrawDeco = (world, c, x, y, at) => oaseBoxes(world, c, x, y, at);
 
 /**
  * Zeichenteile der Wüste: Dinge, Dünen durchscheinend über Körpern, Sandfahnen um die Figur; mit `probe` dazu die Körper
  * der Bildraten-Probe
  */
 export const viewWith = (probe: SandProbe | null): View2D => ({
-  decos: Object.fromEntries(SAND_DECOS.map((d) => [d, look])),
+  decos: {
+    ...Object.fromEntries(SAND_DECOS.map((d) => [d, look])),
+    ...Object.fromEntries(OASE_DECOS.map((d) => [d, oaseDeco])),
+  },
   ground: () => null,
+  foot: (_world, c, x, y) => oaseFoot(c, x, y),
+  bedFrame: (c) => (c.biome === 'sand' ? SAND_BED : null), // niedriges Zeltbett (Aufgabe 3)
   crowns: true,
   bodies: (state, world, at) => [
     ...plumeBodies(world, state.player.x, state.player.y, at),
+    ...wheelBodies(state, world, at), // das Rad des Schöpfrad-Brunnens (Aufgabe 3)
     ...probeBodies(probe, state.player.x, state.player.y, at),
   ],
 });

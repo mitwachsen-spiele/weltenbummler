@@ -180,6 +180,13 @@ export type Deco =
   | 'pyramide' // Fußfeld der Pyramide (fest; das große Modell kommt mit Aufgabe 11)
   | 'feuerschale' // Platz einer Feuerschale am Pyramiden-Vorplatz (fest; Schale und Feuer kommen mit Aufgabe 11)
   | 'sandfels' // Sandsteinfelsen der Wüste (fest; Bogen-Echo mit Aufgabe 5)
+  // Oase der Wüstenwelt (#217 Aufgabe 3, Zuhause; Regeln in mitwachsen-chores.ts, Bild in worlds/sand/mitwachsen-sand-oase-look.ts)
+  | 'zelt' // Zeltstange mit Kissen hinten in der Mitte des Zelts am Zeltbett (fest, `shelterStem`; trägt das gestreifte Dach über dem Unterstand)
+  | 'dattelpalme' // Dattelpalme an der Oase: Hineinlaufen legt Datteln in den Korb, sie wachsen langsam nach (fest wie ein Busch)
+  | 'kaktusfeige' // runder Kaktus ohne Stacheln mit Kaktusfeigen: Hineinlaufen legt Feigen in den Korb (fest wie ein Busch)
+  | 'brunnen' // Schöpfrad-Brunnen am Wasserloch: Hineinlaufen füllt die Kanne, das Rad dreht sich einmal (fest)
+  | 'oasentrog' // Futtertrog aus Palmholz am Zeltbett (Futter: Datteln oder Feigen aus dem Korb, fest)
+  | 'oasenbecken' // Wasserbecken aus Ton am Zeltbett (Wasser, fest)
   | 'lantern' // Sockel der Kristall-Laterne am Höhlenbett: Hineinlaufen nimmt die Laterne (fest; sie selbst zeichnet das Paket als Körper)
   | 'klangstein'; // Stein mit schwebender Note: Hineinlaufen spielt die Geschichte des Ortes
 export type TreeKind =

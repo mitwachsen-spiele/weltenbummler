@@ -7,17 +7,26 @@
 // durchsichtig aus `View2D.bodies` (je Stufe ein Modell). Braucht
 // Three.js (wie die 3D-Ansicht) und kommt darum erst, wenn die 3D-Ansicht es will (`pack.view3d`, index.ts): im Build
 // `_astro/welt-sand-3d.<hash>.js` mit eigener Grenze (scripts/verify-bundles.ts).
+// Aufgabe 3 (Zuhause): die Oase ums Zeltbett wie in 2D (mitwachsen-sand-oase-look.ts) und das niedrige Zeltbett.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { View3D } from '../../mitwachsen-view-3d';
 import type { DrawDeco } from '../../mitwachsen-view';
+import { SAND_BED } from '../../../../data/games/worlds/sand/mitwachsen-sand';
 import { SAND_DECOS, sandBoxes } from './mitwachsen-sand-look';
+import { OASE_DECOS, oaseBoxes } from './mitwachsen-sand-oase-look';
 
 const look: DrawDeco = (world, c, x, y) => sandBoxes(world, c, x, y, '3d'); // ohne die Säulen innen im Wall (Füllrate)
+/** Dinge der Oase (Aufgabe 3) wie in 2D; das Rad des Brunnens kommt als Körper aus `View2D.bodies` */
+const oase: DrawDeco = (world, c, x, y, at) => oaseBoxes(world, c, x, y, at);
 
 export const view3d: View3D = {
   gate: 'sand',
-  decos: Object.fromEntries(SAND_DECOS.map((d) => [d, look])),
+  decos: {
+    ...Object.fromEntries(SAND_DECOS.map((d) => [d, look])),
+    ...Object.fromEntries(OASE_DECOS.map((d) => [d, oase])),
+  },
   ground: () => null,
+  bedFrame: (c) => (c.biome === 'sand' ? SAND_BED : null), // niedriges Zeltbett (Aufgabe 3)
   crowns: true, // die Dünen vorn scheinen auch vor Tieren und Fahrzeugen durch, wie in 2D (`View2D.crowns`)
 };

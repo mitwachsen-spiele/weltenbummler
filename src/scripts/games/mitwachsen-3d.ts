@@ -753,6 +753,7 @@ export class World3D {
     add(solid, this.solid, true);
     add(fine.solid, this.fineSolid, true);
     add(fine.see, this.fineCanopy, true);
+    add(fine.seeFlat, this.fineCanopy, false); // Laub ohne Schattenwurf (`Fine.noShadow`: Krone der Dattelpalme)
     add(fine.tiny, this.fineSolid, false); // winzige Teile ohne Schattenwurf
     add(leaves, this.foliage, false);
     add(water, this.water, false);
@@ -761,7 +762,7 @@ export class World3D {
     add(glow, this.glow, false);
     return {
       meshes,
-      halos: chunkHalos(`${cx},${cy}`, [fine.solid, fine.see, fine.tiny, bright, glow]),
+      halos: chunkHalos(`${cx},${cy}`, [fine.solid, fine.see, fine.seeFlat, fine.tiny, bright, glow]),
       tops: fine.tops,
     };
   }

@@ -107,8 +107,8 @@ export const HOMES: Record<RegionId, HomePlan> = {
     shelter: { x0: -3, y0: -3, x1: 3, y1: -1 }, // in der Höhlung des Baumfußes, gleich hinter dem Bett
     shelterStem: [0, -4], // Mitte der Rückwand aus Rinde (x −4 … 4); die Seiten (x ±4) reichen bis an die Reihe vor dem Bett
   },
-  // Zeltbett der Wüstenwelt (#217, Platzhalter aus Aufgabe 0; Zuhause baut Aufgabe 3): Oase mit Wiese, Futtertrog und
-  // Wassertrog links und rechts vom Bett wie bei Lava und Wald, dahinter das Zelt als Unterstand
+  // Zeltbett der Wüstenwelt (#217, seit Aufgabe 3): Oase mit Wiese, Futtertrog aus Palmholz und Wasserbecken aus Ton
+  // links und rechts vom Bett wie bei Lava und Wald, dahinter das offene Zelt als Unterstand (worlds/sand/)
   sand: {
     wake: WAKE,
     clear: 2,
@@ -117,7 +117,7 @@ export const HOMES: Record<RegionId, HomePlan> = {
     food: [-4, 3], // Futtertrog
     water: [4, 3], // Wassertrog
     shelter: { x0: -3, y0: -3, x1: 3, y1: -1 }, // im Zelt gleich hinter dem Bett
-    shelterStem: [0, -4], // Mitte der Rückwand des Zelts
+    shelterStem: [0, -4], // Zeltstange hinten in der Mitte (Aufgabe 3: das Zelt ist ringsum offen, keine Rückwand)
   },
   hoehle: {
     wake: WAKE,

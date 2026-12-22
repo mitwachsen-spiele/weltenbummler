@@ -54,10 +54,17 @@ export class ThingTops {
  * Geometrien der feinen Dinge eines Stücks: fest, Laub (durchsichtig vor der Figur), winzig (ohne Schattenwurf); dazu die
  * Oberseiten der Dinge (`ThingTops`, für die gemalten Schatten)
  */
-export type FineSinks = { readonly solid: Geo; readonly see: Geo; readonly tiny: Geo; readonly tops: ThingTops };
+export type FineSinks = {
+  readonly solid: Geo;
+  readonly see: Geo;
+  readonly seeFlat: Geo; // Laub ohne Schattenwurf (`Fine.noShadow`)
+  readonly tiny: Geo;
+  readonly tops: ThingTops;
+};
 export const fineSinks = (): FineSinks => ({
   solid: new Geo(),
   see: new Geo(),
+  seeFlat: new Geo(),
   tiny: new Geo(),
   tops: new ThingTops(),
 });
@@ -69,7 +76,8 @@ export const fineSinks = (): FineSinks => ({
  */
 export function sinkOf(s: FineSinks, b: Box): Geo {
   const [, , , w, d, h, , , kind, fine, band] = b;
-  return kind === 'see' ? s.see : fine?.plain || Math.min(w, d, band?.h ?? h) < TINY ? s.tiny : s.solid;
+  if (kind === 'see') return fine?.noShadow ? s.seeFlat : s.see;
+  return fine?.plain || Math.min(w, d, band?.h ?? h) < TINY ? s.tiny : s.solid;
 }
 
 /** Ein Quader eines Dings (x, y nach vorn, z Höhe wie `Box`) fein in die Geometrie `g` */
@@ -83,7 +91,7 @@ export function fineBox(g: Geo, b: Box, fine: Fine = b[9] ?? {}) {
 /** Ein Quader eines Dings in seine Geometrie (`sinkOf`, `solid` statt der festen) und in die Oberseiten (`ThingTops`) */
 export function fineThing(s: FineSinks, b: Box, solid?: Geo) {
   s.tops.add(b);
-  fineBox(b[8] === 'see' ? s.see : (solid ?? sinkOf(s, b)), b);
+  fineBox(b[8] === 'see' || !solid ? sinkOf(s, b) : solid, b);
 }
 
 /** Alle Quader eines Dings in ihre Geometrien; `solid` statt der festen Geometrie (Kristalle leuchten aus sich selbst) */
