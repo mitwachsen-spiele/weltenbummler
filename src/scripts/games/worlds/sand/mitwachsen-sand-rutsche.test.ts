@@ -520,7 +520,70 @@ describe('Dünenrutsche: Glitzi', () => {
     expect(glitzi(after)!.aboard).toBeUndefined();
     expect(cheb([glitzi(after)!.x, glitzi(after)!.y], [after.player.x, after.player.y])).toBeLessThanOrEqual(2);
   });
+
+  it('er landet nie auf dem Startplatz und deckt die Schale nicht zu; Tiere meiden ihn auch (dort liegt die Schale, die lockt)', () => {
+    const w = worldOf(1, [...PACKS, WOLKEN_PACK, SAND_PACK]);
+    const a = atTop(w);
+    const start = slideCells(w)[0]!;
+    const bad: string[] = [];
+    // er kommt aus der Luft genau über dem Startplatz und landet neben ihr; danach folgt er ihr auf dem Gipfel
+    for (const from of [start, [a.s.player.x, a.s.player.y] as Point]) {
+      const d = {
+        id: DRACHE,
+        species: 'drache',
+        x: from[0],
+        y: from[1],
+        dir: 's',
+        mode: 'herald',
+        home: { kind: 'region', region: 'wolken' },
+        realm: 'wolken',
+        spawn: from,
+        rest: 200,
+        buddy: true,
+        solo: true,
+        aloft: true,
+      } as unknown as State['animals'][number];
+      let cur: State = {
+        ...a.s,
+        openGates: [...new Set([...a.s.openGates, 'wolken' as const])],
+        packs: { ...a.s.packs, fahrt: { wolken: { stage: 'offen' } }, wolken: { bett: 'lichtung' } },
+        animals: [...a.s.animals, d],
+      };
+      for (let i = 0; i < 40; i++) {
+        cur = run(cur, w, [TICK], GLITZI_RULES).s;
+        const g = glitzi(cur)!;
+        if (!g.aloft && g.x === start[0] && g.y === start[1]) bad.push(`von ${key(from)}, Takt ${i}`);
+      }
+      expect(glitzi(cur)!.aloft).toBeUndefined(); // gelandet, neben ihr
+    }
+    expect(bad).toEqual([]);
+    const engine = FAHRT_PACK.rules!.ride!(vehiclesOf([SAND_PACK]));
+    const walker = { ...a.s.animals[0]!, mode: 'wander' as const };
+    expect(engine.blocks(a.s, w, walker, ...start)).toBe(true);
+  });
 });
+
+/**
+ * Unter der Rinne ein Sandrücken, kein Brett auf Blöcken: Der Sand unter ihr liegt in ihrem Boden (man sieht ihn nicht),
+ * und die Flanken fallen von den Wällen schräg ab, bis aufs Feld oder, wo das Feld vorher endet, deutlich unter die
+ * Wälle. Liefert, was nicht stimmt
+ */
+function underTrough(w: World): string[] {
+  const bad: string[] = [];
+  for (const [k, list] of troughOf(w)) {
+    const [fx, fy] = k.split(',').map(Number) as [number, number];
+    const beds = list.filter((bx) => bx[6] === DUENEN_COLORS.bed[0]);
+    if (!beds.length) continue;
+    const bottom = Math.min(...beds.map((bx) => bx[2]));
+    for (const bx of list.filter((b) => b[6] === DUENEN_COLORS.fill[0]))
+      if (bx[2] + bx[5] > bottom + 0.05) bad.push(`${k}: Sand über dem Boden`);
+    const flanks = list.filter((bx) => bx[6] === DUENEN_COLORS.wall[0] && bx[10]!.h === TROUGH.skin);
+    const lowest = Math.min(...flanks.map((bx) => bx[2]));
+    if (flanks.length && lowest >= Math.max(w.cell(fx, fy).h + 0.01, bottom + BED + TROUGH.wallH - 0.15))
+      bad.push(`${k}: Flanke fällt nicht ab`);
+  }
+  return bad;
+}
 
 describe('Dünenrutsche: Bild', () => {
   /** In die Schale und je Takt vier Bilder (alle 25 ms) der Schale abtasten, bis die Figur ausgestiegen ist */
@@ -651,7 +714,14 @@ describe('Dünenrutsche: Bild', () => {
       }
       expect(gaps, `Seed ${seed}`).toEqual([]);
       // keine Mittellinie: Nichts liegt als Streifen längs der Mitte (die Riffeln liegen quer, die Wälle außen)
-      const along = boxes.filter((bx) => bx[10] && bx[6] !== DUENEN_COLORS.bed[0] && bx[6] !== DUENEN_COLORS.ripple[0]);
+      expect(underTrough(w), `Seed ${seed}`).toEqual([]);
+      const along = boxes.filter(
+        (bx) =>
+          bx[10] &&
+          bx[6] !== DUENEN_COLORS.bed[0] &&
+          bx[6] !== DUENEN_COLORS.ripple[0] &&
+          bx[6] !== DUENEN_COLORS.fill[0],
+      );
       for (const bx of along) {
         const pts = bx[10]!.pts;
         for (let k = 0; k < pts.length; k += 3) {

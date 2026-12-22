@@ -8,6 +8,7 @@ import { FIGURE_LEGS } from '../../data/games/mitwachsen-fine';
 import { PILLION, PUFF, carParts } from '../../data/games/worlds/bahn/mitwachsen-train-model';
 import { dracheFly } from '../../data/games/worlds/wolken/mitwachsen-drache-model';
 import { BALLON_PERCH } from '../../data/games/worlds/lava/mitwachsen-ballon-model';
+import { SCHALE_SPARE, schaleParts } from '../../data/games/worlds/sand/mitwachsen-sand-rutsche-model';
 import { tryLive } from '../../data/games/mitwachsen-live';
 import { withTok } from './mitwachsen-ride-save';
 import { ownSeat, withPillion, type RideAt, type RideBody } from './mitwachsen-ride-view';
@@ -140,5 +141,36 @@ describe('Glitzi im Glutballon (#96, Aufgabe 6): auf dem Korbrand neben der Figu
     expect(bottom).toBeGreaterThanOrEqual(BALLON_PERCH.z - 0.1); // auf dem Rand, nicht im Korb
     expect(Math.max(...him.map((p) => p[2] + p[5]))).toBeLessThan(1.2); // unter der Hülle
     expect(him.some((p) => p[6].toLowerCase() === '#ffd45a')).toBe(false); // ohne Sattel, ohne Gold
+  });
+});
+
+describe('Glitzi in der Palmblatt-Schale der Dünenrutsche (#217 Aufgabe 6)', () => {
+  it('in der Schale sieht man ihn von vorn, von hinten und von beiden Seiten: Er ragt aus dem Umriss des Kinds und über den Rand der Schale', () => {
+    const rider = schaleParts({ rider: true });
+    const bowl = schaleParts({});
+    const kid = rider.slice(bowl.length);
+    const him = dracheFly(0).map(([f, r, z, l, wd, h]) => [
+      SCHALE_SPARE.f + f * SCHALE_SPARE.scale,
+      SCHALE_SPARE.r + r * SCHALE_SPARE.scale,
+      SCHALE_SPARE.z + z * SCHALE_SPARE.scale,
+      l * SCHALE_SPARE.scale,
+      wd * SCHALE_SPARE.scale,
+      h * SCHALE_SPARE.scale,
+    ]);
+    type Box6 = readonly number[];
+    const hi = (ps: readonly Box6[], i: number) => Math.max(...ps.map((p) => p[i]! + p[i + 3]!));
+    const k = kid as readonly Box6[];
+    // so weit (Felder) ragt er mindestens hervor: vorn vor dem Kind, seitlich und oben aus seinem Umriss
+    const OUT = 0.05;
+    // von vorn sitzt er vor dem Kind (näher an der Kamera); von der Seite ragt er vorn aus seinem Umriss
+    expect(hi(him, 0) - hi(k, 0), 'von vorn und von der Seite: vor dem Kind').toBeGreaterThan(OUT);
+    // von hinten ragt er rechts aus seinem Umriss
+    expect(hi(him, 1) - hi(k, 1), 'von hinten: rechts neben dem Kind').toBeGreaterThan(OUT);
+    // über den Rand der Schale (dort, wo er sitzt)
+    const rim = (bowl as readonly Box6[]).filter((p) => p[2]! > 0);
+    expect(hi(him, 2) - hi(rim, 2), 'über dem Rand').toBeGreaterThan(0.2);
+    // und doch in der Schale: nicht breiter als ihr Rand, nicht weit über ihre Spitze hinaus
+    expect(hi(him, 1)).toBeLessThanOrEqual(hi(bowl as readonly Box6[], 1) + 0.01);
+    expect(hi(him, 0)).toBeLessThanOrEqual(hi(bowl as readonly Box6[], 0) + 0.1);
   });
 });

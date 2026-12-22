@@ -2,7 +2,7 @@
 // `front.ts`: vorn, rechts, unten, Länge, Breite, Höhe, Farbe, oben; eigene Voxel-Grafik, fein): die runde
 // Palmblatt-Schale, in der das Kind hinabgleitet (ein großes Palmblatt, zur Schale gebogen: flacher Boden mit hellen
 // Rippen, ringsum ein niedriger Rand aus Blatt, vorn die Spitze leicht hochgebogen, hinten der Stiel aus Palmholz), mit
-// dem Kind darin sitzend (`schaleParts`); Glitzi sitzt rechts neben ihm in der Schale (`SCHALE_SPARE`). Bis zur ersten
+// dem Kind darin sitzend (`schaleParts`); Glitzi sitzt vorn rechts neben der Spitze in der Schale (`SCHALE_SPARE`). Bis zur ersten
 // Fahrt hat die Schale einen goldenen Rand (Aktion, wie die Matte der Baumrutsche). Farben der Rinne (heller, glatter
 // Sand mit feinen Riffeln, ohne Mittellinie, zwei weiche Sandwälle), des Sands unter ihr, der Sandsteinplatte des
 // Startplatzes, des Sandkissens am Fuß und der Körner, die hinter der Schale rieseln. Kein Rot, keine Spitzen.
@@ -18,7 +18,7 @@ export const DUENEN_COLORS = {
   rib: ['#8fc463', '#a9d77c'], // helle Rippen des Blatts
   stalk: ['#b08a5a', '#c9a36e'], // Stiel aus Palmholz
   bed: ['#d8bd80', '#f0dfae'], // Boden der Rinne: heller, glatter Sand
-  ripple: ['#dcc48c', '#e6d19f'], // feine Riffeln quer über den Boden, nur wenig dunkler (keine Mittellinie)
+  ripple: ['#e2cb93', '#ebd8a5'], // feine Riffeln quer über den Boden, kaum dunkler als der Boden (keine Mittellinie)
   wall: ['#d2b574', '#e7d099'], // zwei weiche Sandwälle an den Seiten
   fill: ['#d4bd7d', '#e3cf95'], // Sand unter der Rinne, wie der Boden der Wüste
   slab: ['#b8a68a', '#cdbd9f'], // Sandsteinplatte des Startplatzes (wie die Treppe und der Brunnen)
@@ -74,10 +74,12 @@ export function schaleParts(k: { gold?: boolean; rider?: boolean }): Part[] {
 }
 
 /**
- * Glitzi sitzt rechts neben dem Kind auf dem Rand der Schale (`RideSpec.perch`, `RideBody.spare`): verkleinert, doch so
- * groß und so hoch, dass man ihn neben dem Kind sieht (im Bild nachgemessen; tiefer saß er im Blatt verborgen)
+ * Glitzi sitzt vorn rechts in der Schale, auf dem Rand neben der hochgebogenen Spitze (`RideSpec.perch`,
+ * `RideBody.spare`): verkleinert, vor dem Kind und ein Stück neben ihm, so ragt er von vorn, von der Seite und von
+ * hinten aus dem Umriss des Kinds heraus und über den Rand der Schale (im Bild nachgemessen: neben dem Kind saß er in
+ * dessen Schatten, von vorn verdeckt)
  */
-export const SCHALE_SPARE = { f: -0.12, r: 0.3, z: SCHALE_H + 0.1, scale: 0.36 } as const;
+export const SCHALE_SPARE = { f: 0.22, r: 0.26, z: SCHALE_H + 0.1, scale: 0.4 } as const;
 
 /** Ein Sandkorn, das hinter der Schale rieselt (Teile um seine Mitte, unten bei 0) */
 export const grainParts = (color: string): Part[] => [[-0.035, -0.035, 0, 0.07, 0.07, 0.06, color, color]];

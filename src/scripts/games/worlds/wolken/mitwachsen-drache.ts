@@ -123,10 +123,13 @@ export const buddy = (e: RideEntry | undefined): boolean => rank(e?.stage) >= ra
 /** Liegt er schlafend auf dem Kissen? Bis man ihn weckt (`faellig`), seit dem Abend (`schlaeft`) und im Schlaf der Figur */
 const napping = (s: Pick<Heralded, 'sleeping'>, e: RideEntry) => s.sleeping || e.stage === 'faellig' || !!e.schlaeft;
 
-/** Darf er auf diesem Feld stehen? Nie auf einer Torplatte, einem Gleis oder einer Plattform */
+/**
+ * Darf er auf diesem Feld stehen? Nie auf einer Torplatte, einem Gleis, einer Plattform oder dem Startplatz der
+ * Dünenrutsche (#217 Aufgabe 6: dort liegt die Schale, die lockt; er stünde davor und deckte sie zu)
+ */
 const fits = (world: World, x: number, y: number) => {
   const c = world.cell(x, y);
-  return !c.plate && !c.rail && !c.portal;
+  return !c.plate && !c.rail && !c.portal && c.deco !== 'duenenrutsche';
 };
 
 /**

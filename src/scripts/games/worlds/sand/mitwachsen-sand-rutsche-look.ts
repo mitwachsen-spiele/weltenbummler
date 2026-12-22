@@ -2,13 +2,14 @@
 // DOM und Three.js. Die feste Rutsche ist ein Ding je Feld ihrer Bahn (`duenenDeco`, am Haken `decos`): auf dem ersten
 // Feld der Startplatz, eine Sandsteinplatte auf dem Gipfel der großen Düne; auf den Feldern danach die Sandrinne als feines
 // Modell genau längs ihres Bogens (glatte Bänder wie die Rinne der Baumrutsche, `bandSheets`, jede Ecke auf der Höhe,
-// die auch die Fahrt liest, `slideZAt`): ein Boden aus hellem, glattem Sand mit feinen Riffeln quer darüber (keine
-// Mittellinie: Die Obsidianrutsche sah aus wie eine Straße, Entwurf Teil C), zwei weiche Sandwälle an den Seiten, darunter
-// Sand bis auf das Feld (die Rinne ist in die Düne gegraben und läuft unten auf einem flachen Sandrücken aus); am Fuß
+// die auch die Fahrt liest, `slideZAt`): ein Boden aus hellem, glattem Sand mit kurzen, flachen Riffeln quer darüber
+// (keine Mittellinie: Die Obsidianrutsche sah aus wie eine Straße, Entwurf Teil C; keine Sprossen), zwei weiche
+// Sandwälle an den Seiten, darunter Sand und außen schräge Flanken bis auf das Feld (die Rinne ist in die Düne gegraben
+// und läuft unten auf einem Sandrücken aus, nicht wie ein Brett auf Blöcken); am Fuß
 // das Sandkissen (`duenenkissen`, begehbar). Jedes Feld zeichnet nur sein Stück: So malt 2D die Rutsche Reihe für Reihe
 // richtig, und 3D baut jedes Stück im Stück seines Felds. Die Palmblatt-Schale (Modell in
 // src/data/games/worlds/sand/mitwachsen-sand-rutsche-model.ts) liegt oben auf der Platte (bis zur ersten Fahrt mit
-// goldenem Rand) oder gleitet mit dem Kind und Glitzi neben ihm die Rinne hinab (`duenenBodies`): Fortschritt nach der
+// goldenem Rand) oder gleitet mit dem Kind und Glitzi vorn neben der Spitze die Rinne hinab (`duenenBodies`): Fortschritt nach der
 // glatten Uhr (`ridePos`), Höhe aus derselben Kurve wie die Rinne, bei reduzierter Bewegung in festen Bildern (alle
 // `JUMP` Felder). Hinter der Schale rieselt leise Sand (ein paar Körner in ihrer Spur, nicht bei reduzierter Bewegung).
 // Ton: ein einziger, weicher gleitender Ton beim Losrutschen (G5 hinab zu C5, in der C-Pentatonik, wie Sand, der
@@ -23,7 +24,7 @@ import {
   grainParts,
   schaleParts,
 } from '../../../../data/games/worlds/sand/mitwachsen-sand-rutsche-model';
-import { bandSheets, type Strip } from '../../../../lib/games/band-fine';
+import { bandProbes, bandSheets, type BandProbe, type Strip } from '../../../../lib/games/band-fine';
 import { bendFor } from '../../../../lib/games/bend';
 import { poseOnBend } from '../../../../lib/games/bend-pose';
 import { arcAt } from '../../../../lib/games/curve';
@@ -56,18 +57,25 @@ import {
 export const SCHALE_ID = `ride:${DUENENRUTSCHE}`;
 /** Bei reduzierter Bewegung springt die Schale alle so viele Felder weiter */
 export const JUMP = 2;
-/** Maße der Rinne quer zu ihrem Bogen: halbe Breite des Bodens, Breite und Höhe der Sandwälle über dem Boden */
-export const TROUGH = { half: 0.32, wall: 0.12, wallH: 0.1 } as const;
 /**
- * Riffeln wie Wellen im Sand: Abstände längs des Bogens (Felder, reihum, nicht gleichmäßig wie Sprossen), so breit, so
- * halb breit quer (reihum etwas kürzer und versetzt) und so hoch über dem Boden
+ * Maße der Rinne quer zu ihrem Bogen: halbe Breite des Bodens, Breite und Höhe der Sandwälle über dem Boden, Breite der
+ * Flanken (Sand, der von den Wällen schräg bis auf das Feld abfällt) und Dicke ihrer Haut
+ */
+export const TROUGH = { half: 0.32, wall: 0.12, wallH: 0.1, flank: 0.24, skin: 0.02 } as const;
+/** Außenkante der Wälle (Felder neben der Mitte des Bogens) */
+const EDGE = TROUGH.half + TROUGH.wall;
+/**
+ * Riffeln wie Wellen im Sand: Abstände längs des Bogens (Felder, reihum, weit und ungleich, nicht wie Sprossen), so
+ * breit, so halb breit quer (reihum kurz und verschieden), so weit zur Seite versetzt, so weit knickt die zweite Hälfte
+ * längs des Bogens (reihum vor und zurück: eine Welle, kein gerader Strich) und so hoch über dem Boden
  */
 export const RIPPLE = {
-  gaps: [0.34, 0.27, 0.4, 0.3],
-  width: 0.045,
-  half: [0.24, 0.18, 0.21],
-  shift: [0, 0.05, -0.04],
-  h: 0.01,
+  gaps: [0.62, 0.48, 0.74, 0.55, 0.68],
+  width: 0.04,
+  half: [0.12, 0.08, 0.1, 0.06],
+  shift: [0, 0.09, -0.1, 0.05, -0.06],
+  wave: [0.05, -0.04, 0.03, -0.05],
+  h: 0.006,
 } as const;
 
 type Pair = readonly [string, string];
@@ -79,23 +87,41 @@ const fineOf = (c: Pair): Fine | undefined => DUENEN_DRESS[c[0]];
  */
 export const TROUGH_STRIPS: readonly Strip[] = [
   { from: -TROUGH.half, to: TROUGH.half, kind: 0 },
-  { from: -TROUGH.half - TROUGH.wall, to: -TROUGH.half, kind: 1 },
-  { from: TROUGH.half, to: TROUGH.half + TROUGH.wall, kind: 1 },
+  { from: -EDGE, to: -TROUGH.half, kind: 1 },
+  { from: TROUGH.half, to: EDGE, kind: 1 },
 ];
-/** Die Riffel Nr. `n` quer über den Boden: reihum verschieden lang und ein wenig zur Seite versetzt */
-const rippleStrips = (n: number): readonly Strip[] => {
+/** Beiderseits außen an den Wällen eine Flanke aus Sand (Streifen 3), darunter über die ganze Breite Sand (Streifen 4) */
+const FLANK_STRIPS: readonly Strip[] = [
+  { from: -EDGE - TROUGH.flank, to: -EDGE, kind: 3 },
+  { from: EDGE, to: EDGE + TROUGH.flank, kind: 3 },
+];
+const FILL_STRIPS: readonly Strip[] = [{ from: -EDGE, to: EDGE, kind: 4 }];
+/**
+ * Die Riffel Nr. `n` quer über den Boden: kurz, reihum verschieden lang und zur Seite versetzt, in zwei Hälften; die
+ * zweite liegt um `RIPPLE.wave` weiter (eine kleine Welle statt eines geraden Strichs)
+ */
+const rippleHalves = (n: number): readonly [Strip, Strip] => {
   const half = RIPPLE.half[n % RIPPLE.half.length]!;
   const shift = RIPPLE.shift[n % RIPPLE.shift.length]!;
-  return [{ from: shift - half, to: shift + half, kind: 2 }];
+  return [
+    { from: shift - half, to: shift, kind: 2 },
+    { from: shift, to: shift + half, kind: 2 },
+  ];
 };
+
+/** Abstand eines Punkts (Feld-Koordinaten, Mitte eines Felds bei ganzen Zahlen) von der Mitte des Bogens */
+const offCentre = (line: readonly BandProbe[], x: number, y: number) =>
+  Math.min(...line.map((p) => Math.hypot(p.x - x, p.y - y)));
 
 const troughs = new WeakMap<World, Map<string, Box[]>>();
 /**
  * Die Rinne je Feld der Bahn zwischen Startplatz und Sandkissen (als "x,y"): glatte Bänder genau längs des Bogens
  * (`bandSheets`) vom Rand des Startplatzes bis an den Rand des Kissens, jede Ecke auf der Höhe der Kurve an ihrer Stelle
- * (`slideZAt`), der Boden `BED` dick (so reicht er bis auf den Sand darunter), die Wälle etwas höher; quer darüber alle
- * `RIPPLE.every` Felder eine Riffel; nur über den Feldern der Bahn (an ihren Kanten genau geschnitten). Darunter je Feld
- * Sand bis knapp unter den tiefsten Punkt des Bodens. Je Welt einmal; leer ohne Rutsche
+ * (`slideZAt`), der Boden `BED` dick, die Wälle etwas höher; quer darüber in weiten, ungleichen Abständen kurze, flache
+ * Riffeln (`RIPPLE`); nur über den Feldern der Bahn (an ihren Kanten genau geschnitten). Darunter ist die Rinne ein
+ * Sandrücken, kein Brett auf Blöcken: über die Breite von Boden und Wällen Sand bis knapp unter den tiefsten Punkt des
+ * Bodens über dem Feld, und außen an den Wällen fällt beiderseits eine Flanke aus Sand schräg bis auf das Feld ab (sie
+ * deckt die Seiten). Je Welt einmal; leer ohne Rutsche
  */
 export function troughOf(world: World): Map<string, Box[]> {
   let out = troughs.get(world);
@@ -119,30 +145,57 @@ export function troughOf(world: World): Map<string, Box[]> {
     const k = `${x},${y}`;
     out.set(k, [...(out.get(k) ?? []), box]);
   };
-  // der Sand unter der Rinne: je Feld bis knapp unter den tiefsten Punkt ihres Bodens über dem Feld
-  inner.forEach(([x, y], k) => {
-    const low = slideZAt(world, Math.min(laid.curve.length, laid.arcs[k + 1]! + 0.5)) - BED + 0.04;
-    const h = world.cell(x, y).h;
-    if (low > h + 0.01) push(k, [x, y, h, 1, 1, low - h, C.fill[0], C.fill[1]]);
-  });
-  // Boden und Wälle
-  bandSheets(part(a, b - a), TROUGH_STRIPS, inner, clip, undefined, (s) => slideZAt(world, a + s)).forEach((list, i) =>
-    list.forEach(({ kind, pts, caps }) => {
+  const lane = part(a, b - a);
+  const top = (s: number) => slideZAt(world, a + s);
+  // Boden und Wälle (zuerst gebaut: Der Sand darunter reicht bis knapp unter den tiefsten Punkt des Bodens je Feld)
+  const bed = bandSheets(lane, TROUGH_STRIPS, inner, clip, undefined, top).map((list, i) =>
+    list.map(({ kind, pts, caps }): Box => {
       const [x, y] = inner[i]!;
       const [h, color] = kind ? [BED + TROUGH.wallH, C.wall] : [BED, C.bed];
-      push(i, sheetBox(x, y, -BED, { pts, caps }, h, color[0], color[1], undefined, fineOf(color)));
+      return sheetBox(x, y, -BED, { pts, caps }, h, color[0], color[1], undefined, fineOf(color));
     }),
   );
-  // Riffeln quer über den Boden wie Wellen im Sand, in ungleichen Abständen längs des Bogens (keine Mittellinie)
+  // der Sand unter Boden und Wällen: je Feld bis knapp unter den tiefsten Punkt des Bodens über dem Feld
+  bandSheets(lane, FILL_STRIPS, inner, clip).forEach((list, i) =>
+    list.forEach(({ pts, caps }) => {
+      const [x, y] = inner[i]!;
+      const h = world.cell(x, y).h;
+      const low = Math.min(...bed[i]!.map((bx) => bx[2])) + 0.04 - h;
+      if (low > 0.01) push(i, sheetBox(x, y, h, { pts, caps }, low, C.fill[0], C.fill[1]));
+    }),
+  );
+  // die Flanken: innen auf der Höhe der Wälle, außen auf dem Feld, dazwischen gerade schräg (eine dünne Haut aus Sand)
+  const line = bandProbes(laid.curve);
+  bandSheets(lane, FLANK_STRIPS, inner, clip, undefined, (s) => top(s) + TROUGH.wallH - TROUGH.skin).forEach(
+    (list, i) =>
+      list.forEach(({ pts, caps }) => {
+        const [x, y] = inner[i]!;
+        const ground = world.cell(x, y).h - TROUGH.skin + 0.005;
+        const sloped = pts.map((v, k) => {
+          if (k % 3 !== 2) return v;
+          const t = (offCentre(line, x - 0.5 + pts[k - 2]!, y - 0.5 + pts[k - 1]!) - EDGE) / TROUGH.flank;
+          const q = Math.max(0, Math.min(1, t));
+          return Math.max(ground, v + (ground - v) * q);
+        });
+        push(i, sheetBox(x, y, 0, { pts: sloped, caps }, TROUGH.skin, C.wall[0], C.wall[1]));
+      }),
+  );
+  bed.forEach((list, i) => list.forEach((bx) => push(i, bx)));
+  // Riffeln quer über den Boden wie Wellen im Sand, kurz und flach, in weiten, ungleichen Abständen (keine Mittellinie)
   let n = 0;
-  for (let s = a + 0.15; s + RIPPLE.width < b; s += RIPPLE.gaps[n++ % RIPPLE.gaps.length]!)
-    bandSheets(part(s, RIPPLE.width), rippleStrips(n), inner, clip, undefined, (t) => slideZAt(world, s + t)).forEach(
-      (list, i) =>
-        list.forEach(({ pts, caps }) => {
-          const [x, y] = inner[i]!;
-          push(i, sheetBox(x, y, 0, { pts, caps }, RIPPLE.h, C.ripple[0], C.ripple[1]));
-        }),
-    );
+  for (let s = a + 0.2; s + RIPPLE.width + 0.05 < b; s += RIPPLE.gaps[n++ % RIPPLE.gaps.length]!) {
+    const wave = RIPPLE.wave[n % RIPPLE.wave.length]!;
+    rippleHalves(n).forEach((strip, j) => {
+      const at = s + (j ? Math.max(0, wave) : Math.max(0, -wave));
+      bandSheets(part(at, RIPPLE.width), [strip], inner, clip, undefined, (t) => slideZAt(world, at + t)).forEach(
+        (list, i) =>
+          list.forEach(({ pts, caps }) => {
+            const [x, y] = inner[i]!;
+            push(i, sheetBox(x, y, 0, { pts, caps }, RIPPLE.h, C.ripple[0], C.ripple[1]));
+          }),
+      );
+    });
+  }
   return out;
 }
 
