@@ -37,6 +37,12 @@ export const free = (c: Cell | undefined): c is Cell =>
   !!c && c.region === 'sand' && !c.deco && !c.solid && !c.garden && !c.ride && c.ground !== 'water';
 
 /**
+ * Legt der Bau das Gleis? Immer, nur der Test der Seed-Verschiebung (mitwachsen-dattelbahn-seeds.test.ts) schaltet es
+ * aus, um dieselbe Welt ohne Gleis zu vergleichen (ein Schalter statt `vi.mock`: Der tiefe Lauf teilt die Module)
+ */
+export const BAHN_LAY = { on: true };
+
+/**
  * Das Gleis setzen (aus `buildSand`, vor der Suche, was man erreicht: Dort wohnt niemand): jedes Feld der Runde bekommt
  * die Strecke (`Cell.ride`), sonst bleibt es, wie es ist; nur, wenn alle Felder frei sind (sonst gibt es keine Bahn)
  */
@@ -45,6 +51,7 @@ export function placeBahn(
   map: ReadonlyMap<string, Cell>,
   put: (p: Point, c: Cell) => void,
 ) {
+  if (!BAHN_LAY.on) return;
   const { path } = bahnLaid(at);
   if (!path.every((p) => free(map.get(key(...p))))) return;
   for (const p of path.slice(0, -1)) put(p, { ...map.get(key(...p))!, ride: DATTELBAHN });
