@@ -265,6 +265,19 @@ export type Ride = {
   off?: { at: number; spot: Point; d: number };
   /** Ein Pfeil, seit Takt `at` ohne Absetzen gehalten, während eine Rundfahrt läuft (Aussteigen per Tastatur, `heldOff`) */
   push?: { dir: Dir; at: number };
+  /**
+   * Schleife mit Halten (`RideRoute.halts`, #217 Aufgabe 7): Fortschritt des Halts, an dem die Figur einstieg (bzw. an
+   * dem eine leere Fahrt stehen bleibt); dort endet die Fahrt (beim ersten Halt am Ende der Runde). Fehlt: wie bisher
+   */
+  halt?: number;
+  /** Schleife mit Halten: Die Fahrt kommt noch über das Ende der Runde (stieg an einem späteren Halt ein) */
+  wrap?: true;
+  /** Schleife mit Halten: steht am Halt bei Fortschritt `at` (am ersten Halt `len`) seit Takt `since` */
+  stay?: { at: number; since: number };
+  /** Schleife mit Halten: hielt zuletzt hier (Fortschritt) und fährt davon weiter, ohne dort noch einmal zu halten */
+  left?: number;
+  /** Schleife mit Halten: angetippt, aber bis zum nächsten Halt kein Platz zum Aussteigen; dort steigt die Figur aus */
+  offNext?: true;
 };
 
 /**
@@ -300,7 +313,9 @@ export type RideEvent = {
     | 'tunnel'
     | 'guest'
     | 'snore'
-    | 'lap'; // Rundfahrt: eine Runde ist um, es geht ohne Halt in die nächste
+    | 'lap' // Rundfahrt: eine Runde ist um, es geht ohne Halt in die nächste
+    | 'halt' // Schleife mit Halten: hält an einem Halt unterwegs (#217 Aufgabe 7; ohne eigenen Ton, wenn das Fahrzeug keinen sagt)
+    | 'onward'; // Schleife mit Halten: fährt von einem Halt unterwegs weiter (ebenso)
   id: RideId;
   x: number;
   y: number;

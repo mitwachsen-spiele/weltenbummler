@@ -12,6 +12,8 @@ import { BAHN_PACK, BUILT, EIS_PACK, FAHRT_PACK, HOEHLE_PACK, worldOf } from './
 import { withBuilt } from './worlds/bahn/mitwachsen-built';
 import { trainRoute } from './worlds/bahn/mitwachsen-train';
 import { sledRoute } from './worlds/eis/mitwachsen-sled-route';
+import { CAT_SPEC, catRoute } from './worlds/eis/mitwachsen-cat';
+import { withHalts } from './worlds/fahrt/mitwachsen-ride-probe';
 
 /** Nach Bau 1: Ausbau 1, der Zug steht da */
 const READY = withBuilt(withTok({}, { stage: 'bereit' }), 1);
@@ -66,6 +68,18 @@ describe('Vorladen am Halt (preloadOf, RIDE_PRELOAD)', () => {
     expect(preloadOf([EIS_PACK, FAHRT_PACK], w, { packs: {}, openGates: ['eis'] }, [sled.stops.out])).toEqual([
       'fahrt',
     ]);
+  });
+
+  it('an jedem Halt einer Schleife mit Halten (#217 Aufgabe 7) die Fahr-Engine, ohne Halte nur am ersten', () => {
+    const w = worldOf(3, [EIS_PACK]);
+    const cat = catRoute(w)!;
+    const probed = withHalts(cat);
+    const mid = probed.path[probed.halts![0]!]!;
+    const pack = (route: RideRoute) => ({ rules: { vehicle: { spec: CAT_SPEC, route: () => route } } });
+    const s = { packs: {}, openGates: [] };
+    expect(preloadOf([pack(probed)], w, s, [mid])).toEqual(['fahrt']);
+    expect(Math.min(...[cat.stops.home].map((h) => cheb(h, mid)))).toBeGreaterThan(RIDE_PRELOAD);
+    expect(preloadOf([pack(cat)], w, s, [mid])).toEqual([]);
   });
 
   it('für das Kind: mit offenem Eistor kommt das Paket der Bahn, also holt Bahnhof Bär die Grotte vor', () => {

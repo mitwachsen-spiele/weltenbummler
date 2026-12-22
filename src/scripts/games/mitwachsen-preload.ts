@@ -37,7 +37,13 @@ export function dozingOf(
 }
 
 /** Alle Felder, an denen ein Fahrzeug hält: beide Sitze und, mit Wagen, deren Felder an beiden Halten */
-const haltCells = (r: RideRoute) => [r.stops.home, r.stops.out, ...(r.cars?.home ?? []), ...(r.cars?.out ?? [])];
+const haltCells = (r: RideRoute) => [
+  r.stops.home,
+  r.stops.out,
+  ...(r.cars?.home ?? []),
+  ...(r.cars?.out ?? []),
+  ...(r.halts ?? []).flatMap((h) => (r.path[h] ? [r.path[h]] : [])), // jeder Halt einer Schleife mit Halten (#217 A7)
+];
 
 /**
  * Pakete, die vorgeladen werden sollen: Steht ein Ort aus `at` (die Figur, solange ein Paket fehlt auch ihre gehaltene

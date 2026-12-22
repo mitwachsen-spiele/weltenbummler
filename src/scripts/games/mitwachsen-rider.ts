@@ -49,6 +49,7 @@ export type Rider = Guided & {
   alighted?: { id: RideId; at: number };
   fetching?: { id: RideId; until: number }; // fährt leer herbei bis zu diesem Takt, so lange steigt niemand ein (Seilzug; nicht gespeichert)
   laps?: Partial<Record<RideId, number>>; // gewählte Runden je Rundfahrt (Zahlensteine; nicht gespeichert, ohne Wahl eine)
+  stand?: Partial<Record<RideId, number>>; // an welchem Halt eine Schleife mit Halten steht (Fortschritt, `RideRoute.halts`; nicht gespeichert)
   work?: { from: number; to: number; laid?: true }; // ein Bote baut (`Work` in mitwachsen-herald.ts; Bau 2 wartet auf den Zug)
   late?: boolean; // Bettzeit (`State.late`, nur lesen): Die Eichelgondel fährt dann nur noch ihre Runde zu Ende (#147 Aufgabe 8)
   deck?: OnDeck; // oben auf der Ebene eines Fahrzeugs (`RideRoute.deck`, der Seilzug auf die Krone, #161 Aufgabe B3; nicht gespeichert)
@@ -127,6 +128,15 @@ export type RideRoute = {
   ahead?: number;
   dark?: ReadonlySet<string>;
   loop?: true;
+  /**
+   * Schleife mit Halten (#217 Aufgabe 7, die Dattelbahn der Wüste): weitere Halte auf der Runde außer dem ersten
+   * (`stops.home`, Fortschritt 0), als Fortschritt auf `path` (ganz, aufsteigend, je mindestens `HALT_APART` Felder
+   * auseinander, `loopOk`). Sie steht an dem Halt, an dem sie zuletzt hielt (`Rider.stand`), kommt leer zu dem, vor dem
+   * die Figur steht, man steigt an jedem ein, sie hält an jedem anderen kurz (`HALT_HOLD`) und kommt am Halt des
+   * Einsteigens wieder an; aussteigen an jedem Halt und per Antippen unterwegs. Nur mit `loop`; ohne (oder leer) eine
+   * Schleife mit einem Halt wie bisher
+   */
+  halts?: readonly number[];
   /**
    * Fliegt (Glitzi): Höhe nur im Bild, die Figur steht in den Regeln auf dem Feld unter ihm; er hält nie vor Tieren auf
    * den Feldern darunter und sperrt seine Strecke nicht für umherlaufende Tiere

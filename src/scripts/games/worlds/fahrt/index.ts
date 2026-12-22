@@ -7,7 +7,8 @@
 // (`fahrtWanted` in mitwachsen-pack.ts: Eistor offen, oder die Bahn ist da); fehlt es, fährt nichts, zu Fuß geht alles.
 // Am nächsten echten Spieltag fällt `schlaeft` bei jedem Fahrzeug weg (`dawn`, `wakeRides` in mitwachsen-ride-save.ts).
 // Nichts außerhalb dieses Ordners importiert statisch von hier (geprüft durch `npm run arch`): im Build
-// `_astro/welt-fahrt.<hash>.js` mit eigener Grenze (scripts/verify-bundles.ts).
+// `_astro/welt-fahrt.<hash>.js` mit eigener Grenze (scripts/verify-bundles.ts). Mit dem Entwickler-Schalter und
+// `&halte=<Kennung>` bekommt eine Rundfahrt zwei weitere Halte (mitwachsen-ride-probe.ts, Schleife mit Halten).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Welt-Pakete“, „Der Schlitten“ und „Tok und die Bahn“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -19,9 +20,14 @@ import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
 import { wakeRides } from '../../mitwachsen-ride-save';
 import { rides } from './mitwachsen-ride';
+import { haltProbe, haltsFor } from './mitwachsen-ride-probe';
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
   id: 'fahrt',
-  rules: { bump: () => false, ride: rides },
+  // mit `?entwickler=…&halte=<Kennung>` hat eine Rundfahrt weitere Halte (Probe der Schleife mit Halten, #217 Aufgabe 7)
+  rules: {
+    bump: () => false,
+    ride: haltsFor(rides, haltProbe(typeof location === 'undefined' ? '' : location.search)),
+  },
   dawn: wakeRides, // ein neuer echter Spieltag: Wer am Abend schlafend kam, wacht auf (`schlaeft` bei jedem Fahrzeug)
 };

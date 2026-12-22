@@ -1,6 +1,6 @@
 # Die Wüstenwelt „Sandwelt“: Plan
 
-Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0, 1, 2, 2b, 3, 4, 5 und 6 gebaut (Schalter, Raum und Messung; gemeinsame Module; Grundriss; Rand Sandberge, nachgebessert „heller und runder“; Zuhause in der Oase; die acht Tierarten; Orte, die antworten; Dünenrutsche).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
+Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0, 1, 2, 2b, 3, 4, 5, 6 und 7 gebaut (Schalter, Raum und Messung; gemeinsame Module; Grundriss; Rand Sandberge, nachgebessert „heller und runder“; Zuhause in der Oase; die acht Tierarten; Orte, die antworten; Dünenrutsche; die Fahrart „Schleife mit Halten“).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
 
 ## Kurz gesagt
 
@@ -54,7 +54,7 @@ Eine kleine Oase mit dem Zeltbett liegt im Süden, ringsum stehen hohe, runde Sa
 | 4 | Tiere (**gebaut**, unten) | 8 Arten zu je 4 (`SAND_BEINGS`, `SpeciesId`), Lieblingsorte, ein Ton je Treffen | Dopplung, Töne |
 | 5 | Orte, die antworten (**gebaut**, unten) | mit Rufen der Sehenswürdigkeiten | kein stummer Platz |
 | 6 | Dünenrutsche (**gebaut**, unten) | Palmblatt-Schale | Bogen-Guard |
-| 7 | Neue Fahrart „Schleife mit Halten“ | Spec und Browser-Test | |
+| 7 | Neue Fahrart „Schleife mit Halten“ (**gebaut**, unten) | Spec und Browser-Test | |
 | 8 | Dattelbahn | Bankwagen, drei Halte, Aussteigen | `measure-ride`, Bogen-Guard, Glitzi-Platz |
 | 9 | Sandsegler | Pendel Lichtung ↔ Oase, Portalstein, Glitzi im Ausguck-Korb | Wegsuche von jedem Bett (mit den geerbten Seeds 3714646503, 233, 37, 48), Bogen-Guard |
 | 10 | Öffnen | `GATES.sand` mit Schlüssel `erdmaennchen` nach `wald`, `sandWanted` auch in `mitwachsen-pack.ts`; Boten-Spielstand, `OPENING` in allen Einträgen (seit Aufgabe 0 da); Sandrose, Erdmännchen, Kamel am Bogen, Ritual mit Kanne; Geschichte `sand-offen`; Sonderfälle Wolken- und Höhlenbett; Platzhalter-Träger Hase durch die Erdmännchen ersetzen | Browser-Test je Bett-Art; am Wolkenbett misst der Test (oder der Guard) Glitzis Übergang vom Aufstieg in den Flug von `footRoute` |
@@ -734,3 +734,69 @@ In 3D liegen p50 und p95 vorher wie nachher bei 33,3/33,4 ms (Software-WebGL zei
 ### Tests
 
 `worlds/sand/mitwachsen-sand-rutsche.test.ts` (neu: Eintrag, Signal, im Paket, Glitzi lockt bis zur ersten Fahrt; Farben, Gold nur am Rand der Schale; Lage in allen vier Lagen des Tors und 140: Felder unter dem Bogen, Startplatz auf dem Gipfel, oben die Treppe, Kissen im Sand nah am Halt; **begehbar ringsum**: vom Zeltbett jedes Feld außer der Rinne, Gipfel, Kissen und Plätze zum Aussteigen, Stufen höchstens eins; Bogen: Halbmesser mindestens 3, zwei Bögen, gerader Anfang; Form: oben auf der Platte, unten auf dem Kissen, nie bergauf, höchstens 30°, gegraben; fahren: vom Gipfel hinab auch bei Druck, ganz vom Zeltbett über die Treppe, in den ersten 2 s zurück, Antippen, kein Aussteigen unterwegs, unten still; Glitzi in der Schale; **Bild für Bild** alle 25 ms ohne Sprung und Ruck, Kurs, auf dem Bogen, rieselnder Sand nur beim Gleiten, reduziert in festen Bildern; Schale oben, unterwegs, golden bis zur ersten Fahrt; 2D gleich 3D je Feld, jedes Stück in seinem Feld, Rinne lückenlos auf der Kurve, keine Mittellinie; Töne), nach dem Review dazu: Glitzi landet nie auf dem Startplatz, Tiere meiden ihn, unter der Rinne Sand und Flanken (kein Brett auf Blöcken); `mitwachsen-ride-pillion.test.ts` (Glitzi in der Schale von vorn, von der Seite und von hinten zu sehen, über dem Rand); angepasst: `mitwachsen-bogen-guard.test.ts` (die Dünenrutsche als Fahrt mit sichtbarer Spur; der Schalter der Wüste ist dort an), `worlds/sand/mitwachsen-sand-plan.test.ts` (Hügel, Treppe, Linie der Rutsche frei), `worlds/sand/mitwachsen-sand.test.ts` (Felder der Rutsche, Farben der Karte), `worlds/sand/mitwachsen-sand-orte.test.ts` (Rutsche, Kissen und Treppe in der Kulisse), `mitwachsen-sight.test.ts` (die Wüste mit Fahrzeug), Listen der Fahrzeuge in `mitwachsen-ride.test.ts`, `mitwachsen-funkel.test.ts`, `mitwachsen-ballon.test.ts`, `mitwachsen-traktor.test.ts`. Browser-Test „Spiel: Dünenrutsche gleitet in der Palmblatt-Schale hinab, ohne Fehler“ (2D und 3D, `e2e/smoke.spec.ts`).
+
+## Aufgabe 7: Schleife mit Halten (#217, 22.12.2026)
+
+Für das Kind ändert sich nichts: `SAND_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe (`mitwachsen-sand-live.test.ts` unverändert grün), und in keiner Welt ist etwas Neues zu sehen. Gebaut ist die neue Fahrart der Fahr-Engine (Konzept W7), die die Dattelbahn mit Aufgabe 8 nutzt: eine Rundfahrt mit mehreren Halten. Regeln und Tests im Abschnitt „Schleife mit Halten“ der Spec (docs/specs/mitwachsen.md).
+
+### Gebaut
+
+- **Allgemein in der Fahr-Engine** (`worlds/fahrt/mitwachsen-ride-halts.ts`, Haken in `mitwachsen-ride.ts` und `mitwachsen-ride-off.ts`): Eine Rundfahrt (`RideRoute.loop`) bekommt weitere Halte als Fortschritte auf ihrer Runde (`RideRoute.halts`, je mindestens 8 Felder auseinander). Sie steht an dem Halt, an dem sie zuletzt hielt (`Rider.stand`, nicht gespeichert), und kommt leer zu dem, vor dem das Kind steht (bis 4 Felder vom Halt, immer vorwärts). Einsteigen an jedem Halt; unterwegs hält sie an jedem anderen sanft, steht dort 3 s (Antippen oder ein Pfeil weg vom Fahrzeug steigt dort aus) und fährt sanft wieder an; am Halt des Einsteigens endet die Fahrt wie bei jeder Rundfahrt, auch wenn sie dazu über das Ende der Runde fährt. Antippen unterwegs wie bei jeder Rundfahrt (sanft zum nächsten Platz), nur bis zum nächsten Halt; leer fährt sie dann zum nächsten Halt und bleibt dort.
+- **Gleich geschmeidig wie die anderen Fahrten:** dasselbe Tempo wie bisher (aus `pace` und der Länge der ganzen Runde, keine feste Dauer), dieselbe Glättung (`holdRamp`, `stepAt`, glatte Uhr), an jedem Halt so sanft wie beim Aussteigen per Antippen (`haltEase`). Über das Ende der Runde rücken die Stände fürs Bild mit (`wrapOver`).
+- **Probe** (`worlds/fahrt/mitwachsen-ride-probe.ts`): `?entwickler=eis&halte=raupe` gibt der Schneeraupe zwei weitere Halte bei einem und zwei Dritteln ihrer Runde, nur für die Fahr-Engine; so prüfen Browser-Test und Messung die neue Fahrart in 2D und 3D, bis die Dattelbahn kommt. Das Bild der Schneeraupe zeichnet sie am Halt, an dem sie steht (`standOf`); ohne Probe ist das immer ihr einer Halt.
+
+### Töne dieser Aufgabe
+
+Keine neuen. Die Halte unterwegs geben die Ereignisse `halt` und `onward` ohne Ton; die Dattelbahn (Aufgabe 8) darf am Halt höchstens einen sanften Ton sagen, nie im gleichen Abstand bei jedem Halt. Einsteigen, Aussteigen und Antippen klingen wie bei jeder Rundfahrt.
+
+### Gemessen
+
+**Seed-Verschiebung: keine.** Die Erzeugung der Welten ist unberührt (nur Fahr-Engine, Vorladen an jedem Halt, das Bild der Schneeraupe an ihrem Halt); ohne Schalter derselbe Abdruck (`mitwachsen-sand-live.test.ts` und `mitwachsen-wald-live.test.ts` unverändert grün), die Tests aller Rundfahrten unverändert grün (im Pre-Commit-Hook 185 Testdateien, die von den geänderten Dateien abhängen).
+
+**Bildrate einer bestehenden Rundfahrt** mit `node scripts/measure-ride.ts` (2 CPUs, `taskset -c 0,1`, 960 × 540, Software-WebGL im Container, je ein Lauf im Stand und zwei Runden), vorher (origin/main) und nachher im selben Lauf:
+
+| Fahrt, Ansicht | vorher: Bilder je s, p50 / p95 | nachher |
+| --- | --- | --- |
+| Eichelgondel, 3D (`KRONE=1`) | 16,9 und 16,7; 66,6 / 83,2–83,3 ms; `render` 1,25–1,31 ms | 16,7 und 16,8; 66,6 / 83,2–83,3 ms; `render` 1,23–1,32 ms |
+| Schneeraupe, 3D (`RAUPE=1`) | 34,7 und 35,0; 33,3 / 33,4 ms; `render` 0,99–1,01 ms | 35,1 und 34,6; 33,3 / 33,4 ms; `render` 0,96–1,03 ms |
+| Schneeraupe, 2D (`RAUPE=1 TWO_D=1`) | 59,9 | 60,0 |
+
+Gleich innerhalb der Streuung. (`KRONE=1 TWO_D=1` bricht im Skript vorher wie nachher ab: Es fragt in 2D nach den Zahlen der 3D-Ansicht.)
+
+**Im echten Spiel Bild für Bild** (gebaute Seite, Chromium im Container, echte Uhr ohne Test-Uhr, je `requestAnimationFrame` die Lage der Raupe; `?entwickler=eis&halte=raupe`, Seed 3, am ersten Halt eingestiegen bis an den Halt bei zwei Dritteln, also mit Halt, Stehen und Anfahren am Halt bei einem Drittel), zum Vergleich dieselbe Runde ohne Halte:
+
+| | 2D mit Halten | 2D ohne | 3D mit Halten | 3D ohne |
+| --- | --- | --- | --- | --- |
+| Bilder je s (Median) | 59,9 | 59,9 | 30 | 30 |
+| längstes Bild | 16,8 ms | 16,8 ms | 133 ms | 150 ms |
+| zurück | nie | nie | nie | nie |
+| Stillstand außer am Halt | 0 | 0 | 0 | 0 |
+| größte Änderung des Wegs je Bild | 0,041–0,053 Felder (mitten in der Fahrt, nicht am Halt) | 0,042 | nur nach dem langen Bild | ebenso |
+| langsamer als halb so schnell vor dem Halt / nach dem Halt | 1,8–1,9 s / 2,2 s | – | 1,3–1,4 s / 1,65 s | – |
+| am Halt gestanden | 3,0 s | – | 3,0 s | – |
+
+Das lange Bild in 3D kommt in beiden Läufen am Anfang der Fahrt (wie in Aufgabe 6: `ReadPixels` der Software-WebGL), nicht am Halt. Die Änderung des Wegs je Bild schwankt im echten Takt (`setInterval`) mit und ohne Halte gleich; im Bild mit Test-Uhr (Browser-Test, 60 Bilder je s, späte Takte) bleibt sie unter 0,022 (`MAX_JERK`).
+
+**Paketzeile:** Welt-Paket Fahrzeuge 23,9 KB (24 518 Bytes samt ride-kit und ride-save, vorher 19,9 KB) über der Grenze 20,4 KB; nach der Regel gemessen + 10 % = 26,4 KB (`scripts/verify-bundles.ts`). Ein erster Stand brachte über die Probe das Bogen-Modul mit (33,1 KB); die Probe braucht den Bogen nicht und lädt ihn nicht mehr. Vorab gespeichert ohne Three.js 1 345,4 KiB von 1 462,5 KiB (vorher 1 341,2), nicht angehoben. ESLint: `mitwachsen-ride.ts` 475 Zeilen Code über der Grenze 465, nach der Regel gemessen + 5 % = 500.
+
+**Bilder:** am Halt bei einem Drittel (die Raupe steht, das Kind sitzt) und nach dem Aussteigen am Halt bei zwei Dritteln (die Raupe bleibt dort), je 2D und 3D, im Bilder-Branch `bilder/217-sand-7`.
+
+### Selbst entschieden (nächst am Auftrag)
+
+1. **Wo sie steht und wie sie kommt:** Sie bleibt an dem Halt, an dem das Kind ausstieg, und kommt leer herbei, wenn das Kind an einem anderen Halt steht (wie die Trage-Wölkchen, nur auf der Runde und immer vorwärts). So kann das Kind an jedem Halt einsteigen, und kein Fahrzeug springt.
+2. **3 s am Halt** (`HALT_HOLD` 30 Takte): kurz und ruhig, lang genug zum Antippen; 2 s (die Zeit nach dem Einsteigen) wären für das Kind knapp.
+3. **Aussteigen per Antippen überall:** Das Muster der Rundfahrten (#168 C5) hat es, darum gilt es auch hier; am Halt steigt Antippen sofort aus (sie steht ja schon), unterwegs hält sie sanft am nächsten Platz bis zum nächsten Halt, sonst an diesem Halt.
+4. **Nach dem Aussteigen unterwegs** fährt sie leer zum nächsten Halt und bleibt dort (bisher fuhr eine Rundfahrt zurück an ihren einen Halt).
+5. **Eine Runde, keine Rundenwahl:** Vorbei am Halt des Einsteigens fährt sie nie; dort endet die Fahrt wie heute. `Vehicle.laps` (Zahlensteine an Funkel) gilt für eine Schleife mit Halten nicht.
+6. **Kein Ton am Halt** in der Engine (ruhig, kein Piepen in festen Abständen); der Ton gehört dem Fahrzeug.
+7. **Probe an der Schneeraupe** statt eines Fahrzeugs nur für den Test: Sie ist eine Rundfahrt am Boden mit Bild in 2D und 3D und vom ersten Besuch an da; die Probe gilt nur mit Entwickler-Schalter.
+
+### Offen
+
+- Die Dattelbahn selbst (Aufgabe 8): Bankwagen, Gleis, die drei Halte Oase, Rutsche, Vorplatz aus `sandPlan` (`SAND.stops`), Glitzis Platz, ihr Bild am Halt (`standOf`), Eintrag in `JOURNEYS` des Bogen-Guards mit ihren Halten, `measure-ride`.
+- Mit Jonas ansehen, ob 3 s am Halt reichen und ob er versteht, dass die Bahn zu seinem Halt kommt.
+
+### Tests
+
+`worlds/fahrt/mitwachsen-ride-halts.test.ts` (neu, an einer Runde aus dem Test mit drei Halten: Form und `loopOk`, Tiere meiden die Halte, wo sie steht; einsteigen an jedem Halt, an jedem anderen 3 s stehen, nie zurück, genau einmal herum, am selben Halt aussteigen; sanft in jeden Halt und wieder an; ein Halt allein wie bisher; aussteigen am Halt per Antippen und Pfeil, unterwegs per Antippen, ohne Platz am nächsten Halt; leer herbei, auch über das Ende der Runde; Probe), `mitwachsen-ride-halts.test.ts` (neu, im Bild an der echten Runde der Schneeraupe mit den Halten der Probe, ab jedem Halt: nie zurück, kein Ruck, kein Stillstand außer an den Halten, Drehung, Sprung und Einfahrt nach den Grenzen des Bogen-Guards); angepasst: `mitwachsen-wald-toene.test.ts` (die neuen Ereignisse). Browser-Test „Spiel: Schleife mit Halten (Probe an der Schneeraupe): …“ (2D und 3D, `e2e/smoke.spec.ts`; `smoothFrames` in `e2e/helpers.ts` kennt dazu `stay` und hört nach so vielen Halten auf).
+
