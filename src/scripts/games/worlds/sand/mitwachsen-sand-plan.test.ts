@@ -130,14 +130,14 @@ describe('Wüstenwelt, Grundriss: Platz, Größe und Wege', () => {
     expect(cells.filter((c) => c.kind === 'water').every((c) => c.h === 0)).toBe(true);
   });
 
-  it('das Wasserloch ist klein, rund und teilt die Welt nicht: ringsum Sand, fern vom Rand', () => {
+  it('das Wasserloch ist klein, rund und teilt die Welt nicht: ringsum Sand (am Ostufer der Brunnen), fern vom Rand', () => {
     const water = cells.filter((c) => c.kind === 'water');
     expect(water.length).toBeGreaterThan(10);
     expect(water.length).toBeLessThanOrEqual(30);
     for (const c of water)
       for (const [du, dv] of EIGHT) {
         const n = at(c.u + du, c.v + dv);
-        expect(n?.kind === 'water' || walkable(n), `${c.u},${c.v}`).toBe(true);
+        expect(n?.kind === 'water' || n?.kind === 'well' || walkable(n), `${c.u},${c.v}`).toBe(true);
       }
     // ohne das Wasser ist alles genauso erreichbar wie mit
     expect(steps(BED).size).toBe(cells.filter(walkable).length);

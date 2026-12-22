@@ -163,6 +163,27 @@ export const SAND = {
   ] as readonly Spot[],
   /** Platz des Klangsteins des Sandtors (zweite Fassung `sand-offen`, Aufgabe 10): an der Sandspur gleich hinter der Mündung */
   gateStone: [6, -87] as Spot,
+  /**
+   * Die Oase ums Zeltbett (Aufgabe 3, Zuhause; Entwurf B „Ankunft: die kleine Oase“ und C „Futter und Wasser“): der
+   * Schöpfrad-Brunnen gleich am Ostufer des Wasserlochs (`well`), vier Dattelpalmen rund ums Wasserloch (`palms`) und drei
+   * runde Kakteen mit Kaktusfeigen (`cacti`) südlich und westlich davon. Alle im Ort `oase`, auf Sand, außerhalb des
+   * Kreises des Zuhauses (`home`): So liegen sie in jeder Lage der Wüste gleich und treffen nie Bett, Tröge oder Zelt,
+   * die im Raster der Karte ans Bett gelegt werden (`HOMES.sand`). Je ein Feld, fest; ringsum bleibt Platz zum Gehen
+   */
+  oasis: {
+    well: [-10, -81] as Spot,
+    palms: [
+      [-12, -85],
+      [-17, -80],
+      [-13, -76],
+      [-9, -77],
+    ] as readonly Spot[],
+    cacti: [
+      [-10, -87],
+      [-15, -85],
+      [-17, -82],
+    ] as readonly Spot[],
+  },
 } as const;
 
 /**
@@ -206,6 +227,25 @@ export const SAND_COLORS = {
    */
   fahne: ['#d39f5e', '#ecd09c'] as const,
   pyramid: ['#a87b45', '#b98a52'] as const,
+  // ——— Oase (Aufgabe 3): Zelt in Creme und Orange (Apricot, deutlich kein Gold), Palmen, Kakteen, Brunnen, Tröge ———
+  /** Bahnen des Zeltdachs und der Rückwand im Wechsel: Creme und Apricot (Seite, Oberseite) */
+  zeltCreme: ['#e9d9b8', '#f6ead0'] as const,
+  zeltApricot: ['#d88b5c', '#e39a64'] as const,
+  /** Stangen, Rahmen des Zeltbetts und Futtertrog: helles Palmholz */
+  palmholz: ['#b08a5a', '#c9a36e'] as const,
+  /** Gebundene Seitenbahn, Knauf: Vanille (Schmuck, nie Gold) */
+  vanille: '#fbe9a6',
+  /** Dattelpalme: Stamm in Ringen, Wedel in Grün etwas olivig wie in der Wüste */
+  stamm: ['#a8804e', '#b88f58', '#c9a066'] as const,
+  wedel: ['#4f8f3a', '#6aae4c'] as const,
+  /** Runder Kaktus ohne Stacheln: weiches Salbeigrün, Blüten Vanille */
+  kaktus: ['#5f9a5a', '#7db872'] as const,
+  /** Schöpfrad-Brunnen: heller Sandstein, Rad und Schöpfkästen aus Holz, Wasser */
+  brunnenStein: ['#b8a68a', '#cdbd9f'] as const,
+  rad: ['#9a7448', '#b08a5a'] as const,
+  wasser: ['#4fb3c9', '#7fd3e0'] as const,
+  /** Wasserbecken aus Ton und sein Fuß */
+  ton: ['#c99a62', '#dcb47e'] as const,
   bowl: ['#665849', '#7a6a5c'] as const,
   rock: ['#93603d', '#a8714a'] as const,
 };
@@ -221,6 +261,12 @@ export type SandPlace = keyof typeof SAND.places;
  * „Teil E“). Vom Vater bestätigt am 20.12.2026 (#217): Die Wüste wird nicht kleiner, die freie Stelle bleibt
  */
 export const SAND_ROOM = { rx: 51, ry: 95, gap: SAND.gap } as const;
+
+/**
+ * Das Zeltbett (Aufgabe 3, über `bedFrame` in 2D und 3D): niedrig (`low`, ein flaches Kopfteil ohne hohe Pfosten), Rahmen
+ * aus hellem Palmholz, Decke in Apricot wie die Bahnen des Zelts
+ */
+export const SAND_BED = ['#b08a5a', '#c9a36e', 'holz', '#e39a64', 'low'] as const;
 
 /** Liegt (x, y) in der Ellipse mit den Halbachsen `rx` × `ry` um `centre`? */
 const inEllipse = ([cx, cy]: Spot, rx: number, ry: number, x: number, y: number) =>

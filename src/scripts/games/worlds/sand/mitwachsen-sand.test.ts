@@ -73,12 +73,13 @@ describe('Wüstenwelt: gebaut hinter dem Sandtor', () => {
     },
   );
 
-  it.each(SEEDS)('Seed %i: Zuhause in der Oase (Platzhalter bis Aufgabe 3): Wiese, Tröge, auf einem Boden', (seed) => {
+  it.each(SEEDS)('Seed %i: Zuhause in der Oase (seit Aufgabe 3): Wiese, Tröge, Zelt, auf einem Boden', (seed) => {
     const w = sandWorld(seed);
     const home = w.homes.sand;
     const [bx, by] = home.bed;
-    expect(w.cell(...home.food).deco).toBe('trough');
-    expect(w.cell(...home.water).deco).toBe('watertrough');
+    expect(w.cell(...home.food).deco).toBe('oasentrog');
+    expect(w.cell(...home.water).deco).toBe('oasenbecken');
+    expect(w.cell(...home.shelterStem).deco).toBe('zelt');
     const bad: string[] = [];
     for (let dy = -home.meadow; dy <= home.meadow; dy++)
       for (let dx = -home.meadow; dx <= home.meadow; dx++)
@@ -174,10 +175,16 @@ describe('Wüstenwelt: Paket, Entwickler-Schalter und Bild', () => {
       pyramid: SAND_COLORS.pyramid[1],
       bowl: SAND_COLORS.bowl[1],
       rock: SAND_COLORS.rock[1],
+      zelt: SAND_COLORS.zeltApricot[1], // die Oase (Aufgabe 3)
+      palm: SAND_COLORS.wedel[0],
+      well: SAND_COLORS.brunnenStein[0],
     });
     expect(mapColor(SANDBERG)).toBe(SAND_MAP.berg);
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'pyramid', h: 1 }))).toBe(SAND_MAP.pyramid);
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'bowl', h: 1 }))).toBe(SAND_MAP.bowl);
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'rock', h: 1 }))).toBe(SAND_MAP.rock);
+    expect(mapColor(cellOf({ u: 0, v: 0, kind: 'palm', h: 1 }))).toBe(SAND_MAP.palm);
+    expect(mapColor(cellOf({ u: 0, v: 0, kind: 'cactus', h: 1 }))).toBe(SAND_MAP.palm);
+    expect(mapColor(cellOf({ u: 0, v: 0, kind: 'well', h: 1 }))).toBe(SAND_MAP.well);
   });
 });

@@ -42,9 +42,11 @@ const key = (x: number, y: number) => `${x},${y}`;
 /**
  * Art eines Felds im Grundriss: Sand, Weg (Ringweg und Sandspur), Düne (eine Stufe höher, begehbar), Wasser (das
  * Wasserloch), Pflaster (Pyramiden-Vorplatz und Türnische, begehbar), Pyramide (fest), Feuerschale (fest, Platzhalter
- * bis Aufgabe 11), Sandsteinfelsen (fest), Sandberg am Rand (fest)
+ * bis Aufgabe 11), Sandsteinfelsen (fest), Sandberg am Rand (fest); seit Aufgabe 3 in der Oase Dattelpalme, Kaktus mit
+ * Kaktusfeigen und Schöpfrad-Brunnen (je fest)
  */
-export type PlanKind = 'floor' | 'path' | 'dune' | 'water' | 'plaza' | 'pyramid' | 'bowl' | 'rock' | 'rim';
+export type PlanKind =
+  'floor' | 'path' | 'dune' | 'water' | 'plaza' | 'pyramid' | 'bowl' | 'rock' | 'rim' | 'palm' | 'cactus' | 'well';
 /**
  * Ein Feld des Grundrisses [quer, nach Norden]: Art, Höhe; `place` der Ort, in dem es liegt; `keep`: bleibt eben und
  * frei (Zuhause, Halte der Dattelbahn, Rutsche, Weg zur Tür, Klangstein); `door`: Feld der Türnische
@@ -162,6 +164,10 @@ export function sandPlan(): ReadonlyMap<string, PlanCell> {
   for (const p of doorSpots()) set(p, 'plaza', { door: true });
   for (const p of bowlSpots()) set(p, 'bowl');
   for (const p of SAND.rocks) set(p, 'rock');
+  // die Oase (Aufgabe 3): Brunnen am Wasserloch, Dattelpalmen und Kakteen mit Kaktusfeigen
+  set(SAND.oasis.well, 'well');
+  for (const p of SAND.oasis.palms) set(p, 'palm');
+  for (const p of SAND.oasis.cacti) set(p, 'cactus');
   // was eben und frei bleibt: Zuhause, die Halte der Dattelbahn, die Linie der Rutsche, der Weg zur Tür, der Klangstein
   const keep = (p: Spot) => {
     const c = out.get(key(...p));
@@ -236,6 +242,12 @@ export function cellOf(c: PlanCell): Cell {
       return { ...base(c.h), ground: 'stone', deco: 'feuerschale', solid: true };
     case 'rock':
       return { ...base(c.h), deco: 'sandfels', solid: true };
+    case 'palm': // Dattelpalme der Oase (Aufgabe 3): Hineinlaufen pflückt Datteln (mitwachsen-chores.ts)
+      return { ...base(c.h), deco: 'dattelpalme', solid: true };
+    case 'cactus': // runder Kaktus mit Kaktusfeigen
+      return { ...base(c.h), deco: 'kaktusfeige', solid: true };
+    case 'well': // Schöpfrad-Brunnen am Wasserloch: Hineinlaufen füllt die Kanne
+      return { ...base(c.h), deco: 'brunnen', solid: true };
     default:
       return base(c.h); // Sand und Dünen
   }
@@ -326,9 +338,13 @@ function steg(
 }
 
 /**
- * Zuhause in der Oase, Platzhalter bis Aufgabe 3 (Zelt, Brunnen, Datteln und Kaktusfeigen kommen dann): eine Wiese aus
- * Sand um das Bett, Futtertrog und Wassertrog aus Holz wie auf der Lichtung. Die Wiese liegt nur auf der Fläche: Sandberge
- * und die Sandspur vom Gang bleiben, wie sie sind
+ * Zuhause in der Oase (Aufgabe 3, wie das Waldbett im hohlen Baumfuß): eine Wiese aus Sand um das Zeltbett, links der
+ * Futtertrog aus Palmholz (`oasentrog`: Datteln und Kaktusfeigen), rechts das Wasserbecken aus Ton (`oasenbecken`),
+ * dahinter das Zelt: sein Unterstand (`roof`, die Tiere stehen dort bei Regen) und hinten in der Mitte die Zeltstange
+ * mit Kissen (`zelt`, fest, `shelterStem`; sie trägt im Bild das gestreifte Dach, mitwachsen-sand-oase-look.ts). Alle
+ * Bahnen sind hochgebunden, das Zelt ist ringsum offen. Alles im Raster der Karte ans Bett gelegt (`HOMES.sand`); Brunnen, Palmen und Kakteen liegen im
+ * Grundriss außerhalb dieses Kreises (`SAND.oasis`). Die Wiese liegt nur auf der Fläche: Sandberge und die Sandspur vom
+ * Gang bleiben, wie sie sind
  */
 function homeGround(
   h: Homestead,
@@ -344,9 +360,15 @@ function homeGround(
       if (Math.hypot(dx, dy) <= h.meadow + 0.5 && map.get(k)?.deco !== 'sandberg' && !steg.has(k))
         put([bx + dx, by + dy], meadow());
     }
+  const fixed = (deco: Cell['deco']): Cell => ({ ...meadow(), deco, solid: true });
   put(h.bed, { ...base(SAND.floor), deco: 'bed', solid: true });
-  put(h.food, { ...meadow(), deco: 'trough', solid: true });
-  put(h.water, { ...meadow(), deco: 'watertrough', solid: true });
+  put(h.food, fixed('oasentrog'));
+  put(h.water, fixed('oasenbecken'));
+  const { x0, y0, x1, y1 } = h.shelter;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) put([x, y], { ...meadow(), roof: true });
+  // hinten in der Mitte die Zeltstange mit den Kissen (`shelterStem`, fest); sonst ist das Zelt ringsum offen
+  // (hochgebundene Bahnen): So muss niemand um eine Rückwand herum, wenn die Mündung hinter dem Bett liegt
+  put(h.shelterStem, fixed('zelt'));
 }
 
 const stand = (c: Cell | undefined) => !!c && !c.solid && !c.gate && c.ground !== 'water';
