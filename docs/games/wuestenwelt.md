@@ -380,6 +380,41 @@ Nach dem Review (Band am Fuß, durchgehende Kammlinie, Schweife), gleiche Messun
 
 **Offen:** Mit Jonas ansehen, ob er die Sandberge auf den ersten Blick als Rand erkennt und die Fahnen sieht; Bildrate auf seinem Gerät messen (oben).
 
+### Zweite Nachbesserung „Sockel abschwächen“ (#217, 22.12.2026, vom Vater beauftragt: „schwäche die sockel“)
+
+Auf den Bildern nach der ersten Nachbesserung lag am Fuß der Sandberge im Norden ein dunkelbraunes Band, zwei Blöcke hoch (Band unten und die Seite im Schatten darüber): In 3D und 2D las es sich wie ein Sockel oder eine Mauer unter den hellen Sandbergen. Die Seite war die zwei Blöcke hohe Kante der Regel am Rand; das Licht der Szene macht jede senkrechte Fläche nach Süden dunkel (3D: #80673c, 3,4 : 1 gegen den Sand), 2D zeichnet Seiten mit Schwarz.
+
+- **Der Fuß läuft wie eine Düne aus** (`groundAt`, `vertexAt`): Liegt ein Feld, auf dem man steht, direkt vor einem Sandberg (südlich, zur Kamera), liegen die Punkte des Hangs, die es berühren, auf seinem Boden, ein halbes Feld weiter auf der Hälfte der Höhe (`HANG_MASS.toe` 0,5), dahinter der Hang wie bisher. Dort steht keine Säule und kein Band, der Hang selbst kommt bis auf den Sand herunter. Die Felder und ihre Höhen bleiben (`Cell.note`, Regel am Rand für die Felder, `WALLED`, durchscheinend vorn, Fahnen); nur das Bild ändert sich.
+- **Daneben und dahinter bleibt die Kante** mit dem Saum oben: Einen Fuß nach Norden (der Wall im Süden) sieht die Kamera nicht, einen nach Osten und Westen nur streifend. Ausgelaufen nach Osten wäre er eine große Schräge im Schatten der Sonne von links (gemessen bis 3,8 : 1 dunkler als der Sand); darum läuft der Hang nur direkt vor einem Feld aus, nicht über Eck an einem Fuß nach der Seite.
+- **Heller Sand bis zum Fuß** (`HANG_MASS.toeTone`): Steil und im Licht der Szene wäre der ausgelaufene Fuß wieder ein dunkles Band; darum oben mindestens `bergHang[5]` auf dem Feld am Fuß und `bergHang[4]` auf dem Feld dahinter. Im Bild leicht schattiert (3D #cbb281 und dahinter #c1aa7a gegen den Sand #d9ca92, 1,25 : 1 und 1,38 : 1; 2D fast wie der Sand).
+- **Nur ein dünner Saum** (`HANG_MASS.lip` 0,08 Felder statt 0,22; das Band `HANG_MASS.band` ist weg): Er trägt den Kontrast 3 : 1 allein, an jeder Kante zu einem Feld, auf dem man steht, auf dem Hang (am Fuß zur Kamera auf der Schräge, so liegt er als dunkle Linie genau dort, wo der Hang den Sand trifft). Der Rand bleibt klar zu erkennen.
+- **Weicher Schatten auf dem begehbaren Sand: nicht gebaut.** In 2D zeichnet die Ansicht den Boden der Reihe vor dem Sandberg nach ihm; ein Schatten dort läge unter dem Boden. Der Saum am Fuß ist die Schattenlinie.
+- **Stufen am Bildrand in 2D: nicht gelöst.** Die Stufen links und unten in den 2D-Bildern sind der Rand des Erkundeten: Die Ansicht zeichnet nur erkundete Felder, der hohe Wall ist dort abgeschnitten, man sieht die Vorderseiten seiner Säulen. Versucht: Vorderseiten der vorderen Viertel in 2D bis auf die Säule (die Oberkante folgt dann dem Hang); im Bild kein Unterschied, darum wieder entfernt. Weicher ginge es nur, wenn der Dunst am Rand des Erkundeten auch über hohen Dingen läge (Kern, `mitwachsen-render.ts`); das gehört nicht in diese Nachbesserung (offen).
+
+**Gemessen** (Seeds 1, 2, 7, 140; Bilder `?entwickler=sand`, Seed 1, 960 × 540 und 540 × 960, 2D und 3D, im PR):
+
+| Prüfung | vorher | nachher |
+| --- | --- | --- |
+| Dunkles am Fuß im Bild (3D, vor den Sandbergen im Norden, Pixel einer Spalte) | 73 px: Saum #7a4f28 4,3, Seite #80673c 3,2 bis 3,5, Band #654520 5,0 bis 5,5 | 9 px Saum #6a4422 5,2; Fuß darüber #cbb281 1,25, dahinter #c1aa7a 1,38 |
+| dasselbe in 2D | 77 px: Saum #805732 3,8, Seite #a07b4a 2,0 bis 2,9, Band #80552b 3,5 bis 4,6 | 10 px Saum #805631 3,9 (am Rand 3,2); Fuß 1,03 bis 1,08 |
+| Saum, wie 3D ihn beleuchtet (Test, auf der Schräge, gegen jeden Ton des Sands) | 3,74 (flach) | mindestens 3,80 |
+| Fuß zur Kamera in 3D (Test, `litColor` je Fläche, die nach vorn zeigt) | Seite 2,4 : 1 | höchstens 1,72 : 1, mindestens 99,7 % unter 1,6 : 1 |
+| Felder, deren Hang bis auf den Boden ausläuft | – | über 50 je Welt (Test) |
+
+**Seed-Verschiebung: keine.** Erzeugung, Felder und Höhen sind unberührt, nur das Bild; ohne Schalter derselbe Abdruck (`mitwachsen-sand-live.test.ts` unverändert grün).
+
+**Bildrate** (`measure-sand.ts`, `SPOT=rand`, 2 CPUs, Seed 1, zwei Läufe, vorher = main nach #224): 3D vor den Sandbergen im Norden 27,2–27,4 → 28,9–29,1 Bilder je s (über 28); 2D dort 1,08 → 1,03–1,04 ms je Bild, 60 Bilder je s.
+
+**Paketzeile:** Welt-Paket Sand 19,1 KB (19 598 Bytes), über der Grenze 18,8 KB, nach der Regel gemessen + 10 % = 21,1 KB (`scripts/verify-bundles.ts`).
+
+**Selbst entschieden (nächst am Auftrag):**
+
+1. **Auslaufen nur zur Kamera** (siehe oben): sonst eine große dunkle Schräge nach Osten.
+2. **Die Regel „zwei über jedem begehbaren Nachbarn“ gilt weiter für die Felder** (`Cell.note`, `needAt`) und im Bild daneben und dahinter; vor einem Feld läuft der Hang über ein Feld bis auf den Boden aus (in der Mitte mindestens die Hälfte, im Feld irgendwo die volle Höhe). „Kante statt Treppe“ heißt hier: keine Stufe, auf die man steigen möchte; eine steile Düne mit Saum ist keine Treppe, und beim Dagegenlaufen rieselt Sand wie bisher. Das Sandrinnsal startet weiter 1,9 Blöcke hoch an der Kante des Felds; vor dem ausgelaufenen Fuß liegt dieser Punkt vor der Schräge (im Bild auf ihr).
+3. **Kontrast:** Der dünne Saum hat 3 : 1 (Test: mindestens 3,80 in 3D; im Bild 5,2 in 3D und 3,9 in 2D); die Grenze des Tests bleibt bei 3.
+
+**Offen:** mit Jonas ansehen, ob der Rand so auf den ersten Blick erkennbar bleibt; Stufen am Rand des Erkundeten in 2D (oben).
+
 ### Tests
 
 `worlds/sand/mitwachsen-sand-berg.test.ts` (Seeds 1, 2, 7, 140: Regel am Rand im Bild; Süden 3 bis 4, Norden bis 6; Nachbarn ohne Stufe; glatter Hang: stetig von Feld zu Feld, Viertel genau auf ihm, Säule knapp darunter (3D nur am Rand), Kammlinien flach und durchgehend (Stücke treffen sich), Farbe nach Neigung und Höhe; Pyramide halb in den Sandbergen; die Figur vorn nie verdeckt: vor jedem Feld niedrig wie die anderen Ränder, was im Bild über der Figur liegt, ist `see`, durchscheinend nur vorn; `crowns`, 2D und 3D dieselben Quader; helle, warme Töne des Hangs; Kontrast am Fuß gegen jeden Ton von Sand und Weg aus `PAL_SAND` und `PAL_PATH` (nicht abgeschrieben), so wie 2D und 3D zeichnen (`litColor`), in der gebauten Welt Band und Saum gegen den Boden daneben, die Seiten darüber Sand, Saum an jeder Kante zu einem begehbaren Feld, noch dunkler genau am Weg, keine Rottöne, Gold nach Farbabstand zu `ACTION_GOLD` und `GOLD`, Karte; kein Weg hinaus und nichts Fremdes aufgedeckt (`WALLED`); Antwort `duene`, im Spiel höchstens alle 1,5 s, Sandrinnsal; Sandfahnen: wenige auf hohen Gipfeln und Buckeln vorn, die Buckel im Querformat im Bild, auch vor den Sandbergen im Norden (Seed 1), klein, weiche Schweife in kleinen Schritten, ein Schleier (`veil`), nur nah, wenige Modelle, still bei reduzierter Bewegung; `crowns` in 2D und 3D), `mitwachsen-fine-chunk-3d.test.ts` (Gelände aus Säulen ohne Schattenwurf), `src/lib/games/light.test.ts` (Tageslicht der 3D-Ansicht, `litColor` trifft die gemessene Farbe), `mitwachsen-ride-view.test.ts` (Deckkraft `sheer`/`veil`), `mitwachsen-fog.test.ts` (`WALLED`), `worlds/sand/mitwachsen-sand-probe.test.ts` (nur noch die Sturmglocke), `worlds/sand/mitwachsen-sand.test.ts` (Dinge der Wüste in 2D und 3D gleich, Karte).

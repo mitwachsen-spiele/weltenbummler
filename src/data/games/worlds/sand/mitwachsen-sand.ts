@@ -190,8 +190,8 @@ export const SAND = {
  * Farben der Wüste (Entwurf: Sandgelb, Ocker, Sandstein; Gold nur für Aktion, Schmuck in Vanille, Hellgelb, Bernstein):
  * die Sandberge am Rand (seit der Nachbesserung „heller und runder“ von Aufgabe 2b helle, warme Sandtöne: oben je Fläche
  * nach Neigung zur Sonne und Höhe aus `bergHang`, die Seiten `berg`, der Kamm `kamm`; den Kontrast 3 : 1 zum begehbaren
- * Sand, `PAL_SAND`, tragen die Schattenseiten am Fuß, `bergFuss`: die Seiten eines Sandbergs, der an ein Feld grenzt, auf
- * dem man steht, und ein schmaler Saum oben an dieser Kante; am Weg noch dunkler, `bergPfad`, gegen jeden Ton des Wegs,
+ * Sand, `PAL_SAND`, trägt seit „Sockel abschwächen“ nur ein dünner Saum am Fuß, `bergFuss`, an jeder Kante eines
+ * Sandbergs zu einem Feld, auf dem man steht; am Weg noch dunkler, `bergPfad`, gegen jeden Ton des Wegs,
  * `PAL_PATH`; gemessen, wie 2D es zeichnet, Test in worlds/sand/mitwachsen-sand-berg.test.ts), bis zu ihren Aufgaben als
  * Platzhalter die Fußfelder der Pyramide als niedrige Stufe aus Sandstein (`pyramid`; Aufgabe 11), die Plätze der
  * Feuerschalen als flacher Stein (`bowl`; Aufgabe 11), der Sandsteinfelsen (`rock`). Auf der Karte die Sandberge im Ton
@@ -211,13 +211,13 @@ export const SAND_COLORS = {
    */
   kamm: '#eed3a2',
   /**
-   * Dunkler Rand am Fuß (Band unten an den Seiten, Saum oben): wo ein Sandberg an ein Feld grenzt, auf dem man steht, ein
-   * schmales Band unten an seinen Seiten und ein schmaler Saum oben an dieser Kante (die Seiten dazwischen sind Sand im
-   * Schatten); mindestens 3 : 1 gegen jeden Ton des Sands, so wie 2D und 3D es zeichnen
+   * Dünner dunkler Saum am Fuß (Seiten, oben): wo ein Sandberg an ein Feld grenzt, auf dem man steht, an dieser Kante auf
+   * dem Hang (davor läuft der Hang bis auf den Boden aus, kein Sockel); mindestens 3 : 1 gegen jeden Ton des Sands, so wie
+   * 2D und 3D es zeichnen
    */
   bergFuss: ['#a26b37', '#7a4d27'] as const,
   /**
-   * Dunkler Rand am Weg (Sandspur, Ringweg; Band unten und Saum oben): noch dunkler, damit der Weg auch neben ihm 3 : 1
+   * Dunkler Saum am Weg (Sandspur, Ringweg): noch dunkler, damit der Weg auch neben ihm 3 : 1
    * hat (der Weg ist dunkler als der Sand)
    */
   bergPfad: ['#56371c', '#4e3118'] as const,
