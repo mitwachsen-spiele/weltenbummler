@@ -31,10 +31,14 @@ export const BAHN_COLORS = {
   glow: '#fff3b0',
 } as const;
 
-/** Farben des Bohlengleises: Bohlen aus Palmholz quer, zwei niedrige dunklere Holzleisten als Schienen darauf */
+/**
+ * Farben des Bohlengleises: Bohlen aus Palmholz quer, zwei niedrige dunklere Holzleisten als Schienen darauf. Die
+ * Leisten heben sich stärker von den Bohlen ab (oben 2,64 : 1) als die Fugen, durch die der Sand scheint (höchstens
+ * 2,09 : 1 gegen den hellsten Ton des Sandblocks): So liest man Bohlen mit schmalen Fugen, nicht Schwellen mit Lücken
+ */
 export const BAHN_TRACK = {
   plank: ['#a07a4c', '#bb9462'],
-  rail: ['#6e5032', '#85623e'],
+  rail: ['#5c4129', '#704f33'],
 } as const;
 
 const HALO: Fine = { halo: true };

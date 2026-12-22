@@ -5,8 +5,9 @@
 // unterwegs auf der Runde (mit der Figur oder leer): Sie gleiten zwischen den Takten weiter auf dem Bogen der Runde
 // (`ridePos`, gemeinsames Bogen-Modul), jeder Wagen schaut in seine Fahrtrichtung (3D stufenlos), die Höhe weich über
 // Stufen (`heightUnder`). Bei reduzierter Bewegung steht sie in festen Bildern (alle `JUMP` Felder, am Halt genau dort).
-// Glitzi sitzt oben auf dem Sonnendach der Lok (`spare`). Gleis: niedrige Bohlen aus Palmholz quer und zwei dunklere
-// Holzleisten darauf, als glatte Stücke genau auf dem Bogen (`railSheets`, wie das Gleis von Funkel), je Feld der Runde.
+// Glitzi sitzt oben auf dem Sonnendach der Lok (`spare`). Gleis: niedrige Bohlen aus Palmholz quer, dicht an dicht, und
+// zwei dunklere Holzleisten darauf, als glatte Stücke genau auf dem Bogen (`railSheets`, wie das Gleis von Funkel), je
+// Feld der Runde.
 // Töne: ihr Signal G4 → C5 → E5 beim Losfahren und Anstoßen, sanfte Töne beim Ein- und Aussteigen; am Halt unterwegs
 // still (`halt`, `onward`). Die Glocke G4 läutet nur, wenn sie leer an dem Halt ankommt, an dem das Kind wartet (nie bei
 // jedem Halt, nie im Takt der Runden). Die singende Düne summt aus der Bahn höchstens einmal je Spieltag (das Ereignis
@@ -103,16 +104,20 @@ export function bahnBodies(state: State, world: World, at: RideAt): readonly Rid
 
 /**
  * Das Bohlengleis: zwei niedrige Holzleisten je gut ein Fünftel Feld neben der Mittellinie, darunter breite Bohlen quer,
- * drei je Feld dicht an dicht mit schmalen Fugen (so liest man es als Bohlen, nicht als Schienen auf Schwellen). Mehr
- * Bohlen kosteten in 3D sichtbar Bilder (fünf je Feld: am Zeltbett 26 statt 29,5 Bilder je s)
+ * drei je Feld dicht an dicht: Die Fuge ist auf dem Geraden ein Fünfzigstel Feld, im Bogen außen gut doppelt so breit,
+ * innen stoßen die Bohlen aneinander (so liest man es auch in 3D von weitem als Bohlen, nicht als Schienen auf
+ * Schwellen). Die Zahl der Bohlen kostet kaum Bilder (eine je Feld wie drei, docs/games/wuestenwelt.md „Bildrate“)
  */
 export const BAHN_GAUGE: RailGauge = {
   gauge: 0.22,
   rail: 0.045,
-  sleeper: { half: 0.42, depth: 0.25, every: 1 / 3, first: 1 / 6 },
+  sleeper: { half: 0.42, depth: 0.31, every: 1 / 3, first: 1 / 6 },
 };
-/** Höhe einer Bohle und einer Leiste auf den Bohlen */
-const [PLANK_H, RAIL_H] = [0.05, 0.05];
+/**
+ * Höhe einer Bohle und einer Leiste auf den Bohlen: flach wie die Schwellen der Grubenbahn, unter `TINY` (3D: ohne eigenen
+ * Schattenwurf); beide ohne Maserung. Schattenwurf und Maserung kosteten in 3D am Zeltbett je etwa ein halbes Bild je s
+ */
+const [PLANK_H, RAIL_H] = [0.04, 0.04];
 
 const tracks = new WeakMap<RideRoute, Map<string, Box[]>>();
 /**
@@ -146,9 +151,17 @@ export function trackOf(world: World): Map<string, Box[]> {
       key(x, y),
       list.map(({ kind, pts, caps }): Box => {
         const [side, top] = kind ? BAHN_TRACK.rail : BAHN_TRACK.plank;
-        return sheetBox(x, y, h + (kind ? PLANK_H : 0), { pts, caps }, kind ? RAIL_H : PLANK_H, side, top, undefined, {
-          skin: 'holz',
-        });
+        return sheetBox(
+          x,
+          y,
+          h + (kind ? PLANK_H : 0),
+          { pts, caps },
+          kind ? RAIL_H : PLANK_H,
+          side,
+          top,
+          undefined,
+          {},
+        );
       }),
     );
   });

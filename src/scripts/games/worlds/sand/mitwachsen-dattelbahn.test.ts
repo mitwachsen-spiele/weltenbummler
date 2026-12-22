@@ -39,7 +39,18 @@ import {
   dattelbahn,
 } from './mitwachsen-dattelbahn';
 import { bahnLaid } from './mitwachsen-dattelbahn-place';
-import { BAHN_ID, BELL, JUMP, bahnBodies, bahnFx, bahnRails, bahnScores, trackOf } from './mitwachsen-dattelbahn-look';
+import {
+  BAHN_GAUGE,
+  BAHN_ID,
+  BELL,
+  JUMP,
+  bahnBodies,
+  bahnFx,
+  bahnRails,
+  bahnScores,
+  trackOf,
+} from './mitwachsen-dattelbahn-look';
+import { TINY } from '../../mitwachsen-fine-chunk-3d';
 import { viewWith } from './view-2d';
 import { view3d } from './view-3d';
 import { pack } from '.';
@@ -319,6 +330,16 @@ describe('Dattelbahn: Bild', () => {
     // die Bahn liegt in jeder Lage gleich: dieselbe Zahl Bohlen und Leisten
     expect([...track.values()].flat().length).toBeGreaterThan(CELLS * 3);
     expect(bahnLaid(sandField(w)!).path.length - 1).toBe(CELLS);
+    // Bohlen dicht an dicht: Die Fuge zwischen zwei Bohlen ist schmal (auf dem Geraden höchstens ein Zehntel ihres
+    // Abstands), so liest man in 3D auch im Bogen und von weitem Bohlen, keine Schwellen mit Lücken
+    const { depth, every } = BAHN_GAUGE.sleeper;
+    expect(every - depth).toBeLessThanOrEqual(every / 10);
+    // flach wie die Schwellen der Grubenbahn: kein eigener Schattenwurf (`TINY`), ohne Maserung (das kostete in 3D
+    // Bilder, docs/games/wuestenwelt.md „Bildrate“)
+    for (const b of [...track.values()].flat()) {
+      expect(b[10]!.h).toBeLessThan(TINY);
+      expect(b[9]?.skin).toBeUndefined();
+    }
   });
 });
 
