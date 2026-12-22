@@ -436,9 +436,9 @@ Auf den Bildern nach der ersten Fassung war das dunkle Band weg, aber im Hochfor
 | Flächen nach vorn um den Fuß, 3D (Test, `litColor`) | Fuß höchstens 1,72 : 1 | höchstens 1,82 : 1 (Seed 7), über 98 % unter 1,6 : 1 |
 | Fuß gegen das Viertel darüber, 3D | 1,38 gegen 1,08 (dunkler) | über 95 % höchstens 1,15, am Fuß höchstens 1,18 |
 
-**Bildrate** (`measure-sand.ts`, `SPOT=rand`, 2 CPUs, Seed 1, zwei Läufe, main nach #224 gegen den Zweig): 3D vor den Sandbergen im Norden 27,3–27,6 → 28,8–29,3 Bilder je s (über 28); 2D 1,05–1,06 → 1,07–1,08 ms je Bild, 60 Bilder je s.
+**Bildrate** (`measure-sand.ts`, `SPOT=rand`, 2 CPUs, Seed 1, zwei Läufe, main nach #224 gegen den Zweig): 3D vor den Sandbergen im Norden 27,3–27,6 → 28,8–29,3 Bilder je s (über 28); 2D 1,05–1,06 → 1,07–1,08 ms je Bild, 60 Bilder je s. Nach dem Einordnen hinter Aufgabe 3 (Oase) dort 3D 29,0–29,3 Bilder je s (drei Läufe; ein einzelner Lauf direkt nach dem Bau 27,7), 2D 1,13–1,15 ms je Bild, 60 Bilder je s.
 
-**Paketzeile:** Welt-Paket Sand 21,6 KB (22 152 Bytes), über der Grenze 21,1 KB, nach der Regel gemessen + 10 % = 23,8 KB.
+**Paketzeile:** Welt-Paket Sand 21,6 KB (22 152 Bytes), über der Grenze 21,1 KB, nach der Regel gemessen + 10 % = 23,8 KB. Nach dem Einordnen hinter Aufgabe 3 (Oase) 28,8 KB (29 506 Bytes), über der Grenze 28,1 KB, darum gemessen + 10 % = 31,7 KB; vorab gespeichert ohne Three.js 1 302,1 von 1 355,3 KiB (3,9 % Luft), nicht angehoben.
 
 **Seed-Verschiebung: keine** (nur das Bild).
 
