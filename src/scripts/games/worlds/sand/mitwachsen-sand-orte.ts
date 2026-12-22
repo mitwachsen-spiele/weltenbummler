@@ -82,8 +82,9 @@ export const TOWERS = 3;
 export const ECHO_DUNE = 5;
 export const ECHO_DEFAULT = 6;
 
-/** Welcher Ort zuletzt wann geantwortet hat, je Feld "x,y" (nur Bild und Ton, nicht gespeichert) */
+/** Welcher Ort zuletzt wann geantwortet hat, je Feld "x,y", und die Zahl seines Ereignisses (nur Bild und Ton) */
 const told = new Map<string, { what: Ort; tick: number }>();
+const ns = new Map<string, number>();
 /** Wann die Blüten im Kakteengarten aufgingen, je Feld (bis zum Abend offen; nicht gespeichert) */
 const blooms = new Map<string, number>();
 /** Kleine Erinnerungen: letzter Ton fürs Echo, wann die Düne wieder summen darf, Pfiffe und Summen je Tag */
@@ -100,6 +101,7 @@ const memo = {
 /** Vergessen, was geantwortet hat (für Tests und eine neue Welt) */
 export function forgetOrte() {
   told.clear();
+  ns.clear();
   blooms.clear();
   Object.assign(memo, {
     echo: ECHO_DEFAULT,
@@ -126,7 +128,6 @@ function forgetLater(tick: number) {
 
 /** Ein Ort, der gerade antwortet: Feld, Art, Zahl des Ereignisses (`n`) und wie weit (0 … 1) */
 export type Answer = { x: number; y: number; what: Ort; n: number; p: number };
-const ns = new Map<string, number>();
 
 /** Die Orte, die zur Zeit `tick` (plus `frac` eines Takts) gerade antworten */
 export function answering(tick: number, frac = 0): Answer[] {
