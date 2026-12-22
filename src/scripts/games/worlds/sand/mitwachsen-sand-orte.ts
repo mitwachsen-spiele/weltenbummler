@@ -38,7 +38,7 @@ import { SAND, SAND_COLORS } from '../../../../data/games/worlds/sand/mitwachsen
 import { hash } from '../../../../lib/games/rng';
 import type { Cell } from '../../mitwachsen-cell';
 import type { HeraldRules } from '../../mitwachsen-herald';
-import type { PackEvent, SandOrt, WorldRules } from '../../mitwachsen-pack-types';
+import type { PackEvent, SandOrt, SandortEvent, WorldRules } from '../../mitwachsen-pack-types';
 import { holdTint } from '../../mitwachsen-roost';
 import { cellsOf, type Sight } from '../../mitwachsen-sight';
 import type { World } from '../../mitwachsen-world';
@@ -46,6 +46,8 @@ import { DOOR_NOTE, DUNE_NOTE } from './mitwachsen-sand';
 
 const key = (x: number, y: number) => `${x},${y}`;
 type Events = { push(e: PackEvent): unknown };
+/** Wohin ein Ort antwortet: nur sein Ereignis (`sandort`), so passt auch die Fahr-Engine (`RideEvents`) */
+type Answers = { push(e: SandortEvent): unknown };
 type Ort = Exclude<SandOrt, 'schoepfen' | 'datteln' | 'feigen'>;
 
 /** So lange (Takte zu 0,1 s) antwortet ein Ort; so lange antwortet er nicht noch einmal */
@@ -160,7 +162,7 @@ function busy(tick: number, what: Ort, k?: string): boolean {
 }
 
 /** Ein Ort antwortet: merken (Bild) und das Ereignis (Ton, Hinführen) */
-function answer(tick: number, what: Ort, x: number, y: number, events: Events, n = 0) {
+function answer(tick: number, what: Ort, x: number, y: number, events: Answers, n = 0) {
   const k = key(x, y);
   if (WHOLE.has(what)) for (const [at, a] of told) if (a.what === what) told.delete(at);
   told.set(k, { what, tick });
@@ -173,7 +175,7 @@ function answer(tick: number, what: Ort, x: number, y: number, events: Events, n
  * Die Körner tanzen wie zu Fuß; summen tut die Düne dabei höchstens einmal je Spieltag (`day`) und nie innerhalb von
  * `HUM_GAP` nach dem letzten Summen (auch zu Fuß), sonst still. Antwortet der Kamm noch, geschieht nichts Neues
  */
-export function bahnHum(tick: number, day: number, x: number, y: number, events: Events) {
+export function bahnHum(tick: number, day: number, x: number, y: number, events: Answers) {
   if (busy(tick, 'duene')) return;
   const hums = memo.bahnDay !== day && tick >= memo.hum;
   if (hums)

@@ -157,7 +157,13 @@ export type PackEvent =
   | { type: 'gondelzahl'; x: number; y: number; n: number }
   // Ein Ort der Wüstenwelt antwortet (#217 Aufgabe 5, worlds/sand/mitwachsen-sand-orte.ts; Bild und Ton aus ihrem
   // Paket): `ort` welcher, `n` je Ort (Ton des Krugs, Türme der Sandburg, ob der Erdmännchenbau pfeift, welcher Halt …)
-  | { type: 'sandort'; x: number; y: number; ort: SandOrt; n?: number };
+  | SandortEvent;
+
+/**
+ * Ein Ort der Wüstenwelt antwortet (`PackEvent` `sandort`); auch aus der Fahr-Engine (`RideEvents`: Die Dattelbahn fährt
+ * über den Kamm der singenden Düne, #217 Aufgabe 8)
+ */
+export type SandortEvent = { type: 'sandort'; x: number; y: number; ort: SandOrt; n?: number };
 
 /**
  * Orte der Wüstenwelt, die antworten (#217 Aufgabe 5): Klangkrug, singende Düne, Blüte im Kakteengarten (gegossen) und

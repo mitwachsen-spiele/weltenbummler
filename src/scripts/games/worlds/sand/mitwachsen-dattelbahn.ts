@@ -151,7 +151,7 @@ const pass: NonNullable<Vehicle['pass']> = (s, world, from, events) => {
   for (const i of cells) {
     const p = r.path[i];
     if (p && world.cell(...p).note === DUNE_NOTE.kamm) {
-      bahnHum(s.tick, s.day, p[0], p[1], events as unknown as Parameters<typeof bahnHum>[4]);
+      bahnHum(s.tick, s.day, p[0], p[1], events);
       return;
     }
   }

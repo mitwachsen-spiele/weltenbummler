@@ -9,7 +9,7 @@ import type { GateId, Point, RegionId, SpeciesId } from '../../data/games/mitwac
 import type { RideId, RideSpec } from '../../data/games/mitwachsen-rides';
 import type { BorderEvent } from './mitwachsen-border';
 import type { Guided } from './mitwachsen-guide';
-import type { Ride, RideEvent } from './mitwachsen-pack-types';
+import type { Ride, RideEvent, SandortEvent } from './mitwachsen-pack-types';
 import type { World } from './mitwachsen-world';
 
 /**
@@ -76,7 +76,7 @@ export type OnDeck = { ride: RideId; z: number };
 /**
  * Ereignisse, die ein Fahrzeug ausgibt: seine eigenen, dazu Warten der folgenden Tiere, Wechsel der Gegend, `bump`
  * (gegen den Laternenpfahl gelaufen, wie gegen jede Wand; oben auf einer Ebene an ihrem Rand), `step` (ein Schritt oben
- * auf einer Ebene, `RideRoute.deck`), `pick` (Äpfel oben auf der Krone gesammelt, `Vehicle.tread`), `home` (ein Tier zieht nach der Fahrt ein: der Maulwurf nach Bau 2) und, was ein Bote dabei tut (`herald`, `sink`: Tok beginnt Bau 2 am Prellbock; `HeraldEvent` in
+ * auf einer Ebene, `RideRoute.deck`), `pick` (Äpfel oben auf der Krone gesammelt, `Vehicle.tread`), `home` (ein Tier zieht nach der Fahrt ein: der Maulwurf nach Bau 2), `sandort` (ein Ort der Wüste antwortet im Vorbeifahren: die singende Düne unter der Dattelbahn, `Vehicle.pass`) und, was ein Bote dabei tut (`herald`, `sink`: Tok beginnt Bau 2 am Prellbock; `HeraldEvent` in
  * mitwachsen-herald.ts, das diese Datei nicht importiert)
  */
 export type RideEvents = {
@@ -89,6 +89,7 @@ export type RideEvents = {
       | { type: 'home'; id: string; species: SpeciesId }
       | { type: 'step'; climb: number }
       | { type: 'pick'; x: number; y: number; apple: true }
+      | SandortEvent
     )[]
   ): unknown;
 };
