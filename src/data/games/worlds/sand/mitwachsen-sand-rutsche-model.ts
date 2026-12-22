@@ -73,8 +73,11 @@ export function schaleParts(k: { gold?: boolean; rider?: boolean }): Part[] {
   ];
 }
 
-/** Glitzi sitzt rechts neben dem Kind in der Schale (`RideSpec.perch`, `RideBody.spare`): verkleinert */
-export const SCHALE_SPARE = { f: -0.1, r: 0.24, z: SCHALE_H + 0.02, scale: 0.26 } as const;
+/**
+ * Glitzi sitzt rechts neben dem Kind auf dem Rand der Schale (`RideSpec.perch`, `RideBody.spare`): verkleinert, doch so
+ * groß und so hoch, dass man ihn neben dem Kind sieht (im Bild nachgemessen; tiefer saß er im Blatt verborgen)
+ */
+export const SCHALE_SPARE = { f: -0.12, r: 0.3, z: SCHALE_H + 0.1, scale: 0.36 } as const;
 
 /** Ein Sandkorn, das hinter der Schale rieselt (Teile um seine Mitte, unten bei 0) */
 export const grainParts = (color: string): Part[] => [[-0.035, -0.035, 0, 0.07, 0.07, 0.06, color, color]];
