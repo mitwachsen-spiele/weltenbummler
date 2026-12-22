@@ -1,6 +1,6 @@
 # Die Wüstenwelt „Sandwelt“: Plan
 
-Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0, 1, 2, 2b, 3, 4, 5, 6 und 7 gebaut (Schalter, Raum und Messung; gemeinsame Module; Grundriss; Rand Sandberge, nachgebessert „heller und runder“; Zuhause in der Oase; die acht Tierarten; Orte, die antworten; Dünenrutsche; die Fahrart „Schleife mit Halten“).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
+Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0, 1, 2, 2b, 3, 4, 5, 6, 7 und 8 gebaut (Schalter, Raum und Messung; gemeinsame Module; Grundriss; Rand Sandberge, nachgebessert „heller und runder“; Zuhause in der Oase; die acht Tierarten; Orte, die antworten; Dünenrutsche; die Fahrart „Schleife mit Halten“; Dattelbahn).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
 
 ## Kurz gesagt
 
@@ -55,7 +55,7 @@ Eine kleine Oase mit dem Zeltbett liegt im Süden, ringsum stehen hohe, runde Sa
 | 5 | Orte, die antworten (**gebaut**, unten) | mit Rufen der Sehenswürdigkeiten | kein stummer Platz |
 | 6 | Dünenrutsche (**gebaut**, unten) | Palmblatt-Schale | Bogen-Guard |
 | 7 | Neue Fahrart „Schleife mit Halten“ (**gebaut**, unten) | Spec und Browser-Test | |
-| 8 | Dattelbahn | Bankwagen, drei Halte, Aussteigen | `measure-ride`, Bogen-Guard, Glitzi-Platz |
+| 8 | Dattelbahn (**gebaut**, unten) | Bankwagen, drei Halte, Aussteigen | `measure-ride`, Bogen-Guard, Glitzi-Platz |
 | 9 | Sandsegler | Pendel Lichtung ↔ Oase, Portalstein, Glitzi im Ausguck-Korb | Wegsuche von jedem Bett (mit den geerbten Seeds 3714646503, 233, 37, 48), Bogen-Guard |
 | 10 | Öffnen | `GATES.sand` mit Schlüssel `erdmaennchen` nach `wald`, `sandWanted` auch in `mitwachsen-pack.ts`; Boten-Spielstand, `OPENING` in allen Einträgen (seit Aufgabe 0 da); Sandrose, Erdmännchen, Kamel am Bogen, Ritual mit Kanne; Geschichte `sand-offen`; Sonderfälle Wolken- und Höhlenbett; Platzhalter-Träger Hase durch die Erdmännchen ersetzen | Browser-Test je Bett-Art; am Wolkenbett misst der Test (oder der Guard) Glitzis Übergang vom Aufstieg in den Flug von `footRoute` |
 | 11 | Pyramide außen (Stufe 1) | großes Modell als Wahrzeichen, an der Nordseite durchscheinend über der Figur (2D und 3D); Sturmglocke als ein Objekt (ersetzt die Probe aus Aufgabe 0); Feuer-Bausteine aus dem Lava-Paket in den Kern, ohne die Lava-Welt zu verändern; 6 Feuerschalen, „Glitzi pustet“, Abzug des Sturms, schlafende Tür | Spielstand-Test |
@@ -181,7 +181,7 @@ Alle Lagen [quer, nach Norden] relativ zur Mitte des Raums (`SAND` in `src/data/
 - **Orte** (`SAND.places`, Kreise; das erste Tier jeder Art wohnt später dort, Aufgabe 4): Oase und Wasserloch (Kamel, Sandflughuhn), Spurenfeld in der Mitte des Rings (Fennek), Kakteengarten im Westen (Springmaus), Dünenkamm (Strauß), singende Düne (Oryx), Sandsteinfelsen im Nordosten (Klippschliefer; fünf Felder fest, `sandfels`), Klangkrüge (Chamäleon) und Sandburg-Platz im Ring, Erdmännchenbau bei der Oase.
 - **Pyramiden-Vorplatz:** Pflaster (Boden `stone`) vor der Pyramide, 18 × 16 Felder; die Plätze der **sechs Feuerschalen** (`feuerschale`, fest, Platzhalter bis Aufgabe 11): zwei große gleich links und rechts vor der Tür, vier kleinere links und rechts am Weg. Der Weg zur Tür (zwei Felder breit) bleibt frei.
 - **Pyramide:** 24 × 24 Felder an der Mittellinie im Norden (aus Aufgabe 0), alle Fußfelder fest (`pyramide`, bis Aufgabe 11 eine niedrige Stufe aus Sandstein), nur die **Türnische** (2 × 2 in der Mitte der Südseite, Pflaster) ist frei: Dort liegt später die schlafende Tür und in Stufe 2 der Port ins Innere.
-- **Freie Plätze** (`keep`, eben): Kreis des Zuhauses, die **drei Halte der Dattelbahn** (je 3 × 3: Oase (9, −82), Rutsche (21, −72), Vorplatz (−4, −36)), die Linie der **Dünenrutsche** vom Startbrett oben auf der großen Düne bis ins Kissen im Sand, der Weg zur Tür, der Platz des Klangsteins des Sandtors (Aufgabe 10) an der Sandspur.
+- **Freie Plätze** (`keep`, eben): Kreis des Zuhauses, die **drei Halte der Dattelbahn** (je 3 × 3: Oase (9, −82), Rutsche (21, −72; seit Aufgabe 8 (22, −72)), Vorplatz (−4, −36)), die Linie der **Dünenrutsche** vom Startbrett oben auf der großen Düne bis ins Kissen im Sand, der Weg zur Tür, der Platz des Klangsteins des Sandtors (Aufgabe 10) an der Sandspur.
 - **Die freie Stelle für das Innere** bleibt leer: kein Feld des Grundrisses näher als 4 Felder (Test), und mit allen Paketen samt dem der Wüste ist dort jedes Feld wie ohne Pakete.
 
 ### Gemessen (Grundriss)
@@ -800,3 +800,76 @@ Das lange Bild in 3D kommt in beiden Läufen am Anfang der Fahrt (wie in Aufgabe
 
 `worlds/fahrt/mitwachsen-ride-halts.test.ts` (neu, an einer Runde aus dem Test mit drei Halten: Form und `loopOk`, Tiere meiden die Halte, wo sie steht; einsteigen an jedem Halt, an jedem anderen 3 s stehen, nie zurück, genau einmal herum, am selben Halt aussteigen; sanft in jeden Halt und wieder an; ein Halt allein wie bisher; aussteigen am Halt per Antippen und Pfeil, unterwegs per Antippen, ohne Platz am nächsten Halt; leer herbei, auch über das Ende der Runde; Probe), `mitwachsen-ride-halts.test.ts` (neu, im Bild an der echten Runde der Schneeraupe mit den Halten der Probe, ab jedem Halt: nie zurück, kein Ruck, kein Stillstand außer an den Halten, Drehung, Sprung und Einfahrt nach den Grenzen des Bogen-Guards); angepasst: `mitwachsen-wald-toene.test.ts` (die neuen Ereignisse). Browser-Test „Spiel: Schleife mit Halten (Probe an der Schneeraupe): …“ (2D und 3D, `e2e/smoke.spec.ts`; `smoothFrames` in `e2e/helpers.ts` kennt dazu `stay` und hört nach so vielen Halten auf).
 
+## Aufgabe 8: Dattelbahn (#217, 22.12.2026)
+
+Für das Kind ändert sich nichts: `SAND_LIVE` bleibt aus, ohne Schalter ist der Abdruck derselbe (`mitwachsen-sand-live.test.ts` unverändert grün). Zu sehen mit `?entwickler=sand` (die Fahr-Engine lädt nach, sobald die Figur nah an einem Halt steht). Entwurf Teil B „Rundfahrt: die Dattelbahn“ (Skizze 7), gebaut als erste Schleife mit Halten (Fahrart aus Aufgabe 7) nach dem Muster der Eichelgondel (Runde aus festen Wegpunkten im Grundriss, Messung mit `scripts/measure-ride.ts`) und Funkels (Lok mit zwei geschlossenen Bankwagen auf einem Gleis).
+
+### Gebaut
+
+- **Die Runde** (`SAND.bahn` in `src/data/games/worlds/sand/mitwachsen-sand.ts`; `bahnLaid`, `placeBahn` in `worlds/sand/mitwachsen-dattelbahn-place.ts`): ein niedriges Bohlengleis durch acht feste Wegpunkte, jede Ecke ein Bogen mit Halbmesser 5 (Regel `ROUND` 3), gemeinsames Bogen-Modul (`roundPath`, `cellsAlong`), geschlossen ohne Knick am Halt der Oase, ohne Kreuzung, in jeder Lage des Tors dieselbe Form: **172 Felder** (155,6 Felder Bogen). Von der Oase nach Osten, an der Dünenrutsche zwischen Ringweg und großer Düne nach Norden, am Sandsteinfelsen vorbei auf den Pyramiden-Vorplatz und über ihn nach Westen (Blick auf die Pyramidenspitze), über den Kamm der singenden Düne (zehn Felder auf ihm), am Kakteengarten vorbei nach Süden und nördlich der Palmen durch den Palmenhain, über Ringweg und Sandspur zurück zur Oase. Das Gleis liegt nur auf begehbarem Boden ohne Ding und nie im Zuhause; seine Felder bekommen die Strecke (`Cell.ride` `'dattelbahn'`) und bleiben Sand, Weg, Düne oder Pflaster: **Man geht darüber wie über einen Weg**, nichts wird abgeschnitten. Tiere wohnen nicht auf dem Gleis.
+- **Drei Halte** (`SAND.stops` mit der Bohle und dem Schild aus Aufgabe 5, `SAND.bahn.seats`): Oase (der erste), Dünenrutsche, Vorplatz, je ein Sitz auf einem geraden Stück gleich neben der Bohle. Der Halt an der Rutsche liegt ein Feld weiter östlich (22, −72), so läuft das Gleis zwischen Ringweg und großer Düne hindurch und nicht den Ringweg entlang. Auf die Bohle treten lässt weiter Datteln hüpfen.
+- **Fahren** (`worlds/sand/mitwachsen-dattelbahn.ts`, `RIDES` `'dattelbahn'`: `loop`, `always`, `perch`, `pace` 0,8, `ticks` 20 bis 600; `rules.more`): eine Schleife mit Halten (`RideRoute.halts`): an jedem Halt einsteigen (an einem anderen als dem, an dem sie steht, kommt sie leer herbei), an jedem anderen 3 s stehen, am Halt des Einsteigens wieder ankommen; aussteigen am Halt per Antippen oder Pfeil und unterwegs per Antippen. Tempo aus der Länge (`seen` aus `paceOf`, die Lok ein Feld vor dem Sitz, sanft über 5 Felder), keine feste Dauer. **Aussteigen auf die Bohle** an jedem Halt: neu in der Fahr-Engine `Vehicle.exitAt` (wo die Figur an einem weiteren Halt am liebsten aussteigt; vorher nahm die Engine dort das nächste freie Feld). Glitzi lockt bis zur ersten Fahrt zum Halt, an dem sie steht (`haltSight`), und sitzt unterwegs oben auf dem Sonnendach der Lok.
+- **Leer am Halt angekommen** (Fahr-Engine, `coast` in `worlds/fahrt/mitwachsen-ride-off.ts`): Eine Schleife mit Halten, die leer an einem Halt ankommt (herbeigeholt oder nach dem Aussteigen unterwegs), meldet `halt` an seinem Sitz, ohne Ton in der Engine.
+- **Bild** (`worlds/sand/mitwachsen-dattelbahn-look.ts`, Modell `src/data/games/worlds/sand/mitwachsen-dattelbahn-model.ts`, 2D und 3D dieselben Körper und dasselbe Gleis): eine kleine Lok in Türkis (wie das Wasser der Oase, hebt sich vom Sand ab) mit rundem Kessel vorn (gestuft rund, zwei Cremeringe, dunkle Front, Lampe in Vanille, schlanker Schornstein mit Cremekappe), hinten das Führerhaus mit Fenstern und darauf das gestreifte Sonnendach (Creme und Apricot wie das Zelt), auf dem Glitzi sitzt; dahinter zwei **Bankwagen, ringsum geschlossen**: eine Wand in Türkis mit Cremeleiste rundherum, darin eine Bank mit Lehne aus Palmholz, Pfosten an den Ecken und das gestreifte Sonnendach (über dem Kind offen, so sieht man Kopf und Schultern); keine offene Lore. Bis zur ersten Fahrt ein goldener Tritt am ersten Bankwagen (Aktion). Am Halt, an dem sie steht (`standOf`), oder unterwegs genau auf dem Bogen (`ridePos`, stufenloser Kurs in 3D, jeder Wagen in seiner Richtung), bei reduzierter Bewegung in festen Bildern alle 12 Felder und am Halt genau dort. **Bohlengleis**: fünf Bohlen aus Palmholz je Feld quer, dicht an dicht mit schmalen Fugen, darauf zwei niedrige dunklere Holzleisten, als glatte Stücke genau auf dem Bogen (`railSheets` wie das Gleis von Funkel, `bahnRails`). Kein Rot, Gold nur am Tritt.
+
+### Töne dieser Aufgabe
+
+| Wann | Ton | Wie oft |
+| --- | --- | --- |
+| Losfahren, Anstoßen | ihr Signal G4 → C5 → E5 (Dreieck, leise) | je Fahrt bzw. Anstoß (gedrosselt wie jede Rundfahrt) |
+| Einsteigen, Ankommen am Halt des Einsteigens, Aussteigen | sanfte Töne aus ihrem Signal | je Fahrt |
+| leer am Halt angekommen, an dem das Kind wartet | **Glocke** G4 (Sinus, 0,05, klingt 0,9 s aus) | nur wenn das Kind sie herbeiholt; nie am Halt unterwegs, nie bei jedem Halt, nie im Takt der Runden |
+| Halt unterwegs, Weiterfahren, leer an einem anderen Halt | still | – |
+| über den Kamm der singenden Düne | die Düne summt (C3 mit G3, ihr Ton aus Aufgabe 5) | aus der Bahn höchstens einmal je Spieltag und nie innerhalb von 30 s nach dem letzten Summen; die Körner tanzen jedes Mal still |
+
+Der Entwurf nennt „Glocke G4 einmal je Halt, an dem Jonas aussteigen kann“; der Auftrag will höchstens einen sanften Ton und nie in festem Abstand, darum läutet sie nur, wenn sie zum wartenden Kind kommt (Selbst entschieden, unten).
+
+### Gemessen
+
+**Seed-Verschiebung: keine außerhalb der Wüste.** Seeds 1–100, die ganze Welt des Kindes (Eis-Welt, Grotte, Bahn mit Ausbau 2, Wolken-, Lava- und Wald-Welt) mit dem Paket und dem Schalter der Wüste, vorher (origin/main) und nachher: jedes Feld außerhalb der Wüste im Fenster ± 130, die Zahl der Felder der Wüste, alle Betten und alle Wohnorte von Tieren außerhalb der Wüste gleich (Messung im Container, nicht im Repo). Ohne Schalter derselbe Abdruck (Test). Das Gleis ändert in der Wüste nur `Cell.ride` auf seinen Feldern; darum wohnen dort 684 der 3 200 Tiere (Seeds 1–100, 32 je Welt) an einem anderen Platz (auf dem Gleis wohnt niemand, die übrigen Plätze rücken in der Liste, aus der der Seed zieht). Die Wüste kennt das Kind noch nicht.
+
+**Bildrate** mit `node scripts/measure-sand.ts` am Zeltbett (Seed 1; die Bahn steht in Sichtweite am Halt der Oase, das Gleis läuft durchs Bild) und `RIDE=dattelbahn node scripts/measure-ride.ts` (neu, `scripts/measure-board.ts`: auf der Bohle der Oase eingestiegen, eine Runde samt beiden Halten), 2 CPUs (`taskset -c 0,1`), 960 × 540, Software-WebGL im Container, vorher (origin/main) und nachher, je zwei Läufe:
+
+| Ansicht | vorher, Zeltbett | nachher, Zeltbett | nachher, im Stand am Halt | nachher, eine Runde |
+| --- | --- | --- | --- | --- |
+| 3D, Bilder je s (`render` im Mittel) | 29,4 (0,53–0,56 ms) | 26,6 (0,53–0,55 ms) | 30,2 (0,54 ms) | 30,5 (0,97–1,01 ms) |
+| 3D, Abstand der Bilder p50 / p95, längstes | 33,3 / 50 ms, 50,1 ms | 33,4 / 50 ms, 50,1–66,7 ms | 33,3 / 33,4 ms, 50,1 ms | 33,3 / 50 ms, 133–150 ms |
+| 2D, Bilder je s (ms je Bild in `draw`) | 59,9 (1,48–1,52) | 59,9 (1,95) | 60 | 60 (p95 16,7 ms) |
+
+Das Bohlengleis kostet in 3D am Zeltbett gut 10 % der Bilder, nicht in `render` (die Zeit in JavaScript bleibt gleich), sondern in der Software-WebGL des Containers: ohne Gleis 29,6 Bilder je s, mit fünf Bohlen je Feld 26,0, mit drei 26,6, ohne Holzmaserung 27,0 (Versuche, nicht im Code); darum drei Bohlen je Feld. Beim Fahren baut die 3D-Ansicht unterwegs Stücke der Karte (60 je Runde, höchstens 68–71 ms je Stück): daher die langen Bilder bis 150 ms, das längste am Anfang der Fahrt wie in Aufgabe 6 und 7. In 2D bleibt es bei 60 Bildern je s.
+
+**Im echten Spiel Bild für Bild** (gebaute Seite, Chromium im Container, echte Uhr ohne Test-Uhr, je `requestAnimationFrame` die Lage des Wagens mit dem Kind; Seed 1, eine Runde ab der Oase über beide Halte), zum Vergleich die Schneeraupe mit den Halten der Probe aus Aufgabe 7 im selben Aufbau:
+
+| | 2D | 3D | Schneeraupe, 2D |
+| --- | --- | --- | --- |
+| Dauer der Runde | 38,8 s (samt 2 s nach dem Einsteigen, zweimal 3 s am Halt und 1 s bis zum Aussteigen) | 39,2 s | – |
+| längstes Bild | 16,8 ms | 150 ms am Anfang, unterwegs 67–83 ms (Stücke der Karte) | – |
+| zurück | nie | nie | nie |
+| Stillstand außer an den Halten | 0 | 0 | 0 |
+| Änderung des Wegs je Bild, p90 / größte | 0,043 / 0,113 Felder | größer nur gleich nach einem langen Bild | 0,047 / 0,121 Felder |
+| an jedem Halt gestanden | 3,0 s, 3,0 s | 3,0 s, 3,0 s | – |
+| langsamer als halb so schnell vor dem Halt / danach | 1,3–1,5 s / 1,5 s | 1,2–1,8 s / 1,35–2,05 s | – |
+
+Die Änderung des Wegs je Bild schwankt im echten Takt (`setInterval`) wie bei der Schneeraupe; im Bild mit Test-Uhr (Kern-Test und Browser-Test, 60 Bilder je s, späte Takte) bleibt sie unter 0,022 (`MAX_JERK`).
+
+**Paketzeile:** Welt-Paket Sand 104,3 KB (106 832 Bytes, vorher 92,5 KB), über der Grenze 101,8 KB; nach der Regel gemessen + 10 % = 114,8 KB (`scripts/verify-bundles.ts`). Welt-Paket Fahrzeuge 24,0 KB von 26,4 KB (`exitAt`, Ereignis `halt` der leeren Fahrt), vorab gespeichert ohne Three.js 1 353,3 KiB von 1 462,5 KiB: nicht angehoben.
+
+**Bilder:** an jedem Halt (Oase mit goldenem Tritt, Rutsche, Vorplatz), unterwegs (gerade und im Bogen) und nah mit Glitzi auf dem Dach, in 2D und 3D, im Bilder-Branch `bilder/217-sand-8`. Nach dem ersten Ansehen nachgebessert: Das Sonnendach der Lok lag über der ganzen Lok, von oben sahen Lok und Wagen gleich aus (drei gestreifte Dächer); jetzt liegt es nur über dem Führerhaus, davor ist der runde Kessel mit Schornstein frei, und zwischen den Wagen bleibt eine Lücke (die Dächer stehen längs nicht mehr über).
+
+### Selbst entschieden (nächst am Auftrag)
+
+1. **Länge 172 Felder statt 120 bis 140:** Mit den drei entschiedenen Halten (Oase, Rutsche, Vorplatz) ist jede Runde mindestens 2 × (Breite + Höhe) ≈ 144 Felder lang (die Halte liegen 44 Reihen und 25 Spalten auseinander); mit den drei Höhepunkten des Entwurfs (Palmenhain und singende Düne im Westen) sind es 172 Felder (155,6 Felder Bogen). Die Halte und Höhepunkte gehen vor; eine Runde dauert knapp 39 s samt zwei Halten von je 3 s (die Schneeraupe ohne Halte 29 bis 52 s).
+2. **Halt an der Rutsche ein Feld nach Osten** (21 → 22): sonst führe das Gleis zwischen Ringweg und großer Düne über den Ringweg.
+3. **Die Glocke nur beim Herbeiholen** (Töne, oben).
+4. **Aussteigen auf die Bohle an jedem Halt** (`Vehicle.exitAt`, neu in der Fahr-Engine, wirkt nur, wo ein Fahrzeug es angibt): Die Bohle ist der Bahnsteig; so steht das Kind nach dem Aussteigen an jedem Halt gleich.
+5. **Bankwagen mit Wand und Pfosten:** ringsum geschlossen bis über die Bank (wie Funkel), darüber offen zwischen den Pfosten unter dem Sonnendach, damit man das Kind auf der Bank sieht; keine offene Lore (kein Kasten ohne Dach).
+6. **Türkis statt Dattelbraun:** Braun verschwände auf dem Sand; Türkis wie das Wasser der Oase, Dächer in den Farben des Zelts.
+
+### Offen
+
+- Mit Jonas ansehen, ob ihm die Runde (knapp 39 s mit den Halten) und die 3 s am Halt passen und ob er die Glocke als „sie kommt zu mir“ versteht.
+- Bekannte Punkte zum Aussehen der Wüste (Bett vor dem Zelt in 3D, gestufte Kanten in 2D, blasse Hänge, Modelle von Sandflughuhn und Oryx, Krüge, Rutschendüne, Knicke der Rinne in 2D) bleiben, wie sie sind.
+
+### Tests
+
+`worlds/sand/mitwachsen-dattelbahn.test.ts` (neu: Eintrag, Signal, im Paket, Glitzi lockt bis zur ersten Fahrt; Grundriss: geschlossene Runde von 172 Feldern, Halbmesser mindestens 3, ohne Knick und Kreuzung, nur über begehbaren Boden ohne Ding, nie ins Zuhause, drei Halte der Reihe nach je auf einem geraden Stück neben ihrer Bohle, Höhepunkte; in jeder Welt der Stichprobe und 140, 320, 628: Gleis auf jedem Feld, drei Halte, **nichts abgeschnitten** (vom Zeltbett zu Fuß jedes Feld samt Gleis, Bohlen, Mündung, Rutsche und Türnische); singende Düne aus der Bahn einmal je Spieltag; Bild: Lok und zwei Wagen am Halt und an einem anderen Halt, goldener Tritt bis zur ersten Fahrt, reduziert, Modell ohne Rot, geschlossene Wand, Bohlengleis auf jedem Feld in 2D und 3D; Töne), `mitwachsen-dattelbahn.test.ts` (neu, im Kern: an jedem Halt einsteigen mit der echten Fahr-Engine, leer herbei mit Glocke, an jedem anderen 3 s, auf die Bohle aussteigen; am Halt unterwegs aussteigen und wieder einsteigen; Glocke nie an einem anderen Halt; **Bild für Bild** ab jedem Halt über die anderen hinweg nach den Grenzen des Bogen-Guards; Glitzi auf dem Sonnendach auch am Halt); angepasst: `mitwachsen-bogen-guard.test.ts` (die Dattelbahn mit Spur und je Halt unterwegs), Listen der Fahrzeuge in `mitwachsen-ride.test.ts`, `mitwachsen-funkel.test.ts`, `mitwachsen-ballon.test.ts`, `mitwachsen-traktor.test.ts`, `mitwachsen-sand-rutsche.test.ts`. Browser-Test „Spiel: Dattelbahn fährt von der Oase zum Vorplatz und zurück, hält sanft an jedem Halt, aussteigen am Halt, ohne Fehler“ (2D und 3D, `e2e/smoke.spec.ts`). Messung `RIDE=dattelbahn node scripts/measure-ride.ts` (`scripts/measure-board.ts`).
