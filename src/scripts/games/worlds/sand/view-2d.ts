@@ -13,7 +13,7 @@ import type { DrawDeco, View2D } from '../../mitwachsen-view';
 import { SAND_BED } from '../../../../data/games/worlds/sand/mitwachsen-sand';
 import { OASE_DECOS, oaseBoxes, oaseFoot, wheelBodies } from './mitwachsen-sand-oase-look';
 import { probeBodies, type SandProbe } from './mitwachsen-sand-probe';
-import { plumeBodies } from './mitwachsen-sand-berg-look';
+import { plumeBodies, trickleTop } from './mitwachsen-sand-berg-look';
 import { SAND_DECOS, sandBoxes } from './mitwachsen-sand-look';
 
 /** Dinge der Wüste: Quader wie in 3D */
@@ -34,6 +34,7 @@ export const viewWith = (probe: SandProbe | null): View2D => ({
   foot: (_world, c, x, y) => oaseFoot(c, x, y),
   bedFrame: (c) => (c.biome === 'sand' ? SAND_BED : null), // niedriges Zeltbett (Aufgabe 3)
   crowns: true,
+  edgeTop: trickleTop,
   bodies: (state, world, at) => [
     ...plumeBodies(world, state.player.x, state.player.y, at),
     ...wheelBodies(state, world, at), // das Rad des Schöpfrad-Brunnens (Aufgabe 3)

@@ -330,6 +330,12 @@ export type View2D = {
     explored: (x: number, y: number) => boolean,
     still?: boolean,
   ): readonly Scored[];
+  /**
+   * Höhe (Blöcke, wie `Cell.h`), auf der beim Dagegenlaufen am Rand-Feld (x, y) dieser Welt an der Stelle (u, v) des
+   * Felds (0 … 1) etwas zu rieseln beginnt (Wüstenwelt: knapp über dem gezeichneten Hang des Sandbergs); fehlt es oder
+   * liefert undefined, beginnt es wie überall fest über dem Boden (`edgeParticles` in mitwachsen-glyphs.ts)
+   */
+  edgeTop?(world: World, x: number, y: number, u: number, v: number): number | undefined;
   /** Klang der Torplatte vor dem Tor dieser Welt statt des Klonks (Eis-Welt: Klirren; `plateTones` in sfx.ts) */
   clink?: readonly Scored[];
   /** Schmuck der Torplatte vor dem Tor dieser Welt (Eis-Welt: Scholle mit Schneeflocke; wie `GateLook.plate` in 3D) */

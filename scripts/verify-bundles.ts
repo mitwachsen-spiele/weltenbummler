@@ -232,10 +232,10 @@ export const RULES: Rule[] = [
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-sand-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-sand)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 25,6 KB (26 182 Bytes, 22.12.2026, Aufgabe 3: Oase mit Zelt, Dattelpalmen, Kakteen, Schöpfrad-Brunnen
-    // und Trögen), über der Grenze, darum gemessen + 10 % (Plan: 140 bis 170 KB für die ganze Wüste, wächst mit jeder
-    // Aufgabe nach der Regel)
-    budget: 28.1 * 1024,
+    // Gemessen 28,8 KB (29 506 Bytes, 22.12.2026, Aufgabe 3 und Nachbesserung „Sockel abschwächen“ von Aufgabe 2b:
+    // der Fuß der Sandberge läuft wie eine Düne aus), über der Grenze, darum gemessen + 10 % (Plan: 140 bis 170 KB für
+    // die ganze Wüste, wächst mit jeder Aufgabe nach der Regel)
+    budget: 31.7 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
