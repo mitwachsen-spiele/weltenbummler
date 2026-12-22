@@ -226,7 +226,8 @@ export const RULES: Rule[] = [
     parts: [
       // Wüstenwelt „Sandwelt“ hinter dem Sandtor (Plan docs/games/wuestenwelt.md, #217): Grundriss mit Platzhaltern
       // (Aufgabe 2), Sandberge mit Sandfahnen (Aufgabe 2b), die Oase ums Zeltbett (Aufgabe 3), die acht Tierarten mit
-      // feinen Modellen und Lieblingsorten (Aufgabe 4), die Orte, die antworten (Aufgabe 5), und die Bildraten-Probe der
+      // feinen Modellen und Lieblingsorten (Aufgabe 4), die Orte, die antworten (Aufgabe 5), die Dünenrutsche (Aufgabe 6)
+      // und die Bildraten-Probe der
       // Sturmglocke (mit
       // `?entwickler=sand&probe=sturm`); hinter
       // `SAND_LIVE`, bis Aufgabe 10 nur per Entwickler-Schalter geholt
@@ -237,8 +238,11 @@ export const RULES: Rule[] = [
     // Gemessen 53,9 KB (55 190 Bytes, 22.12.2026, Aufgabe 5: die Orte, die antworten), über der Grenze 42,2 KB, darum
     // gemessen + 10 % (Plan: 140 bis 170 KB für die ganze Wüste, wächst mit jeder Aufgabe nach der Regel). Gemessen
     // 60,3 KB (61 712 Bytes, 22.12.2026, Aufgabe 5 nach dem Review: Fußspuren im Sand samt der mit der Eis-Welt geteilten
-    // Stücke mitwachsen-footprints, mitwachsen-footprints-3d und mitwachsen-tracks), über der Grenze, darum gemessen + 10 %
-    budget: 66.3 * 1024,
+    // Stücke mitwachsen-footprints, mitwachsen-footprints-3d und mitwachsen-tracks), über der Grenze, darum gemessen + 10 %.
+    // Gemessen 92,5 KB (94 763 Bytes, 22.12.2026, Aufgabe 6: die Dünenrutsche bringt das gemeinsame Bogen-Modul mit, wie
+    // die Regenbogenrutsche das Paket der Wolken: bend, curve, bend-stair, bend-pose, band-fine, ribbon), über der
+    // Grenze, darum gemessen + 10 %
+    budget: 101.8 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
