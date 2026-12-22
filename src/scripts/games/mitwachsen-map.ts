@@ -67,7 +67,14 @@ const WORLD_GROUND: Partial<Record<Cell['ground'], string>> = {
 };
 
 /** Aus Holz wie ein Zauntor: Tor, Tröge, Fischkiste */
-const BOARDS: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>(['gate', 'trough', 'watertrough', 'fishcrate']);
+const BOARDS: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>([
+  'gate',
+  'trough',
+  'watertrough',
+  'fishcrate',
+  'oasentrog', // Futtertrog und Wasserbecken der Oase (#217 Aufgabe 3) wie die Tröge der Lichtung
+  'oasenbecken',
+]);
 
 /**
  * Eigene Farbe eines Felds einer Welt (`color`), sonst undefined: Eiskristall, Eisfall, Eisberg und Scholle der Eis-Welt
@@ -110,12 +117,24 @@ const WALD_DECO: Partial<Record<Deco, string>> = {
  * nie wie Boden aus. Die Werte stehen hier, weil der Kern die Daten des Pakets nicht lädt (worlds/sand/mitwachsen-sand.test.ts
  * hält sie gleich)
  */
-export const SAND_MAP = { berg: '#7a4d27', pyramid: '#b98a52', bowl: '#7a6a5c', rock: '#a8714a' } as const;
+export const SAND_MAP = {
+  berg: '#7a4d27',
+  pyramid: '#b98a52',
+  bowl: '#7a6a5c',
+  rock: '#a8714a',
+  zelt: '#e39a64', // Zeltstange mit Kissen in der Oase (#217 Aufgabe 3): Apricot wie die Bahnen des Zelts
+  palm: '#4f8f3a', // Dattelpalmen und Kaktusfeigen der Oase: Grün wie ihre Wedel
+  well: '#b8a68a', // Schöpfrad-Brunnen: heller Sandstein
+} as const;
 const SAND_DECO: Partial<Record<Deco, string>> = {
   sandberg: SAND_MAP.berg,
   pyramide: SAND_MAP.pyramid,
   feuerschale: SAND_MAP.bowl,
   sandfels: SAND_MAP.rock,
+  zelt: SAND_MAP.zelt,
+  dattelpalme: SAND_MAP.palm,
+  kaktusfeige: SAND_MAP.palm,
+  brunnen: SAND_MAP.well,
 };
 
 /** Eigene Farbe eines Felds der Lava-, Wald- oder Wüstenwelt (Saum, Weg und Rand; Riesenbaum, Baumfuß, Pyramide); sonst undefined */

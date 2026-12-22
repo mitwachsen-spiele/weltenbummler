@@ -9,65 +9,110 @@
 // spätestens alle 10 s und beim Verlassen der Seite). Liegt im Kern, weil der Takt der Regeln im Kern läuft; die
 // Wald-Welt (mitwachsen-wald-aepfel.ts) liest und schreibt ihn beim Pflücken. Kein neues Format des Spielstands
 // (`VERSION` bleibt): Ältere Stände ohne Eintrag haben alle Nester voll, Kaputtes fällt weg, andere Felder bleiben.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“, Äpfel auf der Krone)
+// Seit #217 Aufgabe 3 dieselbe Schlange ein zweites Mal für die Oase der Wüstenwelt (`packs.sand.fruechte`): Datteln an
+// den Dattelpalmen und Kaktusfeigen an den Kakteen wachsen genauso langsam nach, eine Frucht nach der anderen (gepflückt
+// in mitwachsen-chores.ts). Die Schlange der Äpfel ist dieselbe wie vorher (Tests unverändert).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Wald-Welt“, Äpfel auf der Krone, und „Die Wüstenwelt“, Oase)
 
 import { fromKey } from '../../lib/games/chunks';
 
 /** So viele wache Takte (je 100 ms) wächst ein Nest, bis wieder Äpfel darin liegen: 4 Minuten Spielzeit am Tag */
 export const APPLE_REGROW = 2400;
+/** So viele wache Takte wächst eine gepflückte Dattelpalme oder Kaktusfeige der Oase nach: wie die Äpfel, 4 Minuten */
+export const FRUIT_REGROW = APPLE_REGROW;
 
-/** Die leeren Nester in der Reihenfolge der Schlange und wie weit das vorderste schon gewachsen ist (Takte) */
+/** Die leeren Stellen in der Reihenfolge der Schlange und wie weit die vorderste schon gewachsen ist (Takte) */
 export type Aepfel = { leer: readonly string[]; wuchs: number };
 
 type Packs = Readonly<Record<string, unknown>>;
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const waldOf = (packs: Packs) => (isRecord(packs.wald) ? packs.wald : {});
 const KEY = /^-?\d+,-?\d+$/;
 const NONE: Aepfel = { leer: [], wuchs: 0 };
 
-/** Der Eintrag (`packs.wald.aepfel`); ohne oder kaputt: alle Nester voll. Doppelte und kaputte Felder fallen weg */
-export function aepfelOf(packs: Packs): Aepfel {
-  const a = waldOf(packs).aepfel;
-  if (!isRecord(a) || !Array.isArray(a.leer)) return NONE;
-  const leer = [...new Set(a.leer.filter((k): k is string => typeof k === 'string' && KEY.test(k)))];
-  if (!leer.length) return NONE;
-  const w = typeof a.wuchs === 'number' && Number.isFinite(a.wuchs) ? Math.floor(a.wuchs) : 0;
-  return { leer, wuchs: Math.min(APPLE_REGROW - 1, Math.max(0, w)) };
+/** Wohin das Ereignis des Nachwachsens geht (wie `regrow` am Busch; mit `apple`: 3D baut nichts neu) */
+type Events = { push(e: { type: 'regrow'; x: number; y: number; apple?: true }): unknown };
+
+/**
+ * Eine Schlange leerer Stellen im Zustand eines Pakets (`packs[pack][entry]`), die nur am Tag nachwächst, eine nach der
+ * anderen, je `regrow` wache Takte. `apple`: Das Ereignis des Nachwachsens trägt `apple` (die Nester liegen als Körper
+ * auf der Krone, 3D baut kein Stück neu); ohne sieht das Feld selbst anders aus (Palme, Kaktus), 3D baut es neu
+ */
+function slowQueue(pack: string, entry: string, regrow: number, apple: boolean) {
+  const own = (packs: Packs): Record<string, unknown> => {
+    const p = packs[pack];
+    return isRecord(p) ? p : {};
+  };
+  /** Der Eintrag; ohne oder kaputt: alles voll. Doppelte und kaputte Felder fallen weg */
+  const of = (packs: Packs): Aepfel => {
+    const a = own(packs)[entry];
+    if (!isRecord(a) || !Array.isArray(a.leer)) return NONE;
+    const leer = [...new Set(a.leer.filter((k): k is string => typeof k === 'string' && KEY.test(k)))];
+    if (!leer.length) return NONE;
+    const w = typeof a.wuchs === 'number' && Number.isFinite(a.wuchs) ? Math.floor(a.wuchs) : 0;
+    return { leer, wuchs: Math.min(regrow - 1, Math.max(0, w)) };
+  };
+  /** Neuer Zustand der Pakete mit diesem Eintrag; andere Felder des Pakets und alle Pakete bleiben */
+  const write = (packs: Packs, q: Aepfel): Record<string, unknown> => ({
+    ...packs,
+    [pack]: { ...own(packs), [entry]: { leer: [...q.leer], wuchs: q.wuchs } },
+  });
+  return {
+    of,
+    /** Ist die Stelle (x, y) gerade leer (gepflückt und noch nicht nachgewachsen)? */
+    isEmptied: (packs: Packs, x: number, y: number) => of(packs).leer.includes(`${x},${y}`),
+    /** Die Stelle (x, y) ist gepflückt: Sie stellt sich hinten an (war die Schlange leer, wächst sie gleich von vorn) */
+    emptied: (packs: Record<string, unknown>, x: number, y: number): Record<string, unknown> => {
+      const a = of(packs);
+      const k = `${x},${y}`;
+      return a.leer.includes(k) ? packs : write(packs, { leer: [...a.leer, k], wuchs: a.leer.length ? a.wuchs : 0 });
+    },
+    /**
+     * Ein wacher Takt: Die vorderste leere Stelle wächst einen Takt; nach `regrow` ist sie wieder voll (Ereignis
+     * `regrow`, stumm), dann wächst die nächste. Ohne leere Stellen bleibt der Zustand der Pakete (dasselbe Objekt)
+     */
+    grow: (s: { packs: Record<string, unknown> }, events: Events) => {
+      const a = of(s.packs);
+      const [head, ...rest] = a.leer;
+      if (head === undefined) return;
+      if (a.wuchs + 1 < regrow) return void (s.packs = write(s.packs, { leer: a.leer, wuchs: a.wuchs + 1 }));
+      s.packs = write(s.packs, { leer: rest, wuchs: 0 });
+      const [x, y] = fromKey(head);
+      events.push({ type: 'regrow', x, y, ...(apple && { apple: true as const }) });
+    },
+  };
 }
 
-/** Neuer Zustand der Pakete mit diesem Eintrag; andere Felder von `packs.wald` und alle Pakete bleiben */
-const withAepfel = (packs: Packs, aepfel: Aepfel): Record<string, unknown> => ({
-  ...packs,
-  wald: { ...waldOf(packs), aepfel: { leer: [...aepfel.leer], wuchs: aepfel.wuchs } },
-});
+const APFEL = slowQueue('wald', 'aepfel', APPLE_REGROW, true);
+/** Die Schlange der Früchte der Oase (`packs.sand.fruechte`): Dattelpalmen und Kaktusfeigen, eine nach der anderen */
+const OASE = slowQueue('sand', 'fruechte', FRUIT_REGROW, false);
+
+/** Der Eintrag (`packs.wald.aepfel`); ohne oder kaputt: alle Nester voll. Doppelte und kaputte Felder fallen weg */
+export const aepfelOf = APFEL.of;
 
 /** Ist das Nest auf (x, y) gerade leer (gepflückt und noch nicht nachgewachsen)? */
-export const isEmptied = (packs: Packs, x: number, y: number) => aepfelOf(packs).leer.includes(`${x},${y}`);
+export const isEmptied = APFEL.isEmptied;
 
 /**
  * Das Nest auf (x, y) ist gepflückt: Es stellt sich hinten an (war die Schlange leer, wächst es gleich von vorn). Schon
  * leer: Der Zustand bleibt, wie er ist
  */
-export function emptied(packs: Record<string, unknown>, x: number, y: number): Record<string, unknown> {
-  const a = aepfelOf(packs);
-  const k = `${x},${y}`;
-  return a.leer.includes(k) ? packs : withAepfel(packs, { leer: [...a.leer, k], wuchs: a.leer.length ? a.wuchs : 0 });
-}
-
-/** Wohin das Ereignis des Nachwachsens geht (wie `regrow` am Busch, mit `apple`: 3D baut nichts neu) */
-type Events = { push(e: { type: 'regrow'; x: number; y: number; apple: true }): unknown };
+export const emptied = APFEL.emptied;
 
 /**
  * Ein wacher Takt (`tick` im Kern, nicht nachts): Das vorderste leere Nest wächst einen Takt; nach `APPLE_REGROW` liegen
  * darin wieder Äpfel (Ereignis `regrow` mit `apple`, stumm), dann wächst das nächste. Ohne leere Nester bleibt der
  * Zustand der Pakete, wie er ist (dasselbe Objekt)
  */
-export function growApples(s: { packs: Record<string, unknown> }, events: Events) {
-  const a = aepfelOf(s.packs);
-  const [head, ...rest] = a.leer;
-  if (head === undefined) return;
-  if (a.wuchs + 1 < APPLE_REGROW) return void (s.packs = withAepfel(s.packs, { leer: a.leer, wuchs: a.wuchs + 1 }));
-  s.packs = withAepfel(s.packs, { leer: rest, wuchs: 0 });
-  const [x, y] = fromKey(head);
-  events.push({ type: 'regrow', x, y, apple: true });
-}
+export const growApples = APFEL.grow;
+
+/** Der Eintrag der Oase (`packs.sand.fruechte`); ohne oder kaputt: alle Palmen und Kakteen voll */
+export const fruechteOf = OASE.of;
+/** Hängen an der Dattelpalme oder dem Kaktus auf (x, y) gerade keine Früchte (gepflückt, noch nicht nachgewachsen)? */
+export const isPicked = OASE.isEmptied;
+/** Die Früchte auf (x, y) sind gepflückt: Die Stelle stellt sich hinten in die Schlange der Oase */
+export const fruitPicked = OASE.emptied;
+/**
+ * Ein wacher Takt für die Oase: Die vorderste gepflückte Stelle wächst; nach `FRUIT_REGROW` hängen dort wieder Früchte
+ * (Ereignis `regrow` ohne `apple`: 3D baut das Stück neu, die Palme trägt wieder Datteln)
+ */
+export const growFruit = OASE.grow;

@@ -3,6 +3,7 @@
 
 import { PUMPKIN_SPARKS, type RegionId } from '../../data/games/mitwachsen';
 import { APPLE_SPARKS } from '../../data/games/mitwachsen-apfel';
+import { OASE_SPARKS } from '../../data/games/mitwachsen-oase';
 import { FISH_SPARKS } from '../../data/games/mitwachsen-eis';
 import { SHROOM_SPARKS } from '../../data/games/mitwachsen-hoehle';
 import { WOLKEN_SPARKS } from '../../data/games/mitwachsen-wolken';
@@ -73,7 +74,7 @@ export const isApple = (e: { type: string; apple?: true }): boolean => !!e.apple
  * Farben der Funken, die bei einem Handgriff (`kind`) von der Figur aufspringen, die an der Stelle `at` steht, in der
  * Gegend dort (`world.realm`): In der Lava-Welt kommen beim Pflücken am Kürbisbeet und an der Futterkrippe Kürbisse statt
  * roter Beeren (`PUMPKIN_SPARKS`); waren es Äpfel von der Krone des Riesenbaums (`apple`, #161 Aufgabe B4), rote und
- * grüne (`APPLE_SPARKS`)
+ * grüne (`APPLE_SPARKS`); in der Wüste Dattelbraun, Bernstein und Rosa-Orange (`OASE_SPARKS`)
  */
 export const choreSparks = (
   kind: keyof typeof SPARKS,
@@ -83,7 +84,9 @@ export const choreSparks = (
 ): readonly string[] => {
   const fruit = kind === 'pick' || kind === 'berries';
   if (fruit && apple) return APPLE_SPARKS;
-  return world.realm(at.x, at.y) === 'lava' && fruit ? PUMPKIN_SPARKS : SPARKS[kind];
+  const realm = world.realm(at.x, at.y);
+  if (fruit && realm === 'sand') return OASE_SPARKS; // Datteln und Kaktusfeigen der Oase (#217 Aufgabe 3)
+  return realm === 'lava' && fruit ? PUMPKIN_SPARKS : SPARKS[kind];
 };
 
 /** Pixel-Zeichen zeichnen: unten mittig bei (cx, bottom), jedes Pixel `px` groß */

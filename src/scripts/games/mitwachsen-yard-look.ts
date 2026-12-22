@@ -159,7 +159,8 @@ export const WOOD_BED: BedFrame = [GAME_COLORS.bed.frame, null, 'holz'];
 /**
  * Bett (Entwurf „bett“): Rahmen, vier Pfosten (hinten hoch mit hellem Knauf), Kopfteil mit Leiste, Kissen, umgeschlagenes
  * Laken und Steppdecke (`quilt`) mit hellem Saum. Als Bank (`bank`): ohne Pfosten, ein breiter Kachelsockel mit hoher
- * Kachelrückwand und runder Kante, darauf dieselbe Liegefläche mit dicker Decke. Ohne Schläfer; der kommt mit
+ * Kachelrückwand und runder Kante, darauf dieselbe Liegefläche mit dicker Decke. Niedrig (`low`, Zeltbett der Wüste):
+ * ohne Pfosten, ein flaches Kopfteil und ein breiter Rahmen, dieselbe Liegefläche. Ohne Schläfer; der kommt mit
  * `sleeperBoxes` dazu
  */
 export function bedBoxes(x: number, y: number, h: number, [side, top, skin, quilt, bank]: BedFrame): Box[] {
@@ -169,12 +170,20 @@ export function bedBoxes(x: number, y: number, h: number, [side, top, skin, quil
   const [post, knob, rail] = [mix(side, '#000000', 0.12), mix(side, '#ffffff', 0.3), mix(side, '#ffffff', 0.15)];
   const t = top ?? side;
   const out: Box[] = [];
-  if (bank)
+  if (bank === 'bank')
     out.push(
       q(x + 0.03, y + 0.03, h, 0.94, 0.08, 0.78, side, t, wood), // Kachelrückwand
       q(x + 0.05, y + 0.025, h + 0.78, 0.9, 0.09, 0.06, rail, rail, wood), // runde Kante oben
       q(x + 0.03, y + 0.11, h, 0.94, 0.86, 0.28, side, t, wood), // Kachelsockel
       q(x + 0.03, y + 0.965, h + 0.04, 0.94, PLATE, 0.04, post, post), // Fuge unten vorn
+    );
+  else if (bank === 'low')
+    // niedriges Zeltbett (Wüstenwelt, #217 Aufgabe 3): flaches Kopfteil ohne hohe Pfosten, die Liegefläche wie sonst
+    out.push(
+      q(x + 0.04, y + 0.04, h, 0.92, 0.07, 0.46, side, t, wood), // flaches Kopfteil
+      q(x + 0.04, y + 0.035, h + 0.46, 0.92, 0.08, 0.04, rail, rail, wood), // Leiste
+      q(x + 0.06, y + 0.1, h, 0.88, 0.86, 0.28, side, t, wood), // breiter, niedriger Rahmen
+      q(x + 0.06, y + 0.955, h + 0.02, 0.88, PLATE, 0.04, post, post), // Fuge unten vorn
     );
   else {
     for (const px of [x + 0.02, x + 0.9]) {
@@ -192,14 +201,14 @@ export function bedBoxes(x: number, y: number, h: number, [side, top, skin, quil
     q(x + 0.14, y + 0.12, h + 0.28, 0.72, 0.24, 0.12, pillow, pillow, STOFF), // Kissen
     q(x + 0.72, y + 0.16, h + 0.4, 0.12, 0.14, 0.015, '#f4efe6', '#f4efe6'), // Glanz auf dem Kissen, neben dem Kopf
     q(x + 0.1, y + 0.36, h + 0.28, 0.8, 0.1, 0.1, '#f4efe6', '#ffffff', STOFF), // umgeschlagenes Laken
-    q(x + 0.1, y + 0.46, h + 0.28, 0.8, 0.48, bank ? 0.14 : 0.1, blanket, blanket, QUILT), // Steppdecke
+    q(x + 0.1, y + 0.46, h + 0.28, 0.8, 0.48, bank === 'bank' ? 0.14 : 0.1, blanket, blanket, QUILT), // Steppdecke
     q(
       x + 0.1,
       y + 0.94,
       h + 0.3,
       0.8,
       PLATE,
-      bank ? 0.1 : 0.06,
+      bank === 'bank' ? 0.1 : 0.06,
       mix(blanket, '#ffffff', 0.3),
       mix(blanket, '#ffffff', 0.3),
     ), // Saum

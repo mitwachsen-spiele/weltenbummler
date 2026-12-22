@@ -1,11 +1,16 @@
 // Handgriffe von Mitwachsen – rein und ohne DOM: Beeren pflücken, Fische fangen, Leuchtpilze sammeln, Wasser schöpfen
 // und alles in die Tröge der Wiese bringen. Immer gleich: hineinlaufen, tragen, hineinlaufen. Korb (Rücken), Netz (linke
 // Hand) und Eimer (rechte Hand, in der Grotte eine Kanne) trägt die Figur gleichzeitig, jeder Trog nimmt nur das Seine;
-// der Korb trägt immer nur eine Sorte, Beeren oder Leuchtpilze.
+// der Korb trägt immer nur eine Sorte, Beeren oder Leuchtpilze. Seit #217 Aufgabe 3 die Oase der Wüstenwelt: Datteln an
+// den Dattelpalmen und Kaktusfeigen an den Kakteen kommen in denselben Korb (wachsen aber langsam nach wie die Äpfel,
+// eine Frucht nach der anderen, mitwachsen-apfel-zeit.ts), der Schöpfrad-Brunnen füllt die Kanne, Futtertrog und
+// Wasserbecken am Zeltbett zeigen, ob sie voll sind.
 // Spezifikation: docs/specs/mitwachsen.md (Regeln 3a und 3b, Abschnitt „Sammeln in der Grotte“)
 
 import { fromKey } from '../../lib/games/chunks';
 import type { RegionId } from '../../data/games/mitwachsen';
+import type { OasisFruit } from '../../data/games/mitwachsen-oase';
+import { fruitPicked, isPicked } from './mitwachsen-apfel-zeit';
 import type { PackEvent } from './mitwachsen-pack-types';
 import type { Cell } from './mitwachsen-cell';
 import type { World } from './mitwachsen-world';
@@ -18,6 +23,8 @@ export type Hands = {
   picked: Record<string, number>; // leere Büsche, Fischkisten und Pilzbeete: "x,y" → Takt des Leerens; volle Pilzschale und volle Steintröge der Grotte: Takt des Füllens
   basket: boolean; // Korb mit Beeren auf dem Rücken
   apples?: boolean; // im Korb liegen Äpfel von der Krone des Riesenbaums statt Beeren (#161 Aufgabe B4; dasselbe Tragen)
+  fruit?: OasisFruit; // im Korb liegen Datteln oder Kaktusfeigen aus der Oase statt Beeren (#217 Aufgabe 3; dasselbe Tragen)
+  packs?: Record<string, unknown>; // Zustand der Pakete: Die Schlange der gepflückten Früchte der Oase liegt dort
   shrooms: boolean; // Korb mit Leuchtpilzen auf dem Rücken (nie zugleich mit Beeren)
   fish: boolean; // Netz mit Fischen in der linken Hand
   bucket: boolean; // Eimer mit Wasser in der rechten Hand
@@ -25,11 +32,19 @@ export type Hands = {
 };
 
 export type ChoreEvent =
-  | { type: 'pick'; x: number; y: number; apple?: true } // Beeren gepflückt (`apple`: Äpfel oben auf der Krone, #161 B4)
+  | { type: 'pick'; x: number; y: number; apple?: true; fruit?: OasisFruit } // Beeren gepflückt (`apple`: Äpfel oben auf der Krone, #161 B4; `fruit`: Datteln oder Feigen der Oase)
   | { type: 'catch'; x: number; y: number } // Fische ins Netz gefangen
   | { type: 'gather'; x: number; y: number } // Leuchtpilze aus dem Beet in den Korb gesammelt
   | { type: 'regrow'; x: number; y: number; apple?: true } // neue Beeren am Busch, neue Fische in der Kiste, neue Pilze im Beet; Pilzschale oder Steintrog wieder leer (`apple`: neue Äpfel in einem Nest auf der Krone)
-  | { type: 'feed'; food: 'berries' | 'fish' | 'pilze'; ids: string[]; x: number; y: number; apple?: true } // Futter in Trog (x, y), Eisschale oder Pilzschale: diese Tiere freuen sich (`apple`: es waren Äpfel)
+  | {
+      type: 'feed';
+      food: 'berries' | 'fish' | 'pilze';
+      ids: string[];
+      x: number;
+      y: number;
+      apple?: true;
+      fruit?: OasisFruit;
+    } // Futter in Trog (x, y), Eisschale oder Pilzschale: diese Tiere freuen sich (`apple`: es waren Äpfel; `fruit`: Früchte der Oase)
   | { type: 'fill'; x: number; y: number } // Eimer am Wasser (oder Kanne an der Tropfquelle) gefüllt
   | { type: 'pour'; ids: string[]; x: number; y: number }; // Wasser in den Wassertrog oder Steintrog (x, y): diese Tiere der Wiese freuen sich
 
@@ -80,6 +95,7 @@ const BOWLS = {
   shroombowl: 'pilze',
   cloudtrough: 'berries',
   basaltcrib: 'berries',
+  oasentrog: 'berries',
 } as const;
 /**
  * Pilzschale und Steintrog der Grotte, Wolkentrog und Wolkenschale der Wolkenwelt, Futterkrippe und Steinschale der
@@ -93,18 +109,22 @@ const SHOWS_FULL: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>([
   'cloudbowl',
   'basaltcrib',
   'stonebowl',
+  'oasentrog',
+  'oasenbecken',
+  'brunnen', // der Brunnen „zeigt“ das Schöpfen: Sein Rad dreht sich eine Runde (Bild im Paket der Wüste)
 ]);
 /**
  * Wo der leere Eimer voll wird: am Wasser, an der Tropfquelle der Grotte, am Gieß-Wölkchen der Wolkenwelt, an der
  * Warmquelle der Lava-Welt
  */
-const SPRINGS: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>(['dripspring', 'raincloud', 'warmspring']);
+const SPRINGS: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>(['dripspring', 'raincloud', 'warmspring', 'brunnen']);
 /** Wohin der volle Eimer geleert wird: Wassertrog, Steintrog der Grotte, Wolkenschale der Wolkenwelt, Steinschale der Lava-Welt */
 const TROUGHS: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>([
   'watertrough',
   'stonetrough',
   'cloudbowl',
   'stonebowl',
+  'oasenbecken',
 ]);
 
 /** Trägt die Figur dieses Futter (Korb mit Beeren, Netz mit Fisch, Korb mit Leuchtpilzen)? */
@@ -117,12 +137,46 @@ function harvest(s: Hands, c: Cell, x: number, y: number, events: Events): boole
   if (!source || `${x},${y}` in s.picked) return false;
   s.picked[`${x},${y}`] = s.tick;
   // Der Korb trägt eine Sorte: Was schon darin liegt, macht der neuen Platz (nie ein Hindernis, nichts ist versperrt);
-  // Beeren und Pilze nehmen auch den Äpfeln den Platz (das Netz trägt die Fische daneben)
-  if (source !== 'catch') delete s.apples;
+  // Beeren und Pilze nehmen auch den Äpfeln und den Früchten der Oase den Platz (das Netz trägt die Fische daneben)
+  if (source !== 'catch') {
+    delete s.apples;
+    delete s.fruit;
+  }
   if (source === 'pick') [s.basket, s.shrooms] = [true, false];
   else if (source === 'catch') s.fish = true;
   else [s.basket, s.shrooms] = [false, true];
   events.push({ type: source, x, y });
+  return true;
+}
+
+/**
+ * Früchte der Oase (#217 Aufgabe 3): An der Dattelpalme Datteln, am Kaktus Kaktusfeigen, wenn dort gerade welche hängen
+ * (nicht in der Schlange der Gepflückten, `packs.sand.fruechte`). Sie kommen in den Korb wie Beeren (der Korb trägt eine
+ * Sorte: Was darin liegt, macht ihnen Platz); die Stelle stellt sich in die Schlange und wächst langsam nach, nur am Tag,
+ * eine nach der anderen (`growFruit` im Takt, mitwachsen-apfel-zeit.ts). Leer versperrt sie wie ein Busch
+ */
+/** Was zuletzt in den Futtertrog der Oase kam (`packs.sand.trog`, nur fürs Bild): Datteln, wenn nichts oder Kaputtes */
+export const fedOf = (packs: Readonly<Record<string, unknown>>): OasisFruit => {
+  const sand = packs.sand;
+  const t = typeof sand === 'object' && sand !== null ? (sand as Record<string, unknown>).trog : undefined;
+  return t === 'feigen' ? 'feigen' : 'datteln';
+};
+const withFed = (packs: Record<string, unknown>, fruit: OasisFruit): Record<string, unknown> => ({
+  ...packs,
+  sand: { ...(typeof packs.sand === 'object' && packs.sand !== null ? packs.sand : {}), trog: fruit },
+});
+
+const FRUITS: Partial<Record<NonNullable<Cell['deco']>, OasisFruit>> = {
+  dattelpalme: 'datteln',
+  kaktusfeige: 'feigen',
+};
+function gatherFruit(s: Hands, c: Cell, x: number, y: number, events: Events): boolean {
+  const fruit = c.deco ? FRUITS[c.deco] : undefined;
+  if (!fruit || !s.packs || isPicked(s.packs, x, y)) return false;
+  s.packs = fruitPicked(s.packs, x, y);
+  [s.basket, s.shrooms, s.fruit] = [true, false, fruit];
+  delete s.apples;
+  events.push({ type: 'pick', x, y, fruit });
   return true;
 }
 
@@ -132,13 +186,25 @@ function feed(s: Hands, world: World, c: Cell, x: number, y: number, events: Eve
   if (!food || !carries(s, food)) return false;
   // Beeren (oder Äpfel) und Pilze kommen samt Korb weg, die Fische rutschen in die Schale (das Netz ist leer)
   const apple = food === 'berries' && !!s.apples;
+  const fruit = food === 'berries' && !apple ? s.fruit : undefined;
   if (food === 'berries') {
     s.basket = false;
     delete s.apples;
+    delete s.fruit;
   } else if (food === 'fish') s.fish = false;
   else s.shrooms = false;
   if (SHOWS_FULL.has(c.deco)) s.picked[`${x},${y}`] = s.tick;
-  events.push({ type: 'feed', food, ids: meadowAnimals(s, world, x, y), x, y, ...(apple && { apple: true as const }) });
+  // der Futtertrog der Oase zeigt, was darin liegt (Datteln, Feigen; Beeren von anderswo sieht er als Datteln)
+  if (c.deco === 'oasentrog' && s.packs) s.packs = withFed(s.packs, fruit ?? 'datteln');
+  events.push({
+    type: 'feed',
+    food,
+    ids: meadowAnimals(s, world, x, y),
+    x,
+    y,
+    ...(apple && { apple: true as const }),
+    ...(fruit && { fruit }),
+  });
   return true;
 }
 
@@ -154,9 +220,10 @@ function feed(s: Hands, world: World, c: Cell, x: number, y: number, events: Eve
  */
 export function chore(s: Hands, world: World, x: number, y: number, events: Events): boolean {
   const c = world.cell(x, y);
-  if (harvest(s, c, x, y, events) || feed(s, world, c, x, y, events)) return true;
+  if (harvest(s, c, x, y, events) || gatherFruit(s, c, x, y, events) || feed(s, world, c, x, y, events)) return true;
   if (!s.bucket && (c.ground === 'water' || SPRINGS.has(c.deco))) {
     s.bucket = true;
+    if (SHOWS_FULL.has(c.deco)) s.picked[`${x},${y}`] = s.tick; // der Brunnen dreht sein Rad
     events.push({ type: 'fill', x, y });
     return true;
   }

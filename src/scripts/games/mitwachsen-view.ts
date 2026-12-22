@@ -242,7 +242,7 @@ export function placeRails(
  * eine eigene hat, die Farbe der Decke, und `bank`: eine warme Steinbank wie ein Kachelofen statt eines Bettgestells
  * (Kachelofen-Bett der Lava-Welt; gezeichnet von `bedBoxes` in mitwachsen-yard-look.ts)
  */
-export type BedFrame = readonly [string, string | null, Skin, string?, 'bank'?];
+export type BedFrame = readonly [string, string | null, Skin, string?, ('bank' | 'low')?];
 
 /**
  * Eine begehbare Ebene über den Feldern (die ebene Oberseite der Krone des Riesenbaums, #161 Aufgabe B3; `View2D.deck`,
