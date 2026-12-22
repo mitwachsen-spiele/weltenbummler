@@ -14,6 +14,8 @@ import { PACK_IDS } from '../../mitwachsen-packs';
 import { SAND_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { SANDBERG, cellOf, doorSpots, placeSand, sandPlan, walkable } from './mitwachsen-sand';
 import { SAND_DECOS, sandBoxes } from './mitwachsen-sand-look';
+import { slideCells } from './mitwachsen-sand-rutsche';
+import { DUENEN_COLORS } from '../../../../data/games/worlds/sand/mitwachsen-sand-rutsche-model';
 import { pack } from '.';
 
 beforeAll(() => tryLive('sand'));
@@ -39,9 +41,12 @@ describe('Wüstenwelt: gebaut hinter dem Sandtor', () => {
     expect(w.realm(...bed)).toBe('sand');
     const bad: string[] = [];
     const steg = new Set(stegPlace(seed, 'sand').map(([x, y]) => key(x, y)));
+    // die Dünenrutsche (Aufgabe 6) setzt der Bau unter ihren Bogen (geprüft in mitwachsen-sand-rutsche.test.ts)
+    const slide = new Set(slideCells(w).map(([x, y]) => key(x, y)));
+    expect(slide.size, `Seed ${seed}`).toBeGreaterThan(10);
     for (const c of sandPlan().values()) {
       const p = at(c.u, c.v);
-      if (nearBed(bed, ...p) || steg.has(key(...p))) continue;
+      if (nearBed(bed, ...p) || steg.has(key(...p)) || slide.has(key(...p))) continue;
       const cell = w.cell(...p);
       const kind = cell.ground === 'water' ? 'water' : cell.solid ? 'solid' : 'walk';
       const want = c.kind === 'water' ? 'water' : walkable(c) ? 'walk' : 'solid';
@@ -61,7 +66,9 @@ describe('Wüstenwelt: gebaut hinter dem Sandtor', () => {
       for (const c of sandPlan().values()) {
         const p = at(c.u, c.v);
         const cell = w.cell(...p);
-        if (walkable(c) && !nearBed(bed, ...p) && !reach.has(key(...p))) bad.push(`nicht erreicht ${c.u},${c.v}`);
+        // Startplatz und Rinne der Dünenrutsche sind fest (Aufgabe 6), ihr Kissen begehbar
+        const open = walkable(c) && (cell.deco !== 'duenenrutsche' || !cell.solid);
+        if (open && !nearBed(bed, ...p) && !reach.has(key(...p))) bad.push(`nicht erreicht ${c.u},${c.v}`);
         if (['water', 'pyramid', 'bowl'].includes(c.kind) && standHeight(w, ['sand'], ...p) !== null)
           bad.push(`Stand auf ${c.kind} ${c.u},${c.v}`);
         if (c.kind === 'pyramid' && (cell.deco !== 'pyramide' || !cell.solid)) bad.push(`Pyramide ${c.u},${c.v}`);
@@ -180,6 +187,7 @@ describe('Wüstenwelt: Paket, Entwickler-Schalter und Bild', () => {
       well: SAND_COLORS.brunnenStein[0],
       ton: SAND_COLORS.ton[0], // Klangkrüge und Sandburg (Aufgabe 5)
       bau: SAND_COLORS.bau[0], // Erdmännchenbau
+      rutsche: DUENEN_COLORS.wall[0], // Dünenrutsche (Aufgabe 6)
     });
     expect(mapColor(SANDBERG)).toBe(SAND_MAP.berg);
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'pyramid', h: 1 }))).toBe(SAND_MAP.pyramid);
@@ -192,5 +200,7 @@ describe('Wüstenwelt: Paket, Entwickler-Schalter und Bild', () => {
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'castle', h: 1 }))).toBe(SAND_MAP.ton);
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'garden', h: 1 }))).toBe(SAND_MAP.palm);
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'burrow', h: 1 }))).toBe(SAND_MAP.bau);
+    expect(mapColor(cellOf({ u: 0, v: 0, kind: 'dune', h: 2, stair: true }))).toBe(SAND_MAP.well); // Treppe zur Rutsche
+    expect(mapColor({ ...SANDBERG, deco: 'duenenrutsche' })).toBe(SAND_MAP.rutsche);
   });
 });

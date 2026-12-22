@@ -23,7 +23,7 @@
 
 import { appendFileSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   ROUND,
   ROUND_NARROW,
@@ -59,6 +59,7 @@ import {
   GRUBE_PACK,
   LAVA_PACK,
   PACKS,
+  SAND_PACK,
   TRAKTOR_SEEDS,
   WALD_PACK,
   WOLKEN_PACK,
@@ -82,12 +83,20 @@ import { shaftOf } from './worlds/wald/mitwachsen-seilzug';
 import { obsidianRinne } from './worlds/lava/mitwachsen-lava-spielorte-look';
 import { slideRinne } from './worlds/wolken/mitwachsen-spielorte-look';
 import { rutscheBoxes } from './worlds/wald/mitwachsen-rutsche-look';
+import { duenenBoxes } from './worlds/sand/mitwachsen-sand-rutsche-look';
+import { tryLive } from '../../data/games/mitwachsen-live';
 import { HALT_EASE, SEAT as FUNKEL_SEAT } from './worlds/grube/mitwachsen-funkel';
 import { PLAN_LAY } from './worlds/hoehle/mitwachsen-lane';
 import { GROTTE } from '../../data/games/worlds/hoehle/mitwachsen-grotte';
 
-/** Alle Welt-Pakete, wie im Spiel; Gleis gebaut und Gang gegraben, damit jedes Fahrzeug eine Strecke hat */
-const ALL = [...PACKS, BAHN_PACK, GRUBE_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK];
+/**
+ * Alle Welt-Pakete, wie im Spiel; Gleis gebaut und Gang gegraben, damit jedes Fahrzeug eine Strecke hat. Dazu die
+ * Wüstenwelt (#217, hinter `SAND_LIVE`): Ihr Schalter ist in diesem Test an, damit die Dünenrutsche (Aufgabe 6) eine
+ * Strecke hat; die anderen Welten liegen damit wie ohne sie (mitwachsen-sand-live.test.ts)
+ */
+const ALL = [...PACKS, BAHN_PACK, GRUBE_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK, SAND_PACK];
+beforeAll(() => tryLive('sand'));
+afterAll(() => tryLive('sand', false));
 const SAVED = { ...DUG, ...BUILT };
 const OPEN: State['openGates'] = ['eis', 'hoehle', 'wolken', 'lava', 'wald'];
 const SEEDS = seedsFor(seedRange(1, 20), [1, 7, 42]);
@@ -157,6 +166,7 @@ const TRACKED: ReadonlySet<string> = new Set([
   'rutsche',
   'obsidian',
   'baumrutsche',
+  'duenenrutsche',
   'krone',
   'seilzug',
 ]);
@@ -215,6 +225,12 @@ const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRout
   // Bogens); der nächste Punkt eines Bands zum Bogen, waagrecht gemessen
   baumrutsche: (w, b, p, r) => {
     const boxes = new Map(r.path.map(([x, y]) => [`${x},${y}`, rutscheBoxes(w, w.cell(x, y), x, y) ?? []]));
+    return nearestBox(boxes, b, p);
+  },
+  // Dünenrutsche (#217 Aufgabe 6): Startplatz, Sandrinne und Sandkissen je Feld der Bahn (`duenenBoxes`, die Rinne in
+  // der Höhe längs des Bogens); der nächste Punkt eines Bands zum Bogen, waagrecht gemessen
+  duenenrutsche: (w, b, p, r) => {
+    const boxes = new Map(r.path.map(([x, y]) => [`${x},${y}`, duenenBoxes(w, w.cell(x, y), x, y) ?? []]));
     return nearestBox(boxes, b, p);
   },
   krone: (w, b, p) => {
@@ -278,6 +294,7 @@ const PARTS: Readonly<Record<string, (w: World, r: RideRoute) => Piece[]>> = {
   obsidian: (w) => mapPieces(obsidianRinne(w)),
   rutsche: (w) => mapPieces(slideRinne(w)),
   baumrutsche: (w, r) => r.path.flatMap(([x, y]) => (rutscheBoxes(w, w.cell(x, y), x, y) ?? []).map(boxPiece)),
+  duenenrutsche: (w, r) => r.path.flatMap(([x, y]) => (duenenBoxes(w, w.cell(x, y), x, y) ?? []).map(boxPiece)),
   krone: (w) => ropeBoxes(w).map(boxPiece),
   seilzug: () => [],
 };
@@ -333,6 +350,7 @@ const TRACK_FILES: Readonly<Record<string, readonly string[]>> = {
   'scripts/games/worlds/lava/mitwachsen-lava-spielorte-look.ts': ['obsidian'],
   'scripts/games/worlds/wolken/mitwachsen-spielorte-look.ts': ['rutsche'],
   'scripts/games/worlds/wald/mitwachsen-rutsche-look.ts': ['baumrutsche'],
+  'scripts/games/worlds/sand/mitwachsen-sand-rutsche-look.ts': ['duenenrutsche'],
   'scripts/games/worlds/wald/mitwachsen-gondel-seil-look.ts': ['krone'],
 };
 /**

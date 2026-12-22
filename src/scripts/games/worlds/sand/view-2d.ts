@@ -11,7 +11,9 @@
 // Paket. Aufgabe 5 (Orte, die antworten): Klangkrüge, Sandburg, Kakteen des Kakteengartens, Erdmännchenbau und Halte der
 // Dattelbahn (`decos`, mitwachsen-sand-orte-look.ts), die Antworten, Türme, Knospen und Blüten als Körper und ihre Töne
 // (`bodies`, `score`, mitwachsen-sand-orte-bild.ts) und die Fußspuren im Sand, die langsam verwehen (`trail`,
-// mitwachsen-sand-spuren.ts).
+// mitwachsen-sand-spuren.ts). Aufgabe 6 (Dünenrutsche): Startplatz, Rinne und Sandkissen je Feld (`decos`), die
+// Palmblatt-Schale mit Kind und Glitzi und der rieselnde Sand (`bodies`, gleich in 2D und 3D) und ihr einziger Ton
+// (`rideFx`, mitwachsen-sand-rutsche-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -24,6 +26,7 @@ import { meetScore } from './mitwachsen-sand-tiere';
 import { ORTE_DECOS, orteDeco, orteFoot } from './mitwachsen-sand-orte-look';
 import { orteBodies, orteScore } from './mitwachsen-sand-orte-bild';
 import { sandPrints } from './mitwachsen-sand-spuren';
+import { DUENEN_DECOS, duenenBodies, duenenDeco, duenenFx } from './mitwachsen-sand-rutsche-look';
 
 /** Dinge der Wüste: Quader wie in 3D */
 export const look: DrawDeco = (world, c, x, y) => sandBoxes(world, c, x, y);
@@ -39,6 +42,7 @@ export const viewWith = (probe: SandProbe | null): View2D => ({
     ...Object.fromEntries(SAND_DECOS.map((d) => [d, look])),
     ...Object.fromEntries(OASE_DECOS.map((d) => [d, oaseDeco])),
     ...Object.fromEntries(ORTE_DECOS.map((d) => [d, orteDeco])), // Orte, die antworten (Aufgabe 5)
+    ...Object.fromEntries(DUENEN_DECOS.map((d) => [d, duenenDeco])), // Dünenrutsche (Aufgabe 6)
   },
   ground: () => null,
   foot: (_world, c, x, y) => oaseFoot(c, x, y) ?? orteFoot(c, x, y),
@@ -49,10 +53,12 @@ export const viewWith = (probe: SandProbe | null): View2D => ({
     ...plumeBodies(world, state.player.x, state.player.y, at),
     ...wheelBodies(state, world, at), // das Rad des Schöpfrad-Brunnens (Aufgabe 3)
     ...orteBodies(state, world, at), // Antworten der Orte, Türme der Sandburg, Knospen und Blüten (Aufgabe 5)
+    ...duenenBodies(state, world, at), // die Palmblatt-Schale der Dünenrutsche (Aufgabe 6)
     ...probeBodies(probe, state.player.x, state.player.y, at),
   ],
   // Fußspuren im Sand, die langsam verwehen (Aufgabe 5: so antwortet das Spurenfeld, mitwachsen-sand-spuren.ts)
   trail: sandPrints,
   // eine Art, die noch niemand getroffen hat, ruft leise mit ihrer Stimme (Aufgabe 4); die Orte (Aufgabe 5)
   score: (e) => (e.type === 'meet' ? meetScore(e.voice) : orteScore(e)),
+  rideFx: (e) => duenenFx(e), // die Dünenrutsche (Aufgabe 6): ein Ton beim Losrutschen, sonst still
 });

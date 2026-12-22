@@ -222,6 +222,10 @@ const KULISSE: Partial<Record<NonNullable<Cell['deco']>, string>> = {
   pyramide: 'Wahrzeichen; die Tür hinter der Türnische antwortet, das große Modell kommt mit Aufgabe 11',
   zelt: 'Zeltstange des Zuhauses, wie Bett und Tröge',
   bed: 'schlafen',
+  // die Dünenrutsche (Aufgabe 6) antwortet über die Fahr-Engine (mitwachsen-sand-rutsche.test.ts)
+  duenenrutsche: 'Dünenrutsche: oben steigt man in die Schale, unten stupst man die Rinne an (Hüpfer und Herz)',
+  duenenkissen: 'Sandkissen am Fuß der Rutsche: darauf treten lässt still Sand stieben',
+  duenenstufe: 'Treppe aus Sandsteinplatten hinauf zur Rutsche: man steigt darüber, oben lockt die Schale',
 };
 
 describe('kein stummer Platz', () => {
