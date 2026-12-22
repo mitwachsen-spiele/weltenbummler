@@ -94,7 +94,7 @@ import { turnHead } from './mitwachsen-air';
 import { Album } from './mitwachsen-album';
 import { ASK, BIRD, BIRD_EYE, HEART, NOTE, ZZZ, sprite, type Particle } from './mitwachsen-glyphs';
 import { byRow, drawRide, footOf, type RideBody } from './mitwachsen-ride-view';
-import { curledOf, hangAt, labelHeight, roostDir } from './mitwachsen-roost';
+import { curledOf, hangAt, labelHeight, roostDir, tintOf } from './mitwachsen-roost';
 import { isRing } from './mitwachsen-rim';
 import { PAL_RING, rimBlossoms } from './mitwachsen-rim-look';
 import { workOf } from './mitwachsen-herald';
@@ -450,7 +450,11 @@ export class Renderer {
     if (full)
       contactShadow(this.ctx, P, b.x + 0.5, b.y + 0.5, b.z, 0.24 * scale, perch === undefined ? b.hop : 0, sc.reduced);
     const parts =
-      (perch !== undefined && sp.roost) || curledOf(state, world, a, sc.evening, b) || (a.solo && sp.solo) || sp.parts; // eingerollt
+      (perch !== undefined && sp.roost) ||
+      curledOf(state, world, a, sc.evening, b) || // eingerollt
+      (a.solo && sp.solo) ||
+      tintOf(a, state.tick)?.parts || // das Chamäleon wechselt langsam die Farbe
+      sp.parts;
     const at = perch !== undefined && sp.roost ? { ...b, hop: perch } : b;
     this.model(P, parts, partsId(parts), at, roostDir(a, world.cell(a.x, a.y)), scale, full); // der Specht schaut aus dem Loch
   }

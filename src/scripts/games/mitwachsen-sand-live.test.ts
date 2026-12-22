@@ -12,6 +12,7 @@
 // Grotte darf in 367 und 640 so weit rücken.
 // Plan: docs/games/wuestenwelt.md (Aufgaben 0 und 2)
 import { afterEach, describe, expect, it } from 'vitest';
+import { SAND_SPECIES } from '../../data/games/mitwachsen-sand';
 import { GATES, REGIONS, animalId, roomOf, type GateId, type Point, type Region } from '../../data/games/mitwachsen';
 import {
   LAVA_LIVE,
@@ -85,7 +86,9 @@ describe('Schalter SAND_LIVE (Aufgabe 0)', () => {
   it('die Gegend `sand` steht vor der Grotte, hat ohne Schalter keinen Platz, mit dem Blick hinein `SAND_ROOM`', () => {
     expect(REGIONS.map((r) => r.id)).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'hoehle']);
     const sand = REGIONS.find((r) => r.id === 'sand') as Region;
-    expect(sand).toMatchObject({ behind: 'sand', live: 'sand', aside: 6, asideFrom: 4, yields: true, animals: [] });
+    expect(sand).toMatchObject({ behind: 'sand', live: 'sand', aside: 6, asideFrom: 4, yields: true, herd: 4 });
+    // seit Aufgabe 4 mit ihren acht Arten; ohne Schalter hat sie keinen Platz, also wohnt dort keins (Abdrücke unten)
+    expect(sand.animals.map((a) => a.species)).toEqual(Object.keys(SAND_SPECIES));
     expect(roomOf(sand)).toBeUndefined();
     tryLive('sand');
     expect(roomOf(sand)).toEqual(SAND_ROOM);

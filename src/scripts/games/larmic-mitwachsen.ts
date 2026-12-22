@@ -1173,7 +1173,7 @@ class LarmicMitwachsen extends HTMLElement {
     this.burst('player', choreSparks(kind, this.world, this.state.player, isApple(e)), 16);
     e.ids.forEach((id, i) => {
       this.hops.set(id, now);
-      if (snaps(id, food)) this.hops.set(`snap:${id}`, now + SNAP_DELAY);
+      if (snaps(id, food, e.type === 'feed' ? e.fruit : undefined)) this.hops.set(`snap:${id}`, now + SNAP_DELAY); // Datteln, Feigen
       this.float('heart', id, GAME_COLORS.heart, now + 100 + i * 60);
     });
   }

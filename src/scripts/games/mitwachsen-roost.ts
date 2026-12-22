@@ -116,3 +116,23 @@ export const perchesOf = perRealm((world: World, realm): Point[] => {
     }
   return [...open, ...solid.values()];
 });
+
+/** So viele Takte (je 100 ms) bleibt ein Farbton, bevor der nächste kommt: langsam, kein Blinken */
+export const TINT_TICKS = 20;
+
+/**
+ * Farbton, in dem die Ansichten ein Tier gerade zeigen (`Species.tints`, das Chamäleon der Wüste, #217 Aufgabe 4):
+ * reihum ein Schritt alle `TINT_TICKS` Takte, je Tier versetzt (nach seiner Kennung), damit nicht alle zugleich
+ * wechseln. Liefert die Nummer (für den Bild-Cache) und das Modell; ohne Farbtöne undefined (die Ansichten zeigen
+ * `parts`)
+ */
+export const tintOf = (
+  a: { id: string; species: SpeciesId },
+  tick: number,
+): { i: number; parts: readonly Part[] } | undefined => {
+  const all = SPECIES[a.species].tints;
+  if (!all?.length) return undefined;
+  const shift = [...a.id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % all.length, 0);
+  const i = (Math.floor(Math.max(0, tick) / TINT_TICKS) + shift) % all.length;
+  return { i, parts: all[i]! };
+};

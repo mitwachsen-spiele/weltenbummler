@@ -6,7 +6,9 @@
 // Phönix (Flügel), Feuersalamander (strecken), Flämmchen (auflodern), Glutqualle (schweben), Glutraupe (aufrollen) und
 // Glutdino (hinsetzen); die Lavaschwimmer zeichnet ihr Paket. Seit #147 Aufgabe 4 die Tricks der Wald-Welt: Rehkitz
 // (hochspringen), Specht (klopfen), Frischling (wühlen), Biber (klatschen), Eichelhäher (zeigen), Waldkauz-Küken
-// (blinzeln), Waschbär (waschen), Zapfling (kugeln). Jeder Trick beginnt und endet in der Haltung davor.
+// (blinzeln), Waschbär (waschen), Zapfling (kugeln). Seit #217 Aufgabe 4 die Tricks der Wüste: Kamel (trinken), Fennek
+// (lauschen), Springmaus (hopsen), Strauß (plustern), Sandflughuhn (tränken), Oryx (verneigen), Klippschliefer (sonnen),
+// Chamäleon (wiegen), ohne Funken. Jeder Trick beginnt und endet in der Haltung davor.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, Tiere)
 
 import type { Greet } from '../../data/games/mitwachsen-species';
@@ -73,6 +75,42 @@ const POSES: Record<Greet, (t: number) => { f?: number; q?: number; dz?: number;
   wash: (t) => ({ q: Math.sin(t * Math.PI * 6) * 0.06 * arc(t, 0.05, 0.95), dz: -arc(t, 0, 1) * 0.04 }),
   // der Zapfling kugelt sich ein (klein und rund), rollt ein Stück zur Seite, rollt zurück und steht wieder auf
   roll: (t) => ({ puff: 1 - 0.25 * arc(t, 0, 1), q: arc(t, 0.1, 0.9) * 0.22, hop: arc(t, 0.85, 1) * 0.06 }),
+  // Wüste (#217 Aufgabe 4): das Kamel senkt den Kopf zum Trinken (es sinkt vorn ein wenig), hebt ihn wieder und klimpert
+  // mit den Wimpern (ein ganz kleines Wippen)
+  drink: (t) => ({
+    f: arc(t, 0.05, 0.55) * 0.05,
+    dz: -arc(t, 0.05, 0.55) * 0.05,
+    hop: arc(t, 0.6, 0.75) * 0.03 + arc(t, 0.78, 0.92) * 0.03,
+  }),
+  // der Fennek dreht die Ohren zum Kind (er wird kurz ein wenig größer) und hopst seinen Spuren zweimal nach
+  perk: (t) => ({
+    puff: 1 + arc(t, 0, 0.35) * 0.08,
+    f: arc(t, 0.35, 0.95) * 0.12,
+    hop: arc(t, 0.4, 0.62) * 0.14 + arc(t, 0.66, 0.88) * 0.14,
+  }),
+  // die Springmaus macht drei Hopser zum Mitzählen, auf der Stelle
+  hops: (t) => ({ hop: (arc(t, 0.04, 0.3) + arc(t, 0.36, 0.62) + arc(t, 0.68, 0.94)) * 0.2 }),
+  // der Strauß plustert sich auf und tippelt einmal im Kreis (ein kleiner Kreis neben sich, nie auf das Kind zu)
+  fluff: (t) => ({
+    puff: 1 + arc(t, 0, 1) * 0.12,
+    q: Math.sin(t * Math.PI * 2) * 0.1 * arc(t, 0, 1),
+    f: -(1 - Math.cos(t * Math.PI * 2)) * 0.05 * arc(t, 0, 1),
+  }),
+  // das Sandflughuhn tunkt die Brust zweimal ein (es duckt sich vorn) und schüttelt die Tropfen ab
+  soak: (t) => ({
+    dz: -(arc(t, 0.05, 0.3) + arc(t, 0.35, 0.6)) * 0.05,
+    q: Math.sin(t * Math.PI * 10) * 0.03 * arc(t, 0.65, 0.95),
+  }),
+  // der Oryx senkt grüßend den Kopf: langsam ein kleines Stück vor und hinunter, dann wieder auf
+  bow: (t) => ({ f: arc(t, 0.15, 0.85) * 0.05, dz: -arc(t, 0.15, 0.85) * 0.06 }),
+  // der Klippschliefer legt sich bäuchlings flach in die Sonne (flacher und breiter), blinzelt und rollt sich zur Seite
+  bask: (t) => ({
+    dz: -arc(t, 0, 0.7) * 0.06,
+    puff: 1 + arc(t, 0, 0.7) * 0.06,
+    q: arc(t, 0.6, 1) * 0.16,
+  }),
+  // das Chamäleon wiegt sich langsam vor und zurück wie ein Blatt im Wind (nie auf das Kind zu)
+  sway: (t) => ({ f: -Math.abs(Math.sin(t * Math.PI * 3)) * 0.05 * arc(t, 0, 1), dz: -arc(t, 0, 1) * 0.02 }),
 };
 
 /**

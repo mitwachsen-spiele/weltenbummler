@@ -42,6 +42,25 @@ describe('Gangart beim Gleiten', () => {
     expect(['eis:rentier', 'eis:pinguin', 'lichtung:hase', 'player'].some((id) => snaps(id, 'water'))).toBe(false);
   });
 
+  it('Wüste (#217 Aufgabe 4): Datteln für Kamel, Strauß, Springmaus und Klippschliefer, Feigen für die anderen vier; Kamel und Flughuhn trinken', () => {
+    const dates = ['sand:kamel', 'sand:strauss:2', 'sand:springmaus', 'sand:klippschliefer:4'];
+    const figs = ['sand:sandflughuhn', 'sand:chamaeleon:3', 'sand:fennek', 'sand:oryx:2'];
+    expect(dates.every((id) => snaps(id, 'berries', 'datteln'))).toBe(true);
+    expect(figs.every((id) => snaps(id, 'berries', 'feigen'))).toBe(true);
+    // jedes Tier der Wüste schnappt genau nach einer Frucht; Beeren ohne Frucht (aus einer anderen Welt) wie bisher keiner
+    for (const id of [...dates, ...figs]) {
+      expect([snaps(id, 'berries', 'datteln'), snaps(id, 'berries', 'feigen')].filter(Boolean), id).toHaveLength(1);
+      expect(snaps(id, 'berries'), id).toBe(false);
+    }
+    expect(
+      ['lichtung:hase', 'eis:pinguin', 'wald:rehkitz', 'player'].some((id) => snaps(id, 'berries', 'datteln')),
+    ).toBe(false);
+    // Wasser ins Becken: Kamel und Sandflughuhn trinken, die anderen freuen sich nur
+    expect(['sand:kamel:2', 'sand:sandflughuhn'].every((id) => snaps(id, 'water'))).toBe(true);
+    expect(['sand:fennek', 'sand:oryx', 'sand:chamaeleon'].some((id) => snaps(id, 'water'))).toBe(false);
+    expect([...dates, ...figs].some((id) => snaps(id, 'fish') || snaps(id, 'pilze'))).toBe(false);
+  });
+
   it('Moosfresser naschen selbst: zu Hause und neben Tropfmoos alle NIBBLE_EVERY Takte, je Tier versetzt, nachts nicht', () => {
     const moss = new Set(['5,0']); // Tropfmoos bei (5, 0); bei (9, 0) ein Sitzplatz der Fledermaus
     const cell = (x: number, y: number) => ({

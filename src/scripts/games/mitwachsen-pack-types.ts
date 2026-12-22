@@ -393,4 +393,6 @@ export type WorldPack<
   solos?: Partial<Record<SpeciesId, readonly Part[]>>;
   outlines?: Partial<Record<SpeciesId, readonly Part[]>>;
   curls?: Partial<Record<SpeciesId, readonly Part[]>>;
+  /** Farbtöne einer Art nacheinander (`Species.tints`; das Chamäleon der Wüste, #217 Aufgabe 4) */
+  tints?: Partial<Record<SpeciesId, readonly (readonly Part[])[]>>;
 };

@@ -1,15 +1,17 @@
 // Kleine Tricks beim ersten Treffen (Lava-Welt, #96 Aufgabe 3, seit #137 Aufgabe 5 mit den Feuerwesen; Wald-Welt seit
-// #147 Aufgabe 4): jede Art an Land ihr Trick, kurz, weich, nie auf das Kind zu, bei reduzierter Bewegung keiner
+// #147 Aufgabe 4, Wüste seit #217 Aufgabe 4): jede Art an Land ihr Trick, kurz, weich, nie auf das Kind zu, bei reduzierter
+// Bewegung keiner
 import { describe, expect, it } from 'vitest';
 import { SPECIES } from '../../data/games/mitwachsen';
 import { LAVA_SPECIES, type LavaSpeciesId } from '../../data/games/mitwachsen-lava';
 import { WALD_SPECIES, type WaldSpeciesId } from '../../data/games/mitwachsen-wald';
+import { SAND_SPECIES, type SandSpeciesId } from '../../data/games/mitwachsen-sand';
 import { DIRS, type Dir } from '../../lib/games/front';
 import { BOW, FIERY, GREET_MS, greetPose, type GreetPose } from './mitwachsen-greet';
 
-/** Die Arten mit Trick: alle an Land (die Lavaschwimmer zeichnet ihr Paket), dazu alle acht der Wald-Welt */
-type Id = LavaSpeciesId | WaldSpeciesId;
-const WITH = { ...LAVA_SPECIES, ...WALD_SPECIES };
+/** Die Arten mit Trick: alle an Land (die Lavaschwimmer zeichnet ihr Paket), dazu alle acht der Wald-Welt und der Wüste */
+type Id = LavaSpeciesId | WaldSpeciesId | SandSpeciesId;
+const WITH = { ...LAVA_SPECIES, ...WALD_SPECIES, ...SAND_SPECIES };
 const IDS = (Object.keys(WITH) as Id[]).filter((id) => WITH[id].greet);
 const TIMES = Array.from({ length: 181 }, (_, i) => (i * GREET_MS) / 180).filter((t) => t < GREET_MS);
 const poses = (id: Id, dir: Dir = 'e') => TIMES.map((t) => greetPose(WITH[id].greet, t, dir, false)!);
@@ -17,7 +19,7 @@ const still = (p: GreetPose) =>
   Math.max(Math.abs(p.dx), Math.abs(p.dy), Math.abs(p.dz), Math.abs(p.hop), Math.abs(p.puff - 1));
 
 describe('Tricks beim ersten Treffen', () => {
-  it('jede Art der Lava- und der Wald-Welt hat ihren Trick wie im Entwurf, die anderen Welten keinen', () => {
+  it('jede Art der Lava-, der Wald- und der Wüstenwelt hat ihren Trick wie im Entwurf, die anderen Welten keinen', () => {
     const all = Object.keys(LAVA_SPECIES) as LavaSpeciesId[];
     expect(Object.fromEntries(all.map((id) => [id, LAVA_SPECIES[id].greet]))).toEqual({
       phoenix: 'wings',
@@ -40,8 +42,18 @@ describe('Tricks beim ersten Treffen', () => {
       waschbaer: 'wash',
       zapfling: 'roll',
     });
-    for (const sp of Object.values(SPECIES))
-      if (!(sp.id in LAVA_SPECIES) && !(sp.id in WALD_SPECIES)) expect(sp.greet, sp.id).toBeUndefined();
+    const sand = Object.keys(SAND_SPECIES) as SandSpeciesId[];
+    expect(Object.fromEntries(sand.map((id) => [id, SAND_SPECIES[id].greet]))).toEqual({
+      kamel: 'drink',
+      fennek: 'perk',
+      springmaus: 'hops',
+      strauss: 'fluff',
+      sandflughuhn: 'soak',
+      oryx: 'bow',
+      klippschliefer: 'bask',
+      chamaeleon: 'sway',
+    });
+    for (const sp of Object.values(SPECIES)) if (!(sp.id in WITH)) expect(sp.greet, sp.id).toBeUndefined();
   });
 
   it('kurz und weich: beginnt und endet in der Ruhehaltung, springt nie, danach nichts mehr', () => {
@@ -125,6 +137,40 @@ describe('Tricks beim ersten Treffen', () => {
     for (const id of Object.keys(WALD_SPECIES) as WaldSpeciesId[])
       expect(FIERY.has(WALD_SPECIES[id].greet!), id).toBe(false);
     expect([...FIERY].sort()).toEqual(['blaze', 'sit', 'unroll', 'wings']);
+  });
+
+  it('Wüste: das Kamel trinkt und hebt den Kopf, die Springmaus hopst dreimal, der Strauß plustert sich und tippelt im Kreis', () => {
+    const drink = poses('kamel');
+    const low = drink.reduce((i, p, k) => (p.dz < drink[i]!.dz ? k : i), 0);
+    expect(drink[low]!.dz).toBeLessThan(-0.04); // senkt den Kopf zum Wasser …
+    expect(Math.max(...drink.slice(low).map((p) => p.hop))).toBeGreaterThan(0.02); // … hebt ihn und klimpert
+    // drei Hopser zum Mitzählen: drei Bögen, dazwischen am Boden
+    const up = poses('springmaus').map((p) => p.hop > 0.02);
+    expect(up.filter((u, i) => u && !up[i - 1]).length).toBe(3);
+    expect(Math.max(...poses('springmaus').map((p) => p.hop))).toBeGreaterThan(0.15);
+    // der Fennek lauscht (größer) und hopst zweimal nach
+    const perk = poses('fennek');
+    expect(Math.max(...perk.map((p) => p.puff))).toBeGreaterThan(1.05);
+    const hop = perk.map((p) => p.hop > 0.02);
+    expect(hop.filter((u, i) => u && !hop[i - 1]).length).toBe(2);
+    const fluff = poses('strauss', 'e');
+    expect(Math.max(...fluff.map((p) => p.puff))).toBeGreaterThan(1.1); // plustert sich auf
+    expect(Math.max(...fluff.map((p) => p.dy))).toBeGreaterThan(0.05); // tippelt im Kreis: nach beiden Seiten …
+    expect(Math.min(...fluff.map((p) => p.dy))).toBeLessThan(-0.05);
+    expect(Math.max(...fluff.map((p) => p.dx))).toBeLessThanOrEqual(1e-9); // … nie auf das Kind zu
+    expect(Math.min(...poses('sandflughuhn').map((p) => p.dz))).toBeLessThan(-0.04); // tunkt die Brust ein
+    const bow = poses('oryx', 'e');
+    expect(Math.min(...bow.map((p) => p.dz))).toBeLessThan(-0.05); // senkt grüßend den Kopf
+    expect(Math.max(...bow.map((p) => p.hop))).toBe(0); // ruhig, ohne Hüpfer
+    const bask = poses('klippschliefer');
+    expect(Math.min(...bask.map((p) => p.dz))).toBeLessThan(-0.05); // bäuchlings flach …
+    expect(Math.max(...bask.map((p) => Math.hypot(p.dx, p.dy)))).toBeGreaterThan(0.12); // … und rollt zur Seite
+    const sway = poses('chamaeleon', 'e');
+    expect(Math.max(...sway.map((p) => p.dx))).toBeLessThanOrEqual(1e-9); // wiegt sich, nie auf das Kind zu
+    expect(Math.min(...sway.map((p) => p.dx))).toBeLessThan(-0.03);
+    // keine Funken in der Wüste (Feuer gibt es dort nur in den Schalen an der Pyramide)
+    for (const id of Object.keys(SAND_SPECIES) as SandSpeciesId[])
+      expect(FIERY.has(SAND_SPECIES[id].greet!), id).toBe(false);
   });
 
   it('bei reduzierter Bewegung und ohne Trick keiner', () => {

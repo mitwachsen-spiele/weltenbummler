@@ -7,6 +7,8 @@
 // Süden, bei negativen Werten).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
+import type { SandSpeciesId } from '../../mitwachsen-sand';
+
 /** Eine Lage [quer, nach Norden] relativ zur Mitte des Raums */
 export type Spot = readonly [number, number];
 /** Ein Rechteck aus Feldern, Grenzen eingeschlossen */
@@ -153,6 +155,25 @@ export const SAND = {
     sandburg: { at: [8, -48] as Spot, r: 3 },
     erdmaennchen: { at: [-18, -70] as Spot, r: 2 },
   },
+  /**
+   * Lieblingsorte der acht Arten (Aufgabe 4, Entwurf Teil C, „wohnt …“): Das erste Tier jeder Art wohnt dort, die anderen
+   * drei verteilt der Seed über die ganze Wüste (`spawnsOf` in src/scripts/games/worlds/sand/mitwachsen-sand-tiere.ts).
+   * `place` ist der Ort (`places`), `at` der Platz darin [quer, nach Norden]; mit `near` zählt das Ding dieser Art, das
+   * dem Platz am nächsten liegt, und dort der nächste freie Wohnplatz. Das Kamel am Wasserloch der Oase (Nordufer, wo es
+   * nach dem Ritual liegt), der Fennek auf dem Spurenfeld, die Springmaus im Kakteengarten, der Strauß am großen
+   * Dünenkamm, das Sandflughuhn am Rand des Wasserlochs (Westufer), der Oryx an der singenden Düne, der Klippschliefer am
+   * Sandsteinfelsen, das Chamäleon bei den Klangkrügen
+   */
+  animals: [
+    { species: 'kamel', place: 'wasserloch', at: [-14, -77] },
+    { species: 'fennek', place: 'spurenfeld', at: [0, -60] },
+    { species: 'springmaus', place: 'kakteengarten', at: [-25, -60] },
+    { species: 'strauss', place: 'duenenkamm', at: [25, -58] },
+    { species: 'sandflughuhn', place: 'wasserloch', at: [-16, -82] },
+    { species: 'oryx', place: 'singende', at: [-22, -40] },
+    { species: 'klippschliefer', place: 'felsen', at: [20, -37], near: 'sandfels' },
+    { species: 'chamaeleon', place: 'kruege', at: [-8, -48] },
+  ] satisfies readonly SandHaunt[],
   /** Der Sandsteinfelsen (fest, Entwurf B Nr. 8; Bogen-Echo mit Aufgabe 5) */
   rocks: [
     [19, -38],
@@ -252,6 +273,17 @@ export const SAND_COLORS = {
 
 /** Kennung eines Orts der Wüste (`SAND.places`) */
 export type SandPlace = keyof typeof SAND.places;
+
+/**
+ * Lieblingsort einer Art (`SAND.animals`, Aufgabe 4): ihr Ort, der Platz darin und, wenn es eins gibt, das Ding, an dem
+ * sie wohnt (der Sandsteinfelsen)
+ */
+export type SandHaunt = {
+  species: SandSpeciesId;
+  place: 'wasserloch' | 'spurenfeld' | 'kakteengarten' | 'duenenkamm' | 'singende' | 'felsen' | 'kruege';
+  at: Spot;
+  near?: 'sandfels';
+};
 
 /**
  * Platz der Wüste auf der gemeinsamen Karte (`Region.room`): Halbachsen der Ellipse um alles, was zur Gegend gehört
