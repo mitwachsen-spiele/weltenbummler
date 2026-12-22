@@ -11,7 +11,8 @@
 // Aufgabe 5 (Orte, die antworten): Klangkrüge, Sandburg, Kakteen, Erdmännchenbau und Halte wie in 2D
 // (mitwachsen-sand-orte-look.ts); was sich bewegt, kommt als Körper aus `View2D.bodies`. Die Fußspuren im Sand wie in 2D
 // (mitwachsen-sand-spuren.ts) als Mesh (`layer`, mitwachsen-footprints-3d.ts). Aufgabe 6: die Dünenrutsche, je Feld ihr
-// Stück wie in 2D (mitwachsen-sand-rutsche-look.ts); die Schale kommt als Körper aus `View2D.bodies`.
+// Stück wie in 2D (mitwachsen-sand-rutsche-look.ts); die Schale kommt als Körper aus `View2D.bodies`. Aufgabe 8: das
+// Bohlengleis der Dattelbahn wie in 2D (`rails`, mitwachsen-dattelbahn-look.ts); die Bahn kommt aus `View2D.bodies`.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import { footLayer } from '../../mitwachsen-footprints-3d';
@@ -23,6 +24,7 @@ import { OASE_DECOS, oaseBoxes } from './mitwachsen-sand-oase-look';
 import { ORTE_DECOS, orteDeco } from './mitwachsen-sand-orte-look';
 import { SPUR_RGB, sandPrints } from './mitwachsen-sand-spuren';
 import { DUENEN_DECOS, duenenDeco } from './mitwachsen-sand-rutsche-look';
+import { bahnRails } from './mitwachsen-dattelbahn-look';
 
 const look: DrawDeco = (world, c, x, y) => sandBoxes(world, c, x, y, '3d'); // ohne die Säulen innen im Wall (Füllrate)
 /** Dinge der Oase (Aufgabe 3) wie in 2D; das Rad des Brunnens kommt als Körper aus `View2D.bodies` */
@@ -37,6 +39,7 @@ export const view3d: View3D = {
     ...Object.fromEntries(DUENEN_DECOS.map((d) => [d, duenenDeco])), // Dünenrutsche (Aufgabe 6)
   },
   ground: () => null,
+  rails: bahnRails, // das Bohlengleis der Dattelbahn (Aufgabe 8), wie in 2D
   bedFrame: (c) => (c.biome === 'sand' ? SAND_BED : null), // niedriges Zeltbett (Aufgabe 3)
   layer: footLayer(sandPrints, SPUR_RGB), // Fußspuren im Sand, je Bild nachgeführt (Aufgabe 5, Spurenfeld)
   crowns: true, // die Dünen vorn scheinen auch vor Tieren und Fahrzeugen durch, wie in 2D (`View2D.crowns`)

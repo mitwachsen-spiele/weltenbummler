@@ -21,6 +21,9 @@
 // Aufgabe 6 (Dünenrutsche): eine Palmblatt-Schale gleitet vom Gipfel der großen Düne in zwei weiten Bögen ins Sandkissen
 // (`rules.more`, mitwachsen-sand-rutsche.ts; Fahrregeln aus dem Paket der Fahrzeuge, Bild und Ton in
 // mitwachsen-sand-rutsche-look.ts); die Schale lockt bis zur ersten Fahrt (`haltSight`).
+// Aufgabe 8 (Dattelbahn): die Rundfahrt mit drei Halten auf dem Bohlengleis (`rules.more`, mitwachsen-dattelbahn.ts; die
+// Fahrart „Schleife mit Halten“ aus dem Paket der Fahrzeuge, Bild, Gleis und Ton in mitwachsen-dattelbahn-look.ts); ihr
+// Halt lockt bis zur ersten Fahrt (`haltSight`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -36,6 +39,7 @@ import { buildSand, placeSand } from './mitwachsen-sand';
 import { MEET_SIGHTS } from './mitwachsen-sand-tiere';
 import { ORTE_RULES, ORTE_SIGHTS, orteBump } from './mitwachsen-sand-orte';
 import { duenenrutsche } from './mitwachsen-sand-rutsche';
+import { dattelbahn } from './mitwachsen-dattelbahn';
 import { haltSight } from '../../mitwachsen-ride-kit';
 import {
   CHAMAELEON_TINTS,
@@ -49,11 +53,11 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   build: buildSand,
   place: placeSand,
   // Orte, die antworten (Aufgabe 5): Hineinlaufen und Antippen, der Erdmännchenbau, wenn die Figur nah kommt; die
-  // Dünenrutsche (Aufgabe 6)
-  rules: { bump: orteBump, herald: ORTE_RULES, more: [duenenrutsche] },
+  // Dünenrutsche (Aufgabe 6) und die Dattelbahn (Aufgabe 8)
+  rules: { bump: orteBump, herald: ORTE_RULES, more: [duenenrutsche, dattelbahn] },
   // Glitzi führt zu jeder der acht Arten, bis ein Tier von ihr getroffen ist (Aufgabe 4), zu den Orten (Aufgabe 5) und
-  // zur Schale der Dünenrutsche bis zur ersten Fahrt (Aufgabe 6)
-  sights: [...MEET_SIGHTS, ...ORTE_SIGHTS, haltSight(duenenrutsche)],
+  // zur Schale der Dünenrutsche (Aufgabe 6) und zur Dattelbahn (Aufgabe 8), je bis zur ersten Fahrt
+  sights: [...MEET_SIGHTS, ...ORTE_SIGHTS, haltSight(duenenrutsche), haltSight(dattelbahn)],
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
   view3d: () => import('./view-3d').then((m) => m.view3d),
   models: SAND_FINE_MODELS, // die acht Arten fein (Fell, Federn, glatte Haut)

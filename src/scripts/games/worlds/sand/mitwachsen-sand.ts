@@ -6,7 +6,8 @@
 // den Plätzen der sechs Feuerschalen und dahinter die Pyramide, 24 × 24 Felder, halb in den Sandbergen: Ihre Felder
 // sind nie begehbar, nur die Türnische in der Mitte ihrer Südseite. Ringsum die Sandberge (`sandberg`, fest; seit
 // Aufgabe 2b runde Dünen, mitwachsen-sand-berg.ts). Die drei Halte der Dattelbahn, der Platz der Dünenrutsche und der des Klangsteins
-// bleiben eben und frei (`keep`). Hinter Pyramide und Sandbergen liegt die freie Stelle für das spätere Innere: Der
+// bleiben eben und frei (`keep`); seit Aufgabe 8 läuft das Bohlengleis der Dattelbahn einmal rund durch die Wüste,
+// begehbar wie ein Weg (mitwachsen-dattelbahn-place.ts). Hinter Pyramide und Sandbergen liegt die freie Stelle für das spätere Innere: Der
 // Grundriss legt dort nichts hin (Test). Lage wie der Wald: gerade hinter dem Gang oder daneben (`Gang.aside`). Der
 // Grundriss hängt nicht vom Seed ab (`sandPlan`). Alle Lagen [quer, nach Norden] relativ zur Mitte des Raums
 // (`SAND_ROOM`), wie in src/data/games/worlds/sand/mitwachsen-sand.ts. Teil des Welt-Pakets der Wüste (index.ts).
@@ -29,6 +30,7 @@ import { bergHeights } from './mitwachsen-sand-berg';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 import { spawnsOf } from './mitwachsen-sand-tiere';
 import { placeRutsche, slideSpots } from './mitwachsen-sand-rutsche-place';
+import { placeBahn } from './mitwachsen-dattelbahn-place';
 
 const [CX, CY] = SAND.centre;
 const { rx, ry } = SAND.shape;
@@ -397,6 +399,7 @@ export function buildSand(
     planAt.set(key(...at(c.u, c.v)), [c.u, c.v]);
   }
   placeRutsche(at, map, put); // die Dünenrutsche (Aufgabe 6): Startplatz, Rinne und Sandkissen unter ihrem Bogen
+  placeBahn(at, map, put); // das Bohlengleis der Dattelbahn (Aufgabe 8), begehbar wie ein Weg
   const onSteg = steg(gang, place, passage, map, put);
   // Gang ab seiner Mitte gehört zur Wüste (dort wechselt die Tieranzeige), wie beim Wald
   for (let t = gang.depth + 1 + Math.floor((gang.end - gang.depth) / 2); t <= gang.end; t++)
@@ -415,7 +418,7 @@ export function buildSand(
   const spots = [...reach].flatMap((k) => {
     const c = map.get(k)!; // nur Felder der Karte sind erreichbar
     const [x, y] = k.split(',').map(Number) as [number, number];
-    const ok = c.region === 'sand' && !c.garden && !c.deco && !onSteg.has(k) && !away.has(k);
+    const ok = c.region === 'sand' && !c.garden && !c.deco && !c.ride && !onSteg.has(k) && !away.has(k);
     return ok ? [[x, y] as Point] : [];
   });
   const spawns = spawnsOf(seed, at, bed, map, realm, spots); // die acht Arten (Aufgabe 4): Lieblingsorte, die anderen verteilt
