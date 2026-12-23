@@ -4,7 +4,10 @@
 // echten Halt des Traktors (`traktorStop`, der erste Platz, von dem seine Strecke geht, #199): Er ist immer einer der
 // nachgerechneten Plätze, über Seeds 1–30 (im tiefen Lauf 1–100) und die großen Seeds des Traktors, darunter 204429183,
 // wo er nicht der erste ist. Dazu: Beide Halte des Seglers sind ganz eben (der Wagen steht flach auf ihnen). Im Kern,
-// weil es die Pakete beider Welten braucht. Bis Aufgabe 14 nur mit Schalter.
+// weil es die Pakete beider Welten braucht. Bis Aufgabe 14 nur mit Schalter. Die Seeds liegen reihum in drei Dateien
+// (`mitwachsen-segler-traktor-1` bis `-3`, sonst gleich): je Seed eine ganze Welt mit allen Paketen, am Stück in einer
+// Datei auf dem Runner bis 433 s im tiefen Lauf; so laufen sie in der Pipeline auf mehreren Workern (`DEEP_CUTS` und
+// `COV_CUTS` in vitest.config.ts)
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { tryLive } from '../../data/games/mitwachsen-live';
 import { standHeight } from './mitwachsen-world';
@@ -31,7 +34,12 @@ import { traktorStop } from './worlds/wald/mitwachsen-traktor';
 const PACKS_ALL = [...PACKS, BAHN_PACK, GRUBE_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK, SAND_PACK];
 const SAVED = { ...DUG, ...BUILT };
 const key = ([x, y]: readonly [number, number]) => `${x},${y}`;
-const SEEDS = seedsFor(seedRange(1, 100), seedRange(1, 30));
+/** Diese Datei: Block `BLOCK` von `BLOCKS` der Seeds, reihum verteilt */
+const BLOCK = 2;
+const BLOCKS = 3;
+const SEEDS = [...seedsFor(seedRange(1, 100), seedRange(1, 30)), ...TRAKTOR_SEEDS].filter(
+  (_, i) => i % BLOCKS === BLOCK - 1,
+);
 
 beforeAll(() => {
   tryLive('lava');
@@ -47,7 +55,7 @@ afterAll(() => {
 afterEach(() => forgetWorlds(1));
 
 describe('Sandsegler und Traktor auf der Lichtung', () => {
-  it.each([...SEEDS, ...TRAKTOR_SEEDS])(
+  it.each(SEEDS)(
     'Seed %i: der Halt des Traktors ist einer der Plätze, die der Segler meidet; beide Halte des Seglers sind eben',
     (seed) => {
       const w = worldOf(seed, PACKS_ALL, SAVED);

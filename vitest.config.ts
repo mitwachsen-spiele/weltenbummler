@@ -16,7 +16,7 @@ import { budgetMs, calibrate } from './scripts/test-budget.ts';
 const CI = !!process.env.CI;
 const DEEP = process.env.MITWACHSEN_DEEP === '1';
 const coverage = process.argv.includes('--coverage');
-// Ein Teil des Laufs mit Abdeckung (`test:cov:1` bis `test:cov:10`): Die Schwellen gelten erst für die zusammengeführte
+// Ein Teil des Laufs mit Abdeckung (`test:cov:1` bis `test:cov:11`): Die Schwellen gelten erst für die zusammengeführte
 // Abdeckung (`test:cov:merge`), ein Teil allein deckt nur einen Teil ab
 const sharded = process.argv.some((a) => a.startsWith('--shard'));
 const calib = calibrate();
@@ -64,7 +64,9 @@ if (CI) console.log(`::notice title=Zeitbudget::Kalibrierung ${calib.toFixed(0)}
  * Seit 23.12.2026 (#217 Aufgabe 9) einundzwanzig: Teil 1 lag auf main schon bei 414 s Jobdauer von 8 min und riss sie
  * mit dem Sandsegler (Tests 481 s auf dem Runner, davon `mitwachsen-bogen-guard` 286 s und das neue
  * `mitwachsen-segler-traktor` 291 s, beide über 100 Seeds im tiefen Lauf). Geschnitten vor `mitwachsen-segler-traktor`:
- * Teil 1 wie auf main, der neue Teil 2 der Segler samt dem Rest des Kerns bis vor `mitwachsen-specht`
+ * Teil 1 wie auf main, der neue Teil 2 der Segler samt dem Rest des Kerns bis vor `mitwachsen-specht`. Dort brauchte
+ * die Datei am Stück auf einem Worker 433 s von 8 min; ihre Seeds liegen darum reihum in drei Dateien
+ * (`mitwachsen-segler-traktor-1` bis `-3`), die im Teil auf mehreren Workern laufen
  */
 const DEEP_CUTS = [
   'src/scripts/games/mitwachsen-segler-traktor',
@@ -103,11 +105,15 @@ const DEEP_CUTS = [
  * `wolken/mitwachsen-wolken` (bis 200 s) läuft allein in Teil 9. Seit 23.12.2026 (#217 Aufgabe 9) zehn: Teil 6 (Lava
  * ab `lava-abnahme`, Wüste, Wald bis vor den Traktor) lag auf main bei 322 s und riss mit `sand/mitwachsen-segler` (307 s
  * auf dem Runner neben `sand/mitwachsen-sand-berg` mit 440 s) seine 9 min; geschnitten vor `sand/mitwachsen-segler`: der
- * Segler beginnt Teil 7 samt dem Wald bis vor den Traktor. Die Zahl der Teile ist `COV_CUTS.length + 1`, so viele
+ * Segler beginnt Teil 7 samt dem Wald bis vor den Traktor. Seit 23.12.2026 (#217 Aufgabe 9) elf: Teil 2 (Kern ab
+ * `mitwachsen-ride-height`, auf main 299 s) riss mit `mitwachsen-segler-traktor` seine 9 min; geschnitten vor
+ * `mitwachsen-segler-traktor` (jetzt drei Dateien, reihum): Teil 3 beginnt mit dem Segler samt Spechtstrecke,
+ * Zustand und `mitwachsen-tor-dauer`. Die Zahl der Teile ist `COV_CUTS.length + 1`, so viele
  * Skripte `test:cov:N` braucht package.json; eine andere Zahl bricht ab (`CovShards`), statt still nach Hash zu teilen
  */
 const COV_CUTS = [
   'src/scripts/games/mitwachsen-ride-height',
+  'src/scripts/games/mitwachsen-segler-traktor',
   'src/scripts/games/mitwachsen-tracks',
   'src/scripts/games/worlds/bahn/mitwachsen-rail-look',
   'src/scripts/games/worlds/eis/mitwachsen-valley',
@@ -126,7 +132,7 @@ function cutShard(files: TestSpecification[], root: string, cuts: readonly strin
 }
 
 /**
- * Teile des Laufs mit Abdeckung (`--shard=k/10`): geschnitten an `COV_CUTS` statt nach Hash, damit die Teile planbar
+ * Teile des Laufs mit Abdeckung (`--shard=k/11`): geschnitten an `COV_CUTS` statt nach Hash, damit die Teile planbar
  * bleiben; innerhalb eines Teils die übliche Reihenfolge (lange Dateien zuerst). Eine andere Teilung bricht ab: Bis
  * 20.12.2026 fiel sie still auf die Verteilung nach Hash zurück, weil `COV_CUTS` elf Teile ergab, package.json aber
  * sieben aufrief
