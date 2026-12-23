@@ -25,6 +25,8 @@ export const SHOULDER = {
   /** so weit zur Seite (über die rechte oder linke Schulter, zur offenen Seite des Gangs) */
   side: 0.25,
 } as const;
+/** Ziel der Schulter-Kamera, wenn sie ganz nah an der Figur ist: kurz vor ihr, tief */
+export const CLOSE_LOOK = { ahead: 0.7, aim: 0.35 } as const;
 export const FIRST = { eye: 0.95, back: 0.3, fov: 70, dip: 0.12 } as const;
 export const ABOVE = { up: 9, south: 5.5, fov: 40 } as const;
 
@@ -63,26 +65,60 @@ export function freeBehind(p: GangPlan, x: number, y: number, fx: number, fz: nu
   return max;
 }
 
-/** Abstand der Schulter-Kamera hinter der Figur in diesem Bild (ohne Glätten), mit Versatz `side` zur Seite */
-export const shoulderReach = (p: GangPlan, pose: GangPose, side = 0) => {
-  const [fx, fz] = forward(pose.quarter);
+/**
+ * Abstand der Schulter-Kamera hinter der Figur in diesem Bild (ohne Glätten): mit Versatz `side` zur Seite und um
+ * `swing` Viertel aus der Richtung genau hinter der Figur geschwenkt
+ */
+export const shoulderReach = (p: GangPlan, pose: GangPose, side = 0, swing = 0) => {
+  const [fx, fz] = forward(pose.quarter + swing);
   const [rx, rz] = rightOf(pose.quarter);
   const o = side * SHOULDER.side;
   const free = (x: number, y: number) => freeBehind(p, x, y, fx, fz, SHOULDER.back, SHOULDER.margin);
   return Math.max(SHOULDER.near, Math.min(free(pose.x, pose.y), free(pose.x + rx * o, pose.y + rz * o)));
 };
 
+/** Schwenks der Schulter-Kamera, wenn hinter der Figur eine Wand steht (Viertel: etwa 25°, 50°, 80°) */
+export const SWINGS = [0.28, 0.56, 0.89] as const;
+/** So viel Platz reicht hinter der Figur, damit die Kamera nicht schwenkt */
+export const ROOM = 1.5;
+
 /**
- * Kamera einer Ansicht für die Lage der Figur; `side`: Versatz zur Seite (−1 … 1, geglättet vom Aufrufer, sonst
- * `shoulderSide`), `reach`: Abstand der Schulter-Kamera (geglättet vom Aufrufer, sonst `shoulderReach`). Die Höhe bleibt
- * unter der Decke über der Figur und über der Kamera
+ * Wohin die Schulter-Kamera schwenkt: gerade hinter die Figur, wenn dort Platz ist; sonst so wenig wie möglich zur Seite
+ * (zuerst zur Seite des Versatzes), bis sie Platz hat, etwa an einer Ecke in den Gang, aus dem die Figur kam. So sieht
+ * Jonas sich auch nach dem Drehen an einer Ecke schräg von hinten, statt von oben auf seinen Kopf
+ */
+export function shoulderSwing(p: GangPlan, pose: GangPose, side = 0): number {
+  const s = side < 0 ? -1 : 1;
+  let [best, far] = [0, shoulderReach(p, pose, side, 0)];
+  if (far >= ROOM) return 0;
+  for (const w of SWINGS)
+    for (const c of [w * s, -w * s]) {
+      const r = shoulderReach(p, pose, side, c);
+      if (r >= ROOM) return c;
+      if (r > far) [best, far] = [c, r];
+    }
+  return best;
+}
+
+/** Wie die Schulter-Kamera steht: Versatz zur Seite, Schwenk (Viertel), Abstand */
+export type Shoulder = { side: number; swing: number; reach: number };
+
+/** Schulter-Kamera für die Lage der Figur, ohne Glätten */
+export function shoulderOf(p: GangPlan, pose: GangPose): Shoulder {
+  const side = shoulderSide(p, pose);
+  const swing = shoulderSwing(p, pose, side);
+  return { side, swing, reach: shoulderReach(p, pose, side, swing) };
+}
+
+/**
+ * Kamera einer Ansicht für die Lage der Figur; `cam`: die Schulter-Kamera (geglättet vom Aufrufer, sonst `shoulderOf`).
+ * Die Höhe bleibt unter der Decke über der Figur und über der Kamera
  */
 export function viewOf(
   p: GangPlan,
   pose: GangPose,
   view: GangSettings['view'],
-  side = shoulderSide(p, pose),
-  reach = shoulderReach(p, pose, side),
+  cam: Shoulder = shoulderOf(p, pose),
 ): GangView {
   const [fx, fz] = forward(pose.quarter);
   const [cx, cz] = [pose.x + 0.5, pose.y + 0.5];
@@ -98,18 +134,25 @@ export function viewOf(
     const c = cellAt(p, Math.round(x), Math.round(y));
     return c.wall ? Infinity : ceilingOf(c) - 0.15;
   };
+  const [bx, bz] = forward(pose.quarter + cam.swing);
   const [rx, rz] = rightOf(pose.quarter);
-  const o = side * SHOULDER.side;
-  let [ex, ez] = [pose.x - fx * reach + rx * o, pose.y - fz * reach + rz * o];
+  const o = cam.side * SHOULDER.side;
+  let [ex, ez] = [pose.x - bx * cam.reach + rx * o, pose.y - bz * cam.reach + rz * o];
   // ganz nah an einer Ecke: im Feld der Figur bleiben (das ist nie Wand)
   if (cellAt(p, Math.round(ex), Math.round(ez)).wall) {
     const keep = (v: number, c: number) => Math.max(c - 0.45, Math.min(c + 0.45, v));
     [ex, ez] = [keep(ex, Math.round(pose.x)), keep(ez, Math.round(pose.y))];
   }
   const top = Math.min(floor + SHOULDER.up, ceil(pose.x, pose.y), ceil(ex, ez));
+  // ganz nah an der Figur schaut die Kamera steiler hinab, damit Jonas sich weiter sieht
+  const k = Math.max(0, Math.min(1, (cam.reach - SHOULDER.near) / (SHOULDER.back - SHOULDER.near)));
+  // geschwenkt (an einer Ecke) schaut sie näher vor die Figur, sonst stünde Jonas am Rand des Bildes
+  const ahead =
+    (CLOSE_LOOK.ahead + (SHOULDER.ahead - CLOSE_LOOK.ahead) * k) * (1 - Math.min(1, Math.abs(cam.swing)) * 0.7);
+  const aim = CLOSE_LOOK.aim + (SHOULDER.aim - CLOSE_LOOK.aim) * k;
   return {
     eye: [ex + 0.5, top, ez + 0.5],
-    look: [cx + fx * SHOULDER.ahead + rx * o * 0.5, floor + SHOULDER.aim, cz + fz * SHOULDER.ahead + rz * o * 0.5],
+    look: [cx + fx * ahead + rx * o * 0.5, floor + aim, cz + fz * ahead + rz * o * 0.5],
     fov: SHOULDER.fov,
   };
 }

@@ -12,7 +12,7 @@
 import { STEP_MS } from '../input-pace';
 import { parsePlan, type GangPlan } from './gang-plan';
 import { GangWalker, pilot, type GangCmd, type GangPose } from './gang-walk';
-import { SHOULDER, ease, shoulderReach, shoulderSide, viewOf } from './gang-camera';
+import { SHOULDER, ease, shoulderOf, shoulderReach, viewOf, type Shoulder } from './gang-camera';
 import {
   DEFAULT_SETTINGS,
   GangMeter,
@@ -56,8 +56,8 @@ class Gang {
   private reduced = matchMedia('(prefers-reduced-motion: reduce)');
   private raf = 0;
   private last = 0;
-  private reach: number = SHOULDER.back;
-  private side = 0;
+  private cam: Shoulder = { side: 0, swing: 0, reach: SHOULDER.back };
+  private still = true; // Figur und Kamera stehen: Nur dann misst ein Druck die Verzögerung der Eingabe
   private seen = '';
   private shownAt = 0;
   private drivenAt = 0;
@@ -123,7 +123,7 @@ class Gang {
         e.preventDefault();
         e.stopImmediatePropagation(); // das Spiel darunter bekommt die Pfeile nicht
         if (e.repeat) return;
-        this.meter.input(e.timeStamp);
+        if (this.still) this.meter.input(e.timeStamp);
         this.walker.press(cmd, performance.now());
       },
       { capture: true, signal },
@@ -155,7 +155,7 @@ class Gang {
         e.preventDefault();
         b.setPointerCapture?.(e.pointerId);
         b.classList.add('down');
-        this.meter.input(e.timeStamp);
+        if (this.still) this.meter.input(e.timeStamp);
         this.walker.press(b.dataset.cmd as GangCmd, performance.now());
       },
       { signal },
@@ -205,15 +205,20 @@ class Gang {
     this.raf = requestAnimationFrame(() => this.frame(performance.now()));
     const dt = Math.min(0.05, (now - (this.last || now)) / 1000);
     this.last = now;
+    this.meter.begin(now);
     if (this.run) this.drive(now);
     const pose = this.walker.frame(now, dt);
-    this.side = ease(this.side, shoulderSide(this.plan, pose), dt, 0.35); // über die Schulter zur offenen Seite, sanft
-    const reach = shoulderReach(this.plan, pose, this.side);
-    this.reach = reach < this.reach ? reach : ease(this.reach, reach, dt, 0.25); // an der Wand sofort, weg sanft
-    const view = viewOf(this.plan, pose, this.settings.view, this.side, this.reach);
+    const cam = this.cam;
+    const aim = shoulderOf(this.plan, pose);
+    cam.side = ease(cam.side, aim.side, dt, 0.35); // über die Schulter zur offenen Seite, sanft
+    cam.swing = ease(cam.swing, aim.swing, dt, 0.3); // an einer Ecke sanft schräg hinter die Figur
+    const reach = shoulderReach(this.plan, pose, cam.side, cam.swing);
+    cam.reach = reach < cam.reach ? reach : ease(cam.reach, reach, dt, 0.25); // an der Wand sofort, weg sanft
+    const view = viewOf(this.plan, pose, this.settings.view, cam);
     this.scene!.render(pose, view, this.settings, now, dt, this.reduced.matches);
     const key = [...view.eye, ...view.look, pose.facing].map((v) => v.toFixed(3)).join();
     this.meter.frame(performance.now(), key !== this.seen);
+    this.still = key === this.seen;
     this.seen = key;
     this.mark(pose);
     if (now - this.shownAt > 250) this.show(now);
@@ -225,7 +230,7 @@ class Gang {
     if (now - this.drivenAt >= STEP_MS) {
       this.drivenAt = now;
       const cmd = pilot(this.plan, this.walker.x, this.walker.y, this.walker.quarter);
-      this.meter.input(now); // auch der Probelauf misst die Zeit bis zum ersten bewegten Bild
+      if (this.still) this.meter.input(now); // auch der Probelauf misst, wenn die Figur stand
       this.walker.press(cmd, now);
       this.walker.release(cmd);
     }

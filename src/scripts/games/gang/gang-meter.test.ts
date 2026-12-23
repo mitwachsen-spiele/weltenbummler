@@ -42,28 +42,35 @@ describe('Test-Gang: Messung', () => {
     expect(m.stats().frames).toBe(WINDOW);
   });
 
-  it('Verzögerung der Eingabe: vom Tippen bis zum ersten bewegten Bild', () => {
+  it('Verzögerung der Eingabe: vom Tippen bis das erste bewegte Bild gezeigt ist (Beginn des nächsten Bildes)', () => {
     const m = new GangMeter();
     m.frame(100, false);
     m.input(110);
     m.input(115); // die erste wartende zählt
-    m.frame(120, false);
-    m.frame(150, true);
+    m.begin(116);
+    m.frame(120, false); // noch nichts bewegt
+    m.begin(133);
+    m.frame(150, true); // bewegt, gezeigt beim nächsten Bild
+    m.begin(166);
+    m.frame(180, true);
+    expect(m.stats().input).toEqual({ n: 1, p50: 56, max: 56 });
     m.input(200);
-    m.frame(260, true);
+    m.begin(201); // nichts gezeichnet: wartet weiter
+    m.frame(210, true);
+    m.begin(260);
+    expect(m.stats().input).toEqual({ n: 2, p50: 56, max: 60 });
     for (let i = 0; i < 70; i++) {
       m.input(300 + i * 10);
-      m.frame(305 + i * 10, true);
+      m.frame(302 + i * 10, true);
+      m.begin(305 + i * 10);
     }
-    const s = m.stats();
-    expect(s.input?.n).toBe(64);
-    expect(s.input?.max).toBe(5);
-    const m2 = new GangMeter();
-    m2.input(10);
-    m2.frame(40, true);
-    m2.input(50);
-    m2.frame(110, true);
-    expect(m2.stats().input).toEqual({ n: 2, p50: 30, max: 60 });
+    expect(m.stats().input?.n).toBe(64);
+    expect(m.stats().input?.max).toBe(5);
+    m.input(1500);
+    m.frame(1510, true);
+    m.reset();
+    m.begin(1520);
+    expect(m.stats().input).toBeNull();
   });
 
   it('reset beginnt neu, mit Anlauf', () => {

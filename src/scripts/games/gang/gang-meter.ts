@@ -1,5 +1,6 @@
 // Test-Gang der Pyramide (#234 P0) – Messung, rein, ohne DOM: Bilder je Sekunde, Bildzeit (Median, 95 %, längste) und
-// Verzögerung der Eingabe (vom Tippen bis zum ersten Bild, in dem sich etwas bewegt). Die Anzeige und der Text zum
+// Verzögerung der Eingabe (vom Tippen bis zum ersten Bild, in dem sich etwas bewegt, und zwar bis zum Beginn des
+// nächsten Bildes: Erst dann hat der Browser es gezeigt; das Abschicken allein kostet auf der Grafikkarte fast nichts). Die Anzeige und der Text zum
 // Kopieren für den Vater entstehen hier; gemessen wird auf Jonas' Tablet (der Container zeichnet mit Software-WebGL).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Test-Gang der Pyramide“)
 
@@ -42,6 +43,7 @@ export class GangMeter {
   private last = 0;
   private skip = WARMUP;
   private waiting: number | null = null;
+  private drawn = false; // das erste bewegte Bild nach der Eingabe ist gezeichnet, gezeigt ist es beim nächsten
 
   /** Alles neu (Einstellung gewechselt): erst nach `WARMUP` Bildern zählt es wieder */
   reset() {
@@ -50,6 +52,7 @@ export class GangMeter {
     this.last = 0;
     this.skip = WARMUP;
     this.waiting = null;
+    this.drawn = false;
   }
 
   /** Eingabe zur Zeit `at` (Zeitstempel des Ereignisses); die erste wartende zählt */
@@ -57,13 +60,17 @@ export class GangMeter {
     this.waiting ??= at;
   }
 
+  /** Ein neues Bild beginnt (Zeit `now`): Das bewegte Bild nach einer Eingabe ist jetzt gezeigt */
+  begin(now: number) {
+    if (!this.drawn || this.waiting === null) return;
+    this.inputs.push(Math.max(0, now - this.waiting));
+    if (this.inputs.length > 64) this.inputs.shift();
+    [this.waiting, this.drawn] = [null, false];
+  }
+
   /** Ein Bild ist gezeichnet (Zeit `now` nach dem Zeichnen); `moved`: In ihm hat sich die Figur oder die Kamera bewegt */
   frame(now: number, moved: boolean) {
-    if (this.waiting !== null && moved) {
-      this.inputs.push(Math.max(0, now - this.waiting));
-      if (this.inputs.length > 64) this.inputs.shift();
-      this.waiting = null;
-    }
+    if (this.waiting !== null && moved) this.drawn = true;
     const dt = this.last ? now - this.last : 0;
     this.last = now;
     if (!dt) return;

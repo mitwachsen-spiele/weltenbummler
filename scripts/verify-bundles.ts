@@ -317,8 +317,8 @@ export const RULES: Rule[] = [
     // das Kind. Plan, Gehen und Drehen, Kamera, Teile, Messung, Szene und Bedienung; kommt nach Three.js und der
     // 3D-Ansicht (deren Zeichner und feine Muster er mitbenutzt)
     parts: [{ chunks: /\/mitwachsen-gang\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d)\.[\w-]+\.js$/ }],
-    // Gemessen 24,4 KB (#234 P0): Grenze nach gemessen + 10 %
-    budget: 26.9 * 1024,
+    // Gemessen 26,2 KB (#234 P0, mit dem Schwenk der Schulter-Kamera an Ecken): unter 3 % Luft, Grenze nach gemessen + 10 %
+    budget: 28.8 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
