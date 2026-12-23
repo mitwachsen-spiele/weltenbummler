@@ -217,6 +217,8 @@ export default defineConfig({
         'src/scripts/games/{input-pace,pwa-update}.ts',
         'src/scripts/games/mitwachsen-{abbau,abbau-look,air,bedtime,behind,border,camera,chores,crowns,deco-look,dev,dusk,fine-2d,fine-3d,fine-bodies-3d,fine-chunk-3d,fog,footprints,footprints-3d,frame,free,gait,gate-flora,growth,guide,halo,herald,hint-look,home,meadow,pack,packs,plate,plate-toy,portal,postcard,preload,ride-kit,ride-save,ride-view,row,save,scatter,site,spawns,state,stone-look,tired,travel,tree-look,turn,turn-pace,view,view-3d,weather,wild,world,yard-look}.ts',
         'src/scripts/games/worlds/*/*.ts',
+        // Test-Gang der Pyramide (#234 P0): die reinen Teile; Szene, Bedienung und Ablauf prüft der Browser-Test
+        'src/scripts/games/gang/gang-{plan,walk,meter,look,camera}.ts',
         'scripts/{bundles,dist,flaky,pwa,test-budget}.ts',
       ],
       // Zeichnen auf dem Canvas in den Welt-Paketen (Wetter, Bild der Weltgrenze) prüft der Browser-Test

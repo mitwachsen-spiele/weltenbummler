@@ -178,6 +178,15 @@ export const livesIn = (search: string): LiveId[] => {
   return LIVE_IDS.filter((id) => named.includes(id));
 };
 
+/**
+ * Test-Gang der Pyramide (#234 P0, `?entwickler=pyramide`, auch mit Komma): Die Spielseite holt ihn nach und legt ihn über
+ * das Spiel (gang/mitwachsen-gang.ts); es ist kein Welt-Paket und keine Welt hinter einem Schalter. Mit ihm speichert
+ * die Seite nichts
+ */
+export const GANG = 'pyramide';
+export const gangIn = (search: string): boolean =>
+  (new URLSearchParams(search).get(DEV_PARAM) ?? '').split(',').includes(GANG);
+
 /** Ausbau, den der Schalter der Bahn vorspielt: 0 oder 1 aus `&bau=`, sonst 2 */
 const builtIn = (search: string): 0 | 1 | 2 => {
   const b = new URLSearchParams(search).get(DEV_BUILT);

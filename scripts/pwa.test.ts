@@ -105,6 +105,35 @@ describe('App-Gate: Service Worker', () => {
       ).toBe(true);
   });
 
+  it('Teile nur für Entwickler (Test-Gang der Pyramide) fehlen in der Liste und dürfen nicht hinein', () => {
+    const dev = { ...OPTS, sw: { ...OPTS.sw, devOnly: /^\/_astro\/gang\.js$/ } };
+    const gang = {
+      '_astro/g.js': enc('const t=()=>import("./three.js");const g=()=>import("./gang.js")'),
+      '_astro/gang.js': enc('gang'),
+    };
+    const base = ['/_astro/g.js', '/_astro/three.js', '/manifest.webmanifest', '/spielen/', ...ICONS.map((i) => i.src)];
+    /** Seite mit Test-Gang und einem Service Worker, der genau `list` speichert (Version passend) */
+    const withSw = (list: string[]) => {
+      const read0 = site(gang);
+      const sw = serviceWorkerSource({
+        version: cacheVersion(list, read0),
+        files: list,
+        scope: '/spielen/',
+        prefix: 'mw-',
+      });
+      return site({ ...gang, 'spielen/sw.js': enc(sw) });
+    };
+    const scripts = ['/_astro/g.js', '/_astro/three.js', '/_astro/gang.js'];
+    // nicht in der Liste: gut, obwohl die Seite es nachlädt und es JavaScript ist
+    expect(checkServiceWorker(withSw(base), scripts, dev)).toEqual([]);
+    // ohne die Regel fehlt es in der Liste
+    expect(checkServiceWorker(withSw(base), scripts, OPTS).some((p) => /gang.js fehlt/.test(p))).toBe(true);
+    // in der Liste: Verstoß
+    expect(checkServiceWorker(withSw([...base, '/_astro/gang.js']), scripts, dev)).toEqual([
+      '/spielen/sw.js: /_astro/gang.js ist nur für Entwickler und darf nicht vorab gespeichert werden',
+    ]);
+  });
+
   it('meldet Verweise der Spielseite ins Leere', () => {
     const problems = checkServiceWorker(site({ '_astro/three.js': null }), [], OPTS);
     expect(problems.some((p) => /verweist auf \/_astro\/three.js/.test(p))).toBe(true);

@@ -14,6 +14,7 @@ import {
   devLate,
   devGates,
   devProgress,
+  gangIn,
   glimpse,
   livesIn,
   sandbox,
@@ -441,5 +442,17 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
     const late = devProgress(['wald'], '?entwickler=wald&specht=1&abend=1', given);
     expect(late.packs.wald).toEqual({ specht: { stage: 'faellig', schlaeft: true }, bett: 'lichtung' });
     expect(devProgress(['wald'], '?entwickler=wald', given)).toBe(given); // ohne `&specht=1` nichts
+  });
+});
+
+describe('Test-Gang der Pyramide (#234 P0)', () => {
+  it('`?entwickler=pyramide` öffnet ihn, auch mit Komma; ohne Schalter nie, und er holt kein Welt-Paket', () => {
+    expect(gangIn('?entwickler=pyramide')).toBe(true);
+    expect(gangIn('?entwickler=sand,pyramide')).toBe(true);
+    expect(gangIn('')).toBe(false);
+    expect(gangIn('?entwickler=sand')).toBe(false);
+    expect(gangIn('?pyramide=1')).toBe(false);
+    expect(glimpse('?entwickler=pyramide', PACK_IDS)).toEqual({ packs: [], home: null });
+    expect(livesIn('?entwickler=pyramide')).toEqual([]);
   });
 });

@@ -60,7 +60,7 @@ import { GUIDE_GATE, pending, type GuideRules } from './mitwachsen-guide';
 import { PACK_IDS, Packs, dawnOf, riding, type LoadedPack } from './mitwachsen-packs';
 import { preloadOf } from './mitwachsen-preload';
 import type { Need } from './mitwachsen-pack';
-import { devGates, devLamp, devLate, devProgress, glimpse, livesIn, sandbox } from './mitwachsen-dev';
+import { devGates, devLamp, devLate, devProgress, gangIn, glimpse, livesIn, sandbox } from './mitwachsen-dev';
 import { randomId, randomSeed, savedOrNew, showName } from './mitwachsen-world-list';
 import { platformLift, portalColor } from './mitwachsen-portal';
 import { isRazed } from './mitwachsen-abbau';
@@ -266,7 +266,8 @@ class LarmicMitwachsen extends HTMLElement {
   private dimmed = 1; // Licht im Tunnel (1: wie immer), gleitet zum Ziel der Pakete (`View2D.dim`)
   // Entwickler-Schalter (`?entwickler=hoehle`, mitwachsen-dev.ts): Pakete, in die geblickt wird; dann wird nichts gespeichert
   private glimpse = glimpse(location.search, PACK_IDS);
-  private dev = this.glimpse.packs.length > 0 || livesIn(location.search).length > 0; // auch `?entwickler=wald` ohne Paket
+  private dev = this.glimpse.packs.length > 0 || livesIn(location.search).length > 0 || gangIn(location.search); // auch `?entwickler=wald` ohne Paket, der Test-Gang `?entwickler=pyramide`
+  private aside = false; // der Test-Gang der Pyramide liegt über dem Spiel (#234 P0): Takt und Bild ruhen
   private opening = ''; // Welt, die gerade öffnet (wartet vielleicht auf ein Paket)
   private live = ''; // Welt, zu der `state` gehört; solange sie nicht `opening` ist, ruhen Takt und Speichern
   // Postkarte der Torfront, nachgeladen mit der ersten
@@ -317,10 +318,18 @@ class LarmicMitwachsen extends HTMLElement {
     this.measure();
     this.classList.add('ready');
     this.start();
+    if (gangIn(location.search)) void this.openGang().catch(noop);
     // `settled`: das erste Bild der endgültigen Ansicht ist gezeichnet (3D, sonst 2D); darauf warten die Browser-Tests
     void this.load3d().then(() => requestAnimationFrame(() => this.classList.add('settled')));
     // Beim ersten Öffnen: erst der Hinweis für Eltern, dann geht es los
     if (this.store.getItem(INFO_KEY) !== '1') this.openInfo();
+  }
+
+  /** Test-Gang der Pyramide (`?entwickler=pyramide`, #234 P0): nachgeladen, über dem Spiel, das so lange ruht */
+  private async openGang() {
+    const { openGang } = await import('./gang/mitwachsen-gang');
+    const rest = () => ((this.aside = true), this.pace.clear(), this.stop());
+    openGang({ rest, wake: () => ((this.aside = false), this.start()) });
   }
 
   /**
@@ -478,7 +487,7 @@ class LarmicMitwachsen extends HTMLElement {
 
   private start() {
     this.lastInput = performance.now(); // nach Menü, Hinweis oder Tab-Wechsel: frisch, die Figur steht
-    if (this.manual) return;
+    if (this.manual || this.aside) return;
     if (this.timer === undefined && !this.paused() && document.visibilityState === 'visible')
       this.timer = window.setInterval(() => this.apply({ type: 'tick', held: this.pace.held() }), TICK_MS);
     if (!this.raf) this.raf = requestAnimationFrame(() => this.frame(performance.now()));

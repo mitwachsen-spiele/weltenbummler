@@ -36,4 +36,7 @@ export const SERVICE_WORKER = {
   scope: '/', // die ganze Adresse gehört dem Spiel
   entry: '/', // von dieser Seite aus wird gesammelt, was vorab gespeichert wird
   prefix: 'mitwachsen-', // Präfix der Caches, die der Service Worker anlegt und wieder löscht
+  // Nur für Entwickler, nie vorab gespeichert: der Test-Gang der Pyramide (#234 P0, `?entwickler=pyramide`). Sonst lüde
+  // jedes Tablet eines Kindes ihn bei jeder neuen Fassung mit; wer ihn öffnet, hat Netz
+  devOnly: /^\/_astro\/mitwachsen-gang\.[\w-]+\.js$/,
 } as const;
