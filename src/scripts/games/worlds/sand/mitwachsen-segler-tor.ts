@@ -212,11 +212,18 @@ function build(world: World, bett: RegionId, halt: Point): RideRoute | null {
   if (!g || !seat || !out) return null;
   const road = torRoad(world, bett);
   let best: RideRoute | null = null;
+  let straight = -1; // so lang ist das gerade Stück vor dem Halt auf der Spur von `best`
   for (const lane of lanesIn(world, road, g)) {
     const a = lane.cells[0]!;
     for (const stub of stubsOf(world, road, seat, out[0] ?? a)) {
       const r = viaStub(world, halt, road, lane, out, stub);
-      if (r && (!best || r.path.length < best.path.length)) best = r;
+      // die kürzere Fahrt; bei gleicher Länge die Spur mit dem längeren geraden Stück vor dem Halt (Seed 16 vom
+      // Kachelofen-Bett: beide 223 Felder, auf der kurzen Spur kam er aus dem Bogen davor langsam an den Halt)
+      if (
+        r &&
+        (!best || r.path.length < best.path.length || (r.path.length === best.path.length && lane.hold > straight))
+      )
+        [best, straight] = [r, lane.hold];
       if (r) break;
     }
   }

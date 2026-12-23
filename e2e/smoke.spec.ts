@@ -38,6 +38,7 @@ import {
   type LiveFrame,
   type SmoothFrame,
   ticks,
+  TICK_MS,
   view3d,
   watchErrors,
 } from './helpers';
@@ -12342,6 +12343,7 @@ for (const bett of ['lichtung', 'wolken', 'hoehle'] as const)
           (node as unknown as Game).apply({ type: 'move', dir: 's', fresh: true, tap: true, ride: 'wolken' }),
         );
         expect(await game.evaluate((node) => (node as unknown as Game).state.ride?.id)).toBe('wolken');
+        await drawEvery(page, 10); // geprüft werden Lagen, nicht Pixel (Software-WebGL in der Pipeline ist langsam)
         const frames = await game.evaluate(async (node, frame) => {
           type Clock = { ms: number; idle(el: unknown): Promise<void> };
           const el = node as unknown as Game & { frame(t: number): void; pace: { held(): unknown } };
@@ -12361,6 +12363,7 @@ for (const bett of ['lichtung', 'wolken', 'hoehle'] as const)
           await clock.idle(el);
           return out;
         }, FRAME_MS);
+        await drawEvery(page, 1);
         // Übergang vom Aufstieg in den Flug: die Änderung der Geschwindigkeit je Bild (Felder, mit Höhe), solange sie
         // fliegt (vorher hüpft das Kind beim Aufsitzen); gemessen 0,049 je Bild von 50 ms, wo der Aufstieg in den Flug
         // übergeht (sonst um 0,01), auf 60 Bilder je s umgerechnet 0,005 (Grenze des Bogen-Guards `MAX_JERK` 0,022)
@@ -12409,22 +12412,41 @@ for (const bett of ['lichtung', 'wolken', 'hoehle'] as const)
       const ritual = new Set<string>();
       let poured = false;
       let onPlate = false;
+      // unterwegs je Schritt 10 Takte, im Ritual 2 (dort wird gegossen); die Torplatte nach jedem Takt geprüft, in einem
+      // Aufruf je Schritt (sonst brauchte die lange Fahrt aus der Grotte und vom Fuß der Treppe auf 2 CPUs über 30 s)
+      let step = 10;
       for (let i = 0; i < 800; i++) {
-        await ticks(page, 2);
+        const plate = await game.evaluate(
+          async (node, [count, ms]) => {
+            type Clock = { ms: number; idle(el: unknown): Promise<void> };
+            const el = node as unknown as Game & { apply(c: unknown): void; pace: { held(): unknown } };
+            const clock = (window as unknown as { __MW_TEST: Clock }).__MW_TEST;
+            let on = false;
+            for (let k = 0; k < count; k++) {
+              await clock.idle(el);
+              clock.ms += ms;
+              el.apply({ type: 'tick', held: el.pace.held() });
+              const { x, y } = el.state.player;
+              on ||= el.world.cell(x, y).plate === 'sand';
+            }
+            await clock.idle(el);
+            return on;
+          },
+          [step, TICK_MS] as const,
+        );
         await render(page);
         const now = await game.evaluate((node) => {
           const el = node as unknown as Game;
-          const { x, y } = el.state.player;
           return {
             ride: el.state.ride?.id ?? null,
             heave: el.state.heave?.gate === 'sand' ? el.state.heave.n : null,
             since: el.state.heave ? el.state.tick - (el.state.heave as unknown as { at: number }).at : 0,
-            plate: el.world.cell(x, y).plate === 'sand',
             ids: el.rides.map((r) => r.id).filter((id) => id.startsWith('sand:')),
           };
         });
+        step = now.heave === null ? 10 : 2;
         if (now.heave !== null) for (const id of now.ids) ritual.add(id.replace(/:\d$/, ''));
-        onPlate ||= now.plate;
+        onPlate ||= plate;
         if (!poured && now.heave === 0 && now.since >= POUR_FROM && now.ids.includes('sand:kanne')) {
           await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 'n', fresh: true }));
           await ticks(page, 1);
