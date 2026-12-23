@@ -4,7 +4,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /** Specs, die das Spiel öffnen (Projekte `game` und `3d`) */
-const GAME = /(smoke|a11y|pwa)\.spec\.ts$/;
+const GAME = /(smoke|a11y|pwa|gang)\.spec\.ts$/;
 /** Spec der App-Updates (Projekte `pwa-update` und `pwa-update-3d`) */
 const UPDATE = /pwa-update\.spec\.ts$/;
 /** Ohne WebGL: Das Spiel zeichnet in 2D */
