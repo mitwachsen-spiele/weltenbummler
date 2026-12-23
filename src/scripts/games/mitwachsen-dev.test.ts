@@ -60,7 +60,13 @@ describe('Entwickler-Schalter', () => {
     expect(glimpse('?entwickler=sand&probe=sturm', PACK_IDS)).toEqual({ packs: ['sand'], home: 'sand' });
     expect(livesIn('?entwickler=sand,wald')).toEqual(['wald', 'sand']);
     expect(livesIn('?entwickler=sandig')).toEqual([]);
-    expect(devGates(['sand'], '?entwickler=sand&tor=1')).toEqual([]); // das Sandtor bleibt zu (Schlüssel erst Aufgabe 10)
+    expect(devGates(['sand'], '?entwickler=sand')).toEqual([]); // ohne `&tor=1` bleibt das Sandtor zu (Schlüssel erst Aufgabe 10)
+  });
+
+  it('die Wüste mit `&tor=1`: das Sandtor offen, die Fahr-Engine kommt mit, der Sandsegler pendelt (#217 Aufgabe 9)', () => {
+    expect(glimpse('?entwickler=sand&tor=1', PACK_IDS)).toEqual({ packs: ['sand', 'fahrt'], home: 'sand' });
+    expect(devGates(['sand', 'fahrt'], '?entwickler=sand&tor=1')).toEqual(['sand']);
+    expect(devGates(['wald', 'sand', 'fahrt'], '?entwickler=wald,sand&tor=1')).toEqual(['wald', 'sand']);
   });
 
   it('die Wald-Welt mit `&tor=1`: das Tor im Spechtbaum offen, die Fahr-Engine kommt mit, der Traktor pendelt (#147 Aufgabe 7)', () => {
