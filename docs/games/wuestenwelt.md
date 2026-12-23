@@ -1060,7 +1060,18 @@ Für das Kind ändert sich nichts: `SAND_LIVE` bleibt aus, ohne Schalter hat das
 
 Der Morgen kostet nichts (ein Bild von 100 ms, als der Segler aus dem Sand kommt). Im Ritual steht der Segler mit seinem großen Segel im Bild, dazu Kamel, Erdmännchen und Kanne: 24 statt 29 Bilder je s am selben Feld ohne Segler; die Fahrt des Seglers allein maß in Aufgabe 9 26,6–27,0. `render` bleibt unter 0,8 ms, die Zeit geht wie bei der Sturmglocke in die Füllrate der Software-WebGL. Auf Jonas' Gerät messen (Aufgabe 14).
 
-**Im echten Spiel Bild für Bild:** Die Fahrt der Öffnung selbst ist die aus Aufgabe 9 (`seglerTor`, im Bogen-Guard als `segler-tor`), unverändert; neu ist nur das Halten vor dem Tor und das Wiederanfahren nach dem Ritual (sanft wie beim Traktor, `Vehicle.hold`, Fahr-Engine unverändert). Browser-Tests von drei Bett-Arten in 2D und 3D (unten) fahren sie im echten Spiel mit Test-Uhr bis in die Oase.
+**Im echten Spiel Bild für Bild** (gebaute Seite, echte Uhr ohne Test-Uhr, je `requestAnimationFrame` die Lage des Seglers; Seed 7, vom Lichtungsbett bis in die Oase samt Ritual, das von selbst gießt; Messung im Container, nicht im Repo):
+
+| | 2D | 3D |
+| --- | --- | --- |
+| Fahrt samt Ritual | 43,7 s, 2 621 Bilder | 44,0 s, 1 708 Bilder |
+| längstes Bild | 33 ms | 150 ms (Software-WebGL, wie in Aufgabe 9) |
+| Halt vor dem Tor | 989 Bilder still (das Ritual), davor kein Stillstand | 623 Bilder still |
+| in den Halt (Tempo der letzten 13 Bilder, Felder je s) | 2,0 → 1,6 → 1,1 → 0,6 → 0,2 → 0: gleichmäßig | ebenso, im Raster langer und kurzer Bilder |
+| aus dem Halt (die ersten 13 Bilder) | 0 → 0,4 → 0,8 → 1,3 → 1,5: weich an | ebenso |
+| Änderung des Wegs je Bild, p90 / größte | 0,015 / 0,063 Felder (wie das Pendel in Aufgabe 9) | 0,024 / 0,55 (nach einem Bild von 150 ms) |
+
+Kein Welt-Paket wurde mitten in der Fahrt eingebaut. Die Fahrt der Öffnung ist der Weg `seglerTor` aus Aufgabe 9 (im Bogen-Guard als `segler-tor`); neu sind nur der Halt vor dem Tor und das Wiederanfahren (`Vehicle.hold`, Fahr-Engine unverändert).
 
 **Paketzeile:** Welt-Paket Sand 156,7 KB (160 428 Bytes, vorher 135,3 KB: Erdmännchen, Ritual, Kamel, Modelle), über der Grenze 145,6 KB; nach der Regel gemessen + 10 % = 172,4 KB. Der Sonderfall Wolkenbett (mitwachsen-foot.ts) fragt jetzt auch den Spielstand der Erdmännchen; die Pakete, die ihn mitbringen, wuchsen darum ein wenig: Welt-Paket Wald 151,4 KB über der Grenze 150,9 KB, nach der Regel auf 166,5 KB; Welt-Paket Wolken 113,8 von 116,6 KB (2,4 % Luft, unter 3 %), nach der Regel auf 125,2 KB. Welt-Paket Fahrzeuge 24,0 von 26,4 KB, vorab gespeichert ohne Three.js 1 391,3 von 1 462,5 KiB (4,9 % Luft): nicht angehoben.
 
