@@ -28,7 +28,7 @@ import {
   HOLE,
   KANNE,
   MULDE_GOLD,
-  SANDROSE,
+  SANDROSE_FINE,
   moundParts,
   puffParts,
   scaled,
@@ -82,6 +82,16 @@ const JUMP = 5;
 const TRAIL = 3.2;
 /** Hier liegt das Kamel am Wasserloch der Oase ([quer, nach Norden] im Raster der Wüste) */
 const LIE: Point = [SAND.water.at[0] + 2.6, SAND.water.at[1] + 2.2];
+
+/** Größe der Dinge der Öffnung im Bild: das Kamel wie seine Art (`SPECIES.kamel.scale`), Kanne, Löcher, Rose */
+const CAMEL_K = 1.6;
+const CAMEL_UP = scaled(SAND_FINE_MODELS.kamel, CAMEL_K);
+const CAMEL_DOWN = scaled(KAMEL_LIES, CAMEL_K);
+const CAN = scaled(KANNE, 1.6);
+const WATER = scaled(DROP, 1.4);
+const PIT = scaled(HOLE, 1.3);
+const RING = scaled(MULDE_GOLD, 1.2);
+const ROSE = scaled(SANDROSE_FINE, 1.6);
 
 type H = (x: number, y: number) => number;
 const heightIn =
@@ -146,7 +156,7 @@ function roseBodies(state: State, world: World, at: RideAt): RideBody[] {
       [bx + 0.1, by + 0.15],
       world.cell(bx, by).h + 0.45 + ROSE_FROM * (1 - q),
       's',
-      SANDROSE,
+      ROSE,
       { foot: 0 },
     ),
   ];
@@ -281,7 +291,7 @@ function canBodies(p: Phase, s: Spots, at: RideAt, h: H): RideBody[] {
   const [cos, sin] = [Math.cos(toward), Math.sin(toward)];
   const can: Point = [hold[0] + cos * 0.45, hold[1] + sin * 0.45];
   const cz = h(...hold) + 1.05;
-  const out = [body('sand:kanne', 'sand:kanne', can, cz, dirTo(cos, sin), KANNE, { foot: 0, yaw: toward })];
+  const out = [body('sand:kanne', 'sand:kanne', can, cz, dirTo(cos, sin), CAN, { foot: 0, yaw: toward })];
   const since = p.n > 0 && p.t !== undefined ? p.t + at.frac : Infinity;
   if (since >= POUR_GAP + 6 || at.reduced) return out;
   const spout: Point = [can[0] + cos * 0.3, can[1] + sin * 0.3];
@@ -290,7 +300,7 @@ function canBodies(p: Phase, s: Spots, at: RideAt, h: H): RideBody[] {
     const q = since / (POUR_GAP + 2) - k * 0.14;
     if (q < 0 || q > 1) continue;
     const z = cz + 0.15 + (mz - cz - 0.15) * q + 0.9 * 4 * q * (1 - q);
-    out.push(body(`sand:tropfen:${k}`, 'sand:tropfen', lerp(spout, mulde, q), z, 's', DROP, { foot: 0 }));
+    out.push(body(`sand:tropfen:${k}`, 'sand:tropfen', lerp(spout, mulde, q), z, 's', WATER, { foot: 0 }));
   }
   return out;
 }
@@ -304,15 +314,15 @@ function ritualBodies(state: State, world: World, at: RideAt, h: H): RideBody[] 
   // das Kamel schaut in die Mulde; offen trinkt es (der Kopf senkt sich ein wenig)
   const open = p.open !== undefined && p.open >= 0 && !at.reduced;
   const drink = open ? 0.04 * Math.sin(Math.min(1, (p.open + at.frac) / 20) * Math.PI) : 0;
-  const out = [body('sand:kamel', 'sand:kamel:steht', s.camel, h(...s.camel) - drink, s.face, SAND_FINE_MODELS.kamel)];
+  const out = [body('sand:kamel', 'sand:kamel:steht', s.camel, h(...s.camel) - drink, s.face, CAMEL_UP)];
   for (let i = 0; i < 3; i++) {
-    out.push(body(`sand:loch:${i}`, 'sand:loch', s.holes[i]!, h(...s.holes[i]!), 's', HOLE, { foot: 0 }));
+    out.push(body(`sand:loch:${i}`, 'sand:loch', s.holes[i]!, h(...s.holes[i]!), 's', PIT, { foot: 0 }));
     const erd = erdAtHole(i, p, t0, s, at, h);
     if (erd) out.push(erd);
   }
   if (p.open !== undefined || (p.n === 0 && t0 < POUR_FROM - 4)) return out;
   // die goldene Mulde: hier kann das Kind etwas tun
-  out.push(body('sand:mulde', 'sand:mulde:gold', s.mulde, h(...s.mulde) + 0.02, 's', MULDE_GOLD, { foot: 0 }));
+  out.push(body('sand:mulde', 'sand:mulde:gold', s.mulde, h(...s.mulde) + 0.02, 's', RING, { foot: 0 }));
   return [...out, ...canBodies(p, s, at, h)];
 }
 
@@ -325,7 +335,7 @@ function pointOn(r: RideRoute, p: number): { x: number; y: number; yaw: number }
 
 /** Das Kamel geht an `spot` mit Kurs `yaw` */
 const walking = (spot: Point, z: number, yaw: number): RideBody =>
-  body('sand:kamel', 'sand:kamel:geht', spot, z, dirTo(Math.cos(yaw), Math.sin(yaw)), SAND_FINE_MODELS.kamel, { yaw });
+  body('sand:kamel', 'sand:kamel:geht', spot, z, dirTo(Math.cos(yaw), Math.sin(yaw)), CAMEL_UP, { yaw });
 
 /** Auf der Fahrt hinein trottet das Kamel `TRAIL` Felder hinter dem Segler (vom Bogen auf die Strecke) */
 function trailing(state: State, world: World, ride: Ride, at: RideAt, h: H): RideBody[] {
@@ -368,7 +378,7 @@ function camelBodies(state: State, world: World, at: RideAt, h: H): RideBody[] {
   }
   const look = Math.atan2(water[1] - lie[1], water[0] - lie[0]);
   return [
-    body('sand:kamel', 'sand:kamel:liegt', lie, h(...lie), dirTo(Math.cos(look), Math.sin(look)), KAMEL_LIES, {
+    body('sand:kamel', 'sand:kamel:liegt', lie, h(...lie), dirTo(Math.cos(look), Math.sin(look)), CAMEL_DOWN, {
       yaw: look,
     }),
   ];

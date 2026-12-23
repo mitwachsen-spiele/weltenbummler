@@ -14,7 +14,12 @@
 // rutscht immer wieder hinab (ist sie unten ausgestiegen, steht sie gleich wieder oben und steigt ein); vor Aufgabe 6
 // steht sie dort auf dem Gipfel ohne Rutsche (mit `STILL=1` auch danach: nur im Stand vor der Schale). Aufruf:
 // `taskset -c 0,1 node scripts/measure-sand.ts` (2 CPUs wie gates:ci); `RUNS=2` misst jede Probe zweimal, `PROBES=`
-// (leer) nur ohne Probe. Ergebnis als Tabelle; die Zahlen stehen im Plan.
+// (leer) nur ohne Probe. Mit `SPOT=morgen` (Aufgabe 10, `?entwickler=sand&erdmaennchen=1`) misst sie den Morgen der
+// Öffnung am Lichtungsbett (Sandhügel, drei Erdmännchen ploppen und buddeln, der Segler kommt hervor), zum Vergleich mit
+// `STILL=1` derselbe Morgen mit schlafenden Erdmännchen (`&abend=1`: der Segler steht, nichts bewegt sich). Mit
+// `SPOT=tor` (Aufgabe 10) steigt sie in den Segler und misst ab dem Halt vor dem Sandtor das Ritual (Kamel, Erdmännchen,
+// drei Güsse von selbst, die gebaute Öffnung); mit `STILL=1` steht sie zum Vergleich ohne Ritual auf demselben Feld
+// vor dem offenen Sandtor (`?entwickler=sand&tor=1`). Ergebnis als Tabelle; die Zahlen stehen im Plan.
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from '@playwright/test';
 
@@ -188,10 +193,81 @@ async function toSlide(page: Page) {
   }, !!process.env.STILL);
 }
 
+/**
+ * Mit `SPOT=tor`: in den Segler am Lichtungsbett steigen und warten, bis er vor dem Sandtor hält und das
+ * Ritual beginnt; mit `STILL=1` statt dessen die Figur ohne Ritual auf das Feld stellen, auf dem der Segler dort hält
+ * (zwei Reihen vor der Torplatte neben ihr, das Sandtor offen)
+ */
+async function toGate(page: Page) {
+  const game = page.locator('larmic-mitwachsen');
+  if (process.env.STILL) {
+    await game.evaluate((node) => {
+      type G = { mid: [number, number]; out: [number, number] };
+      const el = node as unknown as El & { world: { gates: Map<string, G> } };
+      const g = el.world.gates.get('sand')!;
+      const [t, u] = [-5, 2];
+      const p: [number, number] = [g.mid[0] + g.out[0] * t - g.out[1] * u, g.mid[1] + g.out[1] * t + g.out[0] * u];
+      el.state = { ...el.state, player: { x: p[0], y: p[1], dir: 's' } };
+      el.lift();
+    });
+    return;
+  }
+  await page.waitForFunction(
+    () => {
+      const el = document.querySelector('larmic-mitwachsen') as unknown as { rides: { id: string }[] };
+      return el.rides.some((r) => r.id === 'ride:segler');
+    },
+    undefined,
+    { timeout: 60_000 },
+  );
+  // der Morgen: Die Erdmännchen buddeln den Segler aus (gut 6 s)
+  await page.waitForFunction((until) => Date.now() >= until, Date.now() + 7000, { polling: 200 });
+  // neben den Segler stellen (begehbar, in seiner Gegend) und hineinlaufen
+  await game.evaluate((node) => {
+    type B = { id: string; x: number; y: number };
+    const el = node as unknown as El & { rides: B[]; apply(c: unknown): void };
+    const b = el.rides.find((r) => r.id === 'ride:segler')!;
+    const [x, y] = [Math.round(b.x), Math.round(b.y)];
+    const dirs: [string, number, number][] = [
+      ['e', 1, 0],
+      ['w', -1, 0],
+      ['s', 0, 1],
+      ['n', 0, -1],
+    ];
+    for (const [dir, dx, dy] of dirs) {
+      const c = el.world.cell(x - dx, y - dy);
+      if (c.solid || (c.deco && c.deco !== 'flower') || el.world.realm(x - dx, y - dy) !== el.world.realm(x, y))
+        continue;
+      el.state = { ...el.state, player: { x: x - dx, y: y - dy, dir } };
+      el.lift();
+      el.apply({ type: 'move', dir, fresh: true });
+      return;
+    }
+  });
+  await page.waitForFunction(
+    () => {
+      const el = document.querySelector('larmic-mitwachsen') as unknown as { state: { heave?: { gate: string } } };
+      return el.state.heave?.gate === 'sand';
+    },
+    undefined,
+    { timeout: 180_000, polling: 100 },
+  );
+}
+
+/**
+ * Welcher Schalter: `DEV` (#217 Aufgabe 9: `sand&tor=1`, der Sandsegler steht in der Oase), sonst je Ort; Aufgabe 10: der
+ * Morgen und das Ritual der Öffnung mit den Erdmännchen, mit `STILL=1` zum Vergleich ohne
+ */
+function devOf(): string {
+  if (process.env.DEV) return process.env.DEV;
+  if (SPOT === 'morgen') return process.env.STILL ? 'sand&erdmaennchen=1&abend=1' : 'sand&erdmaennchen=1';
+  if (SPOT === 'tor') return process.env.STILL ? 'sand&tor=1' : 'sand&erdmaennchen=1';
+  return SPOT === 'rutsche' ? 'sand,fahrt' : 'sand';
+}
+
 /** Ein Lauf im Stand am Zeltbett (oder vor den Sandbergen), mit oder ohne Probe: Abstand der Bilder und Zeit in `render` */
 async function run(page: Page, probe: string) {
-  const dev = process.env.DEV ?? (SPOT === 'rutsche' ? 'sand,fahrt' : 'sand'); // `DEV`: anderer Schalter (#217 Aufgabe 9: `sand&tor=1`, der Sandsegler steht in der Oase)
-  await page.goto(`${BASE}/?entwickler=${dev}${probe ? `&probe=${probe}` : ''}`);
+  await page.goto(`${BASE}/?entwickler=${devOf()}${probe ? `&probe=${probe}` : ''}`);
   await page.waitForSelector(SETTLED, { timeout: 60_000 });
   const ok = page.getByRole('button', { name: /Verstanden/ });
   if (await ok.isVisible()) await ok.click();
@@ -200,6 +276,7 @@ async function run(page: Page, probe: string) {
   if (SPOT === 'rand') await toRim(page);
   if (SPOT === 'tiere') await toHaunt(page);
   if (SPOT === 'rutsche') await toSlide(page);
+  if (SPOT === 'tor') await toGate(page);
   const tap = SPOT === 'kruege' ? await toJugs(page) : null;
   await game.evaluate((node, dir) => {
     const el = node as unknown as El;

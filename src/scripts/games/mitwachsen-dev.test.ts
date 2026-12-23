@@ -443,6 +443,35 @@ describe('Entwickler-Schalter: Glitzi (Wolkenwelt, Lieferung 3)', () => {
     expect(late.packs.wald).toEqual({ specht: { stage: 'faellig', schlaeft: true }, bett: 'lichtung' });
     expect(devProgress(['wald'], '?entwickler=wald', given)).toBe(given); // ohne `&specht=1` nichts
   });
+
+  it('`?entwickler=sand&erdmaennchen=1` (#217, Aufgabe 10): holt alle Welten davor und die Fahr-Engine, Bett aus `&bett=`', () => {
+    expect(glimpse('?entwickler=sand&erdmaennchen=1', PACK_IDS)).toEqual({
+      packs: ['sand', 'eis', 'hoehle', 'wolken', 'lava', 'wald', 'fahrt'],
+      home: 'lichtung',
+    });
+    expect(glimpse('?entwickler=sand&erdmaennchen=1&bett=wald', PACK_IDS).home).toBe('wald');
+    expect(glimpse('?entwickler=sand&erdmaennchen=1&bett=hoehle', PACK_IDS).home).toBe('hoehle');
+    expect(glimpse('?entwickler=sand&erdmaennchen=1&bett=mond', PACK_IDS).home).toBe('lichtung');
+    expect(glimpse('?entwickler=sand', PACK_IDS).home).toBe('sand'); // ohne: im Zeltbett
+    expect(glimpse('?entwickler=wald&erdmaennchen=1', PACK_IDS).packs).toEqual(['wald']); // nur mit der Wüste
+  });
+
+  it('spielt die Erdmännchen vor: alle Tore vor der Wüste offen, alle Arten samt Wald getroffen, fällig am Bett; `&abend=1` schlafend', () => {
+    const p = devProgress(
+      ['sand', 'eis', 'hoehle', 'wolken', 'lava', 'wald', 'fahrt'],
+      '?entwickler=sand&erdmaennchen=1&bett=wald',
+      given,
+    );
+    expect(p.openGates).toEqual(['eis', 'hoehle', 'wolken', 'lava', 'wald']);
+    const all = REGIONS.filter((x) => x.id !== 'sand').flatMap((r) => r.animals.map((a) => `${r.id}:${a.species}`));
+    expect(all.filter((id) => !p.met.includes(id))).toEqual([]);
+    expect(p.met.some((id) => id.startsWith('sand:'))).toBe(false); // Arten der Wüste zählen für sie nie mit
+    expect(p.packs.wald).toEqual({ specht: { stage: 'offen' } });
+    expect(p.packs.sand).toEqual({ erdmaennchen: { stage: 'faellig' }, bett: 'wald' });
+    const late = devProgress(['sand'], '?entwickler=sand&erdmaennchen=1&abend=1', given);
+    expect(late.packs.sand).toEqual({ erdmaennchen: { stage: 'faellig', schlaeft: true }, bett: 'lichtung' });
+    expect(devProgress(['sand'], '?entwickler=sand', given)).toBe(given); // ohne `&erdmaennchen=1` nichts
+  });
 });
 
 describe('Test-Gang der Pyramide (#234 P0)', () => {

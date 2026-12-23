@@ -16,6 +16,7 @@ import { WETTER } from '../src/scripts/games/worlds/wald/mitwachsen-wald-wetter'
 import { WALD_COLORS } from '../src/data/games/worlds/wald/mitwachsen-wald';
 import { LAVA } from '../src/data/games/worlds/lava/mitwachsen-lava';
 import { PACK_WAIT_MS } from '../src/scripts/games/mitwachsen-packs';
+import { POUR_FROM } from '../src/scripts/games/worlds/sand/mitwachsen-sand-ritual';
 import {
   FRAME_MS,
   type RidePose,
@@ -12256,3 +12257,209 @@ test('Spiel: Hinführen – der Funkelfreund zeigt zum Klangstein am Bett und ve
   expect(await friend()).toEqual({ lure: undefined, body: undefined });
   expect(errors).toEqual([]);
 });
+
+// Öffnung der Wüste (#217 Aufgabe 10) über den Entwickler-Schalter (`?entwickler=sand&erdmaennchen=1&bett=…`: die
+// Erdmännchen sind fällig, die Figur wacht in diesem Bett auf), je Bett-Art ein Test: das Lichtungsbett, das Wolkenbett
+// (Glitzi fliegt das Kind zum Fuß der Treppe; ihr Übergang vom Aufstieg in den Flug Bild für Bild gemessen, geerbter
+// Punkt aus #217 Aufgabe 1) und das Grottenbett (der Segler fährt durch den Gang). Am Morgen: der Sandhügel neben dem
+// Bett, die drei Erdmännchen ploppen und buddeln, der Segler kommt hervor, sie sitzen auf der Bordwand. Einsteigen, er
+// fährt bis vor den Sandsteinbogen (nie auf die Torplatte), dort Kamel, Sandlöcher, Erdmännchen und die Kanne mit der
+// goldenen Mulde; ein Pfeil gießt, die anderen Güsse kommen von selbst, das Tor geht auf, er fährt durch den Bogen bis in
+// die Oase, das Kamel trottet hinterher und legt sich ans Wasserloch. 2D und 3D, gespeichert wird im Entwickler-Schalter
+// nichts. Gewartet wird nur auf Zustände
+for (const bett of ['lichtung', 'wolken', 'hoehle'] as const)
+  test(
+    `Spiel: Öffnung der Wüste vom Bett ${bett}: Erdmännchen, Sandsegler, Wasser für das Kamel, Oase, ohne Fehler`,
+    { tag: '@3d' },
+    async ({ page }) => {
+      const errors = watchErrors(page);
+      type Body = { id: string; key: string; x: number; y: number; z: number; seat?: true };
+      type Game = {
+        world: {
+          cell(x: number, y: number): { plate?: string; solid: boolean; deco: string | null; garden?: true };
+          realm(x: number, y: number): string;
+        };
+        state: {
+          tick: number;
+          player: { x: number; y: number; dir: string };
+          openGates: string[];
+          heave?: { gate: string; n: number };
+          ride?: { id: string };
+          packs: Record<string, Record<string, unknown> | undefined>;
+        };
+        rides: readonly Body[];
+        apply(cmd: { type: 'move'; dir: string; fresh?: true; tap?: true; ride?: string }): void;
+        lift(): void;
+        r3d: unknown;
+      };
+      const game = await openGame(page, { clock: true, dev: `sand&erdmaennchen=1&bett=${bett}`, seed: 7 });
+      const webgl = await expectView(page);
+      await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+      await ticks(page, 2);
+      await render(page);
+      /** Die Figur neben den Körper `id` stellen (begehbar, in seiner Gegend, nicht auf seiner Strecke) und hinein */
+      const board = async (id: string) => {
+        const dir = await game.evaluate((node, body) => {
+          const el = node as unknown as Game;
+          const b = el.rides.find((r) => r.id === body);
+          if (!b) return null;
+          const [x, y] = [Math.round(b.x), Math.round(b.y)];
+          const dirs: [string, number, number][] = [
+            ['e', 1, 0],
+            ['w', -1, 0],
+            ['s', 0, 1],
+            ['n', 0, -1],
+          ];
+          for (const [dir, dx, dy] of dirs) {
+            const [px, py] = [x - dx, y - dy];
+            const c = el.world.cell(px, py);
+            const flat = !c.deco || ['flower', 'fern', 'mushroom'].includes(c.deco);
+            if (c.solid || !flat || c.garden || c.plate || el.world.realm(px, py) !== el.world.realm(x, y)) continue;
+            el.state = { ...el.state, player: { x: px, y: py, dir } };
+            el.lift();
+            return dir;
+          }
+          return null;
+        }, id);
+        expect(dir, `Platz neben ${id}`).not.toBeNull();
+        await ticks(page, 2);
+        await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d, fresh: true }), dir!);
+      };
+      if (bett === 'wolken') {
+        // Glitzi liegt mit Sattel am Kissen; einsteigen, sie fliegt zum Fuß der Treppe: Bild für Bild ihre Lage samt Höhe
+        await expect
+          .poll(async () => {
+            await ticks(page, 1);
+            await render(page);
+            return game.evaluate((node) => (node as unknown as Game).rides.some((r) => r.id === 'ride:wolken'));
+          })
+          .toBe(true);
+        await game.evaluate((node) =>
+          (node as unknown as Game).apply({ type: 'move', dir: 's', fresh: true, tap: true, ride: 'wolken' }),
+        );
+        expect(await game.evaluate((node) => (node as unknown as Game).state.ride?.id)).toBe('wolken');
+        const frames = await game.evaluate(async (node, frame) => {
+          type Clock = { ms: number; idle(el: unknown): Promise<void> };
+          const el = node as unknown as Game & { frame(t: number): void; pace: { held(): unknown } };
+          const clock = (window as unknown as { __MW_TEST: Clock }).__MW_TEST;
+          const out: { x: number; y: number; z: number; go: boolean }[] = [];
+          for (let i = 0; i < 2000 && el.state.ride; i++) {
+            await clock.idle(el);
+            for (const half of [0, 1]) {
+              clock.ms += frame;
+              if (!half) (el as unknown as { apply(c: unknown): void }).apply({ type: 'tick', held: el.pace.held() });
+              el.frame(performance.now());
+              const b = el.rides.find((r) => r.id === 'ride:wolken');
+              const go = (el.state.ride as { phase?: string } | undefined)?.phase === 'go';
+              if (b && el.state.ride) out.push({ x: b.x, y: b.y, z: b.z, go });
+            }
+          }
+          await clock.idle(el);
+          return out;
+        }, FRAME_MS);
+        // Übergang vom Aufstieg in den Flug: die Änderung der Geschwindigkeit je Bild (Felder, mit Höhe), solange sie
+        // fliegt (vorher hüpft das Kind beim Aufsitzen); gemessen 0,049 je Bild von 50 ms, wo der Aufstieg in den Flug
+        // übergeht (sonst um 0,01), auf 60 Bilder je s umgerechnet 0,005 (Grenze des Bogen-Guards `MAX_JERK` 0,022)
+        const v = frames.slice(1).map((f, i) => [f.x - frames[i]!.x, f.y - frames[i]!.y, f.z - frames[i]!.z]);
+        const jerk = v
+          .slice(1)
+          .map((d, i) => Math.hypot(d[0]! - v[i]![0]!, d[1]! - v[i]![1]!, d[2]! - v[i]![2]!))
+          .filter((_, i) => frames[i]!.go && frames[i + 2]!.go);
+        test.info().annotations.push({
+          type: 'glitzi-aufstieg',
+          description: `Bilder ${frames.length}, größter Ruck im Flug ${Math.max(...jerk).toFixed(3)}`,
+        });
+        expect(jerk.length).toBeGreaterThan(100);
+        expect(Math.max(...jerk)).toBeLessThan(0.06); // kein Ruck beim Übergang vom Aufstieg in den Flug
+        expect(await game.evaluate((node) => (node as unknown as Game).state.ride ?? null)).toBeNull();
+      }
+      // der Morgen der Öffnung: Hügel, drei Erdmännchen, der Segler kommt hervor, sie sitzen auf der Bordwand
+      const seen = new Set<string>();
+      await expect
+        .poll(
+          async () => {
+            await ticks(page, 3);
+            await render(page);
+            const now = await game.evaluate((node) => {
+              const el = node as unknown as Game;
+              return { ids: el.rides.map((r) => r.id), key: el.rides.find((r) => r.id === 'ride:segler')?.key ?? '' };
+            });
+            for (const id of now.ids) seen.add(id);
+            return now.key;
+          },
+          { intervals: [0] },
+        )
+        .toMatch(/:wach:/);
+      expect(['sand:huegel', 'sand:erd:0', 'sand:erd:1', 'sand:erd:2'].filter((id) => !seen.has(id))).toEqual([]);
+      const cart = await game.evaluate((node) => {
+        const el = node as unknown as Game;
+        const b = el.rides.find((r) => r.id === 'ride:segler')!;
+        return { realm: el.world.realm(Math.round(b.x), Math.round(b.y)) };
+      });
+      expect(cart.realm).toBe(bett === 'wolken' ? 'lichtung' : bett);
+      // einsteigen und fahren: Halt vor dem Sandtor, das Ritual, ein Pfeil gießt, weiter bis in die Oase
+      await board('ride:segler');
+      const ritual = new Set<string>();
+      let poured = false;
+      let onPlate = false;
+      for (let i = 0; i < 800; i++) {
+        await ticks(page, 2);
+        await render(page);
+        const now = await game.evaluate((node) => {
+          const el = node as unknown as Game;
+          const { x, y } = el.state.player;
+          return {
+            ride: el.state.ride?.id ?? null,
+            heave: el.state.heave?.gate === 'sand' ? el.state.heave.n : null,
+            since: el.state.heave ? el.state.tick - (el.state.heave as unknown as { at: number }).at : 0,
+            plate: el.world.cell(x, y).plate === 'sand',
+            ids: el.rides.map((r) => r.id).filter((id) => id.startsWith('sand:')),
+          };
+        });
+        if (now.heave !== null) for (const id of now.ids) ritual.add(id.replace(/:\d$/, ''));
+        onPlate ||= now.plate;
+        if (!poured && now.heave === 0 && now.since >= POUR_FROM && now.ids.includes('sand:kanne')) {
+          await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 'n', fresh: true }));
+          await ticks(page, 1);
+          poured = (await game.evaluate((node) => (node as unknown as Game).state.heave?.n ?? 0)) === 1;
+          expect(poured).toBe(true); // ein Pfeil: der erste Guss
+        }
+        if (!now.ride && i > 3) break;
+      }
+      expect(poured).toBe(true);
+      expect(onPlate).toBe(false); // die Fahrt der Öffnung fährt nie über die Torplatte
+      for (const id of ['sand:kamel', 'sand:loch', 'sand:erd', 'sand:mulde', 'sand:kanne'])
+        expect(ritual.has(id), id).toBe(true);
+      await ticks(page, 15); // aussteigen
+      await render(page, 2);
+      expect(
+        await game.evaluate((node) => {
+          const el = node as unknown as Game;
+          const { x, y } = el.state.player;
+          return {
+            ride: el.state.ride?.id ?? null,
+            realm: el.world.realm(x, y),
+            open: el.state.openGates.includes('sand'),
+            stage: (el.state.packs.sand?.erdmaennchen as { stage?: string } | undefined)?.stage,
+          };
+        }),
+      ).toEqual({ ride: null, realm: 'sand', open: true, stage: 'offen' });
+      // das Kamel trottet zum Wasserloch und legt sich
+      await expect
+        .poll(
+          async () => {
+            await ticks(page, 5);
+            await render(page);
+            return game.evaluate((node) => (node as unknown as Game).rides.find((r) => r.id === 'sand:kamel')?.key);
+          },
+          { intervals: [0] },
+        )
+        .toBe('sand:kamel:liegt');
+      expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+      await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+      expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+        [],
+      );
+      expect(errors).toEqual([]);
+    },
+  );

@@ -24,6 +24,7 @@ export const ERD_COLORS = {
   rose: '#e4c49a', // Sandrose: sandfarben …
   roseTop: '#f4e2c2', // … mit hellem Glanz
   roseDeep: '#cfa877',
+  roseShine: '#fff4dc', // der helle Glanz in der Mitte schimmert sanft (`halo`), so sieht man sie auch nachts
   mound: '#e8d3a0', // Sandhügel und Wölkchen: heller Sand
   moundTop: '#f2e2b8',
   moundDeep: '#d8bf88',
@@ -98,8 +99,8 @@ const CURL: readonly Part[] = [
 export const scaled = (parts: readonly Part[], k: number): Part[] =>
   parts.map(([f, r, z, l, w, h, ...rest]): Part => [f * k, r * k, z * k, l * k, w * k, h * k, ...rest]);
 
-/** Die drei Größen der Familie: groß, mittel, klein */
-export const ERD_SIZES = [1, 0.84, 0.7] as const;
+/** Die drei Größen der Familie: groß, mittel, klein (das Modell ist für ein kleines Erdmännchen gebaut) */
+export const ERD_SIZES = [1.45, 1.22, 1] as const;
 /** Haltungen eines Erdmännchens */
 export type ErdPose = 'up' | 'dig' | 'curl';
 const fine = (p: readonly Part[]) => dress(p, ERD_DRESS);
@@ -117,7 +118,7 @@ export const ERD_MODELS: Readonly<Record<ErdPose, readonly (readonly Part[])[]>>
   curl: ERD_SIZES.map((k) => fine(scaled(CURL, k))),
 };
 
-/** Die Sandrose auf der Bettdecke: drei Lagen runder Blättchen aus Sand, oben heller Glanz (stumm, liegt flach) */
+/** Die Sandrose auf der Bettdecke: drei Lagen runder Blättchen aus Sand (stumm, liegt flach); den Glanz trägt `SANDROSE_FINE` */
 export const SANDROSE: readonly Part[] = [
   [-0.12, -0.12, 0, 0.24, 0.24, 0.03, C.roseDeep, C.rose],
   ...(
@@ -129,23 +130,24 @@ export const SANDROSE: readonly Part[] = [
     ] as const
   ).map(([df, dr]): Part => [df - 0.07, dr - 0.07, 0.03, 0.14, 0.14, 0.04, C.rose, C.roseTop]),
   [-0.06, -0.06, 0.07, 0.12, 0.12, 0.04, C.rose, C.roseTop],
-  [-0.03, -0.03, 0.11, 0.06, 0.06, 0.03, C.roseTop, C.roseTop],
+];
+/** Die Sandrose, fein: in der Mitte ein heller Glanz, der sanft schimmert (`halo`, kompakt), sonst glatt */
+export const SANDROSE_FINE: readonly Part[] = [
+  ...SANDROSE,
+  ...dress([[-0.03, -0.03, 0.11, 0.06, 0.06, 0.03, C.roseShine, C.roseShine]], { [C.roseShine]: { halo: true } }),
 ];
 
-/** Der runde Sandhügel neben dem Bett, `q` 1 ganz, kleiner beim Buddeln (gestuft aus drei Lagen) */
+/**
+ * Der runde Sandhügel neben dem Bett, `q` 1 ganz, kleiner beim Buddeln: drei Lagen, jede aus zwei gekreuzten Quadern
+ * (acht Ecken, rund wie die Ballonräder des Seglers)
+ */
 export function moundParts(q: number): Part[] {
   const k = Math.max(0.15, q);
-  const layer = (r: number, z: number, h: number, top: string): Part => [
-    -r * k,
-    -r * k,
-    z * k,
-    2 * r * k,
-    2 * r * k,
-    h * k,
-    C.moundDeep,
-    top,
+  const layer = (r: number, z: number, h: number, top: string): Part[] => [
+    [-r * k, -0.72 * r * k, z * k, 2 * r * k, 1.44 * r * k, h * k, C.moundDeep, top],
+    [-0.72 * r * k, -r * k, z * k, 1.44 * r * k, 2 * r * k, h * k, C.moundDeep, top],
   ];
-  return [layer(0.62, 0, 0.12, C.mound), layer(0.48, 0.12, 0.12, C.mound), layer(0.3, 0.24, 0.1, C.moundTop)];
+  return [...layer(0.62, 0, 0.12, C.mound), ...layer(0.48, 0.12, 0.12, C.mound), ...layer(0.3, 0.24, 0.1, C.moundTop)];
 }
 
 /** Ein Sandwölkchen beim Buddeln, Größe `k` */
