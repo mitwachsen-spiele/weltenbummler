@@ -11397,7 +11397,9 @@ test(
 // Oase, nie zurück, kein Ruck, kein Stillstand, gleichmäßig in den Halt (höchstens 3 s langsamer als halbes Tempo);
 // Glitzi sitzt die ganze Fahrt im Ausguck-Korb (`+glitzi` im Schlüssel des Wagens), das Segel schwingt je Bild höchstens
 // um eine Stufe; die Figur steigt in der Oase aus, der Segler steht dort. Wieder einsteigen und zurück auf die Lichtung,
-// ebenso Bild für Bild. Gespeichert wird nichts
+// ebenso Bild für Bild. Gespeichert wird nichts. Unterwegs gibt die 3D-Ansicht nur jedes 30. Bild an WebGL (`drawEvery`,
+// Lage und Regeln rechnet jedes Bild): mit jedem 10. brauchte der Test in der Pipeline 25 s von 30 s und riss sie auf einem
+// langsamen Runner; so lokal auf 2 CPUs 9,6 statt 14,8 s
 test(
   'Spiel: Sandsegler fährt von der Oase auf die Lichtung und zurück, geschmeidig, gleichmäßig in den Halt, ohne Fehler',
   { tag: '@3d' },
@@ -11519,7 +11521,7 @@ test(
         id: 'segler',
         phase: 'seated',
       });
-      await drawEvery(page, 10);
+      await drawEvery(page, 30);
       const frames = await smoothFrames(page, CART, 60 * 120);
       const run = frames.filter((f) => f.phase === 'go');
       const d = run.slice(1).map((f, i) => Math.hypot(f.x - run[i]!.x, f.y - run[i]!.y));
