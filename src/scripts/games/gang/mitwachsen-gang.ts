@@ -136,8 +136,8 @@ class Gang {
         const cmd = keys()[e.key];
         if (!cmd || e.metaKey || e.ctrlKey || e.altKey) return;
         e.preventDefault();
-        e.stopImmediatePropagation(); // das Spiel darunter bekommt die Pfeile nicht
-        if (e.repeat) return;
+        e.stopImmediatePropagation(); // das Spiel darunter bekommt die Pfeile nicht, auch nicht beim Abblenden
+        if (e.repeat || this.leaving) return;
         tap(this.walker, this.meter, cmd, e.timeStamp, performance.now(), this.still);
       },
       { capture: true, signal },
@@ -166,7 +166,7 @@ class Gang {
       'pointerdown',
       (e) => {
         const b = (e.target as HTMLElement).closest<HTMLElement>('.mw-gang-key');
-        if (!b) return;
+        if (!b || this.leaving) return;
         e.preventDefault();
         b.setPointerCapture?.(e.pointerId);
         b.classList.add('down');
@@ -185,7 +185,7 @@ class Gang {
 
   private devClick(e: Event) {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
-    if (!b) return;
+    if (!b || this.leaving) return;
     if (b.dataset.key) {
       this.apply({ ...this.settings, [b.dataset.key]: JSON.parse(b.dataset.value ?? 'null') as unknown });
     } else if (b.dataset.act === 'copy') this.copy(b);
@@ -306,18 +306,23 @@ class Gang {
     this.dom.out.textContent = lines.join('\n');
   }
 
-  /** Raus: warm abblenden, Spiel weiterlaufen lassen, Gang entfernen; aus jedem Zustand, ohne Rückfrage */
+  /**
+   * Raus: warm abblenden, Spiel weiterlaufen lassen, Gang entfernen; aus jedem Zustand, ohne Rückfrage. Ab dem Tippen
+   * zeichnet der Gang kein Bild mehr (die Leinwand behält das letzte unter dem Abblenden) und nimmt keine Eingabe mehr
+   * an: Ein Bild der feinen Wände kostet auf einem langsamen Gerät viel, und solange weiter gezeichnet würde, kämen
+   * das Abblenden und das Spiel dort spät
+   */
   private leave() {
     if (this.leaving) return;
     this.leaving = true;
+    cancelAnimationFrame(this.raf);
+    this.sizes?.disconnect(); // neue Größe leerte die Leinwand
     this.run = null;
     this.walker.clear();
     const ms = this.reduced.matches ? 150 : FADE_MS;
     this.dom.fade.classList.add('on');
     setTimeout(() => {
-      cancelAnimationFrame(this.raf);
       this.abort.abort();
-      this.sizes?.disconnect();
       this.scene?.dispose();
       this.dom.root.style.background = 'transparent';
       for (const el of [this.dom.canvas, this.dom.pad, this.dom.raus, this.dom.dev]) el.remove();
