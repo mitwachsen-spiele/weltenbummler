@@ -4,6 +4,7 @@
 // Spezifikation: docs/specs/mitwachsen.md
 
 import { GATES, REGIONS, SPECIES, animalId, type GateId, type SpeciesId } from '../../data/games/mitwachsen';
+import { AGES, isAge, type Age } from '../../data/games/mitwachsen-stage';
 import type { HomeAnimal, Progress } from './mitwachsen-state';
 import { STORIES, type StoryId } from '../../data/games/mitwachsen-stories';
 import { PORTAL_IDS, type PortalId } from '../../data/games/mitwachsen-portals';
@@ -17,8 +18,8 @@ export const INDEX_KEY = `${PREFIX}index`;
 export const worldKey = (id: string) => `${PREFIX}world.${id}`;
 // 1: „threeyear“ · 2: mit Alter · 3: Garten statt Gehege · 4: Start auf der Lichtung · 5: Gletschertal statt kleinem Kessel
 export const VERSION = 5;
-export const AGES = [3] as const; // Altersstufen, die es schon gibt
-export type Age = (typeof AGES)[number];
+// Spielstufen, die es gibt (#234 P2: 3 und 4, src/data/games/mitwachsen-stage.ts): Ältere Stände bleiben auf 3, ohne Umbau
+export { AGES, type Age };
 
 /** Nur das, was vom localStorage gebraucht wird – in Tests ersetzbar */
 export type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -26,7 +27,7 @@ export type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 export type SavedWorld = {
   v: typeof VERSION;
   game: 'mitwachsen';
-  age: Age; // Altersstufe der Welt: schaltet Fähigkeiten frei
+  age: Age; // Spielstufe der Welt (je Kind): stellen nur die Eltern im Menü um, nie das Spiel (`withProgress` lässt sie)
   id: string;
   seed: number;
   worldName: string;
@@ -184,7 +185,7 @@ export function migrate(input: unknown): SavedWorld | null {
   return {
     v: VERSION,
     game: 'mitwachsen',
-    age: AGES.find((a) => a === raw.age) ?? 3,
+    age: isAge(raw.age) ? raw.age : 3,
     id: raw.id,
     seed: raw.seed >>> 0,
     worldName: cleanName(typeof raw.worldName === 'string' ? raw.worldName : '', 'Meine Welt'),

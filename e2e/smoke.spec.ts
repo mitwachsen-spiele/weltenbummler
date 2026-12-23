@@ -10026,6 +10026,60 @@ test.describe('Welt-Paket nur bei Bedarf', () => {
   );
 });
 
+// Spielstufe je Welt (#234 P2): Hochstellen nur mit Sperre aus 3 s Halten, Rechnen und Bestätigen, herunter frei.
+// Echte Uhr (ohne Test-Uhr): Der Ring füllt sich mit der Zeit der Seite
+test('Menü für Eltern: Spielstufe – ohne Halten und Rechnen ändert ein Klick nichts, herunter geht frei', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await openGame(page);
+  const menu = await openMenu(page);
+  const three = menu.getByRole('button', { name: /^ab 3/ });
+  const four = menu.getByRole('button', { name: /^ab 4/ });
+  const lock = menu.locator('.mw-lock');
+  const ageOf = () =>
+    page.evaluate(() => {
+      const id = (JSON.parse(localStorage.getItem('larmic.games.index') ?? '{}') as { current?: string }).current;
+      return (JSON.parse(localStorage.getItem(`larmic.games.world.${id}`) ?? '{}') as { age?: number }).age;
+    });
+  await expect(three).toHaveAttribute('aria-pressed', 'true');
+  await expect(menu.getByRole('button', { name: /^ab 5/ })).toBeDisabled();
+  await expect(lock).toBeHidden();
+  // Ein Klick auf „ab 4“ öffnet nur die Sperre; ein kurzer Druck auf „Halten“ und „Abbrechen“ ändern nichts
+  await four.click();
+  await expect(lock).toBeVisible();
+  await expect(lock).toContainText('Stufe 4 einstellen?');
+  const hold = lock.getByRole('button', { name: 'Halten' });
+  await hold.click();
+  await expect(hold).toBeVisible(); // noch im ersten Schritt
+  await lock.getByRole('button', { name: 'Abbrechen' }).click();
+  await expect(lock).toBeHidden();
+  await expect(three).toHaveAttribute('aria-pressed', 'true');
+  expect(await ageOf()).toBe(3);
+  // Mit der Sperre: 3 s halten, rechnen, bestätigen
+  await four.click();
+  const box = (await hold.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  const sum = lock.locator('.mw-sum');
+  await expect(sum).toBeHidden(); // gleich nach dem Drücken noch nicht
+  await expect(sum).toBeVisible({ timeout: 10_000 }); // nach 3 s gehalten: die Rechenaufgabe
+  await page.mouse.up();
+  const [a, b] = (await sum.innerText()).split('+').map((n) => Number(n.trim()));
+  await lock.getByRole('button', { name: String(a! + b!), exact: true }).click();
+  await expect(lock).toContainText('Die Tür wacht nach dem nächsten Schlafen auf.');
+  expect(await ageOf()).toBe(3); // erst „Einstellen“ stellt um
+  await lock.getByRole('button', { name: 'Einstellen' }).click();
+  await expect(four).toHaveAttribute('aria-pressed', 'true');
+  await expect(lock).toBeHidden();
+  expect(await ageOf()).toBe(4);
+  // Herunter geht frei, mit einem Klick
+  await three.click();
+  await expect(three).toHaveAttribute('aria-pressed', 'true');
+  expect(await ageOf()).toBe(3);
+  expect(errors).toEqual([]);
+});
+
 // Zwei Tests mit je einem Laden statt einem mit zweien: Jeder Schritt in der Seite wartet auf Bilder, und die zeichnet
 // die Pipeline ohne Grafikkarte; zwei Ladevorgänge samt Menü sprengten dort die 30 s eines Tests
 test('Menü für Eltern: Schalter „Kamera bewegen“ ist an und lässt sich umlegen, ohne neues Format des Spielstands', async ({

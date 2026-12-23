@@ -11,6 +11,8 @@
 // Logik: src/scripts/games/ · Konzept: docs/games/mitwachsen.md
 import MitwachsenParentInfo from './MitwachsenParentInfo.astro';
 import { HOME_URL } from '../data/site';
+import { STAGE_FIELDS, STAGE_PLACES } from '../data/games/mitwachsen-stage';
+const SUM_DIGITS = Array.from({ length: 10 }, (_, i) => i + 1); // Zifferntasten der Sperre (`SUM_MAX`)
 ---
 
 <larmic-mitwachsen class="mw">
@@ -127,6 +129,72 @@ import { HOME_URL } from '../data/site';
         </button>
       </p>
       <p class="mw-hint">Mit dem Code entsteht dieselbe Landschaft, ohne den Spielstand.</p>
+    </section>
+
+    <!-- Spielstufe dieser Welt (#234 P2): Felder statt Schieber; hoch nur mit Sperre, herunter frei (mitwachsen-menu.ts) -->
+    <section class="mw-stage" aria-labelledby="mw-stage-title">
+      <h3 id="mw-stage-title">Spielstufe für diese Welt</h3>
+      <div class="mw-stages" role="group" aria-labelledby="mw-stage-title">
+        {STAGE_FIELDS.map((f) => (
+          <button
+            type="button"
+            class="mw-stage-pick"
+            data-stage={f.age}
+            aria-pressed={f.age === 3 ? 'true' : 'false'}
+            disabled={f.later}
+          >
+            <strong>{f.label}</strong>
+            <span>{f.opens}</span>
+          </button>
+        ))}
+      </div>
+      <div class="mw-lock" role="group" aria-labelledby="mw-lock-title" hidden>
+        <p class="mw-lock-title" id="mw-lock-title">
+          Stufe 4 einstellen?
+        </p>
+        <div class="mw-lock-step" data-lock-step="hold">
+          <p>1. 3 Sekunden gedrückt halten</p>
+          <button type="button" class="pxbtn small mw-hold" data-hold>
+            <span class="mw-ring" aria-hidden="true"></span>
+            Halten
+          </button>
+        </div>
+        <div class="mw-lock-step" data-lock-step="sum" hidden>
+          <p>
+            2. Bitte rechnen: <span class="mw-sum">3 + 4</span> = ?
+          </p>
+          <div class="mw-digits">
+            {SUM_DIGITS.map((n) => (
+              <button type="button" class="mw-digit" data-digit={n}>
+                {n}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div class="mw-lock-step" data-lock-step="confirm" hidden>
+          <p class="mw-lock-wakes">3. {STAGE_PLACES[0]?.wakes}</p>
+          <button type="button" class="pxbtn small" data-lock-act="set">
+            Einstellen
+          </button>
+        </div>
+        <button type="button" class="mw-link" data-lock-act="cancel">
+          Abbrechen
+        </button>
+      </div>
+      <p class="mw-hint">
+        Stufe 4 – etwa ab 4 Jahren, wenn Ihr Kind sich das zutraut. Hochstellen nur mit Sperre, herunterstellen
+        jederzeit. Das Spiel stellt die Stufe nie selbst um.
+      </p>
+      <ul class="mw-places">
+        {STAGE_PLACES.map((p) => (
+          <li data-place={p.id}>
+            <strong>
+              Neu für Stufe {p.minAge}: {p.name}
+            </strong>
+            <span class="mw-place-soon"> (noch im Bau)</span>. {p.text}
+          </li>
+        ))}
+      </ul>
     </section>
 
     <section class="mw-row" aria-label="Einstellungen">
@@ -397,6 +465,7 @@ import { HOME_URL } from '../data/site';
     font-size: 0.95rem;
   }
   .mw-menu input {
+    box-sizing: border-box; /* mit Innenabstand nicht breiter als das Menü (auf dem Handy ragte es über den Rand) */
     width: 100%;
     padding: 8px 10px;
     font: inherit;
@@ -459,6 +528,107 @@ import { HOME_URL } from '../data/site';
     margin: 0;
     font-size: 0.9rem;
     color: var(--muted);
+  }
+  /* Spielstufe (#234 P2): große Felder nebeneinander, die gewählte mit dunklem Rahmen wie die gespielte Welt */
+  .mw-stages {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    width: 100%;
+  }
+  .mw-stage-pick {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 72px;
+    padding: 10px;
+    font: inherit;
+    font-size: 0.9rem;
+    text-align: left;
+    color: var(--ink);
+    background: var(--wood-bg);
+    border: 0;
+    box-shadow: inset 0 0 0 3px var(--wood-frame);
+    cursor: pointer;
+  }
+  .mw-stage-pick strong {
+    font-family: var(--font-pixel);
+    font-size: 1.1rem;
+  }
+  .mw-stage-pick span {
+    color: var(--muted);
+  }
+  .mw-stage-pick[aria-pressed='true'] {
+    box-shadow: inset 0 0 0 3px var(--ink);
+  }
+  .mw-stage-pick:disabled {
+    cursor: default;
+    background: var(--paper);
+  }
+  .mw-lock {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: flex-start;
+    width: 100%;
+    padding: 12px;
+    background: var(--wood-bg);
+    box-shadow: inset 0 0 0 3px var(--ink);
+  }
+  .mw-lock[hidden],
+  .mw-lock-step[hidden] {
+    display: none;
+  }
+  .mw-lock p {
+    margin: 0;
+  }
+  .mw-lock-title {
+    font-family: var(--font-pixel);
+    font-size: 1.1rem;
+  }
+  .mw-lock-step {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .mw-hold {
+    gap: 10px;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  /* Ring, der sich beim Halten füllt (`--mw-hold` 0 … 1, gesetzt von mitwachsen-menu.ts) */
+  .mw-ring {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, var(--gold) 0 48%, transparent 50%),
+      conic-gradient(var(--ink) calc(var(--mw-hold, 0) * 1turn), var(--gold-light) 0);
+  }
+  .mw-digits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .mw-digit {
+    min-width: 40px;
+    min-height: 40px;
+    font: inherit;
+    font-family: var(--font-pixel);
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--paper);
+    border: 0;
+    box-shadow: inset 0 0 0 3px var(--wood-frame);
+    cursor: pointer;
+  }
+  .mw-places {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 0.9rem;
   }
   .mw-row {
     flex-direction: row !important;

@@ -26,9 +26,9 @@ export const RULES: Rule[] = [
     name: 'Spiel lädt 3D erst bei Bedarf',
     pages: /^index\.html$/,
     // Kern: Regeln, Welt, 2D-Ansicht und Daten des Spiels; 3D (Three.js) und die Welt-Pakete kommen erst per import().
-    // Grenze nach gemessen + 10 % bei 251,4 KB (14.12.2026, #187 E2: Abbau der Portal-Plattformen mit Regeln, Blumen
-    // und dem Tier, das die Steine trägt, im Kern, weil auch die 2D-Ansicht sie zeichnet; die Grenze vorher 249,9 KB lag 0,6 % darunter)
-    budget: 276.5 * 1024,
+    // Grenze nach gemessen + 10 % bei 269,7 KB (23.12.2026, #234 P2: Spielstufe je Welt mit den Türen, die über Schlaf
+    // aufwachen, im Kern; mit 2,5 % blieb unter der Grenze von 276,5 KB weniger als 3 % Luft)
+    budget: 296.7 * 1024,
     // Probe: Der Höhlenhimmel der Grotte steht nur in ihrem Welt-Paket (GROTTE_COLORS.sky)
     forbidden: /WebGLRenderer|three\.module|#4a4370/,
   },
@@ -303,8 +303,9 @@ export const RULES: Rule[] = [
     // Seltenes, das der Kern erst bei Bedarf holt: „noch nicht“ an den Toren (Bild, Ton, Live-Region), Inhalt des
     // Menüs, Postkarte der Torfront, Anmeldung des Service Workers
     parts: [{ chunks: /\/(mitwachsen-(hint-look|menu|card)|pwa-register)\.[\w-]+\.js$/ }],
-    // Gemessen 8416 Bytes (8,2 KB, mit Regenbogen und Glitzi auf der 2D-Postkarte des Wolkentors): nach gemessen + 10 %
-    budget: 9.1 * 1024,
+    // Gemessen 11769 Bytes (11,5 KB, #234 P2: Spielstufe im Menü mit der Sperre aus Halten, Rechnen und Bestätigen):
+    // nach gemessen + 10 %
+    budget: 12.7 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
 ];

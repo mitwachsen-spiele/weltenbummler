@@ -5,7 +5,8 @@
 // `WOLKEN_LIVE`, bis eine spätere Aufräumarbeit ihn entfernt. Die Wald-Welt „Der Baumwald“ (Plan docs/games/waldwelt.md,
 // Tracking #147): `WALD_LIVE`, seit Aufgabe 12 („Freischalten“, 12.12.2026) an; er bleibt wie die anderen, bis eine
 // spätere Aufräumarbeit ihn entfernt. Die Wüstenwelt „Sandwelt“ (Plan docs/games/wuestenwelt.md, Tracking #217):
-// `SAND_LIVE`, aus bis Aufgabe 14 („Messung und Freischalten“). Eigene Datei ohne
+// `SAND_LIVE`, aus bis Aufgabe 14 („Messung und Freischalten“). Die Pyramide von innen (#234): `PYRAMIDE_LIVE`, aus
+// bis P11, ein Innenraum, keine Welt (`INSIDE_IDS`, nicht in `LIVE_IDS`). Eigene Datei ohne
 // Importe, weil die Daten der Gegenden (mitwachsen.ts, `roomOf`) und die Regeln der Pakete sie brauchen. Muster des
 // früheren `BAHN_LIVE` (entfernt mit acf81f0).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wolkenwelt“, Freigabe; Abschnitte „Die Lava-Welt“, „Die
@@ -76,3 +77,18 @@ export function withoutLive<T>(id: LiveId, run: () => T): T {
 export const wolkenOn = (): boolean => liveOn('wolken');
 /** Wolkenwelt für diese Seite an- oder ausschalten (`tryLive('wolken', on)`) */
 export const tryWolken = (on = true) => tryLive('wolken', on);
+
+/** Innenräume hinter einer Tür einer Welt (#234 „Pyramide innen“): je Innenraum ein eigener Schalter */
+export const INSIDE_IDS = ['pyramide'] as const;
+export type InsideId = (typeof INSIDE_IDS)[number];
+/**
+ * Freigabe der Pyramide von innen (#234), aus bis P11 („Freischalten“). Dazu braucht es die Spielstufe 4 der Welt
+ * (src/data/games/mitwachsen-stage.ts) und die Wüste selbst (`SAND_LIVE`): Aus schläft die Tür immer, auch mit Stufe 4
+ */
+export const PYRAMIDE_LIVE: boolean = false;
+const INSIDE: Readonly<Record<InsideId, boolean>> = { pyramide: PYRAMIDE_LIVE };
+const triedInside = new Set<InsideId>(); // nur Tests: Innenraum für diesen Lauf an
+/** Ist der Innenraum `id` freigeschaltet (`PYRAMIDE_LIVE`; in Tests auch `tryInside`)? */
+export const insideOn = (id: InsideId): boolean => INSIDE[id] || triedInside.has(id);
+/** Nur Tests: Innenraum `id` an- oder ausschalten, nur im Arbeitsspeicher (kein Entwickler-Schalter: P3b) */
+export const tryInside = (id: InsideId, on = true) => void (on ? triedInside.add(id) : triedInside.delete(id));

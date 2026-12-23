@@ -14,12 +14,12 @@ Mit jedem Jahr wächst das Spiel mit: mehr Steuerung, mehr Geschichte, mehr eige
 
 ## Altersstufen
 
-Jede Welt hat ein Alter, das die Eltern im Menü einstellen. Das Alter schaltet Fähigkeiten frei; die Welt mit allem Erkundeten und allen entdeckten Tieren bleibt.
+Jede Welt hat eine Spielstufe, die die Eltern im Menü einstellen (seit #234 P2, 23.12.2026): große Felder „ab 3“, „ab 4“, „ab 5 (später)“, eine Stufe statt eines Geburtsdatums, je Welt, also je Kind. Hochstellen geht nur mit Sperre (3 s halten, rechnen, bestätigen), herunterstellen jederzeit; das Spiel stellt die Stufe nie selbst um. Die Stufe öffnet Orte; die Welt mit allem Erkundeten und allen entdeckten Tieren bleibt. Unter der Stufe schläft die Tür eines Orts, nach dem Hochstellen wacht sie erst über Schlaf auf. Die Medienzeit hängt nie an der Stufe.
 
-| Alter | Was dazukommt | Stand | Konzept |
+| Stufe | Was dazukommt | Stand | Konzept |
 | --- | --- | --- | --- |
-| ab 3 | laufen, die Lichtung im Nebel erkunden, Tiere entdecken, schlafen gehen | spielbar (MVP) | [mitwachsen.md](mitwachsen.md) |
-| ab 4 | Idee: Blöcke bauen und abbauen, Vorlagen nachbauen | – | – |
+| ab 3 | laufen, die Lichtung im Nebel erkunden, Tiere entdecken, fahren, schlafen gehen; alle Welten | spielbar | [mitwachsen.md](mitwachsen.md) |
+| ab 4 | vorerst nur die Pyramide von innen (#234); später vielleicht längere Wege, erste Rätsel, Blöcke bauen, je als eigener Vorschlag | Stufe wählbar, Pyramide im Bau (`PYRAMIDE_LIVE` aus) | #234, Spec „Spielstufe (#234 P2)“ |
 | ab 5 | Idee: kleine Aufgaben, Zählen (vorgezogen sind seit dem 26.11.2026 nur die Ziffern 1 bis 4 an Funkels Zahlensteinen, seit #76 nur noch 1 bis 3) | – | – |
 
 ## Gemeinsame Regeln
