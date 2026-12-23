@@ -931,7 +931,7 @@ Am Zeltbett kostet der Segler nichts. Sein Halt in Seed 1 liegt am Rand vor den 
 
 Mit Test-Uhr (Browser-Test, 60 Bilder je s, späte Takte) bleibt die Änderung je Bild unter 0,022 (`MAX_JERK`).
 
-**Paketzeile:** Welt-Paket Sand 132,3 KB (135 520 Bytes, vorher 104,3 KB: eigene Wegsuche, Halte, Modell mit Segel und Weg der Fahrt der Öffnung), über der Grenze 114,8 KB; nach der Regel gemessen + 10 % = 145,6 KB. Welt-Paket Fahrzeuge 24,0 von 26,4 KB, vorab gespeichert ohne Three.js 1 369,1 von 1 462,5 KiB: nicht angehoben.
+**Paketzeile:** Welt-Paket Sand 132,3 KB (135 520 Bytes, vorher 104,3 KB: eigene Wegsuche, Halte, Modell mit Segel und Weg der Fahrt der Öffnung), über der Grenze 114,8 KB; nach der Regel gemessen + 10 % = 145,6 KB (nach den Ausweichwegen für Seed 56 und 87 gemessen 132,7 KB). Welt-Paket Fahrzeuge 24,0 von 26,4 KB, vorab gespeichert ohne Three.js 1 369,1 von 1 462,5 KiB: nicht angehoben.
 
 **Bilder:** an beiden Halten (mit goldenem Tritt), unterwegs auf der Lichtung und in der Wüste, bei der Ankunft und nah mit Glitzi im Korb, in 2D und 3D, im Bilder-Branch `bilder/217-sand-9`. Nach dem ersten Ansehen nachgebessert: Das Segel war klein wie eine Fahne (Mast 2 Blöcke, sechs Bahnen) und zerfiel gebläht in Latten mit Lücken; jetzt ist es groß (Mast 2,5, acht Bahnen über die ganze Länge des Wagens hinaus), jede Bahn reicht bis zu ihren Nachbarn, so bleibt es ein Tuch. Der Wimpel saß im Segel, jetzt über der Spitze; Korb und Glitzi sind größer, der goldene Rand am Tritt sichtbar.
 
