@@ -2,7 +2,8 @@
 // Test-Uhr (Takte und Bilder auf Zuruf). Nie auf Uhrzeit oder eine Zahl von Bildern warten, sondern auf einen Zustand:
 // Die Pipeline zeichnet ohne Grafikkarte, dort dauert alles ein Vielfaches.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { LOCK_HOLD_MS } from '../src/scripts/games/mitwachsen-stage-lock';
 
 /**
  * So lange darf das Spiel zum Stehen brauchen: Laden samt Three.js und erstem 3D-Bild, in der Pipeline und in
@@ -456,6 +457,25 @@ export async function openMenu(page: Page) {
   const menu = page.locator('dialog.mw-settings');
   await expect(menu).toHaveJSProperty('open', true);
   return menu;
+}
+
+/**
+ * Test-Uhr: Sperre der Spielstufe (#234 P2) im Schritt „Halten“ gedrückt halten, bis die Rechenaufgabe kommt. Die Uhr
+ * geht dabei `LOCK_HOLD_MS` vor, ohne Takt: Den Ring füllt die Bildschleife des Menüs mit `performance.now()`. Liefert die
+ * Rechenaufgabe (`.mw-sum`); losgelassen ist danach
+ */
+export async function holdLock(page: Page, lock: Locator) {
+  const box = (await lock.getByRole('button', { name: 'Halten' }).boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  const sum = lock.locator('.mw-sum');
+  await expect(sum).toBeHidden(); // gleich nach dem Drücken noch nicht
+  await page.evaluate((ms) => {
+    (window as unknown as { __MW_TEST: TestClock }).__MW_TEST.ms += ms;
+  }, LOCK_HOLD_MS);
+  await expect(sum).toBeVisible(); // nach 3 s gehalten: die Rechenaufgabe
+  await page.mouse.up();
+  return sum;
 }
 
 /** So lange darf die Seite für die Diagnose antworten; sonst hängt ihr Hauptfaden (eine Schleife im Spiel) */

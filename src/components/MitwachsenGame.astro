@@ -531,6 +531,7 @@ const SUM_DIGITS = Array.from({ length: 10 }, (_, i) => i + 1); // Zifferntasten
   }
   /* Spielstufe (#234 P2): große Felder nebeneinander, die gewählte mit dunklem Rahmen wie die gespielte Welt */
   .mw-stages {
+    box-sizing: border-box; /* bündig mit Sperre und Eingabefeldern */
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 8px;

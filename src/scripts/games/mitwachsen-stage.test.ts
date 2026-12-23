@@ -2,7 +2,8 @@
 // die Tür wacht nur über Schlaf auf, und mit Stufe 3 ändert sich für das Kind nichts (Abdrücke, Spielstand, Zustand).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Spielstufe (#234 P2)“)
 import { afterEach, describe, expect, it } from 'vitest';
-import { PYRAMIDE_LIVE, SAND_LIVE, insideOn, tryInside, tryLive } from '../../data/games/mitwachsen-live';
+import { LIVE_IDS, PYRAMIDE_LIVE, SAND_LIVE, insideOn, tryInside, tryLive } from '../../data/games/mitwachsen-live';
+import { PACK_IDS } from './mitwachsen-packs';
 import {
   AGES,
   STAGE_FIELDS,
@@ -292,6 +293,12 @@ describe('die Tür schläft unter der Stufe und wacht erst über Schlaf auf', ()
     pyramidOn();
     const awake = wakeDoors({}, 4, ['sand']);
     expect(awakeDoors(wakeDoors(awake, 3, ['sand']))).toEqual([]);
+  });
+
+  it('`innen` ist reserviert: kein Welt-Paket und keine Welt heißt so (sonst teilten sie sich den Spielstand)', () => {
+    expect(PACK_IDS.length).toBeGreaterThan(0);
+    expect(PACK_IDS as readonly string[]).not.toContain(DOORS_KEY);
+    expect(LIVE_IDS as readonly string[]).not.toContain(DOORS_KEY);
   });
 
   it('kaputte Einträge gelten als leer, unbekannte Orte fallen weg; andere Pakete bleiben', () => {

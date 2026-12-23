@@ -264,7 +264,10 @@ function bindStage(menu: HTMLElement) {
     } else if (t.dataset.digit && s.lock) update(menu, answer(s.lock, Number(t.dataset.digit), Math.random));
     else if (t.dataset.lockAct === 'set' && s.lock) {
       const to = confirmLock(s.lock);
-      if (to !== null) s.set?.(to);
+      if (to === null) return;
+      s.set?.(to);
+      // Der Knopf verschwindet mit der Sperre: Fokus auf das neue Feld, wie bei „Abbrechen“ (die Felder bleiben stehen)
+      menu.querySelector<HTMLElement>(`[data-stage="${to}"]`)?.focus();
     } else if (t.dataset.lockAct === 'cancel') {
       update(menu, null);
       menu.querySelector<HTMLElement>('[data-stage][aria-pressed="true"]')?.focus();

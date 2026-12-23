@@ -25,6 +25,7 @@ import {
   drawEvery,
   expectView,
   gotoGame,
+  holdLock,
   openGame,
   openMenu,
   packed,
@@ -10027,12 +10028,12 @@ test.describe('Welt-Paket nur bei Bedarf', () => {
 });
 
 // Spielstufe je Welt (#234 P2): Hochstellen nur mit Sperre aus 3 s Halten, Rechnen und Bestätigen, herunter frei.
-// Echte Uhr (ohne Test-Uhr): Der Ring füllt sich mit der Zeit der Seite
+// Mit Test-Uhr: `holdLock` stellt sie beim Halten 3 s vor, der Ring füllt sich ohne Warten auf Uhrzeit
 test('Menü für Eltern: Spielstufe – ohne Halten und Rechnen ändert ein Klick nichts, herunter geht frei', async ({
   page,
 }) => {
   const errors = watchErrors(page);
-  await openGame(page);
+  await openGame(page, { clock: true });
   const menu = await openMenu(page);
   const three = menu.getByRole('button', { name: /^ab 3/ });
   const four = menu.getByRole('button', { name: /^ab 4/ });
@@ -10058,13 +10059,7 @@ test('Menü für Eltern: Spielstufe – ohne Halten und Rechnen ändert ein Klic
   expect(await ageOf()).toBe(3);
   // Mit der Sperre: 3 s halten, rechnen, bestätigen
   await four.click();
-  const box = (await hold.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  const sum = lock.locator('.mw-sum');
-  await expect(sum).toBeHidden(); // gleich nach dem Drücken noch nicht
-  await expect(sum).toBeVisible({ timeout: 10_000 }); // nach 3 s gehalten: die Rechenaufgabe
-  await page.mouse.up();
+  const sum = await holdLock(page, lock);
   const [a, b] = (await sum.innerText()).split('+').map((n) => Number(n.trim()));
   await lock.getByRole('button', { name: String(a! + b!), exact: true }).click();
   await expect(lock).toContainText('Die Tür wacht nach dem nächsten Schlafen auf.');
@@ -10072,6 +10067,7 @@ test('Menü für Eltern: Spielstufe – ohne Halten und Rechnen ändert ein Klic
   await lock.getByRole('button', { name: 'Einstellen' }).click();
   await expect(four).toHaveAttribute('aria-pressed', 'true');
   await expect(lock).toBeHidden();
+  await expect(four).toBeFocused(); // der Fokus bleibt im Menü, auf dem neuen Feld
   expect(await ageOf()).toBe(4);
   // Herunter geht frei, mit einem Klick
   await three.click();
