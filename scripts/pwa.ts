@@ -8,12 +8,13 @@
 // – Was vorab gespeichert wird, bleibt im Budget: Jedes Gerät lädt es bei jeder neuen Version ganz (am HTTP-Cache
 //   vorbei), auch über das Mobilfunknetz. Gezählt wird ohne Three.js, das hat im Bundle-Gate eine eigene, an seine
 //   Version gebundene Grenze. Die Ausgabe zeigt die Teile getrennt: Kern, Three.js und je Welt-Paket (samt 3D-Teil).
-import { cacheVersion, distFile, htmlRefs, precacheList, type ReadFile } from '../src/lib/pwa/precache.ts';
+import { cacheVersion, distFile, htmlRefs, precacheList, skipped, type ReadFile } from '../src/lib/pwa/precache.ts';
 
 export type PwaOptions = {
   origin: string;
   manifest: string; // z. B. "/manifest.webmanifest"
-  sw: { url: string; scope: string; entry: string; prefix: string };
+  /** `devOnly`: Dateien nur für Entwickler (Muster), die nie vorab gespeichert werden (Test-Gang der Pyramide) */
+  sw: { url: string; scope: string; entry: string; prefix: string; devOnly?: RegExp };
 };
 
 /** Breite und Höhe eines PNG (aus dem IHDR-Block), sonst null */
@@ -56,10 +57,15 @@ export function checkServiceWorker(read: ReadFile, scripts: string[], opts: PwaO
     if (!/^\/(?!\/)/.test(f)) problems.push(`${opts.sw.url}: ${f} ist kein Pfad der eigenen Seite`);
     else if (!read(distFile(f))) problems.push(`${opts.sw.url}: ${f} fehlt in dist`);
   }
-  const need = precacheList(opts.sw.entry, read, opts.origin, [opts.sw.url]);
+  const dev = opts.sw.devOnly ? [opts.sw.devOnly] : [];
+  for (const f of sw.files)
+    if (skipped(f, dev))
+      problems.push(`${opts.sw.url}: ${f} ist nur für Entwickler und darf nicht vorab gespeichert werden`);
+  const need = precacheList(opts.sw.entry, read, opts.origin, [opts.sw.url, ...dev]);
   for (const f of need.missing) problems.push(`${opts.sw.entry} verweist auf ${f}, das fehlt in dist`);
   for (const f of need.files) if (!listed.has(f)) problems.push(`${opts.sw.url}: ${f} fehlt in der Liste`);
-  for (const f of scripts) if (!listed.has(f)) problems.push(`${opts.sw.url}: JavaScript ${f} fehlt in der Liste`);
+  for (const f of scripts)
+    if (!listed.has(f) && !skipped(f, dev)) problems.push(`${opts.sw.url}: JavaScript ${f} fehlt in der Liste`);
   if (!listed.has(opts.sw.entry)) problems.push(`${opts.sw.url}: die Spielseite ${opts.sw.entry} fehlt`);
   if (!listed.has(opts.manifest)) problems.push(`${opts.sw.url}: das Manifest fehlt`);
   const expected = opts.sw.prefix + cacheVersion(sw.files, read);

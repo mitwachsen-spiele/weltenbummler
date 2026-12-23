@@ -23,7 +23,8 @@ export function writeServiceWorker(root: string): { files: string[]; version: st
       return null;
     }
   };
-  const { files, missing } = precacheList(SERVICE_WORKER.entry, read, SITE.url, [SERVICE_WORKER.url]);
+  const skip = [SERVICE_WORKER.url, SERVICE_WORKER.devOnly]; // sich selbst nicht, Teile nur für Entwickler nicht
+  const { files, missing } = precacheList(SERVICE_WORKER.entry, read, SITE.url, skip);
   if (missing.length) throw new Error(`Service Worker: Dateien fehlen in ${root}: ${missing.join(', ')}`);
   const version = cacheVersion(files, read);
   const source = serviceWorkerSource({

@@ -2,7 +2,8 @@
 // Manifest und Icons stimmen, jede Seite verweist auf das Manifest, und der Service Worker des Spiels speichert alles,
 // was die Spielseite braucht (auch das nachträglich geladene Three.js und alle Welt-Pakete samt ihren 3D-Teilen: Das
 // Kind muss ohne Netz in jede offene Welt gehen können, ein Paket erst bei Bedarf zu holen, scheiterte offline), nur von
-// der eigenen Seite, in einer Version, die zum Inhalt passt, und alles außer Three.js zusammen im Budget. Die Ausgabe
+// der eigenen Seite, in einer Version, die zum Inhalt passt, und alles außer Three.js zusammen im Budget. Teile nur für
+// Entwickler (`SERVICE_WORKER.devOnly`, der Test-Gang der Pyramide) speichert er nie vorab. Die Ausgabe
 // zeigt Kern, 3D-Ansicht, Three.js und je Welt-Paket getrennt. Logik und Tests: scripts/pwa.ts, scripts/pwa.test.ts
 
 import { readFileSync, readdirSync } from 'node:fs';

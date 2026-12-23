@@ -106,11 +106,21 @@ export type Precache = {
   foreign: string[]; // Verweise auf andere Seiten (werden nie gespeichert)
 };
 
+/** Gehört `path` zu `skip` (ein Pfad genau oder ein Muster)? */
+export const skipped = (path: string, skip: readonly (string | RegExp)[]) =>
+  skip.some((s) => (typeof s === 'string' ? s === path : s.test(path)));
+
 /**
- * Alles, was die Seite `entry` (z. B. "/") braucht, ausgehend von ihrem HTML. `skip` bleibt draußen, etwa der
- * Service Worker selbst (den holt der Browser immer aus dem Netz).
+ * Alles, was die Seite `entry` (z. B. "/") braucht, ausgehend von ihrem HTML. `skip` bleibt draußen samt allem, was
+ * nur von dort aus erreichbar ist, etwa der Service Worker selbst (den holt der Browser immer aus dem Netz) oder, als
+ * Muster, nachgeladene Teile nur für Entwickler.
  */
-export function precacheList(entry: string, read: ReadFile, origin: string, skip: string[] = []): Precache {
+export function precacheList(
+  entry: string,
+  read: ReadFile,
+  origin: string,
+  skip: readonly (string | RegExp)[] = [],
+): Precache {
   const files = new Set<string>();
   const missing = new Set<string>();
   const foreign = new Set<string>();
@@ -123,7 +133,7 @@ export function precacheList(entry: string, read: ReadFile, origin: string, skip
       if (/^(https?:)?\/\//i.test(ref.url)) foreign.add(ref.url);
       continue;
     }
-    if (files.has(path) || skip.includes(path)) continue;
+    if (files.has(path) || skipped(path, skip)) continue;
     const bytes = read(distFile(path));
     if (!bytes) {
       if (ref.strict) missing.add(path);

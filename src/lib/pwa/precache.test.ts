@@ -103,6 +103,8 @@ describe('Vorab speichern', () => {
     const broken = (path: string) => (path === '_astro/shared.js' ? null : read(path));
     expect(precacheList('/spielen/', broken, ORIGIN).missing).toEqual(['/_astro/shared.js']);
     expect(precacheList('/spielen/', read, ORIGIN, ['/_astro/three.js']).files).not.toContain('/_astro/three.js');
+    // auch als Muster (Teile nur für Entwickler)
+    expect(precacheList('/spielen/', read, ORIGIN, [/\/three\.js$/]).files).not.toContain('/_astro/three.js');
   });
 
   it('ändert die Version mit jedem Inhalt, nicht mit der Reihenfolge', () => {
