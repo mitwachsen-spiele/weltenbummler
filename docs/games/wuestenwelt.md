@@ -1,6 +1,6 @@
 # Die Wüstenwelt „Sandwelt“: Plan
 
-Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0, 1, 2, 2b, 3, 4, 5, 6, 7, 8 und 9 gebaut (Schalter, Raum und Messung; gemeinsame Module; Grundriss; Rand Sandberge, nachgebessert „heller und runder“; Zuhause in der Oase; die acht Tierarten; Orte, die antworten; Dünenrutsche; die Fahrart „Schleife mit Halten“; Dattelbahn; Sandsegler).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
+Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0, 1, 2, 2b, 3, 4, 5, 6, 7, 8, 9 und 9b gebaut (Schalter, Raum und Messung; gemeinsame Module; Grundriss; Rand Sandberge, nachgebessert „heller und runder“; Zuhause in der Oase; die acht Tierarten; Orte, die antworten; Dünenrutsche; die Fahrart „Schleife mit Halten“; Dattelbahn; Sandsegler, Aussehen nachgebessert).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
 
 ## Kurz gesagt
 
@@ -57,6 +57,7 @@ Eine kleine Oase mit dem Zeltbett liegt im Süden, ringsum stehen hohe, runde Sa
 | 7 | Neue Fahrart „Schleife mit Halten“ (**gebaut**, unten) | Spec und Browser-Test | |
 | 8 | Dattelbahn (**gebaut**, unten) | Bankwagen, drei Halte, Aussteigen | `measure-ride`, Bogen-Guard, Glitzi-Platz |
 | 9 | Sandsegler (**gebaut**, unten) | Pendel Lichtung ↔ Oase, Portalstein, Glitzi im Ausguck-Korb | Wegsuche von jedem Bett (mit den geerbten Seeds 3714646503, 233, 37, 48), Bogen-Guard |
+| 9b | Sandsegler: Aussehen (**gebaut**, unten) | ein geschlossenes Segeltuch, Glitzi im Korb hoch oben am Mast | Segel zur Kamera quer im Bild, Bildrate vorher/nachher |
 | 10 | Öffnen | `GATES.sand` mit Schlüssel `erdmaennchen` nach `wald`, `sandWanted` auch in `mitwachsen-pack.ts`; Boten-Spielstand, `OPENING` in allen Einträgen (seit Aufgabe 0 da); Sandrose, Erdmännchen, Kamel am Bogen, Ritual mit Kanne; Geschichte `sand-offen`; Sonderfälle Wolken- und Höhlenbett; Platzhalter-Träger Hase durch die Erdmännchen ersetzen | Browser-Test je Bett-Art; am Wolkenbett misst der Test (oder der Guard) Glitzis Übergang vom Aufstieg in den Flug von `footRoute` |
 | 11 | Pyramide außen (Stufe 1) | großes Modell als Wahrzeichen, an der Nordseite durchscheinend über der Figur (2D und 3D); Sturmglocke als ein Objekt (ersetzt die Probe aus Aufgabe 0); Feuer-Bausteine aus dem Lava-Paket in den Kern, ohne die Lava-Welt zu verändern; 6 Feuerschalen, „Glitzi pustet“, Abzug des Sturms, schlafende Tür | Spielstand-Test |
 | 12 | Wetter „sanfter Sandwind“ (stumm), Abend, Sternenhimmel, Gute Nacht | | 10 Minuten Stille |
@@ -943,7 +944,7 @@ Mit Test-Uhr (Browser-Test, 60 Bilder je s, späte Takte) bleibt die Änderung j
 
 **Paketzeile:** Welt-Paket Sand 132,3 KB (135 520 Bytes, vorher 104,3 KB: eigene Wegsuche, Halte, Modell mit Segel und Weg der Fahrt der Öffnung), über der Grenze 114,8 KB; nach der Regel gemessen + 10 % = 145,6 KB (nach den Ausweichwegen für Seed 56 und 87 gemessen 132,7 KB, nach der Prüfung 133,6 KB). Welt-Paket Fahrzeuge 24,0 von 26,4 KB, vorab gespeichert ohne Three.js 1 369,1 von 1 462,5 KiB: nicht angehoben.
 
-**Bilder:** an beiden Halten (mit goldenem Tritt), unterwegs auf der Lichtung und in der Wüste, bei der Ankunft und nah mit Glitzi im Korb, in 2D und 3D, im Bilder-Branch `bilder/217-sand-9`. Nach dem ersten Ansehen nachgebessert: Das Segel war klein wie eine Fahne (Mast 2 Blöcke, sechs Bahnen) und zerfiel gebläht in Latten mit Lücken; jetzt ist es groß (Mast 2,5, acht Bahnen über die ganze Länge des Wagens hinaus), jede Bahn reicht bis zu ihren Nachbarn, so bleibt es ein Tuch. Der Wimpel saß im Segel, jetzt über der Spitze; Korb und Glitzi sind größer, der goldene Rand am Tritt sichtbar.
+**Bilder:** an beiden Halten (mit goldenem Tritt), unterwegs auf der Lichtung und in der Wüste (zwischen Oase und Durchgang, Sandberge im Bild), bei der Ankunft und nah mit Glitzi im Korb, in 2D und 3D, im Bilder-Branch `bilder/217-sand-9`. Nach dem ersten Ansehen nachgebessert: Das Segel war klein wie eine Fahne (Mast 2 Blöcke, sechs Bahnen) und zerfiel gebläht in Latten mit Lücken; jetzt ist es groß (Mast 2,5, acht Bahnen über die ganze Länge des Wagens hinaus), jede Bahn reicht bis zu ihren Nachbarn, so bleibt es ein Tuch. Der Wimpel saß im Segel, jetzt über der Spitze; Korb und Glitzi sind größer, der goldene Rand am Tritt sichtbar.
 
 ### Selbst entschieden (nächst am Auftrag)
 
@@ -966,3 +967,49 @@ Mit Test-Uhr (Browser-Test, 60 Bilder je s, späte Takte) bleibt die Änderung j
 ### Tests
 
 `mitwachsen-segler-traktor-1.test.ts` bis `-3` (neu nach der Prüfung, Seeds reihum in drei Dateien, im Kern: der echte Halt des Traktors ist einer der Plätze, die der Segler meidet, und beide Halte des Seglers sind eben, über Seeds 1–30, im tiefen Lauf 1–100, und die großen Seeds des Traktors), `worlds/sand/mitwachsen-segler.test.ts` (neu: Eintrag, Farben ohne Rot und Gold, `links`; Halte und Strecke über Stichprobe, 140, 320, 628 und 56, im tiefen Lauf Seeds 1–20: im Kreis der Portale, nicht auf der Sandspur, nicht neben der Dattelbahn, am Portalstein, Schritt für Schritt befahrbar, über keine Torplatte, durch den Sandsteinbogen, Platz neben allen Plattformen und allen anderen Fahrzeugen samt Traktor, weite Bögen, gleichmäßig bremsend; nichts außerhalb der Wüste rückt; fahren hin und zurück mit der echten Fahr-Engine, nie gelenkt, Vorladen; **Bild für Bild** hin und zurück samt Wenden: höchstens 0,45 Felder und 0,1 Kurs je Bild, kein Ruck, Reisetempo 6,6 bis 9 Felder je s, sanft an, gleichmäßig in den Halt; Bild: Halteplätze, goldener Tritt bis zur ersten Fahrt, großes gestreiftes Segel, Glitzi im Korb, Blähen in Kurven, abends schlaff mit Laterne, Flattern bei der Ankunft, Glitzi zeigt zur Pyramide, gedreht im Korb; Töne), `worlds/sand/mitwachsen-segler-tor.test.ts` (neu: **Wegsuche von jedem Bett** über Stichprobe und die geerbten Seeds 3714646503, 233, 37, 48 sowie 56 und 87, im tiefen Lauf Seeds 1–20; Seed 233 mit Länge und Dauer). `mitwachsen-bogen-guard.test.ts`: der Segler als Fahrt (Sandtor offen) und neu die Fahrt `segler-tor` von jedem Bett mit Halt vor dem Sandtor, dazu die Seeds 37, 48, 233, 3714646503, 56 und 87 für den Segler. `mitwachsen-dev.test.ts` (`&tor=1`), `mitwachsen-abbau.test.ts` (`links`), Listen der Fahrzeuge in `mitwachsen-ride.test.ts`, `mitwachsen-funkel.test.ts`, `mitwachsen-ballon.test.ts`, `mitwachsen-traktor.test.ts`, `mitwachsen-dattelbahn.test.ts`, `mitwachsen-sand-rutsche.test.ts`. Browser-Test „Spiel: Sandsegler fährt von der Oase auf die Lichtung und zurück, geschmeidig, gleichmäßig in den Halt, ohne Fehler“ (2D und 3D, `e2e/smoke.spec.ts`; nach der Prüfung mit Glitzi als Begleiter: sie sitzt in jedem Bild der Fahrt im Korb, das Segel schwingt je Bild höchstens um eine Stufe).
+
+## Aufgabe 9b: Sandsegler, Aussehen (#217, 23.12.2026)
+
+Nachbesserung aus den Bildern von #232 (nur das Bild; Strecke, Halte, Tempo, Töne, Blähen in Kurven, Flattern, schlaff am Abend und Glitzis Drehung zur Pyramide bleiben). Für das Kind ändert sich nichts: `SAND_LIVE` bleibt aus, der Abdruck ist derselbe (`mitwachsen-sand-live.test.ts` unverändert grün). Zu sehen mit `?entwickler=sand&tor=1`.
+
+### Gebaut
+
+- **Ein geschlossenes Segeltuch** statt acht senkrechter Bahnen nebeneinander (im Bild ein Zaun aus Latten mit Lücken): sieben waagerechte Streifen übereinander, abwechselnd Orange und Cremeweiß, jeder ein glattes, gebogenes Band (`Ribbon`, wie die Feinteile auf dem Bogen, in 2D und 3D dieselben Körper) vom Mast nach hinten. Jeder Streifen liegt genau auf dem darunter (keine Fuge), alle Streifen haben ihre Punkte an denselben Stellen längs des Baums (`GRID`), so liegen sie Punkt auf Punkt (keine Kante im Tuch). Unten am Baum so lang wie er, oben am Kopf schmal (22 %), das hintere Ende in kleinen Stufen schräg: ein großes, spitzes Trapez. Der Baum reicht weit hinter den Wagen (1,28 Felder vom Mast), das Segel steht vom Baum (1,15) bis an den Korb (2,3). Nach vorn außen gewölbt (`BELLY` 0,24, in Kurven je Stufe 0,03 mehr); der Baum folgt dem Fuß des Tuchs Punkt für Punkt (Bauch, Flattern, Falten), so sitzt der unterste Streifen auf ihm ohne Spalt (nach dem Review: ein gerader Baum ließ unter dem Bauch eine Sichel frei, durch die man Gras sah). Abends schlaff wie bisher, niedriger, mit wenig Bauch und senkrechten Falten durchs ganze Tuch; bei der Ankunft flattert es einmal (eine Welle längs des Baums, für alle Streifen gleich).
+- **Glitzi hoch oben im Ausguck-Korb**: Der Korb sitzt jetzt rund (acht Ecken, Weide mit hellerem Flechtring und dunklem Rand, darunter eine Schale) oben auf der Spitze des Masts über dem Kopf des Segels (`BASKET_Z` 2,36), Glitzi mitten darin (`SEGLER_SPARE`, halb so groß), der Schwanz hängt hinten über den Rand; von jeder Seite über Figur und Tuch hinweg zu sehen, in der Oase zeigt sie wie bisher zur Pyramide (`Spare.turn`). Der Wimpel mit Pyramide steht an einem dünnen Stab hinten am Korb.
+- **Zur Kamera ausgestellt** (`sheetsOf`, `sheetFor` in mitwachsen-segler-look.ts): Mit dem festen Ausstellen nach rechts (25°) sah die Kamera (aus Süden; 2D immer, 3D in der Wüste immer) das Segel oft nur als Strich von der Kante, in 3D auch am Halt auf der Lichtung von Seed 1. Jetzt stellt der Wagen Baum und Segel zu der Seite aus, auf der das Tuch quer im Bild steht (Ost–West), höchstens `SHEET_MAX` 8 Stufen zu 7°. Die Seite wechselt erst, wenn die andere deutlich besser ist (Hysterese), und dann weich über `GYBE` 10 Felder wie eine Halse; je Bild (50 ms) höchstens eine Stufe. Am Halt steht es wie am Anfang der nächsten Fahrt, beim Wenden nach der Ankunft schwingt es mit, je halben Takt eine Stufe (auch hier je Bild höchstens eine; die größte Spanne von 16 Stufen ist nach 8 der 12 Takte des Wendens durch). Das Blähen in Kurven (`billowAt`) kommt wie bisher dazu. Der Schlüssel des Modells bekommt das Ausstellen nach dem Flattern (`ride:segler:<Blähen>:<Flattern>:<Ausstellen>:<Schalter>`; Blähen vorn und Gold als letztes Zeichen bleiben, wie der Browser-Test sie liest).
+- Bleibt: drei Ballonräder, Glöckchen, Wimpel mit Pyramide, Gold nur am Tritt bis zur ersten Fahrt, Laterne am Abend, kein Rot.
+
+### Gemessen
+
+**Seed-Verschiebung: keine.** Nur das Bild ändert sich, die Welt ist Feld für Feld dieselbe; ohne Schalter derselbe Abdruck (Test unverändert grün).
+
+**Segel als Strich** (Anteil der Bilder einer Fahrt, in denen der Baum weniger als halb quer im Bild steht, |cos| < 0,5; Seeds 1–10, 140, 320, hin und zurück): vorher (fest 25° nach rechts) 0 bis 81 %, im Median etwa 30 %; nachher 0 % in Seeds 1–10, 4 bis 7 % in 140 und 320 (dort wechselt es beim Fahren auf die Kamera zu die Seite). Am Halt steht es in jedem gemessenen Seed mindestens 0,8 quer (Test in Seeds 1, 6, 9, 140, 320).
+
+**Bildrate** mit `RIDE=segler node scripts/measure-ride.ts` (Oase → Lichtung, Seed 1), 2 CPUs (`taskset -c 0,1`), 960 × 540, Software-WebGL im Container, je zwei Läufe, vorher (Stand von main, #232) und nachher im selben Lauf:
+
+| Ansicht | vorher | nachher |
+| --- | --- | --- |
+| 3D, Bilder je s (`render` im Mittel, längstes) | 27,0–27,2 (0,93–0,96 ms, 7,0–7,1 ms) | 27,0 (0,95–0,96 ms, 7,5–7,6 ms) |
+| 3D im Stand am Halt | 26,5 (0,44 ms) | 26,5 (0,42 ms) |
+| 2D, Bilder je s | 59,9 | 59,9 |
+
+Das Modell ist kaum schwerer (Segel und Baum rund 125 Vierecke statt 96 aus 16 Quadern; je Aussehen ein Modell wie bisher, mit dem Ausstellen höchstens 17 Stufen mehr).
+
+**Paketzeile:** Welt-Paket Sand 135,3 KB von 145,6 KB (vorher 133,6 KB), Grenze nicht angehoben.
+
+**Bilder:** an beiden Halten (mit goldenem Tritt), unterwegs auf der Lichtung und in der Wüste (zwischen Oase und Durchgang, Sandberge im Bild), in einer Kurve (gebläht), abends (schlaff), nah mit Glitzi im Korb und bei der Ankunft, in 2D und 3D, in Spielhöhe und nah, im Bilder-Branch `bilder/217-sand-9b`.
+
+### Selbst entschieden (nächst am Auftrag)
+
+1. **Waagerechte Streifen** (der Auftrag ließ waagerecht oder schräg zu): Jeder Streifen ist ein durchgehendes Band vom Mast bis an sein Ende, so gibt es keine senkrechte Fuge; das hintere Ende ist in sieben kleinen Stufen schräg (glatte Bänder haben senkrechte Enden).
+2. **Ausstellen zur Kamera statt fest nach rechts**: Ohne das wäre das größere Segel in 3D in bis zu vier Fünfteln einer Fahrt nur ein Strich (auch am Halt der Lichtung in Seed 1). Der Wind „dreht“ dafür nicht sichtbar; Baum und Segel schwingen nur langsam auf die Seite, auf der man sie sieht. Die Kamera dreht sich in 3D nicht mit (sonst stimmte die Wahl dort nicht).
+3. **Korb auf der Spitze des Masts**, mitten über dem Mast, nicht seitlich: So verdeckt das Segel ihn von keiner Seite.
+
+### Offen
+
+- Beim Fahren genau auf die Kamera zu oder von ihr weg wechselt das Segel die Seite und steht dabei kurz längs (in 140 und 320 bis 7 % der Fahrt). Mit Jonas ansehen.
+- Bildrate auf Jonas' Gerät (aus Aufgabe 9 weiter offen).
+
+### Tests
+
+`worlds/sand/mitwachsen-segler.test.ts`: neu „das Segel ist ein geschlossenes Tuch“ (sieben Streifen im Wechsel Orange und Creme, lückenlos übereinander, jeder ein dünnes Band vom Mast ohne Lücke längs, unten breit und weit hinter den Wagen, oben schmal, gewölbt, bis an den Korb, der Fuß auf der Linie des Baums (höchstens 0,05 Felder daneben); auch gebläht, flatternd und schlaff) und „Seed …: das Segel steht zur Kamera quer im Bild“ (Seeds 1, 6, 9, 140, 320, hin und zurück, Bild für Bild: am Halt quer, unterwegs höchstens 10 % als Strich, je Bild höchstens eine Stufe, auch beim Wenden am Halt); angepasst: Glitzi hoch oben im Korb über dem Mast (über dem Kopf des Segels, über 2 Blöcken, über der Figur), der Korb ringsum aus Weide; die Streifen des Segels statt der Bahnen. Die Tests der Fahrt (Halte, Strecke, Bild für Bild, Töne) und der Browser-Test sind unverändert.
