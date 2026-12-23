@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HOLD_MS, STEP_MS } from '../input-pace';
 import { parsePlan } from './gang-plan';
+import { GangMeter } from './gang-meter';
 import {
   FACE_MS,
   GangWalker,
@@ -11,6 +12,7 @@ import {
   QUARTER_RAMP,
   peakTurnSpeed,
   pilot,
+  tap,
   turnProgress,
   type GangPose,
 } from './gang-walk';
@@ -276,5 +278,69 @@ describe('Test-Gang: Probelauf', () => {
       cells.add(`${w.x},${w.y}`);
     }
     expect(cells.has('14,12')).toBe(true); // in der Kammer
+  });
+});
+
+describe('Test-Gang: Druck und Messung der Eingabe', () => {
+  it('press meldet, was ein Druck bewirkt: losgegangen, gemerkt oder nichts (vor gegen die Wand)', () => {
+    const w = new GangWalker(plan);
+    expect(w.press('vor', 0)).toBe('started');
+    w.release('vor');
+    expect(w.press('rechts', 10)).toBe('queued'); // noch unterwegs
+    w.release('rechts');
+    run(w, 10, 1500);
+    expect(w.dir).toBe('e');
+    const v = new GangWalker(plan);
+    expect(v.press('links', 0)).toBe('started'); // Blick nach Westen, dort ist Wand
+    v.release('links');
+    run(v, 0, 700);
+    expect(v.press('vor', 800)).toBe('refused');
+    v.release('vor');
+    run(v, 800, 1000);
+    expect(v.steps).toBe(0);
+  });
+
+  it('vor gegen die Wand misst nichts: Zwei Sekunden später zählt nur die Verzögerung der Drehung', () => {
+    const w = new GangWalker(plan);
+    const m = new GangMeter();
+    w.press('links', 0); // Blick nach Westen, dort ist Wand
+    w.release('links');
+    let last = '';
+    let still = true;
+    /** Bilder wie im Spiel: Bild beginnt, Figur bewegt sich, Bild gezeichnet (2 ms später) */
+    const frames = (from: number, until: number) => {
+      for (let t = from; t <= until; t += FRAME) {
+        m.begin(t);
+        const p = w.frame(t, FRAME / 1000);
+        const key = [p.x, p.y, p.quarter].join();
+        m.frame(t + 2, key !== last);
+        still = key === last;
+        last = key;
+      }
+    };
+    frames(0, 784);
+    expect(still).toBe(true);
+    expect(tap(w, m, 'vor', 800, 800, still)).toBe('refused');
+    w.release('vor');
+    frames(800, 2784);
+    expect(m.stats().input).toBeNull(); // die Wand hat keine Messung offen gelassen
+    expect(tap(w, m, 'rechts', 2800, 2800, still)).toBe('started');
+    w.release('rechts');
+    frames(2800, 3500);
+    const input = m.stats().input;
+    expect(input?.n).toBe(1);
+    expect(input!.max).toBeLessThanOrEqual(2 * FRAME + 2); // ein, zwei Bilder, nicht zwei Sekunden
+  });
+
+  it('ein gemerkter Druck misst nicht (die Figur war noch unterwegs)', () => {
+    const w = new GangWalker(plan);
+    const m = new GangMeter();
+    w.press('vor', 0);
+    w.release('vor');
+    expect(tap(w, m, 'rechts', 10, 10, true)).toBe('queued');
+    m.begin(26);
+    m.frame(28, true);
+    m.begin(42);
+    expect(m.stats().input).toBeNull();
   });
 });

@@ -4,6 +4,7 @@
 // (16 Einstellungen je 4,5 s mit Probelauf) und gibt das Ergebnis aus, so wie „Ergebnis kopieren“ es liefert. Mit
 // `SHOTS=<Ordner>` macht es vorher Bilder: über die Schulter und in Ich-Sicht am Start, Wände fein und einfach, ohne
 // Decke, die Rampe, die Kammer mit dem dösenden Wesen, die Messanzeige. Aufruf: `taskset -c 0,1 node scripts/measure-gang.ts`.
+// Endet mit Fehler, wenn eine Zeile des Durchlaufs keine Messung der Eingabe hat („n 0“).
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -115,7 +116,14 @@ try {
     await gang.getByRole('button', { name: 'Alle messen' }).click();
     await page.locator('.mw-gang[data-sweep="fertig"]').waitFor({ timeout: 300_000 });
     await shot(page, '12-messanzeige');
-    console.log(await gang.locator('output').textContent());
+    const out = (await gang.locator('output').textContent()) ?? '';
+    console.log(out);
+    // jede Zeile des Durchlaufs hat Messungen der Eingabe (der Probelauf wartet, bis Figur und Kamera stehen)
+    const empty = out.split('\n').filter((l) => l.startsWith('- ') && l.includes('(n 0)'));
+    if (empty.length) {
+      console.error(`${empty.length} Zeile(n) ohne Messung der Eingabe:\n${empty.join('\n')}`);
+      process.exitCode = 1;
+    }
   }
   await browser.close();
 } finally {

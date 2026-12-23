@@ -23,13 +23,15 @@ const LINKS: Px = [
   [7, 5, 2, 4],
 ];
 const RECHTS: Px = LINKS.map(([x, y, w, h]) => [10 - x - w, y, w, h] as const);
+/** Umdrehen: links ein Schaft nach oben, oben ein Bogen, rechts die Spitze nach unten (Kehrtwende) */
 const UM: Px = [
-  [2, 1, 6, 2],
-  [6, 1, 2, 8],
-  [2, 1, 2, 4],
-  [0, 5, 6, 1],
-  [1, 6, 4, 1],
-  [2, 7, 2, 1],
+  [2, 1, 5, 1],
+  [1, 2, 7, 1],
+  [1, 3, 2, 7],
+  [6, 3, 2, 3],
+  [4, 6, 6, 1],
+  [5, 7, 4, 1],
+  [6, 8, 2, 1],
 ];
 
 const pixels = (px: Px, rotate = 0) =>

@@ -58,6 +58,12 @@ export type GangPose = {
 
 type Turn = { from: number; to: number; t0: number; ms: number; ramp: number };
 
+/**
+ * Was ein Druck bewirkt hat: `started` (die Figur geht oder dreht jetzt), `queued` (gemerkt, die Figur ist noch
+ * unterwegs) oder `refused` (nichts: „vor“ gegen eine Wand). Nur `started` misst die Verzögerung der Eingabe (`tap`)
+ */
+export type Press = 'started' | 'queued' | 'refused';
+
 export class GangWalker {
   /** Feld, auf dem die Figur steht (Regeln) */
   x: number;
@@ -93,10 +99,12 @@ export class GangWalker {
   }
 
   /** Pfeil gedrückt: sofort, wenn die Figur frei ist, sonst gemerkt (nur einer) */
-  press(cmd: GangCmd, now: number) {
+  press(cmd: GangCmd, now: number): Press {
     this.held = cmd;
     this.since = now;
-    if (!this.act(cmd, now)) this.pending = cmd;
+    const done = this.act(cmd, now);
+    if (done === null) this.pending = cmd;
+    return done === null ? 'queued' : done ? 'started' : 'refused';
   }
 
   /** Pfeil losgelassen */
@@ -117,15 +125,15 @@ export class GangWalker {
     return now - this.lastStep >= STEP_MS;
   }
 
-  /** Befehl ausführen, wenn die Figur frei ist; false: noch nicht (wird gemerkt) */
-  private act(cmd: GangCmd, now: number): boolean {
+  /** Befehl ausführen, wenn die Figur frei ist: true bewegt, false nichts zu tun (Wand), null noch nicht (wird gemerkt) */
+  private act(cmd: GangCmd, now: number): boolean | null {
     const turning = cmd === 'links' || cmd === 'rechts' || cmd === 'um';
-    if (!this.ready(now, turning)) return false;
+    if (!this.ready(now, turning)) return null;
     if (cmd === 'links') this.startTurn(-1, now);
     else if (cmd === 'rechts') this.startTurn(1, now);
     else if (cmd === 'um') this.startTurn(2, now);
-    else if (cmd === 'vor') this.step(now);
-    else this.go(cmd, now);
+    else if (cmd === 'vor') return this.step(now);
+    else return this.go(cmd, now);
     return true;
   }
 
@@ -136,17 +144,19 @@ export class GangWalker {
     this.turns++;
   }
 
-  private step(now: number) {
-    if (!canStep(this.plan, this.x, this.y, this.dir)) return;
+  /** Ein Feld vor; false: vorn ist Wand, nichts passiert */
+  private step(now: number): boolean {
+    if (!canStep(this.plan, this.x, this.y, this.dir)) return false;
     const [dx, dy] = STEP[this.dir];
     this.x += dx;
     this.y += dy;
     this.lastStep = now;
     this.steps++;
+    return true;
   }
 
-  /** Von oben: zur Richtung wenden (kurz, nur die Figur) und gehen */
-  private go(d: Dir, now: number) {
+  /** Von oben: zur Richtung wenden (kurz, nur die Figur) und gehen; false: weder gewendet noch gegangen */
+  private go(d: Dir, now: number): boolean {
     const want = CLOCK.indexOf(d);
     const by = (((want - this.quarter) % 4) + 4) % 4;
     if (by) {
@@ -154,7 +164,7 @@ export class GangWalker {
       this.turn = { from: this.quarter, to: this.quarter + delta, t0: now, ms: FACE_MS, ramp: 0.5 };
       this.quarter += delta;
     }
-    this.step(now);
+    return this.step(now) || by !== 0;
   }
 
   /** Im Gang mitdrehen: vorn Wand, genau eine Seite offen (nicht beide, nicht zurück) */
@@ -175,7 +185,7 @@ export class GangWalker {
     if (dist <= glide) [this.bx, this.by] = [this.x, this.y];
     else [this.bx, this.by] = [this.bx + (ex / dist) * glide, this.by + (ey / dist) * glide];
     const arrived = dist > 0 && this.bx === this.x && this.by === this.y;
-    if (this.pending && this.act(this.pending, now)) this.pending = null;
+    if (this.pending && this.act(this.pending, now) !== null) this.pending = null;
     else if (this.held && !this.pending && now - this.since >= HOLD_MS && this.repeats(this.held)) {
       this.act(this.held, now);
     }
@@ -225,4 +235,22 @@ export function pilot(plan: GangPlan, x: number, y: number, quarter: number): Ga
   if (canStep(plan, x, y, d(1))) return 'rechts';
   if (canStep(plan, x, y, d(-1))) return 'links';
   return 'um';
+}
+
+/**
+ * Ein Druck mit Messung: Nur wenn er die Figur jetzt bewegt (`started`) und Figur und Kamera vorher standen (`still`),
+ * zählt er für die Verzögerung der Eingabe (`at`: Zeitstempel des Ereignisses). Ein Druck gegen die Wand oder ein
+ * gemerkter zählt nicht, sonst würde der nächste echte Schritt Sekunden später als Verzögerung gemessen
+ */
+export function tap(
+  walker: GangWalker,
+  meter: { input(at: number): void },
+  cmd: GangCmd,
+  at: number,
+  now: number,
+  still: boolean,
+): Press {
+  const done = walker.press(cmd, now);
+  if (done === 'started' && still) meter.input(at);
+  return done;
 }

@@ -35,7 +35,7 @@ import { forward, type GangView } from './gang-camera';
 import type { GangSettings } from './gang-meter';
 import type { GangPose } from './gang-walk';
 
-/** Glitzi: Bilder des Flügelschlags (aus dem Paket der Wolkenwelt nachgeladen), sonst nichts */
+/** Glitzi: Bilder des Modells (aus dem Paket der Wolkenwelt nachgeladen; mit einem Bild stehen die Flügel still) */
 export type GlitziFrames = readonly (readonly Part[])[];
 
 const DARK = new Color(GANG_COLORS.dark);
@@ -208,7 +208,7 @@ export class GangScene {
     this.scene.add(this.mesh(bracket, this.plainMat), this.mesh(lamp, this.glow));
   }
 
-  /** Glitzi einsetzen, sobald das Modell da ist (Bilder des Flügelschlags) */
+  /** Glitzi einsetzen, sobald das Modell da ist (mehrere Bilder wechseln sich ab, eines steht still) */
   useGlitzi(frames: GlitziFrames) {
     this.glitziGeo = frames.map((f) => modelGeometry(f, GLITZI.scale).geo);
     if (!this.glitziGeo[0]) return;
@@ -253,7 +253,7 @@ export class GangScene {
 
   /**
    * Glitzi fliegt ein Stück voraus und leuchtet (das Licht der Laterne kommt von ihm); vor einer Wand schwebt er über
-   * der Figur. Sanft hinterher, mit ruhigem Auf und Ab und Flügelschlag (bei reduzierter Bewegung beides nicht)
+   * der Figur. Sanft hinterher, mit ruhigem Auf und Ab (bei reduzierter Bewegung nicht)
    */
   private placeGlitzi(pose: GangPose, s: GangSettings, now: number, dt: number, still: boolean) {
     const [fx, fz] = forward(s.view === 'oben' ? pose.facing : pose.quarter);

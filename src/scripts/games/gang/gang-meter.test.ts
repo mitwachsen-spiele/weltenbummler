@@ -95,9 +95,9 @@ describe('Test-Gang: Messung', () => {
     expect(settingsLine({ ...DEFAULT_SETTINGS, view: 'oben' })).toMatch(/^von oben/);
     const stats = { frames: 10, fps: 58.24, p50: 16.6, p95: 18.1, max: 33.3, input: { n: 3, p50: 41.2, max: 80.6 } };
     expect(statsLine(stats)).toBe(
-      '58,2 B/s · Bildzeit 16,6/18,1/33,3 ms (Median/95 %/max) · Eingabe 41 ms (max 81) · 10 Bilder',
+      '58,2 B/s · Bildzeit 16,6/18,1/33,3 ms (Median/95 %/max) · Eingabe 41 ms (max 81, n 3) · 10 Bilder',
     );
-    expect(statsLine({ ...stats, input: null })).toContain('Eingabe –');
+    expect(statsLine({ ...stats, input: null })).toContain('Eingabe – (n 0)');
     const text = resultText([{ settings: DEFAULT_SETTINGS, stats }], { ua: 'Tablet', w: 1024, h: 768, dpr: 2 });
     expect(text.split('\n')).toEqual([
       'Test-Gang Pyramide (#234 P0) · 1024×768 px, Gerät-Pixel 2,0 · Tablet',

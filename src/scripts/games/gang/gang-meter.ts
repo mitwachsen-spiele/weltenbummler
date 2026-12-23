@@ -106,9 +106,11 @@ export const settingsLine = (s: GangSettings) =>
   `${VIEW_NAME[s.view]} · Wände ${s.fine ? 'fein' : 'einfach'} · Decke ${s.ceiling ? 'an' : 'aus'} · ` +
   `Pixel ${n1(s.dpr)} · Schatten aus · Mitdrehen ${s.autoTurn ? 'an' : 'aus'}`;
 
-/** Messwerte in einer Zeile: Bilder je Sekunde, Bildzeit, Eingabe */
+/** Messwerte in einer Zeile: Bilder je Sekunde, Bildzeit, Eingabe (mit Anzahl `n`, damit leere Zeilen auffallen) */
 export function statsLine(st: GangStats): string {
-  const input = st.input ? `Eingabe ${Math.round(st.input.p50)} ms (max ${Math.round(st.input.max)})` : 'Eingabe –';
+  const input = st.input
+    ? `Eingabe ${Math.round(st.input.p50)} ms (max ${Math.round(st.input.max)}, n ${st.input.n})`
+    : 'Eingabe – (n 0)';
   return (
     `${n1(st.fps)} B/s · Bildzeit ${n1(st.p50)}/${n1(st.p95)}/${n1(st.max)} ms (Median/95 %/max) · ${input}` +
     ` · ${st.frames} Bilder`

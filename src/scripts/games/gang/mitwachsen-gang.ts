@@ -11,7 +11,7 @@
 
 import { STEP_MS } from '../input-pace';
 import { parsePlan, type GangPlan } from './gang-plan';
-import { GangWalker, pilot, type GangCmd, type GangPose } from './gang-walk';
+import { GangWalker, pilot, tap, type GangCmd, type GangPose } from './gang-walk';
 import { SHOULDER, ease, shoulderOf, shoulderReach, viewOf, type Shoulder } from './gang-camera';
 import {
   DEFAULT_SETTINGS,
@@ -34,6 +34,12 @@ const ABOVE: Record<string, GangCmd> = { ArrowUp: 'n', ArrowLeft: 'w', ArrowRigh
 /** Dauer einer Messung im Durchlauf (ms, samt Anlauf) und Abblenden beim Hinausgehen (wie im CSS) */
 export const SWEEP_MS = 4500;
 const FADE_MS = 450;
+/** Probelauf: erst so lange nach dem letzten bewegten Bild der nächste Befehl, damit jeder Befehl die Eingabe misst */
+const REST_MS = 150;
+/** … aber nie länger warten als so lange (kommt die Figur einmal nicht zur Ruhe, läuft der Durchlauf trotzdem) */
+const REST_MAX_MS = 1500;
+/** So lange zeigt der Kopier-Knopf „Kopiert ✓“, dann wieder seinen Namen */
+const COPIED_MS = 4000;
 const noop = () => {};
 
 /** Den Test-Gang öffnen (über dem Spiel); ohne WebGL 2 nur ein Hinweis und der Raus-Knopf */
@@ -57,7 +63,10 @@ class Gang {
   private raf = 0;
   private last = 0;
   private cam: Shoulder = { side: 0, swing: 0, reach: SHOULDER.back };
-  private still = true; // Figur und Kamera stehen: Nur dann misst ein Druck die Verzögerung der Eingabe
+  private still = true; // die Figur steht: Nur dann misst ein Druck die Verzögerung der Eingabe
+  private movedAt = 0; // letztes Bild, in dem sich die Figur bewegt hat
+  private frozen = false; // kopiertes Ergebnis steht in der Anzeige und bleibt dort, bis sich etwas ändert
+  private copied = 0;
   private seen = '';
   private shownAt = 0;
   private drivenAt = 0;
@@ -77,8 +86,13 @@ class Gang {
       return;
     }
     this.scene = new GangScene(dom.canvas, this.plan);
-    void import('../../../data/games/worlds/wolken/mitwachsen-drache-model')
-      .then((m) => this.scene?.useGlitzi(m.FLAP.map((w) => m.dracheFly(w))))
+    // Glitzi über den Einstieg des Wolken-Pakets, den auch das Spiel lädt (dieselbe Datei welt-wolken.<hash>.js): So
+    // bleiben die Dateien des Pakets, wie sie sind. Als Begleiter ohne Sattel (`solos`), mit stillen Flügeln
+    void import('../worlds/wolken')
+      .then(({ pack }) => {
+        const glitzi = pack.solos?.drache ?? pack.models?.drache;
+        if (glitzi) this.scene?.useGlitzi([glitzi]);
+      })
       .catch(noop);
   }
 
@@ -107,6 +121,7 @@ class Gang {
     this.walker.clear();
     this.measure();
     this.meter.reset();
+    this.thaw();
     markToggles(this.dom.dev, s);
     this.dom.root.dataset.view = s.view;
   }
@@ -123,8 +138,7 @@ class Gang {
         e.preventDefault();
         e.stopImmediatePropagation(); // das Spiel darunter bekommt die Pfeile nicht
         if (e.repeat) return;
-        if (this.still) this.meter.input(e.timeStamp);
-        this.walker.press(cmd, performance.now());
+        tap(this.walker, this.meter, cmd, e.timeStamp, performance.now(), this.still);
       },
       { capture: true, signal },
     );
@@ -142,6 +156,7 @@ class Gang {
     this.listenPad(signal);
     this.dom.raus.addEventListener('click', () => this.leave(), { signal });
     this.dom.dev.addEventListener('click', (e) => this.devClick(e), { signal });
+    this.dom.dev.addEventListener('toggle', () => this.thaw(), { signal });
   }
 
   /** Große Pfeile: drücken und halten wie draußen */
@@ -155,8 +170,7 @@ class Gang {
         e.preventDefault();
         b.setPointerCapture?.(e.pointerId);
         b.classList.add('down');
-        if (this.still) this.meter.input(e.timeStamp);
-        this.walker.press(b.dataset.cmd as GangCmd, performance.now());
+        tap(this.walker, this.meter, b.dataset.cmd as GangCmd, e.timeStamp, performance.now(), this.still);
       },
       { signal },
     );
@@ -188,17 +202,37 @@ class Gang {
     return resultText(this.run || !this.rows.length ? [current] : this.rows, device);
   }
 
-  /** Ergebnis in die Zwischenablage; geht das nicht, steht es zum Markieren in der Anzeige */
+  /**
+   * Ergebnis in die Zwischenablage; geht das nicht, steht es zum Markieren in der Anzeige. Dort bleibt es stehen
+   * (`frozen`), bis eine Einstellung wechselt oder das Eltern-Feld zugeht, sonst wäre es weg, bevor der Vater markiert
+   */
   private copy(b: HTMLButtonElement) {
     const text = this.result();
     this.dom.out.textContent = text;
-    const done = (ok: boolean) => (b.textContent = ok ? 'Kopiert ✓' : 'Text unten markieren');
+    this.frozen = true;
+    const copied = ++this.copied;
+    const done = (ok: boolean) => {
+      b.textContent = ok ? 'Kopiert ✓' : 'Text unten markieren';
+      if (ok) setTimeout(() => copied === this.copied && this.label(), COPIED_MS);
+    };
     if (navigator.clipboard)
       navigator.clipboard.writeText(text).then(
         () => done(true),
         () => done(false),
       );
     else done(false);
+  }
+
+  /** Anzeige wieder laufen lassen und den Kopier-Knopf zurücksetzen */
+  private thaw() {
+    this.frozen = false;
+    this.copied++;
+    this.label();
+  }
+
+  private label() {
+    const b = this.dom.dev.querySelector<HTMLButtonElement>('button[data-act="copy"]');
+    if (b) b.textContent = 'Ergebnis kopieren';
   }
 
   private frame(now: number) {
@@ -216,22 +250,28 @@ class Gang {
     cam.reach = reach < cam.reach ? reach : ease(cam.reach, reach, dt, 0.25); // an der Wand sofort, weg sanft
     const view = viewOf(this.plan, pose, this.settings.view, cam);
     this.scene!.render(pose, view, this.settings, now, dt, this.reduced.matches);
-    const key = [...view.eye, ...view.look, pose.facing].map((v) => v.toFixed(3)).join();
+    // bewegt hat sich die Figur (Feld, Höhe, Blick): Das sieht das Kind sofort. Das sanfte Nachgleiten der Kamera über
+    // der Schulter zählt nicht, es klingt erst nach Sekunden ganz aus, und bis dahin ließe sich nie messen
+    const key = [pose.x, pose.y, pose.z, pose.quarter, pose.facing].map((v) => v.toFixed(3)).join();
     this.meter.frame(performance.now(), key !== this.seen);
+    if (key !== this.seen) this.movedAt = now;
     this.still = key === this.seen;
     this.seen = key;
     this.mark(pose);
     if (now - this.shownAt > 250) this.show(now);
   }
 
-  /** Durchlauf: die Figur läuft selbst (`pilot`), nach `SWEEP_MS` die nächste Einstellung */
+  /**
+   * Durchlauf: die Figur läuft selbst (`pilot`), nach `SWEEP_MS` die nächste Einstellung. Der nächste Befehl kommt erst,
+   * wenn die Figur `REST_MS` lang steht: So misst jeder Befehl die Verzögerung der Eingabe, auch im Probelauf
+   */
   private drive(now: number) {
     const run = this.run!;
-    if (now - this.drivenAt >= STEP_MS) {
+    const rested = this.still && now - this.movedAt >= REST_MS;
+    if (now - this.drivenAt >= STEP_MS && (rested || now - this.drivenAt >= REST_MAX_MS)) {
       this.drivenAt = now;
       const cmd = pilot(this.plan, this.walker.x, this.walker.y, this.walker.quarter);
-      if (this.still) this.meter.input(now); // auch der Probelauf misst, wenn die Figur stand
-      this.walker.press(cmd, now);
+      tap(this.walker, this.meter, cmd, now, now, rested);
       this.walker.release(cmd);
     }
     if (now - run.t0 < SWEEP_MS) return;
@@ -259,7 +299,7 @@ class Gang {
 
   private show(now: number) {
     this.shownAt = now;
-    if (!this.dom.dev.open) return;
+    if (!this.dom.dev.open || this.frozen) return;
     const lines = [settingsLine(this.settings), statsLine(this.meter.stats())];
     if (this.run) lines.push(`Messe ${this.run.i + 1} von ${this.run.list.length} …`);
     if (this.rows.length && !this.run) lines.push('', this.result());
@@ -281,6 +321,8 @@ class Gang {
       this.scene?.dispose();
       this.dom.root.style.background = 'transparent';
       for (const el of [this.dom.canvas, this.dom.pad, this.dom.raus, this.dom.dev]) el.remove();
+      // das Spiel läuft gleich wieder: Die Hülle nimmt ihm während des Aufhellens kein Tippen mehr weg
+      Object.assign(this.dom.root.style, { pointerEvents: 'none', touchAction: 'auto' });
       this.hooks.wake();
       this.dom.fade.classList.remove('on');
       setTimeout(() => this.dom.root.remove(), ms + 50);
