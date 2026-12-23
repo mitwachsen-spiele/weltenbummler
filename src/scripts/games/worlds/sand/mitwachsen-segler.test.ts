@@ -64,7 +64,9 @@ import {
   seglerStop,
 } from './mitwachsen-segler';
 import { STOP_REACH } from '../../mitwachsen-ride-stand';
-import { drivable } from './mitwachsen-segler-weg';
+import { reedRoad } from './mitwachsen-segler-weg';
+/** Wo er fahren darf, zur Not auch über Schilf (`reedRoad`, Seed 56) */
+const drivable = (w: World, x: number, y: number) => reedRoad(w).ok(x, y);
 import {
   DUSK,
   FLUTTER,
@@ -101,8 +103,11 @@ const OTHERS = [...PACKS, BAHN_PACK, GRUBE_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PA
 const SAVED = { ...DUG, ...BUILT };
 /** Die Welt eines Seeds mit allen Paketen wie im Spiel (Gleis gebaut, Gang gegraben) samt der Wüste */
 const worldFor = (seed: number) => worldOf(seed, [...OTHERS, SAND_PACK], SAVED);
-/** Stichprobe, die Lagen der Wüste neben dem Gang (140, 320, 628), im tiefen Lauf Seeds 1–20 */
-const SEEDS = seedsFor(seedRange(1, 20), [...SAMPLE_SEEDS, 140, 320, 628]);
+/**
+ * Stichprobe, die Lagen der Wüste neben dem Gang (140, 320, 628), im tiefen Lauf Seeds 1–20; dazu 56 (Schilf und ein
+ * Teich zu beiden Seiten der Torplatte: nur zur Not über Schilf, `reedRoad`)
+ */
+const SEEDS = seedsFor(seedRange(1, 20), [...SAMPLE_SEEDS, 140, 320, 628, 56]);
 
 /** Ein Feld neben dem Sitz `seat` (in seiner Gegend, begehbar, nicht auf Halt oder Strecke) und die Richtung zu ihm */
 function besideSeat(w: World, r: RideRoute, seat: Point): { at: Point; dir: Dir } {

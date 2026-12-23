@@ -23,7 +23,7 @@ import { REGIONS, type GateId, type Point, type RegionId } from '../../../../dat
 import { BESIDE } from '../../mitwachsen-bay';
 import { bedsBefore, footSeat as footSeatOn, seatBeside } from '../../mitwachsen-bedside';
 import { FLOWN, wheelsOut } from '../../mitwachsen-foot';
-import { PLATE_HALF, PLATE_ROW } from '../../mitwachsen-plate';
+import { PLATE_ROW } from '../../mitwachsen-plate';
 import { key } from '../../mitwachsen-ride-kit';
 import type { RideRoute } from '../../mitwachsen-rider';
 import { standHeight, type GatePlace, type World } from '../../mitwachsen-world';
@@ -118,29 +118,41 @@ export function seglerTor(world: World, bett: RegionId, halt: Point | undefined)
   return all.get(bett) ?? undefined;
 }
 
-/** Reihe der Spur, auf der er vor dem Sandtor hält: `HOLD_GAP` Reihen vor dem Rand der Torplatte (zur Lichtung hin) */
-export const HOLD_ROW = -(PLATE_ROW + PLATE_HALF + HOLD_GAP);
+/**
+ * Reihe der Spur, auf der er vor dem Sandtor hält: `HOLD_GAP` Reihen vor der Torplatte (0 ist die Tür, die Platte liegt
+ * in Reihe −`PLATE_ROW`; wie das Ende der Spur des Pendels, `LANE_OUT`). Steht dort neben der Platte etwas im Weg (Seed
+ * 87: Felsen zu beiden Seiten vor der Platte), hält er eine Reihe näher (`HOLD_NEAR`)
+ */
+export const HOLD_ROW = -(PLATE_ROW + HOLD_GAP);
+/** Die Reihe, auf der er hält, wenn `HOLD_ROW` nicht geht: eine Reihe vor der Torplatte, nie auf ihr */
+export const HOLD_NEAR = HOLD_ROW + 1;
 
 /**
  * Seine Spuren durch den Sandsteinbogen für die Fahrt der Öffnung, je Seite der Torplatte eine, von der Lichtung in den
  * Gang: gerade neben der Platte vorbei (quer `BESIDE`), von `APPROACH` Reihen vor dem Halt (liegt dort etwas im Weg,
- * näher, mindestens am Halt) bis so tief in den Gang wie es geht (höchstens bis zur Mündung); dazu der Index des Halts
+ * näher, mindestens am Halt) bis so tief in den Gang wie es geht (höchstens bis zur Mündung); dazu der Index des Halts.
+ * Der Halt liegt in `HOLD_ROW`, wo das auf keiner Seite geht, in `HOLD_NEAR`
  */
 function lanesIn(world: World, road: Road, g: GatePlace): { cells: Point[]; hold: number }[] {
-  const out: { cells: Point[]; hold: number }[] = [];
-  for (const u of [BESIDE, -BESIDE])
-    for (let a = APPROACH; a >= 0; a--) {
-      const cells: Point[] = [];
-      for (let t = HOLD_ROW - a; t <= g.deep - 1; t++) {
-        const p = gateAt(g, t, u);
-        if (cells.length ? !steps(world, cells.at(-1)!, p, road) : !road.ok(...p)) break;
-        cells.push(p);
-      }
-      if (cells.length < a + 1 - HOLD_ROW + 1) continue; // nicht an der Platte vorbei in den Gang
-      out.push({ cells, hold: a });
-      break;
+  for (const row of [HOLD_ROW, HOLD_NEAR]) {
+    const out = [BESIDE, -BESIDE].flatMap((u) => laneAt(world, road, g, row, u) ?? []);
+    if (out.length) return out;
+  }
+  return [];
+}
+
+/** Die Spur quer `u` mit dem Halt in Reihe `row`: das längste gerade Stück davor bis `APPROACH`, sonst undefined */
+function laneAt(world: World, road: Road, g: GatePlace, row: number, u: number) {
+  for (let a = APPROACH; a >= 0; a--) {
+    const cells: Point[] = [];
+    for (let t = row - a; t <= g.deep - 1; t++) {
+      const p = gateAt(g, t, u);
+      if (cells.length ? !steps(world, cells.at(-1)!, p, road) : !road.ok(...p)) break;
+      cells.push(p);
     }
-  return out;
+    if (cells.length >= a + 1 - row + 1) return { cells, hold: a }; // an der Platte vorbei in den Gang
+  }
+  return undefined;
 }
 
 function build(world: World, bett: RegionId, halt: Point): RideRoute | null {

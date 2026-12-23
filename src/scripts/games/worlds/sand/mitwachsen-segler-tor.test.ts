@@ -11,7 +11,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Point, RegionId } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { BED_ORDER } from '../../mitwachsen-bedside';
-import { PLATE_HALF, PLATE_ROW } from '../../mitwachsen-plate';
+import { PLATE_ROW } from '../../mitwachsen-plate';
 import type { World } from '../../mitwachsen-world';
 import {
   BAHN_PACK,
@@ -31,7 +31,17 @@ import {
   worldOf,
 } from '../../test-worlds';
 import { SEGLER_SPEC, gateAt, seglerRoute } from './mitwachsen-segler';
-import { BEDS, HOLD_GAP, HOLD_ROW, footSeat, holdOf, seatAt, seglerTor, torRoad } from './mitwachsen-segler-tor';
+import {
+  BEDS,
+  HOLD_GAP,
+  HOLD_NEAR,
+  HOLD_ROW,
+  footSeat,
+  holdOf,
+  seatAt,
+  seglerTor,
+  torRoad,
+} from './mitwachsen-segler-tor';
 
 beforeAll(() => tryLive('sand'));
 afterAll(() => tryLive('sand', false));
@@ -42,7 +52,7 @@ const cheb = (a: Point, b: Point) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[
 const worldFor = (seed: number) =>
   worldOf(seed, [...PACKS, BAHN_PACK, GRUBE_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK, SAND_PACK], { ...DUG, ...BUILT });
 /** Die geerbten Seeds (#217 Aufgabe 1) */
-const INHERITED = [3714646503, 233, 37, 48];
+const INHERITED = [3714646503, 233, 37, 48, 56, 87]; // dazu 56: Schilf vor dem Sandtor (das Pendel zur Not darüber); 87: Felsen zu beiden Seiten vor der Platte (Halt eine Reihe näher)
 const SEEDS = [...new Set([...seedsFor(seedRange(1, 20), SAMPLE_SEEDS), ...INHERITED])];
 /**
  * Gemessene Länge der Fahrt aus der Grotte in Seed 233 (Felder; vorher, mit dem Traktor, 73,2 s): Weicht sie ab, ist
@@ -57,7 +67,8 @@ describe('Sandsegler: Wegsuche von jedem Bett (Fahrt der Öffnung, #217 Aufgabe 
     expect(BEDS).toEqual(BED_ORDER.slice(0, BED_ORDER.indexOf('sand')));
     expect(BEDS).toContain('wald');
     expect(BEDS).not.toContain('sand');
-    expect(HOLD_ROW).toBe(-(PLATE_ROW + PLATE_HALF + HOLD_GAP)); // zwei Reihen vor der Torplatte
+    expect(HOLD_ROW).toBe(-(PLATE_ROW + HOLD_GAP)); // zwei Reihen vor der Torplatte
+    expect(HOLD_NEAR).toBe(HOLD_ROW + 1); // zur Not eine Reihe davor, nie auf ihr
     const w = worldFor(1);
     expect(seatAt(w, 'wolken')).toEqual(footSeat(w));
     expect(seatAt(w, 'sand')).toBeNull();
@@ -107,7 +118,11 @@ describe('Sandsegler: Wegsuche von jedem Bett (Fahrt der Öffnung, #217 Aufgabe 
         expect(hold).toBeGreaterThan(0);
         expect(hold).toBeLessThan(r.path.length - 1);
         const at = r.path[hold]!;
-        expect([key(gateAt(g, HOLD_ROW, 2)), key(gateAt(g, HOLD_ROW, -2))], bett).toContain(key(at));
+        const rows = seed === 87 ? [HOLD_NEAR] : [HOLD_ROW];
+        expect(
+          rows.flatMap((t) => [key(gateAt(g, t, 2)), key(gateAt(g, t, -2))]),
+          bett,
+        ).toContain(key(at));
         expect(w.cell(...at).plate).toBeUndefined();
         expect(w.realm(...at)).toBe('lichtung');
       }

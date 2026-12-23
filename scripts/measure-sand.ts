@@ -190,7 +190,7 @@ async function toSlide(page: Page) {
 
 /** Ein Lauf im Stand am Zeltbett (oder vor den Sandbergen), mit oder ohne Probe: Abstand der Bilder und Zeit in `render` */
 async function run(page: Page, probe: string) {
-  const dev = SPOT === 'rutsche' ? 'sand,fahrt' : 'sand';
+  const dev = process.env.DEV ?? (SPOT === 'rutsche' ? 'sand,fahrt' : 'sand'); // `DEV`: anderer Schalter (#217 Aufgabe 9: `sand&tor=1`, der Sandsegler steht in der Oase)
   await page.goto(`${BASE}/?entwickler=${dev}${probe ? `&probe=${probe}` : ''}`);
   await page.waitForSelector(SETTLED, { timeout: 60_000 });
   const ok = page.getByRole('button', { name: /Verstanden/ });

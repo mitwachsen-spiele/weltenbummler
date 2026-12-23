@@ -98,15 +98,17 @@ function haltsNear(world: World): Set<string> {
   }
   return s;
 }
-function drive(world: World, x: number, y: number): boolean {
+function drive(world: World, x: number, y: number, reed = false): boolean {
   if (!REALMS.has(world.realm(x, y))) return false;
   const c = world.cell(x, y) as Cell | undefined; // weit draußen gibt es kein Feld
   if (!c || (c.gate && c.gate !== GATE)) return false;
   if (standHeight(world, [GATE], x, y) === null) return false;
   if (c.plate || c.portal || c.garden || c.roof || c.ride || c.rail || c.stop || c.lane) return false;
-  if (c.deco && !SOFT.has(c.deco) && !c.gate) return false; // im Tor steht der Bogen selbst, offen begehbar
+  if (!decoOk(c, reed)) return false;
   return !stonesNear(world).has(key(x, y)) && !haltsNear(world).has(key(x, y));
 }
+/** Nichts darauf außer flacher Zierde; im Tor steht der Bogen selbst, offen begehbar; Schilf nur zur Not (`reedRoad`) */
+const decoOk = (c: Cell, reed: boolean) => !c.deco || SOFT.has(c.deco) || !!c.gate || (reed && c.deco === 'reed');
 /** Höhe, auf der er bei (x, y) fährt (mit offenem Sandtor) */
 export const heightAt = (world: World, x: number, y: number) => standHeight(world, [GATE], x, y) ?? world.cell(x, y).h;
 
@@ -115,6 +117,27 @@ const roads = new WeakMap<World, Road>();
 export function roadOf(world: World): Road {
   let r = roads.get(world);
   if (!r) roads.set(world, (r = { ok: (x, y) => drivable(world, x, y), h: (x, y) => heightAt(world, x, y) }));
+  return r;
+}
+const reedRoads = new WeakMap<World, Road>();
+/**
+ * Der Weg des Pendels zur Not auch über Schilf (je Welt einmal), wie beim Traktor (#199): nur, wo er sonst keine Strecke
+ * findet (Seed 56: Schilf und ein Teich zu beiden Seiten der Torplatte des Sandtors, neben ihr vorbei ging es nur durchs
+ * Schilf)
+ */
+export function reedRoad(world: World): Road {
+  let r = reedRoads.get(world);
+  if (!r) {
+    const memo = new Map<string, boolean>();
+    const ok = (x: number, y: number) => {
+      if (drivable(world, x, y)) return true;
+      const k = key(x, y);
+      let v = memo.get(k);
+      if (v === undefined) memo.set(k, (v = world.cell(x, y).deco === 'reed' && drive(world, x, y, true)));
+      return v;
+    };
+    reedRoads.set(world, (r = { ok, h: (x, y) => heightAt(world, x, y) }));
+  }
   return r;
 }
 /** Ein Schritt geht, wenn beide Felder befahrbar sind und höchstens eine Stufe auseinander liegen (hin und zurück) */

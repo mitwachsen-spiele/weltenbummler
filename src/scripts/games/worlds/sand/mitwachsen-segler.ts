@@ -42,6 +42,7 @@ import {
   heightAt,
   padOf,
   paced,
+  reedRoad,
   roadOf,
   sharpAt,
   steps,
@@ -371,33 +372,36 @@ function bestOf(all: readonly Try[]): RideRoute | null {
 function build(world: World): RideRoute | null {
   const g = world.gates.get(GATE);
   if (!g || !world.homes.sand?.bed || world.realm(...world.homes.sand.bed) !== 'sand') return null;
-  if (!lanesOf(world, g).length) return null;
-  for (const out of stopTries(world)) {
-    const r = buildTo(world, g, out);
-    if (r) return r;
+  // zur Not auch über Schilf (`reedRoad`), erst wenn zu keinem Halt eine Strecke ohne geht
+  for (const road of [roadOf(world), reedRoad(world)]) {
+    if (!lanesOf(world, g, road).length) continue;
+    for (const out of stopTries(world)) {
+      const r = buildTo(world, g, out, road);
+      if (r) return r;
+    }
   }
   return null;
 }
 
 /** Die beste Strecke zum Halt `out` auf der Lichtung (null, wenn keine geht) */
-function buildTo(world: World, g: GatePlace, out: Point): RideRoute | null {
+function buildTo(world: World, g: GatePlace, out: Point, road: Road): RideRoute | null {
   const bed = world.homes.sand.bed;
   const spots = haltSpots(world);
   const tries: Try[] = [];
-  for (const lane of lanesOf(world, g)) {
+  for (const lane of lanesOf(world, g, road)) {
     // Lichtung: von der Spur zum Halt am Portalstein, das gerade Stück dort in die Richtung, aus der der Weg kommt
-    const lichtung = treeFrom(world, lane.at(-1)!, boxOf([lane.at(-1)!, out], BOX));
+    const lichtung = treeFrom(world, lane.at(-1)!, boxOf([lane.at(-1)!, out], BOX), undefined, road);
     const toOut = lichtung.to(out);
     if (!toOut.length) continue;
-    const outStub = stubOf(world, out, toOut[Math.max(0, toOut.length - 1 - AIM)]!);
+    const outStub = stubOf(world, out, toOut[Math.max(0, toOut.length - 1 - AIM)]!, road);
     const tail = lichtung.to(outStub.at(-1)!);
     if (!tail.length) continue;
     // Wüste: von der Spur (im Gang) zu den Plätzen in der Oase; die nächsten zuerst
-    const sand = treeFrom(world, lane[0]!, boxOf([lane[0]!, bed], Math.ceil(HALT_RING.to) + BOX));
+    const sand = treeFrom(world, lane[0]!, boxOf([lane[0]!, bed], Math.ceil(HALT_RING.to) + BOX), undefined, road);
     const near = spots.filter((p) => sand.cost(p) < Infinity).sort((a, b) => sand.cost(a) - sand.cost(b));
     for (const home of near.slice(0, TRIES)) {
       const fromHome = sand.to(home).reverse();
-      const homeStub = stubOf(world, home, fromHome[Math.min(fromHome.length - 1, AIM)]!);
+      const homeStub = stubOf(world, home, fromHome[Math.min(fromHome.length - 1, AIM)]!, road);
       const head = sand.to(homeStub.at(-1)!).reverse();
       if (!head.length) continue;
       const grid = [
@@ -408,7 +412,7 @@ function buildTo(world: World, g: GatePlace, out: Point): RideRoute | null {
         ...outStub.slice(0, -1).reverse(),
       ];
       if (new Set(grid.map((p) => key(...p))).size !== grid.length) continue; // er kreuzt seinen eigenen Weg nie
-      const bend = bendOf(world, grid);
+      const bend = bendOf(world, grid, road);
       if (!bend) continue;
       const r = routeOf(world, home, out, bend);
       if (r) tries.push({ r, radius: tightest(bend.curve), cost: sand.cost(home) + lichtung.cost(out) });
