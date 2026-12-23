@@ -99,6 +99,14 @@ module.exports = {
       },
     },
     {
+      name: 'gang-loads-lazily',
+      severity: 'error',
+      comment:
+        'Der Test-Gang der Pyramide (src/scripts/games/gang/, #234 P0) kommt nur per import() mit dem Entwickler-Schalter `?entwickler=pyramide`: Nichts außerhalb des Ordners importiert statisch daraus, sonst rutscht er in die Spielseite des Kindes. Tests ausgenommen.',
+      from: { pathNot: ['^src/scripts/games/gang/', '\\.test\\.ts$'] },
+      to: { path: '^src/scripts/games/gang/', dependencyTypesNot: ['dynamic-import', 'type-only'] },
+    },
+    {
       name: 'world-packs-stay-apart',
       severity: 'error',
       comment: 'Ein Welt-Paket importiert kein anderes, auch nicht dessen Daten: Jede Welt lädt für sich.',

@@ -311,6 +311,17 @@ export const RULES: Rule[] = [
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
+    name: 'Test-Gang Pyramide',
+    pages: /^index\.html$/,
+    // Test-Gang der Pyramide (#234 P0): nur mit dem Entwickler-Schalter `?entwickler=pyramide` nachgeladen, nie für
+    // das Kind. Plan, Gehen und Drehen, Kamera, Teile, Messung, Szene und Bedienung; kommt nach Three.js und der
+    // 3D-Ansicht (deren Zeichner und feine Muster er mitbenutzt)
+    parts: [{ chunks: /\/mitwachsen-gang\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d)\.[\w-]+\.js$/ }],
+    // Gemessen 24,4 KB (#234 P0): Grenze nach gemessen + 10 %
+    budget: 26.9 * 1024,
+    forbidden: /WebGLRenderer|three\.module/,
+  },
+  {
     name: 'Nachgeladen vom Kern',
     pages: /^index\.html$/,
     // Seltenes, das der Kern erst bei Bedarf holt: „noch nicht“ an den Toren (Bild, Ton, Live-Region), Inhalt des
