@@ -12343,7 +12343,9 @@ for (const bett of ['lichtung', 'wolken', 'hoehle'] as const)
           (node as unknown as Game).apply({ type: 'move', dir: 's', fresh: true, tap: true, ride: 'wolken' }),
         );
         expect(await game.evaluate((node) => (node as unknown as Game).state.ride?.id)).toBe('wolken');
-        await drawEvery(page, 10); // geprüft werden Lagen, nicht Pixel (Software-WebGL in der Pipeline ist langsam)
+        // geprüft werden Lagen, nicht Pixel: an WebGL nur jedes 40. Bild (alle 2 s), Software-WebGL braucht in der Pipeline
+        // je Bild 80–150 ms und holt sie beim nächsten Aufruf nach (bei jedem 10. waren es rund 40 Bilder)
+        await drawEvery(page, 40);
         const frames = await game.evaluate(async (node, frame) => {
           type Clock = { ms: number; idle(el: unknown): Promise<void> };
           const el = node as unknown as Game & { frame(t: number): void; pace: { held(): unknown } };
@@ -12380,13 +12382,14 @@ for (const bett of ['lichtung', 'wolken', 'hoehle'] as const)
         expect(Math.max(...jerk)).toBeLessThan(0.06); // kein Ruck beim Übergang vom Aufstieg in den Flug
         expect(await game.evaluate((node) => (node as unknown as Game).state.ride ?? null)).toBeNull();
       }
-      // der Morgen der Öffnung: Hügel, drei Erdmännchen, der Segler kommt hervor, sie sitzen auf der Bordwand
+      // der Morgen der Öffnung: Hügel, drei Erdmännchen, der Segler kommt hervor, sie sitzen auf der Bordwand; je Blick
+      // 3 Takte wie die Seite, an WebGL nur jedes 40. Bild (vorher je Blick eines, rund 20 Bilder)
       const seen = new Set<string>();
+      await drawEvery(page, 40);
       await expect
         .poll(
           async () => {
-            await ticks(page, 3);
-            await render(page);
+            await play(page, 3 * TICK_MS);
             const now = await game.evaluate((node) => {
               const el = node as unknown as Game;
               return { ids: el.rides.map((r) => r.id), key: el.rides.find((r) => r.id === 'ride:segler')?.key ?? '' };
@@ -12397,6 +12400,7 @@ for (const bett of ['lichtung', 'wolken', 'hoehle'] as const)
           { intervals: [0] },
         )
         .toMatch(/:wach:/);
+      await drawEvery(page, 1);
       expect(['sand:huegel', 'sand:erd:0', 'sand:erd:1', 'sand:erd:2'].filter((id) => !seen.has(id))).toEqual([]);
       const cart = await game.evaluate((node) => {
         const el = node as unknown as Game;
@@ -12412,42 +12416,55 @@ for (const bett of ['lichtung', 'wolken', 'hoehle'] as const)
       const ritual = new Set<string>();
       let poured = false;
       let onPlate = false;
-      // unterwegs je Schritt 10 Takte, im Ritual 2 (dort wird gegossen); die Torplatte nach jedem Takt geprüft, in einem
-      // Aufruf je Schritt (sonst brauchte die lange Fahrt aus der Grotte und vom Fuß der Treppe auf 2 CPUs über 30 s)
-      let step = 10;
-      for (let i = 0; i < 800; i++) {
-        const plate = await game.evaluate(
-          async (node, [count, ms]) => {
+      // Je Aufruf bis zu 10 Takte, nach jedem die Torplatte und ein Bild mit den Körpern des Rituals. An WebGL geht nur
+      // jedes 20. Bild (alle 2 s, `drawEvery`): Geprüft werden Lagen, nicht Pixel. Vorher je Schritt ein eigenes Bild und
+      // zwei Aufrufe mehr, im Ritual (rund 140 Takte) alle 2 Takte: rund 100 Bilder in Software-WebGL zu 80–150 ms, die
+      // Seite holt sie beim nächsten Aufruf nach; auf dem Runner über 30 s (#217, Deploy von 6a93bdc rot)
+      await drawEvery(page, 20);
+      for (let i = 0; i < 400; i++) {
+        const now = await game.evaluate(
+          async (node, [count, ms, from, gate, pouring]) => {
             type Clock = { ms: number; idle(el: unknown): Promise<void> };
-            const el = node as unknown as Game & { apply(c: unknown): void; pace: { held(): unknown } };
+            const el = node as unknown as Game & {
+              apply(c: unknown): void;
+              frame(t: number): void;
+              pace: { held(): unknown };
+            };
             const clock = (window as unknown as { __MW_TEST: Clock }).__MW_TEST;
-            let on = false;
+            const heave = () => {
+              const h = el.state.heave as { gate: string; n: number; at: number } | undefined;
+              return h?.gate === gate ? h : undefined;
+            };
+            /** Darf das Kind gießen (ab `POUR_FROM` Takten nach dem Halt, die Kanne im Bild)? Dort hält der Schritt an */
+            const can = () => {
+              const h = heave();
+              return (
+                pouring && h?.n === 0 && el.state.tick - h.at >= from && el.rides.some((r) => r.id === 'sand:kanne')
+              );
+            };
+            let plate = false;
+            const seen = new Set<string>();
+            const shot = () => {
+              el.frame(performance.now());
+              if (heave()) for (const r of el.rides) if (r.id.startsWith('sand:')) seen.add(r.id.replace(/:\d$/, ''));
+            };
             for (let k = 0; k < count; k++) {
               await clock.idle(el);
               clock.ms += ms;
               el.apply({ type: 'tick', held: el.pace.held() });
               const { x, y } = el.state.player;
-              on ||= el.world.cell(x, y).plate === 'sand';
+              plate ||= el.world.cell(x, y).plate === gate;
+              shot();
+              if (can()) break;
             }
             await clock.idle(el);
-            return on;
+            return { plate, seen: [...seen], ride: el.state.ride?.id ?? null, pour: can() };
           },
-          [step, TICK_MS] as const,
+          [10, TICK_MS, POUR_FROM, 'sand', !poured] as const,
         );
-        await render(page);
-        const now = await game.evaluate((node) => {
-          const el = node as unknown as Game;
-          return {
-            ride: el.state.ride?.id ?? null,
-            heave: el.state.heave?.gate === 'sand' ? el.state.heave.n : null,
-            since: el.state.heave ? el.state.tick - (el.state.heave as unknown as { at: number }).at : 0,
-            ids: el.rides.map((r) => r.id).filter((id) => id.startsWith('sand:')),
-          };
-        });
-        step = now.heave === null ? 10 : 2;
-        if (now.heave !== null) for (const id of now.ids) ritual.add(id.replace(/:\d$/, ''));
-        onPlate ||= plate;
-        if (!poured && now.heave === 0 && now.since >= POUR_FROM && now.ids.includes('sand:kanne')) {
+        for (const id of now.seen) ritual.add(id);
+        onPlate ||= now.plate;
+        if (now.pour) {
           await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 'n', fresh: true }));
           await ticks(page, 1);
           poured = (await game.evaluate((node) => (node as unknown as Game).state.heave?.n ?? 0)) === 1;
@@ -12455,6 +12472,7 @@ for (const bett of ['lichtung', 'wolken', 'hoehle'] as const)
         }
         if (!now.ride && i > 3) break;
       }
+      await drawEvery(page, 1);
       expect(poured).toBe(true);
       expect(onPlate).toBe(false); // die Fahrt der Öffnung fährt nie über die Torplatte
       for (const id of ['sand:kamel', 'sand:loch', 'sand:erd', 'sand:mulde', 'sand:kanne'])
