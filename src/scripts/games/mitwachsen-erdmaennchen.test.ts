@@ -58,7 +58,7 @@ import { OPEN, POPS, POURS, POUR_ALONE, POUR_FROM, phaseOf, sandAjar } from './w
 import { SEGLER_SPEC, seglerRoute } from './worlds/sand/mitwachsen-segler';
 import { handsFree, segler, torAsleep, torOn, torSight } from './worlds/sand/mitwachsen-segler-fahrt';
 import { SEGLER_ID, seglerBodies } from './worlds/sand/mitwachsen-segler-look';
-import { BEDS, holdOf, seatAt } from './worlds/sand/mitwachsen-segler-tor';
+import { BEDS, NEAR_BED, holdOf, seatAt } from './worlds/sand/mitwachsen-segler-tor';
 import { SAND_MELODY } from '../../data/games/mitwachsen-stories';
 
 const RULES = [EIS_PACK, HOEHLE_PACK, WOLKEN_PACK, FAHRT_PACK, LAVA_PACK, WALD_PACK, SAND_PACK];
@@ -300,7 +300,8 @@ describe('Die Erdmännchen: Nacht und Morgen', () => {
       }
       expect(key(seglerAt(morning.s, w)!)).toBe(key(seat));
       expect(w.realm(...seat)).toBe(realm);
-      expect(Math.max(Math.abs(seat[0] - bx), Math.abs(seat[1] - by))).toBeLessThanOrEqual(7);
+      expect(Math.max(Math.abs(seat[0] - bx), Math.abs(seat[1] - by))).toBeLessThanOrEqual(NEAR_BED);
+      expect(seat[1]).toBeGreaterThan(by); // vor dem Bett, zur Kamera hin
       // der Morgen: Hügel und Erdmännchen; der Segler steckt im Sand, bis sie buddeln
       const start = morningAt(morning.s)!;
       expect(start).toBe(morning.s.wokeAt);
@@ -336,6 +337,48 @@ describe('Die Erdmännchen: Nacht und Morgen', () => {
       expect(sight.cells(w, morning.s).map(key)).toEqual([key(seat)]);
     },
   );
+
+  it('steigt das Kind ein, solange sie noch buddeln, ist der Morgen vorbei: Segler frei, kein Hügel, nur einmal sie', () => {
+    const w = worldFor(7);
+    const s = due(w, 'lichtung').s; // zwei Takte nach dem Aufwachen
+    const start = morningAt(s)!;
+    expect(s.tick - start).toBeLessThan(MORNING.dig);
+    const free = seglerBodies({ ...s, tick: start + MORNING.hop + 1 }, w, AT).find((b) => b.id === SEGLER_ID)!;
+    const seat = seglerAt(s, w)!;
+    const near = beside(s, w, seat, segler.route(w, s)!.on)!;
+    const on = run(near, w, [{ type: 'move', dir: near.player.dir, fresh: true }]).s;
+    expect(on.ride?.id).toBe('segler');
+    expect(on.tick - start).toBeLessThan(MORNING.dig);
+    expect(morningAt(on)).toBeUndefined();
+    expect(buriedAt(on)).toBe(0);
+    const sailer = seglerBodies(on, w, AT).find((b) => b.id === SEGLER_ID)!;
+    expect(sailer.z).toBeCloseTo(free.z, 1); // steht frei, nicht im Sand
+    // kein Hügel, keine Erdmännchen am Platz: Sie sitzen zur Seite gerückt im Segler, nur dort
+    const left = erdBodies(on, w, AT).filter((b) => b.id === 'sand:huegel' || b.id.startsWith('sand:erd:'));
+    expect(left).toEqual([]);
+    expect(erdSeatOf(on, false)).toBe('seite');
+    const later = run(on, w, ticks(MORNING.whistle + 5));
+    expect(erds(later.events)).not.toContain('call'); // kein Pfiff mehr
+  });
+
+  it('der Pfiff kommt genau einmal, auch wenn das Kind zu seinem Takt Tasten drückt', () => {
+    const w = worldFor(7);
+    const s = due(w, 'lichtung').s;
+    const start = morningAt(s)!;
+    const before = run(s, w, ticks(start + MORNING.whistle - 1 - s.tick));
+    expect(before.s.tick).toBe(start + MORNING.whistle - 1);
+    const keys: Cmd[] = [
+      { type: 'move', dir: 'e' },
+      TICK,
+      { type: 'move', dir: 'w' },
+      { type: 'action' },
+      { type: 'move', dir: 'e' },
+      TICK,
+      { type: 'move', dir: 'w' },
+    ];
+    const at = run(before.s, w, keys);
+    expect(erds([...before.events, ...at.events]).filter((x) => x === 'call')).toHaveLength(1);
+  });
 
   it('schläft das Kind vor der Fahrt wieder ein, wartet der Segler morgens am neuen Bett', () => {
     const w = worldFor(7);
@@ -521,8 +564,14 @@ describe('Mit dem Sandsegler zum Sandsteinbogen: von jedem Bett bis in die Oase'
     expect(segler.route(w, again.s)).toBe(seglerRoute(w));
     // geladen mitten in der Fahrt hinein (Tor offen, ohne Fahrt): offen
     const loaded = run({ ...s, openGates: [...OPEN_GATES, 'sand'] }, w, [TICK]).s;
-    expect(erdOf(loaded.packs)?.stage).toBe('offen');
+    expect(erdOf(loaded.packs)).toEqual({ stage: 'offen', kamel: 'liegt' }); // das Kamel liegt schon still dort
     expect(segler.route(w, loaded)).toBe(seglerRoute(w));
+    expect(segler.links?.(loaded)).toBe(true);
+    expect(loaded.docked?.segler).toBe('home');
+    expect(erdBodies(loaded, w, AT).map((b) => b.key)).toEqual(['sand:kamel:liegt']);
+    const oase = seglerRoute(w)!.stops.home;
+    const inSand = { ...loaded, player: { ...loaded.player, x: oase[0], y: oase[1] } };
+    expect(key(seglerAt(inSand, w)!)).toBe(key(oase)); // er steht an seinem Halt in der Oase
   });
 
   it('zu Fuß vor dem Sandtor geht es nie auf, auch nicht mit fälligen Erdmännchen; „Noch nicht“ zeigt, was fehlt', () => {

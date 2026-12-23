@@ -12261,8 +12261,8 @@ test('Spiel: Hinführen – der Funkelfreund zeigt zum Klangstein am Bett und ve
 // Öffnung der Wüste (#217 Aufgabe 10) über den Entwickler-Schalter (`?entwickler=sand&erdmaennchen=1&bett=…`: die
 // Erdmännchen sind fällig, die Figur wacht in diesem Bett auf), je Bett-Art ein Test: das Lichtungsbett, das Wolkenbett
 // (Glitzi fliegt das Kind zum Fuß der Treppe; ihr Übergang vom Aufstieg in den Flug Bild für Bild gemessen, geerbter
-// Punkt aus #217 Aufgabe 1) und das Grottenbett (der Segler fährt durch den Gang). Am Morgen: der Sandhügel neben dem
-// Bett, die drei Erdmännchen ploppen und buddeln, der Segler kommt hervor, sie sitzen auf der Bordwand. Einsteigen, er
+// Punkt aus #217 Aufgabe 1) und das Grottenbett (der Segler fährt durch den Gang). Am Morgen: der Sandhügel gleich neben
+// dem Bett (höchstens 3 Felder, auf der Wiese), die drei Erdmännchen ploppen und buddeln, der Segler kommt hervor, sie sitzen auf der Bordwand. Einsteigen, er
 // fährt bis vor den Sandsteinbogen (nie auf die Torplatte), dort Kamel, Sandlöcher, Erdmännchen und die Kanne mit der
 // goldenen Mulde; ein Pfeil gießt, die anderen Güsse kommen von selbst, das Tor geht auf, er fährt durch den Bogen bis in
 // die Oase, das Kamel trottet hinterher und legt sich ans Wasserloch. 2D und 3D, gespeichert wird im Entwickler-Schalter
@@ -12276,8 +12276,9 @@ for (const bett of ['lichtung', 'wolken', 'hoehle'] as const)
       type Body = { id: string; key: string; x: number; y: number; z: number; seat?: true };
       type Game = {
         world: {
-          cell(x: number, y: number): { plate?: string; solid: boolean; deco: string | null; garden?: true };
+          cell(x: number, y: number): { plate?: string; solid: boolean; deco: string | null };
           realm(x: number, y: number): string;
+          homes: Record<string, { bed: readonly [number, number] }>;
         };
         state: {
           tick: number;
@@ -12297,7 +12298,10 @@ for (const bett of ['lichtung', 'wolken', 'hoehle'] as const)
       await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
       await ticks(page, 2);
       await render(page);
-      /** Die Figur neben den Körper `id` stellen (begehbar, in seiner Gegend, nicht auf seiner Strecke) und hinein */
+      /**
+       * Die Figur neben den Körper `id` stellen (begehbar, in seiner Gegend, keine Torplatte) und hinein; auch auf der Wiese:
+       * Dort wartet der Segler am Morgen gleich neben dem Bett
+       */
       const board = async (id: string) => {
         const dir = await game.evaluate((node, body) => {
           const el = node as unknown as Game;
@@ -12314,7 +12318,7 @@ for (const bett of ['lichtung', 'wolken', 'hoehle'] as const)
             const [px, py] = [x - dx, y - dy];
             const c = el.world.cell(px, py);
             const flat = !c.deco || ['flower', 'fern', 'mushroom'].includes(c.deco);
-            if (c.solid || !flat || c.garden || c.plate || el.world.realm(px, py) !== el.world.realm(x, y)) continue;
+            if (c.solid || !flat || c.plate || el.world.realm(px, py) !== el.world.realm(x, y)) continue;
             el.state = { ...el.state, player: { x: px, y: py, dir } };
             el.lift();
             return dir;
@@ -12394,9 +12398,12 @@ for (const bett of ['lichtung', 'wolken', 'hoehle'] as const)
       const cart = await game.evaluate((node) => {
         const el = node as unknown as Game;
         const b = el.rides.find((r) => r.id === 'ride:segler')!;
-        return { realm: el.world.realm(Math.round(b.x), Math.round(b.y)) };
+        const [x, y] = [Math.round(b.x), Math.round(b.y)];
+        const bed = el.world.homes[el.world.realm(x, y)]?.bed;
+        return { realm: el.world.realm(x, y), near: bed ? Math.max(Math.abs(x - bed[0]), Math.abs(y - bed[1])) : -1 };
       });
       expect(cart.realm).toBe(bett === 'wolken' ? 'lichtung' : bett);
+      if (bett !== 'wolken') expect(cart.near).toBeLessThanOrEqual(3); // gleich neben dem Bett
       // einsteigen und fahren: Halt vor dem Sandtor, das Ritual, ein Pfeil gießt, weiter bis in die Oase
       await board('ride:segler');
       const ritual = new Set<string>();

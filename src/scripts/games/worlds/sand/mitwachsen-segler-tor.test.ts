@@ -30,12 +30,14 @@ import {
   seedsFor,
   worldOf,
 } from '../../test-worlds';
+import { holeFree, ritualCells } from './mitwachsen-erdmaennchen-platz';
 import { SEGLER_SPEC, gateAt, seglerRoute } from './mitwachsen-segler';
 import {
   BEDS,
   HOLD_GAP,
   HOLD_NEAR,
   HOLD_ROW,
+  NEAR_BED,
   footSeat,
   holdOf,
   seatAt,
@@ -58,7 +60,7 @@ const SEEDS = [...new Set([...seedsFor(seedRange(1, 20), SAMPLE_SEEDS), ...INHER
  * Gemessene Länge der Fahrt aus der Grotte in Seed 233 (Felder; vorher, mit dem Traktor, 73,2 s): Weicht sie ab, ist
  * neu zu messen und hier einzutragen
  */
-const GROTTE_233 = 162;
+const GROTTE_233 = 158; // #217 Aufgabe 10: sein Platz rückte ans Grottenbett (vorher 162)
 
 describe('Sandsegler: Wegsuche von jedem Bett (Fahrt der Öffnung, #217 Aufgabe 9)', () => {
   afterEach(() => forgetWorlds(1));
@@ -90,6 +92,14 @@ describe('Sandsegler: Wegsuche von jedem Bett (Fahrt der Öffnung, #217 Aufgabe 
         }
         const seat = seatAt(w, bett)!;
         expect(r.stops.home).toEqual(seat);
+        if (bett !== 'wolken') {
+          // der Morgen gleich neben dem Bett: höchstens `NEAR_BED` Felder, ganz auf der Höhe des Betts
+          const bed = w.homes[bett].bed;
+          expect(cheb(seat, bed), bett).toBeLessThanOrEqual(NEAR_BED);
+          for (let dy = -1; dy <= 1; dy++)
+            for (let dx = -1; dx <= 1; dx++)
+              expect(torRoad(w, bett).h(seat[0] + dx, seat[1] + dy), bett).toBe(w.cell(...bed).h);
+        }
         expect(r.stops.out).toEqual(halt);
         expect(r.oneway).toBe(true);
         expect(r.air).toBeUndefined();
@@ -125,6 +135,15 @@ describe('Sandsegler: Wegsuche von jedem Bett (Fahrt der Öffnung, #217 Aufgabe 
         ).toContain(key(at));
         expect(w.cell(...at).plate).toBeUndefined();
         expect(w.realm(...at)).toBe('lichtung');
+        // die drei Sandlöcher des Rituals: je ein anderes freies Feld, nicht auf der Strecke, keiner Torplatte, keinem Ding
+        const holes = ritualCells(w, r)!.holes;
+        expect(new Set(holes.map(key)).size, bett).toBe(3);
+        for (const h of holes) {
+          expect(Number.isInteger(h[0]) && Number.isInteger(h[1]), bett).toBe(true);
+          expect(holeFree(w, r, h), `${bett} ${key(h)}`).toBe(true);
+          expect(r.on.has(key(h))).toBe(false);
+          expect(w.cell(...h).plate).toBeUndefined();
+        }
       }
       expect(missing).toEqual([]);
     },

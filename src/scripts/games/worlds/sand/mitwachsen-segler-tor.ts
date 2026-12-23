@@ -1,8 +1,8 @@
 // Mit dem Sandsegler zum Sandsteinbogen (#217 Aufgabe 9, vorbereitet für die Öffnung in Aufgabe 10) – rein, ohne DOM:
 // der Weg der Fahrt der Öffnung von jedem Bett. Am Morgen der Öffnung steht der Sandsegler neben dem Bett, in dem das
 // Kind eingeschlafen ist, in jeder Welt mit Bett vor der Wüste (`BEDS`, `bedsBefore('sand')`: Lichtung, Schneebett,
-// Grottenbett, Kachelofen-Bett, Wolkenbett und Waldbett; `seatAt`, dieselbe Regel wie der Traktor, `seatBeside` in
-// mitwachsen-bedside.ts). Vom Wolkenbett kann er nicht los (über die Treppe der Wolkenwelt fährt kein Rad): Dort fliegt
+// Grottenbett, Kachelofen-Bett, Wolkenbett und Waldbett; `seatAt`: gleich neben dem Bett, höchstens 3 Felder, sonst die
+// Regel des Traktors, `seatBeside` in mitwachsen-bedside.ts). Vom Wolkenbett kann er nicht los (über die Treppe der Wolkenwelt fährt kein Rad): Dort fliegt
 // Glitzi das Kind zum Fuß der Treppe, und der Segler wartet dort (`footSeat`, mitwachsen-foot.ts). Er fährt auf dem
 // Boden (`torRoad`: die Felder der Lichtung, des Gangs und der Wüste wie das Pendel, dazu die Welt des Betts und ihr
 // offenes Tor; über Wiese, Gleis und fremde Strecken nur, wo es sein muss) aus der Welt des Betts durch Gang und Tür
@@ -21,7 +21,7 @@ import { AROUND, SLOW_WIDTH, boxOf, rememberBend } from '../../../../lib/games/b
 import { speedFrom } from '../../../../lib/games/ramp';
 import { REGIONS, type GateId, type Point, type RegionId } from '../../../../data/games/mitwachsen';
 import { BESIDE } from '../../mitwachsen-bay';
-import { bedsBefore, footSeat as footSeatOn, seatBeside } from '../../mitwachsen-bedside';
+import { bedsBefore, cushionAt, footSeat as footSeatOn, seatBeside } from '../../mitwachsen-bedside';
 import { FLOWN, wheelsOut } from '../../mitwachsen-foot';
 import { PLATE_ROW } from '../../mitwachsen-plate';
 import { key } from '../../mitwachsen-ride-kit';
@@ -88,14 +88,64 @@ export function torRoad(world: World, bett: RegionId): Road {
   return road;
 }
 
+/** So nah am Bett (Felder, Schachbrett) sucht er seinen Platz für den Morgen zuerst: Die Szene liegt gleich daneben */
+export const NEAR_BED = 3;
+/** So weit (Schachbrett) um seinen Platz liegt keine Plattform im Kreis der Portale */
+const PORTAL_GAP = 2;
+
+const near = new WeakMap<World, Map<RegionId, Point | null>>();
+
 /**
- * Sein Platz am Bett der Gegend `bett` (`seatBeside` in mitwachsen-bedside.ts, wie der Traktor): das freie Feld am
- * nächsten bei `SEAT` neben dem Bett, höchstens `SEAT_REACH` vom Bett in derselben Gegend, mit Platz 3 × 3, wo er fährt
- * (`torRoad`), nie auf Glitzis Kissen, einem Platz zum Aufwachen oder dem Bett. Am Wolkenbett der Platz am Fuß der
- * Treppe (`footSeat`). Null ohne Platz
+ * Sein Platz am Bett der Gegend `bett` für den Morgen der Öffnung (je Welt und Bett einmal): Der Hügel, die Erdmännchen
+ * und der Segler sollen gleich neben genau diesem Bett stehen (Entwurf „Wie kommen wir hin? Das Öffnen“, kein langer Weg
+ * am Morgen). Darum eine eigene Wahl, nicht die des Traktors (`seatBeside` bleibt, wie sie ist: sonst rückte der Traktor
+ * der Wald-Welt): ein Platz 3 × 3, wo er fährt (`torRoad`), höchstens `NEAR_BED` vom Bett, ganz auf der Höhe des
+ * Betts (keine Stufe), ohne Platz zum Aufwachen, Bett oder Glitzis Kissen darin, kein Gleis, keine fremde Strecke, keine
+ * Plattform der Portale bis `PORTAL_GAP` daneben; am liebsten vor dem Bett zur Kamera hin (Süden), dann der nächste. Die
+ * Wiese am Bett ist dabei erlaubt (anders als beim Traktor): Sie reicht an jedem Bett 6 Felder weit, sonst stünde er nie
+ * näher als 6 bis 7 Felder, und er steht dort nur einen Morgen lang. Gibt es keinen, die Regel des Traktors
+ * (`seatBeside`, bis 7 Felder). Am Wolkenbett der Platz am Fuß der Treppe (`footSeat`). Null ohne Platz
  */
-export const seatAt = (world: World, bett: RegionId): Point | null =>
-  seatBeside(world, bett, BEDS, (b) => torRoad(world, b));
+export function seatAt(world: World, bett: RegionId): Point | null {
+  if (!BEDS.includes(bett) || !world.homes[bett]) return null;
+  if (bett === FLOWN) return footSeat(world);
+  let all = near.get(world);
+  if (!all) near.set(world, (all = new Map<RegionId, Point | null>()));
+  if (!all.has(bett)) all.set(bett, nearBed(world, bett));
+  return all.get(bett) ?? seatBeside(world, bett, BEDS, (b) => torRoad(world, b));
+}
+
+/** Der Platz gleich am Bett (`seatAt`), null, wenn es dort keinen gibt */
+function nearBed(world: World, bett: RegionId): Point | null {
+  const road = torRoad(world, bett);
+  const { bed, wake } = world.homes[bett];
+  const level = world.cell(...bed).h;
+  const cushion = cushionAt(world, bett);
+  const busy = new Set([bed, ...wake, ...(cushion ? [cushion] : [])].map((p) => key(...p)));
+  const clear = (p: Point) => {
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const [x, y] = [p[0] + dx, p[1] + dy];
+        if (busy.has(key(x, y)) || !road.ok(x, y) || road.h(x, y) !== level || world.realm(x, y) !== bett) return false;
+        const c = world.cell(x, y);
+        if (c.rail || c.ride || c.lane) return false;
+      }
+    for (let dy = -PORTAL_GAP; dy <= PORTAL_GAP; dy++)
+      for (let dx = -PORTAL_GAP; dx <= PORTAL_GAP; dx++) {
+        const c = world.cell(p[0] + dx, p[1] + dy);
+        if (c.portal || c.deco === 'portal' || c.deco === 'portalrim') return false;
+      }
+    return true;
+  };
+  const out: Point[] = [];
+  for (let dy = -NEAR_BED; dy <= NEAR_BED; dy++)
+    for (let dx = -NEAR_BED; dx <= NEAR_BED; dx++) {
+      const p: Point = [bed[0] + dx, bed[1] + dy];
+      if (Math.max(Math.abs(dx), Math.abs(dy)) >= 2 && clear(p)) out.push(p);
+    }
+  const rank = (p: Point) => (p[1] > bed[1] ? 0 : 100) + Math.hypot(p[0] - bed[0], p[1] - bed[1]);
+  return out.sort((a, b) => rank(a) - rank(b) || a[0] - b[0] || a[1] - b[1])[0] ?? null;
+}
 
 /** Sein Platz am Fuß der Treppe (Sonderfall Wolkenbett, `footSeat` in mitwachsen-bedside.ts). Null ohne Platz */
 export const footSeat = (world: World): Point | null => footSeatOn(world, (b) => torRoad(world, b));

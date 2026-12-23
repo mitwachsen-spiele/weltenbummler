@@ -13,7 +13,8 @@
 // einmal ein Pfiff G4 → C5, am Tor je Erdmännchen ein Ploppen C4, E4, G4, je Guss ein leises Plätschern, offen die
 // Melodie der Tor-Geschichte, das Kamel brummt einmal G3; sonst still. Was dem Sandtor fehlt (`lacks`, „Noch nicht“ an
 // der Torplatte): die erste noch nicht getroffene Art (alle erreichten Welten samt Wald), sonst der Umriss eines
-// Erdmännchens. Kein Rot, Gold nur an Kanne und Mulde.
+// Erdmännchens. Kein Rot, Gold nur an Kanne und Mulde. Wo Mulde, Kamel und Sandlöcher liegen:
+// mitwachsen-erdmaennchen-platz.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“, Öffnung)
 
 import { bendFor, pointAt } from '../../../../lib/games/bend';
@@ -49,9 +50,9 @@ import type { Scored } from '../../sfx';
 import { ERD, GATE, KAMEL_TROT, MORNING, morningAt } from './mitwachsen-erdmaennchen';
 import { sandField } from './mitwachsen-sand-rutsche';
 import { POPS, POUR_FROM, POUR_GAP, phaseOf } from './mitwachsen-sand-ritual';
-import { SEGLER, gateAt } from './mitwachsen-segler';
+import { SEGLER } from './mitwachsen-segler';
 import { segler, torOn } from './mitwachsen-segler-fahrt';
-import { holdOf } from './mitwachsen-segler-tor';
+import { ritualCells } from './mitwachsen-erdmaennchen-platz';
 
 /** So viele Takte (1 s) nach dem Einschlafen senkt sich die Sandrose, in `ROSE_TICKS` Takten (2 s) auf die Decke */
 export const ROSE_WAIT = 10;
@@ -70,12 +71,11 @@ const OUT: readonly Point[] = [
 ];
 /** So viele Takte ploppt eines heraus (vom Sand bis ganz oben) */
 const POP_RISE = 4;
-/** Lage der trockenen Mulde vor dem linken Pfeiler (Reihe, quer; 0 ist die Tür, negativ zur Lichtung) */
-const MULDE: Point = [-0.35, -3.3];
-/** Hier steht das Kamel und schaut in die Mulde */
-const CAMEL: Point = [-1.5, -3.3];
-/** Die Sandlöcher liegen auf dem Weg vom Segler zum Kamel, so weit (Anteil) */
-const HOLES = [0.35, 0.55, 0.75] as const;
+/** Die Kanne gießt von so weit vor der Mulde (Felder, zum Segler hin) und so hoch über ihr: ein kurzer Bogen */
+const CAN_GAP = 1.1;
+const CAN_UP = 1.0;
+/** So viele Takte schwebt die Kanne vom Segler zur Mulde, bevor das Kind gießen kann */
+const CAN_FLY = 4;
 /** So viele Takte springt ein Erdmännchen vom Segler zu seinem Loch, und offen zurück */
 const JUMP = 5;
 /** So viele Felder hinter dem Segler trottet das Kamel auf der Fahrt hinein */
@@ -234,24 +234,13 @@ function morningBodies(state: State, world: World, at: RideAt, h: H): RideBody[]
   return out;
 }
 
-/** Wo der Segler auf der Fahrt der Öffnung vor dem Sandtor hält (Feld des Halts), mit Strecke */
-function holdSpot(state: State, world: World): { r: RideRoute; at: Point; hold: number } | undefined {
-  const r = segler.route(world, state);
-  const hold = r && holdOf(r);
-  if (!r || hold === undefined) return undefined;
-  return { r, at: r.path[Math.round(hold)] as Point, hold };
-}
-
 /** Lagen am Sandtor in Feldern der Welt: Mulde, Kamel, die drei Löcher; undefined ohne Tor oder Halt */
 function ritualSpots(state: State, world: World) {
-  const g = world.gates.get(GATE);
-  const hs = holdSpot(state, world);
-  if (!g || !hs) return undefined;
-  const mulde = gateAt(g, ...MULDE);
-  const camel = gateAt(g, ...CAMEL);
-  const holes = HOLES.map((k) => lerp(hs.at, camel, k));
-  const face: Dir = dirTo(g.out[0], g.out[1]); // zum Tor hin
-  return { g, mulde, camel, holes, face, ...hs };
+  const r = segler.route(world, state);
+  const c = r && ritualCells(world, r);
+  if (!c) return undefined;
+  const face: Dir = dirTo(c.mulde[0] - c.camel[0], c.mulde[1] - c.camel[1]); // zur Mulde hin
+  return { ...c, face };
 }
 
 type Spots = NonNullable<ReturnType<typeof ritualSpots>>;
@@ -284,13 +273,23 @@ function erdAtHole(i: number, p: Phase, t0: number, s: Spots, at: RideAt, h: H):
   return body(`sand:erd:${i}`, `sand:erd:up:${i}`, spot, z, dir, ERD_MODELS.up[i]!, { foot: 0 });
 }
 
-/** Die Kanne über dem Segler, zur Mulde hin, und je Guss ein Bogen aus Tropfen von der Tülle in die Mulde */
-function canBodies(p: Phase, s: Spots, at: RideAt, h: H): RideBody[] {
+/**
+ * Die Kanne: Das Kind nimmt sie vom Segler, sie schwebt in `CAN_FLY` Takten zur Mulde und gießt von `CAN_GAP` Feldern
+ * vor ihr (so fliegt das Wasser nur einen kurzen Bogen, nicht quer über die Front des Tors); je Guss ein Bogen aus
+ * Tropfen von der Tülle in die Mulde. Bei reduzierter Bewegung ist sie gleich dort
+ */
+function canBodies(p: Phase, t0: number, s: Spots, at: RideAt, h: H): RideBody[] {
   const { mulde, at: hold } = s;
   const toward = Math.atan2(mulde[1] - hold[1], mulde[0] - hold[0]);
   const [cos, sin] = [Math.cos(toward), Math.sin(toward)];
-  const can: Point = [hold[0] + cos * 0.45, hold[1] + sin * 0.45];
-  const cz = h(...hold) + 1.05;
+  const gap = Math.min(CAN_GAP, Math.hypot(mulde[0] - hold[0], mulde[1] - hold[1]));
+  const near: Point = [mulde[0] - cos * gap, mulde[1] - sin * gap];
+  const from: Point = [hold[0] + cos * 0.45, hold[1] + sin * 0.45];
+  const q = at.reduced ? 1 : ease(Math.max(0, Math.min(1, (t0 - (POUR_FROM - CAN_FLY)) / CAN_FLY)));
+  const can = lerp(from, near, q);
+  const nearZ = h(...mulde) + CAN_UP;
+  const fromZ = h(...hold) + 1.05;
+  const cz = fromZ + (nearZ - fromZ) * q + 0.5 * 4 * q * (1 - q);
   const out = [body('sand:kanne', 'sand:kanne', can, cz, dirTo(cos, sin), CAN, { foot: 0, yaw: toward })];
   const since = p.n > 0 && p.t !== undefined ? p.t + at.frac : Infinity;
   if (since >= POUR_GAP + 6 || at.reduced) return out;
@@ -299,7 +298,7 @@ function canBodies(p: Phase, s: Spots, at: RideAt, h: H): RideBody[] {
   for (let k = 0; k < 5; k++) {
     const q = since / (POUR_GAP + 2) - k * 0.14;
     if (q < 0 || q > 1) continue;
-    const z = cz + 0.15 + (mz - cz - 0.15) * q + 0.9 * 4 * q * (1 - q);
+    const z = cz + 0.15 + (mz - cz - 0.15) * q + 0.4 * 4 * q * (1 - q);
     out.push(body(`sand:tropfen:${k}`, 'sand:tropfen', lerp(spout, mulde, q), z, 's', WATER, { foot: 0 }));
   }
   return out;
@@ -323,7 +322,7 @@ function ritualBodies(state: State, world: World, at: RideAt, h: H): RideBody[] 
   if (p.open !== undefined || (p.n === 0 && t0 < POUR_FROM - 4)) return out;
   // die goldene Mulde: hier kann das Kind etwas tun
   out.push(body('sand:mulde', 'sand:mulde:gold', s.mulde, h(...s.mulde) + 0.02, 's', RING, { foot: 0 }));
-  return [...out, ...canBodies(p, s, at, h)];
+  return [...out, ...canBodies(p, t0, s, at, h)];
 }
 
 /** Ein Punkt auf der Fahrt `r` beim Fortschritt `p` (Feld der Strecke, gebrochen), mit Kurs; undefined ohne Bogen */

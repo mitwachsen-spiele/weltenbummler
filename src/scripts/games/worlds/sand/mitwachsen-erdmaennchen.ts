@@ -15,7 +15,7 @@
 // `dawn`). Schläft das Kind wieder ein, bevor es losfuhr, wartet der Segler morgens am neuen Bett. Sie sind keine Tiere
 // der Leiste. Nach der Fahrt hinein liegt das Kamel aus der Tor-Geschichte am Wasserloch der Oase und brummt einmal
 // (`hum`, `kamel` im Spielstand). Ist das Tor offen und das Kind sitzt nicht im Segler (nach dem Laden mitten in der
-// Fahrt hinein), sind sie `offen`.
+// Fahrt hinein), sind sie `offen`, das Kamel liegt schon am Wasserloch, der Segler steht an seinem Halt in der Oase.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“, Öffnung)
 
 import { animalId, keyInPlay, type RegionId } from '../../../../data/games/mitwachsen';
@@ -23,6 +23,7 @@ import { OPENING, allMet } from '../../mitwachsen-guide';
 import type { HeraldEvents as Events, HeraldRules, Heralded } from '../../mitwachsen-herald';
 import { ERD_GATE, erdBett, erdOf, withErd, withErdBett, type Erd } from '../../mitwachsen-erdmaennchen-save';
 import { FLOWN } from '../../mitwachsen-foot';
+import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import { SEGLER } from './mitwachsen-segler';
 import { BEDS, seatAt } from './mitwachsen-segler-tor';
@@ -59,10 +60,13 @@ type Morning = Pick<Heralded, 'packs' | 'openGates' | 'sleeping'> & {
 /**
  * Wann der Morgen der Öffnung begann (Takt), solange das Ereignis gilt und das Kind wach ist: beim Aufwachen
  * (`wokeAt`); am Wolkenbett, sobald Glitzi es am Fuß der Treppe absetzt (Aussteigen aus Glitzis Sattel). Undefined: kein
- * Morgen (nicht fällig, schlafend, seit dem Abend schlafend, am Wolkenbett noch nicht gelandet)
+ * Morgen (nicht fällig, schlafend, seit dem Abend schlafend, am Wolkenbett noch nicht gelandet). Steigt das Kind ein,
+ * ist der Morgen vorbei, auch mitten im Buddeln (es läuft in unter 2 s hin): Der Segler steht dann frei, Hügel und
+ * Erdmännchen am Platz sind weg, sie sitzen zur Seite gerückt im Segler (`erdSeatOf`), und es pfeift keiner mehr
  */
 export function morningAt(s: Morning): number | undefined {
-  if (s.sleeping || !torOn(s) || erdOf(s.packs)?.schlaeft || s.openGates.includes(GATE)) return undefined;
+  if (s.sleeping || s.ride?.id === SEGLER || !torOn(s) || erdOf(s.packs)?.schlaeft || s.openGates.includes(GATE))
+    return undefined;
   if (erdBett(s.packs) !== FLOWN) return s.wokeAt;
   return s.alighted?.id === 'wolken' ? s.alighted.at : undefined;
 }
@@ -86,22 +90,27 @@ export function buriedAt(s: Morning & { tick: number }, frac = 0): number {
  * pfeifen, wo das Kind sie sieht, am Abend einschlafen, nach dem Laden mit offenem Tor `offen`; danach das Kamel am
  * Wasserloch. Solange das Ritual läuft, regelt es sie (mitwachsen-sand-ritual.ts)
  */
-export function erdStep(s: Heralded, world: World, _cmd: 'move' | 'action' | 'tick', events: Events) {
+export function erdStep(s: Heralded, world: World, cmd: 'move' | 'action' | 'tick', events: Events) {
   if (s.heave?.gate === GATE || !keyInPlay(GATE, s.openGates)) return;
   if (events.some((e) => e.type === 'sleep')) return sleepIn(s, world, events);
   const saved = erdOf(s.packs);
   if (!saved) return;
   if (saved.stage === 'offen') return kamelStep(s, world, saved, events);
   if (s.openGates.includes(GATE)) {
-    // das Tor ist offen, das Kind sitzt nicht (mehr) im Segler: geladen mitten in der Fahrt hinein
-    if (s.ride?.id !== SEGLER) s.packs = withErd(s.packs, { stage: 'offen' });
+    // das Tor ist offen, das Kind sitzt nicht (mehr) im Segler: geladen mitten in der Fahrt hinein. Wie nach der
+    // Ankunft (`segler.landed`): Das Kamel liegt schon still am Wasserloch, der Segler steht an seinem Halt in der Oase
+    if (s.ride?.id !== SEGLER) {
+      s.packs = withErd(s.packs, { stage: 'offen', kamel: 'liegt' });
+      const d = s as Heralded & Pick<State, 'docked'>; // `step` gibt den ganzen Zustand
+      d.docked = { ...d.docked, [SEGLER]: 'home' };
+    }
     return;
   }
   if (s.sleeping) return; // nachts nur die Sandrose auf der Decke (Bild)
   const bett = erdBett(s.packs);
   const seat = bett && seatAt(world, bett);
   if (!bett || !seat) return;
-  if (!saved.schlaeft && whistles(s, world, seat))
+  if (cmd === 'tick' && !saved.schlaeft && whistles(s, world, seat))
     events.push({ type: 'herald', what: 'call', id: ERD, x: seat[0], y: seat[1] }); // morgens: ein sanfter Pfiff
   evening(s, saved, seat, events);
 }
