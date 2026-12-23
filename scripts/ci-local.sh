@@ -5,7 +5,7 @@
 # Speicherlimit. Das echte Spiel rendert dort per Software-WebGL; feste Wartezeiten, die auf 18 Kernen reichen, reißen
 # erst hier. Strenger als die Pipeline: kein Wiederholen fehlgeschlagener Browser-Tests.
 # Teile wie die Jobs der Pipeline: static (Format, Lint, Architektur, Typen), build (Build, verify; einmal, sein dist/
-# bekommen die Browser-Teile), test:deep:1 bis :20 (deep), test:cov:1 bis :9 (coverage), test:cov:merge (coverage-merge,
+# bekommen die Browser-Teile), test:deep:1 bis :23 (deep), test:cov:1 bis :11 (coverage), test:cov:merge (coverage-merge,
 # mit den Blobs aller Teile), e2e-site, e2e-game-1/2 und e2e-3d-1 bis -3 (Browser-Jobs). Vorher wird geprüft, dass
 # die Pipeline und dieses Skript jedes Projekt aus playwright.config.ts aufrufen und dieselben Teile haben (Matrix der
 # Jobs in deploy.yml, Skripte test:deep:N und test:cov:N in package.json).
@@ -51,9 +51,11 @@ PARALLEL_MAX=5
 # des Traktors über 100 Seeds in drei Dateien und zwei eigenen Teilen; seit 14.12.2026 vierzehn: das Gleis auf dem
 # Bogen über 900 Seeds in drei Dateien und drei eigenen Teilen; seit 19.12.2026 achtzehn: der alte Teil 11 von Eis bis
 # zum Begleiter der Wolkenwelt in fünf, an den Ordnern hoehle, lava, wald und vor wald/mitwachsen-wald*; seit
-# 23.12.2026 zwanzig: Lava und Wüste (mit der Dattelbahn über 8 min) in drei, am Ordner sand und vor sand-weg;
+# 23.12.2026 zwanzig: Lava und Wüste (mit der Dattelbahn über 8 min) in drei, am Ordner sand und vor sand-weg; dann
+# dreiundzwanzig: Teil 1 (mit dem Sandsegler über 8 min) in vier, vor dem Guard des Seglers (mitwachsen-bogen-guard-segler),
+# vor mitwachsen-bogen-guard.test und vor mitwachsen-segler-traktor (drei Dateien);
 # zusammenhängende Stücke der nach Pfad sortierten Dateien, `ByFolder` in vitest.config.ts), jeder mit dieser Grenze; in
-# der Pipeline zwanzig Jobs (Matrix `part` im Job deep). Alle Seeds bleiben
+# der Pipeline dreiundzwanzig Jobs (Matrix `part` im Job deep). Alle Seeds bleiben
 DEEP_MAX=220
 # Die anderen Fristen warnen nur: test:cov:N 190 s (deploy.yml, Job coverage: 9 min ≈ 190 s × 2,5 + 1 min), sonst nach
 # der Regel in deploy.yml zurückgerechnet aus der Frist des Jobs: (Frist − Einrichten) / 2,5 mit Einrichten 1 min (npm ci)

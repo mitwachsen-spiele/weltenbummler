@@ -312,11 +312,13 @@ export const rideFrames = (
 /**
  * Ein Bild der Fahrt wie auf einem Tablet (`smoothFrames`): Lage des Körpers, Phase der Fahrt, Fortschritt der Regeln;
  * `swap`: die Welt wurde seit dem ersten Bild neu gebaut (ein Welt-Paket eingebaut, #210 J1); `stay`: eine Schleife mit
- * Halten steht an einem Halt unterwegs (`Ride.stay`, #217 Aufgabe 7)
+ * Halten steht an einem Halt unterwegs (`Ride.stay`, #217 Aufgabe 7); `key`: Schlüssel seines Modells (Aussehen und
+ * Mitfahrer, #217 Aufgabe 9)
  */
 export type SmoothFrame = {
   x: number;
   y: number;
+  key: string;
   phase: string | null;
   pos: number | null;
   swap: boolean;
@@ -336,7 +338,7 @@ export const smoothFrames = (page: Page, id: string, max: number, stays = Infini
     async (node, [body, count, tick, halts]) => {
       const el = node as unknown as Clocked & {
         state: { ride?: { phase: string; pos: number; stay?: unknown } };
-        rides: readonly { id: string; x: number; y: number }[];
+        rides: readonly { id: string; key: string; x: number; y: number }[];
         world: unknown;
       };
       const clock = (window as unknown as { __MW_TEST: TestClock }).__MW_TEST;
@@ -364,6 +366,7 @@ export const smoothFrames = (page: Page, id: string, max: number, stays = Infini
           out.push({
             x: b.x,
             y: b.y,
+            key: b.key,
             phase: ride?.phase ?? null,
             pos: ride?.pos ?? null,
             swap: el.world !== world,

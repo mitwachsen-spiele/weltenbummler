@@ -43,7 +43,8 @@ export type RideId =
   | 'seilzug' // Seilzug der Wald-Welt (#161 Aufgabe B3): ein Korb am Seil am Stamm hinauf auf die flache Krone und zurück
   | 'baumrutsche' // Baumrutsche der Wald-Welt (#168 Aufgabe C4): nur bergab vom Rand der Krone auf den Boden
   | 'duenenrutsche' // Dünenrutsche der Wüstenwelt (#217 Aufgabe 6): nur bergab vom Gipfel der großen Düne in den Sand
-  | 'dattelbahn'; // Dattelbahn, die Rundfahrt der Wüstenwelt (#217 Aufgabe 8): eine Schleife mit drei Halten auf dem Bohlengleis
+  | 'dattelbahn' // Dattelbahn, die Rundfahrt der Wüstenwelt (#217 Aufgabe 8): eine Schleife mit drei Halten auf dem Bohlengleis
+  | 'segler'; // Sandsegler, das Pendel der Wüstenwelt zur Lichtung (#217 Aufgabe 9)
 
 /**
  * Vorladen am Halt (`RIDE_PRELOAD`, Konzept „Reisewege“): Steht die Figur höchstens so viele Felder (Schachbrett) vor
@@ -55,9 +56,9 @@ export const RIDE_PRELOAD = 6;
  * Zeichen auf dem Wimpel nach der Festfahrt (Schlitten: Schneeflocke; Zug: Kristall, kommt mit der Laternenfahrt;
  * Glitzi: Stern, seine Festfahrt kommt mit Lieferung 6 der Wolkenwelt; Glutballon: Glut, drei runde Kugeln wie ein
  * Häufchen Glut, ohne Zungen, seine Festfahrt kommt mit Aufgabe 10 der Lava-Welt; Traktor: Blatt, er trägt es von Anfang an
- * auf der Kabine, #147 Aufgabe 7)
+ * auf der Kabine, #147 Aufgabe 7; Sandsegler: Pyramide, von Anfang an am Mast, #217 Aufgabe 9)
  */
-export type Pennant = 'flocke' | 'kristall' | 'stern' | 'glut' | 'blatt';
+export type Pennant = 'flocke' | 'kristall' | 'stern' | 'glut' | 'blatt' | 'pyramide';
 
 /** Was jedes Fahrzeug hat */
 type RideBase = {
@@ -495,6 +496,27 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     signal: [392, 523.25, 659.25],
     color: '#2f9bb0',
     loop: true,
+    always: true,
+    perch: true,
+  },
+  // Sandsegler, das Pendel der Wüstenwelt zur Lichtung (#217 Aufgabe 9, Plan docs/games/wuestenwelt.md, Entwurf „Das
+  // Fahrzeug: der Sandsegler“): ein flacher Holzwagen auf drei dicken, runden Ballonrädern mit großem Segel, orange und
+  // cremeweiß gestreift, ein Glöckchen am Mast, ein Wimpel mit Pyramide; Glitzi sitzt vorn am Mast im Ausguck-Korb
+  // (`perch`). Vom ersten Besuch an da (`always`), sobald das Sandtor offen ist; pendelt auf dem Boden (nicht `air`)
+  // zwischen seinem Halt in der Oase am Zeltbett und dem Halt am Portalstein der Wüste auf der Lichtung: durch Gang und
+  // Sandsteinbogen neben der Torplatte vorbei. Wie der Traktor: `pace` 0,8 wie Schlitten und Zug, gemessen längs des
+  // Bogens (`RideRoute.seen`), sanft an- und abfahren, dabei gleichmäßig in den Halt bremsen wie der Zug
+  // (`RideRoute.even`); keine feste Dauer (`ticks` 20 bis 600 halten nur Ausreißer). Signal: ein Wind-„Huii“ E4 → A4 beim
+  // Anfahren, das Glöckchen C5 einmal beim Ankommen (je Fahrt ein Glöckchen, nie im Takt)
+  {
+    id: 'segler',
+    gate: 'sand',
+    ticks: [20, 600],
+    pace: 0.8,
+    signal: [329.63, 440, 523.25],
+    color: '#e07b39',
+    pennant: 'pyramide',
+    out: 'bereit',
     always: true,
     perch: true,
   },

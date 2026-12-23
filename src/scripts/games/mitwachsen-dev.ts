@@ -48,7 +48,9 @@
 // Treppe, Glitzi fliegt hin); mit `&abend=1` kam er schlafend (der Traktor schläft mit). Die Wüstenwelt (`sand`,
 // hinter `SAND_LIVE`, #217, aus bis Aufgabe 14): schaltet ihren Schalter an (`livesIn`, `tryLive`), holt ihr Paket und
 // speichert nichts; bis Aufgabe 2 hat sie keine Welt und kein Bett: Hinter dem Sandtor liegt ihr Platz (ohne Paket-Welt
-// eine Klippe), die Figur wacht im Bett der Lichtung auf, das Sandtor bleibt zu. Mit `&probe=sturm` zeichnet ihr Paket
+// eine Klippe), die Figur wacht im Bett der Lichtung auf, das Sandtor bleibt zu (seit Aufgabe 2 wacht sie im Zeltbett der
+// Oase auf); mit `&tor=1` (#217 Aufgabe 9) ist es offen (`devGates`), und die Fahr-Engine kommt mit: Der Sandsegler
+// pendelt zwischen Oase und Lichtung. Mit `&probe=sturm` zeichnet ihr Paket
 // die Bildraten-Probe der Sturmglocke vor der Figur (worlds/sand/mitwachsen-sand-probe.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
@@ -217,14 +219,15 @@ export function glimpse(search: string, ids: readonly PackId[]): Glimpse {
  * Pakete, die ein vorgespielter Bote braucht: Glitzi kommt erst nach Eis-Welt und Höhlenwelt und fliegt mit der
  * Fahr-Engine; Pünktchen erst nach der Wolkenwelt (der Glutballon fliegt mit der Fahr-Engine zum Vorfeld); der alte
  * Specht erst nach der Lava-Welt (der Traktor fährt mit der Fahr-Engine durch die anderen Welten, #147 Aufgabe 9); die
- * Wald-Welt mit `&tor=1`: Das Tor im Spechtbaum ist offen, der Traktor fährt mit der Fahr-Engine (#147 Aufgabe 7)
+ * Wald-Welt mit `&tor=1`: Das Tor im Spechtbaum ist offen, der Traktor fährt mit der Fahr-Engine (#147 Aufgabe 7);
+ * ebenso die Wüste mit `&tor=1`: Das Sandtor ist offen, der Sandsegler fährt mit der Fahr-Engine (#217 Aufgabe 9)
  */
 function heraldPacks(own: readonly PackId[], search: string): PackId[] {
   const q = new URLSearchParams(search);
   return [
     ...(dragonIn(own, q) ? (['eis', 'hoehle', 'fahrt'] as const) : []),
     ...(salamanderIn(own, q) ? (['eis', 'hoehle', 'wolken', 'fahrt'] as const) : []),
-    ...(own.includes('wald') && q.get(DEV_OPEN) === '1' ? (['fahrt'] as const) : []),
+    ...((own.includes('wald') || own.includes('sand')) && q.get(DEV_OPEN) === '1' ? (['fahrt'] as const) : []),
     ...(spechtIn(own, q) ? (['eis', 'hoehle', 'wolken', 'lava', 'fahrt'] as const) : []),
   ];
 }
@@ -232,10 +235,11 @@ function heraldPacks(own: readonly PackId[], search: string): PackId[] {
 /**
  * Tore, die der Schalter nach dem Start offen hält, obwohl sie (noch) nicht aufgehen können (`opens: 'never'`, darum
  * filtert sie `initialState` aus dem Spielstand): mit der Wald-Welt und `&tor=1` das Tor im Spechtbaum, dann pendelt der
- * Traktor (#147 Aufgabe 7, bis zur Öffnung mit Aufgabe 9). Sonst keins
+ * Traktor (#147 Aufgabe 7, bis zur Öffnung mit Aufgabe 9); mit der Wüste und `&tor=1` das Sandtor, dann pendelt der
+ * Sandsegler (#217 Aufgabe 9, bis zur Öffnung mit Aufgabe 10). Sonst keins
  */
 export const devGates = (dev: readonly PackId[], search: string): GateId[] =>
-  dev.includes('wald') && new URLSearchParams(search).get(DEV_OPEN) === '1' ? ['wald'] : [];
+  new URLSearchParams(search).get(DEV_OPEN) === '1' ? (['wald', 'sand'] as const).filter((g) => dev.includes(g)) : [];
 
 /**
  * Was der Schalter dem Spielstand vorspielt (nur im Arbeitsspeicher, `sandbox`): mit der Grubenbahn Funkel an seinem

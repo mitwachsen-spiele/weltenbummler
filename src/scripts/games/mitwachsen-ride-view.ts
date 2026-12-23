@@ -46,8 +46,12 @@ export type RideBody = {
   pillion?: true;
 };
 
-/** Platz für einen Mitfahrer in einem Körper (`RideBody.spare`): Lage in dessen Maßen und Größe des Mitfahrers */
-export type Spare = { f: number; r: number; z: number; scale: number };
+/**
+ * Platz für einen Mitfahrer in einem Körper (`RideBody.spare`): Lage in dessen Maßen und Größe des Mitfahrers; `turn`:
+ * so viele Vierteldrehungen nach rechts schaut er im Körper (Glitzi im Ausguck-Korb des Sandseglers zeigt bei der
+ * Ankunft mit dem ganzen Körper zur Pyramide, #217 Aufgabe 9; ohne: nach vorn)
+ */
+export type Spare = { f: number; r: number; z: number; scale: number; turn?: number };
 
 /** Halbbreite des weichen Flecks unter einem Körper, gleich in 2D und 3D */
 export const RIDE_FOOT = 0.3;
@@ -160,7 +164,8 @@ export function withPillion(rides: readonly RideBody[]): readonly RideBody[] {
   const host = rides.find((r) => r.spare);
   const rest = rides.filter((r) => r !== rider);
   if (!host?.spare) return rest;
-  const key = `${host.key}+${rider.key}`;
+  const turn = quarter(host.spare.turn);
+  const key = `${host.key}+${rider.key}${turn ? `@${turn}` : ''}`;
   let parts = sat.get(key);
   if (!parts) {
     parts = [...host.parts, ...seated(rider.parts, host.spare)];
@@ -169,17 +174,34 @@ export function withPillion(rides: readonly RideBody[]): readonly RideBody[] {
   return rest.map((r) => (r === host ? { ...r, key, parts } : r));
 }
 
-/** Teile eines Mitfahrers an seinem Platz: um `scale` verkleinert, an (f, r, z) gerückt */
-const seated = (parts: readonly Part[], { f, r, z, scale: k }: Spare): Part[] =>
-  parts.map(([pf, pr, pz, l, w, h, ...rest]): Part => [
-    f + pf * k,
-    r + pr * k,
-    z + pz * k,
-    l * k,
-    w * k,
-    h * k,
-    ...rest,
-  ]);
+/** Vierteldrehungen in 0 … 3 (ganz) */
+const quarter = (turn: number | undefined) => (((Math.round(turn ?? 0) % 4) + 4) % 4) as 0 | 1 | 2 | 3;
+
+/** Welche Fläche nach einer Vierteldrehung nach rechts das Gesicht trägt (nach hinten gibt es keine: dann keine) */
+const FACE_TURN: Readonly<Record<'f' | 'r' | 'l', 'f' | 'r' | 'l' | undefined>> = { f: 'r', l: 'f', r: undefined };
+
+/** Ein Teil um eine Vierteldrehung nach rechts um die Mitte des Mitfahrers gedreht (vorn wird rechts) */
+const turned = ([f, r, z, l, w, h, color, top, face, ...rest]: Part): Part => [
+  -(r + w),
+  f,
+  z,
+  w,
+  l,
+  h,
+  color,
+  top,
+  face && FACE_TURN[face],
+  ...rest,
+];
+
+/** Teile eines Mitfahrers an seinem Platz: `turn` Vierteldrehungen nach rechts, um `scale` verkleinert, an (f, r, z) gerückt */
+const seated = (parts: readonly Part[], { f, r, z, scale: k, turn }: Spare): Part[] =>
+  parts.map((p) => {
+    let q = p;
+    for (let n = 0; n < quarter(turn); n++) q = turned(q);
+    const [pf, pr, pz, l, w, h, ...rest] = q;
+    return [f + pf * k, r + pr * k, z + pz * k, l * k, w * k, h * k, ...rest] as Part;
+  });
 
 /** Die Figur hüpft im Sitz (winkt): Der Körper mit ihr hüpft um `hop` Felder mit */
 export const withHop = (rides: readonly RideBody[], hop: number): readonly RideBody[] =>

@@ -16,7 +16,7 @@ import { budgetMs, calibrate } from './scripts/test-budget.ts';
 const CI = !!process.env.CI;
 const DEEP = process.env.MITWACHSEN_DEEP === '1';
 const coverage = process.argv.includes('--coverage');
-// Ein Teil des Laufs mit Abdeckung (`test:cov:1` bis `test:cov:9`): Die Schwellen gelten erst für die zusammengeführte
+// Ein Teil des Laufs mit Abdeckung (`test:cov:1` bis `test:cov:11`): Die Schwellen gelten erst für die zusammengeführte
 // Abdeckung (`test:cov:merge`), ein Teil allein deckt nur einen Teil ab
 const sharded = process.argv.some((a) => a.startsWith('--shard'));
 const calib = calibrate();
@@ -60,9 +60,23 @@ if (CI) console.log(`::notice title=Zeitbudget::Kalibrierung ${calib.toFixed(0)}
  * (Lava und Wüste) lag auf main schon bei 396 bis 478 s Jobdauer von 8 min und riss sie mit der Dattelbahn
  * (`sand/mitwachsen-dattelbahn`, `-seeds`: Tests 472 s auf dem Runner, davon `mitwachsen-sand-weg` 339 s und
  * `mitwachsen-sand-berg` 229 s am Stück). Er liegt nun in drei Teilen, geschnitten am Ordner `sand` und vor
- * `sand/mitwachsen-sand-weg`: Lava, Wüste ohne den Weg, der Weg (samt `mitwachsen-sand.test`, nach Pfad dahinter)
+ * `sand/mitwachsen-sand-weg`: Lava, Wüste ohne den Weg, der Weg (samt `mitwachsen-sand.test`, nach Pfad dahinter).
+ * Seit 23.12.2026 (#217 Aufgabe 9) einundzwanzig: Teil 1 lag auf main schon bei 414 s Jobdauer von 8 min und riss sie
+ * mit dem Sandsegler (Tests 481 s auf dem Runner, davon `mitwachsen-bogen-guard` 286 s und das neue
+ * `mitwachsen-segler-traktor` 291 s, beide über 100 Seeds im tiefen Lauf). Geschnitten vor `mitwachsen-segler-traktor`:
+ * Teil 1 wie auf main, der neue Teil 2 der Segler samt dem Rest des Kerns bis vor `mitwachsen-specht`. Dort brauchte
+ * die Datei am Stück auf einem Worker 433 s von 8 min; ihre Seeds liegen darum reihum in drei Dateien
+ * (`mitwachsen-segler-traktor-1` bis `-3`), die im Teil auf mehreren Workern laufen. Seit 23.12.2026 dreiundzwanzig:
+ * Danach riss Teil 1 erneut, weil `mitwachsen-bogen-guard` mit dem Sandsegler allein bis 453 s am Stück brauchte (auf
+ * main 310 s; die Wegsuche seiner sieben Strecken je Welt). Seine Fahrten prüft nun `mitwachsen-bogen-guard-segler`
+ * (Maschinerie geteilt in test-bogen-guard.ts) in einem eigenen Teil, geschnitten davor und vor
+ * `mitwachsen-bogen-guard.test`: Teil 1 bis vor den Guard, Teil 2 der Guard des Seglers, Teil 3 der Guard samt dem
+ * Rest des alten Teils 1
  */
 const DEEP_CUTS = [
+  'src/scripts/games/mitwachsen-bogen-guard-segler',
+  'src/scripts/games/mitwachsen-bogen-guard.test',
+  'src/scripts/games/mitwachsen-segler-traktor',
   'src/scripts/games/mitwachsen-specht',
   'src/scripts/games/mitwachsen-specht-strecke-3',
   'src/scripts/games/mitwachsen-wald',
@@ -95,15 +109,23 @@ const DEEP_CUTS = [
  * zusammen (bis 482 s der 9 min auf dem Runner). Neu geschnitten nach den Laufzeiten der Dateien auf dem Runner (drei
  * Worker, ohne Cache die größte Datei zuerst; Ziel: jeder Teil unter 70 % seiner 9 min). Die langen Dateien bestimmen
  * ihren Teil: `wald/mitwachsen-traktor` (bis 258 s) beginnt Teil 7, `wolken/mitwachsen-flight` (bis 188 s) Teil 8,
- * `wolken/mitwachsen-wolken` (bis 200 s) läuft allein in Teil 9. Die Zahl der Teile ist `COV_CUTS.length + 1`, so viele
+ * `wolken/mitwachsen-wolken` (bis 200 s) läuft allein in Teil 9. Seit 23.12.2026 (#217 Aufgabe 9) zehn: Teil 6 (Lava
+ * ab `lava-abnahme`, Wüste, Wald bis vor den Traktor) lag auf main bei 322 s und riss mit `sand/mitwachsen-segler` (307 s
+ * auf dem Runner neben `sand/mitwachsen-sand-berg` mit 440 s) seine 9 min; geschnitten vor `sand/mitwachsen-segler`: der
+ * Segler beginnt Teil 7 samt dem Wald bis vor den Traktor. Seit 23.12.2026 (#217 Aufgabe 9) elf: Teil 2 (Kern ab
+ * `mitwachsen-ride-height`, auf main 299 s) riss mit `mitwachsen-segler-traktor` seine 9 min; geschnitten vor
+ * `mitwachsen-segler-traktor` (jetzt drei Dateien, reihum): Teil 3 beginnt mit dem Segler samt Spechtstrecke,
+ * Zustand und `mitwachsen-tor-dauer`. Die Zahl der Teile ist `COV_CUTS.length + 1`, so viele
  * Skripte `test:cov:N` braucht package.json; eine andere Zahl bricht ab (`CovShards`), statt still nach Hash zu teilen
  */
 const COV_CUTS = [
   'src/scripts/games/mitwachsen-ride-height',
+  'src/scripts/games/mitwachsen-segler-traktor',
   'src/scripts/games/mitwachsen-tracks',
   'src/scripts/games/worlds/bahn/mitwachsen-rail-look',
   'src/scripts/games/worlds/eis/mitwachsen-valley',
   'src/scripts/games/worlds/lava/mitwachsen-lava-abnahme',
+  'src/scripts/games/worlds/sand/mitwachsen-segler',
   'src/scripts/games/worlds/wald/mitwachsen-traktor.test',
   'src/scripts/games/worlds/wolken/mitwachsen-flight',
   'src/scripts/games/worlds/wolken/mitwachsen-wolken.test',
@@ -117,7 +139,7 @@ function cutShard(files: TestSpecification[], root: string, cuts: readonly strin
 }
 
 /**
- * Teile des Laufs mit Abdeckung (`--shard=k/9`): geschnitten an `COV_CUTS` statt nach Hash, damit die Teile planbar
+ * Teile des Laufs mit Abdeckung (`--shard=k/11`): geschnitten an `COV_CUTS` statt nach Hash, damit die Teile planbar
  * bleiben; innerhalb eines Teils die übliche Reihenfolge (lange Dateien zuerst). Eine andere Teilung bricht ab: Bis
  * 20.12.2026 fiel sie still auf die Verteilung nach Hash zurück, weil `COV_CUTS` elf Teile ergab, package.json aber
  * sieben aufrief
@@ -139,13 +161,13 @@ class ByFolder extends BaseSequencer {
     return Promise.resolve([...files].sort((a, b) => a.moduleId.localeCompare(b.moduleId)));
   }
   /**
-   * Teile des tiefen Laufs (`--shard=k/20`, `test:deep:1` bis `test:deep:20`): zusammenhängende Stücke der nach Pfad
+   * Teile des tiefen Laufs (`--shard=k/23`, `test:deep:1` bis `test:deep:23`): zusammenhängende Stücke der nach Pfad
    * sortierten Dateien statt der Verteilung nach Hash, damit die Dateien einer Welt im selben Teil bleiben und sich ihre
    * Welten teilen. Geschnitten an `DEEP_CUTS` (Ordnergrenzen): seit 28.11.2026 zwei Teile (Teil 1 130 s, Teil 2 159 s
    * mit einem Worker), seit 29.11.2026 (#25) drei, weil Teil 2 in gates:ci 223 s von 220 s brauchte: die Wolkenwelt
    * bekommt ihren eigenen Teil; seit 30.11.2026 (#52) vier, weil die Wolkenwelt in gates:ci 214 s von 220 s brauchte (über
    * 85 %): sie liegt in zwei Teilen; seit #68 mit dem Sonnenregen (#28) im vierten statt im dritten Teil; seit
-   * 01.12.2026 (#90) sechs, seit 11.12.2026 (#147) acht, seit 13.12.2026 zehn, seit 14.12.2026 vierzehn, seit 19.12.2026 achtzehn, seit 23.12.2026 zwanzig, siehe `DEEP_CUTS`. Reißt ein Teil in gates:ci seine Grenze, einen Schnitt verschieben oder
+   * 01.12.2026 (#90) sechs, seit 11.12.2026 (#147) acht, seit 13.12.2026 zehn, seit 14.12.2026 vierzehn, seit 19.12.2026 achtzehn, seit 23.12.2026 zwanzig, dann dreiundzwanzig, siehe `DEEP_CUTS`. Reißt ein Teil in gates:ci seine Grenze, einen Schnitt verschieben oder
    * einen weiteren Teil anlegen; andere Teilungen (`--shard=k/n`) nach Anzahl
    */
   override shard(files: TestSpecification[]) {

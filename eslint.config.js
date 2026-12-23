@@ -39,6 +39,9 @@ export default defineConfig(
     },
   },
   { files: ['**/*.test.ts', 'e2e/**'], rules: { 'max-lines': 'off', 'max-lines-per-function': 'off' } },
+  // Die Maschinerie des Bogen-Guards ist Testcode wie die Tests selbst (aus mitwachsen-bogen-guard.test.ts gelöst, damit
+  // der Sandsegler in eigener Datei und eigenem Teil des tiefen Laufs prüft, #217 Aufgabe 9)
+  { files: ['src/scripts/games/test-bogen-guard.ts'], rules: { 'max-lines': 'off', 'max-lines-per-function': 'off' } },
   // Grenzen für die großen Dateien von heute: gemessen + gut 5 % (gerundet), damit nicht jede Zeile erst Platz machen
   // muss. Sie werden nicht bei jedem Schrumpfen von Hand gesenkt; angehoben wird erst, wenn weniger als 3 % Luft
   // bleiben, dann wieder auf gemessen + 5 %, mit einem Satz Begründung in der Commit-Nachricht. Was unter die Vorgabe
