@@ -11,7 +11,7 @@ import { expect, test, type Page } from '@playwright/test';
  */
 const SETTLE_MS = process.env.CI ? 30_000 : 10_000;
 /** Ein Takt der Regeln (`TICK_MS` in larmic-mitwachsen.ts) */
-const TICK_MS = 100;
+export const TICK_MS = 100;
 /** Ein Bild der Test-Uhr: so lang wie der längste Schritt, den Gleiten und Drehung je Bild machen (höchstens 0,05 s) */
 export const FRAME_MS = 50;
 

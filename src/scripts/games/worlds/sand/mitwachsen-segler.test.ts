@@ -66,10 +66,10 @@ import {
   SEGLER_SPEC,
   WIDE_BEND,
   haltSpots,
-  segler,
   seglerRoute,
   seglerStop,
 } from './mitwachsen-segler';
+import { segler } from './mitwachsen-segler-fahrt';
 import { STOP_REACH } from '../../mitwachsen-ride-stand';
 import { reedRoad } from './mitwachsen-segler-weg';
 /** Wo er fahren darf, zur Not auch über Schilf (`reedRoad`, Seed 56) */

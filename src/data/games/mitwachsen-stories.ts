@@ -7,7 +7,9 @@
 // der Wolkenwelt (`wolkenbett`, Paket der Wolkenwelt, hinter `WOLKEN_LIVE`) und der Stein am Kachelofen-Bett der
 // Lava-Welt (`lavabett`, Paket der Lava-Welt, hinter `LAVA_LIVE`); seit #125 Aufgabe 6 die zweite Fassung der Lava-Geschichte
 // (`lava-offen`) am offenen Lavator und an der Mündung in der Lava-Welt; seit #147 Aufgabe 10 die zweite Fassung der
-// Wald-Geschichte (`wald-offen`) am offenen Tor im Spechtbaum und an der Ankunft im Baumwald. Läuft die Figur hinein, erklingt die
+// Wald-Geschichte (`wald-offen`) am offenen Tor im Spechtbaum und an der Ankunft im Baumwald; seit #217 Aufgabe 10 die
+// zweite Fassung der Sand-Geschichte (`sand-offen`) am offenen Sandtor und an der Ankunft in der Wüste (hinter
+// `SAND_LIVE`). Läuft die Figur hinein, erklingt die
 // Melodie des Ortes, später danach die eingesprochene Geschichte. Titel und Texte stehen in mitwachsen-story-texts.ts
 // (nicht im Spiel, das nur Melodie und Aufnahme spielt).
 // Aufnahmen: public/games/mitwachsen/stimme/<id>.m4a ablegen und hier bei `voice` eintragen (ein Test prüft die Datei).
@@ -22,6 +24,7 @@ export type StoryId =
   | 'wolken-offen'
   | 'lava-offen'
   | 'wald-offen'
+  | 'sand-offen'
   | 'lichtgeister'
   | 'lokschuppen'
   | 'bahnhof'
@@ -136,6 +139,25 @@ const LAVA_MELODY: Melody = {
   ],
 };
 
+/**
+ * Melodie der Sand-Geschichte, beide Fassungen: gemächlich schaukelnd wie ein Kamel (sie spielt auch, wenn das Sandtor
+ * im Ritual aufgeht, #217 Aufgabe 10)
+ */
+export const SAND_MELODY: Melody = {
+  wave: 'triangle',
+  gap: 0.08,
+  notes: [
+    [D4, 0.3],
+    [E4, 0.3],
+    [G4, 0.45],
+    [E4, 0.3],
+    [D4, 0.3],
+    [C4, 0.45],
+    [D4, 0.3],
+    [E4, 0.7],
+  ],
+};
+
 /** Melodie der Wald-Geschichte, beide Fassungen: dreimal klopft der Specht, dann singt ein Vogel */
 const WALD_MELODY: Melody = {
   wave: 'triangle',
@@ -178,21 +200,12 @@ export const STORIES: Record<StoryId, Story> = {
     melody: ICE_MELODY,
   },
   sand: {
-    // gemächlich schaukelnd wie ein Kamel
-    melody: {
-      wave: 'triangle',
-      gap: 0.08,
-      notes: [
-        [D4, 0.3],
-        [E4, 0.3],
-        [G4, 0.45],
-        [E4, 0.3],
-        [D4, 0.3],
-        [C4, 0.45],
-        [D4, 0.3],
-        [E4, 0.7],
-      ],
-    },
+    melody: SAND_MELODY,
+  },
+  // Zweite Fassung der Sand-Geschichte (das Kamel hat seine Wasserstelle gefunden, #217 Aufgabe 10), an der Ankunft in
+  // der Wüste
+  'sand-offen': {
+    melody: SAND_MELODY,
   },
   wasser: {
     // auf und ab wie Wellen
@@ -363,7 +376,8 @@ export const STORIES: Record<StoryId, Story> = {
 };
 
 /**
- * Zweite Fassung der Geschichte eines Tors, „Wenn das Tor offen ist“ (`<tor>-offen`: Eis, Höhle, Wolken, Lava und Wald);
+ * Zweite Fassung der Geschichte eines Tors, „Wenn das Tor offen ist“ (`<tor>-offen`: Eis, Höhle, Wolken, Lava, Wald und
+ * Sand);
  * undefined, wenn es keine gibt. Sie erzählen der Stein vor dem offenen Tor und der Stein am Bett der Welt dahinter.
  */
 export function openStory(gate: GateId): StoryId | undefined {

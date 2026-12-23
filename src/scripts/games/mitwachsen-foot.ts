@@ -9,6 +9,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“, Öffnung)
 
 import type { GateId, Point, RegionId } from '../../data/games/mitwachsen';
+import { erdWaits } from './mitwachsen-erdmaennchen-save';
 import { spechtWaits } from './mitwachsen-specht-save';
 import { wayOut } from './mitwachsen-way-out';
 import type { World } from './mitwachsen-world';
@@ -36,11 +37,11 @@ export const wheelsOut = (world: World, bett: RegionId): Point[] | null => (bett
 
 /**
  * Wartet morgens ein Fahrzeug der Öffnung wach am Fuß der Treppe? Dann fliegt Glitzi das Kind vom Wolkenbett nur bis
- * dorthin (Paket der Wolkenwelt, `footRoute`). Heute der Traktor mit dem alten Specht (`spechtWaits`); der Bote der
- * Wüste kommt mit #217 Aufgabe 10 dazu
+ * dorthin (Paket der Wolkenwelt, `footRoute`): der Traktor mit dem alten Specht (`spechtWaits`) oder, seit #217
+ * Aufgabe 10, der Sandsegler mit den Erdmännchen (`erdWaits`)
  */
 export const waitsAtFoot = (packs: Readonly<Record<string, unknown>>, open: readonly GateId[]): boolean =>
-  spechtWaits(packs, open);
+  spechtWaits(packs, open) || erdWaits(packs, open);
 
 /**
  * Setzt Glitzi das Kind gerade am Fuß der Treppe ab, nah beim Platz `seat` des Fahrzeugs, das am Wolkenbett wartet

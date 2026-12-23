@@ -225,8 +225,13 @@ export const SAND = {
     [20, -37],
     [21, -39],
   ] as readonly Spot[],
-  /** Platz des Klangsteins des Sandtors (zweite Fassung `sand-offen`, Aufgabe 10): an der Sandspur gleich hinter der Mündung */
-  gateStone: [6, -87] as Spot,
+  /**
+   * Platz des Klangsteins des Sandtors (zweite Fassung `sand-offen`, Aufgabe 10): an der Sandspur gleich hinter der
+   * Mündung, links von ihr (seit Aufgabe 10; vorher rechts bei [6, −87]: Dort engte er die Mündung ein, und der
+   * Sandsegler aus Aufgabe 9 fand mit dem Stein in keinem Seed mehr eine Strecke; links liegt er neben keiner Strecke,
+   * gemessen: kein Halt des Seglers rückt)
+   */
+  gateStone: [-2, -88] as Spot,
   /**
    * Die Oase ums Zeltbett (Aufgabe 3, Zuhause; Entwurf B „Ankunft: die kleine Oase“ und C „Futter und Wasser“): der
    * Schöpfrad-Brunnen gleich am Ostufer des Wasserlochs (`well`), vier Dattelpalmen rund ums Wasserloch (`palms`) und drei

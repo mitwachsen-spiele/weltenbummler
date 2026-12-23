@@ -39,7 +39,7 @@ export type SpeciesId =
   | WolkenBeingId // die Tiere der Wolkenwelt in mitwachsen-wolken.ts, dazu Glitzi, ihr Bote (`WOLKEN_BEINGS`)
   | LavaBeingId // die Tiere der Lava-Welt in mitwachsen-lava.ts, dazu Pünktchen, ihr Bote (`LAVA_BEINGS` in mitwachsen-punkt.ts)
   | WaldBeingId // die Tiere der Wald-Welt in mitwachsen-wald.ts (#147 Aufgabe 4), dazu der alte Specht, ihr Bote (Aufgabe 9, `WALD_BEINGS`)
-  | SandBeingId // die Tiere der Wüstenwelt in mitwachsen-sand.ts (#217 Aufgabe 4; die Erdmännchen kommen mit Aufgabe 10)
+  | SandBeingId // die Tiere der Wüstenwelt in mitwachsen-sand.ts (#217 Aufgabe 4), dazu die Erdmännchen, ihr Bote (Aufgabe 10, `SAND_BEINGS`)
   | CaveBeingId; // die Tiere der Höhlenwelt in mitwachsen-hoehle.ts, dazu Tok, ihr Bote (kein Tier der Leiste, `TOK_SPECIES`)
 export type GateTheme = 'eis' | 'sand' | 'wasser' | 'lava' | 'hoehle' | 'wald' | 'wolken' | 'pilze';
 export type GateId = GateTheme; // je Welt genau ein Tor
@@ -261,9 +261,19 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
  */
 export const GATES: readonly Gate[] = [
   { id: 'eis', theme: 'eis', kind: 'grosstor', region: 'lichtung', leadsTo: 'Eiswelt', opens: { key: 'pinguin' } },
-  // Die Wüstenwelt (Plan docs/games/wuestenwelt.md, #217): bleibt zu, auch mit `?entwickler=sand`, bis Aufgabe 10 die
-  // Erdmännchen als Schlüssel bringt (dann ein Getter hinter `liveOn('sand')` wie beim Tor im Spechtbaum, `after: 'wald'`)
-  { id: 'sand', theme: 'sand', kind: 'grosstor', region: 'lichtung', leadsTo: 'Sandwelt', opens: 'never' },
+  {
+    id: 'sand',
+    theme: 'sand',
+    kind: 'grosstor',
+    region: 'lichtung',
+    leadsTo: 'Sandwelt',
+    // Die Wüstenwelt (Plan docs/games/wuestenwelt.md, #217, Aufgabe 10): Die Erdmännchen bringen nach der Wald-Welt den
+    // Sandsegler, am Sandsteinbogen gießt das Kind Wasser in die Mulde (worlds/sand/mitwachsen-erdmaennchen.ts,
+    // mitwachsen-sand-ritual.ts), nur mit dem Schalter (`liveOn('sand')`, aus bis Aufgabe 14); aus bleibt es zu
+    get opens() {
+      return liveOn('sand') ? { key: 'erdmaennchen' as const, after: 'wald' as const } : ('never' as const);
+    },
+  },
   { id: 'wasser', theme: 'wasser', kind: 'grosstor', region: 'lichtung', leadsTo: 'Wasserwelt', opens: 'never' },
   {
     id: 'lava',

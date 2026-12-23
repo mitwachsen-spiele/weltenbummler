@@ -127,10 +127,10 @@ export const RULES: Rule[] = [
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-wolken-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wolken)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 88,0 KB (#71, Papierdrache am Pfahl und Rad des Pfaus, vorher um 0,5 KB gekürzt): unter 3 % Luft, darum
-    // nach gemessen + 10 %; #175 Aufgabe D5: 106,0 KB (108.499 Bytes), das Paket trägt jetzt das gemeinsame Bogen-Modul
-    // für die Regenbogenrutsche (bend.ts, curve.ts, bend-stair.ts, bend-pose.ts, band-fine.ts), gemessen + 10 %
-    budget: 116.6 * 1024,
+    // Gemessen 113,8 KB (23.12.2026, #217 Aufgabe 10: Glitzis Flug zum Fuß der Treppe fragt auch, ob der Sandsegler mit
+    // den Erdmännchen dort wartet, mitwachsen-foot.ts mit mitwachsen-erdmaennchen-save.ts): unter 3 % Luft (2,4 %), darum
+    // gemessen + 10 %
+    budget: 125.2 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
@@ -198,26 +198,10 @@ export const RULES: Rule[] = [
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-wald-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-wald)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 9,8 KB (11.12.2026, Aufgabe 1): neues Paket, Startgrenze nach gemessen + 10 % (Plan: 100–130 KB für die
-    // ganze Welt, wächst mit jeder Aufgabe nach der Regel); gemessen 11,8 KB (11.12.2026, Aufgabe 2 Rand: über der
-    // Grenze), darum gemessen + 10 %; gemessen 15,6 KB (16 020 Bytes, 11.12.2026, Aufgabe 3 Feine Bäume: über der
-    // Grenze), darum gemessen + 10 %; gemessen 25,4 KB (26 022 Bytes, 11.12.2026, Aufgabe 4 Tiere: über der Grenze),
-    // darum gemessen + 10 %; gemessen 41,9 KB (42 912 Bytes, 11.12.2026, Aufgabe 5 Orte: über der Grenze), darum
-    // gemessen + 10 %; gemessen 65,5 KB (67 023 Bytes, 11.12.2026, Aufgabe 6 Eichelgondel: über der Grenze; gut 12 KB
-    // eigene Teile, gut 10 KB gemeinsame Teile der Fahrten im Bild, die das Paket erstmals braucht), darum gemessen + 10 %
-    // gemessen 86,1 KB (88 198 Bytes, 11.12.2026, Aufgabe 7 Traktor: über der Grenze; gut 20 KB eigene Teile des Traktors:
-    // Wegsuche, Glättung und Tempo, Halte, Modell, Bild und Töne), darum gemessen + 10 %; gemessen 98,7 KB (101 029 Bytes,
-    // 12.12.2026, Aufgabe 8 Wetter, Abend, Gute Nacht: über der Grenze; gut 5 KB eigene Teile: Sonnenflecken, Blätter,
-    // Tropfen, Pfützen, Laubhaufen, Licht im Baumhaus, Blatt und Ruf der guten Nacht), darum gemessen + 10 %; gemessen
-    // 110,2 KB (112 876 Bytes, 12.12.2026, Aufgabe 9 Öffnung: über der Grenze; gut 11 KB eigene Teile: der alte Specht,
-    // die Fahrt des Traktors von jedem Bett mit eigener Wegsuche durch die Welten, Halt auf der Baumscheibe, Ritual,
-    // goldenes Blatt, Flug ins Spechtloch, Töne), darum gemessen + 10 %; gemessen 123,6 KB (126 559 Bytes, 13.12.2026,
-    // #168 Aufgabe C2 Seil und Masten der Eichelgondel: über der Grenze; gut 3 KB eigene Teile: Seil im Raster, Masten,
-    // Stücke je Reihe für 2D und je Mast für 3D; davor seit Aufgabe 12 mit Seilzug, Äpfeln und Höhencheck 120,4 KB, ohne
-    // Anheben), darum gemessen + 10 %; gemessen 137,2 KB (140 517 Bytes, 14.12.2026, #175 Aufgabe D4: Der Traktor kennt
-    // die Strecke des Schlittens auf der Lichtung, die jetzt über acht Nachbarn gesucht und auf dem Bogen gelegt wird,
-    // `sledLane` mit bend-stair.ts): über der Grenze, darum gemessen + 10 %
-    budget: 150.9 * 1024,
+    // Gemessen 151,4 KB (155 018 Bytes, 23.12.2026, #217 Aufgabe 10: Der Sonderfall Wolkenbett, den das Paket mit der
+    // Wüste teilt (mitwachsen-foot.ts), fragt jetzt auch den Spielstand der Erdmännchen), über der Grenze 150,9 KB, darum
+    // gemessen + 10 %
+    budget: 166.5 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
@@ -227,24 +211,16 @@ export const RULES: Rule[] = [
       // Wüstenwelt „Sandwelt“ hinter dem Sandtor (Plan docs/games/wuestenwelt.md, #217): Grundriss mit Platzhaltern
       // (Aufgabe 2), Sandberge mit Sandfahnen (Aufgabe 2b), die Oase ums Zeltbett (Aufgabe 3), die acht Tierarten mit
       // feinen Modellen und Lieblingsorten (Aufgabe 4), die Orte, die antworten (Aufgabe 5), die Dünenrutsche (Aufgabe 6),
-      // die Dattelbahn (Aufgabe 8), der Sandsegler (Aufgabe 9) und die Bildraten-Probe der Sturmglocke (mit
-      // `?entwickler=sand&probe=sturm`); hinter
-      // `SAND_LIVE`, bis Aufgabe 10 nur per Entwickler-Schalter geholt
+      // die Dattelbahn (Aufgabe 8), der Sandsegler (Aufgabe 9), die Öffnung mit den Erdmännchen (Aufgabe 10) und die
+      // Bildraten-Probe der Sturmglocke (mit `?entwickler=sand&probe=sturm`); hinter `SAND_LIVE`, geholt, sobald die
+      // Erdmännchen kommen können (`sandWanted`) oder das Sandtor eine Rolle spielt
       { chunks: /\/welt-sand\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-sand-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-sand)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 53,9 KB (55 190 Bytes, 22.12.2026, Aufgabe 5: die Orte, die antworten), über der Grenze 42,2 KB, darum
-    // gemessen + 10 % (Plan: 140 bis 170 KB für die ganze Wüste, wächst mit jeder Aufgabe nach der Regel). Gemessen
-    // 60,3 KB (61 712 Bytes, 22.12.2026, Aufgabe 5 nach dem Review: Fußspuren im Sand samt der mit der Eis-Welt geteilten
-    // Stücke mitwachsen-footprints, mitwachsen-footprints-3d und mitwachsen-tracks), über der Grenze, darum gemessen + 10 %.
-    // Gemessen 92,5 KB (94 763 Bytes, 22.12.2026, Aufgabe 6: die Dünenrutsche bringt das gemeinsame Bogen-Modul mit, wie
-    // die Regenbogenrutsche das Paket der Wolken: bend, curve, bend-stair, bend-pose, band-fine, ribbon), über der
-    // Grenze, darum gemessen + 10 %. Gemessen 104,3 KB (106 832 Bytes, 22.12.2026, Aufgabe 8: die Dattelbahn mit Lok,
-    // Bankwagen, Bohlengleis aus glatten Stücken, rail-fine), über der Grenze, darum gemessen + 10 %. Gemessen 132,3 KB
-    // (135 520 Bytes, 23.12.2026, Aufgabe 9: der Sandsegler mit eigener Wegsuche, Halten, Modell mit Segel und dem Weg
-    // der Fahrt der Öffnung von jedem Bett), über der Grenze, darum gemessen + 10 %
-    budget: 145.6 * 1024,
+    // Gemessen 156,7 KB (160 428 Bytes, 23.12.2026, Aufgabe 10: die Öffnung mit Erdmännchen, Ritual am Sandtor, Kamel und
+    // ihren Modellen), über der Grenze 145,6 KB, darum gemessen + 10 % (Plan: 140 bis 170 KB für die ganze Wüste)
+    budget: 172.4 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

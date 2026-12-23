@@ -50,7 +50,12 @@
 // speichert nichts; bis Aufgabe 2 hat sie keine Welt und kein Bett: Hinter dem Sandtor liegt ihr Platz (ohne Paket-Welt
 // eine Klippe), die Figur wacht im Bett der Lichtung auf, das Sandtor bleibt zu (seit Aufgabe 2 wacht sie im Zeltbett der
 // Oase auf); mit `&tor=1` (#217 Aufgabe 9) ist es offen (`devGates`), und die Fahr-Engine kommt mit: Der Sandsegler
-// pendelt zwischen Oase und Lichtung. Mit `&probe=sturm` zeichnet ihr Paket
+// pendelt zwischen Oase und Lichtung. Mit `&erdmaennchen=1` (#217 Aufgabe 10) sind die Erdmännchen fällig: wie mit
+// `?entwickler=wald&specht=1`, dazu das Tor im Spechtbaum offen (der Specht zu Hause, Stufe `offen`) und jede Art auch der
+// Wald-Welt getroffen (die Pakete von Eis-Welt, Grotte, Wolken-, Lava- und Wald-Welt und die Fahr-Engine kommen mit); die
+// Figur wacht im Bett aus `&bett=` auf (`lichtung`, `eis`, `hoehle`, `lava`, `wolken`, `wald`, sonst die Lichtung),
+// daneben liegt am Morgen der Sandhügel mit dem Segler (am Wolkenbett am Fuß der Treppe, Glitzi fliegt hin); mit
+// `&abend=1` kamen sie schlafend. Mit `&probe=sturm` zeichnet ihr Paket
 // die Bildraten-Probe der Sturmglocke vor der Figur (worlds/sand/mitwachsen-sand-probe.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
@@ -132,6 +137,22 @@ const spechtIn = (own: readonly PackId[], q: URLSearchParams): RegionId | null =
   const bed = q.get(DEV_BED) as RegionId;
   return SPECHT_BEDS.includes(bed) ? bed : 'lichtung';
 };
+/**
+ * Die Erdmännchen vorspielen (`&erdmaennchen=1`, mit `?entwickler=sand`, #217 Aufgabe 10): wie den alten Specht, dazu das
+ * Tor im Spechtbaum offen (der Specht zu Hause, Stufe `offen`), jede Art auch der Wald-Welt getroffen, die Erdmännchen
+ * fällig (`packs.sand.erdmaennchen`, Stufe `faellig`) am Bett aus `&bett=` (`lichtung`, `eis`, `hoehle`, `lava`,
+ * `wolken` oder `wald`, sonst die Lichtung); die Figur wacht dort auf, daneben liegt am Morgen der Sandhügel. Mit
+ * `&abend=1` kamen sie schlafend
+ */
+export const DEV_ERD = 'erdmaennchen';
+/** Betten, die `&bett=` mit `&erdmaennchen=1` kennt */
+const ERD_BEDS: readonly RegionId[] = ['lichtung', 'eis', 'hoehle', 'lava', 'wolken', 'wald'];
+/** Bett aus `&bett=` (sonst die Lichtung), wenn die Erdmännchen vorgespielt werden; sonst null */
+const erdIn = (own: readonly PackId[], q: URLSearchParams): RegionId | null => {
+  if (!own.includes('sand') || q.get(DEV_ERD) !== '1') return null;
+  const bed = q.get(DEV_BED) as RegionId;
+  return ERD_BEDS.includes(bed) ? bed : 'lichtung';
+};
 /** Der Pinguin, der zur Eis-Welt führt (`PENGUIN` in mitwachsen-meadow.ts) */
 const PINGUIN = animalId('eis', 'pinguin');
 /** Betten, die `&bett=` mit `&salamander=1` kennt */
@@ -211,6 +232,7 @@ export function glimpse(search: string, ids: readonly PackId[]): Glimpse {
   const dragon = dragonIn(own, new URLSearchParams(search));
   const salamander = salamanderIn(own, new URLSearchParams(search));
   const specht = spechtIn(own, new URLSearchParams(search));
+  const erd = erdIn(own, new URLSearchParams(search));
   const packs = [...new Set([...own, ...brought, ...tok, ...heraldPacks(own, search)])].filter((id) =>
     ids.includes(id),
   );
@@ -220,7 +242,7 @@ export function glimpse(search: string, ids: readonly PackId[]): Glimpse {
   const feast = feasting && q.get(DEV_PRELOAD) !== '1' ? 'hoehle' : null;
   const beds = own.map((id) => (id in BED ? (BED[id] ?? null) : (id as RegionId)));
   const home =
-    specht ?? salamander ?? dragon ?? beds.find((r) => r !== null) ?? feast ?? (own.length ? 'lichtung' : null);
+    erd ?? specht ?? salamander ?? dragon ?? beds.find((r) => r !== null) ?? feast ?? (own.length ? 'lichtung' : null);
   return { packs, home };
 }
 
@@ -238,6 +260,7 @@ function heraldPacks(own: readonly PackId[], search: string): PackId[] {
     ...(salamanderIn(own, q) ? (['eis', 'hoehle', 'wolken', 'fahrt'] as const) : []),
     ...((own.includes('wald') || own.includes('sand')) && q.get(DEV_OPEN) === '1' ? (['fahrt'] as const) : []),
     ...(spechtIn(own, q) ? (['eis', 'hoehle', 'wolken', 'lava', 'fahrt'] as const) : []),
+    ...(erdIn(own, q) ? (['eis', 'hoehle', 'wolken', 'lava', 'wald', 'fahrt'] as const) : []),
   ];
 }
 
@@ -271,8 +294,7 @@ export function devProgress(dev: readonly PackId[], search: string, given: Progr
   const dragoned = dragon ? withDragon(grubed, dragon, q0.get(DEV_EVENING) === '1', q0.get(DEV_OPEN) === '1') : grubed;
   const salamander = salamanderIn(dev, q0);
   const lavaed = salamander ? withSalamander(dragoned, salamander, q0.get(DEV_EVENING) === '1') : dragoned;
-  const specht = spechtIn(dev, q0);
-  const p = specht ? withSpecht(lavaed, specht, q0.get(DEV_EVENING) === '1') : lavaed;
+  const p = withLate(lavaed, dev, q0);
   if (!dev.includes('bahn')) return p;
   const built = builtIn(search);
   const packs = { ...p.packs, bahn: { built } };
@@ -365,6 +387,40 @@ function withSpecht(given: Progress, bed: RegionId, late: boolean): Progress {
       ...p.packs,
       lava: { ...record(given.packs.lava), punkt: { stage: 'offen' } },
       wald: { ...wald, specht, bett: bed },
+    },
+  };
+}
+
+/** Die Boten der späten Welten vorspielen: den alten Specht (`&specht=1`) und die Erdmännchen (`&erdmaennchen=1`) */
+function withLate(p: Progress, dev: readonly PackId[], q: URLSearchParams): Progress {
+  const late = q.get(DEV_EVENING) === '1';
+  const specht = spechtIn(dev, q);
+  const spechted = specht ? withSpecht(p, specht, late) : p;
+  const erd = erdIn(dev, q);
+  return erd ? withErdmaennchen(spechted, erd, late) : spechted;
+}
+
+/**
+ * Die Erdmännchen vorspielen: wie den alten Specht (`withSpecht`, mit Glitzi am Bett `bed`), dazu das Tor im Spechtbaum
+ * offen (der Specht zu Hause, Stufe `offen`), jede Art der Wald-Welt getroffen und die Erdmännchen fällig am Bett `bed`
+ * (mit `late` schlafend, `schlaeft`), außer der Spielstand ist schon weiter
+ */
+function withErdmaennchen(given: Progress, bed: RegionId, late: boolean): Progress {
+  const record = (v: unknown) => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {});
+  const p = withSpecht(given, bed, false);
+  const wald = REGIONS.find((r) => r.id === 'wald')?.animals.map(({ species }) => animalId('wald', species)) ?? [];
+  const sand = record(p.packs.sand);
+  const erdmaennchen = record(sand.erdmaennchen).stage
+    ? sand.erdmaennchen
+    : { stage: 'faellig', ...(late && { schlaeft: true }) };
+  return {
+    ...p,
+    openGates: [...new Set([...p.openGates, 'wald' as const])],
+    met: [...new Set([...p.met, ...wald])].sort(),
+    packs: {
+      ...p.packs,
+      wald: { ...record(given.packs.wald), specht: { stage: 'offen' } },
+      sand: { ...sand, erdmaennchen, bett: bed },
     },
   };
 }

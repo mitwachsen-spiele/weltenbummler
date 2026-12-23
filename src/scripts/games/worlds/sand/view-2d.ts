@@ -33,6 +33,8 @@ import { sandPrints } from './mitwachsen-sand-spuren';
 import { DUENEN_DECOS, duenenBodies, duenenDeco, duenenFx } from './mitwachsen-sand-rutsche-look';
 import { bahnBodies, bahnFx, bahnRails } from './mitwachsen-dattelbahn-look';
 import { seglerBodies, seglerFx, seglerGoodNight } from './mitwachsen-segler-look';
+import { erdBodies, erdFx, lacks } from './mitwachsen-erdmaennchen-look';
+import { sandAjar } from './mitwachsen-sand-ritual';
 
 /** Dinge der Wüste: Quader wie in 3D */
 export const look: DrawDeco = (world, c, x, y) => sandBoxes(world, c, x, y);
@@ -63,6 +65,7 @@ export const viewWith = (probe: SandProbe | null): View2D => ({
     ...duenenBodies(state, world, at), // die Palmblatt-Schale der Dünenrutsche (Aufgabe 6)
     ...bahnBodies(state, world, at), // die Dattelbahn (Aufgabe 8)
     ...seglerBodies(state, world, at), // der Sandsegler (Aufgabe 9)
+    ...erdBodies(state, world, at), // Sandrose, Erdmännchen, Kamel und Kanne der Öffnung (Aufgabe 10)
     ...probeBodies(probe, state.player.x, state.player.y, at),
   ],
   // Fußspuren im Sand, die langsam verwehen (Aufgabe 5: so antwortet das Spurenfeld, mitwachsen-sand-spuren.ts)
@@ -73,4 +76,7 @@ export const viewWith = (probe: SandProbe | null): View2D => ({
   // (Aufgabe 9)
   rideFx: (e, state) => duenenFx(e) ?? bahnFx(e, state) ?? seglerFx(e),
   goodNight: seglerGoodNight, // das Glöckchen des Sandseglers ganz leise, wenn er in Sichtweite des Lichtungsbetts steht
+  heraldFx: (e) => erdFx(e), // die Erdmännchen und das Kamel (Aufgabe 10)
+  ajar: (state, reduced) => sandAjar(state, reduced), // das Sandtor im Ritual (Aufgabe 10)
+  lacks, // „Noch nicht“ am Sandtor: eine Art, sonst ein Erdmännchen (Aufgabe 10)
 });
