@@ -338,9 +338,12 @@ export type SeglerLook = {
   gold?: boolean;
 };
 
-/** Schlüssel des Modells zu einem Aussehen (je Aussehen ein Modell) */
+/**
+ * Schlüssel des Modells zu einem Aussehen (je Aussehen ein Modell): Blähen, Flattern, Ausstellen, dann die Schalter
+ * (schlaff, Laterne, Figur, goldener Tritt; der letzte ist das Gold)
+ */
 export const seglerKey = (k: SeglerLook): string =>
-  `${k.billow ?? 0}:${k.flutter ?? 0}:${+!!k.slack}${+!!k.lit}${+!!k.rider}${+!!k.gold}:${k.sheet ?? SHEET_STEPS}`;
+  `${k.billow ?? 0}:${k.flutter ?? 0}:${k.sheet ?? SHEET_STEPS}:${+!!k.slack}${+!!k.lit}${+!!k.rider}${+!!k.gold}`;
 
 /** Der Sandsegler in diesem Aussehen */
 export const seglerParts = (k: SeglerLook): Part[] => [

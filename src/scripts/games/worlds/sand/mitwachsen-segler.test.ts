@@ -443,7 +443,7 @@ describe('Sandsegler: Bild für Bild (wie Zug und Schlitten)', () => {
         yaw: t.yaw!,
         go: st.ride?.phase === 'go',
         billow: Number(t.key.split(':')[2]),
-        sheet: Number(t.key.split('+')[0]!.split(':').at(-1)), // ausgestellt (`ride:segler:…:<sheet>`)
+        sheet: Number(t.key.split(':')[4]), // ausgestellt (`ride:segler:<billow>:<flutter>:<sheet>:…`)
       });
     };
     sample(play(s, w, []).s, 0); // am Halt, bevor sie einsteigt
