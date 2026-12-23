@@ -90,7 +90,7 @@ describe('Dattelbahn: Eintrag', () => {
     expect(BAHN_SPEC.signal.every(penta)).toBe(true);
     const signals = RIDES.map((r) => r.signal.join());
     expect(new Set(signals).size).toBe(signals.length);
-    expect(vehiclesOf([pack]).map((v) => v.spec.id)).toEqual(['duenenrutsche', DATTELBAHN]);
+    expect(vehiclesOf([pack]).map((v) => v.spec.id)).toEqual(['segler', 'duenenrutsche', DATTELBAHN]); // seit Aufgabe 9 der Sandsegler
     expect(pack.rules?.more).toContain(dattelbahn);
     expect(pack.sights!.map((x) => x.id)).toContain(`halt:${DATTELBAHN}`);
     expect('ready' in dattelbahn).toBe(false); // immer da (`RideSpec.always`), niemand bringt sie

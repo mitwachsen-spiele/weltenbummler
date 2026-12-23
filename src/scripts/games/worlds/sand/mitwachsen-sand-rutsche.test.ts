@@ -208,7 +208,7 @@ describe('Dünenrutsche: Eintrag', () => {
     expect(DUENEN_SPEC.signal.every(penta)).toBe(true);
     const signals = RIDES.map((r) => r.signal.join());
     expect(new Set(signals).size).toBe(signals.length);
-    expect(vehiclesOf([pack]).map((v) => v.spec.id)).toEqual([DUENENRUTSCHE, 'dattelbahn']); // seit Aufgabe 8 die Bahn
+    expect(vehiclesOf([pack]).map((v) => v.spec.id)).toEqual(['segler', DUENENRUTSCHE, 'dattelbahn']); // seit Aufgabe 8 die Bahn, 9 der Segler
     expect(pack.rules?.more).toContain(duenenrutsche);
     expect(EASE).toBe(3.5); // sanft an und aus wie die Baumrutsche
     // Glitzi führt zur Schale, bis sie einmal gerutscht ist

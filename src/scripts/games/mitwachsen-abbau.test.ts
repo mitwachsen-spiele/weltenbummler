@@ -34,11 +34,12 @@ import type { Vehicle } from './mitwachsen-rider';
 import { migrate, newWorld, progressFrom, withProgress } from './mitwachsen-save';
 import { initialState, progressOf, step, type GameEvent, type State } from './mitwachsen-state';
 import { landed, wakePortals, type PortalEvent } from './mitwachsen-travel';
-import { BUILT, EIS_PACK, GRUBE_PACK, LAVA_PACK, WALD_PACK, WOLKEN_PACK, worldOf } from './test-worlds';
+import { BUILT, EIS_PACK, GRUBE_PACK, LAVA_PACK, SAND_PACK, WALD_PACK, WOLKEN_PACK, worldOf } from './test-worlds';
 import { sled } from './worlds/eis/mitwachsen-sled';
 import { train } from './worlds/bahn/mitwachsen-train';
 import { ballon } from './worlds/lava/mitwachsen-ballon';
 import { traktor } from './worlds/wald/mitwachsen-traktor';
+import { segler } from './worlds/sand/mitwachsen-segler';
 import { drache } from './worlds/wolken/mitwachsen-flight';
 import { withSpecht } from './mitwachsen-specht-save';
 
@@ -292,6 +293,11 @@ describe('Abbau: welche Fahrzeuge ihre Welt verbinden (Vehicle.links)', () => {
     expect(traktor.links!(s(['wald'], withSpecht({}, { stage: 'offen' })))).toBe(true);
   });
 
+  it('der Sandsegler bei offenem Sandtor (#217 Aufgabe 9; die Fahrt der Öffnung kommt mit Aufgabe 10)', () => {
+    expect(segler.links!(s([]))).toBe(false);
+    expect(segler.links!(s(['sand']))).toBe(true);
+  });
+
   it('Glitzi als Begleiter bei offenem Wolkentor, vorher nicht', () => {
     expect(drache.links!(s(['wolken'], { fahrt: { wolken: { stage: 'bereit' } } }))).toBe(false);
     expect(drache.links!(s(['wolken'], { fahrt: { wolken: { stage: 'offen' } } }))).toBe(true);
@@ -299,14 +305,16 @@ describe('Abbau: welche Fahrzeuge ihre Welt verbinden (Vehicle.links)', () => {
   });
 
   it('jedes Pendel zur Lichtung sagt es, Rundfahrten, Spielgeräte und Rutschen nicht', () => {
-    const shuttles: Vehicle[] = [sled, train, ballon, traktor, drache];
+    const shuttles: Vehicle[] = [sled, train, ballon, traktor, drache, segler];
     for (const v of shuttles) expect(v.spec.out, v.spec.id).toBeDefined();
     expect(shuttles.map((v) => v.spec.id).sort()).toEqual(
       RIDES.filter((r) => r.out)
         .map((r) => r.id)
         .sort(),
     );
-    const more = [EIS_PACK, GRUBE_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK].flatMap((p) => [...(p.rules?.more ?? [])]);
+    const more = [EIS_PACK, GRUBE_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK, SAND_PACK].flatMap((p) => [
+      ...(p.rules?.more ?? []),
+    ]);
     expect(more.length).toBeGreaterThan(0);
     expect(more.filter((v) => 'links' in v).map((v) => v.spec.id)).toEqual([]);
   });

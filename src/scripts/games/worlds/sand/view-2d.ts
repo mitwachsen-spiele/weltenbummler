@@ -15,7 +15,9 @@
 // Palmblatt-Schale mit Kind und Glitzi und der rieselnde Sand (`bodies`, gleich in 2D und 3D) und ihr einziger Ton
 // (`rideFx`, mitwachsen-sand-rutsche-look.ts). Aufgabe 8 (Dattelbahn): Lok und zwei Bankwagen mit Kind und Glitzi
 // (`bodies`), das Bohlengleis je Feld der Runde (`rails`) und ihre Töne samt der Glocke am Halt (`rideFx`,
-// mitwachsen-dattelbahn-look.ts).
+// mitwachsen-dattelbahn-look.ts). Aufgabe 9 (Sandsegler): Wagen mit Segel, Kind und Glitzi im Ausguck-Korb und die
+// Halteplätze (`bodies`, gleich in 2D und 3D), seine Töne (`rideFx`) und sein „Gute Nacht“ (`goodNight`,
+// mitwachsen-segler-look.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -30,6 +32,7 @@ import { orteBodies, orteScore } from './mitwachsen-sand-orte-bild';
 import { sandPrints } from './mitwachsen-sand-spuren';
 import { DUENEN_DECOS, duenenBodies, duenenDeco, duenenFx } from './mitwachsen-sand-rutsche-look';
 import { bahnBodies, bahnFx, bahnRails } from './mitwachsen-dattelbahn-look';
+import { seglerBodies, seglerFx, seglerGoodNight } from './mitwachsen-segler-look';
 
 /** Dinge der Wüste: Quader wie in 3D */
 export const look: DrawDeco = (world, c, x, y) => sandBoxes(world, c, x, y);
@@ -59,12 +62,15 @@ export const viewWith = (probe: SandProbe | null): View2D => ({
     ...orteBodies(state, world, at), // Antworten der Orte, Türme der Sandburg, Knospen und Blüten (Aufgabe 5)
     ...duenenBodies(state, world, at), // die Palmblatt-Schale der Dünenrutsche (Aufgabe 6)
     ...bahnBodies(state, world, at), // die Dattelbahn (Aufgabe 8)
+    ...seglerBodies(state, world, at), // der Sandsegler (Aufgabe 9)
     ...probeBodies(probe, state.player.x, state.player.y, at),
   ],
   // Fußspuren im Sand, die langsam verwehen (Aufgabe 5: so antwortet das Spurenfeld, mitwachsen-sand-spuren.ts)
   trail: sandPrints,
   // eine Art, die noch niemand getroffen hat, ruft leise mit ihrer Stimme (Aufgabe 4); die Orte (Aufgabe 5)
   score: (e) => (e.type === 'meet' ? meetScore(e.voice) : orteScore(e)),
-  // die Dünenrutsche (Aufgabe 6): ein Ton beim Losrutschen, sonst still; die Dattelbahn (Aufgabe 8)
-  rideFx: (e, state) => duenenFx(e) ?? bahnFx(e, state),
+  // die Dünenrutsche (Aufgabe 6): ein Ton beim Losrutschen, sonst still; die Dattelbahn (Aufgabe 8), der Sandsegler
+  // (Aufgabe 9)
+  rideFx: (e, state) => duenenFx(e) ?? bahnFx(e, state) ?? seglerFx(e),
+  goodNight: seglerGoodNight, // das Glöckchen des Sandseglers ganz leise, wenn er in Sichtweite des Lichtungsbetts steht
 });

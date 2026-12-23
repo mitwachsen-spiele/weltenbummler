@@ -69,6 +69,8 @@ import {
 } from './test-worlds';
 import { holdOf, torRoute as traktorTor, BEDS as TRAKTOR_BEDS } from './worlds/wald/mitwachsen-traktor-tor';
 import { traktorRoute } from './worlds/wald/mitwachsen-traktor';
+import { seglerRoute } from './worlds/sand/mitwachsen-segler';
+import { BEDS as SEGLER_BEDS, holdOf as seglerHold, seglerTor } from './worlds/sand/mitwachsen-segler-tor';
 import { feastRoute as ballonFeast, torRoute as ballonTor } from './worlds/lava/mitwachsen-ballon';
 import { BEDS as BALLON_BEDS } from './worlds/lava/mitwachsen-puenktchen';
 import { buddyRoute, feastRoute as dracheFeast, flightRoute, footRoute } from './worlds/wolken/mitwachsen-flight';
@@ -101,7 +103,7 @@ const ALL = [...PACKS, BAHN_PACK, GRUBE_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK,
 beforeAll(() => tryLive('sand'));
 afterAll(() => tryLive('sand', false));
 const SAVED = { ...DUG, ...BUILT };
-const OPEN: State['openGates'] = ['eis', 'hoehle', 'wolken', 'lava', 'wald'];
+const OPEN: State['openGates'] = ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand'];
 const SEEDS = seedsFor(seedRange(1, 20), [1, 7, 42]);
 const worldFor = (seed: number) => worldOf(seed, ALL, SAVED);
 
@@ -124,7 +126,9 @@ const FRAMES = 2;
  * Baumscheibe (158, am Halt unterwegs; am Waldbett 34), Glutballon, Fahrt der Öffnung (60) und Festfahrt mit der
  * Spirale auf den Halt (144), Aussteigen aus der Schneeraupe hinter einer Kurve (seit #188 F1 96 in Seed 6, wo ihr
  * Bogen mit 1,31 Feldern noch am engsten ist; vorher 80 in Seed 14). Der Zug kommt mit der engen Kurve vor dem Bahnsteig
- * auf höchstens 20 (#187 E1)
+ * auf höchstens 20 (#187 E1). Der Sandsegler hält auf der Fahrt der Öffnung vor dem Sandtor (#217 Aufgabe 9) auf seiner
+ * Spur neben der Torplatte: Wo Felsen oder Bäume vor dem Tor das gerade Stück davor kürzen, schwenkt er erst kurz davor
+ * aus dem Weltpfad auf die Spur (gemessen höchstens 100 Bilder, Seed 19 vom Waldbett, ohne Kurve höchstens 42)
  */
 const SETTLE: Readonly<Record<string, number>> = {
   schlitten: 135,
@@ -133,6 +137,7 @@ const SETTLE: Readonly<Record<string, number>> = {
   'ballon-tor': 66,
   'ballon-fest': 159,
   'raupe-aussteigen': 106,
+  'segler-tor': 110,
 };
 /**
  * Einfahrt an einem Halt unterwegs, an dem die Fahrt weitergeht (`Stop` ohne `off`: der Traktor auf der Baumscheibe):
@@ -630,6 +635,12 @@ const JOURNEYS: Journey[] = [
     routes: (w) => BALLON_BEDS.flatMap((bett) => [ballonTor(w, bett), ballonTor(w, bett, true)]),
   },
   { id: 'ballon-fest', vehicle: vehicle('ballon'), routes: (w) => [ballonFeast(w)] },
+  // die Fahrt der Öffnung des Sandseglers von jedem Bett (#217 Aufgabe 9, Weg für Aufgabe 10), mit Halt vor dem Sandtor
+  {
+    id: 'segler-tor',
+    vehicle: vehicle('segler'),
+    routes: (w) => SEGLER_BEDS.map((bett) => seglerTor(w, bett, seglerRoute(w)?.stops.home)),
+  },
   // Glitzi liegt an jedem Bett (`packs.wolken.bett`, jede Gegend): erster Flug von dort, als Begleiter von dort, auch
   // vom Wolkenbett, und gerade über die Felsen (`glides`, wie `drache.route`)
   { id: 'glitzi-erstflug', vehicle: vehicle('wolken'), routes: (w) => REGION_IDS.map((bett) => flightRoute(w, bett)) },
@@ -651,6 +662,11 @@ const JOURNEYS: Journey[] = [
 const STOPS: Readonly<Record<string, Journey['stops']>> = {
   'traktor-tor': (r) => {
     const at = holdOf(r);
+    return at === undefined ? [] : [{ at, d: r.ease }];
+  },
+  // der Sandsegler hält auf der Fahrt der Öffnung vor dem Sandtor (#217 Aufgabe 9), über sein `ease`
+  'segler-tor': (r) => {
+    const at = seglerHold(r);
     return at === undefined ? [] : [{ at, d: r.ease }];
   },
   // Schleife mit Halten (#217 Aufgabe 8, die Dattelbahn): an jedem weiteren Halt hält sie sanft (`haltEase`, wie die
@@ -1064,6 +1080,18 @@ describe('Guard: alle Fahrten auf dem gemeinsamen Bogen-Modul', () => {
     expect(traktor.map((j) => j.id)).toEqual(expect.arrayContaining(['traktor', 'traktor-tor']));
     expect(problemsOf(traktor, worldFor(seed))).toEqual([]);
   });
+
+  // Der Sandsegler (#217 Aufgabe 9) in den geerbten Seeds: 37 und 48 (Kurven des Traktors enger als 1 Feld, in 48
+  // dicht vor dem Tor), 233 (langer Weg aus der Grotte) und 3714646503 (keine Fahrt der Öffnung des Traktors vom
+  // Höhlenbett): Pendel und Fahrt der Öffnung von jedem Bett fahren natürlich
+  it.each([37, 48, 233, 3714646503])(
+    'Seed %i: der Sandsegler fährt natürlich, Pendel und Öffnung (#217 Aufgabe 9)',
+    (seed) => {
+      const segler = JOURNEYS.filter((j) => j.vehicle.spec.id === 'segler');
+      expect(segler.map((j) => j.id)).toEqual(['segler', 'segler-tor']);
+      expect(problemsOf(segler, worldFor(seed), seed)).toEqual([]);
+    },
+  );
 
   it('eine erfundene neue RideId ohne Bogen lässt den Guard scheitern', () => {
     const w = worldFor(SEEDS[0]!);

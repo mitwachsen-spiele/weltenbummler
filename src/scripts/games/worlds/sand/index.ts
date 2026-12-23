@@ -24,6 +24,9 @@
 // Aufgabe 8 (Dattelbahn): die Rundfahrt mit drei Halten auf dem Bohlengleis (`rules.more`, mitwachsen-dattelbahn.ts; die
 // Fahrart „Schleife mit Halten“ aus dem Paket der Fahrzeuge, Bild, Gleis und Ton in mitwachsen-dattelbahn-look.ts); ihr
 // Halt lockt bis zur ersten Fahrt (`haltSight`).
+// Aufgabe 9 (Sandsegler): das Pendel zwischen dem Halt in der Oase und dem am Portalstein der Wüste auf der Lichtung
+// (`rules.vehicle`, mitwachsen-segler.ts; Bild und Ton in mitwachsen-segler-look.ts), sobald das Sandtor offen ist, vom
+// ersten Besuch an; sein Halt lockt bis zur ersten Fahrt (`haltSight`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -40,6 +43,7 @@ import { MEET_SIGHTS } from './mitwachsen-sand-tiere';
 import { ORTE_RULES, ORTE_SIGHTS, orteBump } from './mitwachsen-sand-orte';
 import { duenenrutsche } from './mitwachsen-sand-rutsche';
 import { dattelbahn } from './mitwachsen-dattelbahn';
+import { segler } from './mitwachsen-segler';
 import { haltSight } from '../../mitwachsen-ride-kit';
 import {
   CHAMAELEON_TINTS,
@@ -53,11 +57,12 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   build: buildSand,
   place: placeSand,
   // Orte, die antworten (Aufgabe 5): Hineinlaufen und Antippen, der Erdmännchenbau, wenn die Figur nah kommt; die
-  // Dünenrutsche (Aufgabe 6) und die Dattelbahn (Aufgabe 8)
-  rules: { bump: orteBump, herald: ORTE_RULES, more: [duenenrutsche, dattelbahn] },
+  // Dünenrutsche (Aufgabe 6) und die Dattelbahn (Aufgabe 8); der Sandsegler, das Pendel zur Lichtung (Aufgabe 9)
+  rules: { bump: orteBump, herald: ORTE_RULES, vehicle: segler, more: [duenenrutsche, dattelbahn] },
   // Glitzi führt zu jeder der acht Arten, bis ein Tier von ihr getroffen ist (Aufgabe 4), zu den Orten (Aufgabe 5) und
-  // zur Schale der Dünenrutsche (Aufgabe 6) und zur Dattelbahn (Aufgabe 8), je bis zur ersten Fahrt
-  sights: [...MEET_SIGHTS, ...ORTE_SIGHTS, haltSight(duenenrutsche), haltSight(dattelbahn)],
+  // zur Schale der Dünenrutsche (Aufgabe 6), zur Dattelbahn (Aufgabe 8) und zum Sandsegler (Aufgabe 9), je bis zur
+  // ersten Fahrt
+  sights: [...MEET_SIGHTS, ...ORTE_SIGHTS, haltSight(duenenrutsche), haltSight(dattelbahn), haltSight(segler)],
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
   view3d: () => import('./view-3d').then((m) => m.view3d),
   models: SAND_FINE_MODELS, // die acht Arten fein (Fell, Federn, glatte Haut)

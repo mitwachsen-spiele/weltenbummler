@@ -1,0 +1,354 @@
+// Der Sandsegler im Bild, gleich für 2D und 3D (Haken `View2D.bodies`, `rideFx` und `goodNight`, mitwachsen-ride-view.ts)
+// – rein, ohne DOM und Three.js (#217 Aufgabe 9; Regeln: mitwachsen-segler.ts). Körper: an beiden Halten ein flacher
+// Halteplatz aus Sandsteinplatten; der Wagen (darin die Figur, vorn am Mast im Ausguck-Korb Glitzi) am Halt der Gegend
+// der Figur oder unterwegs. Unterwegs folgt er dem Bogen der Strecke (`seglerBend`), zwischen den Takten gleitend wie die
+// Regeln fahren (`ridePos`), die Höhe sanft über Stufen (`smoothRamp`), in 3D stufenlos gedreht und leicht in die Kurve
+// geneigt, bei reduzierter Bewegung in ruhigen Sprüngen (`JUMP`). Das Segel bläht sich in Kurven nach außen (`billowAt`),
+// hängt abends schlaff (`RideAt.evening`, dann hängt auch die Laterne am Mast) und flattert bei der Ankunft einmal
+// (`FLUTTER`); in der Oase angekommen, zeigt Glitzi im Korb mit dem ganzen Körper zur Pyramide (`Spare.turn`). Am Halt
+// steht er in der Richtung der nächsten Fahrt; nach dem Ankommen dreht er sich in `TURN_TICKS` Takten auf der Stelle
+// dorthin (wendet, statt zu springen).
+// Töne (Entwurf, ruhig): einmal beim Anfahren ein Wind-„Huii“ E4 → A4 mit dem Glöckchen C5, beim Ankommen das Glöckchen
+// einmal, sonst ein leiser Windhauch beim Anstoßen; nie im Takt, unterwegs still. „Gute Nacht“: Steht er in Sichtweite
+// des Lichtungsbetts, klingt das Glöckchen ganz leise.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“, Sandsegler)
+
+import { bendFor, pointAt as pointOn, type Bend } from '../../../../lib/games/bend';
+import { arcAt } from '../../../../lib/games/curve';
+import { PER, faceAt, faces, wrap } from '../../../../lib/games/facing';
+import type { Dir } from '../../../../lib/games/front';
+import { ridePos } from '../../../../lib/games/glide-clock';
+import { smoothRamp } from '../../../../lib/games/smooth-ramp';
+import type { Point } from '../../../../data/games/mitwachsen';
+import { pyramidBlock } from '../../../../data/games/worlds/sand/mitwachsen-sand';
+import {
+  BILLOW_STEPS,
+  SEGLER_PAD,
+  SEGLER_SPARE,
+  seglerKey,
+  seglerParts,
+  type SeglerLook,
+} from '../../../../data/games/worlds/sand/mitwachsen-segler-model';
+import { dirTo } from '../../mitwachsen-free';
+import type { Ride, RideEvent } from '../../mitwachsen-pack-types';
+import { bedSight, parked } from '../../mitwachsen-ride-kit';
+import { ridden } from '../../mitwachsen-ride-save';
+import type { GoodNight, RideAt, RideBody, RideFx } from '../../mitwachsen-ride-view';
+import type { RideRoute } from '../../mitwachsen-rider';
+import type { State } from '../../mitwachsen-state';
+import { standHeight, type World } from '../../mitwachsen-world';
+import type { Scored } from '../../sfx';
+import { sandField } from './mitwachsen-sand-rutsche';
+import { SEGLER, SEGLER_SPEC, segler } from './mitwachsen-segler';
+
+/** Kennung des Wagens, in dem die Figur sitzt (`ride:` trifft das Antippen) */
+export const SEGLER_ID = `ride:${SEGLER}`;
+/** Bei reduzierter Bewegung rückt er in Sprüngen so vieler Felder vor */
+export const JUMP = 4;
+/** So viele Takte dreht er sich nach dem Ankommen auf der Stelle in die Richtung der nächsten Fahrt */
+export const TURN_TICKS = 12;
+/** So viele Takte flattert das Segel bei der Ankunft (einmal, drei Schläge) */
+export const FLUTTER = 10;
+/** So viele Felder breit glättet er die Höhe über Stufen */
+const RAMP = 1.5;
+/**
+ * Blähen des Segels: im Geraden eine Stufe (der Wind schiebt von hinten), in einer Kurve mehr nach außen; volle Stufe
+ * bei so viel Drehung je Feld (ein Bogen mit Halbmesser 4); gemessen über so viele Felder vor und hinter dem Wagen
+ */
+const BILLOW_TURN = 0.25;
+const BILLOW_SPAN = 1;
+/** Neigung in die Kurve (3D): höchstens so viel (Bogenmaß) */
+const BANK = 0.06;
+/** Ab so viel Abend (`RideAt.evening`, 0 … 1) hängt das Segel schlaff und die Laterne am Mast */
+export const DUSK = 0.5;
+
+type Spot = { x: number; y: number; z: number; yaw: number };
+type H = (x: number, y: number) => number;
+
+/** Der Sandsegler fährt gerade selbst */
+const own = (state: Pick<State, 'ride'>) => (state.ride?.id === SEGLER ? state.ride : undefined);
+
+/** Fortschritt (Feld der Strecke, gebrochen) an der Stelle `s` des Bogens */
+function progressAt(arcs: readonly number[], s: number): number {
+  const n = arcs.length - 1;
+  if (s <= 0) return 0;
+  if (s >= arcs[n]!) return n;
+  let [lo, hi] = [0, n];
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (arcs[mid]! <= s) lo = mid;
+    else hi = mid;
+  }
+  const span = arcs[hi]! - arcs[lo]!;
+  return lo + (span > 0 ? (s - arcs[lo]!) / span : 0);
+}
+
+const ramps = new WeakMap<RideRoute, (p: number) => number>();
+/** Höhe längs der Strecke je Fortschritt, sanft über Stufen (je Strecke einmal) */
+function heightOf(r: RideRoute, h: H): (p: number) => number {
+  let f = ramps.get(r);
+  if (!f)
+    ramps.set(
+      r,
+      (f = smoothRamp(
+        r.path.map(([x, y]) => h(x, y)),
+        RAMP,
+      )),
+    );
+  return f;
+}
+
+const looks = new WeakMap<Bend, Dir[][]>();
+/** Blickrichtungen in 2D längs der Fahrt (`PER` Proben je Feld, mit Hysterese), je Bogen und Richtung einmal */
+function facesOf(b: Bend, back: boolean): Dir[] {
+  let l = looks.get(b);
+  if (!l) looks.set(b, (l = []));
+  const k = +back;
+  if (!l[k]) {
+    const n = b.arcs.length - 1;
+    const yaws: number[] = [];
+    for (let i = 0; i <= n * PER; i++) yaws.push(yawAt(b, arcAt(b.arcs, back ? n - i / PER : i / PER), back));
+    l[k] = faces(yaws);
+  }
+  return l[k];
+}
+
+/** Kurs auf dem Bogen bei der Stelle `s` in Fahrtrichtung (heim umgekehrt) */
+const yawAt = (b: Bend, s: number, back: boolean) => pointOn(b.curve, s).yaw + (back ? Math.PI : 0);
+
+/** Kurs zum Winkel als Blickrichtung in 2D (ohne Hysterese) */
+const dirOf = (yaw: number): Dir => dirTo(Math.cos(yaw), Math.sin(yaw));
+
+/**
+ * Wie stark er an der Stelle `s` (Felder ab `home`) in Fahrtrichtung dreht: Drehung je Feld (mit Vorzeichen, positiv nach
+ * rechts in der Karte, y nach unten), über `BILLOW_SPAN` Felder davor und dahinter gemittelt
+ */
+function turnRate(b: Bend, s: number, back: boolean): number {
+  const a = Math.max(0, Math.min(b.curve.length, s - BILLOW_SPAN));
+  const z = Math.max(0, Math.min(b.curve.length, s + BILLOW_SPAN));
+  if (z - a < 1e-6) return 0;
+  const d = wrap(pointOn(b.curve, z).yaw - pointOn(b.curve, a).yaw) / (z - a);
+  return back ? -d : d;
+}
+
+/**
+ * Blähen des Segels (−`BILLOW_STEPS` … `BILLOW_STEPS`, positiv nach rechts): im Geraden eine Stufe nach rechts, in einer
+ * Kurve nach außen (Rechtskurve: nach links), um so mehr, je enger sie ist
+ */
+export function billowAt(rate: number): number {
+  const curve = Math.max(-1, Math.min(1, rate / BILLOW_TURN));
+  const v = Math.round((1 / BILLOW_STEPS - curve) * BILLOW_STEPS);
+  return Math.max(-BILLOW_STEPS, Math.min(BILLOW_STEPS, v));
+}
+
+/** Wo der Wagen gerade ist (unterwegs oder am Halt), mit Blickrichtung in 2D, Blähen, Neigung; undefined, wenn nicht da */
+function poseOf(
+  state: State,
+  world: World,
+  r: RideRoute,
+  b: Bend,
+  h: H,
+  at: RideAt,
+): (Spot & { dir: Dir; billow: number; bank: number; end?: 'home' | 'out' }) | undefined {
+  const len = r.path.length - 1;
+  const z = heightOf(r, h);
+  const ride = own(state);
+  if (ride) return riding(r, b, ride, z, at);
+  const stop = parked(SEGLER_SPEC, r, state, world);
+  if (!stop) return undefined;
+  // am Halt: in der Richtung der nächsten Fahrt
+  const home = stop.end === 'home';
+  const [sx, sy] = stop.seat;
+  let yaw = yawAt(b, home ? 0 : b.curve.length, !home);
+  // gerade angekommen: Er dreht sich vom Ende der Fahrt auf der Stelle dorthin
+  const since = state.alighted?.id === SEGLER ? state.tick - state.alighted.at + at.frac : Infinity;
+  if (since < TURN_TICKS && !at.reduced) {
+    const from = yawAt(b, home ? 0 : b.curve.length, home);
+    const t = Math.max(0, since) / TURN_TICKS;
+    yaw = from + wrap(yaw - from) * t * t * (3 - 2 * t);
+  }
+  return { x: sx, y: sy, z: z(home ? 0 : len), yaw, dir: dirOf(yaw), billow: 0, bank: 0, end: stop.end };
+}
+
+/** Unterwegs: zwischen den Takten weiter wie die Regeln fahren, bei reduzierter Bewegung in Sprüngen auf den Feldern */
+function riding(r: RideRoute, b: Bend, ride: Ride, z: (p: number) => number, at: RideAt) {
+  const len = r.path.length - 1;
+  const back = ride.to !== 'out';
+  let q = ridePos(ride, at); // Fortschritt dieser Fahrt
+  if (at.reduced && q < len) q = Math.floor(q / JUMP) * JUMP;
+  const p = back ? len - q : q; // Feld von `home` aus
+  if (at.reduced) {
+    const cell = (i: number) => r.path[Math.max(0, Math.min(len, Math.round(i)))]!;
+    const [tx, ty] = cell(p);
+    const [ax, ay] = cell(back ? p - 1 : p + 1);
+    const yaw = Math.atan2(ay - ty, ax - tx);
+    return { x: tx, y: ty, z: z(p), yaw, dir: dirOf(yaw), billow: 1, bank: 0 };
+  }
+  const s = arcAt(b.arcs, p);
+  const pt = pointOn(b.curve, s);
+  const yaw = pt.yaw + (back ? Math.PI : 0);
+  const rate = turnRate(b, s, back);
+  return {
+    x: pt.x,
+    y: pt.y,
+    z: z(progressAt(b.arcs, s)),
+    yaw,
+    dir: faceAt(facesOf(b, back), q),
+    billow: billowAt(rate),
+    bank: Math.max(-BANK, Math.min(BANK, rate * BANK * 4)),
+  };
+}
+
+const pyramids = new WeakMap<World, Point | null>();
+/** Mitte der Pyramide in dieser Welt (je Welt einmal), null ohne Wüste */
+function pyramidOf(world: World): Point | null {
+  if (!pyramids.has(world)) {
+    const at = sandField(world);
+    const p = pyramidBlock();
+    pyramids.set(world, at ? at((p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2) : null);
+  }
+  return pyramids.get(world) ?? null;
+}
+
+/**
+ * Vierteldrehungen nach rechts, mit denen Glitzi im Korb des Wagens mit Kurs `yaw` bei (x, y) zur Pyramide schaut (die
+ * nächste der vier Richtungen); 0 ohne Pyramide
+ */
+export function pointTurn(world: World, x: number, y: number, yaw: number): number {
+  const p = pyramidOf(world);
+  if (!p) return 0;
+  const rel = wrap(Math.atan2(p[1] - y, p[0] - x) - yaw); // positiv: rechts (y nach unten)
+  return ((Math.round(rel / (Math.PI / 2)) % 4) + 4) % 4;
+}
+
+/** Halteplatz an beiden Halten */
+function pads(r: RideRoute, h: H): RideBody[] {
+  const flat = (id: string, [x, y]: Point): RideBody => ({
+    id,
+    key: 'segler:platz',
+    x,
+    y,
+    z: h(x, y),
+    dir: 's',
+    parts: SEGLER_PAD,
+    foot: 0,
+  });
+  return [flat('segler:platz:home', r.stops.home), flat('segler:platz:out', r.stops.out)];
+}
+
+const memo = new Map<string, RideBody['parts']>();
+const model = (look: SeglerLook) => {
+  const k = seglerKey(look);
+  let parts = memo.get(k);
+  if (!parts) memo.set(k, (parts = seglerParts(look)));
+  return { key: `${SEGLER_ID}:${k}`, parts };
+};
+
+/** Flattern des Segels bei der Ankunft (−1, 0, 1), `since` Takte nach ihr: drei Schläge, dann still */
+export function flutterAt(since: number): number {
+  if (since < 0 || since >= FLUTTER) return 0;
+  return Math.round(Math.sin((3 * Math.PI * since) / FLUTTER));
+}
+
+type Pose = NonNullable<ReturnType<typeof poseOf>>;
+
+/**
+ * Aussehen des Wagens in diesem Bild: Segel (gebläht unterwegs, abends schlaff, flatternd bei der Ankunft), Laterne,
+ * Figur, goldener Tritt bis zur ersten Fahrt; dazu Glitzis Platz im Korb (`spare`, in der Oase angekommen zur Pyramide
+ * gedreht), solange er mitfährt
+ */
+function lookOf(state: State, world: World, pose: Pose, at: RideAt) {
+  const ride = own(state);
+  const dusk = (at.evening ?? 0) >= DUSK;
+  // angekommen (die Figur sitzt noch drin): Das Segel flattert einmal, in der Oase zeigt Glitzi zur Pyramide
+  const arrived = ride?.phase === 'arrive' ? state.tick - ride.at + at.frac : -1;
+  const flutter = at.reduced || dusk ? 0 : flutterAt(arrived);
+  const perch = !!ride && state.animals.some((a) => a.aboard); // Glitzi sitzt vorn am Mast im Ausguck-Korb
+  const turn = perch && arrived >= 0 && ride.to === 'home' ? pointTurn(world, pose.x, pose.y, pose.yaw) : 0;
+  const gold = !ride && !state.ride && !ridden(state.packs, SEGLER) && !state.dozing?.includes(SEGLER);
+  const billow = dusk || !ride ? 0 : pose.billow;
+  const look = model({ billow, flutter, slack: dusk, lit: dusk && !!at.lit, rider: !!ride, gold });
+  return { ...look, ride, spare: perch ? (turn ? { ...SEGLER_SPARE, turn } : SEGLER_SPARE) : undefined };
+}
+
+/**
+ * Körper je Bild: Halteplätze an beiden Halten, der Wagen am Halt der Gegend der Figur oder unterwegs mit ihr. Leer ohne
+ * Strecke (Sandtor zu, keine Wüste)
+ */
+export function seglerBodies(state: State, world: World, at: RideAt): readonly RideBody[] {
+  const r = segler.route(world, state);
+  const b = r && bendFor(r);
+  if (!r || !b) return [];
+  const h: H = (x, y) => standHeight(world, state.openGates, x, y) ?? world.cell(x, y).h;
+  const out = pads(r, h);
+  const pose = poseOf(state, world, r, b, h, at);
+  if (!pose) return out;
+  const look = lookOf(state, world, pose, at);
+  out.push({
+    id: SEGLER_ID,
+    key: look.key,
+    x: pose.x,
+    y: pose.y,
+    z: pose.z,
+    dir: pose.dir,
+    yaw: pose.yaw,
+    ...(pose.bank && { bank: pose.bank }),
+    parts: look.parts,
+    ...(look.ride && { seat: true as const }),
+    ...(look.spare && { spare: look.spare }),
+  });
+  return out;
+}
+
+const [E4, A4, C5] = SEGLER_SPEC.signal as readonly [number, number, number];
+/** Anfahren: ein weiches Wind-„Huii“ E4 → A4 (0,7 s), dazu einmal das Glöckchen C5 (Entwurf „Segler fährt an“) */
+export const HUII: readonly Scored[] = [
+  [E4, 0.7, 'sine', 0.035, A4 / E4, 0],
+  [E4 / 2, 0.6, 'sine', 0.015, A4 / E4, 0.05],
+  [C5, 0.5, 'sine', 0.03, 1, 0.45],
+];
+/** Ankommen: das Glöckchen einmal, weich */
+export const GLOECKCHEN: readonly Scored[] = [[C5, 0.6, 'sine', 0.03, 1, 0]];
+/** Ein leiser Windhauch (A4, weich), wenn man ihn anstößt oder er vor einem Tier wartet */
+const HAUCH: readonly Scored[] = [[A4, 0.12, 'sine', 0.025, 0.97, 0]];
+/** Gute Nacht: das Glöckchen ganz leise */
+export const SEGLER_NIGHT: readonly Scored[] = [[C5, 0.6, 'sine', 0.015, 1, 0]];
+
+/**
+ * Bild und Ton zu einem Ereignis des Sandseglers (ein anderes Fahrzeug: undefined): beim Einsteigen ein Herz (still),
+ * beim Anfahren das „Huii“ mit dem Glöckchen, beim Ankommen das Glöckchen einmal, beim Aussteigen ein Herz (still);
+ * Anstoßen, vor einem Tier warten und dagegenlaufen: ein leiser Windhauch; ein schlafender: nur „Zzz“; Winken unterwegs
+ * still
+ */
+export function seglerFx(e: RideEvent): RideFx | undefined {
+  if (e.id !== SEGLER) return undefined;
+  switch (e.what) {
+    case 'board':
+      return { score: [], who: 'player', heart: true };
+    case 'go':
+      return { score: HUII };
+    case 'arrive':
+      return { score: GLOECKCHEN };
+    case 'alight':
+      return { score: [], who: 'player', heart: true };
+    case 'nudge':
+    case 'stop':
+    case 'snort':
+    case 'leave':
+      return { score: HAUCH };
+    case 'snore':
+      return { score: [], zzz: true };
+    default:
+      return { score: [] };
+  }
+}
+
+/**
+ * „Gute Nacht, Fahrzeuge“ (`View2D.goodNight`): Schläft die Figur im Bett der Lichtung und steht der Sandsegler an
+ * seinem Halt in Sichtweite (`bedSight`), klingt sein Glöckchen ganz leise
+ */
+export function seglerGoodNight(state: State, world: World): GoodNight | undefined {
+  const r = segler.route(world, state);
+  if (!r || state.dozing?.includes(SEGLER)) return undefined;
+  return bedSight(SEGLER_SPEC, r, state, world) ? { id: SEGLER, score: SEGLER_NIGHT } : undefined;
+}
