@@ -1,10 +1,12 @@
 // Modell des Sandseglers, des Pendels der Wüstenwelt (#217 Aufgabe 9, Entwurf „Das Fahrzeug: der Sandsegler“), nur im
 // Paket der Wüste (Teile wie in `front.ts`: vorn, rechts, unten, Länge, Breite, Höhe, Farbe, oben; eigene Voxel-Grafik,
 // fein): ein flacher Holzwagen aus Palmholz-Bohlen auf drei dicken, runden Ballonrädern (zwei hinten, eins vorn, rund
-// gestuft aus Quadern), niedrige Bordleisten, vorn der Mast mit dem Ausguck-Korb aus Weide (dort sitzt Glitzi,
-// `SEGLER_SPARE`), darunter das Glöckchen, oben der Wimpel mit Pyramide; hinter dem Mast das große dreieckige Segel,
-// orange und cremeweiß gestreift, über dem Baum so hoch, dass die Figur darunter sitzt. Das Segel bläht sich in Kurven
-// zur Seite (`billow`), hängt abends schlaff (`slack`) und flattert bei der Ankunft einmal (`flutter`). Abends hängt eine
+// gestuft aus Quadern), niedrige Bordleisten, vorn der Mast mit dem Ausguck-Korb aus Weide über dem Kopf der Figur (dort
+// sitzt Glitzi, `SEGLER_SPARE`), darunter das Glöckchen, oben der Wimpel mit Pyramide; hinter dem Mast das große
+// dreieckige Segel, orange und cremeweiß gestreift, über dem Baum so hoch, dass die Figur darunter sitzt. Baum und Segel
+// stehen schräg zur Seite aus (`SHEET`, der Wind schiebt von hinten): So sieht man die Bahnen von jeder Seite, auch von
+// vorn und hinten, wo ein Segel längs nur ein Strich wäre. In Kurven schwingt es weiter nach außen (`billow`), hängt
+// abends schlaff (`slack`) und flattert bei der Ankunft einmal (`flutter`). Abends hängt eine
 // kleine Laterne am Mast (`lit`). Bis zur ersten Fahrt hat der Tritt hinten einen goldenen Rand (nur dort kann das Kind
 // etwas tun: einsteigen); sonst kein Gold, nichts Rotes. Dazu der Halteplatz aus hellen Sandsteinplatten an beiden Halten.
 // Spec: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“, Sandsegler)
@@ -70,9 +72,14 @@ export const BOOM_Z = 1.15;
 export const MAST_TOP = 2.5;
 /** Hinteres Ende des Baums */
 const BOOM_END = -0.8;
-/** Ausguck-Korb vorn am Mast: Unterkante und Höhe */
-const BASKET_Z = 1.0;
+/**
+ * Ausguck-Korb vorn am Mast: Unterkante (über dem Kopf der Figur), Höhe, Größe und Mitte quer (links neben dem Mast, auf
+ * der anderen Seite als das ausgestellte Segel: So verdeckt es Glitzi auch von hinten nicht)
+ */
+const BASKET_Z = 1.3;
 const BASKET_H = 0.13;
+const BASKET = 0.36;
+const BASKET_R = -0.21;
 
 /**
  * Ein dickes, rundes Ballonrad bei (vorn `f`, rechts `r`), Breite `w`: rund gestuft aus zwei gekreuzten Quadern und einer
@@ -105,13 +112,24 @@ const CART: readonly Part[] = dress(
     ...both([-HL, -HW, DECK, 2 * HL, 0.05, 0.08, ...C.woodDark]), // Bordleisten an den Seiten
     [HL - 0.05, -HW + 0.05, DECK, 0.05, 2 * HW - 0.1, 0.08, ...C.woodDark], // vorn
     [MAST_F, -MAST / 2, DECK, MAST, MAST, MAST_TOP - DECK, ...C.woodDark], // Mast
-    [BOOM_END, -0.025, BOOM_Z - 0.05, MAST_F - BOOM_END, 0.05, 0.05, ...C.woodDark], // Baum
-    // Ausguck-Korb vorn am Mast: Boden und vier niedrige Wände aus Weide, mit Rand
-    [MAST_F + MAST, -0.15, BASKET_Z, 0.28, 0.3, 0.03, ...C.basket],
-    [MAST_F + MAST + 0.25, -0.15, BASKET_Z, 0.03, 0.3, BASKET_H, ...C.basket],
-    [MAST_F + MAST, -0.15, BASKET_Z, 0.03, 0.3, BASKET_H, ...C.basket],
-    ...both([MAST_F + MAST, -0.15, BASKET_Z, 0.28, 0.03, BASKET_H, ...C.basket]),
-    [MAST_F + MAST - 0.01, -0.16, BASKET_Z + BASKET_H, 0.3, 0.32, 0.02, ...C.woodDark],
+    // Ausguck-Korb vorn am Mast: Boden und vier niedrige Wände aus Weide, mit Rand, darunter eine Strebe zum Mast
+    [MAST_F - MAST, BASKET_R - BASKET / 2, BASKET_Z, BASKET, BASKET, 0.03, ...C.basket],
+    [MAST_F - MAST + BASKET - 0.03, BASKET_R - BASKET / 2, BASKET_Z, 0.03, BASKET, BASKET_H, ...C.basket],
+    [MAST_F - MAST, BASKET_R - BASKET / 2, BASKET_Z, 0.03, BASKET, BASKET_H, ...C.basket],
+    [MAST_F - MAST, BASKET_R - BASKET / 2, BASKET_Z, BASKET, 0.03, BASKET_H, ...C.basket],
+    [MAST_F - MAST, BASKET_R + BASKET / 2 - 0.03, BASKET_Z, BASKET, 0.03, BASKET_H, ...C.basket],
+    [
+      MAST_F - MAST - 0.01,
+      BASKET_R - BASKET / 2 - 0.01,
+      BASKET_Z + BASKET_H,
+      BASKET + 0.02,
+      BASKET + 0.02,
+      0.02,
+      ...C.woodDark,
+    ],
+    // Strebe vom Mast schräg unter den Korb
+    [MAST_F - MAST + 0.1, -0.16, BASKET_Z - 0.04, 0.05, 0.14, 0.04, ...C.woodDark],
+    [MAST_F - MAST + 0.1, -0.06, BASKET_Z - 0.12, 0.05, 0.04, 0.08, ...C.woodDark],
     // Glöckchen hinten am Mast unter dem Baum, mit Klöppel
     [MAST_F - 0.08, -0.04, 0.86, 0.08, 0.08, 0.09, ...C.bell],
     [MAST_F - 0.06, -0.02, 0.83, 0.04, 0.04, 0.03, ...C.bell],
@@ -128,44 +146,82 @@ const CART: readonly Part[] = dress(
   SEGLER_DRESS,
 );
 
-/** Dicke des Segeltuchs (Felder) */
+/** Dicke des Segeltuchs und des Baums (Felder) */
 const SAIL = 0.04;
+const BOOM = 0.05;
 /** So viele Bahnen hat das Segel, vom Mast bis ans Ende des Baums */
 const STRIPES = 8;
-/** So weit (Felder) bläht sich die Mitte des Segels in einer Kurve höchstens zur Seite */
-export const BILLOW = 0.2;
+/**
+ * So weit (Bogenmaß) steht der Baum im Geraden zur Seite aus (nach rechts, der Wind schiebt von hinten): Von vorn und
+ * hinten sieht man so die Bahnen nebeneinander, von der Seite fast so breit wie längs
+ */
+export const SHEET = (25 * Math.PI) / 180;
+/** So viel weiter (Bogenmaß) schwingt er je Stufe des Blähens nach außen (rechts positiv) */
+export const SHEET_STEP = (7 * Math.PI) / 180;
 /** So viele Stufen hat das Blähen je Seite (Modelle je Stufe, wenige, feste) */
 export const BILLOW_STEPS = 3;
+/** So weit (Felder) wölbt sich die Mitte des Segels nach vorn außen (ein voller Bauch, in jeder Stufe gleich) */
+export const BELLY = 0.08;
 
 /**
- * Das dreieckige Segel hinter dem Mast über dem Baum: `STRIPES` Bahnen, abwechselnd Orange und Creme, am Mast hoch, am
- * Ende des Baums niedrig. `billow` (−1 … 1): wie weit sich die Mitte zur Seite bläht (in einer Kurve nach außen),
- * `flutter` (−1, 0, 1): ein kurzes Wellen beim Ankommen, `slack`: abends schlaff, niedriger und leicht zerknittert
+ * Ein Stück vom Mast schräg nach hinten (Winkel `a` zur Seite, rechts positiv) als Quader je Abschnitt zwischen den Punkten
+ * `pts` (vorn, rechts): jeder Quader genau über seinem Abschnitt, quer zur Linie `thick` dick, so liegen sie lückenlos
+ */
+function along(
+  pts: readonly (readonly [number, number])[],
+  thick: number,
+  z: number,
+  hs: readonly number[],
+  colors: (i: number) => readonly [string, string],
+): Part[] {
+  const out: Part[] = [];
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [[f0, r0], [f1, r1]] = [pts[i]!, pts[i + 1]!];
+    const [df, dr] = [Math.abs(f1 - f0), Math.abs(r1 - r0)];
+    // dick quer zur Hauptrichtung des Abschnitts, längs knapp überlappend (keine Fuge)
+    const [pf, pr] = df >= dr ? [0.005, thick / 2] : [thick / 2, 0.005];
+    const f = Math.min(f0, f1) - pf;
+    const r = Math.min(r0, r1) - pr;
+    out.push([f, r, z, df + 2 * pf, dr + 2 * pr, hs[i]!, ...colors(i)]);
+  }
+  return out;
+}
+
+/**
+ * Baum und dreieckiges Segel hinter dem Mast: `STRIPES` Bahnen, abwechselnd Orange und Creme, am Mast hoch, am Ende des
+ * Baums niedrig, schräg zur Seite ausgestellt (`SHEET`). `billow` (−1 … 1): wie weit sie in einer Kurve weiter nach außen
+ * schwingen (`SHEET_STEP` je Stufe), `flutter` (−1, 0, 1): ein kurzes Wellen beim Ankommen, `slack`: abends schlaff,
+ * niedriger und leicht zerknittert
  */
 function sail(billow: number, flutter: number, slack: boolean): Part[] {
-  const out: Part[] = [];
-  const len = (MAST_F - BOOM_END) / STRIPES;
+  const a = SHEET + billow * BILLOW_STEPS * SHEET_STEP;
+  const reach = MAST_F - BOOM_END;
+  const [cf, cr] = [-Math.cos(a), Math.sin(a)]; // nach hinten, zur Seite
+  const [nf, nr] = [Math.sin(a), Math.cos(a)]; // quer dazu, nach vorn außen (dorthin wölbt sich der Bauch)
   const top = MAST_TOP - 0.06 - BOOM_Z;
-  // Mitte jeder Bahn quer (rechts positiv): bauchig in der Mitte, am Mast und am Ende des Baums gerade
-  const mid = Array.from({ length: STRIPES }, (_, i) => {
-    const t = (i + 0.5) / STRIPES; // 0 am Mast, 1 am Ende des Baums
-    const belly = Math.sin(Math.PI * t) * BILLOW * billow;
+  const at = (t: number, bulge: number): [number, number] => [
+    MAST_F + cf * reach * t + nf * bulge,
+    cr * reach * t + nr * bulge,
+  ];
+  const edges = Array.from({ length: STRIPES + 1 }, (_, j) => {
+    const t = j / STRIPES; // 0 am Mast, 1 am Ende des Baums
+    const belly = BELLY * Math.sin(Math.PI * t);
     const wave = flutter ? 0.05 * flutter * Math.sin(2 * Math.PI * t) : 0;
-    const crease = slack ? (i % 2 ? 0.02 : -0.02) : 0;
-    return belly + wave + crease;
+    const crease = slack && j % STRIPES ? (j % 2 ? 0.03 : -0.03) : 0;
+    return at(t, (slack ? belly / 3 : belly) + wave + crease);
   });
-  for (let i = 0; i < STRIPES; i++) {
-    const t = (i + 0.5) / STRIPES;
-    const f = MAST_F - (i + 1) * len;
-    const full = top * (1 - 0.6 * t);
-    const h = slack ? full * 0.55 : full;
-    // jede Bahn reicht quer bis halb zu ihren Nachbarn: So bleibt das Segel auch gebläht ein Tuch ohne Lücken
-    const c = mid[i]!;
-    const near = [c, (c + (mid[i - 1] ?? c)) / 2, (c + (mid[i + 1] ?? c)) / 2];
-    const [r0, r1] = [Math.min(...near) - SAIL / 2, Math.max(...near) + SAIL / 2];
-    out.push([f, r0, BOOM_Z, len + 0.01, r1 - r0, h, ...(i % 2 ? C.cream : C.orange)]);
-  }
-  return dress(out, SEGLER_DRESS);
+  const heights = Array.from({ length: STRIPES }, (_, i) => {
+    const full = top * (1 - 0.6 * ((i + 0.5) / STRIPES));
+    return slack ? full * 0.55 : full;
+  });
+  const boom = Array.from({ length: STRIPES + 1 }, (_, j) => at(j / STRIPES, 0));
+  return dress(
+    [
+      ...along(boom, BOOM, BOOM_Z - BOOM, new Array<number>(STRIPES).fill(BOOM), () => C.woodDark),
+      ...along(edges, SAIL, BOOM_Z, heights, (i) => (i % 2 ? C.cream : C.orange)),
+    ],
+    SEGLER_DRESS,
+  );
 }
 
 /** Die Figur sitzt auf den Bohlen hinter dem Mast, unter dem Baum: ohne Beine, die Bordleiste reicht ihr bis zur Hüfte */
@@ -193,8 +249,11 @@ const LANTERN: readonly Part[] = dress(
   SEGLER_DRESS,
 );
 
-/** Glitzi sitzt vorn am Mast im Ausguck-Korb (`RideSpec.perch`, `RideBody.spare`): verkleinert, der Schwanz hängt über den Rand */
-export const SEGLER_SPARE = { f: MAST_F + MAST + 0.13, r: 0, z: BASKET_Z + 0.02, scale: 0.38 } as const;
+/**
+ * Glitzi sitzt vorn am Mast im Ausguck-Korb über dem Kopf der Figur (`RideSpec.perch`, `RideBody.spare`): verkleinert,
+ * der Schwanz hängt über den Rand; von jeder Seite zu sehen
+ */
+export const SEGLER_SPARE = { f: MAST_F - MAST + BASKET / 2, r: BASKET_R, z: BASKET_Z + 0.03, scale: 0.5 } as const;
 
 /**
  * Wie der Sandsegler gerade aussieht: Blähen des Segels (−`BILLOW_STEPS` … `BILLOW_STEPS`, ganz), Flattern (−1, 0, 1),

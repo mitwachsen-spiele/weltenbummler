@@ -3,13 +3,14 @@
 // Halteplatz aus Sandsteinplatten; der Wagen (darin die Figur, vorn am Mast im Ausguck-Korb Glitzi) am Halt der Gegend
 // der Figur oder unterwegs. Unterwegs folgt er dem Bogen der Strecke (`seglerBend`), zwischen den Takten gleitend wie die
 // Regeln fahren (`ridePos`), die Höhe sanft über Stufen (`smoothRamp`), in 3D stufenlos gedreht und leicht in die Kurve
-// geneigt, bei reduzierter Bewegung in ruhigen Sprüngen (`JUMP`). Das Segel bläht sich in Kurven nach außen (`billowAt`),
+// geneigt, bei reduzierter Bewegung in ruhigen Sprüngen (`JUMP`). Das Segel schwingt in Kurven nach außen (`billowAt`,
+// im Geraden und am Halt gleich ausgestellt, beim An- und Abfahren über `EASE` Felder sanft ein und aus, `rampAt`),
 // hängt abends schlaff (`RideAt.evening`, dann hängt auch die Laterne am Mast) und flattert bei der Ankunft einmal
 // (`FLUTTER`); in der Oase angekommen, zeigt Glitzi im Korb mit dem ganzen Körper zur Pyramide (`Spare.turn`). Am Halt
 // steht er in der Richtung der nächsten Fahrt; nach dem Ankommen dreht er sich in `TURN_TICKS` Takten auf der Stelle
 // dorthin (wendet, statt zu springen).
-// Töne (Entwurf, ruhig): einmal beim Anfahren ein Wind-„Huii“ E4 → A4 mit dem Glöckchen C5, beim Ankommen das Glöckchen
-// einmal, sonst ein leiser Windhauch beim Anstoßen; nie im Takt, unterwegs still. „Gute Nacht“: Steht er in Sichtweite
+// Töne (Entwurf, ruhig, „Glöckchen C5 einmal je Fahrt“): einmal beim Anfahren ein Wind-„Huii“ E4 → A4, beim Ankommen
+// das Glöckchen C5 einmal, sonst ein leiser Windhauch beim Anstoßen; nie im Takt, unterwegs still. „Gute Nacht“: Steht er in Sichtweite
 // des Lichtungsbetts, klingt das Glöckchen ganz leise.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“, Sandsegler)
 
@@ -39,7 +40,7 @@ import type { State } from '../../mitwachsen-state';
 import { standHeight, type World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { sandField } from './mitwachsen-sand-rutsche';
-import { SEGLER, SEGLER_SPEC, segler } from './mitwachsen-segler';
+import { EASE, SEGLER, SEGLER_SPEC, segler } from './mitwachsen-segler';
 
 /** Kennung des Wagens, in dem die Figur sitzt (`ride:` trifft das Antippen) */
 export const SEGLER_ID = `ride:${SEGLER}`;
@@ -52,8 +53,9 @@ export const FLUTTER = 10;
 /** So viele Felder breit glättet er die Höhe über Stufen */
 const RAMP = 1.5;
 /**
- * Blähen des Segels: im Geraden eine Stufe (der Wind schiebt von hinten), in einer Kurve mehr nach außen; volle Stufe
- * bei so viel Drehung je Feld (ein Bogen mit Halbmesser 4); gemessen über so viele Felder vor und hinter dem Wagen
+ * Blähen des Segels: im Geraden keine Stufe (das Segel steht schon ausgestellt, `SHEET` im Modell), in einer Kurve nach
+ * außen, gleich weit nach links wie nach rechts; volle Stufe bei so viel Drehung je Feld (ein Bogen mit Halbmesser 4);
+ * gemessen über so viele Felder vor und hinter dem Wagen
  */
 const BILLOW_TURN = 0.25;
 const BILLOW_SPAN = 1;
@@ -132,14 +134,19 @@ function turnRate(b: Bend, s: number, back: boolean): number {
 }
 
 /**
- * Blähen des Segels (−`BILLOW_STEPS` … `BILLOW_STEPS`, positiv nach rechts): im Geraden eine Stufe nach rechts, in einer
- * Kurve nach außen (Rechtskurve: nach links), um so mehr, je enger sie ist
+ * Blähen des Segels (−`BILLOW_STEPS` … `BILLOW_STEPS`, positiv nach rechts): im Geraden 0, in einer Kurve nach außen
+ * (Rechtskurve: nach links), um so mehr, je enger sie ist; symmetrisch (`billowAt(-x) = -billowAt(x)`)
  */
 export function billowAt(rate: number): number {
   const curve = Math.max(-1, Math.min(1, rate / BILLOW_TURN));
-  const v = Math.round((1 / BILLOW_STEPS - curve) * BILLOW_STEPS);
-  return Math.max(-BILLOW_STEPS, Math.min(BILLOW_STEPS, v));
+  return Math.round(-curve * BILLOW_STEPS) || 0; // nie −0
 }
+
+/**
+ * Wie weit das Blähen beim An- und Abfahren schon zählt (0 … 1): über `EASE` Felder ab dem Halt sanft ein, vor dem Halt
+ * sanft aus, wie das Tempo (`RideRoute.ease`). So springt das Segel beim Losfahren und Ankommen nie um eine Stufe
+ */
+export const rampAt = (q: number, len: number): number => Math.max(0, Math.min(1, Math.min(q, len - q) / EASE));
 
 /** Wo der Wagen gerade ist (unterwegs oder am Halt), mit Blickrichtung in 2D, Blähen, Neigung; undefined, wenn nicht da */
 function poseOf(
@@ -182,7 +189,7 @@ function riding(r: RideRoute, b: Bend, ride: Ride, z: (p: number) => number, at:
     const [tx, ty] = cell(p);
     const [ax, ay] = cell(back ? p - 1 : p + 1);
     const yaw = Math.atan2(ay - ty, ax - tx);
-    return { x: tx, y: ty, z: z(p), yaw, dir: dirOf(yaw), billow: 1, bank: 0 };
+    return { x: tx, y: ty, z: z(p), yaw, dir: dirOf(yaw), billow: 0, bank: 0 };
   }
   const s = arcAt(b.arcs, p);
   const pt = pointOn(b.curve, s);
@@ -194,7 +201,7 @@ function riding(r: RideRoute, b: Bend, ride: Ride, z: (p: number) => number, at:
     z: z(progressAt(b.arcs, s)),
     yaw,
     dir: faceAt(facesOf(b, back), q),
-    billow: billowAt(rate),
+    billow: billowAt(rate * rampAt(q, len)),
     bank: Math.max(-BANK, Math.min(BANK, rate * BANK * 4)),
   };
 }
@@ -301,13 +308,15 @@ export function seglerBodies(state: State, world: World, at: RideAt): readonly R
 }
 
 const [E4, A4, C5] = SEGLER_SPEC.signal as readonly [number, number, number];
-/** Anfahren: ein weiches Wind-„Huii“ E4 → A4 (0,7 s), dazu einmal das Glöckchen C5 (Entwurf „Segler fährt an“) */
+/**
+ * Anfahren: ein weiches Wind-„Huii“ E4 → A4 (0,7 s, Entwurf „Segler fährt an“), ohne Glöckchen: Das klingt je Fahrt nur
+ * einmal, beim Ankommen (`GLOECKCHEN`)
+ */
 export const HUII: readonly Scored[] = [
   [E4, 0.7, 'sine', 0.035, A4 / E4, 0],
   [E4 / 2, 0.6, 'sine', 0.015, A4 / E4, 0.05],
-  [C5, 0.5, 'sine', 0.03, 1, 0.45],
 ];
-/** Ankommen: das Glöckchen einmal, weich */
+/** Ankommen: das Glöckchen C5 einmal, weich (das einzige Glöckchen der Fahrt) */
 export const GLOECKCHEN: readonly Scored[] = [[C5, 0.6, 'sine', 0.03, 1, 0]];
 /** Ein leiser Windhauch (A4, weich), wenn man ihn anstößt oder er vor einem Tier wartet */
 const HAUCH: readonly Scored[] = [[A4, 0.12, 'sine', 0.025, 0.97, 0]];
@@ -316,7 +325,7 @@ export const SEGLER_NIGHT: readonly Scored[] = [[C5, 0.6, 'sine', 0.015, 1, 0]];
 
 /**
  * Bild und Ton zu einem Ereignis des Sandseglers (ein anderes Fahrzeug: undefined): beim Einsteigen ein Herz (still),
- * beim Anfahren das „Huii“ mit dem Glöckchen, beim Ankommen das Glöckchen einmal, beim Aussteigen ein Herz (still);
+ * beim Anfahren das „Huii“, beim Ankommen das Glöckchen einmal (je Fahrt nur dieses eine), beim Aussteigen ein Herz (still);
  * Anstoßen, vor einem Tier warten und dagegenlaufen: ein leiser Windhauch; ein schlafender: nur „Zzz“; Winken unterwegs
  * still
  */

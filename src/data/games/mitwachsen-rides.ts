@@ -506,8 +506,8 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
   // zwischen seinem Halt in der Oase am Zeltbett und dem Halt am Portalstein der Wüste auf der Lichtung: durch Gang und
   // Sandsteinbogen neben der Torplatte vorbei. Wie der Traktor: `pace` 0,8 wie Schlitten und Zug, gemessen längs des
   // Bogens (`RideRoute.seen`), sanft an- und abfahren, dabei gleichmäßig in den Halt bremsen wie der Zug
-  // (`RideRoute.even`); keine feste Dauer (`ticks` 20 bis 600 halten nur Ausreißer). Signal: ein Wind-„Huii“ E4 → A4 mit
-  // dem Glöckchen C5, nur beim Anfahren (nie im Takt)
+  // (`RideRoute.even`); keine feste Dauer (`ticks` 20 bis 600 halten nur Ausreißer). Signal: ein Wind-„Huii“ E4 → A4 beim
+  // Anfahren, das Glöckchen C5 einmal beim Ankommen (je Fahrt ein Glöckchen, nie im Takt)
   {
     id: 'segler',
     gate: 'sand',

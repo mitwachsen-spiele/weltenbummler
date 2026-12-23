@@ -98,11 +98,11 @@ function haltsNear(world: World): Set<string> {
   }
   return s;
 }
-function drive(world: World, x: number, y: number, reed = false): boolean {
+function drive(world: World, x: number, y: number, reed = false, gate = GATE): boolean {
   if (!REALMS.has(world.realm(x, y))) return false;
   const c = world.cell(x, y) as Cell | undefined; // weit draußen gibt es kein Feld
-  if (!c || (c.gate && c.gate !== GATE)) return false;
-  if (standHeight(world, [GATE], x, y) === null) return false;
+  if (!c || (c.gate && c.gate !== gate)) return false;
+  if (standHeight(world, [gate], x, y) === null) return false;
   if (c.plate || c.portal || c.garden || c.roof || c.ride || c.rail || c.stop || c.lane) return false;
   if (!decoOk(c, reed)) return false;
   return !stonesNear(world).has(key(x, y)) && !haltsNear(world).has(key(x, y));
@@ -119,6 +119,31 @@ export function roadOf(world: World): Road {
   if (!r) roads.set(world, (r = { ok: (x, y) => drivable(world, x, y), h: (x, y) => heightAt(world, x, y) }));
   return r;
 }
+const lichtungRoads = new WeakMap<World, Map<GateId, Road>>();
+/**
+ * Der Weg eines Bodenfahrzeugs mit offenem Tor `gate` auf der Lichtung (je Welt und Tor einmal): dieselbe Regel wie
+ * `drivable`, nur mit dem Tor `gate` statt des Sandtors. So rechnet der Segler den Halt des Traktors am Portalstein des
+ * Waldes nach (`traktorTries` in mitwachsen-segler.ts) mit dessen Weg auf der Lichtung, nicht mit seinem eigenen (dort
+ * unterscheiden sie sich nur in den Feldern der Tore). Nur für Felder der Lichtung
+ */
+export function lichtungRoad(world: World, gate: GateId): Road {
+  let byGate = lichtungRoads.get(world);
+  if (!byGate) lichtungRoads.set(world, (byGate = new Map<GateId, Road>()));
+  let r = byGate.get(gate);
+  if (!r) {
+    const memo = new Map<string, boolean>();
+    const ok = (x: number, y: number) => {
+      if (world.realm(x, y) !== 'lichtung') return false;
+      const k = key(x, y);
+      let v = memo.get(k);
+      if (v === undefined) memo.set(k, (v = drive(world, x, y, false, gate)));
+      return v;
+    };
+    byGate.set(gate, (r = { ok, h: (x, y) => standHeight(world, [gate], x, y) ?? world.cell(x, y).h }));
+  }
+  return r;
+}
+
 const reedRoads = new WeakMap<World, Road>();
 /**
  * Der Weg des Pendels zur Not auch über Schilf (je Welt einmal), wie beim Traktor (#199): nur, wo er sonst keine Strecke

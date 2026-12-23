@@ -38,8 +38,7 @@ import {
   BOX,
   GATE,
   bendOf,
-  drivable,
-  heightAt,
+  lichtungRoad,
   padOf,
   paced,
   reedRoad,
@@ -76,18 +75,25 @@ export const WIDE_BEND = 3;
 
 const cheb = (a: Point, b: Point) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
 
-/** Ist p ein Platz für einen Halt: 3 × 3 befahrbar, eben bis auf eine Stufe, kein Wasser daneben? */
-function padFree(world: World, p: Point): boolean {
-  const h = heightAt(world, ...p);
+/**
+ * Ist p ein Platz für einen Halt des Seglers: 3 × 3 befahrbar, ganz eben (alle neun Felder auf der Höhe des Sitzes: Wagen
+ * und Halteplatz liegen flach auf ihr, ein Feld eine Stufe höher verdeckte die Räder, eins tiefer ließe den Platz
+ * schweben), kein Wasser daneben? `road`, `step`: Weg und erlaubte Stufe eines anderen Fahrzeugs (der Traktor hält
+ * eben bis auf eine Stufe, `traktorTries`)
+ */
+function padFree(world: World, p: Point, road: Road = roadOf(world), step = 0): boolean {
+  const h = road.h(...p);
   return padOf(p).every(
     ([x, y]) =>
-      drivable(world, x, y) &&
-      Math.abs(heightAt(world, x, y) - h) <= 1 &&
+      road.ok(x, y) &&
+      Math.abs(road.h(x, y) - h) <= step &&
       [-1, 0, 1].every((dy) => [-1, 0, 1].every((dx) => world.cell(x + dx, y + dy).ground !== 'water')),
   );
 }
 
 type Fleet = { near: Set<string>; stops: Point[] };
+/** So viele Plätze versucht der Traktor für seinen Halt auf der Lichtung höchstens (`STOP_TRIES` in mitwachsen-traktor.ts) */
+export const TRAKTOR_TRIES = 6;
 const bases = new WeakMap<World, Fleet>();
 /**
  * Was auf der Lichtung den Fahrzeugen gehört, die der Traktor schon meidet (je Welt einmal, wie `fleetOf` beim Traktor):
@@ -117,17 +123,44 @@ function baseOf(world: World): Fleet {
 
 /**
  * Der Traktor der Wald-Welt hält am Portalstein des Waldes nach derselben Regel wie der Segler (Stein, Fahrzeug und Pfad
- * in einer Linie, `findStops` mit dem Tor `wald`; auf der Lichtung fahren beide über dieselben Felder). Die Pakete
- * kennen einander nicht, darum rechnet der Segler seinen Halt hier nach: Der Traktor weiß nichts vom Segler, so rückt
- * er nie, der Segler weicht ihm aus
+ * in einer Linie, `findStops` mit dem Tor `wald`). Die Pakete kennen einander nicht, darum rechnet der Segler seinen
+ * Halt hier nach: Der Traktor weiß nichts vom Segler, so rückt er nie, der Segler weicht ihm aus
  */
 export const TRAKTOR_GATE: GateId = 'wald';
 
+const traktors = new WeakMap<World, Point[]>();
+/**
+ * Die Plätze, die der Traktor für seinen Halt auf der Lichtung versucht (je Welt einmal), in seiner Reihenfolge: dieselbe
+ * Regel wie `traktorStop` in mitwachsen-traktor.ts (`stopTries`, eben bis auf eine Stufe), mit seinem Weg auf der
+ * Lichtung (`lichtungRoad` mit offenem Tor im Spechtbaum) und dem, was er meidet (`baseOf`). Sein Halt ist der erste,
+ * von dem seine Strecke geht (#199), meist der erste. Welcher es ist, weiß nur sein Paket; darum meidet der Segler sie
+ * alle (`fleetOf`). Geprüft gegen `traktorStop` über Seeds 1–100 und die großen Seeds des Traktors
+ */
+export function traktorTries(world: World): Point[] {
+  let out = traktors.get(world);
+  if (!out) {
+    const base = baseOf(world);
+    const road = lichtungRoad(world, TRAKTOR_GATE);
+    traktors.set(
+      world,
+      (out = findStops(
+        world,
+        TRAKTOR_GATE,
+        (q) => base.near.has(key(...q)),
+        TRAKTOR_TRIES,
+        (p) => padFree(world, p, road, 1),
+      )),
+    );
+  }
+  return out;
+}
+
 const others = new WeakMap<World, Fleet>();
 /**
- * Was auf der Lichtung anderen Fahrzeugen gehört (je Welt einmal): was der Traktor meidet (`baseOf`), dazu Halt und
- * Strohballen des Traktors (sein Platz 3 × 3 samt zwei Feldern Abstand) und ein Feld zu beiden Seiten der Linie von
- * dort zu seinem Tor (dort fährt er ab). Gleis und Bahnsteige liegen im Feld, die meidet er ohnehin (`drivable`)
+ * Was auf der Lichtung anderen Fahrzeugen gehört (je Welt einmal): was der Traktor meidet (`baseOf`), dazu für jeden
+ * Platz, den der Traktor für seinen Halt versucht (`traktorTries`; welcher es wird, weiß nur sein Paket), Halt und
+ * Strohballen (sein Platz 3 × 3 samt zwei Feldern Abstand) und ein Feld zu beiden Seiten der Linie von dort zu seinem
+ * Tor (dort fährt er ab). Gleis und Bahnsteige liegen im Feld, die meidet er ohnehin (`drivable`)
  */
 function fleetOf(world: World): Fleet {
   let fleet = others.get(world);
@@ -135,11 +168,10 @@ function fleetOf(world: World): Fleet {
     const base = baseOf(world);
     fleet = { near: new Set(base.near), stops: [...base.stops] };
     const g = world.gates.get(TRAKTOR_GATE);
-    const at = findStops(world, TRAKTOR_GATE, (q) => base.near.has(key(...q)))[0];
-    if (at && g) {
+    for (const at of g ? traktorTries(world) : []) {
       fleet.stops.push(at);
       for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) fleet.near.add(key(at[0] + dx, at[1] + dy));
-      for (const p of line(at, g.mid)) for (const q of padOf(p)) fleet.near.add(key(...q));
+      for (const p of line(at, g!.mid)) for (const q of padOf(p)) fleet.near.add(key(...q));
     }
     others.set(world, fleet);
   }
@@ -167,15 +199,31 @@ export function seglerStop(world: World): Point | undefined {
 
 function stopTries(world: World): Point[] {
   let out = stops.get(world);
-  if (!out) stops.set(world, (out = findStops(world, GATE, (q) => otherStands(world, q))));
+  if (!out)
+    stops.set(
+      world,
+      (out = findStops(
+        world,
+        GATE,
+        (q) => otherStands(world, q),
+        STOP_TRIES,
+        (p) => padFree(world, p),
+      )),
+    );
   return out;
 }
 
 /**
  * Plätze für einen Halt am Portalstein des Tors `gate` auf der Lichtung, in der Reihenfolge der Regel (`seglerStop`),
- * höchstens `STOP_TRIES`; `taken`: Felder, die einem anderen Fahrzeug gehören
+ * höchstens `tries`; `taken`: Felder, die einem anderen Fahrzeug gehören; `free`: ist der Platz frei (`padFree`)?
  */
-function findStops(world: World, gate: GateId, taken: (q: Point) => boolean): Point[] {
+function findStops(
+  world: World,
+  gate: GateId,
+  taken: (q: Point) => boolean,
+  tries: number,
+  free: (p: Point) => boolean,
+): Point[] {
   const portal = world.portals.get(gate);
   if (!portal || !world.gates.has(gate)) return [];
   const home = world.homes.lichtung;
@@ -187,12 +235,12 @@ function findStops(world: World, gate: GateId, taken: (q: Point) => boolean): Po
   const ok = (p: Point) =>
     Math.hypot(p[0] - home.bed[0], p[1] - home.bed[1]) > home.portalRing + 2 &&
     padOf(p).every((q) => world.realm(...q) === 'lichtung' && !plates.has(key(...q)) && !taken(q)) &&
-    padFree(world, p);
+    free(p);
   const [hx, hy] = portal.home;
   const row = line(portal.home, portal.gate).filter(([x, y]) => Math.hypot(x - hx, y - hy) <= STOP_REACH);
   const out = new Map<string, Point>();
   for (const p of [...row, ...around(portal.home, STOP_REACH), ...around(portal.home, 2 * STOP_REACH)]) {
-    if (out.size >= STOP_TRIES) break;
+    if (out.size >= tries) break;
     if (!out.has(key(...p)) && ok(p)) out.set(key(...p), p);
   }
   return [...out.values()];

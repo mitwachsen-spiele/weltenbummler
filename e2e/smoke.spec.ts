@@ -11389,13 +11389,15 @@ test(
   },
 );
 
-// Sandsegler der Wüste (#217 Aufgabe 9): das Pendel zwischen Oase und Lichtung im echten Spiel, `?entwickler=sand&tor=1`
-// (bis Aufgabe 14 nur mit dem Schalter: Das Sandtor ist offen, die Fahr-Engine kommt mit), fester Seed 1, @3d. Die
-// Figur wacht im Zeltbett auf; sobald die Fahr-Engine da ist, steht der Segler an seinem Halt in der Oase mit goldenem
-// Tritt. Neben ihn stellen und hineinlaufen, Bild für Bild wie auf einem Tablet (60 Bilder je s, `smoothFrames`): durch
-// den Sandsteinbogen auf die Lichtung, nie zurück, kein Ruck, kein Stillstand, gleichmäßig in den Halt (höchstens 3 s
-// langsamer als halbes Tempo); die Figur steigt auf der Lichtung aus, der Segler steht am Portalstein. Wieder einsteigen
-// und zurück in die Oase, ebenso Bild für Bild. Gespeichert wird nichts
+// Sandsegler der Wüste (#217 Aufgabe 9): das Pendel zwischen Lichtung und Oase im echten Spiel,
+// `?entwickler=sand,wolken&tor=1` (bis Aufgabe 14 nur mit dem Schalter: Das Sandtor ist offen, die Fahr-Engine kommt
+// mit; die Wolkenwelt für Glitzi), fester Seed 1, @3d. Die Figur wacht im Lichtungsbett auf; sobald die Fahr-Engine da
+// ist, steht der Segler an seinem Halt am Portalstein mit goldenem Tritt. Neben ihn stellen (Glitzi als Begleiter dabei)
+// und hineinlaufen, Bild für Bild wie auf einem Tablet (60 Bilder je s, `smoothFrames`): durch den Sandsteinbogen in die
+// Oase, nie zurück, kein Ruck, kein Stillstand, gleichmäßig in den Halt (höchstens 3 s langsamer als halbes Tempo);
+// Glitzi sitzt die ganze Fahrt im Ausguck-Korb (`+glitzi` im Schlüssel des Wagens), das Segel schwingt je Bild höchstens
+// um eine Stufe; die Figur steigt in der Oase aus, der Segler steht dort. Wieder einsteigen und zurück auf die Lichtung,
+// ebenso Bild für Bild. Gespeichert wird nichts
 test(
   'Spiel: Sandsegler fährt von der Oase auf die Lichtung und zurück, geschmeidig, gleichmäßig in den Halt, ohne Fehler',
   { tag: '@3d' },
@@ -11409,6 +11411,7 @@ test(
         animals: { id: string; x: number; y: number }[];
         ride?: { id: string; pos: number; phase: string; to: string };
         openGates: string[];
+        packs: Record<string, Record<string, unknown> | undefined>;
       };
       rides: { id: string; key: string; x: number; y: number; z: number; seat?: true }[];
       apply(cmd: { type: 'move'; dir: string; fresh?: boolean }): void;
@@ -11416,7 +11419,7 @@ test(
       r3d: unknown;
     };
     const CART = 'ride:segler';
-    const game = await openGame(page, { clock: true, dev: 'sand&tor=1', seed: 1 });
+    const game = await openGame(page, { clock: true, dev: 'sand,wolken&tor=1', seed: 1 });
     const webgl = await expectView(page);
     expect(await game.evaluate((node) => (node as unknown as Game).world.seed)).toBe(1);
     expect(await game.evaluate((node) => (node as unknown as Game).state.openGates)).toContain('sand');
@@ -11431,7 +11434,8 @@ test(
           ? { x: Math.round(b.x), y: Math.round(b.y), key: b.key, seat: !!b.seat, realm: el.world.realm(b.x, b.y) }
           : null;
       }, CART);
-    // neben den Wagen stellen (in seiner Gegend, begehbar, nicht auf seiner Strecke), zu ihm schauend, ohne Tiere
+    // neben den Wagen stellen (in seiner Gegend, begehbar, nicht auf seiner Strecke), zu ihm schauend, ohne Tiere außer
+    // Glitzi als Begleiter neben ihr (die Wolkenwelt ist offen, er ist ihr Begleiter)
     const beside = () =>
       game.evaluate((node, id) => {
         const el = node as unknown as Game;
@@ -11449,20 +11453,62 @@ test(
           const c = el.world.cell(px, py);
           const flat = !c.deco || ['flower', 'fern', 'mushroom'].includes(c.deco);
           if (c.solid || !flat || c.garden || c.plate || c.ride || el.world.realm(px, py) !== realm) continue;
-          el.state = { ...el.state, animals: [], player: { x: px, y: py, dir } };
+          const glitzi = {
+            id: 'wolken:drache',
+            species: 'drache',
+            x: px,
+            y: py,
+            dir: 's',
+            mode: 'herald',
+            home: { kind: 'region', region: 'wolken' },
+            realm: 'wolken',
+            spawn: [px, py],
+            rest: 200,
+            buddy: true,
+            solo: true,
+            aloft: true,
+          };
+          el.state = { ...el.state, animals: [glitzi], player: { x: px, y: py, dir } };
           el.lift();
           return dir;
         }
         return null;
       }, CART);
-    // die Fahr-Engine lädt nach (bis dahin schläft er): dann steht er in der Oase, der Tritt mit goldenem Rand
+    // die Fahr-Engine lädt nach (bis dahin schläft er): dann steht er auf der Lichtung, der Tritt mit goldenem Rand
     await expect
       .poll(async () => {
         await ticks(page, 1);
         await render(page);
         return await cart();
       })
-      .toMatchObject({ realm: 'sand', seat: false, key: expect.stringMatching(/1$/) });
+      .toMatchObject({ realm: 'lichtung', seat: false, key: expect.stringMatching(/1$/) });
+    // Glitzi ist ihr Begleiter (Wolkenwelt offen, sein Bett auf der Lichtung); danach warten, bis die Welt fertig gebaut
+    // ist (was das nachlädt, baut sie vor der Fahrt ein, nicht unterwegs)
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const fahrt = { ...el.state.packs.fahrt, wolken: { stage: 'offen' } };
+      el.state = {
+        ...el.state,
+        openGates: [...new Set([...el.state.openGates, 'wolken'])],
+        packs: { ...el.state.packs, fahrt, wolken: { bett: 'lichtung' } },
+      };
+      el.lift();
+    });
+    let built: unknown = null;
+    await expect
+      .poll(async () => {
+        await ticks(page, 10);
+        await render(page);
+        const same = await game.evaluate((node, was) => {
+          const w = (node as unknown as Game).world;
+          const keep = (window as unknown as { __mwWorld?: unknown }).__mwWorld === w;
+          (window as unknown as { __mwWorld?: unknown }).__mwWorld = w;
+          return keep && was !== null;
+        }, built);
+        built = 1;
+        return same;
+      })
+      .toBe(true);
     /** Einsteigen und Bild für Bild bis zum Aussteigen: Was nicht stimmt, und wo die Figur danach steht */
     const leg = async () => {
       const dir = await beside();
@@ -11488,6 +11534,11 @@ test(
         back = Math.max(back, (run[i]!.pos ?? 0) - (run[i + 1]!.pos ?? 0));
         slow = d[i]! < usual / 2 ? slow + 1 : 0; // vom Ende her: wie lange es zuletzt langsamer als halb so schnell fuhr
       }
+      // Glitzi im Ausguck-Korb die ganze Fahrt; das Segel (Stufe im Schlüssel `ride:segler:<Stufe>:…`) schwingt je Bild
+      // höchstens um eine Stufe
+      const perched = run.every((f) => f.key.includes('+glitzi'));
+      const billow = run.map((f) => Number(f.key.split(':')[2]));
+      const sway = Math.max(0, ...billow.slice(1).map((b, i) => Math.abs(b - billow[i]!)));
       await drawEvery(page, 1);
       await ticks(page, 15); // aussteigen
       await render(page, 2);
@@ -11497,7 +11548,9 @@ test(
         const c = el.world.cell(x, y);
         return { ride: el.state.ride?.id ?? null, realm: el.world.realm(x, y), ground: !c.solid };
       });
-      return { going: run.length, still, jerk, back, slow, usual, swap: frames.some((f) => f.swap), off };
+      // keine Welt neu gebaut, solange sie fährt (`Packs.hold`; ein unterwegs angekommenes Paket baut sie danach ein)
+      const swap = frames.some((f) => f.swap && f.phase !== null);
+      return { going: run.length, still, jerk, back, slow, usual, swap, off, perched, sway };
     };
     const there = await leg();
     expect(there.going).toBeGreaterThan(300); // gut 5 s unterwegs und mehr (60 Bilder je s)
@@ -11509,9 +11562,11 @@ test(
     expect(there.usual * 60).toBeGreaterThan(6); // Reisetempo wie Schlitten und Zug (Felder je s)
     expect(there.usual * 60).toBeLessThan(9.5);
     expect(there.swap).toBe(false);
-    expect(there.off).toEqual({ ride: null, realm: 'lichtung', ground: true });
-    expect(await cart()).toMatchObject({ realm: 'lichtung', seat: false, key: expect.stringMatching(/0$/) }); // gefahren: kein Gold mehr
-    // zurück in die Oase
+    expect(there.perched).toBe(true); // Glitzi sitzt im Ausguck-Korb
+    expect(there.sway).toBeLessThanOrEqual(1);
+    expect(there.off).toEqual({ ride: null, realm: 'sand', ground: true });
+    expect(await cart()).toMatchObject({ realm: 'sand', seat: false, key: expect.stringMatching(/0$/) }); // gefahren: kein Gold mehr
+    // zurück auf die Lichtung
     const home = await leg();
     expect(home.back).toBeLessThanOrEqual(0);
     expect(home.still).toBeLessThanOrEqual(2);
@@ -11519,8 +11574,10 @@ test(
     expect(home.slow).toBeGreaterThan(5);
     expect(home.slow).toBeLessThanOrEqual(180);
     expect(home.swap).toBe(false);
-    expect(home.off).toEqual({ ride: null, realm: 'sand', ground: true });
-    expect(await cart()).toMatchObject({ realm: 'sand', seat: false });
+    expect(home.perched).toBe(true);
+    expect(home.sway).toBeLessThanOrEqual(1);
+    expect(home.off).toEqual({ ride: null, realm: 'lichtung', ground: true });
+    expect(await cart()).toMatchObject({ realm: 'lichtung', seat: false });
     expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
     await page.evaluate(() => dispatchEvent(new Event('pagehide')));
     expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(

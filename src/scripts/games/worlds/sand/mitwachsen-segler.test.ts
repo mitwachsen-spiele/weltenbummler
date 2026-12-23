@@ -77,6 +77,7 @@ import {
   TURN_TICKS,
   billowAt,
   flutterAt,
+  rampAt,
   pointTurn,
   seglerBodies,
   seglerFx,
@@ -168,7 +169,7 @@ const withGlitzi = (s: State): State => ({
 });
 
 describe('Sandsegler: Eintrag', () => {
-  it('ein Pendel der Wüste, vom ersten Besuch an da, Glitzi hat einen Platz, Tempo wie Schlitten und Zug, keine feste Dauer, „Huii“ E4 → A4 mit Glöckchen C5', () => {
+  it('ein Pendel der Wüste, vom ersten Besuch an da, Glitzi hat einen Platz, Tempo wie Schlitten und Zug, keine feste Dauer, „Huii“ E4 → A4 und Glöckchen C5', () => {
     expect(SEGLER_SPEC).toMatchObject({
       id: 'segler',
       gate: 'sand',
@@ -244,6 +245,11 @@ describe('Sandsegler: Halte und Strecke', () => {
       expect(Math.hypot(r.stops.out[0] - lbed[0], r.stops.out[1] - lbed[1])).toBeGreaterThan(
         w.homes.lichtung.portalRing + 2,
       );
+      // beide Halte ganz eben: Wagen und Halteplatz liegen flach auf allen neun Feldern (kein Feld verdeckt die Räder)
+      for (const stop of [r.stops.home, r.stops.out]) {
+        const hs = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => standHeight(w, OPEN, stop[0] + dx, stop[1] + dy)));
+        expect(Math.max(...hs.map(Number)) - Math.min(...hs.map(Number)), key(stop)).toBe(0);
+      }
       // ein Körper: Am Halt belegt er Sitz und das Feld davor
       const out = stopsOf(r).out;
       expect([...out.cells].sort()).toEqual([key(r.stops.out), key(r.path.at(-2)!)].sort());
@@ -414,7 +420,7 @@ describe('Sandsegler: fahren', () => {
 
 describe('Sandsegler: Bild für Bild (wie Zug und Schlitten)', () => {
   afterEach(() => forgetWorlds(1));
-  type Frame = { x: number; y: number; yaw: number; go: boolean };
+  type Frame = { x: number; y: number; yaw: number; go: boolean; billow: number };
 
   /** Fährt eine Fahrt vom Halt `from` und tastet dabei je Bild ab (zwei je Takt), vom Einsteigen bis nach dem Wenden */
   function frames(w: World, from: Point, packs: Record<string, unknown> = {}): Frame[] {
@@ -423,7 +429,8 @@ describe('Sandsegler: Bild für Bild (wie Zug und Schlitten)', () => {
     const out: Frame[] = [];
     const sample = (st: State, frac: number) => {
       const t = bodyOf(seglerBodies(st, w, { ...AT, now: (st.tick + frac) * 100, frac, calm: true }), SEGLER_ID)!;
-      out.push({ x: t.x, y: t.y, yaw: t.yaw!, go: st.ride?.phase === 'go' });
+      // Blähen aus dem Schlüssel des Modells (`ride:segler:<billow>:…`)
+      out.push({ x: t.x, y: t.y, yaw: t.yaw!, go: st.ride?.phase === 'go', billow: Number(t.key.split(':')[2]) });
     };
     sample(play(s, w, []).s, 0); // am Halt, bevor sie einsteigt
     for (let k = 0; k < 1200 && cur.ride; k++) {
@@ -471,6 +478,9 @@ describe('Sandsegler: Bild für Bild (wie Zug und Schlitten)', () => {
         // beim Wenden am Halt: Er dreht sich in kleinen Schritten auf der Stelle
         const after = all.slice(-2 * TURN_TICKS);
         expect(Math.max(...after.map(({ g, h }) => turn(g.yaw, h.yaw)))).toBeLessThan(0.45);
+        // das Segel schwingt je Bild höchstens um eine Stufe, auch beim An- und Abfahren; am Halt ausgestellt (0)
+        expect(Math.max(...all.map(({ g, h }) => Math.abs(g.billow - h.billow)))).toBeLessThanOrEqual(1);
+        expect([f[0]!.billow, f.at(-1)!.billow]).toEqual([0, 0]);
         // nur über befahrbare Felder
         const off = f.filter(({ x, y }) => !drivable(w, Math.round(x), Math.round(y)));
         expect(off.map(({ x, y }) => `${x.toFixed(2)},${y.toFixed(2)}`)).toEqual([]);
@@ -539,20 +549,33 @@ describe('Sandsegler: Bild und Töne', () => {
     const perched = bodyOf(seglerBodies(withGlitzi(cur), w, AT), SEGLER_ID)!;
     expect(perched.spare).toEqual(SEGLER_SPARE);
     expect(SEGLER_SPARE.f).toBeGreaterThan(0.2); // vorn am Mast
-    expect(SEGLER_SPARE.z).toBeGreaterThan(0.9); // oben im Korb, über der Figur
+    // oben im Korb über dem Kopf der Figur: von jeder Seite zu sehen, auch von hinten über die Figur hinweg
+    const without = new Set(seglerParts({}).map((p) => JSON.stringify(p)));
+    const figure = seglerParts({ rider: true }).filter((p) => !without.has(JSON.stringify(p)));
+    expect(figure.length).toBeGreaterThan(3);
+    expect(SEGLER_SPARE.z).toBeGreaterThan(Math.max(...figure.map((p) => p[2] + p[5])));
+    expect(SEGLER_SPARE.scale).toBeGreaterThanOrEqual(0.45);
     const reduced = bodyOf(seglerBodies(cur, w, { ...AT, reduced: true }), SEGLER_ID)!;
     expect(Number.isInteger(reduced.x) && Number.isInteger(reduced.y)).toBe(true);
-    // Blähen: im Geraden eine Stufe, in einer Rechtskurve nach links, in einer Linkskurve nach rechts
-    expect(billowAt(0)).toBe(1);
-    expect(billowAt(0.5)).toBeLessThan(0);
+    // Blähen: im Geraden keine Stufe, in einer Rechtskurve nach links, in einer Linkskurve nach rechts, gleich weit
+    expect(billowAt(0)).toBe(0);
+    expect(billowAt(0.5)).toBe(-BILLOW_STEPS);
     expect(billowAt(-0.5)).toBe(BILLOW_STEPS);
-    // das Segel liegt im Modell je Stufe anders (die Mitte weiter zur Seite)
-    const mid = (b: number) => {
-      const p = sail(seglerParts({ billow: b }))[2]!;
+    for (const rate of [0.01, 0.05, 0.1, 0.15, 0.2, 0.3, 1]) expect(billowAt(-rate) + billowAt(rate)).toBe(0);
+    // beim An- und Abfahren zählt es sanft (über `EASE` Felder), am Halt gar nicht
+    expect([rampAt(0, 100), rampAt(EASE / 2, 100), rampAt(50, 100), rampAt(100, 100)]).toEqual([0, 0.5, 1, 0]);
+    // das Segel liegt im Modell je Stufe anders (das Ende des Baums weiter zur Seite)
+    const end = (b: number) => {
+      const p = sail(seglerParts({ billow: b })).at(-1)!;
       return p[1] + p[4] / 2;
     };
-    expect(mid(BILLOW_STEPS)).toBeGreaterThan(mid(0) + 0.1);
-    expect(mid(-BILLOW_STEPS)).toBeLessThan(mid(0) - 0.1);
+    expect(end(BILLOW_STEPS)).toBeGreaterThan(end(0) + 0.1);
+    expect(end(-BILLOW_STEPS)).toBeLessThan(end(0) - 0.1);
+    // von vorn und hinten zu sehen: Im Geraden steht das Segel schräg aus, seine Bahnen reichen quer weit über den Mast
+    // hinaus (längs wäre es von vorn nur ein Strich); jede Bahn quer breiter als das Tuch dick
+    const straight = sail(seglerParts({}));
+    expect(Math.max(...straight.map((p) => p[1] + p[4])) - Math.min(...straight.map((p) => p[1]))).toBeGreaterThan(0.4);
+    expect(Math.min(...straight.map((p) => p[4]))).toBeGreaterThan(0.05);
   });
 
   it('abends hängt das Segel schlaff, und eine kleine Laterne hängt am Mast', () => {
@@ -622,7 +645,7 @@ describe('Sandsegler: Bild und Töne', () => {
     expect(p[0]).toBeCloseTo(SEGLER_SPARE.f - 0.1 * SEGLER_SPARE.scale);
   });
 
-  it('Töne: das „Huii“ mit dem Glöckchen nur beim Anfahren, das Glöckchen einmal beim Ankommen, sonst leise und nie im Takt; „Gute Nacht“ in Sichtweite des Betts', () => {
+  it('Töne: das „Huii“ nur beim Anfahren, das Glöckchen einmal je Fahrt beim Ankommen, sonst leise und nie im Takt; „Gute Nacht“ in Sichtweite des Betts', () => {
     const { s, dir } = nextTo(w, r.stops.home);
     const seated = play(s, w, [{ type: 'move', dir, fresh: true }]);
     const there = ride(seated.s, w);
@@ -636,6 +659,11 @@ describe('Sandsegler: Bild und Töne', () => {
     expect(seglerFx(ev('go'))!.score).toBe(HUII);
     expect(seglerFx(ev('arrive'))!.score).toBe(GLOECKCHEN);
     expect(GLOECKCHEN).toHaveLength(1); // das Glöckchen einmal
+    // je Fahrt nur ein Glöckchen (Entwurf „Glöckchen C5 einmal je Fahrt“): im „Huii“ klingt keins
+    const C5 = SEGLER_SPEC.signal[2]!;
+    const bells = loud.flatMap((what) => seglerFx(ev(what))!.score.filter(([f]) => f === C5));
+    expect(bells).toHaveLength(1);
+    expect(HUII.some(([f]) => f === C5)).toBe(false);
     expect(seglerFx(ev('board'))).toMatchObject({ score: [], heart: true });
     expect(seglerFx(ev('wave'))!.score).toEqual([]);
     expect(seglerFx({ ...ev('go'), id: 'dattelbahn' })).toBeUndefined();
