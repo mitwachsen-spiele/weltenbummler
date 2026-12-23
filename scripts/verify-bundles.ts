@@ -226,9 +226,8 @@ export const RULES: Rule[] = [
     parts: [
       // Wüstenwelt „Sandwelt“ hinter dem Sandtor (Plan docs/games/wuestenwelt.md, #217): Grundriss mit Platzhaltern
       // (Aufgabe 2), Sandberge mit Sandfahnen (Aufgabe 2b), die Oase ums Zeltbett (Aufgabe 3), die acht Tierarten mit
-      // feinen Modellen und Lieblingsorten (Aufgabe 4), die Orte, die antworten (Aufgabe 5), die Dünenrutsche (Aufgabe 6)
-      // und die Bildraten-Probe der
-      // Sturmglocke (mit
+      // feinen Modellen und Lieblingsorten (Aufgabe 4), die Orte, die antworten (Aufgabe 5), die Dünenrutsche (Aufgabe 6),
+      // die Dattelbahn (Aufgabe 8), der Sandsegler (Aufgabe 9) und die Bildraten-Probe der Sturmglocke (mit
       // `?entwickler=sand&probe=sturm`); hinter
       // `SAND_LIVE`, bis Aufgabe 10 nur per Entwickler-Schalter geholt
       { chunks: /\/welt-sand\.[\w-]+\.js$/ },
@@ -242,8 +241,10 @@ export const RULES: Rule[] = [
     // Gemessen 92,5 KB (94 763 Bytes, 22.12.2026, Aufgabe 6: die Dünenrutsche bringt das gemeinsame Bogen-Modul mit, wie
     // die Regenbogenrutsche das Paket der Wolken: bend, curve, bend-stair, bend-pose, band-fine, ribbon), über der
     // Grenze, darum gemessen + 10 %. Gemessen 104,3 KB (106 832 Bytes, 22.12.2026, Aufgabe 8: die Dattelbahn mit Lok,
-    // Bankwagen, Bohlengleis aus glatten Stücken, rail-fine), über der Grenze, darum gemessen + 10 %
-    budget: 114.8 * 1024,
+    // Bankwagen, Bohlengleis aus glatten Stücken, rail-fine), über der Grenze, darum gemessen + 10 %. Gemessen 132,3 KB
+    // (135 520 Bytes, 23.12.2026, Aufgabe 9: der Sandsegler mit eigener Wegsuche, Halten, Modell mit Segel und dem Weg
+    // der Fahrt der Öffnung von jedem Bett), über der Grenze, darum gemessen + 10 %
+    budget: 145.6 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
