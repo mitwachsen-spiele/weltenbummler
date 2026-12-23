@@ -7,7 +7,7 @@
 // zeigt sich erst mit ihm. Grundriss, Gelände und Zuhause kommen ebenfalls mit dem Welt-Paket, Maße und Raum stehen in
 // src/data/games/worlds/sand/mitwachsen-sand.ts (`SAND_ROOM`, Test hält ihn gleich). Rund, große Augen, keine Zähne,
 // keine Zangen; nichts beißt, nichts jagt; kein Rot, Gold nur für Aktionen. Die Erdmännchen, der Bote (Aufgabe 10),
-// sind keine Art der Leiste; sie kommen mit Aufgabe 10 zu `SAND_BEINGS`.
+// sind keine Art der Leiste; sie stehen nur in `SAND_BEINGS`.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { SpeciesOf } from './mitwachsen-species';
@@ -107,14 +107,26 @@ export const SAND_SPECIES: { [K in SandSpeciesId]: SpeciesOf<K> } = {
   },
 };
 
-/** Die Arten der Wüste; ihr Bote, die Erdmännchen-Familie, kommt mit Aufgabe 10 dazu (kein Tier der Leiste) */
-export type SandBeingId = SandSpeciesId;
+/** Die Arten der Wüste und die Erdmännchen, ihr Bote (Aufgabe 10; kein Tier der Leiste, Schlüssel des Sandtors) */
+export type SandBeingId = SandSpeciesId | 'erdmaennchen';
 
 /**
- * Alle Wesen der Wüste für `SPECIES` (mitwachsen.ts), wie `WALD_BEINGS`: bis Aufgabe 10 genau die acht Arten; dann
- * kommen die Erdmännchen dazu (Bote, Schlüssel des Sandtors)
+ * Die Erdmännchen-Familie (Aufgabe 10, Entwurf „Der Bote: die Erdmännchen-Familie“): drei Erdmännchen, groß, mittel und
+ * klein, sandfarben mit dunklen Augenflecken. Am Morgen der Öffnung graben sie neben dem Bett den Sandsegler aus, am
+ * Sandsteinbogen zeigen sie auf die trockene Mulde. Sie zählen nie in der Leiste (keine Art in `REGIONS`), ihr Umriss
+ * steht in „Noch nicht“ am Sandtor. Ton: ein sanfter Pfiff G4 → C5, leise; Modell aus dem Welt-Paket (`ERD_UP`)
  */
-export const SAND_BEINGS: { [K in SandBeingId]: SpeciesOf<K> } = { ...SAND_SPECIES };
+export const SAND_BEINGS: { [K in SandBeingId]: SpeciesOf<K> } = {
+  ...SAND_SPECIES,
+  erdmaennchen: {
+    id: 'erdmaennchen',
+    name: 'Erdmännchen',
+    scale: 1.2,
+    gait: 'huschen',
+    tone: { notes: [392, 523.25], wave: 'sine', len: 0.12, gap: 0.04, gain: 0.06 },
+    parts: [], // Modell aus dem Welt-Paket der Wüste (`ERD_UP`)
+  },
+};
 
 /**
  * Wer was am liebsten frisst (Entwurf Teil C, „Futter und Wasser“): Datteln mögen Kamel, Strauß, Springmaus und

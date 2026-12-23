@@ -344,3 +344,24 @@ export const CHAMAELEON_TINTS: readonly (readonly Part[])[] = [
     p[9],
   ]);
 });
+
+/**
+ * Das Kamel liegt (#217 Aufgabe 10: das Kamel aus der Tor-Geschichte am Wasserloch der Oase, nach der Fahrt hinein):
+ * dieselbe Grundform ohne die langen Beine, der Körper auf dem Sand, die Beine seitlich untergeschlagen; fein wie
+ * `SAND_FINE_MODELS.kamel`
+ */
+export const KAMEL_LIES: readonly Part[] = (() => {
+  const DOWN = 0.27; // so tief sinkt alles über den Beinen (Körper vorher ab 0,3, jetzt ab 0,03)
+  const legs = 8; // die ersten acht Teile der Grundform: Beine und Füße
+  const body = [...SAND_MODELS.kamel.slice(legs), ...SAND_ANIMAL_FINE.kamel.extra].map(([f, r, z, ...rest]): Part => [
+    f,
+    r,
+    z - DOWN,
+    ...rest,
+  ]);
+  const folded: Part[] = [
+    ...both([0.1, -0.16, 0, 0.14, 0.04, 0.05, C.camelDeep, C.camel]), // untergeschlagene Beine
+    ...both([-0.22, -0.16, 0, 0.14, 0.04, 0.05, C.camelDeep, C.camel]),
+  ];
+  return dress([...folded, ...body], SAND_ANIMAL_FINE.kamel.by);
+})();

@@ -22,6 +22,7 @@ describe('Geschichten der Klangsteine', () => {
         'wolken-offen',
         'lava-offen',
         'wald-offen',
+        'sand-offen',
       ].sort(),
     );
     expect(Object.keys(STORY_TEXTS).sort()).toEqual(Object.keys(STORIES).sort());

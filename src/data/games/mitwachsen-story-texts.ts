@@ -21,6 +21,10 @@ export const STORY_TEXTS: Record<StoryId, { title: string; text: string }> = {
     title: 'Tor zur Sandwelt',
     text: 'Hinter diesem Tor liegt Sand, so weit du gucken kannst, ganz warm von der Sonne. Dort wohnt ein Kamel, das schon lange unterwegs ist und nicht mehr weiß, wo die Wasserstelle war. Hörst du, wie der Wind über die Sandhügel pfeift? Das Tor bleibt noch ein Weilchen zu. Irgendwann machen wir es auf und helfen dem Kamel beim Suchen.',
   },
+  'sand-offen': {
+    title: 'Am offenen Sandsteinbogen',
+    text: 'Hinter diesem Tor liegt Sand, so weit du gucken kannst, ganz warm von der Sonne. Jetzt ist das Tor offen. Du hast Wasser in die Mulde gegossen, und das Kamel hat getrunken. Nun weiß es wieder, wo die Wasserstelle ist: in der kleinen Oase bei deinem Zeltbett. Die Erdmännchen wohnen gleich nebenan, und hinten am Horizont steht eine große Pyramide.',
+  },
   wasser: {
     title: 'Tor zur Wasserwelt',
     text: 'Hinter diesem Tor ist überall Wasser, mit kleinen Inseln dazwischen. Die Fische spielen dort gern Fangen, und eine Robbe klatscht dazu mit den Flossen. Wenn du ganz leise bist, kannst du die Wellen hören. Das Tor ist noch zu, aber die Robbe wartet schon auf dich.',

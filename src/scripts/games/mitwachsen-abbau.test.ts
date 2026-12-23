@@ -39,7 +39,7 @@ import { sled } from './worlds/eis/mitwachsen-sled';
 import { train } from './worlds/bahn/mitwachsen-train';
 import { ballon } from './worlds/lava/mitwachsen-ballon';
 import { traktor } from './worlds/wald/mitwachsen-traktor';
-import { segler } from './worlds/sand/mitwachsen-segler';
+import { segler } from './worlds/sand/mitwachsen-segler-fahrt';
 import { drache } from './worlds/wolken/mitwachsen-flight';
 import { withSpecht } from './mitwachsen-specht-save';
 

@@ -293,6 +293,10 @@ Das Kind kann noch nicht lesen, darum erzählen die Geschichten Klangsteine. Ein
 
 > Hinter diesem Tor liegt Sand, so weit du gucken kannst, ganz warm von der Sonne. Dort wohnt ein Kamel, das schon lange unterwegs ist und nicht mehr weiß, wo die Wasserstelle war. Hörst du, wie der Wind über die Sandhügel pfeift? Das Tor bleibt noch ein Weilchen zu. Irgendwann machen wir es auf und helfen dem Kamel beim Suchen.
 
+**Am offenen Sandsteinbogen** (`sand-offen`, zweite Fassung: Klangstein vor dem offenen Sandtor und an der Ankunft in der Wüste, `SAND.gateStone`, seit #217 Aufgabe 10, hinter `SAND_LIVE`; dieselbe Melodie wie die erste Fassung; sie beginnt wie die erste und löst ihr Versprechen ein: Das Kind hat Wasser in die Mulde gegossen, das Kamel weiß wieder, wo die Wasserstelle ist)
+
+> Hinter diesem Tor liegt Sand, so weit du gucken kannst, ganz warm von der Sonne. Jetzt ist das Tor offen. Du hast Wasser in die Mulde gegossen, und das Kamel hat getrunken. Nun weiß es wieder, wo die Wasserstelle ist: in der kleinen Oase bei deinem Zeltbett. Die Erdmännchen wohnen gleich nebenan, und hinten am Horizont steht eine große Pyramide.
+
 **Tor zur Wasserwelt** (`wasser`)
 
 > Hinter diesem Tor ist überall Wasser, mit kleinen Inseln dazwischen. Die Fische spielen dort gern Fangen, und eine Robbe klatscht dazu mit den Flossen. Wenn du ganz leise bist, kannst du die Wellen hören. Das Tor ist noch zu, aber die Robbe wartet schon auf dich.

@@ -5,6 +5,7 @@
 // Tiere der Wald-Welt (worlds/wald/mitwachsen-wald-tiere.test.ts). Bis Aufgabe 14 nur mit dem Schalter gebaut
 // (`tryLive('sand')`); ohne ihn bleibt die Welt des Kindes, wie sie ist (mitwachsen-sand-live.test.ts). Ganze Welten: im
 // tiefen Lauf Seeds 1–20.
+import { ERD_FINE, ERD_UP } from '../../../../data/games/worlds/sand/mitwachsen-erdmaennchen-model';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   ACTION_GOLD,
@@ -144,7 +145,7 @@ describe('Die acht Tierarten der Wüste', () => {
     expect(sandRegion.animals.map((a) => a.species)).toEqual(SAND_IDS);
     expect(sandRegion.herd).toBe(4);
     expect(regionAnimalList(sandRegion)).toHaveLength(32);
-    expect(Object.keys(SAND_BEINGS)).toEqual(SAND_IDS); // die Erdmännchen, der Bote, kommen mit Aufgabe 10
+    expect(Object.keys(SAND_BEINGS)).toEqual([...SAND_IDS, 'erdmaennchen']); // dazu die Erdmännchen, der Bote (Aufgabe 10)
     for (const id of SAND_IDS) {
       expect(SPECIES[id], id).toBe(SAND_SPECIES[id]);
       for (const r of REGIONS.filter((g) => g.id !== 'sand'))
@@ -220,8 +221,11 @@ describe('Die acht Tierarten der Wüste', () => {
       if (id === 'chamaeleon') expect(SPECIES[id].tints, id).toBe(CHAMAELEON_TINTS);
       else expect(SPECIES[id].tints, id).toBeUndefined();
     }
-    expect(Object.keys(pack.models ?? {})).toEqual(SAND_IDS);
-    expect(Object.keys(pack.outlines ?? {})).toEqual(SAND_IDS);
+    // dazu die Erdmännchen, der Bote (Aufgabe 10): aufrecht, fein; die Grundform als Umriss von „Noch nicht“
+    expect(Object.keys(pack.models ?? {})).toEqual([...SAND_IDS, 'erdmaennchen']);
+    expect(Object.keys(pack.outlines ?? {})).toEqual([...SAND_IDS, 'erdmaennchen']);
+    expect(SPECIES.erdmaennchen.parts).toBe(ERD_FINE);
+    expect(SPECIES.erdmaennchen.outline).toBe(ERD_UP);
     expect(pack.tints).toEqual({ chamaeleon: CHAMAELEON_TINTS });
   });
 });

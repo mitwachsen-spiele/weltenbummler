@@ -27,6 +27,13 @@
 // Aufgabe 9 (Sandsegler): das Pendel zwischen dem Halt in der Oase und dem am Portalstein der Wüste auf der Lichtung
 // (`rules.vehicle`, mitwachsen-segler.ts; Bild und Ton in mitwachsen-segler-look.ts), sobald das Sandtor offen ist, vom
 // ersten Besuch an; sein Halt lockt bis zur ersten Fahrt (`haltSight`).
+// Aufgabe 10 (Öffnen): die Erdmännchen als Bote (`rules.herald`, mitwachsen-erdmaennchen.ts: fällig beim Einschlafen,
+// wenn alle Arten samt Wald getroffen sind; nachts die Sandrose), morgens graben sie neben dem Bett den Sandsegler aus,
+// er fährt das Kind bis vor den Sandsteinbogen (mitwachsen-segler-fahrt.ts, Weg `seglerTor`), dort gießt es Wasser für
+// das Kamel in die Mulde, und das Tor geht auf (`rules.ritual`, mitwachsen-sand-ritual.ts); Glitzi führt zum Segler am
+// Bett (`torSight`), am nächsten Spieltag wachen die Erdmännchen auf (`dawn`); ihr Umriss in „Noch nicht“ (`outlines`).
+// Bild und Ton in mitwachsen-erdmaennchen-look.ts. Das Spiel holt dieses Paket schon vor dem Tor, sobald die Erdmännchen
+// kommen können (`sandWanted`, nur mit dem Schalter).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -43,7 +50,11 @@ import { MEET_SIGHTS } from './mitwachsen-sand-tiere';
 import { ORTE_RULES, ORTE_SIGHTS, orteBump } from './mitwachsen-sand-orte';
 import { duenenrutsche } from './mitwachsen-sand-rutsche';
 import { dattelbahn } from './mitwachsen-dattelbahn';
-import { segler } from './mitwachsen-segler';
+import { notDuringTor, segler, torSight } from './mitwachsen-segler-fahrt';
+import { ERD_RULES } from './mitwachsen-erdmaennchen';
+import { RITUAL } from './mitwachsen-sand-ritual';
+import { dawnSand } from '../../mitwachsen-erdmaennchen-save';
+import { ERD_FINE, ERD_UP } from '../../../../data/games/worlds/sand/mitwachsen-erdmaennchen-model';
 import { haltSight } from '../../mitwachsen-ride-kit';
 import {
   CHAMAELEON_TINTS,
@@ -58,14 +69,36 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   place: placeSand,
   // Orte, die antworten (Aufgabe 5): Hineinlaufen und Antippen, der Erdmännchenbau, wenn die Figur nah kommt; die
   // Dünenrutsche (Aufgabe 6) und die Dattelbahn (Aufgabe 8); der Sandsegler, das Pendel zur Lichtung (Aufgabe 9)
-  rules: { bump: orteBump, herald: ORTE_RULES, vehicle: segler, more: [duenenrutsche, dattelbahn] },
+  // der Erdmännchenbau und die Erdmännchen, der Bote (Aufgabe 10); das Ritual am Sandsteinbogen (Aufgabe 10)
+  rules: {
+    bump: orteBump,
+    herald: {
+      step: (...a) => {
+        ORTE_RULES.step(...a);
+        ERD_RULES.step(...a);
+      },
+      meet: (...a) => ORTE_RULES.meet(...a) || ERD_RULES.meet(...a),
+    },
+    ritual: RITUAL,
+    vehicle: segler,
+    more: [duenenrutsche, dattelbahn],
+  },
   // Glitzi führt zu jeder der acht Arten, bis ein Tier von ihr getroffen ist (Aufgabe 4), zu den Orten (Aufgabe 5) und
   // zur Schale der Dünenrutsche (Aufgabe 6), zur Dattelbahn (Aufgabe 8) und zum Sandsegler (Aufgabe 9), je bis zur
-  // ersten Fahrt
-  sights: [...MEET_SIGHTS, ...ORTE_SIGHTS, haltSight(duenenrutsche), haltSight(dattelbahn), haltSight(segler)],
+  // ersten Fahrt; beim Ereignis der Öffnung zuerst zum Segler am Bett (Aufgabe 10)
+  sights: [
+    torSight(segler),
+    ...MEET_SIGHTS,
+    ...ORTE_SIGHTS,
+    haltSight(duenenrutsche),
+    haltSight(dattelbahn),
+    notDuringTor(haltSight(segler)),
+  ],
+  dawn: dawnSand, // am nächsten echten Spieltag wachen die Erdmännchen auf, das Kamel liegt nicht mehr am Wasserloch
   view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
   view3d: () => import('./view-3d').then((m) => m.view3d),
-  models: SAND_FINE_MODELS, // die acht Arten fein (Fell, Federn, glatte Haut)
-  outlines: SAND_MODELS, // Grundform: Umriss von „Noch nicht“ und der Leiste
+  // die acht Arten fein (Fell, Federn, glatte Haut), die Erdmännchen aufrecht (Aufgabe 10)
+  models: { ...SAND_FINE_MODELS, erdmaennchen: ERD_FINE },
+  outlines: { ...SAND_MODELS, erdmaennchen: ERD_UP }, // Grundform: Umriss von „Noch nicht“ und der Leiste
   tints: { chamaeleon: CHAMAELEON_TINTS }, // das Chamäleon wechselt langsam die Farbe
 };

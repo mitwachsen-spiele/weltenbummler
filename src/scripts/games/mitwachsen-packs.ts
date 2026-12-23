@@ -14,6 +14,7 @@ import {
   fahrtWanted,
   lavaWanted,
   needsPack,
+  sandWanted,
   waldWanted,
   wolkenWanted,
   type GateAt,
@@ -29,12 +30,13 @@ import { beyondRing } from './mitwachsen-world';
 
 /**
  * Auslöser der späten Welten: Ihr Paket kommt schon vor dem Tor, sobald ihr Bote kommen kann (Glitzi `wolkenWanted`,
- * Pünktchen `lavaWanted`, der alte Specht `waldWanted`, #147 Aufgabe 9)
+ * Pünktchen `lavaWanted`, der alte Specht `waldWanted`, #147 Aufgabe 9; die Erdmännchen `sandWanted`, #217 Aufgabe 10)
  */
 const TRIGGERS: Partial<Record<PackId, (need: Need) => boolean>> = {
   wolken: wolkenWanted,
   lava: lavaWanted,
   wald: waldWanted,
+  sand: sandWanted,
 };
 
 /** Ein geladenes Welt-Paket mit den Regeln und Zeichenteilen, die es der Ansicht mitbringt (3D-Teil auf Abruf) */
@@ -71,7 +73,7 @@ const LOADERS: Partial<Record<PackId, () => Promise<LoadedPack>>> = {
   wolken: () => import('./worlds/wolken').then((m) => m.pack), // hinter `WOLKEN_LIVE`; schon vor dem Tor, wenn Glitzi kommen kann (`wolkenWanted`)
   lava: () => import('./worlds/lava').then((m) => m.pack), // hinter `LAVA_LIVE` (#96); schon vor dem Tor, wenn Pünktchen kommen kann (`lavaWanted`)
   wald: () => import('./worlds/wald').then((m) => m.pack), // `WALD_LIVE` (#147, seit Aufgabe 12 an); schon vor dem Tor, wenn der alte Specht kommen kann (`waldWanted`, Aufgabe 9)
-  sand: () => import('./worlds/sand').then((m) => m.pack), // hinter `SAND_LIVE` (#217, aus bis Aufgabe 14): bis Aufgabe 10 nur per Entwickler-Schalter
+  sand: () => import('./worlds/sand').then((m) => m.pack), // hinter `SAND_LIVE` (#217, aus bis Aufgabe 14); schon vor dem Tor, wenn die Erdmännchen kommen können (`sandWanted`, Aufgabe 10)
 };
 /** Pakete, die immer mit einem anderen kommen: die Grubenbahn mit der Grotte (dort liegt ihre Schleife) */
 export const ALONG: Partial<Record<PackId, PackId>> = { grube: 'hoehle' };

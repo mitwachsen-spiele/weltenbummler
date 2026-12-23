@@ -17,6 +17,7 @@ import { LOOK, figureParts } from '../../mitwachsen';
 import { FIGURE_LEGS, darker, dress, type Dress } from '../../mitwachsen-fine';
 import { GOLD } from '../../mitwachsen-portals';
 import { RIDES } from '../../mitwachsen-rides';
+import { ERD_MODELS } from './mitwachsen-erdmaennchen-model';
 
 const ORANGE = RIDES.find((r) => r.id === 'segler')!.color;
 /** Farben des Sandseglers, je Seite und Oberseite, wo es zwei gibt */
@@ -340,14 +341,52 @@ export type SeglerLook = {
   lit?: boolean;
   rider?: boolean;
   gold?: boolean;
+  /**
+   * Die drei Erdmännchen im Segler (#217 Aufgabe 10, nur am Morgen der Öffnung und auf ihrer Fahrt): auf der Bordwand
+   * (`wach`), zur Seite gerückt, wenn das Kind sitzt (`seite`), eingerollt auf den Bohlen (`schlaeft`); ohne: keine
+   */
+  erd?: ErdSeat;
 };
 
+/** Wo die Erdmännchen im Segler sitzen (`SeglerLook.erd`) */
+export type ErdSeat = 'wach' | 'seite' | 'schlaeft';
+/** Mitte der Bordwand quer (links negativ) und ihre Oberkante */
+const WALL_R = HW - 0.025;
+const WALL_Z = DECK + 0.08;
+/** Je Platz die drei Erdmännchen (groß, mittel, klein): vorn, quer, Höhe */
+const ERD_SEATS: Readonly<Record<ErdSeat, readonly (readonly [number, number, number])[]>> = {
+  wach: [
+    [0.3, -WALL_R, WALL_Z],
+    [0.0, -WALL_R, WALL_Z],
+    [-0.3, -WALL_R, WALL_Z],
+  ],
+  seite: [
+    [-0.4, -WALL_R, WALL_Z],
+    [-0.4, WALL_R, WALL_Z],
+    [0.4, WALL_R, WALL_Z],
+  ],
+  schlaeft: [
+    [0.0, -0.14, DECK],
+    [-0.28, 0.12, DECK],
+    [0.06, 0.16, DECK],
+  ],
+};
+
+/** Die drei Erdmännchen an ihrem Platz im Segler */
+export function erdParts(seat: ErdSeat): Part[] {
+  const pose = seat === 'schlaeft' ? 'curl' : 'up';
+  return ERD_SEATS[seat].flatMap(([df, dr, dz], i) =>
+    ERD_MODELS[pose][i]!.map(([f, r, z, ...rest]): Part => [f + df, r + dr, z + dz, ...rest]),
+  );
+}
+
 /**
- * Schlüssel des Modells zu einem Aussehen (je Aussehen ein Modell): Blähen, Flattern, Ausstellen, dann die Schalter
- * (schlaff, Laterne, Figur, goldener Tritt; der letzte ist das Gold)
+ * Schlüssel des Modells zu einem Aussehen (je Aussehen ein Modell): Blähen, Flattern, Ausstellen, mit Erdmännchen ihr
+ * Platz, dann die Schalter (schlaff, Laterne, Figur, goldener Tritt; der letzte ist das Gold)
  */
 export const seglerKey = (k: SeglerLook): string =>
-  `${k.billow ?? 0}:${k.flutter ?? 0}:${k.sheet ?? SHEET_STEPS}:${+!!k.slack}${+!!k.lit}${+!!k.rider}${+!!k.gold}`;
+  `${k.billow ?? 0}:${k.flutter ?? 0}:${k.sheet ?? SHEET_STEPS}${k.erd ? `:${k.erd}` : ''}:` +
+  `${+!!k.slack}${+!!k.lit}${+!!k.rider}${+!!k.gold}`;
 
 /** Der Sandsegler in diesem Aussehen */
 export const seglerParts = (k: SeglerLook): Part[] => [
@@ -356,6 +395,7 @@ export const seglerParts = (k: SeglerLook): Part[] => [
   ...(k.gold ? STEP : PLAIN_STEP),
   ...(k.lit ? LANTERN : []),
   ...(k.rider ? FIGURE : []),
+  ...(k.erd ? erdParts(k.erd) : []),
 ];
 
 /** Halteplatz aus hellen Sandsteinplatten, flach unter dem Wagen (an beiden Halten) */

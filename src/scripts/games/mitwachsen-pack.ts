@@ -99,6 +99,19 @@ export const waldWanted = (s: Pick<Need, 'openGates' | 'met'> & Partial<Pick<Nee
   allMet({ openGates: s.openGates, met: s.met ?? [], garden: s.garden }, OPENING.wald);
 
 /**
+ * Auslöser der Wüstenwelt (#217 Aufgabe 10, Plan docs/games/wuestenwelt.md, „Wie kommen wir hin? Das Öffnen“): Können die
+ * Erdmännchen kommen? Ihr Schlüssel ist im Spiel (`keyInPlay`: nur mit dem Schalter `SAND_LIVE` oder `?entwickler=sand`,
+ * nach der Wald-Welt), das Sandtor ist zu und jede Art der erreichten Gegenden getroffen, die Wald-Welt eingeschlossen
+ * (`OPENING.sand`, „getroffen genügt“). Dann holt das Spiel das Paket der Wüste schon vor ihrem Tor (`Packs.want`),
+ * damit die Erdmännchen beim nächsten Einschlafen in jedem Bett fällig werden können
+ * (worlds/sand/mitwachsen-erdmaennchen.ts)
+ */
+export const sandWanted = (s: Pick<Need, 'openGates' | 'met'> & Partial<Pick<Need, 'garden'>>): boolean =>
+  keyInPlay('sand', s.openGates) &&
+  !s.openGates.includes('sand') &&
+  allMet({ openGates: s.openGates, met: s.met ?? [], garden: s.garden }, OPENING.sand);
+
+/**
  * Braucht das Spiel das Paket der Fahrzeuge (worlds/fahrt/: die Fahr-Engine)? Sobald es ein Fahrzeug geben kann: Das
  * Eistor ist offen (der Schlitten; die Bahn kommt erst danach, `bahnWanted`). Ohne es fährt nichts, zu Fuß geht alles
  */

@@ -1,6 +1,5 @@
 // Der Sandsegler, das Pendel der Wüstenwelt (#217 Aufgabe 9, Entwurf „Das Fahrzeug: der Sandsegler“) – rein, ohne DOM:
-// seine Halte, seine Strecke und was die Fahr-Engine über ihn wissen muss (`segler`, `WorldRules.vehicle` aus dem
-// Welt-Paket der Wüste). Ein flacher Holzwagen auf drei Ballonrädern mit gestreiftem Segel pendelt zwischen seinem Halt
+// seine Halte und seine Strecke. Ein flacher Holzwagen auf drei Ballonrädern mit gestreiftem Segel pendelt zwischen seinem Halt
 // in der Oase (`home`, `haltSpots`: im Kreis der Portale ums Zeltbett, außerhalb der Wiese, nicht auf der Sandspur,
 // nicht neben Gleis und Halt der Dattelbahn; unter den ersten Plätzen der mit den weitesten Kurven, `bestOf`) und dem
 // Halt am Portalstein der Wüste auf der Lichtung (`out`, `seglerStop`: wie Glutballon und Traktor zuerst auf der Linie
@@ -14,8 +13,8 @@
 // ohne feste Dauer. Vom ersten Besuch an steht er an beiden Halten (`RideSpec.always`), sobald das Sandtor offen ist;
 // Glitzi sitzt vorn am Mast im Ausguck-Korb (`RideSpec.perch`). Nach der ersten Fahrt merkt der Spielstand `gefahren`
 // (`withRiddenAlways`): Der goldene Rand am Tritt lockt nicht mehr. Gelenkt wird er nie.
-// Die Fahrt der Öffnung von jedem Bett (Aufgabe 10) baut auf `seglerTor` (mitwachsen-segler-tor.ts) und dem Halt in der
-// Oase hier.
+// Das Fahrzeug für die Fahr-Engine (`segler`, Pendel und Fahrt der Öffnung) steht seit Aufgabe 10 in
+// mitwachsen-segler-fahrt.ts: Es braucht auch `seglerTor` (mitwachsen-segler-tor.ts), und das braucht diese Datei.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“, Sandsegler)
 
 import { settleBoth } from '../../../../lib/games/bend-settle';
@@ -28,10 +27,9 @@ import { BESIDE } from '../../mitwachsen-bay';
 import { PLATE_ROW } from '../../mitwachsen-plate';
 import { platformCells } from '../../mitwachsen-portal';
 import { key } from '../../mitwachsen-ride-kit';
-import { withRiddenAlways } from '../../mitwachsen-ride-save';
 import { sledOnLichtung } from '../../mitwachsen-ride-sled';
 import { CIRCLE, STANDS, STOP_REACH, portalStand } from '../../mitwachsen-ride-stand';
-import type { RideRoute, Vehicle } from '../../mitwachsen-rider';
+import type { RideRoute } from '../../mitwachsen-rider';
 import type { GatePlace, World } from '../../mitwachsen-world';
 import { line } from '../../mitwachsen-worldpath';
 import {
@@ -499,17 +497,3 @@ function routeOf(world: World, home: Point, out: Point, { curve, path, arcs }: B
   rememberBend(r, { curve, arcs });
   return r;
 }
-
-/**
- * Der Sandsegler für die Fahr-Engine (`pack.rules.vehicle`): Strecke nur bei offenem Sandtor, vom ersten Besuch an da
- * (`always`), nach der ersten Fahrt gemerkt (`gefahren`, `withRiddenAlways`). Mit ihm ist die Wüste fest mit der
- * Lichtung verbunden (`links`, bei offenem Sandtor; die Fahrt der Öffnung kommt mit Aufgabe 10)
- */
-export const segler: Vehicle = {
-  spec: SEGLER_SPEC,
-  links: (s) => s.openGates.includes(GATE),
-  route: (world, s) => (s.openGates.includes(GATE) ? seglerRoute(world) : undefined),
-  landed(s) {
-    s.packs = withRiddenAlways(s.packs, SEGLER);
-  },
-};

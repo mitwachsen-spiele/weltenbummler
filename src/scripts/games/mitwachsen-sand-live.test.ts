@@ -94,9 +94,10 @@ describe('Schalter SAND_LIVE (Aufgabe 0)', () => {
     expect(roomOf(sand)).toEqual(SAND_ROOM);
   });
 
-  it('das Sandtor geht nie auf, auch mit dem Blick hinein (Schlüssel erst mit Aufgabe 10)', () => {
-    tryLive('sand');
+  it('das Sandtor geht ohne Schalter nie auf; mit dem Blick hinein öffnen es die Erdmännchen nach dem Wald (Aufgabe 10)', () => {
     expect(GATES.find((g) => g.id === 'sand')?.opens).toBe('never');
+    tryLive('sand');
+    expect(GATES.find((g) => g.id === 'sand')?.opens).toEqual({ key: 'erdmaennchen', after: 'wald' });
   });
 });
 

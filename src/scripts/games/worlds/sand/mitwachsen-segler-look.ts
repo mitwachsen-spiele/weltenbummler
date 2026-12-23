@@ -44,7 +44,10 @@ import type { State } from '../../mitwachsen-state';
 import { standHeight, type World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { sandField } from './mitwachsen-sand-rutsche';
-import { EASE, SEGLER, SEGLER_SPEC, segler } from './mitwachsen-segler';
+import { EASE, SEGLER, SEGLER_SPEC } from './mitwachsen-segler';
+import { segler, torOn } from './mitwachsen-segler-fahrt';
+import { buriedAt } from './mitwachsen-erdmaennchen';
+import { BURY, erdSeatOf } from './mitwachsen-erdmaennchen-look';
 
 /** Kennung des Wagens, in dem die Figur sitzt (`ride:` trifft das Antippen) */
 export const SEGLER_ID = `ride:${SEGLER}`;
@@ -358,7 +361,17 @@ function lookOf(state: State, world: World, pose: Pose, at: RideAt) {
   const turn = perch && arrived >= 0 && ride.to === 'home' ? pointTurn(world, pose.x, pose.y, pose.yaw) : 0;
   const gold = !ride && !state.ride && !ridden(state.packs, SEGLER) && !state.dozing?.includes(SEGLER);
   const billow = dusk || !ride ? 0 : pose.billow;
-  const look = model({ sheet: pose.sheet, billow, flutter, slack: dusk, lit: dusk && !!at.lit, rider: !!ride, gold });
+  const erd = erdSeatOf(state, at.reduced); // die Erdmännchen im Segler (Fahrt der Öffnung, Aufgabe 10)
+  const look = model({
+    sheet: pose.sheet,
+    billow,
+    flutter,
+    slack: dusk,
+    lit: dusk && !!at.lit,
+    rider: !!ride,
+    gold,
+    erd,
+  });
   return { ...look, ride, spare: perch ? (turn ? { ...SEGLER_SPARE, turn } : SEGLER_SPARE) : undefined };
 }
 
@@ -371,9 +384,12 @@ export function seglerBodies(state: State, world: World, at: RideAt): readonly R
   const b = r && bendFor(r);
   if (!r || !b) return [];
   const h: H = (x, y) => standHeight(world, state.openGates, x, y) ?? world.cell(x, y).h;
-  const out = pads(r, h);
+  // auf der Fahrt der Öffnung kein Halteplatz am Bett (dort liegt am Morgen der Sandhügel, Aufgabe 10)
+  const out = torOn(state) ? [] : pads(r, h);
   const pose = poseOf(state, world, r, b, h, at);
   if (!pose) return out;
+  // am Morgen der Öffnung steckt er im Sand, bis die Erdmännchen ihn ausbuddeln (bei reduzierter Bewegung steht er frei)
+  if (!at.reduced) pose.z -= BURY * buriedAt(state, at.frac);
   const look = lookOf(state, world, pose, at);
   out.push({
     id: SEGLER_ID,
