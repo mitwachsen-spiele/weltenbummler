@@ -1,9 +1,11 @@
 // Der Sandsegler im Bild, gleich für 2D und 3D (Haken `View2D.bodies`, `rideFx` und `goodNight`, mitwachsen-ride-view.ts)
 // – rein, ohne DOM und Three.js (#217 Aufgabe 9; Regeln: mitwachsen-segler.ts). Körper: an beiden Halten ein flacher
-// Halteplatz aus Sandsteinplatten; der Wagen (darin die Figur, vorn am Mast im Ausguck-Korb Glitzi) am Halt der Gegend
+// Halteplatz aus Sandsteinplatten; der Wagen (darin die Figur, oben auf dem Mast im Ausguck-Korb Glitzi) am Halt der Gegend
 // der Figur oder unterwegs. Unterwegs folgt er dem Bogen der Strecke (`seglerBend`), zwischen den Takten gleitend wie die
 // Regeln fahren (`ridePos`), die Höhe sanft über Stufen (`smoothRamp`), in 3D stufenlos gedreht und leicht in die Kurve
-// geneigt, bei reduzierter Bewegung in ruhigen Sprüngen (`JUMP`). Das Segel schwingt in Kurven nach außen (`billowAt`,
+// geneigt, bei reduzierter Bewegung in ruhigen Sprüngen (`JUMP`). Baum und Segel stehen zu der Seite aus, auf der die
+// Kamera (aus Süden) das Tuch quer im Bild sieht (`sheetsOf`, #217 Aufgabe 9b; die Seite wechselt weich über `GYBE`
+// Felder). Das Segel schwingt in Kurven zusätzlich nach außen (`billowAt`,
 // im Geraden und am Halt gleich ausgestellt, beim An- und Abfahren über `EASE` Felder sanft ein und aus, `rampAt`),
 // hängt abends schlaff (`RideAt.evening`, dann hängt auch die Laterne am Mast) und flattert bei der Ankunft einmal
 // (`FLUTTER`); in der Oase angekommen, zeigt Glitzi im Korb mit dem ganzen Körper zur Pyramide (`Spare.turn`). Am Halt
@@ -24,6 +26,8 @@ import type { Point } from '../../../../data/games/mitwachsen';
 import { pyramidBlock } from '../../../../data/games/worlds/sand/mitwachsen-sand';
 import {
   BILLOW_STEPS,
+  SHEET_MAX,
+  SHEET_STEP,
   SEGLER_PAD,
   SEGLER_SPARE,
   seglerKey,
@@ -63,6 +67,14 @@ const BILLOW_SPAN = 1;
 const BANK = 0.06;
 /** Ab so viel Abend (`RideAt.evening`, 0 … 1) hängt das Segel schlaff und die Laterne am Mast */
 export const DUSK = 0.5;
+/**
+ * Zur Kamera ausstellen (#217 Aufgabe 9b): Die Kamera schaut aus Süden (2D immer, 3D in der Wüste immer); ein Segel, das
+ * längs auf sie zu oder von ihr weg zeigt, sähe sie nur als Strich. Darum stellt der Wagen Baum und Segel zu der Seite
+ * aus, auf der das Tuch quer im Bild steht (Ost–West), höchstens `SHEET_MAX` Stufen. Die Seite wechselt erst, wenn die
+ * andere um so viel besser ist (|cos| des Baums, Hysterese), und dann weich über `GYBE` Felder (wie eine Halse)
+ */
+const GYBE_MARGIN = 0.3;
+export const GYBE = 10;
 
 type Spot = { x: number; y: number; z: number; yaw: number };
 type H = (x: number, y: number) => number;
@@ -115,6 +127,69 @@ function facesOf(b: Bend, back: boolean): Dir[] {
   return l[k];
 }
 
+/**
+ * Wie weit (Bogenmaß, rechts positiv) der Baum zur Seite `side` (1 rechts, −1 links) am besten aussteht, wenn das Heck
+ * in Richtung `back` zeigt (Winkel der Karte, y nach Süden): der Baum (Richtung `back` − Ausstellen) möglichst nach Osten
+ * oder Westen, quer im Bild; dazu, wie quer er dann steht (|cos|, 1 ganz quer)
+ */
+export function sheetFor(back: number, side: 1 | -1): { sheet: number; across: number } {
+  const max = SHEET_MAX * SHEET_STEP;
+  let best = { sheet: 0, across: -1 };
+  for (const target of [0, Math.PI]) {
+    const want = wrap(back - target);
+    const sheet = side > 0 ? Math.max(0, Math.min(max, want)) : Math.max(-max, Math.min(0, want));
+    const across = Math.abs(Math.cos(back - sheet));
+    if (across > best.across + 1e-9) best = { sheet, across };
+  }
+  return best;
+}
+
+const sheets = new WeakMap<Bend, number[][]>();
+/**
+ * Ausstellen des Segels längs der Fahrt (in Stufen zu `SHEET_STEP`, gebrochen, rechts positiv), `PER` Proben je Feld vom
+ * Anfang dieser Fahrt an, je Bogen und Richtung einmal: je Probe zur Seite, auf der das Tuch quer im Bild steht (`sheetFor`, mit
+ * Hysterese), dann über `GYBE` Felder gemittelt (ein Wechsel der Seite schwingt weich über die Mitte)
+ */
+export function sheetsOf(b: Bend, back: boolean): readonly number[] {
+  let l = sheets.get(b);
+  if (!l) sheets.set(b, (l = []));
+  const k = +back;
+  if (!l[k]) {
+    const n = b.arcs.length - 1;
+    const raw: number[] = [];
+    let side: 1 | -1 = 1;
+    for (let i = 0; i <= n * PER; i++) {
+      const at = Math.PI + yawAt(b, arcAt(b.arcs, back ? n - i / PER : i / PER), back);
+      const [mine, other] = [sheetFor(at, side), sheetFor(at, side > 0 ? -1 : 1)];
+      if (i === 0 ? other.across > mine.across : other.across > mine.across + GYBE_MARGIN) {
+        side = side > 0 ? -1 : 1;
+        raw.push(other.sheet);
+      } else raw.push(mine.sheet);
+    }
+    const half = Math.round((GYBE * PER) / 2);
+    // gleich breit gemittelt bis an die Enden (dort zählt der Halt mehrfach): sonst schwänge es dort schneller
+    const end = raw.length - 1;
+    l[k] = raw.map((_, i) => {
+      let sum = 0;
+      for (let j = i - half; j <= i + half; j++) sum += raw[Math.max(0, Math.min(end, j))]!;
+      return sum / (2 * half + 1) / SHEET_STEP;
+    });
+  }
+  return l[k];
+}
+
+/**
+ * Ausstellen bei Fortschritt `q` (Felder ab dem Anfang dieser Fahrt), zwischen den Proben gleitend, erst dann auf ganze
+ * Stufen gerundet: So schwingt es je Bild höchstens um eine Stufe
+ */
+function sheetAt(b: Bend, back: boolean, q: number): number {
+  const s = sheetsOf(b, back);
+  const at = Math.max(0, Math.min(s.length - 1, q * PER));
+  const i = Math.floor(at);
+  const v = s[i]! + ((s[Math.min(s.length - 1, i + 1)] ?? s[i]!) - s[i]!) * (at - i);
+  return Math.round(v) || 0; // nie −0
+}
+
 /** Kurs auf dem Bogen bei der Stelle `s` in Fahrtrichtung (heim umgekehrt) */
 const yawAt = (b: Bend, s: number, back: boolean) => pointOn(b.curve, s).yaw + (back ? Math.PI : 0);
 
@@ -156,7 +231,7 @@ function poseOf(
   b: Bend,
   h: H,
   at: RideAt,
-): (Spot & { dir: Dir; billow: number; bank: number; end?: 'home' | 'out' }) | undefined {
+): (Spot & { dir: Dir; billow: number; bank: number; sheet: number; end?: 'home' | 'out' }) | undefined {
   const len = r.path.length - 1;
   const z = heightOf(r, h);
   const ride = own(state);
@@ -167,14 +242,19 @@ function poseOf(
   const home = stop.end === 'home';
   const [sx, sy] = stop.seat;
   let yaw = yawAt(b, home ? 0 : b.curve.length, !home);
-  // gerade angekommen: Er dreht sich vom Ende der Fahrt auf der Stelle dorthin
+  // ausgestellt wie am Anfang der nächsten Fahrt
+  let sheet = sheetAt(b, !home, 0);
+  // gerade angekommen: Er dreht sich vom Ende der Fahrt auf der Stelle dorthin, der Baum schwingt mit
   const since = state.alighted?.id === SEGLER ? state.tick - state.alighted.at + at.frac : Infinity;
   if (since < TURN_TICKS && !at.reduced) {
     const from = yawAt(b, home ? 0 : b.curve.length, home);
     const t = Math.max(0, since) / TURN_TICKS;
-    yaw = from + wrap(yaw - from) * t * t * (3 - 2 * t);
+    const e = t * t * (3 - 2 * t);
+    yaw = from + wrap(yaw - from) * e;
+    const was = sheetAt(b, home, Infinity); // am Ende der Fahrt, mit der er ankam
+    sheet = Math.round(was + (sheet - was) * e) || 0;
   }
-  return { x: sx, y: sy, z: z(home ? 0 : len), yaw, dir: dirOf(yaw), billow: 0, bank: 0, end: stop.end };
+  return { x: sx, y: sy, z: z(home ? 0 : len), yaw, dir: dirOf(yaw), billow: 0, bank: 0, sheet, end: stop.end };
 }
 
 /** Unterwegs: zwischen den Takten weiter wie die Regeln fahren, bei reduzierter Bewegung in Sprüngen auf den Feldern */
@@ -189,7 +269,7 @@ function riding(r: RideRoute, b: Bend, ride: Ride, z: (p: number) => number, at:
     const [tx, ty] = cell(p);
     const [ax, ay] = cell(back ? p - 1 : p + 1);
     const yaw = Math.atan2(ay - ty, ax - tx);
-    return { x: tx, y: ty, z: z(p), yaw, dir: dirOf(yaw), billow: 0, bank: 0 };
+    return { x: tx, y: ty, z: z(p), yaw, dir: dirOf(yaw), billow: 0, bank: 0, sheet: sheetAt(b, back, q) };
   }
   const s = arcAt(b.arcs, p);
   const pt = pointOn(b.curve, s);
@@ -203,6 +283,7 @@ function riding(r: RideRoute, b: Bend, ride: Ride, z: (p: number) => number, at:
     dir: faceAt(facesOf(b, back), q),
     billow: billowAt(rate * rampAt(q, len)),
     bank: Math.max(-BANK, Math.min(BANK, rate * BANK * 4)),
+    sheet: sheetAt(b, back, q),
   };
 }
 
@@ -274,7 +355,7 @@ function lookOf(state: State, world: World, pose: Pose, at: RideAt) {
   const turn = perch && arrived >= 0 && ride.to === 'home' ? pointTurn(world, pose.x, pose.y, pose.yaw) : 0;
   const gold = !ride && !state.ride && !ridden(state.packs, SEGLER) && !state.dozing?.includes(SEGLER);
   const billow = dusk || !ride ? 0 : pose.billow;
-  const look = model({ billow, flutter, slack: dusk, lit: dusk && !!at.lit, rider: !!ride, gold });
+  const look = model({ sheet: pose.sheet, billow, flutter, slack: dusk, lit: dusk && !!at.lit, rider: !!ride, gold });
   return { ...look, ride, spare: perch ? (turn ? { ...SEGLER_SPARE, turn } : SEGLER_SPARE) : undefined };
 }
 
