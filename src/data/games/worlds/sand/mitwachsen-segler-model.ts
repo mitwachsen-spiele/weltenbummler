@@ -184,8 +184,11 @@ const SAIL = 0.035;
 const BOOM = 0.05;
 /** So viele Streifen hat das Segel, quer übereinander vom Baum bis zum Kopf, abwechselnd Orange und Creme */
 export const STRIPES = 7;
-/** So viele Punkte hat jeder Streifen vom Mast bis an sein hinteres Ende (das Tuch ist dazwischen glatt gebogen) */
-const POINTS = 7;
+/**
+ * So viele Stücke hat der Baum vom Mast bis an sein Ende: Jeder Streifen hat seine Punkte an denselben Stellen längs des
+ * Baums (dazu sein hinteres Ende), so liegen die Streifen übereinander Punkt auf Punkt
+ */
+const GRID = 8;
 /** So lang ist der oberste Streifen, als Teil des Baums: oben schmal, unten breit (ein großes, spitzes Trapez) */
 const HEAD_SHARE = 0.22;
 /** So viel (Bogenmaß) ist eine Stufe, um die Baum und Segel zur Seite schwingen (Ausstellen und Blähen) */
@@ -271,13 +274,14 @@ function sail(sheet: number, billow: number, flutter: number, slack: boolean): P
   const deep = slack ? BELLY / 3 : BELLY + BELLY_STEP * Math.abs(billow) * BILLOW_STEPS;
   const stripes = Array.from({ length: STRIPES }, (_, i): Part => {
     const len = 1 - (1 - HEAD_SHARE) * (i / (STRIPES - 1)); // so lang wie der Baum, oben `HEAD_SHARE`
-    const pts = Array.from({ length: POINTS }, (_, j) => {
-      const t = (len * j) / (POINTS - 1); // 0 am Mast, `len` am hinteren Ende des Streifens
+    const ts = [...Array.from({ length: GRID + 1 }, (_, k) => k / GRID).filter((t) => t < len - 0.02), len];
+    const pts = ts.map((t) => {
+      // t: 0 am Mast, `len` am hinteren Ende des Streifens
       // Bauch und Wellen hängen nur an der Stelle längs des Baums: So liegen die Streifen übereinander genau
       // aufeinander, das Tuch hat keine Kante zwischen ihnen (oben bleibt das freie Ende etwas nach außen gewölbt)
       const belly = deep * Math.abs(side) * Math.sin(Math.PI * t);
       const wave = flutter ? 0.06 * flutter * Math.sin(2 * Math.PI * t) : 0;
-      const crease = slack && j && j < POINTS - 1 ? (j % 2 ? 0.035 : -0.035) : 0;
+      const crease = slack ? 0.035 * Math.sin(4 * Math.PI * t) : 0; // schlaff: Falten, senkrecht durchs ganze Tuch
       return at(t, belly + wave + crease);
     });
     const col = i % 2 ? C.cream : C.orange;
