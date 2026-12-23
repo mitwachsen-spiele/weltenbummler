@@ -66,9 +66,16 @@ if (CI) console.log(`::notice title=Zeitbudget::Kalibrierung ${calib.toFixed(0)}
  * `mitwachsen-segler-traktor` 291 s, beide über 100 Seeds im tiefen Lauf). Geschnitten vor `mitwachsen-segler-traktor`:
  * Teil 1 wie auf main, der neue Teil 2 der Segler samt dem Rest des Kerns bis vor `mitwachsen-specht`. Dort brauchte
  * die Datei am Stück auf einem Worker 433 s von 8 min; ihre Seeds liegen darum reihum in drei Dateien
- * (`mitwachsen-segler-traktor-1` bis `-3`), die im Teil auf mehreren Workern laufen
+ * (`mitwachsen-segler-traktor-1` bis `-3`), die im Teil auf mehreren Workern laufen. Seit 23.12.2026 dreiundzwanzig:
+ * Danach riss Teil 1 erneut, weil `mitwachsen-bogen-guard` mit dem Sandsegler allein bis 453 s am Stück brauchte (auf
+ * main 310 s; die Wegsuche seiner sieben Strecken je Welt). Seine Fahrten prüft nun `mitwachsen-bogen-guard-segler`
+ * (Maschinerie geteilt in test-bogen-guard.ts) in einem eigenen Teil, geschnitten davor und vor
+ * `mitwachsen-bogen-guard.test`: Teil 1 bis vor den Guard, Teil 2 der Guard des Seglers, Teil 3 der Guard samt dem
+ * Rest des alten Teils 1
  */
 const DEEP_CUTS = [
+  'src/scripts/games/mitwachsen-bogen-guard-segler',
+  'src/scripts/games/mitwachsen-bogen-guard.test',
   'src/scripts/games/mitwachsen-segler-traktor',
   'src/scripts/games/mitwachsen-specht',
   'src/scripts/games/mitwachsen-specht-strecke-3',
@@ -154,13 +161,13 @@ class ByFolder extends BaseSequencer {
     return Promise.resolve([...files].sort((a, b) => a.moduleId.localeCompare(b.moduleId)));
   }
   /**
-   * Teile des tiefen Laufs (`--shard=k/21`, `test:deep:1` bis `test:deep:21`): zusammenhängende Stücke der nach Pfad
+   * Teile des tiefen Laufs (`--shard=k/23`, `test:deep:1` bis `test:deep:23`): zusammenhängende Stücke der nach Pfad
    * sortierten Dateien statt der Verteilung nach Hash, damit die Dateien einer Welt im selben Teil bleiben und sich ihre
    * Welten teilen. Geschnitten an `DEEP_CUTS` (Ordnergrenzen): seit 28.11.2026 zwei Teile (Teil 1 130 s, Teil 2 159 s
    * mit einem Worker), seit 29.11.2026 (#25) drei, weil Teil 2 in gates:ci 223 s von 220 s brauchte: die Wolkenwelt
    * bekommt ihren eigenen Teil; seit 30.11.2026 (#52) vier, weil die Wolkenwelt in gates:ci 214 s von 220 s brauchte (über
    * 85 %): sie liegt in zwei Teilen; seit #68 mit dem Sonnenregen (#28) im vierten statt im dritten Teil; seit
-   * 01.12.2026 (#90) sechs, seit 11.12.2026 (#147) acht, seit 13.12.2026 zehn, seit 14.12.2026 vierzehn, seit 19.12.2026 achtzehn, seit 23.12.2026 zwanzig, dann einundzwanzig, siehe `DEEP_CUTS`. Reißt ein Teil in gates:ci seine Grenze, einen Schnitt verschieben oder
+   * 01.12.2026 (#90) sechs, seit 11.12.2026 (#147) acht, seit 13.12.2026 zehn, seit 14.12.2026 vierzehn, seit 19.12.2026 achtzehn, seit 23.12.2026 zwanzig, dann dreiundzwanzig, siehe `DEEP_CUTS`. Reißt ein Teil in gates:ci seine Grenze, einen Schnitt verschieben oder
    * einen weiteren Teil anlegen; andere Teilungen (`--shard=k/n`) nach Anzahl
    */
   override shard(files: TestSpecification[]) {

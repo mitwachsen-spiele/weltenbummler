@@ -69,8 +69,9 @@ module.exports = {
     {
       name: 'no-node-in-client',
       severity: 'error',
-      comment: 'Browser-Code kann weder Node-Module noch sharp laden.',
-      from: { path: '^src/scripts/', pathNot: '\\.test\\.ts$' },
+      comment:
+        'Browser-Code kann weder Node-Module noch sharp laden (Tests und test-bogen-guard.ts, Testcode, ausgenommen).',
+      from: { path: '^src/scripts/', pathNot: ['\\.test\\.ts$', '^src/scripts/games/test-bogen-guard\\.ts$'] },
       to: { dependencyTypes: ['core'] },
     },
     {
@@ -84,9 +85,13 @@ module.exports = {
       name: 'world-packs-load-lazily',
       severity: 'error',
       comment:
-        'Welt-Pakete (src/scripts/games/worlds/<welt>/, dazu ihre Daten in src/data/games/worlds/<welt>/) kommen nur per import(): Nichts außerhalb der Pakete importiert statisch daraus, sonst rutscht es in die Spielseite. Tests und ihr Helfer test-worlds.ts ausgenommen.',
+        'Welt-Pakete (src/scripts/games/worlds/<welt>/, dazu ihre Daten in src/data/games/worlds/<welt>/) kommen nur per import(): Nichts außerhalb der Pakete importiert statisch daraus, sonst rutscht es in die Spielseite. Tests und ihre Helfer test-worlds.ts und test-bogen-guard.ts (Maschinerie des Bogen-Guards, #217 Aufgabe 9) ausgenommen.',
       from: {
-        pathNot: ['^src/(scripts|data)/games/worlds/', '\\.test\\.ts$', '^src/scripts/games/test-worlds\\.ts$'],
+        pathNot: [
+          '^src/(scripts|data)/games/worlds/',
+          '\\.test\\.ts$',
+          '^src/scripts/games/test-(worlds|bogen-guard)\\.ts$',
+        ],
       },
       to: {
         path: '^src/(scripts|data)/games/worlds/',
@@ -125,6 +130,7 @@ module.exports = {
           '^src/scripts/games/worlds/',
           '\\.test\\.ts$',
           '^src/scripts/games/mitwachsen-ride-(kit|toots|stand|sled)\\.ts$',
+          '^src/scripts/games/test-bogen-guard\\.ts$',
         ],
       },
       to: { path: '^src/scripts/games/mitwachsen-ride-(kit|save|toots|stand|sled)\\.ts$' },
@@ -141,9 +147,9 @@ module.exports = {
       name: 'no-test-in-production',
       severity: 'error',
       comment:
-        'Tests und ihre Helfer (test-worlds.ts, test-plates.ts, test-canvas.ts, test-bogen.ts) werden nur von Tests importiert (und vom Setup des tiefen Laufs, test-deep-setup.ts).',
-      from: { pathNot: '(\\.test\\.ts|/test-deep-setup\\.ts)$' },
-      to: { path: '(\\.test\\.ts|/test-(worlds|plates|canvas|bogen|deep-setup)\\.ts)$' },
+        'Tests und ihre Helfer (test-worlds.ts, test-plates.ts, test-canvas.ts, test-bogen.ts, test-bogen-guard.ts) werden nur von Tests importiert (und vom Setup des tiefen Laufs, test-deep-setup.ts; die Maschinerie des Bogen-Guards test-bogen-guard.ts ist selbst Testcode).',
+      from: { pathNot: '(\\.test\\.ts|/test-deep-setup\\.ts|/test-bogen-guard\\.ts)$' },
+      to: { path: '(\\.test\\.ts|/test-(worlds|plates|canvas|bogen|bogen-guard|deep-setup)\\.ts)$' },
     },
     {
       name: 'not-to-unresolvable',
