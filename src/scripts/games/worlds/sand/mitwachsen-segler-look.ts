@@ -251,8 +251,11 @@ function poseOf(
     const t = Math.max(0, since) / TURN_TICKS;
     const e = t * t * (3 - 2 * t);
     yaw = from + wrap(yaw - from) * e;
-    const was = sheetAt(b, home, Infinity); // am Ende der Fahrt, mit der er ankam
-    sheet = Math.round(was + (sheet - was) * e) || 0;
+    // Der Baum schwingt mit, je halben Takt eine Stufe (je Bild höchstens eine, wie unterwegs), vom Ende der Fahrt, mit
+    // der er ankam; die größte Spanne (2 · `SHEET_MAX`) ist nach 8 Takten durch, vor dem Ende des Wendens
+    const was = sheetAt(b, home, Infinity);
+    const moved = Math.min(Math.abs(sheet - was), Math.floor(Math.max(0, since) * 2));
+    sheet = was + Math.sign(sheet - was) * moved || 0;
   }
   return { x: sx, y: sy, z: z(home ? 0 : len), yaw, dir: dirOf(yaw), billow: 0, bank: 0, sheet, end: stop.end };
 }

@@ -521,11 +521,10 @@ describe('Sandsegler: Bild für Bild (wie Zug und Schlitten)', () => {
         const edge = going.filter((g) => across(g) < 0.5).length / going.length;
         expect(edge).toBeLessThan(0.1);
         expect(Math.max(...f.map((g) => Math.abs(g.sheet)))).toBeLessThanOrEqual(SHEET_MAX);
-        // weich: je Bild höchstens eine Stufe unterwegs, beim Wenden am Halt höchstens zwei
+        // weich: je Bild höchstens eine Stufe, unterwegs wie beim Wenden am Halt
         const all = f.slice(1).map((g, i) => ({ g, h: f[i]! }));
         const step = ({ g, h }: { g: Frame; h: Frame }) => Math.abs(g.sheet - h.sheet);
-        expect(Math.max(...all.filter(({ g, h }) => g.go && h.go).map(step))).toBeLessThanOrEqual(1);
-        expect(Math.max(...all.map(step))).toBeLessThanOrEqual(2);
+        expect(Math.max(...all.map(step))).toBeLessThanOrEqual(1);
       }
     },
   );
@@ -643,7 +642,14 @@ describe('Sandsegler: Bild und Töne', () => {
   });
 
   it('das Segel ist ein geschlossenes Tuch: Streifen lückenlos übereinander, jeder ein glattes Band vom Mast, unten breit, oben schmal, gewölbt (#217 Aufgabe 9b)', () => {
-    for (const look of [{}, { billow: BILLOW_STEPS }, { billow: -BILLOW_STEPS }, { flutter: 1 }, { slack: true }]) {
+    for (const look of [
+      {},
+      { billow: BILLOW_STEPS },
+      { billow: -BILLOW_STEPS },
+      { flutter: 1 },
+      { flutter: -1 },
+      { slack: true },
+    ]) {
       const s = sail(seglerParts(look));
       expect(s).toHaveLength(STRIPES);
       // orange und creme im Wechsel, unten am Baum beginnend
@@ -670,6 +676,27 @@ describe('Sandsegler: Bild und Töne', () => {
       for (let i = 1; i < s.length; i++) expect(reach(s[i]!)).toBeLessThanOrEqual(reach(s[i - 1]!) + 1e-9);
       expect(reach(s[0]!)).toBeGreaterThan(1.2);
       expect(reach(s.at(-1)!)).toBeLessThan(reach(s[0]!) / 2);
+      // der Fuß sitzt auf dem Baum: Jede Mitte des untersten Streifens liegt auf der Linie des Baums (kein Spalt)
+      const boom = seglerParts(look).find((p) => p[10] && p[6] === SEGLER_COLORS.woodDark[0] && p[2] < BOOM_Z)!;
+      expect(boom[2] + boom[5]).toBeCloseTo(BOOM_Z, 9);
+      const line = (p: Part) => {
+        const c = corners(p);
+        return Array.from({ length: c.length / 2 }, (_, k) => {
+          const [[lf, lr], [rf, rr]] = [c[2 * k]!, c[2 * k + 1]!];
+          return [(lf + rf) / 2, (lr + rr) / 2] as const;
+        });
+      };
+      const axis = line(boom);
+      const away = ([f, r]: readonly [number, number]) =>
+        Math.min(
+          ...axis.slice(1).map(([bf, br], k) => {
+            const [af, ar] = axis[k]!;
+            const [df, dr] = [bf - af, br - ar];
+            const u = Math.max(0, Math.min(1, ((f - af) * df + (r - ar) * dr) / (df * df + dr * dr || 1)));
+            return Math.hypot(f - af - u * df, r - ar - u * dr);
+          }),
+        );
+      expect(Math.max(...line(s[0]!).map(away))).toBeLessThan(0.05);
     }
     // gewölbt: Die Mitte des Streifens in halber Höhe liegt neben der Geraden vom Mast zu seinem Ende
     const mid = sail(seglerParts({}))[Math.floor(STRIPES / 2)]!;

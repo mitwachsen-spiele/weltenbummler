@@ -272,10 +272,10 @@ function sail(sheet: number, billow: number, flutter: number, slack: boolean): P
   const tall = (HEAD_Z - BOOM_Z) * (slack ? 0.55 : 1);
   const h = tall / STRIPES;
   const deep = slack ? BELLY / 3 : BELLY + BELLY_STEP * Math.abs(billow) * BILLOW_STEPS;
-  const stripes = Array.from({ length: STRIPES }, (_, i): Part => {
+  const lines = Array.from({ length: STRIPES }, (_, i) => {
     const len = 1 - (1 - HEAD_SHARE) * (i / (STRIPES - 1)); // so lang wie der Baum, oben `HEAD_SHARE`
     const ts = [...Array.from({ length: GRID + 1 }, (_, k) => k / GRID).filter((t) => t < len - 0.02), len];
-    const pts = ts.map((t) => {
+    return ts.map((t) => {
       // t: 0 am Mast, `len` am hinteren Ende des Streifens
       // Bauch und Wellen hängen nur an der Stelle längs des Baums: So liegen die Streifen übereinander genau
       // aufeinander, das Tuch hat keine Kante zwischen ihnen (oben bleibt das freie Ende etwas nach außen gewölbt)
@@ -284,11 +284,15 @@ function sail(sheet: number, billow: number, flutter: number, slack: boolean): P
       const crease = slack ? 0.035 * Math.sin(4 * Math.PI * t) : 0; // schlaff: Falten, senkrecht durchs ganze Tuch
       return at(t, belly + wave + crease);
     });
+  });
+  const stripes = lines.map((pts, i): Part => {
     const col = i % 2 ? C.cream : C.orange;
     // die schmale Oberkante so dunkel wie die Seite in 2D: sonst zöge sie eine helle Fuge zwischen die Streifen
     return band(pts, SAIL, BOOM_Z + i * h, h, col, CLOTH, darker(col[0], SIDE_SHADE));
   });
-  return [band([at(0, 0), at(1, 0)], BOOM, BOOM_Z - BOOM, BOOM, C.woodDark, HOLZ), ...stripes];
+  // Der Baum folgt dem Fuß des Tuchs Punkt für Punkt (Bauch, Flattern, Falten): So sitzt der unterste Streifen auf ihm,
+  // ohne Spalt zwischen Baum und Segel (Review zu 9b; ein gerader Baum ließ dort eine Sichel frei)
+  return [band(lines[0]!, BOOM, BOOM_Z - BOOM, BOOM, C.woodDark, HOLZ), ...stripes];
 }
 
 /** Die Figur sitzt auf den Bohlen hinter dem Mast, unter dem Baum: ohne Beine, die Bordleiste reicht ihr bis zur Hüfte */
