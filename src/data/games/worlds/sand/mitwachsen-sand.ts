@@ -128,10 +128,37 @@ export const SAND = {
   },
   /**
    * Die drei Halte der Dattelbahn (Aufgabe 8, Rundfahrt „Schleife mit Halten“): an der Oase, an der Dünenrutsche und auf
-   * dem Pyramiden-Vorplatz; je `stopPad` Felder ringsum eben und frei
+   * dem Pyramiden-Vorplatz; je `stopPad` Felder ringsum eben und frei. Hier liegt die Bohle mit dem Schild (`dattelhalt`,
+   * begehbar), gleich daneben auf dem Gleis der Sitz (`bahn.seats`). Seit Aufgabe 8 liegt der Halt an der Rutsche ein Feld
+   * weiter östlich (vorher (21, −72)): So läuft das Gleis zwischen Ringweg und großer Düne hindurch, ohne den Ringweg
+   * entlangzufahren
    */
-  stops: { oase: [9, -82] as Spot, rutsche: [21, -72] as Spot, vorplatz: [-4, -36] as Spot },
+  stops: { oase: [9, -82] as Spot, rutsche: [22, -72] as Spot, vorplatz: [-4, -36] as Spot },
   stopPad: 1,
+  /**
+   * Die Dattelbahn (Aufgabe 8, Entwurf „Rundfahrt: die Dattelbahn“): ein niedriges Bohlengleis einmal rund durch die
+   * Wüste, durch die Wegpunkte `loop` (der erste und der letzte der Sitz an der Oase), jede Ecke ein Bogen mit Halbmesser
+   * `bend` (mindestens 3). Von der Oase nach Osten, an der Dünenrutsche zwischen Ringweg und großer Düne nach Norden, am
+   * Sandsteinfelsen vorbei auf den Pyramiden-Vorplatz, über ihn nach Westen (Blick auf die Pyramidenspitze), über den
+   * Kamm der singenden Düne, am Kakteengarten vorbei nach Süden, nördlich der Palmen durch den Palmenhain und über Ringweg
+   * und Sandspur zurück zur Oase. Die Sitze der drei Halte liegen je auf einem geraden Stück, gleich neben der Bohle ihres
+   * Halts (`stops`), in der Reihe Oase, Rutsche, Vorplatz. Das Gleis bleibt begehbar: Man geht darüber wie über einen Weg
+   */
+  bahn: {
+    loop: [
+      [9, -81],
+      [21, -81],
+      [21, -46],
+      [14, -37],
+      [-21, -37],
+      [-21, -73],
+      [-1, -73],
+      [6, -81],
+      [9, -81],
+    ] as readonly Spot[],
+    bend: 5,
+    seats: { oase: [9, -81] as Spot, rutsche: [21, -72] as Spot, vorplatz: [-4, -37] as Spot },
+  },
   /**
    * Die Dünenrutsche (Aufgabe 6, Entwurf Teil C „Rutsche“, Skizze 6): vom Startplatz mit der Palmblatt-Schale mitten auf
    * dem Gipfel der großen Düne (`from`) in zwei weiten Bögen über die Wegpunkte `via` hinab bis ins Sandkissen im Sand

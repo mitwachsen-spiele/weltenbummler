@@ -241,8 +241,9 @@ export const RULES: Rule[] = [
     // Stücke mitwachsen-footprints, mitwachsen-footprints-3d und mitwachsen-tracks), über der Grenze, darum gemessen + 10 %.
     // Gemessen 92,5 KB (94 763 Bytes, 22.12.2026, Aufgabe 6: die Dünenrutsche bringt das gemeinsame Bogen-Modul mit, wie
     // die Regenbogenrutsche das Paket der Wolken: bend, curve, bend-stair, bend-pose, band-fine, ribbon), über der
-    // Grenze, darum gemessen + 10 %
-    budget: 101.8 * 1024,
+    // Grenze, darum gemessen + 10 %. Gemessen 104,3 KB (106 832 Bytes, 22.12.2026, Aufgabe 8: die Dattelbahn mit Lok,
+    // Bankwagen, Bohlengleis aus glatten Stücken, rail-fine), über der Grenze, darum gemessen + 10 %
+    budget: 114.8 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

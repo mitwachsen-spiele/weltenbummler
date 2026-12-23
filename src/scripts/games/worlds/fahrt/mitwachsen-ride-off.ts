@@ -14,7 +14,7 @@ import { DIRS } from '../../../../lib/games/front';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { dirTo, freeNear, occupied } from '../../mitwachsen-free';
 import type { Ride } from '../../mitwachsen-pack-types';
-import { JINGLE_EVERY, SHOO, brakeOf, cellOf, key, stopsOf } from '../../mitwachsen-ride-kit';
+import { JINGLE_EVERY, SHOO, brakeOf, cellOf, haltAt, key, stopsOf } from '../../mitwachsen-ride-kit';
 import type { MoveCmd, RideEvents, RideRoute, Rider } from '../../mitwachsen-rider';
 import { canStep, standHeight, type World } from '../../mitwachsen-world';
 import { EPS, ahead, ev, hop, reachOf, still, type Ctx } from './mitwachsen-ride-core';
@@ -250,21 +250,25 @@ export function coast(c: Ctx | undefined, s: Rider, world: World, events: RideEv
     e.phase = 'go';
   }
   e.was = e.pos; // für das Bild (wie `go`): von hier gleitet es zum neuen Fortschritt
-  roll(c, e, len);
+  // eine Schleife mit Halten ist leer an ihrem Halt angekommen (herbeigeholt oder nach dem Aussteigen unterwegs): Ereignis
+  // `halt` an seinem Sitz, ohne Ton in der Engine (die Dattelbahn läutet, wenn das Kind dort wartet, #217 Aufgabe 8)
+  if (roll(c, e, len) && e.halt !== undefined) events.push(ev(c, 'halt', haltAt(c.r, e.halt).seat));
 }
 
 /**
  * Ein Schritt leer (`coast`): Tempo, sanft wieder an ab dem Halt zum Aussteigen; am Ende der Runde angekommen. Eine
  * Schleife mit Halten (#217 Aufgabe 7) fährt bis zu dem Halt, an dem sie stehen bleibt (`Ride.halt`, `lastOf`), sanft in
- * ihn hinein, und von dort, wo sie stand, sanft an
+ * ihn hinein, und von dort, wo sie stand, sanft an. true: angekommen
  */
-function roll(c: Ctx, e: Ride, len: number) {
+function roll(c: Ctx, e: Ride, len: number): boolean {
   const last = lastOf(e, len);
   const ease = e.off?.d ?? easeFor(c, e);
   const cap = e.halt !== undefined && !moreLaps(e) ? last : undefined;
   const v = stepAt(c.r, e, len, holdRamp(e.pos, cap, e.held, ease), e.halt === undefined);
   e.pos = last - e.pos - v < EPS ? last : e.pos + v;
-  if (e.pos >= last && !moreLaps(e)) e.phase = 'arrive';
+  if (e.pos < last || moreLaps(e)) return false;
+  e.phase = 'arrive';
+  return true;
 }
 
 /**

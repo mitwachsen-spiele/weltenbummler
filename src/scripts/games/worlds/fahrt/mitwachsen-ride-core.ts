@@ -91,16 +91,17 @@ export const reachOf = (c: Ctx, ride: Ride) =>
   Math.min(c.r.path.length - 1, Math.floor(ride.pos + ride.speed + EPS) + (c.r.ahead ?? AHEAD));
 
 /**
- * Wo die Figur am Halt `to` am Boden aussteigt: wo das Fahrzeug es will (`Vehicle.exit`; nicht mit `exit` false, an
- * einem weiteren Halt einer Schleife mit Halten), sonst das nächste freie Feld
+ * Wo die Figur am Halt `to` am Boden aussteigt: wo das Fahrzeug es will (`Vehicle.exit`; an einem weiteren Halt einer
+ * Schleife mit Halten, Fortschritt `at`, nur `Vehicle.exitAt`), sonst das nächste freie Feld
  */
-export function groundSpot(c: Ctx, s: Rider, world: World, seat: Point, to: End, exit = true): Point | undefined {
+export function groundSpot(c: Ctx, s: Rider, world: World, seat: Point, to: End, at?: number): Point | undefined {
   const h = standHeight(world, s.openGates, ...seat) ?? 1;
   const ok = aside(c, world, seat);
   const near = (x: number, y: number) =>
     ok(x, y) && !world.cell(x, y).plate && Math.abs((standHeight(world, s.openGates, x, y) ?? h) - h) <= 1;
   const fits = ([x, y]: Point) => near(x, y) && standHeight(world, s.openGates, x, y) !== null && !occupied(s, x, y);
-  return (exit ? c.v.exit?.(s, world, to).find(fits) : undefined) ?? freeNear(s, world, seat, near) ?? undefined;
+  const wish = at ? c.v.exitAt?.(s, world, at) : c.v.exit?.(s, world, to);
+  return wish?.find(fits) ?? freeNear(s, world, seat, near) ?? undefined;
 }
 
 /**

@@ -218,6 +218,7 @@ describe('Glutballon: Eintrag', () => {
       'seilzug', // der Korbrand des Seilzugs der Wald-Welt (#161 Aufgabe B3)
       'baumrutsche', // die Moosmatte der Baumrutsche der Wald-Welt (#168 Aufgabe C4)
       'duenenrutsche', // die Palmblatt-Schale der Dünenrutsche der Wüstenwelt (#217 Aufgabe 6)
+      'dattelbahn', // das Sonnendach der Lok der Dattelbahn der Wüstenwelt (#217 Aufgabe 8)
     ]);
     // samt Topfboot, Hebekran und Obsidianrutsche (`rules.more`, Aufgabe 10)
     expect(vehiclesOf([LAVA_PACK]).map((v) => v.spec.id)).toEqual(['ballon', 'topf', 'kran', 'obsidian']);

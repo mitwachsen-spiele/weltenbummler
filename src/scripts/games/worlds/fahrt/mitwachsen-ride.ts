@@ -473,7 +473,7 @@ function alight(c: Ctx, s: Rider, world: World, events: RideEvents) {
   // Schleife mit Halten (#217 Aufgabe 7): am Halt unterwegs oder an dem des Einsteigens, sie bleibt dort stehen
   const halt = halts.alightAt(c, ride);
   const seat = halt?.seat ?? stopsOf(c.r)[ride.to].seat;
-  const spot = upper(c, ride.to) ? deckSpot(c, s, world, seat) : groundSpot(c, s, world, seat, ride.to, !halt?.at);
+  const spot = upper(c, ride.to) ? deckSpot(c, s, world, seat) : groundSpot(c, s, world, seat, ride.to, halt?.at);
   if (!spot) return; // gleich noch einmal
   halts.standAt(c, s, halt);
   if (upper(c, ride.to)) s.deck = { ride: c.id, z: c.r.deck!.z }; // oben auf der Ebene (der Seilzug: auf der Krone)

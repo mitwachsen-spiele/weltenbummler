@@ -11204,6 +11204,191 @@ test(
   },
 );
 
+// Dattelbahn der Wüste (#217 Aufgabe 8): die erste Schleife mit Halten im echten Spiel, `?entwickler=sand` (bis Aufgabe 14
+// nur mit dem Schalter), fester Seed 1, @3d. Die Figur steht auf der Bohle am Halt der Oase; sobald die Fahr-Engine da ist,
+// hat der erste Bankwagen den goldenen Tritt. Einsteigen und Bild für Bild wie auf einem Tablet (60 Bilder je s,
+// `smoothFrames`): sanft in den Halt an der Rutsche, dort 3 s stehen, sanft weiter und in den Halt auf dem Vorplatz; nie
+// zurück, kein Ruck, kein Stillstand außer an den Halten, Einfahrt höchstens 3 s. Dort die Bahn antippen (echter Druck auf
+// die Stelle, an der der Wagen der Figur gezeichnet ist): Die Figur steigt am Vorplatz aus, die Bahn bleibt dort. Wieder
+// einsteigen und zurück: über das Ende der Runde sanft an, Bild für Bild bis in den Halt der Oase, dort aussteigen. Das
+// Gleis liegt als Bohlen unter ihr; gespeichert wird nichts
+test(
+  'Spiel: Dattelbahn fährt von der Oase zum Vorplatz und zurück, hält sanft an jedem Halt, aussteigen am Halt, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Cell = { ride?: string; solid?: boolean; deco?: string | null; note?: number };
+    type Ride = { id: string; pos: number; phase: string; halt?: number; wrap?: true; stay?: { at: number } };
+    type Game = {
+      world: { seed: number; cell(x: number, y: number): Cell };
+      state: {
+        player: { x: number; y: number; dir: string };
+        animals: unknown[];
+        ride?: Ride;
+        stand?: Record<string, number>;
+        dozing?: string[];
+      };
+      rides: { id: string; key: string; x: number; y: number; z: number; seat?: true }[];
+      apply(cmd: { type: 'move'; dir: string; fresh?: boolean; tap?: true; ride?: string }): void;
+      project(x: number, y: number, z: number): [number, number];
+      lift(): void;
+      r3d: unknown;
+    };
+    const SEAT = 'ride:dattelbahn:seat';
+    const game = await openGame(page, { clock: true, dev: 'sand', seed: 1 });
+    const webgl = await expectView(page);
+    expect(await game.evaluate((node) => (node as unknown as Game).world.seed)).toBe(1);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 5);
+    await render(page, 2);
+    const train = () =>
+      game.evaluate((node, id) => {
+        const b = (node as unknown as Game).rides.find((r) => r.id === id);
+        return b ? { x: Math.round(b.x), y: Math.round(b.y), key: b.key, seat: !!b.seat } : null;
+      }, SEAT);
+    // auf die Bohle neben dem Wagen am Halt der Oase, zu ihm schauend, ohne Tiere
+    const onBoard = () =>
+      game.evaluate((node, id) => {
+        const el = node as unknown as Game;
+        const b = el.rides.find((r) => r.id === id);
+        if (!b) return null;
+        const [x, y] = [Math.round(b.x), Math.round(b.y)];
+        const dirs: [string, number, number][] = [
+          ['e', 1, 0],
+          ['w', -1, 0],
+          ['s', 0, 1],
+          ['n', 0, -1],
+        ];
+        const found = dirs.find(([, ax, ay]) => el.world.cell(x - ax, y - ay).deco === 'dattelhalt');
+        if (!found) return null;
+        const [dir, dx, dy] = found;
+        el.state = { ...el.state, animals: [], player: { x: x - dx, y: y - dy, dir } };
+        el.lift();
+        return { x, y, dir };
+      }, SEAT);
+    await expect.poll(async () => (await ticks(page, 1), await render(page), await train())).not.toBeNull();
+    const home = await onBoard();
+    expect(home).not.toBeNull();
+    // das Gleis: Bohlen auf den Feldern der Runde (`Cell.ride`)
+    expect(
+      await game.evaluate((node, [x, y]) => (node as unknown as Game).world.cell(x!, y!).ride, [home!.x, home!.y]),
+    ).toBe('dattelbahn');
+    // die Fahr-Engine lädt nach (bis dahin schläft sie): dann lockt der goldene Tritt
+    await expect
+      .poll(async () => {
+        await ticks(page, 1);
+        await render(page);
+        return await train();
+      })
+      .toMatchObject({ x: home!.x, y: home!.y, seat: false, key: expect.stringMatching(/:.01$/) });
+    await game.evaluate((node, dir) => (node as unknown as Game).apply({ type: 'move', dir, fresh: true }), home!.dir);
+    expect(await game.evaluate((node) => (node as unknown as Game).state.ride ?? null)).toMatchObject({
+      id: 'dattelbahn',
+      halt: 0,
+      pos: 0,
+    });
+    /** Bild für Bild bis zum `stays`-ten Halt unterwegs: Was nicht stimmt, und die Bilder */
+    const leg = async (stays: number) => {
+      await drawEvery(page, 10);
+      const frames = await smoothFrames(page, SEAT, 60 * 90, stays);
+      const run = frames.filter((f) => f.phase === 'go');
+      const d = run.slice(1).map((f, i) => Math.hypot(f.x - run[i]!.x, f.y - run[i]!.y));
+      const from = d.findIndex((x) => x > 1e-6);
+      const sorted = d.filter((x) => x > 1e-6).sort((a, b) => a - b);
+      const usual = sorted[Math.floor(sorted.length / 2)] ?? 0;
+      let [still, jerk, back, slow, standing, slowRun] = [0, 0, 0, 0, 0, 0];
+      for (let i = from; i < d.length; i++) {
+        const stay = run[i]!.stay || run[i + 1]!.stay;
+        standing = d[i]! < 1e-6 && !stay ? standing + 1 : 0;
+        still = Math.max(still, standing);
+        if (i > from + 1) jerk = Math.max(jerk, Math.abs(d[i]! - d[i - 1]!));
+        const [p, q] = [run[i]!.pos ?? 0, run[i + 1]!.pos ?? 0];
+        if (q > p - 5) back = Math.max(back, p - q); // über das Ende der Runde springt der Fortschritt zurück auf 0
+        slowRun = !stay && d[i]! < usual / 2 ? slowRun + 1 : stay ? slowRun : 0;
+        if (run[i + 1]!.stay && !run[i]!.stay) [slow, slowRun] = [Math.max(slow, slowRun), 0];
+      }
+      await drawEvery(page, 1);
+      await render(page, 6);
+      return {
+        stays: run.filter((f, i) => f.stay && !run[i - 1]?.stay).length,
+        held: run.filter((f) => f.stay).length,
+        back,
+        still,
+        jerk,
+        slow,
+        usual,
+        swap: frames.some((f) => f.swap),
+      };
+    };
+    // zur Rutsche (dort 3 s), weiter bis in den Halt auf dem Vorplatz
+    const there = await leg(2);
+    expect(there.stays).toBe(2);
+    expect(there.held).toBeGreaterThan(150); // stand an der Rutsche gut 3 s (60 Bilder je s)
+    expect(there.back).toBeLessThanOrEqual(0); // nie zurück
+    expect(there.still).toBeLessThanOrEqual(2); // kein Stillstand außer an den Halten
+    expect(there.jerk).toBeLessThan(0.022); // kein Ruck (`MAX_JERK` im Guard)
+    expect(there.slow).toBeGreaterThan(5); // sanft hinein
+    expect(there.slow).toBeLessThanOrEqual(180); // höchstens 3 s langsamer als halb so schnell (`MAX_ARRIVE`)
+    expect(there.swap).toBe(false);
+    // am Vorplatz: den Wagen antippen (ein echter Druck auf die Stelle, an der er gezeichnet ist)
+    const tapTrain = async () => {
+      const at = await game.evaluate((node, id) => {
+        const el = node as unknown as Game;
+        const b = el.rides.find((r) => r.id === id)!;
+        return { at: el.project(b.x + 0.5, b.y + 0.5, b.z + 0.4), x: Math.round(b.x), y: Math.round(b.y) };
+      }, SEAT);
+      expect(await game.evaluate((node) => !!(node as unknown as Game).state.ride?.stay)).toBe(true);
+      await page.locator('canvas.mw-canvas').click({ position: { x: at.at[0], y: at.at[1] } });
+      const off = await game.evaluate((node) => {
+        const el = node as unknown as Game;
+        const { x, y } = el.state.player;
+        return { ride: el.state.ride?.id ?? null, x, y, on: el.world.cell(x, y).ride ?? null, stand: el.state.stand };
+      });
+      expect(off.ride).toBeNull();
+      expect(off.on).toBeNull(); // neben dem Gleis
+      expect(Math.max(Math.abs(off.x - at.x), Math.abs(off.y - at.y))).toBeLessThanOrEqual(2);
+      await ticks(page, 3);
+      await render(page, 2);
+      expect(await train()).toMatchObject({ x: at.x, y: at.y, seat: false }); // sie bleibt am Halt stehen
+      return off;
+    };
+    const vorplatz = await tapTrain();
+    expect(vorplatz.stand?.dattelbahn).toBeGreaterThan(0);
+    // ausgestiegen auf die Bohle des Vorplatzes (`Vehicle.exitAt`)
+    expect(
+      await game.evaluate(
+        (node, [x, y]) => (node as unknown as Game).world.cell(x!, y!).deco,
+        [vorplatz.x, vorplatz.y],
+      ),
+    ).toBe('dattelhalt');
+    // wieder einsteigen und zurück zur Oase: über das Ende der Runde sanft an, bis in den Halt der Oase
+    await game.evaluate((node) =>
+      (node as unknown as Game).apply({ type: 'move', dir: 's', fresh: true, tap: true, ride: 'dattelbahn' }),
+    );
+    expect(await game.evaluate((node) => (node as unknown as Game).state.ride ?? null)).toMatchObject({
+      id: 'dattelbahn',
+      halt: vorplatz.stand!.dattelbahn,
+      wrap: true,
+    });
+    const back = await leg(1);
+    expect(back.stays).toBe(1);
+    expect(back.back).toBeLessThanOrEqual(0);
+    expect(back.still).toBeLessThanOrEqual(2);
+    expect(back.jerk).toBeLessThan(0.022);
+    expect(back.slow).toBeGreaterThan(5);
+    expect(back.slow).toBeLessThanOrEqual(180);
+    const oase = await tapTrain();
+    expect(oase.stand?.dattelbahn ?? 0).toBe(0); // am ersten Halt, an der Oase
+    expect(Math.max(Math.abs(oase.x - home!.x), Math.abs(oase.y - home!.y))).toBeLessThanOrEqual(1); // auf ihrer Bohle
+    expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Spielorte im Eis (Issue 52, `?entwickler=eis`, fester Seed 1; @3d, weil Fähnchen und Laternen auch in 3D gezeichnet
 // werden): Neun Zahlen-Fähnchen stehen im Tal. Die Figur läuft in eine Laternen-Tanne: Ihre Laterne geht an und bleibt
 // an (im Zustand der Eis-Welt gemerkt), noch einmal hinein stößt sie nur an. Über die Test-Uhr; im Blick hinein wird

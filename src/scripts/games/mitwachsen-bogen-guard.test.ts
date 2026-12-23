@@ -84,6 +84,8 @@ import { obsidianRinne } from './worlds/lava/mitwachsen-lava-spielorte-look';
 import { slideRinne } from './worlds/wolken/mitwachsen-spielorte-look';
 import { rutscheBoxes } from './worlds/wald/mitwachsen-rutsche-look';
 import { duenenBoxes } from './worlds/sand/mitwachsen-sand-rutsche-look';
+import { BAHN_GAUGE, trackOf as bahnTrack } from './worlds/sand/mitwachsen-dattelbahn-look';
+import { BAHN_TRACK } from '../../data/games/worlds/sand/mitwachsen-dattelbahn-model';
 import { tryLive } from '../../data/games/mitwachsen-live';
 import { HALT_EASE, SEAT as FUNKEL_SEAT } from './worlds/grube/mitwachsen-funkel';
 import { PLAN_LAY } from './worlds/hoehle/mitwachsen-lane';
@@ -153,6 +155,7 @@ const TRACKED: ReadonlySet<string> = new Set([
   'obsidian',
   'baumrutsche',
   'duenenrutsche',
+  'dattelbahn',
   'krone',
   'seilzug',
 ]);
@@ -219,6 +222,23 @@ const TRACKS: Readonly<Record<string, (w: World, b: Bend, p: number, r: RideRout
     const boxes = new Map(r.path.map(([x, y]) => [`${x},${y}`, duenenBoxes(w, w.cell(x, y), x, y) ?? []]));
     return nearestBox(boxes, b, p);
   },
+  // Dattelbahn (#217 Aufgabe 8): das Bohlengleis (`trackOf`, Bohlen quer und Leisten längs als glatte Stücke je Feld der
+  // Runde); wie weit die nächste Leiste vom Abstand `BAHN_GAUGE.gauge` neben dem Bogen abweicht, über die Felder unter
+  // der Bahn und die Nachbarn (wie die Kufen des Schlittens)
+  dattelbahn: (w, b, p) => {
+    const at = b.curve.at(arcAt(b.arcs, p));
+    const track = bahnTrack(w);
+    let best = Infinity;
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dx = -2; dx <= 2; dx++) {
+        const rails = (track.get(`${Math.round(at.x) + dx},${Math.round(at.y) + dy}`) ?? []).filter(
+          (q) => q[6] === BAHN_TRACK.rail[0],
+        );
+        for (const [x, y] of boxCentres(rails))
+          best = Math.min(best, Math.abs(Math.hypot(x - at.x, y - at.y) - BAHN_GAUGE.gauge));
+      }
+    return best;
+  },
   krone: (w, b, p) => {
     const rope = ropeAt(w, p)!;
     const at = b.curve.at(arcAt(b.arcs, p));
@@ -281,6 +301,7 @@ const PARTS: Readonly<Record<string, (w: World, r: RideRoute) => Piece[]>> = {
   rutsche: (w) => mapPieces(slideRinne(w)),
   baumrutsche: (w, r) => r.path.flatMap(([x, y]) => (rutscheBoxes(w, w.cell(x, y), x, y) ?? []).map(boxPiece)),
   duenenrutsche: (w, r) => r.path.flatMap(([x, y]) => (duenenBoxes(w, w.cell(x, y), x, y) ?? []).map(boxPiece)),
+  dattelbahn: (w) => mapPieces(bahnTrack(w)),
   krone: (w) => ropeBoxes(w).map(boxPiece),
   seilzug: () => [],
 };
@@ -337,6 +358,7 @@ const TRACK_FILES: Readonly<Record<string, readonly string[]>> = {
   'scripts/games/worlds/wolken/mitwachsen-spielorte-look.ts': ['rutsche'],
   'scripts/games/worlds/wald/mitwachsen-rutsche-look.ts': ['baumrutsche'],
   'scripts/games/worlds/sand/mitwachsen-sand-rutsche-look.ts': ['duenenrutsche'],
+  'scripts/games/worlds/sand/mitwachsen-dattelbahn-look.ts': ['dattelbahn'],
   'scripts/games/worlds/wald/mitwachsen-gondel-seil-look.ts': ['krone'],
 };
 /**
@@ -631,6 +653,10 @@ const STOPS: Readonly<Record<string, Journey['stops']>> = {
     const at = holdOf(r);
     return at === undefined ? [] : [{ at, d: r.ease }];
   },
+  // Schleife mit Halten (#217 Aufgabe 8, die Dattelbahn): an jedem weiteren Halt hält sie sanft (`haltEase`, wie die
+  // Fahr-Engine, `offEase` der `brakeOf` Felder) und fährt sanft weiter; geprüft je Halt die Einfahrt und das Stück davor
+  // und danach
+  dattelbahn: (r, v) => (r.halts ?? []).map((at) => ({ at, d: offEase(brakeOf(r, speedOf(v.spec, r, 0))) })),
 };
 const offStops: NonNullable<Journey['stops']> = (r, v) => {
   const len = r.path.length - 1;

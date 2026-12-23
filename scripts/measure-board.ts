@@ -1,6 +1,8 @@
 // Messung (kein Gate), Teil von scripts/measure-ride.ts (`RIDE=…`, #175 Aufgabe D7): ein Fahrzeug, das auf dem
 // Bogen-Modul fährt, einsteigen und bis zum Aussteigen fahren (bzw. im Stand neben dem Sitz warten), dabei den Abstand
-// der Bilder messen. Fahrzeuge in `BOARD`: der Glutballon (Lava-Welt), die Glitzerblase (Wolkenwelt), der Schlitten (Eis).
+// der Bilder messen. Fahrzeuge in `BOARD`: der Glutballon (Lava-Welt), die Glitzerblase (Wolkenwelt), der Schlitten (Eis),
+// seit #217 Aufgabe 8 die Dattelbahn (Wüstenwelt, `?entwickler=sand`: vom Halt der Oase einmal herum mit den Halten an
+// der Rutsche und auf dem Vorplatz).
 import type { Page } from '@playwright/test';
 
 /** Ein Fahrzeug: Entwickler-Schalter, Kennung des Sitzes, Vorbereitung im Spielstand, Felder, die nicht gehen, Name */
@@ -33,6 +35,13 @@ export const BOARD: Record<string, Board> = {
     avoid: ['ride:schlitten:rentier'],
     decos: [],
     name: 'Schlitten vom Schneebett',
+  },
+  dattelbahn: {
+    dev: 'sand',
+    seat: 'ride:dattelbahn:seat',
+    avoid: ['ride:dattelbahn:loco', 'ride:dattelbahn:rear'],
+    decos: [],
+    name: 'Dattelbahn, eine Runde mit Halten',
   },
 };
 

@@ -5,7 +5,8 @@
 // - Klangkrüge (fest): jeder Krug sein Ton (C4 D4 E4 G4 A4), Sand hüpft heraus, das Chamäleon in der Nähe nimmt die
 //   Farbe des Krugs an (`holdTint`).
 // - Singende Düne: Läuft die Figur auf ihren Kamm, tanzen Sandkörner den Kamm entlang; höchstens einmal je `HUM_GAP`
-//   Takte (30 s, mit Streuung) summt sie dabei tief (C3 und G3), sonst still.
+//   Takte (30 s, mit Streuung) summt sie dabei tief (C3 und G3), sonst still. Fährt die Dattelbahn mit dem Kind über
+//   den Kamm (Aufgabe 8, `bahnHum`), tanzen die Körner ebenso; summen tut sie aus der Bahn höchstens einmal je Spieltag.
 // - Kakteengarten (fest): Mit voller Kanne gießen leert sie, eine Blüte geht auf und bleibt bis zum Abend (`bloomOf`);
 //   ohne Wasser nickt die Knospe still.
 // - Sandsteinfelsen (fest): Antippen gibt ein leises Echo der letzten Note (Krug oder Düne; sonst G4), Sand rieselt.
@@ -18,7 +19,8 @@
 // - Pyramiden-Vorplatz: Eine leere Feuerschale pustet still ein wenig Sand aus (Platzhalter, angezündet wird mit
 //   Aufgabe 11); die schlafende Tür hinter der Türnische summt tief (C3) höchstens zweimal am Tag, danach rieselt nur
 //   still Sand aus der Fuge.
-// - Halte der Dattelbahn (begehbar, Platzhalter bis Aufgabe 8): Auf die Bohle treten, das Schild wackelt, Datteln hüpfen.
+// - Halte der Dattelbahn (begehbar; seit Aufgabe 8 hält dort gleich daneben die Bahn): Auf die Bohle treten, das
+//   Schild wackelt, Datteln hüpfen.
 // - Oase: Mit voller Kanne in den Brunnen dreht sich das Rad eine Runde und es plätschert (`rad`); mit voller Kanne ans
 //   Wasserloch: Ringe (still); eine gepflückte Palme oder ein gepflückter Kaktus lässt still Blätter bzw. Blüten fallen.
 //   Pflücken und Schöpfen selbst sind Handgriffe des Kerns (mitwachsen-chores.ts); `fundStep` meldet sie als gefunden.
@@ -36,7 +38,7 @@ import { SAND, SAND_COLORS } from '../../../../data/games/worlds/sand/mitwachsen
 import { hash } from '../../../../lib/games/rng';
 import type { Cell } from '../../mitwachsen-cell';
 import type { HeraldRules } from '../../mitwachsen-herald';
-import type { PackEvent, SandOrt, WorldRules } from '../../mitwachsen-pack-types';
+import type { PackEvent, SandOrt, SandortEvent, WorldRules } from '../../mitwachsen-pack-types';
 import { holdTint } from '../../mitwachsen-roost';
 import { cellsOf, type Sight } from '../../mitwachsen-sight';
 import type { World } from '../../mitwachsen-world';
@@ -44,6 +46,8 @@ import { DOOR_NOTE, DUNE_NOTE } from './mitwachsen-sand';
 
 const key = (x: number, y: number) => `${x},${y}`;
 type Events = { push(e: PackEvent): unknown };
+/** Wohin ein Ort antwortet: nur sein Ereignis (`sandort`), so passt auch die Fahr-Engine (`RideEvents`) */
+type Answers = { push(e: SandortEvent): unknown };
 type Ort = Exclude<SandOrt, 'schoepfen' | 'datteln' | 'feigen'>;
 
 /** So lange (Takte zu 0,1 s) antwortet ein Ort; so lange antwortet er nicht noch einmal */
@@ -101,6 +105,7 @@ const memo = {
   whistle: { day: -1, n: 0, at: -Infinity },
   door: { day: -1, n: 0 },
   near: false,
+  bahnDay: -1, // Spieltag, an dem die Düne zuletzt aus der Dattelbahn summte (Aufgabe 8)
 };
 
 /** Vergessen, was geantwortet hat (für Tests und eine neue Welt) */
@@ -116,6 +121,7 @@ export function forgetOrte() {
     whistle: { day: -1, n: 0, at: -Infinity },
     door: { day: -1, n: 0 },
     near: false,
+    bahnDay: -1,
   });
 }
 
@@ -126,7 +132,7 @@ export function forgetOrte() {
 function forgetLater(tick: number) {
   for (const [k, a] of told) if (a.tick > tick) told.delete(k);
   for (const [k, t] of blooms) if (t > tick) blooms.delete(k);
-  if (memo.humAt > tick) Object.assign(memo, { hum: 0, humAt: -1 });
+  if (memo.humAt > tick) Object.assign(memo, { hum: 0, humAt: -1, bahnDay: -1 });
   if (memo.echoAt > tick) Object.assign(memo, { echo: ECHO_DEFAULT, echoAt: -1 });
   if (memo.whistle.at > tick) memo.whistle = { day: -1, n: 0, at: -Infinity };
 }
@@ -156,12 +162,31 @@ function busy(tick: number, what: Ort, k?: string): boolean {
 }
 
 /** Ein Ort antwortet: merken (Bild) und das Ereignis (Ton, Hinführen) */
-function answer(tick: number, what: Ort, x: number, y: number, events: Events, n = 0) {
+function answer(tick: number, what: Ort, x: number, y: number, events: Answers, n = 0) {
   const k = key(x, y);
   if (WHOLE.has(what)) for (const [at, a] of told) if (a.what === what) told.delete(at);
   told.set(k, { what, tick });
   ns.set(k, n);
   events.push({ type: 'sandort', x, y, ort: what, n });
+}
+
+/**
+ * Die Dattelbahn fährt mit dem Kind über den Kamm der singenden Düne auf das Feld (x, y) (Aufgabe 8, `Vehicle.pass`):
+ * Die Körner tanzen wie zu Fuß; summen tut die Düne dabei höchstens einmal je Spieltag (`day`) und nie innerhalb von
+ * `HUM_GAP` nach dem letzten Summen (auch zu Fuß), sonst still. Antwortet der Kamm noch, geschieht nichts Neues
+ */
+export function bahnHum(tick: number, day: number, x: number, y: number, events: Answers) {
+  if (busy(tick, 'duene')) return;
+  const hums = memo.bahnDay !== day && tick >= memo.hum;
+  if (hums)
+    Object.assign(memo, {
+      bahnDay: day,
+      hum: tick + HUM_GAP + (hash(tick, x, y) % HUM_SPREAD),
+      humAt: tick,
+      echo: ECHO_DUNE,
+      echoAt: tick,
+    });
+  answer(tick, 'duene', x, y, events, hums ? 1 : 0);
 }
 
 /** Die Blüten im Kakteengarten: Feld und Takt, an dem sie aufgingen (das Bild zeigt sie bis zum Abend) */

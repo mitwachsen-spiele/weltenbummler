@@ -42,7 +42,8 @@ export type RideId =
   | 'traktor' // Traktor mit Anhänger, das Pendel der Wald-Welt zur Lichtung (#147 Aufgabe 7)
   | 'seilzug' // Seilzug der Wald-Welt (#161 Aufgabe B3): ein Korb am Seil am Stamm hinauf auf die flache Krone und zurück
   | 'baumrutsche' // Baumrutsche der Wald-Welt (#168 Aufgabe C4): nur bergab vom Rand der Krone auf den Boden
-  | 'duenenrutsche'; // Dünenrutsche der Wüstenwelt (#217 Aufgabe 6): nur bergab vom Gipfel der großen Düne in den Sand
+  | 'duenenrutsche' // Dünenrutsche der Wüstenwelt (#217 Aufgabe 6): nur bergab vom Gipfel der großen Düne in den Sand
+  | 'dattelbahn'; // Dattelbahn, die Rundfahrt der Wüstenwelt (#217 Aufgabe 8): eine Schleife mit drei Halten auf dem Bohlengleis
 
 /**
  * Vorladen am Halt (`RIDE_PRELOAD`, Konzept „Reisewege“): Steht die Figur höchstens so viele Felder (Schachbrett) vor
@@ -475,6 +476,26 @@ export const RIDES: readonly [RideSpec, ...RideSpec[]] = [
     signal: [783.99, 587.33, 523.25],
     color: '#6aae4c',
     slide: true,
+    perch: true,
+  },
+  // Dattelbahn, die Rundfahrt der Wüstenwelt (#217 Aufgabe 8, Plan docs/games/wuestenwelt.md, Entwurf „Rundfahrt: die
+  // Dattelbahn“): eine kleine Lok mit rundem Kessel und gestreiftem Sonnendach, dahinter zwei Bankwagen mit Lehne und
+  // Sonnendach, ringsum geschlossen wie Funkel (keine offenen Wagen). Eine Schleife mit drei Halten (`RideRoute.halts`,
+  // Fahrart „Schleife mit Halten“ aus Aufgabe 7): Oase, Dünenrutsche, Pyramiden-Vorplatz, auf einem niedrigen Bohlengleis
+  // einmal rund durch die Wüste. Wie Funkel und Schneeraupe: `pace` 0,8 wie Schlitten und Zug, gemessen längs des Bogens
+  // (`RideRoute.seen`), in engen Bögen langsamer, sanft an jedem Halt; keine feste Dauer (`ticks` 20 bis 600 halten nur
+  // Ausreißer). Vom ersten Besuch an da (`always`), Glitzi sitzt oben auf dem Sonnendach der Lok (`perch`). Signal: ein
+  // weiches Hinauf G4 → C5 → E5 (eigene Töne, kein Ruf eines Tiers); die Glocke G4 am Halt sagt sie nur, wenn sie leer
+  // an dem Halt ankommt, an dem das Kind wartet
+  {
+    id: 'dattelbahn',
+    gate: 'sand',
+    ticks: [20, 600],
+    pace: 0.8,
+    signal: [392, 523.25, 659.25],
+    color: '#2f9bb0',
+    loop: true,
+    always: true,
     perch: true,
   },
 ];

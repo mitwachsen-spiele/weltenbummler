@@ -9,7 +9,7 @@ import type { GateId, Point, RegionId, SpeciesId } from '../../data/games/mitwac
 import type { RideId, RideSpec } from '../../data/games/mitwachsen-rides';
 import type { BorderEvent } from './mitwachsen-border';
 import type { Guided } from './mitwachsen-guide';
-import type { Ride, RideEvent } from './mitwachsen-pack-types';
+import type { Ride, RideEvent, SandortEvent } from './mitwachsen-pack-types';
 import type { World } from './mitwachsen-world';
 
 /**
@@ -76,7 +76,7 @@ export type OnDeck = { ride: RideId; z: number };
 /**
  * Ereignisse, die ein Fahrzeug ausgibt: seine eigenen, dazu Warten der folgenden Tiere, Wechsel der Gegend, `bump`
  * (gegen den Laternenpfahl gelaufen, wie gegen jede Wand; oben auf einer Ebene an ihrem Rand), `step` (ein Schritt oben
- * auf einer Ebene, `RideRoute.deck`), `pick` (Äpfel oben auf der Krone gesammelt, `Vehicle.tread`), `home` (ein Tier zieht nach der Fahrt ein: der Maulwurf nach Bau 2) und, was ein Bote dabei tut (`herald`, `sink`: Tok beginnt Bau 2 am Prellbock; `HeraldEvent` in
+ * auf einer Ebene, `RideRoute.deck`), `pick` (Äpfel oben auf der Krone gesammelt, `Vehicle.tread`), `home` (ein Tier zieht nach der Fahrt ein: der Maulwurf nach Bau 2), `sandort` (ein Ort der Wüste antwortet im Vorbeifahren: die singende Düne unter der Dattelbahn, `Vehicle.pass`) und, was ein Bote dabei tut (`herald`, `sink`: Tok beginnt Bau 2 am Prellbock; `HeraldEvent` in
  * mitwachsen-herald.ts, das diese Datei nicht importiert)
  */
 export type RideEvents = {
@@ -89,6 +89,7 @@ export type RideEvents = {
       | { type: 'home'; id: string; species: SpeciesId }
       | { type: 'step'; climb: number }
       | { type: 'pick'; x: number; y: number; apple: true }
+      | SandortEvent
     )[]
   ): unknown;
 };
@@ -257,6 +258,12 @@ export type Vehicle = {
   hold?(s: Rider, world: World, events: RideEvents): number | undefined;
   feast?(s: Rider, world: World): boolean;
   exit?(s: Rider, world: World, end: End): readonly Point[];
+  /**
+   * Schleife mit Halten (#217 Aufgabe 8): Felder, auf die die Figur am weiteren Halt `at` (Fortschritt, aus
+   * `RideRoute.halts`) am liebsten aussteigt, die besten zuerst (die Dattelbahn: auf die Bohle mit dem Schild); die
+   * Engine nimmt das erste freie wie bei `exit`. Ohne: das nächste freie Feld
+   */
+  exitAt?(s: Rider, world: World, at: number): readonly Point[];
   onward?(s: Rider, world: World, at: End): { to: End; pos: number } | undefined;
   /**
    * Bei jedem Takt unterwegs, nachdem es weitergefahren ist (das Topfboot, #125 Aufgabe 3: fährt es an der Insel vorbei,

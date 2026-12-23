@@ -21,7 +21,8 @@
 // Bogen-Modul seit D4 bis D6): der Glutballon von der Bucht der Lava-Welt auf die Lichtung (`?entwickler=lava,fahrt`,
 // Lavator offen), die Glitzerblase eine Runde in der Wolkenwelt (`?entwickler=wolken`) oder der Schlitten vom Schneebett
 // (`?entwickler=eis`, Eistor offen, Schlitten bereit): neben den Sitz getreten und hineingelaufen, gefahren bis zum
-// Aussteigen; dazu ein Lauf im Stand neben dem Sitz.
+// Aussteigen; dazu ein Lauf im Stand neben dem Sitz. Mit `RIDE=dattelbahn` (#217 Aufgabe 8) die Dattelbahn der Wüste
+// (`?entwickler=sand`): am Halt der Oase eingestiegen, einmal herum samt Halten an Rutsche und Vorplatz.
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from '@playwright/test';
 import { BOARD, board } from './measure-board.ts';
