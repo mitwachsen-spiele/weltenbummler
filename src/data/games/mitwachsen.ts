@@ -367,10 +367,16 @@ export const gateOfKey = (key: SpeciesId): GateId | undefined => GATES.find((g) 
  * Tor der Welt, zu der die Gegend `id` gehört: ihr eigenes (`behind`), bei einer Gegend in einer Gegend (`within`, die
  * Pyramide von innen) das ihrer äußeren Gegend; die Lichtung hat keins
  */
-export function gateOfRegion(id: RegionId): GateId | undefined {
-  const r = REGIONS.find((g) => g.id === id);
-  return r?.behind ?? (r?.within ? REGIONS.find((g) => g.id === r.within)?.behind : undefined);
+export function gateOfRegion(id: RegionId, regions: readonly Region[] = REGIONS): GateId | undefined {
+  const r = regions.find((g) => g.id === id);
+  return r?.behind ?? (r?.within ? regions.find((g) => g.id === r.within)?.behind : undefined);
 }
+
+/** Die Gegenden, durch die man aus dem Bett der Gegend `id` hinausgeht: sie selbst und die, in der sie liegt (`within`) */
+export const realmsOfBed = (id: RegionId): RegionId[] => {
+  const within = REGIONS.find((g) => g.id === id)?.within;
+  return within ? [id, within] : [id];
+};
 
 /** Gegend hinter einem Tor (undefined: dahinter liegt keine, nur die Landschaft seiner Welt) */
 export const regionBehind = (gate: GateId): Region | undefined => REGIONS.find((r) => r.behind === gate);

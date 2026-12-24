@@ -3013,6 +3013,60 @@ test('Spiel: Welt sand wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ p
   expect(errors).toEqual([]);
 });
 
+// Die Pyramide von innen (#234 P3b, Bau-Notiz docs/games/pyramide-innen.md), hinter `PYRAMIDE_LIVE`; der Test geht über
+// den Entwickler-Schalter `?entwickler=sand&innen=1`: Pakete von Wüste und Pyramide (`welt-pyramide`, noch ohne eigene
+// Ansicht in 2D und 3D) kommen, die Figur wacht in der Bettkammer auf, die Halle wird in 2D und 3D ohne Fehler gezeichnet,
+// drinnen gilt das Licht der Wüste; gespeichert wird nichts
+test('Spiel: Pyramide von innen wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Game = {
+    world: {
+      worlds: string[];
+      realm(x: number, y: number): string;
+      climate(x: number, y: number): { id: string };
+      homes: Record<string, { bed: [number, number] }>;
+    };
+    state: { player: { x: number; y: number } };
+    apply(cmd: { type: 'move'; dir: string }): void;
+    r3d: unknown;
+    gl3d: { views: { decos: { decos: Record<string, unknown> } } } | null;
+  };
+  const game = await openGame(page, { clock: true, dev: 'sand&innen=1' });
+  const webgl = await expectView(page);
+  const where = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const { x, y } = el.state.player;
+    const [bx, by] = el.world.homes.pyramide!.bed;
+    return {
+      worlds: el.world.worlds.includes('pyramide'),
+      realm: el.world.realm(x, y),
+      light: el.world.climate(x, y).id,
+      bed: Math.max(Math.abs(x - bx), Math.abs(y - by)) <= 1, // im Bett der Kammer oder gleich daneben
+    };
+  });
+  expect(where).toEqual({ worlds: true, realm: 'pyramide', light: 'sand', bed: true });
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 10);
+  await expect
+    .poll(async () => {
+      await render(page);
+      return game.evaluate((node) => {
+        const el = node as unknown as Game;
+        if (el.r3d) return !!el.gl3d?.views.decos.decos.sandberg; // 3D: der 3D-Teil der Wüste ist da, die Halle steht darin
+        const cv = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
+        const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+        const colors = new Set<number>();
+        for (let i = 0; i < data.length; i += 64) colors.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+        return colors.size > 8;
+      });
+    })
+    .toBe(true);
+  expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Rand der Wald-Welt (#147 Aufgabe 2): Die Figur steht vor dem Tannendickicht am hinteren Rand, Waldboden davor. Im Bild
 // (2D und 3D) ist das Dickicht deutlich dunkler als der Waldboden (ein Rand, kein Weg), der Ringweg aus Laub und Sand
 // heller als der Waldboden und anders im Farbton. Läuft sie gegen das Dickicht, bleibt sie stehen, ohne Fehler

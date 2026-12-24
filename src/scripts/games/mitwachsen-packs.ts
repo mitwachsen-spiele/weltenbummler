@@ -179,6 +179,8 @@ export class Packs {
 
   private wantOne(id: PackId, need: Need, gates: ReadonlyMap<GateId, GateAt>, now: number) {
     const as = ALONG[id] ?? id; // gewollt wie das Paket, mit dem es kommt
+    // bewusst nur das eigene Tor (`behind`), nicht `gateOfRegion`: Eine Gegend in einer Gegend (die Pyramide, #234 P3)
+    // hat kein Tor, ihr Paket soll nicht schon mit der Nähe zum Tor ihrer äußeren Welt kommen (bis P5 nur per Schalter)
     const gate = REGIONS.find((r) => r.id === as)?.behind;
     const own = as === 'bahn' ? bahnWanted(need) : as === 'fahrt' && fahrtWanted(need);
     const wanted =

@@ -35,9 +35,10 @@ export const WALK = new Set(['.', 'B', 'T', 'S']);
 
 /**
  * Die Eingangshalle (P3b, erster Plan; P4 zeichnet sie neu mit den Tests der Etagen): 24 × 24, Gänge mindestens 2 breit,
- * unten in der Mitte die Tür, oben die Treppe in den Irrgarten, vier Säulen, rechts neben dem Weg von der Tür die
- * Bettkammer (8 × 6, Eingang 2 breit) mit dem Bett in der Mitte: Ringsum ist Boden, so wacht die Figur in jeder Lage
- * der Wüste (gedreht wie ihr Gang) auf freiem Feld auf
+ * unten in der Mitte die Tür, oben die Treppe in den Irrgarten, vier Säulen. Gleich rechts neben der Tür die Bettkammer
+ * (8 breit): Der Gang hinter der Tür führt geradeaus in die Halle und rechts unten offen in die Kammer, das Bett steht
+ * vorn an ihrem Eingang (Plan: „gleich neben der Tür“, aufwachen und ein paar Schritte hinaus). Ringsum ist Boden, so
+ * wacht die Figur in jeder Lage der Wüste (gedreht wie ihr Gang) auf freiem Feld auf
  */
 export const HALLE: InsideFloor = {
   id: 'halle',
@@ -60,11 +61,11 @@ export const HALLE: InsideFloor = {
     '#.............##########',
     '#.............#........#',
     '#.............#........#',
-    '#.............#....B...#',
-    '#......................#',
-    '#......................#',
     '#.............#........#',
-    '###########..###########',
+    '#.............#........#',
+    '#.............#.B......#',
+    '#......................#',
+    '###########............#',
     '###########TT###########',
     '########################',
   ],

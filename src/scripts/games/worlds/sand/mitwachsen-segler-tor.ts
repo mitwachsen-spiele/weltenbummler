@@ -19,7 +19,7 @@
 import { settleSlow } from '../../../../lib/games/bend-settle';
 import { AROUND, SLOW_WIDTH, boxOf, rememberBend } from '../../../../lib/games/bend';
 import { speedFrom } from '../../../../lib/games/ramp';
-import { REGIONS, type GateId, type Point, type RegionId } from '../../../../data/games/mitwachsen';
+import { gateOfRegion, realmsOfBed, type GateId, type Point, type RegionId } from '../../../../data/games/mitwachsen';
 import { BESIDE } from '../../mitwachsen-bay';
 import { bedsBefore, cushionAt, footSeat as footSeatOn, seatBeside } from '../../mitwachsen-bedside';
 import { FLOWN, wheelsOut } from '../../mitwachsen-foot';
@@ -58,9 +58,9 @@ export function torRoad(world: World, bett: RegionId): Road {
   if (!all) roadsOf.set(world, (all = new Map<RegionId, Road>()));
   let road = all.get(bett);
   if (road) return road;
-  const gate = REGIONS.find((r) => r.id === bett)?.behind;
+  const gate = gateOfRegion(bett); // aus der Pyramide (#234 P3) durch die Wüste
   const own = gate && bett !== FLOWN;
-  const realms = new Set<RegionId>(['lichtung', 'sand', ...(own ? [bett] : [])]);
+  const realms = new Set<RegionId>(['lichtung', 'sand', ...(own ? realmsOfBed(bett) : [])]);
   const open: GateId[] = [GATE, ...(own ? [gate] : [])];
   const memo = new Map<string, boolean>();
   const drive = (x: number, y: number): boolean => {

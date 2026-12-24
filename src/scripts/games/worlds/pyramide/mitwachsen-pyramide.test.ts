@@ -3,10 +3,13 @@
 // gerade hinter dem Gang (1), daneben (2), mit gerückter Grotte (28) und mit schmalem Steg (140).
 // Plan: docs/games/pyramide-innen.md
 import { afterEach, describe, expect, it } from 'vitest';
+import { gateOfRegion, realmsOfBed } from '../../../../data/games/mitwachsen';
 import { tryInside, tryLive } from '../../../../data/games/mitwachsen-live';
 import { HOMES } from '../../../../data/games/mitwachsen-homes';
 import { floorSize, reachInFloor } from '../../mitwachsen-inside';
 import { createWorld, type World } from '../../mitwachsen-world';
+import { skyOfRealm } from '../../mitwachsen-sky';
+import { wayOut } from '../../mitwachsen-way-out';
 import { PYRAMIDE_PACK, SAND_PACK } from '../../test-worlds';
 import { HALLE, MASONRY, PYRAMIDE_FLOORS, WALK, cellOf } from './mitwachsen-pyramide';
 
@@ -59,7 +62,7 @@ describe('Plan der Eingangshalle (P3b)', () => {
       }
   });
 
-  it('Bettkammer: ringsum ums Bett Boden (Aufwachen in jeder Drehung), höchstens 12 Schritte von der Tür', () => {
+  it('Bettkammer gleich neben der Tür: ringsum ums Bett Boden (Aufwachen in jeder Drehung), höchstens 7 Schritte', () => {
     const [bc, br] = find('B');
     for (const dc of [-1, 0, 1]) for (const dr of [-1, 0, 1]) if (dc || dr) expect(at(bc + dc, br + dr)).toBe('.');
     for (const [dx, dy] of HOMES.pyramide.wake) expect(Math.max(Math.abs(dx), Math.abs(dy))).toBe(1);
@@ -81,7 +84,9 @@ describe('Plan der Eingangshalle (P3b)', () => {
         todo.push([c + dc, r + dr]);
       }
     }
-    expect(dist.get(`${bc - 1},${br}`)).toBeLessThanOrEqual(12);
+    expect(dist.get(`${bc - 1},${br}`)).toBeLessThanOrEqual(7);
+    // die Kammer öffnet sich zum Gang hinter der Tür: neben dem Türfeld nach innen geht es seitlich in die Kammer
+    expect(at(tc + 3, tr + 1)).toBe('.');
   });
 
   it('nur Sandtöne: kein Rot, kein Gold; Mauerwerk fest, Boden begehbar in der Gegend `pyramide`', () => {
@@ -149,6 +154,24 @@ describe('gebaut mit den Schaltern (Gegend in einer Gegend)', () => {
     expect(seen.size).toBe(HALLE.rows.join('').replace(/[^.TS]/g, '').length);
     expect(w.spotsOf('pyramide').length).toBe(seen.size); // Wohnplätze: jedes begehbare Feld (das Bett ist fest)
     expect(seen.has(`${bed[0]},${bed[1]}`)).toBe(false); // das Bett ist fest
+  });
+
+  it('drinnen sagen 2D und 3D dasselbe: Himmel, Abend und Laub der Wüste wie ihr Licht, auch mit offenem Eistor', () => {
+    const w = both(1).with;
+    const realm = w.realm(...w.homes.pyramide.bed);
+    expect(realm).toBe('pyramide');
+    expect(w.climate(...w.homes.pyramide.bed).id).toBe('sand'); // 3D folgt `climate`
+    expect(gateOfRegion(realm)).toBe('sand'); // 2D: Himmel, Abendlicht und Laub (`gateOfRegion` in mitwachsen-render.ts)
+    for (const eis of [false, true]) expect(skyOfRealm(realm, eis)).toEqual(['sand', 'sand']); // Wetter und Weltgrenze
+    expect(skyOfRealm('lichtung', true)).toEqual(['eis', 'eis']); // auf der Lichtung bleibt es, wie es war
+    expect(skyOfRealm('lichtung', false)).toEqual(['lichtung', undefined]);
+  });
+
+  it('aus dem Bett der Pyramide geht es hinaus wie aus der Wüste (`wayOut`), Fahrzeuge fahren durch die Wüste', () => {
+    const w = both(1).with;
+    expect(wayOut(w, 'pyramide')).toEqual(wayOut(w, 'sand'));
+    expect(realmsOfBed('pyramide')).toEqual(['pyramide', 'sand']);
+    expect(realmsOfBed('sand')).toEqual(['sand']);
   });
 
   it('ohne den Schalter der Pyramide oder ohne ihr Paket baut die Welt nichts; ohne Wüste auch nicht', () => {
