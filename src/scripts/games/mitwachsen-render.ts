@@ -93,6 +93,7 @@ import { bigGate } from './mitwachsen-gate-look';
 import type { Guest } from './mitwachsen-guest-look';
 import { guideGate, type Hint } from './mitwachsen-guide';
 import { moodLife, skyOfRealm } from './mitwachsen-sky';
+import { drawNightSky } from './mitwachsen-night-sky';
 import { CLOUD_BED } from '../../data/games/mitwachsen-wolken';
 import { turnHead } from './mitwachsen-air';
 import { Album } from './mitwachsen-album';
@@ -266,6 +267,7 @@ export class Renderer {
   private album = new Album(); // Leiste unten
   private roof = 1; // Deckkraft der Dächer am Zuhause in diesem Bild (`openRoof`)
   private roofAt: OpenRoof = { x: 0, y: 0, r: 0, open: 0 }; // Kreis des offenen Dachs (`roofAlpha`, wie 3D)
+  private nightFrom: number | null = null; // ms, seit wann es Nacht ist (Sternschnuppe, `nightSky`)
   private things = rowCache(); // Quader der Dinge je Feld, geklemmt und sortiert (nicht jedes Bild neu)
   private fine = new Fine2D(); // Muster und Verlauf der Dinge, sammelt das Leuchten
   private sprites = new Sprites(); // Dinge und Modelle als Bild je Maßstab (mitwachsen-fine-2d.ts)
@@ -601,6 +603,7 @@ export class Renderer {
     sc.hint?.draw?.(ctx, world, P, sc.now); // „noch nicht“: Umriss dessen, was fehlt (nachgeladen, vergeht von selbst)
     if (out) moodLife(ctx, sc);
     if (out && sc.night > 0) this.nightSky(sc);
+    else if (sc.night <= 0) this.nightFrom = null;
     if (out && sc.aurora > 0) ice?.aurora(ctx, sc, P);
     // Leuchten kompakter Teile: nach Maske und Nacht, nur Erkundetes, gedämpft hinter Hügeln und Kronen
     const me = sc.bodies.get('player');
@@ -1167,37 +1170,24 @@ export class Renderer {
   private eveningGlow(sc: Scene) {
     const { ctx } = this;
     const own = gateOfRegion(sc.realm);
-    const [r, g, b] = (own && this.views.get(own)?.dusk) || GAME_COLORS.evening;
+    const view = own ? this.views.get(own) : undefined;
+    const [r, g, b] = view?.dusk || GAME_COLORS.evening;
+    const [r1, g1, b1] = view?.duskLow || [r, g, b]; // unten (Wüste: Rosa unter dem Orange)
     const glow = ctx.createLinearGradient(0, 0, 0, sc.height);
     glow.addColorStop(0, `rgba(${r},${g},${b},${(0.46 * sc.evening).toFixed(3)})`);
-    glow.addColorStop(1, `rgba(${r},${g},${b},${(0.2 * sc.evening).toFixed(3)})`);
+    glow.addColorStop(1, `rgba(${r1},${g1},${b1},${(0.2 * sc.evening).toFixed(3)})`);
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, sc.width, sc.height);
   }
 
+  /**
+   * Nacht: dunkelblau über allem, Sterne und Mondsichel; in einer Welt mit klarerem Himmel (`View2D.stars`, Wüste) mehr
+   * Sterne und einmal je Nacht eine stumme Sternschnuppe (mitwachsen-night-sky.ts)
+   */
   private nightSky(sc: Scene) {
-    const { ctx } = this;
-    ctx.globalAlpha = sc.night;
-    ctx.fillStyle = GAME_COLORS.night;
-    ctx.fillRect(0, 0, sc.width, sc.height);
-    ctx.fillStyle = GAME_COLORS.star;
-    for (let i = 0; i < 46; i++) {
-      const x = ((i * 7919) % 1000) / 1000,
-        y = ((i * 104729) % 1000) / 1000;
-      const twinkle = sc.reduced ? 1 : 0.5 + 0.5 * Math.sin(sc.now / 600 + i);
-      const s = (i % 3 === 0 ? 4 : 2) * sc.zoom;
-      ctx.globalAlpha = sc.night * (0.4 + 0.6 * twinkle);
-      ctx.fillRect(Math.round(x * sc.width), Math.round(y * sc.height * 0.7), s, s);
-    }
-    // Mondsichel aus zwei Rechtecken
-    ctx.globalAlpha = sc.night;
-    ctx.fillStyle = GAME_COLORS.star;
-    const mx = sc.width * 0.82,
-      my = sc.height * 0.16,
-      r = 22 * sc.zoom;
-    ctx.fillRect(mx - r, my - r, 0.8 * r, 2 * r);
-    ctx.fillRect(mx - 0.2 * r, my + 0.4 * r, 1.2 * r, 0.6 * r);
-    ctx.globalAlpha = 1;
+    const own = gateOfRegion(sc.realm);
+    this.nightFrom ??= sc.now; // Beginn der Nacht (zurück auf null, sobald sie ganz vorbei ist)
+    drawNightSky(this.ctx, sc, own ? this.views.get(own)?.stars : undefined, sc.now - this.nightFrom);
   }
 }
 

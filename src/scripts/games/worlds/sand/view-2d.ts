@@ -27,6 +27,10 @@
 // Bildstreifen, Tür mit goldenem Rahmen und die Leiber der drei Pharaonenkatzen zeichnet die Pyramide je Reihe mit
 // (`wide`), die Köpfe der Katzen kommen als Körper (`bodies`, mitwachsen-sand-katzen-look.ts); die goldene Platte meldet
 // das Paket als Blickplatte (`fronts`), ihre Postkarte in 2D zeichnet `frontCard` (mitwachsen-sand-eingang-karte.ts).
+// Aufgabe 12 (Wetter, Abend, Sternenhimmel, Gute Nacht, mitwachsen-sand-wetter-look.ts): Körner und flache Schleier im
+// sanften Sandwind und das Licht im Zelt (`bodies`), das Abendrot in Orange und Rosa (`dusk`, `duskLow`), der klare
+// Sternenhimmel mit der Sternschnuppe (`stars`, gezeichnet vom Kern) und die gute Nacht im Zeltbett (`goodNight`: ein
+// Windhauch in den Palmwedeln; am Lichtungsbett weiter das Glöckchen des Seglers).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -49,6 +53,7 @@ import { sturmBodies } from './mitwachsen-sand-sturm-look';
 import { entranceOf, sandFronts } from './mitwachsen-sand-eingang-look';
 import { katzenBodies } from './mitwachsen-sand-katzen-look';
 import { eingangCard } from './mitwachsen-sand-eingang-karte';
+import { DUSK, DUSK_LOW, SAND_STARS, sandNight, wetterBodies } from './mitwachsen-sand-wetter-look';
 import {
   BUDDEL_DECOS,
   buddelBodies,
@@ -76,6 +81,9 @@ export const view: View2D = {
   foot: (_world, c, x, y) => oaseFoot(c, x, y) ?? orteFoot(c, x, y),
   bedFrame: (c) => (c.biome === 'sand' ? SAND_BED : null), // niedriges Zeltbett (Aufgabe 3)
   crowns: true,
+  dusk: DUSK, // Abendrot: oben Orange, unten Rosa (Aufgabe 12)
+  duskLow: DUSK_LOW,
+  stars: SAND_STARS, // klarer Himmel mit viel mehr Sternen und einer Sternschnuppe je Nacht (Aufgabe 12)
   wide: PYRAMID_WIDE, // die große Pyramide je Reihe (Aufgabe 11), auch wenn sie von unter dem Bild hineinragt
   landmarks: pyramidLandmarks, // die Pyramide kommt als Ganzes aus dem Nebel (2D wie 3D)
   edgeTop: trickleTop,
@@ -93,6 +101,7 @@ export const view: View2D = {
     ...doorBodies(state, world, at), // Sonne und atmender Skarabäus auf der schlafenden Tür (Aufgabe 11)
     ...buddelBodies(state, world, at), // Buddelstellen: Sand, Loch, Fund, Zuwehen (Aufgabe 11b)
     ...katzenBodies(state, world, at, entranceOf(world)?.plate ?? NONE), // Köpfe der Pharaonenkatzen (Aufgabe 11c)
+    ...wetterBodies(state, world, at), // Sandwind, Licht im Zelt (Aufgabe 12)
   ],
   // Fußspuren im Sand, die langsam verwehen (Aufgabe 5: so antwortet das Spurenfeld, mitwachsen-sand-spuren.ts)
   trail: sandPrints,
@@ -101,7 +110,9 @@ export const view: View2D = {
   // die Dünenrutsche (Aufgabe 6): ein Ton beim Losrutschen, sonst still; die Dattelbahn (Aufgabe 8), der Sandsegler
   // (Aufgabe 9)
   rideFx: (e, state) => duenenFx(e) ?? bahnFx(e, state) ?? seglerFx(e),
-  goodNight: seglerGoodNight, // das Glöckchen des Sandseglers ganz leise, wenn er in Sichtweite des Lichtungsbetts steht
+  // im Zeltbett ein Windhauch in den Palmwedeln (Aufgabe 12); am Lichtungsbett das Glöckchen des Sandseglers ganz leise,
+  // wenn er in Sichtweite steht (Aufgabe 9)
+  goodNight: (state, world) => sandNight(state, world) ?? seglerGoodNight(state, world),
   heraldFx: (e) => erdFx(e), // die Erdmännchen und das Kamel (Aufgabe 10)
   ajar: (state, reduced) => sandAjar(state, reduced), // das Sandtor im Ritual (Aufgabe 10)
   lacks, // „Noch nicht“ am Sandtor: eine Art, sonst ein Erdmännchen (Aufgabe 10)

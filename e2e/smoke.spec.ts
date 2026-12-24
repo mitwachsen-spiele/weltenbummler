@@ -6235,6 +6235,72 @@ test('Spiel: Wetter und Abend in der Wald-Welt, ohne Fehler', { tag: '@3d' }, as
   expect(errors).toEqual([]);
 });
 
+// Wetter, Abend, Sternenhimmel und Gute Nacht der Wüste (#217 Aufgabe 12, hinter `SAND_LIVE`, mit `?entwickler=sand`):
+// Im sanften Sandwind hüpfen Körner und ziehen Schleier über den Sand (stumm), in der Sonne keine; am Abend leuchtet das
+// Zelt von innen; im Zeltbett schläft die Figur unter dem klaren Sternenhimmel (das Zelt leuchtet weiter). Bei reduzierter
+// Bewegung keine Körner. In 2D und 3D ohne Fehler
+test('Spiel: Wetter, Abend und Nacht in der Wüste, ohne Fehler', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type Game = {
+    world: { seed: number; homes: { sand: { bed: [number, number] } } };
+    state: { tick: number; dayStart: number; day: number; sleeping: boolean; wokeAt: number; player: object };
+    rides: readonly { id: string; key: string }[];
+    tired: { played: number };
+    sitUntil: number;
+    apply(cmd: { type: 'move'; dir: string }): void;
+    r3d: unknown;
+  };
+  const game = await openGame(page, { clock: true, dev: 'sand' });
+  const webgl = await expectView(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  const { seed, day } = await game.evaluate((node) => {
+    const { world, state } = node as unknown as Game;
+    return { seed: world.seed, day: state.day };
+  });
+  let windBlock = 1;
+  while (kindOf(seed, day, windBlock, 'sand') !== 'sandwind') windBlock++;
+  // die Uhr des Tages in ein Wetter stellen (nur das Wetter rechnet damit) und die Körper des Bilds lesen
+  const keysAt = async (block: number) => {
+    await game.evaluate(
+      (node, t) => {
+        const el = node as unknown as Game;
+        el.state = { ...el.state, dayStart: el.state.tick - t };
+      },
+      block * BLOCK + 400,
+    );
+    await render(page, 3);
+    return game.evaluate((node) => (node as unknown as Game).rides.map((r) => r.key));
+  };
+  await expect.poll(async () => (await keysAt(windBlock)).some((k) => k.startsWith('sand:korn:'))).toBe(true);
+  expect((await keysAt(windBlock)).some((k) => k === 'sand:schleier')).toBe(true);
+  expect((await keysAt(0)).some((k) => k.startsWith('sand:korn:'))).toBe(false); // in der Sonne still
+  // Abend: das Zelt leuchtet von innen
+  await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    el.tired = { ...el.tired, played: 30 * 60_000 };
+  });
+  await expect.poll(async () => (await keysAt(0)).includes('sand:zelt:licht')).toBe(true);
+  // ins Zeltbett: Nacht, das Zelt leuchtet weiter
+  await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const [bx, by] = el.world.homes.sand.bed;
+    el.sitUntil = 0; // die müde Figur säße sonst eine Weile
+    el.state = { ...el.state, sleeping: false, wokeAt: -1e6, player: { x: bx, y: by + 1, dir: 'n' } };
+    el.apply({ type: 'move', dir: 'n' });
+  });
+  await render(page, 40, 200); // 8 s: gute Nacht und Sternschnuppe
+  expect(await game.evaluate((node) => (node as unknown as Game).state.sleeping)).toBe(true);
+  expect((await keysAt(0)).includes('sand:zelt:licht')).toBe(true);
+  // reduzierte Bewegung: keine Körner
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 3);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect((await keysAt(windBlock)).some((k) => k.startsWith('sand:korn:'))).toBe(false);
+  expect(webgl).toBe(await game.evaluate((el) => !!(el as unknown as Game).r3d));
+  expect(errors).toEqual([]);
+});
+
 // Rand sichtbar, Boden lebendig (#96, Aufgabe 18; seit #125 dunkle Kruste statt hellem Bordstein): Am Ufer des Glutsees
 // steht die Figur vor einem Feld Krustensaum, hinter ihm Lava, vor ihm Basaltboden. Im Bild (2D und 3D), am Tag und in der
 // Herdplatten-Nacht, ist die Kruste dunkler als der schokobraune Boden davor und weit dunkler als die Lava dahinter

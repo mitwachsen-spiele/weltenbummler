@@ -4,7 +4,8 @@
 // und das Zwitschern des Funkelfreunds (nicht, wenn ein Begleiter statt seiner führt), dazu je Bild die Töne der
 // Umgebung aus den Paketen (`View2D.ambient`). Weil an den Betten selbst nichts von selbst klingt, steht die Figur
 // auch zehn Minuten dort, wo es klingt: an der Tropfquelle, am Glutsee, am Blubberschlamm und am Geysir. Seit #147
-// Aufgabe 8 auch am Waldbett (mit dem Schalter, über zwei Wetter-Abschnitte; das Wetter des Walds ist stumm). Regeln je Fall:
+// Aufgabe 8 auch am Waldbett (mit dem Schalter, über zwei Wetter-Abschnitte; das Wetter des Walds ist stumm), seit #217
+// Aufgabe 12 im Zeltbett der Wüste (mit dem Schalter, durch einen sanften Sandwind hindurch; er ist stumm). Regeln je Fall:
 // mitwachsen-sight.test.ts; Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Hinführen“, Tonregeln)
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Dir } from '../../lib/games/front';
@@ -14,7 +15,17 @@ import { CALLS_KEY, callsOn, toggleCalls } from './mitwachsen-menu';
 import { initialState, step, type Cmd, type State } from './mitwachsen-state';
 import type { View2D } from './mitwachsen-view';
 import { kesselPlace, type World } from './mitwachsen-world';
-import { EIS_PACK, FAHRT_PACK, HOEHLE_PACK, LAVA_PACK, WALD_PACK, WOLKEN_PACK, worldOf } from './test-worlds';
+import {
+  EIS_PACK,
+  FAHRT_PACK,
+  HOEHLE_PACK,
+  LAVA_PACK,
+  SAND_PACK,
+  WALD_PACK,
+  WOLKEN_PACK,
+  worldOf,
+} from './test-worlds';
+import { BLOCK, kindOf } from './mitwachsen-weather';
 import { tryLive } from '../../data/games/mitwachsen-live';
 import { LAVA } from '../../data/games/worlds/lava/mitwachsen-lava';
 import { fieldsOf, lakeBubbles } from './worlds/lava/mitwachsen-lava-wetter';
@@ -249,6 +260,55 @@ describe('Ruhig spielen (#122): zehn Minuten an jedem Bett', () => {
 
     it('10 Minuten hin und her am Waldbett: höchstens 2 Rufe je Ding, kein regelmäßiger Takt, und doch wird geführt', () => {
       const { heard, awake } = tenMinutes(wald(), 20);
+      expect(awake).toBe(true);
+      const calls = callsBy(heard);
+      for (const n of Object.values(calls)) expect(n).toBeLessThanOrEqual(CALLS);
+      expect(beats(heard.filter((h) => h.what === 'call').map((h) => h.at))).toEqual([]);
+      expect(beats(heard.map((h) => h.at))).toEqual([]);
+      expect(new Set(heard.map((h) => h.at)).size).toBeLessThanOrEqual(MINUTES_10 / 300);
+      expect(Object.keys(calls).length).toBeGreaterThan(0);
+    });
+  });
+
+  describe('Zeltbett der Wüste (#217 Aufgabe 12, mit dem Schalter)', () => {
+    beforeAll(() => tryLive('sand'));
+    afterAll(() => tryLive('sand', false));
+    /**
+     * Das Zeltbett beim ersten Besuch, Sandtor offen (wie `?entwickler=sand&tor=1`), die Figur schläft im Zeltbett; der
+     * Tag steht so, dass die zehn Minuten einen ganzen Abschnitt mit sanftem Sandwind enthalten
+     */
+    const sand = (): Bed => {
+      const world = worldOf(1, [SAND_PACK]);
+      const s0 = initialState(world, { openGates: ['eis', 'hoehle', 'wolken', 'lava', 'wald'] });
+      const [x, y] = world.homes.sand.bed;
+      let b = 1;
+      while (kindOf(1, s0.day, b, 'sand') !== 'sandwind') b++;
+      return {
+        name: 'Wüste',
+        world,
+        state: {
+          ...s0,
+          openGates: [...s0.openGates, 'sand'],
+          sleeping: true,
+          player: { x, y, dir: 's' },
+          dayStart: s0.tick - (b * BLOCK - 1000), // 100 s vor dem Sandwind
+        },
+        rules: [SAND_PACK, FAHRT_PACK] as Rules,
+      };
+    };
+
+    it('10 Minuten Stillstand im Zeltbett, durch den Sandwind: kein Ruf, nichts klingt im Takt, und selten', () => {
+      const bed = sand();
+      expect(bed.world.realm(bed.state.player.x, bed.state.player.y)).toBe('sand');
+      const { heard, ambient } = tenMinutes(bed, 0);
+      expect(heard).toEqual([]);
+      const all = [...new Set([...ambient, ...heard.map((h) => h.at)])].sort((a, b) => a - b);
+      expect(beats(all)).toEqual([]);
+      expect(all.length).toBeLessThanOrEqual(SELDOM);
+    });
+
+    it('10 Minuten hin und her am Zeltbett: höchstens 2 Rufe je Ding, kein regelmäßiger Takt, und doch wird geführt', () => {
+      const { heard, awake } = tenMinutes(sand(), 20);
       expect(awake).toBe(true);
       const calls = callsBy(heard);
       for (const n of Object.values(calls)) expect(n).toBeLessThanOrEqual(CALLS);

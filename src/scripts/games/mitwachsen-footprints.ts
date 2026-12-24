@@ -1,6 +1,6 @@
 // Fußspuren am Boden einer Welt – nur Bild, nie gespeichert, ohne Einfluss auf die Regeln: Geht die Figur oder ein Tier
 // von einem Feld, das Abdrücke nimmt, ein Feld weiter, bleibt dort ein Abdruck (Stiefel der Figur, je Art ihr Abdruck),
-// der langsam verweht, beim Pustewind und bei Schneefall schneller. Ringpuffer und Formen: mitwachsen-tracks.ts. Hier
+// der langsam verweht, beim Pustewind, im sanften Sandwind der Wüste und bei Schneefall schneller. Ringpuffer und Formen: mitwachsen-tracks.ts. Hier
 // generisch: wer läuft, die 2D-Zeichnung (Haken `View2D.trail`) und was davon gerade zu sehen ist (`seen`, auch für den
 // 3D-Teil, mitwachsen-footprints-3d.ts). Welcher Boden Abdrücke nimmt, welche Art welchen Abdruck macht und in welcher
 // Farbe, sagt die Welt (`FootSpec`): die Eis-Welt im Schnee (worlds/eis/mitwachsen-prints.ts), die Wüste im Sand
@@ -54,7 +54,9 @@ export class FootPrints implements Trail {
       this.seed = world.seed;
       this.then = sc.now;
     }
-    this.tracks.pass(Math.min(1, (sc.now - this.then) / 1000), sc.weather.wind, sc.weather.snow);
+    // beim Pustewind und im sanften Sandwind der Wüste (#217 Aufgabe 12) verwehen sie schneller
+    const wind = sc.weather.wind + (sc.weather.sandwind ?? 0);
+    this.tracks.pass(Math.min(1, (sc.now - this.then) / 1000), wind, sc.weather.snow);
     this.then = sc.now;
     const near = (x: number, y: number) => Math.abs(x - sc.cam.x) + Math.abs(y - sc.cam.y) < NEAR;
     this.walk(world, 'player', state.player.x, state.player.y, 'stiefel', near);

@@ -7,7 +7,9 @@
 // Sonne und die Dampfzeit: Die Geysire pusten große weiße Wolken, im Dampf steht ein kleiner Regenbogen (#96, Aufgabe 9;
 // das Bild zeichnet ihr Paket), nie Regen, nie Glimmerflocken. In der Wald-Welt wandern Sonnenflecken über den Boden, ab
 // und zu weht der Blätterwind oder fällt ein Herbstregen von den Blättern, danach glänzen Pfützen (#147, Aufgabe 8; das
-// Bild zeichnet ihr Paket, alles stumm). Kein Gewitter, kein Nebel, nichts Unheimliches. Gleicher Seed, gleicher Tag, gleiche Spielzeit, gleiche Gegend: gleiches Wetter. Jeder Tag beginnt mit
+// Bild zeichnet ihr Paket, alles stumm). In der Wüste scheint meist die Sonne, ab und zu weht ein sanfter Sandwind, der
+// Sandkörner über die Dünen rieseln lässt (#217 Aufgabe 12; das Bild zeichnet ihr Paket, stumm, die Tiere suchen keinen
+// Schutz); Regen, Sandsturm und Hitzeflimmern gibt es dort nicht. Kein Gewitter, kein Nebel, nichts Unheimliches. Gleicher Seed, gleicher Tag, gleiche Spielzeit, gleiche Gegend: gleiches Wetter. Jeder Tag beginnt mit
 // Sonne. Die Regeln fragen nur, ob die Tiere der Wiese Schutz suchen (Regen bzw. Pustewind); alles andere ist Bild.
 // Spezifikation: docs/specs/mitwachsen.md
 
@@ -15,7 +17,8 @@ import { hash } from '../../lib/games/rng';
 import type { RegionId } from '../../data/games/mitwachsen';
 import type { Climate } from './mitwachsen-world';
 
-export type WeatherKind = 'sun' | 'clouds' | 'rain' | 'snow' | 'wind' | 'shower' | 'steam' | 'leaves' | 'drizzle';
+export type WeatherKind =
+  'sun' | 'clouds' | 'rain' | 'snow' | 'wind' | 'shower' | 'steam' | 'leaves' | 'drizzle' | 'sandwind';
 export const BLOCK = 3000; // Takte je Wetter (5 Minuten)
 export const FADE = 200; // Takte für den Übergang (20 Sekunden)
 export const RAINBOW = 900; // so lange steht der Regenbogen nach dem Regen (1,5 Minuten)
@@ -34,6 +37,8 @@ const EDGE = 50; // Takte zum Ein- und Ausblenden von Sonnenregen und kleinem Re
  * Lava-Welt (eigene Reihe, #96 Aufgabe 9): Sonne 75 %, Dampfzeit 25 % (den ganzen Abschnitt lang), nie Regen.
  * Wald-Welt (eigene Reihe, #147 Aufgabe 8): Sonnenflecken 50 % (`sun`, der Normalzustand), Blätterwind 25 % (`leaves`),
  * Herbstregen 25 % (`drizzle`), je den ganzen Abschnitt; nie Gewitter, Nebel, Schnee oder grauer Regen.
+ * Wüste (eigene Reihe, #217 Aufgabe 12): Sonne 75 %, sanfter Sandwind 25 % (`sandwind`, den ganzen Abschnitt); nie Regen,
+ * nie Sandsturm (den Sturm gibt es nur als Glocke um die Pyramide).
  */
 export function kindOf(
   seed: number,
@@ -45,6 +50,7 @@ export function kindOf(
   if (block <= 0 || realm === 'hoehle') return 'sun';
   if (realm === 'wolken') return hash(seed, day, block, 59) % 4 === 3 ? 'shower' : 'sun';
   if (realm === 'lava') return hash(seed, day, block, 61) % 4 === 3 ? 'steam' : 'sun';
+  if (realm === 'sand') return hash(seed, day, block, 73) % 4 === 3 ? 'sandwind' : 'sun';
   if (realm === 'wald') {
     const roll = hash(seed, day, block, 67) % 4;
     return roll < 2 ? 'sun' : roll === 2 ? 'leaves' : 'drizzle';
@@ -108,6 +114,7 @@ export type WeatherLook = {
   leaves?: number; // Blätterwind der Wald-Welt: Blätter wehen aus den Kronen, der Laubhaufen wird größer
   drizzle?: number; // Herbstregen der Wald-Welt: Tropfen fallen von den Blättern (dämpft den Himmel nur leicht)
   puddle?: number; // Pfützen glänzen nach dem Herbstregen
+  sandwind?: number; // sanfter Sandwind der Wüste: Sandkörner rieseln über die Dünen (dämpft den Himmel nicht)
 };
 
 /** Wolken, Regen, Schneefall und Wind je Wetter; Schnee und Wind lassen den Himmel hell (höchstens leicht milchig) */
@@ -121,6 +128,7 @@ const LOOKS: Record<WeatherKind, readonly [number, number, number, number]> = {
   steam: [0, 0, 0, 0], // Dampfzeit: Geysire, Wolken und Regenbogen zeichnet das Paket der Lava-Welt
   leaves: [0, 0, 0, 0], // Blätterwind: Blätter und Laubhaufen zeichnet das Paket der Wald-Welt (den Wind gibt `windAt`)
   drizzle: [0.2, 0, 0, 0], // Herbstregen: etwas gedämpftes Licht, die Tropfen zeichnet das Paket der Wald-Welt
+  sandwind: [0, 0, 0, 0], // sanfter Sandwind: die Körner zeichnet das Paket der Wüste (den Wind gibt `windAt`)
 };
 
 /** Nach einem Wetter eine Weile Regenbogen bzw. Glitzerluft, weich ein- und ausgeblendet */
@@ -157,20 +165,28 @@ export function weatherLook(
   };
   // Sonnenregen am Anfang seines Abschnitts, der kleine Regenbogen kommt, während die letzten Tropfen fallen
   if (now === 'shower') return { ...look, shower: soft(into, SHOWER), bow: soft(into - SHOWER + EDGE, BOW) };
-  // Dampfzeit: weich über den Wechsel der Abschnitte (wie Wolken und Regen)
-  const steam = +(now === 'steam') * t + +(before === 'steam') * (1 - t);
-  if (steam > 0) return { ...look, steam };
-  // Blätterwind und Herbstregen der Wald-Welt ebenso weich; nach dem Herbstregen glänzen die Pfützen eine Weile
-  const leaves = +(now === 'leaves') * t + +(before === 'leaves') * (1 - t);
-  const drizzle = +(now === 'drizzle') * t + +(before === 'drizzle') * (1 - t);
+  // weich über den Wechsel der Abschnitte (wie Wolken und Regen)
+  const share = (k: WeatherKind) => +(now === k) * t + +(before === k) * (1 - t);
+  // Dampfzeit der Lava-Welt, sanfter Sandwind der Wüste
+  for (const k of ['steam', 'sandwind'] as const) {
+    const v = share(k);
+    if (v > 0) return { ...look, [k]: v };
+  }
+  // nach dem Herbstregen glänzen die Pfützen eine Weile
   const puddle = now !== 'drizzle' && before === 'drizzle' && block > 0 ? after(into, RAINBOW) : 0;
+  return waldLook(look, share('leaves'), share('drizzle'), puddle);
+}
+
+/** Blätterwind, Herbstregen und Pfützen der Wald-Welt dazu, nur was gerade da ist */
+function waldLook(look: WeatherLook, leaves: number, drizzle: number, puddle: number): WeatherLook {
   if (!leaves && !drizzle && !puddle) return look;
   return { ...look, ...(leaves > 0 && { leaves }), ...(drizzle > 0 && { drizzle }), ...(puddle > 0 && { puddle }) };
 }
 
 /**
  * Wind: überall eine leichte Brise, stärker Richtung Wolken und Wald, bei Wolken und Regen und am stärksten beim
- * Pustewind mit seinen Böen; der Blätterwind der Wald-Welt wiegt die Bäume etwas stärker (0 … 1)
+ * Pustewind mit seinen Böen; der Blätterwind der Wald-Welt wiegt die Bäume etwas stärker, der sanfte Sandwind der Wüste
+ * die Palmwedel ebenso (0 … 1)
  */
 export function windAt(mood: Climate, look: WeatherLook): number {
   const dir = mood.id === 'wolken' ? 0.4 : mood.id === 'wald' ? 0.25 : 0;
@@ -182,6 +198,7 @@ export function windAt(mood: Climate, look: WeatherLook): number {
       look.rain * 0.25 +
       look.wind * 0.5 +
       look.gust * 0.3 +
-      (look.leaves ?? 0) * 0.35,
+      (look.leaves ?? 0) * 0.35 +
+      (look.sandwind ?? 0) * 0.3,
   );
 }

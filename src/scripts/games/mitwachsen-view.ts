@@ -276,6 +276,13 @@ export type View2D = {
   cool?(sc: { evening?: number; night?: number }): number;
   /** Farbe des Abends über dieser Welt (RGB; Lava-Welt: Bernstein), solange die Figur in ihr ist, sonst golden */
   dusk?: readonly [number, number, number];
+  /** Farbe des Abends unten im Bild (RGB; Wüste: Rosa unter dem Orange des Abendrots), sonst wie oben (`dusk`) */
+  duskLow?: readonly [number, number, number];
+  /**
+   * Klarerer Nachthimmel dieser Welt, solange die Figur in ihr ist (Wüste, #217 Aufgabe 12): so viele Sterne statt der
+   * 46 von überall (`starsOf` in mitwachsen-night-sky.ts), mit `shooting` einmal je Nacht eine stumme Sternschnuppe
+   */
+  stars?: { readonly count: number; readonly shooting?: true };
   /**
    * Weicher Fleck unter einem Ding dieser Welt in 2D (Eis-Welt: Iglu, Fischkiste, Schneehaufen, Schale, Trog), sonst null.
    * Die Grotte hat keinen: Ihre Dinge leuchten, der Kontrast bleibt (Regel „Farben der Grotte“)
