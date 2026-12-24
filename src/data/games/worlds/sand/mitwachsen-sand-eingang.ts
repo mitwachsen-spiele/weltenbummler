@@ -31,10 +31,11 @@ export const EINGANG = {
   door: { tall: 2.35, gold: 0.09, side: 0.12 },
   /**
    * Geflügelte Sonnenscheibe vorn am Sturz (Bernstein und blasse Vanille, #217 Aufgabe 11d): eine runde Scheibe mit
-   * Halbmesser `r` in einem dunkleren Ring, zu jeder Seite ein weit gespreizter Flügel bis `wing`: oben ein Band aus
-   * Deckfedern, darunter `feathers` Schwungfedern, die nach außen kürzer werden (die Unterkante steigt in Stufen)
+   * Halbmesser `r` in einem dunkleren Ring, zu jeder Seite ein weit gespreizter Flügel bis `wing` (deutlich vor dem
+   * Ende des Sturzes: Der dunkle Fries rahmt den Umriss) aus `feathers` Federn, jede eine Stufe höher als die innere,
+   * die Schwungfedern nach außen kürzer, die Deckfedern schmaler: Der Flügel schwingt nach oben aus
    */
-  sun: { r: 0.4, wing: 2.08, feathers: 6 },
+  sun: { r: 0.4, wing: 1.7, feathers: 6 },
   /** Sockel der Statuen links und rechts der Treppe: Mitte so weit zur Seite, halbe Breite, Höhe */
   socle: { at: 4, half: 0.92, tall: 0.45 },
   /**
@@ -105,9 +106,12 @@ export const EINGANG_COLORS = {
   shade: '#c99f6a',
   plinth: ['#8f6440', '#a87a4e'] as const,
   plinthTop: ['#b08254', '#c99c68'] as const,
-  /** Mähne der Löwin: warmer Ocker, außen ein weicher, hellerer Saum (so liest man sie als Löwin) */
+  /**
+   * Mähne der Löwin: warmer Ocker, außen ein weicher Saum in tieferem Ocker (so liest man sie als Löwin; der Saum hebt
+   * sich deutlich vom hellen Kalkstein ab)
+   */
   mane: '#c08a4e',
-  maneSoft: '#d8a86a',
+  maneSoft: '#a86f3e',
   dark: '#5a4030',
   spot: '#7a5434',
   collar: '#f4ead2',

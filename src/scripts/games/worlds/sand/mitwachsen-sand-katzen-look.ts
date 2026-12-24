@@ -25,6 +25,7 @@ import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import { frameOf, partOf, toMap, type Frame, type Local } from './mitwachsen-sand-eingang-rahmen';
 import { stormGone } from './mitwachsen-sand-fackeln';
+import { roundQuads } from './mitwachsen-sand-rund';
 
 /** Eine der drei Katzen */
 export type Katze = 'bastet' | 'sekhmet' | 'mafdet';
@@ -62,7 +63,9 @@ export const SEATS: Readonly<Record<Katze, Seat>> = {
     z: SOCLE_TOP,
     s: K.sekhmet.scale,
     hs: K.sekhmet.head,
-    head: [0.24, -0.12, 0.7],
+    // der Kopf über der Mitte des Sockels, ein wenig tiefer: So steht er von der Platte aus in jeder Lage frei neben der
+    // Feuerschale an der Tür, deren Flamme vorher vor ihrem Gesicht stand (#217 Aufgabe 11d, Review)
+    head: [-0.05, -0.12, 0.62],
     rest: -0.875,
   },
   mafdet: { r: E.socle.at, f: -1.9, z: SOCLE_TOP, s: K.mafdet.scale, head: [0, -0.12, 1.42], rest: 0.875 },
@@ -131,9 +134,9 @@ function sekhmet(seat: Seat): Local[] {
     at(seat, [-0.66, -0.44, 0, 0.32, 0.12, 0.12]), // Hinterpfote vorn am Hinterteil
     at(seat, [-0.7, 0.3, 0, 0.6, 0.08, 0.07], C.shade, C.shade), // Schwanz hinten am Leib entlang
     at(seat, [-0.16, 0.29, 0, 0.1, 0.1, 0.1], C.mane, C.mane), // Quaste
-    at(seat, [0.12, -0.3, 0, 0.44, 0.6, 0.62]), // Brust, aufgerichtet
-    at(seat, [0.17, -0.25, 0.62, 0.34, 0.5, 0.1]),
-    ...[-0.32, 0.15].map((f) => at(seat, [0.44, f, 0, 0.32, 0.16, 0.13])), // Vorderbeine lang nach vorn
+    at(seat, [-0.24, -0.3, 0, 0.44, 0.6, 0.62]), // Brust, aufgerichtet, unter dem Kopf
+    at(seat, [-0.19, -0.25, 0.62, 0.34, 0.5, 0.06]),
+    ...[-0.32, 0.15].map((f) => at(seat, [0.18, f, 0, 0.58, 0.16, 0.13])), // Vorderbeine lang nach vorn
     ...[-0.33, 0.14].map((f) => at(seat, [0.74, f, 0, 0.06, 0.18, 0.12], TOP, TOP)), // Pfoten
   ];
 }
@@ -288,8 +291,9 @@ function jewels(k: Katze): [Q, string, Fine?][] {
   // Ohren ihre kleine Sonnenscheibe in einem dunkleren Ring (#217 Aufgabe 11d)
   if (k === 'sekhmet')
     return [
-      ...round(0, 0.2, 0.5, -0.02, 0.12).map((q): [Q, string] => [q, C.maneSoft]),
-      ...round(0, 0.2, 0.43, -0.07, 0.14).map((q): [Q, string] => [q, C.mane]),
+      // vorn zwischen Gesicht und Backen, so rahmt die Mähne das Gesicht (vorher lag sie hinten und zeigte nur einen Saum)
+      ...round(0, 0.2, 0.5, -0.16, 0.12).map((q): [Q, string] => [q, C.maneSoft]),
+      ...round(0, 0.2, 0.43, -0.19, 0.14).map((q): [Q, string] => [q, C.mane]),
       [[-0.24, -0.12, -0.16, 0.48, 0.2, 0.1], C.mane], // die Halskrause
       [[-0.15, -0.1, -0.22, 0.3, 0.16, 0.07], C.maneSoft],
       ...round(0, 0.78, 0.17, 0.07, 0.04).map((q): [Q, string] => [q, C.sunRim]),
@@ -300,14 +304,10 @@ function jewels(k: Katze): [Q, string, Fine?][] {
 
 /**
  * Eine runde Scheibe quer zum Blick (in r und z, Mitte `cz`, Halbmesser `r`, ab `f` nach hinten `d` dick): drei Quader
- * über Kreuz ergeben ein Zwölfeck
+ * über Kreuz ergeben ein Zwölfeck (`roundQuads`)
  */
-function round(cr: number, cz: number, r: number, f: number, d: number): Q[] {
-  return [15, 45, 75].map((deg): Q => {
-    const [a, b] = [r * Math.cos((deg * Math.PI) / 180), r * Math.sin((deg * Math.PI) / 180)];
-    return [cr - a, f, cz - b, 2 * a, d, 2 * b];
-  });
-}
+const round = (cr: number, cz: number, r: number, f: number, d: number): Q[] =>
+  roundQuads(r).map(([a, b]): Q => [cr - a, f, cz - b, 2 * a, d, 2 * b]);
 
 /** Alle Teile eines Kopfs als Teile eines Körpers in dieser Welt, um `off` (Maße des Eingangs) vom Anker versetzt */
 export function headParts(fr: Frame, k: Katze, p: Pose, off: readonly [number, number, number] = [0, 0, 0]): Part[] {

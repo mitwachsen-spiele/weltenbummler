@@ -13,11 +13,13 @@ import {
   FEUERSCHALEN,
   PYRAMIDE,
   PYRAMIDE_COLORS,
+  SAND_FIRE,
   STURM,
 } from '../../../../data/games/worlds/sand/mitwachsen-sand-pyramide';
 import { CHUNK } from '../../../../lib/games/chunks';
 import { DIRS, type Dir, type Part } from '../../../../lib/games/front';
 import type { Cell } from '../../mitwachsen-cell';
+import { fireKit } from '../../mitwachsen-fire';
 import { entranceOf } from './mitwachsen-sand-eingang-look';
 import type { PackEvent } from '../../mitwachsen-pack-types';
 import { opacityOf, type RideAt, type RideBody } from '../../mitwachsen-ride-view';
@@ -387,12 +389,28 @@ describe('Feuerschalen: Glitzi pustet, sie brennen für immer', () => {
       expect(wide(byZ.at(-1)!)).toBeGreaterThan(2.5 * wide(byZ[0]!));
       expect(bronze.some((b) => b[7] === PYRAMIDE_COLORS.lip)).toBe(true);
     }
-    // die Flamme: mindestens fünf Finger mit eigener, leuchtender Spitze, verschieden hoch, keiner breiter als ein Drittel der Schale
+    // die Flamme: mindestens fünf Zungen aus dem Kern (Fuß, Glut, Honig, Spitze), jede mit eigener heller Spitze,
+    // verschieden hoch, keine breiter als ein Drittel der Schale; Orange reicht über die halbe Höhe jeder Zunge, und nur
+    // die höchsten Spitzen leuchten (sonst läse sich das Feuer wie Gold)
     const s = awake(W, { packs: { sand: { [FACKELN_KEY]: [0] } } });
     const flame = fackelBodies(s, W, AT).find((b) => b.id === 'sand:flamme:0')!;
-    const tips = flame.parts.filter((p) => p[9]?.halo);
+    const tips = flame.parts.filter((p) => p[6] === SAND_FIRE.tip);
     expect(tips.length).toBeGreaterThanOrEqual(5);
     expect(new Set(tips.map((p) => (p[2] + p[5]).toFixed(2))).size).toBeGreaterThanOrEqual(4);
+    const halos = flame.parts.filter((p) => p[9]?.halo);
+    expect(halos.length).toBeGreaterThanOrEqual(2);
+    expect(halos.length).toBeLessThanOrEqual(3);
+    for (const h of halos) expect(h[6]).toBe(SAND_FIRE.tip);
+    const top = (p: Part) => p[2] + p[5];
+    expect(Math.min(...halos.map(top))).toBeGreaterThan(Math.max(...tips.filter((p) => !p[9]?.halo).map(top)));
+    const tongue = fireKit(SAND_FIRE).tongue(1, 1);
+    expect(flame.parts).toHaveLength(1 + tips.length * tongue.length);
+    for (let i = 1; i < flame.parts.length; i += tongue.length) {
+      const one = flame.parts.slice(i, i + tongue.length); // eine Zunge: Fuß, Glut, Honig, Spitze
+      const orange = one.filter((p) => p[6] === SAND_FIRE.foot || p[6] === SAND_FIRE.ember);
+      expect(orange, 'Fuß und Glut').toHaveLength(2);
+      expect(Math.max(...orange.map(top)), 'Orange über die halbe Zunge').toBeGreaterThan(0.5 * top(one.at(-1)!));
+    }
     const tall = flame.parts.filter((p) => p[5] > 0.1);
     for (const p of tall) expect(Math.max(p[3], p[4])).toBeLessThan(FEUERSCHALEN.door.bowl / 3);
   });

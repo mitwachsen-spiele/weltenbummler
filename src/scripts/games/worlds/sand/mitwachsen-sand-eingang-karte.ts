@@ -8,15 +8,11 @@
 // Welt-Pakets der Wüste.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“, Pyramidenplatte und Eingang)
 
-import { TILE_W, box, drawModel, paintWith, projection } from '../../../../lib/games/front';
+import { TILE_W, box, drawModel, paintWith, projection, type Part } from '../../../../lib/games/front';
 import { Fine2D } from '../../mitwachsen-fine-2d';
 import { SAND } from '../../../../data/games/worlds/sand/mitwachsen-sand';
-import {
-  FEUERSCHALEN as F,
-  PYRAMIDE as P,
-  PYRAMIDE_COLORS as PC,
-  SAND_FIRE,
-} from '../../../../data/games/worlds/sand/mitwachsen-sand-pyramide';
+import { PYRAMIDE as P, PYRAMIDE_COLORS as PC } from '../../../../data/games/worlds/sand/mitwachsen-sand-pyramide';
+import type { Cell } from '../../mitwachsen-cell';
 import { sortBoxes } from '../../mitwachsen-row';
 import type { State } from '../../mitwachsen-state';
 import type { Box, FrontCard } from '../../mitwachsen-view';
@@ -24,6 +20,7 @@ import { FRONT_FRAME, boxOf, byRows, toMap, type Local } from './mitwachsen-sand
 import { LANDING, PYRAMID_FRONT, lay } from './mitwachsen-sand-eingang-look';
 import { KATZE_IDS, katzeAnchor, katzeParts } from './mitwachsen-sand-katzen-look';
 import { doorStage, litOf, stormGone } from './mitwachsen-sand-fackeln';
+import { bowlTop, bowlBoxes, flameParts } from './mitwachsen-sand-feuer-look';
 import { doorParts } from './mitwachsen-sand-pyramide-look';
 
 /** So viele Felder breit ist die Postkarte: die Fassade (12) und ein wenig Rand */
@@ -50,59 +47,28 @@ function pyramid(): Local[] {
   return out;
 }
 
+/** Eine Flamme der Postkarte: ihre Teile (wie ein Körper) und wo sie steht (Mitte in Feldern, Höhe) */
+export type CardFlame = { parts: readonly Part[]; x: number; y: number; z: number };
+
 /**
- * Die beiden großen Feuerschalen an der Tür, brennend oder kalt: Säule mit Kapitell, Schale, die sich nach oben weitet
- * (Fuß, Bauch, Rand mit heller Lippe), brennend Flammen aus schmalen Fingern, verschieden hoch, wie im
- * Spiel (mitwachsen-sand-feuer-look.ts, #217 Aufgabe 11d)
+ * Die beiden großen Feuerschalen an der Tür, brennend oder kalt: dieselben Quader und dieselbe Flamme wie im Spiel
+ * (`bowlBoxes`, `flameParts` in mitwachsen-sand-feuer-look.ts; #217 Aufgabe 11d, Review: vorher hier ein zweites Mal
+ * gebaut und schon anders), an ihrer Stelle der gedachten Lage (`FRONT_FRAME`); die Flamme still in der Mitte
  */
-function bowls(lit: ReadonlySet<number>): Local[] {
-  const out: Local[] = [];
+export function cardBowls(lit: ReadonlySet<number>): { boxes: Box[]; flames: CardFlame[] } {
+  const fr = FRONT_FRAME;
+  const boxes: Box[] = [];
+  const flames: CardFlame[] = [];
   SAND.bowls.door.forEach(([u], n) => {
-    const c = u + 0.5; // Mitte der Schale quer (Feld `u` des Grundrisses reicht von u bis u + 1)
-    const f = -2.5;
-    const { pillar, bowl, flame, wide } = F.door;
-    const [bs, bt] = PC.bronze;
-    const ring = (k: number, z: number, h: number, side: string, top: string): Local => [
-      c - (bowl * k) / 2,
-      f - (bowl * k) / 2,
-      z,
-      bowl * k,
-      bowl * k,
-      h,
-      side,
-      top,
-    ];
-    out.push([c - 0.2, f - 0.2, 0, 0.4, 0.4, pillar - 0.08, PC.pillar[0], PC.pillar[1]]);
-    out.push([c - 0.29, f - 0.29, pillar - 0.08, 0.58, 0.58, 0.08, PC.pillar[0], PC.pillar[1]]);
-    out.push(ring(0.34, pillar, 0.05, bs, bt), ring(0.62, pillar + 0.05, 0.06, bs, bt));
-    out.push(ring(0.86, pillar + 0.11, 0.07, bs, bt), ring(1, pillar + 0.18, 0.06, bt, PC.lip));
-    if (!lit.has(n)) return;
-    const z0 = pillar + 0.2;
-    // schmale Finger verschieden hoch, unten Orange, oben die helle Spitze
-    for (const [dx, kt] of [
-      [0, 1],
-      [-0.13, 0.78],
-      [0.12, 0.86],
-      [-0.24, 0.45],
-      [0.23, 0.5],
-    ] as const) {
-      const [t, w, x] = [flame * kt, wide * 0.24, c + dx * bowl];
-      out.push([x - w / 2, f - w / 2, z0, w, w, t * 0.48, SAND_FIRE.foot, SAND_FIRE.ember]);
-      out.push([
-        x - w * 0.43,
-        f - w * 0.43,
-        z0 + t * 0.46,
-        w * 0.86,
-        w * 0.86,
-        t * 0.34,
-        SAND_FIRE.ember,
-        SAND_FIRE.honey,
-      ]);
-      out.push([x - w * 0.3, f - w * 0.3, z0 + t * 0.78, w * 0.6, w * 0.6, t * 0.22, SAND_FIRE.honey, SAND_FIRE.tip]);
-    }
+    // Mitte der Schale: quer in der Mitte ihres Felds `u` (von u bis u + 1), vorn wie im Grundriss
+    const [x, y] = toMap(fr, u + 0.5, BOWL_F);
+    boxes.push(...bowlBoxes({ h: fr.h, note: n } as Cell, x - 0.5, y - 0.5));
+    if (lit.has(n)) flames.push({ parts: flameParts(true, 1, 1), x, y, z: fr.h + bowlTop(true) - 0.04 });
   });
-  return out;
+  return { boxes, flames };
 }
+/** `f` des Eingangs der Mitte der Schalen an der Tür */
+const BOWL_F = -2.5;
 
 /** Postkarte des Eingangs (`View2D.frontCard`): nur für die Pyramidenplatte */
 export function eingangCard(id: string, state: State): FrontCard | undefined {
@@ -131,7 +97,8 @@ export function drawEingang(
   const near = lay(fr).pieces.filter((b) => b[1] < 6);
   // wie die 2D-Ansicht: Reihe für Reihe von hinten nach vorn, in der Reihe sortiert (`sortBoxes`)
   const rows = new Map<number, Box[]>();
-  for (const b of [...[...pyramid(), ...bowls(lit)].flatMap((q) => byRows(boxOf(fr, q))), ...near]) {
+  const fire = cardBowls(lit);
+  for (const b of [...pyramid().flatMap((q) => byRows(boxOf(fr, q))), ...fire.boxes, ...near]) {
     const row = Math.floor(b[1] + 1e-6);
     rows.set(row, [...(rows.get(row) ?? []), b]);
   }
@@ -139,6 +106,7 @@ export function drawEingang(
   paintWith(ctx, new Fine2D());
   for (const row of [...rows.keys()].sort((a, b) => a - b))
     for (const b of sortBoxes(rows.get(row)!)) box(ctx, Pj, b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[9] ?? {});
+  for (const f of fire.flames) drawModel(ctx, Pj, f.parts, f.x, f.y, f.z, 'n');
   // Sonne und Skarabäus auf der Tür, die drei Köpfe: wach, sie schauen her
   const [dx, dy] = toMap(fr, 0, 0);
   drawModel(ctx, Pj, doorParts([0, 1], awake, 1), dx, dy, LANDING + 0.42, 'n');

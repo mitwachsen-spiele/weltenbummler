@@ -177,6 +177,29 @@ describe('gebaut: Buddelstellen in den Seeds', () => {
         }
     }
   });
+
+  it.each(SEEDS)(
+    'Seed %i: der runde Fleck (größer als ein Feld) liegt auf freiem, ebenem Sand: alle acht Nachbarn wie die Stelle',
+    (seed) => {
+      // der Fleck reicht ein Stück in die acht Nachbarfelder (#217 Aufgabe 11d): dort kein Weg, kein Pflaster, keine
+      // Düne, kein Gleis, kein Wasser, keine Zierde und dieselbe Höhe, sonst schwebte er oder versänke
+      const w = sandWorld(seed);
+      for (const p of spotsOf(w)) {
+        const c = w.cell(...p);
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            const q: Point = [p[0] + dx, p[1] + dy];
+            const n = w.cell(...q);
+            const at = `Seed ${seed}: ${key(p)} → ${key(q)}`;
+            expect(n.ground, at).toBe(c.ground);
+            expect(Math.abs(n.h - c.h), at).toBeLessThanOrEqual(0.05);
+            expect(n.deco, at).toBeNull();
+            expect(!!n.ride || !!n.rail || !!n.trail || !!n.way || n.solid, at).toBe(false);
+          }
+      }
+    },
+  );
 });
 
 describe('Buddeln', () => {

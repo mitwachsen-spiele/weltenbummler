@@ -78,27 +78,12 @@ function glitziAt(state: State, world: World): [number, number, number] {
 }
 
 /**
- * Ein Finger der Flamme (#217 Aufgabe 11d: vorher las man drei gestufte Kegel): eine schmale Säule, unten tiefes Orange,
- * darüber Honig, oben die helle Spitze, die schmaler ist und leuchtet; nach oben geneigt (`lean`). Mitte unten bei
- * (x, y), `t` hoch, `w` breit
- */
-function fingerParts(x: number, y: number, t: number, w: number, lean: number): Part[] {
-  const rows: readonly [number, number, number, number, string, string, Fine][] = [
-    // Anteil der Höhe ab, bis, Breite, Neigung, Seite, Oberseite
-    [0, 0.48, 1, 0, SAND_FIRE.foot, SAND_FIRE.ember, FLACH],
-    [0.46, 0.8, 0.86, 0.5, SAND_FIRE.ember, SAND_FIRE.honey, FLACH],
-    [0.78, 1, 0.6, 1, SAND_FIRE.honey, SAND_FIRE.tip, GLUT],
-  ];
-  return rows.map(([z0, z1, k, l, side, top, fine]) => {
-    const ww = w * k;
-    return mp(x - ww / 2 + lean * l, y - ww / 2, t * z0, ww, ww, t * (z1 - z0), side, top, fine);
-  });
-}
-
-/**
- * Flamme einer Schale: auf einem Bett aus Glut stehen schmale Finger verschieden hoch beieinander, in der Mitte die
- * höchsten, außen kürzere, jeder zu seiner Zeit gewiegt und ein wenig höher oder tiefer (`f` 0 … 2); Größe `g`
- * (0 … 1,5). So stehen die Spitzen frei wie bei echtem Feuer
+ * Flamme einer Schale (#217 Aufgabe 11d: vorher las man drei gestufte Kegel, dann ein Bündel gelber Stäbe): auf einem
+ * Bett aus Glut stehen schmale Zungen aus dem Kern (`FIRE.tongue`: unten tiefes Orange bis über die halbe Höhe, darüber
+ * Honig, oben die kleine helle Spitze, nach oben schmaler) verschieden hoch beieinander, in der Mitte die höchsten,
+ * außen kürzere, jede zu ihrer Zeit gewiegt und ein wenig höher oder tiefer (`f` 0 … 2); Größe `g` (0 … 1,5). So
+ * stehen die Spitzen frei wie bei echtem Feuer. Nur die `HALOS` höchsten Spitzen leuchten weich, sonst läse sich das
+ * Feuer wie Gold
  */
 const FINGERS: readonly [number, number, number][] = [
   // quer, vorn (Anteile der Schale), Höhe (Anteil der Flamme)
@@ -110,20 +95,41 @@ const FINGERS: readonly [number, number, number][] = [
   [-0.24, -0.06, 0.45],
   [0.23, 0.1, 0.5],
 ];
+/** So viele der höchsten Zungen leuchten an der Spitze */
+export const HALOS = 3;
+const GLOWING = new Set(
+  FINGERS.map(([, , kt], i) => [kt, i] as const)
+    .sort((a, b) => b[0] - a[0])
+    .slice(0, HALOS)
+    .map(([, i]) => i),
+);
 const FLAMES = new Map<string, readonly Part[]>();
-function flameParts(big: boolean, f: number, g: number): readonly Part[] {
+/** Teile der Flamme einer Schale (an der Tür groß), Mitte unten bei (0, 0, 0); auch für die Postkarte */
+export function flameParts(big: boolean, f: number, g: number): readonly Part[] {
   const k = `${big}:${f}:${g.toFixed(2)}`;
   let parts = FLAMES.get(k);
   if (parts) return parts;
   const s = sizeOf(big);
   const bed = s.bowl * 0.6;
-  const w = s.wide * 0.26;
+  const w = s.wide * 0.3;
   parts = [
     mp(-bed / 2, -bed / 2, 0, bed, bed, 0.05, SAND_FIRE.foot, SAND_FIRE.ember, FLACH),
     ...FINGERS.flatMap(([dx, dy, kt], i) => {
-      const sway = [-1, 0, 1][(f + i) % 3]!;
       const tall = s.flame * kt * g * (1 + 0.08 * [0, 1, -1][(f + 2 * i) % 3]!);
-      return fingerParts(dx * s.bowl, dy * s.bowl, tall, w * (i ? 0.85 : 1.1), sway * 0.04 + dx * 0.12);
+      const glow = GLOWING.has(i);
+      // die Zunge aus dem Kern an ihre Stelle in der Schale (Teile wie `mp`: erst −y, dann x)
+      return FIRE.tongue(tall, (f + i) % 3, w * (i ? 0.85 : 1.1)).map((p): Part => [
+        p[0] - dy * s.bowl,
+        p[1] + dx * s.bowl,
+        p[2],
+        p[3],
+        p[4],
+        p[5],
+        p[6],
+        p[7],
+        undefined,
+        glow && p[6] === SAND_FIRE.tip ? GLUT : FLACH,
+      ]);
     }),
   ];
   FLAMES.set(k, parts);

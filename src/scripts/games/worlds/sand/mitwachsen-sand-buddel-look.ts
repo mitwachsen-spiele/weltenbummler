@@ -29,6 +29,7 @@ import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
 import { ZU_TICKS, diggingAt, dugOn, fundeOf, holesAt, spotsOf, zuAt, type Hole } from './mitwachsen-sand-buddel';
 import { body, mp, twinkle } from './mitwachsen-sand-pyramide-look';
+import { roundQuads } from './mitwachsen-sand-rund';
 
 /** Deko-Arten, die dieses Bild zeichnet: Die Stelle selbst ist ein Körper (sie ändert sich mit dem Spielstand) */
 export const BUDDEL_DECOS = ['buddelstelle'] as const;
@@ -42,15 +43,12 @@ const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const NEAR = 18;
 
 /**
- * Eine runde Scheibe um die Mitte (Halbmesser `r`, Höhe `h` ab `z`): `n` Quader über Kreuz, deren Ecken gleichmäßig auf
- * dem Kreis liegen (drei: ein Zwölfeck für Kleines, fünf: rund genug für den großen Fleck; #217 Aufgabe 11d: vorher las
- * man Fleck und Loch als Kästchen)
+ * Eine runde Scheibe um die Mitte (Halbmesser `r`, Höhe `h` ab `z`): `n` Quader über Kreuz (`roundQuads`), deren Ecken
+ * gleichmäßig auf dem Kreis liegen (drei: ein Zwölfeck für Kleines, fünf: rund genug für den großen Fleck; #217
+ * Aufgabe 11d: vorher las man Fleck und Loch als Kästchen)
  */
 const round = (r: number, z: number, h: number, side: string, top: string, n = 3): Part[] =>
-  Array.from({ length: n }, (_, i) => ((i + 0.5) * 90) / n).map((deg) => {
-    const [a, b] = [r * Math.cos((deg * Math.PI) / 180), r * Math.sin((deg * Math.PI) / 180)];
-    return mp(-a, -b, z, 2 * a, 2 * b, h, side, top, FLAT);
-  });
+  roundQuads(r, n).map(([a, b]) => mp(-a, -b, z, 2 * a, 2 * b, h, side, top, FLAT));
 
 /** Der runde Fleck aus weichem Sand, auf dem die Stelle liegt (heller als der Boden, größer als ein Feld) */
 const PATCH: Part[] = [

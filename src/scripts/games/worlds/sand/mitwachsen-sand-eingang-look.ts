@@ -30,6 +30,7 @@ import type { Box } from '../../mitwachsen-view';
 import { standHeight, type World } from '../../mitwachsen-world';
 import { boxOf, byRows, cellAt, frameOf, toMap, type Frame, type Local } from './mitwachsen-sand-eingang-rahmen';
 import { STATUES } from './mitwachsen-sand-katzen-look';
+import { roundQuads } from './mitwachsen-sand-rund';
 
 const key = (x: number, y: number) => `${x},${y}`;
 const STEIN: Fine = { noShadow: true };
@@ -157,65 +158,45 @@ function column(c: number): Local[] {
 }
 
 /**
- * Eine runde Scheibe senkrecht vorn am Sturz (in r und z, Mitte `zc`, Halbmesser `r`, Vorderseite bei `fd`): drei
- * Quader über Kreuz, gedreht um 15°, 45° und 75°, ergeben ein Zwölfeck (wenige Quader, Bildrate in 3D)
+ * Eine runde Scheibe senkrecht vorn am Sturz (in r und z, Mitte `zc`, Halbmesser `r`, Vorderseite bei `fd`): `n` Quader
+ * über Kreuz (`roundQuads`; fünf: der Umriss ist rund, drei: ein Zwölfeck für Kleines)
  */
-function disc(rc: number, zc: number, r: number, fd: number, d: number, color: string, fine: Fine): Local[] {
-  return [15, 45, 75].map((deg): Local => {
-    const [a, b] = [r * Math.cos((deg * Math.PI) / 180), r * Math.sin((deg * Math.PI) / 180)];
-    return [rc - a, fd, zc - b, 2 * a, d, 2 * b, color, color, fine, 'see'];
-  });
+function disc(rc: number, zc: number, r: number, fd: number, d: number, color: string, fine: Fine, n = 5): Local[] {
+  return roundQuads(r, n).map(([a, b]): Local => [rc - a, fd, zc - b, 2 * a, d, 2 * b, color, color, fine, 'see']);
 }
 
 /**
- * Die geflügelte Sonnenscheibe (#217 Aufgabe 11d: vorher las man ein goldenes Viereck mit Streifen): eine runde Scheibe
- * in Bernstein in einem dunkleren Ring, oben links ein heller Glanz; zu jeder Seite ein weit gespreizter Flügel, oben
- * ein Band aus Deckfedern in blasser Creme, darunter eines in hellem Bernstein (außen leicht angehoben), darunter die
- * Schwungfedern in tiefem Bernstein, mit schmalen Fugen, nach außen kürzer: Die Unterkante steigt in Stufen zur Spitze.
- * Kein Gold
+ * Die geflügelte Sonnenscheibe (#217 Aufgabe 11d: vorher las man ein goldenes Viereck mit Streifen, dann einen Zaun):
+ * eine runde Scheibe in Bernstein in einem dunkleren Ring, oben links ein heller Glanz; zu jeder Seite ein weit
+ * gespreizter Flügel, der deutlich vor den Enden des Sturzes aufhört (`wing`), so rahmt der dunkle Fries seinen Umriss.
+ * Jede Feder ist eine Spalte: oben die Deckfedern in blasser Creme, darunter ein Band in hellem Bernstein, darunter die
+ * Schwungfeder in tiefem Bernstein, mit schmalen Fugen. Nach außen steigt jede Spalte eine Stufe höher, die Bänder
+ * werden schmaler und die Schwungfedern kürzer: Der Flügel schwingt nach oben aus und läuft spitz aus. Kein Gold
  */
 function wingedSun(zc: number, fd: number): Local[] {
   const { r, wing, feathers } = E.sun;
   const out: Local[] = [
     ...disc(0, zc, r + 0.06, fd - 0.04, 0.09, C.sunRim, STEIN),
     ...disc(0, zc, r, fd - 0.07, 0.03, C.sun[0], STEIN),
-    ...disc(-r * 0.3, zc + r * 0.3, r * 0.28, fd - 0.078, 0.008, C.sunGlint, GLATT),
+    ...disc(-r * 0.3, zc + r * 0.3, r * 0.28, fd - 0.078, 0.008, C.sunGlint, GLATT, 3),
   ];
   const [cover, deep, light] = C.wing;
-  const top = zc + 0.36;
-  const [band, mid] = [0.13, 0.1];
+  const top = zc + 0.22;
   const span = wing - r + 0.02;
   const step = span / feathers;
   for (const side of [-1, 1]) {
     const at = (a: number, w: number) => (side < 0 ? -a - w : a);
-    // oben die Deckfedern in Creme, darunter ein Band in hellem Bernstein; außen leicht angehoben (der Flügel schwingt
-    // nach oben aus)
-    const inner = span * 0.62;
-    for (const [a, w, up] of [
-      [r - 0.02, inner, 0],
-      [r - 0.02 + inner, span - inner, 0.05],
-    ] as const) {
-      out.push([at(a, w), fd - 0.02, top - band + up, w, 0.06, band, cover, cover, STEIN, 'see']);
-      out.push([at(a, w), fd - 0.012, top - band - mid + up, w, 0.05, mid, light, light, STEIN, 'see']);
-    }
-    // Schwungfedern in tiefem Bernstein: von der Scheibe nach außen kürzer, mit Fugen (der dunkle Sturz scheint durch)
     for (let j = 0; j < feathers; j++) {
+      const k = j / (feathers - 1); // 0 an der Scheibe … 1 an der Spitze
       const a = r - 0.02 + j * step;
-      const lift = a + step > r - 0.02 + inner + 0.01 ? 0.05 : 0;
-      const tall = 0.5 - (0.36 * j) / (feathers - 1);
       const w = step - 0.03;
-      out.push([
-        at(a + 0.015, w),
-        fd - 0.005,
-        top - band - mid - tall + lift,
-        w,
-        0.045,
-        tall,
-        deep,
-        deep,
-        STEIN,
-        'see',
-      ]);
+      const up = top + 0.035 * j; // jede Feder eine Stufe höher
+      const band = 0.13 * (1 - 0.4 * k); // die Deckfedern laufen zur Spitze schmal aus
+      const mid = 0.1 * (1 - 0.4 * k);
+      const tall = 0.42 - 0.32 * k;
+      out.push([at(a, step), fd - 0.02, up - band, step, 0.06, band, cover, cover, STEIN, 'see']);
+      out.push([at(a, step), fd - 0.012, up - band - mid, step, 0.05, mid, light, light, STEIN, 'see']);
+      out.push([at(a + 0.015, w), fd - 0.005, up - band - mid - tall, w, 0.045, tall, deep, deep, STEIN, 'see']);
     }
   }
   return out;

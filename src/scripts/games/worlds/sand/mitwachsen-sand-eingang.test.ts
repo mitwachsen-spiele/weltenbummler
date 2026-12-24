@@ -12,6 +12,7 @@ import { ACTION_GOLD, type Point } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { SAND } from '../../../../data/games/worlds/sand/mitwachsen-sand';
 import { EINGANG, EINGANG_COLORS, KATZEN } from '../../../../data/games/worlds/sand/mitwachsen-sand-eingang';
+import { PYRAMIDE_COLORS, SAND_FIRE } from '../../../../data/games/worlds/sand/mitwachsen-sand-pyramide';
 import { camPose } from '../../mitwachsen-camera';
 import { TARGET_DEG, lageOf, type Lage } from '../../mitwachsen-turn-pace';
 import { PlateTurn } from '../../mitwachsen-turn-3d';
@@ -25,7 +26,7 @@ import { anyContext } from '../../test-canvas';
 import { SAND_PACK, worldOf } from '../../test-worlds';
 import { sandPlan, walkable } from './mitwachsen-sand';
 import { FACKELN_KEY, pyramidOf } from './mitwachsen-sand-fackeln';
-import { frameOf, toMap } from './mitwachsen-sand-eingang-rahmen';
+import { FRONT_FRAME, frameOf, toMap } from './mitwachsen-sand-eingang-rahmen';
 import {
   ENTRANCE,
   LANDING,
@@ -36,8 +37,18 @@ import {
   seeing,
   walkNear,
 } from './mitwachsen-sand-eingang-look';
-import { eingangCard } from './mitwachsen-sand-eingang-karte';
-import { KATZE_IDS, SEATS, blinks, headParts, katzenBodies, poseOf, turnOf } from './mitwachsen-sand-katzen-look';
+import { cardBowls, eingangCard } from './mitwachsen-sand-eingang-karte';
+import { bowlBoxes, fackelBodies } from './mitwachsen-sand-feuer-look';
+import {
+  KATZE_IDS,
+  SEATS,
+  blinks,
+  headParts,
+  katzeAnchor,
+  katzenBodies,
+  poseOf,
+  turnOf,
+} from './mitwachsen-sand-katzen-look';
 import { PYRAMID_WIDE } from './mitwachsen-sand-pyramide-look';
 import { view } from './view-2d';
 import { pack } from '.';
@@ -395,6 +406,27 @@ describe('Postkarte des Eingangs (2D)', () => {
     );
     expect(drawn).toBeGreaterThan(100);
   });
+
+  it('die Feuerschalen an der Tür wie im Spiel: gleich viele Bronzeringe und Flammenspitzen (#217 Aufgabe 11d)', () => {
+    const W = sandWorld(1);
+    const bronze = (boxes: readonly Box[]) =>
+      boxes.filter((b) => b[6] === PYRAMIDE_COLORS.bronze[0] || b[6] === PYRAMIDE_COLORS.bronze[1]).length;
+    const tips = (parts: readonly { 6: string }[]) => parts.filter((p) => p[6] === SAND_FIRE.tip).length;
+    const pyr = pyramidOf(W)!;
+    const door = pyr.bowls.find((b) => b.big && b.n === 0)!;
+    const game = bowlBoxes(W.cell(...door.at), ...door.at);
+    const flame = fackelBodies(onPlate(W, { packs: FIRES }), W, AT).find((b) => b.id === 'sand:flamme:0')!;
+    const cold = cardBowls(new Set());
+    const lit = cardBowls(new Set([0, 1]));
+    expect(cold.flames).toHaveLength(0);
+    expect(lit.flames).toHaveLength(2);
+    expect(bronze(lit.boxes)).toBe(2 * bronze(game));
+    expect(lit.boxes).toHaveLength(2 * game.length);
+    for (const f of lit.flames) {
+      expect(tips(f.parts)).toBe(tips(flame.parts));
+      expect(f.parts).toHaveLength(flame.parts.length);
+    }
+  });
 });
 
 describe('Die Pharaonenkatzen', () => {
@@ -479,19 +511,33 @@ describe('Feinschliff (#217 Aufgabe 11d)', () => {
     const { z, tall } = EINGANG.lintel;
     const front = ENTRANCE.filter((q) => q[1] < -1.9 && q[2] >= z - 0.01 && q[2] < z + tall);
     const sun = front.filter((q) => q[6] === EINGANG_COLORS.sun[0]);
-    // rund: drei Quader über Kreuz (flach, quadratisch, hoch), zusammen so breit wie hoch
-    expect(sun).toHaveLength(3);
-    expect(sun.filter((q) => Math.abs(q[3] - q[5]) > 0.1)).toHaveLength(2);
+    // rund: fünf Quader über Kreuz (zwei flach, einer quadratisch, zwei hoch), zusammen so breit wie hoch
+    expect(sun).toHaveLength(5);
+    expect(sun.filter((q) => Math.abs(q[3] - q[5]) > 0.1)).toHaveLength(4);
+    expect(front.filter((q) => q[6] === EINGANG_COLORS.sunRim)).toHaveLength(5);
     const wide = Math.max(...sun.map((q) => q[0] + q[3])) - Math.min(...sun.map((q) => q[0]));
     const high = Math.max(...sun.map((q) => q[2] + q[5])) - Math.min(...sun.map((q) => q[2]));
     expect(Math.abs(wide - high)).toBeLessThan(0.02);
     expect(wide).toBeCloseTo(2 * EINGANG.sun.r, 1);
     expect(front.some((q) => q[6] === EINGANG_COLORS.sunRim)).toBe(true);
-    // Flügel zu beiden Seiten bis fast an das Ende des Sturzes
+    // Flügel zu beiden Seiten weit gespreizt, aber deutlich vor dem Ende des Sturzes: Der dunkle Fries rahmt ihren Umriss
     const [cover, deep] = EINGANG_COLORS.wing;
     const wing = front.filter((q) => q[6] === cover || q[6] === deep);
     expect(Math.max(...wing.map((q) => q[0] + q[3]))).toBeGreaterThan(EINGANG.sun.wing - 0.05);
     expect(Math.min(...wing.map((q) => q[0]))).toBeLessThan(-EINGANG.sun.wing + 0.05);
+    expect(EINGANG.sun.wing).toBeGreaterThan(3 * EINGANG.sun.r);
+    expect(EINGANG.lintel.half - EINGANG.sun.wing).toBeGreaterThan(0.3);
+    // die Deckfedern: nach außen jede eine Stufe höher und schmaler (der Flügel schwingt nach oben aus)
+    for (const side of [-1, 1]) {
+      const covers = front
+        .filter((q) => q[6] === cover && Math.sign(q[0] + q[3] / 2) === side)
+        .sort((a, b) => side * (a[0] - b[0]));
+      expect(covers).toHaveLength(EINGANG.sun.feathers);
+      for (let i = 1; i < covers.length; i++) {
+        expect(covers[i]![2] + covers[i]![5]).toBeGreaterThan(covers[i - 1]![2] + covers[i - 1]![5] + 0.02);
+        expect(covers[i]![5]).toBeLessThan(covers[i - 1]![5]);
+      }
+    }
     for (const side of [-1, 1]) {
       const feathers = front
         .filter((q) => q[6] === deep && Math.sign(q[0] + q[3] / 2) === side)
@@ -547,6 +593,27 @@ describe('Feinschliff (#217 Aufgabe 11d)', () => {
     const sekTop = z('sekhmet') + top;
     const mafTop = z('mafdet') + Math.max(...headParts(fr, 'mafdet', pose).map((p) => p[2] + p[5]));
     expect(sekTop).toBeGreaterThan(0.75 * mafTop);
+  });
+
+  it('Sekhmets Kopf steht frei neben der Feuerschale an der Tür: in keinem Blick in der Spalte ihrer Schale', () => {
+    // die Schale links der Treppe steht im Feld `u` des Grundrisses, quer von u bis u + 1 (wie `r` des Eingangs)
+    const [u] = SAND.bowls.door.find(([x]) => x < 0)!;
+    const [ar] = katzeAnchor('sekhmet');
+    const fr = FRONT_FRAME; // quer = x der Karte
+    for (let i = -8; i <= 8; i++)
+      for (const down of [0, 0.5, 1])
+        for (const eyes of ['schlaf', 'offen', 'zu', 'glut'] as const) {
+          const parts = headParts(fr, 'sekhmet', { look: i / 8, down, eyes, yawn: 0 });
+          const right = Math.max(...parts.map((p) => ar + p[1] + p[4]));
+          expect(right, `Blick ${i / 8}`).toBeLessThan(u - 0.05);
+        }
+    // und die Mähne rahmt das Gesicht: vorn, zwischen Gesicht und Backen (nicht hinter dem Kopf)
+    const sek = headParts(fr, 'sekhmet', { look: 0, down: 0, eyes: 'offen', yawn: 0 });
+    const front = (c: string) => Math.max(...sek.filter((p) => p[6] === c).map((p) => -p[0])); // vorn = −f = y
+    const s = SEATS.sekhmet.hs!;
+    expect(front(EINGANG_COLORS.mane)).toBeGreaterThan(0.16 * s);
+    expect(front(EINGANG_COLORS.mane)).toBeLessThan(0.235 * s);
+    expect(lum(EINGANG_COLORS.maneSoft)).toBeLessThan(lum(EINGANG_COLORS.stone[0]) - 60);
   });
 });
 
