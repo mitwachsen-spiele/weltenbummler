@@ -3403,12 +3403,16 @@ test(
           return game.evaluate((node) => !!(node as unknown as Game).gl3d?.within);
         })
         .toBe(true);
+      // die Drehungen laufen ohne Zeichnen (`drawEvery`, wie im Test der Ansicht über der Schulter): Software-WebGL
+      // zeichnet drinnen in der Pipeline langsam, 24 Bilder je Drehung rissen die 30 s; es zählt der Zustand der Figur
+      await drawEvery(page, 1e9);
       await page.keyboard.press('ArrowRight');
       await play(page, 1200);
       expect(await player()).toEqual({ x: start.x, y: start.y, dir: turned(start.inward, 1) });
       await page.keyboard.press('ArrowLeft');
       await play(page, 1200);
       expect(await player()).toEqual({ x: start.x, y: start.y, dir: start.inward });
+      await drawEvery(page, 1);
       // „Kamera bewegen: aus“ mitten im Raum: die Szene drinnen von oben, die Kamera hoch über der Figur
       await calm(true);
       const eye = await game.evaluate((node) => (node as unknown as Game).gl3d!.camera.position.y);
@@ -3426,9 +3430,11 @@ test(
     if (webgl) {
       // wieder „Kamera bewegen: an“: über der Schulter dreht rechts wieder, ohne Schritt; dann wieder aus
       await calm(false);
+      await drawEvery(page, 1e9);
       await page.keyboard.press('ArrowRight');
       await play(page, 1200);
       expect(await player()).toEqual({ ...after, dir: turned(start.inward, 1) });
+      await drawEvery(page, 1);
       await calm(true);
     }
     // raus mit dem Knopf, von oben (2D, und 3D mit „Kamera bewegen: aus“): binnen 1 s draußen, wie immer (2D: kein
