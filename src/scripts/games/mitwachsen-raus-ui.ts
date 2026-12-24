@@ -49,12 +49,19 @@ export function listenRaus(btn: HTMLButtonElement, signal: AbortSignal, busy: ()
 
 /**
  * Warm abblenden: Das Bild ist sofort warmer Sand und hellt in `ms` wieder auf. Die Animation läuft im Browser, nicht
- * in der Bildschleife: Auch bei langsamen Bildern ist sie nach `ms` vorbei. `ms` 0 (reduzierte Bewegung): harter Schnitt
+ * in der Bildschleife: Auch bei langsamen Bildern ist sie nach `ms` vorbei. Sie beginnt beim Druck, nicht erst mit dem
+ * nächsten Bild: Ohne festen Start wartet eine neue Animation auf das nächste Bild, auf einem langsamen Gerät käme so ein
+ * ganzes Bild hinzu. `ms` 0 (reduzierte Bewegung): harter Schnitt
  */
 export function fadeWarm(el: HTMLElement, ms: number) {
   for (const a of el.getAnimations?.() ?? []) a.cancel();
-  if (ms > 0 && el.animate)
-    el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }], { duration: ms, easing: 'ease-in' });
+  if (!(ms > 0 && el.animate)) return;
+  const a = el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }], {
+    duration: ms,
+    easing: 'ease-in',
+  });
+  // die Zeit des Drucks: `timeline.currentTime` steht noch auf dem letzten Bild (bei langsamen Bildern weit zurück)
+  if (el.ownerDocument.timeline) a.startTime = performance.now();
 }
 
 /** Leiser Ton dazu: hinein ein tiefer Glockenton, Treppe ein Pling, hinaus ins Licht (nichts im Takt) */
