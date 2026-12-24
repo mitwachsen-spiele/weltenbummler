@@ -118,6 +118,8 @@ import {
   boxesRect,
   covers,
   deckOrder,
+  overlap,
+  rectOf,
   ridesByRow,
   seenOf,
   roofAlpha,
@@ -338,7 +340,7 @@ export class Renderer {
       }
       if (!out) for (let x = x0; x <= x1; x++) this.deco(P, world, state, sc, x, y);
       this.laterRow(P, y, top && state.deck!.z); // oben auf der Krone bleibt sie ganz (#168 C1)
-      for (const r of rides.get(y) ?? []) if (!late.has(r)) this.ride(P, sc, r);
+      for (const r of rides.get(y) ?? []) if (!late.has(r)) this.ride(P, sc, r, y);
       const ids = out ? [] : (rows.get(y) ?? []).sort((a, b) => sc.bodies.get(a)!.x - sc.bodies.get(b)!.x);
       for (const id of ids) {
         const b = sc.bodies.get(id)!;
@@ -346,7 +348,7 @@ export class Renderer {
         else if (byId.has(id)) this.animal(P, world, state, sc, byId.get(id)!, b);
       }
       if (top && deck?.row === y) this.me(P, world, state, sc, top, deck.after);
-      for (const r of rides.get(y) ?? []) if (late.has(r)) this.ride(P, sc, r);
+      for (const r of rides.get(y) ?? []) if (late.has(r)) this.ride(P, sc, r, y);
     }
 
     // Die Figur noch einmal halb durchsichtig obenauf: Steht sie hinter einem Hügel oder Baum, bleibt sie sichtbar; unter
@@ -503,11 +505,29 @@ export class Renderer {
     paintWith(this.ctx, this.fine);
   }
 
-  /** Ein Körper eines Fahrzeugs (im Nebel verborgen wie die Tiere, ein Wegzeichen nicht) */
-  private ride(P: Projection, sc: Scene, r: RideBody) {
+  /** Ein Körper eines Fahrzeugs (im Nebel verborgen wie die Tiere, ein Wegzeichen nicht), gezeichnet in Reihe `row` */
+  private ride(P: Projection, sc: Scene, r: RideBody, row: number) {
     if (!r.landmark && !sc.explored(Math.round(r.x), Math.round(r.y))) return;
     if (footOf(r) > 0) contactShadow(this.ctx, P, r.x + 0.5, r.y + 0.5, r.z, footOf(r), 0, sc.reduced);
-    drawRide(this.ctx, P, r);
+    drawRide(this.ctx, P, r, r.fixed ? this.fixedAlpha(r, row) : 1);
+  }
+
+  /**
+   * Deckkraft eines Körpers, der zu einem festen Ding gehört (`RideBody.fixed`: die Pharaonenkatzen, #217 Aufgabe 11c):
+   * Scheint ein großes Ding (`View2D.wide`) in seiner Reihe oder davor dort durch, wo der Körper steht oder worauf er
+   * sitzt (weil es einen anderen Körper verdeckt), scheint er mit; sonst stünde er allein ganz im durchscheinenden Stein
+   */
+  private fixedAlpha(r: RideBody, row: number): number {
+    if (!this.seen.length || !r.parts.length) return 1;
+    const lo = Math.min(...r.parts.map((q) => q[2]));
+    const hi = Math.max(...r.parts.map((q) => q[2] + q[5]));
+    const at = rectOf(r.x, r.y, r.z + lo - 0.1, r.x + 1, r.y + 1, r.z + hi); // ein Stück darunter: worauf er sitzt
+    for (const w of this.wide) {
+      if (w.row < row) continue;
+      const alphas = wideAlphas(w.boxes, w.row, this.seen, 1);
+      if (alphas?.some((a, i) => a < 1 && overlap(boxRect(w.boxes[i]!), at))) return CROWN_SEE;
+    }
+    return 1;
   }
 
   /**

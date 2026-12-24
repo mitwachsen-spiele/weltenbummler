@@ -114,9 +114,12 @@ export const VEIL = 0.6;
 /** Deckkraft eines Körpers in 2D und 3D: ganz, durchscheinend (`sheer`) oder als Schleier (`veil`) */
 export const opacityOf = (r: Pick<RideBody, 'sheer' | 'veil'>) => (r.sheer ? (r.veil ? VEIL : SHEER) : 1);
 
-/** Einen Körper in 2D zeichnen, durchscheinend mit `sheer` (als Schleier mit `veil`) */
-export function drawRide(ctx: CanvasRenderingContext2D, P: Projection, r: RideBody) {
-  ctx.globalAlpha = opacityOf(r);
+/**
+ * Einen Körper in 2D zeichnen, durchscheinend mit `sheer` (als Schleier mit `veil`); `alpha` dazu (ein fester Körper
+ * unter durchscheinendem Laub, `RideBody.fixed`)
+ */
+export function drawRide(ctx: CanvasRenderingContext2D, P: Projection, r: RideBody, alpha = 1) {
+  ctx.globalAlpha = opacityOf(r) * alpha;
   drawModel(ctx, P, r.parts, r.x + 0.5, r.y + 0.5, r.z, r.dir);
   ctx.globalAlpha = 1;
 }

@@ -1,15 +1,16 @@
 // Pyramidenplatte und Eingang der Pyramide im Bild (#217 Aufgabe 11c, Wunsch des Vaters vom 24.12.2026), gleich für 2D
 // und 3D – rein, ohne DOM und Three.js. Ein prächtiger Eingang statt der schlichten Nische: eine breite Treppe aus drei
-// flachen Stufen hinauf auf den Absatz, eine Vorhalle mit zwei Säulen (Bänder in Bernstein, Kapitelle in Vanille) und
-// einem Sturz, vorn daran die große geflügelte Sonnenscheibe in Bernstein und Vanille, darauf Bastet; dahinter die
-// Fassade mit Gesims und Bildstreifen aus eigenen, einfachen Hieroglyphen (Sonne, Auge, Wasser, Skarabäus, Katze und
-// Tiere der Wüste); im Grund der Nische die hohe Tür mit goldenem Rahmen (Gold nur an der Tür), auf der die Sonne und der
-// atmende Skarabäus bleiben (`doorBodies`). Links und rechts der Treppe Sekhmet und Mafdet auf ihren Sockeln
-// (mitwachsen-sand-katzen-look.ts). Mitten auf dem Vorplatz die goldene Platte mit eingelegter Sonne. Gebaut einmal in
-// den Maßen des Eingangs (mitwachsen-sand-eingang-rahmen.ts) und je Welt in Stücke je Reihe gelegt: 2D zeichnet sie mit
-// der Pyramide als große Dinge je Reihe (`rowsOf` in mitwachsen-sand-pyramide-look.ts), 3D je Feld (`slabsOf`). Laub-Art
-// (`see`): vor der Figur durchscheinend. Die Front der Platte meldet das Paket der Drehung zur Torfront und der Postkarte
-// (`sandFronts`, mitwachsen-front.ts). Teil des Welt-Pakets der Wüste.
+// flachen Stufen hinauf auf den Absatz, eine Vorhalle mit zwei Säulen (Bänder in tiefem Bernstein, Kapitelle im Stein
+// der Säule) und einem Sturz, vorn daran die große geflügelte Sonnenscheibe in Bernstein und blasser Vanille, darauf
+// Bastet; dahinter die Fassade mit Gesims und Bildstreifen aus eigenen, einfachen Hieroglyphen (Sonne, Auge, Wasser,
+// Skarabäus, Katze und Tiere der Wüste); im Grund der Nische die hohe Tür mit goldenem Rahmen (Gold nur an der Tür), auf
+// der die Sonne und der atmende Skarabäus bleiben (`doorBodies`). Links und rechts der Treppe Sekhmet und Mafdet auf
+// ihren Sockeln (mitwachsen-sand-katzen-look.ts). Mitten auf dem Vorplatz die goldene Platte mit eingelegter Sonne.
+// Gebaut einmal in den Maßen des Eingangs (mitwachsen-sand-eingang-rahmen.ts) und je Welt in Stücke je Reihe gelegt: 2D
+// zeichnet sie mit der Pyramide als große Dinge je Reihe (`rowsOf` in mitwachsen-sand-pyramide-look.ts), 3D je Feld
+// (`slabsOf`). Laub-Art (`see`, vor der Figur durchscheinend) nur, wo ein Teil in dieser Lage zwischen Kamera und Figur
+// stehen kann (`seeing`): Der Durchblick kostet in 3D Füllrate. Die Front der Platte meldet das Paket der Drehung zur
+// Torfront und der Postkarte (`sandFronts`, mitwachsen-front.ts). Teil des Welt-Pakets der Wüste.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“, Pyramidenplatte und Eingang)
 
 import type { Fine } from '../../../../lib/games/front';
@@ -26,7 +27,7 @@ import {
 import { PYRAMIDE, PYRAMIDE_COLORS } from '../../../../data/games/worlds/sand/mitwachsen-sand-pyramide';
 import type { Front } from '../../mitwachsen-front';
 import type { Box } from '../../mitwachsen-view';
-import type { World } from '../../mitwachsen-world';
+import { standHeight, type World } from '../../mitwachsen-world';
 import { boxOf, byRows, cellAt, frameOf, toMap, type Frame, type Local } from './mitwachsen-sand-eingang-rahmen';
 import { STATUES } from './mitwachsen-sand-katzen-look';
 
@@ -159,8 +160,9 @@ function column(c: number): Local[] {
 function lintel(): Local[] {
   const { half, z, tall, cornice } = E.lintel;
   const f0 = -1.95;
+  // die Seiten des Sturzes im dunkleren Ton: Vor ihm leuchten Scheibe und Flügel (ohne eigene Lage dahinter, Füllrate)
   const out: Local[] = [
-    [-half, f0, z, 2 * half, -1 - f0, tall, C.facade[0], C.facade[1], GLATT, 'see'],
+    [-half, f0, z, 2 * half, -1 - f0, tall, C.frieze, C.facade[1], GLATT, 'see'],
     [
       -half - 0.1,
       f0 - 0.08,
@@ -174,25 +176,13 @@ function lintel(): Local[] {
       'see',
     ],
   ];
-  // die Sonnenscheibe: rund aus zwei Quadern, ein heller Fleck darin, vor einem dunkleren Band des Sturzes
+  // die Sonnenscheibe: rund aus zwei Quadern, ein heller Fleck darin, vor dem dunkleren Sturz
   const { r, wing, feathers } = E.sun;
   const zc = z + tall / 2;
   const fd = f0 - 0.05;
-  out.push([
-    -half + 0.08,
-    f0 - 0.02,
-    z + 0.1,
-    2 * half - 0.16,
-    0.02,
-    tall - 0.2,
-    C.frieze[0],
-    C.frieze[1],
-    GLATT,
-    'see',
-  ]);
   out.push([-r, fd, zc - r * 0.72, 2 * r, 0.05, r * 1.44, C.sun[0], C.sun[1], STEIN, 'see']);
   out.push([-r * 0.72, fd, zc - r, r * 1.44, 0.05, 2 * r, C.sun[0], C.sun[1], STEIN, 'see']);
-  out.push([-r * 0.38, fd - 0.015, zc - r * 0.1, r * 0.5, 0.015, r * 0.5, C.wing[1], C.wing[1], GLANZ, 'see']);
+  out.push([-r * 0.38, fd - 0.015, zc - r * 0.1, r * 0.5, 0.015, r * 0.5, C.wing[0], C.wing[0], GLANZ, 'see']);
   // die Flügel: Lagen von Federn, die oberste am längsten, am Ende leicht hochgebogen
   for (let j = 0; j < feathers; j++) {
     const len = (wing - r) * (1 - j * 0.16);
@@ -346,14 +336,73 @@ export function entranceOf(world: World): Entrance | null {
   const known = entrances.get(world);
   if (known !== undefined) return known;
   const fr = frameOf(world);
-  const out = fr ? lay(fr) : null;
+  const out = fr ? lay(fr, (x, y) => standHeight(world, [], x, y) !== null) : null;
   entrances.set(world, out);
   return out;
 }
 
-/** Den Eingang in die Karte legen */
-export function lay(fr: Frame): Entrance {
-  const boxes = ENTRANCE.map((q) => boxOf(fr, q));
+/** So weit um den Vorplatz sucht `walkNear` begehbare Felder (Felder); der Eingang reicht neun Reihen vor die Tür */
+const SEE_AROUND = 12;
+
+/** Begehbare Felder um den Eingang (die Figur kann dort stehen) */
+export function walkNear(fr: Frame, walk: (x: number, y: number) => boolean): Point[] {
+  const [cx, cy] = toMap(fr, 0, -4);
+  const out: Point[] = [];
+  for (let y = Math.floor(cy) - SEE_AROUND; y <= cy + SEE_AROUND; y++)
+    for (let x = Math.floor(cx) - SEE_AROUND; x <= cx + SEE_AROUND; x++) if (walk(x, y)) out.push([x, y]);
+  return out;
+}
+
+/**
+ * Kann der Quader `b` (Felder der Karte) zwischen der Kamera und der Figur auf einem der begehbaren Felder `cells`
+ * stehen? Nur dann braucht er den Durchblick (`see`); der kostet in 3D Füllrate (der Shader verwirft Bildpunkte,
+ * Verdecktes fällt nicht früh weg). Die Kamera steht südlich der Figur (2D immer, 3D ohne Drehung), auf der Platte
+ * gedreht vor dem Eingang und dazwischen, während sie dreht. Geprüft wird je Feld und Richtung der Strahl auf dem Boden
+ * von der Figur (mit ihrer halben Breite) zur Kamera; flache Teile bis zum Absatz verdecken höchstens die Sohlen
+ */
+export function seeing(fr: Frame, b: Box, cells: readonly Point[]): boolean {
+  const [x0, y0, z, w, d, h] = b;
+  if (z + h <= fr.h + LANDING + 0.02) return false;
+  const front: Point = [-fr.F[0], -fr.F[1]];
+  const mid = [front[0], front[1] + 1] as const;
+  const n = Math.hypot(...mid);
+  const dirs = [[0, 1] as const, front, ...(n > 0.5 ? [[mid[0] / n, mid[1] / n] as const] : [])];
+  const m = 0.3;
+  return cells.some(([x, y]) =>
+    dirs.some(([dx, dy]) => hits(x + 0.5, y + 0.5, dx, dy, x0 - m, y0 - m, x0 + w + m, y0 + d + m)),
+  );
+}
+
+/** Trifft der Strahl ab (px, py) in Richtung (dx, dy) das Rechteck [ax, bx] × [ay, by]? (Platten-Test) */
+function hits(px: number, py: number, dx: number, dy: number, ax: number, ay: number, bx: number, by: number) {
+  let t0 = 0;
+  let t1 = Infinity;
+  for (const [p, dd, lo, hi] of [
+    [px, dx, ax, bx],
+    [py, dy, ay, by],
+  ] as const) {
+    if (Math.abs(dd) < 1e-9) {
+      if (p < lo || p > hi) return false;
+      continue;
+    }
+    const [a, c] = [(lo - p) / dd, (hi - p) / dd];
+    t0 = Math.max(t0, Math.min(a, c));
+    t1 = Math.min(t1, Math.max(a, c));
+  }
+  return t0 <= t1;
+}
+
+/**
+ * Den Eingang in die Karte legen; mit den begehbaren Feldern der Welt (`walk`) behält nur, was zwischen Kamera und
+ * Figur stehen kann, den Durchblick (`seeing`); ohne (die Postkarte, ohne Figur) keiner
+ */
+export function lay(fr: Frame, walk?: (x: number, y: number) => boolean): Entrance {
+  const near = walk ? walkNear(fr, walk) : [];
+  const boxes = ENTRANCE.map((q) => boxOf(fr, q)).map((b): Box => {
+    if (b[8] !== 'see' || seeing(fr, b, near)) return b;
+    const [x, y, z, w, d, h, side, top, , fine] = b;
+    return [x, y, z, w, d, h, side, top, undefined, fine];
+  });
   const pieces = boxes.flatMap(byRows);
   const cells = new Map<string, Box[]>();
   const rows = new Map<number, Box[]>();

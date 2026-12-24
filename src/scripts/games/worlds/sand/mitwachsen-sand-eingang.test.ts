@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ACTION_GOLD, type Point } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { SAND } from '../../../../data/games/worlds/sand/mitwachsen-sand';
-import { EINGANG, KATZEN } from '../../../../data/games/worlds/sand/mitwachsen-sand-eingang';
+import { EINGANG, EINGANG_COLORS, KATZEN } from '../../../../data/games/worlds/sand/mitwachsen-sand-eingang';
 import { camPose } from '../../mitwachsen-camera';
 import { TARGET_DEG, lageOf, type Lage } from '../../mitwachsen-turn-pace';
 import { PlateTurn } from '../../mitwachsen-turn-3d';
@@ -24,9 +24,17 @@ import { standHeight, type World } from '../../mitwachsen-world';
 import { anyContext } from '../../test-canvas';
 import { SAND_PACK, worldOf } from '../../test-worlds';
 import { sandPlan, walkable } from './mitwachsen-sand';
-import { FACKELN_KEY } from './mitwachsen-sand-fackeln';
+import { FACKELN_KEY, pyramidOf } from './mitwachsen-sand-fackeln';
 import { frameOf, toMap } from './mitwachsen-sand-eingang-rahmen';
-import { LANDING, PYRAMID_FRONT, PYRAMID_REACH, entranceOf, sandFronts } from './mitwachsen-sand-eingang-look';
+import {
+  LANDING,
+  PYRAMID_FRONT,
+  PYRAMID_REACH,
+  entranceOf,
+  sandFronts,
+  seeing,
+  walkNear,
+} from './mitwachsen-sand-eingang-look';
 import { eingangCard } from './mitwachsen-sand-eingang-karte';
 import { KATZE_IDS, SEATS, blinks, katzenBodies, poseOf, turnOf } from './mitwachsen-sand-katzen-look';
 import { PYRAMID_WIDE } from './mitwachsen-sand-pyramide-look';
@@ -37,6 +45,30 @@ const ALL = [0, 1, 2, 3, 4, 5];
 const FIRES = { sand: { [FACKELN_KEY]: ALL } };
 const AT: RideAt = { now: 0, frac: 0, reduced: false, lit: false };
 const key = ([x, y]: readonly [number, number]) => `${x},${y}`;
+/**
+ * Farbton (Grad), Helligkeit und Buntheit (0 … 1) einer Farbe `#rrggbb`: Buntheit als Abstand von hellstem und
+ * dunkelstem Kanal (blasse Töne haben wenig davon, auch wenn ihr Farbton nah am Gold liegt)
+ */
+function hlc(col: string): [number, number, number] {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(col.slice(i, i + 2), 16) / 255) as [number, number, number];
+  const [hi, lo] = [Math.max(r, g, b), Math.min(r, g, b)];
+  const c = hi - lo;
+  let h = 0;
+  if (c > 0) h = hi === r ? ((g - b) / c) % 6 : hi === g ? (b - r) / c + 2 : (r - g) / c + 4;
+  return [(h * 60 + 360) % 360, (hi + lo) / 2, c];
+}
+/**
+ * Sieht eine Farbe aus wie das Aktionsgold? Farbton höchstens 7° daneben, Helligkeit höchstens 0,16 daneben und
+ * mindestens halb so bunt (so liest ein Kind Gelbgold neben der Tür als Tür)
+ */
+function goldLike(col: string): boolean {
+  const [h, l, c] = hlc(col);
+  const [gh, gl, gc] = hlc(ACTION_GOLD);
+  return Math.abs(h - gh) <= 7 && Math.abs(l - gl) <= 0.16 && c >= gc / 2;
+}
+/** Höhe der nahen Wurzeln der Wald-Welt (worlds/wald/mitwachsen-wald-look.ts): Darin verschwinden nur die Sohlen */
+const SOLES = 0.18;
+
 /** Seeds je Lage des Sandtors (gemessen): die Pyramide liegt im Bild links, rechts, unten und oben */
 const LAGEN: readonly [number, Lage][] = [
   [1, 'W'],
@@ -172,6 +204,7 @@ describe.each(LAGEN)('Seed %i (Sandtor im %s)', (seed, lage) => {
   });
 
   it('die Figur steht nie in einem Ding: über begehbaren Feldern nur flache Stufen und Platte, darüber erst der Sturz', () => {
+    expect(LANDING).toBeLessThanOrEqual(SOLES); // Stufen und Absatz: es verschwinden nur die Sohlen
     const W = w();
     const bad: string[] = [];
     for (const b of entranceOf(W)!.pieces) {
@@ -183,10 +216,67 @@ describe.each(LAGEN)('Seed %i (Sandtor im %s)', (seed, lage) => {
           // Stücke, die ein begehbares Feld nur am Rand streifen (Gesims, Fugen), zählen nicht
           const over =
             Math.min(x0 + wd, x + 1) - Math.max(x0, x) > 0.2 && Math.min(y0 + dp, y + 1) - Math.max(y0, y) > 0.2;
-          if (over && z < ground + 2.6 && z + h > ground + LANDING + 0.02) bad.push(`${x},${y}: ${JSON.stringify(b)}`);
+          if (over && z < ground + 2.6 && z + h > ground + SOLES + 0.02) bad.push(`${x},${y}: ${JSON.stringify(b)}`);
         }
     }
     expect(bad).toEqual([]);
+  });
+
+  it('die Tür: Steinflügel aus zwei Hälften mit Fuge auf dem Absatz, im goldenen Rahmen; das Ding der Tür zeichnet nichts', () => {
+    const W = w();
+    const fr = frameOf(W)!;
+    const pyr = pyramidOf(W)!;
+    const door = new Set(pyr.door.map(key));
+    const cellOf = (b: Box) => key([Math.floor(b[0] + b[3] / 2), Math.floor(b[1] + b[4] / 2)]);
+    const onDoor = entranceOf(W)!.boxes.filter((b) => door.has(cellOf(b)));
+    const leaves = onDoor.filter((b) => b[6] === EINGANG_COLORS.leaf[0]);
+    expect(leaves).toHaveLength(2);
+    for (const b of leaves) {
+      expect(b[5]).toBeCloseTo(EINGANG.door.tall);
+      expect(b[2]).toBeCloseTo(fr.h + LANDING);
+    }
+    // quer zur Tür (`R`): die Fuge zwischen den Hälften
+    const quer = fr.R[0] !== 0;
+    const pos = (b: Box) => (quer ? b[0] : b[1]);
+    const len = (b: Box) => (quer ? b[3] : b[4]);
+    const [a, b] = leaves as [Box, Box];
+    expect(Math.max(pos(a), pos(b)) - Math.min(pos(a) + len(a), pos(b) + len(b))).toBeGreaterThan(0);
+    // der goldene Rahmen links, rechts und oben um beide Hälften
+    const gold = onDoor.filter((q) => q[7] === ACTION_GOLD);
+    expect(gold).toHaveLength(3);
+    const lo = Math.min(...leaves.map(pos));
+    const hi = Math.max(...leaves.map((q) => pos(q) + len(q)));
+    expect(gold.some((q) => pos(q) + len(q) <= lo + 1e-6)).toBe(true);
+    expect(gold.some((q) => pos(q) >= hi - 1e-6)).toBe(true);
+    expect(gold.some((q) => q[2] >= fr.h + LANDING + EINGANG.door.tall - 1e-6)).toBe(true);
+    // das Ding der Tür selbst zeichnet in 2D nichts (der Eingang zeichnet sie; Port ins Innere, #234, kommt hierher)
+    for (const p of pyr.door) {
+      expect(W.cell(...p)).toMatchObject({ deco: 'pyramide', note: 1 });
+      expect(view.decos.pyramide!(W, W.cell(...p), ...p, { picked: {}, packs: {} } as never)).toEqual([]);
+    }
+  });
+
+  it('Durchblick (`see`) nur, wo ein Teil zwischen Kamera und Figur stehen kann; Tür und Stufen nie', () => {
+    const W = w();
+    const fr = frameOf(W)!;
+    const e = entranceOf(W)!;
+    const near = walkNear(fr, (x, y) => standHeight(W, [], x, y) !== null);
+    for (const b of e.boxes) expect(b[8] === 'see', JSON.stringify(b)).toBe(seeing(fr, b, near));
+    const door = new Set(pyramidOf(W)!.door.map(key));
+    const cellOf = (b: Box) => key([Math.floor(b[0] + b[3] / 2), Math.floor(b[1] + b[4] / 2)]);
+    const leaves = e.boxes.filter((b) => door.has(cellOf(b)) && b[6] === EINGANG_COLORS.leaf[0]);
+    // die Tür steht hinter der Figur, außer die Kamera schaut im Süden von hinten über die Pyramide
+    for (const b of leaves) expect(b[8], lage).toBe(lage === 'S' ? 'see' : undefined);
+    // flache Stufen verdecken nie etwas
+    for (const b of e.boxes) if (b[2] + b[5] <= fr.h + LANDING) expect(b[8]).toBeUndefined();
+    // die Pyramide im Bild oben (Tür nach Süden, zur Kamera): die Fassade neben der Nische und die Bildstreifen ohne
+    // Durchblick (über der Nische steht die Fassade über der Figur: Die bleibt durchscheinend)
+    if (lage === 'N') {
+      const wall = e.boxes.filter((b) => b[6] === EINGANG_COLORS.facade[0] && b[2] === fr.h && b[5] > 4);
+      expect(wall).toHaveLength(2);
+      for (const b of [...wall, ...e.boxes.filter((q) => q[6] === EINGANG_COLORS.band[0])])
+        expect(b[8]).toBeUndefined();
+    }
   });
 
   it('kein Rot; Gold nur an der Tür (Rahmen) und auf der Platte', () => {
@@ -202,10 +292,16 @@ describe.each(LAGEN)('Seed %i (Sandtor im %s)', (seed, lage) => {
       for (const col of [b[6], b[7]]) {
         const [r, g, bl] = [1, 3, 5].map((i) => parseInt(col.slice(i, i + 2), 16)) as [number, number, number];
         expect(r - Math.max(g, bl) < 90, col).toBe(true);
-        if (col.toLowerCase() === ACTION_GOLD.toLowerCase())
-          expect(door.has(cell) || e.plate.has(cell), cell).toBe(true);
+        if (col.toLowerCase() === ACTION_GOLD.toLowerCase() || goldLike(col))
+          expect(door.has(cell) || e.plate.has(cell), `${cell} ${col}`).toBe(true);
       }
     }
+    // auch die Köpfe der Katzen und aller Schmuck: kein Ton wie das Aktionsgold (nur die Platte ist Gold)
+    for (const [name, v] of Object.entries(EINGANG_COLORS))
+      if (name !== 'plate')
+        for (const col of JSON.stringify(v).match(/#[0-9a-f]{6}/gi) ?? [])
+          expect(goldLike(col), `${name} ${col}`).toBe(false);
+    expect(goldLike(ACTION_GOLD)).toBe(true);
   });
 
   it('Blickplatte: die Front der Pyramide (Platte, Richtung, Feld der Tür), je Welt einmal', () => {

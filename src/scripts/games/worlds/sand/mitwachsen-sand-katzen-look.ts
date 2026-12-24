@@ -2,8 +2,10 @@
 // DOM, gleich für 2D und 3D: Statuen aus cremigem Kalkstein in Tiergestalt, freundlich (runde Gesichter, verschlafene
 // Augen, keine Waffen, nichts Gruseliges). Bastet sitzt groß und aufrecht mittig auf dem Sturz über dem Tor (Halsband
 // und Ohrring in Bernstein), Sekhmet liegt als Löwin mit kleiner Sonnenscheibe auf dem Sockel links der Treppe, Mafdet
-// sitzt schlank und gefleckt rechts davon. Leib und Sockel sind feste Quader (`statueBoxes`, mit dem Eingang in
-// mitwachsen-sand-eingang-look.ts), die Köpfe Körper je Bild (`katzenBodies`): Steht das Kind auf der goldenen Platte,
+// sitzt schlank und gefleckt rechts davon. Sockel und die Leiber von Sekhmet und Mafdet sind feste Quader (`STATUES`, mit
+// dem Eingang in mitwachsen-sand-eingang-look.ts), ihre Köpfe Körper je Bild (`katzenBodies`); Bastet ist als ganze
+// Statue ein Körper (sie sitzt auf dem Sturz in einer Reihe und ragt in 2D über die Pyramide: So scheint sie mit dem
+// Stein unter ihr durch, `RideBody.fixed`, statt allein ganz im Bild zu stehen). Steht das Kind auf der goldenen Platte,
 // drehen sie langsam die Köpfe zu ihm (Augen und Schnauze rücken zur Seite, der Blick senkt sich), wachen auf und
 // blinzeln, eins nach dem anderen, danach selten und nie im Takt (Stelle aus Fenster und Katze). Brennen alle sechs
 // Feuerschalen, glühen ihre Augen warm, und Bastet gähnt einmal je Besuch. Bei reduzierter Bewegung (und „Kamera
@@ -50,22 +52,28 @@ export type Seat = {
   rest: number;
 };
 export const SEATS: Readonly<Record<Katze, Seat>> = {
-  bastet: { r: 0, f: -1.45, z: LINTEL_TOP, s: K.bastet.scale, head: [0, -0.05, 1.22], rest: 0 },
-  sekhmet: { r: -E.socle.at, f: -1.98, z: SOCLE_TOP, s: K.sekhmet.scale, head: [0, -0.62, 0.5], rest: -0.875 },
+  // Bastet genau auf der Grenze der Reihe ihres Sturzes: 2D zeichnet sie gleich nach ihm, vor der Fassade dahinter
+  bastet: { r: 0, f: -1.5, z: LINTEL_TOP, s: K.bastet.scale, head: [0, -0.05, 1.22], rest: 0 },
+  sekhmet: { r: -E.socle.at, f: -1.98, z: SOCLE_TOP, s: K.sekhmet.scale, head: [0.4, -0.1, 0.36], rest: -0.875 },
   mafdet: { r: E.socle.at, f: -1.9, z: SOCLE_TOP, s: K.mafdet.scale, head: [0, -0.12, 1.42], rest: 0.875 },
 };
 
-/** Quader in Maßen relativ zur Katze (mal ihrer Größe), Laub-Art: vor der Figur durchscheinend */
+/**
+ * Quader in Maßen relativ zur Katze (mal ihrer Größe), Laub-Art: vor der Figur durchscheinend; `local`: relativ zu ihrem
+ * Sitz statt im Eingang (Bastet als Körper)
+ */
 const at = (
   seat: Seat,
   q: readonly [number, number, number, number, number, number],
   color: string = SIDE,
   top: string = TOP,
   fine: Fine = STEIN,
+  local = false,
 ): Local => {
   const [r, f, z, w, d, h] = q;
   const s = seat.s;
-  return [seat.r + r * s, seat.f + f * s, seat.z + z * s, w * s, d * s, h * s, color, top, fine, 'see'];
+  const [r0, f0, z0] = local ? [0, 0, 0] : [seat.r, seat.f, seat.z];
+  return [r0 + r * s, f0 + f * s, z0 + z * s, w * s, d * s, h * s, color, top, fine, 'see'];
 };
 
 /* ---------- Leiber und Sockel (fest) ---------- */
@@ -75,35 +83,46 @@ type Q = readonly [number, number, number, number, number, number];
 const mirror = (q: Q): Q => [-q[0] - q[3], q[1], q[2], q[3], q[4], q[5]];
 const pair = (q: Q): Q[] => [q, mirror(q)];
 
-/** Bastet: aufrecht sitzend, der Schwanz um die Pfoten gelegt, Halsband in Vanille mit einem Stein in Bernstein */
+/**
+ * Bastet (relativ zu ihrem Sitz, ein Körper): aufrecht sitzend, der Schwanz um die Pfoten gelegt, Halsband in Creme mit
+ * einem Stein in Bernstein
+ */
 function bastet(seat: Seat): Local[] {
+  const own = (q: Q, color: string = SIDE, top: string = TOP, fine: Fine = STEIN) =>
+    at(seat, q, color, top, fine, true);
   return [
-    at(seat, [-0.42, -0.18, 0, 0.84, 0.55, 0.4]), // Hinterbeine, rund
-    at(seat, [-0.36, -0.25, 0, 0.72, 0.62, 0.5]),
-    at(seat, [-0.46, -0.37, 0, 0.78, 0.12, 0.09], C.shade, C.shade), // Schwanz um die Pfoten
-    at(seat, [0.3, -0.4, 0, 0.12, 0.14, 0.2], C.shade, C.shade),
-    ...pair([-0.25, -0.44, 0, 0.17, 0.2, 0.11]).map((q) => at(seat, q)), // Pfoten
-    ...pair([-0.23, -0.36, 0.08, 0.14, 0.14, 0.7]).map((q) => at(seat, q)), // Vorderbeine
-    at(seat, [-0.28, -0.3, 0.45, 0.56, 0.5, 0.42]), // Brust, oben schmaler
-    at(seat, [-0.24, -0.28, 0.87, 0.48, 0.44, 0.2]),
-    at(seat, [-0.2, -0.34, 0.55, 0.4, 0.06, 0.45]),
-    at(seat, [-0.19, -0.22, 1.05, 0.38, 0.34, 0.2]), // Hals
-    at(seat, [-0.25, -0.33, 1.02, 0.5, 0.46, 0.09], C.collar, C.collar), // Halsband
-    at(seat, [-0.05, -0.37, 0.93, 0.1, 0.05, 0.12], C.amber, C.amber, GLANZ), // Stein am Halsband
+    own([-0.42, -0.18, 0, 0.84, 0.55, 0.4]), // Hinterbeine, rund
+    own([-0.36, -0.25, 0, 0.72, 0.62, 0.5]),
+    own([-0.46, -0.37, 0, 0.78, 0.12, 0.09], C.shade, C.shade), // Schwanz um die Pfoten
+    own([0.3, -0.4, 0, 0.12, 0.14, 0.2], C.shade, C.shade),
+    ...pair([-0.25, -0.44, 0, 0.17, 0.2, 0.11]).map((q) => own(q)), // Pfoten
+    ...pair([-0.23, -0.36, 0.08, 0.14, 0.14, 0.7]).map((q) => own(q)), // Vorderbeine
+    own([-0.28, -0.3, 0.45, 0.56, 0.5, 0.42]), // Brust, oben schmaler
+    own([-0.24, -0.28, 0.87, 0.48, 0.44, 0.2]),
+    own([-0.2, -0.34, 0.55, 0.4, 0.06, 0.45]),
+    own([-0.19, -0.22, 1.05, 0.38, 0.34, 0.2]), // Hals
+    own([-0.25, -0.33, 1.02, 0.5, 0.46, 0.09], C.collar, C.collar), // Halsband
+    own([-0.05, -0.37, 0.93, 0.1, 0.05, 0.12], C.amber, C.amber, GLANZ), // Stein am Halsband
   ];
 }
 
-/** Sekhmet: eine liegende Löwin, die Vorderpfoten nach vorn, die Mähne als weicher Kragen */
+/**
+ * Sekhmet: eine liegende Löwin, lang und flach der Länge nach über den Sockel (wie die liegenden Löwen alter Tempel), die
+ * Vorderpfoten lang nach vorn zur Treppe gestreckt, das Hinterteil außen, der Schwanz hinten am Leib entlang; den Kopf
+ * hebt sie über der Brust und wendet ihn dem Kind zu (der Kopf ist ein Körper, `headLocal`)
+ */
 function sekhmet(seat: Seat): Local[] {
   return [
-    at(seat, [-0.36, -0.35, 0, 0.72, 1.1, 0.44]), // Leib
-    at(seat, [-0.4, 0.3, 0, 0.8, 0.55, 0.55]), // Hinterteil
-    at(seat, [0.36, 0.2, 0, 0.1, 0.62, 0.08], C.shade, C.shade), // Schwanz
-    at(seat, [0.34, 0.78, 0, 0.14, 0.14, 0.12], C.shade, C.shade),
-    ...pair([-0.3, -0.8, 0, 0.18, 0.5, 0.13]).map((q) => at(seat, q)), // Vorderbeine
-    ...pair([-0.31, -0.85, 0, 0.2, 0.14, 0.11]).map((q) => at(seat, q)), // Pfoten
-    at(seat, [-0.3, -0.55, 0, 0.6, 0.45, 0.6]), // Brust
-    at(seat, [-0.38, -0.52, 0.3, 0.76, 0.34, 0.58], C.mane, C.mane), // Mähne
+    at(seat, [-0.72, -0.26, 0, 1.0, 0.52, 0.34]), // Leib, lang und flach
+    at(seat, [-0.66, -0.2, 0.34, 0.86, 0.4, 0.06]), // Rücken, eingerückt (rund)
+    at(seat, [-0.78, -0.3, 0, 0.44, 0.6, 0.42]), // Hinterteil außen
+    at(seat, [-0.74, -0.25, 0.42, 0.36, 0.5, 0.05]),
+    at(seat, [-0.64, -0.4, 0, 0.3, 0.12, 0.1]), // Hinterpfote vorn am Hinterteil
+    at(seat, [-0.7, 0.26, 0, 0.6, 0.08, 0.06], C.shade, C.shade), // Schwanz hinten am Leib entlang
+    at(seat, [-0.16, 0.25, 0, 0.1, 0.1, 0.09], C.mane, C.mane), // Quaste
+    at(seat, [0.16, -0.28, 0, 0.38, 0.56, 0.46]), // Brust unter dem Kopf
+    ...[-0.3, 0.12].map((f) => at(seat, [0.42, f, 0, 0.34, 0.15, 0.11])), // Vorderbeine lang nach vorn
+    ...[-0.31, 0.11].map((f) => at(seat, [0.74, f, 0, 0.06, 0.17, 0.1], TOP, TOP)), // Pfoten
   ];
 }
 
@@ -149,11 +168,10 @@ function socle(r: number): Local[] {
   ];
 }
 
-/** Die drei Statuen samt Sockeln als feste Quader in den Maßen des Eingangs (ohne die Köpfe) */
+/** Sockel und die Leiber von Sekhmet und Mafdet als feste Quader in den Maßen des Eingangs (Bastet ist ein Körper) */
 export const STATUES: readonly Local[] = [
   ...socle(-E.socle.at),
   ...socle(E.socle.at),
-  ...bastet(SEATS.bastet),
   ...sekhmet(SEATS.sekhmet),
   ...mafdet(SEATS.mafdet),
 ];
@@ -163,24 +181,39 @@ export const STATUES: readonly Local[] = [
 /** Wie ein Kopf gerade aussieht: Blick quer (−1 … 1), Blick gesenkt (0 … 1), Augen, Gähnen (0 … 2: zu, halb, weit) */
 export type Pose = { look: number; down: number; eyes: 'schlaf' | 'offen' | 'zu' | 'glut'; yawn: number };
 
-/** Kopfteile relativ zum Anker des Kopfs, in Maßen des Eingangs (mal Größe) */
+/**
+ * Kopfteile relativ zum Anker des Kopfs, in Maßen des Eingangs (mal Größe): rund aus Lagen, die oben, unten und vorn
+ * eingerückt sind, mit breiten Backen; spitze Ohren (Bastet, Mafdet) aus schmaler werdenden Stufen, wie ein Dreieck; die
+ * Löwin mit runden Ohren und der Mähne als Kranz um das Gesicht
+ */
 function headLocal(k: Katze, p: Pose): Q[] {
   const lr = p.look * 0.07; // Augen und Schnauze rücken zur Seite, der Kopf ein wenig mit
   const dz = -p.down * 0.025;
   const shift = (q: Q, m = 1): Q => [q[0] + lr * m, q[1], q[2] + dz * m, q[3], q[4], q[5]];
   const slim = k === 'mafdet' ? SLIM : 1;
   const sk = (q: Q): Q => [q[0] * slim, q[1], q[2] * slim, q[3] * slim, q[4], q[5] * slim];
-  const out: Q[] = [
-    shift(sk([-0.27, -0.24, 0, 0.54, 0.42, 0.42]), 0.4), // Kopf
-    shift(sk([-0.31, -0.2, 0.04, 0.62, 0.3, 0.22]), 0.4), // Backen
+  const head: Q[] = [
+    [-0.25, -0.2, 0.05, 0.5, 0.36, 0.3], // Kopf
+    [-0.21, -0.17, 0.35, 0.42, 0.3, 0.05], // Scheitel, eingerückt
+    [-0.15, -0.13, 0.4, 0.3, 0.22, 0.03],
+    [-0.3, -0.18, 0.06, 0.6, 0.3, 0.16], // breite Backen
+    [-0.25, -0.16, 0, 0.5, 0.28, 0.06], // Kinn, eingerückt
+    [-0.21, -0.235, 0.08, 0.42, 0.035, 0.25], // das Gesicht vorn, eingerückt: rund nach vorn
   ];
-  // Ohren: Bastet und Mafdet spitz in drei Stufen, die Löwin rund
-  if (k === 'sekhmet') out.push(...pair([-0.25, -0.02, 0.38, 0.12, 0.08, 0.09]));
+  const out = head.map((q) => shift(sk(q), 0.4));
+  if (k === 'sekhmet')
+    out.push(
+      ...pair([-0.27, -0.04, 0.42, 0.12, 0.08, 0.07]), // runde Ohren
+      ...pair([-0.26, -0.035, 0.49, 0.1, 0.07, 0.03]),
+    );
   else
     out.push(
-      ...pair(sk([-0.28, -0.07, 0.4, 0.2, 0.12, 0.08])),
-      ...pair(sk([-0.26, -0.065, 0.48, 0.14, 0.1, 0.08])),
-      ...pair(sk([-0.24, -0.06, 0.56, 0.07, 0.08, 0.07])),
+      ...[
+        [-0.25, -0.06, 0.38, 0.18, 0.09, 0.08], // spitze Ohren: außen gerade, innen schräg, oben schmal
+        [-0.245, -0.055, 0.46, 0.13, 0.08, 0.08],
+        [-0.24, -0.05, 0.54, 0.08, 0.07, 0.07],
+        [-0.235, -0.045, 0.61, 0.04, 0.05, 0.05],
+      ].flatMap((q) => pair(sk(q as unknown as Q))),
     );
   return out;
 }
@@ -188,7 +221,7 @@ function headLocal(k: Katze, p: Pose): Q[] {
 /** Mafdet ist zierlicher: ihr Kopf so viel kleiner als der von Bastet */
 const SLIM = 0.92;
 
-/** Gesicht: Schnauze, Nase, Augen und Mund in ihren Farben (mit Blick und Gähnen) */
+/** Gesicht: Schnauze aus zwei runden Backen, Nase, Augen und Mund in ihren Farben (mit Blick und Gähnen) */
 function faceParts(k: Katze, p: Pose): [Q, string, Fine?][] {
   const lr = p.look * 0.07;
   const dz = -p.down * 0.025;
@@ -197,54 +230,67 @@ function faceParts(k: Katze, p: Pose): [Q, string, Fine?][] {
   const ez = 0.2 * slim;
   const open = p.yawn > 0 ? 0.05 + 0.05 * p.yawn : 0;
   const out: [Q, string, Fine?][] = [
-    [sh([-0.11 * slim, -0.3, 0.06 + open, 0.22 * slim, 0.08, 0.14]), TOP], // Schnauze
-    [sh([-0.04, -0.32, 0.15 + open, 0.08, 0.02, 0.05]), C.spot], // Nase
+    ...pair([-0.115 * slim, -0.3, 0.06 + open, 0.115 * slim, 0.08, 0.11]).map((q): [Q, string] => [sh(q), TOP]), // Schnauze
+    [sh([-0.06, -0.27, 0.02, 0.12, 0.05, 0.05]), TOP], // Kinn
+    [sh([-0.045, -0.315, 0.155 + open, 0.09, 0.02, 0.035]), C.spot], // Nase, unten schmaler
+    [sh([-0.02, -0.315, 0.13 + open, 0.04, 0.02, 0.03]), C.spot],
   ];
   if (open) out.push([sh([-0.07, -0.29, 0.04, 0.14, 0.03, open + 0.02]), C.mouth]); // der Mund beim Gähnen
   for (const side of [-1, 1]) {
-    const x = side < 0 ? -0.22 * slim : 0.08 * slim;
+    const x = side < 0 ? -0.2 * slim : 0.06 * slim;
     const w = 0.14 * slim;
-    if (p.eyes === 'zu' || p.yawn === 2) out.push([sh([x, -0.245, ez + 0.04, w, 0.015, 0.025]), C.dark]);
+    if (p.eyes === 'zu' || p.yawn === 2) out.push([sh([x, -0.25, ez + 0.04, w, 0.015, 0.025]), C.dark]);
     else if (p.eyes === 'schlaf') {
-      out.push([sh([x, -0.245, ez + 0.01, w, 0.015, 0.04]), C.eye]); // ein schmaler Schlitz
-      out.push([sh([x - 0.01, -0.25, ez + 0.05, w + 0.02, 0.015, 0.025]), C.dark]); // das Lid darüber
+      out.push([sh([x, -0.25, ez + 0.01, w, 0.015, 0.04]), C.eye]); // ein schmaler Schlitz
+      out.push([sh([x - 0.01, -0.255, ez + 0.05, w + 0.02, 0.015, 0.025]), C.dark]); // das Lid darüber
     } else {
       const glow = p.eyes === 'glut';
-      out.push([sh([x, -0.245, ez - 0.01, w, 0.015, 0.11]), glow ? C.glow : C.eye, glow ? GLANZ : undefined]);
-      out.push([sh([x + w / 2 - 0.016, -0.252, ez - 0.002, 0.032, 0.01, 0.094]), C.dark]); // Pupille als Schlitz
+      out.push([sh([x, -0.25, ez - 0.01, w, 0.015, 0.11]), glow ? C.glow : C.eye, glow ? GLANZ : undefined]);
+      out.push([sh([x + w / 2 - 0.016, -0.257, ez - 0.002, 0.032, 0.01, 0.094]), C.dark]); // Pupille als Schlitz
     }
   }
   // das Innere der spitzen Ohren, ein wenig dunkler
   if (k !== 'sekhmet')
-    for (const x of [-0.25, 0.14]) out.push([[x * slim, -0.075, 0.42 * slim, 0.11 * slim, 0.01, 0.12 * slim], C.shade]);
+    for (const q of pair([-0.225 * slim, -0.07, 0.4 * slim, 0.1 * slim, 0.01, 0.17 * slim])) out.push([q, C.shade]);
   // Mafdet: die dunklen Tränenlinien der Gepardenkatze von den Augen zur Schnauze
-  if (k === 'mafdet') for (const x of [-0.13, 0.11]) out.push([sh([x, -0.252, 0.06, 0.02, 0.01, 0.12]), C.dark]);
+  if (k === 'mafdet') for (const x of [-0.145, 0.125]) out.push([sh([x, -0.255, 0.07, 0.02, 0.01, 0.12]), C.dark]);
   return out;
 }
 
-/** Schmuck am Kopf: Bastets Ohrring in Bernstein, Sekhmets kleine Sonnenscheibe */
+/**
+ * Schmuck am Kopf: Bastets Ohrring in Bernstein; Sekhmets Mähne in warmem Ocker als runder Kranz um das Gesicht (aus
+ * Lagen, oben und unten eingerückt) und ihre kleine Sonnenscheibe
+ */
 function jewels(k: Katze): [Q, string, Fine?][] {
   if (k === 'bastet')
     return [
       [[-0.32, -0.02, 0.3, 0.05, 0.08, 0.14], C.amber, GLANZ],
       [[-0.325, -0.01, 0.2, 0.06, 0.06, 0.08], C.amber, GLANZ],
     ];
+  // Sekhmets Sonnenscheibe hinter den Ohren: rund aus drei Lagen, innen heller
   if (k === 'sekhmet')
     return [
-      [[-0.15, 0.02, 0.42, 0.3, 0.06, 0.24], C.sun[0]],
-      [[-0.11, 0.02, 0.38, 0.22, 0.06, 0.32], C.sun[1]],
+      [[-0.39, -0.07, 0.04, 0.78, 0.16, 0.36], C.mane], // die Mähne, Mitte
+      [[-0.32, -0.07, 0.4, 0.64, 0.15, 0.08], C.mane],
+      [[-0.22, -0.06, 0.48, 0.44, 0.13, 0.05], C.mane],
+      [[-0.32, -0.08, -0.04, 0.64, 0.16, 0.08], C.mane],
+      [[-0.2, -0.1, -0.1, 0.4, 0.17, 0.06], C.mane], // die Halskrause
+      [[-0.15, 0.1, 0.54, 0.3, 0.04, 0.16], C.sun[0]],
+      [[-0.11, 0.1, 0.49, 0.22, 0.04, 0.26], C.sun[0]],
+      [[-0.06, 0.1, 0.47, 0.12, 0.04, 0.3], C.sun[0]],
+      [[-0.07, 0.09, 0.56, 0.14, 0.01, 0.12], C.sun[1]],
     ];
   return [];
 }
 
-/** Alle Teile eines Kopfs als Teile eines Körpers in dieser Welt */
-export function headParts(fr: Frame, k: Katze, p: Pose): Part[] {
+/** Alle Teile eines Kopfs als Teile eines Körpers in dieser Welt, um `off` (Maße des Eingangs) vom Anker versetzt */
+export function headParts(fr: Frame, k: Katze, p: Pose, off: readonly [number, number, number] = [0, 0, 0]): Part[] {
   const seat = SEATS[k];
   const s = seat.s;
   const sc = (q: Q, color: string, top: string, fine: Fine = STEIN): Local => [
-    q[0] * s,
-    q[1] * s,
-    q[2] * s,
+    off[0] + q[0] * s,
+    off[1] + q[1] * s,
+    off[2] + q[2] * s,
     q[3] * s,
     q[4] * s,
     q[5] * s,
@@ -319,16 +365,31 @@ export function poseOf(
   return { look, down, eyes: shut ? 'zu' : lit ? 'glut' : 'offen', yawn };
 }
 
-/** Anker des Kopfs der Katze `k` in Feldern der Karte (Mitte) und Höhe */
-function headAt(fr: Frame, k: Katze): [number, number, number] {
+/** Anker des Körpers der Katze `k` in Maßen des Eingangs: Bastet an ihrem Sitz (ganze Statue), die anderen am Kopf */
+export function katzeAnchor(k: Katze): [number, number, number] {
   const seat = SEATS[k];
+  if (k === 'bastet') return [seat.r, seat.f, seat.z];
   const [hr, hf, hz] = seat.head;
-  const [x, y] = toMap(fr, seat.r + hr * seat.s, seat.f + hf * seat.s);
-  return [x, y, fr.h + seat.z + hz * seat.s];
+  return [seat.r + hr * seat.s, seat.f + hf * seat.s, seat.z + hz * seat.s];
+}
+
+/** Teile des Körpers der Katze `k` relativ zu seinem Anker: Bastet als ganze Statue samt Kopf, die anderen der Kopf */
+export function katzeParts(fr: Frame, k: Katze, p: Pose): Part[] {
+  if (k !== 'bastet') return headParts(fr, k, p);
+  const seat = SEATS.bastet;
+  const [hr, hf, hz] = seat.head;
+  return [...bastet(seat).map((q) => partOf(fr, q)), ...headParts(fr, k, p, [hr * seat.s, hf * seat.s, hz * seat.s])];
+}
+
+/** Anker des Körpers der Katze `k` in Feldern der Karte (Mitte) und Höhe */
+function headAt(fr: Frame, k: Katze): [number, number, number] {
+  const [r, f, z] = katzeAnchor(k);
+  const [x, y] = toMap(fr, r, f);
+  return [x, y, fr.h + z];
 }
 
 /**
- * Felder, nach denen 3D fragt, ob die Köpfe zu sehen sind (erkundet, wie jeder Körper: gerundete Ecke): Sie kommen mit
+ * Felder, nach denen 3D fragt, ob die Köpfe (Bastet: die Statue) zu sehen sind (erkundet, wie jeder Körper: gerundete Ecke): Sie kommen mit
  * der Pyramide aus dem Nebel (`pyramidLandmarks`)
  */
 export function headCells(world: World): [number, number][] {
@@ -336,7 +397,7 @@ export function headCells(world: World): [number, number][] {
   return fr ? KATZE_IDS.map((k) => headAt(fr, k)).map(([x, y]) => [Math.round(x - 0.5), Math.round(y - 0.5)]) : [];
 }
 
-/** Die drei Köpfe je Bild (gleich in 2D und 3D) */
+/** Die drei Köpfe je Bild, Bastet als ganze Statue (gleich in 2D und 3D) */
 export function katzenBodies(state: State, world: World, at: RideAt, plate: ReadonlySet<string>): RideBody[] {
   const fr = frameOf(world);
   if (!fr || !plate.size) return [];
@@ -354,7 +415,7 @@ export function katzenBodies(state: State, world: World, at: RideAt, plate: Read
       y: y - 0.5,
       z,
       dir: 'n',
-      parts: headParts(fr, k, p),
+      parts: katzeParts(fr, k, p),
       foot: 0,
       fixed: true, // der Kopf einer Statue macht ihren Leib und den Sturz nicht durchsichtig
     };

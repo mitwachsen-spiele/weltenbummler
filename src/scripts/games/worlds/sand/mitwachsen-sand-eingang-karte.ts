@@ -22,7 +22,7 @@ import type { State } from '../../mitwachsen-state';
 import type { Box, FrontCard } from '../../mitwachsen-view';
 import { FRONT_FRAME, boxOf, byRows, toMap, type Local } from './mitwachsen-sand-eingang-rahmen';
 import { LANDING, PYRAMID_FRONT, lay } from './mitwachsen-sand-eingang-look';
-import { KATZE_IDS, SEATS, headParts } from './mitwachsen-sand-katzen-look';
+import { KATZE_IDS, katzeAnchor, katzeParts } from './mitwachsen-sand-katzen-look';
 import { doorStage, litOf, stormGone } from './mitwachsen-sand-fackeln';
 import { doorParts } from './mitwachsen-sand-pyramide-look';
 
@@ -114,11 +114,10 @@ export function drawEingang(
   const [dx, dy] = toMap(fr, 0, 0);
   drawModel(ctx, Pj, doorParts([0, 1], awake, 1), dx, dy, LANDING + 0.42, 'n');
   for (const k of KATZE_IDS) {
-    const seat = SEATS[k];
-    const [hr, hf, hz] = seat.head;
-    const [x, y] = toMap(fr, seat.r + hr * seat.s, seat.f + hf * seat.s);
+    const [r, f, z] = katzeAnchor(k);
+    const [x, y] = toMap(fr, r, f);
     const pose = { look: 0, down: 0.5, eyes: glow ? 'glut' : 'offen', yawn: 0 } as const;
-    drawModel(ctx, Pj, headParts(fr, k, pose), x, y, seat.z + hz * seat.s, 'n');
+    drawModel(ctx, Pj, katzeParts(fr, k, pose), x, y, z, 'n'); // Bastet als ganze Statue, die anderen der Kopf
   }
   paintWith(ctx, null);
 }
