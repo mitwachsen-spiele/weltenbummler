@@ -117,6 +117,11 @@ describe('Prüfungen der Pläne (P4)', () => {
     expect(narrowSpots(STUB, walk)).toEqual([]);
     const thin: InsideFloor = { id: 'd', at: [0, 0], rows: ['#####', '#...#', '#...#', '###.#', '#####'] };
     expect(narrowSpots(thin, walk)).toEqual([[3, 1]]);
+    // ein festes Bett in einem Gang von 2 Feldern lässt daneben nur 1 Feld frei: Die Prüfung der Pläne sieht das,
+    // wenn ihr `walk` das Bett nicht betreten lässt (in der gebauten Welt ist es fest)
+    const bed: InsideFloor = { id: 'b', at: [0, 0], rows: ['######', '#....#', '#.B..#', '######'] };
+    expect(narrowSpots(bed, walk)).toEqual([]);
+    expect(narrowSpots(bed, (ch) => ch !== '#' && ch !== BED)).not.toEqual([]);
   });
 
   it('Schritte: Breitensuche von den Zielen, nicht erreichbare Felder fehlen', () => {

@@ -61,9 +61,9 @@ export const PYRAMIDE_STAIRS: readonly InsideStair[] = [
 export const PLAN_LIMITS = { deadEnd: 4, wayBack: 40, level: 2 } as const;
 
 /**
- * Die Eingangshalle (P3b; P4 lässt sie, wie sie ist, sie besteht die Tests der Etagen): 24 × 24, Gänge mindestens 2 breit,
- * unten in der Mitte die Tür, oben die Treppe in den Irrgarten, vier Säulen. Gleich rechts neben der Tür die Bettkammer
- * (8 breit): Der Gang hinter der Tür führt geradeaus in die Halle und rechts unten offen in die Kammer, das Bett steht
+ * Die Eingangshalle (P3b; P4 rückt die Wand der Bettkammer um 1 nach links, damit neben dem festen Bett 2 Felder frei
+ * bleiben): 24 × 24, Gänge mindestens 2 breit, unten in der Mitte die Tür, oben die Treppe in den Irrgarten, vier
+ * Säulen. Gleich rechts neben der Tür die Bettkammer (9 breit): Der Gang hinter der Tür führt geradeaus in die Halle und rechts unten offen in die Kammer, das Bett steht
  * vorn an ihrem Eingang (Plan: „gleich neben der Tür“, aufwachen und ein paar Schritte hinaus). Ringsum ist Boden, so
  * wacht die Figur in jeder Lage der Wüste (gedreht wie ihr Gang) auf freiem Feld auf
  */
@@ -85,12 +85,12 @@ export const HALLE: InsideFloor = {
     '#....##..........##....#',
     '#......................#',
     '#......................#',
-    '#.............##########',
-    '#.............#........#',
-    '#.............#........#',
-    '#.............#........#',
-    '#.............#........#',
-    '#.............#.B......#',
+    '#............###########',
+    '#............#.........#',
+    '#............#.........#',
+    '#............#.........#',
+    '#............#.........#',
+    '#............#..B......#',
     '#......................#',
     '###########............#',
     '###########TT###########',

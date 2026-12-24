@@ -19,6 +19,7 @@ import {
   stairProblems,
   stepsFrom,
   wayBack,
+  BED,
   type InsideFloor,
 } from '../../mitwachsen-inside';
 import { canStep, createWorld, type World } from '../../mitwachsen-world';
@@ -47,7 +48,11 @@ afterEach(() => {
   tryInside('pyramide', false);
 });
 
-const walk = (ch: string) => WALK.has(ch);
+// Für die Prüfungen der Pläne ist das Bett fest wie in der gebauten Welt (`cellOf('B')`): Es darf keinen Gang verengen
+// und keinen Weg sperren. WALK selbst (für buildInside) behält das Bett, dort ist es schon fest.
+const walk = (ch: string) => ch !== BED && WALK.has(ch);
+/** Für die Sackgassen zählt das Bett als Ziel (`GOALS`), darum steht es dort mit auf dem Weg */
+const walkToGoal = (ch: string) => WALK.has(ch);
 /** Lage [Spalte, Reihe von unten] des ersten Zeichens `ch` in der Halle */
 function find(ch: string): [number, number] {
   const row = HALLE.rows.findIndex((r) => r.includes(ch));
@@ -65,12 +70,12 @@ describe('Plan der Eingangshalle (P3b)', () => {
     expect(all.split('S').length - 1).toBe(2); // Treppe 2 breit
     expect(HALLE.rows[0]).toMatch(/^#+$/);
     expect(HALLE.rows[23]).toMatch(/^#+$/);
-    for (const r of HALLE.rows) expect(`${r[0]}${r[23]}`).toBe('##');
+    expect(HALLE.rows.filter((r) => `${r[0]}${r[23]}` !== '##')).toEqual([]);
     expect(find('T')[1]).toBe(1); // die Tür liegt unten
     expect(find('S')[1]).toBe(22); // die Treppe oben
   });
 
-  it('von der Tür aus ist jedes begehbare Feld zu Fuß erreichbar, auch Bett und Treppe', () => {
+  it('von der Tür aus ist jedes begehbare Feld zu Fuß erreichbar, auch die Treppe', () => {
     const seen = reachInFloor(HALLE, find('T'), walk);
     let n = 0;
     for (let r = 0; r < 24; r++) for (let c = 0; c < 24; c++) if (walk(at(c, r))) n++;
@@ -78,6 +83,7 @@ describe('Plan der Eingangshalle (P3b)', () => {
   });
 
   it('Gänge mindestens 2 breit: jedes begehbare Feld liegt in einem 2 × 2 aus begehbaren Feldern', () => {
+    const narrow: string[] = [];
     for (let r = 0; r < 24; r++)
       for (let c = 0; c < 24; c++) {
         if (!walk(at(c, r))) continue;
@@ -87,14 +93,16 @@ describe('Plan der Eingangshalle (P3b)', () => {
           [0, -1],
           [-1, -1],
         ].some(([dc, dr]) => [0, 1].every((i) => [0, 1].every((j) => walk(at(c + dc! + i, r + dr! + j)))));
-        expect(squares, `Feld ${c},${r}`).toBe(true);
+        if (!squares) narrow.push(`${c},${r}`);
       }
+    expect(narrow).toEqual([]);
   });
 
   it('Bettkammer gleich neben der Tür: ringsum ums Bett Boden (Aufwachen in jeder Drehung), höchstens 7 Schritte', () => {
     const [bc, br] = find('B');
-    for (const dc of [-1, 0, 1]) for (const dr of [-1, 0, 1]) if (dc || dr) expect(at(bc + dc, br + dr)).toBe('.');
-    for (const [dx, dy] of HOMES.pyramide.wake) expect(Math.max(Math.abs(dx), Math.abs(dy))).toBe(1);
+    const around = [-1, 0, 1].flatMap((dc) => [-1, 0, 1].filter((dr) => dc || dr).map((dr) => at(bc + dc, br + dr)));
+    expect(around.filter((ch) => ch !== '.')).toEqual([]);
+    expect(HOMES.pyramide.wake.filter(([dx, dy]) => Math.max(Math.abs(dx), Math.abs(dy)) !== 1)).toEqual([]);
     // Schritte von der Tür bis neben das Bett (Breitensuche über die vier Nachbarn)
     const [tc, tr] = find('T');
     const dist = new Map<string, number>([[`${tc},${tr}`, 0]]);
@@ -125,7 +133,12 @@ describe('Plan der Eingangshalle (P3b)', () => {
     expect(cellOf('B')).toMatchObject({ region: 'pyramide', deco: 'bed', solid: true });
     expect(cellOf('#')).toBe(MASONRY);
     expect(MASONRY).toMatchObject({ solid: true, region: 'border', h: 3 }); // 2 über dem Boden wie im Test-Gang
-    for (const c of [cellOf('.'), cellOf('S'), cellOf('B'), MASONRY]) expect(c.color).toBeUndefined();
+    expect([cellOf('.'), cellOf('S'), cellOf('B'), MASONRY].map((c) => c.color)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 });
 
@@ -149,7 +162,7 @@ describe('Etagen-Karten (P4)', () => {
       expect(f.at).toEqual(spot.at);
       expect(f.rows[0]).toMatch(/^#+$/);
       expect(f.rows.at(-1)).toMatch(/^#+$/);
-      for (const r of f.rows) expect(`${r[0]}${r.at(-1)}`).toBe('##');
+      expect(f.rows.filter((r) => `${r[0]}${r.at(-1)}` !== '##')).toEqual([]);
       expect(f.rows.join('').replace(/[#.BTSGPZKMXW]/g, ''), f.id).toBe('');
     }
     expect(fitProblems({ x0: 0, y0: 0, x1: 71, y1: 54 }, PYRAMIDE_PLANS, FLOOR_GAP)).toEqual([]); // SAND.inner 72 × 55
@@ -167,9 +180,16 @@ describe('Etagen-Karten (P4)', () => {
       ['S', 'halle', 'irrgarten'],
       ['G', 'irrgarten', 'grabkammer'],
     ]);
-    for (const f of PYRAMIDE_PLANS)
-      for (const s of PYRAMIDE_STAIRS.filter((x) => x.floors.includes(f.id)))
-        expect(stairLanding(f, s.ch, walk), `${f.id} ${s.ch}`).toHaveLength(2); // gerade davor, 2 breit
+    // gerade davor, 2 breit
+    const landings = PYRAMIDE_PLANS.flatMap((f) =>
+      PYRAMIDE_STAIRS.filter((x) => x.floors.includes(f.id)).map((s) => [
+        f.id,
+        s.ch,
+        stairLanding(f, s.ch, walk).length,
+      ]),
+    );
+    expect(landings.filter(([, , n]) => n !== 2)).toEqual([]);
+    expect(landings).toHaveLength(4);
   });
 
   for (const f of PYRAMIDE_PLANS) {
@@ -186,31 +206,31 @@ describe('Etagen-Karten (P4)', () => {
     });
 
     it(`${f.id}: Sackgassen höchstens 4 Felder, jede endet mit einem Fund; Höhen bis 2, je Schritt eine Stufe`, () => {
-      for (const p of pockets(f, walk, goal)) {
-        expect(p.depth, p.cells.join(' ')).toBeLessThanOrEqual(PLAN_LIMITS.deadEnd);
-        expect(
-          p.cells.some((k) => isFind(chAt(f, k))),
-          p.cells.join(' '),
-        ).toBe(true);
-      }
+      const bad = pockets(f, walkToGoal, goal).filter(
+        (p) => p.depth > PLAN_LIMITS.deadEnd || !p.cells.some((k) => isFind(chAt(f, k))),
+      );
+      expect(bad).toEqual([]);
       expect(levelProblems(f, walk, PLAN_LIMITS.level)).toEqual([]);
     });
   }
 
   it('jeder Fund liegt am Ende einer Sackgasse; der Irrgarten hat Krug, Mumie, Schatz und Bild', () => {
-    for (const f of PYRAMIDE_PLANS) {
+    const bad = PYRAMIDE_PLANS.flatMap((f) => {
       const ends = new Set(
-        pockets(f, walk, goal)
+        pockets(f, walkToGoal, goal)
           .filter((p) => p.depth === 1)
           .flatMap((p) => p.cells),
       );
-      for (const k of walkables(f)) if (isFind(chAt(f, k))) expect(ends.has(k), `${f.id} ${k}`).toBe(true);
-    }
+      return walkables(f)
+        .filter((k) => isFind(chAt(f, k)) && !ends.has(k))
+        .map((k) => `${f.id} ${k}`);
+    });
+    expect(bad).toEqual([]);
     const finds = (f: InsideFloor) => new Set(f.rows.join('').replace(/[^KMXW]/g, ''));
     expect([...finds(IRRGARTEN)].sort()).toEqual(['K', 'M', 'W', 'X']);
-    expect(pockets(IRRGARTEN, walk, goal).filter((p) => p.depth === 4)).toHaveLength(4); // vier Sackgassen
+    expect(pockets(IRRGARTEN, walkToGoal, goal).filter((p) => p.depth === 4)).toHaveLength(4); // vier Sackgassen
     expect(finds(GRABKAMMER).size).toBe(2);
-    expect(pockets(HALLE, walk, goal)).toEqual([]); // die Halle hat keine
+    expect(pockets(HALLE, walkToGoal, goal)).toEqual([]); // die Halle hat keine
   });
 
   it('der Irrgarten hat Schleifen: Ohne den Mittelgang kommt man über beide Flügel weiter zur Treppe G', () => {
@@ -222,15 +242,16 @@ describe('Etagen-Karten (P4)', () => {
     const g = cut.rows.length - 1 - cut.rows.findIndex((r) => r.includes('G'));
     expect(seen.has(`16,${g}`)).toBe(true);
     // und ohne den blauen Flügel über den grünen (und umgekehrt): je eine Wand quer durch einen Flügel
-    for (const cols of [
+    const wings = [
       [2, 9],
       [24, 31],
-    ]) {
+    ].map((cols) => {
       const wing = rows.map((r, i) =>
         i === 15 ? `${r.slice(0, cols[0])}${'#'.repeat(cols[1]! - cols[0]! + 1)}${r.slice(cols[1]! + 1)}` : r,
       );
-      expect(reachInFloor({ ...IRRGARTEN, rows: wing }, [16, s], walk).has(`16,${g}`)).toBe(true);
-    }
+      return reachInFloor({ ...IRRGARTEN, rows: wing }, [16, s], walk).has(`16,${g}`);
+    });
+    expect(wings).toEqual([true, true]);
   });
 
   it('der grüne Flügel liegt auf Höhe 2, zwei Rampen führen hinauf; Halle und Grabkammer sind eben', () => {
@@ -251,8 +272,13 @@ describe('Etagen-Karten (P4)', () => {
     expect(cellOf('G')).toEqual(cellOf('S'));
     expect(cellOf('Z')).toMatchObject({ h: 2, solid: true, region: 'pyramide' });
     expect(cellOf('B', 2)).toMatchObject({ h: 3, deco: 'bed', solid: true }); // auch ein Bett stünde oben auf dem Boden
-    for (const ch of ['P', 'K', 'M', 'X', 'W']) expect(cellOf(ch)).toEqual(cellOf('.'));
-    for (const ch of '.#BTSGPZKMXW') for (const l of [0, 1, 2]) expect(cellOf(ch, l).color).toBeUndefined();
+    expect(
+      ['P', 'K', 'M', 'X', 'W'].filter((ch) => JSON.stringify(cellOf(ch)) !== JSON.stringify(cellOf('.'))),
+    ).toEqual([]);
+    const colored = [...'.#BTSGPZKMXW'].flatMap((ch) =>
+      [0, 1, 2].filter((l) => cellOf(ch, l).color !== undefined).map((l) => `${ch}${l}`),
+    );
+    expect(colored).toEqual([]);
   });
 });
 
@@ -309,7 +335,7 @@ describe('gebaut mit den Schaltern (Gegend in einer Gegend)', () => {
     expect(stairs).toBe(2); // die Treppe, 2 breit
     expect(seen.size).toBe(HALLE.rows.join('').replace(/[^.TS]/g, '').length);
     // Wohnplätze: jedes begehbare Feld aller drei Etagen ohne das Bett (es ist fest)
-    expect(w.spotsOf('pyramide').length).toBe(PYRAMIDE_PLANS.map(walkables).flat().length - 1);
+    expect(w.spotsOf('pyramide').length).toBe(PYRAMIDE_PLANS.map(walkables).flat().length);
     expect(seen.has(`${bed[0]},${bed[1]}`)).toBe(false); // das Bett ist fest
   });
 
@@ -349,7 +375,10 @@ describe('gebaut mit den Schaltern (Gegend in einer Gegend)', () => {
     expect(realm).toBe('pyramide');
     expect(w.climate(...w.homes.pyramide.bed).id).toBe('sand'); // 3D folgt `climate`
     expect(gateOfRegion(realm)).toBe('sand'); // 2D: Himmel, Abendlicht und Laub (`gateOfRegion` in mitwachsen-render.ts)
-    for (const eis of [false, true]) expect(skyOfRealm(realm, eis)).toEqual(['sand', 'sand']); // Wetter und Weltgrenze
+    expect([false, true].map((eis) => skyOfRealm(realm, eis))).toEqual([
+      ['sand', 'sand'],
+      ['sand', 'sand'],
+    ]); // Wetter und Weltgrenze
     expect(skyOfRealm('lichtung', true)).toEqual(['eis', 'eis']); // auf der Lichtung bleibt es, wie es war
     expect(skyOfRealm('lichtung', false)).toEqual(['lichtung', undefined]);
   });

@@ -230,8 +230,8 @@ export const RULES: Rule[] = [
     // mit allen drei Etagen-Karten (das Neutrale aus mitwachsen-inside.ts liegt mit im Paket, ohne die Prüfungen der Pläne), nur mit `PYRAMIDE_LIVE`
     // oder `?entwickler=sand&innen=1`; kein Bedarf holt es. Der 3D-Teil `welt-pyramide-3d` kommt mit der eigenen Ansicht (P6)
     parts: [{ chunks: /\/welt-pyramide\.[\w-]+\.js$/ }],
-    // Gemessen 5,8 KB (5 938 Bytes, 24.12.2026, #234 P4: die drei Etagen-Karten als Text-Pläne mit Höhen), über der Grenze
-    // 2,8 KB, darum gemessen + 10 % (Plan: mit allen Etagen, Wesen und Ansicht zusammen 60 bis 100 KB)
+    // Gemessen 5,8 KB (5 938 Bytes, 24.12.2026, #234 P4), Grenze nach gemessen + 10 % (Plan: mit allen Etagen, Wesen
+    // und Ansicht zusammen 60 bis 100 KB)
     budget: 6.4 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
