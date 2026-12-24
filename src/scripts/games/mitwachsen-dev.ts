@@ -55,8 +55,8 @@
 // Wald-Welt getroffen (die Pakete von Eis-Welt, Grotte, Wolken-, Lava- und Wald-Welt und die Fahr-Engine kommen mit); die
 // Figur wacht im Bett aus `&bett=` auf (`lichtung`, `eis`, `hoehle`, `lava`, `wolken`, `wald`, sonst die Lichtung),
 // daneben liegt am Morgen der Sandhügel mit dem Segler (am Wolkenbett am Fuß der Treppe, Glitzi fliegt hin); mit
-// `&abend=1` kamen sie schlafend. Mit `&probe=sturm` zeichnet ihr Paket
-// die Bildraten-Probe der Sturmglocke vor der Figur (worlds/sand/mitwachsen-sand-probe.ts).
+// `&abend=1` kamen sie schlafend. (Die Bildraten-Probe der Sturmglocke, `&probe=sturm`, gibt es seit #217 Aufgabe 11
+// nicht mehr: Die echte Glocke steht um die Pyramide.)
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Kristallgrotte“, Entwickler-Schalter, und „Tok und die Bahn“)
 
 import { REGIONS, animalId, type GateId, type RegionId } from '../../data/games/mitwachsen';

@@ -1,7 +1,8 @@
 // Feuer der Lava-Welt (#137 Aufgabe 3 „Rot und Feuer“; Entscheidung des Vaters vom 06.12.2026: „es ist eine Lava- und
 // Feuerwelt“, die alte Regel „kein Rot, keine Flamme“ gilt hier nicht mehr), gleich für 2D und 3D – rein, ohne DOM und
 // Three.js. Bausteine: die Flammenzunge (`tongue`, unten Rot, darüber Orangerot und Honig, die Spitze gelbweiß, nach
-// oben schmaler) und der Funke (`SPARK`). Damit:
+// oben schmaler) und der Funke (`SPARK`), seit #217 Aufgabe 11 gebaut aus den Feuer-Bausteinen des Kerns
+// (mitwachsen-fire.ts) in den Farben der Lava-Welt. Damit:
 // - Flammen auf den Kronen der Glutbäume (am Tag klein und fest in der Krone, `treeFlames`; am Abend groß über der
 //   leuchtenden Krone, `litFlames`), die sich langsam wiegen (`sway`, alle `LAVA_TIMES.flacker` ms eine Stufe);
 // - kleine Flammen über den Fontänen am Ufer des Glutsees, solange sie hüpfen (`hopFlames`);
@@ -14,60 +15,42 @@
 
 import type { Part } from '../../../../lib/games/front';
 import { hash } from '../../../../lib/games/rng';
-import { dress } from '../../../../data/games/mitwachsen-fine';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { LAVA, LAVA_COLORS as C, LAVA_TIMES as T } from '../../../../data/games/worlds/lava/mitwachsen-lava';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import { LAVA_TOP, type World } from '../../mitwachsen-world';
 import { fieldsOf, inLava } from './mitwachsen-lava-wetter';
+import { fireKit, stillFire, swayAt } from '../../mitwachsen-fire';
 
 const F = C.orte.flame;
 
-/** Steht das Feuer still (reduzierte Bewegung, „Kamera bewegen: aus“)? Dann keine Teilchen, Flammen ohne Wiegen */
-export const stillFire = (at: Pick<RideAt, 'reduced' | 'calm'>) => at.reduced || !!at.calm;
-
-/** Stufe des Wiegens einer Flamme (0 … 2) zur Zeit `now`, `shift`: eigener Versatz; still immer die Mitte (1) */
-export function sway(now: number, still: boolean, shift = 0): number {
-  if (still) return 1;
-  const k = Math.floor((now + shift) / T.flacker);
-  return [0, 1, 2, 1][((k % 4) + 4) % 4]!; // hin, Mitte, her, Mitte: weich, nie ein Sprung über zwei Stufen
-}
-
 /**
- * Flammenzunge, `t` Blöcke hoch, `w` breit, Wiegen `f` (0 … 2): unten ein breiter roter Fuß, darüber Orangerot, Honig
- * und eine gelbweiße Spitze, nach oben schmaler; das Wiegen neigt die oberen Teile ein wenig. Nur die Spitze leuchtet
- * weich (`halo`, kompakt). Mitte unten bei (0, 0, 0); je Art einmal gebaut
+ * Das Feuer der Lava-Welt aus den Bausteinen des Kerns (mitwachsen-fire.ts, seit #217 Aufgabe 11 dort, damit auch die
+ * Feuerschalen der Wüste sie nutzen): unten Rot, darüber Orangerot und Honig, die Spitze gelbweiß; Funken in Honig, die
+ * Glut vergeht über Orangerot zu Rot. Dieselben Zahlen wie vorher, Teil für Teil gleich (mitwachsen-fire.test.ts)
  */
-const TONGUES = new Map<string, readonly Part[]>();
-export function tongue(t: number, f: number, w = 0.4): readonly Part[] {
-  const k = `${t.toFixed(3)}:${f}:${w}`;
-  let parts = TONGUES.get(k);
-  if (parts) return parts;
-  const lean = (f - 1) * 0.06 * w;
-  const h = w / 2;
-  parts = dress(
-    [
-      [-h, -h, 0, w, w, t * 0.4, F.red, F.ember],
-      [-0.75 * h + lean, -0.75 * h, t * 0.3, 1.5 * h, 1.5 * h, t * 0.35, F.ember, F.honey],
-      [-0.45 * h + 2 * lean, -0.45 * h, t * 0.6, 0.9 * h, 0.9 * h, t * 0.28, F.honey, F.tip],
-      [-0.2 * h + 3 * lean, -0.2 * h, t * 0.85, 0.4 * h, 0.4 * h, t * 0.15 + 0.04, F.tip, F.tip],
-    ],
-    { [F.tip]: { halo: true } },
-  );
-  TONGUES.set(k, parts);
-  return parts;
-}
+const FIRE = fireKit({
+  foot: F.red,
+  ember: F.ember,
+  honey: F.honey,
+  tip: F.tip,
+  spark: C.orte.spark,
+  glow: C.orte.ember,
+});
+
+export { stillFire };
+
+/** Stufe des Wiegens einer Flamme (0 … 2) zur Zeit `now`, alle `LAVA_TIMES.flacker` ms, `shift`: eigener Versatz */
+export const sway = (now: number, still: boolean, shift = 0): number => swayAt(now, still, T.flacker, shift);
+
+/** Flammenzunge der Lava-Welt (`FireKit.tongue`), `t` Blöcke hoch, Wiegen `f`, `w` breit */
+export const tongue = (t: number, f: number, w = 0.4): readonly Part[] => FIRE.tongue(t, f, w);
 
 /** Ein Funke: ein Würfelchen in Honig mit gelbweißer Oberseite */
-export const SPARK: readonly Part[] = [[-0.035, -0.035, 0, 0.07, 0.07, 0.07, C.orte.spark[0], C.orte.spark[1]]];
+export const SPARK: readonly Part[] = FIRE.spark;
 /** Ein Glutfunke, der vergeht (Stufe 0 hell … 2 klein und rot) */
-const EMBERS: readonly (readonly Part[])[] = [
-  [[-0.035, -0.035, 0, 0.07, 0.07, 0.07, C.orte.spark[0], C.orte.spark[1]]],
-  [[-0.03, -0.03, 0, 0.06, 0.06, 0.06, C.orte.ember[0], C.orte.ember[1]]],
-  [[-0.025, -0.025, 0, 0.05, 0.05, 0.05, F.red, C.orte.ember[0]]],
-];
-export const emberParts = (stage: number) => EMBERS[Math.max(0, Math.min(2, stage))]!;
+export const emberParts = (stage: number) => FIRE.ember(stage);
 
 /* ---------- Glutbäume ---------- */
 

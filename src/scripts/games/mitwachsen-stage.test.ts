@@ -256,6 +256,9 @@ describe('mit Stufe 3 ändert sich nichts', () => {
   });
 });
 
+/** Alle sechs Feuerschalen der Wüste brennen, der Sturm ist fort (#217 Aufgabe 11): erst dann kann die Tür aufwachen */
+const FIRES = { sand: { fackeln: [0, 1, 2, 3, 4, 5] } };
+
 describe('die Tür schläft unter der Stufe und wacht erst über Schlaf auf', () => {
   it('Stufe 4 ohne Schalter: Die Tür bleibt im Schlaf', () => {
     const world = worldOf(1);
@@ -266,7 +269,7 @@ describe('die Tür schläft unter der Stufe und wacht erst über Schlaf auf', ()
   it('Stufe 4, Schalter an, Sandtor offen: nach dem Hochstellen noch schlafend, nach dem Einschlafen wach', () => {
     pyramidOn();
     const world = worldOf(1);
-    const s = besideBed(world, { age: 4, openGates: ['sand'] });
+    const s = besideBed(world, { age: 4, openGates: ['sand'], packs: FIRES });
     expect(doorAwake(s.packs, 'pyramide', 4)).toBe(false); // gleich nach dem Umstellen nicht
     const r = intoBed(s, world);
     expect(r.state.packs[DOORS_KEY]).toEqual({ wach: ['pyramide'] });
@@ -275,15 +278,31 @@ describe('die Tür schläft unter der Stufe und wacht erst über Schlaf auf', ()
 
   it('ohne offenes Sandtor wacht sie nicht', () => {
     pyramidOn();
-    expect(wakeDoors({}, 4, ['eis', 'wald'])).toEqual({});
+    expect(wakeDoors(FIRES, 4, ['eis', 'wald'])).toBe(FIRES);
+  });
+
+  it('erst wenn alle sechs Feuerschalen brennen (#217 Aufgabe 11): mit fünf, ohne oder kaputt schläft sie weiter', () => {
+    pyramidOn();
+    for (const packs of [
+      {},
+      { sand: { fackeln: [0, 1, 2, 3, 4] } },
+      { sand: { fackeln: [0, 0, 1, 1, 2, 2] } },
+      { sand: { fackeln: 'alle' } },
+      { sand: 6 },
+    ])
+      expect(wakeDoors(packs, 4, ['sand']), JSON.stringify(packs)).toBe(packs);
+    expect(awakeDoors(wakeDoors(FIRES, 4, ['sand']))).toEqual(['pyramide']);
+    // eine wache Tür schläft nicht wieder ein, nur weil der Eintrag fehlt: Was einmal brennt, brennt für immer
+    const awake = { [DOORS_KEY]: { wach: ['pyramide'] } };
+    expect(wakeDoors(awake, 4, ['sand'])).toBe(awake);
   });
 
   it('heruntergestellt schläft sie sofort wieder und wacht nach erneutem Hochstellen erst über Schlaf auf', () => {
     pyramidOn();
-    const awake = wakeDoors({ sand: { burg: 2 } }, 4, ['sand']);
+    const awake = wakeDoors({ sand: { burg: 2, ...FIRES.sand } }, 4, ['sand']);
     expect(doorAwake(awake, 'pyramide', 3)).toBe(false); // die Stufe allein reicht schon
     const lowered = sleepBelow(awake, 3);
-    expect(lowered).toEqual({ sand: { burg: 2 }, [DOORS_KEY]: { wach: [] } });
+    expect(lowered).toEqual({ sand: { burg: 2, ...FIRES.sand }, [DOORS_KEY]: { wach: [] } });
     expect(doorAwake(lowered, 'pyramide', 4)).toBe(false); // wieder hoch: noch nicht wach
     expect(doorAwake(wakeDoors(lowered, 4, ['sand']), 'pyramide', 4)).toBe(true);
     expect(sleepBelow(awake, 4)).toBe(awake); // nichts zu tun: dasselbe Objekt
@@ -291,7 +310,8 @@ describe('die Tür schläft unter der Stufe und wacht erst über Schlaf auf', ()
 
   it('beim Einschlafen mit Stufe 3 schläft eine wache Tür wieder', () => {
     pyramidOn();
-    const awake = wakeDoors({}, 4, ['sand']);
+    const awake = wakeDoors(FIRES, 4, ['sand']);
+    expect(awakeDoors(awake)).toEqual(['pyramide']);
     expect(awakeDoors(wakeDoors(awake, 3, ['sand']))).toEqual([]);
   });
 
@@ -306,7 +326,8 @@ describe('die Tür schläft unter der Stufe und wacht erst über Schlaf auf', ()
     expect(awakeDoors({ [DOORS_KEY]: { wach: ['pyramide', 'pyramide', 'mond', 3] } })).toEqual(['pyramide']);
     pyramidOn();
     expect(doorAwake({ [DOORS_KEY]: { wach: ['pyramide'] } }, 'pyramide', 4)).toBe(true);
-    expect(wakeDoors({ [DOORS_KEY]: { wach: ['mond'], mehr: 1 } }, 4, ['sand'])).toEqual({
+    expect(wakeDoors({ ...FIRES, [DOORS_KEY]: { wach: ['mond'], mehr: 1 } }, 4, ['sand'])).toEqual({
+      ...FIRES,
       [DOORS_KEY]: { wach: ['pyramide'], mehr: 1 },
     });
   });

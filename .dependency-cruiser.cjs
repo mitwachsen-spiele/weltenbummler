@@ -137,6 +137,14 @@ module.exports = {
       to: { path: '^src/scripts/games/mitwachsen-inside\\.ts$' },
     },
     {
+      name: 'fire-is-for-packs',
+      severity: 'error',
+      comment:
+        'Feuer-Bausteine (mitwachsen-fire.ts, #217 Aufgabe 11: Flammenzunge, Funke, Glutfunke, Wiegen, Farben je Welt) brauchen nur Welt-Pakete: die Lava-Welt (Glutbäume, Kochtopfberg, Antworten) und die Feuerschalen der Wüste. Nur Pakete und Tests importieren sie, so landen sie nie im Kern der Spielseite; ein Paket importiert dafür kein anderes (world-packs-stay-apart).',
+      from: { pathNot: ['^src/scripts/games/worlds/', '\\.test\\.ts$'] },
+      to: { path: '^src/scripts/games/mitwachsen-fire\\.ts$' },
+    },
+    {
       name: 'ride-kit-is-for-packs',
       severity: 'error',
       comment:

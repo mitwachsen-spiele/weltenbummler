@@ -2968,8 +2968,8 @@ test('Spiel: Welt sand wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ p
       .toBe(true);
   await drawn();
   expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
-  // vor das Wasserloch, vor die Pyramide und vor den Platz einer Feuerschale gestellt: dagegen laufen, die Figur bleibt
-  // stehen (die Feuerschalen sind noch Platzhalter, aber schon nicht begehbar)
+  // vor das Wasserloch, vor die Pyramide und vor eine Feuerschale gestellt: dagegen laufen, die Figur bleibt stehen (seit
+  // #217 Aufgabe 11 pustet Glitzi die Schale dabei an; ihr Feld bleibt fest)
   for (const wall of ['water', 'pyramide', 'feuerschale'] as const) {
     const spot = await game.evaluate((node, w) => {
       const el = node as unknown as Game;

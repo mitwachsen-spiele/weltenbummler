@@ -222,3 +222,12 @@ Gemessen wurden die Lagen der Tore samt Land, die Betten aller Welten, die Wohno
 ## Nächste Schritte
 
 - **P5:** Tür-Ereignis hinein und hinaus (`InsideSlot.door`), Treppen mit kurzem Abblenden (`PYRAMIDE_STAIRS`, Ankunft am Absatz `stairLanding`), Raus-Knopf, Neustart in der Bettkammer, Tiere warten an der Tür. Dafür muss #217 Aufgabe 11 vorher fertig sein.
+
+## Die Tür draußen (#217 Aufgabe 11, 24.12.2026)
+
+Die Tür, durch die P5 hinein und hinaus führt, gehört der Wüste (Plan [wuestenwelt.md](wuestenwelt.md), Abschnitt „Aufgabe 11“). Was P5 dort vorfindet:
+
+- **Wann die Tür wach ist:** Stufe 4, `PYRAMIDE_LIVE` und `SAND_LIVE`, über Schlaf (P2) und seit Aufgabe 11 erst, wenn draußen alle sechs Feuerschalen brennen (`StagePlace.ready` = `packs.sand.fackeln` mit sechs Einträgen, neutral geprüft von `placeReady` in `mitwachsen-stage-door.ts`, auch für #235). `doorStage` im Wüsten-Paket sagt `sturm`, `schlaeft` oder `wach`.
+- **Wo:** die zwei Felder der Tür (Fußfelder der Pyramide mit `DOOR_NOTE`) hinter der Türnische; davor die Nische, 2 breit und 2 tief. `InsideSlot.door` ist ihr vorderes Feld: Dort steht das Kind nach „raus“.
+- **Was sie heute tut:** Im Sturm erreicht man sie nicht (der Wind schiebt aus der Nische zurück). Schlafend summt sie tief (Aufgabe 5). Wach ist sie hell (Sonne mit offenen Augen, Skarabäus in Aktionsgold, C4 und E4); an dieser Stelle (`pyramide` in `SOLID` in `worlds/sand/mitwachsen-sand-orte.ts`) hängt P5 das Tür-Ereignis an. Dafür liest die Regel die Stufe aus dem Zustand (`Ruled.age`).
+

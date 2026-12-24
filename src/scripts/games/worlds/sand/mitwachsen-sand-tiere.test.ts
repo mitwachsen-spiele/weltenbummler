@@ -48,7 +48,7 @@ import { canStep, kesselPlace, standHeight } from '../../mitwachsen-world';
 import { PACKS, SAND_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import type { placeSand } from './mitwachsen-sand';
 import { MEET_SIGHTS, SAND_IDS, meetId, meetScore } from './mitwachsen-sand-tiere';
-import { viewWith } from './view-2d';
+import { view } from './view-2d';
 import { pack } from '.';
 
 beforeAll(() => {
@@ -60,7 +60,6 @@ afterAll(() => tryLive('sand', false));
 const SEEDS = seedsFor(seedRange(1, 20), [1, 140]);
 const sandRegion = REGIONS.find((r) => r.id === 'sand')!;
 const sandWorld = (seed: number) => worldOf(seed, [SAND_PACK]);
-const view = viewWith(null);
 const key = ([x, y]: readonly [number, number]) => `${x},${y}`;
 /** Lage einer Stelle des Grundrisses in der Welt eines Seeds */
 const fieldOf = (seed: number, p: readonly [number, number]): Point =>

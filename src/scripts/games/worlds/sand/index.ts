@@ -1,6 +1,6 @@
 // Welt-Paket der Wüstenwelt „Sandwelt“: einziger Einstieg (`import('./worlds/sand')`). Alles, was nur die Wüste braucht,
 // kommt von hier. Aufgabe 0 des Plans docs/games/wuestenwelt.md (Schalter, Raum und Messung, #217): die Paketzeile im
-// Bundle-Gate und die Bildraten-Probe der Sturmglocke (mitwachsen-sand-probe.ts, nur mit `?entwickler=sand&probe=sturm`).
+// Bundle-Gate (die Bildraten-Probe der Sturmglocke ersetzt seit Aufgabe 11 die echte Glocke).
 // Aufgabe 2 (Grundriss): Lage hinter dem Sandtor, Sandspur vom Gang, die Wüste mit Oase, Ringweg, Dünen, Orten,
 // Pyramiden-Vorplatz und Pyramide (Fußfelder fest, Türnische frei), Sandberge als Rand und das Zeltbett als Platzhalter
 // des Zuhauses (mitwachsen-sand.ts) samt Platzhaltern im Bild (view-2d.ts). Aufgabe 2b: die Sandberge als runde Dünen
@@ -34,6 +34,10 @@
 // Bett (`torSight`), am nächsten Spieltag wachen die Erdmännchen auf (`dawn`); ihr Umriss in „Noch nicht“ (`outlines`).
 // Bild und Ton in mitwachsen-erdmaennchen-look.ts. Das Spiel holt dieses Paket schon vor dem Tor, sobald die Erdmännchen
 // kommen können (`sandWanted`, nur mit dem Schalter).
+// Aufgabe 11 (Pyramide außen, Stufe 1): die große Pyramide, sechs Feuerschalen, die Glitzi anpustet (`rules.bump`,
+// mitwachsen-sand-fackeln.ts, gespeichert in `packs.sand.fackeln`), die Sturmglocke, die mit der sechsten Flamme für
+// immer abzieht, und die schlafende Tür; Glitzi führt zur nächsten kalten Schale (`FACKEL_SIGHT`). Bild und Ton in
+// mitwachsen-sand-pyramide-look.ts, mitwachsen-sand-feuer-look.ts und mitwachsen-sand-sturm-look.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -43,8 +47,7 @@ import type { RideEngine, Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
 import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
-import { probeOf } from './mitwachsen-sand-probe';
-import { viewWith } from './view-2d';
+import { view } from './view-2d';
 import { buildSand, placeSand } from './mitwachsen-sand';
 import { MEET_SIGHTS } from './mitwachsen-sand-tiere';
 import { ORTE_RULES, ORTE_SIGHTS, orteBump } from './mitwachsen-sand-orte';
@@ -53,6 +56,7 @@ import { dattelbahn } from './mitwachsen-dattelbahn';
 import { notDuringTor, segler, torSight } from './mitwachsen-segler-fahrt';
 import { ERD_RULES } from './mitwachsen-erdmaennchen';
 import { RITUAL } from './mitwachsen-sand-ritual';
+import { FACKEL_SIGHT, fackelBump } from './mitwachsen-sand-fackeln';
 import { dawnSand } from '../../mitwachsen-erdmaennchen-save';
 import { ERD_FINE, ERD_UP } from '../../../../data/games/worlds/sand/mitwachsen-erdmaennchen-model';
 import { haltSight } from '../../mitwachsen-ride-kit';
@@ -71,7 +75,7 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   // Dünenrutsche (Aufgabe 6) und die Dattelbahn (Aufgabe 8); der Sandsegler, das Pendel zur Lichtung (Aufgabe 9)
   // der Erdmännchenbau und die Erdmännchen, der Bote (Aufgabe 10); das Ritual am Sandsteinbogen (Aufgabe 10)
   rules: {
-    bump: orteBump,
+    bump: (...a) => fackelBump(...a) || orteBump(...a), // erst Feuerschalen, Sturm und Tür (Aufgabe 11), dann die Orte
     herald: {
       step: (...a) => {
         ORTE_RULES.step(...a);
@@ -90,12 +94,13 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     torSight(segler),
     ...MEET_SIGHTS,
     ...ORTE_SIGHTS,
+    FACKEL_SIGHT, // die nächste kalte Feuerschale, bis alle sechs brennen (Aufgabe 11)
     haltSight(duenenrutsche),
     haltSight(dattelbahn),
     notDuringTor(haltSight(segler)),
   ],
   dawn: dawnSand, // am nächsten echten Spieltag wachen die Erdmännchen auf, das Kamel liegt nicht mehr am Wasserloch
-  view: viewWith(probeOf(typeof location === 'undefined' ? '' : location.search)),
+  view,
   view3d: () => import('./view-3d').then((m) => m.view3d),
   // die acht Arten fein (Fell, Federn, glatte Haut), die Erdmännchen aufrecht (Aufgabe 10)
   models: { ...SAND_FINE_MODELS, erdmaennchen: ERD_FINE },

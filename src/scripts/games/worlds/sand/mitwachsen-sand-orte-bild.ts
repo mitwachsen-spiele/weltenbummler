@@ -1,7 +1,7 @@
 // Bild und Ton der Orte der Wüstenwelt, die antworten (#217 Aufgabe 5, Regeln in mitwachsen-sand-orte.ts), gleich für
 // 2D und 3D – rein, ohne DOM und Three.js. Alles, was sich bewegt, ist ein Körper (`RideBody`):
 // - Sandkörner, die aus einem Klangkrug hüpfen, den Kamm der singenden Düne entlang tanzen, am Sandsteinfelsen rieseln,
-//   auf einer Düne stieben, aus einer leeren Feuerschale pusten, aus der Fuge der schlafenden Tür rieseln und um die
+//   auf einer Düne stieben, aus der Fuge der schlafenden Tür rieseln und um die
 //   Sandburg stieben, wenn ein Turm dazukommt; Tropfen am Brunnen und am Wasserloch; Blätter und Blüten, die von einer
 //   gepflückten Palme bzw. einem gepflückten Kaktus fallen; Datteln, die am Halt der Dattelbahn vom Schild neben die
 //   Figur springen; Dattelkrümel im leeren Futtertrog und Tropfen, die im leeren Wasserbecken Ringe ziehen.
@@ -191,8 +191,6 @@ function answerBodies(world: World, a: Answer, at: RideAt): RideBody[] {
       return hop('puff', a, p, 5, h, h, 0.45, 0.25);
     case 'gipfel':
       return sparkBodies(world, a, p);
-    case 'schale':
-      return hop('schale', a, p, 6, h + 0.35, h, 0.4, 0.5);
     case 'tuer':
       return doorTrickle(world, a, p);
     case 'halt':

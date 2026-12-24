@@ -13,6 +13,9 @@
 // (mitwachsen-sand-spuren.ts) als Mesh (`layer`, mitwachsen-footprints-3d.ts). Aufgabe 6: die Dünenrutsche, je Feld ihr
 // Stück wie in 2D (mitwachsen-sand-rutsche-look.ts); die Schale kommt als Körper aus `View2D.bodies`. Aufgabe 8: das
 // Bohlengleis der Dattelbahn wie in 2D (`rails`, mitwachsen-dattelbahn-look.ts); die Bahn kommt aus `View2D.bodies`.
+// Aufgabe 11: die große Pyramide je Feld als Säule bis zu ihrer Stufe, durchscheinend vor der Figur (`see`; 2D zeichnet
+// sie je Reihe), und die Feuerschalen (mitwachsen-sand-pyramide-look.ts, mitwachsen-sand-feuer-look.ts); Feuer,
+// Sturmglocke und Tür als Körper aus `View2D.bodies`.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import { footLayer } from '../../mitwachsen-footprints-3d';

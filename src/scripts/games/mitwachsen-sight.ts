@@ -135,14 +135,17 @@ export const SANDORT_SIGHT: Record<SandOrt, string | null> = {
   bau: null, // der Erdmännchenbau antwortet, sobald das Kind nah ist; dort wohnt später der Bote (Aufgabe 10), er ruft nicht
   puff: null, // Sand stiebt auf einer Düne: kein Spielzeug, nur eine kleine Antwort
   gipfel: null, // die Glitzerspur vom Gipfel: Dorthin führt später der Halt der Dünenrutsche (Aufgabe 6)
-  schale: null, // leere Feuerschale: Platzhalter, ihre Sehenswürdigkeit kommt mit dem Anzünden (Aufgabe 11)
-  tuer: null, // die schlafende Tür: Dorthin führen die Feuerschalen (Aufgabe 11)
+  tuer: null, // die schlafende Tür: Dorthin führen die Feuerschalen (Aufgabe 11, `sand:feuerschalen`)
   halt: null, // Halt der Dattelbahn: Platzhalter, sein Halt lockt mit der Bahn (Aufgabe 8, `haltSight`)
   wasser: null, // Wasserloch mit voller Kanne: Dorthin führt der Brunnen
   palme: null, // gepflückte Palme: Dorthin führte schon ihre erste Frucht
   kaktus: null, // gepflückter Kaktus: ebenso
   trog: null, // Futtertrog mit leeren Händen: gehört zum Zuhause, wie die Tröge der anderen Welten
   becken: null, // Wasserbecken mit leeren Händen: ebenso
+  fackel: null, // eine Feuerschale angezündet (#217 Aufgabe 11): Glitzi führt zur nächsten kalten, bis alle sechs brennen (`done`)
+  warm: null, // vor einer brennenden Schale: schon angezündet
+  wind: null, // die Sturmglocke schiebt zurück: dorthin führen die Feuerschalen
+  sturm: null, // der Sturm zieht ab: folgt aus der sechsten Flamme
 };
 
 /** Welche Sehenswürdigkeit ein Ereignis als gefunden meldet (`SIGHT_OF`, die Orte der Wüste je Ort) */

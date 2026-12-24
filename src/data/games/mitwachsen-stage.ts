@@ -30,14 +30,24 @@ export const STAGE_FIELDS: readonly StageField[] = [
 ];
 
 /**
+ * Was eine Welt draußen vor der Tür eines Orts erst geschafft haben muss, bevor die Tür über Schlaf aufwachen kann
+ * (#217 Aufgabe 11): Im Spielstand der Pakete liegt unter `packs[pack][key]` eine Liste mit mindestens `count`
+ * verschiedenen Einträgen (die Pyramide: alle sechs Feuerschalen der Wüste brennen, der Sturm ist fort). Neutral, ohne
+ * einen bestimmten Ort: auch für den späteren Unterwasser-Teil der Wasserwelt (#235)
+ */
+export type StageReady = { pack: string; key: string; count: number };
+
+/**
  * Ein Ort, der eine Stufe braucht: Innenraum `id` mit eigenem Schalter (`insideOn`), in der Welt `world` (ihr Schalter
- * `liveOn`) hinter deren Tor `gate`; `name` und `text` für die Liste im Menü, `wakes` der Satz beim Hochstellen
+ * `liveOn`) hinter deren Tor `gate`; `ready`: was draußen vorher geschafft sein muss (ohne: nichts); `name` und `text`
+ * für die Liste im Menü, `wakes` der Satz beim Hochstellen
  */
 export type StagePlace = {
   id: InsideId;
   minAge: Age;
   world: LiveId;
   gate: GateId;
+  ready?: StageReady;
   name: string;
   text: string;
   wakes: string;
@@ -50,6 +60,8 @@ export const STAGE_PLACES: readonly StagePlace[] = [
     minAge: 4,
     world: 'sand',
     gate: 'sand',
+    // die Tür liegt erst frei, wenn alle sechs Feuerschalen brennen und der Sturm fort ist (#217 Aufgabe 11)
+    ready: { pack: 'sand', key: 'fackeln', count: 6 },
     name: 'Die Pyramide von innen',
     text: 'Ihr Kind läuft selbst durch Gänge, trifft dösende Mumien und Skarabäen. Ein wenig gruselig, jederzeit „raus“.',
     wakes: 'Ab Stufe 4 kann Ihr Kind die Pyramide betreten. Die Tür wacht nach dem nächsten Schlafen auf.',

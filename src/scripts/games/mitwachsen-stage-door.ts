@@ -6,8 +6,9 @@
 // erneutem Hochstellen wieder erst über Schlaf auf. Gespeichert in `packs.innen.wach` (Kennungen wacher Türen), ohne
 // neues Format des Spielstands; ein kaputter Eintrag gilt als leer. Bei Stufe 3 und bei ausgeschaltetem Ort bleibt der
 // Spielstand der Pakete dasselbe Objekt: Für das Kind ändert sich nichts. Neutral, ohne einen bestimmten Ort in den
-// Typen: auch für den späteren Unterwasser-Teil der Wasserwelt (#235). Die Bedingung der sechs Feuerschalen an der
-// Pyramide kommt mit #217 Aufgabe 11, das Hineingehen mit P5.
+// Typen: auch für den späteren Unterwasser-Teil der Wasserwelt (#235). Seit #217 Aufgabe 11 muss draußen vorher
+// geschafft sein, was der Ort verlangt (`StagePlace.ready`, `placeReady`; die Pyramide: alle sechs Feuerschalen
+// brennen, der Sturm ist fort); das Hineingehen kommt mit P5.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Spielstufe (#234 P2)“)
 
 import { insideOn, liveOn, type InsideId } from '../../data/games/mitwachsen-live';
@@ -31,6 +32,20 @@ export function awakeDoors(packs: Packs): InsideId[] {
 /** Ist der Ort freigeschaltet: sein eigener Schalter und der seiner Welt? */
 export const placeLive = (p: StagePlace): boolean => insideOn(p.id) && liveOn(p.world);
 
+/**
+ * Ist draußen geschafft, was der Ort verlangt (`StagePlace.ready`): eine Liste im Spielstand der Pakete mit genug
+ * verschiedenen Einträgen? Ohne Bedingung immer; ein kaputter Eintrag zählt nicht
+ */
+export function placeReady(packs: Packs, p: Pick<StagePlace, 'ready'>): boolean {
+  if (!p.ready) return true;
+  const entry = packs[p.ready.pack];
+  const list = isRecord(entry) ? entry[p.ready.key] : undefined;
+  return (
+    Array.isArray(list) &&
+    new Set(list.filter((v) => typeof v === 'number' || typeof v === 'string')).size >= p.ready.count
+  );
+}
+
 /** Ist die Tür des Orts `id` wach: freigeschaltet, Stufe reicht, über Schlaf aufgewacht? */
 export function doorAwake(packs: Packs, id: InsideId, age: Age): boolean {
   const p = placeOf(id);
@@ -47,14 +62,15 @@ function withDoors(packs: Packs, wach: readonly InsideId[]): Packs {
 }
 
 /**
- * Beim Einschlafen: Türen, deren Ort freigeschaltet ist, deren Stufe reicht und deren Tor offen ist (`open`), wachen auf
- * (am Morgen sind sie wach); Türen über der Stufe schlafen. Sonst bleibt alles, wie es war
+ * Beim Einschlafen: Türen, deren Ort freigeschaltet ist, deren Stufe reicht, deren Tor offen ist (`open`) und vor denen
+ * geschafft ist, was der Ort verlangt (`placeReady`), wachen auf (am Morgen sind sie wach); Türen über der Stufe
+ * schlafen. Sonst bleibt alles, wie es war
  */
 export function wakeDoors(packs: Packs, age: Age, open: readonly GateId[]): Packs {
   const wach = new Set(awakeDoors(packs));
   for (const p of STAGE_PLACES) {
     if (!stageAllows(age, p.minAge)) wach.delete(p.id);
-    else if (placeLive(p) && open.includes(p.gate)) wach.add(p.id);
+    else if (placeLive(p) && open.includes(p.gate) && placeReady(packs, p)) wach.add(p.id);
   }
   return withDoors(packs, [...wach]);
 }
