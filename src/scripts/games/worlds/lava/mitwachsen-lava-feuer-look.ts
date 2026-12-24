@@ -28,7 +28,7 @@ const F = C.orte.flame;
 /**
  * Das Feuer der Lava-Welt aus den Bausteinen des Kerns (mitwachsen-fire.ts, seit #217 Aufgabe 11 dort, damit auch die
  * Feuerschalen der Wüste sie nutzen): unten Rot, darüber Orangerot und Honig, die Spitze gelbweiß; Funken in Honig, die
- * Glut vergeht über Orangerot zu Rot. Dieselben Zahlen wie vorher, Teil für Teil gleich (mitwachsen-fire.test.ts)
+ * Glut vergeht über Orangerot zu Rot. Dieselben Zahlen wie vorher, Teil für Teil gleich (worlds/lava/mitwachsen-lava-feuer-kern.test.ts)
  */
 const FIRE = fireKit({
   foot: F.red,

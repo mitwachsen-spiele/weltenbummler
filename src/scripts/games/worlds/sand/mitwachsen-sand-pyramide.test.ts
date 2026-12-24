@@ -19,9 +19,10 @@ import { CHUNK } from '../../../../lib/games/chunks';
 import { DIRS, type Dir, type Part } from '../../../../lib/games/front';
 import type { Cell } from '../../mitwachsen-cell';
 import type { PackEvent } from '../../mitwachsen-pack-types';
-import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
+import { opacityOf, type RideAt, type RideBody } from '../../mitwachsen-ride-view';
 import { loadWorld, newWorld, progressFrom, saveWorld, withProgress, type Store } from '../../mitwachsen-save';
-import { DOORS_KEY, wakeDoors } from '../../mitwachsen-stage-door';
+import { DOORS_KEY, placeReady, wakeDoors } from '../../mitwachsen-stage-door';
+import { STAGE_PLACES } from '../../../../data/games/mitwachsen-stage';
 import { initialState, progressOf, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import type { Box } from '../../mitwachsen-view';
 import { standHeight, type World } from '../../mitwachsen-world';
@@ -57,7 +58,7 @@ import {
   fackelBodies,
   fackelScore,
 } from './mitwachsen-sand-feuer-look';
-import { bellParts, sturmBodies } from './mitwachsen-sand-sturm-look';
+import { CURL, bellParts, sturmBodies } from './mitwachsen-sand-sturm-look';
 import { forgetOrte } from './mitwachsen-sand-orte';
 import { view } from './view-2d';
 import { pack } from '.';
@@ -126,6 +127,19 @@ function into(s: State, w: World, p: Point): Run {
 /** Die Figur steht auf `from` und läuft nach `dir` */
 const walk = (s: State, w: World, from: Point, dir: Dir) =>
   run({ ...s, player: { x: from[0], y: from[1], dir } }, w, [{ type: 'move', dir, fresh: true }]);
+
+/** Die Richtung zu (dx, dy) */
+const dirOf = (dx: number, dy: number): Dir =>
+  (Object.entries(DIRS) as [Dir, readonly [number, number]][]).find(([, d]) => d[0] === dx && d[1] === dy)![0];
+/** Die Figur steht auf `from` und hält den Pfeil nach `dir` `ticks` Takte lang (ein Schritt etwa alle 0,26 s) */
+function hold(s: State, w: World, from: Point, dir: Dir, ticks: number): Run {
+  const cmds: Cmd[] = [{ type: 'move', dir, fresh: true }];
+  for (let t = 1; t < ticks; t++) cmds.push(t % 3 ? { type: 'tick', held: true } : { type: 'move', dir });
+  return run({ ...s, player: { x: from[0], y: from[1], dir } }, w, cmds);
+}
+/** Wie viele Antworten der Wüste klingen (Rauschen, Tür) */
+const heardOf = (events: readonly GameEvent[]) =>
+  sandort(events).filter((e) => (view.score?.(e) ?? []).length > 0).length;
 
 /** Hex-Farbe: rot? (wie in den anderen Tests der Wüste) */
 const red = (col: string) => {
@@ -368,14 +382,40 @@ describe('die Sturmglocke', () => {
   it('ein Objekt aus 40 bis 60 Bändern und Teilchen, größer als die Pyramide, ohne echten Schatten, auch über dem Nebel', () => {
     const parts = (['back', 'front', 'hood'] as const).flatMap((half) => bellParts(0, 0, [0, -STURM.back], half));
     // Bänder (je aus kurzen Stücken) und Körnchen, dazu die Wolken der Haube (je zwei gekreuzte Quader)
-    expect(STURM.layers * STURM.bands + STURM.grains).toBeGreaterThanOrEqual(40);
-    expect(STURM.layers * STURM.bands + STURM.grains).toBeLessThanOrEqual(60);
-    expect(parts).toHaveLength(STURM.layers * STURM.bands * STURM.pieces + STURM.grains + STURM.caps * 2);
+    const many = STURM.layers * STURM.bands + STURM.grains + STURM.near + STURM.curls;
+    expect(many).toBeGreaterThanOrEqual(40);
+    expect(many).toBeLessThanOrEqual(60);
+    expect(parts).toHaveLength(
+      STURM.layers * STURM.bands * STURM.pieces +
+        STURM.grains +
+        STURM.near * 3 +
+        STURM.curls * CURL +
+        (STURM.caps + STURM.skirt) * 2,
+    );
     for (const p of parts) expect(p[9]?.noShadow).toBe(true);
     expect(Math.max(...parts.map((p) => p[2] + p[5]))).toBeGreaterThan(PEAK);
     const bells = sturmBodies(awake(W), W, AT).filter((b) => b.id.startsWith('sand:sturm'));
     expect(bells.map((b) => b.id)).toEqual(['sand:sturm:hinten', 'sand:sturm', 'sand:sturm:haube']);
+    // ein Schleier aus Sand, keine deckenden Bretter: Bänder und Haube durchscheinend, solange die Figur davor steht
+    for (const bell of bells) expect(opacityOf(bell)).toBeLessThan(1);
     expect(bells[2]!.veil).toBe(true); // die Haube: ein Schleier aus Staub
+    // dünne Striche (keine Platten), Körnchen dicht und tief vor dem Vorplatz, der Saum der Haube tiefer als ihr Ring
+    const band = bellParts(0, 0, [0, -STURM.back], 'front');
+    expect(Math.max(...band.map((p) => p[5]))).toBeLessThanOrEqual(0.15);
+    const pyr0 = pyramidOf(W)!;
+    const plaza: Point = [
+      pyr0.niche[0]![0] + pyr0.face[0] * 5 - pyr0.bell[0],
+      pyr0.niche[0]![1] + pyr0.face[1] * 5 - pyr0.bell[1],
+    ];
+    const hole: [number, number] = [pyr0.centre[0] - pyr0.bell[0], pyr0.centre[1] - pyr0.bell[1]];
+    const grains = (['back', 'front'] as const)
+      .flatMap((half) => bellParts(0, 0, hole, half))
+      .filter((p) => p[5] <= 0.16 && p[2] < 2.5)
+      .map((p) => [p[1] + p[4] / 2, -p[0] - p[3] / 2]) // Mitte im Feld (x, y) aus der Form von `mp`
+      .filter(([x, y]) => Math.hypot(x! - plaza[0], y! - plaza[1]) < 9);
+    expect(grains.length).toBeGreaterThanOrEqual(STURM.near / 2);
+    const hood = bellParts(0, 0, hole, 'hood');
+    expect(Math.min(...hood.map((p) => p[2]))).toBeLessThan(STURM.tall - 3.5);
     for (const bell of bells) {
       expect(bell.landmark).toBe(true);
       for (const p of bell.parts) for (const col of [p[6], p[7]!]) expect(red(col), col).toBe(false);
@@ -424,6 +464,35 @@ describe('die Sturmglocke', () => {
     expect([free.s.player.x, free.s.player.y]).toEqual(front);
     const door = walk(free.s, W, [front[0] - fx, front[1] - fy], dir); // aus der Nische an die Tür
     expect(sandort(door.events).map((e) => e.ort)).toEqual(['tuer']);
+  });
+
+  it('rauscht einmal je Annäherung: 10 s gegen die Nische gedrückt, höchstens ein Ton; nach einer Pause wieder einer', () => {
+    const pyr = pyramidOf(W)!;
+    const [fx, fy] = pyr.face;
+    const front = pyr.niche.find((p) => !pyr.niche.some((q) => q[0] === p[0] + fx && q[1] === p[1] + fy))!;
+    const before: Point = [front[0] + fx, front[1] + fy];
+    const dir = dirOf(-fx, -fy);
+    const first = hold(awake(W), W, before, dir, 100);
+    expect([first.s.player.x, first.s.player.y]).toEqual(before);
+    expect(heardOf(first.events)).toBe(1);
+    // weg und wieder hin (länger als `FEUERSCHALEN.wind` ohne Drücken): wieder genau ein Ton
+    const rest = run(
+      first.s,
+      W,
+      Array.from({ length: FEUERSCHALEN.wind }, () => ({ type: 'tick' }) as const),
+    );
+    expect(heardOf(hold(rest.s, W, before, dir, 100).events)).toBe(1);
+  });
+
+  it('die wache Tür klingt einmal je Annäherung: 10 s gegen sie gedrückt, höchstens ein Ton', () => {
+    tryInside('pyramide');
+    const woke = wakeDoors(FIRES, 4, ['sand']);
+    const door = pyramidOf(W)!.door[0]!;
+    const [from, dir] = besideOf(W, door);
+    const r = hold(awake(W, { packs: woke, age: 4 }), W, from, dir, 100);
+    tryInside('pyramide', false);
+    expect(sandort(r.events).filter((e) => e.ort === 'tuer').length).toBeGreaterThan(1); // sie antwortet weiter, still
+    expect(heardOf(r.events)).toBe(1);
   });
 
   it('zieht mit der sechsten Flamme einmal ab (etwa 10 s): Bänder sinken, Haube löst sich, danach nur die Haufen', () => {
@@ -486,6 +555,24 @@ describe('die schlafende Tür', () => {
     expect(doorBodies({ ...r.s, age: 4 }, W, AT)[0]!.key).toContain('true');
     tryInside('pyramide', false);
     expect(doorStage(woke, 4)).toBe('schlaeft'); // ohne Schalter schläft sie
+  });
+
+  it('die neutrale Bedingung der Tür (`placeReady`) sagt dasselbe wie der Sturm (`stormGone`), auch bei falschen Einträgen', () => {
+    const place = STAGE_PLACES.find((p) => p.id === 'pyramide')!;
+    for (const fackeln of [
+      ALL,
+      [5, 4, 3, 2, 1, 0, 0],
+      [0, 1, 2, 3, 4],
+      [0, 1, 2, 3, 4, 99],
+      [0, 1, 2, 3, 4, -1, 6],
+      [0, 1, 2, 3, 4, '5'],
+      ['a', 'b', 'c', 'd', 'e', 'f'],
+      [0.5, 1, 2, 3, 4, 5],
+      'alle',
+    ]) {
+      const packs = { sand: { [FACKELN_KEY]: fackeln } };
+      expect(placeReady(packs, place), JSON.stringify(fackeln)).toBe(stormGone(packs));
+    }
   });
 });
 

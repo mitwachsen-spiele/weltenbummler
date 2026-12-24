@@ -6,8 +6,8 @@
 // gegen eine brennende Schale, bleibt es stehen, und Glitzi hält kurz die Hände warm (`warm`, still). Mit jeder Flamme
 // dreht sich die Sturmglocke langsamer, die Haube wird heller; brennt die sechste, zieht der Sturm einmal für immer ab
 // (`sturm`, etwa 10 s, `leaving`). „Sturm fort“ folgt aus den Schalen (`stormGone`) und wird nicht doppelt gespeichert.
-// Solange der Sturm da ist, schiebt er sanft zurück, wer in die Türnische will (`wind`, still bis auf ein leises
-// Rauschen höchstens alle 1,5 s); die Felder bleiben dieselben, die Welt wird nicht neu gebaut, nichts rückt. Danach
+// Solange der Sturm da ist, schiebt er sanft zurück, wer in die Türnische will (`wind`, ein leises Rauschen einmal je
+// Annäherung: Wer gedrückt hält, hört es nur beim ersten Mal, erst nach 1,5 s ohne Drücken wieder); die Felder bleiben dieselben, die Welt wird nicht neu gebaut, nichts rückt. Danach
 // liegt die schlafende Tür frei: Sie antwortet wie seit Aufgabe 5 (mitwachsen-sand-orte.ts, tiefes Summen höchstens
 // zweimal am Tag). Ist sie wach (#234 P2, `doorAwake`: Stufe 4, `PYRAMIDE_LIVE`, über Schlaf, und seit dieser Aufgabe
 // erst, wenn alle sechs Schalen brennen), antwortet sie heller (`doorStage`); das Hineingehen hängt P5 hier an.
@@ -141,7 +141,7 @@ export function inNiche(cell: (x: number, y: number) => Cell, x: number, y: numb
 
 /**
  * Was gerade geschieht (nur Bild und Ton, nicht gespeichert): je Schale der Takt, an dem Glitzi sie anpustete, der Takt,
- * an dem der Sturm abzog, wann zuletzt Glitzi die Hände wärmte und der Wind zurückschob
+ * an dem der Sturm abzog, wann zuletzt Glitzi die Hände wärmte und wann zuletzt jemand gegen den Wind drückte
  */
 const memo = {
   puffs: new Map<number, number>(),
@@ -229,10 +229,9 @@ export const fackelBump: WorldRules['bump'] = (s, c, x, y, events, { walks, cell
   // im Sturm: Türnische und Tür liegen in der Glocke, der Wind schiebt sanft zurück
   const door = c.deco === 'pyramide' && c.note === DOOR_NOTE;
   if ((walks && inNiche(cell, x, y)) || door) {
-    if (s.tick - memo.wind >= F.wind) {
-      memo.wind = s.tick;
-      events.push({ type: 'sandort', x, y, ort: 'wind' });
-    }
+    // einmal je Annäherung: still, solange das Kind dagegen drückt (sonst rauschte es beim Halten im Takt)
+    if (s.tick - memo.wind >= F.wind) events.push({ type: 'sandort', x, y, ort: 'wind' });
+    memo.wind = s.tick;
     return true;
   }
   return false;

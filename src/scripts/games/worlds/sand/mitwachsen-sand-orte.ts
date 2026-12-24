@@ -84,6 +84,11 @@ export const WHISTLE_GAP = 300;
 export const DOOR_HUMS = 2;
 /** `n` der Antwort der wachen Tür (#217 Aufgabe 11; 1: schlafend summen, 0: still) */
 export const DOOR_AWAKE = 2;
+/**
+ * Die wache Tür klingt einmal je Annäherung: Wer gegen sie drückt, hört C4 und E4 nur beim ersten Mal; erst wer so viele
+ * Takte (1,5 s) nicht mehr gegen sie gedrückt hat, hört es wieder (sonst klänge es beim Halten alle 2,4 s, im Takt)
+ */
+export const DOOR_QUIET = 15;
 /** So lange (Takte) zeigt das Chamäleon die Farbe des Krugs; so weit (Felder, Schachbrett) darf es höchstens sein */
 export const TINT_HOLD = 60;
 export const TINT_NEAR = 6;
@@ -106,6 +111,7 @@ const memo = {
   humAt: -1,
   whistle: { day: -1, n: 0, at: -Infinity },
   door: { day: -1, n: 0 },
+  doorAt: -Infinity, // Takt, an dem zuletzt jemand gegen die wache Tür drückte (`DOOR_QUIET`)
   near: false,
   bahnDay: -1, // Spieltag, an dem die Düne zuletzt aus der Dattelbahn summte (Aufgabe 8)
 };
@@ -122,6 +128,7 @@ export function forgetOrte() {
     humAt: -1,
     whistle: { day: -1, n: 0, at: -Infinity },
     door: { day: -1, n: 0 },
+    doorAt: -Infinity,
     near: false,
     bahnDay: -1,
   });
@@ -137,6 +144,7 @@ function forgetLater(tick: number) {
   if (memo.humAt > tick) Object.assign(memo, { hum: 0, humAt: -1, bahnDay: -1 });
   if (memo.echoAt > tick) Object.assign(memo, { echo: ECHO_DEFAULT, echoAt: -1 });
   if (memo.whistle.at > tick) memo.whistle = { day: -1, n: 0, at: -Infinity };
+  if (memo.doorAt > tick) memo.doorAt = -Infinity;
 }
 
 /** Ein Ort, der gerade antwortet: Feld, Art, Zahl des Ereignisses (`n`) und wie weit (0 … 1) */
@@ -272,11 +280,14 @@ const SOLID: Partial<Record<NonNullable<Cell['deco']>, Solid>> = {
   },
   pyramide: (s, c, x, y, events, _k, t) => {
     if (c.note !== DOOR_NOTE) return false; // die Pyramide selbst ist Kulisse
-    if (busy(t, 'tuer')) return true;
     if (doorStage(s.packs, s.age) === 'wach') {
-      answer(t, 'tuer', x, y, events, DOOR_AWAKE); // wach (#234 P2): hell; hier hängt P5 das Hineingehen an
+      // einmal je Annäherung hell (`DOOR_QUIET`), danach still; hier hängt P5 das Hineingehen an (Tor: `doorStage`)
+      const fresh = t - memo.doorAt >= DOOR_QUIET;
+      memo.doorAt = t;
+      if (!busy(t, 'tuer')) answer(t, 'tuer', x, y, events, fresh ? DOOR_AWAKE : 0);
       return true;
     }
+    if (busy(t, 'tuer')) return true;
     const day = s.day ?? 0;
     const d = memo.door.day === day ? memo.door : { day, n: 0 };
     memo.door = { day, n: d.n + 1 };

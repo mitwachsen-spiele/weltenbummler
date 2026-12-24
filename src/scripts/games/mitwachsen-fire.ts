@@ -6,7 +6,7 @@
 // Takt des Wiegens. Es gelten die Regeln des Feuers aus der Spec: nur in Schalen oder auf Kronen, nichts tut weh, kein
 // Rauch; bei reduzierter Bewegung und „Kamera bewegen: aus“ steht die Flamme still (`stillFire`). Bis Aufgabe 11 lagen
 // diese Bausteine im Lava-Paket (worlds/lava/mitwachsen-lava-feuer-look.ts); die Lava-Welt baut sie jetzt hier mit
-// denselben Zahlen, ihr Bild bleibt Teil für Teil gleich (Test mitwachsen-fire.test.ts). Nur Welt-Pakete und Tests
+// denselben Zahlen, ihr Bild bleibt Teil für Teil gleich (Test worlds/lava/mitwachsen-lava-feuer-kern.test.ts). Nur Welt-Pakete und Tests
 // importieren dieses Modul (Architektur-Regel `fire-is-for-packs`), so landet es nie im Kern der Spielseite.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Lava-Welt“, „Feuer“; Abschnitt „Die Wüstenwelt“, Feuerschalen)
 

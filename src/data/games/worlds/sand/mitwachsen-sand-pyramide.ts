@@ -38,7 +38,10 @@ export const FEUERSCHALEN = {
   /** Glitzi pustet den Funken hinein: so viele Takte (0,1 s) fliegt er, dann springt die Flamme auf (`grow` Takte) */
   puff: 6,
   grow: 4,
-  /** so lange (Takte) hält Glitzi vor einer brennenden Schale die Hände warm; so lange schiebt der Sturm zurück */
+  /**
+   * so lange (Takte) hält Glitzi vor einer brennenden Schale die Hände warm; so lange (`wind`) muss das Kind aufgehört
+   * haben, gegen den Sturm in der Türnische zu drücken, bevor er wieder rauscht (einmal je Annäherung)
+   */
   warm: 12,
   wind: 15,
   /** ein Funke steigt je Schale höchstens alle `spark[0]` ms (dazu bis `spark[1]` ms Versatz je Schale), `spark[2]` ms lang */
@@ -50,10 +53,13 @@ export const FEUERSCHALEN = {
  * schließt eine dunklere, runde Staubwolke die Glocke ab wie eine Haube“): ein Objekt, Halbmesser `r` Felder (34 Felder
  * Durchmesser), `tall` Blöcke hoch, ihre Mitte `back` Felder hinter der Mitte der Pyramide (ihr Rand liegt gleich hinter
  * den beiden Türschalen, so erreicht das Kind alle sechs Schalen auch im Sturm). `layers` Lagen zu je `bands` Bändern
- * (jedes aus `pieces` kurzen Stücken, die schräg ansteigen), `grains` Körnchen: zusammen 54 Bänder und Teilchen
- * (Entwurf: 40 bis 60), dazu die Haube als Ring aus `caps` runden Wolken mit einem Loch über dem Deckstein (flach, ohne
- * echten Schatten: Bildrate, gemessen in Aufgabe 0). Sie dreht in `stages` Stufen je `stepMs` ms; mit jeder brennenden Schale langsamer
- * (`slow`: Faktor je Zahl brennender Schalen), die Haube heller. Bei reduzierter Bewegung steht sie still
+ * (jedes aus `pieces` dünnen, kurzen Strichen am Kreis entlang, die schräg ansteigen, mit Lücken dazwischen und einem
+ * losen Fetzen am Ende: Wind, keine Bretter), `grains` Körnchen als kurze Windstriche rundum, vor dem Vorplatz in
+ * Kopfhöhe des Kindes `near` Windlinien und `curls` Wirbel: zusammen 60 Bänder und Teilchen (Entwurf: 40 bis 60), dazu die Haube als Ring aus `caps` runden
+ * Wolken mit einem Loch über dem Deckstein und ihr Saum (`skirt` Wolken am Rand der Glocke, tiefer, so sieht man die
+ * Haube auch vom Vorplatz aus; flach, ohne echten Schatten: Bildrate, gemessen in Aufgabe 0). Sie dreht in `stages`
+ * Stufen je `stepMs` ms; mit jeder brennenden Schale langsamer (`slow`: Faktor je Zahl brennender Schalen), die Haube
+ * heller. Bei reduzierter Bewegung steht sie still
  */
 export const STURM = {
   r: 17,
@@ -62,8 +68,11 @@ export const STURM = {
   layers: 5,
   bands: 6,
   pieces: 8,
-  grains: 24,
+  grains: 10,
+  near: 17,
+  curls: 3,
   caps: 12,
+  skirt: 14,
   stages: 12,
   stepMs: 170,
   slow: [1, 1.35, 1.8, 2.4, 3.2, 4.3, 6] as const,
@@ -106,9 +115,12 @@ export const PYRAMIDE_COLORS = {
   coal: '#4a3523',
   /** Glitzis Funke, wenn sie pustet: ihre Farben (Vanille, Rosa, Himmelblau, wie die Glitzerspur) */
   puff: ['#fbe9a6', '#f29ab8', '#9fd8f0'] as const,
-  /** Bänder der Sturmglocke in drei Tönen, Körnchen, Haube von dunkel (Sturm) bis hell (gleich fort) */
-  storm: ['#b07a3c', '#ecd6a4', '#a8582e'] as const,
-  grain: '#f3e2b3',
+  /**
+   * Bänder der Sturmglocke in drei Tönen aus Sand und Ocher (durchscheinend gezeichnet, ein Schleier: kein Holzbraun),
+   * Körnchen, Haube von dunkel (Sturm) bis hell (gleich fort)
+   */
+  storm: ['#d4a259', '#f0dcaa', '#c8914e'] as const,
+  grain: '#f7ead0',
   hood: ['#8a6a4c', '#d2bc98'] as const,
   /** Haufen aus Sand, die nach dem Abzug am Fuß liegen bleiben */
   heap: ['#d6aa70', '#e2bc86'] as const,

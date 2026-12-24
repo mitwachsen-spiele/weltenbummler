@@ -287,6 +287,9 @@ describe('die Tür schläft unter der Stufe und wacht erst über Schlaf auf', ()
       {},
       { sand: { fackeln: [0, 1, 2, 3, 4] } },
       { sand: { fackeln: [0, 0, 1, 1, 2, 2] } },
+      { sand: { fackeln: [0, 1, 2, 3, 4, 99] } }, // nur die Nummern der sechs Schalen zählen
+      { sand: { fackeln: ['a', 'b', 'c', 'd', 'e', 'f'] } },
+      { sand: { fackeln: [0, 1, 2, 3, 4, '5'] } },
       { sand: { fackeln: 'alle' } },
       { sand: 6 },
     ])

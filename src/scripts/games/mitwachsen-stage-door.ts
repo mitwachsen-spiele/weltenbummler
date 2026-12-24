@@ -33,17 +33,15 @@ export function awakeDoors(packs: Packs): InsideId[] {
 export const placeLive = (p: StagePlace): boolean => insideOn(p.id) && liveOn(p.world);
 
 /**
- * Ist draußen geschafft, was der Ort verlangt (`StagePlace.ready`): eine Liste im Spielstand der Pakete mit genug
- * verschiedenen Einträgen? Ohne Bedingung immer; ein kaputter Eintrag zählt nicht
+ * Ist draußen geschafft, was der Ort verlangt (`StagePlace.ready`): eine Liste im Spielstand der Pakete, die jeden
+ * verlangten Eintrag (`ids`) enthält? Andere Einträge zählen nicht (eine Schale 99 ersetzt keine der sechs). Ohne
+ * Bedingung immer; ein kaputter Eintrag zählt nicht
  */
 export function placeReady(packs: Packs, p: Pick<StagePlace, 'ready'>): boolean {
   if (!p.ready) return true;
   const entry = packs[p.ready.pack];
-  const list = isRecord(entry) ? entry[p.ready.key] : undefined;
-  return (
-    Array.isArray(list) &&
-    new Set(list.filter((v) => typeof v === 'number' || typeof v === 'string')).size >= p.ready.count
-  );
+  const list: unknown = isRecord(entry) ? entry[p.ready.key] : undefined;
+  return Array.isArray(list) && p.ready.ids.every((id) => list.includes(id));
 }
 
 /** Ist die Tür des Orts `id` wach: freigeschaltet, Stufe reicht, über Schlaf aufgewacht? */

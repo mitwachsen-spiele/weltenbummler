@@ -1,8 +1,10 @@
 // Die Sturmglocke um die Pyramide im Bild (#217 Aufgabe 11, Regeln in mitwachsen-sand-fackeln.ts; ersetzt die
 // Bildraten-Probe aus Aufgabe 0), gleich für 2D und 3D – rein, ohne DOM und Three.js. Ein Objekt (`sturmBodies`):
-// schräge Sandbänder in Ocker, Sand und Rost kreisen um die Pyramide, Körnchen fliegen gegenläufig, oben eine Haube aus
-// Staubwolken mit einem Loch, durch das der Deckstein blinkt; mit jeder Flamme langsamer, die Haube heller. Auch über
-// dem Nebel (`landmark`), durchscheinend, wenn sie im Bild vor der Figur steht; ohne echten Schatten (Bildrate).
+// schräge Sandbänder aus dünnen Strichen in Ocker und Sand kreisen um die Pyramide, immer als Schleier (`veil`), mit
+// Lücken und ausgefransten Enden, Körnchen fliegen als Windstriche mit, dicht und tief vor dem Vorplatz; oben eine Haube
+// aus Staubwolken mit einem Loch, durch das der Deckstein blinkt, und ihr tieferer Saum am Rand der Glocke; mit jeder
+// Flamme langsamer, die Haube heller. Auch über dem Nebel (`landmark`), ganz durchscheinend, wenn sie im Bild vor der
+// Figur steht; ohne echten Schatten (Bildrate).
 // Der Abzug (etwa 10 s, einmal im Spiel): die Drehung wird langsamer, die Bänder sinken zu Sandhaufen, die Haube löst
 // sich in helle Wölkchen auf, ein Glitzern zieht einmal um den Deckstein; die Haufen bleiben am Fuß liegen. Ab und zu
 // blinkt der Deckstein auf, nie im Takt (auch über dem Nebel: schon von weitem zu sehen). Bei reduzierter Bewegung steht
@@ -19,8 +21,10 @@ import type { World } from '../../mitwachsen-world';
 import { leaving, litOf, pyramidOf, stormGone, type Pyramid } from './mitwachsen-sand-fackeln';
 import { LUFT, PEAK, body, clamp, mp, twinkle } from './mitwachsen-sand-pyramide-look';
 
-/** Die drei Töne der Bänder: Ocker, heller Sand, Rost */
+/** Die drei Töne der Bänder: Ocker, heller Sand, dunkler Ocker */
 const STURM_TONES = C.storm;
+/** So viele Punkte hat ein Sandteufelchen */
+export const CURL = 16;
 
 /* ---------- Sturmglocke ---------- */
 
@@ -45,23 +49,93 @@ function mix(a: string, b: string, t: number): string {
 export type Half = 'back' | 'front' | 'hood';
 
 /**
- * Bänder einer Lage `l` der Glocke (Mitte bei 0, 0): je Band kurze Stücke am Kreis entlang, jedes ein wenig höher als
- * das vorige (schräg); nur die Stücke der eigenen Hälfte (`mine`)
+ * Ein kurzer Strich am Kreis entlang bei Winkel `a` und Halbmesser `r` (Mitte bei 0, 0): `len` lang, `thick` dick, `tall`
+ * hoch, auf Höhe `z`. Er läuft in Richtung (cos a, sin a): quer im Bild vorn und hinten, in die Tiefe an den Seiten
+ */
+function streak(a: number, r: number, z: number, len: number, thick: number, color: string, tall = thick): Part {
+  const [cx, cy] = [Math.sin(a) * r, -Math.cos(a) * r];
+  const [w, d] = [thick + len * Math.abs(Math.cos(a)), thick + len * Math.abs(Math.sin(a))];
+  return mp(cx - w / 2, cy - d / 2, z, w, d, tall, color, color, LUFT);
+}
+
+/**
+ * Bänder einer Lage `l` der Glocke (Mitte bei 0, 0): je Band dünne Striche am Kreis entlang mit Lücken dazwischen, jeder
+ * ein wenig höher als der vorige (schräg), am Ende ein loser Fetzen etwas weiter außen (ein ausgefranster Rand wie
+ * wehender Sand); nur die Stücke der eigenen Hälfte (`mine`)
  */
 function layerParts(l: number, turn: number, sink: number, mine: (y: number) => boolean): Part[] {
   const out: Part[] = [];
-  const r = STURM.r * (1 - l * 0.05);
-  const z0 = (0.3 + l * ((STURM.tall - 3.4) / STURM.layers)) * (1 - sink);
+  const r = STURM.r * (1 - l * 0.04);
+  const z0 = (0.4 + l * ((STURM.tall - 3.4) / STURM.layers)) * (1 - sink);
+  const tall = 0.13 * (1 - sink * 0.4);
   for (let i = 0; i < STURM.bands; i++) {
     const a0 = turn + (i / STURM.bands) * 2 * Math.PI + l * 0.55; // jede Lage weiter gedreht: schräge Bänder
     const tone = STURM_TONES[(i + l) % 3]!;
     for (let k = 0; k < STURM.pieces; k++) {
-      const a = a0 + k * 0.07;
-      const [cx, cy] = [Math.sin(a) * r, -Math.cos(a) * r];
-      // das Band läuft am Kreis entlang (Richtung cos a, sin a): quer im Bild vorn und hinten, in die Tiefe an den Seiten
-      const [w, d] = [0.3 + 0.95 * Math.abs(Math.cos(a)), 0.3 + 0.95 * Math.abs(Math.sin(a))];
-      const z = z0 + k * 0.17 * (1 - sink);
-      if (mine(cy)) out.push(mp(cx - w / 2, cy - d / 2, z, w, d, 0.42 * (1 - sink * 0.5), tone, tone, LUFT));
+      const a = a0 + k * 0.075;
+      const z = z0 + k * 0.12 * (1 - sink);
+      const last = k === STURM.pieces - 1;
+      // der letzte Strich ist der lose Fetzen: kürzer, etwas außen und höher, heller
+      const [rr, len, zz, col] = last ? [r + 0.45, 0.35, z + 0.15, C.grain] : [r, 0.95, z, tone];
+      if (mine(-Math.cos(a) * rr)) out.push(streak(a, rr, zz, len, 0.08, col, tall));
+    }
+  }
+  return out;
+}
+
+/** Winkel am Kreis, unter dem von der Mitte der Glocke aus die Pyramide (und davor der Vorplatz) liegt */
+const angleTo = ([hx, hy]: readonly [number, number]) => Math.atan2(hx, -hy);
+
+/**
+ * Körnchen und Wind, die mit den Bändern kreisen (schneller als sie): `grains` Windstriche rundum in allen Höhen; vor
+ * dem Vorplatz (im Bogen um die Richtung zur Pyramide `toward`) tief, in Kopfhöhe des Kindes, `near` Windlinien (ein
+ * langer Strich, ein kurzer, ein Punkt: so zeichnet man Wind) und `curls` Sandteufelchen (Punkte auf einer Spirale, die sich
+ * dreht und dabei steigt), so liest man auch dort, wo es steht, Sturm, auch in 3D von oben. Nach `STURM.stages` Stufen
+ * liegt jedes wieder auf dem Platz eines anderen: stetig
+ */
+function grainParts(turn: number, s: number, toward: number, sink: number, mine: (y: number) => boolean): Part[] {
+  const out: Part[] = [];
+  const R = STURM.r;
+  const low = 1 - sink;
+  for (let i = 0; i < STURM.grains; i++) {
+    const a = 2 * turn + (i / STURM.grains) * 2 * Math.PI;
+    const rr = R * (0.86 + (i % 4) * 0.045);
+    const z = (0.5 + (i % 5) * 2.1 + (i % 2) * 0.6) * low;
+    if (mine(-Math.cos(a) * rr)) out.push(streak(a, rr, z, 0.45, 0.08, C.grain));
+  }
+  // vor dem Vorplatz: ein Bogen von gut 60 Grad, Linien und Wirbel ziehen hindurch und beginnen am Anfang neu
+  const run = (2 * s) / STURM.stages;
+  for (let i = 0; i < STURM.near; i++) {
+    const q = (i / STURM.near + run) % 1;
+    const rr = R - 1.5 + (hash(217, i, 3) % 6) * 0.9;
+    const a = toward - 0.55 + q * 1.1;
+    const z = (0.3 + (i % 4) * 0.55) * low;
+    const tone = i % 3 ? STURM_TONES[i % 2 ? 0 : 2] : C.grain; // Ocker hebt sich vom grauen Pflaster ab
+    // die Linie: vorn ein langer Strich, dahinter (gegen die Drehung) ein kurzer und ein Punkt, mit Lücken
+    for (const [back, len] of [
+      [0, 1.2],
+      [1.05, 0.5],
+      [1.7, 0.1],
+    ] as const) {
+      const at = a - back / rr;
+      if (mine(-Math.cos(at) * rr)) out.push(streak(at, rr, z, len, 0.07, tone, 0.09));
+    }
+  }
+  // Sandteufelchen: Punkte auf einer Spirale, unten eng, oben weit, die sich dreht (klein und freundlich, kein Tornado)
+  for (let i = 0; i < STURM.curls; i++) {
+    const q = (i / STURM.curls + run / 2 + 0.17) % 1;
+    const a = toward - 0.5 + q;
+    const rr = R + 0.5 + i * 0.9;
+    const [cx, cy] = [Math.sin(a) * rr, -Math.cos(a) * rr];
+    if (!mine(cy)) continue;
+    const spin = run * Math.PI * 2 + i * 2.1;
+    for (let k = 0; k < CURL; k++) {
+      const phi = spin + k * 0.6;
+      const rho = 0.12 + k * 0.055;
+      const g = 0.11 + (k % 3) * 0.02;
+      const [x, y] = [cx + Math.cos(phi) * rho, cy + Math.sin(phi) * rho];
+      const tone = k % 2 ? C.grain : STURM_TONES[0];
+      out.push(mp(x - g / 2, y - g / 2, (0.1 + k * 0.15) * low, g, g, g, tone, tone, LUFT));
     }
   }
   return out;
@@ -71,8 +145,8 @@ function layerParts(l: number, turn: number, sink: number, mine: (y: number) => 
  * Teile einer Hälfte der Sturmglocke (Lagen relativ zu ihrer Mitte, `hole`: die Mitte der Pyramide relativ zur Mitte der
  * Glocke, darüber das Loch der Haube): Stufe der Drehung `s`, `lit` brennende Schalen (Haube heller), `sink` wie weit
  * die Bänder schon zu Sand gesunken sind (0 … 1), `cloud` wie weit die Haube sich aufgelöst hat (0 … 1, 1: fort). Die
- * Bänder sind schräge Streifen aus kurzen Stücken, jedes ein wenig höher als das vorige; die Haube ein Ring aus runden
- * Wolken mit einem Loch über dem Deckstein
+ * Bänder sind schräge, dünne Striche mit Lücken, die Körnchen Windstriche; die Haube ein Ring aus runden Wolken mit einem
+ * Loch über dem Deckstein und ein tieferer Saum am Rand der Glocke
  */
 export function bellParts(
   s: number,
@@ -87,28 +161,31 @@ export function bellParts(
   const R = STURM.r;
   const mine = (y: number) => (half === 'back' ? y < 0 : half === 'front' && y >= 0);
   if (sink < 1) for (let l = 0; l < STURM.layers; l++) out.push(...layerParts(l, turn, sink, mine));
-  if (sink < 1)
-    for (let i = 0; i < STURM.grains; i++) {
-      const a = -2 * turn + (i / STURM.grains) * 2 * Math.PI;
-      const rr = R * (0.8 + (i % 4) * 0.05);
-      const [x, y] = [Math.sin(a) * rr, -Math.cos(a) * rr];
-      const g = 0.18 + (i % 3) * 0.06; // Körnchen und kleine Kringel
-      if (mine(y)) out.push(mp(x, y, (0.6 + (i % 5) * 2.1) * (1 - sink), g, g, g, C.grain, C.grain, LUFT));
-    }
+  if (sink < 1) out.push(...grainParts(turn, s, angleTo(hole), sink, mine));
   if (half === 'hood' && cloud < 1) {
     const hood = mix(C.hood[0], C.hood[1], lit / 6 + cloud);
+    const rim = mix(C.hood[0], C.hood[1], 0.25 + lit / 6 + cloud);
     const [hx, hy] = hole;
+    const size = (k: number) => k * (1 - cloud) + (cloud > 0 ? 0.5 : 0);
+    const h = 0.8 * (1 - cloud * 0.6);
+    const puff = (cx: number, cy: number, z: number, n: number, col: string) => {
+      const w = size(n);
+      out.push(
+        mp(cx - w / 2, cy - w * 0.35, z, w, w * 0.7, h, col, col, LUFT),
+        mp(cx - w * 0.35, cy - w / 2, z + 0.15, w * 0.7, w, h, col, col, LUFT),
+      );
+    };
     for (let i = 0; i < STURM.caps; i++) {
       const a = (i / STURM.caps) * 2 * Math.PI + turn * 0.5;
       const r = 8.6 + cloud * 5;
-      const size = 4.6 * (1 - cloud) + (cloud > 0 ? 0.5 : 0);
-      const [cx, cy] = [hx + Math.sin(a) * r, hy - Math.cos(a) * r];
-      const z = STURM.tall - 1 + (i % 3) * 0.3 + cloud * 2.5;
-      const h = 0.8 * (1 - cloud * 0.6);
-      out.push(
-        mp(cx - size / 2, cy - size * 0.35, z, size, size * 0.7, h, hood, hood, LUFT),
-        mp(cx - size * 0.35, cy - size / 2, z + 0.15, size * 0.7, size, h, hood, hood, LUFT),
-      );
+      puff(hx + Math.sin(a) * r, hy - Math.cos(a) * r, STURM.tall - 1 + (i % 3) * 0.3 + cloud * 2.5, 4.6, hood);
+    }
+    // der Saum: tiefer am Rand der Glocke, wo die Bänder oben enden (vom Vorplatz aus im Bild)
+    for (let i = 0; i < STURM.skirt; i++) {
+      const a = (i / STURM.skirt) * 2 * Math.PI + turn * 0.5 + 0.11;
+      const r = R - 1.6 + cloud * 3;
+      const z = STURM.tall - 4.2 + (i % 2) * 0.5 + cloud * 2.5;
+      puff(Math.sin(a) * r, -Math.cos(a) * r, z, 3.4, rim);
     }
   }
   return out;
@@ -222,10 +299,8 @@ function bellBodies(state: State, pyr: Pyramid, h: number, s: number, lit: numbe
       back,
       h,
       shift(bellParts(s, lit, hole, 'back', sink, cloud), STURM.r),
-      {
-        landmark: true,
-        ...(backSheer ? { sheer: true as const } : {}),
-      },
+      // immer ein Schleier aus Sand (wehend, kein Brett), ganz durchscheinend, wenn die Figur im Bild dahinter steht
+      { landmark: true, sheer: true, ...(backSheer ? {} : { veil: true as const }) },
     ),
     body(
       'sand:sturm',
@@ -234,10 +309,7 @@ function bellBodies(state: State, pyr: Pyramid, h: number, s: number, lit: numbe
       front,
       h,
       shift(bellParts(s, lit, hole, 'front', sink, cloud), -STURM.r),
-      {
-        landmark: true,
-        ...(sheer ? { sheer: true as const } : {}), // ganz durchscheinend (ohne `veil`): Die Figur dahinter bleibt zu sehen
-      },
+      { landmark: true, sheer: true, ...(sheer ? {} : { veil: true as const }) }, // ohne `veil`: Die Figur bleibt zu sehen
     ),
     // die Haube: ein Schleier aus Staub (durchscheinend wie die Sandfahnen), über der Pyramide; steht die Figur im Bild
     // hinter der Glocke (die Pyramide liegt zur Kamera), fehlt sie, sonst läge sie als Schleier über dem halben Bild
