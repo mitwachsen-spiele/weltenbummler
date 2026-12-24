@@ -56,6 +56,7 @@ import {
 import {
   CHORD_AT,
   FACKEL_NOTES,
+  HALOS,
   STURM_CHORD,
   bowlBoxes,
   fackelBodies,
@@ -389,30 +390,60 @@ describe('Feuerschalen: Glitzi pustet, sie brennen für immer', () => {
       expect(wide(byZ.at(-1)!)).toBeGreaterThan(2.5 * wide(byZ[0]!));
       expect(bronze.some((b) => b[7] === PYRAMIDE_COLORS.lip)).toBe(true);
     }
-    // die Flamme: mindestens fünf Zungen aus dem Kern (Fuß, Glut, Honig, Spitze), jede mit eigener heller Spitze,
-    // verschieden hoch, keine breiter als ein Drittel der Schale; Orange reicht über die halbe Höhe jeder Zunge, und nur
-    // die höchsten Spitzen leuchten (sonst läse sich das Feuer wie Gold)
+    // die Flamme (Wunsch des Vaters vom 24.12.2026: echte Flammenzungen statt Stäben): eine große Zunge in der Mitte
+    // und vier kleinere aus dem Kern (`FIRE.flame`), jede wie ein Tropfen: knapp über dem Fuß am breitesten, oben
+    // spitz, unten Orange, oben Gelb; verschieden hoch; nur Spitze und Züngeln der großen Zunge leuchten
     const s = awake(W, { packs: { sand: { [FACKELN_KEY]: [0] } } });
     const flame = fackelBodies(s, W, AT).find((b) => b.id === 'sand:flamme:0')!;
-    const tips = flame.parts.filter((p) => p[6] === SAND_FIRE.tip);
-    expect(tips.length).toBeGreaterThanOrEqual(5);
-    expect(new Set(tips.map((p) => (p[2] + p[5]).toFixed(2))).size).toBeGreaterThanOrEqual(4);
-    const halos = flame.parts.filter((p) => p[9]?.halo);
-    expect(halos.length).toBeGreaterThanOrEqual(2);
-    expect(halos.length).toBeLessThanOrEqual(3);
-    for (const h of halos) expect(h[6]).toBe(SAND_FIRE.tip);
     const top = (p: Part) => p[2] + p[5];
-    expect(Math.min(...halos.map(top))).toBeGreaterThan(Math.max(...tips.filter((p) => !p[9]?.halo).map(top)));
-    const tongue = fireKit(SAND_FIRE).tongue(1, 1);
-    expect(flame.parts).toHaveLength(1 + tips.length * tongue.length);
-    for (let i = 1; i < flame.parts.length; i += tongue.length) {
-      const one = flame.parts.slice(i, i + tongue.length); // eine Zunge: Fuß, Glut, Honig, Spitze
-      const orange = one.filter((p) => p[6] === SAND_FIRE.foot || p[6] === SAND_FIRE.ember);
-      expect(orange, 'Fuß und Glut').toHaveLength(2);
-      expect(Math.max(...orange.map(top)), 'Orange über die halbe Zunge').toBeGreaterThan(0.5 * top(one.at(-1)!));
+    const one = fireKit(SAND_FIRE).flame(1, 1, 0.4).length;
+    expect((flame.parts.length - 1) % one).toBe(0);
+    const tongues = Array.from({ length: (flame.parts.length - 1) / one }, (_, i) =>
+      flame.parts.slice(1 + i * one, 1 + (i + 1) * one),
+    );
+    expect(tongues).toHaveLength(5);
+    const heights = tongues.map((t) => Math.max(...t.map(top)));
+    expect(new Set(heights.map((h) => h.toFixed(2))).size).toBe(5);
+    expect(heights[0]).toBe(Math.max(...heights)); // die große in der Mitte
+    const wideAt = (t: readonly Part[], z: number) =>
+      Math.max(...t.filter((p) => p[2] <= z && top(p) > z).map((p) => Math.max(p[3], p[4])));
+    for (const t of tongues) {
+      const h = Math.max(...t.map(top));
+      const base = wideAt(t, 0.02 * h);
+      const belly = wideAt(t, 0.25 * h);
+      expect(belly, 'am breitesten knapp über dem Fuß').toBeGreaterThan(base);
+      for (const k of [0.4, 0.55, 0.7, 0.82]) expect(wideAt(t, k * h)).toBeLessThan(wideAt(t, (k - 0.15) * h));
+      expect(wideAt(t, 0.82 * h)).toBeLessThan(belly / 3); // spitz
+      expect(t.filter((p) => p[2] < 0.28 * h).every((p) => p[6] === SAND_FIRE.foot)).toBe(true);
+      expect(t.filter((p) => p[2] > 0.6 * h).every((p) => p[6] === SAND_FIRE.honey || p[6] === SAND_FIRE.tip)).toBe(
+        true,
+      );
     }
-    const tall = flame.parts.filter((p) => p[5] > 0.1);
-    for (const p of tall) expect(Math.max(p[3], p[4])).toBeLessThan(FEUERSCHALEN.door.bowl / 3);
+    // wie Feuer, nicht wie ein Stab: die große Zunge halb so breit wie die Schale, keine Zunge breiter
+    expect(wideAt(tongues[0]!, 0.25 * heights[0]!)).toBeGreaterThan(FEUERSCHALEN.door.bowl * 0.35);
+    for (const t of tongues)
+      for (const p of t) expect(Math.max(p[3], p[4])).toBeLessThanOrEqual(FEUERSCHALEN.door.bowl / 2);
+    const halos = flame.parts.filter((p) => p[9]?.halo);
+    expect(halos.length).toBe(HALOS);
+    for (const h of halos) expect(h[6]).toBe(SAND_FIRE.tip);
+    expect(tongues[0]!.filter((p) => p[9]?.halo)).toHaveLength(HALOS);
+  });
+  it('die Flammenzunge aus dem Kern flackert nur oben: Fuß fest, Spitze wiegt sich, nach außen geneigt (24.12.2026)', () => {
+    const kit = fireKit(SAND_FIRE);
+    const mid = (p: Part) => p[0] + p[3] / 2;
+    const [a, b, c] = [0, 1, 2].map((f) => kit.flame(1, f, 0.4));
+    // der Fuß steht still, die Spitze (Züngeln) wandert mit dem Wiegen hin und her, auch in der Höhe
+    expect(mid(a![0]!)).toBeCloseTo(mid(c![0]!), 2);
+    const lick = (ps: readonly Part[]) => ps.at(-1)!;
+    expect(mid(lick(a!))).toBeLessThan(mid(lick(b!)));
+    expect(mid(lick(c!))).toBeGreaterThan(mid(lick(b!)));
+    expect(new Set([a, b, c].map((ps) => lick(ps!)[2].toFixed(3))).size).toBe(3);
+    // nach außen geneigt: die Spitze liegt auf der Seite von `out`
+    expect(mid(lick(kit.flame(1, 1, 0.4, 1)))).toBeGreaterThan(0.05);
+    expect(mid(lick(kit.flame(1, 1, 0.4, -1)))).toBeLessThan(-0.05);
+    // je Art einmal gebaut; die Zunge der Lava-Welt (`tongue`) bleibt, wie sie war (Abdruck im Lava-Paket)
+    expect(kit.flame(1, 1, 0.4)).toBe(b);
+    expect(b!.filter((p) => p[9]?.halo).every((p) => p[6] === SAND_FIRE.tip)).toBe(true);
   });
 });
 

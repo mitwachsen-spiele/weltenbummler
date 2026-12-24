@@ -30,12 +30,13 @@ export const EINGANG = {
   /** Die Tür: Steinflügel so hoch über dem Absatz, goldener Rahmen so breit; der Flügel lässt zu jeder Seite `side` frei */
   door: { tall: 2.35, gold: 0.09, side: 0.12 },
   /**
-   * Geflügelte Sonnenscheibe vorn am Sturz (Bernstein und blasse Vanille, #217 Aufgabe 11d): eine runde Scheibe mit
-   * Halbmesser `r` in einem dunkleren Ring, zu jeder Seite ein weit gespreizter Flügel bis `wing` (deutlich vor dem
-   * Ende des Sturzes: Der dunkle Fries rahmt den Umriss) aus `feathers` Federn, jede eine Stufe höher als die innere,
-   * die Schwungfedern nach außen kürzer, die Deckfedern schmaler: Der Flügel schwingt nach oben aus
+   * Geflügelte Sonnenscheibe vorn am Sturz (Bernstein und blasse Vanille, #217 Aufgabe 11d, seit dem Wunsch des Vaters
+   * vom 24.12.2026 größer): eine runde Scheibe mit Halbmesser `r` in einem dunkleren Ring, zu jeder Seite ein langer,
+   * breiter Flügel bis `wing` (kurz vor dem Ende des Sturzes: Der dunkle Fries rahmt den Umriss) aus `feathers` Federn
+   * in drei Reihen, jede eine Stufe höher als die innere, die Schwungfedern nach außen kürzer, die Reihen schmaler: Der
+   * Flügel schwingt nach oben aus
    */
-  sun: { r: 0.4, wing: 1.7, feathers: 6 },
+  sun: { r: 0.45, wing: 1.82, feathers: 8 },
   /** Sockel der Statuen links und rechts der Treppe: Mitte so weit zur Seite, halbe Breite, Höhe */
   socle: { at: 4, half: 0.92, tall: 0.45 },
   /**
@@ -92,10 +93,11 @@ export const EINGANG_COLORS = {
   sunRim: '#9c5c22',
   sunGlint: '#f6dcae',
   /**
-   * Flügel: Deckfedern in blasser Creme, darunter ein Band in hellem Bernstein, Schwungfedern in tiefem Bernstein (kein
-   * Gelb wie das Gold der Tür)
+   * Flügel: Deckfedern in blasser Creme, darunter eine Reihe in Vanille, Schwungfedern in hellem Bernstein (kein Gelb
+   * wie das Gold der Tür; seit dem 24.12.2026 alle drei deutlich heller als der Fries dahinter, vorher verschwanden die
+   * Schwungfedern in tiefem Bernstein vor ihm)
    */
-  wing: ['#f4ead2', '#c97a34', '#e2a660'] as const,
+  wing: ['#f4ead2', '#e2a660', '#f2d3a0'] as const,
   /** dunklere Seiten des Sturzes, damit Creme und Bernstein der Flügel davor leuchten */
   frieze: '#85603c',
   /**
