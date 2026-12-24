@@ -103,8 +103,9 @@ export function topParts(world: World, way: InsideWay, grid: LookGrid, look: Ins
 }
 
 /**
- * Löcher im Dunkel: um die Figur (`hole`, gleitend mit ihrem Körper), an jeder Laterne (ihr Lichtfleck, `lantern`) und
- * an der Tür drinnen (Tageslicht, `door`); die nächsten zuerst, höchstens `most`, der Kreis um die Figur immer dabei
+ * Löcher im Dunkel: um die Figur (`hole`, gleitend mit ihrem Körper), an jeder Laterne (ihr Lichtfleck, `lantern`), an
+ * der Tür drinnen (Tageslicht, `door`) und seit P9 um jedes glimmende Wesen (`glows`, `beacon`); die nächsten zuerst,
+ * höchstens `most`, der Kreis um die Figur immer dabei
  */
 export function topHoles(
   grid: LookGrid,
@@ -112,6 +113,7 @@ export function topHoles(
   lanterns: readonly Lantern[],
   dark: InsideDark,
   me: { x: number; y: number; z: number },
+  glows: readonly { x: number; y: number; z: number }[] = [],
 ): Hole[] {
   const first: Hole = { x: me.x + 0.5, y: me.y + 0.5, z: me.z, r: dark.hole, open: 1 };
   const rest: Hole[] = [
@@ -120,6 +122,7 @@ export function topHoles(
       return { x: p.x, y: p.y, z: p.z, r: dark.lantern, open: 1 };
     }),
     ...way.inner.map(([x, y]): Hole => ({ x: x + 0.5, y: y + 0.5, z: grid.cell(x, y).h, r: dark.door, open: 1 })),
+    ...(dark.beacon ? glows.map((g): Hole => ({ x: g.x + 0.5, y: g.y + 0.5, z: g.z, r: dark.beacon!, open: 1 })) : []),
   ];
   const far = (h: Hole) => Math.hypot(h.x - first.x, h.y - first.y) - h.r;
   return [first, ...rest.sort((a, b) => far(a) - far(b))].slice(0, dark.most);
@@ -240,7 +243,10 @@ export class InsideTop implements InsideView2D {
     const me = body
       ? { x: body.x, y: body.y, z: body.z + (body.hop ?? 0) }
       : { ...state.player, z: world.cell(state.player.x, state.player.y).h };
-    const holes = topHoles(b.grid, b.way, b.lanterns, d, me);
+    const glows = (sc.rides ?? []).filter(
+      (r) => r.beacon && world.realm(Math.round(r.x), Math.round(r.y)) === this.realm,
+    );
+    const holes = topHoles(b.grid, b.way, b.lanterns, d, me, glows);
     const spots = drawDark(ctx, P, m.canvas, sc, m.cover.runs, holes, strength, d.color);
     if (d.glow) warmSpots(ctx, spots, d.glow, strength / d.mask);
     m.drawn = { strength, spots };

@@ -336,6 +336,62 @@ Nach dem Review: Das Mauerwerk weiter weg trägt oben den Sandstein wie die Wän
 - **Elternschalter neutral:** Schlüssel und Lesen der Schalter liegen in `mitwachsen-switch.ts` (Architektur-Regel `switch-is-for-packs`), so hängt die 3D-Ansicht drinnen weder an der 2D-Ansicht noch am Zeichnen des Dunkels.
 - **Budget nach der Regel:** „Welt-Paket Pyramide“ gemessen 41,8 KB (mit dem Aussehen im Grundpaket, dem gemeinsamen Dunkel und den Wegweisern), Grenze jetzt gemessen + 10 % = 46,0 KB. „Nachgeladen vom Kern“ 12,4 KB mit unter 3 % Luft zu 12,7 KB, jetzt 13,7 KB. ESLint `max-lines` von mitwachsen-render.ts gemessen 1 017 über 1 000, nach der Regel 1 070. Kern 280,4 von 296,7 KB, vorab gespeichert ohne Three.js 1 496,7 von 1 568,1 KiB.
 
+## P9: Wesen und Töne
+
+Weiter hinter `PYRAMIDE_LIVE` (aus) und `SAND_LIVE` (aus); für Jonas ändert sich nichts, das Paket der Pyramide wird nie geholt. Ansehen: `?entwickler=sand&innen=1`, mit und ohne 3D. Regeln und Tests: Spec, Abschnitt „Wesen und Töne drinnen (#234 P9)“.
+
+**Neutral für Innenräume** (`mitwachsen-inside-wesen.ts`, Architektur-Regel `inside-is-for-packs`, auch für den Unterwasser-Teil #235): Welche Wesen es gibt, wo sie stehen, wie sie aussehen und klingen, bringt das Paket (`Beings`). Die Regeln sind neutral (Konzeptseite: „Jonas bestimmt jede Begegnung. Wesen kommen nie auf ihn zu, folgen nie und stehen nie hinter ihm. Sie antworten, wenn er in sie hineinläuft.“):
+
+- [x] **Antworten nur auf Hineinlaufen, einmal je Annäherung.** Läuft Jonas in ein Wesen, antwortet es, und er bleibt stehen, das Gesicht zu ihm. Drückt er weiter dagegen, bleibt es still, bis er einen Schritt weg war. Ein gehaltener Pfeil klingt so nie im Takt.
+- [x] **Nie auf ihn zu, nie dahinter, nie folgen.** Ein Wesen bewegt sich nur auf seiner eigenen kurzen Bahn. Näher als 7 Felder rollt es nie auf Jonas zu, dort nur von ihm weg. Es rollt nie auf seine Rückseite (bis 4 Felder), und solange er höchstens 2 Felder weg ist, wartet es (`CALM`, `mayRoll`). Mumien, Pharao und Krug bewegen sich gar nicht.
+- [x] **Von selbst höchstens einmal je Besuch.** Nur was das Paket bestellt (`BeingKind.near`), meldet sich von selbst. Bei der Pyramide ist das nur das Rieseln vor einer Mumie. Ein Besuch endet, wenn Jonas draußen ist.
+- [x] **Nie im Takt.** Rollen dauert je Feld 1,2 bis 2 s, fest gestreut je Wesen und Schritt, ohne Uhr und ohne `Math.random`.
+- [x] Der Zustand liegt im Spielstand des Pakets (`packs.pyramide.wesen`): wo die Skarabäen stehen, wann jedes zuletzt antwortete, wer still ist, wer sich in diesem Besuch gemeldet hat. Er wird ersetzt, nie verändert. Fehlt er oder ist er kaputt, gilt er als leer. Der Takt des Spiels steht nicht im Spielstand und beginnt nach dem Laden bei 0. Was aus einem früheren Laden stammt, gilt deshalb als vorbei (`freshened`): Die Skarabäen rollen gleich wieder, Bild und Regeln sehen sie auf demselben Feld, und der Sand rieselt beim ersten Besuch wieder (Review P9).
+- [x] **Bild und Regeln gleich beim Rollen:** Ein Skarabäus gleitet 1 s (`ROLL_SLIDE`) von seinem alten Feld aufs neue. So lange hält er in den Regeln beide Felder (`cellsHeld`). Läuft Jonas in den Skarabäus, den er noch sieht, antwortet er.
+- [x] **Kleiner Haken im Kern:** `InsideRules.tick` (je Takt, solange die Figur wach ist, nur mit dem Paket eines Innenraums) und das Ereignis `innenwesen` (`PackEvent`, Bild und Ton aus dem Paket). Ohne das Paket der Pyramide ruft der Kern nichts davon.
+
+**Die Wesen der Pyramide** (`worlds/pyramide/mitwachsen-pyramide-wesen.ts`, Bild und Ton in `-wesen-look.ts`), in jeder Welt an derselben Stelle der Pläne aus P4:
+
+- [x] **Zwei Mumien** dösen am Ende ihrer Nische (`M`: im Irrgarten und an der Vorkammer der Grabkammer). Sie sind klein, rundlich und aus hellem Leinen mit Binden. Sie haben Strich-Augen, atmen, und kleine „z“ steigen auf. Kommt Jonas in einem Besuch zum ersten Mal bis 5 Schritte vor die Nische, rieselt leise Sand herab, einmal. Läuft er hinein, kichert sie mit Punkt-Augen und wackelt. Eine Binde wickelt sich bis zum Boden ab, und sie setzt sich hin. Nach 8 s döst sie wieder im Stehen.
+- [x] **Der müde Kind-Pharao** sitzt auf seinem Platz vor dem Sarkophag (`P`). Er trägt ein gestreiftes Kopftuch in Blau und Sand, nickt ein, und „z“ steigen auf. Läuft Jonas hinein, reckt er die Arme und gähnt. Seine Geschichte mit der erloschenen Sonne kommt mit P11.
+- [x] **Der Krug** am Ende der Sackgasse (`K`) wackelt, wenn Jonas hineinläuft. Aus dem Hals pufft etwas Staub bis über den Kopf der Figur (über der Schulter zu sehen), „tsss“. Das ist das einzige Zischen drinnen, und es kommt nur als Antwort.
+- [x] **Vier Skarabäen** rollen kleine Sonnenkugeln auf Bahnen von 4 Feldern mitten in den Räumen: in der Halle zwischen den Säulen, im blauen Flügel unter seiner Säule, oben im grünen Flügel und in der Grabkammer über dem Sarkophag. Sie haben einen runden, glänzenden Panzer in Blaugrün, helle Punkt-Augen, sechs kurze Beinchen und keine Zangen. Läuft Jonas hinein, zirpen sie und hüpfen quer zu ihm auf die freie Seite und wieder zurück, die Kugel dreht sich. So ist die Antwort auch über der Schulter zu sehen, wo die Figur direkt vor ihnen steht (Review P9).
+- [x] **Nie im Weg:** keins auf oder bis 2 Felder neben Tür, Ankunft, Treppen und Absätzen, keins auf einem Wegweiser oder kleinen Ding, die Bahnen nie an einer Wand. Ohne die Felder aller Wesen samt ihrer Bahnen ist jedes andere Feld erreichbar (Seeds 1, 2, 28, 140).
+- [x] **Von weitem zu sehen:** Mumien, Pharao und die Sonnenkugeln glimmen leise (`RideBody.beacon`). Von oben bekommt jedes eine kleine Lichtinsel im Dunkel (1,3 Felder, `InsideDark.beacon`), über der Schulter einen kleinen warmen Schein.
+- [x] **2D und 3D gleich:** Jedes Wesen ist ein Körper aus dem Paket (`View2D.bodies`, wie die Orte der Wüste). 2D zeichnet ihn von oben und legt ihn noch einmal halb deckend obenauf wie die Figur (sonst verbirgt die Wand vor einer Nische die Mumie darin), die Szene drinnen über der Schulter und von oben (eine Engine, Form je Schlüssel einmal gebaut). Bei reduzierter Bewegung und „Kamera bewegen: aus“ steht jedes Bild still, ohne „z“, und die Töne bleiben. Der Sand liegt dann als kleines Häufchen vor der Nische, statt zu rieseln.
+- [x] Kein Rot, kein Gold, keine grüne Haut, keine Zangen, kein schlurfender Gang, nichts aus anderen Spielen. Alles ist eigene, runde Grafik.
+
+### Alle Töne drinnen
+
+Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/pyramide/mitwachsen-pyramide-toene.test.ts`): Jedes Ereignis eines Wesens (jede Art, Antwort und Melden) läuft durch den Ton-Haken der Pyramide (`score`). Klingt es, muss es hier in seiner Zeile mit seinen Noten stehen, ein Gleiten um einen Ganzton oder mehr auch mit seiner Zielnote (weniger ist nur Färbung, etwa beim Kichern), Rauschen mit seiner Mitte. Die gebauten Töne des Kerns stehen nur mit Namen da. Alles ist kurz und leise (höchstens 0,05, nie länger als 1 s), aus der Pentatonik C D E G A. Nichts kehrt von selbst in festem Abstand wieder: Der Test lässt Jonas zehn Minuten an jeder Mumie, im Bett der Bettkammer und an jeder Bahn eines Skarabäus stehen, und von selbst klingt höchstens einmal das Rieseln je Mumie.
+
+| Wann | Ton | Wie oft | Woher |
+| --- | --- | --- | --- |
+| Tür hinein | tiefer Glockenton G4, Oberton G5 leise (gebaut, `bell`) | je Hineingehen | P5 |
+| Treppe | Pling G5 (gebaut, `pling`) | je Treppe | P5 |
+| Tür hinaus zu Fuß, Raus-Knopf, Escape | Ton des Aufwachens C5 E5 G5, „raus ins Licht“ (gebaut, `wake`) | je Hinausgehen | P5 |
+| Schritt, Rampe hinauf und hinab | Schritt des Kerns (gebaut, `step`) | je Schritt | Kern |
+| Gegen eine Wand | Anstoßen des Kerns (gebaut, `bump`) | je Druck | Kern |
+| Mumie kichert | E5 D5 C5 (Dreieck, leise) | nur beim Hineinlaufen, einmal je Annäherung | P9 |
+| Sand rieselt vor der Mumie | Rauschen um 2,8 kHz (0,9 s, sehr leise) | von selbst, höchstens einmal je Mumie und Besuch | P9 |
+| Skarabäus zirpt | A6 G6 (Sinus, kurz) | nur beim Hineinlaufen, einmal je Annäherung | P9 |
+| Pharao gähnt | G4 gleitet hinab zu C4, dann leise C3 | nur beim Hineinlaufen, einmal je Annäherung | P9 |
+| Krug „tsss“ | Rauschen um 5,2 kHz (0,45 s, sehr leise), das einzige Zischen | nur beim Hineinlaufen, einmal je Annäherung | P9 |
+| Spieluhr am Bett der Bettkammer | kommt mit P10 | – | P10 |
+
+**Immer stumm:** Dösen, Atmen und „z“ der Mumien und des Pharaos, sein Einnicken, das Rollen der Skarabäen, das Melden von Pharao, Krug und Skarabäus, Laternen, Dunkel, Wegweiser.
+
+**Wo der Plan offen war, nächstliegend gewählt:**
+
+- **Wo die Skarabäen rollen:** Die Konzeptseite sagt „rollen kleine Sonnenkugeln durch die Gänge“ und „Wesen stehen nie im Weg“. In Gängen von 2 Feldern stünde ein rollendes Wesen im Weg, und Jonas käme oft dicht an ihm vorbei. Darum rollen sie auf kurzen Bahnen mitten in den Räumen, einer je Etage und Flügel. Dass Jonas eine Sonnenkugel mitnimmt, gehört zur Geschichte des Pharaos (P11).
+- **„Nie auf ihn zu“ mit Abstand:** Ganz streng („nie ein Feld näher“) stünde jeder Skarabäus nach kurzer Zeit am Ende seiner Bahn, das von Jonas weg liegt, und rollte nie mehr. Darum gilt die Regel in der Nähe: Näher als 7 Felder rollt keiner auf ihn zu, dort nur weg, und bis 2 Felder wartet er. Hinter Jonas rollt nie einer.
+- **Wer zischt:** Die Konzeptseite nennt „Krug zischt als Antwort“ und „Sackgasse mit Krug, der als Antwort ‚tsss‘ macht“. Darum zischt nur der Krug, und nur, wenn Jonas hineinläuft. Mumien kichern, Skarabäen zirpen, der Pharao gähnt.
+- **Die Mumie setzt sich und steht wieder auf:** Die Konzeptseite sagt „kichert, eine Binde wickelt sich ab, und sie setzt sich hin“. Nach 8 s döst sie wieder im Stehen, so ist sie beim nächsten Besuch wieder „schon von weitem zu sehen“. Nichts davon bewegt sie von ihrem Platz.
+- **Rauschen als Ton:** Sand und „tsss“ sind kein Ton einer Tonleiter. Ein eingeplanter Ton mit der Welle `RAUSCHEN` spielt weiches, gefiltertes Rauschen um seine Frequenz (`Sfx.score`), wie das Rieseln am Sandberg. So bleibt die Liste prüfbar.
+- **Größe:** Kleiner gezeichnet wirkten die Wesen neben Jonas und den Wänden wie Krümel (Bilder P9). Darum wachsen sie mit einem Faktor (`WESEN_SIZE`): Die Mumie ist etwa 1 hoch und bleibt kleiner als Jonas (1,18), der Pharao sitzt, ein Skarabäus mit Kugel ist knapp ein Feld lang.
+- **Budget nach der Regel:** „Welt-Paket Pyramide“ gemessen 54,6 KB (mit Regeln, Bild und Tönen der Wesen), über der Grenze 46,0 KB; jetzt gemessen + 10 % = 60,1 KB. Vorab gespeichert ohne Three.js 1 515,1 von 1 568,1 KiB.
+- **Glimmen:** Mumien, Pharao und Sonnenkugeln glimmen leise, damit sie im Dunkel von weitem zu sehen sind (Konzeptseite: „schon von weitem zu sehen“, „nichts taucht plötzlich auf“). Das Licht kommt aus Leinen und Sonnenkugel, es ist kein neues Licht im Raum.
+
 ## Messung: Seed-Verschiebung
 
 Seeds 1 bis 900, vorher (origin/main, a44ed55) und nachher (dieser Zweig), im Container. Die Messung liegt nicht im Repo.
@@ -365,11 +421,11 @@ Gemessen wurden die Lagen der Tore samt Land, die Betten aller Welten, die Wohno
 - `mitwachsen-inside-regeln.test.ts` (P5): Weg durch die Tür in der gebauten Welt, hinein und hinaus mit wartenden Tieren, Stufe 3 und Sturm halten die Tür zu, ohne Schalter nichts, Treppen hin und zurück und geradeaus bis in die Grabkammer, Raus aus allen Etagen und Zuständen, im Schlaf und draußen nichts, Drehen ohne Schritt, Neustart bei Stufe 4 und 3. `mitwachsen-inside.test.ts` (P5): Drehen, Abblenden, Weg durch die Tür an kleinen Plänen. Browser-Tests „Spiel: Raus-Knopf drinnen wirkt aus jeder Etage sofort, auch bei langsamen Bildern“ und „Spiel: Escape drinnen wie der Raus-Knopf, nicht bei offenem Menü, auch bei langsamen Bildern“ (seit P8 getrennt, zusammen lagen sie in der Pipeline bei 27 bis 32 s).
 - `mitwachsen-dev.test.ts` (`&innen=1`), `mitwachsen-packs.test.ts` (kein Bedarf holt das Paket), Architektur-Regel `inside-is-for-packs`, Bundle-Zeile.
 - P8: `mitwachsen-dark.test.ts` (das gemeinsame Dunkel), `worlds/hoehle/mitwachsen-mask-abdruck.test.ts` (Abdruck der Grotte vor und nach dem Umzug), `worlds/pyramide/mitwachsen-pyramide-oben.test.ts` (Haken, Felder und Muster von oben, einfache Wände, Dunkel und Lichtinseln, nachts gleich stark, Schalter, Etikett, Kamera von oben in 3D, „Kamera bewegen“ drinnen an und aus: Pfeile und Kamera ohne Sprung), `worlds/pyramide/mitwachsen-pyramide-wegweiser.test.ts` (Wegweiser im Plan, auf der Karte in vier Seeds, Teile, Platte im Boden, 2D und 3D gleich); Browser-Test „Spiel: Ansicht von oben drinnen …“ (2D und @3d, mit Raus-Knopf von oben und „Kamera bewegen“ mitten im Raum); Architektur-Regeln `dark-is-for-packs`, `switch-is-for-packs`.
+- P9: `mitwachsen-inside-wesen.test.ts` (nie näher, nie dahinter, wartet, wenn Jonas nah ist, nie im Takt, Antwort einmal je Annäherung, Melden einmal je Besuch, Spielstand), `worlds/pyramide/mitwachsen-pyramide-wesen.test.ts` (Lage in vier Seeds, nie im Weg, Antworten, Krug nur als Antwort, Rieseln je Besuch, Skarabäen mit umherlaufendem Jonas, Raus mitten im Kichern, Formen und Farben, Töne), `worlds/pyramide/mitwachsen-pyramide-toene.test.ts` (Liste „Alle Töne drinnen“, zehn Minuten Stillstand).
 - P6: `mitwachsen-inside-ansicht.test.ts` (Kamera an kleinen Plänen und an der gebauten Pyramide: an jeder Ecke und jedem Treppenabsatz in Blickrichtung, die Figur frei zu sehen, auch beim Drehen, überall in alle Richtungen; Drehen im Bild, Pfeile drinnen, Gitter, Teile ohne Decke, Laternen), `worlds/pyramide/mitwachsen-pyramide-ansicht.test.ts` (3D-Teil, Farben, Bett und Sarkophag), `gang/gang-camera.test.ts`; Browser-Test „Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor“ (@3d); Architektur-Regel `inside-view-lives-in-packs`.
 
 ## Nächste Schritte
 
-- **P9:** Wesen und Töne (Skarabäen, Mumien, Pharao).
 - **P10:** Glitzi drinnen (größer, leuchtend, mit Flügelschlag vor der Figur), Bettkammer und Aufwachen.
 
 ## Die Tür draußen (#217 Aufgabe 11, 24.12.2026)

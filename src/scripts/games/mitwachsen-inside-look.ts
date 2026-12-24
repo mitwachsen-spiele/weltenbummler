@@ -119,6 +119,8 @@ export type InsideDark = {
   readonly fade: number;
   /** warmer Schein über jeder Lichtinsel (Farbe, Deckkraft in der Mitte), damit sie warm wirken, nicht nur weniger dunkel */
   readonly glow?: { readonly color: string; readonly alpha: number };
+  /** P9: kleine Lichtinsel um jedes Wesen, das leise glimmt (`RideBody.beacon`); ohne keine */
+  readonly beacon?: number;
 };
 
 /** Höhe der Laternen und des gemalten Bands über dem Boden */

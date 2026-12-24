@@ -152,6 +152,7 @@ const PACK_TYPES: Record<PackEvent['type'], true> = {
   waldteich: true,
   gondelzahl: true,
   sandort: true,
+  innenwesen: true,
 };
 const PACKED: ReadonlySet<string> = new Set(Object.keys(PACK_TYPES));
 const packed = (e: { type: string }): e is PackEvent => PACKED.has(e.type);
@@ -188,6 +189,7 @@ const PACK_ONLY_TYPES = [
   'waldteich',
   'gondelzahl', // Baumscheiben der Eichelgondel (#147 Aufgabe 6)
   'sandort', // Orte der Wüstenwelt (#217 Aufgabe 5): Bild und Ton aus ihrem Paket
+  'innenwesen', // Wesen drinnen (#234 P9): Bild und Ton aus dem Paket des Innenraums
 ] as const satisfies readonly PackEvent['type'][];
 type PackOnly = Extract<PackEvent, { type: (typeof PACK_ONLY_TYPES)[number] }>;
 const PACK_ONLY: ReadonlySet<string> = new Set<string>(PACK_ONLY_TYPES);

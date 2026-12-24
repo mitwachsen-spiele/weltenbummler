@@ -115,6 +115,7 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   waldteich: 'wald:biberteich', // am Biberteich geschöpft
   gondelzahl: 'wald:gondelzahlen', // Baumscheiben der Eichelgondel (#147 Aufgabe 6)
   sandort: null, // Orte der Wüstenwelt (#217 Aufgabe 5): ein Ereignis für alle, gefunden je Ort (`SANDORT_SIGHT`)
+  innenwesen: null, // Wesen drinnen (#234 P9): keine Sehenswürdigkeit, in Innenräumen führt kein Ruf (Glitzi drinnen mit P10)
 };
 
 // Orte der Wüstenwelt je Ort (`SANDORT_SIGHT`, eigene Datei seit #217 Aufgabe 11b)

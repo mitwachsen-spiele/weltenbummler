@@ -281,14 +281,51 @@ export class Sfx {
     this.note(f, 1.1, 'sine', 0.09);
     this.note(f * 2, 0.6, 'sine', 0.03); // heller Oberton
   }
-  /** Eingeplante Töne spielen (das Eistor geht auf: `gateScore` in mitwachsen-guest-look.ts; Torplatte: `plateTones`; „noch nicht“: `notYet` in mitwachsen-hint-look.ts) */
+  /**
+   * Eingeplante Töne spielen (das Eistor geht auf: `gateScore` in mitwachsen-guest-look.ts; Torplatte: `plateTones`;
+   * „noch nicht“: `notYet` in mitwachsen-hint-look.ts). Die Welle `RAUSCHEN` (#234 P9) ist kein Ton, sondern weiches
+   * Rauschen um `freq` (Sand rieselt, der Krug macht „tsss“)
+   */
   score(notes: readonly Scored[]) {
-    for (const [freq, len, wave, gain, slide, delay] of notes) this.note(freq, len, wave, gain, slide, delay);
+    for (const [freq, len, wave, gain, slide, delay] of notes)
+      if (wave === RAUSCHEN) this.hush(freq, len, gain, delay);
+      else this.note(freq, len, wave, gain, slide, delay);
+  }
+  /**
+   * Weiches Rauschen um `freq` (Bandpass, langsam ein- und ausgeblendet, höchstens `gain` laut), wie das Rieseln am
+   * Sandberg, aber eingeplant (`delay` s) und je Mal gleich
+   */
+  private hush(freq: number, len: number, gain: number, delay: number) {
+    const ctx = this.ctx;
+    if (this.muted || !ctx || !this.out || ctx.state === 'closed' || (delay === 0 && this.voices >= MAX_VOICES)) return;
+    const t = ctx.currentTime + delay;
+    const src = ctx.createBufferSource();
+    src.buffer = noise(ctx, len + 0.05);
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = freq;
+    band.Q.value = 0.9;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.exponentialRampToValueAtTime(gain, t + Math.min(0.12, len / 3));
+    env.gain.setValueAtTime(gain, t + len * 0.45);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    src.connect(band).connect(env).connect(this.out);
+    this.voices++;
+    src.onended = () => this.voices--;
+    src.start(t);
+    src.stop(t + len + 0.05);
   }
   lullaby() {
     [783.99, 659.25, 587.33, 523.25, 392].forEach((f, i) => this.note(f, 0.42, 'sine', 0.08, 1, i * 0.38));
   }
 }
+
+/**
+ * Welle für weiches Rauschen statt eines Tons in einem eingeplanten Ton (`Scored`, #234 P9): `freq` ist dann die Mitte
+ * des Rauschens, Gleiten zählt nicht (die WebAudio-Welle 'custom' braucht eine eigene Form und wird nie so gespielt)
+ */
+export const RAUSCHEN: OscillatorType = 'custom';
 
 /** Ein eingeplanter Ton: Hz, Länge (s), Welle, Lautstärke, Gleiten, Beginn (s) */
 export type Scored = [freq: number, len: number, wave: OscillatorType, gain: number, slide: number, delay: number];

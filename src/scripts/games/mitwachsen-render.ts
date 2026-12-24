@@ -147,6 +147,9 @@ export type Float = {
 };
 export type { Particle };
 
+/** Drinnen von oben (#234 P9): so deckend liegen die Wesen noch einmal obenauf (die Figur: 0,35) */
+export const INSIDE_SEE = 0.5;
+
 export type Scene = {
   width: number;
   height: number;
@@ -374,8 +377,17 @@ export class Renderer {
       this.model(P, parts, JSON.stringify(parts), me, facing(state, sc), 1, false); // ihre Leuchten zählen schon
       ctx.globalAlpha = 1;
     }
+    this.seeInside(P, shown);
     paintWith(ctx, null);
     this.finish(world, state, sc, P);
+  }
+
+  /**
+   * Drinnen von oben (#234 P9): die Wesen noch einmal halb durchsichtig obenauf, wie die Figur; sonst verbirgt die Wand
+   * vor einer Nische die Mumie darin („schon von weitem zu sehen“). Draußen nichts
+   */
+  private seeInside(P: Projection, shown: readonly RideBody[]) {
+    if (this.inner) for (const r of shown) drawRide(this.ctx, P, r, INSIDE_SEE);
   }
 
   /**

@@ -3341,7 +3341,9 @@ test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', {
 // Höhle mit der Stärke der Pyramide; „Höhle und Pyramide dunkel: aus“ (`data-cave`) macht es in 1 s heller, nie mit einem
 // Sprung. Mit 3D und „Kamera bewegen: aus“ (`data-calm`) zeichnet die Szene drinnen von oben (Kamera hoch über der Figur),
 // und die Pfeile gelten wie draußen: rechts geht nach Osten; mitten im Raum umgelegt drehen sie über der Schulter wieder
-// und gelten von oben wieder wie draußen. Der Raus-Knopf bringt die Figur von oben (2D und 3D) binnen 1 s hinaus
+// und gelten von oben wieder wie draußen. Läuft die Figur in den Krug (#234 P9), antwortet er ohne Fehler, sein Körper ist
+// im Bild (2D) und in der Szene drinnen (3D). Der Raus-Knopf bringt die Figur von oben (2D und 3D) binnen 1 s hinaus, und
+// draußen ist kein Wesen mehr im Bild
 test(
   'Spiel: Ansicht von oben drinnen mit dem Dunkel der Höhle, ohne 3D und mit „Kamera bewegen: aus“',
   { tag: '@3d' },
@@ -3457,8 +3459,47 @@ test(
       await drawEvery(page, 1);
       await calm(true);
     }
+    // Wesen drinnen (#234 P9): vor den Krug gestellt und hineingelaufen: Er antwortet (die Figur bleibt stehen, „tsss“
+    // über den Rausch-Weg der Töne ohne Fehler), sein Körper `innen:krug` ist im Bild (2D) bzw. in der Szene drinnen (3D)
+    type Shown = { id: string; x: number; y: number; dir: string };
+    const krug = await game.evaluate((node) => {
+      const k = (node as unknown as { rides: Shown[] }).rides.find((r) => r.id === 'innen:krug');
+      return k ? { x: Math.floor(k.x), y: Math.floor(k.y), dir: k.dir } : null; // zwei Felder: Mitte dazwischen
+    });
+    expect(krug).not.toBeNull();
+    const BACK: Record<string, string> = { n: 's', s: 'n', e: 'w', w: 'e' };
+    const face = BACK[krug!.dir]!;
+    const spot = { x: krug!.x + STEP[krug!.dir]![0], y: krug!.y + STEP[krug!.dir]![1], dir: face };
+    await game.evaluate((node, p) => {
+      const el = node as unknown as Game;
+      el.state = { ...el.state, player: p };
+      el.apply({ type: 'tick' });
+    }, spot);
+    await render(page, 3);
+    await page.keyboard.press(KEY[face]!);
+    await play(page, 400);
+    expect(await player()).toEqual(spot); // stehen geblieben, das Gesicht zum Krug
+    expect(
+      await game.evaluate(
+        (node) =>
+          (node as unknown as { state: { packs: { pyramide?: { wesen?: { said?: Record<string, number> } } } } }).state
+            .packs.pyramide?.wesen?.said?.krug !== undefined,
+      ),
+    ).toBe(true);
+    expect(
+      await game.evaluate((node) => (node as unknown as { rides: Shown[] }).rides.some((r) => r.id === 'innen:krug')),
+    ).toBe(true);
+    if (webgl)
+      expect(
+        await game.evaluate(
+          (node) =>
+            !!(
+              node as unknown as { gl3d: { within: { beings: Map<string, unknown> } | null } }
+            ).gl3d?.within?.beings.has('innen:krug'),
+        ),
+      ).toBe(true);
     // raus mit dem Knopf, von oben (2D, und 3D mit „Kamera bewegen: aus“): binnen 1 s draußen, wie immer (2D: kein
-    // Dunkel mehr gezeichnet, 3D: die Szene drinnen zeichnet nicht mehr)
+    // Dunkel mehr gezeichnet, 3D: die Szene drinnen zeichnet nicht mehr), auch mitten in der Antwort des Krugs
     await page.getByRole('button', { name: 'Raus' }).dispatchEvent('pointerdown');
     await play(page, 1000);
     expect(
@@ -3474,6 +3515,12 @@ test(
         await game.evaluate((node) => !!(node as unknown as { renderer: { inner?: unknown } }).renderer.inner),
       ).toBe(false);
     else expect(await game.evaluate((node) => !!(node as unknown as Game).gl3d?.within)).toBe(false);
+    // draußen kein Wesen mehr im Bild
+    expect(
+      await game.evaluate((node) =>
+        (node as unknown as { rides: { id: string }[] }).rides.some((r) => r.id.startsWith('innen:')),
+      ),
+    ).toBe(false);
     expect(errors).toEqual([]);
   },
 );

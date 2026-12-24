@@ -8,7 +8,8 @@
 // mit etwas am Ende, Rückweg höchstens 40, Rampen bis Höhe 2 je eine Stufe, Treppen-Paare). Bis P6/P7 (feine Wände aus
 // Sandstein) schlichte Platzhalter aus den Blöcken des Geländes: Boden aus warmem Sand, Wände und Mauerwerk als
 // Steinblöcke 2 über dem Boden, Treppen aus hellem Weg, ein Holzbett, der Sarkophag als niedriger Steinblock. Kein Rot,
-// kein Gold. Die Funde in den Sackgassen (Krug, Mumie, Schatz, Bild) und der Pharao sind bis P9/P11 nur ihr Platz.
+// kein Gold. Seit P9 stehen Mumien, Krug und der Pharao auf ihren Plätzen (mitwachsen-pyramide-wesen.ts); Schatz und Bild
+// sind bis P11 nur ihr Platz.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Pyramide innen: Gegend (#234 P3)“ und „Etagen-Karten (#234 P4)“)
 
 import type { Cell } from '../../mitwachsen-cell';
@@ -38,7 +39,8 @@ export const WALK = new Set(['.', 'B', 'T', 'S', 'G', 'P', 'K', 'M', 'X', 'W']);
 
 /**
  * Was am Ende einer Sackgasse wartet (Plan: „jede Sackgasse lohnt sich“): Krug, der als Antwort „tsss“ macht, dösende
- * Mumie in ihrer Nische, Schatz, Bild, das antwortet. Bis P9/P11 nur ihr Platz, gezeichnet als Boden
+ * Mumie in ihrer Nische, Schatz, Bild, das antwortet. Krug und Mumie sind seit P9 Wesen (mitwachsen-pyramide-wesen.ts),
+ * Schatz und Bild bis P11 nur ihr Platz, gezeichnet als Boden
  */
 export const FINDS = { K: 'Krug', M: 'Mumie', X: 'Schatz', W: 'Bild' } as const;
 
@@ -180,7 +182,7 @@ export const IRRGARTEN: InsideFloor = {
  * Die Grabkammer (P4): 24 × 26. Unten kommt die Treppe `G` aus dem Irrgarten in die Vorkammer; von dort führen drei Wege
  * hinauf in die große Kammer, geradeaus und links und rechts herum (Schleifen). In der Kammer vier Säulen, in der Mitte
  * der Sarkophag `Z`, davor der Platz des müden Pharaos `P` (P9), von der Treppe aus geradeaus zu sehen. Zwei Nischen an
- * der Vorkammer mit einer dösenden Mumie und einem Schatz. Sonnenscheibe, Spiegel und Lichtschacht kommen mit P9/P11
+ * der Vorkammer mit einer dösenden Mumie und einem Schatz. Sonnenscheibe, Spiegel und Lichtschacht kommen mit P11
  */
 export const GRABKAMMER: InsideFloor = {
   id: 'grabkammer',
@@ -234,11 +236,11 @@ export function cellOf(ch: string, level = 0): Cell {
     case 'S': // Treppen zwischen den Etagen, bis P6 eine Fläche aus hellem Sand
     case 'G':
       return { ...FLOOR, h: 1 + level, ground: 'path' };
-    case 'Z': // der Sarkophag des Pharaos: ein niedriger Steinblock, fest (Form mit P9)
+    case 'Z': // der Sarkophag des Pharaos: ein niedriger Steinblock, fest (Form mit der Geschichte des Pharaos, P11)
       return { ...MASONRY, h: 2 + level, region: 'pyramide' };
     case '.':
     case 'T': // Innenseite der Tür: Wer darauf tritt, geht hinaus (P5, `InsideWay.inner`)
-    case 'P': // Platz des Pharaos (P9)
+    case 'P': // Platz des Pharaos (seit P9 sitzt er dort, mitwachsen-pyramide-wesen.ts)
     case 'K': // Funde am Ende der Sackgassen (`FINDS`, P9/P11)
     case 'M':
     case 'X':
