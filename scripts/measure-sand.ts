@@ -25,6 +25,9 @@
 // sie auf der goldenen Pyramidenplatte neun Felder vor der Tür: Die Kamera dreht in 3D zum Eingang (Treppe, Vorhalle,
 // Bildstreifen, drei Katzen, die herschauen und blinzeln). Die Probe der Sturmglocke gibt es seit
 // Aufgabe 11 nicht mehr (die echte Glocke steht im Spiel); `PROBES=,sturm` misst sie nur noch auf einem älteren Build.
+// Mit `WIND=1` (Aufgabe 12) steht der Tag mitten in einem sanften Sandwind (Körner und Schleier um die Figur; gesucht
+// im Spiel selbst: der erste Abschnitt, in dem Körner zu sehen sind), an jedem Ort; mit `NIGHT=1` schläft die Figur im
+// Zeltbett (Sternenhimmel, leuchtendes Zelt, gemessen ab dem Ende der guten Nacht).
 // Ergebnis als Tabelle; die Zahlen stehen im Plan.
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from '@playwright/test';
@@ -297,6 +300,37 @@ async function toPyramid(page: Page, far = 5) {
 }
 
 /**
+ * Mit `WIND=1`: den Tag in den ersten Abschnitt mit sanftem Sandwind stellen (nur das Wetter rechnet damit); gesucht im
+ * Spiel selbst, Abschnitt für Abschnitt, bis Körner zu sehen sind
+ */
+async function toWind(page: Page) {
+  const found = await page.locator('larmic-mitwachsen').evaluate(async (node) => {
+    const el = node as unknown as El & { state: { tick: number; dayStart: number }; rides: { key: string }[] };
+    for (let b = 1; b < 60; b++) {
+      el.state = { ...el.state, dayStart: el.state.tick - (b * 3000 + 400) };
+      for (let f = 0; f < 3; f++) await new Promise((r) => requestAnimationFrame(r));
+      if (el.rides.some((r) => r.key.startsWith('sand:korn'))) return b;
+    }
+    return 0;
+  });
+  if (!found) throw new Error('kein Sandwind');
+}
+
+/** Mit `NIGHT=1`: die Figur ins Zeltbett legen und die gute Nacht abwarten (gut 7 s) */
+async function toNight(page: Page) {
+  await page.locator('larmic-mitwachsen').evaluate((node) => {
+    const el = node as unknown as Omit<El, 'state'> & {
+      world: { homes: { sand: { bed: [number, number] } } };
+      state: Record<string, unknown>;
+    };
+    const [bx, by] = el.world.homes.sand.bed;
+    el.state = { ...el.state, sleeping: false, wokeAt: -1e6, player: { x: bx, y: by + 1, dir: 'n' } };
+    el.apply({ type: 'move', dir: 'n' });
+  });
+  await page.waitForFunction((until) => Date.now() >= until, Date.now() + 7500, { polling: 200 });
+}
+
+/**
  * Welcher Schalter: `DEV` (#217 Aufgabe 9: `sand&tor=1`, der Sandsegler steht in der Oase), sonst je Ort; Aufgabe 10: der
  * Morgen und das Ritual der Öffnung mit den Erdmännchen, mit `STILL=1` zum Vergleich ohne
  */
@@ -307,6 +341,18 @@ function devOf(): string {
   return SPOT === 'rutsche' ? 'sand,fahrt' : 'sand';
 }
 
+/** An den Ort (`SPOT`), dazu Sandwind (`WIND`) und Nacht (`NIGHT`) */
+async function toSpot(page: Page) {
+  if (SPOT === 'rand') await toRim(page);
+  if (SPOT === 'tiere') await toHaunt(page);
+  if (SPOT === 'rutsche') await toSlide(page);
+  if (SPOT === 'tor') await toGate(page);
+  if (SPOT === 'pyramide') await toPyramid(page);
+  if (SPOT === 'platte') await toPyramid(page, 9);
+  if (process.env.WIND) await toWind(page);
+  if (process.env.NIGHT) await toNight(page);
+}
+
 /** Ein Lauf im Stand am Zeltbett (oder vor den Sandbergen), mit oder ohne Probe: Abstand der Bilder und Zeit in `render` */
 async function run(page: Page, probe: string) {
   await page.goto(`${BASE}/?entwickler=${devOf()}${probe ? `&probe=${probe}` : ''}`);
@@ -315,12 +361,7 @@ async function run(page: Page, probe: string) {
   if (await ok.isVisible()) await ok.click();
   const game = page.locator('larmic-mitwachsen');
   await game.evaluate((node) => (node as unknown as El).apply({ type: 'move', dir: 's' })); // aufwachen
-  if (SPOT === 'rand') await toRim(page);
-  if (SPOT === 'tiere') await toHaunt(page);
-  if (SPOT === 'rutsche') await toSlide(page);
-  if (SPOT === 'tor') await toGate(page);
-  if (SPOT === 'pyramide') await toPyramid(page);
-  if (SPOT === 'platte') await toPyramid(page, 9);
+  await toSpot(page);
   const tap = SPOT === 'kruege' ? await toJugs(page) : null;
   await game.evaluate((node, dir) => {
     const el = node as unknown as El;
@@ -411,7 +452,8 @@ try {
         Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
       });
       const page = await ctx.newPage();
-      rows.push({ ansicht: TWO_D ? '2D' : '3D', ort: SPOT, probe: probe || 'ohne', ...(await run(page, probe)) });
+      const ort = `${SPOT}${process.env.WIND ? '+wind' : ''}${process.env.NIGHT ? '+nacht' : ''}`;
+      rows.push({ ansicht: TWO_D ? '2D' : '3D', ort, probe: probe || 'ohne', ...(await run(page, probe)) });
       await ctx.close();
     }
   await browser.close();

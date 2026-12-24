@@ -42,6 +42,9 @@
 // Sand, buddelt sie mit den Händen, und ein Fund kommt heraus ins Album (`rules.bump`, `rules.herald`,
 // mitwachsen-sand-buddel.ts, gespeichert in `packs.sand.buddel` und `packs.sand.funde`); am nächsten Spieltag wieder.
 // Glitzi führt zur nächsten Stelle, deren Fund noch fehlt (`BUDDEL_SIGHT`). Bild und Ton in mitwachsen-sand-buddel-look.ts.
+// Aufgabe 12 (Wetter, Abend, Sternenhimmel, Gute Nacht): der sanfte Sandwind (Reihe `sand` im Kern, stumm, kein
+// Schutzsuchen), Abendrot, das leuchtende Zelt, der klare Sternenhimmel, die gute Nacht im Zeltbett mit dem Windhauch;
+// der Fennek rollt sich im Schlaf ein (`curls`). Bild und Ton in mitwachsen-sand-wetter-look.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -68,6 +71,7 @@ import { ERD_FINE, ERD_UP } from '../../../../data/games/worlds/sand/mitwachsen-
 import { haltSight } from '../../mitwachsen-ride-kit';
 import {
   CHAMAELEON_TINTS,
+  FENNEK_CURLED,
   SAND_FINE_MODELS,
   SAND_MODELS,
 } from '../../../../data/games/worlds/sand/mitwachsen-sand-models';
@@ -120,4 +124,5 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   models: { ...SAND_FINE_MODELS, erdmaennchen: ERD_FINE },
   outlines: { ...SAND_MODELS, erdmaennchen: ERD_UP }, // Grundform: Umriss von „Noch nicht“ und der Leiste
   tints: { chamaeleon: CHAMAELEON_TINTS }, // das Chamäleon wechselt langsam die Farbe
+  curls: { fennek: FENNEK_CURLED }, // der Fennek rollt sich zur guten Nacht ein (Aufgabe 12)
 };

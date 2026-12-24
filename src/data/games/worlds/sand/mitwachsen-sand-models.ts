@@ -365,3 +365,27 @@ export const KAMEL_LIES: readonly Part[] = (() => {
   ];
   return dress([...folded, ...body], SAND_ANIMAL_FINE.kamel.by);
 })();
+
+/**
+ * Der Fennek eingerollt zur guten Nacht (#217 Aufgabe 12, Entwurf „Gute Nacht, kleine Oase“: „der Fennek, der sich vor
+ * dem Zelt einrollt“; `Species.curled`, `WorldPack.curls`): Schläft die Figur in der Wüste, liegt jeder Fennek, der ihr
+ * nicht folgt, rund im Sand: Körper flach, der buschige Schwanz um die Vorderseite gelegt, der Kopf darauf, die großen
+ * Ohren flach nach hinten, die Augen zu (zwei kurze Striche, kein Glanzpunkt). Fell wie am Tag
+ */
+export const FENNEK_CURLED: readonly Part[] = dress(
+  [
+    [-0.18, -0.12, 0, 0.32, 0.24, 0.12, C.fox, C.foxTop], // runder Körper, flach
+    [-0.12, -0.08, 0.12, 0.2, 0.16, 0.03, C.fox, C.foxTop], // runder Rücken
+    [-0.16, 0.1, 0, 0.34, 0.1, 0.09, C.fox, C.foxTop], // buschiger Schwanz um die Seite …
+    [0.14, 0.02, 0, 0.1, 0.1, 0.08, C.fox, C.foxTop], // … nach vorn …
+    [0.16, -0.06, 0, 0.08, 0.08, 0.07, C.foxTip, C.foxTip], // … mit dunkler Spitze
+    [0.04, -0.12, 0.06, 0.16, 0.16, 0.11, C.fox, C.foxTop], // Kopf auf dem Schwanz
+    [0.2, -0.08, 0.07, 0.05, 0.07, 0.05, C.foxLight, C.foxLight], // Schnauze
+    [0.25, -0.055, 0.1, 0.01, 0.03, 0.025, C.nose], // Nase
+    ...both([-0.12, -0.16, 0.12, 0.17, 0.07, 0.03, C.fox, C.foxTop]), // Ohren flach nach hinten …
+    ...both([-0.08, -0.15, 0.15, 0.1, 0.05, 0.003, C.foxEar]), // … innen Pfirsich
+    [0.21, -0.11, 0.14, 0.005, 0.035, 0.008, C.eye], // Augen zu: kurze Striche
+    [0.21, -0.03, 0.14, 0.005, 0.035, 0.008, C.eye],
+  ],
+  all([C.fox, C.foxTop, C.foxDeep], FELL),
+);
