@@ -35,6 +35,7 @@ export type RideBody = {
   aloft?: true; // hoch in der Luft (Glitzi im Flug): 2D zeichnet ihn nach allen Reihen, sonst verdeckten ihn Bäume weiter vorn
   rise?: true; // mit `seat`: Die Kamera in 2D hebt sich mit dem Sitz über den Boden (der Seilzug auf die Krone, #161 Aufgabe B3)
   deck?: true; // liegt oben auf einer begehbaren Ebene (die Apfelnester auf der Krone, #161 Aufgabe B4): 2D zeichnet es wie die Figur dort (`deckOrder`), kein Durchblick
+  fixed?: true; // gehört zu einem festen Ding (Köpfe der Pharaonenkatzen, Sonne auf der Tür der Pyramide, #217 Aufgabe 11c): macht Laub (`see`) nicht durchsichtig, weder in 2D noch in 3D
   yaw?: number; // stufenloser Kurs (`Math.atan2(dy, dx)` in Feldern, nur 3D; sonst `dir`), #65
   bank?: number; // Neigung in die Kurve (Bogenmaß, positiv nach rechts, nur 3D)
   /**
@@ -113,9 +114,12 @@ export const VEIL = 0.6;
 /** Deckkraft eines Körpers in 2D und 3D: ganz, durchscheinend (`sheer`) oder als Schleier (`veil`) */
 export const opacityOf = (r: Pick<RideBody, 'sheer' | 'veil'>) => (r.sheer ? (r.veil ? VEIL : SHEER) : 1);
 
-/** Einen Körper in 2D zeichnen, durchscheinend mit `sheer` (als Schleier mit `veil`) */
-export function drawRide(ctx: CanvasRenderingContext2D, P: Projection, r: RideBody) {
-  ctx.globalAlpha = opacityOf(r);
+/**
+ * Einen Körper in 2D zeichnen, durchscheinend mit `sheer` (als Schleier mit `veil`); `alpha` dazu (ein fester Körper
+ * unter durchscheinendem Laub, `RideBody.fixed`)
+ */
+export function drawRide(ctx: CanvasRenderingContext2D, P: Projection, r: RideBody, alpha = 1) {
+  ctx.globalAlpha = opacityOf(r) * alpha;
   drawModel(ctx, P, r.parts, r.x + 0.5, r.y + 0.5, r.z, r.dir);
   ctx.globalAlpha = 1;
 }

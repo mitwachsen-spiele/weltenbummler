@@ -23,6 +23,10 @@
 // Aufgabe 11b (Buddelstellen, mitwachsen-sand-buddel-look.ts): weicher, gewellter Sand, Loch, fliegender Sand, der Fund
 // und das Zuwehen (`bodies`), die kniende Figur beim Buddeln (`digging`), die Funde in der Leiste (`finds`) und ein
 // sanfter Ton je Fund (`score`).
+// Aufgabe 11c (Pyramidenplatte und Eingang, mitwachsen-sand-eingang-look.ts): Treppe, Vorhalle, Fassade mit
+// Bildstreifen, Tür mit goldenem Rahmen und die Leiber der drei Pharaonenkatzen zeichnet die Pyramide je Reihe mit
+// (`wide`), die Köpfe der Katzen kommen als Körper (`bodies`, mitwachsen-sand-katzen-look.ts); die goldene Platte meldet
+// das Paket als Blickplatte (`fronts`), ihre Postkarte in 2D zeichnet `frontCard` (mitwachsen-sand-eingang-karte.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -42,6 +46,9 @@ import { sandAjar } from './mitwachsen-sand-ritual';
 import { PYRAMID_WIDE, doorBodies, pyramidLandmarks } from './mitwachsen-sand-pyramide-look';
 import { fackelBodies, fackelScore } from './mitwachsen-sand-feuer-look';
 import { sturmBodies } from './mitwachsen-sand-sturm-look';
+import { entranceOf, sandFronts } from './mitwachsen-sand-eingang-look';
+import { katzenBodies } from './mitwachsen-sand-katzen-look';
+import { eingangCard } from './mitwachsen-sand-eingang-karte';
 import {
   BUDDEL_DECOS,
   buddelBodies,
@@ -85,6 +92,7 @@ export const view: View2D = {
     ...sturmBodies(state, world, at), // Sturmglocke, ihr Abzug, die Haufen danach, der Glanz des Decksteins (Aufgabe 11)
     ...doorBodies(state, world, at), // Sonne und atmender Skarabäus auf der schlafenden Tür (Aufgabe 11)
     ...buddelBodies(state, world, at), // Buddelstellen: Sand, Loch, Fund, Zuwehen (Aufgabe 11b)
+    ...katzenBodies(state, world, at, entranceOf(world)?.plate ?? NONE), // Köpfe der Pharaonenkatzen (Aufgabe 11c)
   ],
   // Fußspuren im Sand, die langsam verwehen (Aufgabe 5: so antwortet das Spurenfeld, mitwachsen-sand-spuren.ts)
   trail: sandPrints,
@@ -99,4 +107,8 @@ export const view: View2D = {
   lacks, // „Noch nicht“ am Sandtor: eine Art, sonst ein Erdmännchen (Aufgabe 10)
   digging: buddelPose, // die Figur kniet und buddelt an einer Buddelstelle (Aufgabe 11b)
   finds: buddelFinds, // die Funde der Buddelstellen in der Leiste unten (Aufgabe 11b)
+  fronts: sandFronts, // die goldene Pyramidenplatte: Drehung zum Eingang, Postkarte (Aufgabe 11c)
+  frontCard: eingangCard, // die Postkarte des Eingangs in 2D (Aufgabe 11c)
 };
+
+const NONE: ReadonlySet<string> = new Set();

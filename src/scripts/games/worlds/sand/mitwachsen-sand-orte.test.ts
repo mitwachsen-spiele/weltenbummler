@@ -99,12 +99,15 @@ function awake(w: World, more: Partial<State> = {}): State {
   };
 }
 
+/** Ein Feld ohne Ding; der Absatz der Treppe in der Türnische (Aufgabe 11c) ist eine flache Stufe, kein Ding */
+const plain = (c: Cell) => !c.deco || c.deco === 'pyramidentreppe';
+
 /** Ein Feld neben `p`, auf dem man steht (ohne Ding, nicht `not`), und die Richtung von dort zu `p` */
 function besideOf(w: World, p: Point, ok: (c: Cell) => boolean = () => true): [Point, Dir] {
   for (const [d, [dx, dy]] of Object.entries(DIRS) as [Dir, readonly [number, number]][]) {
     const from: Point = [p[0] - dx, p[1] - dy];
     const c = w.cell(...from);
-    if (standHeight(w, [], ...from) !== null && !c.deco && ok(c)) return [from, d];
+    if (standHeight(w, [], ...from) !== null && plain(c) && ok(c)) return [from, d];
   }
   throw new Error(`kein Platz neben ${key(p)}`);
 }
@@ -230,6 +233,10 @@ const KULISSE: Partial<Record<NonNullable<Cell['deco']>, string>> = {
   duenenrutsche: 'Dünenrutsche: oben steigt man in die Schale, unten stupst man die Rinne an (Hüpfer und Herz)',
   duenenkissen: 'Sandkissen am Fuß der Rutsche: darauf treten lässt still Sand stieben',
   duenenstufe: 'Treppe aus Sandsteinplatten hinauf zur Rutsche: man steigt darüber, oben lockt die Schale',
+  // Pyramidenplatte und Eingang (Aufgabe 11c): die Antwort der Platte ist das Bild (mitwachsen-sand-eingang.test.ts)
+  pyramidenplatte: 'goldene Platte: die Kamera dreht zum Eingang, die drei Katzen drehen die Köpfe her und blinzeln',
+  pyramidentreppe: 'flache Stufen hinauf zur Tür: man steigt darüber, oben antwortet die Tür',
+  katzensockel: 'Sockel einer Pharaonenkatze: sie schaut von der Platte aus her (nur Bild)',
 };
 
 describe('kein stummer Platz', () => {

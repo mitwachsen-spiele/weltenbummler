@@ -2,7 +2,9 @@
 // und Bild. Je Bild: Steht die Figur auf einer Torplatte, schwenkt die Kamera in die Dreiviertelansicht der Front,
 // rückt heran und pendelt; dazu das Blinzeln (Abdunkeln über `--mw-blink` an der Spielfläche, CSS in
 // MitwachsenGame.astro), der Blickfächer der Karte (`--mw-look`, `--mw-fan`) und welches Tor zur Front gebaut ist
-// (`front`, ab dem Betreten seiner Bucht). Bei reduzierter Bewegung oder Elternschalter „Kamera bewegen: aus“ (`calm`)
+// (`front`, ab dem Betreten seiner Bucht). Dieselbe Drehung auf einer Blickplatte vor einem Ort aus einem Welt-Paket
+// (mitwachsen-front.ts: die Pyramidenplatte der Wüste, #217 Aufgabe 11c), mit deren Ziel (`Front.reach`); Rituale und
+// Bedingungen gibt es dort nicht. Bei reduzierter Bewegung oder Elternschalter „Kamera bewegen: aus“ (`calm`)
 // dreht nichts; dann kommt die Postkarte (mitwachsen-card.ts). Die 3D-Ansicht lädt dieses Modul samt Drehregler erst
 // nach (`import()`), wenn die Figur einem Tor nah kommt (`NEAR_GATE` in mitwachsen-3d.ts); bis dahin und ohne es steht
 // die Kamera wie immer im Süden. Im Build _astro/mitwachsen-turn-3d.<hash>.js, mit eigener Grenze im Bundle-Gate.
@@ -27,13 +29,16 @@ import {
   type TurnInput,
 } from './mitwachsen-turn';
 import type { CamView } from './mitwachsen-camera';
-import type { World } from './mitwachsen-world';
+import type { Front, FrontFx, Reach } from './mitwachsen-front';
+import type { GatePlace, World } from './mitwachsen-world';
 
-/** Was die Drehung je Bild aus der Szene braucht */
+/** Was die Drehung je Bild aus der Szene braucht; dazu die Blickplatten der Pakete (`front`, `fronts`) */
 type Frame = {
   now: number;
   reduced: boolean;
   plate: PlateFx | null;
+  front?: FrontFx | null;
+  fronts?: readonly Front[];
   bodies: ReadonlyMap<string, { x: number; y: number }>;
 };
 
@@ -43,7 +48,8 @@ const CALM_STORE = 'larmic.games.calm';
 export class PlateTurn {
   private st: Turn = TURN_REST;
   private lage: Lage = 'N';
-  private id: GateId | null = null; // Tor der Platte, zu der sie zuletzt drehte
+  private id: string | null = null; // Tor (oder Front eines Pakets) der Platte, zu der sie zuletzt drehte
+  private reach: Reach | undefined; // Ziel der Front eines Pakets (an Toren keins: wie immer)
   private last = -1; // Zeit des letzten Bilds (ms)
   private calmAt: boolean; // Elternschalter beim Start (aus dem Speicher), bis das Menü ihn an der Spielfläche setzt
   private still = true; // reduzierte Bewegung oder Schalter aus: keine Drehung
@@ -120,7 +126,7 @@ export class PlateTurn {
     // zur Front gebaut nur, wenn sie drehen kann (sonst bleibt der Zugang, wie er ist); zurück erst bei p = 0
     if (near && !this.still) this.front = near.id;
     else if (this.st.p === 0 && this.st.yaw === 0) this.front = null; // ganz zurück, auch die Feder
-    this.view = turnView(this.st);
+    this.view = turnView(this.st, this.reach);
     this.paint(dark, fanDeg(this.view.yaw));
     return this.view;
   }
@@ -135,24 +141,37 @@ export class PlateTurn {
   private input(world: World, state: State, sc: Frame): TurnInput {
     const t = state.tick - state.ritual; // Takte seit Beginn des Rituals, negativ im Vorspiel
     const { back, gate, heave } = this.ritual(state, t);
-    const on = !!sc.plate?.on && !state.sleeping && !state.ride; // im Fahrzeug dreht die Kamera nie, sie folgt nur
+    // die Platte unter den Füßen: eine Torplatte, sonst eine Blickplatte aus einem Paket (die Pyramidenplatte)
+    const fx = sc.plate?.on ? sc.plate : sc.front?.on ? sc.front : null;
+    const on = !!fx && !state.sleeping && !state.ride; // im Fahrzeug dreht die Kamera nie, sie folgt nur
     if (back && backNeedsBlink(this.lage)) this.blinker.ask(this.view.yaw, sc.now, () => {}); // einmal: danach 0°
     // im Ritual das Eistor (beim Hau-ruck sein Tor); im Vorspiel (noch nicht `busy`) ist es das Tor der Platte, auf der
     // die Figur steht, und läuft sie weg, bleibt `id`, wie es war: Das Eistor
     if (gate) this.id = gate;
-    else if (on && sc.plate) this.id = sc.plate.id;
-    const g = this.id ? world.gates.get(this.id) : undefined;
-    if (g) [this.lage, this.to] = [lageOf(g.out), [g.out[0], g.out[1]]];
+    else if (on && fx) this.id = fx.id;
+    const tor = this.aim(world, sc.fronts);
     const body = sc.bodies.get('player');
     return {
       lage: this.lage,
       onPlate: on,
       moving: !!body && Math.abs(body.x - state.player.x) + Math.abs(body.y - state.player.y) > 0.02,
       held: state.still === 0,
-      ready: t < 0 || heave || (!!g && guideGate(state) === g.id && !state.openGates.includes(g.id)),
+      ready: t < 0 || heave || (!!tor && guideGate(state) === tor.id && !state.openGates.includes(tor.id)),
       reduce: this.still,
       mode: this.mode(on, back),
     };
+  }
+
+  /**
+   * Lage, Richtung und Ziel der Drehung aus dem Tor (oder der Front einer Blickplatte), zu dem sie zuletzt drehte;
+   * liefert das Tor (nur ein Tor hat Bedingung und Ritual)
+   */
+  private aim(world: World, fronts: readonly Front[] = []): GatePlace | undefined {
+    const tor = this.id ? world.gates.get(this.id as GateId) : undefined;
+    const front = tor ? undefined : fronts.find((f) => f.id === this.id);
+    const g = tor ?? front;
+    if (g) [this.lage, this.to, this.reach] = [lageOf(g.out), [g.out[0], g.out[1]], front?.reach];
+    return tor;
   }
 
   /**

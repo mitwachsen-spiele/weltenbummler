@@ -186,9 +186,9 @@ describe('Wüstenwelt, Grundriss: Pyramide und Vorplatz', () => {
         expect(at(u, v)?.kind, key(u, v)).toBe('plaza');
         expect(at(u, v)?.keep).toBe(true);
       }
-    // alle anderen Felder des Vorplatzes sind Pflaster
+    // alle anderen Felder des Vorplatzes sind Pflaster, seit Aufgabe 11c außer den Sockeln der beiden Katzen
     const plaza = cells.filter((c) => inBlock(forecourt, c.u, c.v));
-    expect(plaza.filter((c) => c.kind !== 'plaza' && c.kind !== 'bowl')).toEqual([]);
+    expect(plaza.filter((c) => c.kind !== 'plaza' && c.kind !== 'bowl' && c.kind !== 'socle')).toEqual([]);
   });
 
   it('die Oase liegt im Süden nah an der Mündung, die Pyramide im Norden gegenüber, von der Oase aus geradeaus', () => {

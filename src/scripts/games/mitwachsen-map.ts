@@ -128,6 +128,7 @@ export const SAND_MAP = {
   ton: '#c99a62', // Orte, die antworten (#217 Aufgabe 5): Klangkrüge und Sandburg in Ton und feuchtem Sand
   bau: '#b98d58', // Erdmännchenbau: dunklerer Sand
   rutsche: '#d2b574', // Dünenrutsche (#217 Aufgabe 6): Startplatz und Rinne im Ton ihrer Sandwälle, etwas tiefer als der Sand
+  plate: '#ffd45a', // goldene Pyramidenplatte (#217 Aufgabe 11c): Gold heißt Aktion
 } as const;
 const SAND_DECO: Partial<Record<Deco, string>> = {
   sandberg: SAND_MAP.berg,
@@ -144,6 +145,10 @@ const SAND_DECO: Partial<Record<Deco, string>> = {
   erdbau: SAND_MAP.bau,
   duenenrutsche: SAND_MAP.rutsche,
   duenenstufe: SAND_MAP.well, // Treppe aus Sandsteinplatten: heller Sandstein wie der Brunnen
+  // Pyramidenplatte und Eingang (#217 Aufgabe 11c): Stufen wie der Brunnen, Platte in Gold (Aktion), Sockel wie die Pyramide
+  pyramidentreppe: SAND_MAP.well,
+  pyramidenplatte: SAND_MAP.plate,
+  katzensockel: SAND_MAP.pyramid,
 };
 
 /** Eigene Farbe eines Felds der Lava-, Wald- oder Wüstenwelt (Saum, Weg und Rand; Riesenbaum, Baumfuß, Pyramide); sonst undefined */

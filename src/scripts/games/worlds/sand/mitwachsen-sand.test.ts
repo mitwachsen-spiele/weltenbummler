@@ -4,6 +4,7 @@
 // Zeltbett aus zu Fuß erreichbar, eine Sandspur führt vom Gang in die Wüste. Bis Aufgabe 14 nur mit dem Schalter
 // (`tryLive('sand')`). Ganze Welten: im tiefen Lauf Seeds 1–20 (Regel „Welten bauen ~20 Seeds tief“), dazu die drei
 // Seeds, die in Aufgabe 0 keinen Platz fanden (140, 320, 628).
+import { ACTION_GOLD } from '../../../../data/games/mitwachsen';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { SAND, SAND_COLORS } from '../../../../data/games/worlds/sand/mitwachsen-sand';
@@ -160,8 +161,18 @@ describe('Wüstenwelt: Paket, Entwickler-Schalter und Bild', () => {
     } as unknown as World;
     const at = { picked: {}, packs: {} } as never;
     const v3 = await pack.view3d!();
-    expect(SAND_DECOS.sort()).toEqual(['feuerschale', 'pyramide', 'sandberg', 'sandfels']);
-    for (const deco of SAND_DECOS.filter((d) => d !== 'pyramide')) {
+    expect(SAND_DECOS.sort()).toEqual([
+      'feuerschale',
+      'katzensockel',
+      'pyramide',
+      'pyramidenplatte',
+      'pyramidentreppe',
+      'sandberg',
+      'sandfels',
+    ]);
+    // Pyramide und Eingang (Aufgabe 11c) zeichnet 2D je Reihe, 3D je Feld (mitwachsen-sand-eingang.test.ts)
+    const WIDE = ['pyramide', 'pyramidenplatte', 'pyramidentreppe', 'katzensockel'];
+    for (const deco of SAND_DECOS.filter((d) => !WIDE.includes(d))) {
       const c = { ...SANDBERG, deco };
       const flat = pack.view!.decos[deco]!(w, c, 4, 7, at);
       expect(flat, deco).toEqual(v3.decos[deco]!(w, c, 4, 7, at));
@@ -189,6 +200,7 @@ describe('Wüstenwelt: Paket, Entwickler-Schalter und Bild', () => {
       ton: SAND_COLORS.ton[0], // Klangkrüge und Sandburg (Aufgabe 5)
       bau: SAND_COLORS.bau[0], // Erdmännchenbau
       rutsche: DUENEN_COLORS.wall[0], // Dünenrutsche (Aufgabe 6)
+      plate: ACTION_GOLD, // die goldene Pyramidenplatte (Aufgabe 11c): Gold heißt Aktion
     });
     expect(mapColor(SANDBERG)).toBe(SAND_MAP.berg);
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'pyramid', h: 1 }))).toBe(SAND_MAP.pyramid);
@@ -202,6 +214,10 @@ describe('Wüstenwelt: Paket, Entwickler-Schalter und Bild', () => {
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'garden', h: 1 }))).toBe(SAND_MAP.palm);
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'burrow', h: 1 }))).toBe(SAND_MAP.bau);
     expect(mapColor(cellOf({ u: 0, v: 0, kind: 'dune', h: 2, stair: true }))).toBe(SAND_MAP.well); // Treppe zur Rutsche
+    // Aufgabe 11c: Treppe vor der Tür wie heller Sandstein, die Platte golden, die Sockel der Katzen wie die Pyramide
+    expect(mapColor(cellOf({ u: 0, v: 0, kind: 'plaza', h: 1, step: 2 }))).toBe(SAND_MAP.well);
+    expect(mapColor(cellOf({ u: 0, v: 0, kind: 'plaza', h: 1, plate: true }))).toBe(SAND_MAP.plate);
+    expect(mapColor(cellOf({ u: 0, v: 0, kind: 'socle', h: 1 }))).toBe(SAND_MAP.pyramid);
     expect(mapColor({ ...SANDBERG, deco: 'duenenrutsche' })).toBe(SAND_MAP.rutsche);
   });
 });

@@ -76,6 +76,17 @@ function glitter(ctx: CanvasRenderingContext2D, P: Projection, open: number) {
 
 /** Postkarte auf ihr Canvas zeichnen, scharf in Gerätepixeln (die Größe gibt das CSS der Spielfläche vor) */
 export function drawPostcard(canvas: HTMLCanvasElement, id: GateId, open: number, guest: Guest | null) {
+  sharpCard(canvas, (ctx, w, h) => drawFront(ctx, w, h, id, open, guest));
+}
+
+/**
+ * Eine Zeichnung (`draw`, Breite und Höhe in CSS-Pixeln) scharf in Gerätepixeln auf das Canvas der Postkarte: die eines
+ * Tors (`drawFront`) oder die der Front einer Blickplatte aus ihrem Paket (`View2D.frontCard`, #217 Aufgabe 11c)
+ */
+export function sharpCard(
+  canvas: HTMLCanvasElement,
+  draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void,
+) {
   const dpr = Math.min(devicePixelRatio, 2);
   const [w, h] = [canvas.clientWidth, canvas.clientHeight];
   const [pw, ph] = [Math.round(w * dpr), Math.round(h * dpr)];
@@ -84,5 +95,5 @@ export function drawPostcard(canvas: HTMLCanvasElement, id: GateId, open: number
   if (!ctx) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
-  drawFront(ctx, w, h, id, open, guest);
+  draw(ctx, w, h);
 }

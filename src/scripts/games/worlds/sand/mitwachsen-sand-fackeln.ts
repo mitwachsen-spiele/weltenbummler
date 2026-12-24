@@ -123,17 +123,21 @@ const STRAIGHT: readonly Point[] = [
   [0, 1],
   [0, -1],
 ];
+/** Ein Feld ohne Ding oder eine Stufe der Treppe vor der Tür (Aufgabe 11c: der Absatz in der Nische ist eine) */
+const open = (c: Cell) => !c.deco || c.deco === 'pyramidentreppe';
+
 /**
  * Liegt (x, y) in der Türnische? Ein Feld, das selbst nicht Pyramide ist, ein oder zwei Felder geradeaus vor der Tür
- * (Fußfeld der Pyramide mit `DOOR_NOTE`): so tief ist die Nische (`SAND.door.depth`), das Pflaster davor liegt drei weg
+ * (Fußfeld der Pyramide mit `DOOR_NOTE`): so tief ist die Nische (`SAND.door.depth`), die Treppe davor beginnt drei weg.
+ * Seit Aufgabe 11c liegt in der Nische der Absatz der Treppe (`pyramidentreppe`), sonst kein Ding
  */
 export function inNiche(cell: (x: number, y: number) => Cell, x: number, y: number): boolean {
-  if (cell(x, y).deco) return false;
+  if (!open(cell(x, y))) return false;
   return STRAIGHT.some(([dx, dy]) => {
     for (let k = 1; k <= SAND.door.depth; k++) {
       const c = cell(x + dx * k, y + dy * k);
       if (c.deco === 'pyramide' && c.note === DOOR_NOTE) return true;
-      if (c.deco) return false;
+      if (!open(c)) return false;
     }
     return false;
   });

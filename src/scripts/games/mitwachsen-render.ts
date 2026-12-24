@@ -83,6 +83,7 @@ import type { RazeFrame } from './mitwachsen-abbau-look';
 import { stoneOf } from './mitwachsen-waystone';
 import { waystoneBoxes } from './mitwachsen-waystone-look';
 import type { PlateFx } from './mitwachsen-plate';
+import type { Front, FrontFx } from './mitwachsen-front';
 import type { PackId } from './mitwachsen-pack-types';
 import { GlutRow } from './mitwachsen-glut-2d';
 import { BED_SNOW, flatColors } from './mitwachsen-ground-2d';
@@ -117,6 +118,8 @@ import {
   boxesRect,
   covers,
   deckOrder,
+  overlap,
+  rectOf,
   ridesByRow,
   seenOf,
   roofAlpha,
@@ -125,6 +128,9 @@ import {
   type SeenBody,
   type Wide,
 } from './mitwachsen-crowns';
+
+/** Breite (Felder) der Mitte eines festen Körpers, die in 2D zählt, ob er mit durchscheint (`fixedAlpha`) */
+const FIXED_MID = 0.3;
 
 /** Gleitende Position eines Wesens auf dem Bildschirm (in Feldern), dazu Hüpfer und Blickrichtung */
 export type Body = { x: number; y: number; z: number; hop: number; puff?: number }; // puff: Haltung im Iglu (Größe)
@@ -168,6 +174,8 @@ export type Scene = {
   explored: (x: number, y: number) => boolean; // Nebel: nur Erkundetes wird gezeigt
   away: (x: number, y: number) => boolean; // Sitzplatz, dessen Tier gerade nur im Bild eines Pakets fliegt (`View2D.away`)
   plate: PlateFx | null; // Torplatte, die die Figur zuletzt betreten oder verlassen hat (sinkt ein, springt hoch)
+  front: FrontFx | null; // ebenso eine Blickplatte aus einem Paket (Pyramidenplatte, #217 Aufgabe 11c, mitwachsen-front.ts)
+  fronts: readonly Front[]; // die Blickplatten der Pakete in dieser Welt (`View2D.fronts`)
   hint: Hint | null; // „noch nicht“: was dem Eistor fehlt und seit wann es das zeigt (vergeht nach HINT_MS von selbst)
   razing: ReadonlyMap<string, RazeFrame>; // Plattformen, die gerade abgebaut werden, und wie weit (#187 E2, mitwachsen-abbau-look.ts)
   rides: readonly RideBody[]; // Fahrzeug aus einem Welt-Paket (Schlitten, Zugtier, Laternenpfahl; die Figur sitzt darin)
@@ -335,7 +343,7 @@ export class Renderer {
       }
       if (!out) for (let x = x0; x <= x1; x++) this.deco(P, world, state, sc, x, y);
       this.laterRow(P, y, top && state.deck!.z); // oben auf der Krone bleibt sie ganz (#168 C1)
-      for (const r of rides.get(y) ?? []) if (!late.has(r)) this.ride(P, sc, r);
+      for (const r of rides.get(y) ?? []) if (!late.has(r)) this.ride(P, sc, r, y);
       const ids = out ? [] : (rows.get(y) ?? []).sort((a, b) => sc.bodies.get(a)!.x - sc.bodies.get(b)!.x);
       for (const id of ids) {
         const b = sc.bodies.get(id)!;
@@ -343,7 +351,7 @@ export class Renderer {
         else if (byId.has(id)) this.animal(P, world, state, sc, byId.get(id)!, b);
       }
       if (top && deck?.row === y) this.me(P, world, state, sc, top, deck.after);
-      for (const r of rides.get(y) ?? []) if (late.has(r)) this.ride(P, sc, r);
+      for (const r of rides.get(y) ?? []) if (late.has(r)) this.ride(P, sc, r, y);
     }
 
     // Die Figur noch einmal halb durchsichtig obenauf: Steht sie hinter einem Hügel oder Baum, bleibt sie sichtbar; unter
@@ -500,11 +508,32 @@ export class Renderer {
     paintWith(this.ctx, this.fine);
   }
 
-  /** Ein Körper eines Fahrzeugs (im Nebel verborgen wie die Tiere, ein Wegzeichen nicht) */
-  private ride(P: Projection, sc: Scene, r: RideBody) {
+  /** Ein Körper eines Fahrzeugs (im Nebel verborgen wie die Tiere, ein Wegzeichen nicht), gezeichnet in Reihe `row` */
+  private ride(P: Projection, sc: Scene, r: RideBody, row: number) {
     if (!r.landmark && !sc.explored(Math.round(r.x), Math.round(r.y))) return;
     if (footOf(r) > 0) contactShadow(this.ctx, P, r.x + 0.5, r.y + 0.5, r.z, footOf(r), 0, sc.reduced);
-    drawRide(this.ctx, P, r);
+    drawRide(this.ctx, P, r, r.fixed ? this.fixedAlpha(r, row) : 1);
+  }
+
+  /**
+   * Deckkraft eines Körpers, der zu einem festen Ding gehört (`RideBody.fixed`: die Pharaonenkatzen, #217 Aufgabe 11c):
+   * Scheint ein großes Ding (`View2D.wide`) in seiner Reihe oder davor mitten unter oder vor dem Körper durch, worauf er
+   * sitzt (weil es einen anderen Körper verdeckt), scheint er mit; sonst stünde er allein ganz im durchscheinenden Stein.
+   * Nur die Mitte zählt (ein Streifen von `FIXED_MID` Feldern): Ein Flügel am Sturz, der neben ihm eine Feuerschale
+   * verdeckt, lässt Bastet ganz
+   */
+  private fixedAlpha(r: RideBody, row: number): number {
+    if (!this.seen.length || !r.parts.length) return 1;
+    const lo = Math.min(...r.parts.map((q) => q[2]));
+    const hi = Math.max(...r.parts.map((q) => q[2] + q[5]));
+    const [x0, x1] = [r.x + 0.5 - FIXED_MID / 2, r.x + 0.5 + FIXED_MID / 2];
+    const at = rectOf(x0, r.y, r.z + lo - 0.1, x1, r.y + 1, r.z + hi); // ein Stück darunter: worauf er sitzt
+    for (const w of this.wide) {
+      if (w.row < row) continue;
+      const alphas = wideAlphas(w.boxes, w.row, this.seen, 1);
+      if (alphas?.some((a, i) => a < 1 && overlap(boxRect(w.boxes[i]!), at))) return CROWN_SEE;
+    }
+    return 1;
   }
 
   /**
