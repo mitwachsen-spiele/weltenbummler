@@ -11,9 +11,9 @@ import type { Point } from '../../data/games/mitwachsen';
 import { DIRS } from '../../lib/games/front';
 import { rejoin } from './mitwachsen-border';
 import { dirTo, freeNear } from './mitwachsen-free';
-import type { InsideRules, InsideWay } from './mitwachsen-pack-types';
+import type { InsideWay } from './mitwachsen-pack-types';
 import type { MoveCmd } from './mitwachsen-rider';
-import type { GameEvent, State } from './mitwachsen-state';
+import type { GameEvent, InsideRules, State } from './mitwachsen-state';
 import type { World } from './mitwachsen-world';
 
 const key = (p: readonly [number, number]) => `${p[0]},${p[1]}`;
@@ -57,17 +57,23 @@ const clearOf = (way: InsideWay, x: number, y: number) =>
 
 /**
  * Hinein (die Figur lief bei wacher Tür gegen ihr Feld `i`): Jedes Tier der Kette setzt sich draußen auf einen Platz nahe
- * der Tür, auf dem Tiere seiner Gegend wohnen dürfen, nicht davor im Weg, und schaut zur Tür (`wait`); die Figur steht
- * drinnen an der Ankunft hinter der Tür und schaut hinein
+ * der Tür, nicht davor im Weg, und schaut zur Tür (`wait`, gemerkt in `door`). Am liebsten dort, wo Tiere seiner Gegend
+ * wohnen dürfen; ein Gast aus einer anderen Gegend (kam per Portal oder Fahrzeug mit) setzt sich auf ein anderes freies
+ * Feld der äußeren Welt, nie auf Tür oder Platz davor. Die Figur steht drinnen an der Ankunft hinter der Tür und schaut
+ * hinein
  */
 function enter(s: State, world: World, way: InsideWay, i: number, events: GameEvent[]) {
   const porch = way.porch[0]!;
+  const outer = world.realm(...porch);
   for (const id of s.followers) {
     const a = s.animals.find((t) => t.id === id)!;
     const room = new Set(world.spotsOf(a.realm).map(key));
-    const seat = freeNear(s, world, porch, (x, y) => room.has(`${x},${y}`) && clearOf(way, x, y), id);
+    const seat =
+      freeNear(s, world, porch, (x, y) => room.has(`${x},${y}`) && clearOf(way, x, y), id) ??
+      freeNear(s, world, porch, (x, y) => world.realm(x, y) === outer && clearOf(way, x, y), id);
     if (seat) [a.x, a.y] = seat;
     a.mode = 'wait';
+    a.door = way.region;
     a.dir = dirTo(porch[0] - a.x, porch[1] - a.y);
     events.push({ type: 'wait', id, species: a.species });
   }
@@ -89,10 +95,22 @@ function bring(s: State, world: World, [x, y]: Point) {
   }
 }
 
+/** Wer vor der Tür von `way` wartet, reiht sich wieder ein, gleich aus welcher Gegend */
+function back(s: State, way: InsideWay, events: GameEvent[]) {
+  for (const a of s.animals)
+    if (a.mode === 'wait' && a.door === way.region) {
+      a.mode = 'follow';
+      delete a.door;
+      s.followers.push(a.id);
+      events.push({ type: 'rejoin', id: a.id, species: a.species });
+    }
+}
+
 /**
  * Hinaus (zu Fuß durch Feld `i` der Tür drinnen, `out`, oder mit dem Raus-Knopf, `raus`): Die Figur steht draußen vor
- * der Tür und schaut hinaus, die Wartenden reihen sich wieder ein. Was drinnen geschafft ist, bleibt (es steht im
- * Spielstand der Pakete, nichts wird zurückgesetzt)
+ * der Tür und schaut hinaus, die vor der Tür Wartenden reihen sich wieder ein (auch Gäste aus anderen Gegenden), dazu
+ * wie überall die Wartenden der äußeren Gegend. Was drinnen geschafft ist, bleibt (es steht im Spielstand der Pakete,
+ * nichts wird zurückgesetzt)
  */
 function leave(s: State, world: World, way: InsideWay, i: number, what: 'out' | 'raus', events: GameEvent[]) {
   const want = way.porch[Math.min(i, way.porch.length - 1)]!;
@@ -102,6 +120,7 @@ function leave(s: State, world: World, way: InsideWay, i: number, what: 'out' | 
   s.arrived = null;
   bring(s, world, [x, y]);
   events.push({ type: 'inside', what, region: way.region, fade: INSIDE_FADE[what] });
+  back(s, way, events);
   rejoin(s, outer, events);
   return true;
 }

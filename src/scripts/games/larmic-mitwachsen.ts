@@ -56,7 +56,7 @@ import { homeAt } from './mitwachsen-home';
 import { Fog, START_REVEAL, hideOf, liftAt, revealWhole } from './mitwachsen-fog';
 import { attachPack, initialState, progressOf, step, type Cmd, type GameEvent, type State } from './mitwachsen-state';
 import { reshapes, type ChoreEvent } from './mitwachsen-chores';
-import { fadeWarm, insideSound, listenRaus, rausShown } from './mitwachsen-raus-ui';
+import { fadeWarm, insideSound, listenRaus, rausLater, rausShown } from './mitwachsen-raus-ui';
 import { createWorld, gatePlaces, standHeight, type World } from './mitwachsen-world';
 import { unstick } from './mitwachsen-free';
 import { GUIDE_GATE, pending, type GuideRules } from './mitwachsen-guide';
@@ -285,6 +285,7 @@ class LarmicMitwachsen extends HTMLElement {
   private aside = false; // der Test-Gang der Pyramide liegt über dem Spiel (#234 P0): Takt und Bild ruhen
   private opening = ''; // Welt, die gerade öffnet (wartet vielleicht auf ein Paket)
   private live = ''; // Welt, zu der `state` gehört; solange sie nicht `opening` ist, ruhen Takt und Speichern
+  private rausHeld = rausLater(); // Raus, während eine Welt öffnet: gilt, sobald sie steht (#234 P5)
   // Postkarte der Torfront, nachgeladen mit der ersten
   private card = later(() => import('./mitwachsen-card').then((m) => m.postcardView(this.querySelector('.mw-card')!)));
   private plates = plateToy(this.sfx, (at, colors) => this.burst('', colors, 6, at, true)); // Torplatten
@@ -459,6 +460,7 @@ class LarmicMitwachsen extends HTMLElement {
     this.dayAt = 0;
     this.renderName();
     if (this.menu.open) void this.renderMenu(); // sonst füllt openMenu es beim Öffnen
+    this.rausHeld.stand(() => this.goOut()); // Raus, gedrückt während des Öffnens (#234 P5)
   }
 
   private save() {
@@ -708,7 +710,8 @@ class LarmicMitwachsen extends HTMLElement {
   private goOut() {
     this.sfx.unlock();
     this.pace.clear(); // ein noch gehaltener Pfeil läuft draußen nicht weiter
-    this.apply({ type: 'raus' });
+    // öffnet gerade eine Welt (die alte ruht), gilt der Druck, sobald sie steht: kein zweites Tippen
+    this.rausHeld.press(this.opening === this.live, () => this.apply({ type: 'raus' }));
   }
 
   /** Tür und Treppe eines Innenraums (#234 P5): warm abblenden (reduzierte Bewegung: harter Schnitt), Ton, speichern */

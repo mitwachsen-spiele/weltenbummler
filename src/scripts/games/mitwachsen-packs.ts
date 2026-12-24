@@ -23,6 +23,7 @@ import {
 import type { PackId, WorldPack } from './mitwachsen-pack-types';
 import type { RideEngine, Vehicle } from './mitwachsen-rider';
 import type { Sight } from './mitwachsen-sight';
+import type { InsideRules } from './mitwachsen-state';
 import type { HeraldRules } from './mitwachsen-herald';
 import type { View2D } from './mitwachsen-view';
 import type { View3D } from './mitwachsen-view-3d';
@@ -40,7 +41,7 @@ const TRIGGERS: Partial<Record<PackId, (need: Need) => boolean>> = {
 };
 
 /** Ein geladenes Welt-Paket mit den Regeln und Zeichenteilen, die es der Ansicht mitbringt (3D-Teil auf Abruf) */
-export type LoadedPack = WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight>;
+export type LoadedPack = WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules>;
 
 /**
  * Ein neuer echter Spieltag (mehr als `BREAK` Pause, mitwachsen-tired.ts): Zustand der Pakete nach den Haken `dawn` der

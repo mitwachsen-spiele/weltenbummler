@@ -67,6 +67,7 @@ export type Animal = {
   nap?: true; // ein Bote schläft (Tok, am Abend gekommen; mitwachsen-herald.ts)
   solo?: true; // ohne den, der auf ihm saß (Tok nach Bau 2: Der Maulwurf ist eingezogen; Modell `Species.solo`)
   bench?: true; // wartet am Halt eines Fahrzeugs, bis die Figur wieder nah ist (mitwachsen-border.ts, `BENCH`)
+  door?: RegionId; // wartet vor der Tür dieses Innenraums, gleich aus welcher Gegend (#234 P5, mitwachsen-inside-rules.ts)
   buddy?: true; // Begleiter (Glitzi nach dem Glitzerfeuer): zählt nie als Grund zum Schweigen, führt wach statt des Funkelfreunds (mitwachsen-sight.ts)
   aloft?: true; // fliegt (Glitzi neben einem Fahrzeug oder voraus): besetzt kein Feld, das Bild zeichnet sein Paket (`View2D.bodies`)
   aboard?: true; // sitzt mit im Fahrzeug der Figur (Glitzi im Zug, #74; dazu `aloft`): das Bild setzt ihn hinter ihren Sitz
@@ -140,7 +141,24 @@ export type Progress = {
 
 export type Step = { state: State; events: GameEvent[] };
 /** Regeln der geladenen Pakete für `step` (`WorldPack.rules`, `WorldPack.sights`) */
-type StepRules = readonly { rules?: WorldRules<RideEngine, HeraldRules, Vehicle>; sights?: readonly Sight[] }[];
+type StepRules = readonly {
+  rules?: WorldRules<RideEngine, HeraldRules, Vehicle, InsideRules>;
+  sights?: readonly Sight[];
+}[];
+
+/**
+ * Regeln eines Innenraums (#234 P5) aus seinem Paket (`WorldRules.inside`, neutral in mitwachsen-inside-rules.ts:
+ * Pyramide, später der Unterwasser-Teil #235). Hier beim Zustand, weil sie ihn ganz brauchen (Figur, Kette, Wartende,
+ * Fahrzeug, Ebene, offene Tore); als Funktions-Eigenschaften, damit der Compiler die Parameter streng prüft.
+ * `meet`: vor dem Schritt der Figur; true, wenn der Zug damit erledigt ist (durch die wache Tür hinein, durch die Tür
+ * drinnen hinaus, über eine Treppe in die andere Etage). `raus`: der Raus-Knopf (oder Escape) aus jedem Zustand drinnen;
+ * true, wenn die Figur danach draußen vor der Tür steht. Beide schreiben in den Zustand und melden `InsideEvent`,
+ * wartende Tiere (`wait`) und wieder eingereihte (`rejoin`)
+ */
+export type InsideRules = {
+  meet: (s: State, world: World, cmd: MoveCmd, events: GameEvent[]) => boolean;
+  raus: (s: State, world: World, events: GameEvent[]) => boolean;
+};
 type Explored = (x: number, y: number) => boolean;
 const EVERYWHERE: Explored = () => true;
 // move: `fresh` neu gedrückt, `tap` Fahrzeug angetippt, `turn` drinnen nur drehen (mitwachsen-rider.ts); tick: `held`
@@ -587,7 +605,7 @@ function move(
   world: World,
   dir: Dir,
   events: GameEvent[],
-  packs: readonly { rules?: WorldRules<unknown, unknown, unknown> }[],
+  packs: readonly { rules?: WorldRules<unknown, unknown, unknown, unknown> }[],
 ) {
   // oben auf einer Ebene geht nur, wer die Fahr-Engine hat (`deckMove`); kommt ein Schritt hierher, fehlt sie: am Boden
   delete s.deck;
@@ -706,6 +724,7 @@ function sleep(s: State, world: World, events: GameEvent[]) {
     const a = s.animals.find((x) => x.id === id)!;
     a.mode = 'wander';
     delete a.bench;
+    delete a.door;
     if (a.home.kind === 'wild') {
       s.animals = s.animals.filter((x) => x.id !== id);
       continue;

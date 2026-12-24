@@ -14,12 +14,13 @@ import type { HeraldRules } from '../../mitwachsen-herald';
 import type { WorldPack } from '../../mitwachsen-pack-types';
 import type { RideEngine, Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
+import type { InsideRules } from '../../mitwachsen-state';
 import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
 import { INSIDE_RULES } from '../../mitwachsen-inside-rules';
 import { buildPyramide } from './mitwachsen-pyramide';
 
-export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
+export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'pyramide',
   inside: buildPyramide,
   // die Regeln drinnen (P5, neutral): Tür hinein und hinaus, Treppen mit kurzem Abblenden, Raus-Knopf; Tiere warten draußen

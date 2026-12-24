@@ -45,6 +45,7 @@ import type { HeraldRules } from '../../mitwachsen-herald';
 import type { WorldPack } from '../../mitwachsen-pack-types';
 import type { RideEngine, Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
+import type { InsideRules } from '../../mitwachsen-state';
 import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
 import { view } from './view-2d';
@@ -66,7 +67,7 @@ import {
   SAND_MODELS,
 } from '../../../../data/games/worlds/sand/mitwachsen-sand-models';
 
-export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
+export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'sand',
   gate: 'sand',
   // die Tür der Pyramide ist wach, wenn `doorStage` es sagt (#234 P5: hinein nur dann, Stufe und Schalter inklusive)

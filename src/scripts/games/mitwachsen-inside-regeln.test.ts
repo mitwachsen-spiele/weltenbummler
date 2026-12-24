@@ -7,7 +7,7 @@ import { tryInside, tryLive } from '../../data/games/mitwachsen-live';
 import { DIRS, type Dir } from '../../lib/games/front';
 import { turned, insideMove, INSIDE_FADE } from './mitwachsen-inside-rules';
 import type { InsideWay } from './mitwachsen-pack-types';
-import { rausShown } from './mitwachsen-raus-ui';
+import { rausLater, rausShown } from './mitwachsen-raus-ui';
 import { SLEEP_LOCK, initialState, step, type Cmd, type GameEvent, type State } from './mitwachsen-state';
 import { createWorld, standHeight, type World } from './mitwachsen-world';
 import { PYRAMIDE_PACK, SAND_PACK } from './test-worlds';
@@ -141,6 +141,34 @@ describe('Tür-Ereignis hinein und hinaus (P5)', () => {
     expect(out.events.some((e) => e.type === 'step')).toBe(true);
   });
 
+  it('ein Gast aus einer anderen Gegend (Lichtung, kam per Portal mit) wartet auch abseits und kommt wieder mit', () => {
+    const { s, inward, friends } = inNiche();
+    const { gate, porch } = way();
+    const guest = s.animals.find((a) => a.realm === 'lichtung' && a.mode === 'wander')!;
+    expect(guest).toBeDefined();
+    // er steht direkt vor der Tür in der Kette (dort, wo `landed` die Folgenden nach einer Reise hinstellt)
+    Object.assign(guest, {
+      mode: 'follow',
+      x: porch[1]![0] + DIRS[back[inward]][0],
+      y: porch[1]![1] + DIRS[back[inward]][1],
+    });
+    s.followers.push(guest.id);
+    for (const leave of [move(back[way().inward]), { type: 'raus' } as Cmd]) {
+      const inn = go(s, move(inward)).s;
+      const g = inn.animals.find((a) => a.id === guest.id)!;
+      expect(g.mode).toBe('wait');
+      expect(world().realm(g.x, g.y)).toBe('sand'); // draußen, auf einem freien Feld der Wüste
+      for (const p of [...gate, ...porch])
+        expect(Math.max(Math.abs(g.x - p[0]), Math.abs(g.y - p[1])), k(p)).toBeGreaterThan(1);
+      const out = go(inn, leave);
+      expect(out.s.followers).toHaveLength(3);
+      expect(new Set(out.s.followers)).toEqual(new Set([...friends, guest.id]));
+      const h = out.s.animals.find((a) => a.id === guest.id)!;
+      expect(h.mode).toBe('follow');
+      expect(h.door).toBeUndefined();
+    }
+  });
+
   it('bei Stufe 3 schläft die Tür: Kein Hineingehen, die Tür antwortet wie bisher', () => {
     const { s, inward } = inNiche(3);
     const r = go(s, move(inward));
@@ -256,6 +284,20 @@ describe('Raus-Knopf aus jedem Zustand (P5)', () => {
     expect(r.s.followers).toEqual(friends); // die Wartenden kommen wieder mit
   });
 
+  it('während eine Welt öffnet: Der Druck wird gemerkt und gilt einmal, sobald sie steht (kein zweites Tippen)', () => {
+    const later = rausLater();
+    let outs = 0;
+    const go = () => outs++;
+    later.press(false, go); // die alte Welt ruht noch
+    expect(outs).toBe(0);
+    later.stand(go); // die Welt steht
+    expect(outs).toBe(1);
+    later.stand(go); // nur einmal
+    expect(outs).toBe(1);
+    later.press(true, go); // steht die Welt, gleich
+    expect(outs).toBe(2);
+  });
+
   it('draußen und im Schlaf tut er nichts (im Bett der Bettkammer gibt es keinen Knopf)', () => {
     const outside = at(way().porch[1]!);
     expect(rausShown(world(), outside)).toBe(false);
@@ -302,6 +344,19 @@ describe('Neustart (P5): Bettkammer bei Stufe 4, Zeltbett bei Stufe 3', () => {
     expect(bedOf(initialState(w, { openGates: ['sand'], position }))).toEqual(w.homes.sand.bed); // ohne Stufe gilt 3
     expect(bedOf(initialState(w, { openGates: [], position }, 1, 4))).toEqual(w.homes.lichtung.bed);
     expect(initialState(w, { openGates: ['sand'], position }, 1, 4).age).toBe(4);
+  });
+
+  it('ohne den Schalter der Pyramide (Paket da oder nicht) wacht, wer drinnen war, im Zeltbett auf', () => {
+    const position = [...way().landing[0]!] as [number, number]; // mit beiden Schaltern gemerkt
+    tryInside('pyramide', false);
+    for (const packs of [[SAND_PACK], RULES]) {
+      const w = createWorld(1, packs);
+      for (const age of [3, 4] as const)
+        expect(initialState(w, { openGates: ['sand'], position }, 1, age).player).toMatchObject({
+          x: w.homes.sand.bed[0],
+          y: w.homes.sand.bed[1],
+        });
+    }
   });
 
   it('wer draußen in der Wüste war, wacht im Zeltbett auf, gleich welche Stufe', () => {

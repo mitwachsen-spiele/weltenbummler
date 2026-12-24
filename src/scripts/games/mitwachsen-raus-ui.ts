@@ -17,6 +17,27 @@ export const rausShown = (
   s: { sleeping: boolean; player: { x: number; y: number; dir: Dir } },
 ): boolean => !s.sleeping && !!world.insides?.has(world.realm(s.player.x, s.player.y));
 
+/**
+ * Raus auch, während eine Welt öffnet (die alte ruht, `apply` nimmt dann keinen Befehl): Der Druck wird gemerkt und gilt,
+ * sobald die Welt steht (`stand`). Ein erschrockenes Kind soll nicht zweimal tippen müssen
+ */
+export function rausLater() {
+  let waiting = false;
+  return {
+    /** Der Knopf: `ready` (die Welt steht) gleich `go`, sonst gemerkt */
+    press(ready: boolean, go: () => void) {
+      if (ready) go();
+      else waiting = true;
+    },
+    /** Die Welt steht: ein gemerkter Druck gilt jetzt, einmal */
+    stand(go: () => void) {
+      if (!waiting) return;
+      waiting = false;
+      go();
+    },
+  };
+}
+
 /** Knopf und Escape an `out` hängen; `busy`: Menü oder Hinweis für Eltern offen */
 export function listenRaus(btn: HTMLButtonElement, signal: AbortSignal, busy: () => boolean, out: () => void) {
   btn.addEventListener('pointerdown', (e) => (e.preventDefault(), out()), { signal });
