@@ -5,7 +5,8 @@
 // Katze; keine echten Hieroglyphen), Mosaike in den Räumen, Sand in den Ecken, ab und zu ein Krug, ein Korb, Scherben
 // oder ein Häufchen Sand an der Wand, und eine Note je Ort (`pyramideNotes`): die Halle ocker, im Irrgarten der blaue,
 // der grüne und der rosige Flügel (Plan P4), die Grabkammer tiefblau, leicht violett. Mit „Feine Wände drinnen: aus“ bleiben die Farben,
-// nur die Muster fallen weg. Dunkel ist es warm-bräunlich, nie schwarz; das Dunkel der Ansicht von oben kommt mit P8.
+// nur die Muster fallen weg. Dunkel ist es warm-bräunlich, nie schwarz. Seit P8 auch von oben (`PYRAMIDE_TOP`): das
+// gemeinsame Dunkel aus der Höhle in warmem Dunkelbraun, Lichtinseln um die Figur, an den Laternen und an der Tür.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Pyramiden-Ansicht (#234 P6)“ und „Feine Muster drinnen (#234 P7)“)
 
 import type { Dir, Part } from '../../../../lib/games/front';
@@ -13,6 +14,7 @@ import { CLOCK } from '../../mitwachsen-inside-turn';
 import {
   STEP,
   cellHash,
+  type InsideDark,
   type InsideLook3D,
   type InsideNote,
   type LookGrid,
@@ -42,7 +44,30 @@ export const PYRAMIDE_COLORS = {
   clayDark: '#8e5c37',
   basket: '#a07c48',
   weave: '#7a5a32',
+  /** P8: das Dunkel von oben, warmes Dunkelbraun, selbst so hell wie die Untergrenze 0,08 (nie Schwarz) */
+  shade: '#64503b',
 } as const;
+
+/**
+ * Das Dunkel der Pyramide von oben (#234 P8; Spieltest vom 24.12.2026: „dunkler, Licht in warmen Inseln um Laternen,
+ * Glitzi und Feuerschalen, dazwischen dämmrig, aber immer gut lesbar und nie schwarz“): Farbe `shade`, Stärke 0,82
+ * abseits der Inseln (der Boden liegt dann bei Helligkeit 0,12 wie in der Grotte), mit „Höhle und Pyramide hell“ 0,3 wie
+ * dort; Lichtkreis um die Figur 3,2 Felder (dort fliegt mit P10 Glitzi), an jeder Laterne 2,2, an der Tür drinnen 3,4
+ * (Tageslicht), darüber ein warmer Schein wie das Licht der Laternen drinnen. Gleiten nach dem Umlegen und Nacht wie in der
+ * Grotte (1 s, ganz weg bei Nacht 0,496)
+ */
+export const PYRAMIDE_TOP: InsideDark = {
+  color: PYRAMIDE_COLORS.shade,
+  mask: 0.82,
+  bright: 0.3,
+  hole: 3.2,
+  lantern: 2.2,
+  door: 3.4,
+  most: 32,
+  fade: 1000,
+  night: 0.496,
+  glow: { color: '#ffcf8a', alpha: 0.16 },
+};
 
 /**
  * Note je Ort (P7, „jede Etage und jede Kammer bekommt eine eigene Note“): Farbe des Frieses, Töne der Platten und das
@@ -258,4 +283,5 @@ export const PYRAMIDE_LOOK: InsideLook3D = {
   wallReach: 2,
   things: (world, grid) => [...pyramideThings(world, grid), ...pyramideClutter(world, grid)],
   notes: pyramideNotes,
+  top: PYRAMIDE_TOP,
 };

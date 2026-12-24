@@ -3316,6 +3316,111 @@ test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', {
   expect(errors).toEqual([]);
 });
 
+// Ansicht von oben drinnen (#234 P8): Ohne WebGL zeichnet die 2D-Ansicht die Pyramide aus ihren eigenen Teilen (der
+// Haken `View2D.inside`): kein blauer Himmel, sondern ihr warmes Dunkel als Grund, darüber das gemeinsame Dunkel aus der
+// Höhle mit der Stärke der Pyramide; „Höhle und Pyramide dunkel: aus“ (`data-cave`) macht es in 1 s heller, nie mit einem
+// Sprung. Mit 3D und „Kamera bewegen: aus“ (`data-calm`) zeichnet die Szene drinnen von oben (Kamera hoch über der Figur),
+// und die Pfeile gelten wie draußen: rechts geht nach Osten. Nach „raus“ zeichnet wieder die Ansicht von draußen
+test(
+  'Spiel: Ansicht von oben drinnen mit dem Dunkel der Höhle, ohne 3D und mit „Kamera bewegen: aus“',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Top = { realm: string; heaven: string[]; fx: { drawn: { strength: number } | null } };
+    type Game = {
+      world: {
+        realm(x: number, y: number): string;
+        cell(x: number, y: number): { solid: boolean; region: string };
+        insides: Map<string, { landing: [number, number][]; inward: string }>;
+      };
+      state: { player: { x: number; y: number; dir: string } };
+      apply(cmd: { type: string }): void;
+      renderer: { views: Map<string, { inside?: Top }> };
+      r3d: unknown;
+      gl3d: { within: unknown; camera: { position: { y: number } } } | null;
+    };
+    const game = await openGame(page, { clock: true, dev: 'sand&innen=1' });
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' } as never)); // aufwachen
+    await packed(page);
+    const webgl = await game.evaluate((node) => !!(node as unknown as Game).r3d);
+    // an die Ankunft hinter der Tür
+    const start = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const [x, y] = el.world.insides.get('pyramide')!.landing[0]!;
+      el.state = { ...el.state, player: { x, y, dir: 'n' } };
+      el.apply({ type: 'tick' });
+      return { x, y, inward: el.world.insides.get('pyramide')!.inward };
+    });
+    await packed(page);
+    await render(page, 25); // die Nacht des Aufwachens ist nach 0,9 s weg
+    const top = () =>
+      game.evaluate((node) => {
+        const t = [...(node as unknown as Game).renderer.views.values()].find((v) => v.inside)?.inside;
+        return t ? { realm: t.realm, heaven: t.heaven, strength: t.fx.drawn?.strength ?? null } : null;
+      });
+    if (!webgl) {
+      const t = await top();
+      expect(t?.realm).toBe('pyramide');
+      expect(t?.strength).toBeCloseTo(0.82);
+      // am linken Rand das warme Dunkel (Grund oder Mauerwerk darunter), kein Himmelblau, nie Schwarz
+      const corner = await game.evaluate((node) => {
+        const c = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
+        return [...c.getContext('2d')!.getImageData(2, Math.round(c.height * 0.5), 1, 1).data];
+      });
+      const [r, g, b] = corner;
+      expect(b!).toBeLessThan(r!); // warm, kein Blau
+      expect(r! + g! + b!).toBeGreaterThan(60); // nie Schwarz
+      // „Höhle und Pyramide dunkel: aus“: in 1 s heller, halb hinüber halb so weit
+      await game.evaluate((node) => node.setAttribute('data-cave', '1'));
+      await render(page, 1);
+      await render(page, 10); // 0,5 s
+      const half = (await top())!.strength!;
+      expect(half).toBeGreaterThan(0.3);
+      expect(half).toBeLessThan(0.82);
+      await render(page, 12);
+      expect((await top())!.strength).toBeCloseTo(0.3);
+    } else {
+      // 3D mit „Kamera bewegen: aus“: die Szene drinnen von oben, die Kamera hoch über der Figur
+      await game.evaluate((node) => node.setAttribute('data-calm', '1'));
+      await expect
+        .poll(async () => {
+          await packed(page);
+          await render(page);
+          return game.evaluate((node) => !!(node as unknown as Game).gl3d?.within);
+        })
+        .toBe(true);
+      const eye = await game.evaluate((node) => (node as unknown as Game).gl3d!.camera.position.y);
+      expect(eye).toBeGreaterThan(8);
+    }
+    // die Pfeile wie draußen (nach der Himmelsrichtung, ohne Drehung im Bild): der Pfeil in Richtung der Halle geht einen
+    // Schritt dorthin (in jeder Lage der Wüste ist die Halle von der Ankunft aus in ihrer Richtung frei)
+    const KEY: Record<string, string> = { n: 'ArrowUp', e: 'ArrowRight', s: 'ArrowDown', w: 'ArrowLeft' };
+    const STEP: Record<string, [number, number]> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
+    await page.keyboard.press(KEY[start.inward]!);
+    await play(page, 400);
+    const after = await game.evaluate((node) => ({ ...(node as unknown as Game).state.player }));
+    const [dx, dy] = STEP[start.inward]!;
+    expect(after).toEqual({ x: start.x + dx, y: start.y + dy, dir: start.inward });
+    // raus: draußen wieder wie immer (2D: kein Dunkel mehr gezeichnet)
+    await page.keyboard.press('Escape');
+    await play(page, 200);
+    expect(
+      await game.evaluate((node) =>
+        (node as unknown as Game).world.realm(
+          (node as unknown as Game).state.player.x,
+          (node as unknown as Game).state.player.y,
+        ),
+      ),
+    ).toBe('sand');
+    if (!webgl)
+      expect(
+        await game.evaluate((node) => !!(node as unknown as { renderer: { inner?: unknown } }).renderer.inner),
+      ).toBe(false);
+    else expect(await game.evaluate((node) => !!(node as unknown as Game).gl3d?.within)).toBe(false);
+    expect(errors).toEqual([]);
+  },
+);
+
 // Rand der Wald-Welt (#147 Aufgabe 2): Die Figur steht vor dem Tannendickicht am hinteren Rand, Waldboden davor. Im Bild
 // (2D und 3D) ist das Dickicht deutlich dunkler als der Waldboden (ein Rand, kein Weg), der Ringweg aus Laub und Sand
 // heller als der Waldboden und anders im Farbton. Läuft sie gegen das Dickicht, bleibt sie stehen, ohne Fehler

@@ -6,8 +6,9 @@
 // außerhalb dieses Ordners importiert statisch von hier (`npm run arch`, `world-packs-load-lazily`), und es importiert
 // nichts aus dem Paket der Wüste (`world-packs-stay-apart`); das Neutrale liegt in mitwachsen-inside.ts. Im Build
 // `_astro/welt-pyramide.<hash>.js` mit eigener Grenze (scripts/verify-bundles.ts). Seit P5 die Regeln drinnen
-// (`rules.inside`: Tür hinein und hinaus, Treppen, Raus), seit P6 die eigene Ansicht drinnen (`view3d`, view-3d.ts);
-// Wesen und Töne kommen mit P9 und P10.
+// (`rules.inside`: Tür hinein und hinaus, Treppen, Raus), seit P6 die eigene Ansicht drinnen (`view3d`, view-3d.ts),
+// seit P8 die Ansicht von oben ohne 3D (`view.inside`, mit dem gemeinsamen Dunkel aus der Höhle); Wesen und Töne kommen
+// mit P9 und P10.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Pyramide innen: Gegend (#234 P3)“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -19,13 +20,23 @@ import type { InsideRules } from '../../mitwachsen-state';
 import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
 import { INSIDE_RULES } from '../../mitwachsen-inside-rules';
+import { InsideTop } from '../../mitwachsen-inside-2d';
 import { buildPyramide } from './mitwachsen-pyramide';
+import { PYRAMIDE_LOOK } from './mitwachsen-pyramide-look';
+
+/**
+ * Die Ansicht von oben drinnen (P8): ohne 3D die Felder aus den Teilen der Pyramide mit feinen Mustern, darüber das
+ * gemeinsame Dunkel aus der Höhle (mitwachsen-inside-2d.ts); keine eigenen Dinge draußen
+ */
+export const view: View2D = { decos: {}, ground: () => null, inside: new InsideTop(PYRAMIDE_LOOK) };
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'pyramide',
   inside: buildPyramide,
   // die Regeln drinnen (P5, neutral): Tür hinein und hinaus, Treppen mit kurzem Abblenden, Raus-Knopf; Tiere warten draußen
   rules: { bump: () => false, inside: INSIDE_RULES },
+  // die Ansicht von oben drinnen ohne 3D (P8); mit 3D zeichnet auch von oben die Szene aus `view3d`
+  view,
   // die eigene Ansicht drinnen über die Schulter (P6), erst mit der 3D-Ansicht: `_astro/welt-pyramide-3d.<hash>.js`
   view3d: () => import('./view-3d').then((m) => m.view3d),
 };

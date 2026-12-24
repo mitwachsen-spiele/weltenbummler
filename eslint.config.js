@@ -74,7 +74,7 @@ export default defineConfig(
     files: ['src/scripts/games/mitwachsen-render.ts'],
     rules: {
       complexity: ['error', 53],
-      'max-lines': ['error', { max: 1000, skipBlankLines: true, skipComments: true }], // gemessen 952 (#187 E2)
+      'max-lines': ['error', { max: 1070, skipBlankLines: true, skipComments: true }], // gemessen 1017 (#234 P8: Ansicht von oben drinnen)
       'max-lines-per-function': ['error', { max: 153, skipBlankLines: true, skipComments: true }],
     },
   },

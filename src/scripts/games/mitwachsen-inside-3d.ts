@@ -8,11 +8,12 @@
 // (mitwachsen-inside-cut-3d.ts). Keine Decke: nach oben ein Übergang ins
 // Dunkle (Spieltest vom 24.12.2026). Dunkler als draußen, warmes Licht in Inseln: um die Figur (dort fliegt mit P10
 // Glitzi) und an Laternen, die zwei nächsten leuchten echt auf die Wände, alle legen einen Lichtfleck auf den Boden;
-// dazwischen dämmrig, nie schwarz. Keine Schatten. Elternschalter „Höhle dunkel: aus“ macht es heller, „Feine Wände
+// dazwischen dämmrig, nie schwarz. Keine Schatten. Elternschalter „Höhle und Pyramide dunkel: aus“ macht es heller, „Feine Wände
 // drinnen: aus“ (P1: Rückfall „einfache Wände“, falls die Messung auf dem Tablet niedrig ausfällt) zeichnet die Wände
 // und Boden ohne Muster (das Band dann als Streifen mit Punkten). Seit P7 (Spieltest: „mehr Abwechslung am Boden“):
 // Platten mit Muster und leisen Tönen je Feld, das Band als Fries mit Bildzeichen, Sand in den Ecken und eine Note je Ort
-// (`InsideLook3D.notes`).
+// (`InsideLook3D.notes`). Seit P8 auch von oben (`kind` 'oben': bei reduzierter Bewegung und „Kamera bewegen: aus“), mit
+// derselben Szene, nur die Kamera steht hoch über der Figur und dreht nicht mit (die Pfeile gelten dann wie draußen).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Pyramiden-Ansicht (#234 P6)“ und „Feine Muster drinnen (#234 P7)“)
 
 import {
@@ -48,6 +49,7 @@ import {
   shoulderOf,
   viewOf,
   type InsidePose,
+  type InsideView,
   type Shoulder,
 } from './mitwachsen-inside-camera';
 import { WallCut } from './mitwachsen-inside-cut-3d';
@@ -61,6 +63,7 @@ import {
   lanternParts,
   lanternSpots,
   poolOf,
+  stairParts,
   wallParts,
   wallsNear,
   type InsideLook3D,
@@ -68,12 +71,22 @@ import {
   type LookGrid,
 } from './mitwachsen-inside-look';
 import { ShownTurn, steerInside } from './mitwachsen-inside-steer';
+import { WALLS_STORE, switchOf } from './mitwachsen-inside-2d';
+import { DARK_STORE } from './mitwachsen-dark';
 
 import type { InsideWay } from './mitwachsen-pack-types';
 import type { Scene as Frame } from './mitwachsen-render';
 import type { MoveCmd } from './mitwachsen-rider';
 import type { State } from './mitwachsen-state';
 import type { World } from './mitwachsen-world';
+
+/**
+ * Von oben drinnen (#234 P8; bei reduzierter Bewegung und „Kamera bewegen: aus“, der Rückfall „von oben“ aus P1): so hoch
+ * über der Figur, etwa 65° steil: steiler als draußen von oben, damit eine Wand im Gang 2 Felder breit die Figur nicht
+ * verdeckt, aber flach genug, dass Rücken und Gesicht zu sehen bleiben (nicht nur der Haarschopf, Spieltest P6); Blick
+ * nach Norden, das Bild dreht nicht mit, die Pfeile gelten wie draußen
+ */
+export const INSIDE_TOP = { up: 9.5, south: 4.4, fov: 44 } as const;
 
 /** Kamera drinnen: nah (die Figur steht keine 3 Felder vor ihr) bis zum Dunst */
 export const INSIDE_CAM = { near: 0.08, far: 40 } as const;
@@ -85,6 +98,16 @@ const NEAR_LIGHT = { ahead: 0.9, up: 1.5, reach: 6.5 } as const;
 const LIT = { count: 2, reach: 5 } as const;
 /** Länger als so viele ms kein Bild, oder die Figur sprang weiter als ein Feld: Kamera und Blick sofort an Ort und Stelle */
 const GAP_MS = 400;
+
+/** Kamera von oben über der Figur (`INSIDE_TOP`), Blick nach Norden auf sie */
+export const topView = (pose: InsidePose): InsideView => {
+  const [cx, cz] = [pose.x + 0.5, pose.y + 0.5];
+  return {
+    eye: [cx, pose.z + INSIDE_TOP.up, cz + INSIDE_TOP.south],
+    look: [cx, pose.z + 0.4, cz],
+    fov: INSIDE_TOP.fov,
+  };
+};
 
 /** Die Laternen, nächste zuerst, zum Punkt (x, y) */
 const nearest = (lanterns: readonly Lantern[], x: number, y: number) =>
@@ -182,13 +205,7 @@ export class InsideScene {
     const behind = wallParts(grid, look, false, look.wallReach).filter((p) => !ring.has(`${p[0]},${p[1]}`));
     add(this.mesh(behind, this.wallMat));
     // Treppen heller (eine Platte mit zwei Stufenkanten)
-    const marks: Part[] = [];
-    for (const k of way.stairs.keys()) {
-      const [x, y] = k.split(',').map(Number) as [number, number];
-      const h = grid.cell(x, y).h;
-      marks.push([x, y, h, 1, 1, 0.03, look.stair]);
-      for (const s of [0.3, 0.65]) marks.push([x + 0.06, y + s, h + 0.03, 0.88, 0.06, 0.02, look.colors.floorTop]);
-    }
+    const marks = stairParts(grid, way, look, look.stair);
     const things = look.things?.(world, grid) ?? [];
     const drift = look.drift;
     const drifts = drift ? cornersOf(grid).flatMap((c) => driftParts(grid, c, drift)) : [];
@@ -241,8 +258,19 @@ export class InsideScene {
     return this.figure;
   }
 
-  /** Ein Bild drinnen (`InsideView3D.draw`); false: hier nicht (die Figur schläft, oder der Innenraum fehlt) */
-  draw(renderer: WebGLRenderer, camera: PerspectiveCamera, world: World, state: State, sc: Frame, look: Look): boolean {
+  /**
+   * Ein Bild drinnen (`InsideView3D.draw`), über der Schulter oder (`kind` 'oben', #234 P8) von oben; false: hier nicht
+   * (die Figur schläft, oder der Innenraum fehlt)
+   */
+  draw(
+    renderer: WebGLRenderer,
+    camera: PerspectiveCamera,
+    world: World,
+    state: State,
+    sc: Frame,
+    look: Look,
+    kind: 'schulter' | 'oben' = 'schulter',
+  ): boolean {
     const way = world.insides?.get(this.realm);
     if (!way || state.sleeping || world.realm(state.player.x, state.player.y) !== this.realm) return false;
     const t0 = performance.now();
@@ -257,12 +285,11 @@ export class InsideScene {
     const fresh = jumped || sc.now - this.last > GAP_MS;
     this.last = sc.now;
     this.at = { x: body.x, y: body.y };
-    const quarter = this.turn.at(state.player.dir, sc.now, fresh || sc.reduced);
+    const top = kind === 'oben';
+    // von oben dreht das Bild nicht: die Figur schaut gleich in ihre Richtung
+    const quarter = this.turn.at(state.player.dir, sc.now, fresh || sc.reduced || top);
     const pose = { x: body.x, y: body.y, z: body.z, quarter };
-    const aim = this.aimOf(b, pose);
-    // geglättet, aber auch dazwischen nie in einer Wand und nie zu steil (`boundsOf`)
-    this.cam = fresh ? aim : follow(this.cam, aim, dt, boundsOf(b.grid.cell, pose));
-    const view = viewOf(b.grid.cell, pose, 'schulter', this.cam);
+    const view = this.viewAt(b, pose, top, fresh, dt);
     // was jetzt zwischen Auge und Figur steht, fällt weg, Bild für Bild am geglätteten Auge
     this.cut.frame(cutOf(b.grid.cell, pose, view.eye), pose.z, dt, fresh, (x, y) => !b.grid.cell(x, y).wall);
     for (const g of b.glows) g.sprite.visible = this.cut.amount(g.x, g.y) < 0.5;
@@ -272,14 +299,14 @@ export class InsideScene {
     camera.updateProjectionMatrix();
     camera.position.set(...view.eye);
     camera.lookAt(...view.look);
-    // Wände fein oder einfach (Elternschalter), hell oder dämmrig (Elternschalter „Höhle dunkel“)
+    // Wände fein oder einfach (Elternschalter), hell oder dämmrig (Elternschalter „Höhle und Pyramide dunkel“)
     const host = renderer.domElement.closest<HTMLElement>('.mw');
-    const plain = this.flag(host?.dataset.walls, 'einfach', 'larmic.games.walls');
+    const plain = switchOf(this.stored, host?.dataset.walls, 'einfach', WALLS_STORE);
     b.walls.forEach((ms, i) => ms.forEach((m) => (m.visible = (i === 1) === plain)));
-    const bright = this.flag(host?.dataset.cave, '1', 'larmic.games.cave');
+    const bright = switchOf(this.stored, host?.dataset.cave, '1', DARK_STORE);
     this.hemi.intensity = bright ? this.look.light.bright : this.look.light.hemi;
     const fog = this.scene.fog as Fog;
-    const reach = Math.hypot(this.cam.back, this.cam.up);
+    const reach = Math.hypot(view.eye[0] - pose.x - 0.5, view.eye[1] - pose.z, view.eye[2] - pose.y - 0.5);
     [fog.near, fog.far] = [reach + INSIDE_FOG.from, reach + INSIDE_FOG.far];
     // die Figur: gleitend wie draußen, gedreht wie das Bild, die Beine schwingen beim Gehen
     const fig = this.figureOf(look);
@@ -294,26 +321,21 @@ export class InsideScene {
     return true;
   }
 
+  /**
+   * Die Kamera dieses Bilds: von oben fest über der Figur (`topView`), sonst über der Schulter, geglättet, aber auch
+   * dazwischen nie in einer Wand und nie zu steil (`boundsOf`)
+   */
+  private viewAt(b: Built, pose: InsidePose, top: boolean, fresh: boolean, dt: number): InsideView {
+    const aim = this.aimOf(b, pose);
+    this.cam = fresh || top ? aim : follow(this.cam, aim, dt, boundsOf(b.grid.cell, pose));
+    return top ? topView(pose) : viewOf(b.grid.cell, pose, 'schulter', this.cam);
+  }
+
   /** Schulter-Kamera für die Lage der Figur (steht sie still, nur einmal gerechnet) */
   private aimOf(b: Built, pose: InsidePose): Shoulder {
     const key = `${pose.x},${pose.y},${pose.z},${pose.quarter}`;
     if (key !== this.aim.key) this.aim = { key, cam: shoulderOf(b.grid.cell, pose) };
     return this.aim.cam;
-  }
-
-  /**
-   * Elternschalter: an der Spielfläche (`data-walls`, `data-cave`, vom Menü bei jedem Füllen gesetzt, auch wenn der
-   * Speicher gesperrt ist), sonst einmal aus dem Speicher gelesen ('1' heißt umgelegt); geht das nicht: wie ohne Eintrag
-   */
-  private flag(at: string | undefined, on: string, key: string): boolean {
-    if (at !== undefined) return at === on;
-    if (this.stored[key] === undefined)
-      try {
-        this.stored[key] = localStorage.getItem(key) === '1';
-      } catch {
-        this.stored[key] = false;
-      }
-    return this.stored[key];
   }
 
   /** Licht um die Figur (etwas vor ihr, sanft hinterher) und die nächsten Laternen echt */

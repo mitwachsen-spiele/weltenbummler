@@ -79,13 +79,22 @@ export function mergeDecos(views: readonly Pick<View3D, 'decos'>[]): View2D['dec
  * Die eigene Ansicht eines Innenraums (#234 P6, der kleine Haken im Kern: „ist Jonas drinnen, zeichnet der Innenraum“;
  * neutral gebaut in mitwachsen-inside-3d.ts, Architektur-Regel `inside-view-lives-in-packs`): eine eigene Szene ohne
  * Himmel mit Kamera über der Schulter, gezeichnet mit dem Zeichner und der Kamera der 3D-Ansicht (eine Engine, kein
- * zweiter Zeichner). `realm`: seine Gegend. `draw`: ein Bild drinnen; false, wenn er hier nicht zeichnet (die 3D-Ansicht
- * zeichnet dann wie sonst von oben). `steer`: ein Pfeil, solange er zeichnet: „vor“ und Drehen (`MoveCmd.turn`), null
- * heißt verwerfen (gehalten dreht nichts, während einer Drehung im Bild keine zweite)
+ * zweiter Zeichner). `realm`: seine Gegend. `draw`: ein Bild drinnen, über der Schulter oder (`kind` 'oben', #234 P8:
+ * bei reduzierter Bewegung und „Kamera bewegen: aus“) von oben; false, wenn er hier nicht zeichnet (die 3D-Ansicht
+ * zeichnet dann wie sonst von oben). `steer`: ein Pfeil, solange er über der Schulter zeichnet: „vor“ und Drehen
+ * (`MoveCmd.turn`), null heißt verwerfen (gehalten dreht nichts, während einer Drehung im Bild keine zweite)
  */
 export type InsideView3D = {
   realm: RegionId;
-  draw(renderer: WebGLRenderer, camera: PerspectiveCamera, world: World, state: State, sc: Scene, look: Look): boolean;
+  draw(
+    renderer: WebGLRenderer,
+    camera: PerspectiveCamera,
+    world: World,
+    state: State,
+    sc: Scene,
+    look: Look,
+    kind?: 'schulter' | 'oben',
+  ): boolean;
   steer(cmd: MoveCmd, state: State): MoveCmd | null;
 };
 

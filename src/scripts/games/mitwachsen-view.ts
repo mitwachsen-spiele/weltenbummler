@@ -423,7 +423,52 @@ export type View2D = {
    * (Breite `w`, Höhe `h` in Bildpunkten); undefined, wenn sie nicht diesem Paket gehört
    */
   frontCard?(id: string, state: State): FrontCard | undefined;
+  /**
+   * Ein Innenraum dieser Welt von oben (#234 P8; die Pyramide von innen, später der Unterwasser-Teil der Wasserwelt #235):
+   * Steht die Figur in seiner Gegend, zeichnet die 2D-Ansicht seine Felder aus seinen Quadern statt der Blöcke, nichts
+   * außerhalb davon und nichts von draußen, darüber sein Dunkel (neutral gebaut in mitwachsen-inside-2d.ts)
+   */
+  inside?: InsideView2D;
 };
+
+/** Szene, wie das Dunkel drinnen sie liest (`InsideView2D.dark`) */
+export type InsideScene2D = {
+  width: number;
+  height: number;
+  now: number;
+  reduced: boolean;
+  night?: number;
+  cam: { x: number; y: number };
+  bodies?: ReadonlyMap<string, { x: number; y: number; z: number; hop?: number }>;
+};
+
+/**
+ * Die Ansicht von oben eines Innenraums (#234 P8, der kleine Haken im Kern wie `View3D.inside`): `realm` seine Gegend,
+ * `heaven` der Grund hinter ihm (drei Streifen von oben), `begin` zu Beginn jedes Bilds (liest die Elternschalter an der
+ * Spielfläche um `ctx`), `cell` die Quader eines Felds der Gegend schon in Zeichenreihenfolge, `dark` das Dunkel über dem
+ * Bild (vor Zeichen, Leuchten und Leiste)
+ */
+export type InsideView2D = {
+  readonly realm: RegionId;
+  readonly heaven: readonly string[];
+  begin(ctx: CanvasRenderingContext2D): void;
+  cell(world: World, x: number, y: number): readonly Box[];
+  dark(ctx: CanvasRenderingContext2D, world: World, state: State, sc: InsideScene2D, P: Projection): void;
+};
+
+/**
+ * Die Ansicht von oben des Innenraums, in dem die Figur gerade steht (`realm`: ihre Gegend), wenn sein Paket ihn gebaut
+ * hat und seine Ansicht geladen ist; sonst undefined (die 2D-Ansicht zeichnet wie immer)
+ */
+export function insideTop(
+  views: Iterable<View2D>,
+  world: Pick<World, 'insides'>,
+  realm: RegionId,
+): InsideView2D | undefined {
+  if (!world.insides?.has(realm)) return undefined;
+  for (const v of views) if (v.inside?.realm === realm) return v.inside;
+  return undefined;
+}
 
 /** Postkarte einer Front aus einem Paket (`View2D.frontCard`) */
 export type FrontCard = { key: string; draw(ctx: CanvasRenderingContext2D, w: number, h: number): void };

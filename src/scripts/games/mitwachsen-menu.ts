@@ -5,7 +5,7 @@
 // `data-world` und `data-delete`; sie lädt dieses Modul erst, wenn sie das Menü füllt oder ein Handgriff kommt.
 // Spezifikation: docs/specs/mitwachsen.md („Was angezeigt wird“: Menü)
 
-import { INSIDE_IDS, insideOn } from '../../data/games/mitwachsen-live';
+import { INSIDE_IDS, insideOn, type InsideId } from '../../data/games/mitwachsen-live';
 import { STAGE_PLACES, placesOf, type Age } from '../../data/games/mitwachsen-stage';
 import { loadIndex, worldCode, type Index, type SavedWorld, type Store } from './mitwachsen-save';
 import { placeLive } from './mitwachsen-stage-door';
@@ -47,8 +47,10 @@ export const CAVE_KEY = 'larmic.games.cave';
 export const caveBright = (store: Store) => store.getItem(CAVE_KEY) === '1';
 
 /**
- * Elternschalter „Höhle dunkel“ umlegen und merken (geht das nicht, bleibt er, wie er war). Aus („Höhle hell“): Die
- * Dunkelmaske der Grotte deckt abseits der Figur nur mit 0,3 statt mit voller Stärke (worlds/hoehle/mitwachsen-mask.ts)
+ * Elternschalter „Höhle dunkel“ umlegen und merken (geht das nicht, bleibt er, wie er war). Aus („Höhle hell“, seit #234 P8
+ * „Höhle und Pyramide hell“): Die Dunkelmaske der Grotte deckt abseits der Figur nur mit 0,3 statt mit voller Stärke
+ * (worlds/hoehle/mitwachsen-mask.ts), drinnen ebenso das Dunkel von oben (mitwachsen-inside-2d.ts) und es ist über der
+ * Schulter heller (mitwachsen-inside-3d.ts)
  */
 export function toggleCave(store: Store) {
   try {
@@ -57,6 +59,17 @@ export function toggleCave(store: Store) {
     /* Speicher voll oder gesperrt */
   }
 }
+
+/** Name eines Innenraums im Etikett des Schalters „Höhle dunkel“ (#234 P8) */
+const INSIDE_NAMES: Readonly<Record<InsideId, string>> = { pyramide: 'Pyramide' };
+
+/**
+ * Etikett des Elternschalters „Höhle dunkel“: Er gilt seit #234 P8 auch drinnen (ein Schalter weniger, Konzeptseite „Die
+ * Pyramide von innen“: „Höhle hell“ heißt künftig „Höhle und Pyramide hell“). Genannt wird ein Innenraum erst, wenn es
+ * ihn gibt (sein Schalter an, bis P11 nur mit dem Entwickler-Schalter): So bleibt das Menü des Kinds, wie es war
+ */
+export const caveLabel = (bright: boolean): string =>
+  `${['Höhle', ...INSIDE_IDS.filter(insideOn).map((id) => INSIDE_NAMES[id])].join(' und ')} dunkel: ${bright ? 'aus' : 'an'}`;
 
 /**
  * Elternschalter „Hinweis-Rufe“ (#122): '0' heißt aus; fehlt der Eintrag, ist er an. Aus: Die Sehenswürdigkeiten rufen
@@ -174,7 +187,7 @@ export function renderMenu(
   const off = calm(store);
   toggle(menu, 'motion', !off, `Kamera bewegen: ${off ? 'aus' : 'an'}`);
   const bright = caveBright(store);
-  toggle(menu, 'cave', !bright, `Höhle dunkel: ${bright ? 'aus' : 'an'}`);
+  toggle(menu, 'cave', !bright, caveLabel(bright));
   // an der Spielfläche für die 3D-Ansicht (mitwachsen-turn-3d.ts), die Dunkelmaske der Grotte (mitwachsen-mask.ts) und
   // die Töne des Hinführens (larmic-mitwachsen.ts), auch wenn der Speicher gesperrt ist
   const host = menu.closest<HTMLElement>('.mw');

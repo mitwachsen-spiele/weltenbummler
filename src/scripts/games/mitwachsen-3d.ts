@@ -478,10 +478,11 @@ export class World3D {
     const t0 = performance.now();
     if (this.world !== world) this.reset(world);
     // der kleine Haken (#234 P6): Ist die Figur in einem Innenraum, zeichnet seine eigene Ansicht mit diesem Zeichner und
-    // dieser Kamera; bei reduzierter Bewegung und „Kamera bewegen: aus“ bleibt es bei der Ansicht von oben
+    // dieser Kamera; bei reduzierter Bewegung und „Kamera bewegen: aus“ von oben (P8), die Pfeile gelten dann wie draußen
     this.ownView = !sc.reduced && !sc.calm;
-    const own = insideHere(this.views, world, state, this.ownView);
-    this.within = own?.draw(this.renderer, this.camera, world, state, sc, this.look) ? own : null;
+    const own = insideHere(this.views, world, state, true);
+    const kind = this.ownView ? 'schulter' : 'oben';
+    this.within = own?.draw(this.renderer, this.camera, world, state, sc, this.look, kind) ? own : null;
     if (this.within) return;
     if (this.camera.fov !== CAM_LENS.fov || this.camera.near !== CAM_LENS.near) {
       Object.assign(this.camera, CAM_LENS); // nach drinnen wieder die Linse von draußen
