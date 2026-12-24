@@ -157,7 +157,11 @@ describe('Bild: sanfter Sandwind (2D und 3D, `View2D.bodies`)', () => {
         }
         for (const g of grains) {
           expect(g.z - w.cell(Math.round(g.x), Math.round(g.y)).h).toBeLessThanOrEqual(SANDWIND.hop + 0.01);
-          for (const p of g.parts) expect(Math.max(p[4], p[5])).toBeLessThanOrEqual(0.08); // winzig, mit kurzem Schweif
+          // ein rundliches Klümpchen in einer Farbe (Review: kein heller Schaft mit dunkler Spitze, kein Streichholz)
+          for (const p of g.parts) expect(Math.max(p[3], p[4], p[5])).toBeLessThanOrEqual(0.08);
+          expect(new Set(colorsOf(g.parts))).toEqual(new Set([WETTER_COLORS.grain]));
+          const xs = g.parts.flatMap((p) => [p[0], p[0] + p[3]]);
+          expect(Math.max(...xs) - Math.min(...xs)).toBeLessThanOrEqual(0.16); // nicht länger als zwei Körner
         }
         for (const v of wisps) {
           expect([v.sheer, v.veil]).toEqual([true, true]);
@@ -232,7 +236,7 @@ describe('Bild: sanfter Sandwind (2D und 3D, `View2D.bodies`)', () => {
     const parts = [...frames(w, s), ...wetterBodies({ ...s, sleeping: true }, w, { ...AT, lit: true })].flatMap(
       (b) => b.parts,
     );
-    for (const c of [...colorsOf(parts), WETTER_COLORS.lit]) {
+    for (const c of [...colorsOf(parts), WETTER_COLORS.lit, WETTER_COLORS.glow]) {
       expect(notRed(c), c).toBe(true);
       expect(c.toLowerCase(), c).not.toBe(ACTION_GOLD);
     }
@@ -250,7 +254,7 @@ describe('Abend und Nacht', () => {
     expect(DUSK_LOW[2]).toBeGreaterThan(DUSK_LOW[1]); // … unten Rosa (mehr Blau als Grün)
   });
 
-  it('das Zelt leuchtet von innen: am Abend und die ganze Nacht, warm mit Halo, hoch über dem Bett; am Tag nicht', () => {
+  it('das Zelt leuchtet von innen: am Abend und die ganze Nacht, Laterne warm mit Halo hoch über dem Bett, Schein flach am Boden; am Tag nicht', () => {
     for (const seed of SEEDS) {
       const w = sandWorld(seed);
       const day = at(w, 100);
@@ -265,6 +269,20 @@ describe('Abend und Nacht', () => {
         {},
       );
       expect(night?.glow).toBe(true); // auch nach der guten Nacht
+      // darunter ein weicher warmer Schein flach auf dem Zeltboden (Review: die kleine Laterne allein sah man kaum)
+      const glowOf = (s: State, a: Partial<RideAt>) =>
+        wetterBodies(s, w, { ...AT, ...a }).find((b) => b.id === 'sand:zelt:schein');
+      expect(glowOf(day, {})).toBeUndefined();
+      const glow = glowOf(day, { lit: true })!;
+      expect([glow.sheer, glow.glow]).toEqual([true, true]);
+      expect(glow.z - w.cell(...w.homes.sand.bed).h).toBeLessThan(0.05);
+      for (const q of glow.parts) {
+        expect(q[2] + q[5]).toBeLessThanOrEqual(0.03); // flach am Boden
+        expect([q[6], q[9]?.halo]).toEqual([WETTER_COLORS.glow, true]); // warm, leuchtet
+      }
+      expect(glow.parts.reduce((a, q) => a + q[3] * q[4], 0)).toBeGreaterThan(1); // groß: über ein Feld
+      // still: gleich bei reduzierter Bewegung und in jedem Bild
+      expect(glowOf(day, { lit: true, now: 1 })).toEqual(glowOf(day, { lit: true, now: 7777, reduced: true }));
       // unter dem First, hinter dem Bett, weit über der Figur
       const p = lanternAt(w)!;
       const [bx, by] = w.homes.sand.bed;
