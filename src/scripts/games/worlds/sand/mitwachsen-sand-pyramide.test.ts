@@ -375,6 +375,27 @@ describe('Feuerschalen: Glitzi pustet, sie brennen für immer', () => {
       }
     }
   });
+  it('wie eine Schale mit echtem Feuer (#217 Aufgabe 11d): die Schale weitet sich nach oben, die Flamme aus freien Fingern', () => {
+    // die Bronzeschale: schmaler Fuß, oben der breiteste Rand mit heller Lippe
+    for (const n of [0, 3]) {
+      const boxes = bowlBoxes({ h: 1, note: n } as Cell, 4, 7);
+      const bronze = boxes.filter((b) => b[6] === PYRAMIDE_COLORS.bronze[0] || b[7] === PYRAMIDE_COLORS.lip);
+      const byZ = [...new Set(bronze.map((b) => b[2]))].sort((a, b) => a - b);
+      const wide = (z: number) => Math.max(...bronze.filter((b) => b[2] === z).map((b) => b[3]));
+      expect(byZ.length).toBeGreaterThanOrEqual(4);
+      for (let i = 1; i < byZ.length; i++) expect(wide(byZ[i]!)).toBeGreaterThan(wide(byZ[i - 1]!));
+      expect(wide(byZ.at(-1)!)).toBeGreaterThan(2.5 * wide(byZ[0]!));
+      expect(bronze.some((b) => b[7] === PYRAMIDE_COLORS.lip)).toBe(true);
+    }
+    // die Flamme: mindestens fünf Finger mit eigener, leuchtender Spitze, verschieden hoch, keiner breiter als ein Drittel der Schale
+    const s = awake(W, { packs: { sand: { [FACKELN_KEY]: [0] } } });
+    const flame = fackelBodies(s, W, AT).find((b) => b.id === 'sand:flamme:0')!;
+    const tips = flame.parts.filter((p) => p[9]?.halo);
+    expect(tips.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(tips.map((p) => (p[2] + p[5]).toFixed(2))).size).toBeGreaterThanOrEqual(4);
+    const tall = flame.parts.filter((p) => p[5] > 0.1);
+    for (const p of tall) expect(Math.max(p[3], p[4])).toBeLessThan(FEUERSCHALEN.door.bowl / 3);
+  });
 });
 
 describe('die Sturmglocke', () => {

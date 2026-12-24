@@ -27,6 +27,7 @@ import { sandPlan, walkable } from './mitwachsen-sand';
 import { FACKELN_KEY, pyramidOf } from './mitwachsen-sand-fackeln';
 import { frameOf, toMap } from './mitwachsen-sand-eingang-rahmen';
 import {
+  ENTRANCE,
   LANDING,
   PYRAMID_FRONT,
   PYRAMID_REACH,
@@ -36,7 +37,7 @@ import {
   walkNear,
 } from './mitwachsen-sand-eingang-look';
 import { eingangCard } from './mitwachsen-sand-eingang-karte';
-import { KATZE_IDS, SEATS, blinks, katzenBodies, poseOf, turnOf } from './mitwachsen-sand-katzen-look';
+import { KATZE_IDS, SEATS, blinks, headParts, katzenBodies, poseOf, turnOf } from './mitwachsen-sand-katzen-look';
 import { PYRAMID_WIDE } from './mitwachsen-sand-pyramide-look';
 import { view } from './view-2d';
 import { pack } from '.';
@@ -467,6 +468,85 @@ describe('Die Pharaonenkatzen', () => {
     expect(view.bodies!(s, W, { ...AT, now: 9000 }).filter((b) => b.id.startsWith('sand:katze:'))).toHaveLength(3);
     expect(keys.size).toBeGreaterThan(6); // drehen, blinzeln, gähnen
     expect(keys.size).toBeLessThan(80); // wenige Modelle
+  });
+});
+
+describe('Feinschliff (#217 Aufgabe 11d)', () => {
+  const lum = (hex: string) => [1, 3, 5].reduce((n, i) => n + parseInt(hex.slice(i, i + 2), 16), 0) / 3;
+
+  it('die geflügelte Sonnenscheibe: rund, mit weit gespreizten Flügeln, deren Schwungfedern nach außen in Stufen kürzer werden', () => {
+    // vorn am Sturz (Bernstein gibt es auch an Säulen und in den Bildstreifen)
+    const { z, tall } = EINGANG.lintel;
+    const front = ENTRANCE.filter((q) => q[1] < -1.9 && q[2] >= z - 0.01 && q[2] < z + tall);
+    const sun = front.filter((q) => q[6] === EINGANG_COLORS.sun[0]);
+    // rund: drei Quader über Kreuz (flach, quadratisch, hoch), zusammen so breit wie hoch
+    expect(sun).toHaveLength(3);
+    expect(sun.filter((q) => Math.abs(q[3] - q[5]) > 0.1)).toHaveLength(2);
+    const wide = Math.max(...sun.map((q) => q[0] + q[3])) - Math.min(...sun.map((q) => q[0]));
+    const high = Math.max(...sun.map((q) => q[2] + q[5])) - Math.min(...sun.map((q) => q[2]));
+    expect(Math.abs(wide - high)).toBeLessThan(0.02);
+    expect(wide).toBeCloseTo(2 * EINGANG.sun.r, 1);
+    expect(front.some((q) => q[6] === EINGANG_COLORS.sunRim)).toBe(true);
+    // Flügel zu beiden Seiten bis fast an das Ende des Sturzes
+    const [cover, deep] = EINGANG_COLORS.wing;
+    const wing = front.filter((q) => q[6] === cover || q[6] === deep);
+    expect(Math.max(...wing.map((q) => q[0] + q[3]))).toBeGreaterThan(EINGANG.sun.wing - 0.05);
+    expect(Math.min(...wing.map((q) => q[0]))).toBeLessThan(-EINGANG.sun.wing + 0.05);
+    for (const side of [-1, 1]) {
+      const feathers = front
+        .filter((q) => q[6] === deep && Math.sign(q[0] + q[3] / 2) === side)
+        .sort((a, b) => side * (a[0] - b[0]));
+      expect(feathers).toHaveLength(EINGANG.sun.feathers);
+      for (let i = 1; i < feathers.length; i++) {
+        expect(feathers[i]![5]).toBeLessThan(feathers[i - 1]![5]); // kürzer nach außen
+        expect(feathers[i]![2]).toBeGreaterThan(feathers[i - 1]![2]); // die Unterkante steigt
+      }
+    }
+    // alles auf dem Sturz: nicht höher als er
+    for (const q of [...sun, ...wing]) {
+      expect(q[2]).toBeGreaterThanOrEqual(z - 0.01);
+      expect(q[2] + q[5]).toBeLessThanOrEqual(z + tall + 0.01);
+    }
+  });
+
+  it('die Katzen heben sich von der Wand ab: heller Kalkstein auf dunklerem Sockel, Augen in Bernstein mit dunklem Strich', () => {
+    expect(lum(EINGANG_COLORS.stone[0])).toBeGreaterThan(lum(EINGANG_COLORS.facade[0]) + 40);
+    expect(lum(EINGANG_COLORS.stone[1])).toBeGreaterThan(lum(EINGANG_COLORS.facade[1]) + 25);
+    expect(lum(EINGANG_COLORS.plinth[1])).toBeLessThan(lum(EINGANG_COLORS.stone[0]) - 60);
+    const socles = ENTRANCE.filter((q) => q[6] === EINGANG_COLORS.plinth[0]);
+    expect(socles).toHaveLength(2);
+    const fr = frameOf(sandWorld(1))!;
+    for (const k of KATZE_IDS) {
+      const parts = headParts(fr, k, { look: 0, down: 0, eyes: 'offen', yawn: 0 });
+      expect(parts.filter((p) => p[6] === EINGANG_COLORS.eye)).toHaveLength(2);
+      expect(parts.filter((p) => p[6] === EINGANG_COLORS.dark).length).toBeGreaterThanOrEqual(4); // Pupillen, Striche
+      const sleepy = headParts(fr, k, { look: 0, down: 0, eyes: 'schlaf', yawn: 0 });
+      expect(sleepy.filter((p) => p[6] === EINGANG_COLORS.eye)).toHaveLength(2); // verschlafen, aber zu sehen
+    }
+  });
+
+  it('Sekhmet wirkt wie Mafdet: großer Kopf mit Mähne, oben eine kleine Sonnenscheibe', () => {
+    const fr = frameOf(sandWorld(1))!;
+    const pose = { look: 0, down: 0, eyes: 'offen', yawn: 0 } as const;
+    const size = (k: 'sekhmet' | 'mafdet') => {
+      const parts = headParts(fr, k, pose);
+      const zs = parts.flatMap((p) => [p[2], p[2] + p[5]]);
+      return Math.max(...zs) - Math.min(...zs);
+    };
+    expect(size('sekhmet')).toBeGreaterThan(1.3 * size('mafdet'));
+    const sek = headParts(fr, 'sekhmet', pose);
+    expect(sek.filter((p) => p[6] === EINGANG_COLORS.mane).length).toBeGreaterThanOrEqual(4);
+    expect(sek.some((p) => p[6] === EINGANG_COLORS.maneSoft)).toBe(true);
+    const disc = sek.filter((p) => p[6] === EINGANG_COLORS.sun[0]);
+    expect(disc).toHaveLength(3);
+    const top = Math.max(...sek.map((p) => p[2] + p[5]));
+    const rim = sek.filter((p) => p[6] === EINGANG_COLORS.sunRim);
+    expect(Math.max(...rim.map((p) => p[2] + p[5]))).toBeCloseTo(top, 5); // ganz oben, im dunkleren Ring
+    // ihr Kopf reicht fast so hoch wie Mafdets
+    const z = (k: 'sekhmet' | 'mafdet') => SEATS[k].z + SEATS[k].head[2] * SEATS[k].s;
+    const sekTop = z('sekhmet') + top;
+    const mafTop = z('mafdet') + Math.max(...headParts(fr, 'mafdet', pose).map((p) => p[2] + p[5]));
+    expect(sekTop).toBeGreaterThan(0.75 * mafTop);
   });
 });
 

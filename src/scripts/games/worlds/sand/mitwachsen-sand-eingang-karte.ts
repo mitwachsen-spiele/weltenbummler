@@ -50,27 +50,56 @@ function pyramid(): Local[] {
   return out;
 }
 
-/** Die beiden großen Feuerschalen an der Tür, brennend oder kalt */
+/**
+ * Die beiden großen Feuerschalen an der Tür, brennend oder kalt: Säule mit Kapitell, Schale, die sich nach oben weitet
+ * (Fuß, Bauch, Rand mit heller Lippe), brennend Flammen aus schmalen Fingern, verschieden hoch, wie im
+ * Spiel (mitwachsen-sand-feuer-look.ts, #217 Aufgabe 11d)
+ */
 function bowls(lit: ReadonlySet<number>): Local[] {
   const out: Local[] = [];
   SAND.bowls.door.forEach(([u], n) => {
     const c = u + 0.5; // Mitte der Schale quer (Feld `u` des Grundrisses reicht von u bis u + 1)
     const f = -2.5;
     const { pillar, bowl, flame, wide } = F.door;
-    out.push([c - 0.2, f - 0.2, 0, 0.4, 0.4, pillar, PC.pillar[0], PC.pillar[1]]);
-    out.push([c - bowl / 2, f - bowl / 2, pillar, bowl, bowl, 0.22, PC.bronze[0], PC.bronze[1]]);
+    const [bs, bt] = PC.bronze;
+    const ring = (k: number, z: number, h: number, side: string, top: string): Local => [
+      c - (bowl * k) / 2,
+      f - (bowl * k) / 2,
+      z,
+      bowl * k,
+      bowl * k,
+      h,
+      side,
+      top,
+    ];
+    out.push([c - 0.2, f - 0.2, 0, 0.4, 0.4, pillar - 0.08, PC.pillar[0], PC.pillar[1]]);
+    out.push([c - 0.29, f - 0.29, pillar - 0.08, 0.58, 0.58, 0.08, PC.pillar[0], PC.pillar[1]]);
+    out.push(ring(0.34, pillar, 0.05, bs, bt), ring(0.62, pillar + 0.05, 0.06, bs, bt));
+    out.push(ring(0.86, pillar + 0.11, 0.07, bs, bt), ring(1, pillar + 0.18, 0.06, bt, PC.lip));
     if (!lit.has(n)) return;
-    out.push([
-      c - wide / 2,
-      f - wide / 4,
-      pillar + 0.22,
-      wide,
-      wide / 2,
-      flame * 0.7,
-      SAND_FIRE.ember,
-      SAND_FIRE.honey,
-    ]);
-    out.push([c - wide / 4, f - wide / 8, pillar + 0.22, wide / 2, wide / 4, flame, SAND_FIRE.honey, SAND_FIRE.tip]);
+    const z0 = pillar + 0.2;
+    // schmale Finger verschieden hoch, unten Orange, oben die helle Spitze
+    for (const [dx, kt] of [
+      [0, 1],
+      [-0.13, 0.78],
+      [0.12, 0.86],
+      [-0.24, 0.45],
+      [0.23, 0.5],
+    ] as const) {
+      const [t, w, x] = [flame * kt, wide * 0.24, c + dx * bowl];
+      out.push([x - w / 2, f - w / 2, z0, w, w, t * 0.48, SAND_FIRE.foot, SAND_FIRE.ember]);
+      out.push([
+        x - w * 0.43,
+        f - w * 0.43,
+        z0 + t * 0.46,
+        w * 0.86,
+        w * 0.86,
+        t * 0.34,
+        SAND_FIRE.ember,
+        SAND_FIRE.honey,
+      ]);
+      out.push([x - w * 0.3, f - w * 0.3, z0 + t * 0.78, w * 0.6, w * 0.6, t * 0.22, SAND_FIRE.honey, SAND_FIRE.tip]);
+    }
   });
   return out;
 }

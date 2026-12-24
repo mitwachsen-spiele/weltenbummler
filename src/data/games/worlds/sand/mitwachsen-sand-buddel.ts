@@ -16,12 +16,24 @@ import { ERD_COLORS, SANDROSE_FINE } from './mitwachsen-erdmaennchen-model';
  */
 export const BUDDEL = { dig: 14, show: 30, fill: 900, hand: 170 } as const;
 
-/** Farben der Buddelstellen: weicher Sand (heller als der Boden), Wellen (Schatten, Kamm), Loch, Rand aus Aushub */
+/**
+ * Größe im Bild (#217 Aufgabe 11d): Halbmesser des runden Flecks aus weichem Sand (Felder, größer als ein Feld, so sieht
+ * man die Stelle von weitem) und des fertig gebuddelten Lochs
+ */
+export const BUDDEL_LOOK = { patch: 0.62, hole: 0.3 } as const;
+
+/**
+ * Farben der Buddelstellen: weicher Sand (heller als der Boden) mit einem Saum zum Boden hin, Wellen (Schatten, Kamm),
+ * Loch, Hügel und Häufchen aus Aushub
+ */
 export const BUDDEL_COLORS = {
   soft: ['#efd8a6', '#f6e4b8'] as const,
+  saum: '#ead09c',
   welle: ['#b8864a', '#fbecc6'] as const,
   loch: ['#a8743a', '#7e5a34'] as const,
   rand: ['#e2bc86', '#f2d8a8'] as const,
+  /** Seiten der Häufchen aus geworfenem Sand rund um das Loch (etwas dunkler, so heben sie sich ab) */
+  haufen: '#cf9f62',
   /** Sand, der beim Buddeln fliegt und mit dem Wind ins Loch weht (wie die Körner der Orte: man sieht sie auf dem Sand) */
   korn: ['#a8743a', '#d49a52', '#fff2d0'] as const,
   wasser: [ERD_COLORS.water, ERD_COLORS.waterTop] as const,

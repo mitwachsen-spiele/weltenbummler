@@ -12,7 +12,12 @@
 
 import type { Dir, Fine, Part } from '../../../../lib/games/front';
 import type { RegionId } from '../../../../data/games/mitwachsen';
-import { BUDDEL, BUDDEL_COLORS as C, FUNDE } from '../../../../data/games/worlds/sand/mitwachsen-sand-buddel';
+import {
+  BUDDEL,
+  BUDDEL_COLORS as C,
+  BUDDEL_LOOK,
+  FUNDE,
+} from '../../../../data/games/worlds/sand/mitwachsen-sand-buddel';
 import { DROP, puffParts, scaled } from '../../../../data/games/worlds/sand/mitwachsen-erdmaennchen-model';
 import { PYRAMIDE_COLORS } from '../../../../data/games/worlds/sand/mitwachsen-sand-pyramide';
 import { hash } from '../../../../lib/games/rng';
@@ -36,61 +41,71 @@ const clamp = (v: number) => Math.max(0, Math.min(1, v));
 /** So weit (Felder) um die Figur zeichnet das Bild die Stellen */
 const NEAR = 18;
 
-/** Der Fleck aus weichem Sand, auf dem die Stelle liegt (etwas heller als der Boden) */
+/**
+ * Eine runde Scheibe um die Mitte (Halbmesser `r`, Höhe `h` ab `z`): `n` Quader über Kreuz, deren Ecken gleichmäßig auf
+ * dem Kreis liegen (drei: ein Zwölfeck für Kleines, fünf: rund genug für den großen Fleck; #217 Aufgabe 11d: vorher las
+ * man Fleck und Loch als Kästchen)
+ */
+const round = (r: number, z: number, h: number, side: string, top: string, n = 3): Part[] =>
+  Array.from({ length: n }, (_, i) => ((i + 0.5) * 90) / n).map((deg) => {
+    const [a, b] = [r * Math.cos((deg * Math.PI) / 180), r * Math.sin((deg * Math.PI) / 180)];
+    return mp(-a, -b, z, 2 * a, 2 * b, h, side, top, FLAT);
+  });
+
+/** Der runde Fleck aus weichem Sand, auf dem die Stelle liegt (heller als der Boden, größer als ein Feld) */
 const PATCH: Part[] = [
-  mp(-0.42, -0.34, 0, 0.84, 0.68, 0.014, C.soft[0], C.soft[1], FLAT),
-  mp(-0.34, -0.42, 0, 0.68, 0.84, 0.014, C.soft[0], C.soft[1], FLAT),
+  ...round(BUDDEL_LOOK.patch + 0.08, 0, 0.008, C.saum, C.saum, 5), // ein weicher Saum zum Boden hin
+  ...round(BUDDEL_LOOK.patch, 0, 0.014, C.soft[0], C.soft[1], 5),
 ];
 
 /**
- * Weicher, gewellter Sand: auf dem hellen Fleck vier Wellen quer, jede aus drei Stücken, die auf und ab schwingen, oben
- * ein heller Kamm, davor ein schmaler Schatten. So erkennt man die Stelle von weitem
+ * Weicher, gewellter Sand: auf dem runden Fleck vier Wellen quer, jede aus drei Stücken, die auf und ab schwingen (am
+ * Rand des Flecks kürzer), oben ein heller Kamm, davor ein schmaler Schatten. So erkennt man die Stelle von weitem
  */
 const WELLE: Part[] = [
   ...PATCH,
-  ...[-0.27, -0.09, 0.09, 0.27].flatMap((y, i) =>
-    [
-      [-0.36, 0],
-      [-0.12, -0.045],
-      [0.12, 0],
-    ].flatMap(([x, dy]): Part[] => {
-      const yy = y + dy! + (i % 2 ? 0.02 : 0);
+  ...[-0.36, -0.12, 0.12, 0.36].flatMap((y, i) => {
+    const half = Math.sqrt(BUDDEL_LOOK.patch ** 2 - y * y) - 0.1;
+    const w = (2 * half) / 3;
+    return [0, -0.045, 0].flatMap((dy, j): Part[] => {
+      const [x, yy] = [-half + j * w, y + dy + (i % 2 ? 0.02 : 0)];
       return [
-        mp(x!, yy + 0.05, 0.014, 0.24, 0.045, 0.016, C.welle[0], C.welle[0], FLAT), // Schatten
-        mp(x!, yy, 0.014, 0.24, 0.055, 0.036, C.welle[1], C.welle[1], FLAT), // Kamm
+        mp(x, yy + 0.05, 0.014, w - 0.02, 0.045, 0.016, C.welle[0], C.welle[0], FLAT), // Schatten
+        mp(x, yy, 0.014, w - 0.02, 0.055, 0.036, C.welle[1], C.welle[1], FLAT), // Kamm
       ];
-    }),
-  ),
+    });
+  }),
 ];
 
 /** Heute schon gebuddelt und zugeweht: nur der glatte Fleck, ohne Wellen */
 const GLATT: Part[] = PATCH;
 
-/** Ein Ring aus zwei gekreuzten Quadern um die Mitte (Halbmesser `r`, Höhe `h` ab `z`) */
-const round = (r: number, z: number, h: number, side: string, top: string): Part[] => [
-  mp(-r, -0.72 * r, z, 2 * r, 1.44 * r, h, side, top, FLAT),
-  mp(-0.72 * r, -r, z, 1.44 * r, 2 * r, h, side, top, FLAT),
-];
-
 /**
- * Das Loch, `q` 0 … 1 so weit gebuddelt (beim Zuwehen kleiner): ringsum ein Wall aus Aushub (vier Stücke, die Mitte
- * bleibt offen, so sieht man in 2D wie in 3D hinein), innen dunkler Sand, ganz innen noch dunkler; `wet`: Wasser steht
- * darin (die Quelle)
+ * Das Loch, `q` 0 … 1 so weit gebuddelt (beim Zuwehen flacher und kleiner): eine runde Mulde, innen dunkler Sand, ganz
+ * innen noch dunkler, auf einem flachen Hügel aus Aushub; rundum liegen Häufchen aus geworfenem Sand (die Mitte bleibt
+ * offen, so sieht man in 2D wie in 3D hinein); `wet`: Wasser steht darin (die Quelle)
  */
 function holeParts(q: number, wet: boolean): Part[] {
   if (q <= 0) return [];
-  const r = 0.07 + 0.17 * q;
-  const [w, h] = [0.07 + 0.03 * q, 0.02 + 0.06 * q];
+  const r = 0.1 + (BUDDEL_LOOK.hole - 0.1) * q;
+  const mound = 0.008 + 0.022 * q;
   const deep = wet ? C.wasser : C.loch;
   const [a, b] = C.rand;
-  return [
-    ...round(r, 0.014, 0.004, deep[0], deep[0]),
-    ...round(r * 0.55, 0.018, 0.004, deep[1], deep[1]),
-    mp(-r - w, -r - w, 0.014, 2 * (r + w), w, h, a, b, FLAT), // Wall hinten
-    mp(-r - w, r, 0.014, 2 * (r + w), w, h, a, b, FLAT), // vorn
-    mp(-r - w, -r, 0.014, w, 2 * r, h, a, b, FLAT), // links
-    mp(r, -r, 0.014, w, 2 * r, h, a, b, FLAT), // rechts
+  const out: Part[] = [
+    ...round(r + 0.16 * q + 0.04, 0.014, mound, a, b, 4), // der flache Hügel aus Aushub
+    ...round(r, 0.014 + mound, 0.004, deep[0], deep[0]),
+    ...round(r * 0.55, 0.018 + mound, 0.004, deep[1], deep[1]),
   ];
+  // Häufchen aus geworfenem Sand rundum, verschieden hoch (fest je Platz, nie Kästchen in einer Reihe)
+  for (let i = 0; i < 8; i++) {
+    const ang = ((i + 0.5) * Math.PI) / 4 + (i % 2 ? 0.12 : -0.08);
+    const d = r + 0.05 + 0.04 * (i % 3) * q;
+    const s = (0.07 + 0.025 * ((i * 5) % 3)) * (0.5 + 0.5 * q);
+    const h = (0.025 + 0.012 * ((i * 7) % 4)) * q;
+    if (h < 0.006) continue;
+    out.push(mp(Math.cos(ang) * d - s / 2, Math.sin(ang) * d - s / 2, 0.014 + mound, s, s, h, C.haufen, b, FLAT));
+  }
+  return out;
 }
 
 /** Stufen, in denen das Loch wächst und zuweht (für den Bild-Cache der 3D-Ansicht) */
