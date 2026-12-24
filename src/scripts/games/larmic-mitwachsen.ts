@@ -43,9 +43,11 @@ import {
   saveWorld,
   withProgress,
   worldCode,
+  type Age,
   type SavedWorld,
   type Store,
 } from './mitwachsen-save';
+import { sleepBelow } from './mitwachsen-stage-door';
 import { FREE_KEYS, InputPace, KEYS, STEP_MS, stops } from './input-pace';
 import { listenTouch } from './mitwachsen-touch';
 import { drawMap } from './mitwachsen-map';
@@ -415,6 +417,7 @@ class LarmicMitwachsen extends HTMLElement {
     this.seenAt = '';
     this.raze.reset(); // Abbau: was diese Welt schon abgebaut hat, ist ohne Szene Wiese (#187 E2)
     this.state = initialState(this.world, progress, this.saved.seed ^ this.saved.visits);
+    this.state.age = this.saved.age; // Spielstufe (#234 P2): nur gelesen, umgestellt nur im Menü (`setStage`)
     const forced = this.dev ? devGates(this.glimpse.packs, location.search) : []; // `?entwickler=wald&tor=1`
     if (forced.length) this.state = { ...this.state, openGates: [...new Set([...this.state.openGates, ...forced])] };
     // Entwickler-Schalter: Die Figur schläft im Bett der Welt, in die geblickt wird (nur, wenn ihr Paket da ist; die Bahn
@@ -1417,7 +1420,19 @@ class LarmicMitwachsen extends HTMLElement {
       this.saved,
       this.sfx.muted,
       flip,
+      (age) => this.setStage(age),
     );
+  }
+
+  /**
+   * Spielstufe dieser Welt umstellen (#234 P2), nur aus dem Menü für Eltern (hoch erst nach der Sperre): in Spielstand
+   * und Zustand; heruntergestellt schlafen die Türen darüber sofort wieder (`sleepBelow`), hoch wachen sie erst über Schlaf
+   */
+  private setStage(age: Age) {
+    this.saved = { ...this.saved, age };
+    this.state = { ...this.state, age, packs: sleepBelow(this.state.packs, age) };
+    this.save();
+    void this.renderMenu();
   }
 
   /** Welt löschen mit Rückfrage im Menü: erster Klick fragt, zweiter löscht (innerhalb von 4 Sekunden) */

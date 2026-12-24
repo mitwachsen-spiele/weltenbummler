@@ -20,6 +20,8 @@ import {
 import { STORIES, type StoryId } from '../../data/games/mitwachsen-stories';
 import { beyondRing, canStep, standHeight, type World } from './mitwachsen-world';
 import { holds, wakeRealm } from './mitwachsen-pack';
+import { wakeDoors } from './mitwachsen-stage-door';
+import type { Age } from '../../data/games/mitwachsen-stage';
 import { scatter, scatterArrivals } from './mitwachsen-scatter';
 import { canStay, wildAnimals } from './mitwachsen-wild';
 import { chore, regrow, type ChoreEvent } from './mitwachsen-chores';
@@ -77,6 +79,9 @@ export type State = Omit<Progress, 'position'> & {
   player: { x: number; y: number; dir: Dir };
   sleeping: boolean;
   sleptAt: number;
+  // Spielstufe der Welt (#234 P2), nur gelesen: Die Spielseite setzt sie aus dem Spielstand und nach dem Umstellen im Menü
+  // für Eltern; das Spiel stellt sie nie um, `progressOf` speichert sie nicht. Fehlt sie, gilt 3
+  age?: Age;
   wokeAt: number;
   animals: Animal[];
   followers: string[]; // Reihenfolge = Platz in der Kette hinter der Figur
@@ -677,6 +682,7 @@ function sleep(s: State, world: World, events: GameEvent[]) {
   delete s.lamp; // die Laterne steht über Nacht wieder auf ihrem Platz am Bett
   delete s.deck; // im Bett ist niemand mehr oben auf der Krone
   s.player = { x: bx, y: by, dir: 's' };
+  s.packs = wakeDoors(s.packs, s.age ?? 3, s.openGates); // Türen der Stufe wachen über Schlaf auf (#234 P2)
   events.push({ type: 'sleep' });
 }
 

@@ -1,10 +1,24 @@
 // Menü für Eltern, nachgeladen: Inhalt (Liste der Welten mit je einem Knopf zum Wechseln mit Welt- und Figurname und
-// einem zum Löschen, Namen, Welt-Code, Ton, Hinweis-Rufe, Kamera bewegen, Höhle dunkel) und die seltenen Handgriffe: Welt löschen mit Rückfrage im Menü selbst (kein
-// Dialog des Browsers) und Welt-Code kopieren. Die Klicks fängt die Web Component (larmic-mitwachsen.ts) über
+// einem zum Löschen, Namen, Welt-Code, Spielstufe, Ton, Hinweis-Rufe, Kamera bewegen, Höhle dunkel) und die seltenen Handgriffe: Welt löschen mit Rückfrage im Menü selbst (kein
+// Dialog des Browsers), Welt-Code kopieren und die Spielstufe umstellen (#234 P2: hoch nur mit Sperre aus Halten,
+// Rechnen und Bestätigen, mitwachsen-stage-lock.ts; herunter frei). Die Klicks fängt die Web Component (larmic-mitwachsen.ts) über
 // `data-world` und `data-delete`; sie lädt dieses Modul erst, wenn sie das Menü füllt oder ein Handgriff kommt.
 // Spezifikation: docs/specs/mitwachsen.md („Was angezeigt wird“: Menü)
 
+import { STAGE_PLACES, placesOf, type Age } from '../../data/games/mitwachsen-stage';
 import { loadIndex, worldCode, type Index, type SavedWorld, type Store } from './mitwachsen-save';
+import { placeLive } from './mitwachsen-stage-door';
+import {
+  answer,
+  confirmLock,
+  holdProgress,
+  holdTick,
+  pickStage,
+  press,
+  release,
+  startLock,
+  type Lock,
+} from './mitwachsen-stage-lock';
 
 const ARMED_MS = 4000; // so lange wartet der Knopf auf den zweiten Klick
 /** Elternschalter „Kamera bewegen“: '1' heißt aus (Postkarte statt Drehung); fehlt der Eintrag, ist er an */
@@ -107,10 +121,18 @@ export async function copyCode(button: HTMLElement, written: Promise<void>, menu
 }
 
 /**
- * Menü füllen: Liste der Welten aus `store` (die gespielte markiert), Namen, Welt-Code und die Schalter für den Ton,
- * „Hinweis-Rufe“, „Kamera bewegen“ und „Höhle dunkel“; `flip`: diesen Elternschalter vorher umlegen (geklickt)
+ * Menü füllen: Liste der Welten aus `store` (die gespielte markiert), Namen, Welt-Code, Spielstufe und die Schalter für den Ton,
+ * „Hinweis-Rufe“, „Kamera bewegen“ und „Höhle dunkel“; `flip`: diesen Elternschalter vorher umlegen (geklickt);
+ * `setStage`: übernimmt eine neue Spielstufe (die Spielseite: Spielstand und Zustand, dann füllt sie neu)
  */
-export function renderMenu(menu: HTMLElement, store: Store, saved: SavedWorld, muted: boolean, flip?: Flip) {
+export function renderMenu(
+  menu: HTMLElement,
+  store: Store,
+  saved: SavedWorld,
+  muted: boolean,
+  flip?: Flip,
+  setStage?: SetStage,
+) {
   if (flip === 'motion') toggleCalm(store);
   if (flip === 'cave') toggleCave(store);
   if (flip === 'calls') toggleCalls(store);
@@ -119,6 +141,7 @@ export function renderMenu(menu: HTMLElement, store: Store, saved: SavedWorld, m
   (menu.querySelector('#mw-world-name') as HTMLInputElement).value = saved.worldName;
   (menu.querySelector('#mw-figure-name') as HTMLInputElement).value = saved.figureName;
   menu.querySelector('.mw-code')!.textContent = worldCode(saved.seed);
+  renderStage(menu, saved.age, setStage);
   toggle(menu, 'sound', !muted, muted ? 'Ton ist aus' : 'Ton ist an');
   const calls = callsOn(store);
   toggle(menu, 'calls', calls, `Hinweis-Rufe: ${calls ? 'an' : 'aus'}`);
@@ -162,4 +185,116 @@ function worldItem(w: Index['worlds'][number], current: boolean): HTMLLIElement 
   del.setAttribute('aria-label', `Welt „${w.worldName}“ löschen`);
   li.append(b, del);
   return li;
+}
+
+/* ---------- Spielstufe (#234 P2) ---------- */
+
+/** Übernimmt eine neue Spielstufe */
+export type SetStage = (age: Age) => void;
+/** Je Menü: Stufe der Welt, wohin umstellen, die laufende Sperre und das Bild des Rings */
+type StageMenu = { age: Age; set?: SetStage; lock: Lock | null; frame: number };
+const stageMenus = new WeakMap<HTMLElement, StageMenu>();
+
+/**
+ * Spielstufe zeigen: das gewählte Feld gedrückt, die Sperre zu (jedes Füllen fängt sie neu an), bei jedem Ort „noch im
+ * Bau“, solange er nicht freigeschaltet ist. Die Handgriffe hängen beim ersten Füllen am Menü
+ */
+function renderStage(menu: HTMLElement, age: Age, set?: SetStage) {
+  const old = stageMenus.get(menu);
+  if (old) cancelAnimationFrame(old.frame);
+  else bindStage(menu);
+  stageMenus.set(menu, { age, set, lock: null, frame: 0 });
+  for (const b of menu.querySelectorAll<HTMLButtonElement>('[data-stage]'))
+    b.setAttribute('aria-pressed', String(Number(b.dataset.stage) === age));
+  for (const p of STAGE_PLACES) {
+    const soon = menu.querySelector<HTMLElement>(`[data-place="${p.id}"] .mw-place-soon`);
+    if (soon) soon.hidden = placeLive(p);
+  }
+  showLock(menu, null);
+}
+
+/** Die Sperre zeigen: nur den Schritt, in dem sie ist (ohne Sperre ist sie zu) */
+function showLock(menu: HTMLElement, lock: Lock | null, focus = false) {
+  const panel = menu.querySelector<HTMLElement>('.mw-lock');
+  if (!panel) return;
+  panel.hidden = !lock;
+  if (!lock) return;
+  panel.querySelector('.mw-lock-title')!.textContent = `Stufe ${lock.to} einstellen?`;
+  for (const step of panel.querySelectorAll<HTMLElement>('[data-lock-step]'))
+    step.hidden = step.dataset.lockStep !== lock.step;
+  panel.querySelector('.mw-sum')!.textContent = `${lock.a} + ${lock.b}`;
+  const wakes = placesOf(lock.to)[0]?.wakes;
+  if (wakes) panel.querySelector('.mw-lock-wakes')!.textContent = `3. ${wakes}`;
+  panel.style.setProperty('--mw-hold', String(holdProgress(lock, performance.now())));
+  if (!focus) return;
+  const first = { hold: '[data-hold]', sum: '[data-digit]', confirm: '[data-lock-act="set"]' }[lock.step];
+  panel.querySelector<HTMLElement>(first)?.focus();
+}
+
+/** Die Sperre wechseln; ein neuer Schritt bekommt den Fokus */
+function update(menu: HTMLElement, lock: Lock | null) {
+  const st = stageMenus.get(menu);
+  if (!st) return;
+  const moved = !!lock && lock.step !== st.lock?.step;
+  st.lock = lock;
+  showLock(menu, lock, moved);
+}
+
+/** Solange gehalten wird: den Ring füllen, nach 3 s kommt die Rechenaufgabe */
+function holding(menu: HTMLElement) {
+  const st = stageMenus.get(menu);
+  if (!st?.lock || st.lock.step !== 'hold' || st.lock.since === undefined) return;
+  update(menu, holdTick(st.lock, performance.now()));
+  st.frame = requestAnimationFrame(() => holding(menu));
+}
+
+function bindStage(menu: HTMLElement) {
+  const st = () => stageMenus.get(menu);
+  menu.addEventListener('click', (e) => {
+    const t = (e.target as HTMLElement).closest<HTMLElement>('[data-stage], [data-digit], [data-lock-act]');
+    const s = st();
+    if (!t || !s) return;
+    if (t.dataset.stage) {
+      const to = Number(t.dataset.stage);
+      const pick = pickStage(s.age, to);
+      if (pick === 'lower')
+        s.set?.(to as Age); // herunter geht frei
+      else if (pick === 'raise') update(menu, startLock(to as Age, Math.random));
+      else update(menu, null);
+    } else if (t.dataset.digit && s.lock) update(menu, answer(s.lock, Number(t.dataset.digit), Math.random));
+    else if (t.dataset.lockAct === 'set' && s.lock) {
+      const to = confirmLock(s.lock);
+      if (to === null) return;
+      s.set?.(to);
+      // Der Knopf verschwindet mit der Sperre: Fokus auf das neue Feld, wie bei „Abbrechen“ (die Felder bleiben stehen)
+      menu.querySelector<HTMLElement>(`[data-stage="${to}"]`)?.focus();
+    } else if (t.dataset.lockAct === 'cancel') {
+      update(menu, null);
+      menu.querySelector<HTMLElement>('[data-stage][aria-pressed="true"]')?.focus();
+    }
+  });
+  // Halten mit Finger, Maus oder Taste (Leertaste, Eingabe); loslassen vor der Zeit fängt von vorn an
+  const down = (e: Event) => {
+    const s = st();
+    if (!s?.lock || !(e.target as HTMLElement).closest('[data-hold]')) return;
+    if (e instanceof KeyboardEvent && (e.repeat || (e.key !== ' ' && e.key !== 'Enter'))) return;
+    e.preventDefault();
+    if (e instanceof PointerEvent) (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+    update(menu, press(s.lock, performance.now()));
+    holding(menu);
+  };
+  const up = (e: Event) => {
+    const s = st();
+    if (!s?.lock || !(e.target as HTMLElement).closest('[data-hold]')) return;
+    if (e instanceof KeyboardEvent && e.key !== ' ' && e.key !== 'Enter') return;
+    cancelAnimationFrame(s.frame);
+    update(menu, release(s.lock, performance.now()));
+  };
+  menu.addEventListener('pointerdown', down);
+  menu.addEventListener('keydown', down);
+  for (const type of ['pointerup', 'pointercancel', 'keyup']) menu.addEventListener(type, up);
+  // kein Menü des Browsers beim langen Drücken
+  menu.addEventListener('contextmenu', (e) => {
+    if ((e.target as HTMLElement).closest('[data-hold]')) e.preventDefault();
+  });
 }

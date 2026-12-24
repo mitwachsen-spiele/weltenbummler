@@ -1,0 +1,313 @@
+// Spielstufe je Welt (#234 P2): Stufen und Orte, Sperre beim Hochstellen, Herunterstellen frei, Speichern und Laden,
+// die Tür wacht nur über Schlaf auf, und mit Stufe 3 ändert sich für das Kind nichts (Abdrücke, Spielstand, Zustand).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Spielstufe (#234 P2)“)
+import { afterEach, describe, expect, it } from 'vitest';
+import { LIVE_IDS, PYRAMIDE_LIVE, SAND_LIVE, insideOn, tryInside, tryLive } from '../../data/games/mitwachsen-live';
+import { PACK_IDS } from './mitwachsen-packs';
+import {
+  AGES,
+  STAGE_FIELDS,
+  STAGE_PLACES,
+  isAge,
+  placesOf,
+  stageAllows,
+  type Age,
+} from '../../data/games/mitwachsen-stage';
+import { loadWorld, migrate, newWorld, progressFrom, saveWorld, withProgress, type Store } from './mitwachsen-save';
+import { initialState, progressOf, step, type Cmd, type State } from './mitwachsen-state';
+import { DOORS_KEY, awakeDoors, doorAwake, placeLive, sleepBelow, wakeDoors } from './mitwachsen-stage-door';
+import {
+  LOCK_HOLD_MS,
+  SUM_MAX,
+  answer,
+  confirmLock,
+  holdProgress,
+  holdTick,
+  pickStage,
+  press,
+  release,
+  startLock,
+  sumOf,
+} from './mitwachsen-stage-lock';
+import { PACKS, bareOf, printOf, worldOf } from './test-worlds';
+import type { World } from './mitwachsen-world';
+
+afterEach(() => {
+  tryInside('pyramide', false);
+  tryLive('sand', false);
+});
+
+/** Speicher im Arbeitsspeicher wie localStorage */
+function memoryStore(): Store & { data: Map<string, string> } {
+  const data = new Map<string, string>();
+  return {
+    data,
+    getItem: (k) => data.get(k) ?? null,
+    setItem: (k, v) => void data.set(k, v),
+    removeItem: (k) => void data.delete(k),
+  };
+}
+/** Zufall in fester Folge (für die Rechenaufgaben) */
+const seq =
+  (...xs: number[]) =>
+  () =>
+    xs.length > 1 ? xs.shift()! : xs[0]!;
+/** Pyramide und Wüste für diesen Test an (nur im Arbeitsspeicher) */
+const pyramidOn = () => {
+  tryInside('pyramide');
+  tryLive('sand');
+};
+
+describe('Stufen und Orte', () => {
+  it('Stufen 3 und 4; ab 5 nur als Feld „später“, das nicht wählbar ist', () => {
+    expect(AGES).toEqual([3, 4]);
+    expect(STAGE_FIELDS.map((f) => [f.label, !!f.later])).toEqual([
+      ['ab 3', false],
+      ['ab 4', false],
+      ['ab 5', true],
+    ]);
+    for (const f of STAGE_FIELDS) expect(isAge(f.age)).toBe(!f.later);
+    expect(isAge('4')).toBe(false);
+  });
+
+  it('`stageAllows`: ein Ort braucht mindestens seine Stufe', () => {
+    expect(stageAllows(3, 3)).toBe(true);
+    expect(stageAllows(3, 4)).toBe(false);
+    expect(stageAllows(4, 4)).toBe(true);
+    expect(stageAllows(4, 3)).toBe(true);
+  });
+
+  it('Stufe 4 öffnet vorerst nur die Pyramide von innen (`minAge` 4, hinter dem Sandtor); Stufe 3 keinen neuen Ort', () => {
+    expect(STAGE_PLACES.map((p) => [p.id, p.minAge, p.world, p.gate])).toEqual([['pyramide', 4, 'sand', 'sand']]);
+    expect(placesOf(3)).toEqual([]);
+    expect(placesOf(4).map((p) => p.name)).toEqual(['Die Pyramide von innen']);
+    expect(placesOf(4)[0]!.wakes).toContain('nach dem nächsten Schlafen');
+  });
+
+  it('die Pyramide ist aus: eigener Schalter `PYRAMIDE_LIVE` und die Wüste (`SAND_LIVE`), beide aus', () => {
+    expect(PYRAMIDE_LIVE).toBe(false);
+    expect(SAND_LIVE).toBe(false);
+    expect(insideOn('pyramide')).toBe(false);
+    expect(placeLive(STAGE_PLACES[0]!)).toBe(false);
+    tryInside('pyramide');
+    expect(placeLive(STAGE_PLACES[0]!)).toBe(false); // ohne die Wüste nicht
+    tryLive('sand');
+    expect(placeLive(STAGE_PLACES[0]!)).toBe(true);
+  });
+});
+
+describe('Sperre beim Hochstellen: halten, rechnen, bestätigen', () => {
+  it('ein Klick auf das höhere Feld stellt nichts um, herunter geht frei, dasselbe Feld tut nichts', () => {
+    expect(pickStage(3, 4)).toBe('raise');
+    expect(pickStage(4, 3)).toBe('lower');
+    expect(pickStage(3, 3)).toBe('same');
+    expect(pickStage(4, 5)).toBe('later');
+    const lock = startLock(4, seq(0.5));
+    expect(lock.step).toBe('hold');
+    expect(confirmLock(lock)).toBeNull();
+  });
+
+  it('3 s halten füllt den Ring, erst dann kommt die Rechenaufgabe', () => {
+    let lock = press(startLock(4, seq(0)), 1000);
+    expect(holdProgress(lock, 1000)).toBe(0);
+    expect(holdProgress(lock, 1000 + LOCK_HOLD_MS / 2)).toBeCloseTo(0.5);
+    expect(holdTick(lock, 1000 + LOCK_HOLD_MS - 1).step).toBe('hold');
+    expect(press(lock, 2500).since).toBe(1000); // nochmal drücken setzt die Zeit nicht neu
+    lock = holdTick(lock, 1000 + LOCK_HOLD_MS);
+    expect(lock.step).toBe('sum');
+    expect(holdProgress(lock, 0)).toBe(1);
+    expect(confirmLock(lock)).toBeNull(); // Halten allein reicht nicht
+  });
+
+  it('vor der Zeit losgelassen fängt das Halten von vorn an; nach der Zeit losgelassen gilt es', () => {
+    const lock = press(startLock(4, seq(0)), 0);
+    const early = release(lock, LOCK_HOLD_MS - 10);
+    expect(early.step).toBe('hold');
+    expect(early.since).toBeUndefined();
+    expect(holdProgress(early, LOCK_HOLD_MS * 2)).toBe(0); // ohne Finger füllt sich nichts
+    expect(release(lock, LOCK_HOLD_MS + 5).step).toBe('sum');
+    expect(release(startLock(4, seq(0)), 99).since).toBeUndefined(); // loslassen ohne Drücken
+  });
+
+  it('Rechenaufgaben: Summanden ab 2, Summe höchstens 10 (Zifferntasten 1 bis 10)', () => {
+    for (let i = 0; i <= 100; i++)
+      for (let j = 0; j <= 100; j++) {
+        const { a, b } = sumOf(seq(i / 100.0001, j / 100.0001));
+        expect(a).toBeGreaterThanOrEqual(2);
+        expect(b).toBeGreaterThanOrEqual(2);
+        expect(a + b).toBeLessThanOrEqual(SUM_MAX);
+      }
+  });
+
+  it('falsch gerechnet: still eine neue Aufgabe; richtig: der Satz, was sich öffnet, dann „Einstellen“', () => {
+    let lock = holdTick(press(startLock(4, seq(0, 0)), 0), LOCK_HOLD_MS); // 2 + 2
+    expect([lock.a, lock.b]).toEqual([2, 2]);
+    expect(answer({ ...lock, step: 'hold' }, 4, seq(0)).step).toBe('hold'); // Ziffern zählen nur im Rechnen
+    lock = answer(lock, 5, seq(0.99, 0.99)); // falsch: neue Aufgabe
+    expect(lock.step).toBe('sum');
+    expect([lock.a, lock.b]).toEqual([8, 2]);
+    expect(confirmLock(lock)).toBeNull();
+    lock = answer(lock, 10, seq(0));
+    expect(lock.step).toBe('confirm');
+    expect(confirmLock(lock)).toBe(4);
+    expect(answer(lock, 3, seq(0))).toBe(lock); // danach ändern Ziffern nichts mehr
+  });
+});
+
+describe('Spielstand: Stufe je Welt', () => {
+  it('Stufe 4 wird gespeichert und geladen; alte Stände und Unbekanntes bleiben 3, ohne Umbau', () => {
+    const store = memoryStore();
+    const w = { ...newWorld('a', 7, 'Welt'), age: 4 as Age };
+    saveWorld(store, w);
+    expect(loadWorld(store, 'a')!.age).toBe(4);
+    expect(newWorld('b', 7, 'Welt').age).toBe(3);
+    const noAge: Record<string, unknown> = { ...newWorld('c', 7, 'Welt') };
+    delete noAge.age;
+    expect(migrate(noAge)!.age).toBe(3);
+    expect(migrate({ ...w, age: 5 })!.age).toBe(3);
+  });
+
+  it('je Welt, also je Kind: Zwei Welten haben ihre eigene Stufe', () => {
+    const store = memoryStore();
+    saveWorld(store, { ...newWorld('a', 1, 'A'), age: 4 });
+    saveWorld(store, newWorld('b', 2, 'B'));
+    expect([loadWorld(store, 'a')!.age, loadWorld(store, 'b')!.age]).toEqual([4, 3]);
+  });
+
+  it('das Spiel stellt sie nie um: Der Fortschritt kennt keine Stufe, Speichern lässt sie, wie sie ist', () => {
+    const world = worldOf(1);
+    const saved = { ...newWorld('a', 1, 'Welt'), age: 4 as Age };
+    const s: State = { ...initialState(world, progressFrom(saved), 1), age: 4 };
+    const r = run(s, world, ...walkAndSleep());
+    expect(r.age).toBe(4);
+    expect(Object.keys(progressOf(r))).not.toContain('age');
+    expect(withProgress({ ...saved, age: 3 }, progressOf(r)).age).toBe(3);
+  });
+});
+
+/** Ein Weg über die Lichtung: aufwachen, ein paar Schritte, zurück und ins Bett, einmal ausschlafen */
+function walkAndSleep(): Cmd[] {
+  const tick: Cmd = { type: 'tick' };
+  const move = (dir: 'n' | 'e' | 's' | 'w'): Cmd => ({ type: 'move', dir });
+  return [
+    move('e'),
+    ...Array<Cmd>(6).fill(tick),
+    move('e'),
+    move('e'),
+    move('s'),
+    move('w'),
+    move('w'),
+    move('n'),
+    { type: 'action' },
+    ...Array<Cmd>(40).fill(tick),
+    move('e'),
+    ...Array<Cmd>(20).fill(tick),
+  ];
+}
+function run(s: State, world: World, ...cmds: Cmd[]): State {
+  for (const c of cmds) s = step(s, world, c).state;
+  return s;
+}
+/** Wach neben dem Bett der Lichtung, ein Schritt nach Westen ins Bett */
+function besideBed(world: World, extra: Partial<State> = {}): State {
+  const [bx, by] = world.homes.lichtung.bed;
+  return { ...initialState(world), sleeping: false, player: { x: bx + 1, y: by, dir: 'w' }, animals: [], ...extra };
+}
+const intoBed = (s: State, world: World) => step(s, world, { type: 'move', dir: 'w' });
+
+describe('mit Stufe 3 ändert sich nichts', () => {
+  // dieselben Abdrücke wie in mitwachsen-sand-live.test.ts und mitwachsen-wald-live.test.ts: Die Stufe baut keine Welt
+  it.each([
+    [1, 'aba80184'],
+    [42, '69d38e0c'],
+  ])('Seed %i mit Eis-Welt und Grotte: derselbe Abdruck', (seed, print) => {
+    expect(printOf(worldOf(seed, PACKS))).toBe(print);
+  });
+
+  it('Seed 7 ohne Pakete: derselbe Abdruck', () => {
+    expect(printOf(bareOf(7))).toBe('bc5496b9');
+  });
+
+  it.each([1, 42])(
+    'Seed %i: derselbe Verlauf ohne Stufe, mit Stufe 3 und mit Stufe 4 ohne Schalter (Zustand und Spielstand)',
+    (seed) => {
+      const world = worldOf(seed, PACKS);
+      const cmds = walkAndSleep();
+      const strip = (s: State) => JSON.stringify({ ...s, age: undefined }); // ohne die Stufe selbst
+      const plain = run(initialState(world, {}, seed), world, ...cmds);
+      const three = run({ ...initialState(world, {}, seed), age: 3 }, world, ...cmds);
+      const four = run({ ...initialState(world, {}, seed), age: 4 }, world, ...cmds);
+      expect(plain.day).toBeGreaterThan(0); // einmal geschlafen
+      expect(strip(three)).toBe(strip(plain));
+      expect(strip(four)).toBe(strip(plain));
+      expect(JSON.stringify(progressOf(three))).toBe(JSON.stringify(progressOf(plain)));
+      expect(plain.packs[DOORS_KEY]).toBeUndefined();
+    },
+  );
+
+  it('Einschlafen mit Stufe 3, auch mit Pyramide, Wüste und offenem Sandtor: dasselbe Objekt der Pakete', () => {
+    pyramidOn();
+    const world = worldOf(1);
+    const s = besideBed(world, { age: 3, openGates: ['sand'] });
+    const packs = s.packs;
+    const r = intoBed(s, world);
+    expect(r.state.sleeping).toBe(true);
+    expect(r.state.packs).toBe(packs);
+  });
+});
+
+describe('die Tür schläft unter der Stufe und wacht erst über Schlaf auf', () => {
+  it('Stufe 4 ohne Schalter: Die Tür bleibt im Schlaf', () => {
+    const world = worldOf(1);
+    const r = intoBed(besideBed(world, { age: 4, openGates: ['sand'] }), world);
+    expect(awakeDoors(r.state.packs)).toEqual([]);
+  });
+
+  it('Stufe 4, Schalter an, Sandtor offen: nach dem Hochstellen noch schlafend, nach dem Einschlafen wach', () => {
+    pyramidOn();
+    const world = worldOf(1);
+    const s = besideBed(world, { age: 4, openGates: ['sand'] });
+    expect(doorAwake(s.packs, 'pyramide', 4)).toBe(false); // gleich nach dem Umstellen nicht
+    const r = intoBed(s, world);
+    expect(r.state.packs[DOORS_KEY]).toEqual({ wach: ['pyramide'] });
+    expect(doorAwake(r.state.packs, 'pyramide', 4)).toBe(true);
+  });
+
+  it('ohne offenes Sandtor wacht sie nicht', () => {
+    pyramidOn();
+    expect(wakeDoors({}, 4, ['eis', 'wald'])).toEqual({});
+  });
+
+  it('heruntergestellt schläft sie sofort wieder und wacht nach erneutem Hochstellen erst über Schlaf auf', () => {
+    pyramidOn();
+    const awake = wakeDoors({ sand: { burg: 2 } }, 4, ['sand']);
+    expect(doorAwake(awake, 'pyramide', 3)).toBe(false); // die Stufe allein reicht schon
+    const lowered = sleepBelow(awake, 3);
+    expect(lowered).toEqual({ sand: { burg: 2 }, [DOORS_KEY]: { wach: [] } });
+    expect(doorAwake(lowered, 'pyramide', 4)).toBe(false); // wieder hoch: noch nicht wach
+    expect(doorAwake(wakeDoors(lowered, 4, ['sand']), 'pyramide', 4)).toBe(true);
+    expect(sleepBelow(awake, 4)).toBe(awake); // nichts zu tun: dasselbe Objekt
+  });
+
+  it('beim Einschlafen mit Stufe 3 schläft eine wache Tür wieder', () => {
+    pyramidOn();
+    const awake = wakeDoors({}, 4, ['sand']);
+    expect(awakeDoors(wakeDoors(awake, 3, ['sand']))).toEqual([]);
+  });
+
+  it('`innen` ist reserviert: kein Welt-Paket und keine Welt heißt so (sonst teilten sie sich den Spielstand)', () => {
+    expect(PACK_IDS.length).toBeGreaterThan(0);
+    expect(PACK_IDS as readonly string[]).not.toContain(DOORS_KEY);
+    expect(LIVE_IDS as readonly string[]).not.toContain(DOORS_KEY);
+  });
+
+  it('kaputte Einträge gelten als leer, unbekannte Orte fallen weg; andere Pakete bleiben', () => {
+    expect(awakeDoors({ [DOORS_KEY]: 'kaputt' })).toEqual([]);
+    expect(awakeDoors({ [DOORS_KEY]: { wach: ['pyramide', 'pyramide', 'mond', 3] } })).toEqual(['pyramide']);
+    pyramidOn();
+    expect(doorAwake({ [DOORS_KEY]: { wach: ['pyramide'] } }, 'pyramide', 4)).toBe(true);
+    expect(wakeDoors({ [DOORS_KEY]: { wach: ['mond'], mehr: 1 } }, 4, ['sand'])).toEqual({
+      [DOORS_KEY]: { wach: ['pyramide'], mehr: 1 },
+    });
+  });
+});

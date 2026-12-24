@@ -2,7 +2,17 @@
 // Das Gate fällt bei jedem Verstoß; die Liste nennt Regel, Wirkung und betroffene Elemente.
 // Geprüft wird die ruhende Seite (reduzierte Bewegung): Mitten im Einblenden misst axe Mischfarben als Kontrast.
 import { expect, test } from '@playwright/test';
-import { diagnoseOnFailure, gotoGame, openGame, openMenu, render, settled, ticks, violations } from './helpers';
+import {
+  diagnoseOnFailure,
+  gotoGame,
+  holdLock,
+  openGame,
+  openMenu,
+  render,
+  settled,
+  ticks,
+  violations,
+} from './helpers';
 
 // Bei Fehlschlag: wie weit das Spiel kam, Seed, Pakete, offene Anfragen und Konsole ins Log (#68)
 diagnoseOnFailure();
@@ -35,6 +45,27 @@ test('Barrierefrei: Menü für Eltern, Schalter „Kamera bewegen“ und „Höh
   await expect(menu.getByRole('button', { name: 'Kamera bewegen: aus' })).toHaveAttribute('aria-pressed', 'false');
   await menu.getByRole('button', { name: 'Höhle dunkel: an' }).click();
   await expect(menu.getByRole('button', { name: 'Höhle dunkel: aus' })).toHaveAttribute('aria-pressed', 'false');
+  expect(await violations(page)).toEqual([]);
+});
+
+// Sperre der Spielstufe (#234 P2): je Schritt ein Test (Ring zum Halten, dann Zifferntasten), aus demselben Grund wie oben.
+// Das Spiel hat nur eine Farbgebung (kein Dunkelmodus), ein Lauf je Schritt prüft also alle Kontraste
+test('Barrierefrei: Menü für Eltern, Sperre der Spielstufe im Schritt „Halten“', async ({ page }) => {
+  await openGame(page, { clock: true });
+  const menu = await openMenu(page);
+  await menu.getByRole('button', { name: /^ab 4/ }).click();
+  const lock = menu.locator('.mw-lock');
+  await expect(lock.getByRole('button', { name: 'Halten' })).toBeFocused();
+  expect(await violations(page)).toEqual([]);
+});
+
+test('Barrierefrei: Menü für Eltern, Sperre der Spielstufe bei der Rechenaufgabe', async ({ page }) => {
+  await openGame(page, { clock: true });
+  const menu = await openMenu(page);
+  await menu.getByRole('button', { name: /^ab 4/ }).click();
+  const lock = menu.locator('.mw-lock');
+  await holdLock(page, lock);
+  await expect(lock.getByRole('button', { name: '1', exact: true })).toBeFocused();
   expect(await violations(page)).toEqual([]);
 });
 
