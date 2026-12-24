@@ -51,7 +51,7 @@ import {
   trackOf,
 } from './mitwachsen-dattelbahn-look';
 import { TINY } from '../../mitwachsen-fine-chunk-3d';
-import { viewWith } from './view-2d';
+import { view } from './view-2d';
 import { view3d } from './view-3d';
 import { pack } from '.';
 
@@ -63,7 +63,6 @@ const SEEDS = [...new Set([...seedsFor(seedRange(1, 20), [1, 2, 3, 4]), 140, 320
 const RULES = [pack, FAHRT_PACK];
 const TICK: Cmd = { type: 'tick' };
 const AT: RideAt = { now: 0, frac: 1, reduced: false, lit: false };
-const view = viewWith(null);
 const key = ([x, y]: readonly [number, number]) => `${x},${y}`;
 const cheb = (a: readonly number[], b: readonly number[]) => Math.max(Math.abs(a[0]! - b[0]!), Math.abs(a[1]! - b[1]!));
 const PENTA = [261.63, 293.66, 329.63, 392, 440].flatMap((f) => [f / 2, f, f * 2, f * 4]);

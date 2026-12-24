@@ -90,7 +90,7 @@ import {
   seglerFx,
   seglerGoodNight,
 } from './mitwachsen-segler-look';
-import { viewWith } from './view-2d';
+import { view } from './view-2d';
 import { pack } from '.';
 
 beforeAll(() => tryLive('sand'));
@@ -100,7 +100,6 @@ const RULES = [pack, FAHRT_PACK];
 const OPEN: State['openGates'] = ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand'];
 const TICK: Cmd = { type: 'tick' };
 const AT: RideAt = { now: 0, frac: 0, reduced: false, lit: false };
-const view = viewWith(null);
 const key = ([x, y]: readonly [number, number]) => `${x},${y}`;
 const cheb = (a: Point, b: Point) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
 const PENTA = [0, 2, 4, 7, 9];

@@ -151,7 +151,8 @@ describe('Wüstenwelt: Paket, Entwickler-Schalter und Bild', () => {
     expect(glimpse('?entwickler=sand', PACK_IDS)).toEqual({ packs: ['sand'], home: 'sand' });
   });
 
-  it('die Dinge der Wüste (Sandberge, Platzhalter): in 2D und 3D dieselben Quader, im eigenen Feld, nie rot und nie golden', async () => {
+  // die Pyramide (Aufgabe 11) zeichnet 2D je Reihe als großes Ding, 3D je Feld: geprüft in mitwachsen-sand-pyramide.test.ts
+  it('die Dinge der Wüste (Sandberge, Feuerschalen, Felsen): in 2D und 3D dieselben Quader, im eigenen Feld, nie rot und nie golden', async () => {
     const w = {
       cell: () => ({ h: 1, ground: 'sand', deco: null }),
       realm: () => 'sand',
@@ -160,7 +161,7 @@ describe('Wüstenwelt: Paket, Entwickler-Schalter und Bild', () => {
     const at = { picked: {}, packs: {} } as never;
     const v3 = await pack.view3d!();
     expect(SAND_DECOS.sort()).toEqual(['feuerschale', 'pyramide', 'sandberg', 'sandfels']);
-    for (const deco of SAND_DECOS) {
+    for (const deco of SAND_DECOS.filter((d) => d !== 'pyramide')) {
       const c = { ...SANDBERG, deco };
       const flat = pack.view!.decos[deco]!(w, c, 4, 7, at);
       expect(flat, deco).toEqual(v3.decos[deco]!(w, c, 4, 7, at));

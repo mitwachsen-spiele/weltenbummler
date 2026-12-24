@@ -219,7 +219,7 @@ describe.each(SEEDS)('Orte der Wüste gebaut, Seed %i', (seed) => {
 /** Jedes Ding der Wüste, das nicht selbst antwortet, mit seinem Grund */
 const KULISSE: Partial<Record<NonNullable<Cell['deco']>, string>> = {
   sandberg: 'Rand: Sand rieselt mit „schhh“ (mitwachsen-edge.ts)',
-  pyramide: 'Wahrzeichen; die Tür hinter der Türnische antwortet, das große Modell kommt mit Aufgabe 11',
+  pyramide: 'Wahrzeichen; die Tür hinter der Türnische antwortet (im Sturm schiebt der Wind zurück, Aufgabe 11)',
   zelt: 'Zeltstange des Zuhauses, wie Bett und Tröge',
   bed: 'schlafen',
   // die Dünenrutsche (Aufgabe 6) antwortet über die Fahr-Engine (mitwachsen-sand-rutsche.test.ts)
@@ -242,8 +242,8 @@ describe('kein stummer Platz', () => {
       ['garten', decoOf(W, 'gartenkaktus')[0]!, s],
       ['bau', decoOf(W, 'erdbau')[0]!, s],
       ['echo', withSide(W, decoOf(W, 'sandfels'), () => true), s],
-      ['schale', withSide(W, decoOf(W, 'feuerschale'), () => true), s],
-      ['tuer', doorOf(W)[0]!, s],
+      ['fackel', withSide(W, decoOf(W, 'feuerschale'), () => true), s], // Glitzi pustet sie an (Aufgabe 11)
+      ['tuer', doorOf(W)[0]!, { ...s, packs: { ...s.packs, sand: { fackeln: [0, 1, 2, 3, 4, 5] } } }], // Sturm fort
       ['rad', decoOf(W, 'brunnen')[0]!, { ...s, bucket: true }],
       [
         'wasser',
@@ -554,6 +554,7 @@ describe('Echo, Sandburg, Erdmännchenbau, Tür', () => {
   it('die schlafende Tür summt höchstens zweimal am Tag, danach rieselt nur still Sand', () => {
     const door = doorOf(W)[0]!;
     let s = awake(W, { day: 2 });
+    s = { ...s, packs: { ...s.packs, sand: { fackeln: [0, 1, 2, 3, 4, 5] } } }; // der Sturm ist fort (Aufgabe 11)
     const hums: number[] = [];
     for (let i = 0; i < 4; i++) {
       const r = into(s, W, door);

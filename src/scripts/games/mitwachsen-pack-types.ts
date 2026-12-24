@@ -9,6 +9,7 @@ import type { Dir, Part } from '../../lib/games/front';
 import type { GateId, Point, RegionId, SpeciesId } from '../../data/games/mitwachsen';
 import type { RideId } from '../../data/games/mitwachsen-rides';
 import type { StoryId } from '../../data/games/mitwachsen-stories';
+import type { Age } from '../../data/games/mitwachsen-stage';
 import type { Cell } from './mitwachsen-cell';
 import type { Portal, PortalId } from './mitwachsen-portal';
 
@@ -189,10 +190,13 @@ export type SandortEvent = { type: 'sandort'; x: number; y: number; ort: SandOrt
 /**
  * Orte der Wüstenwelt, die antworten (#217 Aufgabe 5): Klangkrug, singende Düne, Blüte im Kakteengarten (gegossen) und
  * Kaktus ohne Wasser, Echo am Sandsteinfelsen, Sandburg, Erdmännchenbau, Sand stiebt auf einer Düne, Glitzerspur vom
- * Gipfel der großen Düne, leere Feuerschale, schlafende Tür, Halt der Dattelbahn, Rad des Brunnens mit voller Kanne,
+ * Gipfel der großen Düne, schlafende Tür, Halt der Dattelbahn, Rad des Brunnens mit voller Kanne,
  * Wasserloch, gepflückte Palme und gepflückter Kaktus der Oase, Futtertrog und Wasserbecken am Zeltbett mit leeren
  * Händen; `schoepfen`, `datteln`, `feigen`: nur gefunden (am
- * Brunnen geschöpft, Datteln oder Feigen gepflückt; Bild und Ton macht der Handgriff des Kerns)
+ * Brunnen geschöpft, Datteln oder Feigen gepflückt; Bild und Ton macht der Handgriff des Kerns). Pyramide außen (#217
+ * Aufgabe 11): `fackel` Glitzi pustet eine kalte Feuerschale an (`n`: wie viele jetzt brennen, 1 … 6), `warm` vor einer
+ * brennenden Schale hält Glitzi kurz die Hände warm, `wind` die Sturmglocke schiebt sanft zurück, `sturm` die sechste
+ * Flamme brennt, der Sturm zieht ab (einmal im Spiel)
  */
 export type SandOrt =
   | 'krug'
@@ -204,7 +208,6 @@ export type SandOrt =
   | 'bau'
   | 'puff'
   | 'gipfel'
-  | 'schale'
   | 'tuer'
   | 'halt'
   | 'rad'
@@ -215,7 +218,11 @@ export type SandOrt =
   | 'becken'
   | 'schoepfen'
   | 'datteln'
-  | 'feigen';
+  | 'feigen'
+  | 'fackel'
+  | 'warm'
+  | 'wind'
+  | 'sturm';
 
 /**
  * Orte der Lava-Welt, die antworten (#137 Aufgabe 2); `wach`: der Glutstern leuchtet unter dem Feuersalamander auf, wenn
@@ -254,6 +261,7 @@ export type Ruled = {
   laps?: Partial<Record<string, number>>; // gewählte Runden je Rundfahrt (`State.laps`, nicht gespeichert)
   bucket?: boolean; // Eimer oder Kanne voll Wasser in der Hand (`State.bucket`): Ein Ort darf ihn leeren (der Kakteengarten der Wüste)
   day?: number; // Tage, die die Welt schon erlebt hat (`State.day`, nur lesen): Ein Ort zählt seine Töne je Tag (die Wüste)
+  age?: Age; // Spielstufe dieser Welt (`State.age`, nur lesen, #234 P2): die Tür der Pyramide antwortet wach anders (#217 Aufgabe 11)
 };
 
 /**

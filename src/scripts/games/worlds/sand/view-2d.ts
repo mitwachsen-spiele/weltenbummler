@@ -3,7 +3,6 @@
 // `drawDeco` des Kerns); Sand, Wege, Pflaster und Wasser zeichnet der Kern wie überall. Aufgabe 2b (Rand Sandberge): die
 // runden Dünen am Rand (mitwachsen-sand-berg-look.ts), durchscheinend, wo sie die Figur oder ein Tier verdecken
 // (`crowns`, wie das Laub der Wald-Welt), und die Sandfahnen auf einigen Gipfeln als Körper (`bodies`, beide Ansichten).
-// Aufgabe 0: mit dem Entwickler-Schalter dazu die Körper der Bildraten-Probe der Sturmglocke (mitwachsen-sand-probe.ts).
 // Aufgabe 3 (Zuhause): die Oase ums Zeltbett (mitwachsen-sand-oase-look.ts): Zelt mit gestreiftem Dach, Dattelpalmen,
 // Kakteen mit Kaktusfeigen, Schöpfrad-Brunnen, Futtertrog und Wasserbecken (`decos`, mit weichem Fleck `foot`), das Rad
 // des Brunnens als Körper (`bodies`) und das niedrige Zeltbett (`bedFrame`). Aufgabe 4 (Tiere): der leise Ruf einer Art,
@@ -17,13 +16,15 @@
 // (`bodies`), das Bohlengleis je Feld der Runde (`rails`) und ihre Töne samt der Glocke am Halt (`rideFx`,
 // mitwachsen-dattelbahn-look.ts). Aufgabe 9 (Sandsegler): Wagen mit Segel, Kind und Glitzi im Ausguck-Korb und die
 // Halteplätze (`bodies`, gleich in 2D und 3D), seine Töne (`rideFx`) und sein „Gute Nacht“ (`goodNight`,
-// mitwachsen-segler-look.ts).
+// mitwachsen-segler-look.ts). Aufgabe 11 (Pyramide außen, mitwachsen-sand-pyramide-look.ts): die große Pyramide je
+// Reihe als großes Ding (`wide`, durchscheinend, wo sie einen Körper verdeckt; als Ganzes aus dem Nebel, `landmarks`),
+// die Feuerschalen mit echtem Feuer und Glitzis Funken, die Sturmglocke samt Abzug und Haufen, die schlafende Tür mit
+// atmendem Skarabäus (`bodies`) und ihre Töne (`score`); sie ersetzt die Bildraten-Probe aus Aufgabe 0.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
 import { SAND_BED } from '../../../../data/games/worlds/sand/mitwachsen-sand';
 import { OASE_DECOS, oaseBoxes, oaseFoot, wheelBodies } from './mitwachsen-sand-oase-look';
-import { probeBodies, type SandProbe } from './mitwachsen-sand-probe';
 import { plumeBodies, trickleTop } from './mitwachsen-sand-berg-look';
 import { SAND_DECOS, sandBoxes } from './mitwachsen-sand-look';
 import { meetScore } from './mitwachsen-sand-tiere';
@@ -35,17 +36,17 @@ import { bahnBodies, bahnFx, bahnRails } from './mitwachsen-dattelbahn-look';
 import { seglerBodies, seglerFx, seglerGoodNight } from './mitwachsen-segler-look';
 import { erdBodies, erdFx, lacks } from './mitwachsen-erdmaennchen-look';
 import { sandAjar } from './mitwachsen-sand-ritual';
+import { PYRAMID_WIDE, doorBodies, pyramidLandmarks } from './mitwachsen-sand-pyramide-look';
+import { fackelBodies, fackelScore } from './mitwachsen-sand-feuer-look';
+import { sturmBodies } from './mitwachsen-sand-sturm-look';
 
 /** Dinge der Wüste: Quader wie in 3D */
 export const look: DrawDeco = (world, c, x, y) => sandBoxes(world, c, x, y);
 /** Dinge der Oase (Aufgabe 3): voll oder gepflückt, gefüllt oder leer, wie in 3D */
 export const oaseDeco: DrawDeco = (world, c, x, y, at) => oaseBoxes(world, c, x, y, at);
 
-/**
- * Zeichenteile der Wüste: Dinge, Dünen durchscheinend über Körpern, Sandfahnen um die Figur; mit `probe` dazu die Körper
- * der Bildraten-Probe
- */
-export const viewWith = (probe: SandProbe | null): View2D => ({
+/** Zeichenteile der Wüste: Dinge, Dünen und Pyramide durchscheinend über Körpern, Sandfahnen um die Figur */
+export const view: View2D = {
   decos: {
     ...Object.fromEntries(SAND_DECOS.map((d) => [d, look])),
     ...Object.fromEntries(OASE_DECOS.map((d) => [d, oaseDeco])),
@@ -56,6 +57,8 @@ export const viewWith = (probe: SandProbe | null): View2D => ({
   foot: (_world, c, x, y) => oaseFoot(c, x, y) ?? orteFoot(c, x, y),
   bedFrame: (c) => (c.biome === 'sand' ? SAND_BED : null), // niedriges Zeltbett (Aufgabe 3)
   crowns: true,
+  wide: PYRAMID_WIDE, // die große Pyramide je Reihe (Aufgabe 11), auch wenn sie von unter dem Bild hineinragt
+  landmarks: pyramidLandmarks, // die Pyramide kommt als Ganzes aus dem Nebel (2D wie 3D)
   edgeTop: trickleTop,
   rails: bahnRails, // das Bohlengleis der Dattelbahn (Aufgabe 8)
   bodies: (state, world, at) => [
@@ -66,12 +69,14 @@ export const viewWith = (probe: SandProbe | null): View2D => ({
     ...bahnBodies(state, world, at), // die Dattelbahn (Aufgabe 8)
     ...seglerBodies(state, world, at), // der Sandsegler (Aufgabe 9)
     ...erdBodies(state, world, at), // Sandrose, Erdmännchen, Kamel und Kanne der Öffnung (Aufgabe 10)
-    ...probeBodies(probe, state.player.x, state.player.y, at),
+    ...fackelBodies(state, world, at), // Feuerschalen: goldener Rand, Feuer, Glitzis Funke (Aufgabe 11)
+    ...sturmBodies(state, world, at), // Sturmglocke, ihr Abzug, die Haufen danach, der Glanz des Decksteins (Aufgabe 11)
+    ...doorBodies(state, world, at), // Sonne und atmender Skarabäus auf der schlafenden Tür (Aufgabe 11)
   ],
   // Fußspuren im Sand, die langsam verwehen (Aufgabe 5: so antwortet das Spurenfeld, mitwachsen-sand-spuren.ts)
   trail: sandPrints,
   // eine Art, die noch niemand getroffen hat, ruft leise mit ihrer Stimme (Aufgabe 4); die Orte (Aufgabe 5)
-  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : orteScore(e)),
+  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : (fackelScore(e) ?? orteScore(e))),
   // die Dünenrutsche (Aufgabe 6): ein Ton beim Losrutschen, sonst still; die Dattelbahn (Aufgabe 8), der Sandsegler
   // (Aufgabe 9)
   rideFx: (e, state) => duenenFx(e) ?? bahnFx(e, state) ?? seglerFx(e),
@@ -79,4 +84,4 @@ export const viewWith = (probe: SandProbe | null): View2D => ({
   heraldFx: (e) => erdFx(e), // die Erdmännchen und das Kamel (Aufgabe 10)
   ajar: (state, reduced) => sandAjar(state, reduced), // das Sandtor im Ritual (Aufgabe 10)
   lacks, // „Noch nicht“ am Sandtor: eine Art, sonst ein Erdmännchen (Aufgabe 10)
-});
+};

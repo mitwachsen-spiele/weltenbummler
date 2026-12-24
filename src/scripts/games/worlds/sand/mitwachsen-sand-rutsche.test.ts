@@ -58,7 +58,7 @@ import {
   schaleAt,
   troughOf,
 } from './mitwachsen-sand-rutsche-look';
-import { viewWith } from './view-2d';
+import { view } from './view-2d';
 import { view3d } from './view-3d';
 import { pack } from '.';
 
@@ -71,7 +71,6 @@ const RULES = [pack, FAHRT_PACK];
 const TICK: Cmd = { type: 'tick' };
 const AT: RideAt = { now: 0, frac: 1, reduced: false, lit: false };
 const AT_DECO = { now: 0, reduced: false, picked: {}, packs: {} };
-const view = viewWith(null);
 const key = ([x, y]: readonly [number, number]) => `${x},${y}`;
 const cheb = (a: Point, b: Point) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
 const PENTA = [261.63, 293.66, 329.63, 392, 440].flatMap((f) => [f / 2, f, f * 2, f * 4]);

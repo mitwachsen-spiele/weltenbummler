@@ -2968,8 +2968,8 @@ test('Spiel: Welt sand wird gezeichnet, ohne Fehler', { tag: '@3d' }, async ({ p
       .toBe(true);
   await drawn();
   expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
-  // vor das Wasserloch, vor die Pyramide und vor den Platz einer Feuerschale gestellt: dagegen laufen, die Figur bleibt
-  // stehen (die Feuerschalen sind noch Platzhalter, aber schon nicht begehbar)
+  // vor das Wasserloch, vor die Pyramide und vor eine Feuerschale gestellt: dagegen laufen, die Figur bleibt stehen (seit
+  // #217 Aufgabe 11 pustet Glitzi die Schale dabei an; ihr Feld bleibt fest)
   for (const wall of ['water', 'pyramide', 'feuerschale'] as const) {
     const spot = await game.evaluate((node, w) => {
       const el = node as unknown as Game;
@@ -4303,6 +4303,226 @@ test(
     expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
       [],
     );
+    expect(errors).toEqual([]);
+  },
+);
+
+// Pyramide außen (#217 Aufgabe 11) über den Entwickler-Schalter (`?entwickler=sand`; Seed 3: Die Tür schaut nach Norden,
+// die Pyramide liegt im Bild vor der Figur): Die Figur läuft nacheinander in die sechs Feuerschalen, Glitzi pustet jede
+// an (die Flamme steht im Bild, `packs.sand.fackeln`), mit der sechsten zieht der Sturm einmal ab (`sturm` genau einmal;
+// danach keine Glocke mehr, nur die Haufen am Fuß). Gespeichert über den echten Weg des Spiels (der Schalter speichert
+// sonst nichts) und neu geladen: Die Schalen brennen, der Sturm ist sofort fort, die Türnische ist begehbar, und die Figur
+// in der Nische bleibt zu sehen, obwohl die Pyramide im Bild vor ihr steht (durchscheinend). In 2D und 3D, ohne Fehler
+test(
+  'Spiel: Pyramide außen, sechs Feuerschalen anzünden, der Sturm zieht einmal ab, nach dem Neuladen frei, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Cell = { deco: string | null; note?: number; solid?: boolean; ground: string; h: number };
+    type Ev = { type: string; ort?: string; n?: number };
+    type Game = {
+      world: {
+        cell(x: number, y: number): Cell;
+        realm(x: number, y: number): string;
+        gates: Map<string, { out: [number, number] }>;
+      };
+      state: {
+        player: { x: number; y: number; dir: string };
+        animals: { x: number; y: number }[];
+        packs: { sand?: { fackeln?: number[] } };
+      };
+      rides: readonly { id: string; key: string }[];
+      apply(cmd: { type: 'move'; dir: string; fresh?: boolean }): void;
+      lift(): void;
+      save(): void;
+      react(events: Ev[]): void;
+      project(x: number, y: number, z: number): [number, number];
+      dev: boolean;
+      store: unknown;
+    };
+    const game = await openGame(page, { clock: true, dev: 'sand', seed: 3 });
+    const webgl = await expectView(page);
+    const wake = async () => {
+      await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+      await ticks(page, 3);
+      // die Antworten mitschreiben (Ereignisse, wie das Spiel sie bekommt)
+      await game.evaluate((node) => {
+        const el = node as unknown as Game;
+        const w = window as unknown as { __mwEvents: Ev[] };
+        w.__mwEvents = [];
+        const react = el.react.bind(el);
+        el.react = (events) => {
+          w.__mwEvents.push(...events.map((e) => ({ type: e.type, ort: e.ort, n: e.n })));
+          react(events);
+        };
+      });
+    };
+    const heard = (ort: string) =>
+      page.evaluate(
+        (o) =>
+          (window as unknown as { __mwEvents: Ev[] }).__mwEvents.filter((e) => e.type === 'sandort' && e.ort === o),
+        ort,
+      );
+    const rides = async () => {
+      await render(page, 2);
+      return game.evaluate((node) => (node as unknown as Game).rides.map((r) => r.id));
+    };
+    await wake();
+    // die Lage: Tür (Fußfelder der Pyramide mit Note 1), die sechs Schalen, die Richtung aus der Tür (`face`)
+    const geo = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const out = el.world.gates.get('sand')!.out;
+      const { x: px, y: py } = el.state.player;
+      const door: [number, number][] = [];
+      const bowls: [number, number][] = [];
+      for (let y = py - 140; y <= py + 140; y++)
+        for (let x = px - 140; x <= px + 140; x++) {
+          const c = el.world.cell(x, y);
+          if (c.deco === 'pyramide' && c.note === 1 && el.world.realm(x, y) === 'sand') door.push([x, y]);
+          if (c.deco === 'feuerschale' && el.world.realm(x, y) === 'sand') bowls[c.note!] = [x, y];
+        }
+      return { face: [0 - out[0], 0 - out[1]] as [number, number], door, bowls }; // ohne -0
+    });
+    expect(geo.face).toEqual([0, -1]); // die Pyramide liegt zur Kamera
+    expect(geo.door).toHaveLength(2);
+    expect(geo.bowls.filter(Boolean)).toHaveLength(6);
+    expect(await rides()).toContain('sand:sturm');
+    /** Die Figur neben die Stelle (x, y) stellen (ein freies Feld der Wüste), zu ihr schauend, ohne Tiere in der Nähe */
+    const beside = (at: [number, number]) =>
+      game.evaluate((node, [x, y]) => {
+        const el = node as unknown as Game;
+        const sides = [
+          [0, 1, 'n'],
+          [-1, 0, 'e'],
+          [1, 0, 'w'],
+          [0, -1, 's'],
+        ] as const;
+        for (const [dx, dy, dir] of sides) {
+          const [fx, fy] = [x + dx, y + dy];
+          const c = el.world.cell(fx, fy);
+          if (c.solid || c.deco || c.ground === 'water' || el.world.realm(fx, fy) !== 'sand') continue;
+          const animals = el.state.animals.filter((a) => Math.hypot(a.x - fx, a.y - fy) > 4);
+          el.state = { ...el.state, animals, player: { x: fx, y: fy, dir } };
+          el.lift();
+          return dir;
+        }
+        return null;
+      }, at);
+    const dirOf = ([dx, dy]: [number, number]) => (dx > 0 ? 'e' : dx < 0 ? 'w' : dy > 0 ? 's' : 'n');
+    // die sechs Schalen der Reihe nach: hineinlaufen, Glitzi pustet, die Flamme steht
+    for (let n = 0; n < 6; n++) {
+      const dir = await beside(geo.bowls[n]!);
+      expect(dir, `Schale ${n}`).not.toBeNull();
+      await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d, fresh: true }), dir!);
+      await ticks(page, 12);
+      const lit = await game.evaluate((node) => (node as unknown as Game).state.packs.sand?.fackeln);
+      expect(lit, `Schale ${n}`).toEqual([0, 1, 2, 3, 4, 5].slice(0, n + 1));
+      expect(await rides(), `Flamme ${n}`).toContain(`sand:flamme:${n}`);
+    }
+    expect((await heard('fackel')).map((e) => e.n)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(await heard('sturm')).toHaveLength(1);
+    // der Abzug (etwa 10 s), danach keine Glocke, nur die Haufen; eine brennende Schale wärmt nur noch die Hände
+    expect(await rides()).toContain('sand:sturm');
+    await ticks(page, 105);
+    const after = await rides();
+    expect(after.some((id) => id.startsWith('sand:sturm'))).toBe(false);
+    expect(after.filter((id) => id.startsWith('sand:haufen'))).toHaveLength(10);
+    const dir0 = await beside(geo.bowls[0]!);
+    await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d, fresh: true }), dir0!);
+    await ticks(page, 3);
+    expect(await heard('sturm')).toHaveLength(1);
+    expect((await heard('warm')).length).toBeGreaterThan(0);
+    // speichern über den echten Weg des Spiels (der Schalter blickt sonst nur hinein) und neu laden
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      [el.dev, el.store] = [false, localStorage];
+      el.save();
+      el.dev = true;
+    });
+    const stored = await page.evaluate(() => {
+      const index = JSON.parse(localStorage.getItem('larmic.games.index') ?? '{}') as { current?: string };
+      const w = JSON.parse(localStorage.getItem(`larmic.games.world.${index.current}`) ?? '{}') as {
+        packs?: { sand?: { fackeln?: number[] } };
+      };
+      return w.packs?.sand?.fackeln;
+    });
+    expect(stored).toEqual([0, 1, 2, 3, 4, 5]);
+    await reloadGame(page);
+    // der Schalter merkt sich nicht, dass der Hinweis für Eltern gelesen ist: Er kann wiederkommen
+    const info = page.getByRole('button', { name: /Verstanden/ });
+    if (await info.isVisible()) await info.click();
+    expect(await expectView(page)).toBe(webgl);
+    await wake();
+    expect(await game.evaluate((node) => (node as unknown as Game).state.packs.sand?.fackeln)).toEqual([
+      0, 1, 2, 3, 4, 5,
+    ]);
+    const reloaded = await rides();
+    expect(reloaded.some((id) => id.startsWith('sand:sturm'))).toBe(false); // sofort fort, kein zweiter Abzug
+    expect(reloaded.filter((id) => id.startsWith('sand:flamme'))).toHaveLength(6);
+    // die Türnische ist begehbar: vom Pflaster davor zwei Schritte hinein, bis vor die Tür
+    const [d0] = geo.door;
+    const [fx, fy] = geo.face;
+    const toDoor = dirOf([-fx, -fy]);
+    await game.evaluate(
+      (node, [x, y, dir]) => {
+        const el = node as unknown as Game;
+        const animals = el.state.animals.filter((a) => Math.hypot(a.x - x, a.y - y) > 5);
+        el.state = { ...el.state, animals, player: { x, y, dir } };
+        el.lift();
+      },
+      [d0![0] + fx * 3, d0![1] + fy * 3, toDoor] as const,
+    );
+    for (let k = 0; k < 2; k++) {
+      await game.evaluate((node, d) => (node as unknown as Game).apply({ type: 'move', dir: d, fresh: true }), toDoor);
+      await ticks(page, 4);
+    }
+    const inside = await game.evaluate((node) => {
+      const { x, y } = (node as unknown as Game).state.player;
+      return [x, y];
+    });
+    expect(inside).toEqual([d0![0] + fx, d0![1] + fy]);
+    expect(await heard('wind')).toEqual([]);
+    // die Figur in der Nische bleibt zu sehen, obwohl die Pyramide im Bild vor ihr steht: am Punkt ihres Körpers hängt das
+    // Bild davon ab, ob sie dort steht (daneben in der Nische steht sie nicht mehr dort). In 3D verdeckte die Pyramide sie
+    // dort ohne das Durchscheinen (geprüft: ohne `see` schlägt dieser Schritt fehl); in 2D ist der Blick flacher, dort
+    // steht sie frei, und der Schritt zeigt, dass nichts sie verdeckt
+    const canvas = await page.locator('canvas.mw-canvas').boundingBox();
+    const torso = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      return { x: x + 0.5, y: y + 0.5, z: el.world.cell(x, y).h + 0.8 };
+    });
+    const pixels = async (p: { x: number; y: number; z: number }) => {
+      await render(page, 6);
+      const [x, y] = await game.evaluate((node, q) => (node as unknown as Game).project(q.x, q.y, q.z), p);
+      const shot = await page.screenshot({ scale: 'css', clip: canvas! });
+      return page.evaluate(
+        async ([b64, px, py]) => {
+          const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+          const img = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+          const cv = new OffscreenCanvas(img.width, img.height);
+          const ctx = cv.getContext('2d')!;
+          ctx.drawImage(img, 0, 0);
+          return [...ctx.getImageData(Math.round(px) - 4, Math.round(py) - 4, 9, 9).data];
+        },
+        [shot.toString('base64'), x, y] as const,
+      );
+    };
+    const shown = await pixels(torso);
+    const other = geo.door.find(([x]) => x !== inside[0])!;
+    await game.evaluate(
+      (node, [x, y]) => {
+        const el = node as unknown as Game;
+        el.state = { ...el.state, player: { ...el.state.player, x: x!, y: y! } };
+        el.lift();
+      },
+      [other[0] + fx, other[1] + fy],
+    );
+    const gone = await pixels(torso);
+    let diff = 0;
+    for (let i = 0; i < shown.length; i += 4)
+      diff += Math.hypot(shown[i]! - gone[i]!, shown[i + 1]! - gone[i + 1]!, shown[i + 2]! - gone[i + 2]!);
+    expect(diff / 81, JSON.stringify({ webgl })).toBeGreaterThan(20);
     expect(errors).toEqual([]);
   },
 );

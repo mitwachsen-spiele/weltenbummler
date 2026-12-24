@@ -19,7 +19,11 @@
 // `STILL=1` derselbe Morgen mit schlafenden Erdmännchen (`&abend=1`: der Segler steht, nichts bewegt sich). Mit
 // `SPOT=tor` (Aufgabe 10) steigt sie in den Segler und misst ab dem Halt vor dem Sandtor das Ritual (Kamel, Erdmännchen,
 // drei Güsse von selbst, die gebaute Öffnung); mit `STILL=1` steht sie zum Vergleich ohne Ritual auf demselben Feld
-// vor dem offenen Sandtor (`?entwickler=sand&tor=1`). Ergebnis als Tabelle; die Zahlen stehen im Plan.
+// vor dem offenen Sandtor (`?entwickler=sand&tor=1`). Mit `SPOT=pyramide` (Aufgabe 11) steht sie auf dem Vorplatz fünf
+// Felder vor der Tür der Pyramide und schaut zu ihr (Pyramide, Sturmglocke, Feuerschalen im Bild); `FACKELN=n` zündet
+// vorher die ersten n Schalen an (`packs.sand.fackeln`, mit 6 ist der Sturm fort). Die Probe der Sturmglocke gibt es seit
+// Aufgabe 11 nicht mehr (die echte Glocke steht im Spiel); `PROBES=,sturm` misst sie nur noch auf einem älteren Build.
+// Ergebnis als Tabelle; die Zahlen stehen im Plan.
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from '@playwright/test';
 
@@ -28,7 +32,7 @@ const BASE = `http://localhost:${PORT}`;
 const TWO_D = !!process.env.TWO_D;
 const RUNS = Number(process.env.RUNS ?? 1);
 const SETTLED = TWO_D ? 'larmic-mitwachsen.settled' : 'larmic-mitwachsen.settled.three';
-const PROBES = (process.env.PROBES ?? ',sturm').split(',');
+const PROBES = (process.env.PROBES ?? '').split(',');
 const SPOT = process.env.SPOT ?? 'bett';
 const STILL_MS = 12_000;
 
@@ -255,6 +259,41 @@ async function toGate(page: Page) {
 }
 
 /**
+ * Mit `SPOT=pyramide`: die Figur fünf Felder vor die Tür der Pyramide auf den Vorplatz stellen, Blick zur Tür, ohne Tiere
+ * ringsum; mit `FACKELN=n` brennen die ersten n Feuerschalen
+ */
+async function toPyramid(page: Page) {
+  await page.locator('larmic-mitwachsen').evaluate(
+    (node, lit) => {
+      type C = Cell & { note?: number };
+      type G = { out: [number, number] };
+      const el = node as unknown as El & {
+        world: { gates: Map<string, G> };
+        state: { animals: { x: number; y: number }[]; packs: Record<string, unknown> };
+      };
+      const g = el.world.gates.get('sand')!;
+      const { x: px, y: py } = el.state.player;
+      let door: [number, number] | null = null;
+      for (let y = py - 140; y <= py + 140 && !door; y++)
+        for (let x = px - 140; x <= px + 140 && !door; x++) {
+          const c = el.world.cell(x, y) as C;
+          if (c.deco === 'pyramide' && c.note === 1 && el.world.realm(x, y) === 'sand') door = [x, y];
+        }
+      if (!door) throw new Error('keine Pyramide');
+      const [fx, fy] = [-g.out[0], -g.out[1]];
+      const [x, y] = [door[0] + 5 * fx, door[1] + 5 * fy];
+      const dir = fx > 0 ? 'w' : fx < 0 ? 'e' : fy > 0 ? 'n' : 's';
+      const animals = el.state.animals.filter((a) => Math.hypot(a.x - x, a.y - y) > 8);
+      const fackeln = Array.from({ length: lit }, (_, i) => i);
+      const packs = { ...el.state.packs, sand: { ...(el.state.packs.sand as object), fackeln } };
+      el.state = { ...el.state, animals, packs, player: { x, y, dir } };
+      el.lift();
+    },
+    Number(process.env.FACKELN ?? 0),
+  );
+}
+
+/**
  * Welcher Schalter: `DEV` (#217 Aufgabe 9: `sand&tor=1`, der Sandsegler steht in der Oase), sonst je Ort; Aufgabe 10: der
  * Morgen und das Ritual der Öffnung mit den Erdmännchen, mit `STILL=1` zum Vergleich ohne
  */
@@ -277,6 +316,7 @@ async function run(page: Page, probe: string) {
   if (SPOT === 'tiere') await toHaunt(page);
   if (SPOT === 'rutsche') await toSlide(page);
   if (SPOT === 'tor') await toGate(page);
+  if (SPOT === 'pyramide') await toPyramid(page);
   const tap = SPOT === 'kruege' ? await toJugs(page) : null;
   await game.evaluate((node, dir) => {
     const el = node as unknown as El;

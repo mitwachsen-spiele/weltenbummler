@@ -71,7 +71,7 @@ export type PlanKind =
  * Ein Feld des Grundrisses [quer, nach Norden]: Art, Höhe; `place` der Ort, in dem es liegt; `keep`: bleibt eben und
  * frei (Zuhause, Halte der Dattelbahn, Rutsche, Weg zur Tür, Klangstein); `door`: Feld der Türnische; `note` (Aufgabe 5):
  * Ton eines Klangkrugs, welcher Halt, auf Dünen der Kamm der singenden Düne (1) und der Gipfel der großen Düne (2), auf
- * der Pyramide die Tür hinter der Türnische (1); `halt`: hier liegt ein Halt der Dattelbahn (begehbar, Platzhalter bis
+ * der Pyramide die Tür hinter der Türnische (1), auf einer Feuerschale ihre Nummer (Aufgabe 11); `halt`: hier liegt ein Halt der Dattelbahn (begehbar, Platzhalter bis
  * Aufgabe 8; 0 Oase, 1 Rutsche, 2 Vorplatz); `stair` (Aufgabe 6): eine Platte der Treppe aus Sandstein auf der Rückseite
  * der großen Düne (begehbar, `duenenstufe`)
  */
@@ -232,7 +232,7 @@ export function sandPlan(): ReadonlyMap<string, PlanCell> {
     if (c) Object.assign(c, { kind, h: SAND.floor }, more);
   };
   for (const p of doorSpots()) set(p, 'plaza', { door: true });
-  for (const p of bowlSpots()) set(p, 'bowl');
+  bowlSpots().forEach((p, n) => set(p, 'bowl', { note: n })); // Nummer der Schale (Aufgabe 11: brennt sie?)
   for (const p of SAND.rocks) set(p, 'rock');
   // die Oase (Aufgabe 3): Brunnen am Wasserloch, Dattelpalmen und Kakteen mit Kaktusfeigen
   set(SAND.oasis.well, 'well');
@@ -338,7 +338,7 @@ function kindCell(c: PlanCell): Cell {
       return { ...base(c.h), ground: 'path' };
     case 'plaza':
       return { ...base(c.h), ground: 'stone' };
-    case 'pyramid': // Fußfelder der Pyramide (Stufe 1): nie begehbar; das große Modell kommt mit Aufgabe 11; `note`: Tür
+    case 'pyramid': // Fußfelder der Pyramide (Stufe 1): nie begehbar, das große Modell im Bild (Aufgabe 11); `note`: Tür
       return {
         ...base(c.h),
         ground: 'stone',
@@ -346,8 +346,8 @@ function kindCell(c: PlanCell): Cell {
         solid: true,
         ...(c.note !== undefined && { note: c.note }),
       };
-    case 'bowl': // Platz einer Feuerschale (Aufgabe 11), nie begehbar
-      return { ...base(c.h), ground: 'stone', deco: 'feuerschale', solid: true };
+    case 'bowl': // Feuerschale (Aufgabe 11), nie begehbar; `note`: ihre Nummer (0, 1 an der Tür, 2 … 5 am Weg)
+      return { ...base(c.h), ground: 'stone', deco: 'feuerschale', solid: true, note: c.note ?? 0 };
     case 'rock':
       return { ...base(c.h), deco: 'sandfels', solid: true };
     case 'palm': // Dattelpalme der Oase (Aufgabe 3): Hineinlaufen pflückt Datteln (mitwachsen-chores.ts)

@@ -16,9 +16,9 @@
 //   nacheinander hoch; gepfiffen wird höchstens `WHISTLES` mal am Tag und mindestens 30 s auseinander, sonst still.
 // - Dünen: Steigt die Figur auf eine Düne, stiebt still ein wenig Sand (`puff`); auf dem Gipfel der großen Düne zieht
 //   still eine Glitzerspur zur Pyramide (`gipfel`).
-// - Pyramiden-Vorplatz: Eine leere Feuerschale pustet still ein wenig Sand aus (Platzhalter, angezündet wird mit
-//   Aufgabe 11); die schlafende Tür hinter der Türnische summt tief (C3) höchstens zweimal am Tag, danach rieselt nur
-//   still Sand aus der Fuge.
+// - Pyramiden-Vorplatz: Die Feuerschalen zündet seit Aufgabe 11 Glitzi an (mitwachsen-sand-fackeln.ts); die
+//   schlafende Tür hinter der Türnische (frei, sobald der Sturm fort ist) summt tief (C3) höchstens zweimal am Tag,
+//   danach rieselt nur still Sand aus der Fuge; ist sie wach (#234 P2), klingt sie hell (das Hineingehen kommt mit P5).
 // - Halte der Dattelbahn (begehbar; seit Aufgabe 8 hält dort gleich daneben die Bahn): Auf die Bohle treten, das
 //   Schild wackelt, Datteln hüpfen.
 // - Oase: Mit voller Kanne in den Brunnen dreht sich das Rad eine Runde und es plätschert (`rad`); mit voller Kanne ans
@@ -43,12 +43,13 @@ import { holdTint } from '../../mitwachsen-roost';
 import { cellsOf, type Sight } from '../../mitwachsen-sight';
 import type { World } from '../../mitwachsen-world';
 import { DOOR_NOTE, DUNE_NOTE } from './mitwachsen-sand';
+import { doorStage } from './mitwachsen-sand-fackeln';
 
 const key = (x: number, y: number) => `${x},${y}`;
 type Events = { push(e: PackEvent): unknown };
 /** Wohin ein Ort antwortet: nur sein Ereignis (`sandort`), so passt auch die Fahr-Engine (`RideEvents`) */
 type Answers = { push(e: SandortEvent): unknown };
-type Ort = Exclude<SandOrt, 'schoepfen' | 'datteln' | 'feigen'>;
+type Ort = Exclude<SandOrt, 'schoepfen' | 'datteln' | 'feigen' | 'fackel' | 'warm' | 'wind' | 'sturm'>;
 
 /** So lange (Takte zu 0,1 s) antwortet ein Ort; so lange antwortet er nicht noch einmal */
 export const ANSWER_TICKS: Readonly<Record<Ort, number>> = {
@@ -61,7 +62,6 @@ export const ANSWER_TICKS: Readonly<Record<Ort, number>> = {
   bau: 34,
   puff: 8,
   gipfel: 34,
-  schale: 12,
   tuer: 24,
   halt: 12,
   rad: 40,
@@ -82,6 +82,13 @@ export const WHISTLES = 2;
 export const WHISTLE_GAP = 300;
 /** Die schlafende Tür summt höchstens so oft je Tag, danach antwortet sie still */
 export const DOOR_HUMS = 2;
+/** `n` der Antwort der wachen Tür (#217 Aufgabe 11; 1: schlafend summen, 0: still) */
+export const DOOR_AWAKE = 2;
+/**
+ * Die wache Tür klingt einmal je Annäherung: Wer gegen sie drückt, hört C4 und E4 nur beim ersten Mal; erst wer so viele
+ * Takte (1,5 s) nicht mehr gegen sie gedrückt hat, hört es wieder (sonst klänge es beim Halten alle 2,4 s, im Takt)
+ */
+export const DOOR_QUIET = 15;
 /** So lange (Takte) zeigt das Chamäleon die Farbe des Krugs; so weit (Felder, Schachbrett) darf es höchstens sein */
 export const TINT_HOLD = 60;
 export const TINT_NEAR = 6;
@@ -104,6 +111,7 @@ const memo = {
   humAt: -1,
   whistle: { day: -1, n: 0, at: -Infinity },
   door: { day: -1, n: 0 },
+  doorAt: -Infinity, // Takt, an dem zuletzt jemand gegen die wache Tür drückte (`DOOR_QUIET`)
   near: false,
   bahnDay: -1, // Spieltag, an dem die Düne zuletzt aus der Dattelbahn summte (Aufgabe 8)
 };
@@ -120,6 +128,7 @@ export function forgetOrte() {
     humAt: -1,
     whistle: { day: -1, n: 0, at: -Infinity },
     door: { day: -1, n: 0 },
+    doorAt: -Infinity,
     near: false,
     bahnDay: -1,
   });
@@ -135,6 +144,7 @@ function forgetLater(tick: number) {
   if (memo.humAt > tick) Object.assign(memo, { hum: 0, humAt: -1, bahnDay: -1 });
   if (memo.echoAt > tick) Object.assign(memo, { echo: ECHO_DEFAULT, echoAt: -1 });
   if (memo.whistle.at > tick) memo.whistle = { day: -1, n: 0, at: -Infinity };
+  if (memo.doorAt > tick) memo.doorAt = -Infinity;
 }
 
 /** Ein Ort, der gerade antwortet: Feld, Art, Zahl des Ereignisses (`n`) und wie weit (0 … 1) */
@@ -268,9 +278,15 @@ const SOLID: Partial<Record<NonNullable<Cell['deco']>, Solid>> = {
     burrow(t, s.day ?? 0, x, y, events);
     return true;
   },
-  feuerschale: simple('schale'),
   pyramide: (s, c, x, y, events, _k, t) => {
     if (c.note !== DOOR_NOTE) return false; // die Pyramide selbst ist Kulisse
+    if (doorStage(s.packs, s.age) === 'wach') {
+      // einmal je Annäherung hell (`DOOR_QUIET`), danach still; hier hängt P5 das Hineingehen an (Tor: `doorStage`)
+      const fresh = t - memo.doorAt >= DOOR_QUIET;
+      memo.doorAt = t;
+      if (!busy(t, 'tuer')) answer(t, 'tuer', x, y, events, fresh ? DOOR_AWAKE : 0);
+      return true;
+    }
     if (busy(t, 'tuer')) return true;
     const day = s.day ?? 0;
     const d = memo.door.day === day ? memo.door : { day, n: 0 };
