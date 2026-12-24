@@ -129,6 +129,9 @@ import {
   type Wide,
 } from './mitwachsen-crowns';
 
+/** Breite (Felder) der Mitte eines festen Körpers, die in 2D zählt, ob er mit durchscheint (`fixedAlpha`) */
+const FIXED_MID = 0.3;
+
 /** Gleitende Position eines Wesens auf dem Bildschirm (in Feldern), dazu Hüpfer und Blickrichtung */
 export type Body = { x: number; y: number; z: number; hop: number; puff?: number }; // puff: Haltung im Iglu (Größe)
 export type Float = {
@@ -514,14 +517,17 @@ export class Renderer {
 
   /**
    * Deckkraft eines Körpers, der zu einem festen Ding gehört (`RideBody.fixed`: die Pharaonenkatzen, #217 Aufgabe 11c):
-   * Scheint ein großes Ding (`View2D.wide`) in seiner Reihe oder davor dort durch, wo der Körper steht oder worauf er
-   * sitzt (weil es einen anderen Körper verdeckt), scheint er mit; sonst stünde er allein ganz im durchscheinenden Stein
+   * Scheint ein großes Ding (`View2D.wide`) in seiner Reihe oder davor mitten unter oder vor dem Körper durch, worauf er
+   * sitzt (weil es einen anderen Körper verdeckt), scheint er mit; sonst stünde er allein ganz im durchscheinenden Stein.
+   * Nur die Mitte zählt (ein Streifen von `FIXED_MID` Feldern): Ein Flügel am Sturz, der neben ihm eine Feuerschale
+   * verdeckt, lässt Bastet ganz
    */
   private fixedAlpha(r: RideBody, row: number): number {
     if (!this.seen.length || !r.parts.length) return 1;
     const lo = Math.min(...r.parts.map((q) => q[2]));
     const hi = Math.max(...r.parts.map((q) => q[2] + q[5]));
-    const at = rectOf(r.x, r.y, r.z + lo - 0.1, r.x + 1, r.y + 1, r.z + hi); // ein Stück darunter: worauf er sitzt
+    const [x0, x1] = [r.x + 0.5 - FIXED_MID / 2, r.x + 0.5 + FIXED_MID / 2];
+    const at = rectOf(x0, r.y, r.z + lo - 0.1, x1, r.y + 1, r.z + hi); // ein Stück darunter: worauf er sitzt
     for (const w of this.wide) {
       if (w.row < row) continue;
       const alphas = wideAlphas(w.boxes, w.row, this.seen, 1);
