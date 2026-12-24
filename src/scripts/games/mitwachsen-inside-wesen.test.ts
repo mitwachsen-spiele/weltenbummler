@@ -7,12 +7,15 @@ import type { Point } from '../../data/games/mitwachsen';
 import { DIRS, type Dir } from '../../lib/games/front';
 import {
   CALM,
+  ROLL_SLIDE,
   beingsMeet,
   beingsOf,
   beingsShown,
   beingsTick,
   behind,
+  cellsHeld,
   cellsNow,
+  freshened,
   mayRoll,
   withBeings,
   type BeingPlan,
@@ -246,10 +249,79 @@ describe('Wesen drinnen: Spielstand und Haken (#234 P9)', () => {
   it('fürs Bild: Mitte der Felder, von wo es rollte, seit wann es antwortet und sich meldete', () => {
     const s = state(15, 9, 's');
     for (let t = 0; t < 40; t++) tick(s);
-    const shown = beingsShown(BEINGS, world, s.packs);
+    const shown = beingsShown(BEINGS, world, s.packs, s.tick);
     const roller = shown.find((b) => b.plan.id === 'roller')!;
     expect(roller.x).toBeGreaterThan(3);
     expect(roller.from).toEqual([roller.x - 1, 10]);
     expect(shown.find((b) => b.plan.id === 'schlaefer')).toMatchObject({ x: 15, y: 15, near: 1 });
+  });
+});
+
+// Review P9: Der Takt (`State.tick`) steht nicht im Spielstand und beginnt nach dem Laden bei 0, der Zustand der Wesen
+// aber liegt im Spielstand. Takte aus einem früheren Laden gelten als vorbei
+describe('Wesen drinnen nach dem Laden und beim Gleiten (#234 P9 Review)', () => {
+  const OLD = 50000;
+  const loaded = (x: number, y: number) =>
+    state(x, y, 's', {
+      packs: {
+        test: {
+          wesen: {
+            roll: { roller: { i: 2, p: 1, d: 1, at: OLD } },
+            said: { roller: OLD, schlaefer: OLD },
+            quiet: [],
+            near: { schlaefer: OLD },
+          },
+        },
+      },
+    });
+
+  it('ein Takt aus einem früheren Laden gilt als vorbei; Frisches bleibt dasselbe Objekt', () => {
+    const st = beingsOf(loaded(15, 2).packs, 'test');
+    expect(freshened(st, 0)).toEqual({ roll: { roller: { i: 2, p: 2, d: 1, at: 0 } }, said: {}, quiet: [], near: {} });
+    expect(freshened(st, OLD)).toBe(st);
+    expect(beingsOf(loaded(15, 2).packs, 'test', 0).said).toEqual({});
+  });
+
+  it('nach dem Laden rollt der Skarabäus binnen `every + spread` Takten wieder, und das Bild zeigt ihn, wo die Regeln ihn sehen', () => {
+    const s = loaded(15, 2); // weit weg von der Bahn
+    const kind = BEINGS.kinds.roller!.roll!;
+    const shown = () => beingsShown(BEINGS, world, s.packs, s.tick).find((b) => b.plan.id === 'roller')!;
+    // vor dem ersten Takt: im Bild auf seinem Feld (kein Gleiten vom alten Feld), wie in den Regeln
+    expect([shown().x, shown().y]).toEqual(LANE[2]);
+    expect(shown().from).toEqual(LANE[2]);
+    let moved = -1;
+    for (let t = 0; t <= kind.every + kind.spread + 1 && moved < 0; t++) {
+      tick(s);
+      if (rollerAt(s)[0] !== LANE[2]![0]) moved = s.tick;
+    }
+    expect(moved).toBeGreaterThan(0);
+    expect(moved).toBeLessThanOrEqual(kind.every + kind.spread);
+    const b = shown();
+    expect([b.x, b.y]).toEqual(rollerAt(s));
+  });
+
+  it('nach dem Laden drinnen rieselt der Sand beim ersten Besuch wieder, und Hineinlaufen antwortet gleich', () => {
+    const s = loaded(15, 12); // drei Felder vor dem Schläfer
+    const events = tick(s);
+    expect(events).toContainEqual({ type: 'innenwesen', x: 15, y: 15, who: 'schlaefer', act: 'nah' });
+    s.player.y = 14;
+    expect(bump(s, 's').events.filter((e) => e.type === 'innenwesen' && e.act === 'antwort')).toHaveLength(1);
+  });
+
+  it('gleich nach dem Rollen hält es sein altes Feld (es gleitet im Bild noch dort): Hineinlaufen antwortet', () => {
+    const s = state(15, 2, 's');
+    let t = 0;
+    while (rollerAt(s)[0] === LANE[0]![0] && t++ < 100) tick(s);
+    const [x, y] = LANE[0]!;
+    expect(rollerAt(s)).toEqual(LANE[1]);
+    expect(cellsHeld(PLANS[0]!, beingsOf(s.packs, 'test'), s.tick)).toEqual([LANE[1], LANE[0]]);
+    // die Figur steht links neben dem alten Feld (die Regeln ließen sie so nah nicht rollen; hier gesetzt)
+    s.player = { x: x - 1, y, dir: 'e' };
+    const { hit, events } = bump(s, 'e');
+    expect(hit).toBe(true);
+    expect(events).toContainEqual({ type: 'innenwesen', x, y, who: 'roller', act: 'antwort' });
+    // nach dem Gleiten ist das alte Feld frei
+    const later = state(15, 2, 's', { packs: s.packs, tick: s.tick + ROLL_SLIDE });
+    expect(cellsHeld(PLANS[0]!, beingsOf(later.packs, 'test'), later.tick)).toEqual([LANE[1]]);
   });
 });

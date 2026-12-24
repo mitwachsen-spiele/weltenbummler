@@ -290,6 +290,45 @@ describe('Pyramide: wie die Wesen aussehen und klingen (#234 P9)', () => {
     expect(wesenBodies(s, w, { ...AT, now: 2000, calm: true }).map((b) => b.key)).toEqual(
       wesenBodies(s, w, { ...AT, now: 9000, calm: true }).map((b) => b.key),
     );
+    // gerade gerieselt (`near` frisch gesetzt): der Sand liegt still als Häufchen am Boden, zu jeder Zeit gleich
+    const m = being('mumie-grabkammer');
+    const ahead = before(m);
+    const near: Point = [ahead[0] + DIRS[m.dir][0] * 2, ahead[1] + DIRS[m.dir][1] * 2];
+    const { s: sand, events } = go(at(near, BACK[m.dir]), ticks(2));
+    expect(answers(events).some((e) => e.act === 'nah')).toBe(true);
+    const grains = (now: number, frac: number, calm: boolean) =>
+      wesenBodies(sand, w, { ...AT, now, frac, ...(calm ? { calm: true } : { reduced: true }) })
+        .filter((b) => b.id.includes(':sand'))
+        .map((b) => `${b.id}:${b.x},${b.y},${b.z}`);
+    expect(grains(1000, 0, false).length).toBeGreaterThan(0);
+    expect(grains(1000, 0, false)).toEqual(grains(4321, 0.7, false));
+    expect(grains(2000, 0.2, true)).toEqual(grains(9000, 0.9, true));
+    const floor = w.cell(...m.cells[0]!).h;
+    expect(
+      wesenBodies(sand, w, { ...AT, reduced: true })
+        .filter((b) => b.id.includes(':sand'))
+        .every((b) => b.z < floor + 0.1),
+    ).toBe(true);
+  });
+
+  it('Antwort des Skarabäus über der Schulter zu sehen: er hüpft quer zur Figur auf die freie Seite und zurück', () => {
+    const w = worldOf(1);
+    const sc = being('skarabaeus-halle');
+    const st = at([0, 0]);
+    const [x, y] = cellsNow(sc, beingsOf(st.packs, 'pyramide'))[0]!;
+    // die Figur kommt von Süden, wenn dort frei ist, sonst von Norden
+    const dir: Dir = !w.cell(x, y + 1).solid ? 'n' : 's';
+    const from: Point = [x - DIRS[dir][0], y - DIRS[dir][1]];
+    const { s, events } = go(at(from, dir), [move(dir)]);
+    expect(answers(events).filter((e) => e.act === 'antwort')).toHaveLength(1);
+    const scarab = (st2: State, a: RideAt = AT) => wesenBodies(st2, w, a).find((b) => b.id === `innen:${sc.id}`)!;
+    const mid = go(s, ticks(Math.round(WESEN_ARTEN.skarabaeus.answer * 0.4))).s;
+    const side = scarab(mid);
+    expect(Math.abs(side.x - x)).toBeGreaterThan(0.5); // quer zur Figur (sie kommt von Norden oder Süden)
+    expect(side.y).toBeCloseTo(y);
+    expect(w.cell(Math.round(side.x), y).solid).toBe(false);
+    const done = go(s, ticks(WESEN_ARTEN.skarabaeus.answer + 1)).s;
+    expect([scarab(done).x, scarab(done).y]).toEqual([x, y]);
   });
 
   it('eigene Formen: kleine runde Mumie (kleiner als Jonas), Skarabäus ohne Zangen (nichts ragt seitlich über die Beinchen) mit Kugel vorn, Pharao sitzt; kein Rot, kein Gold', () => {

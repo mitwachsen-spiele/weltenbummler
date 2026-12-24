@@ -7,17 +7,20 @@
 //   hin und steht nach 8 s wieder dösend da. Kommt Jonas in einem Besuch zum ersten Mal nah, rieselt vor ihrer Nische
 //   leise Sand herab.
 // - Skarabäus: runder, glänzender Panzer in Blaugrün, kleiner Kopf mit hellen Punkt-Augen, sechs kurze Beinchen, vor sich
-//   eine warme Sonnenkugel, die beim Rollen ihren Streifen dreht. Antwort: ein kleiner Hüpfer, die Kugel dreht sich.
+//   eine warme Sonnenkugel, die beim Rollen ihren Streifen dreht. Antwort: ein Hüpfer zur Seite (quer zur Figur, auf die
+//   freie Seite) und wieder zurück, die Kugel dreht sich; so ist die Antwort auch über der Schulter zu sehen (direkt vor
+//   der Figur verdeckte sie sie sonst, Review P9).
 // - Der müde Kind-Pharao: sitzt mit gestreiftem Kopftuch in Blau und Sand, nickt ein, „z“ steigen auf. Antwort: Er
 //   reckt die Arme und gähnt.
-// - Der Krug: bauchig aus Ton. Antwort: Er wackelt, aus dem Hals pufft etwas Staub, „tsss“.
+// - Der Krug: bauchig aus Ton. Antwort: Er wackelt, aus dem Hals pufft etwas Staub bis über den Kopf der Figur (so ist er
+//   auch über der Schulter zu sehen), „tsss“.
 // Bei reduzierter Bewegung und „Kamera bewegen: aus“ steht jedes Bild still (ein festes Bild je Zustand), die Töne
-// bleiben. Töne (Liste „Alle Töne drinnen“ in docs/games/pyramide-innen.md, geprüft): nur als Antwort auf Hineinlaufen,
+// bleiben; der Sand liegt dann als kleines Häufchen vor der Nische. Töne (Liste „Alle Töne drinnen“ in docs/games/pyramide-innen.md, geprüft): nur als Antwort auf Hineinlaufen,
 // dazu das Rieseln einmal je Mumie und Besuch; nichts im Takt.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Wesen und Töne drinnen (#234 P9)“)
 
 import type { Dir, Part } from '../../../../lib/games/front';
-import { beingsShown, type BeingShown } from '../../mitwachsen-inside-wesen';
+import { ROLL_SLIDE, beingsShown, type BeingShown } from '../../mitwachsen-inside-wesen';
 import type { PackEvent } from '../../mitwachsen-pack-types';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
@@ -261,12 +264,24 @@ function zs(b: BeingShown, z: number, top: number, at: RideAt, slow: number): Ri
   });
 }
 
-/** Sand rieselt einmal je Besuch vor der Nische herab (1,6 s), sechs Körner nacheinander */
+/**
+ * Sand rieselt einmal je Besuch vor der Nische herab (1,6 s), sechs Körner nacheinander; bei stillem Bild liegen sie
+ * diese Zeit als kleines Häufchen am Boden (ein festes Bild, der Ton bleibt)
+ */
 function trickle(b: BeingShown, z: number, state: State, at: RideAt): RideBody[] {
   if (b.near === undefined) return [];
-  const q = (state.tick - b.near + at.frac) / 16;
+  const q = (state.tick - b.near + (still(at) ? 0 : at.frac)) / 16;
   if (q < 0 || q >= 1) return [];
   const out: RideBody[] = [];
+  if (still(at)) {
+    for (let i = 0; i < 3; i++) {
+      const s = at2(b, b.plan.dir, 0.45 + (i === 2 ? 0.05 : 0), (i - 1) * 0.05);
+      out.push(
+        body(`${b.plan.id}:sand${i}`, 'sand', s.x, s.y, z + (i === 2 ? 0.04 : 0), b.plan.dir, GRAIN(C.sand, 0.05), 0),
+      );
+    }
+    return out;
+  }
   for (let i = 0; i < 6; i++) {
     const t = clamp01((q - i * 0.1) / 0.5);
     if (t <= 0 || t >= 1) continue;
@@ -293,28 +308,67 @@ function mumie(b: BeingShown, z: number, state: State, at: RideAt): RideBody[] {
   return out;
 }
 
-/** Der Skarabäus: rollt von Feld zu Feld (1 s je Feld), die Kugel dreht ihren Streifen; Antwort: ein Hüpfer */
+/**
+ * Wohin der Skarabäus bei seiner Antwort hüpft: quer zur Linie von der Figur zu ihm, auf die Seite, die frei ist (erst
+ * rechts, dann links, von der Figur aus gesehen); ist keine frei, hüpft er nur hoch. Versatz auf der Karte je Feld
+ */
+function aside(b: BeingShown, world: World, state: State): readonly [number, number] {
+  const [vx, vy] = [b.x - state.player.x, b.y - state.player.y];
+  const [fx, fy] = Math.abs(vx) >= Math.abs(vy) ? [Math.sign(vx) || 1, 0] : [0, Math.sign(vy) || 1];
+  const realm = world.realm(Math.round(b.x), Math.round(b.y));
+  for (const [sx, sy] of [
+    [-fy, fx],
+    [fy, -fx],
+  ] as const) {
+    const [x, y] = [Math.round(b.x) + sx, Math.round(b.y) + sy];
+    if (!world.cell(x, y).solid && world.realm(x, y) === realm) return [sx, sy];
+  }
+  return [0, 0];
+}
+
+/** So weit hüpft der Skarabäus bei seiner Antwort zur Seite (Felder) und so hoch (über der Schulter frei zu sehen) */
+export const SCARAB_HOP = { aside: 0.65, up: 0.35 } as const;
+
+/**
+ * Der Hüpfer der Antwort (`p` 0 … 1, sonst undefined): wie weit zur Seite (`out` 0 … 1) und wie hoch (`hop`). Hin
+ * (0 … 0,2), verweilen (gut eine Sekunde), zurück (0,75 … 0,95), hoch nur im Sprung; bei stillem Bild die ganze Antwort
+ * lang an der Seite
+ */
+function hopOf(p: number | undefined, quiet: boolean): { out: number; hop: number } {
+  if (p === undefined) return { out: 0, hop: 0 };
+  if (quiet) return { out: 1, hop: 0 };
+  const out = p < 0.2 ? p / 0.2 : p < 0.75 ? 1 : 1 - clamp01((p - 0.75) / 0.2);
+  const leg = p < 0.2 ? p / 0.2 : clamp01((p - 0.75) / 0.2); // dazwischen am Boden (sin 0)
+  return { out, hop: Math.sin(Math.PI * leg) * SCARAB_HOP.up };
+}
+
+/**
+ * Der Skarabäus: rollt von Feld zu Feld (1 s je Feld, `ROLL_SLIDE`), die Kugel dreht ihren Streifen; Antwort: ein Hüpfer
+ * zur freien Seite, kurz verweilen, zurück (bei stillem Bild steht er dabei neben seinem Feld)
+ */
 function skarabaeus(b: BeingShown, world: World, state: State, at: RideAt): RideBody[] {
-  const q = still(at) ? 1 : clamp01((state.tick - b.at + at.frac) / 10);
+  const q = still(at) ? 1 : clamp01((state.tick - b.at + at.frac) / ROLL_SLIDE);
   const e = q * q * (3 - 2 * q);
   const x = b.from[0] + (b.x - b.from[0]) * e;
   const y = b.from[1] + (b.y - b.from[1]) * e;
   const moved = b.from[0] !== b.x || b.from[1] !== b.y;
   const dir: Dir = moved ? (b.x > b.from[0] ? 'e' : b.x < b.from[0] ? 'w' : b.y > b.from[1] ? 's' : 'n') : b.plan.dir;
   const p = answerOf(b, 'skarabaeus', state, at);
-  const hop = p !== undefined && !still(at) ? Math.sin(Math.PI * clamp01(p / 0.3)) * 0.08 : 0;
-  const turning = (moved && q < 1) || (p !== undefined && p < 0.5);
+  const { out, hop } = hopOf(p, still(at));
+  const side = out > 0 ? aside(b, world, state) : ([0, 0] as const);
+  const e2 = out * out * (3 - 2 * out);
+  const turning = (moved && q < 1) || (p !== undefined && p < 0.95);
   const roll = !still(at) && turning ? Math.floor(at.now / 160) % 2 : 0;
   const z = world.cell(Math.round(x), Math.round(y)).h;
   return [
     body(
       b.plan.id,
-      `skarabaeus:${roll}:${hop > 0.04 ? 1 : 0}`,
-      x,
-      y,
-      z,
+      `skarabaeus:${roll}`,
+      x + side[0] * SCARAB_HOP.aside * e2,
+      y + side[1] * SCARAB_HOP.aside * e2,
+      z + hop,
       dir,
-      skarabaeusParts(roll, hop > 0.04 ? 0.06 : 0),
+      skarabaeusParts(roll),
       0.18,
       true,
     ),
@@ -341,9 +395,10 @@ function krug(b: BeingShown, z: number, state: State, at: RideAt): RideBody[] {
   if (p !== undefined && p < 0.6 && !still(at))
     for (let i = 0; i < 4; i++) {
       const t = clamp01(p / 0.6 - i * 0.12);
-      const s = at2(b, b.plan.dir, 0.02 + i * 0.03, (i - 1.5) * 0.04);
+      const s = at2(b, b.plan.dir, 0.02 + i * 0.03, (i - 1.5) * (0.04 + t * 0.1));
+      // bis über den Kopf der Figur (1,2): über der Schulter zu sehen, auch wenn sie vor dem Krug steht
       out.push(
-        body(`${b.plan.id}:staub${i}`, 'staub', s.x, s.y, z + 0.68 + t * 0.4, b.plan.dir, GRAIN(C.dust, 0.05), 0),
+        body(`${b.plan.id}:staub${i}`, 'staub', s.x, s.y, z + 0.68 + t * 1.0, b.plan.dir, GRAIN(C.dust, 0.07), 0),
       );
     }
   return out;
@@ -355,7 +410,7 @@ function krug(b: BeingShown, z: number, state: State, at: RideAt): RideBody[] {
  */
 export function wesenBodies(state: State, world: World, at: RideAt): RideBody[] {
   if (!world.insides?.has('pyramide') || world.realm(state.player.x, state.player.y) !== 'pyramide') return [];
-  return beingsShown(PYRAMIDE_WESEN, world, state.packs).flatMap((b) => {
+  return beingsShown(PYRAMIDE_WESEN, world, state.packs, state.tick).flatMap((b) => {
     const kind = b.plan.kind as WesenArt;
     const z = world.cell(Math.round(b.x), Math.round(b.y)).h;
     if (kind === 'mumie') return mumie(b, z, state, at);

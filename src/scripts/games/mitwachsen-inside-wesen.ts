@@ -11,6 +11,10 @@
 // - Von selbst klingt nur, was das Paket mit `near` bestellt (Pyramide: Vor einer Mumie rieselt leise Sand), und das
 //   höchstens einmal je Wesen und Besuch; ein Besuch endet, wenn die Figur draußen ist.
 // Der Zustand liegt im Spielstand der Pakete unter der Kennung des Pakets (`packs[pack].wesen`), ersetzt, nie verändert.
+// Er merkt sich Takte (`State.tick`); der Takt steht nicht im Spielstand und beginnt nach jedem Laden bei 0. Was aus
+// einem früheren Laden stammt (ein Takt später als der jetzige), gilt deshalb als vorbei (`freshened`): So rollt kein
+// Skarabäus nach dem Laden eine halbe Stunde lang nicht, Bild und Regeln stehen auf demselben Feld, und der Sand rieselt
+// beim ersten Besuch wieder.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Wesen und Töne drinnen (#234 P9)“)
 
 import type { Point, RegionId } from '../../data/games/mitwachsen';
@@ -79,20 +83,57 @@ export type BeingEvent = Extract<PackEvent, { type: 'innenwesen' }>;
  */
 export const CALM = { still: 2, far: 7, behind: 4 } as const;
 
+/**
+ * So viele Takte gleitet ein rollendes Wesen im Bild von seinem alten Feld auf das neue (1 s); so lange hält es in den
+ * Regeln beide Felder (`cellsHeld`), damit die Figur nie durch ein sichtbares Wesen läuft
+ */
+export const ROLL_SLIDE = 10;
+
 const EMPTY: BeingsState = { roll: {}, said: {}, quiet: [], near: {} };
 
-/** Der Zustand der Wesen eines Pakets aus dem Spielstand (fehlt oder kaputt: leer) */
-export function beingsOf(packs: Readonly<Record<string, unknown>>, pack: string): BeingsState {
+/**
+ * Der Zustand der Wesen eines Pakets aus dem Spielstand (fehlt oder kaputt: leer). Mit `tick` (dem Takt jetzt) ohne
+ * das, was aus einem früheren Laden stammt (`freshened`)
+ */
+export function beingsOf(packs: Readonly<Record<string, unknown>>, pack: string, tick?: number): BeingsState {
   const own = packs[pack];
   const w = own && typeof own === 'object' ? (own as { wesen?: unknown }).wesen : undefined;
   if (!w || typeof w !== 'object') return EMPTY;
   const v = w as Partial<BeingsState>;
-  return {
+  const st = {
     roll: v.roll && typeof v.roll === 'object' ? v.roll : {},
     said: v.said && typeof v.said === 'object' ? v.said : {},
     quiet: Array.isArray(v.quiet) ? v.quiet : [],
     near: v.near && typeof v.near === 'object' ? v.near : {},
   };
+  return tick === undefined ? st : freshened(st, tick);
+}
+
+/**
+ * Der Zustand ohne Takte aus einem früheren Laden (`State.tick` beginnt nach dem Laden bei 0, der Zustand der Wesen
+ * liegt im Spielstand): Ein Takt später als `tick` (oder keine Zahl) gilt als vorbei. Ein rollendes Wesen bleibt auf
+ * seinem Feld, ohne zu gleiten, und wartet von Takt 0 an seine Zeit; eine Antwort ist vorbei; der Besuch auch (der Sand
+ * rieselt wieder). Nichts veraltet: derselbe Zustand (gleiches Objekt)
+ */
+export function freshened(st: BeingsState, tick: number): BeingsState {
+  const stale = (t: unknown) => typeof t !== 'number' || !(t <= tick);
+  let changed = false;
+  const roll: Record<string, Roll> = {};
+  for (const [id, r] of Object.entries(st.roll)) {
+    if (stale(r.at)) changed = true;
+    roll[id] = stale(r.at) ? { ...r, p: r.i, at: 0 } : r;
+  }
+  const kept = (m: Readonly<Record<string, number>>) => {
+    const out: Record<string, number> = {};
+    for (const [id, t] of Object.entries(m)) {
+      if (stale(t)) changed = true;
+      else out[id] = t;
+    }
+    return out;
+  };
+  const said = kept(st.said);
+  const near = kept(st.near);
+  return changed ? { roll, said, quiet: st.quiet, near } : st;
 }
 
 /** Den Zustand der Wesen ersetzen (der übrige Spielstand des Pakets bleibt) */
@@ -106,6 +147,17 @@ export function cellsNow(b: BeingPlan, st: BeingsState): readonly Point[] {
   if (!b.lane?.length) return b.cells;
   const i = st.roll[b.id]?.i ?? 0;
   return [b.lane[Math.max(0, Math.min(b.lane.length - 1, i))]!];
+}
+
+/**
+ * Die Felder, die ein Wesen in den Regeln hält: wo es steht, und während es noch dorthin gleitet (`ROLL_SLIDE` Takte
+ * nach dem Rollen) auch sein altes Feld auf der Bahn, auf dem es im Bild noch zu sehen ist
+ */
+export function cellsHeld(b: BeingPlan, st: BeingsState, tick: number): readonly Point[] {
+  const now = cellsNow(b, st);
+  const r = st.roll[b.id];
+  const was = r && r.p !== r.i && tick - r.at < ROLL_SLIDE ? b.lane?.[r.p] : undefined;
+  return was ? [...now, was] : now;
 }
 
 const dist = (a: Point, p: Point) => Math.hypot(a[0] - p[0], a[1] - p[1]);
@@ -135,9 +187,9 @@ const spreadOf = (id: string, n: number) => {
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 };
 
-/** Das Wesen, das gerade auf (x, y) steht */
-const beingAt = (all: readonly BeingPlan[], st: BeingsState, x: number, y: number) =>
-  all.find((b) => cellsNow(b, st).some(([a, c]) => a === x && c === y));
+/** Das Wesen, das gerade auf (x, y) steht (oder im Bild noch von dort weggleitet) */
+const beingAt = (all: readonly BeingPlan[], st: BeingsState, tick: number, x: number, y: number) =>
+  all.find((b) => cellsHeld(b, st, tick).some(([a, c]) => a === x && c === y));
 
 /** Ist die Figur in der Gegend des Innenraums? */
 const inside = (b: Beings, s: State, world: World) => world.realm(s.player.x, s.player.y) === b.realm;
@@ -150,8 +202,8 @@ export function beingsMeet(b: Beings, s: State, world: World, cmd: MoveCmd, even
   if (s.ride || cmd.tap || !inside(b, s, world)) return false;
   const [dx, dy] = DIRS[cmd.dir];
   const [tx, ty] = [s.player.x + dx, s.player.y + dy];
-  const st = beingsOf(s.packs, b.pack);
-  const hit = beingAt(b.of(world), st, tx, ty);
+  const st = beingsOf(s.packs, b.pack, s.tick);
+  const hit = beingAt(b.of(world), st, s.tick, tx, ty);
   if (!hit) return false;
   s.player.dir = cmd.dir;
   if (st.quiet.includes(hit.id)) return true; // drückt noch dagegen: still
@@ -206,7 +258,7 @@ function rolled(
   const from = lane[r.i]!;
   const now = { ...st, roll };
   const taken = (p: Point) =>
-    all.some((o) => o.id !== being.id && cellsNow(o, now).some(([x, y]) => x === p[0] && y === p[1]));
+    all.some((o) => o.id !== being.id && cellsHeld(o, now, s.tick).some(([x, y]) => x === p[0] && y === p[1]));
   for (const d of [r.d, r.d === 1 ? -1 : 1] as const) {
     const to = lane[r.i + d];
     if (to && !taken(to) && mayRoll(from, to, s.player)) return { i: r.i + d, p: r.i, d, at: s.tick };
@@ -221,9 +273,11 @@ function rolled(
  * zurück, sonst warten sie
  */
 export function beingsTick(b: Beings, s: State, world: World, events: GameEvent[]) {
-  const st = beingsOf(s.packs, b.pack);
+  const raw = beingsOf(s.packs, b.pack);
+  const st = freshened(raw, s.tick);
   if (!inside(b, s, world)) {
-    if (st.quiet.length || Object.keys(st.near).length) written(s, b.pack, { ...st, quiet: [], near: {} });
+    if (st !== raw || st.quiet.length || Object.keys(st.near).length)
+      written(s, b.pack, { ...st, quiet: [], near: {} });
     return;
   }
   if (s.sleeping) return;
@@ -253,6 +307,7 @@ export function beingsTick(b: Beings, s: State, world: World, events: GameEvent[
     if (next) roll[being.id] = next;
   }
   const changed =
+    st !== raw ||
     quiet.length !== st.quiet.length ||
     Object.keys(near).length !== Object.keys(st.near).length ||
     Object.keys(roll).some((id) => roll[id] !== st.roll[id]);
@@ -288,9 +343,14 @@ export type BeingShown = {
   readonly near?: number;
 };
 
-/** Die Wesen fürs Bild, aus Plan und Spielstand */
-export function beingsShown(b: Beings, world: World, packs: Readonly<Record<string, unknown>>): BeingShown[] {
-  const st = beingsOf(packs, b.pack);
+/** Die Wesen fürs Bild, aus Plan und Spielstand zum Takt `tick` (wie in den Regeln, `freshened`) */
+export function beingsShown(
+  b: Beings,
+  world: World,
+  packs: Readonly<Record<string, unknown>>,
+  tick: number,
+): BeingShown[] {
+  const st = beingsOf(packs, b.pack, tick);
   return b.of(world).map((plan) => {
     const cells = cellsNow(plan, st);
     const x = cells.reduce((a, c) => a + c[0], 0) / cells.length;
