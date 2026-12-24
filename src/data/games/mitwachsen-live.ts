@@ -87,8 +87,11 @@ export type InsideId = (typeof INSIDE_IDS)[number];
  */
 export const PYRAMIDE_LIVE: boolean = false;
 const INSIDE: Readonly<Record<InsideId, boolean>> = { pyramide: PYRAMIDE_LIVE };
-const triedInside = new Set<InsideId>(); // nur Tests: Innenraum für diesen Lauf an
-/** Ist der Innenraum `id` freigeschaltet (`PYRAMIDE_LIVE`; in Tests auch `tryInside`)? */
+const triedInside = new Set<InsideId>(); // Blick hinein und Tests: Innenraum für diese Seite an
+/** Ist der Innenraum `id` freigeschaltet (`PYRAMIDE_LIVE`; im Blick hinein und in Tests auch `tryInside`)? */
 export const insideOn = (id: InsideId): boolean => INSIDE[id] || triedInside.has(id);
-/** Nur Tests: Innenraum `id` an- oder ausschalten, nur im Arbeitsspeicher (kein Entwickler-Schalter: P3b) */
+/**
+ * Innenraum `id` an- oder ausschalten, nur im Arbeitsspeicher: Tests und der Entwickler-Schalter
+ * `?entwickler=sand&innen=1` (`insidesIn` in mitwachsen-dev.ts, #234 P3b); gespeichert wird nichts
+ */
 export const tryInside = (id: InsideId, on = true) => void (on ? triedInside.add(id) : triedInside.delete(id));

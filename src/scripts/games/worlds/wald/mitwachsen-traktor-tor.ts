@@ -17,7 +17,14 @@
 // `paced`, `sharpAt`), Tempo `pace` 0,8 wie Schlitten und Zug, ohne feste Dauer.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wald-Welt“, Öffnung)
 
-import { REGIONS, keyInPlay, type GateId, type Point, type RegionId } from '../../../../data/games/mitwachsen';
+import {
+  gateOfRegion,
+  keyInPlay,
+  realmsOfBed,
+  type GateId,
+  type Point,
+  type RegionId,
+} from '../../../../data/games/mitwachsen';
 import { PLATE_ROW } from '../../mitwachsen-plate';
 import { FOOT_BACK, SEAT, SEAT_REACH, bedsBefore, footSeat as footSeatOn, seatBeside } from '../../mitwachsen-bedside';
 import { FLOWN, footOf, wheelsOut } from '../../mitwachsen-foot';
@@ -116,8 +123,8 @@ export function torRoad(world: World, bett: RegionId): Road {
   if (!all) roadsOf.set(world, (all = new Map<RegionId, Road>()));
   let road = all.get(bett);
   if (road) return road;
-  const gate = REGIONS.find((r) => r.id === bett)?.behind;
-  const realms = new Set<RegionId>(['lichtung', 'wald', ...(gate && bett !== FLOWN ? [bett] : [])]);
+  const gate = gateOfRegion(bett); // aus der Pyramide (#234 P3) durch die Wüste
+  const realms = new Set<RegionId>(['lichtung', 'wald', ...(gate && bett !== FLOWN ? realmsOfBed(bett) : [])]);
   const open: GateId[] = [GATE, ...(gate && bett !== FLOWN ? [gate] : [])];
   const memo = new Map<string, boolean>();
   const drive = (x: number, y: number): boolean => {

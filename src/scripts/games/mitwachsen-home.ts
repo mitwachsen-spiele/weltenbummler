@@ -5,6 +5,7 @@
 import {
   REGIONS,
   REGION_IDS,
+  gateOfRegion,
   type GateId,
   type Point,
   type Rect,
@@ -138,7 +139,8 @@ export function startRealm(
   const lichtung = regions[0].id;
   if (!position || !position.every(Number.isInteger)) return lichtung;
   const realm = world.realm(position[0], position[1]);
-  const behind = regions.find((r) => r.id === realm)?.behind;
+  // eine Gegend in einer Gegend (#234 P3) liegt hinter dem Tor ihrer äußeren: Ist es zu, ist es die Lichtung
+  const behind = gateOfRegion(realm, regions);
   return behind && !open.includes(behind) ? lichtung : realm;
 }
 

@@ -4,6 +4,7 @@
 // Spezifikation: docs/specs/mitwachsen.md
 
 import { cycle, hash } from '../../lib/games/rng';
+import { gateOfRegion, regionBehind, type GateId, type RegionId } from '../../data/games/mitwachsen';
 import { liveOn } from '../../data/games/mitwachsen-live';
 import type { WeatherLook } from './mitwachsen-weather';
 import type { Climate } from './mitwachsen-world';
@@ -22,6 +23,17 @@ export type SkyScene = {
   aurora: number; // 0 … 1: nachts im Schneebett leuchtet das Polarlicht
   explored: (x: number, y: number) => boolean;
 };
+
+/**
+ * Wessen Wetter und Bild der Weltgrenze die Figur in der Gegend `realm` sieht (2D, `skyOf` in mitwachsen-render.ts):
+ * das der Welt, zu der die Gegend gehört (`gateOfRegion`; in der Pyramide die Wüste wie `climate`, #234 P3), auf der
+ * Lichtung das der Eis-Welt, wenn `eis` (Eistor offen oder der verlaufene Pinguin da); sonst keins. Dazu die Gegend,
+ * zu der es gehört
+ */
+export function skyOfRealm(realm: RegionId, eis: boolean): [RegionId, GateId | undefined] {
+  const gate = gateOfRegion(realm) ?? (eis ? 'eis' : undefined);
+  return [gate ? (regionBehind(gate)?.id ?? realm) : realm, gate];
+}
 
 export const wrap = (v: number, m: number) => ((v % m) + m) % m;
 

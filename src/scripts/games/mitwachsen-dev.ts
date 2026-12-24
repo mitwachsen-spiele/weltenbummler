@@ -61,7 +61,8 @@
 
 import { REGIONS, animalId, type GateId, type RegionId } from '../../data/games/mitwachsen';
 import { FIRST_MOLE } from '../../data/games/mitwachsen-hoehle';
-import { LIVE_IDS, type LiveId } from '../../data/games/mitwachsen-live';
+import { LIVE_IDS, type InsideId, type LiveId } from '../../data/games/mitwachsen-live';
+import { STAGE_PLACES } from '../../data/games/mitwachsen-stage';
 import type { PackId } from './mitwachsen-pack-types';
 import type { Store } from './mitwachsen-save';
 import type { Progress } from './mitwachsen-state';
@@ -208,6 +209,19 @@ export const GANG = 'pyramide';
 export const gangIn = (search: string): boolean =>
   (new URLSearchParams(search).get(DEV_PARAM) ?? '').split(',').includes(GANG);
 
+/**
+ * Innenraum einer Welt ansehen (`&innen=1`, #234 P3b): mit `?entwickler=sand` die Pyramide von innen. Schaltet ihren
+ * Schalter für diese Seite an (`tryInside`, wie `PYRAMIDE_LIVE`), holt ihr Paket samt dem der Welt, und die Figur wacht
+ * in der Bettkammer auf. Welcher Innenraum zu welcher Welt gehört, steht in `STAGE_PLACES` (mitwachsen-stage.ts). Die
+ * Spielstufe bleibt, wie sie ist, die Tür schläft weiter: Er zeigt nur den Bau. `?entwickler=pyramide` bleibt der Test-Gang
+ */
+export const DEV_INSIDE = 'innen';
+export const insidesIn = (search: string): InsideId[] => {
+  const q = new URLSearchParams(search);
+  const named = (q.get(DEV_PARAM) ?? '').split(',');
+  return q.get(DEV_INSIDE) === '1' ? STAGE_PLACES.filter((p) => named.includes(p.world)).map((p) => p.id) : [];
+};
+
 /** Ausbau, den der Schalter der Bahn vorspielt: 0 oder 1 aus `&bau=`, sonst 2 */
 const builtIn = (search: string): 0 | 1 | 2 => {
   const b = new URLSearchParams(search).get(DEV_BUILT);
@@ -222,8 +236,10 @@ const builtIn = (search: string): 0 | 1 | 2 => {
  * Lichtung (mit `&fest=1` bei Ausbau 2 ohne `&vorladen=1` das Höhlenbett; null: kein Schalter). Kein Schalter oder nichts Bekanntes: keine Pakete
  */
 export function glimpse(search: string, ids: readonly PackId[]): Glimpse {
-  const named = (new URLSearchParams(search).get(DEV_PARAM) ?? '').split(',');
+  // `pyramide` heißt der Test-Gang (`GANG`), nicht das Paket der Pyramide von innen: das kommt mit `&innen=1` (`insidesIn`)
+  const named = (new URLSearchParams(search).get(DEV_PARAM) ?? '').split(',').filter((id) => id !== GANG);
   const own = ids.filter((id) => named.includes(id)).sort((a, b) => named.indexOf(a) - named.indexOf(b));
+  const inside = insidesIn(search).filter((id) => ids.includes(id)); // Innenräume mit Paket, in ihrer Bettkammer wach
   const ice = builtIn(search) === 0 || new URLSearchParams(search).get(DEV_ICE) === '1';
   const tok: PackId[] = own.includes('bahn') && ice ? ['eis'] : [];
   // mit `&vorladen=1` kommt die Grotte erst am Halt (außer, sie ist selbst genannt)
@@ -233,7 +249,7 @@ export function glimpse(search: string, ids: readonly PackId[]): Glimpse {
   const salamander = salamanderIn(own, new URLSearchParams(search));
   const specht = spechtIn(own, new URLSearchParams(search));
   const erd = erdIn(own, new URLSearchParams(search));
-  const packs = [...new Set([...own, ...brought, ...tok, ...heraldPacks(own, search)])].filter((id) =>
+  const packs = [...new Set([...own, ...brought, ...tok, ...heraldPacks(own, search), ...inside])].filter((id) =>
     ids.includes(id),
   );
   // Laternenfahrt vorspielen nur, wo `devProgress` es tut (Ausbau 2, Tor offen, also nicht mit `&vorladen=1`)
@@ -242,7 +258,14 @@ export function glimpse(search: string, ids: readonly PackId[]): Glimpse {
   const feast = feasting && q.get(DEV_PRELOAD) !== '1' ? 'hoehle' : null;
   const beds = own.map((id) => (id in BED ? (BED[id] ?? null) : (id as RegionId)));
   const home =
-    erd ?? specht ?? salamander ?? dragon ?? beds.find((r) => r !== null) ?? feast ?? (own.length ? 'lichtung' : null);
+    inside[0] ??
+    erd ??
+    specht ??
+    salamander ??
+    dragon ??
+    beds.find((r) => r !== null) ??
+    feast ??
+    (own.length ? 'lichtung' : null);
   return { packs, home };
 }
 

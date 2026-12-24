@@ -84,7 +84,17 @@ describe('Schalter SAND_LIVE (Aufgabe 0)', () => {
   });
 
   it('die Gegend `sand` steht vor der Grotte, hat ohne Schalter keinen Platz, mit dem Blick hinein `SAND_ROOM`', () => {
-    expect(REGIONS.map((r) => r.id)).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'hoehle']);
+    // seit #234 P3 steht hinter ihr die Pyramide von innen, eine Gegend in ihr ohne Tor und ohne Platz
+    expect(REGIONS.map((r) => r.id)).toEqual([
+      'lichtung',
+      'eis',
+      'wolken',
+      'lava',
+      'wald',
+      'sand',
+      'pyramide',
+      'hoehle',
+    ]);
     const sand = REGIONS.find((r) => r.id === 'sand') as Region;
     expect(sand).toMatchObject({ behind: 'sand', live: 'sand', aside: 6, asideFrom: 4, yields: true, herd: 4 });
     // seit Aufgabe 4 mit ihren acht Arten; ohne Schalter hat sie keinen Platz, also wohnt dort keins (Abdrücke unten)

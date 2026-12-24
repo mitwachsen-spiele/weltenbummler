@@ -77,7 +77,28 @@ export type Kessel = {
   more?: readonly [StoryId, Point][];
   /** ihr Portal (die Wolkenwelt hat bis Lieferung 4 noch keins) */
   portal?: [PortalId, Portal];
+  /**
+   * Ihre freie Stelle für eine Gegend in ihr (`Region.within`, #234 P3: die Wüste für die Pyramide von innen); ohne sie
+   * baut die Welt dort nichts
+   */
+  inside?: InsideSlot;
 };
+
+/**
+ * Freie Stelle einer Welt für eine Gegend in ihr (#234 P3, „Gegend in einer Gegend“, Bau-Notiz in
+ * docs/games/pyramide-innen.md): ein Rechteck `area` in den Lagen [quer, nach Norden] der äußeren Welt (Grenzen
+ * eingeschlossen), `at` bildet diese Lagen auf Felder der Karte ab (wie der Grundriss der äußeren Welt), `door` ist das
+ * Feld der Tür in der äußeren Welt, durch die es später hinein und hinaus geht (P5). Neutral: In den Typen kommt kein
+ * bestimmter Ort vor, so nutzt sie auch der Unterwasser-Teil der Wasserwelt (#235)
+ */
+export type InsideSlot = {
+  at: (u: number, v: number) => Point;
+  area: { x0: number; y0: number; x1: number; y1: number };
+  door: Point;
+};
+
+/** Was eine Gegend in einer Gegend baut (`WorldPack.inside`): Bett, Felder, Wohnplätze und Wohnorte, ohne Klangstein und Portal */
+export type InsideBuilt = Pick<Kessel, 'bed' | 'realm' | 'spots' | 'spawns'>;
 
 /**
  * Ereignis aus den Regeln einer Welt (Eis-Welt: ein Schneehaufen wächst um eine Kugel, Stufe 1 bis 3; ein Eiszapfen
@@ -421,6 +442,11 @@ export type WorldPack<
     map: Map<string, Cell>,
   ): Kessel;
   place?(seed: number, gang: Gang, beyond: Beyond): KesselPlace;
+  /**
+   * Nur für das Paket einer Gegend in einer Gegend (`Region.within`, #234 P3): baut sie in die freie Stelle der äußeren
+   * Welt (`slot`, `Kessel.inside`), nur wenn ihr Schalter an ist (`Region.inside`); ändert kein Feld außerhalb davon
+   */
+  inside?(seed: number, slot: InsideSlot, map: Map<string, Cell>): InsideBuilt;
   lay?(laid: Laid): readonly [StoryId, Point][] | void;
   /**
    * Nur für ein Paket mit eigener Welt: bringt seine Welt in Ordnung, nachdem alle Pakete gelegt haben (`lay`). Höhlenwelt:

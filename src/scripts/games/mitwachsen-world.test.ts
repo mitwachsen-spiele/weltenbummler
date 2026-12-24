@@ -322,6 +322,7 @@ describe('Zuhause je Gegend', () => {
           lava: ['basaltcrib', 'stonebowl', 'pillarroof'],
           wald: ['trough', 'watertrough', 'baumfuss'],
           sand: ['trough', 'watertrough', 'bed'], // Zuhause der Wüste erst mit Aufgabe 3 von #217 (kein Paket in `PACKS`)
+          pyramide: ['trough', 'watertrough', 'bed'], // Bettkammer der Pyramide (#234 P3, kein Paket in `PACKS`)
         }[r.id];
         const many = r.id === 'lichtung' ? 1000 : 500;
         expect(w.cell(...home.food).deco).toBe(food);

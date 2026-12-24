@@ -119,6 +119,19 @@ export const HOMES: Record<RegionId, HomePlan> = {
     shelter: { x0: -3, y0: -3, x1: 3, y1: -1 }, // im Zelt gleich hinter dem Bett
     shelterStem: [0, -4], // Zeltstange hinten in der Mitte (Aufgabe 3: das Zelt ist ringsum offen, keine Rückwand)
   },
+  pyramide: {
+    // Bettkammer der Pyramide von innen (#234 P3, Himmelbett mit P10): gleich neben der Tür der Eingangshalle. Keine
+    // Tiere wohnen drinnen (sie warten an der Tür, P5): Wiese, Trog und Unterstand sind nur die Kammer selbst, das Paket
+    // (worlds/pyramide/) legt dort weder Futter noch Wasser
+    wake: WAKE,
+    clear: 1,
+    portalRing: 0, // kein Portal drinnen: Hinein und hinaus geht es durch die Tür (P5)
+    meadow: 2, // der Boden der Kammer ums Bett
+    food: [-2, 1],
+    water: [2, 1],
+    shelter: { x0: -1, y0: -1, x1: 1, y1: -1 }, // der Baldachin über dem Bett (P10)
+    shelterStem: [0, -2], // Rückwand der Kammer hinter dem Kopfende
+  },
   hoehle: {
     wake: WAKE,
     clear: 2,

@@ -5,7 +5,7 @@
 // darum liegt es hier und wird wie die Bucht (mitwachsen-bay.ts) nur von Paketen importiert, nie vom Kern.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Die Wolkenwelt“, Glitzi fliegt, und „Die Lava-Welt“, Pünktchen)
 
-import { REGIONS, type Point, type RegionId } from '../../data/games/mitwachsen';
+import { gateOfRegion, type Point, type RegionId } from '../../data/games/mitwachsen';
 import { BESIDE, plateRow } from './mitwachsen-bay';
 import { standHeight, type GatePlace, type World } from './mitwachsen-world';
 
@@ -32,7 +32,7 @@ export const OUT = 3;
  * `OUT` Reihen vor die Platte. Auf der Lichtung leer. Ohne das Tor dieser Gegend in der Welt: null
  */
 export function wayOut(world: World, bett: RegionId): Point[] | null {
-  const gate = REGIONS.find((r) => r.id === bett)?.behind;
+  const gate = gateOfRegion(bett); // aus der Pyramide (#234 P3) wie aus der Wüste
   if (!gate) return [];
   const g = world.gates.get(gate);
   if (!g) return null;

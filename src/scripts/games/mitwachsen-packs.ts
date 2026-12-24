@@ -74,6 +74,9 @@ const LOADERS: Partial<Record<PackId, () => Promise<LoadedPack>>> = {
   lava: () => import('./worlds/lava').then((m) => m.pack), // hinter `LAVA_LIVE` (#96); schon vor dem Tor, wenn Pünktchen kommen kann (`lavaWanted`)
   wald: () => import('./worlds/wald').then((m) => m.pack), // `WALD_LIVE` (#147, seit Aufgabe 12 an); schon vor dem Tor, wenn der alte Specht kommen kann (`waldWanted`, Aufgabe 9)
   sand: () => import('./worlds/sand').then((m) => m.pack), // hinter `SAND_LIVE` (#217, aus bis Aufgabe 14); schon vor dem Tor, wenn die Erdmännchen kommen können (`sandWanted`, Aufgabe 10)
+  // die Pyramide von innen (#234 P3b), eine Gegend in der Wüste ohne eigenes Tor: Kein Bedarf holt sie (`wantOne`), nur
+  // der Entwickler-Schalter `?entwickler=sand&innen=1`; die Tür (P5) bringt später ihren Auslöser
+  pyramide: () => import('./worlds/pyramide').then((m) => m.pack),
 };
 /** Pakete, die immer mit einem anderen kommen: die Grubenbahn mit der Grotte (dort liegt ihre Schleife) */
 export const ALONG: Partial<Record<PackId, PackId>> = { grube: 'hoehle' };
@@ -176,6 +179,8 @@ export class Packs {
 
   private wantOne(id: PackId, need: Need, gates: ReadonlyMap<GateId, GateAt>, now: number) {
     const as = ALONG[id] ?? id; // gewollt wie das Paket, mit dem es kommt
+    // bewusst nur das eigene Tor (`behind`), nicht `gateOfRegion`: Eine Gegend in einer Gegend (die Pyramide, #234 P3)
+    // hat kein Tor, ihr Paket soll nicht schon mit der Nähe zum Tor ihrer äußeren Welt kommen (bis P5 nur per Schalter)
     const gate = REGIONS.find((r) => r.id === as)?.behind;
     const own = as === 'bahn' ? bahnWanted(need) : as === 'fahrt' && fahrtWanted(need);
     const wanted =

@@ -39,7 +39,7 @@ import {
   BOOK_PARTS,
   warmFigure,
   SLEEPY_EYES,
-  regionBehind,
+  gateOfRegion,
   type GateId,
   type Look,
   type RegionId,
@@ -88,7 +88,7 @@ import { BED_SNOW, flatColors } from './mitwachsen-ground-2d';
 import { bigGate } from './mitwachsen-gate-look';
 import type { Guest } from './mitwachsen-guest-look';
 import { guideGate, type Hint } from './mitwachsen-guide';
-import { moodLife } from './mitwachsen-sky';
+import { moodLife, skyOfRealm } from './mitwachsen-sky';
 import { CLOUD_BED } from '../../data/games/mitwachsen-wolken';
 import { turnHead } from './mitwachsen-air';
 import { Album } from './mitwachsen-album';
@@ -296,7 +296,7 @@ export class Renderer {
     const marks = byRow(this.all((v) => v.marks?.(state, world) ?? [])); // Schneespur des Fahrzeugs
 
     this.later = [];
-    const own = REGIONS.find((r) => r.id === sc.realm)?.behind; // Laub durchscheinend nur, wo das Paket es will
+    const own = gateOfRegion(sc.realm); // Laub durchscheinend nur, wo das Paket es will
     const v = own ? this.views.get(own) : undefined; // Höhencheck (#168 C1): wer oben steht, zählt nicht (`deck`)
     this.seen = v?.crowns ? seenOf(state, sc, byId, v.deck?.(world)) : [];
     this.hidden.clear();
@@ -573,15 +573,13 @@ export class Renderer {
    */
   private skyOf(world: World, state: State): [RegionId, NonNullable<View2D['sky']> | null] {
     const realm = world.realm(state.player.x, state.player.y);
-    const own = REGIONS.find((r) => r.id === realm)?.behind;
-    const eis = state.openGates.includes('eis') || guideGate(state);
-    const gate = own ?? (eis ? 'eis' : undefined);
-    return [gate ? (regionBehind(gate)?.id ?? realm) : realm, (gate && this.views.get(gate)?.sky) || null];
+    const [region, gate] = skyOfRealm(realm, state.openGates.includes('eis') || !!guideGate(state));
+    return [region, (gate && this.views.get(gate)?.sky) || null];
   }
 
   private sky(sc: Scene) {
     const { ctx } = this;
-    const own = REGIONS.find((r) => r.id === sc.realm)?.behind; // Himmel einer Welt (Grotte: lila Höhlenhimmel)
+    const own = gateOfRegion(sc.realm); // Himmel einer Welt (Grotte: lila Höhlenhimmel)
     ((own && this.views.get(own)?.heaven) || ['#79c7ea', '#8dd0ee', '#a6dbf2']).forEach((c, i) => {
       ctx.fillStyle = c;
       ctx.fillRect(0, (sc.height * i) / 3, sc.width, sc.height / 3 + 1);
@@ -1078,7 +1076,7 @@ export class Renderer {
    */
   private eveningGlow(sc: Scene) {
     const { ctx } = this;
-    const own = REGIONS.find((r) => r.id === sc.realm)?.behind;
+    const own = gateOfRegion(sc.realm);
     const [r, g, b] = (own && this.views.get(own)?.dusk) || GAME_COLORS.evening;
     const glow = ctx.createLinearGradient(0, 0, 0, sc.height);
     glow.addColorStop(0, `rgba(${r},${g},${b},${(0.46 * sc.evening).toFixed(3)})`);

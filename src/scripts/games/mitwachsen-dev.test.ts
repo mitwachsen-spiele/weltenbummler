@@ -16,6 +16,7 @@ import {
   devProgress,
   gangIn,
   glimpse,
+  insidesIn,
   livesIn,
   sandbox,
 } from './mitwachsen-dev';
@@ -313,7 +314,7 @@ describe('Entwickler-Schalter', () => {
   });
 
   it('Höhlenpaket und Bahn gibt es (Lader); das Höhlentor hat seinen Schlüssel Tok, mit und ohne Schalter', () => {
-    expect(PACK_IDS).toEqual(['eis', 'hoehle', 'bahn', 'fahrt', 'grube', 'wolken', 'lava', 'wald', 'sand']);
+    expect(PACK_IDS).toEqual(['eis', 'hoehle', 'bahn', 'fahrt', 'grube', 'wolken', 'lava', 'wald', 'sand', 'pyramide']);
     expect(GATES.find((g) => g.id === 'hoehle')?.opens).toEqual({ key: 'tok', after: 'eis' });
     expect(keyOf('hoehle')).toBe('tok');
     expect(keyOf('eis')).toBe('pinguin');
@@ -483,5 +484,24 @@ describe('Test-Gang der Pyramide (#234 P0)', () => {
     expect(gangIn('?pyramide=1')).toBe(false);
     expect(glimpse('?entwickler=pyramide', PACK_IDS)).toEqual({ packs: [], home: null });
     expect(livesIn('?entwickler=pyramide')).toEqual([]);
+  });
+});
+
+describe('Innenraum ansehen (#234 P3b, `&innen=1`)', () => {
+  it('`?entwickler=sand&innen=1` holt Wüste und Pyramide, die Figur wacht in der Bettkammer auf', () => {
+    expect(insidesIn('?entwickler=sand&innen=1')).toEqual(['pyramide']);
+    expect(glimpse('?entwickler=sand&innen=1', PACK_IDS)).toEqual({ packs: ['sand', 'pyramide'], home: 'pyramide' });
+    expect(livesIn('?entwickler=sand&innen=1')).toEqual(['sand']);
+  });
+
+  it('ohne `&innen=1`, ohne die Wüste oder ohne Schalter nichts davon; `?entwickler=pyramide` bleibt der Test-Gang', () => {
+    expect(insidesIn('?entwickler=sand')).toEqual([]);
+    expect(insidesIn('?entwickler=wald&innen=1')).toEqual([]);
+    expect(insidesIn('?innen=1')).toEqual([]);
+    expect(insidesIn('?entwickler=pyramide&innen=1')).toEqual([]);
+    expect(glimpse('?entwickler=sand', PACK_IDS)).toEqual({ packs: ['sand'], home: 'sand' });
+    expect(glimpse('?entwickler=pyramide', PACK_IDS)).toEqual({ packs: [], home: null }); // kein Paket, nur der Gang
+    expect(glimpse('?entwickler=sand,pyramide', PACK_IDS)).toEqual({ packs: ['sand'], home: 'sand' });
+    expect(PACK_IDS).toContain('pyramide'); // das Paket gibt es, nur der Name im Schalter gehört dem Gang
   });
 });

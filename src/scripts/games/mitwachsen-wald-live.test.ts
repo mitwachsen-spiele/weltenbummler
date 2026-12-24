@@ -70,7 +70,16 @@ describe('Schalter WALD_LIVE (Freischaltung, Aufgabe 12)', () => {
     expect(GATES.find((g) => g.id === 'wald')?.opens).toEqual({ key: 'specht', after: 'lava' });
     expect(wald.live).toBe('wald');
     expect(roomOf(wald)).toEqual({ rx: 38, ry: 39, gap: 2 });
-    expect(REGIONS.map((r) => r.id)).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'hoehle']); // seit #217 Aufgabe 0 mit der Wüste
+    expect(REGIONS.map((r) => r.id)).toEqual([
+      'lichtung',
+      'eis',
+      'wolken',
+      'lava',
+      'wald',
+      'sand',
+      'pyramide',
+      'hoehle',
+    ]); // seit #217 Aufgabe 0 mit der Wüste, seit #234 P3 mit der Pyramide von innen
   });
 });
 
