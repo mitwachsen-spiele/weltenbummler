@@ -229,12 +229,17 @@ export const RULES: Rule[] = [
     pages: /^index\.html$/,
     // Die Pyramide von innen (#234, eine Gegend in der Wüste): P3b baut die Gegend in der freien Stelle der Wüste, seit P4
     // mit allen drei Etagen-Karten (das Neutrale aus mitwachsen-inside.ts liegt mit im Paket, ohne die Prüfungen der Pläne), seit P5 die Regeln drinnen, nur mit `PYRAMIDE_LIVE`
-    // oder `?entwickler=sand&innen=1`; kein Bedarf holt es. Der 3D-Teil `welt-pyramide-3d` kommt mit der eigenen Ansicht (P6)
-    parts: [{ chunks: /\/welt-pyramide\.[\w-]+\.js$/ }],
-    // Gemessen 8,9 KB (9 114 Bytes, 24.12.2026, #234 P5: dazu die Regeln drinnen aus mitwachsen-inside-rules.ts, Tür
-    // hinein und hinaus, Treppen, Raus), über der Grenze 6,4 KB, darum gemessen + 10 % (Plan: mit allen Etagen, Wesen
-    // und Ansicht zusammen 60 bis 100 KB)
-    budget: 9.8 * 1024,
+    // oder `?entwickler=sand&innen=1`; kein Bedarf holt es
+    parts: [
+      { chunks: /\/welt-pyramide\.[\w-]+\.js$/ },
+      // 3D-Teil (P6): die eigene Ansicht drinnen über die Schulter (neutral aus mitwachsen-inside-3d.ts, dazu Kamera und
+      // Aussehen, die er mit dem Test-Gang in einer gemeinsamen Datei teilt); kommt erst nach der 3D-Ansicht und dem Paket
+      { chunks: /\/welt-pyramide-3d\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d|welt-pyramide)\.[\w-]+\.js$/ },
+    ],
+    // Gemessen 26,6 KB (27 271 Bytes, 24.12.2026, #234 P6 nach dem Review: Wände zwischen Kamera und Figur ausblenden,
+    // flachere Kamera), über der Grenze 24,1 KB, darum gemessen + 10 % (Plan: mit allen Etagen, Wesen und Ansicht
+    // zusammen 60 bis 100 KB)
+    budget: 29.3 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
@@ -307,8 +312,10 @@ export const RULES: Rule[] = [
     // das Kind. Plan, Gehen und Drehen, Kamera, Teile, Messung, Szene und Bedienung; kommt nach Three.js und der
     // 3D-Ansicht (deren Zeichner und feine Muster er mitbenutzt)
     parts: [{ chunks: /\/mitwachsen-gang\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d)\.[\w-]+\.js$/ }],
-    // Gemessen 26,2 KB (#234 P0, mit dem Schwenk der Schulter-Kamera an Ecken): unter 3 % Luft, Grenze nach gemessen + 10 %
-    budget: 28.8 * 1024,
+    // Gemessen 31,9 KB (32 681 Bytes, #234 P6 nach dem Review: die geteilte Datei mit Kamera, Aussehen, Drehen und nun
+    // auch der Figur, die er mit der Ansicht der Pyramide teilt und ganz mitlädt), unter 3 % Luft zur Grenze 32,7 KB,
+    // darum gemessen + 10 %
+    budget: 35.2 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

@@ -25,10 +25,10 @@ import {
   type BufferGeometry,
 } from 'three';
 import type { Part } from '../../../lib/games/front';
-import { LOOK, SPECIES, figureParts } from '../../../data/games/mitwachsen';
-import { FIGURE_LEGS } from '../../../data/games/mitwachsen-fine';
+import { LOOK, SPECIES } from '../../../data/games/mitwachsen';
 import { modelGeometry } from '../mitwachsen-3d';
 import { composeShader, skinTexture } from '../mitwachsen-fine-3d';
+import { figureModel, quarterYaw, softDisc, swingLegs } from '../mitwachsen-inside-body-3d';
 import { cellAt, floorAt, STEP, CLOCK, type GangPlan } from './gang-plan';
 import { bandParts, ceilingParts, floorParts, GANG_COLORS, lanternParts, poolOf, wallParts } from './gang-look';
 import { forward, type GangView } from './gang-camera';
@@ -46,26 +46,6 @@ const FOG_ABOVE = [9, 24] as const;
 const GLITZI = { scale: 0.34, ahead: 1.4, up: 1.42, light: 2.2, reach: 7.5 } as const;
 /** Kamera so nah an der Figur (Felder), dass sie halb durchsichtig wird, damit der Gang zu sehen bleibt */
 const CLOSE = { from: 0.55, to: 1.3, min: 0.35 } as const;
-/** Hüfte der Figur (Drehpunkt der Beine) und wie weit sie beim Gehen schwingen */
-const HIP = 0.34;
-const SWING = 0.45;
-
-const quarterYaw = (q: number) => Math.PI / 2 - (q * Math.PI) / 2;
-
-/** Weicher, warmer Kreis (Lichtfleck, Schein der Laterne) als Textur */
-function softDisc(): CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d')!;
-  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  r.addColorStop(0, 'rgba(255,214,140,0.55)');
-  r.addColorStop(0.5, 'rgba(255,190,110,0.22)');
-  r.addColorStop(1, 'rgba(255,170,90,0)');
-  g.fillStyle = r;
-  g.fillRect(0, 0, 64, 64);
-  return new CanvasTexture(c);
-}
-
 /** Ein kleines „z“ für das dösende Wesen, weich und hell, ohne Schrift */
 function zTexture(): CanvasTexture {
   const c = document.createElement('canvas');
@@ -95,8 +75,8 @@ export class GangScene {
   private plainMat = new MeshLambertMaterial({ vertexColors: true });
   private glow = new MeshBasicMaterial({ vertexColors: true });
   private sets = new Map<string, Mesh>();
-  private figure = new Group();
-  private legs: Mesh[] = [];
+  private figure: Group;
+  private legs: Mesh[];
   private glitzi: Mesh | null = null;
   private glitziGeo: BufferGeometry[] = [];
   private glitziAt: [number, number, number] | null = null;
@@ -113,8 +93,9 @@ export class GangScene {
     for (const m of [this.entity, this.body, this.fineMat]) composeShader(m, {}, skins, { fine: true });
     this.scene.background = DARK.clone();
     this.scene.fog = new Fog(DARK.clone(), ...FOG_IN);
+    // die Figur wie draußen, die Beine einzeln (geteilt mit der Ansicht drinnen, mitwachsen-inside-body-3d.ts)
+    ({ group: this.figure, legs: this.legs } = figureModel(LOOK, this.body));
     this.scene.add(this.hemi, this.lamp, this.figure, this.being);
-    this.buildFigure();
     this.buildBeing();
     this.buildLanterns();
   }
@@ -140,23 +121,6 @@ export class GangScene {
       this.scene.add(m);
     }
     return m;
-  }
-
-  /** Die Figur wie draußen, die Beine einzeln, damit sie beim Gehen schwingen */
-  private buildFigure() {
-    const parts = figureParts(LOOK);
-    const legs = parts.slice(0, FIGURE_LEGS);
-    const body = this.mesh(parts.slice(FIGURE_LEGS), this.body);
-    this.figure.add(body);
-    for (const left of [true, false]) {
-      const side = legs
-        .filter((p) => p[1] < -0.1 === left)
-        .map((p): Part => [p[0], p[1], p[2] - HIP, ...p.slice(3)] as unknown as Part);
-      const leg = this.mesh(side, this.body);
-      leg.position.y = HIP;
-      this.legs.push(leg);
-      this.figure.add(leg);
-    }
   }
 
   /** Das dösende Wesen in der Kammer (Platzhalter: ein Schaf), darüber drei kleine „z“ */
@@ -240,8 +204,7 @@ export class GangScene {
     this.body.opacity = see;
     this.figure.position.set(pose.x + 0.5, pose.z, pose.y + 0.5);
     this.figure.rotation.y = quarterYaw(pose.facing);
-    const swing = pose.moving && !still ? Math.sin(now / 75) * SWING : 0;
-    this.legs.forEach((l, i) => (l.rotation.z = i ? -swing : swing));
+    swingLegs(this.legs, pose.moving && !still, now);
     this.placeGlitzi(pose, s, now, dt, still);
     this.placeZs(now, still);
     this.camera.fov = view.fov;

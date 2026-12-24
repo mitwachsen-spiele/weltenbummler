@@ -527,6 +527,12 @@ class LarmicMitwachsen extends HTMLElement {
     if (cmd.type === 'tick') [this.tickAt, this.tickCount] = [performance.now(), this.tickCount + 1];
     // nur ein neuer Druck (kein gehaltener Pfeil) steigt in ein Fahrzeug
     else if (cmd.type === 'move' && this.pace.lastFresh && !cmd.fresh) cmd = { ...cmd, fresh: true };
+    // drinnen über die Schulter heißen die Pfeile „vor, drehen, umdrehen“ (#234 P6); null: verwerfen (gehalten dreht nichts)
+    if (cmd.type === 'move' && this.r3d) {
+      const steered = this.r3d.steer(cmd, this.state);
+      if (!steered) return;
+      cmd = steered;
+    }
     const go = () => (this.pace.halt('pause', performance.now()), this.apply(cmd)); // nach Blinzeln: Takt frisch
     if (cmd.type === 'move' && (performance.now() < this.sitUntil || this.r3d?.blink(go))) return; // müde, gedreht
     // Abend für die Regeln (Tok kommt dann schon schlafend): aus der Uhr des Kinds, im Blick hinein auch per `&abend=1`
@@ -1377,6 +1383,7 @@ class LarmicMitwachsen extends HTMLElement {
       now: t,
       look: LOOK,
       reduced: this.reduced.matches,
+      calm: this.calm(),
       bottomInset: this.touchUi.offsetParent ? this.touchUi.offsetHeight + 16 : 0,
       explored: this.seen,
       away: (x, y) => !this.reduced.matches && awayIn(this.renderer.views.values(), x, y, t), // Fledermaus auf Runde
@@ -1392,7 +1399,9 @@ class LarmicMitwachsen extends HTMLElement {
       // 3D-Welt, darüber die durchsichtige 2D-Ebene mit Zeichen, Pfeil, Nacht und Leiste
       this.r3d.render(this.world, this.state, scene);
       this.ctx.clearRect(0, 0, w, h);
-      this.renderer.overlay(this.world, this.state, scene, this.r3d.project, this.r3d.halos(), this.r3d.haloView());
+      // drinnen (#234 P6): auf der Ebene darüber nichts von draußen (Wetter, Leben in der Luft, Funken)
+      const over = this.r3d.inside() ? { ...scene, indoor: true } : scene;
+      this.renderer.overlay(this.world, this.state, over, this.r3d.project, this.r3d.halos(), this.r3d.haloView());
     } else this.renderer.draw(this.world, this.state, scene);
     if (t - this.lastMap > 100) this.drawMiniMap(player, dpr, t); // Karte etwa zehnmal pro Sekunde
   }
@@ -1451,7 +1460,7 @@ class LarmicMitwachsen extends HTMLElement {
    * Menü füllen, nachgeladen mit seinen seltenen Handgriffen (mitwachsen-menu.ts); `flip`: Elternschalter „Kamera
    * bewegen“, „Höhle dunkel“ oder „Hinweis-Rufe“ vorher umlegen
    */
-  private async renderMenu(flip?: 'motion' | 'cave' | 'calls') {
+  private async renderMenu(flip?: 'motion' | 'cave' | 'calls' | 'walls') {
     (await import('./mitwachsen-menu').catch(noop))?.renderMenu(
       this.menu,
       this.store,
@@ -1529,6 +1538,9 @@ class LarmicMitwachsen extends HTMLElement {
         break;
       case 'cave': // Elternschalter „Höhle dunkel“ (im Menü-Modul, an der Spielfläche für die Dunkelmaske der Grotte)
         void this.renderMenu('cave');
+        break;
+      case 'walls': // Elternschalter „Feine Wände drinnen“ (#234 P6, an der Spielfläche für die Ansicht drinnen)
+        void this.renderMenu('walls');
         break;
       case 'calls': // Elternschalter „Hinweis-Rufe“ (im Menü-Modul, an der Spielfläche für die Töne des Hinführens)
         void this.renderMenu('calls');

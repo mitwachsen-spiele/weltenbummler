@@ -1,0 +1,333 @@
+// Ansicht drinnen – die 3D-Szene eines Innenraums (#234 P6), neutral für Welt-Pakete (Pyramide, später der
+// Unterwasser-Teil der Wasserwelt #235), nur aus deren 3D-Teil geladen (Architektur-Regel `inside-view-lives-in-packs`).
+// Eine eigene Szene ohne Himmel, aber derselbe Zeichner und dieselbe Kamera wie draußen (`InsideView3D`, der kleine Haken
+// im Kern: mitwachsen-3d.ts ruft `draw`, solange die Figur in der Gegend ist), dieselben Modelle (`modelGeometry`) und
+// feinen Muster (`composeShader`, `skinTexture`): Jonas sieht drinnen genauso aus wie draußen, eine zweite Engine gibt es
+// nicht. Über die Schulter (P1), genau hinter der Figur in Blickrichtung, an Ecken steiler von oben, aber nie steiler als
+// 60° über ihrem Kopf (mitwachsen-inside-camera.ts); Wände, die dann noch zwischen Auge und Figur stehen, blendet sie aus
+// (mitwachsen-inside-cut-3d.ts). Keine Decke: nach oben ein Übergang ins
+// Dunkle (Spieltest vom 24.12.2026). Dunkler als draußen, warmes Licht in Inseln: um die Figur (dort fliegt mit P10
+// Glitzi) und an Laternen, die zwei nächsten leuchten echt auf die Wände, alle legen einen Lichtfleck auf den Boden;
+// dazwischen dämmrig, nie schwarz. Keine Schatten. Elternschalter „Höhle dunkel: aus“ macht es heller, „Feine Wände
+// drinnen: aus“ (P1: Rückfall „einfache Wände“, falls die Messung auf dem Tablet niedrig ausfällt) zeichnet die Wände
+// ohne Muster. Der Boden ist ohne Muster (er füllt das halbe Bild; neue Platten kommen mit P7).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Pyramiden-Ansicht (#234 P6)“)
+
+import {
+  AdditiveBlending,
+  Color,
+  Fog,
+  Group,
+  HemisphereLight,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  PlaneGeometry,
+  PointLight,
+  Scene,
+  Sprite,
+  SpriteMaterial,
+  type BufferGeometry,
+  type Object3D,
+  type PerspectiveCamera,
+  type WebGLRenderer,
+} from 'three';
+import type { Part } from '../../lib/games/front';
+import type { Look, RegionId } from '../../data/games/mitwachsen';
+import { modelGeometry } from './mitwachsen-3d';
+import { composeShader, skinTexture } from './mitwachsen-fine-3d';
+import { figureModel, quarterYaw, softDisc, swingLegs } from './mitwachsen-inside-body-3d';
+import {
+  SHOULDER,
+  boundsOf,
+  cutOf,
+  follow,
+  forward,
+  shoulderOf,
+  viewOf,
+  type InsidePose,
+  type Shoulder,
+} from './mitwachsen-inside-camera';
+import { WallCut } from './mitwachsen-inside-cut-3d';
+import {
+  bandParts,
+  floorParts,
+  STEP,
+  insideGrid,
+  lanternParts,
+  lanternSpots,
+  poolOf,
+  wallParts,
+  wallsNear,
+  type InsideLook3D,
+  type Lantern,
+  type LookGrid,
+} from './mitwachsen-inside-look';
+import { ShownTurn, steerInside } from './mitwachsen-inside-steer';
+
+import type { InsideWay } from './mitwachsen-pack-types';
+import type { Scene as Frame } from './mitwachsen-render';
+import type { MoveCmd } from './mitwachsen-rider';
+import type { State } from './mitwachsen-state';
+import type { World } from './mitwachsen-world';
+
+/** Kamera drinnen: nah (die Figur steht keine 3 Felder vor ihr) bis zum Dunst */
+export const INSIDE_CAM = { near: 0.08, far: 40 } as const;
+/** Dunst: beginnt erst 5 Felder hinter der Figur (Plan „Ich-Sicht“: Wände dürfen nicht nah verschwimmen), bis `far` */
+export const INSIDE_FOG = { from: 5, far: 13 } as const;
+/** Licht um die Figur: so weit vor ihr, so hoch, so weit reicht es (dort fliegt mit P10 Glitzi) */
+const NEAR_LIGHT = { ahead: 0.9, up: 1.5, reach: 6.5 } as const;
+/** Laternen, die echt auf die Wände leuchten (die nächsten), und wie weit */
+const LIT = { count: 2, reach: 5 } as const;
+/** Länger als so viele ms kein Bild, oder die Figur sprang weiter als ein Feld: Kamera und Blick sofort an Ort und Stelle */
+const GAP_MS = 400;
+
+/** Die Laternen, nächste zuerst, zum Punkt (x, y) */
+const nearest = (lanterns: readonly Lantern[], x: number, y: number) =>
+  [...lanterns].sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+
+/** Was gebaut ist, je Welt: Gitter, Weg, Laternen und die Meshes (fein und einfach) */
+type Built = {
+  world: World;
+  way: InsideWay;
+  grid: LookGrid;
+  lanterns: Lantern[];
+  objects: Object3D[];
+  walls: Mesh[][];
+  /** Schein je Laterne und das Wand-Feld, an dem sie hängt (fällt die Wand weg, auch er) */
+  glows: { sprite: Sprite; x: number; y: number }[];
+};
+
+/** Die Ansicht drinnen eines Pakets (`View3D.inside`) */
+export class InsideScene {
+  readonly realm: RegionId;
+  private scene = new Scene();
+  private hemi: HemisphereLight;
+  private near = new PointLight('#ffcf8a', 2.4, NEAR_LIGHT.reach, 1.1);
+  private lit: PointLight[] = [];
+  private skins = skinTexture();
+  private fineMat = new MeshLambertMaterial({ vertexColors: true }); // Wände fein
+  private wallMat = new MeshLambertMaterial({ vertexColors: true }); // Wände einfach und das Mauerwerk dahinter
+  private plainMat = new MeshLambertMaterial({ vertexColors: true }); // Boden, Stufen, Dinge
+  private bracketMat = new MeshLambertMaterial({ vertexColors: true }); // Halter der Laternen
+  private bodyMat = new MeshLambertMaterial({ vertexColors: true });
+  private glowMat = new MeshBasicMaterial({ vertexColors: true });
+  private cut = new WallCut();
+  private aim: { key: string; cam: Shoulder } = { key: '', cam: { back: SHOULDER.back, up: SHOULDER.up } };
+  private figure: { group: Group; legs: Mesh[]; look: Look } | null = null;
+  private built: Built | null = null;
+  private turn = new ShownTurn();
+  private cam: Shoulder = { back: SHOULDER.back, up: SHOULDER.up };
+  private last = -Infinity;
+  private at: { x: number; y: number } | null = null;
+  private lightAt: [number, number, number] | null = null;
+  private stored: Record<string, boolean> = {}; // Elternschalter aus dem Speicher, bis das Menü sie setzt
+  /** Messung (nur gezählt, ändert nichts; die Messung der Bildrate liest sie): Bilder drinnen und Zeit je Bild ohne GPU */
+  readonly stats = { frames: 0, ms: 0 };
+
+  constructor(private readonly look: InsideLook3D) {
+    this.realm = look.realm;
+    this.hemi = new HemisphereLight(look.light.sky, look.light.ground, look.light.hemi);
+    for (let i = 0; i < LIT.count; i++) this.lit.push(new PointLight(look.colors.lamp, 0, LIT.reach, 1.2));
+    // Wände ohne Muster aus Löchern (nah an der Kamera nur unruhig): Steht eine zwischen Auge und Figur, fällt ihr ganzes
+    // Feld weg (`WallCut`), mit Band und Laterne daran
+    composeShader(this.fineMat, {}, this.skins, { fine: true });
+    composeShader(this.bodyMat, {}, this.skins, { fine: true });
+    for (const m of [this.wallMat, this.bracketMat, this.glowMat]) composeShader(m, {}, null, {});
+    for (const m of [this.fineMat, this.wallMat]) this.cut.apply(m, { normal: true, margin: 0.12, low: 1.6 });
+    for (const m of [this.bracketMat, this.glowMat]) this.cut.apply(m, { normal: false, margin: 0.4, low: 3 });
+    this.scene.background = new Color(look.dark);
+    this.scene.fog = new Fog(new Color(look.dark), INSIDE_FOG.from, INSIDE_FOG.far);
+    this.scene.add(this.hemi, this.near, ...this.lit);
+  }
+
+  /** Teile als Mesh */
+  private mesh(parts: readonly Part[], material: MeshLambertMaterial | MeshBasicMaterial): Mesh {
+    return new Mesh(modelGeometry(parts).geo, material);
+  }
+
+  /** Alles für diese Welt bauen (einmal; eine neue Welt baut neu) */
+  private build(world: World, way: InsideWay): Built {
+    if (this.built)
+      for (const m of this.built.objects) {
+        this.scene.remove(m);
+        if (m instanceof Mesh) (m.geometry as BufferGeometry).dispose();
+      }
+    const grid = insideGrid(world, way);
+    this.aim.key = ''; // neues Gitter: die Kamera neu rechnen
+    const look = this.look;
+    const first = [...way.landing, ...[...way.stairs.values()].map((s) => s.to)];
+    const lanterns = lanternSpots(grid, look.lanternGap, first);
+    const objects: Object3D[] = [];
+    const add = <T extends Object3D>(m: T) => (this.scene.add(m), objects.push(m), m);
+    // Wände und Boden fein und einfach (Elternschalter „einfache Wände“), das Band ist immer gleich
+    const walls = [true, false].map((fine) => [
+      add(this.mesh([...wallParts(grid, look, fine), ...bandParts(grid, look)], fine ? this.fineMat : this.wallMat)),
+    ]);
+    // das Mauerwerk dahinter (steil von oben sieht man seine Oberseite) ohne Muster: weit weg und dunkel, so billiger
+    const ring = new Set(wallsNear(grid).map(([x, y]) => `${x},${y}`));
+    const behind = wallParts(grid, look, false, look.wallReach).filter((p) => !ring.has(`${p[0]},${p[1]}`));
+    add(this.mesh(behind, this.wallMat));
+    // Boden ohne Muster: Er füllt das halbe Bild, ein Muster dort kostete am meisten (gemessen; Platten kommen mit P7)
+    add(this.mesh(floorParts(grid, look, false), this.plainMat));
+    // Treppen heller (eine Platte mit zwei Stufenkanten)
+    const marks: Part[] = [];
+    for (const k of way.stairs.keys()) {
+      const [x, y] = k.split(',').map(Number) as [number, number];
+      const h = grid.cell(x, y).h;
+      marks.push([x, y, h, 1, 1, 0.03, look.stair]);
+      for (const s of [0.3, 0.65]) marks.push([x + 0.06, y + s, h + 0.03, 0.88, 0.06, 0.02, look.colors.floorTop]);
+    }
+    const things = look.things?.(world, grid) ?? [];
+    add(this.mesh([...marks, ...things], this.plainMat));
+    // Laternen: Halter, Leuchtkörper, Schein und Lichtfleck auf dem Boden
+    const bracket: Part[] = [];
+    const lamp: Part[] = [];
+    const disc = softDisc();
+    const pool = new MeshBasicMaterial({ map: disc, transparent: true, depthWrite: false, blending: AdditiveBlending });
+    const shine = new SpriteMaterial({ map: disc, transparent: true, depthWrite: false, blending: AdditiveBlending });
+    const flat = new PlaneGeometry(1, 1);
+    const glows: Built['glows'] = [];
+    for (const l of lanterns) {
+      const p = lanternParts(grid, look, l);
+      bracket.push(...p.bracket);
+      lamp.push(...p.lamp);
+      const [x, y, z, w, d, h] = p.lamp[0]!;
+      const glow = new Sprite(shine);
+      glow.position.set(x + w / 2, z + h / 2, y + d / 2);
+      glow.scale.setScalar(1.1);
+      glows.push({ sprite: add(glow), x: l.x + STEP[l.to][0], y: l.y + STEP[l.to][1] });
+      const at = poolOf(grid, l, 1.7);
+      const m = new Mesh(flat, pool);
+      m.scale.setScalar(at.r * 2);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(at.x, at.z, at.y);
+      add(m);
+    }
+    // durch die Tür drinnen fällt warmes Tageslicht: ein großer, heller Fleck auf dem Boden (doppelt)
+    for (const [x, y] of way.inner)
+      for (const r of [2.4, 3.4]) {
+        const m = new Mesh(flat, pool);
+        m.scale.setScalar(r);
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(x + 0.5, grid.cell(x, y).h + 0.016, y + 0.5);
+        add(m);
+      }
+    add(this.mesh(bracket, this.bracketMat));
+    add(this.mesh(lamp, this.glowMat));
+    return (this.built = { world, way, grid, lanterns, objects, walls, glows });
+  }
+
+  /** Die Figur (einmal je Aussehen) */
+  private figureOf(look: Look) {
+    if (this.figure?.look !== look) {
+      if (this.figure) this.scene.remove(this.figure.group);
+      this.figure = { ...figureModel(look, this.bodyMat), look };
+      this.scene.add(this.figure.group);
+    }
+    return this.figure;
+  }
+
+  /** Ein Bild drinnen (`InsideView3D.draw`); false: hier nicht (die Figur schläft, oder der Innenraum fehlt) */
+  draw(renderer: WebGLRenderer, camera: PerspectiveCamera, world: World, state: State, sc: Frame, look: Look): boolean {
+    const way = world.insides?.get(this.realm);
+    if (!way || state.sleeping || world.realm(state.player.x, state.player.y) !== this.realm) return false;
+    const t0 = performance.now();
+    const b = this.built?.world === world ? this.built : this.build(world, way);
+    const body = sc.bodies.get('player') ?? {
+      x: state.player.x,
+      y: state.player.y,
+      z: world.cell(state.player.x, state.player.y).h,
+    };
+    const dt = Math.min(0.05, Math.max(0, (sc.now - this.last) / 1000));
+    const jumped = !this.at || Math.hypot(body.x - this.at.x, body.y - this.at.y) > 1.5;
+    const fresh = jumped || sc.now - this.last > GAP_MS;
+    this.last = sc.now;
+    this.at = { x: body.x, y: body.y };
+    const quarter = this.turn.at(state.player.dir, sc.now, fresh || sc.reduced);
+    const pose = { x: body.x, y: body.y, z: body.z, quarter };
+    const aim = this.aimOf(b, pose);
+    // geglättet, aber auch dazwischen nie in einer Wand und nie zu steil (`boundsOf`)
+    this.cam = fresh ? aim : follow(this.cam, aim, dt, boundsOf(b.grid.cell, pose));
+    const view = viewOf(b.grid.cell, pose, 'schulter', this.cam);
+    // was jetzt zwischen Auge und Figur steht, fällt weg, Bild für Bild am geglätteten Auge
+    this.cut.frame(cutOf(b.grid.cell, pose, view.eye), pose.z, dt, fresh, (x, y) => !b.grid.cell(x, y).wall);
+    for (const g of b.glows) g.sprite.visible = this.cut.amount(g.x, g.y) < 0.5;
+    camera.fov = view.fov;
+    camera.near = INSIDE_CAM.near;
+    camera.far = INSIDE_CAM.far;
+    camera.updateProjectionMatrix();
+    camera.position.set(...view.eye);
+    camera.lookAt(...view.look);
+    // Wände fein oder einfach (Elternschalter), hell oder dämmrig (Elternschalter „Höhle dunkel“)
+    const host = renderer.domElement.closest<HTMLElement>('.mw');
+    const plain = this.flag(host?.dataset.walls, 'einfach', 'larmic.games.walls');
+    b.walls.forEach((ms, i) => ms.forEach((m) => (m.visible = (i === 1) === plain)));
+    const bright = this.flag(host?.dataset.cave, '1', 'larmic.games.cave');
+    this.hemi.intensity = bright ? this.look.light.bright : this.look.light.hemi;
+    const fog = this.scene.fog as Fog;
+    const reach = Math.hypot(this.cam.back, this.cam.up);
+    [fog.near, fog.far] = [reach + INSIDE_FOG.from, reach + INSIDE_FOG.far];
+    // die Figur: gleitend wie draußen, gedreht wie das Bild, die Beine schwingen beim Gehen
+    const fig = this.figureOf(look);
+    fig.group.position.set(body.x + 0.5, body.z, body.y + 0.5);
+    fig.group.rotation.y = quarterYaw(quarter);
+    const moving = Math.hypot(body.x - state.player.x, body.y - state.player.y) > 0.01;
+    swingLegs(fig.legs, moving && !sc.reduced, sc.now);
+    this.light(b, pose, dt, fresh);
+    renderer.render(this.scene, camera);
+    this.stats.frames++;
+    this.stats.ms += performance.now() - t0;
+    return true;
+  }
+
+  /** Schulter-Kamera für die Lage der Figur (steht sie still, nur einmal gerechnet) */
+  private aimOf(b: Built, pose: InsidePose): Shoulder {
+    const key = `${pose.x},${pose.y},${pose.z},${pose.quarter}`;
+    if (key !== this.aim.key) this.aim = { key, cam: shoulderOf(b.grid.cell, pose) };
+    return this.aim.cam;
+  }
+
+  /**
+   * Elternschalter: an der Spielfläche (`data-walls`, `data-cave`, vom Menü bei jedem Füllen gesetzt, auch wenn der
+   * Speicher gesperrt ist), sonst einmal aus dem Speicher gelesen ('1' heißt umgelegt); geht das nicht: wie ohne Eintrag
+   */
+  private flag(at: string | undefined, on: string, key: string): boolean {
+    if (at !== undefined) return at === on;
+    if (this.stored[key] === undefined)
+      try {
+        this.stored[key] = localStorage.getItem(key) === '1';
+      } catch {
+        this.stored[key] = false;
+      }
+    return this.stored[key];
+  }
+
+  /** Licht um die Figur (etwas vor ihr, sanft hinterher) und die nächsten Laternen echt */
+  private light(b: Built, pose: { x: number; y: number; z: number; quarter: number }, dt: number, fresh: boolean) {
+    const [fx, fz] = forward(pose.quarter);
+    const to: [number, number, number] = [
+      pose.x + 0.5 + fx * NEAR_LIGHT.ahead,
+      pose.z + NEAR_LIGHT.up,
+      pose.y + 0.5 + fz * NEAR_LIGHT.ahead,
+    ];
+    const k = fresh || !this.lightAt ? 1 : 1 - Math.exp(-dt / 0.25);
+    const g = (this.lightAt ??= to);
+    [g[0], g[1], g[2]] = [g[0] + (to[0] - g[0]) * k, g[1] + (to[1] - g[1]) * k, g[2] + (to[2] - g[2]) * k];
+    this.near.position.set(...g);
+    this.near.intensity = this.look.light.near;
+    const close = nearest(b.lanterns, pose.x, pose.y);
+    this.lit.forEach((p, i) => {
+      const l = close[i];
+      if (!l) return void (p.intensity = 0);
+      const [x, y, z, w, d] = lanternParts(b.grid, this.look, l).lamp[0]!;
+      p.position.set(x + w / 2, z, y + d / 2);
+      p.intensity = this.look.light.lantern;
+    });
+  }
+
+  /** Ein Pfeil drinnen (`InsideView3D.steer`) */
+  steer(cmd: MoveCmd, state: State): MoveCmd | null {
+    return steerInside(cmd, state.player.dir, this.turn.turning);
+  }
+}

@@ -162,6 +162,8 @@ export type Scene = {
   now: number;
   look: Look;
   reduced: boolean; // prefers-reduced-motion: nichts wippt, steigt oder funkelt
+  calm?: boolean; // Elternschalter „Kamera bewegen: aus“ (3D: drinnen von oben statt über die Schulter, #234 P6)
+  indoor?: boolean; // 3D zeichnet die Ansicht drinnen (#234 P6): auf der Ebene darüber nichts von draußen
   bottomInset: number; // Platz unten für die Touch-Steuerung (die Leiste rückt darüber)
   explored: (x: number, y: number) => boolean; // Nebel: nur Erkundetes wird gezeigt
   away: (x: number, y: number) => boolean; // Sitzplatz, dessen Tier gerade nur im Bild eines Pakets fliegt (`View2D.away`)
@@ -515,10 +517,13 @@ export class Renderer {
     const z = sc.zoom;
     const followers = new Set(state.followers);
     for (const v of this.views.values()) v.trail?.step(world, state, sc); // Spuren merken, in beiden Ansichten (nur Bild)
-    if (sc.evening > 0) this.eveningGlow(sc);
-    this.weather(sc);
+    // drinnen über die Schulter (3D, #234 P6): kein Abendschein, kein Wetter, keine Funken, Falter, Sterne oder Polarlicht
+    // von draußen (sie lägen flach über Wänden und Boden); Zeichen über den Tieren, Hinweise und Funde bleiben
+    const out = !sc.indoor;
+    if (out && sc.evening > 0) this.eveningGlow(sc);
+    if (out) this.weather(sc);
     const [realm, ice] = this.skyOf(world, state); // Wetter einer Welt und Bild der Weltgrenze, erst nachgeladen
-    if (world.spotsOf(realm).length) ice?.weather(ctx, world, sc, P, state); // ohne Paket der Welt kein Iglu, kein Wetter
+    if (out && world.spotsOf(realm).length) ice?.weather(ctx, world, sc, P, state); // ohne Paket der Welt kein Iglu, kein Wetter
     for (const a of state.animals) {
       const b = sc.bodies.get(a.id);
       if (!b || !sc.explored(Math.round(b.x), Math.round(b.y))) continue; // im Nebel nichts verraten
@@ -545,11 +550,11 @@ export class Renderer {
         }
       }
     }
-    this.effects(P, sc);
+    if (out) this.effects(P, sc);
     sc.hint?.draw?.(ctx, world, P, sc.now); // „noch nicht“: Umriss dessen, was fehlt (nachgeladen, vergeht von selbst)
-    moodLife(ctx, sc);
-    if (sc.night > 0) this.nightSky(sc);
-    if (sc.aurora > 0) ice?.aurora(ctx, sc, P);
+    if (out) moodLife(ctx, sc);
+    if (out && sc.night > 0) this.nightSky(sc);
+    if (out && sc.aurora > 0) ice?.aurora(ctx, sc, P);
     // Leuchten kompakter Teile: nach Maske und Nacht, nur Erkundetes, gedämpft hinter Hügeln und Kronen
     const me = sc.bodies.get('player');
     const focus = [(me?.x ?? sc.cam.x) + 0.5, (me?.y ?? sc.cam.y) + 0.5] as const;
@@ -560,7 +565,7 @@ export class Renderer {
       cell: world.cell.bind(world),
       view: view ?? { rise: RISE_2D, to: [0, 1], seen: (x, y) => 1 - hazeAt(sc, x, y) }, // 2D: von vorn, Dunst wie `haze`
     });
-    this.life(sc);
+    if (out) this.life(sc);
     // die Funde der Welt (Buddelstellen der Wüste, #217 Aufgabe 11b) nach den Arten
     const here = world.realm(state.player.x, state.player.y);
     this.album.draw(

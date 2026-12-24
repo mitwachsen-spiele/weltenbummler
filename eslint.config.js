@@ -62,7 +62,7 @@ export default defineConfig(
     files: ['src/scripts/games/mitwachsen-3d.ts'],
     rules: {
       complexity: ['error', 38],
-      'max-lines': ['error', { max: 901, skipBlankLines: true, skipComments: true }], // seit Feine Grafik 749
+      'max-lines': ['error', { max: 960, skipBlankLines: true, skipComments: true }], // gemessen 914 (#234 P6: Haken der Ansicht drinnen)
       'max-lines-per-function': ['error', { max: 140, skipBlankLines: true, skipComments: true }],
     },
   },

@@ -12,7 +12,7 @@
 import { STEP_MS } from '../input-pace';
 import { parsePlan, type GangPlan } from './gang-plan';
 import { GangWalker, pilot, tap, type GangCmd, type GangPose } from './gang-walk';
-import { SHOULDER, ease, shoulderOf, shoulderReach, viewOf, type Shoulder } from './gang-camera';
+import { SHOULDER, follow, shoulderOf, viewOf, type Shoulder } from './gang-camera';
 import {
   DEFAULT_SETTINGS,
   GangMeter,
@@ -62,7 +62,7 @@ class Gang {
   private reduced = matchMedia('(prefers-reduced-motion: reduce)');
   private raf = 0;
   private last = 0;
-  private cam: Shoulder = { side: 0, swing: 0, reach: SHOULDER.back };
+  private cam: Shoulder = { back: SHOULDER.back, up: SHOULDER.up };
   private still = true; // die Figur steht: Nur dann misst ein Druck die Verzögerung der Eingabe
   private movedAt = 0; // letztes Bild, in dem sich die Figur bewegt hat
   private frozen = false; // kopiertes Ergebnis steht in der Anzeige und bleibt dort, bis sich etwas ändert
@@ -242,13 +242,10 @@ class Gang {
     this.meter.begin(now);
     if (this.run) this.drive(now);
     const pose = this.walker.frame(now, dt);
-    const cam = this.cam;
-    const aim = shoulderOf(this.plan, pose);
-    cam.side = ease(cam.side, aim.side, dt, 0.35); // über die Schulter zur offenen Seite, sanft
-    cam.swing = ease(cam.swing, aim.swing, dt, 0.3); // an einer Ecke sanft schräg hinter die Figur
-    const reach = shoulderReach(this.plan, pose, cam.side, cam.swing);
-    cam.reach = reach < cam.reach ? reach : ease(cam.reach, reach, dt, 0.25); // an der Wand sofort, weg sanft
-    const view = viewOf(this.plan, pose, this.settings.view, cam);
+    // genau hinter der Figur in Blickrichtung; fehlt hinten Platz, steiler von oben (seit P6, neutral für die Pyramide)
+    const ceiling = this.settings.ceiling && this.settings.view !== 'oben';
+    this.cam = follow(this.cam, shoulderOf(this.plan, pose, ceiling), dt);
+    const view = viewOf(this.plan, pose, this.settings.view, this.cam);
     this.scene!.render(pose, view, this.settings, now, dt, this.reduced.matches);
     // bewegt hat sich die Figur (Feld, Höhe, Blick): Das sieht das Kind sofort. Das sanfte Nachgleiten der Kamera über
     // der Schulter zählt nicht, es klingt erst nach Sekunden ganz aus, und bis dahin ließe sich nie messen

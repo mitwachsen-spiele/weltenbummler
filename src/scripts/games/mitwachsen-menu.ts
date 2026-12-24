@@ -1,10 +1,11 @@
 // Menü für Eltern, nachgeladen: Inhalt (Liste der Welten mit je einem Knopf zum Wechseln mit Welt- und Figurname und
-// einem zum Löschen, Namen, Welt-Code, Spielstufe, Ton, Hinweis-Rufe, Kamera bewegen, Höhle dunkel) und die seltenen Handgriffe: Welt löschen mit Rückfrage im Menü selbst (kein
+// einem zum Löschen, Namen, Welt-Code, Spielstufe, Ton, Hinweis-Rufe, Kamera bewegen, Höhle dunkel, feine Wände drinnen) und die seltenen Handgriffe: Welt löschen mit Rückfrage im Menü selbst (kein
 // Dialog des Browsers), Welt-Code kopieren und die Spielstufe umstellen (#234 P2: hoch nur mit Sperre aus Halten,
 // Rechnen und Bestätigen, mitwachsen-stage-lock.ts; herunter frei). Die Klicks fängt die Web Component (larmic-mitwachsen.ts) über
 // `data-world` und `data-delete`; sie lädt dieses Modul erst, wenn sie das Menü füllt oder ein Handgriff kommt.
 // Spezifikation: docs/specs/mitwachsen.md („Was angezeigt wird“: Menü)
 
+import { INSIDE_IDS, insideOn } from '../../data/games/mitwachsen-live';
 import { STAGE_PLACES, placesOf, type Age } from '../../data/games/mitwachsen-stage';
 import { loadIndex, worldCode, type Index, type SavedWorld, type Store } from './mitwachsen-save';
 import { placeLive } from './mitwachsen-stage-door';
@@ -76,7 +77,7 @@ export function toggleCalls(store: Store) {
 }
 
 /** Welchen Elternschalter ein Klick vor dem Füllen umlegt */
-export type Flip = 'motion' | 'cave' | 'calls';
+export type Flip = 'motion' | 'cave' | 'calls' | 'walls';
 
 /**
  * Löschen-Knopf geklickt: Der erste Klick fragt („Wirklich löschen?“, auch im Etikett für Screenreader), der zweite
@@ -120,6 +121,30 @@ export async function copyCode(button: HTMLElement, written: Promise<void>, menu
   }
 }
 
+/** Elternschalter „Feine Wände drinnen“ (#234 P6): '1' heißt aus (einfache Wände, falls das Tablet zu langsam ist) */
+export const WALLS_KEY = 'larmic.games.walls';
+
+/** Ist der Elternschalter „Feine Wände drinnen“ aus (einfache Wände)? Ist der Speicher gesperrt: an (feine Wände) */
+export function plainWalls(store: Store): boolean {
+  try {
+    return store.getItem(WALLS_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Zeigt das Menü den Schalter „Feine Wände drinnen“? Nur, wenn es einen Innenraum gibt (sonst bleibt das Menü des Kinds, wie es war) */
+export const wallsShown = () => INSIDE_IDS.some(insideOn);
+
+/** Elternschalter „Feine Wände drinnen“ umlegen und merken (geht das nicht, bleibt er, wie er war) */
+export function toggleWalls(store: Store) {
+  try {
+    store.setItem(WALLS_KEY, plainWalls(store) ? '0' : '1');
+  } catch {
+    /* Speicher voll oder gesperrt */
+  }
+}
+
 /**
  * Menü füllen: Liste der Welten aus `store` (die gespielte markiert), Namen, Welt-Code, Spielstufe und die Schalter für den Ton,
  * „Hinweis-Rufe“, „Kamera bewegen“ und „Höhle dunkel“; `flip`: diesen Elternschalter vorher umlegen (geklickt);
@@ -136,6 +161,7 @@ export function renderMenu(
   if (flip === 'motion') toggleCalm(store);
   if (flip === 'cave') toggleCave(store);
   if (flip === 'calls') toggleCalls(store);
+  if (flip === 'walls') toggleWalls(store);
   const index = loadIndex(store);
   menu.querySelector('.mw-worlds')!.replaceChildren(...index.worlds.map((w) => worldItem(w, w.id === saved.id)));
   (menu.querySelector('#mw-world-name') as HTMLInputElement).value = saved.worldName;
@@ -155,6 +181,11 @@ export function renderMenu(
   host?.setAttribute('data-calls', calls ? '1' : '0');
   host?.setAttribute('data-calm', off ? '1' : '0');
   host?.setAttribute('data-cave', bright ? '1' : '0');
+  // „Feine Wände drinnen“ (#234 P6, Rückfall „einfache Wände“ nach P1): nur zu sehen, wenn es einen Innenraum gibt
+  const plain = plainWalls(store);
+  toggle(menu, 'walls', !plain, `Feine Wände drinnen: ${plain ? 'aus' : 'an'}`);
+  menu.querySelector<HTMLElement>('[data-act="walls"]')!.hidden = !wallsShown();
+  host?.setAttribute('data-walls', plain ? 'einfach' : 'fein');
 }
 
 /** Schalter im Menü (`data-act`): gedrückt heißt an, das Etikett sagt es auch */

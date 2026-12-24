@@ -1,23 +1,13 @@
+// Kamera des Test-Gangs (#234 P0) – seit P6 die neutrale Kamera (mitwachsen-inside-camera.ts) auf dem Gitter des Gangs:
+// genau hinter der Figur in Blickrichtung, an Ecken steiler von oben (der Test-Gang macht keine Wand durchsichtig), mit
+// Decke darunter und dafür näher heran. Wie in P0: Auge nie in einer Wand, die Figur immer im Bild.
 import { describe, expect, it } from 'vitest';
 import { cellAt, ceilingOf, parsePlan } from './gang-plan';
-import {
-  ABOVE,
-  FIRST,
-  ROOM,
-  SHOULDER,
-  ease,
-  forward,
-  freeBehind,
-  rightOf,
-  shoulderOf,
-  shoulderReach,
-  shoulderSide,
-  shoulderSwing,
-  viewOf,
-} from './gang-camera';
+import { ABOVE, FIRST, SHOULDER, blockers, ease, forward, gangGrid, shoulderOf, viewOf } from './gang-camera';
 import type { GangPose } from './gang-walk';
 
 const plan = parsePlan();
+const grid = gangGrid(plan);
 const pose = (x: number, y: number, quarter: number, z = 0): GangPose => ({
   x,
   y,
@@ -27,10 +17,28 @@ const pose = (x: number, y: number, quarter: number, z = 0): GangPose => ({
   moving: false,
   turning: false,
 });
-const inWall = (x: number, z: number) => cellAt(plan, Math.floor(x), Math.floor(z)).wall;
-/** Schulter-Kamera mit Versatz `side` und dem Schwenk, den sie selbst wählt (oder `swing`) */
-const shoulder = (p: GangPose, side: number, swing = shoulderSwing(plan, p, side)) =>
-  viewOf(plan, p, 'schulter', { side, swing, reach: shoulderReach(plan, p, side, swing) });
+/** Alle Boden-Felder in allen vier Richtungen (`step`: auch die Zwischenwinkel einer Drehung) */
+const everywhere = (step = 1) => {
+  const out: GangPose[] = [];
+  for (let y = 0; y < plan.h; y++)
+    for (let x = 0; x < plan.w; x++) {
+      const c = cellAt(plan, x, y);
+      if (!c.wall) for (let q = 0; q < 4; q += step) out.push(pose(x, y, q, c.ramp ? 0.5 : c.h));
+    }
+  return out;
+};
+/** Winkel zwischen Blick und der Linie vom Auge zu einem Punkt `up` über dem Boden der Figur (Grad) */
+function offAxis(v: { eye: readonly number[]; look: readonly number[] }, p: GangPose, up: number) {
+  const d = v.look.map((n, i) => n - v.eye[i]!);
+  const f = [p.x + 0.5 - v.eye[0]!, p.z + up - v.eye[1]!, p.y + 0.5 - v.eye[2]!];
+  const cos = d.reduce((a, n, i) => a + n * f[i]!, 0) / (Math.hypot(...d) * Math.hypot(...f));
+  return (Math.acos(cos) * 180) / Math.PI;
+}
+/** Steckt das Auge in einer Wand (unter ihrer Oberkante)? */
+const inWall = (v: { eye: readonly number[] }) => {
+  const c = grid(Math.floor(v.eye[0]!), Math.floor(v.eye[2]!));
+  return c.wall && v.eye[1]! < c.h;
+};
 
 describe('Test-Gang: Kamera', () => {
   it('Blickrichtung je Viertel', () => {
@@ -41,91 +49,69 @@ describe('Test-Gang: Kamera', () => {
     expect(r(forward(-1))).toEqual([-1, 0]);
   });
 
-  it('über die Schulter: 2 Felder hinter der Figur und über ihr, sie schaut von hinten auf sie', () => {
-    const v = shoulder(pose(2, 10, 0), 0);
+  it('über die Schulter im langen Gang: gerade hinter der Figur und über ihr, sie schaut von hinten auf sie', () => {
+    const v = viewOf(plan, pose(2, 10, 0));
     expect(v.eye[0]).toBeCloseTo(2.5);
     expect(v.eye[2]).toBeCloseTo(10.5 + SHOULDER.back);
     expect(v.eye[1]).toBeCloseTo(SHOULDER.up);
+    expect(v.look[0]).toBeCloseTo(2.5);
     expect(v.look[2]).toBeLessThan(10.5); // Ziel vor der Figur
     expect(v.fov).toBe(SHOULDER.fov);
   });
 
-  it('über die rechte Schulter, wenn rechts Gang ist, sonst über die linke; die Figur rückt aus der Mitte', () => {
-    expect(rightOf(0).map(Math.round)).toEqual([1, 0]);
-    expect(shoulderSide(plan, pose(2, 10, 0))).toBe(1); // rechts (Osten) ist Gang
-    expect(shoulderSide(plan, pose(3, 12, 0))).toBe(-1); // rechts Wand, links Gang
-    expect(shoulderSide(plan, pose(5, 9, 1))).toBe(1); // in der Sackgasse nach Osten: rechts (Süden) Gang
-    const one = parsePlan(['###', '#.#', '#.#', '#.#', '###'], []);
-    expect(shoulderSide(one, { ...pose(1, 2, 0) })).toBe(0);
-    const v = shoulder(pose(2, 10, 0), 1);
-    expect(v.eye[0]).toBeCloseTo(2.5 + SHOULDER.side);
-    // nah an der Ecke zur Wand hin versetzt: bleibt im Feld der Figur
-    const corner = shoulder(pose(2, 2, 0.25), -1, 0);
-    expect(corner.eye[0]).toBeGreaterThanOrEqual(2);
-    expect(corner.eye[2]).toBeLessThanOrEqual(3);
-    expect(v.look[0]).toBeGreaterThan(2.5);
+  it('überall und in jeder Richtung: Blick in Blickrichtung, nie seitlich, die Figur frei zu sehen', () => {
+    const bad: string[] = [];
+    for (const p of everywhere()) {
+      const v = viewOf(plan, p);
+      const [fx, fz] = forward(p.quarter);
+      const [dx, dz] = [v.look[0] - v.eye[0], v.look[2] - v.eye[2]];
+      const side = Math.abs(dx * fz - dz * fx);
+      const mid: [number, number, number] = [p.x + 0.5, p.z + SHOULDER.body, p.y + 0.5];
+      if (side > 1e-9 || dx * fx + dz * fz <= 0 || blockers(grid, v.eye, mid).length)
+        bad.push(`${p.x},${p.y},${p.quarter}`);
+    }
+    expect(bad).toEqual([]);
   });
 
-  it('steht hinter der Figur eine Wand, rückt die Kamera näher, nie in die Wand', () => {
-    // unten im ersten Gang (2, 18), Blick nach Norden: hinter ihr ist Wand
-    const r = shoulderReach(plan, pose(2, 18, 0));
-    expect(r).toBeLessThan(SHOULDER.back);
-    expect(r).toBeGreaterThanOrEqual(SHOULDER.near);
-    // in jeder Lage und Drehung im ganzen Gang: Auge nie in einer Wand, nie über der Decke
-    for (let y = 0; y < plan.h; y++)
-      for (let x = 0; x < plan.w; x++) {
-        if (cellAt(plan, x, y).wall) continue;
-        for (let q = 0; q < 4; q += 0.25)
-          for (const side of [-1, -0.5, 0, 0.5, 1]) {
-            const v = shoulder(pose(x, y, q, cellAt(plan, x, y).h), side);
-            expect(inWall(v.eye[0], v.eye[2]), `${x},${y},${q},${side}`).toBe(false);
-            expect(v.eye[1]).toBeLessThan(ceilingOf(cellAt(plan, x, y)));
-          }
+  it('in jeder Lage und jedem Zwischenwinkel einer Drehung: Auge nie in einer Wand, die Figur immer im Bild', () => {
+    const bad: string[] = [];
+    for (const p of everywhere(0.25))
+      for (const ceiling of [false, true]) {
+        const v = viewOf(plan, p, 'schulter', shoulderOf(plan, p, ceiling));
+        const at = `${p.x},${p.y},${p.quarter}${ceiling ? ' Decke' : ''}`;
+        if (inWall(v)) bad.push(`${at}: in der Wand`);
+        if (offAxis(v, p, SHOULDER.head / 2) >= SHOULDER.fov / 2) bad.push(`${at}: nicht im Bild`);
       }
+    expect(bad).toEqual([]);
   });
 
-  it('über die Schulter ist die Figur immer im Bild, auch ganz nah an einer Ecke', () => {
-    for (let y = 0; y < plan.h; y++)
-      for (let x = 0; x < plan.w; x++) {
-        const c = cellAt(plan, x, y);
-        if (c.wall) continue;
-        for (let q = 0; q < 4; q++)
-          for (const side of [-1, 0, 1]) {
-            const p = pose(x, y, q, c.ramp ? 0.5 : c.h);
-            const v = shoulder(p, side);
-            const d = v.look.map((n, i) => n - v.eye[i]!);
-            const f = [p.x + 0.5 - v.eye[0], p.z + 0.9 - v.eye[1], p.y + 0.5 - v.eye[2]];
-            const cos = d.reduce((a, n, i) => a + n * f[i]!, 0) / (Math.hypot(...d) * Math.hypot(...f));
-            expect((Math.acos(cos) * 180) / Math.PI, `${x},${y},${q},${side}`).toBeLessThan(SHOULDER.fov / 2);
-          }
-      }
+  it('an der Ecke steht die Kamera hinter der Figur und steiler über ihr, statt seitlich auszuweichen', () => {
+    // unten im ersten Gang (2, 18), Blick nach Norden: hinter der Figur ist gleich Wand
+    const corner = shoulderOf(plan, pose(2, 18, 0));
+    expect(corner.up).toBeGreaterThan(SHOULDER.up);
+    const v = viewOf(plan, pose(2, 18, 0), 'schulter', corner);
+    expect(v.eye[0]).toBeCloseTo(2.5);
+    expect(v.eye[2]).toBeGreaterThan(18.5);
+    // oben links nach der Drehung nach Osten: hinter der Figur Wand, die Kamera bleibt auf der Linie nach Westen
+    const east = viewOf(plan, pose(2, 2, 1));
+    expect(east.eye[2]).toBeCloseTo(2.5);
+    expect(east.eye[0]).toBeLessThan(2.5);
   });
 
-  it('an einer Ecke schwenkt die Kamera schräg hinter die Figur, bis sie Platz hat; im Gang gerade dahinter', () => {
-    // oben links nach der Drehung nach Osten: hinter der Figur Wand, im Gang darunter (Süden) Platz
-    const corner = pose(2, 2, 1);
-    expect(shoulderReach(plan, corner, 0, 0)).toBeLessThan(ROOM);
-    const cam = shoulderOf(plan, corner);
-    expect(cam.swing).not.toBe(0);
-    expect(cam.reach).toBeGreaterThanOrEqual(ROOM);
-    const v = viewOf(plan, corner, 'schulter', cam);
-    expect(v.eye[2]).toBeGreaterThan(3); // im Gang darunter
-    expect(shoulderOf(plan, pose(2, 10, 0)).swing).toBe(0);
-    // nirgends Platz: der Schwenk mit dem meisten
-    const box = parsePlan(['####', '#..#', '#..#', '####'], []);
-    const tight = { ...pose(1, 1, 0), x: 1, y: 1 };
-    expect(Math.abs(shoulderSwing(box, tight, 1))).toBeGreaterThanOrEqual(0);
-    expect(shoulderOf(box, tight).reach).toBeLessThan(ROOM);
-  });
-
-  it('frei hinter der Figur: bis zur Wand, höchstens so weit wie verlangt', () => {
-    expect(freeBehind(plan, 2, 10, 0, -1, 2, 0.2)).toBe(2);
-    expect(freeBehind(plan, 2, 17, 0, -1, 2, 0.2)).toBeCloseTo(1.25, 5);
-  });
-
-  it('hinter der Rampe bleibt die Kamera unter der niedrigeren Decke', () => {
-    const v = shoulder(pose(10.2, 2, 1, 0.7), 1);
-    expect(v.eye[1]).toBeLessThanOrEqual(2 - 0.15 + 1e-9);
+  it('mit Decke: unter ihr, dafür näher heran; der Kopf der Figur bleibt frei zu sehen', () => {
+    const hidden: string[] = [];
+    for (const p of everywhere()) {
+      const cam = shoulderOf(plan, p, true);
+      const roof = ceilingOf(cellAt(plan, Math.round(p.x), Math.round(p.y)));
+      expect(p.z + cam.up, `${p.x},${p.y},${p.quarter}`).toBeLessThanOrEqual(roof - 0.15 + 1e-9);
+      expect(cam.back).toBeGreaterThanOrEqual(0.3 - 1e-9); // unter der Decke bis in das Feld der Figur, nie in die Wand
+      const v = viewOf(plan, p, 'schulter', cam);
+      if (blockers(grid, v.eye, [p.x + 0.5, p.z + SHOULDER.head, p.y + 0.5]).length)
+        hidden.push(`${p.x},${p.y},${p.quarter}`);
+    }
+    expect(hidden).toEqual([]);
+    // ohne Decke höher, mit Decke näher
+    expect(shoulderOf(plan, pose(2, 18, 0), true).back).toBeLessThan(shoulderOf(plan, pose(2, 18, 0)).back + 1e-9);
   });
 
   it('Ich-Sicht: Augenhöhe eines kleinen Kindes, leicht hinter der Feldmitte, weiter Blick, leicht nach unten', () => {

@@ -20,6 +20,7 @@ import {
   turnProgress,
   type InsideKey,
 } from '../mitwachsen-inside-turn';
+import { shownAt, turnShow, type TurnShow } from '../mitwachsen-inside-steer';
 import { CLOCK, STEP, canStep, cellAt, floorAt, type GangPlan } from './gang-plan';
 
 // Drehzeiten und -verlauf gelten seit #234 P5 auch im echten Innenraum: Sie stehen im neutralen Modul (mitwachsen-inside-turn.ts)
@@ -46,8 +47,6 @@ export type GangPose = {
   turning: boolean;
 };
 
-type Turn = { from: number; to: number; t0: number; ms: number; ramp: number };
-
 /**
  * Was ein Druck bewirkt hat: `started` (die Figur geht oder dreht jetzt), `queued` (gemerkt, die Figur ist noch
  * unterwegs) oder `refused` (nichts: „vor“ gegen eine Wand). Nur `started` misst die Verzögerung der Eingabe (`tap`)
@@ -63,7 +62,7 @@ export class GangWalker {
   /** Bild: gleitende Lage und Drehung */
   private bx: number;
   private by: number;
-  private turn: Turn | null = null;
+  private turn: TurnShow | null = null;
   private shown: number; // gezeigte Drehung in Vierteln
   private pending: GangCmd | null = null;
   private held: GangCmd | null = null;
@@ -128,8 +127,7 @@ export class GangWalker {
   }
 
   private startTurn(by: number, now: number) {
-    const [ms, ramp] = Math.abs(by) === 2 ? [HALF_MS, HALF_RAMP] : [QUARTER_MS, QUARTER_RAMP];
-    this.turn = { from: this.quarter, to: this.quarter + by, t0: now, ms, ramp };
+    this.turn = turnShow(this.quarter, by, now);
     this.quarter += by;
     this.turns++;
   }
@@ -194,7 +192,7 @@ export class GangWalker {
 
   private pose(now: number, wasTurning: boolean): GangPose {
     const t = this.turn;
-    this.shown = t ? t.from + (t.to - t.from) * turnProgress((now - t.t0) / t.ms, t.ramp) : this.quarter;
+    this.shown = t ? shownAt(t, now) : this.quarter;
     const moving = this.bx !== this.x || this.by !== this.y;
     const facing = this.shown;
     const quarter = this.absolute ? 0 : this.shown;

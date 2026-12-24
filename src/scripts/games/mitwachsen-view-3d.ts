@@ -6,14 +6,15 @@
 // `Views3D` hält die geladenen 3D-Teile für die 3D-Ansicht (rein, ohne Three.js; läuft mit ihr nachgeladen).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Welt-Pakete“)
 
-import type { Object3D } from 'three';
-import type { GateId, RegionId } from '../../data/games/mitwachsen';
+import type { Object3D, PerspectiveCamera, WebGLRenderer } from 'three';
+import type { GateId, Look, RegionId } from '../../data/games/mitwachsen';
 import type { Cell } from './mitwachsen-cell';
 import type { GateLook } from './mitwachsen-gate-kit';
 import type { Tile } from './mitwachsen-geo';
 import type { BedFrame } from './mitwachsen-yard-look';
 import type { Box, DecoAt, Deck, DrawDeco, DrawRails, View2D } from './mitwachsen-view';
 import type { WorldPack } from './mitwachsen-pack-types';
+import type { MoveCmd } from './mitwachsen-rider';
 import type { Scene } from './mitwachsen-render';
 import type { State } from './mitwachsen-state';
 import type { World } from './mitwachsen-world';
@@ -75,6 +76,37 @@ export function mergeDecos(views: readonly Pick<View3D, 'decos'>[]): View2D['dec
 }
 
 /**
+ * Die eigene Ansicht eines Innenraums (#234 P6, der kleine Haken im Kern: „ist Jonas drinnen, zeichnet der Innenraum“;
+ * neutral gebaut in mitwachsen-inside-3d.ts, Architektur-Regel `inside-view-lives-in-packs`): eine eigene Szene ohne
+ * Himmel mit Kamera über der Schulter, gezeichnet mit dem Zeichner und der Kamera der 3D-Ansicht (eine Engine, kein
+ * zweiter Zeichner). `realm`: seine Gegend. `draw`: ein Bild drinnen; false, wenn er hier nicht zeichnet (die 3D-Ansicht
+ * zeichnet dann wie sonst von oben). `steer`: ein Pfeil, solange er zeichnet: „vor“ und Drehen (`MoveCmd.turn`), null
+ * heißt verwerfen (gehalten dreht nichts, während einer Drehung im Bild keine zweite)
+ */
+export type InsideView3D = {
+  realm: RegionId;
+  draw(renderer: WebGLRenderer, camera: PerspectiveCamera, world: World, state: State, sc: Scene, look: Look): boolean;
+  steer(cmd: MoveCmd, state: State): MoveCmd | null;
+};
+
+/**
+ * Die Ansicht drinnen, die jetzt gilt (#234 P6): die des Innenraums, in dem die Figur steht, solange sie wach ist, sein
+ * Paket ihn gebaut hat und die Ansicht drinnen erlaubt ist (`allowed`: nicht bei reduzierter Bewegung, nicht bei „Kamera
+ * bewegen: aus“). Aus dem Zustand, nicht aus dem zuletzt gezeichneten Bild: Ein Pfeil gleich nach „raus“ geht draußen wie
+ * draußen, gleich nach dem Eintreten drinnen schon wie drinnen
+ */
+export function insideHere(
+  views: Pick<Views3D, 'inside'>,
+  world: Pick<World, 'realm' | 'insides'>,
+  state: Pick<State, 'player' | 'sleeping'>,
+  allowed: boolean,
+): InsideView3D | undefined {
+  if (!allowed || state.sleeping) return undefined;
+  const own = views.inside(world.realm(state.player.x, state.player.y));
+  return own && world.insides?.has(own.realm) ? own : undefined;
+}
+
+/**
  * Der 3D-Teil eines Welt-Pakets (ein Paket ohne eigene Welt, die Bahn, hat kein Tor, keinen Zugang und kein Bett, dafür
  * das Gleis `rails`)
  */
@@ -132,6 +164,8 @@ export type View3D = {
    * Durchblicks (#168 Aufgabe C1, `levelTargets` in mitwachsen-crowns.ts); je Welt dasselbe Objekt, ohne Ebene null
    */
   deck?(world: World): Deck | null;
+  /** Ansicht drinnen (#234 P6): Gegend in einer Gegend mit eigener Szene, über die Schulter (`InsideView3D`) */
+  inside?: InsideView3D;
 };
 
 /** Die 3D-Teile der Welt-Pakete, die die 3D-Ansicht schon hat, und ihr Nachladen */
@@ -233,6 +267,11 @@ export class Views3D {
   deck(realm: RegionId, world: World): Deck | null {
     for (const v of this.views) if (v.air?.realm === realm && v.deck) return v.deck(world);
     return null;
+  }
+
+  /** Ansicht drinnen der Gegend `realm` aus dem 3D-Teil ihres Pakets (#234 P6), sonst undefined (von oben wie sonst) */
+  inside(realm: RegionId): InsideView3D | undefined {
+    return this.views.find((v) => v.inside?.realm === realm)?.inside;
   }
 
   /** Rahmen des Betts aus dem 3D-Teil eines Pakets, sonst `wood` */
