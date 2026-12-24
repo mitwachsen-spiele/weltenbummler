@@ -19,10 +19,36 @@
 // und mit einem einzigen drawImage über das Bild, nach dem, was zur Welt gehört (Fledermäuse, Grottenolm, Tropfen), vor
 // dem Leuchten und vor Zeichen, Herzen, Sprechblasen und Leiste (mitwachsen-cave-sky.ts). Elternschalter „Höhle dunkel“
 // aus („Höhle hell“, Schritt 6): Stärke `bright` statt `mask` (`brightOf`, gelesen wie „Kamera bewegen“ in 3D); nach
-// dem Umlegen gleitet die Stärke in `fade` ms hinüber (`levelOf`, bei reduzierter Bewegung sofort).
+// dem Umlegen gleitet die Stärke in `fade` ms hinüber (`levelOf`, bei reduzierter Bewegung sofort). Seit #234 P8 liegt
+// der neutrale Kern (Farben als Helligkeit, Schalter, Ein- und Ausblenden, Gleiten, Reihen, Zeichnen) im gemeinsamen
+// Modul mitwachsen-dark.ts, das auch die Pyramide von innen nutzt; hier bleibt, was nur die Grotte hat (Löcher, Wege,
+// Gang), mit ihren Werten. Ein Abdruck-Test (mitwachsen-mask-abdruck.test.ts) zeigt: gezeichnet wird wie vorher.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Höhle nach dem ersten Spielen“, Dunkelmaske)
 
 import { DIRS, type Dir, type Projection } from '../../../../lib/games/front';
+import {
+  DARK_STORE,
+  brightOf,
+  browserCanvas,
+  drawDark,
+  fadeOf as darkFade,
+  hostOf,
+  levelOf as darkLevel,
+  maskFor as darkMaskFor,
+  maskNow as darkNow,
+  mixRgb,
+  rgbOf,
+  runsOf,
+  storedDark,
+  windowOf,
+  type DarkFx,
+  type Fade,
+  type Hole,
+  type MaskCanvas,
+  type Rgb,
+  type Run,
+  type Window,
+} from '../../mitwachsen-dark';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { CAVE_PORTAL } from '../../../../data/games/mitwachsen-portals';
 import { GROTTE, GROTTE_COLORS } from '../../../../data/games/worlds/hoehle/mitwachsen-grotte';
@@ -35,36 +61,27 @@ import { torchesOf } from './mitwachsen-torch';
 
 const D = GROTTE.dark;
 
-/** Farbe als drei Anteile 0 … 255 */
-export type Rgb = readonly [number, number, number];
+// aus dem gemeinsamen Modul, hier wie bisher zu holen
+export {
+  brightOf,
+  brightness,
+  rgbOf,
+  MASK_SCALE,
+  type Fade,
+  type Hole,
+  type MaskCanvas,
+  type Rgb,
+  type Run,
+  type Window,
+} from '../../mitwachsen-dark';
 
-/** Farbe aus `#rrggbb` */
-export const rgbOf = (hex: string): Rgb => {
-  const n = parseInt(hex.slice(1), 16);
-  return [n >> 16, (n >> 8) & 255, n & 255];
-};
-
-const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-/** Helligkeit einer Farbe: relative Luminanz (sRGB, 0 schwarz … 1 weiß) */
-export const brightness = ([r, g, b]: Rgb) => 0.2126 * lin(r / 255) + 0.7152 * lin(g / 255) + 0.0722 * lin(b / 255);
-
-const mix = (a: Rgb, b: Rgb, t: number): Rgb => [0, 1, 2].map((i) => a[i]! * (1 - t) + b[i]! * t) as unknown as Rgb;
 /** Farbe der Maske: so hell wie die Untergrenze; was unter ihr liegt, wird nie dunkler (je Anteil zwischen beiden) */
 export const MASK = rgbOf(GROTTE_COLORS.dark);
 /** Farbe `base` unter der Maske mit Stärke `a` */
-export const masked = (base: Rgb, a: number) => mix(base, MASK, a);
+export const masked = (base: Rgb, a: number) => mixRgb(base, MASK, a);
 
 /** Stärke der Maske, bei der `base` gerade die Helligkeit `level` hat (ist `base` schon so dunkel: 0; nie über 1) */
-export function maskFor(base: Rgb, level: number): number {
-  if (brightness(base) <= level) return 0;
-  let [lo, hi] = [0, 1];
-  for (let i = 0; i < 24; i++) {
-    const m = (lo + hi) / 2;
-    if (brightness(masked(base, m)) >= level) lo = m;
-    else hi = m;
-  }
-  return lo;
-}
+export const maskFor = (base: Rgb, level: number): number => darkMaskFor(base, level, MASK);
 
 /** Grottenboden, wie 2D ihn zeichnet (Oberseite; dunkler als die Grundfarbe des Bodens in 3D) */
 export const FLOOR = rgbOf(flatColors({ ground: 'grotto' } as Cell)?.[1] ?? GROTTE_COLORS.floor);
@@ -72,35 +89,10 @@ export const FLOOR = rgbOf(flatColors({ ground: 'grotto' } as Cell)?.[1] ?? GROT
 /** Stärke abseits der Figur („Höhle hell“: `bright`) */
 export const strengthOf = (bright: boolean) => (bright ? D.bright : D.mask);
 /**
- * Elternschalter „Höhle dunkel“ im Speicher: wie `CAVE_KEY` im Menü, das das Paket nicht mitladen soll (Test in
- * mitwachsen-mask.test.ts); '1' heißt aus („Höhle hell“)
+ * Elternschalter „Höhle und Pyramide dunkel“ im Speicher: wie `CAVE_KEY` im Menü, das das Paket nicht mitladen soll (Test
+ * in mitwachsen-mask.test.ts); '1' heißt aus („hell“)
  */
-export const CAVE_STORE = 'larmic.games.cave';
-
-/** Spielfläche, wie der Schalter sie liest: `data-cave` setzt das Menü bei jedem Füllen */
-type Host = { dataset: { cave?: string } };
-
-/**
- * „Höhle hell“ in diesem Bild? An der Spielfläche (`data-cave`, vom Menü gesetzt, auch wenn der Speicher gesperrt ist),
- * sonst aus dem Speicher, einmal gelesen und gemerkt (`m.brightAt`); geht das nicht: dunkel, wie ohne Eintrag
- */
-export function brightOf(m: MaskFx, host: Host | null | undefined, stored: () => string | null): boolean {
-  const cave = host?.dataset.cave;
-  if (cave !== undefined) return cave === '1';
-  if (m.brightAt === undefined)
-    try {
-      m.brightAt = stored() === '1';
-    } catch {
-      m.brightAt = false; // gesperrt: dunkel
-    }
-  return m.brightAt;
-}
-
-/** Spielfläche zur Zeichenfläche der Ansicht (im Browser die `.mw` um das Canvas; in Tests ohne DOM keine) */
-const hostOf = (ctx: CanvasRenderingContext2D): Host | null =>
-  (ctx.canvas as Partial<HTMLCanvasElement> | undefined)?.closest?.<HTMLElement>('.mw') ?? null;
-/** Der Schalter im Speicher (ohne DOM, in Tests: keiner, also dunkel) */
-const storedCave = () => (typeof document === 'undefined' ? null : localStorage.getItem(CAVE_STORE));
+export const CAVE_STORE = DARK_STORE;
 
 /** Stärke, bei der der Grottenboden gerade die Dämmerung von heute hat (`dusk`) */
 export const DUSK_MASK = maskFor(FLOOR, D.dusk);
@@ -108,43 +100,22 @@ export const DUSK_MASK = maskFor(FLOOR, D.dusk);
 export const duskOpen = (strength: number) => (strength <= DUSK_MASK ? 0 : 1 - DUSK_MASK / strength);
 
 /** Stärke im Bild: Grundstärke, Ein- und Ausblenden im Gang (`fade` 0 … 1), weg mit der Nacht (bei `night` ganz) */
-export const maskNow = (base: number, fade: number, night: number) =>
-  Math.max(0, base * Math.max(0, Math.min(1, fade)) * (1 - Math.min(1, Math.max(0, night) / D.night)));
-
-/** Ein- und Ausblenden: von `from` nach `to` (0 oder 1) seit `at` (ms) */
-export type Fade = { from: number; to: number; at: number };
+export const maskNow = (base: number, fade: number, night: number) => darkNow(base, fade, night, D.night);
 
 /**
  * Wie weit die Maske mit der Zeit da ist (0 … 1): Ist die Figur nah genug an der Grotte (`inside`), blendet sie ein,
  * sonst aus, ganz in `GROTTE.dark.fade` ms, immer vom Wert aus, den sie gerade hat (nie ein Sprung). Beim ersten Bild
  * gleich, wie es ist
  */
-export function fadeOf(f: Partial<Fade>, inside: boolean, now: number): number {
-  const to = inside ? 1 : 0;
-  const value = () => {
-    if (f.to === undefined || f.from === undefined || f.at === undefined) return to;
-    const step = (now - f.at) / D.fade;
-    return f.to > f.from ? Math.min(f.to, f.from + step) : Math.max(f.to, f.from - step);
-  };
-  if (f.to !== to) Object.assign(f, { from: value(), to, at: now });
-  return value();
-}
+export const fadeOf = (f: Partial<Fade>, inside: boolean, now: number): number => darkFade(f, inside, now, D.fade);
 
 /**
  * Grundstärke mit der Zeit (`m.level`): Legen Eltern den Schalter um, gleitet sie von der Stärke, die sie gerade hat,
  * zur neuen (`target`), über die ganze Spanne in `GROTTE.dark.fade` ms, nie ein Sprung; bei reduzierter Bewegung und
  * beim ersten Bild gleich, wie es ist
  */
-export function levelOf(l: Partial<Fade>, target: number, now: number, reduced: boolean): number {
-  const value = () => {
-    if (reduced || l.to === undefined || l.from === undefined || l.at === undefined) return target;
-    const span = Math.abs(l.to - l.from);
-    const p = span > 0 ? Math.max(0, Math.min(1, (now - l.at) / (D.fade * (span / (D.mask - D.bright))))) : 1;
-    return p >= 1 ? l.to : l.from + (l.to - l.from) * p;
-  };
-  if (l.to !== target || reduced) Object.assign(l, { from: value(), to: target, at: now });
-  return value();
-}
+export const levelOf = (l: Partial<Fade>, target: number, now: number, reduced: boolean): number =>
+  darkLevel(l, target, now, reduced, D.fade, D.mask - D.bright);
 
 /**
  * Wie weit die Maske am Ort (x, y) der Figur da ist (0 … 1): in der Grotte (hinter der Mündung) ganz, im Gang bis
@@ -158,9 +129,6 @@ export function gangFade(frame: Frame, x: number, y: number): number {
 }
 
 export { caveFrame, type Frame }; // Raster der Grotte (mitwachsen-frame.ts), hier wie bisher zu holen
-
-/** Ein Loch der Maske: Mitte (Felder, Mitte eines Felds bei +0,5) und Höhe, Radius in Feldern, wie weit es in der Mitte öffnet (0 … 1) */
-export type Hole = { x: number; y: number; z: number; r: number; open: number };
 
 const centre = (world: Pick<World, 'cell'>, [x, y]: Point, r: number): Hole => ({
   x: x + 0.5,
@@ -369,58 +337,19 @@ export function pathBands(world: Cave): [Spot, Spot][] {
   return bands;
 }
 
-/** Eine Reihe von Feldern der Grotte: von `x0` bis `x1` in Reihe `y`, höchste Oberkante `h` */
-export type Run = { y: number; x0: number; x1: number; h: number };
-
-/** Ausschnitt um ein Feld: so weit zur Seite, nach oben (hinten) und nach unten (vorn) */
-export type Window = { cx: number; cy: number; side: number; up: number; down: number };
-
 /**
  * Felder der Grotte im Ausschnitt als Reihen: Höhlenwelt hinter der Mündung, erkundet oder im Nebel (dort liegt die
  * Maske; im Gang und außerhalb der Grotte nicht)
  */
-export function coverOf(world: Pick<World, 'cell' | 'realm'>, frame: Frame, w: Window): Run[] {
-  const runs: Run[] = [];
-  for (let y = w.cy - w.up; y <= w.cy + w.down; y++) {
-    let run: Run | null = null;
-    for (let x = w.cx - w.side; x <= w.cx + w.side; x++) {
-      const on = frame.out(x, y) >= 0 && world.realm(x, y) === 'hoehle';
-      if (!on) {
-        run = null;
-        continue;
-      }
-      const h = world.cell(x, y).h;
-      if (run) [run.x1, run.h] = [x, Math.max(run.h, h)];
-      else runs.push((run = { y, x0: x, x1: x, h }));
-    }
-  }
-  return runs;
-}
+export const coverOf = (world: Pick<World, 'cell' | 'realm'>, frame: Frame, w: Window): Run[] =>
+  runsOf(
+    (x, y) => frame.out(x, y) >= 0 && world.realm(x, y) === 'hoehle',
+    (x, y) => world.cell(x, y).h,
+    w,
+  );
 
-/** Zeichenfläche der Maske (im Browser ein Canvas; in Tests eine eigene) */
-export type MaskCanvas = HTMLCanvasElement;
-
-/**
- * Was die Maske sich fürs Bild merkt: Zeichenfläche (`canvas`, gebaut von `make`), Ein- und Ausblenden (`fade`), die
- * Reihen der Grotte im Ausschnitt (`cover`, je Ausschnitt), „Höhle hell“ (`bright`: im letzten Bild, aus dem Schalter
- * für Eltern, `brightOf`; `brightAt`: der Schalter im Speicher, beim ersten Bild gelesen; `level`: Gleiten der
- * Grundstärke nach dem Umlegen, `levelOf`), was zuletzt gezeichnet wurde
- * (`drawn`: Stärke und Löcher in Pixeln, für Tests und Messung) und was es kostet (`cost`: Bilder und ms)
- */
-export type MaskFx = {
-  canvas?: MaskCanvas | null;
-  make?: () => MaskCanvas | null;
-  fade: Partial<Fade>;
-  cover?: { key: string; world: object; runs: Run[] };
-  bright?: boolean;
-  brightAt?: boolean;
-  level?: Partial<Fade>;
-  drawn?: { strength: number; spots: { cx: number; cy: number; r: number }[] } | null;
-  cost?: { n: number; ms: number };
-};
-
-const browserCanvas = (): MaskCanvas | null =>
-  typeof document === 'undefined' ? null : document.createElement('canvas');
+/** Was die Maske sich fürs Bild merkt (das gemeinsame Dunkel, `DarkFx` in mitwachsen-dark.ts) */
+export type MaskFx = DarkFx;
 
 /** Szene, wie die Maske sie liest */
 export type MaskScene = {
@@ -432,14 +361,6 @@ export type MaskScene = {
   night?: number;
   bodies?: ReadonlyMap<string, Spot>;
   rides?: readonly RideSpot[];
-};
-
-/** Auflösung der Maske: ein Viertel */
-export const MASK_SCALE = 4;
-const px = (P: Projection, h: { x: number; y: number; z: number }, r: number) => {
-  const [cx, cy] = P(h.x, h.y, h.z);
-  const [ex, ey] = P(h.x + r, h.y, h.z);
-  return { cx, cy, r: Math.hypot(ex - cx, ey - cy) };
 };
 
 /**
@@ -457,28 +378,10 @@ export function drawMask(
   bands: readonly [Spot, Spot][],
   strength: number,
 ): { cx: number; cy: number; r: number }[] {
-  const [w, h] = [Math.ceil(size.width / MASK_SCALE), Math.ceil(size.height / MASK_SCALE)];
-  if (canvas.width !== w) canvas.width = w;
-  if (canvas.height !== h) canvas.height = h;
-  const m = canvas.getContext('2d');
-  if (!m) return [];
-  m.setTransform(1, 0, 0, 1, 0, 0);
-  m.globalCompositeOperation = 'source-over';
-  m.clearRect(0, 0, w, h);
-  m.setTransform(1 / MASK_SCALE, 0, 0, 1 / MASK_SCALE, 0, 0);
-  m.fillStyle = GROTTE_COLORS.dark;
-  m.beginPath();
-  for (const r of runs) {
-    const pts = [P(r.x0, r.y, r.h), P(r.x1 + 1, r.y, r.h), P(r.x1 + 1, r.y + 1, 0), P(r.x0, r.y + 1, 0)];
-    m.moveTo(...pts[0]!);
-    for (const p of pts.slice(1)) m.lineTo(...p);
-    m.closePath();
-  }
-  m.fill();
-  m.globalCompositeOperation = 'destination-out';
   // Wege: ein schwaches, weiches Band je Wegstück (außen breiter und halb so stark)
-  const open = duskOpen(strength);
-  if (open > 0) {
+  const ways = (m: CanvasRenderingContext2D) => {
+    const open = duskOpen(strength);
+    if (!(open > 0)) return;
     m.lineCap = 'round';
     for (const [k, width] of [
       [open / 2, size.ppc * D.band * 1.6],
@@ -493,23 +396,8 @@ export function drawMask(
       }
       m.stroke();
     }
-  }
-  const spots = holes.map((hole) => ({ ...px(P, hole, hole.r), open: hole.open }));
-  for (const { cx, cy, r, open: o } of spots) {
-    if (!(r > 1) || o <= 0) continue;
-    const g = m.createRadialGradient(cx, cy, 0, cx, cy, r);
-    g.addColorStop(0, `rgba(0, 0, 0, ${o})`);
-    g.addColorStop(0.6, `rgba(0, 0, 0, ${0.6 * o})`); // bei 0,6 des Radius bleiben 40 % der Maske
-    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    m.fillStyle = g;
-    m.fillRect(cx - r, cy - r, 2 * r, 2 * r);
-  }
-  ctx.save();
-  ctx.globalAlpha = strength;
-  ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(canvas, 0, 0, w, h, 0, 0, w * MASK_SCALE, h * MASK_SCALE);
-  ctx.restore();
-  return spots.map(({ cx, cy, r }) => ({ cx, cy, r }));
+  };
+  return drawDark(ctx, P, canvas, size, runs, holes, strength, GROTTE_COLORS.dark, ways);
 }
 
 /**
@@ -534,23 +422,13 @@ export function caveMask(
   const me = sc.bodies?.get('player') ?? state.player;
   const near = gangFade(frame, me.x, me.y);
   const fade = Math.min(near, fadeOf(m.fade, near > 0, sc.now));
-  m.bright = brightOf(m, hostOf(ctx), storedCave);
+  m.bright = brightOf(m, hostOf(ctx), storedDark);
   const base = levelOf((m.level ??= {}), strengthOf(m.bright), sc.now, sc.reduced);
   const strength = maskNow(base, fade, sc.night ?? 0);
   if (strength < 0.005) return;
   if (m.canvas === undefined) m.canvas = (m.make ?? browserCanvas)();
   if (!m.canvas) return;
-  const [camX, camY] = [Math.round(sc.cam.x), Math.round(sc.cam.y)];
-  const ppc = Math.max(1, Math.abs(P(camX + 1, camY, 1)[0] - P(camX, camY, 1)[0]));
-  const row = Math.max(1, Math.abs(P(camX, camY + 1, 1)[1] - P(camX, camY, 1)[1]));
-  const win: Window = {
-    cx: camX,
-    cy: camY,
-    side: Math.min(40, Math.ceil(sc.width / 2 / ppc) + 3),
-    up: Math.min(40, Math.ceil(sc.height / row) + 8),
-    down: Math.min(40, Math.ceil(sc.height / 2 / row) + 4),
-  };
-  const key = Object.values(win).join(',');
+  const { win, ppc, key } = windowOf(P, sc);
   if (m.cover?.key !== key || m.cover.world !== world) m.cover = { key, world, runs: coverOf(world, frame, win) };
   const holes = maskHoles(world, state, { ...sc, since });
   const spots = drawMask(ctx, P, m.canvas, { ...sc, ppc }, m.cover.runs, holes, pathBands(world), strength);

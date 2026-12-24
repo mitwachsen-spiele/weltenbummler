@@ -132,16 +132,16 @@ module.exports = {
       name: 'inside-is-for-packs',
       severity: 'error',
       comment:
-        'Innenräume (mitwachsen-inside.ts, -rules.ts und -turn.ts, #234 P3: eine Gegend in einer Gegend, Etagen als Text-Pläne in der freien Stelle einer Welt; seit P5 die Regeln drinnen: Tür-Ereignis, Vierteldrehungen, Treppen, Raus; seit P6 die Kamera über der Schulter -camera.ts, das Aussehen -look.ts und das Drehen im Bild mit den Pfeilen drinnen -steer.ts) sind neutral und brauchen nur Welt-Pakete: die Pyramide von innen (worlds/pyramide/) und später den Unterwasser-Teil der Wasserwelt (#235). Nur Pakete, der Test-Gang (gang/, nur per import() mit Entwickler-Schalter; er teilt Drehzeiten, Kamera und Aussehen), die Szene drinnen (mitwachsen-inside-3d.ts, Regel inside-view-lives-in-packs, samt ihrem Ausblenden der Wände mitwachsen-inside-cut-3d.ts) und Tests importieren es, so landet es nie im Kern der Spielseite; ein Paket importiert dafür kein anderes (world-packs-stay-apart). Der Kern ruft die Regeln nur über `WorldRules.inside`, die Ansicht nur über `View3D.inside`.',
+        'Innenräume (mitwachsen-inside.ts, -rules.ts und -turn.ts, #234 P3: eine Gegend in einer Gegend, Etagen als Text-Pläne in der freien Stelle einer Welt; seit P5 die Regeln drinnen: Tür-Ereignis, Vierteldrehungen, Treppen, Raus; seit P6 die Kamera über der Schulter -camera.ts, das Aussehen -look.ts und das Drehen im Bild mit den Pfeilen drinnen -steer.ts; seit P8 die Ansicht von oben -2d.ts) sind neutral und brauchen nur Welt-Pakete: die Pyramide von innen (worlds/pyramide/) und später den Unterwasser-Teil der Wasserwelt (#235). Nur Pakete, der Test-Gang (gang/, nur per import() mit Entwickler-Schalter; er teilt Drehzeiten, Kamera und Aussehen), die Szene drinnen (mitwachsen-inside-3d.ts, Regel inside-view-lives-in-packs, samt ihrem Ausblenden der Wände mitwachsen-inside-cut-3d.ts) und Tests importieren es, so landet es nie im Kern der Spielseite; ein Paket importiert dafür kein anderes (world-packs-stay-apart). Der Kern ruft die Regeln nur über `WorldRules.inside`, die Ansicht nur über `View3D.inside`.',
       from: {
         pathNot: [
           '^src/scripts/games/worlds/',
           '^src/scripts/games/gang/',
-          '^src/scripts/games/mitwachsen-inside(-rules|-look|-steer|-3d|-cut-3d)?\\.ts$',
+          '^src/scripts/games/mitwachsen-inside(-rules|-look|-steer|-3d|-cut-3d|-2d)?\\.ts$',
           '\\.test\\.ts$',
         ],
       },
-      to: { path: '^src/scripts/games/mitwachsen-inside(-rules|-turn|-steer|-camera|-look)?\\.ts$' },
+      to: { path: '^src/scripts/games/mitwachsen-inside(-rules|-turn|-steer|-camera|-look|-2d)?\\.ts$' },
     },
     {
       name: 'inside-view-lives-in-packs',
@@ -160,6 +160,30 @@ module.exports = {
         pathNot: ['^src/scripts/games/gang/', '^src/scripts/games/mitwachsen-inside-3d\\.ts$', '\\.test\\.ts$'],
       },
       to: { path: '^src/scripts/games/mitwachsen-inside-(body|cut)-3d\\.ts$' },
+    },
+    {
+      name: 'dark-is-for-packs',
+      severity: 'error',
+      comment:
+        'Das gemeinsame Dunkel (mitwachsen-dark.ts, #234 P8: aus der Dunkelmaske der Grotte gezogen, Farben als Helligkeit, Elternschalter „Höhle und Pyramide dunkel“, Gleiten, Reihen, Zeichnen mit Löchern) brauchen nur Welt-Pakete: die Grotte (worlds/hoehle/mitwachsen-mask.ts) und die Innenräume über ihre Ansicht von oben (mitwachsen-inside-2d.ts). Nur sie und Tests importieren es, so landet es nie im Kern der Spielseite und kein Paket kopiert es.',
+      from: {
+        pathNot: ['^src/scripts/games/worlds/', '^src/scripts/games/mitwachsen-inside-2d\\.ts$', '\\.test\\.ts$'],
+      },
+      to: { path: '^src/scripts/games/mitwachsen-dark\\.ts$' },
+    },
+    {
+      name: 'switch-is-for-packs',
+      severity: 'error',
+      comment:
+        'Die Elternschalter, wie Pakete sie lesen (mitwachsen-switch.ts, #234 P8: Schlüssel „Höhle und Pyramide dunkel“ und „Feine Wände drinnen“, Lesen an der Spielfläche, sonst einmal aus dem Speicher), brauchen nur das gemeinsame Dunkel (mitwachsen-dark.ts), die Ansichten drinnen (mitwachsen-inside-2d.ts, mitwachsen-inside-3d.ts) und Welt-Pakete. So hängt die 3D-Ansicht drinnen weder an der 2D-Ansicht noch am Zeichnen des Dunkels, und der Kern (das Menü hat eigene Schlüssel, ein Test hält sie gleich) lädt es nie.',
+      from: {
+        pathNot: [
+          '^src/scripts/games/worlds/',
+          '^src/scripts/games/mitwachsen-(dark|inside-2d|inside-3d)\\.ts$',
+          '\\.test\\.ts$',
+        ],
+      },
+      to: { path: '^src/scripts/games/mitwachsen-switch\\.ts$' },
     },
     {
       name: 'fire-is-for-packs',

@@ -51,9 +51,11 @@ import {
   drawBox,
   drawDeco,
   drawMark,
+  insideTop,
   placeRails,
   type Box,
   type DecoAt,
+  type InsideView2D,
   type RailFoot,
   type View2D,
 } from './mitwachsen-view';
@@ -273,6 +275,7 @@ export class Renderer {
   private blocks: Record<'grass' | 'dirt' | 'stone' | 'ring' | 'sand' | 'path' | 'leaves' | 'log', HTMLCanvasElement>;
   private glut = new GlutRow(); // Block-Lava der Reihe, am Ende der Reihe gezeichnet (mitwachsen-glut-2d.ts)
   private dpr = 1; // Bildpunkte des Geräts je Punkt des Kontexts (Raster der Block-Lava auf ganzen Bildpunkten)
+  private inner: InsideView2D | undefined; // drinnen von oben (#234 P8, `View2D.inside`): der Innenraum dieses Bilds
 
   constructor(private readonly ctx: CanvasRenderingContext2D) {
     this.blocks = {
@@ -293,6 +296,9 @@ export class Renderer {
     const P = projection(sc.cam.x + 0.5, sc.cam.y + 0.5, sc.width / 2, sc.height / 2 + 30 * z, z);
     this.eye = { x: sc.cam.x, y: sc.cam.y, zoom: z };
     this.dpr = ctx.getTransform().a || 1;
+    // drinnen von oben (#234 P8): Felder aus den Quadern des Innenraums, nichts außerhalb, nichts von draußen, sein Dunkel
+    const inner = (this.inner = insideTop(this.views.values(), world, sc.realm));
+    inner?.begin(ctx);
     this.sky(sc);
 
     const cols = Math.ceil(sc.width / 2 / (TILE_W * z)) + 1;
@@ -306,18 +312,20 @@ export class Renderer {
     const rows = new Map<number, string[]>();
     for (const [id, b] of sc.bodies) {
       if (id === 'player' && (state.sleeping || state.ride || state.deck)) continue;
+      if (inner && !within(world, inner, b)) continue; // drinnen nur, wer drinnen ist (Tiere warten draußen)
       const row = Math.ceil(b.y - 1e-6);
       rows.set(row, [...(rows.get(row) ?? []), id]);
     }
     const byId = new Map(state.animals.map((a) => [a.id, a]));
     // große Dinge über mehrere Reihen (Krone des Riesenbaums), auch wenn ihr Feld neben oder unter dem Bild liegt
-    this.wide = wideIn(this.views.values(), world, sc, P);
+    this.wide = inner ? [] : wideIn(this.views.values(), world, sc, P);
     const last = Math.max(y1, ...this.wide.map((w) => w.row));
     // oben auf der Krone (`State.deck`, #161 B3): nach der Krone, vor dem, was oben vor ihr steht, wie in 3D (`deckOrder`)
     const top = (state.deck && !state.sleeping && !state.ride && sc.bodies.get('player')) || undefined;
     const deck = top && deckOrder(this.wide, top);
     // Fahrzeuge je Reihe; was oben auf der Krone vor der Figur liegt (`late`, die Apfelnester), erst nach ihr
-    const { rows: rides, late } = ridesByRow(sc.rides, last, this.wide, deck ? top : undefined);
+    const shown = inner ? sc.rides.filter((r) => within(world, inner, r)) : sc.rides;
+    const { rows: rides, late } = ridesByRow(shown, last, this.wide, deck ? top : undefined);
     const marks = byRow(this.all((v) => v.marks?.(state, world) ?? [])); // Schneespur des Fahrzeugs
 
     this.later = [];
@@ -365,9 +373,18 @@ export class Renderer {
       ctx.globalAlpha = 1;
     }
     paintWith(ctx, null);
+    this.finish(world, state, sc, P);
+  }
 
-    this.atmosphere(sc);
-    this.overlay(world, state, sc, P, this.fine.take());
+  /**
+   * Was über der Welt liegt: draußen Sonne und Dunst, drinnen (#234 P8) das Dunkel des Innenraums; darüber die Ebene mit
+   * Zeichen und Leiste, drinnen ohne etwas von draußen (wie in 3D über der Schulter)
+   */
+  private finish(world: World, state: State, sc: Scene, P: Projection) {
+    const inner = this.inner;
+    if (inner) inner.dark(this.ctx, world, state, sc, P);
+    else this.atmosphere(sc);
+    this.overlay(world, state, inner ? { ...sc, indoor: true } : sc, P, this.fine.take());
   }
 
   /**
@@ -556,6 +573,7 @@ export class Renderer {
     for (const a of state.animals) {
       const b = sc.bodies.get(a.id);
       if (!b || !sc.explored(Math.round(b.x), Math.round(b.y))) continue; // im Nebel nichts verraten
+      if (this.inner && !within(world, this.inner, b)) continue; // drinnen von oben: nichts von draußen
       if (sc.away(a.x, a.y) && hangAt(a, world.cell(a.x, a.y)) !== undefined) continue; // fliegt gerade ihre Runde
       const [hx, hy] = P(b.x + 0.5, b.y + 0.5, b.z + labelHeight(a, world.cell(a.x, a.y), b.hop)); // hängend: am Sitzplatz
       if (followers.has(a.id)) sprite(ctx, HEART, GAME_COLORS.heart, hx, hy, 2.5 * z);
@@ -637,11 +655,13 @@ export class Renderer {
 
   private sky(sc: Scene) {
     const { ctx } = this;
-    const own = gateOfRegion(sc.realm); // Himmel einer Welt (Grotte: lila Höhlenhimmel)
-    ((own && this.views.get(own)?.heaven) || ['#79c7ea', '#8dd0ee', '#a6dbf2']).forEach((c, i) => {
-      ctx.fillStyle = c;
-      ctx.fillRect(0, (sc.height * i) / 3, sc.width, sc.height / 3 + 1);
-    });
+    const own = gateOfRegion(sc.realm); // Himmel einer Welt (Grotte: lila Höhlenhimmel; drinnen der Grund des Innenraums)
+    (this.inner?.heaven ?? ((own && this.views.get(own)?.heaven) || ['#79c7ea', '#8dd0ee', '#a6dbf2'])).forEach(
+      (c, i) => {
+        ctx.fillStyle = c;
+        ctx.fillRect(0, (sc.height * i) / 3, sc.width, sc.height / 3 + 1);
+      },
+    );
   }
 
   private img(P: Projection, image: HTMLCanvasElement, x: number, y: number, top: number) {
@@ -650,8 +670,20 @@ export class Renderer {
     this.ctx.drawImage(image, sx, sy, w, (w * (TILE_D + LEVEL_H)) / TILE_W);
   }
 
+  /**
+   * Ein Feld drinnen von oben (#234 P8): die Quader des Innenraums (Boden, Wand, Fries, Dinge, Laternen) mit ihren feinen
+   * Mustern (der Maler des Kontexts); außerhalb seiner Gegend nichts, dort liegt sein Grund. Kein Nebel: drinnen zeigt das
+   * Dunkel, was die Figur sieht
+   */
+  private indoors(P: Projection, world: World, x: number, y: number) {
+    const inner = this.inner!;
+    if (world.realm(x, y) !== inner.realm) return;
+    for (const b of inner.cell(world, x, y)) drawBox(this.ctx, P, b);
+  }
+
   /** Säule eines Feldes: nur die Blöcke, deren Vorderseite nicht vom Feld davor verdeckt wird */
   private ground(P: Projection, world: World, x: number, y: number, sc: Scene) {
+    if (this.inner) return this.indoors(P, world, x, y);
     const c = world.cell(x, y);
     if (!sc.explored(x, y)) return; // im Nebel: nichts, der Himmel scheint durch
     if (c.ground === 'water') return this.water(P, world, x, y, sc);
@@ -905,7 +937,7 @@ export class Renderer {
   }
 
   private deco(P: Projection, world: World, state: State, sc: Scene, x: number, y: number) {
-    if (!sc.explored(x, y)) return;
+    if (this.inner || !sc.explored(x, y)) return; // drinnen bringt der Innenraum alles mit (`indoors`)
     const c = grown(world.seed, state.day, x, y, world.cell(x, y)); // mit allem, was schon nachgewachsen ist
     const { ctx } = this;
     // Gleis (Paket der Bahn) statt Büscheln, Blumen und Deko; unter der Tür des Höhlentors die Tür darüber (`placeRails`)
@@ -1168,3 +1200,7 @@ export class Renderer {
     ctx.globalAlpha = 1;
   }
 }
+
+/** Steht der Körper `b` in der Gegend des Innenraums `inner`? (drinnen von oben zeichnet die Ansicht nur, was drinnen ist) */
+const within = (world: World, inner: InsideView2D, b: { x: number; y: number }) =>
+  world.realm(Math.round(b.x), Math.round(b.y)) === inner.realm;

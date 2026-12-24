@@ -33,6 +33,7 @@ import {
   pyramideOrte,
   pyramideThings,
 } from './mitwachsen-pyramide-look';
+import { pyramideSigns } from './mitwachsen-pyramide-wegweiser';
 import { view3d } from './view-3d';
 
 /** Rot: viel Rot, wenig Grün (Grenze wie in den anderen Farbtests) */
@@ -272,6 +273,10 @@ describe('Pyramide: Muster und Note je Ort (P7)', () => {
         expect(cx * STEP[to][0] + cy * STEP[to][1]).toBeGreaterThan(0.15);
       }
     const things = PYRAMIDE_LOOK.things!(world, grid);
-    expect(things).toEqual([...pyramideThings(world, grid), ...pyramideClutter(world, grid)]);
+    expect(things).toEqual([
+      ...pyramideThings(world, grid),
+      ...pyramideClutter(world, grid),
+      ...pyramideSigns(world, grid), // seit P8 die Wegweiser
+    ]);
   });
 });

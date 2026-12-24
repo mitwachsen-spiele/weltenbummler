@@ -79,13 +79,22 @@ export function mergeDecos(views: readonly Pick<View3D, 'decos'>[]): View2D['dec
  * Die eigene Ansicht eines Innenraums (#234 P6, der kleine Haken im Kern: „ist Jonas drinnen, zeichnet der Innenraum“;
  * neutral gebaut in mitwachsen-inside-3d.ts, Architektur-Regel `inside-view-lives-in-packs`): eine eigene Szene ohne
  * Himmel mit Kamera über der Schulter, gezeichnet mit dem Zeichner und der Kamera der 3D-Ansicht (eine Engine, kein
- * zweiter Zeichner). `realm`: seine Gegend. `draw`: ein Bild drinnen; false, wenn er hier nicht zeichnet (die 3D-Ansicht
- * zeichnet dann wie sonst von oben). `steer`: ein Pfeil, solange er zeichnet: „vor“ und Drehen (`MoveCmd.turn`), null
- * heißt verwerfen (gehalten dreht nichts, während einer Drehung im Bild keine zweite)
+ * zweiter Zeichner). `realm`: seine Gegend. `draw`: ein Bild drinnen, über der Schulter oder (`kind` 'oben', #234 P8:
+ * bei reduzierter Bewegung und „Kamera bewegen: aus“) von oben; false, wenn er hier nicht zeichnet (die 3D-Ansicht
+ * zeichnet dann wie sonst von oben). `steer`: ein Pfeil, solange er über der Schulter zeichnet: „vor“ und Drehen
+ * (`MoveCmd.turn`), null heißt verwerfen (gehalten dreht nichts, während einer Drehung im Bild keine zweite)
  */
 export type InsideView3D = {
   realm: RegionId;
-  draw(renderer: WebGLRenderer, camera: PerspectiveCamera, world: World, state: State, sc: Scene, look: Look): boolean;
+  draw(
+    renderer: WebGLRenderer,
+    camera: PerspectiveCamera,
+    world: World,
+    state: State,
+    sc: Scene,
+    look: Look,
+    kind?: 'schulter' | 'oben',
+  ): boolean;
   steer(cmd: MoveCmd, state: State): MoveCmd | null;
 };
 
@@ -104,6 +113,28 @@ export function insideHere(
   if (!allowed || state.sleeping) return undefined;
   const own = views.inside(world.realm(state.player.x, state.player.y));
   return own && world.insides?.has(own.realm) ? own : undefined;
+}
+
+/**
+ * Zeichnet ein Innenraum über der Schulter (#234 P6)? Nicht bei reduzierter Bewegung und nicht mit „Kamera bewegen: aus“
+ * (`calm`); dann zeichnet er von oben (P8), und die Pfeile gelten wie draußen
+ */
+export const shoulderOn = (sc: { reduced: boolean; calm?: boolean }): boolean => !sc.reduced && !sc.calm;
+
+/**
+ * Ein Pfeil (#234 P6, P8): Steht die Figur in einem Innenraum mit eigener Ansicht und zeichnet er über der Schulter
+ * (`shoulder`), heißt der Pfeil dort „vor, drehen, umdrehen“ (`InsideView3D.steer`, null: verwerfen); von oben und
+ * draußen bleibt der Befehl, wie er ist (nach der Himmelsrichtung)
+ */
+export function steerArrow(
+  views: Pick<Views3D, 'inside'>,
+  world: Pick<World, 'realm' | 'insides'>,
+  state: State,
+  shoulder: boolean,
+  cmd: MoveCmd,
+): MoveCmd | null {
+  const own = insideHere(views, world, state, shoulder);
+  return own ? own.steer(cmd, state) : cmd;
 }
 
 /**

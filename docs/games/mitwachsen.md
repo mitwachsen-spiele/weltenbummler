@@ -377,7 +377,7 @@ Eine **Welt** besteht aus Seed, Weltname, Figurenname und Fortschritt. Es kann m
 | Welt-Code kopieren | nur der Seed: dieselbe Landschaft, Fortschritt von vorn. Verschicken ist nicht Teil der Umsetzung. | ja |
 | Ton, Vollbild | an/aus | ja |
 | Kamera bewegen | an/aus: aus heißt Postkarte statt Drehung zur Torfront auf der Torplatte | ja |
-| Höhle dunkel | an/aus: aus heißt „Höhle hell“, die Dunkelmaske der Grotte deckt abseits der Figur nur mit 0,3 | ja |
+| Höhle dunkel | an/aus: aus heißt „Höhle hell“, die Dunkelmaske der Grotte deckt abseits der Figur nur mit 0,3; gibt es einen Innenraum (Pyramide, #234 P8), heißt er „Höhle und Pyramide dunkel“ und macht es dort ebenso heller | ja |
 | Welt aus Code anlegen | Seed eingeben | später |
 | Spielstand sichern / laden | Fortschritt als Datei (JSON), Schutz gegen gelöschte Browserdaten | später |
 | Löschen | mit Rückfrage im Menü (zweiter Klick) | ja |

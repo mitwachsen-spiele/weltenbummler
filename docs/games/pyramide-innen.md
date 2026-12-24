@@ -2,7 +2,7 @@
 
 Tracking #234 „Pyramide innen: über die Schulter, Spielstufe ab 4, Raus-Knopf“. Konzept mit Skizzen: Hub-Seite „Die Pyramide von innen“ (`pyramide-innen.html` im Artefakt „larmic.de und Mitwachsen“). Die Wüste selbst: [wuestenwelt.md](wuestenwelt.md) (#217).
 
-**Status:** im Bau hinter `PYRAMIDE_LIVE` (aus bis P11) und der Spielstufe 4. Gebaut sind P0 (Test-Gang), P1 (Entscheidung), P2 (Spielstufe), P3a (diese Bau-Notiz), P3b (die Gegend), P4 (die Etagen-Karten), P5 (die Regeln drinnen) und P6 (die Ansicht über die Schulter). Für Jonas ändert sich nichts: `SAND_LIVE` und `PYRAMIDE_LIVE` bleiben aus, seine Welt bleibt Feld für Feld, wie sie ist.
+**Status:** im Bau hinter `PYRAMIDE_LIVE` (aus bis P11) und der Spielstufe 4. Gebaut sind P0 (Test-Gang), P1 (Entscheidung), P2 (Spielstufe), P3a (diese Bau-Notiz), P3b (die Gegend), P4 (die Etagen-Karten), P5 (die Regeln drinnen), P6 (die Ansicht über die Schulter), P7 (feine Muster drinnen) und P8 (die Ansicht von oben mit dem Dunkel der Höhle). Für Jonas ändert sich nichts: `SAND_LIVE` und `PYRAMIDE_LIVE` bleiben aus, seine Welt bleibt Feld für Feld, wie sie ist.
 
 ## Entschieden
 
@@ -263,7 +263,7 @@ Zum Vergleich der Test-Gang im selben Container (P0): Schulter, feine Wände 26,
 
 Weiter hinter `PYRAMIDE_LIVE` (aus) und `SAND_LIVE` (aus); für Jonas ändert sich nichts. Ansehen: **`?entwickler=sand&innen=1`** mit 3D. Regeln und Tests: Spec, Abschnitt „Feine Muster drinnen (#234 P7)“.
 
-**P7 ist nur 3D.** Die Ansicht von oben drinnen (2D, reduzierte Bewegung, „Kamera bewegen: aus“) zeichnet noch die schlichten Blöcke wie draußen, ohne Muster, Töne, Noten, Sand und kleine Dinge; das kommt mit P8. In beiden Ansichten gleich ist bisher nur die Kachel-Ausrichtung des Bands (`SKIN_UPRIGHT`), nicht ein sichtbares Bild.
+**P7 war nur 3D.** Die Ansicht von oben drinnen (2D, reduzierte Bewegung, „Kamera bewegen: aus“) zeichnete noch die schlichten Blöcke wie draußen, ohne Muster, Töne, Noten, Sand und kleine Dinge; das kam mit P8 (Abschnitt unten). In beiden Ansichten gleich ist bisher nur die Kachel-Ausrichtung des Bands (`SKIN_UPRIGHT`), nicht ein sichtbares Bild.
 
 Drei neue feine Muster über den vorhandenen Weg (Skins, eine Engine, kein eigener Atlas), gezeichnet in `src/lib/games/skins-inside.ts`, hinter den zwölf älteren in `SKINS`:
 
@@ -279,7 +279,7 @@ Drei neue feine Muster über den vorhandenen Weg (Skins, eine Engine, kein eigen
 - [x] **Kleine Dinge:** Krug, Korb, Scherben, Häufchen Sand an etwa 8 % der Felder an geraden Wänden, nie an Ankunft, Tür, Treppen oder Bett; ganz an der Wand, neben der Figur (`CLUTTER_AT`: 0,33 bis 0,47 vor der Mitte des Felds, die Figur ist mit den Armen 0,305 breit nach jeder Seite), sodass sie beim Vorbeigehen nicht durch Krüge läuft.
 - [x] **Eine eigene Note je Etage und Kammer:** Farbe des Frieses und Töne der Platten: Halle ocker, im Irrgarten Mitte sandfarben, blauer, grüner (der höhere) und rosiger Flügel (Plan P4), Grabkammer tiefblau, leicht violett. Die Farben sind unter dem warmen Licht drinnen gewählt (`#ffdcae` nimmt viel Blau weg: Im ersten Wurf wurden die grau-blauen Bänder oliv wie der grüne Flügel); der Test rechnet das Licht ein und verlangt Abstand zwischen allen sechs.
 - [x] **Bodenmosaike in Kammern:** mitten in jedem Raum (alle acht Nachbarn Boden) ein Rautengitter aus Platten in der Farbe des Orts; in Gängen nicht.
-- [ ] **Hieroglyphen als Wegweiser vor jeder Kammer** („zeigen, was darin wartet“): gesetzt mit P8/P9, wenn die Funde und Wesen da sind; P7 baut das Muster.
+- [x] **Hieroglyphen als Wegweiser vor jeder Kammer** („zeigen, was darin wartet“): gesetzt mit P8 (Abschnitt „P8: Die Ansicht von oben“, Wegweiser); P7 baut das Muster.
 
 **Wo der Plan offen war, nächstliegend gewählt:**
 
@@ -298,6 +298,43 @@ Drei neue feine Muster über den vorhandenen Weg (Skins, eine Engine, kein eigen
 | Grabkammer | 15,5 | 12,6 |
 
 Die Standard-Ansicht (feine Wände) ist damit um etwa ein Drittel langsamer. Mit „Feine Wände drinnen: aus“ fällt das Muster der Platten weg wie in P6. Die echten Zahlen kommen vom Tablet mit P11; dort entscheidet sich, ob der Boden ein eigenes Muster behält.
+
+## P8: Die Ansicht von oben
+
+Weiter hinter `PYRAMIDE_LIVE` (aus) und `SAND_LIVE` (aus); für Jonas ändert sich nichts. Ansehen: **`?entwickler=sand&innen=1`** ohne 3D (2D) oder mit 3D und reduzierter Bewegung bzw. „Kamera bewegen: aus“. Regeln und Tests: Spec, Abschnitt „Ansicht von oben drinnen (#234 P8)“.
+
+**Das gemeinsame Dunkel aus der Höhle (ohne Kopie):** Der neutrale Kern der Dunkelmaske der Grotte liegt jetzt in `mitwachsen-dark.ts`: Farben als Helligkeit, der Elternschalter, Ein- und Ausblenden, Gleiten nach dem Umlegen, Nacht, Ausschnitt, Reihen und das Zeichnen. Die Grotte nutzt es mit ihren Werten, was nur sie hat (Löcher, Wege, Gang), bleibt bei ihr. Das ist ein reiner Umzug: Ein Abdruck-Test schreibt jeden Aufruf an Bild und Maske über eine Reihe von Bildern in zwei Welten mit, die Prüfsumme ist vor und nach dem Umzug dieselbe (`worlds/hoehle/mitwachsen-mask-abdruck.test.ts`). Das Dunkel ist neutral für Pakete: Farbe, Stärke, Lichtinseln und Zeiten kommen als Werte (`InsideDark`), so kann es auch jeder spätere Geheimort nutzen (Kommentar des Vaters vom 24.12.2026), etwa der Unterwasser-Teil (#235). Architektur-Regel `dark-is-for-packs`.
+
+**Ohne 3D (2D):** Der Kern hat einen kleinen Haken `View2D.inside` (wie `View3D.inside` in P6). Steht die Figur in der Pyramide, zeichnet die 2D-Ansicht nur deren Felder, aus denselben Teilen wie über der Schulter (`mitwachsen-inside-2d.ts`):
+
+- [x] Sandstein an den Wänden, Platten in ihren Spielarten und Tönen, Mosaik in den Räumen
+- [x] Fries mit Bildzeichen, aufrecht, in der Farbe des Orts
+- [x] Sand in den Ecken, kleine Dinge, Bett, Sarkophag, Treppen, Laternen
+- [x] nichts von draußen: kein Himmelblau, keine Falter, kein Wetter, keine Tiere vor der Tür. Der Grund hinter der Pyramide ist ihr warmes Dunkel
+- [x] darüber das Dunkel: warmes Dunkelbraun, nie Schwarz (die Farbe hat selbst Helligkeit 0,088), Stärke 0,82, der Boden liegt dann dämmrig bei etwa 0,12 wie in der Grotte. Lichtinseln weich um die Figur (3,2 Felder), an jeder Laterne (2,2) und an der Tür drinnen (3,4, Tageslicht), dazu ein warmer Schein über jeder Insel
+- [x] die Nacht nimmt das Dunkel drinnen nicht weg (Review P8): Drinnen liegt keine Nachtschicht darüber, und in 3D ändert die Nacht drinnen nichts. Beim Einschlafen in der Bettkammer bleibt es, wie es ist. Ein Dimmen zur Bettzeit käme später in 2D und 3D gleich
+
+**Wegweiser vor jeder Kammer** (Issue: „Vor jeder Kammer zeigen sie, was darin wartet … gesetzt in P6/P8, in 2D und 3D gleich“; Review P8: nicht erst mit P9, was wo wartet, steht schon in den Plänen aus P4), `worlds/pyramide/mitwachsen-pyramide-wegweiser.ts`:
+
+- [x] am Eingang jeder Kammer an der Wand daneben ein gemaltes Feld im Fries: Rahmen, helles Feld, darin ein eigenes, einfaches Bild. Im Irrgarten an den vier Sackgassen Krug, Schatz, Mumie (döst, Punktaugen) und Bild, in der Vorkammer der Grabkammer Mumie und Schatz an den Nischen, im mittleren Weg hinauf der Sarkophag, in der Halle neben der Bettkammer das Bett
+- [x] dasselbe Bild als Platte im Boden davor, Norden oben: Von oben sieht man nur Wände, die nach Süden schauen. So ist jedes Bild in jeder Lage der Wüste von oben zu sehen (2D und 3D)
+- [x] Teile wie die kleinen Dinge (`InsideLook3D.things`), darum über der Schulter und von oben dieselben. Kein Rot, kein Gold. Kein kleines Ding steht auf einer Platte
+- [x] vom Plan auf die Karte über die Tür (`planToMap`): Tür und Feld davor geben Ursprung und Achsen, in jeder Lage der Wüste (geprüft an Wänden, Böden und Treppen)
+
+**Mit 3D von oben** (reduzierte Bewegung, „Kamera bewegen: aus“; P1: „von oben“ immer als Rückfall): Dieselbe Szene wie über der Schulter zeichnet mit einer Kamera von oben, eine Engine, kein zweiter Zeichner. Die Kamera steht 9,5 Felder über und 4,4 südlich der Figur (etwa 65°). Damit steht im Gang von 2 Feldern kaum eine Wand vor ihr, gezählt an allen Feldern in weniger als 5 % (dort fallen wie über der Schulter höchstens zwei Wände weg). Von Süden sieht man die Figur von hinten, geht sie nach Süden, ihr Gesicht. Flacher geht nicht: Bei etwa 61° stünde schon in 16 % der Felder eine Wand vor ihr. Das Bild dreht nicht mit, die Pfeile gelten wie draußen. Licht und Dunkel kommen von der Szene selbst (Inseln um Laternen und Figur). Bis P7 zeichnete 3D dort die Blöcke von draußen mit blauem Himmel.
+
+Nach dem Review: Das Mauerwerk weiter weg trägt oben den Sandstein wie die Wände am Gang (vorher eine große, glatte, dunkle Fläche, steil von oben gut zu sehen). Das Tageslicht an der Tür ist von oben schwächer (`DOOR_TOP` 0,45) und in der Farbe des Lichts drinnen, vorher lagen vier Flecken übereinander und wurden Weiß. Kamera und Drehen im Bild liegen rein in `InsideEye` (getestet): Von oben läuft die Schulter-Kamera mit ihrem Ziel mit, beim Wechsel zurück springt sie nicht und dreht nicht nach. Ob die Pfeile drehen oder nach der Himmelsrichtung gehen, entscheidet `steerArrow` mit `shoulderOn`.
+
+**Elternschalter:** Der Schalter „Höhle dunkel“ gilt auch drinnen (ein Schalter weniger, Konzeptseite). Gibt es die Pyramide, heißt er „Höhle und Pyramide dunkel: an/aus“, sonst bleibt das Etikett, wie es war. Aus macht es von oben heller (Stärke 0,3, gleitet in 1 s) und über der Schulter wie seit P6.
+
+**Wo der Plan offen war, nächstliegend gewählt:**
+
+- **3D von oben über die Szene drinnen, nicht über die Blöcke von draußen:** Die Konzeptseite sagt „eine Engine, ein zweiter Blickwinkel“. Die Szene hat Muster, Noten, Laternen und Licht schon. Die Blöcke von draußen hätten in 3D wieder blauen Himmel und kein Muster gezeigt. Das gemeinsame Dunkel brauchte es dort nicht, die Szene hat ihr eigenes Licht in Inseln.
+- **Etikett statt Umbenennen für alle:** „Höhle und Pyramide“ steht erst im Menü, wenn es die Pyramide gibt (bis P11 nur mit dem Entwickler-Schalter). So bleibt das Menü für Jonas' Eltern bis zum Freischalten, wie es war. Der Schlüssel im Speicher bleibt `larmic.games.cave`, es gibt keine Migration.
+- **Kein Nebel des Erkundeten drinnen:** Wie in 3D (Konzeptseite: „Der Nebel des Erkundeten gilt drinnen nicht“) zeigt das Dunkel, was die Figur sieht.
+- **Wegweiser auch im Boden:** Das Issue nennt Bänder und Felder an den Wänden. Von oben sieht man aber nur Wände, die nach Süden schauen; in drei von vier Lagen der Wüste wäre ein Wegweiser von oben nur ein Strich. Darum liegt dasselbe Bild zusätzlich als Platte im Boden davor.
+- **Elternschalter neutral:** Schlüssel und Lesen der Schalter liegen in `mitwachsen-switch.ts` (Architektur-Regel `switch-is-for-packs`), so hängt die 3D-Ansicht drinnen weder an der 2D-Ansicht noch am Zeichnen des Dunkels.
+- **Budget nach der Regel:** „Welt-Paket Pyramide“ gemessen 41,8 KB (mit dem Aussehen im Grundpaket, dem gemeinsamen Dunkel und den Wegweisern), Grenze jetzt gemessen + 10 % = 46,0 KB. „Nachgeladen vom Kern“ 12,4 KB mit unter 3 % Luft zu 12,7 KB, jetzt 13,7 KB. ESLint `max-lines` von mitwachsen-render.ts gemessen 1 017 über 1 000, nach der Regel 1 070. Kern 280,4 von 296,7 KB, vorab gespeichert ohne Three.js 1 496,7 von 1 568,1 KiB.
 
 ## Messung: Seed-Verschiebung
 
@@ -325,13 +362,14 @@ Gemessen wurden die Lagen der Tore samt Land, die Betten aller Welten, die Wohno
 - `mitwachsen-inside.test.ts` (P4): die Prüfungen der Pläne an kleinen Plänen. Dazu gehören Zeichen und Höhe, Gangbreite, Schritte, Sackgassen samt der inneren und dem Fund am Ende, Höhen, Absatz, Treppen-Paare mit jedem Fehler einzeln sowie das Bauen mit Höhen.
 - `worlds/pyramide/mitwachsen-pyramide.test.ts`: Plan der Halle (Größe, Ränder, Bett, Tür, Treppe, alles erreichbar, Gänge 2 breit, Bettkammer, Farben), die Etagen-Karten (P4: Größen, Zeichen, Lage, Treppen-Paare, je Etage erreichbar, Gangbreite, Rückweg, Sackgassen mit Fund am Ende, Höhen, Schleifen im Irrgarten, Felder mit Höhe), Lage der drei Etagen, die gebaute Welt in den Seeds 1, 2, 28 und 140. Im gebauten Irrgarten kommt man nach den Regeln des Spiels (`canStep`) überall hin, auch die Rampen hinauf. Die Gegend ist genau die freie Stelle, kein Feld außerhalb ändert sich, sie hat das Licht der Wüste, kein Weg führt zu Fuß hinein. Ohne Schalter, Paket oder Wüste wird nichts gebaut.
 - `mitwachsen-pyramide-live.test.ts`: die Gegend (ohne Tor, ohne Platz, ohne Tiere, `gateOfRegion`, Reihenfolge), Neustart mit zu und offen Sandtor, die Abdrücke der Welt des Kindes ohne Schalter wie in `mitwachsen-sand-live.test.ts`, auch mit den Paketen von Wüste und Pyramide.
-- `mitwachsen-inside-regeln.test.ts` (P5): Weg durch die Tür in der gebauten Welt, hinein und hinaus mit wartenden Tieren, Stufe 3 und Sturm halten die Tür zu, ohne Schalter nichts, Treppen hin und zurück und geradeaus bis in die Grabkammer, Raus aus allen Etagen und Zuständen, im Schlaf und draußen nichts, Drehen ohne Schritt, Neustart bei Stufe 4 und 3. `mitwachsen-inside.test.ts` (P5): Drehen, Abblenden, Weg durch die Tür an kleinen Plänen. Browser-Test „Spiel: Raus-Knopf drinnen wirkt aus jeder Etage sofort, auch bei langsamen Bildern“.
+- `mitwachsen-inside-regeln.test.ts` (P5): Weg durch die Tür in der gebauten Welt, hinein und hinaus mit wartenden Tieren, Stufe 3 und Sturm halten die Tür zu, ohne Schalter nichts, Treppen hin und zurück und geradeaus bis in die Grabkammer, Raus aus allen Etagen und Zuständen, im Schlaf und draußen nichts, Drehen ohne Schritt, Neustart bei Stufe 4 und 3. `mitwachsen-inside.test.ts` (P5): Drehen, Abblenden, Weg durch die Tür an kleinen Plänen. Browser-Tests „Spiel: Raus-Knopf drinnen wirkt aus jeder Etage sofort, auch bei langsamen Bildern“ und „Spiel: Escape drinnen wie der Raus-Knopf, nicht bei offenem Menü, auch bei langsamen Bildern“ (seit P8 getrennt, zusammen lagen sie in der Pipeline bei 27 bis 32 s).
 - `mitwachsen-dev.test.ts` (`&innen=1`), `mitwachsen-packs.test.ts` (kein Bedarf holt das Paket), Architektur-Regel `inside-is-for-packs`, Bundle-Zeile.
+- P8: `mitwachsen-dark.test.ts` (das gemeinsame Dunkel), `worlds/hoehle/mitwachsen-mask-abdruck.test.ts` (Abdruck der Grotte vor und nach dem Umzug), `worlds/pyramide/mitwachsen-pyramide-oben.test.ts` (Haken, Felder und Muster von oben, einfache Wände, Dunkel und Lichtinseln, nachts gleich stark, Schalter, Etikett, Kamera von oben in 3D, „Kamera bewegen“ drinnen an und aus: Pfeile und Kamera ohne Sprung), `worlds/pyramide/mitwachsen-pyramide-wegweiser.test.ts` (Wegweiser im Plan, auf der Karte in vier Seeds, Teile, Platte im Boden, 2D und 3D gleich); Browser-Test „Spiel: Ansicht von oben drinnen …“ (2D und @3d, mit Raus-Knopf von oben und „Kamera bewegen“ mitten im Raum); Architektur-Regeln `dark-is-for-packs`, `switch-is-for-packs`.
 - P6: `mitwachsen-inside-ansicht.test.ts` (Kamera an kleinen Plänen und an der gebauten Pyramide: an jeder Ecke und jedem Treppenabsatz in Blickrichtung, die Figur frei zu sehen, auch beim Drehen, überall in alle Richtungen; Drehen im Bild, Pfeile drinnen, Gitter, Teile ohne Decke, Laternen), `worlds/pyramide/mitwachsen-pyramide-ansicht.test.ts` (3D-Teil, Farben, Bett und Sarkophag), `gang/gang-camera.test.ts`; Browser-Test „Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor“ (@3d); Architektur-Regel `inside-view-lives-in-packs`.
 
 ## Nächste Schritte
 
-- **P8:** die Ansicht von oben für drinnen mit dem Dunkel der Höhle (2D, reduzierte Bewegung, „Kamera bewegen: aus“), dazu die Muster und Noten aus P7 in 2D: Sandstein, Platten in ihren Spielarten und Tönen, Fries mit Bildzeichen aufrecht, Mosaik, Sand in den Ecken, kleine Dinge.
+- **P9:** Wesen und Töne (Skarabäen, Mumien, Pharao).
 - **P10:** Glitzi drinnen (größer, leuchtend, mit Flügelschlag vor der Figur), Bettkammer und Aufwachen.
 
 ## Die Tür draußen (#217 Aufgabe 11, 24.12.2026)

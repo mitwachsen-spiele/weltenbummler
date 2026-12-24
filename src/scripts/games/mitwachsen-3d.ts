@@ -73,7 +73,16 @@ import { WATER_TOP, type Cell, type World } from './mitwachsen-world';
 import { homeAt, openRoof } from './mitwachsen-home';
 import { turnHead } from './mitwachsen-air';
 import { drawDeco, railed, type DecoAt } from './mitwachsen-view';
-import { Views3D, insideHere, type Air, type Ground, type InsideView3D, type View3D } from './mitwachsen-view-3d';
+import {
+  Views3D,
+  insideHere,
+  shoulderOn,
+  steerArrow,
+  type Air,
+  type Ground,
+  type InsideView3D,
+  type View3D,
+} from './mitwachsen-view-3d';
 import { GlutTexture, glutQuad, lavaCool } from './mitwachsen-glut-3d';
 import { DUSK_SKY, nightMix, sunLevel, type Rgb } from './mitwachsen-dusk';
 import { tufts } from './mitwachsen-trees-3d';
@@ -478,10 +487,11 @@ export class World3D {
     const t0 = performance.now();
     if (this.world !== world) this.reset(world);
     // der kleine Haken (#234 P6): Ist die Figur in einem Innenraum, zeichnet seine eigene Ansicht mit diesem Zeichner und
-    // dieser Kamera; bei reduzierter Bewegung und „Kamera bewegen: aus“ bleibt es bei der Ansicht von oben
-    this.ownView = !sc.reduced && !sc.calm;
-    const own = insideHere(this.views, world, state, this.ownView);
-    this.within = own?.draw(this.renderer, this.camera, world, state, sc, this.look) ? own : null;
+    // dieser Kamera; bei reduzierter Bewegung und „Kamera bewegen: aus“ von oben (P8), die Pfeile gelten dann wie draußen
+    this.ownView = shoulderOn(sc);
+    const own = insideHere(this.views, world, state, true);
+    const kind = this.ownView ? 'schulter' : 'oben';
+    this.within = own?.draw(this.renderer, this.camera, world, state, sc, this.look, kind) ? own : null;
     if (this.within) return;
     if (this.camera.fov !== CAM_LENS.fov || this.camera.near !== CAM_LENS.near) {
       Object.assign(this.camera, CAM_LENS); // nach drinnen wieder die Linse von draußen
@@ -588,8 +598,7 @@ export class World3D {
    * bleibt der Befehl, wie er ist
    */
   steer(cmd: MoveCmd, state: State): MoveCmd | null {
-    const own = this.world && insideHere(this.views, this.world, state, this.ownView);
-    return own ? own.steer(cmd, state) : cmd;
+    return this.world ? steerArrow(this.views, this.world, state, this.ownView, cmd) : cmd;
   }
 
   /** Zeichnete im letzten Bild die Ansicht drinnen? Dann gehört nichts von draußen auf die Ebene darüber (#234 P6) */

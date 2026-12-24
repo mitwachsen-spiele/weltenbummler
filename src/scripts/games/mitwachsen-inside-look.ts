@@ -95,6 +95,30 @@ export type InsideLook3D = InsideLook & {
   notes?(world: World, grid: LookGrid): NoteAt;
   /** P7: Farbe der Sandverwehungen in den Ecken; ohne keine */
   readonly drift?: string;
+  /** P8: das Dunkel der Ansicht von oben (2D), als Werte (`InsideDark`); ohne kein Dunkel */
+  readonly top?: InsideDark;
+};
+
+/**
+ * Das Dunkel eines Innenraums von oben (#234 P8, mit dem gemeinsamen Dunkel aus der Höhle, mitwachsen-dark.ts): Farbe
+ * (`color`, selbst nie dunkler als die Untergrenze der Helligkeit, so wird nichts darunter schwarz), Stärke abseits der
+ * Lichtinseln (`mask`) und mit „Höhle und Pyramide hell“ (`bright`), Lichtkreis um die Figur (`hole`), Lichtinsel an jeder
+ * Laterne (`lantern`) und an der Tür drinnen (`door`, Tageslicht), höchstens `most` Löcher je Bild, Gleiten nach dem
+ * Umlegen in `fade` ms, ein warmer Schein über den Inseln (`glow`). Die Nacht nimmt das Dunkel drinnen nicht weg (Review
+ * P8): drinnen gibt es keine Nachtschicht darüber, und in 3D ändert die Nacht drinnen nichts; ein Dimmen zur Bettzeit
+ * käme in 2D und 3D gleich
+ */
+export type InsideDark = {
+  readonly color: string;
+  readonly mask: number;
+  readonly bright: number;
+  readonly hole: number;
+  readonly lantern: number;
+  readonly door: number;
+  readonly most: number;
+  readonly fade: number;
+  /** warmer Schein über jeder Lichtinsel (Farbe, Deckkraft in der Mitte), damit sie warm wirken, nicht nur weniger dunkel */
+  readonly glow?: { readonly color: string; readonly alpha: number };
 };
 
 /** Höhe der Laternen und des gemalten Bands über dem Boden */
@@ -246,6 +270,21 @@ export function bandParts(grid: LookGrid, look: InsideLook, fine = false, note?:
       const [px, py, pw, pd] = faceBox(x, y, d, 0.045, 0.1);
       out.push([px, py, h + BAND_Z + 0.045, pw, pd, 0.05, look.colors.bandDot]);
     }
+  }
+  return out;
+}
+
+/**
+ * Treppen heller: je Feld einer Treppe (`InsideWay.stairs`) eine Platte in `color` mit zwei Stufenkanten in der Oberseite
+ * des Bodens (in 3D und von oben gleich, #234 P8)
+ */
+export function stairParts(grid: LookGrid, way: Pick<InsideWay, 'stairs'>, look: InsideLook, color: string): Part[] {
+  const out: Part[] = [];
+  for (const k of way.stairs.keys()) {
+    const [x, y] = k.split(',').map(Number) as [number, number];
+    const h = grid.cell(x, y).h;
+    out.push([x, y, h, 1, 1, 0.03, color]);
+    for (const s of [0.3, 0.65]) out.push([x + 0.06, y + s, h + 0.03, 0.88, 0.06, 0.02, look.colors.floorTop]);
   }
   return out;
 }
