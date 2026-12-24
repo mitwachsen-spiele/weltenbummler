@@ -2,7 +2,7 @@
 
 Tracking #234 „Pyramide innen: über die Schulter, Spielstufe ab 4, Raus-Knopf“. Konzept mit Skizzen: Hub-Seite „Die Pyramide von innen“ (`pyramide-innen.html` im Artefakt „larmic.de und Mitwachsen“). Die Wüste selbst: [wuestenwelt.md](wuestenwelt.md) (#217).
 
-**Status:** im Bau hinter `PYRAMIDE_LIVE` (aus bis P11) und der Spielstufe 4. Gebaut sind P0 (Test-Gang), P1 (Entscheidung), P2 (Spielstufe), P3a (diese Bau-Notiz), P3b (die Gegend), P4 (die Etagen-Karten) und P5 (die Regeln drinnen). Für Jonas ändert sich nichts: `SAND_LIVE` und `PYRAMIDE_LIVE` bleiben aus, seine Welt bleibt Feld für Feld, wie sie ist.
+**Status:** im Bau hinter `PYRAMIDE_LIVE` (aus bis P11) und der Spielstufe 4. Gebaut sind P0 (Test-Gang), P1 (Entscheidung), P2 (Spielstufe), P3a (diese Bau-Notiz), P3b (die Gegend), P4 (die Etagen-Karten), P5 (die Regeln drinnen) und P6 (die Ansicht über die Schulter). Für Jonas ändert sich nichts: `SAND_LIVE` und `PYRAMIDE_LIVE` bleiben aus, seine Welt bleibt Feld für Feld, wie sie ist.
 
 ## Entschieden
 
@@ -212,6 +212,48 @@ Weiter hinter `PYRAMIDE_LIVE` (aus), `SAND_LIVE` (aus) und der Spielstufe 4. Neu
 - **Geholt wird das Paket der Pyramide** weiter nur mit dem Entwickler-Schalter; dass es das Spiel bei Stufe 4 und offenem Sandtor selbst holt, gehört zum Freischalten (P11).
 - **Bundle:** „Welt-Paket Pyramide“ gemessen 8,9 KB (mit den Regeln drinnen), über der Grenze 6,4 KB; nach der Regel gemessen + 10 % = 9,8 KB. Der Test-Gang lädt nur das Drehen (27,8 von 28,8 KB), der Kern 273,2 von 296,7 KB, vorab gespeichert ohne Three.js 1 434,4 von 1 568,1 KiB.
 
+## P6: Die Ansicht über die Schulter
+
+Weiter hinter `PYRAMIDE_LIVE` (aus), `SAND_LIVE` (aus) und der Spielstufe 4; für Jonas ändert sich nichts. Ansehen: **`?entwickler=sand&innen=1`** mit 3D. Regeln und Tests: Spec, Abschnitt „Pyramiden-Ansicht (#234 P6)“.
+
+**Aufbau (eine Engine, der kleine Haken im Kern):**
+
+- Die Szene drinnen ist neutral für Pakete (`mitwachsen-inside-3d.ts`, `InsideScene`): eine eigene Szene ohne Himmel, gezeichnet mit dem Zeichner und der Kamera der 3D-Ansicht, mit denselben Modellen (`modelGeometry`) und feinen Mustern (`composeShader`, `skinTexture`) wie draußen. Sie kommt nur im 3D-Teil eines Innenraum-Pakets vor (Architektur-Regel `inside-view-lives-in-packs`), bei der Pyramide `worlds/pyramide/view-3d.ts`, im Build `welt-pyramide-3d.<hash>.js`.
+- Der Kern kennt nur den Haken `View3D.inside` (`InsideView3D` in mitwachsen-view-3d.ts): `draw` und `steer`. Die 3D-Ansicht fragt ihn je Bild, solange die Figur in der Gegend ist (`World3D.render`), und gibt ihm Zeichner, Kamera, Welt, Zustand und das Aussehen der Figur. Zeichnet er, endet das Bild dort; sonst zeichnet sie wie bisher von oben. Danach setzt sie ihre eigene Linse wieder ein.
+- Pure Teile, aus dem Test-Gang gezogen, auch für #235: die Kamera `mitwachsen-inside-camera.ts`, das Aussehen `mitwachsen-inside-look.ts` (Boden, Wände, Band, Laternen, Lichtflecken, das Gitter einer gebauten Gegend `insideGrid`), das Drehen im Bild und die Pfeile in `mitwachsen-inside-turn.ts` (`ShownTurn`, `steerInside`). Der Test-Gang nutzt sie von dort (`gang-camera.ts`, `gang-look.ts`, `gang-walk.ts` sind nur noch seine Anpassung). Architektur-Regel `inside-is-for-packs` für alle.
+- Das Paket bringt nur sein Aussehen: `worlds/pyramide/mitwachsen-pyramide-look.ts` (Farben, Muster bis P7, Licht, Abstand der Laternen, Bett und Sarkophag).
+
+**Was Jonas sieht** (Spieltest vom 24.12.2026, hier einzeln abgehakt):
+
+- [x] **Kamera an Kurven:** Die Kamera blickt immer in Blickrichtung der Figur, auch an Ecken, in Sackgassen und an Treppenabsätzen. Sie steht genau hinter der Figur und weicht nie zur Seite aus (der Schwenk des Test-Gangs ist weg). Fehlt hinten der Platz, geht sie steiler nach oben, direkt hinter und über die Figur, so hoch, dass die Linie vom Auge zur Figur über jede Wand dazwischen geht; erst über 4,6 Feldern Höhe rückt sie näher heran. Wände nah an dieser Linie werden zusätzlich durchscheinend (der Durchblick der Muster-Shader). Getestet an jeder Ecke und jedem Treppenabsatz aller drei Etagen, auch in jedem Zwischenwinkel einer Drehung, dazu überall in alle vier Richtungen.
+- [x] **Die Figur füllt nicht mehr das halbe Bild:** 2,8 Felder hinter ihr und 2,15 über dem Boden (Test-Gang: 2 und 1,75), Blick 62°.
+- [x] **Keine Decke:** nach oben ein Übergang ins Dunkle (warmes Dunkelbraun, nie Schwarz). Die Kamera schaut nie gegen eine Platte.
+- [x] **Dunkler, mit warmen Lichtinseln:** wenig Grundlicht, ein warmes Licht etwas vor der Figur (dort fliegt mit P10 Glitzi), Laternen an den Wänden (zuerst an der Ankunft und den Treppenabsätzen, dann alle 6 Felder, kein Feld weiter als 9 von einer), jede mit Lichtfleck am Boden, die zwei nächsten leuchten echt auf die Wände. Durch die Tür drinnen fällt warmes Tageslicht. Elternschalter „Höhle dunkel: aus“ macht es heller.
+- [ ] **Glitzi** größer, leuchtend, mit Flügelschlag vor der Figur: Glitzi kommt drinnen erst mit P10 („Glitzi als Licht und Wegweiser“, der Kommentar erlaubt „spätestens P10“). Sein Licht ist schon da.
+- [ ] **Abwechslung am Boden, Hieroglyphen, Farbe je Kammer:** P7 (neue feine Muster), gesetzt in P7/P8.
+
+**Bedienung drinnen (3D):** hoch = einen Schritt vor, links und rechts = Vierteldrehung (0,55 s), runter = umdrehen (1,05 s), wie im Test-Gang. Das Bild dreht sanft, die Regeln sofort (`MoveCmd.turn`). Gehalten läuft nur „vor“ weiter; gedreht wird nur auf einen neuen Druck und nicht, solange das Bild noch dreht. Die Tasten und die großen Pfeile auf dem Bildschirm gehen beide durch denselben Haken (`World3D.steer` in `apply`). In 2D, bei reduzierter Bewegung und mit „Kamera bewegen: aus“ bleibt es bei der Ansicht von oben mit den Pfeilen wie draußen (Rückfall, Plan „Was Jonas sieht“; das Dunkel von oben kommt mit P8).
+
+**Elternschalter „Feine Wände drinnen“** (P1: Rückfall „einfache Wände“, falls die Messung auf dem Tablet niedrig ausfällt): im Menü für Eltern, nur zu sehen, wenn es einen Innenraum gibt (bis P11 also nur mit dem Entwickler-Schalter). Aus: Wände und Boden ohne Muster. Gespeichert wie die anderen Schalter (`larmic.games.walls`), an der Spielfläche `data-walls`.
+
+**Wo der Plan offen war, nächstliegend gewählt:**
+
+- **Reduzierte Bewegung und „Kamera bewegen: aus“:** Die Konzeptseite nennt dafür „von oben“ („Gilt bei ‚Kamera bewegen: aus‘, bei reduzierter Bewegung, auf Geräten ohne 3D und wenn ihr es wählt“). So gebaut; das kurze Überblenden beim Drehen entfällt damit.
+- **Wann die Ansicht nicht zeichnet:** im Schlaf (das Bett zeigt die gewohnte Ansicht, Aufwachen und Bettkammer kommen mit P10) und solange der 3D-Teil der Pyramide noch lädt.
+- **Pfeile auf dem Bildschirm** behalten ihre Bilder: hoch, links, rechts, runter passen zu vor, links drehen, rechts drehen, umdrehen.
+- **Muster** bis P7 wie im Test-Gang (Wände große Steinblöcke `eisblock`, Boden `stoff`). Stufen der Rampen im Irrgarten sind Blöcke wie die Etagen-Karten (je Schritt eine Stufe), die Treppen helle Platten mit Stufenkanten, der Sarkophag ein Steinblock mit hellem Deckel, das Bett das Holzbett (Himmelbett mit P10).
+- **Bundle:** Die Zeile „Welt-Paket Pyramide“ zählt jetzt den 3D-Teil mit (`welt-pyramide-3d`, dazu die gemeinsame Datei mit Kamera, Aussehen und Drehen, die auch der Test-Gang lädt): gemessen 21,9 KB, über der Grenze 9,8 KB, nach der Regel gemessen + 10 % = 24,1 KB. Das Paket selbst wuchs nur um das Nachladen des 3D-Teils (9,9 KB). „Test-Gang Pyramide“ lädt die gemeinsame Datei ganz mit: 29,7 KB über 28,8 KB, nach der Regel 32,7 KB. Die 3D-Ansicht (106,8 von 113,1 KB) und der Kern (275,2 von 296,7 KB) blieben unter ihren Grenzen; ihre ESLint-Grenze (`max-lines` von mitwachsen-3d.ts) stieg nach der Regel auf gemessen + 5 % (914 → 960 Zeilen). Vorab gespeichert ohne Three.js 1 459,1 von 1 568,1 KiB.
+
+**Bildrate, gemessen im Container** (24.12.2026; Software-WebGL ohne Grafikkarte, 960 × 600, Pixeldichte 1, je Etage 8 s ab der Ankunft, die Figur läuft über die Tasten selbst: vor, sonst rechts drehen; der Container teilt seine Kerne mit anderen Läufen, die Zahlen schwanken. Die echten Zahlen kommen vom Tablet mit P11, ein niedriger Wert dort heißt „Feine Wände drinnen: aus“):
+
+| Etage | feine Wände: Bilder je s | Bildzeit Median / 95 % | einfache Wände: Bilder je s | Bildzeit Median / 95 % |
+| --- | ---: | ---: | ---: | ---: |
+| Eingangshalle | 33,5 | 33 / 33 ms | 55,7 | 17 / 33 ms |
+| Irrgarten | 21,9 | 50 / 67 ms | 42,5 | 17 / 33 ms |
+| Grabkammer | 18,3 | 50 / 67 ms | 39,6 | 17 / 33 ms |
+
+Zum Vergleich der Test-Gang im selben Container (P0): Schulter, feine Wände 26,0, einfache 58,6 Bilder je Sekunde. Teuer sind wie dort die feinen Muster; der Boden hat darum keins, das Mauerwerk hinter den Wänden auch nicht (vorher mit Muster am Boden 14,5 bis 29,0).
+
 ## Messung: Seed-Verschiebung
 
 Seeds 1 bis 900, vorher (origin/main, a44ed55) und nachher (dieser Zweig), im Container. Die Messung liegt nicht im Repo.
@@ -240,10 +282,13 @@ Gemessen wurden die Lagen der Tore samt Land, die Betten aller Welten, die Wohno
 - `mitwachsen-pyramide-live.test.ts`: die Gegend (ohne Tor, ohne Platz, ohne Tiere, `gateOfRegion`, Reihenfolge), Neustart mit zu und offen Sandtor, die Abdrücke der Welt des Kindes ohne Schalter wie in `mitwachsen-sand-live.test.ts`, auch mit den Paketen von Wüste und Pyramide.
 - `mitwachsen-inside-regeln.test.ts` (P5): Weg durch die Tür in der gebauten Welt, hinein und hinaus mit wartenden Tieren, Stufe 3 und Sturm halten die Tür zu, ohne Schalter nichts, Treppen hin und zurück und geradeaus bis in die Grabkammer, Raus aus allen Etagen und Zuständen, im Schlaf und draußen nichts, Drehen ohne Schritt, Neustart bei Stufe 4 und 3. `mitwachsen-inside.test.ts` (P5): Drehen, Abblenden, Weg durch die Tür an kleinen Plänen. Browser-Test „Spiel: Raus-Knopf drinnen wirkt aus jeder Etage sofort, auch bei langsamen Bildern“.
 - `mitwachsen-dev.test.ts` (`&innen=1`), `mitwachsen-packs.test.ts` (kein Bedarf holt das Paket), Architektur-Regel `inside-is-for-packs`, Bundle-Zeile.
+- P6: `mitwachsen-inside-ansicht.test.ts` (Kamera an kleinen Plänen und an der gebauten Pyramide: an jeder Ecke und jedem Treppenabsatz in Blickrichtung, die Figur frei zu sehen, auch beim Drehen, überall in alle Richtungen; Drehen im Bild, Pfeile drinnen, Gitter, Teile ohne Decke, Laternen), `worlds/pyramide/mitwachsen-pyramide-ansicht.test.ts` (3D-Teil, Farben, Bett und Sarkophag), `gang/gang-camera.test.ts`; Browser-Test „Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor“ (@3d); Architektur-Regel `inside-view-lives-in-packs`.
 
 ## Nächste Schritte
 
-- **P6:** Pyramiden-Ansicht mit kleinem Haken im Kern (über die Schulter, die Pfeile drinnen „vor, drehen“ über `insideMove`, sanftes Drehen im Bild, an Ecken die Figur nicht schräg abschneiden).
+- **P7:** neue feine Muster (Sandstein, Platte, Band mit Hieroglyphen), Abwechslung am Boden, eine eigene Note je Kammer.
+- **P8:** die Ansicht von oben für drinnen mit dem Dunkel der Höhle (2D, reduzierte Bewegung, „Kamera bewegen: aus“).
+- **P10:** Glitzi drinnen (größer, leuchtend, mit Flügelschlag vor der Figur), Bettkammer und Aufwachen.
 
 ## Die Tür draußen (#217 Aufgabe 11, 24.12.2026)
 

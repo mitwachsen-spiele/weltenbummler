@@ -132,16 +132,24 @@ module.exports = {
       name: 'inside-is-for-packs',
       severity: 'error',
       comment:
-        'Innenräume (mitwachsen-inside.ts, -rules.ts und -turn.ts, #234 P3: eine Gegend in einer Gegend, Etagen als Text-Pläne in der freien Stelle einer Welt; seit P5 die Regeln drinnen: Tür-Ereignis, Vierteldrehungen, Treppen, Raus; mit P6 die Schulter-Ansicht) sind neutral und brauchen nur Welt-Pakete: die Pyramide von innen (worlds/pyramide/) und später den Unterwasser-Teil der Wasserwelt (#235). Nur Pakete, der Test-Gang (gang/, nur per import() mit Entwickler-Schalter; er teilt die Drehzeiten) und Tests importieren es, so landet es nie im Kern der Spielseite; ein Paket importiert dafür kein anderes (world-packs-stay-apart). Der Kern ruft die Regeln nur über `WorldRules.inside`.',
+        'Innenräume (mitwachsen-inside.ts, -rules.ts und -turn.ts, #234 P3: eine Gegend in einer Gegend, Etagen als Text-Pläne in der freien Stelle einer Welt; seit P5 die Regeln drinnen: Tür-Ereignis, Vierteldrehungen, Treppen, Raus; seit P6 die Kamera über der Schulter -camera.ts, das Aussehen -look.ts und das Drehen im Bild mit den Pfeilen drinnen -steer.ts) sind neutral und brauchen nur Welt-Pakete: die Pyramide von innen (worlds/pyramide/) und später den Unterwasser-Teil der Wasserwelt (#235). Nur Pakete, der Test-Gang (gang/, nur per import() mit Entwickler-Schalter; er teilt Drehzeiten, Kamera und Aussehen), die Szene drinnen (mitwachsen-inside-3d.ts, Regel inside-view-lives-in-packs) und Tests importieren es, so landet es nie im Kern der Spielseite; ein Paket importiert dafür kein anderes (world-packs-stay-apart). Der Kern ruft die Regeln nur über `WorldRules.inside`, die Ansicht nur über `View3D.inside`.',
       from: {
         pathNot: [
           '^src/scripts/games/worlds/',
           '^src/scripts/games/gang/',
-          '^src/scripts/games/mitwachsen-inside(-rules)?\\.ts$',
+          '^src/scripts/games/mitwachsen-inside(-rules|-look|-steer|-3d)?\\.ts$',
           '\\.test\\.ts$',
         ],
       },
-      to: { path: '^src/scripts/games/mitwachsen-inside(-rules|-turn)?\\.ts$' },
+      to: { path: '^src/scripts/games/mitwachsen-inside(-rules|-turn|-steer|-camera|-look)?\\.ts$' },
+    },
+    {
+      name: 'inside-view-lives-in-packs',
+      severity: 'error',
+      comment:
+        'Die Ansicht drinnen (mitwachsen-inside-3d.ts, #234 P6: eigene Szene ohne Himmel, Kamera über der Schulter, Wände mit feinen Mustern, Laternen) ist neutral, braucht Three.js und gehört nur in den 3D-Teil eines Innenraum-Pakets (worlds/<welt>/view-3d.ts, eigene Zeile im Bundle-Gate, erst mit der 3D-Ansicht geladen): Nichts sonst importiert sie, auch nicht der Kern. Der Kern kennt nur den kleinen Haken `View3D.inside` (mitwachsen-view-3d.ts) und ruft ihn in mitwachsen-3d.ts. Tests ausgenommen.',
+      from: { pathNot: ['^src/scripts/games/worlds/[^/]+/view-3d\\.ts$', '\\.test\\.ts$'] },
+      to: { path: '^src/scripts/games/mitwachsen-inside-3d\\.ts$' },
     },
     {
       name: 'fire-is-for-packs',

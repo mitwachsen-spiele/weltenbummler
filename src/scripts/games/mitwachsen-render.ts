@@ -162,6 +162,7 @@ export type Scene = {
   now: number;
   look: Look;
   reduced: boolean; // prefers-reduced-motion: nichts wippt, steigt oder funkelt
+  calm?: boolean; // Elternschalter „Kamera bewegen: aus“ (3D: drinnen von oben statt über die Schulter, #234 P6)
   bottomInset: number; // Platz unten für die Touch-Steuerung (die Leiste rückt darüber)
   explored: (x: number, y: number) => boolean; // Nebel: nur Erkundetes wird gezeigt
   away: (x: number, y: number) => boolean; // Sitzplatz, dessen Tier gerade nur im Bild eines Pakets fliegt (`View2D.away`)

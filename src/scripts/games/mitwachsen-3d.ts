@@ -64,15 +64,16 @@ import { fogMask, fogSeen } from './mitwachsen-fog-3d';
 import { riseOf, standing, type HaloView } from './mitwachsen-halo';
 import { StoneNotes } from './mitwachsen-story-3d';
 import { stoneBoxes } from './mitwachsen-stone-look';
-import type { LoadedPack } from './mitwachsen-packs';
+import type { WorldPack } from './mitwachsen-pack-types';
 import type { Scene } from './mitwachsen-render';
 import { footOf, SHEER, VEIL, type RideBody } from './mitwachsen-ride-view';
 import type { State } from './mitwachsen-state';
+import type { MoveCmd } from './mitwachsen-rider';
 import { WATER_TOP, type Cell, type World } from './mitwachsen-world';
 import { homeAt, openRoof } from './mitwachsen-home';
 import { turnHead } from './mitwachsen-air';
 import { drawDeco, railed, type DecoAt } from './mitwachsen-view';
-import { Views3D, type Air, type Ground } from './mitwachsen-view-3d';
+import { Views3D, type Air, type Ground, type InsideView3D, type View3D } from './mitwachsen-view-3d';
 import { GlutTexture, glutQuad, lavaCool } from './mitwachsen-glut-3d';
 import { DUSK_SKY, nightMix, sunLevel, type Rgb } from './mitwachsen-dusk';
 import { tufts } from './mitwachsen-trees-3d';
@@ -120,6 +121,8 @@ import {
 
 const SUN_OFFSET = new Vector3(...DAY_LIGHT.sun); // Sonne von links oben vorn, vom Ziel aus (dreht mit der Kamera)
 const UP = new Vector3(0, 1, 0);
+/** Linse der Kamera draußen (Blickwinkel, nah, fern); drinnen setzt die Ansicht des Innenraums ihre eigene (#234 P6) */
+const CAM_LENS = { fov: 34, near: 0.5, far: 140 } as const;
 const NEAR_GATE = 14; // so nah (Felder, waagrecht und senkrecht) an einem Tor lädt die Drehung zur Torfront nach
 const SHADOW_TEXEL = 36 / 2048; // Schattenkamera ±18 Felder auf 2048 Pixeln
 const RADIUS = 2; // Stücke um die Figur, die als Mesh vorliegen (5 × 5 = 80 × 80 Felder)
@@ -196,7 +199,7 @@ function handsOf(look: Look, sc: Scene, book: boolean) {
 export class World3D {
   private renderer: WebGLRenderer;
   private scene = new ThreeScene();
-  private camera = new PerspectiveCamera(34, 1, 0.5, 140);
+  private camera = new PerspectiveCamera(CAM_LENS.fov, 1, CAM_LENS.near, CAM_LENS.far);
   private sun = new DirectionalLight('#fff0d4', 2.4);
   private hemi = new HemisphereLight(HEMI_SKY, DAY_LIGHT.ground, DAY_LIGHT.hemiPower);
   private solid: MeshLambertMaterial;
@@ -277,6 +280,7 @@ export class World3D {
   private world: World | null = null;
   private turn: PlateTurn | null = null; // Drehung zur Torfront (nachgeladen, sobald die Figur einem Tor nah ist)
   private turnAsked = false;
+  private within: InsideView3D | null = null; // die Ansicht drinnen, die im letzten Bild zeichnete (#234 P6)
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -417,6 +421,7 @@ export class World3D {
 
   /** Leuchten kompakter Teile in diesem Bild (Stücke um die Figur, Modelle), für den Durchgang auf der Ebene darüber */
   halos(): (HaloAt & { id: string })[] {
+    if (this.within) return []; // drinnen leuchtet nichts von draußen
     const chunks = [...this.chunks.values()].flatMap((c) => c.halos);
     return [...chunks, ...this.bodyHalos, ...this.notes.halos, ...this.houses.halos()]; // samt Glutkrone am Lavator
   }
@@ -471,6 +476,15 @@ export class World3D {
   render(world: World, state: State, sc: Scene) {
     const t0 = performance.now();
     if (this.world !== world) this.reset(world);
+    // der kleine Haken (#234 P6): Ist die Figur in einem Innenraum, zeichnet seine eigene Ansicht mit diesem Zeichner und
+    // dieser Kamera; bei reduzierter Bewegung und „Kamera bewegen: aus“ bleibt es bei der Ansicht von oben
+    const own = sc.reduced || sc.calm ? undefined : this.views.inside(sc.realm);
+    this.within = own?.draw(this.renderer, this.camera, world, state, sc, this.look) ? own : null;
+    if (this.within) return;
+    if (this.camera.fov !== CAM_LENS.fov || this.camera.near !== CAM_LENS.near) {
+      Object.assign(this.camera, CAM_LENS); // nach drinnen wieder die Linse von draußen
+      this.camera.updateProjectionMatrix();
+    }
     this.explored = sc.explored;
     const work = workOf(state); // ein Bote baut (Tok): Die Gleiswelle kommt in 3D in Stufen (`reduced`, in 3D zuckt nichts)
     this.at = { ...this.at, picked: state.picked, packs: state.packs, work };
@@ -566,6 +580,14 @@ export class World3D {
     st.maxMs = Math.max(st.maxMs, ms);
   }
 
+  /**
+   * Ein Pfeil (#234 P6): Zeichnet gerade die Ansicht eines Innenraums, heißen die Pfeile dort „vor, drehen, umdrehen“
+   * (`InsideView3D.steer`, null: verwerfen); sonst bleibt der Befehl, wie er ist
+   */
+  steer(cmd: MoveCmd, state: State): MoveCmd | null {
+    return this.within ? this.within.steer(cmd, state) : cmd;
+  }
+
   /** Postkarte: die Front des Tors `id` als Standbild in `out` (mitwachsen-card-3d.ts); vor `render` rufen */
   postcard(world: World, id: GateId, out: HTMLCanvasElement) {
     frontShot(this.renderer, this.scene, this.fogUniforms, world, id, out, this.size);
@@ -640,7 +662,7 @@ export class World3D {
    * da, entstehen alle Stücke und Tore neu (das alte bleibt sichtbar, bis das neue fertig ist); bis dahin steht dort
    * Schlichtes, ohne Fehler.
    */
-  use(pack: Pick<LoadedPack, 'id' | 'view3d'>) {
+  use(pack: Pick<WorldPack<unknown, unknown, View3D>, 'id' | 'view3d'>) {
     void this.views.use(pack, () => {
       this.houses.reset();
       for (const k of this.chunks.keys()) this.stale.add(k);

@@ -3143,6 +3143,88 @@ test('Spiel: Raus-Knopf drinnen wirkt aus jeder Etage sofort, auch bei langsamen
   expect(errors).toEqual([]);
 });
 
+// Pyramiden-Ansicht (#234 P6): Mit 3D zeichnet drinnen die eigene Ansicht über der Schulter (der Haken `View3D.inside`).
+// Die Pfeile heißen dort „vor, drehen, umdrehen“: rechts dreht ein Viertel auf der Stelle, gehalten dreht es nur einmal,
+// runter dreht um, hoch geht einen Schritt in Blickrichtung. Die Kamera schaut in Blickrichtung der Figur. Nach „raus“
+// zeichnet wieder die Ansicht von draußen mit ihrer Linse. Ohne WebGL bleibt es bei den Pfeilen wie draußen (von oben)
+test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', { tag: '@3d' }, async ({ page }) => {
+  const errors = watchErrors(page);
+  type V = { x: number; y: number; z: number };
+  type Cam = { fov: number; position: V & { clone(): V }; getWorldDirection(v: V): V };
+  type Game = {
+    world: {
+      realm(x: number, y: number): string;
+      insides: Map<string, { landing: [number, number][]; inward: string }>;
+    };
+    state: { player: { x: number; y: number; dir: string }; sleeping: boolean; tick: number };
+    apply(cmd: { type: string; dir?: string }): void;
+    r3d: unknown;
+    gl3d: { within: { turn: { turning: boolean } } | null; camera: Cam } | null;
+  };
+  const game = await openGame(page, { dev: 'sand&innen=1' });
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  const webgl = await game.evaluate((node) => !!(node as unknown as Game).r3d);
+  const start = await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const way = el.world.insides.get('pyramide')!;
+    const [x, y] = way.landing[0]!;
+    el.state = { ...el.state, player: { x, y, dir: way.inward } };
+    el.apply({ type: 'tick' });
+    return { x, y, dir: way.inward };
+  });
+  const player = () => game.evaluate((node) => ({ ...(node as unknown as Game).state.player }));
+  const CLOCK = ['n', 'e', 's', 'w'];
+  const turned = (d: string, by: number) => CLOCK[(CLOCK.indexOf(d) + by + 4) % 4]!;
+  if (!webgl) {
+    await page.keyboard.press('ArrowRight'); // von oben wie draußen: nach Osten
+    await expect.poll(async () => (await player()).dir).toBe('e');
+    expect(errors).toEqual([]);
+    return;
+  }
+  // die Ansicht drinnen zeichnet, sobald der 3D-Teil der Pyramide da ist
+  const drawing = () => game.evaluate((node) => !!(node as unknown as Game).gl3d?.within);
+  await expect.poll(drawing, { timeout: 30_000 }).toBe(true);
+  const still = () =>
+    expect.poll(() => game.evaluate((node) => !(node as unknown as Game).gl3d!.within!.turn.turning)).toBe(true);
+  await page.keyboard.press('ArrowRight');
+  expect(await player()).toEqual({ x: start.x, y: start.y, dir: turned(start.dir, 1) });
+  await still();
+  // die Kamera schaut in Blickrichtung (waagrecht)
+  const look = await game.evaluate((node) => {
+    const cam = (node as unknown as Game).gl3d!.camera;
+    const d = cam.getWorldDirection(cam.position.clone());
+    const n = Math.hypot(d.x, d.z);
+    return [d.x / n, d.z / n];
+  });
+  const f: Record<string, [number, number]> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
+  const want = f[turned(start.dir, 1)]!;
+  expect(look[0]! * want[0] + look[1]! * want[1]).toBeGreaterThan(0.999);
+  // gehalten dreht nur einmal
+  const tick = () => game.evaluate((node) => (node as unknown as Game).state.tick);
+  const held = await tick();
+  await page.keyboard.down('ArrowLeft');
+  await expect.poll(tick).toBeGreaterThan(held + 12); // gut 1 s gehalten, länger als die Wartezeit bis zum Weiterlaufen
+  await page.keyboard.up('ArrowLeft');
+  expect(await player()).toEqual(start);
+  await still();
+  // runter dreht um, hoch geht einen Schritt in Blickrichtung
+  await page.keyboard.press('ArrowDown');
+  expect((await player()).dir).toBe(turned(start.dir, 2));
+  await still();
+  await page.keyboard.press('ArrowDown');
+  await still();
+  await page.keyboard.press('ArrowUp');
+  const [dx, dy] = f[start.dir]!;
+  await expect.poll(player).toEqual({ x: start.x + dx, y: start.y + dy, dir: start.dir });
+  // raus: draußen zeichnet wieder die Ansicht von oben mit ihrer Linse
+  await page.keyboard.press('Escape');
+  await expect.poll(drawing).toBe(false);
+  await expect.poll(() => game.evaluate((node) => (node as unknown as Game).gl3d!.camera.fov)).toBe(34);
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Rand der Wald-Welt (#147 Aufgabe 2): Die Figur steht vor dem Tannendickicht am hinteren Rand, Waldboden davor. Im Bild
 // (2D und 3D) ist das Dickicht deutlich dunkler als der Waldboden (ein Rand, kein Weg), der Ringweg aus Laub und Sand
 // heller als der Waldboden und anders im Farbton. Läuft sie gegen das Dickicht, bleibt sie stehen, ohne Fehler
