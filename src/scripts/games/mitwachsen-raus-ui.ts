@@ -1,0 +1,44 @@
+// Raus-Knopf und warmes Abblenden eines Innenraums (#234 P5) an der Spielfläche – klein, im Kern, weil der Knopf immer
+// sofort wirken muss: schon beim Berühren (pointerdown), nicht erst beim Loslassen und nicht erst im nächsten Bild; so
+// wirkt ein Tippen auch auf einem langsamen Gerät sofort. Escape tut dasselbe, aber nur ohne offenes Menü oder offenen
+// Dialog (sonst würfe ein Elternteil, das das Menü schließt, das Kind hinaus). Die Regeln dazu bringt das Paket des
+// Innenraums (`WorldRules.inside`, mitwachsen-inside-rules.ts); hier nur Bedienung, Bild und Ton.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Regeln drinnen (#234 P5)“)
+
+import type { Dir } from '../../lib/games/front';
+import type { InsideEvent, InsideWorld } from './mitwachsen-pack-types';
+
+/**
+ * Zeigt die Spielseite den goldenen Raus-Knopf? Nur drinnen in einem gebauten Innenraum (`World.insides`) und wach: Im
+ * Bett der Bettkammer schläft die Figur, dort hat das Bett seinen eigenen Weg (Plan „Raus heißt raus“)
+ */
+export const rausShown = (
+  world: Pick<InsideWorld, 'insides' | 'realm'>,
+  s: { sleeping: boolean; player: { x: number; y: number; dir: Dir } },
+): boolean => !s.sleeping && !!world.insides?.has(world.realm(s.player.x, s.player.y));
+
+/** Knopf und Escape an `out` hängen; `busy`: Menü oder Hinweis für Eltern offen */
+export function listenRaus(btn: HTMLButtonElement, signal: AbortSignal, busy: () => boolean, out: () => void) {
+  btn.addEventListener('pointerdown', (e) => (e.preventDefault(), out()), { signal });
+  btn.addEventListener('click', (e) => e.detail === 0 && out(), { signal }); // Tastatur: Enter, Leertaste
+  const escape = (e: KeyboardEvent) =>
+    e.key === 'Escape' && !btn.hidden && !busy() && !document.querySelector('dialog[open]');
+  document.addEventListener('keydown', (e) => escape(e) && out(), { signal });
+}
+
+/**
+ * Warm abblenden: Das Bild ist sofort warmer Sand und hellt in `ms` wieder auf. Die Animation läuft im Browser, nicht
+ * in der Bildschleife: Auch bei langsamen Bildern ist sie nach `ms` vorbei. `ms` 0 (reduzierte Bewegung): harter Schnitt
+ */
+export function fadeWarm(el: HTMLElement, ms: number) {
+  for (const a of el.getAnimations?.() ?? []) a.cancel();
+  if (ms > 0 && el.animate)
+    el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }], { duration: ms, easing: 'ease-in' });
+}
+
+/** Leiser Ton dazu: hinein ein tiefer Glockenton, Treppe ein Pling, hinaus ins Licht (nichts im Takt) */
+export function insideSound(sfx: { bell(high: boolean): void; pling(): void; wake(): void }, e: InsideEvent) {
+  if (e.what === 'in') sfx.bell(false);
+  else if (e.what === 'stair') sfx.pling();
+  else sfx.wake();
+}

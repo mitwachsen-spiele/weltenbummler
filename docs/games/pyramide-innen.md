@@ -2,7 +2,7 @@
 
 Tracking #234 „Pyramide innen: über die Schulter, Spielstufe ab 4, Raus-Knopf“. Konzept mit Skizzen: Hub-Seite „Die Pyramide von innen“ (`pyramide-innen.html` im Artefakt „larmic.de und Mitwachsen“). Die Wüste selbst: [wuestenwelt.md](wuestenwelt.md) (#217).
 
-**Status:** im Bau hinter `PYRAMIDE_LIVE` (aus bis P11) und der Spielstufe 4. Gebaut sind P0 (Test-Gang), P1 (Entscheidung), P2 (Spielstufe), P3a (diese Bau-Notiz), P3b (die Gegend) und P4 (die Etagen-Karten). Für Jonas ändert sich nichts: `SAND_LIVE` und `PYRAMIDE_LIVE` bleiben aus, seine Welt bleibt Feld für Feld, wie sie ist.
+**Status:** im Bau hinter `PYRAMIDE_LIVE` (aus bis P11) und der Spielstufe 4. Gebaut sind P0 (Test-Gang), P1 (Entscheidung), P2 (Spielstufe), P3a (diese Bau-Notiz), P3b (die Gegend), P4 (die Etagen-Karten) und P5 (die Regeln drinnen). Für Jonas ändert sich nichts: `SAND_LIVE` und `PYRAMIDE_LIVE` bleiben aus, seine Welt bleibt Feld für Feld, wie sie ist.
 
 ## Entschieden
 
@@ -191,6 +191,27 @@ Höhen des Irrgartens (`levels`):
 - **Vorläufige Ansicht:** Bis zur Pyramiden-Ansicht (P6) zeigt die Ansicht von draußen die Etagen von schräg oben. In Gängen quer zur Kamera verdeckt die Wand davor die Figur manchmal, in 3D wie in der Halle seit P3b. Das behebt die Schulter-Ansicht mit P6, wie in P1 notiert.
 - **Bundle:** „Welt-Paket Pyramide“ gemessen 5,8 KB, über der Grenze 2,8 KB. Die Pläne mit ihren Höhen sind Text, die Prüfungen landen nicht im Paket. Die Grenze ist nach der Regel auf gemessen + 10 % gestiegen (6,4 KB). Vorab gespeichert sind 1 411,1 von 1 462,5 KiB.
 
+## P5: Regeln drinnen
+
+Weiter hinter `PYRAMIDE_LIVE` (aus), `SAND_LIVE` (aus) und der Spielstufe 4. Neutral für Pakete, ohne Pyramide in den Typen, auch für den Unterwasser-Teil (#235): `mitwachsen-inside.ts` baut aus der freien Stelle und den Etagen den Weg durch die Tür (`InsideWay`: Tür draußen `gate`, Platz davor `porch`, Tür drinnen `inner`, Ankunft `landing`, Blick hinein und hinaus, je Feld einer Treppe die Ankunft in der anderen Etage), `mitwachsen-inside-rules.ts` hat die Regeln (`INSIDE_RULES`), `mitwachsen-inside-turn.ts` das Drehen. Die Wüste meldet ihre Tür (`InsideSlot.gate`, `porch`) und wann sie wach ist (`InsideSlot.open` = `doorStage(…) === 'wach'`, gesetzt in `worlds/sand/index.ts`), das Paket der Pyramide reicht die Regeln (`WorldRules.inside`), der Kern ruft sie in `step` (Befehl `raus`, `MoveCmd.turn`) und kennt die Wege als `World.insides`. Regeln und Tests: Spec, Abschnitt „Regeln drinnen (#234 P5)“.
+
+- **Drehen:** „vor“, Viertel links, Viertel rechts, umdrehen werden vor den Regeln zu einer Richtung (`insideMove`); eine Drehung ist kein Schritt. Die Zeiten im Bild kommen aus dem Test-Gang, der sie jetzt von dort nimmt. Die Pfeile drinnen und das sanfte Drehen im Bild kommen mit der Pyramiden-Ansicht (P6).
+- **Tür hinein:** gegen die wache Tür laufen, warm abblenden (600 ms), drinnen hinter der Tür der Halle stehen. Die Tiere der Kette warten draußen nahe der Tür, nicht im Weg, und reihen sich ein, sobald die Figur wieder draußen ist.
+- **Tür hinaus:** auf die Tür drinnen treten (ein Schritt zurück von der Ankunft), draußen vor der Tür stehen, Blick hinaus.
+- **Treppen:** auf die Treppe treten, kurz abblenden (300 ms), am Absatz der anderen Etage stehen, Blick von der Treppe weg.
+- **Raus-Knopf:** golden, Tür mit Sonnenstrahlen, ohne Schrift, oben rechts unter der Karte. Wirkt beim Berühren, aus jedem Zustand, ohne Rückfrage; das Abblenden (450 ms) läuft im Browser und ist auch bei langsamen Bildern nach unter 1 s vorbei. Escape wie der Knopf, nur ohne offenes Menü.
+- **Neustart:** bei Stufe 4 in der Bettkammer, bei Stufe 3 im Zeltbett, bei zu Sandtor auf der Lichtung.
+
+**Wo der Plan offen war, nächstliegend gewählt:**
+
+- **Lage des Raus-Knopfs:** „oben rechts, in der anderen Ecke als das Zahnrad“ (Konzeptseite); oben rechts steht die Karte, darum gleich darunter. Ob die Karte drinnen bleibt, klärt die Pyramiden-Ansicht (P6) und das Dunkel drinnen (P8).
+- **Im Schlaf kein Raus-Knopf:** Die Konzeptseite zählt die Zustände auf, aus denen er wirkt (Irrgarten, Drehen, Treppe, Mumie, Glitzi, Bett-Blase, Abblenden); Schlafen gehört nicht dazu, und „das Bett hat seinen eigenen Knopf“. Im Bett der Bettkammer ist der Knopf weg, nach dem Aufwachen wieder da.
+- **Abblenden:** Das Bild ist sofort warmer Sand und hellt wieder auf (die Regeln setzen die Figur in einem Befehl um; das Bild davor wird nicht festgehalten). Bei reduzierter Bewegung ein harter Schnitt.
+- **Töne:** hinein ein tiefer Glockenton (wie zurück an der Gangmitte), Treppe ein Pling, hinaus der Ton des Aufwachens („raus ins Licht“). Nichts im Takt.
+- **Warteplätze an der Tür:** auf Feldern, auf denen Tiere der Wüste wohnen dürfen (nicht Gleis, Halt oder Wiese), mehr als 1 Feld von Tür und Platz davor; reihen sich wie an der Weltgrenze ein.
+- **Geholt wird das Paket der Pyramide** weiter nur mit dem Entwickler-Schalter; dass es das Spiel bei Stufe 4 und offenem Sandtor selbst holt, gehört zum Freischalten (P11).
+- **Bundle:** „Welt-Paket Pyramide“ gemessen 8,9 KB (mit den Regeln drinnen), über der Grenze 6,4 KB; nach der Regel gemessen + 10 % = 9,8 KB. Der Test-Gang lädt nur das Drehen (27,8 von 28,8 KB), der Kern 273,2 von 296,7 KB, vorab gespeichert ohne Three.js 1 434,4 von 1 568,1 KiB.
+
 ## Messung: Seed-Verschiebung
 
 Seeds 1 bis 900, vorher (origin/main, a44ed55) und nachher (dieser Zweig), im Container. Die Messung liegt nicht im Repo.
@@ -217,11 +238,12 @@ Gemessen wurden die Lagen der Tore samt Land, die Betten aller Welten, die Wohno
 - `mitwachsen-inside.test.ts` (P4): die Prüfungen der Pläne an kleinen Plänen. Dazu gehören Zeichen und Höhe, Gangbreite, Schritte, Sackgassen samt der inneren und dem Fund am Ende, Höhen, Absatz, Treppen-Paare mit jedem Fehler einzeln sowie das Bauen mit Höhen.
 - `worlds/pyramide/mitwachsen-pyramide.test.ts`: Plan der Halle (Größe, Ränder, Bett, Tür, Treppe, alles erreichbar, Gänge 2 breit, Bettkammer, Farben), die Etagen-Karten (P4: Größen, Zeichen, Lage, Treppen-Paare, je Etage erreichbar, Gangbreite, Rückweg, Sackgassen mit Fund am Ende, Höhen, Schleifen im Irrgarten, Felder mit Höhe), Lage der drei Etagen, die gebaute Welt in den Seeds 1, 2, 28 und 140. Im gebauten Irrgarten kommt man nach den Regeln des Spiels (`canStep`) überall hin, auch die Rampen hinauf. Die Gegend ist genau die freie Stelle, kein Feld außerhalb ändert sich, sie hat das Licht der Wüste, kein Weg führt zu Fuß hinein. Ohne Schalter, Paket oder Wüste wird nichts gebaut.
 - `mitwachsen-pyramide-live.test.ts`: die Gegend (ohne Tor, ohne Platz, ohne Tiere, `gateOfRegion`, Reihenfolge), Neustart mit zu und offen Sandtor, die Abdrücke der Welt des Kindes ohne Schalter wie in `mitwachsen-sand-live.test.ts`, auch mit den Paketen von Wüste und Pyramide.
+- `mitwachsen-inside-regeln.test.ts` (P5): Weg durch die Tür in der gebauten Welt, hinein und hinaus mit wartenden Tieren, Stufe 3 und Sturm halten die Tür zu, ohne Schalter nichts, Treppen hin und zurück und geradeaus bis in die Grabkammer, Raus aus allen Etagen und Zuständen, im Schlaf und draußen nichts, Drehen ohne Schritt, Neustart bei Stufe 4 und 3. `mitwachsen-inside.test.ts` (P5): Drehen, Abblenden, Weg durch die Tür an kleinen Plänen. Browser-Test „Spiel: Raus-Knopf drinnen wirkt aus jeder Etage sofort, auch bei langsamen Bildern“.
 - `mitwachsen-dev.test.ts` (`&innen=1`), `mitwachsen-packs.test.ts` (kein Bedarf holt das Paket), Architektur-Regel `inside-is-for-packs`, Bundle-Zeile.
 
 ## Nächste Schritte
 
-- **P5:** Tür-Ereignis hinein und hinaus (`InsideSlot.door`), Treppen mit kurzem Abblenden (`PYRAMIDE_STAIRS`, Ankunft am Absatz `stairLanding`), Raus-Knopf, Neustart in der Bettkammer, Tiere warten an der Tür. Dafür muss #217 Aufgabe 11 vorher fertig sein.
+- **P6:** Pyramiden-Ansicht mit kleinem Haken im Kern (über die Schulter, die Pfeile drinnen „vor, drehen“ über `insideMove`, sanftes Drehen im Bild, an Ecken die Figur nicht schräg abschneiden).
 
 ## Die Tür draußen (#217 Aufgabe 11, 24.12.2026)
 

@@ -15,9 +15,11 @@ import type { World } from './mitwachsen-world';
 /**
  * Ein Pfeil (Befehl `move`): `fresh` neu gedrückt oder gemerkter Tipp (nicht gehalten, `InputPace.lastFresh`), `tap`
  * angetippt (mitwachsen-tap.ts): ein Fahrzeug, `ride` welches (aus dem Körper, den der Finger traf), oder ein Bote
- * (Tok), `who` seine Kennung unter den Wesen. Gelaufen wird per Antippen nie
+ * (Tok), `who` seine Kennung unter den Wesen. Gelaufen wird per Antippen nie. `turn` (#234 P5, drinnen: Viertel links,
+ * rechts, umdrehen, übersetzt vor den Regeln, `insideMove` in mitwachsen-inside.ts): Die Figur dreht sich nur zu `dir`;
+ * das ist kein Schritt, nicht für Tiere, Tempo oder Müdigkeit
  */
-export type MoveCmd = { type: 'move'; dir: Dir; fresh?: true; tap?: true; ride?: RideId; who?: string };
+export type MoveCmd = { type: 'move'; dir: Dir; fresh?: true; tap?: true; ride?: RideId; who?: string; turn?: true };
 
 /**
  * Ende einer Strecke: der Halt in der Welt (`home`) oder der auf der Lichtung (`out`); eine Schleife

@@ -4,6 +4,7 @@
 // Nur der Entwickler-Schalter zeigt das alles (mitwachsen-gang.ts).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Test-Gang der Pyramide“)
 
+import { RAUS_SVG } from '../../../data/games/mitwachsen-raus';
 import type { GangCmd } from './gang-walk';
 import type { GangSettings } from './gang-meter';
 
@@ -38,17 +39,6 @@ const pixels = (px: Px, rotate = 0) =>
   `<svg viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><g transform="rotate(${rotate} 5 5)">` +
   px.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('') +
   '</g></svg>';
-
-/** Raus: Tür mit Bogen und Knauf, ringsum Sonnenstrahlen; keine Schrift */
-const RAUS_SVG =
-  '<svg viewBox="0 0 40 40" aria-hidden="true">' +
-  [...Array(8).keys()]
-    .map(
-      (i) => `<rect x="18.5" y="2" width="3" height="6" rx="1.5" fill="#fff3c4" transform="rotate(${i * 45} 20 20)"/>`,
-    )
-    .join('') +
-  '<path d="M13 32V19a7 7 0 0 1 14 0v13z" fill="#6b4a30"/><path d="M15.5 30V19.5a4.5 4.5 0 0 1 9 0V30z" fill="#ffd98a"/>' +
-  '<circle cx="22" cy="25" r="1.3" fill="#6b4a30"/></svg>';
 
 /** Die vier Felder: drinnen gedreht und gegangen, von oben wie draußen */
 const PAD_INSIDE: readonly [GangCmd, string, string][] = [

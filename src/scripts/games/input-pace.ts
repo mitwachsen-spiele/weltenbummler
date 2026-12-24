@@ -49,6 +49,7 @@ export const ENCOUNTERS: ReadonlySet<Key> = new Set<Key>([
   'pour',
   'portal',
   'teleport',
+  'inside', // Tür und Treppe eines Innenraums (#234 P5): kurz stehen, während das Bild warm abblendet
   'story',
   'gate',
   'hop',

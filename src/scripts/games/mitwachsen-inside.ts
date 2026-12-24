@@ -1,18 +1,32 @@
 // Innenräume – rein, nur für Welt-Pakete: eine Gegend in einer Gegend (#234 P3, Bau-Notiz in
 // docs/games/pyramide-innen.md). Ein Innenraum liegt in der freien Stelle einer äußeren Welt (`InsideSlot`, die Wüste
 // meldet sie mit `Kessel.inside`) und besteht aus Etagen als Text-Plänen; jede Etage ist eine eigene Karte, Treppen
-// verbinden sie als Paare in einer Tabelle (`InsideStair`, P4; das kurze Abblenden kommt mit P5). Neutral: In den Typen kommt kein bestimmter Ort vor; die Pyramide
-// von innen (worlds/pyramide/) ist der erste Nutzer, der Unterwasser-Teil der Wasserwelt (#235) der zweite. Nur Wände,
-// Wesen und Karten bleiben im Paket des Orts. Was mit P5/P6 dazukommt (Tür-Ereignis hinein und hinaus, Schulter-Ansicht,
-// Vierteldrehungen, Raus-Knopf, Neustart in der Bettkammer, Stufen-Sperre), zieht ebenfalls hierher.
-// Nur Welt-Pakete und Tests importieren dieses Modul (Architektur-Regel `inside-is-for-packs`), so landet es nie im
-// Kern der Spielseite. Seit P4 dazu die reinen Prüfungen der Pläne (Gangbreite, Sackgassen, Rückweg, Höhen, Treppen-Paare),
-// die die Tests jedes Pakets über seine Etagen laufen lassen.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Pyramide innen: Gegend (#234 P3)“ und „Etagen-Karten (#234 P4)“)
+// verbinden sie als Paare in einer Tabelle (`InsideStair`, P4). Neutral: In den Typen kommt kein bestimmter Ort vor; die
+// Pyramide von innen (worlds/pyramide/) ist der erste Nutzer, der Unterwasser-Teil der Wasserwelt (#235) der zweite. Nur
+// Wände, Wesen und Karten bleiben im Paket des Orts.
+// Nur Welt-Pakete, der Test-Gang (gang/, nur mit Entwickler-Schalter) und Tests importieren dieses Modul
+// (Architektur-Regel `inside-is-for-packs`), so landet es nie im Kern der Spielseite. Seit P4 dazu die reinen Prüfungen
+// der Pläne (Gangbreite, Sackgassen, Rückweg, Höhen, Treppen-Paare), die die Tests jedes Pakets über seine Etagen laufen
+// lassen. Seit P5 liefert `buildInside` den Weg durch die Tür (`InsideWay`: Tür, Ankunft, Treppen); die Regeln drinnen
+// dazu stehen in mitwachsen-inside-rules.ts (gleiche Architektur-Regel).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Pyramide innen: Gegend (#234 P3)“, „Etagen-Karten (#234 P4)“ und
+// „Regeln drinnen (#234 P5)“)
 
 import type { Point } from '../../data/games/mitwachsen';
+import type { Dir } from '../../lib/games/front';
 import type { Cell } from './mitwachsen-cell';
-import type { InsideBuilt, InsideSlot } from './mitwachsen-pack-types';
+import { dirTo } from './mitwachsen-free';
+import type { InsideBuilt, InsideSlot, InsideWay } from './mitwachsen-pack-types';
+
+/** Die vier Nachbarn */
+const NEAR = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+const cellKey = (c: number, r: number) => `${c},${r}`;
+const key = (p: Point) => `${p[0]},${p[1]}`;
 
 /**
  * Eine Etage als Text-Plan: `rows` von oben (fern der Tür, größtes „nach Norden“) nach unten, Zeichen von links nach
@@ -120,11 +134,18 @@ export function buildInside(
   slot: InsideSlot,
   floors: readonly InsideFloor[],
   map: Map<string, Cell>,
-  look: { fill: Cell; cellOf: (ch: string, level: number) => Cell; walk: (ch: string) => boolean; gap: number },
+  look: {
+    fill: Cell;
+    cellOf: (ch: string, level: number) => Cell;
+    walk: (ch: string) => boolean;
+    gap: number;
+    /** P5: Zeichen der Tür drinnen und die Treppen-Paare; damit liefert `buildInside` den Weg durch die Tür (`way`) */
+    door?: string;
+    stairs?: readonly InsideStair[];
+  },
 ): InsideBuilt {
   const bad = fitProblems(slot.area, floors, look.gap);
   if (bad.length) throw new Error(`Innenraum passt nicht: ${bad.join(', ')}`);
-  const key = (p: Point) => `${p[0]},${p[1]}`;
   const realm = new Set<string>();
   const { x0, y0, x1, y1 } = slot.area;
   for (let v = y0; v <= y1; v++)
@@ -144,7 +165,80 @@ export function buildInside(
       else if (look.walk(ch)) spots.push(p);
     }
   if (beds.length !== 1) throw new Error(`Innenraum: ${beds.length} Betten statt einem`);
-  return { bed: beds[0]!, realm, spots, spawns: new Map() };
+  const built: InsideBuilt = { bed: beds[0]!, realm, spots, spawns: new Map() };
+  return look.door ? { ...built, way: wayOf(slot, floors, look.door, look.stairs ?? [], look.walk) } : built;
+}
+
+/** Die vier Nachbarn, quer zuerst: davor und dahinter einer Tür oder Treppe, die quer liegt */
+const ACROSS = [NEAR[2], NEAR[3], NEAR[0], NEAR[1]] as const;
+
+/**
+ * Felder mit dem Zeichen `ch` in einer Etage, quer von links nach rechts (dann nach Norden), je mit dem Feld davor: dem
+ * ersten begehbaren Nachbarn, der selbst kein `ch` und nicht das Bett ist (Ankunft an der Tür, Absatz einer Treppe), zuerst quer zur
+ * Reihe der Zeichen (eine Tür von 2 Feldern quer: das Feld davor, nicht daneben)
+ */
+function marks(floor: InsideFloor, ch: string, walk: (ch: string) => boolean) {
+  const out: { at: FloorCell; front: FloorCell }[] = [];
+  const { w, h } = floorSize(floor);
+  for (let c = 0; c < w; c++)
+    for (let r = 0; r < h; r++) {
+      if (planAt(floor, c, r) !== ch) continue;
+      const along = planAt(floor, c + 1, r) === ch || planAt(floor, c - 1, r) === ch;
+      const near = (along ? ACROSS : NEAR)
+        .map(([dc, dr]) => [c + dc, r + dr] as const)
+        .find(
+          ([nc, nr]) => walk(planAt(floor, nc, nr)) && planAt(floor, nc, nr) !== ch && planAt(floor, nc, nr) !== BED,
+        );
+      if (near) out.push({ at: [c, r], front: near });
+    }
+  return out;
+}
+
+/**
+ * Der Weg durch die Tür (P5, `InsideWay` ohne `region`): Tür und Ankunft drinnen (Zeichen `door`, je Feld die Ankunft
+ * davor in derselben Reihe wie die Tür draußen), Blick hinein und hinaus, und je Feld einer Treppe die Ankunft am
+ * Absatz der anderen Etage (das Feld gleicher Reihe, sonst das letzte). Alles in Feldern der Karte (`slot.at`)
+ */
+function wayOf(
+  slot: InsideSlot,
+  floors: readonly InsideFloor[],
+  door: string,
+  stairs: readonly InsideStair[],
+  walk: (ch: string) => boolean,
+): Omit<InsideWay, 'region'> {
+  const on = (f: InsideFloor, [c, r]: FloorCell): Point =>
+    slot.at(slot.area.x0 + f.at[0] + c, slot.area.y0 + f.at[1] + r);
+  const look = (from: Point, to: Point): Dir => dirTo(to[0] - from[0], to[1] - from[1]);
+  const home = floors.find((f) => marks(f, door, walk).length);
+  const doors = home ? marks(home, door, walk) : [];
+  if (!home || !doors.length || !slot.gate.length) throw new Error('Innenraum: keine Tür');
+  const inner = doors.map((d) => on(home, d.at));
+  const landing = doors.map((d) => on(home, d.front));
+  const out = new Map<string, { to: Point; dir: Dir }>();
+  for (const { ch, floors: pair } of stairs) {
+    const [a, b] = pair.map((id) => floors.find((f) => f.id === id));
+    if (!a || !b) continue;
+    for (const [from, to] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      const there = marks(to, ch, walk);
+      marks(from, ch, walk).forEach((m, i) => {
+        const t = there[Math.min(i, there.length - 1)];
+        if (t) out.set(key(on(from, m.at)), { to: on(to, t.front), dir: look(on(to, t.at), on(to, t.front)) });
+      });
+    }
+  }
+  return {
+    gate: slot.gate,
+    porch: slot.porch,
+    outward: look(slot.gate[0]!, slot.porch[0]!),
+    open: slot.open,
+    inner,
+    landing,
+    inward: look(inner[0]!, landing[0]!),
+    stairs: out,
+  };
 }
 
 /**
@@ -167,15 +261,6 @@ export function reachInFloor(floor: InsideFloor, from: readonly [number, number]
 }
 
 // Prüfungen der Pläne (P4). Rein und schnell; die Tests jedes Pakets lassen sie über seine Etagen laufen.
-
-/** Die vier Nachbarn */
-const NEAR = [
-  [1, 0],
-  [-1, 0],
-  [0, 1],
-  [0, -1],
-] as const;
-const cellKey = (c: number, r: number) => `${c},${r}`;
 
 /** Alle begehbaren Felder einer Etage als "c,r" */
 function walkable(floor: InsideFloor, walk: (ch: string) => boolean): Set<string> {

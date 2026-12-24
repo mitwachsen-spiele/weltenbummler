@@ -36,7 +36,7 @@ import { comesHome, homeward, ownSpot, walkHome } from './mitwachsen-arrive';
 import { dirTo, freeNear, occupied } from './mitwachsen-free';
 import { crossBorder, type BorderEvent, type Mode } from './mitwachsen-border';
 import { lost, type GuideEvent, type GuideRules, type Heave } from './mitwachsen-guide';
-import type { PackEvent, Ride, RideEvent, WorldRules } from './mitwachsen-pack-types';
+import type { InsideEvent, PackEvent, Ride, RideEvent, WorldRules } from './mitwachsen-pack-types';
 import { linkedBy, type MoveCmd, type OnDeck, type RideEngine, type RideRules, type Vehicle } from './mitwachsen-rider';
 import type { RideId } from '../../data/games/mitwachsen-rides';
 import type { OasisFruit } from '../../data/games/mitwachsen-oase';
@@ -139,10 +139,13 @@ export type Progress = {
 };
 
 export type Step = { state: State; events: GameEvent[] };
+/** Regeln der geladenen Pakete für `step` (`WorldPack.rules`, `WorldPack.sights`) */
+type StepRules = readonly { rules?: WorldRules<RideEngine, HeraldRules, Vehicle>; sights?: readonly Sight[] }[];
 type Explored = (x: number, y: number) => boolean;
 const EVERYWHERE: Explored = () => true;
-// move: `fresh` neu gedrückt, `tap` Fahrzeug angetippt (mitwachsen-rider.ts); tick: `held` Pfeil unten
-export type Cmd = MoveCmd | { type: 'action' } | { type: 'tick'; held?: boolean };
+// move: `fresh` neu gedrückt, `tap` Fahrzeug angetippt, `turn` drinnen nur drehen (mitwachsen-rider.ts); tick: `held`
+// Pfeil unten; raus: der Raus-Knopf oder Escape drinnen (#234 P5, `InsideRules.raus` aus dem Paket des Innenraums)
+export type Cmd = MoveCmd | { type: 'action' } | { type: 'tick'; held?: boolean } | { type: 'raus' };
 export type GameEvent =
   | { type: 'step'; climb: number }
   | { type: 'bump' }
@@ -163,6 +166,7 @@ export type GameEvent =
   | PackEvent // Regeln einer Welt aus ihrem Paket: Schneehaufen wächst, Eiszapfen klingt (mitwachsen-pack-types.ts)
   | RideEvent // Fahrzeug aus einem Welt-Paket: erscheint, einsteigen, fahren, ankommen (mitwachsen-pack-types.ts)
   | HeraldEvent // Bote einer Welt aus ihrem Paket (Tok): taucht auf, kommt an, ruft, schläft (mitwachsen-herald.ts)
+  | InsideEvent // Innenraum (#234 P5): hinein, hinaus, Treppe, raus (mitwachsen-pack-types.ts)
   | { type: 'call' }
   | { type: 'sleep' }
   | { type: 'wake' };
@@ -209,12 +213,16 @@ const settle = (id: string, species: SpeciesId, [x, y]: Point, mode: Mode, home:
   rest: 5,
 });
 
-export function initialState(world: World, saved: Partial<Progress> = {}, rngSeed = 1): State {
+/**
+ * Zustand beim Start: im Bett der Gegend der gespeicherten Position (`wakeRealm`); `age`: die Spielstufe der Welt (aus dem
+ * Spielstand, #234 P2), sie entscheidet, ob die Figur in der Bettkammer eines Innenraums aufwacht (#234 P5)
+ */
+export function initialState(world: World, saved: Partial<Progress> = {}, rngSeed = 1, age?: Age): State {
   const garden = saved.garden ?? [];
   // Nur Tore, die überhaupt aufgehen können, bleiben aus dem Spielstand offen
   const open = (saved.openGates ?? []).filter((id) => !!keyOf(id));
   const animals = placeAnimals(world, open, garden, new Set());
-  const [bx, by] = world.homes[wakeRealm(world, open, saved.position, beyondRing)].bed;
+  const [bx, by] = world.homes[wakeRealm(world, open, saved.position, beyondRing, age)].bed;
   const s: State = {
     tick: 0,
     rng: rngSeed >>> 0,
@@ -248,6 +256,7 @@ export function initialState(world: World, saved: Partial<Progress> = {}, rngSee
     heraldDue: -1,
     late: false,
     packs: { ...saved.packs }, // auch ohne Paket bleibt sein Zustand, wie er ist
+    ...(age !== undefined && { age }),
   };
   // Fehlt das Paket der Welt, zu der die Position gehört (hinter einem Tor, das aufgehen kann), wüsste die Welt nicht,
   // ob die Figur dort war: Position behalten
@@ -333,7 +342,7 @@ export function step(
   cmd: Cmd,
   explored: Explored = EVERYWHERE,
   guide?: GuideRules,
-  rules: readonly { rules?: WorldRules<RideEngine, HeraldRules, Vehicle>; sights?: readonly Sight[] }[] = [],
+  rules: StepRules = [],
 ): Step {
   // Flache Kopie: Tiere werden beim Ändern ersetzt, nie verändert – alte Zustände bleiben gültig
   const s: State = {
@@ -356,17 +365,22 @@ export function step(
   s.still = cmd.type === 'tick' && !cmd.held ? s.still + 1 : 0;
   const { ride, herald, meet } = hooksOf(rules); // aus den Paketen: Fahrzeug (fällig, erscheinen, fahren), Bote (Tok)
   // Fehlt einem Fahrzeug ein Paket (Fahr-Engine, Ziel-Gegend), schläft es am Halt (Vorladen, mitwachsen-preload.ts)
-  const dozing = dozingOf(rules, world, s);
-  if (dozing.length) s.dozing = dozing;
-  else delete s.dozing;
+  doze(s, dozingOf(rules, world, s));
   if (cmd.type === 'tick') {
     tick(s, world, events, ride);
     ride?.tick(s, world, events);
+  } else if (insideCmd(s, world, cmd, events, rules)) {
+    // drinnen (#234 P5): Raus oder eine Vierteldrehung, erledigt
   } else if (s.sleeping) {
     if (cmd.type !== 'move' || !cmd.tap) wake(s, world, events); // Antippen des Fahrzeugs weckt nicht, es steigt nur ein
   } else if (
     cmd.type === 'move' &&
-    !greeted(s, cmd, () => meet(s, world, cmd, events)) &&
+    // Tür hinein und hinaus, Treppe (#234 P5), dann die Haken der Pakete
+    !greeted(
+      s,
+      cmd,
+      () => rules.some((r) => r.rules?.inside?.meet(s, world, cmd, events)) || meet(s, world, cmd, events),
+    ) &&
     !tapped(s, cmd, events) &&
     !guide?.hold(s, events)
   ) {
@@ -389,11 +403,33 @@ export function step(
   wakePortals(s, world, explored, events); // Portal-Plattformen in der Nähe erwachen (mitwachsen-travel.ts)
   // Plattformen einer Welt, die ihr Fahrzeug verbindet, werden abgebaut, wenn die Figur nah ist (mitwachsen-abbau.ts)
   razePortals(s, world, linkedBy(rules, s), explored, events);
-  guide?.guide(s, world, cmd.type, events, explored); // der verlaufene Pinguin taucht auf und führt
-  herald.step(s, world, cmd.type, events, explored); // der Bote einer Welt (Tok) taucht auf und wartet
+  const kind = kindOf(cmd);
+  guide?.guide(s, world, kind, events, explored); // der verlaufene Pinguin taucht auf und führt
+  herald.step(s, world, kind, events, explored); // der Bote einer Welt (Tok) taucht auf und wartet
   keepLamp(s, world);
-  sightStep(s, world, cmd.type, events, sightsOf(rules)); // Hinführen: Ruf und Funkelfreund, gefunden merken
+  sightStep(s, world, kind, events, sightsOf(rules)); // Hinführen: Ruf und Funkelfreund, gefunden merken
   return { state: s, events };
+}
+
+/** Art des Befehls für die Haken der Pakete: Raus versetzt die Figur wie ein Schritt (#234 P5) */
+const kindOf = (cmd: Cmd) => (cmd.type === 'raus' ? 'move' : cmd.type);
+
+/** Fahrzeuge, denen ein Paket zum Fahren fehlt, schlafen am Halt (`State.dozing`, je Befehl) */
+function doze(s: State, dozing: readonly RideId[]) {
+  if (dozing.length) s.dozing = dozing;
+  else delete s.dozing;
+}
+
+/**
+ * Befehle drinnen (#234 P5), vor allem anderen: Raus aus einem Innenraum aus jedem Zustand, ohne Rückfrage (die Regeln
+ * des Pakets, `InsideRules.raus`; draußen und im Schlaf nichts, weckt nicht); eine Vierteldrehung dreht die wache Figur
+ * nur (kein Schritt, nicht für Tiere, Tempo und Müdigkeit; im Schlaf weckt sie wie jeder Pfeil). true: erledigt
+ */
+function insideCmd(s: State, world: World, cmd: Cmd, events: GameEvent[], rules: StepRules): boolean {
+  if (cmd.type === 'raus') rules.some((r) => r.rules?.inside?.raus(s, world, events));
+  else if (cmd.type !== 'move' || !cmd.turn || s.sleeping) return false;
+  else s.player.dir = cmd.dir;
+  return true;
 }
 
 /**

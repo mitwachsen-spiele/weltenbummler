@@ -8,7 +8,7 @@
 import { keyOf, regionBehind, roomOf, type GateId, type Point, type Room } from '../../data/games/mitwachsen';
 import { openStory, type StoryId } from '../../data/games/mitwachsen-stories';
 import type { Cell, Ground } from './mitwachsen-cell';
-import type { Aside, Beyond, Gang, Kessel, WorldPack } from './mitwachsen-pack-types';
+import type { Aside, Beyond, Gang, InsideBuilt, Kessel, WorldPack } from './mitwachsen-pack-types';
 import type { Portal, PortalId } from './mitwachsen-portal';
 
 /**
@@ -19,6 +19,7 @@ export type Behind = Omit<Kessel, 'stone' | 'portal'> & {
   portals: [PortalId, Portal][];
   stones: [StoryId, Point][];
   built: boolean;
+  way?: InsideBuilt['way']; // nur eine Gegend in einer Gegend: der Weg durch ihre Tür (#234 P5)
 };
 
 const CLOSED = [3, 4, 5]; // Klippe am Ende des Gangs ohne Welt-Paket: Reihe für Reihe höher, wie die Kesselklippen

@@ -1,0 +1,148 @@
+// Regeln drinnen – rein, nur für Welt-Pakete (#234 P5, neben mitwachsen-inside.ts, Architektur-Regel
+// `inside-is-for-packs`): Vierteldrehungen (`insideMove`, Zeiten aus dem Test-Gang P0), das Tür-Ereignis hinein und
+// hinaus über den Weg durch die Tür (`InsideWay`, gebaut von `buildInside`), Treppen mit kurzem Abblenden, der
+// Raus-Knopf aus jedem Zustand, und die Tiere warten draußen vor der Tür. Das Paket eines Innenraums reicht sie als
+// `WorldRules.inside` (`INSIDE_RULES`), der Kern ruft sie in `step`. Neutral: kein bestimmter Ort in den Typen (die
+// Pyramide, später der Unterwasser-Teil #235). Der Neustart in der Bettkammer ist die Regel „Start im Bett der Gegend“
+// mit der Spielstufe (`startRealm` in mitwachsen-home.ts).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Regeln drinnen (#234 P5)“)
+
+import type { Point } from '../../data/games/mitwachsen';
+import { DIRS } from '../../lib/games/front';
+import { rejoin } from './mitwachsen-border';
+import { dirTo, freeNear } from './mitwachsen-free';
+import type { InsideRules, InsideWay } from './mitwachsen-pack-types';
+import type { MoveCmd } from './mitwachsen-rider';
+import type { GameEvent, State } from './mitwachsen-state';
+import type { World } from './mitwachsen-world';
+
+const key = (p: readonly [number, number]) => `${p[0]},${p[1]}`;
+
+// Drehen (P5): Vierteldrehungen vor den Regeln, in mitwachsen-inside-turn.ts (auch für den Test-Gang, ohne die Regeln)
+export {
+  CLOCK,
+  HALF_MS,
+  HALF_RAMP,
+  MAX_TURN_DEG,
+  QUARTER_MS,
+  QUARTER_RAMP,
+  TURNS,
+  insideMove,
+  peakTurnSpeed,
+  turnMs,
+  turnProgress,
+  turned,
+  type InsideKey,
+} from './mitwachsen-inside-turn';
+
+// ——— Tür, Treppen und Raus (P5) ——————————————————————————————————————————————————————————————————————————————————————
+// Das Tür-Ereignis ist eigenes, kein Portal: Nur Abblenden und Landen sind wie beim Reisen (die Figur steht danach auf
+// einem anderen Feld, die Ansicht blendet warm ab). Hinein geht es nur durch die wache Tür (`InsideWay.open`, die Regel
+// der äußeren Welt mit der Spielstufe); hinaus zu Fuß durch die Tür drinnen oder mit dem Raus-Knopf aus jedem Zustand.
+// Die Tiere der Kette warten draußen vor der Tür und reihen sich ein, sobald die Figur wieder draußen steht.
+
+/** So lange blendet das Bild warm ab (ms): hinein, zu Fuß hinaus, Treppe, Raus-Knopf (unter 1 s, Plan „Raus“) */
+export const INSIDE_FADE = { in: 600, out: 600, stair: 300, raus: 450 } as const;
+
+/** Index des Felds (x, y) in `list`, sonst -1 */
+const indexAt = (list: readonly Point[], x: number, y: number) => list.findIndex(([a, b]) => a === x && b === y);
+
+/** Der Innenraum, in dem das Feld (x, y) liegt, sonst undefined */
+export const wayAt = (world: Pick<World, 'insides' | 'realm'>, x: number, y: number): InsideWay | undefined =>
+  world.insides?.get(world.realm(x, y));
+
+/** Weit genug von Tür und Platz davor: Hier sitzt ein wartendes Tier nicht im Weg (Schachbrett, mehr als 1) */
+const clearOf = (way: InsideWay, x: number, y: number) =>
+  [...way.gate, ...way.porch].every(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - y)) > 1);
+
+/**
+ * Hinein (die Figur lief bei wacher Tür gegen ihr Feld `i`): Jedes Tier der Kette setzt sich draußen auf einen Platz nahe
+ * der Tür, auf dem Tiere seiner Gegend wohnen dürfen, nicht davor im Weg, und schaut zur Tür (`wait`); die Figur steht
+ * drinnen an der Ankunft hinter der Tür und schaut hinein
+ */
+function enter(s: State, world: World, way: InsideWay, i: number, events: GameEvent[]) {
+  const porch = way.porch[0]!;
+  for (const id of s.followers) {
+    const a = s.animals.find((t) => t.id === id)!;
+    const room = new Set(world.spotsOf(a.realm).map(key));
+    const seat = freeNear(s, world, porch, (x, y) => room.has(`${x},${y}`) && clearOf(way, x, y), id);
+    if (seat) [a.x, a.y] = seat;
+    a.mode = 'wait';
+    a.dir = dirTo(porch[0] - a.x, porch[1] - a.y);
+    events.push({ type: 'wait', id, species: a.species });
+  }
+  s.followers = [];
+  const [x, y] = way.landing[Math.min(i, way.landing.length - 1)]!;
+  Object.assign(s.player, { x, y, dir: way.inward });
+  s.arrived = null;
+  events.push({ type: 'inside', what: 'in', region: way.region, fade: INSIDE_FADE.in });
+  return true;
+}
+
+/** Wer der Figur folgt, steht danach neben ihr (drinnen folgt heute niemand: Die Tiere warten draußen) */
+function bring(s: State, world: World, [x, y]: Point) {
+  const realm = world.realm(x, y);
+  for (const id of s.followers) {
+    const a = s.animals.find((t) => t.id === id)!;
+    const spot = freeNear(s, world, [x, y], (u, v) => world.realm(u, v) === realm, id);
+    if (spot) [a.x, a.y] = spot;
+  }
+}
+
+/**
+ * Hinaus (zu Fuß durch Feld `i` der Tür drinnen, `out`, oder mit dem Raus-Knopf, `raus`): Die Figur steht draußen vor
+ * der Tür und schaut hinaus, die Wartenden reihen sich wieder ein. Was drinnen geschafft ist, bleibt (es steht im
+ * Spielstand der Pakete, nichts wird zurückgesetzt)
+ */
+function leave(s: State, world: World, way: InsideWay, i: number, what: 'out' | 'raus', events: GameEvent[]) {
+  const want = way.porch[Math.min(i, way.porch.length - 1)]!;
+  const outer = world.realm(...want);
+  const [x, y] = freeNear(s, world, want, (u, v) => world.realm(u, v) === outer) ?? want;
+  Object.assign(s.player, { x, y, dir: way.outward });
+  s.arrived = null;
+  bring(s, world, [x, y]);
+  events.push({ type: 'inside', what, region: way.region, fade: INSIDE_FADE[what] });
+  rejoin(s, outer, events);
+  return true;
+}
+
+/**
+ * Vor dem Schritt der Figur (`InsideRules.meet`): drinnen auf die Tür hinaus oder auf eine Treppe in die andere Etage
+ * (an den Absatz, Blick von der Treppe weg); draußen gegen die wache Tür hinein. Nicht im Fahrzeug, nicht oben auf einer
+ * Ebene, nie per Antippen. true, wenn der Zug damit erledigt ist
+ */
+export function insideMeet(s: State, world: World, cmd: MoveCmd, events: GameEvent[]): boolean {
+  if (s.ride || s.deck || cmd.tap || !world.insides?.size) return false;
+  const [dx, dy] = DIRS[cmd.dir];
+  const [tx, ty] = [s.player.x + dx, s.player.y + dy];
+  const here = wayAt(world, s.player.x, s.player.y);
+  if (here) {
+    const i = indexAt(here.inner, tx, ty);
+    if (i >= 0) return leave(s, world, here, i, 'out', events);
+    const stair = here.stairs.get(`${tx},${ty}`);
+    if (!stair) return false;
+    Object.assign(s.player, { x: stair.to[0], y: stair.to[1], dir: stair.dir });
+    s.arrived = null;
+    bring(s, world, stair.to);
+    events.push({ type: 'inside', what: 'stair', region: here.region, fade: INSIDE_FADE.stair });
+    return true;
+  }
+  for (const way of world.insides.values()) {
+    const i = indexAt(way.gate, tx, ty);
+    if (i >= 0 && way.open(s.packs, s.age ?? 3)) return enter(s, world, way, i, events);
+  }
+  return false;
+}
+
+/**
+ * Der Raus-Knopf (oder Escape, `InsideRules.raus`): aus jedem Zustand drinnen mit einem Befehl vor die Tür, ohne
+ * Rückfrage (beim Drehen, auf der Treppe, während abgeblendet wird oder die Bett-Blase offen ist: Die Regeln kennen
+ * dabei keinen Zwischenzustand). Draußen und im Schlaf nichts (im Bett der Bettkammer zeigt die Spielseite keinen Knopf)
+ */
+export function insideRaus(s: State, world: World, events: GameEvent[]): boolean {
+  const way = !s.sleeping && wayAt(world, s.player.x, s.player.y);
+  return !!way && leave(s, world, way, 0, 'raus', events);
+}
+
+/** Die Regeln drinnen für `WorldRules.inside` (jedes Paket eines Innenraums reicht dieselben) */
+export const INSIDE_RULES: InsideRules = { meet: insideMeet, raus: insideRaus };

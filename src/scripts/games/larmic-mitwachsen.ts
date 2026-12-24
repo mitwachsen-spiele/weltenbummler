@@ -56,6 +56,7 @@ import { homeAt } from './mitwachsen-home';
 import { Fog, START_REVEAL, hideOf, liftAt, revealWhole } from './mitwachsen-fog';
 import { attachPack, initialState, progressOf, step, type Cmd, type GameEvent, type State } from './mitwachsen-state';
 import { reshapes, type ChoreEvent } from './mitwachsen-chores';
+import { fadeWarm, insideSound, listenRaus, rausShown } from './mitwachsen-raus-ui';
 import { createWorld, gatePlaces, standHeight, type World } from './mitwachsen-world';
 import { unstick } from './mitwachsen-free';
 import { GUIDE_GATE, pending, type GuideRules } from './mitwachsen-guide';
@@ -85,7 +86,7 @@ import { FIERY, STILL, greetPose, type GreetPose } from './mitwachsen-greet';
 import type { Greet } from '../../data/games/mitwachsen-species';
 import { advance, evening, freshDay, late, loadTired, newDay, saveTired, type Tired } from './mitwachsen-tired';
 import type { TiredEvent } from './mitwachsen-tired';
-import { cheers, type PackEvent } from './mitwachsen-pack-types';
+import { cheers, type InsideEvent, type PackEvent } from './mitwachsen-pack-types';
 import { CHORUS_MS, heard, ownSeat, seatOf, withHop, withPillion, type RideBody } from './mitwachsen-ride-view';
 import { GoodNights, endsBedtime, rideLight } from './mitwachsen-bedtime';
 import { awayIn, packScore } from './mitwachsen-view';
@@ -271,6 +272,8 @@ class LarmicMitwachsen extends HTMLElement {
   /** Heimweg zu Fuß auf der Karte (Lava-Welt), je Feld der Figur einmal gerechnet */
   private way: { at: string; world: World | null; cells: readonly Point[] } = { at: '', world: null, cells: [] };
   private touchUi!: HTMLElement;
+  private rausBtn!: HTMLButtonElement; // goldener Raus-Knopf, nur drinnen (#234 P5)
+  private fadeUi!: HTMLElement; // warmes Abblenden an Tür und Treppe drinnen (#234 P5)
   private r3d: World3DType | null = null; // 3D-Ansicht, solange sie zeichnen kann
   private gl3d: World3DType | null = null; // die geladene 3D-Ansicht, auch wenn ihr Kontext gerade fehlt
   private guide?: GuideRules; // Regeln des verlaufenen Pinguins (aus dem Paket der Eis-Welt), sobald er fällig ist
@@ -309,6 +312,8 @@ class LarmicMitwachsen extends HTMLElement {
     this.map = this.querySelector('canvas.mw-map')!;
     this.mapCtx = this.map.getContext('2d')!;
     this.touchUi = this.querySelector('.mw-touch')!;
+    this.rausBtn = this.querySelector('.mw-raus')!;
+    this.fadeUi = this.querySelector('.mw-fade')!;
     this.renderer = new Renderer(this.ctx);
     // unterwegs in einem Fahrzeug (die Welt steht): angekommene Pakete erst danach einbauen (#210 J1, `Packs.hold`)
     this.packs.hold = () => this.opening === this.live && riding((this.state as State | undefined)?.ride);
@@ -427,8 +432,8 @@ class LarmicMitwachsen extends HTMLElement {
     this.world = createWorld(this.saved.seed, this.packs.loaded, progress.packs);
     this.seenAt = '';
     this.raze.reset(); // Abbau: was diese Welt schon abgebaut hat, ist ohne Szene Wiese (#187 E2)
-    this.state = initialState(this.world, progress, this.saved.seed ^ this.saved.visits);
-    this.state.age = this.saved.age; // Spielstufe (#234 P2): nur gelesen, umgestellt nur im Menü (`setStage`)
+    // Spielstufe (#234 P2): nur gelesen, umgestellt nur im Menü (`setStage`); wacht drinnen nur ab ihrer Stufe auf (P5)
+    this.state = initialState(this.world, progress, this.saved.seed ^ this.saved.visits, this.saved.age);
     const forced = this.dev ? devGates(this.glimpse.packs, location.search) : []; // `?entwickler=wald&tor=1`
     if (forced.length) this.state = { ...this.state, openGates: [...new Set([...this.state.openGates, ...forced])] };
     // Entwickler-Schalter: Die Figur schläft im Bett der Welt, in die geblickt wird (nur, wenn ihr Paket da ist; die Bahn
@@ -528,6 +533,7 @@ class LarmicMitwachsen extends HTMLElement {
     if (endsBedtime(cmd, this.state.sleeping)) this.nights.end(); // jede Taste beendet „Gute Nacht“ sofort
     const { state, events } = step(this.state, this.world, cmd, this.seen, this.guide, this.packs.loaded);
     this.state = state;
+    this.rausBtn.hidden = !rausShown(this.world, state); // drinnen und wach: der Raus-Knopf (#234 P5)
     this.packs.release(); // angekommene Pakete erst nach der Fahrt einbauen (`Packs.hold`, #210 J1)
     // Ist die Leiste der Lichtung voll, gelten die Regeln des Pinguins aus dem Paket der Eis-Welt (bis er im Kessel wohnt)
     if (!this.guide && pending(state)) this.guide = this.packs.at(GUIDE_GATE)?.lead;
@@ -654,6 +660,7 @@ class LarmicMitwachsen extends HTMLElement {
     window.addEventListener('pagehide', () => this.save(), { signal });
 
     this.querySelector('.mw-gear')!.addEventListener('click', () => void this.openMenu(), { signal });
+    listenRaus(this.rausBtn, signal, this.paused, () => this.goOut()); // Raus-Knopf und Escape drinnen (#234 P5)
     listenTouch(this, signal, this.pace, this.sfx, (dir) => this.apply({ type: 'move', dir }));
     // Antippen eines Fahrzeugs oder von Tok (mitwachsen-tap.ts): in 2D und 3D über die Projektion der Ansicht
     listenTap(this.canvas, signal, () => this.tapScene(), this.apply.bind(this));
@@ -695,6 +702,20 @@ class LarmicMitwachsen extends HTMLElement {
       { signal },
     );
     this.menu.addEventListener('change', (e) => this.menuChange(e), { signal });
+  }
+
+  /** Raus aus einem Innenraum (#234 P5): ein Befehl an die Regeln, sofort; draußen und im Schlaf tut er nichts */
+  private goOut() {
+    this.sfx.unlock();
+    this.pace.clear(); // ein noch gehaltener Pfeil läuft draußen nicht weiter
+    this.apply({ type: 'raus' });
+  }
+
+  /** Tür und Treppe eines Innenraums (#234 P5): warm abblenden (reduzierte Bewegung: harter Schnitt), Ton, speichern */
+  private inside(e: InsideEvent) {
+    fadeWarm(this.fadeUi, this.reduced.matches ? 0 : e.fade);
+    insideSound(this.sfx, e);
+    this.save();
   }
 
   /** Ereignisse der Regeln: Töne, Herzen, Noten, Tore, Nacht – und sofort speichern, was zählt */
@@ -817,8 +838,9 @@ class LarmicMitwachsen extends HTMLElement {
    * Ein Fahrzeug oder Bote aus einem Welt-Paket (Schlitten, Tok): Töne, Hüpfer, Herz und Funken, wie seine Ansicht sagt
    * (`View2D.rideFx`, `View2D.heraldFx`; Funken nicht bei reduzierter Bewegung); was zählt (erschienen, Fest), gleich speichern
    */
-  private effect(e: Extract<GameEvent, { type: 'ride' | 'herald' | 'sight' }>, now: number) {
+  private effect(e: Extract<GameEvent, { type: 'ride' | 'herald' | 'sight' | 'inside' }>, now: number) {
     if (e.type === 'sight') return this.sight(e);
+    if (e.type === 'inside') return this.inside(e);
     const fx = this.renderer.first((v) =>
       e.type === 'ride' ? v.rideFx?.(e, this.state) : v.heraldFx?.(e, this.state),
     );

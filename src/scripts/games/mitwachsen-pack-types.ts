@@ -96,10 +96,79 @@ export type InsideSlot = {
   at: (u: number, v: number) => Point;
   area: { x0: number; y0: number; x1: number; y1: number };
   door: Point;
+  /**
+   * P5: die Felder der Tür draußen (fest), quer von links nach rechts: Wer bei wacher Tür (`open`) dagegen läuft, geht
+   * hinein. `porch`: die Felder davor, auf denen man nach dem Hinausgehen steht (gleiche Reihe, `door` ist das erste)
+   */
+  gate: readonly Point[];
+  porch: readonly Point[];
+  /** P5: Ist die Tür wach? Die Regel der äußeren Welt (die Wüste: `doorStage` ist `wach`), mit Spielstufe `age` */
+  open: (packs: Readonly<Record<string, unknown>>, age: Age) => boolean;
 };
 
-/** Was eine Gegend in einer Gegend baut (`WorldPack.inside`): Bett, Felder, Wohnplätze und Wohnorte, ohne Klangstein und Portal */
-export type InsideBuilt = Pick<Kessel, 'bed' | 'realm' | 'spots' | 'spawns'>;
+/**
+ * Der Weg durch die Tür eines Innenraums (#234 P5), aus der freien Stelle (`InsideSlot`) und den Etagen des Pakets
+ * (`buildInside` in mitwachsen-inside.ts), alle Felder der Karte. Draußen: Tür `gate`, davor `porch`, Blick hinaus
+ * `outward`, wach nach `open`. Drinnen: Tür `inner` (Felder, auf die man tritt, um hinauszugehen), Ankunft `landing`
+ * (gleiche Reihe wie `gate`), Blick hinein `inward`. `stairs`: je Feld einer Treppe ("x,y") die Ankunft am Absatz der
+ * anderen Etage und der Blick dort. Neutral: kein bestimmter Ort in den Typen (auch der Unterwasser-Teil, #235)
+ */
+export type InsideWay = {
+  region: RegionId;
+  gate: readonly Point[];
+  porch: readonly Point[];
+  outward: Dir;
+  open: InsideSlot['open'];
+  inner: readonly Point[];
+  landing: readonly Point[];
+  inward: Dir;
+  stairs: ReadonlyMap<string, { to: Point; dir: Dir }>;
+};
+
+/**
+ * Was eine Gegend in einer Gegend baut (`WorldPack.inside`): Bett, Felder, Wohnplätze und Wohnorte, ohne Klangstein und
+ * Portal; seit P5 der Weg durch ihre Tür (`way`, ohne `region`: die setzt der Kern)
+ */
+export type InsideBuilt = Pick<Kessel, 'bed' | 'realm' | 'spots' | 'spawns'> & { way?: Omit<InsideWay, 'region'> };
+
+/** Was die Regeln eines Innenraums von der Welt brauchen (`World` erfüllt es; hier ohne sie, weil die Welt diese Datei kennt) */
+export type InsideWorld = {
+  insides?: ReadonlyMap<RegionId, InsideWay>;
+  realm(x: number, y: number): RegionId;
+  spotsOf(realm: RegionId): readonly Point[];
+};
+
+/** Was die Regeln eines Innenraums vom Zustand sehen (`State` erfüllt es, mitwachsen-state.ts) */
+export type Insider = {
+  sleeping: boolean;
+  player: { x: number; y: number; dir: Dir };
+  packs: Readonly<Record<string, unknown>>;
+  age?: Age;
+};
+
+/**
+ * Regeln eines Innenraums (#234 P5) aus seinem Paket (`WorldRules.inside`, neutral in mitwachsen-inside.ts: Pyramide,
+ * später der Unterwasser-Teil #235). `meet`: vor dem Schritt der Figur; true, wenn der Zug damit erledigt ist (durch die
+ * wache Tür hinein, durch die Tür drinnen hinaus, über eine Treppe in die andere Etage). `raus`: der Raus-Knopf (oder
+ * Escape) aus jedem Zustand drinnen; true, wenn die Figur danach draußen vor der Tür steht. Beide schreiben in den
+ * Zustand und melden `InsideEvent`, wartende Tiere (`wait`) und wieder eingereihte (`rejoin`)
+ */
+export type InsideRules = {
+  meet(
+    s: Insider,
+    world: InsideWorld,
+    cmd: { dir: Dir; tap?: true },
+    events: { push(e: InsideEvent): unknown },
+  ): boolean;
+  raus(s: Insider, world: InsideWorld, events: { push(e: InsideEvent): unknown }): boolean;
+};
+
+/**
+ * Ereignis eines Innenraums (#234 P5): hineingegangen (`in`), zu Fuß durch die Tür hinaus (`out`), über eine Treppe in
+ * die andere Etage (`stair`), mit dem Raus-Knopf oder Escape hinaus (`raus`). `region`: die Gegend des Innenraums;
+ * `fade`: so lange (ms) blendet das Bild warm ab (bei reduzierter Bewegung ein harter Schnitt)
+ */
+export type InsideEvent = { type: 'inside'; what: 'in' | 'out' | 'stair' | 'raus'; region: RegionId; fade: number };
 
 /**
  * Ereignis aus den Regeln einer Welt (Eis-Welt: ein Schneehaufen wächst um eine Kugel, Stufe 1 bis 3; ein Eiszapfen
@@ -386,6 +455,8 @@ export type WorldRules<Ride = never, Herald = never, Vehicle = never> = {
   herald?: Herald;
   ritual?: Herald;
   vehicle?: Vehicle;
+  /** Innenraum (#234 P5): Tür hinein und hinaus, Treppen, Raus (`InsideRules`, neutral aus mitwachsen-inside.ts) */
+  inside?: InsideRules;
   more?: readonly Vehicle[]; // weitere Fahrzeuge derselben Welt (Eis-Welt: der Rodelreifen neben dem Schlitten)
 };
 

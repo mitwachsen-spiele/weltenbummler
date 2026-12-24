@@ -18,6 +18,7 @@ import {
 } from '../../data/games/mitwachsen';
 import { GUIDE_GATE, OPENING, allMet, pending, type Guided } from './mitwachsen-guide';
 import type { Beyond, PackId } from './mitwachsen-pack-types';
+import type { Age } from '../../data/games/mitwachsen-stage';
 import { startRealm, type Realms } from './mitwachsen-home';
 
 /** So nah (in Feldern, auch schräg) muss die Figur dem Tor kommen, dann kommt das Paket seiner Welt schon einmal */
@@ -177,8 +178,9 @@ export function wakeRealm(
   open: readonly GateId[],
   position: readonly [number, number] | undefined,
   beyond: Beyond,
+  age: Age = 3,
 ): RegionId {
-  const realm = startRealm(world, open, position);
+  const realm = startRealm(world, open, position, REGIONS, age);
   if (realm !== REGIONS[0].id || !position?.every(Number.isInteger) || !beyond(...position)) return realm;
   const owner = REGIONS.find(
     (r) =>

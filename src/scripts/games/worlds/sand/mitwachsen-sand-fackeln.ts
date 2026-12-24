@@ -10,7 +10,7 @@
 // Annäherung: Wer gedrückt hält, hört es nur beim ersten Mal, erst nach 1,5 s ohne Drücken wieder); die Felder bleiben dieselben, die Welt wird nicht neu gebaut, nichts rückt. Danach
 // liegt die schlafende Tür frei: Sie antwortet wie seit Aufgabe 5 (mitwachsen-sand-orte.ts, tiefes Summen höchstens
 // zweimal am Tag). Ist sie wach (#234 P2, `doorAwake`: Stufe 4, `PYRAMIDE_LIVE`, über Schlaf, und seit dieser Aufgabe
-// erst, wenn alle sechs Schalen brennen), antwortet sie heller (`doorStage`); das Hineingehen hängt P5 hier an.
+// erst, wenn alle sechs Schalen brennen), antwortet sie heller (`doorStage`); wach geht es hinein (#234 P5, `InsideSlot.open` in index.ts).
 // Glitzi führt zur nächsten kalten Schale, bis alle brennen (`FACKEL_SIGHT`). Bild und Ton:
 // mitwachsen-sand-pyramide-look.ts, mitwachsen-sand-feuer-look.ts und mitwachsen-sand-sturm-look.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“, Pyramide außen)

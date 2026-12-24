@@ -13,6 +13,8 @@ import {
   type RegionId,
 } from '../../data/games/mitwachsen';
 import { HOMES, type HomePlan } from '../../data/games/mitwachsen-homes';
+import { STAGE_PLACES, stageAllows, type Age } from '../../data/games/mitwachsen-stage';
+import type { InsideBuilt, InsideWay } from './mitwachsen-pack-types';
 
 /** Zuhause einer Gegend in Feldern: Bett, Plätze zum Aufwachen, Wiese, Tröge und Unterstand (`HOMES`, ans Bett gelegt) */
 export type Homestead = Omit<HomePlan, 'wake' | 'food' | 'water' | 'shelter' | 'shelterStem' | 'lee'> & {
@@ -37,6 +39,8 @@ export type Realms = {
    * Nur dort gibt es eine Weltgrenze (mitwachsen-border.ts)
    */
   readonly worlds: readonly RegionId[];
+  /** Weg durch die Tür jeder gebauten Gegend in einer Gegend (#234 P5, `InsideWay`); ohne Schalter und Paket keiner */
+  readonly insides?: ReadonlyMap<RegionId, InsideWay>;
 };
 
 /** Zuhause einer Gegend an ihr Bett legen: alle Lagen aus `HOMES` sind relativ zum Bett */
@@ -77,7 +81,7 @@ export const bedsOf = (inner: ReadonlyMap<RegionId, { bed: Point; realm: Readonl
  * worlds/eis/mitwachsen-kessel.ts). Eine Gegend, die fehlt, hat ihr Bett vorerst am Bett der Lichtung.
  */
 export function realmsOf(
-  inner: ReadonlyMap<RegionId, { bed: Point; realm: ReadonlySet<string>; built?: boolean }>,
+  inner: ReadonlyMap<RegionId, { bed: Point; realm: ReadonlySet<string>; built?: boolean; way?: InsideBuilt['way'] }>,
 ): Realms {
   const homes = { lichtung: LICHTUNG_HOME } as Record<RegionId, Homestead>;
   for (const id of REGION_IDS)
@@ -91,6 +95,7 @@ export function realmsOf(
     },
     homes,
     worlds: [...inner].filter(([, r]) => r.built ?? true).map(([id]) => id),
+    insides: new Map([...inner].flatMap(([region, b]) => (b.way ? [[region, { ...b.way, region }] as const] : []))),
   };
 }
 
@@ -128,20 +133,26 @@ export function openRoof(world: Realms, px: number, py: number): OpenRoof {
 
 /**
  * Gegend, in deren Bett die Figur aufwacht: die der gespeicherten Position. Fehlt sie, ist sie kaputt oder liegt sie
- * hinter einem Tor, das zu ist, ist es die Lichtung.
+ * hinter einem Tor, das zu ist, ist es die Lichtung. Eine Gegend in einer Gegend (#234 P5, die Pyramide von innen) nur,
+ * wenn die Spielstufe `age` ihren Ort erlaubt (`STAGE_PLACES`): Wer drinnen war, wacht bei Stufe 4 in ihrem Bett auf
+ * (der Bettkammer), bei Stufe 3 im Bett der äußeren Gegend (dem Zeltbett der Wüste), wie hinter einem geschlossenen Tor
  */
 export function startRealm(
   world: Realms,
   open: readonly GateId[],
   position?: readonly [number, number],
   regions: readonly [Region, ...Region[]] = REGIONS, // für Tests mit eigenen Gegenden
+  age: Age = 3,
 ): RegionId {
   const lichtung = regions[0].id;
   if (!position || !position.every(Number.isInteger)) return lichtung;
   const realm = world.realm(position[0], position[1]);
   // eine Gegend in einer Gegend (#234 P3) liegt hinter dem Tor ihrer äußeren: Ist es zu, ist es die Lichtung
   const behind = gateOfRegion(realm, regions);
-  return behind && !open.includes(behind) ? lichtung : realm;
+  if (behind && !open.includes(behind)) return lichtung;
+  const r = regions.find((g) => g.id === realm);
+  const place = r?.inside && STAGE_PLACES.find((p) => p.id === r.inside);
+  return r?.within && place && !stageAllows(age, place.minAge) ? r.within : realm;
 }
 
 /** Ergebnis je Welt und Gegend nur einmal berechnen (Plätze auf der Wiese, unter dem Unterstand) */

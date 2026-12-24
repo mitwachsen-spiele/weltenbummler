@@ -134,20 +134,7 @@ export function crossBorder(s: Border, world: World, from: Point, events: { push
   const realm = world.realm(x, y);
   if (realm !== world.realm(...from)) events.push({ type: 'realm', to: realm });
   const here = crossings(world).find((c) => c.cells.has(key(x, y)));
-  if (!here) {
-    for (const a of s.animals)
-      if (
-        a.mode === 'wait' &&
-        a.realm === realm &&
-        (!a.bench || Math.max(Math.abs(a.x - x), Math.abs(a.y - y)) <= BENCH)
-      ) {
-        a.mode = 'follow';
-        delete a.bench;
-        s.followers.push(a.id);
-        events.push({ type: 'rejoin', id: a.id, species: a.species });
-      }
-    return;
-  }
+  if (!here) return rejoin(s, realm, events);
   const side = here.entries.get(key(x, y));
   if (!side || here.cells.has(key(...from))) return;
   const beyond = here.realms[0] === side ? here.realms[1] : here.realms[0];
@@ -160,6 +147,26 @@ export function crossBorder(s: Border, world: World, from: Point, events: { push
     a.dir = dirTo(x - a.x, y - a.y); // und schaut zur Figur
     events.push({ type: 'wait', id, species: a.species });
   }
+}
+
+/**
+ * Die Wartenden der Gegend `realm`, in der die Figur steht, reihen sich wieder ein (`rejoin`); die am Halt eines
+ * Fahrzeugs (`bench`) nur, wenn sie höchstens `BENCH` Felder weg sind. Auch für die Tür eines Innenraums (#234 P5:
+ * Wer draußen vor der Tür wartete, reiht sich ein, sobald die Figur wieder draußen steht, mitwachsen-inside.ts)
+ */
+export function rejoin(s: Border, realm: RegionId, events: { push(e: BorderEvent): unknown }) {
+  const { x, y } = s.player;
+  for (const a of s.animals)
+    if (
+      a.mode === 'wait' &&
+      a.realm === realm &&
+      (!a.bench || Math.max(Math.abs(a.x - x), Math.abs(a.y - y)) <= BENCH)
+    ) {
+      a.mode = 'follow';
+      delete a.bench;
+      s.followers.push(a.id);
+      events.push({ type: 'rejoin', id: a.id, species: a.species });
+    }
 }
 
 /** Warteplatz für ein Tier: der nächste freie feste Platz seiner Seite, sonst das nächste freie Feld daneben */

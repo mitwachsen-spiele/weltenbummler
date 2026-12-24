@@ -3067,6 +3067,82 @@ test('Spiel: Pyramide von innen wird gezeichnet, ohne Fehler', { tag: '@3d' }, a
   expect(errors).toEqual([]);
 });
 
+// Regeln drinnen (#234 P5): der goldene Raus-Knopf. Mit `?entwickler=sand&innen=1` wacht die Figur in der Bettkammer
+// auf; im Schlaf gibt es keinen Knopf, wach drinnen steht er oben rechts. Ein Tippen (pointerdown) bringt sie aus jeder
+// Etage sofort vor die Tür der Pyramide: die Regeln in einem Befehl, das warme Abblenden als Animation im Browser, nach
+// unter 1 s vorbei, auch wenn die Bilder langsam kommen (Prozessor sechsfach gedrosselt, echte Uhr). Escape wirkt wie der
+// Knopf, aber nicht, solange das Menü für Eltern offen ist. Gespeichert wird nichts
+test('Spiel: Raus-Knopf drinnen wirkt aus jeder Etage sofort, auch bei langsamen Bildern', async ({
+  page,
+  browserName,
+}) => {
+  const errors = watchErrors(page);
+  type Way = { stairs: Map<string, { to: [number, number] }>; porch: [number, number][] };
+  type Game = {
+    world: { realm(x: number, y: number): string; insides: Map<string, Way> };
+    state: { player: { x: number; y: number; dir: string }; sleeping: boolean };
+    apply(cmd: { type: string; dir?: string }): void;
+  };
+  const game = await openGame(page, { dev: 'sand&innen=1' });
+  const raus = page.getByRole('button', { name: 'Raus' });
+  await expect(raus).toBeHidden(); // die Figur schläft in der Bettkammer
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await expect(raus).toBeVisible();
+  if (browserName === 'chromium') {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  }
+  // Ankünfte aller Treppen: Halle, Irrgarten und Grabkammer
+  const spots = await game.evaluate((node) =>
+    [...(node as unknown as Game).world.insides.get('pyramide')!.stairs.values()].map((v) => v.to),
+  );
+  expect(spots).toHaveLength(8);
+  for (const [x, y] of spots) {
+    const r = await game.evaluate(
+      async (node, [px, py]) => {
+        const el = node as unknown as Game;
+        el.state = { ...el.state, player: { x: px!, y: py!, dir: 'n' } };
+        el.apply({ type: 'tick' }); // der Knopf folgt dem Zustand
+        const btn = node.querySelector<HTMLButtonElement>('.mw-raus')!;
+        const shown = !btn.hidden;
+        const t0 = performance.now();
+        btn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+        const out = el.world.realm(el.state.player.x, el.state.player.y);
+        const fade = node.querySelector<HTMLElement>('.mw-fade')!;
+        const fading = fade.getAnimations().length;
+        await Promise.all(fade.getAnimations().map((a) => a.finished));
+        return { shown, out, fading, ms: performance.now() - t0, hidden: btn.hidden };
+      },
+      [x, y],
+    );
+    expect(r.shown, `${x},${y}`).toBe(true);
+    expect(r.out).toBe('sand');
+    expect(r.hidden).toBe(true);
+    expect(r.fading).toBe(1);
+    expect(r.ms).toBeLessThan(1000);
+  }
+  // Escape: nicht bei offenem Menü (es schließt nur das Menü), danach wie der Knopf
+  const inside = async () =>
+    game.evaluate((node) => {
+      const el = node as unknown as Game;
+      return el.world.realm(el.state.player.x, el.state.player.y);
+    });
+  await game.evaluate((node, [x, y]) => {
+    const el = node as unknown as Game;
+    el.state = { ...el.state, player: { x, y, dir: 'n' } };
+    el.apply({ type: 'tick' });
+  }, spots[0]);
+  await openMenu(page);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog.mw-settings')).toHaveJSProperty('open', false);
+  expect(await inside()).toBe('pyramide');
+  await page.keyboard.press('Escape');
+  expect(await inside()).toBe('sand');
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Rand der Wald-Welt (#147 Aufgabe 2): Die Figur steht vor dem Tannendickicht am hinteren Rand, Waldboden davor. Im Bild
 // (2D und 3D) ist das Dickicht deutlich dunkler als der Waldboden (ein Rand, kein Weg), der Ringweg aus Laub und Sand
 // heller als der Waldboden und anders im Farbton. Läuft sie gegen das Dickicht, bleibt sie stehen, ohne Fehler

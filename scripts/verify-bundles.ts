@@ -228,12 +228,13 @@ export const RULES: Rule[] = [
     name: 'Welt-Paket Pyramide',
     pages: /^index\.html$/,
     // Die Pyramide von innen (#234, eine Gegend in der Wüste): P3b baut die Gegend in der freien Stelle der Wüste, seit P4
-    // mit allen drei Etagen-Karten (das Neutrale aus mitwachsen-inside.ts liegt mit im Paket, ohne die Prüfungen der Pläne), nur mit `PYRAMIDE_LIVE`
+    // mit allen drei Etagen-Karten (das Neutrale aus mitwachsen-inside.ts liegt mit im Paket, ohne die Prüfungen der Pläne), seit P5 die Regeln drinnen, nur mit `PYRAMIDE_LIVE`
     // oder `?entwickler=sand&innen=1`; kein Bedarf holt es. Der 3D-Teil `welt-pyramide-3d` kommt mit der eigenen Ansicht (P6)
     parts: [{ chunks: /\/welt-pyramide\.[\w-]+\.js$/ }],
-    // Gemessen 5,8 KB (5 938 Bytes, 24.12.2026, #234 P4), Grenze nach gemessen + 10 % (Plan: mit allen Etagen, Wesen
+    // Gemessen 8,9 KB (9 114 Bytes, 24.12.2026, #234 P5: dazu die Regeln drinnen aus mitwachsen-inside-rules.ts, Tür
+    // hinein und hinaus, Treppen, Raus), über der Grenze 6,4 KB, darum gemessen + 10 % (Plan: mit allen Etagen, Wesen
     // und Ansicht zusammen 60 bis 100 KB)
-    budget: 6.4 * 1024,
+    budget: 9.8 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
