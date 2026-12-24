@@ -45,6 +45,7 @@ import type { HeraldRules } from '../../mitwachsen-herald';
 import type { WorldPack } from '../../mitwachsen-pack-types';
 import type { RideEngine, Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
+import type { InsideRules } from '../../mitwachsen-state';
 import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
 import { view } from './view-2d';
@@ -56,7 +57,7 @@ import { dattelbahn } from './mitwachsen-dattelbahn';
 import { notDuringTor, segler, torSight } from './mitwachsen-segler-fahrt';
 import { ERD_RULES } from './mitwachsen-erdmaennchen';
 import { RITUAL } from './mitwachsen-sand-ritual';
-import { FACKEL_SIGHT, fackelBump } from './mitwachsen-sand-fackeln';
+import { FACKEL_SIGHT, doorStage, fackelBump } from './mitwachsen-sand-fackeln';
 import { dawnSand } from '../../mitwachsen-erdmaennchen-save';
 import { ERD_FINE, ERD_UP } from '../../../../data/games/worlds/sand/mitwachsen-erdmaennchen-model';
 import { haltSight } from '../../mitwachsen-ride-kit';
@@ -66,10 +67,14 @@ import {
   SAND_MODELS,
 } from '../../../../data/games/worlds/sand/mitwachsen-sand-models';
 
-export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
+export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'sand',
   gate: 'sand',
-  build: buildSand,
+  // die Tür der Pyramide ist wach, wenn `doorStage` es sagt (#234 P5: hinein nur dann, Stufe und Schalter inklusive)
+  build: (...a) => {
+    const k = buildSand(...a);
+    return k.inside ? { ...k, inside: { ...k.inside, open: (p, age) => doorStage(p, age) === 'wach' } } : k;
+  },
   place: placeSand,
   // Orte, die antworten (Aufgabe 5): Hineinlaufen und Antippen, der Erdmännchenbau, wenn die Figur nah kommt; die
   // Dünenrutsche (Aufgabe 6) und die Dattelbahn (Aufgabe 8); der Sandsegler, das Pendel zur Lichtung (Aufgabe 9)

@@ -422,8 +422,20 @@ export function buildSand(
     return ok ? [[x, y] as Point] : [];
   });
   const spawns = spawnsOf(seed, at, bed, map, realm, spots); // die acht Arten (Aufgabe 4): Lieblingsorte, die anderen verteilt
-  // die freie Stelle für das Innere der Pyramide (#234 P3): bauen darf dort nur deren Paket, mit ihrem Schalter
-  const inside = { at, area: SAND.inner, door: at(...doorSpots()[0]!) }; // die Türnische hat immer Felder (`SAND.door`)
+  // die freie Stelle für das Innere der Pyramide (#234 P3): bauen darf dort nur deren Paket, mit ihrem Schalter. Seit P5
+  // die Felder der Tür hinter der Nische (`gate`) und davor ihre vordere Reihe (`porch`, die Nische hat immer Felder,
+  // `SAND.door`); wann die Tür wach ist, setzt index.ts ein (`doorStage` kennt diese Datei, nicht umgekehrt)
+  const { x0, x1, depth } = SAND.door;
+  const y0 = pyramidBlock().y0;
+  const across = Array.from({ length: x1 - x0 + 1 }, (_, i) => x0 + i);
+  const inside = {
+    at,
+    area: SAND.inner,
+    door: at(...doorSpots()[0]!),
+    gate: across.map((u) => at(u, y0 + depth)),
+    porch: across.map((u) => at(u, y0)),
+    open: () => false,
+  };
   return { bed, realm, spots, spawns, stone: at(...SAND.gateStone), inside };
 }
 

@@ -96,10 +96,53 @@ export type InsideSlot = {
   at: (u: number, v: number) => Point;
   area: { x0: number; y0: number; x1: number; y1: number };
   door: Point;
+  /**
+   * P5: die Felder der Tür draußen (fest), quer von links nach rechts: Wer bei wacher Tür (`open`) dagegen läuft, geht
+   * hinein. `porch`: die Felder davor, auf denen man nach dem Hinausgehen steht (gleiche Reihe, `door` ist das erste)
+   */
+  gate: readonly Point[];
+  porch: readonly Point[];
+  /** P5: Ist die Tür wach? Die Regel der äußeren Welt (die Wüste: `doorStage` ist `wach`), mit Spielstufe `age` */
+  open: (packs: Readonly<Record<string, unknown>>, age: Age) => boolean;
 };
 
-/** Was eine Gegend in einer Gegend baut (`WorldPack.inside`): Bett, Felder, Wohnplätze und Wohnorte, ohne Klangstein und Portal */
-export type InsideBuilt = Pick<Kessel, 'bed' | 'realm' | 'spots' | 'spawns'>;
+/**
+ * Der Weg durch die Tür eines Innenraums (#234 P5), aus der freien Stelle (`InsideSlot`) und den Etagen des Pakets
+ * (`buildInside` in mitwachsen-inside.ts), alle Felder der Karte. Draußen: Tür `gate`, davor `porch`, Blick hinaus
+ * `outward`, wach nach `open`. Drinnen: Tür `inner` (Felder, auf die man tritt, um hinauszugehen), Ankunft `landing`
+ * (gleiche Reihe wie `gate`), Blick hinein `inward`. `stairs`: je Feld einer Treppe ("x,y") die Ankunft am Absatz der
+ * anderen Etage und der Blick dort. Neutral: kein bestimmter Ort in den Typen (auch der Unterwasser-Teil, #235)
+ */
+export type InsideWay = {
+  region: RegionId;
+  gate: readonly Point[];
+  porch: readonly Point[];
+  outward: Dir;
+  open: InsideSlot['open'];
+  inner: readonly Point[];
+  landing: readonly Point[];
+  inward: Dir;
+  stairs: ReadonlyMap<string, { to: Point; dir: Dir }>;
+};
+
+/**
+ * Was eine Gegend in einer Gegend baut (`WorldPack.inside`): Bett, Felder, Wohnplätze und Wohnorte, ohne Klangstein und
+ * Portal; seit P5 der Weg durch ihre Tür (`way`, ohne `region`: die setzt der Kern)
+ */
+export type InsideBuilt = Pick<Kessel, 'bed' | 'realm' | 'spots' | 'spawns'> & { way?: Omit<InsideWay, 'region'> };
+
+/** Was die Spielseite von den Innenräumen der Welt sieht (`World` erfüllt es; hier ohne sie, weil die Welt diese Datei kennt) */
+export type InsideWorld = {
+  insides?: ReadonlyMap<RegionId, InsideWay>;
+  realm(x: number, y: number): RegionId;
+};
+
+/**
+ * Ereignis eines Innenraums (#234 P5): hineingegangen (`in`), zu Fuß durch die Tür hinaus (`out`), über eine Treppe in
+ * die andere Etage (`stair`), mit dem Raus-Knopf oder Escape hinaus (`raus`). `region`: die Gegend des Innenraums;
+ * `fade`: so lange (ms) blendet das Bild warm ab (bei reduzierter Bewegung ein harter Schnitt)
+ */
+export type InsideEvent = { type: 'inside'; what: 'in' | 'out' | 'stair' | 'raus'; region: RegionId; fade: number };
 
 /**
  * Ereignis aus den Regeln einer Welt (Eis-Welt: ein Schneehaufen wächst um eine Kugel, Stufe 1 bis 3; ein Eiszapfen
@@ -371,9 +414,10 @@ export type RideEvent = {
  * Datei kennt). `vehicle`: das Fahrzeug einer Welt (Eis-Welt: der Schlitten, Bahn: der Zug; `Vehicle`, ebenso). `herald`:
  * Regeln des Boten einer Welt (Paket der Bahn: Tok; `HeraldRules` in mitwachsen-herald.ts, ebenso nur als Parameter).
  * `ritual`: das Ritual am Tor dieser Welt, das ihr Bote aufschließt, in derselben Form (Höhlenwelt: Hau-ruck mit Tok,
- * worlds/hoehle/mitwachsen-heave.ts; Tok selbst kommt aus dem Paket der Bahn).
+ * worlds/hoehle/mitwachsen-heave.ts; Tok selbst kommt aus dem Paket der Bahn). `inside`: die Regeln eines Innenraums
+ * (`InsideRules` in mitwachsen-state.ts, ebenso nur als Parameter; neutral aus mitwachsen-inside-rules.ts).
  */
-export type WorldRules<Ride = never, Herald = never, Vehicle = never> = {
+export type WorldRules<Ride = never, Herald = never, Vehicle = never, Inside = never> = {
   bump(
     s: Ruled,
     c: Cell,
@@ -386,6 +430,8 @@ export type WorldRules<Ride = never, Herald = never, Vehicle = never> = {
   herald?: Herald;
   ritual?: Herald;
   vehicle?: Vehicle;
+  /** Innenraum (#234 P5): Tür hinein und hinaus, Treppen, Raus (`InsideRules`, neutral aus mitwachsen-inside-rules.ts) */
+  inside?: Inside;
   more?: readonly Vehicle[]; // weitere Fahrzeuge derselben Welt (Eis-Welt: der Rodelreifen neben dem Schlitten)
 };
 
@@ -439,6 +485,7 @@ export type WorldPack<
   Herald = unknown,
   Vehicle = unknown,
   Sight = unknown,
+  Inside = unknown, // nur das Paket eines Innenraums bringt Regeln dafür (`WorldRules.inside`, #234 P5)
 > = {
   id: PackId;
   gate?: GateId; // das Tor, hinter dem seine Welt liegt (`REGIONS`: `behind` der Gegend `id`); ohne eigene Welt keins
@@ -469,7 +516,7 @@ export type WorldPack<
    */
   lays?(packs: Readonly<Record<string, unknown>>): boolean;
   lead?: Rules;
-  rules?: WorldRules<Ride, Herald, Vehicle>;
+  rules?: WorldRules<Ride, Herald, Vehicle, Inside>;
   /**
    * Sehenswürdigkeiten dieses Pakets (`Sight` in mitwachsen-sight.ts): jedes Spielzeug, zu dem das Kind hingeführt wird,
    * bis es es einmal gefunden hat. Wer ein neues Spielzeug baut, trägt es hier ein (Regel in CLAUDE.md)

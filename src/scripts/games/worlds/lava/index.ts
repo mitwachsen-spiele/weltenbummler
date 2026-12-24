@@ -38,6 +38,7 @@ import type { HeraldRules } from '../../mitwachsen-herald';
 import type { WorldPack } from '../../mitwachsen-pack-types';
 import type { RideEngine, Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
+import type { InsideRules } from '../../mitwachsen-state';
 import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
 import { PUNKT_FINE, PUNKT_MODEL } from '../../../../data/games/worlds/lava/mitwachsen-puenktchen-model';
@@ -58,7 +59,7 @@ import { GEYSER_SIGHT, geyserBump } from './mitwachsen-lava-wetter';
 import { PLAY_SIGHTS, kullerBump, obsidian, playBump } from './mitwachsen-lava-spielorte';
 import { answerBump, wakeBump } from './mitwachsen-lava-antwort';
 
-export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
+export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'lava',
   gate: 'lava',
   build: buildLava,

@@ -10,38 +10,28 @@
 
 import type { Dir } from '../../../lib/games/front';
 import { HOLD_MS, STEP_MS } from '../input-pace';
+import {
+  HALF_MS,
+  HALF_RAMP,
+  MAX_TURN_DEG,
+  QUARTER_MS,
+  QUARTER_RAMP,
+  peakTurnSpeed,
+  turnProgress,
+  type InsideKey,
+} from '../mitwachsen-inside-turn';
 import { CLOCK, STEP, canStep, cellAt, floorAt, type GangPlan } from './gang-plan';
 
-/** Was die Pfeile drinnen bedeuten: vor, Viertel nach links, Viertel nach rechts, umdrehen; von oben eine Richtung */
-export type GangCmd = 'vor' | 'links' | 'rechts' | 'um' | Dir;
+// Drehzeiten und -verlauf gelten seit #234 P5 auch im echten Innenraum: Sie stehen im neutralen Modul (mitwachsen-inside-turn.ts)
+export { HALF_MS, HALF_RAMP, MAX_TURN_DEG, QUARTER_MS, QUARTER_RAMP, peakTurnSpeed, turnProgress };
 
-/** Dauer einer Vierteldrehung und einer halben Drehung (ms) */
-export const QUARTER_MS = 550;
-export const HALF_MS = 1050;
-/** Anteil der Drehzeit, in dem sie anläuft (und ebenso lange ausläuft) */
-export const QUARTER_RAMP = 0.18;
-export const HALF_RAMP = 0.12;
+/** Was die Pfeile drinnen bedeuten: vor, Viertel nach links, Viertel nach rechts, umdrehen; von oben eine Richtung */
+export type GangCmd = InsideKey | Dir;
+
 /** Von oben: Die Figur wendet sich nur kurz zur neuen Richtung, die Kamera dreht nicht mit */
 export const FACE_MS = 150;
-/** Nie schneller drehen als so viele Grad je Sekunde (Entwurf „Schutz vor Übelkeit“) */
-export const MAX_TURN_DEG = 200;
 /** Felder je Sekunde beim Gleiten: wie draußen etwas schneller als der Takt (`SPEED` in larmic-mitwachsen.ts) */
 export const GLIDE = (1000 / STEP_MS) * 1.1;
-
-/**
- * Fortschritt 0 … 1 einer Drehung zur Zeit `t` (0 … 1): Tempo steigt in `ramp` gleichmäßig an, bleibt, fällt in `ramp`
- * wieder ab (Trapez). So ist das größte Tempo `1 / (1 − ramp)` mal das mittlere, und keine Stelle springt
- */
-export function turnProgress(t: number, ramp: number): number {
-  const u = Math.max(0, Math.min(1, t));
-  const peak = 1 / (1 - ramp);
-  if (u < ramp) return (peak * u * u) / (2 * ramp);
-  if (u > 1 - ramp) return 1 - (peak * (1 - u) * (1 - u)) / (2 * ramp);
-  return peak * (u - ramp / 2);
-}
-
-/** Größtes Drehtempo (Grad je Sekunde) einer Drehung um `deg` Grad in `ms` mit Anlauf `ramp` */
-export const peakTurnSpeed = (deg: number, ms: number, ramp: number) => (deg / (ms / 1000)) * (1 / (1 - ramp));
 
 /** Was das Bild von der Figur braucht: Lage in Feldern (Mitte ganzzahlig), Höhe, Blick in Vierteln (0 = Norden) */
 export type GangPose = {

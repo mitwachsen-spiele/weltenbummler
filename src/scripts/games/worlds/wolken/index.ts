@@ -28,6 +28,7 @@ import type { HeraldRules } from '../../mitwachsen-herald';
 import type { WorldPack } from '../../mitwachsen-pack-types';
 import type { RideEngine, Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
+import type { InsideRules } from '../../mitwachsen-state';
 import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
 import { buildWolken, placeWolken } from './mitwachsen-wolken';
@@ -46,7 +47,7 @@ import { DRACHE_BARE, DRACHE_FINE, DRACHE_MODEL } from '../../../../data/games/w
 import { view } from './view-2d';
 import { WOLKEN_FINE_MODELS, WOLKEN_MODELS } from '../../../../data/games/worlds/wolken/mitwachsen-wolken-models';
 
-export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
+export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'wolken',
   gate: 'wolken',
   build: buildWolken,

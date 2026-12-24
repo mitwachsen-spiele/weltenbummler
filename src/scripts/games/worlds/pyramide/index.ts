@@ -5,8 +5,8 @@
 // `?entwickler=sand&innen=1` holt es samt dem Paket der Wüste, und die Figur wacht in der Bettkammer auf. Nichts
 // außerhalb dieses Ordners importiert statisch von hier (`npm run arch`, `world-packs-load-lazily`), und es importiert
 // nichts aus dem Paket der Wüste (`world-packs-stay-apart`); das Neutrale liegt in mitwachsen-inside.ts. Im Build
-// `_astro/welt-pyramide.<hash>.js` mit eigener Grenze (scripts/verify-bundles.ts). Ansicht, Wesen, Töne und Tür kommen
-// mit P5 bis P10.
+// `_astro/welt-pyramide.<hash>.js` mit eigener Grenze (scripts/verify-bundles.ts). Seit P5 die Regeln drinnen
+// (`rules.inside`: Tür hinein und hinaus, Treppen, Raus); Ansicht, Wesen und Töne kommen mit P6 bis P10.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Pyramide innen: Gegend (#234 P3)“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -14,11 +14,15 @@ import type { HeraldRules } from '../../mitwachsen-herald';
 import type { WorldPack } from '../../mitwachsen-pack-types';
 import type { RideEngine, Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
+import type { InsideRules } from '../../mitwachsen-state';
 import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
+import { INSIDE_RULES } from '../../mitwachsen-inside-rules';
 import { buildPyramide } from './mitwachsen-pyramide';
 
-export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
+export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'pyramide',
   inside: buildPyramide,
+  // die Regeln drinnen (P5, neutral): Tür hinein und hinaus, Treppen mit kurzem Abblenden, Raus-Knopf; Tiere warten draußen
+  rules: { bump: () => false, inside: INSIDE_RULES },
 };

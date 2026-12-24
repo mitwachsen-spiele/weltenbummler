@@ -21,6 +21,7 @@ import type { HeraldRules } from '../../mitwachsen-herald';
 import type { WorldPack } from '../../mitwachsen-pack-types';
 import type { RideEngine, Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
+import type { InsideRules } from '../../mitwachsen-state';
 import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
 import { settleCaveRim } from './mitwachsen-cave-rim';
@@ -32,7 +33,7 @@ import { view } from './view-2d';
 import { CAVE_MODELS } from '../../../../data/games/worlds/hoehle/mitwachsen-cave-models';
 import { CAVE_FINE_MODELS, CAVE_FINE_ROOST } from '../../../../data/games/worlds/hoehle/mitwachsen-cave-fine';
 
-export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
+export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'hoehle',
   gate: 'hoehle',
   build: buildGrotte,

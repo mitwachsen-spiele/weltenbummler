@@ -5,6 +5,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Test-Gang der Pyramide“)
 
 import type { Dir } from '../../../lib/games/front';
+import { CLOCK } from '../mitwachsen-inside-turn';
 
 /**
  * Zeichen des Plans: `#` Wand, `.` Boden, `^` erhöhter Boden (Höhe 1), `r` Rampe (steigt zum Nachbarn mit `^`),
@@ -61,7 +62,7 @@ export const LANTERNS: readonly Lantern[] = [
 
 export const STEP: Readonly<Record<Dir, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
 /** Richtungen im Uhrzeigersinn, ab Norden: Vierteldrehung nach rechts ist +1 */
-export const CLOCK: readonly Dir[] = ['n', 'e', 's', 'w'];
+export { CLOCK }; // seit #234 P5 im neutralen Modul (mitwachsen-inside-turn.ts), auch für den echten Innenraum
 
 const WALL: GangCell = { wall: true, h: 0, ramp: null };
 

@@ -16,13 +16,14 @@ import type { HeraldRules } from '../../mitwachsen-herald';
 import type { WorldPack } from '../../mitwachsen-pack-types';
 import type { RideEngine, Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
+import type { InsideRules } from '../../mitwachsen-state';
 import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
 import { wakeRides } from '../../mitwachsen-ride-save';
 import { rides } from './mitwachsen-ride';
 import { haltProbe, haltsFor } from './mitwachsen-ride-probe';
 
-export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
+export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'fahrt',
   // mit `?entwickler=…&halte=<Kennung>` hat eine Rundfahrt weitere Halte (Probe der Schleife mit Halten, #217 Aufgabe 7)
   rules: {

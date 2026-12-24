@@ -22,6 +22,7 @@ import type { HeraldRules } from '../../mitwachsen-herald';
 import type { WorldPack } from '../../mitwachsen-pack-types';
 import type { RideEngine, Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
+import type { InsideRules } from '../../mitwachsen-state';
 import type { View2D } from '../../mitwachsen-view';
 import type { View3D } from '../../mitwachsen-view-3d';
 import { DIG_RULES, DIG_SIGHT, FUNKEL_SIGHT, STONES_SIGHT } from './mitwachsen-dig';
@@ -57,7 +58,7 @@ const view: View2D = {
 };
 const view3d: View3D = { decos: {}, ground: () => null, rails: grubeRails };
 
-export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight> = {
+export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
   id: 'grube',
   lay: layGrube,
   lays: dug, // vor dem Graben kein Neubau, wenn das Paket mit der Grotte ankommt

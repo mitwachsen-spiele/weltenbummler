@@ -60,10 +60,16 @@ describe('Gegend `pyramide` (P3a: Gegend in einer Gegend)', () => {
     }
   });
 
-  it('wer drinnen war und das Tor der Wüste ist zu, wacht auf der Lichtung auf; offen in der Pyramide', () => {
+  it('wer drinnen war und das Tor der Wüste ist zu, wacht auf der Lichtung auf; offen bei Stufe 4 in der Pyramide (P5)', () => {
     const realms = { realm: () => 'pyramide' as const, homes: {} as never, worlds: [] };
     expect(startRealm(realms, [], [5, 5])).toBe('lichtung');
-    expect(startRealm(realms, ['sand'], [5, 5])).toBe('pyramide');
+    expect(startRealm(realms, [], [5, 5], REGIONS, 4)).toBe('lichtung');
+    expect(startRealm(realms, ['sand'], [5, 5], REGIONS, 4)).toBe('pyramide');
+    // bei Stufe 3 (oder ohne Stufe) im Bett der äußeren Gegend, dem Zeltbett, wie hinter einem geschlossenen Tor
+    expect(startRealm(realms, ['sand'], [5, 5], REGIONS, 3)).toBe('sand');
+    expect(startRealm(realms, ['sand'], [5, 5])).toBe('sand');
+    // eine Gegend ohne Innenraum bleibt, wie sie ist, gleich welche Stufe
+    expect(startRealm({ ...realms, realm: () => 'sand' as const }, ['sand'], [5, 5], REGIONS, 3)).toBe('sand');
   });
 });
 

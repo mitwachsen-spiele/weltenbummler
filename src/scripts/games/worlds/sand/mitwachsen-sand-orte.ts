@@ -18,7 +18,7 @@
 //   still eine Glitzerspur zur Pyramide (`gipfel`).
 // - Pyramiden-Vorplatz: Die Feuerschalen zündet seit Aufgabe 11 Glitzi an (mitwachsen-sand-fackeln.ts); die
 //   schlafende Tür hinter der Türnische (frei, sobald der Sturm fort ist) summt tief (C3) höchstens zweimal am Tag,
-//   danach rieselt nur still Sand aus der Fuge; ist sie wach (#234 P2), klingt sie hell (das Hineingehen kommt mit P5).
+//   danach rieselt nur still Sand aus der Fuge; ist sie wach (#234 P2), klingt sie hell (mit dem Paket der Pyramide geht es dann hinein, #234 P5).
 // - Halte der Dattelbahn (begehbar; seit Aufgabe 8 hält dort gleich daneben die Bahn): Auf die Bohle treten, das
 //   Schild wackelt, Datteln hüpfen.
 // - Oase: Mit voller Kanne in den Brunnen dreht sich das Rad eine Runde und es plätschert (`rad`); mit voller Kanne ans
@@ -281,7 +281,7 @@ const SOLID: Partial<Record<NonNullable<Cell['deco']>, Solid>> = {
   pyramide: (s, c, x, y, events, _k, t) => {
     if (c.note !== DOOR_NOTE) return false; // die Pyramide selbst ist Kulisse
     if (doorStage(s.packs, s.age) === 'wach') {
-      // einmal je Annäherung hell (`DOOR_QUIET`), danach still; hier hängt P5 das Hineingehen an (Tor: `doorStage`)
+      // einmal je Annäherung hell (`DOOR_QUIET`), danach still; ist das Paket der Pyramide da, geht es vorher hinein (#234 P5)
       const fresh = t - memo.doorAt >= DOOR_QUIET;
       memo.doorAt = t;
       if (!busy(t, 'tuer')) answer(t, 'tuer', x, y, events, fresh ? DOOR_AWAKE : 0);

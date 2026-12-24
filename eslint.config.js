@@ -91,7 +91,7 @@ export default defineConfig(
     files: ['src/scripts/games/mitwachsen-state.ts'],
     rules: {
       complexity: ['error', 24],
-      'max-lines': ['error', { max: 595, skipBlankLines: true, skipComments: true }], // gemessen 566 (#187 E2)
+      'max-lines': ['error', { max: 632, skipBlankLines: true, skipComments: true }], // gemessen 602 (#234 P5)
     },
   },
   {

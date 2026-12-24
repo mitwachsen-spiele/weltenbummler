@@ -237,7 +237,7 @@ export function cellOf(ch: string, level = 0): Cell {
     case 'Z': // der Sarkophag des Pharaos: ein niedriger Steinblock, fest (Form mit P9)
       return { ...MASONRY, h: 2 + level, region: 'pyramide' };
     case '.':
-    case 'T': // Innenseite der Tür nach draußen (P5)
+    case 'T': // Innenseite der Tür: Wer darauf tritt, geht hinaus (P5, `InsideWay.inner`)
     case 'P': // Platz des Pharaos (P9)
     case 'K': // Funde am Ende der Sackgassen (`FINDS`, P9/P11)
     case 'M':
@@ -249,6 +249,16 @@ export function cellOf(ch: string, level = 0): Cell {
   }
 }
 
-/** Die Pyramide in die freie Stelle der Wüste bauen (`WorldPack.inside`): Mauerwerk überall, darin die drei Etagen */
+/**
+ * Die Pyramide in die freie Stelle der Wüste bauen (`WorldPack.inside`): Mauerwerk überall, darin die drei Etagen; seit
+ * P5 mit dem Weg durch die Tür `T` und den Treppen-Paaren (`InsideBuilt.way`)
+ */
 export const buildPyramide = (_seed: number, slot: InsideSlot, map: Map<string, Cell>): InsideBuilt =>
-  buildInside(slot, PYRAMIDE_PLANS, map, { fill: MASONRY, cellOf, walk: (ch) => WALK.has(ch), gap: FLOOR_GAP });
+  buildInside(slot, PYRAMIDE_PLANS, map, {
+    fill: MASONRY,
+    cellOf,
+    walk: (ch) => WALK.has(ch),
+    gap: FLOOR_GAP,
+    door: PYRAMIDE_DOOR.ch,
+    stairs: PYRAMIDE_STAIRS,
+  });

@@ -22,10 +22,32 @@ import {
   type InsideFloor,
   type InsideStair,
 } from './mitwachsen-inside';
+import {
+  CLOCK,
+  HALF_MS,
+  HALF_RAMP,
+  INSIDE_FADE,
+  MAX_TURN_DEG,
+  QUARTER_MS,
+  QUARTER_RAMP,
+  TURNS,
+  insideMove,
+  peakTurnSpeed,
+  turnMs,
+  turnProgress,
+  turned,
+} from './mitwachsen-inside-rules';
 import type { InsideSlot } from './mitwachsen-pack-types';
 
 /** Eine kleine freie Stelle 10 × 8, gedreht wie eine Welt hinter einem Tor im Westen (quer → −y, nach Norden → −x) */
-const SLOT: InsideSlot = { at: (u, v) => [100 - v, 50 - u], area: { x0: -5, y0: 3, x1: 4, y1: 10 }, door: [97, 50] };
+const SLOT: InsideSlot = {
+  at: (u, v) => [100 - v, 50 - u],
+  area: { x0: -5, y0: 3, x1: 4, y1: 10 },
+  door: [97, 50],
+  gate: [[98, 50]],
+  porch: [[99, 50]],
+  open: () => true,
+};
 const ROOM: InsideFloor = { id: 'raum', at: [1, 1], rows: ['#####', '#.B.#', '#...#', '#.T.#', '#####'] };
 const FILL: Cell = { h: 3, ground: 'stone', deco: null, region: 'border', solid: true };
 const FLOOR: Cell = { h: 1, ground: 'stone', deco: null, region: 'pyramide', solid: false };
@@ -251,5 +273,103 @@ describe('Innenraum mit Höhen bauen', () => {
         .sort(),
     ).toEqual([0, 0, 0, 0, 0, 1, 1]);
     expect(seen.filter(([ch, l]) => ch === '#' && l === 1)).toHaveLength(3); // die Wand rechts neben den beiden höheren Feldern
+  });
+});
+
+describe('Drehen drinnen (P5): Vierteldrehungen vor den Regeln', () => {
+  it('links, rechts und umdrehen drehen nur, „vor“ geht in Blickrichtung', () => {
+    expect(CLOCK).toEqual(['n', 'e', 's', 'w']);
+    expect(insideMove('n', 'vor')).toEqual({ type: 'move', dir: 'n' });
+    expect(insideMove('n', 'rechts')).toEqual({ type: 'move', dir: 'e', turn: true });
+    expect(insideMove('n', 'links')).toEqual({ type: 'move', dir: 'w', turn: true });
+    expect(insideMove('e', 'um')).toEqual({ type: 'move', dir: 'w', turn: true });
+    for (const d of CLOCK) {
+      expect(turned(turned(d, TURNS.links), TURNS.rechts)).toBe(d); // links und rechts heben sich auf
+      expect(turned(turned(d, TURNS.um), TURNS.um)).toBe(d);
+      expect(turned(d, 4)).toBe(d);
+      expect(turned(d, -5)).toBe(turned(d, -1));
+    }
+  });
+
+  it('das Bild dreht sanft und nie schneller als 200° je Sekunde (Zeiten aus dem Test-Gang P0)', () => {
+    expect([turnMs('vor'), turnMs('links'), turnMs('rechts'), turnMs('um')]).toEqual([
+      0,
+      QUARTER_MS,
+      QUARTER_MS,
+      HALF_MS,
+    ]);
+    expect(peakTurnSpeed(90, QUARTER_MS, QUARTER_RAMP)).toBeLessThanOrEqual(MAX_TURN_DEG);
+    expect(peakTurnSpeed(180, HALF_MS, HALF_RAMP)).toBeLessThanOrEqual(MAX_TURN_DEG); // sanft an und aus, ohne Sprung: Anfang 0, Mitte 0,5, Ende 1, dazwischen stetig steigend
+    const at = [...Array(21).keys()].map((i) => turnProgress(i / 20, QUARTER_RAMP));
+    expect([at[0], at[10], at[20]]).toEqual([0, expect.closeTo(0.5, 9), expect.closeTo(1, 9)]);
+    for (let i = 1; i < at.length; i++) expect(at[i]!).toBeGreaterThanOrEqual(at[i - 1]!);
+    expect([turnProgress(-1, HALF_RAMP), turnProgress(2, HALF_RAMP)]).toEqual([0, 1]);
+  });
+
+  it('Abblenden: hinein und hinaus kurz, die Treppe kürzer, Raus unter einer Sekunde', () => {
+    expect(INSIDE_FADE.stair).toBeLessThan(INSIDE_FADE.in);
+    expect(INSIDE_FADE.raus).toBeLessThan(1000);
+    expect(Math.max(...Object.values(INSIDE_FADE))).toBeLessThanOrEqual(600); // Plan: Hineingehen etwa 600 ms
+  });
+});
+
+describe('Weg durch die Tür (P5, `InsideBuilt.way`)', () => {
+  // gerade Abbildung: quer → x, nach Norden → −y; zwei Etagen nebeneinander mit einem Treppen-Paar `S`
+  const slot: InsideSlot = {
+    at: (u, v) => [u, -v],
+    area: { x0: 0, y0: 0, x1: 19, y1: 9 },
+    door: [2, 2],
+    gate: [
+      [2, 1],
+      [3, 1],
+    ],
+    porch: [
+      [2, 2],
+      [3, 2],
+    ],
+    open: () => true,
+  };
+  const A: InsideFloor = { id: 'a', at: [0, 3], rows: ['######', '#.SS.#', '#....#', '#...B#', '##TT##'] };
+  const B: InsideFloor = { id: 'b', at: [9, 3], rows: ['######', '#....#', '#....#', '#.SS.#', '######'] };
+  const stairs: InsideStair[] = [{ ch: 'S', floors: ['a', 'b'] }];
+  const built = buildInside(slot, [A, B], new Map(), { ...look, door: 'T', stairs });
+
+  it('Tür drinnen, Ankunft davor in derselben Reihe wie draußen, Blick hinein und hinaus', () => {
+    const way = built.way!;
+    expect(way.inner).toEqual([
+      [2, -3],
+      [3, -3],
+    ]);
+    expect(way.landing).toEqual([
+      [2, -4],
+      [3, -4],
+    ]);
+    expect(way.inward).toBe('n'); // von der Tür weg nach Norden (−y)
+    expect(way.outward).toBe('s'); // draußen von der Tür weg
+    expect(way.gate).toBe(slot.gate);
+    expect(way.porch).toBe(slot.porch);
+  });
+
+  it('jede Treppe führt an den Absatz der anderen Etage, Blick von der Treppe weg; Feld für Feld', () => {
+    const way = built.way!;
+    expect(way.stairs.size).toBe(4); // 2 Felder je Etage
+    // A: Treppe oben (Reihe 3 von unten), Absatz darunter; B: Treppe unten (Reihe 1), Absatz darüber (nie das Bett)
+    expect(way.stairs.get('2,-6')).toEqual({ to: [11, -5], dir: 'n' });
+    expect(way.stairs.get('3,-6')).toEqual({ to: [12, -5], dir: 'n' });
+    expect(way.stairs.get('11,-4')).toEqual({ to: [2, -5], dir: 's' });
+    expect(way.stairs.get('12,-4')).toEqual({ to: [3, -5], dir: 's' });
+  });
+
+  it('nie auf dem Bett ankommen: Liegt es vor der Treppe, ist der Absatz daneben', () => {
+    const bedAhead = { ...A, rows: ['######', '#.SS.#', '#.B..#', '#....#', '##TT##'] };
+    const way = buildInside(slot, [bedAhead, B], new Map(), { ...look, door: 'T', stairs }).way!;
+    expect(way.stairs.get('11,-4')).toEqual({ to: [1, -6], dir: 'w' }); // links neben der Treppe statt aufs Bett
+    expect(way.stairs.get('12,-4')).toEqual({ to: [3, -5], dir: 's' });
+  });
+
+  it('ohne Zeichen der Tür kein Weg; mit Zeichen, aber ohne Tür im Plan ein Fehler', () => {
+    expect(buildInside(slot, [A, B], new Map(), look).way).toBeUndefined();
+    const noDoor = { ...A, rows: A.rows.map((r) => r.replace(/T/g, '.')) };
+    expect(() => buildInside(slot, [noDoor, B], new Map(), { ...look, door: 'T', stairs })).toThrow(/keine Tür/);
   });
 });
