@@ -3205,15 +3205,28 @@ test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', {
       return drawing();
     })
     .toBe(true);
-  // Bilder, bis das Bild nicht mehr dreht (eine Vierteldrehung 0,55 s, umdrehen 1,05 s), dann ein Schritt-Takt Ruhe
+  // Bilder (mindestens 4, wie vorher), bis das Bild nicht mehr dreht (eine Vierteldrehung 0,55 s, umdrehen 1,05 s,
+  // höchstens 3 s), dann ein
+  // Schritt-Takt Ruhe. In einem Zug in der Seite und ohne `expect.poll`: Die Drehung läuft nur mit den Bildern der
+  // Test-Uhr, die wachsenden Pausen zwischen den Fragen (bis 1 s) liefen leer und rissen in der Pipeline die 30 s.
+  // Gezeichnet wird nur das letzte Bild (`drawEvery`, Software-WebGL drinnen ist langsam); es zählt der Zustand, und der
+  // Funke wird an diesem letzten, gezeichneten Bild geprüft
   const still = async () => {
-    await expect
-      .poll(async () => {
-        await render(page, 4);
-        return game.evaluate((node) => !(node as unknown as Game).gl3d!.within!.turn.turning);
-      })
-      .toBe(true);
-    await render(page, 6);
+    await drawEvery(page, 1e9);
+    const settled = await game.evaluate((node, ms) => {
+      const el = node as unknown as Game & { frame(t: number): void };
+      const clock = (window as unknown as { __MW_TEST: { ms: number } }).__MW_TEST;
+      const turning = () => el.gl3d!.within!.turn.turning;
+      for (let i = 0; i < 3000 / ms && (i < 4 || turning()); i++) {
+        clock.ms += ms;
+        el.frame(performance.now());
+      }
+      return !turning();
+    }, FRAME_MS);
+    expect(settled).toBe(true);
+    await render(page, 5);
+    await drawEvery(page, 1);
+    await render(page);
   };
   // ein großer, ruhiger Funke am linken Rand der Ebene darüber: drinnen nicht zu sehen (geprüft nach der ersten Drehung,
   // die Bild für Bild drinnen gezeichnet wird)
@@ -3255,7 +3268,8 @@ test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', {
   const f: Record<string, [number, number]> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
   const want = f[turned(start.dir, 1)]!;
   expect(look[0]! * want[0] + look[1]! * want[1]).toBeGreaterThan(0.999);
-  // gehalten dreht nur einmal
+  // gehalten dreht nur einmal (ohne zu zeichnen, `still` zeichnet danach wieder)
+  await drawEvery(page, 1e9);
   await page.keyboard.down('ArrowLeft');
   await play(page, 1500); // gut 1 s gehalten, länger als die Wartezeit bis zum Weiterlaufen
   await page.keyboard.up('ArrowLeft');
@@ -3267,14 +3281,20 @@ test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', {
   await still();
   await page.keyboard.press('ArrowDown');
   await still();
+  // der Schritt läuft nur mit der Test-Uhr: ohne Pausen zwischen den Fragen und ohne zu zeichnen
+  await drawEvery(page, 1e9);
   await page.keyboard.press('ArrowUp');
   const [dx, dy] = f[start.dir]!;
   await expect
-    .poll(async () => {
-      await play(page, 100);
-      return player();
-    })
+    .poll(
+      async () => {
+        await play(page, 100);
+        return player();
+      },
+      { intervals: [0] },
+    )
     .toEqual({ x: start.x + dx, y: start.y + dy, dir: start.dir });
+  await drawEvery(page, 1);
   // raus: draußen zeichnet wieder die Ansicht von oben mit ihrer Linse
   await page.keyboard.press('Escape');
   await play(page, 100);
