@@ -83,6 +83,7 @@ import type { RazeFrame } from './mitwachsen-abbau-look';
 import { stoneOf } from './mitwachsen-waystone';
 import { waystoneBoxes } from './mitwachsen-waystone-look';
 import type { PlateFx } from './mitwachsen-plate';
+import type { Front, FrontFx } from './mitwachsen-front';
 import type { PackId } from './mitwachsen-pack-types';
 import { GlutRow } from './mitwachsen-glut-2d';
 import { BED_SNOW, flatColors } from './mitwachsen-ground-2d';
@@ -168,6 +169,8 @@ export type Scene = {
   explored: (x: number, y: number) => boolean; // Nebel: nur Erkundetes wird gezeigt
   away: (x: number, y: number) => boolean; // Sitzplatz, dessen Tier gerade nur im Bild eines Pakets fliegt (`View2D.away`)
   plate: PlateFx | null; // Torplatte, die die Figur zuletzt betreten oder verlassen hat (sinkt ein, springt hoch)
+  front: FrontFx | null; // ebenso eine Blickplatte aus einem Paket (Pyramidenplatte, #217 Aufgabe 11c, mitwachsen-front.ts)
+  fronts: readonly Front[]; // die Blickplatten der Pakete in dieser Welt (`View2D.fronts`)
   hint: Hint | null; // „noch nicht“: was dem Eistor fehlt und seit wann es das zeigt (vergeht nach HINT_MS von selbst)
   razing: ReadonlyMap<string, RazeFrame>; // Plattformen, die gerade abgebaut werden, und wie weit (#187 E2, mitwachsen-abbau-look.ts)
   rides: readonly RideBody[]; // Fahrzeug aus einem Welt-Paket (Schlitten, Zugtier, Laternenpfahl; die Figur sitzt darin)

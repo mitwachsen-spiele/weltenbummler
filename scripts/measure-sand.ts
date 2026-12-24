@@ -21,7 +21,9 @@
 // drei Güsse von selbst, die gebaute Öffnung); mit `STILL=1` steht sie zum Vergleich ohne Ritual auf demselben Feld
 // vor dem offenen Sandtor (`?entwickler=sand&tor=1`). Mit `SPOT=pyramide` (Aufgabe 11) steht sie auf dem Vorplatz fünf
 // Felder vor der Tür der Pyramide und schaut zu ihr (Pyramide, Sturmglocke, Feuerschalen im Bild); `FACKELN=n` zündet
-// vorher die ersten n Schalen an (`packs.sand.fackeln`, mit 6 ist der Sturm fort). Die Probe der Sturmglocke gibt es seit
+// vorher die ersten n Schalen an (`packs.sand.fackeln`, mit 6 ist der Sturm fort). Mit `SPOT=platte` (Aufgabe 11c) steht
+// sie auf der goldenen Pyramidenplatte neun Felder vor der Tür: Die Kamera dreht in 3D zum Eingang (Treppe, Vorhalle,
+// Bildstreifen, drei Katzen, die herschauen und blinzeln). Die Probe der Sturmglocke gibt es seit
 // Aufgabe 11 nicht mehr (die echte Glocke steht im Spiel); `PROBES=,sturm` misst sie nur noch auf einem älteren Build.
 // Ergebnis als Tabelle; die Zahlen stehen im Plan.
 import { spawn } from 'node:child_process';
@@ -260,11 +262,12 @@ async function toGate(page: Page) {
 
 /**
  * Mit `SPOT=pyramide`: die Figur fünf Felder vor die Tür der Pyramide auf den Vorplatz stellen, Blick zur Tür, ohne Tiere
- * ringsum; mit `FACKELN=n` brennen die ersten n Feuerschalen
+ * ringsum; mit `SPOT=platte` neun Felder davor auf die goldene Platte (Aufgabe 11c); mit `FACKELN=n` brennen die ersten
+ * n Feuerschalen
  */
-async function toPyramid(page: Page) {
+async function toPyramid(page: Page, far = 5) {
   await page.locator('larmic-mitwachsen').evaluate(
-    (node, lit) => {
+    (node, [lit, far]) => {
       type C = Cell & { note?: number };
       type G = { out: [number, number] };
       const el = node as unknown as El & {
@@ -281,7 +284,7 @@ async function toPyramid(page: Page) {
         }
       if (!door) throw new Error('keine Pyramide');
       const [fx, fy] = [-g.out[0], -g.out[1]];
-      const [x, y] = [door[0] + 5 * fx, door[1] + 5 * fy];
+      const [x, y] = [door[0] + far * fx, door[1] + far * fy];
       const dir = fx > 0 ? 'w' : fx < 0 ? 'e' : fy > 0 ? 'n' : 's';
       const animals = el.state.animals.filter((a) => Math.hypot(a.x - x, a.y - y) > 8);
       const fackeln = Array.from({ length: lit }, (_, i) => i);
@@ -289,7 +292,7 @@ async function toPyramid(page: Page) {
       el.state = { ...el.state, animals, packs, player: { x, y, dir } };
       el.lift();
     },
-    Number(process.env.FACKELN ?? 0),
+    [Number(process.env.FACKELN ?? 0), far] as const,
   );
 }
 
@@ -317,6 +320,7 @@ async function run(page: Page, probe: string) {
   if (SPOT === 'rutsche') await toSlide(page);
   if (SPOT === 'tor') await toGate(page);
   if (SPOT === 'pyramide') await toPyramid(page);
+  if (SPOT === 'platte') await toPyramid(page, 9);
   const tap = SPOT === 'kruege' ? await toJugs(page) : null;
   await game.evaluate((node, dir) => {
     const el = node as unknown as El;

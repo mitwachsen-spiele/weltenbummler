@@ -29,6 +29,7 @@ import type { Cell, World } from './mitwachsen-world';
 import type { Scored, Sfx } from './sfx';
 import type { Hint } from './mitwachsen-guide';
 import type { PlateLook } from './mitwachsen-plate';
+import type { Front } from './mitwachsen-front';
 
 /**
  * Quader: x (rechts), y (nach vorn), z (Höhe), Breite, Tiefe, Höhe, Farbe der Seiten und oben, Art in 3D: `see` wird
@@ -411,7 +412,21 @@ export type View2D = {
    * gefunden als Umriss mit Fragezeichen
    */
   finds?(state: State, realm: RegionId): readonly AlbumFind[] | undefined;
+  /**
+   * Blickplatten dieser Welt (Wüste: die goldene Pyramidenplatte, #217 Aufgabe 11c, mitwachsen-front.ts): Platte und
+   * Front, zu der die Kamera in 3D dreht wie an den Torplatten; je Welt dasselbe Objekt, ohne eine leer
+   */
+  fronts?(world: World): readonly Front[];
+  /**
+   * Postkarte der Front `id` in 2D (ohne WebGL), solange die Figur auf ihrer Platte steht: `key` ändert sich, wenn neu
+   * gezeichnet werden muss (in 3D rendert die Kamera der Postkarte einmal neu), `draw` zeichnet sie von vorn auf `ctx`
+   * (Breite `w`, Höhe `h` in Bildpunkten); undefined, wenn sie nicht diesem Paket gehört
+   */
+  frontCard?(id: string, state: State): FrontCard | undefined;
 };
+
+/** Postkarte einer Front aus einem Paket (`View2D.frontCard`) */
+export type FrontCard = { key: string; draw(ctx: CanvasRenderingContext2D, w: number, h: number): void };
 
 /** Ein Fund in der Leiste unten (`View2D.finds`): Kennung, Modell und Größe, schon gefunden? */
 export type AlbumFind = { id: string; parts: readonly Part[]; scale: number; found: boolean };

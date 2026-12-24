@@ -18,6 +18,7 @@ import {
 import { CHUNK } from '../../../../lib/games/chunks';
 import { DIRS, type Dir, type Part } from '../../../../lib/games/front';
 import type { Cell } from '../../mitwachsen-cell';
+import { entranceOf } from './mitwachsen-sand-eingang-look';
 import type { PackEvent } from '../../mitwachsen-pack-types';
 import { opacityOf, type RideAt, type RideBody } from '../../mitwachsen-ride-view';
 import { loadWorld, newWorld, progressFrom, saveWorld, withProgress, type Store } from '../../mitwachsen-save';
@@ -111,11 +112,14 @@ function awake(w: World, more: Partial<State> = {}): State {
   };
 }
 
+/** Ein Feld ohne Ding; der Absatz der Treppe in der Türnische (Aufgabe 11c) ist eine flache Stufe, kein Ding */
+const plain = (c: Cell) => !c.deco || c.deco === 'pyramidentreppe';
+
 /** Ein Feld neben `p`, auf dem man steht (ohne Ding), und die Richtung von dort zu `p` */
 function besideOf(w: World, p: Point): [Point, Dir] {
   for (const [d, [dx, dy]] of Object.entries(DIRS) as [Dir, readonly [number, number]][]) {
     const from: Point = [p[0] - dx, p[1] - dy];
-    if (standHeight(w, [], ...from) !== null && !w.cell(...from).deco) return [from, d];
+    if (standHeight(w, [], ...from) !== null && plain(w.cell(...from))) return [from, d];
   }
   throw new Error(`kein Platz neben ${key(p)}`);
 }
@@ -201,9 +205,16 @@ describe('die Pyramide als Wahrzeichen', () => {
       ...v3.decos.pyramide!(W, W.cell(x, y), x, y, { picked: {}, packs: {} } as never)!,
     ]);
     const sorted = (bs: readonly Box[]) => bs.map((b) => JSON.stringify(b)).sort();
-    expect(sorted(flat)).toEqual(sorted(cells.flatMap(([x, y]) => pyramidBoxes(W, W.cell(x, y), x, y))));
+    // seit Aufgabe 11c zeichnet 2D den Eingang mit der Pyramide je Reihe, 3D je Feld (mitwachsen-sand-eingang.test.ts);
+    // hier zählt nur die Pyramide selbst
+    const e = entranceOf(W)!;
+    const entrance = new Set([...e.pieces, ...e.boxes]); // 2D in Stücken je Reihe, 3D ganze Quader
+    const own = (bs: readonly Box[]) => bs.filter((b) => !entrance.has(b));
+    expect(sorted(flat)).toEqual(
+      sorted([...cells.flatMap(([x, y]) => pyramidBoxes(W, W.cell(x, y), x, y)), ...e.pieces]),
+    );
     expect(new Set(PYRAMID_WIDE.at(W).map(([, y]) => y)).size).toBe(PYRAMID_WIDE.at(W).length);
-    expect(deep.length).toBeLessThan(cells.length / 4); // wenige Platten statt einer Säule je Feld (Bildrate)
+    expect(own(deep).length).toBeLessThan(cells.length / 4); // wenige Platten statt einer Säule je Feld (Bildrate)
     const topAt = (bs: readonly Box[], x: number, y: number) =>
       Math.max(
         0,
@@ -211,15 +222,15 @@ describe('die Pyramide als Wahrzeichen', () => {
           .filter((b) => b[0] <= x + 0.5 && b[0] + b[3] >= x + 0.5 && b[1] <= y + 0.5 && b[1] + b[4] >= y + 0.5)
           .map((b) => b[2] + b[5]),
       );
-    for (const [x, y] of cells) expect(topAt(deep, x, y), key([x, y])).toBeCloseTo(topAt(flat, x, y));
-    for (const b of deep) {
+    for (const [x, y] of cells) expect(topAt(own(deep), x, y), key([x, y])).toBeCloseTo(topAt(own(flat), x, y));
+    for (const b of own(deep)) {
       // jede Platte bleibt in einem Stück der 3D-Ansicht
       expect(Math.floor(b[0] / CHUNK)).toBe(Math.floor((b[0] + b[3] - 1e-6) / CHUNK));
       expect(Math.floor(b[1] / CHUNK)).toBe(Math.floor((b[1] + b[4] - 1e-6) / CHUNK));
     }
     const door = pyr.door[0]!;
     expect(view.decos.pyramide!(W, W.cell(...door), ...door, { picked: {}, packs: {} } as never)).toEqual([]);
-    for (const b of [...deep, ...flat]) {
+    for (const b of own([...deep, ...flat])) {
       expect(b[8]).toBe('see');
       expect(b[9]?.skin).toBeUndefined(); // kein Muster: glatter Sandstein
       expect(b[9]?.noShadow).toBe(true); // kein Schattenwurf (Bildrate)
@@ -236,25 +247,13 @@ describe('die Pyramide als Wahrzeichen', () => {
         );
   });
 
-  it('die Tür: Steinflügel in der Rückwand der Nische, unter dem Sturz, zwei Hälften mit Fuge', () => {
-    const pyr = pyramidOf(W)!;
-    const leaves = pyr.door.flatMap((p) =>
-      pyramidBoxes(W, W.cell(...p), ...p).filter((b) => b[6] === PYRAMIDE_COLORS.leaf[0]),
-    );
-    expect(leaves).toHaveLength(2);
-    for (const b of leaves) expect(b[5]).toBeCloseTo(PYRAMIDE.door.tall);
-    const [a, b] = leaves as [Box, Box];
-    const quer = pyr.face[0] ? 1 : 0;
-    const pos = (x: Box) => (quer ? x[1] : x[0]);
-    const len = (x: Box) => (quer ? x[4] : x[3]);
-    const gap = Math.max(pos(a), pos(b)) - Math.min(pos(a) + len(a), pos(b) + len(b));
-    expect(gap).toBeGreaterThan(0); // die Fuge zwischen den Hälften
-  });
-
   it('kommt als Ganzes aus dem Nebel (`landmarks`, 2D wie 3D)', () => {
     expect(view.landmarks?.(W)).toBe(pyramidLandmarks(W));
     const [cells] = pyramidLandmarks(W);
-    expect(cells?.map((p) => key(p)).sort()).toEqual([...pyramidOf(W)!.cells.keys()].sort());
+    // seit Aufgabe 11c samt Eingang und den Feldern der Köpfe der Katzen (mitwachsen-sand-eingang.test.ts)
+    const all = new Set(cells?.map((p) => key(p)));
+    expect([...pyramidOf(W)!.cells.keys()].every((k) => all.has(k))).toBe(true);
+    expect([...entranceOf(W)!.cells.keys()].every((k) => all.has(k))).toBe(true);
     expect(pyramidLandmarks(W)).toBe(pyramidLandmarks(W)); // je Welt einmal
   });
 });

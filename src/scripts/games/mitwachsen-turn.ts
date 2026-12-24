@@ -18,6 +18,7 @@ import {
   type Lage,
 } from './mitwachsen-turn-pace';
 import { DIST, LOOK_SHIFT, LOOK_Y, TILT_DEG, type CamView } from './mitwachsen-camera';
+import type { Reach } from './mitwachsen-front';
 
 /** Gedämpfte Feder (SmoothDamp) zwischen Ziel und gezeigtem Winkel, in Sekunden */
 export const SPRING_S = 0.25;
@@ -124,16 +125,18 @@ export const swayDeg = (st: Turn): number => st.sway * SWAY_DEG * Math.sin((st.p
 
 /**
  * Kamera aus dem Zustand: Winkel samt Pendeln (Grad), Neigung (Grad), Abstand und Blickhöhe (Felder), wie weit der
- * Blickpunkt zum Tor rückt (Felder)
+ * Blickpunkt zum Tor rückt (Felder). Am Ziel wie an den Torplatten (mitwachsen-camera.ts); eine größere Front aus einem
+ * Welt-Paket (die Pyramide, #217 Aufgabe 11c, mitwachsen-front.ts) bringt ihr eigenes Ziel mit (`reach`), der Weg
+ * dorthin ist derselbe. Bei p = 0 immer genau die Kamera von vorher
  */
-export function turnView(st: Turn): CamView {
+export function turnView(st: Turn, reach?: Reach): CamView {
   const ep = smooth(st.p);
   return {
     yaw: st.yaw + swayDeg(st),
-    tilt: lerp(TILT_DEG[0], TILT_DEG[1], ep),
-    dist: lerp(DIST[0], DIST[1], ep),
-    lookY: lerp(LOOK_Y[0], LOOK_Y[1], ep),
-    shift: LOOK_SHIFT * ep,
+    tilt: lerp(TILT_DEG[0], reach?.tilt ?? TILT_DEG[1], ep),
+    dist: lerp(DIST[0], reach?.dist ?? DIST[1], ep),
+    lookY: lerp(LOOK_Y[0], reach?.lookY ?? LOOK_Y[1], ep),
+    shift: (reach?.shift ?? LOOK_SHIFT) * ep,
   };
 }
 

@@ -2,7 +2,8 @@
 // Aufgabe 2b (#217) die Sandberge am Rand als runde Dünen (mitwachsen-sand-berg-look.ts). Seit Aufgabe 11 die große
 // Pyramide und die Feuerschalen (mitwachsen-sand-pyramide-look.ts, mitwachsen-sand-feuer-look.ts); dazu der Sandsteinfelsen. Sand, Wege, Pflaster und
 // Wasser zeichnet der Kern wie überall (Atlas). Jedes Ding bleibt in seinem Feld; nichts ist rot, nichts golden (Gold
-// nur für Aktion). Rein (ohne DOM und Three.js), Teil des Welt-Pakets der Wüste.
+// nur für Aktion). Seit Aufgabe 11c der Eingang der Pyramide mit Treppe, Statuen und goldener Platte
+// (mitwachsen-sand-eingang-look.ts). Rein (ohne DOM und Three.js), Teil des Welt-Pakets der Wüste.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { Fine } from '../../../../lib/games/front';
@@ -32,6 +33,11 @@ const LOOKS: Partial<
   // die große Pyramide (Aufgabe 11): in 3D in wenigen großen Platten; 2D zeichnet sie je Reihe als großes Ding (`View2D.wide`)
   pyramide: (_c, x, y, world, view) => (view === '3d' ? pyramidBoxes3d(world as World, x, y) : []),
   feuerschale: (c, x, y) => bowlBoxes(c, x, y), // Säule und Bronzeschale (Aufgabe 11); Feuer und Rand als Körper
+  // Pyramidenplatte und Eingang (Aufgabe 11c): Treppe, Absatz, Sockel und Statuen, Platte; in 3D je Feld ihrer Mitte, 2D
+  // zeichnet sie mit der Pyramide je Reihe (mitwachsen-sand-eingang-look.ts)
+  pyramidentreppe: (_c, x, y, world, view) => (view === '3d' ? pyramidBoxes3d(world as World, x, y) : []),
+  pyramidenplatte: (_c, x, y, world, view) => (view === '3d' ? pyramidBoxes3d(world as World, x, y) : []),
+  katzensockel: (_c, x, y, world, view) => (view === '3d' ? pyramidBoxes3d(world as World, x, y) : []),
   sandfels: rockBoxes,
 };
 

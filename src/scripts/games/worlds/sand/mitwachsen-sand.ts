@@ -49,7 +49,7 @@ const key = (x: number, y: number) => `${x},${y}`;
  * bis Aufgabe 11), Sandsteinfelsen (fest), Sandberg am Rand (fest); seit Aufgabe 3 in der Oase Dattelpalme, Kaktus mit
  * Kaktusfeigen und Schöpfrad-Brunnen (je fest); seit Aufgabe 5 die Orte, die antworten: Klangkrug, Sandburg, Kaktus des
  * Kakteengartens, Erdmännchenbau (je fest); seit Aufgabe 11b die Buddelstellen (weicher Sand, begehbar, `note` ihre
- * Nummer)
+ * Nummer); seit Aufgabe 11c die Sockel der Pharaonenkatzen links und rechts der Treppe (fest)
  */
 export type PlanKind =
   | 'floor'
@@ -68,14 +68,16 @@ export type PlanKind =
   | 'castle'
   | 'garden'
   | 'burrow'
-  | 'soft';
+  | 'soft'
+  | 'socle';
 /**
  * Ein Feld des Grundrisses [quer, nach Norden]: Art, Höhe; `place` der Ort, in dem es liegt; `keep`: bleibt eben und
  * frei (Zuhause, Halte der Dattelbahn, Rutsche, Weg zur Tür, Klangstein); `door`: Feld der Türnische; `note` (Aufgabe 5):
  * Ton eines Klangkrugs, welcher Halt, auf Dünen der Kamm der singenden Düne (1) und der Gipfel der großen Düne (2), auf
  * der Pyramide die Tür hinter der Türnische (1), auf einer Feuerschale ihre Nummer (Aufgabe 11); `halt`: hier liegt ein Halt der Dattelbahn (begehbar, Platzhalter bis
  * Aufgabe 8; 0 Oase, 1 Rutsche, 2 Vorplatz); `stair` (Aufgabe 6): eine Platte der Treppe aus Sandstein auf der Rückseite
- * der großen Düne (begehbar, `duenenstufe`)
+ * der großen Düne (begehbar, `duenenstufe`); `step` (Aufgabe 11c): Stufe der Treppe vor der Türnische (1 … 3, 4 der
+ * Absatz in der Nische, begehbar, `pyramidentreppe`); `plate` (Aufgabe 11c): ein Feld der goldenen Pyramidenplatte
  */
 export type PlanCell = {
   u: number;
@@ -88,6 +90,8 @@ export type PlanCell = {
   note?: number;
   halt?: number;
   stair?: true;
+  step?: number;
+  plate?: true;
 };
 
 /** `note` auf einer Düne: der Kamm der singenden Düne, der Gipfel der großen Düne; auf der Pyramide: die Tür */
@@ -233,7 +237,8 @@ export function sandPlan(): ReadonlyMap<string, PlanCell> {
     const c = out.get(key(...p));
     if (c) Object.assign(c, { kind, h: SAND.floor }, more);
   };
-  for (const p of doorSpots()) set(p, 'plaza', { door: true });
+  for (const p of doorSpots()) set(p, 'plaza', { door: true, step: STEPS + 1 }); // der Absatz hinter der Treppe (11c)
+  placeEntrance(set);
   bowlSpots().forEach((p, n) => set(p, 'bowl', { note: n })); // Nummer der Schale (Aufgabe 11: brennt sie?)
   for (const p of SAND.rocks) set(p, 'rock');
   // die Oase (Aufgabe 3): Brunnen am Wasserloch, Dattelpalmen und Kakteen mit Kaktusfeigen
@@ -268,6 +273,21 @@ export function sandPlan(): ReadonlyMap<string, PlanCell> {
   }
   plan = out;
   return out;
+}
+
+/** So viele Stufen hat die Treppe vor der Türnische (Aufgabe 11c) */
+export const STEPS = SAND.entrance.stairs.y1 - SAND.entrance.stairs.y0 + 1;
+
+/**
+ * Pyramidenplatte und Eingang (Aufgabe 11c): die Stufen der Treppe (Pflaster mit `step`, unten 1), die goldene Platte
+ * (Pflaster mit `plate`) und die Sockel der beiden Katzen (fest)
+ */
+function placeEntrance(set: (p: Spot, kind: PlanKind, more?: Partial<PlanCell>) => void) {
+  const { plate, stairs, socles } = SAND.entrance;
+  for (let v = stairs.y0; v <= stairs.y1; v++)
+    for (let u = stairs.x0; u <= stairs.x1; u++) set([u, v], 'plaza', { step: v - stairs.y0 + 1 });
+  for (let u = plate.x0; u <= plate.x1; u++) set([u, plate.v], 'plaza', { plate: true });
+  for (const p of socles) set(p, 'socle');
 }
 
 /** Die Dünenrutsche (Aufgabe 6) bleibt frei: die Felder ihrer Linie und ihre Nachbarn (der Bogen schwingt neben die Linie) */
@@ -328,11 +348,23 @@ export const SANDBERG: Cell = { ...base(SAND.floor), deco: 'sandberg', solid: tr
 export function cellOf(c: PlanCell): Cell {
   // Buddelstelle (Aufgabe 11b, mitwachsen-sand-buddel.ts): weicher Sand, begehbar; `note`: ihre Nummer
   if (c.kind === 'soft') return { ...base(c.h), deco: 'buddelstelle', note: c.note ?? 0 };
-  const cell = kindCell(c);
+  // Sockel einer Pharaonenkatze links oder rechts der Treppe (Aufgabe 11c), fest
+  if (c.kind === 'socle') return { ...base(c.h), ground: 'stone', deco: 'katzensockel', solid: true };
+  const cell = c.kind === 'plaza' ? plazaCell(c) : kindCell(c);
   return c.halt === undefined ? cell : { ...cell, deco: 'dattelhalt', note: c.halt };
 }
 
-/** Ein Feld der Wüste aus der Art im Grundriss */
+/**
+ * Pflaster des Pyramiden-Vorplatzes und der Türnische; seit Aufgabe 11c darauf die goldene Pyramidenplatte und die
+ * Stufen der Treppe vor der Türnische samt ihrem Absatz (begehbar)
+ */
+function plazaCell(c: PlanCell): Cell {
+  const plaza: Cell = { ...base(c.h), ground: 'stone' };
+  if (c.plate) return { ...plaza, deco: 'pyramidenplatte' };
+  return c.step === undefined ? plaza : { ...plaza, deco: 'pyramidentreppe', note: c.step };
+}
+
+/** Ein Feld der Wüste aus der Art im Grundriss (ohne Pflaster, Sockel und Buddelstellen) */
 function kindCell(c: PlanCell): Cell {
   switch (c.kind) {
     case 'rim':
@@ -341,8 +373,6 @@ function kindCell(c: PlanCell): Cell {
       return { ...base(0), ground: 'water' };
     case 'path':
       return { ...base(c.h), ground: 'path' };
-    case 'plaza':
-      return { ...base(c.h), ground: 'stone' };
     case 'pyramid': // Fußfelder der Pyramide (Stufe 1): nie begehbar, das große Modell im Bild (Aufgabe 11); `note`: Tür
       return {
         ...base(c.h),

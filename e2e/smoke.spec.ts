@@ -4746,6 +4746,85 @@ test(
   },
 );
 
+// Pyramidenplatte und Eingang (#217 Aufgabe 11c) über den Entwickler-Schalter (`?entwickler=sand`; Seed 3: Das Sandtor
+// liegt im Süden, die Pyramide im Bild unten, ihre Tür schaut weg von der Kamera, genau wie im Spieltest des Vaters):
+// Alle sechs Feuerschalen brennen, die Figur steht auf der goldenen Platte. In 3D dreht die Kamera weich zum Eingang
+// (Lage Süd, −155° wie am Tor im Süden), keine Postkarte; in 2D kommt nach einer Sekunde die Postkarte des Eingangs. Die
+// drei Katzen wachen auf und schauen her, die Augen glühen; runter von der Platte dreht die Kamera zurück, die Postkarte
+// geht. Gespeichert wird nichts, ohne Fehler
+test(
+  'Spiel: Pyramidenplatte, die Kamera dreht zum Eingang (3D), Postkarte (2D), die Katzen schauen her, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Game = {
+      world: { cell(x: number, y: number): { deco: string | null }; gates: Map<string, { out: [number, number] }> };
+      state: { player: { x: number; y: number; dir: string }; packs: Record<string, unknown>; animals: unknown[] };
+      rides: readonly { id: string; key: string }[];
+      gl3d: { turn: { view: { yaw: number } } | null } | null;
+      apply(cmd: { type: 'move'; dir: string; fresh?: boolean }): void;
+      lift(): void;
+    };
+    const game = await openGame(page, { clock: true, dev: 'sand', seed: 3 });
+    const webgl = await expectView(page);
+    if (webgl) await drawEvery(page, 10);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+    await ticks(page, 3);
+    const plate = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x: px, y: py } = el.state.player;
+      for (let y = py - 140; y <= py + 140; y++)
+        for (let x = px - 140; x <= px + 140; x++)
+          if (el.world.cell(x, y).deco === 'pyramidenplatte') {
+            const packs = { ...el.state.packs, sand: { fackeln: [0, 1, 2, 3, 4, 5] } };
+            el.state = { ...el.state, player: { x, y, dir: 's' }, packs, animals: [] };
+            el.lift();
+            return { x, y, out: el.world.gates.get('sand')!.out };
+          }
+      return null;
+    });
+    expect(plate?.out).toEqual([0, 1]); // die Pyramide liegt im Süden, im Bild unten
+    const card = page.locator('canvas.mw-card');
+    const heads = () =>
+      game.evaluate((node) =>
+        (node as unknown as Game).rides.filter((r) => r.id.startsWith('sand:katze:')).map((r) => r.key),
+      );
+    // die Drehung lädt nach, sobald die Figur dem Eingang nah ist (3D), die Postkarte mit ihrem ersten Bild (2D)
+    if (webgl)
+      await expect
+        .poll(async () => {
+          await render(page);
+          return game.evaluate((node) => !!(node as unknown as Game).gl3d?.turn);
+        })
+        .toBe(true);
+    await play(page, 4500);
+    const shown = () =>
+      expect.poll(async () => {
+        await render(page);
+        return (await card.getAttribute('class')) ?? '';
+      });
+    // die Katzen sind wach, schauen her, die Augen glühen (oder blinzeln gerade)
+    const keys = await heads();
+    expect(keys).toHaveLength(3);
+    for (const k of keys) expect(k).toMatch(/:(glut|zu):/);
+    if (webgl) {
+      expect(await game.evaluate((node) => (node as unknown as Game).gl3d?.turn?.view.yaw ?? 0)).toBeLessThan(-140);
+      await expect(card).not.toHaveClass(/on/); // mit Bewegung dreht die Kamera, keine Postkarte
+    } else await shown().toMatch(/\bon\b/);
+    // runter von der Platte (vom Eingang weg): die Kamera dreht zurück, die Postkarte geht
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 'n', fresh: true }));
+    await play(page, 4500);
+    await shown().not.toMatch(/\bon\b/);
+    if (webgl)
+      expect(await game.evaluate((node) => (node as unknown as Game).gl3d?.turn?.view.yaw ?? 0)).toBeCloseTo(0, 1);
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Buddelstellen der Wüste (#217 Aufgabe 11b) über den Entwickler-Schalter (`?entwickler=sand`, Seed 1): Die Figur läuft
 // auf die Stelle 0, kniet und buddelt (das Loch im Bild, sie bleibt stehen), dann kommt die Sandrose heraus (`fund`
 // genau einmal). Gespeichert über den echten Weg des Spiels (der Schalter speichert sonst nichts) und neu geladen: Der

@@ -1,10 +1,13 @@
 // Postkarte der Torfront in 3D: Steht die Figur eine Sekunde auf einer Torplatte, rendert eine zweite Kamera die Front
 // ihres Tors einmal als Standbild in das Canvas der Postkarte (mitwachsen-card.ts). Teil der 3D-Ansicht
-// (mitwachsen-3d.ts, mit Three.js nachgeladen); die Szene ist dieselbe, nur der Blick ist ein anderer.
+// (mitwachsen-3d.ts, mit Three.js nachgeladen); die Szene ist dieselbe, nur der Blick ist ein anderer. Ebenso vor der
+// Front einer Blickplatte aus einem Welt-Paket (mitwachsen-front.ts, die Pyramide: #217 Aufgabe 11c), mit deren Kamera
+// (`Front.card`) und ihrer Mitte in Bruchteilen (`Front.at`).
 // Spezifikation: docs/specs/mitwachsen.md („Was angezeigt wird“: Postkarte der Torfront)
 
 import { PerspectiveCamera, type Scene, type Vector3, type WebGLRenderer } from 'three';
-import type { GateId } from '../../data/games/mitwachsen';
+import type { Point } from '../../data/games/mitwachsen';
+import type { CardView } from './mitwachsen-front';
 import type { GatePlace, World } from './mitwachsen-world';
 
 export const DIST = 15; // so weit vor der Tür steht die Kamera der Postkarte (in Feldern, über die Bucht hinweg)
@@ -20,41 +23,50 @@ export const top = (c: { h: number; solid?: boolean }) => c.h + (c.solid ? 1 : 0
  * und der Tür (fünf Felder breit) sonst in den Blick ragte: Die Sichtlinie zur Tür bleibt über jedem Feld
  * mindestens ein Feld frei, auch über dem, auf dem die Kamera steht. Laub ist durchsichtig, zählt also nicht
  */
-export function frontEye(world: Pick<World, 'cell'>, g: Pick<GatePlace, 'mid' | 'out'>) {
+export function frontEye(
+  world: Pick<World, 'cell'>,
+  g: Pick<GatePlace, 'mid' | 'out'>,
+  v: CardView = { dist: DIST, eye: EYE, look: LOOK },
+) {
   const [[mx, my], [ox, oy]] = [g.mid, g.out];
-  const look = world.cell(mx, my).h + LOOK;
-  let eye = look - LOOK + EYE;
-  for (let k = 1; k <= DIST; k++)
+  const look = world.cell(mx, my).h + v.look;
+  let eye = look - v.look + v.eye;
+  for (let k = 1; k <= v.dist; k++)
     for (let u = -2; u <= 2; u++) {
       const h = top(world.cell(mx - ox * k + oy * u, my - oy * k + ox * u));
-      eye = Math.max(eye, look + ((h + 1 - look) * DIST) / k);
+      eye = Math.max(eye, look + ((h + 1 - look) * v.dist) / k);
     }
   return eye;
 }
 
+/** Wovor die Kamera der Postkarte steht: ein Tor (Mitte `mid` + 0,5) oder die Front einer Blickplatte (`at`, `card`) */
+export type FrontPlace = { mid: Point; out: Point; at?: readonly [number, number]; card?: CardView };
+
 /**
- * Front des Tors `id` von vorn, gleich wo es liegt, in `out` (2D-Canvas, Größe aus dem CSS): gerendert in die linke
- * untere Ecke des Bilds (`size`: Bildgröße in CSS-Pixeln) und von dort kopiert; das folgende Bild der 3D-Ansicht
- * übermalt die Ecke. Laub zwischen Kamera und Tor wird durchsichtig (`see`: Durchblick des Nebel-Shaders)
+ * Front `g` (ein Tor oder die Front einer Blickplatte) von vorn, gleich wo sie liegt, in `out` (2D-Canvas, Größe aus dem
+ * CSS): gerendert in die linke untere Ecke des Bilds (`size`: Bildgröße in CSS-Pixeln) und von dort kopiert; das
+ * folgende Bild der 3D-Ansicht übermalt die Ecke. Laub zwischen Kamera und Tor wird durchsichtig (`see`: Durchblick des
+ * Nebel-Shaders)
  */
 export function frontShot(
   r: WebGLRenderer,
   scene: Scene,
   see: { mwEye: { value: Vector3 }; mwTarget: { value: Vector3 } },
   world: World,
-  id: GateId,
+  g: FrontPlace | undefined,
   out: HTMLCanvasElement,
   size: { w: number; h: number },
 ) {
-  const g = world.gates.get(id);
   const ctx = out.getContext('2d');
   const [w, h] = [out.clientWidth, out.clientHeight];
   if (!g || !ctx || !w || !h) return;
-  const [x, z, y] = [g.mid[0] + 0.5, g.mid[1] + 0.5, world.cell(...g.mid).h];
+  const v = g.card ?? { dist: DIST, eye: EYE, look: LOOK };
+  const [x, z] = g.at ?? [g.mid[0] + 0.5, g.mid[1] + 0.5];
+  const y = world.cell(...g.mid).h;
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  camera.position.set(x - g.out[0] * DIST, frontEye(world, g), z - g.out[1] * DIST);
-  camera.lookAt(x, y + LOOK, z);
+  camera.position.set(x - g.out[0] * v.dist, frontEye(world, g, v), z - g.out[1] * v.dist);
+  camera.lookAt(x, y + v.look, z);
   see.mwEye.value.copy(camera.position);
   see.mwTarget.value.set(x, y + 0.9, z);
   r.setScissorTest(true);

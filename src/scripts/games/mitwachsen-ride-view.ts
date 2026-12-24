@@ -35,6 +35,7 @@ export type RideBody = {
   aloft?: true; // hoch in der Luft (Glitzi im Flug): 2D zeichnet ihn nach allen Reihen, sonst verdeckten ihn Bäume weiter vorn
   rise?: true; // mit `seat`: Die Kamera in 2D hebt sich mit dem Sitz über den Boden (der Seilzug auf die Krone, #161 Aufgabe B3)
   deck?: true; // liegt oben auf einer begehbaren Ebene (die Apfelnester auf der Krone, #161 Aufgabe B4): 2D zeichnet es wie die Figur dort (`deckOrder`), kein Durchblick
+  fixed?: true; // gehört zu einem festen Ding (Köpfe der Pharaonenkatzen, Sonne auf der Tür der Pyramide, #217 Aufgabe 11c): macht Laub (`see`) nicht durchsichtig, weder in 2D noch in 3D
   yaw?: number; // stufenloser Kurs (`Math.atan2(dy, dx)` in Feldern, nur 3D; sonst `dir`), #65
   bank?: number; // Neigung in die Kurve (Bogenmaß, positiv nach rechts, nur 3D)
   /**

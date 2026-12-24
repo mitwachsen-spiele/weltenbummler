@@ -29,6 +29,7 @@ import { Sfx } from './sfx';
 import { nightIn, tunnelNight } from './mitwachsen-dusk';
 import { plateToy } from './mitwachsen-plate-toy';
 import { postcard } from './mitwachsen-plate';
+import { frontCard, frontToy, type Front } from './mitwachsen-front';
 import { StoryPlayer } from './mitwachsen-story';
 import { NOTE_COLORS } from './mitwachsen-stone-look';
 import { FriendLook, SIGHT_SPARKS, sightScore } from './mitwachsen-sight-look';
@@ -289,6 +290,7 @@ class LarmicMitwachsen extends HTMLElement {
   // Postkarte der Torfront, nachgeladen mit der ersten
   private card = later(() => import('./mitwachsen-card').then((m) => m.postcardView(this.querySelector('.mw-card')!)));
   private plates = plateToy(this.sfx, (at, colors) => this.burst('', colors, 6, at, true)); // Torplatten
+  private frontPlates = frontToy(); // Blickplatten der Pakete (die Pyramidenplatte, #217 Aufgabe 11c), still
   // „noch nicht“ an den Toren, die nie aufgehen: Bild und Ton nachgeladen mit dem ersten Schritt auf eine Torplatte
   private never = later(() => import('./mitwachsen-hint-look').then((m) => m.never()));
   /**
@@ -1352,6 +1354,7 @@ class LarmicMitwachsen extends HTMLElement {
     if (ajar) gates.set(ajar[0], ajar[1]);
 
     const { dpr, w, h, zoom } = this.size;
+    const fronts = [...this.renderer.views.values()].flatMap((v) => v.fronts?.(this.world) ?? []); // Blickplatten
     const mood = this.world.climate(Math.round(player.x), Math.round(player.y));
     const realm = this.world.realm(Math.round(player.x), Math.round(player.y));
     const { weather, glance, aurora } = this.air.frame(this.world, this.state, this.paused(), this.reduced.matches);
@@ -1390,11 +1393,13 @@ class LarmicMitwachsen extends HTMLElement {
       // Torplatte unter den Füßen (wo der Körper gerade ist, nicht das Ziel des Schritts): Ton, einsinken; nicht im
       // Fahrzeug, das über eine Platte fährt (der Flug des Drachen)
       plate: this.plates(this.world, player, this.state.sleeping || !!this.state.ride, this.packs.loaded, t),
+      front: this.frontPlates(fronts, this.world, player, this.state.sleeping || !!this.state.ride, t),
+      fronts,
       hint: this.hint(t), // „noch nicht“ an den Toren
       rides: this.rides,
       razing: this.razing,
     };
-    this.postcard(postcard(scene.plate, t, this.world.gates), gates);
+    this.postcard(postcard(scene.plate, t, this.world.gates) ?? frontCard(scene.front, t, fronts), gates);
     if (this.r3d) {
       // 3D-Welt, darüber die durchsichtige 2D-Ebene mit Zeichen, Pfeil, Nacht und Leiste
       this.r3d.render(this.world, this.state, scene);
@@ -1429,11 +1434,12 @@ class LarmicMitwachsen extends HTMLElement {
   }
 
   /**
-   * Postkarte der Torfront nach 1 s auf einer Platte (`id`), in 3D vor dem Bild, das die Ecke übermalt, die sie braucht;
-   * mitwachsen-card.ts lädt erst mit der ersten Postkarte nach
+   * Postkarte der Torfront nach 1 s auf einer Platte (`id`: ein Tor oder die Front einer Blickplatte), in 3D vor dem
+   * Bild, das die Ecke übermalt, die sie braucht; mitwachsen-card.ts lädt erst mit der ersten Postkarte nach
    */
-  private postcard(id: GateId | null, open: Map<string, number>) {
-    this.card(id)?.(id, this.world, this.state, this.r3d, open, this.renderer.guestAt);
+  private postcard(id: GateId | Front | null, open: Map<string, number>) {
+    const own = (f: Front) => this.renderer.first((v) => v.frontCard?.(f.id, this.state)); // Postkarte aus dem Paket
+    this.card(id)?.(id, this.world, this.state, this.r3d, open, this.renderer.guestAt, own);
   }
 
   // ---------- Kopf und Menü ----------

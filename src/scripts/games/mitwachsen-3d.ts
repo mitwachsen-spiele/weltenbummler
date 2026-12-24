@@ -59,7 +59,7 @@ import { RIM_COLORS, rimBlossoms } from './mitwachsen-rim-look';
 import type { Parts } from './mitwachsen-gatehouse';
 import { GateHouses } from './mitwachsen-gatehouses-3d';
 import { Platforms3D } from './mitwachsen-platform-3d';
-import { frontShot } from './mitwachsen-card-3d';
+import { frontShot, type FrontPlace } from './mitwachsen-card-3d';
 import { fogMask, fogSeen } from './mitwachsen-fog-3d';
 import { riseOf, standing, type HaloView } from './mitwachsen-halo';
 import { StoneNotes } from './mitwachsen-story-3d';
@@ -455,7 +455,7 @@ export class World3D {
               ...[...sc.bodies].flatMap(([id, b]) => (id === 'player' ? [] : [b])),
               // nicht, was selbst durchscheint (Sonnenflecken unter dem Blätterdach des Riesenbaums, #161 Aufgabe B1), und
               // nicht, was oben auf der Krone liegt (die Apfelnester, #161 Aufgabe B4)
-              ...sc.rides.filter((r) => !r.seat && !r.pillion && !r.sheer && !r.deck),
+              ...sc.rides.filter((r) => !r.seat && !r.pillion && !r.sheer && !r.deck && !r.fixed),
             ],
             [ex, ey, ez],
             this.views.deck(sc.realm, world),
@@ -506,7 +506,7 @@ export class World3D {
     // Im Hochformat (Handy) weiter weg, damit links und rechts genug Welt zu sehen ist; der Nebel rückt mit. Auf einer
     // Torplatte dreht die Kamera zur Front, neigt sich, rückt heran und schaut etwas höher (bei p = 0 wie immer)
     const k = Math.min(1.8, Math.max(1, 0.95 / this.camera.aspect));
-    this.wantTurn(world, cam, sc.reduced);
+    this.wantTurn(world, cam, sc.reduced, sc.fronts);
     const view = (this.cam = this.turn?.frame(world, state, sc) ?? CAM_REST);
     const { eye, look, dist } = camPose([tx, ty, tz], view, k, this.turn?.to ?? [0, 0]);
     const fog = this.scene.fog as Fog;
@@ -597,9 +597,10 @@ export class World3D {
     return !!this.within;
   }
 
-  /** Postkarte: die Front des Tors `id` als Standbild in `out` (mitwachsen-card-3d.ts); vor `render` rufen */
-  postcard(world: World, id: GateId, out: HTMLCanvasElement) {
-    frontShot(this.renderer, this.scene, this.fogUniforms, world, id, out, this.size);
+  /** Postkarte: die Front des Tors `id` (oder einer Blickplatte) als Standbild in `out` (mitwachsen-card-3d.ts); vor `render` */
+  postcard(world: World, id: GateId | FrontPlace, out: HTMLCanvasElement) {
+    const at = typeof id === 'string' ? world.gates.get(id) : id; // ein Tor oder die Front einer Blickplatte
+    frontShot(this.renderer, this.scene, this.fogUniforms, world, at, out, this.size);
   }
 
   /**
@@ -625,11 +626,11 @@ export class World3D {
    * nichts); einmal je Seite. Scheitert es (ohne Netz und nicht gespeichert), bleibt die Kamera im Süden, die Postkarte
    * kommt
    */
-  private wantTurn(world: World, at: { x: number; y: number }, reduced: boolean) {
+  private wantTurn(world: World, at: { x: number; y: number }, reduced: boolean, fronts: readonly FrontPlace[]) {
     if (this.turnAsked || reduced) return;
     const near = (g: { mid: readonly [number, number] }) =>
       Math.max(Math.abs(g.mid[0] - at.x), Math.abs(g.mid[1] - at.y)) <= NEAR_GATE;
-    if (![...world.gates.values()].some(near)) return;
+    if (![...world.gates.values()].some(near) && !fronts.some(near)) return; // auch vor einer Blickplatte (#217 11c)
     this.turnAsked = true;
     const host = this.renderer.domElement.parentElement;
     void import('./mitwachsen-turn-3d').then(

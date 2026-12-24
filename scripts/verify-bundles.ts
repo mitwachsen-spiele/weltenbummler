@@ -212,16 +212,17 @@ export const RULES: Rule[] = [
       // (Aufgabe 2), Sandberge mit Sandfahnen (Aufgabe 2b), die Oase ums Zeltbett (Aufgabe 3), die acht Tierarten mit
       // feinen Modellen und Lieblingsorten (Aufgabe 4), die Orte, die antworten (Aufgabe 5), die Dünenrutsche (Aufgabe 6),
       // die Dattelbahn (Aufgabe 8), der Sandsegler (Aufgabe 9), die Öffnung mit den Erdmännchen (Aufgabe 10) und die
-      // Pyramide außen mit Feuerschalen und Sturmglocke (Aufgabe 11); hinter `SAND_LIVE`, geholt, sobald die
+      // Pyramide außen mit Feuerschalen und Sturmglocke (Aufgabe 11), Buddelstellen (Aufgabe 11b) und Eingang mit den
+      // Pharaonenkatzen (Aufgabe 11c); hinter `SAND_LIVE`, geholt, sobald die
       // Erdmännchen kommen können (`sandWanted`) oder das Sandtor eine Rolle spielt
       { chunks: /\/welt-sand\.[\w-]+\.js$/ },
       // 3D-Teil: kommt erst nach der 3D-Ansicht und dem Paket der Welt
       { chunks: /\/welt-sand-3d\.[\w-]+\.js$/, after: /\/(mitwachsen-3d|welt-sand)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 173,4 KB (177 545 Bytes, 24.12.2026, Aufgabe 11: Pyramide außen mit Tür, sechs Feuerschalen und
-    // Sturmglocke, dazu die Feuer-Bausteine aus dem Kern), über der Grenze 172,4 KB, darum gemessen + 10 % (Plan: 140 bis
+    // Gemessen 199,2 KB (203 998 Bytes, 24.12.2026, Aufgabe 11c: Pyramidenplatte und Eingang mit Treppe, Vorhalle,
+    // Bildstreifen, drei Pharaonenkatzen und Postkarte), über der Grenze 190,7 KB, darum gemessen + 10 % (Plan: 140 bis
     // 170 KB für die ganze Wüste; Aufgabe 12 und 13 bringen noch Wetter, Abend und Doku)
-    budget: 190.7 * 1024,
+    budget: 219.1 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

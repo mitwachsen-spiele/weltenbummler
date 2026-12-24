@@ -81,7 +81,16 @@ export type SeenBody = Seen & {
 /** Was 2D von Figur, Tieren und Fahrzeugen eines Bilds braucht (Teil von `Scene` und `State`) */
 type Bodies = {
   bodies: ReadonlyMap<string, { x: number; y: number; z: number; hop: number }>;
-  rides: readonly { id: string; x: number; y: number; z: number; aloft?: true; sheer?: true; deck?: true }[];
+  rides: readonly {
+    id: string;
+    x: number;
+    y: number;
+    z: number;
+    aloft?: true;
+    sheer?: true;
+    deck?: true;
+    fixed?: true;
+  }[];
   explored(x: number, y: number): boolean;
 };
 
@@ -113,7 +122,8 @@ export function seenOf(
     out.push({ id, x: b.x, y: b.y, z, ...bodySeen(b.x, b.y, z, a ? SPECIES[a.species].scale : 1) });
   }
   for (const r of sc.rides)
-    if (!r.aloft && !r.sheer && !r.deck) out.push({ id: r.id, x: r.x, y: r.y, z: r.z, ...bodySeen(r.x, r.y, r.z) });
+    if (!r.aloft && !r.sheer && !r.deck && !r.fixed)
+      out.push({ id: r.id, x: r.x, y: r.y, z: r.z, ...bodySeen(r.x, r.y, r.z) });
   const up = !!state.deck && !state.sleeping && !state.ride;
   return levelSeen(out, deck).map((s) => (ghostless(s, deck, up) ? { ...s, roofed: true as const } : s));
 }

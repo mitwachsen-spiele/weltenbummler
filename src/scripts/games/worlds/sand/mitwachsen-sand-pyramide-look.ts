@@ -6,8 +6,8 @@
 //   auch vorn zur Kamera), wird sie durchscheinend, in 2D wie die Dünen (`View2D.crowns`, je Reihe als großes Ding
 //   `View2D.wide`, so ragt sie auch von unter dem Bild hinein) und in 3D durch den Durchblick des Shaders. Sie kommt als
 //   Ganzes aus dem Nebel (`View2D.landmarks`).
-// - Die schlafende Tür in der Rückwand der Türnische: ein Steinflügel aus zwei Hälften unter einem Sturz (`pyramidBoxes`),
-//   darauf die Sonne mit geschlossenen Augen und darunter der Skarabäus, der langsam atmet, heller und wieder dunkler
+// - Die schlafende Tür in der Rückwand der Türnische: ein Steinflügel aus zwei Hälften (seit Aufgabe 11c hoch, mit goldenem
+//   Rahmen, im Eingang: mitwachsen-sand-eingang-look.ts), darauf die Sonne mit geschlossenen Augen und darunter der Skarabäus, der langsam atmet, heller und wieder dunkler
 //   (`doorBodies`); wach (#234 P2) mit offenen Augen und in Aktionsgold. Bei reduzierter Bewegung leuchtet er gleichmäßig.
 // Feuerschalen: mitwachsen-sand-feuer-look.ts; Sturmglocke: mitwachsen-sand-sturm-look.ts. Hier dazu die Helfer für
 // Körper in Feldern der Karte (`mp`, `body`, `twinkle`), die beide nutzen. Teil des Welt-Pakets der Wüste.
@@ -25,6 +25,8 @@ import type { State } from '../../mitwachsen-state';
 import type { Box } from '../../mitwachsen-view';
 import type { World } from '../../mitwachsen-world';
 import { doorStage, pyramidOf, type Pyramid } from './mitwachsen-sand-fackeln';
+import { LANDING, entranceOf } from './mitwachsen-sand-eingang-look';
+import { headCells } from './mitwachsen-sand-katzen-look';
 
 const key = (x: number, y: number) => `${x},${y}`;
 /**
@@ -48,63 +50,22 @@ export const stepTop = (d: number) => (stepOf(d) + 1) * P.tall;
 /** Höhe der Pyramide samt Deckstein über dem Sand */
 export const PEAK = P.steps * P.tall + P.cap;
 
-/** Ein Feld geteilt an seiner Seite zur Richtung `face`: der Streifen `inset` dort und der Rest [x, y, Breite, Tiefe] */
-function split(x: number, y: number, face: readonly [number, number], inset: number) {
-  const [fx, fy] = face;
-  const slab: [number, number, number, number] =
-    fx > 0
-      ? [x + 1 - inset, y, inset, 1]
-      : fx < 0
-        ? [x, y, inset, 1]
-        : fy > 0
-          ? [x, y + 1 - inset, 1, inset]
-          : [x, y, 1, inset];
-  const rest: [number, number, number, number] =
-    fx > 0
-      ? [x, y, 1 - inset, 1]
-      : fx < 0
-        ? [x + inset, y, 1 - inset, 1]
-        : fy > 0
-          ? [x, y, 1, 1 - inset]
-          : [x, y + inset, 1, 1 - inset];
-  return { slab, rest };
-}
-
 /**
- * Quader eines Fußfelds der Pyramide (x, y) in dieser Welt: die Säule bis zu seiner Stufe; ein Feld der Tür mit dem
- * Steinflügel in der Rückwand der Türnische und dem Sturz darüber; die vier Felder in der Mitte mit dem Deckstein. Leer
- * ohne Pyramide
+ * Quader eines Fußfelds der Pyramide (x, y) in dieser Welt: die Säule bis zu seiner Stufe; die vier Felder in der Mitte
+ * mit dem Deckstein. Leer ohne Pyramide und auf den Feldern, die seit Aufgabe 11c der Eingang baut (Vorhalle, Fassade,
+ * Tür mit dem Steinflügel: mitwachsen-sand-eingang-look.ts)
  */
 export function pyramidBoxes(world: World, c: Cell, x: number, y: number): Box[] {
   const pyr = pyramidOf(world);
   const d = pyr?.cells.get(key(x, y));
   if (!pyr || d === undefined) return [];
+  // seit Aufgabe 11c bauen Vorhalle, Fassade und Tür den Eingang (mitwachsen-sand-eingang-look.ts), je Reihe bzw. Feld
+  if (entranceOf(world)?.replaced.has(key(x, y))) return [];
   const top = stepTop(d);
   const [side, up] = C.steps[stepOf(d)]!;
-  const h = c.h;
-  const isDoor = pyr.door.some((p) => p[0] === x && p[1] === y);
-  if (!isDoor) {
-    const out: Box[] = [[x, y, h, 1, 1, top, side, up, 'see', GLATT]];
-    if (d >= P.wide * P.steps - 1) out.push(...capBoxes(pyr, x, y, h + top));
-    return out;
-  }
-  // die Tür: die Säule tritt um `inset` zurück, davor der Steinflügel, darüber der Sturz und wieder Stein
-  const { slab, rest } = split(x, y, pyr.face, P.door.inset);
-  const gap = 0.03; // die Fuge zwischen den beiden Hälften des Flügels
-  // die Fuge in der Mitte: jede Hälfte rückt an der Seite zur anderen um `gap` ab (quer zur Tür: x oder y)
-  const quer = pyr.face[0] ? 1 : 0;
-  const other = pyr.door.find((p) => p[0] !== x || p[1] !== y);
-  const toward = other ? Math.sign(quer ? other[1] - y : other[0] - x) : 0;
-  let [lx, ly, lw, ld] = slab;
-  if (quer === 0) [lx, lw] = toward < 0 ? [lx + gap, lw - gap] : toward > 0 ? [lx, lw - gap] : [lx, lw];
-  else [ly, ld] = toward < 0 ? [ly + gap, ld - gap] : toward > 0 ? [ly, ld - gap] : [ly, ld];
-  const [lt, fr] = [P.door.tall, P.door.frame];
-  return [
-    [rest[0], rest[1], h, rest[2], rest[3], top, side, up, 'see', GLATT],
-    [lx, ly, h, lw, ld, lt, C.leaf[0], C.leaf[1], 'see', GLATT],
-    [slab[0], slab[1], h + lt, slab[2], slab[3], fr, C.frame[0], C.frame[1], 'see', GLATT],
-    [slab[0], slab[1], h + lt + fr, slab[2], slab[3], top - lt - fr, side, up, 'see', GLATT],
-  ];
+  const out: Box[] = [[x, y, c.h, 1, 1, top, side, up, 'see', GLATT]];
+  if (d >= P.wide * P.steps - 1) out.push(...capBoxes(pyr, x, y, c.h + top));
+  return out;
 }
 
 /** Der Deckstein auf einem der vier Felder in der Mitte: ein Würfel, zur Mitte hin die Spitze */
@@ -149,14 +110,13 @@ function slabsOf(world: World): ReadonlyMap<string, readonly Box[]> {
   const pyr = pyramidOf(world);
   const map = new Map<string, Box[]>();
   const add = (x: number, y: number, b: Box) => map.set(key(x, y), [...(map.get(key(x, y)) ?? []), b]);
-  const door = new Set(pyr?.door.map((p) => key(...p)));
+  // der Eingang (Aufgabe 11c): seine Quader je Feld ihrer Mitte, die Felder, die er ersetzt, ohne eigene Platten
+  const entrance = entranceOf(world);
+  for (const [k, boxes] of entrance?.cells ?? []) for (const b of boxes) map.set(k, [...(map.get(k) ?? []), b]);
   const chunks = new Map<string, [number, number][]>();
   for (const k of pyr?.cells.keys() ?? []) {
     const [x, y] = k.split(',').map(Number) as [number, number];
-    if (door.has(k)) {
-      for (const b of pyramidBoxes(world, world.cell(x, y), x, y)) add(x, y, b);
-      continue;
-    }
+    if (entrance?.replaced.has(k)) continue;
     const c = `${Math.floor(x / CHUNK)},${Math.floor(y / CHUNK)}`;
     chunks.set(c, [...(chunks.get(c) ?? []), [x, y]]);
     if ((pyr?.cells.get(k) ?? 0) >= P.wide * P.steps - 1)
@@ -189,11 +149,14 @@ function rowsOf(world: World) {
     byRow.set(y, [...(byRow.get(y) ?? []), [x, y]]);
   }
   out = { anchors: [], boxes: new Map() };
-  for (const [y, cells] of byRow) {
-    cells.sort((a, b) => a[0] - b[0]);
-    const [x] = cells[0]!;
+  const entrance = entranceOf(world)?.rows; // der Eingang (Aufgabe 11c) je Reihe, auch vor der Pyramide
+  for (const y of new Set([...byRow.keys(), ...(entrance?.keys() ?? [])])) {
+    const cells = (byRow.get(y) ?? []).sort((a, b) => a[0] - b[0]);
+    const more = entrance?.get(y) ?? [];
+    const x = cells[0]?.[0] ?? Math.floor(Math.min(...more.map((b) => b[0])));
     out.anchors.push([x, y]);
-    out.boxes.set(key(x, y), sortBoxes(cells.flatMap(([cx]) => pyramidBoxes(world, world.cell(cx, y), cx, y))));
+    const own = cells.flatMap(([cx]) => pyramidBoxes(world, world.cell(cx, y), cx, y));
+    out.boxes.set(key(x, y), sortBoxes([...own, ...more]));
   }
   rows.set(world, out);
   return out;
@@ -206,11 +169,19 @@ export const PYRAMID_WIDE = {
 };
 
 const marks = new WeakMap<World, readonly (readonly (readonly [number, number])[])[]>();
-/** Wahrzeichen (`View2D.landmarks`): Die Pyramide kommt mit ihrem ersten bekannten Feld ganz aus dem Nebel */
+/**
+ * Wahrzeichen (`View2D.landmarks`): Die Pyramide kommt mit ihrem ersten bekannten Feld ganz aus dem Nebel, seit Aufgabe
+ * 11c samt Eingang (Treppe, Sockel, Platte) und den Feldern, auf denen die Köpfe der Katzen stehen
+ */
 export function pyramidLandmarks(world: World): readonly (readonly (readonly [number, number])[])[] {
   let out = marks.get(world);
   if (!out) {
-    const cells = [...(pyramidOf(world)?.cells.keys() ?? [])].map((k) => k.split(',').map(Number) as [number, number]);
+    const keys = new Set(pyramidOf(world)?.cells.keys());
+    // jedes Feld, über dem ein Stück des Eingangs liegt (Mitte je Reihe)
+    for (const b of entranceOf(world)?.pieces ?? [])
+      keys.add(key(Math.floor(b[0] + b[3] / 2), Math.floor(b[1] + b[4] / 2)));
+    for (const p of headCells(world)) keys.add(key(...p));
+    const cells = [...keys].map((k) => k.split(',').map(Number) as [number, number]);
     marks.set(world, (out = cells.length ? [cells] : []));
   }
   return out;
@@ -246,6 +217,9 @@ export const body = (
 export const twinkle = (color: string, s = 0.09): Part[] => [mp(-s / 2, -s / 2, 0, s, s, s, color, color, GLANZ)];
 
 /* ---------- Die schlafende Tür ---------- */
+
+/** So viel höher als bis Aufgabe 11c sitzen Sonne und Skarabäus auf dem hohen Flügel (über dem Absatz) */
+const DOOR_LIFT = 0.42;
 
 /** Stufe des Atmens (0 … 3: dunkel, mittel, hell, mittel), still immer die mittlere */
 const breathAt = (now: number, still: boolean) =>
@@ -317,6 +291,9 @@ export function doorBodies(state: State, world: World, at: RideAt): RideBody[] {
   // Mitte zwischen den beiden Feldern der Tür, an der Vorderseite des Flügels
   const x = (a[0] + b[0]) / 2 + 0.5 + fx * 0.5;
   const y = (a[1] + b[1]) / 2 + 0.5 + fy * 0.5;
-  const h = world.cell(...pyr.niche[0]!).h;
-  return [body('sand:tuer', `sand:tuer:${awake}:${breath}:${fx},${fy}`, x, y, h, doorParts(pyr.face, awake, breath))];
+  // seit Aufgabe 11c steht die Tür hoch auf dem Absatz der Treppe: Sonne und Skarabäus sitzen höher auf dem Flügel
+  const h = world.cell(...pyr.niche[0]!).h + LANDING + DOOR_LIFT;
+  // fest (`fixed`): Sonne und Skarabäus machen die Vorhalle davor nicht durchsichtig (Aufgabe 11c)
+  const parts = doorParts(pyr.face, awake, breath);
+  return [body('sand:tuer', `sand:tuer:${awake}:${breath}:${fx},${fy}`, x, y, h, parts, { fixed: true })];
 }

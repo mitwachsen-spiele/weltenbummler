@@ -127,6 +127,26 @@ export const SAND = {
     walk: { x0: -1, x1: 0 },
   },
   /**
+   * Pyramidenplatte und Eingang (Aufgabe 11c, Wunsch des Vaters vom 24.12.2026): die goldene Platte mitten auf dem
+   * Vorplatz zwischen den vier Feuerschalen am Weg, mit Blick auf die Tür (`plate`, begehbar: Steht die Figur darauf,
+   * dreht die Kamera in 3D zum Eingang); die breite Treppe aus drei flachen Stufen vor der Türnische (`stairs`, die
+   * oberste an der Pyramide, begehbar wie die Nische dahinter, die ihr Absatz ist); die Sockel der liegenden und der
+   * sitzenden Katze links und rechts der Treppe (`socles`, fest; ihr hinteres Feld ist Pyramide); die Felder der Pyramide
+   * in ihren beiden vorderen Reihen, die Vorhalle und Fassade des Eingangs werden (`facade`: quer `x0` … `x1`). Alles
+   * spiegelgleich zur Mittellinie des Wegs (quer −1 und 0)
+   */
+  entrance: {
+    plate: { x0: -1, x1: 0, v: -29 },
+    stairs: { x0: -2, x1: 1, y0: -25, y1: -23 },
+    socles: [
+      [-5, -23],
+      [-4, -23],
+      [3, -23],
+      [4, -23],
+    ] as readonly Spot[],
+    facade: { x0: -6, x1: 5 },
+  },
+  /**
    * Die drei Halte der Dattelbahn (Aufgabe 8, Rundfahrt „Schleife mit Halten“): an der Oase, an der Dünenrutsche und auf
    * dem Pyramiden-Vorplatz; je `stopPad` Felder ringsum eben und frei. Hier liegt die Bohle mit dem Schild (`dattelhalt`,
    * begehbar), gleich daneben auf dem Gleis der Sitz (`bahn.seats`). Seit Aufgabe 8 liegt der Halt an der Rutsche ein Feld
