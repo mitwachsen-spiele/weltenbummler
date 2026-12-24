@@ -44,6 +44,7 @@ import {
   type Look,
   type RegionId,
 } from '../../data/games/mitwachsen';
+import { digFigure, kneeled } from '../../data/games/mitwachsen-dig-figure';
 import { carried } from './mitwachsen-carry';
 import { grown } from './mitwachsen-growth';
 import {
@@ -150,6 +151,7 @@ export type Scene = {
   aurora: number; // nachts im Schneebett: Polarlicht (0 … 1)
   glance: boolean; // die Figur dreht bei einer Böe kurz den Kopf zur Seite
   warm?: boolean; // die Figur wärmt am Rand der Lava die Hände (Lava-Welt, mitwachsen-edge.ts)
+  dig?: number; // die Figur kniet und buddelt mit den Händen, Bild 0 … 3 (Wüstenwelt, #217 Aufgabe 11b, `View2D.digging`)
   pose: Pose; // was die wache Figur tut, wenn niemand spielt (lesen, einnicken)
   mood: Climate; // Stimmung dort, wo die Figur steht (Richtung des nächsten Tors, Stärke)
   realm: RegionId; // Gegend, in der die Figur steht (Himmel der Grotte)
@@ -209,12 +211,25 @@ const partsId = (parts: readonly Part[]) => {
  */
 const figure = (state: State, sc: Scene, world: World) => [
   ...(sc.glance ? turnHead(body(sc)) : body(sc)),
-  ...carried(state, world.realm(state.player.x, state.player.y)),
+  ...held(sc, carried(state, world.realm(state.player.x, state.player.y))),
   ...(sc.pose === 'stand' ? [] : BOOK_PARTS(sc.look, sc.pose === 'read' && !sc.reduced && sc.now % 5000 < 450)),
   ...(sc.pose === 'doze' ? SLEEPY_EYES(sc.look) : []),
 ];
-/** Die Figur selbst: steht sie am Rand der Lava, wärmt sie die Hände (Arme nach vorn statt herunter) */
-const body = (sc: Scene) => (sc.warm && sc.pose === 'stand' ? warmFigure(sc.look) : figureParts(sc.look));
+/**
+ * Die Figur selbst: steht sie am Rand der Lava, wärmt sie die Hände (Arme nach vorn statt herunter); an einer
+ * Buddelstelle der Wüste kniet sie und buddelt (`dig`)
+ */
+const body = (sc: Scene) =>
+  sc.pose !== 'stand'
+    ? figureParts(sc.look)
+    : sc.dig !== undefined
+      ? digFigure(sc.look, sc.dig)
+      : sc.warm
+        ? warmFigure(sc.look)
+        : figureParts(sc.look);
+/** Was die Figur trägt: kniet sie beim Buddeln, kommt es mit ihr tiefer */
+const held = (sc: Scene, parts: readonly Part[]) =>
+  sc.dig !== undefined && sc.pose === 'stand' ? kneeled(parts) : parts;
 /** Beim Lesen schaut die Figur zum Betrachter */
 const facing = (state: State, sc: Scene) => (sc.pose === 'stand' ? state.player.dir : 's');
 
@@ -546,7 +561,16 @@ export class Renderer {
       view: view ?? { rise: RISE_2D, to: [0, 1], seen: (x, y) => 1 - hazeAt(sc, x, y) }, // 2D: von vorn, Dunst wie `haze`
     });
     this.life(sc);
-    this.album.draw(ctx, state, sc, world.realm(state.player.x, state.player.y), ice);
+    // die Funde der Welt (Buddelstellen der Wüste, #217 Aufgabe 11b) nach den Arten
+    const here = world.realm(state.player.x, state.player.y);
+    this.album.draw(
+      ctx,
+      state,
+      sc,
+      here,
+      ice,
+      this.first((v) => v.finds?.(state, here)),
+    );
   }
 
   /** Erstes Ergebnis der Zeichenteile aller geladenen Welten (undefined: keine hat eins) */

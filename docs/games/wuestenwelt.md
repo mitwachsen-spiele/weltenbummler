@@ -1,6 +1,6 @@
 # Die Wüstenwelt „Sandwelt“: Plan
 
-Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0, 1, 2, 2b, 3, 4, 5, 6, 7, 8, 9, 9b, 10 und 11 gebaut (Schalter, Raum und Messung; gemeinsame Module; Grundriss; Rand Sandberge, nachgebessert „heller und runder“; Zuhause in der Oase; die acht Tierarten; Orte, die antworten; Dünenrutsche; die Fahrart „Schleife mit Halten“; Dattelbahn; Sandsegler, Aussehen nachgebessert; Öffnen mit Erdmännchen, Sandsegler und Wasser für das Kamel; Pyramide außen mit Feuerschalen, Sturmglocke und schlafender Tür).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
+Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0, 1, 2, 2b, 3, 4, 5, 6, 7, 8, 9, 9b, 10, 11 und 11b gebaut (Schalter, Raum und Messung; gemeinsame Module; Grundriss; Rand Sandberge, nachgebessert „heller und runder“; Zuhause in der Oase; die acht Tierarten; Orte, die antworten; Dünenrutsche; die Fahrart „Schleife mit Halten“; Dattelbahn; Sandsegler, Aussehen nachgebessert; Öffnen mit Erdmännchen, Sandsegler und Wasser für das Kamel; Pyramide außen mit Feuerschalen, Sturmglocke und schlafender Tür; Buddelstellen mit Funden fürs Album).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
 
 ## Kurz gesagt
 
@@ -60,6 +60,7 @@ Eine kleine Oase mit dem Zeltbett liegt im Süden, ringsum stehen hohe, runde Sa
 | 9b | Sandsegler: Aussehen (**gebaut**, unten) | ein geschlossenes Segeltuch, Glitzi im Korb hoch oben am Mast | Segel zur Kamera quer im Bild, Bildrate vorher/nachher |
 | 10 | Öffnen (**gebaut**, unten) | `GATES.sand` mit Schlüssel `erdmaennchen` nach `wald`, `sandWanted` auch in `mitwachsen-pack.ts`; Boten-Spielstand, `OPENING` in allen Einträgen (seit Aufgabe 0 da); Sandrose, Erdmännchen, Kamel am Bogen, Ritual mit Kanne; Geschichte `sand-offen`; Sonderfälle Wolken- und Höhlenbett; Platzhalter-Träger Hase durch die Erdmännchen ersetzen | Browser-Test je Bett-Art; am Wolkenbett misst der Test (oder der Guard) Glitzis Übergang vom Aufstieg in den Flug von `footRoute` |
 | 11 | Pyramide außen (Stufe 1) (**gebaut**, unten) | großes Modell als Wahrzeichen, an der Nordseite durchscheinend über der Figur (2D und 3D); Sturmglocke als ein Objekt (ersetzt die Probe aus Aufgabe 0); Feuer-Bausteine aus dem Lava-Paket in den Kern, ohne die Lava-Welt zu verändern; 6 Feuerschalen, „Glitzi pustet“, Abzug des Sturms, schlafende Tür | Spielstand-Test |
+| 11b | Buddelstellen (**gebaut**, unten; Wunsch von Jonas, entschieden am 24.12.2026) | 5–7 feste Stellen mit weichem, gewelltem Sand, Figur buddelt mit den Händen, ein Fund je Stelle ins Album, der Wind weht das Loch zu, am nächsten Spieltag wieder; ein sanfter Ton je Fund; Glitzi zeigt die Stellen | Spielstand-Test, Plan-Tests (Erreichbarkeit, Abstand), Abdruck ohne Schalter |
 | 12 | Wetter „sanfter Sandwind“ (stumm), Abend, Sternenhimmel, Gute Nacht | | 10 Minuten Stille |
 | 13 | Doku und Spec | echtes Feuer in Fackelschalen der Wüste, Rand Sandberge, Gold nur als Aktion; Töne-Liste, Töne-Test; Reihenfolge Wüste, Otter, Pyramide innen in `docs/games/` und `docs/todo.md`; dieser Plan | Töne-Test, 10 Minuten Stille |
 | 14 | Messung und Freischalten | Precache-Grenze nach der Regel anheben, `SAND_LIVE = true` | Jonas kann spielen |
@@ -1168,3 +1169,56 @@ Die echte Sturmglocke kostet so viel wie die Probe. Die Pyramide selbst kostete 
 
 Im Browser (seit dem Review): `e2e/smoke.spec.ts` „Spiel: Pyramide außen, sechs Feuerschalen anzünden, der Sturm zieht einmal ab, nach dem Neuladen frei …“ in 2D und 3D mit Seed 3 (die Pyramide liegt zur Kamera): sechs Schalen durch Hineinlaufen (Flamme im Bild, `packs.sand.fackeln` 0 … 5), `sturm` genau einmal, nach dem Abzug keine Glocke, zehn Haufen; gespeichert über den echten Weg des Spiels und neu geladen: sofort fort, Türnische begehbar, kein Rauschen, die Figur in der Nische zu sehen (in 3D verdeckte die Pyramide sie ohne das Durchscheinen).
 
+## Aufgabe 11b: Buddelstellen (#217, 24.12.2026)
+
+Wunsch von Jonas, vom Vater am 24.12.2026 entschieden. Weiter hinter `SAND_LIVE` (aus): Für das Kind ändert sich nichts, der Abdruck seiner Welt ist derselbe (`mitwachsen-sand-live.test.ts`). Zu sehen mit `?entwickler=sand`: Die Stellen liegen offen in der Wüste, Glitzi führt hin.
+
+### Gebaut
+
+- **Sechs feste Stellen** (`SAND.buddel` in `src/data/games/worlds/sand/mitwachsen-sand.ts`, im Grundriss Art `soft`, im Bau `buddelstelle` mit ihrer Nummer in `Cell.note`, begehbar): zwei innen im Ring (westlich vom Spurenfeld, südöstlich davon), eine zwischen Kakteengarten und singender Düne, zwei links und rechts vor dem Pyramiden-Vorplatz, eine östlich der Oase. Je ein Feld freier Sand: nicht auf Weg, Düne, Pflaster, Gleis oder Rutsche, nicht im Wasser, nicht an der Pyramide, nicht in der freien Stelle für ihr Inneres, in keinem Lieblingsort, mindestens 8 Felder auseinander. Kein freies Graben, die Welt bleibt, wie sie ist.
+- **Erkennbar:** ein Fleck aus hellem, weichem Sand mit vier Wellen (heller Kamm, schmaler Schatten). Heute schon gebuddelt: glatter Fleck ohne Wellen.
+- **Buddeln** (Regeln `worlds/sand/mitwachsen-sand-buddel.ts`): Läuft die Figur auf die Stelle (Pfeil oder Antippen, das Antippen läuft hin und hinein), kniet sie und schaufelt abwechselnd mit beiden Händen (`digFigure` in `src/data/games/mitwachsen-dig-figure.ts`, vom Kern gezeichnet über `View2D.digging`), Sand fliegt in Bögen, vor ihr wächst ein Loch mit einem Wall aus Aushub. 1,4 s (`BUDDEL.dig`), so lange bleibt sie stehen (`hold`, ohne Hüpfer).
+- **Ein Fund je Stelle** (`FUNDE` in `src/data/games/worlds/sand/mitwachsen-sand-buddel.ts`): Sandrose (dieselbe wie die der Nacht), bunte Scherbe, Skarabäus, kleine Quelle, Schneckenstein, Glasperle. Er steigt aus dem Loch, schwebt mit einem Glitzern vor ihm (zur Kamera hin, in 2D sonst hinter der Figur) und sinkt kleiner werdend zurück; der Skarabäus hüpft heraus und krabbelt davon, bis er sich eingräbt; aus der Quelle sprudeln Tropfen, und das Loch steht voll Wasser, bis es zuweht. Nichts Gruseliges, kein Rot, kein Gold.
+- **Album:** Die Funde stehen in der Leiste unten nach den Arten der Wüste als eigene Gruppe kleinerer Plätze (`View2D.finds`, `FIND_SIZE` in mitwachsen-album.ts), noch nicht gefunden als Umriss mit Fragezeichen wie die Tiere.
+- **Zuwehen:** Der Wind weht das Loch in 90 s (`BUDDEL.fill`) langsam zu, ab und zu gleitet ein Korn hinein; danach glatter Sand bis zum nächsten Spieltag (`State.day`, nach dem Schlafen). Am selben Tag stiebt auf der Stelle nur still ein wenig Sand (`zu`), am nächsten kann man wieder buddeln, und der Fund kommt wieder heraus.
+- **Spielstand** (kein neues Format): `packs.sand.buddel` = `{ tag, heute }` (welche Stellen am Spieltag `tag` gebuddelt sind) und `packs.sand.funde` (Nummern der Funde, sortiert, für immer). Gespeichert sofort beim Beginn des Buddelns. Kaputtes fällt weg, andere Einträge von `packs.sand` bleiben; alte Stände ohne Eintrag: nichts gefunden.
+- **Glitzi zeigt die Stellen** (`BUDDEL_SIGHT`): zur nächsten Stelle, deren Fund noch fehlt und die heute frei ist, bis alle sechs im Album sind; der Ruf ist der Ton des Funds, leiser.
+- **Fahrzeuge:** Der Sandsegler fährt über eine Buddelstelle wie über flache Zierde (`SOFT` in mitwachsen-segler-weg.ts), so rückt keine Strecke; keine Strecke liegt an einer Stelle (Test).
+
+### Töne dieser Aufgabe
+
+| Wann | Ton |
+| --- | --- |
+| Sandrose | E5, dann G5 (Sinus, 0,36 s und 0,5 s, die zweite 0,14 s später, höchstens 0,045) |
+| bunte Scherbe | G5, C6 |
+| Skarabäus | C5, D5 |
+| kleine Quelle | A5, G5 |
+| Schneckenstein | D5, A5 |
+| Glasperle | A5, C6 |
+| Buddeln, Zuwehen, heute schon gebuddelt | still |
+
+Ein Ton je Fund, aus der C-Pentatonik, nur nach Buddeln, nichts von selbst (10 Minuten Stillstand: kein Ereignis, Test).
+
+### Gemessen
+
+- **Keine Seed-Verschiebung außerhalb der Wüste:** Die Aufgabe ändert nur Felder im Grundriss der Wüste. In der Wüste wohnen auf den sechs Feldern keine Tiere mehr (Wohnplätze `spots` ohne Dinge); wo der Seed eines der drei verteilten Tiere einer Art dorthin legte, rückt es auf einen anderen freien Platz. Strecken von Segler, Dattelbahn und Rutsche unverändert (Segler: Stellen zählen wie flache Zierde).
+- **Paket:** Welt-Paket Sand 183,3 KB von 190,7 KB (vorher 173,4 KB), Kern 272,4 KB von 296,7 KB, vorab gespeichert ohne Three.js 1 436,8 KiB von 1 568,1 KiB: keine Grenze angehoben.
+- **Bilder:** jede Stufe (Wellen, Buddeln, Fund, Skarabäus, Quelle, Loch, Zuwehen, glatt, Album) in 2D und 3D von nah, im Bilder-Branch `bilder/217-sand-11b`. Nach dem ersten Ansehen nachgebessert: Der Wall des Lochs ist ein Ring (in 3D deckte der volle Wall das Loch zu), die Wellen kräftiger, der Fund schwebt vor das Loch und ist größer (in 2D stand er hinter dem Kopf der Figur).
+
+### Selbst entschieden (nächst am Auftrag)
+
+1. **Sechs Stellen** (Auftrag: 5 bis 7), je eine für jeden der sechs Funde, so hat jede Stelle ihren eigenen.
+2. **Buddeln beim Draufgehen:** „Figur drauf, Antippen oder Pfeil“ heißt hier: Wer per Pfeil auf die Stelle läuft oder sie antippt, buddelt; ein zweiter Druck ist nicht nötig (kein Warten, nichts zu verstehen).
+3. **Der Fund geht ins Album, nicht in die Hand:** Er zeigt sich über dem Loch und sinkt zurück; getragen wird nichts (Tragen wird nicht gespeichert, und die Hände bleiben frei für Korb und Kanne).
+4. **Am nächsten Spieltag derselbe Fund** an derselben Stelle (fest, wiedererkennbar), mit seinem Ton; das Album zählt ihn nur einmal.
+5. **Die kniende Figur zeichnet der Kern** (eine Haltung wie das Hände-Wärmen an der Lava), das Paket sagt nur, wann (`View2D.digging`); was sie trägt, kommt beim Knien mit tiefer.
+6. **Funde als eigene Gruppe in der Leiste** (kleiner als die Arten), nur in der Wüste; so passt die Leiste auf dem Tablet.
+
+### Offen
+
+- Mit Jonas ansehen: Erkennt er die Stellen als Buddelstellen, sind die Funde groß genug, passt die Leiste auf sein Gerät.
+- Bildrate an einer Stelle beim Buddeln auf Jonas' Gerät (Aufgabe 14); im Container nicht eigens gemessen (höchstens elf kleine Körper zusätzlich).
+
+### Tests
+
+`worlds/sand/mitwachsen-sand-buddel.test.ts` (Grundriss: 5 bis 7 Stellen auf freiem Sand, nicht auf Weg, Düne, Pflaster, im Wasser, an der Pyramide, in der freien Stelle oder einem Lieblingsort, mindestens `buddelGap` auseinander, ringsum begehbar, fern von Gleis, Rutsche und Halten; gebaut in den Seeds der Stichprobe, 140 und 320: da, vom Zeltbett erreichbar, keine Strecke daran; Buddeln, Halten, ein Fund je Loch, `zu` am selben Tag, am nächsten wieder; Spielstand speichern und laden, alte und kaputte Stände; Hinführen; Töne; 10 Minuten Stille; Bild: Wellen, Loch, Fund, Skarabäus, Quelle, Zuwehen, still bei reduzierter Bewegung, kein Rot, kein Gold, 2D und 3D dieselben Körper; Leiste; kniende Figur), angepasst `worlds/sand/mitwachsen-sand-orte.test.ts` (die Buddelstelle antwortet). Im Browser `e2e/smoke.spec.ts` „Spiel: Buddelstelle der Wüste, buddeln, Fund ins Album, nach dem Neuladen heute schon gebuddelt …“ in 2D und 3D.

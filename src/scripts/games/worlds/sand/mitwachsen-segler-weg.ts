@@ -40,8 +40,11 @@ export const WIDTH = 0.3;
 export const GATE: GateId = 'sand';
 /** Die Gegenden, in denen er fährt */
 const REALMS: ReadonlySet<RegionId> = new Set<RegionId>(['lichtung', 'sand']);
-/** Flache Zierde der Lichtung, über die er fährt (wie der Weltpfad und der Traktor) */
-export const SOFT: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>(['flower', 'fern', 'mushroom']);
+/**
+ * Flache Zierde der Lichtung, über die er fährt (wie der Weltpfad und der Traktor); die Buddelstellen der Wüste (Aufgabe
+ * 11b) zählen ebenso, damit sie keine Strecke rücken (keine liegt an einer, Test in mitwachsen-sand-buddel.test.ts)
+ */
+export const SOFT: ReadonlySet<Cell['deco']> = new Set<Cell['deco']>(['flower', 'fern', 'mushroom', 'buddelstelle']);
 /** So weit (Felder, Schachbrett) um den Weg herum sucht er höchstens */
 export const BOX = 30;
 const cheb = (a: Point, b: Point) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));

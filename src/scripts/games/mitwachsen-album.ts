@@ -21,7 +21,7 @@ import { ASK, HEART, sprite } from './mitwachsen-glyphs';
 import { guideGate, leader } from './mitwachsen-guide';
 import { heraldOf } from './mitwachsen-herald';
 import type { State } from './mitwachsen-state';
-import type { Sky, Turn } from './mitwachsen-view';
+import type { AlbumFind, Sky, Turn } from './mitwachsen-view';
 
 /** Was die Leiste vom Bild wissen muss */
 export type Bar = { width: number; height: number; zoom: number; now: number; reduced: boolean; bottomInset: number };
@@ -29,6 +29,9 @@ export type Bar = { width: number; height: number; zoom: number; now: number; re
 export type Signs = Pick<Sky, 'turnAlbum' | 'realmSign'>;
 /** `guest`: Platz eines Gasts mit dem Zeichen der Gegend, in die er gehört */
 type Slot = { species: SpeciesId; met: boolean; home: boolean; follows: boolean; guest?: RegionId };
+
+/** So groß ist ein Platz für einen Fund (`View2D.finds`) gegenüber dem einer Art */
+export const FIND_SIZE = 0.72;
 
 /** Laufende Nummer je Modell (ein Welt-Paket kann das Modell einer Art später bringen): Teil des Bild-Schlüssels */
 const models = new WeakMap<readonly Part[], number>();
@@ -49,21 +52,32 @@ export class Album {
    * gefunden, grüner Grund = zu Hause im Garten, Herz = folgt gerade. Ist das Eistor offen (`signs` geladen), steht
    * links das Zeichen der Gegend, und wechselt sie, klappt die Leiste um. Ein Gast (der führende Pinguin) hat ganz
    * rechts einen eigenen Platz mit dem Zeichen der Gegend, in die er gehört (`realmOfAnimal`: beim Pinguin die Schneeflocke).
+   * Hat die Welt Funde (`finds`, die Buddelstellen der Wüste), kommen sie danach als eigene Gruppe kleinerer Plätze
+   * (`FIND_SIZE`), noch nicht gefunden als Umriss mit Fragezeichen wie die Tiere.
    */
-  draw(ctx: CanvasRenderingContext2D, state: State, sc: Bar, realm: RegionId, signs: Signs | null) {
+  draw(
+    ctx: CanvasRenderingContext2D,
+    state: State,
+    sc: Bar,
+    realm: RegionId,
+    signs: Signs | null,
+    finds?: readonly AlbumFind[],
+  ) {
     // Zwei Gegenden gibt es erst, wenn das Eistor offen ist: erst dann steht das Zeichen der Gegend davor
     const signed = !!signs && REGIONS.some((r) => r.behind && state.openGates.includes(r.behind));
     const [shown, fold] = signed ? signs.turnAlbum(this.turn, realm, sc.now, sc.reduced) : [realm, 1];
     if (fold <= 0) return;
     this.icons.begin(ctx, null);
     const groups = slots(state, shown);
+    const found = shown === realm ? (finds ?? []) : []; // Funde nur zur Gegend, in der die Figur steht
     const count = groups.reduce((n, g) => n + g.length, 0) + (signed ? 1 : 0);
     const gap = 6,
       groupGap = 18;
-    const breaks = groups.length - (signed ? 0 : 1);
-    const room = sc.width - 24 - (count - 1) * gap - breaks * (groupGap - gap);
-    const size = Math.floor(Math.max(26, Math.min(52, 44 * sc.zoom, room / count)));
-    const total = count * size + (count - 1) * gap + breaks * (groupGap - gap);
+    const breaks = groups.length - (signed ? 0 : 1) + (found.length ? 1 : 0);
+    const room = sc.width - 24 - (count + found.length - 1) * gap - breaks * (groupGap - gap);
+    const size = Math.floor(Math.max(26, Math.min(52, 44 * sc.zoom, room / (count + FIND_SIZE * found.length))));
+    const small = Math.round(size * FIND_SIZE);
+    const total = count * size + found.length * small + (count + found.length - 1) * gap + breaks * (groupGap - gap);
     let x = Math.round((sc.width - total) / 2);
     const y = Math.round(sc.height - size - 14 - sc.bottomInset);
     ctx.save();
@@ -82,8 +96,42 @@ export class Album {
       }
       x += groupGap - gap;
     }
+    for (const f of found) {
+      findSlot(ctx, f, x, y + size - small, small, this.icons);
+      x += small + gap;
+    }
     ctx.restore();
   }
+}
+
+/** Ein Platz für einen Fund: wie der einer Art, kleiner; gefunden in Farbe, sonst Umriss mit Fragezeichen */
+function findSlot(ctx: CanvasRenderingContext2D, f: AlbumFind, x: number, y: number, size: number, icons: Sprites) {
+  frame(ctx, f.found ? GAME_COLORS.slotMet : GAME_COLORS.slotEmpty, x, y, size);
+  const s = (size * 1.15) / (0.9 * TILE_W * f.scale) / 0.5; // die Funde sind klein: ein Fund füllt den Platz wie ein Tier
+  const P = projection(0.5, 0.5, x + size / 2, y + size * 0.74, s);
+  const mono = f.found ? undefined : GAME_COLORS.silhouette;
+  const at = [0.5, 0.5, 0] as const;
+  icons.draw(
+    ctx,
+    P,
+    `album-fund|${f.id}|${mono ?? 'met'}`,
+    at,
+    modelExtent(f.parts, f.scale),
+    (c, Q) => drawModel(c, Q, f.parts, ...at, 'e', f.scale, mono, ICON_PAINTER),
+    null,
+  );
+  if (!f.found) sprite(ctx, ASK, GAME_COLORS.lost, x + size - 6, y + 11, Math.max(1.2, size / 26));
+}
+
+/** Grund und Pixel-Rahmen ohne Eckpixel eines Platzes der Leiste */
+function frame(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, size: number) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, size, size);
+  ctx.fillStyle = GAME_COLORS.ink;
+  ctx.fillRect(x, y - 3, size, 3);
+  ctx.fillRect(x, y + size, size, 3);
+  ctx.fillRect(x - 3, y, 3, size);
+  ctx.fillRect(x + size, y, 3, size);
 }
 
 /** Je Gegend ein Platz pro Art (mehrere Tiere je Art: eines gefunden heißt die Art gefunden), dahinter die Landschaft */
@@ -126,13 +174,7 @@ export function slots(state: State, realm: RegionId): Slot[][] {
 
 /** Ein Platz der Leiste: Grund, Pixel-Rahmen ohne Eckpixel wie auf der Seite, das Tier, Fragezeichen bzw. Herz */
 function slot(ctx: CanvasRenderingContext2D, a: Slot, x: number, y: number, size: number, icons: Sprites) {
-  ctx.fillStyle = a.home ? GAME_COLORS.slotHome : a.met ? GAME_COLORS.slotMet : GAME_COLORS.slotEmpty;
-  ctx.fillRect(x, y, size, size);
-  ctx.fillStyle = GAME_COLORS.ink;
-  ctx.fillRect(x, y - 3, size, 3);
-  ctx.fillRect(x, y + size, size, 3);
-  ctx.fillRect(x - 3, y, 3, size);
-  ctx.fillRect(x + size, y, 3, size);
+  frame(ctx, a.home ? GAME_COLORS.slotHome : a.met ? GAME_COLORS.slotMet : GAME_COLORS.slotEmpty, x, y, size);
   const sp = SPECIES[a.species];
   const s = (size * 1.15) / (0.9 * TILE_W * sp.scale); // Tier füllt den Platz gut zu drei Vierteln
   const P = projection(0.5, 0.5, x + size / 2, y + size * 0.86, s);

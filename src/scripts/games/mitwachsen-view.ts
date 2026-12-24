@@ -4,7 +4,15 @@
 // einfacher Block in Kartenfarbe. Gleich für 2D und die Ebene über 3D (dort nur Wetter und Leiste).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Welt-Pakete“)
 
-import { box, ribbon, ribbonFringe, type Fine, type FinePainter, type Projection } from '../../lib/games/front';
+import {
+  box,
+  ribbon,
+  ribbonFringe,
+  type Fine,
+  type FinePainter,
+  type Part,
+  type Projection,
+} from '../../lib/games/front';
 import type { Ribbon } from '../../lib/games/ribbon';
 import type { Skin } from '../../lib/games/skins';
 import { MARK_FRINGE, softMark } from '../../lib/games/shade';
@@ -391,7 +399,22 @@ export type View2D = {
    * nichts gebaut ist): „noch nicht“ zeigt dann seinen Umriss statt des Zeichens der Welt (mitwachsen-hint-look.ts)
    */
   lacks?(state: State, gate: GateId): SpeciesId | undefined;
+  /**
+   * Die Figur buddelt gerade mit den Händen (Wüstenwelt: an einer Buddelstelle, #217 Aufgabe 11b, worlds/sand/
+   * mitwachsen-sand-buddel-look.ts): Bild der Hände 0 … 3 (`digFigure`, bei reduzierter Bewegung immer dasselbe), sonst
+   * undefined; je Bild gefragt, gleich für 2D und 3D
+   */
+  digging?(state: State, now: number, reduced: boolean): number | undefined;
+  /**
+   * Funde dieser Welt für die Leiste unten (Wüstenwelt: was die Buddelstellen hergeben, #217 Aufgabe 11b), solange die
+   * Figur in der Gegend `realm` steht; sonst undefined. Die Leiste zeigt sie nach den Arten, kleiner, noch nicht
+   * gefunden als Umriss mit Fragezeichen
+   */
+  finds?(state: State, realm: RegionId): readonly AlbumFind[] | undefined;
 };
+
+/** Ein Fund in der Leiste unten (`View2D.finds`): Kennung, Modell und Größe, schon gefunden? */
+export type AlbumFind = { id: string; parts: readonly Part[]; scale: number; found: boolean };
 
 /** Deko-Arten, die nur ein Welt-Paket zeichnet: Ohne seine Zeichnung steht dort ein einfacher Block */
 const PACKED: ReadonlySet<Deco> = new Set<Deco>([

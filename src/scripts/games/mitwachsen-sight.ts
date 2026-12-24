@@ -23,11 +23,12 @@ import type { StoryId } from '../../data/games/mitwachsen-stories';
 import type { Cell } from './mitwachsen-cell';
 import { leader, opening } from './mitwachsen-guide';
 import type { HeraldEvent, Heralded } from './mitwachsen-herald';
-import type { PackEvent, RideEvent, SandOrt } from './mitwachsen-pack-types';
+import type { PackEvent, RideEvent } from './mitwachsen-pack-types';
 import type { Rider } from './mitwachsen-rider';
 import { hash } from '../../lib/games/rng';
 import { heardStone } from './mitwachsen-story';
 import { canStep, standHeight, type World } from './mitwachsen-world';
+import { SANDORT_SIGHT } from './mitwachsen-sandort-sight';
 
 /** So weit (Felder, Luftlinie) hört man den Ruf */
 export const HEAR = 16;
@@ -116,37 +117,8 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   sandort: null, // Orte der Wüstenwelt (#217 Aufgabe 5): ein Ereignis für alle, gefunden je Ort (`SANDORT_SIGHT`)
 };
 
-/**
- * Welche Sehenswürdigkeit ein Ort der Wüstenwelt als gefunden meldet (Ereignis `sandort`, #217 Aufgabe 5), `null` mit
- * Grund: Brunnen (Schöpfen oder das Rad mit voller Kanne), Dattelpalmen und Kakteen der Oase (gepflückt), Klangkrüge,
- * singende Düne, Sandsteinfelsen, Sandburg, Kakteengarten (gegossen oder angetippt)
- */
-export const SANDORT_SIGHT: Record<SandOrt, string | null> = {
-  rad: 'sand:brunnen',
-  schoepfen: 'sand:brunnen',
-  datteln: 'sand:datteln',
-  feigen: 'sand:feigen',
-  krug: 'sand:kruege',
-  duene: 'sand:duene',
-  echo: 'sand:felsen',
-  burg: 'sand:burg',
-  bluete: 'sand:garten',
-  garten: 'sand:garten',
-  bau: null, // der Erdmännchenbau antwortet, sobald das Kind nah ist; dort wohnt später der Bote (Aufgabe 10), er ruft nicht
-  puff: null, // Sand stiebt auf einer Düne: kein Spielzeug, nur eine kleine Antwort
-  gipfel: null, // die Glitzerspur vom Gipfel: Dorthin führt später der Halt der Dünenrutsche (Aufgabe 6)
-  tuer: null, // die schlafende Tür: Dorthin führen die Feuerschalen (Aufgabe 11, `sand:feuerschalen`)
-  halt: null, // Halt der Dattelbahn: Platzhalter, sein Halt lockt mit der Bahn (Aufgabe 8, `haltSight`)
-  wasser: null, // Wasserloch mit voller Kanne: Dorthin führt der Brunnen
-  palme: null, // gepflückte Palme: Dorthin führte schon ihre erste Frucht
-  kaktus: null, // gepflückter Kaktus: ebenso
-  trog: null, // Futtertrog mit leeren Händen: gehört zum Zuhause, wie die Tröge der anderen Welten
-  becken: null, // Wasserbecken mit leeren Händen: ebenso
-  fackel: null, // eine Feuerschale angezündet (#217 Aufgabe 11): Glitzi führt zur nächsten kalten, bis alle sechs brennen (`done`)
-  warm: null, // vor einer brennenden Schale: schon angezündet
-  wind: null, // die Sturmglocke schiebt zurück: dorthin führen die Feuerschalen
-  sturm: null, // der Sturm zieht ab: folgt aus der sechsten Flamme
-};
+// Orte der Wüstenwelt je Ort (`SANDORT_SIGHT`, eigene Datei seit #217 Aufgabe 11b)
+export { SANDORT_SIGHT };
 
 /** Welche Sehenswürdigkeit ein Ereignis als gefunden meldet (`SIGHT_OF`, die Orte der Wüste je Ort) */
 const sightOf = (e: { type: string }): string | null | undefined =>

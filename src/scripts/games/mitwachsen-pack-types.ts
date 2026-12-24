@@ -239,7 +239,9 @@ export type SandortEvent = { type: 'sandort'; x: number; y: number; ort: SandOrt
  * Brunnen geschöpft, Datteln oder Feigen gepflückt; Bild und Ton macht der Handgriff des Kerns). Pyramide außen (#217
  * Aufgabe 11): `fackel` Glitzi pustet eine kalte Feuerschale an (`n`: wie viele jetzt brennen, 1 … 6), `warm` vor einer
  * brennenden Schale hält Glitzi kurz die Hände warm, `wind` die Sturmglocke schiebt sanft zurück, `sturm` die sechste
- * Flamme brennt, der Sturm zieht ab (einmal im Spiel)
+ * Flamme brennt, der Sturm zieht ab (einmal im Spiel). Buddelstellen (#217 Aufgabe 11b): `buddeln` die Figur beginnt
+ * an der Stelle `n` zu buddeln, `fund` der Fund der Stelle `n` kommt aus dem Loch (ein sanfter Ton je Fund), `zu` die
+ * Stelle ist heute schon gebuddelt (still, ein wenig Sand stiebt)
  */
 export type SandOrt =
   | 'krug'
@@ -265,7 +267,10 @@ export type SandOrt =
   | 'fackel'
   | 'warm'
   | 'wind'
-  | 'sturm';
+  | 'sturm'
+  | 'buddeln'
+  | 'fund'
+  | 'zu';
 
 /**
  * Orte der Lava-Welt, die antworten (#137 Aufgabe 2); `wach`: der Glutstern leuchtet unter dem Feuersalamander auf, wenn

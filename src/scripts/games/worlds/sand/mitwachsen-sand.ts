@@ -48,7 +48,8 @@ const key = (x: number, y: number) => `${x},${y}`;
  * Wasserloch), Pflaster (Pyramiden-Vorplatz und Türnische, begehbar), Pyramide (fest), Feuerschale (fest, Platzhalter
  * bis Aufgabe 11), Sandsteinfelsen (fest), Sandberg am Rand (fest); seit Aufgabe 3 in der Oase Dattelpalme, Kaktus mit
  * Kaktusfeigen und Schöpfrad-Brunnen (je fest); seit Aufgabe 5 die Orte, die antworten: Klangkrug, Sandburg, Kaktus des
- * Kakteengartens, Erdmännchenbau (je fest)
+ * Kakteengartens, Erdmännchenbau (je fest); seit Aufgabe 11b die Buddelstellen (weicher Sand, begehbar, `note` ihre
+ * Nummer)
  */
 export type PlanKind =
   | 'floor'
@@ -66,7 +67,8 @@ export type PlanKind =
   | 'jug'
   | 'castle'
   | 'garden'
-  | 'burrow';
+  | 'burrow'
+  | 'soft';
 /**
  * Ein Feld des Grundrisses [quer, nach Norden]: Art, Höhe; `place` der Ort, in dem es liegt; `keep`: bleibt eben und
  * frei (Zuhause, Halte der Dattelbahn, Rutsche, Weg zur Tür, Klangstein); `door`: Feld der Türnische; `note` (Aufgabe 5):
@@ -239,6 +241,7 @@ export function sandPlan(): ReadonlyMap<string, PlanCell> {
   for (const p of SAND.oasis.palms) set(p, 'palm');
   for (const p of SAND.oasis.cacti) set(p, 'cactus');
   placeOrte(out, set); // Orte, die antworten (Aufgabe 5)
+  SAND.buddel.forEach((p, note) => set(p, 'soft', { note })); // Buddelstellen (Aufgabe 11b), `note`: ihre Nummer
   // was eben und frei bleibt: Zuhause, die Halte der Dattelbahn, die Linie der Rutsche, der Weg zur Tür, der Klangstein
   const keep = (p: Spot) => {
     const c = out.get(key(...p));
@@ -289,8 +292,8 @@ function placeOrte(out: Map<string, PlanCell>, set: (p: Spot, kind: PlanKind, mo
   }
 }
 
-const WALK = new Set<PlanKind>(['floor', 'path', 'dune', 'plaza']);
-/** Ist ein Feld des Grundrisses begehbar (Sand, Weg, Düne, Pflaster samt Türnische)? */
+const WALK = new Set<PlanKind>(['floor', 'path', 'dune', 'plaza', 'soft']);
+/** Ist ein Feld des Grundrisses begehbar (Sand, Weg, Düne, Pflaster samt Türnische, Buddelstelle)? */
 export const walkable = (c: PlanCell | undefined): c is PlanCell => !!c && WALK.has(c.kind);
 
 /**
@@ -320,9 +323,11 @@ export const SANDBERG: Cell = { ...base(SAND.floor), deco: 'sandberg', solid: tr
 
 /**
  * Ein Feld der Wüste aus dem Grundriss; auf einem Halt der Dattelbahn liegt die Bohle des Halts (`dattelhalt`, begehbar,
- * Aufgabe 5, Platzhalter bis Aufgabe 8)
+ * Aufgabe 5, Platzhalter bis Aufgabe 8); eine Buddelstelle ist weicher Sand (`buddelstelle`, Aufgabe 11b)
  */
 export function cellOf(c: PlanCell): Cell {
+  // Buddelstelle (Aufgabe 11b, mitwachsen-sand-buddel.ts): weicher Sand, begehbar; `note`: ihre Nummer
+  if (c.kind === 'soft') return { ...base(c.h), deco: 'buddelstelle', note: c.note ?? 0 };
   const cell = kindCell(c);
   return c.halt === undefined ? cell : { ...cell, deco: 'dattelhalt', note: c.halt };
 }

@@ -38,6 +38,10 @@
 // mitwachsen-sand-fackeln.ts, gespeichert in `packs.sand.fackeln`), die Sturmglocke, die mit der sechsten Flamme für
 // immer abzieht, und die schlafende Tür; Glitzi führt zur nächsten kalten Schale (`FACKEL_SIGHT`). Bild und Ton in
 // mitwachsen-sand-pyramide-look.ts, mitwachsen-sand-feuer-look.ts und mitwachsen-sand-sturm-look.ts.
+// Aufgabe 11b (Buddelstellen, Wunsch von Jonas): Läuft die Figur auf eine der sechs Stellen mit weichem, gewelltem
+// Sand, buddelt sie mit den Händen, und ein Fund kommt heraus ins Album (`rules.bump`, `rules.herald`,
+// mitwachsen-sand-buddel.ts, gespeichert in `packs.sand.buddel` und `packs.sand.funde`); am nächsten Spieltag wieder.
+// Glitzi führt zur nächsten Stelle, deren Fund noch fehlt (`BUDDEL_SIGHT`). Bild und Ton in mitwachsen-sand-buddel-look.ts.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -58,6 +62,7 @@ import { notDuringTor, segler, torSight } from './mitwachsen-segler-fahrt';
 import { ERD_RULES } from './mitwachsen-erdmaennchen';
 import { RITUAL } from './mitwachsen-sand-ritual';
 import { FACKEL_SIGHT, doorStage, fackelBump } from './mitwachsen-sand-fackeln';
+import { BUDDEL_RULES, BUDDEL_SIGHT, buddelBump, buddelHold } from './mitwachsen-sand-buddel';
 import { dawnSand } from '../../mitwachsen-erdmaennchen-save';
 import { ERD_FINE, ERD_UP } from '../../../../data/games/worlds/sand/mitwachsen-erdmaennchen-model';
 import { haltSight } from '../../mitwachsen-ride-kit';
@@ -80,13 +85,16 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   // Dünenrutsche (Aufgabe 6) und die Dattelbahn (Aufgabe 8); der Sandsegler, das Pendel zur Lichtung (Aufgabe 9)
   // der Erdmännchenbau und die Erdmännchen, der Bote (Aufgabe 10); das Ritual am Sandsteinbogen (Aufgabe 10)
   rules: {
-    bump: (...a) => fackelBump(...a) || orteBump(...a), // erst Feuerschalen, Sturm und Tür (Aufgabe 11), dann die Orte
+    // erst Feuerschalen, Sturm und Tür (Aufgabe 11), dann die Buddelstellen (Aufgabe 11b), dann die Orte
+    bump: (...a) => fackelBump(...a) || buddelBump(...a) || orteBump(...a),
     herald: {
       step: (...a) => {
         ORTE_RULES.step(...a);
         ERD_RULES.step(...a);
+        BUDDEL_RULES.step(...a); // der Fund kommt aus dem Loch (Aufgabe 11b)
       },
       meet: (...a) => ORTE_RULES.meet(...a) || ERD_RULES.meet(...a),
+      hold: buddelHold, // beim Buddeln bleibt die Figur stehen (Aufgabe 11b)
     },
     ritual: RITUAL,
     vehicle: segler,
@@ -100,6 +108,7 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
     ...MEET_SIGHTS,
     ...ORTE_SIGHTS,
     FACKEL_SIGHT, // die nächste kalte Feuerschale, bis alle sechs brennen (Aufgabe 11)
+    BUDDEL_SIGHT, // die nächste Buddelstelle, deren Fund noch nicht im Album ist (Aufgabe 11b)
     haltSight(duenenrutsche),
     haltSight(dattelbahn),
     notDuringTor(haltSight(segler)),

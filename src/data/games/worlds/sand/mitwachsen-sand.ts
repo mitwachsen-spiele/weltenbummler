@@ -282,6 +282,24 @@ export const SAND = {
     near: 2,
     gipfel: 0.3,
   },
+  /**
+   * Buddelstellen (Aufgabe 11b, Wunsch von Jonas, entschieden am 24.12.2026): sechs feste Stellen mit weichem, gewelltem
+   * Sand, je ein Feld auf freiem Sand (nicht auf Weg, Düne, Pflaster oder Gleis, nicht im Wasser, nicht an der Pyramide
+   * und nicht in der freien Stelle für ihr Inneres), über die ganze Wüste verteilt und mindestens `gap` Felder
+   * auseinander: zwei innen im Ring (westlich vom Spurenfeld, südöstlich davon), eine außen zwischen Kakteengarten und
+   * singender Düne, zwei links und rechts vor dem Pyramiden-Vorplatz, eine östlich der Oase. Die Nummer der Stelle ist
+   * auch die ihres Funds (`FUNDE` in mitwachsen-sand-buddel.ts)
+   */
+  buddel: [
+    [-12, -56],
+    [6, -68],
+    [-28, -52],
+    [-16, -28],
+    [14, -28],
+    [16, -74],
+  ] as readonly Spot[],
+  /** so viele Felder liegen zwei Buddelstellen mindestens auseinander (Schachbrett) */
+  buddelGap: 8,
 } as const;
 
 /**

@@ -188,6 +188,7 @@ export type Deco =
   | 'duenenrutsche' // Startplatz (begehbar, Halt der Schale) und Rinne (fest) der Dünenrutsche auf der großen Düne (`note`: Stelle längs der Bahn ab 0 oben; Aufgabe 6)
   | 'duenenkissen' // Sandkissen am Fuß der Dünenrutsche (flach, begehbar; Aufgabe 6)
   | 'duenenstufe' // Platte der Treppe aus Sandstein auf der Rückseite der großen Düne hinauf zur Rutsche (flach, begehbar; Aufgabe 6)
+  | 'buddelstelle' // Buddelstelle der Wüste: weicher, gewellter Sand (flach, begehbar; `note`: ihre Nummer 0 … 5, Aufgabe 11b)
   // Oase der Wüstenwelt (#217 Aufgabe 3, Zuhause; Regeln in mitwachsen-chores.ts, Bild in worlds/sand/mitwachsen-sand-oase-look.ts)
   | 'zelt' // Zeltstange mit Kissen hinten in der Mitte des Zelts am Zeltbett (fest, `shelterStem`; trägt das gestreifte Dach über dem Unterstand)
   | 'dattelpalme' // Dattelpalme an der Oase: Hineinlaufen legt Datteln in den Korb, sie wachsen langsam nach (fest wie ein Busch)
