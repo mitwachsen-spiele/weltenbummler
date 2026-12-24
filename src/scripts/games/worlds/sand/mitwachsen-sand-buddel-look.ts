@@ -204,11 +204,23 @@ function shown(h: Hole, hx: number, hy: number, z: number, r: number, quiet: boo
   const bob = quiet ? 0 : Math.sin(r * Math.PI * 3) * 0.05;
   const k = Math.round(sink * 4) / 4;
   if (k <= 0) return [];
-  // er schwebt zur Kamera hin vor das Loch (in 2D sonst hinter der Figur) und ist dabei größer als im Album
+  // er schwebt zur Kamera hin vor das Loch und zur Seite, weg von der Figur (in 2D sonst hinter ihrem Kopf), dabei
+  // größer als im Album; darunter liegt ein weicher Schatten auf dem Sand, so hebt er sich vom hellen Fleck ab
   const lift = 0.05 + rise * 0.75 + bob;
-  const [fx, fy] = [hx, hy + rise * 0.55];
-  const parts = scaled(fund.parts, fund.scale * SHOW * k);
-  const out = [body(`sand:fund:${h.n}`, `sand:fund:${h.n}:${k}`, fx, fy, z + lift, parts)];
+  const side = h.dx || 1; // seitlich: nach Osten, oder weiter in Blickrichtung, wenn die Figur nach Osten/Westen schaut
+  const [fx, fy] = [hx + side * rise * 0.4, hy + rise * 0.55];
+  const parts = scaled(fund.show ?? fund.parts, fund.scale * SHOW * k);
+  const out = [
+    body(
+      `sand:fund:schatten:${h.n}`,
+      `sand:fund:schatten:${k}`,
+      fx,
+      fy,
+      z,
+      round(0.2 * k, 0.016, 0.004, C.schatten, C.schatten),
+    ),
+    body(`sand:fund:${h.n}`, `sand:fund:${h.n}:${k}`, fx, fy, z + lift, parts),
+  ];
   if (!quiet && rise >= 1)
     for (let i = 0; i < 3; i++) {
       const a = r * Math.PI * 4 + (i * Math.PI * 2) / 3;
@@ -217,10 +229,10 @@ function shown(h: Hole, hx: number, hy: number, z: number, r: number, quiet: boo
         body(
           `sand:fund:glitzer:${h.n}:${i}`,
           `sand:fund:glitzer:${color}`,
-          fx + Math.cos(a) * 0.36,
-          fy + Math.sin(a) * 0.36,
+          fx + Math.cos(a) * 0.4,
+          fy + Math.sin(a) * 0.4,
           z + lift + 0.15,
-          twinkle(color, 0.06),
+          twinkle(color, 0.09),
         ),
       );
     }
@@ -300,7 +312,7 @@ export function buddelPose(state: Pick<State, 'tick' | 'player'>, now: number, r
 export function buddelFinds(state: Pick<State, 'packs'>, realm: RegionId): readonly AlbumFind[] | undefined {
   if (realm !== 'sand') return undefined;
   const found = fundeOf(state.packs);
-  return FUNDE.map((f, n) => ({ id: f.id, parts: f.parts, scale: f.scale, found: found.has(n) }));
+  return FUNDE.map((f, n) => ({ id: f.id, parts: f.show ?? f.parts, scale: f.scale, found: found.has(n) }));
 }
 
 /* ---------- Töne ---------- */

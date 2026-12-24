@@ -25,6 +25,8 @@ export const BUDDEL_COLORS = {
   /** Sand, der beim Buddeln fliegt und mit dem Wind ins Loch weht (wie die Körner der Orte: man sieht sie auf dem Sand) */
   korn: ['#a8743a', '#d49a52', '#fff2d0'] as const,
   wasser: [ERD_COLORS.water, ERD_COLORS.waterTop] as const,
+  /** weicher Schatten auf dem Sand unter dem Fund, der über dem Loch schwebt (so hebt er sich vom hellen Fleck ab) */
+  schatten: '#cfa066',
 };
 
 /** Ein Teil an der Mitte (Lage quer `x`, nach vorn `y`), wie `mp` in der Pyramide: Blick nach Norden */
@@ -90,6 +92,24 @@ const PERLE: readonly Part[] = [
   pt(0.03, 0.04, 0.12, 0.04, 0.03, 0.035, '#eef6ff'), // Glanz
 ];
 
+/**
+ * Die Sandrose als Fund (über dem Loch und im Album): dieselbe Rose mit dunkleren Seiten (die Oberseiten bleiben hell)
+ * und ohne den Schimmer der Nacht (`halo`, am Tag ein heller Fleck über ihr), so hebt sie sich vom hellen, weichen Sand
+ * und vom hellen Platz im Album ab; auf der Bettdecke bleibt sie, wie sie ist
+ */
+const DARKER: Readonly<Record<string, string>> = { [ERD_COLORS.roseDeep]: '#9c7244', [ERD_COLORS.rose]: '#b98c58' };
+const SANDROSE_SHOW: readonly Part[] = SANDROSE_FINE.map(([f, r, z, l, w, h, side, top, face]): Part => [
+  f,
+  r,
+  z,
+  l,
+  w,
+  h,
+  DARKER[side] ?? side,
+  top,
+  face,
+]);
+
 /** Ein Fund: Kennung, Name (Spec, Tests), Modell, Größe im Album und wie er sich zeigt */
 export type Fund = {
   id: string;
@@ -97,6 +117,8 @@ export type Fund = {
   parts: readonly Part[];
   /** Größe des Modells (Album: Platz zu drei Vierteln gefüllt; im Spiel steigt er so groß aus dem Loch) */
   scale: number;
+  /** so zeigt er sich über dem Loch und im Album, wenn anders als `parts` (die helle Sandrose mit dunkleren Seiten) */
+  show?: readonly Part[];
   /** `krabbelt`: läuft nach dem Zeigen davon und gräbt sich ein; `quelle`: Wasser sprudelt im Loch; sonst liegt er da */
   way?: 'krabbelt' | 'quelle';
 };
@@ -106,7 +128,7 @@ export type Fund = {
  * Quelle“), Nummer = Stelle in `SAND.buddel`. Die Sandrose ist dieselbe wie die der Nacht (mitwachsen-erdmaennchen-model.ts)
  */
 export const FUNDE: readonly Fund[] = [
-  { id: 'sandrose', name: 'Sandrose', parts: SANDROSE_FINE, scale: 1.2 },
+  { id: 'sandrose', name: 'Sandrose', parts: SANDROSE_FINE, show: SANDROSE_SHOW, scale: 1.2 },
   { id: 'scherbe', name: 'bunte Scherbe', parts: SCHERBE, scale: 1.2 },
   { id: 'skarabaeus', name: 'Skarabäus', parts: SKARABAEUS, scale: 1.2, way: 'krabbelt' },
   { id: 'quelle', name: 'kleine Quelle', parts: QUELLE, scale: 1.3, way: 'quelle' },

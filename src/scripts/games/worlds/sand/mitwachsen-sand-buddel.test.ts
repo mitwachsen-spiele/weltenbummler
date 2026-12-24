@@ -12,7 +12,7 @@ import { digFigure } from '../../../../data/games/mitwachsen-dig-figure';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { SAND, inBlock, pyramidBlock } from '../../../../data/games/worlds/sand/mitwachsen-sand';
-import { BUDDEL, FUNDE } from '../../../../data/games/worlds/sand/mitwachsen-sand-buddel';
+import { BUDDEL, BUDDEL_COLORS, FUNDE } from '../../../../data/games/worlds/sand/mitwachsen-sand-buddel';
 import { DIRS, type Dir, type Part } from '../../../../lib/games/front';
 import type { PackEvent } from '../../mitwachsen-pack-types';
 import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
@@ -400,6 +400,28 @@ describe('Bild', () => {
     const pose = digging(0, 2);
     expect(buddelPose(pose, 0, true)).toBe(buddelPose(pose, 900, true));
     expect(new Set([0, 170, 340, 510].map((t) => buddelPose(pose, t, false))).size).toBe(4);
+  });
+
+  it('der Fund ist gut zu sehen: seitlich vor der Figur, mit Schatten auf dem Sand, die Sandrose mit dunkleren Seiten', () => {
+    const s = digging(0, BUDDEL.dig + Math.round(BUDDEL.show * 0.5));
+    const bodies = buddelBodies(s, W, at(1500));
+    const fund = bodies.find((b) => b.id === 'sand:fund:0')!;
+    const shadow = bodies.find((b) => b.id === 'sand:fund:schatten:0')!;
+    const { x, y } = s.player;
+    // weg vom Kopf der Figur: zur Kamera hin und zur Seite (Körper liegen mit -0,5 an der Mitte)
+    expect(fund.y + 0.5 - (y + 0.5)).toBeGreaterThan(0.4);
+    expect(Math.abs(fund.x + 0.5 - (x + 0.5))).toBeGreaterThan(0.3);
+    expect([shadow.x, shadow.y]).toEqual([fund.x, fund.y]);
+    expect(shadow.z).toBeLessThan(fund.z);
+    // die Seiten der schwebenden Sandrose sind dunkler als der weiche Sand, ihre Oberseiten bleiben wie im Album
+    const lum = (hex: string) => [1, 3, 5].reduce((n, i) => n + parseInt(hex.slice(i, i + 2), 16), 0);
+    const soft = Math.min(...[...BUDDEL_COLORS.soft].map(lum));
+    const sides = FUNDE[0]!.show!.map((p) => lum(p[6]));
+    expect(Math.max(...sides.slice(0, -1))).toBeLessThan(soft - 120);
+    expect(FUNDE[0]!.show!.map((p) => p[7])).toEqual(FUNDE[0]!.parts.map((p) => p[7]));
+    expect(FUNDE[0]!.show!.some((p) => p[9]?.halo)).toBe(false); // kein heller Schimmer am Tag
+    // und das Glitzern ist zu sehen, sobald er oben ist
+    expect(bodies.filter((b) => b.id.startsWith('sand:fund:glitzer:0'))).toHaveLength(3);
   });
 
   it('kein Rot, kein Gold, in jeder Lage des Buddelns und an jeder Stelle; in 2D und 3D dieselben Körper', () => {
