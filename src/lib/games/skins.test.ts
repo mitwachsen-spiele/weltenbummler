@@ -15,10 +15,10 @@ function stats(px: Uint8ClampedArray) {
 }
 
 describe('Feine Oberflächen (Skins)', () => {
-  it('kennt fünfzehn Muster, jedes mit eigener Stelle im Atlas und einer Periode', () => {
-    expect(SKINS).toHaveLength(15);
+  it('kennt siebzehn Muster, jedes mit eigener Stelle im Atlas und einer Periode', () => {
+    expect(SKINS).toHaveLength(17);
     const cells = new Set(SKINS.map((s) => skinCell(s).join(',')));
-    expect(cells.size).toBe(15);
+    expect(cells.size).toBe(17);
     for (const s of SKINS) expect(SKIN_PERIOD[s]).toBeGreaterThan(0.3);
     expect(SKIN_PERIOD.fell).toBeLessThan(SKIN_PERIOD.quilt); // Fell fein, Steppdecke grob
   });
@@ -74,7 +74,7 @@ describe('Feine Oberflächen (Skins)', () => {
     // Nähte gewollt am Rand.
     const n = 64;
     const bad: string[] = [];
-    const edged = new Set<Skin>(['quilt', 'eisblock', 'platte', 'band']);
+    const edged = new Set<Skin>(['quilt', 'eisblock', 'platte', 'platte2', 'platte3', 'band']);
     for (const s of SKINS.filter((s) => !edged.has(s))) {
       const px = skinPixels(s, n);
       const a = (x: number, y: number) => px[(y * n + x) * 4 + 3]!;
@@ -122,7 +122,7 @@ describe('Muster drinnen (#234 P7): Sandstein, Platte, Band', () => {
     Array.from({ length: n }, (_, y) => px[(y * n + x) * 4 + 3]!).reduce((a, b) => a + b) / n;
 
   it('stehen hinter den zwölf älteren Mustern: Jedes ältere behält seine Stelle im Atlas', () => {
-    expect(SKINS.slice(12)).toEqual(['sandstein', 'platte', 'band']);
+    expect(SKINS.slice(12)).toEqual(['sandstein', 'platte', 'band', 'platte2', 'platte3']);
     expect(skinCell('fell')).toEqual([0, 0]);
     expect(skinCell('eisblock')).toEqual([3, 2]);
     expect(skinCell('band')).toEqual([2, 3]);
@@ -152,13 +152,39 @@ describe('Muster drinnen (#234 P7): Sandstein, Platte, Band', () => {
     expect(rows.reduce((p, c) => p + c) / 64 / 255).toBeLessThan(0.14);
   });
 
-  it('Platte: die Fuge liegt auf dem Rand (Platte an Platte), innen leise', () => {
-    const px = skinPixels('platte');
-    expect(rowOf(px, 0)).toBeGreaterThan(rowOf(px, 32) * 3);
-    expect(colOf(px, 0)).toBeGreaterThan(colOf(px, 32) * 3);
-    let inner = 0;
-    for (let y = 4; y < 60; y++) inner += rowOf(px, y);
-    expect(inner / 56 / 255).toBeLessThan(0.08);
+  it('Platte in drei Spielarten: die Fuge liegt auf dem Rand (Platte an Platte), innen leise', () => {
+    for (const s of ['platte', 'platte2', 'platte3'] as const) {
+      const px = skinPixels(s);
+      expect(rowOf(px, 0), s).toBeGreaterThan(rowOf(px, 32) * 3);
+      expect(colOf(px, 0), s).toBeGreaterThan(colOf(px, 32) * 3);
+      let inner = 0;
+      for (let y = 4; y < 60; y++) inner += rowOf(px, y);
+      expect(inner / 56 / 255, s).toBeLessThan(0.08);
+      expect(SKIN_PERIOD[s]).toBe(1);
+    }
+  });
+
+  it('Platte: die Spielarten unterscheiden sich innen (Riss an anderer Stelle, ohne Riss), Fuge und Lippe gleich', () => {
+    // Review P7: nicht auf jeder Platte derselbe Riss an derselben Stelle
+    const a = skinPixels('platte'),
+      b = skinPixels('platte2'),
+      c = skinPixels('platte3');
+    /** dunkle Striche (Riss; die meiste Körnung ist leiser) im Viertel ab (x0, y0) */
+    const ink = (px: Uint8ClampedArray, x0: number, y0: number) => {
+      let n = 0;
+      for (let y = y0; y < y0 + 28; y++)
+        for (let x = x0; x < x0 + 28; x++) if (px[(y * 64 + x) * 4]! < 128 && px[(y * 64 + x) * 4 + 3]! > 25) n++;
+      return n;
+    };
+    // der Riss der ersten oben rechts, der zweiten unten links, die dritte ohne
+    expect(ink(a, 34, 4)).toBeGreaterThan(ink(b, 34, 4) + 10);
+    expect(ink(b, 4, 34)).toBeGreaterThan(ink(a, 4, 34) + 10);
+    expect(ink(c, 34, 4) + ink(c, 4, 34)).toBeLessThan(Math.min(ink(a, 34, 4), ink(b, 4, 34)));
+    // Fuge oben und links gleich in allen (so laufen sie Feld an Feld weiter)
+    for (const px of [b, c]) {
+      expect(Math.abs(rowOf(px, 0) - rowOf(a, 0))).toBeLessThan(6);
+      expect(Math.abs(colOf(px, 0) - colOf(a, 0))).toBeLessThan(6);
+    }
   });
 
   it('Band: oben und unten ein Rand, dazwischen zwei Reihen Bildzeichen, die ein Oben haben', () => {

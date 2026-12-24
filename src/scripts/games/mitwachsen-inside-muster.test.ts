@@ -10,6 +10,7 @@ import {
   cornersOf,
   driftParts,
   floorParts,
+  floorSkinAt,
   inRoom,
   onMosaic,
   wallParts,
@@ -96,6 +97,44 @@ describe('Muster drinnen (P7): Band, Platten, Ecken', () => {
     expect(
       floorParts(ROOM, { ...LOOK, floorTones: undefined }, false).every((p) => p[7] === LOOK.colors.floorTop),
     ).toBe(true);
+  });
+
+  it('Platten in Spielarten (Review P7): je Feld fest gewählt, Nachbarn oft verschieden, nie wie gestempelt', () => {
+    const more = { ...LOOK, skins: { ...LOOK.skins, floorMore: ['platte2', 'platte3'] as const } };
+    // ein großer Raum 12 × 12
+    const g = lookOf(['##############', ...Array.from({ length: 12 }, () => '#............#'), '##############']);
+    const fine = floorParts(g, more, true);
+    const skin = new Map(fine.map((p) => [`${p[0]},${p[1]}`, p[9]!.skin!]));
+    expect(skin.size).toBe(144);
+    // jede Spielart kommt vor, keine überwiegt
+    for (const s of ['platte', 'platte2', 'platte3'])
+      expect([...skin.values()].filter((v) => v === s).length, s).toBeGreaterThan(144 / 3 / 2);
+    // Nachbarn (rechts und darunter): meist verschieden, und kein Block 2 × 2 überall gleich
+    let same = 0,
+      pairs = 0,
+      blocks = 0;
+    for (let y = 1; y <= 12; y++)
+      for (let x = 1; x <= 12; x++) {
+        const k = skin.get(`${x},${y}`);
+        for (const [dx, dy] of [
+          [1, 0],
+          [0, 1],
+        ] as const) {
+          const n = skin.get(`${x + dx},${y + dy}`);
+          if (n === undefined) continue;
+          pairs++;
+          if (n === k) same++;
+        }
+        if (k === skin.get(`${x + 1},${y}`) && k === skin.get(`${x},${y + 1}`) && k === skin.get(`${x + 1},${y + 1}`))
+          blocks++;
+      }
+    expect(same / pairs).toBeLessThan(0.5);
+    expect(blocks).toBeLessThan(6);
+    // fest je Feld, gleich wie `floorSkinAt`; einfach ohne Muster; ohne Spielarten nur `platte`
+    expect(floorParts(g, more, true)).toEqual(fine);
+    for (const p of fine) expect(p[9]!.skin).toBe(floorSkinAt(more, p[0], p[1]));
+    expect(floorParts(g, more, false).every((p) => p[9] === undefined)).toBe(true);
+    expect(floorParts(g, LOOK, true).every((p) => p[9]?.skin === 'platte')).toBe(true);
   });
 
   it('Note eines Orts: Farbe des Bands und Töne der Platten dort, sonst die des Aussehens', () => {

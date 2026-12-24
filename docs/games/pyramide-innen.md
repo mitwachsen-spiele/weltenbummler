@@ -263,19 +263,21 @@ Zum Vergleich der Test-Gang im selben Container (P0): Schulter, feine Wände 26,
 
 Weiter hinter `PYRAMIDE_LIVE` (aus) und `SAND_LIVE` (aus); für Jonas ändert sich nichts. Ansehen: **`?entwickler=sand&innen=1`** mit 3D. Regeln und Tests: Spec, Abschnitt „Feine Muster drinnen (#234 P7)“.
 
+**P7 ist nur 3D.** Die Ansicht von oben drinnen (2D, reduzierte Bewegung, „Kamera bewegen: aus“) zeichnet noch die schlichten Blöcke wie draußen, ohne Muster, Töne, Noten, Sand und kleine Dinge; das kommt mit P8. In beiden Ansichten gleich ist bisher nur die Kachel-Ausrichtung des Bands (`SKIN_UPRIGHT`), nicht ein sichtbares Bild.
+
 Drei neue feine Muster über den vorhandenen Weg (Skins, eine Engine, kein eigener Atlas), gezeichnet in `src/lib/games/skins-inside.ts`, hinter den zwölf älteren in `SKINS`:
 
 - **Sandstein** (`sandstein`): Ziegel im Läuferverband, je Ziegel ein leiser eigener Ton, helle Lippe unter der Fuge, Schichtlinien, Körnung. Wenig Kontrast (Plan „Ruhige Wände“).
-- **Platte** (`platte`): eine Bodenplatte je Feld, leicht ausgetreten, ein Haarriss, eine abgeschlagene Ecke. Jede Platte hat einen von drei Tönen ihres Orts, fest je Feld.
-- **Band** (`band`): ein Fries mit zwei Reihen eigener Bildzeichen: Sonne, Katzenauge, Vogel, Wellen, Skarabäus mit Sonnenkugel, sitzende Katze (keine echten Hieroglyphen). In 2D und 3D aufrecht (`SKIN_UPRIGHT`: der 3D-Atlas legt es auf den Kopf, weil Flächen dort von unten zählen).
+- **Platte** (`platte`, `platte2`, `platte3`): eine Bodenplatte je Feld, leicht ausgetreten, in drei Spielarten: Haarriss oben rechts mit abgeschlagener Ecke unten links, kürzerer Riss unten links mit Ecke oben rechts, ohne Riss mit zwei kleinen Abplatzern. Je Feld fest gewählt (`floorSkinAt`), dazu einer von drei Tönen ihres Orts; so sieht der Boden nicht gestempelt aus (Review). Spielarten statt gedrehter Kacheln, weil Fuge und helle Lippe in allen links und oben liegen müssen, damit die Platten Feld an Feld weiterlaufen.
+- **Band** (`band`): ein Fries mit zwei Reihen eigener Bildzeichen: Sonne, Katzenauge, Vogel, Wellen, Skarabäus mit Sonnenkugel, sitzende Katze (keine echten Hieroglyphen). Kachel-Ausrichtung `SKIN_UPRIGHT`: der 3D-Atlas legt es auf den Kopf, weil Flächen dort von unten zählen; so steht es in 3D aufrecht und wird es auch in 2D, sobald P8 es dort zeichnet.
 
 **Spieltest vom 24.12.2026, Punkt 4, einzeln abgehakt:**
 
-- [x] **Verschiedene Platten, Risse:** Platten mit Muster und drei Tönen je Ort, Haarriss und Abplatzer im Muster.
+- [x] **Verschiedene Platten, Risse:** Platten in drei Spielarten (Riss an verschiedenen Stellen, ohne Riss) und drei Tönen je Ort, beides fest je Feld.
 - [x] **Sandverwehungen in den Ecken:** in jeder Ecke drei flache Lagen Sand (zusammen 0,05 hoch).
 - [x] **Muster-Bänder:** der Fries mit Bildzeichen an allen Wänden zum Gang, unter den Laternen.
-- [x] **Kleine Dinge:** Krug, Korb, Scherben, Häufchen Sand an etwa 8 % der Felder an geraden Wänden, nie an Ankunft, Tür, Treppen oder Bett.
-- [x] **Eine eigene Note je Etage und Kammer:** Farbe des Frieses und Töne der Platten: Halle ocker, im Irrgarten Mitte sandfarben, blauer, grüner (der höhere) und rosiger Flügel (Plan P4), Grabkammer tiefblau.
+- [x] **Kleine Dinge:** Krug, Korb, Scherben, Häufchen Sand an etwa 8 % der Felder an geraden Wänden, nie an Ankunft, Tür, Treppen oder Bett; ganz an der Wand, neben der Figur (`CLUTTER_AT`: 0,33 bis 0,47 vor der Mitte des Felds, die Figur ist mit den Armen 0,305 breit nach jeder Seite), sodass sie beim Vorbeigehen nicht durch Krüge läuft.
+- [x] **Eine eigene Note je Etage und Kammer:** Farbe des Frieses und Töne der Platten: Halle ocker, im Irrgarten Mitte sandfarben, blauer, grüner (der höhere) und rosiger Flügel (Plan P4), Grabkammer tiefblau, leicht violett. Die Farben sind unter dem warmen Licht drinnen gewählt (`#ffdcae` nimmt viel Blau weg: Im ersten Wurf wurden die grau-blauen Bänder oliv wie der grüne Flügel); der Test rechnet das Licht ein und verlangt Abstand zwischen allen sechs.
 - [x] **Bodenmosaike in Kammern:** mitten in jedem Raum (alle acht Nachbarn Boden) ein Rautengitter aus Platten in der Farbe des Orts; in Gängen nicht.
 - [ ] **Hieroglyphen als Wegweiser vor jeder Kammer** („zeigen, was darin wartet“): gesetzt mit P8/P9, wenn die Funde und Wesen da sind; P7 baut das Muster.
 
@@ -283,9 +285,19 @@ Drei neue feine Muster über den vorhandenen Weg (Skins, eine Engine, kein eigen
 
 - **Fries statt Streifen:** Das Band ist mit Muster 0,5 hoch (genau eine Kachel, zwei Reihen Zeichen) und hängt 0,5 über dem Boden, unter den Laternen (sonst verdeckten sie Zeichen) und tief genug, dass die Kamera über der Schulter es sieht.
 - **„Feine Wände drinnen: aus“** (Rückfall „einfache Wände“, P1) nimmt nur die Muster weg, jetzt auch die der Platten; das Band ist dann der Streifen mit Punkten aus P6. Farben, Töne und Noten bleiben, damit Jonas die Orte auch so wiedererkennt.
-- **Der Boden hat jetzt ein Muster** (P6 ließ es weg, weil es kostet). Die Platten sind das, was der Spieltest am deutlichsten verlangt; fällt die Messung auf dem Tablet (P11) niedrig aus, schaltet „Feine Wände drinnen: aus“ auch sie ab.
+- **Der Boden hat jetzt ein Muster** (P6 ließ es weg, weil es kostet). Die Platten sind das, was der Spieltest am deutlichsten verlangt („verschiedene Platten, Risse“); Töne und Mosaik allein zeigen keine Risse. **Preis:** Mit feinen Wänden (der Standard nach P1) wird die Ansicht um etwa ein Drittel langsamer (Tabelle unten). Fällt die Messung auf dem Tablet (P11) niedrig aus, schaltet „Feine Wände drinnen: aus“ auch die Platten ab, nimmt dann aber auch Sandstein und Fries mit. Ein eigener Schalter „Muster am Boden“ oder Platten mit Muster nur nah an der Kamera wären der Ausweg dazwischen; nicht gebaut, weil P1 genau einen Rückfall vorsieht und erst das Tablet zeigt, ob er nötig ist.
 - **Der Test-Gang** trägt jetzt Sandstein und Platten, damit seine Messung zeigt, was drinnen gezeichnet wird.
 - **Kleine Dinge sind nur Bild:** Sie stehen dicht an der Wand und versperren keinen Weg; die Regeln kennen sie nicht.
+
+**Bildrate mit P7, gemessen im Container** (im Review am 24.12.2026, gleiche Messung wie in P6, Software-WebGL, die Zahlen schwanken mit der Last):
+
+| Etage | P6 feine Wände, Boden ohne Muster: Bilder je s | P7 feine Wände, Platten mit Muster: Bilder je s |
+| --- | ---: | ---: |
+| Eingangshalle | 29,6 | 19,3 |
+| Irrgarten | 18,3 | 14,2 |
+| Grabkammer | 15,5 | 12,6 |
+
+Die Standard-Ansicht (feine Wände) ist damit um etwa ein Drittel langsamer. Mit „Feine Wände drinnen: aus“ fällt das Muster der Platten weg wie in P6. Die echten Zahlen kommen vom Tablet mit P11; dort entscheidet sich, ob der Boden ein eigenes Muster behält.
 
 ## Messung: Seed-Verschiebung
 
@@ -319,7 +331,7 @@ Gemessen wurden die Lagen der Tore samt Land, die Betten aller Welten, die Wohno
 
 ## Nächste Schritte
 
-- **P8:** die Ansicht von oben für drinnen mit dem Dunkel der Höhle (2D, reduzierte Bewegung, „Kamera bewegen: aus“).
+- **P8:** die Ansicht von oben für drinnen mit dem Dunkel der Höhle (2D, reduzierte Bewegung, „Kamera bewegen: aus“), dazu die Muster und Noten aus P7 in 2D: Sandstein, Platten in ihren Spielarten und Tönen, Fries mit Bildzeichen aufrecht, Mosaik, Sand in den Ecken, kleine Dinge.
 - **P10:** Glitzi drinnen (größer, leuchtend, mit Flügelschlag vor der Figur), Bettkammer und Aufwachen.
 
 ## Die Tür draußen (#217 Aufgabe 11, 24.12.2026)

@@ -90,23 +90,39 @@ export function sandstein(p: SkinPen, R: () => number) {
   for (let i = 0; i < 4; i++) p.ellipse(R() * 64, 4 + Math.floor(R() * 4) * 16 + 1.5, 1.4, 0.8, 0, DARK, 0.12);
 }
 
+/** Spielarten der Bodenplatte (Review P7: nicht auf jeder Platte derselbe Riss an derselben Stelle) */
+export const PLATTE_ARTEN = 3;
+
 /**
  * Bodenplatte (#234 P7): eine große Platte je Feld, die Fuge genau auf dem Rand der Kachel (so liegen Platten Feld an
- * Feld), innen leicht ausgetreten (Mitte heller), ein feiner Haarriss mit Abzweig, eine abgeschlagene Ecke und Körnung
+ * Feld), innen leicht ausgetreten (Mitte heller) und Körnung. Drei Spielarten (`art`), je Feld fest gewählt
+ * (mitwachsen-inside-look.ts): 0 ein Haarriss mit Abzweig oben rechts und eine abgeschlagene Ecke unten links, 1 ein
+ * kürzerer Riss unten und die Ecke oben rechts, 2 ganz ohne Riss, nur zwei kleine Abplatzer. Fuge und Lippe liegen in
+ * allen gleich (links und oben), damit die Platten Feld an Feld weiterlaufen; darum Spielarten statt gedrehter Kacheln
  */
-export function platte(p: SkinPen, R: () => number) {
+export function platte(p: SkinPen, R: () => number, art = 0) {
+  const mx = art === 1 ? 34 : 30,
+    my = art === 1 ? 29 : 33;
   p.fill(0, 0, 64, 64, (x, y) => {
-    const t = Math.min(1, Math.hypot(x - 30, y - 33) / 30);
+    const t = Math.min(1, Math.hypot(x - mx, y - my) / 30);
     return [LIGHT, 0.07 * (1 - t * t)];
   });
   p.rect(-0.8, 0, 1.6, 64, DARK, 0.3);
   p.rect(0, -0.8, 64, 1.6, DARK, 0.3);
   p.rect(1.2, 1.2, 61.6, 0.8, LIGHT, 0.1);
   p.rect(1.2, 1.2, 0.8, 61.6, LIGHT, 0.1);
-  const crack = bezier([44, 6], [40, 16], [47, 22], [41, 33], 10);
-  p.line(crack, 0.7, DARK, 0.2);
-  p.line(bezier([43, 20], [48, 23], [51, 22], [55, 25], 6), 0.6, DARK, 0.14);
-  p.ellipse(3, 60, 3.2, 2, 0.6, DARK, 0.12);
+  if (art === 0) {
+    p.line(bezier([44, 6], [40, 16], [47, 22], [41, 33], 10), 0.7, DARK, 0.2);
+    p.line(bezier([43, 20], [48, 23], [51, 22], [55, 25], 6), 0.6, DARK, 0.14);
+    p.ellipse(3, 60, 3.2, 2, 0.6, DARK, 0.12);
+  } else if (art === 1) {
+    p.line(bezier([8, 58], [15, 52], [19, 56], [28, 48], 10), 0.7, DARK, 0.2);
+    p.line(bezier([18, 54], [19, 49], [17, 45], [20, 41], 6), 0.6, DARK, 0.14);
+    p.ellipse(61, 4, 2.8, 1.8, -0.5, DARK, 0.12);
+  } else {
+    p.ellipse(60, 59, 2.2, 1.5, 0.4, DARK, 0.11);
+    p.ellipse(22, 14, 1.6, 1.1, 0.2, DARK, 0.08);
+  }
   grains(p, R, 70, 0.11, 0.09);
 }
 

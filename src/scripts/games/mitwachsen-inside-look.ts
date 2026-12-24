@@ -48,8 +48,16 @@ export type InsideLook = {
     readonly lamp: string;
     readonly bracket: string;
   };
-  /** Muster der Wände, des Bodens und (seit P7) des Bands als Fries; ohne `band` bleibt es der Streifen mit Punkten */
-  readonly skins: { readonly wall: Skin; readonly floor: Skin; readonly band?: Skin };
+  /**
+   * Muster der Wände, des Bodens und (seit P7) des Bands als Fries; ohne `band` bleibt es der Streifen mit Punkten.
+   * `floorMore`: weitere Spielarten des Bodens (Riss an anderer Stelle, ohne Riss), je Feld fest gewählt (`floorSkinAt`)
+   */
+  readonly skins: {
+    readonly wall: Skin;
+    readonly floor: Skin;
+    readonly floorMore?: readonly Skin[];
+    readonly band?: Skin;
+  };
   readonly bottom: number;
   /** Töne der Bodenplatten (Oberseite), je Feld fest gewählt (P7: nicht alle Platten gleich); ohne nur `floorTop` */
   readonly floorTones?: readonly string[];
@@ -130,6 +138,15 @@ function toneAt(look: InsideLook, note: InsideNote | undefined, x: number, y: nu
   return tones[Math.floor(cellHash(x, y) * tones.length)] ?? look.colors.floorTop;
 }
 
+/**
+ * Muster des Bodens auf (x, y): `skins.floor` oder eine der Spielarten `skins.floorMore`, fest je Feld (Review P7: nicht
+ * auf jeder Platte derselbe Riss an derselben Stelle, wie gestempelt)
+ */
+export function floorSkinAt(look: InsideLook, x: number, y: number): Skin {
+  const all = [look.skins.floor, ...(look.skins.floorMore ?? [])];
+  return all[Math.floor(cellHash(x, y, 11) * all.length)] ?? look.skins.floor;
+}
+
 const fineOf = (fine: boolean, skin: Skin): Fine | undefined => (fine ? { skin } : undefined);
 
 /** Rampe als glattes, geneigtes Band (`Ribbon`) von ihrem tiefen Rand (0) zum hohen (1), ab Höhe `z` */
@@ -148,14 +165,14 @@ function rampPart(x: number, y: number, z: number, up: Dir, color: string, fine:
 /**
  * Boden: ein Block je Boden-Feld von der Unterkante bis zu seiner Höhe, die Rampe als Schräge. Ohne die helle Oberkante
  * der feinen Dinge (`plain`), sonst läge ein helles Gitter über dem ganzen Boden. Seit P7 hat jede Platte einen der Töne
- * ihres Orts (`note`, `floorTones`), fest je Feld
+ * ihres Orts (`note`, `floorTones`) und eine der Spielarten des Musters (`floorSkinAt`), beides fest je Feld
  */
 export function floorParts(grid: LookGrid, look: InsideLook, fine: boolean, note?: NoteAt): Part[] {
   const out: Part[] = [];
-  const f: Fine | undefined = fine ? { skin: look.skins.floor, plain: true } : undefined;
   const { floor } = look.colors;
   for (const [x, y] of grid.floors) {
     const c = grid.cell(x, y);
+    const f: Fine | undefined = fine ? { skin: floorSkinAt(look, x, y), plain: true } : undefined;
     const top = toneAt(look, note?.(x, y), x, y, !c.ramp && inRoom(grid, x, y));
     if (c.ramp) {
       const low = c.h - 0.5;

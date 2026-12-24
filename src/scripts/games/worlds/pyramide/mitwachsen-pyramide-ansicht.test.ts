@@ -3,6 +3,7 @@
 // Browser-Test („Spiel: Ansicht drinnen über der Schulter …“), die Kamera mitwachsen-inside-ansicht.test.ts. Seit P7:
 // die neuen Muster, die Note je Ort (Halle, Flügel des Irrgartens, Grabkammer) und die kleinen Dinge an der Wand.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { LOOK, figureParts } from '../../../../data/games/mitwachsen';
 import { tryInside, tryLive } from '../../../../data/games/mitwachsen-live';
 import {
   STEP,
@@ -20,6 +21,7 @@ import { PYRAMIDE_PACK, SAND_PACK } from '../../test-worlds';
 import { pack } from './index';
 import {
   CLUTTER,
+  CLUTTER_AT,
   CLUTTER_RULE,
   PYRAMIDE_COLORS,
   PYRAMIDE_LOOK,
@@ -37,6 +39,18 @@ import { view3d } from './view-3d';
 const red = (c: string) => {
   const n = parseInt(c.slice(1), 16);
   return n >> 16 > 180 && ((n >> 8) & 255) < 90;
+};
+
+/** Farbe unter dem Licht drinnen (Himmelslicht und Laternen, `light.sky`) in CIELAB (D65): L, a, b */
+const litLab = (c: string, light: string) => {
+  const ch = (h: string, i: number) => parseInt(h.slice(1 + 2 * i, 3 + 2 * i), 16) / 255;
+  const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const [r, g, b] = [0, 1, 2].map((i) => lin(ch(c, i) * ch(light, i))) as [number, number, number];
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const X = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047),
+    Y = f(0.2126 * r + 0.7152 * g + 0.0722 * b),
+    Z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+  return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)] as const;
 };
 
 describe('Pyramide: Ansicht drinnen (P6)', () => {
@@ -106,10 +120,16 @@ describe('Pyramide: Muster und Note je Ort (P7)', () => {
   });
 
   it('Wände aus Sandstein, Böden aus Platten, das Band als Fries mit Bildzeichen; einfache Wände ohne jedes Muster', () => {
-    expect(PYRAMIDE_LOOK.skins).toEqual({ wall: 'sandstein', floor: 'platte', band: 'band' });
+    expect(PYRAMIDE_LOOK.skins).toEqual({
+      wall: 'sandstein',
+      floor: 'platte',
+      floorMore: ['platte2', 'platte3'],
+      band: 'band',
+    });
     const note = PYRAMIDE_LOOK.notes!(world, grid);
     expect(wallParts(grid, PYRAMIDE_LOOK, true).every((p) => p[9]?.skin === 'sandstein')).toBe(true);
-    expect(floorParts(grid, PYRAMIDE_LOOK, true, note).every((p) => p[9]?.skin === 'platte')).toBe(true);
+    const floors = floorParts(grid, PYRAMIDE_LOOK, true, note).map((p) => p[9]?.skin);
+    expect(new Set(floors)).toEqual(new Set(['platte', 'platte2', 'platte3']));
     expect(bandParts(grid, PYRAMIDE_LOOK, true, note).every((p) => p[9]?.skin === 'band')).toBe(true);
     for (const parts of [
       wallParts(grid, PYRAMIDE_LOOK, false),
@@ -166,6 +186,45 @@ describe('Pyramide: Muster und Note je Ort (P7)', () => {
     }
     // Halle, Grabkammer und die beiden Flügel haben Räume mit Mosaik (der rosige Raum ist nur 3 Reihen tief, mit Säulen)
     for (const o of ['halle', 'grabkammer', 'blau', 'gruen']) expect(mosaic.get(o) ?? 0, o).toBeGreaterThan(3);
+  });
+
+  it('Noten unter dem Licht drinnen (Review P7): jedes Band deutlich anders, blau bleibt blau, grün bleibt grün', () => {
+    const lab = Object.fromEntries(
+      Object.entries(PYRAMIDE_NOTES).map(([o, n]) => [o, litLab(n.band, PYRAMIDE_LOOK.light.sky)]),
+    );
+    const names = Object.keys(lab);
+    // je zwei Orte mindestens 15 auseinander (ΔE in CIELAB, nach dem warmen Licht; 2,3 ist gerade sichtbar)
+    for (const [i, a] of names.entries())
+      for (const b of names.slice(i + 1)) {
+        const [p, q] = [lab[a]!, lab[b]!];
+        expect(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), `${a} ${b}`).toBeGreaterThan(15);
+      }
+    // der blaue Flügel und die Grabkammer bleiben blau (b < 0), der grüne Flügel grün (a < 0), die Halle warm
+    expect(lab.blau![2]).toBeLessThan(-4);
+    expect(lab.grabkammer![2]).toBeLessThan(-15);
+    expect(lab.gruen![1]).toBeLessThan(-10);
+    expect(lab.halle![2]).toBeGreaterThan(30);
+    // Grabkammer und grüner Flügel (im Review oliv und kaum zu unterscheiden): weit auseinander
+    const [g, k] = [lab.gruen!, lab.grabkammer!];
+    expect(Math.hypot(g[0] - k[0], g[1] - k[1], g[2] - k[2])).toBeGreaterThan(40);
+  });
+
+  it('kleine Dinge stehen neben der Figur, nie in ihr (Review P7): Abstand zur Mitte des Felds größer als die Figur', () => {
+    // die Figur steht in der Mitte ihres Felds und dreht sich: halb so breit wie ihr breitester Teil, in jede Richtung
+    const half = Math.max(...figureParts(LOOK).flatMap((p) => [-p[0], p[0] + p[3], -p[1], p[1] + p[4]]));
+    expect(half).toBeGreaterThan(0.25);
+    for (const kind of CLUTTER)
+      for (const to of CLOCK)
+        for (const p of clutterParts(10, 20, 1, to, kind)) {
+          const [dx, dy] = STEP[to];
+          // nächster und fernster Punkt des Teils in Richtung Wand, von der Mitte des Felds aus
+          const near = dx ? (dx > 0 ? p[0] - 10.5 : 10.5 - (p[0] + p[3])) : dy > 0 ? p[1] - 20.5 : 20.5 - (p[1] + p[4]);
+          const far = dx ? (dx > 0 ? p[0] + p[3] - 10.5 : 10.5 - p[0]) : dy > 0 ? p[1] + p[4] - 20.5 : 20.5 - p[1];
+          expect(near, `${kind} ${to}`).toBeGreaterThanOrEqual(half + 0.02);
+          // vor dem Fries (0,03 tief an der Wand)
+          expect(far, `${kind} ${to}`).toBeLessThanOrEqual(0.47 + 1e-9);
+        }
+    expect(CLUTTER_AT.off - CLUTTER_AT.depth).toBeGreaterThanOrEqual(half + 0.02);
   });
 
   it('kleine Dinge: nur an geraden Wänden, nie an Ankunft, Tür, Treppen, Bett oder Rampe, mit Abstand, alle vier Arten', () => {

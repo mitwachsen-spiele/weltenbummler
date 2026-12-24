@@ -4,7 +4,7 @@
 // aus Platten mit leisen Tönen je Feld, ein Fries mit eigenen Bildzeichen (Sonne, Katzenauge, Vogel, Wellen, Skarabäus,
 // Katze; keine echten Hieroglyphen), Mosaike in den Räumen, Sand in den Ecken, ab und zu ein Krug, ein Korb, Scherben
 // oder ein Häufchen Sand an der Wand, und eine Note je Ort (`pyramideNotes`): die Halle ocker, im Irrgarten der blaue,
-// der grüne und der rosige Flügel (Plan P4), die Grabkammer tiefblau. Mit „Feine Wände drinnen: aus“ bleiben die Farben,
+// der grüne und der rosige Flügel (Plan P4), die Grabkammer tiefblau, leicht violett. Mit „Feine Wände drinnen: aus“ bleiben die Farben,
 // nur die Muster fallen weg. Dunkel ist es warm-bräunlich, nie schwarz; das Dunkel der Ansicht von oben kommt mit P8.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Pyramiden-Ansicht (#234 P6)“ und „Feine Muster drinnen (#234 P7)“)
 
@@ -47,15 +47,17 @@ export const PYRAMIDE_COLORS = {
 /**
  * Note je Ort (P7, „jede Etage und jede Kammer bekommt eine eigene Note“): Farbe des Frieses, Töne der Platten und das
  * Mosaik (Rautengitter) mitten in den Räumen. Gedämpft und warm, kein Rot, kein Gold (Gold nur für Aktionen); die
- * Flügel des Irrgartens in den Farben aus Plan P4
+ * Flügel des Irrgartens in den Farben aus Plan P4. Die Bänder sind unter dem warmen Licht drinnen gewählt (Review P7:
+ * Himmelslicht und Laternen `#ffdcae` nehmen viel Blau weg, ein graues Blau wurde oliv wie der grüne Flügel): darum
+ * kräftigere Blautöne, die Grabkammer leicht violett; der Test rechnet das Licht mit ein und verlangt Abstand
  */
 export const PYRAMIDE_NOTES = {
   halle: { band: '#b97f45', floor: ['#b99263', '#b48c5d', '#bf996b'], mosaic: '#cba878' },
-  mitte: { band: '#a98654', floor: ['#b38e60', '#ad885a', '#b99568'], mosaic: '#c3a070' },
-  blau: { band: '#7891a8', floor: ['#ad9170', '#a78a69', '#b39878'], mosaic: '#9c9a90' },
-  gruen: { band: '#879a68', floor: ['#b0946a', '#aa8d63', '#b69b71'], mosaic: '#a3a07a' },
-  rosig: { band: '#c0958a', floor: ['#b8916a', '#b28a64', '#be9872'], mosaic: '#c49d8c' },
-  grabkammer: { band: '#6e8199', floor: ['#a6835a', '#a07d55', '#ac8961'], mosaic: '#958c84' },
+  mitte: { band: '#bba070', floor: ['#b38e60', '#ad885a', '#b99568'], mosaic: '#c3a070' },
+  blau: { band: '#5c9ac8', floor: ['#ad9170', '#a78a69', '#b39878'], mosaic: '#9c9a90' },
+  gruen: { band: '#6ea060', floor: ['#b0946a', '#aa8d63', '#b69b71'], mosaic: '#a3a07a' },
+  rosig: { band: '#c88aa8', floor: ['#b8916a', '#b28a64', '#be9872'], mosaic: '#c49d8c' },
+  grabkammer: { band: '#5f6fc8', floor: ['#a6835a', '#a07d55', '#ac8961'], mosaic: '#958c84' },
 } as const satisfies Record<string, InsideNote>;
 export type PyramideOrt = keyof typeof PYRAMIDE_NOTES;
 
@@ -188,42 +190,52 @@ export function clutterSpots(world: World, grid: LookGrid): { x: number; y: numb
   return out;
 }
 
+/**
+ * Wo ein kleines Ding im Feld steht (Review P7): Mitte `off` vor der Mitte des Felds, Richtung Wand, höchstens `depth` tief
+ * nach jeder Seite (quer zur Wand) und `along` breit (längs). So bleibt es zwischen 0,33 und 0,47 vor der Mitte: außerhalb
+ * der Figur (die Figur steht in der Mitte, halb so breit wie ihr breitester Teil: 0,305 mit den Armen) und vor dem Fries
+ * (0,97 … 1 im Feld). Sonst liefe Jonas' Figur durch Krüge und Körbe hindurch
+ */
+export const CLUTTER_AT = { off: 0.4, depth: 0.07, along: 0.2 } as const;
+
 /** Teile eines kleinen Dings an der Wand `to` des Felds (x, y) auf Höhe h: dicht an der Wand, in der Mitte des Felds */
 export function clutterParts(x: number, y: number, h: number, to: Dir, kind: Clutter): Part[] {
   const c = PYRAMIDE_COLORS;
-  // Mitte des Dings: 0,22 vor der Wand
   const [dx, dy] = STEP[to];
-  const mx = x + 0.5 + dx * 0.28,
-    my = y + 0.5 + dy * 0.28;
-  const sq = (r: number, z: number, hh: number, col: string, top?: string): Part => [
-    mx - r,
-    my - r,
-    z,
-    2 * r,
-    2 * r,
-    hh,
-    col,
-    top ?? null,
-  ];
+  const mx = x + 0.5 + dx * CLUTTER_AT.off,
+    my = y + 0.5 + dy * CLUTTER_AT.off;
+  /** Quader um die Mitte des Dings: `q` quer zur Wand, `l` längs, je halb; `s` längs verschoben */
+  const box = (q: number, l: number, z: number, hh: number, col: string, top?: string, s = 0): Part => {
+    const hx = dx ? q : l,
+      hy = dx ? l : q;
+    const cx = mx + (dx ? 0 : s),
+      cy = my + (dx ? s : 0);
+    return [cx - hx, cy - hy, z, 2 * hx, 2 * hy, hh, col, top ?? null];
+  };
+  const d = CLUTTER_AT.depth;
   switch (kind) {
-    case 'krug': // bauchiger Tonkrug mit Hals und Rand
+    case 'krug': // schlanker Tonkrug mit Bauch, Hals und Rand
       return [
-        sq(0.1, h, 0.06, c.clay),
-        sq(0.14, h + 0.06, 0.16, c.clay),
-        sq(0.1, h + 0.22, 0.06, c.clay),
-        sq(0.07, h + 0.28, 0.08, c.clay),
-        sq(0.09, h + 0.36, 0.03, c.clayDark),
+        box(d * 0.75, d * 0.75, h, 0.05, c.clay),
+        box(d, d, h + 0.05, 0.14, c.clay),
+        box(d * 0.75, d * 0.75, h + 0.19, 0.05, c.clay),
+        box(d * 0.5, d * 0.5, h + 0.24, 0.07, c.clay),
+        box(d * 0.65, d * 0.65, h + 0.31, 0.03, c.clayDark),
       ];
-    case 'korb': // flacher, geflochtener Korb mit dunklem Rand
-      return [sq(0.17, h, 0.12, c.basket), sq(0.18, h + 0.12, 0.03, c.weave, c.weave)];
-    case 'scherben': // drei flache Scherben auf dem Boden
+    case 'korb': // flacher, geflochtener Korb längs der Wand mit dunklem Rand
+      return [box(d * 0.9, 0.15, h, 0.1, c.basket), box(d, 0.16, h + 0.1, 0.03, c.weave, c.weave)];
+    case 'scherben': // drei flache Scherben längs der Wand
       return [
-        [mx - 0.16, my - 0.05, h, 0.12, 0.09, 0.02, c.clay],
-        [mx + 0.02, my - 0.12, h, 0.1, 0.08, 0.02, c.clayDark],
-        [mx - 0.02, my + 0.06, h, 0.11, 0.07, 0.02, c.clay],
+        box(d * 0.6, 0.06, h, 0.02, c.clay, undefined, -0.12),
+        box(d * 0.5, 0.05, h, 0.02, c.clayDark, undefined, 0.02),
+        box(d * 0.7, 0.05, h, 0.02, c.clay, undefined, 0.13),
       ];
-    case 'haeufchen': // ein Häufchen Sand
-      return [sq(0.18, h, 0.04, c.drift), sq(0.12, h + 0.04, 0.04, c.drift), sq(0.06, h + 0.08, 0.03, c.drift)];
+    case 'haeufchen': // ein Häufchen Sand, an die Wand geweht
+      return [
+        box(d, CLUTTER_AT.along, h, 0.04, c.drift),
+        box(d * 0.7, 0.13, h + 0.04, 0.04, c.drift),
+        box(d * 0.4, 0.06, h + 0.08, 0.03, c.drift),
+      ];
   }
 }
 
@@ -235,7 +247,7 @@ export const pyramideClutter = (world: World, grid: LookGrid): Part[] =>
 export const PYRAMIDE_LOOK: InsideLook3D = {
   realm: 'pyramide',
   colors: PYRAMIDE_COLORS,
-  skins: { wall: 'sandstein', floor: 'platte', band: 'band' },
+  skins: { wall: 'sandstein', floor: 'platte', floorMore: ['platte2', 'platte3'], band: 'band' },
   floorTones: PYRAMIDE_NOTES.halle.floor,
   drift: PYRAMIDE_COLORS.drift,
   bottom: 0.6,

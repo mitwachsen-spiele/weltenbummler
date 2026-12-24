@@ -5,7 +5,8 @@
 // Rein und deterministisch (fester Seed je Muster): 2D und 3D bekommen dieselben Pixel.
 // Seit #234 P7 drei Muster für drinnen (Pyramide, später auch der Unterwasser-Teil #235 möglich): Sandsteinziegel für
 // Wände, Bodenplatten und ein gemaltes Band mit eigenen Bildzeichen (Sonne, Katzenauge, Vogel, Wellen, Skarabäus,
-// Katze; keine echten Hieroglyphen). Sie stehen am Ende der Liste, damit jedes ältere Muster seine Stelle im Atlas behält.
+// Katze; keine echten Hieroglyphen). Sie stehen am Ende der Liste, damit jedes ältere Muster seine Stelle im Atlas behält;
+// dahinter zwei weitere Spielarten der Platte (Riss an anderer Stelle, ohne Riss), damit nicht jede Platte gleich aussieht.
 
 import { GrayRaster, bezier } from './raster';
 import { band, platte, sandstein } from './skins-inside';
@@ -28,6 +29,8 @@ export const SKINS = [
   'sandstein',
   'platte',
   'band',
+  'platte2',
+  'platte3',
 ] as const;
 export type Skin = (typeof SKINS)[number];
 
@@ -54,6 +57,9 @@ export const SKIN_PERIOD: Readonly<Record<Skin, number>> = {
   sandstein: 1,
   platte: 1,
   band: 0.5,
+  // zwei weitere Spielarten der Platte (Review P7: nicht überall derselbe Riss), je Feld gewählt
+  platte2: 1,
+  platte3: 1,
 };
 
 /**
@@ -80,6 +86,8 @@ const SEED: Readonly<Record<Skin, number>> = {
   sandstein: 113,
   platte: 127,
   band: 131,
+  platte2: 137,
+  platte3: 139,
 };
 
 const DARK = 0;
@@ -315,6 +323,8 @@ const DRAW: Readonly<Record<Skin, (p: Pen, R: () => number) => void>> = {
   sandstein,
   platte,
   band: (p) => band(p),
+  platte2: (p, R) => platte(p, R, 1),
+  platte3: (p, R) => platte(p, R, 2),
 };
 
 /** Zufallsfolge (mulberry32) als Funktion */
