@@ -36,11 +36,14 @@ export const GANG_COLORS = {
   dark: '#1c140e',
 } as const;
 
-/** Muster der feinen Flächen: Wände und Decke als große Steinblöcke, der Boden ruhig gewebt wie festgetretener Sand */
+/**
+ * Muster der feinen Flächen: seit #234 P7 die Muster der Pyramide, Wände und Decke aus Sandsteinziegeln, der Boden aus
+ * Platten (vorher große Steinblöcke und Gewebe); so misst der Test-Gang, was drinnen wirklich gezeichnet wird
+ */
 export const GANG_SKINS: { wall: Skin; floor: Skin; ceiling: Skin } = {
-  wall: 'eisblock',
-  floor: 'stoff',
-  ceiling: 'eisblock',
+  wall: 'sandstein',
+  floor: 'platte',
+  ceiling: 'sandstein',
 };
 
 /** Oberkante der Decke (über ihr nichts mehr); Höhe der Wände über ihrem Boden */

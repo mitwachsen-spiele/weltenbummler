@@ -237,10 +237,10 @@ export const RULES: Rule[] = [
       // Aussehen, die er mit dem Test-Gang in einer gemeinsamen Datei teilt); kommt erst nach der 3D-Ansicht und dem Paket
       { chunks: /\/welt-pyramide-3d\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d|welt-pyramide)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 26,6 KB (27 271 Bytes, 24.12.2026, #234 P6 nach dem Review: Wände zwischen Kamera und Figur ausblenden,
-    // flachere Kamera), über der Grenze 24,1 KB, darum gemessen + 10 % (Plan: mit allen Etagen, Wesen und Ansicht
-    // zusammen 60 bis 100 KB)
-    budget: 29.3 * 1024,
+    // Gemessen 31,0 KB (31 791 Bytes, 24.12.2026, #234 P7: Note je Ort, Mosaik, Sand in den Ecken, kleine Dinge an der
+    // Wand), über der Grenze 29,3 KB, darum gemessen + 10 % (Plan: mit allen Etagen, Wesen und Ansicht zusammen 60 bis
+    // 100 KB)
+    budget: 34.2 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

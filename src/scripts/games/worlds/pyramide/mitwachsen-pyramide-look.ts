@@ -1,12 +1,23 @@
 // Pyramide von innen – Aussehen der eigenen Ansicht (#234 P6): Farben, Muster, Licht und Dinge für die neutrale Szene
-// drinnen (mitwachsen-inside-3d.ts, `InsideLook3D` aus mitwachsen-inside-look.ts). Sandstein in warmen Tönen, kein Rot, Gold nur für Aktionen (der
-// Raus-Knopf). Die Wände tragen bis P7 das vorhandene Muster großer Steinblöcke, der Boden das ruhige Gewebe wie
-// festgetretener Sand (wie im Test-Gang); Sandstein, Platte und Band mit Hieroglyphen kommen mit P7. Dunkel ist es
-// warm-bräunlich, nie schwarz; das Dunkel der Ansicht von oben kommt mit P8.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Pyramiden-Ansicht (#234 P6)“)
+// drinnen (mitwachsen-inside-3d.ts, `InsideLook3D` aus mitwachsen-inside-look.ts). Sandstein in warmen Tönen, kein Rot,
+// Gold nur für Aktionen (der Raus-Knopf). Seit P7 (Spieltest vom 24.12.2026, Punkt 4): Wände aus Sandsteinziegeln, Böden
+// aus Platten mit leisen Tönen je Feld, ein Fries mit eigenen Bildzeichen (Sonne, Katzenauge, Vogel, Wellen, Skarabäus,
+// Katze; keine echten Hieroglyphen), Mosaike in den Räumen, Sand in den Ecken, ab und zu ein Krug, ein Korb, Scherben
+// oder ein Häufchen Sand an der Wand, und eine Note je Ort (`pyramideNotes`): die Halle ocker, im Irrgarten der blaue,
+// der grüne und der rosige Flügel (Plan P4), die Grabkammer tiefblau, leicht violett. Mit „Feine Wände drinnen: aus“ bleiben die Farben,
+// nur die Muster fallen weg. Dunkel ist es warm-bräunlich, nie schwarz; das Dunkel der Ansicht von oben kommt mit P8.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Pyramiden-Ansicht (#234 P6)“ und „Feine Muster drinnen (#234 P7)“)
 
-import type { Part } from '../../../../lib/games/front';
-import type { InsideLook3D, LookGrid } from '../../mitwachsen-inside-look';
+import type { Dir, Part } from '../../../../lib/games/front';
+import { CLOCK } from '../../mitwachsen-inside-turn';
+import {
+  STEP,
+  cellHash,
+  type InsideLook3D,
+  type InsideNote,
+  type LookGrid,
+  type NoteAt,
+} from '../../mitwachsen-inside-look';
 import type { World } from '../../mitwachsen-world';
 
 /** Farben drinnen: Sandstein, Boden, gemaltes Band, Laterne, Treppe, das warme Dunkel, Bett und Sarkophag */
@@ -26,7 +37,29 @@ export const PYRAMIDE_COLORS = {
   blanket: '#7fa6c9',
   stone: '#a8916c',
   stoneTop: '#bfa882',
+  drift: '#c29c68',
+  clay: '#b5794a',
+  clayDark: '#8e5c37',
+  basket: '#a07c48',
+  weave: '#7a5a32',
 } as const;
+
+/**
+ * Note je Ort (P7, „jede Etage und jede Kammer bekommt eine eigene Note“): Farbe des Frieses, Töne der Platten und das
+ * Mosaik (Rautengitter) mitten in den Räumen. Gedämpft und warm, kein Rot, kein Gold (Gold nur für Aktionen); die
+ * Flügel des Irrgartens in den Farben aus Plan P4. Die Bänder sind unter dem warmen Licht drinnen gewählt (Review P7:
+ * Himmelslicht und Laternen `#ffdcae` nehmen viel Blau weg, ein graues Blau wurde oliv wie der grüne Flügel): darum
+ * kräftigere Blautöne, die Grabkammer leicht violett; der Test rechnet das Licht mit ein und verlangt Abstand
+ */
+export const PYRAMIDE_NOTES = {
+  halle: { band: '#b97f45', floor: ['#b99263', '#b48c5d', '#bf996b'], mosaic: '#cba878' },
+  mitte: { band: '#bba070', floor: ['#b38e60', '#ad885a', '#b99568'], mosaic: '#c3a070' },
+  blau: { band: '#5c9ac8', floor: ['#ad9170', '#a78a69', '#b39878'], mosaic: '#9c9a90' },
+  gruen: { band: '#6ea060', floor: ['#b0946a', '#aa8d63', '#b69b71'], mosaic: '#a3a07a' },
+  rosig: { band: '#c88aa8', floor: ['#b8916a', '#b28a64', '#be9872'], mosaic: '#c49d8c' },
+  grabkammer: { band: '#5f6fc8', floor: ['#a6835a', '#a07d55', '#ac8961'], mosaic: '#958c84' },
+} as const satisfies Record<string, InsideNote>;
+export type PyramideOrt = keyof typeof PYRAMIDE_NOTES;
 
 /** Holzbett der Bettkammer (das Himmelbett kommt mit P10): Rahmen, Laken, Decke, Kissen */
 export function bedParts(x: number, y: number, h: number): Part[] {
@@ -51,16 +84,178 @@ export function pyramideThings(world: World, grid: LookGrid): Part[] {
   return out;
 }
 
+/** Die Etagen als Felder, die zu Fuß zusammenhängen (zwischen ihnen führen nur Treppen) */
+function partsOf(grid: LookGrid): Map<string, number> {
+  const part = new Map<string, number>();
+  let n = 0;
+  for (const [x, y] of grid.floors) {
+    if (part.has(`${x},${y}`)) continue;
+    const queue: [number, number][] = [[x, y]];
+    part.set(`${x},${y}`, n);
+    for (let i = 0; i < queue.length; i++) {
+      const [qx, qy] = queue[i]!;
+      for (const d of CLOCK) {
+        const [nx, ny] = [qx + STEP[d][0], qy + STEP[d][1]];
+        const k = `${nx},${ny}`;
+        if (part.has(k) || grid.cell(nx, ny).wall) continue;
+        part.set(k, n);
+        queue.push([nx, ny]);
+      }
+    }
+    n++;
+  }
+  return part;
+}
+
+/**
+ * Welcher Ort ist jedes Boden-Feld (P7)? Die Etage, in der die Ankunft hinter der Tür liegt, ist die Halle; die Etage,
+ * in die eine Treppe der Halle führt, der Irrgarten; die übrige die Grabkammer. Im Irrgarten zählt die Lage vom Absatz
+ * der Treppe aus, in Blickrichtung hinein (so in jeder Lage der Wüste): weit vorn der rosige Raum mit der Treppe zur
+ * Grabkammer, seitlich die beiden Flügel (der höhere ist der grüne, Plan P4), dazwischen Ankunftsraum und Mittelgang
+ */
+export function pyramideOrte(world: World, grid: LookGrid): Map<string, PyramideOrt> {
+  const out = new Map<string, PyramideOrt>();
+  const way = world.insides?.get('pyramide');
+  const landing = way?.landing[0];
+  if (!way || !landing) return out;
+  const part = partsOf(grid);
+  const halle = part.get(`${landing[0]},${landing[1]}`);
+  const up = [...way.stairs.entries()].find(([k]) => part.get(k) === halle)?.[1];
+  const irr = up && part.get(`${up.to[0]},${up.to[1]}`);
+  const [fx, fy] = up ? STEP[up.dir] : [0, 0];
+  const [rx, ry] = [-fy, fx]; // rechts von „vorn“
+  const side = new Map<string, number>();
+  for (const [x, y] of grid.floors) {
+    const k = `${x},${y}`;
+    const p = part.get(k);
+    if (p === halle) out.set(k, 'halle');
+    else if (p !== irr || !up) out.set(k, 'grabkammer');
+    else {
+      const f = (x - up.to[0]) * fx + (y - up.to[1]) * fy;
+      const s = (x - up.to[0]) * rx + (y - up.to[1]) * ry;
+      if (f >= 20 && Math.abs(s) <= 9) out.set(k, 'rosig');
+      else if (Math.abs(s) >= 7) side.set(k, s);
+      else out.set(k, 'mitte');
+    }
+  }
+  // der höhere Flügel ist der grüne
+  const mean = (sign: number) => {
+    const hs = [...side].filter(([, s]) => Math.sign(s) === sign).map(([k]) => grid.cell(...xy(k)).h);
+    return hs.reduce((a, b) => a + b, 0) / Math.max(1, hs.length);
+  };
+  const greenSign = mean(1) >= mean(-1) ? 1 : -1;
+  for (const [k, s] of side) out.set(k, Math.sign(s) === greenSign ? 'gruen' : 'blau');
+  return out;
+}
+
+const xy = (k: string) => k.split(',').map(Number) as [number, number];
+
+/** Note je Feld für die neutrale Szene (`InsideLook3D.notes`) */
+export function pyramideNotes(world: World, grid: LookGrid): NoteAt {
+  const orte = pyramideOrte(world, grid);
+  return (x, y) => {
+    const o = orte.get(`${x},${y}`);
+    return o && PYRAMIDE_NOTES[o];
+  };
+}
+
+/** Kleine Dinge an der Wand (P7, Spieltest: „Krüge, Körbe, Scherben und Sand-Häufchen“) */
+export const CLUTTER = ['krug', 'korb', 'scherben', 'haeufchen'] as const;
+export type Clutter = (typeof CLUTTER)[number];
+/** Wie oft (Anteil der Felder an einer geraden Wand), wie weit von Ankunft, Tür und Treppen, wie weit voneinander */
+export const CLUTTER_RULE = { share: 0.08, keep: 2, gap: 4 } as const;
+
+/** Wo kleine Dinge stehen: Feld, Wand dahinter, Art; nur an geraden Wänden, nie an Ankunft, Tür, Treppen und Bett */
+export function clutterSpots(world: World, grid: LookGrid): { x: number; y: number; to: Dir; kind: Clutter }[] {
+  const way = world.insides?.get('pyramide');
+  const keep = (
+    way
+      ? [...way.landing, ...way.inner, ...[...way.stairs.keys()].map(xy), ...[...way.stairs.values()].map((s) => s.to)]
+      : []
+  ).map(([x, y]) => ({ x, y }));
+  const out: { x: number; y: number; to: Dir; kind: Clutter }[] = [];
+  /** liegt (x, y) weniger als `r` Felder (auch schräg) von einem Punkt der Liste? */
+  const near = (x: number, y: number, list: readonly { x: number; y: number }[], r: number) =>
+    list.some((p) => Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) < r);
+  for (const [x, y] of grid.floors) {
+    const c = grid.cell(x, y);
+    const w = world.cell(x, y);
+    if (c.ramp || w.solid || w.ground === 'path' || cellHash(x, y, 3) >= CLUTTER_RULE.share) continue;
+    const walls = CLOCK.filter((d) => grid.cell(x + STEP[d][0], y + STEP[d][1]).wall);
+    if (walls.length !== 1) continue;
+    if (near(x, y, keep, CLUTTER_RULE.keep + 1) || near(x, y, out, CLUTTER_RULE.gap)) continue;
+    const kind = CLUTTER[Math.floor(cellHash(x, y, 5) * CLUTTER.length)] ?? 'krug';
+    out.push({ x, y, to: walls[0]!, kind });
+  }
+  return out;
+}
+
+/**
+ * Wo ein kleines Ding im Feld steht (Review P7): Mitte `off` vor der Mitte des Felds, Richtung Wand, höchstens `depth` tief
+ * nach jeder Seite (quer zur Wand) und `along` breit (längs). So bleibt es zwischen 0,33 und 0,47 vor der Mitte: außerhalb
+ * der Figur (die Figur steht in der Mitte, halb so breit wie ihr breitester Teil: 0,305 mit den Armen) und vor dem Fries
+ * (0,97 … 1 im Feld). Sonst liefe Jonas' Figur durch Krüge und Körbe hindurch
+ */
+export const CLUTTER_AT = { off: 0.4, depth: 0.07, along: 0.2 } as const;
+
+/** Teile eines kleinen Dings an der Wand `to` des Felds (x, y) auf Höhe h: dicht an der Wand, in der Mitte des Felds */
+export function clutterParts(x: number, y: number, h: number, to: Dir, kind: Clutter): Part[] {
+  const c = PYRAMIDE_COLORS;
+  const [dx, dy] = STEP[to];
+  const mx = x + 0.5 + dx * CLUTTER_AT.off,
+    my = y + 0.5 + dy * CLUTTER_AT.off;
+  /** Quader um die Mitte des Dings: `q` quer zur Wand, `l` längs, je halb; `s` längs verschoben */
+  const box = (q: number, l: number, z: number, hh: number, col: string, top?: string, s = 0): Part => {
+    const hx = dx ? q : l,
+      hy = dx ? l : q;
+    const cx = mx + (dx ? 0 : s),
+      cy = my + (dx ? s : 0);
+    return [cx - hx, cy - hy, z, 2 * hx, 2 * hy, hh, col, top ?? null];
+  };
+  const d = CLUTTER_AT.depth;
+  switch (kind) {
+    case 'krug': // schlanker Tonkrug mit Bauch, Hals und Rand
+      return [
+        box(d * 0.75, d * 0.75, h, 0.05, c.clay),
+        box(d, d, h + 0.05, 0.14, c.clay),
+        box(d * 0.75, d * 0.75, h + 0.19, 0.05, c.clay),
+        box(d * 0.5, d * 0.5, h + 0.24, 0.07, c.clay),
+        box(d * 0.65, d * 0.65, h + 0.31, 0.03, c.clayDark),
+      ];
+    case 'korb': // flacher, geflochtener Korb längs der Wand mit dunklem Rand
+      return [box(d * 0.9, 0.15, h, 0.1, c.basket), box(d, 0.16, h + 0.1, 0.03, c.weave, c.weave)];
+    case 'scherben': // drei flache Scherben längs der Wand
+      return [
+        box(d * 0.6, 0.06, h, 0.02, c.clay, undefined, -0.12),
+        box(d * 0.5, 0.05, h, 0.02, c.clayDark, undefined, 0.02),
+        box(d * 0.7, 0.05, h, 0.02, c.clay, undefined, 0.13),
+      ];
+    case 'haeufchen': // ein Häufchen Sand, an die Wand geweht
+      return [
+        box(d, CLUTTER_AT.along, h, 0.04, c.drift),
+        box(d * 0.7, 0.13, h + 0.04, 0.04, c.drift),
+        box(d * 0.4, 0.06, h + 0.08, 0.03, c.drift),
+      ];
+  }
+}
+
+/** Alle kleinen Dinge der gebauten Gegend */
+export const pyramideClutter = (world: World, grid: LookGrid): Part[] =>
+  clutterSpots(world, grid).flatMap((s) => clutterParts(s.x, s.y, grid.cell(s.x, s.y).h, s.to, s.kind));
+
 /** Aussehen der Pyramide drinnen für die neutrale Szene */
 export const PYRAMIDE_LOOK: InsideLook3D = {
   realm: 'pyramide',
   colors: PYRAMIDE_COLORS,
-  skins: { wall: 'eisblock', floor: 'stoff' },
+  skins: { wall: 'sandstein', floor: 'platte', floorMore: ['platte2', 'platte3'], band: 'band' },
+  floorTones: PYRAMIDE_NOTES.halle.floor,
+  drift: PYRAMIDE_COLORS.drift,
   bottom: 0.6,
   dark: PYRAMIDE_COLORS.dark,
   stair: PYRAMIDE_COLORS.stair,
   light: { sky: '#ffdcae', ground: '#3a2a1d', hemi: 0.5, bright: 1.2, near: 2.4, lantern: 1.5 },
   lanternGap: 6,
   wallReach: 2,
-  things: pyramideThings,
+  things: (world, grid) => [...pyramideThings(world, grid), ...pyramideClutter(world, grid)],
+  notes: pyramideNotes,
 };

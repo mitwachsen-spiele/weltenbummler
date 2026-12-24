@@ -3,8 +3,13 @@
 // Teils nur heller oder dunkler macht und so ihren Ton annimmt (keine neuen Farben im Bild). Die Muster stammen aus dem
 // Entwurf „Feine Grafik“ (SURF), gezeichnet auf einer Kachel von 64 Einheiten, die nahtlos kachelt.
 // Rein und deterministisch (fester Seed je Muster): 2D und 3D bekommen dieselben Pixel.
+// Seit #234 P7 drei Muster für drinnen (Pyramide, später auch der Unterwasser-Teil #235 möglich): Sandsteinziegel für
+// Wände, Bodenplatten und ein gemaltes Band mit eigenen Bildzeichen (Sonne, Katzenauge, Vogel, Wellen, Skarabäus,
+// Katze; keine echten Hieroglyphen). Sie stehen am Ende der Liste, damit jedes ältere Muster seine Stelle im Atlas behält;
+// dahinter zwei weitere Spielarten der Platte (Riss an anderer Stelle, ohne Riss), damit nicht jede Platte gleich aussieht.
 
 import { GrayRaster, bezier } from './raster';
+import { band, platte, sandstein } from './skins-inside';
 import { nextRandom } from './rng';
 
 /** Alle Muster, in der Reihenfolge des Atlas */
@@ -21,6 +26,11 @@ export const SKINS = [
   'blatt',
   'rinde',
   'eisblock',
+  'sandstein',
+  'platte',
+  'band',
+  'platte2',
+  'platte3',
 ] as const;
 export type Skin = (typeof SKINS)[number];
 
@@ -42,7 +52,22 @@ export const SKIN_PERIOD: Readonly<Record<Skin, number>> = {
   blatt: 64 / 70,
   rinde: 64 / 72,
   eisblock: 64 / 40,
+  // drinnen (#234 P7): ein Feld je Kachel, damit Ziegel und Platten an jeder Fläche gleich anfangen und Feld an Feld
+  // weiterlaufen; das Band ist so hoch wie eine Kachel (zwei Reihen Bildzeichen, zwei Kacheln je Feld)
+  sandstein: 1,
+  platte: 1,
+  band: 0.5,
+  // zwei weitere Spielarten der Platte (Review P7: nicht überall derselbe Riss), je Feld gewählt
+  platte2: 1,
+  platte3: 1,
 };
+
+/**
+ * Muster mit einem Oben (Bildzeichen): In 2D liegt Zeile 0 der Kachel oben auf der Fläche, in 3D zählen die Flächen von
+ * unten. Der 3D-Atlas legt diese Muster darum auf den Kopf (mitwachsen-fine-3d.ts), damit sie auf Seiten in beiden
+ * Ansichten aufrecht stehen. Alle anderen Muster haben kein Oben und bleiben, wie sie waren
+ */
+export const SKIN_UPRIGHT: ReadonlySet<Skin> = new Set<Skin>(['band']);
 
 /** Seed je Muster wie im Entwurf: Ändert sich einer, ändert sich das Muster überall */
 const SEED: Readonly<Record<Skin, number>> = {
@@ -58,6 +83,11 @@ const SEED: Readonly<Record<Skin, number>> = {
   blatt: 107,
   rinde: 109,
   eisblock: 103,
+  sandstein: 113,
+  platte: 127,
+  band: 131,
+  platte2: 137,
+  platte3: 139,
 };
 
 const DARK = 0;
@@ -290,6 +320,11 @@ const DRAW: Readonly<Record<Skin, (p: Pen, R: () => number) => void>> = {
         );
     }
   },
+  sandstein,
+  platte,
+  band: (p) => band(p),
+  platte2: (p, R) => platte(p, R, 1),
+  platte3: (p, R) => platte(p, R, 2),
 };
 
 /** Zufallsfolge (mulberry32) als Funktion */

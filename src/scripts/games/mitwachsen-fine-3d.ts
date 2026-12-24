@@ -16,7 +16,7 @@ import {
   type MeshBasicMaterial,
   type MeshLambertMaterial,
 } from 'three';
-import { SKINS, skinPixels } from '../../lib/games/skins';
+import { SKINS, SKIN_UPRIGHT, skinPixels } from '../../lib/games/skins';
 import { SEE, SEE_MORE } from './mitwachsen-crowns';
 
 /** Pixel einer Kachel im Atlas */
@@ -29,7 +29,9 @@ const ROWS = Math.ceil(SKINS.length / COLS);
 
 /**
  * Alle Muster als RGBA in einem Atlas mit Rand: Kachel `i` (Stelle in `SKINS`) liegt in Spalte i % 4, Zeile i / 4
- * (Zeile 0 zuerst), jede `SKIN_GUTTER` Pixel weit über ihren Rand hinaus gekachelt
+ * (Zeile 0 zuerst), jede `SKIN_GUTTER` Pixel weit über ihren Rand hinaus gekachelt. Muster mit einem Oben
+ * (`SKIN_UPRIGHT`, das Band mit Bildzeichen, #234 P7) liegen auf dem Kopf: Die Flächen der Quader zählen in 3D von unten
+ * nach oben, in 2D von oben nach unten; so stehen die Zeichen in beiden Ansichten aufrecht
  */
 export function skinAtlasPixels(): { data: Uint8Array; width: number; height: number } {
   const width = COLS * CELL,
@@ -37,12 +39,14 @@ export function skinAtlasPixels(): { data: Uint8Array; width: number; height: nu
   const data = new Uint8Array(width * height * 4);
   SKINS.forEach((skin, i) => {
     const tile = skinPixels(skin, SKIN_PX);
+    const flip = SKIN_UPRIGHT.has(skin);
     const ox = (i % COLS) * CELL,
       oy = Math.floor(i / COLS) * CELL;
     for (let y = 0; y < CELL; y++)
       for (let x = 0; x < CELL; x++) {
         const sx = (x - SKIN_GUTTER + SKIN_PX) % SKIN_PX,
-          sy = (y - SKIN_GUTTER + SKIN_PX) % SKIN_PX;
+          row = (y - SKIN_GUTTER + SKIN_PX) % SKIN_PX,
+          sy = flip ? SKIN_PX - 1 - row : row;
         const from = (sy * SKIN_PX + sx) * 4,
           to = ((oy + y) * width + ox + x) * 4;
         data.set(tile.subarray(from, from + 4), to);

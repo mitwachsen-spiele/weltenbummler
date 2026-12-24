@@ -3148,7 +3148,7 @@ test('Spiel: Raus-Knopf drinnen wirkt aus jeder Etage sofort, auch bei langsamen
 // runter dreht um, hoch geht einen Schritt in Blickrichtung. Die Kamera schaut in Blickrichtung der Figur. Nach „raus“
 // zeichnet wieder die Ansicht von draußen mit ihrer Linse. Drinnen liegt nichts von draußen auf der Ebene darüber (ein
 // Funke, der draußen zu sehen ist, ist es drinnen nicht), und „einfache Wände“ (`data-walls`, Elternschalter) zeigt die
-// Wände ohne Muster. Ohne WebGL bleibt es bei den Pfeilen wie draußen (von oben)
+// Wände und (seit P7) den Boden ohne Muster. Ohne WebGL bleibt es bei den Pfeilen wie draußen (von oben)
 test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
   type V = { x: number; y: number; z: number };
@@ -3244,16 +3244,26 @@ test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', {
         .getImageData(Math.round(38 * k), Math.round((c.clientHeight * 0.55 + 18) * k), 1, 1).data;
       return r! > 200 && g! < 80 && b! > 200;
     });
-  // „einfache Wände“: die Wände ohne Muster sind zu sehen, die feinen nicht; zurück wieder fein
+  // „einfache Wände“: Wände, Band und Boden ohne Muster sind zu sehen, die feinen nicht (seit P7 auch die Platten des
+  // Bodens); zurück wieder fein
   const walls = () =>
-    game.evaluate((node) => (node as unknown as Game).gl3d!.within!.built!.walls.map((ms) => ms[0]!.visible));
-  expect(await walls()).toEqual([true, false]);
+    game.evaluate((node) => (node as unknown as Game).gl3d!.within!.built!.walls.map((ms) => ms.map((m) => m.visible)));
+  expect(await walls()).toEqual([
+    [true, true],
+    [false, false],
+  ]);
   await game.evaluate((node) => node.setAttribute('data-walls', 'einfach'));
   await render(page);
-  expect(await walls()).toEqual([false, true]);
+  expect(await walls()).toEqual([
+    [false, false],
+    [true, true],
+  ]);
   await game.evaluate((node) => node.setAttribute('data-walls', 'fein'));
   await render(page);
-  expect(await walls()).toEqual([true, false]);
+  expect(await walls()).toEqual([
+    [true, true],
+    [false, false],
+  ]);
   await page.keyboard.press('ArrowRight');
   expect(await player()).toEqual({ x: start.x, y: start.y, dir: turned(start.dir, 1) });
   await still();

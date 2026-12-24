@@ -5,9 +5,12 @@
 // Wasserwelt (#235) dieselben Teile haben. Wände und Böden sind Dinge mit feinen Mustern (Skins aus
 // src/lib/games/skins.ts, wie Jonas, Glitzi und die Tiere), keine Geländekacheln: Das Gelände draußen bleibt aus Blöcken.
 // Farben und Muster bringt das Paket (`InsideLook`); in den Typen kommt kein bestimmter Ort vor. Eine Decke gibt es hier
-// nicht (Spieltest vom 24.12.2026: nach oben ein Übergang ins Dunkle).
+// nicht (Spieltest vom 24.12.2026: nach oben ein Übergang ins Dunkle). Seit P7 (Spieltest: „mehr Abwechslung am Boden“,
+// „eine eigene Note je Kammer“): das Band als Fries mit Bildzeichen (feines Muster `band`), Platten mit leisen Tönen je
+// Feld, Sandverwehungen in den Ecken und eine Note je Ort (`InsideNote`: Farbe des Bands, Töne des Bodens), die das Paket
+// aus seinen Daten wählt.
 // Koordinaten der Teile: vorn = x des Feldes (Osten), rechts = y (Süden), unten = Höhe; ein Feld reicht von x bis x + 1.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Pyramiden-Ansicht (#234 P6)“)
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Pyramiden-Ansicht (#234 P6)“ und „Feine Muster drinnen (#234 P7)“)
 
 import type { Dir, Fine, Part } from '../../lib/games/front';
 import type { RegionId } from '../../data/games/mitwachsen';
@@ -45,9 +48,28 @@ export type InsideLook = {
     readonly lamp: string;
     readonly bracket: string;
   };
-  readonly skins: { readonly wall: Skin; readonly floor: Skin };
+  /**
+   * Muster der Wände, des Bodens und (seit P7) des Bands als Fries; ohne `band` bleibt es der Streifen mit Punkten.
+   * `floorMore`: weitere Spielarten des Bodens (Riss an anderer Stelle, ohne Riss), je Feld fest gewählt (`floorSkinAt`)
+   */
+  readonly skins: {
+    readonly wall: Skin;
+    readonly floor: Skin;
+    readonly floorMore?: readonly Skin[];
+    readonly band?: Skin;
+  };
   readonly bottom: number;
+  /** Töne der Bodenplatten (Oberseite), je Feld fest gewählt (P7: nicht alle Platten gleich); ohne nur `floorTop` */
+  readonly floorTones?: readonly string[];
 };
+
+/**
+ * Note eines Orts drinnen (P7, „eine eigene Note je Kammer“): Farbe des Bands, Töne des Bodens und das Mosaik in seinen
+ * Räumen (Spieltest: „Bodenmosaike in Kammern“)
+ */
+export type InsideNote = { readonly band?: string; readonly floor?: readonly string[]; readonly mosaic?: string };
+/** Note je Boden-Feld (keine: die Farben des Aussehens) */
+export type NoteAt = (x: number, y: number) => InsideNote | undefined;
 
 /**
  * Was ein Paket für seine Ansicht drinnen bringt: Farben und Muster (`InsideLook`, dazu Treppe, Tür und das Dunkel),
@@ -69,11 +91,61 @@ export type InsideLook3D = InsideLook & {
   /** so viele Felder Mauerwerk neben den Gängen werden gezeichnet (steil von oben kein Blick ins Leere) */
   readonly wallReach: number;
   things?(world: World, grid: LookGrid): Part[];
+  /** P7: die Note je Ort (Etage, Flügel), aus den Daten des Pakets; ohne überall die Farben des Aussehens */
+  notes?(world: World, grid: LookGrid): NoteAt;
+  /** P7: Farbe der Sandverwehungen in den Ecken; ohne keine */
+  readonly drift?: string;
 };
 
 /** Höhe der Laternen und des gemalten Bands über dem Boden */
 export const LAMP_Z = 1.25;
 export const BAND_Z = 1.2;
+/**
+ * Das Band als Fries (P7): Unterkante über dem Boden und Höhe (genau eine Kachel des Musters, zwei Reihen Bildzeichen),
+ * unter den Laternen, damit keine ein Zeichen verdeckt; tief genug, dass die Kamera über der Schulter es sieht
+ */
+export const FRIEZE = { z: 0.5, h: 0.5 } as const;
+
+/** Fester Wert 0 … 1 je Feld (kleiner Hash): gleiche Wahl in jeder Welt und in jedem Bild */
+export const cellHash = (x: number, y: number, salt = 0): number => {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(salt | 0, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+
+/** Liegt (x, y) mitten in einem Raum (alle acht Nachbarn Boden, keine Rampe)? Gänge von 2 Feldern haben keine solchen */
+export function inRoom(grid: LookGrid, x: number, y: number): boolean {
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++) {
+      const c = grid.cell(x + dx, y + dy);
+      if (c.wall || c.ramp) return false;
+    }
+  return true;
+}
+
+/** Mosaik: ein Gitter aus Rauten (Diagonalen alle 4 Felder in beide Richtungen) */
+export const onMosaic = (x: number, y: number): boolean =>
+  (((x + y) % 4) + 4) % 4 === 0 || (((x - y) % 4) + 4) % 4 === 0;
+
+/**
+ * Ton der Platte auf (x, y): mitten in einem Raum auf dem Rautengitter das Mosaik der Note, sonst einer der Töne aus der
+ * Note des Orts oder dem Aussehen, sonst die Oberseite
+ */
+function toneAt(look: InsideLook, note: InsideNote | undefined, x: number, y: number, room: boolean): string {
+  if (note?.mosaic && room && onMosaic(x, y)) return note.mosaic;
+  const tones = note?.floor ?? look.floorTones;
+  if (!tones?.length) return look.colors.floorTop;
+  return tones[Math.floor(cellHash(x, y) * tones.length)] ?? look.colors.floorTop;
+}
+
+/**
+ * Muster des Bodens auf (x, y): `skins.floor` oder eine der Spielarten `skins.floorMore`, fest je Feld (Review P7: nicht
+ * auf jeder Platte derselbe Riss an derselben Stelle, wie gestempelt)
+ */
+export function floorSkinAt(look: InsideLook, x: number, y: number): Skin {
+  const all = [look.skins.floor, ...(look.skins.floorMore ?? [])];
+  return all[Math.floor(cellHash(x, y, 11) * all.length)] ?? look.skins.floor;
+}
 
 const fineOf = (fine: boolean, skin: Skin): Fine | undefined => (fine ? { skin } : undefined);
 
@@ -92,19 +164,21 @@ function rampPart(x: number, y: number, z: number, up: Dir, color: string, fine:
 
 /**
  * Boden: ein Block je Boden-Feld von der Unterkante bis zu seiner Höhe, die Rampe als Schräge. Ohne die helle Oberkante
- * der feinen Dinge (`plain`), sonst läge ein helles Gitter über dem ganzen Boden
+ * der feinen Dinge (`plain`), sonst läge ein helles Gitter über dem ganzen Boden. Seit P7 hat jede Platte einen der Töne
+ * ihres Orts (`note`, `floorTones`) und eine der Spielarten des Musters (`floorSkinAt`), beides fest je Feld
  */
-export function floorParts(grid: LookGrid, look: InsideLook, fine: boolean): Part[] {
+export function floorParts(grid: LookGrid, look: InsideLook, fine: boolean, note?: NoteAt): Part[] {
   const out: Part[] = [];
-  const f: Fine | undefined = fine ? { skin: look.skins.floor, plain: true } : undefined;
-  const { floor, floorTop } = look.colors;
+  const { floor } = look.colors;
   for (const [x, y] of grid.floors) {
     const c = grid.cell(x, y);
+    const f: Fine | undefined = fine ? { skin: floorSkinAt(look, x, y), plain: true } : undefined;
+    const top = toneAt(look, note?.(x, y), x, y, !c.ramp && inRoom(grid, x, y));
     if (c.ramp) {
       const low = c.h - 0.5;
-      out.push([x, y, look.bottom, 1, 1, low - look.bottom, floor, floorTop, undefined, f]);
-      out.push(rampPart(x, y, low, c.ramp, floorTop, f));
-    } else out.push([x, y, look.bottom, 1, 1, c.h - look.bottom, floor, floorTop, undefined, f]);
+      out.push([x, y, look.bottom, 1, 1, low - look.bottom, floor, top, undefined, f]);
+      out.push(rampPart(x, y, low, c.ramp, top, f));
+    } else out.push([x, y, look.bottom, 1, 1, c.h - look.bottom, floor, top, undefined, f]);
   }
   return out;
 }
@@ -150,19 +224,69 @@ export function faceBox(x: number, y: number, d: Dir, depth: number, width = 1):
   return [x + 1 - depth, y + m, depth, width];
 }
 
-/** Gemaltes Band an den Wänden zum Gang: ein warmer Streifen mit hellen Punkten (eigene Bilder, keine Hieroglyphen) */
-export function bandParts(grid: LookGrid, look: InsideLook): Part[] {
+/**
+ * Gemaltes Band an den Wänden zum Gang. Fein und mit Muster `skins.band` (P7, Spieltest: „Hieroglyphen auf jeden Fall“):
+ * ein Fries (`FRIEZE`) mit zwei Reihen eigener Bildzeichen, aufrecht in 2D und 3D, in der Farbe der Note des Orts.
+ * Sonst (einfache Wände, oder ein Paket ohne Muster) ein warmer Streifen mit hellen Punkten
+ */
+export function bandParts(grid: LookGrid, look: InsideLook, fine = false, note?: NoteAt): Part[] {
   const out: Part[] = [];
+  const frieze = fine && look.skins.band ? ({ skin: look.skins.band, plain: true } as const) : null;
   for (const [x, y] of grid.floors) {
-    const z = grid.cell(x, y).h + BAND_Z;
+    const h = grid.cell(x, y).h;
+    const color = note?.(x, y)?.band ?? look.colors.band;
     for (const d of CLOCK) {
       if (!grid.cell(x + STEP[d][0], y + STEP[d][1]).wall) continue;
       const [bx, by, bw, bd] = faceBox(x, y, d, 0.03);
-      out.push([bx, by, z, bw, bd, 0.14, look.colors.band]);
+      if (frieze) {
+        out.push([bx, by, h + FRIEZE.z, bw, bd, FRIEZE.h, color, null, undefined, frieze]);
+        continue;
+      }
+      out.push([bx, by, h + BAND_Z, bw, bd, 0.14, color]);
       const [px, py, pw, pd] = faceBox(x, y, d, 0.045, 0.1);
-      out.push([px, py, z + 0.045, pw, pd, 0.05, look.colors.bandDot]);
+      out.push([px, py, h + BAND_Z + 0.045, pw, pd, 0.05, look.colors.bandDot]);
     }
   }
+  return out;
+}
+
+/** Eine Ecke drinnen: Boden-Feld (x, y) mit Wand in beiden Richtungen `a` und `b` (quer zueinander) und schräg dazwischen */
+export type Corner = { readonly x: number; readonly y: number; readonly a: Dir; readonly b: Dir };
+
+/** Alle Ecken der Böden (nicht auf Rampen), in der Reihenfolge der Böden, je Feld im Uhrzeigersinn ab Norden */
+export function cornersOf(grid: LookGrid): Corner[] {
+  const out: Corner[] = [];
+  const wall = (x: number, y: number) => grid.cell(x, y).wall;
+  for (const [x, y] of grid.floors) {
+    if (grid.cell(x, y).ramp) continue;
+    CLOCK.forEach((a, i) => {
+      const b = CLOCK[(i + 1) % 4]!;
+      const [ax, ay] = STEP[a];
+      const [bx, by] = STEP[b];
+      if (wall(x + ax, y + ay) && wall(x + bx, y + by) && wall(x + ax + bx, y + ay + by)) out.push({ x, y, a, b });
+    });
+  }
+  return out;
+}
+
+/** Dicke einer Lage Sand in den Ecken */
+const DRIFT_LAYER = 0.016;
+
+/**
+ * Sandverwehung in einer Ecke (P7, Spieltest: „Sandverwehungen in den Ecken“): drei flache, kleiner werdende Lagen Sand,
+ * an beide Wände geschmiegt, zusammen kaum höher als die Fuge einer Platte (nah an der Kamera sähen dickere Lagen aus wie
+ * Stufen; die Figur läuft darüber hinweg, es ist nur Bild)
+ */
+export function driftParts(grid: LookGrid, c: Corner, color: string): Part[] {
+  const h = grid.cell(c.x, c.y).h;
+  const k = cellHash(c.x, c.y, 7);
+  const out: Part[] = [];
+  [0.42 + k * 0.12, 0.3 + k * 0.08, 0.17].forEach((s, i) => {
+    // Lage `s` groß in der Ecke zwischen den Wänden `a` und `b`
+    const east = c.a === 'e' || c.b === 'e';
+    const south = c.a === 's' || c.b === 's';
+    out.push([east ? c.x + 1 - s : c.x, south ? c.y + 1 - s : c.y, h + i * DRIFT_LAYER, s, s, DRIFT_LAYER, color]);
+  });
   return out;
 }
 

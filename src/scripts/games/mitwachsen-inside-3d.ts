@@ -10,8 +10,10 @@
 // Glitzi) und an Laternen, die zwei nächsten leuchten echt auf die Wände, alle legen einen Lichtfleck auf den Boden;
 // dazwischen dämmrig, nie schwarz. Keine Schatten. Elternschalter „Höhle dunkel: aus“ macht es heller, „Feine Wände
 // drinnen: aus“ (P1: Rückfall „einfache Wände“, falls die Messung auf dem Tablet niedrig ausfällt) zeichnet die Wände
-// ohne Muster. Der Boden ist ohne Muster (er füllt das halbe Bild; neue Platten kommen mit P7).
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Pyramiden-Ansicht (#234 P6)“)
+// und Boden ohne Muster (das Band dann als Streifen mit Punkten). Seit P7 (Spieltest: „mehr Abwechslung am Boden“):
+// Platten mit Muster und leisen Tönen je Feld, das Band als Fries mit Bildzeichen, Sand in den Ecken und eine Note je Ort
+// (`InsideLook3D.notes`).
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Pyramiden-Ansicht (#234 P6)“ und „Feine Muster drinnen (#234 P7)“)
 
 import {
   AdditiveBlending,
@@ -51,6 +53,8 @@ import {
 import { WallCut } from './mitwachsen-inside-cut-3d';
 import {
   bandParts,
+  cornersOf,
+  driftParts,
   floorParts,
   STEP,
   insideGrid,
@@ -108,7 +112,8 @@ export class InsideScene {
   private skins = skinTexture();
   private fineMat = new MeshLambertMaterial({ vertexColors: true }); // Wände fein
   private wallMat = new MeshLambertMaterial({ vertexColors: true }); // Wände einfach und das Mauerwerk dahinter
-  private plainMat = new MeshLambertMaterial({ vertexColors: true }); // Boden, Stufen, Dinge
+  private plainMat = new MeshLambertMaterial({ vertexColors: true }); // Boden einfach, Stufen, Dinge
+  private floorMat = new MeshLambertMaterial({ vertexColors: true }); // Boden fein (P7: Platten), ohne Ausblenden
   private bracketMat = new MeshLambertMaterial({ vertexColors: true }); // Halter der Laternen
   private bodyMat = new MeshLambertMaterial({ vertexColors: true });
   private glowMat = new MeshBasicMaterial({ vertexColors: true });
@@ -133,6 +138,7 @@ export class InsideScene {
     // Feld weg (`WallCut`), mit Band und Laterne daran
     composeShader(this.fineMat, {}, this.skins, { fine: true });
     composeShader(this.bodyMat, {}, this.skins, { fine: true });
+    composeShader(this.floorMat, {}, this.skins, { fine: true });
     for (const m of [this.wallMat, this.bracketMat, this.glowMat]) composeShader(m, {}, null, {});
     for (const m of [this.fineMat, this.wallMat]) this.cut.apply(m, { normal: true, margin: 0.12, low: 1.6 });
     for (const m of [this.bracketMat, this.glowMat]) this.cut.apply(m, { normal: false, margin: 0.4, low: 3 });
@@ -160,16 +166,21 @@ export class InsideScene {
     const lanterns = lanternSpots(grid, look.lanternGap, first);
     const objects: Object3D[] = [];
     const add = <T extends Object3D>(m: T) => (this.scene.add(m), objects.push(m), m);
-    // Wände und Boden fein und einfach (Elternschalter „einfache Wände“), das Band ist immer gleich
+    // Wände, Band und Boden fein und einfach (Elternschalter „einfache Wände“), beide in der Note ihres Orts
+    const note = look.notes?.(world, grid);
     const walls = [true, false].map((fine) => [
-      add(this.mesh([...wallParts(grid, look, fine), ...bandParts(grid, look)], fine ? this.fineMat : this.wallMat)),
+      add(
+        this.mesh(
+          [...wallParts(grid, look, fine), ...bandParts(grid, look, fine, note)],
+          fine ? this.fineMat : this.wallMat,
+        ),
+      ),
+      add(this.mesh(floorParts(grid, look, fine, note), fine ? this.floorMat : this.plainMat)),
     ]);
     // das Mauerwerk dahinter (steil von oben sieht man seine Oberseite) ohne Muster: weit weg und dunkel, so billiger
     const ring = new Set(wallsNear(grid).map(([x, y]) => `${x},${y}`));
     const behind = wallParts(grid, look, false, look.wallReach).filter((p) => !ring.has(`${p[0]},${p[1]}`));
     add(this.mesh(behind, this.wallMat));
-    // Boden ohne Muster: Er füllt das halbe Bild, ein Muster dort kostete am meisten (gemessen; Platten kommen mit P7)
-    add(this.mesh(floorParts(grid, look, false), this.plainMat));
     // Treppen heller (eine Platte mit zwei Stufenkanten)
     const marks: Part[] = [];
     for (const k of way.stairs.keys()) {
@@ -179,7 +190,9 @@ export class InsideScene {
       for (const s of [0.3, 0.65]) marks.push([x + 0.06, y + s, h + 0.03, 0.88, 0.06, 0.02, look.colors.floorTop]);
     }
     const things = look.things?.(world, grid) ?? [];
-    add(this.mesh([...marks, ...things], this.plainMat));
+    const drift = look.drift;
+    const drifts = drift ? cornersOf(grid).flatMap((c) => driftParts(grid, c, drift)) : [];
+    add(this.mesh([...marks, ...things, ...drifts], this.plainMat));
     // Laternen: Halter, Leuchtkörper, Schein und Lichtfleck auf dem Boden
     const bracket: Part[] = [];
     const lamp: Part[] = [];

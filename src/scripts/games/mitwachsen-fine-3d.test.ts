@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LinearMipmapLinearFilter, MeshBasicMaterial, MeshLambertMaterial, SRGBColorSpace } from 'three';
-import { SKINS, skinPixels } from '../../lib/games/skins';
+import { SKINS, SKIN_UPRIGHT, skinPixels } from '../../lib/games/skins';
 import { SKIN_GUTTER, SKIN_PX, composeShader, shaderKey, skinAtlasPixels, skinTexture } from './mitwachsen-fine-3d';
 import { SEE, SEE_MORE } from './mitwachsen-crowns';
 
@@ -13,7 +13,12 @@ describe('Muster der feinen Dinge in 3D', () => {
     const px = (x: number, y: number) => [...data.subarray((y * width + x) * 4, (y * width + x) * 4 + 4)];
     for (const [i, skin] of SKINS.entries()) {
       const tile = skinPixels(skin, SKIN_PX);
-      const at = (x: number, y: number) => [...tile.subarray((y * SKIN_PX + x) * 4, (y * SKIN_PX + x) * 4 + 4)];
+      // Muster mit einem Oben liegen auf dem Kopf (Zeile y des Atlas = Zeile 63 − y der Kachel)
+      const up = SKIN_UPRIGHT.has(skin);
+      const at = (x: number, y: number) => {
+        const row = up ? SKIN_PX - 1 - y : y;
+        return [...tile.subarray((row * SKIN_PX + x) * 4, (row * SKIN_PX + x) * 4 + 4)];
+      };
       const ox = (i % 4) * cell,
         oy = Math.floor(i / 4) * cell;
       expect(px(ox + SKIN_GUTTER, oy + SKIN_GUTTER)).toEqual(at(0, 0)); // Ecke der Kachel
@@ -21,6 +26,36 @@ describe('Muster der feinen Dinge in 3D', () => {
       expect(px(ox, oy)).toEqual(at(SKIN_PX - SKIN_GUTTER, SKIN_PX - SKIN_GUTTER)); // Rand: von der anderen Seite
       expect(px(ox + cell - 1, oy + cell - 1)).toEqual(at(SKIN_GUTTER - 1, SKIN_GUTTER - 1));
     }
+  });
+
+  it('legt das Band mit Bildzeichen (#234 P7) auf den Kopf, alle älteren Muster nicht: aufrecht wie in 2D', () => {
+    expect([...SKIN_UPRIGHT]).toEqual(['band']);
+    const { data, width } = skinAtlasPixels();
+    const cell = SKIN_PX + 2 * SKIN_GUTTER;
+    const i = SKINS.indexOf('band');
+    const [ox, oy] = [(i % 4) * cell, Math.floor(i / 4) * cell];
+    const tile = skinPixels('band', SKIN_PX);
+    // In 3D zählt eine Fläche von unten (v = 0 unten): Die erste Zeile im Atlas ist die unterste der Kachel
+    for (const x of [0, 9, 31, 50])
+      for (const y of [0, 5, 20, 63]) {
+        const a = data[((oy + SKIN_GUTTER + y) * width + ox + SKIN_GUTTER + x) * 4 + 3];
+        expect(a).toBe(tile[((SKIN_PX - 1 - y) * SKIN_PX + x) * 4 + 3]);
+      }
+    // ältere Muster unverändert an ihrer Stelle (die ersten zwölf behalten Spalte und Zeile)
+    expect(SKINS.slice(0, 12)).toEqual([
+      'fell',
+      'haar',
+      'stoff',
+      'quilt',
+      'holz',
+      'metall',
+      'lack',
+      'schnee',
+      'nadel',
+      'blatt',
+      'rinde',
+      'eisblock',
+    ]);
   });
 
   it('wird zur Textur mit Mipmaps (in der Ferne kein Flimmern), weich gefiltert, in sRGB', () => {

@@ -221,7 +221,7 @@ Weiter hinter `PYRAMIDE_LIVE` (aus), `SAND_LIVE` (aus) und der Spielstufe 4; fü
 - Die Szene drinnen ist neutral für Pakete (`mitwachsen-inside-3d.ts`, `InsideScene`): eine eigene Szene ohne Himmel, gezeichnet mit dem Zeichner und der Kamera der 3D-Ansicht, mit denselben Modellen (`modelGeometry`) und feinen Mustern (`composeShader`, `skinTexture`) wie draußen. Sie kommt nur im 3D-Teil eines Innenraum-Pakets vor (Architektur-Regel `inside-view-lives-in-packs`), bei der Pyramide `worlds/pyramide/view-3d.ts`, im Build `welt-pyramide-3d.<hash>.js`.
 - Der Kern kennt nur den Haken `View3D.inside` (`InsideView3D` in mitwachsen-view-3d.ts): `draw` und `steer`. Die 3D-Ansicht fragt ihn je Bild, solange die Figur in der Gegend ist (`World3D.render`), und gibt ihm Zeichner, Kamera, Welt, Zustand und das Aussehen der Figur. Zeichnet er, endet das Bild dort; sonst zeichnet sie wie bisher von oben. Danach setzt sie ihre eigene Linse wieder ein.
 - Pure Teile, aus dem Test-Gang gezogen, auch für #235: die Kamera `mitwachsen-inside-camera.ts`, das Aussehen `mitwachsen-inside-look.ts` (Boden, Wände, Band, Laternen, Lichtflecken, das Gitter einer gebauten Gegend `insideGrid`), das Drehen im Bild und die Pfeile in `mitwachsen-inside-steer.ts` (`ShownTurn`, `steerInside`). Der Test-Gang nutzt sie von dort (`gang-camera.ts`, `gang-look.ts`, `gang-walk.ts` sind nur noch seine Anpassung). Architektur-Regel `inside-is-for-packs` für alle.
-- Das Paket bringt nur sein Aussehen: `worlds/pyramide/mitwachsen-pyramide-look.ts` (Farben, Muster bis P7, Licht, Abstand der Laternen, Bett und Sarkophag).
+- Das Paket bringt nur sein Aussehen: `worlds/pyramide/mitwachsen-pyramide-look.ts` (Farben, Muster, Licht, Abstand der Laternen, Bett und Sarkophag; seit P7 auch Noten je Ort und kleine Dinge).
 
 **Was Jonas sieht** (Spieltest vom 24.12.2026, hier einzeln abgehakt):
 
@@ -230,7 +230,7 @@ Weiter hinter `PYRAMIDE_LIVE` (aus), `SAND_LIVE` (aus) und der Spielstufe 4; fü
 - [x] **Keine Decke:** nach oben ein Übergang ins Dunkle (warmes Dunkelbraun, nie Schwarz). Die Kamera schaut nie gegen eine Platte.
 - [x] **Dunkler, mit warmen Lichtinseln:** wenig Grundlicht, ein warmes Licht etwas vor der Figur (dort fliegt mit P10 Glitzi), Laternen an den Wänden (zuerst an der Ankunft und den Treppenabsätzen, dann alle 6 Felder, kein Feld weiter als 9 von einer), jede mit Lichtfleck am Boden, die zwei nächsten leuchten echt auf die Wände. Durch die Tür drinnen fällt warmes Tageslicht. Elternschalter „Höhle dunkel: aus“ macht es heller.
 - [ ] **Glitzi** größer, leuchtend, mit Flügelschlag vor der Figur: Glitzi kommt drinnen erst mit P10 („Glitzi als Licht und Wegweiser“, der Kommentar erlaubt „spätestens P10“). Sein Licht ist schon da.
-- [ ] **Abwechslung am Boden, Hieroglyphen, Farbe je Kammer:** P7 (neue feine Muster), gesetzt in P7/P8.
+- [x] **Abwechslung am Boden, Hieroglyphen, Farbe je Kammer:** mit P7 (Abschnitt unten).
 
 **Bedienung drinnen (3D):** hoch = einen Schritt vor, links und rechts = Vierteldrehung (0,55 s), runter = umdrehen (1,05 s), wie im Test-Gang. Das Bild dreht sanft, die Regeln sofort (`MoveCmd.turn`). Gehalten läuft nur „vor“ weiter; gedreht wird nur auf einen neuen Druck und nicht, solange das Bild noch dreht. Die Tasten und die großen Pfeile auf dem Bildschirm gehen beide durch denselben Haken (`World3D.steer` in `apply`). In 2D, bei reduzierter Bewegung und mit „Kamera bewegen: aus“ bleibt es bei der Ansicht von oben mit den Pfeilen wie draußen (Rückfall, Plan „Was Jonas sieht“; das Dunkel von oben kommt mit P8).
 
@@ -241,7 +241,7 @@ Weiter hinter `PYRAMIDE_LIVE` (aus), `SAND_LIVE` (aus) und der Spielstufe 4; fü
 - **Reduzierte Bewegung und „Kamera bewegen: aus“:** Die Konzeptseite nennt dafür „von oben“ („Gilt bei ‚Kamera bewegen: aus‘, bei reduzierter Bewegung, auf Geräten ohne 3D und wenn ihr es wählt“). So gebaut; das kurze Überblenden beim Drehen entfällt damit.
 - **Wann die Ansicht nicht zeichnet:** im Schlaf (das Bett zeigt die gewohnte Ansicht, Aufwachen und Bettkammer kommen mit P10) und solange der 3D-Teil der Pyramide noch lädt.
 - **Pfeile auf dem Bildschirm** behalten ihre Bilder: hoch, links, rechts, runter passen zu vor, links drehen, rechts drehen, umdrehen.
-- **Muster** bis P7 wie im Test-Gang (Wände große Steinblöcke `eisblock`, Boden `stoff`). Stufen der Rampen im Irrgarten sind Blöcke wie die Etagen-Karten (je Schritt eine Stufe), die Treppen helle Platten mit Stufenkanten, der Sarkophag ein Steinblock mit hellem Deckel, das Bett das Holzbett (Himmelbett mit P10).
+- **Muster** in P6 wie im Test-Gang (Wände große Steinblöcke `eisblock`, Boden ohne Muster); seit P7 Sandstein, Platten und Fries. Stufen der Rampen im Irrgarten sind Blöcke wie die Etagen-Karten (je Schritt eine Stufe), die Treppen helle Platten mit Stufenkanten, der Sarkophag ein Steinblock mit hellem Deckel, das Bett das Holzbett (Himmelbett mit P10).
 - **Drinnen nichts von draußen auf der Ebene darüber:** keine Funken, Falter, Herzen, kein Wetter, keine Sterne (sie lagen als bunte Pünktchen flach über Wänden und Boden). Zeichen über den Tieren, Hinweise und Funde bleiben.
 - **Die Pfeile drinnen gelten nach dem Zustand,** nicht nach dem zuletzt gezeichneten Bild: Gleich nach „raus“ geht ein Pfeil draußen einen Schritt, gleich nach dem Eintreten dreht „rechts“ schon auf der Stelle.
 - **Geteilte Teile:** Die Figur mit schwingenden Beinen, die Drehung zum Blick und der weiche Lichtkreis liegen in `mitwachsen-inside-body-3d.ts`, der Test-Gang nutzt sie von dort (Architektur-Regel `inside-body-is-for-inside-views`).
@@ -258,6 +258,46 @@ Weiter hinter `PYRAMIDE_LIVE` (aus), `SAND_LIVE` (aus) und der Spielstufe 4; fü
 Nach dem Review noch einmal gemessen (24.12.2026, flachere Kamera und ausgeblendete Wände, neben dem Bau eines anderen Agenten, Last um 4): feine Wände 29,6 / 18,3 / 15,5, einfache Wände 45,9 / 31,8 / 28,8 Bilder je Sekunde (Halle, Irrgarten, Grabkammer); die Szene drinnen samt Kamera und Ausblenden kostet je Bild 0,2 bis 0,3 ms Rechenzeit, der Rest ist Zeichnen. Etwas weniger als vorher, zum Teil die Last, zum Teil die tiefere Kamera (sie sieht mehr Wand als von hoch oben). Die echten Zahlen kommen vom Tablet.
 
 Zum Vergleich der Test-Gang im selben Container (P0): Schulter, feine Wände 26,0, einfache 58,6 Bilder je Sekunde. Teuer sind wie dort die feinen Muster; der Boden hat darum keins, das Mauerwerk hinter den Wänden auch nicht (vorher mit Muster am Boden 14,5 bis 29,0).
+
+## P7: Feine Muster drinnen
+
+Weiter hinter `PYRAMIDE_LIVE` (aus) und `SAND_LIVE` (aus); für Jonas ändert sich nichts. Ansehen: **`?entwickler=sand&innen=1`** mit 3D. Regeln und Tests: Spec, Abschnitt „Feine Muster drinnen (#234 P7)“.
+
+**P7 ist nur 3D.** Die Ansicht von oben drinnen (2D, reduzierte Bewegung, „Kamera bewegen: aus“) zeichnet noch die schlichten Blöcke wie draußen, ohne Muster, Töne, Noten, Sand und kleine Dinge; das kommt mit P8. In beiden Ansichten gleich ist bisher nur die Kachel-Ausrichtung des Bands (`SKIN_UPRIGHT`), nicht ein sichtbares Bild.
+
+Drei neue feine Muster über den vorhandenen Weg (Skins, eine Engine, kein eigener Atlas), gezeichnet in `src/lib/games/skins-inside.ts`, hinter den zwölf älteren in `SKINS`:
+
+- **Sandstein** (`sandstein`): Ziegel im Läuferverband, je Ziegel ein leiser eigener Ton, helle Lippe unter der Fuge, Schichtlinien, Körnung. Wenig Kontrast (Plan „Ruhige Wände“).
+- **Platte** (`platte`, `platte2`, `platte3`): eine Bodenplatte je Feld, leicht ausgetreten, in drei Spielarten: Haarriss oben rechts mit abgeschlagener Ecke unten links, kürzerer Riss unten links mit Ecke oben rechts, ohne Riss mit zwei kleinen Abplatzern. Je Feld fest gewählt (`floorSkinAt`), dazu einer von drei Tönen ihres Orts; so sieht der Boden nicht gestempelt aus (Review). Spielarten statt gedrehter Kacheln, weil Fuge und helle Lippe in allen links und oben liegen müssen, damit die Platten Feld an Feld weiterlaufen.
+- **Band** (`band`): ein Fries mit zwei Reihen eigener Bildzeichen: Sonne, Katzenauge, Vogel, Wellen, Skarabäus mit Sonnenkugel, sitzende Katze (keine echten Hieroglyphen). Kachel-Ausrichtung `SKIN_UPRIGHT`: der 3D-Atlas legt es auf den Kopf, weil Flächen dort von unten zählen; so steht es in 3D aufrecht und wird es auch in 2D, sobald P8 es dort zeichnet.
+
+**Spieltest vom 24.12.2026, Punkt 4, einzeln abgehakt:**
+
+- [x] **Verschiedene Platten, Risse:** Platten in drei Spielarten (Riss an verschiedenen Stellen, ohne Riss) und drei Tönen je Ort, beides fest je Feld.
+- [x] **Sandverwehungen in den Ecken:** in jeder Ecke drei flache Lagen Sand (zusammen 0,05 hoch).
+- [x] **Muster-Bänder:** der Fries mit Bildzeichen an allen Wänden zum Gang, unter den Laternen.
+- [x] **Kleine Dinge:** Krug, Korb, Scherben, Häufchen Sand an etwa 8 % der Felder an geraden Wänden, nie an Ankunft, Tür, Treppen oder Bett; ganz an der Wand, neben der Figur (`CLUTTER_AT`: 0,33 bis 0,47 vor der Mitte des Felds, die Figur ist mit den Armen 0,305 breit nach jeder Seite), sodass sie beim Vorbeigehen nicht durch Krüge läuft.
+- [x] **Eine eigene Note je Etage und Kammer:** Farbe des Frieses und Töne der Platten: Halle ocker, im Irrgarten Mitte sandfarben, blauer, grüner (der höhere) und rosiger Flügel (Plan P4), Grabkammer tiefblau, leicht violett. Die Farben sind unter dem warmen Licht drinnen gewählt (`#ffdcae` nimmt viel Blau weg: Im ersten Wurf wurden die grau-blauen Bänder oliv wie der grüne Flügel); der Test rechnet das Licht ein und verlangt Abstand zwischen allen sechs.
+- [x] **Bodenmosaike in Kammern:** mitten in jedem Raum (alle acht Nachbarn Boden) ein Rautengitter aus Platten in der Farbe des Orts; in Gängen nicht.
+- [ ] **Hieroglyphen als Wegweiser vor jeder Kammer** („zeigen, was darin wartet“): gesetzt mit P8/P9, wenn die Funde und Wesen da sind; P7 baut das Muster.
+
+**Wo der Plan offen war, nächstliegend gewählt:**
+
+- **Fries statt Streifen:** Das Band ist mit Muster 0,5 hoch (genau eine Kachel, zwei Reihen Zeichen) und hängt 0,5 über dem Boden, unter den Laternen (sonst verdeckten sie Zeichen) und tief genug, dass die Kamera über der Schulter es sieht.
+- **„Feine Wände drinnen: aus“** (Rückfall „einfache Wände“, P1) nimmt nur die Muster weg, jetzt auch die der Platten; das Band ist dann der Streifen mit Punkten aus P6. Farben, Töne und Noten bleiben, damit Jonas die Orte auch so wiedererkennt.
+- **Der Boden hat jetzt ein Muster** (P6 ließ es weg, weil es kostet). Die Platten sind das, was der Spieltest am deutlichsten verlangt („verschiedene Platten, Risse“); Töne und Mosaik allein zeigen keine Risse. **Preis:** Mit feinen Wänden (der Standard nach P1) wird die Ansicht um etwa ein Drittel langsamer (Tabelle unten). Fällt die Messung auf dem Tablet (P11) niedrig aus, schaltet „Feine Wände drinnen: aus“ auch die Platten ab, nimmt dann aber auch Sandstein und Fries mit. Ein eigener Schalter „Muster am Boden“ oder Platten mit Muster nur nah an der Kamera wären der Ausweg dazwischen; nicht gebaut, weil P1 genau einen Rückfall vorsieht und erst das Tablet zeigt, ob er nötig ist.
+- **Der Test-Gang** trägt jetzt Sandstein und Platten, damit seine Messung zeigt, was drinnen gezeichnet wird.
+- **Kleine Dinge sind nur Bild:** Sie stehen dicht an der Wand und versperren keinen Weg; die Regeln kennen sie nicht.
+
+**Bildrate mit P7, gemessen im Container** (im Review am 24.12.2026, gleiche Messung wie in P6, Software-WebGL, die Zahlen schwanken mit der Last):
+
+| Etage | P6 feine Wände, Boden ohne Muster: Bilder je s | P7 feine Wände, Platten mit Muster: Bilder je s |
+| --- | ---: | ---: |
+| Eingangshalle | 29,6 | 19,3 |
+| Irrgarten | 18,3 | 14,2 |
+| Grabkammer | 15,5 | 12,6 |
+
+Die Standard-Ansicht (feine Wände) ist damit um etwa ein Drittel langsamer. Mit „Feine Wände drinnen: aus“ fällt das Muster der Platten weg wie in P6. Die echten Zahlen kommen vom Tablet mit P11; dort entscheidet sich, ob der Boden ein eigenes Muster behält.
 
 ## Messung: Seed-Verschiebung
 
@@ -291,8 +331,7 @@ Gemessen wurden die Lagen der Tore samt Land, die Betten aller Welten, die Wohno
 
 ## Nächste Schritte
 
-- **P7:** neue feine Muster (Sandstein, Platte, Band mit Hieroglyphen), Abwechslung am Boden, eine eigene Note je Kammer.
-- **P8:** die Ansicht von oben für drinnen mit dem Dunkel der Höhle (2D, reduzierte Bewegung, „Kamera bewegen: aus“).
+- **P8:** die Ansicht von oben für drinnen mit dem Dunkel der Höhle (2D, reduzierte Bewegung, „Kamera bewegen: aus“), dazu die Muster und Noten aus P7 in 2D: Sandstein, Platten in ihren Spielarten und Tönen, Fries mit Bildzeichen aufrecht, Mosaik, Sand in den Ecken, kleine Dinge.
 - **P10:** Glitzi drinnen (größer, leuchtend, mit Flügelschlag vor der Figur), Bettkammer und Aufwachen.
 
 ## Die Tür draußen (#217 Aufgabe 11, 24.12.2026)
