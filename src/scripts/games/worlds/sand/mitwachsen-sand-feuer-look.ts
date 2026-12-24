@@ -30,6 +30,9 @@ import { body, clamp, mp, twinkle } from './mitwachsen-sand-pyramide-look';
 
 const SCHALE: Fine = {};
 const FIRE = fireKit(SAND_FIRE);
+/** Flammen: ohne Muster und Schatten, nur die Spitze leuchtet weich */
+const FLACH: Fine = { plain: true, noShadow: true };
+const GLUT: Fine = { plain: true, noShadow: true, halo: true };
 
 /* ---------- Feuerschalen (feste Quader) ---------- */
 
@@ -39,20 +42,30 @@ const sizeOf = (big: boolean) => (big ? F.door : F.way);
 export const bowlTop = (big: boolean) => sizeOf(big).pillar + 0.24;
 
 /**
- * Eine Feuerschale (Feld mit `note`: ihre Nummer, 0 und 1 an der Tür): Sockel, Säule aus hellem Sandstein, runde
- * Bronzeschale aus zwei gekreuzten Quadern, darin dunkle Glut. Das Feuer und der goldene Rand kommen als Körper
+ * Eine Feuerschale (Feld mit `note`: ihre Nummer, 0 und 1 an der Tür): Sockel, Säule aus hellem Sandstein mit
+ * Kapitell, darauf eine runde Bronzeschale, die sich nach oben weitet (schmaler Fuß, Bauch, breiter Rand mit hellerer
+ * Lippe; #217 Aufgabe 11d: vorher las man sie als gestapelte Kegel), darin dunkle Glut. Das Feuer und der goldene Rand
+ * kommen als Körper
  */
 export function bowlBoxes(c: Cell, x: number, y: number): Box[] {
   const s = sizeOf((c.note ?? 0) < 2);
   const [cx, cy, h] = [x + 0.5, y + 0.5, c.h];
   const [pw, b] = [s.bowl * 0.5, s.bowl];
+  const top = h + s.pillar;
+  /** ein Ring in der Breite `k` · b ab `z`, `hh` hoch: zwei Quader über Kreuz (achteckig, rund genug) */
+  const ring = (k: number, z: number, hh: number, side: string, up: string): Box[] => [
+    [cx - (b * k) / 2, cy - b * k * 0.35, z, b * k, b * k * 0.7, hh, side, up, undefined, SCHALE],
+    [cx - b * k * 0.35, cy - (b * k) / 2, z, b * k * 0.7, b * k, hh, side, up, undefined, SCHALE],
+  ];
   return [
     [cx - 0.36, cy - 0.36, h, 0.72, 0.72, 0.12, C.pillar[0], C.pillar[1], undefined, SCHALE],
-    [cx - pw / 2, cy - pw / 2, h + 0.12, pw, pw, s.pillar - 0.12, C.pillar[0], C.pillar[1], undefined, SCHALE],
-    [cx - b * 0.3, cy - b * 0.3, h + s.pillar, b * 0.6, b * 0.6, 0.08, C.bronze[0], C.bronze[1], undefined, SCHALE],
-    [cx - b / 2, cy - b * 0.35, h + s.pillar + 0.08, b, b * 0.7, 0.16, C.bronze[0], C.bronze[1], undefined, SCHALE],
-    [cx - b * 0.35, cy - b / 2, h + s.pillar + 0.08, b * 0.7, b, 0.16, C.bronze[0], C.bronze[1], undefined, SCHALE],
-    [cx - b * 0.3, cy - b * 0.3, h + s.pillar + 0.2, b * 0.6, b * 0.6, 0.05, C.coal, C.coal, undefined, SCHALE],
+    [cx - pw / 2, cy - pw / 2, h + 0.12, pw, pw, s.pillar - 0.2, C.pillar[0], C.pillar[1], undefined, SCHALE],
+    [cx - pw * 0.65, cy - pw * 0.65, top - 0.08, pw * 1.3, pw * 1.3, 0.08, C.pillar[0], C.pillar[1], undefined, SCHALE],
+    [cx - b * 0.17, cy - b * 0.17, top, b * 0.34, b * 0.34, 0.05, C.bronze[0], C.bronze[1], undefined, SCHALE],
+    ...ring(0.62, top + 0.05, 0.06, C.bronze[0], C.bronze[1]),
+    ...ring(0.86, top + 0.11, 0.07, C.bronze[0], C.bronze[1]),
+    ...ring(1, top + 0.18, 0.06, C.bronze[1], C.lip),
+    [cx - b * 0.36, cy - b * 0.36, top + 0.2, b * 0.72, b * 0.72, 0.045, C.coal, C.coal, undefined, SCHALE],
   ];
 }
 
@@ -64,32 +77,61 @@ function glitziAt(state: State, world: World): [number, number, number] {
   return [px + 0.5, py + 0.5, world.cell(px, py).h + 2.4];
 }
 
-/** Flamme einer Schale: drei Zungen, die mittlere am größten, je zu ihrer Zeit gewiegt (`f`), Größe `g` (0 … 1,5) */
+/**
+ * Flamme einer Schale (#217 Aufgabe 11d: vorher las man drei gestufte Kegel, dann ein Bündel gelber Stäbe): auf einem
+ * Bett aus Glut stehen schmale Zungen aus dem Kern (`FIRE.tongue`: unten tiefes Orange bis über die halbe Höhe, darüber
+ * Honig, oben die kleine helle Spitze, nach oben schmaler) verschieden hoch beieinander, in der Mitte die höchsten,
+ * außen kürzere, jede zu ihrer Zeit gewiegt und ein wenig höher oder tiefer (`f` 0 … 2); Größe `g` (0 … 1,5). So
+ * stehen die Spitzen frei wie bei echtem Feuer. Nur die `HALOS` höchsten Spitzen leuchten weich, sonst läse sich das
+ * Feuer wie Gold
+ */
+const FINGERS: readonly [number, number, number][] = [
+  // quer, vorn (Anteile der Schale), Höhe (Anteil der Flamme)
+  [0, 0, 1],
+  [-0.13, 0.04, 0.78],
+  [0.12, -0.05, 0.86],
+  [0.03, 0.15, 0.6],
+  [-0.05, -0.16, 0.66],
+  [-0.24, -0.06, 0.45],
+  [0.23, 0.1, 0.5],
+];
+/** So viele der höchsten Zungen leuchten an der Spitze */
+export const HALOS = 3;
+const GLOWING = new Set(
+  FINGERS.map(([, , kt], i) => [kt, i] as const)
+    .sort((a, b) => b[0] - a[0])
+    .slice(0, HALOS)
+    .map(([, i]) => i),
+);
 const FLAMES = new Map<string, readonly Part[]>();
-function flameParts(big: boolean, f: number, g: number): readonly Part[] {
+/** Teile der Flamme einer Schale (an der Tür groß), Mitte unten bei (0, 0, 0); auch für die Postkarte */
+export function flameParts(big: boolean, f: number, g: number): readonly Part[] {
   const k = `${big}:${f}:${g.toFixed(2)}`;
   let parts = FLAMES.get(k);
   if (parts) return parts;
   const s = sizeOf(big);
-  const tongues: [number, number, number][] = [
-    [0, 0, 1],
-    [-0.13, 0.06, 0.62],
-    [0.12, -0.05, 0.7],
+  const bed = s.bowl * 0.6;
+  const w = s.wide * 0.3;
+  parts = [
+    mp(-bed / 2, -bed / 2, 0, bed, bed, 0.05, SAND_FIRE.foot, SAND_FIRE.ember, FLACH),
+    ...FINGERS.flatMap(([dx, dy, kt], i) => {
+      const tall = s.flame * kt * g * (1 + 0.08 * [0, 1, -1][(f + 2 * i) % 3]!);
+      const glow = GLOWING.has(i);
+      // die Zunge aus dem Kern an ihre Stelle in der Schale (Teile wie `mp`: erst −y, dann x)
+      return FIRE.tongue(tall, (f + i) % 3, w * (i ? 0.85 : 1.1)).map((p): Part => [
+        p[0] - dy * s.bowl,
+        p[1] + dx * s.bowl,
+        p[2],
+        p[3],
+        p[4],
+        p[5],
+        p[6],
+        p[7],
+        undefined,
+        glow && p[6] === SAND_FIRE.tip ? GLUT : FLACH,
+      ]);
+    }),
   ];
-  parts = tongues.flatMap(([dx, dy, k2], i) =>
-    FIRE.tongue(s.flame * k2 * g, (f + i) % 3, s.wide * k2).map((p): Part => [
-      p[0] - dy,
-      p[1] + dx,
-      p[2],
-      p[3],
-      p[4],
-      p[5],
-      p[6],
-      p[7],
-      p[8],
-      p[9],
-    ]),
-  );
   FLAMES.set(k, parts);
   return parts;
 }

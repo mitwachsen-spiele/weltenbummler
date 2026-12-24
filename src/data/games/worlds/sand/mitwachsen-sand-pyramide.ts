@@ -112,6 +112,8 @@ export const PYRAMIDE_COLORS = {
   /** Säule der Feuerschale (heller Sandstein), Bronzeschale, Glut darin, solange sie kalt ist */
   pillar: ['#c7a273', '#d9b787'] as const,
   bronze: ['#8a5a2e', '#a8743a'] as const,
+  /** heller Rand oben an der Schale (Lippe), so liest man sie als Schale, die sich nach oben weitet */
+  lip: '#c8925a',
   coal: '#4a3523',
   /** Glitzis Funke, wenn sie pustet: ihre Farben (Vanille, Rosa, Himmelblau, wie die Glitzerspur) */
   puff: ['#fbe9a6', '#f29ab8', '#9fd8f0'] as const,

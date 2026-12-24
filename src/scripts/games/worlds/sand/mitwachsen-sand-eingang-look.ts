@@ -30,6 +30,7 @@ import type { Box } from '../../mitwachsen-view';
 import { standHeight, type World } from '../../mitwachsen-world';
 import { boxOf, byRows, cellAt, frameOf, toMap, type Frame, type Local } from './mitwachsen-sand-eingang-rahmen';
 import { STATUES } from './mitwachsen-sand-katzen-look';
+import { roundQuads } from './mitwachsen-sand-rund';
 
 const key = (x: number, y: number) => `${x},${y}`;
 const STEIN: Fine = { noShadow: true };
@@ -156,6 +157,51 @@ function column(c: number): Local[] {
   ];
 }
 
+/**
+ * Eine runde Scheibe senkrecht vorn am Sturz (in r und z, Mitte `zc`, Halbmesser `r`, Vorderseite bei `fd`): `n` Quader
+ * über Kreuz (`roundQuads`; fünf: der Umriss ist rund, drei: ein Zwölfeck für Kleines)
+ */
+function disc(rc: number, zc: number, r: number, fd: number, d: number, color: string, fine: Fine, n = 5): Local[] {
+  return roundQuads(r, n).map(([a, b]): Local => [rc - a, fd, zc - b, 2 * a, d, 2 * b, color, color, fine, 'see']);
+}
+
+/**
+ * Die geflügelte Sonnenscheibe (#217 Aufgabe 11d: vorher las man ein goldenes Viereck mit Streifen, dann einen Zaun):
+ * eine runde Scheibe in Bernstein in einem dunkleren Ring, oben links ein heller Glanz; zu jeder Seite ein weit
+ * gespreizter Flügel, der deutlich vor den Enden des Sturzes aufhört (`wing`), so rahmt der dunkle Fries seinen Umriss.
+ * Jede Feder ist eine Spalte: oben die Deckfedern in blasser Creme, darunter ein Band in hellem Bernstein, darunter die
+ * Schwungfeder in tiefem Bernstein, mit schmalen Fugen. Nach außen steigt jede Spalte eine Stufe höher, die Bänder
+ * werden schmaler und die Schwungfedern kürzer: Der Flügel schwingt nach oben aus und läuft spitz aus. Kein Gold
+ */
+function wingedSun(zc: number, fd: number): Local[] {
+  const { r, wing, feathers } = E.sun;
+  const out: Local[] = [
+    ...disc(0, zc, r + 0.06, fd - 0.04, 0.09, C.sunRim, STEIN),
+    ...disc(0, zc, r, fd - 0.07, 0.03, C.sun[0], STEIN),
+    ...disc(-r * 0.3, zc + r * 0.3, r * 0.28, fd - 0.078, 0.008, C.sunGlint, GLATT, 3),
+  ];
+  const [cover, deep, light] = C.wing;
+  const top = zc + 0.22;
+  const span = wing - r + 0.02;
+  const step = span / feathers;
+  for (const side of [-1, 1]) {
+    const at = (a: number, w: number) => (side < 0 ? -a - w : a);
+    for (let j = 0; j < feathers; j++) {
+      const k = j / (feathers - 1); // 0 an der Scheibe … 1 an der Spitze
+      const a = r - 0.02 + j * step;
+      const w = step - 0.03;
+      const up = top + 0.035 * j; // jede Feder eine Stufe höher
+      const band = 0.13 * (1 - 0.4 * k); // die Deckfedern laufen zur Spitze schmal aus
+      const mid = 0.1 * (1 - 0.4 * k);
+      const tall = 0.42 - 0.32 * k;
+      out.push([at(a, step), fd - 0.02, up - band, step, 0.06, band, cover, cover, STEIN, 'see']);
+      out.push([at(a, step), fd - 0.012, up - band - mid, step, 0.05, mid, light, light, STEIN, 'see']);
+      out.push([at(a + 0.015, w), fd - 0.005, up - band - mid - tall, w, 0.045, tall, deep, deep, STEIN, 'see']);
+    }
+  }
+  return out;
+}
+
 /** Sturz über den Säulen samt Gesims; vorn daran die geflügelte Sonnenscheibe */
 function lintel(): Local[] {
   const { half, z, tall, cornice } = E.lintel;
@@ -176,37 +222,7 @@ function lintel(): Local[] {
       'see',
     ],
   ];
-  // die Sonnenscheibe: rund aus zwei Quadern, ein heller Fleck darin, vor dem dunkleren Sturz
-  const { r, wing, feathers } = E.sun;
-  const zc = z + tall / 2;
-  const fd = f0 - 0.05;
-  out.push([-r, fd, zc - r * 0.72, 2 * r, 0.05, r * 1.44, C.sun[0], C.sun[1], STEIN, 'see']);
-  out.push([-r * 0.72, fd, zc - r, r * 1.44, 0.05, 2 * r, C.sun[0], C.sun[1], STEIN, 'see']);
-  out.push([-r * 0.38, fd - 0.015, zc - r * 0.1, r * 0.5, 0.015, r * 0.5, C.wing[0], C.wing[0], GLANZ, 'see']);
-  // die Flügel: Lagen von Federn, die oberste am längsten, am Ende leicht hochgebogen
-  for (let j = 0; j < feathers; j++) {
-    const len = (wing - r) * (1 - j * 0.16);
-    const zj = zc + 0.08 - j * 0.15;
-    const color = C.wing[j % C.wing.length]!;
-    for (const side of [-1, 1]) {
-      const a = side < 0 ? -r - len : r;
-      out.push([a, fd + 0.01, zj, len, 0.04, 0.13, color, color, STEIN, 'see']);
-      // am Ende hochgebogen, die oberste Lage am weitesten
-      const tip = 0.22 - j * 0.05;
-      out.push([
-        side < 0 ? a : a + len - tip,
-        fd + 0.01,
-        zj + 0.13,
-        tip,
-        0.04,
-        0.07 + 0.05 * (feathers - j),
-        color,
-        color,
-        STEIN,
-        'see',
-      ]);
-    }
-  }
+  out.push(...wingedSun(z + tall / 2, f0 - 0.05));
   return out;
 }
 

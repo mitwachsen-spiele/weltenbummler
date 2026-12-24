@@ -22,15 +22,20 @@ export const EINGANG = {
   facade: { half: 6, tall: 4.4, cornice: 0.16, lip: 0.08 },
   /** Säulen: Mitte so weit von der Mitte, Halbmesser, Höhe des Schafts über dem Absatz, Kapitell */
   column: { at: 1.5, r: 0.3, tall: 2.45, capital: 0.3 },
-  /** Sturz der Vorhalle über den Säulen: halbe Breite, Unterkante, Höhe; Gesims darauf */
-  lintel: { half: 2.15, z: 2.75, tall: 0.7, cornice: 0.14 },
+  /**
+   * Sturz der Vorhalle über den Säulen: halbe Breite, Unterkante, Höhe (seit #217 Aufgabe 11d höher, so hat die
+   * geflügelte Sonnenscheibe davor Platz und liest sich auch von der Platte aus); Gesims darauf
+   */
+  lintel: { half: 2.15, z: 2.75, tall: 0.95, cornice: 0.14 },
   /** Die Tür: Steinflügel so hoch über dem Absatz, goldener Rahmen so breit; der Flügel lässt zu jeder Seite `side` frei */
   door: { tall: 2.35, gold: 0.09, side: 0.12 },
   /**
-   * Geflügelte Sonnenscheibe vorn am Sturz (Bernstein und blasse Vanille): Scheibe mit Halbmesser `sun`, Flügel bis `wing` zur
-   * Seite, in `feathers` Lagen
+   * Geflügelte Sonnenscheibe vorn am Sturz (Bernstein und blasse Vanille, #217 Aufgabe 11d): eine runde Scheibe mit
+   * Halbmesser `r` in einem dunkleren Ring, zu jeder Seite ein weit gespreizter Flügel bis `wing` (deutlich vor dem
+   * Ende des Sturzes: Der dunkle Fries rahmt den Umriss) aus `feathers` Federn, jede eine Stufe höher als die innere,
+   * die Schwungfedern nach außen kürzer, die Deckfedern schmaler: Der Flügel schwingt nach oben aus
    */
-  sun: { r: 0.34, wing: 2.1, feathers: 3 },
+  sun: { r: 0.4, wing: 1.7, feathers: 6 },
   /** Sockel der Statuen links und rechts der Treppe: Mitte so weit zur Seite, halbe Breite, Höhe */
   socle: { at: 4, half: 0.92, tall: 0.45 },
   /**
@@ -51,7 +56,8 @@ export const EINGANG = {
  */
 export const KATZEN = {
   bastet: { side: 0, scale: 1.12 },
-  sekhmet: { side: -1, scale: 1.15 },
+  /** Sekhmet liegt so lang wie ihr Sockel; ihr Kopf mit der Mähne ist größer (`head`), so wirkt sie wie Mafdet */
+  sekhmet: { side: -1, scale: 1.15, head: 1.65 },
   mafdet: { side: 1, scale: 1.15 },
   turnMs: 1400,
   blinkMs: 180,
@@ -82,14 +88,30 @@ export const EINGANG_COLORS = {
   band: ['#ead3a6', '#f2e0bc'] as const,
   ink: { d: '#6a4a2e', t: '#3f9e9a', a: '#c97a34', v: '#f4ead2' } as const,
   sun: ['#d9892c', '#e3953a'] as const,
-  /** Flügel: Lagen in blasser Creme und tiefem Bernstein (kein Gelb wie das Gold der Tür) */
-  wing: ['#f4ead2', '#c97a34', '#ecdcb8'] as const,
+  /** der dunklere Ring um die Sonnenscheibe und ihr heller Glanz (so liest man sie rund vor dem Sturz) */
+  sunRim: '#9c5c22',
+  sunGlint: '#f6dcae',
+  /**
+   * Flügel: Deckfedern in blasser Creme, darunter ein Band in hellem Bernstein, Schwungfedern in tiefem Bernstein (kein
+   * Gelb wie das Gold der Tür)
+   */
+  wing: ['#f4ead2', '#c97a34', '#e2a660'] as const,
   /** dunklere Seiten des Sturzes, damit Creme und Bernstein der Flügel davor leuchten */
-  frieze: '#a87842',
-  stone: ['#d8b07a', '#f0d7a4'] as const,
-  shade: '#c39661',
-  /** Mähne der Löwin: warmer Ocker, so liest man sie als Löwin */
+  frieze: '#85603c',
+  /**
+   * Statuen in hellem, cremigem Kalkstein (#217 Aufgabe 11d: heller als Fassade und Treppe, damit sie sich von der Wand
+   * abheben), auf Sockeln in dunklerem Sandstein (`plinth`, Seiten und Gesims)
+   */
+  stone: ['#ead0a6', '#f8e8c8'] as const,
+  shade: '#c99f6a',
+  plinth: ['#8f6440', '#a87a4e'] as const,
+  plinthTop: ['#b08254', '#c99c68'] as const,
+  /**
+   * Mähne der Löwin: warmer Ocker, außen ein weicher Saum in tieferem Ocker (so liest man sie als Löwin; der Saum hebt
+   * sich deutlich vom hellen Kalkstein ab)
+   */
   mane: '#c08a4e',
+  maneSoft: '#a86f3e',
   dark: '#5a4030',
   spot: '#7a5434',
   collar: '#f4ead2',

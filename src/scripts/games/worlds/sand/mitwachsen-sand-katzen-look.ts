@@ -25,6 +25,7 @@ import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import { frameOf, partOf, toMap, type Frame, type Local } from './mitwachsen-sand-eingang-rahmen';
 import { stormGone } from './mitwachsen-sand-fackeln';
+import { roundQuads } from './mitwachsen-sand-rund';
 
 /** Eine der drei Katzen */
 export type Katze = 'bastet' | 'sekhmet' | 'mafdet';
@@ -48,13 +49,25 @@ export type Seat = {
   f: number;
   z: number;
   s: number;
+  /** Größe des Kopfs (ohne Angabe wie der Leib) */
+  hs?: number;
   head: readonly [number, number, number];
   rest: number;
 };
 export const SEATS: Readonly<Record<Katze, Seat>> = {
   // Bastet genau auf der Grenze der Reihe ihres Sturzes: 2D zeichnet sie gleich nach ihm, vor der Fassade dahinter
   bastet: { r: 0, f: -1.5, z: LINTEL_TOP, s: K.bastet.scale, head: [0, -0.05, 1.22], rest: 0 },
-  sekhmet: { r: -E.socle.at, f: -1.98, z: SOCLE_TOP, s: K.sekhmet.scale, head: [0.4, -0.1, 0.36], rest: -0.875 },
+  sekhmet: {
+    r: -E.socle.at,
+    f: -1.98,
+    z: SOCLE_TOP,
+    s: K.sekhmet.scale,
+    hs: K.sekhmet.head,
+    // der Kopf über der Mitte des Sockels, ein wenig tiefer: So steht er von der Platte aus in jeder Lage frei neben der
+    // Feuerschale an der Tür, deren Flamme vorher vor ihrem Gesicht stand (#217 Aufgabe 11d, Review)
+    head: [-0.05, -0.12, 0.62],
+    rest: -0.875,
+  },
   mafdet: { r: E.socle.at, f: -1.9, z: SOCLE_TOP, s: K.mafdet.scale, head: [0, -0.12, 1.42], rest: 0.875 },
 };
 
@@ -107,22 +120,24 @@ function bastet(seat: Seat): Local[] {
 }
 
 /**
- * Sekhmet: eine liegende Löwin, lang und flach der Länge nach über den Sockel (wie die liegenden Löwen alter Tempel), die
- * Vorderpfoten lang nach vorn zur Treppe gestreckt, das Hinterteil außen, der Schwanz hinten am Leib entlang; den Kopf
- * hebt sie über der Brust und wendet ihn dem Kind zu (der Kopf ist ein Körper, `headLocal`)
+ * Sekhmet: eine liegende Löwin, so lang wie ihr Sockel (wie die liegenden Löwen alter Tempel), die Vorderpfoten lang
+ * nach vorn zur Treppe gestreckt, das Hinterteil außen, der Schwanz hinten am Leib entlang; die Brust aufgerichtet wie
+ * bei einer Sphinx, darauf hebt sie den großen Kopf mit der Mähne und wendet ihn dem Kind zu (der Kopf ist ein Körper,
+ * `headLocal`; #217 Aufgabe 11d: vorher klein und flach, schwer zu lesen)
  */
 function sekhmet(seat: Seat): Local[] {
   return [
-    at(seat, [-0.72, -0.26, 0, 1.0, 0.52, 0.34]), // Leib, lang und flach
-    at(seat, [-0.66, -0.2, 0.34, 0.86, 0.4, 0.06]), // Rücken, eingerückt (rund)
-    at(seat, [-0.78, -0.3, 0, 0.44, 0.6, 0.42]), // Hinterteil außen
-    at(seat, [-0.74, -0.25, 0.42, 0.36, 0.5, 0.05]),
-    at(seat, [-0.64, -0.4, 0, 0.3, 0.12, 0.1]), // Hinterpfote vorn am Hinterteil
-    at(seat, [-0.7, 0.26, 0, 0.6, 0.08, 0.06], C.shade, C.shade), // Schwanz hinten am Leib entlang
-    at(seat, [-0.16, 0.25, 0, 0.1, 0.1, 0.09], C.mane, C.mane), // Quaste
-    at(seat, [0.16, -0.28, 0, 0.38, 0.56, 0.46]), // Brust unter dem Kopf
-    ...[-0.3, 0.12].map((f) => at(seat, [0.42, f, 0, 0.34, 0.15, 0.11])), // Vorderbeine lang nach vorn
-    ...[-0.31, 0.11].map((f) => at(seat, [0.74, f, 0, 0.06, 0.17, 0.1], TOP, TOP)), // Pfoten
+    at(seat, [-0.72, -0.3, 0, 1.0, 0.6, 0.42]), // Leib, lang
+    at(seat, [-0.66, -0.24, 0.42, 0.86, 0.48, 0.07]), // Rücken, eingerückt (rund)
+    at(seat, [-0.8, -0.34, 0, 0.46, 0.68, 0.52]), // Hinterteil außen
+    at(seat, [-0.76, -0.29, 0.52, 0.38, 0.58, 0.06]),
+    at(seat, [-0.66, -0.44, 0, 0.32, 0.12, 0.12]), // Hinterpfote vorn am Hinterteil
+    at(seat, [-0.7, 0.3, 0, 0.6, 0.08, 0.07], C.shade, C.shade), // Schwanz hinten am Leib entlang
+    at(seat, [-0.16, 0.29, 0, 0.1, 0.1, 0.1], C.mane, C.mane), // Quaste
+    at(seat, [-0.24, -0.3, 0, 0.44, 0.6, 0.62]), // Brust, aufgerichtet, unter dem Kopf
+    at(seat, [-0.19, -0.25, 0.62, 0.34, 0.5, 0.06]),
+    ...[-0.32, 0.15].map((f) => at(seat, [0.18, f, 0, 0.58, 0.16, 0.13])), // Vorderbeine lang nach vorn
+    ...[-0.33, 0.14].map((f) => at(seat, [0.74, f, 0, 0.06, 0.18, 0.12], TOP, TOP)), // Pfoten
   ];
 }
 
@@ -157,14 +172,14 @@ function mafdet(seat: Seat): Local[] {
 }
 
 /**
- * Sockel links und rechts der Treppe (fest, zwei Felder tief: vorn auf dem Vorplatz, hinten an der Pyramide), mit
- * Gesims in hellem Sandstein
+ * Sockel links und rechts der Treppe (fest, zwei Felder tief: vorn auf dem Vorplatz, hinten an der Pyramide), in
+ * dunklerem Sandstein mit Gesims: Darauf heben sich die hellen Statuen ab (#217 Aufgabe 11d)
  */
 function socle(r: number): Local[] {
   const { half, tall } = E.socle;
   return [
-    [r - half, -2.95, 0, 2 * half, 1.92, tall - 0.08, C.facade[0], C.facade[1], STEIN, 'see'],
-    [r - half - 0.05, -3.0, tall - 0.08, 2 * half + 0.1, 2.0, 0.08, C.cornice[0], C.cornice[1], STEIN, 'see'],
+    [r - half, -2.95, 0, 2 * half, 1.92, tall - 0.08, C.plinth[0], C.plinth[1], STEIN, 'see'],
+    [r - half - 0.05, -3.0, tall - 0.08, 2 * half + 0.1, 2.0, 0.08, C.plinthTop[0], C.plinthTop[1], STEIN, 'see'],
   ];
 }
 
@@ -203,8 +218,8 @@ function headLocal(k: Katze, p: Pose): Q[] {
   const out = head.map((q) => shift(sk(q), 0.4));
   if (k === 'sekhmet')
     out.push(
-      ...pair([-0.27, -0.04, 0.42, 0.12, 0.08, 0.07]), // runde Ohren
-      ...pair([-0.26, -0.035, 0.49, 0.1, 0.07, 0.03]),
+      ...pair([-0.31, -0.12, 0.5, 0.13, 0.08, 0.08]), // runde Ohren oben auf der Mähne
+      ...pair([-0.3, -0.115, 0.58, 0.11, 0.07, 0.035]),
     );
   else
     out.push(
@@ -239,10 +254,15 @@ function faceParts(k: Katze, p: Pose): [Q, string, Fine?][] {
   for (const side of [-1, 1]) {
     const x = side < 0 ? -0.2 * slim : 0.06 * slim;
     const w = 0.14 * slim;
-    if (p.eyes === 'zu' || p.yawn === 2) out.push([sh([x, -0.25, ez + 0.04, w, 0.015, 0.025]), C.dark]);
-    else if (p.eyes === 'schlaf') {
-      out.push([sh([x, -0.25, ez + 0.01, w, 0.015, 0.04]), C.eye]); // ein schmaler Schlitz
-      out.push([sh([x - 0.01, -0.255, ez + 0.05, w + 0.02, 0.015, 0.025]), C.dark]); // das Lid darüber
+    // ein dunkler Strich unter jedem Auge, außen ein wenig länger, wie Kajal (#217 Aufgabe 11d): So liest man die
+    // Augen in Bernstein auf hellem Stein
+    out.push([sh([side < 0 ? x - 0.045 : x, -0.252, ez - 0.03, w + 0.045, 0.012, 0.022]), C.dark]);
+    if (p.eyes === 'zu' || p.yawn === 2) {
+      out.push([sh([x, -0.255, ez + 0.035, w, 0.015, 0.025]), C.dark]);
+    } else if (p.eyes === 'schlaf') {
+      out.push([sh([x, -0.25, ez - 0.005, w, 0.015, 0.06]), C.eye]); // halb offen, verschlafen
+      out.push([sh([x + w / 2 - 0.016, -0.257, ez - 0.002, 0.032, 0.01, 0.05]), C.dark]); // Pupille
+      out.push([sh([x - 0.01, -0.255, ez + 0.055, w + 0.02, 0.015, 0.03]), TOP]); // das schwere Lid darüber
     } else {
       const glow = p.eyes === 'glut';
       out.push([sh([x, -0.25, ez - 0.01, w, 0.015, 0.11]), glow ? C.glow : C.eye, glow ? GLANZ : undefined]);
@@ -267,26 +287,32 @@ function jewels(k: Katze): [Q, string, Fine?][] {
       [[-0.32, -0.02, 0.3, 0.05, 0.08, 0.14], C.amber, GLANZ],
       [[-0.325, -0.01, 0.2, 0.06, 0.06, 0.08], C.amber, GLANZ],
     ];
-  // Sekhmets Sonnenscheibe hinter den Ohren: rund aus drei Lagen, innen heller
+  // Sekhmets Mähne: ein runder Kranz um das Gesicht, außen ein weicher, hellerer Saum, unten die Halskrause; hinter den
+  // Ohren ihre kleine Sonnenscheibe in einem dunkleren Ring (#217 Aufgabe 11d)
   if (k === 'sekhmet')
     return [
-      [[-0.39, -0.07, 0.04, 0.78, 0.16, 0.36], C.mane], // die Mähne, Mitte
-      [[-0.32, -0.07, 0.4, 0.64, 0.15, 0.08], C.mane],
-      [[-0.22, -0.06, 0.48, 0.44, 0.13, 0.05], C.mane],
-      [[-0.32, -0.08, -0.04, 0.64, 0.16, 0.08], C.mane],
-      [[-0.2, -0.1, -0.1, 0.4, 0.17, 0.06], C.mane], // die Halskrause
-      [[-0.15, 0.1, 0.54, 0.3, 0.04, 0.16], C.sun[0]],
-      [[-0.11, 0.1, 0.49, 0.22, 0.04, 0.26], C.sun[0]],
-      [[-0.06, 0.1, 0.47, 0.12, 0.04, 0.3], C.sun[0]],
-      [[-0.07, 0.09, 0.56, 0.14, 0.01, 0.12], C.sun[1]],
+      // vorn zwischen Gesicht und Backen, so rahmt die Mähne das Gesicht (vorher lag sie hinten und zeigte nur einen Saum)
+      ...round(0, 0.2, 0.5, -0.16, 0.12).map((q): [Q, string] => [q, C.maneSoft]),
+      ...round(0, 0.2, 0.43, -0.19, 0.14).map((q): [Q, string] => [q, C.mane]),
+      [[-0.24, -0.12, -0.16, 0.48, 0.2, 0.1], C.mane], // die Halskrause
+      [[-0.15, -0.1, -0.22, 0.3, 0.16, 0.07], C.maneSoft],
+      ...round(0, 0.78, 0.17, 0.07, 0.04).map((q): [Q, string] => [q, C.sunRim]),
+      ...round(0, 0.78, 0.13, 0.06, 0.01).map((q): [Q, string] => [q, C.sun[0]]),
     ];
   return [];
 }
 
+/**
+ * Eine runde Scheibe quer zum Blick (in r und z, Mitte `cz`, Halbmesser `r`, ab `f` nach hinten `d` dick): drei Quader
+ * über Kreuz ergeben ein Zwölfeck (`roundQuads`)
+ */
+const round = (cr: number, cz: number, r: number, f: number, d: number): Q[] =>
+  roundQuads(r).map(([a, b]): Q => [cr - a, f, cz - b, 2 * a, d, 2 * b]);
+
 /** Alle Teile eines Kopfs als Teile eines Körpers in dieser Welt, um `off` (Maße des Eingangs) vom Anker versetzt */
 export function headParts(fr: Frame, k: Katze, p: Pose, off: readonly [number, number, number] = [0, 0, 0]): Part[] {
   const seat = SEATS[k];
-  const s = seat.s;
+  const s = seat.hs ?? seat.s;
   const sc = (q: Q, color: string, top: string, fine: Fine = STEIN): Local => [
     off[0] + q[0] * s,
     off[1] + q[1] * s,

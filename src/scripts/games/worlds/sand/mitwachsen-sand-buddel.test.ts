@@ -177,6 +177,29 @@ describe('gebaut: Buddelstellen in den Seeds', () => {
         }
     }
   });
+
+  it.each(SEEDS)(
+    'Seed %i: der runde Fleck (größer als ein Feld) liegt auf freiem, ebenem Sand: alle acht Nachbarn wie die Stelle',
+    (seed) => {
+      // der Fleck reicht ein Stück in die acht Nachbarfelder (#217 Aufgabe 11d): dort kein Weg, kein Pflaster, keine
+      // Düne, kein Gleis, kein Wasser, keine Zierde und dieselbe Höhe, sonst schwebte er oder versänke
+      const w = sandWorld(seed);
+      for (const p of spotsOf(w)) {
+        const c = w.cell(...p);
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            const q: Point = [p[0] + dx, p[1] + dy];
+            const n = w.cell(...q);
+            const at = `Seed ${seed}: ${key(p)} → ${key(q)}`;
+            expect(n.ground, at).toBe(c.ground);
+            expect(Math.abs(n.h - c.h), at).toBeLessThanOrEqual(0.05);
+            expect(n.deco, at).toBeNull();
+            expect(!!n.ride || !!n.rail || !!n.trail || !!n.way || n.solid, at).toBe(false);
+          }
+      }
+    },
+  );
 });
 
 describe('Buddeln', () => {
@@ -440,6 +463,53 @@ describe('Bild', () => {
     const mine = buddelBodies(s, W, at(100)).map((b) => b.id);
     const all = view.bodies!(s, W, at(100)).map((b) => b.id);
     for (const id of mine) expect(all).toContain(id); // die 3D-Ansicht zeichnet `View2D.bodies` ebenso
+  });
+
+  it('der Fleck ist rund und größer als ein Feld, das Loch eine runde Mulde mit Häufchen rundum (#217 Aufgabe 11d)', () => {
+    /** Ausdehnung der Teile um die Mitte des Körpers und ob ein Punkt (Felder, quer und vorn) von einem Teil bedeckt ist */
+    const span = (parts: readonly Part[]) => {
+      const xs = parts.flatMap((p) => [p[1], p[1] + p[4]]);
+      const ys = parts.flatMap((p) => [-p[0] - p[3], -p[0]]);
+      return [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)] as const;
+    };
+    const covers = (parts: readonly Part[], x: number, y: number) =>
+      parts.some((p) => x >= p[1] && x <= p[1] + p[4] && y >= -p[0] - p[3] && y <= -p[0]);
+    const s0 = awake(W);
+    const p = spotsOf(W)[0]!;
+    const near = { ...s0, player: { x: p[0] + 3, y: p[1], dir: 'w' as Dir } };
+    const patch = buddelBodies(near, W, AT).find((b) => b.key === 'sand:buddel:welle')!.parts;
+    const [w, d] = span(patch);
+    expect(w).toBeGreaterThan(1.2);
+    expect(Math.abs(w - d)).toBeLessThan(0.02);
+    // rund: die Ecken des umschließenden Quadrats bleiben frei, die Mitte der Seiten nicht
+    const r = w / 2;
+    for (const [sx, sy] of [
+      [1, 1],
+      [-1, 1],
+      [1, -1],
+      [-1, -1],
+    ])
+      expect(covers(patch, sx! * r * 0.8, sy! * r * 0.8)).toBe(false);
+    for (const [sx, sy] of [
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+      [0, -1],
+    ])
+      expect(covers(patch, sx! * r * 0.95, sy! * r * 0.95)).toBe(true);
+    // das fertige Loch: rund, mit Häufchen aus Aushub rundum (eigene Farbe), innen dunkel
+    const hole = buddelBodies(digging(0, BUDDEL.dig + 1), W, AT).find((b) => b.key.startsWith('sand:loch:1:'))!.parts;
+    const [hw] = span(hole);
+    expect(hw).toBeGreaterThan(0.7);
+    expect(covers(hole, (hw / 2) * 0.85, (hw / 2) * 0.85)).toBe(false);
+    expect(hole.filter((q) => q[6] === BUDDEL_COLORS.haufen).length).toBeGreaterThanOrEqual(6);
+    expect(hole.some((q) => q[6] === BUDDEL_COLORS.loch[1])).toBe(true);
+    // beim Zuwehen flacher: die Häufchen sinken
+    const half = buddelBodies(digging(0, BUDDEL.dig + BUDDEL.show + BUDDEL.fill / 2), W, AT).find((b) =>
+      b.key.startsWith('sand:loch:'),
+    )!.parts;
+    const top = (parts: readonly Part[]) => Math.max(...parts.map((q) => q[2] + q[5]));
+    expect(top(half)).toBeLessThan(top(hole));
   });
 
   it('die Funde in der Leiste: nur in der Wüste, gefunden in Farbe', () => {
