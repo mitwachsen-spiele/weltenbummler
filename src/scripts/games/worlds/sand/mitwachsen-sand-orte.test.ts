@@ -46,6 +46,7 @@ import {
 import { ORTE_DECOS, orteDeco } from './mitwachsen-sand-orte-look';
 import { KRUG, orteBodies, orteScore } from './mitwachsen-sand-orte-bild';
 import { SPUR_RGB, sandPrints, soft } from './mitwachsen-sand-spuren';
+import { forgetBuddel } from './mitwachsen-sand-buddel';
 import { pack } from '.';
 
 /** Die Welt aus Seed 1 mit dem Paket der Wüste (erst nach dem Schalter gebaut) */
@@ -56,7 +57,10 @@ beforeAll(() => {
   addModels(pack.models, pack.roosts, {}, pack.outlines, pack.curls, pack.tints); // wie im Spiel, wenn das Paket ankommt
 });
 afterAll(() => tryLive('sand', false));
-beforeEach(() => forgetOrte());
+beforeEach(() => {
+  forgetOrte();
+  forgetBuddel(); // die Buddelstelle beginnt jedes Mal frei (im tiefen Lauf teilen sich Dateien die Module)
+});
 
 /** Seeds 1–20 im tiefen Lauf (alle Lagen der Wüste), sonst die üblichen; dazu ein Seed neben dem Gang mit schmalem Steg */
 const SEEDS = [...new Set([...seedsFor(seedRange(1, 20)), 140])];
@@ -268,7 +272,7 @@ describe('kein stummer Platz', () => {
     }
   });
 
-  it('auf begehbare Orte läuft die Figur hinein: Halt, Kamm der singenden Düne, Gipfel, Düne', () => {
+  it('auf begehbare Orte läuft die Figur hinein: Halt, Kamm der singenden Düne, Gipfel, Düne, Buddelstelle', () => {
     const s = awake(W);
     const halt = decoOf(W, 'dattelhalt')[0]!;
     const kamm = withSide(W, ridgeOf(W), (c) => c.note !== DUNE_NOTE.kamm);
@@ -283,6 +287,7 @@ describe('kein stummer Platz', () => {
       ['duene', kamm, (c: Cell) => c.note !== DUNE_NOTE.kamm],
       ['gipfel', gipfel, (c: Cell) => c.note !== DUNE_NOTE.gipfel],
       ['puff', dune, (c: Cell) => c.h === SAND.floor],
+      ['buddeln', decoOf(W, 'buddelstelle')[0]!, undefined], // Buddelstelle (Aufgabe 11b): die Figur buddelt
     ] as const) {
       forgetOrte();
       const r = into(s, W, p, ok);
@@ -301,6 +306,7 @@ describe('kein stummer Platz', () => {
       'kaktusfeige',
       'oasentrog',
       'oasenbecken',
+      'buddelstelle', // die Figur buddelt, ein Fund kommt heraus (Aufgabe 11b, mitwachsen-sand-buddel.test.ts)
     ]);
     const all = new Set(thingsOf(W, (c) => !!c.deco, 'alle').map((p) => W.cell(...p).deco));
     const mute = [...all].filter((d) => !own.has(d) && !(d! in KULISSE));

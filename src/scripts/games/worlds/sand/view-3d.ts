@@ -15,7 +15,8 @@
 // Bohlengleis der Dattelbahn wie in 2D (`rails`, mitwachsen-dattelbahn-look.ts); die Bahn kommt aus `View2D.bodies`.
 // Aufgabe 11: die große Pyramide je Feld als Säule bis zu ihrer Stufe, durchscheinend vor der Figur (`see`; 2D zeichnet
 // sie je Reihe), und die Feuerschalen (mitwachsen-sand-pyramide-look.ts, mitwachsen-sand-feuer-look.ts); Feuer,
-// Sturmglocke und Tür als Körper aus `View2D.bodies`.
+// Sturmglocke und Tür als Körper aus `View2D.bodies`. Aufgabe 11b: die Buddelstellen ganz als Körper aus
+// `View2D.bodies` (sie ändern sich mit dem Spielstand), keine festen Quader.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import { footLayer } from '../../mitwachsen-footprints-3d';
@@ -28,6 +29,7 @@ import { ORTE_DECOS, orteDeco } from './mitwachsen-sand-orte-look';
 import { SPUR_RGB, sandPrints } from './mitwachsen-sand-spuren';
 import { DUENEN_DECOS, duenenDeco } from './mitwachsen-sand-rutsche-look';
 import { bahnRails } from './mitwachsen-dattelbahn-look';
+import { BUDDEL_DECOS, buddelDeco } from './mitwachsen-sand-buddel-look';
 
 const look: DrawDeco = (world, c, x, y) => sandBoxes(world, c, x, y, '3d'); // ohne die Säulen innen im Wall (Füllrate)
 /** Dinge der Oase (Aufgabe 3) wie in 2D; das Rad des Brunnens kommt als Körper aus `View2D.bodies` */
@@ -40,6 +42,7 @@ export const view3d: View3D = {
     ...Object.fromEntries(OASE_DECOS.map((d) => [d, oase])),
     ...Object.fromEntries(ORTE_DECOS.map((d) => [d, orteDeco])),
     ...Object.fromEntries(DUENEN_DECOS.map((d) => [d, duenenDeco])), // Dünenrutsche (Aufgabe 6)
+    ...Object.fromEntries(BUDDEL_DECOS.map((d) => [d, buddelDeco])), // Buddelstellen (Aufgabe 11b): als Körper
   },
   ground: () => null,
   rails: bahnRails, // das Bohlengleis der Dattelbahn (Aufgabe 8), wie in 2D

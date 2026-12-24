@@ -50,6 +50,7 @@ import {
   type GateId,
   type Look,
 } from '../../data/games/mitwachsen';
+import { digFigure, kneeled } from '../../data/games/mitwachsen-dig-figure';
 import { carried, carryKey } from './mitwachsen-carry';
 import { Geo, atlas, snapToShadowTexel, type Tile, type V3 } from './mitwachsen-geo';
 import { grown } from './mitwachsen-growth';
@@ -179,6 +180,17 @@ function inlay(g: Geo, own: Ground | null, x: number, y: number, h: number, top:
   if (!own?.inlay) return;
   const [ix, iy, w, d] = own.inlay.rect;
   g.box(x + ix, h, y + iy, w, 0.02, d, top, own.inlay.color, 'white', tile);
+}
+
+/**
+ * Was die Hände der Figur tun (3D wie 2D): an einer Buddelstelle der Wüste kniet sie und buddelt, was sie trägt, kommt
+ * mit tiefer (#217 Aufgabe 11b); am Rand der Lava wärmt sie die Hände (Arme nach vorn statt herunter); sonst nichts
+ */
+function handsOf(look: Look, sc: Scene, book: boolean) {
+  const same = (p: readonly Part[]) => p;
+  if (!book && sc.dig !== undefined) return { tag: `-dig${sc.dig}`, body: digFigure(look, sc.dig), held: kneeled };
+  if (!book && sc.warm) return { tag: '-warm', body: warmFigure(look), held: same };
+  return { tag: '', body: figureParts(look), held: same };
 }
 
 export class World3D {
@@ -1011,12 +1023,11 @@ export class World3D {
       const turning = sc.pose === 'read' && !sc.reduced && sc.now % 5000 < 450; // alle paar Sekunden umblättern
       // in der Grotte trägt sie eine Kanne, in der Lava-Welt Kürbisse im Korb
       const realm = this.world?.realm(state.player.x, state.player.y) ?? 'lichtung';
-      const warm = !book && !!sc.warm; // Hände wärmen am Rand der Lava
-      const key = `player${carryKey(state, realm)}${book ? '-book' : ''}${turning ? '-turn' : ''}${doze ? '-doze' : ''}${sc.glance ? '-glance' : ''}${warm ? '-warm' : ''}`;
-      const body = warm ? warmFigure(this.look) : figureParts(this.look); // Arme nach vorn statt herunter
+      const hand = handsOf(this.look, sc, book); // Hände wärmen am Rand der Lava, buddeln an einer Buddelstelle
+      const key = `player${carryKey(state, realm)}${book ? '-book' : ''}${turning ? '-turn' : ''}${doze ? '-doze' : ''}${sc.glance ? '-glance' : ''}${hand.tag}`;
       const parts = [
-        ...(sc.glance ? turnHead(body) : body), // Kopf kurz in die Böe gedreht
-        ...carried(state, realm),
+        ...(sc.glance ? turnHead(hand.body) : hand.body), // Kopf kurz in die Böe gedreht
+        ...hand.held(carried(state, realm)),
         ...(book ? BOOK_PARTS(this.look, turning) : []),
         ...(doze ? SLEEPY_EYES(this.look) : []),
       ];

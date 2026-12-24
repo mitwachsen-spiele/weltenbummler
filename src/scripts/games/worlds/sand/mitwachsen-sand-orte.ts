@@ -49,7 +49,10 @@ const key = (x: number, y: number) => `${x},${y}`;
 type Events = { push(e: PackEvent): unknown };
 /** Wohin ein Ort antwortet: nur sein Ereignis (`sandort`), so passt auch die Fahr-Engine (`RideEvents`) */
 type Answers = { push(e: SandortEvent): unknown };
-type Ort = Exclude<SandOrt, 'schoepfen' | 'datteln' | 'feigen' | 'fackel' | 'warm' | 'wind' | 'sturm'>;
+type Ort = Exclude<
+  SandOrt,
+  'schoepfen' | 'datteln' | 'feigen' | 'fackel' | 'warm' | 'wind' | 'sturm' | 'buddeln' | 'fund' | 'zu'
+>;
 
 /** So lange (Takte zu 0,1 s) antwortet ein Ort; so lange antwortet er nicht noch einmal */
 export const ANSWER_TICKS: Readonly<Record<Ort, number>> = {

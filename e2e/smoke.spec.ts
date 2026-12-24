@@ -4603,6 +4603,132 @@ test(
   },
 );
 
+// Buddelstellen der Wüste (#217 Aufgabe 11b) über den Entwickler-Schalter (`?entwickler=sand`, Seed 1): Die Figur läuft
+// auf die Stelle 0, kniet und buddelt (das Loch im Bild, sie bleibt stehen), dann kommt die Sandrose heraus (`fund`
+// genau einmal). Gespeichert über den echten Weg des Spiels (der Schalter speichert sonst nichts) und neu geladen: Der
+// Fund ist im Album (`packs.sand.funde`), die Stelle ist heute schon gebuddelt (glatter Sand, wieder darauf: nur `zu`,
+// kein zweiter Fund). In 2D und 3D, ohne Fehler
+test(
+  'Spiel: Buddelstelle der Wüste, buddeln, Fund ins Album, nach dem Neuladen heute schon gebuddelt, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Ev = { type: string; ort?: string; n?: number };
+    type Game = {
+      world: { cell(x: number, y: number): { deco: string | null; note?: number; solid?: boolean; ground: string } };
+      state: {
+        player: { x: number; y: number; dir: string };
+        animals: { x: number; y: number }[];
+        packs: { sand?: { funde?: number[]; buddel?: { tag: number; heute: number[] } } };
+      };
+      rides: readonly { id: string; key: string }[];
+      apply(cmd: { type: 'move'; dir: string; fresh?: boolean }): void;
+      lift(): void;
+      save(): void;
+      react(events: Ev[]): void;
+      dev: boolean;
+      store: unknown;
+    };
+    const game = await openGame(page, { clock: true, dev: 'sand', seed: 1 });
+    const webgl = await expectView(page);
+    const wake = async () => {
+      await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+      await ticks(page, 3);
+      await game.evaluate((node) => {
+        const el = node as unknown as Game;
+        const w = window as unknown as { __mwEvents: Ev[] };
+        w.__mwEvents = [];
+        const react = el.react.bind(el);
+        el.react = (events) => {
+          w.__mwEvents.push(...events.map((e) => ({ type: e.type, ort: e.ort, n: e.n })));
+          react(events);
+        };
+      });
+    };
+    const heard = (ort: string) =>
+      page.evaluate(
+        (o) =>
+          (window as unknown as { __mwEvents: Ev[] }).__mwEvents.filter((e) => e.type === 'sandort' && e.ort === o),
+        ort,
+      );
+    const rides = async () => {
+      await render(page, 2);
+      return game.evaluate((node) => (node as unknown as Game).rides.map((r) => r.key));
+    };
+    await wake();
+    // die Stelle 0 suchen und die Figur links daneben stellen, Blick nach Osten
+    const spot = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x: px, y: py } = el.state.player;
+      for (let y = py - 140; y <= py + 140; y++)
+        for (let x = px - 140; x <= px + 140; x++) {
+          const c = el.world.cell(x, y);
+          if (c.deco === 'buddelstelle' && c.note === 0) return [x, y] as [number, number];
+        }
+      return null;
+    });
+    expect(spot).not.toBeNull();
+    const [sx, sy] = spot!;
+    const beside = () =>
+      game.evaluate(
+        (node, [x, y]) => {
+          const el = node as unknown as Game;
+          const animals = el.state.animals.filter((a) => Math.hypot(a.x - x, a.y - y) > 4);
+          el.state = { ...el.state, animals, player: { x: x - 1, y, dir: 'e' } };
+          el.lift();
+        },
+        [sx, sy] as const,
+      );
+    await beside();
+    expect(await rides()).toContain('sand:buddel:welle');
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 'e', fresh: true }));
+    await ticks(page, 4);
+    const at = () =>
+      game.evaluate((node) => [(node as unknown as Game).state.player.x, (node as unknown as Game).state.player.y]);
+    expect(await at()).toEqual([sx, sy]);
+    expect((await rides()).some((k) => k.startsWith('sand:loch:'))).toBe(true);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 'e', fresh: true }));
+    await ticks(page, 2);
+    expect(await at()).toEqual([sx, sy]); // beim Buddeln bleibt sie stehen
+    await ticks(page, 12);
+    expect((await heard('fund')).map((e) => e.n)).toEqual([0]);
+    expect((await rides()).some((k) => k.startsWith('sand:fund:0'))).toBe(true);
+    expect(await game.evaluate((node) => (node as unknown as Game).state.packs.sand?.funde)).toEqual([0]);
+    // speichern über den echten Weg des Spiels und neu laden
+    await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      [el.dev, el.store] = [false, localStorage];
+      el.save();
+      el.dev = true;
+    });
+    const stored = await page.evaluate(() => {
+      const index = JSON.parse(localStorage.getItem('larmic.games.index') ?? '{}') as { current?: string };
+      const w = JSON.parse(localStorage.getItem(`larmic.games.world.${index.current}`) ?? '{}') as {
+        packs?: { sand?: { funde?: number[]; buddel?: { heute?: number[] } } };
+      };
+      return [w.packs?.sand?.funde, w.packs?.sand?.buddel?.heute];
+    });
+    expect(stored).toEqual([[0], [0]]);
+    await reloadGame(page);
+    const info = page.getByRole('button', { name: /Verstanden/ });
+    if (await info.isVisible()) await info.click();
+    expect(await expectView(page)).toBe(webgl);
+    await wake();
+    expect(await game.evaluate((node) => (node as unknown as Game).state.packs.sand?.funde)).toEqual([0]);
+    await beside();
+    const keys = await rides();
+    expect(keys).toContain('sand:buddel:glatt');
+    expect(keys.some((k) => k.startsWith('sand:loch:'))).toBe(false);
+    await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 'e', fresh: true }));
+    await ticks(page, 20);
+    expect(await heard('zu')).toHaveLength(1);
+    expect(await heard('buddeln')).toEqual([]);
+    expect(await heard('fund')).toEqual([]);
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(errors).toEqual([]);
+  },
+);
+
 // Die acht Tierarten der Wüste (#217 Aufgabe 4: Kamel, Fennek, Springmaus, Strauß, Sandflughuhn, Oryx, Klippschliefer,
 // Chamäleon) über den Entwickler-Schalter (`?entwickler=sand`): je vier wohnen dort, mit Modell aus dem Paket (vom ersten
 // Besuch an), keins im Wasser. Jede Art ist zu sehen: Ihr erstes Tier steht allein auf dem Spurenfeld, die Figur zwei

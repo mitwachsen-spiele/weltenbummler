@@ -20,6 +20,9 @@
 // Reihe als großes Ding (`wide`, durchscheinend, wo sie einen Körper verdeckt; als Ganzes aus dem Nebel, `landmarks`),
 // die Feuerschalen mit echtem Feuer und Glitzis Funken, die Sturmglocke samt Abzug und Haufen, die schlafende Tür mit
 // atmendem Skarabäus (`bodies`) und ihre Töne (`score`); sie ersetzt die Bildraten-Probe aus Aufgabe 0.
+// Aufgabe 11b (Buddelstellen, mitwachsen-sand-buddel-look.ts): weicher, gewellter Sand, Loch, fliegender Sand, der Fund
+// und das Zuwehen (`bodies`), die kniende Figur beim Buddeln (`digging`), die Funde in der Leiste (`finds`) und ein
+// sanfter Ton je Fund (`score`).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -39,6 +42,14 @@ import { sandAjar } from './mitwachsen-sand-ritual';
 import { PYRAMID_WIDE, doorBodies, pyramidLandmarks } from './mitwachsen-sand-pyramide-look';
 import { fackelBodies, fackelScore } from './mitwachsen-sand-feuer-look';
 import { sturmBodies } from './mitwachsen-sand-sturm-look';
+import {
+  BUDDEL_DECOS,
+  buddelBodies,
+  buddelDeco,
+  buddelFinds,
+  buddelPose,
+  buddelScore,
+} from './mitwachsen-sand-buddel-look';
 
 /** Dinge der Wüste: Quader wie in 3D */
 export const look: DrawDeco = (world, c, x, y) => sandBoxes(world, c, x, y);
@@ -52,6 +63,7 @@ export const view: View2D = {
     ...Object.fromEntries(OASE_DECOS.map((d) => [d, oaseDeco])),
     ...Object.fromEntries(ORTE_DECOS.map((d) => [d, orteDeco])), // Orte, die antworten (Aufgabe 5)
     ...Object.fromEntries(DUENEN_DECOS.map((d) => [d, duenenDeco])), // Dünenrutsche (Aufgabe 6)
+    ...Object.fromEntries(BUDDEL_DECOS.map((d) => [d, buddelDeco])), // Buddelstellen (Aufgabe 11b): als Körper
   },
   ground: () => null,
   foot: (_world, c, x, y) => oaseFoot(c, x, y) ?? orteFoot(c, x, y),
@@ -72,11 +84,12 @@ export const view: View2D = {
     ...fackelBodies(state, world, at), // Feuerschalen: goldener Rand, Feuer, Glitzis Funke (Aufgabe 11)
     ...sturmBodies(state, world, at), // Sturmglocke, ihr Abzug, die Haufen danach, der Glanz des Decksteins (Aufgabe 11)
     ...doorBodies(state, world, at), // Sonne und atmender Skarabäus auf der schlafenden Tür (Aufgabe 11)
+    ...buddelBodies(state, world, at), // Buddelstellen: Sand, Loch, Fund, Zuwehen (Aufgabe 11b)
   ],
   // Fußspuren im Sand, die langsam verwehen (Aufgabe 5: so antwortet das Spurenfeld, mitwachsen-sand-spuren.ts)
   trail: sandPrints,
   // eine Art, die noch niemand getroffen hat, ruft leise mit ihrer Stimme (Aufgabe 4); die Orte (Aufgabe 5)
-  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : (fackelScore(e) ?? orteScore(e))),
+  score: (e) => (e.type === 'meet' ? meetScore(e.voice) : (fackelScore(e) ?? buddelScore(e) ?? orteScore(e))),
   // die Dünenrutsche (Aufgabe 6): ein Ton beim Losrutschen, sonst still; die Dattelbahn (Aufgabe 8), der Sandsegler
   // (Aufgabe 9)
   rideFx: (e, state) => duenenFx(e) ?? bahnFx(e, state) ?? seglerFx(e),
@@ -84,4 +97,6 @@ export const view: View2D = {
   heraldFx: (e) => erdFx(e), // die Erdmännchen und das Kamel (Aufgabe 10)
   ajar: (state, reduced) => sandAjar(state, reduced), // das Sandtor im Ritual (Aufgabe 10)
   lacks, // „Noch nicht“ am Sandtor: eine Art, sonst ein Erdmännchen (Aufgabe 10)
+  digging: buddelPose, // die Figur kniet und buddelt an einer Buddelstelle (Aufgabe 11b)
+  finds: buddelFinds, // die Funde der Buddelstellen in der Leiste unten (Aufgabe 11b)
 };

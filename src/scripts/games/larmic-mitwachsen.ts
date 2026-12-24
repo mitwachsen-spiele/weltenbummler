@@ -1366,6 +1366,8 @@ class LarmicMitwachsen extends HTMLElement {
       glance,
       pose: this.pose,
       warm: t < this.warmUntil, // Hände wärmen am Rand der Lava
+      // buddelt an einer Buddelstelle der Wüste (#217 Aufgabe 11b): Bild der Hände aus dem Paket, sonst undefined
+      dig: this.renderer.first((v) => v.digging?.(this.state, t, this.reduced.matches)),
       mood,
       realm,
       lit3d: !!this.r3d,
