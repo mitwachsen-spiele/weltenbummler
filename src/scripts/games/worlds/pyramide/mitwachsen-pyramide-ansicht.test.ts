@@ -1,13 +1,36 @@
 // Pyramide von innen (#234 P6): der 3D-Teil des Pakets mit der eigenen Ansicht drinnen (`View3D.inside`) und das
 // Aussehen der Pyramide (Farben, Licht, Bett und Sarkophag an der gebauten Gegend). Das Zeichnen selbst prüft der
-// Browser-Test („Spiel: Ansicht drinnen über der Schulter …“), die Kamera mitwachsen-inside-ansicht.test.ts.
+// Browser-Test („Spiel: Ansicht drinnen über der Schulter …“), die Kamera mitwachsen-inside-ansicht.test.ts. Seit P7:
+// die neuen Muster, die Note je Ort (Halle, Flügel des Irrgartens, Grabkammer) und die kleinen Dinge an der Wand.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tryInside, tryLive } from '../../../../data/games/mitwachsen-live';
-import { insideGrid } from '../../mitwachsen-inside-look';
+import {
+  STEP,
+  bandParts,
+  floorParts,
+  inRoom,
+  insideGrid,
+  onMosaic,
+  wallParts,
+  type LookGrid,
+} from '../../mitwachsen-inside-look';
+import { CLOCK } from '../../mitwachsen-inside-turn';
 import { createWorld, type World } from '../../mitwachsen-world';
 import { PYRAMIDE_PACK, SAND_PACK } from '../../test-worlds';
 import { pack } from './index';
-import { PYRAMIDE_COLORS, PYRAMIDE_LOOK, bedParts, pyramideThings } from './mitwachsen-pyramide-look';
+import {
+  CLUTTER,
+  CLUTTER_RULE,
+  PYRAMIDE_COLORS,
+  PYRAMIDE_LOOK,
+  PYRAMIDE_NOTES,
+  bedParts,
+  clutterParts,
+  clutterSpots,
+  pyramideClutter,
+  pyramideOrte,
+  pyramideThings,
+} from './mitwachsen-pyramide-look';
 import { view3d } from './view-3d';
 
 /** Rot: viel Rot, wenig Grün (Grenze wie in den anderen Farbtests) */
@@ -65,5 +88,131 @@ describe('Pyramide: Ansicht drinnen (P6)', () => {
     }
     const [bx, by] = bed[0]!;
     expect(things.slice(0, 4).every((p) => p[0] >= bx && p[0] + p[3] <= bx + 1 && p[1] >= by)).toBe(true);
+  });
+});
+
+describe('Pyramide: Muster und Note je Ort (P7)', () => {
+  let world: World;
+  let grid: LookGrid;
+  beforeAll(() => {
+    tryLive('sand');
+    tryInside('pyramide');
+    world = createWorld(1, [SAND_PACK, PYRAMIDE_PACK]);
+    grid = insideGrid(world, world.insides!.get('pyramide')!);
+  });
+  afterAll(() => {
+    tryLive('sand', false);
+    tryInside('pyramide', false);
+  });
+
+  it('Wände aus Sandstein, Böden aus Platten, das Band als Fries mit Bildzeichen; einfache Wände ohne jedes Muster', () => {
+    expect(PYRAMIDE_LOOK.skins).toEqual({ wall: 'sandstein', floor: 'platte', band: 'band' });
+    const note = PYRAMIDE_LOOK.notes!(world, grid);
+    expect(wallParts(grid, PYRAMIDE_LOOK, true).every((p) => p[9]?.skin === 'sandstein')).toBe(true);
+    expect(floorParts(grid, PYRAMIDE_LOOK, true, note).every((p) => p[9]?.skin === 'platte')).toBe(true);
+    expect(bandParts(grid, PYRAMIDE_LOOK, true, note).every((p) => p[9]?.skin === 'band')).toBe(true);
+    for (const parts of [
+      wallParts(grid, PYRAMIDE_LOOK, false),
+      floorParts(grid, PYRAMIDE_LOOK, false, note),
+      bandParts(grid, PYRAMIDE_LOOK, false, note),
+    ])
+      expect(parts.every((p) => p[9] === undefined)).toBe(true);
+  });
+
+  it('jedes Boden-Feld hat seinen Ort; die Etagen und alle drei Flügel des Irrgartens kommen vor', () => {
+    const orte = pyramideOrte(world, grid);
+    expect(orte.size).toBe(grid.floors.length);
+    const count = (o: string) => [...orte.values()].filter((v) => v === o).length;
+    for (const o of Object.keys(PYRAMIDE_NOTES)) expect(count(o), o).toBeGreaterThan(20);
+    // die drei Flügel und die Mitte zusammen sind der Irrgarten (412 begehbare Felder, Etagen-Karte P4), die Grabkammer
+    // hat 306 begehbare Felder und die 12 des Sarkophags, der Rest ist die Halle
+    expect(count('mitte') + count('blau') + count('gruen') + count('rosig')).toBe(412);
+    expect(count('grabkammer')).toBe(306 + 12);
+    expect(count('halle')).toBe(grid.floors.length - 412 - 318);
+    const way = world.insides!.get('pyramide')!;
+    expect(orte.get(way.landing[0]!.join(','))).toBe('halle');
+    // der grüne Flügel liegt höher (Plan P4), der blaue auf dem Boden des Irrgartens
+    const mean = (o: string) => {
+      const hs = grid.floors.filter(([x, y]) => orte.get(`${x},${y}`) === o).map(([x, y]) => grid.cell(x, y).h);
+      return hs.reduce((a, b) => a + b, 0) / hs.length;
+    };
+    expect(mean('gruen')).toBeGreaterThan(mean('blau') + 1);
+    // der rosige Raum: dort liegt die Treppe zur Grabkammer (ihre Ankunft im Irrgarten)
+    const toGrab = [...way.stairs.entries()].filter(([k]) => orte.get(k) === 'grabkammer').map(([, s]) => s.to);
+    expect(toGrab.length).toBeGreaterThan(0);
+    for (const [x, y] of toGrab) expect(orte.get(`${x},${y}`)).toBe('rosig');
+  });
+
+  it('Noten: das Band je Ort in eigener Farbe, die Platten mit ihren Tönen, Mosaik in Räumen; kein Rot, kein Gold', () => {
+    const bands = Object.values(PYRAMIDE_NOTES).map((n) => n.band);
+    expect(new Set(bands).size).toBe(bands.length);
+    const gold = (c: string) => {
+      const n = parseInt(c.slice(1), 16);
+      return n >> 16 > 200 && ((n >> 8) & 255) > 150 && (n & 255) < 90;
+    };
+    const all = Object.values(PYRAMIDE_NOTES).flatMap((n) => [n.band, n.mosaic, ...n.floor]);
+    expect(all.filter(red)).toEqual([]);
+    expect(all.filter(gold)).toEqual([]);
+    const note = PYRAMIDE_LOOK.notes!(world, grid);
+    const orte = pyramideOrte(world, grid);
+    const mosaic = new Map<string, number>();
+    for (const p of floorParts(grid, PYRAMIDE_LOOK, true, note)) {
+      const o = orte.get(`${p[0]},${p[1]}`)!;
+      if (p[7] === PYRAMIDE_NOTES[o].mosaic) {
+        // Mosaik nur mitten in Räumen, auf dem Rautengitter
+        expect(inRoom(grid, p[0], p[1]) && onMosaic(p[0], p[1])).toBe(true);
+        mosaic.set(o, (mosaic.get(o) ?? 0) + 1);
+      } else expect(PYRAMIDE_NOTES[o].floor as readonly string[]).toContain(p[7]);
+    }
+    // Halle, Grabkammer und die beiden Flügel haben Räume mit Mosaik (der rosige Raum ist nur 3 Reihen tief, mit Säulen)
+    for (const o of ['halle', 'grabkammer', 'blau', 'gruen']) expect(mosaic.get(o) ?? 0, o).toBeGreaterThan(3);
+  });
+
+  it('kleine Dinge: nur an geraden Wänden, nie an Ankunft, Tür, Treppen, Bett oder Rampe, mit Abstand, alle vier Arten', () => {
+    const spots = clutterSpots(world, grid);
+    const way = world.insides!.get('pyramide')!;
+    const keep = [
+      ...way.landing,
+      ...way.inner,
+      ...[...way.stairs.keys()].map((k) => k.split(',').map(Number)),
+      ...[...way.stairs.values()].map((s) => s.to),
+    ];
+    expect(spots.length).toBeGreaterThan(15);
+    expect(spots.length).toBeLessThan(grid.floors.length * CLUTTER_RULE.share);
+    expect(new Set(spots.map((s) => s.kind))).toEqual(new Set(CLUTTER));
+    for (const [i, s] of spots.entries()) {
+      const walls = CLOCK.filter((d) => grid.cell(s.x + STEP[d][0], s.y + STEP[d][1]).wall);
+      expect(walls).toEqual([s.to]);
+      expect(world.cell(s.x, s.y).solid).toBe(false);
+      expect(grid.cell(s.x, s.y).ramp ?? null).toBeNull();
+      for (const [kx, ky] of keep)
+        expect(Math.max(Math.abs(kx - s.x), Math.abs(ky - s.y))).toBeGreaterThan(CLUTTER_RULE.keep);
+      for (const o of spots.slice(i + 1))
+        expect(Math.max(Math.abs(o.x - s.x), Math.abs(o.y - s.y))).toBeGreaterThanOrEqual(CLUTTER_RULE.gap);
+    }
+    // fest: in derselben Welt dieselben
+    expect(clutterSpots(world, grid)).toEqual(spots);
+  });
+
+  it('kleine Dinge stehen dicht an ihrer Wand im Feld, klein und niedrig, ohne Rot', () => {
+    for (const kind of CLUTTER)
+      for (const to of CLOCK) {
+        const parts = clutterParts(10, 20, 1, to, kind);
+        expect(parts.length).toBeGreaterThan(0);
+        for (const p of parts) {
+          expect(p[0]).toBeGreaterThanOrEqual(10);
+          expect(p[0] + p[3]).toBeLessThanOrEqual(11);
+          expect(p[1]).toBeGreaterThanOrEqual(20);
+          expect(p[1] + p[4]).toBeLessThanOrEqual(21);
+          expect(p[2] + p[5]).toBeLessThanOrEqual(1.4);
+          expect(red(p[6])).toBe(false);
+        }
+        // näher an der Wand als an der Mitte des Felds gegenüber
+        const cx = parts.reduce((a, p) => a + p[0] + p[3] / 2, 0) / parts.length - 10.5;
+        const cy = parts.reduce((a, p) => a + p[1] + p[4] / 2, 0) / parts.length - 20.5;
+        expect(cx * STEP[to][0] + cy * STEP[to][1]).toBeGreaterThan(0.15);
+      }
+    const things = PYRAMIDE_LOOK.things!(world, grid);
+    expect(things).toEqual([...pyramideThings(world, grid), ...pyramideClutter(world, grid)]);
   });
 });
