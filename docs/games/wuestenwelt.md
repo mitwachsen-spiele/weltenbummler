@@ -1,6 +1,6 @@
 # Die Wüstenwelt „Sandwelt“: Plan
 
-Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0, 1, 2, 2b, 3, 4, 5, 6, 7, 8, 9, 9b, 10, 11, 11b, 11c und 11d gebaut (Schalter, Raum und Messung; gemeinsame Module; Grundriss; Rand Sandberge, nachgebessert „heller und runder“; Zuhause in der Oase; die acht Tierarten; Orte, die antworten; Dünenrutsche; die Fahrart „Schleife mit Halten“; Dattelbahn; Sandsegler, Aussehen nachgebessert; Öffnen mit Erdmännchen, Sandsegler und Wasser für das Kamel; Pyramide außen mit Feuerschalen, Sturmglocke und schlafender Tür; Buddelstellen mit Funden fürs Album; Pyramidenplatte und prächtiger Eingang mit den drei Pharaonenkatzen).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
+Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0 bis 13 gebaut (0, 1, 2, 2b, 3, 4, 5, 6, 7, 8, 9, 9b, 10, 11, 11b, 11c, 11d, 12, 13: Schalter, Raum und Messung; gemeinsame Module; Grundriss; Rand Sandberge, nachgebessert „heller und runder“; Zuhause in der Oase; die acht Tierarten; Orte, die antworten; Dünenrutsche; die Fahrart „Schleife mit Halten“; Dattelbahn; Sandsegler, Aussehen nachgebessert; Öffnen mit Erdmännchen, Sandsegler und Wasser für das Kamel; Pyramide außen mit Feuerschalen, Sturmglocke und schlafender Tür; Buddelstellen mit Funden fürs Album; Pyramidenplatte und prächtiger Eingang mit den drei Pharaonenkatzen; Feinschliff; sanfter Sandwind, Abendrot, Sternenhimmel und Gute Nacht im Zelt; Doku mit allen Tönen). Offen ist nur Aufgabe 14, Messung und Freischalten: Das entscheidet der Vater.** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
 
 ## Kurz gesagt
 
@@ -63,8 +63,8 @@ Eine kleine Oase mit dem Zeltbett liegt im Süden, ringsum stehen hohe, runde Sa
 | 11b | Buddelstellen (**gebaut**, unten; Wunsch von Jonas, entschieden am 24.12.2026) | 5–7 feste Stellen mit weichem, gewelltem Sand, Figur buddelt mit den Händen, ein Fund je Stelle ins Album, der Wind weht das Loch zu, am nächsten Spieltag wieder; ein sanfter Ton je Fund; Glitzi zeigt die Stellen | Spielstand-Test, Plan-Tests (Erreichbarkeit, Abstand), Abdruck ohne Schalter |
 | 11c | Pyramidenplatte und Eingang (**gebaut**, unten; Wunsch des Vaters, entschieden am 24.12.2026) | goldene Platte mitten auf dem Vorplatz, die Kamera dreht in 3D zum Eingang (Drehung der Torplatten), in 2D die Postkarte; breite Treppe, Vorhalle mit zwei Säulen, geflügelte Sonnenscheibe, Bildstreifen mit eigenen Hieroglyphen, Gold nur an der Tür; Bastet, Sekhmet und Mafdet als freundliche Statuen, drehen die Köpfe her und blinzeln, glühen mit allen Feuerschalen, eine gähnt | Bilder aus allen Lagen, Drehung je Lage, Spielstand-Test, Bildrate, Abdruck ohne Schalter |
 | 11d | Feinschliff des Aussehens (**gebaut**, unten; Wunsch des Vaters nach den Bildern von 11b und 11c, 24.12.2026) | geflügelte Sonnenscheibe rund mit weit gespreizten Flügeln, Sekhmet größer mit Löwengesicht und Mähne, Katzen heller auf dunklerem Sockel, Feuerschalen als Schalen mit echten Flammen, Buddelstellen rund und größer | Bilder 2D und 3D, Bildrate vorher und nachher |
-| 12 | Wetter „sanfter Sandwind“ (stumm), Abend, Sternenhimmel, Gute Nacht | | 10 Minuten Stille |
-| 13 | Doku und Spec | echtes Feuer in Fackelschalen der Wüste, Rand Sandberge, Gold nur als Aktion; Töne-Liste, Töne-Test; Reihenfolge Wüste, Otter, Pyramide innen in `docs/games/` und `docs/todo.md`; dieser Plan | Töne-Test, 10 Minuten Stille |
+| 12 | Wetter „sanfter Sandwind“ (stumm), Abend, Sternenhimmel, Gute Nacht (**gebaut**, unten) | eigene Wetterreihe `sand` im Kern (Sonne, stummer Sandwind, kein Schutzsuchen), Körner und Schleier nie über Figur, Wegen oder Eingang; Abendrot, leuchtendes Zelt; mehr Sterne und eine Sternschnuppe; Windhauch zur guten Nacht, der Fennek rollt sich ein | 10 Minuten Stille, Wetter-Test ohne Schutzsuchen, Bildrate vorher und nachher, Bilder 2D und 3D |
+| 13 | Doku und Spec (**gebaut**, unten) | echtes Feuer in Fackelschalen der Wüste, Rand Sandberge, Gold nur als Aktion; Töne-Liste, Töne-Test; Reihenfolge Wüste, Otter, Pyramide innen in `docs/games/` und `docs/todo.md`; dieser Plan | Töne-Test, 10 Minuten Stille |
 | 14 | Messung und Freischalten | Precache-Grenze nach der Regel anheben, `SAND_LIVE = true` | Jonas kann spielen |
 
 ## Aufgabe 0: Schalter, Raum und Messung (#217, 20.12.2026)
@@ -1304,3 +1304,176 @@ Wunsch des Vaters nach dem Ansehen der Bilder von 11b und 11c: nur das Aussehen,
 ### Tests
 
 `worlds/sand/mitwachsen-sand-eingang.test.ts` „Feinschliff (#217 Aufgabe 11d)“ (Sonnenscheibe rund aus fünf Quadern, Flügel weit, aber deutlich vor dem Ende des Sturzes, Deckfedern nach außen höher und schmaler, Schwungfedern kürzer mit steigender Unterkante, alles auf dem Sturz; Katzen heller als die Fassade, Sockel dunkler, Augen in Bernstein mit dunklem Strich, auch verschlafen zu sehen; Sekhmets Kopf größer als Mafdets, Mähne mit Saum, Sonnenscheibe obenauf, so hoch wie Mafdet; ihr Kopf in keinem Blick in der Spalte der Türschale, Mähne vorn zwischen Gesicht und Backen, Saum dunkler als der Kalkstein), „Postkarte: die Feuerschalen an der Tür wie im Spiel“ (gleich viele Quader, Bronzeringe und Flammenspitzen), `mitwachsen-sand-pyramide.test.ts` „wie eine Schale mit echtem Feuer“ (Schale weitet sich nach oben, Lippe; mindestens fünf Zungen des Kerns mit eigener Spitze, verschieden hoch, Orange über die halbe Höhe, nur zwei bis drei Spitzen leuchten), `mitwachsen-sand-buddel.test.ts` „der Fleck ist rund und größer als ein Feld …“ (rund: Ecken frei, Seiten bedeckt; Loch rund mit Häufchen, innen dunkel, beim Zuwehen flacher) und „der runde Fleck … liegt auf freiem, ebenem Sand“ (alle acht Nachbarn je Seed). Alle bisherigen Tests unverändert grün.
+
+## Aufgabe 12: Wetter, Abend, Sternenhimmel, Gute Nacht (#217, 24.12.2026)
+
+Gebaut auf Zweig `feat/217-sand-12-13`. Alles hinter `SAND_LIVE` (aus); für das Kind ändert sich nichts, der Abdruck seiner Welt ist derselbe (`mitwachsen-sand-live.test.ts`). Zu sehen mit `?entwickler=sand` (`&abend=1` für die Bettzeit). Die Wetterreihe steht im Kern (`mitwachsen-weather.ts`), wo und wann im Paket in `worlds/sand/mitwachsen-sand-wetter.ts`, Bild und Ton in `mitwachsen-sand-wetter-look.ts`, gleich in 2D und 3D (Körper am Haken `View2D.bodies`). Wie beim Wald (#147 Aufgabe 8) keine Kopie: dieselbe Wetter-Maschine, dieselbe gute Nacht (`View2D.goodNight`, `bedtime`), dasselbe Einrollen im Schlaf (`curls`, `curledOf`) und derselbe Abendschein (`View2D.dusk`); neu im Kern sind nur zwei Haken, die jede Welt nutzen kann (`View2D.duskLow`, `View2D.stars`).
+
+### Wetter
+
+Eigene Reihe `sand` (Salz 73), je Abschnitt von 5 Minuten, weich über 20 s überblendet, jeder Tag beginnt mit Sonne:
+
+| Wetter | Anteil | Bild | Ton |
+| --- | --- | --- | --- |
+| **Sonne** (`sun`, der Normalzustand) | 75 % | das helle, warme Licht der Wüste (gebaut, `MOOD_LIGHT.sand`) | stumm |
+| **Sanfter Sandwind** (`sandwind`) | 25 % | bis zu 28 kleine Sandkörner (Ocker mit heller Oberseite, je ein kurzer heller Schweif gegen den Wind) hüpfen in drei flachen Bögen (höchstens 0,2 Blöcke hoch) gut zweieinhalb Felder mit dem Wind nach rechts und sinken wieder ein; dazwischen ziehen bis zu 8 dünne, flache Sandschleier am Boden entlang (durchscheinend); bis 7 Felder um die Figur. Die Palmwedel wiegen sich etwas mehr (`windAt`), die Spuren im Sand verwehen schneller | stumm |
+
+Kein Regen, keine Wolken, kein Sandsturm (den Sturm gibt es nur als Glocke um die Pyramide, Aufgabe 11), kein Hitzeflimmern; die Tiere suchen keinen Schutz (vorher galt in der Wüste die Reihe der Lichtung samt Regen unter dem Zeltdach). **Der Wind verdeckt nichts:** Körner und Schleier gibt es nur über freiem Sand (`openSand`: Boden aus Sand, kein Ding, nicht fest, nicht unter dem Zelt), also nie auf Wegen, auf dem Pflaster des Vorplatzes, auf Platte, Treppe und Eingang der Pyramide, auf Gleis oder Halten, und nie auf dem Feld der Figur oder gleich daneben (`nearFigure`); sie sind winzig (höchstens 0,08 breit und hoch) und flach am Boden. Abends legt er sich, nachts weht er nicht. Bei reduzierter Bewegung und „Kamera bewegen: aus“ keine Körner und Schleier.
+
+**Buddelstellen:** Der Wind weht ein Loch weiter in 90 s zu (Aufgabe 11b, in jedem Wetter gleich); der Auftrag nennt fürs Wetter kein schnelleres Zuwehen, darum bleibt die Regel, wie sie ist.
+
+### Abend
+
+Ab 20 Minuten wird es Abend (der Abend des Kerns). In der Wüste:
+
+- **Abendrot in Orange und Rosa** (`View2D.dusk` = (255, 132, 70) oben, neu `View2D.duskLow` = (236, 120, 150) unten): Der Schein des Abends verläuft von Orange zu Rosa statt in Gold; überall sonst unverändert.
+- **Das Zelt leuchtet von innen:** eine kleine Laterne aus Palmholz unter dem First zwischen Zeltstange und Bett, warm mit Halo (`lanternAt`, `tentLight`), sobald es abendlich genug ist (`RideAt.lit`) und die ganze Nacht, auch nach der guten Nacht. In 3D sieht man am Abend vor allem ihren Schein durch das durchscheinende Dach.
+- Gebaut und bleibt: Der Sandsegler hängt das Segel schlaff (Aufgabe 9), die Feuerschalen brennen, sobald sie angepustet sind (Aufgabe 11), die Blüte im Kakteengarten hält bis zum Abend (Aufgabe 5).
+
+### Nacht: Sternenhimmel
+
+- **Viel mehr Sterne als anderswo:** 130 statt 46 (`View2D.stars`, `starsOf` in `mitwachsen-night-sky.ts`). Die ersten 46 stehen wie in jeder Welt, die übrigen sind kleiner und liegen dazwischen (aus dem Hash, kein Raster). Alle anderen Welten zeichnen ihren Himmel Stern für Stern wie vorher.
+- **Einmal je Nacht eine stumme Sternschnuppe** (`SHOOTING`, `shootingAt`): 7,5 s nach dem Einschlafen (wenn die gute Nacht verklungen ist), 1,4 s lang von links oben schräg nach rechts, mit Schweif aus Pixeln, weich ein und aus. Bei reduzierter Bewegung keine (und kein Funkeln, wie überall).
+- Gezeichnet vom Kern auf der Ebene über der Welt (`drawNightSky`), gleich in 2D und 3D.
+
+### Gute Nacht im Zeltbett
+
+Ein Bild, ein Geräusch, ein Satz (Entwurf „Gute Nacht, kleine Oase“):
+
+- **Bild:** das Zelt, das von innen leuchtet (oben), und der Fennek, der sich einrollt: Schläft die Figur in der Wüste, liegt jeder Fennek, der ihr nicht folgt, rund im Sand (`FENNEK_CURLED`: Körper flach, der buschige Schwanz um die Vorderseite gelegt, der Kopf darauf, die Ohren flach nach hinten, die Augen zu), eingetragen wie das Einrollen der Lava-Welt (`WorldPack.curls`). Wer zu Hause wohnt, liegt so vor dem Zelt.
+- **Geräusch:** nach dem Schlaflied einmal ein leiser Windhauch in den Palmwedeln: G4 gleitet weich hinab zu E4, darunter ganz leise G3 (Sinus, `HAUCH`, `sandNight`), unter der Kennung des Sandseglers am Halt der Oase (`GoodNight.id`). Am Lichtungsbett sagt weiter der Segler in Sichtweite gute Nacht (Aufgabe 9). Danach klingt nichts mehr.
+- **Satz** (zum Vorlesen, `SAND_LINES` in `src/data/games/worlds/sand/mitwachsen-sand-saetze.ts`, noch ohne Aufnahme, nicht im Spiel geladen): „Gute Nacht, kleine Oase.“
+
+### Töne dieser Aufgabe
+
+| Wann | Ton | Wie oft |
+| --- | --- | --- |
+| Gute Nacht im Zeltbett | ein Windhauch: G4 gleitet zu E4, darunter G3 (Sinus, 0,022 und 0,01) | einmal |
+| Sonne, Sandwind, Abendrot, Licht im Zelt, Sternenhimmel, Sternschnuppe, der eingerollte Fennek | stumm | – |
+
+### Gemessen
+
+- **Zehn Minuten Stillstand im Zeltbett** (Seed 1, durch einen ganzen Abschnitt mit Sandwind): kein Ruf, nichts klingt von selbst, kein Takt; hin und her höchstens zwei Rufe je Ding, kein Takt, und Glitzi führt (`mitwachsen-ruhe.test.ts`).
+- **Anteile** über Seeds 1–30, je 4 Tage zu 20 Abschnitten: Sonne über 65 %, Sandwind über 18 % (Test).
+- **Bildrate** (`node scripts/measure-sand.ts` nach dem Build, Seed 1, 2 CPUs, Software-WebGL; neu `WIND=1` stellt den Tag in einen Sandwind, `NIGHT=1` legt die Figur ins Zeltbett): am Zeltbett in 3D vorher 27,9 Bilder je s (`render` 0,57 ms), nachher ohne Wind 27,1 (0,62 ms), im Sandwind 26,8 (0,65 ms), nachts 27,7 (0,54 ms); vor den Sandbergen (`SPOT=rand`) vorher 26,8, nachher im Sandwind 27,0; in 2D im Sandwind 59,9 (Zeichnen 2,15 ms; vorher 59,8, 2,0 ms). Im Rauschen gleich.
+- **Paket:** Welt-Paket Sand 205,9 KB von 219,1 KB (vorher 202,2), Kern der Spielseite 280,8 KB von 296,7 KB (vorher 279,7), vorab gespeichert ohne Three.js 1 497,5 KiB von 1 568,1 KiB (vorher 1 492,7; nach dem Rebase auf #254, Pyramide P8, 1 506,3): keine Grenze angehoben.
+- **Bilder** (im Bilder-Branch `bilder/217-sand-12`, Seed 1, 2D und 3D): Sandwind an der Oase, auf der Pyramidenplatte (frei), Abend mit Abendrot, Nacht mit Sternen, leuchtendem Zelt und eingerolltem Fennek, die Sternschnuppe. Nach dem ersten Ansehen nachgebessert: Die Körner waren als Punkte kaum zu sehen und lasen sich nicht als Wind; jetzt mit kurzem Schweif gegen den Wind, die Schleier etwas deckender (`veil`).
+
+### Selbst entschieden (nächst am Entwurf)
+
+1. **Das Zelt leuchtet die ganze Nacht.** Im Wald geht das Licht im Baumhaus nach dem „hu-hu“ aus; der Entwurf nennt als Bild der guten Nacht aber „das Zelt, das von innen leuchtet“. Darum bleibt die Laterne an, bis die Figur aufwacht.
+2. **Der Fennek rollt sich im Schlaf ein, wo er ist** (wie die Tiere der Lava-Welt), nicht eigens vor das Zelt gestellt: Wer in der Oase wohnt, liegt vor dem Zelt; ein wilder Fennek am Spurenfeld rollt sich dort ein. Kein neues Laufen zur Bettzeit.
+3. **Der Windhauch läuft unter der Kennung des Seglers** wie das „hu-hu“ unter der des Traktors: Die gute Nacht des Kerns kennt nur Fahrzeuge. Ein Licht macht er dabei nicht aus (nachts brennt am Segler ohnehin keine Laterne).
+4. **Kein Morgen mit Tau auf den Kakteenblüten, keine langen Dünenschatten, kein Kamel als Umriss.** Der Entwurf nennt sie unter „Stimmung“; der Auftrag dieser Aufgabe ist Wetter, Abend, Sternenhimmel und Gute Nacht. Die Dünen werfen bewusst keinen Schatten (Aufgabe 2b, Füllrate), das Abendrot färbt sie.
+5. **Sternschnuppe 7,5 s nach dem Einschlafen**, nicht „je Abend“ im Wachen: Den Himmel mit Sternen sieht man nur nachts; so fällt sie, wenn die gute Nacht verklungen ist, und stört sie nicht.
+
+### Offen
+
+- Mit Jonas ansehen: Sieht er den Sandwind (Körner mit Schweif), findet er das leuchtende Zelt gemütlich, sieht er die Sternschnuppe.
+- Bildrate im Sandwind auf Jonas' Gerät (Aufgabe 14).
+- Wüstenregen mit Kakteenblüte: erst nach dem Freischalten, eigenes Issue (Entscheidung vom 20.12.2026).
+- Den Satz „Gute Nacht, kleine Oase.“ einsprechen (`SAND_VOICES`).
+
+### Tests
+
+`worlds/sand/mitwachsen-sand-wetter.test.ts` (neu): Wetterreihe (Sonne und Sandwind, etwa 75 / 25 %, jeder Tag mit Sonne, die anderen Gegenden ohne Sandwind, weich, nie Regen oder Wolken, nie Schutz, die Palmwedel wiegen sich mehr); Bild über die Seeds der Stichprobe (Körner und Schleier nur über freiem Sand, nie auf Weg, Pflaster oder Ding, nie bei der Figur, klein und flach, höchstens 28 und 8; auf der Pyramidenplatte bleiben Platte, Treppe, Vorplatz und Eingang frei, auf dem Ringweg der Weg; reduziert, mit „Kamera bewegen: aus“, nachts und ohne Wind keine; außerhalb der Wüste nichts; Körner hüpfen weich nach rechts; kein Rot, kein Aktionsgold); Abend und Nacht (Abendrot oben Orange, unten Rosa; Laterne im Zelt am Abend und die ganze Nacht mit Halo, über dem Bett; 130 Sterne, die 46 von überall unverändert; die Sternschnuppe einmal, nach der guten Nacht, weich); Gute Nacht (ein Windhauch, Pentatonik samt Ziel des Gleitens, leise, unter der Kennung des Seglers; wach, in einem anderen Bett oder draußen keiner; der Fennek eingerollt im Schlaf, flach, Augen zu). `src/data/games/worlds/sand/mitwachsen-sand-saetze.test.ts` (der Satz wortgleich hier). `mitwachsen-ruhe.test.ts` „Zeltbett der Wüste“ (zehn Minuten Stillstand und hin und her). Browser-Test „Spiel: Wetter, Abend und Nacht in der Wüste, ohne Fehler“ (2D und 3D: Körner und Schleier im Sandwind, keine in der Sonne, am Abend das Licht im Zelt, im Zeltbett Nacht mit Licht, reduziert keine Körner). Der Abdruck ohne Schalter (`mitwachsen-sand-live.test.ts`) und die Wetter-Tests von Wald, Lava und Wolken unverändert grün.
+
+## Aufgabe 13: Doku und Spec (#217, 24.12.2026)
+
+Zweig `feat/217-sand-12-13`, nach Aufgabe 12. Nur Doku und ein Test, der sie mit dem Code abgleicht; am Spiel ändert sich nichts (Abdruck ohne Schalter grün). Angeglichen: dieser Plan (Stand, Tabelle der Aufgaben, die Wüste auf einen Blick, die vollständige Liste der Töne, die Reihenfolge, offene Punkte vor dem Freischalten), der Spec-Abschnitt „Die Wüstenwelt“ (Aufgaben 12 und 13 neu, Feinschliff 11d, veraltete Zeilen aus Aufgabe 0 und 2b nachgezogen, jede Zeile mit ihrem Test), die Regeln für Feuer, Rand und Gold in `docs/specs/mitwachsen.md` um die Wüste ergänzt, die Reihenfolge Wüste, Otter, Pyramide innen in `docs/games/mitwachsen.md`, `docs/games/waldwelt.md`, `docs/games/pyramide-innen.md` und `docs/todo.md`.
+
+### Die Wüste auf einen Blick (was in den Aufgaben 0–12 gebaut ist)
+
+| Bereich | Was das Kind erlebt | Aufgabe |
+| --- | --- | --- |
+| Öffnung | Hat es jede Art aller erreichten Welten getroffen (Wald eingeschlossen) und schläft in irgendeinem Bett, liegt nachts eine Sandrose auf der Decke. Morgens graben drei Erdmännchen neben genau diesem Bett den Sandsegler aus und pfeifen einmal (am Wolkenbett fliegt Glitzi es erst zum Fuß der Regenbogentreppe). Es steigt ein, Glitzi sitzt im Ausguck-Korb, der Segler fährt ohne Umsteigen bis vor den Sandsteinbogen; dort wartet das Kamel an der trockenen Mulde, das Kind gießt dreimal Wasser hinein, der Bogen geht auf, das Kamel folgt zur Oase und legt sich ans Wasserloch. Vorher zeigt „Noch nicht“ an der Torplatte die fehlende Art | 10 |
+| Grundriss | Wüste 32 × 40 hinter dem Sandtor mit Oase, Ringweg, Dünen und Orten; im Norden die Pyramide 24 × 24, halb in den Sandbergen, davor der Vorplatz; dahinter die freie Stelle für das Innere (#234) | 0, 2 |
+| Rand | Hohe, runde Sandberge (im Norden bis 6 Blöcke, im Süden 3 bis 4), vorn zur Kamera niedrig und durchscheinend, kleine Sandfahnen auf Gipfeln; dagegenlaufen: ein weiches „schhh“ und ein Sandrinnsal | 2b |
+| Zuhause | Offenes Zelt mit gestreiftem Dach, niedriges Zeltbett, Futtertrog, Wasserbecken, Schöpfrad-Brunnen, Dattelpalmen und Kakteen mit Kaktusfeigen; Datteln und Feigen wachsen langsam nach | 3 |
+| Tiere | acht Arten zu je vier (Kamel, Fennek, Springmaus, Strauß, Sandflughuhn, Oryx, Klippschliefer, Chamäleon), je ein Ruf beim ersten Treffen, Lieblingsorte, das Chamäleon wechselt langsam die Farbe | 4 |
+| Orte | Klangkrüge, singende Düne, Kakteengarten, Echo am Sandsteinfelsen, Sandburg, Erdmännchenbau, Spurenfeld, Klangstein an der Ankunft; jeder Ort antwortet, Glitzi führt hin | 5, 10 |
+| Fahrten | Dünenrutsche mit Palmblatt-Schale; Dattelbahn als Schleife mit drei Halten (Oase, Rutsche, Vorplatz), aussteigen per Tippen; Sandsegler im Pendel zwischen Oase und Lichtung | 6, 7, 8, 9 |
+| Pyramide außen | Das Wahrzeichen, durchscheinend über der Figur; die Sturmglocke dreht sich, bis Glitzi alle sechs Feuerschalen angepustet hat, dann zieht der Sturm für immer ab, und die schlafende Tür mit dem atmenden Skarabäus liegt frei | 11 |
+| Buddelstellen | Sechs runde Stellen mit weichem Sand; die Figur buddelt mit den Händen, ein Fund je Stelle kommt ins Album, der Wind weht das Loch zu, am nächsten Spieltag wieder | 11b |
+| Eingang | Goldene Platte auf dem Vorplatz: die Kamera dreht in 3D zum Eingang (2D: Postkarte); Treppe, Vorhalle mit Säulen, geflügelte Sonnenscheibe, Bildstreifen; Bastet, Sekhmet und Mafdet drehen die Köpfe her, glühen mit allen Feuerschalen, eine gähnt | 11c, 11d |
+| Wetter und Abend | Meist Sonne, ab und zu ein stummer, sanfter Sandwind; Abendrot in Orange und Rosa, das Zelt leuchtet von innen; nachts viel mehr Sterne und eine Sternschnuppe; zur guten Nacht ein Windhauch in den Palmwedeln, der Fennek rollt sich ein | 12 |
+
+**Ausprobieren** (alles nur für diese Seite, gespeichert wird nichts): `?entwickler=sand` (die Figur wacht im Zeltbett auf), `&tor=1` (das Sandtor ist offen, der Sandsegler pendelt), `&erdmaennchen=1` (die Erdmännchen sind fällig, Aufwachen im Lichtungsbett), dazu `&bett=eis|hoehle|lava|wolken|wald` (ein anderes Bett) und `&abend=1` (Bettzeit).
+
+### Alle Töne der Wüste
+
+Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/sand/mitwachsen-sand-toene.test.ts`): Jedes Ereignis, das es gibt (alle Arten von `PackEvent` samt jedem Ort `SandOrt`, `RideEvent` und `HeraldEvent`, der Typprüfer verlangt sie vollständig), läuft durch die Ton-Haken des Bilds der Wüste (`score`, `rideFx`, `heraldFx`); klingt es, muss es hier in seiner Zeile mit seinen Noten stehen (bei Gleiten der Anfang). Die gute Nacht prüft der Test über ihre Noten, die gebauten Töne des Kerns stehen nur mit Namen da. Alle aus der C-Pentatonik, kurz und leise; nichts kehrt von selbst in festem Abstand wieder (`mitwachsen-ruhe.test.ts`: zehn Minuten Stillstand im Zeltbett, auch im Sandwind, ergeben keinen Ruf). Der Wind ist stumm; ein Rauschen gibt es nur, wenn man in die Türnische drückt und wenn der Sturm abzieht.
+
+| Wann | Ton | Wie oft | Aufgabe |
+| --- | --- | --- | --- |
+| Kamel beim ersten Treffen | tiefes Brummen G3 (Dreieck, 0,34 s) | einmal je Tier; Folgen und Wohnen stumm | 4 |
+| Fennek beim ersten Treffen | leises Fiepen E5 (Sinus, 0,1 s) | ebenso | 4 |
+| Springmaus beim ersten Treffen | „pip“ C5 (Sinus, 0,06 s) | ebenso | 4 |
+| Strauß beim ersten Treffen | tiefes „Umm“ A3 (Sinus, 0,26 s) | ebenso | 4 |
+| Sandflughuhn beim ersten Treffen | Gurren D4 (Dreieck, 0,18 s) | ebenso | 4 |
+| Oryx beim ersten Treffen | weiches „Mmh“ G3 (Sinus, 0,22 s) | ebenso | 4 |
+| Klippschliefer beim ersten Treffen | weiches Quieken A4 (Sinus, 0,1 s) | ebenso | 4 |
+| Chamäleon beim ersten Treffen | ganz leises „plopp“ E4 (Sinus, 0,08 s) | ebenso | 4 |
+| Klang des ersten Treffens | nach der Stimme (gebaut, `Sfx.friend`) | einmal je Tier | 4 |
+| Begegnung einer ungetroffenen Art | die Stimme der Art, Lautstärke höchstens 0,05 | höchstens einmal je Spieltag in Hörweite (`Sight.once`) | 4 |
+| Pflücken, Schöpfen, Füttern, Gießen | die Handgriffe des Kerns (gebaut) | je Handgriff | 3 |
+| Brunnen mit voller Kanne | Plätschern: C6 nach A5, A5 nach G5 (Sinus, ganz leise) | je Hineinlaufen | 5 |
+| Klangkrüge | C4 D4 E4 G4 A4 (Sinus 0,32 s), leise die Oktave darüber C5 D5 E5 G5 A5 | je Antippen | 5 |
+| Singende Düne | C3 mit G3 (Sinus 0,9 s, höchstens 0,06) | zu Fuß auf dem Kamm höchstens einmal je 30 s, mit Streuung; aus der Dattelbahn höchstens einmal je Spieltag | 5, 8 |
+| Blüte im Kakteengarten | E5 (Sinus 0,18 s) | je Gießen | 5 |
+| Echo am Sandsteinfelsen | die letzte Note leise 0,2 s später: C4 D4 E4 G4 A4 nach den Krügen, G3 nach der Düne, sonst G4 | je Antippen | 5 |
+| Sandburg | Klopfen G3 (Dreieck 0,07 s, gleitet leicht hinab), mit vollen Türmen leiser | je Antippen | 5 |
+| Erdmännchenbau | Pfiff G4 nach C5 (Sinus 0,22 s) | höchstens zweimal je Tag, mindestens 30 s auseinander | 5 |
+| Schlafende Tür | C3 (Sinus 0,8 s) | höchstens zweimal je Tag | 5 |
+| Klangstein an der Ankunft und vor dem offenen Tor | Melodie der Sand-Geschichte D4 E4 G4 E4 D4 C4 D4 E4 (Dreieck, gebaut, dieselbe wie am geschlossenen Tor) | je Hineinlaufen, noch einmal hält an | 10 |
+| Dünenrutsche: Losrutschen | ein weicher, gleitender Ton G5 hinab zu C5 (Sinus, 0,03, 1,1 s) | einmal je Fahrt; Einsteigen, Ankommen, Aussteigen und Anstoßen still | 6 |
+| Dattelbahn: Losfahren, Anstoßen | ihr Signal G4 C5 E5 (Dreieck, leise) | je Fahrt bzw. Anstoß, gedrosselt wie jede Rundfahrt | 8 |
+| Dattelbahn: vor einem Tier auf dem Gleis | ihr Signal G4 C5 E5 zweimal | gedrosselt wie jede Rundfahrt | 8 |
+| Dattelbahn: Einsteigen | C5, E5 (Sinus) | einmal | 8 |
+| Dattelbahn: Ankommen | E5, C5, G4 abwärts (Dreieck) | Ende der Fahrt | 8 |
+| Dattelbahn: gleich wieder aussteigen | kurzes C5, gleitet hinab | einmal | 8 |
+| Dattelbahn: Winken (Pfeil während der Fahrt) | kurzes E5 (Sinus, leise); darf sie bimmeln, ihr Signal G4 C5 E5 leiser | je Druck, das Bimmeln gedrosselt wie bei allen Fahrzeugen | 8 |
+| Dattelbahn: Aussteigen | E5, C6 (Dreieck) und ein Herz | einmal | 8 |
+| Dattelbahn: Glocke am Halt | G4 (Sinus, 0,05, klingt 0,9 s aus) | nur leer am Halt, an dem das Kind wartet; nie am Halt unterwegs, nie im Takt der Runden | 8 |
+| Dattelbahn: schläft, solange ihr Paket lädt | Schnarchen G4 (ganz leise) und „Zzz“ | nur nah am Halt und nur, bis das Paket da ist (Regel der Fahr-Engine für alle Fahrzeuge) | 8 |
+| Sandsegler: Anfahren | Wind-„Huii“ E4 → A4, darunter E3 (Sinus, 0,7 s, leise) | Anfang jeder Fahrt, nie im Takt | 9 |
+| Sandsegler: Ankommen | das Glöckchen C5 (0,6 s, 0,03), das einzige der Fahrt | Ende jeder Fahrt | 9 |
+| Sandsegler: Anstoßen, vor einem Tier warten, dagegenlaufen, gleich wieder aussteigen | ein leiser Windhauch A4 | gedrosselt wie bei allen Fahrzeugen | 9 |
+| Sandsegler: Gute Nacht im Lichtungsbett (in Sichtweite) | das Glöckchen C5 ganz leise (0,015) | einmal | 9 |
+| Morgen: die Erdmännchen | ein sanfter Pfiff G4 → C5 (Sinus, 0,34 s) | einmal je Morgen der Öffnung, nur wo das Kind sie sieht | 10 |
+| Ritual: Erdmännchen ploppen | C4, E4, G4 (Dreieck, 0,14 s) | je eins einmal | 10 |
+| Ritual: Gießen | ein leises Plätschern D5 → A4, dann ein Tropfen C5 | je Guss, drei | 10 |
+| Ritual: offen | die Melodie der Sand-Geschichte D4 E4 G4 E4 D4 C4 D4 E4 (Dreieck, leise) und ein Herz | einmal | 10 |
+| Kamel legt sich ans Wasserloch | ein tiefes Brummen G3 (Dreieck, 0,5 s) | einmal, nur in der Wüste | 10 |
+| Ritual: Halt vor dem Sandtor, Torplatte | Klang der Torplatte (gebaut, `plateTones`) | wie jede Torplatte | 10 |
+| „Noch nicht“ am Sandtor | „hm-hm?“ in der Tonart der Torplatte (gebaut, `notYet`) | je Versuch, nie ein Fehlerton | 10 |
+| Feuerschale: Glitzi pustet sie an | „wuff“ A2 (ein kurzer, tiefer Schub nach oben), dann je Schale höher: C4, D4, E4, G4, A4, C5 | einmal je Schale | 11 |
+| Feuerschale: Glitzi ruft zur nächsten kalten Schale | nur ein leises „wuff“ A2 | nach den Regeln des Hinführens | 11 |
+| Wind in der Türnische | ein leises Rauschen hinab G2 | einmal je Annäherung (erst nach 1,5 s ohne Drücken wieder) | 11 |
+| Der Sturm zieht ab | ein langes, leiser werdendes Rauschen hinab G3, nach gut 7 s einmal C4, E4, G4, C5 | einmal im Spiel | 11 |
+| Die wache Tür | C4, dann E4 | einmal je Annäherung | 11 |
+| Funde der Buddelstellen | Sandrose E5 G5, bunte Scherbe G5 C6, Skarabäus C5 D5, kleine Quelle A5 G5, Schneckenstein D5 A5, Glasperle A5 C6 (Sinus, höchstens 0,045) | ein Ton je Fund, nur nach dem Buddeln | 11b |
+| Rand: Sandberge | ein weiches „schhh“ (Rauschen, gebaut, `rieseln`) | höchstens alle 1,5 s | 2b |
+| Gute Nacht im Zeltbett | ein Windhauch in den Palmwedeln: G4 gleitet zu E4, darunter G3 (Sinus, ganz leise) | einmal, danach alles still | 12 |
+| Hinführen (Glitzi oder der Funkelfreund) | der Ruf des Ziels, leiser: Tiere ihre Stimme, Orte ihr Ton, Feuerschalen das „wuff“, Klangstein die ersten drei Töne, Halte der Anstoß-Ton | gebaute Regel: höchstens zweimal je Ding und Spieltag, mindestens 30 s auseinander, nur wenn das Kind läuft | 4, 5, 6, 8, 9, 11, 11b |
+| Immer stumm | Sonne, Sandwind, Abendrot, Licht im Zelt, Sternenhimmel, Sternschnuppe, der eingerollte Fennek, Sandfahnen, Sandberge ohne Berührung, Sturmglocke, Haufen nach dem Sturm, brennende Feuerschalen, warme Hände, Glanz des Decksteins, atmender Skarabäus, Pyramidenplatte und Drehung, Pharaonenkatzen (drehen, blinzeln, glühen, gähnen), verwehende Spuren, Chamäleon und sein Farbwechsel, das Rad des Brunnens, Datteln und Feigen wachsen nach, Dünen, Gipfel, Halte, Wasserloch, Palmen, Kakteen, Tröge, Garten ohne Wasser, Buddeln und Zuwehen, Sandrose auf der Decke, Sandhügel und Buddeln der Erdmännchen, Einrollen im Segler, Kamel am Bogen, Einsteigen und Aussteigen von Rutsche und Segler, unterwegs, Winken aus dem Segler | – | alle |
+
+### Reihenfolge: Wüste, Otter, Pyramide innen
+
+Entschieden am 20.12.2026: Die Wüste kommt vor der Wasserwelt, sie ist die siebte Welt; der Otter (Wasserwelt) kommt gleich danach als achte. Das Innere der Pyramide (#234, Plan [pyramide-innen.md](pyramide-innen.md)) ist eine eigene Gegend in der Wüste hinter der Tür und wartet hinter seinem eigenen Schalter `PYRAMIDE_LIVE`; es ist keine eigene Welt in der Reihe und kommt nach dem Freischalten der Wüste, unabhängig vom Otter. Einen Auslöser für den Otter gibt es im Code noch nicht, auch keinen Schalter `WASSER_LIVE`; die Wasserwelt plant ihn selbst. `OPENING.sand` ist so gebaut, dass die Erdmännchen nie nach Arten der Wüste fragen; der Otter bekäme später eine eigene Liste, in der die Wüste mitzählt.
+
+### Offen vor dem Freischalten (Aufgabe 14)
+
+Gesammelt aus den Aufgaben oben; Einzelheiten dort. Aufgabe 14 entscheidet der Vater.
+
+- **Bildrate in 3D auf Jonas' Gerät** (blockierend): am Zeltbett (im Container gut 27 Bilder je s), vor den Sandbergen, mit vielen Tieren, im Ritual (24), vor der Pyramide und auf der Platte (22 bis 23), im Sandwind.
+- **Welt des Kindes:** Mit dem Freischalten rückt in 11 von 900 Seeds die Grotte (Gleis in 10), keine andere Welt (Aufgabe 0). Den Welt-Code von Jonas' Welt vorher prüfen; dann die Abdrücke von `mitwachsen-sand-live.test.ts` bewusst neu setzen und die Tests der Bahn, der Wege und des Hau-rucks erneut laufen lassen.
+- **Budget:** Welt-Paket Sand 205,9 KB von 219,1 KB, vorab gespeichert ohne Three.js 1 506,3 KiB von 1 568,1 KiB (Stand mit #254); mit dem Freischalten nach der Regel nachmessen (Aufgabe 14).
+- **Mit Jonas ansehen** (Spieltest): ob er die Sandberge als Rand erkennt und die Sandfahnen sieht (2b), Datteln und Feigen (3), jede Art (4), die Krüge (5), die Treppe zur Rutsche (6), die Glocke der Bahn (8), Segel und enge Kurven des Seglers (9, 9b), Größe der Erdmännchen und die Kanne (10), die Glocke als Sturm (11), die Buddelstellen und Funde (11b), Katzen, Sonnenscheibe und Flammen (11c, 11d), Sandwind, leuchtendes Zelt und Sternschnuppe (12).
+- **Dem Vater vorlegen:** „Oase bis Pyramide“ 45 bis zum Vorplatz, 62 bis in die Türnische, und der schmale Steg in 22 Seeds (2); der Halt des Seglers gut 9 Felder vom Zelt (9); die gemeinsame Wegsuche der Bodenfahrzeuge (9, Kopie von der des Traktors).
+- **Nicht gebaut, später:** Wüstenregen mit Kakteenblüte (eigenes Issue nach dem Freischalten), das Innere der Pyramide (#234), den Satz der guten Nacht und die Texte einsprechen.
+- **Hub-Artefakt:** Die Einträge „reisewege“ und „rundfahrten“ (Sandsegler, Dattelbahn und Dünenrutsche; Wüste als siebte Welt, Otter als achte) gleicht die Hauptsitzung im Artefakt „larmic.de und Mitwachsen“ an; sie liegen nicht im Repo.
+
+### Tests
+
+`worlds/sand/mitwachsen-sand-toene.test.ts` (neu): Jede Zeile der Liste oben hat vier Zellen; die acht Arten mit Namen und Ruf; Orte, Pyramide, Fahrzeuge, Öffnung, Klangstein und gute Nacht nennen ihre Noten; „Immer stumm“ nennt Sandwind, Sterne, Abendrot, Licht im Zelt, Sandfahnen, Sturmglocke und Feuer; jedes Ereignis, das klingt (`score` über alle `PackEvent` und `SandOrt`, `rideFx` über Dünenrutsche, Dattelbahn und Segler, `heraldFx` über Erdmännchen und Kamel), steht mit seinen Noten in seiner Zeile, und genau diese klingen. `mitwachsen-ruhe.test.ts` „Zeltbett der Wüste“ (zehn Minuten Stille, Aufgabe 12). Der Spec-Abschnitt „Die Wüstenwelt“ nennt je Zeile ihren Test; die genannten Dateien und Namen gibt es (beim Schreiben geprüft).

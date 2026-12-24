@@ -135,6 +135,8 @@ Große, freie Wiese (gut 160 × 136 Felder) mit sanften Hügeln, Teichen, einzel
 - **Tiere (Ideen):** Kamel, Erdmännchen, Eidechse, Wüstenfuchs, Schildkröte aus der Oase.
 - **Portal-Plattform:** Sandsteinstufe, Mini-Pyramiden mit glühender Spitze; Bild: Stufenpyramide.
 - **Geplant (20.12.2026, alle Fragen nach Empfehlung):** Die Wüstenwelt „Sandwelt“ kommt als **siebte Welt, vor der Wasserwelt**; der Otter kommt gleich danach. Hat das Kind jede Wald-Art getroffen und schläft, liegt eine Sandrose auf der Decke, und am Morgen graben drei Erdmännchen neben dem Bett den Sandsegler aus. Dahinter eine Oase mit Zeltbett, hohe Sandberge als Rand, acht Tierarten (Kamel, Fennek, Springmaus, Strauß, Sandflughuhn, Oryx, Klippschliefer, Chamäleon), Dünenrutsche, Dattelbahn und im Norden die große Pyramide in einer Sturmglocke. Plan mit Entscheidungen, Aufgaben 0–14 und Messungen: [wuestenwelt.md](wuestenwelt.md). Die Ideen oben gelten nur, soweit der Plan sie nicht ersetzt.
+- **Stand 24.12.2026 (#217):** Aufgaben 0 bis 13 gebaut, alles hinter `SAND_LIVE` (aus); dazu Buddelstellen, Pyramidenplatte mit Eingang und den drei Pharaonenkatzen, ein stummer, sanfter Sandwind, Abendrot, ein Zelt, das abends von innen leuchtet, viel mehr Sterne mit einer Sternschnuppe und zur guten Nacht ein Windhauch in den Palmwedeln. Alle Töne der Wüste stehen in einer Liste im Plan, ein Test gleicht sie mit dem Code ab. Freigeschaltet wird mit Aufgabe 14; das entscheidet der Vater.
+- **Reihenfolge (Stand 20.12.2026, #217):** erst die Wüste als **siebte Welt**, dann der Otter mit der Wasserwelt als **achte**; das Innere der Pyramide (#234, [pyramide-innen.md](pyramide-innen.md)) ist keine eigene Welt in dieser Reihe, sondern eine Gegend in der Wüste hinter eigenem Schalter `PYRAMIDE_LIVE`.
 
 ### Wasserwelt
 
@@ -142,7 +144,7 @@ Große, freie Wiese (gut 160 × 136 Felder) mit sanften Hügeln, Teichen, einzel
 - **Besonderes:** Wasser bleibt nicht begehbar, die Wege führen darüber. Wellen und Glitzern, leises Plätschern.
 - **Tiere (Ideen):** Fisch (springt aus dem Wasser), Krebs, Seestern, Möwe, Otter.
 - **Portal-Plattform:** Brunnenrand mit Wellensteinen, Muscheln in den Ecken; Bild: Wassertropfen.
-- **Reihenfolge (Stand 11.12.2026, #147):** Die Wasserwelt ist die **siebte Welt**, nach Wolken, Lava und dem Baumwald. Der Otter kommt als Bote, wenn die Wald-Leiste voll ist (das Merkmal „heimgeflogen“ des Glutballons wird dafür nicht mehr gebraucht). Im Code gibt es ihn noch nicht; Einzelheiten in [waldwelt.md](waldwelt.md), Abschnitt „Der Otter nach dem Wald“.
+- **Reihenfolge (Stand 11.12.2026, #147; seit 20.12.2026 kommt die Wüste davor, die Wasserwelt ist damit die achte Welt, siehe „Sandwelt“):** Die Wasserwelt ist die **siebte Welt**, nach Wolken, Lava und dem Baumwald. Der Otter kommt als Bote, wenn die Wald-Leiste voll ist (das Merkmal „heimgeflogen“ des Glutballons wird dafür nicht mehr gebraucht). Im Code gibt es ihn noch nicht; Einzelheiten in [waldwelt.md](waldwelt.md), Abschnitt „Der Otter nach dem Wald“.
 
 ### Lavaberge
 
