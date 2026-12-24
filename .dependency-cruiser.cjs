@@ -165,11 +165,25 @@ module.exports = {
       name: 'dark-is-for-packs',
       severity: 'error',
       comment:
-        'Das gemeinsame Dunkel (mitwachsen-dark.ts, #234 P8: aus der Dunkelmaske der Grotte gezogen, Farben als Helligkeit, Elternschalter „Höhle und Pyramide dunkel“, Gleiten, Reihen, Zeichnen mit Löchern) brauchen nur Welt-Pakete: die Grotte (worlds/hoehle/mitwachsen-mask.ts) und die Innenräume über ihre Ansichten drinnen (mitwachsen-inside-2d.ts, mitwachsen-inside-3d.ts liest nur den Schlüssel des Schalters). Nur sie und Tests importieren es, so landet es nie im Kern der Spielseite und kein Paket kopiert es.',
+        'Das gemeinsame Dunkel (mitwachsen-dark.ts, #234 P8: aus der Dunkelmaske der Grotte gezogen, Farben als Helligkeit, Elternschalter „Höhle und Pyramide dunkel“, Gleiten, Reihen, Zeichnen mit Löchern) brauchen nur Welt-Pakete: die Grotte (worlds/hoehle/mitwachsen-mask.ts) und die Innenräume über ihre Ansicht von oben (mitwachsen-inside-2d.ts). Nur sie und Tests importieren es, so landet es nie im Kern der Spielseite und kein Paket kopiert es.',
       from: {
-        pathNot: ['^src/scripts/games/worlds/', '^src/scripts/games/mitwachsen-inside-(2d|3d)\\.ts$', '\\.test\\.ts$'],
+        pathNot: ['^src/scripts/games/worlds/', '^src/scripts/games/mitwachsen-inside-2d\\.ts$', '\\.test\\.ts$'],
       },
       to: { path: '^src/scripts/games/mitwachsen-dark\\.ts$' },
+    },
+    {
+      name: 'switch-is-for-packs',
+      severity: 'error',
+      comment:
+        'Die Elternschalter, wie Pakete sie lesen (mitwachsen-switch.ts, #234 P8: Schlüssel „Höhle und Pyramide dunkel“ und „Feine Wände drinnen“, Lesen an der Spielfläche, sonst einmal aus dem Speicher), brauchen nur das gemeinsame Dunkel (mitwachsen-dark.ts), die Ansichten drinnen (mitwachsen-inside-2d.ts, mitwachsen-inside-3d.ts) und Welt-Pakete. So hängt die 3D-Ansicht drinnen weder an der 2D-Ansicht noch am Zeichnen des Dunkels, und der Kern (das Menü hat eigene Schlüssel, ein Test hält sie gleich) lädt es nie.',
+      from: {
+        pathNot: [
+          '^src/scripts/games/worlds/',
+          '^src/scripts/games/mitwachsen-(dark|inside-2d|inside-3d)\\.ts$',
+          '\\.test\\.ts$',
+        ],
+      },
+      to: { path: '^src/scripts/games/mitwachsen-switch\\.ts$' },
     },
     {
       name: 'fire-is-for-packs',

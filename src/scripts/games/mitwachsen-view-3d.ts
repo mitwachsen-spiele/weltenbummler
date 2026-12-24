@@ -116,6 +116,28 @@ export function insideHere(
 }
 
 /**
+ * Zeichnet ein Innenraum über der Schulter (#234 P6)? Nicht bei reduzierter Bewegung und nicht mit „Kamera bewegen: aus“
+ * (`calm`); dann zeichnet er von oben (P8), und die Pfeile gelten wie draußen
+ */
+export const shoulderOn = (sc: { reduced: boolean; calm?: boolean }): boolean => !sc.reduced && !sc.calm;
+
+/**
+ * Ein Pfeil (#234 P6, P8): Steht die Figur in einem Innenraum mit eigener Ansicht und zeichnet er über der Schulter
+ * (`shoulder`), heißt der Pfeil dort „vor, drehen, umdrehen“ (`InsideView3D.steer`, null: verwerfen); von oben und
+ * draußen bleibt der Befehl, wie er ist (nach der Himmelsrichtung)
+ */
+export function steerArrow(
+  views: Pick<Views3D, 'inside'>,
+  world: Pick<World, 'realm' | 'insides'>,
+  state: State,
+  shoulder: boolean,
+  cmd: MoveCmd,
+): MoveCmd | null {
+  const own = insideHere(views, world, state, shoulder);
+  return own ? own.steer(cmd, state) : cmd;
+}
+
+/**
  * Der 3D-Teil eines Welt-Pakets (ein Paket ohne eigene Welt, die Bahn, hat kein Tor, keinen Zugang und kein Bett, dafür
  * das Gleis `rails`)
  */

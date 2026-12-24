@@ -104,7 +104,9 @@ export type InsideLook3D = InsideLook & {
  * (`color`, selbst nie dunkler als die Untergrenze der Helligkeit, so wird nichts darunter schwarz), Stärke abseits der
  * Lichtinseln (`mask`) und mit „Höhle und Pyramide hell“ (`bright`), Lichtkreis um die Figur (`hole`), Lichtinsel an jeder
  * Laterne (`lantern`) und an der Tür drinnen (`door`, Tageslicht), höchstens `most` Löcher je Bild, Gleiten nach dem
- * Umlegen in `fade` ms, ganz weg bei der Nacht `night` (nie doppelt dunkel), ein warmer Schein über den Inseln (`glow`)
+ * Umlegen in `fade` ms, ein warmer Schein über den Inseln (`glow`). Die Nacht nimmt das Dunkel drinnen nicht weg (Review
+ * P8): drinnen gibt es keine Nachtschicht darüber, und in 3D ändert die Nacht drinnen nichts; ein Dimmen zur Bettzeit
+ * käme in 2D und 3D gleich
  */
 export type InsideDark = {
   readonly color: string;
@@ -115,7 +117,6 @@ export type InsideDark = {
   readonly door: number;
   readonly most: number;
   readonly fade: number;
-  readonly night: number;
   /** warmer Schein über jeder Lichtinsel (Farbe, Deckkraft in der Mitte), damit sie warm wirken, nicht nur weniger dunkel */
   readonly glow?: { readonly color: string; readonly alpha: number };
 };

@@ -3154,7 +3154,7 @@ test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', {
   type V = { x: number; y: number; z: number };
   type Cam = { fov: number; position: V & { clone(): V }; getWorldDirection(v: V): V };
   type Within = {
-    turn: { turning: boolean };
+    eye: { turn: { turning: boolean } };
     built: { walls: { visible: boolean }[][] } | null;
   };
   type Game = {
@@ -3216,7 +3216,7 @@ test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', {
     const settled = await game.evaluate((node, ms) => {
       const el = node as unknown as Game & { frame(t: number): void };
       const clock = (window as unknown as { __MW_TEST: { ms: number } }).__MW_TEST;
-      const turning = () => el.gl3d!.within!.turn.turning;
+      const turning = () => el.gl3d!.within!.eye.turn.turning;
       for (let i = 0; i < 3000 / ms && (i < 4 || turning()); i++) {
         clock.ms += ms;
         el.frame(performance.now());
@@ -3245,24 +3245,24 @@ test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', {
       return r! > 200 && g! < 80 && b! > 200;
     });
   // „einfache Wände“: Wände, Band und Boden ohne Muster sind zu sehen, die feinen nicht (seit P7 auch die Platten des
-  // Bodens); zurück wieder fein
+  // Bodens, seit P8 das Mauerwerk dahinter); zurück wieder fein
   const walls = () =>
     game.evaluate((node) => (node as unknown as Game).gl3d!.within!.built!.walls.map((ms) => ms.map((m) => m.visible)));
   expect(await walls()).toEqual([
-    [true, true],
-    [false, false],
+    [true, true, true],
+    [false, false, false],
   ]);
   await game.evaluate((node) => node.setAttribute('data-walls', 'einfach'));
   await render(page);
   expect(await walls()).toEqual([
-    [false, false],
-    [true, true],
+    [false, false, false],
+    [true, true, true],
   ]);
   await game.evaluate((node) => node.setAttribute('data-walls', 'fein'));
   await render(page);
   expect(await walls()).toEqual([
-    [true, true],
-    [false, false],
+    [true, true, true],
+    [false, false, false],
   ]);
   await page.keyboard.press('ArrowRight');
   expect(await player()).toEqual({ x: start.x, y: start.y, dir: turned(start.dir, 1) });
@@ -3320,7 +3320,8 @@ test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', {
 // Haken `View2D.inside`): kein blauer Himmel, sondern ihr warmes Dunkel als Grund, darüber das gemeinsame Dunkel aus der
 // Höhle mit der Stärke der Pyramide; „Höhle und Pyramide dunkel: aus“ (`data-cave`) macht es in 1 s heller, nie mit einem
 // Sprung. Mit 3D und „Kamera bewegen: aus“ (`data-calm`) zeichnet die Szene drinnen von oben (Kamera hoch über der Figur),
-// und die Pfeile gelten wie draußen: rechts geht nach Osten. Nach „raus“ zeichnet wieder die Ansicht von draußen
+// und die Pfeile gelten wie draußen: rechts geht nach Osten; mitten im Raum umgelegt drehen sie über der Schulter wieder
+// und gelten von oben wieder wie draußen. Der Raus-Knopf bringt die Figur von oben (2D und 3D) binnen 1 s hinaus
 test(
   'Spiel: Ansicht von oben drinnen mit dem Dunkel der Höhle, ohne 3D und mit „Kamera bewegen: aus“',
   { tag: '@3d' },
@@ -3346,13 +3347,27 @@ test(
     // an die Ankunft hinter der Tür
     const start = await game.evaluate((node) => {
       const el = node as unknown as Game;
-      const [x, y] = el.world.insides.get('pyramide')!.landing[0]!;
-      el.state = { ...el.state, player: { x, y, dir: 'n' } };
+      const way = el.world.insides.get('pyramide')!;
+      const [x, y] = way.landing[0]!;
+      el.state = { ...el.state, player: { x, y, dir: way.inward } };
       el.apply({ type: 'tick' });
-      return { x, y, inward: el.world.insides.get('pyramide')!.inward };
+      return { x, y, inward: way.inward };
     });
     await packed(page);
     await render(page, 25); // die Nacht des Aufwachens ist nach 0,9 s weg
+    const player = () => game.evaluate((node) => ({ ...(node as unknown as Game).state.player }));
+    const CLOCK = ['n', 'e', 's', 'w'];
+    const turned = (d: string, by: number) => CLOCK[(CLOCK.indexOf(d) + by + 4) % 4]!;
+    /** „Kamera bewegen“ aus (`data-calm`) oder an, bis die Szene drinnen wieder zeichnet */
+    const calm = async (on: boolean) => {
+      await game.evaluate((node, v) => node.setAttribute('data-calm', v ? '1' : '0'), on);
+      await expect
+        .poll(async () => {
+          await render(page);
+          return game.evaluate((node) => !!(node as unknown as Game).gl3d?.within);
+        })
+        .toBe(true);
+    };
     const top = () =>
       game.evaluate((node) => {
         const t = [...(node as unknown as Game).renderer.views.values()].find((v) => v.inside)?.inside;
@@ -3380,8 +3395,7 @@ test(
       await render(page, 12);
       expect((await top())!.strength).toBeCloseTo(0.3);
     } else {
-      // 3D mit „Kamera bewegen: aus“: die Szene drinnen von oben, die Kamera hoch über der Figur
-      await game.evaluate((node) => node.setAttribute('data-calm', '1'));
+      // 3D über der Schulter (Kamera bewegen: an): rechts dreht auf der Stelle
       await expect
         .poll(async () => {
           await packed(page);
@@ -3389,6 +3403,14 @@ test(
           return game.evaluate((node) => !!(node as unknown as Game).gl3d?.within);
         })
         .toBe(true);
+      await page.keyboard.press('ArrowRight');
+      await play(page, 1200);
+      expect(await player()).toEqual({ x: start.x, y: start.y, dir: turned(start.inward, 1) });
+      await page.keyboard.press('ArrowLeft');
+      await play(page, 1200);
+      expect(await player()).toEqual({ x: start.x, y: start.y, dir: start.inward });
+      // „Kamera bewegen: aus“ mitten im Raum: die Szene drinnen von oben, die Kamera hoch über der Figur
+      await calm(true);
       const eye = await game.evaluate((node) => (node as unknown as Game).gl3d!.camera.position.y);
       expect(eye).toBeGreaterThan(8);
     }
@@ -3398,12 +3420,21 @@ test(
     const STEP: Record<string, [number, number]> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
     await page.keyboard.press(KEY[start.inward]!);
     await play(page, 400);
-    const after = await game.evaluate((node) => ({ ...(node as unknown as Game).state.player }));
+    const after = await player();
     const [dx, dy] = STEP[start.inward]!;
     expect(after).toEqual({ x: start.x + dx, y: start.y + dy, dir: start.inward });
-    // raus: draußen wieder wie immer (2D: kein Dunkel mehr gezeichnet)
-    await page.keyboard.press('Escape');
-    await play(page, 200);
+    if (webgl) {
+      // wieder „Kamera bewegen: an“: über der Schulter dreht rechts wieder, ohne Schritt; dann wieder aus
+      await calm(false);
+      await page.keyboard.press('ArrowRight');
+      await play(page, 1200);
+      expect(await player()).toEqual({ ...after, dir: turned(start.inward, 1) });
+      await calm(true);
+    }
+    // raus mit dem Knopf, von oben (2D, und 3D mit „Kamera bewegen: aus“): binnen 1 s draußen, wie immer (2D: kein
+    // Dunkel mehr gezeichnet, 3D: die Szene drinnen zeichnet nicht mehr)
+    await page.getByRole('button', { name: 'Raus' }).dispatchEvent('pointerdown');
+    await play(page, 1000);
     expect(
       await game.evaluate((node) =>
         (node as unknown as Game).world.realm(

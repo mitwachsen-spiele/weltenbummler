@@ -238,12 +238,10 @@ export const RULES: Rule[] = [
       // 3D-Ansicht und dem Paket
       { chunks: /\/welt-pyramide-3d\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d|welt-pyramide)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 31,0 KB (31 791 Bytes, 24.12.2026, #234 P7: Note je Ort, Mosaik, Sand in den Ecken, kleine Dinge an der
-    // Wand), über der Grenze 29,3 KB, darum gemessen + 10 % (Plan: mit allen Etagen, Wesen und Ansicht zusammen 60 bis
-    // 100 KB). Gemessen 38,3 KB (39 270 Bytes, 24.12.2026, #234 P8: Ansicht von oben ohne 3D mit dem Aussehen der
-    // Pyramide und dem gemeinsamen Dunkel aus der Höhle, das sie mit dem Paket der Höhle teilt), über der Grenze 34,2 KB,
-    // darum gemessen + 10 %
-    budget: 42.2 * 1024,
+    // Gemessen 41,8 KB (24.12.2026, #234 P8: Ansicht von oben ohne 3D mit dem Aussehen der Pyramide, dem gemeinsamen
+    // Dunkel aus der Höhle und den Wegweisern vor jeder Kammer): gemessen + 10 % (Plan: mit allen Etagen, Wesen und
+    // Ansicht zusammen 60 bis 100 KB)
+    budget: 46.0 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
@@ -328,9 +326,7 @@ export const RULES: Rule[] = [
     // Seltenes, das der Kern erst bei Bedarf holt: „noch nicht“ an den Toren (Bild, Ton, Live-Region), Inhalt des
     // Menüs, Postkarte der Torfront, Anmeldung des Service Workers
     parts: [{ chunks: /\/(mitwachsen-(hint-look|menu|card)|pwa-register)\.[\w-]+\.js$/ }],
-    // Gemessen 11769 Bytes (11,5 KB, #234 P2: Spielstufe im Menü mit der Sperre aus Halten, Rechnen und Bestätigen):
-    // nach gemessen + 10 %. Gemessen 12 671 Bytes (12,4 KB, #234 P8: Etikett „Höhle und Pyramide dunkel“), unter 3 %
-    // Luft zur Grenze 12,7 KB, darum gemessen + 10 %
+    // Gemessen 12 671 Bytes (12,4 KB, 24.12.2026, #234 P8: Etikett „Höhle und Pyramide dunkel“): gemessen + 10 %
     budget: 13.7 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },

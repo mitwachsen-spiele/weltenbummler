@@ -7,19 +7,25 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tryInside, tryLive } from '../../../../data/games/mitwachsen-live';
 import type { Projection } from '../../../../lib/games/front';
 import { brightness, mixRgb, rgbOf, type MaskCanvas } from '../../mitwachsen-dark';
-import { InsideTop, WALLS_STORE, boxOf, switchOf, topHoles, topParts, warmSpots } from '../../mitwachsen-inside-2d';
-import { INSIDE_TOP, topView } from '../../mitwachsen-inside-3d';
-import { blockers, cutOf } from '../../mitwachsen-inside-camera';
+import { InsideTop, boxOf, topHoles, topParts, warmSpots } from '../../mitwachsen-inside-2d';
+import { INSIDE_TOP, InsideEye, topView } from '../../mitwachsen-inside-3d';
+import { blockers, cutOf, shoulderOf, viewOf } from '../../mitwachsen-inside-camera';
+import { steerInside } from '../../mitwachsen-inside-steer';
 import { insideGrid, lanternSpots, wallsNear, type LookGrid } from '../../mitwachsen-inside-look';
-import { caveLabel } from '../../mitwachsen-menu';
+import { WALLS_KEY, caveLabel } from '../../mitwachsen-menu';
 import { initialState, type State } from '../../mitwachsen-state';
+import { WALLS_STORE, switchOf } from '../../mitwachsen-switch';
+import type { MoveCmd } from '../../mitwachsen-rider';
 import { insideTop } from '../../mitwachsen-view';
+import { shoulderOn, steerArrow, type InsideView3D } from '../../mitwachsen-view-3d';
 import { createWorld, type World } from '../../mitwachsen-world';
 import { PYRAMIDE_PACK, SAND_PACK } from '../../test-worlds';
 import { pack, view } from './index';
 import { PYRAMIDE_COLORS, PYRAMIDE_LOOK, PYRAMIDE_NOTES, PYRAMIDE_TOP } from './mitwachsen-pyramide-look';
 
 const P: Projection = (x, y, z) => [x * 10, (y - z) * 10];
+/** Eine Vierteldrehung nach links */
+const CLOCK_LEFT = { n: 'w', e: 'n', s: 'e', w: 's' } as const;
 
 /** Zeichenfläche, die nur zählt (für das Dunkel) */
 function counting() {
@@ -211,7 +217,7 @@ describe('Pyramide von oben (P8)', () => {
     expect(holes.some((h) => h.r === PYRAMIDE_TOP.lantern)).toBe(true);
   });
 
-  it('zeichnet das Dunkel mit seiner Stärke, „hell“ gleitet hinüber, die Nacht nimmt es weg; ohne Zeichenfläche nichts', () => {
+  it('zeichnet das Dunkel mit seiner Stärke, „hell“ gleitet hinüber, nachts gleich stark; ohne Zeichenfläche nichts', () => {
     const top = new InsideTop(PYRAMIDE_LOOK);
     top.fx.make = canvasOf;
     const [lx, ly] = world.insides!.get('pyramide')!.landing[0]!;
@@ -244,11 +250,11 @@ describe('Pyramide von oben (P8)', () => {
     top.dark(onHost.ctx, world, state, sc({ now: 2000 }), P);
     expect(top.fx.drawn?.strength).toBeCloseTo(PYRAMIDE_TOP.bright);
     expect(top.fx.bright).toBe(true);
-    // halbe Nacht beim Einschlafen in der Bettkammer: halb so stark, ganze Nacht: weg
-    top.dark(onHost.ctx, world, state, sc({ now: 2100, night: PYRAMIDE_TOP.night / 2 }), P);
-    expect(top.fx.drawn?.strength).toBeCloseTo(PYRAMIDE_TOP.bright / 2);
+    // Einschlafen in der Bettkammer: drinnen nimmt die Nacht das Dunkel nicht weg (keine Nachtschicht drinnen, wie in 3D)
+    top.dark(onHost.ctx, world, state, sc({ now: 2100, night: 0.4 }), P);
+    expect(top.fx.drawn?.strength).toBeCloseTo(PYRAMIDE_TOP.bright);
     top.dark(onHost.ctx, world, state, sc({ now: 2200, night: 0.9 }), P);
-    expect(top.fx.drawn).toBeNull();
+    expect(top.fx.drawn?.strength).toBeCloseTo(PYRAMIDE_TOP.bright);
     const none = new InsideTop(PYRAMIDE_LOOK);
     none.fx.make = () => null;
     none.dark(counting().ctx, world, state, sc(), P);
@@ -296,7 +302,7 @@ describe('Pyramide von oben (P8)', () => {
   });
 
   it('Elternschalter wie in 3D: Spielfläche vor dem Speicher, sonst einmal gelesen; gesperrt wie ohne Eintrag', () => {
-    expect(WALLS_STORE).toBe('larmic.games.walls');
+    expect(WALLS_STORE).toBe(WALLS_KEY); // gleich wie im Menü
     const memo: Record<string, boolean> = {};
     expect(switchOf(memo, 'einfach', 'einfach', WALLS_STORE)).toBe(true);
     expect(switchOf(memo, 'fein', 'einfach', WALLS_STORE)).toBe(false);
@@ -326,6 +332,52 @@ describe('Pyramide von oben (P8)', () => {
     expect(caveLabel(false)).toBe('Höhle dunkel: an');
     expect(caveLabel(true)).toBe('Höhle dunkel: aus');
     tryInside('pyramide');
+  });
+
+  it('„Kamera bewegen“ drinnen an und aus (Review P8): von oben Pfeile nach der Himmelsrichtung, über der Schulter Drehen; kein Sprung beim Wechsel', () => {
+    const way = world.insides!.get('pyramide')!;
+    const [x, y] = way.landing[0]!;
+    const state: State = { ...initialState(world), player: { x, y, dir: way.inward }, sleeping: false };
+    const eye = new InsideEye();
+    // die Szene drinnen, wie sie steuert (ohne Zeichner): Drehen über ihre Kamera
+    const scene: InsideView3D = {
+      realm: 'pyramide',
+      draw: () => true,
+      steer: (cmd, st) => steerInside(cmd, st.player.dir, eye.turn.turning),
+    };
+    const views = { inside: (r: string) => (r === 'pyramide' ? scene : undefined) };
+    const right: MoveCmd = { type: 'move', dir: 'e', fresh: true };
+    const arrow = (calm: boolean, reduced = false) =>
+      steerArrow(views, world, state, shoulderOn({ reduced, calm }), right);
+    expect(arrow(false)).toMatchObject({ turn: true }); // über der Schulter: rechts dreht
+    expect(arrow(true)).toEqual(right); // „Kamera bewegen: aus“ mitten im Raum: nach Osten, wie draußen
+    expect(arrow(false, true)).toEqual(right); // reduzierte Bewegung ebenso
+    expect(arrow(false)).toMatchObject({ turn: true }); // wieder an: wieder Drehen
+    // draußen bleibt jeder Pfeil, wie er ist
+    const out = world.insides!.get('pyramide')!.porch[0]!;
+    expect(steerArrow(views, world, { ...state, player: { x: out[0], y: out[1], dir: 'n' } }, true, right)).toEqual(
+      right,
+    );
+    // die Kamera: über der Schulter, dann von oben, dann wieder über der Schulter, Bild für Bild (16 ms)
+    const cell = grid.cell;
+    const body = { x, y, z: cell(x, y).h };
+    let t = 1000;
+    for (let i = 0; i < 20; i++) eye.frame(cell, body, way.inward, (t += 16), false, 'schulter');
+    const top = eye.frame(cell, body, way.inward, (t += 16), false, 'oben');
+    expect(top.fresh).toBe(false);
+    expect(top.view).toEqual(topView(top.pose));
+    // von oben dreht das Bild nicht: eine neue Richtung steht sofort
+    const left = CLOCK_LEFT[way.inward];
+    const turned = eye.frame(cell, body, left, (t += 16), false, 'oben');
+    expect(eye.turn.turning).toBe(false);
+    expect(((turned.pose.quarter % 4) + 4) % 4).toBe(['n', 'e', 's', 'w'].indexOf(left));
+    // zurück über die Schulter: kein Nachdrehen, die Kamera steht gleich an ihrem Ziel (kein Gleiten von einem alten Ort)
+    const back = eye.frame(cell, body, left, t + 16, false, 'schulter');
+    expect(back.fresh).toBe(false);
+    expect(back.pose.quarter).toBe(turned.pose.quarter);
+    expect(eye.cam).toEqual(shoulderOf(cell, back.pose));
+    expect(back.view).toEqual(viewOf(cell, back.pose, 'schulter', eye.cam));
+    expect(eye.turn.turning).toBe(false);
   });
 
   it('3D von oben: hoch über der Figur, südlich, Blick nach Norden; in fast jedem Feld steht keine Wand vor ihr', () => {

@@ -16,6 +16,7 @@
 // drinnen (#234 P8)“)
 
 import type { Projection } from '../../lib/games/front';
+import { DARK_STORE } from './mitwachsen-switch';
 
 /** Farbe als drei Anteile 0 … 255 */
 export type Rgb = readonly [number, number, number];
@@ -49,11 +50,8 @@ export function maskFor(base: Rgb, level: number, mask: Rgb): number {
   return lo;
 }
 
-/**
- * Elternschalter „Höhle und Pyramide dunkel“ im Speicher (bis P8 „Höhle dunkel“): wie `CAVE_KEY` im Menü, das die Pakete
- * nicht mitladen sollen (Test); '1' heißt aus („hell“)
- */
-export const DARK_STORE = 'larmic.games.cave';
+/** Elternschalter „Höhle und Pyramide dunkel“ im Speicher (aus mitwachsen-switch.ts, dort mit dem Menü gleich gehalten) */
+export { DARK_STORE };
 
 /**
  * Spielfläche, wie die Elternschalter sie lesen: `data-cave` (und für die Ansichten drinnen `data-walls`) setzt das Menü bei

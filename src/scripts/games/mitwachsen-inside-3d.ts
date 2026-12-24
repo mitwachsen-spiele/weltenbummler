@@ -35,7 +35,7 @@ import {
   type PerspectiveCamera,
   type WebGLRenderer,
 } from 'three';
-import type { Part } from '../../lib/games/front';
+import type { Dir, Part } from '../../lib/games/front';
 import type { Look, RegionId } from '../../data/games/mitwachsen';
 import { modelGeometry } from './mitwachsen-3d';
 import { composeShader, skinTexture } from './mitwachsen-fine-3d';
@@ -71,8 +71,7 @@ import {
   type LookGrid,
 } from './mitwachsen-inside-look';
 import { ShownTurn, steerInside } from './mitwachsen-inside-steer';
-import { WALLS_STORE, switchOf } from './mitwachsen-inside-2d';
-import { DARK_STORE } from './mitwachsen-dark';
+import { DARK_STORE, WALLS_STORE, switchOf } from './mitwachsen-switch';
 
 import type { InsideWay } from './mitwachsen-pack-types';
 import type { Scene as Frame } from './mitwachsen-render';
@@ -87,6 +86,9 @@ import type { World } from './mitwachsen-world';
  * nach Norden, das Bild dreht nicht mit, die Pfeile gelten wie draußen
  */
 export const INSIDE_TOP = { up: 9.5, south: 4.4, fov: 44 } as const;
+
+/** Tageslicht an der Tür von oben: so stark (über der Schulter ganz); vier Flecken übereinander blieben sonst nur Weiß */
+export const DOOR_TOP = 0.45;
 
 /** Kamera drinnen: nah (die Figur steht keine 3 Felder vor ihr) bis zum Dunst */
 export const INSIDE_CAM = { near: 0.08, far: 40 } as const;
@@ -123,7 +125,55 @@ type Built = {
   walls: Mesh[][];
   /** Schein je Laterne und das Wand-Feld, an dem sie hängt (fällt die Wand weg, auch er) */
   glows: { sprite: Sprite; x: number; y: number }[];
+  /** Tageslicht an der Tür drinnen (von oben schwächer) */
+  door: MeshBasicMaterial;
 };
+
+/**
+ * Kamera drinnen Bild für Bild (rein, ohne Zeichner): Drehen im Bild (`ShownTurn`), über der Schulter geglättet, aber
+ * auch dazwischen nie in einer Wand und nie zu steil (`boundsOf`), von oben (`kind` 'oben', P8) fest über der Figur
+ * (`topView`), dort ohne Drehen im Bild. Sprang die Figur weiter als ein Feld oder kam länger kein Bild (`fresh`), steht
+ * alles sofort an Ort und Stelle. Von oben läuft die Schulter-Kamera mit ihrem Ziel mit, so springt sie beim Wechsel
+ * zurück („Kamera bewegen: an“) nicht von einem alten Ort her
+ */
+export class InsideEye {
+  readonly turn = new ShownTurn();
+  cam: Shoulder = { back: SHOULDER.back, up: SHOULDER.up };
+  private aim: { key: string; cam: Shoulder } = { key: '', cam: { back: SHOULDER.back, up: SHOULDER.up } };
+  private last = -Infinity;
+  private at: { x: number; y: number } | null = null;
+
+  /** Neues Gitter (eine neue Welt): das Ziel der Schulter-Kamera neu rechnen */
+  regrid() {
+    this.aim.key = '';
+  }
+
+  /** Ein Bild: Lage der Figur `body`, ihre Richtung `dir`, Zeit `now` (ms) */
+  frame(
+    cell: LookGrid['cell'],
+    body: { x: number; y: number; z: number },
+    dir: Dir,
+    now: number,
+    reduced: boolean,
+    kind: 'schulter' | 'oben',
+  ): { pose: InsidePose; view: InsideView; fresh: boolean; dt: number } {
+    const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
+    const jumped = !this.at || Math.hypot(body.x - this.at.x, body.y - this.at.y) > 1.5;
+    const fresh = jumped || now - this.last > GAP_MS;
+    this.last = now;
+    this.at = { x: body.x, y: body.y };
+    const top = kind === 'oben';
+    // von oben dreht das Bild nicht: die Figur schaut gleich in ihre Richtung
+    const quarter = this.turn.at(dir, now, fresh || reduced || top);
+    const pose = { x: body.x, y: body.y, z: body.z, quarter };
+    const key = `${pose.x},${pose.y},${pose.z},${pose.quarter}`;
+    if (key !== this.aim.key) this.aim = { key, cam: shoulderOf(cell, pose) };
+    const aim = this.aim.cam;
+    this.cam = fresh || top ? aim : follow(this.cam, aim, dt, boundsOf(cell, pose));
+    const view = top ? topView(pose) : viewOf(cell, pose, 'schulter', this.cam);
+    return { pose, view, fresh, dt };
+  }
+}
 
 /** Die Ansicht drinnen eines Pakets (`View3D.inside`) */
 export class InsideScene {
@@ -141,13 +191,10 @@ export class InsideScene {
   private bodyMat = new MeshLambertMaterial({ vertexColors: true });
   private glowMat = new MeshBasicMaterial({ vertexColors: true });
   private cut = new WallCut();
-  private aim: { key: string; cam: Shoulder } = { key: '', cam: { back: SHOULDER.back, up: SHOULDER.up } };
+  /** Kamera, Drehen im Bild und Glätten (rein, getestet) */
+  readonly eye = new InsideEye();
   private figure: { group: Group; legs: Mesh[]; look: Look } | null = null;
   private built: Built | null = null;
-  private turn = new ShownTurn();
-  private cam: Shoulder = { back: SHOULDER.back, up: SHOULDER.up };
-  private last = -Infinity;
-  private at: { x: number; y: number } | null = null;
   private lightAt: [number, number, number] | null = null;
   private stored: Record<string, boolean> = {}; // Elternschalter aus dem Speicher, bis das Menü sie setzt
   /** Messung (nur gezählt, ändert nichts; die Messung der Bildrate liest sie): Bilder drinnen und Zeit je Bild ohne GPU */
@@ -183,7 +230,7 @@ export class InsideScene {
         if (m instanceof Mesh) (m.geometry as BufferGeometry).dispose();
       }
     const grid = insideGrid(world, way);
-    this.aim.key = ''; // neues Gitter: die Kamera neu rechnen
+    this.eye.regrid(); // neues Gitter: die Kamera neu rechnen
     const look = this.look;
     const first = [...way.landing, ...[...way.stairs.values()].map((s) => s.to)];
     const lanterns = lanternSpots(grid, look.lanternGap, first);
@@ -191,6 +238,11 @@ export class InsideScene {
     const add = <T extends Object3D>(m: T) => (this.scene.add(m), objects.push(m), m);
     // Wände, Band und Boden fein und einfach (Elternschalter „einfache Wände“), beide in der Note ihres Orts
     const note = look.notes?.(world, grid);
+    // das Mauerwerk dahinter (steil von oben sieht man seine Oberseite, Review P8: sonst eine große, glatte Fläche):
+    // fein mit dem Sandstein wie die Wände am Gang, ohne Ausblenden (weit weg); einfach ohne Muster
+    const ring = new Set(wallsNear(grid).map(([x, y]) => `${x},${y}`));
+    const behind = (fine: boolean) =>
+      wallParts(grid, look, fine, look.wallReach).filter((p) => !ring.has(`${p[0]},${p[1]}`));
     const walls = [true, false].map((fine) => [
       add(
         this.mesh(
@@ -199,11 +251,8 @@ export class InsideScene {
         ),
       ),
       add(this.mesh(floorParts(grid, look, fine, note), fine ? this.floorMat : this.plainMat)),
+      add(this.mesh(behind(fine), fine ? this.floorMat : this.wallMat)),
     ]);
-    // das Mauerwerk dahinter (steil von oben sieht man seine Oberseite) ohne Muster: weit weg und dunkel, so billiger
-    const ring = new Set(wallsNear(grid).map(([x, y]) => `${x},${y}`));
-    const behind = wallParts(grid, look, false, look.wallReach).filter((p) => !ring.has(`${p[0]},${p[1]}`));
-    add(this.mesh(behind, this.wallMat));
     // Treppen heller (eine Platte mit zwei Stufenkanten)
     const marks = stairParts(grid, way, look, look.stair);
     const things = look.things?.(world, grid) ?? [];
@@ -234,10 +283,18 @@ export class InsideScene {
       m.position.set(at.x, at.z, at.y);
       add(m);
     }
-    // durch die Tür drinnen fällt warmes Tageslicht: ein großer, heller Fleck auf dem Boden (doppelt)
+    // durch die Tür drinnen fällt warmes Tageslicht: ein großer, heller Fleck auf dem Boden (doppelt), in der Farbe des
+    // Lichts drinnen; von oben schwächer (`DOOR_TOP`), sonst überlagern sich die Flecken zu Weiß (Review P8)
+    const door = new MeshBasicMaterial({
+      map: disc,
+      color: new Color(look.light.sky),
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+    });
     for (const [x, y] of way.inner)
       for (const r of [2.4, 3.4]) {
-        const m = new Mesh(flat, pool);
+        const m = new Mesh(flat, door);
         m.scale.setScalar(r);
         m.rotation.x = -Math.PI / 2;
         m.position.set(x + 0.5, grid.cell(x, y).h + 0.016, y + 0.5);
@@ -245,7 +302,7 @@ export class InsideScene {
       }
     add(this.mesh(bracket, this.bracketMat));
     add(this.mesh(lamp, this.glowMat));
-    return (this.built = { world, way, grid, lanterns, objects, walls, glows });
+    return (this.built = { world, way, grid, lanterns, objects, walls, glows, door });
   }
 
   /** Die Figur (einmal je Aussehen) */
@@ -280,16 +337,8 @@ export class InsideScene {
       y: state.player.y,
       z: world.cell(state.player.x, state.player.y).h,
     };
-    const dt = Math.min(0.05, Math.max(0, (sc.now - this.last) / 1000));
-    const jumped = !this.at || Math.hypot(body.x - this.at.x, body.y - this.at.y) > 1.5;
-    const fresh = jumped || sc.now - this.last > GAP_MS;
-    this.last = sc.now;
-    this.at = { x: body.x, y: body.y };
-    const top = kind === 'oben';
-    // von oben dreht das Bild nicht: die Figur schaut gleich in ihre Richtung
-    const quarter = this.turn.at(state.player.dir, sc.now, fresh || sc.reduced || top);
-    const pose = { x: body.x, y: body.y, z: body.z, quarter };
-    const view = this.viewAt(b, pose, top, fresh, dt);
+    const { pose, view, fresh, dt } = this.eye.frame(b.grid.cell, body, state.player.dir, sc.now, sc.reduced, kind);
+    const quarter = pose.quarter;
     // was jetzt zwischen Auge und Figur steht, fällt weg, Bild für Bild am geglätteten Auge
     this.cut.frame(cutOf(b.grid.cell, pose, view.eye), pose.z, dt, fresh, (x, y) => !b.grid.cell(x, y).wall);
     for (const g of b.glows) g.sprite.visible = this.cut.amount(g.x, g.y) < 0.5;
@@ -305,6 +354,7 @@ export class InsideScene {
     b.walls.forEach((ms, i) => ms.forEach((m) => (m.visible = (i === 1) === plain)));
     const bright = switchOf(this.stored, host?.dataset.cave, '1', DARK_STORE);
     this.hemi.intensity = bright ? this.look.light.bright : this.look.light.hemi;
+    b.door.opacity = kind === 'oben' ? DOOR_TOP : 1;
     const fog = this.scene.fog as Fog;
     const reach = Math.hypot(view.eye[0] - pose.x - 0.5, view.eye[1] - pose.z, view.eye[2] - pose.y - 0.5);
     [fog.near, fog.far] = [reach + INSIDE_FOG.from, reach + INSIDE_FOG.far];
@@ -319,23 +369,6 @@ export class InsideScene {
     this.stats.frames++;
     this.stats.ms += performance.now() - t0;
     return true;
-  }
-
-  /**
-   * Die Kamera dieses Bilds: von oben fest über der Figur (`topView`), sonst über der Schulter, geglättet, aber auch
-   * dazwischen nie in einer Wand und nie zu steil (`boundsOf`)
-   */
-  private viewAt(b: Built, pose: InsidePose, top: boolean, fresh: boolean, dt: number): InsideView {
-    const aim = this.aimOf(b, pose);
-    this.cam = fresh || top ? aim : follow(this.cam, aim, dt, boundsOf(b.grid.cell, pose));
-    return top ? topView(pose) : viewOf(b.grid.cell, pose, 'schulter', this.cam);
-  }
-
-  /** Schulter-Kamera für die Lage der Figur (steht sie still, nur einmal gerechnet) */
-  private aimOf(b: Built, pose: InsidePose): Shoulder {
-    const key = `${pose.x},${pose.y},${pose.z},${pose.quarter}`;
-    if (key !== this.aim.key) this.aim = { key, cam: shoulderOf(b.grid.cell, pose) };
-    return this.aim.cam;
   }
 
   /** Licht um die Figur (etwas vor ihr, sanft hinterher) und die nächsten Laternen echt */
@@ -363,6 +396,6 @@ export class InsideScene {
 
   /** Ein Pfeil drinnen (`InsideView3D.steer`) */
   steer(cmd: MoveCmd, state: State): MoveCmd | null {
-    return steerInside(cmd, state.player.dir, this.turn.turning);
+    return steerInside(cmd, state.player.dir, this.eye.turn.turning);
   }
 }

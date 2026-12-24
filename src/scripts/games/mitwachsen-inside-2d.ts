@@ -44,28 +44,10 @@ import {
   type LookGrid,
 } from './mitwachsen-inside-look';
 import type { InsideWay } from './mitwachsen-pack-types';
+import { WALLS_STORE, switchOf } from './mitwachsen-switch';
 import type { State } from './mitwachsen-state';
 import type { Box, InsideScene2D, InsideView2D } from './mitwachsen-view';
 import type { World } from './mitwachsen-world';
-
-/** Schlüssel des Elternschalters „Feine Wände drinnen“ (wie `WALLS_KEY` im Menü, das die Pakete nicht mitladen) */
-export const WALLS_STORE = 'larmic.games.walls';
-
-/**
- * Ein Elternschalter, wie die Ansichten drinnen ihn lesen: an der Spielfläche (`at`, vom Menü bei jedem Füllen gesetzt,
- * auch wenn der Speicher gesperrt ist), sonst einmal aus dem Speicher gelesen und in `memo` gemerkt ('1' heißt umgelegt);
- * geht das nicht: wie ohne Eintrag
- */
-export function switchOf(memo: Record<string, boolean>, at: string | undefined, on: string, key: string): boolean {
-  if (at !== undefined) return at === on;
-  if (memo[key] === undefined)
-    try {
-      memo[key] = typeof localStorage !== 'undefined' && localStorage.getItem(key) === '1';
-    } catch {
-      memo[key] = false;
-    }
-  return memo[key];
-}
 
 /** Ein Teil als Quader der 2D-Ansicht (Seiten in seiner Farbe, oben in der Farbe der Oberseite) */
 export const boxOf = (p: Part): Box => [p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7] ?? p[6], undefined, p[9], p[10]];
@@ -226,7 +208,7 @@ export class InsideTop implements InsideView2D {
 
   /**
    * Das Dunkel über dem Bild: die Felder der Gegend im Ausschnitt deckend, Lichtinseln weich heraus, ein drawImage mit
-   * der Stärke (Grundstärke aus dem Elternschalter, gleitend; weg mit der Nacht). Ohne Werte, Innenraum, Größe oder
+   * der Stärke (Grundstärke aus dem Elternschalter, gleitend; nachts so stark wie am Tag). Ohne Werte, Innenraum, Größe oder
    * Zeichenfläche (Tests ohne DOM) nichts
    */
   dark(ctx: CanvasRenderingContext2D, world: World, state: State, sc: InsideScene2D, P: Projection) {
@@ -238,7 +220,8 @@ export class InsideTop implements InsideView2D {
     const t0 = performance.now();
     m.bright = brightOf(m, hostOf(ctx), storedDark);
     const base = levelOf((m.level ??= {}), m.bright ? d.bright : d.mask, sc.now, sc.reduced, d.fade, d.mask - d.bright);
-    const strength = maskNow(base, 1, sc.night ?? 0, d.night);
+    // drinnen nimmt die Nacht das Dunkel nicht weg (keine Nachtschicht darüber, in 3D wie am Tag)
+    const strength = maskNow(base, 1, 0, 1);
     if (strength < 0.005) return;
     if (m.canvas === undefined) m.canvas = (m.make ?? browserCanvas)();
     if (!m.canvas) return;
