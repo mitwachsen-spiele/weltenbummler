@@ -3071,18 +3071,17 @@ test('Spiel: Pyramide von innen wird gezeichnet, ohne Fehler', { tag: '@3d' }, a
 // auf; im Schlaf gibt es keinen Knopf, wach drinnen steht er oben rechts. Ein Tippen (pointerdown) bringt sie aus jeder
 // Etage sofort vor die Tür der Pyramide: die Regeln in einem Befehl, das warme Abblenden als Animation im Browser, nach
 // unter 1 s vorbei, auch wenn die Bilder langsam kommen (Prozessor sechsfach gedrosselt, echte Uhr). Escape wirkt wie der
-// Knopf, aber nicht, solange das Menü für Eltern offen ist. Gespeichert wird nichts
-test('Spiel: Raus-Knopf drinnen wirkt aus jeder Etage sofort, auch bei langsamen Bildern', async ({
-  page,
-  browserName,
-}) => {
-  const errors = watchErrors(page);
-  type Way = { stairs: Map<string, { to: [number, number] }>; porch: [number, number][] };
-  type Game = {
-    world: { realm(x: number, y: number): string; insides: Map<string, Way> };
-    state: { player: { x: number; y: number; dir: string }; sleeping: boolean };
-    apply(cmd: { type: string; dir?: string }): void;
-  };
+// Knopf, aber nicht, solange das Menü für Eltern offen ist (eigener Test: beide Teile zusammen lagen mit der Ansicht von
+// oben drinnen, #234 P8, in der Pipeline bei 27 bis 32 s). Gespeichert wird nichts
+type RausWay = { stairs: Map<string, { to: [number, number] }>; porch: [number, number][] };
+type RausGame = {
+  world: { realm(x: number, y: number): string; insides: Map<string, RausWay> };
+  state: { player: { x: number; y: number; dir: string }; sleeping: boolean };
+  apply(cmd: { type: string; dir?: string }): void;
+};
+/** Drinnen aufwachen (Knopf erst dann zu sehen), Prozessor sechsfach gedrosselt; die Ankünfte aller Treppen */
+async function rausSetup(page: Page, browserName: string) {
+  type Game = RausGame;
   const game = await openGame(page, { dev: 'sand&innen=1' });
   const raus = page.getByRole('button', { name: 'Raus' });
   await expect(raus).toBeHidden(); // die Figur schläft in der Bettkammer
@@ -3097,6 +3096,15 @@ test('Spiel: Raus-Knopf drinnen wirkt aus jeder Etage sofort, auch bei langsamen
     [...(node as unknown as Game).world.insides.get('pyramide')!.stairs.values()].map((v) => v.to),
   );
   expect(spots).toHaveLength(8);
+  return { game, spots };
+}
+test('Spiel: Raus-Knopf drinnen wirkt aus jeder Etage sofort, auch bei langsamen Bildern', async ({
+  page,
+  browserName,
+}) => {
+  const errors = watchErrors(page);
+  type Game = RausGame;
+  const { game, spots } = await rausSetup(page, browserName);
   for (const [x, y] of spots) {
     const r = await game.evaluate(
       async (node, [px, py]) => {
@@ -3121,6 +3129,18 @@ test('Spiel: Raus-Knopf drinnen wirkt aus jeder Etage sofort, auch bei langsamen
     expect(r.fading).toBe(1);
     expect(r.ms).toBeLessThan(1000);
   }
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('Spiel: Escape drinnen wie der Raus-Knopf, nicht bei offenem Menü, auch bei langsamen Bildern', async ({
+  page,
+  browserName,
+}) => {
+  const errors = watchErrors(page);
+  type Game = RausGame;
+  const { game, spots } = await rausSetup(page, browserName);
   // Escape: nicht bei offenem Menü (es schließt nur das Menü), danach wie der Knopf
   const inside = async () =>
     game.evaluate((node) => {
