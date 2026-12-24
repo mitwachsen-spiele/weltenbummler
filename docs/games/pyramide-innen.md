@@ -2,7 +2,7 @@
 
 Tracking #234 „Pyramide innen: über die Schulter, Spielstufe ab 4, Raus-Knopf“. Konzept mit Skizzen: Hub-Seite „Die Pyramide von innen“ (`pyramide-innen.html` im Artefakt „larmic.de und Mitwachsen“). Die Wüste selbst: [wuestenwelt.md](wuestenwelt.md) (#217).
 
-**Status:** im Bau hinter `PYRAMIDE_LIVE` (aus bis P11) und der Spielstufe 4. Gebaut sind P0 (Test-Gang), P1 (Entscheidung), P2 (Spielstufe), P3a (diese Bau-Notiz) und P3b (die Gegend). Für Jonas ändert sich nichts: `SAND_LIVE` und `PYRAMIDE_LIVE` bleiben aus, seine Welt bleibt Feld für Feld, wie sie ist.
+**Status:** im Bau hinter `PYRAMIDE_LIVE` (aus bis P11) und der Spielstufe 4. Gebaut sind P0 (Test-Gang), P1 (Entscheidung), P2 (Spielstufe), P3a (diese Bau-Notiz), P3b (die Gegend) und P4 (die Etagen-Karten). Für Jonas ändert sich nichts: `SAND_LIVE` und `PYRAMIDE_LIVE` bleiben aus, seine Welt bleibt Feld für Feld, wie sie ist.
 
 ## Entschieden
 
@@ -40,8 +40,8 @@ Die Frage aus dem Plan: Wird das Innere eine **eigene Gegend `pyramide`** in der
 Weiter hinter `PYRAMIDE_LIVE` (aus). Zu sehen ist sie mit `?entwickler=sand&innen=1`: Der Schalter holt die Pakete der Wüste und der Pyramide, schaltet beide Schalter nur für diese Seite an, und die Figur wacht in der Bettkammer auf. Gespeichert wird nichts. `?entwickler=pyramide` bleibt der Test-Gang (P0).
 
 - **Lage der Etagen** (`PYRAMIDE_FLOORS` in worlds/pyramide/mitwachsen-pyramide.ts): als L in der freien Stelle, wie die Konzeptseite es verlangt („die Etagen werden kleiner und als L gelegt“). Unten links liegt die Eingangshalle 24 × 24, rechts daneben der Irrgarten 34 × 30, über der Halle die Grabkammer 24 × 26. Dazwischen liegen 3 Felder Mauerwerk, quer 5 und 6 Felder zum Rand, nach Norden je 1. Die ganze Stelle ist Mauerwerk, die Etagen liegen darin. So sieht man neben einer Etage Mauerwerk und nicht die Landschaft hinter der Stelle.
-- **Die Eingangshalle** ist der erste Plan; P4 zeichnet sie mit den Tests der Etagen neu. Unten in der Mitte liegt die Tür (2 breit, die Innenseite des Ports, P5), oben die Treppe in den Irrgarten (2 breit), dazu vier Säulen. Gleich rechts neben der Tür liegt die Bettkammer (8 breit): Der Gang hinter der Tür öffnet sich zur Seite in die Kammer, das Bett steht vorn an ihrem Eingang. So gilt „gleich neben der Tür“ der Konzeptseite: aufwachen und nach wenigen Schritten draußen. Ringsum ums Bett ist Boden, so wacht die Figur in jeder Drehung der Wüste auf freiem Feld auf. Von der Tür bis neben das Bett sind es höchstens 7 Schritte (Test). Alle Gänge sind mindestens 2 breit, und alles ist von der Tür aus erreichbar.
-- **Irrgarten und Grabkammer** halten nur ihren Platz, ihre Karten kommen mit P4.
+- **Die Eingangshalle** ist der erste Plan; P4 hat sie mit den Tests der Etagen geprüft. Weil die Prüfungen das Bett als fest sehen wie die gebaute Welt, rückte die Wand der Bettkammer um 1 Feld nach links: Zwischen Wand und Bett lag nur 1 Feld. Unten in der Mitte liegt die Tür (2 breit, die Innenseite des Ports, P5), oben die Treppe in den Irrgarten (2 breit), dazu vier Säulen. Gleich rechts neben der Tür liegt die Bettkammer (9 breit): Der Gang hinter der Tür öffnet sich zur Seite in die Kammer, das Bett steht vorn an ihrem Eingang. So gilt „gleich neben der Tür“ der Konzeptseite: aufwachen und nach wenigen Schritten draußen. Ringsum ums Bett ist Boden, so wacht die Figur in jeder Drehung der Wüste auf freiem Feld auf. Von der Tür bis neben das Bett sind es höchstens 7 Schritte (Test). Alle Gänge sind mindestens 2 breit, und alles ist von der Tür aus erreichbar.
+- **Irrgarten und Grabkammer** hielten nur ihren Platz, ihre Karten kamen mit P4 (unten).
 - **Aussehen bis P6/P7:** schlichte Platzhalter aus den Blöcken des Geländes. Der Boden ist warmer Sand, Wände und Mauerwerk sind Steinblöcke 2 über dem Boden (wie die Wände des Test-Gangs), die Treppe ist heller Weg, dazu ein Holzbett (das Himmelbett kommt mit P10). Kein Rot, kein Gold. Die feinen Wände aus Sandstein kommen mit P6 und P7, das Dunkel drinnen mit P8.
 - **Zuhause** (`HOMES.pyramide`): Die Bettkammer hat keine Tiere, Futter oder Wasser. Die Tiere warten an der Tür (P5).
 - **Bundle:** neue Zeile „Welt-Paket Pyramide“, gemessen 2,5 KB, Grenze nach der Regel gemessen + 10 % (2,8 KB). Der 3D-Teil kommt mit der eigenen Ansicht (P6). Kern 270,8 von 296,7 KB. Vorab gespeichert 1 407,8 von 1 462,5 KiB, das sind 3,7 % Luft, keine Grenze angehoben.
@@ -52,6 +52,144 @@ Weiter hinter `PYRAMIDE_LIVE` (aus). Zu sehen ist sie mit `?entwickler=sand&inne
 - **Glitzi-Flüge im Bogen-Guard** (`glitzi-erstflug`, `glitzi-begleiter`) gehen nur von Betten außerhalb einer Gegend in einer Gegend. Ohne ihren Schalter hat die Pyramide kein eigenes Bett, und Tiere kommen nicht hinein (P5).
 - **Die Leiste drinnen** ist leer, denn die Gegend hat keine Arten. Was die Leiste drinnen zeigt, klärt P5 mit dem Tür-Ereignis.
 - **Größe der Etagen:** Die Konzeptseite nennt etwa 24 × 24, 34 × 30 und 24 × 26. Das sind zusammen 2 220 Felder, weniger als ihre „2 700 bis 3 000 begehbaren Felder“. Gelegt sind die genannten Größen. P4 darf die Etagen in der freien Stelle größer zeichnen, solange sie mit Abstand hineinpassen (`fitProblems`).
+
+## P4: Die Etagen-Karten
+
+Alle drei Etagen sind Text-Pläne von Hand (`worlds/pyramide/mitwachsen-pyramide.ts`), in jeder Welt gleich, damit Eltern den Weg erklären können. Gebaut werden alle drei in die freie Stelle, weiter nur mit `PYRAMIDE_LIVE` oder `?entwickler=sand&innen=1`. Zwischen den Etagen führt noch kein Weg: Die Treppen sind Paare in einer Tabelle (`PYRAMIDE_STAIRS`), das kurze Abblenden kommt mit P5.
+
+**Zeichen:** `#` Wand, `.` Boden, `B` Bett, `T` Tür nach draußen, `S` Treppe Halle–Irrgarten, `G` Treppe Irrgarten–Grabkammer, `P` Platz des Pharaos, `Z` Sarkophag (fest, ein niedriger Steinblock). Am Ende der Sackgassen die Funde (`FINDS`): `K` Krug („tsss“ als Antwort), `M` dösende Mumie, `X` Schatz, `W` Bild, das antwortet. Funde und Pharao sind bis P9/P11 nur ihr Platz und als Boden gezeichnet. Ziele, an denen keine Sackgasse endet (`GOALS`): Tür, Treppen, Bett, Pharao.
+
+**Höhen:** Ein Plan darf eine zweite Schicht `levels` haben, eine Ziffer je Feld (ohne Ziffer 0). Der Boden liegt so viele Stufen höher, eine Wand steht 2 über dem höchsten Boden neben ihr (`wallLevel`). Nur der grüne Flügel des Irrgartens liegt höher, auf Höhe 2.
+
+**Die Eingangshalle** (24 × 24) bleibt, wie P3b sie gelegt hat. Sie besteht alle Tests der Etagen und hat keine Sackgasse.
+
+**Der Irrgarten** (34 × 30): Unten kommt die Treppe aus der Halle in den Ankunftsraum, oben liegt der rosige Raum mit der Treppe zur Grabkammer, dazwischen der Mittelgang. Links der blaue, rechts der grüne Flügel, je ein Raum mit einer Säule als Merkpunkt, oben und unten an die beiden Räume angeschlossen. Das sind zwei Schleifen, man muss nie denselben langen Weg zurück. Der grüne Flügel liegt auf Höhe 2. Zwei breite Rampen führen hinauf, je Schritt eine Stufe. Vier Sackgassen von je 4 Feldern enden mit Krug, Mumie, Schatz (oben im grünen Flügel) und Bild. Es gibt sechs Abzweigungen.
+
+```
+##################################
+################GG################
+############..........############
+########..................########
+########......##..##......########
+########..##..##..##..##..########
+##KK####..##..........##..####XX##
+##..####..##..........##..####..##
+##..####..######..######..####..##
+##..####..######..######..####..##
+##........######..######........##
+##........######..######........##
+##........######..######........##
+##...##...######..######...##...##
+##...##...######..######...##...##
+##........######..######........##
+##........######..######........##
+##........######..######........##
+##..############..############..##
+##..############..############..##
+##..##MM####..........####WW##..##
+##..##..####..........####..##..##
+##..##..####..........####..##..##
+##..##..####..........####..##..##
+##..............................##
+##..............................##
+############..........############
+############..........############
+################SS################
+##################################
+```
+
+Höhen des Irrgartens (`levels`):
+
+```
+##################################
+################00################
+############0000000000############
+########000000000000000000########
+########000000##00##000000########
+########00##00##00##00##11########
+##00####00##0000000000##22####22##
+##00####00##0000000000##22####22##
+##00####00######00######22####22##
+##00####00######00######22####22##
+##00000000######00######22222222##
+##00000000######00######22222222##
+##00000000######00######22222222##
+##000##000######00######222##222##
+##000##000######00######222##222##
+##00000000######00######22222222##
+##00000000######00######22222222##
+##00000000######00######22222222##
+##00############00############22##
+##00############00############22##
+##00##00####0000000000####22##22##
+##00##00####0000000000####22##22##
+##00##00####0000000000####22##22##
+##00##00####0000000000####22##22##
+##000000000000000000000012222222##
+##000000000000000000000012222222##
+############0000000000############
+############0000000000############
+################00################
+##################################
+```
+
+**Die Grabkammer** (24 × 26): Unten kommt die Treppe aus dem Irrgarten in die Vorkammer. Von dort führen drei Wege in die große Kammer, geradeaus sowie links und rechts herum. In der Kammer stehen vier Säulen und in der Mitte der Sarkophag. Davor ist der Platz des müden Pharaos, von der Treppe aus geradeaus zu sehen. An der Vorkammer liegen zwei Nischen, eine mit einer dösenden Mumie und eine mit einem Schatz. Sonnenscheibe, Spiegel und Lichtschacht kommen mit P9 und P11.
+
+```
+########################
+########################
+##....................##
+##....................##
+##...##..........##...##
+##...##...ZZZZ...##...##
+##........ZZZZ........##
+##........ZZZZ........##
+##...##....PP....##...##
+##...##..........##...##
+##....................##
+##....................##
+##..#######..#######..##
+##..#######..#######..##
+##..#######..#######..##
+##..###MM##..##XX###..##
+##..###..##..##..###..##
+##..###..##..##..###..##
+##..###..##..##..###..##
+##..###..........###..##
+##....................##
+##....................##
+#######..........#######
+#######..........#######
+###########GG###########
+########################
+```
+
+**Was die Tests garantieren** (Plan „Was die Tests garantieren“, Prüfungen neutral in `mitwachsen-inside.ts`, Grenzen in `PLAN_LIMITS`):
+
+| Regel | Prüfung |
+| --- | --- |
+| Jedes Feld ist zu Fuß erreichbar, von der Tür oder von der Treppe zurück | `reachInFloor` |
+| Gänge sind mindestens 2 Felder breit: Jedes begehbare Feld liegt in einem Quadrat 2 × 2 aus begehbaren Feldern | `narrowSpots` |
+| Sackgassen sind höchstens 4 Felder lang, und jede endet mit einem Fund | `pockets` |
+| Von jedem Feld sind es höchstens 40 Schritte bis zur Tür (Halle) oder zur Treppe zurück (`wayBack`), nicht zur Treppe weiter hinein | `stepsFrom` |
+| Rampen gehen bis Höhe 2, zwischen begehbaren Nachbarn liegt höchstens eine Stufe, an jeder höheren Kante steht eine Wand | `levelProblems`, in der gebauten Welt mit `canStep` |
+| Treppen-Paare: jedes Zeichen in genau seinen zwei Etagen, gleich breit (2), mit Absatz; jede Etage über Treppen erreichbar, die erste Etage eines Paars näher an der Tür | `stairProblems`, `stairLanding` |
+
+**Seeds:** P4 ändert nur Felder in der freien Stelle, und nur mit dem Schalter. Die Messung der Seed-Verschiebung aus P3b gilt weiter, die Tests „kein Feld außerhalb ändert sich“ (Seeds 1, 2, 28, 140) und die Abdrücke der Welt des Kindes sind grün.
+
+**Gemessen:** Rückweg höchstens 29 Schritte in der Halle, 37 im Irrgarten und 31 in der Grabkammer. Begehbar sind 384 + 412 + 306 = 1 102 Felder.
+
+**Wie eine Sackgasse erkannt wird:** Ein Gang von 2 Feldern Breite ist eine Kette von Quadraten 2 × 2, ein Raum ein Gitter mit Schleifen. Jede Kante dieser Kette, ohne die das Netz zerfällt (eine Brücke), trennt eine Seite ab. Liegt auf ihren eigenen Feldern kein Ziel, ist sie eine Sackgasse. Ihre Tiefe sind die Schritte vom letzten Feld davor bis zum fernsten Feld. Geprüft wird jede, auch die inneren Teile einer längeren. So muss der Fund am Ende liegen und nicht am Eingang. Gänge von 3 Feldern und mehr zählen als Raum. Gegen lange Wege in solchen Räumen hilft die Grenze des Rückwegs.
+
+**Wo der Plan offen war, nächstliegend gewählt:**
+
+- **Größe:** Die Etagen haben die Größen aus der Tabelle der Konzeptseite (24 × 24, 34 × 30, 24 × 26). Mit Gängen von 2 Feldern, Mauern dazwischen und höchstens 40 Schritten zurück sind 1 102 Felder begehbar. Die Konzeptseite schätzt „2 700 bis 3 000“. Diese Zahl passt nicht zu ihren eigenen Grenzen und zum „kleineren Irrgarten“. Größer werden die Etagen erst, wenn ein Besuch auf dem Tablet zu kurz ist.
+- **Rückweg „bis zur Treppe“** heißt die Treppe zurück Richtung Tür, nicht die Treppe weiter hinein. Das ist die strengere Lesart.
+- **Die Halle bleibt** wie in P3b. Wandbilder und Feuerschalen sind Bild (P6/P9), keine Felder.
+- **Farben der Flügel** (blau, grün, rosig) sind Aussehen und kommen mit P6/P7. Die Pläne nennen die Flügel nur in ihren Kommentaren.
+- **Geheimgänge** kommen mit P11. Die Regel „nur Richtung Halle“ prüft P11.
+- **Vorläufige Ansicht:** Bis zur Pyramiden-Ansicht (P6) zeigt die Ansicht von draußen die Etagen von schräg oben. In Gängen quer zur Kamera verdeckt die Wand davor die Figur manchmal, in 3D wie in der Halle seit P3b. Das behebt die Schulter-Ansicht mit P6, wie in P1 notiert.
+- **Bundle:** „Welt-Paket Pyramide“ gemessen 5,8 KB, über der Grenze 2,8 KB. Die Pläne mit ihren Höhen sind Text, die Prüfungen landen nicht im Paket. Die Grenze ist nach der Regel auf gemessen + 10 % gestiegen (6,4 KB). Vorab gespeichert sind 1 411,1 von 1 462,5 KiB.
 
 ## Messung: Seed-Verschiebung
 
@@ -76,11 +214,11 @@ Gemessen wurden die Lagen der Tore samt Land, die Betten aller Welten, die Wohno
 ## Tests
 
 - `mitwachsen-inside.test.ts`: Größe, Felder in Lagen der Stelle, Lage und Abstand, Erreichbarkeit, Bauen nur in der Stelle mit genau einem Bett.
-- `worlds/pyramide/mitwachsen-pyramide.test.ts`: Plan der Halle (Größe, Ränder, Bett, Tür, Treppe, alles erreichbar, Gänge 2 breit, Bettkammer, Farben), Lage der drei Etagen, die gebaute Welt in den Seeds 1, 2, 28 und 140. Die Gegend ist genau die freie Stelle, kein Feld außerhalb ändert sich, sie hat das Licht der Wüste, kein Weg führt zu Fuß hinein. Ohne Schalter, Paket oder Wüste wird nichts gebaut.
+- `mitwachsen-inside.test.ts` (P4): die Prüfungen der Pläne an kleinen Plänen. Dazu gehören Zeichen und Höhe, Gangbreite, Schritte, Sackgassen samt der inneren und dem Fund am Ende, Höhen, Absatz, Treppen-Paare mit jedem Fehler einzeln sowie das Bauen mit Höhen.
+- `worlds/pyramide/mitwachsen-pyramide.test.ts`: Plan der Halle (Größe, Ränder, Bett, Tür, Treppe, alles erreichbar, Gänge 2 breit, Bettkammer, Farben), die Etagen-Karten (P4: Größen, Zeichen, Lage, Treppen-Paare, je Etage erreichbar, Gangbreite, Rückweg, Sackgassen mit Fund am Ende, Höhen, Schleifen im Irrgarten, Felder mit Höhe), Lage der drei Etagen, die gebaute Welt in den Seeds 1, 2, 28 und 140. Im gebauten Irrgarten kommt man nach den Regeln des Spiels (`canStep`) überall hin, auch die Rampen hinauf. Die Gegend ist genau die freie Stelle, kein Feld außerhalb ändert sich, sie hat das Licht der Wüste, kein Weg führt zu Fuß hinein. Ohne Schalter, Paket oder Wüste wird nichts gebaut.
 - `mitwachsen-pyramide-live.test.ts`: die Gegend (ohne Tor, ohne Platz, ohne Tiere, `gateOfRegion`, Reihenfolge), Neustart mit zu und offen Sandtor, die Abdrücke der Welt des Kindes ohne Schalter wie in `mitwachsen-sand-live.test.ts`, auch mit den Paketen von Wüste und Pyramide.
 - `mitwachsen-dev.test.ts` (`&innen=1`), `mitwachsen-packs.test.ts` (kein Bedarf holt das Paket), Architektur-Regel `inside-is-for-packs`, Bundle-Zeile.
 
 ## Nächste Schritte
 
-- **P4:** Etagen-Karten als Text-Pläne mit Tests: alles erreichbar, Sackgassen höchstens 4, Rückweg höchstens 40, Treppen-Paare, Gangbreite. Das baut auf `reachInFloor` und `PYRAMIDE_FLOORS` auf.
-- **P5:** Tür-Ereignis hinein und hinaus (`InsideSlot.door`), Raus-Knopf, Neustart in der Bettkammer, Tiere warten an der Tür. Dafür muss #217 Aufgabe 11 vorher fertig sein.
+- **P5:** Tür-Ereignis hinein und hinaus (`InsideSlot.door`), Treppen mit kurzem Abblenden (`PYRAMIDE_STAIRS`, Ankunft am Absatz `stairLanding`), Raus-Knopf, Neustart in der Bettkammer, Tiere warten an der Tür. Dafür muss #217 Aufgabe 11 vorher fertig sein.
