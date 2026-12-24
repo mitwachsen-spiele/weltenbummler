@@ -16,6 +16,7 @@ import { pack as wolken } from './worlds/wolken';
 import { pack as lava } from './worlds/lava';
 import { pack as wald } from './worlds/wald';
 import { pack as sand } from './worlds/sand';
+import { pack as pyramide } from './worlds/pyramide';
 import { DIRS } from '../../lib/games/front';
 import type { GateId } from '../../data/games/mitwachsen';
 import { canStep, createWorld, type World } from './mitwachsen-world';
@@ -69,6 +70,12 @@ export const WALD_PACK = wald;
  * Tests der Wüste schalten ihn an (`tryLive('sand')`) und reichen es herein (`worldOf(seed, [SAND_PACK])`)
  */
 export const SAND_PACK = sand;
+/**
+ * Das Paket der Pyramide von innen (#234 P3b, eine Gegend in der Wüste): baut nur mit `tryLive('sand')`,
+ * `tryInside('pyramide')` und dem Paket der Wüste (`worldOf(seed, [SAND_PACK, PYRAMIDE_PACK])`). Achtung: `worldOf` merkt
+ * sich die Welt ohne die Schalter; wer sie umlegt, baut mit `createWorld`
+ */
+export const PYRAMIDE_PACK = pyramide;
 /** Spielstand der Pakete mit gegrabenem Gang der Grubenbahn (`packs.fahrt.grube`, Stufe `bereit`), für `worldOf` */
 export const DUG: Readonly<Record<string, unknown>> = { fahrt: { grube: { stage: 'bereit' } } };
 /** Spielstand der Pakete mit ganz gebautem Gleis (`packs.bahn.built` 2), für `worldOf` */

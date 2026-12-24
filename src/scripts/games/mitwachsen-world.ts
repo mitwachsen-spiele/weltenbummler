@@ -12,13 +12,14 @@ import {
   GAME_COLORS,
   GATES,
   REGIONS,
+  gateOfRegion,
   roomOf as liveRoom,
   type GateId,
   type Point,
   type Rect,
   type RegionId,
 } from '../../data/games/mitwachsen';
-import { LIVE_IDS, liveOn } from '../../data/games/mitwachsen-live';
+import { LIVE_IDS, insideOn, liveOn } from '../../data/games/mitwachsen-live';
 import { BED_STONE, type StoryId } from '../../data/games/mitwachsen-stories';
 import type { Cell, Ground, TreeKind } from './mitwachsen-cell';
 import { LICHTUNG_HOME, bedsOf, realmsOf, type Realms } from './mitwachsen-home';
@@ -383,6 +384,14 @@ function buildBehind(seed: number, places: readonly Layout[], packs: readonly Wo
       const pass = (x: number, y: number) => passage(seed, gate, x, y);
       inner.set(id, behind(pack, seed, movedGang(places, gate), roomOf(places, gate), pass, map, gate));
     }
+  // Gegenden in einer Gegend (#234 P3, `Region.within`): nur mit ihrem Schalter und ihrem Paket in die freie Stelle der
+  // äußeren Welt (`Kessel.inside`); sonst bleibt dort jedes Feld, wie es ist, und die Gegend hat keine Felder
+  for (const r of REGIONS) {
+    const host = r.within && inner.get(r.within);
+    const pack = packs.find((p) => p.id === r.id);
+    if (host && host.built && host.inside && r.inside && insideOn(r.inside) && pack?.inside)
+      inner.set(r.id, { ...pack.inside(seed, host.inside, map), portals: [], stones: [], built: true });
+  }
   return inner;
 }
 
@@ -920,9 +929,10 @@ function build(
     portals: new Map([...portalsOf(places), ...worlds.flatMap((b) => b.portals)]),
     waystones,
     stones: new Map<StoryId, Point>([...stonesOf(places), ...worlds.flatMap((b) => b.stones), ...laid]),
-    // In der Welt hinter einem Tor überall ihr Licht wie ganz nah an ihrem Tor (Eis-Welt: kühles Licht)
+    // In der Welt hinter einem Tor überall ihr Licht wie ganz nah an ihrem Tor (Eis-Welt: kühles Licht); in einer Gegend
+    // in einer Gegend das Licht der äußeren Welt (die Pyramide von innen: die Wüste, #234 P3)
     climate: (x, y) => {
-      const gate = REGIONS.find((r) => r.id === realms.realm(x, y))?.behind;
+      const gate = gateOfRegion(realms.realm(x, y));
       return gate ? { id: gate, strength: 1 } : climateOf(seed, places, x, y);
     },
   };

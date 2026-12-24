@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SPECIES } from '../../data/games/mitwachsen';
+import { SPECIES, type GateId } from '../../data/games/mitwachsen';
 import { ICE_MODELS } from '../../data/games/worlds/eis/mitwachsen-ice-models';
 import { ICE_FINE_MODELS } from '../../data/games/worlds/eis/mitwachsen-ice-fine';
 import { CAVE_MODELS } from '../../data/games/worlds/hoehle/mitwachsen-cave-models';
@@ -187,8 +187,23 @@ describe('Welt-Pakete laden (Packs)', () => {
     SPECIES.robbe.parts = robbe;
   });
 
+  it('das Paket der Pyramide von innen (#234 P3b) holt kein Bedarf, auch mit allen Toren offen; nur der Entwickler-Schalter', async () => {
+    const asked: string[] = [];
+    const packs = new Packs(
+      () => {},
+      (id) => (asked.push(id), Promise.resolve({ id } as LoadedPack)),
+      ['pyramide'],
+    );
+    const all = { ...open, openGates: ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand'] as GateId[] };
+    await packs.want(all, gates);
+    expect(asked).toEqual([]);
+    packs.extra = ['pyramide'];
+    await packs.want(all, gates);
+    expect(asked).toEqual(['pyramide']);
+  });
+
   it('je Paket ein Lader (Eis-Welt, Höhlenwelt, Bahn, Fahrzeuge, Grubenbahn, Wolkenwelt, Lava-Welt, Wald-Welt); jedes Paket lädt für sich, nur wenn sein Tor es braucht', async () => {
-    expect(PACK_IDS).toEqual(['eis', 'hoehle', 'bahn', 'fahrt', 'grube', 'wolken', 'lava', 'wald', 'sand']);
+    expect(PACK_IDS).toEqual(['eis', 'hoehle', 'bahn', 'fahrt', 'grube', 'wolken', 'lava', 'wald', 'sand', 'pyramide']);
     const asked: string[] = [];
     const hoehle = { ...pack, id: 'hoehle', gate: 'hoehle' } as LoadedPack;
     const packs = new Packs(
@@ -230,6 +245,7 @@ describe('Welt-Pakete laden (Packs)', () => {
             lava: { id: 'lava' } as LoadedPack,
             wald: { id: 'wald' } as LoadedPack,
             sand: { id: 'sand' } as LoadedPack,
+            pyramide: { id: 'pyramide' } as LoadedPack,
           }[id],
         )
       ),
@@ -257,6 +273,7 @@ describe('Welt-Pakete laden (Packs)', () => {
             lava: { id: 'lava' } as LoadedPack,
             wald: { id: 'wald' } as LoadedPack,
             sand: { id: 'sand' } as LoadedPack,
+            pyramide: { id: 'pyramide' } as LoadedPack,
           }[id],
         )
       ),

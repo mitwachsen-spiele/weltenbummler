@@ -422,7 +422,9 @@ export function buildSand(
     return ok ? [[x, y] as Point] : [];
   });
   const spawns = spawnsOf(seed, at, bed, map, realm, spots); // die acht Arten (Aufgabe 4): Lieblingsorte, die anderen verteilt
-  return { bed, realm, spots, spawns, stone: at(...SAND.gateStone) };
+  // die freie Stelle für das Innere der Pyramide (#234 P3): bauen darf dort nur deren Paket, mit ihrem Schalter
+  const inside = { at, area: SAND.inner, door: at(...doorSpots()[0]!) }; // die Türnische hat immer Felder (`SAND.door`)
+  return { bed, realm, spots, spawns, stone: at(...SAND.gateStone), inside };
 }
 
 /**

@@ -19,7 +19,7 @@ Jede Welt hat eine Spielstufe, die die Eltern im Menü einstellen (seit #234 P2,
 | Stufe | Was dazukommt | Stand | Konzept |
 | --- | --- | --- | --- |
 | ab 3 | laufen, die Lichtung im Nebel erkunden, Tiere entdecken, fahren, schlafen gehen; alle Welten | spielbar | [mitwachsen.md](mitwachsen.md) |
-| ab 4 | vorerst nur die Pyramide von innen (#234); später vielleicht längere Wege, erste Rätsel, Blöcke bauen, je als eigener Vorschlag | Stufe wählbar, Pyramide im Bau (`PYRAMIDE_LIVE` aus) | #234, Spec „Spielstufe (#234 P2)“ |
+| ab 4 | vorerst nur die Pyramide von innen (#234); später vielleicht längere Wege, erste Rätsel, Blöcke bauen, je als eigener Vorschlag | Stufe wählbar, Pyramide im Bau (`PYRAMIDE_LIVE` aus) | #234, Plan [pyramide-innen.md](pyramide-innen.md), Spec „Spielstufe (#234 P2)“ und „Pyramide innen: Gegend (#234 P3)“ |
 | ab 5 | Idee: kleine Aufgaben, Zählen (vorgezogen sind seit dem 26.11.2026 nur die Ziffern 1 bis 4 an Funkels Zahlensteinen, seit #76 nur noch 1 bis 3) | – | – |
 
 ## Gemeinsame Regeln

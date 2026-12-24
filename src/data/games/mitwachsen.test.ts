@@ -4,18 +4,22 @@ import { HOMES } from './mitwachsen-homes';
 import { STORIES, openStory, told } from './mitwachsen-stories';
 
 describe('Gegenden und Tore', () => {
-  it('die Gegenden als Liste: Lichtung, Eis-Welt, Wolkenwelt, Lava-Welt, Wald-Welt, Wüstenwelt, Höhlenwelt (die Welt mit Biegung zuletzt), in dieser Reihe auch in REGIONS und HOMES', () => {
-    expect(REGION_IDS).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'hoehle']);
+  it('die Gegenden als Liste: Lichtung, Eis-Welt, Wolkenwelt, Lava-Welt, Wald-Welt, Wüstenwelt, Pyramide von innen, Höhlenwelt (die Welt mit Biegung zuletzt), in dieser Reihe auch in REGIONS und HOMES', () => {
+    expect(REGION_IDS).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'pyramide', 'hoehle']);
     expect(REGIONS.map((r) => r.id)).toEqual([...REGION_IDS]);
     expect(Object.keys(HOMES)).toEqual([...REGION_IDS]);
   });
 
-  it('jede Gegend außer der Lichtung liegt hinter ihrem eigenen Tor, und das Tor hat denselben Namen', () => {
+  it('jede Gegend außer der Lichtung liegt hinter ihrem eigenen Tor, und das Tor hat denselben Namen; eine Gegend in einer Gegend hat keins', () => {
     expect(REGIONS[0].behind).toBeUndefined();
-    for (const r of REGIONS.slice(1)) {
+    for (const r of REGIONS.slice(1).filter((g) => !g.within)) {
       expect(r.behind, r.id).toBe(r.id);
       expect(regionBehind(r.behind!)).toBe(r);
     }
+    // die Pyramide von innen (#234 P3) liegt in der Wüste, hinter deren Tor
+    expect(REGIONS.filter((g) => g.within).map((g) => [g.id, g.within, g.behind])).toEqual([
+      ['pyramide', 'sand', undefined],
+    ]);
     expect(regionBehind('wasser')).toBeUndefined(); // hinter den anderen Toren liegt nur Landschaft (die Wüste seit #217 Aufgabe 0)
   });
 

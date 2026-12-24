@@ -19,7 +19,7 @@ import {
   type Motion,
 } from '../../lib/games/bend';
 import { arcAt } from '../../lib/games/curve';
-import { REGION_IDS } from '../../data/games/mitwachsen';
+import { REGIONS, REGION_IDS } from '../../data/games/mitwachsen';
 import { RIDES, type RideId } from '../../data/games/mitwachsen-rides';
 import { speedOf, stepAt } from './worlds/fahrt/mitwachsen-ride-pace';
 import { holdRamp } from '../../lib/games/hold-ramp';
@@ -67,6 +67,9 @@ import { duenenBoxes } from './worlds/sand/mitwachsen-sand-rutsche-look';
 import { BAHN_GAUGE, trackOf as bahnTrack } from './worlds/sand/mitwachsen-dattelbahn-look';
 import { BAHN_TRACK } from '../../data/games/worlds/sand/mitwachsen-dattelbahn-model';
 import { MAX_ARRIVE, MAX_JERK, MAX_JUMP, MAX_TURN } from './test-bogen';
+
+/** Betten außerhalb einer Gegend in einer Gegend (`Region.within`, #234 P3): die, an denen Glitzi liegen kann */
+const OUT_BEDS = REGION_IDS.filter((id) => !REGIONS.find((r) => r.id === id)?.within);
 
 /**
  * Alle Welt-Pakete, wie im Spiel; Gleis gebaut und Gang gegraben, damit jedes Fahrzeug eine Strecke hat. Dazu die
@@ -611,12 +614,13 @@ export const JOURNEYS: Journey[] = [
     routes: (w) => SEGLER_BEDS.map((bett) => seglerTor(w, bett, seglerRoute(w)?.stops.home)),
   },
   // Glitzi liegt an jedem Bett (`packs.wolken.bett`, jede Gegend): erster Flug von dort, als Begleiter von dort, auch
-  // vom Wolkenbett, und gerade über die Felsen (`glides`, wie `drache.route`)
-  { id: 'glitzi-erstflug', vehicle: vehicle('wolken'), routes: (w) => REGION_IDS.map((bett) => flightRoute(w, bett)) },
+  // vom Wolkenbett, und gerade über die Felsen (`glides`, wie `drache.route`). Ohne die Gegend in einer Gegend (#234
+  // P3, die Pyramide von innen): Ohne ihren Schalter hat sie kein eigenes Bett, und Tiere kommen nicht hinein (P5)
+  { id: 'glitzi-erstflug', vehicle: vehicle('wolken'), routes: (w) => OUT_BEDS.map((bett) => flightRoute(w, bett)) },
   {
     id: 'glitzi-begleiter',
     vehicle: vehicle('wolken'),
-    routes: (w) => REGION_IDS.flatMap((bett) => [buddyRoute(w, bett), buddyRoute(w, bett, true)]),
+    routes: (w) => OUT_BEDS.flatMap((bett) => [buddyRoute(w, bett), buddyRoute(w, bett, true)]),
   },
   { id: 'glitzi-treppe', vehicle: vehicle('wolken'), routes: (w) => [footRoute(w)] },
   { id: 'glitzi-fest', vehicle: vehicle('wolken'), routes: (w) => [dracheFeast(w)] },

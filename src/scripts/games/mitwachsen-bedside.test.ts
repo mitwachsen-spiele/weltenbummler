@@ -4,7 +4,7 @@
 // (mitwachsen-specht.test.ts, mitwachsen-specht-strecke-*.test.ts, worlds/wald/mitwachsen-traktor-seeds.test.ts). Hier
 // die Regel selbst mit einem Weg, der nichts vom Traktor weiß, so wie ihn später der Sandsegler mitbringt.
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { REGION_IDS, type Point, type RegionId } from '../../data/games/mitwachsen';
+import { REGIONS, REGION_IDS, type Point, type RegionId } from '../../data/games/mitwachsen';
 import { tryLive } from '../../data/games/mitwachsen-live';
 import {
   BED_ORDER,
@@ -47,7 +47,10 @@ describe('An welchen Betten ein Fahrzeug der Öffnung wartet', () => {
 
   it('jede Gegend steht einmal in der Liste; eine Welt außerhalb der Liste bekommt alle Betten', () => {
     expect(new Set(BED_ORDER).size).toBe(BED_ORDER.length);
-    expect([...BED_ORDER].sort()).toEqual([...REGION_IDS].sort());
+    // ohne die Gegend in einer Gegend (#234 P3, die Pyramide von innen): Fahrzeuge kommen nicht hinein, was an der Tür
+    // wartet, klärt P5
+    const outside = REGION_IDS.filter((id) => !REGIONS.find((r) => r.id === id)?.within);
+    expect([...BED_ORDER].sort()).toEqual([...outside].sort());
     expect(bedsBefore('wasser' as RegionId)).toEqual(BED_ORDER);
   });
 });

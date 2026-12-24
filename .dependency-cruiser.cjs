@@ -129,6 +129,14 @@ module.exports = {
       to: { path: '^src/scripts/games/mitwachsen-(bay|way-out|bedside|foot)\\.ts$' },
     },
     {
+      name: 'inside-is-for-packs',
+      severity: 'error',
+      comment:
+        'Innenräume (mitwachsen-inside.ts, #234 P3: eine Gegend in einer Gegend, Etagen als Text-Pläne in der freien Stelle einer Welt; mit P5/P6 Tür-Ereignis, Schulter-Ansicht, Vierteldrehungen, Raus-Knopf, Neustart und Stufen-Sperre) sind neutral und brauchen nur Welt-Pakete: die Pyramide von innen (worlds/pyramide/) und später den Unterwasser-Teil der Wasserwelt (#235). Nur Pakete und Tests importieren es, so landet es nie im Kern der Spielseite; ein Paket importiert dafür kein anderes (world-packs-stay-apart).',
+      from: { pathNot: ['^src/scripts/games/worlds/', '\\.test\\.ts$'] },
+      to: { path: '^src/scripts/games/mitwachsen-inside\\.ts$' },
+    },
+    {
       name: 'ride-kit-is-for-packs',
       severity: 'error',
       comment:

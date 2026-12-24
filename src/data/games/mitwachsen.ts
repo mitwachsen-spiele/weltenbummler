@@ -7,7 +7,7 @@ import { ICE_SPECIES, type IceSpeciesId } from './mitwachsen-eis';
 import { CAVE_BEINGS, CAVE_SPECIES, type CaveBeingId, type CaveSpeciesId } from './mitwachsen-hoehle';
 import { CARRY_DRESS, dress, fineBook, fineFigure, fineSpecies } from './mitwachsen-fine';
 import type { SpeciesOf } from './mitwachsen-species';
-import { liveOn, wolkenOn, type LiveId } from './mitwachsen-live';
+import { liveOn, wolkenOn, type InsideId, type LiveId } from './mitwachsen-live';
 import { LAVA_BEINGS, LAVA_SPECIES, type LavaBeingId, type LavaSpeciesId } from './mitwachsen-punkt';
 import { LAVA_SWIMMERS } from './mitwachsen-lava';
 import { WOLKEN_BEINGS, WOLKEN_SPECIES, type WolkenBeingId, type WolkenSpeciesId } from './mitwachsen-wolken';
@@ -18,9 +18,11 @@ import { SAND_BEINGS, SAND_REGION, type SandBeingId } from './mitwachsen-sand';
  * Die Gegenden, in fester Reihenfolge: zuerst die Lichtung, dann die Welten hinter ihren Toren (Eis-Welt, Wolkenwelt,
  * Lava-Welt, Wald-Welt, Wüstenwelt, Höhlenwelt; die Welt, deren Gang biegen darf, zuletzt). Eine neue Gegend kommt hier dazu;
  * TypeScript verlangt dann ihren Eintrag überall, wo es je Gegend etwas gibt (Zuhause in mitwachsen-homes.ts, Wohnorte,
- * Verteilen).
+ * Verteilen). Die Pyramide von innen (#234 P3) ist eine Gegend in einer Gegend (`Region.within`): ohne Tor und ohne
+ * eigenen Platz, sie belegt nur die freie Stelle im Raum der Wüste; hinter ihr, damit die Gegend mit `bend` die letzte
+ * mit eigenem Platz bleibt.
  */
-export const REGION_IDS = ['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'hoehle'] as const;
+export const REGION_IDS = ['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'pyramide', 'hoehle'] as const;
 export type RegionId = (typeof REGION_IDS)[number];
 export type SpeciesId =
   | 'hase'
@@ -104,6 +106,16 @@ export type Region = {
    * Sonst prüft die Lage gerade hinter dem Gang nur den Rand ihrer Hülle. Die Wüstenwelt (#217 Aufgabe 2, Seeds 140, 320, 628)
    */
   wayClear?: true;
+  /**
+   * Gegend in einer Gegend (#234 P3, Bau-Notiz in docs/games/pyramide-innen.md): Sie liegt in der freien Stelle im Raum
+   * der Gegend `within` (die Pyramide von innen in der Wüste), hat kein eigenes Tor (`behind`), keinen eigenen Platz
+   * (`room`) und rückt nie; so verschiebt sie keine Welt. Gebaut wird sie nur, wenn ihr Schalter an ist (`inside`,
+   * `insideOn` in mitwachsen-live.ts), ihr Paket da ist und die Gegend `within` gebaut ist und ihre freie Stelle meldet
+   * (`Kessel.inside`, mitwachsen-world.ts). Hinein und hinaus geht es später nur durch eine Tür (P5), nie zu Fuß
+   */
+  within?: RegionId;
+  /** Schalter der Gegend in einer Gegend (`within`): ohne ihn baut die Welt sie nicht, die freie Stelle bleibt, wie sie ist */
+  inside?: InsideId;
 };
 
 /** Platz einer Welt hinter ihrem Tor: Halbachsen samt Klippen und Abstand ringsum (`Region.room`) */
@@ -240,6 +252,17 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
   },
   SAND_REGION, // Wüstenwelt hinter dem Sandtor (#217, mitwachsen-sand.ts), hinter `SAND_LIVE`
   {
+    id: 'pyramide',
+    name: 'Pyramide',
+    // Die Pyramide von innen (#234 P3): eine Gegend in der Wüste (`within`), in deren freier Stelle 72 × 55 hinter
+    // Pyramide und Sandbergen (`SAND.inner`). Grundriss, Gelände und Bettkammer kommen mit ihrem Paket (worlds/pyramide/),
+    // nur mit dem Schalter `PYRAMIDE_LIVE` (aus bis P11). Keine Tiere der Leiste: Wesen kommen mit P9, keine Art
+    animals: [],
+    herd: 0,
+    within: 'sand',
+    inside: 'pyramide',
+  },
+  {
     id: 'hoehle',
     name: 'Höhlenwelt',
     // Kristallgrotte hinter dem Höhlentor: Form, Gelände und Wohnorte der Tiere kommen mit ihrem Welt-Paket
@@ -339,6 +362,15 @@ export function keyInPlay(gate: GateId, open: readonly GateId[]): boolean {
 
 /** Das Tor, das der Bote dieser Art aufschließt (undefined: keines) */
 export const gateOfKey = (key: SpeciesId): GateId | undefined => GATES.find((g) => keyOf(g.id) === key)?.id;
+
+/**
+ * Tor der Welt, zu der die Gegend `id` gehört: ihr eigenes (`behind`), bei einer Gegend in einer Gegend (`within`, die
+ * Pyramide von innen) das ihrer äußeren Gegend; die Lichtung hat keins
+ */
+export function gateOfRegion(id: RegionId): GateId | undefined {
+  const r = REGIONS.find((g) => g.id === id);
+  return r?.behind ?? (r?.within ? REGIONS.find((g) => g.id === r.within)?.behind : undefined);
+}
 
 /** Gegend hinter einem Tor (undefined: dahinter liegt keine, nur die Landschaft seiner Welt) */
 export const regionBehind = (gate: GateId): Region | undefined => REGIONS.find((r) => r.behind === gate);
