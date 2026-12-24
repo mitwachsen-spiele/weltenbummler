@@ -1,5 +1,6 @@
 // Kamera des Test-Gangs (#234 P0) – seit P6 die neutrale Kamera (mitwachsen-inside-camera.ts) auf dem Gitter des Gangs:
-// genau hinter der Figur in Blickrichtung, an Ecken steiler von oben, mit Decke darunter und dafür näher heran.
+// genau hinter der Figur in Blickrichtung, an Ecken steiler von oben (der Test-Gang macht keine Wand durchsichtig), mit
+// Decke darunter und dafür näher heran. Wie in P0: Auge nie in einer Wand, die Figur immer im Bild.
 import { describe, expect, it } from 'vitest';
 import { cellAt, ceilingOf, parsePlan } from './gang-plan';
 import { ABOVE, FIRST, SHOULDER, blockers, ease, forward, gangGrid, shoulderOf, viewOf } from './gang-camera';
@@ -16,15 +17,27 @@ const pose = (x: number, y: number, quarter: number, z = 0): GangPose => ({
   moving: false,
   turning: false,
 });
-/** Alle Boden-Felder in allen vier Richtungen */
-const everywhere = () => {
+/** Alle Boden-Felder in allen vier Richtungen (`step`: auch die Zwischenwinkel einer Drehung) */
+const everywhere = (step = 1) => {
   const out: GangPose[] = [];
   for (let y = 0; y < plan.h; y++)
     for (let x = 0; x < plan.w; x++) {
       const c = cellAt(plan, x, y);
-      if (!c.wall) for (let q = 0; q < 4; q++) out.push(pose(x, y, q, c.h));
+      if (!c.wall) for (let q = 0; q < 4; q += step) out.push(pose(x, y, q, c.ramp ? 0.5 : c.h));
     }
   return out;
+};
+/** Winkel zwischen Blick und der Linie vom Auge zu einem Punkt `up` über dem Boden der Figur (Grad) */
+function offAxis(v: { eye: readonly number[]; look: readonly number[] }, p: GangPose, up: number) {
+  const d = v.look.map((n, i) => n - v.eye[i]!);
+  const f = [p.x + 0.5 - v.eye[0]!, p.z + up - v.eye[1]!, p.y + 0.5 - v.eye[2]!];
+  const cos = d.reduce((a, n, i) => a + n * f[i]!, 0) / (Math.hypot(...d) * Math.hypot(...f));
+  return (Math.acos(cos) * 180) / Math.PI;
+}
+/** Steckt das Auge in einer Wand (unter ihrer Oberkante)? */
+const inWall = (v: { eye: readonly number[] }) => {
+  const c = grid(Math.floor(v.eye[0]!), Math.floor(v.eye[2]!));
+  return c.wall && v.eye[1]! < c.h;
 };
 
 describe('Test-Gang: Kamera', () => {
@@ -60,6 +73,18 @@ describe('Test-Gang: Kamera', () => {
     expect(bad).toEqual([]);
   });
 
+  it('in jeder Lage und jedem Zwischenwinkel einer Drehung: Auge nie in einer Wand, die Figur immer im Bild', () => {
+    const bad: string[] = [];
+    for (const p of everywhere(0.25))
+      for (const ceiling of [false, true]) {
+        const v = viewOf(plan, p, 'schulter', shoulderOf(plan, p, ceiling));
+        const at = `${p.x},${p.y},${p.quarter}${ceiling ? ' Decke' : ''}`;
+        if (inWall(v)) bad.push(`${at}: in der Wand`);
+        if (offAxis(v, p, SHOULDER.head / 2) >= SHOULDER.fov / 2) bad.push(`${at}: nicht im Bild`);
+      }
+    expect(bad).toEqual([]);
+  });
+
   it('an der Ecke steht die Kamera hinter der Figur und steiler über ihr, statt seitlich auszuweichen', () => {
     // unten im ersten Gang (2, 18), Blick nach Norden: hinter der Figur ist gleich Wand
     const corner = shoulderOf(plan, pose(2, 18, 0));
@@ -73,13 +98,18 @@ describe('Test-Gang: Kamera', () => {
     expect(east.eye[0]).toBeLessThan(2.5);
   });
 
-  it('mit Decke: unter ihr, dafür näher heran', () => {
+  it('mit Decke: unter ihr, dafür näher heran; der Kopf der Figur bleibt frei zu sehen', () => {
+    const hidden: string[] = [];
     for (const p of everywhere()) {
       const cam = shoulderOf(plan, p, true);
       const roof = ceilingOf(cellAt(plan, Math.round(p.x), Math.round(p.y)));
       expect(p.z + cam.up, `${p.x},${p.y},${p.quarter}`).toBeLessThanOrEqual(roof - 0.15 + 1e-9);
-      expect(cam.back).toBeGreaterThanOrEqual(SHOULDER.near - 1e-9);
+      expect(cam.back).toBeGreaterThanOrEqual(0.3 - 1e-9); // unter der Decke bis in das Feld der Figur, nie in die Wand
+      const v = viewOf(plan, p, 'schulter', cam);
+      if (blockers(grid, v.eye, [p.x + 0.5, p.z + SHOULDER.head, p.y + 0.5]).length)
+        hidden.push(`${p.x},${p.y},${p.quarter}`);
     }
+    expect(hidden).toEqual([]);
     // ohne Decke höher, mit Decke näher
     expect(shoulderOf(plan, pose(2, 18, 0), true).back).toBeLessThan(shoulderOf(plan, pose(2, 18, 0)).back + 1e-9);
   });

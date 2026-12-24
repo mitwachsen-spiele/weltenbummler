@@ -90,6 +90,23 @@ export type InsideView3D = {
 };
 
 /**
+ * Die Ansicht drinnen, die jetzt gilt (#234 P6): die des Innenraums, in dem die Figur steht, solange sie wach ist, sein
+ * Paket ihn gebaut hat und die Ansicht drinnen erlaubt ist (`allowed`: nicht bei reduzierter Bewegung, nicht bei „Kamera
+ * bewegen: aus“). Aus dem Zustand, nicht aus dem zuletzt gezeichneten Bild: Ein Pfeil gleich nach „raus“ geht draußen wie
+ * draußen, gleich nach dem Eintreten drinnen schon wie drinnen
+ */
+export function insideHere(
+  views: Pick<Views3D, 'inside'>,
+  world: Pick<World, 'realm' | 'insides'>,
+  state: Pick<State, 'player' | 'sleeping'>,
+  allowed: boolean,
+): InsideView3D | undefined {
+  if (!allowed || state.sleeping) return undefined;
+  const own = views.inside(world.realm(state.player.x, state.player.y));
+  return own && world.insides?.has(own.realm) ? own : undefined;
+}
+
+/**
  * Der 3D-Teil eines Welt-Pakets (ein Paket ohne eigene Welt, die Bahn, hat kein Tor, keinen Zugang und kein Bett, dafür
  * das Gleis `rails`)
  */

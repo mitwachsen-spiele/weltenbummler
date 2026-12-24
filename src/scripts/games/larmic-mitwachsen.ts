@@ -1399,7 +1399,9 @@ class LarmicMitwachsen extends HTMLElement {
       // 3D-Welt, darüber die durchsichtige 2D-Ebene mit Zeichen, Pfeil, Nacht und Leiste
       this.r3d.render(this.world, this.state, scene);
       this.ctx.clearRect(0, 0, w, h);
-      this.renderer.overlay(this.world, this.state, scene, this.r3d.project, this.r3d.halos(), this.r3d.haloView());
+      // drinnen (#234 P6): auf der Ebene darüber nichts von draußen (Wetter, Leben in der Luft, Funken)
+      const over = this.r3d.inside() ? { ...scene, indoor: true } : scene;
+      this.renderer.overlay(this.world, this.state, over, this.r3d.project, this.r3d.halos(), this.r3d.haloView());
     } else this.renderer.draw(this.world, this.state, scene);
     if (t - this.lastMap > 100) this.drawMiniMap(player, dpr, t); // Karte etwa zehnmal pro Sekunde
   }

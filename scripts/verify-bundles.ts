@@ -236,9 +236,10 @@ export const RULES: Rule[] = [
       // Aussehen, die er mit dem Test-Gang in einer gemeinsamen Datei teilt); kommt erst nach der 3D-Ansicht und dem Paket
       { chunks: /\/welt-pyramide-3d\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d|welt-pyramide)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 21,9 KB (22 388 Bytes, 24.12.2026, #234 P6: der 3D-Teil mit der Ansicht drinnen, im Paket nur sein Nachladen),
-    // über der Grenze 9,8 KB, darum gemessen + 10 % (Plan: mit allen Etagen, Wesen und Ansicht zusammen 60 bis 100 KB)
-    budget: 24.1 * 1024,
+    // Gemessen 26,6 KB (27 271 Bytes, 24.12.2026, #234 P6 nach dem Review: Wände zwischen Kamera und Figur ausblenden,
+    // flachere Kamera), über der Grenze 24,1 KB, darum gemessen + 10 % (Plan: mit allen Etagen, Wesen und Ansicht
+    // zusammen 60 bis 100 KB)
+    budget: 29.3 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {
@@ -311,9 +312,10 @@ export const RULES: Rule[] = [
     // das Kind. Plan, Gehen und Drehen, Kamera, Teile, Messung, Szene und Bedienung; kommt nach Three.js und der
     // 3D-Ansicht (deren Zeichner und feine Muster er mitbenutzt)
     parts: [{ chunks: /\/mitwachsen-gang\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d)\.[\w-]+\.js$/ }],
-    // Gemessen 29,7 KB (30 430 Bytes, #234 P6: Kamera, Aussehen und Drehen liegen jetzt neutral in einer Datei, die er
-    // mit der Ansicht der Pyramide teilt und ganz mitlädt), über der Grenze 28,8 KB, darum gemessen + 10 %
-    budget: 32.7 * 1024,
+    // Gemessen 31,9 KB (32 681 Bytes, #234 P6 nach dem Review: die geteilte Datei mit Kamera, Aussehen, Drehen und nun
+    // auch der Figur, die er mit der Ansicht der Pyramide teilt und ganz mitlädt), unter 3 % Luft zur Grenze 32,7 KB,
+    // darum gemessen + 10 %
+    budget: 35.2 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

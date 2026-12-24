@@ -48,6 +48,22 @@ test('Barrierefrei: Menü für Eltern, Schalter „Kamera bewegen“ und „Höh
   expect(await violations(page)).toEqual([]);
 });
 
+// Elternschalter „Feine Wände drinnen“ (#234 P6): nur mit Innenraum zu sehen; je Zustand ein Test (wie oben)
+test('Barrierefrei: Menü für Eltern mit Innenraum, Schalter „Feine Wände drinnen“ an', async ({ page }) => {
+  await openGame(page, { clock: true, dev: 'sand&innen=1' });
+  const menu = await openMenu(page);
+  await expect(menu.getByRole('button', { name: 'Feine Wände drinnen: an' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await violations(page)).toEqual([]);
+});
+
+test('Barrierefrei: Menü für Eltern mit Innenraum, Schalter „Feine Wände drinnen“ umgelegt', async ({ page }) => {
+  await openGame(page, { clock: true, dev: 'sand&innen=1' });
+  const menu = await openMenu(page);
+  await menu.getByRole('button', { name: 'Feine Wände drinnen: an' }).click();
+  await expect(menu.getByRole('button', { name: 'Feine Wände drinnen: aus' })).toHaveAttribute('aria-pressed', 'false');
+  expect(await violations(page)).toEqual([]);
+});
+
 // Sperre der Spielstufe (#234 P2): je Schritt ein Test (Ring zum Halten, dann Zifferntasten), aus demselben Grund wie oben.
 // Das Spiel hat nur eine Farbgebung (kein Dunkelmodus), ein Lauf je Schritt prüft also alle Kontraste
 test('Barrierefrei: Menü für Eltern, Sperre der Spielstufe im Schritt „Halten“', async ({ page }) => {

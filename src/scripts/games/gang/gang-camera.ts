@@ -38,9 +38,12 @@ export const gangGrid = (p: GangPlan): InsideGrid => gangLook(p).cell;
 const roofOf = (p: GangPlan, pose: GangPose, ceiling: boolean) =>
   ceiling ? ceilingOf(cellAt(p, Math.round(pose.x), Math.round(pose.y))) - pose.z : Infinity;
 
-/** Schulter-Kamera für die Lage der Figur, ohne Glätten (mit Decke bleibt sie unter ihr und rückt dafür näher heran) */
+/**
+ * Schulter-Kamera für die Lage der Figur, ohne Glätten (mit Decke bleibt sie unter ihr und rückt dafür näher heran). Der
+ * Test-Gang macht keine Wand durchsichtig (`cut: 0`): An Ecken steht die Kamera steil über der Wand wie in P0 gemessen
+ */
 export const shoulderOf = (p: GangPlan, pose: GangPose, ceiling = false): Shoulder =>
-  insideShoulder(gangGrid(p), pose, roofOf(p, pose, ceiling));
+  insideShoulder(gangGrid(p), pose, { roof: roofOf(p, pose, ceiling), cut: 0 });
 
 /** Kamera einer Ansicht für die Lage der Figur; `cam`: die Schulter-Kamera (geglättet vom Aufrufer) */
 export const viewOf = (

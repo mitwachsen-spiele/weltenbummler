@@ -1,20 +1,28 @@
 // Ansicht drinnen (#234 P6), neutral in mitwachsen-inside-camera.ts, -look.ts und -turn.ts: die Kamera über der
 // Schulter an kleinen Plänen, Drehen im Bild, die Pfeile drinnen, und an der gebauten Pyramide in der Wüste (beide
 // Schalter nur hier an) die Kamera an jeder Ecke und jedem Treppenabsatz (Spieltest vom 24.12.2026, verbindlich): Sie
-// blickt in Blickrichtung der Figur, und die Figur ist zu sehen. Dazu Boden, Wände, Laternen und keine Decke.
+// blickt in Blickrichtung der Figur, die Figur ist im Bild und zu sehen (Wände dazwischen werden durchsichtig, höchstens
+// zwei), die Kamera steht nie steiler als 60° über dem Kopf und nie in einer Wand; auch Bild für Bild beim Gehen und
+// Drehen durch jede Ecke. Dazu Boden, Wände, Laternen und keine Decke.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tryInside, tryLive } from '../../data/games/mitwachsen-live';
 import type { Dir } from '../../lib/games/front';
 import {
+  CUT_SLOTS,
   SHOULDER,
   blockers,
+  boundsOf,
+  cutOf,
   follow,
   forward,
   shoulderOf,
+  steepest,
   viewOf,
   type InsideCell,
   type InsideGrid,
   type InsidePose,
+  type InsideView,
+  type Shoulder,
 } from './mitwachsen-inside-camera';
 import {
   STEP,
@@ -28,7 +36,7 @@ import {
   type LookGrid,
 } from './mitwachsen-inside-look';
 import { CLOCK, HALF_MS, MAX_TURN_DEG, QUARTER_MS } from './mitwachsen-inside-turn';
-import { ShownTurn, shownAt, steerInside, turnShow } from './mitwachsen-inside-steer';
+import { ShownTurn, shownAt, steerInside, turnShow, type TurnShow } from './mitwachsen-inside-steer';
 import type { InsideWay } from './mitwachsen-pack-types';
 import { createWorld, type World } from './mitwachsen-world';
 import { PYRAMIDE_PACK, SAND_PACK } from './test-worlds';
@@ -48,6 +56,36 @@ function alongFacing(eye: readonly number[], look: readonly number[], quarter: n
   return Math.abs(dx * fz - dz * fx) < 1e-9 && dx * fx + dz * fz > 0;
 }
 const mid = (p: InsidePose): [number, number, number] => [p.x + 0.5, p.z + SHOULDER.body, p.y + 0.5];
+const deg = (r: number) => (r * 180) / Math.PI;
+/** Steilheit: Winkel über der Waagrechten vom Kopf der Figur zum Auge (Grad) */
+const pitchOf = (v: InsideView, p: InsidePose) =>
+  deg(Math.atan2(v.eye[1] - p.z - SHOULDER.head, Math.hypot(v.eye[0] - p.x - 0.5, v.eye[2] - p.y - 0.5)));
+/** Winkel zwischen Blick und der Linie vom Auge zur Mitte der Figur (Grad; im Bild: unter dem halben Blickwinkel) */
+function offAxis(v: InsideView, p: InsidePose) {
+  const d = v.look.map((n, i) => n - v.eye[i]!);
+  const f = [p.x + 0.5 - v.eye[0], p.z + SHOULDER.head / 2 - v.eye[1], p.y + 0.5 - v.eye[2]];
+  return deg(Math.acos(d.reduce((a, n, i) => a + n * f[i]!, 0) / (Math.hypot(...d) * Math.hypot(...f))));
+}
+/** Steckt das Auge in einer Wand (unter ihrer Oberkante)? */
+const inWall = (g: InsideGrid, v: InsideView) => {
+  const c = g(Math.floor(v.eye[0]), Math.floor(v.eye[2]));
+  return c.wall && v.eye[1] < c.h;
+};
+/**
+ * Was an der Kamera `v` falsch wäre: Blick nicht in Blickrichtung, etwas Undurchsichtiges zwischen Auge und Figur (ein
+ * Boden, eine Stufe; Wände werden durchsichtig, `cutOf`), mehr durchsichtige Wände als `most`, steiler als 60°, Figur
+ * nicht im Bild, Auge in einer Wand
+ */
+function faults(g: InsideGrid, p: InsidePose, v: InsideView, most: number): string[] {
+  const out: string[] = [];
+  if (!alongFacing(v.eye, v.look, p.quarter)) out.push('seitlich');
+  if (blockers(g, v.eye, mid(p)).some(([x, y]) => !g(x, y).wall)) out.push('verdeckt');
+  if (cutOf(g, p, v.eye).length > most) out.push(`${cutOf(g, p, v.eye).length} Wände durchsichtig`);
+  if (pitchOf(v, p) >= 60) out.push(`steil ${pitchOf(v, p).toFixed(0)}°`);
+  if (offAxis(v, p) >= v.fov / 2) out.push('nicht im Bild');
+  if (inWall(g, v)) out.push('in der Wand');
+  return out;
+}
 
 describe('Ansicht drinnen: Kamera über der Schulter', () => {
   const hall = gridOf(['########', '#......#', '#......#', '#......#', '#......#', '#......#', '#......#', '########']);
@@ -61,19 +99,24 @@ describe('Ansicht drinnen: Kamera über der Schulter', () => {
     expect(alongFacing(v.eye, v.look, 2)).toBe(true);
   });
 
-  it('Wand gleich hinter der Figur: steiler von oben, nicht zur Seite, die Linie zur Figur geht über die Wand', () => {
+  it('Wand gleich hinter der Figur: höher, nicht zur Seite, nie steiler als 60°, die Wand dazwischen wird durchsichtig', () => {
     const p = pose(3, 1, 2); // Blick nach Süden, hinten (Norden) gleich die Wand
-    const v = viewOf(hall, pose(3, 6, 0)); // Blick nach Norden, hinten die Südwand
-    const cam = shoulderOf(hall, pose(3, 6, 0));
+    const q = pose(3, 6, 0); // Blick nach Norden, hinten die Südwand
+    const v = viewOf(hall, q);
+    const cam = shoulderOf(hall, q);
     expect(cam.up).toBeGreaterThan(SHOULDER.up);
     expect(cam.up).toBeLessThanOrEqual(SHOULDER.cap);
     expect(v.eye[0]).toBeCloseTo(3.5);
-    expect(alongFacing(v.eye, v.look, 0)).toBe(true);
-    expect(blockers(hall, v.eye, mid(pose(3, 6, 0)))).toEqual([]);
-    expect(blockers(hall, viewOf(hall, p).eye, mid(p))).toEqual([]);
+    expect(cutOf(hall, q, v.eye).length).toBeGreaterThan(0);
+    expect(faults(hall, q, v, SHOULDER.cut)).toEqual([]);
+    expect(faults(hall, p, viewOf(hall, p), SHOULDER.cut)).toEqual([]);
+    // ohne durchsichtige Wände (Test-Gang) wie bisher: steil über die Wand, frei
+    const steep = viewOf(hall, q, 'schulter', shoulderOf(hall, q, { cut: 0 }));
+    expect(blockers(hall, steep.eye, mid(q))).toEqual([]);
+    expect(pitchOf(steep, q)).toBeGreaterThan(pitchOf(v, q));
   });
 
-  it('in jeder Lage und jedem Zwischenwinkel einer Drehung: in Blickrichtung, Figur frei, Auge nie in einer Wand', () => {
+  it('in jeder Lage und jedem Zwischenwinkel einer Drehung: in Blickrichtung, Figur im Bild und frei, flach genug, Auge nie in einer Wand', () => {
     const maze = gridOf([
       '##########',
       '#..#######',
@@ -92,16 +135,13 @@ describe('Ansicht drinnen: Kamera über der Schulter', () => {
         if (c.wall) continue;
         for (let q = 0; q < 4; q += 0.125) {
           const p = pose(x, y, q, c.h);
-          const v = viewOf(maze, p);
-          const e = maze(Math.floor(v.eye[0]), Math.floor(v.eye[2]));
-          if (!alongFacing(v.eye, v.look, q) || blockers(maze, v.eye, mid(p)).length || v.eye[1] < e.h)
-            bad.push(`${x},${y},${q}`);
+          for (const f of faults(maze, p, viewOf(maze, p), SHOULDER.cut)) bad.push(`${x},${y},${q}: ${f}`);
         }
       }
     expect(bad).toEqual([]);
   });
 
-  it('Glätten: näher und höher sofort, zurück sanft', () => {
+  it('Glätten: näher und höher sofort, zurück sanft; mit Grenzen nie in einer Wand, nie zu steil', () => {
     const cam = { back: 2, up: 3 };
     expect(follow(cam, { back: 1, up: 4 }, 0.016)).toEqual({ back: 1, up: 4 });
     const back = follow(cam, { back: 2.8, up: 2.15 }, 0.016);
@@ -109,6 +149,15 @@ describe('Ansicht drinnen: Kamera über der Schulter', () => {
     expect(back.back).toBeLessThan(2.8);
     expect(back.up).toBeLessThan(3);
     expect(back.up).toBeGreaterThan(2.15);
+    // näher heran sofort, die Höhe darf dabei nicht steiler werden als erlaubt
+    const p = pose(3, 4, 2);
+    const near = follow({ back: 2.8, up: 4.6 }, { back: 1, up: 2.2 }, 0.016, boundsOf(hall, p));
+    expect(near.back).toBe(1);
+    expect(near.up).toBeLessThanOrEqual(steepest(1) + 1e-9);
+    // über einer Wand nie unter ihrer Oberkante: Blick nach Süden an der Nordwand, das Auge steht über ihr
+    const wall = pose(3, 1, 2);
+    const low = follow({ back: 1.2, up: 2.15 }, { back: 1.2, up: 1 }, 0.5, boundsOf(hall, wall));
+    expect(low.up).toBeGreaterThanOrEqual(2 + SHOULDER.over - 1e-9);
   });
 
   it('Sichtlinie: eine Wand dazwischen wird gefunden', () => {
@@ -220,7 +269,7 @@ describe('Ansicht drinnen: die gebaute Pyramide', () => {
     });
     expect(corners.length).toBeGreaterThan(20);
     const bad: string[] = [];
-    let steep = 0;
+    let [steep, cut] = [0, 0];
     for (const [x, y] of [...corners, ...landings]) {
       const z = cell(x, y).h;
       for (let q = 0; q < 4; q += 0.25) {
@@ -228,23 +277,78 @@ describe('Ansicht drinnen: die gebaute Pyramide', () => {
         const cam = shoulderOf(grid.cell, p);
         const v = viewOf(grid.cell, p, 'schulter', cam);
         if (cam.up > SHOULDER.up) steep++;
-        if (!alongFacing(v.eye, v.look, q) || blockers(grid.cell, v.eye, mid(p)).length) bad.push(`${x},${y},${q}`);
+        if (cutOf(grid.cell, p, v.eye).length) cut++;
+        for (const f of faults(grid.cell, p, v, SHOULDER.cut)) bad.push(`${x},${y},${q}: ${f}`);
       }
     }
+    // dazwischen (gleitend 0,3 neben der Mitte, schräg mitten in einer Drehung): nie zu steil, höchstens `CUT_SLOTS` Wände weg
+    for (const [x, y] of [...corners, ...landings])
+      for (let q = 0; q < 4; q += 0.125)
+        for (const [ox, oy] of [
+          [0.3, 0],
+          [-0.3, 0],
+          [0, 0.3],
+          [0, -0.3],
+        ] as const) {
+          const p = pose(x + ox, y + oy, q, cell(x, y).h);
+          for (const f of faults(grid.cell, p, viewOf(grid.cell, p), CUT_SLOTS)) bad.push(`${p.x},${p.y},${q}: ${f}`);
+        }
     expect(bad).toEqual([]);
     expect(steep).toBeGreaterThan(0); // an Ecken fehlt hinten Platz: dort steiler von oben
+    expect(cut).toBeGreaterThan(0); // und die Wand dahinter wird durchsichtig
   });
 
-  it('überall in jeder Richtung: Figur frei zu sehen, Kamera nie tiefer als die Oberkante unter ihr', () => {
+  it('überall in jeder Richtung: Figur im Bild und zu sehen, flach genug, Kamera nie tiefer als die Oberkante unter ihr', () => {
     const bad: string[] = [];
     for (const [x, y] of grid.floors)
       for (let q = 0; q < 4; q++) {
         const p = pose(x, y, q, cell(x, y).h);
         const v = viewOf(grid.cell, p);
         const under = cell(Math.floor(v.eye[0]), Math.floor(v.eye[2]));
-        if (blockers(grid.cell, v.eye, mid(p)).length || v.eye[1] <= under.h) bad.push(`${x},${y},${q}`);
+        if (v.eye[1] <= under.h) bad.push(`${x},${y},${q}: unter der Oberkante`);
+        for (const f of faults(grid.cell, p, v, SHOULDER.cut)) bad.push(`${x},${y},${q}: ${f}`);
       }
     expect(bad).toEqual([]);
+  });
+
+  it('Bild für Bild (16 ms) beim Gehen und Drehen durch jede Ecke und jeden Absatz, geglättet: nie verdeckt, nie zu steil', () => {
+    const landings = [...way.landing, ...[...way.stairs.values()].map((s) => s.to)];
+    const corners = grid.floors.filter(([x, y]) => {
+      const n = CLOCK.filter((d) => open(x, y, d));
+      return n.length === 2 && !(open(x, y, 'n') && open(x, y, 's')) && !(open(x, y, 'e') && open(x, y, 'w'));
+    });
+    const bad: string[] = [];
+    const DT = 16;
+    for (const [x, y] of [...corners, ...landings]) {
+      const z = cell(x, y).h;
+      const ways = CLOCK.filter((d) => open(x, y, d));
+      const from = ways[0];
+      const to = ways[1] ?? (from && CLOCK[(CLOCK.indexOf(from) + 2) % 4]);
+      if (!from || !to) continue;
+      // hinein (aus `from` kommend, Blick dagegen), auf der Stelle zu `to` drehen, hinaus nach `to`
+      const inDir = CLOCK.indexOf(from) + 2;
+      const outDir = CLOCK.indexOf(to);
+      const by = ((((outDir - inDir) % 4) + 6) % 4) - 2;
+      const [sx, sy] = [x + STEP[from][0], y + STEP[from][1]];
+      const [tx, ty] = [x + STEP[to][0], y + STEP[to][1]];
+      let cam: Shoulder | null = null;
+      let turn: TurnShow | null = null;
+      for (let t = 0; t <= 300 + 1100 + 300; t += DT) {
+        let p: InsidePose;
+        if (t < 300) p = pose(sx + ((x - sx) * t) / 300, sy + ((y - sy) * t) / 300, inDir, z);
+        else if (t < 1400) {
+          turn ??= turnShow(inDir, by || 2, 300);
+          p = pose(x, y, shownAt(turn, t), z);
+        } else p = pose(x + ((tx - x) * (t - 1400)) / 300, y + ((ty - y) * (t - 1400)) / 300, inDir + (by || 2), z);
+        // auf der Treppe ändert sich die Höhe erst am Ziel: die Höhe des Felds, über dem die Figur gerade ist
+        p.z = cell(Math.round(p.x), Math.round(p.y)).h;
+        const aim = shoulderOf(grid.cell, p);
+        cam = cam ? follow(cam, aim, DT / 1000, boundsOf(grid.cell, p)) : aim;
+        const v = viewOf(grid.cell, p, 'schulter', cam);
+        for (const f of faults(grid.cell, p, v, CUT_SLOTS)) bad.push(`${x},${y} ${t} ms: ${f}`);
+      }
+    }
+    expect(bad.slice(0, 20)).toEqual([]);
   });
 
   it('Teile: Boden je Feld, Wände nur am Gang, keine Decke, Band an den Wänden, kein Rot', () => {

@@ -124,8 +124,17 @@ export async function copyCode(button: HTMLElement, written: Promise<void>, menu
 /** Elternschalter „Feine Wände drinnen“ (#234 P6): '1' heißt aus (einfache Wände, falls das Tablet zu langsam ist) */
 export const WALLS_KEY = 'larmic.games.walls';
 
-/** Ist der Elternschalter „Feine Wände drinnen“ aus (einfache Wände)? */
-export const plainWalls = (store: Store) => store.getItem(WALLS_KEY) === '1';
+/** Ist der Elternschalter „Feine Wände drinnen“ aus (einfache Wände)? Ist der Speicher gesperrt: an (feine Wände) */
+export function plainWalls(store: Store): boolean {
+  try {
+    return store.getItem(WALLS_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Zeigt das Menü den Schalter „Feine Wände drinnen“? Nur, wenn es einen Innenraum gibt (sonst bleibt das Menü des Kinds, wie es war) */
+export const wallsShown = () => INSIDE_IDS.some(insideOn);
 
 /** Elternschalter „Feine Wände drinnen“ umlegen und merken (geht das nicht, bleibt er, wie er war) */
 export function toggleWalls(store: Store) {
@@ -175,7 +184,7 @@ export function renderMenu(
   // „Feine Wände drinnen“ (#234 P6, Rückfall „einfache Wände“ nach P1): nur zu sehen, wenn es einen Innenraum gibt
   const plain = plainWalls(store);
   toggle(menu, 'walls', !plain, `Feine Wände drinnen: ${plain ? 'aus' : 'an'}`);
-  menu.querySelector<HTMLElement>('[data-act="walls"]')!.hidden = !INSIDE_IDS.some(insideOn);
+  menu.querySelector<HTMLElement>('[data-act="walls"]')!.hidden = !wallsShown();
   host?.setAttribute('data-walls', plain ? 'einfach' : 'fein');
 }
 

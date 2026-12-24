@@ -73,7 +73,7 @@ import { WATER_TOP, type Cell, type World } from './mitwachsen-world';
 import { homeAt, openRoof } from './mitwachsen-home';
 import { turnHead } from './mitwachsen-air';
 import { drawDeco, railed, type DecoAt } from './mitwachsen-view';
-import { Views3D, type Air, type Ground, type InsideView3D, type View3D } from './mitwachsen-view-3d';
+import { Views3D, insideHere, type Air, type Ground, type InsideView3D, type View3D } from './mitwachsen-view-3d';
 import { GlutTexture, glutQuad, lavaCool } from './mitwachsen-glut-3d';
 import { DUSK_SKY, nightMix, sunLevel, type Rgb } from './mitwachsen-dusk';
 import { tufts } from './mitwachsen-trees-3d';
@@ -281,6 +281,7 @@ export class World3D {
   private turn: PlateTurn | null = null; // Drehung zur Torfront (nachgeladen, sobald die Figur einem Tor nah ist)
   private turnAsked = false;
   private within: InsideView3D | null = null; // die Ansicht drinnen, die im letzten Bild zeichnete (#234 P6)
+  private ownView = true; // Ansicht drinnen erlaubt (nicht bei reduzierter Bewegung, „Kamera bewegen: aus“), vom letzten Bild
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -478,7 +479,8 @@ export class World3D {
     if (this.world !== world) this.reset(world);
     // der kleine Haken (#234 P6): Ist die Figur in einem Innenraum, zeichnet seine eigene Ansicht mit diesem Zeichner und
     // dieser Kamera; bei reduzierter Bewegung und „Kamera bewegen: aus“ bleibt es bei der Ansicht von oben
-    const own = sc.reduced || sc.calm ? undefined : this.views.inside(sc.realm);
+    this.ownView = !sc.reduced && !sc.calm;
+    const own = insideHere(this.views, world, state, this.ownView);
     this.within = own?.draw(this.renderer, this.camera, world, state, sc, this.look) ? own : null;
     if (this.within) return;
     if (this.camera.fov !== CAM_LENS.fov || this.camera.near !== CAM_LENS.near) {
@@ -581,11 +583,18 @@ export class World3D {
   }
 
   /**
-   * Ein Pfeil (#234 P6): Zeichnet gerade die Ansicht eines Innenraums, heißen die Pfeile dort „vor, drehen, umdrehen“
-   * (`InsideView3D.steer`, null: verwerfen); sonst bleibt der Befehl, wie er ist
+   * Ein Pfeil (#234 P6): Steht die Figur jetzt in einem Innenraum mit eigener Ansicht (`insideHere`, aus dem Zustand, nicht
+   * aus dem letzten Bild), heißen die Pfeile dort „vor, drehen, umdrehen“ (`InsideView3D.steer`, null: verwerfen); sonst
+   * bleibt der Befehl, wie er ist
    */
   steer(cmd: MoveCmd, state: State): MoveCmd | null {
-    return this.within ? this.within.steer(cmd, state) : cmd;
+    const own = this.world && insideHere(this.views, this.world, state, this.ownView);
+    return own ? own.steer(cmd, state) : cmd;
+  }
+
+  /** Zeichnete im letzten Bild die Ansicht drinnen? Dann gehört nichts von draußen auf die Ebene darüber (#234 P6) */
+  inside(): boolean {
+    return !!this.within;
   }
 
   /** Postkarte: die Front des Tors `id` als Standbild in `out` (mitwachsen-card-3d.ts); vor `render` rufen */

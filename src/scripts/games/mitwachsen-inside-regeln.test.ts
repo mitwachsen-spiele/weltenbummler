@@ -8,6 +8,9 @@ import { DIRS, type Dir } from '../../lib/games/front';
 import { turned, insideMove, INSIDE_FADE } from './mitwachsen-inside-rules';
 import type { InsideWay } from './mitwachsen-pack-types';
 import { rausLater, rausShown } from './mitwachsen-raus-ui';
+import type { MoveCmd } from './mitwachsen-rider';
+import { steerInside } from './mitwachsen-inside-steer';
+import { insideHere, type InsideView3D } from './mitwachsen-view-3d';
 import { SLEEP_LOCK, initialState, step, type Cmd, type GameEvent, type State } from './mitwachsen-state';
 import { createWorld, standHeight, type World } from './mitwachsen-world';
 import { PYRAMIDE_PACK, SAND_PACK } from './test-worlds';
@@ -381,5 +384,46 @@ describe('Neustart (P5): Bettkammer bei Stufe 4, Zeltbett bei Stufe 3', () => {
     expect(awake.sleeping).toBe(false);
     expect(w.realm(awake.player.x, awake.player.y)).toBe('pyramide');
     expect(rausShown(w, awake)).toBe(true);
+  });
+});
+
+// Pfeile drinnen über die Schulter (#234 P6) gelten nach dem Zustand, nicht nach dem zuletzt gezeichneten Bild
+// (`insideHere`): Gleich nach „raus“ geht ein Pfeil draußen einen Schritt wie draußen, statt die Figur nur zu drehen; gleich
+// nach dem Eintreten dreht „rechts“ schon auf der Stelle. Schlafend, bei reduzierter Bewegung oder „Kamera bewegen: aus“
+// bleiben die Pfeile wie draußen.
+describe('Pfeile drinnen nach dem Zustand (P6)', () => {
+  const own: InsideView3D = {
+    realm: 'pyramide',
+    draw: () => true,
+    steer: (c, s) => steerInside(c, s.player.dir, false),
+  };
+  const views = { inside: (r: string) => (r === 'pyramide' ? own : undefined) };
+  const steer = (s: State, c: MoveCmd, allowed = true) => {
+    const v = insideHere(views, world(), s, allowed);
+    return v ? v.steer(c, s) : c;
+  };
+  const arrow = (dir: Dir): MoveCmd => ({ type: 'move', dir, fresh: true });
+
+  it('raus, gleich danach ein Pfeil: draußen ein Schritt in diese Richtung, keine Drehung', () => {
+    const out = go(at(world().spotsOf('pyramide')[0]!), { type: 'raus' }).s;
+    expect(world().realm(out.player.x, out.player.y)).not.toBe('pyramide');
+    // ein Pfeil, der drinnen nur drehen würde (nicht „vor“), und draußen ist dort Platz
+    const stepped = (['e', 's', 'w'] as const)
+      .map((d) => ({ d, r: go(out, steer(out, arrow(d))!).s }))
+      .filter(({ r }) => r.player.x !== out.player.x || r.player.y !== out.player.y);
+    expect(stepped.length).toBeGreaterThan(0);
+    for (const { d, r } of stepped) {
+      expect(steer(out, arrow(d))).toEqual(arrow(d));
+      expect([r.player.x - out.player.x, r.player.y - out.player.y]).toEqual(DIRS[d]);
+    }
+  });
+
+  it('gleich nach dem Eintreten: rechts dreht auf der Stelle, hoch geht vor; schlafend oder ohne eigene Ansicht wie draußen', () => {
+    const [x, y] = way().landing[0]!;
+    const inn = at([x, y], 4, way().inward);
+    expect(steer(inn, arrow('e'))).toEqual({ type: 'move', dir: turned(way().inward, 1), turn: true, fresh: true });
+    expect(steer(inn, arrow('n'))).toEqual({ type: 'move', dir: way().inward, fresh: true });
+    expect(steer({ ...inn, sleeping: true }, arrow('e'))).toEqual(arrow('e'));
+    expect(steer(inn, arrow('e'), false)).toEqual(arrow('e'));
   });
 });

@@ -3146,11 +3146,17 @@ test('Spiel: Raus-Knopf drinnen wirkt aus jeder Etage sofort, auch bei langsamen
 // Pyramiden-Ansicht (#234 P6): Mit 3D zeichnet drinnen die eigene Ansicht über der Schulter (der Haken `View3D.inside`).
 // Die Pfeile heißen dort „vor, drehen, umdrehen“: rechts dreht ein Viertel auf der Stelle, gehalten dreht es nur einmal,
 // runter dreht um, hoch geht einen Schritt in Blickrichtung. Die Kamera schaut in Blickrichtung der Figur. Nach „raus“
-// zeichnet wieder die Ansicht von draußen mit ihrer Linse. Ohne WebGL bleibt es bei den Pfeilen wie draußen (von oben)
+// zeichnet wieder die Ansicht von draußen mit ihrer Linse. Drinnen liegt nichts von draußen auf der Ebene darüber (ein
+// Funke, der draußen zu sehen ist, ist es drinnen nicht), und „einfache Wände“ (`data-walls`, Elternschalter) zeigt die
+// Wände ohne Muster. Ohne WebGL bleibt es bei den Pfeilen wie draußen (von oben)
 test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', { tag: '@3d' }, async ({ page }) => {
   const errors = watchErrors(page);
   type V = { x: number; y: number; z: number };
   type Cam = { fov: number; position: V & { clone(): V }; getWorldDirection(v: V): V };
+  type Within = {
+    turn: { turning: boolean };
+    built: { walls: { visible: boolean }[][] } | null;
+  };
   type Game = {
     world: {
       realm(x: number, y: number): string;
@@ -3159,7 +3165,8 @@ test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', {
     state: { player: { x: number; y: number; dir: string }; sleeping: boolean; tick: number };
     apply(cmd: { type: string; dir?: string }): void;
     r3d: unknown;
-    gl3d: { within: { turn: { turning: boolean } } | null; camera: Cam } | null;
+    gl3d: { within: Within | null; camera: Cam } | null;
+    particles: unknown[];
   };
   const game = await openGame(page, { dev: 'sand&innen=1' });
   await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
@@ -3186,9 +3193,34 @@ test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', {
   await expect.poll(drawing, { timeout: 30_000 }).toBe(true);
   const still = () =>
     expect.poll(() => game.evaluate((node) => !(node as unknown as Game).gl3d!.within!.turn.turning)).toBe(true);
+  // ein großer, ruhiger Funke am linken Rand der Ebene darüber: drinnen nicht zu sehen (geprüft nach der ersten Drehung,
+  // die Bild für Bild drinnen gezeichnet wird)
+  await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const h = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!.clientHeight;
+    el.particles.push({ x: 20, y: h * 0.55, vx: 0, vy: 0, life: 1e9, color: '#ff00ff', size: 36, still: true });
+  });
+  const spark = () =>
+    game.evaluate((node) => {
+      const c = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
+      const k = c.width / c.clientWidth;
+      const [r, g, b] = c
+        .getContext('2d')!
+        .getImageData(Math.round(38 * k), Math.round((c.clientHeight * 0.55 + 18) * k), 1, 1).data;
+      return r! > 200 && g! < 80 && b! > 200;
+    });
+  // „einfache Wände“: die Wände ohne Muster sind zu sehen, die feinen nicht; zurück wieder fein
+  const walls = () =>
+    game.evaluate((node) => (node as unknown as Game).gl3d!.within!.built!.walls.map((ms) => ms[0]!.visible));
+  expect(await walls()).toEqual([true, false]);
+  await game.evaluate((node) => node.setAttribute('data-walls', 'einfach'));
+  await expect.poll(walls).toEqual([false, true]);
+  await game.evaluate((node) => node.setAttribute('data-walls', 'fein'));
+  await expect.poll(walls).toEqual([true, false]);
   await page.keyboard.press('ArrowRight');
   expect(await player()).toEqual({ x: start.x, y: start.y, dir: turned(start.dir, 1) });
   await still();
+  expect(await spark()).toBe(false);
   // die Kamera schaut in Blickrichtung (waagrecht)
   const look = await game.evaluate((node) => {
     const cam = (node as unknown as Game).gl3d!.camera;
@@ -3220,6 +3252,7 @@ test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', {
   await page.keyboard.press('Escape');
   await expect.poll(drawing).toBe(false);
   await expect.poll(() => game.evaluate((node) => (node as unknown as Game).gl3d!.camera.fov)).toBe(34);
+  await expect.poll(spark).toBe(true); // draußen ist der Funke wieder zu sehen (die Probe misst also richtig)
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
   expect(errors).toEqual([]);
@@ -10726,6 +10759,46 @@ test('Menü für Eltern: Schalter „Höhle dunkel“ bleibt nach dem Neuladen a
   await expect(cave).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('larmic-mitwachsen')).toHaveAttribute('data-cave', '0');
   expect(await page.evaluate(() => localStorage.getItem('larmic.games.cave'))).toBe('0');
+  expect(errors).toEqual([]);
+});
+
+// Elternschalter „Feine Wände drinnen“ (#234 P6, Rückfall „einfache Wände“ aus P1): Im Menü des Kinds (kein Innenraum
+// an) ist er nicht zu sehen, das Menü bleibt, wie es war. Mit Innenraum (`?entwickler=sand&innen=1`) ist er an, ein Klick
+// legt ihn um (Etikett, `aria-pressed`, `data-walls="einfach"` an der Spielfläche für die Ansicht drinnen), ein zweiter
+// wieder zurück; mit dem Entwickler-Schalter landet nichts im Speicher (den Schlüssel prüft mitwachsen-menu-walls.test.ts). Welche Wände die Ansicht drinnen dann zeigt, prüft der Test der
+// Ansicht drinnen (oben, „Ansicht drinnen über der Schulter“)
+test('Menü für Eltern: ohne Innenraum kein Schalter „Feine Wände drinnen“ (das Menü des Kinds bleibt)', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await openGame(page, { clock: true });
+  const menu = await openMenu(page);
+  await expect(menu.locator('[data-act="walls"]')).toBeHidden();
+  await expect(menu.getByRole('button', { name: /^Feine Wände/ })).toHaveCount(0);
+  await expect(menu.getByRole('button', { name: /^Höhle dunkel/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('Menü für Eltern: Schalter „Feine Wände drinnen“ mit Innenraum an, umgelegt einfache Wände', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openGame(page, { clock: true, dev: 'sand&innen=1' });
+  const menu = await openMenu(page);
+  const walls = menu.getByRole('button', { name: /^Feine Wände drinnen/ });
+  const host = page.locator('larmic-mitwachsen');
+  await expect(walls).toBeVisible();
+  await expect(walls).toHaveText('Feine Wände drinnen: an');
+  await expect(walls).toHaveAttribute('aria-pressed', 'true');
+  await expect(host).toHaveAttribute('data-walls', 'fein');
+  await walls.click();
+  await expect(walls).toHaveText('Feine Wände drinnen: aus');
+  await expect(walls).toHaveAttribute('aria-pressed', 'false');
+  await expect(host).toHaveAttribute('data-walls', 'einfach');
+  await walls.click();
+  await expect(walls).toHaveText('Feine Wände drinnen: an');
+  await expect(walls).toHaveAttribute('aria-pressed', 'true');
+  await expect(host).toHaveAttribute('data-walls', 'fein');
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => localStorage.getItem('larmic.games.walls'))).toBeNull();
   expect(errors).toEqual([]);
 });
 
