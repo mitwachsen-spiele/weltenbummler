@@ -3168,7 +3168,9 @@ test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', {
     gl3d: { within: Within | null; camera: Cam } | null;
     particles: unknown[];
   };
-  const game = await openGame(page, { dev: 'sand&innen=1' });
+  // mit Test-Uhr wie alle Tests bis auf den Live-Test: Bilder und Takte spielt der Test selbst ab (in der Pipeline zeichnet
+  // Software-WebGL drinnen langsam, mit laufender Bildschleife wartete jeder Blick in die Seite auf ein ganzes Bild)
+  const game = await openGame(page, { clock: true, dev: 'sand&innen=1' });
   await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
   const webgl = await game.evaluate((node) => !!(node as unknown as Game).r3d);
   const start = await game.evaluate((node) => {
@@ -3179,20 +3181,40 @@ test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', {
     el.apply({ type: 'tick' });
     return { x, y, dir: way.inward };
   });
+  await packed(page);
   const player = () => game.evaluate((node) => ({ ...(node as unknown as Game).state.player }));
   const CLOCK = ['n', 'e', 's', 'w'];
   const turned = (d: string, by: number) => CLOCK[(CLOCK.indexOf(d) + by + 4) % 4]!;
   if (!webgl) {
     await page.keyboard.press('ArrowRight'); // von oben wie draußen: nach Osten
-    await expect.poll(async () => (await player()).dir).toBe('e');
+    await expect
+      .poll(async () => {
+        await play(page, 100);
+        return (await player()).dir;
+      })
+      .toBe('e');
     expect(errors).toEqual([]);
     return;
   }
   // die Ansicht drinnen zeichnet, sobald der 3D-Teil der Pyramide da ist
   const drawing = () => game.evaluate((node) => !!(node as unknown as Game).gl3d?.within);
-  await expect.poll(drawing, { timeout: 30_000 }).toBe(true);
-  const still = () =>
-    expect.poll(() => game.evaluate((node) => !(node as unknown as Game).gl3d!.within!.turn.turning)).toBe(true);
+  await expect
+    .poll(async () => {
+      await packed(page);
+      await render(page);
+      return drawing();
+    })
+    .toBe(true);
+  // Bilder, bis das Bild nicht mehr dreht (eine Vierteldrehung 0,55 s, umdrehen 1,05 s), dann ein Schritt-Takt Ruhe
+  const still = async () => {
+    await expect
+      .poll(async () => {
+        await render(page, 4);
+        return game.evaluate((node) => !(node as unknown as Game).gl3d!.within!.turn.turning);
+      })
+      .toBe(true);
+    await render(page, 6);
+  };
   // ein großer, ruhiger Funke am linken Rand der Ebene darüber: drinnen nicht zu sehen (geprüft nach der ersten Drehung,
   // die Bild für Bild drinnen gezeichnet wird)
   await game.evaluate((node) => {
@@ -3214,9 +3236,11 @@ test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', {
     game.evaluate((node) => (node as unknown as Game).gl3d!.within!.built!.walls.map((ms) => ms[0]!.visible));
   expect(await walls()).toEqual([true, false]);
   await game.evaluate((node) => node.setAttribute('data-walls', 'einfach'));
-  await expect.poll(walls).toEqual([false, true]);
+  await render(page);
+  expect(await walls()).toEqual([false, true]);
   await game.evaluate((node) => node.setAttribute('data-walls', 'fein'));
-  await expect.poll(walls).toEqual([true, false]);
+  await render(page);
+  expect(await walls()).toEqual([true, false]);
   await page.keyboard.press('ArrowRight');
   expect(await player()).toEqual({ x: start.x, y: start.y, dir: turned(start.dir, 1) });
   await still();
@@ -3232,10 +3256,8 @@ test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', {
   const want = f[turned(start.dir, 1)]!;
   expect(look[0]! * want[0] + look[1]! * want[1]).toBeGreaterThan(0.999);
   // gehalten dreht nur einmal
-  const tick = () => game.evaluate((node) => (node as unknown as Game).state.tick);
-  const held = await tick();
   await page.keyboard.down('ArrowLeft');
-  await expect.poll(tick).toBeGreaterThan(held + 12); // gut 1 s gehalten, länger als die Wartezeit bis zum Weiterlaufen
+  await play(page, 1500); // gut 1 s gehalten, länger als die Wartezeit bis zum Weiterlaufen
   await page.keyboard.up('ArrowLeft');
   expect(await player()).toEqual(start);
   await still();
@@ -3247,12 +3269,18 @@ test('Spiel: Ansicht drinnen über der Schulter, Pfeile drehen und gehen vor', {
   await still();
   await page.keyboard.press('ArrowUp');
   const [dx, dy] = f[start.dir]!;
-  await expect.poll(player).toEqual({ x: start.x + dx, y: start.y + dy, dir: start.dir });
+  await expect
+    .poll(async () => {
+      await play(page, 100);
+      return player();
+    })
+    .toEqual({ x: start.x + dx, y: start.y + dy, dir: start.dir });
   // raus: draußen zeichnet wieder die Ansicht von oben mit ihrer Linse
   await page.keyboard.press('Escape');
-  await expect.poll(drawing).toBe(false);
-  await expect.poll(() => game.evaluate((node) => (node as unknown as Game).gl3d!.camera.fov)).toBe(34);
-  await expect.poll(spark).toBe(true); // draußen ist der Funke wieder zu sehen (die Probe misst also richtig)
+  await play(page, 100);
+  expect(await drawing()).toBe(false);
+  expect(await game.evaluate((node) => (node as unknown as Game).gl3d!.camera.fov)).toBe(34);
+  expect(await spark()).toBe(true); // draußen ist der Funke wieder zu sehen (die Probe misst also richtig)
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
   expect(errors).toEqual([]);
