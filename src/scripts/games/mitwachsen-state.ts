@@ -153,11 +153,13 @@ type StepRules = readonly {
  * `meet`: vor dem Schritt der Figur; true, wenn der Zug damit erledigt ist (durch die wache Tür hinein, durch die Tür
  * drinnen hinaus, über eine Treppe in die andere Etage). `raus`: der Raus-Knopf (oder Escape) aus jedem Zustand drinnen;
  * true, wenn die Figur danach draußen vor der Tür steht. Beide schreiben in den Zustand und melden `InsideEvent`,
- * wartende Tiere (`wait`) und wieder eingereihte (`rejoin`)
+ * wartende Tiere (`wait`) und wieder eingereihte (`rejoin`). `tick` (#234 P9): je Takt, solange die Figur wach ist, die
+ * Wesen drinnen (rollen, sich einmal je Besuch melden; neutral in mitwachsen-inside-wesen.ts)
  */
 export type InsideRules = {
   meet: (s: State, world: World, cmd: MoveCmd, events: GameEvent[]) => boolean;
   raus: (s: State, world: World, events: GameEvent[]) => boolean;
+  tick?: (s: State, world: World, events: GameEvent[]) => void;
 };
 type Explored = (x: number, y: number) => boolean;
 const EVERYWHERE: Explored = () => true;
@@ -387,6 +389,7 @@ export function step(
   if (cmd.type === 'tick') {
     tick(s, world, events, ride);
     ride?.tick(s, world, events);
+    insideTick(s, world, events, rules);
   } else if (insideCmd(s, world, cmd, events, rules)) {
     // drinnen (#234 P5): Raus oder eine Vierteldrehung, erledigt
   } else if (s.sleeping) {
@@ -448,6 +451,11 @@ function insideCmd(s: State, world: World, cmd: Cmd, events: GameEvent[], rules:
   else if (cmd.type !== 'move' || !cmd.turn || s.sleeping) return false;
   else s.player.dir = cmd.dir;
   return true;
+}
+
+/** Der Takt der Innenräume (#234 P9, `InsideRules.tick` der Pakete): die Wesen drinnen; im Schlaf still */
+function insideTick(s: State, world: World, events: GameEvent[], rules: StepRules) {
+  if (!s.sleeping) for (const r of rules) r.rules?.inside?.tick?.(s, world, events);
 }
 
 /**

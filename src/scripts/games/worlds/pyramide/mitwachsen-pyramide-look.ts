@@ -67,6 +67,7 @@ export const PYRAMIDE_TOP: InsideDark = {
   most: 32,
   fade: 1000,
   glow: { color: '#ffcf8a', alpha: 0.16 },
+  beacon: 1.3, // P9: Mumien, der Pharao und die Sonnenkugeln der Skarabäen glimmen leise, von weitem zu sehen
 };
 
 /**
@@ -97,7 +98,7 @@ export function bedParts(x: number, y: number, h: number): Part[] {
   ];
 }
 
-/** Dinge auf Feldern der Gegend: das Bett, der Sarkophag als Steinblock mit hellem Deckel (Form mit P9) */
+/** Dinge auf Feldern der Gegend: das Bett, der Sarkophag als Steinblock mit hellem Deckel (Form mit P11) */
 export function pyramideThings(world: World, grid: LookGrid): Part[] {
   const out: Part[] = [];
   for (const [x, y] of grid.floors) {

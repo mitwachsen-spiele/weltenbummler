@@ -447,6 +447,8 @@ export type InsideScene2D = {
   night?: number;
   cam: { x: number; y: number };
   bodies?: ReadonlyMap<string, { x: number; y: number; z: number; hop?: number }>;
+  /** Körper aus den Paketen (#234 P9: die Wesen drinnen); wer glimmt (`beacon`), bekommt eine kleine Lichtinsel */
+  rides?: readonly Pick<RideBody, 'x' | 'y' | 'z' | 'beacon'>[];
 };
 
 /**

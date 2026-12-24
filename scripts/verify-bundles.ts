@@ -238,10 +238,9 @@ export const RULES: Rule[] = [
       // 3D-Ansicht und dem Paket
       { chunks: /\/welt-pyramide-3d\.[\w-]+\.js$/, after: /\/(three|mitwachsen-3d|welt-pyramide)\.[\w-]+\.js$/ },
     ],
-    // Gemessen 41,8 KB (24.12.2026, #234 P8: Ansicht von oben ohne 3D mit dem Aussehen der Pyramide, dem gemeinsamen
-    // Dunkel aus der Höhle und den Wegweisern vor jeder Kammer): gemessen + 10 % (Plan: mit allen Etagen, Wesen und
-    // Ansicht zusammen 60 bis 100 KB)
-    budget: 46.0 * 1024,
+    // Gemessen 54,6 KB (24.12.2026, #234 P9: dazu die Wesen drinnen mit Regeln, Bild und Tönen, neutral und von der
+    // Pyramide): gemessen + 10 % (Plan: mit allen Etagen, Wesen und Ansicht zusammen 60 bis 100 KB)
+    budget: 60.1 * 1024,
     forbidden: /WebGLRenderer|three\.module/,
   },
   {

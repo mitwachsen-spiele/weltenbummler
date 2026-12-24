@@ -14,6 +14,8 @@
 // Platten mit Muster und leisen Tönen je Feld, das Band als Fries mit Bildzeichen, Sand in den Ecken und eine Note je Ort
 // (`InsideLook3D.notes`). Seit P8 auch von oben (`kind` 'oben': bei reduzierter Bewegung und „Kamera bewegen: aus“), mit
 // derselben Szene, nur die Kamera steht hoch über der Figur und dreht nicht mit (die Pfeile gelten dann wie draußen).
+// Seit P9 die Wesen drinnen: Körper aus dem Paket (`Scene.rides`, wie draußen und in 2D, `RideBody`), je Form einmal
+// gebaut; was leise glimmt (`beacon`), trägt einen kleinen warmen Schein, so ist es auch im Dämmer zu sehen.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Pyramiden-Ansicht (#234 P6)“ und „Feine Muster drinnen (#234 P7)“)
 
 import {
@@ -37,7 +39,7 @@ import {
 } from 'three';
 import type { Dir, Part } from '../../lib/games/front';
 import type { Look, RegionId } from '../../data/games/mitwachsen';
-import { modelGeometry } from './mitwachsen-3d';
+import { YAW, modelGeometry } from './mitwachsen-3d';
 import { composeShader, skinTexture } from './mitwachsen-fine-3d';
 import { figureModel, quarterYaw, softDisc, swingLegs } from './mitwachsen-inside-body-3d';
 import {
@@ -75,6 +77,7 @@ import { DARK_STORE, WALLS_STORE, switchOf } from './mitwachsen-switch';
 
 import type { InsideWay } from './mitwachsen-pack-types';
 import type { Scene as Frame } from './mitwachsen-render';
+import type { RideBody } from './mitwachsen-ride-view';
 import type { MoveCmd } from './mitwachsen-rider';
 import type { State } from './mitwachsen-state';
 import type { World } from './mitwachsen-world';
@@ -100,6 +103,8 @@ const NEAR_LIGHT = { ahead: 0.9, up: 1.5, reach: 6.5 } as const;
 const LIT = { count: 2, reach: 5 } as const;
 /** Länger als so viele ms kein Bild, oder die Figur sprang weiter als ein Feld: Kamera und Blick sofort an Ort und Stelle */
 const GAP_MS = 400;
+/** Schein eines glimmenden Wesens (P9, `RideBody.beacon`): so groß, so hoch über seinem Boden */
+const BEACON = { size: 0.9, up: 0.35 } as const;
 
 /** Kamera von oben über der Figur (`INSIDE_TOP`), Blick nach Norden auf sie */
 export const topView = (pose: InsidePose): InsideView => {
@@ -197,6 +202,10 @@ export class InsideScene {
   private built: Built | null = null;
   private lightAt: [number, number, number] | null = null;
   private stored: Record<string, boolean> = {}; // Elternschalter aus dem Speicher, bis das Menü sie setzt
+  /** Wesen drinnen (P9): Form je Schlüssel einmal gebaut, Mesh und Schein je Körper */
+  private shapes = new Map<string, BufferGeometry>();
+  private beings = new Map<string, { mesh: Mesh; glow: Sprite | null }>();
+  private beaconMat: SpriteMaterial | null = null;
   /** Messung (nur gezählt, ändert nichts; die Messung der Bildrate liest sie): Bilder drinnen und Zeit je Bild ohne GPU */
   readonly stats = { frames: 0, ms: 0 };
 
@@ -364,11 +373,53 @@ export class InsideScene {
     fig.group.rotation.y = quarterYaw(quarter);
     const moving = Math.hypot(body.x - state.player.x, body.y - state.player.y) > 0.01;
     swingLegs(fig.legs, moving && !sc.reduced, sc.now);
+    this.syncBeings(world, sc.rides);
     this.light(b, pose, dt, fresh);
     renderer.render(this.scene, camera);
     this.stats.frames++;
     this.stats.ms += performance.now() - t0;
     return true;
+  }
+
+  /**
+   * Die Wesen drinnen an ihren Platz (P9): Körper aus dem Paket in dieser Gegend, gedreht wie draußen (`YAW`), wer
+   * glimmt, mit Schein; was nicht mehr da ist, fällt weg
+   */
+  private syncBeings(world: World, rides: readonly RideBody[]) {
+    const seen = new Set<string>();
+    for (const r of rides) {
+      if (r.seat || r.pillion || world.realm(Math.round(r.x), Math.round(r.y)) !== this.realm) continue;
+      let geo = this.shapes.get(r.key);
+      if (!geo) this.shapes.set(r.key, (geo = modelGeometry(r.parts).geo));
+      let b = this.beings.get(r.id);
+      if (!b) {
+        b = { mesh: new Mesh(geo, this.bodyMat), glow: null };
+        this.scene.add(b.mesh);
+        this.beings.set(r.id, b);
+      }
+      b.mesh.geometry = geo;
+      b.mesh.position.set(r.x + 0.5, r.z, r.y + 0.5);
+      b.mesh.rotation.set(0, r.yaw === undefined ? YAW[r.dir] : -r.yaw, 0);
+      if (r.beacon && !b.glow) {
+        this.beaconMat ??= new SpriteMaterial({
+          map: softDisc(),
+          transparent: true,
+          depthWrite: false,
+          blending: AdditiveBlending,
+        });
+        b.glow = new Sprite(this.beaconMat);
+        b.glow.scale.setScalar(BEACON.size);
+        this.scene.add(b.glow);
+      }
+      b.glow?.position.set(r.x + 0.5, r.z + BEACON.up, r.y + 0.5);
+      seen.add(r.id);
+    }
+    for (const [id, b] of this.beings)
+      if (!seen.has(id)) {
+        this.scene.remove(b.mesh);
+        if (b.glow) this.scene.remove(b.glow);
+        this.beings.delete(id);
+      }
   }
 
   /** Licht um die Figur (etwas vor ihr, sanft hinterher) und die nächsten Laternen echt */
