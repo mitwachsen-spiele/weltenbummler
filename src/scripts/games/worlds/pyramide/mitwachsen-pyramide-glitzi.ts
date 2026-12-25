@@ -11,8 +11,8 @@
 import type { Point } from '../../../../data/games/mitwachsen';
 import { innenSight, type Sight } from '../../mitwachsen-sight';
 import type { World } from '../../mitwachsen-world';
-import { PYRAMIDE_PLANS } from './mitwachsen-pyramide';
-import { planToMap } from './mitwachsen-pyramide-wegweiser';
+import { zoneOf } from '../../mitwachsen-inside-zonen';
+import { PYRAMIDE_PLACE } from './mitwachsen-pyramide';
 import { sonneOf, storyOf } from './mitwachsen-pyramide-sonne';
 import { wesenOf, type WesenArt } from './mitwachsen-pyramide-wesen';
 
@@ -27,27 +27,8 @@ export const GLITZI_ZIELE: Readonly<Record<WesenArt, string>> = {
   pharao: '#5f6fc8',
 };
 
-const FLOORS = new WeakMap<World, Map<string, string>>();
-/** Etage je Feld der gebauten Pyramide (je Welt einmal), aus den Plänen; außerhalb keine */
-export function floorOf(world: World, [x, y]: Point): string | undefined {
-  let map = FLOORS.get(world);
-  if (!map) {
-    map = new Map();
-    const way = world.insides?.get('pyramide');
-    const at = way && planToMap(way);
-    if (at)
-      for (const plan of PYRAMIDE_PLANS)
-        plan.rows.forEach((row, r) =>
-          [...row].forEach((ch, c) => {
-            if (ch === '#') return;
-            const [px, py] = at(plan.id, c, r);
-            map!.set(`${px},${py}`, plan.id);
-          }),
-        );
-    FLOORS.set(world, map);
-  }
-  return map.get(`${x},${y}`);
-}
+/** Etage je Feld der gebauten Pyramide (seit #255 K1 die neutrale Zone `zoneOf`, für jeden Geheimort gleich); außerhalb keine */
+export const floorOf = (world: World, p: Point): string | undefined => zoneOf(world, 'pyramide', PYRAMIDE_PLACE, p);
 
 /** Felder der Wesen einer Art (ganze Bahn eines Skarabäus), auf `floor` oder überall */
 function cellsOfKind(world: World, kind: WesenArt, floor?: string): Point[] {

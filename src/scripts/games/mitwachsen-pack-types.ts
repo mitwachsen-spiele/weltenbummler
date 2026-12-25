@@ -139,9 +139,14 @@ export type InsideWay = {
 
 /**
  * Was eine Gegend in einer Gegend baut (`WorldPack.inside`): Bett, Felder, Wohnplätze und Wohnorte, ohne Klangstein und
- * Portal; seit P5 der Weg durch ihre Tür (`way`, ohne `region`: die setzt der Kern)
+ * Portal; seit P5 der Weg durch ihre Tür (`way`, ohne `region`: die setzt der Kern). Seit #255 K1 ist das Bett drinnen
+ * wahlweise (`bed` fehlt: Riff und Garten oben haben ihr Bett draußen): Dann schläft und wacht man im Bett der Welt mit
+ * der Tür (`Region.within`), auch nach dem Mond-Knopf
  */
-export type InsideBuilt = Pick<Kessel, 'bed' | 'realm' | 'spots' | 'spawns'> & { way?: Omit<InsideWay, 'region'> };
+export type InsideBuilt = Pick<Kessel, 'realm' | 'spots' | 'spawns'> & {
+  bed?: Kessel['bed'];
+  way?: Omit<InsideWay, 'region'>;
+};
 
 /** Was die Spielseite von den Innenräumen der Welt sieht (`World` erfüllt es; hier ohne sie, weil die Welt diese Datei kennt) */
 export type InsideWorld = {

@@ -132,17 +132,17 @@ module.exports = {
       name: 'inside-is-for-packs',
       severity: 'error',
       comment:
-        'Innenräume (mitwachsen-inside.ts, -rules.ts und -turn.ts, #234 P3: eine Gegend in einer Gegend, Etagen als Text-Pläne in der freien Stelle einer Welt; seit P5 die Regeln drinnen: Tür-Ereignis, Vierteldrehungen, Treppen, Raus; seit P6 die Kamera über der Schulter -camera.ts, das Aussehen -look.ts und das Drehen im Bild mit den Pfeilen drinnen -steer.ts; seit P8 die Ansicht von oben -2d.ts; seit P9 die Wesen drinnen -wesen.ts: antworten, rollen nie auf die Figur zu, melden sich einmal je Besuch; seit P10 der Begleiter als Licht und Wegweiser und der Morgen -begleiter.ts) sind neutral und brauchen nur Welt-Pakete: die Pyramide von innen (worlds/pyramide/) und später den Unterwasser-Teil der Wasserwelt (#235). Nur Pakete, der Test-Gang (gang/, nur per import() mit Entwickler-Schalter; er teilt Drehzeiten, Kamera und Aussehen), die Szene drinnen (mitwachsen-inside-3d.ts, Regel inside-view-lives-in-packs, samt ihrem Ausblenden der Wände mitwachsen-inside-cut-3d.ts) und Tests importieren es, so landet es nie im Kern der Spielseite; ein Paket importiert dafür kein anderes (world-packs-stay-apart). Der Kern ruft die Regeln nur über `WorldRules.inside`, die Ansicht nur über `View3D.inside`.',
+        'Innenräume (mitwachsen-inside.ts, -rules.ts und -turn.ts, #234 P3: eine Gegend in einer Gegend, Etagen als Text-Pläne in der freien Stelle einer Welt; seit P5 die Regeln drinnen: Tür-Ereignis, Vierteldrehungen, Treppen, Raus; seit P6 die Kamera über der Schulter -camera.ts, das Aussehen -look.ts und das Drehen im Bild mit den Pfeilen drinnen -steer.ts; seit P8 die Ansicht von oben -2d.ts; seit P9 die Wesen drinnen -wesen.ts: antworten, rollen nie auf die Figur zu, melden sich einmal je Besuch; seit P10 der Begleiter als Licht und Wegweiser und der Morgen -begleiter.ts; seit #255 K1 die Zonen -zonen.ts, die Geheimwand -geheim.ts und der Wach-Stern an jeder wachen Tür -stern.ts) sind neutral und brauchen nur Welt-Pakete: die Pyramide von innen (worlds/pyramide/), die Geheimorte (#255) und die Welten mit ihren Türen. Nur Pakete, der Test-Gang (gang/, nur per import() mit Entwickler-Schalter; er teilt Drehzeiten, Kamera und Aussehen), die Szene drinnen (mitwachsen-inside-3d.ts, Regel inside-view-lives-in-packs, samt ihrem Ausblenden der Wände mitwachsen-inside-cut-3d.ts) und Tests importieren es, so landet es nie im Kern der Spielseite; ein Paket importiert dafür kein anderes (world-packs-stay-apart). Der Kern ruft die Regeln nur über `WorldRules.inside`, die Ansicht nur über `View3D.inside`.',
       from: {
         pathNot: [
           '^src/scripts/games/worlds/',
           '^src/scripts/games/gang/',
-          '^src/scripts/games/mitwachsen-inside(-rules|-look|-steer|-3d|-cut-3d|-2d|-begleiter|-begleiter-3d)?\\.ts$',
+          '^src/scripts/games/mitwachsen-inside(-rules|-look|-steer|-3d|-cut-3d|-2d|-begleiter|-begleiter-3d|-zonen|-geheim)?\\.ts$',
           '\\.test\\.ts$',
         ],
       },
       to: {
-        path: '^src/scripts/games/mitwachsen-inside(-rules|-turn|-steer|-camera|-look|-2d|-wesen|-begleiter)?\\.ts$',
+        path: '^src/scripts/games/mitwachsen-inside(-rules|-turn|-steer|-camera|-look|-2d|-wesen|-begleiter|-zonen|-geheim|-stern)?\\.ts$',
       },
     },
     {
