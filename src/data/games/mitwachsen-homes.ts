@@ -145,6 +145,18 @@ export const HOMES: Record<RegionId, HomePlan> = {
     shelter: { x0: -1, y0: -1, x1: 1, y1: -1 },
     shelterStem: [0, -2],
   },
+  // Pfahlhaus der Wasserwelt (#235, Platzhalter aus W0; das Zuhause baut W4): Bett im Pfahlhaus, zwei Tröge aus Treibholz
+  // links und rechts (Seegras und Wasser), dahinter das Dach aus Schilf als Unterstand (Konzept, „Zuhause: das Pfahlhaus“)
+  wasser: {
+    wake: WAKE,
+    clear: 2,
+    portalRing: 9, // im Kreis steht später der Halt des Muschelboots (W10b)
+    meadow: 6,
+    food: [-4, 3], // Trog für Seegras
+    water: [4, 3], // Trog für Wasser
+    shelter: { x0: -3, y0: -3, x1: 3, y1: -1 }, // im Pfahlhaus gleich hinter dem Bett
+    shelterStem: [0, -4], // Rückwand des Pfahlhauses
+  },
   hoehle: {
     wake: WAKE,
     clear: 2,

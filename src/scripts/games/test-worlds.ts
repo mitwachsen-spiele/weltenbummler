@@ -19,11 +19,12 @@ import { pack as sand } from './worlds/sand';
 import { pack as pyramide } from './worlds/pyramide';
 import { pack as garten } from './worlds/garten';
 import { DIRS } from '../../lib/games/front';
-import type { GateId } from '../../data/games/mitwachsen';
+import type { GateId, Point, Room } from '../../data/games/mitwachsen';
 import { FAR_CLEAR, ferneGap } from '../../data/games/mitwachsen-geheimorte';
 import { canStep, createWorld, gatePlaces, kesselPlace, stegPlace, type World } from './mitwachsen-world';
 import { addModels } from './mitwachsen-packs';
-import type { WorldPack } from './mitwachsen-pack-types';
+import type { Beyond, Gang, PackId, WorldPack } from './mitwachsen-pack-types';
+import { straightCentre } from './mitwachsen-behind';
 
 addModels(eis.models, {}, {}, eis.outlines); // wie im Spiel, wenn das Paket ankommt: Modelle der Eis-Tiere samt Grundform
 addModels(hoehle.models, hoehle.roosts, {}, hoehle.outlines); // und der Höhlen-Tiere samt der Fledermaus kopfüber und Grundform
@@ -179,6 +180,49 @@ export function farTooNear(seeds: readonly number[], packs: readonly WorldPack[]
     const near = cells.reduce((m, [x, y]) => Math.min(m, ferneGap(x, y)), Infinity);
     if (near < FAR_CLEAR) out.push(`Seed ${seed}: ein Feld nur ${near} von der Stelle weit weg`);
   }
+  return out;
+}
+
+/**
+ * Lage des Raums `room` der Welt hinter dem Tor `gate` im Raster ihres Gangs (`kesselPlace` mit einem Paket, das nur
+ * fragt): der Gang samt Lage neben ihm (`Gang.aside`, bei einer Welt, die ausweicht, immer gesetzt) und die Mitte des
+ * Raums (u = `side`, t = `centre`). Eine Lage [quer, nach Norden] des Raums liegt bei `at([quer, nach Norden])`. Für die
+ * Abdruck-Tests der Welten mit freier Stelle (die Wüste, #217; die Wasserwelt, #235)
+ */
+export function roomFrame(seed: number, gate: GateId & PackId, room: Room) {
+  let got: { gang: Gang; beyond: Beyond } | undefined;
+  const probe: WorldPack = {
+    id: gate,
+    gate,
+    place: (_s, gang, beyond) => ((got = { gang, beyond }), { bed: gang.at(0, gang.end), cells: [] }),
+  };
+  kesselPlace(seed, probe);
+  const { gang, beyond } = got!;
+  const centre = gang.aside?.centre ?? straightCentre(gang, beyond, room);
+  const side = gang.aside?.side ?? 0;
+  const at = ([q, n]: readonly [number, number]): Point => gang.at(side + q, centre + n);
+  return { gang, centre, side, at };
+}
+
+/**
+ * Felder im Land der Welt hinter `gate` (`GatePlace.land`, jedes zweite), gesucht im ganzen Raum `room` samt Steg: im
+ * Raster ihres Gangs vom Ende des Gangs bis zum Nordrand des Raums samt Abstand, quer über den Gang und den Raum samt
+ * Abstand. So liegt eine freie Stelle im Raum sicher im Suchfeld, auch wenn die Welt neben dem Gang weit draußen liegt
+ */
+export function roomFields(w: World, gate: GateId & PackId, room: Room): Point[] {
+  const land = w.gates.get(gate)!.land!;
+  const { gang, centre, side } = roomFrame(w.seed, gate, room);
+  const { rx, ry, gap } = room;
+  const [u0, u1] = [
+    Math.min(-gang.half - gang.wall, side - rx) - gap,
+    Math.max(gang.half + gang.wall, side + rx) + gap,
+  ];
+  const out: Point[] = [];
+  for (let t = gang.end + 1; t <= centre + ry + gap; t += 2)
+    for (let u = u0; u <= u1; u += 2) {
+      const [x, y] = gang.at(u, t);
+      if (land(x, y)) out.push([x, y]);
+    }
   return out;
 }
 

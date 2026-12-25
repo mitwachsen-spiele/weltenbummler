@@ -14,14 +14,17 @@ import { LAVA_SWIMMERS } from './mitwachsen-lava';
 import { WOLKEN_BEINGS, WOLKEN_SPECIES, type WolkenBeingId, type WolkenSpeciesId } from './mitwachsen-wolken';
 import { WALD_BEINGS, WALD_SPECIES, type WaldBeingId, type WaldSpeciesId } from './mitwachsen-wald';
 import { SAND_BEINGS, SAND_REGION, type SandBeingId } from './mitwachsen-sand';
+import { WASSER_REGION } from './mitwachsen-wasser';
 
 /**
  * Die Gegenden, in fester Reihenfolge: zuerst die Lichtung, dann die Welten hinter ihren Toren (Eis-Welt, Wolkenwelt,
- * Lava-Welt, Wald-Welt, Wüstenwelt, Höhlenwelt; die Welt, deren Gang biegen darf, zuletzt). Eine neue Gegend kommt hier dazu;
+ * Lava-Welt, Wald-Welt, Wüstenwelt, Wasserwelt, Höhlenwelt; die Welt, deren Gang biegen darf, zuletzt). Eine neue Gegend kommt hier dazu;
  * TypeScript verlangt dann ihren Eintrag überall, wo es je Gegend etwas gibt (Zuhause in mitwachsen-homes.ts, Wohnorte,
  * Verteilen). Die Pyramide von innen (#234 P3) ist eine Gegend in einer Gegend (`Region.within`): ohne Tor und ohne
  * eigenen Platz, sie belegt nur die freie Stelle im Raum der Wüste; hinter ihr, damit die Gegend mit `bend` die letzte
  * mit eigenem Platz bleibt. Ebenso der Garten oben (#255 X1b), der Geheimort der Grotte an der Stelle weit weg (`far`).
+ * Die Wasserwelt (#235 W0) steht hinter dem Garten und vor der Grotte: zwischen Wüste und Höhle, wie das Konzept es
+ * will, und Pyramide und Garten bleiben ohne eigenen Platz davor.
  */
 export const REGION_IDS = [
   'lichtung',
@@ -32,6 +35,7 @@ export const REGION_IDS = [
   'sand',
   'pyramide',
   'garten',
+  'wasser',
   'hoehle',
 ] as const;
 export type RegionId = (typeof REGION_IDS)[number];
@@ -88,8 +92,8 @@ export type Region = {
   /** So dunkel wird die Nacht hier höchstens (0 … 1; 0,8 heißt Tageslicht 0,4, die Dämmerung der Lichtung) */
   night?: number;
   /**
-   * Hinter einem Schalter (`'wolken'`: `WOLKEN_LIVE`, `'lava'`: `LAVA_LIVE`, `'wald'`: `WALD_LIVE`, `'sand'`: `SAND_LIVE`
-   * in mitwachsen-live.ts): Solange er aus ist, hat die Gegend keinen Platz (`roomOf`), hinter ihrem Tor steht wie bisher nichts
+   * Hinter einem Schalter (`'wolken'`: `WOLKEN_LIVE`, `'lava'`: `LAVA_LIVE`, `'wald'`: `WALD_LIVE`, `'sand'`: `SAND_LIVE`,
+   * `'wasser'`: `WASSER_LIVE` in mitwachsen-live.ts): Solange er aus ist, hat die Gegend keinen Platz (`roomOf`), hinter ihrem Tor steht wie bisher nichts
    */
   live?: LiveId;
   /**
@@ -109,12 +113,13 @@ export type Region = {
    * (`takenAfter` in mitwachsen-world.ts): Sie liegen, wie sie ohne sie lägen, und sie meidet deren Land und rückt
    * selbst neben ihren Gang. Die Wald-Welt (#147 Aufgabe 1): Sonst rückten Wolken- und Lava-Welt in 17 von 900 Seeds weit
    * weg, bis 187 Schritte vom Gang zum Bett (Messung in Aufgabe 0). Die Wüstenwelt (#217 Aufgabe 0) ebenso; sie weicht
-   * auch der Wald-Welt aus, die vor ihr steht (`roomOf` in mitwachsen-world.ts)
+   * auch der Wald-Welt aus, die vor ihr steht (`roomOf` in mitwachsen-world.ts). Die Wasserwelt (#235 W0) ebenso; sie
+   * weicht Wald und Wüste aus
    */
   yields?: true;
   /**
    * Bleibt ihr Land samt Steg und Abstand fern der früheren Welten (nur mit `aside`, `asideOf` in mitwachsen-behind.ts)?
-   * Sonst prüft die Lage gerade hinter dem Gang nur den Rand ihrer Hülle. Die Wüstenwelt (#217 Aufgabe 2, Seeds 140, 320, 628)
+   * Sonst prüft die Lage gerade hinter dem Gang nur den Rand ihrer Hülle. Die Wüstenwelt (#217 Aufgabe 2, Seeds 140, 320, 628), die Wasserwelt (#235 W0)
    */
   wayClear?: true;
   /**
@@ -141,7 +146,7 @@ export type Room = { rx: number; ry: number; gap: number; bend?: true };
 /**
  * Platz der Welt einer Gegend, wie das Spiel ihn gerade sieht: `Region.room`, aber nichts, solange ihr Schalter aus ist
  * (`Region.live`: die Wolkenwelt hinter `WOLKEN_LIVE`, die Lava-Welt hinter `LAVA_LIVE`, die Wald-Welt hinter
- * `WALD_LIVE`, die Wüstenwelt hinter `SAND_LIVE`): Dann fehlt sie in der Hüllenrechnung, und hinter ihrem Tor steht, was ohne Welt dort steht
+ * `WALD_LIVE`, die Wüstenwelt hinter `SAND_LIVE`, die Wasserwelt hinter `WASSER_LIVE`): Dann fehlt sie in der Hüllenrechnung, und hinter ihrem Tor steht, was ohne Welt dort steht
  */
 export const roomOf = (r: Region | undefined): Room | undefined => (r?.live && !liveOn(r.live) ? undefined : r?.room);
 
@@ -293,6 +298,7 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     inside: 'garten',
     far: 'garten',
   },
+  WASSER_REGION, // Wasserwelt hinter dem Muscheltor (#235, mitwachsen-wasser.ts), hinter `WASSER_LIVE` (aus bis W12)
   {
     id: 'hoehle',
     name: 'Höhlenwelt',
@@ -328,6 +334,8 @@ export const GATES: readonly Gate[] = [
       return liveOn('sand') ? { key: 'erdmaennchen' as const, after: 'wald' as const } : ('never' as const);
     },
   },
+  // Die Wasserwelt (Plan docs/games/wasserwelt.md, #235): bleibt zu, auch mit `?entwickler=wasser`, bis W11 die Otter
+  // als Schlüssel bringt (dann ein Getter hinter `liveOn('wasser')` wie beim Sandtor, nach der Wüste)
   { id: 'wasser', theme: 'wasser', kind: 'grosstor', region: 'lichtung', leadsTo: 'Wasserwelt', opens: 'never' },
   {
     id: 'lava',

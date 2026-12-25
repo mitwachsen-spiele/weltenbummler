@@ -100,7 +100,7 @@ describe('Stufen und Orte', () => {
     expect(STAGE_PLACES.map((p) => [p.id, p.minAge, p.world, p.gate])).toEqual([
       ['pyramide', 4, 'sand', 'sand'],
       ['garten', 4, undefined, 'hoehle'], // die Grotte hat keinen Welt-Schalter (#255 K1)
-      ['riff', 4, undefined, 'wasser'], // den Schalter der Wasserwelt bringt #235
+      ['riff', 4, 'wasser', 'wasser'], // der Schalter der Wasserwelt (seit #235 W0)
       ['eisgrotte', 4, undefined, 'eis'], // das Eis hat keinen Welt-Schalter
       ['glutkueche', 4, 'lava', 'lava'],
       ['wolkenschloss', 4, 'wolken', 'wolken'],
@@ -141,18 +141,18 @@ describe('Stufen und Orte', () => {
     tryInside('glutkueche', false);
   });
 
-  it('ohne `world` nur Welten, die immer da sind (Grotte, Eis); das Riff bis #235 die einzige Ausnahme, solange aus', () => {
+  it('ohne `world` nur Welten, die immer da sind (Grotte, Eis); das Riff mit dem Schalter der Wasserwelt (seit #235 W0)', () => {
     // Ohne `world` heißt: Die Welt ist immer da. Das gilt nur für Welten ohne eigenen Schalter (nicht in `LIVE_IDS`)
     const ALWAYS: readonly GateId[] = ['hoehle', 'eis'];
-    for (const p of STAGE_PLACES.filter((q) => !q.world && q.id !== 'riff')) {
+    for (const p of STAGE_PLACES.filter((q) => !q.world)) {
       expect((LIVE_IDS as readonly string[]).includes(p.gate), p.id).toBe(false);
       expect(ALWAYS, p.id).toContain(p.gate);
     }
-    // Das Riff fehlt nur, weil der Schalter der Wasserwelt (#235) hier noch nicht da ist: Mit ihm bekommt es
-    // `world: 'wasser'`. Bis dahin darf `RIFF_LIVE` nicht an, sonst wachte der Tauchsteg schon bei offenem Wassertor
+    // Bis #235 W0 fehlte dem Riff `world`, weil es den Schalter der Wasserwelt noch nicht gab; `RIFF_LIVE` blieb aus,
+    // sonst wachte der Tauchsteg schon bei offenem Wassertor. Seitdem hängt es an `WASSER_LIVE` wie die Pyramide an der Wüste
     const riff = STAGE_PLACES.find((p) => p.id === 'riff')!;
-    if ((LIVE_IDS as readonly string[]).includes('wasser')) expect(riff.world).toBe('wasser');
-    if (!riff.world) expect(RIFF_LIVE).toBe(false);
+    expect(riff.world).toBe('wasser');
+    expect(RIFF_LIVE).toBe(false);
   });
 
   it('die Pyramide ist aus: eigener Schalter `PYRAMIDE_LIVE` (aus) und die Wüste (`SAND_LIVE`, seit #217 Aufgabe 14 an)', () => {

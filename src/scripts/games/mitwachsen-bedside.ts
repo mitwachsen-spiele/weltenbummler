@@ -61,10 +61,11 @@ export const cushionAt = (world: World, realm: RegionId): Point | null => bedsid
  * Lava-Welt hat ihre eigene Liste (der Glutballon wartet auch am Wolkenbett, worlds/lava/mitwachsen-puenktchen.ts). Eine
  * Gegend in einer Gegend (`Region.within`, die Pyramide von innen, #234 P3) fehlt: Fahrzeuge kommen nicht hinein
  */
-export const BED_ORDER: readonly RegionId[] = ['lichtung', 'eis', 'hoehle', 'lava', 'wolken', 'wald', 'sand'];
+export const BED_ORDER: readonly RegionId[] = ['lichtung', 'eis', 'hoehle', 'lava', 'wolken', 'wald', 'sand', 'wasser'];
 /**
  * Die Betten, an denen das Fahrzeug der Öffnung der Welt `own` wartet: alle vor ihr in `BED_ORDER` (der Traktor der
- * Wald-Welt an fünf, der Sandsegler auch am Waldbett); eine Welt, die nicht in der Liste steht, bekommt alle
+ * Wald-Welt an fünf, der Sandsegler auch am Waldbett, das Muschelboot der Wasserwelt (#235) an allen sieben davor); eine
+ * Welt, die nicht in der Liste steht, bekommt alle
  */
 export function bedsBefore(own: RegionId): readonly RegionId[] {
   const i = BED_ORDER.indexOf(own);

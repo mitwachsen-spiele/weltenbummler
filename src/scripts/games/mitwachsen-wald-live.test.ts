@@ -37,7 +37,7 @@ const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK] as const;
 
 describe('Schalter WALD_LIVE (Freischaltung, Aufgabe 12)', () => {
   it('ist an, wie die Schalter von Wolken- und Lava-Welt; der Blick hinein ändert daran nichts', () => {
-    expect(LIVE_IDS).toEqual(['wolken', 'lava', 'wald', 'sand']); // seit #217 Aufgabe 0 dazu die Wüste (aus)
+    expect(LIVE_IDS).toEqual(['wolken', 'lava', 'wald', 'sand', 'wasser']); // seit #217 Aufgabe 0 die Wüste, seit #235 W0 die Wasserwelt
     expect(WALD_LIVE).toBe(true);
     expect(liveOn('wald')).toBe(true);
     tryLive('wald', false);
@@ -79,6 +79,7 @@ describe('Schalter WALD_LIVE (Freischaltung, Aufgabe 12)', () => {
       'sand',
       'pyramide',
       'garten', // #255 X1b: der Garten oben, eine Gegend in der Grotte an der Stelle weit weg
+      'wasser', // seit #235 W0
       'hoehle',
     ]); // seit #217 Aufgabe 0 mit der Wüste, seit #234 P3 mit der Pyramide von innen
   });
@@ -86,7 +87,7 @@ describe('Schalter WALD_LIVE (Freischaltung, Aufgabe 12)', () => {
 
 describe('Auslöser der späten Welten mit der Wald-Welt (`OPENING`, Entscheidung 4)', () => {
   it('für den alten Specht zählen Wolken- und Lava-Arten mit, nur die Wald-Welt nicht', () => {
-    expect(OPENING.wald).toEqual(['wald', 'sand']); // die Wüste (#217) zählt nie mit
+    expect(OPENING.wald).toEqual(['wald', 'sand', 'wasser']); // die Wüste (#217) zählt nie mit
     expect(allMet({ openGates: OPEN, met: ALL_MET }, OPENING.wald)).toBe(true);
     const first = LAVA_MET[0]!;
     const without = ALL_MET.filter((id) => id !== first);
@@ -96,8 +97,8 @@ describe('Auslöser der späten Welten mit der Wald-Welt (`OPENING`, Entscheidun
   });
 
   it('Glitzi und Pünktchen fragen nie nach Wald-Arten: dieselbe Bedingung wie vor #147', () => {
-    expect(OPENING.wolken).toEqual(['wolken', 'lava', 'wald', 'sand']);
-    expect(OPENING.lava).toEqual(['lava', 'wald', 'sand']);
+    expect(OPENING.wolken).toEqual(['wolken', 'lava', 'wald', 'sand', 'wasser']);
+    expect(OPENING.lava).toEqual(['lava', 'wald', 'sand', 'wasser']);
     const noLava = ALL_MET.filter((id) => !LAVA_MET.includes(id));
     expect(allMet({ openGates: ['eis', 'hoehle', 'wolken'], met: noLava }, OPENING.lava)).toBe(true);
     expect(allMet({ openGates: OPEN, met: noLava }, OPENING.wald)).toBe(false);

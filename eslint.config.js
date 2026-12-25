@@ -48,7 +48,7 @@ export default defineConfig(
   // fällt, verliert seine Zeile.
   {
     files: ['src/data/games/mitwachsen.ts'],
-    // gemessen 701 (#255 X1b: Gegend `garten`, die Liste `REGION_IDS` passt nicht mehr in eine Zeile)
+    // gemessen 704 (#235 W0 nach #255 X1b: Gegenden `garten` und `wasser`; über 3 % Luft, darum nicht angehoben)
     rules: { 'max-lines': ['error', { max: 736, skipBlankLines: true, skipComments: true }] },
   },
   {

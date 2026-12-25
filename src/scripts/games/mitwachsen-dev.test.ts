@@ -38,7 +38,7 @@ describe('Entwickler-Schalter', () => {
     const none = { packs: [], home: null };
     expect(glimpse('', PACK_IDS)).toEqual(none); // ohne Schalter
     expect(glimpse('?entwickler=lichtung', PACK_IDS)).toEqual(none); // die Lichtung hat kein Paket
-    expect(glimpse('?entwickler=wasser', PACK_IDS)).toEqual(none); // noch keine Welt
+    expect(glimpse('?entwickler=pilze', PACK_IDS)).toEqual(none); // noch keine Welt (die Wasserwelt hat seit #235 W0 ein Paket)
     expect(glimpse('?entwickler=hoehle', ['eis'])).toEqual(none); // Paket fehlt
   });
 
@@ -56,6 +56,15 @@ describe('Entwickler-Schalter', () => {
     expect(glimpse('?entwickler=wald', PACK_IDS)).toEqual({ packs: ['wald'], home: 'wald' });
     expect(livesIn('?entwickler=wald,lava')).toEqual(['lava', 'wald']);
     expect(livesIn('?entwickler=walde')).toEqual([]);
+  });
+
+  it('schaltet die Wasserwelt an: `?entwickler=wasser` holt ihr Paket, weckt im Bett der Lichtung (noch kein Pfahlhaus), auch mit Komma (#235 W0)', () => {
+    expect(livesIn('?entwickler=wasser')).toEqual(['wasser']);
+    expect(glimpse('?entwickler=wasser', PACK_IDS)).toEqual({ packs: ['wasser'], home: 'lichtung' });
+    expect(glimpse('?entwickler=wasser&probe=glanz', PACK_IDS)).toEqual({ packs: ['wasser'], home: 'lichtung' });
+    expect(livesIn('?entwickler=wasser,sand')).toEqual(['sand', 'wasser']);
+    expect(livesIn('?entwickler=wassermann')).toEqual([]);
+    expect(devGates(['wasser'], '?entwickler=wasser&tor=1')).toEqual([]); // das Muscheltor bleibt zu (Schlüssel erst W11)
   });
 
   it('schaltet die Wüstenwelt an: `?entwickler=sand` holt ihr Paket, weckt im Zeltbett (seit Aufgabe 2), auch mit Komma (#217)', () => {
@@ -328,7 +337,8 @@ describe('Entwickler-Schalter', () => {
       'sand',
       'pyramide',
       'garten',
-    ]);
+      'wasser',
+    ]); // seit #235 W0 die Wasserwelt
     expect(GATES.find((g) => g.id === 'hoehle')?.opens).toEqual({ key: 'tok', after: 'eis' });
     expect(keyOf('hoehle')).toBe('tok');
     expect(keyOf('eis')).toBe('pinguin');

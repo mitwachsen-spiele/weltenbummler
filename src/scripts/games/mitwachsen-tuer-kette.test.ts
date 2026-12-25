@@ -59,13 +59,15 @@ const CHAIN: readonly InsideId[] = [
   'biberbau',
 ];
 
-/** Diese Orte an (nur im Arbeitsspeicher), die Wüste dazu */
+/** Diese Orte an (nur im Arbeitsspeicher), die Wüste und die Wasserwelt dazu (das Riff hängt seit #235 W0 an ihr) */
 function on(...ids: InsideId[]) {
   tryLive('sand');
+  tryLive('wasser');
   for (const id of ids) tryInside(id);
 }
 afterEach(() => {
   tryLive('sand', false);
+  tryLive('wasser', false);
   for (const id of INSIDE_IDS) tryInside(id, false);
 });
 

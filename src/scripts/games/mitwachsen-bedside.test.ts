@@ -51,7 +51,9 @@ describe('An welchen Betten ein Fahrzeug der Öffnung wartet', () => {
     // wartet, klärt P5
     const outside = REGION_IDS.filter((id) => !REGIONS.find((r) => r.id === id)?.within);
     expect([...BED_ORDER].sort()).toEqual([...outside].sort());
-    expect(bedsBefore('wasser' as RegionId)).toEqual(BED_ORDER);
+    expect(bedsBefore('pyramide')).toEqual(BED_ORDER);
+    // die Wasserwelt (#235 W0) steht hinten: Ihr Muschelboot (W10b) wartet an allen sieben Bett-Arten davor
+    expect(bedsBefore('wasser')).toEqual(['lichtung', 'eis', 'hoehle', 'lava', 'wolken', 'wald', 'sand']);
   });
 });
 

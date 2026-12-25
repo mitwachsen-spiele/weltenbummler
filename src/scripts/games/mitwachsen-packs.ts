@@ -81,6 +81,7 @@ const LOADERS: Partial<Record<PackId, () => Promise<LoadedPack>>> = {
   // der Garten oben (#255 X1b), der Geheimort der Grotte an der Stelle weit weg: wie die Pyramide holt ihn kein Bedarf,
   // nur der Entwickler-Schalter `?entwickler=hoehle&innen=1`
   garten: () => import('./worlds/garten').then((m) => m.pack),
+  wasser: () => import('./worlds/wasser').then((m) => m.pack), // hinter `WASSER_LIVE` (#235, aus bis W12): bis W11 nur per Entwickler-Schalter
 };
 /** Pakete, die immer mit einem anderen kommen: die Grubenbahn mit der Grotte (dort liegt ihre Schleife) */
 export const ALONG: Partial<Record<PackId, PackId>> = { grube: 'hoehle' };

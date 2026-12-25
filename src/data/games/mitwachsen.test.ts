@@ -4,8 +4,8 @@ import { HOMES } from './mitwachsen-homes';
 import { STORIES, openStory, told } from './mitwachsen-stories';
 
 describe('Gegenden und Tore', () => {
-  it('die Gegenden als Liste: Lichtung, Eis-Welt, Wolkenwelt, Lava-Welt, Wald-Welt, Wüstenwelt, Pyramide von innen, Garten oben, Höhlenwelt (die Welt mit Biegung zuletzt), in dieser Reihe auch in REGIONS und HOMES', () => {
-    expect(REGION_IDS).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'pyramide', 'garten', 'hoehle']);
+  it('die Gegenden als Liste: Lichtung, Eis-Welt, Wolkenwelt, Lava-Welt, Wald-Welt, Wüstenwelt, Pyramide von innen, Garten oben, Wasserwelt, Höhlenwelt (die Welt mit Biegung zuletzt), in dieser Reihe auch in REGIONS und HOMES', () => {
+    expect(REGION_IDS).toEqual(['lichtung', 'eis', 'wolken', 'lava', 'wald', 'sand', 'pyramide', 'garten', 'wasser', 'hoehle']);
     expect(REGIONS.map((r) => r.id)).toEqual([...REGION_IDS]);
     expect(Object.keys(HOMES)).toEqual([...REGION_IDS]);
   });
@@ -21,7 +21,8 @@ describe('Gegenden und Tore', () => {
       ['pyramide', 'sand', undefined],
       ['garten', 'hoehle', undefined], // der Garten oben (#255 X1b): an der Stelle weit weg, hinter dem Tor der Grotte
     ]);
-    expect(regionBehind('wasser')).toBeUndefined(); // hinter den anderen Toren liegt nur Landschaft (die Wüste seit #217 Aufgabe 0)
+    // hinter den anderen Toren liegt nur Landschaft (die Wüste seit #217 Aufgabe 0, die Wasserwelt seit #235 W0)
+    expect(regionBehind('pilze')).toBeUndefined();
   });
 
   it('Kennungen mit der Höhlenwelt ergeben die Art und gehören zu ihr', () => {
