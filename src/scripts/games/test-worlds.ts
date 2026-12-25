@@ -19,7 +19,8 @@ import { pack as sand } from './worlds/sand';
 import { pack as pyramide } from './worlds/pyramide';
 import { DIRS } from '../../lib/games/front';
 import type { GateId } from '../../data/games/mitwachsen';
-import { canStep, createWorld, type World } from './mitwachsen-world';
+import { FAR_CLEAR, ferneGap } from '../../data/games/mitwachsen-geheimorte';
+import { canStep, createWorld, gatePlaces, kesselPlace, stegPlace, type World } from './mitwachsen-world';
 import { addModels } from './mitwachsen-packs';
 import type { WorldPack } from './mitwachsen-pack-types';
 
@@ -154,6 +155,24 @@ export function seedChunks(seeds: readonly number[], size: number) {
     const label = part.length > 6 ? `${part[0]} … ${part.at(-1)}` : part.join(', ');
     return { seeds: part, label };
   });
+}
+
+/**
+ * Felder der Tore, der Welten der Pakete `packs` und ihrer Stege näher als `FAR_CLEAR` an der Stelle weit weg für die
+ * Geheimorte (#255 K0, `FERNE`), je Seed eine Meldung; ohne die Welten zu bauen (`kesselPlace`, `stegPlace`). Für
+ * mitwachsen-welten-ferne.test.ts (ohne Wüste) und mitwachsen-abstand-ferne.test.ts (mit Wüste)
+ */
+export function farTooNear(seeds: readonly number[], packs: readonly WorldPack[]): string[] {
+  const out: string[] = [];
+  for (const seed of seeds) {
+    const cells = [
+      ...[...gatePlaces(seed).values()].flatMap((g) => g.cells),
+      ...packs.flatMap((p) => [...kesselPlace(seed, p).cells, ...stegPlace(seed, p.gate!)]),
+    ];
+    const near = cells.reduce((m, [x, y]) => Math.min(m, ferneGap(x, y)), Infinity);
+    if (near < FAR_CLEAR) out.push(`Seed ${seed}: ein Feld nur ${near} von der Stelle weit weg`);
+  }
+  return out;
 }
 
 /** Alle Felder, die von `start` aus zu Fuß erreichbar sind (bis `limit` Felder) */

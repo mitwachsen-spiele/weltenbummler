@@ -8,6 +8,7 @@ import { CAVE_BEINGS, CAVE_SPECIES, type CaveBeingId, type CaveSpeciesId } from 
 import { CARRY_DRESS, dress, fineBook, fineFigure, fineSpecies } from './mitwachsen-fine';
 import type { SpeciesOf } from './mitwachsen-species';
 import { liveOn, wolkenOn, type InsideId, type LiveId } from './mitwachsen-live';
+import type { GeheimortId } from './mitwachsen-geheimorte';
 import { LAVA_BEINGS, LAVA_SPECIES, type LavaBeingId, type LavaSpeciesId } from './mitwachsen-punkt';
 import { LAVA_SWIMMERS } from './mitwachsen-lava';
 import { WOLKEN_BEINGS, WOLKEN_SPECIES, type WolkenBeingId, type WolkenSpeciesId } from './mitwachsen-wolken';
@@ -116,6 +117,12 @@ export type Region = {
   within?: RegionId;
   /** Schalter der Gegend in einer Gegend (`within`): ohne ihn baut die Welt sie nicht, die freie Stelle bleibt, wie sie ist */
   inside?: InsideId;
+  /**
+   * Geheimort an der Stelle weit weg (#255 K0, docs/games/geheimorte.md; nur mit `within` und `inside`): Die Gegend liegt
+   * nicht in einer freien Stelle ihrer Welt `within`, sondern in ihrem Platz `FAR_SLOTS[far]` (mitwachsen-geheimorte.ts),
+   * fern aller Welten. Ihre Welt meldet nur die Tür (`Kessel.doors`); ohne Tür baut die Welt sie nicht
+   */
+  far?: GeheimortId;
 };
 
 /** Platz einer Welt hinter ihrem Tor: Halbachsen samt Klippen und Abstand ringsum (`Region.room`) */
