@@ -76,7 +76,7 @@ export type TorSpec = {
 
 /** Die Fahrt der Öffnung eines Fahrzeugs (`torOf`): alles je Welt und Bett gemerkt */
 export type Tor = {
-  /** Betten, an denen es am Morgen der Öffnung wartet: die aller Welten vor seiner (`bedsBefore`), dazu das Waldbett */
+  /** Betten, an denen es am Morgen der Öffnung wartet: die aller Welten vor seiner in `BED_ORDER` (`bedsBefore`; steht seine Welt dort nicht, alle) */
   readonly beds: readonly RegionId[];
   /**
    * Wo es auf der Fahrt der Öffnung vom Bett `bett` fährt (je Welt und Bett einmal): auf der Lichtung, im Gang seines

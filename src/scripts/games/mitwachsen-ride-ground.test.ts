@@ -5,7 +5,7 @@
 // rechnet dasselbe, einer mit anderer Welt und anderem Tor fährt nur dort und auf der Lichtung, und die Betten der
 // Fahrt der Öffnung kommen aus seiner Welt (`bedsBefore`). So kann das Muschelboot der Wasserwelt (W10b) beides nutzen.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import type { Point } from '../../data/games/mitwachsen';
+import type { Point, RegionId } from '../../data/games/mitwachsen';
 import { tryLive } from '../../data/games/mitwachsen-live';
 import { BED_ORDER } from './mitwachsen-bedside';
 import { STUB, gateAt, groundOf } from './mitwachsen-ride-ground';
@@ -106,6 +106,17 @@ describe('Gemeinsame Fahrt der Öffnung von jedem Bett (#235 W10a)', () => {
     expect(tor.seatAt(w, 'wald')).toBeNull(); // am Bett seiner eigenen Welt wartet es nicht
     expect(tor.seatAt(w, 'sand')).toBeNull();
     expect(tor.seatAt(w, 'wolken')).toEqual(tor.footSeat(w));
+  });
+
+  it('eine Welt, die nicht in `BED_ORDER` steht (das Muschelboot, W10b), wartet an allen Betten', () => {
+    // `wasser` ist ein Tor (`GateId`), aber noch keine Gegend: `RegionId` kennt es erst mit der Wasserwelt (W1),
+    // darum hier der Cast – genau der Fall, den das Muschelboot ohne Änderung an `torOf` braucht
+    const wasser = 'wasser' as RegionId;
+    const ground = groundOf({ gate: 'wasser', region: wasser, soft: SOFT, width: WIDTH, box: BOX });
+    expect(ground.realms).toEqual(['lichtung', wasser]);
+    const tor = torOf({ ground, spec: SEGLER_SPEC, ease: EASE });
+    expect(tor.beds).toEqual(BED_ORDER);
+    expect(tor.beds).toContain('sand');
   });
 
   it('eine zweite Fahrt mit derselben Angabe wie der Segler fährt dieselbe Strecke', () => {
