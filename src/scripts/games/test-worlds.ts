@@ -67,8 +67,8 @@ export const LAVA_PACK = lava;
  */
 export const WALD_PACK = wald;
 /**
- * Das Paket der Wüstenwelt (#217, hinter `SAND_LIVE`, aus bis Aufgabe 14): nicht in `PACKS`; ohne Schalter baut es nichts.
- * Tests der Wüste schalten ihn an (`tryLive('sand')`) und reichen es herein (`worldOf(seed, [SAND_PACK])`)
+ * Das Paket der Wüstenwelt (#217, `SAND_LIVE` seit Aufgabe 14 an): nicht in `PACKS`; Tests reichen es herein
+ * (`worldOf(seed, [SAND_PACK])`), zum Vergleich ohne die Wüste `withoutLive('sand', …)`
  */
 export const SAND_PACK = sand;
 /**
