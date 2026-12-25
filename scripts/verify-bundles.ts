@@ -26,9 +26,9 @@ export const RULES: Rule[] = [
     name: 'Spiel lädt 3D erst bei Bedarf',
     pages: /^index\.html$/,
     // Kern: Regeln, Welt, 2D-Ansicht und Daten des Spiels; 3D (Three.js) und die Welt-Pakete kommen erst per import().
-    // Grenze nach gemessen + 10 % bei 269,7 KB (23.12.2026, #234 P2: Spielstufe je Welt mit den Türen, die über Schlaf
-    // aufwachen, im Kern; mit 2,5 % blieb unter der Grenze von 276,5 KB weniger als 3 % Luft)
-    budget: 296.7 * 1024,
+    // Grenze nach gemessen + 10 % bei 288,1 KB (25.12.2026, #255 K1: die Geheimorte in der Liste der Spielstufe und ihre
+    // Schalter im Kern; mit 2,9 % blieb unter der Grenze von 296,7 KB weniger als 3 % Luft)
+    budget: 316.9 * 1024,
     // Probe: Der Höhlenhimmel der Grotte steht nur in ihrem Welt-Paket (GROTTE_COLORS.sky)
     forbidden: /WebGLRenderer|three\.module|#4a4370/,
   },
