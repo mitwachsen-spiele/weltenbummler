@@ -102,7 +102,7 @@ export type InsideLook3D = InsideLook & {
 /**
  * Das Dunkel eines Innenraums von oben (#234 P8, mit dem gemeinsamen Dunkel aus der Höhle, mitwachsen-dark.ts): Farbe
  * (`color`, selbst nie dunkler als die Untergrenze der Helligkeit, so wird nichts darunter schwarz), Stärke abseits der
- * Lichtinseln (`mask`) und mit „Höhle und Pyramide hell“ (`bright`), Lichtkreis um die Figur (`hole`), Lichtinsel an jeder
+ * Lichtinseln (`mask`) und mit „Dunkle Orte hell“ (`bright`), Lichtkreis um die Figur (`hole`), Lichtinsel an jeder
  * Laterne (`lantern`) und an der Tür drinnen (`door`, Tageslicht), höchstens `most` Löcher je Bild, Gleiten nach dem
  * Umlegen in `fade` ms, ein warmer Schein über den Inseln (`glow`). Die Nacht nimmt das Dunkel drinnen nicht weg (Review
  * P8): drinnen gibt es keine Nachtschicht darüber, und in 3D ändert die Nacht drinnen nichts; ein Dimmen zur Bettzeit

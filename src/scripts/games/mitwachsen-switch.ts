@@ -7,8 +7,8 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Ansicht von oben drinnen (#234 P8)“)
 
 /**
- * Elternschalter „Höhle und Pyramide dunkel“ im Speicher (bis P8 „Höhle dunkel“): wie `CAVE_KEY` im Menü; '1' heißt aus
- * („hell“)
+ * Elternschalter „Dunkle Orte hell“ im Speicher (bis P8 „Höhle dunkel“, bis #255 K1 „Höhle und Pyramide dunkel“): wie
+ * `CAVE_KEY` im Menü; '1' heißt hell
  */
 export const DARK_STORE = 'larmic.games.cave';
 

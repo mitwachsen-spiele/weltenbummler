@@ -29,8 +29,8 @@ export function awakeDoors(packs: Packs): InsideId[] {
   return [...new Set(list.filter((id): id is InsideId => typeof id === 'string' && !!placeOf(id)))];
 }
 
-/** Ist der Ort freigeschaltet: sein eigener Schalter und der seiner Welt? */
-export const placeLive = (p: StagePlace): boolean => insideOn(p.id) && liveOn(p.world);
+/** Ist der Ort freigeschaltet: sein eigener Schalter und der seiner Welt (ohne Welt-Schalter ist sie immer da, #255 K1)? */
+export const placeLive = (p: StagePlace): boolean => insideOn(p.id) && (!p.world || liveOn(p.world));
 
 /**
  * Ist draußen geschafft, was der Ort verlangt (`StagePlace.ready`): eine Liste im Spielstand der Pakete, die jeden

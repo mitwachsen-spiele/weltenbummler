@@ -12,7 +12,7 @@ import { INSIDE_TOP, InsideEye, topView } from '../../mitwachsen-inside-3d';
 import { blockers, cutOf, shoulderOf, viewOf } from '../../mitwachsen-inside-camera';
 import { steerInside } from '../../mitwachsen-inside-steer';
 import { insideGrid, lanternSpots, wallsNear, type LookGrid } from '../../mitwachsen-inside-look';
-import { WALLS_KEY, caveLabel } from '../../mitwachsen-menu';
+import { WALLS_KEY, caveLabel, cavePressed } from '../../mitwachsen-menu';
 import { initialState, type State } from '../../mitwachsen-state';
 import { WALLS_STORE, switchOf } from '../../mitwachsen-switch';
 import type { MoveCmd } from '../../mitwachsen-rider';
@@ -235,7 +235,7 @@ describe('Pyramide von oben (P8)', () => {
     expect(top.fx.drawn?.strength).toBeCloseTo(PYRAMIDE_TOP.mask);
     expect(main.calls.filter((c) => c === 'drawImage')).toHaveLength(1);
     expect(top.fx.cover!.runs.length).toBeGreaterThan(0);
-    // „Höhle und Pyramide hell“ an der Spielfläche: gleitet in 1 s hinüber
+    // „Dunkle Orte hell“ an der Spielfläche: gleitet in 1 s hinüber
     const host = { dataset: { cave: '1' } };
     const onHost = {
       ctx: new Proxy(counting().ctx, {
@@ -325,12 +325,17 @@ describe('Pyramide von oben (P8)', () => {
     }
   });
 
-  it('Etikett des Schalters: „Höhle und Pyramide dunkel“, sobald es die Pyramide gibt; ohne sie wie bisher', () => {
-    expect(caveLabel(false)).toBe('Höhle und Pyramide dunkel: an');
-    expect(caveLabel(true)).toBe('Höhle und Pyramide dunkel: aus');
+  it('Etikett des Schalters (#255 K1): „Dunkle Orte hell“, sobald es einen Innenraum gibt, dann gedrückt, wenn hell; ohne ihn wie bisher', () => {
+    expect(caveLabel(false)).toBe('Dunkle Orte hell: aus');
+    expect(caveLabel(true)).toBe('Dunkle Orte hell: an');
+    expect([cavePressed(false), cavePressed(true)]).toEqual([false, true]);
     tryInside('pyramide', false);
     expect(caveLabel(false)).toBe('Höhle dunkel: an');
     expect(caveLabel(true)).toBe('Höhle dunkel: aus');
+    expect([cavePressed(false), cavePressed(true)]).toEqual([true, false]);
+    tryInside('garten'); // jeder Innenraum, nicht nur die Pyramide
+    expect(caveLabel(true)).toBe('Dunkle Orte hell: an');
+    tryInside('garten', false);
     tryInside('pyramide');
   });
 

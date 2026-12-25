@@ -7,7 +7,7 @@
 // Treppen und Laternen, gezeichnet als Quader mit den feinen Mustern der 2D-Ansicht (eine Engine, kein eigener Zeichner).
 // Elternschalter „Feine Wände drinnen: aus“ nimmt die Muster weg wie in 3D. Darüber das Dunkel aus dem gemeinsamen Modul
 // der Höhle (mitwachsen-dark.ts, „ohne Kopie“) mit den Werten des Pakets (`InsideDark`): warm, nie Schwarz, Lichtinseln
-// um die Figur, an jeder Laterne und an der Tür; „Höhle und Pyramide dunkel: aus“ macht es heller (Gleiten, nie ein
+// um die Figur, an jeder Laterne und an der Tür; „Dunkle Orte hell: an“ macht es heller (Gleiten, nie ein
 // Sprung). Gelände draußen bleibt aus Blöcken: Hier werden nur Felder des Innenraums gezeichnet.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Ansicht von oben drinnen (#234 P8)“)
 
