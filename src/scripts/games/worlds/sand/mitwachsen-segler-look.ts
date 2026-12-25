@@ -25,6 +25,7 @@ import { smoothRamp } from '../../../../lib/games/smooth-ramp';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { pyramidBlock } from '../../../../data/games/worlds/sand/mitwachsen-sand';
 import {
+  BASKET_Z,
   BILLOW_STEPS,
   SHEET_MAX,
   SHEET_STEP,
@@ -48,6 +49,7 @@ import { EASE, SEGLER, SEGLER_SPEC } from './mitwachsen-segler';
 import { segler, torOn } from './mitwachsen-segler-fahrt';
 import { buriedAt } from './mitwachsen-erdmaennchen';
 import { BURY, erdSeatOf } from './mitwachsen-erdmaennchen-look';
+import { kindOut } from './mitwachsen-sand-giessen-look';
 
 /** Kennung des Wagens, in dem die Figur sitzt (`ride:` trifft das Antippen) */
 export const SEGLER_ID = `ride:${SEGLER}`;
@@ -348,10 +350,10 @@ type Pose = NonNullable<ReturnType<typeof poseOf>>;
 
 /**
  * Aussehen des Wagens in diesem Bild: Segel (gebläht unterwegs, abends schlaff, flatternd bei der Ankunft), Laterne,
- * Figur, goldener Tritt bis zur ersten Fahrt; dazu Glitzis Platz im Korb (`spare`, in der Oase angekommen zur Pyramide
- * gedreht), solange er mitfährt
+ * Figur (`seated`: Sie sitzt darin), goldener Tritt bis zur ersten Fahrt; dazu Glitzis Platz im Korb (`spare`, in der
+ * Oase angekommen zur Pyramide gedreht), solange er mitfährt
  */
-function lookOf(state: State, world: World, pose: Pose, at: RideAt) {
+function lookOf(state: State, world: World, pose: Pose, at: RideAt, seated: boolean) {
   const ride = own(state);
   const dusk = (at.evening ?? 0) >= DUSK;
   // angekommen (die Figur sitzt noch drin): Das Segel flattert einmal, in der Oase zeigt Glitzi zur Pyramide
@@ -368,11 +370,11 @@ function lookOf(state: State, world: World, pose: Pose, at: RideAt) {
     flutter,
     slack: dusk,
     lit: dusk && !!at.lit,
-    rider: !!ride,
+    rider: seated,
     gold,
     erd,
   });
-  return { ...look, ride, spare: perch ? (turn ? { ...SEGLER_SPARE, turn } : SEGLER_SPARE) : undefined };
+  return { ...look, spare: perch ? (turn ? { ...SEGLER_SPARE, turn } : SEGLER_SPARE) : undefined };
 }
 
 /**
@@ -390,7 +392,9 @@ export function seglerBodies(state: State, world: World, at: RideAt): readonly R
   if (!pose) return out;
   // am Morgen der Öffnung steckt er im Sand, bis die Erdmännchen ihn ausbuddeln (bei reduzierter Bewegung steht er frei)
   if (!at.reduced) pose.z -= BURY * buriedAt(state, at.frac);
-  const look = lookOf(state, world, pose, at);
+  // im Ritual steigt das Kind zum Gießen aus (Review nach Aufgabe 10): dann trägt seine Figur daneben den Sitz
+  const seated = !!own(state) && !kindOut(state, at.frac, at.reduced);
+  const look = lookOf(state, world, pose, at, seated);
   out.push({
     id: SEGLER_ID,
     key: look.key,
@@ -401,10 +405,32 @@ export function seglerBodies(state: State, world: World, at: RideAt): readonly R
     yaw: pose.yaw,
     ...(pose.bank && { bank: pose.bank }),
     parts: look.parts,
-    ...(look.ride && { seat: true as const }),
+    ...(seated && { seat: true as const }),
     ...(look.spare && { spare: look.spare }),
   });
   return out;
+}
+
+/** Die Mastspitze: alles, was ganz über dieser Höhe des Modells liegt (Ausguck-Korb samt Schale, Wimpel) */
+const TIP_FROM = BASKET_Z - 0.08;
+const tips = new Map<string, RideBody['parts']>();
+
+/**
+ * Am Morgen der Öffnung, solange der Segler ganz im Sand steckt (Review nach Aufgabe 10: „erst nur die Mastspitze“):
+ * seine Mastspitze noch einmal, nach dem Sandhügel. 2D zeichnet Körper einer Reihe nacheinander, und der Hügel (aus
+ * mitwachsen-erdmaennchen-look.ts, nach dem Segler) deckte sonst auch die Spitze zu; in 3D liegt sie genau auf der des
+ * Seglers. Antippen trifft sie wie den Segler (Kennung `ride:segler:…`). Sonst leer
+ */
+export function seglerTip(state: State, world: World, at: RideAt): readonly RideBody[] {
+  if (at.reduced || buriedAt(state, at.frac) < 1) return [];
+  const b = seglerBodies(state, world, at).find((x) => x.id === SEGLER_ID);
+  if (!b) return [];
+  let parts = tips.get(b.key);
+  if (!parts) tips.set(b.key, (parts = b.parts.filter((p) => p[2] >= TIP_FROM)));
+  const { x, y, z, dir, yaw } = b;
+  return [
+    { id: `${SEGLER_ID}:spitze`, key: `${b.key}:spitze`, x, y, z, dir, ...(yaw !== undefined && { yaw }), parts },
+  ];
 }
 
 const [E4, A4, C5] = SEGLER_SPEC.signal as readonly [number, number, number];

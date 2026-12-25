@@ -14,7 +14,7 @@ import { GATES, REGIONS, animalId, keyInPlay, keyOf, type RegionId } from '../..
 import { SAND_LIVE, liveOn, tryLive } from '../../data/games/mitwachsen-live';
 import { SAND_SPECIES } from '../../data/games/mitwachsen-sand';
 import { CARRIER } from '../../data/games/mitwachsen-abbau';
-import { DIRS, type Dir } from '../../lib/games/front';
+import { DIRS, RIGHT, type Dir } from '../../lib/games/front';
 import { OPENING, unmet } from './mitwachsen-guide';
 import { sandWanted } from './mitwachsen-pack';
 import { parked } from './mitwachsen-ride-kit';
@@ -46,6 +46,7 @@ import {
   BURY,
   CAMEL_SONG,
   HUM,
+  MOUND_SCALE,
   POP_NOTES,
   SPLASH,
   WHISTLE,
@@ -54,10 +55,15 @@ import {
   erdSeatOf,
   lacks,
 } from './worlds/sand/mitwachsen-erdmaennchen-look';
+import { ritualCells } from './worlds/sand/mitwachsen-erdmaennchen-platz';
+import { KIND_ID } from './worlds/sand/mitwachsen-sand-giessen-look';
+import { ERD_MODELS, KANNE } from '../../data/games/worlds/sand/mitwachsen-erdmaennchen-model';
+import { GOLD } from '../../data/games/mitwachsen-portals';
+import type { Part } from '../../lib/games/front';
 import { OPEN, POPS, POURS, POUR_ALONE, POUR_FROM, phaseOf, sandAjar } from './worlds/sand/mitwachsen-sand-ritual';
 import { SEGLER_SPEC, seglerRoute } from './worlds/sand/mitwachsen-segler';
 import { handsFree, segler, torAsleep, torOn, torSight } from './worlds/sand/mitwachsen-segler-fahrt';
-import { SEGLER_ID, seglerBodies } from './worlds/sand/mitwachsen-segler-look';
+import { SEGLER_ID, seglerBodies, seglerTip } from './worlds/sand/mitwachsen-segler-look';
 import { BEDS, NEAR_BED, holdOf, seatAt } from './worlds/sand/mitwachsen-segler-tor';
 import { SAND_MELODY } from '../../data/games/mitwachsen-stories';
 
@@ -472,7 +478,7 @@ describe('Mit dem Sandsegler zum Sandsteinbogen: von jedem Bett bis in die Oase'
           expect(lacks(cur, 'sand')).toBeUndefined(); // kein „Noch nicht“ im Ritual
           expect(w.cell(cur.player.x, cur.player.y).plate).toBeUndefined(); // nie auf der Torplatte
           const b = erdBodies(cur, w, AT);
-          if (b.some((x) => x.id === 'sand:mulde')) golden = true;
+          if (b.some((x) => x.id === 'sand:mulde:rand')) golden = true;
           erdsAtHoles = Math.max(erdsAtHoles, b.filter((x) => x.id.startsWith('sand:erd:')).length);
         }
         if (cur.ride && cur.openGates.includes('sand') && !cur.heave)
@@ -626,5 +632,164 @@ describe('Mit dem Sandsegler zum Sandsteinbogen: von jedem Bett bis in die Oase'
     expect(sandAjar({ tick: 10, heave: { gate: 'sand', n: 3, at: 10 + OPEN / 2 } }, true)![1]).toBe(0);
     expect(sandAjar({ tick: 10, heave: { gate: 'sand', n: 1, at: 5 } }, false)![1]).toBe(0);
     expect(sandAjar({ tick: 10, heave: { gate: 'wald', n: 1, at: 5 } }, false)).toBeNull();
+  });
+});
+
+/** Höhe eines Modells (Oberkante des höchsten Teils) und seine Breite quer und längs */
+const heightOf = (parts: readonly Part[]) => Math.max(...parts.map((p) => p[2] + p[5]));
+const spanOf = (parts: readonly Part[]) =>
+  Math.max(
+    Math.max(...parts.map((p) => p[0] + p[3])) - Math.min(...parts.map((p) => p[0])),
+    Math.max(...parts.map((p) => p[1] + p[4])) - Math.min(...parts.map((p) => p[1])),
+  );
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+/**
+ * Mitten der Teile des Kopfs (samt Maul und unterem Hals: alles, was mindestens `from` Felder vor der Mitte des Körpers
+ * beginnt) eines Körpers `b` in Feldern der Welt, gedreht wie `drawModel` (vorn `DIRS`, rechts `RIGHT`)
+ */
+const headOf = (b: { x: number; y: number; dir: Dir; parts: readonly Part[] }, from: number) => {
+  const [fx, fy] = DIRS[b.dir];
+  const [rx, ry] = RIGHT[b.dir];
+  return b.parts
+    .filter((p) => p[0] >= from)
+    .map(([f, r, , l, wd]) => {
+      const [cf, cr] = [f + l / 2, r + wd / 2];
+      return [b.x + fx * cf + rx * cr, b.y + fy * cf + ry * cr] as const;
+    });
+};
+/**
+ * Review C: Trinkt das Kamel, tut es das sichtbar aus der Mulde, sein Kopf liegt über ihr, höchstens 0,3 Felder von
+ * ihrer Mitte (vorher ein Feld daneben über dem Sand)
+ */
+const headOverMulde = (camel: Parameters<typeof headOf>[0] & { key: string }, mulde: readonly [number, number]) => {
+  if (camel.key !== 'sand:kamel:trinkt') return;
+  const head = headOf(camel, 0.34);
+  expect(head.length).toBeGreaterThan(5);
+  for (const [hx, hy] of head)
+    expect(Math.hypot(hx - mulde[0], hy - mulde[1]), `${hx}, ${hy} zur Mulde ${mulde.join(',')}`).toBeLessThan(0.3);
+};
+
+describe('Review nach Aufgabe 10: Gieß-Ritual im Bild, Erdmännchen-Morgen, Sandrose', () => {
+  afterEach(() => forgetWorlds(1));
+
+  it.each([7, 1, 2])(
+    'Seed %i, am Halt: Mulde und Kamel daneben, das Kind steigt mit der großen gelben Kanne aus, die Mulde füllt sich, das Kamel trinkt mit dem Kopf über der Mulde, danach sitzt es wieder',
+    (seed) => {
+      const w = worldFor(seed);
+      const s = due(w, 'lichtung').s;
+      const seat = seglerAt(s, w)!;
+      const muldes: string[] = [];
+      const camels = new Set<string>();
+      let stoodAt: string | undefined;
+      let seatedBefore = false;
+      let seatedAfter = false;
+      let canSeen = false;
+      ride(s, w, seat, (cur) => {
+        const sailer = () => seglerBodies(cur, w, AT).find((b) => b.id === SEGLER_ID);
+        if (cur.heave?.gate !== 'sand') {
+          if (cur.ride?.id === 'segler' && cur.openGates.includes('sand')) seatedAfter ||= !!sailer()?.seat;
+          if (cur.ride?.id === 'segler' && !cur.openGates.includes('sand')) seatedBefore ||= !!sailer()?.seat;
+          return;
+        }
+        const r = segler.route(w, cur)!;
+        const c = ritualCells(w, r)!;
+        const b = erdBodies(cur, w, AT);
+        const kind = b.find((x) => x.id === KIND_ID);
+        const mulde = b.find((x) => x.id === 'sand:mulde')!;
+        expect(key([mulde.x, mulde.y] as const)).toBe(key(c.mulde));
+        if (muldes.at(-1) !== mulde.key) muldes.push(mulde.key);
+        const camel = b.find((x) => x.id === 'sand:kamel')!;
+        camels.add(camel.key);
+        headOverMulde(camel, c.mulde);
+        if (kind) {
+          // draußen trägt die Figur den Sitz, der Segler fährt leer (sein Modell ohne Figur: drittes Zeichen der Schalter)
+          expect(kind.seat).toBe(true);
+          expect(sailer()?.seat).toBeUndefined();
+          expect(sailer()!.key.slice(-2, -1)).toBe('0');
+          if (cur.heave.n > 0 && cur.heave.n < POURS) {
+            stoodAt = key([kind.x, kind.y] as const);
+            canSeen ||= b.some((x) => x.id === 'sand:kanne');
+          }
+        } else expect(sailer()?.seat).toBe(true);
+      });
+      expect(seatedBefore).toBe(true);
+      expect(seatedAfter).toBe(true); // nach dem Ritual sitzt es wieder im Segler
+      expect(canSeen).toBe(true);
+      const r = segler.route(w, s)!;
+      expect(stoodAt).toBe(key(ritualCells(w, r)!.stand));
+      // die Mulde füllt sich Guss für Guss, offen ist sie voll
+      expect(muldes).toEqual(['sand:mulde:0', 'sand:mulde:1', 'sand:mulde:2', 'sand:mulde:3']);
+      expect([...camels]).toEqual(['sand:kamel:steht', 'sand:kamel:trinkt']);
+    },
+  );
+
+  it('die Kanne ist groß und leuchtend gelb, golden nur am Rand und Bügel (Aktion); kein Rot', () => {
+    expect(spanOf(KANNE)).toBeGreaterThan(0.5); // vorher 0,35 im Modell und 1,6-fach im Bild, jetzt größer als ein halbes Feld
+    const sides = KANNE.map((p) => p[6]);
+    const yellow = sides.filter((c) => {
+      const [r, g, b] = rgb(c);
+      return r > 200 && g > 160 && b < 110;
+    });
+    expect(yellow.length).toBeGreaterThanOrEqual(4);
+    expect(sides.filter((c) => c === GOLD.side).length).toBeGreaterThanOrEqual(2);
+    for (const c of KANNE.flatMap((p) => [p[6], p[7]]).filter((c): c is string => !!c)) {
+      const [r, g] = rgb(c);
+      expect(g, c).toBeGreaterThan(0.5 * r);
+    }
+  });
+
+  it('Morgen: erst ragt nur die Mastspitze aus dem großen Hügel; drei große aufrechte Erdmännchen buddeln mit Sandfontänen', () => {
+    const w = worldFor(7);
+    const s = due(w, 'lichtung').s;
+    const start = morningAt(s)!;
+    const at = (t: number) => ({ ...s, tick: start + t });
+    const seat = seatAt(w, 'lichtung')!;
+    const ground = standHeight(w, s.openGates, ...seat)!;
+    const sailer = seglerBodies(at(2), w, AT).find((b) => b.id === SEGLER_ID)!;
+    const top = sailer.z + heightOf(sailer.parts) - ground;
+    const mound = MOUND_SCALE * 0.34;
+    expect(top).toBeGreaterThan(mound); // die Mastspitze schaut heraus …
+    expect(top).toBeLessThan(mound + 0.9); // … mehr nicht (vorher ragte das ganze Segel heraus)
+    expect(BURY).toBeGreaterThan(1.5);
+    // die Spitze kommt noch einmal nach dem Hügel (2D zeichnet ihn sonst darüber), nur solange er ganz im Sand steckt
+    const tip = seglerTip(at(2), w, AT);
+    expect(tip.map((b) => b.id)).toEqual([`${SEGLER_ID}:spitze`]);
+    expect(tip[0]!.parts.length).toBeGreaterThan(5);
+    expect([tip[0]!.x, tip[0]!.y, tip[0]!.z]).toEqual([sailer.x, sailer.y, sailer.z]);
+    expect(Math.min(...tip[0]!.parts.map((p) => p[2])) + sailer.z - ground).toBeGreaterThan(mound - 0.1);
+    expect(seglerTip(at(MORNING.dig + 3), w, AT)).toEqual([]);
+    expect(seglerTip(at(2), w, { ...AT, reduced: true })).toEqual([]);
+    // groß und aufrecht: das große reicht der Figur bis über die Schulter, buddelnd stehen sie fast so hoch
+    expect(heightOf(ERD_MODELS.up[0]!)).toBeGreaterThan(0.9);
+    expect(heightOf(ERD_MODELS.up[2]!)).toBeGreaterThan(0.6);
+    for (let i = 0; i < 3; i++)
+      expect(heightOf(ERD_MODELS.dig[i]!)).toBeGreaterThan(0.75 * heightOf(ERD_MODELS.up[i]!));
+    // Sandfontänen beim Buddeln: je Erdmännchen Körner in der Luft, nie alle auf derselben Höhe
+    for (const t of [MORNING.dig + 3, MORNING.dig + 10, MORNING.dig + 17]) {
+      const grains = erdBodies(at(t), w, AT).filter((b) => b.id.startsWith('sand:korn:'));
+      expect(grains).toHaveLength(12);
+      expect(new Set(grains.map((g) => g.z.toFixed(2))).size).toBeGreaterThan(6);
+      expect(Math.max(...grains.map((g) => g.z - ground))).toBeGreaterThan(0.4);
+    }
+    expect(erdBodies(at(MORNING.up + 1), w, AT).some((b) => b.id.startsWith('sand:korn:'))).toBe(false);
+    // bei reduzierter Bewegung kein Morgen im Bild: der Segler steht gleich frei
+    expect(erdBodies(at(MORNING.dig + 3), w, { ...AT, reduced: true }).some((b) => b.id.startsWith('sand:'))).toBe(
+      false,
+    );
+  });
+
+  it('nachts liegt eine große rosa Sandrose auf der Decke, mit sanftem Glanz; rosa, nicht rot', () => {
+    const w = worldFor(7);
+    const night = sleepThere(awake(w, 'lichtung'), w);
+    const rose = erdBodies({ ...night.s, tick: night.s.sleptAt + 200 }, w, AT).find((b) => b.id === 'sand:rose')!;
+    expect(spanOf(rose.parts)).toBeGreaterThan(0.55); // vorher 0,38 Felder
+    expect(heightOf(rose.parts)).toBeGreaterThan(0.3);
+    expect(rose.parts.some((p) => p[9]?.halo)).toBe(true);
+    for (const c of rose.parts.flatMap((p) => [p[6], p[7]]).filter((c): c is string => !!c)) {
+      const [r, g, b] = rgb(c);
+      expect(r, c).toBeGreaterThan(g); // rosa: mehr Rot als Grün …
+      expect(b, c).toBeGreaterThan(g - 20);
+      expect(g, c).toBeGreaterThan(0.6 * r); // … aber nie Rot
+    }
   });
 });

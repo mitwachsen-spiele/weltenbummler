@@ -9,7 +9,7 @@ import { due } from './mitwachsen-waystone';
 import { waystoneSparks } from './mitwachsen-waystone-look';
 import { later } from '../../lib/games/later';
 import { chunkOf } from '../../lib/games/chunks';
-import { LEVEL_H, TILE_D, projection } from '../../lib/games/front';
+import { LEVEL_H, TILE_D, frameProjection, zoomFor } from '../../lib/games/front';
 import { glide, glideFrac, type Glide } from '../../lib/games/glide-clock';
 import type { World3D as World3DType } from './mitwachsen-3d';
 import {
@@ -1075,8 +1075,7 @@ class LarmicMitwachsen extends HTMLElement {
     if (!w || !h) return;
     this.canvas.width = Math.round(w * dpr);
     this.canvas.height = Math.round(h * dpr);
-    // Etwa 18 Felder breit, auf großen Schirmen nicht riesig, auf kleinen nicht winzig
-    this.size = { w, h, dpr, zoom: Math.min(1.25, Math.max(0.5, w / (18 * 64))) };
+    this.size = { w, h, dpr, zoom: zoomFor(w) }; // etwa 18 Felder breit
     this.gl3d?.resize(w, h, dpr);
     this.map.width = this.map.height = Math.round(this.map.clientWidth * dpr); // die Karte ist quadratisch
   }
@@ -1107,7 +1106,7 @@ class LarmicMitwachsen extends HTMLElement {
     if (this.r3d) return this.r3d.project(x, y, z);
     const cam = this.camera();
     const { w, h, zoom } = this.size;
-    return projection(cam.x + 0.5, cam.y + 0.5, w / 2, h / 2 + 30 * zoom, zoom)(x, y, z);
+    return frameProjection(cam.x, cam.y, w, h, zoom)(x, y, z);
   }
 
   /**

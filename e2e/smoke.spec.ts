@@ -13584,6 +13584,78 @@ for (const bett of ['lichtung', 'wolken', 'hoehle'] as const)
       });
       expect(cart.realm).toBe(bett === 'wolken' ? 'lichtung' : bett);
       if (bett !== 'wolken') expect(cart.near).toBeLessThanOrEqual(3); // gleich neben dem Bett
+      /**
+       * Im Bildausschnitt (Review nach Aufgabe 10, Pflichtpunkt 1: Vorher blieb die Kamera auf dem Segler, Kamel und Mulde
+       * lagen unten aus dem Bild oder unter Tierleiste und Steuerkreuz): Sobald das Kind gießen kann, liegen Mulde (Boden)
+       * und Kamel (Boden und Kopf) im Bild, mit Rand zu den Ecken, über der Tierleiste und neben dem Steuerkreuz, auf
+       * dem Tablet und dem Handy, quer und hoch, gemessen mit der Projektion der Seite (2D wie 3D). Das Steuerkreuz
+       * zeigt die Seite sonst nur bei Berührung: Für die Messung zeigt sie es (Klasse `touch`), danach wieder nicht.
+       * Die Tierleiste misst der Test dort, wo die Seite sie gezeichnet hat (`Album.drawn`, Review C: auf dem Handy hoch
+       * bricht sie in zwei Reihen um und rückt über das Steuerkreuz, ein fester Rand unten prüfte das nicht)
+       */
+      const framed = async () => {
+        const sizes = [
+          [1024, 768],
+          [768, 1024],
+          [390, 844],
+          [844, 390],
+        ] as const;
+        const before = page.viewportSize()!;
+        await drawEvery(page, 1);
+        for (const [width, height] of sizes) {
+          await page.setViewportSize({ width, height });
+          await render(page, 2);
+          const seen = await game.evaluate((node) => {
+            const el = node as unknown as Game & {
+              project(x: number, y: number, z: number): [number, number];
+              frame(t: number): void;
+              classList: DOMTokenList;
+              querySelector(s: string): Element | null;
+              renderer: { album: { drawn?: { top: number; bottom: number; left: number; right: number } } };
+            };
+            el.classList.add('touch');
+            el.frame(performance.now()); // mit Steuerkreuz rückt die Leiste darüber: so gezeichnet messen
+            const canvas = el.querySelector('canvas.mw-canvas')!.getBoundingClientRect();
+            const pad = el.querySelector('.mw-pad')!.getBoundingClientRect();
+            const bar = el.renderer.album.drawn;
+            el.classList.remove('touch');
+            const at = (id: string, up: number) => {
+              const b = el.rides.find((r) => r.id === id);
+              return b ? el.project(b.x + 0.5, b.y + 0.5, b.z + up) : null;
+            };
+            return {
+              w: canvas.width,
+              h: canvas.height,
+              pad: {
+                l: pad.left - canvas.left,
+                t: pad.top - canvas.top,
+                r: pad.right - canvas.left,
+                b: pad.bottom - canvas.top,
+              },
+              bar: bar ?? null,
+              points: { mulde: at('sand:mulde', 0), kamel: at('sand:kamel', 0), kopf: at('sand:kamel', 1.6) },
+            };
+          });
+          for (const [what, p] of Object.entries(seen.points)) {
+            const name = `${what} bei ${width} × ${height}`;
+            expect(p, name).not.toBeNull();
+            const [x, y] = p!;
+            expect(x > 24 && x < seen.w - 24 && y > 24, `${name}: ${x}, ${y}`).toBe(true);
+            expect(seen.bar, `${name}: Tierleiste gezeichnet`).not.toBeNull();
+            const bar = seen.bar!;
+            const under = y > bar.top - 8 && x > bar.left - 8 && x < bar.right + 8;
+            expect(under, `${name}: über der Tierleiste (${x}, ${y}; Leiste ${JSON.stringify(bar)})`).toBe(false);
+            const { l, t, r, b } = seen.pad;
+            expect(
+              x > l - 8 && x < r + 8 && y > t - 8 && y < b + 8,
+              `${name}: neben dem Steuerkreuz (${x}, ${y}; Steuerkreuz ${l}, ${t}, ${r}, ${b})`,
+            ).toBe(false);
+          }
+        }
+        await page.setViewportSize(before);
+        await render(page, 2);
+        await drawEvery(page, 20);
+      };
       // einsteigen und fahren: Halt vor dem Sandtor, das Ritual, ein Pfeil gießt, weiter bis in die Oase
       await board('ride:segler');
       const ritual = new Set<string>();
@@ -13619,7 +13691,9 @@ for (const bett of ['lichtung', 'wolken', 'hoehle'] as const)
             const seen = new Set<string>();
             const shot = () => {
               el.frame(performance.now());
-              if (heave()) for (const r of el.rides) if (r.id.startsWith('sand:')) seen.add(r.id.replace(/:\d$/, ''));
+              if (heave())
+                for (const r of el.rides)
+                  if (r.id.startsWith('sand:') || r.id === 'ride:segler:kind') seen.add(r.id.replace(/:\d$/, ''));
             };
             for (let k = 0; k < count; k++) {
               await clock.idle(el);
@@ -13638,6 +13712,7 @@ for (const bett of ['lichtung', 'wolken', 'hoehle'] as const)
         for (const id of now.seen) ritual.add(id);
         onPlate ||= now.plate;
         if (now.pour) {
+          await framed(); // Kamel und Mulde im Bildausschnitt, Tablet und Handy, quer und hoch
           await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 'n', fresh: true }));
           await ticks(page, 1);
           poured = (await game.evaluate((node) => (node as unknown as Game).state.heave?.n ?? 0)) === 1;
@@ -13648,7 +13723,15 @@ for (const bett of ['lichtung', 'wolken', 'hoehle'] as const)
       await drawEvery(page, 1);
       expect(poured).toBe(true);
       expect(onPlate).toBe(false); // die Fahrt der Öffnung fährt nie über die Torplatte
-      for (const id of ['sand:kamel', 'sand:loch', 'sand:erd', 'sand:mulde', 'sand:kanne'])
+      for (const id of [
+        'sand:kamel',
+        'sand:loch',
+        'sand:erd',
+        'sand:mulde',
+        'sand:mulde:rand',
+        'sand:kanne',
+        'ride:segler:kind',
+      ])
         expect(ritual.has(id), id).toBe(true);
       await ticks(page, 15); // aussteigen
       await render(page, 2);
