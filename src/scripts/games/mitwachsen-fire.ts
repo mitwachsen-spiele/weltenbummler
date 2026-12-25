@@ -56,12 +56,13 @@ export type FireKit = {
    * als gestapelte Stäbe), `t` Blöcke hoch, unten `w` breit, Wiegen `f` (0 … 2), `out` die Neigung nach außen (−1 … 1,
    * in x): Lagen wie ein Tropfen (`FLAME_LAYERS`: unten rund, knapp über dem Fuß am breitesten, dann spitz zulaufend;
    * die unteren Lagen über Kreuz, so ist der Umriss rund statt eckig), im Ton von tiefem Orange über Honig zur hellen
-   * Spitze, darüber ein kleines, loses Züngeln. Das Wiegen neigt die Lagen mit der Höhe immer mehr zur Seite (unten
-   * fest, oben am meisten), die oberen Lagen springen ein wenig im Zickzack und das Züngeln hebt und senkt sich: So
-   * flackert die Spitze, der Fuß bleibt ruhig. Nur die Spitze und das Züngeln leuchten weich (`halo`). Mitte unten bei
-   * (0, 0, 0); je Art einmal gebaut
+   * Spitze, darauf (`lick`, sonst ohne) ein kleines Züngeln, das an der Spitze hängt (seit dem Review vom 24.12.2026:
+   * vorher schwebte es als blasses Stäbchen darüber). Das Wiegen neigt die Lagen mit der Höhe immer mehr zur Seite
+   * (unten fest, oben am meisten), die oberen Lagen springen ein wenig im Zickzack (`ZIG`, jede bleibt auf der darunter)
+   * und das Züngeln hebt und senkt sich: So flackert die Spitze, der Fuß bleibt ruhig. Nur die Spitze und das Züngeln
+   * leuchten weich (`halo`). Mitte unten bei (0, 0, 0); je Art einmal gebaut
    */
-  flame(t: number, f: number, w: number, out?: number): readonly Part[];
+  flame(t: number, f: number, w: number, out?: number, lick?: boolean): readonly Part[];
   /** Ein Funke: ein Würfelchen mit heller Oberseite */
   spark: readonly Part[];
   /** Ein Glutfunke, der vergeht (Stufe 0 hell … 2 klein und dunkel; außerhalb an den Rand gerückt) */
@@ -79,13 +80,21 @@ export const FLAME_LAYERS: readonly (readonly [number, number, number, Tone, Ton
   [0, 0.2, 0.74, 'foot', 'foot', true],
   [0.12, 0.24, 1, 'foot', 'foot', true],
   [0.32, 0.2, 0.8, 'ember', 'ember', true],
-  [0.48, 0.18, 0.56, 'ember', 'ember', false],
-  [0.62, 0.16, 0.36, 'honey', 'honey', false],
-  [0.74, 0.14, 0.21, 'honey', 'honey', false],
-  [0.85, 0.1, 0.12, 'tip', 'tip', false],
+  [0.48, 0.18, 0.56, 'ember', 'ember', true],
+  [0.62, 0.24, 0.3, 'honey', 'honey', false],
+  [0.82, 0.12, 0.18, 'tip', 'tip', false],
 ];
-/** Das lose Züngeln über der Spitze: Unterkante je Wiegen (`f` 0 … 2), Höhe, Breite (Anteile wie oben) */
-const LICK = { at: [0.95, 0.99, 0.93] as const, tall: 0.09, wide: 0.08 };
+/**
+ * Das Züngeln über der Spitze: Unterkante je Wiegen (`f` 0 … 2; immer unter der Oberkante der Spitze, so hängt es an
+ * ihr und schwebt nie als Stäbchen darüber), Höhe (Anteile von `t`), Breite `wide` · `w` + `add` (bei den Zungen der
+ * Feuerschalen nicht breiter als die Spitze, auf deren Mitte es sitzt). Seiten in Honig, nur oben die helle Spitze
+ */
+export const LICK = { at: [0.9, 0.93, 0.88] as const, tall: 0.09, wide: 0.08, add: 0.03 };
+/** So weit springen die oberen Lagen im Zickzack (Anteil von `w`): klein genug, dass jede auf der darunter bleibt */
+export const ZIG = 0.03;
+
+/** Das Züngeln leuchtet weich wie die Spitze */
+const GLOW = { halo: true } as const;
 
 /** Die Bausteine eines Feuers in den Farben `c` (je Welt einmal gebaut; die Zungen merkt sich jedes Feuer selbst) */
 export function fireKit(c: FireColors): FireKit {
@@ -109,20 +118,23 @@ export function fireKit(c: FireColors): FireKit {
     return parts;
   };
   const flames = new Map<string, readonly Part[]>();
-  const flame = (t: number, f: number, w: number, out = 0): readonly Part[] => {
-    const k = `${t.toFixed(3)}:${f}:${w.toFixed(3)}:${out}`;
+  const flame = (t: number, f: number, w: number, out = 0, lick = true): readonly Part[] => {
+    const k = `${t.toFixed(3)}:${f}:${w.toFixed(3)}:${out}:${lick}`;
     let parts = flames.get(k);
     if (parts) return parts;
     /** Neigung auf der Höhe `z` (Anteil): unten fest, oben am meisten */
     const lean = (z: number) => ((f - 1) * 0.2 + out * 0.35) * w * z * z;
     const n = FLAME_LAYERS.length;
+    /** Versatz der Lage `i` (Mitte in x): die Neigung, die oberen drei Lagen dazu im Zickzack, je Wiegen anders */
+    const shift = (i: number) => {
+      const [z, h] = FLAME_LAYERS[i]!;
+      return lean(z + h / 2) + (i >= n - 3 ? ZIG * w * [1, -1, 0][(i + f) % 3]! : 0);
+    };
     parts = dress(
       [
         ...FLAME_LAYERS.flatMap(([z, h, k, side, top, round], i): Part[] => {
           const a = k * w;
-          // die oberen drei Lagen im Zickzack, je Wiegen anders: Die Spitze flackert
-          const zig = i >= n - 3 ? 0.07 * w * [1, -1, 0][(i + f) % 3]! : 0;
-          const dx = lean(z + h / 2) + zig;
+          const dx = shift(i);
           const [z0, hh, s, u] = [z * t, h * t + 0.01, c[side], c[top]];
           if (!round) return [[-a / 2 + dx, -a / 2, z0, a, a, hh, s, u]];
           const b = a * 0.72;
@@ -131,11 +143,16 @@ export function fireKit(c: FireColors): FireKit {
             [-b / 2 + dx, -a / 2, z0, b, a, hh, s, u],
           ];
         }),
-        (() => {
-          const a = LICK.wide * w + 0.02;
-          const z = LICK.at[f] ?? LICK.at[1];
-          return [-a / 2 + lean(z) * 1.3, -a / 2, z * t, a, a, LICK.tall * t, c.tip, c.tip] as Part;
-        })(),
+        // das Züngeln sitzt mitten auf der Spitze und hebt und senkt sich mit dem Wiegen
+        ...(lick
+          ? [
+              ((): Part => {
+                const a = LICK.wide * w + LICK.add;
+                const z = LICK.at[f] ?? LICK.at[1];
+                return [-a / 2 + shift(n - 1), -a / 2, z * t, a, a, LICK.tall * t, c.honey, c.tip, undefined, GLOW];
+              })(),
+            ]
+          : []),
       ],
       { [c.tip]: { halo: true } },
     );

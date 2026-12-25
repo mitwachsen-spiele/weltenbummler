@@ -391,41 +391,47 @@ describe('Feuerschalen: Glitzi pustet, sie brennen für immer', () => {
       expect(bronze.some((b) => b[7] === PYRAMIDE_COLORS.lip)).toBe(true);
     }
     // die Flamme (Wunsch des Vaters vom 24.12.2026: echte Flammenzungen statt Stäben): eine große Zunge in der Mitte
-    // und vier kleinere aus dem Kern (`FIRE.flame`), jede wie ein Tropfen: knapp über dem Fuß am breitesten, oben
-    // spitz, unten Orange, oben Gelb; verschieden hoch; nur Spitze und Züngeln der großen Zunge leuchten
+    // mit Züngeln und vier kleinere ohne aus dem Kern (`FIRE.flame`), jede wie ein Tropfen: knapp über dem Fuß am
+    // breitesten, dann Lage für Lage schmaler bis zur Spitze, unten Orange, oben Gelb; verschieden hoch, die große
+    // deutlich höher (Review vom 24.12.2026: sonst Türmchen von der Platte); nur Spitze und Züngeln der großen leuchten
     const s = awake(W, { packs: { sand: { [FACKELN_KEY]: [0] } } });
     const flame = fackelBodies(s, W, AT).find((b) => b.id === 'sand:flamme:0')!;
     const top = (p: Part) => p[2] + p[5];
-    const one = fireKit(SAND_FIRE).flame(1, 1, 0.4).length;
-    expect((flame.parts.length - 1) % one).toBe(0);
-    const tongues = Array.from({ length: (flame.parts.length - 1) / one }, (_, i) =>
-      flame.parts.slice(1 + i * one, 1 + (i + 1) * one),
-    );
-    expect(tongues).toHaveLength(5);
+    const kit = fireKit(SAND_FIRE);
+    const [big, small] = [kit.flame(1, 1, 0.4).length, kit.flame(1, 1, 0.4, 0, false).length];
+    expect(big).toBe(small + 1); // das Züngeln
+    expect(flame.parts).toHaveLength(1 + big + 4 * small);
+    const tongues = [
+      flame.parts.slice(1, 1 + big),
+      ...Array.from({ length: 4 }, (_, i) => flame.parts.slice(1 + big + i * small, 1 + big + (i + 1) * small)),
+    ];
     const heights = tongues.map((t) => Math.max(...t.map(top)));
     expect(new Set(heights.map((h) => h.toFixed(2))).size).toBe(5);
-    expect(heights[0]).toBe(Math.max(...heights)); // die große in der Mitte
-    const wideAt = (t: readonly Part[], z: number) =>
-      Math.max(...t.filter((p) => p[2] <= z && top(p) > z).map((p) => Math.max(p[3], p[4])));
-    for (const t of tongues) {
-      const h = Math.max(...t.map(top));
-      const base = wideAt(t, 0.02 * h);
-      const belly = wideAt(t, 0.25 * h);
-      expect(belly, 'am breitesten knapp über dem Fuß').toBeGreaterThan(base);
-      for (const k of [0.4, 0.55, 0.7, 0.82]) expect(wideAt(t, k * h)).toBeLessThan(wideAt(t, (k - 0.15) * h));
-      expect(wideAt(t, 0.82 * h)).toBeLessThan(belly / 3); // spitz
+    for (const h of heights.slice(1))
+      expect(h, 'die große überragt die kleinen deutlich').toBeLessThan(0.7 * heights[0]!);
+    for (const [i, t] of tongues.entries()) {
+      const h = heights[i]!;
+      const body = i === 0 ? t.slice(0, -1) : t; // ohne Züngeln
+      const bottoms = [...new Set(body.map((p) => p[2]))].sort((a, b) => a - b);
+      const wide = bottoms.map((z) => Math.max(...body.filter((p) => p[2] === z).map((p) => Math.max(p[3], p[4]))));
+      const belly = Math.max(...wide);
+      expect(wide.indexOf(belly), 'am breitesten knapp über dem Fuß').toBe(1);
+      expect(wide[0]).toBeLessThan(belly);
+      for (let k = 2; k < wide.length; k++)
+        expect(wide[k], 'nach oben Lage für Lage schmaler').toBeLessThan(wide[k - 1]!);
+      expect(wide.at(-1)!).toBeLessThan(belly / 3); // spitz
       expect(t.filter((p) => p[2] < 0.28 * h).every((p) => p[6] === SAND_FIRE.foot)).toBe(true);
       expect(t.filter((p) => p[2] > 0.6 * h).every((p) => p[6] === SAND_FIRE.honey || p[6] === SAND_FIRE.tip)).toBe(
         true,
       );
     }
     // wie Feuer, nicht wie ein Stab: die große Zunge halb so breit wie die Schale, keine Zunge breiter
-    expect(wideAt(tongues[0]!, 0.25 * heights[0]!)).toBeGreaterThan(FEUERSCHALEN.door.bowl * 0.35);
-    for (const t of tongues)
-      for (const p of t) expect(Math.max(p[3], p[4])).toBeLessThanOrEqual(FEUERSCHALEN.door.bowl / 2);
+    const bellyOf = (t: readonly Part[]) => Math.max(...t.map((p) => Math.max(p[3], p[4])));
+    expect(bellyOf(tongues[0]!)).toBeGreaterThan(FEUERSCHALEN.door.bowl * 0.35);
+    for (const t of tongues) expect(bellyOf(t)).toBeLessThanOrEqual(FEUERSCHALEN.door.bowl / 2);
     const halos = flame.parts.filter((p) => p[9]?.halo);
     expect(halos.length).toBe(HALOS);
-    for (const h of halos) expect(h[6]).toBe(SAND_FIRE.tip);
+    for (const h of halos) expect(h[7]).toBe(SAND_FIRE.tip);
     expect(tongues[0]!.filter((p) => p[9]?.halo)).toHaveLength(HALOS);
   });
   it('die Flammenzunge aus dem Kern flackert nur oben: Fuß fest, Spitze wiegt sich, nach außen geneigt (24.12.2026)', () => {
@@ -443,7 +449,27 @@ describe('Feuerschalen: Glitzi pustet, sie brennen für immer', () => {
     expect(mid(lick(kit.flame(1, 1, 0.4, -1)))).toBeLessThan(-0.05);
     // je Art einmal gebaut; die Zunge der Lava-Welt (`tongue`) bleibt, wie sie war (Abdruck im Lava-Paket)
     expect(kit.flame(1, 1, 0.4)).toBe(b);
-    expect(b!.filter((p) => p[9]?.halo).every((p) => p[6] === SAND_FIRE.tip)).toBe(true);
+    expect(b!.filter((p) => p[9]?.halo).every((p) => p[7] === SAND_FIRE.tip)).toBe(true);
+    // ohne Züngeln: kein Teil über der Spitze
+    expect(kit.flame(1, 1, 0.4, 0, false)).toHaveLength(b!.length - 1);
+  });
+  it('das Züngeln hängt an der Spitze: kein Spalt, kein Stäbchen daneben (Review vom 24.12.2026)', () => {
+    const kit = fireKit(SAND_FIRE);
+    const top = (p: Part) => p[2] + p[5];
+    // die Breiten der großen Zungen an der Tür und am Weg, in allen Stufen des Wiegens und jeder Neigung
+    for (const w of [FEUERSCHALEN.door.wide * 0.68, FEUERSCHALEN.way.wide * 0.68, 0.4])
+      for (const f of [0, 1, 2])
+        for (const out of [-1, 0, 1]) {
+          const ps = kit.flame(1, f, w, out);
+          const [tip, lick] = [ps.at(-2)!, ps.at(-1)!];
+          expect(tip[6]).toBe(SAND_FIRE.tip);
+          expect(lick[6], 'Seiten in Honig').toBe(SAND_FIRE.honey);
+          expect(lick[7], 'oben die helle Spitze').toBe(SAND_FIRE.tip);
+          expect(lick[2], `f ${f}: unten nicht über der Spitze`).toBeLessThanOrEqual(top(tip));
+          expect(top(lick)).toBeGreaterThan(top(tip));
+          expect(lick[0], `w ${w}, f ${f}, out ${out}`).toBeGreaterThanOrEqual(tip[0] - 1e-9);
+          expect(lick[0] + lick[3]).toBeLessThanOrEqual(tip[0] + tip[3] + 1e-9);
+        }
   });
 });
 

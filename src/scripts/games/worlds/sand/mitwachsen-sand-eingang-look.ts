@@ -182,7 +182,7 @@ function wingedSun(zc: number, fd: number): Local[] {
     ...disc(0, zc, r, fd - 0.07, 0.03, C.sun[0], STEIN),
     ...disc(-r * 0.3, zc + r * 0.3, r * 0.28, fd - 0.078, 0.008, C.sunGlint, GLATT, 3),
   ];
-  const [cover, deep, light] = C.wing;
+  const [cover, primary, vanilla] = C.wing;
   const top = zc + 0.17;
   const span = wing - r + 0.02;
   const step = span / feathers;
@@ -196,9 +196,9 @@ function wingedSun(zc: number, fd: number): Local[] {
       const mid = 0.14 * (1 - 0.35 * k); // die Reihe darunter
       const tall = 0.34 * (1 - 0.55 * k); // Schwungfedern
       out.push([at(a, step), fd - 0.03, up - band, step, 0.07, band, cover, cover, STEIN, 'see']);
-      out.push([at(a, step), fd - 0.02, up - band - mid, step, 0.06, mid, light, light, STEIN, 'see']);
+      out.push([at(a, step), fd - 0.02, up - band - mid, step, 0.06, mid, vanilla, vanilla, STEIN, 'see']);
       const w = step - 0.035;
-      out.push([at(a + 0.0175, w), fd - 0.01, up - band - mid - tall, w, 0.05, tall, deep, deep, STEIN, 'see']);
+      out.push([at(a + 0.0175, w), fd - 0.01, up - band - mid - tall, w, 0.05, tall, primary, primary, STEIN, 'see']);
     }
   }
   return out;

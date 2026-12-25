@@ -93,9 +93,9 @@ export const EINGANG_COLORS = {
   sunRim: '#9c5c22',
   sunGlint: '#f6dcae',
   /**
-   * Flügel: Deckfedern in blasser Creme, darunter eine Reihe in Vanille, Schwungfedern in hellem Bernstein (kein Gelb
-   * wie das Gold der Tür; seit dem 24.12.2026 alle drei deutlich heller als der Fries dahinter, vorher verschwanden die
-   * Schwungfedern in tiefem Bernstein vor ihm)
+   * Flügel, in dieser Reihenfolge: Deckfedern in blasser Creme, Schwungfedern in hellem Bernstein, die Reihe zwischen
+   * beiden in Vanille (kein Gelb wie das Gold der Tür; seit dem 24.12.2026 alle drei deutlich heller als der Fries
+   * dahinter, vorher verschwanden die Schwungfedern in tiefem Bernstein vor ihm)
    */
   wing: ['#f4ead2', '#e2a660', '#f2d3a0'] as const,
   /** dunklere Seiten des Sturzes, damit Creme und Bernstein der Flügel davor leuchten */

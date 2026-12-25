@@ -80,18 +80,18 @@ function glitziAt(state: State, world: World): [number, number, number] {
 /**
  * Flamme einer Schale (#217 Aufgabe 11d: vorher las man drei gestufte Kegel, dann ein Bündel gelber Stäbe; Wunsch des
  * Vaters vom 24.12.2026 „Flammen nachziehen“: noch immer Stäbe): auf einem Bett aus Glut eine große Flammenzunge aus
- * dem Kern in der Mitte (`FIRE.flame`: unten breit, nach oben spitz, innen gelb, außen orange) und vier kleinere rundum,
- * verschieden hoch, jede zu ihrer Zeit gewiegt und ein wenig höher oder tiefer (`f` 0 … 2); Größe `g` (0 … 1,5). Die
+ * dem Kern in der Mitte (`FIRE.flame`: unten breit, nach oben spitz, innen gelb, außen orange) und vier kleinere rundum
+ * ohne Züngeln, verschieden hoch und deutlich niedriger (Review vom 24.12.2026: von der Platte las man sonst Türmchen), jede zu ihrer Zeit gewiegt und ein wenig höher oder tiefer (`f` 0 … 2); Größe `g` (0 … 1,5). Die
  * Spitzen flackern, der Fuß steht ruhig. Nur die Spitze der großen Zunge und ihr Züngeln leuchten weich (`HALOS`),
  * sonst läse sich das Feuer wie Gold
  */
 const TONGUES: readonly [number, number, number, number][] = [
   // quer, vorn (Anteile der Schale), Höhe (Anteil der Flamme), Breite (Anteil von `wide`)
   [0, 0, 1.25, 0.68],
-  [-0.21, 0.06, 0.8, 0.42],
-  [0.21, -0.05, 0.88, 0.42],
-  [0.04, 0.22, 0.66, 0.38],
-  [-0.06, -0.22, 0.72, 0.38],
+  [-0.21, 0.06, 0.62, 0.42],
+  [0.21, -0.05, 0.7, 0.42],
+  [0.04, 0.22, 0.55, 0.38],
+  [-0.06, -0.22, 0.6, 0.38],
 ];
 /** So viele Teile der Flamme leuchten weich: die Spitze der großen Zunge und ihr Züngeln */
 export const HALOS = 2;
@@ -108,7 +108,7 @@ export function flameParts(big: boolean, f: number, g: number): readonly Part[] 
     ...TONGUES.flatMap(([dx, dy, kt, kw], i) => {
       const tall = s.flame * kt * g * (1 + 0.08 * [0, 1, -1][(f + 2 * i) % 3]!);
       // die Zunge aus dem Kern an ihre Stelle in der Schale (Teile wie `mp`: erst −y, dann x)
-      return FIRE.flame(tall, (f + i) % 3, s.wide * kw, -Math.sign(dy)).map((p): Part => [
+      return FIRE.flame(tall, (f + i) % 3, s.wide * kw, -Math.sign(dy), i === 0).map((p): Part => [
         p[0] - dy * s.bowl,
         p[1] + dx * s.bowl,
         p[2],
@@ -118,7 +118,7 @@ export function flameParts(big: boolean, f: number, g: number): readonly Part[] 
         p[6],
         p[7],
         undefined,
-        i === 0 && p[6] === SAND_FIRE.tip ? GLUT : FLACH,
+        i === 0 && (p[6] === SAND_FIRE.tip || p[7] === SAND_FIRE.tip) ? GLUT : FLACH,
       ]);
     }),
   ];
