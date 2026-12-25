@@ -2,7 +2,7 @@
 
 Tracking #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“). Vorbild ist die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234).
 
-**Status:** K0 gebaut (Platz gemessen, Stelle weit weg mit sechs reservierten Plätzen), K1 gebaut (Baukasten für alle: Schalter je Ort, Liste im Menü, Bett wahlweise, Zonen, Geheimwand, Wach-Stern, „Dunkle Orte hell“). Kein Geheimort ist gebaut, jeder Schalter ist aus, die Welt des Kindes ist unverändert. Es folgen K2 (Tür-Kette), K3 (Wegweiser) und die Orte X1 bis X6.
+**Status:** K0 gebaut (Platz gemessen, Stelle weit weg mit sechs reservierten Plätzen), K1 gebaut (Baukasten für alle: Schalter je Ort, Liste im Menü, Bett wahlweise, Zonen, Geheimwand, Wach-Stern, „Dunkle Orte hell“), K2 gebaut (Tür-Kette: eine Tür je Nacht, Morgen-Ruf mit Glitzi). Kein Geheimort ist gebaut, jeder Schalter ist aus, die Welt des Kindes ist unverändert. Es folgen K3 (Wegweiser) und die Orte X1 bis X6.
 
 ## Entschieden (24.12.2026)
 
@@ -83,10 +83,30 @@ Nur verallgemeinert, was nach P9 bis P11 noch an der Pyramide hing, ohne Kopie. 
 
 **Ohne Schalter ändert sich nichts:** Kein Ort hat eine Gegend, jeder Schalter ist aus. Es wacht keine Tür (auch bei Stufe 4 mit allen Toren offen bleibt der Spielstand der Pakete dasselbe Objekt), kein Stern erscheint, die Abdrücke der Welt bleiben gleich. Für Eltern ändert sich das Menü: die Liste der Orte unter Stufe 4.
 
-**Offen für K2:** `wayOut` (mitwachsen-way-out.ts) führt aus einem Bett weit weg noch über die Welt der Gegend; mit einem Bett in der Stelle braucht es den Weg über die Tür. Das gehört zu „von jedem Bett nah an die Tür“ (K2).
+**Offen für K2 (erledigt in K2):** `wayOut` (mitwachsen-way-out.ts) führt aus einem Bett weit weg noch über die Welt der Gegend; mit einem Bett in der Stelle braucht es den Weg über die Tür. Das gehört zu „von jedem Bett nah an die Tür“ (K2). Gelöst ohne Flugweg: Der Morgen-Ruf bringt Jonas mit Abblenden vor die Tür (siehe K2), und drinnen ist Glitzi nie das Fahrzeug (`atBed`), also fliegt er aus keinem Bett eines Innenraums.
+
+## K2: Tür-Kette, eine Tür je Nacht
+
+Entschieden am 24.12.2026 (Frage 20, „ja“): nicht sechs Türen auf einmal, jeder neue Ort bleibt ein kleines Ereignis wie die Welten. Spec: Abschnitt „Tür-Kette (#255 K2)“. Alles in `mitwachsen-stage-door.ts` (rein), ein kleiner Haken in `wake` (mitwachsen-state.ts) und in `enter` (mitwachsen-inside-rules.ts).
+
+| Punkt aus #255 | Wie gebaut |
+| --- | --- |
+| Reihenfolge Pyramide, Garten oben, Riff, Eisgrotte, Glutküche, Wolkenschloss, Biberbau | die Reihe von `STAGE_PLACES` (seit K1 dieselbe wie `INSIDE_IDS` und `GEHEIMORT_IDS`), keine eigene Liste |
+| Die nächste Tür wacht in der Nacht nach dem ersten Betreten des vorigen Orts, nie mehr als eine je Nacht | `chainNext`: in der Reihe der erste Ort, der dran sein kann und dessen Tür schläft; eine wache Tür, deren Ort noch nie betreten ist, hält an. `wakeDoors` weckt nur ihn. Betreten merkt `enter` beim Hineingehen (`markEntered`, `packs.innen.betreten`) |
+| Übersprungen, wenn nicht gebaut oder Schalter aus, kommt später dazu | nicht dran ist, wer nicht freigeschaltet ist (`placeLive`), wessen Tor zu ist, vor wessen Tür draußen nicht geschafft ist (`placeReady`, „seine Welt draußen noch nicht fertig“ auf der Hub-Seite) oder wer über der Stufe liegt. Wird er es später, ist er in der nächsten Nacht dran, vor dem nächsten Ort dahinter |
+| Morgens zeigt Glitzi den Weg und bringt Jonas nah an die Tür (kurzer Flug oder Abblenden), auch aus einem Bett in einer anderen Welt | Die Tür der Nacht wird der Morgen-Ruf (`packs.innen.morgen`). Beim Aufwachen steht Jonas nach einem langen warmen Abblenden (1,4 s, wie der Flug am Schluss der Pyramide) vor dieser Tür, den Blick zu ihr, Glitzi gleich neben ihm; einmal, danach wacht er wieder im Bett auf. Gewählt ist das Abblenden: Es geht aus jedem Bett gleich (auch aus der Bettkammer und später aus Betten weit weg), ohne neue Flugwege über mehrere Welten |
+| Tests: Reihenfolge, Überspringen, eine Tür je Nacht, alte Spielstände, von jedem Bett nah an die Tür | `mitwachsen-tuer-kette.test.ts`; dazu angepasst `mitwachsen-stage.test.ts`, `mitwachsen-inside-regeln.test.ts`, `worlds/sand/mitwachsen-sand-pyramide.test.ts` (der Morgen-Ruf und das Betreten stehen jetzt im Spielstand) |
+
+**Wo der Plan offen war, nächstliegend gewählt:**
+
+- **Abblenden statt Flug:** Die Hub-Seite lässt beides zu. Ein Flug von jedem Bett jeder Welt bräuchte neue Strecken über mehrere Welten und durch Tore (das Pendel kennt nur vier Betten); das Abblenden ist dasselbe wie beim Flug am Schluss der Pyramide und beim Mond-Knopf.
+- **Wann Glitzi bringt:** beim Aufwachen, also als Antwort auf Jonas' Taste, nicht erst auf einen zweiten Druck. So kommt nichts auf ihn zu, und es gibt keinen neuen Knopf. Ob er lieber erst im Bett aufwacht und Glitzi ihn dann auf einen Druck hinbringt, entscheidet der Vater beim Spieltest.
+- **Ohne Glitzi als Begleiter** (das Wolkentor noch zu): Das Abblenden bringt Jonas trotzdem hin. Bei der Pyramide kommt das nicht vor (die Wüste kommt nach der Wolkenwelt), bei Garten oben und Eisgrotte nur, wenn die Pyramide aus ist und Stufe 4 sehr früh gestellt wird.
+- **Der Ruf gilt einmal:** Nach dem Bringen oder dem ersten Betreten ist er erledigt. Ist die Tür beim Aufwachen nicht wach (Stufe heruntergestellt, Schalter aus) oder ihr Paket noch nicht da, wartet er auf den nächsten Morgen.
+- **Stufe herunter und wieder hoch:** Was betreten ist, bleibt; die Türen wachen wieder eine je Nacht auf, die Pyramide zuerst.
 
 ## Neue Welten
 
 Jedes neue Welt-Paket kommt in beide Abstands-Tests (die Listen der Pakete in `mitwachsen-welten-ferne.test.ts`, sobald es in der Welt des Kindes ist, und in `mitwachsen-abstand-ferne.test.ts` sofort, mit seinem Schalter nur im Test an), zuerst die Wasserwelt (#235), hinter der das Riff seine Tür hat. Mit der Wüste bleiben heute nur 148 Felder Luft (`FAR_CLEAR` 100): Rückt eine neue Welt eine andere weiter hinaus, meldet es der Test, bevor sie die Stelle erreicht.
 
-**Offen für K2:** Glitzi bringt Jonas morgens nah an die Tür, auch aus einem Bett weit weg (`wayOut`, siehe K1); Fahrzeuge kommen nie hinein (`realmsOfBed`, mitwachsen-bedside.ts).
+**Erledigt in K2:** Glitzi bringt Jonas morgens nah an die Tür, auch aus einem Bett weit weg, mit Abblenden statt Flug (siehe K2); Fahrzeuge kommen nie hinein (`realmsOfBed`, mitwachsen-bedside.ts).
