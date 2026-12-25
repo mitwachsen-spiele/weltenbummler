@@ -208,10 +208,13 @@ function seekAside(seek: Seek, reach: number, wide: number): Aside | undefined {
 function asideAt(seek: Seek, side: number, centre: number): Aside | undefined {
   const { gang, room, mouth, ring, near, free, early, yields, narrow } = seek;
   const [A, B] = [room.rx + room.gap, room.ry + room.gap];
-  if (!hullClear(gang, side, centre, A, B, near) || !areaFree(gang, side, centre, A, B, free)) return undefined;
-  if (early && !areaFree(gang, side, centre, A, B, early)) return undefined;
+  if (!hullClear(gang, side, centre, A, B, near)) return undefined;
+  // erst der Steg, dann die ganze Fläche: Die Antwort ist dieselbe (alles nur Fragen), aber der Steg ist schnell geprüft
+  // und scheitert oft, wo die Fläche frei ist (#217 Aufgabe 14: in Seed 96 mit der Wüste 5208 von 30189 Lagen; die Lage
+  // der Grotte dort brauchte 8,5 s, so 2 s)
   const turn = turnOf(gang, side, centre, room, mouth, (x, y) => near(x, y) && free(x, y), ring);
-  if (turn === undefined) return undefined;
+  if (turn === undefined || !areaFree(gang, side, centre, A, B, free)) return undefined;
+  if (early && !areaFree(gang, side, centre, A, B, early)) return undefined;
   const aside = { centre, side, turn };
   if (!yields) return aside;
   const away: Beyond = early ? (x, y) => free(x, y) && early(x, y) : free;
@@ -262,11 +265,26 @@ function remember(f: Beyond): Beyond {
   };
 }
 
+/**
+ * Je `free` das Feld (Lage am Gang `gang`), an dem `areaFree` zuletzt scheiterte. Die Lagen der Suche (`seekAside`)
+ * liegen dicht an dicht, meist scheitert die nächste am selben Feld: zuerst gefragt, ist die Antwort gleich, nur früher.
+ * Seit die Wüste an ist (#217 Aufgabe 14): Lage der Grotte in Seeds 149, 255 und 271 je gut 1 s, so 0,1 bis 0,4 s
+ */
+const blockers = new WeakMap<Beyond, { gang: Gang; u: number; t: number }>();
+
 /** Liegt die ganze Fläche der Hülle (nicht nur ihr Rand) in `free`? Spätere Welten haben schmale Gänge */
 function areaFree(gang: Gang, side: number, c: number, A: number, B: number, free: Beyond): boolean {
+  const inArea = (u: number, v: number) =>
+    Math.abs(u) <= A && Math.abs(v) <= Math.floor(B * Math.sqrt(1 - (u / A) ** 2));
+  const last = blockers.get(free);
+  if (last?.gang === gang && inArea(last.u - side, last.t - c) && !free(...gang.at(last.u, last.t))) return false;
   for (let u = -A; u <= A; u++) {
     const h = Math.floor(B * Math.sqrt(1 - (u / A) ** 2));
-    for (let v = -h; v <= h; v++) if (!free(...gang.at(side + u, c + v))) return false;
+    for (let v = -h; v <= h; v++)
+      if (!free(...gang.at(side + u, c + v))) {
+        blockers.set(free, { gang, u: side + u, t: c + v });
+        return false;
+      }
   }
   return true;
 }
