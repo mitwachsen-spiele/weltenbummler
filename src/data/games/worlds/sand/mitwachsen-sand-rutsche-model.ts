@@ -21,7 +21,8 @@ export const DUENEN_COLORS = {
   ripple: ['#e2cb93', '#ebd8a5'], // feine Riffeln quer über den Boden, kaum dunkler als der Boden (keine Mittellinie)
   wall: ['#d2b574', '#e7d099'], // zwei weiche Sandwälle an den Seiten
   fill: ['#d4bd7d', '#e3cf95'], // Sand unter der Rinne, wie der Boden der Wüste
-  slab: ['#b8a68a', '#cdbd9f'], // Sandsteinplatte des Startplatzes (wie die Treppe und der Brunnen)
+  slab: ['#b8a68a', '#cdbd9f'], // Sandsteinplatte des Startplatzes (wie der Brunnen)
+  stair: ['#6e4630', '#85573a'], // Stufen der Treppe aus dunklem Sandstein: oben mindestens 3 : 1 gegen den Sand der Düne (#217 Review B)
   cushion: ['#e4cc96', '#f3e3b6'], // Sandkissen am Fuß: lockerer, heller Sand
   grain: ['#c99a5e', '#e2bc86', '#f6e6c0'], // Körner, die hinter der Schale rieseln und am Fuß stieben
 } as const;

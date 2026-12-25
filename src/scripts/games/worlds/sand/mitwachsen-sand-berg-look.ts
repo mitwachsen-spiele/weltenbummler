@@ -48,7 +48,7 @@ export {
 } from './mitwachsen-sand-hang';
 
 /** Gelände: ohne helle Oberkante (sonst zeichnete jede Säule ein Gitter auf den Hang) und in 3D ohne Schattenwurf */
-const HANG: Fine = { plain: true };
+export const HANG: Fine = { plain: true };
 /** So viele Reihen vor einem Feld, auf dem man steht, kann ein Sandberg die Figur verdecken (Kamera aus Süden) */
 export const FRONT = 6;
 
@@ -200,6 +200,30 @@ function quarterOf(world: BergWorld, x: number, y: number, i: number, j: number)
 const band = (pts: number[], h: number, front = false): Ribbon =>
   front ? { pts, h, caps: [false, true] } : { pts, h };
 
+/**
+ * Ein Viertel (i, j: je 0 oder 1, links, rechts; hinten, vorn) eines glatten Hangs über dem Feld (x, y) als glattes
+ * Stück: Höhen `q` hinten links, hinten rechts, vorn rechts, vorn links; Seiten `h` Blöcke tief (0: nur die Fläche),
+ * `front`: echtes Ende vorn, `how` seine Feinheit (am Rand `HANG`). Gebaut wie der Hang der Sandberge, auch für die
+ * weichen Dünen im Inneren (mitwachsen-sand-duene-look.ts)
+ */
+export function quarterBox(
+  x: number,
+  y: number,
+  i: number,
+  j: number,
+  q: readonly number[],
+  h: number,
+  colors: readonly [string, string],
+  see: 'see' | undefined,
+  front: boolean,
+  how: Fine = HANG,
+): Box {
+  const [z0, z1] = [Math.min(...q), Math.max(...q)];
+  // Paare längs nach vorn (hinten, vorn), je links und rechts; relativ zur Ecke des Quaders (x, y, unten)
+  const pts = [0, 0, q[0]! - z0, 0.5, 0, q[1]! - z0, 0, 0.5, q[3]! - z0, 0.5, 0.5, q[2]! - z0];
+  return [x + i / 2, y + j / 2, z0 - h, 0.5, 0.5, z1 - z0 + h, colors[0], colors[1], see, how, band(pts, h, front)];
+}
+
 /** Ein Feld Sandberg beim Bauen seiner Quader: Lage, Hang, Farben der Seiten und des Saums, durchscheinend vorn */
 type Field = {
   world: BergWorld;
@@ -228,14 +252,10 @@ function quarterBoxes(f: Field, low: number): Box[] {
   return [0, 1].flatMap((j) =>
     [0, 1].map((i): Box => {
       const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)];
-      const [z0, z1] = [Math.min(...q), Math.max(...q)];
       const open = outside(i ? 1 : -1, 0) || outside(0, j ? 1 : -1);
-      const h = open ? Math.max(0, z1 - low) : 0;
-      // Paare längs nach vorn (hinten, vorn), je links und rechts; relativ zur Ecke des Quaders (x, y, unten)
-      const pts = [0, 0, q[0]! - z0, 0.5, 0, q[1]! - z0, 0, 0.5, q[3]! - z0, 0.5, 0.5, q[2]! - z0];
+      const h = open ? Math.max(0, Math.max(...q) - low) : 0;
       const tone = C.bergHang[quarterTone(world, x, y, i, j)]!;
-      const sheet = band(pts, h, !!j && !berg(0, 1));
-      return [x + i / 2, y + j / 2, z0 - h, 0.5, 0.5, z1 - z0 + h, C.berg[0], tone, f.see, HANG, sheet];
+      return quarterBox(x, y, i, j, q, h, [C.berg[0], tone], f.see, !!j && !berg(0, 1));
     }),
   );
 }

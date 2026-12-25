@@ -24,6 +24,7 @@ import {
   bahnParts,
   type BahnLook,
 } from '../../../../data/games/worlds/sand/mitwachsen-dattelbahn-model';
+import type { Cell } from '../../mitwachsen-cell';
 import type { RideEvent } from '../../mitwachsen-pack-types';
 import { TAP_REACH, key, parked, runOf, standOf } from '../../mitwachsen-ride-kit';
 import { ridden } from '../../mitwachsen-ride-save';
@@ -56,9 +57,16 @@ function spotAt(r: RideRoute, p: number, d: number, world: World, glide: boolean
   const len = b.curve.length;
   const s = (((arcOfBend(b, ((p % n) + n) % n) + d) % len) + len) % len;
   const q = poseOnBend(b, 0, false, s);
-  const z = heightUnder((x, y) => world.cell(x, y).h, q.x, q.y);
+  const z = heightUnder((x, y) => groundOf(world.cell(x, y)), q.x, q.y);
   return { x: q.x, y: q.y, z, dir: q.dir, ...(glide && { yaw: q.yaw }) };
 }
+
+/**
+ * Boden unter Bahn und Gleis: neben einer weichen Düne (`Cell.swell`, #217 Review B) ihr Fuß, sonst die Höhe des Felds.
+ * Das Gleis liegt im Durchstich eben; ragt es über den Rand eines Felds am Hang, liegt es dort auf dem Fuß des Hangs
+ * statt als Keil in der Höhe der Düne
+ */
+const groundOf = (c: Pick<Cell, 'h' | 'swell'>) => c.swell ?? c.h;
 
 /**
  * Körper der Dattelbahn je Bild: Lok, erster und zweiter Bankwagen, an ihrem Halt (solange die Figur in der Wüste ist)
@@ -137,7 +145,7 @@ export function trackOf(world: World): Map<string, Box[]> {
   // das letzte Feld ist wieder der Sitz an der Oase: Seine Punkte trägt das Feld davor (jeder Punkt genau einmal)
   const cells = path.slice(0, -1);
   const own = [...spots.slice(0, -2), [...spots.at(-2)!, ...spots.at(-1)!]];
-  const height = (x: number, y: number) => world.cell(x, y).h;
+  const height = (x: number, y: number) => groundOf(world.cell(x, y));
   const clip = (x: number, y: number) => {
     const c = world.cell(x, y);
     return !c.solid && c.region === 'sand';

@@ -27,6 +27,10 @@ import type { Cell } from '../../mitwachsen-cell';
 import { placeHome, type Homestead } from '../../mitwachsen-home';
 import { stegOf, straightCentre } from '../../mitwachsen-behind';
 import { bergHeights } from './mitwachsen-sand-berg';
+import { swellUp } from './mitwachsen-sand-duene';
+import { duneAt, duneNote, hillAt, segDist, stairAt } from './mitwachsen-sand-duenen-plan';
+
+export { DUNE_NOTE, crestAt, duneAt, hillAt, stairAt } from './mitwachsen-sand-duenen-plan';
 import type { Beyond, Gang, Kessel, KesselPlace } from '../../mitwachsen-pack-types';
 import { spawnsOf } from './mitwachsen-sand-tiere';
 import { placeRutsche, slideSpots } from './mitwachsen-sand-rutsche-place';
@@ -94,8 +98,7 @@ export type PlanCell = {
   plate?: true;
 };
 
-/** `note` auf einer Düne: der Kamm der singenden Düne, der Gipfel der großen Düne; auf der Pyramide: die Tür */
-export const DUNE_NOTE = { kamm: 1, gipfel: 2 } as const;
+/** `note` auf der Pyramide: die Tür hinter der Türnische (auf Dünen: `DUNE_NOTE`) */
 export const DOOR_NOTE = 1;
 
 /**
@@ -106,13 +109,6 @@ export const inShape = (u: number, v: number) =>
   ((u - CX) / rx) ** 2 + ((v - CY) / ry) ** 2 < 1 &&
   Math.abs(u - CX) + v - CY <= SAND.corner &&
   !inBlock(pyramidBlock(), u, v);
-
-/** Abstand eines Punkts von der Strecke a–b */
-function segDist(u: number, v: number, a: Spot, b: Spot): number {
-  const [du, dv] = [b[0] - a[0], b[1] - a[1]];
-  const t = Math.max(0, Math.min(1, ((u - a[0]) * du + (v - a[1]) * dv) / (du * du + dv * dv || 1)));
-  return Math.hypot(u - a[0] - t * du, v - a[1] - t * dv);
-}
 
 /** Liegt [quer, nach Norden] auf dem Ringweg? */
 export function ringAt(u: number, v: number): boolean {
@@ -130,43 +126,6 @@ export const pathAt = (u: number, v: number) =>
 
 /** Ist [quer, nach Norden] das Wasserloch der Oase? */
 export const waterAt = (u: number, v: number) => Math.hypot(u - SAND.water.at[0], v - SAND.water.at[1]) < SAND.water.r;
-
-/** Liegt [quer, nach Norden] auf dem Kamm der singenden Düne? */
-const ridgeAt = (u: number, v: number) => segDist(u, v, SAND.ridge.from, SAND.ridge.to) <= SAND.ridge.half;
-
-/** Liegt [quer, nach Norden] auf einer Düne (eine Stufe höher) oder dem Kamm der singenden Düne? */
-export function duneAt(u: number, v: number): boolean {
-  if (ridgeAt(u, v)) return true;
-  return SAND.dunes.some((d) => ((u - d.at[0]) / d.rx) ** 2 + ((v - d.at[1]) / d.ry) ** 2 < 1);
-}
-
-/**
- * So viele Stufen liegt [quer, nach Norden] über dem Sand der Dünen (eine Stufe): auf der großen Düne je Ring eine mehr
- * (`SAND.hill.tiers`, Aufgabe 6: ein runder Hügel für die Rutsche), sonst keine
- */
-export function hillAt(u: number, v: number): number {
-  const big = SAND.dunes[0];
-  const r = Math.hypot((u - big.at[0]) / big.rx, (v - big.at[1]) / big.ry);
-  return SAND.hill.tiers.filter((t) => r < t).length;
-}
-
-/** Liegt [quer, nach Norden] auf der Treppe aus Sandsteinplatten an der Rückseite der großen Düne (Aufgabe 6)? */
-export function stairAt(u: number, v: number): boolean {
-  const { from, to } = SAND.hill.stair;
-  return segDist(u, v, from, to) < 0.5;
-}
-
-/**
- * Welche Düne an [quer, nach Norden] antwortet (Aufgabe 5): der Kamm der singenden Düne summt, auf dem Gipfel der großen
- * Düne (innen in ihrer Ellipse, `SAND.orte.gipfel`) zieht eine Glitzerspur zur Pyramide; sonst keine eigene Note
- */
-function duneNote(u: number, v: number): number | undefined {
-  if (ridgeAt(u, v)) return DUNE_NOTE.kamm;
-  const big = SAND.dunes[0];
-  return ((u - big.at[0]) / big.rx) ** 2 + ((v - big.at[1]) / big.ry) ** 2 < SAND.orte.gipfel
-    ? DUNE_NOTE.gipfel
-    : undefined;
-}
 
 /** Ort an [quer, nach Norden] (der erste, in dessen Kreis es liegt) */
 export function placeAt(u: number, v: number): SandPlace | undefined {
@@ -371,8 +330,8 @@ function kindCell(c: PlanCell): Cell {
       return SANDBERG;
     case 'water':
       return { ...base(0), ground: 'water' };
-    case 'path':
-      return { ...base(c.h), ground: 'path' };
+    case 'path': // Ringweg und Sandspur: ein heller Pfad (#217 Review B, `trail`, `SAND_TRAIL` im Kern)
+      return { ...base(c.h), ground: 'path', trail: true };
     case 'pyramid': // Fußfelder der Pyramide (Stufe 1): nie begehbar, das große Modell im Bild (Aufgabe 11); `note`: Tür
       return {
         ...base(c.h),
@@ -449,6 +408,8 @@ export function buildSand(
   }
   // die Sandberge bekommen ihre Höhe im Bild (Aufgabe 2b): runde Dünen, die innerste Reihe zwei über dem Boden davor
   bergHeights(map, realm, (x, y) => planAt.get(key(x, y)));
+  // die Dünen bekommen ihren weichen Hang (#217 Review B): keine Terrassen, der Hang läuft auf dem Sand aus
+  swellUp(map, realm);
   const away = new Set(Object.values(SAND.stops).flatMap((s) => pad(s, SAND.stopPad).map((p) => key(...at(...p)))));
   const spots = [...reach].flatMap((k) => {
     const c = map.get(k)!; // nur Felder der Karte sind erreichbar
@@ -491,7 +452,7 @@ function steg(
   const on = new Set(cells.map(([u, t]) => key(u, t)));
   for (const [u, t] of cells) {
     const p = gang.at(u, t);
-    put(p, { ...passage(...p), ground: 'path', deco: null, region: 'sand', biome: 'sand' });
+    put(p, { ...passage(...p), ground: 'path', trail: true, deco: null, region: 'sand', biome: 'sand' });
   }
   // Sandberge ringsum, auch schräg; neben dem Ende des Gangs nur, wo der Felsring schon endet; die Wüste bleibt
   const wall = (u: number, t: number) =>

@@ -88,7 +88,8 @@ import type { PlateFx } from './mitwachsen-plate';
 import type { Front, FrontFx } from './mitwachsen-front';
 import type { PackId } from './mitwachsen-pack-types';
 import { GlutRow } from './mitwachsen-glut-2d';
-import { BED_SNOW, flatColors } from './mitwachsen-ground-2d';
+import { BED_SNOW, flatColors, trailTop } from './mitwachsen-ground-2d';
+import { hazeAt, hazeFill, veilBoxes } from './mitwachsen-haze';
 import { bigGate } from './mitwachsen-gate-look';
 import type { Guest } from './mitwachsen-guest-look';
 import { guideGate, type Hint } from './mitwachsen-guide';
@@ -206,12 +207,6 @@ const SHADOW: Partial<Record<Deco, readonly [number, number | readonly [number, 
 /** Anstieg des Blicks je Feld nach vorn in 2D (für die Verdeckung der Leuchten): Tiefe einer Reihe in Ebenen */
 const RISE_2D = TILE_D / LEVEL_H;
 
-/** Dunst am Rand des Erkundeten auf Feld (x, y): je mehr Nebel ringsum (5 × 5), desto dichter (0 … 0,85) */
-function hazeAt(sc: Pick<Scene, 'explored'>, x: number, y: number): number {
-  let fog = 0;
-  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (!sc.explored(x + dx, y + dy)) fog++;
-  return Math.min(0.85, fog / 14);
-}
 /** Kennungen der festen Teilelisten (Tiere, Haltungen) für den Bild-Cache; die Figur wird nach ihrem Inhalt erkannt */
 const PART_IDS = new WeakMap<readonly Part[], string>();
 let partCount = 0;
@@ -251,7 +246,7 @@ const facing = (state: State, sc: Scene) => (sc.pose === 'stand' ? state.player.
 
 /** Höhe der Oberseite eines Felds für den weichen Schatten am Boden; null, wo kein Boden ist (Wasser, Lava, Himmel) */
 const heightOrNull = (c: Cell): number | null =>
-  c.ground === 'water' || c.ground === 'lava' || c.ground === 'sky' ? null : c.h;
+  c.ground === 'water' || c.ground === 'lava' || c.ground === 'sky' ? null : (c.swell ?? c.h);
 
 export class Renderer {
   /** Quader der Welt-Pakete im Bild (Iglu, Eisschale, Trog, Kristallwand): jeder kommt in der Reihe seiner Vorderkante dran */
@@ -717,6 +712,7 @@ export class Renderer {
       const frontH = world.cell(x, y + 1).h;
       for (let k = Math.max(0, Math.min(c.h - 1, frontH)); k < c.h; k++)
         box(this.ctx, P, x, y, k, 1, 1, 1, ...flat, undefined, null);
+      if (c.trail && c.biome === 'sand') trailTop(this.ctx, P, (nx, ny) => world.cell(nx, ny), x, y); // ohne Fuge
       // Rutschspur zum Schneebett (aus dem Welt-Paket): flach im Boden, unter Kanten und Nebelrand
       if (c.biome)
         drawBox(
@@ -729,11 +725,13 @@ export class Renderer {
       this.plate(P, world, c, x, y, sc);
       return this.haze(P, x, y, c.h, sc);
     }
+    // unter einem glatten Hang (`Cell.swell`, weiche Dünen der Wüste) nur bis zu seinem Fuß, den Hang zeichnet das Paket
+    const h = c.swell ?? c.h;
     const front = world.cell(x, y + 1);
-    const frontH = front.ground === 'water' ? 0 : front.h;
-    const low = Math.max(0, Math.min(c.h - 1, frontH));
-    for (let k = low; k < c.h; k++) {
-      const top = k === c.h - 1;
+    const frontH = front.ground === 'water' ? 0 : (front.swell ?? front.h);
+    const low = Math.max(0, Math.min(h - 1, frontH));
+    for (let k = low; k < h; k++) {
+      const top = k === h - 1;
       const image = c.rim
         ? this.blocks.leaves // Hecke an der innersten Reihe des Rands
         : c.ground === 'stone'
@@ -747,22 +745,22 @@ export class Renderer {
                 : this.blocks.grass;
       this.img(P, image, x, y, k + 1);
     }
-    this.edges(P, world, x, y, c.h);
+    this.edges(P, world, x, y, h);
     if (c.rim)
       for (const [bx, by, bz, w, d, bh, color] of rimBlossoms(x, y, c.h))
         box(this.ctx, P, bx, by, bz, w, d, bh, color, color, undefined, null);
     if (c.tint && c.ground === 'grass') {
       // Stimmung der Richtung: Gras tönen (multiplizieren, damit die Körnung bleibt)
-      const [ax, ay] = P(x, y, c.h);
-      const [bx, by] = P(x + 1, y + 1, c.h);
+      const [ax, ay] = P(x, y, h);
+      const [bx, by] = P(x + 1, y + 1, h);
       this.ctx.globalCompositeOperation = 'multiply';
       this.ctx.fillStyle = c.tint;
       this.ctx.fillRect(ax, ay, bx - ax, by - ay);
       this.ctx.globalCompositeOperation = 'source-over';
     }
     if (c.shade && c.ground !== 'stone') {
-      const [ax, ay] = P(x, y, c.h);
-      const [bx, by] = P(x + 1, y + 1, c.h);
+      const [ax, ay] = P(x, y, h);
+      const [bx, by] = P(x + 1, y + 1, h);
       this.ctx.fillStyle =
         c.shade > 0
           ? `rgba(255,240,170,${(0.05 * c.shade).toFixed(3)})`
@@ -770,7 +768,7 @@ export class Renderer {
       this.ctx.fillRect(ax, ay, bx - ax, by - ay);
     }
     this.plate(P, world, c, x, y, sc);
-    this.haze(P, x, y, c.h, sc); // Nebelrand zuletzt: Er liegt auch über Tönung und Torplatte
+    this.haze(P, x, y, h, sc); // Nebelrand zuletzt: Er liegt auch über Tönung und Torplatte
   }
 
   /** Wegstein und Torplatte auf dem Feld (nach dem Boden, vor dem Nebelrand: Sinkt sie ein, verdeckt das Feld davor ihre Vorderkante) */
@@ -790,7 +788,7 @@ export class Renderer {
     const { ctx } = this;
     const height = (nx: number, ny: number) => {
       const n = world.cell(nx, ny);
-      return n.ground === 'water' ? 0 : n.h;
+      return n.ground === 'water' ? 0 : (n.swell ?? n.h); // unter einem glatten Hang zählt sein Fuß
     };
     const [ax, ay] = P(x, y, h);
     const [bx, by] = P(x + 1, y + 1, h);
@@ -951,7 +949,7 @@ export class Renderer {
     const [ax, ay] = P(x, y, h);
     const [bx, by] = P(x + 1, y + 1, h);
     const [, cy] = P(x, y + 1, Math.max(0, h - 2));
-    this.ctx.fillStyle = `rgba(214,234,246,${veil.toFixed(2)})`;
+    this.ctx.fillStyle = hazeFill(veil);
     this.ctx.fillRect(ax, ay, bx - ax, Math.max(by, cy) - ay);
   }
 
@@ -963,6 +961,10 @@ export class Renderer {
     const rails = () => this.first((v) => v.rails?.(c, x, y, this.at, world));
     const foot = ([fx, fy, fz, f]: RailFoot) => contactShadow(ctx, P, fx, fy, fz, f);
     if (!placeRails(ctx, P, c, rails, this.later, foot)) return;
+    // glatter Hang über der Säule (`Cell.swell`, weiche Dünen der Wüste) aus dem Paket der Welt, in der Reihe seiner Vorderkante
+    const swell = c.swell !== undefined && c.biome ? this.views.get(c.biome)?.swell?.(world, c, x, y, this.at) : null;
+    // am Rand des Erkundeten unter demselben Nebel wie der Boden an dieser Stelle (`haze`)
+    if (swell) this.later.push(...veilBoxes(swell, hazeAt(sc, x, y)));
     const h = c.h;
     if (c.tufts) this.tufts(P, x, y, h, c.tufts);
     // Dinge einer Welt (Iglu, Eisschale, Wassertrog, Fischkiste, Kristallwand) zeichnet ihr Welt-Paket; solange es lädt,

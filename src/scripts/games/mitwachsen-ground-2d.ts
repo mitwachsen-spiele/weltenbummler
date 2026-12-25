@@ -5,6 +5,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt Gletscherkessel, „Bild“)
 
 import { RAINBOW_SOFT } from '../../data/games/mitwachsen-wolken';
+import type { Projection } from '../../lib/games/front';
 import type { Cell } from './mitwachsen-world';
 
 type Colors = readonly [string, string]; // Seite, Oberseite
@@ -49,8 +50,43 @@ export const TRAIL = { side: '#5e4c40', top: '#8c7766' } as const;
  * nie Rot. In 2D, 3D und auf der Karte gleich. Geprüft in worlds/wald/mitwachsen-wald-rand.test.ts
  */
 export const WALD_RING = { side: '#9c7f52', top: '#e8d6a2', leaf: ['#e8b04c', '#d49a3e'] } as const;
-/** Platte eines Rundwegs: Ringweg der Wald-Welt (Laub und Sand) oder Rundweg der Lava-Welt (helle Basaltplatten) */
-export const trailOf = (c: Pick<Cell, 'biome'>) => (c.biome === 'wald' ? WALD_RING : TRAIL);
+/**
+ * Wege der Wüstenwelt (`Cell.trail` in der Gegend `sand`: Sandspur von der Mündung, Ringweg; #217 Review B, „Spur als
+ * heller Pfad“): ein zusammenhängender, heller, festgetretener Pfad aus Creme-Sand, heller als der lockere Sand ringsum
+ * (statt der erdigen Flecken des Wegs aus dem Atlas); auf gut jedem dritten Feld ein Kamel-Huf in warmem Sand (`huf`,
+ * `hufDot` in worlds/sand/mitwachsen-sand-pfad.ts), nie Gold. In 2D, 3D und auf der Karte gleich. Geprüft in
+ * worlds/sand/mitwachsen-sand-duene.test.ts
+ */
+export const SAND_TRAIL = { side: '#d4bb83', top: '#f1e2b8', huf: '#d8be88' } as const;
+/** So weit (Einheiten der Leinwand) reicht die Oberseite des hellen Pfads in einen gleich hohen Nachbarn auf dem Pfad */
+export const TRAIL_SEAM = 1;
+/**
+ * Oberseite eines Felds heller Pfad der Wüste in 2D ohne Fuge (#217 Review B, „ein zusammenhängender heller Pfad“): eben
+ * in `SAND_TRAIL.top`, nach rechts und nach vorn um `TRAIL_SEAM` in einen gleich hohen Nachbarn auf dem Pfad hinein. So
+ * liegt auf der Kante zweier Felder kein halb gedeckter Bildpunkt (die Seite oder der Himmel schienen dort als Fuge
+ * durch, wie zwischen den Platten des Rundwegs der Lava-Welt, die dort Absicht sind); so wie der Sand ringsum
+ */
+export function trailTop(
+  ctx: CanvasRenderingContext2D,
+  P: Projection,
+  cell: (x: number, y: number) => Cell,
+  x: number,
+  y: number,
+) {
+  const c = cell(x, y);
+  const same = (n: Cell) => !!n.trail && n.biome === 'sand' && n.ground !== 'water' && n.h === c.h;
+  const [ax, ay] = P(x, y, c.h);
+  const [bx, by] = P(x + 1, y + 1, c.h);
+  const [right, front] = [same(cell(x + 1, y)) ? TRAIL_SEAM : 0, same(cell(x, y + 1)) ? TRAIL_SEAM : 0];
+  ctx.fillStyle = SAND_TRAIL.top;
+  ctx.fillRect(ax, ay, bx - ax + right, by - ay + front);
+}
+/**
+ * Platte eines Rundwegs: Ringweg der Wald-Welt (Laub und Sand), Weg der Wüste (heller Pfad) oder Rundweg der Lava-Welt
+ * (helle Basaltplatten)
+ */
+export const trailOf = (c: Pick<Cell, 'biome'>) =>
+  c.biome === 'wald' ? WALD_RING : c.biome === 'sand' ? SAND_TRAIL : TRAIL;
 /** Dampfbank ganz außen am Rand der Lava-Welt auf der Karte (warmweiß wie der Dampf, #125 Aufgabe 2) */
 export const BANK_MAP = '#f4ede2';
 const FLAT: Partial<Record<Cell['ground'], Colors>> = {

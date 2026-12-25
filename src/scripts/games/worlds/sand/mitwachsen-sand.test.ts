@@ -16,6 +16,7 @@ import { SAND_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-w
 import { SANDBERG, cellOf, doorSpots, placeSand, sandPlan, walkable } from './mitwachsen-sand';
 import { SAND_DECOS, sandBoxes } from './mitwachsen-sand-look';
 import { slideCells } from './mitwachsen-sand-rutsche';
+import { AROUND, BANK } from './mitwachsen-dattelbahn-place';
 import { DUENEN_COLORS } from '../../../../data/games/worlds/sand/mitwachsen-sand-rutsche-model';
 import { pack } from '.';
 
@@ -51,7 +52,13 @@ describe('Wüstenwelt: gebaut hinter dem Sandtor', () => {
       const cell = w.cell(...p);
       const kind = cell.ground === 'water' ? 'water' : cell.solid ? 'solid' : 'walk';
       const want = c.kind === 'water' ? 'water' : walkable(c) ? 'walk' : 'solid';
-      if (kind !== want || cell.h !== c.h) bad.push(`${c.u},${c.v}: ${kind} ${cell.h} statt ${want} ${c.h}`);
+      // das Gleis der Dattelbahn liegt quer durch eine Düne im Sand, daneben ist sie höchstens eine Stufe hoch (#217
+      // Review B, ein Durchstich mit Böschung); abgesenkt nur gleich neben dem Gleis (auch schräg), nirgends sonst
+      const byTrack = AROUND.some(([dx, dy]) => w.cell(p[0] + dx, p[1] + dy).ride === 'dattelbahn');
+      const bank =
+        cell.ride !== 'dattelbahn' && byTrack && c.kind === 'dune' && c.h > cell.h && cell.h === SAND.floor + BANK;
+      const h = cell.ride === 'dattelbahn' ? Math.min(c.h, SAND.floor) : bank ? cell.h : c.h;
+      if (kind !== want || cell.h !== h) bad.push(`${c.u},${c.v}: ${kind} ${cell.h} statt ${want} ${h}`);
       if (cell.biome !== 'sand') bad.push(`${c.u},${c.v}: Biom ${cell.biome}`);
     }
     expect(bad, `Seed ${seed}`).toEqual([]);

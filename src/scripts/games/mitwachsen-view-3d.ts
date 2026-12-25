@@ -212,6 +212,12 @@ export type View3D = {
   deck?(world: World): Deck | null;
   /** Ansicht drinnen (#234 P6): Gegend in einer Gegend mit eigener Szene, über die Schulter (`InsideView3D`) */
   inside?: InsideView3D;
+  /**
+   * Glatter Hang über einem Feld mit `Cell.swell` (wie in 2D, `View2D.swell`; Wüstenwelt: weiche Dünen). Liegt das Feld
+   * über dem Fuß (`h` > `swell`), deckt der Hang es ganz; ist keins seiner Stücke durchscheinend, baut 3D die Oberseite
+   * der Säule darunter nicht (`World3D.buildChunk`)
+   */
+  swell?: DrawDeco;
 };
 
 /** Die 3D-Teile der Welt-Pakete, die die 3D-Ansicht schon hat, und ihr Nachladen */
@@ -254,6 +260,11 @@ export class Views3D {
   /** Tür, Eiszapfen und Torplatte am Tor `gate` aus dem Paket seiner Welt, solange es fehlt nichts */
   look(gate: GateId): GateLook | undefined {
     return this.views.find((v) => v.gate === gate)?.look;
+  }
+
+  /** Glatter Hang über einem Feld mit `Cell.swell` aus dem 3D-Teil der Welt des Felds (`biome`), sonst null */
+  swell(world: World, c: Cell, x: number, y: number, at: DecoAt): readonly Box[] | null {
+    return (c.biome && this.views.find((v) => v.gate === c.biome)?.swell?.(world, c, x, y, at)) || null;
   }
 
   /** Boden eines Felds (x, y) aus dem 3D-Teil eines Pakets (`open`: die offenen Tore), sonst null */

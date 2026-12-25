@@ -58,8 +58,11 @@ export const walkable = (world: BergWorld, x: number, y: number) => {
 
 const vertexCache = new WeakMap<BergWorld, Map<string, number>>();
 
-/** Felder, die der Punkt (X / 2, Y / 2) berührt (halbe Felder: die Mitte eines Felds, eine Kante, eine Ecke) */
-const touching = (X: number, Y: number) => {
+/**
+ * Felder, die der Punkt (X / 2, Y / 2) berührt (halbe Felder: die Mitte eines Felds, eine Kante, eine Ecke); auch für
+ * die weichen Dünen im Inneren (mitwachsen-sand-duene.ts)
+ */
+export const touching = (X: number, Y: number) => {
   const xs = X % 2 ? [(X - 1) / 2] : [X / 2 - 1, X / 2];
   const ys = Y % 2 ? [(Y - 1) / 2] : [Y / 2 - 1, Y / 2];
   return ys.flatMap((fy) => xs.map((fx) => [fx, fy] as const));

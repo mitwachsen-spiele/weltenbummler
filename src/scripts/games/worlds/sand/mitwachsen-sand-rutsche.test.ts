@@ -29,6 +29,7 @@ import { ridden } from '../../mitwachsen-ride-save';
 import type { RideAt } from '../../mitwachsen-ride-view';
 import { vehiclesOf } from '../../mitwachsen-rider';
 import { initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
+import type { Cell } from '../../mitwachsen-cell';
 import type { World } from '../../mitwachsen-world';
 import { FAHRT_PACK, PACKS, SAND_PACK, WOLKEN_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import { sandPlan } from './mitwachsen-sand';
@@ -59,6 +60,7 @@ import {
   schaleAt,
   troughOf,
 } from './mitwachsen-sand-rutsche-look';
+import { swellSurface } from './mitwachsen-sand-duene-hang';
 import { view } from './view-2d';
 import { view3d } from './view-3d';
 import { pack } from '.';
@@ -74,6 +76,9 @@ const AT: RideAt = { now: 0, frac: 1, reduced: false, lit: false };
 const AT_DECO = { now: 0, reduced: false, picked: {}, packs: {} };
 const key = ([x, y]: readonly [number, number]) => `${x},${y}`;
 const cheb = (a: Point, b: Point) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+/** Boden unter einem Stück der Rutsche: auf dem weichen Hang (#217 Review B) liegt die Treppe auf dem Hang, nicht auf `h` */
+const groundUnder = (w: World, c: Cell, p: readonly [number, number]) =>
+  c.swell === undefined ? c.h : Math.min(...swellSurface(w, ...p));
 const PENTA = [261.63, 293.66, 329.63, 392, 440].flatMap((f) => [f / 2, f, f * 2, f * 4]);
 const penta = (f: number) => PENTA.some((p) => Math.abs(p - f) < 0.05);
 const sandWorld = (seed: number) => worldOf(seed, [SAND_PACK]);
@@ -709,7 +714,7 @@ describe('Dünenrutsche: Bild', () => {
           // genau an der Kante des Felds geschnitten (bis auf ein Zehntausendstel, wie `stripSheets` schneidet)
           if (x < p[0] - 1e-3 || y < p[1] - 1e-3 || x + bw > p[0] + 1 + 1e-3 || y + bd > p[1] + 1 + 1e-3)
             bad.push(`${key(p)}: Quader ragt hinaus`);
-          if (z < c.h - BED - 1e-9) bad.push(`${key(p)}: Quader im Boden`);
+          if (z < groundUnder(w, c, p) - BED - 1e-9) bad.push(`${key(p)}: Quader im Boden`);
           for (const col of [side, top])
             if (red(col) || col.toLowerCase() === ACTION_GOLD.toLowerCase()) bad.push(`${key(p)}: Farbe ${col}`);
         }
