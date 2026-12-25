@@ -31,7 +31,7 @@ export const WEGWEISER_COLORS = {
 
 /**
  * Maße in Feldern: Pfosten (Breite), Arm (so weit je Achse, Dicke; drinnen kürzer, `INSIDE_REACH`), Tafel (Breite, Höhe,
- * Dicke), Abstand der Schilder und Mitte der obersten Tafel bei allen sieben Orten (`topOf`)
+ * Dicke); wie hoch die Tafeln hängen, rechnet `signRows`
  */
 export const WEGWEISER_SIZE = {
   post: 0.16,
@@ -40,8 +40,6 @@ export const WEGWEISER_SIZE = {
   plateW: 0.7,
   plateH: 0.48,
   plateD: 0.05,
-  gap: 0.4,
-  top: 2.85,
 } as const;
 
 /** Ein Bild: Rechtecke [s0, s1, t0, t1, Farbe], `s` quer von links nach rechts (0 … 1), `t` von unten nach oben */
@@ -206,7 +204,7 @@ function armParts(to: number, z: number, reach: number): Part[] {
     const [y0, y1] = dy ? [Math.min(0, dy * reach), Math.max(0, dy * reach)] : [-t / 2, t / 2];
     return [mp(x0, y0, z, x1 - x0, y1 - y0, t, C.post)];
   }
-  const n = 5;
+  const n = Math.max(5, Math.round((5 * reach) / WEGWEISER_SIZE.arm));
   const step = reach / n;
   return Array.from({ length: n }, (_, i) => {
     const [cx, cy] = [dx * step * (i + 0.5), dy * step * (i + 0.5)];
@@ -223,51 +221,188 @@ export function plateAt(to: number, reach: number = WEGWEISER_SIZE.arm): Point {
   return [dx * reach, dy * reach];
 }
 
-/** Höhe der Mitte der obersten Tafel bei `n` Schildern: mit einem Schild auf Augenhöhe, mit mehr darüber gestapelt */
-export const topOf = (n: number) => Math.max(1.45, WEGWEISER_SIZE.top - (7 - n) * WEGWEISER_SIZE.gap);
+/** Höhe der Mitte der Tafel mit einem Schild (und der obersten bei mehr, mindestens): auf Augenhöhe */
+export const EYE = 1.45;
 
 /**
  * Teile eines Wegweisers um die Mitte seines Pfostens: der Pfosten mit Kappe, je Schild ein Arm und eine Tafel mit der
- * Fläche nach `facing`, von oben nach unten erst die nach Norden, dann quer, dann nach Süden; `reach`: so weit reicht ein Arm je Achse
+ * Fläche nach `facing`, wie `signRows` sie hängt; `reach`: so weit reicht ein Arm je Achse
  */
 export function signpostParts(signs: readonly Sign[], facing: Dir = 's', reach: number = WEGWEISER_SIZE.arm): Part[] {
-  const { post: p, plateH, armThick: t } = WEGWEISER_SIZE;
+  const { post: p } = WEGWEISER_SIZE;
   const C = WEGWEISER_COLORS;
-  // Der Arm liegt nie vor dem Bild, von Süden gesehen (2D, und 3D schaut auch von Süden): Eine Tafel nördlich des Pfostens
-  // steht auf ihrem Arm, jede andere hängt darunter. Drinnen (Tafel nicht nach Süden) hängt sie immer
-  const rows = signRows(signs, reach).map((r) => ({
-    ...r,
-    arm: facing === 's' && DIR8[r.sign.to]![1] < 0 ? r.z - 0.02 - t : r.z + plateH + 0.02,
-  }));
-  const tall = Math.max(0, ...rows.map((r) => r.arm + t));
+  const rows = signRows(signs, reach, facing);
+  const tall = postTall(rows);
   const out: Part[] = [
     mp(-p / 2, -p / 2, 0, p, p, tall, C.post),
     mp(-p / 2 - 0.02, -p / 2 - 0.02, tall, p + 0.04, p + 0.04, 0.05, C.postTop),
   ];
-  for (const { sign: s, at, z, arm } of rows) {
-    out.push(...armParts(s.to, arm, reach));
+  for (const { sign: s, at, z, arm, reach: long } of rows) {
+    out.push(...armParts(s.to, arm, long));
     out.push(...plateParts(at[0], at[1], z, facing, WEGWEISER_BILDER[s.id], s.lit));
   }
   return out;
 }
 
 /**
- * Wo die Tafeln hängen: je Schild die Mitte (relativ zum Pfosten) und die Unterkante. Nach Norden oben (genau nach
- * Norden zuoberst), nach Süden unten, sonst in der Reihe der Kette: Eine Tafel weiter nördlich steht im Bild höher, so liegt keine vor einer anderen, von
- * oben wie über der Schulter
+ * Eine Tafel am Pfosten: ihr Schild, die Mitte (relativ zum Pfosten), Unterkante der Tafel, Höhe des Arms und wie weit er
+ * je Achse reicht
  */
-export function signRows(signs: readonly Sign[], reach: number = WEGWEISER_SIZE.arm) {
-  const { gap, plateH } = WEGWEISER_SIZE;
-  const top = topOf(signs.length);
-  // genau nach Norden ganz oben: Der Pfosten endet an ihrem Arm, so steht er nie vor ihrem Bild
-  const order = (s: Sign) => DIR8[s.to]![1] * 2 + (DIR8[s.to]![1] < 0 && DIR8[s.to]![0] ? 1 : 0);
-  const rows = [...signs].sort((a, b) => order(a) - order(b));
-  return rows.map((sign, i) => ({ sign, at: plateAt(sign.to, reach), z: top - i * gap - plateH / 2 }));
+export type SignRow = {
+  readonly sign: Sign;
+  readonly at: Point;
+  readonly z: number;
+  readonly arm: number;
+  readonly reach: number;
+};
+
+/** Höhe des Pfostens (ohne Kappe): bis zum obersten Arm */
+const postTall = (rows: readonly SignRow[]) => Math.max(0, ...rows.map((r) => r.arm + WEGWEISER_SIZE.armThick));
+
+/** Ein Quader in Feldern relativ zur Mitte des Pfostens: x nach Osten, y nach Süden (zur Kamera), z nach oben */
+export type Box = { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number };
+
+/** Ein Teil als Quader (Umkehrung von `mp`) */
+export const boxOf = (p: Part): Box => ({
+  x0: p[1],
+  x1: p[1] + p[4],
+  y0: -p[0] - p[3],
+  y1: -p[0],
+  z0: p[2],
+  z1: p[2] + p[5],
+});
+
+/**
+ * So steil sieht man auf der Lichtung von Süden auf den Wegweiser: im Bild rückt ein Feld nach Norden um so viel nach
+ * oben, wie eine Höhe von 1 hoch ist; 2D 44/40 (TILE_D zu LEVEL_H in front.ts), 3D tan 55° (`TILT_DEG` in
+ * mitwachsen-camera.ts) ≈ 1,43, dazu Spielraum für die Perspektive
+ */
+export const VIEW_SLOPES = [44 / 40, 1.25, 1.43, 1.6] as const;
+
+/** Der Quader auf dem Bild (quer, hoch) bei der Neigung `r`: Vorderfläche und Deckel zusammen */
+export const screenOf = (b: Box, r: number) => ({ x0: b.x0, x1: b.x1, y0: b.z0 - r * b.y1, y1: b.z1 - r * b.y0 });
+
+/** Die Fläche einer Tafel nach Süden auf dem Bild bei der Neigung `r` (das, was nichts verdecken darf) */
+export function faceOf(row: Pick<SignRow, 'at' | 'z'>, r: number) {
+  const { plateW: W, plateH: H, plateD: D } = WEGWEISER_SIZE;
+  const y = row.at[1] + D / 2;
+  return { y, x0: row.at[0] - W / 2, x1: row.at[0] + W / 2, y0: row.z - r * y, y1: row.z + H - r * y };
+}
+
+/** Abstand, den auf dem Bild alles von einer fremden Tafel hält */
+const CLEAR = 0.02;
+
+/** Verdeckt der Quader `b` die Fläche der Tafel `row` bei irgendeiner Neigung? Nur, was näher zur Kamera liegt */
+export function covers(b: Box, row: Pick<SignRow, 'at' | 'z'>): boolean {
+  return VIEW_SLOPES.some((r) => {
+    const f = faceOf(row, r);
+    if (b.y1 <= f.y + 1e-9) return false;
+    const s = screenOf({ ...b, y0: Math.max(b.y0, f.y) }, r); // nur das Stück vor der Fläche
+    return s.x0 < f.x1 + CLEAR && s.x1 > f.x0 - CLEAR && s.y0 < f.y1 + CLEAR && s.y1 > f.y0 - CLEAR;
+  });
+}
+
+/** Alles, was zu einem Schild gehört, als Quader: Tafel und Arm */
+function rowBoxes(row: SignRow): Box[] {
+  const { plateW: W, plateH: H, plateD: D } = WEGWEISER_SIZE;
+  const plate: Box = {
+    x0: row.at[0] - W / 2,
+    x1: row.at[0] + W / 2,
+    y0: row.at[1] - D / 2,
+    y1: row.at[1] + D / 2 + 0.018,
+    z0: row.z,
+    z1: row.z + H,
+  };
+  return [plate, ...armParts(row.sign.to, row.arm, row.reach).flatMap((p) => slices(boxOf(p)))];
+}
+
+/** Ein Quader in Stücke von höchstens 0,1 Feldern Tiefe: Was davon vor einer Tafel liegt, zählt allein */
+export function slices(b: Box): Box[] {
+  const n = Math.max(1, Math.ceil((b.y1 - b.y0) / 0.1 - 1e-9));
+  const d = (b.y1 - b.y0) / n;
+  return Array.from({ length: n }, (_, i) => ({ ...b, y0: b.y0 + i * d, y1: b.y0 + (i + 1) * d }));
+}
+
+/** Der Pfosten bis zur Kappe als Quader */
+function postBox(tall: number): Box {
+  const p = WEGWEISER_SIZE.post / 2 + 0.02;
+  return { x0: -p, x1: p, y0: -p, y1: p, z0: 0, z1: tall + 0.05 };
+}
+
+/** Tiefste Unterkante einer Tafel (darunter noch Platz für den Arm, auf dem eine Tafel nach Norden steht) */
+const LOWEST = 0.2;
+/** Bis zu dieser Unterkante sucht `signRows` eine Höhe, in diesen Schritten */
+const HIGHEST = 4;
+const STEP = 0.02;
+
+/**
+ * Wo die Tafeln hängen: je Schild die Mitte am Ende seines Arms (relativ zum Pfosten), die Unterkante und die Höhe des
+ * Arms. Zeigen mehrere in dieselbe Richtung, hängt die nächste in der Reihe der Kette weiter draußen an einem längeren
+ * Arm (zweimal, dreimal so weit), so zeigt jede genau hin und der Pfosten steht vor keiner. Auf der Lichtung (Tafeln nach Süden, zur Kamera) so tief wie möglich, ohne dass im Bild etwas vor einem Bild
+ * liegt, in 2D wie in 3D (`VIEW_SLOPES`): erst die nach Süden, dann die quer, dann die nach Norden (genau nach Norden
+ * zuletzt), sonst in der Reihe der Kette, jede auf der tiefsten Höhe, auf der weder sie noch ihr Arm eine schon gehängte
+ * Tafel verdeckt, nichts Gehängtes sie, und der Pfosten (er endet am obersten Arm) keine. Eine Tafel nach Norden steht
+ * auf ihrem Arm, jede andere hängt darunter. Weiter nördlich steht eine Tafel im Bild von selbst höher, so wird der
+ * Stapel niedrig. Mit einem Schild hängt die Tafel auf Augenhöhe (`EYE`), mit mehr der ganze Stapel höchstens so tief,
+ * dass die oberste auf Augenhöhe hängt. Drinnen (Tafel nicht nach Süden) ein Schild auf Augenhöhe
+ */
+export function signRows(signs: readonly Sign[], reach: number = WEGWEISER_SIZE.arm, facing: Dir = 's'): SignRow[] {
+  const { plateH: H, armThick: t } = WEGWEISER_SIZE;
+  // Der Arm ist dicker als die Tafel und ragt vorn etwas vor: Über ihr hängt er mit etwas Luft, sonst schiene er von
+  // schräg oben auf den Rahmen
+  const armOf = (s: Sign, z: number) => (facing === 's' && DIR8[s.to]![1] < 0 ? z - 0.02 - t : z + H + 0.04);
+  const row = (sign: Sign, z: number, k = 0): SignRow => ({
+    sign,
+    at: plateAt(sign.to, reach * (k + 1)),
+    z,
+    arm: armOf(sign, z),
+    reach: reach * (k + 1),
+  });
+  if (facing !== 's') return signs.map((s, i) => row(s, EYE - H / 2 + i * (H + 0.1)));
+  const order = (s: Sign) => {
+    const [dx, dy] = DIR8[s.to]!;
+    return -dy * 2 + (dy < 0 && !dx ? 1 : 0);
+  };
+  const fits = (next: SignRow, placed: readonly SignRow[]) => {
+    const mine = rowBoxes(next);
+    const post = postBox(postTall([...placed, next]));
+    return (
+      !placed.some((p) => [...mine, post].some((b) => covers(b, p))) &&
+      ![...placed.flatMap(rowBoxes), post].some((b) => covers(b, next))
+    );
+  };
+  // Schilder in dieselbe Richtung gemeinsam: in der Reihe der Kette die erste am nächsten (k = 0); gehängt wird die äußere
+  // zuerst (ihr Arm kann unter der inneren durch), jede so tief es geht, sonst die äußere eine Stufe höher
+  const groups = new Map<number, Sign[]>();
+  for (const s of signs) groups.set(s.to, [...(groups.get(s.to) ?? []), s]);
+  const hang = (group: readonly Sign[], placed: readonly SignRow[]): SignRow[] | undefined => {
+    const k = group.length - 1;
+    const sign = group[k];
+    if (!sign) return [...placed];
+    for (let z = LOWEST; z <= HIGHEST; z = Math.round((z + STEP) * 100) / 100) {
+      const next = row(sign, z, k);
+      if (!fits(next, placed)) continue;
+      const done = hang(group.slice(0, k), [...placed, next]);
+      if (done) return done;
+    }
+    return undefined;
+  };
+  let placed: SignRow[] = [];
+  for (const group of [...groups.values()].sort((a, b) => order(a[0]!) - order(b[0]!))) {
+    // findet sich keine Höhe (bisher in keinem Seed), hängt die Gruppe frei über allem
+    const top = Math.max(LOWEST, ...placed.map((r) => r.z + H + 1));
+    placed = hang(group, placed) ?? [...placed, ...group.map((s, k) => row(s, top + k * (H + 0.1), k))];
+  }
+  const lift = Math.max(0, EYE - H / 2 - Math.max(...placed.map((r) => r.z)));
+  return placed.map((r) => ({ ...r, z: r.z + lift, arm: r.arm + lift }));
 }
 
 /** Schlüssel der Form (die 3D-Ansicht hält jede Form, einmal gebaut): Bild, Richtung und Licht je Schild */
 const keyOf = (signs: readonly Sign[], facing: Dir) =>
   `wegweiser:${facing}:${signs.map((s) => `${s.id}${s.to}${s.lit ? '+' : '-'}`).join(',')}`;
+
+/** Teile je Form des Wegweisers auf der Lichtung (wenige: je Richtung und Licht der Schilder) */
+const SHAPES = new Map<string, Part[]>();
 
 /**
  * Der Wegweiser auf der Lichtung als Körper (2D und 3D gleich), wenn er dort steht (Deko `wegweiser` auf dem Feld neben
@@ -278,15 +413,19 @@ export function wegweiserBodies(state: Pick<State, 'packs' | 'age'>, world: Pick
   if (world.cell(x, y).deco !== 'wegweiser') return [];
   const signs = lichtungSigns([x, y], world.gates, state.packs, state.age);
   if (!signs.length) return [];
+  const key = keyOf(signs, 's');
+  // je Form einmal gerechnet (die Liste der Körper entsteht in jedem Bild)
+  const parts = SHAPES.get(key) ?? signpostParts(signs);
+  SHAPES.set(key, parts);
   return [
     {
       id: 'wegweiser',
-      key: keyOf(signs, 's'),
+      key,
       x,
       y,
       z: world.cell(x, y).h,
       dir: 'n',
-      parts: signpostParts(signs),
+      parts,
       fixed: true,
       foot: 0.2,
     },
@@ -300,7 +439,7 @@ export function wegweiserBodies(state: Pick<State, 'packs' | 'age'>, world: Pick
  */
 export function wayBackBody(id: string, at: Point, h: number, to: number, facing: Dir): RideBody {
   const sign: Sign = { id: 'bett', to, lit: false };
-  const floor = floorPlate(WEGWEISER_BILDER.bett);
+  const floor = floorPlate(WEGWEISER_BILDER.bett, facing);
   return {
     id: `innen:wegweiser:${id}`,
     key: `innen:${keyOf([sign], facing)}`,
@@ -317,17 +456,26 @@ export function wayBackBody(id: string, at: Point, h: number, to: number, facing
 /** Drinnen reicht der Arm nur so weit: Die Tafel bleibt vor der Wand und verdeckt die Geheimwand kaum */
 export const INSIDE_REACH = 0.45;
 
-/** Das Bild als Platte flach im Boden vor dem Pfosten (Norden oben wie die Karte), von oben in jeder Lage zu sehen */
-function floorPlate(pic: readonly Stroke[]): Part[] {
-  const s = 0.5;
-  const [x0, y0] = [-s / 2, 0.12];
+/** Platte im Boden drinnen: Seite (so groß wie die Platten der Wegweiser der Pyramide, P8) und Abstand zum Pfosten */
+export const FLOOR_PLATE = { size: 0.68, gap: 0.06 } as const;
+
+/**
+ * Das Bild als Platte flach im Boden (Norden oben wie die Karte), von oben in jeder Lage zu sehen: neben dem Pfosten auf
+ * der Seite, zu der die Tafel schaut (dort steht Jonas), quer zur Mitte des Pfostens; so steht der Pfosten nicht darauf,
+ * und von Süden (2D) deckt ihn die Tafel nicht, die drinnen quer zur Kamera stehen kann
+ */
+export function floorPlate(pic: readonly Stroke[], facing: Dir): Part[] {
+  const { size: s, gap } = FLOOR_PLATE;
+  const [nx, ny] = FACING[facing][0];
+  const d = WEGWEISER_SIZE.post / 2 + gap + s / 2;
+  const [x0, y0] = [nx * d - s / 2, ny * d - s / 2];
   const rect = (s0: number, s1: number, t0: number, t1: number, z: number, color: string): Part =>
     mp(x0 + s0 * s, y0 + (1 - t1) * s, 0, (s1 - s0) * s, (t1 - t0) * s, z, color);
   return [
     rect(0, 1, 0, 1, 0.014, WEGWEISER_COLORS.frame),
     rect(0.08, 0.92, 0.08, 0.92, 0.02, WEGWEISER_COLORS.matt),
-    ...pic.map(([a, b, c, d, color]) =>
-      rect(0.08 + a * 0.84, 0.08 + b * 0.84, 0.08 + c * 0.84, 0.08 + d * 0.84, 0.026, color),
+    ...pic.map(([a, b, c, d2, color]) =>
+      rect(0.08 + a * 0.84, 0.08 + b * 0.84, 0.08 + c * 0.84, 0.08 + d2 * 0.84, 0.026, color),
     ),
   ];
 }

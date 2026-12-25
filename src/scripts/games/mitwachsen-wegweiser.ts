@@ -21,12 +21,17 @@ import { STAGE_PLACES, type Age } from '../../data/games/mitwachsen-stage';
 import { doorAwake, placeLive } from './mitwachsen-stage-door';
 
 /**
- * Wo der Wegweiser auf der Lichtung steht, relativ zum Bett: links neben dem Bett, eine Reihe dahinter, auf der Wiese.
- * Dort ist in jedem Seed freie Wiese (Test über die Seeds): nicht auf einem Platz zum Aufwachen, nicht auf Glitzis Kissen
- * (rechts, `CUSHION`), nicht dort, wo morgens ein Fahrzeug wartet (rechts neben dem Bett), nicht unter dem Riesenpilz,
- * nicht auf dem Klangstein (links vorn) oder den Trögen
+ * Wo der Wegweiser auf der Lichtung steht, relativ zum Bett: links neben dem Bett, zwei Felder weiter als der Klangstein,
+ * eine Reihe dahinter, auf der Wiese. Dort ist in jedem Seed freie Wiese (Test über die Seeds): nicht auf einem Platz zum
+ * Aufwachen, nicht auf Glitzis Kissen (rechts, `CUSHION`), nicht dort, wo morgens ein Fahrzeug wartet (rechts neben dem
+ * Bett), nicht unter dem Riesenpilz, nicht auf dem Klangstein oder den Trögen. In den zwei Reihen davor (Süden), so
+ * breit wie die Arme reichen, steht nichts Festes (`SIGN_FRONT`): Dort hängen die Tafeln nach Süden, und nichts verdeckt
+ * sie im Bild (bis Review K3 stand er zwei Reihen hinter dem Klangstein, der die unteren Tafeln verdeckte)
  */
-export const WEGWEISER_AT: Point = [-3, -1];
+export const WEGWEISER_AT: Point = [-5, -1];
+
+/** Felder vor dem Wegweiser (relativ zu ihm), in denen nichts Festes steht: eine Spalte zu jeder Seite, zwei Reihen nach Süden */
+export const SIGN_FRONT: readonly Point[] = [-1, 0, 1].flatMap((dx) => [1, 2].map((dy): Point => [dx, dy]));
 
 /** Die acht Richtungen eines Schilds als Schritt auf der Karte [x, y] (y nach Süden), von Osten im Uhrzeigersinn */
 export const DIR8: readonly Point[] = [

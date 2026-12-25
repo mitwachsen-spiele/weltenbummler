@@ -19,12 +19,14 @@ import { STERN_COLORS } from './mitwachsen-inside-stern';
 import { SIGN_TO_WALL, wayBackSign } from './mitwachsen-inside-geheim';
 import { CUSHION } from './mitwachsen-bedside';
 import { BED_STONE } from '../../data/games/mitwachsen-stories';
-import { DIR8, WEGWEISER_AT, dir8, lichtungSigns, signpostCell, signpostOn } from './mitwachsen-wegweiser';
+import { DIR8, SIGN_FRONT, WEGWEISER_AT, dir8, lichtungSigns, signpostCell, signpostOn } from './mitwachsen-wegweiser';
 import {
+  FLOOR_PLATE,
   INSIDE_REACH,
   WEGWEISER_BILDER,
   WEGWEISER_COLORS,
   WEGWEISER_SIZE,
+  boxOf,
   plateAt,
   signRows,
   signpostParts,
@@ -57,6 +59,8 @@ const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK] as const;
 const ALL = [...CHILD, SAND_PACK, PYRAMIDE_PACK] as const;
 const POST: Point = [LICHTUNG_HOME.bed[0] + WEGWEISER_AT[0], LICHTUNG_HOME.bed[1] + WEGWEISER_AT[1]];
 const key = (x: number, y: number) => `${x},${y}`;
+/** Schritt in jede Richtung auf der Karte (y nach Süden) */
+const DIRS_OF = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] } as const;
 
 describe('Schalter (#255 K3)', () => {
   it('WEGWEISER_LIVE ist aus; der Blick hinein schaltet ihn nur im Arbeitsspeicher an', () => {
@@ -123,6 +127,23 @@ describe('Platz auf der Wiese', () => {
     expect(Math.hypot(WEGWEISER_AT[0], WEGWEISER_AT[1])).toBeLessThanOrEqual(LICHTUNG_HOME.meadow);
   });
 
+  it('vor ihm (3 × 2 Felder nach Süden, so weit die Arme reichen) steht nichts Festes, das eine Tafel verdeckt', () => {
+    // Review K3: Bei [−3, −1] stand der Klangstein der Lichtung zwei Reihen davor und verdeckte die Tafeln nach Süden
+    expect(SIGN_FRONT).toHaveLength(6);
+    const front = new Set(SIGN_FRONT.map(([dx, dy]) => key(POST[0] + dx, POST[1] + dy)));
+    const at = (p: Point) => key(LICHTUNG_HOME.bed[0] + p[0], LICHTUNG_HOME.bed[1] + p[1]);
+    const fixed = [
+      key(...LICHTUNG_HOME.bed),
+      ...LICHTUNG_HOME.wake.map((w) => key(...w)),
+      at(CUSHION),
+      at(BED_STONE),
+      key(...LICHTUNG_HOME.food),
+      key(...LICHTUNG_HOME.water),
+      key(...LICHTUNG_HOME.shelterStem),
+    ];
+    for (const f of fixed) expect(front.has(f), f).toBe(false);
+  });
+
   it.each(seeds)(
     'Seed %i: ohne Schalter freie Wiese; mit ihm steht nur dort der Wegweiser, sonst bleibt alles',
     (seed) => {
@@ -138,6 +159,12 @@ describe('Platz auf der Wiese', () => {
         undefined,
         undefined,
       ]);
+      // davor (Süden) nichts Festes und keine Deko außer Blumen: Die Tafeln nach Süden bleiben zu sehen
+      for (const [dx, dy] of SIGN_FRONT) {
+        const f = before.cell(POST[0] + dx, POST[1] + dy);
+        expect(f.solid, `${dx},${dy}`).toBe(false);
+        expect([null, 'flower'], `${dx},${dy}`).toContain(f.deco);
+      }
       tryWegweiser();
       tryInside('garten');
       const after = createWorld(seed, CHILD, BUILT);
@@ -237,29 +264,79 @@ describe('Richtung: jedes Schild zeigt zum Tor der Welt seines Orts, in jeder La
     }
   });
 
+  /**
+   * Im Bild von Süden (2D: ein Feld nach Norden rückt 44/40 Höhen nach oben, TILE_D zu LEVEL_H in front.ts; 3D: tan 55°
+   * ≈ 1,43, `TILT_DEG` in mitwachsen-camera.ts): die Fläche einer Tafel und alles, was näher zur Kamera liegt
+   */
+  const SLOPES = [44 / 40, 1.43];
+  type Box = ReturnType<typeof boxOf>;
+  const sliced = (b: Box): Box[] => {
+    const n = Math.max(1, Math.ceil((b.y1 - b.y0) / 0.05 - 1e-9));
+    return Array.from({ length: n }, (_, i) => ({
+      ...b,
+      y0: b.y0 + ((b.y1 - b.y0) * i) / n,
+      y1: b.y0 + ((b.y1 - b.y0) * (i + 1)) / n,
+    }));
+  };
+  const all = (seed: number) => {
+    tryWegweiser();
+    tryLive('sand');
+    for (const id of INSIDE_IDS) tryInside(id);
+    return lichtungSigns(POST, gatePlaces(seed), {}, 4);
+  };
+
   it.each(seedsFor(seedRange(1, 300), seedRange(1, 40)))(
-    'Seed %i: im Bild von vorn (2D, die Kamera in 3D schaut auch von Süden) liegt keine Tafel vor einer anderen',
+    'Seed %i: im Bild von Süden (2D und 3D) liegt nichts vor einem Bild, kein Arm, keine Tafel, nicht der Pfosten',
     (seed) => {
-      tryWegweiser();
-      tryLive('sand');
-      for (const id of INSIDE_IDS) tryInside(id);
-      const rows = signRows(lichtungSigns(POST, gatePlaces(seed), {}, 4));
-      const { plateW: w, plateH: h } = WEGWEISER_SIZE;
-      // Bildschirm in Feldern: x quer, nach oben y · 44/40 Ebenen (TILE_D zu LEVEL_H in front.ts) plus die Höhe
-      const box = (r: (typeof rows)[number]) => ({ x: r.at[0], y: -r.at[1] * (44 / 40) + r.z });
-      for (const [i, a] of rows.entries())
-        for (const b of rows.slice(i + 1)) {
-          const [p, q] = [box(a), box(b)];
-          const across = Math.max(0, w - Math.abs(p.x - q.x));
-          const up = Math.max(0, h - Math.abs(p.y - q.y));
-          // nur zwei Schilder in dieselbe Richtung dürfen sich ein wenig decken (Abstand `gap` unter der Höhe der Tafel)
-          const same = a.sign.to === b.sign.to;
-          expect(across * up, `${a.sign.id} ${b.sign.id}`).toBeLessThanOrEqual(
-            same ? w * (h - WEGWEISER_SIZE.gap) + 1e-9 : 1e-9,
-          );
-        }
+      const signs = all(seed);
+      const rows = signRows(signs);
+      const boxes = signpostParts(signs).map(boxOf);
+      const { plateW: W, plateH: H, plateD: D } = WEGWEISER_SIZE;
+      for (const r of rows) {
+        const face = r.at[1] + D / 2;
+        // die Teile der Tafel selbst: Rahmen, Feld, Bild
+        const own = (b: Box) =>
+          b.x0 >= r.at[0] - W / 2 - 1e-6 &&
+          b.x1 <= r.at[0] + W / 2 + 1e-6 &&
+          b.y0 >= r.at[1] - D / 2 - 1e-6 &&
+          b.y1 <= face + 0.02 &&
+          b.z0 >= r.z - 1e-6 &&
+          b.z1 <= r.z + H + 1e-6;
+        for (const b of boxes.filter((x) => !own(x)).flatMap(sliced))
+          for (const k of SLOPES) {
+            if (b.y1 <= face + 1e-9) continue; // dahinter
+            const [lo, hi] = [r.z - k * face, r.z + H - k * face];
+            // nur das Stück vor der Fläche
+            const hit =
+              b.x0 < r.at[0] + W / 2 &&
+              b.x1 > r.at[0] - W / 2 &&
+              b.z0 - k * b.y1 < hi &&
+              b.z1 - k * Math.max(b.y0, face) > lo;
+            expect(hit, `${r.sign.id} hinter ${JSON.stringify(b)} bei ${k}`).toBe(false);
+          }
+      }
     },
   );
+
+  it('der Stapel bleibt niedrig: im Bild von Süden höchstens 3,75 Höhen über dem Fuß (vor Review K3 bis 4,3)', () => {
+    // Review K3: Bei sieben Schildern stand die oberste Tafel in 3D hinter der Leiste mit dem Namen
+    let top = 0;
+    for (const seed of seedsFor(seedRange(1, 300), seedRange(1, 40)))
+      for (const b of signpostParts(all(seed)).map(boxOf)) top = Math.max(top, ...SLOPES.map((k) => b.z1 - k * b.y0));
+    expect(top).toBeLessThanOrEqual(3.75);
+  });
+
+  it('zeigen mehrere in dieselbe Richtung, hängt die nächste in der Reihe der Kette am längeren Arm weiter draußen', () => {
+    const rows = signRows([
+      { id: 'pyramide', to: 6, lit: false },
+      { id: 'garten', to: 6, lit: false },
+      { id: 'riff', to: 0, lit: false },
+    ]);
+    const at = Object.fromEntries(rows.map((r) => [r.sign.id, r.at]));
+    expect(at['pyramide']).toEqual(plateAt(6));
+    expect(at['garten']).toEqual(plateAt(6, 2 * WEGWEISER_SIZE.arm));
+    expect(at['riff']).toEqual(plateAt(0));
+  });
 
   it('der Arm zeigt wirklich hin: seine Teile liegen in Richtung der Tafel, für alle acht Richtungen', () => {
     for (let to = 0; to < 8; to++) {
@@ -268,6 +345,34 @@ describe('Richtung: jedes Schild zeigt zum Tor der Welt seines Orts, in jeder La
       // Teil: [vorn (−y), rechts (x), unten, Länge, Breite, Höhe]; Mitte jedes Teils außer dem Pfosten
       const centres = parts.slice(2).map((p) => [p[1] + p[4] / 2, -(p[0] + p[3] / 2)] as const);
       for (const [x, y] of centres) expect(x * dx + y * dy, `Richtung ${to}`).toBeGreaterThan(0);
+    }
+  });
+
+  // die Tore der gebauten Welt (alle Pakete, alle Schalter an), nicht nur `gatePlaces`; dazu Lagen, in denen der Wald vor
+  // der Höhle kommt (Review K3)
+  const waldFirst = seedRange(1, 80)
+    .filter((seed) => {
+      const order = [...gatePlaces(seed).keys()];
+      return order.indexOf('wald') < order.indexOf('hoehle');
+    })
+    .slice(0, 2);
+  it('es gibt Lagen, in denen der Wald vor der Höhle kommt', () => expect(waldFirst).toHaveLength(2));
+  it.each([1, 42, ...waldFirst])('Seed %i: in der gebauten Welt zeigt jedes Schild zum Tor seiner Welt', (seed) => {
+    tryWegweiser();
+    tryLive('sand');
+    for (const id of INSIDE_IDS) tryInside(id);
+    const world = createWorld(seed, ALL, BUILT);
+    expect(world.cell(...POST).deco).toBe('wegweiser');
+    const [body] = wegweiserBodies({ packs: {}, age: 4 }, world);
+    expect(body).toMatchObject({ x: POST[0], y: POST[1] });
+    const signs = body!.key.split(':')[2]!.split(',');
+    expect(signs).toHaveLength(STAGE_PLACES.length);
+    for (const s of signs) {
+      const [, id, to] = /^([a-z]+)(\d)[+-]$/.exec(s)!;
+      const place = STAGE_PLACES.find((p) => p.id === id)!;
+      const gate = world.gates.get(place.gate)!;
+      const truth = angle([gate.mid[0] - POST[0], gate.mid[1] - POST[1]]);
+      expect(off(angle(DIR8[Number(to)]!), truth), `${id} ${place.gate}`).toBeLessThanOrEqual(Math.PI / 8 + 1e-9);
     }
   });
 
@@ -340,5 +445,27 @@ describe('drinnen am Geheimweg derselbe Wegweiser mit dem Bett', () => {
     expect(body.parts.length).toBeGreaterThan(post.length); // die Platte im Boden
     expect(body.parts.some((p) => p[9]?.halo)).toBe(false);
     expect(body).toMatchObject({ x: 10.34, y: 12, z: 1, dir: 'n' });
+  });
+
+  it('die Platte im Boden: so groß wie bei der Pyramide, neben dem Pfosten zu Jonas hin, ganz im Feld (Review K3)', () => {
+    for (const facing of ['n', 's', 'e', 'w'] as const) {
+      const at: Point = [10.5 - 0.34 * DIRS_OF[facing][0], 12.5 - 0.34 * DIRS_OF[facing][1]];
+      const body = wayBackBody('kaefer', at, 1, 0, facing);
+      const post = signpostParts([{ id: 'bett', to: 0, lit: false }], facing, INSIDE_REACH);
+      const [frame] = body.parts.slice(post.length).map(boxOf);
+      expect(frame!.x1 - frame!.x0).toBeCloseTo(FLOOR_PLATE.size);
+      expect(frame!.y1 - frame!.y0).toBeCloseTo(FLOOR_PLATE.size);
+      expect(frame!.z1).toBeLessThan(0.05);
+      // zu Jonas hin (Seite der Tafel), der Pfosten steht nicht darauf
+      const [cx, cy] = [(frame!.x0 + frame!.x1) / 2, (frame!.y0 + frame!.y1) / 2];
+      expect(cx * DIRS_OF[facing][0] + cy * DIRS_OF[facing][1]).toBeGreaterThan(0);
+      const p = WEGWEISER_SIZE.post / 2;
+      expect(frame!.x0 > p || frame!.x1 < -p || frame!.y0 > p || frame!.y1 < -p).toBe(true);
+      // ganz im Feld des Pfostens (at liegt in Feld [10, 12])
+      expect(at[0] + frame!.x0).toBeGreaterThanOrEqual(10 - 1e-9);
+      expect(at[0] + frame!.x1).toBeLessThanOrEqual(11 + 1e-9);
+      expect(at[1] + frame!.y0).toBeGreaterThanOrEqual(12 - 1e-9);
+      expect(at[1] + frame!.y1).toBeLessThanOrEqual(13 + 1e-9);
+    }
   });
 });
