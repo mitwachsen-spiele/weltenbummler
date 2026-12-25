@@ -50,6 +50,8 @@ export type AlbumLayout = {
   at: readonly (readonly [number, number])[];
   top: number;
   rows: number;
+  /** hier fangen die Funde an, wenn sie in der untersten Reihe stehen (ohne `findsAt`) */
+  findsX: number;
   findsAt?: { x: number; y: number; total: number };
 };
 
@@ -78,19 +80,27 @@ export function albumLayout(sc: Bar, groups: readonly number[], finds: number): 
   const baseline = (size: number) => Math.round(sc.height - size - 14 - sc.bottomInset);
   const count = groups.reduce((n, g) => n + g, 0);
   const breaks = groups.length - 1;
-  // Plätze einer Reihe der Reihe nach: Lücke zwischen Gruppen nur, wo innerhalb der Reihe eine neue Gruppe beginnt
-  const starts = new Set(groups.slice(0, -1).map((_, i) => groups.slice(0, i + 1).reduce((n, g) => n + g, 0)));
+  // Grenzen zwischen Gruppen (vor welchem Platz sie liegen), jede für sich: Eine leere Gruppe (eine Gegend ohne eigene
+  // Tiere, z. B. die Pyramide) bringt wie bisher ihre eigene Lücke mit, auch am Anfang oder Ende der Leiste
+  const bounds = groups.slice(0, -1).map((_, i) => groups.slice(0, i + 1).reduce((n, g) => n + g, 0));
+  // die Grenzen in einer Reihe von `from` bis `to`: die an einem Umbruch zwischen zwei Reihen zählen nicht
+  const inRow = (s: number, from: number, to: number) =>
+    (s > from && s < to) || (s === from && from === 0) || (s === to && to === count);
+  const gapsAt = (i: number, from: number) => bounds.filter((s) => s === i && (i > from || from === 0)).length;
   const line = (from: number, to: number, size: number, y: number) => {
-    const b = [...starts].filter((s) => s > from && s < to).length;
+    const b = bounds.filter((s) => inRow(s, from, to)).length;
     const total = width(to - from, b, 0, size, 0);
-    let x = Math.round((sc.width - total) / 2);
+    const left = Math.round((sc.width - total) / 2);
+    let x = left;
     const at: [number, number][] = [];
     for (let i = from; i < to; i++) {
-      if (i > from && starts.has(i)) x += GROUP_GAP - GAP;
+      x += gapsAt(i, from) * (GROUP_GAP - GAP);
       at.push([x, y]);
       x += size + GAP;
     }
-    return { at, total };
+    // hinter dem letzten Platz: Lücken leerer Gruppen am Ende, dann die zu den Funden
+    const end = x - GAP + (to === count ? gapsAt(count, from) * (GROUP_GAP - GAP) : 0) + GROUP_GAP;
+    return { at, total, left, end };
   };
   const findsAbove = (small: number, top: number) => {
     const total = finds * small + (finds - 1) * GAP;
@@ -104,15 +114,18 @@ export function albumLayout(sc: Bar, groups: readonly number[], finds: number): 
     const at = lines.flatMap((l) => l.at);
     const total = Math.max(...lines.map((l) => l.total));
     const top = y - (rows - 1) * step;
+    const bottom = lines.at(-1)!;
     if (withFinds) {
       // in derselben Reihe: die Funde nach den Arten
       const all = width(count, breaks + 1, finds, size, small);
       const x = Math.round((sc.width - all) / 2);
-      const shift = x - (at[0]?.[0] ?? x);
-      return { size, small, x, y, total: all, at: at.map(([ax, ay]) => [ax + shift, ay] as const), top, rows };
+      const shift = x - bottom.left;
+      const moved = at.map(([ax, ay]) => [ax + shift, ay] as const);
+      return { size, small, x, y, total: all, at: moved, top, rows, findsX: bottom.end + shift };
     }
-    const x = Math.min(...lines.map((l) => l.at[0]?.[0] ?? sc.width / 2));
-    return { size, small, x, y, total, at, top, rows, ...(finds && { findsAt: findsAbove(small, top) }) };
+    const x = Math.min(...lines.map((l) => l.left));
+    const findsX = bottom.end;
+    return { size, small, x, y, total, at, top, rows, findsX, ...(finds && { findsAt: findsAbove(small, top) }) };
   };
   const sized = (raw: number) => Math.floor(Math.max(SLOT_MIN, Math.min(cap, raw)));
   // alles in einer Reihe, die Funde dabei
@@ -126,7 +139,7 @@ export function albumLayout(sc: Bar, groups: readonly number[], finds: number): 
     const cuts = Array.from({ length: rows + 1 }, (_, r) => Math.round((r * count) / rows));
     const parts = cuts.slice(0, -1).map((c, r) => {
       const to = cuts[r + 1]!;
-      return { n: to - c, b: [...starts].filter((s) => s > c && s < to).length };
+      return { n: to - c, b: bounds.filter((s) => inRow(s, c, to)).length };
     });
     const size = sized(Math.min(...parts.map((p) => fit(p.n, p.b, 0))));
     const fits = parts.every((p) => width(p.n, p.b, 0, size, 0) <= room);
@@ -173,7 +186,7 @@ export class Album {
     const groups = slots(state, shown);
     const found = shown === realm ? (finds ?? []) : []; // Funde nur zur Gegend, in der die Figur steht
     const sizes = [...(signed ? [1] : []), ...groups.map((g) => g.length)];
-    const { size, small, at, y, top, findsAt } = albumLayout(sc, sizes, found.length);
+    const { size, small, at, y, top, findsAt, findsX } = albumLayout(sc, sizes, found.length);
     const mid = (top + y + size) / 2; // beim Umklappen um die Mitte aller Reihen (eine Reihe: ihre Mitte)
     ctx.save();
     ctx.translate(0, mid);
@@ -190,8 +203,7 @@ export class Album {
         slot(ctx, a, x, ay, size, this.icons);
         if (a.guest) signs?.realmSign(ctx, a.guest, x + size * 0.2, ay + size * 0.36, size * 0.3);
       }
-    const last = at.at(-1);
-    let fx = findsAt?.x ?? (last ? last[0] + size + GROUP_GAP : 0);
+    let fx = findsAt?.x ?? findsX;
     const fy = findsAt?.y ?? y + size - small;
     for (const f of found) {
       findSlot(ctx, f, fx, fy, small, this.icons);

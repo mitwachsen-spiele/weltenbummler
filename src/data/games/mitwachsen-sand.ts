@@ -79,7 +79,7 @@ export const SAND_SPECIES: { [K in SandSpeciesId]: SpeciesOf<K> } = {
     id: 'oryx',
     greet: 'bow',
     name: 'Oryx',
-    scale: 1.6, // nicht klein: nur etwas größer (vorher 1,45), damit die langen Hörner gut zu sehen sind (#217)
+    scale: 1.8, // seit dem Review der Wüste (#217) größer (vorher 1,45), so groß, wie es unter 1,4 Feldern Höhe geht
     // ohne Gangart: ruhige kleine Schritte
     // weiches „Mmh“: G3, Sinus, kürzer als das Brummen des Kamels
     tone: { notes: [196], wave: 'sine', len: 0.22, gap: 0, gain: 0.11 },

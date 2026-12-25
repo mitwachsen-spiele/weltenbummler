@@ -307,7 +307,12 @@ describe('Feinheit und Farben der Tiere der Wüste', () => {
       expect(high(id), id).toBeLessThan(1.4); // nie viel höher als das Kamel (1,2) und die Figur
     }
     expect([SAND_SPECIES.kamel.scale, SAND_SPECIES.strauss.scale]).toEqual([1.6, 1.5]);
-    expect(SAND_SPECIES.oryx.scale).toBeGreaterThanOrEqual(1.45); // nicht klein: etwas größer für die langen Hörner
+    // der Oryx war schon vorher fast so hoch wie das Kamel (0,75 × 1,45 Felder): 1,5-mal so groß ginge nicht unter die
+    // Höhe von 1,4 Feldern. Er wird so groß, wie es darunter geht, mindestens 1,25-mal so groß (Größe 1,45 → 1,8)
+    const oryxBefore = 0.75 * 1.45;
+    expect(high('oryx')).toBeGreaterThanOrEqual(1.25 * oryxBefore);
+    expect(high('oryx')).toBeLessThan(1.4);
+    expect(SAND_SPECIES.oryx.scale / 1.45).toBeGreaterThanOrEqual(1.24);
   });
 
   it('jede Art sieht aus wie im Entwurf', () => {

@@ -23,8 +23,7 @@ function wrong(l: AlbumLayout, sc: Bar, finds: number): string[] {
     for (let i = 0; i < finds; i++) boxes.push([l.findsAt.x + i * (l.small + 6), l.findsAt.y, l.small] as const);
   else
     for (let i = 0; i < finds; i++) {
-      const last = l.at.at(-1)!;
-      boxes.push([last[0] + l.size + 18 + i * (l.small + 6), l.y + l.size - l.small, l.small] as const);
+      boxes.push([l.findsX + i * (l.small + 6), l.y + l.size - l.small, l.small] as const);
     }
   // je Platz mit seinem Pixel-Rahmen (3 px ringsum)
   for (const [x, y, s] of boxes) {
@@ -145,7 +144,8 @@ describe('Leiste unten auf dem Handy (Review der Wüste, #217): jede Welt passt 
       [844, 390],
       [960, 540],
     ] as const)
-      for (const groups of [[12], [1, 12], [1, 10], [8], [1, 8], [1, 12, 10, 1]]) {
+      // [1, 0], [1, 0, 1]: eine Gegend ohne eigene Tiere (die Pyramide), ihre leere Gruppe bringt wie bisher eine Lücke mit
+      for (const groups of [[12], [1, 12], [1, 10], [8], [1, 8], [1, 12, 10, 1], [1, 0], [1, 0, 1]]) {
         const sc = bar(width, height);
         const count = groups.reduce((n, g) => n + g, 0);
         const before = oneRow(sc, count, groups.length - 1);
@@ -155,5 +155,31 @@ describe('Leiste unten auf dem Handy (Review der Wüste, #217): jede Welt passt 
         expect([l.size, l.x, l.y, l.total]).toEqual([before.size, before.x, before.y, before.total]);
         expect(l.at[0]).toEqual([before.x, before.y]);
       }
+  });
+
+  it('die Funde stehen wie bisher hinter allen Gruppen, auch hinter einer leeren', () => {
+    const sc = bar(1280, 800);
+    for (const groups of [
+      [1, 8],
+      [1, 0],
+      [1, 0, 1],
+    ]) {
+      const count = groups.reduce((n, g) => n + g, 0);
+      const l = albumLayout(sc, groups, 2);
+      expect(l.findsAt).toBeUndefined();
+      // wie bisher gezeichnet: nach jeder Gruppe (auch einer leeren) die Lücke zwischen Gruppen
+      let x = l.x;
+      let i = 0;
+      for (const g of groups) {
+        for (let k = 0; k < g; k++) {
+          expect(l.at[i++]![0], `${groups.join('+')}`).toBe(x);
+          x += l.size + 6;
+        }
+        x += 12;
+      }
+      expect(i).toBe(count);
+      expect(l.findsX, `${groups.join('+')}`).toBe(x);
+      expect(l.findsX + 2 * l.small + 6).toBe(l.x + l.total);
+    }
   });
 });
