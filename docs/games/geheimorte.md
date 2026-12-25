@@ -2,7 +2,7 @@
 
 Tracking #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“). Vorbild ist die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234).
 
-**Status:** K0 gebaut (Platz gemessen, Stelle weit weg mit sechs reservierten Plätzen), K1 gebaut (Baukasten für alle: Schalter je Ort, Liste im Menü, Bett wahlweise, Zonen, Geheimwand, Wach-Stern, „Dunkle Orte hell“), K2 gebaut (Tür-Kette: eine Tür je Nacht, Morgen-Ruf mit Glitzi), K3 gebaut (Wegweiser auf der Lichtung und drinnen am Geheimweg, hinter `WEGWEISER_LIVE`). Kein Geheimort ist gebaut, jeder Schalter ist aus, die Welt des Kindes ist unverändert. Es folgen die Orte X1 bis X6.
+**Status:** K0 gebaut (Platz gemessen, Stelle weit weg mit sechs reservierten Plätzen), K1 gebaut (Baukasten für alle: Schalter je Ort, Liste im Menü, Bett wahlweise, Zonen, Geheimwand, Wach-Stern, „Dunkle Orte hell“), K2 gebaut (Tür-Kette: eine Tür je Nacht, Morgen-Ruf mit Glitzi), K3 gebaut (Wegweiser auf der Lichtung und drinnen am Geheimweg, hinter `WEGWEISER_LIVE`). X1 Garten oben: Schritt a gebaut (Pläne mit Prüfungen, [garten-oben.md](garten-oben.md)). Kein Geheimort ist in der Welt, jeder Schalter ist aus, die Welt des Kindes ist unverändert. Es folgen die weiteren Schritte von X1 und die Orte X2 bis X6.
 
 ## Entschieden (24.12.2026)
 
