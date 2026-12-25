@@ -43,7 +43,13 @@ import { FERRIES } from './mitwachsen-ferry';
 import { FRIENDS_SIGHT } from './mitwachsen-freunde';
 import { GLITTER } from './mitwachsen-glitzer';
 import { wakeRides } from '../../mitwachsen-ride-save';
-import { DRACHE_BARE, DRACHE_FINE, DRACHE_MODEL } from '../../../../data/games/worlds/wolken/mitwachsen-drache-model';
+import {
+  DRACHE_BARE,
+  DRACHE_FINE,
+  DRACHE_MODEL,
+  FLAP,
+  dracheFly,
+} from '../../../../data/games/worlds/wolken/mitwachsen-drache-model';
 import { view } from './view-2d';
 import { WOLKEN_FINE_MODELS, WOLKEN_MODELS } from '../../../../data/games/worlds/wolken/mitwachsen-wolken-models';
 
@@ -89,4 +95,5 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   models: { ...WOLKEN_FINE_MODELS, drache: DRACHE_FINE }, // fein (Fell, Federn, Mähne als Haar, leuchtendes Hörnchen)
   outlines: { ...WOLKEN_MODELS, drache: DRACHE_MODEL }, // Grundform ohne Feinteile: Umriss von „Noch nicht“ und der Leiste
   solos: { drache: DRACHE_BARE }, // Glitzi als Begleiter ohne Sattel (#33)
+  flaps: { drache: FLAP.map(dracheFly) }, // sein Flügelschlag: Drinnen fliegt er so vor der Figur her (#234 P10)
 };

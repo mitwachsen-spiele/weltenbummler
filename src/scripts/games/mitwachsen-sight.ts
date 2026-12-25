@@ -48,6 +48,11 @@ export const MOVING = 50;
 /** So viele Schritte bleibt der Freund vor der Figur; so nah am Ding schwebt er über ihm */
 export const AHEAD = 3;
 export const NEAR = 2;
+/**
+ * Drinnen (#234 P10, Plan: „Er fliegt eine Abzweigung voraus und wartet“): so weit voraus höchstens, und nur so weit,
+ * wie die Figur ihn in gerader Linie sieht (bis zur nächsten Biegung des Wegs)
+ */
+export const AHEAD_INSIDE = 6;
 /** Kommt die Figur so viele Takte nicht näher (15 s), gibt der Freund auf: ein Versuch */
 export const GIVE_UP = 150;
 /** Versuche je Ziel und Spieltag; Ruhe nach einem Versuch (30 s) und nach dem Finden (1 min), in Takten */
@@ -115,17 +120,28 @@ export const SIGHT_OF: Record<PackEvent['type'], string | null> = {
   waldteich: 'wald:biberteich', // am Biberteich geschöpft
   gondelzahl: 'wald:gondelzahlen', // Baumscheiben der Eichelgondel (#147 Aufgabe 6)
   sandort: null, // Orte der Wüstenwelt (#217 Aufgabe 5): ein Ereignis für alle, gefunden je Ort (`SANDORT_SIGHT`)
-  innenwesen: null, // Wesen drinnen (#234 P9): keine Sehenswürdigkeit, in Innenräumen führt kein Ruf (Glitzi drinnen mit P10)
+  innenwesen: null, // Wesen drinnen (#234 P9, P10): je Art gefunden, wenn eins antwortet (`innen:<art>`, `sightOf`)
 };
 
 // Orte der Wüstenwelt je Ort (`SANDORT_SIGHT`, eigene Datei seit #217 Aufgabe 11b)
 export { SANDORT_SIGHT };
 
-/** Welche Sehenswürdigkeit ein Ereignis als gefunden meldet (`SIGHT_OF`, die Orte der Wüste je Ort) */
-const sightOf = (e: { type: string }): string | null | undefined =>
-  e.type === 'sandort'
-    ? SANDORT_SIGHT[(e as Extract<PackEvent, { type: 'sandort' }>).ort]
-    : (SIGHT_OF as Record<string, string | null | undefined>)[e.type];
+/**
+ * Kennung der Sehenswürdigkeit eines Wesens drinnen (#234 P10): je Art (`innen:mumie`); gefunden, sobald eins dieser Art
+ * antwortet. Neutral: Die Art bringt das Paket des Innenraums
+ */
+export const innenSight = (who: string) => `innen:${who}`;
+
+/**
+ * Welche Sehenswürdigkeit ein Ereignis als gefunden meldet (`SIGHT_OF`, die Orte der Wüste je Ort, die Wesen drinnen je
+ * Art, nur wenn sie antworten)
+ */
+function sightOf(e: { type: string }): string | null | undefined {
+  if (e.type === 'sandort') return SANDORT_SIGHT[(e as Extract<PackEvent, { type: 'sandort' }>).ort];
+  if (e.type !== 'innenwesen') return (SIGHT_OF as Record<string, string | null | undefined>)[e.type];
+  const w = e as Extract<PackEvent, { type: 'innenwesen' }>;
+  return w.act === 'antwort' ? innenSight(w.who) : null;
+}
 
 /** Womit ein Ding ruft: sein eigenes Ereignis (die Ansicht spielt dessen Klang leiser) oder die Melodie seines Steins */
 export type SightCall = PackEvent | RideEvent | HeraldEvent | { type: 'story'; id: StoryId };
@@ -354,7 +370,8 @@ export function aheadOf(s: Pick<Sighted, 'player' | 'openGates'>, world: World, 
     if (Math.max(Math.abs(x - at[0]), Math.abs(y - at[1])) <= 1) {
       const path: Point[] = [];
       for (let p: Point | null = [x, y]; p; p = prev.get(key(...p)) ?? null) path.unshift(p);
-      return path[Math.min(AHEAD, path.length - 1)]!;
+      const indoor = world.insides?.has(world.realm(px, py)); // drinnen bis zur nächsten Biegung (#234 P10)
+      return path[indoor ? bendAhead(s, world, path) : Math.min(AHEAD, path.length - 1)]!;
     }
     for (const [dx, dy] of N4) {
       const [nx, ny] = [x + dx, y + dy];
@@ -379,6 +396,24 @@ export function aheadOf(s: Pick<Sighted, 'player' | 'openGates'>, world: World, 
       if (d < gapBest && standHeight(world, s.openGates, ...q) !== null) [best, gapBest] = [q, d];
     }
   return best;
+}
+
+/**
+ * Drinnen (#234 P10): Wie weit auf dem Weg `path` (ab der Figur) der Freund wartet: das fernste Feld bis `AHEAD_INSIDE`,
+ * das die Figur in gerader Linie über begehbare Felder sieht, also die nächste Biegung oder Abzweigung; mindestens eins
+ */
+export function bendAhead(s: Pick<Sighted, 'openGates'>, world: World, path: readonly Point[]): number {
+  const [x0, y0] = path[0]!;
+  const seen = ([x1, y1]: Point) => {
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 4);
+    for (let i = 1; i < n; i++) {
+      const [x, y] = [Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n)];
+      if (standHeight(world, s.openGates, x, y) === null) return false;
+    }
+    return true;
+  };
+  for (let i = Math.min(AHEAD_INSIDE, path.length - 1); i > 1; i--) if (seen(path[i]!)) return i;
+  return Math.min(1, path.length - 1);
 }
 
 /** Ein Ereignis der Welt-Regeln oder ein Spielstand meldet ein Ding als gefunden: merken, freuen, Ruhe */

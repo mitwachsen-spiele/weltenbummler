@@ -9,12 +9,13 @@
 // Dreht in 3D stattdessen die Kamera zur Front, zeigt die genordete Karte einen Blickfächer (`--mw-look`, `--mw-fan`),
 // und das Blinzeln zurück dunkelt das Bild kurz ab (`--mw-blink`); beides setzt die 3D-Ansicht (mitwachsen-turn-3d.ts).
 // Drinnen in einem Innenraum (#234 P5, die Pyramide) steht oben rechts unter der Karte der goldene Raus-Knopf (`mw-raus`,
-// Tür mit Sonnenstrahlen, ohne Schrift), und an Tür und Treppe blendet das Bild warm ab (`mw-fade`).
+// Tür mit Sonnenstrahlen, ohne Schrift), und an Tür und Treppe blendet das Bild warm ab (`mw-fade`). Ist es spät, hat
+// die Bett-Blase drinnen einen goldenen Mond-Knopf (`mw-mond`, #234 P10): ein Tippen, und die Figur liegt im Bett.
 // Logik: src/scripts/games/ · Konzept: docs/games/mitwachsen.md
 import MitwachsenParentInfo from './MitwachsenParentInfo.astro';
 import { HOME_URL } from '../data/site';
 import { STAGE_FIELDS, STAGE_PLACES } from '../data/games/mitwachsen-stage';
-import { RAUS_SVG } from '../data/games/mitwachsen-raus';
+import { MOND_SVG, RAUS_SVG } from '../data/games/mitwachsen-raus';
 const SUM_DIGITS = Array.from({ length: 10 }, (_, i) => i + 1); // Zifferntasten der Sperre (`SUM_MAX`)
 ---
 
@@ -54,6 +55,7 @@ const SUM_DIGITS = Array.from({ length: 10 }, (_, i) => i + 1); // Zifferntasten
       </svg>
     </div>
     <p class="mw-bubble-text"></p>
+    <button type="button" class="mw-mond" data-act="mond" aria-label="Ins Bett" hidden set:html={MOND_SVG} />
     <button
       type="button"
       class="mw-link mw-bubble-info"
@@ -761,6 +763,36 @@ const SUM_DIGITS = Array.from({ length: 10 }, (_, i) => i + 1); // Zifferntasten
   }
   .mw-bubble[data-kind='bed'] .mw-bubble-info {
     display: block;
+  }
+  /* Mond-Knopf in der Bett-Blase drinnen (#234 P10): golden wie der Raus-Knopf, ein Tippen bringt die Figur ins Bett */
+  .mw-mond {
+    flex: none;
+    width: 60px;
+    height: 60px;
+    padding: 6px;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    pointer-events: auto;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+    background: var(--gold);
+    box-shadow:
+      0 0 0 3px var(--ink),
+      inset 0 3px 0 var(--gold-light),
+      inset 0 -4px 0 var(--gold-dark);
+  }
+  .mw-mond[hidden] {
+    display: none;
+  }
+  .mw-mond :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .mw-mond:active {
+    transform: translateY(2px);
   }
   .mw-noscript {
     max-height: calc(100dvh - 32px);

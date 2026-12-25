@@ -129,9 +129,10 @@ export const CHORUS_MS = 400;
 
 /**
  * „Gute Nacht“ eines Fahrzeugs (`View2D.goodNight`): seine Töne ab 0 s; die Spielseite reiht die Fahrzeuge in Sichtweite
- * nacheinander (mitwachsen-bedtime.ts), danach ist sein Licht aus (`RideAt.asleep`)
+ * nacheinander (mitwachsen-bedtime.ts), danach ist sein Licht aus (`RideAt.asleep`). Ohne `id` macht niemand ein Licht
+ * aus (#234 P10: die Spieluhr am Bett der Bettkammer)
  */
-export type GoodNight = { id: RideId; score: readonly Scored[] };
+export type GoodNight = { id?: RideId; score: readonly Scored[] };
 
 /** Der Körper, in dem die Figur sitzt (nur während der Fahrt) */
 export const seatOf = (rides: readonly RideBody[]) => rides.find((r) => r.seat);

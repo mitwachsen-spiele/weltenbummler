@@ -38,6 +38,14 @@ export const PYRAMIDE_COLORS = {
   bed: '#8a5a36',
   sheet: '#f1e6cf',
   blanket: '#7fa6c9',
+  /** P10: das Himmelbett des Pharaos: dunkle Pfosten, helles Leinen, bemalte Kopfwand in Sand und Blau */
+  post: '#6b4a30',
+  linen: '#efe3c8',
+  curtain: '#d9c49a',
+  headboard: '#d8b57a',
+  headTop: '#e6c993',
+  headBlue: '#4f78b8',
+  headDisc: '#f3dca8',
   stone: '#a8916c',
   stoneTop: '#bfa882',
   drift: '#c29c68',
@@ -68,6 +76,8 @@ export const PYRAMIDE_TOP: InsideDark = {
   fade: 1000,
   glow: { color: '#ffcf8a', alpha: 0.16 },
   beacon: 1.3, // P9: Mumien, der Pharao und die Sonnenkugeln der Skarabäen glimmen leise, von weitem zu sehen
+  companion: 2.2, // P10: Glitzi ist Licht, eine eigene warme Insel um ihn
+  morning: 1.9, // P10: der Sonnenstrahl am Morgen, je Feld von der Tür hinein
 };
 
 /**
@@ -87,14 +97,39 @@ export const PYRAMIDE_NOTES = {
 } as const satisfies Record<string, InsideNote>;
 export type PyramideOrt = keyof typeof PYRAMIDE_NOTES;
 
-/** Holzbett der Bettkammer (das Himmelbett kommt mit P10): Rahmen, Laken, Decke, Kissen */
+/**
+ * Das Himmelbett der Bettkammer (#234 P10, Konzeptseite: „Das Himmelbett des Pharaos mit bemalter Sarkophag-Kopfwand“):
+ * Rahmen, Laken, Kissen und Decke wie jedes Bett (das Kopfende im Norden, dort liegt der Kopf des Schläfers, wie beim
+ * Bett draußen: `sleeperBoxes`), dahinter eine hohe Kopfwand in Sand mit blauen Streifen und einer hellen Scheibe, vier
+ * dunkle Pfosten mit Leisten oben, ein Volant aus Leinen über dem Kopfende und an jedem Pfosten ein gebundener Vorhang.
+ * Offen nach oben: Von oben sieht man den Schläfer. Kein Rot, kein Gold
+ */
 export function bedParts(x: number, y: number, h: number): Part[] {
   const c = PYRAMIDE_COLORS;
+  const top = h + 1.42; // Oberkante der Pfosten
+  const posts: [number, number][] = [
+    [x + 0.03, y + 0.03],
+    [x + 0.9, y + 0.03],
+    [x + 0.03, y + 0.9],
+    [x + 0.9, y + 0.9],
+  ];
   return [
-    [x + 0.06, y + 0.08, h, 0.88, 0.84, 0.32, c.bed],
-    [x + 0.1, y + 0.12, h + 0.32, 0.8, 0.76, 0.08, c.sheet],
-    [x + 0.32, y + 0.12, h + 0.38, 0.58, 0.76, 0.06, c.blanket],
-    [x + 0.12, y + 0.22, h + 0.4, 0.18, 0.56, 0.08, c.sheet],
+    [x + 0.06, y + 0.06, h, 0.88, 0.9, 0.3, c.bed],
+    [x + 0.09, y + 0.1, h + 0.3, 0.82, 0.84, 0.08, c.sheet],
+    [x + 0.22, y + 0.13, h + 0.38, 0.56, 0.2, 0.06, c.sheet],
+    [x + 0.1, y + 0.44, h + 0.36, 0.8, 0.5, 0.06, c.blanket],
+    // die bemalte Kopfwand: Sand, drei blaue Streifen und eine helle Scheibe nach vorn
+    [x + 0.05, y + 0.02, h, 0.9, 0.08, 1.06, c.headboard, c.headTop],
+    ...[0.52, 0.72, 0.92].map((z): Part => [x + 0.07, y + 0.095, h + z, 0.86, 0.02, 0.07, c.headBlue]),
+    [x + 0.41, y + 0.1, h + 0.58, 0.18, 0.02, 0.18, c.headDisc],
+    // Pfosten, Leisten oben, Volant über dem Kopfende, gebundene Vorhänge
+    ...posts.map(([px, py]): Part => [px, py, h, 0.07, 0.07, 1.42, c.post]),
+    [x + 0.03, y + 0.03, top - 0.06, 0.94, 0.07, 0.06, c.post],
+    [x + 0.03, y + 0.9, top - 0.06, 0.94, 0.07, 0.06, c.post],
+    [x + 0.03, y + 0.03, top - 0.06, 0.07, 0.94, 0.06, c.post],
+    [x + 0.9, y + 0.03, top - 0.06, 0.07, 0.94, 0.06, c.post],
+    [x + 0.06, y + 0.02, top - 0.3, 0.88, 0.05, 0.24, c.linen],
+    ...posts.map(([px, py]): Part => [px - 0.01, py - 0.01, h + 0.62, 0.09, 0.09, 0.7, c.curtain]),
   ];
 }
 

@@ -348,7 +348,7 @@ export class Renderer {
     for (let y = y0; y <= last; y++) {
       const out = y > y1; // unter dem Bild: nur noch große Dinge, die von dort hineinragen
       if (!out) {
-        for (let x = x0; x <= x1; x++) this.ground(P, world, x, y, sc);
+        for (let x = x0; x <= x1; x++) this.ground(P, world, x, y, sc, state.sleeping);
         this.glut.flush(ctx); // Block-Lava der Reihe
         for (const b of marks.get(y) ?? []) if (sc.explored(Math.floor(b[0]), y)) drawMark(ctx, P, b); // weicher Rand
         for (const v of this.views.values()) v.trail?.draw(ctx, world, P, y); // Fußspuren im Schnee (aus dem Welt-Paket)
@@ -688,17 +688,20 @@ export class Renderer {
   /**
    * Ein Feld drinnen von oben (#234 P8): die Quader des Innenraums (Boden, Wand, Fries, Dinge, Laternen) mit ihren feinen
    * Mustern (der Maler des Kontexts); außerhalb seiner Gegend nichts, dort liegt sein Grund. Kein Nebel: drinnen zeigt das
-   * Dunkel, was die Figur sieht
+   * Dunkel, was die Figur sieht. Schläft die Figur, liegt sie im Bett der Bettkammer wie in jedem Bett (#234 P10)
    */
-  private indoors(P: Projection, world: World, x: number, y: number) {
+  private indoors(P: Projection, world: World, x: number, y: number, sc: Scene, asleep: boolean) {
     const inner = this.inner!;
     if (world.realm(x, y) !== inner.realm) return;
-    for (const b of inner.cell(world, x, y)) drawBox(this.ctx, P, b);
+    const c = world.cell(x, y);
+    const own = inner.cell(world, x, y);
+    const all = asleep && c.deco === 'bed' ? sortBoxes([...own, ...sleeperBoxes(x, y, c.h, sc.look)]) : own;
+    for (const b of all) drawBox(this.ctx, P, b);
   }
 
   /** Säule eines Feldes: nur die Blöcke, deren Vorderseite nicht vom Feld davor verdeckt wird */
-  private ground(P: Projection, world: World, x: number, y: number, sc: Scene) {
-    if (this.inner) return this.indoors(P, world, x, y);
+  private ground(P: Projection, world: World, x: number, y: number, sc: Scene, asleep = false) {
+    if (this.inner) return this.indoors(P, world, x, y, sc, asleep);
     const c = world.cell(x, y);
     if (!sc.explored(x, y)) return; // im Nebel: nichts, der Himmel scheint durch
     if (c.ground === 'water') return this.water(P, world, x, y, sc);

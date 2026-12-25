@@ -2,7 +2,7 @@
 
 Tracking #234 „Pyramide innen: über die Schulter, Spielstufe ab 4, Raus-Knopf“. Konzept mit Skizzen: Hub-Seite „Die Pyramide von innen“ (`pyramide-innen.html` im Artefakt „larmic.de und Mitwachsen“). Die Wüste selbst: [wuestenwelt.md](wuestenwelt.md) (#217).
 
-**Status:** im Bau hinter `PYRAMIDE_LIVE` (aus bis P11) und der Spielstufe 4. Gebaut sind P0 (Test-Gang), P1 (Entscheidung), P2 (Spielstufe), P3a (diese Bau-Notiz), P3b (die Gegend), P4 (die Etagen-Karten), P5 (die Regeln drinnen), P6 (die Ansicht über die Schulter), P7 (feine Muster drinnen) und P8 (die Ansicht von oben mit dem Dunkel der Höhle). Für Jonas ändert sich nichts: `SAND_LIVE` und `PYRAMIDE_LIVE` bleiben aus, seine Welt bleibt Feld für Feld, wie sie ist.
+**Status:** im Bau hinter `PYRAMIDE_LIVE` (aus bis P11) und der Spielstufe 4. Gebaut sind P0 (Test-Gang), P1 (Entscheidung), P2 (Spielstufe), P3a (diese Bau-Notiz), P3b (die Gegend), P4 (die Etagen-Karten), P5 (die Regeln drinnen), P6 (die Ansicht über die Schulter), P7 (feine Muster drinnen), P8 (die Ansicht von oben mit dem Dunkel der Höhle), P9 (Wesen und Töne) und P10 (Bettkammer, Mond-Knopf, Aufwachen, Glitzi als Licht und Wegweiser). Für Jonas ändert sich nichts: `SAND_LIVE` und `PYRAMIDE_LIVE` bleiben aus, seine Welt bleibt Feld für Feld, wie sie ist.
 
 ## Entschieden
 
@@ -229,7 +229,7 @@ Weiter hinter `PYRAMIDE_LIVE` (aus), `SAND_LIVE` (aus) und der Spielstufe 4; fü
 - [x] **Die Figur füllt nicht mehr das halbe Bild:** 2,8 Felder hinter ihr und 2,15 über dem Boden (Test-Gang: 2 und 1,75), Blick 62°.
 - [x] **Keine Decke:** nach oben ein Übergang ins Dunkle (warmes Dunkelbraun, nie Schwarz). Die Kamera schaut nie gegen eine Platte.
 - [x] **Dunkler, mit warmen Lichtinseln:** wenig Grundlicht, ein warmes Licht etwas vor der Figur (dort fliegt mit P10 Glitzi), Laternen an den Wänden (zuerst an der Ankunft und den Treppenabsätzen, dann alle 6 Felder, kein Feld weiter als 9 von einer), jede mit Lichtfleck am Boden, die zwei nächsten leuchten echt auf die Wände. Durch die Tür drinnen fällt warmes Tageslicht. Elternschalter „Höhle dunkel: aus“ macht es heller.
-- [ ] **Glitzi** größer, leuchtend, mit Flügelschlag vor der Figur: Glitzi kommt drinnen erst mit P10 („Glitzi als Licht und Wegweiser“, der Kommentar erlaubt „spätestens P10“). Sein Licht ist schon da.
+- [x] **Glitzi** größer, leuchtend, mit Flügelschlag vor der Figur: mit P10 (Abschnitt unten).
 - [x] **Abwechslung am Boden, Hieroglyphen, Farbe je Kammer:** mit P7 (Abschnitt unten).
 
 **Bedienung drinnen (3D):** hoch = einen Schritt vor, links und rechts = Vierteldrehung (0,55 s), runter = umdrehen (1,05 s), wie im Test-Gang. Das Bild dreht sanft, die Regeln sofort (`MoveCmd.turn`). Gehalten läuft nur „vor“ weiter; gedreht wird nur auf einen neuen Druck und nicht, solange das Bild noch dreht. Die Tasten und die großen Pfeile auf dem Bildschirm gehen beide durch denselben Haken (`World3D.steer` in `apply`). In 2D, bei reduzierter Bewegung und mit „Kamera bewegen: aus“ bleibt es bei der Ansicht von oben mit den Pfeilen wie draußen (Rückfall, Plan „Was Jonas sieht“; das Dunkel von oben kommt mit P8).
@@ -377,7 +377,9 @@ Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/pyramide/mitwach
 | Skarabäus zirpt | A6 G6 (Sinus, kurz) | nur beim Hineinlaufen, einmal je Annäherung | P9 |
 | Pharao gähnt | G4 gleitet hinab zu C4, dann leise C3 | nur beim Hineinlaufen, einmal je Annäherung | P9 |
 | Krug „tsss“ | Rauschen um 5,2 kHz (0,45 s, sehr leise), das einzige Zischen | nur beim Hineinlaufen, einmal je Annäherung | P9 |
-| Spieluhr am Bett der Bettkammer | kommt mit P10 | – | P10 |
+| Mond-Knopf | still, gleich danach das Schlaflied des Kerns G5 E5 D5 C5 G4 (gebaut, `lullaby`) | je Tippen am Abend | P10 |
+| Spieluhr am Bett der Bettkammer | E5 G5 A5 G5 E5 D5 C5 (Dreieck, sehr leise, gut 2 s) | einmal je Einschlafen im Himmelbett, nach dem Schlaflied; jede Taste beendet sie | P10 |
+| Glitzi zeigt den Weg | Ruf: die Antwort des Wesens, leiser und kürzer (`hush`, wie beim Hinführen draußen); Glitzi trillert beim Losfliegen (gebaut, Ton der Art) | höchstens zweimal je Art und Spieltag, nur solange Jonas läuft, mit dem Elternschalter „Hinweis-Rufe“ | P10 |
 
 **Immer stumm:** Dösen, Atmen und „z“ der Mumien und des Pharaos, sein Einnicken, das Rollen der Skarabäen, das Melden von Pharao, Krug und Skarabäus, Laternen, Dunkel, Wegweiser.
 
@@ -391,6 +393,39 @@ Die vollständige Liste, abgeglichen mit dem Code (Test `worlds/pyramide/mitwach
 - **Größe:** Kleiner gezeichnet wirkten die Wesen neben Jonas und den Wänden wie Krümel (Bilder P9). Darum wachsen sie mit einem Faktor (`WESEN_SIZE`): Die Mumie ist etwa 1 hoch und bleibt kleiner als Jonas (1,18), der Pharao sitzt, ein Skarabäus mit Kugel ist knapp ein Feld lang.
 - **Budget nach der Regel:** „Welt-Paket Pyramide“ gemessen 54,6 KB (mit Regeln, Bild und Tönen der Wesen), über der Grenze 46,0 KB; jetzt gemessen + 10 % = 60,1 KB. Vorab gespeichert ohne Three.js 1 515,1 von 1 568,1 KiB.
 - **Glimmen:** Mumien, Pharao und Sonnenkugeln glimmen leise, damit sie im Dunkel von weitem zu sehen sind (Konzeptseite: „schon von weitem zu sehen“, „nichts taucht plötzlich auf“). Das Licht kommt aus Leinen und Sonnenkugel, es ist kein neues Licht im Raum.
+
+## P10: Bettkammer, Mond-Knopf, Aufwachen, Glitzi
+
+Weiter hinter `PYRAMIDE_LIVE` (aus), `SAND_LIVE` (aus) und der Spielstufe 4; für Jonas ändert sich nichts, das Paket der Pyramide wird nie geholt. Ansehen: `?entwickler=sand&innen=1`, mit Glitzi als Begleiter `?entwickler=wolken,sand&innen=1&tor=1`, am Abend dazu `&abend=1`. Regeln und Tests: Spec, Abschnitt „Bettkammer, Mond-Knopf und Glitzi drinnen (#234 P10)“.
+
+**Müde werden und das Bett** (Konzeptseite: „Eine Uhr, ein Bett, kein langer Weg“):
+
+- [x] **Keine eigene Uhr.** Es gilt die gewohnte Medienzeit (`mitwachsen-tired.ts`): Gähnen nach 15 und 20 Minuten, die Bett-Blase nach 25 Minuten und dann alle 3 Minuten.
+- [x] **Mond-Knopf in der Bett-Blase:** Drinnen am Abend hat die Blase „ins Bett“ einen goldenen Knopf mit Mond und zwei Sternen, ohne Schrift. Ein Tippen (schon beim Berühren), kurz warm abblenden, und Jonas liegt im Himmelbett; danach das Gute-Nacht-Ritual wie in jedem Bett (Schlaflied, Spieluhr, Türen wachen über Schlaf auf). Vor dem Abend gibt es ihn nicht, draußen und im Schlaf auch nicht. Hinlaufen geht weiter. Raus heißt raus: Der Raus-Knopf führt auch am Abend vor die Tür.
+- [x] **Himmelbett des Pharaos:** Rahmen, Laken, Decke, eine hohe bemalte Kopfwand in Sand mit drei blauen Streifen und einer hellen Scheibe (wie das Kopftuch des Pharaos), vier dunkle Pfosten mit Leisten, ein Volant aus Leinen über dem Kopfende und an jedem Pfosten ein gebundener Vorhang. Offen nach oben, so sieht man Jonas von oben darin liegen. In 2D und 3D dieselben Teile. Kein Rot, kein Gold.
+- [x] **Im Schlaf** zeichnet die Szene drinnen weiter, von oben über dem Bett (vorher sprang das Bild in die Ansicht von draußen). Glitzi liegt daneben und schläft mit.
+- [x] **Aufwachen:** in der Bettkammer, mit Blick hinaus zur Tür. 30 s lang fällt ein warmer Sonnenstrahl durch die Tür herein und vergeht langsam (über der Schulter eine weiche, schräge Fläche mit hellen Flecken am Boden, von oben Lichtinseln), Glitzi ist da. Nach einem Neustart bei Stufe 4 ebenso (seit P5 in der Bettkammer, bei Stufe 3 im Zeltbett).
+- [x] **Spieluhr am Bett:** einmal nach dem Schlaflied fünf leise Töne der Pentatonik (Liste „Alle Töne drinnen“).
+
+**Glitzi als Licht und Wegweiser** (Spieltest vom 24.12., Punkt 5, hier einzeln abgehakt):
+
+- [x] **Flügelschlag wie draußen:** dieselben Bilder wie im Flug draußen (`FLAP`, das Paket der Wolkenwelt bringt sie als `flaps` mit, kein Import zwischen Paketen).
+- [x] **Etwas größer:** 0,55 statt 0,34 im Test-Gang; draußen am Boden ist er 1. Größer verdeckt er über der Schulter den Gang vor Jonas.
+- [x] **Ein eigener warmer Lichtschein**, und das Licht um die Figur kommt von ihm (von oben eine eigene Lichtinsel).
+- [x] **Glitzi fliegt vor der Figur im Bild:** 1,6 Felder voraus in Blickrichtung, 1,45 hoch, vor einer Wand dicht vor ihr, nie in der Wand; er dreht mit ihr.
+- [x] **Wegweiser:** „Er fliegt eine Abzweigung voraus und wartet“: Führt er (wie beim Hinführen draußen, höchstens zwei Rufe je Ding und Tag, Elternschalter „Hinweis-Rufe“), fliegt er drinnen bis zur nächsten Biegung, so weit Jonas ihn in gerader Linie sieht (höchstens 6 Felder), und wartet dort. Ziele sind die Wesen auf der Etage, auf der Jonas steht, je Art eines: in der Halle der Skarabäus, im Irrgarten Krug, Mumie und Skarabäus, in der Grabkammer Pharao, Mumie und Skarabäus. Gefunden ist eine Art, sobald eins antwortet.
+- [x] **Nie das Fahrzeug drinnen:** Am Himmelbett legt er sich nicht mit Sattel hin (keine Fahrten drinnen), er wacht mit Jonas auf und folgt ihm.
+
+**Wo der Plan offen war, nächstliegend gewählt:**
+
+- **Wohin Glitzi führt:** Die Konzeptseite sagt „Jeder Raum hat einen Ort, zu dem Glitzi hinführen kann“, aber nicht, welcher. Gewählt sind die Wesen, denn dort kann Jonas etwas tun (die Regel der Sehenswürdigkeiten), je Art eins, und nur auf der Etage, auf der er steht: Über Treppen führt keine Breitensuche, und Glitzi soll nie durch Mauern zeigen. Zur nächsten Treppe führt er nicht; das kann P11 mit den Sonnenstücken ergänzen.
+- **„Eine Abzweigung voraus“:** Gänge sind 2 Felder breit, eine Abzweigung als Feld ist darum unscharf. Gewählt: so weit voraus, wie Jonas ihn in gerader Linie sieht, höchstens 6 Felder; an jeder Biegung wartet er also.
+- **Größe:** „etwas größer“ heißt größer als im Test-Gang (0,34), dort hatte Jonas ihn nicht erkannt; 0,55, nicht so groß wie draußen am Boden (1), sonst verdeckt er über der Schulter den Gang.
+- **Blick beim Aufwachen:** zur Tür hinaus (`InsideWay.outward`), damit der Sonnenstrahl und der Weg nach draußen zu sehen sind („Ein Schritt nach draußen“). Draußen bleibt der Blick nach Süden.
+- **Der Strahl am Morgen** nach jedem Aufwachen in der Bettkammer, auch nach einem Neustart, 30 s lang; danach ist es drinnen wie immer. Kein Dimmen zur Bettzeit (P8: die Nacht ändert drinnen nichts).
+- **Der Knopf erscheint nur in der Blase** (12 s, alle 3 Minuten wieder), wie die Konzeptseite es sagt; dauerhaft sichtbar wäre er ein „Spiel beenden“-Knopf.
+- **Budgets nach der Regel:** „Welt-Paket Pyramide“ gemessen 62,4 KB über 60,1 KB, jetzt gemessen + 10 % = 68,6 KB. Vorab gespeichert ohne Three.js 1 524,6 von 1 568,1 KiB (2,8 % Luft), jetzt 1 677,1 KiB. `max-lines` von larmic-mitwachsen.ts gemessen 1 259 über 1 255, jetzt 1 322.
+- **Glitzi ohne Sattel drinnen:** Vorher legte er sich am Himmelbett als Fahrzeug aufs Kissen (die Regel jedes Betts draußen) und war dann drinnen nicht zu sehen. Jetzt gilt drinnen kein Kissen (`atBed`), draußen ändert sich nichts.
 
 ## Messung: Seed-Verschiebung
 

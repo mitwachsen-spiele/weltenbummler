@@ -315,13 +315,14 @@ export function beingsTick(b: Beings, s: State, world: World, events: GameEvent[
 }
 
 /**
- * Die Regeln drinnen samt Wesen (`WorldRules.inside` eines Pakets mit Wesen): Tür, Treppen und Raus wie immer
- * (`rules`), dazu Hineinlaufen in ein Wesen und der Takt der Wesen
+ * Die Regeln drinnen samt Wesen (`WorldRules.inside` eines Pakets mit Wesen): Tür, Treppen, Raus und Mond-Knopf wie
+ * immer (`rules`), dazu Hineinlaufen in ein Wesen und der Takt der Wesen
  */
 export function withBeings(rules: InsideRules, b: Beings): InsideRules {
   return {
     meet: (s, world, cmd, events) => rules.meet(s, world, cmd, events) || beingsMeet(b, s, world, cmd, events),
     raus: rules.raus,
+    ...(rules.mond && { mond: rules.mond }),
     tick: (s, world, events) => {
       rules.tick?.(s, world, events);
       beingsTick(b, s, world, events);

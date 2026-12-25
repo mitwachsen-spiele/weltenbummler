@@ -75,7 +75,7 @@ import { turnHead } from './mitwachsen-air';
 import { drawDeco, railed, type DecoAt } from './mitwachsen-view';
 import {
   Views3D,
-  insideHere,
+  insideDrawn,
   shoulderOn,
   steerArrow,
   type Air,
@@ -489,8 +489,8 @@ export class World3D {
     // der kleine Haken (#234 P6): Ist die Figur in einem Innenraum, zeichnet seine eigene Ansicht mit diesem Zeichner und
     // dieser Kamera; bei reduzierter Bewegung und „Kamera bewegen: aus“ von oben (P8), die Pfeile gelten dann wie draußen
     this.ownView = shoulderOn(sc);
-    const own = insideHere(this.views, world, state, true);
-    const kind = this.ownView ? 'schulter' : 'oben';
+    const own = insideDrawn(this.views, world, state, true); // auch im Schlaf: von oben über dem Bett (P10)
+    const kind = this.ownView && !state.sleeping ? 'schulter' : 'oben';
     this.within = own?.draw(this.renderer, this.camera, world, state, sc, this.look, kind) ? own : null;
     if (this.within) return;
     if (this.camera.fov !== CAM_LENS.fov || this.camera.near !== CAM_LENS.near) {

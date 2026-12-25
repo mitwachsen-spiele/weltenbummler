@@ -121,6 +121,10 @@ export type InsideDark = {
   readonly glow?: { readonly color: string; readonly alpha: number };
   /** P9: kleine Lichtinsel um jedes Wesen, das leise glimmt (`RideBody.beacon`); ohne keine */
   readonly beacon?: number;
+  /** P10: Lichtinsel um den Begleiter (Glitzi als Licht, mitwachsen-inside-begleiter.ts); ohne keine */
+  readonly companion?: number;
+  /** P10: Lichtinsel je Feld des Sonnenstrahls am Morgen (`beamCells`, so stark wie der Morgen); ohne keine */
+  readonly morning?: number;
 };
 
 /** Höhe der Laternen und des gemalten Bands über dem Boden */
