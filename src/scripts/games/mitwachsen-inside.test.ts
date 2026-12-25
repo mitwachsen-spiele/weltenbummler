@@ -37,6 +37,7 @@ import {
   turnProgress,
   turned,
 } from './mitwachsen-inside-rules';
+import { inSight, planArea, rampProblems } from './mitwachsen-inside-zonen';
 import type { InsideSlot } from './mitwachsen-pack-types';
 
 /** Eine kleine freie Stelle 10 × 8, gedreht wie eine Welt hinter einem Tor im Westen (quer → −y, nach Norden → −x) */
@@ -202,6 +203,34 @@ describe('Prüfungen der Pläne (P4)', () => {
     ]);
     expect(levelProblems({ ...f, levels: ['#####', '#0#2#', '#####'] }, walk, 2)).toEqual(['h 2,1: Kante zu 3,1']); // ohne Ziffer 0
     expect(levelProblems(ROOM, walk, 0)).toEqual([]);
+  });
+
+  it('Rampen je eine Stufe hoch (#255 X1a): kein Feld mitten in einer Rampe über zwei Stufen', () => {
+    const f: InsideFloor = {
+      id: 'r',
+      at: [0, 0],
+      rows: ['######', '#....#', '######'],
+      levels: ['######', '#0012#', '######'],
+    };
+    expect(rampProblems(f, walk)).toEqual([[3, 1]]); // 1 liegt zwischen 0 und 2
+    expect(rampProblems({ ...f, levels: ['######', '#0011#', '######'] }, walk)).toEqual([]);
+    expect(rampProblems({ ...f, rows: ['######', '#.#..#', '######'] }, walk)).toEqual([]); // die Wand trennt
+    expect(rampProblems(ROOM, walk)).toEqual([]);
+  });
+
+  it('Größe: begehbare Felder einer Etage (#255 X1a)', () => {
+    expect(planArea(ROOM, walk)).toBe(9);
+    expect(planArea(ROOM, (ch) => ch === '.')).toBe(7);
+  });
+
+  it('Sicht (#255 X1a): gerade von Mitte zu Mitte nur über begehbare Felder, das Ziel darf fest sein', () => {
+    const f: InsideFloor = { id: 's', at: [0, 0], rows: ['#######', '#.....#', '#..#..#', '#.....#', '#######'] };
+    const open = (ch: string) => ch === '.';
+    expect(inSight(f, [1, 1], [5, 1], open)).toBe(true); // unten entlang
+    expect(inSight(f, [1, 2], [5, 2], open)).toBe(false); // die Säule in der Mitte
+    expect(inSight(f, [1, 3], [5, 1], open)).toBe(false); // schräg durch die Säule
+    expect(inSight(f, [1, 1], [3, 2], open)).toBe(true); // die Säule selbst ist das Ziel
+    expect(inSight(f, [2, 2], [2, 2], open)).toBe(true);
   });
 });
 

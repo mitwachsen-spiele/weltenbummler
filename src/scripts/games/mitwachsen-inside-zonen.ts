@@ -5,11 +5,13 @@
 // auf die Karte (`planToMap`, aus dem Weg durch die Tür, in jeder Lage der Welt und an der Stelle weit weg), die Zone
 // eines Felds (`zoneOf`, für Glitzi und die Wesen: gelockt wird nur auf der Zone der Figur) und die Felder eines
 // Zeichens (`planCells`). Neutral: kein bestimmter Ort in den Typen; die Pyramide reicht ihre Etagen, ein Geheimort
-// seine Zonen.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Baukasten für alle (#255 K1)“)
+// seine Zonen. Seit #255 X1a (Garten oben) dazu Prüfungen der Pläne, die nur die Geheimorte nach der Pyramide
+// verlangen (Rampen je eine Stufe hoch, Größe, das nächste Ziel in Sicht); die Prüfungen der Pyramide (P4) stehen in
+// mitwachsen-inside.ts.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Baukasten für alle (#255 K1)“ und „Garten oben: Pläne (#255 X1a)“)
 
 import type { Point, RegionId } from '../../data/games/mitwachsen';
-import { VOID, type InsideFloor } from './mitwachsen-inside';
+import { VOID, floorSize, levelAt, planAt, type FloorCell, type InsideFloor } from './mitwachsen-inside';
 import type { InsideWay } from './mitwachsen-pack-types';
 
 /**
@@ -109,4 +111,54 @@ export function zoneOf(world: Insides, region: RegionId, place: InsidePlace, [x,
     byRegion.set(region, (zones = out));
   }
   return zones.get(`${x},${y}`);
+}
+
+// Prüfungen der Pläne für die Geheimorte (#255 X1a). Rein und schnell; die Tests jedes Pakets lassen sie über seine
+// Zonen laufen, neben denen aus mitwachsen-inside.ts.
+
+/** Die begehbaren Felder einer Zone als [Spalte, Reihe von unten] */
+function walkCells(floor: InsideFloor, walk: (ch: string) => boolean): FloorCell[] {
+  const { w, h } = floorSize(floor);
+  const out: FloorCell[] = [];
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) if (walk(planAt(floor, c, r))) out.push([c, r]);
+  return out;
+}
+
+/** Wie viele begehbare Felder eine Zone hat (die Größe eines Orts über alle Zonen) */
+export const planArea = (floor: InsideFloor, walk: (ch: string) => boolean): number => walkCells(floor, walk).length;
+
+/**
+ * Begehbare Felder, an denen eine Rampe höher als eine Stufe ist (leer: alles gut): Ein Feld mit einem tieferen und
+ * einem höheren begehbaren Nachbarn läge mitten in einer Rampe über zwei Stufen. So ist jeder Anstieg eine einzelne
+ * Stufe zwischen zwei ebenen Stücken (Hub-Seite „Geheimorte“: „immer nur eine Stufe auf einmal“). Die Pyramide hat
+ * Rampen über zwei Stufen (P4) und nutzt diese Prüfung nicht
+ */
+export function rampProblems(floor: InsideFloor, walk: (ch: string) => boolean): FloorCell[] {
+  return walkCells(floor, walk).filter(([c, r]) => {
+    const here = levelAt(floor, c, r);
+    const near = [
+      [c + 1, r],
+      [c - 1, r],
+      [c, r + 1],
+      [c, r - 1],
+    ]
+      .filter(([nc, nr]) => walk(planAt(floor, nc!, nr!)))
+      .map(([nc, nr]) => levelAt(floor, nc!, nr!) - here);
+    return near.some((d) => d > 0) && near.some((d) => d < 0);
+  });
+}
+
+/**
+ * Sieht man in der Zone von Feld `from` gerade zu Feld `to` (Hub-Seite: „das nächste Ziel leuchtet vorn“)? Die Strecke
+ * von Mitte zu Mitte geht nur über begehbare Felder; `to` selbst darf fest sein (Sonnenblume, Treppe). In Schritten von
+ * einem Achtel Feld abgetastet, ein Punkt genau auf einer Kante zählt zum Feld mit dem größeren Index
+ */
+export function inSight(floor: InsideFloor, from: FloorCell, to: FloorCell, walk: (ch: string) => boolean): boolean {
+  const [dc, dr] = [to[0] - from[0], to[1] - from[1]];
+  const n = Math.max(1, Math.ceil(Math.max(Math.abs(dc), Math.abs(dr)) * 8));
+  for (let i = 0; i <= n; i++) {
+    const [c, r] = [Math.round(from[0] + (dc * i) / n), Math.round(from[1] + (dr * i) / n)];
+    if ((c !== to[0] || r !== to[1]) && !walk(planAt(floor, c, r))) return false;
+  }
+  return true;
 }
