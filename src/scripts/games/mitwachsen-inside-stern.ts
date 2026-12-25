@@ -18,10 +18,11 @@ export const STERN_COLORS = { arm: '#ffffff', core: '#eef4ff' } as const;
 export const STERN_EVERY = 1200;
 
 /** Größe des Sterns (Felder): Länge eines Arms je Stufe, Dicke der Arme und Kantenlänge der Mitte */
-export const STERN_SIZE = { arm: [0.16, 0.2, 0.24], thick: 0.05, core: 0.1 } as const;
+export const STERN_SIZE = { arm: [0.2, 0.25, 0.3], thick: 0.06, core: 0.12 } as const;
 
-/** Leuchtet weich, wirft keinen Schatten (wie Glitzi und die Funken) */
+/** Die Mitte leuchtet weich (wie Glitzi und die Funken), die Arme bleiben scharf; nichts wirft Schatten */
 const GLOW: Fine = { halo: true, noShadow: true };
+const SHARP: Fine = { noShadow: true };
 
 /**
  * Stufe des Funkelns zur Zeit `now` (0 klein, 1 mittel, 2 groß): klein, mittel, groß, mittel, nie ein Sprung über zwei
@@ -34,7 +35,7 @@ export function starStep(now: number, still: boolean, shift = 0): 0 | 1 | 2 {
 }
 
 /** Ein Quader um die Mitte (0, 0, `z`), `w` quer, `d` tief, `h` hoch, als Teil eines Körpers mit Blick nach Norden */
-const box = (w: number, d: number, h: number, z: number, color: string): Part => [
+const box = (w: number, d: number, h: number, z: number, color: string, fine: Fine): Part => [
   -d / 2,
   -w / 2,
   z - h / 2,
@@ -44,12 +45,13 @@ const box = (w: number, d: number, h: number, z: number, color: string): Part =>
   color,
   color,
   undefined,
-  GLOW,
+  fine,
 ];
 
 /**
  * Teile des Wach-Sterns um seine Mitte auf Höhe `z` über dem Fuß des Körpers: eine helle Mitte und sechs Arme entlang
- * der drei Achsen, so liest er sich aus jeder Richtung als Stern, in 2D von oben wie in 3D über der Schulter. Funkeln:
+ * der drei Achsen, so liest er sich aus jeder Richtung als Stern, in 2D von oben wie in 3D über der Schulter; nur die
+ * Mitte leuchtet weich, die Arme bleiben scharf. Funkeln:
  * Die Arme wachsen und schrumpfen mit der Stufe (`starStep`)
  */
 export function sternParts(step: 0 | 1 | 2, z = 0): Part[] {
@@ -57,10 +59,10 @@ export function sternParts(step: 0 | 1 | 2, z = 0): Part[] {
   const t = STERN_SIZE.thick;
   const c = STERN_SIZE.core;
   return [
-    box(c, c, c, z, STERN_COLORS.core),
-    box(2 * arm, t, t, z, STERN_COLORS.arm), // quer
-    box(t, 2 * arm, t, z, STERN_COLORS.arm), // tief
-    box(t, t, 2 * arm, z, STERN_COLORS.arm), // hoch
+    box(c, c, c, z, STERN_COLORS.core, GLOW),
+    box(2 * arm, t, t, z, STERN_COLORS.arm, SHARP), // quer
+    box(t, 2 * arm, t, z, STERN_COLORS.arm, SHARP), // tief
+    box(t, t, 2 * arm, z, STERN_COLORS.arm, SHARP), // hoch
   ];
 }
 

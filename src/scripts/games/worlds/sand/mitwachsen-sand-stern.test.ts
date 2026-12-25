@@ -36,7 +36,8 @@ describe('Wach-Stern an der Tür der Pyramide (#255 K1)', () => {
     const awake = doorBodies(state(true), world(), AT);
     expect(awake.map((b) => b.id)).toEqual(['sand:tuer', 'sand:stern']);
     const [door, star] = [awake[0]!, awake[1]!];
-    expect(star.z).toBeGreaterThan(door.z + 1); // über der Sonne des Flügels
+    expect(star.z).toBeGreaterThan(door.z + 1); // hoch im Eingang, vor der Vorhalle
+    expect(Math.hypot(star.x - door.x, star.y - door.y)).toBeGreaterThan(2); // vor Sturz und Säulen
     expect(star.foot).toBe(0); // schwebt: kein Fleck am Boden
   });
 

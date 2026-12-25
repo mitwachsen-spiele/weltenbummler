@@ -299,7 +299,7 @@ export function doorBodies(state: State, world: World, at: RideAt): RideBody[] {
   const parts = doorParts(pyr.face, awake, breath);
   const door = body('sand:tuer', `sand:tuer:${awake}:${breath}:${fx},${fy}`, x, y, h, parts, { fixed: true });
   if (!awake) return [door];
-  // wach (#255 K1): der weiße Wach-Stern, wie an jeder wachen Tür eines Geheimorts, etwas vor dem Flügel über der Sonne
+  // wach (#255 K1): der weiße Wach-Stern, wie an jeder wachen Tür eines Geheimorts, schwebt im Eingang
   const step = starStep(at.now, stillFire(at));
   const star = body(
     'sand:stern',
@@ -316,6 +316,9 @@ export function doorBodies(state: State, world: World, at: RideAt): RideBody[] {
   return [door, star];
 }
 
-/** Wo der Wach-Stern über der wachen Tür steht (#255 K1): so weit vor dem Flügel und so hoch über dem Absatz */
-const STAR_OUT = 0.3;
-const STAR_Z = 1.15 + P.door.sun + 0.42;
+/**
+ * Wo der Wach-Stern an der wachen Tür steht (#255 K1): vor der Vorhalle, so weit vor dem Flügel, dass ihn weder Sturz
+ * noch Säulen verdecken (von oben wie über der Schulter), knapp unter der Unterkante des Sturzes: Er schwebt im Eingang
+ */
+const STAR_OUT = 2.4;
+const STAR_Z = 1.9;
