@@ -16,14 +16,17 @@ import type { Fine, Part } from '../../../../lib/games/front';
 import { LOOK, figureParts } from '../../mitwachsen';
 import { FIGURE_LEGS, darker, dress, type Dress } from '../../mitwachsen-fine';
 import { GOLD } from '../../mitwachsen-portals';
-import { RIDES } from '../../mitwachsen-rides';
 import { ERD_MODELS } from './mitwachsen-erdmaennchen-model';
 
-const ORANGE = RIDES.find((r) => r.id === 'segler')!.color;
-/** Farben des Sandseglers, je Seite und Oberseite, wo es zwei gibt */
+/**
+ * Farben des Sandseglers, je Seite und Oberseite, wo es zwei gibt. Das Segel seit dem Review der Wüste (#217, Vorschlag
+ * 9) kräftig Orange und helles Creme (vorher die Farbe aus `RIDES` #e07b39 und #f4ead2: in 3D im Schatten braun und grau;
+ * `RIDES` behält sein ruhiges Orange für Ruf und Hinführen); Orange bleibt Orange
+ * (Rot nie deutlich über Grün) und klar weg vom Gold der Aktionen
+ */
 export const SEGLER_COLORS = {
-  orange: [ORANGE, '#ec8c4a'], // Bahnen des Segels
-  cream: ['#f4ead2', '#fbf4e4'], // Bahnen des Segels, Wimpel
+  orange: ['#ff9520', '#ff9f33'], // Bahnen des Segels
+  cream: ['#ffe9b8', '#fff4d8'], // Bahnen des Segels, Wimpel
   wood: ['#b48a58', '#c9a26c'], // Bohlen aus Palmholz
   woodLight: ['#c49a64', '#d6b07a'],
   woodDark: ['#8a6844', '#9a774f'], // Bordleisten, Mast, Baum

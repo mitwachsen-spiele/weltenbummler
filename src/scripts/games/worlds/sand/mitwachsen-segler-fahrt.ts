@@ -9,18 +9,23 @@
 // trägt (Korb, Netz, Eimer, Früchte: in den Segler, die Hände werden frei für die Kanne). Am Abend schläft er mit den
 // Erdmännchen (`asleep`). Angekommen ist die Wüste offen (Stufe `offen`), das Kamel aus der Tor-Geschichte trottet zum
 // Wasserloch (`kamel`), und er pendelt. Verbunden (`links`) ist die Wüste erst nach der Fahrt der Öffnung.
+// Aussteigen (#217 Review, Vorschlag 9): seitlich neben den Wagen, auf die Seite gegenüber dem Segel (`besideOf`); vorher
+// stand die Figur dort, wo gerade frei war, auf der Lichtung oft unter dem Tuch oder vor dem Wagen.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“, Öffnung)
 
-import { keyInPlay, type RegionId } from '../../../../data/games/mitwachsen';
+import { bendFor } from '../../../../lib/games/bend';
+import { keyInPlay, type Point, type RegionId } from '../../../../data/games/mitwachsen';
 import { ERD_GATE, erdBett, erdOf, withErd } from '../../mitwachsen-erdmaennchen-save';
 import type { Ride } from '../../mitwachsen-pack-types';
 import { parked } from '../../mitwachsen-ride-kit';
 import { withRiddenAlways } from '../../mitwachsen-ride-save';
 import type { Rider, Vehicle } from '../../mitwachsen-rider';
 import type { Sight } from '../../mitwachsen-sight';
+import type { World } from '../../mitwachsen-world';
 import { SEGLER, SEGLER_SPEC, seglerRoute } from './mitwachsen-segler';
 import { BEDS, holdOf, seglerTor } from './mitwachsen-segler-tor';
 import { GATE } from './mitwachsen-segler-weg';
+import { boomSide } from './mitwachsen-segler-segel';
 
 type Tor = Pick<Rider, 'packs' | 'openGates'> & { ride?: Ride };
 
@@ -64,6 +69,23 @@ export function handsFree(s: Hands) {
 }
 
 /**
+ * Wo die Figur am Halt `end` am liebsten aussteigt (`Vehicle.exit`, die besten zuerst; die Engine nimmt das erste freie,
+ * sonst das nächste freie Feld): seitlich neben dem Wagen, in der Karte östlich oder westlich, gegenüber dem Segel (der
+ * Baum steht am Halt quer im Bild nach Osten oder Westen aus, `boomSide`), dann schräg dahinter und davor; erst dann die
+ * andere Seite. So verdeckt die Figur den Wagen nicht (die Kamera schaut aus Süden) und steht nicht unter dem Tuch. Am
+ * Ende der Fahrt der Öffnung ruht er danach als Pendel in der Oase: Dessen Segel zählt
+ */
+export function besideOf(s: Tor, world: World, end: 'home' | 'out'): Point[] {
+  const r = segler.route(world, s);
+  const rest = torOn(s) ? seglerRoute(world) : r;
+  const b = rest && bendFor(rest);
+  if (!r || !b) return [];
+  const [x, y] = r.stops[end];
+  const away = -boomSide(b, torOn(s) ? 'home' : end) || 1;
+  return [away, -away].flatMap((dx) => [0, -1, 1].map((dy): Point => [x + dx, y + dy]));
+}
+
+/**
  * Der Sandsegler für die Fahr-Engine (`pack.rules.vehicle`): Pendel nur bei offenem Sandtor, vom ersten Besuch an da
  * (`always`), nach der ersten Fahrt gemerkt (`gefahren`, `withRiddenAlways`); solange die Erdmännchen fällig sind, die
  * Fahrt der Öffnung vom Bett (Aufgabe 10)
@@ -94,6 +116,7 @@ export const segler: Vehicle = {
     return at !== undefined && (!s.openGates.includes(GATE) || s.heave?.gate === GATE) ? at : undefined;
   },
   asleep: (s) => torAsleep(s),
+  exit: (s, world, end) => besideOf(s, world, end),
   landed(s) {
     s.packs = withRiddenAlways(s.packs, SEGLER);
     // die Fahrt der Öffnung (die Erdmännchen waren fällig, das Tor ging unterwegs auf; die Figur ist schon ausgestiegen)

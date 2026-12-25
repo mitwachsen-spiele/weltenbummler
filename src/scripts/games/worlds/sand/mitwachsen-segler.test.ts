@@ -69,7 +69,8 @@ import {
   seglerRoute,
   seglerStop,
 } from './mitwachsen-segler';
-import { segler } from './mitwachsen-segler-fahrt';
+import { besideOf, segler } from './mitwachsen-segler-fahrt';
+import { boomSide } from './mitwachsen-segler-segel';
 import { STOP_REACH } from '../../mitwachsen-ride-stand';
 import { reedRoad } from './mitwachsen-segler-weg';
 /** Wo er fahren darf, zur Not auch über Schilf (`reedRoad`, Seed 56) */
@@ -184,7 +185,7 @@ describe('Sandsegler: Eintrag', () => {
       pennant: 'pyramide',
       always: true,
       perch: true,
-      color: '#e07b39', // Orange wie die Bahnen des Segels
+      color: '#e07b39', // ruhiges Orange für Ruf und Hinführen (das Segel selbst seit dem Review kräftiger, `SEGLER_COLORS`)
     });
     expect(SEGLER_SPEC.pace).toBe(RIDES.find((r) => r.id === 'hoehle')!.pace);
     expect(SEGLER_SPEC.ticks[0]).toBeLessThan(30); // keine feste Dauer, die das Tempo erzwingt
@@ -400,6 +401,47 @@ describe('Sandsegler: fahren', () => {
     expect(home.s.docked?.[SEGLER]).toBe('home');
     expect(Math.abs(home.ticks - there.ticks)).toBeLessThanOrEqual(3 + 10);
   });
+
+  it.each(seedsFor([...seedRange(1, 20), 140], [1, 2, 7, 12, 140]))(
+    'Seed %i: an beiden Halten steigt die Figur seitlich neben dem Wagen aus, gegenüber dem Segel (Review der Wüste)',
+    (seed) => {
+      const ws = worldFor(seed);
+      const rs = seglerRoute(ws)!;
+      const b = bendFor(rs)!;
+      const { s, dir } = nextTo(ws, rs.stops.home);
+      const there = ride(play(s, ws, [{ type: 'move', dir, fresh: true }]).s, ws);
+      const { s: back, dir: d2 } = nextTo(ws, rs.stops.out, there.s.packs);
+      const home = ride(play(back, ws, [{ type: 'move', dir: d2, fresh: true }]).s, ws);
+      for (const [end, got] of [
+        ['out', there.s],
+        ['home', home.s],
+      ] as const) {
+        const [x, y] = rs.stops[end];
+        const [dx, dy] = [got.player.x - x, got.player.y - y];
+        // seitlich: in der Karte östlich oder westlich, höchstens eine Reihe davor oder dahinter
+        expect([seed, end, Math.abs(dx), Math.abs(dy) <= 1]).toEqual([seed, end, 1, true]);
+        // gegenüber dem Segel, wo dort frei ist (die erste Wahl der Liste, die die Engine nimmt)
+        const side = boomSide(b, end);
+        const wish = besideOf({ ...got, ride: undefined }, ws, end);
+        expect(wish[0]![0] - x).toBe(-side || 1);
+        if (side) expect(Math.sign(dx), `${seed} ${end}`).toBe(-side);
+      }
+      // das Bild dreht den Wagen am Halt so, wie die Regeln rechnen: der Baum zur Seite von `boomSide`
+      const parkedAt = (st: State) => {
+        const later = { ...st, tick: st.tick + TURN_TICKS + 5 };
+        return bodyOf(seglerBodies(later, ws, AT), SEGLER_ID)!;
+      };
+      for (const [end, st] of [
+        ['out', there.s],
+        ['home', home.s],
+      ] as const) {
+        const body = parkedAt(st);
+        const sheet = Number(body.key.split(':')[4]); // ride:segler:<Blähen>:<Flattern>:<Ausstellen>:…
+        const boom = Math.cos(Math.PI + (body.yaw ?? 0) - sheet * SHEET_STEP);
+        if (boomSide(b, end)) expect(Math.sign(boom)).toBe(boomSide(b, end));
+      }
+    },
+  );
 
   it('in den ersten 2 s steigt ein Pfeil weg wieder aus; gelenkt wird nie; Vorladen am Halt holt die Fahr-Engine', () => {
     const { s, dir } = nextTo(w, r.stops.home);
