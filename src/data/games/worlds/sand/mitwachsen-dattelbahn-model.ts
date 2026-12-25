@@ -5,7 +5,9 @@
 // ringsum geschlossene Wände in Türkis mit Cremeleiste (keine offene Lore), darin eine Bank mit Lehne aus Palmholz, an den
 // Ecken Pfosten, oben dasselbe gestreifte Sonnendach. Die Figur sitzt im ersten Bankwagen auf der Bank (dort ist das
 // Sonnendach in der Mitte offen, so sieht man Kopf und Schultern); Glitzi sitzt oben auf dem Sonnendach der Lok
-// (`BAHN_SPARE`). Bis zur ersten Fahrt hat der Tritt des ersten Bankwagens einen goldenen Rand (nur dort kann das Kind
+// (`BAHN_SPARE`). Seit dem Review der Wüste (#217, Vorschlag 9) kommt das Sonnendach des Bankwagens der Figur während
+// der Fahrt des Kinds einzeln (`bahnRoof`, `roofless`): Das Bild zeichnet es dann durchscheinend wie das Zeltdach, so
+// sieht man das Kind auch in 3D von schräg oben ganz; Lok und zweiter Bankwagen behalten ihr festes, gestreiftes Dach. Bis zur ersten Fahrt hat der Tritt des ersten Bankwagens einen goldenen Rand (nur dort kann das Kind
 // etwas tun: einsteigen). Sonst kein Gold, nichts Rotes. Dazu die Farben des niedrigen Bohlengleises.
 // Fein: Lack auf Wänden und Kessel, Holz auf Bank, Pfosten und Bohlen, Metall auf Rädern und Rahmen; die Lampe leuchtet
 // (`halo`) während der Fahrt und am Abend.
@@ -165,7 +167,17 @@ const BAHN_DRESS: Dress = {
  * Wagen der Dattelbahn: die Lok (`loco`, `lit`: die Lampe leuchtet), der erste Bankwagen (`seat`: hier sitzt die Figur,
  * `rider` während der Fahrt, `gold`: goldener Tritt bis zur ersten Fahrt), der zweite Bankwagen (`rear`)
  */
-export type BahnLook = { kind: 'loco' | 'seat' | 'rear'; lit?: boolean; rider?: boolean; gold?: boolean };
+export type BahnLook = {
+  kind: 'loco' | 'seat' | 'rear';
+  lit?: boolean;
+  rider?: boolean;
+  gold?: boolean;
+  /**
+   * Bankwagen der Figur ohne Sonnendach: Das Bild zeichnet es als eigenen, durchscheinenden Körper (`bahnRoof`, während
+   * der Fahrt des Kinds); Lok und zweiter Bankwagen haben immer ihr festes Dach
+   */
+  roofless?: boolean;
+};
 
 const FINE_LOCO = dress(LOCO, BAHN_DRESS);
 const FINE_BENCH = dress(BENCH, BAHN_DRESS);
@@ -176,4 +188,11 @@ export const bahnParts = (k: BahnLook): Part[] =>
     ? [...FINE_LOCO, ...lamp(!!k.lit)]
     : k.kind === 'rear'
       ? [...FINE_BENCH, ...ROOF[0]]
-      : [...FINE_BENCH, ...ROOF[+!!k.rider]!, ...(k.rider ? FIGURE : []), ...(k.gold ? STEP : [])];
+      : [...FINE_BENCH, ...(k.roofless ? [] : ROOF[+!!k.rider]!), ...(k.rider ? FIGURE : []), ...(k.gold ? STEP : [])];
+
+/**
+ * Das ganze Sonnendach des Bankwagens der Figur allein (zum Modell ohne Dach, `roofless`): Während der Fahrt des Kinds
+ * zeichnet das Bild es durchscheinend über ihr (#217 Review, Vorschlag 9), ganz geschlossen; so sieht man sie von
+ * schräg oben, wie unter dem Zeltdach
+ */
+export const bahnRoof = (): readonly Part[] => ROOF[0];

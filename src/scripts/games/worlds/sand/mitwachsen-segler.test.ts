@@ -15,7 +15,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Part } from '../../../../lib/games/front';
 import { DIRS, type Dir } from '../../../../lib/games/front';
 import { bendFor, tightest } from '../../../../lib/games/bend';
-import type { Point } from '../../../../data/games/mitwachsen';
+import { ACTION_GOLD, type Point } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { RIDES } from '../../../../data/games/mitwachsen-rides';
@@ -69,7 +69,8 @@ import {
   seglerRoute,
   seglerStop,
 } from './mitwachsen-segler';
-import { segler } from './mitwachsen-segler-fahrt';
+import { besideOf, segler } from './mitwachsen-segler-fahrt';
+import { boomSide } from './mitwachsen-segler-segel';
 import { STOP_REACH } from '../../mitwachsen-ride-stand';
 import { reedRoad } from './mitwachsen-segler-weg';
 /** Wo er fahren darf, zur Not auch über Schilf (`reedRoad`, Seed 56) */
@@ -106,6 +107,22 @@ const PENTA = [0, 2, 4, 7, 9];
 const penta = (hz: number) => PENTA.includes(((Math.round(12 * Math.log2(hz / 261.63)) % 12) + 12) % 12);
 /** Rot überwiegt Grün nie deutlich (kein Rot am Sandsegler; Orange ist Rot mit viel Grün) */
 const notRed = (hex: string) => parseInt(hex.slice(1, 3), 16) - parseInt(hex.slice(3, 5), 16) < 110;
+/** CIELAB (D65) aus sRGB und der Farbabstand ΔE (CIE 1976), wie im Test der Sandberge */
+const labOf = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const s = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  const f = (t: number) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116);
+  const [fx, fy, fz] = [
+    (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047,
+    0.2126 * r + 0.7152 * g + 0.0722 * b,
+    (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883,
+  ].map(f) as [number, number, number];
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)] as const;
+};
+const deltaE = (a: string, b: string) => Math.hypot(...labOf(a).map((v, i) => v - labOf(b)[i]!));
+const GOLDS = [ACTION_GOLD, GOLD.top, GOLD.side, GOLD.light];
 const OTHERS = [...PACKS, BAHN_PACK, GRUBE_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK];
 const SAVED = { ...DUG, ...BUILT };
 /** Die Welt eines Seeds mit allen Paketen wie im Spiel (Gleis gebaut, Gang gegraben) samt der Wüste */
@@ -184,7 +201,7 @@ describe('Sandsegler: Eintrag', () => {
       pennant: 'pyramide',
       always: true,
       perch: true,
-      color: '#e07b39', // Orange wie die Bahnen des Segels
+      color: '#e07b39', // ruhiges Orange für Ruf und Hinführen (das Segel selbst seit dem Review kräftiger, `SEGLER_COLORS`)
     });
     expect(SEGLER_SPEC.pace).toBe(RIDES.find((r) => r.id === 'hoehle')!.pace);
     expect(SEGLER_SPEC.ticks[0]).toBeLessThan(30); // keine feste Dauer, die das Tempo erzwingt
@@ -205,6 +222,17 @@ describe('Sandsegler: Eintrag', () => {
     expect(colors.filter((c) => !notRed(c))).toEqual([]);
     expect(colors).not.toContain(GOLD.side);
     expect(colors).not.toContain(GOLD.top);
+  });
+
+  it('Segel: Orange und Creme deutlich kein Gold (ΔE ≥ 15 von jedem Gold des Spiels), Orange röter als Gold', () => {
+    const sail = [...SEGLER_COLORS.orange, ...SEGLER_COLORS.cream];
+    const near = sail.filter((c) => Math.min(...GOLDS.map((g) => deltaE(c, g))) < 15);
+    expect(near).toEqual([]);
+    const hue = (hex: string) => {
+      const [, a, b] = labOf(hex);
+      return Math.atan2(b, a);
+    };
+    for (const c of SEGLER_COLORS.orange) expect(hue(c)).toBeLessThan(hue(GOLD.top));
   });
 
   it('verbindet die Wüste mit der Lichtung, sobald das Sandtor offen ist (ohne es nicht)', () => {
@@ -400,6 +428,47 @@ describe('Sandsegler: fahren', () => {
     expect(home.s.docked?.[SEGLER]).toBe('home');
     expect(Math.abs(home.ticks - there.ticks)).toBeLessThanOrEqual(3 + 10);
   });
+
+  it.each(seedsFor([...seedRange(1, 20), 140], [1, 2, 7, 12, 140]))(
+    'Seed %i: an beiden Halten steigt die Figur seitlich neben dem Wagen aus, gegenüber dem Segel (Review der Wüste)',
+    (seed) => {
+      const ws = worldFor(seed);
+      const rs = seglerRoute(ws)!;
+      const b = bendFor(rs)!;
+      const { s, dir } = nextTo(ws, rs.stops.home);
+      const there = ride(play(s, ws, [{ type: 'move', dir, fresh: true }]).s, ws);
+      const { s: back, dir: d2 } = nextTo(ws, rs.stops.out, there.s.packs);
+      const home = ride(play(back, ws, [{ type: 'move', dir: d2, fresh: true }]).s, ws);
+      for (const [end, got] of [
+        ['out', there.s],
+        ['home', home.s],
+      ] as const) {
+        const [x, y] = rs.stops[end];
+        const [dx, dy] = [got.player.x - x, got.player.y - y];
+        // seitlich: in der Karte östlich oder westlich, höchstens eine Reihe davor oder dahinter
+        expect([seed, end, Math.abs(dx), Math.abs(dy) <= 1]).toEqual([seed, end, 1, true]);
+        // gegenüber dem Segel, wo dort frei ist (die erste Wahl der Liste, die die Engine nimmt)
+        const side = boomSide(b, end);
+        const wish = besideOf({ ...got, ride: undefined }, ws, end);
+        expect(wish[0]![0] - x).toBe(-side || 1);
+        if (side) expect(Math.sign(dx), `${seed} ${end}`).toBe(-side);
+      }
+      // das Bild dreht den Wagen am Halt so, wie die Regeln rechnen: der Baum zur Seite von `boomSide`
+      const parkedAt = (st: State) => {
+        const later = { ...st, tick: st.tick + TURN_TICKS + 5 };
+        return bodyOf(seglerBodies(later, ws, AT), SEGLER_ID)!;
+      };
+      for (const [end, st] of [
+        ['out', there.s],
+        ['home', home.s],
+      ] as const) {
+        const body = parkedAt(st);
+        const sheet = Number(body.key.split(':')[4]); // ride:segler:<Blähen>:<Flattern>:<Ausstellen>:…
+        const boom = Math.cos(Math.PI + (body.yaw ?? 0) - sheet * SHEET_STEP);
+        if (boomSide(b, end)) expect(Math.sign(boom)).toBe(boomSide(b, end));
+      }
+    },
+  );
 
   it('in den ersten 2 s steigt ein Pfeil weg wieder aus; gelenkt wird nie; Vorladen am Halt holt die Fahr-Engine', () => {
     const { s, dir } = nextTo(w, r.stops.home);

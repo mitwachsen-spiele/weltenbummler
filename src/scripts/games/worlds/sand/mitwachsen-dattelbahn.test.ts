@@ -295,6 +295,45 @@ describe('Dattelbahn: Bild', () => {
     expect(calm.find((b) => b.id === `${BAHN_ID}:seat`)!.yaw).toBeUndefined();
   });
 
+  it('während der Fahrt des Kinds: das Sonnendach über der Figur durchscheinend (Review der Wüste), Lok und zweiter Wagen gestreift wie bisher, am Halt wie bisher', () => {
+    const w = sandWorld(1);
+    let cur = run(onBoard(w, 'oase'), w, [{ type: 'move', dir: onBoard(w, 'oase').player.dir, fresh: true }]);
+    cur = until(cur, w, (x) => !!x.ride && x.ride.pos > 6);
+    const bodies = bahnBodies(cur.s, w, AT);
+    expect(bodies.map((b) => b.id)).toEqual([
+      `${BAHN_ID}:loco`,
+      `${BAHN_ID}:seat`,
+      `${BAHN_ID}:seat:dach`,
+      `${BAHN_ID}:rear`,
+    ]);
+    const roofCols = new Set<string>([...BAHN_COLORS.cream, ...BAHN_COLORS.apricot]);
+    const onTop = (b: (typeof bodies)[number]) => b.parts.some((p) => roofCols.has(p[6]) && p[2] >= 0.79);
+    const car = bodies.find((b) => b.id === `${BAHN_ID}:seat`)!;
+    const roof = bodies.find((b) => b.id === `${BAHN_ID}:seat:dach`)!;
+    expect(roof.sheer).toBe(true);
+    expect(roof.veil).toBeUndefined(); // so durchscheinend wie das Zeltdach, kein Schleier
+    expect(roof.foot).toBe(0);
+    expect(roof.seat).toBeUndefined();
+    expect([roof.x, roof.y, roof.z, roof.yaw]).toEqual([car.x, car.y, car.z, car.yaw]);
+    // das ganze Dach (vorher in der Mitte offen): nur Bahnen in Creme und Apricot, ganz oben; der Wagen selbst ohne sie
+    expect(roof.parts.length).toBe(5);
+    expect(roof.parts.every((p) => roofCols.has(p[6]) && p[2] >= 0.79)).toBe(true);
+    expect(onTop(car)).toBe(false);
+    expect(car.seat).toBe(true);
+    // Lok und zweiter Bankwagen: festes, gestreiftes Dach wie am Halt, nichts durchscheinend
+    for (const kind of ['loco', 'rear'] as const) {
+      const b = bodies.find((x) => x.id === `${BAHN_ID}:${kind}`)!;
+      expect(b.sheer).toBeUndefined();
+      expect(onTop(b)).toBe(true);
+    }
+    // am Halt ohne Kind: wie bisher drei Körper mit festem Dach
+    const after = until(cur, w, (x) => !x.ride, 4000);
+    const still = bahnBodies(after.s, w, AT);
+    expect(still.map((b) => b.id)).toEqual([`${BAHN_ID}:loco`, `${BAHN_ID}:seat`, `${BAHN_ID}:rear`]);
+    expect(still.some((b) => b.sheer)).toBe(false);
+    expect(still.every(onTop)).toBe(true);
+  });
+
   it('Modell: geschlossene Bankwagen mit Lehne und Sonnendach, Lok mit Kessel; kein Rot, Gold nur am Tritt', () => {
     const colours = (parts: ReturnType<typeof bahnParts>) =>
       parts.flatMap((p) => [p[6], p[7]]).filter((c): c is string => !!c);

@@ -27,7 +27,9 @@
 // Aufgabe 11 nicht mehr (die echte Glocke steht im Spiel); `PROBES=,sturm` misst sie nur noch auf einem älteren Build.
 // Mit `WIND=1` (Aufgabe 12) steht der Tag mitten in einem sanften Sandwind (Körner und Schleier um die Figur; gesucht
 // im Spiel selbst: der erste Abschnitt, in dem Körner zu sehen sind), an jedem Ort; mit `NIGHT=1` schläft die Figur im
-// Zeltbett (Sternenhimmel, leuchtendes Zelt, gemessen ab dem Ende der guten Nacht).
+// Zeltbett (Sternenhimmel, leuchtendes Zelt, gemessen ab dem Ende der guten Nacht). Mit `SPOT=echse` (#217 Review D)
+// steht sie mitten im größten freien Sand der Wüste (das Feld mit dem meisten freien Sand bis 6 Felder ringsum), wo
+// seit Review D Echsen liegen und ab und zu den Kopf heben; vorher derselbe leere Sand.
 // Ergebnis als Tabelle; die Zahlen stehen im Plan.
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from '@playwright/test';
@@ -42,7 +44,7 @@ const SPOT = process.env.SPOT ?? 'bett';
 const STILL_MS = 12_000;
 
 type Stats = { frames: number; ms: number; maxMs: number };
-type Cell = { deco: string | null; solid: boolean; ground: string };
+type Cell = { deco: string | null; solid: boolean; ground: string; trail?: true; ride?: string; swell?: number };
 type El = {
   gl3d: { stats: Stats } | null;
   apply(cmd: { type: 'move'; dir: string }): void;
@@ -88,6 +90,31 @@ async function toRim(page: Page) {
       }
     if (!best) throw new Error('kein Feld vor den Sandbergen');
     el.state = { ...el.state, player: { x: best[0], y: best[1], dir: 'n' } };
+    el.lift();
+  });
+}
+
+/**
+ * Mit `SPOT=echse`: die Figur mitten in den größten freien Sand stellen (Sand der Wüste ohne Ding, Weg, Gleis und Düne;
+ * das Feld mit den meisten solchen Feldern bis 6 ringsum, bei Gleichstand das nördlichste, dann das westlichste)
+ */
+async function toOpenSand(page: Page) {
+  await page.locator('larmic-mitwachsen').evaluate((node) => {
+    const el = node as unknown as El;
+    const w = el.world;
+    const free = (x: number, y: number, c = w.cell(x, y)) =>
+      w.realm(x, y) === 'sand' && c.ground === 'sand' && !c.solid && !c.deco && !c.trail && !c.ride && !c.swell;
+    const { x: px, y: py } = el.state.player;
+    let best: [number, number, number] | null = null;
+    for (let y = py - 100; y <= py + 100; y++)
+      for (let x = px - 60; x <= px + 60; x++) {
+        if (!free(x, y)) continue;
+        let n = 0;
+        for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) n += +free(x + dx, y + dy);
+        if (!best || n > best[2]) best = [x, y, n];
+      }
+    if (!best) throw new Error('kein freier Sand');
+    el.state = { ...el.state, player: { x: best[0], y: best[1], dir: 's' } };
     el.lift();
   });
 }
@@ -345,6 +372,7 @@ function devOf(): string {
 async function toSpot(page: Page) {
   if (SPOT === 'rand') await toRim(page);
   if (SPOT === 'tiere') await toHaunt(page);
+  if (SPOT === 'echse') await toOpenSand(page);
   if (SPOT === 'rutsche') await toSlide(page);
   if (SPOT === 'tor') await toGate(page);
   if (SPOT === 'pyramide') await toPyramid(page);

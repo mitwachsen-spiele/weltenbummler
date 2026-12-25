@@ -34,6 +34,8 @@
 // Review B (#217, Hub-Seite „Wüste im Review“, Vorschlag 3): die weichen Dünen im Inneren als glatter Hang in der Bauart
 // des Rands (`swell`, mitwachsen-sand-duene-look.ts), der helle Pfad mit Kamel-Hufen (`ground`, mitwachsen-sand-pfad.ts)
 // und der Sandsteinfelsen rund und geschichtet (mitwachsen-sand-look.ts).
+// Review D (#217, Vorschlag 8 „Kleine Dinge zwischen den Orten“): Echsen im freien Sand, die sich eingraben, wenn die
+// Figur nah kommt, und später wieder auftauchen (`bodies`, mitwachsen-sand-echse-look.ts), stumm.
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Die Wüstenwelt“)
 
 import type { DrawDeco, View2D } from '../../mitwachsen-view';
@@ -59,6 +61,7 @@ import { eingangCard } from './mitwachsen-sand-eingang-karte';
 import { DUSK, DUSK_LOW, SAND_STARS, sandNight, wetterBodies } from './mitwachsen-sand-wetter-look';
 import { swellBoxes } from './mitwachsen-sand-duene-look';
 import { hufBox } from './mitwachsen-sand-pfad';
+import { echseBodies } from './mitwachsen-sand-echse-look';
 import {
   BUDDEL_DECOS,
   buddelBodies,
@@ -109,6 +112,7 @@ export const view: View2D = {
     ...buddelBodies(state, world, at), // Buddelstellen: Sand, Loch, Fund, Zuwehen (Aufgabe 11b)
     ...katzenBodies(state, world, at, entranceOf(world)?.plate ?? NONE), // Köpfe der Pharaonenkatzen (Aufgabe 11c)
     ...wetterBodies(state, world, at), // Sandwind, Licht im Zelt (Aufgabe 12)
+    ...echseBodies(state, world, at), // Echsen im freien Sand, die sich eingraben (#217 Review D)
   ],
   // Fußspuren im Sand, die langsam verwehen (Aufgabe 5: so antwortet das Spurenfeld, mitwachsen-sand-spuren.ts)
   trail: sandPrints,
