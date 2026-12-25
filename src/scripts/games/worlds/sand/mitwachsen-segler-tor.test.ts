@@ -12,7 +12,7 @@ import type { Point, RegionId } from '../../../../data/games/mitwachsen';
 import { tryLive } from '../../../../data/games/mitwachsen-live';
 import { BED_ORDER } from '../../mitwachsen-bedside';
 import { PLATE_ROW } from '../../mitwachsen-plate';
-import { standHeight, type World } from '../../mitwachsen-world';
+import { gatePlaces, standHeight, type World } from '../../mitwachsen-world';
 import { frameProjection, zoomFor } from '../../../../lib/games/front';
 import {
   BAHN_PACK,
@@ -214,7 +214,9 @@ describe('Sandsegler: Wegsuche von jedem Bett (Fahrt der Öffnung, #217 Aufgabe 
   );
 
   it('im Bild: Die Stichprobe hat das Sandtor in allen vier Lagen (Mulde und Kamel prüft jeder Seed oben)', () => {
-    const outs = new Set(SEEDS.map((seed) => key(worldFor(seed).gates.get('sand')!.out)));
+    // die Lage der Tore ohne die Welt zu bauen (`gatePlaces`, dieselben wie `World.gates`): Die ganzen Welten aller Seeds
+    // noch einmal zu bauen brauchte mit der Wüste (#217 Aufgabe 14) im tiefen Lauf auf dem Runner über 60 s
+    const outs = new Set(SEEDS.map((seed) => key(gatePlaces(seed).get('sand')!.out)));
     expect([...outs].sort()).toEqual(['-1,0', '0,-1', '0,1', '1,0']);
   });
 

@@ -29,8 +29,11 @@ const CLASHED = [61, 295];
  * Seeds 1–900: 5, 295, 474, 715, 836; vorher 61, 295, 474, 715)
  */
 const BOTH = [295, 715];
-/** Im tiefen Lauf alle Seeds 1–900 in Abschnitten, sonst die üblichen und die beiden von früher */
-const CHUNKS = seedChunks(seedsFor(seedRange(1, 900), [1, 7, 42, 2026, 123456, ...CLASHED, ...BOTH]), 100);
+/**
+ * Im tiefen Lauf alle Seeds 1–900 in Abschnitten, sonst die üblichen und die beiden von früher. Abschnitte zu 50, seit
+ * die Wüste an ist (#217 Aufgabe 14): Damit brauchten 100 Seeds auf dem Runner bis 79 s, über der Frist
+ */
+const CHUNKS = seedChunks(seedsFor(seedRange(1, 900), [1, 7, 42, 2026, 123456, ...CLASHED, ...BOTH]), 50);
 
 const PACKS = { eis: EIS_PACK, wolken: WOLKEN_PACK, lava: LAVA_PACK, wald: WALD_PACK, hoehle: HOEHLE_PACK } as const;
 type Id = keyof typeof PACKS;

@@ -22,6 +22,12 @@ import { lineBend, lineOf } from './mitwachsen-train';
  * docs/todo.md): Dort baut Tok keine Bahn. Nur kürzer werden, nie länger
  */
 const NO_LINE: ReadonlySet<number> = new Set([33, 360, 365, 367, 394, 446, 483, 518, 695, 771, 822, 898]);
+/**
+ * Seeds, in denen die Grotte seit der Freischaltung der Wüste (#217 Aufgabe 14) über 600 Felder gerade hinter ihrem Gang
+ * liegt (vom Vater am 20.12.2026 angenommen; 367 hat ohnehin kein Gleis): Das Gleis reicht bis zum Prellbock, nicht bis
+ * in die Grotte, Bau 2 beginnt dort nie (`canBuild2`). Nur kürzer werden, nie länger
+ */
+const FAR_GROTTE: ReadonlySet<number> = new Set([640]);
 /** Seed, der beim Legen auf den Bogen zuerst sein Gleis verlor (der Bogen berührte sich selbst, jetzt `tidy`) */
 const TIDY = 589;
 /**
@@ -51,6 +57,11 @@ describe('Jeder Seed behält sein Gleis auf dem Bogen', () => {
         const far = lineOf(w, true);
         if (NO_LINE.has(seed)) {
           if (near.length) bad.push(`Seed ${seed}: hat jetzt ein Gleis, aus NO_LINE streichen`);
+          continue;
+        }
+        if (FAR_GROTTE.has(seed)) {
+          if (!near.length) bad.push(`Seed ${seed}: ohne Gleis`);
+          if (far.length > near.length) bad.push(`Seed ${seed}: Gleis bis in die Grotte, aus FAR_GROTTE streichen`);
           continue;
         }
         const end = far.at(-1);

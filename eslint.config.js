@@ -98,7 +98,7 @@ export default defineConfig(
     files: ['src/scripts/games/mitwachsen-world.ts'],
     rules: {
       complexity: ['error', 68],
-      'max-lines': ['error', { max: 735, skipBlankLines: true, skipComments: true }], // gemessen 700 (#96, Aufgabe 15)
+      'max-lines': ['error', { max: 773, skipBlankLines: true, skipComments: true }], // gemessen 736 (#217 Aufgabe 14, `laterClear`)
       'max-lines-per-function': ['error', { max: 142, skipBlankLines: true, skipComments: true }], // gemessen 135 (`buildStart`, Issue 17)
     },
   },

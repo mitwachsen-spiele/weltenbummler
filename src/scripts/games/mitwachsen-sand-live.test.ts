@@ -1,16 +1,15 @@
-// Schalter der Wüstenwelt „Sandwelt“ (`SAND_LIVE`, aus bis Aufgabe 14 von #217, src/data/games/mitwachsen-live.ts).
-// Solange der Schalter aus ist, ändert sich an der Welt des Kindes nichts: Der Abdruck je Seed ist derselbe wie in
-// mitwachsen-wald-live.test.ts (auf origin/main gemessen), dazu die ganze Welt des Kindes mit allen Paketen samt Wald
-// und ganz gebautem Gleis in den Seeds, in denen die Gegend `sand` mit Schalter die Grotte verschiebt (Messung in
-// Aufgabe 0, docs/games/wuestenwelt.md). Ändert eine Aufgabe von #217 ihn ohne Schalter, ist das ein Fehler, keine neue
-// Zahl. Mit dem Schalter liegen Eis-, Wolken-, Lava- und Wald-Welt, wo sie ohne die Wüste liegen (`Region.yields`), und
-// nichts anderes liegt im Platz der Wüste; die freie Stelle für das Innere der Pyramide liegt ganz in ihrem Land und
-// bleibt Feld für Feld wie ohne Pakete, auch mit dem Paket der Wüste (seit Aufgabe 2 mit Grundriss). Die drei Seeds,
-// die in Aufgabe 0 keinen Platz fanden (140, 320, 628), sind seit Aufgabe 2 gelöst (`Region.wayClear`): Dort liegt die
-// Wüste neben ihrem Gang mit schmalem Steg, kein Feld einer früheren Welt in ihrem Land. Entschieden vom Vater am
-// 20.12.2026 (#217): Die Wüste wird nicht kleiner, die freie Stelle für das Innere bleibt (Platz 51 × 95), und die
-// Grotte darf in 367 und 640 so weit rücken.
-// Plan: docs/games/wuestenwelt.md (Aufgaben 0 und 2)
+// Freischaltung der Wüstenwelt „Sandwelt“ (`SAND_LIVE` an seit Aufgabe 14 von #217, 25.12.2026,
+// src/data/games/mitwachsen-live.ts). Damit ändert sich die Welt des Kindes bewusst: Hinter dem Sandtor liegen jetzt
+// ihr Gang und ihr Platz (ohne Paket eine Klippe), die Grotte rückt in den 11 Seeds der Messung aus Aufgabe 0 (vom Vater
+// am 20.12.2026 angenommen, in 367 und 640 am weitesten), Eis-, Wolken-, Lava- und Wald-Welt bleiben, wo sie sind
+// (`Region.yields`), und nichts anderes liegt im Platz der Wüste; die freie Stelle für das Innere der Pyramide liegt ganz
+// in ihrem Land und bleibt Feld für Feld wie ohne Pakete, auch mit dem Paket der Wüste. Bis Aufgabe 13 hielt dieser Test
+// die Welt ohne den Schalter fest; diese Abdrücke (`CHILD_PRINTS`) prüft er weiter mit `withoutLive`: Zurückgehalten ist
+// die Wüste wieder ganz weg. Die drei Seeds, die in Aufgabe 0 keinen Platz fanden (140, 320, 628), sind seit Aufgabe 2
+// gelöst (`Region.wayClear`): Dort liegt die Wüste neben ihrem Gang mit schmalem Steg, kein Feld einer früheren Welt in
+// ihrem Land. Entschieden vom Vater am 20.12.2026 (#217): Die Wüste wird nicht kleiner, die freie Stelle für das Innere
+// bleibt (Platz 51 × 95). Ändert sich ein Abdruck, dann nur mit Absicht und Begründung.
+// Plan: docs/games/wuestenwelt.md (Aufgaben 0, 2 und 14)
 import { afterEach, describe, expect, it } from 'vitest';
 import { SAND_SPECIES } from '../../data/games/mitwachsen-sand';
 import { GATES, REGIONS, animalId, roomOf, type GateId, type Point, type Region } from '../../data/games/mitwachsen';
@@ -22,6 +21,7 @@ import {
   WOLKEN_LIVE,
   liveOn,
   tryLive,
+  withoutLive,
 } from '../../data/games/mitwachsen-live';
 import { SAND, SAND_ROOM, type Spot } from '../../data/games/worlds/sand/mitwachsen-sand';
 import { OPENING, allMet, unmet } from './mitwachsen-guide';
@@ -55,7 +55,7 @@ const CHILD = [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK] as const;
 /** Die ganze Welt des Kindes samt dem Paket der Wüste (seit Aufgabe 2 mit Grundriss) */
 const WITH_SAND = [...CHILD, SAND_PACK] as const;
 /**
- * Abdrücke der ganzen Welt des Kindes ohne den Schalter, gemessen auf origin/main (00d1647): 7 und 861 wie in
+ * Abdrücke der ganzen Welt des Kindes ohne den Schalter (bis Aufgabe 13; seitdem mit `withoutLive`), gemessen auf origin/main (00d1647): 7 und 861 wie bis dahin in
  * mitwachsen-wald-live.test.ts; 28, 96, 367 und 640: Dort rückt die Grotte mit der Wüste (367 und 640 am weitesten, um
  * gut 600 Felder, vom Vater am 20.12.2026 angenommen); 320: Dort findet die Wüste keinen freien Platz (Messung in Aufgabe 0)
  */
@@ -68,22 +68,52 @@ const CHILD_PRINTS: readonly (readonly [number, string])[] = [
   [367, '3ccce48d'],
   [640, '482ab831'],
 ];
+/**
+ * Abdrücke der ganzen Welt des Kindes mit dem Schalter (seit Aufgabe 14, 25.12.2026), ohne das Paket der Wüste: dieselben
+ * Seeds wie `CHILD_PRINTS`; in 28, 96, 367 und 640 rückt die Grotte (vom Vater angenommen), in allen kommen Gang und Platz
+ * der Wüste dazu
+ */
+const CHILD_LIVE: readonly (readonly [number, string])[] = [
+  [7, 'febd4bc7'],
+  [861, 'ae8dc099'],
+  [28, 'd4141121'],
+  [96, '9fe5a4eb'],
+  [320, '1f79feeb'],
+  [367, '815e8d9e'],
+  [640, '76123f51'],
+];
+/** Dieselbe Welt samt dem Paket der Wüste (ihre Welt mit Oase, Pyramide und Sandbergen): 7, 320 (schmaler Steg) und 367 */
+const SAND_LIVE_PRINTS: readonly (readonly [number, string])[] = [
+  [7, '2c4f399f'],
+  [320, '4fccbce4'],
+  [367, '279235b3'],
+];
 /** Seeds für den Platz mit Schalter: 1 gerade hinter dem Gang, 2 daneben, 28 und 367 mit gerückter Grotte */
 const MOVED_SEEDS = [1, 2, 28, 367] as const;
 
-describe('Schalter SAND_LIVE (Aufgabe 0)', () => {
-  it('ist aus, der Blick hinein schaltet ihn nur im Arbeitsspeicher an; die anderen Welten bleiben, wie sie sind', () => {
+describe('Schalter SAND_LIVE (Freischaltung, Aufgabe 14)', () => {
+  it('ist an, wie die Schalter von Wolken-, Lava- und Wald-Welt; der Blick hinein ändert daran nichts', () => {
     expect(LIVE_IDS).toEqual(['wolken', 'lava', 'wald', 'sand']);
-    expect(SAND_LIVE).toBe(false);
-    expect(liveOn('sand')).toBe(false);
-    tryLive('sand');
+    expect(SAND_LIVE).toBe(true);
+    expect(liveOn('sand')).toBe(true);
+    tryLive('sand', false);
     expect(liveOn('sand')).toBe(true);
     expect([liveOn('wolken'), liveOn('lava'), liveOn('wald')]).toEqual([WOLKEN_LIVE, LAVA_LIVE, WALD_LIVE]);
-    tryLive('sand', false);
-    expect(liveOn('sand')).toBe(false);
   });
 
-  it('die Gegend `sand` steht vor der Grotte, hat ohne Schalter keinen Platz, mit dem Blick hinein `SAND_ROOM`', () => {
+  it('nur zum Vergleich in Tests (`withoutLive`): während `run` ist sie aus, danach wieder an', () => {
+    const sand = REGIONS.find((r) => r.id === 'sand') as Region;
+    const off = withoutLive('sand', () => ({
+      sand: liveOn('sand'),
+      wald: liveOn('wald'),
+      room: roomOf(sand),
+      opens: GATES.find((g) => g.id === 'sand')?.opens,
+    }));
+    expect(off).toEqual({ sand: false, wald: true, room: undefined, opens: 'never' });
+    expect(liveOn('sand')).toBe(true);
+  });
+
+  it('die Gegend `sand` steht vor der Grotte und hat ihren Platz `SAND_ROOM`', () => {
     // seit #234 P3 steht hinter ihr die Pyramide von innen, eine Gegend in ihr ohne Tor und ohne Platz
     expect(REGIONS.map((r) => r.id)).toEqual([
       'lichtung',
@@ -97,17 +127,14 @@ describe('Schalter SAND_LIVE (Aufgabe 0)', () => {
     ]);
     const sand = REGIONS.find((r) => r.id === 'sand') as Region;
     expect(sand).toMatchObject({ behind: 'sand', live: 'sand', aside: 6, asideFrom: 4, yields: true, herd: 4 });
-    // seit Aufgabe 4 mit ihren acht Arten; ohne Schalter hat sie keinen Platz, also wohnt dort keins (Abdrücke unten)
+    // seit Aufgabe 4 mit ihren acht Arten
     expect(sand.animals.map((a) => a.species)).toEqual(Object.keys(SAND_SPECIES));
-    expect(roomOf(sand)).toBeUndefined();
-    tryLive('sand');
     expect(roomOf(sand)).toEqual(SAND_ROOM);
   });
 
-  it('das Sandtor geht ohne Schalter nie auf; mit dem Blick hinein öffnen es die Erdmännchen nach dem Wald (Aufgabe 10)', () => {
-    expect(GATES.find((g) => g.id === 'sand')?.opens).toBe('never');
-    tryLive('sand');
+  it('das Sandtor öffnen die Erdmännchen nach dem Wald (Aufgabe 10); bis Aufgabe 13 ging es nie auf', () => {
     expect(GATES.find((g) => g.id === 'sand')?.opens).toEqual({ key: 'erdmaennchen', after: 'wald' });
+    expect(withoutLive('sand', () => GATES.find((g) => g.id === 'sand')?.opens)).toBe('never');
   });
 });
 
@@ -130,42 +157,59 @@ describe('Auslöser der späten Welten mit der Wüste (`OPENING`)', () => {
   });
 });
 
-describe('ohne SAND_LIVE: die Welt des Kindes bleibt, wie sie ist (Abdruck)', () => {
-  // dieselben Abdrücke wie in mitwachsen-wald-live.test.ts
+describe('mit SAND_LIVE (Freischaltung, Aufgabe 14): die Welt des Kindes, bewusst neu gesetzt (Abdruck)', () => {
+  // dieselben Abdrücke wie in mitwachsen-wald-live.test.ts: Hinter dem Sandtor liegen jetzt ihr Gang und ihr Platz
+  // (ohne Paket eine Klippe); bis Aufgabe 13 standen hier die Abdrücke ohne Schalter (unten, mit `withoutLive`)
   it.each([
-    [1, 'aba80184'],
-    [42, '69d38e0c'],
-    [48, '2d5bb6e3'],
-    [123, 'a82d5615'],
+    // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher aba80184)
+    [1, 'a3cf57cb'],
+    // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 69d38e0c)
+    [42, 'b4c8fa1e'],
+    // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 2d5bb6e3)
+    [48, '1e92a242'],
+    // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher a82d5615)
+    [123, 'fd578614'],
   ])('Seed %i mit Eis-Welt und Grotte', (seed, print) => {
     expect(printOf(worldOf(seed, PACKS))).toBe(print);
   });
 
-  it.each([[7, 'bc5496b9']])('Seed %i ohne Pakete', (seed, print) => {
+  // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher bc5496b9)
+  it.each([[7, '69cfb8cb']])('Seed %i ohne Pakete', (seed, print) => {
     expect(printOf(bareOf(seed))).toBe(print);
   });
 
-  it.each([[1, '61bfe28d']])('Seed %i mit Eis-Welt, Grotte und Lava-Welt', (seed, print) => {
+  // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 61bfe28d)
+  it.each([[1, 'd22f3a3e']])('Seed %i mit Eis-Welt, Grotte und Lava-Welt', (seed, print) => {
     expect(printOf(worldOf(seed, [...PACKS, LAVA_PACK]))).toBe(print);
   });
 
-  // die ganze Welt des Kindes samt Wald und ganz gebautem Gleis: 7 und 861 wie in mitwachsen-wald-live.test.ts, dazu
-  // die Seeds, in denen die Wüste mit Schalter die Grotte verschiebt (Messung in Aufgabe 0; auf origin/main gemessen)
-  it.each(CHILD_PRINTS)('Seed %i mit allen Paketen und ganz gebautem Gleis', (seed, print) => {
+  // die ganze Welt des Kindes samt Wald und ganz gebautem Gleis, ohne das Paket der Wüste (hinter dem Sandtor dann die
+  // Klippe) und mit ihm (ihre Welt); vorher die Abdrücke in `CHILD_PRINTS`
+  it.each(CHILD_LIVE)('Seed %i mit allen Paketen und ganz gebautem Gleis', (seed, print) => {
     expect(printOf(createWorld(seed, CHILD, BUILT))).toBe(print);
+  });
+
+  it.each(SAND_LIVE_PRINTS)('Seed %i mit allen Paketen samt dem der Wüste', (seed, print) => {
+    expect(printOf(createWorld(seed, WITH_SAND, BUILT))).toBe(print);
+  });
+});
+
+describe('ohne SAND_LIVE (nur zum Vergleich, `withoutLive`): die Welt von vor der Freischaltung, Feld für Feld', () => {
+  // die Abdrücke bis Aufgabe 13, auf origin/main gemessen (00d1647); zurückgehalten ist die Wüste wieder ganz weg
+  it.each(CHILD_PRINTS)('Seed %i mit allen Paketen und ganz gebautem Gleis', (seed, print) => {
+    expect(withoutLive('sand', () => printOf(createWorld(seed, CHILD, BUILT)))).toBe(print);
   });
 
   // das Paket der Wüste ändert ohne Schalter nichts: Es baut nur, wenn die Gegend Platz hat (Aufgabe 2)
   it.each(CHILD_PRINTS.filter(([seed]) => [7, 320, 367].includes(seed)))(
     'Seed %i mit allen Paketen samt dem der Wüste: derselbe Abdruck',
     (seed, print) => {
-      expect(printOf(createWorld(seed, WITH_SAND, BUILT))).toBe(print);
+      expect(withoutLive('sand', () => printOf(createWorld(seed, WITH_SAND, BUILT)))).toBe(print);
     },
   );
 
-  it('der Blick hinein ändert Lichtung, Eis-, Wolken-, Lava- und Wald-Welt nicht, nur hinter dem Sandtor liegt ihr Platz', () => {
-    const bare = createWorld(1, CHILD, BUILT);
-    tryLive('sand');
+  it('die Freischaltung ändert Lichtung, Eis-, Wolken-, Lava- und Wald-Welt nicht, nur hinter dem Sandtor liegt ihr Platz', () => {
+    const bare = withoutLive('sand', () => createWorld(1, CHILD, BUILT));
     const on = createWorld(1, CHILD, BUILT);
     for (const r of ['lichtung', 'eis', 'wolken', 'lava', 'wald', 'hoehle'] as const)
       expect(on.homes[r].bed, r).toEqual(bare.homes[r].bed);
@@ -231,13 +275,12 @@ function innerFields(seed: number): Point[] {
   return out;
 }
 
-describe('mit dem Blick hinein: Platz der Wüste samt freier Stelle für das Innere', () => {
+describe('mit dem Schalter: Platz der Wüste samt freier Stelle für das Innere', () => {
   // 1 und 2: die Wüste gerade hinter dem Gang bzw. daneben; die anderen: dort rückt die Grotte (Messung)
   it.each(MOVED_SEEDS)(
     'Seed %i: frühere Welten liegen wie ohne die Wüste, nichts anderes liegt in ihrem Platz',
     (seed) => {
-      const off = createWorld(seed, CHILD, BUILT);
-      tryLive('sand');
+      const off = withoutLive('sand', () => createWorld(seed, CHILD, BUILT));
       const on = createWorld(seed, WITH_SAND, BUILT);
       expect(on.worlds).toContain('sand');
       for (const r of ['lichtung', 'eis', 'wolken', 'lava', 'wald'] as const)
@@ -249,7 +292,6 @@ describe('mit dem Blick hinein: Platz der Wüste samt freier Stelle für das Inn
   it.each(MOVED_SEEDS)(
     'Seed %i: die freie Stelle für das Innere liegt ganz im Land der Wüste, im Suchfeld, und kein Paket legt dort etwas hin',
     (seed) => {
-      tryLive('sand');
       const on = createWorld(seed, WITH_SAND, BUILT);
       const bare = createWorld(seed, []);
       const land = on.gates.get('sand')!.land!;
@@ -274,12 +316,11 @@ describe('mit dem Blick hinein: Platz der Wüste samt freier Stelle für das Inn
  * `asideOf`): Ist schon der gerade Weg belegt, sucht sie neben dem Gang weiter, und ihr Steg darf schmal sein (nur Boden
  * und Wulst fern der anderen Welten, `Aside.narrow`). Bis Aufgabe 2 stand hier `it.fails`
  */
-describe('mit dem Blick hinein: Fälle ohne Platz aus Aufgabe 0 (gelöst in Aufgabe 2)', () => {
+describe('mit dem Schalter: Fälle ohne Platz aus Aufgabe 0 (gelöst in Aufgabe 2)', () => {
   it.each([140, 320, 628])(
     'Seed %i: kein Feld einer früheren Welt liegt im Land der Wüste oder ändert sich; die Wüste liegt neben dem Gang',
     (seed) => {
-      const off = createWorld(seed, CHILD, BUILT);
-      tryLive('sand');
+      const off = withoutLive('sand', () => createWorld(seed, CHILD, BUILT));
       const on = createWorld(seed, WITH_SAND, BUILT);
       expect(on.worlds).toContain('sand');
       expect(sandFrame(seed).gang.aside).toMatchObject({ clear: true, narrow: true });

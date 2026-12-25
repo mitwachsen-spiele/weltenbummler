@@ -6,7 +6,7 @@
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Tür-Kette (#255 K2)“)
 import { afterEach, describe, expect, it } from 'vitest';
 import type { GateId, RegionId } from '../../data/games/mitwachsen';
-import { INSIDE_IDS, tryInside, tryLive, type InsideId } from '../../data/games/mitwachsen-live';
+import { INSIDE_IDS, tryInside, tryLive, withoutLive, type InsideId } from '../../data/games/mitwachsen-live';
 import { STAGE_PLACES, type Age } from '../../data/games/mitwachsen-stage';
 import { hash } from '../../lib/games/rng';
 import { INSIDE_FADE } from './mitwachsen-inside-rules';
@@ -160,7 +160,8 @@ describe('Überspringen: nicht gebaut, Schalter aus oder Welt draußen nicht fer
   it('die Wüste aus (`SAND_LIVE`): Die Pyramide ist nicht dran, der Garten ist der erste', () => {
     tryInside('pyramide');
     tryInside('garten');
-    expect(night(FIRES).woke).toEqual(['garten']);
+    // die Wüste ist seit #217 Aufgabe 14 an: zum Vergleich zurückgehalten
+    withoutLive('sand', () => expect(night(FIRES).woke).toEqual(['garten']));
   });
 
   it('Stufe 3: keine Tür wacht, wache schlafen wieder; das Betretene bleibt', () => {

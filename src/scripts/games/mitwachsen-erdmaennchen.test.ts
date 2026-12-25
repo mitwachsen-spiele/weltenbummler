@@ -11,7 +11,7 @@
 // Pakete zusammen prüft (Wüste und Glitzi aus der Wolkenwelt; Pakete importieren einander nicht).
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GATES, REGIONS, animalId, keyInPlay, keyOf, type RegionId } from '../../data/games/mitwachsen';
-import { SAND_LIVE, liveOn, tryLive } from '../../data/games/mitwachsen-live';
+import { SAND_LIVE, liveOn, tryLive, withoutLive } from '../../data/games/mitwachsen-live';
 import { SAND_SPECIES } from '../../data/games/mitwachsen-sand';
 import { CARRIER } from '../../data/games/mitwachsen-abbau';
 import { DIRS, RIGHT, type Dir } from '../../lib/games/front';
@@ -196,13 +196,14 @@ function flyToFoot(s: State, w: World): Run {
 }
 
 describe('Die Erdmännchen: Schlüssel und Auslöser', () => {
-  it('sie sind der Schlüssel des Sandtors nach der Wald-Welt, nur mit dem Schalter; ohne bleibt es zu', () => {
-    expect(SAND_LIVE).toBe(false);
+  it('sie sind der Schlüssel des Sandtors nach der Wald-Welt, mit dem Schalter (seit Aufgabe 14 an); ohne blieb es zu', () => {
+    expect(SAND_LIVE).toBe(true);
     tryLive('sand', false);
-    expect(liveOn('sand')).toBe(false);
-    expect(keyOf('sand')).toBeUndefined();
-    expect(sandWanted({ openGates: [...OPEN_GATES], met: ALL_MET })).toBe(false);
-    tryLive('sand');
+    expect(liveOn('sand')).toBe(true); // der Blick hinein zurückgenommen: freigeschaltet bleibt sie an
+    // zum Vergleich ohne den Schalter (`withoutLive`, nur Tests): kein Schlüssel, die Erdmännchen kommen nie
+    expect(withoutLive('sand', () => [liveOn('sand'), keyOf('sand')])).toEqual([false, undefined]);
+    expect(withoutLive('sand', () => sandWanted({ openGates: [...OPEN_GATES], met: ALL_MET }))).toBe(false);
+    expect(sandWanted({ openGates: [...OPEN_GATES], met: ALL_MET })).toBe(true);
     expect(keyOf('sand')).toBe('erdmaennchen');
     expect(GATES.find((g) => g.id === 'sand')?.opens).toEqual({ key: 'erdmaennchen', after: 'wald' });
     expect(keyInPlay('sand', ['eis', 'hoehle', 'wolken', 'lava'])).toBe(false);
@@ -791,5 +792,62 @@ describe('Review nach Aufgabe 10: Gieß-Ritual im Bild, Erdmännchen-Morgen, San
       expect(b, c).toBeGreaterThan(g - 20);
       expect(g, c).toBeGreaterThan(0.6 * r); // … aber nie Rot
     }
+  });
+});
+
+/**
+ * Freigeschaltet (Aufgabe 14, 25.12.2026): Ein Spielstand, wie ihn das Spiel vor dem Freischalten schrieb (Jonas' Stand:
+ * Eis-, Höhlen-, Wolken-, Lava- und Wald-Tor offen, jede Art vor der Wüste getroffen, Glitzi Begleiter, Pünktchen und der
+ * Specht zu Hause, nichts von der Wüste gespeichert), öffnet die Wüste ohne Blick hinein (`liveOn('sand')` nur aus
+ * `SAND_LIVE`) über Schlaf: keine Migration, kein neues Format
+ */
+describe('Freigeschaltet: das Sandtor geht für das Kind auf, über Schlaf, und bleibt gespeichert', () => {
+  beforeEach(() => tryLive('sand', false));
+  afterEach(() => forgetWorlds(1));
+
+  const file = (st: State) =>
+    JSON.parse(JSON.stringify(withProgress(newWorld('a', 7, 'Welt'), progressOf(st)))) as SavedWorld;
+
+  it('ohne Blick hinein: alter Spielstand, fällig beim Einschlafen, Segler am Bett, Ritual, offen; neu geladen weiter offen', () => {
+    expect(SAND_LIVE).toBe(true);
+    expect(liveOn('sand')).toBe(true);
+    const w = worldOf(7, [...PACKS, BAHN_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK, SAND_PACK], BUILT);
+    // der Spielstand von vorher: nichts von der Wüste darin, geladen wie immer (durch JSON, `migrate` ändert nichts)
+    const before = file(awake(w, 'lichtung'));
+    expect(migrate(before)).toEqual(before);
+    expect(before.openGates).toEqual([...OPEN_GATES]);
+    expect(erdOf(progressFrom(before).packs)).toBeUndefined();
+    const loaded = run(initialState(w, progressFrom(before)), w, [TICK]).s;
+    expect(sandWanted(loaded)).toBe(true); // das Paket der Wüste kommt schon vor dem Tor
+    expect(erdOf(loaded.packs)).toBeUndefined(); // tagsüber kommt niemand
+    // eingeschlafen im Bett der Lichtung: die Erdmännchen werden fällig, das Tor ist noch zu
+    const [bx, by] = w.homes.lichtung.bed;
+    const night = sleepThere(
+      run({ ...loaded, player: { x: bx, y: by, dir: 's' } }, w, [{ type: 'move', dir: 's' }]).s,
+      w,
+    );
+    expect(erdOf(night.s.packs)).toEqual({ stage: 'faellig' });
+    expect(erdBett(night.s.packs)).toBe('lichtung');
+    expect(night.s.openGates).not.toContain('sand');
+    // gespeichert in der Nacht und neu geladen: morgens wartet der Segler am Bett
+    const asleep = progressFrom(file(night.s));
+    const morning = wake(run(initialState(w, asleep), w, [TICK]).s, w).s;
+    expect(erdOf(morning.packs)?.stage).toBe('faellig');
+    const seat = seglerAt(morning, w)!;
+    expect(seat).toBeDefined();
+    expect(key(seat)).toBe(key(seatAt(w, 'lichtung')!));
+    // mitfahren bis in die Oase: das Tor geht auf
+    const done = ride(morning, w, seat);
+    expect(done.events.some((e) => e.type === 'gate' && e.id === 'sand')).toBe(true);
+    expect(done.s.openGates).toContain('sand');
+    expect(erdOf(done.s.packs)?.stage).toBe('offen');
+    expect(w.realm(done.s.player.x, done.s.player.y)).toBe('sand');
+    // gespeichert wie immer und neu geladen: weiter offen, der Segler pendelt
+    const saved = file(done.s);
+    expect(migrate(saved)).toEqual(saved);
+    const again = run(initialState(w, progressFrom(saved)), w, [TICK]).s;
+    expect(again.openGates).toContain('sand');
+    expect(segler.route(w, again)).toBe(seglerRoute(w));
+    expect(liveOn('sand')).toBe(true); // niemand hat den Blick hinein eingeschaltet
   });
 });

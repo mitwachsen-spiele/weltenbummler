@@ -7,7 +7,9 @@ import { describe, expect, it } from 'vitest';
 import type { Point } from '../../../../data/games/mitwachsen';
 import { GROTTE } from '../../../../data/games/worlds/hoehle/mitwachsen-grotte';
 import type { Projection } from '../../../../lib/games/front';
-import { HOEHLE_PACK, worldOf } from '../../test-worlds';
+import { withoutLive } from '../../../../data/games/mitwachsen-live';
+import { HOEHLE_PACK } from '../../test-worlds';
+import { createWorld } from '../../mitwachsen-world';
 import { caveFrame, caveMask, type Lit, type MaskCanvas, type MaskFx } from './mitwachsen-mask';
 
 /** Zahl gerundet (Gleitkomma-Rauschen der Plattform zählt nicht) */
@@ -54,7 +56,9 @@ const P: Projection = (x, y, z) => [x * 31.5 - 2000, (y - z) * 18.25 - 900];
 
 /** Bilder einer Welt: am Bett, mit Laterne, durch die Grotte, in den Gang, im Schlaf, „Höhle hell“ */
 function film(seed: number): { lines: number; sum: string } {
-  const w = worldOf(seed, [HOEHLE_PACK]);
+  // die Welten wie beim Messen, ohne die Wüste: Seit sie freigeschaltet ist (#217 Aufgabe 14), rückt die Grotte in Seed 28
+  // (gemessen in Aufgabe 0); der Abdruck prüft den Umzug, nicht die Lage
+  const w = withoutLive('sand', () => createWorld(seed, [HOEHLE_PACK]));
   const bed = w.homes.hoehle.bed;
   const frame = caveFrame(w)!;
   const log: string[] = [];

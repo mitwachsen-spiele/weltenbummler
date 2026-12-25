@@ -24,7 +24,7 @@ import {
   SAND_SPECIES,
   type SandSpeciesId,
 } from '../../../../data/games/mitwachsen-sand';
-import { tryLive } from '../../../../data/games/mitwachsen-live';
+import { tryLive, withoutLive } from '../../../../data/games/mitwachsen-live';
 import { GOLD } from '../../../../data/games/mitwachsen-portals';
 import { SAND, type SandHaunt } from '../../../../data/games/worlds/sand/mitwachsen-sand';
 import {
@@ -44,7 +44,7 @@ import { addModels } from '../../mitwachsen-packs';
 import { TINT_TICKS, labelHeight, tintOf } from '../../mitwachsen-roost';
 import { SIGHT_OF, goalsOf, sightsOf } from '../../mitwachsen-sight';
 import { initialState, step, type GameEvent, type State } from '../../mitwachsen-state';
-import { canStep, kesselPlace, standHeight } from '../../mitwachsen-world';
+import { canStep, createWorld, kesselPlace, standHeight } from '../../mitwachsen-world';
 import { PACKS, SAND_PACK, reachable, seedRange, seedsFor, worldOf } from '../../test-worlds';
 import type { placeSand } from './mitwachsen-sand';
 import { MEET_SIGHTS, SAND_IDS, meetId, meetScore } from './mitwachsen-sand-tiere';
@@ -531,13 +531,9 @@ describe('Wohnorte, Lieblingsorte, Treffen', () => {
     const w = worldOf(1, PACKS);
     expect([...w.spawns.keys()].filter((id) => id.startsWith('sand:'))).toEqual([]);
     expect(initialState(w, {}).animals.some((a) => a.id.startsWith('sand:'))).toBe(false);
-    tryLive('sand', false);
-    try {
-      const off = worldOf(2, [...PACKS, SAND_PACK]);
-      expect([...off.spawns.keys()].filter((id) => id.startsWith('sand:'))).toEqual([]);
-    } finally {
-      tryLive('sand');
-    }
+    // ohne Schalter (seit #217 Aufgabe 14 an, zum Vergleich mit `withoutLive`; `worldOf` merkte sich die Welt mit ihm)
+    const off = withoutLive('sand', () => createWorld(2, [...PACKS, SAND_PACK]));
+    expect([...off.spawns.keys()].filter((id) => id.startsWith('sand:'))).toEqual([]);
   });
 });
 

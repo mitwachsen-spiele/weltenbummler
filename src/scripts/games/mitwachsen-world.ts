@@ -412,8 +412,9 @@ function roomOf(places: readonly Layout[], gate: GateId, moved = true, yields = 
   const self = !!REGIONS.find((r) => r.behind === gate)?.yields;
   for (const [i, r] of REGIONS.entries()) {
     if (r.behind === gate) break;
-    // eine Welt, die ausweicht, fern dessen, was die späteren ohne sie belegen (`yieldsClear`): Sie liegen wie ohne sie
-    if (r.yields && !self && ((!yields && i >= from) || yieldsClear(places, r.behind!))) continue;
+    // eine Welt, die ausweicht, fern dessen, was die späteren ohne sie belegen (`yieldsClear`, `laterClear`): wie ohne sie
+    const clear = () => yieldsClear(places, r.behind!) && (!yields || laterClear(places, i));
+    if (r.yields && !self && ((!yields && i >= from) || clear())) continue;
     const room = liveRoom(r); // ohne Schalter fehlt die Wolkenwelt hier (`WOLKEN_LIVE`)
     const gang = r.behind && room && gangOf(places, r.behind);
     const land = gang && moved && r.aside ? landBehind(places, r.behind!) : undefined;
@@ -424,6 +425,14 @@ function roomOf(places: readonly Layout[], gate: GateId, moved = true, yields = 
   }
   return hulls.length ? (x, y) => own(x, y) && !hulls.some((h) => h(x, y)) : own;
 }
+
+/**
+ * Liegen alle Welten nach Stelle `i` in `REGIONS`, die ausweichen, fern der späteren (`yieldsClear`)? Sonst rückt die
+ * Grotte ihretwegen und meidet auch die an Stelle `i` (#217 Aufgabe 14: ohne das lag sie in Seed 702 wegen der Wüste auf
+ * dem Wald). Nur in der echten Lage gefragt (`roomOf` mit `yields`), nie in `takenAfter`: So gibt es keinen Kreis
+ */
+const laterClear = (places: readonly Layout[], i: number) =>
+  REGIONS.slice(i + 1).every((r) => !r.yields || !r.behind || !liveRoom(r) || yieldsClear(places, r.behind));
 
 /** Land der Welt hinter dem Tor `gate` (`landOf`): ihre Hülle gerade hinter dem Gang und, wenn sie rückt, die daneben */
 const landBehind = (places: readonly Layout[], gate: GateId) =>

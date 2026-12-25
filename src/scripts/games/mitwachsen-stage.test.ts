@@ -155,14 +155,13 @@ describe('Stufen und Orte', () => {
     if (!riff.world) expect(RIFF_LIVE).toBe(false);
   });
 
-  it('die Pyramide ist aus: eigener Schalter `PYRAMIDE_LIVE` und die Wüste (`SAND_LIVE`), beide aus', () => {
+  it('die Pyramide ist aus: eigener Schalter `PYRAMIDE_LIVE` (aus) und die Wüste (`SAND_LIVE`, seit #217 Aufgabe 14 an)', () => {
     expect(PYRAMIDE_LIVE).toBe(false);
-    expect(SAND_LIVE).toBe(false);
+    expect(SAND_LIVE).toBe(true);
     expect(insideOn('pyramide')).toBe(false);
     expect(placeLive(STAGE_PLACES[0]!)).toBe(false);
     tryInside('pyramide');
-    expect(placeLive(STAGE_PLACES[0]!)).toBe(false); // ohne die Wüste nicht
-    tryLive('sand');
+    expect(withoutLive('sand', () => placeLive(STAGE_PLACES[0]!))).toBe(false); // ohne die Wüste nicht
     expect(placeLive(STAGE_PLACES[0]!)).toBe(true);
   });
 });
@@ -289,14 +288,17 @@ const intoBed = (s: State, world: World) => step(s, world, { type: 'move', dir: 
 describe('mit Stufe 3 ändert sich nichts', () => {
   // dieselben Abdrücke wie in mitwachsen-sand-live.test.ts und mitwachsen-wald-live.test.ts: Die Stufe baut keine Welt
   it.each([
-    [1, 'aba80184'],
-    [42, '69d38e0c'],
+    // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher aba80184)
+    [1, 'a3cf57cb'],
+    // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher 69d38e0c)
+    [42, 'b4c8fa1e'],
   ])('Seed %i mit Eis-Welt und Grotte: derselbe Abdruck', (seed, print) => {
     expect(printOf(worldOf(seed, PACKS))).toBe(print);
   });
 
   it('Seed 7 ohne Pakete: derselbe Abdruck', () => {
-    expect(printOf(bareOf(7))).toBe('bc5496b9');
+    // #217 Aufgabe 14: Wüste freigeschaltet, ihr Gang und Platz hinter dem Sandtor kommen dazu (vorher bc5496b9)
+    expect(printOf(bareOf(7))).toBe('69cfb8cb');
   });
 
   it.each([1, 42])(

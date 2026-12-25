@@ -9534,6 +9534,93 @@ test('Spiel: Wald-Welt für das Kind – nach der Lava-Welt kommt der alte Spech
   expect(errors).toEqual([]);
 });
 
+// Die Wüstenwelt für das Kind (#217, Aufgabe 14 „Messung und Freischalten“), ohne Entwickler-Schalter, mit echtem
+// Spielstand (fester Seed 1, 2D, Test-Uhr): ein Spielstand nach der Wald-Welt (Eis-, Höhlen-, Wolken-, Lava- und Wald-Tor
+// offen, jede Art vor der Wüste getroffen, Glitzi Begleiter, Pünktchen und der Specht zu Hause), wie ihn das Spiel vor
+// dem Freischalten schrieb (Jonas' Stand). Das Spiel holt das Paket der Wüste schon vor ihrem Tor (die Erdmännchen
+// können kommen), das Sandtor ist zu. Schläft die Figur im Bett der Lichtung ein, werden die Erdmännchen fällig
+// (gespeichert samt Bett); nach dem Neuladen und Aufwachen wartet der Sandsegler neben dem Bett. Die Fahrt danach
+// (Ritual, Oase) prüft der Test „Öffnung der Wüste vom Bett …“ mit `?entwickler=sand&erdmaennchen=1`, ohne Schalter samt
+// Speichern und Neuladen bis zum offenen Tor „Freigeschaltet: das Sandtor …“ in mitwachsen-erdmaennchen.test.ts
+test('Spiel: Wüste für das Kind – nach der Wald-Welt kommen die Erdmännchen beim Einschlafen, gespeichert, ohne Fehler', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  type Game = {
+    world: { seed: number; homes: Record<string, { bed: [number, number] }>; realm(x: number, y: number): string };
+    state: {
+      player: { x: number; y: number; dir: string };
+      sleeping: boolean;
+      wokeAt: number;
+      openGates: string[];
+      met: string[];
+      packs: Record<string, unknown>;
+    };
+    packs: { loaded: { id: string }[] };
+    rides: { id: string; key: string; x: number; y: number }[];
+    apply(cmd: { type: 'move'; dir: string }): void;
+    save(): void;
+  };
+  await page.addInitScript(() => {
+    const real = crypto.getRandomValues.bind(crypto);
+    const fixed = (a: ArrayBufferView<ArrayBuffer>) =>
+      a instanceof Uint32Array && a.length === 1 ? a.fill(1) : real(a);
+    Object.defineProperty(crypto, 'getRandomValues', { value: fixed });
+  });
+  const game = await openGame(page, { clock: true });
+  const met = REGIONS.filter((r) => r.id !== 'sand').flatMap((r) =>
+    r.animals.map(({ species }) => animalId(r.id, species)),
+  );
+  await game.evaluate((node, ids) => {
+    const el = node as unknown as Game;
+    const packs = {
+      ...el.state.packs,
+      fahrt: { wolken: { stage: 'offen' } },
+      wolken: { bett: 'lichtung' },
+      lava: { punkt: { stage: 'offen' } },
+      wald: { specht: { stage: 'offen' } },
+    };
+    el.state = { ...el.state, openGates: ['eis', 'hoehle', 'wolken', 'lava', 'wald'], met: ids, packs };
+    el.save();
+  }, met);
+  await reloadGame(page);
+  expect(await game.evaluate((node) => (node as unknown as Game).world.seed)).toBe(1);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 3);
+  const look = () =>
+    game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const sand = el.state.packs.sand as { erdmaennchen?: { stage?: string }; bett?: string } | undefined;
+      const sailer = el.rides.find((r) => r.id === 'ride:segler');
+      return {
+        loaded: el.packs.loaded.some((p) => p.id === 'sand'),
+        open: el.state.openGates.includes('sand'),
+        stage: sand?.erdmaennchen?.stage,
+        bett: sand?.bett,
+        segler: sailer ? el.world.realm(sailer.x, sailer.y) : '',
+        sleeping: el.state.sleeping,
+      };
+    });
+  // das Paket ist schon da, die Erdmännchen noch nicht, kein Segler an diesem Bett
+  await expect.poll(look).toMatchObject({ loaded: true, open: false, stage: undefined });
+  // ins Bett der Lichtung: die Erdmännchen werden fällig
+  await game.evaluate((node) => {
+    const el = node as unknown as Game;
+    const [bx, by] = el.world.homes.lichtung!.bed;
+    el.state = { ...el.state, sleeping: false, wokeAt: -1e6, player: { x: bx, y: by + 1, dir: 'n' } };
+    el.apply({ type: 'move', dir: 'n' });
+  });
+  await ticks(page, 40);
+  expect(await look()).toMatchObject({ sleeping: true, stage: 'faellig', bett: 'lichtung', open: false });
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  await reloadGame(page);
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'move', dir: 's' })); // aufwachen
+  await ticks(page, 5);
+  await render(page, 3);
+  await expect.poll(look).toMatchObject({ loaded: true, stage: 'faellig', segler: 'lichtung', open: false });
+  expect(errors).toEqual([]);
+});
+
 // Glitzi fliegt von Bett zu Bett (#47), über den Entwickler-Schalter (`?entwickler=wolken&tor=1`): Die Figur wacht am
 // Lichtungsbett auf, er mit ihr, und liegt sofort mit Sattel auf seinem Kissen (#73); aufgesessen fliegt er bis neben das
 // Wolkenbett (in 2D und 3D gezeichnet), die Figur steigt ab, er hat das Bett übernommen und liegt sofort wieder mit

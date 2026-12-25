@@ -257,7 +257,7 @@ export const REGIONS: readonly [Region & { shape: { rx: number; ry: number } }, 
     asideFrom: 4, // schon ab 4 Feldern Weg: Das Bett liegt höchstens 20 Schritte hinter dem Gang (Entwurf D)
     yields: true, // frühere Welten rücken ihretwegen nicht (Aufgabe 1: sonst bis 187 Schritte zum Wolken- oder Lava-Bett)
   },
-  SAND_REGION, // Wüstenwelt hinter dem Sandtor (#217, mitwachsen-sand.ts), hinter `SAND_LIVE`
+  SAND_REGION, // Wüstenwelt hinter dem Sandtor (#217, mitwachsen-sand.ts), `SAND_LIVE` seit Aufgabe 14 an
   {
     id: 'pyramide',
     name: 'Pyramide',
@@ -299,7 +299,7 @@ export const GATES: readonly Gate[] = [
     leadsTo: 'Sandwelt',
     // Die Wüstenwelt (Plan docs/games/wuestenwelt.md, #217, Aufgabe 10): Die Erdmännchen bringen nach der Wald-Welt den
     // Sandsegler, am Sandsteinbogen gießt das Kind Wasser in die Mulde (worlds/sand/mitwachsen-erdmaennchen.ts,
-    // mitwachsen-sand-ritual.ts), nur mit dem Schalter (`liveOn('sand')`, aus bis Aufgabe 14); aus bleibt es zu
+    // mitwachsen-sand-ritual.ts), mit dem Schalter (`liveOn('sand')`, seit Aufgabe 14 an); aus blieb es zu
     get opens() {
       return liveOn('sand') ? { key: 'erdmaennchen' as const, after: 'wald' as const } : ('never' as const);
     },

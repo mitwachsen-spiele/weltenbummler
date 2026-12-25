@@ -4,7 +4,7 @@
 // Plan: docs/games/pyramide-innen.md
 import { afterEach, describe, expect, it } from 'vitest';
 import { gateOfRegion, realmsOfBed } from '../../../../data/games/mitwachsen';
-import { tryInside, tryLive } from '../../../../data/games/mitwachsen-live';
+import { tryInside, tryLive, withoutLive } from '../../../../data/games/mitwachsen-live';
 import { HOMES } from '../../../../data/games/mitwachsen-homes';
 import {
   fitProblems,
@@ -396,8 +396,8 @@ describe('gebaut mit den Schaltern (Gegend in einer Gegend)', () => {
     expect(off.worlds).not.toContain('pyramide');
     tryInside('pyramide');
     expect(createWorld(1, [SAND_PACK]).worlds).not.toContain('pyramide');
-    tryLive('sand', false);
-    const noSand = createWorld(1, [SAND_PACK, PYRAMIDE_PACK]);
+    // ohne Wüste: seit #217 Aufgabe 14 ist sie an, zum Vergleich hält `withoutLive` sie zurück
+    const noSand = withoutLive('sand', () => createWorld(1, [SAND_PACK, PYRAMIDE_PACK]));
     expect(noSand.worlds).not.toContain('pyramide');
     expect(noSand.homes.pyramide.bed).toEqual(noSand.homes.lichtung.bed); // ohne Felder das Bett der Lichtung, wie jede Gegend ohne Welt
   });

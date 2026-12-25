@@ -1,6 +1,6 @@
 # Die Wüstenwelt „Sandwelt“: Plan
 
-Im Repo seit Aufgabe 0 (Tracking #217). **Status: im Bau hinter `SAND_LIVE` (aus). Aufgaben 0 bis 13 gebaut (0, 1, 2, 2b, 3, 4, 5, 6, 7, 8, 9, 9b, 10, 11, 11b, 11c, 11d, 11e, 12, 13: Schalter, Raum und Messung; gemeinsame Module; Grundriss; Rand Sandberge, nachgebessert „heller und runder“; Zuhause in der Oase; die acht Tierarten; Orte, die antworten; Dünenrutsche; die Fahrart „Schleife mit Halten“; Dattelbahn; Sandsegler, Aussehen nachgebessert; Öffnen mit Erdmännchen, Sandsegler und Wasser für das Kamel; Pyramide außen mit Feuerschalen, Sturmglocke und schlafender Tür; Buddelstellen mit Funden fürs Album; Pyramidenplatte und prächtiger Eingang mit den drei Pharaonenkatzen; Feinschliff; sanfter Sandwind, Abendrot, Sternenhimmel und Gute Nacht im Zelt; Doku mit allen Tönen). Offen ist nur Aufgabe 14, Messung und Freischalten: Das entscheidet der Vater.** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
+Im Repo seit Aufgabe 0 (Tracking #217). **Status: für Jonas freigeschaltet, live seit 25.12.2026 (`SAND_LIVE` an, Aufgabe 14; vom Vater am 24.12.2026 nach den Pflichtpunkten aus dem Review entschieden). Aufgaben 0 bis 14 gebaut (0, 1, 2, 2b, 3, 4, 5, 6, 7, 8, 9, 9b, 10, 11, 11b, 11c, 11d, 11e, 12, 13, 14: Schalter, Raum und Messung; gemeinsame Module; Grundriss; Rand Sandberge, nachgebessert „heller und runder“; Zuhause in der Oase; die acht Tierarten; Orte, die antworten; Dünenrutsche; die Fahrart „Schleife mit Halten“; Dattelbahn; Sandsegler, Aussehen nachgebessert; Öffnen mit Erdmännchen, Sandsegler und Wasser für das Kamel; Pyramide außen mit Feuerschalen, Sturmglocke und schlafender Tür; Buddelstellen mit Funden fürs Album; Pyramidenplatte und prächtiger Eingang mit den drei Pharaonenkatzen; Feinschliff; sanfter Sandwind, Abendrot, Sternenhimmel und Gute Nacht im Zelt; Doku mit allen Tönen; Messung und Freischalten). Offen sind die Bildrate auf Jonas' Gerät und der Spieltest mit ihm (unten, „Aufgabe 14“).** Die siebte Welt, vor der Wasserwelt. Entwurf mit Voxel-Skizzen im Hub-Artefakt „larmic.de und Mitwachsen“, Seite „Wüstenwelt öffnen: Oase, Sandberge und Pyramide“ (`wuestenwelt.html`). Am 20.12.2026 entschieden: Alle offenen Fragen gelten nach Empfehlung. Was im Inneren der Pyramide passiert (Stufe 2), wird später geklärt und gehört nicht in #217. Im Code heißt die Gegend `sand`, im Spiel „Sandwelt“, wie Tor und Tor-Geschichte schon heißen.
 
 ## Kurz gesagt
 
@@ -37,7 +37,7 @@ Eine kleine Oase mit dem Zeltbett liegt im Süden, ringsum stehen hohe, runde Sa
 
 ### Feste Regeln für jede Aufgabe
 
-- Für das Kind ändert sich nichts, solange `SAND_LIVE` aus ist (Abdruck-Test `mitwachsen-sand-live.test.ts`). Freigeschaltet wird zuletzt (Aufgabe 14).
+- Für das Kind ändert sich nichts, solange `SAND_LIVE` aus ist (Abdruck-Test `mitwachsen-sand-live.test.ts`). Freigeschaltet wird zuletzt (Aufgabe 14, seit 25.12.2026 an).
 - Ruhiger Klang, eigene Grafik (Blöcke 8 × 8, Dinge fein), 2D und 3D, keine Abgrenzungsfehler zu Minecraft (glatte Stufenpyramide ohne Türme, Streifen und Terrakotta).
 - Spielstände dürfen verloren gehen; Welten, die das Kind kennt, sollen nicht ohne Grund springen.
 - Je Aufgabe ein Branch `feat/217-sand-<n>` und ein PR „Teil von #217“; Gate ist die Pipeline auf GitHub, lokal nur die schnellen Prüfungen. Höchstens zwei Bau-Agenten gleichzeitig: 4 und 6 sowie 5 und 7 dürfen paarweise parallel laufen, der Rest nacheinander.
@@ -66,7 +66,7 @@ Eine kleine Oase mit dem Zeltbett liegt im Süden, ringsum stehen hohe, runde Sa
 | 11e | Sonnenscheibe und Flammen nachziehen (**gebaut**, unten; Wunsch des Vaters nach den Bildern von 11d, 24.12.2026) | Flügel lang, in drei Reihen und deutlich heller als der Sturz, Scheibe größer; Flammen als echte Zungen (Tropfen, Spitze flackert) aus dem Kern | Bilder 2D und 3D aus allen vier Lagen, Bildrate vorher und nachher, Tests Flügel/Flamme |
 | 12 | Wetter „sanfter Sandwind“ (stumm), Abend, Sternenhimmel, Gute Nacht (**gebaut**, unten) | eigene Wetterreihe `sand` im Kern (Sonne, stummer Sandwind, kein Schutzsuchen), Körner und Schleier nie über Figur, Wegen oder Eingang; Abendrot, leuchtendes Zelt; mehr Sterne und eine Sternschnuppe; Windhauch zur guten Nacht, der Fennek rollt sich ein | 10 Minuten Stille, Wetter-Test ohne Schutzsuchen, Bildrate vorher und nachher, Bilder 2D und 3D |
 | 13 | Doku und Spec (**gebaut**, unten) | echtes Feuer in Fackelschalen der Wüste, Rand Sandberge, Gold nur als Aktion; Töne-Liste, Töne-Test; Reihenfolge Wüste, Otter, Pyramide innen in `docs/games/` und `docs/todo.md`; dieser Plan | Töne-Test, 10 Minuten Stille |
-| 14 | Messung und Freischalten | Precache-Grenze nach der Regel anheben, `SAND_LIVE = true` | Jonas kann spielen |
+| 14 | Messung und Freischalten (**gebaut**, unten; live seit 25.12.2026) | Precache-Grenze nach der Regel anheben, `SAND_LIVE = true` | Jonas kann spielen |
 
 ## Aufgabe 0: Schalter, Raum und Messung (#217, 20.12.2026)
 
@@ -1583,7 +1583,7 @@ Gemessen im Container (`CI=1`, ein Worker, ohne Wiederholung, aus einer Kopie in
 
 Entschieden am 20.12.2026: Die Wüste kommt vor der Wasserwelt, sie ist die siebte Welt; der Otter (Wasserwelt) kommt gleich danach als achte. Das Innere der Pyramide (#234, Plan [pyramide-innen.md](pyramide-innen.md)) ist eine eigene Gegend in der Wüste hinter der Tür und wartet hinter seinem eigenen Schalter `PYRAMIDE_LIVE`; es ist keine eigene Welt in der Reihe und kommt nach dem Freischalten der Wüste, unabhängig vom Otter. Einen Auslöser für den Otter gibt es im Code noch nicht, auch keinen Schalter `WASSER_LIVE`; die Wasserwelt plant ihn selbst. `OPENING.sand` ist so gebaut, dass die Erdmännchen nie nach Arten der Wüste fragen; der Otter bekäme später eine eigene Liste, in der die Wüste mitzählt.
 
-### Offen vor dem Freischalten (Aufgabe 14)
+### Offen vor dem Freischalten (Aufgabe 14; was davon bleibt, steht unten bei Aufgabe 14)
 
 Gesammelt aus den Aufgaben oben; Einzelheiten dort. Aufgabe 14 entscheidet der Vater.
 
@@ -1598,3 +1598,35 @@ Gesammelt aus den Aufgaben oben; Einzelheiten dort. Aufgabe 14 entscheidet der V
 ### Tests
 
 `worlds/sand/mitwachsen-sand-toene.test.ts` (neu): Jede Zeile der Liste oben hat vier Zellen; die acht Arten mit Namen und Ruf; Orte, Pyramide, Fahrzeuge, Öffnung, Klangstein und gute Nacht nennen ihre Noten; „Immer stumm“ nennt Sandwind, Sterne, Abendrot, Licht im Zelt, Sandfahnen, Sturmglocke und Feuer; jedes Ereignis, das klingt (`score` über alle `PackEvent` und `SandOrt`, `rideFx` über Dünenrutsche, Dattelbahn und Segler, `heraldFx` über Erdmännchen und Kamel), steht mit seinen Noten in seiner Zeile, und genau diese klingen. `mitwachsen-ruhe.test.ts` „Zeltbett der Wüste“ (zehn Minuten Stille, Aufgabe 12). Der Spec-Abschnitt „Die Wüstenwelt“ nennt je Zeile ihren Test; die genannten Dateien und Namen gibt es (beim Schreiben geprüft).
+
+## Aufgabe 14: Messung und Freischalten (#217, 25.12.2026)
+
+Vom Vater am 24.12.2026 entschieden: Freigeschaltet wird nach den Pflichtpunkten aus dem Review (Review A, B und C, oben). **`SAND_LIVE` ist an, live seit dem 25.12.2026.** Für das Kind heißt das: Hat es nach der Wald-Welt jede Art vor der Wüste getroffen (wie Jonas), holt das Spiel das Paket der Wüste schon vor dem Sandtor (`sandWanted`), und beim nächsten Einschlafen in irgendeinem Bett kommen die Erdmännchen; morgens buddeln sie neben genau diesem Bett den Sandsegler aus, er fährt das Kind bis vor den Sandsteinbogen, dort gießt es Wasser für das Kamel, und das Tor geht auf (Aufgabe 10).
+
+### Was sich mit dem Schalter ändert
+
+- **Welt des Kindes, bewusst neu gesetzt:** Hinter dem Sandtor liegen jetzt Gang und Platz der Wüste (ohne Paket eine Klippe, mit Paket ihre Welt). Die Abdrücke in `mitwachsen-sand-live.test.ts`, `mitwachsen-wald-live.test.ts`, `mitwachsen-lava-live.test.ts`, `mitwachsen-wolken-live.test.ts`, `mitwachsen-pyramide-live.test.ts` und `mitwachsen-stage.test.ts` sind neu gesetzt (je Zeile „vorher …“). Die Abdrücke von vorher prüft `mitwachsen-sand-live.test.ts` weiter mit `withoutLive('sand', …)`: Zurückgehalten ist die Wüste wieder ganz weg, Feld für Feld.
+- **Lage der Welten:** wie gemessen in Aufgabe 0 und 2 (Seeds 1 bis 900): Lichtung, Eis-, Wolken-, Lava- und Wald-Welt bleiben; die Grotte rückt in 11 Seeds (28, 96, 255, 367, 383, 537, 558, 596, 640, 702, 718), vom Vater angenommen. Nachgemessen im tiefen Lauf der Lage-, Grotten- und Gleis-Tests mit Schalter:
+  - **Seed 702: Grotte auf dem Wald, behoben.** Der Wald richtet sich nach der Grotte, wie sie ohne die Wüste liegt (`takenAfter`), und die Grotte übersprang ihn (`yieldsClear`). Rückt die Grotte aber wegen der Wüste, lag sie dort mit 391 Feldern auf dem Wald (`mitwachsen-welten-lage.test.ts`). Jetzt meidet die Grotte das Land einer Welt, die ausweicht, auch dann, wenn eine spätere Welt, die ausweicht, nicht fern von ihr liegt (`laterClear` in `mitwachsen-world.ts`, nur in der echten Lage gefragt, ohne Kreis). Ohne die Wüste ändert das nichts (Abdrücke mit `withoutLive` gleich), mit ihr nur Seed 702 unter den gemessenen.
+  - **Seed 640: Gleis nur bis zum Prellbock.** Die Grotte liegt dort über 600 Felder gerade hinter ihrem Gang (wie 367, das ohnehin kein Gleis hat); das Gleis reicht nicht hinein, Bau 2 beginnt dort nie (`canBuild2`), die Bahn fährt bis zum Prellbock. Festgehalten als `FAR_GROTTE` in `worlds/bahn/mitwachsen-line-seeds-*.test.ts` (nur kürzer werden). **Dem Vater vorlegen.**
+  - **Seed 96:** Weg vom Felsring bis an die Klippen 162 Felder (vorher 92), dazu in `FAR_OUT` von `worlds/hoehle/mitwachsen-grotte.test.ts`; 596 (131, vorher 55) liegt außerhalb der Seeds dieses Tests.
+  - `mitwachsen-wald-lage.test.ts` misst, was der Wald verschiebt, und hält dafür die Wüste zurück (Seed 28 rückt sonst wegen der Wüste).
+- **Alte Spielstände:** keine Migration, kein neues Format. Geprüft ohne Blick hinein mit einem Spielstand von vor dem Freischalten (Jonas' Stand): fällig beim Einschlafen, gespeichert in der Nacht, morgens der Segler am Bett, Ritual, Tor offen, gespeichert und neu geladen weiter offen (`mitwachsen-erdmaennchen.test.ts`, „Freigeschaltet: …“), im Browser bis zum wartenden Segler (Browser-Test „Spiel: Wüste für das Kind …“). Bilder vom Morgen in 2D und 3D aus diesem Spielstand: Sandrose in der Nacht, Hügel und drei buddelnde Erdmännchen neben dem Bett, dann der Segler mit ihnen auf der Bordwand.
+- **Tests, die den Schalter aus prüften,** prüfen jetzt die neue Bedeutung (Schlüssel des Sandtors, nie aufgehende Tore jetzt nur Wasser und Pilze, Durchgänge und Welten samt Sandtor); Vergleiche ohne die Wüste mit `withoutLive('sand', …)`.
+
+### Gemessen (Build vom 25.12.2026, mit allem aus Review A bis C)
+
+- **Vorab gespeichert ohne Three.js 1 557,5 KiB von 1 677,1 KiB:** 7,1 % Luft, mehr als 3 %, darum nach der Regel **nicht angehoben** (die Grenze kam am 25.12.2026 mit #234 P10 auf gemessen + 10 %). 79 Dateien, mit Three.js 2 092,5 KiB.
+- **Welt-Paket Sand 216,6 KB von 219,1 KB:** 1,1 % Luft, darum nach der Regel auf gemessen + 10 % = **238,3 KB** angehoben (`scripts/verify-bundles.ts`).
+- Übrige Grenzen unverändert: Kern 287,1 KB von 296,7 KB, 3D-Ansicht 107,6 KB von 113,1 KB, Welt-Paket Pyramide 75,6 KB von 81,7 KB, Nachgeladenes vom Kern 12,4 KB von 13,7 KB.
+
+### Offen nach dem Freischalten
+
+- **Bildrate in 3D auf Jonas' Gerät** (am Zeltbett, vor den Sandbergen, mit vielen Tieren, im Ritual und am Morgen der Öffnung, vor der Pyramide und auf der Platte, im Sandwind); im Container gut 22 bis 27 Bilder je s.
+- **Welt-Code von Jonas' Welt:** gehört sie zu den Seeds, in denen die Grotte rückt? Ein Seed steht nirgends; in einer typischen Welt ändert sich außer der Wüste nichts.
+- **Dem Vater vorlegen:** Seed 640 (Gleis nur bis zum Prellbock, oben) und die Punkte aus „Offen vor dem Freischalten“, die noch stehen (Weg „Oase bis Pyramide“, Halt des Seglers, gemeinsame Wegsuche).
+- **Mit Jonas ansehen:** die Liste oben („Offen vor dem Freischalten“).
+
+### Tests
+
+`mitwachsen-sand-live.test.ts` (Schalter an, neue Abdrücke, die alten mit `withoutLive`), `mitwachsen-erdmaennchen.test.ts` („Freigeschaltet: das Sandtor geht für das Kind auf, über Schlaf, und bleibt gespeichert“), Browser-Test „Spiel: Wüste für das Kind – nach der Wald-Welt kommen die Erdmännchen beim Einschlafen, gespeichert, ohne Fehler“, `mitwachsen-welten-lage.test.ts` (Seed 702 im tiefen Lauf), `worlds/bahn/mitwachsen-line-seeds-*.test.ts` (`FAR_GROTTE`), `worlds/hoehle/mitwachsen-grotte.test.ts` (`FAR_OUT` mit 96).

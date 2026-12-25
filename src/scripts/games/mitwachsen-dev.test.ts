@@ -319,7 +319,7 @@ describe('Entwickler-Schalter', () => {
     expect(GATES.find((g) => g.id === 'hoehle')?.opens).toEqual({ key: 'tok', after: 'eis' });
     expect(keyOf('hoehle')).toBe('tok');
     expect(keyOf('eis')).toBe('pinguin');
-    expect(keyOf('sand')).toBeUndefined();
+    expect(keyOf('wasser')).toBeUndefined(); // seit #217 Aufgabe 14 öffnen die Erdmännchen das Sandtor (vorher 'sand')
   });
 });
 
