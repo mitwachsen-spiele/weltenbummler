@@ -4,7 +4,7 @@
 // 3; nah am Halt der Dattelbahn, nie auf Weg, Halt oder Treppe), begehbar ringsum (vom Zeltbett erreicht man jedes Feld
 // außer Startplatz und Rinne; die Treppe aus Sandsteinplatten führt hinauf bis neben den Startplatz; Stufen höchstens
 // eins), die Form der Rinne (oben auf der Platte, unten auf dem Kissen, nie bergauf, flach wie eine Düne), fahren
-// (über die Treppe hinauf, in die Schale, hinab, unten aussteigen, auch bei Druck; in den ersten 2 s wieder aussteigen;
+// (über die Treppe hinauf, in die Schale, hinab, unten aussteigen, auch bei Druck; in der ersten Sekunde wieder aussteigen;
 // Antippen; unten antwortet sie still ohne Fahrt), Glitzi (neben dem Kind in der Schale), Bild für Bild geschmeidig wie die
 // Baumrutsche (abgetastet je Bild von 25 ms), Bild in 2D und 3D (dieselben Quader je Feld, jedes Stück in seinem Feld,
 // die Schale liegt auf der Rinne, keine Mittellinie, rieselnder Sand nur unterwegs) und Töne (ein einziger, leise,
@@ -35,6 +35,7 @@ import { sandPlan } from './mitwachsen-sand';
 import {
   DUENENRUTSCHE,
   DUENEN_SPEC,
+  DEPART_SLIDE,
   EASE,
   duenenRoute,
   duenenrutsche,
@@ -83,10 +84,11 @@ const FOUR: readonly Point[] = [
   [0, -1],
 ];
 /**
- * So viele Takte gleitet sie hinab mindestens und höchstens (Phase `go`; gemessen 43 Takte, 4,3 s, sanft an- und
- * auslaufen; die Bahn ist in jeder Welt gleich). Die Baumrutsche braucht 3,9 s für 10 Felder
+ * So viele Takte gleitet sie hinab mindestens und höchstens (Phase `go`, sanft an- und auslaufen; die Bahn ist in jeder
+ * Welt gleich). Bis zum Review der Wüste (#217) 43 bis 45 Takte, mit 2 s im Sitzen gut 6 s; seit dem Review 37 Takte
+ * (`EASE` 2), mit 1 s im Sitzen (`DEPART_SLIDE`) 4,7 s vom Einsteigen bis unten. Die Baumrutsche braucht 3,9 s für 10 Felder
  */
-const TRIP = [36, 52] as const;
+const TRIP = [33, 41] as const;
 
 type Run = { s: State; events: GameEvent[] };
 function run(s: State, w: World, cmds: readonly Cmd[], rules = RULES): Run {
@@ -209,7 +211,8 @@ describe('Dünenrutsche: Eintrag', () => {
     expect(new Set(signals).size).toBe(signals.length);
     expect(vehiclesOf([pack]).map((v) => v.spec.id)).toEqual(['segler', DUENENRUTSCHE, 'dattelbahn']); // seit Aufgabe 8 die Bahn, 9 der Segler
     expect(pack.rules?.more).toContain(duenenrutsche);
-    expect(EASE).toBe(3.5); // sanft an und aus wie die Baumrutsche
+    expect(EASE).toBe(2); // sanft an und aus mit der Glättung aller Rutschen, seit dem Review der Wüste kürzer (vorher 3,5)
+    expect(DEPART_SLIDE).toBe(10); // nach 1 s geht es los (sonst 2 s)
     // Glitzi führt zur Schale, bis sie einmal gerutscht ist
     const w = sandWorld(1);
     const sight = pack.sights!.find((x) => x.id === `halt:${DUENENRUTSCHE}`)!;
@@ -394,7 +397,25 @@ describe('Dünenrutsche: fahren', () => {
     expect(slideBad(w, done)).toEqual([]);
   });
 
-  it('in den ersten 2 s wieder aussteigen: ein Pfeil zurück auf den Gipfel, die Schale bleibt oben', () => {
+  it('kurz angefahren (Review der Wüste, #217): nach 1 s geht es los, gut 4,5 s nach dem Einsteigen ist sie unten', () => {
+    const w = sandWorld(1);
+    const a = atTop(w);
+    expect(duenenRoute(w)!.depart).toBe(DEPART_SLIDE);
+    let cur = run(a.s, w, [{ type: 'move', dir: a.dir, fresh: true }]);
+    const board = cur.s.tick;
+    let go = -1;
+    let down = -1;
+    for (let i = 0; i < 200 && cur.s.ride; i++) {
+      cur = run(cur.s, w, [TICK]);
+      if (go < 0 && cur.s.ride?.phase === 'go') go = cur.s.tick - board;
+      if (down < 0 && own(cur.events).some((e) => e.what === 'arrive')) down = cur.s.tick - board;
+    }
+    expect(go).toBe(DEPART_SLIDE); // 1 s im Sitzen (vorher 2 s)
+    expect(down).toBeGreaterThanOrEqual(43); // gut 4,5 s bis unten (vorher gut 6 s)
+    expect(down).toBeLessThanOrEqual(50);
+  });
+
+  it('in der ersten Sekunde wieder aussteigen: ein Pfeil zurück auf den Gipfel, die Schale bleibt oben', () => {
     const w = sandWorld(1);
     const a = atTop(w);
     const on = run(a.s, w, [{ type: 'move', dir: a.dir, fresh: true }, TICK, TICK]).s;

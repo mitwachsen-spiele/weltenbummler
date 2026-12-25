@@ -291,6 +291,25 @@ describe('Feinheit und Farben der Tiere der Wüste', () => {
     }
   });
 
+  it('die kleinen Arten sind seit dem Review der Wüste (#217) im Spiel 1,5-mal so groß wie vorher; Kamel und Strauß bleiben', () => {
+    // vorher (bis zum Review): Größe je Art und Höhe bzw. Länge des Modells mal Größe im Spiel (Felder)
+    const BEFORE = {
+      fennek: { scale: 1.3, high: 0.62 * 1.3 },
+      springmaus: { scale: 1.5, high: 0.39 * 1.5 },
+      sandflughuhn: { scale: 1.25, high: 0.53 * 1.25 },
+      klippschliefer: { scale: 1.3, high: 0.27 * 1.3 },
+      chamaeleon: { scale: 1.35, high: 0.32 * 1.35 },
+    } as const;
+    const high = (id: SandSpeciesId) =>
+      Math.max(...SAND_FINE_MODELS[id].map((p) => p[2] + p[5])) * SAND_SPECIES[id].scale;
+    for (const [id, was] of Object.entries(BEFORE) as [keyof typeof BEFORE, (typeof BEFORE)[keyof typeof BEFORE]][]) {
+      expect(high(id), id).toBeGreaterThanOrEqual(1.45 * was.high);
+      expect(high(id), id).toBeLessThan(1.4); // nie viel höher als das Kamel (1,2) und die Figur
+    }
+    expect([SAND_SPECIES.kamel.scale, SAND_SPECIES.strauss.scale]).toEqual([1.6, 1.5]);
+    expect(SAND_SPECIES.oryx.scale).toBeGreaterThanOrEqual(1.45); // nicht klein: etwas größer für die langen Hörner
+  });
+
   it('jede Art sieht aus wie im Entwurf', () => {
     const C = SAND_ANIMAL_COLORS;
     const top = (ps: readonly Part[]) => Math.max(...ps.map((p) => p[2] + p[5]));
@@ -306,10 +325,22 @@ describe('Feinheit und Farben der Tiere der Wüste', () => {
     const head = fox.find((p) => p[6] === C.fox && p[2] === 0.18)!;
     expect(top(fox) - (head[2] + head[5])).toBeGreaterThan(head[5]);
     expect(of(fox, C.foxEar)).toHaveLength(4);
-    // die Springmaus: langer Schwanz (länger als ihr Körper) mit dunklem Puschel und großen Hinterfüßen
+    // die Springmaus: steht aufrecht (höher als lang ohne Schwanz), langer Schwanz (länger als ihr Körper) mit dunklem
+    // Puschel, große Hinterfüße und kräftige Sprungbeine
     const jerboa = SAND_MODELS.springmaus;
     expect(-Math.min(...jerboa.map((p) => p[0]))).toBeGreaterThan(0.5);
     expect(of(jerboa, C.tuft)).toHaveLength(1);
+    const trunk = jerboa.filter((p) => p[0] > -0.2);
+    expect(top(trunk)).toBeGreaterThan(
+      Math.max(...trunk.map((p) => p[0] + p[3])) - Math.min(...trunk.map((p) => p[0])),
+    );
+    expect(
+      Math.max(
+        ...of(jerboa, C.jerboaDeep)
+          .filter((p) => p[2] === 0)
+          .map((p) => p[3]),
+      ),
+    ).toBeGreaterThanOrEqual(0.2);
     // der Strauß: dunkle Federkugel auf langen Beinen, weißer Schwanz, langer Hals; der größte Kopf hoch oben
     const ostrich = SAND_MODELS.strauss;
     const legs = Math.max(...ostrich.filter((p) => p[2] === 0).map((p) => p[5]));
@@ -320,20 +351,30 @@ describe('Feinheit und Farben der Tiere der Wüste', () => {
     // das Sandflughuhn: dunkles Brustband vorn und an den Seiten; helle Tupfen (fein)
     expect(of(SAND_MODELS.sandflughuhn, C.band)).toHaveLength(3);
     expect(of(SAND_FINE_MODELS.sandflughuhn, C.dot).length).toBeGreaterThanOrEqual(6);
-    // der Oryx: weiß mit braunem Band, braunen Socken und kurzen, oben abgerundeten Hörnchen
+    // der Oryx: weiß mit braunem Band, braunen Socken und zwei langen, geraden Spießhörnern schräg nach hinten hinauf
+    // (Review der Wüste, #217; vorher kurze Hörnchen): je Horn länger als der Kopf, oben stumpf
     const oryx = SAND_MODELS.oryx;
-    expect(of(oryx, C.horn)).toHaveLength(4);
-    expect(Math.max(...of(oryx, C.horn).map((p) => p[5]))).toBeLessThanOrEqual(0.1); // kurz
+    const horns = of(oryx, C.horn);
+    expect(horns).toHaveLength(8);
+    const oryxHead = oryx.find((p) => p[6] === C.oryx && p[3] === 0.2)!;
+    const hornLen = Math.hypot(
+      Math.max(...horns.map((p) => p[0] + p[3])) - Math.min(...horns.map((p) => p[0])),
+      top(horns) - Math.min(...horns.map((p) => p[2])),
+    );
+    expect(hornLen).toBeGreaterThan(oryxHead[3]);
+    expect(top(horns)).toBeGreaterThan(oryxHead[2] + oryxHead[5] + 0.15);
     expect(of(oryx, C.oryxBrown).length).toBeGreaterThanOrEqual(6);
-    // der Klippschliefer: rund und niedrig, kleine Ohren
+    // der Klippschliefer: rund und niedrig, rundes Gesicht mit Ohren seitlich am Scheitel
     const hyrax = SAND_MODELS.klippschliefer;
     expect(top(hyrax)).toBeLessThan(0.3);
+    expect(of(hyrax, C.hyraxDeep).filter((p) => p[2] >= 0.2)).toHaveLength(2);
     // das Chamäleon: Ringelschwanz (der Schwanz läuft nach hinten, hinunter und wieder nach vorn), Kugelaugen
     const cham = SAND_MODELS.chamaeleon;
     const tail = cham.filter((p) => p[0] < -0.16);
     expect(tail.length).toBeGreaterThanOrEqual(3);
     expect(Math.min(...tail.map((p) => p[2]))).toBeLessThan(0.05);
-    expect(cham.filter((p) => p[6] === C.cham && p[4] === 0.035)).toHaveLength(2);
+    expect(cham.filter((p) => p[6] === C.cham && p[4] === 0.045)).toHaveLength(2); // große Kugelaugen
+    expect(Math.max(...tail.map((p) => p[2] + p[5])) - Math.min(...tail.map((p) => p[2]))).toBeGreaterThan(0.2);
   });
 
   it('das Chamäleon wechselt langsam reihum die Farbe: je Tier versetzt, gleiche Form, nur andere Farben', () => {
