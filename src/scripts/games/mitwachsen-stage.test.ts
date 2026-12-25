@@ -34,7 +34,7 @@ import {
 } from '../../data/games/mitwachsen-stage';
 import { loadWorld, migrate, newWorld, progressFrom, saveWorld, withProgress, type Store } from './mitwachsen-save';
 import { initialState, progressOf, step, type Cmd, type State } from './mitwachsen-state';
-import { DOORS_KEY, awakeDoors, doorAwake, placeLive, sleepBelow, wakeDoors } from './mitwachsen-stage-door';
+import { DOORS_KEY, awakeDoors, doorAwake, placeLive, sleepBelow, wakeDoors, withAwake } from './mitwachsen-stage-door';
 import {
   LOCK_HOLD_MS,
   SUM_MAX,
@@ -331,6 +331,18 @@ describe('mit Stufe 3 ändert sich nichts', () => {
 
 /** Alle sechs Feuerschalen der Wüste brennen, der Sturm ist fort (#217 Aufgabe 11): erst dann kann die Tür aufwachen */
 const FIRES = { sand: { fackeln: [0, 1, 2, 3, 4, 5] } };
+
+describe('Blick hinein: eine Tür wecken (#255 X1b, `withAwake`, nur der Entwickler-Schalter)', () => {
+  it('weckt dazu, was genannt ist, ohne doppelte, der übrige Spielstand bleibt; nichts Neues: dasselbe Objekt', () => {
+    const packs = { ...FIRES, innen: { wach: ['pyramide'], betreten: ['pyramide'] } };
+    const woke = withAwake(packs, ['garten']);
+    expect(awakeDoors(woke)).toEqual(['garten', 'pyramide']);
+    expect((woke[DOORS_KEY] as { betreten: string[] }).betreten).toEqual(['pyramide']);
+    expect(woke.sand).toBe(packs.sand);
+    expect(withAwake(woke, ['garten'])).toBe(woke);
+    expect(awakeDoors(withAwake({}, ['garten']))).toEqual(['garten']);
+  });
+});
 
 describe('die Tür schläft unter der Stufe und wacht erst über Schlaf auf', () => {
   it('Stufe 4 ohne Schalter: Die Tür bleibt im Schlaf', () => {

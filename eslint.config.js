@@ -48,7 +48,8 @@ export default defineConfig(
   // fällt, verliert seine Zeile.
   {
     files: ['src/data/games/mitwachsen.ts'],
-    rules: { 'max-lines': ['error', { max: 684, skipBlankLines: true, skipComments: true }] }, // gemessen 651 (#217, Aufgabe 2)
+    // gemessen 701 (#255 X1b: Gegend `garten`, die Liste `REGION_IDS` passt nicht mehr in eine Zeile)
+    rules: { 'max-lines': ['error', { max: 736, skipBlankLines: true, skipComments: true }] },
   },
   {
     files: ['src/scripts/games/larmic-mitwachsen.ts'],

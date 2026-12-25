@@ -45,6 +45,7 @@ import { plantTorches } from './mitwachsen-torch';
 import { caveKeep, placeCave } from './mitwachsen-cave-places';
 import { siteOf, type Site } from '../../mitwachsen-site';
 import { spinWebs } from './mitwachsen-spider';
+import { placeTuer } from './mitwachsen-garten-tuer';
 
 const { rx, ry } = GROTTE.shape;
 const OUTER = { rx: rx + GROTTE.cliff, ry: ry + GROTTE.cliff }; // fester Außenrand der Klippen
@@ -143,6 +144,7 @@ export function buildGrotte(
     }
   features(site, side, map);
   homeGround(home, set);
+  placeTuer(bed, map); // die Wurzeltreppe zum Garten oben (#255 X1b), nur mit `GARTEN_LIVE`: vor Füllung und Wegen
   const portal = platforms(site, bed, ringHome, map);
   fillGrotte(seed, site, free, map); // Stalagmiten-Gruppen, Kristallbüsche, Felsbrocken, Felsinseln, Pfützen
   scatter(seed, site, side, free, (u, v) => lane.keep.has(key(u, v)), map);
@@ -178,7 +180,10 @@ export function buildGrotte(
   const spawns = findSpawns(seed, caveHaunts(spots, map, at, bed, side, stage(0, HALL_STAGE.arch)), spots, bed);
   const ghosts = stage(...HALL_STAGE.stone); // Klangstein „lichtgeister“ in der Kristallhalle (hallOf)
   const more: [StoryId, Point][] = map.get(key(...ghosts))?.story === 'lichtgeister' ? [['lichtgeister', ghosts]] : [];
-  return { bed, realm, spots, spawns, stone, more, portal: [CAVE_PORTAL, portal] };
+  // die Tür zum Garten oben (#255 X1b): noch einmal gelegt, damit nichts danach sie überdeckt hat; ohne Schalter keine
+  const garten = placeTuer(bed, map);
+  const doors = garten && { doors: { garten } };
+  return { bed, realm, spots, spawns, stone, more, portal: [CAVE_PORTAL, portal], ...doors };
 }
 
 /**

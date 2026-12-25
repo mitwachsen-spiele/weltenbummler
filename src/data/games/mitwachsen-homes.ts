@@ -132,6 +132,19 @@ export const HOMES: Record<RegionId, HomePlan> = {
     shelter: { x0: -1, y0: -1, x1: 1, y1: -1 }, // der Baldachin über dem Bett (P10)
     shelterStem: [0, -2], // Rückwand der Kammer hinter dem Kopfende
   },
+  garten: {
+    // Der Garten oben (#255 X1b) hat kein Bett drinnen: Sein Zuhause ist das der Grotte (`homeIn`, mitwachsen-ferne.ts),
+    // man schläft und wacht im Höhlenbett unten an der Wurzeltreppe. Dieser Eintrag wird darum nie gelegt; er steht hier,
+    // weil jede Gegend einen hat (wie die Pyramide: nur der Platz ums Bett, keine Tiere)
+    wake: WAKE,
+    clear: 1,
+    portalRing: 0,
+    meadow: 2,
+    food: [-2, 1],
+    water: [2, 1],
+    shelter: { x0: -1, y0: -1, x1: 1, y1: -1 },
+    shelterStem: [0, -2],
+  },
   hoehle: {
     wake: WAKE,
     clear: 2,

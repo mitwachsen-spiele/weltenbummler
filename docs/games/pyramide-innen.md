@@ -493,7 +493,7 @@ Weiter hinter `PYRAMIDE_LIVE` (aus), `SAND_LIVE` (aus) und der Spielstufe 4; fü
 
 - [x] **Anleitung für den Vater:** [pyramide-messen.md](pyramide-messen.md). Test-Gang wie in P0 und dazu die echte Pyramide mit `?entwickler=sand&innen=1&messen=1`.
 - [x] **Leiste „Messen“** (`gang/mitwachsen-gang-messen.ts`, nur mit Entwickler-Schalter und `&messen=1`, nachgeladen, nie vorab gespeichert): misst 15 s an der Stelle, an der Jonas gerade spielt (Bilder je Sekunde, Bildzeit, Verzögerung der Eingabe mit `GangMeter` aus dem Test-Gang), dazu jedes Tippen auf den Raus-Knopf, bis Jonas draußen steht und das warme Abblenden (450 ms) vorbei ist. Ansicht und Wände benennt sie nach den Elternschaltern, wie das Spiel sie liest, auch wenn das Menü nicht offen war. „Ergebnis kopieren“ legt alles als Text in die Zwischenablage.
-- [x] **Messung im Container:** `node scripts/measure-pyramide.ts` nach dem Build (Halle, Irrgarten, Grabkammer, je im Stand und im Gehen; `WALLS=einfach`, `CALM=1`, `TWO_D=1`, `STORY=1`). Zahlen siehe unten.
+- [x] **Messung im Container:** `node scripts/measure-inside.ts` (seit #255 X1b für jeden Ort, `ORT=pyramide` oder `ORT=garten`) nach dem Build (Halle, Irrgarten, Grabkammer, je im Stand und im Gehen; `WALLS=einfach`, `CALM=1`, `TWO_D=1`, `STORY=1`). Zahlen siehe unten.
 - [ ] **Messung auf Jonas' Tablet:** wartet auf den Vater.
 - [ ] **Freischalten** (`PYRAMIDE_LIVE` an, das Paket bei Stufe 4 holen): wartet auf den Vater, erst nach der Messung.
 

@@ -63,6 +63,7 @@ function fakeWorld(cells: Record<string, Partial<Cell>> = {}, home: Partial<Home
       wald: WALD_HOME,
       sand: SAND_HOME,
       pyramide: { ...SAND_HOME, realm: 'pyramide' }, // Gegend in einer Gegend (#234 P3): in dieser Testwelt ohne Felder
+      garten: { ...SAND_HOME, realm: 'garten' }, // Geheimort der Grotte (#255 X1b): in dieser Testwelt ohne Felder
     },
     worlds: [],
     gates: new Map(),

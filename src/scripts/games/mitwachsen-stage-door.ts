@@ -94,6 +94,13 @@ export function doorAwake(packs: Packs, id: InsideId, age: Age): boolean {
   return !!p && placeLive(p) && stageAllows(age, p.minAge) && awakeDoors(packs).includes(id);
 }
 
+/**
+ * Nur der Entwickler-Schalter (`awakeIn` in mitwachsen-dev.ts, #255 X1b): Spielstand der Pakete, in dem dazu die Türen
+ * `ids` wach sind (sonst wachen sie nur über Schlaf, `wakeDoors`); gespeichert wird im Blick hinein nichts
+ */
+export const withAwake = (packs: Packs, ids: readonly InsideId[]): Packs =>
+  withDoors(packs, [...new Set([...awakeDoors(packs), ...ids])]);
+
 /** Spielstand der Pakete mit diesen wachen Türen; dasselbe Objekt, wenn sich nichts ändert */
 function withDoors(packs: Packs, wach: readonly InsideId[]): Packs {
   const before = awakeDoors(packs);

@@ -3068,6 +3068,91 @@ test('Spiel: Pyramide von innen wird gezeichnet, ohne Fehler', { tag: '@3d' }, a
   expect(errors).toEqual([]);
 });
 
+// Garten oben (#255 X1b, Plan docs/games/garten-oben.md), hinter `GARTEN_LIVE`; der Test geht über den Entwickler-Schalter
+// `?entwickler=hoehle&innen=1`: Pakete von Grotte und Garten (`welt-garten`) kommen, die Figur wacht im Höhlenbett auf
+// (der Garten hat kein Bett drinnen), die Tür ist wach. Vom Platz vor der Wurzeltreppe hinein: drinnen der Wurzeltunnel
+// an der Stelle weit weg, in 2D und 3D ohne Fehler gezeichnet, mit dem Licht der Grotte; der goldene Raus-Knopf bringt
+// die Figur mit einem Tippen zurück vor die Tür; gespeichert wird nichts
+test(
+  'Spiel: Garten oben, durch die Wurzeltreppe hinein und mit Raus zurück, ohne Fehler',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const errors = watchErrors(page);
+    type Way = { porch: [number, number][]; landing: [number, number][] };
+    type Game = {
+      world: {
+        worlds: string[];
+        realm(x: number, y: number): string;
+        climate(x: number, y: number): { id: string };
+        homes: Record<string, { bed: [number, number] }>;
+        insides: Map<string, Way>;
+      };
+      state: { player: { x: number; y: number; dir: string } };
+      apply(cmd: { type: string; dir?: string }): void;
+      r3d: unknown;
+      gl3d: { within: unknown } | null;
+    };
+    const game = await openGame(page, { clock: true, dev: 'hoehle&innen=1' });
+    const webgl = await expectView(page);
+    const where = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      const [bx, by] = el.world.homes.hoehle!.bed;
+      return {
+        worlds: el.world.worlds.includes('garten'),
+        realm: el.world.realm(x, y),
+        home: el.world.homes.garten === el.world.homes.hoehle, // kein Bett drinnen: das Höhlenbett
+        bed: Math.max(Math.abs(x - bx), Math.abs(y - by)) <= 1,
+      };
+    });
+    expect(where).toEqual({ worlds: true, realm: 'hoehle', home: true, bed: true });
+    const raus = page.getByRole('button', { name: 'Raus' });
+    await expect(raus).toBeHidden();
+    const inside = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      el.apply({ type: 'move', dir: 's' }); // aufwachen
+      const [px, py] = el.world.insides.get('garten')!.porch[0]!;
+      el.state = { ...el.state, player: { x: px, y: py, dir: 'n' } };
+      el.apply({ type: 'move', dir: 'n' }); // gegen die wache Wurzeltreppe: hinein
+      const { x, y } = el.state.player;
+      return { realm: el.world.realm(x, y), light: el.world.climate(x, y).id };
+    });
+    expect(inside).toEqual({ realm: 'garten', light: 'hoehle' });
+    await ticks(page, 10);
+    await expect
+      .poll(async () => {
+        await render(page);
+        return game.evaluate((node) => {
+          const el = node as unknown as Game;
+          if (el.r3d) return !!el.gl3d?.within; // 3D: die eigene Ansicht drinnen zeichnet
+          const cv = node.querySelector<HTMLCanvasElement>('canvas.mw-canvas')!;
+          const data = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+          const colors = new Set<number>();
+          for (let i = 0; i < data.length; i += 64) colors.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+          return colors.size > 8;
+        });
+      })
+      .toBe(true);
+    expect(await game.evaluate((el) => !!(el as unknown as Game).r3d)).toBe(webgl);
+    await expect(raus).toBeVisible();
+    await raus.dispatchEvent('pointerdown');
+    const out = await game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      return {
+        realm: el.world.realm(x, y),
+        porch: el.world.insides.get('garten')!.porch.some(([a, b]) => a === x && b === y),
+      };
+    });
+    expect(out).toEqual({ realm: 'hoehle', porch: true });
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual(
+      [],
+    );
+    expect(errors).toEqual([]);
+  },
+);
+
 // Regeln drinnen (#234 P5): der goldene Raus-Knopf. Mit `?entwickler=sand&innen=1` wacht die Figur in der Bettkammer
 // auf; im Schlaf gibt es keinen Knopf, wach drinnen steht er oben rechts. Ein Tippen (pointerdown) bringt sie aus jeder
 // Etage sofort vor die Tür der Pyramide: die Regeln in einem Befehl, das warme Abblenden als Animation im Browser, nach

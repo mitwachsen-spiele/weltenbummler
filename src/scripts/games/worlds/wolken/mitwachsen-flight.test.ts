@@ -215,6 +215,7 @@ function buddyBad(w: World, check: Check, bad: string[]) {
     wald: 'wolken',
     sand: 'wolken',
     pyramide: 'wolken', // Gegend in einer Gegend (#234 P3): ohne Schalter ohne Felder, ihr Bett ist das der Lichtung
+    garten: 'wolken', // Geheimort der Grotte (#255 X1b): ohne Schalter ohne Felder, ihr Bett ist das der Lichtung
   };
   /** Liegt das Feld im Gang des Wolkentors (hinter der Tür bis zu seinem Ende, quer höchstens `GATE_HALF`)? */
   const inGang = ([x, y]: readonly [number, number]) => {

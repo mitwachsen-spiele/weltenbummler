@@ -48,7 +48,7 @@ import {
   type SavedWorld,
   type Store,
 } from './mitwachsen-save';
-import { sleepBelow } from './mitwachsen-stage-door';
+import { sleepBelow, withAwake } from './mitwachsen-stage-door';
 import { FREE_KEYS, InputPace, KEYS, STEP_MS, stops } from './input-pace';
 import { listenTouch } from './mitwachsen-touch';
 import { drawMap } from './mitwachsen-map';
@@ -73,6 +73,7 @@ import {
   messenIn,
   glimpse,
   insidesIn,
+  awakeIn,
   livesIn,
   sandbox,
   signpostIn,
@@ -462,6 +463,9 @@ class LarmicMitwachsen extends HTMLElement {
     this.state = initialState(this.world, progress, this.saved.seed ^ this.saved.visits, this.saved.age);
     const forced = this.dev ? devGates(this.glimpse.packs, location.search) : []; // `?entwickler=wald&tor=1`
     if (forced.length) this.state = { ...this.state, openGates: [...new Set([...this.state.openGates, ...forced])] };
+    // `?entwickler=hoehle&innen=1` (#255 X1b): Die Tür eines Geheimorts ohne Bett drinnen ist wach, Stufe 4 (`awakeIn`)
+    const awake = this.dev ? awakeIn(location.search) : [];
+    if (awake.length) this.state = { ...this.state, age: 4, packs: withAwake(this.state.packs, awake) };
     // Entwickler-Schalter: Die Figur schläft im Bett der Welt, in die geblickt wird (nur, wenn ihr Paket da ist; die Bahn
     // allein: im Bett der Lichtung)
     const { home } = this.glimpse;
