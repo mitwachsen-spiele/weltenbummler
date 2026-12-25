@@ -1174,6 +1174,18 @@ Plan: docs/games/pyramide-innen.md (Abschnitt „P11: Geheimgang, die Geschichte
 | **Töne** (`SONNE_TOENE`, `sonneScore`): nur als Antwort, leise (höchstens 0,05), kurz (höchstens 1 s), Pentatonik; die Liste „Alle Töne drinnen“ in docs/games/pyramide-innen.md nennt jede Note | ebenda („Töne der Geschichte …“), `worlds/pyramide/mitwachsen-pyramide-toene.test.ts` |
 | **Messung auf dem Gerät** (`messenIn` in mitwachsen-dev.ts: `&messen=1` nur mit `?entwickler=…`; Leiste `gang/mitwachsen-gang-messen.ts` per import(), nie vorab gespeichert: `SERVICE_WORKER.devOnly`): misst `SPOT_MS` = 15 s an einer Stelle mit `GangMeter`, dazu jedes Tippen auf den Raus-Knopf (oder Escape), bis die Figur draußen steht und das warme Abblenden (`.mw-fade`, `INSIDE_FADE.raus` = 450 ms) vorbei ist; Ansicht und Wände benennt sie nach den Elternschaltern, wie das Spiel sie liest (`MeterHooks.calm`, `plain`; `viewLabel`, `wallsLabel`); Text zum Kopieren `spotText`. Im Container: `node scripts/measure-pyramide.ts` (kein Gate) | `mitwachsen-dev.test.ts`, `gang/gang-meter.test.ts` |
 
+### Die Stelle weit weg (#255 K0)
+
+Plan: docs/games/geheimorte.md. Die Geheimorte nach der Pyramide (#255) liegen an einer festen Stelle fern aller Welten. K0 baut nur die Stelle und reserviert ihre Plätze; kein Ort ist gebaut, nichts ist zu sehen.
+
+| Regel | Test |
+| --- | --- |
+| **Die Stelle** `FERNE` (src/data/games/mitwachsen-geheimorte.ts): x 1000 bis 1379, y −110 bis 109, in jedem Seed gleich. Darin sechs Plätze 120 × 100 (`FAR_SLOTS`), 3 × 2 mit 10 Feldern dazwischen, in der Reihe der Tür-Kette: Garten oben (Grotte), Riff (Wasserwelt), Eisgrotte (Eis), Glutküche (Lava), Wolkenschloss (Wolken), Biberbau (Wald). Die Pyramide bleibt in der Wüste | `mitwachsen-geheimorte.test.ts` („Plätze an der Stelle weit weg“) |
+| **Fern aller Welten:** Kein Feld eines Tors, einer Welt oder eines Stegs liegt näher als `FAR_CLEAR` (100 Felder) an der Stelle, über die Seeds 1–900, ohne und mit der Wüste (gemessen in K0: Luft mindestens 703 ohne Wüste, 148 mit ihr, weil die Grotte dann in Seed 367 bis x 852 rückt) | `mitwachsen-welten-ferne.test.ts` (ohne Wüste), `mitwachsen-abstand-ferne.test.ts` (mit Wüste), tiefer Lauf |
+| **Keine Welt rückt:** Ein Geheimort ist eine Gegend in einer Gegend (`Region.within`, `Region.inside`) mit `Region.far`: ohne Tor, Platz (`room`), Rücken (`aside`) und Welt-Schalter; die Hüllenrechnung kennt ihn nicht. Das Tor seiner Gegend (`gateOfRegion`) ist das der Welt seines Platzes | `mitwachsen-geheimorte.test.ts` („ein Geheimort in den Gegenden …“) |
+| **Bauen:** Die Welt meldet nur die Tür (`Kessel.doors`, `InsideDoor`), die Stelle kommt vom Platz (`farSlot` in mitwachsen-ferne.ts: eigene Lagen ab (0, 0), Norden oben). Der Kern baut einen Ort (`buildWithin` aus `buildBehind`, `slotOf`) nur mit gebauter Welt, gemeldeter Tür, Schalter und Paket; das Paket ändert kein Feld außerhalb seines Platzes. Ohne `far` bleibt alles wie bei der Pyramide | `mitwachsen-ferne.test.ts` |
+| **Ohne Geheimort ändert sich nichts:** Solange keine Gegend `far` hat, ist die Welt des Kindes Feld für Feld dieselbe | Abdrücke in `mitwachsen-sand-live.test.ts`, `mitwachsen-pyramide-live.test.ts` und den anderen Schalter-Tests |
+
 ### Nebenbefunde aus dem Review (Issue 17)
 
 | Regel | Test |

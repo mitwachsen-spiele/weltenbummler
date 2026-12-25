@@ -1,0 +1,69 @@
+# Geheimorte
+
+Tracking #255 „Geheimorte: ein XL-Ort hinter jeder kleinen Welt“. Konzept mit Skizzen: Hub-Seite „Geheimorte für alle Welten“ (`zusatzwelten.html` im Artefakt „larmic.de und Mitwachsen“). Vorbild ist die Pyramide von innen ([pyramide-innen.md](pyramide-innen.md), #234).
+
+**Status:** K0 gebaut (Platz gemessen, Stelle weit weg mit sechs reservierten Plätzen). Kein Geheimort ist gebaut, nichts ist zu sehen, die Welt des Kindes ist unverändert. Es folgen K1 (Baukasten), K2 (Tür-Kette), K3 (Wegweiser) und die Orte X1 bis X6.
+
+## Entschieden (24.12.2026)
+
+Kurz, vollständig im Issue #255:
+
+- Alle Geheimorte werden gebaut, einer nach dem anderen, jeder XL wie die Pyramide, alle Stufe 4, jeder hinter einem eigenen Schalter (aus, bis der Vater entscheidet).
+- Reihenfolge der Kette: Pyramide, Garten oben, Riff (nach der Wasserwelt), Eisgrotte, Glutküche, Wolkenschloss, Biberbau. Eine Tür je Nacht.
+- **Alle Orte kommen an die Stelle weit weg, die K0 zuerst misst. Kein Tal wird gekürzt, keine Welt verschoben.** Die Pyramide bleibt in der Wüste, ihr Platz war gratis.
+
+## K0 Teil 1: Platz gemessen
+
+Nur gelesen und gemessen (Kommentar in #255 vom 25.12.2026). Die Seeds 1 bis 900 einzeln gebaut, mit allen Paketen und allen Schaltern an (auch Wüste und Pyramide, nur im Messlauf), im Feld ±520. Gezählt: jedes Feld einer Welt, die Lichtung bis zum Felsring, das Land der Welten mit Platz (Hülle, Steg und die Lage daneben) und für die Wasserwelt, die noch keinen Raum hat, der größte Raum (85 × 51) gerade hinter ihrem Gang. Abstand von der Mitte der Lichtung als der größere der beiden Achsenwerte.
+
+| Seeds | weitestes Feld einer Welt | weitestes Land | Reserve Wasser | Luft bis zur Stelle | schlechtester Seed |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 1–150 | 393 | 412 | 330 | ≥ 686 | 140 (412) |
+| 151–300 | 374 | 396 | 330 | ≥ 692 | 166 (396) |
+| 301–450 | 390 | 418 | 330 | ≥ 672 | 320 (418) |
+| 451–600 | 378 | 390 | 330 | ≥ 664 | 531 (390) |
+| 601–750 | 374 | 402 | 330 | ≥ 673 | 628 (402) |
+| 751–900 | 368 | 352 | 330 | ≥ 676 | 861 (368) |
+
+Je Welt höchstens: Grotte 393 (Seed 96), Pyramide 390, Wüste 330, Wald 311, Lava 293, Eis und Wolken 270, Lichtung 98. Am Rand des Felds ±520 lag in keinem Seed etwas. **Ergebnis: Es passt.**
+
+**Nachmessung in K0 Teil 2 (25.12.2026):** Das Feld ±520 übersah Welten, die ganz dahinter liegen, denn gezählt wurde nur, was am Rand oder darin liegt. Nachgemessen ohne Grenze über die Lage jeder Welt samt Steg und den Toren (`kesselPlace`, `stegPlace`, `gatePlaces`, Seeds 1–900):
+
+| | weitestes Feld je Welt | weitestes insgesamt | Luft bis zur Stelle |
+| --- | --- | ---: | ---: |
+| ohne Wüste (die Welt des Kindes heute) | Grotte 382 (Seed 94), Wald 311, Lava 293, Eis und Wolken 270 | 382 | ≥ 703 (Seed 96) |
+| mit Wüste (`SAND_LIVE` nur im Messlauf an) | **Grotte 852 (Seed 367) und 837 (Seed 640)**, sonst Wüste 330, Wald 311, Lava 293, Eis und Wolken 270 | 852 | ≥ 148 (Seed 367) |
+
+Mit der Wüste rückt die Grotte in den Seeds 367 und 640 weit hinaus: Ihre Hülle findet hinter dem Gang erst nach etwa 600 Feldern Platz (Seed 367: Bett bei x 732, Grotte x 700 bis 852, gebaut geprüft). Das ist kein Fehler der Geheimorte, sondern eine Frage an die Wüstenwelt (#217), solange `SAND_LIVE` aus ist. Für die Stelle heißt es: **Es passt weiterhin**, keine Welt berührt sie, aber in Seed 367 bleiben nur 148 Felder Luft statt 664. Die Stelle bleibt darum bei x 1000 und rückt nicht näher heran.
+
+## K0 Teil 2: Die Stelle weit weg
+
+Daten in `src/data/games/mitwachsen-geheimorte.ts` (ohne Importe, wie `mitwachsen-live.ts`), rein im Kern `src/scripts/games/mitwachsen-ferne.ts`.
+
+- **Die Stelle** `FERNE`: x 1000 bis 1379, y −110 bis 109, also 380 × 220 Felder östlich der Lichtung, in jedem Seed gleich, genau das gemessene Rechteck. Nicht näher als x 1000: Mit der Wüste reicht die Grotte in Seed 367 bis x 852 (Nachmessung oben), und die Wasserwelt (#235) kommt noch dazu. In 3D sind Lagen bis etwa 1 400 unbedenklich.
+- **Sechs Plätze** `FAR_SLOTS`, je 120 × 100 Felder (`FAR_SIZE`, bis 12 000 Felder samt Mauern, das 4- bis 6-Fache der geplanten 2 000 bis 3 000 begehbaren), drei nebeneinander in zwei Reihen, 10 Felder dazwischen (`FAR_GAP`), oben und unten je 5 Felder zum Rand der Stelle. In der Reihe der Kette:
+
+  | Ort (`GeheimortId`) | Welt mit der Tür | x | y |
+  | --- | --- | --- | --- |
+  | Garten oben (`garten`) | Grotte (`hoehle`) | 1000–1119 | −105 bis −6 |
+  | Riff (`riff`) | Wasserwelt (`wasser`) | 1130–1249 | −105 bis −6 |
+  | Eisgrotte (`eisgrotte`) | Eis (`eis`) | 1260–1379 | −105 bis −6 |
+  | Glutküche (`glutkueche`) | Lava (`lava`) | 1000–1119 | 5 bis 104 |
+  | Wolkenschloss (`wolkenschloss`) | Wolken (`wolken`) | 1130–1249 | 5 bis 104 |
+  | Biberbau (`biberbau`) | Wald (`wald`) | 1260–1379 | 5 bis 104 |
+
+- **Ein Geheimort ist eine Gegend in einer Gegend** wie die Pyramide (`Region.within`, Schalter `Region.inside`, `gateOfRegion`), dazu `Region.far`: Er liegt nicht in einer freien Stelle seiner Welt, sondern in seinem Platz weit weg. Er hat kein Tor, keinen Platz (`room`), rückt nie und hat keinen Welt-Schalter (`live`). Die Hüllenrechnung (`roomOf`, `hullOf` in mitwachsen-world.ts und mitwachsen-behind.ts) kennt ihn darum nicht: **Keine Welt rückt, kein Tal wird kürzer.** Ein Test hält das für jede künftige Gegend mit `far` fest.
+- **Die Tür bleibt draußen.** Die Welt des Orts meldet nur seine Tür (`Kessel.doors`, Typ `InsideDoor`: Feld, Felder der Tür, Reihe davor und wann sie wach ist, wie bei `InsideSlot`). Rechteck und Abbildung kommen vom Platz (`farSlot`): eigene Lagen [quer, nach Norden] ab (0, 0), quer nach Osten, Norden oben wie in einem Etagen-Plan. So baut ein Paket dort mit `buildInside` wie die Pyramide in der Wüste und muss die Lage nicht kennen.
+- **Bauen** (`buildWithin` in mitwachsen-ferne.ts, gerufen aus `buildBehind` in mitwachsen-world.ts, für die Pyramide wie für die Geheimorte; Wahl der Stelle `slotOf`): nach allen Welten hinter Toren, nur wenn die Welt gebaut ist und die Tür meldet, der Schalter des Orts an ist und sein Paket da ist. Sonst bleibt an der Stelle die Landschaft, die niemand betritt. Zu Fuß führt kein Weg hin, nur die Tür.
+- **Licht:** das der Welt mit der Tür (`climate` über `gateOfRegion`), wie in der Pyramide.
+
+**Was K0 nicht baut** (nichts davon ist zu sehen): keine Gegend in `REGION_IDS`, keine Schalter in `INSIDE_IDS`, keine Tür in einer Welt. Jeder Ort bringt Gegend, Schalter (aus), Paket und Tür mit seiner Lieferung (X1 bis X6). Die Gegend des Riffs braucht dazu die Gegend der Wasserwelt (#235).
+
+**Tests:**
+
+- `src/data/games/mitwachsen-geheimorte.test.ts`: sechs Plätze in der Reihe der Kette, je 120 × 100 in der Stelle, je zwei mindestens 10 Felder auseinander, je Ort eine Welt mit Tor; jede Gegend mit `far` ohne Tor, Platz, Rücken und Welt-Schalter, Tor der Welt wie der Platz.
+- `src/scripts/games/mitwachsen-welten-ferne.test.ts` (ohne Wüste, die Welt des Kindes heute) und `mitwachsen-abstand-ferne.test.ts` (mit Wüste, `SAND_LIVE` nur im Test an): Über die Seeds 1–900 (tiefer Lauf, sonst die Regressions-Seeds und 96 bzw. 367) liegt kein Feld eines Tors, einer Welt oder eines Stegs näher als `FAR_CLEAR` (100 Felder; gemessen ≥ 703 ohne Wüste, ≥ 148 mit ihr) an der Stelle. Geprüft ohne die Welten zu bauen (`kesselPlace`, `stegPlace`). Im Container brauchen die beiden etwa 40 s und 135 s; darum liegen sie in zwei Teilen des tiefen Laufs: ohne Wüste neben `mitwachsen-welten-lage.test.ts` (Teil 8, auf main 112 s), mit Wüste im ersten, kürzesten Teil (vor `mitwachsen-bogen-guard-segler` in `DEEP_CUTS`, auf main 39 s).
+- `src/scripts/games/mitwachsen-ferne.test.ts`: `farSlot` (Ecken, Norden oben, Tür unverändert), `slotOf` (ohne `far` wie bisher die freie Stelle der Welt, mit `far` nur mit gemeldeter Tür), `buildWithin` mit der Gegend der Pyramide probehalber als Geheimort (gebaut nur mit Schalter, Paket und Tür, nur im Platz; mit den echten Gegenden nichts), und die Etagen der Pyramide, probehalber in den Platz des Biberbaus gebaut: nur Felder des Platzes, der ganze Platz, ein Bett, hinein geht es draußen.
+- Die Abdruck-Tests der Schalter (`mitwachsen-sand-live.test.ts`, `mitwachsen-pyramide-live.test.ts` und die der anderen Welten) bleiben unverändert grün: Ohne Geheimort in den Gegenden ändert sich an der Welt kein Feld.
+
+**Offen für K1/K2** (ist die Gegend erst da, gehört es dorthin): Aus einem Bett weit weg führt `wayOut` (mitwachsen-way-out.ts) heute über die Welt der Gegend; mit einem Bett in der Stelle braucht es den Weg über die Tür. Glitzi bringt Jonas morgens nah an die Tür (K2), Fahrzeuge kommen nie hinein (`realmsOfBed`, mitwachsen-bedside.ts).
