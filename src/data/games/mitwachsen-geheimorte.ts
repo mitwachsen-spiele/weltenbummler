@@ -20,8 +20,8 @@ export type FarRect = { readonly x0: number; readonly y0: number; readonly x1: n
 
 /**
  * Die Stelle weit weg: x 1000 bis 1379, y −110 bis 109 (380 × 220 Felder), östlich der Lichtung, wie in K0 Teil 1
- * gemessen. Gemessen ist x 1000 statt der möglichen 500: Das lässt der Wasserwelt (#235) und einer Grotte, die ihretwegen
- * rückt, viel Reserve; in 3D sind Lagen bis etwa 1 400 unbedenklich
+ * gemessen und in K0 Teil 2 nachgemessen. Nicht näher als x 1000: Mit der Wüste reicht die Grotte in Seed 367 bis
+ * x 852 (in 640 bis 837), dann bleiben bis zur Stelle 148 Felder Luft; dazu kommt noch die Wasserwelt (#235)
  */
 export const FERNE: FarRect = { x0: 1000, y0: -110, x1: 1379, y1: 109 };
 
@@ -30,8 +30,9 @@ export const FAR_SIZE = { w: 120, h: 100 } as const;
 /** Abstand zwischen zwei Plätzen (Landschaft dazwischen, nie betreten) */
 export const FAR_GAP = 10;
 /**
- * So viele Felder bleibt jede Welt samt Steg und Tor mindestens von der Stelle weg (Test über die Seeds 1–900, ohne und
- * mit Wüste, mitwachsen-geheimorte.test.ts); gemessen sind mindestens 703 ohne Wüste und 148 mit ihr (Seed 367)
+ * So viele Felder bleibt jede Welt samt Steg und Tor mindestens von der Stelle weg (Tests über die Seeds 1–900:
+ * mitwachsen-welten-ferne.test.ts ohne Wüste, mitwachsen-abstand-ferne.test.ts mit ihr); gemessen sind mindestens 703
+ * ohne Wüste und 148 mit ihr (Seed 367)
  */
 export const FAR_CLEAR = 100;
 
