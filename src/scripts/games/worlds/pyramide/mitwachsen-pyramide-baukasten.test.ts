@@ -17,7 +17,7 @@ import { PYRAMIDE_PACK, SAND_PACK } from '../../test-worlds';
 import { cellOf, FLOOR_GAP, MASONRY, PYRAMIDE_PLACE, PYRAMIDE_PLANS, PYRAMIDE_STAIRS } from './mitwachsen-pyramide';
 import { GEHEIMGAENGE, geheimOf } from './mitwachsen-pyramide-geheim';
 import { floorOf } from './mitwachsen-pyramide-glitzi';
-import { planToMap as pyramidePlanToMap } from './mitwachsen-pyramide-wegweiser';
+import { planToMap as pyramidePlanToMap, signSpots } from './mitwachsen-pyramide-wegweiser';
 
 const AWAKE = { sand: { fackeln: [0, 1, 2, 3, 4, 5] }, innen: { wach: ['pyramide'] } };
 
@@ -109,18 +109,51 @@ describe('Bett drinnen wahlweise (#255 K1)', () => {
 });
 
 describe('Zonen als Etagen für jeden Ort (#255 K1)', () => {
-  it('vom Plan auf die Karte: neutral wie bisher in der Pyramide, die Tür im Plan fällt auf die Tür drinnen', () => {
+  it('vom Plan auf die Karte: die Tür im Plan fällt auf die Tür drinnen, je Welt einmal gerechnet', () => {
     const w = world();
     const way = w.insides!.get('pyramide')!;
     const map = planToMap(way, PYRAMIDE_PLACE)!;
     const doors = planCells(PYRAMIDE_PLACE, 'halle', PYRAMIDE_PLACE.door.ch);
     expect(doors.map(([c, r]) => map('halle', c, r))).toEqual(way.inner);
-    const old = pyramidePlanToMap(way)!;
-    for (const f of PYRAMIDE_PLANS)
-      for (let r = 0; r < f.rows.length; r += 3)
-        for (let c = 0; c < f.rows[0]!.length; c += 3) expect(map(f.id, c, r)).toEqual(old(f.id, c, r));
     expect(placeMap(w, 'pyramide', PYRAMIDE_PLACE)).toBe(placeMap(w, 'pyramide', PYRAMIDE_PLACE)); // einmal je Welt
   });
+
+  // Die Pyramide wie vor K1: Fixwerte, gerechnet mit dem Stand von feat/255-geheimorte-k0 (planToMap und floorOf noch in
+  // der Pyramide). Die Seeds wie im Test der Wegweiser (Tür nach Westen, Osten und zweimal Norden an verschiedenen Stellen); gepinnt sind die Felder der Tür, der
+  // Weg davor, jedes Zeichen außer Boden und Wand (Tür, Treppen, Bett, Funde) auf der Karte, die Käferwand
+  // (`geheimOf`), die Wegweiser (`signSpots`) und die Zone jedes begehbaren Felds (`floorOf` = `zoneOf`). Wandfelder
+  // tragen seit K1 ihre Zone mit (vorher keine); das nutzt niemand, der nur auf begehbaren Feldern fragt
+  const BEFORE_K1: Readonly<Record<number, { inner: string; hash: string }>> = {
+    1: { inner: '[[-203,23],[-203,24]]', hash: 'e7b864b2' },
+    2: { inner: '[[209,26],[209,27]]', hash: '9e5c2ff1' },
+    28: { inner: '[[-35,-236],[-34,-236]]', hash: '631076da' },
+    140: { inner: '[[-26,-332],[-25,-332]]', hash: '7ae82522' },
+  };
+  /** FNV-1a über den Text, 8 Hex-Ziffern */
+  const fnv = (text: string) => {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
+    return h.toString(16).padStart(8, '0');
+  };
+  for (const [seed, pinned] of Object.entries(BEFORE_K1))
+    it(`Seed ${seed}: Tür, Treppen, Funde, Käferwand, Wegweiser und Zonen der Pyramide wie vor K1`, () => {
+      const w = createWorld(Number(seed), [SAND_PACK, PYRAMIDE_PACK]);
+      const way = w.insides!.get('pyramide')!;
+      const map = pyramidePlanToMap(way)!;
+      const anchors: unknown[] = [];
+      const floors: unknown[] = [];
+      for (const f of PYRAMIDE_PLANS)
+        f.rows.forEach((row, r) =>
+          [...row].forEach((ch, c) => {
+            const p = map(f.id, c, r);
+            if (ch !== '.' && ch !== '#' && ch !== ' ') anchors.push([f.id, ch, c, r, ...p]);
+            if (PYRAMIDE_PLACE.walk(ch)) floors.push([...p, floorOf(w, p)]);
+          }),
+        );
+      expect(JSON.stringify(way.inner)).toBe(pinned.inner);
+      const fp = { inner: way.inner, landing: way.landing, anchors, geheim: geheimOf(w), signs: signSpots(w), floors };
+      expect(fnv(JSON.stringify(fp))).toBe(pinned.hash);
+    });
 
   it('die Zone eines Felds: jede Treppe führt in die Zone ihres Paars, die Ankunft liegt in der Zone der Tür', () => {
     const w = world();
@@ -132,14 +165,13 @@ describe('Zonen als Etagen für jeden Ort (#255 K1)', () => {
           const there = way.stairs.get(`${planToMap(way, PYRAMIDE_PLACE)!(from, c, r).join(',')}`)!;
           expect(zoneOf(w, 'pyramide', PYRAMIDE_PLACE, there.to), `${ch} ${from}`).toBe(to);
         }
-    // jedes begehbare Feld der Pläne hat seine Zone; `floorOf` der Pyramide ist dieselbe
+    // jedes begehbare Feld der Pläne hat seine Zone (die Werte wie vor K1 pinnt der Test je Seed oben)
     for (const f of PYRAMIDE_PLANS)
       for (const spot of floorSpots(f, { x0: 0, y0: 0, x1: 0, y1: 0 }).filter((s) => PYRAMIDE_PLACE.walk(s.ch))) {
         const c = spot.u - f.at[0];
         const r = f.rows.length - 1 - (spot.v - f.at[1]);
         const p = planToMap(way, PYRAMIDE_PLACE)!(f.id, c, r);
         expect(zoneOf(w, 'pyramide', PYRAMIDE_PLACE, p)).toBe(f.id);
-        expect(floorOf(w, p)).toBe(f.id);
       }
   });
 

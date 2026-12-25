@@ -20,6 +20,7 @@ import {
   withoutLive,
 } from '../../data/games/mitwachsen-live';
 import { FAR_SLOTS, GEHEIMORT_IDS } from '../../data/games/mitwachsen-geheimorte';
+import type { GateId } from '../../data/games/mitwachsen';
 import { PACK_IDS } from './mitwachsen-packs';
 import {
   AGES,
@@ -138,6 +139,20 @@ describe('Stufen und Orte', () => {
     expect(placeLive(kueche)).toBe(liveOn('lava')); // die Lava-Welt ist an
     withoutLive('lava', () => expect(placeLive(kueche)).toBe(false));
     tryInside('glutkueche', false);
+  });
+
+  it('ohne `world` nur Welten, die immer da sind (Grotte, Eis); das Riff bis #235 die einzige Ausnahme, solange aus', () => {
+    // Ohne `world` heißt: Die Welt ist immer da. Das gilt nur für Welten ohne eigenen Schalter (nicht in `LIVE_IDS`)
+    const ALWAYS: readonly GateId[] = ['hoehle', 'eis'];
+    for (const p of STAGE_PLACES.filter((q) => !q.world && q.id !== 'riff')) {
+      expect((LIVE_IDS as readonly string[]).includes(p.gate), p.id).toBe(false);
+      expect(ALWAYS, p.id).toContain(p.gate);
+    }
+    // Das Riff fehlt nur, weil der Schalter der Wasserwelt (#235) hier noch nicht da ist: Mit ihm bekommt es
+    // `world: 'wasser'`. Bis dahin darf `RIFF_LIVE` nicht an, sonst wachte der Tauchsteg schon bei offenem Wassertor
+    const riff = STAGE_PLACES.find((p) => p.id === 'riff')!;
+    if ((LIVE_IDS as readonly string[]).includes('wasser')) expect(riff.world).toBe('wasser');
+    if (!riff.world) expect(RIFF_LIVE).toBe(false);
   });
 
   it('die Pyramide ist aus: eigener Schalter `PYRAMIDE_LIVE` und die Wüste (`SAND_LIVE`), beide aus', () => {

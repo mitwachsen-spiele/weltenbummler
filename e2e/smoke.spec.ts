@@ -16,6 +16,7 @@ import { WETTER } from '../src/scripts/games/worlds/wald/mitwachsen-wald-wetter'
 import { WALD_COLORS } from '../src/data/games/worlds/wald/mitwachsen-wald';
 import { LAVA } from '../src/data/games/worlds/lava/mitwachsen-lava';
 import { PACK_WAIT_MS } from '../src/scripts/games/mitwachsen-packs';
+import { STAGE_PLACES, wakesOf } from '../src/data/games/mitwachsen-stage';
 import { POUR_FROM } from '../src/scripts/games/worlds/sand/mitwachsen-sand-ritual';
 import {
   FRAME_MS,
@@ -11120,6 +11121,13 @@ test('Menü für Eltern: Spielstufe – ohne Halten und Rechnen ändert ein Klic
   await expect(three).toHaveAttribute('aria-pressed', 'true');
   await expect(menu.getByRole('button', { name: /^ab 5/ })).toBeDisabled();
   await expect(lock).toBeHidden();
+  // die Liste der Orte (#255 K1): alle Geheimorte in der Reihe der Tür-Kette, ohne Schalter jeder „(noch im Bau)“
+  await expect(menu.locator('.mw-places-title')).toHaveText(['Neu für Stufe 4:']);
+  const places = menu.locator('[data-place]');
+  expect(await places.evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.place))).toEqual(
+    STAGE_PLACES.map((p) => p.id),
+  );
+  for (const p of STAGE_PLACES) await expect(menu.locator(`[data-place="${p.id}"] .mw-place-soon`), p.id).toBeVisible();
   // Ein Klick auf „ab 4“ öffnet nur die Sperre; ein kurzer Druck auf „Halten“ und „Abbrechen“ ändern nichts
   await four.click();
   await expect(lock).toBeVisible();
@@ -11136,6 +11144,7 @@ test('Menü für Eltern: Spielstufe – ohne Halten und Rechnen ändert ein Klic
   const sum = await holdLock(page, lock);
   const [a, b] = (await sum.innerText()).split('+').map((n) => Number(n.trim()));
   await lock.getByRole('button', { name: String(a! + b!), exact: true }).click();
+  await expect(lock.locator('.mw-lock-wakes')).toHaveText(`3. ${wakesOf(4)}`); // ein Satz für alle Orte (#255 K1)
   await expect(lock).toContainText('Die Tür wacht nach dem nächsten Schlafen auf.');
   expect(await ageOf()).toBe(3); // erst „Einstellen“ stellt um
   await lock.getByRole('button', { name: 'Einstellen' }).click();

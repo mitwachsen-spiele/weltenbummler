@@ -62,7 +62,7 @@ export type StagePlace = {
  * Orte je Stufe (Liste im Menü für Eltern), in der Reihe der Tür-Kette (#255: Pyramide, Garten oben, Riff, Eisgrotte,
  * Glutküche, Wolkenschloss, Biberbau); im Bild des Kindes ist nichts davon als Stufe zu erkennen. Was draußen vor der Tür
  * eines Geheimorts geschafft sein muss (`ready`), bringt seine Lieferung mit (X1 bis X6); das Riff bekommt den Schalter
- * seiner Welt (`world`) mit der Wasserwelt (#235)
+ * seiner Welt (`world`) mit der Wasserwelt (#235), bis dahin bleibt `RIFF_LIVE` aus (Test „ohne `world` …“)
  */
 export const STAGE_PLACES: readonly StagePlace[] = [
   {
