@@ -3,7 +3,8 @@
 // das Aussehen der Pyramide. Hub-Seite „Der Garten oben“: die hellste Stelle der dunkelsten Welt, Mint-Moos, Sonnengelb,
 // ein runder Fleck Himmelblau, am Rand ein Kranz aus lila Kristall, damit es nach Grotte aussieht und nicht nach
 // Lichtung oder Wald; Sonnengelb und Lichtfleck nie wie Aktionsgold.
-// Zone 1, der Wurzeltunnel, ist noch fast so dunkel wie die Grotte (mit jeder Zone wird es dünner, Schritte c und d):
+// Zone 1, der Wurzeltunnel, ist noch fast so dunkel wie die Grotte; mit jeder Zone wird es heller (seit Schritt c
+// `GARTEN_LIFT`: das Dunkel von oben dünner, das Grundlicht in 3D heller, gleitend über etwa 1 bis 1,5 s):
 // Wände aus lila-grauem Grottenfels, überwachsen von Wurzeln (Muster `rinde`), am Fuß ein Band aus Wurzeln mit
 // Leuchtmoos-Punkten (das Band ohne Fries), Boden aus Erde mit Moos (Muster `fell`, Töne je Feld). Statt Laternen hängen
 // kleine Leuchtkristalle an den Wänden (dieselben neutralen Lichtinseln). Eine eigene Note je Raum: die Halle an der
@@ -11,13 +12,20 @@
 // Boden. Dinge: die Wurzeltreppe hinab ans Höhlenbett (die Tür drinnen, Stufen aus Wurzelholz), die Wurzeltreppe hinauf
 // (bis Schritt c zu: Wurzelwerk mit einem Vorhang aus Würzelchen), die Tropfquelle am Ende ihres Nebenraums (heller
 // Stein, Becken, zwei kleine Kristalle), dazu Moosbüschel und kleine Leuchtpilze an den Wänden. Kein Gold, kein Rot.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Garten oben: Tür und Zone 1 (#255 X1b)“)
+// Seit Schritt c (#255 X1c) Zone 2, die Moosstufen (Mint-Moos am Boden, ein Band aus Moos, niedrige Mauern aus Stein
+// mit Moos an den Kanten der Stufen, Erdhügel, auf denen die Knospis schlafen, die Pilzecke mit großen Leuchtpilzen),
+// und Zone 3, das Kristall-Glashaus (heller Boden aus Kristall mit Rauten im Saal, klare Kristalle an den Wänden, drei
+// Lichtfänger aus klarem Kristall auf hellem Sockel, der Tropfi-Teich mit Seerosenblättern). Die Wurzeltreppen zwischen
+// den Zonen haben Sprossen aus Wurzelholz wie die Treppe an der Tür; nur die hinauf in den Garten ist noch zu.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Garten oben: Tür und Zone 1 (#255 X1b)“ und „Garten oben: Zonen
+// 2 und 3 (#255 X1c)“)
 
 import type { Dir, Part } from '../../../../lib/games/front';
 import {
   STEP,
   cellHash,
   dirOf,
+  insideGrid,
   wallSpots,
   type InsideDark,
   type InsideLook3D,
@@ -29,7 +37,7 @@ import {
 import { planCells, placeMap } from '../../mitwachsen-inside-zonen';
 import type { World } from '../../mitwachsen-world';
 import { GARTEN_DOOR, GARTEN_PLACE } from './mitwachsen-garten';
-import { GARTEN_BUILT, closedStairs } from './mitwachsen-garten-bau';
+import { GARTEN_BUILT, builtStairs, closedStairs } from './mitwachsen-garten-bau';
 
 /** Farben drinnen: Grottenfels mit Wurzeln, Erde und Moos, Wurzelband mit Leuchtmoos, Leuchtkristall, Wurzelholz */
 export const GARTEN_COLORS = {
@@ -57,6 +65,20 @@ export const GARTEN_COLORS = {
   waterTop: '#8fe0ea',
   shroom: '#cfe8ff',
   stem: '#eef0f8',
+  /** Zone 2: Stein der niedrigen Mauern, Erde der Hügel, großer Leuchtpilz der Pilzecke */
+  ledge: '#8a809e',
+  ledgeTop: '#9e95b2',
+  earth: '#6e5a48',
+  earthTop: '#7c6a52',
+  glowCap: '#8fdcff',
+  glowCapTop: '#c8f0ff',
+  /** Zone 3: klarer Kristall (Lichtfänger, Wände des Saals), heller Sockel, Seerosenblatt */
+  clear: '#b9dcff',
+  clearTop: '#eef8ff',
+  plinth: '#c9c3dc',
+  plinthTop: '#e4e0f0',
+  pad: '#7fbf6a',
+  padTop: '#9ad486',
   /** das Dunkel von oben: Nachtlila wie die Grotte (`GROTTE_COLORS.dark`), nie Schwarz */
   shade: '#534b7e',
 } as const;
@@ -67,7 +89,9 @@ const C = GARTEN_COLORS;
  * die Grotte, etwas dünner als in der Pyramide (Stärke 0,74 statt 0,82): Hier beginnt der Weg ins Helle. Mit „Dunkle
  * Orte hell“ 0,3 wie überall; Lichtkreis um die Figur 3,4 Felder, an jedem Leuchtkristall 2,2, an der Wurzeltreppe hinab
  * 3,4 (dort fällt das Licht des Lichtschachts am Höhlenbett herein), darüber ein kühler, heller Schein. Die Tropfis
- * glimmen leise. Mit jeder weiteren Zone wird es dünner (Schritte c und d)
+ * glimmen leise. Mit jeder weiteren Zone wird es dünner (seit Schritt c `GARTEN_LIFT`: auf den Moosstufen 0,41, im
+ * Glashaus 0,22); damit das sanft geschieht, gleitet es in 2 s über den ganzen Weg vom Dunkel zu „hell“ (von Zone zu
+ * Zone 0,8 bis 1,5 s, Hub-Seite: „über 1 bis 2 Sekunden, damit nichts blendet“)
  */
 export const GARTEN_TOP: InsideDark = {
   color: C.shade,
@@ -77,7 +101,7 @@ export const GARTEN_TOP: InsideDark = {
   lantern: 2.2,
   door: 3.4,
   most: 32,
-  fade: 1000,
+  fade: 2000,
   glow: { color: '#dcd4ff', alpha: 0.14 },
   beacon: 1.2,
   companion: 2.2,
@@ -94,15 +118,26 @@ export const GARTEN_NOTES = {
   tunnel: { band: '#6a4c34', floor: ['#6e6858', '#726b5a', '#6c6a56'] },
   kristall: { band: '#9a7ad8', floor: ['#6e6680', '#766c8c', '#6c6a84'], mosaic: '#9f8ad0' },
   quelle: { band: '#5b7d8a', floor: ['#6a7e76', '#708a80', '#667870'] },
+  /** Zone 2: die drei Moosstufen in Mint-Moos, die Pilzecke kühl und blau */
+  moos: { band: '#5f8a4e', floor: ['#84ae6a', '#8bb672', '#7ea766'] },
+  pilzecke: { band: '#4f6a8a', floor: ['#5e6a80', '#64708a', '#5a667c'] },
+  /** Zone 3: der Aufgang lila, der Saal aus hellem Kristall mit Rauten, am Teich kühl */
+  aufgang: { band: '#9a7ad8', floor: ['#8a86a6', '#908caa', '#86829f'] },
+  saal: { band: '#cbacff', floor: ['#bcb4d8', '#c4bddf', '#b6aed2'], mosaic: '#e6dcff' },
+  teich: { band: '#5b7d8a', floor: ['#6e8e8a', '#749490', '#6a8a86'] },
 } as const satisfies Record<string, InsideNote>;
 export type GartenOrt = keyof typeof GARTEN_NOTES;
 
 /**
- * Welcher Raum ist ein Feld im Plan des Wurzeltunnels (Spalte, Zeile wie im Text)? Nach den Zeilen des Plans: oben der
- * Kristallgang (bis Zeile 8, Höhe 3), darunter der Tunnel bergauf (Zeilen 9 bis 16 rechts), links unten die Tropfquelle
- * (Spalten bis 7, Zeilen 13 bis 17), sonst die Halle
+ * Welcher Raum ist ein Feld im Plan einer Zone (Spalte, Zeile wie im Text)? Wurzeltunnel (Vorgabe), nach den Zeilen des
+ * Plans: oben der Kristallgang (bis Zeile 8, Höhe 3), darunter der Tunnel bergauf (Zeilen 9 bis 16 rechts), links unten
+ * die Tropfquelle (Spalten bis 7, Zeilen 13 bis 17), sonst die Halle. Moosstufen: rechts unten hinter dem kurzen Gang die
+ * Pilzecke (ab Spalte 37, Zeilen 21 bis 24), sonst Moos. Glashaus: oben der Saal (bis Zeile 11), links unten der Teich
+ * (bis Spalte 13, ab Zeile 15), sonst der Aufgang
  */
-export function ortOf(c: number, r: number): GartenOrt {
+export function ortOf(c: number, r: number, floor = 'wurzeltunnel'): GartenOrt {
+  if (floor === 'moosstufen') return c >= 37 && r >= 21 && r <= 24 ? 'pilzecke' : 'moos';
+  if (floor === 'glashaus') return r <= 11 ? 'saal' : c <= 13 && r >= 15 ? 'teich' : 'aufgang';
   if (r <= 8) return 'kristall';
   if (c <= 7 && r >= 13 && r <= 17) return 'quelle';
   if (r <= 16) return 'tunnel';
@@ -121,7 +156,7 @@ export function gartenOrte(world: World, grid: LookGrid): Map<string, GartenOrt>
       f.rows.forEach((row, r) =>
         [...row].forEach((_, c) => {
           const [x, y] = at(f.id, c, r);
-          if (!grid.cell(x, y).wall) out.set(`${x},${y}`, ortOf(c, r));
+          if (!grid.cell(x, y).wall) out.set(`${x},${y}`, ortOf(c, r, f.id));
         }),
       );
   MAPS.set(world, out);
@@ -137,11 +172,39 @@ export function gartenNotes(world: World, grid: LookGrid): NoteAt {
   };
 }
 
-/** Felder eines Zeichens im Wurzeltunnel auf der Karte */
-function cellsOn(world: World, ch: string): (readonly [number, number])[] {
+/**
+ * #255 X1c: Zone je Raum und wie hell es dort schon ist (`InsideLook3D.lift`, 0 … 1): Der Wurzeltunnel bleibt so dunkel
+ * wie in Schritt b, auf den Moosstufen ist es knapp auf halbem Weg zu ganz hell, im Glashaus gut zwei Drittel des Wegs
+ * (Hub-Seite: „mit jeder Zone wird die Dunkelheit der Grotte dünner“); der Garten oben (Schritt d) wird ganz hell
+ */
+export const GARTEN_LIFT = { wurzeltunnel: 0, moosstufen: 0.45, glashaus: 0.7 } as const;
+const ZONE_OF: Readonly<Record<GartenOrt, keyof typeof GARTEN_LIFT>> = {
+  halle: 'wurzeltunnel',
+  tunnel: 'wurzeltunnel',
+  kristall: 'wurzeltunnel',
+  quelle: 'wurzeltunnel',
+  moos: 'moosstufen',
+  pilzecke: 'moosstufen',
+  aufgang: 'glashaus',
+  saal: 'glashaus',
+  teich: 'glashaus',
+};
+
+/** Wie hell es an einem Feld des Gartens schon ist (außerhalb der gebauten Zonen 0) */
+export function gartenLift(world: World, x: number, y: number): number {
+  const way = world.insides?.get('garten');
+  if (!way) return 0;
+  const o = gartenOrte(world, insideGrid(world, way)).get(`${x},${y}`);
+  return o ? GARTEN_LIFT[ZONE_OF[o]] : 0;
+}
+
+/** Felder eines Zeichens in den gebauten Zonen auf der Karte (mit `floor` nur in dieser Zone) */
+function cellsOn(world: World, ch: string, floor?: string): (readonly [number, number])[] {
   const at = placeMap(world, 'garten', GARTEN_PLACE);
   if (!at) return [];
-  return planCells(GARTEN_PLACE, GARTEN_DOOR.floor, ch).map(([c, r]) => at(GARTEN_DOOR.floor, c, r));
+  return GARTEN_BUILT.filter((f) => !floor || f.id === floor).flatMap((f) =>
+    planCells(GARTEN_PLACE, f.id, ch).map(([c, r]) => at(f.id, c, r)),
+  );
 }
 
 /** Richtung auf der Karte, in der im Plan „nach oben“ (Zeile kleiner, nach Norden) liegt */
@@ -178,11 +241,11 @@ function rootSteps(x: number, y: number, h: number, up: Dir, n: number, rise: nu
 }
 
 /**
- * Die Wurzeltreppe hinab ans Höhlenbett (die Tür drinnen, `T`): drei flache Sprossen aus Wurzelholz quer im Boden (wie
- * die Stufenkanten einer Treppe der Pyramide), links und rechts eine dicke Wurzel als Geländer
+ * Eine offene Wurzeltreppe (die Tür drinnen `T` hinab ans Höhlenbett, seit Schritt c auch `U` und `V` zwischen den
+ * Zonen): drei flache Sprossen aus Wurzelholz quer im Boden (wie die Stufenkanten einer Treppe der Pyramide), links und
+ * rechts eine dicke Wurzel als Geländer
  */
-function doorParts(world: World, grid: LookGrid): Part[] {
-  const cells = cellsOn(world, GARTEN_DOOR.ch);
+function rungParts(world: World, grid: LookGrid, cells: readonly (readonly [number, number])[]): Part[] {
   const [dx] = STEP[upOf(world)];
   const out: Part[] = [];
   for (const [x, y] of cells) {
@@ -209,8 +272,16 @@ function doorParts(world: World, grid: LookGrid): Part[] {
   return out;
 }
 
+/** Die Tür drinnen und jede offene Wurzeltreppe, je in ihrer Zone (beide Enden), mit Sprossen und Geländer */
+function doorParts(world: World, grid: LookGrid): Part[] {
+  const out = rungParts(world, grid, cellsOn(world, GARTEN_DOOR.ch, GARTEN_DOOR.floor));
+  for (const st of builtStairs(GARTEN_BUILT))
+    for (const floor of st.floors) out.push(...rungParts(world, grid, cellsOn(world, st.ch, floor)));
+  return out;
+}
+
 /**
- * Die Wurzeltreppe hinauf, solange ihre Zone noch nicht gebaut ist (bis Schritt c): dicke Wurzeln steigen in Stufen
+ * Die Wurzeltreppe hinauf, solange ihre Zone noch nicht gebaut ist (seit Schritt c nur noch die in den Garten, `W`): dicke Wurzeln steigen in Stufen
  * zur Wand hinauf, davor hängt ein Vorhang aus feinen Würzelchen mit Moos; fest, man stößt sanft dagegen
  */
 function closedParts(world: World, grid: LookGrid): Part[] {
@@ -249,25 +320,173 @@ function springParts(world: World, grid: LookGrid): Part[] {
   return out;
 }
 
+/** Höhe der Erdhügel, auf denen die Knospis schlafen (Felder über dem Boden); die Knospi sitzt obenauf */
+export const HILL = 0.24;
+/** Höhe der niedrigen Mauer an den Kanten der Moosstufen über der oberen Stufe: so niedrig, dass man über sie sieht */
+export const LEDGE = 0.4;
+
+/** Richtung quer zum Plan (in der Zeile, „rechts“): an den niedrigen Mauern entlang */
+const acrossOf = (up: Dir): Dir => ({ n: 'e', e: 's', s: 'w', w: 'n' })[up] as Dir;
+
+/**
+ * Die niedrige Mauer an den Kanten der Moosstufen (`m`): ein schmaler Streifen Stein auf der Kante der oberen Stufe, quer
+ * über das ganze Feld, mit Moos obenauf und hier und da einem Moospolster; fest, aber niedrig (`LEDGE`)
+ */
+function ledgeParts(world: World, grid: LookGrid): Part[] {
+  const out: Part[] = [];
+  const [ax] = STEP[acrossOf(upOf(world))];
+  for (const [x, y] of cellsOn(world, 'm')) {
+    const h = grid.cell(x, y).h;
+    out.push(
+      ax
+        ? [x, y + 0.22, h, 1, 0.56, LEDGE, C.ledge, C.ledgeTop]
+        : [x + 0.22, y, h, 0.56, 1, LEDGE, C.ledge, C.ledgeTop],
+      ax
+        ? [x, y + 0.26, h + LEDGE, 1, 0.48, 0.04, C.moss, C.mossLight]
+        : [x + 0.26, y, h + LEDGE, 0.48, 1, 0.04, C.moss, C.mossLight],
+    );
+    if (cellHash(x, y, 41) < 0.35) out.push([x + 0.3, y + 0.3, h + LEDGE + 0.04, 0.4, 0.4, 0.08, C.mossLight, C.mint]);
+  }
+  return out;
+}
+
+/** Die Erdhügel der Moosstufen (`h`): ein runder Hügel aus Erde in zwei Lagen, oben Moos; darauf schläft eine Knospi */
+function hillParts(world: World, grid: LookGrid): Part[] {
+  const out: Part[] = [];
+  for (const [x, y] of cellsOn(world, 'h')) {
+    const h = grid.cell(x, y).h;
+    out.push(
+      [x + 0.08, y + 0.08, h, 0.84, 0.84, 0.12, C.earth, C.earthTop],
+      [x + 0.18, y + 0.18, h + 0.12, 0.64, 0.64, 0.08, C.earth, C.earthTop],
+      [x + 0.28, y + 0.28, h + 0.2, 0.44, 0.44, HILL - 0.2, C.moss, C.mossLight],
+    );
+  }
+  return out;
+}
+
+/**
+ * Die Pilzecke (B) am Ende ihres Nebenraums (`P`): drei große Leuchtpilze in Hellblau an den Wänden um das Feld, ein
+ * großer und zwei kleinere, dazu Moos am Fuß. Das Feld selbst bleibt frei (man kann hineinlaufen)
+ */
+function pilzParts(world: World, grid: LookGrid): Part[] {
+  const out: Part[] = [];
+  for (const [x, y] of cellsOn(world, 'P')) {
+    const h = grid.cell(x, y).h;
+    const big: [number, number, number][] = [
+      [0.06, 0.06, 0.7],
+      [0.7, 0.08, 0.5],
+      [0.1, 0.72, 0.42],
+    ];
+    for (const [px, py, tall] of big) {
+      const cap = 0.18 + tall * 0.2;
+      out.push(
+        [x + px + cap / 2 - 0.04, y + py + cap / 2 - 0.04, h, 0.08, 0.08, tall, C.stem, C.stem],
+        [x + px, y + py, h + tall, cap, cap, 0.08, C.glowCap, C.glowCapTop],
+        [x + px + 0.04, y + py + 0.04, h + tall + 0.08, cap - 0.08, cap - 0.08, 0.04, C.glowCapTop, C.glowCapTop],
+      );
+    }
+    out.push([x + 0.62, y + 0.66, h, 0.24, 0.24, 0.05, C.moss, C.mossLight]);
+  }
+  return out;
+}
+
+/**
+ * Die Lichtfänger im Saal des Glashauses (`L`): ein heller Sockel, darauf ein hoher, klarer Kristall mit zwei kleineren
+ * an der Seite; noch still (das Drehen gehört zur Geschichte, Schritt d). Klar und weiß, nie Gold
+ */
+function catcherParts(world: World, grid: LookGrid): Part[] {
+  const out: Part[] = [];
+  for (const [x, y] of cellsOn(world, 'L')) {
+    const h = grid.cell(x, y).h;
+    out.push(
+      [x + 0.14, y + 0.14, h, 0.72, 0.72, 0.18, C.plinth, C.plinthTop],
+      [x + 0.32, y + 0.32, h + 0.18, 0.36, 0.36, 0.9, C.clear, C.clearTop],
+      [x + 0.3, y + 0.42, h + 0.5, 0.4, 0.16, 0.3, C.crystalLight, C.clearTop],
+      [x + 0.4, y + 0.4, h + 1.08, 0.2, 0.2, 0.18, C.clearTop, C.clearTop],
+      [x + 0.18, y + 0.5, h + 0.18, 0.16, 0.16, 0.42, C.clear, C.clearTop],
+      [x + 0.62, y + 0.24, h + 0.18, 0.14, 0.14, 0.32, C.crystalLight, C.clearTop],
+    );
+  }
+  return out;
+}
+
+/**
+ * Der Tropfi-Teich im Glashaus (`~`): Wasser bis an den Rand, etwas tiefer als der Boden, darauf hier und da ein
+ * Seerosenblatt (fest je Feld); auf den Blättern hüpfen die Tropfis
+ */
+function pondParts(world: World, grid: LookGrid): Part[] {
+  const out: Part[] = [];
+  for (const [x, y] of cellsOn(world, '~')) {
+    const h = grid.cell(x, y).h;
+    out.push([x, y, h - 0.06, 1, 1, 0.08, C.water, C.waterTop]);
+    if (cellHash(x, y, 43) < 0.6) {
+      const ox = 0.16 + cellHash(x, y, 44) * 0.3;
+      const oy = 0.16 + cellHash(x, y, 45) * 0.3;
+      out.push([x + ox, y + oy, h + 0.02, 0.38, 0.38, 0.02, C.pad, C.padTop]);
+    }
+  }
+  return out;
+}
+
 /** Kleine Dinge an den Wänden: Moosbüschel und Leuchtpilze, fest je Feld, nie an Tür, Treppen und Quelle */
 export const GARTEN_CLUTTER = { share: 0.12, gap: 3 } as const;
 
-/** Wo Moosbüschel und Leuchtpilze stehen: an geraden Wänden (neutral, `wallSpots`), nie an Tür, Treppen, Quelle und Ankunft */
-export function gartenClutterSpots(world: World, grid: LookGrid): WallSpot[] {
+/** Felder, an die nichts an die Wand kommt: Tür, Treppen, Funde der Nebenräume, Ankunft */
+function keptCells(world: World): (readonly [number, number])[] {
   const way = world.insides?.get('garten');
-  const keep = [...cellsOn(world, 'T'), ...cellsOn(world, 'Q'), ...cellsOn(world, 'U'), ...(way?.landing ?? [])];
+  return [...['T', 'U', 'V', 'W', 'Q', 'P', 'C'].flatMap((ch) => cellsOn(world, ch)), ...(way?.landing ?? [])];
+}
+
+/**
+ * Wo Moosbüschel und Leuchtpilze stehen: an geraden Wänden (neutral, `wallSpots`), nie an Tür, Treppen, Funden und
+ * Ankunft; im Saal des Glashauses stehen dort klare Kristalle
+ */
+export function gartenClutterSpots(world: World, grid: LookGrid): WallSpot[] {
+  const keep = keptCells(world);
   return wallSpots(grid, world, { share: GARTEN_CLUTTER.share, salt: 31, gap: GARTEN_CLUTTER.gap, keep, near: 1 });
 }
 
-/** Moosbüschel und kleine Leuchtpilze dicht an geraden Wänden (Anteil `share`, mindestens `gap` Felder auseinander) */
+/** Die klaren Kristalle an den Wänden des Saals: dichter als das Moos (Anteil `share`, `gap` Felder auseinander) */
+export const SAAL_CRYSTALS = { share: 0.3, gap: 2 } as const;
+
+/** Wo im Saal klare Kristalle an der Wand stehen (zusätzlich zu den Plätzen von `gartenClutterSpots`) */
+export function saalCrystalSpots(world: World, grid: LookGrid): WallSpot[] {
+  const orte = gartenOrte(world, grid);
+  const taken = new Set(gartenClutterSpots(world, grid).map((p) => `${p.x},${p.y}`));
+  return wallSpots(grid, world, {
+    share: SAAL_CRYSTALS.share,
+    salt: 47,
+    gap: SAAL_CRYSTALS.gap,
+    keep: keptCells(world),
+    near: 1,
+    skip: (x, y) => orte.get(`${x},${y}`) !== 'saal' || taken.has(`${x},${y}`),
+  });
+}
+
+/** Ein klarer Kristall dicht an der Wand (Mitte `mx`, `my`): hoch, mit einem kleinen daneben, fest je Feld */
+function clearCrystal(x: number, y: number, h: number, mx: number, my: number): Part[] {
+  const tall = 0.6 + cellHash(x, y, 49) * 0.6;
+  return [
+    [mx - 0.1, my - 0.1, h, 0.2, 0.2, tall, C.clear, C.clearTop],
+    [mx - 0.05, my - 0.05, h + tall, 0.1, 0.1, 0.1, C.clearTop, C.clearTop],
+    [mx + 0.06, my - 0.16, h, 0.12, 0.12, tall * 0.5, C.crystalLight, C.clearTop],
+  ];
+}
+
+/**
+ * Moosbüschel und kleine Leuchtpilze dicht an geraden Wänden (Anteil `share`, mindestens `gap` Felder auseinander), im
+ * Saal klare Kristalle (dort auch an den Plätzen aus `saalCrystalSpots`)
+ */
 export function gartenClutter(world: World, grid: LookGrid): Part[] {
-  const spots = gartenClutterSpots(world, grid);
+  const orte = gartenOrte(world, grid);
+  const spots = [...gartenClutterSpots(world, grid), ...saalCrystalSpots(world, grid)];
   return spots.flatMap(({ x, y, to }): Part[] => {
     const h = grid.cell(x, y).h;
     const [dx, dy] = STEP[to];
     // dicht an der Wand, außerhalb der Figur (wie die Dinge der Pyramide: 0,4 vor der Mitte)
     const mx = x + 0.5 + dx * 0.4;
     const my = y + 0.5 + dy * 0.4;
+    if (orte.get(`${x},${y}`) === 'saal') return clearCrystal(x, y, h, mx, my);
     if (cellHash(x, y, 37) < 0.5)
       return [
         [mx - 0.08, my - 0.08, h, 0.16, 0.16, 0.06, C.moss, C.mossLight],
@@ -285,6 +504,11 @@ export const gartenThings = (world: World, grid: LookGrid): Part[] => [
   ...doorParts(world, grid),
   ...closedParts(world, grid),
   ...springParts(world, grid),
+  ...ledgeParts(world, grid),
+  ...hillParts(world, grid),
+  ...pilzParts(world, grid),
+  ...catcherParts(world, grid),
+  ...pondParts(world, grid),
   ...gartenClutter(world, grid),
 ];
 
@@ -304,9 +528,10 @@ export const GARTEN_LOOK: InsideLook3D = {
   things: gartenThings,
   notes: gartenNotes,
   top: GARTEN_TOP,
+  lift: gartenLift,
 };
 
-/** Für Tests: die Felder eines Zeichens im gebauten Wurzeltunnel auf der Karte */
+/** Für Tests: die Felder eines Zeichens in den gebauten Zonen auf der Karte (mit `floor` nur in dieser Zone) */
 export const gartenCells = cellsOn;
 /** Für Tests: der Raum je Feld */
 export const gartenOrtAt = (world: World, grid: LookGrid, p: readonly [number, number]) =>

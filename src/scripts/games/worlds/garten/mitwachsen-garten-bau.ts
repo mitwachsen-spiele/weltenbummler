@@ -2,26 +2,38 @@
 // Text-Plänen (mitwachsen-garten.ts) in den Platz des Gartens an der Stelle weit weg (`FAR_SLOTS.garten`), mit dem
 // neutralen Baukasten (`buildInside` aus mitwachsen-inside.ts) wie die Etagen der Pyramide. Kein Bett drinnen
 // (`bed: 'draussen'`): Das Höhlenbett unten an der Wurzeltreppe ist das Bett, Mond-Knopf, Schlaf und Neustart führen
-// dorthin (#255 K1, `homeIn`). Gebaut wird nur, was schon fertig ist (`GARTEN_BUILT`): seit Schritt b der Wurzeltunnel.
-// Seine Wurzeltreppe hinauf zu den Moosstufen (`U`) ist bis Schritt c zu, ein Stück Wurzelwerk, gegen das man sanft
-// stößt; die Moosstufen kommen mit ihr.
+// dorthin (#255 K1, `homeIn`). Gebaut wird nur, was schon fertig ist (`GARTEN_BUILT`): seit Schritt b der Wurzeltunnel,
+// seit Schritt c auch die Moosstufen und das Kristall-Glashaus. Die Wurzeltreppen `U` und `V` zwischen ihnen sind offen;
+// die Treppe hinauf in den Garten (`W`) ist bis Schritt d zu, ein Stück Wurzelwerk, gegen das man sanft stößt.
 // Felder: Boden aus festgetretener Erde (Gelände `grotto` der Grotte), Höhen aus dem Plan (der Tunnel steigt bis 3);
-// Wände 2 über dem Boden neben ihnen, aus dem Fels der Grotte. Was man sieht, zeichnet die Ansicht drinnen
-// (mitwachsen-garten-look.ts), nicht das Gelände.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Garten oben: Tür und Zone 1 (#255 X1b)“)
+// Wände 2 über dem Boden neben ihnen, aus dem Fels der Grotte. Die festen Stücke der Zonen (niedrige Mauer `m`, Erdhügel
+// `h`, Lichtfänger `L`, Teich `~`, Sonnenblume `O`) liegen in der Gegend auf der Höhe des Bodens neben ihnen und sind fest
+// (wie der Sarkophag der Pyramide): So zählt die Ansicht sie zum Raum und zeichnet sie als Dinge, nicht als Fels.
+// Was man sieht, zeichnet die Ansicht drinnen (mitwachsen-garten-look.ts), nicht das Gelände.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Garten oben: Tür und Zone 1 (#255 X1b)“ und „Garten oben: Zonen
+// 2 und 3 (#255 X1c)“)
 
 import type { Cell } from '../../mitwachsen-cell';
 import { buildInside, type InsideFloor, type InsideStair } from '../../mitwachsen-inside';
 import type { InsideBuilt, InsideSlot } from '../../mitwachsen-pack-types';
-import { GARTEN_DOOR, GARTEN_STAIRS, WALK, WURZELTUNNEL, ZONE_GAP } from './mitwachsen-garten';
+import {
+  FIXED,
+  GARTEN_DOOR,
+  GARTEN_STAIRS,
+  GLASHAUS,
+  MOOSSTUFEN,
+  WALK,
+  WURZELTUNNEL,
+  ZONE_GAP,
+} from './mitwachsen-garten';
 
 /**
- * Die Zonen, die schon gebaut werden, in der Reihe des Hauptwegs: seit Schritt b der Wurzeltunnel. Mit Schritt c kommen
- * Moosstufen und Glashaus dazu, mit Schritt d der Garten
+ * Die Zonen, die schon gebaut werden, in der Reihe des Hauptwegs: seit Schritt b der Wurzeltunnel, seit Schritt c die
+ * Moosstufen und das Glashaus. Mit Schritt d kommt der Garten dazu
  */
-export const GARTEN_BUILT: readonly InsideFloor[] = [WURZELTUNNEL];
+export const GARTEN_BUILT: readonly InsideFloor[] = [WURZELTUNNEL, MOOSSTUFEN, GLASHAUS];
 
-/** Wurzeltreppen zwischen gebauten Zonen (beide Enden gebaut); bis Schritt c keine */
+/** Wurzeltreppen zwischen gebauten Zonen (beide Enden gebaut); seit Schritt c `U` und `V` */
 export const builtStairs = (floors: readonly InsideFloor[]): InsideStair[] =>
   GARTEN_STAIRS.filter((s) => s.floors.every((id) => floors.some((f) => f.id === id)));
 
@@ -39,10 +51,11 @@ export const ROCK: Cell = { h: 3, ground: 'grotto', deco: null, region: 'border'
 /**
  * Ein Feld des Gartens aus seinem Zeichen im Plan und seiner Höhe (`level`, Boden 0): Der Boden liegt so viel höher,
  * eine Wand steht 2 über dem höchsten Boden neben ihr. `closed`: Zeichen der Wurzeltreppen, die noch zu sind (fest, in
- * der Gegend: Die Ansicht zeichnet dort das Wurzelwerk)
+ * der Gegend: Die Ansicht zeichnet dort das Wurzelwerk). Ein festes Stück (`FIXED`) liegt fest in der Gegend auf der
+ * Höhe des höchsten Bodens neben ihm (die niedrige Mauer also auf der oberen Stufe); die Ansicht zeichnet es
  */
 export function cellOf(ch: string, level = 0, closed: ReadonlySet<string> = new Set()): Cell {
-  if (closed.has(ch)) return { ...FLOOR, h: 1 + level, solid: true };
+  if (closed.has(ch) || FIXED.has(ch)) return { ...FLOOR, h: 1 + level, solid: true };
   if (WALK.has(ch)) return level ? { ...FLOOR, h: 1 + level } : FLOOR;
   return level ? { ...ROCK, h: 3 + level } : ROCK;
 }

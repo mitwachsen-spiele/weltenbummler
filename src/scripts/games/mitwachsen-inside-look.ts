@@ -101,6 +101,13 @@ export type InsideLook3D = InsideLook & {
   readonly drift?: string;
   /** P8: das Dunkel der Ansicht von oben (2D), als Werte (`InsideDark`); ohne kein Dunkel */
   readonly top?: InsideDark;
+  /**
+   * #255 X1c: wie hell es an einem Feld schon ist (0 … 1; ein Ort, der Zone für Zone heller wird, wie der Garten oben).
+   * 0: Dunkel (`top.mask`) und Grundlicht (`light.hemi`) des Aussehens; 1: kein Dunkel und das Grundlicht von „Dunkle Orte
+   * hell“ (`light.bright`). Mit dem Elternschalter gilt das Hellere von beiden. Beide Ansichten gleiten über etwa 1 bis
+   * 2 s dorthin (bei reduzierter Bewegung sofort), damit nichts blendet. Ohne: überall 0
+   */
+  lift?(world: World, x: number, y: number): number;
 };
 
 /**

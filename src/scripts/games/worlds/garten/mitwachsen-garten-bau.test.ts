@@ -1,6 +1,7 @@
 // Garten oben, Schritt b „Tür und Zone 1“ (#255 X1b, Plan docs/games/garten-oben.md): der Wurzeltunnel gebaut an der
 // Stelle weit weg, ohne Bett drinnen, mit Tür, Raus- und Mond-Knopf ins Höhlenbett, dem Aussehen und den Tropfis an
-// der Tropfquelle. Nur mit `tryInside('garten')`; ohne Schalter prüft mitwachsen-garten-live.test.ts den Abdruck.
+// der Tropfquelle. Nur mit `tryInside('garten')`; ohne Schalter prüft mitwachsen-garten-live.test.ts den Abdruck. Seit
+// Schritt c (#255 X1c) sind auch Moosstufen und Glashaus gebaut; was dort neu ist, prüft mitwachsen-garten-zonen.test.ts.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ACTION_GOLD } from '../../../../data/games/mitwachsen';
 import { FAR_SLOTS } from '../../../../data/games/mitwachsen-geheimorte';
@@ -11,7 +12,7 @@ import { planArea } from '../../mitwachsen-inside-zonen';
 import { SLEEP_LOCK, initialState, step, type Cmd, type GameEvent, type State } from '../../mitwachsen-state';
 import { createWorld, type World } from '../../mitwachsen-world';
 import { GARTEN_PACK, HOEHLE_PACK } from '../../test-worlds';
-import { WALK, WURZELTUNNEL } from './mitwachsen-garten';
+import { GLASHAUS, MOOSSTUFEN, WALK, WURZELTUNNEL } from './mitwachsen-garten';
 import { GARTEN_BUILT, ROCK, builtStairs, cellOf, closedStairs } from './mitwachsen-garten-bau';
 import {
   GARTEN_COLORS,
@@ -78,23 +79,25 @@ describe('Bau: der Wurzeltunnel an der Stelle weit weg (#255 X1b)', () => {
       // kein Bett drinnen: Bett, Aufwachen und Wiese sind die der Grotte (#255 K1, `homeIn`)
       expect(w.homes.garten).toBe(w.homes.hoehle);
       expect(w.realm(...w.homes.garten.bed)).toBe('hoehle');
-      // der Weg durch die Tür: hinein nach Norden (im Plan nach oben), hinaus nach Süden; noch keine Wurzeltreppe offen
+      // der Weg durch die Tür: hinein nach Norden (im Plan nach oben), hinaus nach Süden; seit Schritt c die
+      // Wurzeltreppen U und V offen (je 2 Felder breit, in je zwei Zonen)
       expect(way.inward).toBe('n');
-      expect(way.stairs.size).toBe(0);
+      expect(way.stairs.size).toBe(8);
     },
   );
 
-  it('gebaut ist nur Zone 1: so viele begehbare Felder wie im Plan, ohne die Wurzeltreppe hinauf (noch zu)', () => {
-    expect(GARTEN_BUILT.map((f) => f.id)).toEqual(['wurzeltunnel']);
-    expect([...closedStairs(GARTEN_BUILT)]).toEqual(['U', 'V', 'W']);
-    expect(builtStairs(GARTEN_BUILT)).toEqual([]);
+  it('gebaut sind Zonen 1 bis 3 (seit X1c): so viele begehbare Felder wie in den Plänen, ohne die Treppe in den Garten (noch zu)', () => {
+    expect(GARTEN_BUILT.map((f) => f.id)).toEqual(['wurzeltunnel', 'moosstufen', 'glashaus']);
+    expect([...closedStairs(GARTEN_BUILT)]).toEqual(['W']);
+    expect(builtStairs(GARTEN_BUILT).map((s) => s.ch)).toEqual(['U', 'V']);
     const w = world();
     const grid = insideGrid(w, w.insides!.get('garten')!);
     const open = grid.floors.filter(([x, y]) => !w.cell(x, y).solid);
-    const ups = gartenCells(w, 'U');
+    const ups = gartenCells(w, 'W');
     expect(ups).toHaveLength(2);
-    // alle begehbaren Felder des Plans, außer der Treppe hinauf: zu, fest, aber in der Gegend (die Ansicht zeichnet sie)
-    expect(open).toHaveLength(planArea(WURZELTUNNEL, (ch) => WALK.has(ch)) - ups.length);
+    // alle begehbaren Felder der Pläne, außer der Treppe hinauf: zu, fest, aber in der Gegend (die Ansicht zeichnet sie)
+    const area = [WURZELTUNNEL, MOOSSTUFEN, GLASHAUS].reduce((a, f) => a + planArea(f, (ch) => WALK.has(ch)), 0);
+    expect(open).toHaveLength(area - ups.length);
     for (const p of ups) expect(w.cell(...p)).toMatchObject({ solid: true, region: 'garten' });
   });
 
@@ -172,8 +175,10 @@ describe('Regeln: Tür, Raus, Mond-Knopf (#255 X1b, alles neutral)', () => {
 describe('Wesen: die Tropfis an der Tropfquelle (#255 X1b)', () => {
   it('zwei Tropfis im Nebenraum der Quelle, auf Boden, nie auf Tür, Ankunft oder Quelle; die Bahn ist begehbar', () => {
     const w = world();
-    const all = gartenWesenOf(w);
-    expect(all.map((b) => b.id)).toEqual(GARTEN_WESEN_PLAN.map((p) => p.id));
+    expect(gartenWesenOf(w).map((b) => b.id)).toEqual(GARTEN_WESEN_PLAN.map((p) => p.id));
+    // die beiden an der Quelle im Wurzeltunnel (Knospis und Teich: mitwachsen-garten-zonen.test.ts)
+    const all = gartenWesenOf(w).filter((b) => ['tropfi-quelle', 'tropfi-hupf'].includes(b.id));
+    expect(all).toHaveLength(2);
     const way = w.insides!.get('garten')!;
     const keep = new Set([...way.inner, ...way.landing, ...gartenCells(w, 'Q')].map(key));
     for (const b of all) {
@@ -286,12 +291,17 @@ describe('Aussehen: Zone 1 (#255 X1b)', () => {
 
   it('Moosbüschel und Leuchtpilze an geraden Wänden: neutral gesucht (`wallSpots`), dieselben Plätze wie vorher', () => {
     // seit dem Review von X1b sucht `wallSpots` (mitwachsen-inside-look.ts) die Plätze wie bei der Pyramide; die Plätze
-    // blieben dieselben, die Zone liegt in jedem Seed gleich im Platz weit weg
-    const was = '1013,-11s 1010,-11s 1027,-11s 1020,-20n 1006,-12s 1018,-28w 1019,-31e';
+    // im Wurzeltunnel blieben dieselben, auch seit Schritt c (dort kommen nur die der neuen Zonen dazu, in anderer
+    // Reihenfolge gesucht); die Zone liegt in jedem Seed gleich im Platz weit weg
+    const was = '1006,-12s 1010,-11s 1013,-11s 1018,-28w 1019,-31e 1020,-20n 1027,-11s';
     for (const seed of [1, 42, 96]) {
       const w = world(seed);
-      const spots = gartenClutterSpots(w, insideGrid(w, w.insides!.get('garten')!));
-      expect(spots.map((p) => `${p.x},${p.y}${p.to}`).join(' '), `Seed ${seed}`).toBe(was);
+      const grid = insideGrid(w, w.insides!.get('garten')!);
+      const spots = gartenClutterSpots(w, grid).filter((p) =>
+        ['halle', 'tunnel', 'kristall', 'quelle'].includes(gartenOrtAt(w, grid, [p.x, p.y]) ?? ''),
+      );
+      const got = spots.map((p) => `${p.x},${p.y}${p.to}`).sort();
+      expect(got.join(' '), `Seed ${seed}`).toBe(was);
     }
   });
 });

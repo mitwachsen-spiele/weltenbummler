@@ -119,6 +119,11 @@ const LIT = { count: 2, reach: 5 } as const;
 const GAP_MS = 400;
 /** Schein eines glimmenden Wesens (P9, `RideBody.beacon`): so groß, so hoch über seinem Boden */
 const BEACON = { size: 0.9, up: 0.35 } as const;
+/**
+ * #255 X1c: So schnell gleitet das Grundlicht zur Helligkeit an der Figur (`InsideLook3D.lift`, Zeitkonstante in s):
+ * nach gut 1,5 s fast ganz dort (Hub-Seite: „über 1 bis 2 Sekunden, damit nichts blendet“)
+ */
+export const LIFT_GLIDE = 0.5;
 /** Kamera von oben über der Figur (`INSIDE_TOP`), Blick nach Norden auf sie */
 export const topView = (pose: InsidePose): InsideView => {
   const [cx, cz] = [pose.x + 0.5, pose.y + 0.5];
@@ -197,11 +202,20 @@ export class InsideEye {
   }
 }
 
+/**
+ * #255 X1c: Grundlicht in 3D bei der Helligkeit `lift` (0 … 1) und dem Elternschalter (`bright`): vom Grundlicht des
+ * Aussehens bis zu dem von „Dunkle Orte hell“, mit dem Schalter mindestens dieses
+ */
+export const liftedHemi = (l: Pick<InsideLook3D['light'], 'hemi' | 'bright'>, lift: number, bright: boolean): number =>
+  Math.max(bright ? l.bright : l.hemi, l.hemi + (l.bright - l.hemi) * Math.max(0, Math.min(1, lift)));
+
 /** Die Ansicht drinnen eines Pakets (`View3D.inside`) */
 export class InsideScene {
   readonly realm: RegionId;
   private scene = new Scene();
   private hemi: HemisphereLight;
+  /** #255 X1c: die Helligkeit, zu der das Grundlicht gerade gleitet (`InsideLook3D.lift`), zuerst gleich am Ziel */
+  private liftNow: number | undefined;
   private near = new PointLight('#ffcf8a', 2.4, NEAR_LIGHT.reach, 1.1);
   private lit: PointLight[] = [];
   private skins = skinTexture();
@@ -396,7 +410,7 @@ export class InsideScene {
     const plain = switchOf(this.stored, host?.dataset.walls, 'einfach', WALLS_STORE);
     b.walls.forEach((ms, i) => ms.forEach((m) => (m.visible = (i === 1) === plain)));
     const bright = switchOf(this.stored, host?.dataset.cave, '1', DARK_STORE);
-    this.hemi.intensity = bright ? this.look.light.bright : this.look.light.hemi;
+    this.hemi.intensity = liftedHemi(this.look.light, this.glideLift(world, state, fresh || sc.reduced, dt), bright);
     b.door.opacity = seen === 'oben' ? DOOR_TOP : 1;
     shineBeam(b.beam, state, seen === 'oben' ? DOOR_TOP : 1); // P10: der Sonnenstrahl nach dem Aufwachen
     const fog = this.scene.fog as Fog;
@@ -416,6 +430,17 @@ export class InsideScene {
     this.stats.frames++;
     this.stats.ms += performance.now() - t0;
     return true;
+  }
+
+  /**
+   * #255 X1c: wie hell es an der Figur schon ist (`InsideLook3D.lift`, Zonen, die nach oben heller werden), sanft
+   * gleitend (`LIFT_GLIDE`, etwa 1,5 s); `jump`: gleich dort (erstes Bild, nach einer Lücke, reduzierte Bewegung)
+   */
+  private glideLift(world: World, state: State, jump: boolean, dt: number): number {
+    const lift = this.look.lift?.(world, state.player.x, state.player.y) ?? 0;
+    const was = this.liftNow ?? lift;
+    const k = jump ? 1 : 1 - Math.exp(-dt / LIFT_GLIDE);
+    return (this.liftNow = was + (lift - was) * k);
   }
 
   /**

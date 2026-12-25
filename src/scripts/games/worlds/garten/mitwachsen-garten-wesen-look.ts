@@ -5,9 +5,17 @@
 //   Türkis, unten rund und breit, oben spitz, mit hellem Glanz, zwei dunklen Punkt-Augen und einem kleinen Lächeln; er
 //   wippt leise (atmet), glimmt im Dunkel. Hüpft er auf seiner Bahn ein Feld weiter, macht er dabei einen kleinen Satz.
 //   Antwort: Er duckt sich kurz, springt einmal hoch (etwa eine halbe Figur), landet und wackelt nach.
+// - Knospi (seit Schritt c; Hub-Seite: „runde Blütenknospen mit Gesicht“): sitzt auf ihrem Erdhügel, ein kurzer
+//   Stiel mit zwei Blättchen, darauf eine runde, grüne Knospe aus Kelchblättern, oben lugt die Farbe ihrer Blüte heraus
+//   (je Knospi eine andere). Vorn ein Gesicht mit geschlossenen Strich-Augen und rosa Bäckchen; sie schläft und atmet
+//   langsam. Antwort: Sie reckt sich auf ihrem Stiel nach oben (so sieht man sie auch über der Schulter, wenn Jonas
+//   direkt vor ihr steht), blinzelt mit Punkt-Augen, reckt sich nach links und rechts, gähnt mit rundem Mund, sinkt
+//   zurück und schläft wieder ein.
 // Bei reduzierter Bewegung und „Kamera bewegen: aus“ steht jedes Bild still (ein festes Bild je Zustand; die Antwort
-// als Tropfi oben in der Luft), der Ton bleibt. Ton: nur als Antwort ein leises „plip“ (Sinus, steigend), nichts im Takt.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Garten oben: Tür und Zone 1 (#255 X1b)“)
+// als Tropfi oben in der Luft, als Knospi gähnend mit offenen Augen), der Ton bleibt. Ton: nur als Antwort ein leises
+// „plip“ (Tropfi, Sinus, steigend) und ein leises, tiefes „mmh“ (Knospi, Sinus, fallend), nichts im Takt.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Garten oben: Tür und Zone 1 (#255 X1b)“ und „Garten oben: Zonen
+// 2 und 3 (#255 X1c)“)
 
 import type { Dir, Part } from '../../../../lib/games/front';
 import { ROLL_SLIDE, beingsShown, type BeingShown } from '../../mitwachsen-inside-wesen';
@@ -16,7 +24,8 @@ import type { RideAt, RideBody } from '../../mitwachsen-ride-view';
 import type { State } from '../../mitwachsen-state';
 import type { World } from '../../mitwachsen-world';
 import type { Scored } from '../../sfx';
-import { GARTEN_ARTEN, GARTEN_WESEN, type GartenArt } from './mitwachsen-garten-wesen';
+import { HILL } from './mitwachsen-garten-look';
+import { GARTEN_ARTEN, GARTEN_WESEN, knospiBluete, type GartenArt } from './mitwachsen-garten-wesen';
 
 /** Farben der Tropfis: Wasser der Grotte (Türkis), heller Glanz, dunkle Augen; kein Rot, kein Gold */
 export const TROPFI_COLORS = {
@@ -129,20 +138,147 @@ function tropfi(b: BeingShown, world: World, state: State, at: RideAt): RideBody
   ];
 }
 
+/** Farben der Knospis: grüne Kelchblätter, Stiel und Blättchen, dunkle Augen, rosa Bäckchen; die Blüte je Knospi */
+export const KNOSPI_COLORS = {
+  sepal: '#6fae5a',
+  sepalTop: '#8cc870',
+  sepalDark: '#5a9448',
+  stem: '#5f9a4c',
+  leaf: '#7cc062',
+  eye: '#2f3a2a',
+  cheek: '#f4b8d0',
+  mouth: '#4a3a3a',
+} as const;
+const K = KNOSPI_COLORS;
+
+/** Größe einer Knospi (Felder): etwa so hoch wie die Hälfte der Figur, mit Hügel gut zwei Drittel */
+export const KNOSPI_SIZE = { w: 0.5, h: 0.62 } as const;
+/**
+ * So weit reckt sich eine Knospi bei ihrer Antwort auf ihrem Stiel nach oben (Felder): Dann ragt sie über den Kopf der
+ * Figur und ist auch über der Schulter zu sehen, wenn Jonas direkt vor ihrem Hügel steht (wie der Skarabäus der
+ * Pyramide zur Seite hüpft, Review P9)
+ */
+export const KNOSPI_RISE = 0.55;
+
+/**
+ * Die Teile einer Knospi um ihre Mitte (vorn ist ihr Gesicht): Stiel mit zwei Blättchen, die runde Knospe in Lagen,
+ * oben die Farbe der Blüte (`bloom`). `eyes`: 'zu' (schläft, Striche) oder 'auf' (Punkte); `yawn`: runder Mund;
+ * `sway`: wie weit sie sich zur Seite reckt (−1 … 1, quer); `rise`: wie weit sie sich nach oben reckt (0 … 1 von
+ * `KNOSPI_RISE`, der Stiel wird so viel länger); `breath`: atmen (etwas niedriger)
+ */
+export function knospiParts(bloom: string, eyes: 'zu' | 'auf', yawn: boolean, sway = 0, breath = 0, rise = 0): Part[] {
+  const { w, h } = KNOSPI_SIZE;
+  const k = 1 - breath * 0.06; // atmen: ein wenig niedriger
+  const r0 = sway * 0.1; // quer verschoben, oben mehr als unten
+  const up = rise * KNOSPI_RISE;
+  const lay = (z: number, ww: number, hh: number, color: string, top: string, lean: number) =>
+    bx(0, r0 * lean, up + z * h * k, ww * w, ww * w, hh * h * k, color, top);
+  const face = (z: number) => up + z * h * k;
+  return [
+    // Stiel und zwei Blättchen (der Stiel wächst mit, wenn sie sich reckt)
+    bx(0, 0, 0, 0.08, 0.08, 0.16 * h + up, K.stem),
+    bx(0, -0.14, 0.06 * h, 0.1, 0.18, 0.04, K.leaf),
+    bx(0, 0.14, 0.08 * h, 0.1, 0.18, 0.04, K.leaf),
+    // die Knospe: unten schmal, in der Mitte rund, oben zu
+    lay(0.2, 0.56, 0.1, K.sepalDark, K.sepal, 0.3),
+    lay(0.3, 0.86, 0.14, K.sepal, K.sepalTop, 0.5),
+    lay(0.44, 1, 0.18, K.sepal, K.sepalTop, 0.7),
+    lay(0.62, 0.86, 0.12, K.sepal, K.sepalTop, 0.9),
+    lay(0.74, 0.6, 0.1, K.sepal, K.sepalTop, 1),
+    // oben lugt die Blüte heraus, zwischen den Spitzen der Kelchblätter
+    lay(0.84, 0.36, 0.1, bloom, bloom, 1.1),
+    lay(0.94, 0.16, 0.06, bloom, bloom, 1.2),
+    // Gesicht vorn: Augen, Bäckchen, Mund
+    bx(
+      0.5 * w + 0.01,
+      r0 * 0.7 - 0.1,
+      face(eyes === 'zu' ? 0.56 : 0.54),
+      0.03,
+      0.09,
+      eyes === 'zu' ? 0.025 : 0.08,
+      K.eye,
+    ),
+    bx(
+      0.5 * w + 0.01,
+      r0 * 0.7 + 0.1,
+      face(eyes === 'zu' ? 0.56 : 0.54),
+      0.03,
+      0.09,
+      eyes === 'zu' ? 0.025 : 0.08,
+      K.eye,
+    ),
+    bx(0.5 * w, r0 * 0.7 - 0.17, face(0.47), 0.03, 0.07, 0.04, K.cheek),
+    bx(0.5 * w, r0 * 0.7 + 0.17, face(0.47), 0.03, 0.07, 0.04, K.cheek),
+    yawn
+      ? bx(0.5 * w + 0.01, r0 * 0.7, face(0.4), 0.03, 0.1, 0.09, K.mouth)
+      : bx(0.5 * w + 0.01, r0 * 0.7, face(0.44), 0.03, 0.08, 0.02, K.mouth),
+  ];
+}
+
+/** Haltung einer Knospi: Augen, Gähnen, zur Seite (−1 … 1) und nach oben gereckt (0 … 1) */
+export type KnospiPose = { eyes: 'zu' | 'auf'; yawn: boolean; sway: number; rise: number };
+
+/**
+ * Die Antwort einer Knospi (`p` 0 … 1): Sie reckt sich auf ihrem Stiel nach oben (in zwei Stufen, so ist sie auch über
+ * der Schulter zu sehen) und blinzelt (Augen auf bis 0,15), reckt sich nach links und rechts (bis 0,55), gähnt (bis
+ * 0,85), sinkt zurück und schläft wieder ein. Bei stillem Bild die ganze Antwort lang: oben, Augen auf und gähnen
+ */
+export function knospiPose(p: number | undefined, quiet: boolean): KnospiPose {
+  if (p === undefined) return { eyes: 'zu', yawn: false, sway: 0, rise: 0 };
+  if (quiet) return { eyes: 'auf', yawn: true, sway: 0, rise: 1 };
+  const rise = p < 0.08 || p >= 0.88 ? 0.5 : 1;
+  if (p < 0.15) return { eyes: 'auf', yawn: false, sway: 0, rise };
+  if (p < 0.55)
+    return { eyes: 'auf', yawn: false, sway: Math.round(Math.sin(((p - 0.15) / 0.4) * Math.PI * 2) * 2) / 2, rise };
+  if (p < 0.85) return { eyes: 'auf', yawn: true, sway: 0, rise };
+  return { eyes: 'zu', yawn: false, sway: 0, rise };
+}
+
+/** Eine Knospi im Bild: auf ihrem Hügel, schläft und atmet langsam (zwei Stufen), antwortet mit Blinzeln und Gähnen */
+function knospi(b: BeingShown, world: World, state: State, at: RideAt): RideBody[] {
+  const quiet = still(at);
+  const p = answerOf(b, 'knospi', state, at);
+  const pose = knospiPose(p, quiet);
+  // langsam atmen nur im Schlaf, je Knospi versetzt, nie im Takt der Regeln
+  const breath = quiet || p !== undefined ? 0 : Math.sin(at.now / 1900 + b.x * 2.3 + b.y * 1.1) > 0.5 ? 1 : 0;
+  const bloom = knospiBluete(b.plan.id);
+  return [
+    {
+      id: `innen:${b.plan.id}`,
+      key: `innen:knospi:${bloom}:${pose.eyes}:${pose.yawn ? 1 : 0}:${pose.sway}:${pose.rise}:${breath}`,
+      x: b.x,
+      y: b.y,
+      z: world.cell(b.x, b.y).h + HILL,
+      dir: b.plan.dir,
+      parts: knospiParts(bloom, pose.eyes, pose.yawn, pose.sway, breath, pose.rise),
+      landmark: true, // drinnen gibt es keinen Nebel: Wesen sind immer zu sehen
+      foot: 0, // sie sitzt auf dem Hügel, der Hügel hat seinen eigenen Fuß
+    },
+  ];
+}
+
 /** Alle Wesen des Gartens im Bild, nur wenn die Figur im Garten ist */
 export function gartenWesenBodies(state: State, world: World, at: RideAt): RideBody[] {
   if (!world.insides?.has('garten') || world.realm(state.player.x, state.player.y) !== 'garten') return [];
-  return beingsShown(GARTEN_WESEN, world, state.packs, state.tick).flatMap((b) => tropfi(b, world, state, at));
+  return beingsShown(GARTEN_WESEN, world, state.packs, state.tick).flatMap((b) =>
+    b.plan.kind === 'knospi' ? knospi(b, world, state, at) : tropfi(b, world, state, at),
+  );
 }
 
 /**
  * Die Töne der Wesen (`View2D.score`; Liste „Alle Töne im Garten“ in docs/games/garten-oben.md): nur als Antwort. Der
- * Tropfi macht „plip“: ein kurzer Sinus, der von A5 nach oben gleitet, leise. Ein anderes Ereignis: undefined
+ * Tropfi macht „plip“: ein kurzer Sinus, der von A5 nach oben gleitet, leise. Die Knospi gähnt „mmh“: tief, weich,
+ * fallend. Ein anderes Ereignis: undefined
  */
 export const GARTEN_WESEN_TOENE: Readonly<Record<GartenArt, readonly Scored[]>> = {
   tropfi: [
     [880, 0.09, 'sine', 0.03, 1.5, 0],
     [1318.51, 0.06, 'sine', 0.018, 1.2, 0.1],
+  ],
+  // die Knospi gähnt: ein tiefer, weicher Sinus von G4 hinab, dann leiser E4 (wie ein müdes „mmh“)
+  knospi: [
+    [392, 0.32, 'sine', 0.024, 0.84, 0],
+    [329.63, 0.26, 'sine', 0.016, 0.94, 0.3],
   ],
 };
 

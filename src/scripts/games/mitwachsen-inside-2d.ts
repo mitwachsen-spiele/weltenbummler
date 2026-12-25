@@ -183,6 +183,13 @@ export function warmSpots(
   ctx.restore();
 }
 
+/**
+ * #255 X1c: Stärke des Dunkels von oben bei der Helligkeit `lift` (0 … 1) und dem Elternschalter (`bright`): das
+ * Dunkel des Aussehens, je heller, desto dünner, mit „Dunkle Orte hell“ höchstens dessen Stärke
+ */
+export const liftedMask = (d: Pick<InsideDark, 'mask' | 'bright'>, lift: number, bright: boolean): number =>
+  Math.min(bright ? d.bright : d.mask, d.mask * (1 - Math.max(0, Math.min(1, lift))));
+
 /** Die Ansicht von oben eines Innenraums (`View2D.inside`) */
 export class InsideTop implements InsideView2D {
   readonly realm: RegionId;
@@ -240,6 +247,14 @@ export class InsideTop implements InsideView2D {
   }
 
   /**
+   * #255 X1c: die Stärke, zu der das Dunkel gleitet: wie hell es an der Figur schon ist (`InsideLook3D.lift`, Zonen, die
+   * nach oben heller werden), mit dem Elternschalter höchstens seine Stärke
+   */
+  private maskAt(d: InsideDark, world: World, state: State, bright: boolean): number {
+    return liftedMask(d, this.look.lift?.(world, state.player.x, state.player.y) ?? 0, bright);
+  }
+
+  /**
    * Das Dunkel über dem Bild: die Felder der Gegend im Ausschnitt deckend, Lichtinseln weich heraus, ein drawImage mit
    * der Stärke (Grundstärke aus dem Elternschalter, gleitend; nachts so stark wie am Tag). Ohne Werte, Innenraum, Größe oder
    * Zeichenfläche (Tests ohne DOM) nichts
@@ -252,7 +267,8 @@ export class InsideTop implements InsideView2D {
     if (!d || !b || !(sc.width > 0) || !(sc.height > 0)) return;
     const t0 = performance.now();
     m.bright = brightOf(m, hostOf(ctx), storedDark);
-    const base = levelOf((m.level ??= {}), m.bright ? d.bright : d.mask, sc.now, sc.reduced, d.fade, d.mask - d.bright);
+    const target = this.maskAt(d, world, state, m.bright);
+    const base = levelOf((m.level ??= {}), target, sc.now, sc.reduced, d.fade, d.mask - d.bright);
     // drinnen nimmt die Nacht das Dunkel nicht weg (keine Nachtschicht darüber, in 3D wie am Tag)
     const strength = maskNow(base, 1, 0, 1);
     if (strength < 0.005) return;
