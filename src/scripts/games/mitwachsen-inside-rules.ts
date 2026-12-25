@@ -15,6 +15,7 @@ import type { InsideWay } from './mitwachsen-pack-types';
 import type { MoveCmd } from './mitwachsen-rider';
 import type { GameEvent, InsideRules, State } from './mitwachsen-state';
 import type { World } from './mitwachsen-world';
+import { markEntered, placeOfRegion } from './mitwachsen-stage-door';
 
 const key = (p: readonly [number, number]) => `${p[0]},${p[1]}`;
 
@@ -60,7 +61,7 @@ const clearOf = (way: InsideWay, x: number, y: number) =>
   [...way.gate, ...way.porch].every(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - y)) > 1);
 
 /**
- * Hinein (die Figur lief bei wacher Tür gegen ihr Feld `i`): Jedes Tier der Kette setzt sich draußen auf einen Platz nahe
+ * Hinein (die Figur lief bei wacher Tür gegen ihr Feld `i`; seit #255 K2 gilt der Ort damit als betreten, `markEntered`): Jedes Tier der Kette setzt sich draußen auf einen Platz nahe
  * der Tür, nicht davor im Weg, und schaut zur Tür (`wait`, gemerkt in `door`). Am liebsten dort, wo Tiere seiner Gegend
  * wohnen dürfen; ein Gast aus einer anderen Gegend (kam per Portal oder Fahrzeug mit) setzt sich auf ein anderes freies
  * Feld der äußeren Welt, nie auf Tür oder Platz davor. Die Figur steht drinnen an der Ankunft hinter der Tür und schaut
@@ -85,6 +86,7 @@ function enter(s: State, world: World, way: InsideWay, i: number, events: GameEv
   const [x, y] = way.landing[Math.min(i, way.landing.length - 1)]!;
   Object.assign(s.player, { x, y, dir: way.inward });
   s.arrived = null;
+  s.packs = markEntered(s.packs, placeOfRegion(way.region)); // betreten: In der nächsten Nacht kann die nächste Tür aufwachen (#255 K2)
   events.push({ type: 'inside', what: 'in', region: way.region, fade: INSIDE_FADE.in });
   return true;
 }

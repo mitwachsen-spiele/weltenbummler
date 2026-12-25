@@ -122,7 +122,7 @@ describe('Alle Töne drinnen (#234 P9)', () => {
     expect(row('Sand rieselt')[0]!.join(' ')).toContain('höchstens einmal je Mumie und Besuch');
   });
 
-  it('die Töne von Tür, Treppe, Raus (P5), Mond-Knopf (P10), Geheimgang und Flug (P11) stehen mit Namen da, jede Art des Ereignisses', () => {
+  it('die Töne von Tür, Treppe, Raus (P5), Mond-Knopf (P10), Geheimgang und Flug (P11), Morgen-Ruf (#255 K2) stehen mit Namen da, jede Art des Ereignisses', () => {
     const whats: Record<InsideEvent['what'], string> = {
       in: 'Tür hinein',
       stair: 'Treppe',
@@ -131,6 +131,7 @@ describe('Alle Töne drinnen (#234 P9)', () => {
       mond: 'Mond-Knopf',
       geheim: 'Durch den offenen Geheimgang',
       flug: 'Lichtschacht',
+      morgen: 'Morgen-Ruf',
     };
     expect(Object.values(whats).filter((label) => row(label).length !== 1)).toEqual([]);
   });

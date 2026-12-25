@@ -1,0 +1,359 @@
+// Tür-Kette, eine Tür je Nacht (#255 K2, entschieden am 24.12.2026, Frage 20): Reihenfolge Pyramide, Garten oben, Riff,
+// Eisgrotte, Glutküche, Wolkenschloss, Biberbau; die nächste Tür wacht erst in der Nacht nach dem ersten Betreten des
+// vorigen Orts, nie mehr als eine je Nacht; wer nicht gebaut ist, dessen Schalter aus ist oder dessen Welt draußen nicht
+// fertig ist, wird übersprungen und kommt später dazu; alte Spielstände; am Morgen bringt Glitzi Jonas mit warmem
+// Abblenden vor die neue Tür, aus jedem Bett, auch aus einer anderen Welt und aus der Bettkammer der Pyramide.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Tür-Kette (#255 K2)“)
+import { afterEach, describe, expect, it } from 'vitest';
+import type { GateId, RegionId } from '../../data/games/mitwachsen';
+import { INSIDE_IDS, tryInside, tryLive, type InsideId } from '../../data/games/mitwachsen-live';
+import { STAGE_PLACES, type Age } from '../../data/games/mitwachsen-stage';
+import { hash } from '../../lib/games/rng';
+import { INSIDE_FADE } from './mitwachsen-inside-rules';
+import { insideSound } from './mitwachsen-raus-ui';
+import { rideOf, withRide } from './mitwachsen-ride-save';
+import {
+  DOORS_KEY,
+  MORNING_FADE,
+  awakeDoors,
+  chainNext,
+  doorAwake,
+  enteredPlaces,
+  markEntered,
+  morningDoor,
+  placeOfRegion,
+  wakeDoors,
+} from './mitwachsen-stage-door';
+import { initialState, step, type Cmd, type GameEvent, type State } from './mitwachsen-state';
+import type { World } from './mitwachsen-world';
+import { FOLLOW } from './worlds/wolken/mitwachsen-drache';
+import { bettOf } from './worlds/wolken/mitwachsen-wolken-save';
+import {
+  EIS_PACK,
+  FAHRT_PACK,
+  HOEHLE_PACK,
+  LAVA_PACK,
+  PYRAMIDE_PACK,
+  SAND_PACK,
+  WALD_PACK,
+  WOLKEN_PACK,
+  worldOf,
+} from './test-worlds';
+
+type Packs = Readonly<Record<string, unknown>>;
+
+/** Alle Tore, auch das der Wasserwelt (für das Riff) */
+const ALL: readonly GateId[] = ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'wasser'];
+/** Alle sechs Feuerschalen der Wüste brennen (#217 Aufgabe 11): erst dann ist die Pyramide dran */
+const FIRES = { sand: { fackeln: [0, 1, 2, 3, 4, 5] } };
+/** Die Reihe der Kette, wie entschieden */
+const CHAIN: readonly InsideId[] = [
+  'pyramide',
+  'garten',
+  'riff',
+  'eisgrotte',
+  'glutkueche',
+  'wolkenschloss',
+  'biberbau',
+];
+
+/** Diese Orte an (nur im Arbeitsspeicher), die Wüste dazu */
+function on(...ids: InsideId[]) {
+  tryLive('sand');
+  for (const id of ids) tryInside(id);
+}
+afterEach(() => {
+  tryLive('sand', false);
+  for (const id of INSIDE_IDS) tryInside(id, false);
+});
+
+/** Eine Nacht: Türen wachen auf (`wakeDoors`), und welche neu wach ist */
+function night(packs: Packs, age: Age = 4, open: readonly GateId[] = ALL): { packs: Packs; woke: InsideId[] } {
+  const after = wakeDoors(packs, age, open);
+  return { packs: after, woke: awakeDoors(after).filter((id) => !awakeDoors(packs).includes(id)) };
+}
+/** Jonas geht in den Ort `id` hinein (wie `enter` in mitwachsen-inside-rules.ts, ohne gebaute Gegend) */
+const enter = (packs: Packs, id: InsideId): Packs => markEntered(packs, id);
+
+describe('Reihenfolge der Kette', () => {
+  it('die Orte der Stufe 4 stehen in der Reihe der Kette, jeder nennt das Tor seiner Welt', () => {
+    expect(STAGE_PLACES.map((p) => p.id)).toEqual(CHAIN);
+    expect(INSIDE_IDS).toEqual(CHAIN);
+  });
+
+  it('alle an, alle Tore offen: jede Nacht genau eine Tür, wenn Jonas den vorigen Ort betreten hat, in der Reihe', () => {
+    on(...CHAIN);
+    let packs: Packs = FIRES;
+    const order: InsideId[] = [];
+    for (let n = 0; n < 10; n++) {
+      const r = night(packs);
+      expect(r.woke.length, `Nacht ${n}`).toBeLessThanOrEqual(1);
+      packs = r.packs;
+      for (const id of r.woke) {
+        order.push(id);
+        expect(morningDoor(packs)).toBe(id); // der Morgen-Ruf dieser Nacht
+        packs = enter(packs, id);
+        expect(morningDoor(packs)).toBeUndefined(); // betreten: erledigt
+      }
+    }
+    expect(order).toEqual(CHAIN);
+    expect(enteredPlaces(packs)).toEqual([...CHAIN].sort());
+  });
+
+  it('nicht betreten: Die Kette wartet, Nacht für Nacht, auch wenn alles andere bereit ist', () => {
+    on(...CHAIN);
+    let packs = night(FIRES).packs;
+    expect(awakeDoors(packs)).toEqual(['pyramide']);
+    for (let n = 0; n < 5; n++) {
+      const r = night(packs);
+      expect(r.woke).toEqual([]);
+      expect(r.packs).toBe(packs); // nichts ändert sich, der Ruf bleibt
+      packs = r.packs;
+    }
+    expect(morningDoor(packs)).toBe('pyramide');
+    // fertig spielen muss er nicht: Einmal hinein genügt
+    expect(night(enter(packs, 'pyramide')).woke).toEqual(['garten']);
+  });
+
+  it('betreten am selben Tag, an dem die Tür aufwachte, genügt für die nächste Nacht; zweimal betreten zählt einmal', () => {
+    on('pyramide', 'garten');
+    const a = enter(night(FIRES).packs, 'pyramide');
+    expect(enter(a, 'pyramide')).toBe(a);
+    expect(enteredPlaces(a)).toEqual(['pyramide']);
+    expect(night(a).woke).toEqual(['garten']);
+  });
+});
+
+describe('Überspringen: nicht gebaut, Schalter aus oder Welt draußen nicht fertig', () => {
+  it('Schalter aus: übersprungen; an, sobald gebaut, kommt der Ort in der nächsten Nacht dazu (nur er)', () => {
+    on('pyramide', 'riff', 'eisgrotte');
+    let packs = enter(night(FIRES).packs, 'pyramide');
+    let r = night(packs);
+    expect(r.woke).toEqual(['riff']); // Garten oben übersprungen
+    packs = enter(r.packs, 'riff');
+    tryInside('garten'); // der Garten ist gebaut
+    r = night(packs);
+    expect(r.woke).toEqual(['garten']); // er kommt dazu, die Eisgrotte wartet bis zur nächsten Nacht
+    expect(night(r.packs).woke).toEqual([]); // erst betreten
+    expect(night(enter(r.packs, 'garten')).woke).toEqual(['eisgrotte']);
+  });
+
+  it('Tor der Welt zu: übersprungen, bis es offen ist', () => {
+    on('pyramide', 'garten', 'riff');
+    const packs = enter(night(FIRES).packs, 'pyramide');
+    const noHoehle = ALL.filter((g) => g !== 'hoehle');
+    expect(night(packs, 4, noHoehle).woke).toEqual(['riff']);
+    expect(night(packs, 4, ALL).woke).toEqual(['garten']);
+  });
+
+  it('draußen nicht geschafft (`ready`, die Pyramide: sechs Feuerschalen): übersprungen, die nächste ist dran', () => {
+    on('pyramide', 'garten');
+    const r = night({ sand: { fackeln: [0, 1, 2] } });
+    expect(r.woke).toEqual(['garten']);
+    // brennen später alle sechs, kommt die Pyramide in einer eigenen Nacht dazu, sobald der Garten betreten ist
+    const lit = { ...enter(r.packs, 'garten'), sand: FIRES.sand };
+    expect(night(lit).woke).toEqual(['pyramide']);
+  });
+
+  it('die Wüste aus (`SAND_LIVE`): Die Pyramide ist nicht dran, der Garten ist der erste', () => {
+    tryInside('pyramide');
+    tryInside('garten');
+    expect(night(FIRES).woke).toEqual(['garten']);
+  });
+
+  it('Stufe 3: keine Tür wacht, wache schlafen wieder; das Betretene bleibt', () => {
+    on(...CHAIN);
+    const packs = enter(night(FIRES).packs, 'pyramide');
+    const r = night(packs, 3);
+    expect(awakeDoors(r.packs)).toEqual([]);
+    expect(enteredPlaces(r.packs)).toEqual(['pyramide']);
+    expect(chainNext(packs, 3, ALL)).toBeUndefined();
+  });
+});
+
+describe('nie mehr als eine Tür je Nacht', () => {
+  it('über viele Lagen (Schalter, Tore, Betretenes, schon Waches, Stufe): eine Nacht weckt höchstens eine Tür', () => {
+    const bad: string[] = [];
+    for (let i = 0; i < 400; i++) {
+      const bit = (k: number) => (hash(i, k, 255) & 1) === 1;
+      const ids = CHAIN.filter((_, k) => bit(k));
+      on(...ids);
+      const wach = CHAIN.filter((_, k) => bit(10 + k));
+      const betreten = CHAIN.filter((_, k) => bit(20 + k));
+      const open = ALL.filter((_, k) => bit(30 + k));
+      const age: Age = bit(40) ? 4 : 3;
+      const packs = { ...FIRES, [DOORS_KEY]: { wach, betreten } };
+      const r = night(packs, age, open);
+      if (r.woke.length > 1) bad.push(`${i}: ${r.woke.join(',')}`);
+      // wer schon wach war, bleibt wach (bei Stufe 4), niemand wacht ohne Schalter
+      if (age === 4 && !wach.every((id) => awakeDoors(r.packs).includes(id))) bad.push(`${i}: eingeschlafen`);
+      for (const id of r.woke) if (!ids.includes(id)) bad.push(`${i}: ${id} ohne Schalter`);
+      for (const id of INSIDE_IDS) tryInside(id, false);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('erst hochgestellt (Stufe 4): nur die Pyramide wacht, nicht alle Orte auf einmal', () => {
+    on(...CHAIN);
+    expect(night(FIRES).woke).toEqual(['pyramide']);
+  });
+});
+
+describe('alte Spielstände', () => {
+  it('ohne `betreten` (vor K2): Keiner gilt als betreten, wache Türen bleiben wach, die Kette wartet', () => {
+    on(...CHAIN);
+    const old = { ...FIRES, [DOORS_KEY]: { wach: ['pyramide'] } };
+    expect(enteredPlaces(old)).toEqual([]);
+    expect(morningDoor(old)).toBeUndefined();
+    expect(wakeDoors(old, 4, ALL)).toBe(old); // dasselbe Objekt: nichts ändert sich
+  });
+
+  it('mehrere wache Türen aus einem alten Stand bleiben wach; die Kette füllt die erste Lücke, eine je Nacht', () => {
+    on(...CHAIN);
+    const old = { ...FIRES, [DOORS_KEY]: { wach: ['pyramide', 'eisgrotte'], betreten: ['pyramide'] } };
+    const r = night(old);
+    expect(r.woke).toEqual(['garten']);
+    expect(awakeDoors(r.packs)).toEqual(['eisgrotte', 'garten', 'pyramide']);
+  });
+
+  it('kaputte Einträge gelten als leer, unbekannte Orte fallen weg; andere Pakete und Schlüssel bleiben', () => {
+    for (const innen of ['kaputt', 3, null, [], { betreten: 'pyramide' }, { betreten: [1, 'mond'] }, { morgen: 7 }])
+      expect(enteredPlaces({ [DOORS_KEY]: innen }), JSON.stringify(innen)).toEqual([]);
+    expect(morningDoor({ [DOORS_KEY]: { morgen: 'mond' } })).toBeUndefined();
+    on('pyramide');
+    const packs = {
+      ...FIRES,
+      [DOORS_KEY]: { wach: ['pyramide'], betreten: ['pyramide', 'pyramide', 'mond'], mehr: 1 },
+    };
+    expect(enteredPlaces(packs)).toEqual(['pyramide']);
+    expect(markEntered(packs, 'pyramide')).toBe(packs);
+    expect(markEntered(packs, undefined)).toBe(packs); // keine Gegend eines Orts (`placeOfRegion`)
+    expect(placeOfRegion('pyramide')).toBe('pyramide');
+    expect(placeOfRegion('lichtung')).toBeUndefined();
+  });
+
+  it('alle Schalter aus, Stufe 4, alle Tore offen, alte Einträge: dasselbe Objekt, kein Morgen-Ruf', () => {
+    const packs = { ...FIRES, [DOORS_KEY]: { wach: ['pyramide'], betreten: ['pyramide'] } };
+    expect(wakeDoors(packs, 4, ALL)).toBe(packs);
+    for (const id of INSIDE_IDS) expect(doorAwake(packs, id, 4)).toBe(false);
+  });
+});
+
+// ——— Am Morgen: Glitzi bringt Jonas vor die Tür ———————————————————————————————————————————————————————————————————————
+
+/** Die ganze Welt des Kindes mit Wüste und Pyramide (beide Schalter nur hier an) */
+const RULES = [EIS_PACK, HOEHLE_PACK, FAHRT_PACK, WOLKEN_PACK, LAVA_PACK, WALD_PACK, SAND_PACK, PYRAMIDE_PACK];
+const SEEDS = [1, 42];
+const OPEN: GateId[] = ['eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand'];
+
+function worldFor(seed: number): World {
+  on('pyramide');
+  return worldOf(seed, RULES);
+}
+function go(s: State, world: World, ...cmds: Cmd[]): { s: State; events: GameEvent[] } {
+  const events: GameEvent[] = [];
+  for (const c of cmds) {
+    const r = step(s, world, c, undefined, undefined, RULES);
+    s = r.state;
+    events.push(...r.events);
+  }
+  return { s, events };
+}
+/** Schlafend im Bett der Gegend `realm`, Stufe 4, alle Tore offen; `packs`: der Spielstand der Pakete */
+function asleepIn(world: World, realm: RegionId, packs: Packs): State {
+  const s = initialState(world, { openGates: OPEN, packs: structuredClone(packs) }, 1, 4);
+  const [x, y] = world.homes[realm].bed;
+  return { ...s, player: { x, y, dir: 's' }, sleeping: true };
+}
+const WAKE: Cmd = { type: 'action' };
+const cheb = (a: readonly [number, number], b: readonly [number, number]) =>
+  Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+/** Die Pyramide wach, als Morgen-Ruf dieser Nacht */
+const CALLED = { ...FIRES, [DOORS_KEY]: { wach: ['pyramide'], morgen: 'pyramide' } };
+
+describe('am Morgen: Glitzi bringt Jonas nah an die neue Tür, aus jedem Bett', () => {
+  it.each(SEEDS)(
+    'Seed %i: aus jedem Bett jeder Welt (auch der Bettkammer) vor die Tür, Blick zu ihr, warm abgeblendet',
+    (seed) => {
+      const world = worldFor(seed);
+      const way = world.insides!.get('pyramide')!;
+      const realms = Object.keys(world.homes) as RegionId[];
+      expect(realms).toEqual(
+        expect.arrayContaining(['lichtung', 'eis', 'hoehle', 'wolken', 'lava', 'wald', 'sand', 'pyramide']),
+      );
+      const far: string[] = [];
+      for (const realm of realms) {
+        const { s, events } = go(asleepIn(world, realm, CALLED), world, WAKE);
+        expect(s.sleeping, realm).toBe(false);
+        const at: [number, number] = [s.player.x, s.player.y];
+        if (cheb(at, way.porch[0]!) > 2) far.push(`${realm}: ${at.join(',')}`);
+        expect(world.realm(...at), realm).toBe(world.realm(...way.porch[0]!)); // draußen vor der Tür, in der Wüste
+        expect(
+          events.filter((e) => e.type === 'inside'),
+          realm,
+        ).toEqual([{ type: 'inside', what: 'morgen', region: 'pyramide', fade: MORNING_FADE }]);
+        expect(morningDoor(s.packs), realm).toBeUndefined(); // einmal
+        expect(awakeDoors(s.packs)).toEqual(['pyramide']);
+        // zwei Schritte in Blickrichtung (vor der Tür stehen die Säulen des Eingangs) gehen hinein, der Ort gilt als betreten
+        const r = go(s, world, ...Array<Cmd>(3).fill({ type: 'move', dir: s.player.dir }));
+        expect(
+          r.events.some((e) => e.type === 'inside' && e.what === 'in'),
+          realm,
+        ).toBe(true);
+        expect(enteredPlaces(r.s.packs), realm).toEqual(['pyramide']);
+      }
+      expect(far).toEqual([]);
+    },
+  );
+
+  it('am nächsten Morgen nicht noch einmal: Der Ruf gilt einmal, dann wacht man wie immer im Bett auf', () => {
+    const world = worldFor(1);
+    const first = go(asleepIn(world, 'lichtung', CALLED), world, WAKE).s;
+    const again = go(asleepIn(world, 'lichtung', first.packs), world, WAKE);
+    expect(again.events.some((e) => e.type === 'inside')).toBe(false);
+    expect(cheb([again.s.player.x, again.s.player.y], world.homes.lichtung.bed)).toBeLessThanOrEqual(2);
+  });
+
+  it('Schalter aus oder Tür schlafend (Stufe 3): kein Bringen, der Ruf wartet, der Spielstand bleibt dasselbe Objekt', () => {
+    const world = worldFor(1);
+    const three = { ...asleepIn(world, 'lichtung', CALLED), age: 3 as Age };
+    const r3 = go(three, world, WAKE);
+    expect(r3.events.some((e) => e.type === 'inside')).toBe(false);
+    expect(r3.s.packs).toBe(three.packs);
+    tryInside('pyramide', false);
+    const off = asleepIn(world, 'lichtung', CALLED);
+    const r = go(off, world, WAKE);
+    expect(r.events.some((e) => e.type === 'inside')).toBe(false);
+    expect(r.s.packs).toBe(off.packs);
+  });
+
+  it('ohne Ruf (alle alten Stände): Aufwachen wie immer, dasselbe Objekt der Pakete', () => {
+    const world = worldFor(1);
+    const s = asleepIn(world, 'sand', { ...FIRES, [DOORS_KEY]: { wach: ['pyramide'] } });
+    const r = go(s, world, WAKE);
+    expect(r.s.packs).toBe(s.packs);
+    expect(r.events.map((e) => e.type)).toEqual(['wake']);
+  });
+
+  it('Glitzi als Begleiter: Er landet gleich neben Jonas vor der Tür, sein Bett bleibt, kein Fahrzeug weit weg', () => {
+    const world = worldFor(1);
+    const pal = { ...withRide(CALLED, 'wolken', 'offen'), wolken: { bett: 'lichtung' } };
+    let s = asleepIn(world, 'lichtung', pal);
+    s = go(s, world, ...Array<Cmd>(3).fill({ type: 'tick' })).s; // er liegt schlafend am Bett
+    const r = go(s, world, WAKE, ...Array<Cmd>(20).fill({ type: 'tick' }));
+    const d = r.s.animals.find((a) => a.id === 'wolken:drache');
+    expect(d).toBeDefined();
+    expect(cheb([d!.x, d!.y], [r.s.player.x, r.s.player.y])).toBeLessThanOrEqual(FOLLOW);
+    expect(world.realm(d!.x, d!.y)).toBe(world.realm(r.s.player.x, r.s.player.y));
+    expect(bettOf(r.s.packs)).toBe('lichtung');
+    expect(rideOf(r.s.packs).wolken?.stage).toBe('offen');
+  });
+
+  it('der Morgen-Ruf ist still (das Aufwachen klingt schon) und blendet so lang ab wie der Flug am Schluss', () => {
+    const heard: string[] = [];
+    const sfx = { bell: () => heard.push('bell'), pling: () => heard.push('pling'), wake: () => heard.push('wake') };
+    insideSound(sfx, { type: 'inside', what: 'morgen', region: 'pyramide', fade: MORNING_FADE });
+    expect(heard).toEqual([]);
+    expect(MORNING_FADE).toBe(INSIDE_FADE.flug);
+  });
+});

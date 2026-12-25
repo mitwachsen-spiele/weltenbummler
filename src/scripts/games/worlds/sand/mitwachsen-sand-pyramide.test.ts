@@ -639,7 +639,7 @@ describe('die schlafende Tür', () => {
     const asleep = wakeDoors({ sand: { [FACKELN_KEY]: [0, 1, 2, 3, 4] } }, 4, ['sand']);
     expect(doorStage(asleep, 4)).toBe('sturm'); // fünf Schalen: die Tür wacht nicht auf
     const woke = wakeDoors(FIRES, 4, ['sand']);
-    expect(woke[DOORS_KEY]).toEqual({ wach: ['pyramide'] });
+    expect(woke[DOORS_KEY]).toEqual({ wach: ['pyramide'], morgen: 'pyramide' }); // dazu der Morgen-Ruf (#255 K2)
     expect(doorStage(woke, 4)).toBe('wach');
     expect(doorStage(woke, 3)).toBe('schlaeft');
     expect(doorParts([0, 1], true, 1).some((p) => p[6] === ACTION_GOLD)).toBe(true);

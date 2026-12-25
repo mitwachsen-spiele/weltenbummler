@@ -127,7 +127,8 @@ describe('Tür-Ereignis hinein und hinaus (P5)', () => {
         expect(Math.max(Math.abs(a.x - p[0]), Math.abs(a.y - p[1]))).toBeGreaterThan(1);
       expect(Math.max(Math.abs(a.x - porch[0]![0]), Math.abs(a.y - porch[0]![1]))).toBeLessThanOrEqual(6);
     }
-    expect(r.s.packs).toEqual(before); // hineingehen ändert keinen Spielstand
+    // hineingehen ändert keinen Spielstand, außer dass der Ort seit #255 K2 als betreten gilt (die Tür-Kette)
+    expect(r.s.packs).toEqual({ ...before, innen: { ...(before.innen as object), betreten: ['pyramide'] } });
   });
 
   it('zu Fuß durch die Tür drinnen hinaus: vor der Tür, Blick hinaus, die Wartenden reihen sich wieder ein', () => {
