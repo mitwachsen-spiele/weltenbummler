@@ -116,6 +116,21 @@ export function insideHere(
 }
 
 /**
+ * Die Ansicht drinnen, die dieses Bild zeichnet (#234 P10): wie `insideHere`, aber auch im Schlaf, dann von oben über
+ * dem Bett der Bettkammer (Einschlafen, Gute Nacht und Aufwachen drinnen, nicht die Ansicht von draußen)
+ */
+export function insideDrawn(
+  views: Pick<Views3D, 'inside'>,
+  world: Pick<World, 'realm' | 'insides'>,
+  state: Pick<State, 'player' | 'sleeping'>,
+  allowed: boolean,
+): InsideView3D | undefined {
+  return state.sleeping
+    ? insideHere(views, world, { ...state, sleeping: false }, true)
+    : insideHere(views, world, state, allowed);
+}
+
+/**
  * Zeichnet ein Innenraum über der Schulter (#234 P6)? Nicht bei reduzierter Bewegung und nicht mit „Kamera bewegen: aus“
  * (`calm`); dann zeichnet er von oben (P8), und die Pfeile gelten wie draußen
  */

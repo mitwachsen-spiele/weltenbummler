@@ -9,7 +9,8 @@
 // (`rules.inside`: Tür hinein und hinaus, Treppen, Raus), seit P6 die eigene Ansicht drinnen (`view3d`, view-3d.ts),
 // seit P8 die Ansicht von oben ohne 3D (`view.inside`, mit dem gemeinsamen Dunkel aus der Höhle), seit P9 die Wesen
 // (Mumien, Skarabäen, der müde Pharao, der Krug: Regeln neutral mit `withBeings`, Bild als Körper `view.bodies`, Töne
-// `view.score`); Glitzi drinnen und die Bettkammer kommen mit P10.
+// `view.score`), seit P10 die Bettkammer (Himmelbett, Mond-Knopf über die neutralen Regeln, Spieluhr `view.goodNight`)
+// und Glitzi als Licht und Wegweiser (`sights`: zu den Wesen auf der Etage der Figur).
 // Spezifikation: docs/specs/mitwachsen.md (Abschnitt „Pyramide innen: Gegend (#234 P3)“)
 
 import type { GuideRules } from '../../mitwachsen-guide';
@@ -26,6 +27,8 @@ import { withBeings } from '../../mitwachsen-inside-wesen';
 import { PYRAMIDE_WESEN } from './mitwachsen-pyramide-wesen';
 import { wesenBodies, wesenScore } from './mitwachsen-pyramide-wesen-look';
 import { buildPyramide } from './mitwachsen-pyramide';
+import { pyramideNight } from './mitwachsen-pyramide-bett';
+import { PYRAMIDE_SIGHTS } from './mitwachsen-pyramide-glitzi';
 import { PYRAMIDE_LOOK } from './mitwachsen-pyramide-look';
 
 /**
@@ -39,6 +42,7 @@ export const view: View2D = {
   inside: new InsideTop(PYRAMIDE_LOOK),
   bodies: wesenBodies,
   score: wesenScore,
+  goodNight: pyramideNight, // P10: die Spieluhr am Himmelbett
 };
 
 export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules, Vehicle, Sight, InsideRules> = {
@@ -47,6 +51,8 @@ export const pack: WorldPack<GuideRules, View2D, View3D, RideEngine, HeraldRules
   // die Regeln drinnen (P5, neutral): Tür hinein und hinaus, Treppen mit kurzem Abblenden, Raus-Knopf; Tiere warten
   // draußen; seit P9 die Wesen (antworten beim Hineinlaufen, rollen nie auf Jonas zu)
   rules: { bump: () => false, inside: withBeings(INSIDE_RULES, PYRAMIDE_WESEN) },
+  // Glitzi zeigt den Weg (P10): zu den Wesen auf der Etage der Figur, wie beim Hinführen draußen
+  sights: PYRAMIDE_SIGHTS,
   // die Ansicht von oben drinnen ohne 3D (P8); mit 3D zeichnet auch von oben die Szene aus `view3d`
   view,
   // die eigene Ansicht drinnen über die Schulter (P6), erst mit der 3D-Ansicht: `_astro/welt-pyramide-3d.<hash>.js`

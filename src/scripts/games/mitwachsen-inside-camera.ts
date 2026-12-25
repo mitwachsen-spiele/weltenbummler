@@ -137,6 +137,39 @@ export function cutOf(grid: InsideGrid, pose: InsidePose, eye: V3): [number, num
   return blockers(grid, eye, [pose.x + 0.5, pose.z + SHOULDER.body, pose.y + 0.5]).filter(([x, y]) => grid(x, y).wall);
 }
 
+/** Ein Ding drinnen zählt als hoch, wenn es mehr als so viel über seinen Fuß ragt (ein Himmelbett, kein Krug) */
+export const TALL = 1;
+
+/**
+ * Felder mit hohen Dingen (#234 P10 Review: das Himmelbett stand am Morgen zwischen Auge und Figur): je Feld, in dem die
+ * Mitte eines Teils liegt, seine Oberkante, wenn die Teile dort mehr als `TALL` über ihren tiefsten Fuß ragen. Teile wie
+ * in den Modellen: x, y, Fuß, Breite, Tiefe, Höhe
+ */
+export function tallCells(
+  parts: readonly (readonly [number, number, number, number, number, number, ...unknown[]])[],
+): Map<string, number> {
+  const span = new Map<string, { low: number; top: number }>();
+  for (const [x, y, z, w, d, h] of parts) {
+    const key = `${Math.floor(x + w / 2)},${Math.floor(y + d / 2)}`;
+    const s = span.get(key) ?? { low: z, top: z + h };
+    span.set(key, { low: Math.min(s.low, z), top: Math.max(s.top, z + h) });
+  }
+  return new Map([...span].filter(([, s]) => s.top - s.low > TALL).map(([k, s]) => [k, s.top]));
+}
+
+/**
+ * Felder mit hohen Dingen (`tallCells`) zwischen dem Auge `eye` und den Füßen der Figur, die die Linie dorthin unter
+ * ihrer Oberkante kreuzt (wie `cutOf` für Wände; das Feld der Figur selbst nie): Die Ansicht drinnen blendet sie aus
+ */
+export function thingsCut(tall: ReadonlyMap<string, number>, pose: InsidePose, eye: V3): [number, number][] {
+  if (!tall.size) return [];
+  const to: V3 = [pose.x + 0.5, pose.z + SHOULDER.body, pose.y + 0.5];
+  const [fx, fy] = [Math.round(pose.x), Math.round(pose.y)];
+  return blockers((x, y) => ({ wall: false, h: tall.get(`${x},${y}`) ?? -Infinity }), eye, to).filter(
+    ([x, y]) => x !== fx || y !== fy,
+  );
+}
+
 /**
  * Wie bisher (Test-Gang, `cut: 0`): so weit wie möglich, so hoch, wie es die Wände verlangen, nah erst über `cap`. Unter
  * einer Decke, wo das nirgends reicht: so weit weg, wie das Auge in keiner Wand steckt und den Kopf der Figur frei sieht

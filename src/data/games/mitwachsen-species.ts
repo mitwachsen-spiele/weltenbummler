@@ -106,4 +106,9 @@ export type SpeciesOf<Id extends string> = {
    * ohne Angabe immer `parts`. Das Modell bringt das Welt-Paket mit (`WorldPack.tints`)
    */
   tints?: readonly (readonly Part[])[];
+  /**
+   * Bilder des Flügelschlags im Flug, nacheinander (Glitzi, #234 P10): Drinnen fliegt der Begleiter mit ihnen vor der
+   * Figur her (mitwachsen-inside-begleiter.ts). Das Welt-Paket bringt sie mit (`WorldPack.flaps`); ohne: `solo` still
+   */
+  flaps?: readonly (readonly Part[])[];
 };

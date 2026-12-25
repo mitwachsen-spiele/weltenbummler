@@ -154,18 +154,22 @@ type StepRules = readonly {
  * drinnen hinaus, über eine Treppe in die andere Etage). `raus`: der Raus-Knopf (oder Escape) aus jedem Zustand drinnen;
  * true, wenn die Figur danach draußen vor der Tür steht. Beide schreiben in den Zustand und melden `InsideEvent`,
  * wartende Tiere (`wait`) und wieder eingereihte (`rejoin`). `tick` (#234 P9): je Takt, solange die Figur wach ist, die
- * Wesen drinnen (rollen, sich einmal je Besuch melden; neutral in mitwachsen-inside-wesen.ts)
+ * Wesen drinnen (rollen, sich einmal je Besuch melden; neutral in mitwachsen-inside-wesen.ts). `mond` (#234 P10): der
+ * Mond-Knopf in der Bett-Blase; true, wenn die Figur jetzt ins Bett ihrer Gegend darf (drinnen, wach, spät): Der Kern
+ * legt sie dann schlafen wie im Bett (`sleep`)
  */
 export type InsideRules = {
   meet: (s: State, world: World, cmd: MoveCmd, events: GameEvent[]) => boolean;
   raus: (s: State, world: World, events: GameEvent[]) => boolean;
   tick?: (s: State, world: World, events: GameEvent[]) => void;
+  mond?: (s: State, world: World, events: GameEvent[]) => boolean;
 };
 type Explored = (x: number, y: number) => boolean;
 const EVERYWHERE: Explored = () => true;
 // move: `fresh` neu gedrückt, `tap` Fahrzeug angetippt, `turn` drinnen nur drehen (mitwachsen-rider.ts); tick: `held`
-// Pfeil unten; raus: der Raus-Knopf oder Escape drinnen (#234 P5, `InsideRules.raus` aus dem Paket des Innenraums)
-export type Cmd = MoveCmd | { type: 'action' } | { type: 'tick'; held?: boolean } | { type: 'raus' };
+// Pfeil unten; raus: der Raus-Knopf oder Escape drinnen (#234 P5, `InsideRules.raus` aus dem Paket des Innenraums);
+// mond: der Mond-Knopf in der Bett-Blase drinnen (#234 P10, `InsideRules.mond`)
+export type Cmd = MoveCmd | { type: 'action' } | { type: 'tick'; held?: boolean } | { type: 'raus' } | { type: 'mond' };
 export type GameEvent =
   | { type: 'step'; climb: number }
   | { type: 'bump' }
@@ -432,8 +436,8 @@ export function step(
   return { state: s, events };
 }
 
-/** Art des Befehls für die Haken der Pakete: Raus versetzt die Figur wie ein Schritt (#234 P5) */
-const kindOf = (cmd: Cmd) => (cmd.type === 'raus' ? 'move' : cmd.type);
+/** Art des Befehls für die Haken der Pakete: Raus und der Mond-Knopf versetzen die Figur wie ein Schritt (#234 P5, P10) */
+const kindOf = (cmd: Cmd) => (cmd.type === 'raus' || cmd.type === 'mond' ? 'move' : cmd.type);
 
 /** Fahrzeuge, denen ein Paket zum Fahren fehlt, schlafen am Halt (`State.dozing`, je Befehl) */
 function doze(s: State, dozing: readonly RideId[]) {
@@ -443,12 +447,15 @@ function doze(s: State, dozing: readonly RideId[]) {
 
 /**
  * Befehle drinnen (#234 P5), vor allem anderen: Raus aus einem Innenraum aus jedem Zustand, ohne Rückfrage (die Regeln
- * des Pakets, `InsideRules.raus`; draußen und im Schlaf nichts, weckt nicht); eine Vierteldrehung dreht die wache Figur
- * nur (kein Schritt, nicht für Tiere, Tempo und Müdigkeit; im Schlaf weckt sie wie jeder Pfeil). true: erledigt
+ * des Pakets, `InsideRules.raus`; draußen und im Schlaf nichts, weckt nicht); der Mond-Knopf (P10, `InsideRules.mond`)
+ * legt die Figur drinnen am Abend ins Bett ihrer Gegend, sonst nichts; eine Vierteldrehung dreht die wache Figur nur
+ * (kein Schritt, nicht für Tiere, Tempo und Müdigkeit; im Schlaf weckt sie wie jeder Pfeil). true: erledigt
  */
 function insideCmd(s: State, world: World, cmd: Cmd, events: GameEvent[], rules: StepRules): boolean {
   if (cmd.type === 'raus') rules.some((r) => r.rules?.inside?.raus(s, world, events));
-  else if (cmd.type !== 'move' || !cmd.turn || s.sleeping) return false;
+  else if (cmd.type === 'mond') {
+    if (rules.some((r) => r.rules?.inside?.mond?.(s, world, events))) sleep(s, world, events);
+  } else if (cmd.type !== 'move' || !cmd.turn || s.sleeping) return false;
   else s.player.dir = cmd.dir;
   return true;
 }
@@ -759,7 +766,8 @@ function wake(s: State, world: World, events: GameEvent[]) {
   s.sleeping = false;
   s.wokeAt = s.tick;
   s.dayStart = s.tick; // ein neuer Morgen: Das Wetter des Tages beginnt von vorn (mit Sonne)
-  s.player = { x: spot[0], y: spot[1], dir: 's' };
+  // drinnen (#234 P10) mit Blick hinaus, zur Tür: Dort fällt am Morgen der Sonnenstrahl herein
+  s.player = { x: spot[0], y: spot[1], dir: world.insides?.get(home.realm)?.outward ?? 's' };
   scatter(s, world, () => random(s)); // ein neuer Morgen: Die verlorenen Tiere sind woanders unterwegs
   events.push({ type: 'wake' });
 }

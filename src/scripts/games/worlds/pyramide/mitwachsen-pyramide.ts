@@ -231,7 +231,7 @@ export const MASONRY: Cell = { h: 3, ground: 'stone', deco: null, region: 'borde
  */
 export function cellOf(ch: string, level = 0): Cell {
   switch (ch) {
-    case 'B': // das Bett der Bettkammer (Himmelbett mit P10); ohne Welt im Bild ein Holzbett
+    case 'B': // das Bett der Bettkammer, drinnen als Himmelbett gezeichnet (P10, `bedParts`)
       return { h: 1 + level, ground: 'sand', deco: 'bed', region: 'pyramide', solid: true };
     case 'S': // Treppen zwischen den Etagen, bis P6 eine Fläche aus hellem Sand
     case 'G':

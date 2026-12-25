@@ -15,8 +15,14 @@
 // (`InsideLook3D.notes`). Seit P8 auch von oben (`kind` 'oben': bei reduzierter Bewegung und „Kamera bewegen: aus“), mit
 // derselben Szene, nur die Kamera steht hoch über der Figur und dreht nicht mit (die Pfeile gelten dann wie draußen).
 // Seit P9 die Wesen drinnen: Körper aus dem Paket (`Scene.rides`, wie draußen und in 2D, `RideBody`), je Form einmal
-// gebaut; was leise glimmt (`beacon`), trägt einen kleinen warmen Schein, so ist es auch im Dämmer zu sehen.
-// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Pyramiden-Ansicht (#234 P6)“ und „Feine Muster drinnen (#234 P7)“)
+// gebaut; was leise glimmt (`beacon`), trägt einen kleinen warmen Schein, so ist es auch im Dämmer zu sehen. Seit P10
+// (Bettkammer und Glitzi): Der Begleiter fliegt vor der Figur her, größer als im Test-Gang, mit Flügelschlag und eigenem
+// warmem Schein, und das Licht um die Figur kommt von ihm (mitwachsen-inside-begleiter.ts); führt er, zeichnet ihn sein
+// Paket, Schein und Licht folgen ihm. Im Schlaf zeichnet die Szene von oben über dem Bett: die Figur liegt im Himmelbett
+// (`sleeperBoxes` wie in jedem Bett), der Begleiter schläft daneben. Nach dem Aufwachen fällt ein warmer Sonnenstrahl
+// durch die Tür (`morningOf`, `beamCells`), der in 30 s vergeht.
+// Spezifikation: docs/specs/mitwachsen.md (Abschnitte „Pyramiden-Ansicht (#234 P6)“, „Feine Muster drinnen (#234 P7)“
+// und „Bettkammer, Mond-Knopf und Glitzi drinnen (#234 P10)“)
 
 import {
   AdditiveBlending,
@@ -41,18 +47,22 @@ import type { Dir, Part } from '../../lib/games/front';
 import type { Look, RegionId } from '../../data/games/mitwachsen';
 import { YAW, modelGeometry } from './mitwachsen-3d';
 import { composeShader, skinTexture } from './mitwachsen-fine-3d';
+import { Companion3D, buildBeam, shineBeam, type Beam } from './mitwachsen-inside-begleiter-3d';
 import { figureModel, quarterYaw, softDisc, swingLegs } from './mitwachsen-inside-body-3d';
 import {
   SHOULDER,
   boundsOf,
   cutOf,
   follow,
+  tallCells,
+  thingsCut,
   forward,
   shoulderOf,
   viewOf,
   type InsidePose,
   type InsideView,
   type Shoulder,
+  type V3,
 } from './mitwachsen-inside-camera';
 import { WallCut } from './mitwachsen-inside-cut-3d';
 import {
@@ -105,7 +115,6 @@ const LIT = { count: 2, reach: 5 } as const;
 const GAP_MS = 400;
 /** Schein eines glimmenden Wesens (P9, `RideBody.beacon`): so groß, so hoch über seinem Boden */
 const BEACON = { size: 0.9, up: 0.35 } as const;
-
 /** Kamera von oben über der Figur (`INSIDE_TOP`), Blick nach Norden auf sie */
 export const topView = (pose: InsidePose): InsideView => {
   const [cx, cz] = [pose.x + 0.5, pose.y + 0.5];
@@ -132,6 +141,10 @@ type Built = {
   glows: { sprite: Sprite; x: number; y: number }[];
   /** Tageslicht an der Tür drinnen (von oben schwächer) */
   door: MeshBasicMaterial;
+  /** Sonnenstrahl am Morgen (P10): der Strahl durch die Tür und die Flecken am Boden */
+  beam: Beam;
+  /** Felder mit hohen Dingen und ihre Oberkante (P10 Review: das Himmelbett), sie fallen weg wie Wände */
+  tall: Map<string, number>;
 };
 
 /**
@@ -193,6 +206,7 @@ export class InsideScene {
   private plainMat = new MeshLambertMaterial({ vertexColors: true }); // Boden einfach, Stufen, Dinge
   private floorMat = new MeshLambertMaterial({ vertexColors: true }); // Boden fein (P7: Platten), ohne Ausblenden
   private bracketMat = new MeshLambertMaterial({ vertexColors: true }); // Halter der Laternen
+  private tallMat = new MeshLambertMaterial({ vertexColors: true }); // hohe Dinge (Himmelbett): fallen weg wie Wände
   private bodyMat = new MeshLambertMaterial({ vertexColors: true });
   private glowMat = new MeshBasicMaterial({ vertexColors: true });
   private cut = new WallCut();
@@ -206,6 +220,8 @@ export class InsideScene {
   private shapes = new Map<string, BufferGeometry>();
   private beings = new Map<string, { mesh: Mesh; glow: Sprite | null }>();
   private beaconMat: SpriteMaterial | null = null;
+  /** Der Begleiter (P10) und die schlafende Figur im Bett */
+  private pal = new Companion3D(this.scene, this.bodyMat);
   /** Messung (nur gezählt, ändert nichts; die Messung der Bildrate liest sie): Bilder drinnen und Zeit je Bild ohne GPU */
   readonly stats = { frames: 0, ms: 0 };
 
@@ -218,7 +234,8 @@ export class InsideScene {
     composeShader(this.fineMat, {}, this.skins, { fine: true });
     composeShader(this.bodyMat, {}, this.skins, { fine: true });
     composeShader(this.floorMat, {}, this.skins, { fine: true });
-    for (const m of [this.wallMat, this.bracketMat, this.glowMat]) composeShader(m, {}, null, {});
+    for (const m of [this.wallMat, this.bracketMat, this.glowMat, this.tallMat]) composeShader(m, {}, null, {});
+    this.cut.apply(this.tallMat, { normal: false, margin: 0, low: 0 });
     for (const m of [this.fineMat, this.wallMat]) this.cut.apply(m, { normal: true, margin: 0.12, low: 1.6 });
     for (const m of [this.bracketMat, this.glowMat]) this.cut.apply(m, { normal: false, margin: 0.4, low: 3 });
     this.scene.background = new Color(look.dark);
@@ -267,7 +284,12 @@ export class InsideScene {
     const things = look.things?.(world, grid) ?? [];
     const drift = look.drift;
     const drifts = drift ? cornersOf(grid).flatMap((c) => driftParts(grid, c, drift)) : [];
-    add(this.mesh([...marks, ...things, ...drifts], this.plainMat));
+    // hohe Dinge (das Himmelbett, P10 Review) in eigenem Mesh: Stehen sie zwischen Auge und Figur, fallen sie weg wie
+    // eine Wand (`thingsCut`), der Boden darunter bleibt
+    const tall = tallCells(things);
+    const high = (p: Part) => tall.has(`${Math.floor(p[0] + p[3] / 2)},${Math.floor(p[1] + p[4] / 2)}`);
+    add(this.mesh([...marks, ...things.filter((p) => !high(p)), ...drifts], this.plainMat));
+    if (tall.size) add(this.mesh(things.filter(high), this.tallMat));
     // Laternen: Halter, Leuchtkörper, Schein und Lichtfleck auf dem Boden
     const bracket: Part[] = [];
     const lamp: Part[] = [];
@@ -311,7 +333,9 @@ export class InsideScene {
       }
     add(this.mesh(bracket, this.bracketMat));
     add(this.mesh(lamp, this.glowMat));
-    return (this.built = { world, way, grid, lanterns, objects, walls, glows, door });
+    // der Sonnenstrahl am Morgen (P10): schräg durch die Tür, dazu helle Flecken am Boden
+    const beam = buildBeam(grid, way, look.light.sky, door, flat, add);
+    return (this.built = { world, way, grid, lanterns, objects, walls, glows, door, beam, tall });
   }
 
   /** Die Figur (einmal je Aussehen) */
@@ -338,18 +362,20 @@ export class InsideScene {
     kind: 'schulter' | 'oben' = 'schulter',
   ): boolean {
     const way = world.insides?.get(this.realm);
-    if (!way || state.sleeping || world.realm(state.player.x, state.player.y) !== this.realm) return false;
+    if (!way || world.realm(state.player.x, state.player.y) !== this.realm) return false;
     const t0 = performance.now();
     const b = this.built?.world === world ? this.built : this.build(world, way);
-    const body = sc.bodies.get('player') ?? {
-      x: state.player.x,
-      y: state.player.y,
-      z: world.cell(state.player.x, state.player.y).h,
-    };
-    const { pose, view, fresh, dt } = this.eye.frame(b.grid.cell, body, state.player.dir, sc.now, sc.reduced, kind);
+    // im Schlaf (P10): von oben über dem Bett, in dem die Figur liegt
+    const asleep = state.sleeping;
+    const bed = { x: state.player.x, y: state.player.y, z: world.cell(state.player.x, state.player.y).h };
+    const body = asleep ? bed : (sc.bodies.get('player') ?? bed);
+    const seen = asleep ? 'oben' : kind;
+    const dir = asleep ? 's' : state.player.dir;
+    const { pose, view, fresh, dt } = this.eye.frame(b.grid.cell, body, dir, sc.now, sc.reduced, seen);
     const quarter = pose.quarter;
     // was jetzt zwischen Auge und Figur steht, fällt weg, Bild für Bild am geglätteten Auge
-    this.cut.frame(cutOf(b.grid.cell, pose, view.eye), pose.z, dt, fresh, (x, y) => !b.grid.cell(x, y).wall);
+    const things = thingsCut(b.tall, pose, view.eye); // auch hohe Dinge (P10 Review: das Himmelbett am Morgen)
+    this.cut.frame(cutOf(b.grid.cell, pose, view.eye), pose.z, dt, fresh, (x, y) => !b.grid.cell(x, y).wall, things);
     for (const g of b.glows) g.sprite.visible = this.cut.amount(g.x, g.y) < 0.5;
     camera.fov = view.fov;
     camera.near = INSIDE_CAM.near;
@@ -363,18 +389,21 @@ export class InsideScene {
     b.walls.forEach((ms, i) => ms.forEach((m) => (m.visible = (i === 1) === plain)));
     const bright = switchOf(this.stored, host?.dataset.cave, '1', DARK_STORE);
     this.hemi.intensity = bright ? this.look.light.bright : this.look.light.hemi;
-    b.door.opacity = kind === 'oben' ? DOOR_TOP : 1;
+    b.door.opacity = seen === 'oben' ? DOOR_TOP : 1;
+    shineBeam(b.beam, state, seen === 'oben' ? DOOR_TOP : 1); // P10: der Sonnenstrahl nach dem Aufwachen
     const fog = this.scene.fog as Fog;
     const reach = Math.hypot(view.eye[0] - pose.x - 0.5, view.eye[1] - pose.z, view.eye[2] - pose.y - 0.5);
     [fog.near, fog.far] = [reach + INSIDE_FOG.from, reach + INSIDE_FOG.far];
     // die Figur: gleitend wie draußen, gedreht wie das Bild, die Beine schwingen beim Gehen
     const fig = this.figureOf(look);
+    fig.group.visible = !asleep;
     fig.group.position.set(body.x + 0.5, body.z, body.y + 0.5);
     fig.group.rotation.y = quarterYaw(quarter);
     const moving = Math.hypot(body.x - state.player.x, body.y - state.player.y) > 0.01;
     swingLegs(fig.legs, moving && !sc.reduced, sc.now);
+    this.pal.sleeperAt(asleep ? bed : null, look);
     this.syncBeings(world, sc.rides);
-    this.light(b, pose, dt, fresh);
+    this.light(b, pose, dt, fresh, this.pal.frame(b.grid, state, world, this.realm, pose, sc, dt, fresh, seen));
     renderer.render(this.scene, camera);
     this.stats.frames++;
     this.stats.ms += performance.now() - t0;
@@ -388,7 +417,8 @@ export class InsideScene {
   private syncBeings(world: World, rides: readonly RideBody[]) {
     const seen = new Set<string>();
     for (const r of rides) {
-      if (r.seat || r.pillion || world.realm(Math.round(r.x), Math.round(r.y)) !== this.realm) continue;
+      // der Begleiter in der Luft (`pal`): Ihn zeichnet `Companion3D` in seiner Größe und Höhe (P10 Review)
+      if (r.seat || r.pillion || r.pal || world.realm(Math.round(r.x), Math.round(r.y)) !== this.realm) continue;
       let geo = this.shapes.get(r.key);
       if (!geo) this.shapes.set(r.key, (geo = modelGeometry(r.parts).geo));
       let b = this.beings.get(r.id);
@@ -422,10 +452,13 @@ export class InsideScene {
       }
   }
 
-  /** Licht um die Figur (etwas vor ihr, sanft hinterher) und die nächsten Laternen echt */
-  private light(b: Built, pose: { x: number; y: number; z: number; quarter: number }, dt: number, fresh: boolean) {
+  /**
+   * Licht um die Figur (etwas vor ihr, sanft hinterher; seit P10 vom Begleiter, `pal`, wo er gerade fliegt) und die
+   * nächsten Laternen echt
+   */
+  private light(b: Built, pose: InsidePose, dt: number, fresh: boolean, pal: V3 | null) {
     const [fx, fz] = forward(pose.quarter);
-    const to: [number, number, number] = [
+    const to: V3 = pal ?? [
       pose.x + 0.5 + fx * NEAR_LIGHT.ahead,
       pose.z + NEAR_LIGHT.up,
       pose.y + 0.5 + fz * NEAR_LIGHT.ahead,

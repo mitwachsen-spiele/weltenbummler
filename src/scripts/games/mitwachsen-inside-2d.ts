@@ -43,6 +43,7 @@ import {
   type Lantern,
   type LookGrid,
 } from './mitwachsen-inside-look';
+import { beamCells, companionIn, morningOf } from './mitwachsen-inside-begleiter';
 import type { InsideWay } from './mitwachsen-pack-types';
 import { WALLS_STORE, switchOf } from './mitwachsen-switch';
 import type { State } from './mitwachsen-state';
@@ -104,8 +105,9 @@ export function topParts(world: World, way: InsideWay, grid: LookGrid, look: Ins
 
 /**
  * Löcher im Dunkel: um die Figur (`hole`, gleitend mit ihrem Körper), an jeder Laterne (ihr Lichtfleck, `lantern`), an
- * der Tür drinnen (Tageslicht, `door`) und seit P9 um jedes glimmende Wesen (`glows`, `beacon`); die nächsten zuerst,
- * höchstens `most`, der Kreis um die Figur immer dabei
+ * der Tür drinnen (Tageslicht, `door`), seit P9 um jedes glimmende Wesen (`glows`, `beacon`) und seit P10 was dazukommt
+ * (`more`: der Begleiter als Licht, der Sonnenstrahl am Morgen, `lightsOf`); die nächsten zuerst, höchstens `most`, der
+ * Kreis um die Figur immer dabei
  */
 export function topHoles(
   grid: LookGrid,
@@ -114,6 +116,7 @@ export function topHoles(
   dark: InsideDark,
   me: { x: number; y: number; z: number },
   glows: readonly { x: number; y: number; z: number }[] = [],
+  more: readonly Hole[] = [],
 ): Hole[] {
   const first: Hole = { x: me.x + 0.5, y: me.y + 0.5, z: me.z, r: dark.hole, open: 1 };
   const rest: Hole[] = [
@@ -123,9 +126,36 @@ export function topHoles(
     }),
     ...way.inner.map(([x, y]): Hole => ({ x: x + 0.5, y: y + 0.5, z: grid.cell(x, y).h, r: dark.door, open: 1 })),
     ...(dark.beacon ? glows.map((g): Hole => ({ x: g.x + 0.5, y: g.y + 0.5, z: g.z, r: dark.beacon!, open: 1 })) : []),
+    ...more,
   ];
   const far = (h: Hole) => Math.hypot(h.x - first.x, h.y - first.y) - h.r;
   return [first, ...rest.sort((a, b) => far(a) - far(b))].slice(0, dark.most);
+}
+
+/**
+ * Was seit P10 drinnen leuchtet: der Begleiter (Glitzi als Licht, `companion`; wo sein Körper gerade ist, sonst sein
+ * Feld) und nach dem Aufwachen der Sonnenstrahl durch die Tür (`morning`, je Feld so stark wie der Morgen dort)
+ */
+export function lightsOf(
+  grid: LookGrid,
+  way: Pick<InsideWay, 'inner' | 'inward'>,
+  dark: InsideDark,
+  state: Pick<State, 'animals' | 'sleeping' | 'tick' | 'wokeAt'>,
+  world: Pick<World, 'realm'>,
+  realm: RegionId,
+  bodies?: InsideScene2D['bodies'],
+): Hole[] {
+  const out: Hole[] = [];
+  const pal = dark.companion ? companionIn(state, world, realm) : null;
+  if (pal) {
+    const b = bodies?.get(pal.id) ?? { ...pal, z: grid.cell(pal.x, pal.y).h };
+    out.push({ x: b.x + 0.5, y: b.y + 0.5, z: b.z, r: dark.companion!, open: 1 });
+  }
+  const k = dark.morning ? morningOf(state) : 0;
+  if (k > 0)
+    for (const c of beamCells(grid, way))
+      out.push({ x: c.x + 0.5, y: c.y + 0.5, z: grid.cell(c.x, c.y).h, r: dark.morning!, open: k * c.k });
+  return out;
 }
 
 /**
@@ -246,7 +276,8 @@ export class InsideTop implements InsideView2D {
     const glows = (sc.rides ?? []).filter(
       (r) => r.beacon && world.realm(Math.round(r.x), Math.round(r.y)) === this.realm,
     );
-    const holes = topHoles(b.grid, b.way, b.lanterns, d, me, glows);
+    const more = lightsOf(b.grid, b.way, d, state, world, this.realm, sc.bodies);
+    const holes = topHoles(b.grid, b.way, b.lanterns, d, me, glows, more);
     const spots = drawDark(ctx, P, m.canvas, sc, m.cover.runs, holes, strength, d.color);
     if (d.glow) warmSpots(ctx, spots, d.glow, strength / d.mask);
     m.drawn = { strength, spots };

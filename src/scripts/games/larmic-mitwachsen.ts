@@ -57,7 +57,7 @@ import { homeAt } from './mitwachsen-home';
 import { Fog, START_REVEAL, hideOf, liftAt, revealWhole } from './mitwachsen-fog';
 import { attachPack, initialState, progressOf, step, type Cmd, type GameEvent, type State } from './mitwachsen-state';
 import { reshapes, type ChoreEvent } from './mitwachsen-chores';
-import { fadeWarm, insideSound, listenRaus, rausLater, rausShown } from './mitwachsen-raus-ui';
+import { fadeWarm, insideSound, listenMond, listenRaus, mondShown, rausLater, rausShown } from './mitwachsen-raus-ui';
 import { createWorld, gatePlaces, standHeight, type World } from './mitwachsen-world';
 import { unstick } from './mitwachsen-free';
 import { GUIDE_GATE, pending, type GuideRules } from './mitwachsen-guide';
@@ -276,6 +276,7 @@ class LarmicMitwachsen extends HTMLElement {
   private way: { at: string; world: World | null; cells: readonly Point[] } = { at: '', world: null, cells: [] };
   private touchUi!: HTMLElement;
   private rausBtn!: HTMLButtonElement; // goldener Raus-Knopf, nur drinnen (#234 P5)
+  private mondBtn!: HTMLButtonElement; // goldener Mond-Knopf in der Bett-Blase, nur drinnen und spät (#234 P10)
   private fadeUi!: HTMLElement; // warmes Abblenden an Tür und Treppe drinnen (#234 P5)
   private r3d: World3DType | null = null; // 3D-Ansicht, solange sie zeichnen kann
   private gl3d: World3DType | null = null; // die geladene 3D-Ansicht, auch wenn ihr Kontext gerade fehlt
@@ -318,6 +319,7 @@ class LarmicMitwachsen extends HTMLElement {
     this.mapCtx = this.map.getContext('2d')!;
     this.touchUi = this.querySelector('.mw-touch')!;
     this.rausBtn = this.querySelector('.mw-raus')!;
+    this.mondBtn = this.querySelector('.mw-mond')!;
     this.fadeUi = this.querySelector('.mw-fade')!;
     this.renderer = new Renderer(this.ctx);
     // unterwegs in einem Fahrzeug (die Welt steht): angekommene Pakete erst danach einbauen (#210 J1, `Packs.hold`)
@@ -546,6 +548,7 @@ class LarmicMitwachsen extends HTMLElement {
     const { state, events } = step(this.state, this.world, cmd, this.seen, this.guide, this.packs.loaded);
     this.state = state;
     this.rausBtn.hidden = !rausShown(this.world, state); // drinnen und wach: der Raus-Knopf (#234 P5)
+    this.mondBtn.hidden = !mondShown(this.world, state, this.bubble.dataset.kind); // Mond-Knopf (#234 P10)
     this.packs.release(); // angekommene Pakete erst nach der Fahrt einbauen (`Packs.hold`, #210 J1)
     // Ist die Leiste der Lichtung voll, gelten die Regeln des Pinguins aus dem Paket der Eis-Welt (bis er im Kessel wohnt)
     if (!this.guide && pending(state)) this.guide = this.packs.at(GUIDE_GATE)?.lead;
@@ -590,6 +593,7 @@ class LarmicMitwachsen extends HTMLElement {
     this.sitUntil = performance.now() + SIT_MS;
     this.sfx.yawn();
     this.bubble.dataset.kind = kind;
+    this.mondBtn.hidden = !mondShown(this.world, this.state, kind); // drinnen am Abend in der Bett-Blase (#234 P10)
     this.bubble.querySelector('.mw-bubble-text')!.textContent = TIRED_TALK[kind];
     this.bubble.hidden = false;
     clearTimeout(this.bubbleTimer);
@@ -673,6 +677,7 @@ class LarmicMitwachsen extends HTMLElement {
 
     this.querySelector('.mw-gear')!.addEventListener('click', () => void this.openMenu(), { signal });
     listenRaus(this.rausBtn, signal, this.paused, () => this.goOut()); // Raus-Knopf und Escape drinnen (#234 P5)
+    listenMond(this.mondBtn, signal, () => (this.sfx.unlock(), this.pace.clear(), this.apply({ type: 'mond' }))); // P10
     listenTouch(this, signal, this.pace, this.sfx, (dir) => this.apply({ type: 'move', dir }));
     // Antippen eines Fahrzeugs oder von Tok (mitwachsen-tap.ts): in 2D und 3D über die Projektion der Ansicht
     listenTap(this.canvas, signal, () => this.tapScene(), this.apply.bind(this));

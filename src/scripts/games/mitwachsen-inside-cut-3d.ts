@@ -77,7 +77,8 @@ export class WallCut {
   /**
    * Ein Bild: `cells` (Wand-Felder zwischen Auge und Figur) blenden sofort aus, die übrigen kommen sanft wieder; `floor`
    * Boden der Figur; `open` ist ein Feld Gang (keine Wand); `now` sofort alle an Ort und Stelle (Sprung, reduzierte
-   * Bewegung)
+   * Bewegung). `things` (#234 P10 Review): Felder mit hohen Dingen dazwischen (das Himmelbett), ohne Seiten zum Gang
+   * (nichts an Nachbarwänden fällt mit ihnen weg)
    */
   frame(
     cells: readonly (readonly [number, number])[],
@@ -85,8 +86,9 @@ export class WallCut {
     dt: number,
     now: boolean,
     open: (x: number, y: number) => boolean,
+    things: readonly (readonly [number, number])[] = [],
   ) {
-    const want = new Set(cells.map(([x, y]) => `${x},${y}`));
+    const want = new Set([...cells, ...things].map(([x, y]) => `${x},${y}`));
     for (const [x, y] of cells) {
       const side = [open(x, y - 1), open(x + 1, y), open(x, y + 1), open(x - 1, y)].reduce(
         (m, o, i) => m + (o ? 1 << i : 0),
@@ -94,6 +96,7 @@ export class WallCut {
       );
       this.cells.set(`${x},${y}`, { x, y, a: 1, side });
     }
+    for (const [x, y] of things) this.cells.set(`${x},${y}`, { x, y, a: 1, side: 0 });
     const k = now ? 1 : 1 - Math.exp(-Math.max(0, dt) / BACK_S);
     for (const [key, c] of this.cells) if (!want.has(key) && (c.a -= c.a * k) < 0.05) this.cells.delete(key);
     const shown = [...this.cells.values()].sort((a, b) => b.a - a.a).slice(0, CUT_SLOTS);

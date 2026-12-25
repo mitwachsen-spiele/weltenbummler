@@ -139,10 +139,16 @@ export type InsideWorld = {
 
 /**
  * Ereignis eines Innenraums (#234 P5): hineingegangen (`in`), zu Fuß durch die Tür hinaus (`out`), über eine Treppe in
- * die andere Etage (`stair`), mit dem Raus-Knopf oder Escape hinaus (`raus`). `region`: die Gegend des Innenraums;
- * `fade`: so lange (ms) blendet das Bild warm ab (bei reduzierter Bewegung ein harter Schnitt)
+ * die andere Etage (`stair`), mit dem Raus-Knopf oder Escape hinaus (`raus`), seit P10 mit dem Mond-Knopf ins Bett der
+ * Bettkammer (`mond`, danach schläft die Figur). `region`: die Gegend des Innenraums; `fade`: so lange (ms) blendet das
+ * Bild warm ab (bei reduzierter Bewegung ein harter Schnitt)
  */
-export type InsideEvent = { type: 'inside'; what: 'in' | 'out' | 'stair' | 'raus'; region: RegionId; fade: number };
+export type InsideEvent = {
+  type: 'inside';
+  what: 'in' | 'out' | 'stair' | 'raus' | 'mond';
+  region: RegionId;
+  fade: number;
+};
 
 /**
  * Ereignis aus den Regeln einer Welt (Eis-Welt: ein Schneehaufen wächst um eine Kugel, Stufe 1 bis 3; ein Eiszapfen
@@ -542,4 +548,6 @@ export type WorldPack<
   curls?: Partial<Record<SpeciesId, readonly Part[]>>;
   /** Farbtöne einer Art nacheinander (`Species.tints`; das Chamäleon der Wüste, #217 Aufgabe 4) */
   tints?: Partial<Record<SpeciesId, readonly (readonly Part[])[]>>;
+  /** Bilder des Flügelschlags je Art (#234 P10: Glitzi fliegt drinnen vor der Figur her, `Species.flaps`) */
+  flaps?: Partial<Record<SpeciesId, readonly (readonly Part[])[]>>;
 };

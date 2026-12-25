@@ -18,6 +18,23 @@ export const rausShown = (
 ): boolean => !s.sleeping && !!world.insides?.has(world.realm(s.player.x, s.player.y));
 
 /**
+ * Zeigt die Blase drinnen den goldenen Mond-Knopf (#234 P10)? Nur in der Blase „ins Bett“ (`kind` 'bed', wie sie gerade
+ * ist), drinnen, wach, nicht im Fahrzeug und am Abend (`late`: die gewohnte Medienzeit, keine eigene Uhr); die Regeln
+ * prüfen dasselbe (`InsideRules.mond`). Eine Stelle für beide Wege der Spielseite (Blase zeigen, jeder Befehl)
+ */
+export const mondShown = (
+  world: Pick<InsideWorld, 'insides' | 'realm'>,
+  s: { sleeping: boolean; late: boolean; ride?: unknown; player: { x: number; y: number; dir: Dir } },
+  kind: string | undefined,
+): boolean => kind === 'bed' && s.late && !s.ride && rausShown(world, s);
+
+/** Der Mond-Knopf wirkt schon beim Berühren wie der Raus-Knopf (Tastatur: Enter, Leertaste) */
+export function listenMond(btn: HTMLButtonElement, signal: AbortSignal, bed: () => void) {
+  btn.addEventListener('pointerdown', (e) => (e.preventDefault(), bed()), { signal });
+  btn.addEventListener('click', (e) => e.detail === 0 && bed(), { signal });
+}
+
+/**
  * Raus auch, während eine Welt öffnet (die alte ruht, `apply` nimmt dann keinen Befehl): Der Druck wird gemerkt und gilt,
  * sobald die Welt steht (`stand`). Ein erschrockenes Kind soll nicht zweimal tippen müssen
  */
@@ -64,9 +81,12 @@ export function fadeWarm(el: HTMLElement, ms: number) {
   if (el.ownerDocument.timeline) a.startTime = performance.now();
 }
 
-/** Leiser Ton dazu: hinein ein tiefer Glockenton, Treppe ein Pling, hinaus ins Licht (nichts im Takt) */
+/**
+ * Leiser Ton dazu: hinein ein tiefer Glockenton, Treppe ein Pling, hinaus ins Licht (nichts im Takt); der Mond-Knopf
+ * still (gleich danach kommt das Schlaflied der guten Nacht)
+ */
 export function insideSound(sfx: { bell(high: boolean): void; pling(): void; wake(): void }, e: InsideEvent) {
   if (e.what === 'in') sfx.bell(false);
   else if (e.what === 'stair') sfx.pling();
-  else sfx.wake();
+  else if (e.what !== 'mond') sfx.wake();
 }

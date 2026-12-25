@@ -89,7 +89,7 @@ const loadPack = (id: PackId) => LOADERS[id]?.() ?? Promise.reject(new Error(`ke
 type Models = Partial<Record<SpeciesId, readonly Part[]>>;
 /**
  * Modelle von Arten aus einem Welt-Paket eintragen (Eis-Welt: ihre zehn Tiere, `ICE_MODELS`; Höhlenwelt: ihre acht,
- * `roosts` die Fledermaus kopfüber; `outlines` die Grundform ohne Feinteile für den Umriss; `curls` eingerollt im Schlaf; `tints` die Farbtöne, durch die ein Tier langsam wechselt, das Chamäleon der Wüste): sobald das Paket ankommt, bevor eines seiner Tiere erscheint. Bis dahin ist ihr
+ * `roosts` die Fledermaus kopfüber; `outlines` die Grundform ohne Feinteile für den Umriss; `curls` eingerollt im Schlaf; `tints` die Farbtöne, durch die ein Tier langsam wechselt, das Chamäleon der Wüste; `flaps` die Bilder des Flügelschlags, Glitzi drinnen, #234 P10): sobald das Paket ankommt, bevor eines seiner Tiere erscheint. Bis dahin ist ihr
  * Modell leer (der Kern kennt nur Name, Ton, Gangart). Ändert `SPECIES` für die ganze Seite (in Tests: test-worlds.ts
  * ruft es beim Import).
  */
@@ -100,6 +100,7 @@ export function addModels(
   outlines: Models = {},
   curls: Models = {},
   tints: Partial<Record<SpeciesId, readonly (readonly Part[])[]>> = {},
+  flaps: Partial<Record<SpeciesId, readonly (readonly Part[])[]>> = {},
 ) {
   for (const [id, parts] of Object.entries(models) as [SpeciesId, readonly Part[]][]) SPECIES[id].parts = parts;
   for (const [id, parts] of Object.entries(outlines) as [SpeciesId, readonly Part[]][]) SPECIES[id].outline = parts;
@@ -107,6 +108,7 @@ export function addModels(
   for (const [id, parts] of Object.entries(solos) as [SpeciesId, readonly Part[]][]) SPECIES[id].solo = parts;
   for (const [id, parts] of Object.entries(curls) as [SpeciesId, readonly Part[]][]) SPECIES[id].curled = parts;
   for (const [id, all] of Object.entries(tints) as [SpeciesId, readonly (readonly Part[])[]][]) SPECIES[id].tints = all;
+  for (const [id, all] of Object.entries(flaps) as [SpeciesId, readonly (readonly Part[])[]][]) SPECIES[id].flaps = all;
 }
 const noop = () => {};
 
@@ -207,7 +209,7 @@ export class Packs {
 
   /** Ein angekommenes Paket einbauen */
   private accept(pack: LoadedPack) {
-    addModels(pack.models, pack.roosts, pack.solos, pack.outlines, pack.curls, pack.tints);
+    addModels(pack.models, pack.roosts, pack.solos, pack.outlines, pack.curls, pack.tints, pack.flaps);
     this.ready.push(pack);
     this.arrive(pack);
   }

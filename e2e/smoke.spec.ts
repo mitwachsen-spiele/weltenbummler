@@ -3163,6 +3163,77 @@ test('Spiel: Escape drinnen wie der Raus-Knopf, nicht bei offenem Menü, auch be
   expect(errors).toEqual([]);
 });
 
+// Mond-Knopf drinnen (#234 P10, Review): Am Abend (`&abend=1`, die gewohnte Medienzeit) zeigt die Bett-Blase drinnen den
+// goldenen Mond-Knopf, nur in der Blase „ins Bett“ (nicht beim Gähnen) und nur drinnen. Ein Tippen (pointerdown) legt die
+// Figur mit kurzem warmem Abblenden ins Himmelbett der Bettkammer; die Tastatur (Enter, Klick ohne Zeiger) wirkt genauso.
+// Der Raus-Knopf bringt sie auch am Abend mit offener Blase sofort hinaus, dort ist kein Mond-Knopf. Gespeichert wird nichts
+type MondGame = RausGame & {
+  world: RausGame['world'] & { homes: Record<string, { bed: [number, number] }> };
+  getTired(kind: 'yawn' | 'bed'): void;
+};
+test('Spiel: Mond-Knopf drinnen nur am Abend in der Bett-Blase, ein Tippen ins Himmelbett, Raus wirkt weiter', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  type Game = MondGame;
+  const game = await openGame(page, { dev: 'sand&innen=1&abend=1' });
+  const mond = page.locator('.mw-mond');
+  const raus = page.getByRole('button', { name: 'Raus' });
+  /** Wach an der ersten Treppe drinnen (tief in der Halle), dann die Blase `kind` */
+  const tired = (kind: 'yawn' | 'bed') =>
+    game.evaluate((node, kind) => {
+      const el = node as unknown as Game;
+      if (el.state.sleeping) el.apply({ type: 'move', dir: 's' }); // aufwachen
+      const [x, y] = [...el.world.insides.get('pyramide')!.stairs.values()][0]!.to;
+      el.state = { ...el.state, player: { x, y, dir: 'n' } };
+      el.apply({ type: 'tick' });
+      el.getTired(kind);
+    }, kind);
+  const where = () =>
+    game.evaluate((node) => {
+      const el = node as unknown as Game;
+      const { x, y } = el.state.player;
+      const bed = el.world.homes.pyramide!.bed;
+      return { realm: el.world.realm(x, y), sleeping: el.state.sleeping, inBed: x === bed[0] && y === bed[1] };
+    });
+  await expect(mond).toBeHidden(); // die Figur schläft in der Bettkammer
+  await tired('yawn');
+  await expect(mond).toBeHidden(); // Gähnen: keine Bett-Blase
+  await game.evaluate((node) => (node as unknown as Game).apply({ type: 'tick' }));
+  await expect(mond).toBeHidden(); // auch nach dem nächsten Befehl nicht (eine Regel für Blase und Befehl)
+  await tired('bed');
+  await expect(mond).toBeVisible();
+  // Raus mit offener Blase am Abend: sofort hinaus, draußen kein Mond-Knopf
+  await raus.dispatchEvent('pointerdown');
+  expect((await where()).realm).toBe('sand');
+  await expect(mond).toBeHidden();
+  await game.evaluate((node) => (node as unknown as Game).getTired('bed'));
+  await expect(mond).toBeHidden(); // draußen nie
+  // drinnen: ein Tippen, kurzes warmes Abblenden, die Figur schläft im Himmelbett der Bettkammer
+  await tired('bed');
+  await expect(mond).toBeVisible();
+  const fading = await game.evaluate((node) => {
+    node.querySelector('.mw-mond')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    return node.querySelector<HTMLElement>('.mw-fade')!.getAnimations().length;
+  });
+  expect(fading).toBe(1);
+  expect(await where()).toEqual({ realm: 'pyramide', sleeping: true, inBed: true });
+  await expect(mond).toBeHidden();
+  await expect(raus).toBeHidden();
+  // die Tastatur wie das Tippen (ein Klick ohne Zeiger): nach dem Aufwachen noch einmal
+  await game.evaluate((node) => {
+    const el = node as unknown as Game & { state: { tick: number; sleptAt: number } };
+    el.state = { ...el.state, sleptAt: el.state.tick - 1000 };
+  });
+  await tired('bed');
+  await mond.focus();
+  await page.keyboard.press('Enter');
+  expect(await where()).toEqual({ realm: 'pyramide', sleeping: true, inBed: true });
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('larmic.games.')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Pyramiden-Ansicht (#234 P6): Mit 3D zeichnet drinnen die eigene Ansicht über der Schulter (der Haken `View3D.inside`).
 // Die Pfeile heißen dort „vor, drehen, umdrehen“: rechts dreht ein Viertel auf der Stelle, gehalten dreht es nur einmal,
 // runter dreht um, hoch geht einen Schritt in Blickrichtung. Die Kamera schaut in Blickrichtung der Figur. Nach „raus“

@@ -399,9 +399,11 @@ function wait(s: Heralded, world: World, cmd: Cmd, events: Events) {
 /**
  * Steht die Figur am Bett der Gegend `realm`: in dieser Gegend höchstens `far` Felder (Schachbrett) von seinem Kissen
  * oder höchstens `bed` vom Bett selbst (#73: so auch auf der anderen Seite des Betts und am Platz zum Aufwachen)? False
- * ohne Kissen
+ * ohne Kissen, und in einem Innenraum (#234 P10, die Bettkammer der Pyramide): Drinnen ist er nur Begleiter, Licht und
+ * Wegweiser, nie das Fahrzeug („keine Fahrten“ drinnen); er wacht dort mit ihr auf und fliegt mit ihr
  */
 export function atBed(s: Pick<Heralded, 'player'>, world: World, realm: RegionId, far: number, bed = far): boolean {
+  if (world.insides?.has(realm)) return false;
   const at = cushionOf(world, realm);
   const { x, y } = s.player;
   if (!at || world.realm(x, y) !== world.realm(...at)) return false;

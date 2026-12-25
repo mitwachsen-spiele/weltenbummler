@@ -41,8 +41,11 @@ export {
 // der äußeren Welt mit der Spielstufe); hinaus zu Fuß durch die Tür drinnen oder mit dem Raus-Knopf aus jedem Zustand.
 // Die Tiere der Kette warten draußen vor der Tür und reihen sich ein, sobald die Figur wieder draußen steht.
 
-/** So lange blendet das Bild warm ab (ms): hinein, zu Fuß hinaus, Treppe, Raus-Knopf (unter 1 s, Plan „Raus“) */
-export const INSIDE_FADE = { in: 600, out: 600, stair: 300, raus: 450 } as const;
+/**
+ * So lange blendet das Bild warm ab (ms): hinein, zu Fuß hinaus, Treppe, Raus-Knopf (unter 1 s, Plan „Raus“), Mond-Knopf
+ * (P10: „Glitzi bringt Jonas mit kurzem Abblenden ins Bett“)
+ */
+export const INSIDE_FADE = { in: 600, out: 600, stair: 300, raus: 450, mond: 500 } as const;
 
 /** Index des Felds (x, y) in `list`, sonst -1 */
 const indexAt = (list: readonly Point[], x: number, y: number) => list.findIndex(([a, b]) => a === x && b === y);
@@ -163,5 +166,19 @@ export function insideRaus(s: State, world: World, events: GameEvent[]): boolean
   return !!way && leave(s, world, way, 0, 'raus', events);
 }
 
+/**
+ * Der Mond-Knopf (#234 P10, `InsideRules.mond`; Plan „Müde werden und das Bett“): Drinnen, wach, nicht im Fahrzeug und
+ * nur am Abend (`State.late`: die gewohnte Medienzeit hat `BED_AT` erreicht, keine eigene Uhr) bringt er die Figur mit
+ * kurzem Abblenden ins Bett ihrer Gegend, der Bettkammer; den Schlaf legt der Kern (`sleep`, wie im Bett: Gute Nacht,
+ * Türen und Welten öffnen über Schlaf). Kein „Spiel früh beenden“: Vor dem Abend tut er nichts, ebenso draußen und im
+ * Schlaf. true: Die Figur darf jetzt ins Bett
+ */
+export function insideMond(s: State, world: World, events: GameEvent[]): boolean {
+  const way = !s.sleeping && !s.ride && s.late && wayAt(world, s.player.x, s.player.y);
+  if (!way) return false;
+  events.push({ type: 'inside', what: 'mond', region: way.region, fade: INSIDE_FADE.mond });
+  return true;
+}
+
 /** Die Regeln drinnen für `WorldRules.inside` (jedes Paket eines Innenraums reicht dieselben) */
-export const INSIDE_RULES: InsideRules = { meet: insideMeet, raus: insideRaus };
+export const INSIDE_RULES: InsideRules = { meet: insideMeet, raus: insideRaus, mond: insideMond };

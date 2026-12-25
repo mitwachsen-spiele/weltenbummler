@@ -55,11 +55,11 @@ export function bedtime(list: readonly GoodNight[]): Bedtime {
   for (const { id, score } of list) {
     const len = Math.max(0, ...score.map(endOf));
     if (at + len > end) {
-      off[id] = end;
+      if (id) off[id] = end;
       continue;
     }
     tones.push(...score.map(([f, l, w, g, sl, d]): Scored => [f, l, w, g, sl, at + d]));
-    off[id] = at + len;
+    if (id) off[id] = at + len;
     at += len + BEDTIME.gap;
   }
   return { tones, off };
