@@ -38,6 +38,7 @@ import {
   GARTEN_ZONES,
   GLASHAUS,
   GOALS,
+  LOW_WALL,
   MOOSSTUFEN,
   PLAN_LIMITS,
   WALK,
@@ -47,8 +48,11 @@ import {
 
 const walk = (ch: string) => WALK.has(ch);
 const goal = (ch: string) => GOALS.has(ch);
-/** Alle Zeichen der Pläne: Wand, Boden, Tür, Treppen, Räume 1–9, Funde, Korb und das Feste (Hügel, Lichtfänger, Blume, Teich) */
-const KNOWN = new Set([...WALK, '#', 'h', 'L', 'O', '~']);
+/**
+ * Alle Zeichen der Pläne: Wand, Boden, Tür, Treppen, Räume 1–9, Funde, Korb und das Feste (niedrige Mauer, Hügel,
+ * Lichtfänger, Blume, Teich)
+ */
+const KNOWN = new Set([...WALK, '#', LOW_WALL, 'h', 'L', 'O', '~']);
 const parse = (k: string) => k.split(',').map(Number) as [number, number];
 /** Begehbare Felder einer Zone als "c,r" (Reihe von unten) */
 const walkables = (f: InsideFloor) => {
@@ -76,6 +80,28 @@ const NEAR = [
   [0, 1],
   [0, -1],
 ] as const;
+/** Wie breit der Weg an einem begehbaren Feld ist: das Kürzere aus der Reihe quer und der Spalte längs, die es trägt */
+const widthAt = (f: InsideFloor, c: number, r: number) => {
+  const run = (dc: number, dr: number) => {
+    let n = 0;
+    while (walk(planAt(f, c + dc * (n + 1), r + dr * (n + 1)))) n++;
+    return n;
+  };
+  return Math.min(1 + run(1, 0) + run(-1, 0), 1 + run(0, 1) + run(0, -1));
+};
+/** Ein kürzester Weg in der Zone von Feld `from` zum Zeichen `to`, Feld für Feld (Breitensuche rückwärts) */
+const shortestWay = (f: InsideFloor, from: FloorCell, to: string): FloorCell[] => {
+  const steps = stepsFrom(f, (ch) => ch === to, walk);
+  const way: FloorCell[] = [from];
+  for (let here = from; steps.get(here.join(','))! > 0;) {
+    const n = steps.get(here.join(','))!;
+    here = NEAR.map(([dc, dr]) => [here[0] + dc, here[1] + dr] as FloorCell).find(
+      (k) => steps.get(k.join(',')) === n - 1,
+    )!;
+    way.push(here);
+  }
+  return way;
+};
 const back = (f: InsideFloor) => wayBack(f.id, GARTEN_STAIRS, GARTEN_DOOR)!;
 /** Schritte in der Zone vom Weg zurück (Tür oder Treppe hinab) */
 const stepsBack = (f: InsideFloor) => stepsFrom(f, (ch) => ch === back(f), walk);
@@ -105,7 +131,7 @@ describe('Garten oben: vier Zonen (#255 X1a)', () => {
     const total = sizes.reduce((a, b) => a + b, 0);
     expect(total).toBeGreaterThanOrEqual(PLAN_LIMITS.size[0]);
     expect(total).toBeLessThanOrEqual(PLAN_LIMITS.size[1]);
-    expect(sizes).toEqual([387, 534, 371, 907]); // gemessen; ändert sich ein Plan, hier mitziehen
+    expect(sizes).toEqual([356, 534, 371, 907]); // gemessen; ändert sich ein Plan, hier mitziehen
     for (const n of sizes) expect(n).toBeGreaterThanOrEqual(350);
   });
 
@@ -302,6 +328,54 @@ describe('Garten oben: Plätze der Wesen und der Geschichte (#255 X1a)', () => {
       return walk(planAt(MOOSSTUFEN, c, r - 1)) && levelAt(MOOSSTUFEN, c, r - 1) !== levelAt(MOOSSTUFEN, c, r);
     });
     expect(steps).toHaveLength(8);
+  });
+
+  it('Moosstufen: jede Kante zwischen zwei Stufen ist eine Öffnung oder eine niedrige Mauer, nie eine volle Wand', () => {
+    const { w, h } = floorSize(MOOSSTUFEN);
+    const edges: { ch: string; at: string }[] = [];
+    for (let r = 1; r < h - 1; r++)
+      for (let c = 1; c < w - 1; c++)
+        for (const [dc, dr] of [NEAR[0], NEAR[2]]) {
+          const [a, b] = [
+            [c - dc, r - dr],
+            [c + dc, r + dr],
+          ] as const;
+          const ch = planAt(MOOSSTUFEN, c, r);
+          if (walk(ch) || !walk(planAt(MOOSSTUFEN, ...a)) || !walk(planAt(MOOSSTUFEN, ...b))) continue;
+          if (levelAt(MOOSSTUFEN, ...a) !== levelAt(MOOSSTUFEN, ...b)) edges.push({ ch, at: `${c},${r}` });
+        }
+    expect(edges.length).toBeGreaterThan(0);
+    expect(edges.filter((e) => e.ch !== LOW_WALL)).toEqual([]);
+    // die beiden Mauern zwischen den Stufen, je unterbrochen von der Öffnung (4 Felder) in der Mitte
+    const rows = new Set(cellsOf(MOOSSTUFEN, LOW_WALL).map(([, r]) => r));
+    expect(rows.size).toBe(2);
+    for (const r of rows) {
+      const line = [...MOOSSTUFEN.rows[MOOSSTUFEN.rows.length - 1 - r]!];
+      const from = line.indexOf(LOW_WALL);
+      expect(line.slice(from, line.lastIndexOf(LOW_WALL) + 1).join('')).toMatch(/^m+\.{4}m+$/);
+    }
+    // nur dort: sonst nirgends eine niedrige Mauer
+    expect(GARTEN_PLANS.filter((f) => f !== MOOSSTUFEN).flatMap((f) => cellsOf(f, LOW_WALL))).toEqual([]);
+  });
+
+  it('Wurzeltunnel: eine Folge aus Gängen und Räumen, Tunnel (2) und Kristallgang (3) sind Gänge von 2 bis 3 Feldern Breite', () => {
+    const [one] = cellsOf(WURZELTUNNEL, '1');
+    const way = shortestWay(WURZELTUNNEL, one!, 'U');
+    const narrow = way.map(([c, r]) => widthAt(WURZELTUNNEL, c, r) <= 3);
+    for (const [c, r] of way) expect(widthAt(WURZELTUNNEL, c, r)).toBeGreaterThanOrEqual(2);
+    let longest = 0;
+    for (let i = 0, run = 0; i < narrow.length; i++) longest = Math.max(longest, (run = narrow[i] ? run + 1 : 0));
+    expect(longest).toBeGreaterThanOrEqual(12); // über viele Felder am Stück ein Gang
+    for (const ch of ['2', '3']) expect(widthAt(WURZELTUNNEL, ...cellsOf(WURZELTUNNEL, ch)[0]!)).toBeLessThanOrEqual(3);
+    // der Gang versetzt sich mindestens zweimal um ein Feld (Hub-Seite: „mit leichtem Versatz“)
+    const sides = way
+      .filter(([c, r]) => widthAt(WURZELTUNNEL, c, r) <= 3)
+      .map(([c, r]) => {
+        let x = c;
+        while (walk(planAt(WURZELTUNNEL, x - 1, r))) x--;
+        return x;
+      });
+    expect(sides.filter((x, i) => i > 0 && x !== sides[i - 1]).length).toBeGreaterThanOrEqual(2);
   });
 
   it('Wurzeltunnel: sanft bergauf von der Tür (0) bis zum Kristallgang (3); Glashaus: der Aufgang eine Stufe in den Saal; Garten eben', () => {

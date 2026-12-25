@@ -22,14 +22,14 @@ Lage im Platz des Gartens an der Stelle weit weg (`FAR_SLOTS.garten`, 120 × 100
 
 | Zone | Größe | Lage | begehbar | Höhen | Räume am Hauptweg | Nebenraum |
 | --- | --- | --- | ---: | --- | --- | --- |
-| 1 Wurzeltunnel (`wurzeltunnel`) | 36 × 30 | [2, 2] | 387 | 0 bis 3 | 1 Halle an der Wurzeltreppe, 2 Tunnel bergauf mit Versatz, 3 Kristallgang | Tropfquelle `Q` (A) |
-| 2 Moosstufen (`moosstufen`) | 44 × 28 | [41, 2] | 534 | 0, 1, 2 | 4, 5, 6: drei Stufen, jede schmaler als die darunter | Pilzecke `P` (B) |
+| 1 Wurzeltunnel (`wurzeltunnel`) | 36 × 30 | [2, 2] | 356 | 0 bis 3 | 1 Halle an der Wurzeltreppe, 2 Tunnel bergauf mit Versatz, 3 Kristallgang; 2 und 3 ein Gang von 3 Feldern | Tropfquelle `Q` (A) |
+| 2 Moosstufen (`moosstufen`) | 44 × 28 | [41, 2] | 534 | 0, 1, 2 | 4, 5, 6: drei Stufen, jede schmaler als die darunter, an den Kanten niedrige Mauern | Pilzecke `P` (B) |
 | 3 Kristall-Glashaus (`glashaus`) | 40 × 23 | [2, 35] | 371 | 0, 1 | 7 Aufgang, 8 Saal mit drei Lichtfängern | Tropfi-Teich `C` (C) |
 | 4 Garten im Lichtschacht (`garten`) | 39 × 37 | [45, 35] | 907 | 0 | 9 der runde Garten mit der Sonnenblume | – (Korb-Aufzug D) |
 
-Zusammen **2 199 begehbare Felder** (Issue: 2 000 bis 3 000; Hub-Seite für den Garten: 1 800 bis 2 400).
+Zusammen **2 168 begehbare Felder** (Issue: 2 000 bis 3 000; Hub-Seite für den Garten: 1 800 bis 2 400).
 
-Zeichen: `#` Wand, `.` Boden, `T` Tür (die Wurzeltreppe hinab ans Höhlenbett), `U`, `V`, `W` Wurzeltreppen zwischen den Zonen, `1` bis `9` Mitte der Räume am Hauptweg (Boden, nur Merkfeld), `Q`, `P`, `C` Funde der Nebenräume (eigene Zeichen, weil `B` das Bett ist), `K` Toks Korb-Aufzug; fest: `h` Erdhügel mit Knospi, `L` Lichtfänger, `O` Sonnenblume (2 × 2), `~` Teich.
+Zeichen: `#` Wand, `.` Boden, `T` Tür (die Wurzeltreppe hinab ans Höhlenbett), `U`, `V`, `W` Wurzeltreppen zwischen den Zonen, `1` bis `9` Mitte der Räume am Hauptweg (Boden, nur Merkfeld), `Q`, `P`, `C` Funde der Nebenräume (eigene Zeichen, weil `B` das Bett ist), `K` Toks Korb-Aufzug; fest: `m` niedrige Mauer an den Kanten der Moosstufen (`LOW_WALL`: so niedrig, dass man über sie sieht; die Gestalt baut sie ab Schritt b nicht als volle Wand), `h` Erdhügel mit Knospi, `L` Lichtfänger, `O` Sonnenblume (2 × 2), `~` Teich.
 
 ### Was die Tests garantieren
 
@@ -38,8 +38,10 @@ Zeichen: `#` Wand, `.` Boden, `T` Tür (die Wurzeltreppe hinab ans Höhlenbett),
 | Erreichbar | In jeder Zone ist jedes begehbare Feld vom Übergang zurück (Tür oder Wurzeltreppe hinab) zu Fuß erreichbar (`reachInFloor`, `stepsFrom`) |
 | Größe | zusammen 2 000 bis 3 000 begehbare Felder (`planArea`, `PLAN_LIMITS.size`), die gemessenen Zahlen je Zone stehen im Test |
 | Gänge 2 breit | jedes begehbare Feld liegt in einem Quadrat 2 × 2 aus begehbaren Feldern (`narrowSpots`) |
-| Kurzer Rückweg | von jedem Feld höchstens 30 Schritte bis zum Übergang zurück (Hub-Seite; `PLAN_LIMITS.wayBack`, die Pyramide hat 40). Gemessen: 29, 30, 29, 30. Darum kommt die Wurzeltreppe im Garten in einem Wurzelstumpf etwas unter der Mitte an, nicht am Rand |
+| Kurzer Rückweg | von jedem Feld höchstens 30 Schritte bis zum Übergang zurück (Hub-Seite; `PLAN_LIMITS.wayBack`, die Pyramide hat 40). Gemessen: 28, 30, 29, 30. Darum kommt die Wurzeltreppe im Garten in einem Wurzelstumpf etwas unter der Mitte an, nicht am Rand |
 | Rampen | Höhen bis 3, zwischen Nachbarn höchstens eine Stufe (`levelProblems`), und jede Rampe ist eine einzelne Stufe zwischen zwei ebenen Stücken (`rampProblems`: kein Feld hat einen tieferen und einen höheren Nachbarn). Die Moosstufen wechseln nur in den beiden Öffnungen der Mauer (je 4 Felder) |
+| Niedrige Mauern | jede Kante zwischen zwei Moosstufen ist eine Öffnung oder eine niedrige Mauer `m`, nie eine volle Wand `#` (Hub-Seite: „mit niedriger Mauer an jeder Kante“, die Kamera sieht das helle Ende); `m` gibt es nur dort |
+| Gänge und Räume | im Wurzeltunnel sind Tunnel (2) und Kristallgang (3) ein Gang von 3 Feldern Breite, mindestens zweimal um ein Feld versetzt; auf dem kürzesten Weg von 1 zur Treppe hinauf mindestens 12 Felder am Stück, an denen er 2 bis 3 Felder breit ist |
 | Nebenräume | jede Sackgasse (`pockets`, Ziele `GOALS`: Tür, Wurzeltreppen, Korb) ist höchstens 6 Felder tief und hat ihren Fund am Ende; jeder Fund liegt in einer Sackgasse; Zonen 1 bis 3 je genau einer, der Garten keiner |
 | Wurzeltreppen | Paare `U` Tunnel–Moosstufen, `V` Moosstufen–Glashaus, `W` Glashaus–Garten, je 2 breit mit Absatz, Zone für Zone hinauf (`stairProblems`) |
 | Hauptweg 1 bis 9 | jeder Raum genau einmal, 1–3 im Tunnel, 4–6 auf den Moosstufen, 7–8 im Glashaus, 9 im Garten, in jeder Zone weiter weg vom Übergang zurück |

@@ -33,10 +33,17 @@ export const GARTEN_ZONES = {
  * Zeichen der Pläne: `#` Wand, `.` Boden, `T` Innenseite der Tür (die Wurzeltreppe am Höhlenbett), `U`, `V`, `W`
  * Wurzeltreppen zwischen den Zonen (Paare in `GARTEN_STAIRS`), `1` bis `9` die Mitte der Räume am Hauptweg (Boden, nur
  * Merkfeld; Hub-Seite, Skizze 8b: „Gold 1 bis 9: der Hauptweg“), Funde am Ende der Nebenräume (`FINDS`), `K` Toks
- * Korb-Aufzug (`GARTEN_KORB`). Fest, nicht begehbar: `h` Erdhügel mit einer Knospi, `L` Lichtfänger, `O` die
- * Sonnenblume, `~` der Teich der Tropfis
+ * Korb-Aufzug (`GARTEN_KORB`). Fest, nicht begehbar: `m` niedrige Mauer (`LOW_WALL`), `h` Erdhügel mit einer Knospi,
+ * `L` Lichtfänger, `O` die Sonnenblume, `~` der Teich der Tropfis
  */
 export const WALK = new Set(['.', 'T', 'U', 'V', 'W', 'K', 'Q', 'P', 'C', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
+
+/**
+ * Die niedrige Mauer an den Kanten der Moosstufen (Hub-Seite: „mit niedriger Mauer an jeder Kante“; Kamera: „das helle
+ * Ende bleibt immer im Bild“): fest wie eine Wand, aber so niedrig, dass man über sie auf die nächste Stufe sieht. Ein
+ * eigenes Zeichen, damit die Gestalt ab Schritt b sie niedrig baut und nicht als volle Wand `#`
+ */
+export const LOW_WALL = 'm';
 
 /**
  * Was am Ende eines Nebenraums wartet (Hub-Seite: „Tropfquelle (A), Pilzecke (B) mit Leuchtpilzen, Tropfi-Teich (C)“);
@@ -74,11 +81,12 @@ export const PLAN_LIMITS = { wayBack: 30, deadEnd: 6, level: 3, size: [2000, 300
 
 /**
  * Zone 1, der Wurzeltunnel (Hub-Seite: „Wurzeltreppe am Bett (1), Tunnel sanft bergauf mit leichtem Versatz (2),
- * Kristallgang (3)“, dazu die Tropfquelle A): 36 × 30. Unten in der Mitte die Tür `T`, die Wurzeltreppe am Höhlenbett;
- * gleich dahinter die Halle (1), links hinter einem kurzen Gang von 2 Feldern die Tropfquelle `Q`. Der Tunnel (2) steigt
- * in drei Stufen (Höhe 0 bis 2) sanft bergauf und versetzt sich dabei zweimal um ein Feld, der Kristallgang (3) liegt
- * oben auf Höhe 3, an seinem Ende die Wurzeltreppe `U` zu den Moosstufen. Von der Tür aus sieht man geradeaus bis zur
- * Treppe
+ * Kristallgang (3)“, dazu die Tropfquelle A; „eine Folge aus Gängen und Räumen“): 36 × 30. Unten in der Mitte die
+ * Tür `T`, die Wurzeltreppe am Höhlenbett; gleich dahinter die Halle (1), oben links hinter einem kurzen Gang von 2
+ * Feldern die Tropfquelle `Q`. Aus der Halle führt ein Gang von 3 Feldern Breite hinauf: erst der Tunnel (2), der in zwei
+ * Stücken je eine Stufe steigt (Höhe 1, dann 2) und sich dabei um ein Feld versetzt, dann der Kristallgang (3) auf Höhe
+ * 3, wieder um ein Feld versetzt, an seinem Ende die Wurzeltreppe `U` zu den Moosstufen. Der Versatz ist nur ein Feld,
+ * darum sieht man von der Tür aus geradeaus bis zur Treppe
  */
 export const WURZELTUNNEL: InsideFloor = {
   id: 'wurzeltunnel',
@@ -86,64 +94,64 @@ export const WURZELTUNNEL: InsideFloor = {
   rows: [
     '####################################',
     '################UU##################',
-    '################..##################',
-    '############..........##############',
-    '###########............#############',
-    '###########.....3......#############',
-    '###########............#############',
-    '############..........##############',
-    '#############........###############',
-    '############........################',
-    '############........################',
-    '###########........#################',
-    '###########...2....#################',
-    '###########........#################',
-    '############........################',
-    '############........################',
-    '#############........###############',
-    '###.Q..######........###############',
-    '###....######........###############',
-    '###....#####............############',
-    '#####..#......................######',
-    '#####............................###',
+    '################...#################',
+    '################...#################',
+    '################...#################',
+    '###############.3.##################',
+    '###############...##################',
+    '###############...##################',
+    '###############...##################',
+    '################...#################',
+    '################...#################',
+    '################.2.#################',
+    '################...#################',
+    '###.Q..########...##################',
+    '###....########...##################',
+    '###....########...##################',
+    '###....########...##################',
+    '####..##..................##########',
+    '####.........................#######',
+    '###.............................####',
+    '##...............................###',
+    '##...............................###',
     '##...............................###',
     '##...............1...............###',
     '##...............................###',
-    '##...............................###',
     '###.............................####',
-    '##########........##################',
+    '######.......................#######',
+    '############..........##############',
     '################TT##################',
     '####################################',
   ],
   levels: [
     '####################################',
     '################33##################',
-    '################33##################',
-    '############3333333333##############',
-    '###########333333333333#############',
-    '###########333333333333#############',
-    '###########333333333333#############',
-    '############3333333333##############',
-    '#############22222222###############',
-    '############22222222################',
-    '############22222222################',
-    '###########22222222#################',
-    '###########11111111#################',
-    '###########11111111#################',
-    '############11111111################',
-    '############11111111################',
-    '#############00000000###############',
-    '###0000######00000000###############',
-    '###0000######00000000###############',
-    '###0000#####000000000000############',
-    '#####00#0000000000000000000000######',
-    '#####0000000000000000000000000000###',
+    '################333#################',
+    '################333#################',
+    '################333#################',
+    '###############333##################',
+    '###############333##################',
+    '###############333##################',
+    '###############333##################',
+    '################222#################',
+    '################222#################',
+    '################222#################',
+    '################222#################',
+    '###0000########111##################',
+    '###0000########111##################',
+    '###0000########111##################',
+    '###0000########111##################',
+    '####00##000000000000000000##########',
+    '####0000000000000000000000000#######',
+    '###00000000000000000000000000000####',
+    '##0000000000000000000000000000000###',
     '##0000000000000000000000000000000###',
     '##0000000000000000000000000000000###',
     '##0000000000000000000000000000000###',
     '##0000000000000000000000000000000###',
     '###00000000000000000000000000000####',
-    '##########00000000##################',
+    '######00000000000000000000000#######',
+    '############0000000000##############',
     '################00##################',
     '####################################',
   ],
@@ -153,9 +161,9 @@ export const WURZELTUNNEL: InsideFloor = {
  * Zone 2, die Moosstufen (Hub-Seite: „drei breite Stufen übereinander (4, 5, 6), je eine Stufe hoch, mit niedriger Mauer
  * an jeder Kante. Auf jeder Stufe schlafen Knospis“, dazu die Pilzecke B): 44 × 28. Unten kommt die Wurzeltreppe `U`
  * aus dem Tunnel an. Die untere Stufe (4) auf Höhe 0, die mittlere (5) auf 1, die obere (6) auf 2, jede schmaler als die
- * darunter; zwischen ihnen eine Mauer mit einer Öffnung von 4 Feldern in der Mitte, dort geht es eine Stufe hinauf. Auf
- * jeder Stufe Erdhügel `h` mit schlafenden Knospis. Rechts hinter einem kurzen Gang die Pilzecke `P`. Oben die
- * Wurzeltreppe `V` ins Glashaus
+ * darunter; zwischen ihnen eine niedrige Mauer `m` mit einer Öffnung von 4 Feldern in der Mitte, dort geht es eine Stufe
+ * hinauf, über die Mauer sieht man auf die nächste Stufe. Auf jeder Stufe Erdhügel `h` mit schlafenden Knospis. Rechts
+ * hinter einem kurzen Gang die Pilzecke `P`. Oben die Wurzeltreppe `V` ins Glashaus
  */
 export const MOOSSTUFEN: InsideFloor = {
   id: 'moosstufen',
@@ -170,14 +178,14 @@ export const MOOSSTUFEN: InsideFloor = {
     '############...h.......6.h..################',
     '############................################',
     '############................################',
-    '##################....######################',
+    '############mmmmmm....mmmmmm################',
     '########........................############',
     '########........................############',
     '########...h.........5......h...############',
     '########......h.........h.......############',
     '########........................############',
     '########........................############',
-    '##################....######################',
+    '########mmmmmmmmmm....mmmmmmmmmm############',
     '####................................########',
     '####................................########',
     '####...h.............4..........h...########',
